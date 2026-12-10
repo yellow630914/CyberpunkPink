@@ -9,7 +9,9 @@
 //   變更  world.visit（記下街區用的地圖實例與去過）、world.steps（走了幾格）
 //   效果  move：{ kind, block, at? } 把人帶到一塊街區（EVENTS 2.4 節）。AI 與玩家要的：block 寫的是唯一一塊街區的名字時換成 id（保底，names.ts）；
 //         和走過去同一套規矩（封住的橋、進行中的活動不放行世界的移動就不能走）；前往現在站的這一塊整筆拿掉（0ec；dev/adr/0103）。
-//         算回報的 <places>（可以填的街區）由 movePlaces 列（外殼的 rewardFormat.ts 組進請求）
+//         算回報的 <places>（可以填的街區）由 movePlaces 列（外殼的 rewardFormat.ts 組進請求）。
+//         at 是一間店或設施（0fp；dev/adr/0112）：同一塊街區裡也算移動（站上那一格、有小地圖的直接進店）；現在沒開的店 AI 與玩家要的擋下；那一行寫到店名。
+//         可以進的店與設施由 moveSpots 列（算回報的 <facilities>）
 //   條件  in_district { districts }、in_block { blocks }、at_facility { types? }
 //   格子  onEnter（只管自己開的實例）：每一格加時間、每 10 格 walk、走上出口換街區（這一段路到出口為止）、走上設施（不擋路；停在最後一格才算到）；usesOf：站在出口上列「前往」（world.go）、設施沒開時列一項灰掉的
 //   掛點  director.bind（M7-engine-H BO7）：自己發的觸發點，事件的 $faction 預設是那一區的主要勢力（districtBind；district.factions 的第一個）
@@ -41,7 +43,8 @@ export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACT
 export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, isNetDistrict, stepMinutes, worldOf, worldProblems } from './model'
 export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
 export { descTextOf, facilityTypeHere } from './describe'
-export { MOVE_PLACES_MAX, MOVE_PLACES_SAID, blockByName, movePlaces, normalizeMove } from './names'
+export { MOVE_PLACES_MAX, MOVE_PLACES_SAID, MOVE_SPOTS_MAX, MOVE_SPOTS_SAID, blockByName, movePlaces, moveSpots, moveTarget, normalizeMove, spotNamesSaid } from './names'
+export type { MoveSpot } from './names'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -435,8 +438,9 @@ export const worldFeature: Feature = {
         if (raw.net !== undefined && typeof raw.net !== 'boolean') return ['net 要是 true 或 false（走進網內的街區；只有潛入的去處寫）']
         // AI 與玩家要的（來源不是 builtin），照遊戲當下的狀態驗（只驗格式時沒有）
         const live = ctx.source !== 'builtin' && !ctx.formatOnly ? ctx.state : undefined
-        // 要「前往」現在站的這一塊（沒寫 at）：不是移動，驗證放行、夾值那一步拿掉（0ec：已經在鯨落裡說「我前往鯨落」，不寫成沒去成）
-        if (live && raw.at === undefined && live.location.block === b.id) return []
+        // 要「前往」現在站的地方（這一塊沒寫 at，或 at 就是現在站著的那一間；0fp）：不是移動，驗證放行、夾值那一步拿掉（0ec：已經在鯨落裡說「我前往鯨落」，不寫成沒去成）。
+        // at 是同一塊街區裡的另一間店（0fp：進店）照樣是移動，下面幾條照問
+        if (live && live.location.block === b.id && (raw.at === undefined || raw.at === live.location.facility)) return []
         // 網內的區的街區（0cr；dev/adr/0092）：只有內建的來源、又寫了 net: true 的 move 放得進去（潛入的去處 dive.go）；
         // AI 生成與玩家要求的 move、沒寫 net 的內建移動（開車、計程車、事件）都走不進內海
         if (isNetDistrict(ctx.content.get<DistrictEntry>(DISTRICT_KIND, b.district)) && !(ctx.source === 'builtin' && raw.net === true)) return [`${b.name}在內海裡，要從潛入的去處進去`]
@@ -454,12 +458,21 @@ export const worldFeature: Feature = {
         if (raw.at === undefined) return []
         if (!isText(raw.at)) return ['at 要是標記的 id']
         const sheet = sheetOfBlock(ctx, b)?.sheet
-        return sheet && markerOf(sheet, raw.at) ? [] : [`${raw.block} 的版面上沒有 ${raw.at} 這個標記`]
+        if (!sheet || !markerOf(sheet, raw.at)) return [`${raw.block} 的版面上沒有 ${raw.at} 這個標記`]
+        // 進一間現在沒開的店（0fp）：AI 與玩家要的擋下（原因寫營業時間；在這一間打工的人照樣進得去，和打烊請出去同一條）。內建的照寫的做
+        const fac = facilitiesOf(b)[raw.at]
+        if (live && fac && !facilityOpen(k, live, fac) && !worksHere(k, live, b, raw.at, fac)) return [bareReason(`${fac.name}${closedReason(hoursText(facilityHours(k, fac)))}`)]
+        return []
       },
-      // AI 與玩家要「前往」現在站的這一塊（沒寫 at）：整筆拿掉，不改位置、不寫一行（0ec）。內建的照寫的做（事件可能就是要把人帶回入口）
-      clamp: (e, ctx) => (ctx.level !== 'builtin' && e.at === undefined && ctx.state.location.block === e.block ? { effect: null } : { effect: e }),
+      // AI 與玩家要「前往」現在站的地方（這一塊沒寫 at，或 at 是現在站著的那一間）：整筆拿掉，不改位置、不寫一行（0ec、0fp）。內建的照寫的做（事件可能就是要把人帶回入口）
+      clamp: (e, ctx) => (ctx.level !== 'builtin' && ctx.state.location.block === e.block && (e.at === undefined || e.at === ctx.state.location.facility) ? { effect: null } : { effect: e }),
       toChanges: (e, ctx) => planArrive(k, ctx.state, e.block, e.at).changes,
-      describe: (e, ctx) => `前往：${blockEntry(ctx, e.block)?.name ?? e.block}`,
+      // at 是一間店或設施時寫到店名（0fp：「前往：市場的商行的門面」；正文照這一行寫進了店），其餘寫街區名
+      describe: (e, ctx) => {
+        const b = blockEntry(ctx, e.block)
+        const f = b && e.at !== undefined ? facilitiesOf(b)[e.at] : undefined
+        return `前往：${b?.name ?? e.block}${f && isText(f.name) ? `的${f.name}` : ''}`
+      },
     })
 
     k.conditions.register<Condition & { districts?: string[]; district?: string }>({

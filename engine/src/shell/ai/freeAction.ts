@@ -15,7 +15,7 @@ import { clone, readGuard } from '../../core/util/clone'
 import type { Kernel } from '../../core/kernel'
 import type { ActionInput } from '../../core/action/kinds'
 import type { ActionPending, Judgment } from '../../core/action/action'
-import { actionPrelude, actionTailChanges, buildActionReport, fallbackJudgment, fallbackReward, kindFallback, prepareAction, rewardByRules, rewardHint, sanitizeJudgment } from '../../core/action/action'
+import { actionMinutes, actionPrelude, actionTailChanges, buildActionReport, fallbackJudgment, fallbackReward, foldActionTime, kindFallback, prepareAction, rewardByRules, rewardHint, sanitizeJudgment } from '../../core/action/action'
 import { DEGREE_NAME, VERDICT_NAME } from '../../core/rules/check'
 import type { Effect, EffectCtx, ResolvedEffects } from '../../core/rules/effects'
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
@@ -32,7 +32,8 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
-import { normalizeReward, peopleLines, placeLines, quoteFound, rewardOutput, rewardPeople, rewardPlaces } from './rewardFormat'
+import { goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, spotLines } from './rewardFormat'
+import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags } from './proseTags'
 
@@ -71,6 +72,22 @@ export const RELATE_SCHEMA = objectSchema({
  * 實際送的是 build 換上的 rewardOutput（rewardFormat.ts；待修 #23：from 的合法來源、整數、<people> 的 id、每一種效果的寫法）；這一句是 spec 的退路。
  */
 export const REWARD_OUTPUT = '用 submit_reward 的格式交出。只回一個 JSON 物件，不要加說明、不要用程式碼區塊：{ "items": [ { "kind": "<種類>", …這個種類的欄位, "from": { "source": "<依據的來源>", "quote": "<照抄的一段字>" } } ] }；玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。'
+
+/**
+ * 算回報講花費的一句（0fp；dev/adr/0112；預設資料 reward 的 framework 第 6 點是「6. 」接這一句）：判定寫了付錢、交出東西時，那幾筆也要交（負數）。
+ * 測試 session C11：買了熱咖啡，現金一直是 8,500，背包裡沒有咖啡——role 只說「交出拿到的東西」，付出去的錢沒人交。
+ */
+export const REWARD_SPEND_RULE = '判定或玩家的話寫了主角付錢、交出東西時，那幾筆也要交：付出去的錢交 cash 或 cred 的負數，交出去的東西交 item 的負數；依據照抄判定或玩家原話裡的那一段字。買到、收下的東西用 <goods> 或參考範圍裡的 id。'
+/**
+ * 算回報講時間的一句（0fp；預設資料 reward 的 framework 第 7 點是「7. 」接這一句）：判定的 minutes 已經算進時間，time 只給另外多花的（EVENTS 2.4 節：時間是判定加上 time）。
+ * 測試 session C10：失敗的結果寫「時間：過了 1 小時」，時鐘卻走了 2 小時 30 分鐘（判定的 90 分鐘加上 time 的 1 小時）。
+ */
+export const REWARD_TIME_RULE = '時間已經照 <input> 的 minutes（判定花的分鐘）算進去了；time 只給判定以外、另外多花的時間，沒有就不交 time。'
+/**
+ * 算回報講進店的一句（0fp；預設資料 reward 的 framework 第 5 點是「5. 」接這一句）：要進一間店或設施時，block 與 at 照 <facilities> 那一行寫（同一塊街區裡也算）。
+ * 測試 session C10：「去糖罐找一位熟客」「去半夢的後門找夢露」正文寫進了店，人還在街上——<places> 只有街區，AI 交不出進店的前往。
+ */
+export const REWARD_SPOT_RULE = '玩家要進一間店或設施時交前往（move），block 與 at 照 <facilities> 那一行前面的兩個代號寫；那間店就在現在這塊街區裡也一樣要交。'
 
 /** data/ai/chains.json 的那一筆（AI_TASKS 2.7 節），原樣照抄。 */
 export const FREE_ACTION_TEMPLATE: ChainTemplate = {
@@ -342,7 +359,13 @@ export const FIXER_RULE = '<data> 的 actor 裡「出身的中間人」那一行
  * 待修 0ei（使用者瀏覽器回報）：主角穿著水手服上衣與百褶裙，喝試劑的正文卻寫「工裝褲布料磨過大腿」——寫正文的主角描述只有身體，AI 自己編衣服。
  * 這一句配上外殼內建的 pc 描述的 wear 欄（people.ts 的 wearFor，核心 seenWear 的看得到的穿著）。只說事實與正面的寫法（0bq：反例會被照抄）。
  */
-export const WEAR_RULE = '<person> 的「現在穿著」（有才有）是這個人這一步做完時身上看得到的穿著，一件一個「名字（格位）」；被外套蓋住、穿在裡面看不到的不列。寫到他的衣著時照這一份寫，用這些衣物的名字與樣子；衣著的變化（換上、脫下、扣上或打開外套）只寫 <results>、<story> 與上一段的結尾裡有的。同一個人另有「穿著」之類的描述而和它不一樣時，以「現在穿著」為準。'
+export const WEAR_RULE = '<person> 的「現在穿著」（有才有）是這個人這一步做完時身上看得到的穿著，一件一個「名字（格位）」，後面接「沒穿……」的是看得到的地方沒穿的；被外套蓋住、穿在裡面看不到的不列。寫到他的衣著時照這一份寫，用這些衣物的名字與樣子；衣著的變化（換上、脫下、扣上或打開外套）只寫 <results>、<story> 與上一段的結尾裡有的。同一個人另有「穿著」之類的描述而和它不一樣時，以「現在穿著」為準。'
+/**
+ * 寫正文的 framework 講錢與東西進出的一句（0fp；dev/adr/0112；預設資料 narrate 的 framework 第 2 條同一句）。
+ * 測試 session C11：「在販賣機買一罐熱咖啡」的正文寫「她付了錢」「把咖啡揣進口袋」，<results> 卻沒有扣錢、沒有咖啡——現金與背包都沒變。
+ * 只說事實與正面的寫法：付錢、收下、帶走只寫 <results> 有的；當場吃喝用掉的小東西不算收下。
+ */
+export const GOODS_FLOW_RULE = '錢與東西的進出只照 <results> 寫：主角付出去的錢、收下或帶走的東西，都要是 <results> 裡有的那幾筆；<results> 沒有的，不寫成付了錢、收進口袋或帶走，當場吃掉、喝掉、用掉的小東西可以寫。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -358,7 +381,7 @@ export const PROSE_OUTPUT = `${NET_WRAP_RULE}${COVERED_RULE}`
 export const NARRATE_PROMPT: TaskPromptSpec = {
   sections: ruleSections({
     role: '照報告與定案的結果寫這一段正文。',
-    framework: '<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。視角是第二人稱：<report> 的 protagonist 是玩家扮演的主角，寫成「你」，不寫他的名字；day 是遊戲的第幾天，第 1 天沒有「前幾天」。<results> 與 <report> 的 summary 是系統記下來的結果，不是要照抄的句子：寫成故事裡發生的事，不照抄記錄的句式（例：「某地開始有人在傳：……」要寫成誰在傳、怎麼傳進你耳裡，不原句搬進正文）。正文和對白全用{{language}}寫，不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。',
+    framework: `<results> 的每一行都要寫到，不寫 <results> 以外的收穫；${GOODS_FLOW_RULE}擲骰與數值不寫進文字。視角是第二人稱：<report> 的 protagonist 是玩家扮演的主角，寫成「你」，不寫他的名字；day 是遊戲的第幾天，第 1 天沒有「前幾天」。<results> 與 <report> 的 summary 是系統記下來的結果，不是要照抄的句子：寫成故事裡發生的事，不照抄記錄的句式（例：「某地開始有人在傳：……」要寫成誰在傳、怎麼傳進你耳裡，不原句搬進正文）。正文和對白全用{{language}}寫，不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。`,
     extra: [
       { id: 'direction', text: DIRECTION_RULE },
       { id: 'bystanders', text: BYSTANDERS_RULE },
@@ -557,7 +580,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       sections: ruleSections({
         // scene 是整條鏈固定的條件（成人場景的收尾整條鏈都是）：stable（M7-context-core）
         role: { text: '照判定的結果與參考範圍，交出這次具體拿到的東西。', unless: 'scene', stable: true },
-        framework: { text: '每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。親密度由算關係那一步算，這裡不要寫親密度。', unless: 'scene', stable: true },
+        framework: { text: `每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。親密度由算關係那一步算，這裡不要寫親密度。${REWARD_SPOT_RULE}${REWARD_SPEND_RULE}${REWARD_TIME_RULE}`, unless: 'scene', stable: true },
         extra: [{ id: 'scene', text: SCENE_REWARD_RULE, when: 'scene', stable: true }],
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: REWARD_OUTPUT,
@@ -571,7 +594,12 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ['people', peopleLines(rewardPeopleOf(k, input))],
         // 「前往」可以填的街區（0ec；dev/adr/0103）：玩家的話提到的、鄰街、這一區的，一行「id：名字」；沒有就不帶這一段
         ...placesSection(rewardPlaces(k, input.state, input.pending?.input?.text)),
-        ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
+        // 「前往」可以進的店與設施（0fp；dev/adr/0112）：這一區裡玩家的話提到的、現在這一塊的，一行「街區 id 標記：街區名的店名（種類）」；沒有就不帶這一段
+        ...spotsSection(rewardSpots(k, input.state, input.pending?.input?.text)),
+        // 話裡提到名字的物品（0fp）：玩家的原話、判定的理由與轉折，一行「id：名字（標價 N 元）」；沒有就不帶這一段
+        ...goodsSection(rewardGoods(k, [input.pending?.input?.text, input.judgment.reason, input.judgment.twist])),
+        // minutes：判定花的分鐘（0fp：時間已經算進去，time 只給另外多花的）
+        ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
       output: rewardOutput(k, 'general'),
       who: actionWho(input.state, input.pending),
@@ -703,6 +731,10 @@ function rewardPeopleOf(k: Kernel, input: RewardInput): Array<{ id: string; name
 
 /** 算回報的 <places>（0ec）：有街區才帶這一段。 */
 const placesSection = (places: ReadonlyArray<{ id: string; name: string }>): Array<[string, string]> => (places.length > 0 ? [['places', placeLines(places)]] : [])
+/** 算回報的 <facilities>（0fp）：有才帶。 */
+const spotsSection = (spots: Parameters<typeof spotLines>[0]): Array<[string, string]> => (spots.length > 0 ? [['facilities', spotLines(spots)]] : [])
+/** 算回報的 <goods>（0fp）：有才帶。 */
+const goodsSection = (goods: Parameters<typeof goodsLines>[0]): Array<[string, string]> => (goods.length > 0 ? [['goods', goodsLines(goods)]] : [])
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
 function actionWho(state: GameState, pending: ActionPending): string[] {
@@ -818,12 +850,15 @@ export function rewardWithoutAffinity(k: Kernel, state: GameState, reward: Resol
   return { ...reward, effects: reward.effects.filter((e) => !dropped.includes(e)), changes, lines }
 }
 
-/** 這一次定案的回報：算回報交的，拿掉算關係已經算了的那幾個人的親密度（rewardAfterRelate；狀態和算回報驗證時一樣，先套上行動的起手變更）。 */
+/**
+ * 這一次定案的回報：算回報交的，拿掉算關係已經算了的那幾個人的親密度（rewardAfterRelate；狀態和算回報驗證時一樣，先套上行動的起手變更），
+ * 結果裡的時間寫成這一次總共花的（foldActionTime；0fp：判定的時間加上結算的 time，和時鐘走的一樣）。
+ */
 function finalReward(ctx: ChainCtx): ResolvedEffects {
   const reward = ctx.draft.reward as ResolvedEffects
   const rel = ctx.draft.relate as RelateOutput | undefined
-  if (relatedPeople(rel).size === 0) return reward
-  return rewardAfterRelate(ctx.k, actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after, reward, rel)
+  const settled = relatedPeople(rel).size === 0 ? reward : rewardAfterRelate(ctx.k, actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after, reward, rel)
+  return foldActionTime(ctx.k, ctx.state, settled, (ctx.draft.judge as JudgeOutput).judgment)
 }
 
 /** 回報之外的定案結果：新的人、算關係（照這個順序；寫正文的 <results> 與報告的結果都這樣排）。 */
@@ -838,9 +873,9 @@ function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: Re
 }
 
 /**
- * 算回報交了的效果裡，「前往」一筆現在去不了的（街區存在，驗證不過：網內要從潛入的去處進、鯨落只有自己的甲板進得去……）拿掉、換成一行結果（0ds）。
- * 不認得的街區 id 不算（那是 AI 寫錯，照舊退回重試）。其餘的效果原樣留著，進 resolve 一起驗。
- * unreached 是那幾塊街區的名字（不重複；0ed）。
+ * 算回報交了的效果裡，「前往」一筆現在去不了的（街區存在，驗證不過：網內要從潛入的去處進、鯨落只有自己的甲板進得去、店現在沒開……）拿掉、換成一行結果（0ds）。
+ * 不認得的街區 id、那塊街區版面上沒有的標記不算（那是 AI 寫錯，照舊退回重試；world 的 moveTarget）。其餘的效果原樣留著，進 resolve 一起驗。
+ * unreached 是那幾個地方的名字（街區名；at 是一間店或設施時是店名；不重複；0ed、0fp）。
  */
 export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: EffectCtx): { kept: unknown[]; stuck: string[]; unreached: string[] } {
   const kept: unknown[] = []
@@ -848,10 +883,10 @@ export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: Eff
   const unreached: string[] = []
   // 先正規化（0ec；效果自己的 normalize：move 的 block 寫的是唯一一塊街區的名字時換成 id），之後照換好的 id 查街區
   for (const e of k.effects.normalize([...effects], ctx) as unknown[]) {
-    const block = isRecord(e) && e.kind === 'move' && typeof e.block === 'string' && k.content.hasKind('block') ? k.content.get<{ id: string; name?: string }>('block', e.block) : undefined
-    const why = block ? k.effects.validate([e], ctx, 'move').map((p) => p.replace(/^move\[0\]：/, '')) : []
-    if (block && why.length > 0) {
-      const name = block.name ?? String((e as { block: string }).block)
+    const target = isRecord(e) && e.kind === 'move' && k.content.hasKind('block') ? moveTarget(k, e) : undefined
+    const why = target ? k.effects.validate([e], ctx, 'move').map((p) => p.replace(/^move\[0\]：/, '')) : []
+    if (target && why.length > 0) {
+      const name = target.name
       stuck.push(`想前往${name}，但沒去成：${why[0]}。人還在原來的地方，沒有移動。`)
       if (!unreached.includes(name)) unreached.push(name)
     } else kept.push(e)
@@ -873,13 +908,14 @@ export function settledJudgment(judgment: Judgment, reward: Pick<RewardResult, '
 }
 
 /**
- * 寫正文的 report.stay（0ds）：玩家的話裡提到某個街區或區的名字、這一步的位置卻沒有變（算回報沒有 location 的變更）時，
+ * 寫正文的 report.stay（0ds）：玩家的話裡提到某個街區或區的名字（0fp 起，這一區裡的店與設施的名字也算）、這一步的位置卻沒有變（算回報沒有 location 的變更）時，
  * 列出那幾個名字（not_reached；最多 3 個）。不猜意圖：只是「提到了、而且沒到」這個事實；沒提到、或位置變了就沒有這個鍵（請求和以前逐位元組相同）。
- * 現在站的街區與區的名字不算。
+ * 現在站的街區與區的名字、現在站著的那一間店不算。
  */
 export function stayPart(k: Kernel, state: GameState, text: string | undefined, changes: readonly Change[]): { stay?: { not_reached: string[] } } {
   if (!text || changes.some((c) => c.op === 'location')) return {}
-  const hit = placesSaid(k, state, text)
+  // 0fp：這一區裡的店與設施的名字也算（「去糖罐找一位熟客」沒交前往，人還在街上）；街區與區的先，不重複，合計最多 3 個
+  const hit = [...new Set([...placesSaid(k, state, text), ...(state?.location ? spotNamesSaid(k, state, text) : [])])].slice(0, 3)
   return hit.length > 0 ? { stay: { not_reached: hit } } : {}
 }
 
@@ -914,7 +950,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       ...narrateFrame(ctx.state),
       ...avatarPart(ctx.k, ctx.state, pending.actor),
       ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
-      degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: judgment.minutes,
+      // minutes：這一次總共花的分鐘（0fp：判定的加上結算的 time，和結果的「時間：一共過了」與時鐘一樣）
+      degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: actionMinutes(ctx.k, ctx.state, judgment, reward),
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
       ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
       // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵

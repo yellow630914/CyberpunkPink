@@ -6,12 +6,17 @@
 //      （EffectRegistry.aiGuides；效果沒寫 guide 的只列名字）。照這一局的登錄表算，同一局、同一種形式每一次都一樣（system 的快取吃得到）。
 //   2. rewardPeople：這一次會寫到的人（id：名字），放進 <people>。rewardPlaces：自由行動「前往」可以填的街區（id：名字），放進 <places>（0ec；dev/adr/0103）。
 //   3. normalizeReward：驗證之前把「照意思只有一種讀法」的寫法換成正確的格式（見函式的說明）。換不了的照舊交給驗證，錯誤原樣回給模型重試。
+//   4. rewardSpots、rewardGoods（0fp；dev/adr/0112）：<facilities>（「前往」可以進的店與設施，一行「街區 id 標記：街區名的店名（種類）」）
+//      與 <goods>（玩家的話、判定的理由與轉折提到名字的物品，一行「id：名字（標價 N 元）」）。測試 session C10、C11：正文寫進了店、買了咖啡揣進口袋，
+//      引擎卻沒有移動、沒有扣錢、背包沒有東西——請求裡沒有店的標記與物品的 id，AI 交不出來。
 // 純函式；不改狀態。
 
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
-import { isRecord } from '../../core/util/sanitize'
-import { movePlaces } from '../../features/world/names'
+import { formatAmount } from '../../core/util/money'
+import { isRecord, isSafeInt } from '../../core/util/sanitize'
+import type { MoveSpot } from '../../features/world/names'
+import { movePlaces, moveSpots } from '../../features/world/names'
 
 /** 算回報的兩種形式：一般的鏈（自由行動、可能進場景而沒進的那一步）與成人場景的收尾。 */
 export type RewardForm = 'general' | 'scene'
@@ -69,7 +74,13 @@ export function rewardOutput(k: Pick<Kernel, 'effects'>, form: RewardForm, o: Re
     `- 每一筆都要寫 from。${sources}。`,
     '- 數量一律寫整數。寫到人的欄位（key、npc、who）用 <people> 裡的 id，不寫名字。親密度由算關係那一步算，這裡不要寫親密度。',
     // 0ec（dev/adr/0103）：一般的鏈的請求帶 <places>（可以去的街區）；場景收尾沒有
-    ...(form === 'general' ? ['- 前往（move）的 block 用 <places> 裡的 id，不寫名字。'] : []),
+    ...(form === 'general' ? [
+      '- 前往（move）的 block 用 <places> 裡的 id，不寫名字。',
+      // 0fp（dev/adr/0112）：進一間店或設施（同一塊街區裡也算）：block 與 at 照 <facilities> 那一行前面的兩個代號寫
+      '- 進一間店或設施時，前往（move）的 block 與 at 照 <facilities> 那一行前面的兩個代號寫（例：那一行是「b1 F2：……」就寫 "block": "b1", "at": "F2"）。',
+      // 0fp：物品的 id 只用請求裡有的（<goods>、參考範圍）；付錢、交出東西是負數
+      '- 物品（item）的 id 用 <goods> 或參考範圍裡有的，不自己編 id。付出去的錢寫成負的 amount，交出去的東西寫成負的 qty。',
+    ] : []),
     '- 參考範圍（<input> 的 hint）的每一筆就是正確的寫法，可以照著寫，再加上 from。',
     '- 玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。',
     `例：{ "items": [ { "kind": "cash", "amount": 20, "from": { "source": "${plain}" } } ] }`,
@@ -112,6 +123,58 @@ export function rewardPlaces(k: Pick<Kernel, 'content'>, state: GameState | unde
 
 /** <places> 那一段：一行一塊「id：名字」（和 <people> 同一種寫法）。 */
 export const placeLines = (places: ReadonlyArray<{ id: string; name: string }>): string => places.map((p) => `${p.id}：${p.name}`).join('\n')
+
+/**
+ * 一般的鏈的 <facilities>（0fp；dev/adr/0112）：自由行動「前往」可以進的店與設施（world 的 moveSpots：這一區裡玩家的話提到名字的、現在這一塊街區的；不含現在站著的那一間）。
+ * 預覽的範例輸入缺欄位、或這一局沒有街區的內容時是空的（請求就不帶這一段）。
+ */
+export function rewardSpots(k: Pick<Kernel, 'content'>, state: GameState | undefined, text: string | undefined): MoveSpot[] {
+  try {
+    return state?.location ? moveSpots(k, state, text) : []
+  } catch {
+    return []
+  }
+}
+
+/** <facilities> 那一段：一行一間「街區 id 標記：街區名的店名（種類）」（前面兩個代號就是 move 的 block 與 at）。 */
+export const spotLines = (spots: readonly MoveSpot[]): string =>
+  spots.map((s) => `${s.block} ${s.at}：${s.blockName}的${s.name}${s.typeName ? `（${s.typeName}）` : ''}`).join('\n')
+
+/** <goods> 最多幾筆。 */
+export const REWARD_GOODS_MAX = 5
+
+/** <goods> 的一筆：背包放得下的東西的 id、名字、標價（資料有寫才有）。 */
+export interface RewardGood {
+  id: string
+  name: string
+  price?: number
+}
+
+/**
+ * 一般的鏈的 <goods>（0fp；dev/adr/0112）：這幾段話（玩家的原話、判定的理由與轉折）提到名字的物品——背包放得下的種類（item 最先）裡，
+ * 名字兩個字以上、原樣出現在話裡的那幾筆；名字長的先（「熱咖啡」先於「咖啡」），最多 REWARD_GOODS_MAX 筆。只是字串比對，不猜意圖。
+ * 話裡的東西資料裡沒有、或這一局沒有物品的目錄時是空的（請求就不帶這一段）。
+ */
+export function rewardGoods(k: Pick<Kernel, 'content'>, texts: ReadonlyArray<string | undefined>): RewardGood[] {
+  const text = texts.filter((t): t is string => typeof t === 'string' && t !== '').join('\n')
+  if (!text) return []
+  try {
+    const out: RewardGood[] = []
+    for (const kind of k.content.bagKinds()) {
+      for (const e of k.content.list<{ id: string; name?: unknown; price?: unknown }>(kind)) {
+        if (typeof e.name !== 'string' || [...e.name].length < 2 || !text.includes(e.name) || out.some((g) => g.id === e.id)) continue
+        out.push({ id: e.id, name: e.name, ...(isSafeInt(e.price) && e.price >= 0 ? { price: e.price } : {}) })
+      }
+    }
+    return out.sort((a, b) => [...b.name].length - [...a.name].length).slice(0, REWARD_GOODS_MAX)
+  } catch {
+    return []
+  }
+}
+
+/** <goods> 那一段：一行一筆「id：名字（標價 N 元）」，沒有標價的只有「id：名字」。 */
+export const goodsLines = (goods: readonly RewardGood[]): string =>
+  goods.map((g) => `${g.id}：${g.name}${g.price !== undefined ? `（標價 ${formatAmount(g.price)} 元）` : ''}`).join('\n')
 
 /** 正規化收到的：這一次的依據去哪裡找、可以寫到的人與勢力。 */
 export interface RewardNormalizeCtx {

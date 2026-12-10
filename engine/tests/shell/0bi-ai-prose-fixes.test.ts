@@ -13,6 +13,11 @@ import { gateTriggerLine, GOAL_HINT, NATURE_HINT } from '../../src/shell/ai/scen
 import { M6_BLOCKS, M6_HEBO, m6World, makeBodyGame, makeCityGame, makeGame } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
 
+/** 0g8：誘惑要親密度 20 以上（或傾向相合）才會問 scene_gate；這些測試要驗的是 scene_gate 之後的事，先把對象的親密度設到 20。 */
+const warm = (g: Game, id: string = M6_HEBO): void => {
+  g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)
+}
+
 type Rec = Record<string, any>
 
 const userText = (req: AiRequest): string => req.messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n')
@@ -119,7 +124,7 @@ describe('2853：#28 寫正文的輸入帶視角與天數；規則寫明主角�
   })
 
   it('預設資料（0.3.6 起）：narrate 的 system 有「第二人稱」「你」與「第 1 天沒有前幾天」；程式的退路文字也有', () => {
-    expect(['0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16', '0.3.17', '0.3.18', '0.3.19', '0.3.20']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16', '0.3.17', '0.3.18', '0.3.19', '0.3.20', '0.3.21']).toContain(PROMPT_DEFAULTS.version)
     for (const defaults of [true, false]) {
       const { game: g } = makeGame(defaults ? { promptDefaults: PROMPT_DEFAULTS } : {})
       const sys = g.prompts.preview('narrate', { mode: 'new', report: { action: '睡一覺', protagonist: '露', pov: 'second', day: 1 }, results: ['你睡了一覺。'] } as never, {}).request.system
@@ -152,6 +157,7 @@ describe('2853：scene_gate 的請求字數：flirt 走的真的鏈上沒有 adu
     it(`${defaults ? '預設資料' : '程式的退路文字'}：真的鏈（flirt → adult_action → scene_gate）送出的請求，system 沒有 <adult_scene>、也沒有那一塊的字`, async () => {
       const t = world(defaults)
       const g = t.game
+      warm(g)
       const input: ActionInput = { kind: 'flirt', target: M6_HEBO, text: '搭訕' }
       seedSuccess(g, input)
       expect((await g.act(input)).status).toBe('applied')
@@ -185,6 +191,7 @@ describe('2853：scene_gate 拿到的脈絡：玩家的原話與每一項什麼�
   it('flirt 成功之後：<trigger> 有行動名字、成功程度與玩家的原話；<natures>、<goals> 每一項有一句說明', async () => {
     const t = makeBodyGame({ seed: 6, world: m6World(), fake: new FakeProvider(), at: { block: M6_BLOCKS.lane, marker: 'F1' } })
     const g = t.game
+    warm(g)
     const input: ActionInput = { kind: 'flirt', target: M6_HEBO, text: '我靠過去，笑著請他喝杯酒。' }
     seedSuccess(g, input)
     expect((await g.act(input)).status).toBe('applied')
