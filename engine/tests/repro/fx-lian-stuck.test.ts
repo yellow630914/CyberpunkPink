@@ -86,12 +86,9 @@ describe('fx_lian 1a「押金」：任務視窗等委託時，委託裡的格子
     expect(g.k.activity.permits(g.state, 'quest', 'commit:commission.check')).toBe(true)
 
     // 第 1 階段：現實面強攻 → 進圖的那一步（grid.arrive）在入口 E1（二樓的窗，b 區）就被同一區的 G1 看見，當場開戰，不必走路
-    const ev = eventView(g.k, g.state) as Rec | null
-    console.log('進委託後的事件：', ev ? JSON.stringify({ id: ev.id, title: ev.title, text: String(ev.text ?? '').slice(0, 120) }) : '沒有')
     clearEvents(g)
     g.commit(chooseFace(g.k, g.state, 'meat'))
-    const ev2 = eventView(g.k, g.state) as Rec | null
-    console.log('選面後的事件：', ev2 ? JSON.stringify({ id: ev2.id ?? ev2.event, title: ev2.title, text: String(ev2.text ?? '').slice(0, 160) }) : '沒有')
+    // 選面之後跳出副本裡的事件（例：茶水間的加班社員）：先回應
     clearEvents(g)
     g.commit(chooseBranch(g.k, g.state, 'assault'))
     expect(g.state.battle, '一進圖就開戰').toBeTruthy()

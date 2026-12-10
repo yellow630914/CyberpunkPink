@@ -38,7 +38,11 @@ export interface PlayerOpts {
   freeRate?: number
   /** 換街區的傾向（0～1） */
   wander?: number
+  /** 連續幾步「遊戲沒有往前」（時間、地點、錢、紀錄、網址都沒變）算原地打轉（預設 15） */
+  idleAfter?: number
   log?: (s: string) => void
+  /** 每一步做完呼叫（拿來把報告寫進檔案，容器重啟也留得住進度） */
+  onStep?: (row: Row) => void
 }
 
 const FREE_LINES = [
@@ -113,7 +117,64 @@ export class BrowserPlayer {
   }
   issueCounts(): Array<[string, number]> { return [...this.issueCount.entries()].sort((a, b) => b[1] - a[1]) }
 
-  private key(s: ScreenState): string { return `${s.url}|${s.header}|${s.logTop}|${s.overlay.slice(0, 300)}|${s.battle}` }
+  private key(s: ScreenState): string { return `${s.url}|${s.header}|${s.logTop}|${s.overlay.slice(0, 300)}|${s.battle}|${s.sig}` }
+  /** 遊戲有沒有真的往前：時間、地點、錢、紀錄、網址、戰鬥紀錄、視窗標題 */
+  private realKey(s: ScreenState): string { return `${s.url}|${s.header}|${s.logTop}|${s.battle}|${s.overlayTitle}` }
+  private idle = 0
+  /** 委託撤退過之後，這一步之前不再自己點進委託（避免撤退→出發→又被擋的迴圈） */
+  private avoidCommission = 0
+  private partyTried = 0
+
+  /**
+   * 委託頁（全頁）照玩家的順序走：結算「知道了」→ 接案（選卡、選付法、接案）→ 踩點一次 → 召集（加一位隊友、出發）
+   * → 副本（選面、選路、進入；地圖上走到標記、按這裡的動作、撬門、動手、進場景）。回傳 null 表示這一頁沒有要做的事或被擋（原因看灰掉的按鈕）。
+   */
+  private async commissionPick(cs: Clickable[]): Promise<Clickable | null> {
+    const st = await this.p.evaluate(() => {
+      const q = (x: string) => !!document.querySelector(x)
+      return {
+        take: q('[data-take]'), taken: q('[data-taken]'), scout: q('[data-scout-tab]'), call: q('[data-call-tab]'), run: q('[data-run]'), confirm: q('[data-confirm]'),
+        offerOn: q('.offer.on'), payOn: q('.lrow.pay.on'), methodOn: q('[data-method].on'), branchOn: q('[data-branch].on'), faceSel: q('.facec.selectable'), branches: q('[data-branches]'), goal: q('[data-goal]'),
+        scouts: document.querySelector('[data-scouts]')?.textContent ?? '0／0', party: document.querySelectorAll('[data-party-member]').length,
+      }
+    })
+    const ok = (c: Clickable) => c.hit && !c.blocked
+    const d = (k: string, f?: (c: Clickable) => boolean) => cs.find((c) => ok(c) && c.data[k] !== undefined && (!f || f(c))) ?? null
+    const byText = (re: RegExp) => cs.find((c) => ok(c) && re.test(c.text)) ?? null
+    const settle = d('settle-close'); if (settle) return settle
+    if (st.confirm) return null
+    if (st.take) {
+      if (!st.offerOn) return d('offer')
+      if (!st.payOn) return d('pay', (c) => c.data.pay === 'cash') ?? d('pay')
+      return d('accept')
+    }
+    if (st.taken) return byText(/^去踩點$/)
+    if (st.scout) {
+      const done = Number(st.scouts.split(/[／/]/)[0]) || 0
+      if (done < 1) {
+        if (!st.methodOn) { const m = d('method'); if (m) return m }
+        const go = d('scout'); if (go) return go
+      }
+      return byText(/不踩了，去召集/)
+    }
+    if (st.call) {
+      if (st.party < 2 && this.partyTried < 2) { const add = d('add-party'); if (add) { this.partyTried++; return add } }
+      return d('go')
+    }
+    if (st.run) {
+      const back = d('to-subnet') ?? d('to-opinion'); if (back) return back
+      if (st.faceSel) return d('face', (c) => !/\boff\b/.test(c.cls) && !/\bon\b/.test(c.cls)) ?? d('face')
+      if (st.branches) return st.branchOn ? d('enter') : d('branch')
+      if (st.goal) {
+        const act = d('use') ?? d('check') ?? d('scene') ?? d('unlock') ?? d('loop') ?? d('replay'); if (act) return act
+        const cells = cs.filter((c) => ok(c) && c.area === 'cell' && !c.data.me && !this.recent.slice(-3).includes(this.label(c)))
+        if (cells.length) { const q = cells.filter((c) => c.data.quest); const pool = q.length ? q : cells; return pool[Math.floor(this.rand() * pool.length)] }
+        const pad = cs.filter((c) => ok(c) && /\bpb\b/.test(c.cls) && !/\bmid\b/.test(c.cls))
+        if (pad.length) return pad[Math.floor(this.rand() * pad.length)]
+      }
+    }
+    return null
+  }
 
   /** 權重亂選 */
   private pick<T>(items: Array<[T, number]>): T | null {
@@ -174,6 +235,7 @@ export class BrowserPlayer {
           case 'svc': w = 1 + 3 * (this.o.wander ?? 0.4); break
           case 'grid': w = c.data.person ? 2.5 : 1.2; break
           case 'pad': w = 0.4; break
+          case 'cell': w = c.data.me ? 0.05 : c.data.quest ? 6 : 1.5; break
           case 'tool': w = /城市/.test(t) ? 1 + 2 * (this.o.wander ?? 0.4) : 0.25; break
           default:
             if (s.url === '#/') w = /\btab\b/.test(c.cls) ? 0.15 : c.cls.includes('pri') ? 1.5 : 0.6
@@ -181,6 +243,7 @@ export class BrowserPlayer {
         }
         if (this.goal && /城市/.test(t) && !pool.some((x) => `${x.text}${x.aria}`.includes(this.goal!))) w += 4
         if (/委託|任務|阿蓮|押金|帳/.test(t)) w += 3
+        if (this.n < this.avoidCommission && c.area === 'ong' && /委託/.test(t)) w = 0.05
         if (/打工|上工|工作/.test(t)) w += 1.5
         if (/店|商|市場|買/.test(t)) w += 0.8
         if (/睡/.test(t)) w += /(2[0-3]|0[0-4]):\d\d/.test(s.header) ? 4 : 0.2
@@ -280,7 +343,7 @@ export class BrowserPlayer {
     for (const c of cs.filter((x) => x.hit && !x.blocked && (ESCAPE.test(x.text) || x.data.back !== undefined) && !EXCLUDE.test(x.text))) {
       tries.push(`按「${this.label(c)}」`)
       await this.click(c); await this.p.waitForTimeout(800)
-      const conf = this.p.locator('[role=dialog] button.pri:visible, [data-here-yes]:visible').first()
+      const conf = this.p.locator('[data-retreat-yes]:visible, [role=dialog] button.pri:visible, [data-here-yes]:visible').first()
       if (await conf.count() && ESCAPE.test(await conf.innerText().catch(() => ''))) { await conf.click({ timeout: 3000 }).catch(() => {}); tries.push('確認') }
       await settle(this.p)
       if (await moved()) return `${tries.join(' → ')}：有用`
@@ -346,7 +409,9 @@ export class BrowserPlayer {
         await this.click(g)
         clicked = g
       } else {
-        clicked = this.choose(s0, cs)
+        const onCommission = s0.url.startsWith('#/commission') && !s0.overlay && this.n >= this.avoidCommission
+        clicked = onCommission && this.rand() < 0.9 ? await this.commissionPick(cs) : null
+        if (!clicked) clicked = this.choose(s0, cs)
         if (!clicked) {
           action = '畫面上沒有能點的東西，按 Esc'
           await p.keyboard.press('Escape')
@@ -382,6 +447,8 @@ export class BrowserPlayer {
     if (clicked && !progressed && !toasts.length && s1.text === body0 && (await domPrint(p)) === dom0) add('按了沒反應', `${action}`)
     for (const t of this.textIssues(s1)) if (!this.textIssues(s0).includes(t) || progressed) add('文字', t)
     if (progressed) { this.still = 0 } else this.still++
+    if (this.realKey(s1) !== this.realKey(s0)) this.idle = 0
+    else this.idle++
     this.pageStill = s1.url !== '#/' && s1.url === s0.url && !progressed ? this.pageStill + 1 : 0
     this.overlayStill = s1.overlayTitle && s1.overlayTitle === s0.overlayTitle ? this.overlayStill + 1 : 0
     // 讀「要先走到 X」：看灰掉按鈕的原因與 toast
@@ -397,12 +464,23 @@ export class BrowserPlayer {
       const sh = await this.shot(`step-${String(n).padStart(3, '0')}-escape`)
       issues.push(`出路：${r}（${sh}）`)
       this.still = 0
+      this.idle = 0
+      if (s1.url.startsWith('#/commission')) this.avoidCommission = n + 20
+    } else if (this.idle >= (this.o.idleAfter ?? 15)) {
+      add('原地打轉', `連續 ${this.idle} 步時間、地點、錢、紀錄都沒變（畫面：${s1.url} ${s1.overlayTitle}）`)
+      const r = await this.escape(s1)
+      this.escapes.push(`第 ${n} 步（原地打轉）：${r}`)
+      const sh = await this.shot(`step-${String(n).padStart(3, '0')}-escape`)
+      issues.push(`出路：${r}（${sh}）`)
+      this.idle = 0
+      if (s1.url.startsWith('#/commission')) this.avoidCommission = n + 20
     }
     const row: Row = {
       step: n, action: this.goal ? `${action}（目標：${this.goal}）` : action, where, waitMs, toasts, blocked: blocked.slice(0, 6), header: s1.header.slice(0, 90),
       log: (s1.overlay ? `［視窗］${s1.overlay.slice(0, 160)}` : s1.logTop.replace(/^\d+:/, '').slice(0, 160)), progressed, issues, shot, api: p.__api.length - api0,
     }
     this.rows.push(row)
+    try { this.o.onStep?.(row) } catch (e) { this.L(`寫進度失敗：${(e as Error).message}`) }
     this.L(`#${n} ${action} → ${progressed ? '有前進' : '沒前進'}${toasts.length ? `；toast：${toasts.join('／')}` : ''}${issues.length ? `；問題：${issues.join('；')}` : ''}`)
     return row
   }

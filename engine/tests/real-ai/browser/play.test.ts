@@ -12,7 +12,8 @@
 //   BP_SEED    策略的亂數種子（預設 20261210）
 //   BP_NAME    角色名（預設「露」）
 //   BP_TAG     輸出名（預設 browser-<出身>）：截圖在 dev/reports/0s-shots/<BP_TAG>/，報告在 dev/reports/0s-browser/<出身或 BP_TAG>.md
-//   BP_STUCK   連續幾步沒前進算卡死（預設 6）
+//   BP_STUCK   連續幾步畫面完全沒變算卡死（預設 6）
+//   BP_IDLE    連續幾步遊戲沒往前（時間、地點、錢、紀錄、網址都沒變）算原地打轉（預設 15）
 // 金鑰：只在這個瀏覽器的 localStorage（addInitScript），不印、不落地；每張截圖前檢查畫面沒有金鑰。
 import type { ChildProcess } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -47,20 +48,27 @@ describe.skipIf(AI && !HAS_KEY)(`瀏覽器玩家：${ORIGIN} ${STEPS} 步`, () =
     const log: string[] = []
     const L = (s: string) => { log.push(s); console.log(`[${TAG}] ${s}`) } // eslint-disable-line no-console
     const p = await newPlayerPage(browser, AI ? {} : { ai: { ai: 0 } })
-    const player = new BrowserPlayer(p, { shotsDir: SHOTS, steps: STEPS, seed: SEED, stuckAfter: Number(process.env.BP_STUCK ?? 6), log: L })
-    const made = await createCharacter(p, BASE, ORIGIN, NAME, async (what) => { await player.shotSeq(what) })
-    made.forEach(L)
-    L(`等開場白：${await settle(p, 3000, 180_000)} ms`)
-    const opening = await player.shot('step-000')
-    await player.play()
     mkdirSync(REPORT_DIR, { recursive: true })
     const file = `${REPORT_DIR}/${TAG === `browser-${ORIGIN}` ? ORIGIN : TAG}.md`
-    player.write(file, `瀏覽器玩家：${ORIGIN}（${STEPS} 步，${AI ? '真 AI Haiku 5.5' : 'AI 關'}）`, [
-      `自動產生（engine/tests/real-ai/browser/play.test.ts；${new Date().toISOString()}；種子 ${SEED}；埠 ${PORT}；耗時 ${Math.round((Date.now() - t0) / 60000)} 分）。`,
+    const title = `瀏覽器玩家：${ORIGIN}（${STEPS} 步，${AI ? '真 AI Haiku 5.5' : 'AI 關'}）`
+    const made: string[] = []
+    let opening = '（還沒截）'
+    const head = (done: boolean) => [
+      `自動產生（engine/tests/real-ai/browser/play.test.ts；${new Date().toISOString()}；種子 ${SEED}；埠 ${PORT}；耗時 ${Math.round((Date.now() - t0) / 60000)} 分）。${done ? '' : '**還在跑（每一步都會重寫這份報告；中斷的話就停在這裡）。**'}`,
       '照玩家的方式操作：只看畫面、只點畫面上的按鈕／選項／地圖，不呼叫引擎 API 判定。每一步的截圖在流水帳最後一欄。',
       `截圖資料夾：\`dev/reports/0s-shots/${TAG}/\`；開局畫面：\`${opening}\`。`,
       '', '### 建角', '', ...made.map((s) => `- ${s}`),
-    ])
+    ]
+    const player = new BrowserPlayer(p, {
+      shotsDir: SHOTS, steps: STEPS, seed: SEED, stuckAfter: Number(process.env.BP_STUCK ?? 6), idleAfter: Number(process.env.BP_IDLE ?? 15), log: L,
+      onStep: () => player.write(file, title, head(false)),
+    })
+    made.push(...await createCharacter(p, BASE, ORIGIN, NAME, async (what) => { await player.shotSeq(what) }))
+    made.forEach(L)
+    L(`等開場白：${await settle(p, 3000, 180_000)} ms`)
+    opening = await player.shot('step-000')
+    await player.play()
+    player.write(file, title, head(true))
     L(`報告：${file}`)
     expect(player.rows.length).toBe(STEPS)
   }, 6 * 3600_000)

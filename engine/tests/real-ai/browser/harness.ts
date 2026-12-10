@@ -193,6 +193,11 @@ export async function listClickables(p: Page): Promise<Clickable[]> {
     const out: Array<Record<string, unknown>> = []
     document.querySelectorAll('[data-bp]').forEach((e) => e.removeAttribute('data-bp'))
     const els = Array.from(document.querySelectorAll('button, [role=button], a[href], [data-node], .spot, .blk')) as HTMLElement[]
+    // 地圖格子：有設施圖示、標記或任務點（! ?）、看得到、還沒用過的格子（點了會走過去）
+    const cells = (Array.from(document.querySelectorAll('.gm .c[data-x]')) as HTMLElement[]).filter((c) => !c.classList.contains('f-hidden') && !c.classList.contains('used') && !!c.querySelector('.qm, .ci, .mk'))
+    els.push(...cells)
+    const meTok = document.querySelector('.gm .tok.t-me') as HTMLElement | null
+    const meR = meTok?.getBoundingClientRect()
     let i = 0
     const overlays = Array.from(document.querySelectorAll('.overlay, [role=dialog], [role=alertdialog]')).filter((o) => (o as HTMLElement).getClientRects().length)
     for (const el of els) {
@@ -208,7 +213,9 @@ export async function listClickables(p: Page): Promise<Clickable[]> {
       const hit = inView ? !!top && (el === top || el.contains(top)) : (!overlays.length || overlays.some((o) => o.contains(el)))
       const cls = typeof el.className === 'string' ? el.className : ((el.className as unknown as { baseVal?: string })?.baseVal ?? '')
       let area = 'other'
-      if (overlays.some((o) => o.contains(el))) area = 'overlay'
+      const isCell = el.matches('.c[data-x]')
+      if (isCell) area = overlays.some((o) => o.contains(el)) ? 'overlay' : 'cell'
+      else if (overlays.some((o) => o.contains(el))) area = 'overlay'
       else if (el.closest('.here-opts')) area = 'here'
       else if (el.closest('header.status')) area = 'header'
       else if (el.closest('.gm')) area = cls.includes('pb') ? 'pad' : 'grid'
@@ -220,8 +227,14 @@ export async function listClickables(p: Page): Promise<Clickable[]> {
       const disabled = el.getAttribute('aria-disabled') === 'true' || (el as HTMLButtonElement).disabled || cls.includes('is-unavailable')
       const data: Record<string, string> = {}
       for (const a of Array.from(el.attributes)) if (a.name.startsWith('data-') && !a.name.startsWith('data-v-') && a.name !== 'data-bp') data[a.name.slice(5)] = a.value.slice(0, 60)
+      let text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+      if (isCell) {
+        if (el.querySelector('.qm')) data.quest = el.querySelector('.qm')!.getAttribute('data-quest-icon') ?? '1'
+        if (meR && meR.left + meR.width / 2 >= r.left && meR.left + meR.width / 2 <= r.right && meR.top + meR.height / 2 >= r.top && meR.top + meR.height / 2 <= r.bottom) data.me = '1'
+        text = `格子「${(el.getAttribute('title') ?? '').split('\n')[0].slice(0, 30) || (data.quest ? '任務點' : '標記')}」@${data.x},${data.y}`
+      }
       el.setAttribute('data-bp', String(i))
-      out.push({ i, text: (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80), aria: el.getAttribute('aria-label') ?? '', cls, area, blocked: disabled ? (el.getAttribute('title') || '（灰掉，沒有寫原因）') : null, hit, data })
+      out.push({ i, text, aria: el.getAttribute('aria-label') ?? '', cls, area, blocked: disabled ? (el.getAttribute('title') || '（灰掉，沒有寫原因）') : null, hit, data })
       i++
     }
     return out
@@ -243,6 +256,8 @@ export interface ScreenState {
   overlayTitle: string
   /** 戰鬥紀錄最新的幾行（戰鬥畫面才有） */
   battle: string
+  /** 整頁文字（去掉 toast）的指紋：全頁畫面（委託、場地）沒有紀錄可看，用它判斷畫面有沒有變 */
+  sig: string
 }
 export async function readScreen(p: Page): Promise<ScreenState> {
   return p.evaluate(() => {
@@ -263,6 +278,7 @@ export async function readScreen(p: Page): Promise<ScreenState> {
       overlayTitle: (() => { const ds = Array.from(document.querySelectorAll('[role=dialog]')).filter((o) => (o as HTMLElement).getClientRects().length); const d = ds[ds.length - 1]; return d ? (d.getAttribute('aria-label') || (d as HTMLElement).innerText.slice(0, 20)) : (ov ? ov.slice(0, 20) : '') })(),
       menuOpen: !!document.querySelector('header.status .menu'),
       battle: ((document.querySelector('.bt-log') as HTMLElement | null)?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 300),
+      sig: (() => { const ts = (document.querySelector('.toasts') as HTMLElement | null)?.innerText ?? ''; const t = ts ? text.replace(ts, '') : text; let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return `${t.length}:${x}` })(),
     }
   })
 }
