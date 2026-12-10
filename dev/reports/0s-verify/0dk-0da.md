@@ -1,8 +1,8 @@
 # 0s 重驗 0dk、0da
 
-自動產生（tests/real-ai/verify-0dk-0da.test.ts；2026-12-10T08:03:58.503Z）。開線、設旗標是標明的繞過。
+自動產生（tests/real-ai/verify-0dk-0da.test.ts；2026-12-10T08:21:10.337Z）。開線、設旗標是標明的繞過。
 
-- AI：117 次呼叫、約 US$0.067、錯誤 0
+- AI：153 次呼叫、約 US$0.092、錯誤 0
 
 ## 0dk
 
@@ -21,23 +21,23 @@
 
 | 來的路 | policy | reads | fought | DC | 期待 |
 |---|---|---|---|---|---|
-| 我去跟他談（talk） |  |  |  | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 19 ✘ |
-| 我去跟他談（talk） |  |  | 有 | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 21 ✘ |
-| 我去跟他談（talk） |  | 有 |  | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 17 ✘ |
-| 我去跟他談（talk） |  | 有 | 有 | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 19 ✘ |
-| 我去跟他談（talk） | 有 |  |  | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 16 ✘ |
-| 我去跟他談（talk） | 有 |  | 有 | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 18 ✘ |
-| 我去跟他談（talk） | 有 | 有 |  | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 14 ✘ |
-| 我去跟他談（talk） | 有 | 有 | 有 | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 16 ✘ |
-| 公開直播失敗（voice_lost） | 有 |  |  | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 19 ✘ |
-| 公開直播失敗（voice_lost） | 有 |  | 有 | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 21 ✘ |
-| 公開直播失敗（voice_lost） | 有 | 有 |  | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 17 ✘ |
-| 公開直播失敗（voice_lost） | 有 | 有 | 有 | （進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。） | 19 ✘ |
+| 我去跟他談（talk） |  |  |  | 19 | 19 |
+| 我去跟他談（talk） |  |  | 有 | 21 | 21 |
+| 我去跟他談（talk） |  | 有 |  | 17 | 17 |
+| 我去跟他談（talk） |  | 有 | 有 | 19 | 19 |
+| 我去跟他談（talk） | 有 |  |  | 16 | 16 |
+| 我去跟他談（talk） | 有 |  | 有 | 18 | 18 |
+| 我去跟他談（talk） | 有 | 有 |  | 14 | 14 |
+| 我去跟他談（talk） | 有 | 有 | 有 | 16 | 16 |
+| 公開直播失敗（voice_lost） | 有 |  |  | 19 | 19 |
+| 公開直播失敗（voice_lost） | 有 |  | 有 | 21 | 21 |
+| 公開直播失敗（voice_lost） | 有 | 有 |  | 17 | 17 |
+| 公開直播失敗（voice_lost） | 有 | 有 | 有 | 19 | 19 |
 
 ## 0da：談不成的台詞
 
-- onair 有：（開不了 4a：進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。）
-- onair 沒有：（開不了 4a：進不了 b_kabuki42_hotel_slope/F8：這裡沒有可以進去的店。）
+- onair 有：（6 次都談成）最後一次：任務日誌有了新的進度。
+- onair 沒有：（6 次都談成）最後一次：任務日誌有了新的進度。
 
 ## 0da：bq_rin_1 的分支句
 

@@ -69,6 +69,9 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
       return forceNode(g, quest, node, done)
     }
 
+    const ONLY = process.env.VER_ONLY === 'fail' // 只跑「談不成的台詞」，報告另存 0da-fail.md
+    let bad = 0
+    if (!ONLY) {
     // ---- 0dk 第 1 點：沒有甲板（late-pleasure）：越牆者灰掉、不開戰 ----
     out.push('## 0dk', '')
     for (const [save, quest, node] of [['late-pleasure.json', 'fc_netvigil', '1'], ['late-pleasure.json', 'cp_mashiro', '1'], ['late-pleasure.json', 'fx_lian', '3a'], ['late-hive.json', 'cp_mashiro', '1']] as const) {
@@ -107,7 +110,6 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
     // ---- 0da：cp_shiori 4a 的 DC ----
     out.push('', '## 0da：cp_shiori 4a「談條件」的 DC', '', '| 來的路 | policy | reads | fought | DC | 期待 |', '|---|---|---|---|---|---|')
     const expectDc = (v: boolean, p: boolean, r: boolean, f: boolean) => 19 + (p ? -3 : 0) + (r ? -2 : 0) + (f ? 2 : 0) + (v ? 3 : 0)
-    let bad = 0
     for (const v of [false, true]) {
       for (const p of [false, true]) for (const r of [false, true]) for (const f of [false, true]) {
         if (v && !p) continue // V 必有 P
@@ -122,12 +124,16 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
         out.push(`| ${v ? '公開直播失敗（voice_lost）' : '我去跟他談（talk）'} | ${p ? '有' : ''} | ${r ? '有' : ''} | ${f ? '有' : ''} | ${dc ?? `（${err ?? '沒有這個選項'}）`} | ${want}${dc === want ? '' : ' ✘'} |`)
       }
     }
+    }
     // 談不成的兩種台詞（有／沒有 onair）：一直試到談不成為止（最多 6 次，每次重讀存檔）
     out.push('', '## 0da：談不成的台詞', '')
     for (const onair of [true, false]) {
       let got = ''
-      for (let t = 0; t < 6 && !got; t++) {
+      for (let t = 0; t < 12 && !got; t++) {
         const { g, P } = await load('late-pleasure.json')
+        // 繞過：談判基本功歸零，才看得到談不成（後期存檔 6 次都談成）
+        const neg = g.state.actors[g.state.pc!]?.skills?.negotiate ?? 0
+        if (neg > 0) sys(g, 'test.verify_skill', [{ op: 'actor.skill', id: g.state.pc, skill: 'negotiate', delta: -neg }], '（繞過）談判歸零。')
         const flags = ['cp_shiori_talk', 'cp_shiori_fought', ...(onair ? ['cp_shiori_onair'] : [])]
         sys(g, 'test.verify_flags', [...flags.map((x) => ({ op: 'flag', key: `story:${x}`, value: true })), { op: 'meter', kind: 'affinity', key: 'npc_shiori', set: 80 }, ...Array.from({ length: t }, () => ({ op: 'rng', advance: 1 }))], `（繞過）${flags.join('、')}`)
         const ferr = await goNode(g, P, 'cp_shiori', '4a')
@@ -136,13 +142,14 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
         const last = reps.at(-1)
         const sum = last?.outcome?.summary ?? ''
         if (/失敗/.test(sum)) got = `${sum}｜正文：${proseOf(last).slice(0, 160)}`
-        else if (t === 5) got = `（6 次都談成）最後一次：${sum}`
+        else if (t === 11) got = `（12 次都談成）最後一次：${sum}`
         if (windowView(g.k, g.state)?.can_leave) { try { g.commit(leaveNode(g.k, g.state)) } catch { /* */ } }
       }
       out.push(`- onair ${onair ? '有' : '沒有'}：${got}`)
     }
 
     // ---- 0da：bq_rin_1 的分支句 ----
+    if (!ONLY) {
     out.push('', '## 0da：bq_rin_1 的分支句', '')
     for (const flags of [['fc_tokko_end_rin'], ['fc_tokko_end_eighth_kasumi'], ['fc_tokko_end_eighth_yours'], ['fc_tokko_end_rin', 'fc_tokko_end_eighth_yours']]) {
       const { g } = await load('late-pleasure.json')
@@ -152,11 +159,12 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
       if (rerr) out.push(`  - 開點：${rerr}`)
       out.push(`- ${flags.join('＋')}：${windowView(g.k, g.state)?.text ?? '（沒有視窗）'}`)
     }
+    }
 
     const t = ledger.totals()
     const md = ['# 0s 重驗 0dk、0da', '', `自動產生（tests/real-ai/verify-0dk-0da.test.ts；${new Date().toISOString()}）。開線、設旗標是標明的繞過。`, '', `- AI：${t.calls} 次呼叫、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}`, '', ...out, ''].join('\n')
     mkdirSync(OUT, { recursive: true })
-    if (!leaks(md)) writeFileSync(`${OUT}0dk-0da.md`, md)
+    if (!leaks(md)) writeFileSync(`${OUT}${ONLY ? '0da-fail' : '0dk-0da'}.md`, md)
     writeLedger('verify-0dk-0da', ledger, { title: '0s 重驗 0dk、0da 帳本' })
     expect(bad, '0da 的 DC 有不符').toBe(0)
   }, 60 * 60 * 1000)
