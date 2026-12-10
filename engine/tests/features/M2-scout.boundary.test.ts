@@ -6,8 +6,32 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { ActionBlocked, toMinutes } from '../../src'
-import { buyIntel, intelOptions, jobOf, scout, scoutBlock, scoutDc, fixerRules, gradeOf, methodOf, SCOUT_METHODS } from '../../src/features/fixer'
-import { makeCommissionGame } from '../../src/testkit'
+import { accept, board, buyIntel, intelOptions, jobOf, scout, scoutBlock, scoutDc, fixerRules, gradeOf, methodOf, SCOUT_METHODS } from '../../src/features/fixer'
+import { join, muster } from '../../src/features/roster'
+import { arrive } from '../../src/features/world'
+import { FIXER, RUNNER, STRONG_PC, makeCommissionGame, makeRunner, makeState, makeWorldGame } from '../../src/testkit'
+
+// ---- 性質測試用的捷徑（工單 0dw）----
+// makeCommissionGame 每次都重建核心與內容包（約 300ms），性質測試 80 個案例在整套並行、負載高時會超過 30 秒的時限（TestTimeoutError）。
+// 這裡整個檔案只建一次世界，每個案例用同一個 Game 開新局（newGame：空白狀態、run id、game.new 掛鉤照走），
+// 照 makeGame 放進工廠的狀態，再照 makeCommissionGame 走到站、接案、入隊、召集。結果和 makeCommissionGame({ seed }) 逐欄相同（下面有守門測試）。
+const COMMISSION_PATCH = { time: { day: 3, hour: 10, minute: 0 }, money: { cred: 500, cash: 1000 } }
+let shared: ReturnType<typeof makeWorldGame>['game'] | null = null
+function commissionAt(seed: number): { game: NonNullable<typeof shared>; job: string } {
+  shared ??= makeWorldGame({ seed: 6, pc: STRONG_PC, actors: [makeRunner()], patch: COMMISSION_PATCH }).game
+  const game = shared
+  game.newGame({ seed })
+  const s = makeState({ seed, pc: STRONG_PC, actors: [makeRunner()], patch: COMMISSION_PATCH })
+  Object.assign(game.state, { ...s, reports: game.state.reports, seq: game.state.seq, rules: { ...game.state.rules } })
+  game.undo.clear()
+  game.commit(arrive(game.k, game.state, 'tw_market', 'E1'))
+  const row = board(game.k, game.state, FIXER).offers[0]
+  if (!row) throw new Error('commissionAt：中間人桌上沒有委託')
+  game.commit(accept(game.k, game.state, { id: row.id, fixer: FIXER }, { pay: 'cash' }))
+  game.commit(join(game.k, game.state, RUNNER, { pay: 'share' }))
+  game.commit(muster(game.k, game.state, { party: [RUNNER], tagalong: [] }))
+  return { game, job: row.id }
+}
 
 describe('邊界 FIXER 2②：踩點', () => {
   it('DC：等級 1～5 與第 1～5 次：10 + 等級 × 2，第 4 次起 +1（第 3 次不加、第 4 次加）', () => {
@@ -20,10 +44,29 @@ describe('邊界 FIXER 2②：踩點', () => {
     expect(scoutDc(rules, 3, 4)).toBe(17)
   })
 
+  it('守門：性質測試的捷徑（共用世界、開新局）和 makeCommissionGame 的狀態逐欄相同：種子上下限與預設，建局後與踩點後', () => {
+    for (const seed of [1, 6, 300]) {
+      const fast = commissionAt(seed)
+      const got = structuredClone(fast.game.state)
+      const slow = makeCommissionGame({ seed })
+      expect(fast.job).toBe(slow.job)
+      expect(got).toEqual(slow.game.state)
+    }
+    for (const seed of [1, 300]) {
+      const fast = commissionAt(seed)
+      const method = SCOUT_METHODS.find((m) => !scoutBlock(jobOf(fast.game.state, fast.job)!, m))!.id
+      fast.game.commit(scout(fast.game.k, fast.game.state, fast.job, method))
+      const got = structuredClone(fast.game.state)
+      const slow = makeCommissionGame({ seed })
+      slow.game.commit(scout(slow.game.k, slow.game.state, slow.job, method))
+      expect(got).toEqual(slow.game.state)
+    }
+  })
+
   it('性質：任何種子、任何手段：踩點的紀錄照規格；揭開的不重複、不超過兩項；大失敗才記驚動；時間剛好 240 分鐘；次數 +1', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: SCOUT_METHODS.length - 1 }), (seed, mi) => {
-        const t = makeCommissionGame({ seed })
+        const t = commissionAt(seed)
         const { game, job: id } = t
         const k = game.k
         const job = jobOf(game.state, id)!

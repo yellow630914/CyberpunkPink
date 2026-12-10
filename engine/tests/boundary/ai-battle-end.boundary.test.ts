@@ -128,8 +128,9 @@ describe('邊界 AI_TASKS 3.9：寫正文收到的 timeline（保留頭 20 拍�
   const chain = battleEndChain()
   const inputFor = (n: number) => {
     const timeline = Array.from({ length: n }, (_, i) => ({ text: `第 ${i + 1} 拍` }))
+    // k：寫正文會問 ai.net 有沒有人回答（0cv）；這裡沒有人回答
     const draft = { kind: 'combat', outcome: { result: 'win', summary: '打贏了' }, party: [], timeline, narration: { results: ['a'] } }
-    return chain.aiInput!({ task: 'narrate', mode: 'combat' } as never, { draft: { settle: draft } } as never) as unknown as { report: { timeline: string[] }; results: string[] }
+    return chain.aiInput!({ task: 'narrate', mode: 'combat' } as never, { draft: { settle: draft }, k: { hooks: { owners: () => [] } } } as never) as unknown as { report: { timeline: string[] }; results: string[] }
   }
 
   it('邊：0、1、60（剛好）全給；61 起留頭 20 尾 40，中間一行說略過幾拍；很多拍也一樣長', () => {
