@@ -1227,7 +1227,8 @@ function build(c: Ctx): Offer | string {
     if (n < total) rest.push({ cat: 'stage', text: `第 ${n} 階段（${s.name}）可以選：${s.faces.map((f) => FACE_NAME[f]).join('、')}。`, reveal: { stage: n } })
     const m = s.built.meat as { encounter?: Rank[]; branches?: Branch[] } | undefined
     if (m) {
-      rest.push({ cat: 'guard', text: `第 ${n} 階段的守備：${(m.encounter ?? []).length} 個人（${rankSummary(m.encounter ?? [])}）。`, reveal: { guards: n } })
+      // 守備寫「最多」：隊伍不足四人時遭遇照出戰人數縮減（ENEMIES 第 13 節），生成時不知道出戰人數（0dc，待修 2）
+      rest.push({ cat: 'guard', text: `第 ${n} 階段的守備：最多 ${(m.encounter ?? []).length} 個人（${rankSummary(m.encounter ?? [])}）。`, reveal: { guards: n } })
       const b = m.branches?.find((x) => x.kind === 'scouted')
       if (b) paths.push({ cat: 'path', text: `第 ${n} 階段多一條路：${b.name}。`, reveal: { branch: String((b.need as { scouted: string }).scouted) } })
     }
@@ -1236,7 +1237,7 @@ function build(c: Ctx): Offer | string {
     if (nf) {
       const layerName = LAYER_NAME[String(nf.layer)] ?? String(nf.layer)
       rest.push({ cat: 'lace', text: nf.lace ? `第 ${n} 階段的內海面在${layerName}，由${LACE_NAME[nf.lace] ?? nf.lace}看守。` : `第 ${n} 階段的內海面在${layerName}。`, reveal: { flag: `lace_s${n}` }, face: 'net' })
-      if (!m) rest.push({ cat: 'guard', text: `第 ${n} 階段內海的守備：${(nf.encounter ?? []).length} 個守衛（${rankSummary(nf.encounter ?? [])}）。`, reveal: { guards: n }, face: 'net' })
+      if (!m) rest.push({ cat: 'guard', text: `第 ${n} 階段內海的守備：最多 ${(nf.encounter ?? []).length} 個守衛（${rankSummary(nf.encounter ?? [])}）。`, reveal: { guards: n }, face: 'net' })
       const nb = nf.branches?.find((x) => x.kind === 'scouted')
       if (nb && !m?.branches?.some((x) => x.kind === 'scouted')) paths.push({ cat: 'path', text: `第 ${n} 階段的內海面多一條路：${nb.name}。`, reveal: { branch: String((nb.need as { scouted: string }).scouted) }, face: 'net' })
     }

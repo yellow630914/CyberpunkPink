@@ -709,7 +709,7 @@ export function genProblems(e: Record<string, unknown>): string[] {
 }
 
 /** 固定 NPC 才有的新欄位；一個都沒有的是舊的 id 表（只有 id 與名字），照舊收。 */
-const NEW_FIELDS = ['kind', 'nick', 'age', 'gender', 'body', 'faction', 'occupation', 'guard', 'wealth', 'home', 'haunts', 'persona', 'tendencies', 'bridge', 'sink', 'paths', 'flags', 'attrs', 'skills'] as const
+const NEW_FIELDS = ['kind', 'nick', 'age', 'gender', 'body', 'faction', 'occupation', 'guard', 'wealth', 'home', 'haunts', 'persona', 'tendencies', 'bridge', 'sink', 'paths', 'flags', 'attrs', 'skills', 'kit'] as const
 
 /** 一筆固定 NPC 的格式（載入之後 ready 跑）。 */
 export function npcEntryProblems(e: Record<string, unknown>): string[] {
@@ -746,6 +746,8 @@ export function npcEntryProblems(e: Record<string, unknown>): string[] {
   if (e.sink !== undefined && !isNat(e.sink)) p.push('sink 要是 0 以上的整數')
   if (e.flags !== undefined && !(Array.isArray(e.flags) && e.flags.every(isText))) p.push('flags 要是字串的陣列（例：no_steal）')
   if (e.attrs !== undefined && !(isRecord(e.attrs) && Object.entries(e.attrs).every(([a, v]) => (ATTR_IDS as readonly string[]).includes(a) && isSafeInt(v) && v >= 1))) p.push(`attrs 要是 { ${ATTR_IDS.join('、')}: 整數 }`)
+  // 起始裝備（0dc；B120）：夥伴進名冊時帶著的東西，格式和出身的 kit_free 一樣
+  if (e.kit !== undefined && !(Array.isArray(e.kit) && e.kit.every((x) => isRecord(x) && isText(x.id) && (x.qty === undefined || (isSafeInt(x.qty) && x.qty >= 1))))) p.push('kit 要是 [{ id, qty? }]（id 是設計圖或物品的 id，qty 是 1 以上的整數）')
   if (e.skills !== undefined && !(isRecord(e.skills) && Object.values(e.skills).every((v) => isSafeInt(v) && v >= 0 && v <= 6))) p.push('skills 要是 { 基本功 id: 0～6 }')
   // 路數：只有行者有，而且至少一條、最多三條、有一個主職
   if (kind === 'runner') {

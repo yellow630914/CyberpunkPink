@@ -14,6 +14,7 @@
 //         has_outfit { style?, min? }（M7-skill-mech-a，IMP-28 IP2、DOC-NL-1 NL1-6）：背包裡有服裝（穿著的也算），寫了 style 要是那個風格的（outfit.ts）
 //   被動  k.passives.register 來源 gear：超重時迴避 −2、stealth 檢定 −2、換位 +1 點（現實的戰場）；身上穿著的護甲與服裝、攜帶格的武器（設計圖與零件的 effects）和戴著的飾品（物品的 effects）一直生效（passive.ts）
 //   掛點  creation.step（features/creation 宣告）：建角第 9 步的物品與武器、護甲（點數、等級、類別、出身）與出身白給的 kit_free（creation.ts）
+//   起始  夥伴進名冊（roster.join）時給 npc.kit 寫的東西（report.after；kit.ts；報告 gear.kit，每位一次、旗標 kit_given:<npc>）
 //   效果  gear_take（拿走身上的裝備；內建的來源才收，ai: false）；掛點 defeat.gear 對它回答 true
 //   變更  gear.dye（染色）；報告 gear.dye（dyeDraft）
 // 對外：styleOf、carryLoadOf、carryCapBase、overweight、dyeBlock、dyeDraft、dyeOf、gearRules。
@@ -25,6 +26,7 @@ import { installChanges } from './changes'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { dressWarnings, installDress } from './dress'
 import { isColor } from './dye'
+import { kitAfterJoin } from './kit'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 import { outfitCount, outfitProblems } from './outfit'
 import { OWNER, blueprintOf, clothingOnAccessorySlot, stackOf } from './model'
@@ -78,6 +80,8 @@ export const gearFeature: Feature = {
     installDress(k)
     // 穿著格裡已經不在背包的服裝與飾品自動脫下（賣掉再買回來不會自己穿上；M7-small-18）
     k.hooks.on('report.after', OWNER, ({ state }) => staleWorn(k, state))
+    // 夥伴進名冊時帶著自己的起始裝備（npc.kit；0dc、B120）：只認 roster.join 變更，不 import roster
+    k.hooks.on('report.after', OWNER, ({ state, report }) => kitAfterJoin(k, state, report.changes))
     // 戰鬥的單位與報告讀同一個數字：全身的護甲（義體上的板材值在 M4 加進來）
     k.stats.defineStat({ id: 'armor', owner: OWNER, name: '護甲值', base: (state, actor) => (state.actors[actor] ? armorOf(k, state, actor) : 0) })
     // 全身的護甲裡身上那一件的份：軀幹的重創只讓這一份失效，頭盔與（M4 之後）義體上的板材不受影響

@@ -6,6 +6,7 @@ npc（NPCS 1.5 資料對照表）：id、名字、kind、gender、age、faction�
   note：出處與文件沒寫的結構欄位。不寫：外觀、性格等文字欄（第 2～10 節的內文，這一批只做骨架）、bridge、sink、tendencies、affinity_gates、secret.gate（表下註：文件沒寫）。
   haunts（IMP-58）：NPCS 14.2 的出沒表（每位固定 NPC 的行程整理成 街區＋設施＋時段＋星期＋權重；來源欄「暫定」的是沒寫行程的人照 14.4 的預設）；
     街區與設施標記要在 out/block.json 與地圖上（要在 world_geo.py 之後跑）；網內的人（14.3）沒有出沒表。
+  kit（0dc；B120）：NPCS 第 4 節「夥伴的起始裝備」表的 `kit` 欄（反引號裡的 id，用「、」分開；`id` ×N 是數量）；表上沒有的人不寫。
   「—」不寫；性別「文件沒寫」不寫；沒有家（—／—）不寫 home。
 fixer（DISTRICTS 12 中間人一覽）：id、npc、區、kinds、backer 照表；name 用那位 NPC 的名字（表的「中間人」欄是身分，不是名字）；
   block：dict/fixer_places.json（場所對 LAYOUTS 的 F 標記）；cut 一律 0.1（AS7，暫定）；min_rep 不寫。
@@ -64,12 +65,35 @@ def _haunts_by_npc(doc, out: str = OUT) -> tuple[dict[str, list[dict]], dict[str
     return by, first, bad
 
 
+def _kits(doc, hs) -> tuple[dict, dict]:
+    """NPCS 第 4 節「夥伴的起始裝備」表 → ({npc id: [{id, qty?}]}, {npc id: 行號})。"""
+    sec = next(h for h in hs if h.text.startswith('4. '))
+    out, line = {}, {}
+    for t in md.tables(doc, sec.line, sec.end, hs):
+        if '`kit`' not in ''.join(t.header):
+            continue
+        ik = next(i for i, h in enumerate(t.header) if '`kit`' in h)
+        for r in t.rows:
+            nid = tick(r.cells[1])
+            kit = []
+            for m in re.finditer(r'`([^`]+)`(?:\s*[×x]\s*(\d+))?', r.cells[ik]):
+                e = {'id': m.group(1)}
+                if m.group(2) and int(m.group(2)) > 1:
+                    e['qty'] = int(m.group(2))
+                kit.append(e)
+            if kit:
+                out[nid] = kit
+                line[nid] = r.line
+    return out, line
+
+
 def convert_npcs(doc=None, out: str = OUT) -> dict:
     doc = doc or load_doc('NPCS')
     hs = md.headings(doc)
     sec = next(h for h in hs if h.text.startswith('1.5 '))
     occ = _occupations(doc, hs)
     hauntmap, hauntline, hauntbad = _haunts_by_npc(doc, out)
+    kits, kitline = _kits(doc, hs)
     entries, src, unresolved = [], {}, list(hauntbad)
     for t in md.tables(doc, sec.line, sec.end, hs):
         if '`id`' not in t.header:
@@ -102,12 +126,16 @@ def convert_npcs(doc=None, out: str = OUT) -> dict:
                 e['paths'] = paths
             if nid in hauntmap:
                 e['haunts'] = hauntmap[nid]
+            if nid in kits:
+                e['kit'] = kits[nid]
             note = f'匯入骨架（IMP-30）：NPCS 1.5 資料對照表第 {r.line} 行。外觀、性格等文字欄與 bridge、sink、tendencies、affinity_gates、secret.gate 文件沒寫成資料，這一批不寫。'
             if nid in hauntmap:
                 note += f'haunts：NPCS 14.2 出沒表第 {hauntline[nid]} 行起（IMP-58；來源是「暫定」的列是照職業、勢力、住處給的預設）。'
+            if nid in kits:
+                note += f'kit：NPCS 4「夥伴的起始裝備」表第 {kitline[nid]} 行（0dc）。'
             e['note'] = note
             entries.append(e)
-            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else ''), r.line)
+            src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else '') + ('；kit：4 夥伴的起始裝備' if nid in kits else ''), r.line)
             if not o:
                 unresolved.append(unres('npc', nid, 'missing', r.line, name, '標題沒有「——職業」可取，`occupation` 不寫'))
             if by['`gender`'] not in ('female', 'male', 'femboy', 'trans_f', 'futa'):
