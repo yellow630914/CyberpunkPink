@@ -1,31 +1,26 @@
-# 0s 重驗 0eb（textsIdle／textIdle 等全部寫正文的工作）
+# 0s 重驗 0eb（正文寫完才算閒下來）— 玩家角度
 
-工單：dev/work/0eb-texts-idle.md 第七節。真 AI（Haiku 5.5）。2026-12-10。
+2026-12-10。瀏覽器（Playwright 開 ui、桌機 1400、AI 開，Haiku 5.5）照玩家方式操作；截圖不進 repo，在 `/tmp/claude-0/s/689122939558/scratchpad/shots/0eb/`。明細：`browser-0eb.md`。引擎測試的結果（`0eb-idle.md`、`0cw-fallback.md`）留作輔助。
 
-自動產生的明細：`0cw-fallback.md`（第 1、5 點，`tests/real-ai/verify-0cw-fallback.test.ts`）、`0eb-idle.md`（第 2～4 點，`tests/real-ai/verify-0eb.test.ts`）。
+## 結論：✔（沒有看到卡在「寫作中」）
 
-## 結論
+| 操作 | 看到什麼 | 結論 | 圖 |
+|---|---|---|---|
+| 開新局，前兩次連線故意斷掉 | 開場白沒寫成，紀錄一則一則列出，有「重寫」按鈕 | ✔ | /tmp/claude-0/s/689122939558/scratchpad/shots/0eb/01-opening-failed.png |
+| 按「重寫」 | 約 13 秒後開場白寫好，前面幾則併進開場白，重寫按鈕消失，沒有殘留的寫作游標 | ✔ | /tmp/claude-0/s/689122939558/scratchpad/shots/0eb/03-opening-rewritten.png |
+| 自由行動「泡一杯即溶咖啡」 | 約 10 秒寫完 | ✔ | /tmp/claude-0/s/689122939558/scratchpad/shots/0eb/05-free-done.png |
+| 續寫／重寫（填「寫短一點」） | 按下去 1.5 秒看到「AI 寫作中……」，7 秒、4 秒後寫完，游標消失 | ✔ | /tmp/claude-0/s/689122939558/scratchpad/shots/0eb/06-continue-writing.png、/tmp/claude-0/s/689122939558/scratchpad/shots/0eb/09-rewrite-done.png |
 
-| 點 | 結論 | 摘要 |
-|---|---|---|
-| 1 `verify-0cw-fallback`：textsIdle 之後錨還在 writing 的時間 | ✔ | network 1 ms、refusal 0 ms、hang 0 ms；重寫後三種都 0 ms。錨 status missing → 重寫後 written、其他五則 coveredBy 錨，照舊；重寫的請求和第一次逐字相同 ✔（三局） |
-| 2 開局 newGame 之後 `await textsIdle()`，錨不是 writing | ✔ | hive、oldport 各一局：等了 9.7～14.9 秒，回來時錨 written（404～650 字）。以前要另外輪詢的現在可以不輪詢 |
-| 3 rewriteText、moreText（continue、rewrite，故意不 await）之後 textsIdle | ✔ | 兩局各 4 項（一般一步、rewriteText、continue、rewrite）共 8 項全部回來時 written、正文換過（continue 變長、rewrite 換掉） |
-| 4 開了潤色的一步（自由行動，`polish: { free: true }`） | ✔ | 這一步的任務 judge、reward、narrate、polish；回來時 written，正文頭尾 30 字都在 polish 的回應裡，narrate 與 polish 的回應不同（第 28 字開始改了用字） |
-| 5 故障注入（network、refusal、逾時）textsIdle 都會回來 | ✔ | network 0 ms 就回來（重試 2 次都注入）；refusal 0 ms；hang（閒置上限縮成 4 秒）開局 textsIdle 等了 8005 ms ＝ 4 秒 × 2 次嘗試，和工單說的「閒置上限乘重試次數」一致（真的預設 180 秒時就是約 6 分鐘，沒實測） |
-| 6 player.ts 兩個 idle 留一個 | ✔（已改） | `step()` 拿掉 `textIdle()`，留 `textsIdle()`＋`formsIdle()`；`narrate()` 的 `NO_IDLE_WAIT` 不動 |
+主控台錯誤 0。引擎端（輔助）：開局、重寫、續寫、潤色、三種故障之後 `textsIdle` 回來時都不是 writing（0 ms）；閒置逾時那種等了上限×重試次數（4 秒×2）。
 
-## 摘錄
+## 玩家角度的問題（附圖）
 
-- 0cw-fallback（hang）：「開局 textsIdle 等了 8005 ms（閒置上限 4000 ms）」「textsIdle 之後錨還在 writing 的時間：0 ms ✔」「重寫的 textsIdle 等了 14806 ms；回來時錨 status written」。
-- 0eb-idle：「出門：commitNarrated 回來時 writing；textsIdle（4647 ms）之後 written、正文 181 字」（0eb-idle.md 裡這一行的標籤寫「出門」，實際動作是在家睡覺：出門是 quiet、不寫正文，腳本改成睡覺，標籤之後已修）。
+1. **睡覺的紀錄把自己當成別人**
+   - 看到：在家睡一覺，紀錄寫「你在**主角的單位**睡了一覺（8 小時）。**露**本來就沒有什麼傷，睡得很安穩。」（露是我自己）；AI 寫的正文也把露寫成睡在沙發上的另一個人。地點列也一直寫「主角的單位」。
+   - 預期：「你在四號塔的單位睡了一覺……你身上沒什麼傷」。
+   - 重現：任何出身開局，在家按「休息」→睡一覺。
+   - 圖：/tmp/claude-0/s/689122939558/scratchpad/shots/0dy/1400-chip.png（中間那則「你在主角的單位睡了一覺」）
 
-## 測試的改動
+## 改的測試
 
-- `verify-0cw-fallback.test.ts`：多一局 `hang`（`idleTimeoutMs` 4000）；記開局與重寫的 textsIdle 等了多久；「之後還在 writing」超過 50 ms 算 ✘（輪詢留著當量測）。
-- `verify-0eb.test.ts`（新）：第 2～4 點。
-- `player.ts`：照第七節第 6 點。
-
-## 順帶發現（不是 0eb）
-
-- **睡覺的結果句把主角當第三人稱**：`rest.sleep` 的 summary／timeline 是「你在主角的單位睡了一覺（8 小時）。露本來就沒有什麼傷，睡得很安穩。」（露是主角）。Haiku 照寫成另一個人：「露在客廳的沙發上蜷著……露醒來時身上沒有什麼傷」「露在對面的床上側過身」（hive、oldport 都有）。兩個問題：「主角的單位」這個名字直接進了正文的結果（介面的地點列也顯示「主角的單位」），以及回復那一句對主角用了名字而不是「你」。重現：任何出身在家睡一覺（`sleepDraft`），看 narrate 的 `<results>`。可能原因在 features/rest 的回復句與家的名字（沒查程式）。
+`engine/tests/real-ai/player.ts`（兩個 idle 留一個；內海戰鬥破損時先換構裝）、`verify-0cw-fallback.test.ts`、新 `verify-0eb.test.ts`、`verify-0s-browser.test.ts`（0eb 段）。

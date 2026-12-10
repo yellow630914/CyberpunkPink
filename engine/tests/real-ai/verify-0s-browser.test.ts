@@ -236,7 +236,7 @@ describe('0s 重驗（瀏覽器）', () => {
   it.skipIf(!ONLY.includes('0e0'))('0e0：照建議配置建角 → 角色「內海」頁的槽；④a 開戰、第一回合攻擊、破損換構裝', async () => {
     const T = '0e0'
     L(T, '## 建角（介面的「用建議的」）之後，角色 → 內海 的構裝槽')
-    for (const origin of ['hive', 'oldport', 'sakura', 'under', 'corp']) {
+    for (const origin of (process.env.VER_4A ? [] : ['hive', 'oldport', 'sakura', 'under', 'corp'])) {
       const p = await page(1400)
       try { await create(p, origin) } catch (e) { L(T, `- ${origin}：建角卡住（${(e as Error).message.split('\n')[0]}）；截圖 ${await shot(p, T, `01-create-stuck-${origin}`)}`); await p.context().close(); continue }
       await p.keyboard.press('c')
@@ -252,6 +252,7 @@ describe('0s 重驗（瀏覽器）', () => {
     L(T, '', '## 第一週 ④a（存檔在引擎裡開好 ④a 的視窗；之後在介面上點）')
     const ledger = new Ledger()
     for (const [i, origin] of ['hive', 'sakura', 'corp', 'nomad'].entries()) {
+      if (process.env.VER_4A && !process.env.VER_4A.split(',').includes(origin)) continue
       for (let k = 0; k < Number(process.env.VER_SEEDS ?? 1); k++) {
         const g = realGame(ledger, { ai: { ai: false } })
         const P = new Player(g, ledger)
@@ -302,7 +303,20 @@ describe('0s 重驗（瀏覽器）', () => {
           const sw = p.locator('[data-a="net_swap"]').first()
           if (/破損/.test(atkWhy) && await sw.count() && (await sw.getAttribute('aria-disabled')) !== 'true') {
             if (swaps >= 4) { L(T, '- 換構裝按了 4 次攻擊還是灰，停下 ✘'); break }
-            await sw.click().catch(() => {}); await p.waitForTimeout(800); swaps++
+            const swLabel = (await sw.getAttribute('aria-label')) ?? ''
+            const keyS = (await sw.getAttribute('aria-keyshortcuts')) ?? ''
+            await sw.click({ timeout: 5000 }).catch(async (e: Error) => {
+              const bb = await sw.locator('path.ic').first().boundingBox()
+              const why = await p.evaluate(([x, y]: [number, number]) => { const el = document.elementFromPoint(x, y) as HTMLElement | null; return el ? `${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').split(' ')[0]}${el.closest('[data-a]') ? `（在 ${el.closest('[data-a]')!.getAttribute('data-a')} 裡）` : ''}` : '（沒有）' }, [bb ? bb.x + bb.width / 2 : 0, bb ? bb.y + bb.height / 2 : 0])
+              L(T, `- 用滑鼠點圓環上的「換構裝」那一格（點在它的圖示上）：Playwright 的元素點擊說點不到（${e.message.split('\n')[0]}）；那一格中心點最上層的元素是 ${why}；截圖 ${await shot(p, T, `06-${origin}-${k}-ring-before-swap`)}`)
+              if (bb) await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2)
+              await p.waitForTimeout(500)
+              if (!(await p.locator('[data-picks]').count())) { L(T, `- 直接點那個位置沒有反應，改按快捷鍵 ${keyS}`); await p.keyboard.press(keyS) } else L(T, '- 直接點那個位置有反應（出現選項列）')
+            })
+            await p.waitForTimeout(800); swaps++
+            const hint = (await p.locator('[data-hint]').innerText().catch(() => '')) as string
+            const picks = (await p.locator('[data-picks]').innerText().catch(() => '')) as string
+            L(T, `- 換構裝那一格：「${swLabel}」；按下去之後提示「${hint}」；選項列 ${picks ? `「${picks.replace(/\s+/g, ' ')}」` : '（沒有出現）'}；截圖 ${await shot(p, T, `06-${origin}-${k}-swap-picked-${swaps}`)}`)
             const opt = p.locator('[data-pick-option]:not([aria-disabled="true"])').first()
             if (await opt.count()) await opt.click().catch(() => {})
             await p.waitForTimeout(600)

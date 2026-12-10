@@ -136,6 +136,8 @@ export class BrowserPlayer {
   private partyTried = 0
   private ringNoTarget = 0
   private waitTurn = false
+  /** 剛走到目的地：這一步之前少換街區，先在這裡把事做完（出發、任務點） */
+  private stayUntil = 0
 
   /**
    * 戰鬥畫面照玩家的打法：結算／回去／戰利品「離開」→ 選項（攻擊要選的東西）→ 點亮起來的敵人（目標）→ 圓環內圈（攻擊）挑一個 → 都沒有就結束回合。
@@ -271,7 +273,7 @@ export class BrowserPlayer {
           case 'ong': w = /沒有進行中/.test(t) ? 1 : /欠你 0|帳單|收租/.test(t) ? 0.3 : 5; break
           case 'stage': w = 2.5; break
           case 'here': w = 4 + (c.cls.includes('auto') ? 1.5 : 0); break
-          case 'svc': w = 1 + 3 * (this.o.wander ?? 0.4); break
+          case 'svc': w = this.n < this.stayUntil ? 0.1 : 1 + 3 * (this.o.wander ?? 0.4); break
           case 'grid': w = c.data.person ? 2.5 : 1.2; break
           case 'pad': w = 0.4; break
           case 'cell': w = c.data.me ? 0.05 : c.data.quest ? 6 : 1.5; break
@@ -283,6 +285,8 @@ export class BrowserPlayer {
         if (this.goal && /出門/.test(t)) w += 6
         if (this.goal && /城市/.test(t) && !pool.some((x) => `${x.text}${x.aria}`.includes(this.goal!))) w += 4
         if (/委託|任務|阿蓮|押金|帳/.test(t)) w += 3
+        if (c.area === 'here' && /任務|開頭/.test(t)) w += 6
+        if (this.n < this.stayUntil && c.area === 'ong' && /委託/.test(t)) w += 6
         if (this.n < this.avoidCommission && (c.area === 'ong' || c.area === 'stage') && /委託|接案|踩點|召集|副本/.test(t)) w = 0.05
         if (this.goal && c.area === 'svc' && !t.includes(this.goal)) w += 2 // 目的地不在隔壁：隨便換一塊走走看
         if (/打工|上工|工作/.test(t)) w += 1.5
@@ -526,7 +530,7 @@ export class BrowserPlayer {
       const m = t.match(/要先(?:走|去)到[^（(]*[（(]([^）)]+)[）)]/) ?? t.match(/要先(?:走|去)到([^\s，。、]{2,8})/)
       if (m && m[1] !== this.goal) { this.goal = m[1]; this.L(`目標：走到「${this.goal}」`) }
     }
-    if (this.goal && s1.header.includes(this.goal)) { this.L(`到了「${this.goal}」`); this.goal = null }
+    if (this.goal && s1.header.includes(this.goal)) { this.L(`到了「${this.goal}」`); this.goal = null; this.avoidCommission = 0; this.stayUntil = n + 8 }
     if (this.still >= (this.o.stuckAfter ?? 6)) {
       add('卡死', `連續 ${this.still} 步沒有前進（畫面：${s1.url} ${s1.overlay.slice(0, 120) || s1.logTop.slice(0, 120)}）`)
       const r = await this.escape(s1)
