@@ -64,6 +64,9 @@ def uses(e: dict, ver: str) -> list:
     """(role, 位置, 是不是正文) 的清單；正文（text 欄）換不到只是沒換字，其餘（效果、條件、場景對象）換不到會略過或被拒。"""
     out = []
     b = body_of(e, ver)
+    for path, s in _strings(b.get('text'), 'text'):   # 0ef：事件開頭的正文（引擎 roleCheck 也掃；只在正文裡是警告）
+        for r in ROLE.findall(s):
+            out.append((r, path, True))
     for key in ('options', 'stages', 'requires'):
         for path, s in _strings(b.get(key), key):
             for r in ROLE.findall(s):

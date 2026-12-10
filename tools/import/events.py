@@ -764,6 +764,8 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
                     probs.append({'class': 'engine-gap', 'text': od_it.body[-80:], 'reason': 'start_commission 沒有 on_done 欄位（引擎參數表）：委託完成時另給的效果沒寫進包：' + json.dumps(od, ensure_ascii=False), 'hold': False})
     # 登場（BM8、GG-4、NPC_SYSTEM 4.9）：`**cast**` 或 `**登場**` 一行；沒寫的 $a… 照當下的區生成（EVENTS_CITY：沒寫的照當下的區生成）
     used = sorted(set(re.findall(r'\$([a-d])\b', json.dumps(e.get('stages') or options, ensure_ascii=False))))
+    text_only = sorted(set(re.findall(r'\$([a-d])\b', json.dumps(e.get('text') or '', ensure_ascii=False))) - set(used))   # 0ef：只在開場正文裡的 $角色
+    used = sorted(set(used) | set(text_only))
     cast: list = []
     carried: list = []
     cf = f.get('cast') or f.get('登場')
@@ -776,6 +778,9 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
             e['requires'] = allr if len(allr) > 1 else allr[0]
     have = {c['role'] for c in cast}
     cast += [{'role': r, 'gen': {}} for r in used if r not in have and r not in carried]
+    for r in text_only:   # 0ef：EVENTS_CITY 開頭「沒寫的照當下的區生成」；開場正文用了 $角色又沒有登場一行，不補會直接顯示「$a」
+        if r not in have and r not in carried:
+            w.derived.append(f'開場正文用了 ${r}、登場一行沒寫：補 cast {{ role: {r}, gen: {{}} }}（0ef；EVENTS_CITY 開頭：沒寫的照當下的區生成）')
     _CARRIED[eid] = set(carried)   # 0dx：登場一行寫「沿用前一件」的角色，convert() 事後替前一件補 cast（lib/ev_roles.carry_back）
     if '版本' in f:
         vprobs: list = []

@@ -4415,3 +4415,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2940 | **建角時主角有甲板，出身建議組合（`origin.suggested.gear`）裡的構裝與快駭程式照建議的順序裝進槽**（槽滿為止，和 `installBlock` 同一條規則）；玩家自己加選的留背包；沒有甲板不動。有甲板的四個出身建議組合各帶兩把武器構裝；第一週 ④a 中間人帶潛借兩把武器 | 測試 session N3；使用者 2026-12-10 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts、engine/tests/features/0dn-week1-escort-dive.test.ts |
 | 2941 | **構裝破損的句子不把名字包兩層括號**（`constructLabel`） | 0e0 順查 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts |
 | 2942 | **事件場景的主動權跟選項文字一致**：「主角強迫對方」的選項用 `captive`（不用代表主角被迫的 `forced`）；選項字寫主角主導的打工場景用 `guest`；鏡廳 both 主角在中間、被兩人主導（`worker`＋`夾在中間`）；多人場景照規格精簡版只展開主角與第一個人 | 測試 session X1、X2；使用者 2026-12-10 | tools/import/tests/test_0e8.py |
+| 2943 | **事件開頭正文用到的 `$角色` 也要有人**：登場一行沒寫、不是沿用前一件的，轉換器照「沒寫的照當下的區生成」補 `{role, gen:{}}`；`ev_roles.scan()` 掃開頭正文（只在文字裡的算警告，和引擎一致） | 0e4 查到 | tools/import/tests/test_0ef.py |
