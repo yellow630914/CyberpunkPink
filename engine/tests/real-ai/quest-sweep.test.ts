@@ -4,7 +4,7 @@
 //   之後照玩家的路：走到任務標記 → 開任務點（launch quest）→ 視窗裡選選項或做動作（actNode，經 commitNarrated）→ 接出來的事件、戰鬥、場景、委託副本照常處理。
 // 每條線最多走 MAX_NODES 個任務點；每片 GAME_EVERY 條換一局新的。地點、條件被繞過，正文和前情對不上不算問題。
 // 跑法：cd engine && npm run test:real-ai -- quest-sweep -t "片 0"（0～3）
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -17,6 +17,7 @@ import { arrive, enterFacility, leaveFacility, worldView } from '../../src/featu
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
+import { startBlock, startPlan } from '../../src/features/quest/start'
 import { toMinutes } from '../../src/core'
 import { fightOut } from '../../src/testkit/scenarios'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, applyContentOff } from './kit'
@@ -28,7 +29,7 @@ const SHARDS = 4
 const MAX_NODES = Number(process.env.QS_MAX ?? 6)
 const GAME_EVERY = 12
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
-const OUT = fileURLToPath(new URL('../../../dev/reports/0s-quests/', import.meta.url))
+const OUT = fileURLToPath(new URL(`../../../dev/reports/${process.env.QS_OUT ?? '0s-quests'}/`, import.meta.url))
 const RULES: Array<[string, RegExp]> = [
   ['英文混入', /[A-Za-z][A-Za-z ,.'"-]{14,}/],
   ['內部 id 外露', /\b[a-z]{2,}_[a-z0-9_]{2,}\b/],
@@ -45,12 +46,14 @@ for (let shard = 0; shard < SHARDS; shard++) {
   describe.skipIf(!HAS_KEY)(`0s 任務巡覽 片 ${shard}`, () => {
     it(`片 ${shard}`, async () => {
       const ONLY = (process.env.QS_ONLY ?? '').split(',').filter(Boolean)
-      const mine = (FORMAL.content.quest as unknown as QuestRow[]).filter((q, i) => (ONLY.length ? ONLY.includes(q.id) && i % SHARDS === shard : i % SHARDS === shard))
+      // QS_LINES：只跑這幾種線（bond,partner,faction,fixer,path,rogue,origin,other）
+      const LINES = (process.env.QS_LINES ?? '').split(',').filter(Boolean)
+      const mine = (FORMAL.content.quest as unknown as QuestRow[]).filter((q, i) => (ONLY.length ? ONLY.includes(q.id) && i % SHARDS === shard : i % SHARDS === shard) && (!LINES.length || LINES.includes(q.line ?? '')))
       const ledger = new Ledger()
       const rows: string[] = []
       const content: string[] = []
       const prose: string[] = []
-      const st = { quests: 0, nodesDone: 0, finished: 0, stuck: 0, noNode: 0, withText: 0 }
+      const st = { quests: 0, nodesDone: 0, finished: 0, stuck: 0, noNode: 0, withText: 0, started: 0, notStartable: 0 }
       const stuckWhy = new Map<string, number>()
       let g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' } })
       let P = new Player(g, ledger)
@@ -59,7 +62,9 @@ for (let shard = 0; shard < SHARDS; shard++) {
         g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' } })
         P = new Player(g, ledger)
         seen = new Set()
-        g.newGame({ seed: 20261212 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, ORIGINS[(shard + n) % ORIGINS.length]!)) })
+        // QS_SAVE：讀存檔（例如 late-save.test.ts 做的後期存檔），不開新局
+        if (process.env.QS_SAVE) { const err = g.load(readFileSync(process.env.QS_SAVE, 'utf8')); if (err) throw new Error(`讀不了存檔：${err}`) }
+        else g.newGame({ seed: 20261212 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, ORIGINS[(shard + n) % ORIGINS.length]!)) })
         applyContentOff(g.state)
         // QS_OFF：玩家在設定裡關掉的內容篩選標籤（逗號分隔）
         for (const t of (process.env.QS_OFF ?? '').split(',').filter(Boolean)) if (!g.state.rules.contentOff.includes(t)) g.state.rules.contentOff.push(t)
@@ -120,9 +125,23 @@ for (let shard = 0; shard < SHARDS; shard++) {
         await P.step(q.id, async () => {
           await clearAll()
           if (worldView(g.k, g.state).room) { try { await P.narrate(() => leaveFacility(g.k, g.state), '出店') } catch { /* 出不去就算了 */ } }
-          const store = readStore(g.state)
-          store.active[q.id] = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
-          g.commit({ kind: 'system', action: 'test.sweep_quest', location: { ...g.state.location }, party: [], timeline: [], changes: [storeChange(store) as never], outcome: { result: 'ok', summary: '（繞過）任務線寫成進行中。' } })
+          if (process.env.QS_NATURAL) {
+            // 照開頭條件開：條件成立才開（沒有走去找人，算輕度繞過）；擋在時段就等到那個時段（繞過，標明）
+            let why = startBlock(g.k, g.state, q.id)
+            for (let h = 0; h < 24 && why && /點之間|點到/.test(why); h++) {
+              g.commit({ kind: 'system', action: 'test.wait_hour', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 60 } as never], outcome: { result: 'ok', summary: '（繞過）等一小時。' } })
+              why = startBlock(g.k, g.state, q.id)
+            }
+            if (why) { st.notStartable++; path.push(`（開不了：${why}）`); return }
+            const plan = startPlan(g.k, g.state, q.id)!
+            g.commit({ kind: 'system', action: 'quest.start', location: { ...g.state.location }, party: [], timeline: [], changes: plan.changes as never, outcome: { result: 'ok', summary: `開始「${plan.title}」。` } })
+            st.started++
+            await clearAll()
+          } else {
+            const store = readStore(g.state)
+            store.active[q.id] = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
+            g.commit({ kind: 'system', action: 'test.sweep_quest', location: { ...g.state.location }, party: [], timeline: [], changes: [storeChange(store) as never], outcome: { result: 'ok', summary: '（繞過）任務線寫成進行中。' } })
+          }
           for (let k = 0; k < MAX_NODES; k++) {
             const entry = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)
             if (!entry || entry.status !== 'active') { if (entry?.status === 'done') st.finished++; path.push(entry ? `（${entry.status === 'done' ? '走完' : '停住'}${entry.ending ? `：${entry.ending.title}` : ''}${entry.why ? `：${entry.why}` : ''}）` : '（不見了）'); break }
@@ -214,7 +233,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
       const md = [
         `# 0s 任務巡覽 片 ${shard}（${mine.length} 條）`, '', `自動產生（tests/real-ai/quest-sweep.test.ts；${new Date().toISOString()}）。繞過：任務線直接寫成進行中、任務點用 world.arrive 直接到。`, '',
         '## 概況', '',
-        `- 任務線 ${st.quests}；做了的任務點 ${st.nodesDone}；走完 ${st.finished}；卡住 ${st.stuck}；沒有開著的點 ${st.noNode}；帶 AI 正文的報告 ${st.withText}`,
+        `- 任務線 ${st.quests}；做了的任務點 ${st.nodesDone}；走完 ${st.finished}；卡住 ${st.stuck}；沒有開著的點 ${st.noNode}；帶 AI 正文的報告 ${st.withText}；照條件開了 ${st.started}、開不了 ${st.notStartable}`,
         `- AI：${t.calls} 次呼叫、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}、拒絕 ${t.refusals}；重試 ${P.findings.filter((f) => f.kind === 'retry').length}、用規則代替 ${P.findings.filter((f) => f.kind === 'rules').length}`,
         `- 卡住的原因：${[...stuckWhy.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join('；') || '無'}`,
         '', '## 內容面', '', ...(content.length ? content.map((s) => `- ${s}`) : ['- （沒有）']),
@@ -225,7 +244,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
       if (!leaks(md)) writeFileSync(`${OUT}shard-${shard}.md`, md)
       const p = `# 0s 任務巡覽 片 ${shard} 的 AI 正文\n\n${prose.join('\n')}`
       if (!leaks(p)) writeFileSync(`${OUT}shard-${shard}-prose.md`, p)
-      writeLedger(`quest-sweep-${shard}`, ledger, { title: `0s 任務巡覽 片 ${shard} 帳本` })
+      writeLedger(`${process.env.QS_OUT ?? 'quest-sweep'}-${shard}`, ledger, { title: `0s 任務巡覽 片 ${shard} 帳本` })
       expect(soft.length, soft.slice(0, 3).join('\n')).toBeLessThanOrEqual(mine.length / 3)
     }, 6 * 60 * 60 * 1000)
   })
