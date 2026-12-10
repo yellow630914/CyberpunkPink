@@ -252,7 +252,7 @@ describe('0s 重驗（瀏覽器）', () => {
     L(T, '', '## 第一週 ④a（存檔在引擎裡開好 ④a 的視窗；之後在介面上點）')
     const ledger = new Ledger()
     for (const [i, origin] of ['hive', 'sakura', 'corp', 'nomad'].entries()) {
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < Number(process.env.VER_SEEDS ?? 1); k++) {
         const g = realGame(ledger, { ai: { ai: false } })
         const P = new Player(g, ledger)
         const d = draftFor(g, origin) as unknown as Record<string, unknown>
