@@ -5,7 +5,7 @@
 //   深海：渡口入口 colony.dive → 一個海域一個海域走（網內兩層 clearNetLayer）→ 三選一（海流往下；有群落就去；最後回渡口或上浮）。
 //   任務：事件起了 rg_* 任務就接著玩開著的任務點（跟 quest-sweep 一樣的節點迴圈）。
 // 每一條路從後期存檔（dev/reports/0s-saves/late-pleasure.json；SEA_SAVE 換路徑）重新開始；任何一步被擋下只記下來、繼續。
-// 環境變數：SEA_AI=0 關 AI（開發用，免費）；沒設是開（Haiku）。SEA_ROUTES=dive,ferry,deep 挑路；SEA_VISITS（渡口造訪次數，預設 3）；SEA_TRIPS（深海趟數，預設 2）；SEA_QMAX（每條任務最多幾點，預設 6）；SEA_REAL=0 深海最後那趟不走真的打。
+// 環境變數：SEA_AI=0 關 AI（開發用，免費）；沒設是開（Haiku）。SEA_ROUTES=dive,ferry,deep 挑路；SEA_VISITS（渡口造訪次數，預設 5）；SEA_TRIPS（深海趟數，預設 2）；SEA_QMAX（每條任務最多幾點，預設 6）；SEA_REAL=0 深海最後那趟不走真的打。
 // 輸出：dev/reports/0s-sea/<路>.md、<路>-prose.md、帳本 dev/reports/0s-runs/sea-<路>.md。
 // 跑法：cd engine && SEA_AI=0 npm run -s test:real-ai -- tests/real-ai/inner-sea.test.ts    （有 AI：不設 SEA_AI）
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -24,6 +24,7 @@ import { optionsOf, readDeep, useDeep } from '../../src/features/deep'
 import { netExt, netrunView, readRun } from '../../src/features/netrun'
 import { netExtChange } from '../../src/features/netrun/model'
 import { chooseBranch, chooseFace, readRun as readCommission, retreat } from '../../src/features/commission'
+import { startBlock, startPlan } from '../../src/features/quest/start'
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
 import { clearNetLayer, fightOut } from '../../src/testkit'
 import { walkTo } from '../../src/testkit/scenarios'
@@ -36,7 +37,7 @@ const AI_ON = process.env.SEA_AI !== '0'
 const SAVE = process.env.SEA_SAVE ?? fileURLToPath(new URL('../../../dev/reports/0s-saves/late-pleasure.json', import.meta.url))
 const OUT = fileURLToPath(new URL('../../../dev/reports/0s-sea/', import.meta.url))
 const ROUTES = (process.env.SEA_ROUTES ?? 'dive,ferry,deep').split(',').filter(Boolean)
-const VISITS = Number(process.env.SEA_VISITS ?? 3)
+const VISITS = Number(process.env.SEA_VISITS ?? 5)
 const TRIPS = Number(process.env.SEA_TRIPS ?? 2)
 const QMAX = Number(process.env.SEA_QMAX ?? 6)
 /** 深海最後多走一趟「真的打」（主角打不贏就走戰敗；SEA_REAL=0 不走） */
@@ -65,6 +66,7 @@ class Route {
   readonly P: Player
   readonly log: string[] = []
   readonly findings: string[] = []
+  private readonly dups = new Map<string, number>()
   readonly bypasses: string[] = []
   readonly prose: string[] = []
   readonly content: string[] = []
@@ -91,7 +93,12 @@ class Route {
   }
 
   say(s: string): void { this.log.push(s) }
-  find(s: string): void { this.findings.push(s); this.log.push(`【發現】${s}`) }
+  find(s: string): void {
+    const i = this.findings.indexOf(s)
+    if (i >= 0) { this.dups.set(s, (this.dups.get(s) ?? 1) + 1); return }
+    this.findings.push(s)
+    this.log.push(`【發現】${s}`)
+  }
 
   /** 一步：任何錯誤都只記下來（發現），不往外丟。 */
   async step<T>(name: string, fn: () => T | Promise<T>): Promise<T | undefined> {
@@ -246,6 +253,30 @@ class Route {
     if (raise.length) this.bypass('test.sea_skills', `基本功補到 ${Object.entries(want).map(([k2, v]) => `${k2} ${v}`).join('、')}（只補不夠的）。`, raise)
   }
 
+  /**
+   * 繞過（引擎的 bug 的替代）：渡口的蠱惑事件（wa_ako_firstsight、wa_col_* 共 29 件）的 requires 寫的是旗標 `wall_crossed`（沒有 story: 前綴），
+   * 但過牆時立的旗標是 `story:wall_crossed`（deep/model.ts:33 的 FLAG_WALL；DECISIONS.md:1467），旗標條件讀的是原樣的鍵（core/rules/conditions.ts:157），所以這 29 件任何玩法都不會被導演放行。
+   * 為了讓蠱惑事件與 rg_* 任務有機會走到，這裡額外立一個沒有前綴的旗標（SEA_BARE_FLAG=0 不立，看原本的樣子）。
+   */
+  ensureBareFlag(): void {
+    const g = this.g
+    if (process.env.SEA_BARE_FLAG === '0') return
+    if (g.state.flags.wall_crossed === true) return
+    this.bypass('test.sea_flag', '立旗標 wall_crossed（沒有 story: 前綴）：蠱惑事件 wa_ako_firstsight、wa_col_* 共 29 件的 requires 寫的是這個鍵，而過牆立的是 story:wall_crossed，兩邊對不上。', [{ op: 'flag', key: 'wall_crossed', value: true }])
+  }
+
+  /**
+   * 繞過（引擎的 bug 的替代）：colony.enter 是 launch 開出來的報告，它帶的觸發點 colony 沒有進導演——Game.settleIn（shell/game.ts:827）先跑根報告的 turn.end（commitTurnIn，core/action/turn.ts:16），
+   * 再 launchAll 開活動；導演在 turn.end 只讀根報告那一回合的 reports（director/index.ts:126），launch 之後才提交的 colony.enter 的 triggers 沒有人看。
+   * 所以不管是過牆（wreck → launch colony）還是這裡的繞過，進渡口那一刻的蠱惑事件（wa_col_* 等，觸發點 colony、機率 0.5）永遠不會開。
+   * 這裡補一份帶同樣觸發點的報告（action colony.sea_trigger，kind system，摘要「（繞過）」；action 要在 colony. 底下才會被活動 colony 放行）。SEA_ENTER_TRIGGER=0 不補。
+   */
+  injectEnterTrigger(v: NonNullable<ReturnType<typeof readVisit>>): void {
+    if (process.env.SEA_ENTER_TRIGGER === '0') return
+    this.bypasses.push(`colony.sea_trigger：補發進渡口的觸發點 colony { site: ${v.site}, wall: true, ais: ${(v.ais ?? []).join('/')} }（colony.enter 是 launch 開的，它的觸發點沒進導演）。`)
+    this.g.commit({ kind: 'system', action: 'colony.sea_trigger', location: { ...this.g.state.location }, party: [], timeline: [], changes: [], triggers: [{ point: 'colony', where: { site: v.site, wall: true, ais: v.ais ?? [] } }], outcome: { result: 'ok', summary: '（繞過）補發進渡口的觸發點 colony。' } } as never)
+  }
+
   /** 繞過：重讀存檔（卡在渡口出不去時用），亂數往前推、日子過一天，下一次抽到不同的流竄 AI。 */
   reload(n: number): void {
     const g = this.g
@@ -267,12 +298,15 @@ class Route {
     if (readVisit(g.state)) return true
     await this.step('清開場的事', () => this.settle())
     await this.step('補甲板', () => this.ensureDeck())
+    await this.step('補事件要的旗標', () => this.ensureBareFlag())
     return (await this.step('繞過：過牆來到渡口', async () => {
       if (worldView(g.k, g.state).room) await this.P.narrate(() => leaveFacility(g.k, g.state), '出店')
       this.bypass('test.sea_wall', '正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。')
       g.launch('colony', { from: 'wall' }, { by: 'wreck', ref: 'wall' })
       this.flags.wall_crossed = g.state.flags['story:wall_crossed'] === true
-      if (!readVisit(g.state)) throw new Error('launch 之後沒有 visit')
+      const v = readVisit(g.state)
+      if (!v) throw new Error('launch 之後沒有 visit')
+      this.injectEnterTrigger(v)
       return true
     })) === true
   }
@@ -286,7 +320,7 @@ class Route {
     this.say(`—— 渡口第 ${n} 次：站著 ${names.join('、')}`)
     for (const id of v.ais ?? []) if (!this.ais.has(id)) this.ais.set(id, { name: ROGUES.get(id) ?? id, talks: 0, events: [] })
     // 進來那一刻導演可能開了蠱惑事件
-    await this.step(`第 ${n} 次進渡口：眼前的事`, () => this.settle(v.ais?.[0] ?? ''))
+    await this.step(`第 ${n} 次進渡口：眼前的事`, () => this.settle())
     const people = this.g.gridView()?.people ?? []
     this.say(`格子上看得到的人：${people.map((p) => `${p.name}@${p.at}`).join('、') || '（沒有）'}`)
     const cells = (this.here()?.sheet.def.cells ?? []) as unknown as Array<{ id: string; at: Cell; rogue_spot?: boolean; colony_rest?: boolean; colony_stall?: boolean }>
@@ -474,7 +508,7 @@ class Route {
       `- 戰鬥 ${this.battles.length} 場：${this.battles.join('、') || '無'}`,
       `- rg_* 任務起了 ${this.quests.size} 條：${[...this.quests.entries()].map(([id, q]) => `${id}（${q.status}；做了 ${q.nodes.filter((n) => !n.startsWith('（')).length} 點）`).join('、') || '無'}`,
       `- 報告種類：${[...this.actions.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join('、')}`,
-      '', '## 發現（被擋下的動作、錯誤、軟斷點）', '', ...(this.findings.length ? this.findings.map((s) => `- ${s}`) : ['- （沒有）']),
+      '', '## 發現（被擋下的動作、錯誤、軟斷點）', '', ...(this.findings.length ? this.findings.map((s) => `- ${s}${(this.dups.get(s) ?? 1) > 1 ? `（共 ${this.dups.get(s)} 次）` : ''}`) : ['- （沒有）']),
       '', '## 系統面（Player 的檢查）', '', ...P.findings.filter((f) => f.kind !== 'retry').map((f) => `- 【${f.kind}】［${f.step}］${f.text}`), ...soft.map((s) => `- ${s}`),
       '', '## 內容面', '', ...(this.content.length ? this.content.map((s) => `- ${s}`) : ['- （沒有）']),
       '', '## AI 用量', '', `- ${t.calls} 次呼叫、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}、拒絕 ${t.refusals}；重試 ${P.findings.filter((f) => f.kind === 'retry').length}、用規則代替 ${P.findings.filter((f) => f.kind === 'rules').length}`,
@@ -576,6 +610,19 @@ describe.skipIf(!HAS_KEY)('0s 內海', () => {
         if (R.rgActive().length) await R.step('rg 任務', () => R.playRg())
         if (readDive(g.state)) await R.step('登出', async () => { await R.P.narrate(() => diveExit(g.k, g.state), '登出'); await R.settle() })
         if (readVisit(g.state)) { R.find(`第 ${n} 次之後還卡在渡口（出不去）：重讀存檔`); R.reload(n) }
+      }
+      // 繞過：蠱惑事件沒有起任何 rg_* 任務（wa_col_welcome 的 start_quest 要的 $a.quest 換不到）時，照開頭條件挑第一條開得了的 rg_* 線直接開，讓任務點那一段有東西玩
+      if (!R.rgActive().length && !readVisit(g.state) && !g.battle) {
+        await R.step('繞過：開 rg 任務', async () => {
+          const ids = (FORMAL.content.quest as unknown as Array<{ id: string }>).map((q) => q.id).filter((id) => id.startsWith('rg_'))
+          const open = ids.filter((id) => startBlock(g.k, g.state, id) === null)
+          R.say(`rg_* 線 ${ids.length} 條，開頭條件現在成立的 ${open.length} 條：${open.join('、') || '無'}`)
+          const id = open[0]
+          if (!id) throw new Error('沒有一條 rg_* 線的開頭條件成立')
+          const plan = startPlan(g.k, g.state, id)!
+          R.bypass('test.sea_quest', `照開頭條件開「${plan.title}」（${id}）：蠱惑事件沒有起任何 rg_* 任務。`, plan.changes as never[])
+          await R.settle()
+        })
       }
       await R.step('rg 任務（收尾）', () => R.playRg())
     } finally {
