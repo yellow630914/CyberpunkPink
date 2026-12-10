@@ -19,7 +19,7 @@ import type { LogUsage } from '../core/state/archive'
 import { ARCHIVE_BATCH, LOG_KEEP_DEFAULT, archiveReports, carryArchive, logArchiveOf, logKeepAnswers, logKeepOf, logUsage } from '../core/state/archive'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
-import { commitTurnIn } from '../core/action/turn'
+import { commitTurnIn, turnLaunchedIn } from '../core/action/turn'
 import type { BattleSetup } from '../core/battle/setup'
 import type { GridDir } from '../core/grid/model'
 import type { GridFollowUp } from '../core/grid/registry'
@@ -60,6 +60,7 @@ import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { dealChain, freeActionChain, registerFreeActionTasks, storyPart } from './ai/freeAction'
+import { OPENING_MODE, openingCovered, openingInputOf, openingReports } from './opening'
 import type { AdultActionInput, SceneRoundInput, SceneRoundMode } from './ai/sceneChains'
 import { ADULT_ACTION_CHAIN, DIRECTION_MAX, SCENE_ROUND_CHAIN, adultActionChain, aiTurnNeeded, sceneRoundChain } from './ai/sceneChains'
 import { registerSceneTasks } from './ai/sceneTasks'
@@ -342,6 +343,11 @@ export interface TextInfo {
   /** 走的那一條鏈（模板 id）與名字；查不到是 null */
   chain: string | null
   chainName: string | null
+  /**
+   * 這一份併進了開場白（0cw；dev/adr/0095）：寫著正文、或正在寫的那一份（錨，narration.covers 列了這一份）的 id。畫面不另列這一則，讀錨的正文；
+   * 錨沒有正文（AI 關著、寫失敗、被停掉）時沒有這個鍵，照舊一則一則列。
+   */
+  coveredBy?: string
 }
 
 /** 寫好、要寫回報告的正文（判定中先留著）。 */
@@ -721,7 +727,33 @@ export class Game {
     this.undo.clear()
     this.last = null
     this.notify(reports)
+    // 開場白（0cw）：開局 setup 提交的幾份合成一段寫正文（AI 關著什麼都不做）
+    if (opts.setup) this.startOpening(reports)
     return reports[0]!
+  }
+
+  /**
+   * 開場白（0cw；dev/adr/0095；AI_TASKS 3.25 節）：開局提交的報告（openingReports：建角、出身的夥伴進名冊、進門……）合成一段寫正文，背景寫，寫回第一份（錨）。
+   * 只在 AI 與寫正文開著、有服務商時寫：先在錨記上 narration.covers（其餘幾份的 id；直接套用、不另提交報告，和寫回正文同一種），
+   * 畫面在錨有正文時把那幾份併進這一則。AI 關著、寫正文關掉、沒有服務商、沒有要合成的報告：什麼都不做（報告和以前逐位元組相同）。
+   * 寫失敗、被停掉：沒有正文，日誌照舊每一份一則；錨算「本來要寫、沒寫成」（textMissing），可以重寫，重寫照樣是開場白。
+   */
+  private startOpening(reports: readonly Report[]): void {
+    const covered = openingReports(reports)
+    const anchor = covered[0]
+    if (!anchor) return
+    const adult = covered.some((r) => r.adult === true)
+    if (!this.settings.ai || !this.settings.narrate || this.hub.resolve(this.settings, 'narrate', { adult }) === null) return
+    const covers = { mode: OPENING_MODE, reports: covered.slice(1).map((r) => r.id) }
+    try {
+      commitAtomic(this.k, this.state, (tx) => this.k.changes.applyAll(tx.work, [{ op: 'narration', report: anchor.id, covers }]))
+    } catch {
+      // 記不上去（不該發生）：不寫開場白，日誌照舊
+      return
+    }
+    const now = this.state.reports.find((r) => r.id === anchor.id)!
+    this.writeFromInput(anchor.id, openingInputOf(this.k, this.state, openingCovered(this.state, now)!), 'opening')
+    this.notifyListeners([])
   }
 
   /**
@@ -824,26 +856,49 @@ export class Game {
     })
   }
 
-  /** 在一次提交裡：提交一份報告（回合流程或單純的報告），再照順序開它們帶的 launch。 */
+  /**
+   * 在一次提交裡：提交一份報告（回合流程或單純的報告），再照順序開它們帶的 launch。
+   * 回合（turn）的話，開出來的報告交給 turn.launched（導演讀它們的觸發點；見 launchTurn）；不是回合的只開活動，和以前一樣。
+   */
   private settleIn(tx: CommitTx, draft: ReportDraft, turn: boolean): Report[] {
     const reports = turn ? commitTurnIn(this.k, tx, draft) : tx.commit(draft)
-    this.launchAll(tx, reports)
+    reports.push(...(turn ? this.launchTurn(tx, reports[0]!, reports) : this.launchAll(tx, reports)))
     return reports
   }
 
   /**
    * 照順序處理每一份報告的 launch；開出來的報告自己帶的 launch 接著處理（深度優先，層數照 MAX_LAUNCH_DEPTH）。
-   * 開出來的報告（連同它們再開出來的）接在 reports 後面，順序就是提交的順序。
+   * 回傳開出來的報告（連同它們再開出來的），順序就是提交的順序；呼叫的人接在自己的報告後面。
    */
-  private launchAll(tx: CommitTx, reports: Report[], depth = 1): void {
-    for (const r of [...reports]) {
+  private launchAll(tx: CommitTx, reports: readonly Report[], depth = 1): Report[] {
+    const out: Report[] = []
+    for (const r of reports) {
       for (const l of r.launch ?? []) {
         if (depth > MAX_LAUNCH_DEPTH) throw new Error(`活動連開超過 ${MAX_LAUNCH_DEPTH} 層（${r.action ?? r.id} 還在開 ${l.kind}），可能是兩個功能互相觸發。`)
         const made = this.launchIn(tx, l)
-        this.launchAll(tx, made, depth + 1)
-        reports.push(...made)
+        out.push(...made, ...this.launchAll(tx, made, depth + 1))
       }
     }
+    return out
+  }
+
+  /**
+   * 一個回合的 launch（0cu；dev/adr/0094）：開 from 帶的 launch（launchAll），把這一輪開出來的報告（加上 pre：已經開出來、還沒交過的）
+   * 交給 turn.launched（核心的 turnLaunchedIn；導演照它們的觸發點走一次，回合的記號是 root）；掛點接著的報告帶的 launch 再開、開出來的再交，
+   * 直到沒有新開出來的（最多 MAX_LAUNCH_DEPTH 輪，超過丟錯：可能是兩個功能互相觸發）。回傳這之後提交的每一份，照提交的順序。
+   * 報告帶的 launch（settleIn）、Game.launch、走地圖的開打都走這裡，所以每一條提交的路，開出來的報告都照同一套交給導演。
+   */
+  private launchTurn(tx: CommitTx, root: Report, from: readonly Report[], pre: readonly Report[] = []): Report[] {
+    const out = this.launchAll(tx, from)
+    let fresh: Report[] = [...pre, ...out]
+    for (let round = 1; fresh.length > 0; round++) {
+      if (round > MAX_LAUNCH_DEPTH) throw new Error(`開出來的報告接著的事（turn.launched）連開超過 ${MAX_LAUNCH_DEPTH} 輪（${root.action ?? root.id}），可能是兩個功能互相觸發。`)
+      const follow = turnLaunchedIn(this.k, tx, root, fresh)
+      const more = this.launchAll(tx, follow)
+      out.push(...follow, ...more)
+      fresh = more
+    }
+    return out
   }
 
   /**
@@ -868,6 +923,8 @@ export class Game {
   /**
    * 開一段活動（對外的入口）：先問放行（<種類>.start），再照種類開始。留一步回退（開始一段活動是玩家的一個動作；
    * 和 startBattle、enterMap 一樣）；開出來的報告自己帶的 launch 接著開。回傳提交的報告，開始的報告在前。
+   * 開出來的報告交給 turn.launched（0cu；dev/adr/0094）：導演照它們的觸發點走一次（回合的記號是開始的那一份），和報告帶的 launch 同一套；
+   * turn.end 照舊不跑（沒有行動自己那一份）。
    * 不成立（被擋下、沒有這種活動、活動自己開不成）丟 ActionBlocked，狀態與回退的步數都不變。
    */
   launch(kind: string, setup: unknown, origin?: Origin, o: { label?: string } = {}): Report[] {
@@ -877,7 +934,7 @@ export class Game {
     const before = clone(this.state)
     const reports = commitAtomic(this.k, this.state, (tx) => {
       const made = this.launchIn(tx, { kind, setup, ...(origin ? { origin } : {}) })
-      this.launchAll(tx, made)
+      if (made.length > 0) made.push(...this.launchTurn(tx, made[0]!, made, made))
       this.rewindIn(tx, made)
       return made
     })
@@ -1249,7 +1306,7 @@ export class Game {
     const adult = report.adult === true
     if (!settings.ai || !settings.narrate || this.hub.resolve(settings, 'narrate', { adult }) === null) return { status: 'skipped' }
     const input: NarrateInput = {
-      ...reportNarrateInput(report, o.mode),
+      ...this.reportInput(report, o.mode),
       ...(dir.text ? { direction: dir.text } : {}),
       ...(o.mode === 'continue' ? { written: old! } : {}),
     }
@@ -1430,6 +1487,8 @@ export class Game {
     if (!report || report.retracted || report.narration?.text) return false
     const live = this.live.get(key)
     if (live && live.view.status !== 'done') return true
+    // 開場白的錨（0cw）：記了 covers 就是本來要寫（寫失敗、被停掉、寫到一半存的檔讀回來）
+    if (report.narration?.covers) return true
     if (!report.chain) return false
     const slot = this.state.chains.find((c) => c.id === report.chain)
     const steps = (slot?.detail as { steps?: StepRecord[] } | undefined)?.steps ?? []
@@ -1442,6 +1501,7 @@ export class Game {
    *   同一個地方的走動、接委託）；off 本來會寫、但套用時 AI 或寫正文關著；none 不是任務鏈的報告（系統紀錄、建角這一類）。
    * - merged：這一份沒有算新的一樓、併進上一樓（任務鏈的樓層沒有往上加；沒有任務鏈的報告也是 true）。
    * - why：沒有正文的原因（一句話）；written、writing 是 null。chain、chainName：走的那一條鏈（模板 id 與名字；任務鏈的細節清掉了就照路由表找，找不到是 null）。
+   * - coveredBy：這一份併進了開場白，錨有正文或正在寫（0cw）；status 照這一份自己的。
    */
   textInfo(reportId: string): TextInfo | null {
     const report = this.state.reports.find((r) => r.id === reportId)
@@ -1453,7 +1513,8 @@ export class Game {
     // 舊存檔的細節記的是改名前的 id（rest_short → daily；dev/adr/0033 第一節）：照新的名字查
     const chainId = typeof detailChain === 'string' ? (RENAMED_CHAINS[detailChain] ?? detailChain) : report.chain && report.action ? (this.k.chainRoutes.of(report.action)?.chain ?? null) : null
     const def = chainId ? this.chains.get(chainId) : undefined
-    const base = { merged, chain: chainId, chainName: def?.template.name ?? null }
+    const by = this.coveredBy(report.id)
+    const base = { merged, chain: chainId, chainName: def?.template.name ?? null, ...(by !== null ? { coveredBy: by } : {}) }
     if (report.narration?.text) return { status: 'written', ...base, why: null }
     if (this.live.get(reportId)?.view.status === 'writing') return { status: 'writing', ...base, why: null }
     if (this.textMissing(reportId)) return { status: 'missing', ...base, why: '正文沒有寫成，可以重寫。' }
@@ -1462,6 +1523,15 @@ export class Game {
     const writesText = !!def && def.template.steps.some((st) => st.kind === 'ai' && TEXT_PHASE_TASKS.includes(st.task ?? ''))
     if (def && (!writesText || def.hasText === false || (merged && typeof def.hasText === 'function'))) return { status: 'quiet', ...base, why: def.quiet ?? '這一種不寫正文。' }
     return { status: 'off', ...base, why: report.outcome.amnesia === true ? '這一段的記憶被抹掉了，不寫正文。' : '套用的時候 AI 或寫正文關著，沒有寫正文。' }
+  }
+
+  /** 併進開場白的那一份的錨（narration.covers 列了它、錨沒收回、有正文或正在寫）；沒有是 null（0cw）。 */
+  private coveredBy(id: string): string | null {
+    for (const r of this.state.reports) {
+      if (r.retracted || !r.narration?.covers?.reports.includes(id)) continue
+      if (r.narration.text || this.live.get(r.id)?.view.status === 'writing') return r.id
+    }
+    return null
   }
 
   /**
@@ -1501,17 +1571,36 @@ export class Game {
     return runs.find((r) => r.status === 'applied' && r.textDeferred && r.id === report.chain && r.reports[0]?.id === key)
   }
 
-  /** 照報告寫一段新的正文（rewriteText 的第二種）。 */
+  /** 照報告寫一段新的正文（rewriteText 的第二種）。開場白的錨照合成的那幾份重組（0cw）。 */
   private rewriteFromReport(key: string): void {
     const report = this.state.reports.find((r) => r.id === key)!
+    this.writeFromInput(key, this.reportInput(report, 'new'), 'rewrite')
+  }
+
+  /**
+   * 照一份報告重組寫正文的輸入（續寫、重寫用）：開場白的錨（narration.covers 是 opening）照合成的那幾份重組（openingInputOf；new 換成 opening 模式），
+   * 其餘照那一份報告（reportNarrateInput）。
+   */
+  private reportInput(report: Report, mode: string): NarrateInput {
+    const covered = openingCovered(this.state, report)
+    if (covered) return openingInputOf(this.k, this.state, covered, mode === 'new' ? OPENING_MODE : mode)
+    return reportNarrateInput(report, mode)
+  }
+
+  /**
+   * 背景替一份報告寫一段新的正文（重寫、開場白）：開一筆即時正文（key 是報告的 id），寫好才寫回報告（queueText；不另提交報告、不算一個回合）。
+   * chain 是請求的 meta 記的鏈名（rewrite、opening）。
+   */
+  private writeFromInput(key: string, input: NarrateInput, chain: string): void {
+    const report = this.state.reports.find((r) => r.id === key)!
     const settings = this.settings
-    const adult = report.adult === true
+    // 成人路由：這一份是成人場景，或合成的輸入帶了 adult（開場白裡有一份是成人場景）
+    const adult = report.adult === true || input.report.adult === true
     const ac = new AbortController()
     const expect = report.narration?.text ?? ''
     const entry = this.newEntry(key, report)
     entry.abort = ac
     entry.view.step = '寫正文'
-    const input: NarrateInput = reportNarrateInput(report, 'new')
     const token = entry.token
     let thinking = ''
     const onStream = (ev: TaskStreamEvent): void => {
@@ -1526,7 +1615,7 @@ export class Game {
     }
     const gen = this.gen
     entry.done = (async () => {
-      const out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'rewrite', step: 'text', ...(adult ? { adult: true } : {}) }, { signal: ac.signal, onStream })
+      const out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain, step: 'text', ...(adult ? { adult: true } : {}) }, { signal: ac.signal, onStream })
       const e = this.live.get(key)
       // 被換掉、停掉、換過局：正文不寫；用掉的 token 照樣記（dev/adr/0088；換過局的不記）
       const spent = (): void => { const u = usageOfAttempts(out.attempts); if (u) this.spendUsage(key, report.chain, u, gen) }
@@ -2211,8 +2300,8 @@ export class Game {
           const draft = startBattle(this.k, tx.work, walked.battle)
           draft.changes.push(...this.battleSnapshotChanges(tx.work, walked.battle))
           const started = tx.commit(draft)
-          out.push(...started)
-          this.launchAll(tx, started)
+          // 開打是走這一步開出來的（同 GridEffect.launch 一場戰鬥）：和它再開出來的一起交給 turn.launched（0cu），回合的記號是走路那一份
+          out.push(...started, ...this.launchTurn(tx, out[0]!, started, started))
         }
         this.rewindIn(tx, out)
         return out
@@ -2654,6 +2743,8 @@ function carryNarration(current: GameState, next: GameState, upto: number): void
       ...(t.thinking !== undefined ? { thinking: clone(t.thinking) } : {}),
       // 用掉的 token 跟著正文（dev/adr/0034 第四節）：之後才寫的、續寫的那幾次也算這一則的
       ...(t.usage !== undefined ? { usage: clone(t.usage) } : {}),
+      // 這一段正文也代表的報告（開場白，0cw）跟著正文
+      ...(t.covers !== undefined ? { covers: clone(t.covers) } : {}),
     }
     // 沒過格式檢查的記號跟著正文（EP (c)）
     if (t.text !== undefined) {

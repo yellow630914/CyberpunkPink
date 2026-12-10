@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { computed } from 'vue'
 import GradeBadge from '../../components/GradeBadge.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
@@ -20,7 +21,7 @@ const rows = computed(() => eng.craft.products().flatMap((stack) => {
     <div v-if="!rows.length" class="empty-note" data-no-product>背包裡沒有組好的成品。</div>
     <button v-for="r in rows" :key="r.uid" type="button" class="lrow" :class="{ on: r.uid === modelValue }" :data-uid="r.uid" @click="emit('update:modelValue', r.uid)">
       <ItemSlot :item="{ id: r.uid, name: r.bp.name, grade: gradeOf(r.bp.grade), icon: bpIcon(r.bp.kind) }" size="sm" inert />
-      <span class="grow"><b :style="{ color: `var(--g${gradeOf(r.bp.grade)})` }">{{ r.bp.name }}</b><small>{{ r.quality ? QUALITY_NAME[r.quality] : '標準' }}・{{ r.state ? STATE_NAME[r.state] ?? r.state : '全新' }}</small></span>
+      <span class="grow"><b :style="{ color: `var(--g${gradeOf(r.bp.grade)})` }">{{ withoutGradeMark(r.bp.name, gradeOf(r.bp.grade)) }}</b><small>{{ r.quality ? QUALITY_NAME[r.quality] : '標準' }}・{{ r.state ? STATE_NAME[r.state] ?? r.state : '全新' }}</small></span>
       <GradeBadge :grade="gradeOf(r.bp.grade)" />
     </button>
   </div>

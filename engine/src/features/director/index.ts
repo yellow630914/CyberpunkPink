@@ -10,7 +10,8 @@
 //   內容  event_scope（每個範圍一筆）、event_rule（id: default，每回合的上限、城裡每天的上限、類型平衡）、event（表頭；內文檢查用 addEventBodyCheck 再掛）
 //         載入之後 ready 跑 directorProblems：scope 查不到、觸發點不在範圍的表裡、通知的效果格式不對，整批擋下並寫出是哪一件
 //         warnings（不擋載入）：範圍是 net 的事件沒寫 where、沉溺單次增量大於 6（directorWarnings）
-//   掛鉤  turn.end：這一回合的觸發點（行動自己那一份加上掛鉤接著提交的報告帶的：警戒漲過門檻，副本接一份帶 pressure 的報告）；time.passed（順序 20）：每天 08:00 的 daily、週一 06:00 的 weekly（一次跨好幾天，各最多補 3 次）
+//   掛鉤  turn.end：這一回合的觸發點（行動自己那一份加上掛鉤接著提交的報告帶的：警戒漲過門檻，副本接一份帶 pressure 的報告）；
+//         turn.launched：這一回合 launch 開出來的報告帶的（活動開始的那一份；0cu、dev/adr/0094，同一個回合的上限）；time.passed（順序 20）：每天 08:00 的 daily、週一 06:00 的 weekly（一次跨好幾天，各最多補 3 次）
 //   狀態  state.ext.director：每個範圍的冷卻與今天的件數、每件事上次的日子、最近的類型、延後的事件、排隊的通知（形狀見 model.ts）
 //   效果  event_seed { id, p? }（seed.ts；ai: false）：事件「長出來」，記在 state.ext.director.seeded，下一次它的觸發點出現時直接放行（M6-director-seams；W42）
 //   掛點  director.preview（preview.ts）：唯讀，問一個範圍的一個觸發點現在的機率與候選（不擲骰）；director.pending（pending.ts；M7-media-gaps）：唯讀，問一個範圍現在有哪些事件在等處理（開著的、延後的、排隊的通知）；director.pool（pool.ts）：別的功能交給導演的合成候選（不擋的通知事件的子集），和資料裡的事件過同一條流程（quest 的 bond 開頭用）
@@ -28,7 +29,7 @@
 // 還沒做的（EVENTS 第 3 節）：存檔規則的範圍倍率與成人比重、曝露度的修正（街頭機率 ×1.5）、鉤子與 AI 提出的事件、
 // 契約的佇列與家園的帳單機率（只收範圍的格式）、同一處的不重複天數、副本內「每個階段最多一件」。
 
-import type { Feature, GameState, Kernel } from '../../core'
+import type { Feature, GameState, Kernel, Report, ReportTrigger } from '../../core'
 import { ContentError, dailyCrossings, toMinutes, weeklyCrossings } from '../../core'
 import type { Pass } from './flow'
 import { runPasses } from './flow'
@@ -70,6 +71,16 @@ export type { EventLike } from './pool'
 export { SEAM_KINDS, fillNames } from './seams'
 export { readTokens, settleTokens, tokenNames, tokensOf } from './tokens'
 export type { Tokens } from './tokens'
+
+/**
+ * 一串報告帶的觸發點（turn.end 與 turn.launched 共用）。
+ * 這幾份跨過週一的話，weekly 已經由 time.passed 在週一 06:00 擲過了：帳單結算那份報告（bill.settle）帶的 weekly 不再擲第二次（W015）；
+ * 沒有跨過週一、卻有人給 weekly 的（別的功能自己發的）照收。
+ */
+function turnTriggers(k: Kernel, reports: readonly Report[]): ReportTrigger[] {
+  const crossedMonday = reports.some((r) => weeklyCrossings(r.time.start, r.time.end, k.timeRules).length > 0)
+  return reports.flatMap((r) => r.triggers ?? []).filter((t) => !(crossedMonday && t.point === 'weekly'))
+}
 
 export const directorFeature: Feature = {
   id: OWNER,
@@ -120,11 +131,20 @@ export const directorFeature: Feature = {
     k.hooks.on('turn.end', OWNER, ({ state, report, reports }) => {
       if (report.rewind) return
       // 這一回合的觸發點：行動自己那一份加上掛鉤接著提交的報告帶的（例：警戒漲過門檻，副本接一份帶 pressure 的報告）。
-      // 這一回合跨過週一的話，weekly 已經由 time.passed 在週一 06:00 擲過了：帳單結算那份報告（bill.settle）帶的 weekly 不再擲第二次（W015）；
-      // 沒有跨過週一、卻有人給 weekly 的（別的功能自己發的）照收
-      const crossedMonday = reports.some((r) => weeklyCrossings(r.time.start, r.time.end, k.timeRules).length > 0)
-      const triggers = reports.flatMap((r) => r.triggers ?? []).filter((t) => !(crossedMonday && t.point === 'weekly'))
+      const triggers = turnTriggers(k, reports)
       const drafts = runPasses(k, state, [{ triggers, at: state.time }], { turnKey: report.id, launchPending: (report.launch?.length ?? 0) > 0 })
+      return drafts.length > 0 ? drafts : undefined
+    })
+
+    // 這一回合 launch 開出來的報告（0cu；dev/adr/0094）：活動開始的那一份（渡口的 colony.enter、潛入的 login、要地的 enter_floor……）帶的觸發點
+    // 也是這一回合碰到的，照同一條流程走；回合的記號是根報告（Game.launch 是開出來的第一份），和 turn.end 那一次共用每回合的上限。
+    // launch 這時都開完了（launchPending 是 false）：開出來的活動進行中、不放行導演開事件的，擋住型的照「活動進行中」延後。
+    // 開出來的報告沒有觸發點就不走（排著的事不會因為開了一段活動就放出來，和以前一樣）；有一份帶 rewind 也不走（同 turn.end）
+    k.hooks.on('turn.launched', OWNER, ({ state, report, reports }) => {
+      if (report.rewind || reports.some((r) => r.rewind)) return
+      const triggers = turnTriggers(k, reports)
+      if (triggers.length === 0) return
+      const drafts = runPasses(k, state, [{ triggers, at: state.time }], { turnKey: report.id, launchPending: false })
       return drafts.length > 0 ? drafts : undefined
     })
 

@@ -298,6 +298,12 @@ describe('0cn 門口相遇：接下來寫一小段正文（帶 start.text 與找
     c.quest!.find((q) => q.id === 'org_hive')!.start.npc = 'npc_lian'
     return c
   }
+  /** 找你的人拿掉的一份（正式包重建後 org_hive 已寫了阿蓮，0cw；驗「沒寫」那條路）。 */
+  const withoutNpc = (): Record<string, Rec[]> => {
+    const c = JSON.parse(JSON.stringify(FORMAL.content)) as Record<string, Rec[]>
+    delete c.quest!.find((q) => q.id === 'org_hive')!.start.npc
+    return c
+  }
   /** 這幾份報告的寫正文請求（散文槽等別的請求不算）。 */
   const narrateFor = (fake: FakeProvider, actions: string[]): AiRequest[] =>
     fake.requestsFor('narrate').filter((q) => actions.includes(String(inputOf<{ report?: { action?: string } }>(q).report?.action ?? '')))
@@ -353,8 +359,8 @@ describe('0cn 門口相遇：接下來寫一小段正文（帶 start.text 與找
     expect(narrateFor(fake, ['home.exit', 'quest.intro', 'quest.skip', 'quest.start'])).toEqual([])
   })
 
-  it('正式包沒寫找你的人：請求照樣帶 start.text，people 只有主角那一邊（不猜人）', async () => {
-    const { g, fake } = formalGame(3, { home: true })
+  it('沒寫找你的人：請求照樣帶 start.text，people 只有主角那一邊（不猜人）', async () => {
+    const { g, fake } = formalGame(3, { content: withoutNpc(), home: true })
     await exitHome(g)
     fake.requests.length = 0
     await g.commitNarrated(acceptIntro(g.k, g.state), { mode: 'new' })

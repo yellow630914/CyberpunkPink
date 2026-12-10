@@ -466,8 +466,8 @@ describe('不變式 1621：代辦的 ref 寫 REPORT_SELF 換成報告自己的 i
 // =================================================================================================================================
 describe('不變式 1612：<mode> 那一段', () => {
   it('表裡的模式送「id：寫法」；new、combat、polish 等只送 id（和以前逐位元組相同）', () => {
-    // M7-chains（不變式 1762）多了委託結束、收播、戰鬥的一回合三種
-    expect(Object.keys(NARRATE_MODES).sort()).toEqual(['broadcast', 'combat_round', 'continue', 'deal', 'defeat_cliffhanger', 'event_open', 'gig', 'pitch', 'rewrite'])
+    // M7-chains（不變式 1762）多了委託結束、收播、戰鬥的一回合三種；0cw（dev/adr/0095）多了開場白 opening
+    expect(Object.keys(NARRATE_MODES).sort()).toEqual(['broadcast', 'combat_round', 'continue', 'deal', 'defeat_cliffhanger', 'event_open', 'gig', 'opening', 'pitch', 'rewrite'])
     for (const m of Object.keys(NARRATE_MODES)) expect(modeLine(m)).toBe(`${m}：${NARRATE_MODES[m]}`)
     for (const m of ['new', 'combat', 'polish', 'toString', '__proto__']) expect(modeLine(m)).toBe(m)
   })

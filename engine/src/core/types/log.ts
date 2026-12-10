@@ -37,6 +37,8 @@ export interface LogArchiveEntry {
   text?: string
   /** 正文沒過格式檢查的原因（跟著 text；ReportNarration.unchecked） */
   unchecked?: string[]
+  /** 這一段正文也代表的報告的 id（跟著 text；ReportNarration.covers 的 reports，0cw 開場白）：封存的畫面在這一則有正文時不另列它們 */
+  covers?: ReportId[]
   /** 模型的思考（ReportNarration.thinking；有才有） */
   thinking?: ReportThinking
   /** 這一則用掉的 token（ReportNarration.usage；有才有） */

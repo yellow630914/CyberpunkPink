@@ -12,7 +12,7 @@ import type { ActorId, GameState, Kernel, ReportDraft, TimelineBeat } from '../.
 import { contentAllowed, deriveRng, meterOf } from '../../core'
 import type { Goal, Nature, SceneInput, SceneRaw, SinkKind, TalkEnv } from '../../features/scene'
 import {
-  END_NAME, GOAL_NAME, NATURE_NAME, Play, ROLE_NAME, inputCostOf, knownPositions, knownSkills, partName, ratingOf, sceneDefOf, sceneNpcBegin, sceneNpcTurn, sceneRules, sexRecordOf,
+  END_NAME, GOAL_NAME, NATURE_NAME, Play, ROLE_NAME, inputCostOf, knownSkills, partName, ratingOf, sceneDefOf, sceneNpcBegin, sceneNpcTurn, sceneRules, sexRecordOf, switchablePositions,
 } from '../../features/scene'
 import { clipBeats } from '../battle'
 import { avatarTextFor, callsFor } from './people'
@@ -60,7 +60,8 @@ export function recentOf(state: GameState, scene: SceneRaw): string[] {
 
 /**
  * 這個人現在合法的行動（程式算好的，給 scene_turn 選）：每一個都問過功能的 blocks（行動點、有沒有連接、部位、體位、標籤、主動權）。
- * 一個一個看，不是一串合起來的總花費：總花費與順序由功能在 env.moves 驗。最多 max 項。內容篩選關掉的技能與體位本來就不在 knownSkills、knownPositions 裡。
+ * 一個一個看，不是一串合起來的總花費：總花費與順序由功能在 env.moves 驗。最多 max 項。內容篩選關掉的技能與體位本來就不在 knownSkills、switchablePositions 裡。
+ * 切換體位的候選是 switchablePositions（0dh；使用者 2026-12-10，0cp）：NPC 不看他會不會，是這個人數的全部；主角只有他學過的（玩家主動換才看會不會）。
  * 呼叫之前 p.s.turn 要是 w（blocks 會問「輪到他了沒有」）。
  */
 export function legalMoves(p: Play, w: ActorId, max = 40): LegalMove[] {
@@ -79,7 +80,7 @@ export function legalMoves(p: Play, w: ActorId, max = 40): LegalMove[] {
   }
   if (others.length <= 1) push({ kind: 'talk' })
   else for (const t of others) push({ kind: 'talk', target: t })
-  if (!p.solo) for (const pos of knownPositions(p.k, p.state, w, p.activeIds().length)) push({ kind: 'switch', position: pos.id }, pos.name)
+  if (!p.solo) for (const pos of switchablePositions(p.k, p.state, w, p.activeIds().length, p.isPc(w))) push({ kind: 'switch', position: pos.id }, pos.name)
   // 夜課共鳴給的：每場一次的特殊動作（set_init 的值是共鳴寫的主動權 70 或 30，兩個都問 blocks）與脫下或換上一件衣服（M4-followups-2 第 12 項）
   for (const id of ['fit_floor'] as const) push({ kind: 'once', id }, '夜課的功夫（契合）')
   for (const value of [70, 30]) push({ kind: 'once', id: 'set_init', value }, `夜課的功夫（主動權 ${value}）`)

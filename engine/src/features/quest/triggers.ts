@@ -170,6 +170,30 @@ export function startStory(entry: QuestEntry): string[] {
 
 const storyPart = (story: string[]): Partial<ReportDraft> => (story.length > 0 ? { narration: { story } } : {})
 
+/** 進門的那一份報告（home 功能的 enterDraft；只認名字、不 import）：開場白看開局是不是停在家裡。 */
+export const ENTER_ACTION = 'home.enter'
+
+/**
+ * 掛點 narrate.opening 的回答（開場白；0cw，dev/adr/0095）：開局停在家裡（合成的報告最後一次進出門是進門）時，下一次出門會彈出的 door 開頭——
+ * 那一幕的字（startStory：線名加 start.text）放 next（還沒發生，正文不寫它發生），找你的人（start.npc，有寫才有）放 people。
+ * 判斷「會彈出」和出門時同一個函式（doorLines：條件成立、沒開頭、今天沒被略過）。開局不在家裡、沒有 door 開頭的線：不回答。只讀。
+ */
+export function questOpening(k: Kernel, state: GameState, reports: readonly Pick<Report, 'action'>[]): { next: string[]; people?: string[] } | undefined {
+  const last = [...reports].reverse().find((r) => r.action === ENTER_ACTION || r.action === EXIT_ACTION)
+  if (last?.action !== ENTER_ACTION) return undefined
+  const ids = doorLines(k, state, { action: EXIT_ACTION })
+  if (ids.length === 0) return undefined
+  const next: string[] = []
+  const people: string[] = []
+  for (const id of ids) {
+    const e = questEntry(k, id)!
+    next.push(...startStory(e))
+    const npc = startOf(e)?.npc
+    if (isText(npc) && !people.includes(npc)) people.push(npc)
+  }
+  return { next, ...(people.length > 0 ? { people } : {}) }
+}
+
 /** 跳出開頭那一幕的草稿（走進來那一刻，ids 是成立的線；第一條先問、其餘排隊）。 */
 function introDraft(k: Kernel, state: GameState, ids: string[]): ReportDraft {
   const store = readStore(state)
@@ -475,5 +499,7 @@ export function installTriggers(k: Kernel): void {
     return rows.length > 0 ? rows : undefined
   }) as never)
   onHook('director.pool', OWNER, (({ state, scope, point }: { state: GameState; scope: string; point: string }) => bondPool(k, state, scope, point)) as never)
+  // 開場白（0cw）：開局停在家裡時，出門會遇到的出身線開頭那一幕與找你的人
+  k.hooks.on('narrate.opening', OWNER, ({ state, reports }) => questOpening(k, state, reports))
   k.grid.usesOf(OWNER, (ctx, marker) => [...boardUses(ctx.k as Kernel, ctx.state, marker), ...knockUses(ctx.k as Kernel, ctx.state, marker)])
 }

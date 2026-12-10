@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../lib/gearView'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -80,7 +81,7 @@ async function remove(id: string) {
           <span class="status" :class="{ busy: m.busy.length || awayRows.get(m.id)?.out }" data-status>{{ awayStatusText(awayRows.get(m.id)!) ?? m.status }}</span>
         </header>
         <div class="paths"><span v-for="p in m.paths" :key="p" class="tag">{{ p }}</span><span v-if="m.inParty" class="tag hot">在隊上</span></div>
-        <div v-if="awayRows.get(m.id)?.out" class="note" data-away-out>在派工：{{ awayRows.get(m.id)!.out!.name }}（{{ awayRows.get(m.id)!.out!.grade }} 級），週一回來。</div>
+        <div v-if="awayRows.get(m.id)?.out" class="note" data-away-out>在派工：{{ withoutGradeMark(awayRows.get(m.id)!.out!.name, awayRows.get(m.id)!.out!.grade) }}（{{ awayRows.get(m.id)!.out!.grade }} 級），週一回來。</div>
         <template v-else><div v-for="b in m.busy" :key="b" class="note" data-busy>{{ b }}</div></template>
         <div class="kv"><span>{{ m.payText }}</span><b data-pay><MoneyTag v-if="m.payAmount !== null" kind="cash" :amount="m.payAmount" :size="13" /><template v-else>一份</template><template v-if="m.weekly"> ＋ 週薪 <MoneyTag kind="cash" :amount="m.weekly" :size="13" /></template></b></div>
         <TrackBar label="可靠" :value="m.reliability" :max="100" color="var(--b)" :height="6" />

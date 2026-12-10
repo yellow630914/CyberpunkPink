@@ -1,6 +1,6 @@
 {
   "task": "scene_turn",
-  "source": "role、framework、execution 搬自 sceneTasks.ts 的 turnTask 退路文字改寫；execution 其餘與 negative 是暫定：PROMPTS 5.5 節 scene_turn 的規則要點；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
+  "source": "role、framework、execution 搬自 sceneTasks.ts 的 turnTask 退路文字改寫；execution 其餘與 negative 是暫定：PROMPTS 5.5 節 scene_turn 的規則要點；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；0.3.13：execution 第 2 條「會的體位與技能」改「可以換的體位與會的技能」：<input> 的 actor.positions 與 <legal> 的切換體位是可以換的（NPC 不看會不會，是這個人數的全部；使用者 2026-12-10，dev/work/0dh-scene-ai-positions.md）",
   "sections": {
     "role": "你替成人場景裡的一個人選這一回合的行動。主角由玩家操作，你不替主角行動。",
     "framework": [
@@ -12,7 +12,7 @@
     ],
     "execution": [
       "每個行動都填齊參數：技能或道具的 id、用自己的哪個部位、對誰、對方的哪個部位；切換體位填體位 id；說話填對象與一句話。",
-      "照這個人的性格、傾向、會的體位與技能，以及這一場的性質與目的選：兩情相悅偏向迎合與挑逗；交易與工作照職業的節奏；被迫時照情境的強弱；有目的時往目的推。",
+      "照這個人的性格、傾向、可以換的體位與會的技能，以及這一場的性質與目的選：兩情相悅偏向迎合與挑逗；交易與工作照職業的節奏；被迫時照情境的強弱；有目的時往目的推。",
       "最後給一句動作或台詞，60 字以內，寫成完整的句子，不露骨；完整的文字要等整場結束才寫。契合、主動權、感載都由程式算，不寫數字。",
       "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是，例如「半小時後」「看了看時鐘」「走到一半」。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],

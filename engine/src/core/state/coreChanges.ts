@@ -26,7 +26,7 @@
 // | party | id, remove? | 進出隊伍 |
 // | ext | key, value | 某個功能自己的狀態，整份換掉 |
 // | chain | slot | 記下一條任務鏈的細節，並清掉五樓以前的（AI_TASKS 5.5 節）；同一個 id 已經有了就原地換掉（寫正文那一段寫完時更新細節；M7-live-text） |
-// | narration | report, text?, uncovered?, results?, thinking? | 替一份已經提交的報告補上正文（寫正文在結果之後才有；思考照段落併進去，M7-live-text） |
+// | narration | report, text?, uncovered?, results?, thinking?, covers? | 替一份已經提交的報告補上正文（寫正文在結果之後才有；思考照段落併進去，M7-live-text）；covers 是這一段正文也代表的報告（開場白，0cw：{ mode, reports }，reports 要是已經提交的報告，整份換掉） |
 // | uid | advance | 流水號往前（戰鬥、地圖實例這類要一個不重複的 id 的東西） |
 // | battle | state（null 是結束）, step?, fold? | 整份換掉進行中的戰鬥；step 把這份報告記成這場戰鬥的一步；fold 在結束時把每一步的報告收掉（dev/adr/0011） |
 // | report.fold | key | 一段活動（成人場景、輿論戰）結束：state.reports 裡 fold 等於 key 的報告全部拿掉（它們的經過已經接進這一份的 timeline；core/state/fold.ts，dev/adr/0082）。key 是非空字串；沒有可收的也合法 |
@@ -41,7 +41,7 @@
 // | snapshot.drop | id 或 kind | 丟掉一份（或一種）快照 |
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
-import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportThinking, SaveRules, SnapshotSlot, TokenTally } from '../types'
+import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, ReportCovers, ReportThinking, SaveRules, SnapshotSlot, TokenTally } from '../types'
 import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, GENDER_IDS, GENDER_LABELS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
 import type { GenderId } from '../types'
 import type { ContentRegistry } from '../content/registry'
@@ -429,10 +429,12 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     },
   })
 
-  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; unchecked?: string[]; thinking?: ReportThinking; usage?: TokenTally }>({
+  reg.register<Change & { report: string; text?: string; results?: string[]; uncovered?: number[]; unchecked?: string[]; thinking?: ReportThinking; usage?: TokenTally; covers?: ReportCovers }>({
     op: 'narration', owner: 'core',
     validate: (s, c) => [
       ...(s.reports.some((r) => r.id === c.report) ? [] : [`沒有 ${String(c.report)} 這份報告`]),
+      // 這一段正文也代表的報告（開場白；0cw）：模式是字、reports 是其他已經提交的報告（不含自己、不重複）
+      ...(c.covers === undefined ? [] : coversProblems(s, c.report, c.covers)),
       // 這一則用掉的 token（M7-log-memory；dev/adr/0034 第四節）：往上加，不是換掉
       ...(c.usage === undefined || readTally(c.usage) !== null ? [] : ['usage 的四種用量要是 0 以上的整數']),
       ...(c.thinking === undefined || (isRecord(c.thinking) && Object.entries(c.thinking).every(([k, v]) => (k === 'judge' || k === 'text') && typeof v === 'string')) ? [] : ['thinking 只能有 judge、text 兩個字串']),
@@ -446,6 +448,7 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
         // 思考（M7-live-text）：照段落併進去（寫正文的那一段不蓋掉判定的那一段）
         ...(c.thinking ? { thinking: { ...r.narration?.thinking, ...c.thinking } } : {}),
         ...(c.usage !== undefined ? { usage: addTokens(readTally(r.narration?.usage) ?? zeroTokens(), c.usage) } : {}),
+        ...(c.covers !== undefined ? { covers: { mode: c.covers.mode, reports: [...c.covers.reports] } } : {}),
       }
       // 沒過格式檢查（M7-engine-followups-3 第 6 項）跟著正文：換了正文就換成這一次給的，沒給（或空的）就拿掉
       if (c.text !== undefined) {
@@ -881,3 +884,13 @@ export function hullStateProblems(hull: unknown): string[] {
 }
 
 export { isValidTime }
+
+/** narration 變更的 covers（0cw）哪裡不對；合格是空的。 */
+function coversProblems(s: GameState, self: unknown, m: unknown): string[] {
+  if (!isRecord(m) || typeof m.mode !== 'string' || m.mode === '' || !Array.isArray(m.reports)) return ['covers 要是 { mode: 模式, reports: 報告的 id 陣列 }']
+  const ids = m.reports as unknown[]
+  if (!ids.every((x) => typeof x === 'string' && x !== '')) return ['covers.reports 要是報告的 id']
+  if (new Set(ids).size !== ids.length || ids.includes(self)) return ['covers.reports 不能重複，也不能有自己']
+  const missing = (ids as string[]).filter((id) => !s.reports.some((r) => r.id === id))
+  return missing.length > 0 ? [`covers.reports 有沒提交的報告：${missing.join('、')}`] : []
+}

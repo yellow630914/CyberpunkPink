@@ -13,7 +13,7 @@ import ResultNote from './ResultNote.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { AFFINITY_NAME, DEGREE_LABEL, KIND_NAME, MATERIAL_NAME, POOL_NAME, QUALITY_NAME, bpIcon, gradeOf, minutesText, partIcon, partsArg, pct, removePick, statLines, statName, togglePick, weightText } from '../../lib/craftView'
-import { legalName } from '../../lib/gearView'
+import { legalName, withoutGradeMark } from '../../lib/gearView'
 import ItemInfo from '../../components/ItemInfo.vue'
 import type { AssembleOpts } from '@engine/src/features/craft'
 
@@ -107,7 +107,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
         <div v-if="!list.length" class="empty-note" data-no-bp>還沒有會做的設計圖。買一張授權書或拆一件成品就會了。</div>
         <button v-for="b in list" :key="b.id" type="button" class="lrow bpr" :class="{ on: b.id === bpId }" :data-bp="b.id" @click="pickBp(b.id)">
           <ItemSlot :item="{ id: b.id, name: b.name, grade: gradeOf(b.grade), icon: bpIcon(b.kind) }" size="sm" inert />
-          <span class="grow"><b :style="{ color: `var(--g${gradeOf(b.grade)})` }">{{ b.name }}</b><small>{{ KIND_NAME[b.kind] ?? b.kind }}・{{ brandName(b.brand) }}</small></span>
+          <span class="grow"><b :style="{ color: `var(--g${gradeOf(b.grade)})` }">{{ withoutGradeMark(b.name, gradeOf(b.grade)) }}</b><small>{{ KIND_NAME[b.kind] ?? b.kind }}・{{ brandName(b.brand) }}</small></span>
           <GradeBadge :grade="gradeOf(b.grade)" />
         </button>
         <template v-if="licences.length">

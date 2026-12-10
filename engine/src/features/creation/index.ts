@@ -5,9 +5,10 @@
 // 第 5 步生命軌跡（lifepath.ts；M4-creation-lifepath）：內容種類 lifepath_entry，結果是效果清單、個人目標、性經歷記錄（creation 自己處理）與 NPC、傾向、橋參數（經掛點 creation.step 的 lifepath 交給 npcs、lewd）。
 // 出身的記號（origin.ts；M7-small-15）：建角時 ext.origin 多記前公司 corp 與出身的中間人 fixer；條件 origin { id?, corp?, fixer? }、屬性代號 $pc.corp／$pc.fixer／$pc.fixer_npc 讀它。
 // 檢查回傳 string | null：null 是沒問題，字串是擋住的原因（給玩家看的完整句子）。
+// 開場白（0cw；dev/adr/0095）：掛點 narrate.opening 回出身的一句話與玩家寫的背景（creationOpening），進開場白的 <story>。
 
-import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId, TimelineBeat } from '../../core'
-import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord, joinSentences, perkGrantChanges, formatCtx } from '../../core'
+import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, Report, ReportDraft, SkillId, TimelineBeat } from '../../core'
+import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, endSentence, isRecord, joinSentences, perkGrantChanges, formatCtx } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
 import type { BodyStep } from './body'
 import { CLUE_EFFECT, LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary, originExtraProblems } from './lifepath'
@@ -383,7 +384,7 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   // 生命軌跡的線索（0ad；dev/adr/0085）：效果的說明句接在摘要後面（日誌看得到，和事件的寫法一樣），也各寫一拍
   const timeline: TimelineBeat[] = fx.clues.map((c) => ({ layer: 'meat', actor: 'pc', text: c.text, tag: 'lifepath.clue', data: { table: c.table, entry: c.entry } }))
   return {
-    kind: 'system', action: 'creation.commit', location: clone(state.location), actor: 'pc',
+    kind: 'system', action: CREATION_ACTION, location: clone(state.location), actor: 'pc',
     party: [], timeline,
     changes,
     ...(notes.length > 0 ? { clamps: notes } : {}),
@@ -405,6 +406,27 @@ export function lifepathResults(k: Kernel, state: GameState, draft: CreationDraf
   return lifepathSummary(k, draft, preview)
 }
 
+/** 建角那一份報告的 action（buildCreationReport）。 */
+export const CREATION_ACTION = 'creation.commit'
+
+/**
+ * 掛點 narrate.opening 的回答（開場白；0cw，dev/adr/0095）：開局合成的報告裡有建角那一份時，玩家在建角畫面讀過、寫過的字進 <story>——
+ * 出身的一句話（「出身「名字」：line」）與玩家自己寫的背景（「主角的背景：」接玩家的字，原樣，不篩選、不改寫、不補句號；最高準則）。
+ * 看主角身上記的出身（ext.origin.id）與 ext.profile.background；沒有的那一行不給，兩行都沒有不回答。只讀。
+ */
+export function creationOpening(k: Pick<Kernel, 'content'>, state: GameState, reports: readonly Pick<Report, 'action'>[]): { story: string[] } | undefined {
+  if (!reports.some((r) => r.action === CREATION_ACTION)) return undefined
+  const pc = state.pc && Object.hasOwn(state.actors, state.pc) ? state.actors[state.pc] : undefined
+  if (!pc) return undefined
+  const story: string[] = []
+  const id = isRecord(pc.ext.origin) ? pc.ext.origin.id : undefined
+  const origin = typeof id === 'string' && k.content.hasKind('origin') ? k.content.get<OriginEntry>('origin', id) : undefined
+  if (origin && typeof origin.line === 'string' && origin.line.trim() !== '') story.push(`出身「${origin.name}」：${endSentence(origin.line)}`)
+  const background = isRecord(pc.ext.profile) ? pc.ext.profile.background : undefined
+  if (typeof background === 'string' && background.trim() !== '') story.push(`主角的背景：${background}`)
+  return story.length > 0 ? { story } : undefined
+}
+
 export const creationFeature: Feature = {
   id: 'creation',
   install(k) {
@@ -420,6 +442,8 @@ export const creationFeature: Feature = {
     k.hooks.on('body.patch', SHEET_OWNER, (q) => creationPatch(q))
     // 生圖的人物資料（M7-image-subjects）：主角的名字、性別、年齡、look.body 與私處
     k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(state, subject))
+    // 開場白（0cw；核心掛點 narrate.opening）：建角畫面上的出身一句話與玩家寫的背景進 <story>
+    k.hooks.on('narrate.opening', 'creation', ({ state, reports }) => creationOpening(k, state, reports))
   },
   // 資料檢查的警告：出身的 fixer 查不到那位中間人（不擋載入；origin.ts）
   warnings(k) {

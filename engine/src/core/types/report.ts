@@ -179,6 +179,12 @@ export interface ReportNarration {
    * 原樣照抄資料與玩家世界包的字，不篩選、不改寫。沒有就沒有這個鍵
    */
   story?: string[]
+  /**
+   * 這一段正文也代表的報告（0cw；dev/adr/0095；AI_TASKS 3.25 節）：mode 是寫的模式（現在只有開場白 opening），reports 是其他幾份報告的 id（照順序，不含自己）。
+   * 開場白：開局提交的幾份報告合成一段寫正文，正文寫回第一份（這一份），其餘記在這裡；畫面在這一份**有正文時**把它們併進這一則、不另列，
+   * 沒有正文（AI 關著、寫失敗、還在寫）時照舊每一份各一則。重寫、續寫照它重組同一份輸入。只在外殼要寫的時候才記（AI 關著沒有這個鍵）
+   */
+  covers?: ReportCovers
   /** 正文漏寫的那幾行（對照） */
   uncovered?: number[]
   /**
@@ -198,6 +204,14 @@ export interface ReportNarration {
    * AI 關著、服務商沒回用量就沒有這個鍵。只經由 narration 變更的 usage（往上加）改；跟著報告進封存（LogArchiveEntry.usage）
    */
   usage?: TokenTally
+}
+
+/** 一段正文也代表的報告（ReportNarration.covers；0cw）。 */
+export interface ReportCovers {
+  /** 寫的模式（寫正文的模式 id，例：opening） */
+  mode: string
+  /** 其他幾份報告的 id，照順序，不含寫著正文的這一份 */
+  reports: ReportId[]
 }
 
 /** 報告上存的思考（ReportNarration.thinking）。 */

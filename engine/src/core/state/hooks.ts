@@ -1,6 +1,6 @@
 // L3 狀態核心：掛鉤。L6 的功能之間不直接 import，要互相用到就掛在這裡（CODESCAN 第 3 節）。
 // 掛鉤的處理函式是唯讀的觀察者：拿到狀態不可以改，要改狀態就回傳變更或報告草稿，由提交報告統一套用。
-// 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
+// 提交當中的掛鉤（report.before、report.after、time.passed、turn.end、turn.launched）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
 import type { ActionInput, ActorId, BodyQuery, BodySheet, Change, GameState, GameTime, ImageSubjectPart, ImageSubjectRef, Launch, Origin, Report, ReportDraft, ReportForm, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
@@ -111,6 +111,7 @@ export interface NpcSpawnAnswer {
  * 沒有人回答、人選又是空的，算關係這一步略過（照常結算）。
  * 寫正文也問同一個掛點（0cn；dev/adr/0091；AI_TASKS 2.8 節）：給 draft 的每一份寫正文請求（外殼的 narrateInputOf），回答的人接在 report.people 的後面、
  * 從 <bystanders> 排除。所以回答「這一份的對象」就好，不必管有沒有算關係這一步；還不是角色的固定 NPC 的 id 也可以回（people 照管人的功能查名字，算關係只留角色）。
+ * 開場白（0cw；dev/adr/0095）合成的每一份也各問一次（draft 是那一份已經提交的報告，state 是開局之後的狀態）。
  */
 export interface RelateCastQuery {
   state: GameState
@@ -120,6 +121,27 @@ export interface RelateCastQuery {
   draft?: ReportDraft
   /** 玩家送出的行動（主動行動的鏈才有） */
   input?: ActionInput
+}
+
+/**
+ * 開場白（0cw；dev/adr/0095；AI_TASKS 3.25 節）：開局提交的幾份報告合成一段寫正文時，外殼問一次「還要帶什麼」。
+ * reports 是要合成的那幾份（開局 setup 提交的：建角、出身帶來的夥伴進名冊、進門……；照提交的順序，唯讀）；state 是開局之後的狀態（唯讀）。
+ */
+export interface OpeningQuery {
+  state: GameState
+  reports: readonly Report[]
+}
+
+/**
+ * narrate.opening 的回答：每一欄都選填、每個回答都收，照功能安裝的順序接起來。字原樣照抄（資料與玩家寫的字都不篩選、不改寫）。
+ * - story：玩家在畫面上讀過、或自己寫的內容文字（一行一段；例：建角畫面的出身一句話、玩家寫的背景）。進寫正文的 <story>。
+ * - next：主角下一步才會遇到、還沒發生的事（一行一段；例：出門時會彈出的出身線開頭那一幕）。進 <report> 的 next；正文不寫它發生，最多留下跡象。
+ * - people：要列進寫正文 people 的人（角色或固定 NPC 的 id；例：出身帶來、進了名冊的夥伴，出身線開頭差人來找你的那一位）。
+ */
+export interface OpeningAnswer {
+  story?: string[]
+  next?: string[]
+  people?: ActorId[]
 }
 
 /**
@@ -150,6 +172,15 @@ export interface HookMap {
    * 唯讀：陣列是複製的，裡面的報告和狀態裡的是同一份。導演用它收集這一回合的觸發點：行動之後才發現的事（警戒漲過門檻）由功能接一份報告，觸發點寫在那一份上（dev/adr/0017 M2 修正批 4）。
    */
   'turn.end': [{ state: GameState; report: Report; reports: readonly Report[] }, ReportDraft[] | void]
+  /**
+   * 一個回合裡 launch 開出來的報告（0cu；dev/adr/0094）：turn.end 跑完、這一步的 launch 都開完之後，外殼把開出來的報告
+   * （活動開始的那一份，連同 report.after、time.passed 接著提交的）交給這個掛點。可以回傳接著要提交的報告；它們帶的 launch 照樣開，
+   * 開出來的再交一次（每一輪只交新開出來的，最多 MAX_LAUNCH_DEPTH 輪，超過丟錯）。
+   * report 是這一步回合的記號：報告帶的 launch 是根報告（turn.end 的那一份）；Game.launch 沒有根報告，是開出來的第一份。
+   * reports 是這一輪開出來的，照提交的順序；唯讀（陣列是複製的）。
+   * 只在回合裡發：commit 的 turn: false（戰鬥裡的每一步）不發；這一步什麼都沒開也不發。導演用它讀開出來的報告上的觸發點（turn.end 只看得到 launch 之前的）。
+   */
+  'turn.launched': [{ state: GameState; report: Report; reports: readonly Report[] }, ReportDraft[] | void]
   /**
    * 回到快照（委託副本的撤退、戰敗後的回退；SERIES 第 6 節）：current 是回去之前的狀態，restored 是快照那一刻的狀態。
    * 紀錄由核心保留；功能要保留自己那一塊（性經歷、共同記憶……）就回傳變更，套在 restored 上。
@@ -194,6 +225,8 @@ export interface HookMap {
   'action.new_person': [NewPersonQuery, NewPersonAnswer | void]
   /** 算關係要看誰（見 RelateCastQuery）：外殼的鏈在算關係之前問；每個回答都算，接起來去重 */
   'relate.cast': [RelateCastQuery, ActorId[] | void]
+  /** 開場白要多帶的字與人（見 OpeningQuery、OpeningAnswer；0cw）：外殼開局要寫開場白時問一次；每個回答都收。處理函式只讀 */
+  'narrate.opening': [OpeningQuery, OpeningAnswer | void]
   /** 生成一位留下來的人（見 NpcSpawnQuery；M7-small-6）：管人的功能回答；第一個回答的算數。用 spawnNpc 問 */
   'npc.spawn': [NpcSpawnQuery, NpcSpawnAnswer | void]
   /**

@@ -265,6 +265,8 @@ export const NARRATE_MODES: Readonly<Record<string, string>> = {
   gig: '寫成一場團的尾聲：這一趟的評價、報酬與路線的後果照 results 寫，帶到每一個去了的人。',
   broadcast: '寫收播：觀眾的反應、這一場的目標與熱度照 results 寫，短篇。',
   combat_round: '只寫 report 裡這一回合的幾拍，三到五句；照 timeline 的順序，不寫回合以外的事、不預告結果。',
+  // 0cw（dev/adr/0095）：開場白——開局的幾則日誌（建角、出身帶來的夥伴、回到住處……）合成一段
+  opening: '這是開局的第一段：把 report 裡開局的這幾件事照 timeline 與摘要的順序寫成一段開場，交代主角是誰、從哪裡來、身邊有誰（people 是主角開局時生活裡的人，不一定都在場），收在最後那個地方、主角可以行動的畫面。',
 }
 
 /** <mode> 那一段的內容：表裡有寫法的送「id：寫法」，其餘只送 id。 */
@@ -279,7 +281,12 @@ export const BYSTANDERS_RULE = '<bystanders>（有才有）是身邊沒參與這
  * 寫正文的 system 講 <story> 的一句（0cn；dev/adr/0091；一直都在：system 不隨請求變；這一段有才有）。
  * 待修 Q10：玩家剛在任務視窗讀到的任務點、選項的敘事沒進請求，正文和它對不上。
  */
-export const STORY_RULE = '<story>（有才有）是玩家剛在畫面上讀到的那段敘事（任務點、選項與結果寫好的字）：照這段敘事寫，不要和它矛盾；玩家已經讀過，不整段照抄。它不是結果，不改 <results>。'
+export const STORY_RULE = '<story>（有才有）是玩家在畫面上讀過的那段內容文字（任務點、選項與結果寫好的字，建角時的出身與玩家自己寫的背景）：照這段寫，不要和它矛盾；玩家已經讀過，不整段照抄。它不是結果，不改 <results>。'
+/**
+ * 寫正文的 system 講 <report> 的 next 的一句（0cw；dev/adr/0095；一直都在：system 不隨請求變；這個鍵有才有）。
+ * 開場白帶「出門時會彈出的出身線開頭那一幕」：寫正文要知道門外有人，但相遇本身要等玩家出門、選了「接下來」才寫（0cn 另一份）。
+ */
+export const NEXT_RULE = '<report> 的 next（有才有）是主角下一步才會遇到、還沒發生的事：不寫它發生，最多留下一點跡象（例如門外有人在等）。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -298,6 +305,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
       { id: 'direction', text: DIRECTION_RULE },
       { id: 'bystanders', text: BYSTANDERS_RULE },
       { id: 'story', text: STORY_RULE },
+      { id: 'next', text: NEXT_RULE },
     ],
     style: true,
     execution: LANGUAGE_RULE,

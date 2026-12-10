@@ -4335,3 +4335,19 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2900 | **桃桃七號的頭銜是「店員」**（24 小時營業，不是夜班店員） | NPCS 3；使用者 2026-12-10 | tests/data/0cx-peachy-title.test.ts |
 | 2901 | **還沒裝的橋在物品資訊的容量讀引擎**（`capacityOfProduct` 原廠組合、`cap_min` 取規則表），介面不算；身上那座橋用實際零件的容量；不是橋沒有容量列 | 0cd | ui/tests/fix/0cx-bridge-cap.test.ts |
+
+## 0cu（launch 開出來的報告交給導演；dev/work/0cu-launch-director.md；dev/adr/0094；不變式 2902）
+
+| 2902 | **launch 開出來的報告帶的觸發點照樣進導演**（核心掛點 `turn.launched`；`settleIn`／`launchTurn`／`Game.launch` 都發）；`turn: false` 照舊不算，開出來的活動不放行事件就延後 | 測試 session S5；EVENTS 3.1 | tests/shell/0cu-launch-director.test.ts |
+
+## 0cw（開局的幾則日誌合成一份開場白；dev/work/0cw-opening-narration.md；dev/adr/0095；不變式 2903）
+
+| 2903 | **開局只有一份寫正文請求（模式 opening）**，正文寫回建角那一份（錨），其餘記在 `narration.covers`；AI 關、寫正文關、失敗時報告和以前一模一樣；玩家寫的背景原樣交給 AI；正式包沒寫找你的人就不猜人 | 使用者 2026-12-10；AI_TASKS 3.25 | tests/shell/0cw-opening-narration.test.ts、tests/shell/0cw-opening-narration.pack.test.ts、tools/import/tests/test_0cw.py |
+
+## 0dh（給 AI 的體位候選是可以換的體位；dev/work/0dh-scene-ai-positions.md；不變式 2904）
+
+| 2904 | **給 AI 的體位候選對 NPC 是這個人數的全部，主角只有學過的**（`sceneBrief` 的 legalMoves、`scene_turn` 輸入的 positions 都用 `switchablePositions`；提示詞寫「可以換的體位」） | 使用者 2026-12-10；LEWD_SYSTEM 體位；PROMPTS 5.5 | tests/shell/0dh-scene-ai-positions.test.ts |
+
+## 0dg（待修 U 剩下的幾項；dev/work/0dg-u-leftovers.md；不變式 2905）
+
+| 2905 | **名字尾巴的等級記號，旁邊已有等級徽章或等級字的畫面都不重複** | 待修 U | ui/tests/fix/0dg-u-leftovers.test.ts |

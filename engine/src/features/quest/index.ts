@@ -12,6 +12,7 @@
 //         report.after（run.ts 的 tick：期限、互斥、第一次看到、整條線停住，加上每天 08:00 更新牆報貼文第一次成立的時間；合成一份草稿，沒變就不出報告）；
 //         relate.cast（cast.ts：任務的報告草稿這一次的對象；寫正文的 people 與算關係都看，0cn）
 //         report.after（ferry.ts，0cr：渡口搭話的觸發點 colony_ai 由任務線回答，搭話＝敲門；開不了給一句話）
+//         narrate.opening（triggers.ts 的 questOpening，0cw：開局停在家裡時，出門會彈出的 door 開頭那一幕放 next、找你的人放 people）
 //   開頭  triggers.ts：auto、block、door（出門，0cg）的 report.after（排在 tick 之後；block 的開頭那一幕是 ext.quest.intro、活動 quest 進行中）、回答 npcs.topics 與 director.pool（只認名字與格式）、
 //         k.grid.usesOf（看牆報、敲門）；入口 talkQuest、acceptIntro、skipIntro、acceptPost、knockDoor
 //   警告  check.ts：可達性、讀沒人寫的旗標、寫別條線前綴的旗標、計數器沒人推或沒人讀……（沒有任何任務線時是空的）
@@ -42,7 +43,7 @@ export type { StartHow, StartPlan } from './start'
 export { FERRY_REFUSE_ACTION, FERRY_TALK_POINT, ferryTalkDraft, ferryTalkTargets, linesOfRogue, onFerryTalk } from './ferry'
 export {
   BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, EXIT_ACTION, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
-  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, doorLines, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
+  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, doorLines, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, questOpening, rogueDoorOf, skipIntro, talkQuest, topicRows,
 } from './triggers'
 export type { IntroView, TopicRow } from './triggers'
 export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'

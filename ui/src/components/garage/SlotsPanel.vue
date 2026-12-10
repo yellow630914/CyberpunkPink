@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
@@ -61,7 +62,7 @@ const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id,
         <button v-if="current?.item" type="button" class="lrow" :class="{ off: !!removeWhy }" data-swap-empty :title="removeWhy ?? undefined" @mouseenter="hover = null" @focus="hover = null" @click="removeWhy ? ui.toast(removeWhy, 'warn') : apply(null)">拆下（空著）</button>
         <p v-if="!choices.length" class="empty-note">背包裡沒有放得進這一格的東西。</p>
         <button v-for="c in choices" :key="c.item" type="button" class="lrow" :class="{ off: !!c.block }" :data-swap-item="c.item" :title="c.block ?? undefined" @mouseenter="hover = c.item" @focus="hover = c.item" @click="c.block ? ui.toast(c.block, 'warn') : apply(c.item)">
-          <span class="grow"><b>{{ c.name }}</b><small v-if="c.grade">{{ gradeName(c.grade) }} 級</small><small v-if="effects[c.item]" data-swap-effect>{{ effects[c.item] }}</small></span><span class="mono">×{{ c.qty }}</span><small v-if="c.block" class="warn-t why">{{ c.block }}</small>
+          <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade ?? undefined) }}</b><small v-if="c.grade">{{ gradeName(c.grade) }} 級</small><small v-if="effects[c.item]" data-swap-effect>{{ effects[c.item] }}</small></span><span class="mono">×{{ c.qty }}</span><small v-if="c.block" class="warn-t why">{{ c.block }}</small>
         </button>
       </div>
       <div class="pv" data-preview>

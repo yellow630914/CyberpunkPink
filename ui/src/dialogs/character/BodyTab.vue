@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { brandNames } from '../../lib/displayName'
 import { computed, ref } from 'vue'
 import { toMinutes } from '@engine/src'
@@ -73,7 +74,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
               <ItemSlot :item="slotItemOf(sel, row?.ui.icon)" size="md" inert />
               <div>
                 <div class="k">{{ row?.part.name }}<template v-if="compose">・{{ brandNames(compose.brand).join('、') }}</template></div>
-                <h3 :style="{ color: `var(--g${sel.grade})` }" data-piece-name>{{ sel.name }}</h3>
+                <h3 :style="{ color: `var(--g${sel.grade})` }" data-piece-name>{{ withoutGradeMark(sel.name, sel.grade) }}</h3>
                 <div class="chips"><GradeBadge :grade="Math.min(5, Math.max(1, sel.grade)) as 1 | 2 | 3 | 4 | 5" /><span class="tag" data-status>{{ statusText(sel) }}</span><span v-if="sel.registered" class="tag">登記</span><span v-if="sel.bio" class="tag">全生體</span><span v-if="sel.deck" class="tag">甲板</span><span v-if="sel.tattoo" class="tag">刺青</span><span v-if="sel.quality" class="tag">{{ sel.quality }}</span></div>
               </div>
             </div>
