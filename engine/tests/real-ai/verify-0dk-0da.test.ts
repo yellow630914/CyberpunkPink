@@ -44,7 +44,17 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
       const q = (FORMAL.content.quest as unknown as Array<{ id: string; nodes: Array<{ id: string; at?: { where?: string; block?: string; facility?: string } }> }>).find((x) => x.id === quest)!
       const at = q.nodes.find((n) => n.id === node)?.at
       if (at?.where === 'block' && at.block && at.block !== g.state.location.block) { try { await P.narrate(() => arrive(g.k, g.state, at.block!), `前往 ${at.block}`) } catch (e) { return `到不了 ${at.block}：${(e as Error).message}` } await P.clear() }
-      if (at?.facility && g.state.location.facility !== at.facility) { try { await P.narrate(() => enterFacility(g.k, g.state, at.facility!), '進店') } catch { /* 進不去就照原樣開點 */ } }
+      if (at?.facility && g.state.location.facility !== at.facility) {
+        let why = ''
+        for (let h = 0; h < 24; h++) {
+          try { await P.narrate(() => enterFacility(g.k, g.state, at.facility!), '進店'); why = ''; break } catch (e) {
+            why = (e as Error).message
+            if (!why.includes('沒有開')) break
+            sys(g, 'test.verify_wait', [{ op: 'time', minutes: 60 }], '（繞過）在門口等一小時。')
+          }
+        }
+        if (why) return `進不了 ${at.block}/${at.facility}：${why}`
+      }
       return forceNode(g, quest, node, done)
     }
 
@@ -125,7 +135,8 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
     out.push('', '## 0da：bq_rin_1 的分支句', '')
     for (const flags of [['fc_tokko_end_rin'], ['fc_tokko_end_eighth_kasumi'], ['fc_tokko_end_eighth_yours'], ['fc_tokko_end_rin', 'fc_tokko_end_eighth_yours']]) {
       const { g } = await load('late-pleasure.json')
-      sys(g, 'test.verify_flags', flags.map((x) => ({ op: 'flag', key: `story:${x}`, value: true })), `（繞過）${flags.join('、')}`)
+      const ALL = ['fc_tokko_end_rin', 'fc_tokko_end_eighth_kasumi', 'fc_tokko_end_eighth_yours']
+      sys(g, 'test.verify_flags', ALL.map((x) => ({ op: 'flag', key: `story:${x}`, value: flags.includes(x) })), `（繞過）只留 ${flags.join('、')}`)
       const rerr = await goNode(g, new Player(g, ledger), 'bq_rin', 'bq_rin_1')
       if (rerr) out.push(`  - 開點：${rerr}`)
       out.push(`- ${flags.join('＋')}：${windowView(g.k, g.state)?.text ?? '（沒有視窗）'}`)
