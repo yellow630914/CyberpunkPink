@@ -336,7 +336,7 @@ interface LiveEntry {
 /** 一份報告的正文是怎麼回事（Game.textInfo；M7-engine-followups-3 第 8 項）。 */
 export interface TextInfo {
   status: 'written' | 'writing' | 'missing' | 'quiet' | 'off' | 'none'
-  /** 這一份沒有算新的一樓、併進上一樓 */
+  /** 這一份沒有算新的一樓、併進上一樓（自己有一段正文、正在寫或本來要寫的那一份是 false：它是獨立的一段；0dr） */
   merged: boolean
   /** 沒有正文的原因（一句話）；有正文、正在寫是 null */
   why: string | null
@@ -1500,6 +1500,8 @@ export class Game {
    * - status：written 有正文；writing 正在背景寫；missing 本來要寫但沒寫成（可以重寫，同 textMissing）；quiet 這一種照設計不寫（日常、輿論戰的一步、
    *   同一個地方的走動、接委託）；off 本來會寫、但套用時 AI 或寫正文關著；none 不是任務鏈的報告（系統紀錄、建角這一類）。
    * - merged：這一份沒有算新的一樓、併進上一樓（任務鏈的樓層沒有往上加；沒有任務鏈的報告也是 true）。
+   *   例外（0dr）：status 是 written、writing、missing 的那一份（自己有一段正文、正在寫、或本來要寫而沒寫成）一律 false——它是獨立的一段，
+   *   不是併進上一條。例：開場白的錨（建角那一份，0cw）、介面舊路徑帶固定正文的那一則（ui.legacy）。
    * - why：沒有正文的原因（一句話）；written、writing 是 null。chain、chainName：走的那一條鏈（模板 id 與名字；任務鏈的細節清掉了就照路由表找，找不到是 null）。
    * - coveredBy：這一份併進了開場白，錨有正文或正在寫（0cw）；status 照這一份自己的。
    */
@@ -1508,16 +1510,21 @@ export class Game {
     if (!report) return null
     const at = report.chain ? this.state.chains.findIndex((c) => c.id === report.chain) : -1
     const slot = at >= 0 ? this.state.chains[at] : undefined
-    const merged = !slot || this.state.chains.slice(0, at).some((c) => c.floor === slot.floor)
+    // 自己的一段正文：寫好了、正在寫、本來要寫而沒寫成（下面 written、writing、missing 三種）
+    const written = !!report.narration?.text
+    const writing = !written && this.live.get(reportId)?.view.status === 'writing'
+    const missing = !written && !writing && this.textMissing(reportId)
+    // 自己有（或本來要有）一段正文的那一份是獨立的一段，不算併進上一條（0dr：開場白的錨、帶固定正文的系統紀錄）；其餘照任務鏈的樓層
+    const merged = !(written || writing || missing) && (!slot || this.state.chains.slice(0, at).some((c) => c.floor === slot.floor))
     const detailChain = (slot?.detail as { chain?: unknown } | undefined)?.chain
     // 舊存檔的細節記的是改名前的 id（rest_short → daily；dev/adr/0033 第一節）：照新的名字查
     const chainId = typeof detailChain === 'string' ? (RENAMED_CHAINS[detailChain] ?? detailChain) : report.chain && report.action ? (this.k.chainRoutes.of(report.action)?.chain ?? null) : null
     const def = chainId ? this.chains.get(chainId) : undefined
     const by = this.coveredBy(report.id)
     const base = { merged, chain: chainId, chainName: def?.template.name ?? null, ...(by !== null ? { coveredBy: by } : {}) }
-    if (report.narration?.text) return { status: 'written', ...base, why: null }
-    if (this.live.get(reportId)?.view.status === 'writing') return { status: 'writing', ...base, why: null }
-    if (this.textMissing(reportId)) return { status: 'missing', ...base, why: '正文沒有寫成，可以重寫。' }
+    if (written) return { status: 'written', ...base, why: null }
+    if (writing) return { status: 'writing', ...base, why: null }
+    if (missing) return { status: 'missing', ...base, why: '正文沒有寫成，可以重寫。' }
     if (!report.chain) return { status: 'none', ...base, why: '這是系統的紀錄，不寫正文。' }
     // 照設計不寫：這條鏈沒有寫正文那一步、永遠沒有正文，或這一份沒算新的一樓（有時才寫的鏈這一次沒寫）
     const writesText = !!def && def.template.steps.some((st) => st.kind === 'ai' && TEXT_PHASE_TASKS.includes(st.task ?? ''))

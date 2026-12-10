@@ -4395,3 +4395,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2920 | **條件 `has_deck`：有自己的、租的或借的甲板時成立，一場的帶潛不算**；轉換器把「有／沒有 \`<不帶參數的條件>\`」讀成 true／false | 使用者 2026-12-10；DATA 14.5 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
 | 2921 | **`org_week1` ④ 兩個選項互斥**：有橋只看得到「下去打」（接 ④a，沒有甲板由中間人帶潛），沒有橋只看得到「在旁邊看中間人打」（直接成功、同樣的獎勵） | 使用者 2026-12-10；QUESTS 第一週 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
 | 2922 | **玩家看得到的資料文字沒有開發字**：規格引用、稽核編號、旗標名、匯入骨架字由轉換器（`tools/import/dev_text.py`）搬走；任務的搬到任務點的 `design_note`，其他種類記在 `out/player_text.devnotes.json`；誤判的白名單每筆寫理由 | 0dg 第 3 項 | tools/import/tests/test_0dm.py |
+| 2923 | **自己有一段正文（written）、正在寫（writing）或本來要寫而沒寫成（missing）的那一則，`textInfo.merged` 一律是 false**；沒有正文的任務鏈報告照樓層算、系統紀錄照舊 true（開場白的錨、建角畫面的固定句不再標「併進上一條」） | 0dl；測試 session 截圖；ADR 0095 補充 | engine/tests/shell/0dr-opening-anchor-merged.test.ts、ui/tests/fix/0dr-opening-anchor-merged.test.ts |
