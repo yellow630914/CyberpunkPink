@@ -150,7 +150,7 @@ import { debriefOf } from '../lib/scene/sceneView'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
-import { LOG_HIDDEN_ACTIONS, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
+import { LOG_HIDDEN_ACTIONS, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
@@ -1419,7 +1419,28 @@ export const useEngine = defineStore('engine', () => {
   const contentName = (kind: string, id: string): string | undefined => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name
   /** 報告變更的每一行：引擎的 k.changes.describe（item 的名稱引擎已寫，待修 0w；介面不再特別處理）。 */
   function describeChanges(s: GameState, changes: readonly Change[]): string[] {
-    return game.k.changes.describe(s, changes)
+    return game.k.changes.describe(withLeftNames(s), changes)
+  }
+  /**
+   * 已經不在 state.actors 的人的名字（0dy）：事件臨時生成的人（tmp_*）、借來的人離場後角色被拿掉，引擎描述變更時查不到就露出 id（「親密度（tmp_1_a） +1」）。
+   * 名字取自紀錄裡當時的 actor.add 變更（引擎寫進報告的資料）；引擎目前沒有「已離場的人的名字」的查法（見 dev/work/0dy-change-chip-names.md）。
+   * 只補 state.actors 沒有的 id（在場的人照引擎）；沒有缺的就原樣回傳。
+   */
+  function withLeftNames(s: GameState): GameState {
+    const gone = leftNamesOf(s)
+    const missing = Object.keys(gone).filter((id) => !(id in s.actors))
+    if (missing.length === 0) return s
+    const stubs: Record<string, Actor> = {}
+    for (const id of missing) stubs[id] = { id, name: gone[id]! } as Actor
+    return { ...s, actors: { ...stubs, ...s.actors } }
+  }
+  let leftNamesMemo: { reports: unknown; n: number; names: Record<string, string> } | null = null
+  function leftNamesOf(s: GameState): Record<string, string> {
+    const m = leftNamesMemo
+    if (m && m.reports === s.reports && m.n === s.reports.length) return m.names
+    const names = actorNamesFromReports(s.reports)
+    leftNamesMemo = { reports: s.reports, n: s.reports.length, names }
+    return names
   }
 
 

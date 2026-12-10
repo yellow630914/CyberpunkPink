@@ -295,6 +295,12 @@ export const NEXT_RULE = '<report> 的 next（有才有）是主角下一步才�
  * （「鏘！」寫成碰杯聲、「神父不在」寫成教堂）。不列實體世界的反例片語（0bq：反例會被照抄），只說是什麼、怎麼寫。
  */
 export const NET_RULE = '<report> 的 net（有才有）：where 是主角現在所在的網內地點，外到內，一行「名字：是什麼」。有 where 表示這一段發生在網內（內海）：主角的意識在網路空間，身體躺在現實的接入點。內海、深海、牆、礁、渡口、淺灘、海流、潛、浮是網路空間的叫法，指的是資料與訊號，不是實體世界的水、船與建築；寫網內的質感（訊號的顏色、聲音的形狀、壓力、粉色的雜訊、化身的觸感），整段包在一個 <net> 標記裡；訊息裡若有現實的區與街區，那是身體躺著的地方，不寫進這一段。beings 是網內的存在（流竄 AI）：不是人、沒有肉身，照 about 寫；name 是牠的自稱，就算聽起來像一句話、一個聲音或一個地方，也只當名字用；代名詞用「牠」。'
+/**
+ * 寫正文的 system 講 <report> 的 stay 的一句（0ds；dev/adr/0100；一直都在：system 不隨請求變；這個鍵有才有）。
+ * 待修 0ds（0cr 真 AI 重驗）：玩家寫「我前往鯨落」、引擎判定去不了（位置沒變），正文卻寫成走過去、進了鯨落。
+ * 只說事實與正面的寫法（0bq：反例會被照抄）：位置沒變，沒去成的地方只能是想去、望過去、停在原地。
+ */
+export const STAY_RULE = '<report> 的 stay（有才有）：not_reached 是玩家的話裡提到、但這一步沒有到的地方，主角的位置沒有變，人還在原來的地方。這一段只寫主角留在原地的樣子：想去、望向那裡、被什麼擋下或自己停下來；<results> 若寫了沒去成的原因，照那個原因寫。不寫成已經走到、進去或抵達。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -315,6 +321,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
       { id: 'story', text: STORY_RULE },
       { id: 'next', text: NEXT_RULE },
       { id: 'net', text: NET_RULE },
+      { id: 'stay', text: STAY_RULE },
     ],
     style: true,
     execution: LANGUAGE_RULE,
@@ -533,8 +540,10 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         else if (!quoteFound(from.quote, haystack)) errors.push(`${at}.from.quote：H14 依據的那段字（${typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'}）沒有出現在${from.source === 'judgment' ? ' <judgment> ' : ' <player> '}裡。照抄裡面的一段字，或改成 { "source": "degree" }（不寫 quote）`)
       })
       if (errors.length) return { ok: false, errors }
-      const resolved = k.effects.resolve(effects, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
-      return resolved.errors.length ? { ok: false, errors: resolved.errors } : { ok: true, value: resolved, clamps: resolved.clamps }
+      // 去不了的移動（街區在，但現在進不去：內海要從潛入進、只有自己的甲板進得去……）不整批退回重試：那一筆拿掉，換成一行「沒去成」的結果（0ds）
+      const { kept, stuck } = splitStuckMoves(k, effects, effectCtx(input, ctx.settings.clamp_asked, 'player'))
+      const resolved = k.effects.resolve(kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
+      return resolved.errors.length ? { ok: false, errors: resolved.errors } : { ok: true, value: stuck.length ? { ...resolved, lines: [...stuck, ...resolved.lines] } : resolved, clamps: resolved.clamps }
     },
     // 退路：行動種類自己給的（ActionKindDef.fallback：規則表，照內建的來源驗，不受 AI 的上限管）；沒有就照參考範圍的一半，物品給模板的標準品（當成 AI 的來源夾）。
     // 參考範圍與規則表都是資料與程式寫的，照理一定合格；萬一套不上去（例：付不出來），退成什麼都不給
@@ -761,6 +770,43 @@ function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: Re
   }
 }
 
+/**
+ * 算回報交了的效果裡，「前往」一筆現在去不了的（街區存在，驗證不過：網內要從潛入的去處進、鯨落只有自己的甲板進得去……）拿掉、換成一行結果（0ds）。
+ * 不認得的街區 id 不算（那是 AI 寫錯，照舊退回重試）。其餘的效果原樣留著，進 resolve 一起驗。
+ */
+export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: EffectCtx): { kept: unknown[]; stuck: string[] } {
+  const kept: unknown[] = []
+  const stuck: string[] = []
+  for (const e of effects) {
+    const block = isRecord(e) && e.kind === 'move' && typeof e.block === 'string' && k.content.hasKind('block') ? k.content.get<{ id: string; name?: string }>('block', e.block) : undefined
+    const why = block ? k.effects.validate([e], ctx, 'move').map((p) => p.replace(/^move\[0\]：/, '')) : []
+    if (block && why.length > 0) stuck.push(`想前往${block.name ?? String((e as { block: string }).block)}，但沒去成：${why[0]}。人還在原來的地方，沒有移動。`)
+    else kept.push(e)
+  }
+  return { kept, stuck }
+}
+
+/**
+ * 寫正文的 report.stay（0ds）：玩家的話裡提到某個街區或區的名字、這一步的位置卻沒有變（算回報沒有 location 的變更）時，
+ * 列出那幾個名字（not_reached；最多 3 個）。不猜意圖：只是「提到了、而且沒到」這個事實；沒提到、或位置變了就沒有這個鍵（請求和以前逐位元組相同）。
+ * 現在站的街區與區的名字不算。
+ */
+export function stayPart(k: Kernel, state: GameState, text: string | undefined, changes: readonly Change[]): { stay?: { not_reached: string[] } } {
+  if (!text || changes.some((c) => c.op === 'location')) return {}
+  const here = new Set<string>()
+  const names: string[] = []
+  for (const kind of ['block', 'district'] as const) {
+    if (!k.content.hasKind(kind)) continue
+    for (const e of k.content.list<{ id: string; name?: unknown }>(kind)) {
+      if (typeof e.name !== 'string' || [...e.name].length < 2) continue
+      if (e.id === state.location.block || e.id === state.location.district) here.add(e.name)
+      else names.push(e.name)
+    }
+  }
+  const hit = [...new Set(names)].filter((n) => !here.has(n) && text.includes(n))
+  return hit.length > 0 ? { stay: { not_reached: hit.slice(0, 3) } } : {}
+}
+
 function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const pending = ctx.draft.roll as ActionPending
   const { judgment } = ctx.draft.judge as JudgeOutput
@@ -778,6 +824,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
       // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵
       ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [pending.actor, ...(pending.input.target ? [pending.input.target] : [])] })),
+      // 玩家的話提到了某個地方、這一步的位置沒有變（0ds）：沒有到就是沒有到，不寫成走過去
+      ...stayPart(ctx.k, ctx.state, pending.input.text, [...reward.changes, ...extraOf(ctx).changes]),
     },
     results: [...reward.lines, ...extraOf(ctx).lines],
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉

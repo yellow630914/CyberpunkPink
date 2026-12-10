@@ -14,6 +14,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dev_text  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -382,6 +386,7 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
                         stat[kind][path] += 1
                 _walk(e, path.split('.'), fn)
     _quest_design_note_pass(content, notes, stat, records)
+    dev_text.clean_content(content, notes, stat)   # 0dm：反引號 id、待平衡等開發字（dev_text.py）
     _drop_empty(content, notes, stat)
     return stat
 
@@ -393,7 +398,7 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
 # 出處：dev/work/0bl-quest-design-note.md；docs/log/DECISIONS.md 2026-12-09 兩條裁決。
 _RE_TICK_ANY = re.compile(r'`[^`]*`')
 _RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
-_RE_COMMENT = re.compile(r'引擎沒有對應|暫定|原文如此|照原文留在這裡|◌|待補|待定|⚠|TODO')
+_RE_COMMENT = re.compile(r'引擎沒有對應|暫定|原文如此|照原文留在這裡|◌|待補|待定|⚠|TODO|待平衡|待查|引擎資料|沒有讀者|AUDIT-')   # 0dm：加 待平衡、待查、引擎資料、沒有讀者、AUDIT-
 # 委託副本資料表的開頭（從這裡到文字結尾都是貼進來的表）。三種寫法：
 #  1. 「委託副本「名」（`id`…）｜類型：…」 2. 「（護送：）委託副本「名」。類型：…」 3. 「護送，主面現實，小型 3 階段：…」「階段：① …」
 _RE_TABLE_HEAD = re.compile(

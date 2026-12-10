@@ -57,6 +57,12 @@ export function isFollowing(order: LogOrder, view: Band, log: Band, slack = FOLL
   return order === 'newTop' ? log.top >= view.top - slack : log.bottom <= view.bottom + slack
 }
 /**
+ * 要把最新那一頭（日誌的邊，視窗座標的 top）帶進畫面，scrollTop 要動多少（0dy；LogView 的 revealLatest）：
+ * newTop 最新在上，邊被捲到可視範圍上方才往上拉；newBottom 最新在下，邊落在可視範圍下方才往下拉；已經看得到就是 0。
+ */
+export const revealShift = (order: LogOrder, view: Band, edgeTop: number): number =>
+  order === 'newTop' ? (edgeTop < view.top ? edgeTop - view.top : 0) : (edgeTop > view.bottom ? edgeTop - view.bottom : 0)
+/**
  * 內容長了或短了之後要把 scrollTop 補多少，才能讓錨點留在畫面上原來的位置：
  * 錨點的位置（相對可視範圍上緣）從 before 變成 after，捲動量就加上差。
  */

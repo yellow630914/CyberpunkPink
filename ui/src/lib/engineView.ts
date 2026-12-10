@@ -208,6 +208,22 @@ function plainDescribe(changes: Change[]): string[] {
   return plain.changes.describe(blankState(0), changes)
 }
 
+/**
+ * 報告裡「加進來」的角色的名字（0dy）：照報告裡的 actor.add 變更取 id → 名字（報告舊到新，新的蓋舊的）。
+ * 事件臨時生成的人離場、角色被拿掉之後，狀態裡查不到他，變更晶片就靠這份補名字；只讀引擎寫進報告的資料，不猜。
+ */
+export function actorNamesFromReports(reports: ReadonlyArray<Pick<Report, 'changes'>>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const r of reports) {
+    for (const c of r.changes) {
+      if (c.op !== 'actor.add') continue
+      const a = (c as { actor?: { id?: unknown; name?: unknown } }).actor
+      if (a && typeof a.id === 'string' && typeof a.name === 'string' && a.name.trim() !== '') out[a.id] = a.name
+    }
+  }
+  return out
+}
+
 /** 舊系統（action 以 ui. 開頭）寫的紀錄，變化的字就放在 narration.results：引擎的變更描述不出東西時用它。 */
 function legacyOr(report: Report, lines: string[]): string[] {
   return lines.length === 0 && report.action?.startsWith('ui.') ? report.narration?.results ?? [] : lines

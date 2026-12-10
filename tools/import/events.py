@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
-from lib import md, pack, schema  # noqa: E402
+from lib import ev_roles, md, pack, schema  # noqa: E402
 from lib.ev_clauses import build_rules, directive_problems, parse_clause, parse_scene  # noqa: E402
 from lib.ev_cast import merge_versions, merge_versions_over, parse_cast, parse_cast_structured, parse_cast_text, split_versions  # noqa: E402
 from lib.ev_cond import CondError, parse_cond  # noqa: E402
@@ -672,6 +672,9 @@ def _scope_in_where(body: str, current: str) -> str:
     return current
 
 
+_CARRIED: dict = {}   # 事件 id → 登場一行寫「沿用前一件的人」的角色（0dx）
+
+
 def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, un: list, stat: dict):
     eid = re_ev.id
     title = re_ev.title
@@ -773,6 +776,7 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
             e['requires'] = allr if len(allr) > 1 else allr[0]
     have = {c['role'] for c in cast}
     cast += [{'role': r, 'gen': {}} for r in used if r not in have and r not in carried]
+    _CARRIED[eid] = set(carried)   # 0dx：登場一行寫「沿用前一件」的角色，convert() 事後替前一件補 cast（lib/ev_roles.carry_back）
     if '版本' in f:
         vprobs: list = []
         vc = _split_version_cast(f['版本'].body)
@@ -846,6 +850,11 @@ def convert(root: str = ROOT) -> dict:
                 stat['in_' + key] += 1
             else:
                 held.append({'id': ev.id, 'doc': rel, 'line': ev.line, 'entry': r['held']})
+    for p, r, c in ev_roles.carry_back(entries, _CARRIED):   # 0dx：前一件的登場一行有 `$角色`、下一件沿用它，前一件選項沒用到就沒有 cast → 補上
+        derived.setdefault(p, []).append(f'登場一行的 ${r} 是 {c} 沿用的人：補 cast {{ role: {r}, gen: {{}} }}（0dx；{c} 的選項要用到 ${r}）')
+        sch = schema.check_entry(schema.load_schema('event'), next(x for x in entries if x['id'] == p))
+        for x in sch:
+            un.append({'kind': 'event', 'id': p, 'class': 'schema', 'hold': True, 'line': 0, 'text': x['path'], 'reason': '0dx 補 cast 之後：' + x['msg']})
     if stat['lure_two_stage']:
         un.append({'kind': 'event', 'id': '*', 'class': 'text-reused', 'hold': False, 'line': 0, 'text': f'{stat["lure_two_stage"]} 件蠱惑的第二段',
                    'reason': '「沒有標籤時」（first）的軟色情與「沉溺 65 以上」（service）的性侍奉，設計書只給效果與 adult_scene、沒有寫各自的選項文字；轉換器照原本「順著牠，…」那一句寫在三個版本上（不改寫、不補）。first 那一句原文寫到性行為，要等文件單改成曖昧程度的字'})

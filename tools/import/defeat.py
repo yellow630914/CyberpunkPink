@@ -20,7 +20,8 @@ from lib.ev_clauses import build_rules, directive_problems, parse_clause, parse_
 from lib.ev_cast import merge_versions_over, parse_cast, parse_cast_structured  # noqa: E402
 from lib.ev_gen import D as _GD, gen_from_phrase  # noqa: E402
 D_GENDER = _GD['gender_exact']
-from lib import df_patch  # noqa: E402
+from lib import df_patch, ev_roles  # noqa: E402
+from lib import event_rules as _er  # noqa: E402
 from lib.ev_cond import CondError, parse_cond, read_marked  # noqa: E402
 from lib.ev_lang import norm, parse_dsl, split_top, to_int, LangError  # noqa: E402
 from lib.ev_names import Names  # noqa: E402
@@ -749,6 +750,9 @@ def convert(root: str = ROOT) -> dict:
             _p(un, eid, line, 'missing', '', '沒有「##### default」之類的版本標題')
         e['versions'] = versions
         _check_patch_ids(versions, un, eid, line)
+        # 0dx：「來救你的人 `$d`」（DEFEAT_EVENTS 共用的約定，AH11）：選項用到 `$d` 而這一件的登場一行沒有寫 `$d`，cast 多一位 { role: d, known: { stage: familiar } }
+        if any(r == 'd' and 'd' not in ev_roles.cast_roles(e, vn) for vn in ev_roles.versions_of(e) for r, _p2, _t in ev_roles.uses(e, vn)):
+            e.setdefault('cast', []).append(_er.defeat_helper_cast())
         for p in schema.check_entry(schema.load_schema('defeat_event'), e):
             _p(un, eid, line, 'schema', p['path'], p['msg'])
         if any(x['hold'] for x in un[nun:]):

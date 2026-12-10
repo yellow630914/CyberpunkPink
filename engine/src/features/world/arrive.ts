@@ -2,12 +2,44 @@
 // 同一塊街區的實例整局只有一份（記在 state.ext.world.instances），看過的格子留著；回到原來那一塊是同一份實例。
 
 import type { Change, GameState, GridKernel, MarkerDef, ReportDraft, ReportTrigger, SheetDef } from '../../core'
-import { SIGHT, Sheet, clone, closeMap, facilityRoomDef, openMap } from '../../core'
-import type { BlockEntry } from './model'
-import { OWNER, ROOM_OWNER, blockEntry, facilitiesOf, facilityOpen, markerOf, sheetOfBlock, worldOf } from './model'
+import { ActionBlocked, SIGHT, Sheet, clone, closeMap, facilityRoomDef, openMap } from '../../core'
+import type { BlockEntry, DistrictEntry } from './model'
+import { DISTRICT_KIND, OWNER, ROOM_OWNER, blockEntry, facilitiesOf, facilityOpen, isNetDistrict, markerOf, sheetOfBlock, worldOf } from './model'
 import { roomsOf } from './room'
 
 type Kx = GridKernel
+
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 要走進一塊街區之前問：有沒有只限某種條件才進得去的規矩（例：這塊街區只有自己的甲板進得去；0ds）。回答的人回傳不能進的原因（完整的句子）；沒意見回傳 undefined。
+     * world 的 arrive（所有「到一塊街區」的路）照問一次；第一個有原因的擋下。沒有人回答就當沒事。
+     */
+    'world.enter_block': [{ state: GameState; block: string }, string | void]
+  }
+}
+
+const inNetDistrict = (k: Kx, district: string | undefined): boolean => !!district && isNetDistrict(k.content.get<DistrictEntry>(DISTRICT_KIND, district))
+
+/**
+ * 現在到不到得了這塊街區（0ds；dev/adr/0100）：到得了是 null，否則是完整的句子。所有不走效果 move 的「到」（出口、付錢過、硬闖、畫面與測試直接呼叫 arrive）都經過這裡：
+ * - 網內的區的街區：只有人已經站在網內的區裡（網內的街區之間的出口），或呼叫的人明說是潛入的路（net，效果 move 寫 net: true 的那一條）才進得去；
+ *   從現實的街直接「抵達」進不去（沒有潛入就沒有身體躺著、沒有甲板可以驗）。
+ * - 問掛點 world.enter_block：潛入的功能回答網內的街區各自的條件（net_site 的 need：只有自己的甲板、要有甲板、訪客也行）。
+ * 不問 net_site 的 when（那是列不列在清單裡的條件，不是進不進得去）。
+ */
+export function arriveReason(k: Kx, state: GameState, blockId: string, o: { net?: boolean } = {}): string | null {
+  const block = blockEntry(k, blockId)
+  if (!block) return null
+  if (inNetDistrict(k, block.district) && !(o.net === true || inNetDistrict(k, state.location.district))) return `${block.name}在內海裡，要從潛入的去處進去。`
+  return enterRuleReason(k, state, block.id)
+}
+
+/** 掛點 world.enter_block 的回答裡第一個不能進的原因；沒有是 null。效果 move 的檢查也走這裡（潛入的去處寫 net: true 之後，條件照樣要驗）。 */
+export function enterRuleReason(k: Pick<Kx, 'hooks'>, state: GameState, blockId: string): string | null {
+  const reasons = k.hooks.run('world.enter_block', { state, block: blockId }).map((h) => h.result).filter((r): r is string => typeof r === 'string' && r !== '')
+  return reasons[0] ?? null
+}
 
 export interface ArrivePlan {
   block: BlockEntry
@@ -93,6 +125,8 @@ export function blockTrigger(block: BlockEntry, point: string): ReportTrigger {
  * 有活動擋著時（副本、事件視窗……）提交會被活動的白名單擋下，這裡不另外問。
  */
 export function arrive(k: Kx, state: GameState, blockId: string, at?: string): ReportDraft {
+  const why = arriveReason(k, state, blockId)
+  if (why) throw new ActionBlocked(why)
   const { block, changes } = planArrive(k, state, blockId, at)
   return {
     kind: 'action', action: 'world.arrive', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes,

@@ -92,6 +92,19 @@ function needBlock(need: NetSiteEntry['need'], deck: DiveState['deck']): string 
   return deck === 'own' ? null : deck === 'rental' ? '這裡只有自己的甲板進得去：租來的甲板不行。' : '這裡只有自己的甲板進得去：你是訪客，沒有甲板。'
 }
 
+/**
+ * 走進這塊街區的條件（掛點 world.enter_block；0ds）：net_site 指著這塊街區（kind block）時，要照那一筆的 need 驗現在用的甲板；
+ * 好幾筆指著同一塊時，有一筆過得了就算過。沒有 net_site 指著它的街區沒意見。目前用的甲板看這一趟潛入記的；沒有潛入當訪客。
+ * 這讓所有進網內街區的路（去處、出口、直接抵達）都經過同一個守門，不是只有去處那一條擋。
+ */
+export function enterBlockReason(k: Kernel, state: GameState, blockId: string): string | null {
+  const here = k.content.list<NetSiteEntry>(SITE_KIND).filter((s) => s.kind === 'block' && s.block === blockId)
+  if (here.length === 0) return null
+  const deck = readDive(state)?.deck ?? 'none'
+  const reasons = here.map((s) => needBlock(s.need, deck))
+  return reasons.every((r) => r !== null) ? reasons[0]! : null
+}
+
 function siteBlock(k: Kernel, state: GameState, d: DiveState, site: NetSiteEntry): string | null {
   if (d.over) return '你被強制斷線了：先登出。'
   const need = needBlock(site.need, d.deck)

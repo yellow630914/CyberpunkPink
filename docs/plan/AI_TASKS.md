@@ -672,7 +672,7 @@
 
 **清點之後沒改的**（有成果、有對象、可能是劇情，或拿不準；建議見 dev/work/M7-quiet-moves.md 第四節，等使用者裁決）：認識 `npc.meet`；住處的租、退、買斷、賣回、搬家、升級、住戶與訪客；開店、關店、自己的店的一班；剪片、做成素材、偽造、上架、賣斷、談判；開頻道、開一集、終止贊助；任務的 `quest.act`、`quest.node`、`quest.intro`；格子上的 `grid.use`、`grid.unlock`、`explore.loop`；委託板的請人、交涉、踩點、買情報、出發；人情、發文、未登錄零件的訂做與換零件、拍賣推薦函、親衛隊、看窗外。
 
-**畫面怎麼知道一份報告為什麼沒有正文**（M7-engine-followups-3 第 8 項；dev/adr/0033 第八節）：`Game.textInfo(報告)` 回 `{ status, merged, why, chain, chainName }`。`status`：`written` 寫好了、`writing` 正在寫、`missing` 沒寫成（可以重寫）、`quiet` 照設計不寫（這條鏈沒有寫正文那一步、永遠不寫，或有時才寫這一次沒寫；`why` 是那條鏈的 `quiet` 一句，日常是「日常的小動作不寫正文，併進上一樓。」）、`off` 套用時 AI 或寫正文關著（失憶的那一段另有一句）、`none` 系統的紀錄（沒有走任務鏈）。`merged` 是這一份沒有算新的一樓、併進上一樓（同一樓已經有更早的鏈）。介面的「寫出經過／續寫」工具列與「併進上一樓」的記號讀它，不自己猜。
+**畫面怎麼知道一份報告為什麼沒有正文**（M7-engine-followups-3 第 8 項；dev/adr/0033 第八節）：`Game.textInfo(報告)` 回 `{ status, merged, why, chain, chainName }`。`status`：`written` 寫好了、`writing` 正在寫、`missing` 沒寫成（可以重寫）、`quiet` 照設計不寫（這條鏈沒有寫正文那一步、永遠不寫，或有時才寫這一次沒寫；`why` 是那條鏈的 `quiet` 一句，日常是「日常的小動作不寫正文，併進上一樓。」）、`off` 套用時 AI 或寫正文關著（失憶的那一段另有一句）、`none` 系統的紀錄（沒有走任務鏈）。`merged` 是這一份沒有算新的一樓、併進上一樓（同一樓已經有更早的鏈；沒有任務鏈的報告也是 true）；例外是自己有一段正文、正在寫、或本來要寫而沒寫成（`status` 是 `written`、`writing`、`missing`）的那一份一律 false：它是獨立的一段，不是併進上一條（0dr；例：開場白的錨（3.25 節）、介面舊路徑帶固定正文的系統紀錄 `ui.legacy`）。介面的「寫出經過／續寫」工具列與「併進上一樓」的記號讀它，不自己猜。
 
 **已經不寫的（不經 `commitNarrated`）**：擺設與搬動家具（`home.place`）、存取箱子與寄放處（`home.stash`、`home.depot`）、換裝與脫裝、穿著鎖、組裝與換零件的結果、車上存取（`vehicle.stash`）、車上改目的地（`transit.dest`）：介面直接用 `Game.commit`（`commitQuiet`、`commitGear`、`commitDone`、`commitMade`），不經 `commitNarrated`。
 
@@ -699,7 +699,7 @@
 | roster | 合成的報告裡進了名冊的人（`roster.join` 變更的 `who`）列進 `people`（`joinedIn`） |
 | quest | 合成的報告最後一次進出門是進門（開局停在家裡）：下一次出門會彈出的 `door` 開頭（`doorLines`，和出門時同一個判斷）那一幕的字（`startStory`：「任務「線名」：start.text」）放 `next`，找你的人（`start.npc`，有寫才有）放 `people`（`questOpening`） |
 
-**寫回與畫面**：只在 AI 與寫正文開著、有服務商時寫。開始寫之前，外殼在錨記上 `narration.covers`（`{ mode: 'opening', reports: 其餘幾份的 id }`；直接套用、不另提交報告，和寫回正文同一種），背景寫（即時正文的 key 是錨的 id），寫好寫回錨（不算一樓、不進回退、不推進亂數）。`Game.textInfo(其餘那幾份)` 在錨有正文或正在寫時帶 `coveredBy`（錨的 id）：畫面不另列它們，讀錨的正文。封存的一筆帶 `covers`（有正文才有）。AI 關、寫正文關、沒有服務商：什麼都不做，報告和以前逐位元組相同。
+**寫回與畫面**：只在 AI 與寫正文開著、有服務商時寫。開始寫之前，外殼在錨記上 `narration.covers`（`{ mode: 'opening', reports: 其餘幾份的 id }`；直接套用、不另提交報告，和寫回正文同一種），背景寫（即時正文的 key 是錨的 id），寫好寫回錨（不算一樓、不進回退、不推進亂數）。`Game.textInfo(其餘那幾份)` 在錨有正文或正在寫時帶 `coveredBy`（錨的 id）：畫面不另列它們，讀錨的正文。錨自己的 `merged` 是 false（它是開場白本身，不是併進上一條；寫好、正在寫、沒寫成都是；0dr）。封存的一筆帶 `covers`（有正文才有）。AI 關、寫正文關、沒有服務商：什麼都不做，報告和以前逐位元組相同。
 
 **退路**：寫失敗、被停掉、寫到一半存的檔讀回來：錨沒有正文，沒有 `coveredBy`，日誌照現在一則一則顯示；錨的 `textInfo` 是 `missing`（記了 `covers` 就算本來要寫），可以重寫。重寫、續寫照 `covers` 重組同一份輸入（`openingCovered`；不寫意圖的重寫用 `opening` 模式）；重組時問掛點用的是**現在**的狀態（例：門口那一幕已經接下來了，`next` 就沒有了）。開場白不潤色（和不寫意圖的重寫一樣）。
 
