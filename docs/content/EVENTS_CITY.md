@@ -4175,7 +4175,7 @@
 - **開場**：甜心食品的攝影棚裡擺了一長桌的甜點當背景，經理坐在你對面，攝影機貼著你的嘴唇拍。她說這一支是內部限定的「甜點之後」，要拍到你的嘴唇與舌頭都夠上鏡為止，鏡頭慢慢從甜點移到她解開的腰帶上。
 - **選項**：
   - 照她的節奏含（表演 13，你用嘴服侍她、吞下去）：成功：現金晶片 C$120，一段素材（親密），體悟 +2；失敗：現金晶片 C$60。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
-  - 反過來讓她用嘴（誘惑 16，她含你、吞下去）：成功：現金晶片 C$120，`$a` 的親密度 +5，體悟 +3；失敗：她說這不是廣告要的，現金晶片 C$50。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
+  - 反過來讓她用嘴（誘惑 16，她含你、吞下去）：成功：現金晶片 C$120，`$a` 的親密度 +5，體悟 +3；失敗：她說這不是廣告要的，現金晶片 C$50。`adult_scene`：`{ when: success, gate: ai, nature: work, role: guest, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
   - 拍到一半說不舒服（不擲）：現金晶片 C$50。
 - **篩選**：`tendency:口與吞嚥` 或 `tendency:溺愛` 被關掉時，這一件改成普通的甜點廣告拍攝（經理一口一口餵你吃甜點，攝影機貼著嘴拍），不進場景，選項與報酬照舊。選項一、選項二成功時進成人場景（寫在選項裡；標籤口與吞嚥的意思是口交與吞精：選項一是你用嘴，選項二是她用嘴）。
 
@@ -4430,7 +4430,7 @@
 - **登場**：$a: { gen: {} }；$b: { trigger: employer }（$a 是第一次拍的對手演員；$b 是導演，那份打工的雇主）。
 - **開場**：今天的對手演員是第一次拍，接感官線的時候手一直在抖，她小聲問你能不能先抱一下。導演在監看螢幕後面看錶。
 - **選項**：
-  - 抱著她，由你慢慢主導，一步一步和她做愛（誘惑 13）：成功：片酬多 C$150，`$a` 的親密度 +5，體悟 +2；失敗：沒事（片酬照常，重拍一次）。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
+  - 抱著她，由你慢慢主導，一步一步和她做愛（誘惑 13）：成功：片酬多 C$150，`$a` 的親密度 +5，體悟 +2；失敗：沒事（片酬照常，重拍一次）。`adult_scene`：`{ when: always, gate: ai, nature: work, role: guest, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
   - 照劇本走（表演 13）：成功：片酬多 C$80；失敗：拍出來不好看，`$b` 的親密度 −2（`$b` 是導演）。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
   - 請導演給她十分鐘（交涉 10）：成功：她平靜下來，片酬多 C$150，`$a` 的親密度 +5，體悟 +2；失敗：導演不耐煩，照劇本走，片酬多 C$80。`adult_scene`：`{ when: always, gate: ai, nature: work, role: worker, goal: footage, circles: [[$pc, $a]], place_kind: 'private' }`
 - **篩選**：三個選項都進成人場景（寫在選項裡；選項三照選項一、二）。

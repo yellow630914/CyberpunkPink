@@ -4414,3 +4414,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2939 | **報告整段在網內而模型沒寫 `<net>` 時，存檔前由引擎包起來**（每段〔網〕，停用內建正則時是成對的 `<net>…</net>`）；沒關的 `<net>` 補成成對；跨界或不在網內時不補 | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
 | 2940 | **建角時主角有甲板，出身建議組合（`origin.suggested.gear`）裡的構裝與快駭程式照建議的順序裝進槽**（槽滿為止，和 `installBlock` 同一條規則）；玩家自己加選的留背包；沒有甲板不動。有甲板的四個出身建議組合各帶兩把武器構裝；第一週 ④a 中間人帶潛借兩把武器 | 測試 session N3；使用者 2026-12-10 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts、engine/tests/features/0dn-week1-escort-dive.test.ts |
 | 2941 | **構裝破損的句子不把名字包兩層括號**（`constructLabel`） | 0e0 順查 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts |
+| 2942 | **事件場景的主動權跟選項文字一致**：「主角強迫對方」的選項用 `captive`（不用代表主角被迫的 `forced`）；選項字寫主角主導的打工場景用 `guest`；鏡廳 both 主角在中間、被兩人主導（`worker`＋`夾在中間`）；多人場景照規格精簡版只展開主角與第一個人 | 測試 session X1、X2；使用者 2026-12-10 | tools/import/tests/test_0e8.py |
