@@ -4286,3 +4286,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0cl-sea-gaps.test.ts`。
 
 | 2882 | **牆外事件的條件用過牆時立的 `story:wall_crossed`**（不再寫沒有前綴的 wall_crossed）；設計書寫了由哪件事件哪個選項開的流竄 AI 線，事件選項都帶 `start_quest`；戰敗事件 default 版用到的登場角色（`$a`／`$b`）都有 cast，tags 只收標籤 | CYBERSPACE 8.x；DATA 14.7；LURE_EVENTS 第 2 節；DEFEAT_EVENTS | `tests/features/0cl-sea-gaps.test.ts` |
+
+## 0ci（遭遇縮減進核心並用在內海面、敵人挑目標跳過倒下的人、委託生成只挑走得通的組合；dev/work/0ci-scale-reach-target.md；dev/adr/0090；不變式 2883～2885）
+
+| 2883 | **遭遇的點數與照人數縮減只有核心一份**（`core/rules/encounter.ts`），委託的現實面與內海面都用它；內海面照進網的人數縮減一般遭遇、層主、首領戰（生成的與固定子網抽出來的），巡邏、追蹤度叫來的、定位之後的增援、`net_map.foes` 寫死的不縮；縮過的那一趟進網的報告多一句 | CYBERSPACE 8.1、ENEMIES 13 | tests/features/0ci-net-scale.test.ts |
+| 2884 | **敵人 AI 挑目標的候選不含退出的單位**（倒下、逃走、被制伏）；主角倒下、夥伴還站著，戰鬥繼續，全隊倒下才是戰敗 | COMBAT_SYSTEM 8.1、ENEMIES 4.1 | tests/core/0ci-battle-down-target.test.ts |
+| 2885 | **委託生成的每個現實面階段，入口、保全崗、決定性的目標彼此走得通**（上鎖的門算過得去）；fits 的圖全部走不通時生成不成立、帶讀得懂的原因，不丟例外；每個入口都走得通的圖，生成結果與亂數用法不變 | COMMISSIONS 6.1、9 | tests/features/0ci-gen-reach.test.ts |

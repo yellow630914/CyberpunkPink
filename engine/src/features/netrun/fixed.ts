@@ -16,10 +16,10 @@
 import type { Condition, ContentEntry, GameState, Kernel, SheetDef, SpecialMapEntry, UnitRef } from '../../core'
 import { ActionBlocked, NET_MAP_KINDS, analyzeNetSheet, clone, fixedNetProblems, isRecord, isSafeInt } from '../../core'
 import type { NetRegion, NetRun, NetrunRules, RunKind } from './model'
-import { NET_MAP_KIND, ROUTE_PREFIX, encounterAfter, nodeAt } from './model'
+import { NET_MAP_KIND, ROUTE_PREFIX, nodeAt } from './model'
 import { regionOf } from './rules'
 import type { Built, Parsed, RefHook } from './start'
-import { build, newNet } from './start'
+import { build, drawnRanks, newNet } from './start'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -244,28 +244,32 @@ export interface FixedArgs {
   seed: number
   mapId: string
   refHook?: RefHook
+  /** 進網的人數：靠抽的遭遇照它縮減（ENEMIES 第 13 節）；net_map.foes 寫死的不縮。沒給不縮 */
+  squad?: number
 }
 
 /**
  * 組一趟固定子網的每一層：路線（有的話）照 build 生成（和一般的層同一套），固定的每一張照資料導出。
  * 敵人：net_map.foes 指定的原樣；沒寫的照這一區、這一級的一般遭遇抽；這一張有閘門、而且資料沒指定守閘門的，沒寫的裡離入口最遠的那一場守閘門
- * （照守閘門的組合，最後一張照首領戰的組合；有 gate 旗標）。控制節點都是空的；看得到的陷阱（w、o）踩了照一般的規則算（不藏）。
+ * （照守閘門的組合，最後一張照首領戰的組合；有 gate 旗標）。靠抽的（路線上的與固定的那幾張上的）照進網的人數縮減，寫死的原樣（dev/adr/0090）。
+ * 控制節點都是空的；看得到的陷阱（w、o）踩了照一般的規則算（不藏）。
  */
 export function buildFixed(k: Kernel, a: FixedArgs): Built {
   void k
-  const { plan, region, kind, parsed, rules, seed, mapId, refHook } = a
+  const { plan, region, kind, parsed, rules, seed, mapId, refHook, squad } = a
   const routeN = plan.route?.layers ?? 0
   let base: Built
   if (plan.route) {
     const { objective: _objective, layerCounts: _layerCounts, ...rest } = parsed
     const routeParsed: Parsed = { ...rest, controls: [], layers: parsed.layers.slice(0, routeN) }
-    base = build(plan.route.region, kind, routeParsed, rules, seed, mapId, undefined, refHook, { sheetId: (i) => `${ROUTE_PREFIX}${i + 1}`, notLast: true })
+    base = build(plan.route.region, kind, routeParsed, rules, seed, mapId, undefined, refHook, { sheetId: (i) => `${ROUTE_PREFIX}${i + 1}`, notLast: true, ...(squad !== undefined ? { squad } : {}) })
     // 整張網一個 DC（照固定的那幾張的區）
     base.net.region = region.id
     base.net.dc = region.dc[parsed.grade - 1]!
   } else base = { sheets: [], results: [], refs: [], net: newNet(region, parsed.grade, parsed.faction) }
   const net = base.net
-  const ranksFor = (guard: boolean, last: boolean) => encounterAfter(guard ? (parsed.encounter?.length ? parsed.encounter : last ? rules.encounter.boss : rules.encounter.guard) : rules.encounter.plain, parsed.fx)
+  if (squad !== undefined && !base.drawn) base.drawn = { from: 0, to: 0 }
+  const ranksFor = (guard: boolean, last: boolean) => drawnRanks(guard ? (parsed.encounter?.length ? parsed.encounter : last ? rules.encounter.boss : rules.encounter.guard) : rules.encounter.plain, parsed.fx, squad, base.drawn)
   plan.sheets.forEach((src, j) => {
     const i = routeN + j
     const last = j === plan.sheets.length - 1

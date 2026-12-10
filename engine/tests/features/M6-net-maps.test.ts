@@ -15,7 +15,7 @@ import { exploreFeature } from '../../src/features/explore'
 import {
   ACT_NET, descend, logout, netExt, netMapOf, netrunFeature, netrunView, readRun, useNode, nodeUses, answerNetMove,
 } from '../../src/features/netrun'
-import { TEST_ACTIVITY, TEST_NET_COMBAT, makeGame, stateHash } from '../../src/testkit'
+import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -87,10 +87,12 @@ const ORIGIN: Origin = { by: 'core' }
 
 type G = ReturnType<typeof makeGame>['game']
 
-function setup(o: { seed?: number; features?: Feature[]; packs?: ContentPack[]; content?: Rec } = {}) {
+/** party 是隊伍人數（含主角；預設 1）。0ci 之後內海靠抽的遭遇照進網的人數縮減，要看模板本身的組合時用 4。 */
+function setup(o: { seed?: number; features?: Feature[]; packs?: ContentPack[]; content?: Rec; party?: number } = {}) {
   const pack = o.content ? ({ id: 'extra', content: o.content } as unknown as ContentPack) : null
+  const actors = Array.from({ length: Math.max(0, (o.party ?? 1) - 1) }, (_, i) => makeActor({ id: `c${i + 1}`, name: `同伴${i + 1}`, role: 'companion' }))
   return makeGame({
-    seed: o.seed ?? 5, features: [...FEATURES, ...(o.features ?? [])], content: [PACK, ...(o.packs ?? []), ...(pack ? [pack] : [])],
+    seed: o.seed ?? 5, features: [...FEATURES, ...(o.features ?? [])], content: [PACK, ...(o.packs ?? []), ...(pack ? [pack] : [])], actors,
     pc: { attrs: { intellect: 14, resolve: 14, reflex: 14 }, skills: { interface: 3 }, ext: { paths: [{ path: 'netrunner', tier: 1 }] } } as never,
   }).game
 }
@@ -168,7 +170,8 @@ describe('setup.fixed：開一張固定子網', () => {
   })
 
   it('寫了 foes 的 f 照資料；沒寫的照這一區這一級抽；有閘門的那一張離入口最遠的沒寫的守閘門（最後一張用首領戰的組合）', () => {
-    const g = setup()
+    // 四個人：抽的組合原樣（0ci 之後靠抽的照進網的人數縮減，寫死的不縮；那一條在 0ci-net-scale）
+    const g = setup({ party: 4 })
     open(g, { fixed: 'nm_two' })
     const net = ext(g)
     expect(net.foes.fa!.f1).toEqual({ foes: [GIVEN], faction: 'f_a' })

@@ -326,7 +326,8 @@ describe('目標放在離入口最遠的那一半（二十個種子）', () => {
     expect(f[0]!.gate).toBe(true)
     expect(marks(g, 'f')).toHaveLength(1)
     expect(run(g).goal.at!.id).toBe(marks(g, 'f')[0]!.id)
-    const h = setup()
+    // 四個人：兩個雜兵原樣（0ci 之後內海的遭遇照進網的人數縮減，兩個人只剩一個）
+    const h = setup({ party: 4 })
     open(h.game, { objective: { kind: 'defeat' }, encounter: ['minion', 'minion'], region: NX({ foe: [1, 1] }) })
     expect(Object.values(ext(h.game).foes.l1!)[0]!.foes).toHaveLength(2)
     expect(run(h.game).goal.at!.id).toBe(marks(h.game, 'f')[0]!.id)
