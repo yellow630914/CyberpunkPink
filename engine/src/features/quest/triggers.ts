@@ -5,6 +5,7 @@
 // | auto  | report.after：建角完成那一份（action creation.commit）與報告的時間跨過 08:00（dailyCrossings；一次跨好幾天只檢查一次，看現在的狀態）各檢查一次，條件成立的線開頭（via: 'auto'；有 start.notice 報告帶一句） |
 // | npc   | 回答掛點 npcs.topics：這個人的線 → { id: 'quest:<線>', label: '談那件事', act: 'quest.talk' }（條件不成立灰掉帶原因）；入口 talkQuest：開頭，第一個開著的任務點在這個人身上時一併開那一點的視窗（launch 活動 quest） |
 // | block | report.after：這一份報告把人帶進那個街區（設施）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（state.ext.quest.intro；活動 quest 進行中）；答 acceptIntro（接下來）開頭，答 skipIntro（現在不管）記 skipped[線] |
+// | door  | report.after：這一份報告是出門（action home.exit；0cg）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（和 block 同一個 intro 流程；開頭的字 start.text，沒寫用線的 summary）；答「接下來」開頭（via: 'door'）、「現在不管」記 skipped、下次出門再問。待在家裡（休息、整理背包）不發這份報告，所以不彈 |
 // | event | 只有效果 start_quest（start.ts）開；這裡不寫觸發 |
 // | board | k.grid.usesOf：站在 board: true 的設施上列「看牆報」；視圖 boardPosts（views.ts）；入口 acceptPost（via: 'board'） |
 // | rogue | 效果 start_quest（LURE 的事件）；或 k.grid.usesOf：站在格子標記 rogue_door: <id> 的那一格、start.rogue 對得上、條件成立 → 列「敲門」；入口 knockDoor |
@@ -30,6 +31,8 @@ import { boardPosts, isBoardType } from './views'
 const OWNER = 'quest'
 
 export { START_ACTION }
+/** 出門的那一份報告（home 功能的 exitDraft；只認名字、不 import）：door 開頭看它。 */
+export const EXIT_ACTION = 'home.exit'
 export const INTRO_ACTION = 'quest.intro'
 export const SKIP_ACTION = 'quest.skip'
 /** 報告的一拍的 tag（資料慣例）：quest.start data { quest, via }；quest.intro data { quest }；quest.skip data { quest } */
@@ -132,6 +135,12 @@ export function enteredLines(k: Kernel, state: GameState, report: Pick<Report, '
   return out
 }
 
+/** 這一份報告是出門（home.exit）時，哪些 door 線開得了頭（條件成立、沒開頭、題材沒關）。其他報告是空的。 */
+export function doorLines(k: Kernel, state: GameState, report: Pick<Report, 'action'>): string[] {
+  if (report.action !== EXIT_ACTION) return []
+  return questEntries(k).filter((e) => kindOf(e) === 'door' && startBlock(k, state, e.id) === null).map((e) => e.id)
+}
+
 /** 開頭那一幕的字：start.text，沒有就是線的 summary，再沒有就是線名。 */
 export function introText(entry: QuestEntry): string {
   const s = startOf(entry)
@@ -184,8 +193,10 @@ export function acceptIntro(k: Kernel, state: GameState): ReportDraft {
   if (!i) throw new ActionBlocked('現在沒有等著你回答的任務。')
   const why = startBlock(k, state, i.quest)
   if (why !== null) throw new ActionBlocked(why)
-  const plan = startPlan(k, state, i.quest, 'block', (s) => advanceIntro(k, state, s, i.quest))!
-  return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, 'block', plan.title)])
+  // 開頭的種類：door（出門的相遇）記 'door'，其餘走進來的是 'block'
+  const via = kindOf(questEntry(k, i.quest)!) === 'door' ? 'door' : 'block'
+  const plan = startPlan(k, state, i.quest, via, (s) => advanceIntro(k, state, s, i.quest))!
+  return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, via, plan.title)])
 }
 
 /** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（離開再進來才再問）、排下一條。 */
@@ -406,7 +417,7 @@ export function onReport(k: Kernel, state: GameState, report: Report): ReportDra
   if (!state.pc || !state.actors[state.pc] || questEntries(k).length === 0) return []
   const wantAuto = report.action === 'creation.commit' || dailyCrossings(report.time.start, report.time.end).length > 0
   const auto = wantAuto ? autoCandidates(k, state) : []
-  const entered = enteredLines(k, state, report)
+  const entered = [...new Set([...enteredLines(k, state, report), ...doorLines(k, state, report)])]
   if (auto.length === 0 && entered.length === 0) return []
 
   // tick 的草稿在同一輪也會被提交：在它套完的狀態上算，才不會把它的變更整份蓋掉

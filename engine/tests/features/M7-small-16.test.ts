@@ -268,7 +268,8 @@ describe('不變式 2688：開局的住處與位置由引擎照出身決定（�
   it('住處寫了設施（facility）就站在那個設施上；沒寫站在街區的第一個入口', () => {
     expect(started('hive').state.location).toEqual({ district: 't16_hive', block: 'b_t16_tower', facility: 'F1' })
     expect(started('pleasure').state.location).toEqual({ district: 't16_k42', block: 'b_t16_k42' })
-    expect(started('pleasure').state.maps.at).toMatchObject({ x: 0, y: 2 })
+    // 0cg：開局人在家裡面，街上原本站的那一格記在 inside.back
+    expect(readHome(started('pleasure').state).inside?.back).toMatchObject({ x: 0, y: 2 })
   })
 
   it('出身沒寫 residence：從標了 start 的住處開場（DOWNTIME 7.1 節的起點）', () => {

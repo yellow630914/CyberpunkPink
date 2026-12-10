@@ -492,9 +492,19 @@
           },
           "required": ["kind"],
           "x-cpp": { "label": "bond：bond 觸發點擲到時" }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "door", "x-cpp": { "label": "種類" } },
+            "text": { "$ref": "cpp:text", "x-cpp": { "label": "出門那一幕的字", "help": "沒寫用線的 summary。" } },
+            "requires": { "$ref": "#/$defs/requires" }, "notice": { "$ref": "cpp:text", "x-cpp": { "label": "開始時的通知" } }
+          },
+          "required": ["kind"],
+          "x-cpp": { "label": "door：走出家門（home.exit）時彈出開頭那一幕" }
         }
       ],
-      "x-cpp": { "label": "開頭", "help": "七種開頭各有自己要寫的欄位（DATA 14.3）。", "widget": "json" }
+      "x-cpp": { "label": "開頭", "help": "八種開頭各有自己要寫的欄位（DATA 14.3）。", "widget": "json" }
     }
   },
   "examples": [

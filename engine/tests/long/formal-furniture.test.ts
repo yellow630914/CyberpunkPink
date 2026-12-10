@@ -15,6 +15,7 @@ import type { CreationDraft } from '../../src/features/creation'
 import { enterBlock, enterDraft, furnProblems, hereUses, insideOf, placeDraft, readHome } from '../../src/features/home'
 import { sleepBlock, sleepDraft } from '../../src/features/rest'
 import { checkout, stockOf } from '../../src/features/trade'
+import { leaveHome } from '../helpers/leaveHome'
 
 const SEED = 20261121
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Array<Record<string, any>>> }
@@ -91,7 +92,8 @@ describe('正式世界的家具表（IMP-61）', () => {
     g.commit(checkout(g.k, g.state, shop, { buy: [{ item: 'fu_mattress', qty: 1 }], pay: 'cred' }))
     expect(g.state.inventory.some((s) => s.id === 'fu_mattress')).toBe(true)
 
-    // 進門、把新買的床擺在送的那一張旁邊（3,1）（1 × 2，佔 (3,1)(3,2)）
+    // 進門（0cg：開局已經在家裡，先出門再進）、把新買的床擺在送的那一張旁邊（3,1）（1 × 2，佔 (3,1)(3,2)）
+    leaveHome(g)
     expect(enterBlock(g.k, g.state)).toBeNull()
     g.commit(enterDraft(g.k, g.state))
     expect(insideOf(g.state)?.base).toBe(home.id)

@@ -10,7 +10,7 @@
 //   活動  quest（order 32，M6-quest-run；一個任務點一個視窗）；k.grid.usesOf 回答「任務：<任務點>」；activity.end 結算戰鬥、輿論戰、委託交回的結果
 //   掛鉤  game.new（起始值不是 0 的計數器寫起始值）；save.loaded（孤兒搬到 orphans、計數器重新夾值並出探針警告）；
 //         report.after（run.ts 的 tick：期限、互斥、第一次看到、整條線停住，加上每天 08:00 更新牆報貼文第一次成立的時間；合成一份草稿，沒變就不出報告）
-//   開頭  triggers.ts：auto、block 的 report.after（排在 tick 之後；block 的開頭那一幕是 ext.quest.intro、活動 quest 進行中）、回答 npcs.topics 與 director.pool（只認名字與格式）、
+//   開頭  triggers.ts：auto、block、door（出門，0cg）的 report.after（排在 tick 之後；block 的開頭那一幕是 ext.quest.intro、活動 quest 進行中）、回答 npcs.topics 與 director.pool（只認名字與格式）、
 //         k.grid.usesOf（看牆報、敲門）；入口 talkQuest、acceptIntro、skipIntro、acceptPost、knockDoor
 //   警告  check.ts：可達性、讀沒人寫的旗標、寫別條線前綴的旗標、計數器沒人推或沒人讀……（沒有任何任務線時是空的）
 // 不碰別的功能：不用 npcs 的程式，只問條件有沒有人註冊（in_party、in_roster、npc_here、tendency_tag）。
@@ -35,8 +35,8 @@ export { counterChanges, counterFixups } from './counters'
 export { startBlock, startPlan } from './start'
 export type { StartPlan } from './start'
 export {
-  BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
-  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
+  BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, EXIT_ACTION, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
+  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, doorLines, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
 } from './triggers'
 export type { IntroView, TopicRow } from './triggers'
 export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'

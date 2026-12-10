@@ -12,10 +12,14 @@
 //   家具  出身寫了 start_furniture（[{ id, room? }]；FIX-start-bed；dev/adr/0083）：同一份報告裡把這幾件家具擺進家的那一間房（room 是版面 zones 的字母；
 //         沒寫是版面的第一間房，就是主室），照版面從左上角一格一格找第一個放得下的位置（先不轉，再轉；擺放的檢查和玩家自己擺同一個 placeCheck）。
 //         放不下、家沒有版面、這份報告裡別人寫了家、或根本沒有家：那一件放進背包，不丟錯。查不到、不是家具的 id 略過。
+//   開局在家裡（0cg；使用者 2026-12-10「玩家的出身點直接改到自己家」）：建角提交那一份報告的 report.after——主角站在住處的設施上時，接一份進門（home.enter）：
+//         開局人就在家的格子地圖裡、站在大門。出身的第一條線的開頭是 door（quest 的 start.kind；走出家門才開），在家休息、整理背包都不會觸發。
+//         進門這一份不帶觸發點 home（開局不抽居家事件）。沒有住處、人不在住處的設施上（沒裝 world、住處被別人改過）就什麼都不做。
 // ready：出身寫了 residence，要是住處的 id（查不到擋載入）。
 
-import type { Change, ContentEntry, GameState, Kernel, OriginEntry, ReportDraft } from '../../core'
+import type { Change, ContentEntry, GameState, Kernel, OriginEntry, Report, ReportDraft } from '../../core'
 import { effectCtx, isRecord } from '../../core'
+import { enterBlock, enterDraft } from './enter'
 import { furnDef, layoutAt } from './furn'
 import type { HomeState, ResidenceEntry, Rot } from './model'
 import { EXT, OWNER, RESIDENCE_KIND, blankHome, homeRules, isText, readHome, writeHome } from './model'
@@ -187,6 +191,18 @@ export function originResidenceProblems(k: Pick<Kernel, 'content'>): string[] {
   return out
 }
 
+/**
+ * 開局在家裡（0cg）：建角提交之後（report.after 的狀態，主角已站在住處）接一份進門的報告；不帶觸發點 home。
+ * 進不了門（人不在住處、版面讀不到、有活動擋著）回 null，開局照舊站在街上。
+ */
+export function creationEnterDraft(k: Kernel, state: GameState, report: Pick<Report, 'action' | 'rewind' | 'retracted'>): ReportDraft | null {
+  if (report.action !== CREATION_ACTION || report.rewind || report.retracted || !state.pc) return null
+  if (enterBlock(k, state) !== null) return null
+  const { triggers: _triggers, ...draft } = enterDraft(k, state)
+  void _triggers
+  return draft
+}
+
 /** 裝上：game.new 給 start 的那一處；建角提交時照出身換家、放人。 */
 export function installStart(k: Kernel): void {
   k.hooks.on('game.new', OWNER, () => {
@@ -197,5 +213,10 @@ export function installStart(k: Kernel): void {
     if (draft.action !== CREATION_ACTION) return undefined
     const changes = creationStartChanges(k, state, draft)
     return changes.length > 0 ? changes : undefined
+  })
+  // 開局在家裡（0cg）：建角提交之後接一份進門
+  k.hooks.on('report.after', OWNER, ({ state, report }) => {
+    const d = creationEnterDraft(k, state, report)
+    return d ? [d] : undefined
   })
 }

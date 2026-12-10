@@ -21,6 +21,7 @@ import { boardBlock, taxiBlock } from '../../src/features/transit'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
 import { walkTo } from '../../src/testkit'
+import { leaveHome } from '../helpers/leaveHome'
 
 vi.setConfig({ testTimeout: 280_000 })
 
@@ -68,6 +69,7 @@ function start(origin: string): Game {
   const draft = draftFor(g, origin)
   expect(creationBlocks(g.k, g.state, draft)).toEqual([])
   g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
+  leaveHome(g) // 0cg：開局人在家裡，先出門
   clear(g)
   return g
 }
