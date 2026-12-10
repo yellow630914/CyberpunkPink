@@ -479,8 +479,8 @@ function clearPending(g: Game, notes: string[]): number {
   let n = 0
   while (eventView(g.k, g.state) && n < 20) {
     const ev = eventView(g.k, g.state)!
-    // 碼頭的起風（si_rig_wind）：「趕上船」會把人搬回碼頭，而站點活動不會跟著收掉（引擎待修）；玩家會選「說服船長等你」，留在甲板上
-    const o = ev.options.find((x) => !x.locked && !(ev.event === 'si_rig_wind' && x.text === '趕上船'))
+    // 照第一個選得了的選項走（0dq 已修：事件把人搬走後，要地的活動會收掉；碼頭的起風不再繞過）
+    const o = ev.options.find((x) => !x.locked)
     if (!o) throw new Error(`事件 ${ev.event} 沒有選得了的選項`)
     g.commit(chooseOption(g.k, g.state, o.id))
     n++
