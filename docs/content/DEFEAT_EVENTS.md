@@ -267,7 +267,7 @@
 - **kind**：`pinned`
 - **factions**：`nightingale`（粉蕾絲・客服型、值班潛網者的化身、機房主任・台柱；崑崙、萬華鏡這些向夜鶯買蕾絲的子網，沒寫自己的 `pinned` 時也用這一筆）。
 - **在哪**：內海，夜鶯的子網；等級 II～V。身體留在潛入的位置。
-- **登場**：default：`$a` 粉蕾絲・客服型；masc：`$a` 值班潛網者的化身（貓耳的虛擬主播，SKIN 底下是一個值夜班的男員工）；yuri：`$a` 機房主任・台柱的化身。第三段的 `$b` 是來收身體的機房靜音者（男）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：值班潛網者的化身（貓耳的虛擬主播，SKIN 底下是男員工）；yuri：覆蓋 `$a`：機房主任・台柱的化身。
+- **登場**：default：`$a` 粉蕾絲・客服型、`$b` 機房靜音者（男）；masc：`$a` 值班潛網者的化身（貓耳的虛擬主播，SKIN 底下是一個值夜班的男員工）；yuri：`$a` 機房主任・台柱的化身。第三段的 $b 是來收身體的機房靜音者（男），三個版本都是他（0cl：原本只寫在句子裡，轉換器讀不到，第三段的成人場景找不到 $b）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：值班潛網者的化身（貓耳的虛擬主播，SKIN 底下是男員工）；yuri：覆蓋 `$a`：機房主任・台柱的化身。
 - **tags**：`pc_unwilling`、`contract_dom`（處置的契約）、`tendency:聲音`、`tendency:服從`、`tendency:窺視`（masc）、`male_partner`（masc 的 SKIN 底下、第三段的靜音者）、`female_partner`。`male_partner` 關掉時 masc 改用 yuri 的台柱，第三段的靜音者只押人、不進圈子。
 - **fails_commission**：true。「留在現實看著身體的人去搶」那一項帶 `flags: [no_fail]`（見該項）。
 - **fallback**：`df_pinned_nightingale_plain`：你被留在一段放不完的等候音樂裡，醒來時人已經在夜鶯的機房，處置照第三段。
@@ -364,8 +364,8 @@
 - **kind**：`pinned`
 - **factions**：`eden`（禮賓蕾絲）。
 - **在哪**：內海，樂園島伊甸園館的契約庫；等級 II～III。收身體的是伊甸園的回收員，接 `df_contract_eden`。
-- **登場**：`$a` 禮賓蕾絲（三個版本都是牠）；default 另有 `$b` 契約庫的外包潛網者（男，化身）；masc 另有 `$b` 第二具禮賓蕾絲。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：禮賓蕾絲（第二具）；yuri：`$b` 不用。
-- **tags**：`pc_unwilling`、`contract_dom`、`tendency:束縛`、`tendency:恩與債`、`male_partner`（default 的 `$b`）、`female_partner`。`male_partner` 關掉時 default 的 `$b` 不進圈子。
+- **登場**：default：`$a` 禮賓蕾絲、`$b` 契約庫的外包潛網者（男，化身）；masc：`$a` 禮賓蕾絲、`$b` 第二具禮賓蕾絲；yuri：`$a` 禮賓蕾絲。三個版本的 $a 都是牠（0cl：default 的 $b 原本只寫在句子裡，轉換器讀不到）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：禮賓蕾絲（第二具）；yuri：`$b` 不用。
+- **tags**：`pc_unwilling`、`contract_dom`、`tendency:束縛`、`tendency:恩與債`、`male_partner`（default 的 $b）、`female_partner`。`male_partner` 關掉時 default 的 $b 不進圈子。
 - **fails_commission**：true。「留在現實的人去搶」那一項（同夜鶯的第二段）帶 `flags: [no_fail]`。
 - **fallback**：`df_pinned_eden_plain`：禮賓蕾絲把整份條款念完，你只是聽；身體被收走後接 `df_contract_eden_plain`。
 
@@ -1188,8 +1188,8 @@
 - **kind**：`polluted`
 - **factions**：沒有（黑蕾絲・面紗、黑蕾絲・祭衣；出現在夜鶯的核心層與貞網局的設施）。白蕾絲不讓人戰敗。
 - **在哪**：內海；等級 IV～V。斷線之後，醒在潛入的位置。
-- **登場**：第一段沒有登場角色；第二段的 `$a` 依版本生成：default 是你今晚碰到的一個人（性別照篩選隨機）；masc 是一位懂這種症狀的女性（蜜糖會的姐妹，生成）；yuri 是同一位蜜糖會的姐妹。masc 與 yuri 的 `$a` 的性格都是主導型，有支配傾向，習慣說「今晚由我來」：第二段的成人場景是主角自己選的（`gate: ai`、`nature` mutual），`role` 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：蜜糖會的姐妹（女，生成）；yuri：同 masc。
-- **tags**：`tendency:<習慣的標籤>`、`male_partner` 或 `female_partner`（看 `$a`）。這一筆不用 `pc_unwilling`：黑蕾絲不留下來，後面的成人場景都是你自己選的（`gate: ai`）。習慣抽到的標籤被關掉時重抽；全部關掉時走 fallback。
+- **登場**：default：`$a` 街坊（生成）；masc、yuri：`$a` 蜜糖會的姐妹（女，生成）。第一段沒有登場角色，第二段才用 $a（0cl：default 原本只寫在句子裡，轉換器讀不到，第二段的成人場景找不到對象）：default 是你今晚碰到的一個人（性別照篩選隨機）；masc 是一位懂這種症狀的女性（蜜糖會的姐妹，生成）；yuri 是同一位蜜糖會的姐妹。masc 與 yuri 的 `$a` 的性格都是主導型，有支配傾向，習慣說「今晚由我來」：第二段的成人場景是主角自己選的（`gate: ai`、`nature` mutual），`role` 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：蜜糖會的姐妹（女，生成）；yuri：同 masc。
+- **tags**：`male_partner` 或 `female_partner`（看 $a）。習慣的標籤（tendency:<習慣的標籤>）是那一次抽到的，不是固定的標籤，不寫進 tags（0cl：轉換器把這一行反引號裡的字全部當成標籤，原本連「不用」的非自願標籤 pc_unwilling 也寫了進去，關掉非自願就整件不出現）。這一筆不用非自願的標籤：黑蕾絲不留下來，後面的成人場景都是你自己選的（gate: ai）。習慣抽到的標籤被關掉時重抽；全部關掉時走 fallback。
 - **fails_commission**：false。
 - **說明**：黑蕾絲不收人，隊伍醒在原地，可以在喘一口氣後重潛，或改選這個階段的另一面；沉溺與習慣帶著走。
 - **fallback**：`df_polluted_blacklace_plain`：你斷線醒來，沉溺漲了一截，整個晚上都覺得有一件事想做，忍過一週就好。
@@ -1234,8 +1234,8 @@
 - **kind**：`polluted`
 - **factions**：沒有（遺魂、印記、殘留的程式；沉船帶）。遺魂與殘留的程式打敗全隊時一律走 `polluted`（[ENEMIES](../systems/ENEMIES.md) 第 9 節）：在沉船帶倒下時抽這一筆，在深海倒下時抽 `df_polluted_deep`。贏的不是印記時，那段記憶來自同一艘船上的印記。
 - **在哪**：內海，沉船帶；等級 II～V。
-- **登場**：第一段沒有；第二段的 `$a`：default 是印記等的那個人留下的人（生成，性別照篩選）；masc 與 yuri 是那個人的姐姐（女，生成），性格偏主導，有支配傾向，習慣由她「確認」：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：印記等的那個人的姐姐（女，生成）；yuri：同 masc。
-- **tags**：`tendency:<印記的標籤>`（印記生成時抽一個：溺愛、恩與債、聲音、標記）、`male_partner` 或 `female_partner`（看 `$a`）。不用 `pc_unwilling`；成人分支全部是 `gate: ai`、`nature: mutual`。
+- **登場**：default：`$a` 印記等的那個人留下的人（生成）；masc、yuri：`$a` 印記等的那個人的姐姐（女，生成）。第一段沒有登場角色，第二段才用 $a（0cl：default 原本只寫在句子裡，轉換器讀不到）：default 是印記等的那個人留下的人（生成，性別照篩選）；masc 與 yuri 是那個人的姐姐（女，生成），性格偏主導，有支配傾向，習慣由她「確認」：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：印記等的那個人的姐姐（女，生成）；yuri：同 masc。
+- **tags**：`male_partner` 或 `female_partner`（看 $a）。印記的標籤（tendency:<印記的標籤>，印記生成時抽一個：溺愛、恩與債、聲音、標記）是那一次抽到的，不寫進 tags（0cl：轉換器把這一行反引號裡的字全部當成標籤，原本連「不用」的 pc_unwilling 也寫了進去）。不用非自願的標籤；成人分支全部是 gate: ai、nature: mutual。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
 - **fallback**：`df_polluted_imprint_plain`：你醒來時記得一個不是你的約定，去了那個地方，見到一個人，把印記的話帶給他。
 - **共通的結果**：`sink +5`、`condition habit:<印記的標籤>`（7 天）、`memory`（印記的一段記憶：一個地點、一個名字、一個沒赴的約）。
@@ -1276,8 +1276,8 @@
 - **kind**：`polluted`
 - **factions**：沒有（深海的生物；[ENEMY_ROSTER](../content/ENEMY_ROSTER.md) 深海的生物那一類）。深海的生物不收人，也不釘線；牠們只想讓你留下來。
 - **在哪**：內海，深海；等級 IV～V（深度 1～2 是 IV，深度 3 起是 V）。斷線之後，醒在潛入的位置。
-- **登場**：第一段沒有登場角色；第二段的 `$a` 依版本生成：default 是一個也下過深海的潛網者（生成，性別照篩選），你在暗礁的酒吧碰到他；masc 是牆語者的一位引渡人（女，生成），她的工作是陪潛水回來的人過第一個晚上；yuri 是同一位引渡人。她的工作是陪人過夜，有支配傾向，習慣由她主導怎麼收尾：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：牆語者的引渡人（女，生成）；yuri：同 masc。
-- **tags**：`tendency:<群落的標籤>`、`male_partner` 或 `female_partner`（看 `$a`）。不用 `pc_unwilling`；成人分支全部是 `gate: ai`、`nature: mutual`。群落的標籤被關掉時改抽同一軸的另一個標籤；那一軸全部關掉時走 fallback。
+- **登場**：default：`$a` 潛網者（生成）；masc、yuri：`$a` 牆語者的引渡人（女，生成）。第一段沒有登場角色，第二段才用 $a（0cl：default 原本只寫在句子裡，轉換器讀不到，第二段「讓他陪你把它用掉」成功時找不到對象）：default 是一個也下過深海的潛網者（生成，性別照篩選），你在暗礁的酒吧碰到他；masc 是牆語者的一位引渡人（女，生成），她的工作是陪潛水回來的人過第一個晚上；yuri 是同一位引渡人。她的工作是陪人過夜，有支配傾向，習慣由她主導怎麼收尾：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：牆語者的引渡人（女，生成）；yuri：同 masc。
+- **tags**：`male_partner` 或 `female_partner`（看 $a）。群落的標籤（tendency:<群落的標籤>）照倒下的海域，不是固定的標籤，不寫進 tags（0cl：轉換器把這一行反引號裡的字全部當成標籤，原本連「不用」的 pc_unwilling 也寫了進去）。不用非自願的標籤；成人分支全部是 gate: ai、nature: mutual。群落的標籤被關掉時改抽同一軸的另一個標籤；那一軸全部關掉時走 fallback。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
 - **fallback**：`df_polluted_deep_plain`：你醒來時手指還記得水的溫度。這一週你常常坐在潛入的椅子旁邊，最後沒有接上去。
 - **共通的結果**：`sink +5`（3～6；倒下時另外的沉溺 +2 照 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節先算）；`condition habit:<群落的標籤>`（7 天）。習慣的樣子照 CYBERSPACE 8.6 節群落表的最後一欄，標籤照下表：

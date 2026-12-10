@@ -4280,3 +4280,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0co-origin-followups.test.ts`。
 
 | 2881 | **開新局任務簿是空的（阿蓮線 `fx_lian` 改成第一次走上阿蓮雜貨才開頭）**；出身線門口選「現在不管」後同一個遊戲日不再問、隔天第一次出門再問（日曆日，午夜換日）；桃子屋蜂巢店全天營業，每個時段顧店的都是桃桃七號本人（`post: host`） | 使用者 2026-12-10；DATA 14.3／14.10；NPCS 14.2 | `tests/features/0co-origin-followups.test.ts` |
+
+## 0cl（內海缺口：設計書寫了、資料沒轉的部分；dev/work/0cl-sea-gaps.md；不變式 2882）
+
+測試在 `engine/tests/features/0cl-sea-gaps.test.ts`。
+
+| 2882 | **牆外事件的條件用過牆時立的 `story:wall_crossed`**（不再寫沒有前綴的 wall_crossed）；設計書寫了由哪件事件哪個選項開的流竄 AI 線，事件選項都帶 `start_quest`；戰敗事件 default 版用到的登場角色（`$a`／`$b`）都有 cast，tags 只收標籤 | CYBERSPACE 8.x；DATA 14.7；LURE_EVENTS 第 2 節；DEFEAT_EVENTS | `tests/features/0cl-sea-gaps.test.ts` |

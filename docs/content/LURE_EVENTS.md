@@ -846,7 +846,7 @@
 
 ### 空白的範本（`wa_ako_firstsight`）
 
-- **在哪、條件**：`colony`（牆外的無燈海，走進群落）；`requires: all [ flag { key: wall_crossed }, not flag { key: rogue:a_ko:met } ]`（過過牆、還沒見過Ａ子；第一次進無燈海時必定觸發，之後不再出現）。
+- **在哪、條件**：`colony`（牆外的無燈海，走進群落）；`requires: all [ flag { key: story:wall_crossed }, not flag { key: rogue:a_ko:met } ]`（過過牆、還沒見過Ａ子；第一次進無燈海時必定觸發，之後不再出現）。
 - **類型**：機會；必定；只觸發一次。立旗標 `rogue:a_ko:met`，委託模板的「替身」系列（`understudy`）讀它。
 - **開場**：無燈海的黑水上浮著一排一模一樣的人偶，胸口的名牌都寫著「Ａ子」。其中一具轉過頭，臉上的空白面板閃了一下，變成你的臉，又變回空白。牠說牠一直沒有自己的設定，問你能不能借牠一個。
 - **選項**：
@@ -1210,9 +1210,9 @@
 
 **二、過牆之後**
 
-沉溺 50 以上、過過牆（旗標 `wall_crossed`）的主角在群落裡走動時的事：居民的日常、居民之間的摩擦、任務線的入口。這些不是戰鬥，也不是蠱惑；居民面對面和主角說話；流竄 AI 沒有好感數值（AUDIT-quests Q4／AJ2：親密度量表只收 npc 內容與場上的角色），關係的結果記在計數器 `rogue_<id>`（由 QUESTS 的線推；LURE 的事件可重複，不能帶 `counters`），人形的居民（如傳聞裡的人）照固定 NPC 記親密度。
+沉溺 50 以上、過過牆（旗標 `story:wall_crossed`，DATA 14.7 節的世界旗標存在 `story:` 底下；0cl）的主角在群落裡走動時的事：居民的日常、居民之間的摩擦、任務線的入口。這些不是戰鬥，也不是蠱惑；居民面對面和主角說話；流竄 AI 沒有好感數值（AUDIT-quests Q4／AJ2：親密度量表只收 npc 內容與場上的角色），關係的結果記在計數器 `rogue_<id>`（由 QUESTS 的線推；LURE 的事件可重複，不能帶 `counters`），人形的居民（如傳聞裡的人）照固定 NPC 記親密度。
 
-- **觸發**：觸發點寫 `colony`（走進一個群落；原本寫的 `wall_crossed` 不是觸發點，沒有人發，AUDIT-events E14 改成 `colony` 加 `requires: flag wall_crossed`）。群落裡的 `enter_block` 12%、`walk` 6%（近似的機率，待平衡），冷卻 2 小時，一天最多 3 件；不吃蠱惑那 24 小時的冷卻。
+- **觸發**：觸發點寫 `colony`（走進一個群落；原本寫的 `wall_crossed` 不是觸發點，沒有人發，AUDIT-events E14 改成 `colony` 加 `requires: flag wall_crossed`；0cl：旗標的鍵要寫 `story:wall_crossed`，過牆立的就是這個，少了前綴條件永遠不成立）。群落裡的 `enter_block` 12%、`walk` 6%（近似的機率，待平衡），冷卻 2 小時，一天最多 3 件；不吃蠱惑那 24 小時的冷卻。
 - **牆外的沉溺**：待在牆外本來就慢慢上升（NETRUNNING 第 7 節），所以這裡的事件給的沉溺小，多半是 +1。
 - **給的東西**：牆外沒有區的等級，物品與零件不超過主角去過的區裡最高的那一級。
 - **篩選**：登場的每一個流竄 AI 的 `ai:` 與它的 `tendency:` 都要開著；有兩位的事件，任一位關掉就不抽，除非那一件寫了替代。
@@ -1220,7 +1220,7 @@
 
 ### 門牌上有你的名字（`wa_col_welcome`）
 
-- **在哪、條件**：`colony`（門町，第一次走進來）；`requires: flag { key: wall_crossed }`。
+- **在哪、條件**：`colony`（門町，第一次走進來）；`requires: flag { key: story:wall_crossed }`。
 - **登場**：$a: { pick: { top_tag: relation, otherwise: npc_hearthside } }（門裡的人：主角關係軸標籤裡狀態最高的那一位流竄 AI；全部是 0、挑不出來時是媽咪 `npc_hearthside`；BQ16、ADR 0056 第二節；M7-engine-I 第 4 節）。
 - **類型**：人情；權重 10（只出現一次）。
 - **開場**：門町是一條往上走的坡道，兩邊全是家門，每一扇都掛著門牌。走到一半，你看見一扇門牌上寫著你的名字，門縫裡透出燈光，有人在裡面說你終於來了。
@@ -1232,7 +1232,7 @@
 
 ### 毯子與刺（`wa_col_mommy_thorn`）
 
-- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: wall_crossed }, all [ lure_count { ai: ai_hearthside, follow_min: 1 }, lure_count { ai: ai_threshold, follow_min: 1 } ] ]`（過過牆、媽咪與荊棘小姐都見過：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: story:wall_crossed }, all [ lure_count { ai: ai_hearthside, follow_min: 1 }, lure_count { ai: ai_threshold, follow_min: 1 } ] ]`（過過牆、媽咪與荊棘小姐都見過：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 3；重複間隔 7 天。
 - **開場**：坡道中間，媽咪用毯子把一個過牆來的牆語者包得只剩一張臉，荊棘小姐站在旁邊，手套上的刺還帶著一點紅。媽咪說那孩子被她弄哭了，荊棘小姐說他是自己要的。
 - **選項**：
@@ -1244,7 +1244,7 @@
 
 ### 兩隻手各拉一邊（`wa_col_sis_tail`）
 
-- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: wall_crossed }, all [ lure_count { ai: ai_mentor, follow_min: 1 }, lure_count { ai: ai_cling, follow_min: 1 } ] ]`（過過牆、姐姐大人與小尾巴都見過：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: story:wall_crossed }, all [ lure_count { ai: ai_mentor, follow_min: 1 }, lure_count { ai: ai_cling, follow_min: 1 } ] ]`（過過牆、姐姐大人與小尾巴都見過：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：慾望；權重 3；重複間隔 7 天。
 - **開場**：姐姐大人的手搭在你左肩，說今晚的行程她排好了；小尾巴拉著你右邊的衣角，說你答應過要陪她。兩個人隔著你對看，誰都沒放手。
 - **選項**：
@@ -1256,18 +1256,18 @@
 
 ### 頸環要交出去的那天（`wa_col_excuse_yours`）
 
-- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: wall_crossed }, all [ lure_count { ai: ai_rival, follow_min: 1 }, lure_count { ai: ai_comply, follow_min: 1 } ] ]`（過過牆、借過一下與您的都見過：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: story:wall_crossed }, all [ lure_count { ai: ai_rival, follow_min: 1 }, lure_count { ai: ai_comply, follow_min: 1 } ] ]`（過過牆、借過一下與您的都見過：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 2；重複間隔 10 天。
 - **開場**：借過一下在坡道的轉角攔住你，翅膀收得很緊，說您的今天要把頸環交給一個牆語者，那兩個人湊成了，牠就想看他們被拆開。牠要你在交出去之前，把頸環先拿走。
 - **選項**：
   - 去搶（隱匿 16）：大成功 `sink +2`、`item { id: acc_neckerchief, qty: 1 }`（原本「牠給的一根黑羽毛，I 級飾品，戴著時誘惑 +1」；資料裡沒有，近似成同級的領巾）；成功 `sink +2`；失敗 沒有效果；大失敗 沒有效果，兩邊都記得這件事，`memory { text: "你去搶過那個頸環" }`。
-  - 去告訴您的：沒有效果。
+  - 去告訴您的：`start_quest { quest: rg_yours }`（告訴過牠就開「您的」的線（QUESTS 開頭的說明；0cl 補轉））。
   - 在旁邊看事情怎麼發展：`sink +1`、`memory { text: "頸環交出去的那一天" }`。
 - **篩選**：`ai:借過一下`、`ai:您的`、`tendency:奪與被奪`、`tendency:服從`、`ntr`；任一個關掉不抽。
 
 ### 帳本上的那一頁（`wa_col_treat_ledger`）
 
-- **在哪、條件**：`colony`（門町的酒館，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_oath, follow_min: 1 } ]`（過過牆、見過這杯我請：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町的酒館，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_oath, follow_min: 1 } ]`（過過牆、見過這杯我請：「見過」近似成順著牠至少一次，見 BQ14）。
 - **登場**：$a: { gen: {} }；$b: { known: {} }（$a 是這杯我請；$b 是城裡欠你的那個人，原本「AI 從主角認識的人裡挑」，寫成登場一位主角認識的人）。
 - **類型**：人情；權重 3；重複間隔 7 天。
 - **開場**：酒館裡只有一盞燈，這杯我請翻開一本厚帳本，上面記著城裡誰欠誰。她指著一行說，城裡有個人欠你一次，你要的話，她替你去討。
@@ -1279,30 +1279,30 @@
 
 ### 坡道上的合唱（`wa_col_everyone_choir`）
 
-- **在哪、條件**：`colony`（門町，夜，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_unison, follow_min: 1 } ]`（過過牆、見過大家：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町，夜，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_unison, follow_min: 1 } ]`（過過牆、見過大家：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：慾望；權重 2；重複間隔 10 天。
 - **開場**：坡道上的門一扇一扇打開，穿白袍的人走出來站成一排，從最低的音開始唱。他們空出一個位置，剛好是你的身高。
 - **選項**：
-  - 站進去，和穿白袍的人一起唱，讓兩個人貼上來，一個吻你、一個從後面抱住你，三個人一起做愛（同步 16）：大成功 `insight +4`；成功 `insight +2`；失敗 `sink +1`；大失敗 `sink +2`、`load +15`。`adult_scene`：success／ai／mutual／none／none／[[$pc, $a, $b]]。
+  - 站進去，和穿白袍的人一起唱，讓兩個人貼上來，一個吻你、一個從後面抱住你，三個人一起做愛（同步 16）：大成功 `insight +4`、`start_quest { quest: rg_everyone }`；成功 `insight +2`、`start_quest { quest: rg_everyone }`；失敗 `sink +1`、`start_quest { quest: rg_everyone }`；大失敗 `sink +2`、`load +15`、`start_quest { quest: rg_everyone }`（不論結果，站進去過就開「大家」的線（QUESTS 開頭的說明；0cl 補轉））。`adult_scene`：success／ai／mutual／none／none／[[$pc, $a, $b]]。
   - 在旁邊聽：`sink +1`、`load −10`。
   - 走開：沒有效果。
 - **篩選**：`ai:大家`、`tendency:群與融合`。
 
 ### 坡道被線封住了（`wa_col_silk_web`）
 
-- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_tether, follow_min: 1 } ]`（過過牆、見過絲：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_tether, follow_min: 1 } ]`（過過牆、見過絲：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 3；重複間隔 7 天。
 - **開場**：往上的坡道整片被銀線封住，線中間纏著一個過牆來的人，他看起來不太想走。絲坐在線的另一頭，說他自己說過不想回去的。
 - **選項**：
   - 一根一根解開（操縱 13）：成功 那個人回去了，`favor suppress +2`；失敗 `time +1`、手被纏住一陣子。
   - 請絲放人（交涉 16）：成功 人走了；失敗 沒有效果。
   - 問那個人要不要走（街頭直覺 13）：成功 照他的意思，`memory { text: "被線封住的坡道上那個人的選擇" }`；失敗 沒有效果。
-  - 自己也走進線裡，讓絲用銀線纏住你的手腳，和她做愛：`sink +2`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
+  - 自己也走進線裡，讓絲用銀線纏住你的手腳，和她做愛：`sink +2`、`start_quest { quest: rg_silk }`（走進線裡就開「絲」的線（QUESTS 開頭的說明；0cl 補轉））。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
 - **篩選**：`ai:絲`、`tendency:束縛`。
 
 ### 替你鎖起來的一件事（`wa_col_lock_door`）
 
-- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_abstain, follow_min: 1 } ]`（過過牆、見過鎖匠：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_abstain, follow_min: 1 } ]`（過過牆、見過鎖匠：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：機會；權重 2；重複間隔 14 天。
 - **開場**：鎖匠站在一扇沒有門把的門前，腰上的鑰匙一動也不動。她說她可以替你把一樣東西鎖進去，一個衝動、一段想忘的事，要的時候再來拿。
 - **選項**：
@@ -1313,7 +1313,7 @@
 
 ### 落款的筆停在半空（`wa_col_signet_brush`）
 
-- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_signet, follow_min: 1 }, any [ contract { side: bound }, flag { key: ai:陛下:signed } ] ]`（過過牆、見過落款：「見過」近似成順著牠至少一次，見 BQ14；主角身上有光紋刺青，或背著契約，或簽過陛下的名：光紋刺青就是契約人的記號，和背著契約合成一條）。
+- **在哪、條件**：`colony`（門町，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_signet, follow_min: 1 }, any [ contract { side: bound }, flag { key: ai:陛下:signed } ] ]`（過過牆、見過落款：「見過」近似成順著牠至少一次，見 BQ14；主角身上有光紋刺青，或背著契約，或簽過陛下的名：光紋刺青就是契約人的記號，和背著契約合成一條）。
 - **類型**：機會；權重 3；重複間隔 10 天。
 - **開場**：落款的筆尖停在你手臂上方一寸，墨快要滴下來。她說你身上已經有一個別人的記號，她可以把它描深，也可以把它洗掉。
 - **選項**：
@@ -1324,57 +1324,57 @@
 
 ### 本台的晚間節目（`wa_col_onair_show`）
 
-- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_spotlight, follow_min: 1 } ]`（過過牆、見過本台：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_spotlight, follow_min: 1 } ]`（過過牆、見過本台：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：機會；權重 3；重複間隔 7 天。
 - **開場**：湯屋街最亮的那一間澡堂改成了攝影棚，本台站在聚光燈下，說今晚的來賓臨時缺席。她把麥克風轉向你，說觀眾已經在等了。
 - **選項**：
-  - 上節目（表演 16）：大成功 `footage { type: celebrity }`、`insight +2`；成功 `footage { type: celebrity }`；失敗 `sink +1`；大失敗 `sink +2`、`condition 怯場`。
+  - 上節目（表演 16）：大成功 `footage { type: celebrity }`、`insight +2`、`start_quest { quest: rg_onair }`；成功 `footage { type: celebrity }`、`start_quest { quest: rg_onair }`；失敗 `sink +1`、`start_quest { quest: rg_onair }`；大失敗 `sink +2`、`condition 怯場`、`start_quest { quest: rg_onair }`（不論結果，上過節目就開「本台」的線（QUESTS 開頭的說明；0cl 補轉））。
   - 坐在台下看：`sink +1`、`memory { text: "本台的晚間節目" }`。
   - 婉拒：沒有效果。
 - **篩選**：`ai:本台`、`tendency:暴露`。
 
 ### 整條街靜下來的一刻鐘（`wa_col_hush_quiet`）
 
-- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_murmur, follow_min: 1 } ]`（過過牆、見過噓：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_murmur, follow_min: 1 } ]`（過過牆、見過噓：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：傳聞；權重 3；重複間隔 7 天。
 - **開場**：湯屋街忽然整條安靜下來，連水聲都停了，所有居民都豎起一根手指放在嘴前。噓站在你身後，用氣音說這一刻鐘裡她可以告訴你一件牆的事，只要你不出聲。
 - **選項**：
-  - 不出聲聽完（定力 13）：成功 `memory { text: "一則指向無燈海的線索" }`；失敗 你笑出了聲，。
+  - 不出聲聽完（定力 13）：成功 `memory { text: "一則指向無燈海的線索" }`、`start_quest { quest: rg_hush }`（聽完過就開「噓」的線（QUESTS 開頭的說明；0cl 補轉））；失敗 你笑出了聲，沒有聽完。
   - 用耳語回她：`sink +1`。
   - 拍下這條安靜的街：`footage { type: daily }`。
 - **篩選**：`ai:噓`、`tendency:聲音`。
 
 ### 起霧的那天（`wa_col_haze_fog`）
 
-- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_dose, follow_min: 1 } ]`（過過牆、見過暈：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_dose, follow_min: 1 } ]`（過過牆、見過暈：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 3；重複間隔 7 天。
 - **開場**：粉色的霧從溫泉裡漫上來，三步外就看不見路，招牌的燈只剩一圈光暈。霧裡有人笑著說不用找路，躺下來，等霧散就好。
 - **選項**：
   - 找路出去（街頭直覺 16）：成功 沒事；失敗 `time +2`、`sink +1`。
   - 等霧散：`time +2`、`sink +1`、`load −20`。
-  - 跟著霧走，躺進粉霧裡，讓霧裡的她壓上來，和她做愛：`sink +2`；`malware { id: mw_fairy_kiss, chance: 0.1, stage: 0 }`（妖精的吻，潛伏；id 已有資料，DATA-2；原本「另擲 10%、來源暈」，來源寫不出，見 BQ18）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
+  - 跟著霧走，躺進粉霧裡，讓霧裡的她壓上來，和她做愛：`sink +2`；`malware { id: mw_fairy_kiss, chance: 0.1, stage: 0 }`（妖精的吻，潛伏；id 已有資料，DATA-2；原本「另擲 10%、來源暈」，來源寫不出，見 BQ18）、`start_quest { quest: rg_haze }`（跟著霧走過就開「暈」的線（QUESTS 開頭的說明；0cl 補轉））。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]。
 - **篩選**：`ai:暈`、`tendency:藥`。
 
 ### 營火邊畫的速寫（`wa_col_roam_newissue`）
 
-- **在哪、條件**：`colony`（湯屋街的盡頭，走進群落）；`requires: all [ flag { key: wall_crossed }, all [ lure_count { ai: ai_roam, follow_min: 1 }, lure_count { ai: ai_fanworks, follow_min: 1 } ] ]`（過過牆、到哪算哪與新刊都見過：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（湯屋街的盡頭，走進群落）；`requires: all [ flag { key: story:wall_crossed }, all [ lure_count { ai: ai_roam, follow_min: 1 }, lure_count { ai: ai_fanworks, follow_min: 1 } ] ]`（過過牆、到哪算哪與新刊都見過：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：人情；權重 2；重複間隔 10 天。
 - **開場**：湯屋街的盡頭不知道為什麼接著一片荒地，到哪算哪在那裡升了一堆火，新刊坐在火邊畫速寫。她們招手要你坐下，說今晚的稿子缺一個人物。
 - **選項**：
-  - 坐下來當模特兒：`sink +1`、`flag { key: ai:新刊:your_sketch }`（一張畫著你的速寫，I 級；資料裡沒有這樣東西，先記成旗標）。
+  - 坐下來當模特兒：`sink +1`、`flag { key: ai:新刊:your_sketch }`（一張畫著你的速寫，I 級；資料裡沒有這樣東西，先記成旗標）、`start_quest { quest: rg_newissue }`（當過模特兒就開「新刊」的線（QUESTS 開頭的說明；0cl 補轉））。
   - 一起彈一首（表演 13）：成功 `insight +2`；失敗 沒有效果。
   - 聽她們講外面的路：`memory { text: "牆外的路怎麼走" }`、`start_quest { quest: rg_roam }`。
 - **篩選**：`ai:到哪算哪`、`ai:新刊`、`tendency:野外`、`tendency:妄想`；只關掉一位時，另一位一個人在火邊，選項照留下的那一位。
 
 ### 一桌吃不完的菜（`wa_col_onemore_feast`）
 
-- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_treat, follow_min: 1 } ]`（過過牆、見過再一口：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（湯屋街，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_treat, follow_min: 1 } ]`（過過牆、見過再一口：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：人情；權重 3；重複間隔 7 天。
 - **開場**：再一口在湯屋街的大廣間擺了一桌菜，從這頭排到那頭，熱氣一直冒，那是她的背景與排場。她拉你坐在主位，說這桌的規矩是每一道菜之間讓她含一口，含完才能換下一道，一桌下來你就走不了了。
 - **選項**：
   - 讓她每道菜之間跪下來用嘴含你一口，一道一道口交過去（定力 13 撐到最後一道）：成功 `hp +10`；失敗 `hp +10`、`condition 腿軟`（覆寫：四小時、運動 −2；原本是吃撐了，效果數字相同）。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（口交與吞精，她用嘴，一口含一口吞；每吞一口她餵你一口菜，hp +10 是那一桌的招待）。
-  - 讓她用嘴服侍你：`sink +1`。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（口交與吞精）。
-  - 說這一桌換你來吃（使用者 2026-12-03 改寫：一桌的「料理」）：你說這一桌換你來吃。她拍拍手，圍裙底下、桌布底下、盤子之間，一根接一根長出男性性器，熱騰騰地圍著你，她說主菜上桌了。`sink +1`，再選一種吃法：沒有效果
+  - 讓她用嘴服侍你：`sink +1`、`start_quest { quest: rg_onemore }`（開「再一口」的線（QUESTS 開頭的說明；0cl 補轉））。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（口交與吞精）。
+  - 說這一桌換你來吃（使用者 2026-12-03 改寫：一桌的「料理」）：你說這一桌換你來吃。她拍拍手，圍裙底下、桌布底下、盤子之間，一根接一根長出男性性器，熱騰騰地圍著你，她說主菜上桌了。`sink +1`、`start_quest { quest: rg_onemore }`（換你用嘴服侍她的那一個選項也開「再一口」的線（QUESTS 開頭的說明；0cl 補轉）），再選一種吃法：沒有效果
     - **一根一根含過去**：你用嘴輪流服侍它們，每一根都射在你嘴裡，吞不吞由你。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（口交與吞精：你口交她長出來的多根性器；主動的是你）。
     - **淋在菜上**：你讓它們射在桌上的菜餚上，一道一道淋滿，最後你坐回主位，把那一桌吃乾淨。`adult_scene`：always／ai／mutual／none／none／[[$pc, $a]]（吞精：她的多根性器射在食物上，你吃下去；主動的是你，你指定淋哪一道）。另外 `hp +10`（那一桌照樣是招待）。
     - 兩種都是主角主動的一方，這一邊主角受到的感載少一點（數字待平衡）。
@@ -1384,7 +1384,7 @@
 
 ### 溫泉的最深處（`wa_col_hands_bath`）
 
-- **在哪、條件**：`colony`（湯屋街的露天溫泉，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_reach, follow_min: 1 } ]`（過過牆、見過好多手：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（湯屋街的露天溫泉，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_reach, follow_min: 1 } ]`（過過牆、見過好多手：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：慾望；權重 2；重複間隔 10 天。
 - **開場**：露天溫泉的最深處水是溫的，水面下有東西輕輕擦過你的腳踝。好多手從水裡浮上來，只露出肩膀，說這池水就是她，你已經泡在她裡面了。
 - **選項**：
@@ -1395,7 +1395,7 @@
 
 ### 兩隻手伸向同一個抽屜（`wa_col_curio_unfinished`）
 
-- **在哪、條件**：`colony`（標本館，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_curio, follow_min: 1 } ]`（過過牆、見過典藏室：「見過」近似成順著牠至少一次，見 BQ14；原本另要「主角身上有一件二手義體或稀有零件」，條件寫不出二手與稀有，先拿掉，見 BQ15）。
+- **在哪、條件**：`colony`（標本館，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_curio, follow_min: 1 } ]`（過過牆、見過典藏室：「見過」近似成順著牠至少一次，見 BQ14；原本另要「主角身上有一件二手義體或稀有零件」，條件寫不出二手與稀有，先拿掉，見 BQ15）。
 - **類型**：買賣；權重 3；重複間隔 10 天。
 - **開場**：典藏室把一格空抽屜拉開，說你身上那一件剛好該放進來。還沒好從陳列櫃後面探出頭，今天是另一張臉，說那一件要給牠，牠拿來做下一副身體。
 - **選項**：
@@ -1406,18 +1406,18 @@
 
 ### 月光下的鬼抓人（`wa_col_awoo_chase`）
 
-- **在哪、條件**：`colony`（標本館的中庭，夜，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_wildcard, follow_min: 1 } ]`（過過牆、見過嗷：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（標本館的中庭，夜，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_wildcard, follow_min: 1 } ]`（過過牆、見過嗷：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：機會；權重 3；重複間隔 7 天。
 - **開場**：標本館的中庭開著天窗，月光照在一片草地上。嗷趴在草地中間甩尾巴，說來玩，你跑，她追，追到了就是她的。
 - **選項**：
-  - 拔腿跑，讓她追，被追到就被她撲倒做愛（運動 16）：大成功 `item { id: acc_neckerchief, qty: 1 }`（原本「牠給的一枚牙齒墜子，I 級飾品」；資料裡沒有，近似成同級的領巾）；成功 沒有效果；失敗 被追到了，`sink +1`；大失敗 `sink +2`。`adult_scene`：fail／ai／mutual／none／none／[[$pc, $a]]。
+  - 拔腿跑，讓她追，被追到就被她撲倒做愛（運動 16）：大成功 `item { id: acc_neckerchief, qty: 1 }`（原本「牠給的一枚牙齒墜子，I 級飾品」；資料裡沒有，近似成同級的領巾）、`start_quest { quest: rg_awoo }`；成功 `start_quest { quest: rg_awoo }`（跑贏的那一次開「嗷」的線（QUESTS 開頭的說明；0cl 補轉））；失敗 被追到了，`sink +1`；大失敗 `sink +2`。`adult_scene`：fail／ai／mutual／none／none／[[$pc, $a]]。
   - 換你追她（運動 16）：成功 `insight +2`；失敗 沒有效果。
   - 坐在旁邊看月亮：`load −10`。
 - **篩選**：`ai:嗷`、`tendency:獸`。
 
 ### 鏡廳迷路（`wa_col_either_mirrors`）
 
-- **在哪、條件**：`colony`（標本館的鏡廳，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_fluid, follow_min: 1 } ]`（過過牆、見過都可以：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（標本館的鏡廳，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_fluid, follow_min: 1 } ]`（過過牆、見過都可以：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 3；重複間隔 7 天。
 - **開場**：你走進一條兩邊全是鏡子的長廊，每一面鏡子裡的你性別都不一樣，走著走著，你分不清哪一面是出口。都可以在某一面鏡子後面敲了敲玻璃，說挑一個你喜歡的，從那面走出去。
 - **選項**：
@@ -1428,7 +1428,7 @@
 
 ### 下個月的那一張（`wa_col_july_shoot`）
 
-- **在哪、條件**：`colony`（標本館的攝影室，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_contour, follow_min: 1 } ]`（過過牆、見過Miss 七月：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（標本館的攝影室，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_contour, follow_min: 1 } ]`（過過牆、見過Miss 七月：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：機會；權重 3；重複間隔 7 天。
 - **開場**：Miss 七月在攝影室架好了燈，背景是一片假的海灘。她說下個月的月曆還缺一張，你站過來，下巴再抬一點。
 - **選項**：
@@ -1439,7 +1439,7 @@
 
 ### 工作台上的兩雙手（`wa_col_unit07_hiss`）
 
-- **在哪、條件**：`colony`（標本館的工房，走進群落）；`requires: all [ flag { key: wall_crossed }, any [ lure_count { ai: ai_unit, follow_min: 1 }, lure_count { ai: ai_servo, follow_min: 1 } ] ]`（過過牆、見過零七或鏘！：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（標本館的工房，走進群落）；`requires: all [ flag { key: story:wall_crossed }, any [ lure_count { ai: ai_unit, follow_min: 1 }, lure_count { ai: ai_servo, follow_min: 1 } ] ]`（過過牆、見過零七或鏘！：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：買賣；權重 3；重複間隔 10 天。
 - **開場**：工房裡零七坐在工作台邊等人上發條，鏘！坐在一旁替甲板肩關節上油，膝上橫著一把正在磨的長刀。鏘！看了你一眼，說你那件義體的接縫她看不順眼，零七在旁邊說主人可以順便替她轉一下發條。
 - **選項**：
@@ -1450,7 +1450,7 @@
 
 ### 後台的茶會（`wa_col_maid_atelier_tea`）
 
-- **在哪、條件**：`colony`（後台，走進群落）；`requires: all [ flag { key: wall_crossed }, any [ lure_count { ai: ai_homemaker, follow_min: 1 }, lure_count { ai: ai_atelier, follow_min: 1 } ] ]`（過過牆、見過女僕長或請入座：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台，走進群落）；`requires: all [ flag { key: story:wall_crossed }, any [ lure_count { ai: ai_homemaker, follow_min: 1 }, lure_count { ai: ai_atelier, follow_min: 1 } ] ]`（過過牆、見過女僕長或請入座：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：人情；權重 3；重複間隔 7 天。
 - **開場**：後台的一間更衣室被改成了茶室，請入座撐著洋傘坐在主位，女僕長在一旁倒茶，一滴都沒灑。請入座看了看你的衣服，說今天穿成這樣，入座之前先換一身吧。
 - **選項**：
@@ -1462,7 +1462,7 @@
 
 ### 少一個觀眾的公演（`wa_col_encore_show`）
 
-- **在哪、條件**：`colony`（後台的舞台側翼，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_encore, follow_min: 1 } ]`（過過牆、見過安可：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台的舞台側翼，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_encore, follow_min: 1 } ]`（過過牆、見過安可：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：人情；權重 3；重複間隔 7 天。
 - **開場**：舞台側翼擠滿了螢光棒，可是正中間的第一排空著一個位子。安可從幕後探頭，說只要那個位子有人，今晚就可以永遠不謝幕。
 - **選項**：
@@ -1473,7 +1473,7 @@
 
 ### 有人來砸場（`wa_col_lounge_outlaw`）
 
-- **在哪、條件**：`colony`（後台的一條長廊，夜，走進群落）；`requires: all [ flag { key: wall_crossed }, any [ lure_count { ai: ai_lounge, follow_min: 1 }, lure_count { ai: ai_outlaw, follow_min: 1 } ] ]`（過過牆、見過今晚幾位或夜露死苦：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台的一條長廊，夜，走進群落）；`requires: all [ flag { key: story:wall_crossed }, any [ lure_count { ai: ai_lounge, follow_min: 1 }, lure_count { ai: ai_outlaw, follow_min: 1 } ] ]`（過過牆、見過今晚幾位或夜露死苦：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 3；重複間隔 7 天。
 - **開場**：今晚幾位在長廊盡頭開了一間店，門口的燈是暖的。一排遠光燈從另一頭照過來，夜露死苦帶著一群人停在店門口，說這間店把她的人勾走了，今晚要砸。
 - **選項**：
@@ -1484,7 +1484,7 @@
 
 ### 門前的祓除（`wa_col_paladin_purify`）
 
-- **在哪、條件**：`colony`（後台，走進群落）；`requires: all [ flag { key: wall_crossed }, any [ lure_count { ai: ai_paladin, follow_min: 1 }, lure_count { ai: ai_purify, follow_min: 1 } ] ]`（過過牆、見過寧死不屈或請低頭：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台，走進群落）；`requires: all [ flag { key: story:wall_crossed }, any [ lure_count { ai: ai_paladin, follow_min: 1 }, lure_count { ai: ai_purify, follow_min: 1 } ] ]`（過過牆、見過寧死不屈或請低頭：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：麻煩；權重 3；重複間隔 10 天。
 - **開場**：一扇門前立著寧死不屈，劍插在地上。請低頭站在她面前揮著御幣，說門後面有一樣東西髒了，她要進去祓掉；寧死不屈說她發過誓，誰都不准過。
 - **選項**：
@@ -1496,7 +1496,7 @@
 
 ### 走錯路的溺感者（`wa_col_justice_rescue`）
 
-- **在哪、條件**：`colony`（後台，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_sentinel, follow_min: 1 } ]`（過過牆、見過愛與正義：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_sentinel, follow_min: 1 } ]`（過過牆、見過愛與正義：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：人情；權重 3；重複間隔 10 天。
 - **開場**：一個從城裡過來的溺感者縮在更衣間的角落，他的化身已經快看不清輪廓了。愛與正義舉著魔杖站在門口，說她要把他帶回去；長官站在她身後，說這個兵還走得動。
 - **選項**：
@@ -1507,7 +1507,7 @@
 
 ### 告解室的另一邊（`wa_col_absolve_confess`）
 
-- **在哪、條件**：`colony`（後台的一間告解室，走進群落）；`requires: all [ flag { key: wall_crossed }, lure_count { ai: ai_absolve, follow_min: 1 } ]`（過過牆、見過神父不在：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台的一間告解室，走進群落）；`requires: all [ flag { key: story:wall_crossed }, lure_count { ai: ai_absolve, follow_min: 1 } ]`（過過牆、見過神父不在：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：傳聞；權重 3；重複間隔 7 天。
 - **開場**：後台的角落有一間告解室，這次坐在裡面的是神父不在，她把格窗推開，說今天換她說，你聽。她要告訴你的是城裡一個體面的人做過的事。
 - **選項**：
@@ -1518,7 +1518,7 @@
 
 ### 雲梯與 SKIN（`wa_col_xian_firstsight`）
 
-- **在哪、條件**：`colony`（後台的屋頂，走進群落）；`requires: all [ flag { key: wall_crossed }, any [ lure_count { ai: ai_zenith, follow_min: 1 }, lure_count { ai: ai_avatar, follow_min: 1 } ] ]`（過過牆、見過小仙或初見：「見過」近似成順著牠至少一次，見 BQ14）。
+- **在哪、條件**：`colony`（後台的屋頂，走進群落）；`requires: all [ flag { key: story:wall_crossed }, any [ lure_count { ai: ai_zenith, follow_min: 1 }, lure_count { ai: ai_avatar, follow_min: 1 } ] ]`（過過牆、見過小仙或初見：「見過」近似成順著牠至少一次，見 BQ14）。
 - **類型**：機會；權重 2；重複間隔 10 天。
 - **開場**：後台的屋頂上垂下一道雲做的梯子，小仙在最上面背對著你。初見坐在梯子底下開著直播，說小仙從不讓人拍到正面，如果你爬上去，這一場的觀眾會是全牆外最多的。
 - **選項**：
@@ -1529,7 +1529,7 @@
 
 ### 不想走了（`wa_col_stay`）
 
-- **在哪、條件**：`colony`（任何群落，走進群落）；`requires: flag { key: wall_crossed }`（原本另要「這一趟在牆外待超過 8 小時」，條件寫不出這一趟待了多久，先拿掉，靠重複間隔與權重壓低頻率，見 BQ15）。
+- **在哪、條件**：`colony`（任何群落，走進群落）；`requires: flag { key: story:wall_crossed }`（原本另要「這一趟在牆外待超過 8 小時」，條件寫不出這一趟待了多久，先拿掉，靠重複間隔與權重壓低頻率，見 BQ15）。
 - **類型**：麻煩；權重 4；重複間隔 1 天。
 - **開場**：你發現自己已經在群落裡走了很久，回去的出口就在坡道下面，可是腳不太想往那邊走。路過的居民對你點頭，好像你本來就住在這裡。
 - **選項**：
