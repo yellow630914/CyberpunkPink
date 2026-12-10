@@ -45,6 +45,7 @@ function effectDef(kind: 'owed_to_pc' | 'owed', dir: FavorDir) {
   }
   return {
     kind, owner: OWNER,
+    guide: { name: kind === 'owed_to_pc' ? '別人欠你人情' : '你欠別人人情', fields: { who: '人的 id（必填）', size: 'small（小）或 mid（中）（必填）', note: `一句話的說明（選填，${NOTE_MAX} 字以內）` } },
     validate(raw: Record<string, unknown>, ctx: EffectCtx): string[] {
       const p: string[] = []
       // 只驗格式時存檔裡的角色查不到：人只要是 id（M7-engine-H BO10）

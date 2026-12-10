@@ -96,6 +96,7 @@ export const lewdFeature: Feature = {
     // ---- 效果：bridge ----
     k.effects.register<BridgeEffect>({
       kind: 'bridge', owner: OWNER,
+      guide: { name: '橋參數', fields: { param: 'sensitivity、tolerance、craving、docility 其中一個（必填）', amount: '整數，正的加、負的減' } },
       validate: (raw) => [
         ...(isParam(raw.param) ? [] : [`param 要是 ${BRIDGE_PARAMS.join('、')} 其中一個`]),
         ...(isSafeInt(raw.amount) ? [] : ['amount 要是整數']),
@@ -130,6 +131,7 @@ export const lewdFeature: Feature = {
     const tagName = (tag: string): string => k.content.get<TagEntry>(TAG_KIND, tag)?.name ?? tag
     k.effects.register<TendencyEffect>({
       kind: 'tendency', owner: OWNER,
+      guide: { name: '傾向', fields: { tag: '傾向標籤的 id（必填）' } },
       validate: (raw, ctx) => [
         ...(isText(raw.tag) ? (ctx.content.has(TAG_KIND, raw.tag) ? [] : [`tag：查不到 ${raw.tag} 這個傾向標籤`]) : ['tag 要是傾向標籤的 id']),
         ...(raw.to === undefined || raw.to === 'deep' ? [] : ["to 只能是 'deep'（沒寫就是一般的累積）"]),

@@ -66,7 +66,7 @@ export function rewardOutput(k: Pick<Kernel, 'effects'>, form: RewardForm, o: Re
   return [
     '用 submit_reward 的格式交出。只回一個 JSON 物件，不要加說明、不要用程式碼區塊：{ "items": [ { "kind": "<種類>", <這個種類的欄位>, "from": { "source": "<來源>", "quote": "<照抄的一段字>" } } ] }',
     `- 每一筆都要寫 from。${sources}。`,
-    '- 數量一律寫整數。寫到人的欄位（key、npc、who）用 <people> 裡的 id，不寫名字。',
+    '- 數量一律寫整數。寫到人的欄位（key、npc、who）用 <people> 裡的 id，不寫名字。親密度由算關係那一步算，這裡不要寫親密度。',
     '- 參考範圍（<input> 的 hint）的每一筆就是正確的寫法，可以照著寫，再加上 from。',
     '- 玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。',
     `例：{ "items": [ { "kind": "cash", "amount": 20, "from": { "source": "${plain}" } } ] }`,

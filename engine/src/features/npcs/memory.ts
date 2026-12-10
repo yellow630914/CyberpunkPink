@@ -445,6 +445,7 @@ export function registerMemory(k: Kernel): void {
   interface MemoryEffect extends Effect { text: string; weight?: number; who?: string[]; pinned?: boolean }
   k.effects.register<MemoryEffect>({
     kind: 'memory', owner: OWNER,
+    guide: { name: '記憶', fields: { text: '一句話的記憶（必填，200 字以內）', weight: '1 日常、2 重要、3 難忘（選填，預設 2）', who: '參與的人的 id 陣列（選填）', pinned: 'true 或 false（選填）' } },
     validate: (raw) => [
       ...textProblems(raw.text, 200),
       ...(raw.weight === undefined || isWeight(raw.weight) ? [] : ['weight 要是 1（日常）、2（重要）、3（難忘）']),

@@ -43,6 +43,7 @@ function budgetOf<E extends Effect>(amount: number, ctx: EffectStepCtx, resize: 
 export function installSlotEffects(k: Kernel): void {
   k.effects.register<HeatEffect>({
     kind: HEAT_EFFECT, owner: OWNER,
+    guide: { name: '直播熱度', fields: { amount: '不為 0 的整數，正的加、負的減' } },
     validate: (raw) => [...unknownFields(raw, ['amount']), ...(isSafeInt(raw.amount) && raw.amount !== 0 ? [] : ['amount 要是不為 0 的整數（正的加熱度、負的減）'])],
     budget: (e, ctx) => budgetOf(e.amount, ctx, (n) => ({ ...e, amount: n })),
     clamp(e, ctx) {
@@ -61,6 +62,7 @@ export function installSlotEffects(k: Kernel): void {
 
   k.effects.register<HighlightEffect>({
     kind: HIGHLIGHT_EFFECT, owner: OWNER,
+    guide: { name: '直播亮點', fields: { amount: '1～3 的整數（選填，預設 1）' } },
     validate: (raw) => [...unknownFields(raw, ['amount']), ...(raw.amount === undefined || (isSafeInt(raw.amount) && raw.amount >= 1 && raw.amount <= 3) ? [] : ['amount 要是 1～3 的整數（預設 1）'])],
     budget: (e, ctx) => budgetOf(e.amount ?? 1, ctx, (n) => ({ ...e, amount: n })),
     clamp(e, ctx) {

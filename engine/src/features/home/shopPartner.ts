@@ -6,7 +6,7 @@
 // home 不 import 別的功能：名冊、親密度只問條件與量表（同 work/partner.ts 的作法，各自一份）。
 
 import type { ActorId, Change, Condition, GameState, Kernel, TimelineBeat } from '../../core'
-import { busyBy, clone, effectCtx, isRecord, isSafeInt, meterOf, toMinutes } from '../../core'
+import { busyBy, clone, effectCtx, endSentence, isRecord, isSafeInt, meterOf, toMinutes } from '../../core'
 import { shopRules } from './shopModel'
 
 export const PARTNER_EXT = 'shop_shift'
@@ -76,7 +76,7 @@ export function shopPartnerShift(k: Kernel, state: GameState, partner: ActorId, 
     const res = k.effects.resolve([{ kind: 'affinity', key: partner, amount: gain }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length === 0) {
       changes.push(...res.changes)
-      lines.push(...res.lines.map((l) => `${l}。`))
+      lines.push(...res.lines)
       affinity = gain
     }
   }
@@ -84,7 +84,7 @@ export function shopPartnerShift(k: Kernel, state: GameState, partner: ActorId, 
   changes.push({ op: 'actor.ext', id: partner, key: PARTNER_EXT, value: clone(next) as unknown as Record<string, unknown> })
   const text = `${name}陪你顧了這一班店。`
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: partner, text, tag: PARTNER_TAG, data: { with: partner, hours, kind: shopKind, affinity } }]
-  return { changes, beats, lines: [text, ...lines], data: { id: partner, affinity } }
+  return { changes, beats, lines: [text, ...lines].map(endSentence).filter((l) => l.length > 0), data: { id: partner, affinity } }
 }
 
 /** 每天第一班陪你顧店，親密度加這麼多（M7-engine-followups 第二輪第 7 項：介面的「親密度 +1」由引擎給）。 */

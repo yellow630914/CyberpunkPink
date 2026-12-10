@@ -371,6 +371,7 @@ export const worldFeature: Feature = {
 
     k.effects.register<MoveEffect>({
       kind: 'move', owner: OWNER,
+      guide: { name: '前往', fields: { block: '街區的 id（必填）', at: '版面上的標記 id（選填）' } },
       validate(raw, ctx: EffectCtx) {
         if (!isText(raw.block)) return ['block 要是街區的 id']
         const b = ctx.content.get<BlockEntry>(BLOCK_KIND, raw.block)

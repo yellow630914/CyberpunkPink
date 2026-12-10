@@ -12,7 +12,7 @@
 // 已經在邊界上時整筆拿掉並提醒。往回走的那一邊（補血不超過上限、其餘不低於 0）不論哪一級都照實際能動的量算，不另外提醒。
 // ctx.state 是「這一批前面幾筆都套上去之後」的狀態，所以拆成幾筆給，結果和合成一筆一樣。
 
-import type { Change, ClampNote, Effect, EffectBudget, EffectDef, EffectStepCtx, Kernel } from '../../core'
+import type { Change, ClampNote, Effect, EffectBudget, EffectDef, EffectGuide, EffectStepCtx, Kernel } from '../../core'
 import { isSafeInt, sinkRise, sinkStepOf } from '../../core'
 import { OWNER } from './stats'
 
@@ -22,6 +22,8 @@ type Bound = { to: number; limit?: number; notice?: string }
 
 interface TrackSpec {
   kind: TrackKind
+  /** 給 AI 看的寫法（EffectDef.guide；待修 #23） */
+  guide: EffectGuide
   /** 一件事合計的上限（只在照上限夾的時候有） */
   budget?(e: TrackEffect, ctx: EffectStepCtx): Pick<EffectBudget, 'min' | 'max' | 'notice'> | null
   /** 照當下的狀態，這一筆實際可以是多少；有 notice 就是被夾了要提醒，沒有就是照實際能動的量、不提醒 */
@@ -38,6 +40,7 @@ const notBelowZero = (amount: number, now: number): Bound => ({ to: Math.max(amo
 const SPECS: TrackSpec[] = [
   {
     kind: 'hp',
+    guide: { name: '生命', fields: { amount: '整數，正的回復、負的受傷' } },
     bound: (amount, ctx, k) => {
       const hp = current(ctx, 'hp')
       if (amount > 0) return { to: Math.min(amount, Math.max(0, k.stats.stat(ctx.state, ctx.actor, 'max_hp') - hp)) }
@@ -50,6 +53,7 @@ const SPECS: TrackSpec[] = [
   },
   {
     kind: 'load',
+    guide: { name: '感載', fields: { amount: '整數，正的加、負的減' } },
     bound: (amount, ctx, k) => {
       const load = current(ctx, 'load')
       if (amount < 0) return notBelowZero(amount, load)
@@ -63,6 +67,7 @@ const SPECS: TrackSpec[] = [
   },
   {
     kind: 'sink',
+    guide: { name: '沉溺', fields: { amount: '整數，正的往下陷、負的往回拉' } },
     budget: (e, ctx) => (ctx.level !== 'cap' ? null : {
       min: -3, max: 3,
       notice: (to) => (to === 0 ? (e.amount > 0 ? '這一次已經往下陷得夠多了，這一筆沒有再算。' : '這一次已經往回拉得夠多了，這一筆沒有再算。') : e.amount > 0 ? '一次只會往下陷一點點，實際沒有那麼多。' : '一次只能往回拉一點點，實際沒有那麼多。'),
@@ -84,6 +89,7 @@ const SPECS: TrackSpec[] = [
   },
   {
     kind: 'afterglow',
+    guide: { name: '餘韻', fields: { amount: '整數，正的疊一層、負的退一層' } },
     // AI 給的一件事最多 +1 層
     budget: (_e, ctx) => (!guarded(ctx, ['cap']) ? null : {
       min: -Infinity, max: 1,
@@ -107,6 +113,7 @@ const SPECS: TrackSpec[] = [
 function toDef(spec: TrackSpec, k: Kernel): EffectDef<TrackEffect> {
   return {
     kind: spec.kind, owner: OWNER,
+    guide: spec.guide,
     validate: (raw) => (isSafeInt(raw.amount) && raw.amount !== 0 ? [] : ['amount 要是不為 0 的整數（不能大到失真）']),
     budget: (e, ctx) => {
       const b = spec.budget?.(e, ctx)

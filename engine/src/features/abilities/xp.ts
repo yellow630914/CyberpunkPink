@@ -45,6 +45,7 @@ interface XpEffect extends Effect { amount: number }
 export function registerXp(k: Kernel): void {
   k.effects.register<XpEffect>({
     kind: XP_EFFECT, owner: OWNER,
+    guide: { name: '歷練點', fields: { amount: '0 以上的整數（一份歷練點）' } },
     validate: (raw) => (isSafeInt(raw.amount) && raw.amount >= 0 ? [] : ['amount 要是 0 以上的整數（一份歷練點）']),
     budget(e, ctx) {
       if (ctx.level !== 'cap' || e.amount === 0) return null

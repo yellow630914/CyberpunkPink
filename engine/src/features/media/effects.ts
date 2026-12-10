@@ -64,6 +64,7 @@ function init(k: Kernel, e: FootageEffect, ctx: EffectStepCtx): FootageInit {
 export function installEffects(k: Kernel): void {
   k.effects.register<FootageEffect>({
     kind: FOOTAGE, owner: OWNER,
+    guide: { name: '素材', fields: { type: `${TYPES.join('、')} 其中一個（必填）`, quality: '1～5 的整數（選填）', title: '一句話的標題（選填）', involves: '{ factions?, people? }，各是 id 的陣列（選填）', forged: 'true 或 false，是不是偽造的（選填）' } },
     validate(raw, ctx) {
       const p = unknownFields(raw, ['type', 'quality', 'title', 'involves', 'forged', 'exclusive', 'origin', 'pov', 'tags', 'consent'])
       if (raw.tags !== undefined && !(Array.isArray(raw.tags) && raw.tags.length <= 8 && raw.tags.every(isText))) p.push('tags 要是字串的陣列（最多八個）')

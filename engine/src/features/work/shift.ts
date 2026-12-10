@@ -4,7 +4,7 @@
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit（或 commitNarrated 寫正文）。
 
 import type { ActivityEndReturn, Change, CheckRoll, Condition, Degree, GameState, Kernel, Launch, Origin, ReportDraft, ReportOutcome, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, formatAmount, formatDuration, inFacilityRoom, incomeMult, meterOf, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, endSentence, formatAmount, formatDuration, inFacilityRoom, incomeMult, joinSentences, meterOf, rollCheck, toMinutes } from '../../core'
 import type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, StageDef, WorkRules } from './model'
 import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
@@ -365,7 +365,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
     // 戴著晶片的那一班：只留賺了多少與一句模糊的殘留，過程與附帶的句子都不寫（變更照做）
     const earned = amount > 0 ? `你從${place}下了班，${POOL_NAME[job.pay]}多了 ${formatAmount(amount)}。` : `你從${place}下了班，一毛錢也沒領到。`
     const results = [earned, AMNESIA_RESIDUE]
-    const outcome: ReportOutcome = { result: roll ? degree : 'done', summary: results.join(''), amnesia: true }
+    const outcome: ReportOutcome = { result: roll ? degree : 'done', summary: joinSentences(results), amnesia: true }
     return {
       kind: 'downtime', action: SHIFT_ACTION, location: clone(state.location), actor: pc, party,
       timeline: [{ layer: 'meat', actor: pc, text: earned, tag: SHIFT_ACTION, data: { ...data, amnesia: true } }, { layer: 'meat', actor: pc, text: AMNESIA_RESIDUE, tag: 'work.amnesia' }],
@@ -378,10 +378,11 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: pc, text, tag: SHIFT_ACTION, data }]
   if (roll) beats.push({ layer: 'meat', actor: pc, text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'work.roll', data: { job: job.id, degree: roll.degree } })
   if (partner) beats.push(...partner.beats)
-  const results = [text, ...lines.map((l) => `${l}。`), ...(partner ? partner.lines : [])]
+  // 每一句恰好一個句號（效果的一行有的已經帶句號：不重複加），空行略過（接法照 joinSentences）
+  const results = [text, ...lines, ...(partner ? partner.lines : [])].map(endSentence).filter((l) => l.length > 0)
   return {
     kind: 'downtime', action: SHIFT_ACTION, location: clone(state.location), actor: pc, party, timeline: beats, changes,
-    outcome: { result: roll ? degree : 'done', summary: results.join('') },
+    outcome: { result: roll ? degree : 'done', summary: joinSentences(results) },
     narration: { results }, triggers, ...(launch ? { launch } : {}),
   }
 }

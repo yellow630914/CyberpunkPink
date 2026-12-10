@@ -130,6 +130,7 @@ export function planLink(run: Run | null, e: LinkGrantEffect): LinkPlan {
 export function registerLinkEffect(k: Kernel): void {
   k.effects.register<LinkGrantEffect>({
     kind: LINK_EFFECT, owner: OWNER,
+    guide: { name: '委託連動', fields: { link: 'skip、ease、open，或這件委託的連動 id（和 opinion 二選一）', opinion: '開輿論戰的設定（物件；和 link 二選一）', stage: 'next 或 last（選填，只和 skip、ease、open、opinion 用）', name: `連動的名字（選填，${NAME_MAX} 字以內）` } },
     validate(raw) {
       const p = Object.keys(raw).filter((f) => !(FIELDS as readonly string[]).includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：link、opinion、stage、name）`)
       const hasLink = raw.link !== undefined
