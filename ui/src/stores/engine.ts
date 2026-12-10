@@ -1573,7 +1573,11 @@ export const useEngine = defineStore('engine', () => {
       }
       try {
         const bp = c.get<BlueprintEntry>('blueprint', id)
-        if (bp) return itemInfoOf({ blueprint: bp, facts: stockFacts(game.k, game.state, id), ...(cyberware.readBattle(bp.battle) ? { battle: cyberware.readBattle(bp.battle)! } : {}) }, infoNames)
+        if (bp) {
+          // 還沒裝的橋：容量是引擎的 capacityOfProduct（原廠組合；data 不給）與規則表的 cap_min
+          const isBridgeBp = bp.kind === 'cyberware' && bp.slot === 'bridge'
+          return itemInfoOf({ blueprint: bp, facts: stockFacts(game.k, game.state, id), ...(cyberware.readBattle(bp.battle) ? { battle: cyberware.readBattle(bp.battle)! } : {}), ...(isBridgeBp ? { bridge: cyberware.capacityOfProduct(game.k, id, undefined, cyberware.cyberRules(game.k).cap_min) } : {}) }, infoNames)
+        }
         const it = c.get<ItemEntry>('item', id)
         if (it) return itemInfoOf({ item: it }, infoNames)
         const pt = part ?? c.get<PartEntry>('part', id)
