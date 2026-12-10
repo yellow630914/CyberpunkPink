@@ -146,7 +146,7 @@ function onKey(e: KeyboardEvent) {
     case 'home': ui.homeOpen = true; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': ui.toast(useSaves().quickSave()); break
-    case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info'); break }
+    case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回了快速存檔。', err ? 'warn' : 'info'); break }
   }
 }
 onMounted(() => {

@@ -243,17 +243,17 @@ describe('不變式 2828：scene_gate 的規則不帶退路的寫法；<trigger>
     })
   }
 
-  it('<trigger>：行動（成功程度的中文）：摘要，下一行是場所；forced 是 false 時 <input> 沒有 forced 這個鍵、也沒有被迫的註明', () => {
+  it('<trigger>：行動（成功程度的中文）：摘要，下一行是場所；forced 是 false 時 <input> 沒有 forced 這個鍵、也沒有被迫的註明（0ca 起 <input> 任何時候都沒有 forced）', () => {
     const req = preview()
     expect(sectionOf(req as AiRequest, 'trigger')).toBe('誘惑（成功）：安笑著靠了過來。\n場所：酒吧後場')
     expect(inputOf<Record<string, unknown>>(req as AiRequest)).not.toHaveProperty('forced')
     expect(userOf(req)).not.toContain('本來就是被迫的')
   })
 
-  it('情境本來就是被迫的（清單裡有被迫）：<trigger> 註明、<input> 的 forced 是 true；被迫被內容篩選關掉時哪裡都不出現', () => {
+  it('情境本來就是被迫的（清單裡有被迫）：<trigger> 註明（<input> 不再重複一個 forced；待修 0ca）；被迫被內容篩選關掉時哪裡都不出現', () => {
     const req = preview({ forced: true })
     expect(sectionOf(req as AiRequest, 'trigger')).toContain('這個情境本來就是被迫的。')
-    expect(inputOf<Record<string, unknown>>(req as AiRequest).forced).toBe(true)
+    expect(inputOf<Record<string, unknown>>(req as AiRequest)).not.toHaveProperty('forced')
     const off = preview({ forced: true, natures: NATURES.filter((n) => n.id !== 'forced') })
     expect(`${off.system}\n${userOf(off)}`).not.toMatch(/forced|被迫/)
   })

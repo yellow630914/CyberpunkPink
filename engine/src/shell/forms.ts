@@ -70,6 +70,11 @@ export class FormFiller {
     this.filler.drop()
   }
 
+  /** 報告帶的 rewind 做完之後：只取消那一格已經不在了（被收回的報告）的；還在的照常寫完（Filler.dropRetracted）。 */
+  dropRetracted(): void {
+    this.filler.dropRetracted()
+  }
+
   flush(): void {
     this.filler.flush()
   }

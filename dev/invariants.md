@@ -4204,3 +4204,33 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0bw-theme-filters.test.ts`、`ui/tests/fix/0bw-theme-filters.test.ts`。
 
 | 2865 | **LEWD_SYSTEM 第 9 節的每個流竄 AI 題材都有一個玩家開關，預設開**；關掉一個題材，一次把它的各種寫法（`服從`、`tendency:服從`、`tg_sub`、`ai:您的`、`rogue:您的` 這類）都寫進 `contentOff`；舊設定沒有這些鍵時當開；這是玩家自己的篩選，不是審核 | LEWD_SYSTEM 第 9 節；UI.md 15.1 節 | `tests/features/0bw-theme-filters.test.ts` |
+
+## 0ca（scene_gate 的輸入不重複；dev/work/0ca-scene-gate-input-dedup.md；不變式 2866）
+
+測試在 `engine/tests/shell/0ca-scene-gate-input-dedup.test.ts`。
+
+| 2866 | **scene_gate 的 `<input>` 不重複獨立標籤裡已有的欄位**：trigger、natures、goals、direction、forced（＝`<trigger>` 的被迫那一行）不進 `<input>`，`fixed.place` 和 `<trigger>` 的場所相同時省略；`<input>` 只留 pc、cast、fixed；AI 看得到的資訊不變；0bt、0bu 的 `<trigger>` 行為不變 | PROMPTS.md 5.5 節 | `tests/shell/0ca-scene-gate-input-dedup.test.ts` |
+
+## 0bx（任務文字只留玩家看的敘事：起源節點、退化註記、搬空的點補寫；dev/work/0bx-quest-narrative-fill.md；不變式 2867）
+
+測試在 `tools/import/tests/test_player_text.py`。
+
+| 2867 | **任務點的 `text` 不因搬設計內容而變空**：被 0bl 搬空的點補寫玩家敘事（寫在設計書，轉換器不搬）；流竄 AI 起源節點只搬代號、場景描寫留在 `text`；【退化…】註記整段在 `design_note`，`text` 不含「【退化」 | DATA.md 任務節點欄位；決策紀錄 2026-12-10 | 之後（工具測試 tools/import/tests/test_player_text.py） |
+
+## 0bz（委託失敗收副本時只取消被收回的正文；dev/work/0bz-commission-defeat-loop.md；不變式 2868）
+
+測試在 `engine/tests/shell/0bz-commission-fail-ai.test.ts`。
+
+| 2868 | **帶 rewind 的提交（委託失敗收副本）之後，背景補字只取消報告真的被這次 rewind 收回的請求**；入口之前、仍保留的報告（例如中間人的 commission_pitch）照常寫完寫回；提交不等 AI、玩家不多等；重來這場戰鬥、回退、讀檔、開新局、關 AI 仍整批取消 | ADR 0027；SERIES 第 6 節；決策紀錄 2026-12-09（等 AI 先回主畫面） | `tests/shell/0bz-commission-fail-ai.test.ts` |
+
+## 0cd（裝備詳細資訊補齊；dev/work/0cd-item-info-2.md；不變式 2869）
+
+測試在 `ui/tests/fix/0cd-item-info-2.test.ts`。
+
+| 2869 | **列出義體、裝備、武器、道具的畫面都掛同一個 ItemInfo 詳情**（診所拆下／換零件／修理／授權鎖、內海分頁、名冊與夥伴穿著、組裝、家園箱子、送禮、建角已有）；橋的容量數字讀引擎（`BridgeCapacity`），UI 不算；零件的晶片與軟體多列資料上寫的容量與配分 | ADR 0027；docs/art/UI.md ItemInfo 段 | `ui/tests/fix/0cd-item-info-2.test.ts` |
+
+## 0cf（固定的快速存檔格；dev/work/0cf-quick-save-slot.md；不變式 2870）
+
+測試在 `ui/tests/fix/0cf-quick-save-slot.test.ts`。
+
+| 2870 | **快速存檔有自己的一格**，不在自動存檔輪替裡、不佔手動格；F5 存這格、F9 只讀這格，空的時說「還沒有快速存檔。」且不退去讀自動存檔；存讀檔畫面列出這一格（可讀、可刪）；舊資料沒有這一格時當作空格 | 使用者 2026-12-10；docs/art/UI.md 快捷鍵段 | `ui/tests/fix/0cf-quick-save-slot.test.ts` |

@@ -402,6 +402,8 @@ _RE_TABLE_HEAD = re.compile(
     r'|(?:(?<=^)|(?<=[。！？ ]))[^。，：；\s]{1,12}，主面(?:現實|內海|輿論)，'
     r'|(?:(?<=^)|(?<=[。！？ ]))階段：①'
     r'|(?:(?<=^)|(?<=[。！？ ]))委託(?:副本|內容)：')
+_RE_DEGRADE = re.compile(r'\s*【退化[^】]*】')
+_RE_ORIGIN = re.compile(r'^(地點是牠的原點固定子網)\s*`(rg_[a-z0-9]+_origin)`[（(]([^（）()`]+)[）)]。?$')
 _RE_TABLE_STUB = re.compile(r'^\s*委託副本「[^」]*」(?:[（(][^）)]*[）)])?[。.]?\s*$')
 _RE_PAREN = re.compile(r'[（(][^（）()]*[）)]')
 
@@ -454,6 +456,16 @@ def split_design_text(s: str) -> tuple[str, list[tuple[str, str]]]:
     if not isinstance(s, str) or not s:
         return s, []
     moved: list[tuple[str, str]] = []
+    # 0bx：【退化…】註記（題材關掉時的改寫指示）整段（含【】）是給 AI 的說明，不是玩家敘事
+    for dm in list(_RE_DEGRADE.finditer(s)):
+        moved.append(('degrade', dm.group(0).strip()))
+    if moved:
+        s = _RE_DEGRADE.sub('', s)
+    # 0bx：流竄 AI 起源節點「地點是牠的原點固定子網 `rg_x_origin`（場景描寫）。」只搬代號，場景描寫留給玩家
+    om = _RE_ORIGIN.match(s.strip())
+    if om:
+        moved.append(('tick', '`' + om.group(2) + '`'))
+        return om.group(1) + '：' + om.group(3) + '。', moved
     m = _RE_TABLE_HEAD.search(s)
     if m:
         # 「委託副本「名」（`id`）｜類型：…」之後整段都是貼進來的資料表（階段、地圖、連動一覽…）

@@ -158,9 +158,18 @@ class QuestDesignNote(unittest.TestCase):
         self.assertEqual(moved[0][1], '（加 `puppet_amnesia`，醒來只記得開始）')
 
     def test_bracket_unit_not_split(self):
+        # 0bx：【退化…】整段（含【】）搬進 design_note，text 不留
         keep, moved = pt.split_design_text('她坐下來。【退化（`tendency:護士` 關掉）：她穿平常的衣服。】')
-        self.assertEqual(keep, '她坐下來。【退化：她穿平常的衣服。】')
-        self.assertEqual(moved, [('tick', '（`tendency:護士` 關掉）')])
+        self.assertEqual(keep, '她坐下來。')
+        self.assertEqual(moved, [('degrade', '【退化（`tendency:護士` 關掉）：她穿平常的衣服。】')])
+        keep, moved = pt.split_design_text('她坐下來。 【退化：沒有退化（女僕是穿著，不是題材）。】')
+        self.assertEqual((keep, [c for c, _ in moved]), ('她坐下來。', ['degrade']))
+
+    def test_origin_node_keeps_scene(self):
+        # 0bx：流竄 AI 起源節點只搬代號，括號裡的場景描寫留給玩家
+        keep, moved = pt.split_design_text('地點是牠的原點固定子網 `rg_tail_origin`（一間候診室，三百一十二張椅子，每張上面一張退訂確認單，都沒有簽）。')
+        self.assertEqual(keep, '地點是牠的原點固定子網：一間候診室，三百一十二張椅子，每張上面一張退訂確認單，都沒有簽。')
+        self.assertEqual(moved, [('tick', '`rg_tail_origin`')])
 
     def test_table_tail_moves(self):
         keep, moved = pt.split_design_text('她要你跟車。 委託副本「拖車」。類型：護送；主面：現實；三個階段：① 出發。')
@@ -192,6 +201,16 @@ class QuestDesignNote(unittest.TestCase):
             for n in q['nodes']:
                 for h, k, _ in pt._node_text_slots(n):
                     v = h.get(k)
-                    if isinstance(v, str) and (pt._RE_TICK_ANY.search(v) or pt._RE_TABLE_HEAD.search(v) or pt._RE_COMMENT.search(v)):
+                    if isinstance(v, str) and ('【退化' in v or pt._RE_TICK_ANY.search(v) or pt._RE_TABLE_HEAD.search(v) or pt._RE_COMMENT.search(v)):
                         bad.append((q['id'], n['id'], v[:50]))
         self.assertEqual(bad, [])
+
+
+    def test_formal_pack_no_emptied_nodes_from_split(self):
+        """0bx：被 0bl 搬空 text 的任務點都補了敘事：委託副本表或起源節點搬進 design_note 的點，text 不可以是空的。"""
+        heads = ('委託副本', '委託內容', '護送', '討債', '竄改', '竊密', '奪取', '救援', '滅火', '獵溺', '挖角', '造勢', '地點是牠的原點')
+        with open(PACK, encoding='utf-8') as f:
+            quests = json.load(f)['content']['quest']
+        empty = [(q['id'], n['id']) for q in quests for n in q['nodes']
+                 if not n.get('text') and n.get('design_note', '').startswith(heads)]
+        self.assertEqual(empty, [])

@@ -231,6 +231,20 @@ export function gateTriggerLine(input: Pick<GateInput, 'trigger' | 'forced'>, fo
   return `${t.action}（${(DEGREE_NAME as Record<string, string>)[t.degree] ?? t.degree}）：${t.summary}${said}${t.place ? `\n場所：${t.place}` : ''}${leads}${forcedOn && input.forced ? '\n這個情境本來就是被迫的。' : ''}`
 }
 
+/**
+ * <input> 的 JSON 只放別處沒有的東西（待修 0ca；DECISIONS 2026-12-10）：主角與在場的人（cast）、明寫的場景設定（fixed）。
+ * 已經在獨立標籤裡的不再送第二份（user 訊息沒有快取，每一次都是整份的 input token）：
+ * trigger（<trigger> 有行動、成功程度、摘要、玩家的原話、場所、「這一步寫好了」）、natures、goals（<natures>、<goals>，連說明）、
+ * direction（<direction>）、forced（<trigger> 的「這個情境本來就是被迫的」；清單裡沒有被迫時兩處都不出現）。
+ * fixed.place 和 trigger.place 一樣時也省掉（<trigger> 的「場所」）。
+ * 假的服務商與測試要看性質的清單就讀 <natures>、要看觸發的事就讀 <trigger>，不讀 <input>。
+ */
+export function gateShown(input: GateInput, fixedOn: boolean): { pc: GateInput['pc']; cast: GateInput['cast']; fixed?: GateFixed } {
+  const { pc, cast, fixed } = input
+  const dupPlace = fixed?.place !== undefined && fixed.place === input.trigger.place
+  return { pc, cast, ...(fixedOn && fixed ? { fixed: dupPlace ? { ...fixed, place: undefined } : fixed } : {}) }
+}
+
 function gateTask(): TaskDef<GateInput, GateOutput> {
   return {
     id: 'scene_gate', owner: 'shell', name: '進不進場景', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
@@ -253,7 +267,7 @@ function gateTask(): TaskDef<GateInput, GateOutput> {
       // forced 只在是 true 時送（待修 #30：false 會被讀成「不進」的理由）
       const forcedOn = input.natures.some((n) => n.id === 'forced')
       const fixedOn = input.fixed !== undefined && input.natures.some((n) => n.id === input.fixed!.nature)
-      const shown = { ...input, forced: forcedOn && input.forced ? true : undefined, ...(fixedOn ? {} : { fixed: undefined }) }
+      const shown = gateShown(input, fixedOn)
       return {
       on: forcedOn ? ['forced'] : [],
       sections: [

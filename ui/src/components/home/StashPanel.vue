@@ -5,6 +5,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import DepotPanel from './DepotPanel.vue'
+import ItemInfo from '../ItemInfo.vue'
 
 /**
  * 打開箱子（UI 第 12 節）的小面板：左邊背包、右邊這個箱子；放進去與拿出來各是一個動作，滿了、離得太遠的原因是引擎的（stashView、stashPutBlock、stashTake）。
@@ -46,6 +47,7 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
             <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}</span>
             <ReasonButton sm :reason="e.home.stashPutBlock({ box: box.id, item: s.id, qty: 1, ...(stackOf(s) ? { stack: stackOf(s) } : {}) })" :data-put="s.id" @go="run(e.home.stashPut(putReq(s, 1)))">放 1</ReasonButton>
             <ReasonButton v-if="s.qty > 1" sm :reason="e.home.stashPutBlock(putReq(s, s.qty))" :data-put-all="s.id" @go="run(e.home.stashPut(putReq(s, s.qty)))">全放</ReasonButton>
+            <ItemInfo class="sinfo" :id="s.id" fold data-stash-info />
           </div>
           <div v-if="!bag.length" class="empty-note">背包是空的。</div>
         </div>
@@ -55,6 +57,7 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
             <span class="nm">{{ s.name }} ×{{ s.qty }}</span>
             <button type="button" class="btn sm" :data-take="s.item" @click="run(e.home.stashTake({ box: box.id, item: s.item, key: s.key, qty: 1 }))">拿 1</button>
             <button v-if="s.qty > 1" type="button" class="btn sm" @click="run(e.home.stashTake({ box: box.id, item: s.item, key: s.key, qty: s.qty }))">全拿</button>
+            <ItemInfo class="sinfo" :id="s.item" fold data-stash-info />
           </div>
           <div v-if="!box.stacks.length" class="empty-note">空的。</div>
         </div>
@@ -83,6 +86,7 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .col { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .it { display: flex; gap: var(--space-2); align-items: center; background: var(--bg-2); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); flex-wrap: wrap; }
+.it .sinfo { flex-basis: 100%; }
 .it .nm { flex: 1; min-width: 80px; }
 .cash { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-3); flex-wrap: wrap; }
 .num { width: 90px; font: 800 var(--fs-sm) var(--mono); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); color: var(--ink); }

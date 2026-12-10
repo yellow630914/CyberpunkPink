@@ -114,6 +114,11 @@ export class TextFiller {
     this.filler.drop()
   }
 
+  /** 報告帶的 rewind 做完之後：只取消那一格已經不在了（被收回的報告）的；還在的照常寫完（Filler.dropRetracted）。 */
+  dropRetracted(): void {
+    this.filler.dropRetracted()
+  }
+
   /** 最新一條鏈不跑了：把留著的結果套上去（Game 在每次通知畫面時呼叫）。 */
   flush(): void {
     this.filler.flush()

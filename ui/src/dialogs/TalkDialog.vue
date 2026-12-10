@@ -11,6 +11,7 @@ import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
+import ItemInfo from '../components/ItemInfo.vue'
 import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
@@ -197,6 +198,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <b>{{ e.people.look.item(s.id) }}</b><span class="mono">×{{ s.qty }}</span>
             </div>
             <div v-if="!stack.length" class="empty-note">背包裡沒有東西可以送。</div>
+            <ItemInfo v-if="gift" :id="gift" data-gift-info />
             <label class="note"><span>附一句話（最多 {{ e.people.giftNoteMax }} 字，不寫也行）</span><textarea v-model="giftNote" rows="2" :maxlength="e.people.giftNoteMax" data-gift-note /></label>
             <div class="go">
               <span v-if="giftRow" class="k"><template v-if="giftRow.dcText">{{ giftRow.dcText }}・</template>{{ giftRow.chanceText }}</span>

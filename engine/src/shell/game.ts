@@ -768,7 +768,9 @@ export class Game {
   /** 這一步裡有一份報告帶 rewind、而且做了：回到快照之後不能回退到這之前（和 rewind 一樣），最新的鏈也不能再重試。 */
   private afterRewind(): void {
     this.last?.run.cancel()
-    this.dropFills()
+    // 背景補的字只取消「報告被這次 rewind 收回」的；入口之前的報告（例：中間人的開場）照常寫完寫回，不白花請求
+    this.textFiller.dropRetracted()
+    this.formFiller.dropRetracted()
     this.undo.clear()
     this.last = null
   }

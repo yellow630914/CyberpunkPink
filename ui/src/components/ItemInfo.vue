@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { PartEntry } from '@engine/src/features/gear'
 import { useEngine } from '../stores/engine'
+import { bridgeCapRows } from '../lib/itemInfo'
 
 /**
  * 義體與裝備的詳細性能與功用（0bb）：建角、背包、裝備、商店、診所共用的一塊。
@@ -17,7 +18,14 @@ const LEAN_HIDE = new Set(['legal', 'size', 'price', 'weight', 'type', 'brand', 
 const PREFIX_HIDE = ['stat.', 'drawback.']
 const CRAFTED_HIDE = ['w.', 'class', 'armor']
 const hidden = (key: string): boolean => (props.lean && (LEAN_HIDE.has(key) || PREFIX_HIDE.some((p) => key.startsWith(p)))) || (!!props.crafted && CRAFTED_HIDE.some((p) => key === p || key.startsWith(p)))
-const rows = computed(() => (info.value ? info.value.rows.filter((r) => !hidden(r.key)) : []))
+/** 橋的容量：引擎的 gear.info 帶了就用；沒帶時，身上現在裝著的那一座用引擎的 bridgeCapacityOf（eng.body.capacity，含零件親和）補 */
+const bridgeExtra = computed(() => {
+  const i = info.value
+  if (!i?.isBridge || i.rows.some((r) => r.key.startsWith('bridge.') && r.key !== 'bridge.capacity' && r.key !== 'bridge.split')) return []
+  const cap = eng.body.bridge()?.bp === props.id ? eng.body.capacity() : null
+  return cap ? bridgeCapRows(cap) : []
+})
+const rows = computed(() => (info.value ? [...info.value.rows, ...bridgeExtra.value].filter((r) => !hidden(r.key)) : []))
 </script>
 
 <template>

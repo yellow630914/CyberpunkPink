@@ -21,7 +21,7 @@ const sv = useSaves()
 const st = useSettings()
 const ui = useUi()
 const nSaves = () => sv.slots.filter(Boolean).length
-const nAuto = () => sv.autos.filter(Boolean).length
+const nAuto = () => sv.autos.filter(Boolean).length + (sv.quick ? 1 : 0)
 /** 有進行中的局（主角存在）才讀得到 g 與引擎裡這一局的資料 */
 const playing = computed(() => eng.hasCharacter)
 /** 最新的存檔（自動或手動，看存檔時間；沒有時間的排最後）；沒有存檔是 null */
@@ -29,6 +29,7 @@ const newest = computed(() => {
   const all = [
     ...sv.slots.map((s, i) => (s ? { list: 'slots' as const, i, s } : null)),
     ...sv.autos.map((s, i) => (s ? { list: 'autos' as const, i, s } : null)),
+    sv.quick ? { list: 'quick' as const, i: 0, s: sv.quick } : null,
   ].filter((x): x is NonNullable<typeof x> => x !== null)
   all.sort((x, y) => (y.s.savedAt ?? '').localeCompare(x.s.savedAt ?? ''))
   return all[0] ?? null
@@ -39,7 +40,7 @@ function goOn() {
   if (playing.value) { router.push('/'); return }
   const n = newest.value
   if (!n) return
-  const err = sv.loadFrom(n.list, n.i)
+  const err = n.list === 'quick' ? sv.quickLoad() : sv.loadFrom(n.list, n.i)
   if (err) { ui.toast(err, 'warn'); return }
   router.push('/')
 }

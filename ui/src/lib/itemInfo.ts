@@ -5,13 +5,16 @@
  */
 import type { BattleWeapon, ItemEntry } from '@engine/src'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
-import type { BattleDef } from '@engine/src/features/cyberware'
+import type { BattleDef, BridgeCapacity } from '@engine/src/features/cyberware'
 import type { PassiveEffect } from '@engine/src'
 import { effectText, modName, signed, statName, type EffectNames } from './bodyView'
 import { CATEGORY_NAMES, legalName, slotName, weaponLines } from './gearView'
 import { partStatRows, partTags } from './partsView'
 import { fmt } from './price'
 import { categoryName } from './displayName'
+
+const BRIDGE_CAT_ORDER = ['meat', 'net', 'social', 'media'] as const
+const BRIDGE_CAT_NAME: Record<(typeof BRIDGE_CAT_ORDER)[number], string> = { meat: '肉身', net: '內海', social: '社交', media: '媒體' }
 
 /** 一件東西的內容來源（store 的 gear.info 回的；不管是設計圖、物品還是零件，只會有一個） */
 export interface InfoSource {
@@ -23,6 +26,8 @@ export interface InfoSource {
   /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
   battle?: BattleDef
   /** 不是設計圖、物品、零件的內容（甲板、構裝、SKIN）：只有名字與說明這幾欄 */
+  /** 橋的容量（引擎的 capacityOfProduct／bridgeCapacityOf）：還沒裝的橋給原廠組合的，身上的橋給現在的 */
+  bridge?: BridgeCapacity
   other?: { kind: string; name: string; desc: string; grade: number; brand?: string; price?: number; legal?: string }
 }
 
@@ -57,6 +62,8 @@ export interface ItemInfo {
   extras: string[]
   /** 道具的用法（戰鬥中從快取格拿出來用）與無人機 */
   uses: string[]
+  /** 是橋（畫面在引擎沒帶容量時，用身上那一座的容量補） */
+  isBridge: boolean
   /** 都沒有功用可寫（只是穿著或材料）時，畫面說一句 */
   plain: boolean
 }
@@ -76,6 +83,17 @@ const OP_NAME: Record<string, string> = {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const row = (key: string, label: string, value: string): InfoRow => ({ key, label, value })
+
+/** 橋的容量列（引擎的 BridgeCapacity）：晶片總量，加四類各自的容量與組成（分到、補到下限、零件親和；是 0 的不寫）。數字全是引擎給的 */
+export function bridgeCapRows(cap: BridgeCapacity): InfoRow[] {
+  const out: InfoRow[] = [row('bridge.chip', '晶片總量', String(cap.chip))]
+  for (const c of BRIDGE_CAT_ORDER) {
+    const f = cap.from[c]
+    const why = [`分到 ${f.share}`, f.floor !== 0 ? `補到下限 ${signed(f.floor)}` : '', f.affinity !== 0 ? `零件親和 ${signed(f.affinity)}` : ''].filter(Boolean).join('、')
+    out.push(row(`bridge.${c}`, `橋容量・${BRIDGE_CAT_NAME[c]}`, `${cap.split[c]}（${why}）`))
+  }
+  return out
+}
 
 /** 一個戰鬥效果（item.use 或義體的行動裡的一項）寫成一小句：名字加內容上寫的數字、狀態、回合 */
 export function opText(e: Record<string, unknown>, names: Pick<InfoNames, 'status'>): string {
@@ -163,6 +181,7 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
     if (bp.lock) rows.push(row('lock', '授權鎖', LOCK_NAME[bp.lock] ?? bp.lock))
     if (isNum(bp.upkeep_weekly) && bp.upkeep_weekly > 0) rows.push(row('upkeep', '每週維護', fmt(bp.upkeep_weekly)))
     if (bp.bridge?.tuning_slots !== undefined) rows.push(row('tuning', '調校槽', String(bp.bridge.tuning_slots)))
+    if (isBridge && src.bridge) rows.push(...bridgeCapRows(src.bridge))
     if (bp.deck) {
       rows.push(row('deck.slots', '程式槽', String(bp.deck.slots)), row('deck.firewall', '防火牆', String(bp.deck.firewall)))
       if (bp.deck.ram?.max !== undefined) rows.push(row('deck.ram', 'RAM', `${bp.deck.ram.max}${bp.deck.ram.regen !== undefined ? `（每回合回 ${bp.deck.ram.regen}）` : ''}`))
@@ -175,7 +194,7 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   const tags: string[] = []
   if (need.length) tags.push(...new Set(need.map((n) => names.partType(n.type))))
   return {
-    kind: 'blueprint', name: bp.name, desc: bp.desc ?? '', typeName, grade: bp.grade, rows, tags, effects, actions: b.actions, extras: b.extras, uses: [],
+    kind: 'blueprint', name: bp.name, desc: bp.desc ?? '', typeName, grade: bp.grade, rows, tags, effects, actions: b.actions, extras: b.extras, uses: [], isBridge,
     plain: effects.length === 0 && b.actions.length === 0 && b.extras.length === 0 && bp.kind !== 'weapon' && bp.kind !== 'armor' && !bp.deck && !bp.bridge,
   }
 }
@@ -202,7 +221,7 @@ function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
   if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
   const tags = [...(it.tags ?? [])]
   return {
-    kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses,
+    kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
     plain: effects.length === 0 && uses.length === 0,
   }
 }
@@ -213,9 +232,12 @@ function partInfo(p: PartEntry, names: InfoNames): ItemInfo {
   if (isNum(p.price)) rows.push(row('price', '價錢', fmt(p.price)))
   rows.push(row('cells', '格數', String(p.cells)))
   for (const r of partStatRows(p)) rows.push(row(`stat.${r.key}`, r.name, r.text))
+  if (isNum(p.bridge?.capacity)) rows.push(row('bridge.capacity', '晶片總容量', String(p.bridge!.capacity)))
+  const split = BRIDGE_CAT_ORDER.filter((c) => isNum(p.bridge?.split?.[c]) && p.bridge!.split![c]! > 0).map((c) => `${BRIDGE_CAT_NAME[c]} ${p.bridge!.split![c]}`)
+  if (split.length) rows.push(row('bridge.split', '軟體配分', split.join('・')))
   for (const [k, v] of Object.entries(p.drawback ?? {})) if (isNum(v) && v !== 0) rows.push(row(`drawback.${k}`, `代價・${statName(k)}`, signed(v)))
   const effects = effectsOf(p.effects, names)
-  return { kind: 'part', name: p.name, desc: p.desc ?? '', typeName: `零件・${names.partType(p.type)}`, grade: p.grade, rows, tags: partTags(p), effects, actions: [], extras: [], uses: [], plain: false }
+  return { kind: 'part', name: p.name, desc: p.desc ?? '', typeName: `零件・${names.partType(p.type)}`, grade: p.grade, rows, tags: partTags(p), effects, actions: [], extras: [], uses: [], isBridge: false, plain: false }
 }
 
 function otherInfo(o: NonNullable<InfoSource['other']>, names: InfoNames): ItemInfo {
@@ -223,5 +245,10 @@ function otherInfo(o: NonNullable<InfoSource['other']>, names: InfoNames): ItemI
   if (o.brand) rows.push(row('brand', '牌子', names.brand(o.brand)))
   if (o.legal) rows.push(row('legal', '合法性', legalName(o.legal)))
   if (isNum(o.price)) rows.push(row('price', '價錢', fmt(o.price)))
-  return { kind: 'item', name: o.name, desc: o.desc, typeName: CATEGORY_NAMES[o.kind] ?? categoryName(o.kind), grade: o.grade, rows, tags: [], effects: [], actions: [], extras: [], uses: [], plain: false }
+  return { kind: 'item', name: o.name, desc: o.desc, typeName: CATEGORY_NAMES[o.kind] ?? categoryName(o.kind), grade: o.grade, rows, tags: [], effects: [], actions: [], extras: [], uses: [], isBridge: false, plain: false }
+}
+
+/** 背包裡一疊的「內容 id」：組好的成品（背包用 uid 指它）查它的設計圖 id，其他就是它自己。穿著的格、箱子裡的疊都用它找到要查詳情的 id */
+export function infoIdOf(inventory: readonly { id: string; data?: Record<string, unknown> }[], what: string): string {
+  return inventory.find((s) => s.data?.uid === what)?.id ?? what
 }

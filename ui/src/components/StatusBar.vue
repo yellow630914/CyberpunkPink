@@ -40,12 +40,12 @@ const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
 /** 回退一步：不能回退時（沒有可退的步驟、直播中）說出引擎的原因 */
 const saves = useSaves()
 /** 存檔、讀檔、快速存讀（0bc：放在右上角，不藏在選單裡）。沒有存檔規則會擋存讀；判定中引擎不收，原因是引擎的 judgeWhy；快速讀檔沒有自動格時說原因 */
-const quickLoadWhy = computed(() => eng.judgeWhy ?? (saves.autos[0] ? null : '還沒有快速存檔：先按一次快速存檔。'))
+const quickLoadWhy = computed(() => eng.judgeWhy ?? (saves.quick ? null : '還沒有快速存檔：先按一次快速存檔。'))
 function quickSaveBtn() { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.toast(saves.quickSave()) }
 function quickLoadBtn() {
   if (quickLoadWhy.value) { ui.toast(quickLoadWhy.value, 'warn'); return }
   const err = saves.quickLoad()
-  ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info')
+  ui.toast(err ?? '快速讀檔：讀回了快速存檔。', err ? 'warn' : 'info')
 }
 function openSaves(tab: 'slots') { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.openRoot('saves', { tab }) }
 function undoStep() {
@@ -82,10 +82,10 @@ function undoStep() {
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="讀檔" :title="eng.judgeWhy || '讀檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-load-btn @click="openSaves('slots')">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M12 18v-6m-3 3l3-3 3 3" fill="none" stroke="#F06AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="快速存檔" :title="eng.judgeWhy || '快速存檔（F5）：存進自動格'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="快速存檔" :title="eng.judgeWhy || '快速存檔（F5）：存進固定的快速存檔格'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><path d="M13 7l-4 6h3l-1 5 4-6h-3z" fill="#F06AA0"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || '快速讀檔（F9）：讀回最新的自動格'" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || '快速讀檔（F9）：讀回快速存檔格'" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M13 10l-4 5h3l-1 4 4-5h-3z" fill="#F06AA0"/></svg>
       </button>
     </div>
