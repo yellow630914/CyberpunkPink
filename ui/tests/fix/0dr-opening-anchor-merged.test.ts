@@ -88,11 +88,11 @@ describe('0dr 紀錄列：開場白的錨不標「併進上一條」', () => {
   })
 })
 
-/** 建角畫面 start() 成功之後交的那一句（NewGameScreen.vue：useGame().addLog 的固定句，帶正文、沒有任務鏈） */
+/** 一則帶正文、沒有任務鏈的 ui.legacy（舊系統經 useGame().addLog 交的）。0dz 之後建角畫面不再交這句，這裡直接呼叫 addLog，只為測 textInfo 對這一種報告的規則（備用的收回路徑也走這條） */
 const LEGACY_LINE = '露，24 歲，巨型公寓裡長大的孩子，現在是大人了。故事從蜂巢四號塔的單位開始。'
 const count = (html: string, s: string): number => html.split(s).length - 1
 
-describe('0dr 追加：建角畫面交的固定句（ui.legacy）不標「併進上一條」；沒有正文的日常照樣標', () => {
+describe('0dr 追加：直接經 addLog 交的帶正文 ui.legacy（建角畫面已不交，0dz）不標「併進上一條」；沒有正文的日常照樣標', () => {
   it('AI 開、開場白寫好之後交固定句：它 written、merged false，整頁沒有「併進上一條」', async () => {
     const { e, pinia, anchor } = openingGame({ ai: true, reply: { text: OPEN_TEXT } })
     await vi.waitFor(() => expect(e.textInfo(anchor)?.status).toBe('written'))

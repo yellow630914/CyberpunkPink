@@ -416,7 +416,7 @@ function start() {
   const b: Record<string, number> = {}
   for (const sk of eSkills.value) b[sk.name] = (basics[sk.id] ?? 0) + (eo.value.skill_bonus[sk.id] ?? 0)
   for (const k of Object.keys(g.basics)) g.basics[k] = b[k] ?? 0
-  g.addLog({ prose: [`${basic.name.trim()}，${basic.age} 歲，${origin.value.line}。故事從${origin.value.home}開始。`], place: origin.value.home })
+  // 不再另交一句「名字，年齡 歲…故事從…開始」（0dz）：建角那一份報告的摘要（「某某的故事從某出身開始。」）與 AI 開著時的開場白已經交代主角與起點
   ui.toast('角色建好了。')
   draftClosed = true
   clearDraft()
