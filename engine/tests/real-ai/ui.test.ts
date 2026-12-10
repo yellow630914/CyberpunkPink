@@ -170,6 +170,11 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
       const L = (s: string) => log.push(`［${width}］${s}`)
       await create(p)
       L(`建角完：${p.url()}`)
+      // 0dl：等開場白寫完（主角在家裡），看紀錄畫面是不是只有一則合併的開場白、摘要接在建角那一則後面
+      L(`等開場白：${await settle(p, 3000, 180_000)} ms`)
+      await tab(p, '紀錄')
+      await shot(p, width, '00-opening-log', '開局的紀錄畫面（0dl：開場白合併）')
+      L(`紀錄畫面文字（前 600 字）：${(await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`)
       await shot(p, width, '01-main', '建角後的主畫面（AI 開）')
 
       // 自由行動：送出後馬上截等待中，再等到寫完
