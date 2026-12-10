@@ -1,11 +1,13 @@
-// L6 功能：特殊地圖的可達性檢查（FIX-reach；不變式 2699）。載入時的警告用，不擋載入；生成時不看（資料修好之前照舊亂數抽）。
-// 委託的現實面開一個階段時，入口（E）、保全崗（G）、目標（決定性的一步要站上的 T、X 等）都是各自亂數挑的（gen.ts），
-// 不看入口走不走得到崗與目標。版面把某個入口封在口袋裡（例：後巷的入口被半掩體堵住），抽到它的委託就走不到崗，卡死。
-// 這裡對每一張圖的每個入口算一次：走法照 explore/walk.ts 與核心 gridWalk——
+// L6 功能：特殊地圖的可達性（FIX-reach；不變式 2699；0ci，dev/adr/0090）。兩個用處，同一套走法：
+//   - 載入時的警告（reachWarnings）：不擋載入、不改圖，只說哪個入口走不到崗或目標；
+//   - 生成委託時（gen.ts）只挑走得通的組合（reachPlan、compatible）：入口、保全崗、決定性的目標彼此走得到。
+//     版面把某個入口封在口袋裡（例：後巷的入口被半掩體堵住）時，那個入口不挑；一張圖頁的入口全部走不通，那張圖不進籤筒。
+//     玩家匯入的圖照收（這不是審核，是不讓抽到的委託卡死）。
+// 對每一張圖的每個入口算一次：走法照 explore/walk.ts 與核心 gridWalk——
 //   - 上鎖的門（%）：有憑證、撬鎖、破門、接管都過得去，所以這裡算過得去（只要其中一種辦法走得到就不警告）；
 //   - 連接格（links）：踩上去就換到另一張圖、站在 land（沒寫就是那一張接回來的連接格），再從那裡接著走；
 //   - 其他不能走的格（牆、水、窗、掩體、半掩體）當牆。
-// 連憑證、撬鎖、接管都到不了才警告：圖、圖頁、入口、目標、格子都寫出來。只要憑證就到得了的不警告。
+// 連憑證、撬鎖、接管都到不了才算走不通：警告把圖、圖頁、入口、目標、格子都寫出來。只要憑證就到得了的算走得通。
 // 這個檔不 import 別的功能；只讀核心的 Sheet（版面的模型）。
 
 import type { SheetDef } from '../../core'
@@ -96,8 +98,100 @@ export function reachWarnings(map: ReachMap, goalMarks: readonly string[]): stri
         const goal = lost(cells.filter((c) => c.mark === mark))
         if (goal.length) parts.push(`目標（${mark}）${goal.join('、')}`)
       }
-      if (parts.length) out.push(`special_map/${map.id}：圖頁 ${def.id} 的入口 ${show(e)} 連憑證、撬鎖、接管都走不到：${parts.join('；')}（版面把入口封在口袋裡，抽到這個入口的委託會走不到崗或目標）`)
+      if (parts.length) out.push(`special_map/${map.id}：圖頁 ${def.id} 的入口 ${show(e)} 連憑證、撬鎖、接管都走不到：${parts.join('；')}（版面把入口封在口袋裡；生成委託時不會挑這個入口）`)
     }
   }
   return out
+}
+
+// ---- 生成用：只挑走得通的組合（0ci；dev/adr/0090） ----
+
+/** 一張圖頁的可達性：生成委託時挑入口、崗、目標用。 */
+export interface SheetPlan {
+  /** 走得通的入口（照圖頁 cells 的順序）：走得到至少一個崗（G），要目標時也走得到至少一個目標標記 */
+  entries: string[]
+  /** 這一頁的崗（照 cells 的順序） */
+  posts: string[]
+  /** 這一頁的目標標記（照 cells 的順序；沒有要目標是空的） */
+  goals: string[]
+  /** 每個入口走得到的這一頁的標記格（id） */
+  reach: ReadonlyMap<string, ReadonlySet<string>>
+}
+
+/** 生成時挑的一組：彼此相容的入口（照傳進來的順序），與它們都走得到的崗、目標（照 cells 的順序）。 */
+export interface ReachPick {
+  entries: string[]
+  posts: string[]
+  goals: string[]
+}
+
+/** 每一張地圖（認 sheets 這個陣列；內容的資料不就地改）的每一頁、每一種目標標記算一次。 */
+const planCache = new WeakMap<object, Map<string, SheetPlan | null>>()
+
+/**
+ * 一張圖頁的入口各走得到哪些崗與目標（goalMark 是決定性的一步要站上的標記，沒有就只看崗）。
+ * 讀不了（格式壞掉、走的時候出錯；核心載入另外擋）回傳 null：生成當成不知道，照以前的挑法，不因此把圖剔掉。
+ */
+export function reachPlan(map: ReachMap, sheetId: string, goalMark?: string): SheetPlan | null {
+  if (!Array.isArray(map.sheets)) return null
+  const key = `${sheetId}|${goalMark ?? ''}`
+  let byKey = planCache.get(map.sheets)
+  if (!byKey) {
+    byKey = new Map()
+    planCache.set(map.sheets, byKey)
+  }
+  if (byKey.has(key)) return byKey.get(key)!
+  const plan = computePlan(map, sheetId, goalMark)
+  byKey.set(key, plan)
+  return plan
+}
+
+function computePlan(map: ReachMap, sheetId: string, goalMark: string | undefined): SheetPlan | null {
+  let sheets: Map<string, Sheet> | null
+  try { sheets = readSheets(map) } catch { return null }
+  const def = map.sheets.find((x) => x.id === sheetId)
+  if (!sheets || !def) return null
+  const cells = Array.isArray(def.cells) ? def.cells : []
+  const posts = cells.filter((c) => c.mark === 'G')
+  const goals = goalMark === undefined ? [] : cells.filter((c) => c.mark === goalMark)
+  const reach = new Map<string, Set<string>>()
+  const entries: string[] = []
+  for (const e of cells.filter((c) => c.mark === 'E')) {
+    let reached: Set<string>
+    try { reached = reachFrom(sheets, { sheet: def.id, x: e.at[0], y: e.at[1] }) } catch { return null }
+    const got = new Set([...posts, ...goals].filter((c) => reached.has(keyOf(def.id, c.at[0], c.at[1]))).map((c) => c.id))
+    reach.set(e.id, got)
+    if (posts.some((c) => got.has(c.id)) && (goalMark === undefined || goals.some((c) => got.has(c.id)))) entries.push(e.id)
+  }
+  return { entries, posts: posts.map((c) => c.id), goals: goals.map((c) => c.id), reach }
+}
+
+/**
+ * 從排好的入口（生成洗過牌的順序）挑出彼此相容的一組：第一個走得通的當錨，之後的入口要和目前留下的入口有共同走得到的崗
+ * （要目標時也要有共同走得到的目標）才留下。回傳留下的入口（照傳進來的順序）與它們都走得到的崗、目標（照 cells 的順序）。
+ * 每個入口都走得到每個崗與目標時，回傳的就是傳進來的入口與整頁的崗、目標（生成的亂數用法不變）。
+ */
+export function compatible(plan: SheetPlan, ordered: readonly string[]): ReachPick {
+  const usable = new Set(plan.entries)
+  const entries: string[] = []
+  let posts = new Set<string>()
+  let goals = new Set<string>()
+  const needGoal = plan.goals.length > 0
+  for (const id of ordered) {
+    if (!usable.has(id)) continue
+    const got = plan.reach.get(id) ?? new Set<string>()
+    if (entries.length === 0) {
+      posts = new Set(plan.posts.filter((p) => got.has(p)))
+      goals = new Set(plan.goals.filter((g) => got.has(g)))
+      entries.push(id)
+      continue
+    }
+    const p = new Set([...posts].filter((x) => got.has(x)))
+    const g = new Set([...goals].filter((x) => got.has(x)))
+    if (p.size === 0 || (needGoal && g.size === 0)) continue
+    posts = p
+    goals = g
+    entries.push(id)
+  }
+  return { entries, posts: plan.posts.filter((p) => posts.has(p)), goals: plan.goals.filter((g) => goals.has(g)) }
 }

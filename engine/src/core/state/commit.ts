@@ -27,6 +27,11 @@ export const MAX_FOLLOW_UP_DEPTH = 8
 /** 純粹的套用：不跑掛鉤。回退後重播、測試驗不變式都用它。會改 state。 */
 export function applyReport(k: StateKernel, state: GameState, report: Report): void {
   k.changes.applyAll(state, report.changes)
+  logReport(k, state, report)
+}
+
+/** applyReport 的後兩件事：把報告記進紀錄（任務鏈的細節照 forLog 拿掉）、流水號加一。commitTree 在試套的結果換進去之後用它（0cc）。 */
+function logReport(k: StateKernel, state: GameState, report: Report): void {
   state.reports.push(clone({ ...report, changes: k.changes.forLog(report.changes) }))
   state.seq.report += 1
 }
@@ -191,7 +196,7 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
     const before = clone(work)
     events.push(() => k.probe.emit('core/state/commit', 'report.before', { id, draft: d, state: before }))
   }
-  // 先算出結束的時間：套一次才知道
+  // 先在複本上套一次（不合法就丟，work 完全沒動）：結束的時間、收掉了哪幾份都要套了才知道
   const trial = clone(work)
   k.changes.applyAll(trial, d.changes)
   // 這一份收掉了哪幾份（待修 0af；dev/adr/0084）：套用前有、套用後沒有的（report.fold、戰鬥的 battle fold）。草稿自己寫的 folded 不算
@@ -204,9 +209,14 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   if (spent) report.narration = { ...report.narration, usage: addTokens(readTally(report.narration?.usage) ?? zeroTokens(), spent) }
   // 這份報告宣告整份換掉的鍵（在套用之前的狀態上問）
   const claims = new Map<string, Set<string>>(claimsOfChanges(k, work, d.changes).map((key) => [key, new Set<string>()]))
-  // 這份報告讓時間往前走的話，記下開始之前的狀態給 time.passed 的掛鉤看（唯讀的複製；不走時間的報告不複製）
-  const before = toMinutes(report.time.end) > toMinutes(start) ? clone(work) : undefined
-  applyReport(k, work, report)
+  // 這份報告讓時間往前走的話，記下開始之前的狀態給 time.passed 的掛鉤看（唯讀；不走時間的報告不給）。
+  // 0cc：不再另外複製一份。下一行把試套的結果整份換進 work（work 這個物件不變，裡面的東西換成 trial 的），
+  // 換進去之前 work 裡的那些物件從此沒有人會再改，它們的淺複本就是「開始之前的狀態」。
+  const before = toMinutes(report.time.end) > toMinutes(start) ? { ...work } : undefined
+  // 套用（applyReport 的三件事）：changes 已經在 trial 上套好了（ChangeDef.apply 是決定性的：同一個狀態、同一串變更一定得到同一個結果，
+  // 所以和在 work 上再套一遍得到的一樣），換進 work；再把報告記進紀錄、流水號加一。少一次整份複製與一遍套用（0cc）。
+  replaceInPlace(work, trial)
+  logReport(k, work, report)
   if (k.probe.active) {
     const after = clone(work)
     events.push(() => k.probe.emit('core/state/commit', 'report.after', { id, report, state: after }))

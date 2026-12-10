@@ -18,6 +18,11 @@ declare module '../../core' {
   interface HookMap {
     /** 成人場景裡玩家這一步之前的視窗（features/scene 宣告）：state 是現在的狀態，actor 是玩家（主角），scene 是這一場的狀態（唯讀的複本）。 */
     'scene.window': [{ state: GameState; actor: ActorId; scene: SceneRaw }, SceneWindowAnswer | void]
+    /**
+     * 開場景之前、或導演要不要列出一個成人場景的選項時（0ch；features/scene 宣告）：玩家的內容篩選擋這一場嗎。setup 是場景的設定（唯讀；只有明寫的 place_kind 有意義，沒寫的靠開場的推論，不問）。
+     * 回答一句完整的原因（開不起來、選項不列）；不擋就不回答。lure 回答（題材「暴露」＝「公開場合」關掉時擋 place_kind: public）。
+     */
+    'scene.start_block': [{ state: GameState; setup: Record<string, unknown> }, string | void]
   }
 }
 

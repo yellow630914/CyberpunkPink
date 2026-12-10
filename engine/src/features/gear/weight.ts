@@ -44,10 +44,14 @@ export function carryCapBase(k: Kernel, state: GameState, actor: ActorId): numbe
   return rules.carry_base + k.stats.effectiveAttr(state, actor, 'body') * rules.carry_per_body
 }
 
-/** 超重了嗎（身上的總重量超過負重的上限）。 */
+/**
+ * 超重了嗎（身上的總重量超過負重的上限）。
+ * 兩個數值各自要問這個人的被動效果（carry_load 的加減、carry_cap 的基礎讀體格、carry_cap 的加減：三次都是同一份狀態、同樣的情況），
+ * 包在核心的 k.passives.reuse 裡只算一次（0cc；結果不變，見 reuse 的說明）。
+ */
 export function overweight(k: Kernel, state: GameState, actor: ActorId): boolean {
   if (!state.actors[actor]) return false
-  return k.stats.stat(state, actor, LOAD_STAT) > k.stats.stat(state, actor, CAP_STAT)
+  return k.passives.reuse(state, actor, () => k.stats.stat(state, actor, LOAD_STAT) > k.stats.stat(state, actor, CAP_STAT))
 }
 
 // 同一個人正在算超重的時候（上限要讀體格，體格又會問被動效果）不再往下算：回傳空的

@@ -44,8 +44,8 @@ import type { OpinionTemplate } from './opinion'
 import {
   OPINION_KIND_NAME, buildOpinionSetup, fixerOpinionRules, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, streamGoalsProblem, valuableCells,
 } from './opinion'
-import type { ReachMap } from './reach'
-import { reachWarnings } from './reach'
+import type { ReachMap, ReachPick } from './reach'
+import { compatible, reachPlan, reachWarnings } from './reach'
 
 export const TYPE_KIND = 'commission_type'
 export const MODIFIER_KIND = 'commission_modifier'
@@ -577,7 +577,7 @@ export function genProblems(k: Pick<Kernel, 'content'>): string[] {
 /**
  * 載入警告（不擋載入）：有現實面階段（stages 或 extra 的 faces 含 meat）的委託類型，所有 special_map 的 fits 都不含它（短碼或全 id 都算），
  * 這一型現實面生成時沒有地圖可放，會一直生不出來。一型一句。
- * 另外（FIX-reach，reach.ts）：fits 非空的地圖，某個入口連憑證、撬鎖、接管都走不到崗或目標時，一個入口一句。
+ * 另外（FIX-reach，reach.ts）：fits 非空的地圖，某個入口連憑證、撬鎖、接管都走不到崗或目標時，一個入口一句（生成時不會挑那個入口；0ci）。
  */
 export function genWarnings(k: Pick<Kernel, 'content'>): string[] {
   const maps = k.content.list<MapEntry>('special_map')
@@ -727,6 +727,23 @@ function sheetsFor(map: MapEntry, meatStages: number, decisiveMark: string | und
     if (i === meatStages - 1 && decisiveMark !== undefined && marksOf(sheet, decisiveMark).length === 0) return null
   }
   return idx
+}
+
+/** 第幾個現實面的階段要站上的目標標記：只有最後一個（決定性的一步）有。 */
+const stageGoalMark = (i: number, meatStages: number, decisiveMark: string | undefined): string | undefined => (i === meatStages - 1 ? decisiveMark : undefined)
+
+/**
+ * 走不通的圖頁（0ci，dev/adr/0090）：sheetsFor 挑出的每一張圖頁，要有一個入口走得到崗（最後一個現實面的階段還要走得到目標）；
+ * 有一張全部走不通就回傳那一張的 id 與那一張要不要走到目標（這張圖這一件不能用）。讀不了的圖當成不知道（照以前的挑法，不剔掉）。
+ */
+function blockedSheet(map: MapEntry, idx: readonly number[], decisiveMark: string | undefined): { sheet: string; goal: boolean } | undefined {
+  for (const [i, s] of idx.entries()) {
+    const sheet = map.sheets[s]!
+    const goal = stageGoalMark(i, idx.length, decisiveMark)
+    const plan = reachPlan(map as unknown as ReachMap, sheet.id, goal)
+    if (plan && plan.entries.length === 0) return { sheet: sheet.id, goal: goal !== undefined }
+  }
+  return undefined
 }
 
 const rankName = (r: Rank): string => (r === 'minion' ? '雜兵' : r === 'elite' ? '精英' : '首領')
@@ -956,10 +973,20 @@ function build(c: Ctx): Offer | string {
   let map: MapEntry | undefined
   let sheetOf: number[] = []
   if (meatIdx.length > 0) {
-    const fitting = k.content.list<MapEntry>('special_map').filter((m) => mapFitsType(m, type.id) && sheetsFor(m, meatIdx.length, decisiveMark) !== null)
+    // 標記齊全的圖裡，入口、崗、目標走不通的不進籤筒（0ci；不改圖，只是不挑）
+    const marked = k.content.list<MapEntry>('special_map').filter((m) => mapFitsType(m, type.id) && sheetsFor(m, meatIdx.length, decisiveMark) !== null)
+    const blocked: Array<{ map: string; sheet: string; goal: boolean }> = []
+    const fitting = marked.filter((m) => {
+      const b = blockedSheet(m, sheetsFor(m, meatIdx.length, decisiveMark)!, decisiveMark)
+      if (b) blocked.push({ map: m.id, ...b })
+      return !b
+    })
     const weight = (m: MapEntry): number => (m.district_weight && Object.keys(m.district_weight).length > 0 ? Math.max(0, Number(m.district_weight[fixer.district] ?? 0)) : 1)
     const weighted = fitting.filter((m) => weight(m) > 0)
     const pool = weighted.length > 0 ? weighted : fitting
+    if (pool.length === 0 && blocked.length > 0) {
+      return `fits 含 ${type.id} 的地圖都走不通：${blocked.map((b) => `${b.map}（圖頁 ${b.sheet} 的入口都走不到保全崗${b.goal ? '或目標' : ''}）`).join('、')}，這一件放不下。`
+    }
     if (pool.length === 0) return `沒有 fits 含 ${type.id} 的地圖可以放下這一件。`
     map = rng.weighted(pool, weighted.length > 0 ? weight : () => 1)
     sheetOf = sheetsFor(map, meatIdx.length, decisiveMark)!
@@ -1014,7 +1041,10 @@ function build(c: Ctx): Offer | string {
     const last = n === total
     const isMeatStage = meatSet.has(i)
     const sheet = isMeatStage && map ? map.sheets[sheetOf[meatIdx.indexOf(i)]!]! : undefined
-    const entries = sheet ? shuffle(rng, marksOf(sheet, 'E')) : []
+    // 入口、崗、目標只挑彼此走得通的（0ci；reach.ts）：洗牌只洗走得通的入口，分支輪流用彼此相容的那幾個；讀不了的圖照以前的挑法
+    const plan = sheet && map ? reachPlan(map as unknown as ReachMap, sheet.id, stageGoalMark(meatIdx.indexOf(i), meatIdx.length, decisiveMark)) : null
+    const reach: ReachPick | null = plan && plan.entries.length > 0 ? compatible(plan, shuffle(rng, plan.entries)) : null
+    const entries = reach ? reach.entries : sheet ? shuffle(rng, marksOf(sheet, 'E')) : []
     let entryAt = 0
     const nextEntry = (): string => entries[entryAt++ % entries.length]!
     for (const face of st.faces) {
@@ -1067,11 +1097,11 @@ function build(c: Ctx): Offer | string {
       if (meat && map && sheet) {
         f.map = map.id
         f.sheet = sheet.id
-        const guards = marksOf(sheet, 'G')
+        const guards = reach ? reach.posts : marksOf(sheet, 'G')
         f.post = rng.pick(guards)
         if (last && type.main === 'meat') {
           const goal: Record<string, unknown> = { kind: decisive.kind }
-          if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(marksOf(sheet, decisive.at!))
+          if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(reach && reach.goals.length > 0 ? reach.goals : marksOf(sheet, decisive.at!))
           if (decisive.kind === 'check') goal.basic = decisive.basic
           if (decisive.kind === 'scene') { goal.with = sceneWith; goal.goal = decisive.goal; if (decisive.nature) goal.nature = decisive.nature }
           f.goal = goal

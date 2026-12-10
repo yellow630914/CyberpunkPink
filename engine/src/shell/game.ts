@@ -25,6 +25,7 @@ import type { GridDir } from '../core/grid/model'
 import type { GridFollowUp } from '../core/grid/registry'
 import type { OpenMapOpts } from '../core/grid/walk'
 import type { GridView } from '../core/grid/view'
+import type { PeopleOpt } from '../core/grid/people'
 import { GridBlocked, gridWalk, openMap } from '../core/grid/walk'
 import { gridView } from '../core/grid/view'
 import type { BattleOptions } from '../core/battle/step'
@@ -58,7 +59,7 @@ import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { dealChain, freeActionChain, registerFreeActionTasks } from './ai/freeAction'
+import { dealChain, freeActionChain, registerFreeActionTasks, storyPart } from './ai/freeAction'
 import type { AdultActionInput, SceneRoundInput, SceneRoundMode } from './ai/sceneChains'
 import { ADULT_ACTION_CHAIN, DIRECTION_MAX, SCENE_ROUND_CHAIN, adultActionChain, aiTurnNeeded, sceneRoundChain } from './ai/sceneChains'
 import { registerSceneTasks } from './ai/sceneTasks'
@@ -2160,9 +2161,9 @@ export class Game {
 
   // ---- 格子地圖（MIGRATION E 的 grid、specialMaps；dev/adr/0012） ----
 
-  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事、四個方向能不能走。不在格子地圖上是 null。 */
-  gridView(): GridView | null {
-    return gridView(this.k, this.state)
+  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事、四個方向能不能走。不在格子地圖上是 null。o.people 見核心的 PeopleOpt（0cc）。 */
+  gridView(o: PeopleOpt = {}): GridView | null {
+    return gridView(this.k, this.state, o)
   }
 
   /** 開一份地圖的實例並站進去（留一步回退）。回傳實例的 id。 */
@@ -2617,6 +2618,7 @@ function parseSlotKey(key: string): { slot: string; ref: string } | null {
 /**
  * 照一份已經提交的報告寫正文的輸入（moreText 與從報告重寫共用）：<report> 是那一份的摘要與經過，<results> 是那一份原本的。
  * 報告有 input（玩家的原話；成人場景結束是整場說過的話）就原樣帶 report.input，和第一次寫正文一樣（FIX-scene-said；dev/adr/0079）。
+ * 報告有 narration.story（玩家在畫面上剛讀到的那段內容文字）就原樣帶 story（<story>），和第一次寫正文一樣（0cn；dev/adr/0091）。
  */
 function reportNarrateInput(report: Report, mode: string): NarrateInput {
   const adult = report.adult === true
@@ -2627,6 +2629,7 @@ function reportNarrateInput(report: Report, mode: string): NarrateInput {
       party: clone(report.party), timeline: clipBeats(report.timeline.map((b) => b.text)), ...(adult ? { adult: true } : {}),
     },
     results: [...(report.narration?.results ?? [])],
+    ...storyPart(report.narration?.story),
   }
 }
 

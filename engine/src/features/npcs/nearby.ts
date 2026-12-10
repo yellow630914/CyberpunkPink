@@ -7,8 +7,8 @@
 // 不在格子圖上（委託收尾之後、少數過場）：照出沒表，對得上的全部在 near（at [-1,-1]、dist 0、approach null、by npcs）。
 // 純函式：不改狀態。
 
-import type { GridUse, Kernel, GameState } from '../../core'
-import { approachOf, gridHere, gridPeople, meterOf } from '../../core'
+import type { GridUse, Kernel, GameState, PeopleOpt } from '../../core'
+import { approachOf, gridHere, meterOf, peopleIn } from '../../core'
 import { interactionGate } from './interact'
 import { AFFINITY, OWNER, knows, npcOf, npcsHere } from './model'
 import { npcView } from './view'
@@ -63,15 +63,16 @@ function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'n
  * 做得到的事：具名 NPC 看 interactions 有一項沒有擋；其他看 uses 有一件 block 是 null。
  * 排序：照距離（小的在前），同距離照 gridPeople 的順序；folded 同。
  * 無名路人（PASSER_ROLE）兩邊都不列（待修 0w）。
+ * o.people：同一份狀態已經算好的 gridPeople（0cc；核心的 PeopleOpt），沒給就自己算；結果一樣。
  */
-export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[]; folded: NearbyPerson[] } {
+export function nearbyPeople(k: Kernel, state: GameState, o: PeopleOpt = {}): { near: NearbyPerson[]; folded: NearbyPerson[] } {
   if (gridHere(k, state) === null) {
     return {
       near: npcsHere(k, state).map((n) => ({ id: n.id, name: n.name, at: [-1, -1], role: 'npc', by: OWNER, dist: 0, near: true, uses: [], approach: null, ...doingPart(k, state, { id: n.id, role: 'npc' }), ...npcPart(k, state, n.id) })),
       folded: [],
     }
   }
-  const people = gridPeople(k, state).filter((p) => p.seen && p.role !== PASSER_ROLE).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
+  const people = peopleIn(k, state, o).filter((p) => p.seen && p.role !== PASSER_ROLE).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
   const near: NearbyPerson[] = []
   const folded: NearbyPerson[] = []
   for (const { p } of people) {

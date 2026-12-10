@@ -53,7 +53,7 @@ export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
   ACTIVITY, EXT, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
-  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
+  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
 import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
@@ -89,7 +89,7 @@ export interface SceneEnv {
   gears?: Record<ActorId, SyncGear>
   /**
    * 外殼從 scene_turn 拿到的、這個人這一步的一串行動（角色的 id → 行動）。輪到這個人時，照順序一個一個驗：行動點夠、有主動權才能切換體位、部位空著或照連接的規則中斷、
-   * 要標籤的技能有標籤、體位他會、needs 過得了；不能是 stop。第一個不合規的連同後面的全部丟掉，他剩下的行動點照現有的規則走（接下來的 sceneNext）；
+   * 要標籤的技能有標籤、（玩家的）體位要會（NPC 不看會不會，0cp）、needs 過得了；不能是 stop。第一個不合規的連同後面的全部丟掉，他剩下的行動點照現有的規則走（接下來的 sceneNext）；
    * 報告的 timeline 多一拍 scene.dropped，data 記下丟掉幾個與第一個的原因。沒給就全照規則。
    */
   moves?: Record<ActorId, SceneInput[]>
@@ -308,6 +308,8 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
   // M7-night-skills：情境、場所的種類、主角開場指定的部位
   if (s.occasion !== undefined && !(Array.isArray(s.occasion) && s.occasion.every((x) => typeof x === 'string' && x.trim()))) p.push('occasion 要是字串的陣列（這一場的情境：treat、favor……）。')
   if (s.place_kind !== undefined && !(PLACE_KINDS as readonly unknown[]).includes(s.place_kind)) p.push(`place_kind 要是 ${PLACE_KINDS.join('、')} 其中一個。`)
+  // 內容篩選擋這一場（0ch：「公開場合」關掉時，明寫 place_kind: public 的開不起來；誰擋由回答 scene.start_block 的功能決定）
+  if (p.length === 0) for (const { result } of k.hooks.run('scene.start_block', { state, setup: s })) if (typeof result === 'string' && result.trim()) p.push(result)
   if (s.focus !== undefined && !(isRecord(s.focus) && Object.values(s.focus).every((x) => typeof x === 'string' && x.trim()))) p.push('focus 要是 { 對象: 部位 }。')
   // M7-engine-I GH-11：委託事件留下的開場契合加減與目的進度起始
   if (s.fit_plus !== undefined && !(typeof s.fit_plus === 'number' && Number.isSafeInteger(s.fit_plus) && s.fit_plus >= -50 && s.fit_plus <= 50)) p.push('fit_plus 要是 −50～50 的整數。')
@@ -315,8 +317,9 @@ export function startProblems(k: Kernel, state: GameState, setup: unknown): { pr
   // 精簡版固定一對一（P37）：只展開主角這一圈的第一個人，這一圈其餘的人收成一個不展開的圈
   const simple = mode === 'simple'
   const seated = simple ? main.slice(0, 1) : main
-  if (p.length === 0 && !solo && knownAll(k, state, [pc!, ...seated]).length === 0) {
-    p.push(seated.length === 1 ? '資料裡沒有雙方都會的兩人體位，場景開不起來。' : `資料裡沒有這 ${seated.length + 1} 個人都會的 ${seated.length + 1} 人體位，場景開不起來。`)
+  // 不看誰會不會（使用者 2026-12-10：體位只在玩家主動選時才看玩家會不會）；只有這個人數一個體位都沒有（資料沒寫、或全被內容篩選關掉）才開不起來
+  if (p.length === 0 && !solo && allPositions(k, state, seated.length + 1).length === 0) {
+    p.push(`資料裡沒有 ${seated.length + 1} 人體位（或都被你的內容篩選關掉了），場景開不起來。`)
   }
   if (p.length > 0) return { problems: p }
   const tags = Array.isArray(s.tags) ? [...new Set((s.tags as unknown[]).filter((t): t is string => typeof t === 'string' && !!t && !state.rules.contentOff.includes(t)))] : []
@@ -410,9 +413,9 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
     const text = `你獨自進入了這一場（${o.place ? `${o.place}，` : ''}${pose.name}）。`
     return [sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { nature: o.nature, position: pose.id, solo: true, audience: o.audience === true })], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }], 'start', text)]
   }
-  // 起始的體位（0bv）：資料寫了（id 或體位名）、人數對得上、內容篩選沒關掉就照它開，不要求學過；沒寫（或不能用）就挑第一個全圈都會的基本體位
-  const both = knownAll(k, state, p.ids)
-  const start = openingPositionOf(k, state, p.ids.length, o.start) ?? both[0]!
+  // 起始的體位（0bv）：資料寫了（id 或體位名）、人數對得上、內容篩選沒關掉就照它開，不要求學過；沒寫（或不能用）照 defaultPosition 挑：
+  // 全圈都會的基本體位優先，其次主角會的，再其次這個人數的任何一個（開場沒有玩家主動選的體位，不能因為沒人會而開不起來；startProblems 已確認至少有一個）
+  const start = openingPositionOf(k, state, p.ids.length, o.start) ?? defaultPosition(k, state, p.ids, o.pc)!
   p.enter(start, p.decider())
   // 開場的交代（0o）：第一句和原本的開場一句逐字相同，後面接地點、起因、體位與穿著、主動權、還沒碰到彼此（程式組字；資料不夠就退回簡短版）
   const intro = introOf(p)!

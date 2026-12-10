@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
+import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
@@ -405,7 +405,8 @@ export const useEngine = defineStore('engine', () => {
   /** 這一局載的是示意世界包（測試自帶內容時不是）：開新局之後附上示意的名冊 */
   let demoOn = true
 
-  const snapshot = (): GameState => structuredClone(game.state)
+  /** 畫面拿的狀態快照：和 structuredClone 語意相同、便宜的複製（核心的 structuredCopy；0cc） */
+  const snapshot = (): GameState => structuredCopy(game.state)
   const state = shallowRef<GameState>(snapshot())
   /**
    * 依狀態複本快取一個查詢（0bh）：同一份 state.value 之內不管被問幾次只算一次，狀態一換（refresh）下一次問才重算。
@@ -421,8 +422,13 @@ export const useEngine = defineStore('engine', () => {
       return value
     }
   }
+  /**
+   * 這一刻站在主角這一張圖上的人（引擎的 gridPeople；0cc）：同一份狀態只排一次全城的人，格子圖、附近的人、店裡誰在顧都用這一份（引擎的 PeopleOpt）。
+   * 失效條件和其他 byState 一樣：狀態一換（refresh）下一次問才重算。
+   */
+  const peopleNow = byState((): ReturnType<typeof gridPeople> => gridPeople(game.k, game.state))
   /** 現在這一張格子圖（引擎的 gridView）：街區、內海、據點、車上各畫面共用同一份（byState） */
-  const gridNow = byState((): GridView | null => game.gridView())
+  const gridNow = byState((): GridView | null => game.gridView({ people: peopleNow() }))
   const steps = shallowRef<StepRecord[]>([])
   const undoSize = ref(0)
   const busy = ref(false)
@@ -2608,9 +2614,9 @@ export const useEngine = defineStore('engine', () => {
     /** 這個位置、時段與星期對得上出沒表的人（引擎的 npcsHere） */
     here: (): Npc[] => { void state.value; return npcsHere(game.k, game.state) },
     /** 這間店誰在顧、站得夠不夠近（引擎的 counterOf）；不在店裡是 null */
-    counter: byState((): Counter | null => counterOf(game.k, game.state)),
+    counter: byState((): Counter | null => counterOf(game.k, game.state, { people: peopleNow() })),
     /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
-    nearby: byState((): { near: NearbyPerson[]; folded: NearbyPerson[] } => nearbyPeople(game.k, game.state)),
+    nearby: byState((): { near: NearbyPerson[]; folded: NearbyPerson[] } => nearbyPeople(game.k, game.state, { people: peopleNow() })),
     /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */
     messageOptions: (id: string): MessageView[] => { void state.value; return messageOptions(game.k, game.state, id) },
     /** 送出一則傳訊（傳訊聊天、問近況、約見面；約見面的 where 是街區 id，不給就是現在站的街區）：被擋下的原因是引擎的 */

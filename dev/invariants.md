@@ -4259,3 +4259,52 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0cg-origin-doorstep.test.ts`。
 
 | 2875 | **開新局主角在自己家（出身的 residence）裡、站在大門；七條出身線的開頭是 `door`**：建角時任務簿沒有出身線；睡覺、整理背包、在家走動不觸發；第一次出門（`home.exit`）彈出開頭那一幕（字是設計書「開頭的相遇」），選「接下來」才記進任務簿，之後不再問；已用 auto 開頭的舊存檔照舊 | 使用者 2026-12-10；DATA 14.3 `door`；CHARACTER 2.3 | `tests/features/0cg-origin-doorstep.test.ts` |
+
+## 0ch（「公開場合」也擋公開地點的成人場景；dev/work/0ch-public-place-filter.md；不變式 2876）
+
+測試在 `engine/tests/features/0ch-public-place-filter.test.ts`。
+
+| 2876 | **題材開關「公開場合」關掉時，明寫 `place_kind: public` 的成人場景選項不出現、也開不起來**（導演的 availability 與場景的 startProblems 都問 `scene.start_block`）；同一事件其他選項照常；「野外」比照，擋明寫的 `place_kind: outside`；推論出來的地點不擋；判斷在引擎的題材表（`places`），UI 只傳開關；這是玩家自己關的偏好，不是審核 | 使用者 2026-12-10；LEWD_SYSTEM 第 9 節；docs/art/UI.md 內容篩選 | `tests/features/0ch-public-place-filter.test.ts` |
+
+## 0cc（走一步卡頓第三輪；dev/work/0cc-move-lag-3.md；ADR 0089；不變式 2877～2880）
+
+測試在 `engine/tests/core/0cc-move-lag-3.test.ts`（2877、2878）與 `engine/tests/features/0cc-move-lag-3.test.ts`（2879、2880）。
+
+| 2877 | **`clone(v)` 的結果與 `JSON.parse(JSON.stringify(v))` 一樣**（值、鍵的順序、原型、丟的錯）；`structuredCopy(v)` 的結果與 `structuredClone(v)` 一樣 | ADR 0089 | `tests/core/0cc-move-lag-3.test.ts` |
+| 2878 | **一次提交之後的狀態，等於提交前的狀態依序 applyReport 回傳的每一份報告**；`time.passed` 拿到的 `before` 是那一份開始之前的狀態，之後不會被改到 | ADR 0089；ADR 0027 | `tests/core/0cc-move-lag-3.test.ts` |
+| 2879 | **`gridView`、`nearbyPeople`、`counterOf` 傳入同一份狀態的 `gridPeople` 與不傳的結果一樣**；嚴格模式下傳入別份狀態的丟錯 | ADR 0089 | `tests/features/0cc-move-lag-3.test.ts` |
+| 2880 | **`k.passives.reuse` 包起來與不包的結果一樣**（每個人的屬性、衍生數值、超重、被動效果） | ADR 0089 | `tests/features/0cc-move-lag-3.test.ts` |
+
+## 0co（阿蓮線進店才開頭、門口略過隔天再問、桃桃七號全天顧店；dev/work/0co-origin-followups.md；不變式 2881）
+
+測試在 `engine/tests/features/0co-origin-followups.test.ts`。
+
+| 2881 | **開新局任務簿是空的（阿蓮線 `fx_lian` 改成第一次走上阿蓮雜貨才開頭）**；出身線門口選「現在不管」後同一個遊戲日不再問、隔天第一次出門再問（日曆日，午夜換日）；桃子屋蜂巢店全天營業，每個時段顧店的都是桃桃七號本人（`post: host`） | 使用者 2026-12-10；DATA 14.3／14.10；NPCS 14.2 | `tests/features/0co-origin-followups.test.ts` |
+
+## 0cl（內海缺口：設計書寫了、資料沒轉的部分；dev/work/0cl-sea-gaps.md；不變式 2882）
+
+測試在 `engine/tests/features/0cl-sea-gaps.test.ts`。
+
+| 2882 | **牆外事件的條件用過牆時立的 `story:wall_crossed`**（不再寫沒有前綴的 wall_crossed）；設計書寫了由哪件事件哪個選項開的流竄 AI 線，事件選項都帶 `start_quest`；戰敗事件 default 版用到的登場角色（`$a`／`$b`）都有 cast，tags 只收標籤 | CYBERSPACE 8.x；DATA 14.7；LURE_EVENTS 第 2 節；DEFEAT_EVENTS | `tests/features/0cl-sea-gaps.test.ts` |
+
+## 0ci（遭遇縮減進核心並用在內海面、敵人挑目標跳過倒下的人、委託生成只挑走得通的組合；dev/work/0ci-scale-reach-target.md；dev/adr/0090；不變式 2883～2885）
+
+| 2883 | **遭遇的點數與照人數縮減只有核心一份**（`core/rules/encounter.ts`），委託的現實面與內海面都用它；內海面照進網的人數縮減一般遭遇、層主、首領戰（生成的與固定子網抽出來的），巡邏、追蹤度叫來的、定位之後的增援、`net_map.foes` 寫死的不縮；縮過的那一趟進網的報告多一句 | CYBERSPACE 8.1、ENEMIES 13 | tests/features/0ci-net-scale.test.ts |
+| 2884 | **敵人 AI 挑目標的候選不含退出的單位**（倒下、逃走、被制伏）；主角倒下、夥伴還站著，戰鬥繼續，全隊倒下才是戰敗 | COMBAT_SYSTEM 8.1、ENEMIES 4.1 | tests/core/0ci-battle-down-target.test.ts |
+| 2885 | **委託生成的每個現實面階段，入口、保全崗、決定性的目標彼此走得通**（上鎖的門算過得去）；fits 的圖全部走不通時生成不成立、帶讀得懂的原因，不丟例外；每個入口都走得通的圖，生成結果與亂數用法不變 | COMMISSIONS 6.1、9 | tests/features/0ci-gen-reach.test.ts |
+
+## 0cn（任務寫正文的請求帶玩家讀到的字與任務對象；dev/work/0cn-quest-narrate-context.md；dev/adr/0091；不變式 2886）
+
+| 2886 | **任務寫正文的請求帶玩家剛讀到的字**（`narration.story` → `<story>`：任務點主文、成立的 `text_if`、選了的選項、結果句；不成立的分支不帶；沒有 story 時請求逐位元組不變），**對象由掛點 `relate.cast` 回答**（任務點的人、找人談的人、門口相遇的 `start.npc`），對象在 `people`、不在 `<bystanders>`；門口相遇選「接下來」才寫正文 | AI_TASKS 2.7、2.8；PROMPTS 5.2 | tests/shell/0cn-quest-narrate-context.test.ts |
+
+## 0cp（體位只在玩家主動使用時檢查、完整版說話不用選部位；dev/work/0cp-pose-player-only.md；不變式 2887～2888）
+
+測試在 `engine/tests/features/0cp-pose-player-only.test.ts`。
+
+| 2887 | **體位會不會只在玩家主動選或換體位時檢查**：開場（含三人以上）、NPC 主動換、玩家被擺成某個位置、換圈與叫人後自動換的都不看誰會不會；開場沒人選時依序挑全圈都會的、主角會的、這個人數的任何一個；玩家主動選沒學過的仍擋，清單只列學過的 | LEWD_SYSTEM 3.5；使用者 2026-12-10 | tests/features/0cp-pose-player-only.test.ts |
+| 2888 | **完整版的「說話」（與說話用法的技能）不用選部位**：沒給部位由程式挑並建立說話的連接（不算接觸）；技能與道具的部位完整版仍必選 | LEWD_SYSTEM 3.5 | tests/features/0cp-pose-player-only.test.ts |
+
+## 0cz、0de（設計圖說明、戰敗事件的 tags；dev/work/0cz-blueprint-desc.md、dev/work/0de-defeat-tags.md；不變式 2889～2890）
+
+| 2889 | **正式包每張武器、護甲、義體設計圖都有說明**（`desc`，來源是 ITEMS 3.6 節的表，原樣寫進；完整句、句號結尾、最多兩句） | ITEMS 3.6 | tests/features/0cz-blueprint-desc.test.ts |
+| 2890 | **戰敗事件的 tags 只收像標籤的字**（小寫英文底線、`tendency:<中文>`、中文扮相風格名）；設計書說明句裡的代號與旗標不會被收進去 | DEFEAT_EVENTS；DATA | tests/features/0de-defeat-tags.test.ts |

@@ -27,7 +27,8 @@ OWNERS = {
     'npc_theo_mensah': ('b_kabuki42_upper', 'F4'),
 }
 # 不補的（理由見 dev/work/0bd-content-fixes.md）：桃桃七號（白天不站櫃台，整天一列拆不開）、瑪姬（師傅）、凪（領班）、白薇（地標沒有 N）、金章女僕（會員）
-NOT_HOSTS = ['npc_peachy_7', 'npc_maggie', 'npc_nagi', 'npc_baiwei', 'npc_maid_gold']
+# 桃桃七號 0co（使用者 2026-12-10）起全天顧店，不在這份清單
+NOT_HOSTS = ['npc_maggie', 'npc_nagi', 'npc_baiwei', 'npc_maid_gold']
 
 
 class OwnersHost(unittest.TestCase):

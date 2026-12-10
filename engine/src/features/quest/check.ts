@@ -475,6 +475,8 @@ function startProblems(x: Ctx, raw: unknown): Condition[] {
       break
     case 'door':
       if (raw.text !== undefined && !isText(raw.text)) x.p.push('start.text：要是出門那一幕的字（一句話以上的文字）')
+      // 找你的人（選填；0cn）：接下來時寫正文的對象
+      if (raw.npc !== undefined) npcRef(x, raw.npc, 'start.npc')
       break
     case 'bond':
       if (raw.weight !== undefined && !(isSafeInt(raw.weight) && raw.weight >= 1)) x.p.push('start.weight：要是 1 以上的整數（沒寫是 4）')

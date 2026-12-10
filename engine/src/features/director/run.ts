@@ -200,8 +200,19 @@ function namesOf(k: Pick<Kernel, 'content'>, state: GameState, open: OpenEvent, 
   return { ...tokenNames(k, open.tokens ?? {}, state), ...tokenNames(k, attrs), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
 }
 
+/**
+ * 玩家的內容篩選擋掉這個選項的成人場景嗎（0ch：「公開場合」關掉時，明寫 place_kind: public 的場景選項不出現）。
+ * 問 scene 宣告的掛點 scene.start_block（字串名字、型別這裡自己寫；沒有裝 scene 或沒有人回答就不擋）；判斷在回答的功能（lure 的題材表），導演只管「被擋的選項不列」。
+ */
+function sceneBlocked(k: Pick<Kernel, 'hooks'>, state: GameState, o: OptionDef): boolean {
+  if (!isRecord(o.adult_scene)) return false
+  const run = k.hooks.run as unknown as (name: string, payload: { state: GameState; setup: Record<string, unknown> }) => Array<{ result?: unknown }>
+  return run.call(k.hooks, 'scene.start_block', { state, setup: o.adult_scene as Record<string, unknown> }).some((a) => typeof a.result === 'string' && a.result.trim() !== '')
+}
+
 /** 這個選項現在：看不看得到，看得到的話選不選得了、不能選的原因。 */
 function availability(k: Kernel, state: GameState, o: OptionDef, ids: Record<string, string>): { visible: boolean; reason: string | null } {
+  if (sceneBlocked(k, state, o)) return { visible: false, reason: null }
   if (needOk(k, state, o.need, ids)) return { visible: true, reason: null }
   if (o.show_locked === undefined || o.show_locked === false) return { visible: false, reason: null }
   return { visible: true, reason: typeof o.show_locked === 'string' ? o.show_locked : NOT_YET }

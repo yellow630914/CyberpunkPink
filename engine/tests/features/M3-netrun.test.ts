@@ -510,7 +510,8 @@ describe('遭遇節點（N6）', () => {
   })
 
   it('開戰：origin.ext 有 commission、stage、face 與 net（run、map、node、dc、reinforce），field.trace 等於量表；打贏之後節點是地板、量表等於戰鬥結束時的數字', async () => {
-    const { game: g } = setup({ commission: true })
+    // 四個人：兩個雜兵原樣（0ci 之後內海的遭遇照進網的人數縮減，兩個人只剩一個）
+    const { game: g } = setup({ commission: true, party: 4 })
     launch(g, ACT_FACE, { ...SETUP, defeat_event: 'de_x', employer: 'f_a', encounter: ['minion', 'minion'] })
     commit(g, [{ op: 'meter', kind: 'trace', key: run(g).map, set: 12 }])
     const { foe } = standByFoe(g)
@@ -529,7 +530,7 @@ describe('遭遇節點（N6）', () => {
     expect(net.reinforce).toMatchObject({ t30: { from: 'enemy_pick', rank: 'minion', color: 'white' }, t60: { from: 'enemy_pick', rank: 'elite' } })
     expect(net.locate_rounds).toBe(3)
     expect(Object.values(b.units).filter((u) => u.side === 'foe')).toHaveLength(2)
-    expect(Object.values(b.units).filter((u) => u.side === 'ally').map((u) => u.actor)).toEqual(['pc', 'c1'])
+    expect(Object.values(b.units).filter((u) => u.side === 'ally').map((u) => u.actor)).toEqual(['pc', 'c1', 'c2', 'c3'])
     const out = playOut(g)
     expect(out.outcome).toBe('win')
     const fieldTrace = g.battle!.field.trace as number
@@ -602,7 +603,8 @@ describe('遭遇節點（N6）', () => {
 
   it('encounter: [雜兵, 雜兵, 精英]：加 fx.half 是兩個；加 fx.lace_down 精英變雜兵；fx.minus 再少幾個（至少留一個）；空的 encounter 沒有遭遇', () => {
     const foesOf = (fx: Rec, encounter: string[] = ['minion', 'minion', 'elite']) => {
-      const { game: g } = setup({ commission: true })
+      // 四個人：只看連動的效果（0ci 之後內海的遭遇照進網的人數縮減，那一條在 0ci-net-scale）
+      const { game: g } = setup({ commission: true, party: 4 })
       launch(g, ACT_FACE, { ...SETUP, encounter, fx })
       return Object.values(ext(g).foes.l1!).flatMap((f) => f.foes.map((u) => u.rank))
     }
@@ -621,7 +623,8 @@ describe('遭遇節點（N6）', () => {
   })
 
   it('每一個敵人是一筆 enemy_pick（勢力、等級、位階、seed、color 照 lace、layer）', () => {
-    const { game: g } = setup({ commission: true })
+    // 四個人：兩個原樣（0ci 之後內海的遭遇照進網的人數縮減）
+    const { game: g } = setup({ commission: true, party: 4 })
     launch(g, ACT_FACE, { ...SETUP, lace: 'pink', encounter: ['minion', 'elite'] })
     const foes = Object.values(ext(g).foes.l1!).flatMap((f) => f.foes)
     expect(foes).toHaveLength(2)

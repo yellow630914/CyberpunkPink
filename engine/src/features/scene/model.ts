@@ -1214,6 +1214,32 @@ export function knownAll(k: Pick<Kernel, 'content' | 'stats'>, state: GameState,
 }
 
 /**
+ * 這個人數的所有體位（不管誰會不會；使用者 2026-12-10：體位只在「玩家主動選」時才看玩家會不會）：基本的在前，照內容的順序；
+ * 只扣掉被玩家的內容篩選關掉的（那是玩家自己的設定，不是「會不會」）。NPC 主動換體位、開場、被擺成什麼體位都從這裡挑。
+ */
+export function allPositions(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules'>, people: number): PositionEntry[] {
+  const list = k.content.list<PositionEntry>(POSITION_KIND).filter((p) => p.people === people && !filteredOut(state, [p.tag, ...(p.tags ?? [])]))
+  return [...list.filter((x) => (x.unlocked_by ?? null) === null), ...list.filter((x) => (x.unlocked_by ?? null) !== null)]
+}
+
+/**
+ * 這個人現在換得到的體位（只有玩家主動換才看會不會）：是主角就是他學會的（knownPositions）；不是主角（NPC）不看會不會，是這個人數的全部（allPositions）。
+ * 外殼（shell/ai）給 AI 的合法行動與「他會的體位」要用它（NPC 不再被「會不會」限制）。
+ */
+export function switchablePositions(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: ActorId, people: number, isPc: boolean): PositionEntry[] {
+  return isPc ? knownPositions(k, state, id, people) : allPositions(k, state, people)
+}
+
+/**
+ * 沒有人主動選體位時挑哪一個（開場沒寫起始體位、人數變了自動換、換圈與叫人之後；永遠不會因為「沒人會」而挑不出來）：
+ * 一、全圈都會的（基本的在前，照內容的順序；原本的挑法）；二、主角會的（基本的在前）；三、這個人數的任何一個（基本的在前，照內容的順序）。
+ * 一個這個人數的體位都沒有（資料沒寫，或全被內容篩選關掉）才是 null。
+ */
+export function defaultPosition(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, ids: readonly ActorId[], pc: ActorId): PositionEntry | null {
+  return knownAll(k, state, ids)[0] ?? knownPositions(k, state, pc, ids.length).sort((a, b) => Number((a.unlocked_by ?? null) !== null) - Number((b.unlocked_by ?? null) !== null))[0] ?? allPositions(k, state, ids.length)[0] ?? null
+}
+
+/**
  * 資料寫的起始體位（`adult_scene.start_position`；DATA 第 4 節）對到哪一個：依序對 id、體位名、名字後面接說明（「靠牆；她……」「並躺（……）」）時前面那段名字。
  * 對不上回傳 undefined（呼叫的人退回預設）。只做「對名字」，人數、內容篩選與學過與否由呼叫的人判。
  */
@@ -1227,7 +1253,7 @@ export function startPositionOf<T extends { id: string; name: string }>(list: re
 
 /**
  * 開場用的體位（LEWD_SYSTEM 3.5 節三）：資料寫了起始體位、人數對得上這一圈、玩家的內容篩選沒關掉它，就照資料開，**不要求這一圈的人學過**
- * （學過與否只管之後換得出來的清單；`requires` 是「換過去」的條件，開場不看）。對不上回傳 undefined，呼叫的人改挑第一個全圈都會的基本體位。
+ * （學過與否只管之後換得出來的清單；`requires` 是「換過去」的條件，開場不看）。對不上回傳 undefined，呼叫的人改用 defaultPosition 挑。
  */
 export function openingPositionOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules'>, people: number, wanted: unknown): PositionEntry | undefined {
   const all = k.content.list<PositionEntry>(POSITION_KIND).filter((x) => x.people === people && !filteredOut(state, [x.tag, ...(x.tags ?? [])]))

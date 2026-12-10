@@ -21,6 +21,7 @@ import { installEffects } from './effects'
 import { KIND, OWNER, RULE_KIND, entryProblems, ruleProblems } from './model'
 import type { RogueAiEntry } from './model'
 import { spreadAfter } from './spread'
+import { placeBlock } from './themes'
 import { freeWindow, sceneWindowAnswer } from './window'
 
 export { lurePlan } from './effects'
@@ -44,6 +45,8 @@ export const lureFeature: Feature = {
     // 擴散階段的視窗：自由行動（核心的掛點 action.window）與成人場景（features/scene 宣告的 scene.window，只認名字；M4-core-gaps 第 16 項）
     k.hooks.on('action.window', OWNER, ({ state, input }) => freeWindow(k, state, input))
     const on = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    // 「公開場合」關掉時，明寫 place_kind: public 的成人場景不開、導演也不列那個選項（0ch；features/scene 宣告 scene.start_block）
+    on('scene.start_block', OWNER, (({ state, setup }: { state: GameState; setup: Record<string, unknown> }) => placeBlock(state, setup)) as never)
     on('scene.window', OWNER, (({ state, scene }: { state: GameState; scene: { id: string; step: number } }) => sceneWindowAnswer(k, state, scene)) as never)
   },
 

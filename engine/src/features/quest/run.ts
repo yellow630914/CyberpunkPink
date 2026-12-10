@@ -15,7 +15,7 @@
 
 import type { ActivityEndReturn, AssistPick, AttrId, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ActionBlocked, assistFrom, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -114,6 +114,8 @@ class Run {
   beats: TimelineBeat[] = []
   launch: Launch[] = []
   notes: string[] = []
+  /** 玩家讀到的字（草稿的 narration.story → 寫正文的 <story>；0cn）：任務點、選了的選項、結果的那一句，一行一段 */
+  story: string[] = []
   constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.work = clone(state) }
 
   apply(cs: Change[]): void {
@@ -219,8 +221,11 @@ function openableScene(k: Kernel, state: GameState, l: Loaded, opt: CompiledOpti
  */
 const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): boolean => openableScene(k, state, l, opt)?.when === 'always'
 
-/** 這一點的對象的名字（給摘要用）：任務點掛在人身上的那個人、場景設定列的人（不含主角）、開頭是找人談的那個人；只收查得到名字的，去重、保留順序。 */
-function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string[] {
+/**
+ * 這一點的對象（id）：任務點掛在人身上的那個人、場景設定列的人（不含主角）、開頭是找人談的那個人或出門找你的人（door 的 start.npc）；去重、保留順序。
+ * 摘要的名字（targetNames）與寫正文的「在場的人」（掛點 relate.cast 的回答，questCast；0cn）都照它。還不是角色的固定 NPC 也在（id 就是 NPC 的 id）。
+ */
+export function targetIds(state: GameState, l: { entry: QuestEntry; c: CompiledNode }, opt: CompiledOption | null): string[] {
   const ids: string[] = []
   const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && v !== '$pc' && v !== state.pc && !ids.includes(v)) ids.push(v) }
   const at = l.c.raw.at
@@ -231,7 +236,14 @@ function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
     if (Array.isArray(scene.circles)) for (const c of scene.circles) if (Array.isArray(c)) c.forEach(add)
   }
   const start = l.entry.start
-  if (isRecord(start) && start.kind === 'npc') add(start.npc)
+  // 開頭的人：找人談的那個人、出門堵在門口找你的人（door 的 start.npc，選填；0cn）
+  if (isRecord(start) && (start.kind === 'npc' || start.kind === 'door')) add(start.npc)
+  return ids
+}
+
+/** 這一點的對象的名字（給摘要用）：targetIds 裡查得到名字的，去重、保留順序。 */
+function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string[] {
+  const ids = targetIds(state, l, opt)
   const out: string[] = []
   for (const id of ids) {
     const n = state.actors[id]?.name
@@ -284,6 +296,8 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
   })
   const line = outText ?? (branch !== 'fail' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
+  // 寫正文的 <story>（0cn）：資料寫的結果那一句（含成立的 text_if）；沒寫 text 時是程式組的一句，不算玩家讀的敘事、不放
+  if (outText !== undefined) run.story.push(endSentence(`結果：${outText}`))
   run.beats.push({
     layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
   })
@@ -309,11 +323,14 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
 
 function draft(state: GameState, action: string, result: string, summary: string, run: Run | null, extra: Partial<ReportDraft> = {}): ReportDraft {
   const lines = run ? [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))] : []
+  const story = run ? run.story : []
+  const narration = { ...(lines.length > 0 ? { results: lines } : {}), ...(story.length > 0 ? { story: [...story] } : {}) }
   const d: ReportDraft = {
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: run ? run.beats : [], changes: run ? run.changes : [],
-    outcome: { result, summary: `${summary}${joinSentences(lines)}` },
-    ...(lines.length > 0 ? { narration: { results: lines } } : {}),
+    // 摘要的每一句照 endSentence 收尾再接（0cn：資料的結果句常常沒有句號，「…貼到主角的身邊親密度（小麥）：+4」黏在一起）
+    outcome: { result, summary: joinSentences([summary, ...lines]) },
+    ...(Object.keys(narration).length > 0 ? { narration } : {}),
     ...(run && run.clamps.length > 0 ? { clamps: run.clamps } : {}),
     ...(run && run.launch.length > 0 ? { launch: run.launch, ...(run.launch.some((x) => x.kind === 'scene') ? { adult: true } : {}) } : {}),
     ...extra,
@@ -323,9 +340,37 @@ function draft(state: GameState, action: string, result: string, summary: string
 
 // ---- 這一步現在做得了嗎 ----
 
-/** 任務點的一句話：text 之後接上 text_if 現在成立的段落（0by）；兩者都沒有是程式組的一句。 */
-const nodeText = (k: Kernel, state: GameState, l: Loaded): string =>
-  textWith(k, state, isText(l.c.raw.text) ? (l.c.raw.text as string) : undefined, l.c.text_if) ?? `${titleOfEntry(l.entry)}：${l.c.title}。`
+/** 任務點自己寫的字：text 之後接上 text_if 現在成立的段落（0by）；兩者都沒有是 undefined。 */
+const nodeOwnText = (k: Kernel, state: GameState, l: Pick<Loaded, 'c'>): string | undefined =>
+  textWith(k, state, isText(l.c.raw.text) ? (l.c.raw.text as string) : undefined, l.c.text_if)
+
+/** 任務點的一句話（視窗與開視窗那一拍）：nodeOwnText；兩者都沒有是程式組的一句。 */
+const nodeText = (k: Kernel, state: GameState, l: Loaded): string => nodeOwnText(k, state, l) ?? `${titleOfEntry(l.entry)}：${l.c.title}。`
+
+/** 選項的一句話（視窗的選項）：選項的 text 之後接上 text_if 現在成立的段落（0by）；兩者都沒有是 undefined。 */
+const optionText = (k: Kernel, state: GameState, o: CompiledOption): string | undefined =>
+  textWith(k, state, isText(o.raw.text) ? (o.raw.text as string) : undefined, o.text_if)
+
+/**
+ * 玩家在任務視窗讀到的字（寫正文的 <story>；0cn；dev/adr/0091）：哪一條線的哪一個任務點與它的一段（nodeOwnText；沒寫字只有名字）、
+ * 選了的選項（label 的 $pc 換成主角的名字，加上 optionText）。和視窗用同一組函式、同一刻的狀態（結算之前），所以和玩家讀到的一字不差。
+ * 結果的那一句由 settleNode 接在後面。每一段照 endSentence 收尾。
+ */
+function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, opt: CompiledOption | null): string[] {
+  const head = `任務「${titleOfEntry(l.entry)}」的任務點「${l.c.title}」`
+  const body = nodeOwnText(k, state, l)
+  const out = [body !== undefined ? `${head}：${body}` : head]
+  if (opt) {
+    const t = optionText(k, state, opt)
+    out.push(`你選了「${causeOfOption(state, opt.label) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)
+  }
+  return out.map(endSentence)
+}
+
+/** 一個任務點的 nodeStory（開頭接著開視窗時用，例：找人談的第一個任務點；quest 的 triggers.ts）。線不在進行中、找不到這一點是空的。 */
+export function nodeStoryOf(k: Kernel, state: GameState, quest: string, node: string): string[] {
+  try { return nodeStory(k, state, load(k, state, quest, node), null) } catch (e) { if (e instanceof ActionBlocked) return []; throw e }
+}
 
 /** 任務點在「這裡」列出來時的灰掉原因（allies 沒到齊、玩法沒裝、choice 沒有選得了的選項）；做得了是 null。 */
 function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlySet<string>): string | null {
@@ -405,6 +450,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
   })
   const text = nodeText(k, run.work, l)
   run.beats.unshift({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: OPEN_ACTION, data: { quest, node: nodeId } })
+  run.story.push(...nodeStory(k, run.work, l, null))
   if (story) {
     const done = new Run(k, run.work, true)
     const { ending } = settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success')
@@ -413,7 +459,8 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
     run.clamps.push(...done.clamps)
     run.beats.push(...done.beats)
     run.launch.push(...done.launch)
-    return draft(state, NODE_ACTION, ending ? `success:${ending}` : 'success', `${text}${done.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''}`, run)
+    run.story.push(...done.story)
+    return draft(state, NODE_ACTION, ending ? `success:${ending}` : 'success', joinSentences([text, done.beats.find((b) => b.tag === NODE_TAG)?.text ?? '']), run)
   }
   return draft(state, OPEN_ACTION, 'open', text, run)
 }
@@ -566,12 +613,15 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
 function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, branch: Branch, pre: Change[], beats: TimelineBeat[], head = ''): ReportDraft {
   const run = new Run(k, state, true)
   run.beats.push(...beats)
+  // 玩家在視窗讀到的字（0cn）：照按下去那一刻的狀態，和視窗一樣
+  run.story.push(...nodeStory(k, state, l, opt))
   if (pre.length > 0) run.apply(pre)
   const { ending } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch)
   const text = run.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''
   // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰
-  const what = branch === 'fail' ? `${stepLabel(k, state, l, opt)}。` : opt ? `${opt.label}。` : ''
-  return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, `${head}${what}${text}`, run)
+  const what = branch === 'fail' ? stepLabel(k, state, l, opt) : opt ? causeOfOption(state, opt.label) ?? opt.label : ''
+  // 每一句照 endSentence 收尾再接（0cn：結果句沒有句號時不和後面黏在一起）
+  return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, joinSentences([head, what, text]), run)
 }
 
 function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, team: boolean): ReportDraft {
@@ -596,6 +646,7 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   const hours = questRules(k).retry_hours
   const run = new Run(k, state, true)
   run.beats.push(...beats)
+  run.story.push(...nodeStory(k, state, l, opt))
   run.apply([rng, { op: 'time', minutes: Math.round(hours * 60) }])
   return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。${stepLabel(k, state, l, opt)}，這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
 }
@@ -620,7 +671,8 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
     if (variant && a) a.picked[l.c.id] = variant.id
   })
   const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
-  const text = `${opt ? `${opt.label}。` : ''}${l.c.title}：${verb}。`
+  const text = `${opt ? endSentence(causeOfOption(state, opt.label) ?? opt.label) : ''}${l.c.title}：${verb}。`
+  run.story.push(...nodeStory(k, state, l, opt))
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
   run.launch.push(launch)
   return draft(state, ACT_ACTION, 'launch', text, run)
@@ -710,7 +762,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const team = l.c.allies.length > 0
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
-    const optText = textWith(k, state, isText(o.raw.text) ? (o.raw.text as string) : undefined, o.text_if)
+    const optText = optionText(k, state, o)
     return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, o.action), ...(check ? { check } : {}) }
   })
   const kind = nodeAction(l.c)

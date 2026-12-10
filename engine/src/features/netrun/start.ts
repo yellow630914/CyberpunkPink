@@ -1,9 +1,9 @@
-// L6 功能 netrun：開始一趟（兩種活動共用）。檢查擋下的情況（各一句）→ 照區的規則表組每一層的 spec → 用種子生成 → 開地圖實例 → 放遭遇 → 追蹤度的起點 → 第一筆報告 netrun.enter。
-// 規格：CYBERSPACE 8.1 節（生成的順序、密度表）；dev/adr/0018 第六、九節與 N2、N16、N26、N6；dev/work/M3-netrun.md 要做的第 2 項。
+// L6 功能 netrun：開始一趟（兩種活動共用）。檢查擋下的情況（各一句）→ 照區的規則表組每一層的 spec → 用種子生成 → 開地圖實例 → 放遭遇（靠抽的照進網的人數縮減）→ 追蹤度的起點 → 第一筆報告 netrun.enter。
+// 規格：CYBERSPACE 8.1 節（生成的順序、密度表、遭遇）；ENEMIES 第 13 節（人數縮減）；dev/adr/0018 第六、九節與 N2、N16、N26、N6、0090；dev/work/M3-netrun.md 要做的第 2 項。
 
 import type { Change, GameState, GenPlace, GenResult, GenSpec, Kernel, MarkerDef, Origin, ReportDraft, UnitRef } from '../../core'
 import {
-  ActionBlocked, NET_MAP_KINDS, clone, deriveRng, generateSheet, instanceDef, isRecord, openMap, seedRand, toMinutes,
+  ActionBlocked, NET_MAP_KINDS, clone, deriveRng, encounterPoints, generateSheet, instanceDef, isRecord, openMap, scaleEncounter, seedRand, toMinutes,
 } from '../../core'
 import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind } from './model'
 import type { DigPlan } from './dig'
@@ -242,8 +242,26 @@ export function layerSpec(region: NetRegion, counts: LayerCounts, id: string, na
   }
 }
 
-/** 有幾個位階的點數（ENEMIES 第 13 節）；只有說明用。 */
-export const POINTS: Record<Rank, number> = { minion: 1, elite: 2.5, boss: 5 }
+/** 靠抽的遭遇照人數縮減的加總（縮減之前、之後的個數；縮減之前已經套過連動）。 */
+export interface Drawn {
+  from: number
+  to: number
+}
+
+/**
+ * 一場靠抽的遭遇放誰的位階：先套連動（少一半、少幾個、蕾絲降一級；encounterAfter），再照進網的人數縮減
+ * （ENEMIES 第 13 節、CYBERSPACE 8.1 節；核心的 scaleEncounter，和委託的現實面同一份；預算基準是模板那一組自己的點數）。
+ * squad 沒給（不知道幾個人）不縮。tally 有給就把縮減前後的個數加上去（進網的報告那一句用）。
+ */
+export function drawnRanks(template: readonly Rank[], fx: Pick<Fx, 'half' | 'minus' | 'lace_down'>, squad: number | undefined, tally?: Drawn): Rank[] {
+  const after = encounterAfter(template, fx)
+  const out = squad === undefined ? after : scaleEncounter(after.map((rank) => ({ rank })), encounterPoints(template), squad).foes.map((f) => f.rank)
+  if (tally) {
+    tally.from += after.length
+    tally.to += out.length
+  }
+  return out
+}
 
 export interface Built {
   sheets: GenResult['sheet'][]
@@ -254,6 +272,8 @@ export interface Built {
   refs: UnitRef[]
   /** 目標放在哪（沒有節點的目標 pass、clear 沒有） */
   goalAt?: NonNullable<Goal['at']>
+  /** 靠抽的遭遇照人數縮減前後的個數（BuildOpts.squad 有給才有） */
+  drawn?: Drawn
 }
 
 /** 目標放在第幾層：objective.layer 寫了層的名字就放那一層，沒寫放最後一層（委託的階段只有一層）。 */
@@ -299,6 +319,8 @@ export interface BuildOpts {
   notLast?: boolean
   /** 這一趟有追蹤度（M6-trace-scope）：每一層照 blind_spot_chance 放一個訊號死角 */
   traced?: boolean
+  /** 進網的人數（ENEMIES 第 13 節的縮減；沒給不縮）。巡邏、稽核週的白蕾絲、目標「打倒」的指定敵人不縮 */
+  squad?: number
 }
 
 export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: NetrunRules, seed: number, mapId: string, dig?: DigPlan, refHook?: RefHook, opts: BuildOpts = {}): Built {
@@ -311,6 +333,7 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
   const net = newNet(region, parsed.grade, parsed.faction)
   const refs: UnitRef[] = []
   let goalAt: Built['goalAt']
+  const drawn: Drawn | undefined = opts.squad === undefined ? undefined : { from: 0, to: 0 }
   // 要連到現實的控制節點：每一個一個名字不同的節點
   const taken = new Set<string>([GOAL_NAME, '控制節點'])
   const controlNames = parsed.controls.map((c, n) => {
@@ -375,7 +398,7 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
     foes.forEach(({ m }, j) => {
       const guard = j === 0
       const base = guard ? (parsed.encounter ?? (last ? rules.encounter.boss : rules.encounter.guard)) : rules.encounter.plain
-      const ranks = encounterAfter(base, parsed.fx)
+      const ranks = drawnRanks(base, parsed.fx, opts.squad, drawn)
       const list: UnitRef[] = ranks.map((rank, n) => {
         const ref: UnitRef = {
           from: 'enemy_pick', faction: parsed.faction ?? 'none', grade: parsed.grade, rank, seed: `${seed}/${i}/${m.id}/${n}`,
@@ -412,7 +435,7 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
     }
   })
   if (dig) applyHot(dig, net, seed, mapId, parsed.layers.length)
-  return { sheets, net, results, refs, ...(goalAt ? { goalAt } : {}) }
+  return { sheets, net, results, refs, ...(goalAt ? { goalAt } : {}), ...(drawn ? { drawn } : {}) }
 }
 
 /** 入口放在閘門前一個走得上去的節點（fx.skip、fx.near_core）：沿著保證的路從出口往回找；找不到就是入口。 */
@@ -500,7 +523,9 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   }
   // 這一趟有沒有追蹤度（M6-trace-scope）：委託的內海段、沉船帶、或 setup.traced；其餘的 trace 區這一趟當成沒有
   const traced = tracedOf(kind, origin, isRecord(rawSetup) ? rawSetup : {})
-  const built = plan0 ? buildFixed(k, { plan: plan0, region, kind, parsed, rules, seed, mapId, refHook }) : build(region, kind, genParsed, rules, seed, mapId, plan, refHook, { traced })
+  // 進網的人數（ENEMIES 第 13 節的縮減；委託的內海階段只算 setup.party 那幾個有橋、有甲板的人）
+  const squad = Math.max(1, partyOf(state, parsed.party).length)
+  const built = plan0 ? buildFixed(k, { plan: plan0, region, kind, parsed, rules, seed, mapId, refHook, squad }) : build(region, kind, genParsed, rules, seed, mapId, plan, refHook, { traced, squad })
   // 第一層用的區（固定子網前面接了路線時是路線的區；壓力條照它）
   const firstRegion = plan0?.route ? plan0.route.region : region
   if (plan) {
@@ -578,6 +603,7 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   if (parsed.fx.gate_open) notes.push('閘門不用破解。')
   if (plan && plan.names.length !== parsed.layers.length) notes.push('這座網比一般的多一層。')
   if (sink) notes.push(...sink.lines)
+  if (built.drawn && built.drawn.to < built.drawn.from) notes.push(`隊伍只有 ${squad} 人，網內的守備照人數縮減：${built.drawn.from} 個減成 ${built.drawn.to} 個。`)
   const label = layerLabel(genParsed.layers[0], 0)
   const summary = `你潛進了「${plan0 ? plan0.nm.name : region.name}」：${label}${genParsed.layers.length > 1 ? `（共 ${genParsed.layers.length} 層）` : ''}。${notes.join('')}`
   return [{

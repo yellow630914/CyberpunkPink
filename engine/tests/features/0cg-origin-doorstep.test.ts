@@ -164,7 +164,7 @@ for (const origin of ORIGINS) {
       expect(startLogs(g, line)).toBe(1)
     })
 
-    it('選「現在不管」：這次不記進任務簿，下一次出門再問；接了之後就不問了', () => {
+    it('選「現在不管」：這次不記進任務簿，當天不再問、隔天第一次出門再問（0co）；接了之後就不問了', () => {
       const g = newFormal(origin)
       g.commit(exitDraft(g.k, g.state))
       g.commit(skipIntro(g.k, g.state))
@@ -172,9 +172,15 @@ for (const origin of ORIGINS) {
       expect(introView(g.k, g.state)).toBeNull()
       expect(startBlock(g.k, g.state, line), '略過的線還能開頭').toBeNull()
 
+      // 同一天再出門：不問（0co；細節見 0co-origin-followups）
       g.commit(enterDraft(g.k, g.state))
       g.commit(exitDraft(g.k, g.state))
-      expect(introView(g.k, g.state)?.quest, '第二次出門再問').toBe(line)
+      expect(introView(g.k, g.state), '同一天第二次出門不問').toBeNull()
+      // 隔天第一次出門再問
+      g.commit(enterDraft(g.k, g.state))
+      g.state.time = { ...g.state.time, day: g.state.time.day + 1 }
+      g.commit(exitDraft(g.k, g.state))
+      expect(introView(g.k, g.state)?.quest, '隔天第一次出門再問').toBe(line)
       g.commit(acceptIntro(g.k, g.state))
       expect(orgActive(g)).toEqual([line])
       expect(startLogs(g, line)).toBe(1)

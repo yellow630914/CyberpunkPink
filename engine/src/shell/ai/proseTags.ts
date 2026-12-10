@@ -12,7 +12,7 @@
 
 /** 請求裡用過的標籤名（system 的區塊、user 的段落）。 */
 export const REQUEST_TAGS: readonly string[] = [
-  'results', 'report', 'mode', 'bystanders', 'written', 'direction', 'input', 'text', 'protagonist', 'actor', 'cast', 'people', 'data', 'worldbook',
+  'results', 'report', 'mode', 'bystanders', 'story', 'written', 'direction', 'input', 'text', 'protagonist', 'actor', 'cast', 'people', 'data', 'worldbook',
   'lore', 'place', 'faction', 'person', 'instructions', 'notes', 'previous_error', 'content_limits', 'city', 'style', 'hard_rules', 'adult_scene',
   'adult_style', 'role', 'framework', 'execution', 'negative', 'legal', 'cap',
 ]

@@ -365,7 +365,8 @@ describe('生成：四幕（CYBERSPACE 8.8 節「一趟的結構」「和 8.1 �
     const defs = CURTAIN_DEFAULT_RULES.act_defs
     for (const tier of ['floor', 'box', 'vip'] as const) {
       for (let seed = 1; seed <= 20; seed++) {
-        const g = entered({ seed, tier }, { seed, tier })
+        // 四個人：守閘門的組合看的是模板本身（0ci 之後內海的遭遇照進網的人數縮減，兩個人只剩精英、首領戰只剩首領）
+        const g = entered({ seed, tier, companions: 3 }, { seed, tier })
         const sheets = sheetDefs(g)
         expect(sheets).toHaveLength(4)
         sheets.forEach((sheet, i) => {

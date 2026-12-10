@@ -119,6 +119,8 @@ interface Opts {
   seed?: number
   master?: boolean | number
   cooling?: number
+  /** 隊伍人數（含主角；預設 2）。0ci 之後內海的遭遇照進網的人數縮減，要看模板本身的組合時用 4 */
+  party?: number
 }
 type G = ReturnType<typeof makeGame>['game']
 
@@ -128,8 +130,9 @@ function setup(o: Opts = {}) {
     attrs: { intellect: 14, charm: 14, resolve: 14, reflex: 14 }, skills: { interface: 4, negotiate: 4, stealth: 3 },
     ext: { testdeck: 1, ...(o.cooling ? { cooling: o.cooling } : {}), ...(tier > 0 ? { paths: [{ path: 'netrunner', tier }] } : {}) },
   }
-  const c1 = makeActor({ id: 'c1', name: '同伴1', role: 'companion', attrs: { intellect: 10, charm: 10, resolve: 10, reflex: 10 } as never, skills: { interface: 1, stealth: 1 }, ext: { testdeck: 1 } })
-  return makeGame({ seed: o.seed ?? 5, features: FEATURES, content: [PACK], pc: pc as never, actors: [c1] })
+  const mate = (i: number) => makeActor({ id: `c${i}`, name: `同伴${i}`, role: 'companion', attrs: { intellect: 10, charm: 10, resolve: 10, reflex: 10 } as never, skills: { interface: 1, stealth: 1 }, ext: { testdeck: 1 } })
+  const actors = Array.from({ length: Math.max(1, (o.party ?? 2) - 1) }, (_, i) => mate(i + 1))
+  return makeGame({ seed: o.seed ?? 5, features: FEATURES, content: [PACK], pc: pc as never, actors })
 }
 
 const commit = (g: G, changes: Change[], action = 'netrun.test'): ReturnType<G['commit']> => g.commit({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試' } })
@@ -248,7 +251,8 @@ describe('生成：層數與名字照設施類型，每一層照密度表放東�
 
   it('每層的遭遇 2～3、檔案庫 2～3（密度表 1～2 加自己去挖多一個）、陷阱 1～2、休息點 1、巡邏 1、控制節點照設施；二十個種子；最後一層的最後一場是首領戰的預算', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const { game: g } = setup({ seed })
+      // 四個人：看的是預算本身（0ci 之後內海的遭遇照進網的人數縮減）
+      const { game: g } = setup({ seed, party: 4 })
       dig(g, { facility: 'fac_four', seed })
       const net = ext(g)
       expect(Object.keys(net.graph), `種子 ${seed}`).toHaveLength(4)

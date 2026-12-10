@@ -20,7 +20,7 @@
 // mod 'decay' 沒寫 layer: 'meat' 的算問題（不然內海的戰鬥會算兩次、探索回合又算不到）。
 //
 // 繞圈：if 的條件可能又去讀衍生數值而回到這裡。同一個人正在算的時候再進來，只回傳「不帶 if 的那幾筆」（來源的函式照樣再問一次）；
-// 再繞第二圈（來源的函式自己又讀衍生數值）就什麼都不回。不快取。
+// 再繞第二圈（來源的函式自己又讀衍生數值）就什麼都不回。不快取（例外：呼叫的人用 reuse 包起來的那一段，見 reuse；0cc）。
 
 import type { ActorId, AttrId, GameState, RollPart } from '../types'
 import { ATTR_IDS } from '../types'
@@ -146,11 +146,23 @@ function perAmount(per: PassivePer, state: GameState, actor: ActorId, tracks?: P
   return Number.isFinite(n) ? n : 0
 }
 
+/** reuse 的一層（0cc）：這一份狀態、這個人、開這一層時每個人的計算深度，與在那個深度第一次 of() 的結果。 */
+interface ReuseFrame {
+  state: GameState
+  actor: ActorId
+  /** 開這一層時的深度表（depthKey）：只有深度表和它一樣的 of() 會用、會記 */
+  key: string
+  /** 那個深度第一次 of() 的結果；還沒問過是 null */
+  entries: PassiveEntry[] | null
+}
+
 export class PassiveRegistry {
   private sources: Registered[] = []
   private mods: readonly string[] | null = null
   /** 每個人現在算到第幾層（1：正在算；2：繞了一圈回來又在算） */
   private depth = new Map<ActorId, number>()
+  /** reuse 開著的那幾層（最裡面的在最後） */
+  private reuses: ReuseFrame[] = []
 
   constructor(private probe: Probe, private stats: StatRegistry, private conditions: ConditionRegistry, private time: Pick<StateKernel, 'timeRules'>) {}
 
@@ -187,6 +199,48 @@ export class PassiveRegistry {
     const depth = this.depth.get(actor) ?? 0
     // 第二圈：來源的函式自己又讀衍生數值而繞回來，不再往下算
     if (depth >= 2) return []
+    // reuse 裡同一份狀態、同一個人、深度表和開那一層時一樣：第一次照算並記下，之後回記下的（陣列是新的，元素共用；0cc）
+    const frame = tracks === undefined && this.reuses.length > 0 ? this.frameOf(state, actor) : undefined
+    const hit = frame !== undefined && frame.key === this.depthKey()
+    if (hit && frame.entries) return [...frame.entries]
+    const out = this.compute(state, actor, depth, tracks)
+    if (!hit) return out
+    frame.entries = out
+    return [...out]
+  }
+
+  /**
+   * 在 fn 執行的期間，同一份狀態、同一個人、在「開這一層時的計算深度」問的 of()（不帶 tracks）只算一次（0cc）：第一次算出來的那一份，
+   * 之後同樣深度的呼叫都回它（陣列是新的，元素共用：of() 的呼叫者都只讀）。算的當中繞回來的（深度不一樣）照算、不記。fn 結束就丟掉。
+   * 巢狀的 reuse 各自一層，只看最裡面那一層對得上這份狀態與這個人的。
+   * 給「一段計算裡會在同樣的情況下問好幾次同一個人的被動效果」的地方用：gear 的超重判斷（carry_load 的加減、carry_cap 的基礎讀體格、carry_cap 的加減，
+   * 三次都是 fn 直接叫的 StatRegistry 問的，彼此之間沒有東西改狀態或模組層級的守門）。**呼叫的人要保證 fn 裡那幾次同深度的 of() 情況完全一樣**：
+   * 狀態不會被改（of 與來源都是唯讀的）、各功能模組層級的守門（gear 的 computing、核心 facility.ts 的 depth、tuning 的 echoing）在那幾次呼叫之間
+   * 不會換（它們都在 try／finally 裡開關，回到 fn 這一層時都和進來時一樣）。結果和不用 reuse 完全一樣（tests/features/0cc-move-lag-3）。
+   */
+  reuse<T>(state: GameState, actor: ActorId, fn: () => T): T {
+    this.reuses.push({ state, actor, key: this.depthKey(), entries: null })
+    try {
+      return fn()
+    } finally {
+      this.reuses.pop()
+    }
+  }
+
+  private frameOf(state: GameState, actor: ActorId): ReuseFrame | undefined {
+    for (let i = this.reuses.length - 1; i >= 0; i--) {
+      const f = this.reuses[i]!
+      if (f.state === state && f.actor === actor) return f
+    }
+    return undefined
+  }
+
+  /** 每個人現在的計算深度（照人排好；reuse 比對「情況一樣」用）。 */
+  private depthKey(): string {
+    return [...this.depth].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([id, n]) => `${id}:${n}`).join('|')
+  }
+
+  private compute(state: GameState, actor: ActorId, depth: number, tracks?: PassiveTracks): PassiveEntry[] {
     this.depth.set(actor, depth + 1)
     try {
       const out: PassiveEntry[] = []

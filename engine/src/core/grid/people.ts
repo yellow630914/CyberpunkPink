@@ -8,7 +8,7 @@
 // 全部是純函式：讀狀態，不改狀態。
 
 import type { GameState, MapInstance } from '../types'
-import { clone, readGuard } from '../util/clone'
+import { clone, deepEqual, readGuard } from '../util/clone'
 import { hash32 } from '../util/rng'
 import { isRecord } from '../util/sanitize'
 import type { Sheet } from './model'
@@ -168,6 +168,26 @@ export function gridPeople(k: GridKernel, state: GameState): PersonHere[] {
     }
   }
   return out
+}
+
+/**
+ * 已經算好的 gridPeople（0cc）：同一份狀態有好幾個查詢都要「這張圖上站著誰」（格子圖 gridView、附近的人、店裡誰在顧……）時，
+ * 呼叫的人先算一次 gridPeople，把結果傳給每個查詢，不必每個查詢各排一遍全城的人（每份狀態約佔走一步的引擎時間一半以上）。
+ * **people 一定要是同一份狀態（之後沒有提交、沒有直接改過）的 gridPeople**：狀態換了就要重算。畫面照 0bh 的 byState（每次刷新換一份狀態）做這件事。
+ * 查詢只讀它，不改它（同一份會傳給好幾個查詢）。
+ */
+export interface PeopleOpt {
+  people?: readonly PersonHere[]
+}
+
+/**
+ * 查詢裡拿「這張圖上站著誰」的入口（0cc）：給了 o.people 就用它，沒給就 gridPeople(k, state)。
+ * 嚴格模式下給了也照樣重算一次比對，對不上就丟錯（抓「狀態已經換了還拿舊的」）。結果和直接呼叫 gridPeople 一樣。
+ */
+export function peopleIn(k: GridKernel, state: GameState, o: PeopleOpt = {}): readonly PersonHere[] {
+  if (o.people === undefined) return gridPeople(k, state)
+  if (k.strict && !deepEqual(o.people, gridPeople(k, state))) throw new Error('傳進來的 people 不是這一份狀態的 gridPeople（狀態在那之後換過或被改過：要重算）')
+  return o.people
 }
 
 /**

@@ -9,7 +9,8 @@
 //   狀態  state.ext.quest（model.ts）；旗標 state.flags['story:<名>']、計數器 state.counters['story:<id>']，不在 ext 裡
 //   活動  quest（order 32，M6-quest-run；一個任務點一個視窗）；k.grid.usesOf 回答「任務：<任務點>」；activity.end 結算戰鬥、輿論戰、委託交回的結果
 //   掛鉤  game.new（起始值不是 0 的計數器寫起始值）；save.loaded（孤兒搬到 orphans、計數器重新夾值並出探針警告）；
-//         report.after（run.ts 的 tick：期限、互斥、第一次看到、整條線停住，加上每天 08:00 更新牆報貼文第一次成立的時間；合成一份草稿，沒變就不出報告）
+//         report.after（run.ts 的 tick：期限、互斥、第一次看到、整條線停住，加上每天 08:00 更新牆報貼文第一次成立的時間；合成一份草稿，沒變就不出報告）；
+//         relate.cast（cast.ts：任務的報告草稿這一次的對象；寫正文的 people 與算關係都看，0cn）
 //   開頭  triggers.ts：auto、block、door（出門，0cg）的 report.after（排在 tick 之後；block 的開頭那一幕是 ext.quest.intro、活動 quest 進行中）、回答 npcs.topics 與 director.pool（只認名字與格式）、
 //         k.grid.usesOf（看牆報、敲門）；入口 talkQuest、acceptIntro、skipIntro、acceptPost、knockDoor
 //   警告  check.ts：可達性、讀沒人寫的旗標、寫別條線前綴的旗標、計數器沒人推或沒人讀……（沒有任何任務線時是空的）
@@ -17,6 +18,7 @@
 
 import type { Change, Feature, GameState, Kernel } from '../../core'
 import { ContentError, clone } from '../../core'
+import { questCast } from './cast'
 import { allQuestProblems, questProblems, questWarnings } from './check'
 import { counterFixups, installCounters } from './counters'
 import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
@@ -31,6 +33,7 @@ export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry,
 export { allOf, convertEffect, convertEffects, convertFeed, convertOutcome, convertRequires, EFFECT_ARGS, EFFECT_DEFAULTS, emptyOutcome, requiresHold, requiresWhy } from './convert'
 export type { Outcome } from './convert'
 export { canComplete, compileQuest, questProblems, questWarnings } from './check'
+export { questCast } from './cast'
 export { counterChanges, counterFixups } from './counters'
 export { startBlock, startPlan } from './start'
 export type { StartPlan } from './start'
@@ -120,6 +123,11 @@ export const questFeature: Feature = {
 
     // 期限、互斥、第一次看到、整條線停住、牆報第一次成立的時間：run.ts 的 report.after（installRun）
     installRun(k)
+    // 任務的報告這一次的對象（0cn；dev/adr/0091）：外殼寫正文的 people 與 <bystanders> 的排除、草稿鏈的算關係都問 relate.cast
+    k.hooks.on('relate.cast', OWNER, (q) => {
+      const ids = questCast(k, q.state, q.draft)
+      return ids.length > 0 ? ids : undefined
+    })
     // 傳奇終幕的選版（M6-legend）：撤退與失敗回到入口時把快照裡的 picked 拿掉
     installLegend(k)
     // 七種開頭的觸發（M6-quest-start）：auto、block 的 report.after（排在 tick 之後）、回答 npcs.topics、director.pool、格子的牆報與敲門

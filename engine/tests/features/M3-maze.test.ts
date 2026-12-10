@@ -927,10 +927,11 @@ describe('結算：破關', () => {
   })
 
   it('館主廳的守閘門那一場：新手組與公開組是精英的組合、無差別組是首領戰（沒有另外指定）', () => {
-    const rk = rookie()
+    // 四個人：看的是組合本身（0ci 之後內海的遭遇照進網的人數縮減，兩個人只剩一個精英、首領戰只剩首領；那一條在 0ci-net-scale）
+    const rk = rookie({ party: 4 })
     const guard = (g: G, sheet: string): string[] => Object.values(ext(g).foes[sheet]!).find((f) => f.gate)!.foes.map((f) => String(f.rank))
     expect(guard(rk, 'l3')).toEqual(['elite', 'elite', 'minion'])
-    const un = setup({ ownDeck: true })
+    const un = setup({ ownDeck: true, party: 4 })
     un.commit(enter(un.k, un.state, 'unlimited', { seed: 11 }))
     expect(guard(un, 'l1')).toEqual(['elite', 'elite', 'minion'])
     expect(guard(un, 'l3')).toEqual(['boss', 'minion', 'minion', 'minion'])

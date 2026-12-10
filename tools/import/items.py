@@ -2043,6 +2043,8 @@ def main(argv=None) -> int:
     apply_stock(c, results, a.out, batch)   # IMP-43：設計圖的原廠組合 stock（要在設計圖與零件都過欄位表之後）
     import blueprint_extra   # IMP-45：型係數 price_mult 與建角買得到的限制 available
     blueprint_extra.apply(results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
+    import blueprint_desc   # 0cz：設計圖的說明 desc（ITEMS 3.6 節）
+    blueprint_desc.apply(c, txt, results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
     for kind in KINDS:
         r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)

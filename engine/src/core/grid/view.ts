@@ -5,8 +5,8 @@ import type { GameState, MarkerDef } from '../types'
 import type { GridDir } from './model'
 import { GRID_DIRS } from './model'
 import { passBlock } from './pass'
-import type { PersonHere } from './people'
-import { gridPeople } from './people'
+import type { PeopleOpt, PersonHere } from './people'
+import { peopleIn } from './people'
 import type { GridKernel, GridUse } from './registry'
 import { gridHere, sightHere } from './walk'
 
@@ -33,15 +33,18 @@ export interface GridView {
   people: Array<Pick<PersonHere, 'id' | 'name' | 'at' | 'role' | 'by' | 'dist' | 'near'>>
 }
 
-/** 給畫面的：現在這一張圖看過的格子、站的位置、這一格能做的事、四個方向能不能走、看得到的人。 */
-export function gridView(k: GridKernel, state: GameState): GridView | null {
+/**
+ * 給畫面的：現在這一張圖看過的格子、站的位置、這一格能做的事、四個方向能不能走、看得到的人。
+ * o.people：同一份狀態已經算好的 gridPeople（0cc；見 PeopleOpt），沒給就自己算；結果一樣。
+ */
+export function gridView(k: GridKernel, state: GameState, o: PeopleOpt = {}): GridView | null {
   const here = gridHere(k, state)
   if (!here) return null
   const { sheet, at, sheetState } = here
   const marker = sheet.markerAt(at.x, at.y) ?? null
   const cells = Array.from({ length: sheet.h }, (_, y) => Array.from({ length: sheet.w }, (_, x) => (sheetState.seen[y]?.[x] === '1' ? sheet.kindAt(x, y) : null)))
   const zone = sheet.zoneAt(at.x, at.y)
-  const people = gridPeople(k, state).filter((p) => p.seen).map((p) => ({ id: p.id, name: p.name, at: [p.at[0], p.at[1]] as [number, number], ...(p.role ? { role: p.role } : {}), by: p.by, dist: p.dist, near: p.near }))
+  const people = peopleIn(k, state, o).filter((p) => p.seen).map((p) => ({ id: p.id, name: p.name, at: [p.at[0], p.at[1]] as [number, number], ...(p.role ? { role: p.role } : {}), by: p.by, dist: p.dist, near: p.near }))
   return {
     map: at.map, sheet: at.sheet, name: sheet.def.name, kind: here.map.kind, size: [sheet.w, sheet.h], at: [at.x, at.y], sight: sightHere(k, here), cells,
     here: { marker, uses: marker ? k.grid.listUses(here, marker) : [], ...(zone ? { zone } : {}) },

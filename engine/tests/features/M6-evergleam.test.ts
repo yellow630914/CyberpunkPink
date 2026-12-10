@@ -177,7 +177,8 @@ const PLAN: { sink: number[]; got: number[] } = { sink: [], got: [] }
 const COMBAT: Feature = {
   id: 'evergleam_test_combat',
   install(k) {
-    k.battle.loadout('evergleam_test_combat', (_s, _a, mode) => (mode === 'net' ? { weapons: [WEAK.on ? netWeapon(1, 1) : netWeapon(90, 60)] } : undefined))
+    // WEAK 的武器打不中（命中 −50）：內海的遭遇照人數縮減之後（0ci），兩個人只對上一個雜兵，命中 1 的武器慢慢磨也打得贏
+    k.battle.loadout('evergleam_test_combat', (_s, _a, mode) => (mode === 'net' ? { weapons: [WEAK.on ? netWeapon(-50, 1) : netWeapon(90, 60)] } : undefined))
     k.battle.action({
       id: 'test.net.sink', owner: 'evergleam_test_combat', name: '加沉溺', desc: '加沉溺', group: 'system', icon: 'flee', modes: ['net'], target: 'none', order: 9, cost: () => ({ ap: 0 }),
       run: ((run: { gainSink(u: unknown, n: number): number }, u: { actor?: string }) => {
@@ -1265,7 +1266,8 @@ describe('原點：推薦、接待員、沉積掉兩次、打贏散場', () => {
   })
 
   it('原點：沒有出口鈴；守閘門的接待員與每個人的推薦；打贏接待員這一趟就收掉（散場）、沉積給兩次以上；不用拔線', async () => {
-    const g = rigIn(TAGGED)
+    // 三個人（0ci：內海的遭遇照人數縮減；兩個人的首領戰只剩接待員，看不到推薦。三個人留接待員加一個，推薦給同伴 1）
+    const g = rigIn({ ...TAGGED, party: 3 })
     await reach(g, 4)
     expect(evergleamView(g.k, g.state)).toMatchObject({ layer: 4, layerName: '原點', zone: null, bell: false })
     expect(marks(g, 'b')).toHaveLength(0)
