@@ -61,7 +61,8 @@ export function registerFixerAi(k: Kernel): void {
       const id = take?.job?.id
       if (typeof id !== 'string') return null
       const job = jobsOf(state).find((j) => j.id === id)
-      if (!job || job.status !== 'active') return null
+      // 做完、失敗的委託照寫（這份報告是接案那一刻的開場，紀錄還在；0bz：副本失敗不該讓它被丟掉）；放棄的（job 不在了）不寫
+      if (!job) return null
       return { 中間人: fixerName(k, job.fixer), 委託: job.title, 簡報: job.brief }
     },
   }))

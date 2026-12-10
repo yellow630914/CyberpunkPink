@@ -4216,3 +4216,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `tools/import/tests/test_player_text.py`。
 
 | 2867 | **任務點的 `text` 不因搬設計內容而變空**：被 0bl 搬空的點補寫玩家敘事（寫在設計書，轉換器不搬）；流竄 AI 起源節點只搬代號、場景描寫留在 `text`；【退化…】註記整段在 `design_note`，`text` 不含「【退化」 | DATA.md 任務節點欄位；決策紀錄 2026-12-10 | 之後（工具測試 tools/import/tests/test_player_text.py） |
+
+## 0bz（委託失敗收副本時只取消被收回的正文；dev/work/0bz-commission-defeat-loop.md；不變式 2868）
+
+測試在 `engine/tests/shell/0bz-commission-fail-ai.test.ts`。
+
+| 2868 | **帶 rewind 的提交（委託失敗收副本）之後，背景補字只取消報告真的被這次 rewind 收回的請求**；入口之前、仍保留的報告（例如中間人的 commission_pitch）照常寫完寫回；提交不等 AI、玩家不多等；重來這場戰鬥、回退、讀檔、開新局、關 AI 仍整批取消 | ADR 0027；SERIES 第 6 節；決策紀錄 2026-12-09（等 AI 先回主畫面） | `tests/shell/0bz-commission-fail-ai.test.ts` |

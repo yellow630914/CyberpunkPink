@@ -10,6 +10,7 @@
 //   前後把狀態裡所有的數字與布林攤平比對（numericDiff），除了流水號與這一份報告自己，一個都不能變；變了整份丟掉、狀態不動、探針記 <prefix>.reject。
 // - apply 回 []（沒有東西要寫）就直接丟掉（探針 <prefix>.drop，reason empty），不提交空報告。
 // - 回退、讀檔、開新局、關掉 AI 時還在跑的被取消、排著的與留著的丟掉（drop）。
+// - 報告帶 rewind（委託失敗、撤退）做完之後只取消「報告被這次 rewind 收回」的（dropRetracted：alive 回 false 的）；入口之前的報告照常寫完寫回（0bz）。
 // 探針的事件與欄位照以前的文字槽：<prefix>.skip、<prefix>.drop、<prefix>.reject、<prefix>.fill，資料是 { <key>: id, ref, reason, ... }。
 
 import type { GameState, Report, ReportDraft, TokenTally } from '../core/types'
@@ -126,7 +127,8 @@ export interface FillRef {
 export class Filler<D extends { id: string }> {
   /** 每次 drop 加一：舊的任務回來時發現換了世代就丟掉 */
   private epoch = 0
-  private aborts = new Set<AbortController>()
+  /** 在跑的任務：取消用的 controller、哪一格、這一格被 dropRetracted 作廢了沒（回退之後那一份不在了） */
+  private aborts = new Map<AbortController, { def: D; ref: string; dead: boolean }>()
   private running = new Set<string>()
   private queued = new Map<string, FillRef>()
   private held: Held<D>[] = []
@@ -178,11 +180,33 @@ export class Filler<D extends { id: string }> {
   /** 回退、讀檔、開新局、關掉 AI：還在跑的取消、排著的與留著的丟掉。 */
   drop(): void {
     this.epoch++
-    for (const ac of this.aborts) ac.abort()
+    for (const ac of this.aborts.keys()) ac.abort()
     this.aborts.clear()
     this.queued.clear()
     for (const h of this.held) if (h.track) tell(() => h.track!.end({ status: 'cancelled' }))
     this.held = []
+  }
+
+  /**
+   * 報告帶的 rewind 做完之後（狀態已經回到快照）：只取消「那一格已經不在了」的（被這次 rewind 收回的報告；alive 回 false），
+   * 還在的（入口之前的報告，例：commission_pitch）照常寫完、寫回去。在跑的取消、排著的與留著的不在了就丟掉，其餘不動（世代不變）。
+   * 被收回的報告照 dev/adr/0027 不寫，它們的請求照樣取消；被取消的不記用量（和 drop 一樣）。
+   */
+  dropRetracted(): void {
+    for (const [ac, job] of this.aborts) {
+      if (job.dead || this.alive(job.def, job.ref)) continue
+      job.dead = true
+      ac.abort()
+    }
+    for (const [key, t] of [...this.queued]) {
+      const def = this.kind.def(this.host.k, t.id)
+      if (!def || !this.alive(def, t.ref)) this.queued.delete(key)
+    }
+    this.held = this.held.filter((h) => {
+      if (this.alive(h.def, h.ref)) return true
+      if (h.track) tell(() => h.track!.end({ status: 'cancelled' }))
+      return false
+    })
   }
 
   /** 最新一條鏈不跑了：把留著的結果套上去（Game 在每次通知畫面時呼叫）。 */
@@ -223,7 +247,8 @@ export class Filler<D extends { id: string }> {
     if (!task) throw new Error(`沒有註冊 ${job.task} 這個 AI 任務`)
     const ac = new AbortController()
     const epoch = this.epoch
-    this.aborts.add(ac)
+    const mine = { def, ref, dead: false }
+    this.aborts.set(ac, mine)
     this.running.add(key)
     // 即時追蹤（散文槽；M7-live-text）：串流進來的正文與思考交給 Game
     let track: FillTrack | undefined
@@ -237,7 +262,7 @@ export class Filler<D extends { id: string }> {
         const thinking = this.kind.live?.(def) ? out.thinking : undefined
         const th = thinking !== undefined ? { thinking } : {}
         const usage = usageOfAttempts(out.attempts) ?? undefined
-        if (epoch !== this.epoch) {
+        if (epoch !== this.epoch || mine.dead) {
           if (track) tell(() => track!.end({ status: 'cancelled', ...th }))
           return void this.probe('drop', this.tag(def.id, ref, { reason: 'stale' satisfies FillSkip }))
         }
@@ -257,7 +282,7 @@ export class Filler<D extends { id: string }> {
         this.running.delete(key)
         // 跑的時候又來了一份報告的代辦：跑完再跑一次（在這個任務結束之前就排好，idle 才等得到）
         const next = this.queued.get(key)
-        if (next && epoch === this.epoch) {
+        if (next && epoch === this.epoch && !mine.dead) {
           this.queued.delete(key)
           this.start(key, def, next.ref)
         }
