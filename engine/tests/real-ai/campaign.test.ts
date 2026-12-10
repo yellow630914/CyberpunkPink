@@ -458,11 +458,12 @@ for (const origin of ORIGINS) {
         if (step % 50 === 0) {
           writeReport(step)
           const h0 = stateHash(g.state)
+          const before = JSON.parse(JSON.stringify(g.state))
           const text = g.save()
           if (leaks(text)) content.push('【金鑰】存檔裡有金鑰')
           const why = g.load(text)
           saves++
-          if (why || stateHash(g.state) !== h0) content.push(`【存讀】第 ${step} 步存讀之後${why ? `讀不進來：${why}` : '雜湊不同'}`)
+          if (why || stateHash(g.state) !== h0) content.push(`【存讀】第 ${step} 步存讀之後${why ? `讀不進來：${why}` : `雜湊不同：${stateDiff(before, JSON.parse(JSON.stringify(g.state))).slice(0, 8).join('；')}`}`)
         }
       }
 
@@ -470,4 +471,15 @@ for (const origin of ORIGINS) {
       expect(fails, `斷了 ${fails} 步`).toBeLessThan(STEPS / 5)
     }, 4 * 60 * 60 * 1000)
   })
+}
+
+/** 兩份狀態不同的路徑（存讀檢查用；只列前幾條）。 */
+function stateDiff(a: unknown, b: unknown, path = '', out: string[] = []): string[] {
+  if (out.length >= 20) return out
+  if (a === b) return out
+  const ao = a && typeof a === 'object', bo = b && typeof b === 'object'
+  if (!ao || !bo) { out.push(`${path || '(根)'}：${JSON.stringify(a)?.slice(0, 80)} → ${JSON.stringify(b)?.slice(0, 80)}`); return out }
+  const keys = new Set([...Object.keys(a as object), ...Object.keys(b as object)])
+  for (const k of keys) stateDiff((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], path ? `${path}.${k}` : k, out)
+  return out
 }
