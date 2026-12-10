@@ -1,6 +1,6 @@
 # 0s 內海 deep 帳本
 
-自動產生（tests/real-ai；2026-12-10T02:26:49.659Z）。金額照 tests/real-ai/kit.ts 的價目表估。
+自動產生（tests/real-ai；2026-12-10T02:28:19.471Z）。金額照 tests/real-ai/kit.ts 的價目表估。
 
 ## 合計
 
@@ -21,6 +21,13 @@
 ## 觀察
 
 - 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
-- ［海域 sea_6（深度 2，海況 calm）：第 1 層］被擋下或出錯：走不到 9,1：眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。
-- 第 1 趟第 2 個海域沒走到三選一（pending=-）
-- 第 1 趟收尾時深海的一趟還沒結束（走到一半）
+- 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
+- 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
+- ［海域 sea_8（深度 4，海況 neap）：第 1 層］被擋下或出錯：路上的戰鬥沒有贏（lose）
+- 第 1 趟第 4 個海域沒走到三選一（pending=-）
+- 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
+- 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
+- 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
+- 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
+- ［海域 sea_2（深度 1，海況 other_diver）：第 1 層］被擋下或出錯：這一層的戰鬥沒有贏（lose）
+- 第 3 趟第 1 個海域沒走到三選一（pending=-）
