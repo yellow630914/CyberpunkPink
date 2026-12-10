@@ -1,8 +1,8 @@
 # 0s 0cg 重驗：出身線堵在家門口
 
-自動產生（tests/real-ai/origin-door.test.ts；2026-12-10T06:21:09.691Z）。單數出身（hive、nomad、oldport、under）選「接下來」，其餘選「現在不管」。
+自動產生（tests/real-ai/origin-door.test.ts；2026-12-10T08:55:13.572Z）。單數出身（hive、nomad、oldport、under）選「接下來」，其餘選「現在不管」。
 
-- AI：21 次呼叫、約 US$0.013、錯誤 0、拒絕 0
+- AI：20 次呼叫、約 US$0.012、錯誤 0、拒絕 0
 
 ## 問題
 
