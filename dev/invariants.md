@@ -4222,3 +4222,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bz-commission-fail-ai.test.ts`。
 
 | 2868 | **帶 rewind 的提交（委託失敗收副本）之後，背景補字只取消報告真的被這次 rewind 收回的請求**；入口之前、仍保留的報告（例如中間人的 commission_pitch）照常寫完寫回；提交不等 AI、玩家不多等；重來這場戰鬥、回退、讀檔、開新局、關 AI 仍整批取消 | ADR 0027；SERIES 第 6 節；決策紀錄 2026-12-09（等 AI 先回主畫面） | `tests/shell/0bz-commission-fail-ai.test.ts` |
+
+## 0cd（裝備詳細資訊補齊；dev/work/0cd-item-info-2.md；不變式 2869）
+
+測試在 `ui/tests/fix/0cd-item-info-2.test.ts`。
+
+| 2869 | **列出義體、裝備、武器、道具的畫面都掛同一個 ItemInfo 詳情**（診所拆下／換零件／修理／授權鎖、內海分頁、名冊與夥伴穿著、組裝、家園箱子、送禮、建角已有）；橋的容量數字讀引擎（`BridgeCapacity`），UI 不算；零件的晶片與軟體多列資料上寫的容量與配分 | ADR 0027；docs/art/UI.md ItemInfo 段 | `ui/tests/fix/0cd-item-info-2.test.ts` |

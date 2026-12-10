@@ -2,6 +2,7 @@
 import { brandName } from '../../lib/displayName'
 import { computed } from 'vue'
 import ItemSlot from '../../components/ItemSlot.vue'
+import ItemInfo from '../../components/ItemInfo.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { MATERIAL_NAME, STATE_NAME, gradeOf, partIcon, statLines } from '../../lib/craftView'
@@ -34,11 +35,15 @@ function click(r: (typeof rows.value)[number]) {
 <template>
   <div class="plist">
     <div v-if="!rows.length && !(stock && stock.length)" class="empty-note" data-no-parts>{{ empty ?? '背包裡沒有零件。' }}</div>
-    <button v-for="s in stock ?? []" :key="'stock:' + s.key" type="button" class="lrow pr" :class="{ on: used(s.key) > 0 }" :data-part-key="s.key" data-stock-part @click="emit('pick', s.key)">
+    <template v-for="s in stock ?? []" :key="'stock:' + s.key">
+    <button type="button" class="lrow pr" :class="{ on: used(s.key) > 0 }" :data-part-key="s.key" data-stock-part @click="emit('pick', s.key)">
       <span class="grow"><b>{{ s.name }}<template v-if="s.qty > 1"> ×{{ s.qty }}</template></b><small data-stock-label>{{ s.label }}</small></span>
       <span v-if="used(s.key) > 0" class="tag hot">已放{{ used(s.key) > 1 ? ` ×${used(s.key)}` : '' }}</span>
     </button>
-    <button v-for="r in rows" :key="r.key" type="button" class="lrow pr" :class="{ on: used(r.key) > 0, 'is-unavailable': !r.ok }" :aria-disabled="r.ok ? undefined : 'true'" :title="r.ok ? undefined : r.problems.join('')" :data-part-key="r.key" :data-ok="r.ok ? '1' : '0'" @click="click(r)">
+    <ItemInfo :id="s.id" fold data-part-info />
+    </template>
+    <template v-for="r in rows" :key="r.key">
+    <button type="button" class="lrow pr" :class="{ on: used(r.key) > 0, 'is-unavailable': !r.ok }" :aria-disabled="r.ok ? undefined : 'true'" :title="r.ok ? undefined : r.problems.join('')" :data-part-key="r.key" :data-ok="r.ok ? '1' : '0'" @click="click(r)">
       <ItemSlot :item="{ id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.part.type) }" size="sm" :qty="r.stack.qty > 1 ? r.stack.qty : undefined" inert />
       <span class="grow">
         <b :style="{ color: `var(--g${gradeOf(r.part.grade)})` }">{{ r.part.name }}</b>
@@ -49,6 +54,8 @@ function click(r: (typeof rows.value)[number]) {
       </span>
       <span v-if="used(r.key) > 0" class="tag hot">已放{{ used(r.key) > 1 ? ` ×${used(r.key)}` : '' }}</span>
     </button>
+    <ItemInfo :id="r.part.id" :part="r.part" fold data-part-info />
+    </template>
   </div>
 </template>
 

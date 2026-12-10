@@ -5,6 +5,7 @@ import GradeBadge from '../../components/GradeBadge.vue'
 import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
 import AvatarEditor from '../../components/scene/AvatarEditor.vue'
+import ItemInfo from '../../components/ItemInfo.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { dyeOfColors } from '../../lib/craftView'
@@ -104,6 +105,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           <div class="k" data-deck-source :data-source="deck.source">{{ deck.source === 'rental' ? '租來的甲板' : deck.source === 'borrowed' ? '借來的甲板' : '腦的甲板' }}</div>
           <h3 :style="{ color: `var(--g${deck.grade})` }">{{ deck.name }}</h3>
           <div class="chips"><GradeBadge :grade="grade(deck.grade)" /><span class="tag">構裝槽 {{ deck.slotsTotal }}</span><span class="tag">防火牆 {{ deck.firewall }}</span></div>
+          <ItemInfo :id="deck.deck!" fold data-deck-info />
           <p v-if="borrowed" class="t-fine warn-t" data-borrowed>{{ borrowed.fromName }}帶你潛，這幾槽是借來的：不能自己換，也不能帶腳本與快駭程式。要請{{ borrowed.fromName }}收回去。</p>
         </div>
       </div>
@@ -113,7 +115,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
         <div class="list">
           <div v-for="d in view.decks.filter((x) => !x.current)" :key="d.uid" class="row">
             <span class="ic"><ItemSlot :item="deckSlot(d)" size="sm" inert /></span>
-            <span class="nm">{{ d.name }}<small>{{ d.grade }} 級・槽 {{ d.slots }}・防火牆 {{ d.firewall }}</small></span>
+            <span class="nm">{{ d.name }}<small>{{ d.grade }} 級・槽 {{ d.slots }}・防火牆 {{ d.firewall }}</small><ItemInfo :id="d.item" fold data-bagdeck-info /></span>
             <ReasonButton sm :pri="!reasonOf(d.block)" :reason="reasonOf(d.block)" @go="say(eng.deck.equip(d.uid), '換好甲板了。')">裝上</ReasonButton>
           </div>
         </div>
@@ -131,6 +133,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
         <template v-if="selPiece">
           <div class="kv"><span>{{ selPiece.piece.name }}</span><b><GradeBadge :grade="grade(selPiece.piece.grade)" /></b></div>
           <div v-for="l in constructLines(selEntry)" :key="l[0]" class="kv"><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
+          <ItemInfo :id="selPiece.piece.id" fold data-construct-info />
           <p v-if="selPiece.note" class="warn-t note" data-testid="over-note">{{ selPiece.note }}</p>
           <div class="go"><ReasonButton sm :reason="removeWhy(selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
         </template>
@@ -140,7 +143,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           <div class="list">
             <div v-for="c in view?.candidates" :key="c.item" class="row" :class="{ 'is-unavailable': !!reasonOf(c.block) }" :data-cand="c.item">
               <span class="ic"><ItemSlot :item="pieceSlot(c.piece)" size="sm" inert /></span>
-              <span class="nm">{{ c.piece.name }}<small>{{ candidateLine(c) }}</small><small v-if="c.block" class="why">{{ c.block }}</small></span>
+              <span class="nm">{{ c.piece.name }}<small>{{ candidateLine(c) }}</small><small v-if="c.block" class="why">{{ c.block }}</small><ItemInfo :id="c.item" fold data-cand-info /></span>
               <ReasonButton sm :pri="!reasonOf(c.block)" :reason="reasonOf(c.block)" @go="install(c.item)">裝上</ReasonButton>
             </div>
           </div>
@@ -173,7 +176,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <div v-if="!scriptRows.length" class="empty-note">背包裡沒有腳本。</div>
       <div class="list" data-testid="scripts">
         <div v-for="s in scriptRows" :key="s.item" class="row two">
-          <span class="nm">{{ s.name }}<small>背包 {{ s.have }}・帶著 {{ s.now }}</small></span>
+          <span class="nm">{{ s.name }}<small>背包 {{ s.have }}・帶著 {{ s.now }}</small><ItemInfo :id="s.item" fold data-script-info /></span>
           <span class="step">
             <ReasonButton sm :reason="reasonOf(s.minusWhy)" @go="bump(s.item, -1)">−</ReasonButton>
             <ReasonButton sm :reason="reasonOf(s.plusWhy)" @go="bump(s.item, 1)">＋</ReasonButton>
@@ -186,6 +189,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <div class="cgrid" data-testid="skins">
         <ItemSlot v-for="s in skins" :key="s.item" :item="skinSlot(s)" slot-icon="ic-skin" show-name :selected="s.worn" :label="s.worn ? '穿著' : undefined" :dye="dyeOfColors(eng.dye.colorsOf(s.item))" :unavailable="s.worn ? null : s.block" @select="s.worn ? null : say(eng.deck.skin(s.item), '換好 SKIN 了。')" />
       </div>
+      <ItemInfo v-for="s in skins" :id="s.item" :key="`si-${s.item}`" fold :label="`${s.name}・詳細`" data-skin-info />
       <div class="go left"><ReasonButton sm :reason="worn ? null : '沒有穿著的 SKIN。'" data-open-dye @go="ui.open('dye', { uid: worn!.item, where: 'net', place: '化身編輯' })">染 SKIN 的顏色</ReasonButton></div>
     </div>
     <AvatarEditor />

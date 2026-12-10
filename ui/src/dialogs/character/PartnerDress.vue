@@ -5,6 +5,8 @@ import ReasonButton from '../../components/ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { slotName } from '../../lib/gearView'
+import { infoIdOf } from '../../lib/itemInfo'
+import ItemInfo from '../../components/ItemInfo.vue'
 
 /**
  * 夥伴的換、脫、染（M6-fix-ui 己 12；UI.md 3.9 節關係詳情的穿著區）：這個人身上每一格穿著什麼，脫下、從背包換上、染色。
@@ -45,6 +47,7 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
       <ReasonButton v-if="s.item" sm :reason="eng.gear.unequipBlock(s.slot, actor)" data-pd-takeoff @go="takeOff(s.item!, s.name)">脫下</ReasonButton>
       <ReasonButton v-if="s.item" sm :reason="s.locked ? s.reason : dyeBlock(s.item)" data-pd-dye @go="ui.open('dye', { uid: s.item, actor, label: s.name ?? undefined })">染色</ReasonButton>
       <small v-if="s.locked" class="blocking" data-pd-lock>{{ s.reason }}</small>
+      <ItemInfo v-if="s.item" class="pinfo" :id="infoIdOf(eng.gear.inventory(), s.item)" fold data-pd-info />
     </div>
     <div class="put">
       <select v-model="pick" class="inp" aria-label="從背包換上" data-pd-pick>
@@ -59,6 +62,7 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
 <style scoped>
 .pdress { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-3); }
 .prow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); }
+.pinfo { flex-basis: 100%; }
 .sn { color: var(--ink-3); min-width: 3em; }
 .put { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 </style>

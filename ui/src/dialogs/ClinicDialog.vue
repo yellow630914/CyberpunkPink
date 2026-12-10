@@ -214,6 +214,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
         <section class="stack">
           <QuoteCard v-if="rmUid" :title="`拆下${rmPiece?.name ?? ''}`" :rows="rmQ ? removeRows(rmQ, skillName) : []" :reason="rmReason" action="拆下" data-remove @go="remove" />
           <p v-else class="empty-note">選一件，這裡會寫出報價。</p>
+          <ItemInfo v-if="rmPiece" :id="rmPiece.bp" data-remove-info />
         </section>
       </div>
 
@@ -240,6 +241,8 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
         <section class="stack">
           <QuoteCard v-if="mdUid" title="換零件的報價" :rows="mdQ ? modifyRows(mdQ, skillName) : []" :reason="mdReason" action="動手術" data-modify @go="modify" />
           <p v-else class="empty-note">先選一件義體。</p>
+          <ItemInfo v-if="mdPiece" :id="mdPiece.bp" fold label="這一件的詳細性能與功用" data-modify-info />
+          <ItemInfo v-if="mdPart" :id="mdPart" fold label="選的零件的詳細" data-modify-part-info />
         </section>
       </div>
 
@@ -252,6 +255,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.partName }}・{{ statusText(p) }}</small></span>
           </button>
           <QuoteCard v-if="rpUid" title="修理的報價" :rows="rpQ ? repairRows(rpQ, skillName) : []" :reason="rpReason" action="修理" data-repair @go="repair" />
+          <ItemInfo v-if="rpUid && broken.find((x) => x.uid === rpUid)" :id="broken.find((x) => x.uid === rpUid)!.bp" data-repair-info />
         </section>
         <section class="panel cut pad stack">
           <p class="h">授權鎖<Hint>訂閱沒付就鎖住；補繳付清才解開，或破解（失敗會惹勢力生氣）。契約的鎖還要看持約人。</Hint></p>
@@ -260,6 +264,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
             <span class="grow"><b>{{ l.name }}</b><small>{{ l.kind === 'subscription' ? '訂閱' : l.kind === 'contract' ? '契約' : '鎖' }}<template v-if="l.holder">・{{ holderName(l.holder) }}</template>・每週 {{ l.weekly }}<template v-if="l.owed > 0">・欠 {{ l.owed }}</template>・{{ l.locked ? '鎖住了' : '沒鎖住' }}<template v-if="l.until !== undefined">・有期限</template></small></span>
           </button>
           <template v-if="lk">
+            <ItemInfo :id="lk.bp" fold label="這一件的詳細性能與功用" data-lock-info />
             <div class="kv"><span>欠的</span><b><MoneyTag kind="acc" :amount="lk.owed" :size="12" /></b></div>
             <div class="go left"><ReasonButton sm :reason="payReason" data-act="pay" @go="pay">補繳</ReasonButton></div>
             <QuoteCard title="破解的報價" :rows="crackQ ? crackRows(crackQ, holderName) : []" :reason="crackReason" action="破解" data-crack @go="crack" />

@@ -14,6 +14,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { AFFINITY_NAME, DEGREE_LABEL, KIND_NAME, MATERIAL_NAME, POOL_NAME, QUALITY_NAME, bpIcon, gradeOf, minutesText, partIcon, partsArg, pct, removePick, statLines, statName, togglePick, weightText } from '../../lib/craftView'
 import { legalName } from '../../lib/gearView'
+import ItemInfo from '../../components/ItemInfo.vue'
 import type { AssembleOpts } from '@engine/src/features/craft'
 
 /**
@@ -129,6 +130,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
               <div class="chips"><GradeBadge :grade="gradeOf(preview.blueprint.grade)" /><span class="tag">零件上限同級，高一級算超規</span></div>
             </div>
           </div>
+          <ItemInfo :id="preview.blueprint.id" fold label="這張設計圖的原廠詳細性能" data-bp-info />
           <div v-for="s in preview.slots" :key="s.type" class="slotbox" :class="{ on: s.type === slotType, bad: s.picked.some((p) => p.problems.length) || s.missing > 0 }" :data-slot="s.type">
             <button type="button" class="slotrow" @click="pickSlot(s.type)">
               <span class="req" :class="{ opt: !s.required }">{{ s.required ? '必要' : '選配' }}</span>

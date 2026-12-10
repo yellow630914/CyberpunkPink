@@ -7,6 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
+import WornInfo from '../components/WornInfo.vue'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -31,6 +32,8 @@ const awayRows = computed(() => new Map(e.away.view().rows.map((r) => [r.who, r]
 const outCount = computed(() => e.away.view().rows.filter((r) => r.out).length)
 const shown = computed(() => members.value.filter((m) => filter.value === '全部' || (filter.value === '有空' ? m.busy.length === 0 : filter.value === '在派工' ? !!awayRows.value.get(m.id)?.out : filter.value === '出場費' ? m.payAmount !== null : m.payAmount === null)))
 const menuFor = ref<string | null>(null)
+/** 展開「身上的穿著」的成員（詳情才去問引擎） */
+const wornFor = ref<string | null>(null)
 const recalling = ref<string | null>(null)
 async function recall(id: string) {
   const r = await e.away.recall(id)
@@ -67,7 +70,7 @@ async function remove(id: string) {
     <AwayLast />
     <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}<span data-out-count>・這一週派出去 {{ outCount }} 人</span></p>
     <div class="grid" data-members>
-      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id }" :data-member="m.id">
+      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id }" :data-member="m.id">
         <header class="ch">
           <div class="ava" aria-hidden="true">{{ m.name.slice(0, 1) }}</div>
           <div class="who">
@@ -88,6 +91,7 @@ async function remove(id: string) {
           <ReasonButton v-else sm :reason="awayRows.get(m.id)?.can === false ? awayRows.get(m.id)!.blocks[0] : null" :data-away="m.id" @go="menuFor = menuFor === m.id ? null : m.id">派工</ReasonButton>
           <button type="button" class="btn sm" @click="ui.open('talk', { npcId: m.id })">說話</button>
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
+          <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
           <button type="button" class="btn sm ghost" @click="ui.open('relations', { npcId: m.id })">關係</button>
           <button type="button" class="btn sm ghost" :data-remove="m.id" @click="remove(m.id)">拿出名冊</button>
         </footer>
@@ -95,6 +99,7 @@ async function remove(id: string) {
           <p>叫回{{ m.name }}：這一週不能再派他，也沒有這一件的收入。</p>
           <div class="acts"><button type="button" class="btn sm" @click="recalling = null">再想想</button><button type="button" class="btn sm pri" :data-recall-yes="m.id" @click="recall(m.id)">叫回來</button></div>
         </div>
+        <WornInfo v-if="wornFor === m.id" :actor="m.id" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>
