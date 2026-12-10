@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Report } from '../../src/core/types'
-import { gridHere } from '../../src/core'
+import { clone, gridHere, pointKey } from '../../src/core'
 import { acceptDefeat, defeatOf } from '../../src/features/defeat'
 import { chooseOption, eventView } from '../../src/features/director'
 import { sceneRawOf } from '../../src/features/scene'
@@ -22,6 +22,7 @@ import { diveOptions, enter as diveEnter, exit as diveExit, go as diveGo, readDi
 import { colonyFeature, readVisit } from '../../src/features/colony'
 import { optionsOf, readDeep, useDeep } from '../../src/features/deep'
 import { netExt, netrunView, readRun } from '../../src/features/netrun'
+import { netExtChange } from '../../src/features/netrun/model'
 import { chooseBranch, chooseFace, readRun as readCommission, retreat } from '../../src/features/commission'
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
 import { clearNetLayer, fightOut } from '../../src/testkit'
@@ -333,12 +334,27 @@ class Route {
     const g = this.g
     const at = g.state.maps.at
     const net = at ? netExt(g.state, at.map) : null
-    if (!at || !net) return
-    let n = 0
-    // 網內的一趟進行中，系統報告（test.*）會被活動 netrun 擋下（「正在網內：只能做網內的事」），所以這一筆沒有報告，直接改狀態
-    const live = g.state.maps.instances[at.map]!.ext!.net as { foes: Record<string, Record<string, { done?: boolean }>> }
-    for (const sheet of Object.values(live.foes)) for (const node of Object.values(sheet)) if (!node.done) { node.done = true; n++ }
-    if (n > 0) this.bypasses.push(`（直接改狀態，沒有報告）網內地圖 ${at.map} 的 ${n} 個遭遇標成打贏：主角打不贏 IV 級的深海遭遇；潛入中系統報告會被活動 netrun 擋下。`)
+    const here = this.here()
+    if (!at || !net || !here) return
+    const next = clone(net)
+    const changes: unknown[] = []
+    // 和 netrun/fight.ts 的 handledChanges 一樣：節點記做完、那一格改成地板（不然格子走不過去）
+    for (const sheet of here.map.sheets) {
+      for (const m of sheet.cells ?? []) {
+        const node = next.foes[sheet.id]?.[m.id]
+        if (m.mark !== 'f' || !node || node.done) continue
+        node.done = true
+        changes.push({ op: 'map.sheet', map: at.map, sheet: sheet.id, cells: { [pointKey(m.at[0], m.at[1])]: { kind: 'floor', used: true } } })
+      }
+    }
+    // 巡邏隊（路上被看見就開打）也一起拿掉
+    const patrols = Array.isArray(next.patrols) ? next.patrols.length : 0
+    next.patrols = []
+    if (!changes.length && !patrols) return
+    changes.push(netExtChange(g.state, at.map, next))
+    // 網內的一趟進行中，test.* 的系統報告會被活動 netrun 擋下（「正在網內：只能做網內的事」），所以這一筆的 action 用 netrun.sea_bypass（kind system、摘要「（繞過）」）
+    this.bypasses.push(`netrun.sea_bypass：網內地圖 ${at.map} 的 ${changes.length - 1} 個遭遇標成打贏、${patrols} 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。`)
+    g.commit({ kind: 'system', action: 'netrun.sea_bypass', location: { ...g.state.location }, party: [], timeline: [], changes: changes as never[], outcome: { result: 'ok', summary: '（繞過）這一張網內地圖的遭遇標成打贏。' } })
   }
 
   /** 這一個海域（一趟 netrun 兩層）走完；回傳有沒有走到三選一。real 是不繞過戰鬥（真的打）。 */
@@ -349,17 +365,26 @@ class Route {
     if (sea && !this.seas.includes(sea.sea)) this.seas.push(sea.sea)
     this.say(`海域 ${info}；地形 ${this.deepTerrain()}`)
     await this.step(`海域 ${info}：入口的事`, () => this.settle())
-    for (let layer = 1; layer <= 2; layer++) {
-      const done = await this.step(`海域 ${info}：第 ${layer} 層`, async () => {
-        if (!readRun(g.state)) throw new Error(`沒有進行中的網內一趟（深海 pending=${readDeep(g.state).run?.pending ?? '-'}）`)
+    // 一層一層走（以這一張圖是第幾張、是不是最後一張為準）；路上被事件、戰鬥打斷就處理完再走
+    for (let attempt = 0; attempt < 16 && readRun(g.state); attempt++) {
+      const here = this.here()
+      const sheets = here?.map.sheets ?? []
+      const idx = Math.max(0, sheets.findIndex((x) => x.id === here?.at.sheet))
+      const last = idx >= sheets.length - 1
+      const out = await this.step(`海域 ${info}：第 ${idx + 1} 層`, async () => {
         const view = netrunView(g.k, g.state)
-        this.say(`第 ${layer} 層：壓力 ${view?.pressure}`)
+        this.say(`第 ${idx + 1} 層（${last ? '最後一層' : '外圍'}）：壓力 ${view?.pressure}`)
         if (!real) this.skipFoes()
-        await clearNetLayer(g, layer === 2)
-        return true
+        try { await clearNetLayer(g, last) } catch (e) {
+          if (!/眼前有一件事|正在戰鬥/.test((e as Error).message)) throw e
+          this.say(`第 ${idx + 1} 層被打斷（${(e as Error).message}），處理完再走`)
+          return 'again'
+        }
+        return 'done'
       })
-      await this.step(`海域 ${info}：第 ${layer} 層之後`, () => this.settle())
-      if (!done) break
+      const did = await this.step(`海域 ${info}：第 ${idx + 1} 層之後`, () => this.settle())
+      if (out === undefined) break
+      if (out === 'again' && !did?.length) { this.find(`第 ${idx + 1} 層被打斷但沒有東西可處理`); break }
     }
     return readDeep(g.state).run?.pending === 'current'
   }
@@ -439,7 +464,7 @@ class Route {
     const md = [
       `# 0s 內海：${this.name}`, '',
       `自動產生（tests/real-ai/inner-sea.test.ts；${new Date().toISOString()}）。AI ${AI_ON ? '開（正式的服務商）' : '關'}；存檔 ${SAVE.replace(/^.*\/dev\//, 'dev/')}。`, '',
-      '## 繞過（全部是 test.sea_* 系統報告，摘要「（繞過）」）', '', ...(this.bypasses.length ? this.bypasses.map((s) => `- ${s}`) : ['- （沒有）']), '',
+      '## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）', '', ...(this.bypasses.length ? this.bypasses.map((s) => `- ${s}`) : ['- （沒有）']), '',
       '## 涵蓋率', '',
       `- 流竄 AI 見到 ${this.ais.size} 位：${[...this.ais.entries()].map(([id, a]) => `${a.name}（${id}；搭話 ${a.talks}；事件 ${a.events.join('、') || '無'}）`).join('；') || '無'}`,
       `- 蠱惑事件（rogue_ai 範圍）${this.lures.size} 件：${[...this.lures.entries()].map(([id, l]) => `${id}［${l.picks.join('；')}］`).join('；') || '無'}`,
