@@ -324,7 +324,7 @@ describe('5 夜課（成人分頁）', () => {
   it('被內容篩選關掉的技能不出現（NTR 這類額外跟著的篩選）', async () => {
     const s = await setup({ begin: false, insight: 30, rules: rulesFromUi({ filterRestraint: false }) })
     // 示意技能裡沒有 restraint 的；用引擎的 hiddenReason：標籤被關掉的整個不列
-    expect(s.e.scene.contentOff()).toEqual(['restraint'])
+    expect(s.e.scene.contentOff()).toContain('restraint')
     const ids = s.e.night.list()!.branches.flatMap((b) => b.skills.map((x) => x.id))
     expect(ids).toContain('nt_c1')
   })
@@ -349,7 +349,7 @@ describe('6 設定', () => {
     const off = rulesFromUi(flags).contentOff as string[]
     for (const tags of Object.values(FILTER_TAGS)) for (const t of tags) expect(off).toContain(t)
     for (const t of ['pc_unwilling', 'target_unwilling', 'contract_dom', 'ntr', 'puppet_amnesia', 'blacktape', 'male_partner', 'female_partner', 'femboy_partner', 'trans_partner', 'futa_partner']) expect(off).toContain(t)
-    expect(rulesFromUi({ filterNtr: false }).contentOff).toEqual(['ntr'])
+    expect(rulesFromUi({ filterNtr: false }).contentOff).toContain('ntr')
     expect(rulesFromUi({})).toEqual({})
   })
   it('設定對話框的「AI 開關」有場景的 AI、「內容篩選」補齊每一項', async () => {
@@ -359,7 +359,7 @@ describe('6 設定', () => {
     for (const m of ['off', 'closing', 'full']) expect(ai).toContain(`data-scene-ai-opt="${m}"`)
     const f = await html(s.pinia, SettingsDialog, { entryId: 1, tab: 'filter' })
     for (const r of FILTER_ROWS) expect(text(f)).toContain(r.name)
-    for (const w of ['TS 對象', 'NTR', '契約支配', '對象非自願', '人偶晶片的失憶', '黑帶']) expect(text(f)).toContain(w)
+    for (const w of ['服從', '御姐', '妹系', '溺愛', '觸手', '群與融合', '窺視', 'TS 對象', 'NTR', '契約支配', '對象非自願', '人偶晶片的失憶', '黑帶']) expect(text(f)).toContain(w)
   })
   it('關掉「TS 對象」之後對象是那一類的場景開不了，原因是引擎的', async () => {
     const ts = { ...CAT, id: 'npc_ts', name: '椿', gender: 'trans_f' } as Actor

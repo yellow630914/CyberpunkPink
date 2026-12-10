@@ -66,17 +66,18 @@ describe('橋參數效果句', () => {
 
 describe('內容篩選的名字表', () => {
   it('引擎認得的標籤，設定與建角列的名字與說明是引擎的 CONTENT_TAG_INFO；內容自己的標籤才是介面的字', () => {
-    const own = new Set(['filterRestraint', 'filterPublic', 'filterContract', 'filterFluid']) // filterFluid 關的是內容的傾向標籤 tendency:性別流動（M7-ts），不是引擎認得的標籤
+    const own = new Set(['filterRestraint', 'filterPublic', 'filterContract', 'filterFluid'])
+    const themes = FILTER_ROWS.filter((r) => r.k.startsWith('filterTheme_')) // 流竄 AI 題材列（0bw）：名字是題材名，另有測試 // filterFluid 關的是內容的傾向標籤 tendency:性別流動（M7-ts），不是引擎認得的標籤
     for (const r of FILTER_ROWS) {
-      if (own.has(r.k)) continue
-      const tag = rulesFromUi({ [r.k]: false }).contentOff as string[]
-      expect(tag).toHaveLength(1)
+      if (own.has(r.k) || r.k.startsWith('filterTheme_')) continue
+      const tag = (rulesFromUi({ [r.k]: false }).contentOff as string[]).slice(0, 1) // filterNtr 另帶 NTR 題材的寫法（0bw），第一個是引擎的標籤
       const info = (CONTENT_TAG_INFO as Record<string, { name: string; note: string }>)[tag[0]!]!
       expect(r.name).toBe(info.name)
       expect(r.name).toBe(contentTagName(tag[0]!))
       expect(r.hint).toBe(info.note)
     }
-    expect(FILTER_ROWS).toHaveLength(16)
+    expect(FILTER_ROWS).toHaveLength(16 + themes.length)
+    expect(themes).toHaveLength(23)
   })
 })
 

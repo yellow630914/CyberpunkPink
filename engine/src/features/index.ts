@@ -82,6 +82,8 @@ export { NO_BRIDGE_NOTE } from './cyberware'
 // 畫面常用的常數與換算（M4-fix-2）：入會面談能擲的基本功、橋參數的衍生數值 id、技能樹累計花費換成階
 export { INTERVIEW_SKILLS } from './curtain'
 export { bridgeParamEffect, paramStatId } from './lewd'
+export { THEMES, themeIsOff, themeOffTags } from './lure/themes'
+export type { Theme } from './lure/themes'
 // 世界編輯器的「NPC 的日子」右欄：這一列會擲到哪些 NPC（M7-engine-followups 第 2 項；比對和執行時同一條）
 export { lifeRowReach } from './npcs'
 export type { LifeReach, LifeReachNpc, ReachView } from './npcs'

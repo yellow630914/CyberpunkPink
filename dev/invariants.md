@@ -4198,3 +4198,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0bv-start-position.test.ts`。
 
 | 2864 | **資料寫了開場體位（`start_position`），場景就照它開**：轉換器把體位名換成 id；引擎也認體位名與名字後接說明的寫法；開場只看人數對得上這一圈、玩家的內容篩選沒關掉，不要求主角學過；找不到或被篩掉才退回全圈都會的基本體位；scene_gate 的 AI 不覆蓋它；開場後切換體位照舊只列學過的 | DATA.md 第 4 節 start_position；LEWD_SYSTEM 3.5 節；決策紀錄 2026-12-10 | `tests/features/0bv-start-position.test.ts` |
+
+## 0bw（流竄 AI 題材開關；dev/work/0bw-theme-filters.md；不變式 2865）
+
+測試在 `engine/tests/features/0bw-theme-filters.test.ts`、`ui/tests/fix/0bw-theme-filters.test.ts`。
+
+| 2865 | **LEWD_SYSTEM 第 9 節的每個流竄 AI 題材都有一個玩家開關，預設開**；關掉一個題材，一次把它的各種寫法（`服從`、`tendency:服從`、`tg_sub`、`ai:您的`、`rogue:您的` 這類）都寫進 `contentOff`；舊設定沒有這些鍵時當開；這是玩家自己的篩選，不是審核 | LEWD_SYSTEM 第 9 節；UI.md 15.1 節 | `tests/features/0bw-theme-filters.test.ts` |

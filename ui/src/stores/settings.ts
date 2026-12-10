@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { reactive, watch } from 'vue'
 import { copyPreset, type DiffTable } from '../lib/difficulty'
-import { aiSettingsFromUi, uiFromAiSettings } from '../lib/engineView'
+import { THEME_FILTER_DEFAULTS, aiSettingsFromUi, uiFromAiSettings } from '../lib/engineView'
 import { KNOBS } from '../lib/creationKnobs'
 import { LOG_KEEP_DEFAULT, logKeepOf } from '@engine/src'
 import { DEFAULT_LOG_ORDER, LOG_PAGE, normalizeOrder, normalizePage, type LogOrder } from '../lib/logWindow'
@@ -32,6 +32,8 @@ const defaults = {
   /** 引擎認得的其餘題材（LEWD_SYSTEM 第 9 節）：一項一個開關，直接對到存檔規則的 contentOff */
   filterPcUnwilling: true, filterTargetUnwilling: true, filterContractDom: true, filterNtr: true, filterBlacktape: true,
   filterMale: true, filterFemale: true, filterFemboy: true, filterTrans: true, filterFuta: true, filterFluid: true,
+  /** 流竄 AI 的題材（LEWD_SYSTEM 第 9 節）：一個題材一個開關（filterTheme_<題材 id>），預設開；舊存檔沒有這些鍵時照預設（load 先鋪預設）。 */
+  ...THEME_FILTER_DEFAULTS,
   // 遊戲
   difficulty: '普通' as '故事' | '簡單' | '普通' | '困難' | '傳奇' | '自訂',
   /** 自訂難度的係數表（BALANCE 7.3 節）；選自訂時從一個預設複製 */
