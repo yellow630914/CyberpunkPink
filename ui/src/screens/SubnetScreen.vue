@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
+import LogView from '../components/LogView.vue'
 import GridMap, { type CellView, type FogState, type MapToken } from '../components/GridMap.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
@@ -21,7 +22,9 @@ import OutsideHead from '../components/outside/OutsideHead.vue'
 import EvergleamHead from '../components/outside/EvergleamHead.vue'
 import SinkStrip from '../components/outside/SinkStrip.vue'
 import { useEngine } from '../stores/engine'
+import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
+import { latestLogLine } from '../lib/logStrip'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
@@ -40,6 +43,7 @@ import type { Point } from '../data/types'
  */
 const e = useEngine()
 const ui = useUi()
+const g = useGame()
 const router = useRouter()
 
 const view = computed(() => e.net.view())
@@ -160,7 +164,16 @@ const doLogout = flow.ok
 const layerTabs = computed(() => (view.value ? view.value.layer.names.map((n, i) => ({ id: String(i + 1), label: `${n}（${i + 1}／${view.value!.layer.total}）`, disabled: i + 1 !== view.value!.layer.index })) : []))
 const stages = computed(() => (view.value ? traceStages(view.value.trace.marks) : []))
 const traceColor = computed(() => (view.value?.trace.stage === 'located' || view.value?.trace.stage === 'alert' ? 'var(--hp)' : view.value?.trace.stage === 'suspect' ? 'var(--warn)' : 'var(--ram)'))
-const log = computed(() => e.state.reports.filter(r => (r.action ?? '').startsWith('netrun.') || ((r.action ?? '').startsWith('grid.') && !!r.outcome.summary)).slice(-8).reverse())
+/** 日誌（0ew-7）：和主畫面同一份 g.log，中欄用 LogView；手機的地圖分頁底下固定最新的一行 */
+const stripLine = computed(() => latestLogLine(g.log))
+const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
+const logView = ref<{ revealLatest: () => void } | null>(null)
+watch(mobileTab, async (t) => {
+  if (t !== 'log') return
+  await nextTick()
+  logView.value?.revealLatest()
+  requestAnimationFrame(() => logView.value?.revealLatest())
+})
 const hereName = computed(() => view.value?.here.marker?.name ?? null)
 /** 固定子網的標頭（M6-net-maps）：名字、第幾張／共幾張，在路線上寫路上還剩幾層 */
 const fixed = computed(() => fixedHeadOf(view.value?.fixed ?? null))
@@ -189,7 +202,8 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
       <p>現在沒有潛進任何子網。</p>
       <button type="button" class="btn pri" @click="router.push('/')">回主畫面</button>
     </div>
-    <div v-else class="sub" data-subnet>
+    <div v-else class="sub" data-subnet :data-mtab="mobileTab">
+      <div class="col left">
       <section class="panel cut pad mapp">
         <LiveBar class="lbar" />
         <div class="mh">
@@ -218,7 +232,11 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <span><b class="lk">單</b>單向鏈路</span><span><b class="lk">斷</b>走過就斷</span><span><b class="lk">★</b>目標</span><span><b class="lk">✓</b>處理過了</span><span><b class="lk tk">巡</b>巡邏</span>
         </div>
       </section>
-      <aside class="side">
+      </div>
+      <div class="col center" data-subnet-log>
+        <section class="panel cut logp"><LogView :entries="g.log" ref="logView" /></section>
+      </div>
+      <aside class="col right side">
         <CurtainPanel v-if="curtain" :view="curtain" />
         <section v-else-if="maze" class="panel cut pad" data-maze-panel>
           <div class="trh"><b>迷宮館・{{ maze.name }}（{{ ['', 'I', 'II', 'III', 'IV', 'V'][maze.grade] }}）</b><span class="tag hot" data-maze-rating>預估 {{ maze.rating }}</span></div>
@@ -262,24 +280,23 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <p v-if="view.rested" class="note">這一層的休息點已經用過了。</p>
         </section>
         <NearbyPeople />
-        <section v-if="admin.length" class="panel cut pad" data-admin>
+        <section v-if="admin.length" class="panel cut pad tool-sec" data-admin>
           <p class="h">管理行動<Hint>潛網者（主控）才有，哪一格都能做。每做一次追蹤度往上，檢定失敗更多。</Hint></p>
           <div class="adm"><ReasonButton v-for="a in admin" :key="a.id" sm :reason="a.block" :data-admin="a.id" @go="doUse(a.id)">{{ a.name }}</ReasonButton></div>
         </section>
-        <section class="panel cut pad">
+        <section class="panel cut pad tool-sec">
           <p class="h">登出</p>
           <p v-if="view.logout.note" class="note" data-logout-note>{{ view.logout.note }}</p>
           <p v-if="unplug" class="note" data-unplug-dc>{{ unplug }}</p>
           <p v-if="unplugBlock" class="blocking" data-unplug-block>{{ unplugBlock }}</p>
           <div class="go left"><ReasonButton sm :reason="view.logout.block" data-logout @go="askLogout">登出</ReasonButton></div>
         </section>
-        <section class="panel cut pad">
-          <p class="h">紀錄</p>
-          <p v-for="r in log" :key="r.id" class="ln">{{ r.outcome.summary }}</p>
-          <p v-if="!log.length" class="note">還沒有紀錄。</p>
-        </section>
       </aside>
     </div>
+    <button v-if="view && mobileTab === 'map' && stripLine" type="button" class="logstrip" data-log-strip :aria-label="`最新日誌：${stripLine.text}。點了看日誌`" @click="mobileTab = 'log'"><span class="ls-meta">{{ stripLine.meta }}</span><span class="ls-text">{{ stripLine.text }}</span></button>
+    <nav v-if="view" class="mtabs" aria-label="子網的分頁" data-subnet-tabs>
+      <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" :data-mtab-btn="t.id" @click="mobileTab = t.id">{{ t.n }}</button>
+    </nav>
     <div v-if="confirm && view" class="gate" role="alertdialog" aria-modal="true" aria-label="登出確認" data-confirm>
       <div class="box panel cut pad">
         <h3>要登出嗎？</h3>
@@ -294,9 +311,13 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 </template>
 
 <style scoped>
-.screen { min-height: 100vh; display: flex; flex-direction: column; }
+.screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .empty { margin: var(--space-5); display: grid; gap: var(--space-4); justify-items: start; }
-.sub { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
+.sub { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); }
+.col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
+.logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
+.mapp { flex: none; }
+.mtabs, .logstrip { display: none; }
 .mapp { min-width: 0; }
 .lbar { margin-bottom: var(--space-3); }
 .digh { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -308,7 +329,8 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .lk { display: inline-grid; place-items: center; min-width: 16px; height: 16px; border-radius: 4px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); }
 .lk.tk { background: var(--hp); color: #fff; border-radius: 50%; }
-.side { display: grid; gap: var(--space-4); min-width: 0; }
+.side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.side > * { flex: none; }
 .trh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); flex-wrap: wrap; }
 .sk { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 .tv { font: 900 var(--fs-page) var(--mono); }
@@ -323,11 +345,31 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .near b { color: var(--a); }
 .adm { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .go.left { justify-content: flex-start; }
-.ln { margin: 0 0 var(--space-3); font: var(--fs-fine)/1.6 var(--mono); color: var(--ink-2); }
 .gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); }
 .box { width: min(420px, 100%); display: grid; gap: var(--space-3); background: var(--bg-1); }
 .box h3 { margin: 0; }
 .box p { margin: 0; color: var(--ink-2); line-height: 1.7; }
-@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+@media (max-width: 1380px) { .sub { grid-template-columns: minmax(320px, 1fr) minmax(0, 1fr) 300px; } }
+@media (max-width: 1180px) and (min-width: 721px) {
+  .sub { grid-template-columns: minmax(300px, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .left { grid-row: 1 / span 2; }
+  .right { grid-column: 2; grid-row: 2; max-height: 40vh; }
+}
+@media (max-width: 720px) {
+  .sub { display: block; padding: var(--space-3); overflow: auto; }
+  .col { display: none; overflow: visible; }
+  .sub[data-mtab="map"] .left, .sub[data-mtab="log"] .center, .sub[data-mtab="here"] .right, .sub[data-mtab="tools"] .right { display: flex; }
+  .sub[data-mtab="here"] .tool-sec { display: none; }
+  .sub[data-mtab="tools"] .right > :not(.tool-sec) { display: none; }
+  .logp { overflow: visible; }
+  .empty { margin: var(--space-3); }
+  .screen { --mtabs-h: 64px; }
+  .logstrip { position: relative; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
+  .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
+  .ls-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mtabs { position: relative; z-index: var(--z-sheet); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
+  .mtab { min-height: 44px; display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
+  .mtab.on { color: var(--a); }
+  .mtab.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--a); border-radius: 0 0 3px 3px; }
+}
 </style>

@@ -667,6 +667,19 @@ describe('5 打完：結算卡', () => {
     expect(text(after(h, 'data-topic', 80))).toContain('測試議題')
     expect(h).not.toContain('data-self-start')
   })
+
+  it('0ew-7：紀錄區有「紀錄」「日誌」兩個分頁，預設停在紀錄；日誌分頁放主畫面同一份日誌（LogView 的 g.log）', async () => {
+    const { e, pinia } = bare()
+    await start(e)
+    const h = await render(pinia, OpinionScreen, {}, '/opinion?from=/')
+    expect(h).toContain('data-log-tabs')
+    expect(h).toContain('data-log-tab="record"')
+    expect(h).toContain('data-log')
+    expect(h).not.toContain('data-journal')
+    expect(text(after(h, 'data-log-tabs', 400))).toContain('日誌')
+    const src = readSrc('screens/OpinionScreen.vue')
+    expect(src).toMatch(/<LogView :entries="g\.log"/)
+  })
 })
 
 describe('6 委託副本的輿論面', () => {

@@ -553,6 +553,19 @@ describe('掃原始碼：畫面沒有自己的規則', () => {
   })
 })
 
+describe('0ew-7：子網頁三欄，中間是日誌', () => {
+  it('左子網圖、中日誌（LogView，同一份 g.log）、右這裡；手機有地圖、紀錄、這裡、工具四個分頁', async () => {
+    const { pinia } = start({})
+    const h = clean(await render(pinia))
+    for (const k of ['data-subnet-log', 'data-subnet-tabs', 'data-here']) expect(h, k).toContain(k)
+    expect(h.indexOf('data-subnet-log')).toBeGreaterThan(h.indexOf('子網圖'))
+    expect(h.indexOf('data-subnet-log')).toBeLessThan(h.indexOf('data-here'))
+    expect(src).toMatch(/<LogView :entries="g\.log"/)
+    expect(src).not.toContain('slice(-8)')
+    for (const n of ['地圖', '紀錄', '這裡', '工具']) expect(src).toContain(`n: '${n}'`)
+  })
+})
+
 describe('S3：這一趟的帳（runMemo、lastEnd）讀檔、回退、開新局都清掉', () => {
   it('先前一趟自己去挖的帳不會被讀檔之後的委託內海段拿去結算', async () => {
     const { e } = start({ begin: false })
