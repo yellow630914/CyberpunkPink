@@ -1107,6 +1107,12 @@ export function payFor(money: GameState['money'], cost: number, want?: Pool, all
   return pools.find((p) => allowed.includes(p) && money[p] >= cost) ?? null
 }
 
+/**
+ * 錢不夠時補在原因後面的一句（0f9）：身上有現金晶片、而這筆付不出來，就說現金換成帳戶要去洗錢、在哪裡看。
+ * 這裡不查洗錢據點（功能之間不互相 import）：地方與現在能不能洗，每週帳單視窗的「補上差額」是引擎給的。
+ */
+export const launderTip = (money: GameState['money'], pools: readonly Pool[] = ['cred', 'cash']): string => (money.cash > 0 && pools.includes('cred') ? '現金晶片要換成帳戶得去洗錢（每週帳單的「補上差額」列出地方與現在能不能洗）。' : '')
+
 /** 把數字寫成「3 週」。 */
 export const weeksText = (n: number): string => (n === 2 ? '兩週' : `${n} 週`)
 

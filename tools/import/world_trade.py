@@ -6,7 +6,7 @@ shop_type：dict/shop_types.json（每列是 TRADE 2 的表逐列手轉，notes 
   以設計書的列重新寫；包裡有 shop_type 時 --fill-legacy 不再補舊的）。
 shop：out/block.json 裡設施種類屬於 dict/shop_places.json facility_to_type 的每一個設施一間店：
   id `s_<街區去掉 b_>_<標記小寫>`、type、name（設施名字）、district、block、facility。
-  不寫：owner（設計書沒有逐店的店主，TRADE 1 說第一次查看時生成）、fixed、fixed_products、launder（洗錢據點是 AX 的資料）；
+  不寫：owner（設計書沒有逐店的店主，TRADE 1 說第一次查看時生成）、fixed、fixed_products；launder（洗錢據點，0f9）：dict/shop_places.json 的 launders 逐間寫；
   backer 只寫 TRADE 6.1 明寫的（夜市碼頭 胭脂堂）；
   brand（原廠直營只賣自家牌子，M7-small-14）：dict/shop_places.json 的 brands 逐間寫（織女原廠店 orihime；企業大廳 ×3 暫照中央廣場的三家企業，標暫定），其他種類不寫。
 
@@ -76,11 +76,18 @@ def convert_shops(doc, out: str = OUT) -> dict:
                 if v['type'] == t and (b['district'] in v.get('districts', []) or b['id'] in v.get('blocks', [])):
                     t = v['to']
                     break
+            ov = p.get('type_overrides', {}).get(f'{b["id"]}/{fid}')
+            if ov:
+                t = ov['to']
             sid = f's_{b["id"][2:]}_{fid.lower()}'
             e = {'id': sid, 'type': t, 'name': f['name'], 'district': b['district'], 'block': b['id'], 'facility': fid}
             bk = p['backers'].get(f'{b["id"]}/{fid}')
             if bk:
                 e['backer'] = bk['backer']
+            # 洗錢據點（0f9；TRADE 7）：dict 的 launders 逐間寫（shop.launder ＝ trade_rule.launder 的鍵）
+            ld = p.get('launders', {}).get(f'{b["id"]}/{fid}')
+            if ld:
+                e['launder'] = ld['site']
             # 原廠直營只賣自家牌子（M7-small-14）：dict 的 brands 表逐間寫；原廠直營沒有牌子的列出來
             br = p.get('brands', {}).get(f'{b["id"]}/{fid}')
             if br:
@@ -94,6 +101,8 @@ def convert_shops(doc, out: str = OUT) -> dict:
             s['place'] = {'doc': bsrc[b['id']]['doc'], 'section': bsrc[b['id']]['section'], 'line': bsrc[b['id']]['line'], 'block': b['id'], 'facility': fid}
             if bk:
                 s['backer_basis'] = bk['basis']
+            if ld:
+                s['launder_basis'] = ld['basis']
             if br:
                 s['brand_basis'] = br['basis']
             src[sid] = s

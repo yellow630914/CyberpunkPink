@@ -106,6 +106,19 @@ export const billsFeature: Feature = {
       },
       describe: (c) => `帳單：銷掉欠款 ${c.amount}`,
     })
+    // 預設的付法（0f9；開局的錢全是現金晶片，收現金的房租預設用現金付）：和玩家在帳單視窗按「用現金付」同一件事，只是由別的功能在開局時替玩家設好。
+    // 只動 cash 清單，不查那一項現在有沒有（開局那一刻家剛換好）；不收現金的項目照舊由 setBill 擋，這裡由呼叫的人先查。
+    k.changes.register<Change & { item: string; on: boolean }>({
+      op: 'bills.cash', owner: OWNER,
+      validate: (_s, c) => [...(isText(c.item) ? [] : ['item 要是帳單項目的 id']), ...(typeof c.on === 'boolean' ? [] : ['on 要是 true 或 false'])],
+      apply(state, c) {
+        const b = readBills(state)
+        b.cash = b.cash.filter((x) => x !== c.item)
+        if (c.on) b.cash.push(c.item)
+        store(state, b)
+      },
+      describe: (c, s) => `帳單：${lineName(k, s, c.item)} ${c.on ? '用現金付' : '改回扣帳戶'}`,
+    })
     k.changes.register<Change & Omit<Debt, 'id'>>({
       op: 'bills.debt', owner: OWNER,
       validate: (_s, c) => [

@@ -436,7 +436,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p class="h">進行中</p>
           <button type="button" class="ong ongb" @click="router.push('/commission')"><span class="k2" style="background: var(--ap)">委託</span>{{ job?.title ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
-          <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn }} 天後收租<small>帳戶要付 {{ fmt(billDue.money.cred.due) }}</small></button>
+          <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn }} 天後收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
         </section>
       </div>
 

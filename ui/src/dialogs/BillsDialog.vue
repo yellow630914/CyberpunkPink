@@ -26,6 +26,16 @@ const lock = computed(() => e.bills.lock())
 const last = computed(() => e.bills.lastSettle())
 const lastRows = computed(() => settledRows(last.value))
 const POOLS: Pool[] = ['cred', 'cash']
+/** 洗錢據點的現況（引擎的 launderRows：抽成、上限、在哪、現在洗不洗得了與原因）；自己的店面據點沒有開店面時不列 */
+const launders = computed(() => [...e.trade.launderRows()].sort((a, b) => Number(b.places.length > 0) - Number(a.places.length > 0)))
+const launderOpen = computed(() => launders.value.find((r) => r.block === null) ?? null)
+/** 「去洗錢」灰掉的原因：全是引擎給的（每一個據點的原因，一條一行） */
+const launderReason = computed(() => (launderOpen.value ? null : `現在洗不了。${launders.value.map((r) => r.block).filter((x): x is string => !!x).join('')}`))
+function goLaunder() {
+  const shop = launderOpen.value?.here
+  if (shop) ui.open('shop', { shopId: shop })
+  else ui.toast('你還不在洗錢的地方：下面列出了在哪裡。', 'warn')
+}
 /** 頻道這一週（引擎的 channelView 與最近一份 channel.weekly）：沒有頻道不顯示 */
 const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null })
 const chWeekly = computed(() => e.channel.lastWeekly())
@@ -49,6 +59,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
     <div v-if="p.mult === 0" class="blocking">帳單倍率是 ×0：這一週不結算，收入照樣入帳。</div>
     <div v-else-if="p.stopsAt" class="blocking" data-stops>會停在「{{ rows.dues.find((r) => r.id === p.stopsAt)?.name ?? p.stopsAt }}」：之後的項目這一週都付不成。</div>
+    <div v-for="h in p.hints" :key="h" class="blocking hintline" data-hint>{{ h }}</div>
     <section v-if="lastRows.length" class="panel cut pad last" data-last>
       <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>系統記下的：每一項付了多少、沒付成的欠了多少。</Hint></p>
       <div v-for="r in lastRows" :key="r.id" class="bill sm" :class="{ short: r.unpaid > 0, skipped: r.skipped, inc: r.kind === 'income' }" :data-settled="r.id">
@@ -103,9 +114,14 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <div class="empty-note">{{ p.slopeIfShort ? `照現在的錢，這週付不清會走到第 ${p.slopeIfShort} 步。` : '照現在的錢，這週付得清。' }}</div>
         </section>
         <section class="panel cut pad">
-          <p class="h">補上差額</p>
-          <div class="go left"><ReasonButton sm reason="還沒有開放。">去洗錢</ReasonButton><button type="button" class="btn sm" @click="ui.open('bag')">賣東西</button></div>
-          <div class="empty-note">賣東西照收購價，到商店去賣。洗錢還沒有開放。</div>
+          <p class="h">補上差額<Hint title="現金晶片與帳戶">現金晶片換成帳戶（或反過來）要到洗錢的地方，抽成一成到兩成，每個地方每週有上限。你的錢開局都是現金晶片；房租這類收現金的項目可以直接用現金付，只收帳戶的才要先洗錢。</Hint></p>
+          <div class="go left"><ReasonButton sm :reason="launderReason" data-launder-go @go="goLaunder">去洗錢</ReasonButton><button type="button" class="btn sm" @click="ui.open('bag')">賣東西</button></div>
+          <div v-for="r in launders" :key="r.id" class="lsite" :data-launder-site="r.id">
+            <b>{{ r.name }}</b><span class="mono"> 抽成 {{ Math.round(r.fee * 100) }}%・每週上限 {{ fmt(r.cap) }}</span>
+            <small v-if="r.places.length">在：{{ r.places.join('、') }}</small>
+            <small :class="{ 'warn-t': !!r.block }">{{ r.block ?? '現在可以洗。' }}</small>
+          </div>
+          <div class="empty-note">賣東西照收購價，到商店去賣。</div>
         </section>
       </aside>
     </div>
@@ -129,6 +145,9 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 .grow { min-width: 0; }
 .tagbtn { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--bg-term); border: 0; padding: var(--space-2) var(--space-3); color: var(--ink-2); font-size: var(--fs-fine); font-weight: 800; cursor: pointer; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; }
+.hintline { margin-top: var(--space-3); }
+.lsite { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-2); margin-top: var(--space-3); font-size: var(--fs-sm); }
+.lsite small { color: var(--ink-3); }
 .mt { margin-top: var(--space-5); }
 .down { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 .step { padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: var(--space-1) var(--space-3); align-items: baseline; }

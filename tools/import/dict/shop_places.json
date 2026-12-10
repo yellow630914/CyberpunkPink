@@ -8,19 +8,26 @@
   "facility_to_type": {
     "convenience_store": "convenience_store", "market_stall": "market_stall", "pharmacy": "pharmacy", "gun_shop": "gun_shop",
     "cyber_shop": "cyber_shop", "electronics_row": "electronics_row", "apparel_shop": "apparel_shop", "maker_direct": "maker_direct",
-    "fan_stall": "fan_stall", "black_market": "black_market", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
+    "fan_stall": "fan_stall", "black_market": "black_market", "cash_exchange": "cash_exchange", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
     "tape_street": "tape_street", "gacha_hall": "gacha_hall", "furniture_store": "furniture_store", "platform_market": "platform_market"
   },
   "not_shop": {
     "pawn_shop": "當舖：SITES 16.1『沒有自己的規則』，TRADE 第 2 節的表沒有這一列，沒有 shop_type 可指",
-    "cash_exchange": "現金晶片兌換：洗錢與兌換是 AX（M7-economy-gaps）加的資料，不是商店種類",
     "clinic": "診所是服務（TRADE 2 表），不是 shop_type"
   },
   "cash_variants": [
     {"type": "apparel_shop", "to": "apparel_shop_cash", "districts": ["oldport", "kabuki42"], "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：舊港、四十二番街、天井市場的用 apparel_shop_cash"},
     {"type": "furniture_store", "to": "furniture_store_cash", "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：天井市場的用 furniture_store_cash"},
-    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_forge"], "basis": "TRADE 2 資料的寫法：熔爐的那間用 gun_shop_cash"}
+    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_forge"], "basis": "TRADE 2 資料的寫法：熔爐的那間用 gun_shop_cash"},
+    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_night_market"], "basis": "暫定（0f9）：夜市碼頭是每晚的黑市（TRADE 2「黑市」例），裡面的二手武器攤收現金，不然開局全是現金晶片的人一把槍都買不了；TRADE 2 的槍店只明寫熔爐收，使用者裁決"}
   ],
+  "type_overrides": {
+    "b_oldport_night_market/F4": {"to": "cash_exchange", "basis": "0f9：設施「洗錢攤」的種類是 black_market（設施種類的對照），但它做的是洗錢、不賣違禁品；黑市要街頭信譽與後台好感才進得去，洗錢攤進不去就洗不了錢。改成兌換攤種類"}
+  },
+  "launders": {
+    "b_oldport_night_market/F4": {"site": "pier_stall", "basis": "0f9：TRADE 7 洗錢據點「夜市碼頭的洗錢攤」（trade_rule.launder.pier_stall；夜晚 20:00～05:00）＝ 設施「洗錢攤」"},
+    "b_oldport_night_market/F5": {"site": "pier_stall", "basis": "0f9：SITES 16 的現金晶片兌換攤（cash_exchange）＝ 帳上的信用點與現金晶片互換、抽成；舊港夜市碼頭、夜晚。和洗錢攤是同一個據點（pier_stall，每週上限共用）"}
+  },
   "backers": {
     "b_oldport_night_market/F1": {"backer": "rouge", "basis": "TRADE 6.1：夜市碼頭（舊港），誰罩＝胭脂堂"}
   },

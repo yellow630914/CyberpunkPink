@@ -24,7 +24,7 @@ import world_trade  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
-COUNTS = {'district': 9, 'block': 70, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 52, 'fixer': 8, 'npc': 146}  # district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
+COUNTS = {'district': 9, 'block': 70, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 22, 'shop': 53, 'fixer': 8, 'npc': 146}  # shop_type 22、shop 53（0f9：兌換攤種類 cash_exchange 與夜市碼頭的現金晶片兌換；原 21、52）；district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
 
 
 def _j(name):
@@ -201,9 +201,11 @@ class Trade(unittest.TestCase):
         self.assertNotIn('clinic', self.types)
 
     def test_shop_sits_on_a_matching_facility(self):
+        overrides = world_common.load_dict('shop_places').get('type_overrides', {})   # 0f9：洗錢攤改成兌換攤種類
         for s in self.shops:
             f = self.blocks[s['block']]['facilities'][s['facility']]
-            self.assertEqual(re.sub(r'_cash$', '', s['type']), f['type'], s['id'])
+            want = overrides.get(f"{s['block']}/{s['facility']}", {}).get('to', f['type'])
+            self.assertEqual(re.sub(r'_cash$', '', s['type']), want, s['id'])
             self.assertEqual(s['name'], f['name'])
             self.assertEqual(s['district'], self.blocks[s['block']]['district'])
             self.assertIn(s['type'], self.types)
@@ -395,7 +397,7 @@ class Converters(unittest.TestCase):
     def test_shop_types_from_trade(self):
         doc = world_common.load_doc('TRADE')
         r = world_trade.convert_shop_types(doc)
-        self.assertEqual(len(r['entries']), 21)
+        self.assertEqual(len(r['entries']), 22)   # 0f9：多 cash_exchange
         self.assertEqual(r['src']['gun_shop']['doc'], 'docs/systems/TRADE.md')
         self.assertTrue(any(u['class'] == 'skipped' and u['id'] == '診所' for u in r['unresolved']))
 

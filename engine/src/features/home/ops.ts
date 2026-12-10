@@ -8,7 +8,7 @@ import { carryOver, depotFlush, flushedLines, gatherInto, gatheredLine } from '.
 import { activityBlock, draftOf } from './draft'
 import type { Base, HomeState, Pool } from './model'
 import {
-  POOL_NAME, billPayOf, buyPriceOf, depositOf, homeRules, isText, maxLevelOf, modEntry, nowOf, payFor, payKindOf, priceMultOf, readHome, residenceEntry, residencePools, weeklyCharge,
+  POOL_NAME, billPayOf, buyPriceOf, depositOf, homeRules, isText, launderTip, maxLevelOf, modEntry, nowOf, payFor, payKindOf, priceMultOf, readHome, residenceEntry, residencePools, weeklyCharge,
   storeReleaseChanges, weeksText, writeHome,
 } from './model'
 
@@ -76,7 +76,7 @@ export function rentBlock(k: Kernel, state: GameState, id: string, opts: RentOpt
   const pools = residencePools(r)
   if (opts.pay && !pools.includes(opts.pay)) return `${r.name}${opts.pay === 'cash' ? '不收現金' : '只收現金'}。`
   if (deposit > 0 && payFor(state.money, deposit, opts.pay, pools) === null) {
-    return `押金要 ${formatAmount(deposit)}（${weeksText(homeRules(k).deposit_weeks)}房租），${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。`
+    return `押金要 ${formatAmount(deposit)}（${weeksText(homeRules(k).deposit_weeks)}房租），${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。${launderTip(state.money, pools)}`
   }
   return null
 }
@@ -186,7 +186,7 @@ export function buyBlock(k: Kernel, state: GameState, id: string, opts: BuyOpts 
   const refund = have && have.deposit > 0 ? { pool: have.pool, amount: have.deposit } : null
   const afford = (p: Pool): boolean => state.money[p] + (refund && refund.pool === p ? refund.amount : 0) >= price
   const pool = opts.pay ?? pools.find(afford)
-  if (!pool || !afford(pool)) return `買斷${r.name}要 ${formatAmount(price)}，${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。`
+  if (!pool || !afford(pool)) return `買斷${r.name}要 ${formatAmount(price)}，${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。${launderTip(state.money, pools)}`
   return null
 }
 
@@ -344,7 +344,7 @@ export function upgradeBlock(k: Kernel, state: GameState, id: string, opts: Upgr
     if (!isText(opts.shop)) return '升到三級要先選一樓店面的種類。'
     if (r?.shop_ok && !r.shop_ok.includes(opts.shop)) return r.shop_ok.length > 0 ? `${name}的一樓開不了「${opts.shop}」，只能開：${r.shop_ok.join('、')}。` : `${name}的一樓開不了店。`
   }
-  if (payFor(state.money, up.cost, opts.pay) === null) return `升級要 ${formatAmount(up.cost)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。`
+  if (payFor(state.money, up.cost, opts.pay) === null) return `升級要 ${formatAmount(up.cost)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。${launderTip(state.money)}`
   return null
 }
 
@@ -381,7 +381,7 @@ export function addModBlock(k: Kernel, state: GameState, id: string, mod: string
   if (b.construction) return `${name}還在施工，完工之前不能再動。`
   const act = activityBlock(k, state, 'home.mod')
   if (act) return act
-  if (payFor(state.money, m.cost, opts.pay) === null) return `裝${m.name}要 ${formatAmount(m.cost)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。`
+  if (payFor(state.money, m.cost, opts.pay) === null) return `裝${m.name}要 ${formatAmount(m.cost)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。${launderTip(state.money)}`
   return null
 }
 
@@ -415,7 +415,7 @@ export function payArrearsBlock(k: Kernel, state: GameState, base?: string, opts
   const owed = arrearsOwed(k, b)
   const pools = r ? residencePools(r) : (['cred', 'cash'] as Pool[])
   if (opts.pay && !pools.includes(opts.pay)) return `${nameOf(k, b)}${opts.pay === 'cash' ? '不收現金' : '只收現金'}。`
-  if (payFor(state.money, owed, opts.pay, pools) === null) return `補繳要 ${formatAmount(owed)}（${b.arrears} 週），${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。`
+  if (payFor(state.money, owed, opts.pay, pools) === null) return `補繳要 ${formatAmount(owed)}（${b.arrears} 週），${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。${launderTip(state.money, pools)}`
   return null
 }
 

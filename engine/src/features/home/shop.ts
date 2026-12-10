@@ -13,7 +13,7 @@ import type { Change, CheckRoll, Condition, ContentEntry, ConditionCtx, Degree, 
 import { ActionBlocked, busyBy, checkParts, computeDegree, dcFor, deriveRng, effectCtx, endSentence, formatAmount, joinSentences, makeCheck, rollCheck, tagsAllowed, toMinutes } from '../../core'
 import { askCondition, nameOf } from './lodge'
 import type { Base, HomeState, Pool, ShopLast, ShopRow } from './model'
-import { POOL_NAME, basesHere, isText, mainBase, nowOf, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
+import { POOL_NAME, basesHere, isText, launderTip, mainBase, nowOf, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
 import { hireBlock } from './staff'
 import type { ShopPartnerView } from './shopPartner'
@@ -288,7 +288,7 @@ function openBlockFor(k: Kernel, state: GameState, b: Base, kind: ShopKindEntry,
   // 住處的 shop_ok 明寫了這一種，就不受種類的「能開在」限制（使用者 2026-12-09：薔薇驛車庫的工坊、臨海別墅的酒吧、診所、人偶館）
   if (kind.districts && !r?.shop_ok?.includes(kind.id) && !kind.districts.includes(b.district)) return `${kind.name}不能開在${districtName(k, b.district)}，只能開在：${kind.districts.map((d) => districtName(k, d)).join('、')}。`
   if (payFor(state.money, kind.fitting, o.pay) === null) {
-    return `裝潢${kind.name}要 ${formatAmount(kind.fitting)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。`
+    return `裝潢${kind.name}要 ${formatAmount(kind.fitting)}，帳戶有 ${formatAmount(state.money.cred)}、現金有 ${formatAmount(state.money.cash)}，不夠。${launderTip(state.money)}`
   }
   return null
 }

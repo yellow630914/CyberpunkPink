@@ -36,6 +36,8 @@
      "notes": ["賣『同人件、魔改零件、二手件、同人程式、本子』：同人件、同人程式、本子沒有對應的類別，近似為 part、blueprint、toy、misc", "收『幾乎什麼都收』：近似為全部 13 個物品類別", "店家倍率 0.9：TRADE 3.2『同人攤與市場 0.9』"]},
     {"id": "black_market", "row": "黑市", "name": "黑市", "catalog": ["weapon", "ammo", "drug", "part"], "buys": [], "grade_max": 4, "cash": "only", "scan_registered": false, "shop_mult": 1.3, "black": true,
      "notes": ["賣『III～IV、違禁品』：違禁看物品的 legal 欄，catalog 只能比類別或標籤，近似為 weapon、ammo、drug、part", "收『違禁品、贓物』：黑市收贓由引擎的 fence 規則處理，不看 buys（trade/model.ts）", "等級『III～IV』取上限 4；收現金『只收現金』→ only；店家倍率 1.3：TRADE 3.2"]},
+    {"id": "cash_exchange", "row": "黑市", "name": "現金晶片兌換攤", "catalog": [], "buys": [], "grade_max": 1, "cash": true, "scan_registered": false, "shop_mult": 1,
+     "notes": ["0f9：SITES 16 的 cash_exchange 設施（帳上的信用點與現金晶片互換），不賣也不收東西；洗錢本身由 shop.launder 指的據點做（trade_rule.launder）。TRADE 2 的表沒有這一列，借『黑市』那一列當出處（夜市碼頭）"]},
     {"id": "bone_yard", "row": "骨場", "name": "骨場", "catalog": ["part"], "buys": ["misc"], "grade_max": 3, "cash": true, "scan_registered": false, "shop_mult": 1,
      "notes": ["賣『隨機的二手零件』→ part；收『廢料』→ misc"]},
     {"id": "cold_storage", "row": "冷庫", "name": "冷庫", "catalog": ["mech", "part"], "buys": ["mech", "part"], "grade_max": 4, "cash": "only", "scan_registered": false, "shop_mult": 1,
