@@ -265,7 +265,8 @@ for (const origin of ORIGINS) {
           return '睡覺'
         }],
         ['去打工', 2, async () => {
-          const jobs = (FORMAL.content.job as unknown as Array<{ id: string; facility: string }>).filter((j) => j.facility.includes('/'))
+          // CAMP_JOB：只做這一份工（例如 jb_studio7，驗帶素材的班）
+          const jobs = (FORMAL.content.job as unknown as Array<{ id: string; facility: string }>).filter((j) => j.facility.includes('/') && (!process.env.CAMP_JOB || j.id === process.env.CAMP_JOB))
           const j = pick(jobs.filter((x) => !cov.jobs.has(x.id)).concat(jobs))
           const [block, marker] = j.facility.split('/') as [string, string]
           await goFacility(block, marker)
@@ -359,6 +360,8 @@ for (const origin of ORIGINS) {
           return `委託第 ${run.stage} 階段 → ${readRun(g.state)?.step ?? '副本結束'}／${status()}`
         }],
       ]
+      // CAMP_ONLY：只做這幾種行動（逗號分隔，例如 去打工）
+      if (process.env.CAMP_ONLY) { const keep = process.env.CAMP_ONLY.split(','); actions.splice(0, actions.length, ...actions.filter((x) => keep.includes(x[0]))) }
 
       // ---- 開局 ----
       await P.step('建角', () => {
