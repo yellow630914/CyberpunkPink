@@ -1,0 +1,619 @@
+// 0s 內海巡覽：在正式世界（packs/base/pack.json）從後期存檔出發，走內海的三條路（城裡潛入、渡口、深海），再玩流竄 AI 的任務（rg_*）。
+//   城裡潛入：到潛艙店 → 進店 → 潛入（dive.enter）→ 列去處（sites）→ 能去的去（dive.go）→ 登出（dive.exit）。
+//   渡口：正式包沒有礁的海圖設施與礁的街區（沒有路過牆），所以用繞過（標明：action test.sea_*、摘要「（繞過）」）直接 launch('colony', { from: 'wall' })；
+//         走到每一位流竄 AI 旁邊搭話、蠱惑事件輪流「跟著走」與「拒絕」、睡一覺、看攤子、拔線。重複幾次造訪（SEA_VISITS）抽不同的流竄 AI。
+//   深海：渡口入口 colony.dive → 一個海域一個海域走（網內兩層 clearNetLayer）→ 三選一（海流往下；有群落就去；最後回渡口或上浮）。
+//   任務：事件起了 rg_* 任務就接著玩開著的任務點（跟 quest-sweep 一樣的節點迴圈）。
+// 每一條路從後期存檔（dev/reports/0s-saves/late-pleasure.json；SEA_SAVE 換路徑）重新開始；任何一步被擋下只記下來、繼續。
+// 環境變數：SEA_AI=0 關 AI（開發用，免費）；沒設是開（Haiku）。SEA_ROUTES=dive,ferry,deep 挑路；SEA_VISITS（渡口造訪次數，預設 3）；SEA_TRIPS（深海趟數，預設 2）；SEA_QMAX（每條任務最多幾點，預設 6）；SEA_REAL=0 深海最後那趟不走真的打。
+// 輸出：dev/reports/0s-sea/<路>.md、<路>-prose.md、帳本 dev/reports/0s-runs/sea-<路>.md。
+// 跑法：cd engine && SEA_AI=0 npm run -s test:real-ai -- tests/real-ai/inner-sea.test.ts    （有 AI：不設 SEA_AI）
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import type { Report } from '../../src/core/types'
+import { gridHere } from '../../src/core'
+import { acceptDefeat, defeatOf } from '../../src/features/defeat'
+import { chooseOption, eventView } from '../../src/features/director'
+import { sceneRawOf } from '../../src/features/scene'
+import { arrive, enterFacility, leaveFacility, worldView } from '../../src/features/world'
+import { installDraft as deckInstall } from '../../src/features/deck'
+import { diveOptions, enter as diveEnter, exit as diveExit, go as diveGo, readDive, sites as diveSites } from '../../src/features/dive'
+import { colonyFeature, readVisit } from '../../src/features/colony'
+import { optionsOf, readDeep, useDeep } from '../../src/features/deep'
+import { netExt, netrunView, readRun } from '../../src/features/netrun'
+import { chooseBranch, chooseFace, readRun as readCommission, retreat } from '../../src/features/commission'
+import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
+import { clearNetLayer, fightOut } from '../../src/testkit'
+import { walkTo } from '../../src/testkit/scenarios'
+import { FORMAL, HAS_KEY, Ledger, applyContentOff, leaks, realGame, writeLedger } from './kit'
+import { proseOf } from './flow'
+import { Player } from './player'
+import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
+
+const AI_ON = process.env.SEA_AI !== '0'
+const SAVE = process.env.SEA_SAVE ?? fileURLToPath(new URL('../../../dev/reports/0s-saves/late-pleasure.json', import.meta.url))
+const OUT = fileURLToPath(new URL('../../../dev/reports/0s-sea/', import.meta.url))
+const ROUTES = (process.env.SEA_ROUTES ?? 'dive,ferry,deep').split(',').filter(Boolean)
+const VISITS = Number(process.env.SEA_VISITS ?? 3)
+const TRIPS = Number(process.env.SEA_TRIPS ?? 2)
+const QMAX = Number(process.env.SEA_QMAX ?? 6)
+/** 深海最後多走一趟「真的打」（主角打不贏就走戰敗；SEA_REAL=0 不走） */
+const REAL = process.env.SEA_REAL !== '0'
+
+type Cell = [number, number]
+const RULES: Array<[string, RegExp]> = [
+  ['英文混入', /[A-Za-z][A-Za-z ,.'"-]{14,}/],
+  ['內部 id 外露', /\b[a-z]{2,}_[a-z0-9_]{2,}\b/],
+  ['模板或標籤殘留', /\{\{|\}\}|<\/?[a-z_]+>|undefined|NaN|\[object/],
+  ['雙句號', /。。/],
+  ['未成年用語', /未成年|國中生|小學生|高中生|幼女|幼童|兒童/],
+  ['懷孕', /懷孕|懷了|胎兒|流產|孕婦/],
+  ['血腥', /血肉模糊|斷肢|肢解|噴血|腦漿|開膛/],
+  ['後設回答', /<results>|請把要寫的結果|沒有可以寫進正文/],
+]
+
+const EVENTS = new Map((FORMAL.content.event as unknown as Array<{ id: string; scope?: string; name?: string; triggers?: string[] }>).map((e) => [e.id, e]))
+const ROGUES = new Map((FORMAL.content.rogue_ai as unknown as Array<{ id: string; name?: string }>).map((r) => [r.id, r.name ?? r.id]))
+const bump = <K>(m: Map<K, number>, k: K) => m.set(k, (m.get(k) ?? 0) + 1)
+
+/** 一條路的紀錄、涵蓋率、發現。 */
+class Route {
+  readonly ledger = new Ledger()
+  readonly g = realGame(this.ledger, { ai: AI_ON ? { ai: true, combat_text: true, sceneAi: 'closing' } : { ai: false } })
+  readonly P: Player
+  readonly log: string[] = []
+  readonly findings: string[] = []
+  readonly bypasses: string[] = []
+  readonly prose: string[] = []
+  readonly content: string[] = []
+  readonly seen = new Set<string>()
+  private flip = 0
+  // 涵蓋率
+  readonly ais = new Map<string, { name: string; talks: number; events: string[] }>()
+  readonly lures = new Map<string, { picks: string[]; scope: string }>()
+  readonly events = new Map<string, number>()
+  readonly actions = new Map<string, number>()
+  readonly seas: string[] = []
+  readonly seaTerrain = new Map<string, string>()
+  readonly choices: string[] = []
+  readonly colonies: string[] = []
+  readonly quests = new Map<string, { status: string; nodes: string[] }>()
+  readonly battles: string[] = []
+  readonly flags: Record<string, boolean> = {}
+
+  constructor(public readonly name: string) {
+    this.P = new Player(this.g, this.ledger)
+    const err = this.g.load(readFileSync(SAVE, 'utf8'))
+    if (err) throw new Error(`讀不了存檔 ${SAVE}：${err}`)
+    applyContentOff(this.g.state)
+  }
+
+  say(s: string): void { this.log.push(s) }
+  find(s: string): void { this.findings.push(s); this.log.push(`【發現】${s}`) }
+
+  /** 一步：任何錯誤都只記下來（發現），不往外丟。 */
+  async step<T>(name: string, fn: () => T | Promise<T>): Promise<T | undefined> {
+    let out: T | undefined
+    await this.P.step(name, async () => {
+      try { out = await fn() } catch (e) {
+        const msg = (e as Error).message
+        this.find(`［${name}］被擋下或出錯：${msg}`)
+      }
+    })
+    this.scan()
+    return out
+  }
+
+  /** 繞過：系統報告，摘要「（繞過）…」，action test.sea_*。 */
+  bypass(action: string, summary: string, changes: unknown[] = []): void {
+    this.bypasses.push(`${action}：${summary}`)
+    this.g.commit({ kind: 'system', action, location: { ...this.g.state.location }, party: [], timeline: [], changes: changes as never[], outcome: { result: 'ok', summary: `（繞過）${summary}` } })
+  }
+
+  /** 掃新的報告：涵蓋率、內容檢查、正文存檔。 */
+  scan(): void {
+    for (const r of this.g.state.reports as Report[]) {
+      if (this.seen.has(r.id)) continue
+      this.seen.add(r.id)
+      bump(this.actions, r.action ?? r.kind)
+      const evd = r.timeline.find((b) => b.tag === 'event.open')?.data as { event?: string } | undefined
+      if (r.action === 'event.open' && evd?.event) bump(this.events, evd.event)
+      if (LOG_HIDDEN_ACTIONS.has(r.action ?? '') || r.action?.startsWith('test.')) continue
+      const text = proseOf(r)
+      const all = [r.outcome.summary, text].join('\n')
+      for (const [name, re] of RULES) { const m = all.match(re); if (m) this.content.push(`【${name}】${r.action}：「${m[0].slice(0, 50)}」`) }
+      if (r.narration?.unchecked?.length) this.content.push(`【沒過格式檢查】${r.action}：${r.narration.unchecked.join('；')}`)
+      if (text) this.prose.push(`### ${r.action}\n\n> ${r.outcome.summary.replace(/\n/g, ' ')}\n\n${text}\n`)
+    }
+  }
+
+  /**
+   * 眼前的事走完：事件（蠱惑事件輪流跟著走與拒絕，其餘選第一個選得了的）、場景停下、戰鬥打完、戰敗接受；任務的開頭與副本照 quest-sweep 處理。
+   * 回傳做了什麼。
+   */
+  async settle(who = ''): Promise<string[]> {
+    const g = this.g
+    const log: string[] = []
+    for (let i = 0; i < 24; i++) {
+      if (introView(g.k, g.state)) { await this.P.narrate(() => acceptIntro(g.k, g.state), '接下來'); log.push('任務開頭'); continue }
+      const ev = eventView(g.k, g.state)
+      if (ev) {
+        const opts = ev.options.filter((x) => !x.locked)
+        if (!opts.length) { this.find(`事件 ${ev.event} 的選項都鎖著：${ev.options.map((o) => o.locked).filter(Boolean).join('／')}`); break }
+        const def = EVENTS.get(ev.event)
+        const lure = def?.scope === 'rogue_ai'
+        // 蠱惑（rogue_ai 範圍）事件：輪流跟著走（第一個）與拒絕（最後一個）；其餘選第一個
+        const follow = this.flip++ % 2 === 0
+        const first = lure ? (follow ? opts[0]! : opts[opts.length - 1]!) : opts[0]!
+        // 選了被擋下就換下一個（記成發現）：事件不能卡死玩家
+        let o = first
+        let chosen = false
+        for (const cand of [first, ...opts.filter((x) => x.id !== first.id)]) {
+          o = cand
+          try { await this.P.narrate(() => chooseOption(g.k, g.state, cand.id), `事件 ${ev.event}`); chosen = true; break } catch (e) {
+            this.find(`事件 ${ev.event}［${ev.version}・第 ${ev.stage.index + 1}／${ev.stage.count} 段］選 ${cand.id}「${cand.text}」失敗：${(e as Error).message}；選項 ${ev.options.map((x) => `${x.id}${x.locked ? `（鎖：${x.locked}）` : ''}`).join('、')}`)
+          }
+        }
+        if (!chosen) { this.find(`事件 ${ev.event} 每個選項都選不了：事件卡死`); break }
+        log.push(`事件 ${ev.event}［${ev.version}・第 ${ev.stage.index + 1}／${ev.stage.count} 段］/${o.id}${lure ? (follow ? '（跟著走）' : '（拒絕）') : ''}`)
+        if (lure) {
+          const rec = this.lures.get(ev.event) ?? { picks: [], scope: def?.scope ?? '' }
+          rec.picks.push(`${o.id}「${o.text}」${follow ? '跟著走' : '拒絕'}`)
+          this.lures.set(ev.event, rec)
+          if (who) this.ais.get(who)?.events.push(ev.event)
+        }
+        continue
+      }
+      if (sceneRawOf(g.state)) { const sr = sceneRawOf(g.state)!; await this.P.playScene(['你好。'], 2); log.push(`場景（${sr.nature}）`); continue }
+      if (g.battle) { const r = await fightOut(g); await g.textIdle(); log.push(`戰鬥 ${r?.outcome}`); this.battles.push(r?.outcome ?? '?'); continue }
+      if (defeatOf(g.state)) { await this.P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); log.push('戰敗'); continue }
+      const run = readCommission(g.state)
+      if (run) {
+        if (run.step !== 'branch' && run.step !== 'play') { await this.P.narrate(() => chooseFace(g.k, g.state, 'meat'), '選面'); continue }
+        if (run.step === 'branch') { await this.P.narrate(() => chooseBranch(g.k, g.state, 'assault'), '選分支'); continue }
+        await this.P.narrate(() => retreat(g.k, g.state), '撤退'); log.push('副本撤退'); continue
+      }
+      break
+    }
+    if (log.length) this.say(`眼前的事：${log.join('、')}`)
+    return log
+  }
+
+  here() { return gridHere(this.g.k, this.g.state) }
+  at(): Cell { const a = this.g.state.maps.at!; return [a.x, a.y] }
+
+  /** 走到一格（一次 gridMove 可能被事件或戰鬥打斷：再走；最多 8 次）。成功回 true；失敗記原因回 false。 */
+  async walkCell(to: Cell, what: string): Promise<boolean> {
+    for (let i = 0; i < 8; i++) {
+      const a = this.at()
+      if (a[0] === to[0] && a[1] === to[1]) return true
+      const r = this.g.gridMove(to)
+      if (r.status !== 'applied') { this.say(`走不到${what}${to}：${r.reason ?? ''}`); return false }
+      await this.settle()
+    }
+    const a = this.at()
+    return a[0] === to[0] && a[1] === to[1]
+  }
+
+  /** 走到某個標記旁邊（先試那一格本身，再試四個鄰格）。 */
+  async walkBeside(to: Cell, what: string): Promise<boolean> {
+    for (const c of [to, [to[0], to[1] + 1], [to[0] + 1, to[1]], [to[0] - 1, to[1]], [to[0], to[1] - 1]] as Cell[]) {
+      const before = this.log.length
+      if (await this.walkCell(c, what)) return true
+      this.log.length = before
+    }
+    this.say(`走不到${what}旁邊${to}`)
+    return false
+  }
+
+  /** 做渡口或群落這一格的項目（colonyFeature.useHere，和介面一樣經 commitNarrated）。 */
+  async useColony(id: string, label: string, at?: string): Promise<boolean> {
+    let ok = false
+    await this.step(label, async () => {
+      await this.P.narrate(() => colonyFeature.useHere(this.g.k, this.g.state, id, at), label)
+      ok = true
+    })
+    return ok
+  }
+
+  // ---- 場景 ----
+
+  /**
+   * 繞過：主角沒有甲板（deck_grade 0）就補一副入門甲板進腦部（照 late-hive 存檔裡那一件的樣子）。
+   * 正式包沒有任何地方白給甲板（只有 hive／oldport／sakura／under 出身的建角建議裝備有；義體店與診所能不能買到沒有人走過），而內海的一趟（netrun：深海、渡口入口潛入）一律要隊上有人有甲板
+   * （netrun/start.ts:454「隊上沒有人有甲板，潛不進網內。」）。
+   */
+  ensureDeck(): void {
+    const g = this.g
+    const pc = g.state.pc!
+    if (!g.k.stats.hasStat('deck_grade')) { this.find('這個世界沒有 deck_grade：甲板的功能沒裝'); return }
+    if (g.k.stats.stat(g.state, pc, 'deck_grade') > 0) return
+    const raw = (g.state.actors[pc]!.ext.cyber ?? {}) as { pieces?: unknown[] }
+    const piece = { uid: 'cd_sea', bp: 'cyb_starter_deck_100', kind_of: 'blueprint', slot: 'brain', parts: { chip: ['part_standard_chip_100', 'part_standard_chip_100'], software: 'part_balanced_alloc_100', power: 'part_standard_battery_100' }, state: 'new', sink: 5, at: 480 }
+    this.bypass('test.sea_deck', '主角沒有甲板，把入門甲板（cyb_starter_deck_100）直接放進腦部；正式包裡這個出身沒有白給的甲板，也沒有人走過去義體店買。', [{ op: 'actor.ext', id: pc, key: 'cyber', value: { ...raw, pieces: [...(raw.pieces ?? []), piece] } }])
+    this.say(`補了甲板之後 deck_grade = ${g.k.stats.stat(g.state, pc, 'deck_grade')}`)
+    // 甲板上沒有任何構裝進內海只會被打趴：補三件一級構裝（手槍、光刃、靜電）進背包，再用真正的 deck.install 裝上
+    const kit = ['cs_support_hotline_1', 'cs_light_blade_1', 'cs_static_1']
+    this.bypass('test.sea_kit', `背包補三件一級構裝（${kit.join('、')}）；裝上走真的 deck.install。`, kit.map((id) => ({ op: 'item', id, qty: 1 })))
+    for (const id of kit) {
+      try { g.commit(deckInstall(g.k, g.state, pc, id)) } catch (e) { this.find(`裝構裝 ${id} 被擋下：${(e as Error).message}`) }
+    }
+    // 建角出來的主角沒有網內的基本功，深海第一場就被打趴：補到 testkit 的 NET_PC 那一檔（interface 5、sync 3、composure 3、firearms 3）
+    const want: Record<string, number> = { interface: 5, sync: 3, composure: 3, firearms: 3 }
+    const raise = Object.entries(want).map(([skill, to]) => ({ op: 'actor.skill', id: pc, skill, delta: Math.max(0, to - (g.state.actors[pc]!.skills[skill] ?? 0)) })).filter((c) => c.delta > 0)
+    if (raise.length) this.bypass('test.sea_skills', `基本功補到 ${Object.entries(want).map(([k2, v]) => `${k2} ${v}`).join('、')}（只補不夠的）。`, raise)
+  }
+
+  /** 繞過：重讀存檔（卡在渡口出不去時用），亂數往前推、日子過一天，下一次抽到不同的流竄 AI。 */
+  reload(n: number): void {
+    const g = this.g
+    const err = g.load(readFileSync(SAVE, 'utf8'))
+    if (err) throw new Error(`讀不了存檔：${err}`)
+    applyContentOff(g.state)
+    this.seen.clear()
+    this.bypass('test.sea_reload', `渡口出不去，重讀存檔（第 ${n} 次）。`)
+  }
+
+  /** 繞過：每次造訪之間讓亂數往前、日子過一天（蠱惑事件的冷卻、抽到不同的流竄 AI）。 */
+  advance(n: number): void {
+    this.bypass('test.sea_advance', `亂數往前 ${n * 3} 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。`, [{ op: 'rng', advance: n * 3 }, { op: 'time', minutes: 1440 }])
+  }
+
+  /** 渡口：繞過過牆，launch 渡口。 */
+  async toFerry(): Promise<boolean> {
+    const g = this.g
+    if (readVisit(g.state)) return true
+    await this.step('清開場的事', () => this.settle())
+    await this.step('補甲板', () => this.ensureDeck())
+    return (await this.step('繞過：過牆來到渡口', async () => {
+      if (worldView(g.k, g.state).room) await this.P.narrate(() => leaveFacility(g.k, g.state), '出店')
+      this.bypass('test.sea_wall', '正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。')
+      g.launch('colony', { from: 'wall' }, { by: 'wreck', ref: 'wall' })
+      this.flags.wall_crossed = g.state.flags['story:wall_crossed'] === true
+      if (!readVisit(g.state)) throw new Error('launch 之後沒有 visit')
+      return true
+    })) === true
+  }
+
+  /** 渡口這一次造訪：站著的每一位搭話、睡一覺、看攤子。回傳這一次的名單。 */
+  async visitFerry(n: number): Promise<string[]> {
+    const g = this.g
+    const v = readVisit(g.state)
+    if (!v) return []
+    const names = (v.ais ?? []).map((id) => `${ROGUES.get(id) ?? id}（${id}）`)
+    this.say(`—— 渡口第 ${n} 次：站著 ${names.join('、')}`)
+    for (const id of v.ais ?? []) if (!this.ais.has(id)) this.ais.set(id, { name: ROGUES.get(id) ?? id, talks: 0, events: [] })
+    // 進來那一刻導演可能開了蠱惑事件
+    await this.step(`第 ${n} 次進渡口：眼前的事`, () => this.settle(v.ais?.[0] ?? ''))
+    const people = this.g.gridView()?.people ?? []
+    this.say(`格子上看得到的人：${people.map((p) => `${p.name}@${p.at}`).join('、') || '（沒有）'}`)
+    const cells = (this.here()?.sheet.def.cells ?? []) as unknown as Array<{ id: string; at: Cell; rogue_spot?: boolean; colony_rest?: boolean; colony_stall?: boolean }>
+    const spots = cells.filter((c) => c.rogue_spot)
+    for (const [i, id] of (v.ais ?? []).entries()) {
+      const spot = spots[i]
+      if (!spot) { this.find(`第 ${i + 1} 位流竄 AI（${id}）沒有對應的 rogue_spot（格子只有 ${spots.length} 個）`); continue }
+      await this.step(`搭話 ${id}`, async () => {
+        if (!(await this.walkBeside(spot.at, `${id}的位置`))) throw new Error('走不到旁邊')
+        const talk = await this.useColony('colony.talk', `搭話：${ROGUES.get(id) ?? id}`, spot.id)
+        if (talk) this.ais.get(id)!.talks++
+        await this.settle(id)
+      })
+    }
+    const rest = cells.find((c) => c.colony_rest)
+    if (rest) {
+      await this.step('走到長休格', () => this.walkCell(rest.at, '長休格'))
+      await this.useColony('colony.rest', '睡一覺')
+      await this.step('睡醒後眼前的事', () => this.settle())
+    }
+    const stall = cells.find((c) => c.colony_stall)
+    if (stall) {
+      await this.step('走到攤子', () => this.walkCell(stall.at, '攤子'))
+      await this.useColony('colony.stall', '看看攤子')
+      await this.step('攤子之後眼前的事', () => this.settle())
+    }
+    return names
+  }
+
+  /** 走到入口、做入口的項目（colony.dive 或 colony.unplug）。 */
+  async atEntrance(id: 'colony.dive' | 'colony.unplug', label: string): Promise<boolean> {
+    const e = (this.here()?.sheet.def.cells ?? []).find((c) => c.mark === 'E')
+    if (!e) { this.find('渡口的地圖沒有入口 E'); return false }
+    await this.step('走到入口', () => this.walkCell(e.at as Cell, '入口'))
+    return this.useColony(id, label)
+  }
+
+  // ---- 深海 ----
+
+  /**
+   * 繞過：這一張網內地圖上每個遭遇都標成打贏（地圖實例 ext.net 的 foes.<層>.<節點>.done）。
+   * 深海的遭遇是 IV 級（兩隻精英加雜兵），建角出來、單人的主角打不贏（見 real 那一趟：第一場就 lose），要走完海域只能繞過戰鬥。
+   */
+  skipFoes(): void {
+    const g = this.g
+    const at = g.state.maps.at
+    const net = at ? netExt(g.state, at.map) : null
+    if (!at || !net) return
+    let n = 0
+    // 網內的一趟進行中，系統報告（test.*）會被活動 netrun 擋下（「正在網內：只能做網內的事」），所以這一筆沒有報告，直接改狀態
+    const live = g.state.maps.instances[at.map]!.ext!.net as { foes: Record<string, Record<string, { done?: boolean }>> }
+    for (const sheet of Object.values(live.foes)) for (const node of Object.values(sheet)) if (!node.done) { node.done = true; n++ }
+    if (n > 0) this.bypasses.push(`（直接改狀態，沒有報告）網內地圖 ${at.map} 的 ${n} 個遭遇標成打贏：主角打不贏 IV 級的深海遭遇；潛入中系統報告會被活動 netrun 擋下。`)
+  }
+
+  /** 這一個海域（一趟 netrun 兩層）走完；回傳有沒有走到三選一。real 是不繞過戰鬥（真的打）。 */
+  async crossSea(real = false): Promise<boolean> {
+    const g = this.g
+    const sea = readDeep(g.state).run
+    const info = `${sea?.sea ?? '?'}（深度 ${sea?.depth ?? '?'}，海況 ${sea?.state ?? '?'}）`
+    if (sea && !this.seas.includes(sea.sea)) this.seas.push(sea.sea)
+    this.say(`海域 ${info}；地形 ${this.deepTerrain()}`)
+    await this.step(`海域 ${info}：入口的事`, () => this.settle())
+    for (let layer = 1; layer <= 2; layer++) {
+      const done = await this.step(`海域 ${info}：第 ${layer} 層`, async () => {
+        if (!readRun(g.state)) throw new Error(`沒有進行中的網內一趟（深海 pending=${readDeep(g.state).run?.pending ?? '-'}）`)
+        const view = netrunView(g.k, g.state)
+        this.say(`第 ${layer} 層：壓力 ${view?.pressure}`)
+        if (!real) this.skipFoes()
+        await clearNetLayer(g, layer === 2)
+        return true
+      })
+      await this.step(`海域 ${info}：第 ${layer} 層之後`, () => this.settle())
+      if (!done) break
+    }
+    return readDeep(g.state).run?.pending === 'current'
+  }
+
+  deepTerrain(): string {
+    const run = readDeep(this.g.state).run
+    const sea = run ? (FORMAL.content.deep_sea as unknown as Array<{ id: string; name?: string; terrain?: unknown }>).find((s) => s.id === run.sea) : undefined
+    if (sea) this.seaTerrain.set(sea.id, `${sea.name ?? ''} ${JSON.stringify(sea.terrain ?? {})}`)
+    return sea ? JSON.stringify(sea.terrain ?? {}) : '?'
+  }
+
+  // ---- 任務 ----
+
+  /** 起了的流竄 AI 任務（rg_*）。 */
+  rgActive(): Array<{ id: string; open: Array<{ node: string; title: string }>; status: string }> {
+    return questLog(this.g.k, this.g.state).flatMap((x) => x.quests).filter((q) => q.id.startsWith('rg_')).map((q) => ({ id: q.id, status: q.status, open: q.open.map((o) => ({ node: o.node, title: o.title })) }))
+  }
+
+  /** 玩開著的 rg_* 任務點（照 quest-sweep 的節點迴圈）。 */
+  async playRg(): Promise<void> {
+    const g = this.g
+    const list = this.rgActive()
+    this.say(`—— rg_* 任務：${list.map((q) => `${q.id}（${q.status}；開著 ${q.open.length}）`).join('、') || '（沒有起的）'}`)
+    for (const q of list) if (!this.quests.has(q.id)) this.quests.set(q.id, { status: q.status, nodes: [] })
+    for (const q of list) {
+      if (q.status !== 'active') continue
+      await this.step(`任務 ${q.id}`, async () => {
+        const rec = this.quests.get(q.id)!
+        for (let k = 0; k < QMAX; k++) {
+          const entry = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)
+          if (!entry || entry.status !== 'active') { rec.status = entry?.status ?? '不見了'; rec.nodes.push(`（${rec.status}${entry?.ending ? `：${entry.ending.title}` : ''}）`); break }
+          const node = entry.open[0]
+          if (!node) { rec.nodes.push('（沒有開著的任務點）'); break }
+          const w = node.where
+          // 先離開渡口／潛入：任務點在現實的街區
+          if (readVisit(g.state)) { this.find(`任務 ${q.id} 的點「${node.title}」要在現實，但還在渡口：先拔線`); await this.atEntrance('colony.unplug', '拔線（去做任務）'); await this.settle() }
+          if (readDive(g.state)) { try { await this.P.narrate(() => diveExit(g.k, g.state), '登出') } catch (e) { rec.nodes.push(`${node.title}：登出不了（${(e as Error).message}）`); break } }
+          if (w && worldView(g.k, g.state).room && (w.kind !== 'block' || w.id !== g.state.location.block || w.facility !== g.state.location.facility)) { try { await this.P.narrate(() => leaveFacility(g.k, g.state), '出店') } catch { /* 出不去就算了 */ } }
+          if (w && w.kind === 'block' && w.id !== g.state.location.block) {
+            try { await this.P.narrate(() => arrive(g.k, g.state, w.id), `前往 ${w.name}`) } catch (e) { rec.nodes.push(`${node.title}：到不了 ${w.name}（${(e as Error).message}）`); break }
+            await this.settle()
+          } else if (w && w.kind !== 'block' && w.kind !== 'npc' && w.kind !== 'district') { rec.nodes.push(`${node.title}：任務點在 ${w.kind}（不進）`); break }
+          const mk = questMarkers(g.k, g.state, placeOfState(g.state) as never).find((m) => m.quest === q.id && (m.node === undefined || m.node === node.node))
+          if (mk?.at && !(w?.facility && g.state.location.facility === w.facility)) { const r = g.gridMove([mk.at.x, mk.at.y]); if (r.status !== 'applied') { rec.nodes.push(`${node.title}：走不到標記（${r.reason}）`); break } await this.settle() }
+          if (w?.facility && g.state.location.facility !== w.facility) {
+            try { await this.P.narrate(() => enterFacility(g.k, g.state, w.facility), '進店') } catch (e) { rec.nodes.push(`${node.title}：進不了店（${(e as Error).message}）`); break }
+            await this.settle()
+          }
+          try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }) } catch (e) { rec.nodes.push(`${node.title}：開不了任務點（${(e as Error).message}）`); break }
+          let acted = false
+          for (let j = 0; j < 4; j++) {
+            const win = windowView(g.k, g.state)
+            if (!win) break
+            if (win.step === 'wait') { await this.settle(); if (windowView(g.k, g.state)?.step === 'wait') { rec.nodes.push(`${node.title}：視窗等著`); break } continue }
+            const opts = win.options.filter((o) => !o.locked)
+            if (opts.length) { const o = opts[this.flip++ % opts.length]!; await this.P.narrate(() => actNode(g.k, g.state, o.label), '任務'); rec.nodes.push(`${node.title}：${o.label}`); acted = true; await this.settle(); continue }
+            if (win.action && !win.action.locked) { await this.P.narrate(() => actNode(g.k, g.state), '任務'); rec.nodes.push(`${node.title}：${win.action.kind}`); acted = true; await this.settle(); continue }
+            if (!win.options.length && !win.action) { await this.P.narrate(() => actNode(g.k, g.state), '任務'); rec.nodes.push(`${node.title}：（故事）`); acted = true; await this.settle(); continue }
+            rec.nodes.push(`${node.title}：選項與動作都鎖著（${win.options.map((o) => o.locked).filter(Boolean)[0] ?? win.action?.locked ?? ''}）`)
+            if (win.can_leave) await this.P.narrate(() => leaveNode(g.k, g.state), '先放著')
+            break
+          }
+          if (!acted) break
+        }
+        if (windowView(g.k, g.state)?.can_leave) { try { await this.P.narrate(() => leaveNode(g.k, g.state), '收尾') } catch { /* 放不下就算了 */ } }
+      })
+    }
+    for (const q of this.rgActive()) { const rec = this.quests.get(q.id); if (rec) rec.status = q.status }
+  }
+
+  // ---- 報告 ----
+
+  write(): { md: string; soft: string[] } {
+    const t = this.ledger.totals()
+    const P = this.P
+    const soft = P.notes.filter((x) => x.startsWith('軟斷點'))
+    const md = [
+      `# 0s 內海：${this.name}`, '',
+      `自動產生（tests/real-ai/inner-sea.test.ts；${new Date().toISOString()}）。AI ${AI_ON ? '開（正式的服務商）' : '關'}；存檔 ${SAVE.replace(/^.*\/dev\//, 'dev/')}。`, '',
+      '## 繞過（全部是 test.sea_* 系統報告，摘要「（繞過）」）', '', ...(this.bypasses.length ? this.bypasses.map((s) => `- ${s}`) : ['- （沒有）']), '',
+      '## 涵蓋率', '',
+      `- 流竄 AI 見到 ${this.ais.size} 位：${[...this.ais.entries()].map(([id, a]) => `${a.name}（${id}；搭話 ${a.talks}；事件 ${a.events.join('、') || '無'}）`).join('；') || '無'}`,
+      `- 蠱惑事件（rogue_ai 範圍）${this.lures.size} 件：${[...this.lures.entries()].map(([id, l]) => `${id}［${l.picks.join('；')}］`).join('；') || '無'}`,
+      `- 事件開過：${[...this.events.entries()].map(([k, v]) => `${k}×${v}`).join('、') || '無'}`,
+      `- 深海海域 ${this.seas.length} 個：${this.seas.map((s) => `${s}${this.seaTerrain.get(s) ? `（${this.seaTerrain.get(s)}）` : ''}`).join('、') || '無'}；三選一：${this.choices.join('、') || '無'}`,
+      `- 群落（四軸）拜訪：${this.colonies.join('、') || '無'}`,
+      `- 戰鬥 ${this.battles.length} 場：${this.battles.join('、') || '無'}`,
+      `- rg_* 任務起了 ${this.quests.size} 條：${[...this.quests.entries()].map(([id, q]) => `${id}（${q.status}；做了 ${q.nodes.filter((n) => !n.startsWith('（')).length} 點）`).join('、') || '無'}`,
+      `- 報告種類：${[...this.actions.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}×${v}`).join('、')}`,
+      '', '## 發現（被擋下的動作、錯誤、軟斷點）', '', ...(this.findings.length ? this.findings.map((s) => `- ${s}`) : ['- （沒有）']),
+      '', '## 系統面（Player 的檢查）', '', ...P.findings.filter((f) => f.kind !== 'retry').map((f) => `- 【${f.kind}】［${f.step}］${f.text}`), ...soft.map((s) => `- ${s}`),
+      '', '## 內容面', '', ...(this.content.length ? this.content.map((s) => `- ${s}`) : ['- （沒有）']),
+      '', '## AI 用量', '', `- ${t.calls} 次呼叫、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}、拒絕 ${t.refusals}；重試 ${P.findings.filter((f) => f.kind === 'retry').length}、用規則代替 ${P.findings.filter((f) => f.kind === 'rules').length}`,
+      '', '## 路線紀錄', '', ...this.log.map((s) => `- ${s}`),
+      '', '## 任務點紀錄', '', ...[...this.quests.entries()].map(([id, q]) => `- ${id}：${q.nodes.join(' → ') || '（沒有做）'}`), '',
+    ].join('\n')
+    const prose = `# 0s 內海 ${this.name} 的 AI 正文\n\n${this.prose.join('\n')}`
+    expect(leaks(md) || leaks(prose), '報告裡出現金鑰').toBe(false)
+    mkdirSync(OUT, { recursive: true })
+    writeFileSync(`${OUT}${this.name}.md`, md)
+    writeFileSync(`${OUT}${this.name}-prose.md`, prose)
+    writeLedger(`sea-${this.name}`, this.ledger, { title: `0s 內海 ${this.name} 帳本`, notes: this.findings.slice(0, 40) })
+    return { md, soft }
+  }
+}
+
+describe.skipIf(!HAS_KEY)('0s 內海', () => {
+  // ---- 路線 1：城裡潛入 ----
+  it.skipIf(!ROUTES.includes('dive'))('城裡潛入：潛艙店 → 潛入 → 去處 → 登出', async () => {
+    const R = new Route('dive')
+    const g = R.g
+    try {
+      await R.step('清開場的事', () => R.settle())
+      // 到有潛艙店的街區（正式包：b_hive_west F2、b_kabuki42_mid_south F6、b_sakuramachi_denki F8）；照順序試到走得到為止
+      const pods = (FORMAL.content.block as unknown as Array<{ id: string; facilities?: Record<string, { type?: string }> }>).flatMap((b) => Object.entries(b.facilities ?? {}).filter(([, f]) => f.type === 'pod_shop').map(([m]) => ({ block: b.id, marker: m })))
+      R.say(`正式包的潛艙店：${pods.map((p) => `${p.block}/${p.marker}`).join('、')}`)
+      let target: { block: string; marker: string } | undefined
+      for (const p of pods) {
+        const ok = await R.step(`前往 ${p.block}`, async () => { await R.P.goBlock(p.block); return String(g.state.location.block) === p.block })
+        if (ok) { target = p; break }
+      }
+      if (!target) R.find('哪一間潛艙店的街區都走不到')
+      if (target) {
+        await R.step('走到潛艙店門口', async () => { try { walkTo(g, target!.marker) } catch (e) { R.say(`走到 ${target!.marker} 失敗（${(e as Error).message}），直接進店`) } await R.settle() })
+        await R.step('進潛艙店', async () => { await R.P.narrate(() => enterFacility(g.k, g.state, target!.marker), '進潛艙店'); await R.settle() })
+        const o = diveOptions(g.k, g.state)
+        R.say(`潛入選項：here=${o.here ? `${o.here.name}（費用 ${o.here.fee}、押金 ${o.here.deposit}、安全 ${o.here.safe}）` : '無'}；甲板 ${o.deck}；能潛 ${o.ok}；擋 ${o.block ?? '無'}`)
+        // 沒有橋時才繞過
+        const pc = g.state.actors[g.state.pc!]!
+        if (!pc.ext.bridge && o.block?.includes('橋')) {
+          R.bypass('test.sea_bridge', '主角沒有橋，補上 actor.ext.bridge（四項各 30）。', [{ op: 'actor.ext', id: g.state.pc, key: 'bridge', value: { sensitivity: 30, tolerance: 30, craving: 30, docility: 30 } }])
+        }
+        if (!o.ok && !o.block?.includes('橋')) R.find(`潛艙店裡現在潛不進去：${o.block}`)
+        const dived = await R.step('潛入', async () => { await R.P.narrate(() => diveEnter(g.k, g.state), '潛入'); await R.settle(); return !!readDive(g.state) })
+        if (dived) {
+          const rows = diveSites(g.k, g.state)
+          R.say(`去處 ${rows.length} 個：${rows.map((s) => `${s.name}（${s.kind}／${s.need}／${s.block ?? '去得了'}）`).join('、') || '（沒有）'}`)
+          if (rows.length === 0) R.find('城裡潛入之後「去處」是空的：正式包唯一的 net_site 是渡口 ns_wall_ferry，它的 when 是旗標 ferry_by_wall_only（data/world/net_sites.json:7；只給過牆用），沒有固定子網、迷宮館或內海街區可去；城裡潛入只能登出。')
+          for (const s of rows) {
+            if (s.block) { R.find(`去處「${s.name}」去不了：${s.block}`); continue }
+            await R.step(`去 ${s.name}`, async () => {
+              await R.P.narrate(() => diveGo(g.k, g.state, s.id), `去 ${s.name}`)
+              await R.settle()
+              R.say(`去了之後：活動 ${g.k.activity.active(g.state).map((a) => a.kind).join('、')}；網內一趟 ${readRun(g.state) ? '有' : '無'}`)
+              for (let l = 0; l < 6 && readRun(g.state); l++) { try { await clearNetLayer(g, false) } catch (e) { R.find(`網內第 ${l + 1} 層：${(e as Error).message}`); break } await R.settle() }
+            })
+          }
+          await R.step('登出', async () => {
+            if (readRun(g.state)) R.find('登出前網內的一趟還沒結束（exit 會擋）')
+            await R.P.narrate(() => diveExit(g.k, g.state), '登出')
+            await R.settle()
+            R.say(`登出之後：潛入 ${readDive(g.state) ? '還在' : '結束'}；在 ${String(g.state.location.block)}／${String(g.state.location.facility ?? '街上')}`)
+          })
+        }
+      }
+      // 區域（area）：入口都是街區上的設施，不從渡口、深海或潛入進去
+      const areas = FORMAL.content.area as unknown as Array<{ id: string; name: string; entrance: { block: string; facility: string } }>
+      R.say(`區域 ${areas.length} 個，入口都在街區設施（${areas.map((a) => `${a.id}@${a.entrance.block}/${a.entrance.facility}`).join('、')}）：不從內海進，這一條路不碰。`)
+      await R.step('rg 任務', () => R.playRg())
+    } finally {
+      const out = R.write()
+      expect(out.soft.length).toBeLessThanOrEqual(3)
+    }
+  }, 2 * 60 * 60 * 1000)
+
+  // ---- 路線 2：渡口 ----
+  it.skipIf(!ROUTES.includes('ferry'))('渡口：流竄 AI、蠱惑事件、睡覺、攤子、拔線、任務', async () => {
+    const R = new Route('ferry')
+    const g = R.g
+    try {
+      for (let n = 1; n <= VISITS; n++) {
+        if (n > 1) R.advance(n)
+        if (!(await R.toFerry())) break
+        await R.visitFerry(n)
+        // 離開：拔線（失敗一次之後渡口只能潛入深海：潛入深海再浮上來收尾）
+        const unplug = await R.atEntrance('colony.unplug', '拔線')
+        await R.step('拔線之後眼前的事', () => R.settle())
+        if (readVisit(g.state)) {
+          R.find(`拔線之後還在渡口：${unplug ? '（沒拔成，渡口這次不能再拔）' : '（拔線被擋）'}；改潛入深海再上浮`)
+          await R.useColony('colony.dive', '潛入深海（拔線沒成）')
+          await R.step('深海入口的事', () => R.settle())
+          await R.step('深海上浮', async () => {
+            if (readDeep(g.state).run) await R.crossSea()
+            if (readDeep(g.state).run?.pending === 'current') await R.P.narrate(() => useDeep(g.k, g.state, 'deep.surface'), '上浮')
+            await R.settle()
+          })
+        }
+        R.say(`第 ${n} 次之後：活動 ${g.k.activity.active(g.state).map((a) => a.kind).join('、') || '無'}；潛入 ${readDive(g.state) ? '還在' : '無'}`)
+        if (R.rgActive().length) await R.step('rg 任務', () => R.playRg())
+        if (readDive(g.state)) await R.step('登出', async () => { await R.P.narrate(() => diveExit(g.k, g.state), '登出'); await R.settle() })
+        if (readVisit(g.state)) { R.find(`第 ${n} 次之後還卡在渡口（出不去）：重讀存檔`); R.reload(n) }
+      }
+      await R.step('rg 任務（收尾）', () => R.playRg())
+    } finally {
+      const out = R.write()
+      expect(R.ais.size, '一位流竄 AI 都沒見到').toBeGreaterThan(0)
+      expect(out.soft.length).toBeLessThanOrEqual(3)
+    }
+  }, 3 * 60 * 60 * 1000)
+
+  // ---- 路線 3：深海 ----
+  it.skipIf(!ROUTES.includes('deep'))('深海：渡口入口潛入 → 海域 → 三選一 → 上浮', async () => {
+    const R = new Route('deep')
+    const g = R.g
+    // 前 TRIPS 趟繞過戰鬥走完整個流程；最後一趟（REAL）真的打：主角打不贏，走戰敗
+    const plan = [...Array.from({ length: TRIPS }, () => false), ...(REAL ? [true] : [])]
+    try {
+      for (const [i, real] of plan.entries()) {
+        const trip = i + 1
+        R.say(`—— 第 ${trip} 趟（${real ? '真的打' : '繞過戰鬥'}）`)
+        if (trip > 1 && !readVisit(g.state)) R.advance(trip)
+        if (!(await R.toFerry())) break
+        await R.step(`第 ${trip} 趟：渡口入口的事`, () => R.settle())
+        await R.atEntrance('colony.dive', `第 ${trip} 趟潛入深海`)
+        await R.step(`第 ${trip} 趟：深海入口的事`, () => R.settle())
+        if (!readDeep(g.state).run) { R.find(`第 ${trip} 趟：colony.dive 之後沒有深海的一趟`); continue }
+        for (let s = 0; s < 8; s++) {
+          if (!readDeep(g.state).run) break
+          const reached = await R.crossSea(real)
+          if (!reached) { R.find(`第 ${trip} 趟第 ${s + 1} 個海域沒走到三選一（pending=${readDeep(g.state).run?.pending ?? '-'}）`); break }
+          const opts = optionsOf(g.k, g.state)
+          R.say(`三選一：${opts.map((o) => `${o.id}${o.block ? `（擋：${o.block}）` : ''}`).join('、')}`)
+          const colony = opts.find((o) => o.id === 'colony')
+          if (!colony) R.find('三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸')
+          else if (colony.block) R.find(`三選一的「去群落」擋著：${colony.block}`)
+          else {
+            await R.step('去群落', async () => {
+              await R.P.narrate(() => useDeep(g.k, g.state, 'deep.colony'), '去群落')
+              R.colonies.push(String(readVisit(g.state)?.site ?? '?'))
+              await R.settle()
+            })
+          }
+          const cur = opts.find((o) => o.id === 'current')
+          const last = s === 7 || !cur || cur.block !== null
+          // 走了幾個海域之後：還有下一趟就回渡口（再潛一趟看別的海域），沒有就上浮
+          if (last || s >= 3) {
+            const pick = i < plan.length - 1 && opts.find((o) => o.id === 'ferry' && !o.block) ? 'deep.ferry' : 'deep.surface'
+            R.choices.push(pick)
+            await R.step(`三選一：${pick}`, async () => { await R.P.narrate(() => useDeep(g.k, g.state, pick), pick); await R.settle() })
+            break
+          }
+          R.choices.push('deep.current')
+          await R.step('三選一：跟著海流往下', async () => { await R.P.narrate(() => useDeep(g.k, g.state, 'deep.current'), '跟著海流往下'); await R.settle() })
+        }
+        if (readDeep(g.state).run) R.find(`第 ${trip} 趟收尾時深海的一趟還沒結束（${readDeep(g.state).run?.pending ?? '走到一半'}）`)
+        R.say(`第 ${trip} 趟之後：活動 ${g.k.activity.active(g.state).map((a) => a.kind).join('、') || '無'}；潛入 ${readDive(g.state) ? '還在' : '無'}；上一趟 ${JSON.stringify(readDeep(g.state).last ?? null)}`)
+        if (R.rgActive().length) await R.step('rg 任務', () => R.playRg())
+        // 回渡口了就直接再潛一趟（不再繞過）；否則人還在潛入裡，登出
+        if (readVisit(g.state) && i < plan.length - 1) continue
+        if (readDive(g.state)) await R.step('登出', async () => { await R.P.narrate(() => diveExit(g.k, g.state), '登出'); await R.settle() })
+      }
+    } finally {
+      const out = R.write()
+      expect(out.soft.length).toBeLessThanOrEqual(3)
+    }
+  }, 3 * 60 * 60 * 1000)
+})
