@@ -18,7 +18,7 @@
 // 沒有這一格的鍵都當作沒有；形狀不對的部分當成沒有（讀的函式回傳複製品）。
 
 import type { ActorId, Change, ContentEntry, GameState, Kernel } from '../../core'
-import { clone, isRecord, toMinutes, weeklyRule } from '../../core'
+import { clone, frozenCopy, isRecord, toMinutes, weeklyRule } from '../../core'
 
 export const OWNER = 'curtain'
 /** state.ext 的鍵 */
@@ -561,11 +561,24 @@ export function nightProblems(e: Record<string, unknown>): string[] {
 
 type Cx = Pick<Kernel, 'content'>
 
-/** 現在生效的規則：curtain_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。region 是預設加上資料蓋掉的（layer 各項個別蓋）。 */
+/** 照內容那一筆（curtain_rule/default）的物件身分快取（0dj，照 0bh）；沒有那一筆時共用一份預設。 */
+const RULES_BY_ENTRY = new WeakMap<object, CurtainRules>()
+let RULES_DEFAULT: CurtainRules | undefined
+
+/**
+ * 現在生效的規則：curtain_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。region 是預設加上資料蓋掉的（layer 各項個別蓋）。
+ * 同一份內容問到的是同一個物件，而且是唯讀的（凍結；0dj）：要改請自己複製。內容換了（讀檔、換包）就是另一筆、另算一份。
+ */
 export function curtainRules(k: Cx): CurtainRules {
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get(RULE_KIND, 'default') as Record<string, unknown> | undefined : undefined
+  if (!e) return (RULES_DEFAULT ??= frozenCopy(buildCurtainRules(undefined)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = frozenCopy(buildCurtainRules(e))))
+  return r
+}
+
+function buildCurtainRules(e: Record<string, unknown> | undefined): CurtainRules {
   const out: CurtainRules = clone(DEFAULT_RULES)
-  if (!k.content.hasKind(RULE_KIND)) return out
-  const e = k.content.get(RULE_KIND, 'default') as Record<string, unknown> | undefined
   if (!e) return out
   const bad = new Set<string>(ruleProblems(e).map((m) => m.split(/[ .[]/)[0]!))
   const ok = (key: string): boolean => e[key] !== undefined && !bad.has(key)

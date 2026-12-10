@@ -12,7 +12,7 @@
 // 狀態 state.ext.away：{ out, last, recalled }（形狀見 AwayState）。只經由 away.* 變更寫。
 
 import type { Condition, ContentEntry, Effect, GameState, Kernel } from '../../core'
-import { isRecord, isSafeInt, toMinutes } from '../../core'
+import { frozenCopy, isRecord, isSafeInt, toMinutes } from '../../core'
 
 export const OWNER = 'away'
 export const EXT = 'away'
@@ -218,13 +218,27 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 現在生效的規則：資料 away_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
+/** 照內容那一筆（away_rule/default）的物件身分快取（0dj，照 0bh）；沒有那一筆時共用一份預設。 */
+const RULES_BY_ENTRY = new WeakMap<object, AwayRules>()
+let RULES_DEFAULT: AwayRules | undefined
+
+/**
+ * 現在生效的規則：資料 away_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。
+ * 同一份內容問到的是同一個物件，而且是唯讀的（凍結；0dj）：要改請自己複製。內容換了（讀檔、換包）就是另一筆、另算一份。
+ */
 export function awayRules(k: Pick<Kernel, 'content'>): AwayRules {
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
+  if (!e) return (RULES_DEFAULT ??= frozenCopy(buildAwayRules(undefined)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = frozenCopy(buildAwayRules(e))))
+  return r
+}
+
+function buildAwayRules(e: (ContentEntry & Record<string, unknown>) | undefined): AwayRules {
   const d = DEFAULT_AWAY_RULES
   const out: AwayRules = {
     ...d, aux_bonus: { ...d.aux_bonus }, money: { ...d.money }, gig: [...d.gig], work: { ...d.work }, trouble: { ...d.trouble }, face: { ...d.face },
   }
-  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
   for (const spec of NUM_SPECS) {
     const v = getPath(e, spec[0])

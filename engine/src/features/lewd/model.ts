@@ -191,6 +191,18 @@ export function bridgeOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState,
   return out
 }
 
+/**
+ * 一項橋參數的效力：和 bridgeOf(k, state, actor)[param].power 同一個數字，只算這一項（0dj）。沒有橋（或沒有這個角色）是 null。
+ * 只要一項的地方用它（afterglow_cap 的耐受層數）：bridgeOf 會把四項的衍生數值各算一遍（每一項都要從頭算這個人的被動效果）。
+ */
+export function bridgePowerOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, actor: ActorId, param: BridgeParam): number | null {
+  const base = baseBridge(k, state, actor)
+  if (!base) return null
+  const id = paramStatId(param)
+  const value = k.stats.hasStat(id) ? k.stats.stat(state, actor, id) : base[param]
+  return powerOf(value, lewdRules(k).over_scale)
+}
+
 // ---- 讀傾向 ----
 
 export function emptyTendency(): TendencyRecord {

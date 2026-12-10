@@ -99,6 +99,12 @@ const visObjects = computed(() => props.objects.filter(o => {
 }))
 const visTokens = computed(() => props.tokens.filter(t => inSpan(t.x, t.y) && (t.kind === 'me' || fogAt(t.x, t.y) === 'visible')))
 const box = (x: number, y: number, w = 1, h = 1) => ({ left: `${((x - vp.value.ox) / vp.value.vw) * 100}%`, top: `${((y - vp.value.oy) / vp.value.vh) * 100}%`, width: `${(w / vp.value.vw) * 100}%`, height: `${(h / vp.value.vh) * 100}%` })
+/**
+ * 棋子的位置（0dj，接 0df 的格子）：left／top 固定在左上角（CSS），寬高是一格，位置用 transform 平移自己寬高的幾倍（往右 x − ox 格、往下 y − oy 格）。
+ * 走一步、視窗捲動時只改 transform，120 ms 的位移動畫由合成器做；以前 transition left／top，動畫的每一幀都要重算樣式、重新排版。
+ * 停下來的位置和 box 的 left = (x − ox) / vw 一樣（一格的寬是 1 / vw，平移 (x − ox) 格就是 (x − ox) / vw）。
+ */
+const tokBox = (x: number, y: number) => ({ width: `${(1 / vp.value.vw) * 100}%`, height: `${(1 / vp.value.vh) * 100}%`, transform: `translate(${(x - vp.value.ox) * 100}%, ${(y - vp.value.oy) * 100}%)` })
 /** 視窗模式下的格子：絕對定位（位置跟著原點變，transition 滑動）；縫隙照原本的 gap */
 const cellBox = (x: number, y: number) => vp.value.on
   ? { left: `calc(${(x / props.w) * 100}% + var(--space-1) / 2)`, top: `calc(${(y / props.h) * 100}% + var(--space-1) / 2)`, width: `calc(${100 / props.w}% - var(--space-1))`, height: `calc(${100 / props.h}% - var(--space-1))` }
@@ -161,7 +167,7 @@ function over(e: MouseEvent) {
           <Icon v-if="o.icon" :id="o.icon" size="min(70%, 26px)" fit />
           <span class="ol">{{ o.label }}</span>
         </button>
-        <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="box(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="emit('token', t.id)"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
+        <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="tokBox(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="emit('token', t.id)"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
       </div>
     </div>
     <div v-if="pad" class="pad" role="group" aria-label="移動">
@@ -246,7 +252,7 @@ function over(e: MouseEvent) {
 .obj.ghost-ok { background: color-mix(in srgb, var(--ok) 35%, transparent); box-shadow: inset 0 0 0 2px var(--ok); z-index: 4; pointer-events: none; }
 .obj.ghost-bad { background: color-mix(in srgb, var(--danger) 35%, transparent); box-shadow: inset 0 0 0 2px var(--danger); z-index: 4; pointer-events: none; }
 .obj.rot0 { border-bottom: 3px solid var(--a-hi); } .obj.rot90 { border-left: 3px solid var(--a-hi); } .obj.rot180 { border-top: 3px solid var(--a-hi); } .obj.rot270 { border-right: 3px solid var(--a-hi); }
-.tok { position: absolute; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }
+.tok { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: transform var(--dur-fast) linear; }
 .tok span { width: 78%; height: 78%; border-radius: 50%; display: grid; place-items: center; font: 900 clamp(9px, 1.2vw, 13px) var(--font); color: #17111F; background: var(--c); box-shadow: 0 0 0 2px var(--bg-term); }
 .tok.is-person { pointer-events: none; }
 .t-npc span { background: var(--b); color: var(--on-a); }

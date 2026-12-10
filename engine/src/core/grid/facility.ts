@@ -92,8 +92,12 @@ export function facilityUsesHere(k: GridKernel, state: GameState): GridUse[] {
   if (depth > 0) return []
   try {
     depth += 1
-    const cell = streetCell(k, state)
-    return cell ? k.grid.listUses(cell.ctx, cell.marker) : []
+    // depth 開著的這一段，外面的 k.passives.reuse／reuseAll 都不用（0dj）：這個守門是在「沒有人正在算被動效果」時開的，
+    // 這一段裡算出來的被動效果不頂替、也不被外面記下的頂替
+    return k.passives.isolate(() => {
+      const cell = streetCell(k, state)
+      return cell ? k.grid.listUses(cell.ctx, cell.marker) : []
+    })
   } finally {
     depth -= 1
   }

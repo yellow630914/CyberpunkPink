@@ -77,8 +77,9 @@ describe('GridMap 固定視窗', () => {
     expect(h).toContain('aria-label="我"')
     expect(h).toContain('aria-label="近"')
     expect(h).not.toContain('aria-label="遠"')
-    // 棋子位置是相對視窗原點的百分比：我在原點右 7、下 5 格
-    expect(h).toContain(`left:${(7 / 15) * 100}%`)
+    // 棋子位置是相對視窗原點的格數：我在原點右 7、下 5 格（0dj：位置改用 transform 平移自己寬高的幾倍，一格寬 1 / 15）
+    expect(h).toContain(`width:${(1 / 15) * 100}%`)
+    expect(h).toContain('transform:translate(700%, 500%)')
   })
   it('地圖比視窗小：整張照原樣畫（不裁、不放大）；一邊小一邊大各自處理', async () => {
     const small = await mapHtml({ w: 13, h: 9, viewport: { w: 15, h: 11 }, center: { x: 6, y: 4 } })
@@ -97,7 +98,8 @@ describe('GridMap 固定視窗', () => {
     const src = (await import('../../src/components/GridMap.vue?raw')).default
     // 0df：格子不再各自 transition left／top（捲動時每幀重算上百個元素），改成一層 transform（見 tests/fix/0df-style-recalc.test.ts）
     expect(src).toContain('.gm.vp .pan { position: absolute; left: 0; top: 0; transition: transform var(--dur-fast) linear; will-change: transform; }')
-    expect(src).toContain('.tok { position: absolute; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
+    // 0dj：棋子也改成 transform（見 tests/fix/0dj-step-queries.test.ts）
+    expect(src).toContain('.tok { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: transform var(--dur-fast) linear; }')
   })
 })
 

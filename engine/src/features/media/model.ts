@@ -17,7 +17,7 @@
 // 回到快照（rewind.keep）直接用 ext 變更整份換。
 
 import type { AttrId, Change, ContentEntry, GameState, Kernel } from '../../core'
-import { clamp, isRecord, isSafeInt, meterOf, toMinutes } from '../../core'
+import { clamp, frozenCopy, isRecord, isSafeInt, meterOf, toMinutes } from '../../core'
 import type { Pov } from './pov'
 import { legacyPov, povParts, povText, readPov } from './pov'
 
@@ -247,8 +247,23 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 現在生效的規則：資料 media_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
+/** 照內容那一筆（media_rule/default）的物件身分快取（0dj，照 0bh）；沒有那一筆時共用一份預設。 */
+const RULES_BY_ENTRY = new WeakMap<object, MediaRules>()
+let RULES_DEFAULT: MediaRules | undefined
+
+/**
+ * 現在生效的規則：資料 media_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。
+ * 同一份內容問到的是同一個物件，而且是唯讀的（凍結；0dj）：要改請自己複製。內容換了（讀檔、換包）就是另一筆、另算一份。
+ */
 export function mediaRules(k: Pick<Kernel, 'content'>): MediaRules {
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
+  if (!e) return (RULES_DEFAULT ??= frozenCopy(buildMediaRules(undefined)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = frozenCopy(buildMediaRules(e))))
+  return r
+}
+
+function buildMediaRules(e: (ContentEntry & Record<string, unknown>) | undefined): MediaRules {
   const d = DEFAULT_MEDIA_RULES
   const out: MediaRules = {
     source_type: { ...d.source_type }, quality: { ...d.quality, rec_steps: d.quality.rec_steps.map((s) => [...s] as [number, number]), skill_steps: d.quality.skill_steps.map((s) => [...s] as [number, number]), skills: [...d.quality.skills] },
@@ -256,7 +271,6 @@ export function mediaRules(k: Pick<Kernel, 'content'>): MediaRules {
     cut: { ...d.cut }, forge: { ...d.forge }, upload: { ...d.upload }, sell: { ...d.sell }, deal: { ...d.deal }, keep: { ...d.keep }, grade_default: d.grade_default, pov: { ...d.pov }, cam: { ...d.cam },
     consent: { ...d.consent, types: [...d.consent.types], hows: [...d.consent.hows] },
   }
-  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
   if (isRecord(e.source_type)) for (const [key, v] of Object.entries(e.source_type)) if (isType(v)) out.source_type[key] = v
   if (isRecord(e.quality)) {
