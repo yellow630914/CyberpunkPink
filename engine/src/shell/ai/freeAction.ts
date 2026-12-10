@@ -48,6 +48,16 @@ export const JUDGE_SCHEMA = objectSchema({
 }, ['degree'])
 
 /**
+ * 判定的 system 講 <input> 的 places 的一句（0ed；dev/adr/0106；一直都在：system 不隨請求變；那個鍵有才有，placesSaid）。
+ * 待修 0ed（測試 session 0ds 重驗 M2）：「我前往鯨落」的轉折寫「抵達鯨落時……」，人其實沒到（被擋下、或算回報沒交前往），轉折卻進了摘要與記憶。
+ * 判定在算回報之前，不知道去不去得了：玩家要去那裡時，理由與轉折只寫出發與路上。只是提到（打聽傳聞）照平常判定。
+ */
+export const JUDGE_PLACES_RULE = '<input> 的 places（有才有）是玩家的話提到的地方（街區或區的名字，現在站的不算）。玩家要去那裡時，人到不到得了不由你決定：移動由程式在你之後算，可能去不了；理由與轉折只寫出發與路上的事，不寫已經到了那裡、進去之後的事。只是提到、沒有要去時，照平常判定。'
+
+/** 判定的 <input> 的 places（0ed）：沒有就沒有這個鍵。 */
+const placesOf = (names: readonly string[]): { places?: string[] } => (names.length > 0 ? { places: [...names] } : {})
+
+/**
  * 算關係交的（submit_relationship）：一般的鏈與成人場景收尾共用一份。一般的鏈收 id、amount、tag、memory；場景收尾收 id、amount（check 要求 amount）。
  * 好感的範圍由 check 夾（relateCheck、sceneRelateCheck）。
  */
@@ -93,6 +103,14 @@ export interface RewardInput {
   pending: ActionPending
   judgment: Judgment
   hint: Effect[]
+}
+/**
+ * 自由行動的算回報定案的結果（0ed；dev/adr/0106）：效果驗證、夾值後的那一份，加上 unreached——算回報交了、但現在去不了的「前往」的街區名字
+ * （splitStuckMoves 換成一行「沒去成」的那幾筆；0ds）。沒有就沒有這個鍵。有的時候判定與算回報都是照「到得了」寫的：
+ * 算回報交的記憶不收（這一步的記憶改由報告的摘要記），報告的摘要與 timeline 不帶判定的轉折（settledJudgment）。
+ */
+export interface RewardResult extends ResolvedEffects {
+  unreached?: string[]
 }
 /** 算關係（relate）收到的：在場有具名的人，與這一次結算的摘要。 */
 export interface RelateInput {
@@ -313,6 +331,12 @@ export const NET_WRAP_RULE = '<report> 有 net 的 where 時，網內的正文�
  * 只說事實與正面的寫法（0bq：反例會被照抄）：位置沒變，沒去成的地方只能是想去、望過去、停在原地。
  */
 export const STAY_RULE = '<report> 的 stay（有才有）：not_reached 是玩家的話裡提到、但這一步沒有到的地方，主角的位置沒有變，人還在原來的地方。這一段只寫主角留在原地的樣子：想去、望向那裡、被什麼擋下或自己停下來；<results> 若寫了沒去成的原因，照那個原因寫。不寫成已經走到、進去或抵達。'
+/**
+ * 寫正文的 system 講主角摘要裡「出身的中間人」的一句（0e5；dev/adr/0105；一直都在：system 不隨請求變；那一行有才有）。
+ * 待修 0e2（測試 session N5）：第一週的字只寫「中間人」，AI 替他編了名字（任大勇、加藤雅人）。任務的字換名字是 0e2 A 案；
+ * 這一句配上注入配方 actor 的「出身的中間人：名字」（promptData.ts、people.ts 的 originFixerName），所有寫正文的請求都知道他叫什麼。只說事實與正面的寫法。
+ */
+export const FIXER_RULE = '<data> 的 actor 裡「出身的中間人」那一行（有才有）是主角的中間人的名字：<story>、<report> 或玩家的話寫到主角的中間人而沒有寫名字時，指的就是他，用這個名字稱呼他。沒有這一行時，沒寫名字的中間人就寫「中間人」，不另外替他取名字。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -336,6 +360,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
       { id: 'next', text: NEXT_RULE },
       { id: 'net', text: NET_RULE },
       { id: 'stay', text: STAY_RULE },
+      { id: 'fixer', text: FIXER_RULE },
     ],
     style: true,
     execution: LANGUAGE_RULE,
@@ -486,7 +511,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   const judge: TaskDef<JudgeInput, JudgeOutput> = {
     id: 'judge', owner: 'shell', name: '判定', group: 'turn', size: 'M', output: 'json', onExhausted: 'wait',
     prompt: {
-      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', style: true, execution: LANGUAGE_RULE }),
+      // places：<input> 的 places 的說明句（0ed；一直都在，那個鍵有才有）
+      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }], style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
     schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
@@ -499,6 +525,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         actor: { name: pc.name, attrs: pc.attrs, skills: pc.skills, perks: pc.perks, afterglow: pc.afterglow, ...avatarPart(k, state, pending.actor) },
         // 對象的稱呼（M4-followups-2 第 2 項）：玩家怎麼叫他、他怎麼叫玩家；有對象才給
         ...(pending.input.target && state.actors[pending.input.target] ? { target: personFor(state, pending.input.target) } : {}),
+        // 玩家的話提到的街區或區（0ed）：去不去得了由算回報與程式在之後決定，判定不寫已經到了；沒提到就沒有這個鍵（請求和以前相同）
+        ...placesOf(placesSaid(k, state, pending.input.text)),
       }
       return {
         sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ['input', json(data)]],
@@ -515,7 +543,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
 
   const effectCtx = (input: RewardInput, clampAsked: boolean, source: EffectCtx['source']): EffectCtx => rewardEffectCtx(k, input, clampAsked, source)
 
-  const reward: TaskDef<RewardInput | SceneRewardInput, ResolvedEffects> = {
+  const reward: TaskDef<RewardInput | SceneRewardInput, RewardResult> = {
     id: 'reward', owner: 'shell', name: '算回報', group: 'turn', size: 'S', output: 'json', onExhausted: 'fallback',
     // 場景收尾的形式（SceneRewardInput）用 scene 那一段，不用 role、framework（on: ['scene']；sceneTasks.ts 的 sceneRewardPrompt）
     prompt: {
@@ -565,9 +593,10 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       })
       if (errors.length) return { ok: false, errors }
       // 去不了的移動（街區在，但現在進不去：內海要從潛入進、只有自己的甲板進得去……）不整批退回重試：那一筆拿掉，換成一行「沒去成」的結果（0ds）
-      const { kept, stuck } = splitStuckMoves(k, effects, effectCtx(input, ctx.settings.clamp_asked, 'player'))
-      const resolved = k.effects.resolve(kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
-      return resolved.errors.length ? { ok: false, errors: resolved.errors } : { ok: true, value: stuck.length ? { ...resolved, lines: [...stuck, ...resolved.lines] } : resolved, clamps: resolved.clamps }
+      const { kept, stuck, unreached } = splitStuckMoves(k, effects, effectCtx(input, ctx.settings.clamp_asked, 'player'))
+      // 前往被擋下時，判定與這一批都是照「到得了」寫的（轉折「抵達鯨落時……」）：交的記憶不收，這一步的記憶改由報告的摘要記（摘要不帶轉折；0ed）
+      const resolved = k.effects.resolve(unreached.length ? withoutMemories(kept) : kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
+      return resolved.errors.length ? { ok: false, errors: resolved.errors } : { ok: true, value: stuck.length ? { ...resolved, lines: [...stuck, ...resolved.lines], unreached } : resolved, clamps: resolved.clamps }
     },
     // 退路：行動種類自己給的（ActionKindDef.fallback：規則表，照內建的來源驗，不受 AI 的上限管）；沒有就照參考範圍的一半，物品給模板的標準品（當成 AI 的來源夾）。
     // 參考範圍與規則表都是資料與程式寫的，照理一定合格；萬一套不上去（例：付不出來），退成什麼都不給
@@ -804,18 +833,36 @@ function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: Re
 /**
  * 算回報交了的效果裡，「前往」一筆現在去不了的（街區存在，驗證不過：網內要從潛入的去處進、鯨落只有自己的甲板進得去……）拿掉、換成一行結果（0ds）。
  * 不認得的街區 id 不算（那是 AI 寫錯，照舊退回重試）。其餘的效果原樣留著，進 resolve 一起驗。
+ * unreached 是那幾塊街區的名字（不重複；0ed）。
  */
-export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: EffectCtx): { kept: unknown[]; stuck: string[] } {
+export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: EffectCtx): { kept: unknown[]; stuck: string[]; unreached: string[] } {
   const kept: unknown[] = []
   const stuck: string[] = []
+  const unreached: string[] = []
   // 先正規化（0ec；效果自己的 normalize：move 的 block 寫的是唯一一塊街區的名字時換成 id），之後照換好的 id 查街區
   for (const e of k.effects.normalize([...effects], ctx) as unknown[]) {
     const block = isRecord(e) && e.kind === 'move' && typeof e.block === 'string' && k.content.hasKind('block') ? k.content.get<{ id: string; name?: string }>('block', e.block) : undefined
     const why = block ? k.effects.validate([e], ctx, 'move').map((p) => p.replace(/^move\[0\]：/, '')) : []
-    if (block && why.length > 0) stuck.push(`想前往${block.name ?? String((e as { block: string }).block)}，但沒去成：${why[0]}。人還在原來的地方，沒有移動。`)
-    else kept.push(e)
+    if (block && why.length > 0) {
+      const name = block.name ?? String((e as { block: string }).block)
+      stuck.push(`想前往${name}，但沒去成：${why[0]}。人還在原來的地方，沒有移動。`)
+      if (!unreached.includes(name)) unreached.push(name)
+    } else kept.push(e)
   }
-  return { kept, stuck }
+  return { kept, stuck, unreached }
+}
+
+/** 拿掉「記憶」（memory）那幾筆（0ed：前往被擋下時，算回報交的記憶不收）。其餘原樣。 */
+export function withoutMemories(effects: readonly unknown[]): unknown[] {
+  return effects.filter((e) => !(isRecord(e) && e.kind === 'memory'))
+}
+
+/**
+ * 這一次定案的判定（0ed；dev/adr/0106）：算回報交的前往被擋下（unreached）時，判定是照「到得了」寫的，轉折不當成發生過——
+ * 報告的摘要與 timeline 不帶它（摘要會被記成這一步的記憶，npcs 的 memoryChanges）。其餘照原樣；寫正文照舊拿得到轉折（stay 與「沒去成」那一行守住「沒到」）。
+ */
+export function settledJudgment(judgment: Judgment, reward: Pick<RewardResult, 'unreached'> | undefined): Judgment {
+  return reward?.unreached?.length && judgment.twist ? { ...judgment, twist: '' } : judgment
 }
 
 /**
@@ -825,6 +872,16 @@ export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: Eff
  */
 export function stayPart(k: Kernel, state: GameState, text: string | undefined, changes: readonly Change[]): { stay?: { not_reached: string[] } } {
   if (!text || changes.some((c) => c.op === 'location')) return {}
+  const hit = placesSaid(k, state, text)
+  return hit.length > 0 ? { stay: { not_reached: hit } } : {}
+}
+
+/**
+ * 玩家的話提到的街區或區的名字（最多 3 個，不重複）：名字兩個字以上、現在站的街區與區的名字不算。只是字串比對，不猜意圖。
+ * 寫正文的 stay（0ds）與判定的 places（0ed）共用。沒有話、沒有位置（預覽的範例輸入）是空的。
+ */
+export function placesSaid(k: Kernel, state: GameState, text: string | undefined): string[] {
+  if (!text || !state?.location) return []
   const here = new Set<string>()
   const names: string[] = []
   for (const kind of ['block', 'district'] as const) {
@@ -835,8 +892,7 @@ export function stayPart(k: Kernel, state: GameState, text: string | undefined, 
       else names.push(e.name)
     }
   }
-  const hit = [...new Set(names)].filter((n) => !here.has(n) && text.includes(n))
-  return hit.length > 0 ? { stay: { not_reached: hit.slice(0, 3) } } : {}
+  return [...new Set(names)].filter((n) => !here.has(n) && text.includes(n)).slice(0, 3)
 }
 
 function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
@@ -916,8 +972,9 @@ export function freeActionChain(): ChainDef {
       const judged = ctx.draft.judge as JudgeOutput
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
       const extra = extraOf(ctx)
+      // 前往被擋下時，報告不帶判定的轉折（0ed；settledJudgment）
       const draft = buildActionReport(ctx.k, ctx.state, {
-        pending, judgment: judged.judgment, reward: finalReward(ctx), judgeClamps: judged.clamps,
+        pending, judgment: settledJudgment(judged.judgment, ctx.draft.reward as RewardResult | undefined), reward: finalReward(ctx), judgeClamps: judged.clamps,
         ...(text?.text ? { text: text.text, uncovered: text.uncovered, ...(text.unchecked?.length ? { unchecked: text.unchecked } : {}) } : {}),
         ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })

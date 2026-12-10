@@ -14,6 +14,8 @@
 //
 // 身邊的人（M6-people-core；dev/adr/0023 P10；NPC_SYSTEM 5.3、PROMPTS 寫正文的 <bystanders>）：核心的 bystandersOf（視野內、依距離、最多 4 位），
 // 名字與身分照下面的上限截；寫正文的輸入非空才帶 bystanders 這個鍵（bystandersFor）。
+//
+// 主角出身的中間人（0e5；dev/adr/0105）：originFixerName 給主角摘要（注入配方的 actor）的「出身的中間人：名字」那一行。
 
 import type { ActorId, GameState, Kernel } from '../../core'
 import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord } from '../../core'
@@ -135,6 +137,28 @@ export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], 
     out.push({ id, name: a.name, ...(rel?.trim() ? { rel: clip(rel, PERSON_REL_MAX) } : {}) })
   }
   return out
+}
+
+// ---- 主角出身的中間人（0e5；dev/adr/0105）----
+
+/**
+ * 主角出身的中間人的名字（0e5；dev/adr/0105）：給 AI 的主角摘要（注入配方的 actor，promptData.ts）多一行「出身的中間人：名字」，
+ * 寫正文與判定才不會替只寫「中間人」的他另外取名字（測試 session N5：AI 編過「任大勇」「加藤雅人」）。
+ * 他是誰：問掛點 director.role（creation 替主角答 fixer_npc：出身資料的 fixer → 中間人資料的 npc 欄），和任務的字裡的 $pc.fixer_npc 同一條路（quest/roles.ts 的 pcIds）；
+ * 名字照「場上角色的名字 → NPC 資料的名字」查，和任務的字（pcNames）同一個順序，所以兩邊讀到的是同一個名字。
+ * 沒有出身的中間人（出身資料沒寫、掛點沒人答）、查不到名字：undefined（那一行不寫，不寫 id）。名字原樣，不篩選、不改寫。純讀。
+ */
+export function originFixerName(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState): string | undefined {
+  const pc = state.pc
+  if (!pc || !Object.hasOwn(state.actors, pc)) return undefined
+  let id: string | undefined
+  for (const { result } of k.hooks.run('director.role', { state, actor: pc })) {
+    if (isRecord(result) && typeof result.fixer_npc === 'string' && result.fixer_npc !== '') { id = result.fixer_npc; break }
+  }
+  if (id === undefined) return undefined
+  const npc = k.content.hasKind('npc') ? k.content.get<{ id: string; name?: unknown }>('npc', id) : undefined
+  const name = (Object.hasOwn(state.actors, id) ? state.actors[id]!.name : '') || (typeof npc?.name === 'string' ? npc.name : '')
+  return name.trim() !== '' ? name : undefined
 }
 
 // ---- 寫正文的視角與時間（待修 0bi #28）----

@@ -4425,3 +4425,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2950 | **寫失敗、被拒、逾時、被停掉（`stopText`、`stopAllText`）、`moreText` 丟錯都讓 `textsIdle` 回來**；沒有在寫時馬上回來 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
 | 2951 | **`Game.textIdle()` 與 `Game.textsIdle()` 等的是同一件事** | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
 | 2952 | **登記處（`WorkSet`）等登記的工作與接上的來源全部落定**（失敗的也算），等的時候新登記的也等；`track` 回傳原本那一個 Promise；寫壞的來源不卡死 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2953 | **主角有出身的中間人時，寫正文與判定的主角摘要（`<data>` 的 `<actor>`）在「名字」之後多一行「出身的中間人：名字」**：名字和任務的字裡的 `$pc.fixer_npc` 換出來的一樣；沒有出身的中間人、查不到名字就沒有這一行，不寫 id；配方照字數截時先截屬性與基本功 | 測試 session N5；0e2 的 C 案；ADR 0105 | engine/tests/shell/0e5-fixer-name-prompt.test.ts |
+| 2954 | **寫正文的 system 一直有 `fixer` 那一句**：預設資料與程式的退路一字不差；提示詞 0.3.18 | ADR 0105 | engine/tests/shell/0e5-fixer-name-prompt.test.ts |
+| 2955 | **自由行動的算回報交了現在去不了的「前往」時，這一批交的記憶都不收；報告的摘要與 timeline 不帶判定的轉折**；這一步沒有別的記憶時記憶照摘要記（有「沒去成」那一行）；寫正文照舊拿得到轉折；去得了的前往、沒交前往時照舊 | 測試 session 0ds 重驗 M2；ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
+| 2956 | **判定的 `<input>` 在玩家的話提到街區或區的名字時多 `places`**（現在站的不算，最多 3 個），沒提到沒有這個鍵；system 一直有 `places` 的說明句（`JUDGE_PLACES_RULE` 與 `judge.json` 同字）；提示詞 0.3.18 | ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
