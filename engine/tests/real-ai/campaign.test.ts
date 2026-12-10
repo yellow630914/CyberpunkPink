@@ -457,6 +457,8 @@ for (const origin of ORIGINS) {
         if (step % 10 === 0) writeFileSync(`${PROGRESS}0s-campaign-${origin}.progress`, `${new Date().toISOString()} 第 ${step}／${STEPS} 步；遊戲第 ${g.state.time.day} 天；呼叫 ${ledger.rows.length}；US$${ledger.totals().usd.toFixed(3)}；斷 ${fails}；事件 ${cov.events.size}；街區 ${cov.blocks.size}\n`)
         if (step % 50 === 0) {
           writeReport(step)
+          // 存檔會先封存日誌（dev/adr/0034）；先在現在的狀態整理一次，存讀前後才比得起來
+          g.archiveLog()
           const h0 = stateHash(g.state)
           const before = JSON.parse(JSON.stringify(g.state))
           const text = g.save()
