@@ -1,6 +1,6 @@
 # 0s 後期存檔：hive
 
-自動產生（tests/real-ai/late-save.test.ts；2026-12-10T02:24:16.762Z）。全部是繞過，見各筆 test.late_* 報告。
+自動產生（tests/real-ai/late-save.test.ts；2026-12-10T03:49:28.355Z）。全部是繞過，見各筆 test.late_* 報告。
 
 - 錢 +30000／+5000；rep 現在 80；sink +70；體悟 200
 - 派系好感 29 個各 +60
@@ -8,10 +8,11 @@
 - 旗標 67 個：org_done、wall_crossed、cp_mugi_trust、cp_jo_trust、cp_zero_trust、cp_cheng_trust、cp_penny_trust、cp_nana_trust、cp_amber_trust、cp_akari_trust、cp_mashiro_trust、cp_ray_trust……
 - 夜課技能 18／18
 
-## 能開的任務：推之前 0 條 → 推之後 104 條
+## 能開的任務：推之前 2 條 → 推之後 106 條
 
+- origin：1
 - path：7
-- fixer：13
+- fixer：14
 - partner：8
 - other：1
 - rogue：13
@@ -25,10 +26,8 @@
 - 3：還沒有發生過需要的那件事
 - 2：要在 3 點到 19 點之間
 - 2：要在 15 點到 19 點之間
-- 1：「蜂巢的開場」已經在進行中了。
 - 1：「第一週（新手教學的第二段）」已經在進行中了。
 - 1：要先完成『回到四號塔』
-- 1：「阿蓮「帳」」已經在進行中了。
 - 1：「小麥「不對的耳朵」」已經在進行中了。
 - 1：「澄「還活著的那一個」」已經在進行中了。
 - 1：「奈奈「兩邊押注」」已經在進行中了。
@@ -45,3 +44,5 @@
 - 1：要有「群與融合」的傾向
 - 1：要有「恩與債」的傾向
 - 1：要有「束縛」的傾向
+- 1：要有「痛」的傾向
+- 1：要有「服從」的傾向

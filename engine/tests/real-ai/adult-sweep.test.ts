@@ -42,7 +42,7 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
     const blocks = (C.block ?? []).map((b) => b.id).filter((id) => id.startsWith('b_'))
     const rows: string[] = []
     const prose: string[] = []
-    const cov = { opened: 0, refused: 0, natures: new Map<string, number>(), positions: new Set<string>(), switched: new Set<string>(), skills: new Set<string>(), items: new Set<string>(), ends: new Map<string, number>(), why: new Map<string, number>() }
+    const cov = { opened: 0, refused: 0, natures: new Map<string, number>(), positions: new Set<string>(), switched: new Set<string>(), skills: new Set<string>(), items: new Set<string>(), ends: new Map<string, number>(), why: new Map<string, number>(), unlearnedOk: new Set<string>(), talks: 0, talkRefused: 0 }
     const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
     let lastReport = g.state.reports.length
 
@@ -101,6 +101,17 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
         bump(cov.natures, raw.nature)
         cov.positions.add(raw.position)
         line.push(`開場：${raw.nature}；${raw.mode}；體位 ${raw.position}；${raw.seats.map((s) => s.id).join('+')}`)
+        // 0cp：玩家主動換一個沒學過的體位應該被擋（每場試一次）
+        {
+          const learned = new Set((sceneView(g.k, g.state)?.positions ?? []).map((x) => x.id))
+          const all = ((FORMAL.content as unknown as Record<string, Array<{ id: string; people?: number }>>).position ?? []).filter((x) => (x.people ?? 2) === raw.seats.length && !learned.has(x.id) && x.id !== raw.position)
+          const tryPos = all[0]
+          if (tryPos && sceneOptions(g.k, g.state)?.turn === 'pc') {
+            const t = await g.sceneStep({ kind: 'switch', position: tryPos.id })
+            line.push(`試換沒學過的 ${tryPos.id}：${t.status}${t.reason ? `（${t.reason.slice(0, 40)}）` : ''}`)
+            if (t.status === 'applied') cov.unlearnedOk.add(tryPos.id)
+          }
+        }
         // 主角的回合：從做得到的裡面隨機挑
         let acts = 0
         const talks = [...TALKS]
@@ -140,9 +151,10 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
             acts++
             if (c.input.kind === 'skill') cov.skills.add((c.input as { id: string }).id)
             if (c.input.kind === 'item') cov.items.add((c.input as { id: string }).id)
+            if (c.input.kind === 'talk') cov.talks++
             if (c.input.kind === 'switch') { cov.switched.add((c.input as { position: string }).position); cov.positions.add((c.input as { position: string }).position) }
             line.push(c.what)
-          } else { line.push(`${c.what} → ${t.status}${t.reason ? `（${t.reason}）` : ''}`); await g.sceneStep({ kind: 'end_turn' }) }
+          } else { if (c.input.kind === 'talk') cov.talkRefused++; line.push(`${c.what} → ${t.status}${t.reason ? `（${t.reason}）` : ''}`); await g.sceneStep({ kind: 'end_turn' }) }
           if (t.ended) { bump(cov.ends, '行動後結束'); break }
         }
         await g.textIdle()
@@ -159,6 +171,7 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
       `- 性質：${[...cov.natures].map(([k, v]) => `${k}×${v}`).join('、') || '無'}`,
       `- 體位（起點與換過的）：${[...cov.positions].join('、')}；換過：${[...cov.switched].join('、') || '無'}`,
       `- 夜課技能用過 ${cov.skills.size}：${[...cov.skills].join('、') || '無'}；道具：${[...cov.items].join('、') || '無'}`,
+      `- 0cp：說話 ${cov.talks} 次送出、${cov.talkRefused} 次被擋；玩家換沒學過的體位卻成功的：${[...cov.unlearnedOk].join('、') || '無'}`,
       `- 結束：${[...cov.ends].map(([k, v]) => `${k}×${v}`).join('、') || '無'}`,
       `- 沒開的原因：${[...cov.why].map(([k, v]) => `${k}×${v}`).join('；') || '無'}`,
       `- AI：${t.calls} 次呼叫、約 US$${t.usd.toFixed(3)}、錯誤 ${t.errors}、拒絕 ${t.refusals}`,
