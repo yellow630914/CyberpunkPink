@@ -99,7 +99,8 @@ export function goodReply(req: AiRequest): FakeReply {
     // 成人場景的任務（M4-core-scene-ai）：合規的自動回應。進場景照輸入給的性質（明寫的設定優先）；每回合選一個挑逗或主導（沒有就空的）；
     // 沉溺照規則的退路；傾向交程式列出的全部；算關係取範圍的中間值；算回報沒有參考範圍就交空的（上面的 reward 照 hint）
     case 'scene_gate': {
-      const nature = input.fixed?.nature ?? input.natures?.[0]?.id
+      // 性質的清單在 <natures>（一行「id：名字（說明）」），<input> 不再送第二份（待修 0ca）
+      const nature = input.fixed?.nature ?? sectionOf(req, 'natures')?.split('\n')[0]?.split('：')[0]?.trim()
       return { json: { enter: true, nature, ...(input.fixed?.goal ? { goal: input.fixed.goal } : {}), reason: '（假的服務商）照情境進場景。', ...(input.fixed?.circles ? { circles: input.fixed.circles } : {}) } }
     }
     case 'scene_turn': {

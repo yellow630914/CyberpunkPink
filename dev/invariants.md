@@ -4204,3 +4204,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0bw-theme-filters.test.ts`、`ui/tests/fix/0bw-theme-filters.test.ts`。
 
 | 2865 | **LEWD_SYSTEM 第 9 節的每個流竄 AI 題材都有一個玩家開關，預設開**；關掉一個題材，一次把它的各種寫法（`服從`、`tendency:服從`、`tg_sub`、`ai:您的`、`rogue:您的` 這類）都寫進 `contentOff`；舊設定沒有這些鍵時當開；這是玩家自己的篩選，不是審核 | LEWD_SYSTEM 第 9 節；UI.md 15.1 節 | `tests/features/0bw-theme-filters.test.ts` |
+
+## 0ca（scene_gate 的輸入不重複；dev/work/0ca-scene-gate-input-dedup.md；不變式 2866）
+
+測試在 `engine/tests/shell/0ca-scene-gate-input-dedup.test.ts`。
+
+| 2866 | **scene_gate 的 `<input>` 不重複獨立標籤裡已有的欄位**：trigger、natures、goals、direction、forced（＝`<trigger>` 的被迫那一行）不進 `<input>`，`fixed.place` 和 `<trigger>` 的場所相同時省略；`<input>` 只留 pc、cast、fixed；AI 看得到的資訊不變；0bt、0bu 的 `<trigger>` 行為不變 | PROMPTS.md 5.5 節 | `tests/shell/0ca-scene-gate-input-dedup.test.ts` |

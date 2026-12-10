@@ -111,6 +111,8 @@ const TALK_BO = { kind: 'talk', target: 'npc_bo', text: '我喜歡你這樣。',
 
 /** 每個任務的請求（照順序）。 */
 const by = (fake: FakeProvider, task: string): AiRequest[] => fake.requestsFor(task)
+/** scene_gate 的 <natures> 清單的 id（一行「id：名字（說明）」；待修 0ca：<input> 不再送第二份） */
+const natureIds = (req: AiRequest): string[] => (sectionOf(req, 'natures') ?? '').split('\n').filter((l) => l !== '').map((l) => l.split('：')[0]!)
 /** 一個請求的全部文字（system 與每一則訊息）：掃內容篩選與指令用。 */
 const textOf = (r: AiRequest): string => `${r.system}\n${r.messages.map((m) => m.content).join('\n')}`
 const taskCounts = (fake: FakeProvider): Record<string, number> => {
@@ -259,7 +261,8 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     expect(r.started).toBe(true)
     expect(by(fake, 'scene_gate')).toHaveLength(1)
     const gate = inputOf<Record<string, any>>(by(fake, 'scene_gate')[0]!)
-    expect(gate.natures.map((n: { id: string }) => n.id)).toEqual(['mutual', 'trade', 'work', 'contract', 'forced'])
+    // 性質的清單在 <natures>，<input> 不再重複（待修 0ca）
+    expect(natureIds(by(fake, 'scene_gate')[0]!)).toEqual(['mutual', 'trade', 'work', 'contract', 'forced'])
     expect(gate.fixed).toMatchObject({ nature: 'mutual', goal: 'please' })
     // forced 只在是 true 時送（待修 #30）
     expect(gate.forced).toBeUndefined()
@@ -451,8 +454,7 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     const g = game({ fake, contentOff: ['pc_unwilling', 'tg_off'] })
     const r = await g.sceneBegin({ action: FLIRT, scene: { nature: 'mutual' } })
     expect(r.started).toBe(true)
-    const gate = inputOf<Record<string, any>>(by(fake, 'scene_gate')[0]!)
-    expect(gate.natures.map((n: { id: string }) => n.id)).toEqual(['mutual', 'trade', 'work', 'contract'])
+    expect(natureIds(by(fake, 'scene_gate')[0]!)).toEqual(['mutual', 'trade', 'work', 'contract'])
     // 壞的回應被擋下、自動重試一次、都不過走退路（照明寫的設定進）
     expect(by(fake, 'scene_gate')).toHaveLength(2)
     await g.sceneStep({ ...SKILL_A, target: 'npc_ann' })
@@ -1128,9 +1130,11 @@ describe('事件的 adult_scene.gate: ai 走 scene_gate（M4-followups-2 第 7 �
     expect(r.reports.map((x) => x.action)).toEqual(['event.close', 'scene.start'])
     const inp = inputOf<Record<string, any>>(by(fake, 'scene_gate')[0]!)
     expect(inp.cast).toMatchObject([{ id: 'npc_ann', name: '安', call_them: '小安' }])
-    expect(inp.trigger).toMatchObject({ action: '事件', degree: 'success', summary: '你跟他走了。' })
+    // 觸發的事在 <trigger>、性質的清單在 <natures>，<input> 不再重複（待修 0ca）
+    expect(sectionOf(by(fake, 'scene_gate')[0]!, 'trigger')).toContain('事件（成功）：你跟他走了。')
+    expect(inp).not.toHaveProperty('trigger')
     expect(inp.fixed).toMatchObject({ nature: 'trade', role: 'worker', with: ['npc_ann'] })
-    expect(inp.natures.map((n: { id: string }) => n.id)).toEqual(['mutual', 'trade', 'work', 'contract', 'forced'])
+    expect(natureIds(by(fake, 'scene_gate')[0]!)).toEqual(['mutual', 'trade', 'work', 'contract', 'forced'])
   })
 
   it('AI 說不進：拿掉那一筆 launch（事件照常結算、報告照出，只是沒有場景），不丟錯', async () => {
@@ -1171,7 +1175,7 @@ describe('事件的 adult_scene.gate: ai 走 scene_gate（M4-followups-2 第 7 �
     const fake = new FakeProvider({ byTask: { scene_gate: [{ json: { enter: true, nature: 'forced', reason: '被迫。' } }] } })
     const g = game({ fake, contentOff: ['pc_unwilling'] })
     await g.commitNarrated(eventDraft(), { mode: 'new' })
-    expect(inputOf<Record<string, any>>(by(fake, 'scene_gate')[0]!).natures.map((n: { id: string }) => n.id)).not.toContain('forced')
+    expect(natureIds(by(fake, 'scene_gate')[0]!)).not.toContain('forced')
     expect(raw(g)).toMatchObject({ nature: 'trade' })
   })
 })

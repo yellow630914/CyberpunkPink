@@ -192,7 +192,8 @@ describe('2853：scene_gate 拿到的脈絡：玩家的原話與每一項什麼�
     const trigger = sectionOf(req, 'trigger')!
     expect(trigger).toContain('誘惑、搭訕（成功）')
     expect(trigger).toContain('玩家寫的：我靠過去，笑著請他喝杯酒。')
-    expect(inputOf<{ trigger: Rec }>(req).trigger.text).toBe('我靠過去，笑著請他喝杯酒。')
+    // <input> 不再重複 trigger（待修 0ca）：玩家的原話只在 <trigger>
+    expect(inputOf<Rec>(req)).not.toHaveProperty('trigger')
     const natures = sectionOf(req, 'natures')!
     expect(natures).toContain(`mutual：兩情相悅（${NATURE_HINT.mutual}）`)
     expect(natures).toContain(`trade：交易（${NATURE_HINT.trade}）`)
