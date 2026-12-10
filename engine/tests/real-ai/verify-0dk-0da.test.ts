@@ -5,9 +5,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Game } from '../../src'
-import { QUEST_ACTIVITY, actNode, leaveNode, windowView } from '../../src/features/quest'
+import { QUEST_ACTIVITY, actNode, leaveNode, placeOfState, questMarkers, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
-import { toMinutes } from '../../src/core'
+import { gridHere, toMinutes } from '../../src/core'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
 import { arrive, enterFacility } from '../../src/features/world'
 import { proseOf } from './flow'
@@ -45,6 +45,17 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
       const at = q.nodes.find((n) => n.id === node)?.at
       if (at?.where === 'block' && at.block && at.block !== g.state.location.block) { try { await P.narrate(() => arrive(g.k, g.state, at.block!), `前往 ${at.block}`) } catch (e) { return `到不了 ${at.block}：${(e as Error).message}` } await P.clear() }
       if (at?.facility && g.state.location.facility !== at.facility) {
+        // 先走到店門口那一格（照玩家：看地圖上的任務標記走過去）
+        const store0 = readStore(g.state)
+        store0.active[quest] = store0.active[quest] ?? ({ since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never)
+        sys(g, 'test.verify_quest', [storeChange(store0)], `（繞過）${quest} 寫成進行中。`)
+        const mk = questMarkers(g.k, g.state, placeOfState(g.state) as never).find((m) => m.quest === quest && (m.node === undefined || m.node === node))
+        // 照玩家：看地圖上的 F 標記走過去（任務標記沒有就看街區圖上那一格）
+        const here = gridHere(g.k, g.state)
+        const fm = here?.sheet.marker(at.facility)
+        const dest = mk?.at ? [mk.at.x, mk.at.y] as [number, number] : fm ? [fm.at[0], fm.at[1]] as [number, number] : null
+        if (dest) { const r = g.gridMove(dest); if (r.status !== 'applied') return `走不到 ${at.facility}：${r.reason}`; await P.clear() }
+        if (g.state.location.facility === at.facility) return forceNode(g, quest, node, done) // 站在街上的設施格（招呼站之類，沒有小地圖）就到了
         let why = ''
         for (let h = 0; h < 24; h++) {
           try { await P.narrate(() => enterFacility(g.k, g.state, at.facility!), '進店'); why = ''; break } catch (e) {
