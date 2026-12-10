@@ -1,6 +1,6 @@
 # 0s 內海：deep
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:41:58.071Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:53:24.911Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -31,7 +31,7 @@
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
 - rg_* 任務起了 0 條：無
-- 報告種類：test.late_affinity×63、test.effect×18、grid.move×16、netrun.enter×9、netrun.sea_bypass×8、netrun.use×8、event.open×7、event.close×7、netrun.descend×7、netrun.end×7、deep.choice×7、quest.seen×3、bill.settle×3、deck.install×3、colony.enter×3、colony.dive×3、deep.sea×3、director.queue×3、deep.end×3、roster.join×2、quest.start×2、test.sea_wall×2、colony.sea_trigger×2、battle.end×2、defeat.pending×2、event.choose×2、defeat.accept×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、npc.life×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、test.sea_flag×1、scene.end×1、test.sea_advance×1、home.weekly×1
+- 報告種類：test.late_affinity×63、test.effect×18、grid.move×16、netrun.enter×9、netrun.sea_bypass×8、netrun.use×8、event.open×7、event.close×7、netrun.descend×7、netrun.end×7、deep.choice×7、text.fill×6、quest.seen×3、bill.settle×3、deck.install×3、colony.enter×3、colony.dive×3、deep.sea×3、director.queue×3、deep.end×3、roster.join×2、quest.start×2、test.sea_wall×2、colony.sea_trigger×2、battle.end×2、defeat.pending×2、event.choose×2、defeat.accept×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、npc.life×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、test.sea_flag×1、scene.end×1、test.sea_advance×1、home.weekly×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
@@ -50,7 +50,7 @@
 
 ## AI 用量
 
-- 0 次呼叫、約 US$0.000、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 54 次呼叫、約 US$0.028、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 
