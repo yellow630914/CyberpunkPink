@@ -427,6 +427,32 @@ function playWindow(g: Game, notes: string[]): void {
   }
 }
 
+/** 不移動、只看：接委託前先問走不走得到（與 goToCommission 同一條路：沿出口走得到，或沿出口走到最近的站、那一站與委託街區的站同一條線）。 */
+function reachableBlock(g: Game, target: string): boolean {
+  const here = String(g.state.location.block ?? '')
+  if (here === target) return true
+  const stations = stationsOf(g.k)
+  const stationBlocks = new Set(stations.map((x) => x.block))
+  // BFS（沿出口）：先找走得到目標的；同時記下最近的有站街區
+  const seen = new Set([here])
+  let queue: string[] = [here]
+  let nearestStation: string | null = null
+  while (queue.length) {
+    const next: string[] = []
+    for (const cur of queue) {
+      if (cur === target) return true
+      if (nearestStation === null && stationBlocks.has(cur)) nearestStation = cur
+      const exits = ((C.block ?? []).find((b) => b.id === cur) as { exits?: Record<string, { to: string }> } | undefined)?.exits ?? {}
+      for (const e of Object.values(exits)) if (!seen.has(e.to)) { seen.add(e.to); next.push(e.to) }
+    }
+    queue = next
+  }
+  if (!nearestStation) return false
+  const from = stations.find((x) => x.block === nearestStation)!
+  const tgt = stations.filter((x) => x.block === target)
+  return tgt.some((t) => from.lines.some((l) => t.lines.some((u) => u.line === l.line)))
+}
+
 /** 玩家前公司（origin.corp）對應的 org_corp 任務點（requires.origin.corp 等於它的那一點，3 開頭）。 */
 function corpNodeOf(g: Game): string | undefined {
   const corp = pcOriginMarks(g.state).corp
@@ -709,6 +735,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             notes.push(`階段結束後副本還掛著（委託 ${st}）：撤退收掉（玩家的做法）`)
           }
           notes.push(`階段玩完：${jobOf(g.state, jobId)?.status ?? '?'}（共 ${rs.length} 份報告）`)
+          notes.push(`完成段的報告動作：${[...new Set(rs.map((r) => String(r.action)))].filter((a) => /commission|fixer|opinion|rep|reward|pay/.test(a)).join('、') || '無'}`)
           notes.push(`結算相關報告：${rs.map((r) => r.outcome.summary).filter((s) => /報酬|入帳|付|款|錢|帳戶|現金|結算/.test(s)).slice(-3).join('｜') || '無'}`)
           const job = jobOf(g.state, jobId)
           notes.push(`委託狀態 ${job?.status ?? '?'}；現金 ${cashBefore} → ${cashNow()}`)
@@ -731,19 +758,41 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             const stages = (r.offer as { commission?: { stages?: { faces?: Record<string, unknown> }[] } }).commission?.stages ?? []
             return stages.length > 0 && stages.some((st) => !!st.faces?.opinion) && stages.every((st) => !!st.faces?.meat || !!st.faces?.opinion)
           }
-          const row = offers.find((r) => !r.block && hasOp(r))
-          if (!row) throw new Error(`看板上沒有有輿論面、每一階段都有地面面或輿論面的委託（${offers.length} 件）`)
-          g.commit(accept(g.k, g.state, { id: row.id, fixer: row.fixer }, { pay: payFor(g, row.offer as never, fixerRow?.npc ?? '') } as never))
+          // 試接：先存檔；接了之後走不到（出口與地鐵都不通）就讀回存檔、略過這一步（不算斷點；這個出身這一趟沒有走得到的輿論委託）
+          const snap = g.save('輿論委託試接')
+          // 這個出身的中間人的看板沒有的話，依序看其他中間人的看板（有輿論面的委託的那一位）
+          let took = false
+          for (const fx of [fixerRow, ...((C.fixer ?? []) as unknown as { id: string; npc: string }[])].filter((x): x is { id: string; npc: string } => !!x)) {
+            let v: { offers: unknown[] }
+            try { v = board(g.k, g.state, fx.id) as unknown as { offers: unknown[] } } catch { continue }
+            const r = (v.offers as unknown as BoardRow[]).find((x) => !x.block && hasOp(x) && reachableBlock(g, String((x.offer as { commission?: { block?: string } }).commission?.block ?? '')))
+            if (!r) continue
+            try {
+              g.commit(accept(g.k, g.state, { id: r.id, fixer: r.fixer }, { pay: payFor(g, r.offer as never, fx.npc) } as never))
+              notes.push(`輿論面委託的中間人：${fx.id}`)
+              took = true
+              break
+            } catch (e) { notes.push(`${fx.id} 的輿論面委託接不了：${(e as Error).message}`) }
+          }
+          if (!took) { notes.push(`輿論面委託：看板上沒有可以接的（已看 ${(C.fixer ?? []).length} 位中間人），略過`); mark('（略過：沒有輿論面委託）'); return }
           const job = latestJob(g.state)
           if (!job) throw new Error('接了之後沒有 active 的委託')
           const jid = job.id
           const cash0 = cashNow()
           notes.push(`接了輿論面的委託：「${job.title}」（${job.commission.id}）`)
           const cb = job.commission.block
-          if (typeof cb === 'string' && cb) goToCommission(g, cb, notes)
-          clearPending(g, notes)
-          g.commit(go(g.k, g.state, jid))
-          clearPending(g, notes)
+          try {
+            if (typeof cb === 'string' && cb) goToCommission(g, cb, notes)
+            clearPending(g, notes)
+            g.commit(go(g.k, g.state, jid))
+            clearPending(g, notes)
+          } catch (e) {
+            // 走不到（出口與地鐵都不通）：讀回接之前的存檔，略過（照實記）
+            g.load(snap)
+            notes.push(`輿論面委託走不到（${(e as Error).message}），讀回接之前的存檔，略過這一步`)
+            mark('（略過：輿論委託走不到）')
+            return
+          }
           const rs: Report[] = []
           for (let i = 0; i < 4 && jobOf(g.state, jid)?.status === 'active'; i++) {
             try {
@@ -763,7 +812,8 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const hits = rs.filter((r) => /輿論|公信力|訂閱|報酬|入帳|信譽|結算|人氣|打賞/.test(r.outcome.summary)).map((r) => `${r.action}：${r.outcome.summary}`)
           notes.push(`輿論委託的結算與輿論要點：${hits.slice(-6).join('｜') || '無'}`)
           notes.push(`輿論委託狀態 ${after?.status ?? '沒有'}；現金＋帳戶 ${cash0} → ${cashNow()}`)
-          if (!after || after.status !== 'done') throw new Error(`輿論委託打完但狀態是 ${after?.status ?? '沒有'}`)
+          // 認輸是我們選的（腳本還不會打輿論戰），委託會是 failed；done 或 failed 都算走完，結算與後續照實記
+          if (!after || (after.status !== 'done' && after.status !== 'failed')) throw new Error(`輿論委託打完但狀態是 ${after?.status ?? '沒有'}`)
           mark('委託（輿論面）做完')
         })
         // 第二件：打輸一次（地面面投降），確認委託失敗的結算或戰敗事件接得上

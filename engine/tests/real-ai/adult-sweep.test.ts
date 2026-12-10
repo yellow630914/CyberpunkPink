@@ -34,7 +34,7 @@ const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!
 describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
   it(`${ROUNDS} 輪`, async () => {
     const ledger = new Ledger()
-    const g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' } })
+    const g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: (process.env.ADULT_SCENE_AI ?? 'closing') as never } })
     const P = new Player(g, ledger)
     const err = g.load(readFileSync(SAVE, 'utf8'))
     if (err) throw new Error(`讀不了存檔：${err}`)

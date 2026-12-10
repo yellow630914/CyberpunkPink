@@ -1,6 +1,6 @@
 # 0s 內海：natural
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T06:28:09.595Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T06:33:45.925Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -23,7 +23,7 @@
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
 - rg_* 任務起了 3 條：rg_absolve（active；做了 1 點）、rg_curio（active；做了 1 點）、rg_thorn（active；做了 2 點）
-- 報告種類：test.late_affinity×315、test.effect×90、grid.move×31、quest.seen×16、quest.start×13、bill.settle×13、event.open×12、colony.talk×12、event.close×11、roster.join×10、quest.intro×7、world.arrive×6、world.enter×6、game.new×5、creation.commit×5、home.enter×5、home.exit×5、quest.skip×5、test.late_money×5、test.late_rep×5、test.late_sink×5、test.late_insight×5、test.late_favor×5、test.late_flags×5、test.late_time×5、quest.posted×5、npc.life×5、netrun.descend×4、quest.node×4、dive.enter×3、reef.leg×3、colony.enter×3、home.weekly×3、quest.open×3、dive.exit×2、dive.go×2、reef.buy×2、reef.start×2、netrun.enter×2、netrun.trace×2、netrun.sea_bypass×2、netrun.end×2、colony.rest×2、colony.stall×2、test.sea_advance×2、test.sea_wall×2、free×1、reef.done×1、wreck.enter×1、wreck.wall×1、colony.unplug×1、colony.dive×1、deep.sea×1、netrun.use×1、deep.choice×1、deep.end×1、colony.sea_trigger×1
+- 報告種類：test.late_affinity×315、test.effect×90、grid.move×31、quest.seen×16、quest.start×13、bill.settle×13、event.open×12、colony.talk×12、event.close×11、roster.join×10、quest.intro×7、text.fill×7、world.arrive×6、world.enter×6、game.new×5、creation.commit×5、home.enter×5、home.exit×5、quest.skip×5、test.late_money×5、test.late_rep×5、test.late_sink×5、test.late_insight×5、test.late_favor×5、test.late_flags×5、test.late_time×5、quest.posted×5、npc.life×5、netrun.descend×4、quest.node×4、dive.enter×3、reef.leg×3、colony.enter×3、home.weekly×3、quest.open×3、dive.exit×2、dive.go×2、reef.buy×2、reef.start×2、netrun.enter×2、netrun.trace×2、netrun.sea_bypass×2、netrun.end×2、colony.rest×2、colony.stall×2、test.sea_advance×2、test.sea_wall×2、free×1、form.fill×1、reef.done×1、wreck.enter×1、wreck.wall×1、colony.unplug×1、colony.dive×1、deep.sea×1、netrun.use×1、deep.choice×1、deep.end×1、colony.sea_trigger×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
@@ -41,7 +41,7 @@
 
 ## AI 用量
 
-- 0 次呼叫、約 US$0.000、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 55 次呼叫、約 US$0.027、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 
@@ -112,7 +112,7 @@
 - 〔開始過礁之後〕現金 10870、帳戶 29700；在 b_reef_whalefall／F2；活動 reef、dive；deck_grade 1；潛入 own（潛艙店）；格子 main(3,1)
 - 〔過礁之後〕現金 10870、帳戶 29700；在 b_reef_whalefall／F2；活動 netrun、dive；deck_grade 1；潛入 own（潛艙店）；格子 l1(9,6)
 - 沉船帶：壓力 trace、追蹤度 {"value":55,"peak":55,"marks":[30,60,90],"stage":"suspect","located":null}
-- 事件 cm_net_trace60 選「塞錢給他」→ 沒有開線；最後幾份報告：netrun.descend：穿過閘門，到了底艙。追蹤度沒有歸零。｜netrun.trace：追蹤度 70。｜event.open：一個化身從天花板的節點垂下來，SKIN 是公司配發的灰色款，名牌上寫著值班工程師。他說他今晚只想準時下班，你現在走，他就當沒看到。｜event.close：塞錢給他。失去：帳戶 500。追蹤度：−10。
+- 事件 cm_net_trace60 選「塞錢給他」→ 沒有開線；最後幾份報告：netrun.trace：追蹤度 70。｜event.open：一個化身從天花板的節點垂下來，SKIN 是公司配發的灰色款，名牌上寫著值班工程師。他說他今晚只想準時下班，你現在走，他就當沒看到。｜text.fill：文字換成新寫的（event_open）。｜event.close：塞錢給他。失去：帳戶 500。追蹤度：−10。
 - 〔在接縫前〕現金 10870、帳戶 29200；在 b_reef_whalefall／F2；活動 netrun、dive；deck_grade 1；潛入 own（潛艙店）；格子 l4(5,1)
 - 〔過牆之後〕現金 10870、帳戶 29200；在 b_reef_whalefall／F2；活動 colony、dive；deck_grade 1；潛入 own（潛艙店）；格子 shore(1,3)
 - 到渡口：flag story:wall_crossed true、visit {"id":"c1","site":"ns_wall_ferry","map":"m9","since":28724,"wall":true,"ais":["ai_absolve","ai_curio","ai_threshold"],"origin":{"by":"wreck","ref":"wall"}}
