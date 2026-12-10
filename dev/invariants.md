@@ -4474,3 +4474,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2999 | 自由行動（與談判）的結果裡，結算的 `time` 的那幾行合成一行「時間：一共過了 <判定的分鐘加上 `time`>」，放在第一筆的位置，和時鐘實際走的一樣；寫正文的 `<report>` 的 `minutes` 是同一個數。結算沒有 `time` 時沒有時間那一行。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
 | 3000 | 寫正文的 framework 有錢與東西進出的那一句（程式的 `GOODS_FLOW_RULE` 與預設資料 narrate 的 framework 第 2 條同字）；算回報的 framework 第 5～7 點與程式的 `REWARD_SPOT_RULE`、`REWARD_SPEND_RULE`、`REWARD_TIME_RULE` 同字。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
 | 3001 | 寫正文的 `stay.not_reached` 也算玩家的話提到、這一區裡有的店與設施的名字（現在站著的那一間不算；街區與區的先，合計最多 3 個）；判定的 `places` 不算店名。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
+| 3002 | 建角第 9 步身上（白給加這次選的）沒有任何武器時，`creationSummary().notes.gear` 有一句提醒（開局空手、沒花的點數換多少現金、買得到武器的店從內容找）；有武器就沒有；不擋下一步。 | 測試 session 瀏覽器 K15 | engine/tests/features/0fu-no-weapon-hint.test.ts |
+| 3003 | 現實戰鬥裡手上只有「空手」時，「換武器」灰掉的原因指去槍店買；有一把武器時仍是「只有一把武器。」。 | 測試 session 瀏覽器 K15 | engine/tests/features/0fu-no-weapon-hint.test.ts |

@@ -49,6 +49,8 @@ export { armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, stockFacts, w
 export { DEFAULT_GEAR_RULES, RULE_KIND as GEAR_RULE_KIND, gearRules } from './rules'
 export type { GearRules } from './rules'
 export { bareOf } from './bare'
+export { noWeaponCreationNote, weaponShopLine, weaponShops } from './weaponHint'
+export type { WeaponShop } from './weaponHint'
 export type { BareView } from './bare'
 export { coveredSlots, exposureSpec, pieceLook, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 export type { SeenKind, SeenPiece, StyleInfo } from './look'

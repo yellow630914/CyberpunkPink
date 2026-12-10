@@ -10,7 +10,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { partTypeName } from '@engine/src'
 import { weightText } from '../../lib/craftView'
-import { bagEntries, withoutGradeMark, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
+import { bagEntries, withoutGradeMark, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponHint, weaponLines, withOtherKinds } from '../../lib/gearView'
 import type { GearCell, GearGroupId } from '../../lib/gearView'
 
 /**
@@ -33,6 +33,8 @@ const lock = computed(() => eng.gear.lock())
 const groups = computed(() => gearGroups(look, inventory.value, gear.value))
 const cap = computed(() => eng.gear.quickCapacity())
 const quick = computed(() => quickCells(look, gear.value, cap.value))
+/** 攜帶格沒有武器的提醒（0fu） */
+const noWeapon = computed(() => weaponHint(look, inventory.value, gear.value))
 const quickUsed = computed(() => quick.value.filter((c) => c.item).length)
 
 function say(why: string | null, ok?: string) {
@@ -110,6 +112,7 @@ function setCoat(coat: 'open' | 'closed') {
   <section class="gear-tab">
     <div class="panel cut pad">
       <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
+      <p v-if="noWeapon" class="blocking weapon-hint" :data-weapon-hint="noWeapon.kind">{{ noWeapon.text }}</p>
       <template v-for="grp in groups" :key="grp.id">
         <p class="h">{{ grp.title }}・{{ grp.cells.length }} 格</p>
         <div class="eqgrid" :data-group="grp.id">
@@ -207,6 +210,7 @@ function setCoat(coat: 'open' | 'closed') {
 
 <style scoped>
 .gear-tab { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.weapon-hint { margin: 0 0 var(--space-4); box-shadow: inset 3px 0 0 var(--warn); }
 .eqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
 .qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-3); }
 .dh { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; margin-bottom: var(--space-3); }

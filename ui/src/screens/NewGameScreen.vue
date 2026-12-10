@@ -747,6 +747,7 @@ const startRows = computed(() => {
               <StartMoney :money="summary.money" />
             </div>
           </div>
+          <p v-for="(n, i) in summary.notes.gear" :key="`g${i}`" class="blocking warnb" data-ov-gear-note>{{ n }}</p>
           <div v-if="lifeRows.length" class="lifeov" data-life-ov>
             <p class="h">生命軌跡會變成</p>
             <p v-for="r in lifeRows" :key="r.id" class="lo"><b>{{ r.name }}：{{ r.text }}</b><span v-for="(o, i) in r.outcomes" :key="i">→ {{ o.text }}</span></p>

@@ -260,6 +260,20 @@ export function bagEntries(look: GearLookup, inventory: readonly ItemStack[], fi
   return inventory.filter((s) => s.qty > 0 && inBag(look, s)).map((s) => bagEntry(look, s)).filter((e) => filter === 'all' || e.filter === filter).sort(byGradeName)
 }
 
+/**
+ * 武器的提醒（0fu；K15）：攜帶格沒有武器時說一句。背包裡有武器、只是沒拿在手上：叫玩家帶上；背包裡也沒有：說明戰鬥會空手、去槍店買。
+ * 有武器拿在手上是 null。只看「攜帶格裡的東西是不是武器」「背包裡有沒有組好的武器」，不寫規則；買得到的店名由建角時的引擎提醒給（weaponShopLine）。
+ */
+export function weaponHint(look: GearLookup, inventory: readonly ItemStack[], gear: Gear): { kind: 'none' | 'in_bag'; text: string } | null {
+  const carry = (gear.carry ?? {}) as Record<string, string | undefined>
+  const armed = Object.values(carry).some((ref) => ref && carriedItem(look, inventory, 'carry', ref)?.category === 'weapon')
+  if (armed) return null
+  const inBag = bagEntries(look, inventory).some((e) => e.category === 'weapon' && e.what !== null)
+  return inBag
+    ? { kind: 'in_bag', text: '背包裡有武器，但攜帶格是空的：選一個攜帶格，把它帶上。不然戰鬥裡是空手。' }
+    : { kind: 'none', text: '手上沒有武器：戰鬥裡會空手，只能打近身、傷害很低。到槍店買一把（城市地圖找有「槍店」的街區；開局身上是現金，收現金的二手武器攤最方便），買好回這裡拿到攜帶格。' }
+}
+
 /** 成品的組成（零件的類型、名字、等級）。 */
 export function compositionOf(look: GearLookup, stack: ItemStack): Array<{ type: string; typeName: string; name: string; grade: Grade }> {
   const raw = stack.data?.parts

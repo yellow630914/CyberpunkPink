@@ -11,6 +11,7 @@
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
 import { clone, isRecord, itemIsClothing, productOf, productPrice } from '../../core'
 import { styleSpec } from './look'
+import { noWeaponCreationNote } from './weaponHint'
 import { clothingBlueprint, clothingOnAccessorySlot } from './model'
 
 interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
@@ -181,7 +182,9 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   changes.push(...wearChanges([...kitWear, ...pickWear], PC))
   if (took.length === 0 && changes.length === 0 && d.gear === undefined) return
   // 草稿沒給選的東西（舊的給法）時只給出身白給的，不回答點數（花了幾點照 gearSpent）
-  return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned }
+  // 身上（白給的加這次選的）沒有任何武器：提醒一句（不擋；0fu）。只在建角畫面問第 9 步、草稿有給裝備時才說
+  const notes = d.gear !== undefined && !owned.some((o) => o.category === 'weapon') ? [noWeaponCreationNote(k, p.limits.gearPointPrice)] : []
+  return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned, ...(notes.length > 0 ? { notes } : {}) }
 }
 
 // ---- 目錄與外觀（M4 收尾修正批；使用者 2026-11-26 裁決 11；掛點 creation.catalog、creation.look） ----

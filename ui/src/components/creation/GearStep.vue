@@ -90,6 +90,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
     <h2>錢與裝備・剩 {{ summary.gear.left }}／{{ summary.gear.total }} 點</h2>
     <KnobRow k="startMoney" />
     <p v-if="summary.gear.over > 0" class="blocking" data-gear-over>超出 {{ summary.gear.over }}，要退掉一些。</p>
+    <p v-for="(n, i) in summary.notes.gear" :key="i" class="note-line" data-note data-gear-note>{{ n }}</p>
     <p class="setgrp">只能買 I～II 級<Hint>一件的點數、能買哪些類別、哪些出身才買得到，都由系統算；不能買義體（義體走上一步的點數）、藥、成人道具。出身另外白給的列在右邊最上面。</Hint></p>
     <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest" @click="suggest">出身的建議組合</button><small v-if="trimmedNote" class="why" data-kit-trimmed>{{ trimmedNote }}</small></div>
     <PickBar v-model:sort="sort" v-model:filter="filter" :slot-opts="slotOpts" :exp-opts="expOpts" :category-opts="catOpts" @reset="resetPick" />
@@ -130,6 +131,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick .have { color: var(--ram); }
 .pick .why { color: var(--warn); }
+.note-line { margin: 0 0 var(--space-3); color: var(--warn); font-size: var(--fs-sm); }
 .pt { font-size: var(--fs-sm); color: var(--ap); white-space: nowrap; }
 .side { display: grid; gap: var(--space-2); align-content: start; }
 .go.left { justify-content: flex-start; margin: 0 0 var(--space-3); }
