@@ -2,6 +2,7 @@
 // 每個功能自己註冊效果種類。「封閉清單」就是這張表裡註冊過的種類：沒註冊的種類是格式錯誤。
 //
 // 一批效果（一件事、或一次行動的結算）走四步，效果自己不改狀態：
+//   0. （來源不是 builtin 才有）正規化：效果自己的 normalize 把「照意思只有一種讀法」的寫法換成正確的格式（例：街區寫名字換成 id；0ec、dev/adr/0103）
 //   1. 驗格式（每一筆都驗；有一筆不合格，整批不收）
 //   2. 合計的上限（EVENTS 2.4 節「每件」）：同一組的所有筆數加起來才比上限，拆成幾筆給也一樣；超過的從最後幾筆往回扣。
 //      合計照每一筆寫的量算；如果照當下的狀態調整之後實際的淨變化仍然超出上限，那一組改成邊走邊算（任何時候都不超出）
@@ -107,6 +108,13 @@ export interface EffectDef<E extends Effect = Effect> {
    * 模型第一次就寫得出必要的欄位。只是說明，不參與驗證（驗證照舊是 validate）；沒寫的種類只列名字。量表的效果由 meterEffectDef 照量表自動給。
    */
   guide?: EffectGuide
+  /**
+   * 驗證之前的正規化（0ec；dev/adr/0103）：AI 與玩家要的結果（來源不是 builtin）把引用寫成「照意思只有一種讀法」的別的寫法時，換成正確的格式。
+   * 例：move 的 block 寫街區的名字（算回報的請求裡沒有街區 id），world 照現在的位置對成唯一的那個 id。
+   * 對不到唯一一個就原樣回（照舊交給 validate 報錯、退回重試）。回傳新的物件，不改 raw。內建的來源、只驗格式（formatOnly）時不呼叫：資料一律寫 id。
+   * 丟錯當成沒換（照舊交給 validate）。validate 與 resolve 都先過這一步（EffectRegistry.normalize），兩者對同一份輸入的判斷一樣。
+   */
+  normalize?(raw: Record<string, unknown>, ctx: EffectCtx): Record<string, unknown>
   /** 格式：欄位、型別、引用的 id 存不存在。回傳錯誤訊息（空的就是合格）。內容底線也在這裡擋。數量要是安全整數（isSafeInt） */
   validate(raw: Record<string, unknown>, ctx: EffectCtx): string[]
   /** 一件事合計的上限：這一筆在這個情境下（看 ctx.level）要不要算進合計、上下限是多少。回傳 null 就是不算 */
@@ -217,8 +225,30 @@ export class EffectRegistry {
     return { changes: def.toChanges(effect, step), line: def.describe(effect, step) }
   }
 
-  /** 只驗格式（內容載入時檢查事件的 effects 用）。 */
+  /**
+   * 驗證之前的正規化（EffectDef.normalize；0ec、dev/adr/0103）：來源不是 builtin、也不是只驗格式時，每一筆有 normalize 的效果換成它回的新物件，其餘原樣。
+   * raw 不是陣列原樣回；回傳新的陣列，不改 raw。validate 與 resolve 自己會先做；要拿到換過的那一份（例：照換好的 id 查街區的名字）才另外呼叫。
+   */
+  normalize(raw: unknown, ctx: EffectCtx): unknown {
+    if (!Array.isArray(raw) || ctx.source === 'builtin' || ctx.formatOnly) return raw
+    return raw.map((e) => {
+      const def = isRecord(e) && typeof e.kind === 'string' ? this.defs.get(e.kind) : undefined
+      if (!def?.normalize || def.ai === false) return e
+      try {
+        const out = def.normalize({ ...(e as Record<string, unknown>) }, ctx)
+        return isRecord(out) && out.kind === e.kind ? out : e
+      } catch {
+        return e
+      }
+    })
+  }
+
+  /** 驗格式（內容載入時檢查事件的 effects 也用它）。來源不是 builtin 時先正規化（normalize），和 resolve 的判斷一樣。 */
   validate(raw: unknown, ctx: EffectCtx, path = 'effects'): string[] {
+    return this.validateList(this.normalize(raw, ctx), ctx, path)
+  }
+
+  private validateList(raw: unknown, ctx: EffectCtx, path: string): string[] {
     if (!Array.isArray(raw)) return [`${path}：要是一個陣列`]
     return raw.flatMap((e, i) => this.validateOne(e, ctx, `${path}[${i}]`))
   }
@@ -239,12 +269,16 @@ export class EffectRegistry {
     return problems.map((p) => `${at}：${p}`)
   }
 
-  /** 驗格式、夾值、轉成變更（四步見檔頭）。有格式錯誤時 changes 是空的（整批不收）。不改 ctx.state。 */
+  /**
+   * 驗格式、夾值、轉成變更（四步見檔頭）。有格式錯誤時 changes 是空的（整批不收）。不改 ctx.state。
+   * 來源不是 builtin 時，第 1 步之前先正規化（normalize；0ec）：之後的每一步與回傳的 effects 都是換過的那一份。
+   */
   resolve(raw: unknown, ctx: EffectCtx, path = 'effects'): ResolvedEffects {
     const fail = (errors: string[]): ResolvedEffects => ({ effects: [], changes: [], lines: [], clamps: [], errors })
-    const errors = this.validate(raw, ctx, path)
+    const norm = this.normalize(raw, ctx)
+    const errors = this.validateList(norm, ctx, path)
     if (errors.length) return fail(errors)
-    const list = raw as Effect[]
+    const list = norm as Effect[]
     const levels = list.map((e) => effectLevel(e, ctx))
     const budgets = list.map((e, i) => {
       const b = this.defs.get(e.kind)!.budget?.(e, { ...ctx, level: levels[i]! })

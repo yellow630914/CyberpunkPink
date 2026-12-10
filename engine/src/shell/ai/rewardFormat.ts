@@ -4,13 +4,14 @@
 // 兩次都錯就走退路、AI 的回報整個不見。這裡做三件事：
 //   1. rewardOutput：輸出那一句寫明格式、from 的合法來源（一般的鏈與場景收尾不同）、一律整數、人用 <people> 的 id，再附每一種 AI 可以用的效果怎麼寫
 //      （EffectRegistry.aiGuides；效果沒寫 guide 的只列名字）。照這一局的登錄表算，同一局、同一種形式每一次都一樣（system 的快取吃得到）。
-//   2. rewardPeople：這一次會寫到的人（id：名字），放進 <people>。
+//   2. rewardPeople：這一次會寫到的人（id：名字），放進 <people>。rewardPlaces：自由行動「前往」可以填的街區（id：名字），放進 <places>（0ec；dev/adr/0103）。
 //   3. normalizeReward：驗證之前把「照意思只有一種讀法」的寫法換成正確的格式（見函式的說明）。換不了的照舊交給驗證，錯誤原樣回給模型重試。
 // 純函式；不改狀態。
 
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import { isRecord } from '../../core/util/sanitize'
+import { movePlaces } from '../../features/world/names'
 
 /** 算回報的兩種形式：一般的鏈（自由行動、可能進場景而沒進的那一步）與成人場景的收尾。 */
 export type RewardForm = 'general' | 'scene'
@@ -67,6 +68,8 @@ export function rewardOutput(k: Pick<Kernel, 'effects'>, form: RewardForm, o: Re
     '用 submit_reward 的格式交出。只回一個 JSON 物件，不要加說明、不要用程式碼區塊：{ "items": [ { "kind": "<種類>", <這個種類的欄位>, "from": { "source": "<來源>", "quote": "<照抄的一段字>" } } ] }',
     `- 每一筆都要寫 from。${sources}。`,
     '- 數量一律寫整數。寫到人的欄位（key、npc、who）用 <people> 裡的 id，不寫名字。親密度由算關係那一步算，這裡不要寫親密度。',
+    // 0ec（dev/adr/0103）：一般的鏈的請求帶 <places>（可以去的街區）；場景收尾沒有
+    ...(form === 'general' ? ['- 前往（move）的 block 用 <places> 裡的 id，不寫名字。'] : []),
     '- 參考範圍（<input> 的 hint）的每一筆就是正確的寫法，可以照著寫，再加上 from。',
     '- 玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。',
     `例：{ "items": [ { "kind": "cash", "amount": 20, "from": { "source": "${plain}" } } ] }`,
@@ -94,6 +97,21 @@ export function rewardPeople(state: GameState | undefined, ids: ReadonlyArray<st
   }
   return out
 }
+
+/**
+ * 一般的鏈的 <places>（0ec；dev/adr/0103）：自由行動「前往」可以填的街區（world 的 movePlaces：玩家的話提到的、鄰街、現在這一區的；不含現在站的那一塊）。
+ * 預覽的範例輸入缺欄位、或這一局沒有街區的內容時是空的（請求就不帶這一段）。
+ */
+export function rewardPlaces(k: Pick<Kernel, 'content'>, state: GameState | undefined, text: string | undefined): Array<{ id: string; name: string }> {
+  try {
+    return state?.location ? movePlaces(k, state, text) : []
+  } catch {
+    return []
+  }
+}
+
+/** <places> 那一段：一行一塊「id：名字」（和 <people> 同一種寫法）。 */
+export const placeLines = (places: ReadonlyArray<{ id: string; name: string }>): string => places.map((p) => `${p.id}：${p.name}`).join('\n')
 
 /** 正規化收到的：這一次的依據去哪裡找、可以寫到的人與勢力。 */
 export interface RewardNormalizeCtx {

@@ -32,7 +32,7 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
-import { normalizeReward, peopleLines, quoteFound, rewardOutput, rewardPeople } from './rewardFormat'
+import { normalizeReward, peopleLines, placeLines, quoteFound, rewardOutput, rewardPeople, rewardPlaces } from './rewardFormat'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags } from './proseTags'
 
@@ -534,6 +534,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ['judgment', `${DEGREE_NAME[input.judgment.degree]}。${input.judgment.reason}${input.judgment.twist ? ` 轉折：${input.judgment.twist}` : ''}`],
         ['player', input.pending.input.text ?? ''],
         ['people', peopleLines(rewardPeopleOf(k, input))],
+        // 「前往」可以填的街區（0ec；dev/adr/0103）：玩家的話提到的、鄰街、這一區的，一行「id：名字」；沒有就不帶這一段
+        ...placesSection(rewardPlaces(k, input.state, input.pending?.input?.text)),
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
       output: rewardOutput(k, 'general'),
@@ -662,6 +664,9 @@ function rewardPeopleOf(k: Kernel, input: RewardInput): Array<{ id: string; name
   } catch { /* 預覽、範例輸入 */ }
   return rewardPeople(state, [pending?.input?.target, pending?.actor, ...(state?.party ?? []), ...extra])
 }
+
+/** 算回報的 <places>（0ec）：有街區才帶這一段。 */
+const placesSection = (places: ReadonlyArray<{ id: string; name: string }>): Array<[string, string]> => (places.length > 0 ? [['places', placeLines(places)]] : [])
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
 function actionWho(state: GameState, pending: ActionPending): string[] {
@@ -803,7 +808,8 @@ function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: Re
 export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: EffectCtx): { kept: unknown[]; stuck: string[] } {
   const kept: unknown[] = []
   const stuck: string[] = []
-  for (const e of effects) {
+  // 先正規化（0ec；效果自己的 normalize：move 的 block 寫的是唯一一塊街區的名字時換成 id），之後照換好的 id 查街區
+  for (const e of k.effects.normalize([...effects], ctx) as unknown[]) {
     const block = isRecord(e) && e.kind === 'move' && typeof e.block === 'string' && k.content.hasKind('block') ? k.content.get<{ id: string; name?: string }>('block', e.block) : undefined
     const why = block ? k.effects.validate([e], ctx, 'move').map((p) => p.replace(/^move\[0\]：/, '')) : []
     if (block && why.length > 0) stuck.push(`想前往${block.name ?? String((e as { block: string }).block)}，但沒去成：${why[0]}。人還在原來的地方，沒有移動。`)
