@@ -4312,3 +4312,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0df（走一步的瀏覽器卡頓：地圖捲動交給合成器、每步重算的查詢快取；dev/work/0df-style-recalc.md；不變式 2891）
 
 | 2891 | **地圖視窗捲動只動 `.pan` 一層的 transform**，格子的 style 不隨捲動改；`transit.ride`、`home.rooms`／`stash`／`people`、`audio.manifest`、`homeRules` 在同一份狀態（或同一份內容）只算一次；音效解鎖只做一次。畫面外觀與遊戲結果不變 | 0cc 回報；ADR 0089 | ui/tests/fix/0df-style-recalc.test.ts |
+
+## 0dd（戰鬥 AI：不挑打不傷的人、近戰也能打遮蔽、敵人打遮蔽；dev/work/0dd-ai-cover.md；dev/adr/0093；不變式 2892～2893）
+
+| 2892 | **敵人 AI 用手上那一把攻擊時不對打不出傷害的人出手**（神經、快感武器打沒有橋的人），挑目標時這種人的權重是 0；`weaponHarms` 和實際傷害計算對「這一條軌打不打得到」的判斷一致 | ENEMIES 4.1；使用者 2026-12-10 | tests/core/0dd-ai-harm.test.ts |
+| 2893 | **近戰的打遮蔽／打牆只打得到對方第 1 格**（自己站第 1 格、倍率 ×1、不花彈匣）；敵人 AI 只在 ENEMIES 4.3 節「打遮蔽」兩種情形（打不到人且對方第 1 格空著有遮蔽 2.5；命中率都低於 35% 時 2）打遮蔽，都不成立時行為不變 | COMBAT_SYSTEM 2.1；ENEMIES 4.3 | tests/features/0dd-ai-cover.test.ts |

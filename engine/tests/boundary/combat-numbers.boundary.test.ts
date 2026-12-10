@@ -424,8 +424,13 @@ describe('邊界 COMBAT_SYSTEM 2.1：遮蔽', () => {
       expect(shoot('shotgun', 1).dealt).toBe(30 * 3) // 距離 1：5d6
       expect(shoot('stun', 2).dealt).toBe(18 * 1)
     })
-    it('近戰武器不能指定打遮蔽（灰掉的原因寫出來）', () => {
-      expect(shoot('knife').blocks).toEqual(['近戰武器打不了遮蔽。'])
+    // 0dd（使用者 2026-12-10 裁決，COMBAT_SYSTEM 2.1 節）：近戰也能指定打遮蔽（原本這一條斷言「近戰武器打不了遮蔽」）
+    it('近戰也能指定打遮蔽：只打得到對方第 1 格，倍率 ×1（這一格有人站，不加倍）；別的格灰掉', () => {
+      const r = shoot('knife')
+      expect(r.blocks).toEqual([])
+      expect(r.cost).toBe(2)
+      expect(r.dealt).toBe(18 * 1) // 3d6 各 6，×1
+      expect(() => shoot('knife', 2)).toThrow(/近戰只打得到對方第 1 格的遮蔽/)
     })
   })
 })

@@ -116,6 +116,20 @@
 | 系統 | `g_save` | `ui: save` |
 | 系統 | `g_editor` | `ui: editor` |
 
+## 介面（0cs 第 0 波定）
+
+0cs 第 0 波（cpp-architect）照這一節寫好兩份 pending 測試：`engine/tests/pending/0cs-4-guides.test.ts`（4A，假資料）與 `engine/tests/pending/0cs-4-guides.pack.test.ts`（整張的驗收，讀正式包；共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`）。和「二、格式」寫得不一樣或沒寫到的地方，以這一節為準。
+
+1. **張數是 57**：使用者 2026-12-10 裁決（`docs/log/DECISIONS.md`）加 `g_lead`、`g_city`，UI 3.6 的 55 張加這兩張。本檔寫 55 的地方（盤點、整張驗收第 1 項）都照 57。
+2. **功能與測試**：`guidesFeature`（id `guides`），4A 加進 `features/index.ts`；測試用 `makeWorldGame`（不再另外裝）。
+3. **對外**：
+   - `guidesView(k, state)` → `Array<{ category, guides: Array<{ id, category, title, summary, pages, seen }> }>`：只列收過的；類照 UI 3.6 的順序（`basic`、`character`、…、`adult`、`system`），沒有收過的類不列；同一類照 `order` 再照 id；內容篩選關掉的不列。
+   - `guideOf(k, id)` → 那一張的資料；查不到是 `null`。
+   - `Game.markGuideUi(key)` → `boolean`：記 `trigger.ui` 是那個鍵（字串或陣列）的那幾張；有新收的回 `true`，都收過或沒有那個鍵回 `false`。寫了 `ui` 又寫了別的觸發的，兩條路任一條都算。
+4. **觸發**：`report.after` 看剛提交的那一份（`guide.mark` 自己的報告不看，防遞迴）：`check: true` 有擲骰、`action` 前綴、`change` 是變更的 op（例 `cred`）、`slot: true` 報告前後時段不同、`when` 條件成立。收進來用核心的 `GUIDE_ACTION` 報告；觸發不推進亂數游標（`rng.cursor`）、不進回退步數，回退之後收過的保留。
+5. **載入錯誤**（ContentError，訊息指出欄位）：id 不是 `g_` 開頭、`category` 不在九類、`pages` 0 頁或超過 4 頁、`trigger` 空的、`trigger.when` 是查不到的條件。
+6. **整張驗收第 3 項的寫法**：pack 測試用兩張表：`PLAYS`（指南 id → 實際的操作）與 `CANNOT`（做不到的 id → 原因）；兩張合起來要涵蓋每一張不是只有 `ui` 觸發的指南（測試會列出漏掉的）。第 0 波只寫了 `g_check`、`g_time` 兩張的操作，**4A 照實際的報告查證觸發之後補齊 `PLAYS`**，真的做不到的寫進 `CANNOT`，交回時報給總指揮。
+
 ## 4A 引擎（交給 cpp-feature）
 
 - 目標：新功能 `engine/src/features/guides/`；指南的內容進引擎；引擎自己觸發；外殼給介面一個照鍵觸發的入口。
@@ -169,11 +183,11 @@
 
 ## 整張的驗收（基於實際遊戲；讀正式包）
 
-`engine/tests/features/0cs-4-guides.test.ts`（packGame；重建前用 `CPP_0CS_PACK`）：
+已經寫成 `engine/tests/pending/0cs-4-guides.pack.test.ts`（目前會失敗；packGame，輔助在 `engine/tests/pending/fixtures/0cs-pack.ts`；重建前用 `CPP_0CS_PACK`；做完搬到 `engine/tests/features/0cs-4-guides.pack.test.ts`）：
 
-1. 正式包有 55 張 `guide`，id 和 UI 3.6 的清單一一對上；每張 1～4 頁、每頁有 `image` 與 `text`；每張都有 `trigger`。
+1. 正式包有 57 張 `guide`（UI 3.6 的 55 張加 `g_lead`、`g_city`），id 和清單一一對上；每張 1～4 頁、每頁有 `image` 與 `text`；每張都有 `trigger`。
 2. 開新遊戲、自由行動擲一次骰 → `g_check` 收進來；接一件委託進副本 → `g_run`；打一場 → `g_combat`；過一個時段 → `g_time`。
-3. 每一張不是 `ui` 觸發的指南：在測試裡用實際的操作把它觸發一次（逐張列；做不到的列進 `engine/tests/pending/` 並寫原因，交回時報給總指揮）。
+3. 每一張不是 `ui` 觸發的指南：在測試裡用實際的操作把它觸發一次（pack 測試的 `PLAYS` 表逐張列；做不到的寫進 `CANNOT` 表並寫原因，交回時報給總指揮；見「介面（0cs 第 0 波定）」第 6 點）。
 4. `ui` 觸發的：`markGuideUi(鍵)` 記得到對的那一張。
 5. 內容篩選關掉成人的細項：成人的指南不觸發。
 

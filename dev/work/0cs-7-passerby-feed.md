@@ -49,6 +49,22 @@
 - 成人的報告：照現有規則只留 `feed.adult_text`，不套模板。
 - 事件或任務點自己寫了 `feed` 的：照舊由它自己的 `feed` 出（director 的接縫），模板不重複出（看那份報告有沒有帶 feed 的接縫，或模板只在沒有 `feed` 的報告上用；7A 照現況查證）。
 
+## 介面（0cs 第 0 波定）
+
+0cs 第 0 波（cpp-architect）照這一節寫好兩份 pending 測試：`engine/tests/pending/0cs-7-passerby-feed.test.ts`（7A，假資料；報告用測試自己提交的最小報告）與 `engine/tests/pending/0cs-7-passerby-feed.pack.test.ts`（整張的驗收，讀正式包；共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`）。和「二、格式」「做法」寫得不一樣或沒寫到的地方，以這一節為準；標「待總指揮」的是第 0 波發現、要先決定的。
+
+1. **對得上**：`on` 整串相同，或 `xxx.` 結尾的前綴；`where` 對報告的 `triggers` 裡**任一個**觸發點的 `where` 逐鍵比（值都換成字串比；觸發點多帶的鍵不管）；報告沒有觸發點時，寫了 `where` 的模板對不上；`requires` 用現在的狀態測（只讀）；模板的 `tags` 被玩家關掉的不用。
+2. **抽**：照 `weight`，用 `hash32(種子, 'social/feed_template', 報告 id)` 的固定亂數；`{who}` 用另一個 `hash32(種子, 'social/passerby', 報告 id)` 從 `social_rule.feed.passerby` 抽（沒寫時用預設的那 8 個名字，抄 `later_rule.passerby`，不 import later）；`{summary}` 是報告摘要的第一句（現有的 `firstSentence`）；`{place}` 是報告 `location.district` 那一區的名字（內容登錄表的 `district`）。**報告沒有區時，用了 `{place}` 的模板不算對得上**（照下一個模板或 `feed.sources` 那一列）。
+3. **出一則**：貼文 id 照舊是 `r<報告 id>`；`source` 是模板的 `as`；`{who}` 只是字，貼文不帶 `who`（貼文的 `who` 照舊只放角色 id）；AI 寫的字（`feed_text` 快取）照舊優先；成人的報告只留 `feed.adult_text`，不套模板。**模板取代 `feed.sources` 那一列的字（同一份報告還是一則，不會變兩則）**；只對得上模板的報告也出一則。
+4. **事件自己寫的 `feed`**（7A 照現況查證，2026-12-10）：事件的 `feed` 結算成 later 的效果，由 later 經 `social.feed` 出自己的貼文（id `later:…`）；`event.close` 那一份報告本身另外照 `feed.sources` 出「當事人說：…」——**現在本來就是兩則**。模板只換掉後面那一則的字，不多出貼文，所以不必特別判斷報告有沒有帶 `feed`。
+5. **`feedReportIds`**（social 對 `log.keep` 的回答）：只對得上模板的報告也留著；什麼都對不上的照舊不留。測試經 `k.hooks.run('log.keep')` 問（`feedReportIds` 沒有從 `features/social` 匯出，不必加）。
+6. **純函式**：`feedView` 呼叫前後 `stateHash` 相同、`rng.cursor` 不動；同一份報告看幾次、存讀之後都是同一句。
+7. **載入錯誤**（ContentError，訊息指出欄位）：id 不是 `ft_` 開頭、`as` 不是 `witness`／`party`／`rumor`、`text` 空的或超過 60 字（剛好 60 可以）、`on` 空的。
+8. **報告沒有 `where` 的缺口（待總指揮）**：`commission.finish`、`event.close`、`battle.end` 這三種報告**都不帶觸發點**（`battle.end` 只帶功能從 `onEnd` 加的），所以 7C「照委託類型分」「照事件類型（favor、trouble…）分」「戰鬥打贏才用」靠 `where` 做不到；`arena.result`（`won`、`district`）有。建議：
+   - 模板加選填 `result`（字串或陣列），比報告的 `outcome.result`（`battle.end` 是 `win`、`lose`……；`event.close` 是成功程度或選項 id）；只讀報告，social 自己做得到。**第 0 波的測試沒有鎖 `result`**，總指揮同意再補一條驗收。
+   - 委託類型、事件類型：要 commission 與 director 在報告上多帶觸發點（例 `{ point: 'commission_finish', where: { kind } }`），超出 7A 的路徑；在那之前 7C 不照類型分，只寫通用的句子。
+9. **整張驗收的近似**：第 2 項「接一件委託做完」用一份和 commission 的 finish 同形狀的報告代替（真的打完太慢也看運氣）；第 3 項用過日子時導演實際開、實際走完的事件（種子 1 第 2 天有一件）；第 4 項（同一句、存讀之後一樣）現在就會過，是回歸。第 1 項「`on` 對得上引擎實際的報告 action」用掃 `engine/src` 裡 `'xxx.yyy'` 形狀的字面值近似。
+
 ## 7A 引擎（交給 cpp-feature）
 
 - 可以改的路徑：`engine/src/features/social/`（`defineKind`、驗證、`feed.ts` 套模板、`model.ts` 規則表加 `feed.passerby`）、`engine/data/schemas/feed_template.json`（新，`x-cpp.category: media`）、`engine/data/schemas/social_rule.json`（加 `feed.passerby`）、`engine/data/schemas/index.ts`、`engine/tests/features/0cs-7-passerby-feed.test.ts`（新）、`engine/tests/pending/0cs-7-passerby-feed.test.ts`。
@@ -86,7 +102,7 @@
 
 ## 整張的驗收（基於實際遊戲；讀正式包）
 
-`engine/tests/features/0cs-7-passerby-feed.test.ts`（packGame；重建前用 `CPP_0CS_PACK`）：
+已經寫成 `engine/tests/pending/0cs-7-passerby-feed.pack.test.ts`（第 1～3 項目前會失敗、第 4 項現在就過；packGame，輔助在 `engine/tests/pending/fixtures/0cs-pack.ts`；重建前用 `CPP_0CS_PACK`；做完搬到 `engine/tests/features/0cs-7-passerby-feed.pack.test.ts`）：
 
 1. 正式包有 ≥ 40 筆 `feed_template`，每一筆的 `on` 對得上引擎實際會出的報告 action（掃 `engine/src` 的 action 清單）。
 2. 開新遊戲、接一件委託做完：動態牆有一則路人貼文，字是模板裡的一句（不是寫死的「路過的人拍到一角」）。

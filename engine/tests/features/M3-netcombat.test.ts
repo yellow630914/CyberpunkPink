@@ -342,10 +342,13 @@ describe('內海的行動表（CYBERSPACE 6.3 節）', () => {
     const hp2 = j.battle.cover.foe[0]!.hp
     doAct(j, 'a1', { action: 'net_hit_wall', target: { side: 'foe', slot: 1 } }, [3, 3, 3, 3])
     expect(j.battle.cover.foe[0]!.hp).toBe(hp2 - 24)
-    // 近戰的構裝打不了牆
+    // 0dd（使用者 2026-12-10 裁決 B2 (a)，COMBAT_SYSTEM 2.1 節；CYBERSPACE 6.1 節遮蔽照現實）：近戰的構裝也打得了牆，只打得到對方第 1 格
+    // （原本這裡斷言「近戰的構裝打不了牆」）
     const m = arena(setup([ally(1, { weapons: [blade()] })], [lace()], { cover }))
     turnTo(m, 'a1')
-    expect(opt(m, 'net_hit_wall').ok).toBe(false)
+    const mo = opt(m, 'net_hit_wall')
+    expect(mo.ok).toBe(true)
+    expect(mo.targets.map((t) => [t.target, t.blocks])).toEqual([[{ side: 'foe', slot: 1 }, []], [{ side: 'foe', slot: 2 }, ['近戰構裝只打得到對方第 1 格的防火牆。']]])
   })
 
   it('每個行動的 blocks 是一條一個條件、是完整的句子', () => {

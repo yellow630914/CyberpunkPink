@@ -65,6 +65,28 @@
 
 **報告**：`arena.result` 的 `where` 加 `rule`、`field`、`rank`（給賭盤與事件讀）。
 
+## 介面（0cs 第 0 波定）
+
+0cs 第 0 波（cpp-architect）照這一節寫好兩份 pending 測試：`engine/tests/pending/0cs-5-arena-fields.test.ts`（5A，假資料照 `M4-venues` 的感官擂台）與 `engine/tests/pending/0cs-5-arena-fields.pack.test.ts`（整張的驗收，讀正式包；共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`）。和「二、格式」寫得不一樣或沒寫到的地方，以這一節為準；標「待總指揮」的是第 0 波發現、要先決定的。
+
+1. **測試**：照 `M4-venues` 用 `makeGame` 自己列功能（`characterFeature`、`lewdFeature`、`worldFeature`、`TEST_COMBAT`、`defeatFeature`、`arenaFeature`；網內那一項加 `TEST_NET_COMBAT`）；KO 制的武器由測試自己的 `k.battle.loadout` 給。現有的 `M4-venues` 測試就是「沒寫新鍵的擂台行為不變」的回歸，一個字都不改。
+2. **場地 `arena_field`**（owner `arena`，不可蓋）：
+   - 候選：`mode` 等於擂台的 `mode`；`facilities` 沒寫或含這種擂台；`grades` 沒寫或含這一場的等級；標籤沒被關掉；擂台寫了 `arena.fields` 就只在那幾張裡挑。
+   - 抽法：照權重，用「種子＋設施種類＋日子＋這是第幾場（`wins + losses`）」的固定亂數（照 `arenaToday` 的 `deriveRng` 寫法），**不動 `state.rng`**；沒有候選就不抽（空場，和現在一樣）。
+   - 帶進開戰：`cover` → `BattleSetup.cover`；`field` 疊在 `{ safe: true }` 上（`safe` 一定在）；`nodes`、`soft` 照抄；`origin.ext.arena.field` 是場地 id（沒抽到就沒有這個鍵）。
+   - 載入錯誤（ContentError，訊息指出欄位）：`mode` 不是 `meat`／`net`（訊息帶場地 id 或 `mode`）、擂台的 `fields` 指到沒有的場地（訊息帶那個 id）、`arena.rule` 不是 `overload`／`ko`（訊息帶 `arena.rule`）、`arena.ladder` 寫錯（訊息帶 `arena.ladder`；`prize` 要是非負整數陣列）。
+3. **`rule: 'ko'`**：不換成擂台發的武器（雙方用自己的裝備：主角照 `unitFromActor`、對手照角色或敵人的來源）；`overload` 掛點不結束這一場（過載照戰鬥規則失去回合、加餘韻）；勝負照戰鬥自己分出的結果（一方全員退出）；`field.arena` 照舊記 `won`／`lost`；`field.safe` 照舊，輸了不走戰敗的三選一、照舊丟快照。
+4. **`mode: 'net'`**：`BattleSetup.mode` 是 `net`，單位用網內的戰場建；**`origin.ext.net` 不自己編**：擂台問 `director.fight`（`{ state, event: 'arena:<設施種類>', setup }`，不 import netrun 也不 import director，照 netrun 的回答方式），從回答裡**只取 `origin.ext.net`**（第一個帶它的回答）；等級、cover、場地還是擂台自己的。沒有人回答（不在網內的那一趟裡）就沒有 `origin.ext.net`。理由：`ext.net` 裡的 `run`、`map` 是 netrun 認「這一場是這一趟的」的依據，擂台自己編會讓 netrun 誤認。
+5. **報名費**：設施的 `arena.fee` 蓋過規則表 `arena_rule.fee`；付法和現在的報名費同一套（`feePool`：先帳戶，不夠用現金扣掉押的之後的錢）。工單寫「現金」的地方照這一套。`enterBlock` 的原因寫出金額。
+6. **排名賽 `arena.ladder: { ranks: [{ name, wins }], prize: number[] }`**：
+   - `ranks` 由高到低寫（第一列是第 1 名）；名次 = 1 ＋ 第一個「`wins` ≤ 這座擂台的勝場」那一列的索引；`prize[名次 − 1]` 是那一名的獎金（沒寫的是 0）。
+   - 狀態 `state.ext.arena.ladder: { [設施種類]: { wins, rank, paid_week } }`：第一次在有排名賽的擂台打完才有那一筆；只算贏的場數（輸了不扣）。`readArena` 的唯讀版多這一欄（壞的當沒有）。
+   - 週一 06:00（`time.passed` 跨過的每一個週一，`weeklyCrossings`）：每一筆有名次、獎金大於 0、`paid_week` 不是這一週的，給獎金（現金）、記 `paid_week = weekNumberOf(那一刻)`；報告 `arena.prize`。同一週只給一次。
+7. **`arena.result` 的 `where`**：`won`、`district` 照舊；**`rule` 只在擂台寫了 `rule` 時帶**、`field` 只在抽到場地時帶、`rank` 只在有排名賽時帶（打完這一場之後的名次，字串）。這樣沒寫新鍵的擂台 `where` 逐字和現在一樣（`M4-venues` 照過）。
+8. **`arena_foe.enemy`（待總指揮）**：現有的 `arena_foe.foe` 本來就是「敵人 id 或常駐擂台的人物 id」（`enterDraft` 的 `foe` 兩種都收），工單要加的 `enemy` 和它重疊。建議**不加 `enemy`**：KO 制的化身對手直接寫 `foe: <網內的敵人 id>`，用現有的 `venues`（設施種類）限定只出現在競技場；5C 把現有 12 筆的 `venues` 補成現實的感官擂台，它們就不會出現在 KO 制的競技場。第 0 波的測試沒有用到 `enemy`。
+9. **KO 制要不要看橋（待總指揮）**：現在報名要主角有橋（「你沒有橋，沒有感載可以比」）；KO 制不比感載，照理不必有橋。第 0 波的測試沒有鎖這一點（測試的主角有橋）。
+10. **整張驗收第 1 項**要先有 0di（感官擂台的前置修正：正式包的設施種類 `arena` 帶回 `arena` 欄位）與 5C 的兩張現實場地；pack 測試現在失敗在「這裡沒有報名的用途」。第 3 項等 0ct，pack 測試寫成 `it.todo`。
+
 ## 5A 引擎（交給 cpp-feature）
 
 - 目標：arena 功能支援場地、KO 制、網內、報名費、排名賽；現有的感官擂台行為不變。
@@ -110,7 +132,7 @@
 
 ## 整張的驗收（基於實際遊戲；讀正式包）
 
-`engine/tests/features/0cs-5-arena-fields.test.ts`（packGame；重建前用 `CPP_0CS_PACK`）：
+已經寫成 `engine/tests/pending/0cs-5-arena-fields.pack.test.ts`（目前會失敗；第 3 項是 `it.todo`；packGame，輔助在 `engine/tests/pending/fixtures/0cs-pack.ts`；重建前用 `CPP_0CS_PACK`；做完搬到 `engine/tests/features/0cs-5-arena-fields.pack.test.ts`）：
 
 1. **（現在就能驗）** 開新遊戲，走到歌舞伎 42 番 `b_kabuki42_mid_south` 的感官擂台那一格：`arena.enter` 的用途在、能報名、開得起戰鬥；場地是正式包的兩張之一。
 2. 正式包有 6 張 `arena_field`，引用的設施種類都在。

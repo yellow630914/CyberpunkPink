@@ -2,7 +2,7 @@
 // 只用核心的基本動作與唯讀的 BattleView；不碰 GameState。
 
 import type { BattleActionDef, BattlePick, BattleTarget, BattleUnit, BattleView, BattleWeapon } from '../../core'
-import { BattleBlocked, distance, hostiles, otherSide, unitsOf, weaponFxOf, wielded } from '../../core'
+import { AI_SWAP_SCORE, BattleBlocked, aiCoverPlan, aiSwapTo, distance, hostiles, hullWeaponBlock, otherSide, unitsOf, weaponFxOf, wielded } from '../../core'
 import type { AmmoItem } from './fx'
 import { clearJam, isJammed } from './fx'
 
@@ -228,6 +228,12 @@ const reload: BattleActionDef = {
 
 const swap: BattleActionDef = {
   id: 'swap', owner: OWNER, name: '換武器', desc: '把手上的武器換成另一把；不指定的話換到下一把。',
+  // AI（ENEMIES 4.3 節；0dd）：手上這一把對場上每個人都打不出傷害、身上另一把打得出時，換上那一把（核心的 aiSwapTo）
+  aiScore: (view, u) => (aiSwapTo(view, u) === null ? null : AI_SWAP_SCORE),
+  aiPick: (view, u) => {
+    const to = aiSwapTo(view, u)
+    return to === null ? null : { weapon: to }
+  },
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
   cost: () => ({ ap: 1 }),
   blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一把武器。'] : []),
@@ -248,28 +254,57 @@ const swap: BattleActionDef = {
   },
 }
 
+/**
+ * 近戰打遮蔽打不打得到這一格（COMBAT_SYSTEM 2.1 節；0dd）：只打得到對方第 1 格，而且自己要站在第 1 格（近身，和近戰攻擊一樣）。
+ * 打得到回傳空的；槍不受這一條限制（射程是軟的）。
+ */
+function meleeCoverBlocks(u: BattleUnit, w: BattleWeapon, slot: number): string[] {
+  if (!isMelee(w)) return []
+  if (slot !== 1) return ['近戰只打得到對方第 1 格的遮蔽。']
+  if (u.slot !== 1) return ['近戰要站在自己的第 1 格才打得到（近身）。']
+  return []
+}
+
+/** 打遮蔽做不到的原因（不看目標）。機體停機、這一把被打掉也算（和用武器攻擊一樣）；近戰不看彈匣。 */
+function hitCoverBlocks(u: BattleUnit): string[] {
+  const w = wielded(u)
+  if (!w) return ['手上沒有武器。']
+  const hull = hullWeaponBlock(u, w)
+  if (hull) return [hull]
+  if (!isMelee(w) && magEmpty(w)) return [emptyWhy(w)]
+  return []
+}
+
 const hitCover: BattleActionDef = {
-  id: 'hit_cover', owner: OWNER, name: '打遮蔽', desc: '不打人，把子彈打在敵人身前的遮蔽上，把它打壞；每一次花彈匣一格。',
+  id: 'hit_cover', owner: OWNER, name: '打遮蔽', desc: '不打人，把攻擊打在敵人身前的遮蔽上，把它打壞。槍每一次花彈匣一格；近戰不花彈匣，只打得到對方第 1 格，自己也要站在第 1 格。',
   group: 'tactic', icon: 'cover', order: 2, target: 'foe_slot', modes: MODES,
   cost: () => ({ ap: 2 }),
-  blocks: (_v, u) => {
+  blocks: (_v, u) => hitCoverBlocks(u),
+  targets: (view, u) => {
     const w = wielded(u)
-    if (!w) return ['手上沒有武器。']
-    if (isMelee(w)) return ['近戰武器打不了遮蔽。']
-    if (magEmpty(w)) return [emptyWhy(w)]
-    return []
+    return view.battle.cover[otherSide(u.side)]
+      .map((c, i) => ({ c, slot: i + 1 }))
+      .filter(({ c }) => c.level > 0 && !c.soft)
+      .map(({ slot }) => ({ target: { side: otherSide(u.side), slot }, blocks: w ? meleeCoverBlocks(u, w, slot) : [] }))
   },
-  targets: (view, u) => view.battle.cover[otherSide(u.side)]
-    .map((c, i) => ({ c, slot: i + 1 }))
-    .filter(({ c }) => c.level > 0 && !c.soft)
-    .map(({ slot }) => ({ target: { side: otherSide(u.side), slot }, blocks: [] as string[] })),
   run: (run, u, target) => {
     const w = wielded(u)
     if (!w || !target || !('slot' in target)) return
-    if (w.mag) w.mag.now = Math.max(0, w.mag.now - 1)
+    const reach = meleeCoverBlocks(u, w, target.slot)
+    if (reach.length) throw new BattleBlocked(reach)
+    // 槍：花彈匣一格，倍率加倍（至少 ×1）；近戰：不花彈匣，倍率 ×1。沒人站的格子由 hurtCover 再加倍
+    if (!isMelee(w) && w.mag) w.mag.now = Math.max(0, w.mag.now - 1)
     const rolled = run.d6(w.dice)
-    run.hurtCover(target.side, target.slot, rolled * Math.max(1, w.coverMult * 2), u)
+    run.hurtCover(target.side, target.slot, rolled * (isMelee(w) ? 1 : Math.max(1, w.coverMult * 2)), u)
   },
+  // AI（ENEMIES 4.3 節；0dd）：打不到任何人、對方第 1 格空著有遮蔽時 2.5；打得到的人命中率都低於 35% 時打命中率最高那個人那一格，2。挑法在核心的 aiCoverPlan
+  aiScore: (view, u) => aiCoverPlan(view, u)?.score ?? null,
+  aiTarget: (view, u) => {
+    const p = aiCoverPlan(view, u)
+    return p ? { side: p.side, slot: p.slot } : null
+  },
+  // 近戰站到第 1 格才打得到：那一格有遮蔽可打（第一種情形）時，位置分加上這一項，把他往前推（和制伏的 aiSlotScore 同一個做法）
+  aiSlotScore: (view, u, slot) => (slot === 1 && isMelee(wielded(u)) ? aiCoverPlan(view, u, slot)?.score ?? 0 : 0),
 }
 
 const watch: BattleActionDef = {

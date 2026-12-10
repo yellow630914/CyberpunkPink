@@ -673,7 +673,10 @@ describe('白箱 敵人 AI：目標權重與位置分（ENEMIES 第 4 節；dev/
     const c = mk('capture', 'weakest')
     c.ally(2).load = undefined
     c.ally(2).hp = undefined
-    expect(targetWeight(c.run(), c.foe(1), c.ally(2))).toBeCloseTo(1.3) // 沒有生命與感載當滿的：偏好 ×1，只剩暴露的 ×1.3
+    // 0dd（使用者 2026-12-10 裁決 B1，ENEMIES 4.1 節「打不出傷害 ×0」）：沒有生命也沒有感載的人，手上這一把打不出傷害，權重先被 ×0。
+    // 這一條要驗的是偏好「沒有的當滿的」，所以用 ignoreHarm 把「打不出傷害」那一條拿掉（原本斷言不帶選項時是 1.3）
+    expect(targetWeight(c.run(), c.foe(1), c.ally(2))).toBe(0)
+    expect(targetWeight(c.run(), c.foe(1), c.ally(2), { ignoreHarm: true })).toBeCloseTo(1.3) // 沒有生命與感載當滿的：偏好 ×1，只剩暴露的 ×1.3
   })
 
   it('偏好 overloaded（失去回合的 ×3）、leader（主角 ×2）、nearest（最近的 ×2）、bridged（每件義體 +0.2，最多 ×2）', () => {

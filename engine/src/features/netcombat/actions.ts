@@ -6,7 +6,7 @@
 // 只用核心的基本動作（run.attack、hurtCover、spend…）與唯讀的 BattleView；RAM 的花費由行動的 cost 交給核心扣，行動自己不扣。
 
 import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, actionCost, distance, otherSide, unitTag, unitsOf, wielded } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, distance, otherSide, unitTag, unitsOf, wielded } from '../../core'
 import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, isJamSlot, isJammed, netcombatRules } from './model'
 import { traceOf } from './out'
 
@@ -291,26 +291,45 @@ const script: BattleActionDef = {
 
 // ---- 打牆、監視 ----
 
-const wallBlocks = (u: BattleUnit): string[] => [...weaponBlocks(u), ...(isMelee(wielded(u)) ? ['近戰構裝打不了防火牆。'] : [])]
+/** 打牆做不到的原因（不看目標）：手上的武器構裝用不了（沒有、被干擾停用、破損）。近戰構裝也打得了（0dd），只是打哪一格有限制（wallReach）。 */
+const wallBlocks = (u: BattleUnit): string[] => weaponBlocks(u)
+
+/** 近戰構裝打牆打不打得到這一格（照現實的打遮蔽，COMBAT_SYSTEM 2.1 節；0dd）：只打得到對方第 1 格，自己也要站在第 1 格。 */
+function wallReach(u: BattleUnit, slot: number): string[] {
+  if (!isMelee(wielded(u))) return []
+  if (slot !== 1) return ['近戰構裝只打得到對方第 1 格的防火牆。']
+  if (u.slot !== 1) return ['近戰構裝要站在自己的第 1 格才打得到（近身）。']
+  return []
+}
 
 const hitWall: BattleActionDef = {
-  id: 'net_hit_wall', owner: OWNER, name: '打牆', desc: '不打人，把攻擊打在敵人身前的防火牆節點上，把它打壞；花武器構裝的 RAM。干擾的武器打牆的倍率再 ×2。',
+  id: 'net_hit_wall', owner: OWNER, name: '打牆', desc: '不打人，把攻擊打在敵人身前的防火牆節點上，把它打壞；花武器構裝的 RAM。近戰構裝只打得到對方第 1 格，自己也要站在第 1 格。干擾的武器打牆的倍率再 ×2。',
   group: 'tactic', icon: 'cover', order: 2, target: 'foe_slot', modes: MODES,
   cost: (view, u) => weaponCost(u, netcombatRules(view.k).ap.wall, false),
   blocks: (_v, u) => wallBlocks(u),
   targets: (view, u) => view.battle.cover[otherSide(u.side)]
     .map((c, i) => ({ c, slot: i + 1 }))
     .filter(({ c }) => c.level > 0 && !c.soft)
-    .map(({ slot }) => ({ target: { side: otherSide(u.side), slot } as BattleTarget, blocks: [] as string[] })),
+    .map(({ slot }) => ({ target: { side: otherSide(u.side), slot } as BattleTarget, blocks: wallReach(u, slot) })),
   run: (run, u, target) => {
     const why = wallBlocks(u)
     if (why.length) throw new BattleBlocked(why)
     const w = wielded(u)!
     if (!target || !('slot' in target)) return
+    const reach = wallReach(u, target.slot)
+    if (reach.length) throw new BattleBlocked(reach)
     const rolled = run.d6(w.dice)
-    const mult = Math.max(1, w.coverMult * 2) * (w.traits.includes('jam') ? netcombatRules(run.k).jam_wall_mult : 1)
+    // 槍型：倍率加倍（至少 ×1）；近戰構裝 ×1（照現實的打遮蔽）；干擾的再 ×jam_wall_mult。沒人站的格子由 hurtCover 再加倍
+    const mult = (isMelee(w) ? 1 : Math.max(1, w.coverMult * 2)) * (w.traits.includes('jam') ? netcombatRules(run.k).jam_wall_mult : 1)
     run.hurtCover(target.side, target.slot, rolled * mult, u)
   },
+  // AI（ENEMIES 4.3 節；0dd）：和現實的打遮蔽同一套（核心的 aiCoverPlan）
+  aiScore: (view, u) => aiCoverPlan(view, u)?.score ?? null,
+  aiTarget: (view, u) => {
+    const p = aiCoverPlan(view, u)
+    return p ? { side: p.side, slot: p.slot } : null
+  },
+  aiSlotScore: (view, u, slot) => (slot === 1 && isMelee(wielded(u)) ? aiCoverPlan(view, u, slot)?.score ?? 0 : 0),
 }
 
 const watch: BattleActionDef = {

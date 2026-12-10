@@ -87,6 +87,27 @@
 
 **視圖**：`seriesLog(k, state)`：照種類分組；每個系列 `{ id, name, kind, summary, sections: [{ title, line, members: [{ type, id, name, status }] }], done }`；還沒可見的不列（不劇透），還沒開始的成員不列。
 
+## 介面（0cs 第 0 波定）
+
+0cs 第 0 波（cpp-architect）照這一節寫好兩份 pending 測試：`engine/tests/pending/0cs-3-series.test.ts`（3A，假資料）與 `engine/tests/pending/0cs-3-series.pack.test.ts`（整張的驗收與 3E，讀正式包；共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`）。和「二、格式」寫得不一樣或沒寫到的地方，以這一節為準。
+
+1. **功能與測試**：`seriesFeature`（id `series`），3A 加進 `features/index.ts`；世界的測試用 `makeWorldGame`（不再另外裝）；生活系列那一項用 `makeGame({ scenario: 'beforeCreation' })` 自己列功能（明寫 `seriesFeature`）。委託成員的測試是假世界三階段副本 `CM_OFFICE` 換 id 的複本，跑法照 testkit 的 `doStep`（`muster`、`go`、`stage`、`retreat`、`accept_defeat`）。
+2. **對外**（`features/series` 匯出）：
+   - `seriesDefs(k)` → 全部的系列定義（資料寫的，加上由任務線推出來的 `story`／`legend`；同 id 以資料為準）：`{ id, name, kind, members: [{ type, id, ... }], sections?, journal?, ... }`。
+   - `seriesLog(k, state)` → `Record<kind, Row[]>`（照 `kind` 分組；沒有的種類可以沒有鍵）；`Row = { id, name, kind, summary, sections: [{ title, line?, members: [{ type, id, name, status }] }], done }`；`summary` 取 `journal.summary`。
+   - 成員的 `status`：`active`（委託接了、任務進行中）、`waiting`（在發出人那裡等著：`requires` 成立、還沒接；沒寫 `requires` 的一開始就是 `waiting`）、`done`、`failed`、`seen`（事件走過）、`known`（線索已知）、`gone`（線索過期）。還沒開始的成員不列；分段裡沒有成員可列的那一段不列。
+   - `takeSeriesDraft(k, state, act)`：NPC 話題的 `act` 交給它，回一份帶 `launch` 的報告草稿（開委託）；話題的 `label` 是「接下：<委託名>」。
+   - `readSeries(state)` → `{ bound: { [系列]: 人物 id }, done: { [成員]: 'done' | 'failed' }, seen: string[] }`；壞的或沒有的 ext 是 `{ bound: {}, done: {}, seen: [] }`。
+3. **委託成員**：板子上的 `Offer.id` 是 `series:<系列>:<成員>`；`on_done`、`on_fail` 是效果陣列（`Effect[]`，內建來源套）；戰敗算失敗（套 `on_fail`、記 `failed`）；撤退不算結束（兩個都不套、`done` 沒有它）；做過的不再發出。
+4. **生活系列**：生命軌跡的結果 `{ npc: { role: 'ex' | 'friend' | ... }, series }`，綁的人是 `lifepathPersonId(table)`（`gen_lp_<table>`）；條件 `series { id, bound: true }`；`director.bind` 回 `{ [role]: who }`（沒綁的不答）；效果 `series_start` 不在 `k.effects.aiKinds()` 裡。
+5. **命名空間警告**：在 `loadReport.warnings`（`{ msg, kind, id, pack }`），`msg` 提到那個旗標；照樣載得起來。
+6. **不變式的測法**：同一個狀態，`makeWorldGame` 與 `makeWorldGame({ without: ['series'] })` 的成員事件候選相同。**所以委託的 `series` 欄在 series 沒裝時也要載得起來**（`features/quest/check.ts` 的檢查查不到系列時只警告，或系列 id 也接受；3A 改 `check.ts` 時照這個寫）。
+7. **3E（studio）**：`engine/src/studio` 匯出（`engine/src/index.ts` 已經 `export * from './studio'`，測試從 `../../src` 拿）：
+   - `seriesFlags(ctx: WorldContext, id)` → `{ flags: [{ name, readers, writers }], orphans: { readNoWriter: string[], writtenNoReader: string[] }, missing: string[] } | null`（`missing` 是引用了不存在的成員）。
+   - `exportSeries(ctx, id)` → `WorldPack | null`（系列本身＋成員的內容）。
+   - 驗收的「載入一個空世界 0 錯誤」解讀成：**疊在規則包與基本世界上**用 `checkWorld` 檢查，`pack === 匯出的包` 而且 `level === 'error'` 的問題是 0 個（成員引用的地圖、中間人、勢力都在基本世界裡；真的空世界一定缺這些）。
+8. **整張驗收的近似**：第 2 項「接下、做完」：正式包的委託真的打完太慢也看運氣，接下用真的板子（`accept`），「做完」用那件委託的 `on_done` 會立的旗標代替（立旗標的提交），再查 `e_hallway` 進候選、`l_drone_nest` 得知與走到。
+
 ## 3A 引擎（交給 cpp-feature）
 
 - 目標：新功能 `engine/src/features/series/`；委託系列能在中間人那裡接到、做完寫旗標；生活系列綁得到建角時那一位。
@@ -114,7 +135,7 @@
 - 目標：SERIES 第 9 節。
 - 可以改的路徑：`engine/src/studio/`（系列的成員清單、依系列列出旗標讀寫、讀了沒人寫／寫了沒人讀、引用不存在的成員；匯出一個系列成世界包的一部分：系列本身＋成員的內容）、`engine/tests/studio/0cs-3-series-studio.test.ts`。
 - 不可以做的事：不改 `ui/`（畫面是 3D）；不改功能。
-- 驗收：用正式包（重建之後），`iou` 系列列出 `s:iou:*` 的讀寫，沒有孤兒旗標；匯出的包載入一個空世界 0 錯誤。
+- 驗收：用正式包（重建之後），`iou` 系列列出 `s:iou:*` 的讀寫，沒有孤兒旗標；匯出的包疊在規則包與基本世界上檢查 0 個錯誤（見「介面（0cs 第 0 波定）」第 7 點；已寫在 `engine/tests/pending/0cs-3-series.pack.test.ts` 的「3E」那一組）。
 
 ## 3B 轉換器與設計書（交給 cpp-data）
 
@@ -150,7 +171,7 @@
 
 ## 整張的驗收（基於實際遊戲；讀正式包）
 
-`engine/tests/features/0cs-3-series.test.ts`（packGame；重建前用 `CPP_0CS_PACK`）：
+已經寫成 `engine/tests/pending/0cs-3-series.pack.test.ts`（目前會失敗；packGame，輔助在 `engine/tests/pending/fixtures/0cs-pack.ts`；重建前用 `CPP_0CS_PACK`；做完搬到 `engine/tests/features/0cs-3-series.pack.test.ts`；3E 的兩項也在這一份，3E 做完可以拆到 `engine/tests/studio/0cs-3-series-studio.test.ts`）：
 
 1. 正式包有 8 個委託系列、2 個生活系列；26 件 `c_*` 委託、9 件 `e_*` 事件、8 條 `l_*` 線索都在，`series` 都對；每條任務線在 `seriesLog` 是一組。
 2. 開新遊戲，把和阿蓮的好感調到 20（用好感的效果，不直接改狀態），走進阿蓮的店：板子上有 `c_collect`；接下、做完 → `s:iou:collect_done`；`e_hallway` 進得了候選；`l_drone_nest` 在條件成立後得知、走到那一格。

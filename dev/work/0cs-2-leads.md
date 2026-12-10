@@ -89,6 +89,31 @@
 
 **視圖**：`leadLog(k, state)`（備忘錄：已知、做完、過期，各帶 hint、區、剩幾天、系列）；`leadMarkers(k, state, block)`（地圖標記：這一塊已知的線索那一格）。
 
+## 介面（0cs 第 0 波定）
+
+0cs 第 0 波（cpp-architect）照這一節寫好兩份 pending 測試：`engine/tests/pending/0cs-2-leads.test.ts`（2A，假資料）與 `engine/tests/pending/0cs-2-leads.pack.test.ts`（整張的驗收，讀正式包；共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`）。和「二、格式」寫得不一樣或沒寫到的地方，以這一節為準。
+
+1. **功能與測試**：`leadsFeature`（id `leads`），2A 加進 `features/index.ts`；世界的測試用 `makeWorldGame`（不再另外裝）；生命軌跡那一項用 `makeGame({ scenario: 'beforeCreation' })` 自己列功能（那裡會明寫 `leadsFeature`）。
+2. **對外**（`features/leads` 匯出）：
+   - `poolOf(k, state, district, week?)` → `Array<{ lead: string | null, place: { block, cell: [x, y] } | null }>`，長度是 `lead_rule.cells`；`week` 預設現在這一週（核心的 `weekNumberOf`）；空格是 `{ lead: null, place: null }`；`done`、`gone` 的線索不進池；格子是那一區（`where.block` 寫了就那一塊）裡走得到的一格。
+   - `leadBoard(k, state, { district })` → `Array<{ id, hint }>`：這一區這一批 `source: board`、還沒得知的。
+   - `readLeadDraft(k, state, id)` → 報告 `lead.read`（得知那一條，`from: 'board'`）；不在牆報上丟 `ActionBlocked`。
+   - `buyLeadDraft(k, state)` → 報告（用途 id `lead.buy`）：扣 `fixer_price`（付法照 arena 的報名費：先帳戶、不夠用現金），得知這一區這一批一條 `source: fixer` 的（`from: 'fixer'`）；錢不夠、沒得買丟 `ActionBlocked`，用途的 `block` 寫原因。
+   - `leadLog(k, state)` → `{ known: LeadRow[], done: LeadRow[], gone: LeadRow[] }`，`LeadRow = { id, hint, district, days_left, series, from }`（沒有的是 `null`）。
+   - `leadMarkers(k, state, block)` → `Array<{ lead, cell: [x, y], hint }>`：這一塊已知、還沒做、沒過期的。
+   - `readLeads(state)` → `{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked: 日 | null }`；壞的或沒有的 ext 是 `{ known: {}, done: {}, gone: {}, asked: null }`。
+3. **得知的管道**（和「二、格式」的表不同的地方）：
+   - 打聽：`engine/data/rules/actions.json` 的 `rumor` 加 `hint.success: [{ kind: 'clue', from: 'ask' }]`；`from: 'ask'` 每天一次（`asked` 記今天），其他 `from` 不限次數。
+   - 線人：`report.after` 看 `channel.weekly` 的報告裡 **tag 是 `channel.source` 的那一拍**（`channel.source` 是時間軸的 tag，不是報告的 action）；擲 `informant_pct`。
+   - 讀橋：**用 `k.battle.onEnd`**，不用 `report.after` 的 `battle.end`：`battle.end` 那一份報告的變更裡有 `{ op: 'battle', state: null }`，`report.after` 看到的時候戰鬥狀態已經清掉，分不出對手有沒有橋；`onEnd` 拿得到整場戰鬥，回的變更也一樣落在 `battle.end` 那一份報告上。條件：`outcome` 是 `win`、現實戰、敵方有人沒有 `unbridged` 標籤而且感載上限大於 0 → 擲 `bridge_pct`，回 `{ changes }` 得知一條。測試用公開的 `k.battle.endExtras(ctx)` 問。
+   - 中間人與酒吧：設施種類的 `functions` 有 **`info`**（正式包已經有 8 種：`black_market`、`bathhouse`、`diner`、`club_bar`、`doll_house`、`casino`、`fixer_shop`、`notice_board`；工單寫的 `intel` 不存在）就開 `lead.buy`。2C 那一條「決定哪幾種設施寫 `intel`」改成「確認 `info` 的那幾種要不要都賣線索」。
+   - 效果 `clue { from?, district?, lead? }`：查不到的 `lead` 是錯誤；沒有可揭的退回一則傳聞（不報錯、沒有新的已知）。
+   - `director.rumor`：`{ state, ctx } → { changes, text } | void`；leads 有可揭的才回答。
+4. **走到那一格**：`k.grid.onEnter`；`event` 種類：`event_seed { id }` 加觸發點 `{ point: 'lead', where: { lead, district, block } }`，事件在那一回合開起來；`stash` 套效果；得知與否都算；記 `done`，標記消失。街頭範圍的 `lead: 0`（測試在自己的假資料裡覆寫 `street` 範圍）。
+5. **過期**：隨機池的線索在下一個週一 06:00（換批）已知、沒做的變 `gone`（從 `known` 拿掉）；寫了 `expires` 的照天數；`gone`、`done` 的之後每一週都不再進池。條件 `lead { id, status }` 的 `gone` 跟著成立。
+6. **動態牆**：回答 `social.feed`，`source: 'rumor'`、字是 `hint`；**不算得知**（`leadLog` 不變）。
+7. **測試的近似**（照驗收的意思）：「系列的線索不佔格」在 2A 時系列還沒有，用「沒寫 `random` 的不進池」驗；整張驗收 4「店面過一週、外出結束」用效果 `clue { from: 'shop' }`、`{ from: 'away' }` 的路徑驗（正式包的 `shop_kind` 與 `away_job` 有寫 `clue` 的資料另外列）；整張驗收 3 買線索要的錢用一份測試提交的 `cred` 變更加（不直接改狀態）。
+
 ## 2A 引擎（交給 cpp-feature）
 
 - 目標：新功能 `engine/src/features/leads/`；`clue` 效果終於有人接；打聽、線人、讀橋、中間人、牆報、走到那一格都能得知或觸發線索。
@@ -108,7 +133,7 @@
   2. 走進線索那一格：`event` 種類的事件在那一回合開起來（事件視窗是那件事件）；`stash` 套了效果；兩種都記 `done`、標記消失。
   3. 打聽成功得知一條、同一天第二次不給；`clue {}` 揭這一區的；`clue { lead }` 揭指定的；沒有可揭的退回傳聞。
   4. `rumor` 沒寫 text：有可揭的線索時揭線索，沒有時照舊挑 buzz（現有的 director 測試不變）。
-  5. 線人（`channel.source` 的報告）、讀橋（`battle.end` 贏）照機率給；中間人用途扣錢、得知一條。
+  5. 線人（`channel.weekly` 報告裡 `channel.source` 那一拍）、讀橋（`k.battle.onEnd`，贏）照機率給；中間人用途扣錢、得知一條（見「介面（0cs 第 0 波定）」第 3 點）。
   6. 動態牆：`feedView` 有這一區公開的線索，讀了動態牆之後 `leadLog` 沒有變（不算得知）。
   7. 生命軌跡 `result.clue.lead`：建角提交後那條已知。
   8. 存檔來回、回退一步一致；不變式（待編號）：`done` 的線索不會再出現在池裡；系列的線索不佔格。
@@ -145,7 +170,7 @@
 
 ## 整張的驗收（基於實際遊戲；讀正式包）
 
-`engine/tests/features/0cs-2-leads.test.ts`（packGame；重建前用 `CPP_0CS_PACK`）：
+已經寫成 `engine/tests/pending/0cs-2-leads.pack.test.ts`（目前會失敗；packGame，輔助在 `engine/tests/pending/fixtures/0cs-pack.ts`；重建前用 `CPP_0CS_PACK`；做完搬到 `engine/tests/features/0cs-2-leads.pack.test.ts`）：
 
 1. 正式包有 48 條以上的隨機線索，每區至少 6 條；`event` 種類指到的事件都在、都有觸發點 `lead`、`scope` 的範圍有 `lead`。
 2. 開新遊戲，走到歌舞伎 42 番的一塊街區：這一週的池有線索；讀牆報得知一條；`leadMarkers` 有它；走到那一格，它指的事件真的開起來（事件視窗的 id 對）。

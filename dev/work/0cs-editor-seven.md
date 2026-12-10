@@ -25,7 +25,7 @@
 
 1. **新內容種類和它的欄位表同一張單交**：`engine/tests/data/schemas.test.ts` 的 `PENDING` 現在是空的、只能減，沒有欄位表的新種類會紅。編輯器的表單就是欄位表產生的（`x-cpp.category`、`x-cpp.group`），所以「編輯器表單」＝欄位表，另外只有系列的資料夾要寫畫面（0cs-3D）。
 2. **正式包只收有欄位表的種類**（`tools/import/build_all.py` 的 `compose()` 用 `schema_kinds()` 篩）：B 單的轉換器可以先寫、在暫存目錄驗，但要等 A 單的欄位表進來，正式包才收得到。
-3. **驗收測試**：每張 A 單開工前，先把工單裡「驗收」的描述寫成 `engine/tests/pending/0cs-N-*.test.ts`（目前會失敗；建議總指揮先派 cpp-architect 一次寫好七份，或由 A 單自己先寫）；做完搬到 `engine/tests/features/`。整張的驗收讀正式包，用 `engine/tests/features/0cl-sea-gaps.test.ts` 的 packGame 寫法；重建之前用環境變數 `CPP_0CS_PACK=<暫存包>`。
+3. **驗收測試**：每張 A 單開工前，先把工單裡「驗收」的描述寫成 `engine/tests/pending/0cs-N-*.test.ts`（目前會失敗；建議總指揮先派 cpp-architect 一次寫好七份，或由 A 單自己先寫）；做完搬到 `engine/tests/features/`。整張的驗收讀正式包，用 `engine/tests/features/0cl-sea-gaps.test.ts` 的 packGame 寫法；重建之前用環境變數 `CPP_0CS_PACK=<暫存包>`。**0cs 第 0 波已經寫好十四份**：每張工單一份 A 單的（`engine/tests/pending/0cs-N-*.test.ts`，測試自帶的假資料）加一份整張的（`engine/tests/pending/0cs-N-*.pack.test.ts`，讀正式包），共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`（搬進主套件時搬到 `engine/tests/helpers/0cs-pack.ts`）；測試鎖的名稱與語意寫在各工單的「介面（0cs 第 0 波定）」一節。A 單做完只搬自己那一份；`.pack.test.ts` 等整張交回、重建正式包之後由總指揮搬。
 4. **白箱基於實際遊戲**（使用者 2026-12-10）：從新遊戲開始，用真的操作（走格子、過時間、接委託、擲骰），不直接改 `state`；不加測試用頁面。
 5. **共用檔只用 Edit 改自己那一小段**，不整檔重寫：`engine/data/schemas/index.ts`、`tools/import/build_all.py` 的 STEPS、DATA.md 1.2／1.2.1／第 337 行、UI.md 15.2.2。DATA 的新節號先分配好，免得撞號：**第 18 節 城市的大事、第 19 節 線索、第 20 節 系列、第 21 節 指南、12.2 競技場的場地、第 8 節末小節 稱呼範例、第 11 節末小節 路人模板**。
 6. 不變式寫「(待編號)」，總指揮協調後補進 `dev/invariants.md`。

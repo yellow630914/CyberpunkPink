@@ -89,6 +89,33 @@
 - 輿論戰：**opinion 宣告新掛鉤** `opinion.city`（`{ state } → { card: string } | void`，「宣告並問」）；`flipCity()` 先問，有人答就翻那一張，沒有就照舊抽。cityevent 回答進行中的大事的 `opinion_card`（同時好幾件時照 id 排序取第一件）。這是 1A 唯一碰 opinion 的地方。
 - 載入時：`city_event` 存在之後，quest 的 W30 警告自動消失（不改 quest）。
 
+## 介面（0cs 第 0 波定）
+
+0cs 第 0 波（cpp-architect）照這一節寫好兩份 pending 測試：`engine/tests/pending/0cs-1-city-events.test.ts`（1A，測試自帶的假資料）與 `engine/tests/pending/0cs-1-city-events.pack.test.ts`（整張的驗收，讀正式包；共用輔助 `engine/tests/pending/fixtures/0cs-pack.ts`）。和「二、格式」寫得不一樣或沒寫到的地方，以這一節為準。
+
+1. **功能與測試**：`cityeventFeature`（id `cityevent`），1A 把它加進 `features/index.ts`；測試用 `makeWorldGame`（全部功能），不再另外裝。1A 做完把 1A 那一份搬到 `engine/tests/features/0cs-1-city-events.test.ts`；`.pack.test.ts` 等 1A～1C 交回、重建正式包之後由總指揮搬（輔助搬到 `engine/tests/helpers/0cs-pack.ts`）。
+2. **對外**（`features/cityevent` 匯出）：
+   - `cityEventsView(k, state)` → `Array<{ id, name, text, phase: 'soon' | 'on', days_left, districts }>`：`days_left` 在預告中是離開始還有幾天、進行中是離結束還有幾天；`districts` 沒寫是空陣列（全城）。
+   - `readCityEvents(state)` → `{ soon: { [id]: { at, starts } }, on: { [id]: { from, until } }, last: { [id]: 日 } }`，日子都是 `state.time.day` 的數字；壞的或沒有的 ext 當空的（不丟錯）。
+3. **推進**：每天 08:00 一拍（`dailyCrossings`，區間是 (from, to]；一次跨好幾天最多補 3 天）；D 是那一拍的日子；同一拍裡**先轉換、再檢查開始**：
+   - 預告中、D ≥ `starts` → 進行中：`from = D`、`until = D + days`（`days` 是範圍時用 `hash32(種子, 'city_event', id, D)` 擲）；立 `city_event:<id>`，清 `:soon` 與 `soon_flags`；照 `states` 加區域狀態（`source: 'city'`，天數等於大事的天數；`states` 沒寫 `district` 的套到 `districts` 的每一區）。
+   - 進行中、D ≥ `until` → 結束：清旗標，`last[id] = D`。
+   - 不在預告或進行中、不在冷卻（D − `last` < 冷卻天數算冷卻中）、寫了 `start` 的：`when` 成立、`every_days` 對得上（D ≥ `first_day` 而且 (D − `first_day`) 可以被 `every_days` 整除）、擲中 `chance` → 預告：`at = D`、`starts = D + announce_days`，立 `:soon` 與 `soon_flags`。
+   - 例（測試的時間軸）：第 1 天立旗標 → 第 2 天預告 `{ at: 2, starts: 5 }` → 第 5 天進行中 `{ from: 5, until: 7 }` → 第 7 天結束 `last = 7`；冷卻 10 天：第 16 天還在冷卻、第 17 天重新預告。
+4. **效果與條件**：
+   - 效果 `city_event { id, delay_days?, end? }`，`ai: false`（`k.effects.aiKinds()` 不含它；來源 `ai` 時是錯誤）。開預告：`at` 是今天、`starts` 是今天 ＋ `delay_days`（預設等於 `announce_days`；限 0～14）。已經在預告、進行中或冷卻中：沒有變更、寫一句原因。`end: true`：清旗標、`last` 記今天。查不到的大事、`delay_days` 超出範圍：`resolve` 回錯誤。
+   - 效果開的預告也要有一份 `cityevent.soon` 報告（`report.after` 看到 ext 多了一件預告就補一份），動態牆與觸發點才一致。
+   - 條件 `city_event { event: id | id[], phase?: 'soon' | 'on' | 'any' }`（預設 `on`）**讀 `state.ext.cityevent`，不讀旗標**（理事會年會的 `soon_flags` 和進行中的旗標同名，只看旗標分不出階段）。查不到的大事、`phase` 寫錯：載入錯誤。
+   - quest 的期限 `{ kind: 'city_event', event }` 由 quest 自己問這個條件（不改 quest）：`deadlineView` 回 `{ kind: 'city_event', event_name, urgent: false }`，W30 不再出現。
+5. **報告、觸發點、動態牆、輿論戰**：
+   - 報告 `cityevent.soon`、`cityevent.start`、`cityevent.end`（kind `system`），觸發點 `{ point: 'city_event', where: { event: id, phase: 'soon' | 'on' | 'end' } }`。
+   - 動態牆：回答 `social.feed`，回答的欄位是 **`source: 'rumor'`**（social 的欄位名，不是 `as`）；預告那一則的字是 `notice`（`{name}`、`{days}` 換掉），開始那一則的字是 `text`；貼文 id 由 social 加成 `cityevent:<id>`。
+   - 輿論戰：opinion 宣告 `opinion.city`（`{ state } → { card } | void`），`flipCity` 先問；cityevent 回答進行中大事的 `opinion_card`，同時好幾件照大事 id 排序取第一件。`opinion_card` 查不到的載入錯誤用內容登錄表查（`k.content.hasKind('city_card')` 時查 `city_card`，和 arena 查 `enemy` 一樣），**不必改 opinion 的其他檔**。
+6. **正式包的事件與旗標的對照**（整張驗收 2、3 照正式包實際讀的寫，2026-12-10 查證）：
+   - `ev_st_port_hiyosai`（舊港 `b_oldport_container_city`）讀的是 `city_event:scarlet_night`（緋夜祭**進行中**）；`ev_st_42_festival_block`（歌舞伎 42 番 `b_kabuki42_mid_north`、`b_kabuki42_mid_south`）讀的是 `city_event:summer_fest`（夏祭，另有勢力好感的替代條件）；`city_event:hiyasai_eve` 只有 `ev_ad_bond_k` 的權重倍率在讀。
+   - 「15 件開不了」裡 `ev_ad_bond_k`、`ev_st_rust_sandstorm` 只是權重倍率（不是開不開得了）；`si_wreck_signal`、`wk_rose_s1_storm` 有替代條件；`nb_pudding` 在第 2 點用 `flag: { key }` 的簡寫。pack 測試逐件列，檢查「那件大事在對的階段時，讀它的那個條件成立」。
+7. **載入錯誤**（ContentError）：`start.when` 寫錯、`states.state` 查不到（訊息帶那個 id）、`opinion_card` 查不到（訊息帶那個 id）、`announce_days` 超出 0～14、`days` 範圍倒過來、沒寫 `districts` 又有 `states` 沒寫 `district`。
+
 ## 1A 引擎（交給 cpp-feature）
 
 - 目標：新功能 `engine/src/features/cityevent/`，內容種類、條件、效果、推進、視圖、欄位表；輿論戰接上。
@@ -173,11 +200,11 @@
 
 ## 整張的驗收（基於實際遊戲；讀正式包）
 
-寫在 `engine/tests/features/0cs-1-city-events.test.ts`（packGame 寫法照 `engine/tests/features/0cl-sea-gaps.test.ts`；重建之前用 `CPP_0CS_PACK=<暫存包>`）：
+已經寫成 `engine/tests/pending/0cs-1-city-events.pack.test.ts`（目前會失敗；packGame 寫法照 `engine/tests/features/0cl-sea-gaps.test.ts`，輔助在 `engine/tests/pending/fixtures/0cs-pack.ts`；重建之前用 `CPP_0CS_PACK=<暫存包>`；做完搬到 `engine/tests/features/0cs-1-city-events.pack.test.ts`）。事件與旗標的對照見「介面（0cs 第 0 波定）」第 6 點：
 
 1. 正式包有 14 筆 `city_event`，id 都對得上正式包裡事件與任務讀的旗標（掃整包的 `flag` 條件，`city_event:` 開頭的每一個都對得到一件大事或它的 `soon_flags`）。
-2. 開新遊戲、立任務的旗標（或走到 `fc_festival` 那一點），過三天 → 緋夜祭進行中；在歌舞伎 42 番走進街區，`ev_st_42_festival_block` 進得了候選（用 `director.preview` 問，不擲骰）；緋夜祭之前 `city_event:hiyasai_eve` 成立，`ev_st_port_hiyosai` 進得了候選。
-3. 15 件原本開不了的事件：每一件都找得到一件大事讓它進候選（逐件列）。
+2. 開新遊戲、用效果開緋夜祭的預告 → `city_event:hiyasai_eve` 立著；過三天 → 緋夜祭進行中，舊港 `b_oldport_container_city` 的 `ev_st_port_hiyosai` 進得了候選；夏祭進行中，歌舞伎 42 番 `b_kabuki42_mid_north` 的 `ev_st_42_festival_block` 進得了候選（用導演的候選問，不擲骰）。
+3. 原本讀大事旗標的 15 件事件：每一件讀的條件，在那件大事對的階段時成立（逐件列；其中幾件只是權重倍率或有替代條件，見第 6 點）。
 4. `nb_pudding_3`、`pth_idol` 讀大事的任務點：大事進行中打得開。
 5. 沙暴：用固定種子快轉 120 天，至少開過一次、區域狀態 `sandstorm` 在鏽帶出現過、`ev_st_rust_sandstorm` 進得了候選。
 6. 輿論戰在大事進行中翻到它的卡。
