@@ -1109,7 +1109,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | **片場**（第七棚） | `studio` | 打工（感官帶拍攝）；素材 | 四十二番街下城段 | 白天 | [MEDIA](../systems/MEDIA.md) 第 2 節、[DOWNTIME](../systems/DOWNTIME.md) 4.1 節 |
 | **舞台與劇場**（緋櫻劇場、地下二階、帝國座、墳場表演場、勞軍團的台） | `theater` | 娛樂；打工（固定的日子）；偶像的公演 | 櫻町劇場通與千本通、四十二番街上城段、鏽帶機甲墳場、蜂巢東側 | 依日子；多半在黃金時段 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[MEDIA](../systems/MEDIA.md) 4.3a 節 |
 | **賭場與遊戲中心**（胭脂堂的小賭場、賭船「福星」、西棟的地下賭局、接橋的格鬥機台、布丁的遊樂場） | `casino` | 娛樂；情報 | 四十二番街中城段・南、舊港碼頭、蜂巢西棟、櫻町千本通 | 夜晚；遊戲中心全天 | [CULTURE](CULTURE.md) 第 7 節 |
-| **感官擂台**（井） | `arena` | 戰鬥（照戰鬥規則，不是打工）；下注 | 四十二番街中城段・南 | 夜晚 | [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 6 節 |
+| **感官擂台**（井） | `arena` | 戰鬥（照戰鬥規則，不是打工；`arena: { grades: [1, 2, 3] }`，場次的級別 1～3，資料由 `tools/import/facility.py` 照這一格補，0di）；下注 | 四十二番街中城段・南 | 夜晚 | [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 6 節 |
 
 ### 16.4 事情與門路
 
