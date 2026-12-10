@@ -155,6 +155,12 @@ export async function createCharacter(p: Page, base: string, origin: Origin, nam
       await p.waitForTimeout(400)
       log.push(`出身選了 ${origin}（${await sel.evaluate((s: HTMLSelectElement) => s.selectedOptions[0]?.textContent ?? '?')}）`)
     }
+    // 照玩家「照建議建角」的走法：每一步有「出身的建議組合」就按（第 9 步起始裝備的「下一步」本來就能按，
+    // 不按建議會把點數全換成現金、空手開局——0fu 查出的腳本問題）。要測空手開局時設 BP_NO_SUGGEST=1。
+    if (process.env.BP_NO_SUGGEST !== '1') {
+      const preset = p.getByRole('button', { name: /出身的建議組合/ })
+      if (await preset.count() && await preset.first().isEnabled()) { await preset.first().click(); await p.waitForTimeout(300); log.push(`${step}：按了出身的建議組合`) }
+    }
     if (await next.isDisabled()) {
       const sug = p.getByRole('button', { name: /建議/ })
       if (await sug.count()) { await sug.first().click(); await p.waitForTimeout(300) }
