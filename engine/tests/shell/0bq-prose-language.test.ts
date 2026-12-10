@@ -104,7 +104,7 @@ describe('0bq：每個寫字的任務都帶語言規則（提示詞 0.3.8）', (
     const forms = g.k.forms.list()
     expect(forms.length).toBeGreaterThanOrEqual(5)
     for (const f of forms) {
-      const def = g.prompts.task(f.id)
+      const def = (g.prompts as unknown as { task(id: string): { prompt?: { sections: unknown } } }).task(f.id)
       const exec = (def.prompt!.sections as Array<{ id?: string; text?: string | string[] }>).find((s) => s.id === 'execution')
       const text = Array.isArray(exec?.text) ? exec!.text.join('\n') : (exec?.text ?? '')
       expect(text, f.id).toContain(LANGUAGE_RULE)

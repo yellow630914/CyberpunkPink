@@ -34,7 +34,7 @@ import {
 } from './nodes'
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
-import { applyPosted, whereOf } from './views'
+import { applyPosted, nameOf, whereOf } from './views'
 
 export const QUEST_ACTIVITY = 'quest'
 export const OPEN_ACTION = 'quest.open'
@@ -203,12 +203,59 @@ function settledVariant(k: Kernel, state: GameState, l: Loaded): Variant | null 
 type Branch = 'success' | 'fail' | 'alt'
 const sceneWhen = (when: unknown, branch: Branch): boolean => when === 'always' || (when === 'fail' ? branch === 'fail' : branch !== 'fail')
 
+/**
+ * 這一條路徑上會開的成人場景設定（選了的選項帶的優先，沒有才看任務點的）：標籤沒被關、有人登記 scene 才算；沒有是 null。
+ * 不看 when 與成敗（那是 sceneWhen）。
+ */
+function openableScene(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): Record<string, unknown> | null {
+  const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
+  if (!isRecord(scene) || !k.activity.get('scene') || !tagsAllowed(state.rules, [...l.c.tags, ...(opt?.tags ?? [])])) return null
+  return scene
+}
+
+/**
+ * `adult_scene.when: always`（DATA 第 4 節：不論成敗都走向場景）而且場景真的開得了：檢定失敗又沒寫 `fail` 時不走 retry，照結算並開場景（0bs）。
+ * 場景開不了（標籤被關、沒人登記 scene）時沒有「不論成敗」可言，維持原本的 retry。
+ */
+const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): boolean => openableScene(k, state, l, opt)?.when === 'always'
+
+/** 這一點的對象的名字（給摘要用）：任務點掛在人身上的那個人、場景設定列的人（不含主角）、開頭是找人談的那個人；只收查得到名字的，去重、保留順序。 */
+function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string[] {
+  const ids: string[] = []
+  const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && v !== '$pc' && v !== state.pc && !ids.includes(v)) ids.push(v) }
+  const at = l.c.raw.at
+  if (isRecord(at) && at.where === 'npc') add(at.npc)
+  const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
+  if (isRecord(scene)) {
+    if (Array.isArray(scene.with)) scene.with.forEach(add)
+    if (Array.isArray(scene.circles)) for (const c of scene.circles) if (Array.isArray(c)) c.forEach(add)
+  }
+  const start = l.entry.start
+  if (isRecord(start) && start.kind === 'npc') add(start.npc)
+  const out: string[] = []
+  for (const id of ids) {
+    const n = state.actors[id]?.name
+    const name = typeof n === 'string' && n.trim() !== '' ? n.trim() : k.content.hasKind('npc') ? nameOf(k, 'npc', id) : id
+    if (name !== id && !out.includes(name)) out.push(name)
+  }
+  return out
+}
+
+/** 這一步是什麼（給摘要用）：選了的選項的 label（$pc 換成主角的名字），非 choice 的任務點用任務點的名稱；後面接對象（有就接）。 */
+function stepLabel(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string {
+  const what = opt ? causeOfOption(state, opt.label) ?? opt.label : l.c.title
+  const who = targetNames(k, state, l, opt)
+  return `選了「${what}」${who.length > 0 ? `（對象：${who.join('、')}）` : ''}`
+}
+
 /** 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。 */
 function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch): { ending: string | null } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
   let out = branch === 'alt' ? holder.alt ?? holder.success : holder[branch]
+  // always 的場景、檢定失敗又沒寫 fail（0bs）：這一步只寫了一份結果（success），失敗照樣結算它（旗標、extra、complete 一樣給，線才走得下去）；失敗的程度在 quest.roll 那一拍
+  if (branch === 'fail' && !out && failSettles(k, run.work, l, opt)) out = holder.success
   const qid = l.entry.id
   // 傳奇終幕（M6-legend）：做完的那一版（進入時記的 picked）的 ending 就是結局；節點自己寫的 success 照樣先結算
   const variant = branch === 'success' && !opt && l.c.variants ? settledVariant(k, run.work, l) : null
@@ -246,8 +293,8 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給。
   // 只開這一條路徑上的那一個（M7-small-12；dev/adr/0067）：選了的選項帶了就開它的，沒選的選項的場景不看；
   // 選項沒帶就看任務點的（載入檢查擋「任務點與它的選項都帶」，所以兩者不會同時有）
-  const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
-  if (isRecord(scene) && k.activity.get('scene') && tagsAllowed(run.work.rules, [...l.c.tags, ...(opt?.tags ?? [])]) && sceneWhen(scene.when, branch)) {
+  const scene = openableScene(k, run.work, l, opt)
+  if (scene && sceneWhen(scene.when, branch)) {
     // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
     const cause = causeOfOption(run.work, opt?.label)
     // 場景的對象：$pc 換成主角的 id（和事件一樣）；固定的 NPC 還不是角色時先經 director.cast 請他到場，變更排在這份報告裡（場景要求對象已經在場）
@@ -518,7 +565,9 @@ function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   if (pre.length > 0) run.apply(pre)
   const { ending } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch)
   const text = run.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''
-  return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, `${head}${opt ? `${opt.label}。` : ''}${text}`, run)
+  // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰
+  const what = branch === 'fail' ? `${stepLabel(k, state, l, opt)}。` : opt ? `${opt.label}。` : ''
+  return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, `${head}${what}${text}`, run)
 }
 
 function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, team: boolean): ReportDraft {
@@ -538,13 +587,13 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   // 檢定明確導向 alt：check.alt_on 寫了這一次的結果（critical、fumble）而且這裡有寫 alt
   const altOn = Array.isArray(raw.check) ? [] : isRecord(raw.check) ? ([] as unknown[]).concat(raw.check.alt_on ?? []) : []
   if (holder.alt && altOn.includes(roll.degree)) return settleDraft(k, state, l, opt, 'alt', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
-  if (ok || holder.fail) return settleDraft(k, state, l, opt, ok ? 'success' : 'fail', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
+  if (ok || holder.fail || failSettles(k, state, l, opt)) return settleDraft(k, state, l, opt, ok ? 'success' : 'fail', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
   // 沒有寫 fail：任務點還開著，這一次花 retry_hours 小時，可以再試
   const hours = questRules(k).retry_hours
   const run = new Run(k, state, true)
   run.beats.push(...beats)
   run.apply([rng, { op: 'time', minutes: Math.round(hours * 60) }])
-  return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
+  return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。${stepLabel(k, state, l, opt)}，這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
 }
 
 function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission'): ReportDraft {
@@ -661,7 +710,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
-  const retry = kind === 'check' && !l.c.fail ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
+  const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),

@@ -867,13 +867,13 @@
 
 | 鍵 | 內容 |
 |---|---|
-| `when` | `always`、`success`、`fail`：哪一種結果會走向成人場景 |
+| `when` | `always`、`success`、`fail`：哪一種結果會走向成人場景（`always` 是不論成敗都走向場景；任務選項帶檢定又沒寫 `fail` 時，失敗也開場景，不走 retry，見 14.4 節的「檢定失敗沒寫 `fail`」；`when` 不取代 `gate`：`gate: ai` 時失敗的那一拍仍交給 `scene_gate` 判斷，只是 <trigger> 會註明「失敗本來就走向這一場」，PROMPTS 5.5 節） |
 | `gate` | `ai` 是交給 AI 判定要不要進；`fixed` 是一定進（AI 關閉時所有事件都當成 `fixed`） |
 | `nature` | 這一場的性質：`mutual` 兩情相悅、`trade` 交易、`work` 工作、`contract` 契約、`forced` 被迫。它決定開場的主動權與篩選 |
 | `role` | 主角在這一場的身分：`guest` 客人、`worker` 工作的人、`holder` 持約人、`bound` 契約人、`none` |
 | `goal` | 另外的目的：`none`、`info` 套話、`please` 取悅、`obey` 讓對方聽話、`stall` 拖住、`footage` 拿素材 |
 | `circles` | 分圈：每一圈列出參與的人（`$pc` 是主角，`$a`～`$d` 是事件的登場角色；不限人數） |
-| `start_position` | 起始的體位；不寫就由程式照人數與性質挑一個基本的 |
+| `start_position` | 起始的體位，寫體位 id 或體位名（名字後面接「；」「（」的說明不看；單人場景寫單人姿勢的 id 或名字）。**寫了就照它開場**（0bv）：人數對得上這一圈、玩家的內容篩選沒關掉它，就不要求主角與對象學過（學過與否只管之後「換得出來」的清單；體位的 `requires` 是換過去的條件，開場不看）；查不到、人數不符、被內容篩選關掉才改挑一個基本的。scene_gate 的 AI 不交體位，也不會改它。不寫就由程式照人數與性質挑一個基本的。匯入的文件寫體位名，合成總包時由 `tools/import/lib/start_position.py` 換成 id |
 
 **起因不用寫在 `adult_scene` 裡**（0o 後續）：導演開這個選項的場景時，自動把玩家選的那個選項的文字（登場角色的名字已換上）放進場景的 `origin.ext.cause`，開場的交代寫「起因是：<選項文字>」（LEWD_SYSTEM 3.5 節「開場的交代」）。`adult_scene` 沒有新欄位；選項文字是事件資料的 `text`，所以寫事件時把選項寫成一句清楚的起因即可。
 
@@ -2649,7 +2649,7 @@ QUESTS 的七種開頭，每一種怎麼開：
   - **任務效果的主角代號**（M7-small-17；dev/adr/0071；暫定）：任務的效果（結果的 `effects`、結局的 `reward.effects`、期限的 `on_expire`）可以用 `$pc.corp`（前公司的勢力 id）、`$pc.fixer`（出身的中間人的 fixer id）、`$pc.fixer_npc`（他的 NPC id）。和事件同一套機制：結算前問掛點 `director.role`（creation 替主角回答），換成 id 再結算；沒有那個屬性（非企業出身沒有 `$pc.corp`、蜂巢出身沒有中間人）就整筆略過、不報錯。載入時含這些代號的效果只查種類有沒有人註冊，格式等結算時換成 id 才完整。只認 `$pc` 與 `$pc.<屬性>`，任務沒有登場角色與觸發點的代號（`$a`、`$faction`）。任務文件照事件的寫法，`kind { 欄位: 值 }`：前公司的好感 +3 寫 `favor { key: $pc.corp, amount: 3 }`、前公司的敵對值寫 `hostility { key: $pc.corp, amount: N }`、第一個中間人的親密度 +N 寫 `affinity { key: $pc.fixer_npc, amount: N }`；資料裡（位置參數）是 `["favor", "$pc.corp", 3]`、`["affinity", "$pc.fixer_npc", 5]`，物件寫法 `{ "kind": "favor", "key": "$pc.corp", "amount": 3 }` 同義。效果的 `kind` 是 `favor`（勢力的好感）、`affinity`（人的親密度），**沒有叫「好感」而且收 `faction` 欄位的效果**，鍵一律叫 `key`。
   - **IMP-47 新增的讀法**（QUESTS 的轉換器；`q_lang.py`、`q_node.py`、`quests.py`；近似的都記 `approx`，不擋）：①「**結局**」條列：`結局「名」：` 後面是報酬；結局 id＝結局旗標拿掉線前綴，哪一個選項或任務點的結果設了那個旗標，那一支寫 `complete: <結局 id>`；沒有結局欄的線，最後一點的 `success` 寫 `complete: true`（暫定）；旗標只在副本內文才立的結局照寫，沒有任務點接得到（暫定）。②「戰鬥：名 ×n（`en_…`）」＝`combat`／`netfight` 的 `foes`（`en_` id、制式敵人全名、同線「具名敵人」的 `base`、通用家族名「白蕾絲」＝沒有勢力且名字是「白蕾絲・…」的敵人〔有位階就用位階挑，剛好一位才用〕、「數值照 X」，後三種暫定）；「戰敗：`類`」＝同類戰敗事件，敵人勢力對得上的第一筆，否則該類第一筆；「X 的預設」＝X 勢力的第一筆戰敗事件；「戰敗：自訂」不寫 `defeat`，原文放 `text`；「等級：II」＝`grade: 2`；「對手照上表」（依前公司分 12 組）近似成 `story`。③ `npc` 開頭：讀開頭括號裡的人名（逗號或「在」之前），標題是組織名也讀得到；`block`／`board` 開頭的街區與設施讀「在哪」，`board` 的 `start.text` 讀「牆報：…」；`site`／`area` 的 `at` 照 SITES 的要地與層、字典 `quest_places.json`，沒有的近似成最近的街區（暫定）。④ 委託副本、輿論戰的點：近似成 `story`，本文放 `text`，記 `engine-gap`（沒有對應的委託內容，Q-G；暫定）。⑤「X在隊上時：效果」＝點或選項的 `extra: [{ requires: { allies: [X] }, … }]`。⑥ 條件：「人氣 N 以上」＝`popularity { key: $pc, min: N }`；「城市大事「X」正在發生」＝`flag { key: city_event:<id> }`（字典 `CITY_EVENTS`：緋夜祭、櫻祭與戰姬大公演、夏祭、串珠夜、停戰紀念日）；「淹水」＝`district_state { state: flood }`；沒有參數的條件種類寫反引號（`` `at_home` ``）是條件不是旗標；`any [ flag A, flag B ]` 是任一旗標；旗標在前的「或」群組可讀。⑦ 效果：「計數器 `id` ±N」、「公信力 ±N」、「X欠你一個大／中／小人情」＝`owed_to_pc`、「隊友忠誠 ±N」＝`loyalty`（人暫定為這條線的夥伴）、「前公司的好感／敵對值 ±N」＝`$pc.corp`、「第一個中間人的親密度 ±N」＝`$pc.fixer_npc`（散文只認這兩個詞；反引號的 `kind { key: $pc.… }` 原樣轉，不查字典）；「親密度歸零」、讀不出的效果、被發現時才發生的效果＝留成敘述並記不擋的 `engine-gap`；「派工 DC n」暫定用交涉。⑧ 轉出後的整理：`fight` 效果、指到不存在事件的 `event_seed`、沒寫 `pilot` 的 `mech_grant` 不寫（記 `engine-gap`）；條件用到沒宣告的計數器整條線 hold。
   - **敘述句**：結果裡以「敘述：」開頭的整句，不轉成效果，放進該結果的 `text`（引擎沒有對應效果的描寫，例如「這一邊主角受到的感載少一點」）。「親密度不變」「X 好感不動」是沒有變動，不寫效果。選項括號裡的「使用者 YYYY-MM-DD 加…」備註、「雙方情願」「他擲」「夜課「…」用得到」是說明用語，不轉。
-- **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。
+- **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。**摘要帶這一步是什麼與對象**（0bs）：retry 與失敗結算的 `outcome.summary` 寫「選了「<選項 label，`$pc` 換成主角的名字>」（對象：<名字>）」（非 choice 的點用點的名稱），對象取任務點掛的人（`at.npc`）、場景設定列的人（不含主角）、開頭是找人談的那個人，查不到名字的不寫，沒有就不寫那段；成功的結算不變。例外：**選項或任務點帶的 `adult_scene` 的 `when` 是 `always`**（第 4 節：不論成敗都走向場景）而且場景開得了時，檢定失敗也不走 retry：照失敗結算並開場景；沒寫 `fail` 就結算 `success` 那一份（旗標、`extra`、`complete` 照給，線才走得下去），失敗的程度記在 `quest.roll` 那一拍，`quest.node` 的 `outcome` 是 `fail`；場景開不了（標籤被關、沒人登記 `scene`）時沒有「不論成敗」可言，仍走 retry，視窗的 `retry` 提示也只在會 retry 時給。
 - **隊友的反應（不改選項、只多一筆效果）**：任務點與選項都可以有 `extra`：`[{ requires, … 結果的欄位 }]`，結算完之後，`requires` 成立的每一筆再套一次，**`success` 與 `fail` 兩支都套**（暫定；原本只寫「結算完之後」；標籤被關掉的 `extra` 略過）（例：`{ "requires": { "allies": ["npc_mashiro"] }, "effects": [["affinity", "npc_mashiro", 5]] }`）。
 
 ### 14.5 條件、期限與互斥

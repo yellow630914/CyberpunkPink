@@ -196,6 +196,11 @@ describe('開場', () => {
     expect(raw(alone({}, { start_position: 'pos_face' })).used_positions).toEqual(['solo_spread'])
   })
 
+  it('start_position 也認單人姿勢的名字與名字後接的說明（0bv）', () => {
+    expect(raw(alone({}, { start_position: '側躺' })).position).toBe('solo_side')
+    expect(raw(alone({}, { start_position: '跪姿；她把臉埋進枕頭' })).position).toBe('solo_kneel')
+  })
+
   it('已經有一場在進行時開不起來；活動只放行 commit:scene.', () => {
     const g = alone()
     expect(startProblems(g.k, g.state, solo()).problems.join('')).toMatch(/已經有一場/)

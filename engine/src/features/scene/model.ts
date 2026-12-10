@@ -1213,6 +1213,27 @@ export function knownAll(k: Pick<Kernel, 'content' | 'stats'>, state: GameState,
   return [...list.filter((x) => (x.unlocked_by ?? null) === null), ...list.filter((x) => (x.unlocked_by ?? null) !== null)]
 }
 
+/**
+ * 資料寫的起始體位（`adult_scene.start_position`；DATA 第 4 節）對到哪一個：依序對 id、體位名、名字後面接說明（「靠牆；她……」「並躺（……）」）時前面那段名字。
+ * 對不上回傳 undefined（呼叫的人退回預設）。只做「對名字」，人數、內容篩選與學過與否由呼叫的人判。
+ */
+export function startPositionOf<T extends { id: string; name: string }>(list: readonly T[], wanted: unknown): T | undefined {
+  if (typeof wanted !== 'string') return undefined
+  const w = wanted.trim()
+  if (!w) return undefined
+  const lead = w.split(/[；;（(，,、。]/)[0]!.trim()
+  return list.find((x) => x.id === w) ?? list.find((x) => x.name === w) ?? (lead && lead !== w ? list.find((x) => x.id === lead || x.name === lead) : undefined)
+}
+
+/**
+ * 開場用的體位（LEWD_SYSTEM 3.5 節三）：資料寫了起始體位、人數對得上這一圈、玩家的內容篩選沒關掉它，就照資料開，**不要求這一圈的人學過**
+ * （學過與否只管之後換得出來的清單；`requires` 是「換過去」的條件，開場不看）。對不上回傳 undefined，呼叫的人改挑第一個全圈都會的基本體位。
+ */
+export function openingPositionOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules'>, people: number, wanted: unknown): PositionEntry | undefined {
+  const all = k.content.list<PositionEntry>(POSITION_KIND).filter((x) => x.people === people && !filteredOut(state, [x.tag, ...(x.tags ?? [])]))
+  return startPositionOf(all, wanted)
+}
+
 // ---- 單人姿勢（M4-scene-solo；LEWD_SYSTEM 3.5 節第九點「單人姿勢五個」，效果傾向暫定） ----
 
 export const SOLO_POSE_KIND = 'solo_pose'

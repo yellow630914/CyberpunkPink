@@ -23,7 +23,7 @@ import type { GateOutput } from './ai/sceneTasks'
 import type { AiSettings } from './ai/settings'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
-import { applyGate, eventGateInput, hasAiGate } from './ai/eventGate'
+import { applyGate, castStateOf, eventGateInput, hasAiGate } from './ai/eventGate'
 import type { NarratedInput } from './narrated'
 import { narrateInputOf } from './narrated'
 
@@ -103,27 +103,6 @@ export function entersNewPlace(state: GameState, draft: ReportDraft): boolean {
   if (!to) return false
   const from = state.location
   return (!!to.facility && to.facility !== from.facility) || (!!to.block && to.block !== from.block) || (!!to.district && to.district !== from.district)
-}
-
-/**
- * 算關係看的狀態（待修 #26）：草稿自己生了人（changes 有 actor.add；例：打工第一次上班才生的雇主）時，鏈開始時的狀態裡還沒有他，
- * 算關係會看不到。這時換成「套過草稿的變更」的一份：套用時算關係交的變更本來就接在草稿的變更後面，所以人選、描述、親密度的夾值照那個時候的狀態算才對。
- * 草稿沒有生人是原本的狀態（不複製）。套不起來（變更只在真正套用時才有的前提）退回原本的狀態。同一份草稿與同一份狀態只算一次。
- */
-const castStates = new WeakMap<ReportDraft, { state: GameState; at: GameState }>()
-export function castStateOf(k: Kernel, state: GameState, draft: ReportDraft): GameState {
-  if (!draft.changes.some((c) => c.op === 'actor.add')) return state
-  const hit = castStates.get(draft)
-  if (hit && hit.state === state) return hit.at
-  let at = state
-  try {
-    at = clone(state)
-    k.changes.applyAll(at, clone(draft.changes))
-  } catch {
-    at = state
-  }
-  castStates.set(draft, { state, at })
-  return at
 }
 
 /** 這一次算關係看的人：草稿的 actor 與 party，再接掛點 relate.cast 的回答（relateCast：去重、只留 NPC、最多 8 位）。 */

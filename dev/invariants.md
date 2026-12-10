@@ -4174,3 +4174,33 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2859 | **任務點開成人場景前，`$pc` 換成主角的 id，`with`／`circles` 裡還不是角色的固定 NPC 由 `director.cast` 請到場**（不重複請、已在場的不問；請不到的原樣留著由場景擋並說原因）；轉換器對沒寫 circles／with／solo 的任務場景補 `[['$pc', 這條線的人]]` | DATA.md 14.4 節；BOND_QUESTS 1.3 節 | `tests/features/0br-quest-scene-target.test.ts` |
 | 2860 | **AI 正文裡的 HTML 換行標籤（`<br>`、`<br/>`、`</br>`，不分大小寫）換成換行**，多出的空行收成一個；只看標籤形狀，其他標籤與文字逐字不變 | PROMPTS.md 5.2 節正文整理 | `tests/shell/0br-break-tags.test.ts` |
+
+## 0bs（任務選項 always 失敗也開場景；失敗摘要帶選項與對象；dev/work/0bs-quest-option-fail.md；不變式 2861）
+
+測試在 `engine/tests/features/0bs-quest-option-fail.test.ts`。
+
+| 2861 | **選項的 `adult_scene.when` 是 always、檢定失敗又沒寫 `fail` 時，不走 retry，照 `success` 那一份結算並開場景**（`quest.node` 的 outcome 照樣是 fail；場景開不了時仍走 retry；寫了 `fail` 的照 `fail`）；**retry 與失敗結算的摘要帶選項 label（`$pc` 換成主角名字）與對象名字**，查不到名字的不寫、不把 id 給 AI | DATA.md 第 4 節、14.4 節；BOND_QUESTS 1.1 節；決策紀錄 2026-12-09 | `tests/features/0bs-quest-option-fail.test.ts` |
+
+## 0bt（scene_gate 知道這一步寫好要走向場景；任務文字的孤立標點；dev/work/0bt-quest-always-gate.md；不變式 2862）
+
+測試在 `engine/tests/shell/0bt-gate-leads.test.ts`、`engine/tests/features/0bt-quest-always-gate.test.ts`。
+
+| 2862 | **`when` 是 fail、或 always 而結果是失敗時，scene_gate 的 `<trigger>` 多一行「這一步寫好了：這個結果（失敗也算）本來就走向這一場，失敗本身不是不進的理由」**；成功與 `when: success` 的請求一字不變；`gate: ai` 照舊由 AI 判定，程式不替它決定；轉換器把場景標記拿掉後不留孤立的「：」「，」 | PROMPTS.md 5.5 節；DATA.md 第 4 節 when | `tests/shell/0bt-gate-leads.test.ts` |
+
+## 0bu（任務場景的 scene_gate 看得到對象；成功也說明這一步走向場景；dev/work/0bu-quest-gate-cast.md；不變式 2863）
+
+測試在 `engine/tests/shell/0bu-quest-gate-cast.test.ts`、`engine/tests/features/0bu-quest-gate-cast.test.ts`。
+
+| 2863 | **scene_gate 的輸入與套用都看套過草稿變更的狀態**：任務這一步才請到場的固定 NPC 也在 `<cast>`（名字、親密度、傾向標籤），AI 照 cast 寫的 circles 不被當成對象不在場而丟掉；**任務場景不是失敗的那一拍，`<trigger>` 帶「這一步寫好了：這個結果本來就走向這一場。」**；失敗照 0bt 的「失敗也算」；事件場景的成功一字不變；gate: ai 仍由 AI 判定 | PROMPTS.md 5.5 節 | `tests/shell/0bu-quest-gate-cast.test.ts` |
+
+## 0bv（成人場景的開場體位照資料開；dev/work/0bv-quest-start-position.md；不變式 2864）
+
+測試在 `engine/tests/features/0bv-start-position.test.ts`。
+
+| 2864 | **資料寫了開場體位（`start_position`），場景就照它開**：轉換器把體位名換成 id；引擎也認體位名與名字後接說明的寫法；開場只看人數對得上這一圈、玩家的內容篩選沒關掉，不要求主角學過；找不到或被篩掉才退回全圈都會的基本體位；scene_gate 的 AI 不覆蓋它；開場後切換體位照舊只列學過的 | DATA.md 第 4 節 start_position；LEWD_SYSTEM 3.5 節；決策紀錄 2026-12-10 | `tests/features/0bv-start-position.test.ts` |
+
+## 0bw（流竄 AI 題材開關；dev/work/0bw-theme-filters.md；不變式 2865）
+
+測試在 `engine/tests/features/0bw-theme-filters.test.ts`、`ui/tests/fix/0bw-theme-filters.test.ts`。
+
+| 2865 | **LEWD_SYSTEM 第 9 節的每個流竄 AI 題材都有一個玩家開關，預設開**；關掉一個題材，一次把它的各種寫法（`服從`、`tendency:服從`、`tg_sub`、`ai:您的`、`rogue:您的` 這類）都寫進 `contentOff`；舊設定沒有這些鍵時當開；這是玩家自己的篩選，不是審核 | LEWD_SYSTEM 第 9 節；UI.md 15.1 節 | `tests/features/0bw-theme-filters.test.ts` |

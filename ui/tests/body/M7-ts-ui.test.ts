@@ -176,8 +176,8 @@ describe('分頁的出現與消失', () => {
 
 describe('內容篩選：性別流動', () => {
   it('FILTER_TAGS 與設定多 filterFluid，對到 tendency:性別流動；關掉進 contentOff；設定預設是開', () => {
-    expect(FILTER_TAGS.filterFluid).toEqual(['tendency:性別流動'])
-    expect(rulesFromUi({ filterFluid: false }).contentOff).toEqual(['tendency:性別流動'])
+    expect(FILTER_TAGS.filterFluid).toContain('tendency:性別流動') // 0bw：另帶同題材的其他寫法
+    expect(rulesFromUi({ filterFluid: false }).contentOff).toContain('tendency:性別流動')
     expect(rulesFromUi({ filterFluid: true }).contentOff).toBeUndefined()
     const row = FILTER_ROWS.find((r) => r.k === 'filterFluid')!
     expect(row.name).toBe('性別流動')

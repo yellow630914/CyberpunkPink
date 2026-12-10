@@ -1,6 +1,6 @@
 import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from '@engine/src'
 import type { ContentTag, GenderId } from '@engine/src'
-import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest } from '@engine/src'
+import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest, THEMES, themeOffTags } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
 import { placeShort, tidyTitle } from './displayName'
 
@@ -317,25 +317,42 @@ export function uiFromAiSettings(raw: unknown): Partial<UiAiFields> {
  * 另外四項（拘束、公開、契約）是內容自己的標籤，引擎只做「帶這個標籤的條目不出現」，所以說明只寫這件事。
  * 名字與說明讀引擎的 CONTENT_TAG_INFO，內容自己的標籤（拘束、公開、契約）才是介面的字樣。
  */
+/** 一個題材的全部寫法（引擎的 themeOffTags：id、中文名、tendency:名、流竄 AI 的 ai:／rogue:）。依 id 查。 */
+const themeTags = (id: (typeof THEMES)[number]['id']): string[] => themeOffTags(THEMES.find((t) => t.id === id)!)
+/** 已經有自己開關的題材（拘束、公開、NTR、性別流動）：它們的開關順便關掉同名的流竄 AI 題材，不另開一列。 */
+const MERGED_THEMES = ['tg_bind', 'tg_exposure', 'tg_ntr', 'tg_genderfluid'] as const
+/** 每個流竄 AI 題材一個開關（LEWD_SYSTEM 第 9 節；0bw）：鍵是 filterTheme_<題材 id>。 */
+export type ThemeFilterKey = `filterTheme_${Exclude<(typeof THEMES)[number]['id'], (typeof MERGED_THEMES)[number]>}`
+const THEME_LIST = THEMES.filter((t) => !(MERGED_THEMES as readonly string[]).includes(t.id))
+export const THEME_FILTER_DEFAULTS = Object.fromEntries(THEME_LIST.map((t) => [`filterTheme_${t.id}`, true])) as Record<ThemeFilterKey, boolean>
+const THEME_FILTER_TAGS = Object.fromEntries(THEME_LIST.map((t) => [`filterTheme_${t.id}`, themeOffTags(t)])) as Record<ThemeFilterKey, string[]>
+
 export const FILTER_TAGS = {
-  filterRestraint: ['restraint'], filterDollChip: ['puppet_amnesia'], filterPublic: ['public'], filterContract: ['contract'], filterIntimateBody: ['intimate_body'],
-  filterPcUnwilling: ['pc_unwilling'], filterTargetUnwilling: ['target_unwilling'], filterContractDom: ['contract_dom'], filterNtr: ['ntr'], filterBlacktape: ['blacktape'],
+  filterRestraint: ['restraint', ...themeTags('tg_bind')], filterDollChip: ['puppet_amnesia'], filterPublic: ['public', ...themeTags('tg_exposure')], filterContract: ['contract'], filterIntimateBody: ['intimate_body'],
+  filterPcUnwilling: ['pc_unwilling'], filterTargetUnwilling: ['target_unwilling'], filterContractDom: ['contract_dom'], filterNtr: ['ntr', ...themeTags('tg_ntr')], filterBlacktape: ['blacktape'],
   filterMale: ['male_partner'], filterFemale: ['female_partner'], filterFemboy: ['femboy_partner'], filterTrans: ['trans_partner'], filterFuta: ['futa_partner'],
-  filterFluid: ['tendency:性別流動'],
-} as const satisfies Record<string, readonly string[]>
+  filterFluid: themeTags('tg_genderfluid'),
+  ...THEME_FILTER_TAGS,
+} as Record<'filterRestraint' | 'filterDollChip' | 'filterPublic' | 'filterContract' | 'filterIntimateBody' | 'filterPcUnwilling' | 'filterTargetUnwilling' | 'filterContractDom' | 'filterNtr' | 'filterBlacktape' | 'filterMale' | 'filterFemale' | 'filterFemboy' | 'filterTrans' | 'filterFuta' | 'filterFluid' | ThemeFilterKey, readonly string[]>
 export type FilterKey = keyof typeof FILTER_TAGS
 /** 設定與建角的「內容篩選」列：每一項的名字與說明（開關關掉＝那個標籤進 contentOff）。 */
 /** 內容自己的標籤（引擎的名字表沒有）：名字與說明是介面的字樣 */
 const OWN_ROWS: Partial<Record<FilterKey, { name: string; hint: string }>> = {
-  filterRestraint: { name: '拘束', hint: '關掉時，標了「拘束」的事件、生命軌跡與傾向的選項不出現（只看內容有沒有寫這個標籤）。' },
-  filterPublic: { name: '公開場合', hint: '關掉時，標了「公開」的事件、生命軌跡與傾向的選項不出現。' },
-  filterFluid: { name: '性別流動', hint: '關掉時，蜜腺療養院的「手術」分頁不出現，標了「性別流動」題材的事件與傾向的選項也不出現（身體療程分頁不受影響）。' },
+  filterRestraint: { name: '拘束', hint: '關掉時，標了「拘束」或「束縛」題材的事件、任務、生命軌跡、體位與傾向的選項不出現，流竄 AI「絲」也不來。' },
+  filterPublic: { name: '公開場合', hint: '關掉時，標了「公開」或「暴露」題材的事件、任務、生命軌跡、體位與傾向的選項不出現，流竄 AI「本台」也不來。' },
+  filterFluid: { name: '性別流動', hint: '關掉時，蜜腺療養院的「手術」分頁不出現，標了「性別流動」題材的事件與傾向的選項也不出現，流竄 AI「都可以」不來（身體療程分頁不受影響）。' },
   filterContract: { name: '契約', hint: '關掉時，標了「契約」的事件、生命軌跡與傾向的選項不出現（契約本身的面板與經濟面不受影響；契約的支配面看下面的「契約支配」）。' },
 }
-const FILTER_ORDER: FilterKey[] = ['filterRestraint', 'filterDollChip', 'filterPublic', 'filterContract', 'filterIntimateBody', 'filterPcUnwilling', 'filterTargetUnwilling', 'filterContractDom', 'filterNtr', 'filterBlacktape', 'filterMale', 'filterFemale', 'filterFemboy', 'filterTrans', 'filterFuta', 'filterFluid']
-/** 引擎認得的標籤：名字與說明讀引擎的 CONTENT_TAG_INFO（contentTagName 查名字），沒有的才用 OWN_ROWS。 */
+const FILTER_ORDER: FilterKey[] = ['filterRestraint', 'filterDollChip', 'filterPublic', 'filterContract', 'filterIntimateBody', 'filterPcUnwilling', 'filterTargetUnwilling', 'filterContractDom', 'filterNtr', 'filterBlacktape', 'filterMale', 'filterFemale', 'filterFemboy', 'filterTrans', 'filterFuta', 'filterFluid', ...(Object.keys(THEME_FILTER_TAGS) as ThemeFilterKey[])]
+/** 流竄 AI 題材列的名字與說明：名字是題材的中文名（LEWD_SYSTEM 1.1 節的表），說明寫關掉時會怎樣。 */
+const themeRow = (k: ThemeFilterKey): { name: string; hint: string } => {
+  const t = THEME_LIST.find((x) => `filterTheme_${x.id}` === k)!
+  return { name: t.name, hint: `關掉時，標了「${t.name}」題材的事件、任務、體位、夜課技能與傾向選項不出現，流竄 AI「${t.ai.join('」「')}」不來、不發委託，這個題材也不進事件。` }
+}
+/** 引擎認得的標籤：名字與說明讀引擎的 CONTENT_TAG_INFO（contentTagName 查名字），沒有的才用 OWN_ROWS；流竄 AI 的題材是 themeRow。 */
 export const FILTER_ROWS: ReadonlyArray<{ k: FilterKey; name: string; hint: string }> = FILTER_ORDER.map((k) => {
-  const tag = FILTER_TAGS[k][0]
+  if (k.startsWith('filterTheme_')) return { k, ...themeRow(k as ThemeFilterKey) }
+  const tag = FILTER_TAGS[k][0]!
   const own = OWN_ROWS[k]
   return { k, name: own?.name ?? contentTagName(tag), hint: own?.hint ?? CONTENT_TAG_INFO[tag as ContentTag]?.note ?? '' }
 })

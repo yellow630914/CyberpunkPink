@@ -202,7 +202,7 @@ describe('第 5 步：生命軌跡', () => {
 
     // 契約的題材關掉：契約那一條不見；公開場合關掉：豐富的性經歷與暴露不見；拘束關掉：束縛不見
     const off = rulesFromUi({ filterContract: false, filterPublic: false, filterRestraint: false })
-    expect(off.contentOff).toEqual(['restraint', 'public', 'contract'])
+    expect(off.contentOff).toEqual(expect.arrayContaining(['restraint', 'public', 'contract']))
     e.creation.previewRules(off)
     const t2 = e.creation.lifepath.tables(d)
     expect(incidents(t2)).not.toContain('inc_contract')

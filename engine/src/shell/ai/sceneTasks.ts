@@ -128,7 +128,7 @@ export interface GateInput {
   /** 在場的人（對方；多人時每一個）：關係的親密度與（內容篩選之後的）傾向標籤的名字；稱呼（玩家寫了才有） */
   cast: Array<{ id: string; name: string; affinity: number; tags: string[] } & CallNames>
   /** 觸發它的報告摘要：行動、成功程度、結果、場所 */
-  trigger: { action: string; degree: string; summary: string; place?: string; /** 玩家寫的原話（行動的 input.text；有才有；待修 0bi 第 3 項） */ text?: string }
+  trigger: { action: string; degree: string; summary: string; place?: string; /** 玩家寫的原話（行動的 input.text；有才有；待修 0bi 第 3 項） */ text?: string; /** 資料寫明這一步的結果（失敗也算）本來就走向這一場（`adult_scene.when` 是 `always`／`fail` 而這一拍是失敗；待修 0bt）：失敗不是不進的理由 */ leads?: true; /** 任務寫的場景而這一拍成功（待修 0bu Q6）：資料寫明這個結果本來就走向這一場（不談失敗）；有 leads 時不帶 */ leadsOk?: true }
   /** 可選的性質與目的：已經依內容篩選刪過 */
   natures: Array<{ id: Nature; name: string }>
   goals: Array<{ id: Goal; name: string }>
@@ -227,7 +227,8 @@ export function gateTriggerLine(input: Pick<GateInput, 'trigger' | 'forced'>, fo
   const t = input.trigger
   // 玩家的原話（待修 0bi 第 3 項）：判定的理由是 AI 的轉述，原話才看得出玩家要做的是什麼；和摘要一樣就不重複
   const said = t.text && t.text.trim() !== '' && t.text !== t.summary ? `\n玩家寫的：${t.text}` : ''
-  return `${t.action}（${(DEGREE_NAME as Record<string, string>)[t.degree] ?? t.degree}）：${t.summary}${said}${t.place ? `\n場所：${t.place}` : ''}${forcedOn && input.forced ? '\n這個情境本來就是被迫的。' : ''}`
+  const leads = t.leads ? '\n這一步寫好了：這個結果（失敗也算）本來就走向這一場，失敗本身不是不進的理由。' : t.leadsOk ? '\n這一步寫好了：這個結果本來就走向這一場。' : ''
+  return `${t.action}（${(DEGREE_NAME as Record<string, string>)[t.degree] ?? t.degree}）：${t.summary}${said}${t.place ? `\n場所：${t.place}` : ''}${leads}${forcedOn && input.forced ? '\n這個情境本來就是被迫的。' : ''}`
 }
 
 function gateTask(): TaskDef<GateInput, GateOutput> {
