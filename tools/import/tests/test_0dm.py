@@ -90,9 +90,10 @@ class CleanText(unittest.TestCase):
         self.assertTrue(any('cm_party_tonight' in m for m in moved))
 
     def test_clause_mode_keeps_rest_of_sentence(self):
-        new, moved = dev_text.clean_text('平民在場：隱匿 +2；敵方也不用 `lethal`。護送時更難被鎖定。', 'clause')
+        # 0dv：`lethal` 設計書補了中文名（換成「致命打法」），這裡改用表上沒有名字的代號
+        new, moved = dev_text.clean_text('平民在場：隱匿 +2；敵方也不用 `no_name_yet`。護送時更難被鎖定。', 'clause')
         self.assertEqual(new, '平民在場：隱匿 +2。護送時更難被鎖定。')
-        self.assertEqual(moved, ['敵方也不用 `lethal`。'])
+        self.assertEqual(moved, ['敵方也不用 `no_name_yet`。'])
 
     def test_paren_with_dev_removed(self):
         new, moved = dev_text.clean_text('時薪多五成（`cash +10`，按 6 一小時、兩小時算）。', 'sentence')

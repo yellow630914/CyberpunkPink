@@ -731,7 +731,7 @@
        - 有 `crow_weld` 時，老鴉那隻撐不住的手臂是一個弱點：打中它時傷害 ×2，打斷之後他的「撿來的手」不能用。有 `crow_jammed` 時他的「焊補」這一場不能用。
        - 達成：老鴉倒下或開著機甲逃回墳場深處，而且機甲在終點格醒過來。
        - 真白在隊上而且她的線走到第 4 段（`cp_mashiro_` 的第 4 段旗標）：她坐副駕，設 `pth_pilot_flight_mashiro`，這是她的線任務二「再開一次」。這一場的同步檢定加 `allies: true`（隊上最好的那一位擲，另一位 2 級以上協力 +2；AUDIT-quests Q20）。
-   - **連動一覽**：`route_planned`（代勞：第 3 階段不必探索）；`cargo_braced`（減壓：貨的生命 +25%）；`route_dark`（減壓：第 3 階段少一名看貨人，警戒的上漲減半）；`city_watching`／`op_minor`／`op_lost`（照護送的模板與共用的連動）；`trail_lost`（減壓：第 5 階段預算 −2）；`decoy_signal`（減壓：警戒 60 的增援去了錯的殘骸）；`checkpoint_cleared`（代勞：第 5 階段不必探索，先佔掩體）；`crow_weld`（開路：老鴉的弱點，借破壞模板的 `weak_point`）；`crow_jammed`（減壓：老鴉的焊補停用）。
+   - **連動一覽**：`route_planned`（代勞：第 3 階段不必探索）；`cargo_braced`（減壓：貨的生命 +25%）；`route_dark`（減壓：第 3 階段少一名看貨人，警戒的上漲減半）；`city_watching`／`op_minor`／`op_lost`（照護送的模板與共用的連動）；`trail_lost`（減壓：第 5 階段預算 −2）；`decoy_signal`（減壓：警戒 60 的增援去了錯的殘骸）；`checkpoint_cleared`（代勞：第 5 階段不必探索，先佔掩體）；老鴉的焊點｜`crow_weld`（開路：老鴉的弱點，借破壞模板的 `weak_point`）；`crow_jammed`（減壓：老鴉的焊補停用）。
    - **輔助面**：第 1 階段最多派兩路，拿到 `route_planned`、`route_dark`，或在輿論拿到 `op_minor`（輔助面最多小勝，拿不到 `city_watching`）；第 2 階段拿到 `trail_lost` 或 `decoy_signal`；第 3 階段只有現實，沒有輔助面；第 4 階段拿到 `checkpoint_cleared` 或 `crow_weld`（`crow_jammed` 要雲雀跟著主角本人，輔助面拿不到）。瑪拉親密度 20 以上時，她肯去現實那一面，不收出場費。擲的難度照 COMMISSIONS 6.4 節，等級 III 是 16。
    - **遭遇與具名敵人**：制式兵種用拆體客的看貨人（`en_strp_picker`）、冰桶司機（`en_strp_driver`）、拆件師傅（`en_strp_cutter`），巡邏無人機（`en_drone_patrol`，照同場的主人），網內用遺魂（`en_ghost_wreck`）、白蕾絲・鑰匙（`en_lace_white_keys`）與閘門守衛（`en_lace_gatekeeper`）。具名敵人老鴉在第 5 階段；第 2 階段的無人機與第 4 階段的維修埠都是他的東西，他本人只在電塔底下出現。
    - **opinion_setup**（第 1 階段選輿論，短戰）：
@@ -1173,7 +1173,7 @@
        - 內海：清掉萬華鏡塞在你留言區的水軍帳號。給 `bots_cleared`：決定性那一場，首頁值班第一回合少 2 點公關點。遭遇：替身保全的化身 ×1（照 `en_kd_double` 的數值，網內版）。
      - **④ 搶回流量〔輿論〕**（決定性的一步，只有主面）
        - 輿論戰（腳本化的棋盤，六回合，照原本）：議題是你那則獨家（每一格分數 2）。對手：首頁值班（具名精英，II 級，見下），照萬華鏡當對手的規則從正中央開場。你從下排的「街上的耳語」開場。前面的連動照下面的 `from_links` 換成牌與開場。
-   - **連動一覽**：`good_footage`（牌庫多一張「英雄」說法牌，風向 +2）；`second_source`（牌庫多一張證詞牌）；`throttle_found`（牌庫多一張「內幕」牌）；`platform_hacked`（開場佔夜鶯直播）；`endorsement`（開場佔應援圈或地下轉播站其中一格，照背書的人）；`bots_cleared`（對手第一回合少 2 點公關點）；`op_major`／`op_minor`／`op_lost`（照造勢的 `from_links`）。
+   - **連動一覽**：`good_footage`（牌庫多一張「英雄」說法牌，風向 +2）；`second_source`（牌庫多一張證詞牌）；找到限流｜`throttle_found`（牌庫多一張「內幕」牌）；`platform_hacked`（開場佔夜鶯直播）；`endorsement`（開場佔應援圈或地下轉播站其中一格，照背書的人）；清掉機器人｜`bots_cleared`（對手第一回合少 2 點公關點）；`op_major`／`op_minor`／`op_lost`（照造勢的 `from_links`）。
    - **輔助面**：第 1 階段派人去另一面，現實拿 `good_footage`（拿不到 `second_source`），輿論最多拿 `op_minor`；第 2 階段內海拿 `throttle_found`（強攻以外的 `platform_hacked` 要玩家自己走交涉分支才拿得到）；第 3 階段內海拿 `bots_cleared`，現實的背書只有主角自己去談。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、濾鏡蕾絲（`en_kd_lace_filter`）、替身保全（`en_kd_double`），網內另有粉蕾絲・侍女（`en_lace_pink_maid`）；牆語者的白兜帽信徒（`en_whisper_hood`）。具名敵人首頁值班在第 4 階段（輿論的對手），他的手下在第 2 階段的短輿論戰裡用 `pr_kaleido` 的制式牌庫。
    - **opinion_setup**（第 4 階段；第 1、2 階段的短戰用同一個議題，`rounds` 4，對手強度 1）：
@@ -1316,7 +1316,7 @@
      - **⑤ 當晚的輿論戰〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合造勢。你從下排開場，親衛隊的能力照人氣（MEDIA 9.3 節）。造勢的勝負照分數比對手高。
        - 結算（照原本的分歧）：贏了，而且結束時你佔的格子比對手多：設 `pth_idol_bigstage`。打成平手或敗：這一件改寫戰敗的規則，不回退，歌已經唱完了；設 `pth_idol_bigstage_half`（結局「大舞台（平手或敗）」，人氣少加一半）。
-   - **連動一覽**：`rehearsed`（減壓：第 4 階段的表演 DC 19 改成 16）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌，風向 +2）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`bought_slot`（→ 輿論：對手第一回合少 2 點公關點）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出內應的分支）；`song_finished`（→ 輿論：開場聲量 +2；做完第 4 階段一定有）。
+   - **連動一覽**：`rehearsed`（減壓：第 4 階段的表演 DC 19 改成 16）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌，風向 +2）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`bought_slot`（→ 輿論：對手第一回合少 2 點公關點）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出內應的分支）；唱完了｜`song_finished`（→ 輿論：開場聲量 +2；做完第 4 階段一定有）。
    - **輔助面**：第 1 階段派人去現實可以拿到 `rehearsed`（拿不到 `good_footage`，那一首要主角自己唱）；第 2 階段派人去現實拿 `crowd_shot`、去內海拿 `inside_mail`、去輿論最多拿到 `op_minor`；第 3 階段派人去內海拿 `platform_hacked`。三位隊長的分支只在主角自己玩那一面時才有。
    - **遭遇與具名敵人**：制式兵種用祭典組的酒客（`en_fest_reveler`）與煙火手（`en_fest_hanabi`）、緋櫻的警備局巡查（`en_hz_patrol`）與粉蕾絲・女僕型（`en_hz_lace_maid`）、萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、濾鏡蕾絲（`en_kd_lace_filter`）與直播導演（`en_kd_director`）、親衛隊的同擔（`en_grd_fan`）與應援指揮（`en_grd_caller`），網內的白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）、粉蕾絲・侍女（`en_lace_pink_maid`）與獵犬程式（`en_prog_hound`）。這條線的具名敵人鐵板在地下的那一條的第 4 階段，等級照緋夜祭的 II 級。
    - **opinion_setup**（第 5 階段，完整的六回合；第 1、2、3 階段選輿論時用同一個議題打四回合）：
@@ -1490,7 +1490,7 @@
        - 在晶片室守住保管櫃。照原本：保管櫃照護送的對象掛在我方第 1 格。戰鬥：回收組長「白線」（具名精英）＋兩名回收員。警戒 60 以上加契約保全 ×2。
        - 有 `corridor_held` 時拿掉一名回收員；有 `cams_watch` 時不必探索（連動效果 `skip`＋`attack` 我方命中 +2，近似先佔好晶片室的兩格掩體）；沒有 `fire_out` 時這一階段警戒起始 +10（連動的 `alertDelta`，近似每回合 +5）。（說明，戰鬥規則不讀：晶片室有兩格著火，站上去每回合受一次傷害。）
        - 達成：白線倒下或撤走，保管櫃還在晶片室。
-   - **連動一覽**：`doors_braced`（開路：第 2 階段從屋裡打）；`cams_watch`（代勞：第 2、4 階段不必探索，敵人開場的位置公開）；`fire_out`（減壓：第 4 階段沒有火）；`doors_unlocked`（開路：第 3 階段鎖門的分支）；`corridor_held`（減壓：第 4 階段少一名回收員）；`op_major`／`op_minor`／`op_lost`（照共用的連動，`op_major` 另外拿掉第 3、4 階段的契約保全）。
+   - **連動一覽**：門頂住了｜`doors_braced`（開路：第 2 階段從屋裡打）；盯住監視器｜`cams_watch`（代勞：第 2、4 階段不必探索，敵人開場的位置公開）；火滅了｜`fire_out`（減壓：第 4 階段沒有火）；`doors_unlocked`（開路：第 3 階段鎖門的分支）；守住走廊｜`corridor_held`（減壓：第 4 階段少一名回收員）；`op_major`／`op_minor`／`op_lost`（照共用的連動，`op_major` 另外拿掉第 3、4 階段的契約保全）。
    - **輔助面**：第 1 階段（有 `fx_monroe_warned` 時）最多派兩路，拿到 `doors_braced`、`cams_watch`，或在輿論拿到 `op_minor`（輔助面最多小勝）；第 2 階段拿到 `fire_out`（輔助面拿不到 `doors_unlocked`）；第 3 階段在現實拿到 `corridor_held`，或在輿論拿到 `op_minor`。琥珀在名冊上時，她肯去現實那一面，不收錢。擲的難度照 COMMISSIONS 6.4 節，等級 II 是 14。
    - **遭遇與具名敵人**：制式兵種用伊甸園的契約保全（`en_ed_contract_guard`）、看門人（`en_ed_doorman`）、回收員（`en_ed_collector`），網內用禮賓蕾絲（`en_ed_lace_concierge`）與白蕾絲・提燈（`en_lace_white_lamp`）。友軍是蜜糖會的糖衣保鑣（`en_honey_bouncer`）。具名敵人回收組長「白線」在第 4 階段；第 3 階段他的聲音在對講機裡數人頭。
    - **opinion_setup**（第 1、3 階段選輿論，短戰）：
@@ -1821,7 +1821,7 @@
      - **⑤ 三十秒〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合輿論戰，議題「薇薇安·柯爾還算不算記者」；對手萬華鏡，強度 3，具名對手「九十秒」，從中央開場。小勝以上算達成。
        - 牌庫照 opinion_setup 換。沒有 `master_tape` 也沒有 `master_copy` 時，牌庫只有基本牌，開場風向 −1。
-   - **連動一覽**：`tape_located`（代勞：第 3 階段的現實不必探索）；`inside_mail`（→ 輿論：「內幕」牌；也開第 3、4 階段內海的連動分支）；`source_safe`（九十秒的「切掉」第一次無效）；`live_footage`（→ 輿論：開場聲量 +3）；`source_credible`（開場風向 +1）；`master_tape`（→ 輿論：牌庫多一張「母帶的前三十秒」）；`master_copy`（→ 輿論：牌庫多一張「備份的前三十秒」）；`expose_verified`（對手的「否認」第一次無效；也讓「備份的前三十秒」不會被打成合成的）；`second_source`（→ 輿論：說法牌，風向 +2）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
+   - **連動一覽**：找到母帶｜`tape_located`（代勞：第 3 階段的現實不必探索）；`inside_mail`（→ 輿論：「內幕」牌；也開第 3、4 階段內海的連動分支）；`source_safe`（九十秒的「切掉」第一次無效）；`live_footage`（→ 輿論：開場聲量 +3）；`source_credible`（開場風向 +1）；母帶到手｜`master_tape`（→ 輿論：牌庫多一張「母帶的前三十秒」）；備份到手｜`master_copy`（→ 輿論：牌庫多一張「備份的前三十秒」）；`expose_verified`（對手的「否認」第一次無效；也讓「備份的前三十秒」不會被打成合成的）；`second_source`（→ 輿論：說法牌，風向 +2）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
    - **輔助面**：第 1 階段拿到 `tape_located`（內海那一面加 `inside_mail`）；第 2 階段在現實拿到 `source_safe`（輔助面拿不到 `live_footage`，那要有人親手拿下替身），在輿論拿到 `source_credible` 或 `op_minor`（輔助面最多小勝）；第 3 階段拿到另一面的 `master_tape` 或 `master_copy`；第 4 階段最多派兩路，拿到 `expose_verified`，或在輿論拿到 `op_minor`。擲的難度照 COMMISSIONS 6.4 節，等級 III 是 16。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、替身保全（`en_kd_double`），網內用濾鏡蕾絲（`en_kd_lace_filter`）與閘門守衛（`en_lace_gatekeeper`）。具名敵人「九十秒」只在輿論面：第 2、4 階段的短戰裡他還沒親自出手（對手是一般的萬華鏡公關），第 5 階段他坐在對面。
    - **opinion_setup**（第 5 階段，決定性；第 2、4 階段的短戰用同一個議題，`rounds` 4、強度 2、沒有 `from_links`）：
@@ -1989,7 +1989,7 @@
        - 戰鬥（照原本）：閘門守衛「門房」（具名首領，III 級，見下），牠叫出兩隻獵犬程式掛在身邊。牠的 AI 先找伊萊莎。有 `item_found` 時直接從牠面前開始，不必探索；有 `scavenger_deal` 時遭遇預算 −2（拾荒人替你引開一隻獵犬）。
        - 達成方式照網內打撈：打倒門房；或者從牠的鑰匙串上拿下那一把（伊萊莎在相鄰的格子做一次介面 DC 19，她的舊權限讓牠的「認得你」先命中她），再撐到牆開的那一刻（3 回合；有 `shortcut_taken` 時 2 回合）。
        - 鑰匙到手，牆前開了一道縫，接下面的選擇（照原本）。
-   - **連動一覽**：`wreck_charted`（代勞：第 2 階段不必探索）；`old_port`（代勞：第 2 階段不必探索，追蹤度起始 −5，在第 4 階段生效）；`scavenger_deal`（減壓：決定性階段的預算 −2；收尾時分他一件撈到的東西）；`item_found`（代勞：決定性階段直接從門房面前開始）；`shortcut_taken`（代勞：撐的回合數少一回合）。
+   - **連動一覽**：`wreck_charted`（代勞：第 2 階段不必探索）；舊港的路｜`old_port`（代勞：第 2 階段不必探索，追蹤度起始 −5，在第 4 階段生效）；`scavenger_deal`（減壓：決定性階段的預算 −2；收尾時分他一件撈到的東西）；`item_found`（代勞：決定性階段直接從門房面前開始）；`shortcut_taken`（代勞：撐的回合數少一回合）。
    - **輔助面**：只有第 1 階段有兩個面，派人去內海拿 `wreck_charted`，或去現實拿 `old_port`（霜的那一條只有主角自己走才有）。其餘階段只有內海，沒有輔助面。
    - **遭遇與具名敵人**：制式兵種用遺魂（`en_ghost_wreck`）與印記（`en_ghost_imprint`）、牆語者的信徒的化身（`en_whisper_avatar`）、貞網局的戒律隊員（`en_netvigil_trooper`）與黑蕾絲（`en_netvigil_blacklace`）、市警的警犬（`en_police_k9`），網內的白蕾絲（`en_lace_white_lamp`）與獵犬程式（`en_prog_hound`）。具名敵人「門房」在第 5 階段。
    - **告發過的話**（`fx_eliza_reported`）：這條線之後由霜帶路，伊萊莎不在隊上；第 3 階段由霜去聽印記說話（她也認得那個名字），門房的 AI 改成先找霜；下面的「一起過去看」不出現（照原本）。
@@ -2498,7 +2498,7 @@
      - **⑤ 爆料〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合輿論戰，議題「互不報導的協議」；對手萬華鏡，強度 3。有 `cp_penny_proof1` 時開場多一張「內幕」牌（照原本）。小勝以上算達成。
        - 沒有 `live_footage`、`trace_log`、`second_source` 任何一個，也沒有 `cp_penny_proof1` 時，牌庫只有基本牌，開場風向 −1。
-   - **連動一覽**：`located`（代勞：第 2 階段不必探索）；`trace_cut`（減壓：第 2 階段一名替身保全晚一回合到；第 3 階段現實沒有遭遇）；`trace_log`（→ 輿論：牌庫多一張「追蹤她的工單」）；`live_footage`（→ 輿論：開場聲量 +3）；`expose_verified`（對手的「否認」第一次無效）；`second_source`（→ 輿論：說法牌，風向 +2，對手不能下架）；`source_safe`（收尾時那位編審不會出事）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
+   - **連動一覽**：`located`（代勞：第 2 階段不必探索）；切斷追蹤｜`trace_cut`（減壓：第 2 階段一名替身保全晚一回合到；第 3 階段現實沒有遭遇）；追蹤紀錄｜`trace_log`（→ 輿論：牌庫多一張「追蹤她的工單」）；`live_footage`（→ 輿論：開場聲量 +3）；`expose_verified`（對手的「否認」第一次無效）；`second_source`（→ 輿論：說法牌，風向 +2，對手不能下架）；`source_safe`（收尾時那位編審不會出事）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
    - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `located` 或 `trace_cut`（輔助面拿不到 `trace_log`）；第 2 階段只有現實，沒有輔助面；第 3 階段最多派兩路，拿到 `expose_verified`，或在輿論拿到 `op_minor`（輔助面最多小勝）；第 4 階段拿到 `second_source`（`source_safe` 要潘妮本人在場，只有玩家選現實時才有）。擲的難度照 COMMISSIONS 6.4 節，等級 II 是 14。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、替身保全（`en_kd_double`），第 4 階段的緋櫻警備局巡查（`en_hz_patrol`），網內用濾鏡蕾絲（`en_kd_lace_filter`）與粉蕾絲・女僕型（`en_hz_lace_maid`）。這條線原本沒有具名敵人；第 2 階段的兩名替身保全是原本那一場。
    - **opinion_setup**（第 5 階段，決定性；第 3 階段的短戰用同一個議題，`rounds` 4、強度 2、只套 `base`）：
@@ -2693,7 +2693,7 @@
      - **⑤ 輿論戰〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合造勢。原本的腳本化輿論戰是四回合、強度 2；改成委託副本之後是六回合，強度照共通規則（II 級是 1，大型 +1）仍是 2。
        - 結算（照原本的分歧）：贏了，`cp_akari_end_top`。打成平手或敗：沒做完最後一個階段，委託失敗、回退；她說下次再來，副本可以再接。
-   - **連動一覽**：`venue_held`（→ 輿論：開場佔著地下轉播站，地下二階是它的一個節點）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出老闆關門的分支）；`song_finished`（→ 輿論：開場聲量 +2，風向 +1）。
+   - **連動一覽**：佔住轉播站｜`venue_held`（→ 輿論：開場佔著地下轉播站，地下二階是它的一個節點）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出老闆關門的分支）；唱完了｜`song_finished`（→ 輿論：開場聲量 +2，風向 +1）。
    - **輔助面**：第 1 階段派人去現實拿 `venue_held`；第 2 階段派人去現實拿 `good_footage`（合唱的分支只有主角自己去才有）、去內海拿 `inside_mail`、去輿論最多拿到 `op_minor`；第 3 階段派人去內海拿 `platform_hacked`。
    - **遭遇與具名敵人**：制式兵種用緋櫻的警備局巡查（`en_hz_patrol`）與粉蕾絲・女僕型（`en_hz_lace_maid`）、萬華鏡的狗仔（`en_kd_paparazzi`）、親衛隊的公司親衛隊員（`en_grd_corps`）、應援指揮（`en_grd_caller`）與親衛隊長（`en_grd_captain`），網內的白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）、粉蕾絲・侍女（`en_lace_pink_maid`）與獵犬程式（`en_prog_hound`）。這條線原本沒有具名敵人，第 4 階段的首領用制式的親衛隊長。
    - **opinion_setup**（第 5 階段，完整的六回合；第 1、2、3 階段選輿論時用同一個議題打四回合，強度 1）：
@@ -2782,7 +2782,7 @@
        - 女僕公會（要 `fx_chihaya_free`）：公會的人從渡船上下來，說真白已經是公會收留的人。交涉（魅力）DC 16。成功時第七席收刀行禮，帶著女僕離開，不打。失敗時照戰鬥打，公會的人不出手。
        - 久我（要 `fx_kuga_up`）：主角接受他的條件，第七席接到一通電話，看了真白一眼，離開。奪的線開著時接 `ntr_kuga_`；關掉時是一個中人情。
        - 達成：真白站上跳板，第七席離開或倒下。
-   - **連動一覽**：`route_planned`（代勞：第 3 階段不必探索）；`tag_cleared`（減壓：第 3 階段的遭遇換輕；第 5 階段第七席的「點名」第一回合不能用）；`city_watching`／`op_major`／`op_minor`／`op_lost`（照護送的模板與共用的連動）；`trail_lost`（減壓：第 5 階段少一名巡查）；`decoy_signal`（減壓：警戒 60 的增援去了錯的地方）；`checkpoint_cleared`（代勞：第 5 階段不必探索）。
+   - **連動一覽**：`route_planned`（代勞：第 3 階段不必探索）；標記清掉｜`tag_cleared`（減壓：第 3 階段的遭遇換輕；第 5 階段第七席的「點名」第一回合不能用）；`city_watching`／`op_major`／`op_minor`／`op_lost`（照護送的模板與共用的連動）；`trail_lost`（減壓：第 5 階段少一名巡查）；`decoy_signal`（減壓：警戒 60 的增援去了錯的地方）；`checkpoint_cleared`（代勞：第 5 階段不必探索）。
    - **輔助面**：第 1 階段最多派兩路，拿到 `route_planned`、`tag_cleared`，或在輿論拿到 `op_minor`（輔助面最多小勝，拿不到 `city_watching`）；第 2 階段拿到 `trail_lost` 或 `decoy_signal`；第 3 階段只有現實，沒有輔助面；第 4 階段在現實拿到 `checkpoint_cleared`，或在輿論拿到 `op_minor`。千早（`fx_chihaya_free`）肯替你去輿論面，不收錢。擲的難度照 COMMISSIONS 6.4 節，等級 II 是 14。
    - **遭遇與具名敵人**：制式兵種用家政課女僕（`en_hz_hk_maid`，她的下限是 III 級，在等級 II 的副本裡照 III）、家政課執事（`en_hz_hk_butler`，III 級），網內用粉蕾絲・女僕型（`en_hz_lace_maid`）與白蕾絲・提燈（`en_lace_white_lamp`）。具名敵人第七席在第 5 階段；第 1 階段她站在車廠門口說話，不打。
    - **opinion_setup**（第 1、4 階段選輿論，短戰）：
@@ -5462,7 +5462,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 **結局**
 
-- **主角當主人**（`rg_headmaid_end_master`）：歷練點 35。敘述：女僕長之後在你的港灣房間打理一切：旗標 `rg_headmaid_end_master` 留著；港灣長休的回復率沒有讀者（內海的港灣不是住處），只寫在正文；報酬是調校的原型「忠犬・Homemaker」（見下面的備註，不是物品）。
+- **主角當主人**（`rg_headmaid_end_master`）：歷練點 35。敘述：女僕長之後在你的港灣房間打理一切（旗標 `rg_headmaid_end_master` 留著；港灣長休的回復率沒有讀者，內海的港灣不是住處，只寫在正文）；報酬是調校的原型「忠犬・Homemaker」（見下面的備註，不是物品）。
 - **千早**（`rg_headmaid_end_chihaya`）：歷練點 35；女僕公會好感 +5；物品「熨痕」。敘述：女僕公會的人開始聽得見牠。
 - **放下圍裙**（`rg_headmaid_end_rest`）：歷練點 35；`insight { amount: 5 }`；物品「熨痕」。敘述：女僕長換上便服在後台走了一圈，說原來這裡這麼大。
 
@@ -5720,7 +5720,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
      - **④ 守〔現實〕**（決定性的一步，只有主面）
        - 戰鬥（照原本）：守 6 回合（有 `half_left` 時 4 回合），不讓鎮溺隊的人進到最後一格。具名敵人「鐵門・葛瑞絲」（II 級首領）、隔離前衛 ×1；她的「封鎖」照 ENEMIES 12.2 節，第 3 回合從後方補一個班（隔離前衛 ×1、抑制射手 ×1）。打倒她也算守住。
        - 寧死不屈不下場，牠的劍插在番台前面。牠說站在那裡的人是你。
-   - **連動一覽**：`fortified`（減壓：開場遮蔽升級）；`raid_plan`（減壓：開場先換位）；`half_left`（代勞：守的回合數從 6 變 4）；`op_major`／`op_minor`／`op_lost`（照共用的連動，`op_major` 這裡改成補班不來）；`beacon_down`（減壓：封鎖晚兩回合）；`decoy_signal`（減壓：第一班補員不來）。
+   - **連動一覽**：加固｜`fortified`（減壓：開場遮蔽升級）；突襲計畫｜`raid_plan`（減壓：開場先換位）；`half_left`（代勞：守的回合數從 6 變 4）；`op_major`／`op_minor`／`op_lost`（照共用的連動，`op_major` 這裡改成補班不來）；信標拆掉｜`beacon_down`（減壓：封鎖晚兩回合）；`decoy_signal`（減壓：第一班補員不來）。
    - **輔助面**：第 1 階段拿到 `fortified` 或 `raid_plan`；第 2 階段派人去輿論最多拿到 `op_minor`，派人去現實拿不到 `half_left`（七個人只肯聽主角說）；第 3 階段拿到 `beacon_down` 或 `decoy_signal`。
    - **遭遇與具名敵人**：制式兵種用鎮溺隊的隔離前衛（`en_suppress_vanguard`）、抑制射手（`en_suppress_marksman`），網內的白蕾絲（`en_lace_white_lamp`）與獵犬程式（`en_prog_hound`）。具名敵人「鐵門・葛瑞絲」在第 4 階段。
    - **opinion_setup**（第 2 階段選輿論，短戰）：
@@ -6031,7 +6031,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
        - 戰鬥（照原本）：具名敵人「註解的守門人」（III 級首領，見下）加一個 III 級的遺魂，地形是快感漩渦的碎片，每回合全場感載 +6（有 `deep_capsule` 時 +4）。守門人不離開第 1 格，註解就在牠背後那一格。有 `item_found` 時直接從守門人面前開始，不必探索；有 `scavenger_deal` 時遭遇預算 −2，聽見者替你拉走一個遺魂。
        - 讀註解（照原本）：介面 DC 19；有 `rg_purify_copy` 時 DC 16。照原本是打贏之後再讀；照網內打撈的規則另有一條路：有 `item_found` 時，可以在戰鬥中站到守門人的相鄰格，花一回合讀，讀到之後撐到登出點（3 回合，有 `shortcut_taken` 時 2 回合）也算達成。
        - 成功：`rg_queen_origin`，註解寫的是「讓它永遠不夠。」，署名 Endless，`memory`。失敗：`sink +2`，可以再讀（照原本）。
-   - **連動一覽**：`wreck_charted`（代勞：第 2 階段不必探索）；`deep_capsule`（減壓：決定性階段的地形感載 +6 改成 +4，主動斷線不必多花一回合）；`scavenger_deal`（減壓：決定性階段的預算 −2）；`item_found`（代勞：決定性階段直接從守門人面前開始，並開出邊打邊讀的那一條路）；`shortcut_taken`（代勞：撐的回合數少一回合）。
+   - **連動一覽**：`wreck_charted`（代勞：第 2 階段不必探索）；深層膠囊｜`deep_capsule`（減壓：決定性階段的地形感載 +6 改成 +4，主動斷線不必多花一回合）；`scavenger_deal`（減壓：決定性階段的預算 −2）；`item_found`（代勞：決定性階段直接從守門人面前開始，並開出邊打邊讀的那一條路）；`shortcut_taken`（代勞：撐的回合數少一回合）。
    - **輔助面**：只有第 1 階段有兩個面，派人去內海拿 `wreck_charted`，或去現實拿 `deep_capsule`。其餘階段只有內海，沒有輔助面。
    - **遭遇與具名敵人**：制式兵種用遺魂（`en_ghost_wreck`）與印記（`en_ghost_imprint`）、牆語者的白兜帽信徒（`en_whisper_hood`）、聖堂的潛網者（`en_whisper_diver`）與聽見者的化身（`en_whisper_hearer`），網內野生的粉蕾絲・侍女（`en_lace_pink_maid`）與黑蕾絲・面紗（`en_lace_black_veil`）。具名敵人「註解的守門人」在第 5 階段。
    - **戰敗**（照原本）：`polluted`，`fails_commission: false`，醒在這個階段的開頭。第 4 階段被黑蕾絲打倒時一樣走 `polluted`，橋上另外留下「傀儡絲」（黑蕾絲的規則）。第 1 階段現實被信徒打倒時走牆語者的預設，`fails_commission: true`。
@@ -6284,7 +6284,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
        - 先打開保險庫：機械 DC 16 或介面 DC 16；有 `vault_code` 時不擲；失敗時警戒 +20，可以再擲。拿到金鑰之後開打，要把拿著金鑰的人送到出口坡道的撤離格。
        - 硬取（原本的「硬取」，也是沒有其他連動時的路）：戰鬥，鐵帳（具名首領，III 級）、突擊女郎 ×1；警戒 60 以上加傭兵步兵 ×2；警戒 100 時另加野馬機師 ×1（IV 級精英）。有 `escape_route` 時遭遇預算 −2（拿掉那兩名步兵）。
        - 有 `ledger_signed` 時：鐵帳自己打開保險庫，把金鑰放在你手上，說她只是把帳做平。這一階段改成一次動手的檢定：帶著金鑰走出營區的崗哨，隱匿 DC 16 或交涉 DC 16。失敗時崗哨的人起疑，開一場戰鬥（突擊女郎 ×2、傭兵步兵 ×2），鐵帳不參戰。
-   - **連動一覽**：`keycard`（開路：第 2 階段刷卡，不必探索）；`staff_cred`（開路：第 2 階段的內海略過遭遇）；`vault_located`（代勞：第 5 階段不必探索）；`vault_code`（開路：第 5 階段開保險庫不擲）；`ledger_signed`（開路：第 5 階段改成檢定，見上）；`escape_route`（減壓：第 5 階段預算 −2）；`shift_rigged`（減壓：第 4、5 階段警戒 60 的增援延後一個階段）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 另外開第 4 階段的側門）；`floor_reached`（代勞：第 5 階段不必探索）；`cams_off`（減壓：第 5 階段警戒上漲減半，砲塔停用）。
+   - **連動一覽**：`keycard`（開路：第 2 階段刷卡，不必探索）；`staff_cred`（開路：第 2 階段的內海略過遭遇）；`vault_located`（代勞：第 5 階段不必探索）；`vault_code`（開路：第 5 階段開保險庫不擲）；帳本簽了｜`ledger_signed`（開路：第 5 階段改成檢定，見上）；`escape_route`（減壓：第 5 階段預算 −2）；`shift_rigged`（減壓：第 4、5 階段警戒 60 的增援延後一個階段）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 另外開第 4 階段的側門）；`floor_reached`（代勞：第 5 階段不必探索）；`cams_off`（減壓：第 5 階段警戒上漲減半，砲塔停用）。
    - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `keycard` 或 `staff_cred`；第 2 階段拿到 `vault_located` 或 `vault_code`（輔助面拿不到 `ledger_signed`，那一條要主角自己談）；第 3 階段最多派兩路，拿到 `escape_route`、`shift_rigged`，或在輿論面拿到 `op_minor`（輔助面最多拿到小勝）；第 4 階段拿到 `floor_reached` 或 `cams_off`。擲的難度照 COMMISSIONS 6.4 節，等級 III 是 16。
    - **遭遇與具名敵人**：制式兵種用星旗的傭兵步兵（`en_sb_rifleman`）、突擊女郎（`en_sb_pinup`）、電戰兵（`en_sb_ew_avatar`）、重火力手（`en_sb_gunner`），網內用白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）與閘門守衛（`en_lace_gatekeeper`）。野馬機師（`en_sb_mustang`）只在警戒 100 時出現。具名敵人「鐵帳」布魯克少校在第 2 階段登場（交涉的對象），在第 5 階段當首領。
    - **opinion_setup**（第 3 階段選輿論，短戰）：
@@ -6376,7 +6376,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
        - 打贏之後（照原本）：調查 DC 16 讀出回傳的內容：每一發的位置與目標，加上使用者橋上當下的情緒紀錄。崑崙拿情緒紀錄訓練新的槍靈人格，拿位置替緋櫻警備局畫治安地圖。旗標 `fc_kunlun_seen`，委託達成。失敗時可以再讀，每一次追蹤度 +5。
        - ✕ 抄一份／只看（照原本）。抄一份是竊密的下載：站在終點上撐 3 回合，每回合追蹤度 +5（一共 +15，和原本相同）；有 `file_marked` 時 2 回合。撐完設 `fc_kunlun_copy`。只看的話讀完就走。
        - 追蹤度到 90（照原本）：照常被定位，而且青鸞被後台重置，人格歸零（`fc_kunlun_spirit_reset`，◌ 結局「帶走」關閉），崑崙敵對值 +10。有 `spirit_shielded` 時青鸞的回傳晚了一班，後台還沒對上它，這一次不重置，只照常被定位。被定位不會讓委託失敗。
-   - **連動一覽**：`uplink_trail`（開路：第 2 階段內海不必探索）；`relay_tapped`（代勞：決定性階段直接從終點的入口開始）；`spirit_shielded`（減壓：追蹤度到 90 時青鸞不被重置，見上）；`admin_cred`（開路：第 3 階段的閘門不用破解）；`file_marked`（減壓：抄一份只要 2 回合）；`deep_layer`（代勞：決定性階段不必探索；有 `relay_tapped` 時兩個效果一樣，不疊）。
+   - **連動一覽**：上行軌跡｜`uplink_trail`（開路：第 2 階段內海不必探索）；接上中繼｜`relay_tapped`（代勞：決定性階段直接從終點的入口開始）；護住槍靈｜`spirit_shielded`（減壓：追蹤度到 90 時青鸞不被重置，見上）；`admin_cred`（開路：第 3 階段的閘門不用破解）；`file_marked`（減壓：抄一份只要 2 回合）；`deep_layer`（代勞：決定性階段不必探索；有 `relay_tapped` 時兩個效果一樣，不疊）。
    - **輔助面**：第 1 階段派人去內海拿 `uplink_trail`、去現實拿 `relay_tapped`；第 2 階段派人去內海拿 `spirit_shielded`、去現實拿 `admin_cred`。青鸞只跟著主角，派去輔助面的人拿不到它幫忙的那幾條分支。
    - **遭遇與具名敵人**：制式兵種用崑崙的外門弟子（`en_kl_outer`）、劍靈使（`en_kl_swordmaster`）、執劍護法（`en_kl_warden`）、劍靈・粉蕾絲（`en_kl_lace_sword`）、智慧砲塔（`en_drone_smart`），網內的白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）、獵犬程式（`en_prog_hound`）、鏡盾程式（`en_prog_mirror`）與閘門守衛（`en_lace_gatekeeper`）。這條線的具名敵人師姐蘇凝不在這一件，她在 ③。
    - **戰敗**：網內被劍靈・粉蕾絲或閘門守衛打倒走 `pinned`；現實被崑崙的人打倒走崑崙的預設 `arrest`；`fails_commission: true`。
@@ -6501,7 +6501,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 **結局**
 
-- **白袍**（`fc_nectar_end_whitecoat`）：`favor nectar +20`（生體件約 −20%；培養時間 −1 週只寫在正文，沒有讀者）；一件 III 級的蜜腺原型生體件（玩家選部位）。蜜腺握著你的病歷：之後敗給蜜腺時，`lab` 多調一項橋參數。報酬：獨特生體件「流形・花（原型）」（III 級）、藥「白袍 零號」×3（III 級）、歷練點 60。
+- **白袍**（`fc_nectar_end_whitecoat`）：`favor nectar +20`（生體件約 −20%；培養時間 −1 週只寫在正文，沒有讀者）。敘述：報酬是一件 III 級的蜜腺原型生體件（玩家選部位）：獨特生體件「流形・花（原型）」（III 級）與藥「白袍 零號」×3（III 級）；蜜腺握著你的病歷，之後敗給蜜腺時，戰敗事件「實驗室」多調一項橋參數。歷練點 60。
 - **洩密**（`fc_nectar_end_leak`）：你帶出物品「B2 的培養紀錄」，任何對蜜腺的爆料拿它進牌庫時開場多佔一格；薇薇安的線（`fx_viv_`）讀這個旗標。蜜腺好感 −20、敵對值 +30。計數器不動，等真的播出去的那條線再動。歷練點 60。
 - **拒絕**（`fc_nectar_end_decline`）：莫雷蒂說她理解。蜜腺好感不變。歷練點 60。
 
@@ -6711,7 +6711,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
      - **④ 取悅〔現實〕**（決定性的一步，只有主面）
        - 🔞 `adult_scene`：when always、gate ai、nature work、role worker、goal please、circles [[$pc, $a]]（`guest_plus_one` 出現時 [[$pc, $a, $b]]）。結算看契合：很滿意、滿意、不滿意，照接待的模板；不滿意也算達成。
        - 關掉相關細項時改成陪伴的對峙：擲三次，從表演、交涉、誘惑裡選，每次 DC 19；兩次成功算滿意，三次成功算很滿意。
-   - **連動一覽**：`taste_known`、`taste_deep`（開場知道他的偏好標籤）；`dressed_up`、`warmed_up`、`ent_hyped`（各讓契合的起始 +1 檔）；`vouched`（沒有它，契合的起始 −1 檔）；`op_lost`（契合的起始 −1 檔）。
+   - **連動一覽**：`taste_known`、`taste_deep`（開場知道他的偏好標籤）；`dressed_up`、`warmed_up`、`ent_hyped`（各讓契合的起始 +1 檔）；有人作保｜`vouched`（沒有它，契合的起始 −1 檔）；`op_lost`（契合的起始 −1 檔）。
    - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `taste_known`（內海那一面加 `taste_deep`）；第 2 階段拿到 `dressed_up` 或 `ent_hyped`。第 3、4 階段只有現實；面談只有主角自己能過。
    - **遭遇與具名敵人**：只有第 1 階段的內海有戰鬥：禮賓蕾絲（`en_ed_lace_concierge`）、粉蕾絲・管家（`en_lace_pink_steward`）。詞條帶來麻煩時（例如 `stalker`）用伊甸園的契約保全（`en_ed_contract_guard`）與看門人（`en_ed_doorman`）。這條線的具名敵人蘭姆在這一點不是敵人，她只在第 1 階段的連動分支裡出現。
    - **opinion_setup**（第 2 階段選輿論，短戰；議題是主角自己）：
@@ -7100,7 +7100,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
        - 戰鬥（照原本）：「熔爐」（葛蕾塔的替身，具名首領，III 級）、灌注手 ×2（降到 III 級雜兵）。連動分支：有 `floor_reached` 時不必探索；有 `share_throttled` 時她的分享變貴。
        - 她生命 ≤ 40%，或餘韻到 3 層時，你方任何人可以花 2 點行動點「給她看照片」：表演 DC 19 或交涉 DC 19（拿著照片 −3，變成 DC 16；有 `photo_whole` 時再降一檔，DC 13）。成功：`fc_chrome_anchored`，戰鬥結束，委託達成。
        - 沒有給她看就把她灌滿：`fc_chrome_pushed`。這也算做完最後一個階段，委託達成，鐵砧收下報酬時一句話都沒說。
-   - **連動一覽**：`eye_located`（代勞：第 2 階段不必探索）；`lyrics_matched`（減壓：第 3 階段內海的遭遇減半）；`photo_whole`（開路：給她看照片的 DC 再降一檔）；`floor_reached`（代勞：第 5 階段不必探索）；`share_throttled`（減壓：她的分享變貴）。
+   - **連動一覽**：找到那隻眼｜`eye_located`（代勞：第 2 階段不必探索）；`lyrics_matched`（減壓：第 3 階段內海的遭遇減半）；照片完整｜`photo_whole`（開路：給她看照片的 DC 再降一檔）；`floor_reached`（代勞：第 5 階段不必探索）；分享被壓住｜`share_throttled`（減壓：她的分享變貴）。
    - **輔助面**：第 1 階段拿到 `eye_located`，或在內海拿到 `eye_located` 加 `lyrics_matched`；第 3 階段派人去另一面，擲成功一樣拿到照片（內海那一面的人帶回 `photo_whole`）；第 4 階段拿到 `floor_reached` 或 `share_throttled`。第 2、5 階段只有一面。
    - **遭遇與具名敵人**：制式兵種用拆體客的看貨人（`en_strp_picker`）、拆件師傅（`en_strp_cutter`），無宿眾的黑拳手（`en_chrome_brawler`）、騎手（`en_chrome_rider`）、灌注手（`en_chrome_pourer`，降到 III 級），網內的白蕾絲（`en_lace_white_lamp`）與遺魂（`en_ghost_wreck`）。具名敵人「熔爐」（葛蕾塔的替身）在第 5 階段；黑拳王「齒輪」不在這一點登場，她站在爐頂的門口看。
    - **戰敗**：`chrome`；`fails_commission: true`。

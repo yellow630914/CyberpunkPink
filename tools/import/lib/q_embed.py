@@ -243,6 +243,12 @@ def _ranks(text: str) -> Optional[list]:
 _LINK_TYPE_ZH = {'代勞': 'skip', '減壓': 'ease', '開路': 'open', '麻煩': 'trouble'}
 
 
+def _link_name(lid: str, blob: str) -> str:
+    """委託副本的「連動一覽」寫「中文名｜`id`（…）」（0dv）；有寫就用那個名字，沒寫退回 id（畫面缺名時不顯示代號，見 UI 的退路）。"""
+    m = re.search(r'(?:^|[：；／\s])([^\s：；／（）()`｜*]{1,12})｜`' + re.escape(lid) + r'`', blob)
+    return m.group(1) if m else lid
+
+
 def _link_def(lid: str, blob: str, notes: list) -> dict:
     w = world()
     if lid in w.links:
@@ -250,11 +256,11 @@ def _link_def(lid: str, blob: str, notes: list) -> dict:
         return {'type': l['type'], 'name': l['name']}
     m = re.search(r'`' + re.escape(lid) + r'`\s*（\s*(代勞|減壓|開路|麻煩)', blob)
     if m:
-        return {'type': _LINK_TYPE_ZH[m.group(1)], 'name': lid}
+        return {'type': _LINK_TYPE_ZH[m.group(1)], 'name': _link_name(lid, blob)}
     if lid in ('op_major', 'op_minor', 'op_lost'):
         return {'type': {'op_major': 'open', 'op_minor': 'ease', 'op_lost': 'trouble'}[lid], 'name': lid}
-    notes.append(f'連動 `{lid}` 文件沒寫是代勞／減壓／開路哪一種，暫定 ease，名字暫用 id（暫定）')
-    return {'type': 'ease', 'name': lid}
+    notes.append(f'連動 `{lid}` 文件沒寫是代勞／減壓／開路哪一種，暫定 ease，名字暫用 id（暫定）' if _link_name(lid, blob) == lid else f'連動 `{lid}` 文件沒寫是代勞／減壓／開路哪一種，暫定 ease（暫定）')
+    return {'type': 'ease', 'name': _link_name(lid, blob)}
 
 
 # ---------- opinion_setup 的 json ----------
