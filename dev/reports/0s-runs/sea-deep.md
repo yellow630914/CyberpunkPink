@@ -1,6 +1,6 @@
 # 0s 內海 deep 帳本
 
-自動產生（tests/real-ai；2026-12-10T06:16:38.916Z）。金額照 tests/real-ai/kit.ts 的價目表估。
+自動產生（tests/real-ai；2026-12-10T06:28:02.342Z）。金額照 tests/real-ai/kit.ts 的價目表估。
 
 ## 合計
 
@@ -21,7 +21,7 @@
 ## 觀察
 
 - 三選一沒有「去群落」：正式包沒有任何 net_site 帶 colony.axis（只有渡口 ns_wall_ferry），deep 的 colonySite（trip.ts:134）查不到任何一軸
-- ［海域 sea_8（深度 4，海況 neap）：第 1 層］被擋下或出錯：路上的戰鬥沒有贏（lose）
-- 第 1 趟第 4 個海域沒走到三選一（pending=-）
-- ［海域 sea_2（深度 1，海況 other_diver）：第 1 層］被擋下或出錯：路上的戰鬥沒有贏（lose）
-- 第 3 趟第 1 個海域沒走到三選一（pending=-）
+- ［海域 sea_8（深度 2，海況 other_diver）：第 2 層］被擋下或出錯：路上的戰鬥沒有贏（lose）
+- 第 1 趟第 2 個海域沒走到三選一（pending=-）
+- 任務 rg_mommy 的點「門後的燈」要在現實，但還在渡口：先離開渡口
+- ［繞過：過牆來到渡口］被擋下或出錯：眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。

@@ -37,6 +37,7 @@ import { markerAt } from '../../src/testkit/scenarios'
 import { gridHere } from '../../src/core/grid/walk'
 import { unlock, unlockBlock } from '../../src/features/explore'
 import { acceptIntro, introView } from '../../src/features/quest'
+import { acceptLoss, concede, lostChoices, opinionView } from '../../src/features/opinion'
 import type { Report } from '../../src/core/types'
 import { pcOriginMarks } from '../../src/features/creation/origin'
 import { currentMapKind } from '../../src/features/quest/run'
@@ -145,6 +146,11 @@ function walkToBlock(g: Game, target: string, notes: string[], banned: Set<strin
 
 /** 收掉還開著的副本：戰鬥還開著就先投降（打輸，合法），再撤退。 */
 async function closeRun(g: Game, notes: string[]): Promise<void> {
+  if (opinionView(g.k, g.state).active) {
+    g.commit(concede(g.k, g.state))
+    if (lostChoices(g.k, g.state).accept === null) g.commit(acceptLoss(g.k, g.state))
+    notes.push('收副本：輿論戰還開著，認輸（接受結果）')
+  }
   if (g.battle) {
     await surrender(g)
     notes.push('收副本：先投降收掉開著的戰鬥')
@@ -179,7 +185,7 @@ function takeDefeat(g: Game, notes: string[]): void {
  * 玩一階段（強攻一路打到底），和 playStage 同一條路，只是每一步之前把眼前的事先走完
  * （playStage 的中途事件會擋住下一步：「眼前有一件事要先回應」）。
  */
-async function playStageSafe(g: Game, notes: string[], trim: number | null = null): Promise<Report[]> {
+async function playStageSafe(g: Game, notes: string[], trim: number | null = null, prefer = 'meat'): Promise<Report[]> {
   const out: Report[] = []
   const cp = () => clearPending(g, notes)
   // 繞過（標明）：守備砍成 trim 個（B119 遭遇縮減 FIX-scale 回來後拿掉）
@@ -193,6 +199,14 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
   }
   // 回傳 false：輸了（戰敗等著，由呼叫的人處理）
   const settle = async (): Promise<boolean> => {
+    // 輿論戰（輿論面）：沒有打牌的腳本，照玩家的做法認輸，三選一選「接受結果」（繞過的不算，這一步是正常的收場）
+    if (opinionView(g.k, g.state).active) {
+      out.push(...g.commit(concede(g.k, g.state)))
+      notes.push('輿論戰：認輸（腳本還不會打牌）')
+      // 決定性的一場沒贏：三選一（接受結果）；沒有三選一就不用選
+      if (lostChoices(g.k, g.state).accept === null) { out.push(...g.commit(acceptLoss(g.k, g.state))); notes.push('輿論戰輸了：三選一選「接受結果」') }
+      return false
+    }
     for (let i = 0; i < 6 && g.battle; i++) {
       const r = await fightOut(g)
       if (!r) throw new Error('階段的戰鬥沒有開起來')
@@ -207,10 +221,11 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
   if (readRun(g.state)?.step === 'face') {
     // 地面面（meat）這一階段沒開時，挑第一個開著、選得了的面（玩家的做法）
     const run = readRun(g.state)!
-    const pick = faceViews(g.k, run, false, g.state).find((f) => f.open && f.block === null)
+    const views = faceViews(g.k, run, false, g.state)
+    const pick = views.find((f) => f.face === prefer && f.open && f.block === null) ?? views.find((f) => f.open && f.block === null)
     if (!pick) throw new Error('這個階段沒有任何選得了的面')
     out.push(...g.commit(chooseFace(g.k, g.state, pick.face)))
-    if (pick.face !== 'meat') notes.push(`這個階段沒有地面面，改選 ${pick.name}`)
+    if (pick.face !== prefer) notes.push(`這個階段沒有${prefer === 'meat' ? '地面面' : '輿論面'}，改選 ${pick.name}`)
   }
   cp()
   if (readRun(g.state)?.step === 'branch') out.push(...g.commit(chooseBranch(g.k, g.state, 'assault')))
@@ -219,7 +234,9 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
   if (!(await settle())) return out
   const run = readRun(g.state)
   if (!run || run.step !== 'play') return out
-  const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } }
+  // 照這一階段選到的面走（地面面有崗位與目標；輿論面只有分支，打的是輿論戰）
+  const chosenName = faceViews(g.k, run, false, g.state).find((f) => f.chosen)?.face ?? 'meat'
+  const face = (run.def.stages[run.stage - 1]!.faces[chosenName] ?? {}) as unknown as { post?: string; goal?: { kind: string; at: string } }
   if (face.post) {
     out.push(...walkOrOpen(g, face.post, notes))
     cp()
@@ -376,21 +393,23 @@ function leaveExitCell(g: Game, exit: string): void {
 
 /** 走正式入口離開要地：站在入口的 land 標記上，離開（activity.end 收掉 run）。站上已經在入口就直接離開。 */
 function leaveSite(g: Game, siteId: string, entryId: string, notes: string[]): void {
-  clearPending(g, notes)
-  try {
-    g.commit(leaveDraft(g.k, g.state, entryId))
-  } catch (e) {
-    const raw = ((C.site ?? []) as unknown as { id: string; entries: { id: string; land?: { at: string } }[] }[]).find((x) => x.id === siteId)
-    const land = raw?.entries.find((x) => x.id === entryId)?.land?.at
-    if (!land) throw e
-    walkTo(g, land)
+  const raw = ((C.site ?? []) as unknown as { id: string; entries: { id: string; land?: { at: string } }[] }[]).find((x) => x.id === siteId)
+  const land = raw?.entries.find((x) => x.id === entryId)?.land?.at
+  // 走路途中可能被事件打斷：先清事件，離不開就走到入口的標記再試（最多四次）
+  for (let i = 0; i < 4; i++) {
     clearPending(g, notes)
-    g.commit(leaveDraft(g.k, g.state, entryId))
+    try {
+      g.commit(leaveDraft(g.k, g.state, entryId))
+      notes.push(`離開要地：從 ${entryId} 走回街上（${siteId}）`)
+      return
+    } catch (e) {
+      if (!land || i === 3) throw e
+      walkOrOpen(g, land, notes)
+    }
   }
-  notes.push(`離開要地：從 ${entryId} 走回街上（${siteId}）`)
 }
 
-/** 任務點的窗開著：照節點種類走下去（選「打一場」或第一個選項；檢定之後窗還開著就續）。窗關了或進了戰鬥就停。窗是哪一條任務的就照那一條的節點表。 */
+/** 任務的窗與開場：眼前的任務開場（街區開頭那一幕）照玩家的做法接下來；窗開著就照節點種類走下去（選「打一場」或第一個選項；檢定之後窗還開著就續）。窗是哪一條任務的就照那一條的節點表。戰鬥中、窗關了就停。 */
 function playWindow(g: Game, notes: string[]): void {
   for (let i = 0; !g.battle && i < 10; i++) {
     // 街區開頭的開頭那一幕（走進街區時彈出來的任務開場）：照玩家的做法answer「接下來」
@@ -434,7 +453,8 @@ function clearPending(g: Game, notes: string[]): number {
   let n = 0
   while (eventView(g.k, g.state) && n < 20) {
     const ev = eventView(g.k, g.state)!
-    const o = ev.options.find((x) => !x.locked)
+    // 碼頭的起風（si_rig_wind）：「趕上船」會把人搬回碼頭，而站點活動不會跟著收掉（引擎待修）；玩家會選「說服船長等你」，留在甲板上
+    const o = ev.options.find((x) => !x.locked && !(ev.event === 'si_rig_wind' && x.text === '趕上船'))
     if (!o) throw new Error(`事件 ${ev.event} 沒有選得了的選項`)
     g.commit(chooseOption(g.k, g.state, o.id))
     n++
@@ -702,6 +722,49 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           notes.push(`結算：委託狀態 ${job.status}；待領 ${pend.length} 件（${pend.map((p) => p.outcome).join('、') || '無'}）；現金＋帳戶 ${cashBefore} → ${cashNow()}（扣了開銷的話會減少，這不算斷點）`)
           if (job.status === 'done') mark('委託拿錢')
           else mark('委託失敗的結算')
+        })
+        // 第二件：有輿論面的委託（#21）：照輿論面打（輿論戰），驗結算與輿論後續的報告
+        await step('委託・輿論面（接一件有輿論面的，輿論戰打完、結算）', async () => {
+          const view = board(g.k, g.state, fixerId)
+          const offers = view.offers as unknown as BoardRow[]
+          const hasOp = (r: BoardRow): boolean => {
+            const stages = (r.offer as { commission?: { stages?: { faces?: Record<string, unknown> }[] } }).commission?.stages ?? []
+            return stages.length > 0 && stages.some((st) => !!st.faces?.opinion) && stages.every((st) => !!st.faces?.meat || !!st.faces?.opinion)
+          }
+          const row = offers.find((r) => !r.block && hasOp(r))
+          if (!row) throw new Error(`看板上沒有有輿論面、每一階段都有地面面或輿論面的委託（${offers.length} 件）`)
+          g.commit(accept(g.k, g.state, { id: row.id, fixer: row.fixer }, { pay: payFor(g, row.offer as never, fixerRow?.npc ?? '') } as never))
+          const job = latestJob(g.state)
+          if (!job) throw new Error('接了之後沒有 active 的委託')
+          const jid = job.id
+          const cash0 = cashNow()
+          notes.push(`接了輿論面的委託：「${job.title}」（${job.commission.id}）`)
+          const cb = job.commission.block
+          if (typeof cb === 'string' && cb) goToCommission(g, cb, notes)
+          clearPending(g, notes)
+          g.commit(go(g.k, g.state, jid))
+          clearPending(g, notes)
+          const rs: Report[] = []
+          for (let i = 0; i < 4 && jobOf(g.state, jid)?.status === 'active'; i++) {
+            try {
+              rs.push(...(await playStageSafe(g, notes, null, 'opinion')))
+            } catch (e) {
+              notes.push(`輿論面的步驟丟錯：${(e as Error).message}；撤退收掉副本`)
+              await closeRun(g, notes)
+              break
+            }
+            if (defeatOf(g.state)) { takeDefeat(g, notes); if (jobOf(g.state, jid)?.status !== 'active') break }
+          }
+          if (readRun(g.state)) { const st = jobOf(g.state, jid)?.status ?? '?'; await closeRun(g, notes); notes.push(`輿論委託階段結束後副本還掛著（委託 ${st}）：撤退收掉`) }
+          const after = jobOf(g.state, jid)
+          // 結算與輿論後續：列出這一段出現的報告動作與要點（不看數字對不對，先記下實際發生了什麼）
+          const acts = [...new Set(rs.map((r) => String(r.action)))]
+          notes.push(`輿論委託的報告動作：${acts.join('、') || '無'}`)
+          const hits = rs.filter((r) => /輿論|公信力|訂閱|報酬|入帳|信譽|結算|人氣|打賞/.test(r.outcome.summary)).map((r) => `${r.action}：${r.outcome.summary}`)
+          notes.push(`輿論委託的結算與輿論要點：${hits.slice(-6).join('｜') || '無'}`)
+          notes.push(`輿論委託狀態 ${after?.status ?? '沒有'}；現金＋帳戶 ${cash0} → ${cashNow()}`)
+          if (!after || after.status !== 'done') throw new Error(`輿論委託打完但狀態是 ${after?.status ?? '沒有'}`)
+          mark('委託（輿論面）做完')
         })
         // 第二件：打輸一次（地面面投降），確認委託失敗的結算或戰敗事件接得上
         await step('委託・打輸一次（投降）', async () => {

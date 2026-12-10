@@ -5,10 +5,10 @@
 //   深海：渡口入口 colony.dive → 一個海域一個海域走（網內兩層 clearNetLayer）→ 三選一（海流往下；有群落就去；最後回渡口或上浮）。
 //   任務：事件起了 rg_* 任務就接著玩開著的任務點（跟 quest-sweep 一樣的節點迴圈）。
 // 每一條路從後期存檔（dev/reports/0s-saves/late-pleasure.json；SEA_SAVE 換路徑）重新開始；任何一步被擋下只記下來、繼續。
-// 環境變數：SEA_AI=0 關 AI（開發用，免費）；沒設是開（Haiku）。SEA_ROUTES=dive,ferry,deep,natural 挑路（natural：不用過牆／旗標／觸發點的繞過，照玩家的路走；SEA_NAT_SAVE 是有自己甲板的存檔，預設 late-hive）；SEA_VISITS（渡口造訪次數，預設 5）；SEA_TRIPS（深海趟數，預設 2）；SEA_QMAX（每條任務最多幾點，預設 6）；SEA_REAL=0 深海最後那趟不走真的打。
+// 環境變數：SEA_AI=0 關 AI（開發用，免費）；沒設是開（Haiku）。SEA_ROUTES=dive,ferry,deep,natural 挑路（natural：不用過牆／旗標／觸發點的繞過，照玩家的路走；SEA_NAT_SAVE 是有自己甲板的存檔，預設 late-hive）；SEA_VISITS（渡口造訪次數，預設 5）；SEA_TRIPS（深海趟數，預設 2）；SEA_QMAX（每條任務最多幾點，預設 6）、SEA_QCAP（一條路最多玩幾條 rg_* 任務，預設 3）；SEA_REAL=0 深海最後那趟不走真的打。
 // 輸出：dev/reports/0s-sea/<路>.md、<路>-prose.md、帳本 dev/reports/0s-runs/sea-<路>.md。
 // 跑法：cd engine && SEA_AI=0 npm run -s test:real-ai -- tests/real-ai/inner-sea.test.ts    （有 AI：不設 SEA_AI）
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Report } from '../../src/core/types'
@@ -45,6 +45,8 @@ const VISITS = Number(process.env.SEA_VISITS ?? 5)
 const TRIPS = Number(process.env.SEA_TRIPS ?? 2)
 const NAT_SAVE = process.env.SEA_NAT_SAVE ?? fileURLToPath(new URL('../../../dev/reports/0s-saves/late-hive.json', import.meta.url))
 const QMAX = Number(process.env.SEA_QMAX ?? 6)
+/** 一條路最多玩幾條 rg_* 任務（渡口搭話一次開好幾條，每條都走會很久） */
+const QCAP = Number(process.env.SEA_QCAP ?? 3)
 /** 深海最後多走一趟「真的打」（主角打不贏就走戰敗；SEA_REAL=0 不走） */
 const REAL = process.env.SEA_REAL !== '0'
 
@@ -109,8 +111,10 @@ class Route {
   readonly talks: Array<{ ai: string; name: string; round: number; reports: string[]; extra: string[] }> = []
   /** 自然路線的逐步紀錄 */
   readonly nat: string[] = []
+  private readonly played = new Set<string>()
+  private readonly skippedQ = new Set<string>()
 
-  say(s: string): void { this.log.push(s) }
+  say(s: string): void { this.log.push(s); if (process.env.SEA_PROGRESS) appendFileSync(process.env.SEA_PROGRESS, `[${this.name}] ${s}\n`) }
   find(s: string): void {
     const i = this.findings.indexOf(s)
     if (i >= 0) { this.dups.set(s, (this.dups.get(s) ?? 1) + 1); return }
@@ -121,6 +125,7 @@ class Route {
   /** 一步：任何錯誤都只記下來（發現），不往外丟。 */
   async step<T>(name: string, fn: () => T | Promise<T>): Promise<T | undefined> {
     let out: T | undefined
+    if (process.env.SEA_PROGRESS) appendFileSync(process.env.SEA_PROGRESS, `[${this.name}] > ${name}\n`)
     await this.P.step(name, async () => {
       try { out = await fn() } catch (e) {
         const msg = (e as Error).message
@@ -626,7 +631,9 @@ class Route {
     this.say(`—— rg_* 任務：${list.map((q) => `${q.id}（${q.status}；開著 ${q.open.length}）`).join('、') || '（沒有起的）'}`)
     for (const q of list) if (!this.quests.has(q.id)) this.quests.set(q.id, { status: q.status, nodes: [] })
     for (const q of list) {
-      if (q.status !== 'active') continue
+      if (q.status !== 'active' || this.played.has(q.id) || this.skippedQ.has(q.id)) continue
+      if (this.played.size >= QCAP) { this.quests.get(q.id)!.nodes.push(`（超過 SEA_QCAP=${QCAP} 條，沒有玩）`); this.skippedQ.add(q.id); continue }
+      this.played.add(q.id)
       await this.step(`任務 ${q.id}`, async () => {
         const rec = this.quests.get(q.id)!
         for (let k = 0; k < QMAX; k++) {
