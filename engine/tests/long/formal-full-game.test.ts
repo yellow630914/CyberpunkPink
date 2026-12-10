@@ -18,7 +18,7 @@ import type { CreationDraft } from '../../src/features/creation'
 import { sleepDraft } from '../../src/features/rest'
 import { accept, board, go, jobOf, latestJob, readFixer } from '../../src/features/fixer'
 import { sceneAct, sceneRawOf } from '../../src/features/scene'
-import { goDraft } from '../../src/features/sites/enter'
+import { goDraft, leaveDraft } from '../../src/features/sites/enter'
 import { equip } from '../../src/features/gear/equip'
 import { eligibleTypes } from '../../src/features/fixer/gen'
 import { payOptions } from '../../src/features/fixer/board'
@@ -232,6 +232,8 @@ function goToCommission(g: Game, target: string, notes: string[]): void {
     walkToBlock(g, target, notes)
   } catch (e) {
     notes.push(`出口走不到委託街區（${(e as Error).message}），改搭地鐵`)
+    // 地鐵要從站上搭：先沿出口走到最近有站的街區（橋上沒有站），再搭到委託的街區
+    moveAway(g, notes)
     metroTo(g, target, notes)
   }
 }
@@ -244,7 +246,8 @@ function metroTo(g: Game, target: string, notes: string[]): void {
   if (!from || !to) throw new Error(`沒有 ${from ? '' : '這裡'}${to ? '' : '目標'}的站，地鐵也到不了 ${target}`)
   const line = from.lines.map((l) => l.line).find((l) => to.lines.some((x) => x.line === l))
   if (!line) throw new Error(`${here} 的站與 ${target} 的站沒有同一條線`)
-  if (from.at) { walkTo(g, from.at); clearPending(g, notes) }
+  // 站在站的標記上就不再走（標記可能不在目前的版面上）
+  if (from.at && !stationHere(g.k, g.state)) { walkTo(g, from.at); clearPending(g, notes) }
   const stopId = (C.transit_line ?? []).find((l) => l.id === line) as unknown as { stops: { id: string; block: string }[] }
   const dest = stopId.stops.find((s) => s.block === target)!
   rideStops(g, line, dest.id, notes)
@@ -279,6 +282,21 @@ function moveAway(g: Game, notes: string[]): void {
     clearPending(g, notes)
   }
   notes.push(`沿出口走到有站的街區 ${found.block}（出口 ${found.path.join('→') || '無，本街區就有站'}）`)
+}
+
+/** 走正式入口離開要地：站在入口的 land 標記上，離開（activity.end 收掉 run）。站上已經在入口就直接離開。 */
+function leaveSite(g: Game, siteId: string, entryId: string, notes: string[]): void {
+  try {
+    g.commit(leaveDraft(g.k, g.state, entryId))
+  } catch (e) {
+    const raw = ((C.site ?? []) as unknown as { id: string; entries: { id: string; land?: { at: string } }[] }[]).find((x) => x.id === siteId)
+    const land = raw?.entries.find((x) => x.id === entryId)?.land?.at
+    if (!land) throw e
+    walkTo(g, land)
+    clearPending(g, notes)
+    g.commit(leaveDraft(g.k, g.state, entryId))
+  }
+  notes.push(`離開要地：從 ${entryId} 走回街上（${siteId}）`)
 }
 
 /** 玩家前公司（origin.corp）對應的 org_corp 任務點（requires.origin.corp 等於它的那一點，3 開頭）。 */
@@ -472,39 +490,43 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           mark('接委託')
         })
 
-        // 3. 移動到別的區：正常的（計程車只載去過的站）不行就繞過（標記）
-        let movedOk = false
-        await step('移動到別的區（計程車）', () => {
+        // 3. 移動：先搭地鐵（去兩個站，車資沒有就標繞過補錢），之後計程車才載得到「去過的站」（排在地鐵之後）
+        await step('繞過：開局沒錢，補 500 車資（地鐵與計程車用）', () => {
+          g.commit(systemDraft('test.bypass_fare', [{ op: 'cred', delta: 500 }], '（繞過）開局帳戶是 0，測試補 500 車資。') as never)
+          mark('繞過：付車資')
+        })
+        let originBlock = ''
+        await step('移動（沿出口走到最近的站）', () => {
+          moveAway(g, notes)
+          mark('沿出口走到站')
+        })
+        await step('移動（地鐵，到別的區的站）', () => {
+          const onStation = stationHere(g.k, g.state)
+          if (!onStation) throw new Error('不在站的標記上')
+          originBlock = String(g.state.location.block ?? '')
+          const line = (C.transit_line ?? []).find((l) => l.id === onStation.lines[0]!.line) as { id: string; stops: { id: string; block: string }[] }
+          const dest = line.stops.find((s) => s.block !== g.state.location.block)
+          if (!dest) throw new Error('這條線沒有別的區的站')
+          rideStops(g, line.id, dest.id, notes)
+          mark('移動（地鐵）')
+        })
+        await step('移動（地鐵，回原來的站）', () => {
+          const onStation = stationHere(g.k, g.state)
+          if (!onStation) throw new Error('搭完地鐵不在站的標記上')
+          const line = (C.transit_line ?? []).find((l) => l.id === onStation.lines[0]!.line) as { id: string; stops: { id: string; block: string }[] }
+          const back = line.stops.find((s) => s.block === originBlock)
+          if (!back) throw new Error(`這條線沒有回 ${originBlock} 的站`)
+          rideStops(g, line.id, back.id, notes)
+          mark('移動（地鐵，回去）')
+        })
+        await step('移動（計程車，到去過的別的區的站）', () => {
           const here = String(g.state.location.block ?? '')
           const visited = transitOf(g.state).visited
           const st = stationsOf(g.k).find((s) => s.block !== here && visited.includes(s.key))
-          if (!st) throw new Error(`沒有去過別的街區的站（去過的：${visited.join('、') || '無'}），計程車與地鐵都到不了別的區`)
+          if (!st) throw new Error(`沒有去過別的街區的站（去過的：${visited.join('、') || '無'}），計程車到不了別的區`)
           for (const d of taxi(g.k, g.state, st.key)) g.commit(d)
           mark('移動（計程車）')
-          movedOk = true
         })
-        if (!movedOk) {
-          await step('繞過：開局沒錢，補 500 付車資', () => {
-            g.commit(systemDraft('test.bypass_fare', [{ op: 'cred', delta: 500 }], '（繞過）開局帳戶是 0，測試補 500 付車資。') as never)
-            mark('繞過：付車資')
-          })
-          await step('移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）', () => {
-            const job = latestJob(g.state)
-            const cb = job?.commission.block
-            if (typeof cb === 'string' && cb) goToCommission(g, cb, notes)
-            else moveAway(g, notes)
-            mark('沿出口走到站')
-          })
-          await step('移動（地鐵，到另一站）', () => {
-            const onStation = stationHere(g.k, g.state)
-            if (!onStation) throw new Error('不在站的標記上')
-            const line = (C.transit_line ?? []).find((l) => l.id === onStation.lines[0]!.line) as { id: string; stops: { id: string; block: string }[] }
-            const dest = line.stops.find((s) => s.block !== g.state.location.block)
-            if (!dest) throw new Error('這條線沒有別的區的站')
-            rideStops(g, line.id, dest.id, notes)
-            mark('移動（地鐵）')
-          })
-        }
 
         // 4. 委託：under 的網內委託先標「等網內步驟」，不接；其他照看板（B2：看板空，標繞過的模板）
         await step('委託・出發', () => {
@@ -536,9 +558,10 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             if (defeatOf(g.state)) { takeDefeat(g, notes); if (jobOf(g.state, jobId)?.status !== 'active') break }
           }
           // 階段都玩完了還 active（輸了、事件不結束委託）：撤退收掉這個副本，不然之後的步驟都被擋（合法的撤退）
-          if (jobOf(g.state, jobId)?.status === 'active' && readRun(g.state)) {
+          if (readRun(g.state)) {
+            const st = jobOf(g.state, jobId)?.status ?? '?'
             await closeRun(g, notes)
-            notes.push('委託還 active：撤退收掉副本（合法的撤退）')
+            notes.push(`階段結束後副本還掛著（委託 ${st}）：撤退收掉（玩家的做法）`)
           }
           notes.push(`階段玩完：${jobOf(g.state, jobId)?.status ?? '?'}（共 ${rs.length} 份報告）`)
           notes.push(`結算相關報告：${rs.map((r) => r.outcome.summary).filter((s) => /報酬|入帳|付|款|錢|帳戶|現金|結算/.test(s)).slice(-3).join('｜') || '無'}`)
@@ -660,13 +683,19 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
               notes.push(`S3：走正式入口 shuttle 失敗：${(e as Error).message}`)
             }
           }
+          let openErr: unknown = null
           try {
             g.commit(openNode(g.k, g.state, q.id, String(q.nodes![0]!.id)))
           } catch (e) {
             // 印三樣：節點的 at 原始資料、現在的位置、currentMapKind
             notes.push(`BOND 擋開窗（${q.id} 節點 ${q.nodes![0]!.id}）：at 原始＝${JSON.stringify(at0)}；位置＝${JSON.stringify(g.state.location)}；mapKind＝${JSON.stringify(currentMapKind(g.k, g.state))}`)
-            throw e
+            openErr = e
           }
+          // S3 進了外海平台：照正式的方式走回入口離開，不然後面的商店、存讀、推進都被擋
+          if (at0?.where === 'site') {
+            try { leaveSite(g, String(at0.site), 'shuttle', notes) } catch (e) { notes.push(`離開要地失敗：${(e as Error).message}`) }
+          }
+          if (openErr) throw openErr
           mark(`BOND 線（${q.id}，繞過補旗標與地點）`)
         })
 
