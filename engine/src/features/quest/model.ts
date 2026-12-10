@@ -21,8 +21,8 @@ export const STORY_FLAG_PREFIX = 'story:'
 export const storyFlag = (name: string): string => `${STORY_FLAG_PREFIX}${name}`
 export const isFlagName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9_]+$/.test(v)
 
-/** 七種開頭（DATA 14.3）。 */
-export const START_KINDS = ['auto', 'npc', 'block', 'event', 'board', 'rogue', 'bond'] as const
+/** 八種開頭（DATA 14.3；0cg 加了 door：走出家門）。 */
+export const START_KINDS = ['auto', 'npc', 'block', 'event', 'board', 'rogue', 'bond', 'door'] as const
 export type StartKind = (typeof START_KINDS)[number]
 /** 任務點的種類（DATA 14.4）。 */
 export const NODE_KINDS = ['story', 'check', 'choice', 'combat', 'netfight', 'opinion', 'commission'] as const

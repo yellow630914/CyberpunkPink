@@ -41,6 +41,7 @@ import { taxi } from '../../src/features/transit/trip'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
 import { engage, flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender, walkTo } from '../../src/testkit'
 import { fightOut } from '../../src/testkit/scenarios'
+import { leaveHome } from '../helpers/leaveHome'
 
 const SEED = 20261121
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Record<string, unknown>[]> }
@@ -439,6 +440,11 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           if (!wear) { notes.push('kit_free 沒有 wear_ 開頭的服裝，換衣服跳過'); return }
           g.commit(dressDraft(g.k, g.state, { items: [{ item: wear.id }], by: '主角自己', until: 'manual' } as never))
           mark('換衣服')
+        })
+        // 0cg：開局人在家裡面；之後要走街上，先出門（出身線的開頭那一幕彈出來就略過）
+        await step('在家・出門', () => {
+          expect(leaveHome(g)).toBe(true)
+          mark('出門')
         })
 
         // 委託要真的走完：接（挑有地面面 meat 的那件，網內委託不挑）→ 出發 → 地面面打完 → 結算拿錢；再接一件打輸一次。

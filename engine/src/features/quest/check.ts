@@ -473,6 +473,9 @@ function startProblems(x: Ctx, raw: unknown): Condition[] {
     case 'rogue':
       rogueRef(x, raw.rogue, 'start.rogue')
       break
+    case 'door':
+      if (raw.text !== undefined && !isText(raw.text)) x.p.push('start.text：要是出門那一幕的字（一句話以上的文字）')
+      break
     case 'bond':
       if (raw.weight !== undefined && !(isSafeInt(raw.weight) && raw.weight >= 1)) x.p.push('start.weight：要是 1 以上的整數（沒寫是 4）')
       if (raw.where !== undefined && !isRecord(raw.where)) x.p.push('start.where：要是 { 鍵: 值 }（同事件的 where）')

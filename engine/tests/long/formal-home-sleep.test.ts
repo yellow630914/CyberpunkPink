@@ -15,6 +15,7 @@ import type { CreationDraft } from '../../src/features/creation'
 import { defOfRow, enterBlock, enterDraft, exitBlock, exitDraft, footprint, hereUses, homeLayout, homeView, insideOf, layoutOf, layoutProblems, maxLevelOf, readHome, roomsView, shopKinds } from '../../src/features/home'
 import type { Base } from '../../src/features/home'
 import { sleepBlock, sleepDraft } from '../../src/features/rest'
+import { leaveHome } from '../helpers/leaveHome'
 
 const SEED = 20261121
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Record<string, unknown>[]> }
@@ -86,6 +87,11 @@ describe('正式世界的家（IMP-57）', () => {
       const map = homeLayout(g.k, b, b.level)!
       expect(map.kind).toBe('home')
       expect(map.sheets[0]!.layout.length).toBeGreaterThan(0)
+
+      // 0cg：開局人就在家裡面、站在大門；先出門（出門時出身線的開頭那一幕彈出來就略過），再照原本的流程進門
+      expect(insideOf(g.state)?.base).toBe(home.id)
+      leaveHome(g)
+      expect(insideOf(g.state)).toBeNull()
 
       // 睡覺：不進門也能睡（站在住處的設施上）
       expect(sleepBlock(g.k, g.state)).toBeNull()
@@ -206,7 +212,8 @@ describe('正式世界開局送的床（FIX-start-bed）', () => {
       expect(g.state.inventory.filter((s) => s.id === bed), `${origin} 的背包不該有 ${bed}`).toEqual([])
       expect(home.pending).toEqual([])
 
-      // 進門，站到床旁邊的一格：列得出睡一覺
+      // 進門（0cg：開局已經在家裡，先出門再進），站到床旁邊的一格：列得出睡一覺
+      leaveHome(g)
       expect(enterBlock(g.k, g.state)).toBeNull()
       g.commit(enterDraft(g.k, g.state))
       const row = readHome(g.state).bases[home.id]!.furniture[0]!

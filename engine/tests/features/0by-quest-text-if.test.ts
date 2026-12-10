@@ -17,6 +17,7 @@ import { NODE_TAG, OPEN_ACTION, QUEST_ACTIVITY, actNode, openNode, placeOfState,
 import { arrive } from '../../src/features/world'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { makeGame } from '../../src/testkit'
+import { leaveHome } from '../helpers/leaveHome'
 
 type Rec = Record<string, any>
 
@@ -243,6 +244,7 @@ function clearEvents(g: Game): void {
 function formalGame(seed: number): Game {
   const g = new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)
   g.newGame({ seed, setup: (state, k) => buildCreationReport(k, state, draftFor(g)) })
+  leaveHome(g) // 0cg：開局人在家裡，先出門
   clearEvents(g)
   return g
 }

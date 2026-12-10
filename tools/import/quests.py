@@ -69,9 +69,9 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
     種類後面緊接的括號是說明（人物與場所），場所照地點規則讀；括號裡其他的字不讀。"""
     s = norm(text)
     s = re.sub(r'`flags_?(any|none)?`\s*((?:`[a-z0-9_]+`[、，,及和\s]*)+)', lambda m: '`flags' + ('_' + m.group(1) if m.group(1) else '') + ': [' + ', '.join(re.findall(r'`([a-z0-9_]+)`', m.group(2))) + ']`', s)
-    m = re.search(r'(?:`?start\.kind\s*[:：]\s*)?`?(auto|npc|block|event|board|rogue|bond)`?', s)
+    m = re.search(r'(?:`?start\.kind\s*[:：]\s*)?`?(auto|npc|block|event|board|rogue|bond|(?<![A-Za-z0-9_])door(?![A-Za-z0-9_]))`?', s)
     if not m:
-        probs.append(prob('field-mismatch', text, '開頭沒有寫種類（auto、npc、block、event、board、rogue）'))
+        probs.append(prob('field-mismatch', text, '開頭沒有寫種類（auto、npc、block、event、board、rogue、bond、door）'))
         return {'kind': 'auto'}
     kind = m.group(1)
     rest = s[m.end():]
@@ -205,6 +205,11 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
                 probs.append(prob('field-mismatch', text, '開頭是 board，但括號裡沒有「牆報：…」那一行字'))
             else:
                 start['text'] = board_text
+    if kind == 'door':
+        # 0cg：走出家門才開頭。開頭那一幕的字（start.text）寫在線的「**開頭的相遇**」欄；沒寫就沒有這個欄位（引擎用線的 summary）
+        door_text = getattr(cx, 'door_text', '') or ''
+        if door_text:
+            start['text'] = door_text
     if kind == 'rogue':
         rid = _rogue_id(getattr(cx, 'rogue_tag', '')) or _rogue_id(getattr(cx, 'title_name', ''))
         if rid:
@@ -897,6 +902,7 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     _tm = re.search(r'`rogue:([^`]+)`', sec.fields.get('標籤', (0, ''))[1])   # 標籤的第一個 `rogue:名` 是這條線的流竄 AI
     cx.rogue_tag = _tm.group(1).strip() if _tm else ''
     cx.start_note = sec.fields.get('開頭的說明', (0, ''))[1]
+    cx.door_text = sec.fields.get('開頭的相遇', (0, ''))[1]   # 0cg：door 開頭那一幕的字
     cx.districts = [names.districts[k] for k in sorted((k for k in names.districts if k in st0), key=st0.index)]
     cx.short = qid.split('_', 1)[1] if '_' in qid else qid
     cx.named = named_bases([l for _, l in sec.tail])   # IMP-47：「具名敵人」的 base（戰鬥點的 foes 近似）

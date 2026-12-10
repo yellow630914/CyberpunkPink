@@ -4253,3 +4253,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/features/0cb-quest-text-all.test.ts`。
 
 | 2874 | **正式包每一個任務點都有給玩家讀的正文 `text`**，不含【退化】註記；敘事寫在設計書，轉換器不從設計內容搬字 | 使用者 2026-12-10；不變式 2867 | `tests/features/0cb-quest-text-all.test.ts` |
+
+## 0cg（出身任務堵在家門口；dev/work/0cg-origin-doorstep.md；不變式 2875）
+
+測試在 `engine/tests/features/0cg-origin-doorstep.test.ts`。
+
+| 2875 | **開新局主角在自己家（出身的 residence）裡、站在大門；七條出身線的開頭是 `door`**：建角時任務簿沒有出身線；睡覺、整理背包、在家走動不觸發；第一次出門（`home.exit`）彈出開頭那一幕（字是設計書「開頭的相遇」），選「接下來」才記進任務簿，之後不再問；已用 auto 開頭的舊存檔照舊 | 使用者 2026-12-10；DATA 14.3 `door`；CHARACTER 2.3 | `tests/features/0cg-origin-doorstep.test.ts` |
