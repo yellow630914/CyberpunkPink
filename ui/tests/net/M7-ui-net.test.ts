@@ -60,6 +60,12 @@ async function setupDemo(seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
   e.setAi({ useAi: false })
   return { pinia, e }
 }
+/** 0eg：0cu（20a7760）之後 launch 開出來的報告也交給導演，進沉船帶那一步會開出「網內被追蹤」的事件（cm_net_trace30）擋住後面的提交；
+ *  這裡的測試要看的是牆外的畫面，不是那個事件，所以先照引擎的選項把它答掉 */
+async function clearEvents(e: Eng): Promise<void> {
+  for (let i = 0; i < 10 && e.event.view(); i++) await e.event.choose(e.event.view()!.options.find((x) => !x.locked)!.id)
+  expect(e.event.view()).toBeNull()
+}
 async function toDeep(e: Eng): Promise<void> {
   const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
   expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
@@ -74,6 +80,7 @@ async function toDeep(e: Eng): Promise<void> {
     const r = await e.reef.leg({ actor: p.rollers[0]!.id, attr: best.attr })
     expect(r.status, String(r.reason)).toBe('applied')
   }
+  await clearEvents(e)
   const st = e.state as unknown as { maps: { at: { map: string }; instances: Record<string, { gen?: { map: { sheets: Array<{ id: string; cells?: Array<{ mark: string; at: [number, number] }> }> } } }> } }
   const sheets = st.maps.instances[st.maps.at.map]!.gen!.map.sheets
   const last = sheets[sheets.length - 1]!

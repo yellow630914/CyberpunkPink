@@ -168,8 +168,9 @@ describe('地圖：畫引擎的 gridView', () => {
     expect(hiddenHtml.every((x) => !x.includes('<svg') && !x.includes('class="mk"'))).toBe(true)
     // 站的位置：代幣「你的化身」的位置
     const me = tokTag(h, 'me')!
-    expect(me).toContain(`left:${(g.at[0] / g.size[0]) * 100}%`)
-    expect(me).toContain(`top:${(g.at[1] / g.size[1]) * 100}%`)
+    // 0eg：0dj（5cbf7e7）棋子從 left／top 改成 transform（地圖捲動交給合成器）：寬高是一格佔的百分比，位置是 translate(格數×100%)；沒給視窗時原點是 (0,0)
+    expect(me).toContain(`width:${(1 / g.size[0]) * 100}%`)
+    expect(me).toContain(`transform:translate(${g.at[0] * 100}%, ${g.at[1] * 100}%)`)
     // 起點只看到一小塊（視野 2 格），整張圖有迷霧
     expect(cs.filter((c) => c.cls.includes('f-hidden')).length).toBeGreaterThan(20)
   })
@@ -205,7 +206,8 @@ describe('走路與探索回合', () => {
     expect(after).not.toEqual(before)
     const h = clean(await render(pinia))
     const me = tokTag(h, 'me')!
-    expect(me).toContain(`left:${(after[0] / g.size[0]) * 100}%`)
+    // 0eg：同上，位置在 transform 裡（0dj）
+    expect(me).toContain(`transform:translate(${after[0] * 100}%, ${after[1] * 100}%)`)
   })
 
   it('被擋下時是引擎的原因（走進牆）', () => {

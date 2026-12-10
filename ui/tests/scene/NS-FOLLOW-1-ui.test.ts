@@ -99,25 +99,25 @@ describe('2522 withTarget 不蓋掉已帶的 target', () => {
 })
 
 describe('2523 技能選單：說話的技能選部位、選標籤、姿態開關、反應的開關', () => {
-  it('說話的技能要選部位（引擎的 picks 在選項上）；選標籤的每個標籤一個選項，選項的 input 帶 tag，認得回自己的選項', async () => {
+  it('說話的技能不用選部位（0cp）；選標籤的每個標籤一個選項，選項的 input 帶 tag，認得回自己的選項', async () => {
     const s = await start({ skills: ['ns_whisper', 'ns_script', 'ns_puppet'] })
     const opts = s.e.scene.options()!
     const choices = opts.actions.find((a) => a.id === 'skill')!.choices!
     const whisper = choices.find((c) => c.id === 'ns_whisper')!
-    expect(needsPick(whisper)).toBe(true)
+    // 0eg：0cp（6b3e09c，不變式 2888）完整版的說話（use: 'talk'）不用選部位，程式自己挑；選項上沒有必選的 picks
+    expect(needsPick(whisper)).toBe(false)
     const tagged = choices.filter((c) => c.id.startsWith('ns_script:'))
     expect(tagged.length).toBeGreaterThan(0)
     for (const c of tagged) {
       expect((c.input as { tag?: string }).tag).toBe(c.id.split(':')[1])
       expect(choiceOfInput(opts, c.input)).toBe(c)
-      expect(needsPick(c)).toBe(true)
+      expect(needsPick(c)).toBe(false) // 同上（0cp）
     }
     // 送出去的是同一份 input 的複本時，照技能、標籤、對象認回
     expect(choiceOfInput(opts, { ...tagged[0]!.input } as SceneInput)).toBe(tagged[0])
     expect(choiceOfInput(opts, { kind: 'talk' })).toBeNull()
-    // 選了部位送出去：引擎收
-    const pick = whisper.pairs.find((p) => p.blocks.length === 0)!
-    const r = await s.e.scene.act({ ...whisper.input, pick: { my_part: pick.my_part, their_part: pick.their_part } } as SceneInput)
+    // 不給部位送出去：引擎自己挑並建立說話的連接
+    const r = await s.e.scene.act({ ...whisper.input } as SceneInput)
     expect(r.reason).toBeUndefined()
     expect(r.status).toBe('applied')
   })
