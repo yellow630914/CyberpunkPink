@@ -28,6 +28,7 @@ const usageText = computed(() => {
     <div class="sys">{{ row.time }} · <b>{{ row.place }}</b><span v-if="row.retracted" class="tag-retracted">已收回</span><span v-if="row.adult" class="tag-text" data-archive-adult>成人</span></div>
     <p v-if="row.input" class="said" data-archive-input>{{ row.input }}</p>
     <p v-if="showSummary" class="sum" data-archive-summary>{{ row.summary }}</p>
+    <template v-if="showSummary"><p v-for="(c, i) in row.covered ?? []" :key="'c' + i" class="sum" data-archive-covered-summary>{{ c }}</p></template>
     <div v-if="row.hasText" class="bodybox" data-log-body>
       <div class="prose">
         <template v-for="(p, i) in row.prose" :key="i">

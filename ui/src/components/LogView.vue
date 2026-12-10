@@ -37,19 +37,37 @@ const archCount = computed(() => Math.min(archAll.value.length, archShown.value)
 const archRows = computed(() => layoutEntries(archAll.value, archCount.value, order.value))
 const archLeft = computed(() => olderLeft(archAll.value.length, archCount.value))
 const loadArchive = (): void => { archShown.value = shownAfterLoad(archAll.value.length, archCount.value, settings.s.logMore) }
+/**
+ * 開場白（0cw／0dl；dev/adr/0095）：併進開場白的那幾則（引擎 textInfo.coveredBy 有值：錨有正文或正在寫）不另列，讀錨的正文；
+ * 錨的摘要區把它們的摘要接在後面（照時間順序）。錨沒有正文（AI 關、失敗、停掉、讀檔後）引擎不給 coveredBy，一則一則照舊。判斷全是引擎的，這裡只藏與接。
+ */
+const coverOf = (e: LogEntry | EngineLogEntry): string | null => ('kind' in e ? eng.textInfo(String(e.id))?.coveredBy ?? null : null)
+const listed = computed(() => props.entries.filter((e) => coverOf(e) === null))
+const coveredSums = computed(() => {
+  const m = new Map<string, string[]>()
+  for (let i = props.entries.length - 1; i >= 0; i--) {
+    const e = props.entries[i]!
+    const by = coverOf(e)
+    const sum = 'summary' in e ? tidySummary(e.summary ?? '') : ''
+    if (by === null || sum === '') continue
+    m.set(by, [...(m.get(by) ?? []), sum])
+  }
+  return m
+})
+const coveredOf = (e: LogEntry | EngineLogEntry): string[] => (coveredSums.value.get(String(e.id)) ?? [])
 const oldestWriting = computed(() => {
   let m = -1
   for (const t of eng.liveTexts) {
     if (t.status !== 'writing') continue
-    const i = props.entries.findIndex((e) => String(e.id) === t.key || String(e.id) === t.report)
+    const i = listed.value.findIndex((e) => String(e.id) === t.key || String(e.id) === t.report)
     if (i > m) m = i
   }
   return m
 })
-const count = computed(() => windowCount(props.entries.length, shown.value, oldestWriting.value))
-const rows = computed(() => layoutEntries(props.entries, count.value, order.value))
-const left = computed(() => olderLeft(props.entries.length, count.value))
-const loadOlder = (): void => { shown.value = shownAfterLoad(props.entries.length, count.value, settings.s.logMore) }
+const count = computed(() => windowCount(listed.value.length, shown.value, oldestWriting.value))
+const rows = computed(() => layoutEntries(listed.value, count.value, order.value))
+const left = computed(() => olderLeft(listed.value.length, count.value))
+const loadOlder = (): void => { shown.value = shownAfterLoad(listed.value.length, count.value, settings.s.logMore) }
 // 換局、讀檔：回到最新一頁；設定改了「一次畫幾則」也回到最新一頁
 watch(() => eng.state.run, () => { shown.value = settings.s.logPage; archShown.value = 0 })
 watch(() => settings.s.logPage, (n) => { shown.value = n })
@@ -204,6 +222,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
       <div class="sumbox" data-log-summary-box>
         <div class="sys">{{ e.time }} · <b class="pl-full">{{ e.place }}</b><b class="pl-short">{{ placeTail(e.place) }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
         <p v-if="showSummary(e) && summaryOf(e)" class="sum" data-log-summary>{{ summaryOf(e) }}</p>
+        <template v-if="settings.s.logSummary || !hasBody(e)"><p v-for="(c, i) in coveredOf(e)" :key="'c' + i" class="sum" data-log-covered-summary>{{ c }}</p></template>
         <div v-if="e.roll" class="check">
           <div class="d">{{ e.roll.die + e.roll.mod }}</div>
           <div class="info">

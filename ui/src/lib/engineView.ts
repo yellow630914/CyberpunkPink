@@ -151,6 +151,8 @@ export interface ArchiveRow {
   /** 正文的段落（照引擎的分法）；沒有正文時是簡述那一句 */
   prose: string[]
   hasText: boolean
+  /** 開場白（0cw／0dl）：併進這一則的那幾則的簡述（照時間順序；有才有） */
+  covered?: string[]
   /** 正文沒過格式檢查的原因（和完整的報告同一個標記，沒有「重寫」） */
   unchecked: string[]
   thinking?: ReportThinking
@@ -168,8 +170,17 @@ export interface ArchiveRow {
  */
 export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc: LogArchiveEntry['location']) => string, after?: LogArchiveEntry['location']): ArchiveRow[] {
   const out: ArchiveRow[] = []
+  // 開場白（0cw／0dl）：有正文的那一則 covers 列的幾則不另畫，它們的摘要接在那一則的摘要後面（照時間順序；沒有正文的那一則 covers 不算）
+  const coveredBy = new Map<string, string>()
+  for (const e of entries) if (e.text && e.covers?.length) for (const id of e.covers) coveredBy.set(id, e.id)
+  const coveredSums = new Map<string, string[]>()
+  for (const e of entries) {
+    const by = coveredBy.get(e.id)
+    if (by !== undefined && e.summary) coveredSums.set(by, [...(coveredSums.get(by) ?? []), e.summary])
+  }
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i]!
+    if (coveredBy.has(e.id)) continue
     if (e.action !== undefined && LOG_HIDDEN_ACTIONS.has(e.action)) continue
     // 報告的 location 是動身前的位置（DATA 任務點「走進」的定義）；封存的紀錄沒有變更列表，「做完之後在哪」看下一則動身前的位置（最後一則看 after：下一份完整報告的 location，沒給就用自己的）
     const loc = i + 1 < entries.length ? entries[i + 1]!.location : (after ?? e.location)
@@ -179,6 +190,7 @@ export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc
       ...(e.input ? { input: e.input } : {}),
       prose: paras.length > 0 ? paras : [e.summary],
       hasText: paras.length > 0,
+      ...(coveredSums.has(e.id) ? { covered: coveredSums.get(e.id)! } : {}),
       unchecked: e.unchecked ? [...e.unchecked] : [],
       ...(e.thinking && (e.thinking.judge || e.thinking.text) ? { thinking: e.thinking } : {}),
       ...(e.usage ? { usage: e.usage } : {}),
