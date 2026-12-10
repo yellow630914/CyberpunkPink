@@ -17,7 +17,7 @@ import type { ActivityEndReturn, AssistPick, AttrId, Change, ClampNote, Conditio
 import {
   ActionBlocked, assistFrom, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
-import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold } from './convert'
+import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
 import { counterChanges } from './counters'
 import { cityClock, cityEventOn } from './deadline'
@@ -263,6 +263,8 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   const source = `${qid}.${l.c.id}`
   const picked = opt?.label ?? null
   const at = { quest: qid, node: l.c.id }
+  // 結果的一句話：text 之後接上 text_if 現在成立的段落（0by）；在結算之前讀狀態，這一步自己立的旗標不會讓它的分支成立
+  const outText = out ? textWith(k, run.work, out.text, out.text_if) : undefined
   if (out) run.outcome(out, source, at)
   run.extras([...(opt?.extra ?? []), ...l.c.extra], source, at)
   // 任務點自己的 feed、later 欄位（走完這一點之後出現／結算時排）
@@ -281,7 +283,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
   })
-  const line = out?.text ?? (branch !== 'fail' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
+  const line = outText ?? (branch !== 'fail' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
   run.beats.push({
     layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
   })
@@ -321,7 +323,9 @@ function draft(state: GameState, action: string, result: string, summary: string
 
 // ---- 這一步現在做得了嗎 ----
 
-const nodeText = (l: Loaded): string => (isText(l.c.raw.text) ? (l.c.raw.text as string) : `${titleOfEntry(l.entry)}：${l.c.title}。`)
+/** 任務點的一句話：text 之後接上 text_if 現在成立的段落（0by）；兩者都沒有是程式組的一句。 */
+const nodeText = (k: Kernel, state: GameState, l: Loaded): string =>
+  textWith(k, state, isText(l.c.raw.text) ? (l.c.raw.text as string) : undefined, l.c.text_if) ?? `${titleOfEntry(l.entry)}：${l.c.title}。`
 
 /** 任務點在「這裡」列出來時的灰掉原因（allies 沒到齊、玩法沒裝、choice 沒有選得了的選項）；做得了是 null。 */
 function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlySet<string>): string | null {
@@ -399,7 +403,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
     if (dressed) a.dressed = [...(a.dressed ?? []), nodeId]
     if (!story) s.window = { quest, node: nodeId, step: 'open' }
   })
-  const text = nodeText(l)
+  const text = nodeText(k, run.work, l)
   run.beats.unshift({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: OPEN_ACTION, data: { quest, node: nodeId } })
   if (story) {
     const done = new Run(k, run.work, true)
@@ -706,13 +710,14 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const team = l.c.allies.length > 0
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
-    return { label: o.label, ...(isText(o.raw.text) ? { text: o.raw.text as string } : {}), action: o.action, locked: base ?? playBlock(k, o.action), ...(check ? { check } : {}) }
+    const optText = textWith(k, state, isText(o.raw.text) ? (o.raw.text as string) : undefined, o.text_if)
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, o.action), ...(check ? { check } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
   const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
-    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
+    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
     action: kind === null ? null : { kind, locked: base ?? playBlock(k, kind), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
   }

@@ -13,7 +13,7 @@ import { ATTR_IDS, CONTENT_TAGS, compareText, isRecord, isSafeInt, placeProblems
 import type { Outcome } from './convert'
 import type { Variant } from './legend'
 import { variantCoverageProblems } from './legend'
-import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, emptyOutcome, outcomeFlags, outcomePushes, conditionReads } from './convert'
+import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, convertTextIf, emptyOutcome, outcomeFlags, outcomePushes, conditionReads } from './convert'
 import type { QuestEntry, StoryPrefix } from './model'
 import { COUNTER_DELTA_MAX, LINES, STORY_FLAG_PREFIX, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questRules } from './model'
 
@@ -27,8 +27,8 @@ const isNodeId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9
 /** 內容篩選的標籤：EVENTS 第 6 節的清單，加上流竄 AI 與傾向題材（ai:、rogue:、tendency: 開頭）。 */
 const knownTag = (t: string): boolean => (CONTENT_TAGS as readonly string[]).includes(t) || /^(ai|rogue|tendency):.+/.test(t)
 
-const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'deadline', 'feed', 'later', 'text', 'design_note', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
-const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'text', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
+const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'deadline', 'feed', 'later', 'text', 'text_if', 'design_note', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
+const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'text', 'text_if', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
 const START_KEYS = ['kind', 'requires', 'notice', 'npc', 'where', 'block', 'facility', 'text', 'district', 'rogue', 'weight', 'when']
 const ENTRY_KEYS = ['id', 'title', 'summary', 'line', 'tags', 'start', 'nodes', 'endings', 'exclusive', 'missable', 'repeatable']
 const ACTION_BY_KIND: Record<string, string | undefined> = { check: 'check', combat: 'combat', netfight: 'netfight', opinion: 'opinion', commission: 'commission' }
@@ -92,10 +92,13 @@ interface Ctx {
 }
 
 /** 一個結果：轉好、查 delta 與 complete；收集寫的旗標與推的計數器。 */
-function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolean; tags?: string[] } = {}): Outcome {
+function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolean; tags?: string[]; textIf?: boolean } = {}): Outcome {
   const r = convertOutcome(x.k, raw, { refs: x.refs, path, ...(opts.expire ? { expire: true } : {}), ...(x.node !== undefined ? { at: { quest: x.id, node: x.node } } : {}) })
   x.p.push(...r.problems)
   const o = r.outcome
+  // text_if 只有任務點與選項的 success、fail、alt 會讀（0by）；extra、結局的報酬、期限的 on_expire 不收
+  if (!opts.textIf && isRecord(raw) && raw.text_if !== undefined) x.p.push(`${path}.text_if：這裡不讀 text_if（只有任務點與選項的 success、fail、alt 讀）`)
+  readTextIf(x, o.text_if)
   for (const f of outcomeFlags(o)) x.c.writes.add(f)
   // 效果寫的 counters（["counters", { wall: 1 }] 或 { kind: 'counters', values }）也算推了計數器
   for (const [id, d] of Object.entries(outcomePushes(o))) {
@@ -108,6 +111,22 @@ function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolea
   if (o.complete === true && !(x.endingIds.size === 1 || x.endingIds.has('done'))) x.p.push(`${path}.complete：寫 true 的話線要只有一個結局或有結局 done；有好幾個結局時要寫結局的 id`)
   void opts
   return o
+}
+
+/** 條件分支的字（text_if）讀了哪些旗標與計數器（和 requires 一樣記起來，「沒有人讀」的警告才不會誤報）。 */
+function readTextIf(x: Ctx, items: ReadonlyArray<{ requires: Condition[] }> | undefined): void {
+  for (const t of items ?? []) {
+    const reads = conditionReads(t.requires)
+    for (const f of reads.flags) x.c.readFlags.add(f)
+    for (const c of reads.counters) x.c.readCounters.add(c)
+  }
+}
+
+/** 任務點或選項的 text_if：寫法（convertTextIf）與讀的旗標。 */
+function takeTextIf(x: Ctx, raw: unknown, path: string): void {
+  const r = convertTextIf(x.k, raw, { refs: x.refs, path })
+  x.p.push(...r.problems)
+  readTextIf(x, r.items)
 }
 
 function takeRequires(x: Ctx, raw: unknown, path: string): Condition[] {
@@ -276,7 +295,7 @@ function actionProblems(x: Ctx, kind: string, raw: unknown, path: string): void 
 function outcomeFields(x: Ctx, raw: Raw, path: string, tags: string[], refs: OutcomeRef[]): void {
   for (const key of ['success', 'fail', 'alt'] as const) {
     if (raw[key] === undefined) continue
-    refs.push({ outcome: takeOutcome(x, raw[key], `${path}.${key}`), tags, where: `${path}.${key}` })
+    refs.push({ outcome: takeOutcome(x, raw[key], `${path}.${key}`, { textIf: true }), tags, where: `${path}.${key}` })
   }
   if (raw.extra !== undefined) {
     if (!Array.isArray(raw.extra)) return void x.p.push(`${path}.extra：要是 [{ requires, …結果的欄位 }]`)
@@ -304,6 +323,7 @@ function optionProblems(x: Ctx, raw: unknown, path: string, nodeTags: string[], 
   else seen.add(raw.label)
   takeRequires(x, raw.requires, `${path}.requires`)
   allyList(x, raw.allies, `${path}.allies`)
+  takeTextIf(x, raw.text_if, `${path}.text_if`)
   const tags = tagList(x, raw.tags, `${path}.tags`)
   optionTags.push(tags)
   const actions = (['check', 'combat', 'netfight', 'opinion'] as const).filter((a) => raw[a] !== undefined)
@@ -346,6 +366,7 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
   if (raw.key !== undefined && typeof raw.key !== 'boolean') x.p.push(`${path}.key：要是 true 或 false`)
   const tags = tagList(x, raw.tags, `${path}.tags`)
   if (raw.text !== undefined && !isText(raw.text)) x.p.push(`${path}.text：要是一句話`)
+  takeTextIf(x, raw.text_if, `${path}.text_if`)
   if (raw.design_note !== undefined && typeof raw.design_note !== 'string') x.p.push(`${path}.design_note：要是文字（只給 AI 與編輯器看的設計說明）`)
   if (raw.grade !== undefined && !(isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5)) x.p.push(`${path}.grade：要是 1～5 的整數`)
   for (const f of ['feed', 'later'] as const) x.p.push(...convertFeed(x.k, f, raw[f], { refs: x.refs, path: `${path}.${f}` }).problems)

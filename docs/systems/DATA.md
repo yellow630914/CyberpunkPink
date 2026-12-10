@@ -2541,7 +2541,8 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `id` | 線內唯一。小寫英文、數字、底線；QUESTS 用 `1`～`5`（對到 ①～⑤），BOND_QUESTS 用 `bq_<名>_1` |
 | `title` | 日誌上的名字（QUESTS 每一點的粗體名） |
 | `text` | 選填：這一點的一句話，開視窗時顯示（給畫面與寫正文用）；沒寫就是程式組的一句（ADR 0021 W36；使用者 2026-12-03 定案）。**選項也可以各寫一個選填的 `text`**（一句話，選項的名字與 `picks` 記的仍是 `label`） |
-| `design_note` | 選填（0bl，2026-12-09 使用者裁決；不變式 2851）：文字，**只給 AI 與世界編輯器看**，玩家畫面、日誌、牆報都不顯示。放任務表「怎麼做」欄裡不是敘事的部分：旗標與計數器的名字、「有 X 時…」的分支、算式、評語（暫定、引擎沒有對應條件…）、委託副本的資料表。`text` 只留玩家看的敘事。引擎只讀 `text`（選項、`success`、`fail`、`alt`、`extra` 的 `text` 也是），不讀 `design_note`；載入時只查是文字（`nodes[i].design_note`）。從設計書轉出時，`tools/import/player_text.py` 的 `split_design_text` 把含反引號、`snake_case` 代號、評語詞、委託副本資料表的句子原樣搬進來（括號裡才有代號的只搬括號）；非 `text` 位置（`success.text`、選項的 `text` 等）搬來的字前面加〔成功〕〔選項「名」〕之類的位置記號。`text` 被搬空時欄位拿掉，引擎照原本的辦法組「線名：點名。」 |
+| `text_if` | 選填（0by，2026-12-10 使用者裁決；不變式 2873）：條件分支的敘事或台詞，`[{ requires, text }]`。`requires` 現在成立的段落，照寫的順序接在 `text` 後面給玩家讀（沒有條件的字寫在 `text`）。`requires` 用同一套條件寫法（14.5 節：`flags`、`flags_none`、`flags_any`、`counters`……，和 `check.dc_if` 一樣，**不另發明條件語言**）；每一項都要有 `requires` 與一句話 `text`、不收別的鍵。**接在哪裡**：任務點的 `text_if` 接在任務點的 `text` 後面（開視窗、`quest.open` 與 story 結算的報告、`windowView().text`）；選項的 `text_if` 接在選項的 `text` 後面（`windowView().options[].text`）；結果（`success`、`fail`、`alt`，含選項的）的 `text_if` 接在結果的 `text` 後面（結算那一句，報告的 `quest.node` 那一拍）。**什麼時候讀條件**：結果的 `text_if` 在結算**之前**讀（這一步自己立的旗標不會讓它的分支成立）；任務點與選項的在看的那一刻讀（旗標變了，視窗的字跟著變）。只有 `text_if`、沒有 `text` 也可以：成立時只讀分支，都不成立退回程式組的一句。寫正文的請求吃的是報告（摘要與時間線的那一拍），所以分支的字在請求裡，外殼不用改。載入檢查：形狀不對點名 `nodes[i].text_if[j].requires`、`.text`；`requires` 讀的旗標與計數器和別處的條件一樣記進「有沒有人讀」（寫了旗標只被 `text_if` 讀，不再被警告成沒人讀）。`extra`、結局的 `reward`、`on_expire` 沒有這個欄位（寫了載入時報錯：「這裡不讀 text_if」）。從設計書轉出時，`player_text.py` 的 `split_branch_sentence` 只認形狀固定的「（主角|她|牠|他）有／沒有 `旗標`（或 `旗標`）時，內容」，由 ； 隔開幾段，單一旗標「有」之後的「沒有時，內容」＝同一個旗標沒立；內容裡有代號、反引號、數字加減、設計用語（DC、檢定、聲量、牌庫、開場、階段、選項、關掉……）或一句裡有一段拆不了的，整句不拆，留在 `design_note` |
+| `design_note` | 選填（0bl，2026-12-09 使用者裁決；不變式 2851）：文字，**只給 AI 與世界編輯器看**，玩家畫面、日誌、牆報都不顯示。放任務表「怎麼做」欄裡不是敘事的部分：旗標與計數器的名字、形狀不固定或夾機制的「有 X 時…」說明（形狀固定的敘事分支是 `text_if`，0by）、算式、評語（暫定、引擎沒有對應條件…）、委託副本的資料表。`text` 只留玩家看的敘事。引擎只讀 `text`（選項、`success`、`fail`、`alt`、`extra` 的 `text` 也是），不讀 `design_note`；載入時只查是文字（`nodes[i].design_note`）。從設計書轉出時，`tools/import/player_text.py` 的 `split_design_text` 把含反引號、`snake_case` 代號、評語詞、委託副本資料表的句子原樣搬進來（括號裡才有代號的只搬括號）；非 `text` 位置（`success.text`、選項的 `text` 等）搬來的字前面加〔成功〕〔選項「名」〕之類的位置記號。`text` 被搬空時欄位拿掉，引擎照原本的辦法組「線名：點名。」 |
 | `grade` | 選填：這一點的等級（I～V，寫成 1～5），給 `combat`、`netfight` 的敵人用；沒寫就照這一點所在區的等級（ADR 0021 W24） |
 | `kind` | 這一點的主要動作：`story` 劇情（只有經過，沒有檢定與戰鬥）、`check` 檢定、`choice` 選擇、`combat` 現實戰鬥、`netfight` 網內戰鬥、`opinion` 腳本化的輿論戰、`commission` 委託副本（QUESTS 的「kind：委託副本」，STORY_QUESTS 1.1 節原本沒列） |
 | `at` | 在哪裡（下一張表） |
@@ -2710,6 +2711,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `xp` | 歷練點（QUESTS 的「歷練點 20」）。BOND_QUESTS 每一步 20、最後一步 30 也寫在這裡 |
 | `feed`、`later` | 同任務點的欄位；寫在結果裡的，只在走了那一支時出現 |
 | `complete` | `true` 或結局 id：這一點走完，整條線結束，並給那個結局的 `reward`。沒寫 `complete` 的結果不結束線 |
+| `text`、`text_if` | 選填：結算那一句（給畫面與寫正文用）。`text_if` 是 `[{ requires, text }]`（0by，見 14.4 節任務點的 `text_if`）：結算前 `requires` 成立的段落接在 `text` 後面；沒寫 `text` 時退回程式組的一句（「<線名>：做完了。」「<線名>：沒有成功。」）。`extra`、`reward`、`on_expire` 不收 `text_if` |
 
 **效果的位置參數表**（暫定，M6-quest；`["種類", 參數…]` 的參數順序。物件寫法 `{ kind, … }` 任何種類都能用、原樣收）：
 

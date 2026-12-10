@@ -299,6 +299,7 @@
    - 🔞 在半夢代班接待那位編輯：成功：設 `org_pleasure_pick_shift`。
    - 在半夢陪那位編輯喝酒：成功：設 `org_pleasure_pick_drink`。
 3a. **帶子街**｜at：`block` 四十二番街・中城段・南（帶子街）｜條件：`org_pleasure_pick_street`｜kind：`check`
+   琥珀的線報沒有錯，狗仔今晚就在帶子街賣片。你得趁他不注意，把他的記憶卡摸走。
    檢定：隱匿 DC 13（把記憶卡摸走）。
    成功：設 `org_pleasure_got`。
    失敗：設 `org_pleasure_fight`。
@@ -462,6 +463,7 @@
    - 跟她下去：成功：設 `org_under_pick_net`。
    - 守著身體：成功：設 `org_under_pick_guard`。
 3a. **跟她下去**｜at：同上｜條件：`org_under_pick_net`｜kind：`netfight`
+   你跟著零下到地下層中層的舊網節點，一路走到最裡面。有東西在那裡繞，兩個迷路的遺魂擋在那份帳前面。
    戰鬥：迷路的遺魂 ×2（具名雜兵，見下）。
    戰敗：`polluted`（不算失敗）。
    成功：設 `org_under_salvaged`。
@@ -1025,6 +1027,7 @@
    - 先看桌（街頭直覺 DC 13）：成功：設 `pth_fixer_read`
    - 直接談（交涉 DC 19）：成功：設 `pth_fixer_deal`
 2a. **談成**｜同上｜條件：`pth_fixer_read`｜kind：`check`
+   你看準了哪一桌是真的要雇人的，坐下來談。陸伯交代過不准報他或阿蓮的名字，照行規，先付三成，不問是誰。
    檢定：交涉 DC 16。
    成功：設 `pth_fixer_deal`。
 2b. **交給誰**｜同上｜條件：`pth_fixer_deal`｜kind：`choice`
@@ -1080,12 +1083,16 @@
    - 不提她，自己坐下：成功：設 `pth_fixer_nana_rival`
    - 開口替她留一個位子（奈奈親密度 60 以上，交涉 DC 16）：成功：設 `pth_fixer_nana_partner`；失敗：設 `pth_fixer_nana_rival`
 4d. **三題都過**｜同上｜條件：`pth_fixer_q1`；`pth_fixer_q2`；`pth_fixer_q3`｜kind：`story`
+   三題你都答過了。茶桌邊八位中間人沒有一個挑得出毛病，那張多擺出來的椅子，現在是你的。
    成功：設 `pth_fixer_ninth`。
 4e. **過兩題**｜同上｜條件：`pth_fixer_q2`；`pth_fixer_q3`；`pth_fixer_q1_miss`｜kind：`story`
+   薇薇安那一題你沒答好，久我課長和瑪拉的題都過了。八位中間人商量過後，還是讓你坐上那張椅子，只是他們對你的態度沒有三題全過時那麼熱。
    成功：設 `pth_fixer_ninth_half`。
 4f. **過兩題**｜同上｜條件：`pth_fixer_q1`；`pth_fixer_q3`；`pth_fixer_q2_miss`｜kind：`story`
+   久我課長那一題你沒答好，薇薇安和瑪拉的題都過了。八位中間人商量過後，還是讓你坐上那張椅子，只是他們對你的態度沒有三題全過時那麼熱。
    成功：設 `pth_fixer_ninth_half`。
 4g. **過兩題**｜同上｜條件：`pth_fixer_q1`；`pth_fixer_q2`；`pth_fixer_q3_miss`｜kind：`story`
+   瑪拉那一題你沒答好，薇薇安和久我課長的題都過了。八位中間人商量過後，還是讓你坐上那張椅子，只是他們對你的態度沒有三題全過時那麼熱。
    成功：設 `pth_fixer_ninth_half`。
 
 **結局**
@@ -1260,6 +1267,7 @@
    戰鬥：鐵板 ×1、同擔 ×1（`en_grd_fan`）。等級：II。戰敗：`lesson`。
    成功：設 `pth_idol_hiyasai_1`。
 3d. **緋夜祭：開唱**｜同上｜條件：`pth_idol_hiyasai_1`｜kind：`check`
+   緋夜祭在舊港的貨櫃場，剪電線的麻煩已經過去。台下的人等著，輪到你開唱。
    檢定：表演 DC 16。
    成功：`popularity { key: $pc, amount: 8 }`；設 `pth_idol_rooftop`；設 `pth_idol_stage_hiyasai`。
 4. **映像的合約**｜at：`site` 緋櫻映畫本社 `floor: 4F`（經紀部）｜條件：`pth_idol_rooftop`；人氣 40 以上；信譽有號｜kind：`choice`
@@ -1582,10 +1590,12 @@
    - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote1`；設 `fx_chihaya_asked1`；失敗：設 `fx_chihaya_asked1`
    - 用人情（`has_favor { dir: owed_to_pc, size: mid }`）：成功：`favor_spend { dir: owed_to_pc, size: mid }`；設 `fx_chihaya_vote1`；設 `fx_chihaya_asked1`
 5b. **第二位金章女僕**｜同上｜條件：`fx_chihaya_asked1`｜kind：`choice`
+   公會有三位金章女僕，第一位已經問過了，輪到第二位。你可以去說服她，也可以拿一個人情去換她的一票。
    選項：
    - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote2`；設 `fx_chihaya_asked2`；失敗：設 `fx_chihaya_asked2`
    - 用人情（`has_favor { dir: owed_to_pc, size: mid }`）：成功：`favor_spend { dir: owed_to_pc, size: mid }`；設 `fx_chihaya_vote2`；設 `fx_chihaya_asked2`
 5c. **第三位金章女僕**｜同上｜條件：`fx_chihaya_asked2`｜kind：`choice`
+   最後一位金章女僕在等你。你可以去說服她，也可以拿一個人情去換她的一票。
    選項：
    - 說服她（交涉 DC 16）：成功：設 `fx_chihaya_vote3`；設 `fx_chihaya_asked3`；失敗：設 `fx_chihaya_asked3`
    - 用人情（`has_favor { dir: owed_to_pc, size: mid }`）：成功：`favor_spend { dir: owed_to_pc, size: mid }`；設 `fx_chihaya_vote3`；設 `fx_chihaya_asked3`
@@ -1736,6 +1746,7 @@
    - 奈奈（`cp_nana_own_door`）：成功：設 `fx_lu_abacus_nana`；歷練點 60
    - 奈奈，憑交情（奈奈親密度 60 以上，`flags_none: [cp_nana_own_door]`）：成功：設 `fx_lu_abacus_nana`；歷練點 60
 4a. **沈克**｜同上｜條件：`fx_lu_pick_shenke`｜kind：`choice`
+   你說，算盤交給沈克。陸伯要是本來就偏向他，這句話不必多費口舌；不然你得先把老人說服。
    選項：
    - 他本來就偏向沈克（`fx_lu_bought`）：成功：設 `fx_lu_abacus_shenke`；歷練點 60
    - 說服他（`flags_none: [fx_lu_bought]`，交涉 DC 16）：成功：設 `fx_lu_abacus_shenke`；歷練點 60
@@ -2537,6 +2548,7 @@
    檢定：街頭直覺 DC 13。
    成功：設 `cp_nana_heard`。
 1b. **替她保密，或告訴陸伯**（第 3 段）｜at：同上｜條件：`cp_nana_heard`｜kind：`choice`
+   奈奈在兩邊押注的事，你全聽見了。你可以替她守住這個祕密，也可以去告訴陸伯。
    選項：
    - 替她保密：成功：設 `cp_nana_kept`；設 `cp_nana_secret`；奈奈親密度 +5
    - 告訴陸伯 ◌：成功：設 `cp_nana_exposed`；設 `cp_nana_secret`；陸伯親密度 +5；奈奈親密度 −15
@@ -2594,6 +2606,7 @@
    檢定：定力 DC 10。
    成功：設 `cp_amber_week`。敘述：她撐完一週。
 2a. **她的決定**（第 4 段）｜at：同上｜條件：`cp_amber_week`｜kind：`choice`
+   琥珀在你的據點住滿了一個星期，該決定接下來怎麼走了。她可以回半夢，可以從此不再戴晶片，也可以換上另一張面具。
    選項：
    - 回到半夢：成功：設 `cp_amber_stay`
    - 不再戴晶片：成功：設 `cp_amber_bare`
@@ -2637,6 +2650,7 @@
    委託副本：奪取（實體），主面現實，3 階段，戰敗事件 `lab`。
    成功：設 `cp_akari_meds`；設 `cp_akari_sugar_lead`。
 3. **撕或簽**（第 4 段）｜at：`block` 四十二番街・中城段・南（糖罐）｜條件：`cp_akari_sugar_lead`｜kind：`choice`
+   燈在糖罐等你，面前是公司的合約。她的歌要不要賣出去，今晚得決定；母親的藥有沒有著落，也壓在這個決定上。
    選項：
    - 撕合約（`cp_akari_meds`）：成功：設 `cp_akari_tore`
    - 撕合約，藥還沒著落（沒有 `cp_akari_meds` 時）：成功：設 `cp_akari_tore`；帳單 +150（燈的媽媽的藥）。敘述：主角每週帳單加一項「燈的媽媽的藥」C$150，直到第 5 段結束。
@@ -2902,6 +2916,7 @@
    - 交出去：成功：設 `cp_rei_pick_give`
    - 勸她燒掉、辭職：成功：設 `cp_rei_burned`
 2a. **交給誰**（第 4 段）｜at：同上｜條件：`cp_rei_pick_give`｜kind：`choice`
+   那份名單，要交給誰才不會白費？你和她得選一個：公會的白鷺千早，或者久我課長的奉公課。
    選項：
    - 給白鷺千早：成功：設 `cp_rei_to_chihaya`。敘述：公會替名單上的人找門路。
    - 給奉公課：成功：設 `cp_rei_to_hokou`。敘述：久我課長的線直接進「被帶走」。
@@ -2953,6 +2968,7 @@
    為了讓父親讀不到她在哪裡開播，詩織決定停播一週（`cp_shiori_dark`，7 天）。第四天的深夜她來敲主角的門，手上抱著那架小鳥無人機。她說這 4 天她每天都梳好頭髮、換好衣服，然後一個人坐在房間裡，她覺得自己一點一點地不見了；她這才知道，她喜歡直播，是因為只有在小鳥的燈亮著、有人看著的時候，她才確定自己在這裡。她的潛在標籤「本台」揭開（變成「有」）。她已經在烏木廳揭開過「本台」時，這一段改成她說「我早就知道了，只是我以為不播也可以」，標籤不變。
    成功：設 `cp_shiori_onair`。
 1c. **剩下的四天**（第 3 段）｜at：同上｜條件：`cp_shiori_onair`｜kind：`choice`
+   詩織停播的日子還沒過完，她還得在房間裡熬剩下的幾天。你可以陪她開一場只給你看的直播，也可以勸她自己撐完。
    選項：
    - 陪她開一場只給主角看的直播：成功：設 `cp_shiori_dark_done`；詩織親密度 +3。敘述：小鳥的燈只對著主角一個人亮著，她走完房間裡的三步就笑了。
    - 勸她撐完 7 天：成功：設 `cp_shiori_dark_done`。敘述：她撐完了，第八天開播的第一句話是「好久不見」。
@@ -3041,6 +3057,7 @@
    成功：設 `cp_jo_mech_parts`。敘述：挑到沒被泡壞的致動器與電源（III 級）各一件。
    失敗：設 `cp_jo_mech_picker`。敘述：拆體客的看貨人盯上你拆下來的東西。
 2a. **拆體客的看貨人**（第 3 段）｜at：同上｜條件：`cp_jo_mech_picker`｜kind：`combat`
+   你和喬在墳場的殘骸裡找零件，拆體客的看貨人也看上了同一堆殘骸，擋在你們和零件之間。
    戰鬥：拆體客・挑件 ×2（`en_strp_picker`）、拆體客・割件 ×1（`en_strp_cutter`）。等級：III。照一般的遭遇。
    戰敗：`stripped`。
    成功：設 `cp_jo_mech_parts`。
@@ -3076,6 +3093,7 @@
    - 找那具白殼（調查 DC 14）：成功：設 `cp_mashiro_mech_found`；失敗：設 `cp_mashiro_mech_drone`。敘述：原本寫「偵查」，技能表沒有這個技能，暫改調查（DOC-Q3 待確認）。
    - 從鉸鏈的磨損看出它是練習機（機械 DC 13）：成功：設 `cp_mashiro_mech_found`；失敗：設 `cp_mashiro_mech_drone`。敘述：真白教你怎麼看。
 1a. **墳場的巡邏無人機**（第 3 段）｜at：同上｜條件：`cp_mashiro_mech_drone`｜kind：`combat`
+   真白還蹲在那具白殼的艙門旁，墳場的巡邏無人機卻繞過來了。要先把它們處理掉，才能繼續。
    戰鬥：巡邏無人機 ×2（`en_drone_patrol`，I 級雜兵）。等級：I。
    戰敗：`robbed`（不算失敗）。
    成功：設 `cp_mashiro_mech_found`。敘述：打贏之後照樣找得到。
@@ -4048,6 +4066,7 @@
    - 去茶樓找九姑談（胭脂堂好感 20 以上，交涉 DC 16）：成功：設 `rg_treat_talked`；設 `rg_treat_want_done`；胭脂堂好感 +3；沉溺 +3；阿海欠你一個小人情。失敗：胭脂堂好感 −2。敘述：失敗之後只剩另外兩個選項。
    - 在碼頭攔下收數的：成功：設 `rg_treat_pick_fight`。
 3a. **在碼頭攔下收數的**｜at：同上｜條件：`rg_treat_pick_fight`｜kind：`combat`
+   你選了在碼頭攔人。收數的六指琴帶著兩個堂口打仔，要把阿海帶去賭檔做工，你站到他們面前。
    戰鬥：六指琴 ×1（`en_rouge_collector`，具名敵人，見下）、堂口打仔 ×2（`en_rouge_thug`，制式，II 級）。
    戰敗：`debt_work`。
    成功：設 `rg_treat_fought`；設 `rg_treat_want_done`；胭脂堂的敵對值 +5；沉溺 +3；阿海欠你一個小人情。
@@ -4107,6 +4126,7 @@
    - 藏起來（隱匿 DC 16）：成功：設 `rg_silk_hidden`；設 `rg_silk_want_done`；沉溺 +3；小椿親密度 +5。失敗：設 `rg_silk_pick_fight`。敘述：成功時回收員撲空；失敗轉成戰鬥。
    - 擋在門口：成功：設 `rg_silk_pick_fight`。
 3a. **擋在門口**｜at：同上｜條件：`rg_silk_pick_fight`｜kind：`combat`
+   你選了擋在門口。收線的薇拉帶著契約保全來要人，可是小椿自己說了，她不想走。
    戰鬥：收線的薇拉 ×1（`en_ed_collector`，具名敵人，見下）、契約保全 ×2（`en_ed_contract_guard`，制式，II 級）。
    戰敗：`contract`。
    成功：設 `rg_silk_fought`；設 `rg_silk_want_done`；伊甸園的敵對值 +5；蜜糖會好感 +5；沉溺 +3；小椿親密度 +5。
@@ -4700,6 +4720,7 @@
    成功：設 `rg_onemore_origin`；沉溺 +3；`rogue_onemore +1`。
    失敗：沉溺 +1；`hp { amount: 5 }`。敘述：你讓她含了一口，事後她餵你一匙甜的；可以再試。
 3. **② 第十四行**（`want_in`）｜at：`block` 舊港・倉庫區（甜心中央廚房；⚠ 待補設施 id；原本寫成補的兩層要地，配料室與輸送管道現在只當場景）｜條件：`rg_onemore_origin`｜kind：`choice`
+   你要進甜心的中央廚房，去找成分表上沒人看過的那一行。夜班的搬運工進進出出，點單系統那邊也有一條路通到配方庫。
    選項：
    - 混在夜班的搬運工裡進配料室（隱匿 DC 16）：成功：設 `rg_onemore_in`。失敗：設 `rg_onemore_fight`。
    - 從點單系統摸到配方庫（介面 DC 16）：成功：設 `rg_onemore_in`。失敗：設 `rg_onemore_fight`。敘述：從桃子屋的點單系統一路摸到廚房的配方庫。
@@ -4708,6 +4729,7 @@
    戰鬥：倉儲保全 ×2（`en_sweetheart_warehouse`，制式，II 級）。
    成功：設 `rg_onemore_in`。
 4. **② 料理長**（`want`）｜at：`block` 舊港・倉庫區（甜心中央廚房的輸送管道；⚠ 待補設施 id）｜條件：`rg_onemore_in`｜kind：`combat`
+   你已經摸進廚房裡面了。守在那份配方前面的是第二料理長，桃子屋的店員站在一旁。
    戰鬥：第二料理長 ×1（`en_sweetheart_chef`，具名敵人，見下）、桃子屋店員 ×1（`en_sweetheart_clerk`，制式，II 級）。
    戰敗：`fed`。
    成功：設 `rg_onemore_recipe`；設 `rg_onemore_want_done`；沉溺 +3；甜心的敵對值 +5。敘述：第十四行寫的是一段韌體的呼叫碼，每有一個人被她用嘴服侍過一次，再一口的推播就多一個收件人。
@@ -4846,6 +4868,7 @@
    檢定：機械 DC 16。
    成功：設 `rg_curio_copy_ready`。
 2b. **趁她打瞌睡換**｜at：同上｜條件：`rg_curio_copy_ready`｜kind：`check`
+   複製品做好了，三毛坐在那裡打起了瞌睡。你想趁這個空檔，把她戴了二十年的項圈換掉。
    檢定：隱匿 DC 16。
    成功：設 `rg_curio_swapped`；設 `rg_curio_want`；沉溺 +3。
    失敗：設 `rg_curio_caught`；野良好感 −5。敘述：被她抓到，「做一條一樣的換掉」這個選項關閉。
@@ -4922,6 +4945,7 @@
    - 打：成功：設 `rg_awoo_fight`。
    - 不打（交涉 DC 16）：成功：設 `rg_awoo_want`；設 `rg_awoo_promised`。敘述：野良好感 30 以上時 DC 5（近似「自動成功」）；灰爪讓開，說「只准追，不准帶走」。
 2e. **灰爪的人**｜at：同上｜條件：`rg_awoo_fight`｜kind：`combat`
+   灰爪帶著地下層的野犬，擋在你和小鈴之間。要過去，就得先打過他們。
    戰鬥：灰爪 ×1（`en_nora_packleader`，II 級首領）、地下層的野犬 ×1（`en_nora_hound`，II 級）。
    成功：設 `rg_awoo_want`。
    失敗：戰敗事件 `robbed`。敘述：輸了不算失敗，這段可以再來。
@@ -5936,6 +5960,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `rg_atelier_want`；設 `rg_atelier_stolen`；夜宴社的敵對值 +10；沉溺 +3。
    失敗：設 `rg_atelier_fight`。敘述：被發現時開戰。
 2b. **被發現**｜at：同上｜條件：`rg_atelier_fight`｜kind：`combat`
+   你在酒窖裡摸到一半，被發現了。茶會主人帶著兩名黑派侍從堵上來，要你把禮服留下。
    戰鬥：茶會主人 ×1（`en_bnq_hostess`，III 級精英）、黑派侍從 ×2（`en_bnq_attendant`，III 級）。戰敗：`drained`。
    成功：設 `rg_atelier_want`；設 `rg_atelier_stolen`；夜宴社的敵對值 +10；沉溺 +3。
    失敗：敘述：戰敗事件 `drained`，可以再來。
@@ -6126,6 +6151,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `fc_hizakura_exam_first`。
    失敗：設 `fc_hizakura_exam_slow`。
 2a. **鏡廳的派對：茶會客**（`exam`）｜at：同上｜條件：`fc_hizakura_trial_done`｜kind：`combat`
+   兩個甜派的茶會客逼近理事，夜宴社的茶會主人站在他們後面。橘靜還在二樓的欄杆後面，看你怎麼做。
    戰鬥：甜派茶會客 ×2、茶會主人 ×1（夜宴社）。等級：III。
    成功：設 `fc_hizakura_exam_party`。敘述：派對散場，橘靜請你到別墅區的庭院。
 3. **庭院的過招**（`exam2`）｜at：`block` 玻璃岸・別墅區（庭院）｜條件：`fc_hizakura_exam_party`｜kind：`combat`
@@ -6151,6 +6177,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 威嚇他（威嚇 DC 19）：成功：設 `fc_hizakura_pick_tested`
    - 誘惑他（誘惑 DC 19）：成功：設 `fc_hizakura_pick_tested`；adult_scene：always／ai／mutual／none／none／[[$pc, $a]]
 5a. **御前的茶會：回報**（`tea`）｜at：同上｜條件：`fc_hizakura_pick_tested`｜kind：`choice`
+   你替御前試過了那個人，她等著聽結果。你可以照看到的說，也可以說謊，護著對方。
    選項：
    - 照實說（已調校）（`fc_hizakura_tuned`）：成功：設 `fc_hizakura_report_true`；設 `fc_hizakura_end_retainer`
    - 照實說（沒裝調校）（`fc_hizakura_untuned`）：成功：設 `fc_hizakura_report_true`；設 `fc_hizakura_end_candid`
@@ -6439,6 +6466,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 說你夢遊（交涉 DC 16）：成功：設 `fc_nectar_talked_out`
    - 戰鬥：成功：設 `fc_nectar_pick_fight`
 2d. **採樣長柯緹：戰鬥**（`rest`）｜at：同上｜條件：`fc_nectar_pick_fight`｜kind：`combat`
+   你和採樣長柯緹談不攏，動起手來。療養院的兩名警衛站在她後面。
    戰鬥：採樣長柯緹 ×1（具名）、療養院警衛 ×2。等級：III。
    成功：設 `fc_nectar_talked_out`；蜜腺好感 −10。
 3. **生體改造的贊助**（`sponsor`）｜at：`block` 玻璃岸・別墅區（蜜腺療養院 2F，手術室；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_nectar_rest`；蜜腺好感 80 以上；信譽有號｜kind：`choice`
@@ -6448,9 +6476,11 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 接受，並在恢復期的那一晚把資料帶走（`fc_nectar_saw_b2`）：成功：設 `fc_nectar_pick_leak`
    - 拒絕贊助：成功：設 `fc_nectar_end_decline`；歷練點 60
 3a. **生體改造的贊助：下載**（`sponsor`）｜at：同上｜條件：`fc_nectar_pick_leak`｜kind：`check`
+   你不想當莫雷蒂的試驗者，打算把蜜腺的數據帶出去。你得接進療養院的內海，把紀錄下載出來。
    檢定：介面 DC 16。
    成功：設 `fc_nectar_downloaded`。
 3b. **生體改造的贊助：從 B2 打到 1F**（`sponsor`）｜at：同上｜條件：`fc_nectar_downloaded`｜kind：`combat`
+   紀錄到手了，你要從地下二樓一路往上打到一樓。柯緹和療養院的警衛會擋在路上。
    戰鬥：採樣長柯緹 ×1（具名）、療養院警衛 ×2。等級：III。看護蕾絲在內海面不參戰。
    成功：設 `fc_nectar_end_leak`；蜜腺好感 −20；蜜腺的敵對值 +30；歷練點 60。
 
@@ -6641,9 +6671,11 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 讓她跑掉（表演 DC 16）：成功：設 `fc_eden_let_go`；蜜糖會好感 +5；失敗：設 `fc_eden_pick_ram`。敘述：成功時讓蘭姆以為是她自己甩掉的；失敗時蘭姆看穿，和你打一場。
    - 送她去傳教所（素體教好感 20 以上）：成功：設 `fc_eden_sent_bare`。敘述：她的橋被拔掉，契約跟著失效；蘭姆聳肩說「收不回來的就不算資產」。
 1a. **回收員的見習：硬闖**（`chase`）｜at：同上｜條件：`fc_eden_pick_fight`｜kind：`combat`
+   蜜糖會的保鑣擋在巷口，你沒有繞路，直接硬闖，要把小雛追回來。
    戰鬥：糖衣保鑣 ×2、亮片兔女郎 ×1。等級：II。
    成功：設 `fc_eden_caught`；伊甸園好感 +10；蜜糖會的敵對值 +10。
 1b. **回收員的見習：蘭姆**（`chase`）｜at：同上｜條件：`fc_eden_pick_ram`｜kind：`combat`
+   你想讓小雛自己跑掉，卻被蘭姆看穿了。她攔住你，要和你打一場。
    戰鬥：回收員蘭姆 ×1（`en_ed_collector`，具名）。等級：II。
    成功：設 `fc_eden_let_go_seen`；伊甸園好感 −5。
 2. **樂園的會員**（`member`）｜at：`block` 冠冕區・空中花園（樂園 1F；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_eden_caught` 或 `fc_eden_let_go` 或 `fc_eden_let_go_seen` 或 `fc_eden_sent_bare`；伊甸園好感 60 以上；信譽有號｜kind：委託副本（`fc_eden_c_member`）
@@ -6788,6 +6820,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `fc_blackspring_got_deed`。
    失敗：設 `fc_blackspring_caught`。
 3b. **被發現**（`confession`）｜不寫 at｜條件：`fc_blackspring_caught`｜kind：`combat`
+   你在外海平台的檔案室被發現了。騎士長瑪德蓮帶著禮拜衛隊趕來，要攔你。
    戰鬥：騎士長瑪德蓮 ×1（具名）、禮拜衛隊 ×1。等級：IV。
    成功：設 `fc_blackspring_got_deed`。
 3c. **爆料**（`confession`）｜不寫 at｜條件：`fc_blackspring_got_deed`｜kind：`opinion`
@@ -6830,6 +6863,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 **任務點**
 
 1. **糖罐的會費**（`dues`）｜at：`block` 四十二番街中城段・南（糖罐）｜條件：開頭｜kind：`choice`
+   蘿莎在糖罐等你。想在蜜糖會站穩，先得交會費：付錢，或者在互助診所替姐妹值一班。
    選項：
    - 繳會費：成功：設 `fc_honey_member`；蜜糖會好感 +5。敘述：會費是 II 級委託報酬下限的一半；發一枚臂章（獨特外皮「姐妹的臂章」，II 級；ITEMS 的名字帶種類，暫寫在敘述）。
    - 在互助診所值一班（醫療 DC 13）：成功：設 `fc_honey_shift`
@@ -6839,6 +6873,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `fc_honey_member`；蜜糖會好感 +5。敘述：把他請出去；發一枚臂章（獨特外皮「姐妹的臂章」，II 級；暫寫在敘述）。
    失敗：設 `fc_honey_brawl`。
 1b. **糖罐的會費：動手**（`dues`）｜at：同上｜條件：`fc_honey_brawl`｜kind：`combat`
+   值班的夜裡，你沒能把走廊上的客人嚇走，他和另一個酒客動起手來。
    戰鬥：酒客 ×2（原本：糖罐的客人，生成，II 級雜兵；暫定改用酒客）。等級：II。
    成功：設 `fc_honey_member`；蜜糖會好感 +5。敘述：發一枚臂章（獨特外皮「姐妹的臂章」，II 級；暫寫在敘述）。
 2. **地下路線的一段護送**（`route`）｜at：`block` 四十二番街中城段・南（地下層入口）｜條件：`fc_honey_member`；蜜糖會好感 50 以上｜kind：委託副本
@@ -6858,6 +6893,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `fc_honey_end_elders`。
    失敗：設 `fc_honey_elders_fight`。
 3b. **站元老：動手**（`split`）｜at：同上｜條件：`fc_honey_elders_fight`｜kind：`combat`
+   恩雅帶人出發的那一晚，你站在元老這一邊，擋在糖罐門口。她那邊的人不肯退，只能動手。
    戰鬥：「辣椒」×1（金恩雅的替身，`en_honey_firebrand`，具名）、糖衣保鑣 ×1。等級：II。
    成功：設 `fc_honey_end_elders`。
 3c. **站少壯：探路**（`split`）｜at：不寫 at（樂園服務層；`site` 沒有對得上的街區，暫定）｜條件：`fc_honey_pick_war`｜kind：`choice`
@@ -6940,6 +6976,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 自己穩住她（醫療 DC 16）：成功：設 `fc_rouge_stable`
    - 去接黑診所「無名」的醫生：成功：設 `fc_rouge_pick_doctor`。敘述：醫生在夜市碼頭，路上無宿眾的收費站攔人。
 4a. **九姑的病：收費站**（`illness`）｜at：`block` 舊港碼頭（夜市碼頭）｜條件：`fc_rouge_pick_doctor`｜kind：`choice`
+   去接黑診所「無名」的醫生，要走夜市碼頭，路上無宿眾設了收費站，攔著不讓過。
    選項：
    - 威嚇收費的人（威嚇 DC 16）：成功：設 `fc_rouge_stable`
    - 打一場：成功：設 `fc_rouge_toll_fight`
@@ -6962,13 +6999,17 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 站沈克（`flags_none: [fc_rouge_testimony_eden]`）：成功：設 `fc_rouge_pick_shenke`
    - 站奈奈（`cp_nana_end_abacus` 或 `cp_nana_end_leave`）：成功：設 `fc_rouge_pick_nana`。敘述：要奈奈的夥伴線走完。
 5a. **接班式：紅棍**（`succession`）｜at：同上｜條件：`fc_rouge_pick_hongxiao` 或 `fc_rouge_pick_shenke` 或 `fc_rouge_pick_nana`｜kind：`combat`
+   照老規矩，反對的那一邊會派紅棍出來問一句。這回出來的是紅棍「鐵扇」，身邊跟著一個堂口打仔；你站哪一邊，就要替那一邊接下她這一問。
    戰鬥：紅棍「鐵扇」×1（`en_rouge_redpole`，具名）、堂口打仔 ×1。等級：II。
    成功：設 `fc_rouge_fought`。
 5b. **接班式：紅綃**（`succession`）｜at：同上｜條件：`fc_rouge_fought`；`fc_rouge_pick_hongxiao`｜kind：`story`
+   鐵扇收起了扇子，接班式走完了。堂主的位子，交到紅綃手上。
    成功：設 `fc_rouge_end_hongxiao`。
 5c. **接班式：沈克**（`succession`）｜at：同上｜條件：`fc_rouge_fought`；`fc_rouge_pick_shenke`｜kind：`story`
+   鐵扇收起了扇子，接班式走完了。堂主的位子，交到沈克手上。
    成功：設 `fc_rouge_end_shenke`。
 5d. **接班式：奈奈**（`succession`）｜at：同上｜條件：`fc_rouge_fought`；`fc_rouge_pick_nana`｜kind：`story`
+   鐵扇收起了扇子，接班式走完了。堂主的位子，交到奈奈手上。
    成功：設 `fc_rouge_end_nana`。
 
 **結局**
@@ -7052,8 +7093,10 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **直播目標**：`goal_no_one_down`；另加 `goal_photo_shown`「在她倒下之前給她看了照片」（熱度 3，每級打賞 220）。熔爐的分享本來就開著同步，開播不違反任何條件。
    成功：設 `fc_chrome_c_photo_done`。敘述：第 5 階段的結果由 `fc_chrome_anchored`、`fc_chrome_pushed` 其中一個記下。
 4a. **幼兒園的照片：拉住**（`photo`）｜at：同上｜條件：`fc_chrome_c_photo_done`；`fc_chrome_anchored`｜kind：`story`
+   你把那張照片舉到她面前，她記起了那間教室。鐵砧站在一旁，這一次沒有說話。
    成功：設 `fc_chrome_end_anchor`。
 4b. **幼兒園的照片：推過去**（`photo`）｜at：同上｜條件：`fc_chrome_c_photo_done`；`fc_chrome_pushed`｜kind：`story`
+   你沒有把照片給她看，她被灌滿，過了線。鐵砧收下報酬的時候，一句話都沒說。
    成功：設 `fc_chrome_end_pushed`。
 
 **結局**
@@ -7119,6 +7162,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 拆掉它：成功：設 `fc_tokko_pick_tear`
    - 談（交涉 DC 16）：成功：設 `fc_tokko_post_talked`。敘述：佐伯遙的親密度 20 以上時她給你一份崗哨沒有核准的公文，DC −3。
 3a. **和警備局的越界：拆崗哨**（`border`）｜at：同上｜條件：`fc_tokko_pick_tear`｜kind：`combat`
+   警備局在巷子裡設了崗哨，你決定把它拆了。三個巡查守在那裡，不會讓你輕易動手。
    戰鬥：警備局巡查 ×3。等級：II。
    成功：設 `fc_tokko_post_torn`；緋櫻的敵對值 +10；`hizakura −1`。敘述：走完時計數器 −1（櫻町的巷子不再歸警備局）。
 3b. **和警備局的越界：工具盒**（`border`）｜at：同上｜條件：`fc_tokko_post_torn` 或 `fc_tokko_post_talked`｜kind：`check`
@@ -7133,12 +7177,15 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 推你自己的人：成功：設 `fc_tokko_pick_yours`。敘述：名冊上格鬥 3 以上、特攻姬好感 40 以上的一位（引擎沒有對應條件），你替她代打，對手照凜。
    - 勸凜自己退（`fc_tokko_saw_notice`，交涉 DC 19）：成功：設 `fc_tokko_end_eighth_kasumi`。敘述：成功時不打，霞接任，凜把通知書的碎片燒掉。
 4a. **總長的決鬥：替凜代打**（`duel`）｜at：同上｜條件：`fc_tokko_pick_rin`｜kind：`combat`
+   你替凜上場。對手是副長霞，在稻荷神社的院子裡等你。
    戰鬥：副長「霞」×1（`en_tokko_captain`，具名）。等級：II。
    成功：設 `fc_tokko_end_rin`。
 4b. **總長的決鬥：替霞代打**（`duel`）｜at：同上｜條件：`fc_tokko_pick_kasumi`｜kind：`combat`
+   你替霞上場。凜那一邊派出的代打自稱「第七代」，背上繡著「櫻町守護」，打起來只用刀鞘。
    戰鬥：「第七代」×1（`en_tokko_captain`，具名，鬼塚凜的替身）。等級：II。
    成功：設 `fc_tokko_end_eighth_kasumi`。
 4c. **總長的決鬥：你的人**（`duel`）｜at：同上｜條件：`fc_tokko_pick_yours`｜kind：`combat`
+   你推出自己的人替她上場。對手是凜那一邊的代打，自稱「第七代」，背上繡著「櫻町守護」，打起來只用刀鞘。
    戰鬥：「第七代」×1（`en_tokko_captain`，具名，鬼塚凜的替身）。等級：II。
    成功：設 `fc_tokko_end_eighth_yours`。
 
@@ -7182,10 +7229,12 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `fc_nora_marks_1`。
    失敗：設 `fc_nora_marks_1`。敘述：多繞一段，遇一場地下層的遭遇（II 級）。
 1a. **貓道的記號：第二層**（`marks`）｜at：同上｜條件：`fc_nora_marks_1`｜kind：`check`
+   你讀完了第一層記號，順著往下走到第二層。牆上的記號更密了，要靠街頭的直覺才讀得懂。
    檢定：街頭直覺 DC 13。
    成功：設 `fc_nora_marks_2`。
    失敗：設 `fc_nora_marks_2`。敘述：多繞一段，遇一場地下層的遭遇（II 級）。
 1b. **貓道的記號：第三層**（`marks`）｜at：同上｜條件：`fc_nora_marks_2`｜kind：`check`
+   第二層過去，記號通到第三層。你繼續順著牆上的記號往下找那位信差。
    檢定：街頭直覺 DC 13。
    成功：設 `fc_nora_marks_3`。
    失敗：設 `fc_nora_marks_3`。敘述：多繞一段，遇一場地下層的遭遇（II 級）。
@@ -7255,8 +7304,10 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **直播目標**：`goal_clean_grab`；`goal_no_lethal`。三毛不同意拍她的臉，選輿論那一面時另有：`goal_mike_heard`「三毛的那一場短輿論戰大勝」（熱度 3，每級打賞 150，頻道 `news`）。
    成功：設 `fc_nora_contract_back`。敘述：三條路都設同一個旗標。
 3a. **三毛的合約：屋頂村保住**（`contract`）｜at：同上｜條件：`fc_nora_contract_back`；`fc_nora_stalled`｜kind：`story`
+   三毛的合約拿回來了，她當著你的面把它撕掉。拆遷也被擋了下來，屋頂村保得住。
    成功：設 `fc_nora_end_kept`。
 3b. **三毛的合約：被拆**（`contract`）｜at：同上｜條件：`fc_nora_contract_back`；`fc_nora_notice_failed`｜kind：`story`
+   合約拿回來了，三毛還是謝你，可是拆遷擋不住。屋頂村要變成工地，野良只好搬進地下層的月台市。
    成功：設 `fc_nora_end_moved`。
 
 **結局**
@@ -7304,6 +7355,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    檢定：表演 DC 16。
    成功：設 `fc_whisper_shift`；牆語者好感 +5。
 1c. **轉播站的值班：戒律隊員**（`shift`）｜at：同上｜條件：`fc_whisper_pick_fight`｜kind：`combat`
+   你選了動手。三個戒律隊員守在轉播站裡，要打過去，才值得完這一班。
    戰鬥：戒律隊員 ×3。等級：III。
    成功：設 `fc_whisper_shift`；牆語者好感 +5；貞網局的敵對值 +5。
 2. **聖堂的入門**（`initiate`）｜at：`block` 地下層・聖堂前（聖堂接入席；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_whisper_shift`；牆語者好感 60 以上｜kind：`netfight`
@@ -7415,6 +7467,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 **任務點**
 
 1. **擺攤**（`stall`）｜at：`block` 舊港・貨櫃城（貨櫃場）｜條件：開頭｜kind：`choice`
+   祭典組在舊港的貨櫃場封了街，戴狐狸面具的人塞給你一支捲好的旗子。這個攤要你幫忙：把煙火架好，或者帶一段遊行。
    選項：
    - 把煙火架好（機械 DC 13）：成功：設 `fc_festival_helped`；祭典組好感 +5
    - 帶一段遊行（表演 DC 13）：成功：設 `fc_festival_helped`；祭典組好感 +5
@@ -7427,6 +7480,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    檢定：調查 DC 16。
    成功：設 `fc_festival_picker_known`。
 2a. **倉庫的共通點：怎麼說**（`warehouse`）｜at：同上｜條件：`fc_festival_picker_known`｜kind：`choice`
+   你查出來了，替狐面挑倉庫的人，是蜜糖會的帳房小鈴。這件事要不要說、怎麼說，得由你決定。
    選項：
    - 告訴狐面你知道了：成功：設 `fc_festival_told`
    - 不說：成功：設 `fc_festival_silent`
@@ -7438,9 +7492,11 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 換一個目標：成功：設 `fc_festival_end_redirect`。敘述：你挑一個你有敵對值的勢力的倉庫，那個勢力敵對值 +10。
    - 讓夏祭只是夏祭（交涉 DC 19）：成功：設 `fc_festival_end_party`；失敗：設 `fc_festival_fight`。敘述：說服狐面，失敗時狐面說「那就用祭典的方式決定」。
 3a. **夏祭：照炸**（`summer`）｜at：同上｜條件：`fc_festival_pick_boom`｜kind：`combat`
+   夏祭的煙火照放，放進伊甸園的債權倉庫。三個契約保全守在門口。
    戰鬥：契約保全 ×3。等級：II。
    成功：設 `fc_festival_end_boom`；伊甸園的敵對值 +10。
 3b. **夏祭：狐面**（`summer`）｜at：同上｜條件：`fc_festival_fight`｜kind：`combat`
+   你想讓夏祭只是夏祭。狐面說，那就用祭典的方式決定。
    戰鬥：「狐面」×1（`en_fest_pyro`，具名）。等級：II。
    成功：設 `fc_festival_end_party`。
 
@@ -7542,6 +7598,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 買下他：成功：設 `fc_strippers_bought`。敘述：付 II 級委託報酬下限，他進名冊候選，忠誠起始 +20（引擎沒有對應寫法）。
    - 帶他走：成功：設 `fc_strippers_pick_rescue`
 2a. **冷庫：帶他走**（`coldstore`）｜at：同上｜條件：`fc_strippers_pick_rescue`｜kind：`combat`
+   冷庫貨架上那個人還在呼吸，你決定帶他走。拆件師傅和兩個看貨人不會讓你把「貨」帶出門。
    戰鬥：拆件師傅 ×1、看貨人 ×2。等級：II。
    成功：設 `fc_strippers_rescued`；設 `fc_strippers_end_out`；拆體客的敵對值 +15。
 3. **初版的初版**（`first_edition`）｜at：`block` 鏽帶・骨場（骨場深處，3 層；`area` 暫定，見 DOC-Q3 R7）｜條件：`fc_strippers_cut` 或 `fc_strippers_bought`；拆體客好感 40 以上｜kind：`combat`
@@ -7549,6 +7606,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    戰鬥：攤主「抽屜」×1（`en_strp_boss`，具名）、看貨人 ×1。等級：III。
    成功：設 `fc_strippers_chip`。
 3a. **初版的初版：晶片**（`first_edition`）｜at：同上｜條件：`fc_strippers_chip`｜kind：`choice`
+   那顆晶片到手了，抽屜也在場。你得決定，是自己留著，還是讓給她。
    選項：
    - 自己留著晶片：成功：設 `fc_strippers_kept`；設 `fc_strippers_end_insider`。敘述：得到獨特晶片「初版的初版」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
    - 把晶片讓給抽屜：成功：設 `fc_strippers_gave`；設 `fc_strippers_end_insider`。敘述：她欠你一個中人情。
@@ -7593,6 +7651,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    成功：設 `fc_doujin_mole_seen`。
    失敗：設 `fc_doujin_swept`；同人眾好感 −5。
 2a. **臥底：怎麼處理**（`mole`）｜at：同上｜條件：`fc_doujin_mole_seen`｜kind：`choice`
+   連著三晚來買同一種程式的那位客人，你認出來了，他是貞網局的臥底。你可以揭穿他、讓社團悄悄換入口，或者賣他一份假貨。
    選項：
    - 揭穿他：成功：設 `fc_doujin_mole_done`；貞網局的敵對值 +10；同人眾好感 +5
    - 讓社團們悄悄換入口（介面 DC 16）：成功：設 `fc_doujin_mole_done`；同人眾好感 +10
@@ -7632,6 +7691,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 **任務點**
 
 1. **搶票**（`queue`）｜at：`block` 櫻町・劇場通（握手會會場）｜條件：開頭｜kind：`choice`
+   握手會會場外排著長長的隊，你要搶到票。可以硬擠到前面，也可以從人群裡認出黃牛的人頭。
    選項：
    - 排到前面（運動 DC 13）：成功：設 `fc_guard_member`；親衛隊好感 +5
    - 認出黃牛的人頭（街頭直覺 DC 13）：成功：設 `fc_guard_member`；親衛隊好感 +5
@@ -7641,6 +7701,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 打一場：成功：設 `fc_guard_pick_fight`
    - 打一場短的輿論戰：成功：設 `fc_guard_pick_opinion`
 2a. **地盤戰：打**（`turf`）｜at：同上｜條件：`fc_guard_pick_fight`｜kind：`combat`
+   紫苑隊來搶劇場前的廣場，你選了動手。三個同擔和一個應援指揮站在對面。
    戰鬥：同擔 ×3、應援指揮 ×1。等級：II。
    成功：設 `fc_guard_turf`；親衛隊好感 +10。
 2b. **地盤戰：輿論戰**（`turf`）｜at：同上｜條件：`fc_guard_pick_opinion`｜kind：`opinion`
@@ -7651,6 +7712,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    檢定：同步 DC 16。
    成功：設 `fc_guard_sync_1`。
 3a. **應援指揮：第二次同步**（`call`）｜at：同上｜條件：`fc_guard_sync_1`｜kind：`check`
+   椿的公演上，三千人的應援要同步。第一次你已經帶過了，現在是第二次。
    檢定：同步 DC 16。
    成功：設 `fc_guard_sync`。
 3b. **應援指揮：紫苑**（`call`）｜at：同上｜條件：`fc_guard_sync`｜kind：`combat`
@@ -7658,6 +7720,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    戰鬥：紫苑 ×1（`en_grd_captain`，具名）、同擔 ×1。等級：II。
    成功：設 `fc_guard_fought`。
 3c. **應援指揮：交給誰**（`call`）｜at：同上｜條件：`fc_guard_fought`｜kind：`choice`
+   紫苑隊的隊長被你打退了，那條同步握在你手上。你可以全交給椿，借給阿徹的親衛隊用一晚，或者自己留一份。
    選項：
    - 把同步全交給椿：成功：設 `fc_guard_end_officer_tsubaki`；親衛隊好感 +5。敘述：她的人氣上升。
    - 借給阿徹的親衛隊用一晚：成功：設 `fc_guard_lent_channel`；設 `fc_guard_end_officer_tetsu`；阿徹親密度 +10。敘述：別的線可以讀 `fc_guard_lent_channel`。
@@ -7712,11 +7775,14 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 讓連上投票，主張接（交涉 DC 16）：成功：設 `fc_lonestar_end_drafted`；失敗：設 `fc_lonestar_end_drafted`。敘述：交涉 DC 16 主持，失敗時連上決定接。
    - 讓連上投票，主張不接（交涉 DC 16）：成功：設 `fc_lonestar_end_free`；失敗：設 `fc_lonestar_end_drafted`。敘述：成功時結果照你的意思，失敗時連上決定接。
 3a. **徵召：收回財產**（`draft`）｜at：同上｜條件：`fc_lonestar_pick_in` 或 `fc_lonestar_pick_out`｜kind：`combat`
+   三天後，星旗的人來東側「收回財產」。領頭的范恩中尉拿著一份清單，第一行就是黛比的腿，身邊還有兩個傭兵步兵。
    戰鬥：范恩中尉 ×1（`en_sb_gunner`，具名）、傭兵步兵 ×2。等級：I。
    成功：設 `fc_lonestar_fought`。
 3b. **徵召：編入**（`draft`）｜at：同上｜條件：`fc_lonestar_fought`；`fc_lonestar_pick_in`｜kind：`story`
+   你勸黛比接下沃克給的差事。打完這一場，孤星連重新入伍，成了星旗的後備。
    成功：設 `fc_lonestar_end_drafted`。
 3c. **徵召：自己的連**（`draft`）｜at：同上｜條件：`fc_lonestar_fought`；`fc_lonestar_pick_out`｜kind：`story`
+   你勸黛比不要接。孤星連留在自己手上，不歸星旗，黛比的右腿還得換。
    成功：設 `fc_lonestar_end_free`。
 
 **結局**
@@ -7756,11 +7822,13 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    早上，一位自願的人拔了橋，哭著笑出來。下午，大祓巫女白砂拖來一位不願意的契約工。
    成功：設 `fc_bare_saw_pull`。
 2a. **兩次拔橋：你怎麼做**（`pull`）｜at：同上｜條件：`fc_bare_saw_pull`｜kind：`choice`
+   早上那位自願拔橋的人，哭著笑了出來。下午白砂又拖來一位不願意的契約工。你要怎麼做？
    選項：
    - 阻止：成功：設 `fc_bare_pick_stop`
    - 說服白砂讓他自己選（交涉 DC 16）：成功：設 `fc_bare_pull_talked`。敘述：那個人選了留著橋離開。
    - 旁觀：成功：設 `fc_bare_pull_watched`
 2b. **兩次拔橋：阻止**（`pull`）｜at：同上｜條件：`fc_bare_pick_stop`｜kind：`combat`
+   你站出來阻止，大祓巫女白砂和持鈴巫女攔住你。約拿在一旁沒有動。
    戰鬥：大祓巫女白砂 ×1（`en_bare_high`，具名）、持鈴巫女 ×1。等級：II。
    成功：設 `fc_bare_pull_stopped`；素體教好感 −10；約拿親密度 +10。敘述：約拿在一旁沒有動。
 3. **金主**（`funds`）｜at：`block` 鏽帶・廠前鎮（傳教所）｜條件：素體教好感 40 以上；`fc_bare_pull_stopped` 或 `fc_bare_pull_talked` 或 `fc_bare_pull_watched`｜kind：`choice`
@@ -7819,6 +7887,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 把身分賣給她的家族：成功：設 `fc_banquet_end_sold`；夜宴社的敵對值 +40。敘述：拿到 III 級委託報酬上限的現金。
    - 陪她在家族的餐桌上自己摘下面紗（交涉 DC 19）：成功：設 `fc_banquet_end_unveil`；失敗：設 `fc_banquet_end_guard`；卡蜜拉親密度 −10。敘述：失敗時她轉身就走，這條線以「守住」記。
 3a. **假面夜：莫爾迪**（`masque`）｜at：同上｜條件：`fc_banquet_pick_fight`｜kind：`combat`
+   假面夜，黑派的宴主莫爾迪要把卡蜜拉的真名告訴她的家族。你決定攔下他，他帶著黑派侍從擋在面前。
    戰鬥：宴主莫爾迪 ×1（`en_bnq_host`，具名）、黑派侍從 ×1。等級：III。
    成功：設 `fc_banquet_end_guard`。
 
@@ -7906,6 +7975,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    檢定：機械 DC 13。
    成功：設 `fc_orihime_repair_1`。
 1a. **外包維修：第二台**（`repair`）｜at：同上｜條件：`fc_orihime_repair_1`｜kind：`check`
+   三台送修的機娘，已經修完第一台，輪到第二台。
    檢定：機械 DC 13。
    成功：設 `fc_orihime_repair_2`。
 1b. **外包維修：第三台**（`repair`）｜at：同上｜條件：`fc_orihime_repair_2`｜kind：`check`
@@ -7918,10 +7988,12 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 從背後的檢修埠關掉它（介面 DC 19）：成功：設 `fc_orihime_shutdown`；失敗：設 `fc_orihime_pick_fight`
    - 硬來：成功：設 `fc_orihime_pick_fight`
 2a. **展示間的首席：硬來**（`premier`）｜at：同上｜條件：`fc_orihime_pick_fight`｜kind：`combat`
+   你決定硬來。展示機「織姬」和兩台織女的巡邏無人機擋在展示間裡。
    戰鬥：展示機「織姬」×1（`en_orihime_premier`，具名）、巡邏無人機 ×2（`en_orihime_patrol`，織女的）。等級：II。
    戰敗：織女的預設。
    成功：設 `fc_orihime_shutdown`。
 2b. **展示間的首席：韌體的紀錄**（`premier`）｜at：同上｜條件：`fc_orihime_shutdown`｜kind：`choice`
+   織姬停下了。混進她體內的那段同人韌體留有一份紀錄：你可以交回原廠，也可以留給蒲公英。
    選項：
    - 交回原廠：成功：設 `fc_orihime_end_certified`
    - 把那段同人韌體的紀錄留給蒲公英：成功：設 `fc_orihime_end_doujin`；同人眾好感 +5
@@ -8008,6 +8080,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    檢定：調查 DC 16。
    成功：設 `fc_sweetheart_saw_schedule`。
 2a. **中央廚房的參訪：怎麼辦**（`kitchen`）｜at：同上｜條件：`fc_sweetheart_saw_schedule`｜kind：`choice`
+   金卡會員的參訪團還在廚房裡走，你已經看過那份排程。你可以向料理長提建議，可以偷配方，也可以什麼都不做。
    選項：
    - 向料理長提建議（交涉 DC 19）：成功：設 `fc_sweetheart_end_recipe`。敘述：她把排程退回去，說「我們會再評估」。
    - 偷配方：成功：設 `fc_sweetheart_pick_recipe`
@@ -8078,10 +8151,12 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 調查（調查 DC 13）：成功：設 `fc_police_found`
    - 憑街頭直覺（街頭直覺 DC 13）：成功：設 `fc_police_found`
 1a. **線民：報還是堵**（`tip`）｜at：同上｜條件：`fc_police_found`｜kind：`choice`
+   你找到那個扒竊集團的窩了。可以直接報給市警，也可以先去把他們堵住。
    選項：
    - 直接報：成功：設 `fc_police_informant`；市警好感 +5
    - 先去堵：成功：設 `fc_police_pick_fight`
 1b. **線民：堵扒手**（`tip`）｜at：同上｜條件：`fc_police_pick_fight`｜kind：`combat`
+   你決定先去堵。三個扒手在片場附近作案，被你攔在半路。
    戰鬥：扒手 ×3。等級：II。
    成功：設 `fc_police_informant`；市警好感 +5。
 2. **督察的私活**（`inspector`）｜at：`block` 四十二番街・上城段（分局）｜條件：`fc_police_informant`；市警好感 40 以上｜kind：`choice`
@@ -8176,6 +8251,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - **直播目標**：`goal_beat_suppress`（後援班進場之前就把她制伏了）；`goal_no_overload`。
    成功：設 `fc_suppress_c_lily_done`。敘述：用實彈打倒她不算失敗，但委託直接結束在「報告」（設 `fc_suppress_end_report`），收尾的三選一不出現。
 2a. **白百合：制伏之後**（`veteran`）｜at：同上｜條件：`fc_suppress_c_lily_done`；`flags_none: [fc_suppress_end_report]`｜kind：`choice`
+   你搶在隔離班的後援之前，把白百合制伏帶走了。接下來要報告，要替她藏起來讓她退役，還是送她去聖堂？
    選項：
    - 報告：成功：設 `fc_suppress_end_report`。敘述：她被隔離。
    - 替她藏起來，讓她退役：成功：設 `fc_suppress_end_retire`。敘述：她進名冊，當退役的隊員，被發現時鎮溺隊好感 −10，有 `partner_silent` 時被發現的機率減半。
@@ -8243,6 +8319,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 打：成功：設 `oth_balloon_pick_fight`
    - 不回頭走出去（定力 DC 16）：成功：設 `oth_balloon_3`；小麥在隊上時：設 `oth_balloon_kodou_heard`；歷練點 35
 3b. **熊與桃子**（`suits`）｜at：同上｜條件：`oth_balloon_pick_fight`｜kind：`combat`
+   你選了動手。走道上那套熊和兩顆桃子的玩偶裝，擋在你和冷庫的深處之間。
    戰鬥：熊 ×1（`en_masc_bear`）、桃子 ×2（`en_masc_peach`）。等級：III。
    戰敗：`taken`。
    成功：設 `oth_balloon_3`；小麥在隊上時：設 `oth_balloon_kodou_heard`；歷練點 35。
@@ -8280,6 +8357,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 把她藏起來（隱匿 DC 16）：成功：設 `oth_peach7_delayed`。敘述：把她搬到午夜印刷的七樓過一夜。
    - 讓他們把她帶走：成功：設 `oth_peach7_end_orihime`。敘述：直接走結局「交給織女」。
 2a. **擋住回收機娘**（`recall`）｜at：同上｜條件：`oth_peach7_pick_fight`｜kind：`combat`
+   回收機娘「奏」走進店裡，要把桃桃七號帶走，兩台巡邏無人機守在旁邊。你擋在她們前面。
    戰鬥：回收機娘「奏」×1（`en_orihime_guardroid`，升為精英，具名）、巡邏無人機 ×2（`en_drone_patrol`）。等級：I。
    戰敗：織女的預設。
    成功：設 `oth_peach7_delayed`；織女的敵對值 +10。
@@ -8343,6 +8421,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    - 握住他的手：成功：設 `oth_return_hand`
    - 再推開：成功：設 `oth_return_refused`。敘述：這條線結束（結局「推開了」）。
 2. **手術**（`surgery`）｜不寫 at｜條件：`oth_return_hand`｜kind：`choice`
+   你握住了他的手。接下來是一場手術，要找人替你動：縫縫，或者諾拉·辛。
    `angel_member` 沿用 AUDIT-events E19。
    選項：
    - 縫縫：成功：設 `oth_return_pick_stitch`

@@ -407,6 +407,94 @@ _RE_ORIGIN = re.compile(r'^(地點是牠的原點固定子網)\s*`(rg_[a-z0-9]+_
 _RE_TABLE_STUB = re.compile(r'^\s*委託副本「[^」]*」(?:[（(][^）)]*[）)])?[。.]?\s*$')
 _RE_PAREN = re.compile(r'[（(][^（）()]*[）)]')
 
+# 0by：「有 `旗標` 時，她說…」形狀固定的條件分支，拆成 { requires, text } 寫進 `text_if`（玩家在旗標成立時讀到的敘事或台詞）。
+# 只認形狀，不看語意：一句話由 ；隔開的幾段組成，每段是「(主角|她|牠|他)?(有|沒有) `旗標`（或 `旗標`…） 時，內容」，
+# 或接在單一旗標「有」之後的「沒有時，內容」（＝同一個旗標沒立）。內容裡有代號、反引號、數字加減、設計用語的整句不拆，照舊留在 design_note。
+_BR_FLAG = r'`[a-z0-9_]+`'
+_RE_BR_HEAD = re.compile(r'(?:主角|她|牠|他)?(沒有|有)\s*(' + _BR_FLAG + r'(?:\s*或\s*' + _BR_FLAG + r')*)\s*時\s*[，：:]?\s*')
+_RE_BR_NONE = re.compile(r'沒有時\s*[，：:]?\s*')
+_RE_BR_DESIGN = re.compile(
+    r'DC|檢定|擲|[+＋−\-–]\s?\d|牌庫|聲量|公關點|開場|旗標|計數|選項|階段|副本|adult_scene|親密度|好感|關掉|篩選|標籤|體位|成人場景|歷練|C\$|退化|引擎|暫定|不出現|立起|[①-⑩]|footage|互補')
+
+
+def _split_top(s: str, sep: str) -> list[str]:
+    """依 sep 切，反引號、【】「」『』、（）裡面不切。"""
+    out: list[str] = []
+    cur: list[str] = []
+    depth = 0
+    tick = False
+    for ch in s:
+        if ch == '`':
+            tick = not tick
+        elif not tick:
+            if ch in '【「『（(':
+                depth += 1
+            elif ch in '】」』）)':
+                depth = max(0, depth - 1)
+            elif ch == sep and depth == 0:
+                out.append(''.join(cur))
+                cur = []
+                continue
+        cur.append(ch)
+    out.append(''.join(cur))
+    return out
+
+
+def _branch_text_ok(t: str) -> bool:
+    t = t.strip()
+    if len(re.sub(r'[\s，、。：；！？]', '', t)) < 2:
+        return False
+    return not (_RE_TICK_ANY.search(t) or '`' in t or _RE_SNAKE.search(t) or _RE_COMMENT.search(t) or _RE_BR_DESIGN.search(t))
+
+
+def _end_sentence(t: str) -> str:
+    t = t.strip()
+    return t if t[-1] in '。！？」』）' else t + '。'
+
+
+def split_branch_sentence(sent: str) -> tuple[str, list[dict]] | None:
+    """一句「有 `旗標` 時，…；有 `旗標` 或 `旗標` 時，…；沒有時，…」→ (句子前面不帶條件的敘事, [{requires, text}…])；形狀不對回 None（整句不動）。"""
+    s = sent.strip()
+    pos = None
+    for m in _RE_BR_HEAD.finditer(s):
+        if m.start() == 0 or s[m.start() - 1] in '。！？」':
+            pos = m.start()
+            break
+    if pos is None:
+        return None
+    lead, body = s[:pos], s[pos:]
+    if lead and (lead[-1] not in '。！？」' or not _branch_text_ok(lead)):
+        return None
+    out: list[dict] = []
+    prev_single: str | None = None
+    for part in _split_top(body, '；'):
+        part = part.strip()
+        if not part:
+            return None
+        m = _RE_BR_HEAD.match(part)
+        if m:
+            names = re.findall(r'`([a-z0-9_]+)`', m.group(2))
+            if m.group(1) == '有':
+                req = {'flags': names} if len(names) == 1 else {'flags_any': names}
+                prev_single = names[0] if len(names) == 1 else None
+            elif len(names) == 1:
+                req = {'flags_none': names}
+                prev_single = None
+            else:
+                return None   # 「沒有 a 或 b 時」：全沒有還是其中一個沒有，不猜
+            text = part[m.end():]
+        else:
+            n = _RE_BR_NONE.match(part)
+            if not n or prev_single is None:
+                return None
+            req = {'flags_none': [prev_single]}
+            prev_single = None
+            text = part[n.end():]
+        if not _branch_text_ok(text):
+            return None
+        out.append({'requires': req, 'text': _end_sentence(text)})
+    return lead, out
+
 
 def _design_kind(s: str) -> str | None:
     """這一段有沒有設計內容：回類別（comment／tick／snake），沒有回 None。"""
@@ -451,8 +539,9 @@ def _design_sentences(s: str) -> list[str]:
     return out
 
 
-def split_design_text(s: str) -> tuple[str, list[tuple[str, str]]]:
-    """一段任務文字 → (留給玩家的敘事, [(類別, 搬走的原文)…])。類別：table、comment、tick、snake。"""
+def split_design_text(s: str, branches: list | None = None) -> tuple[str, list[tuple[str, str]]]:
+    """一段任務文字 → (留給玩家的敘事, [(類別, 搬走的原文)…])。類別：table、comment、tick、snake、degrade。
+    branches 給了一個 list（0by）：形狀固定的「有 `旗標` 時，…」條件分支拆成 { requires, text } 加進去，不進搬走的清單；沒給時照舊整句搬走。"""
     if not isinstance(s, str) or not s:
         return s, []
     moved: list[tuple[str, str]] = []
@@ -482,6 +571,13 @@ def split_design_text(s: str) -> tuple[str, list[tuple[str, str]]]:
         if k is None:
             kept.append(sent)
             continue
+        if branches is not None:
+            br = split_branch_sentence(sent)
+            if br is not None:
+                if br[0]:
+                    kept.append(br[0])
+                branches.extend(br[1])
+                continue
         # 設計內容只在括號裡：括號搬走，句子的其餘留給玩家
         protected = _RE_TICK_ANY.sub(lambda mm: _protect(mm.group(0)), sent)
         bad = [g for g in _RE_PAREN.finditer(protected) if _design_kind(_restore(g.group(0)))]
@@ -526,6 +622,22 @@ def _node_text_slots(n: dict):
             yield ex, 'text', f'〔額外 {i + 1}〕'
 
 
+def _put_text_if(holder: dict, branches: list[dict]) -> None:
+    """條件分支寫進 holder 的 text_if（接在 text 後面；已經有就接在它後面）。"""
+    items = list(holder.get('text_if') or []) + branches
+    rebuilt: dict = {}
+    for k_, v_ in holder.items():
+        if k_ == 'text_if':
+            continue
+        rebuilt[k_] = v_
+        if k_ == 'text':
+            rebuilt['text_if'] = items
+    if 'text_if' not in rebuilt:
+        rebuilt['text_if'] = items
+    holder.clear()
+    holder.update(rebuilt)
+
+
 def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:
     for q in content.get('quest', []):
         for n in q.get('nodes', []):
@@ -534,21 +646,28 @@ def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: lis
                 old = holder.get(key)
                 if not isinstance(old, str) or not old:
                     continue
-                new, moved = split_design_text(old)
-                if not moved:
+                branches: list[dict] = []
+                # extra（隊友的反應）沒有 text_if 欄位：它的分支句照舊整句搬
+                new, moved = split_design_text(old, None if prefix.startswith('〔額外') else branches)
+                if not moved and not branches:
                     continue
-                parts.append((prefix + ' ' if prefix else '') + ' '.join(t for _, t in moved))
+                if moved:
+                    parts.append((prefix + ' ' if prefix else '') + ' '.join(t for _, t in moved))
                 emptied = not new
                 if emptied:
                     del holder[key]
                 else:
                     holder[key] = new
+                if branches:
+                    _put_text_if(holder, branches)
+                    stat.setdefault('quest', {}).setdefault('text_if：條件分支', 0)
+                    stat['quest']['text_if：條件分支'] += len(branches)
                 for cat, _t in moved:
                     stat.setdefault('quest', {}).setdefault(f'design_note：{cat}', 0)
                     stat['quest'][f'design_note：{cat}'] += 1
                 if records is not None:
                     records.append({'quest': q['id'], 'node': n['id'], 'slot': prefix or 'text', 'field': key, 'before': old, 'after': new,
-                                    'moved': [{'kind': c, 'text': t} for c, t in moved], 'emptied': emptied})
+                                    'moved': [{'kind': c, 'text': t} for c, t in moved], 'branches': branches, 'emptied': emptied})
             if parts:
                 n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + parts)
 

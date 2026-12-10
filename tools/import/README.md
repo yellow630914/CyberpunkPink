@@ -56,7 +56,7 @@ python3 -I tools/import/lib/coverage.py enemy
 ```
 tools/import/
   README.md
-  player_text.py        0at：build_all 合成總包時，玩家看得到的文字（技能、物品說明、敵人招牌、任務文字等）去掉設計書出處與開發註記；拿掉的字寫進 out/player_text.devnotes.json；0bl：任務點文字裡含反引號、snake_case 代號、評語、委託副本資料表的句子搬進任務點的 `design_note`（只給 AI 與編輯器看），逐筆記錄寫進 out/quest_split.json（test_player_text.py）
+  player_text.py        0at：build_all 合成總包時，玩家看得到的文字（技能、物品說明、敵人招牌、任務文字等）去掉設計書出處與開發註記；拿掉的字寫進 out/player_text.devnotes.json；0bl：任務點文字裡含反引號、snake_case 代號、評語、委託副本資料表的句子搬進任務點的 `design_note`（只給 AI 與編輯器看），逐筆記錄寫進 out/quest_split.json（test_player_text.py）；0by：形狀固定的「有 `旗標` 時，她說…」敘事分支（`split_branch_sentence`）不進 design_note，拆成 `{ requires, text }` 寫進任務點、選項、結果的 `text_if`（引擎在旗標成立時接在 `text` 後面給玩家讀，DATA 14.4）
   build_dicts.py        從設計書取字典骨架（合併式重跑，不蓋掉人補的 id）
   enemies.py            ENEMY_ROSTER → enemy（舊 tools/data_enemies_gen.py 的欄位對照搬到這裡）；網內類（蕾絲、程式、化身、有橋的人在網內）交 enemies_net.py
   enemies_net.py        網內類敵人的純解析（種類、顏色、數值修正、同步、構裝、AI、打敗；每個問題回 (類, 原文, 原因, hold)）（IMP-12）
