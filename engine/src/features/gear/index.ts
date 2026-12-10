@@ -48,6 +48,8 @@ export { ACCESSORY_SLOTS, CARRY_SLOTS, QUICK_BASE, QUICK_MAX, WEAR_SLOTS, gearOf
 export { armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, stockFacts, weaponOf } from './numbers'
 export { DEFAULT_GEAR_RULES, RULE_KIND as GEAR_RULE_KIND, gearRules } from './rules'
 export type { GearRules } from './rules'
+export { bareOf } from './bare'
+export type { BareView } from './bare'
 export { coveredSlots, exposureSpec, pieceLook, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 export type { SeenKind, SeenPiece, StyleInfo } from './look'
 export { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, overweight, weightPassives } from './weight'

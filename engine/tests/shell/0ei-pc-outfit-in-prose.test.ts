@@ -101,7 +101,9 @@ async function freeNarrate(g: G, fake: FakeProvider, text = '喝下試劑'): Pro
 }
 /** pc 描述讀一個人（場景層用的那一份）。 */
 const pcDesc = (g: G, id: string, adult = false) => g.k.prompts.desc.get('pc')!.read(g.state, id, { task: 'narrate', target: 'narrate', adult })
-const descWear = (g: G, id: string, adult = false): string | undefined => pcDesc(g, id, adult)?.fields.find(([f]) => f === 'wear')?.[1] as string | undefined
+const descWearFull = (g: G, id: string, adult = false): string | undefined => pcDesc(g, id, adult)?.fields.find(([f]) => f === 'wear')?.[1] as string | undefined
+// 0fz 起「現在穿著」後面可能接「；沒穿…」（沒穿的事實，見 0fz-naked-prose.test.ts）；0ei 的斷言只看前面穿著的那一串
+const descWear = (g: G, id: string, adult = false): string | undefined => descWearFull(g, id, adult)?.split('；')[0] || undefined
 
 // =================================================================================================================================
 describe('不變式 2957：寫正文的場景層 <person> 帶主角與夥伴看得到的穿著（「現在穿著」），跟著狀態變', () => {
@@ -151,18 +153,18 @@ describe('不變式 2957：寫正文的場景層 <person> 帶主角與夥伴看�
     expect(descWear(game, 'pc')).toBe('夾克・街（外套）、蕾絲內衣（內衣）、蕾絲內褲（內褲）')
   })
 
-  it('什麼都沒穿：沒有「現在穿著」這一行（不寫「沒穿」），外觀照舊；沒有外觀也沒有穿著時主角沒有 <person> 這一塊', async () => {
+  it('什麼都沒穿：「現在穿著」寫全裸（0fz；細節在 0fz-naked-prose.test.ts），外觀照舊；沒有外觀也沒有裝備功能時主角沒有 <person> 這一塊', async () => {
     const bare = rig({ fake: true })
     const lines = personOf(await freeNarrate(bare.game, bare.fake!), 'pc')!
     expect(lines[0]).toMatch(/^外觀：/)
-    expect(wearLine(lines)).toBeUndefined()
-    expect(lines.join('\n')).not.toContain('穿著')
-    const none = rig({ fake: true, look: null })
-    expect(personOf(await freeNarrate(none.game, none.fake!), 'pc')).toBeNull()
+    expect(wearLine(lines)).toBe('現在穿著：全裸，身上沒有穿任何衣物')
+    // 沒有外觀、也沒有裝備功能回答：沒有這一塊（沒有資料不等於沒穿）
+    const none = makeGame({ features: [characterFeature], content: [PACK], promptDefaults: PROMPT_DEFAULTS, pc: { ext: {} } as never, patch: { time: { day: 3, hour: 10, minute: 0 } } as never, fake: new FakeProvider() } as never)
+    expect(personOf(await freeNarrate(none.game as G, none.fake as FakeProvider), 'pc')).toBeNull()
     // 只有穿著、沒有外觀：那一塊只有穿著一行
     const onlyWear = rig({ fake: true, look: null })
-    wear(onlyWear.game, 'pc', 'sailor')
-    expect(personOf(await freeNarrate(onlyWear.game, onlyWear.fake!), 'pc')).toEqual(['現在穿著：男娘水手服上衣（上身）'])
+    wear(onlyWear.game, 'pc', 'sailor', 'pleats', 'loafers')
+    expect(personOf(await freeNarrate(onlyWear.game, onlyWear.fake!), 'pc')).toEqual(['現在穿著：男娘水手服上衣（上身）、櫻町百褶裙（下身）、樂福鞋（鞋）'])
   })
 
   it('飾品也算（頸）；夥伴有自己的一套（裝備功能用 npc 這一種回答）', () => {
@@ -213,9 +215,10 @@ describe('不變式 2958：穿著的字數上限、外觀讓位、成人的過�
     const lines = personOf(await freeNarrate(game, fake!), 'pc')!
     expect(lines).toHaveLength(2)
     expect(lines[1]).toBe(OUTFIT_LINE)
-    // 沒有穿著時外觀照舊放到 PERSON_LOOK_MAX
+    // 全裸（0fz）：「全裸」那一行也算在內，兩行合起來照樣在 PERSON_LOOK_MAX 以內
     const bare = rig({ look: long })
-    expect(Array.from(profileFor(bare.game.k, bare.game.state, 'pc').look!).length).toBe(PERSON_LOOK_MAX)
+    const b = profileFor(bare.game.k, bare.game.state, 'pc')
+    expect(Array.from(`外觀：${b.look}\n現在穿著：${b.wear}`).length).toBe(PERSON_LOOK_MAX)
   })
 
   it('內衣、內褲是穿著，不是成人的事實：看得到時一般路由、成人路由、關掉「身體的私密描寫」都照樣列；穿在裡面時都不列', () => {
@@ -260,7 +263,7 @@ describe('不變式 2958：穿著的字數上限、外觀讓位、成人的過�
 })
 
 // =================================================================================================================================
-describe('不變式 2959：寫正文的 system 一直有 wear 那一段（提示詞 0.3.19）；narrate 的配方帶 pc 的 wear；判定與算回報沒有', () => {
+describe('不變式 2959：寫正文的 system 一直有 wear 那一段（提示詞 0.3.19）；narrate 的配方帶 pc 的 wear；算回報沒有', () => {
   it('預設資料的版本是 0.3.19 以上；narrate.json 的 wear 段和程式的 WEAR_RULE 一字不差；程式宣告了這一段；配方的 pc 是 look、wear', () => {
     const [a, b, c] = PROMPT_DEFAULTS.version.split('.').map(Number) as [number, number, number]
     expect(a * 1_000_000 + b * 1_000 + c).toBeGreaterThanOrEqual(3_019)
@@ -281,14 +284,12 @@ describe('不變式 2959：寫正文的 system 一直有 wear 那一段（提示
     expect(a.system).not.toContain('男娘水手服上衣')
   })
 
-  it('判定與算回報的請求沒有「現在穿著」（判定的配方沒有 pc；要帶時改 judge.json 的 fields，見工作紀錄）', async () => {
+  it('算回報的請求沒有「現在穿著」（判定從 0.3.20 起帶，見 0fz-naked-prose.test.ts）', async () => {
     const { game, fake } = rig({ fake: true })
     wear(game, 'pc', ...OUTFIT)
     await freeNarrate(game, fake!)
-    expect(fake!.requestsFor('judge').length).toBeGreaterThan(0)
-    for (const task of ['judge', 'reward']) {
-      for (const req of fake!.requestsFor(task)) expect(req.messages.map((m) => m.content).join('\n'), task).not.toContain('現在穿著')
-    }
+    expect(fake!.requestsFor('reward').length).toBeGreaterThan(0)
+    for (const req of fake!.requestsFor('reward')) expect(req.messages.map((m) => m.content).join('\n')).not.toContain('現在穿著')
   })
 })
 

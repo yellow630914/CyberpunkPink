@@ -25,6 +25,7 @@ import type { ActorId, GameState, Kernel } from '../../core'
 import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord, seenWear } from '../../core'
 import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
+import { bareOf, gearFeature } from '../../features/gear'
 import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
@@ -59,6 +60,11 @@ export const PERSON_WEAR_MAX = 200
 /** 外觀與現在穿著兩欄在場景層的欄名（外殼內建的 pc 描述，promptData.ts；profileFor 算外觀讓出的位子用同一個名字）。 */
 export const PC_LOOK_FIELD = '外觀'
 export const PC_WEAR_FIELD = '現在穿著'
+/** 全裸時「現在穿著」的字（0fz）。 */
+export const WEAR_NAKED = '全裸，身上沒有穿任何衣物'
+/** 穿了一些時，看得到的地方沒穿的那一段的開頭（0fz）：「沒穿上衣、下裝、鞋」。 */
+export const WEAR_BARE_HEAD = '沒穿'
+const GEAR_FEATURE = gearFeature.id
 /** NPC 的描述每一段最多幾個字（暫定；和 npcs 的 DESC_TEXT_MAX 同一個數）。 */
 export const PERSON_DESC_MAX = 600
 /** 關係標籤的名字最多幾個字（暫定）。 */
@@ -93,22 +99,32 @@ function lookOf(k: Kernel, state: GameState, id: ActorId): unknown {
  * 主角或夥伴現在看得到的穿著給 AI 的一段（0ei；dev/adr/0108）：核心的 seenWear（掛點 image.subject 的 gear.* 事實，別人看不到的不算：被外套蓋住、穿在裡面的內衣褲等），
  * 一件一個「名字（格位）」（沒有格位只寫名字），用「、」接；照回答的順序（穿著格的順序，再接飾品格），整件整件地放到 PERSON_WEAR_MAX 字為止
  * （第一件就超過時截在上限）。adult：這一份請求走成人路由（標 adult 的事實照「身體的私密描寫」的開關；裝備的事實現在都不標，內衣、內褲兩個路由都算）。
- * 主角在網內（掛點 ai.net 回了地點）時是空字串：網內看到的是化身。什麼都沒穿、沒有人回答也是空字串（不寫「沒穿」：沒有資料不等於沒穿）。純讀。
+ * 主角在網內（掛點 ai.net 回了地點）時是空字串：網內看到的是化身。
+ * 沒穿的也是事實（0fz；dev/work/0fz-naked-prose.md）：只列穿著的話，全裸時整行是空的，AI 沒有東西可以照、就自己補衣服。裝備功能（bareOf）回答時，
+ * 全裸寫「全裸，身上沒有穿任何衣物」（只戴飾品時接在飾品後面、用「；」隔開）；穿了一些時，在穿著後面接「；沒穿上衣、下裝、鞋」（看得到的地方少了哪幾樣）；
+ * 穿齊了沒有這一段。這一段的字數先留下，穿著的件數放在剩下的字裡。
+ * 只有「知道這個人有沒有穿」才寫沒穿：主角一律算；夥伴要有自己的裝備紀錄（ext.gear；進名冊給的 kit 或玩家穿脫過）。
+ * 沒裝裝備功能、夥伴沒有裝備紀錄時，沒有人回答就是空字串（沒有資料不等於沒穿）。純讀。
  */
 export function wearFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: boolean } = {}): string {
   if (!Object.hasOwn(state.actors, id)) return ''
+  const actor = state.actors[id]!
   if (netFrameOf(k, state).places.length > 0) return ''
   const pieces = seenWear(k, state, { kind: id === state.pc ? 'player' : 'npc', id }, { adult: !!o.adult }).map((w) => (w.slot ? `${w.name}（${w.slot}）` : w.name))
+  const known = k.features.includes(GEAR_FEATURE) && (id === state.pc || isRecord(actor.ext.gear))
+  const view = known ? bareOf(k, state, id) : undefined
+  const note = !view ? '' : view.naked ? WEAR_NAKED : view.bare.length > 0 ? `${WEAR_BARE_HEAD}${view.bare.join('、')}` : ''
+  const room = PERSON_WEAR_MAX - (note ? Array.from(note).length + 1 : 0)
   let out = ''
   for (const p of pieces) {
     const next = out === '' ? p : `${out}、${p}`
-    if (Array.from(next).length > PERSON_WEAR_MAX) {
-      if (out === '') out = clip(p, PERSON_WEAR_MAX)
+    if (Array.from(next).length > room) {
+      if (out === '' && !note) out = clip(p, PERSON_WEAR_MAX)
       break
     }
     out = next
   }
-  return out
+  return out && note ? `${out}；${note}` : out || note
 }
 
 /** 場景層一欄一行「欄名：內容」的字數（scene.ts 的 lineOf 與 clipLines 照這樣算）。 */

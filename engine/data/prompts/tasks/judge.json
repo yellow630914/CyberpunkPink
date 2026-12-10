@@ -1,6 +1,6 @@
 {
   "task": "judge",
-  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）",
+  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）；0.3.20：recipe 的 person_desc 多 pc 的 wear（判定的理由與轉折看得到主角現在的穿著，全裸時是事實句，不再編出外套或袖口；待修 0fz，dev/work/0fz-naked-prose.md）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人，負責裁定玩家的一次自由行動會有什麼結果。你只交出一份判定。",
@@ -35,7 +35,7 @@
   "recipe": [
     { "kind": "place_desc", "count": [4, 0, 4], "chars": 500, "each": 150, "fields": { "district": ["summary"], "block": ["look"], "site": ["summary"], "facility_type": ["desc"], "net_region": ["look"] } },
     { "kind": "faction_desc", "count": [2, 0, 4], "chars": 300, "each": 150, "fields": { "faction": ["business"] } },
-    { "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "wants", "fears"] } },
+    { "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "pc": ["wear"], "npc": ["personality", "wants", "fears"] } },
     { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
     { "kind": "cast", "count": [6, 2, 10], "chars": 1200 },
     { "kind": "relations", "count": [4, 0, 8], "chars": 1200 },
