@@ -1,21 +1,21 @@
 # 0s 後期存檔：pleasure
 
-自動產生（tests/real-ai/late-save.test.ts；2026-12-10T03:49:27.222Z）。全部是繞過，見各筆 test.late_* 報告。
+自動產生（tests/real-ai/late-save.test.ts；2026-12-10T07:21:56.246Z）。全部是繞過，見各筆 test.late_* 報告。
 
 - 錢 +30000／+5000；rep 現在 80；sink +70；體悟 200
 - 派系好感 29 個各 +60
-- 親密度：63／63 人設成 80（抽查 npc_debbie_reed：80）
+- 親密度：63／63 人設成 80（抽查 npc_lian：80）
 - 旗標 67 個：org_done、wall_crossed、cp_mugi_trust、cp_jo_trust、cp_zero_trust、cp_cheng_trust、cp_penny_trust、cp_nana_trust、cp_amber_trust、cp_akari_trust、cp_mashiro_trust、cp_ray_trust……
 - 夜課技能 18／18
 
-## 能開的任務：推之前 2 條 → 推之後 105 條
+## 能開的任務：推之前 2 條 → 推之後 129 條
 
 - origin：1
 - path：7
 - fixer：14
 - partner：8
 - other：1
-- rogue：13
+- rogue：37
 - faction：29
 - bond：32
 
@@ -37,12 +37,8 @@
 - 1：要先完成『駕駛艙』
 - 1：「雷 × 奈奈：兩邊押注的第三邊」已經在進行中了。
 - 1：要先完成『授權晶片』
-- 1：要有「溺愛」的傾向
-- 1：要有「御姐」的傾向
-- 1：要有「妹系」的傾向
-- 1：要有「奪與被奪」的傾向
-- 1：要有「群與融合」的傾向
-- 1：要有「恩與債」的傾向
-- 1：要有「束縛」的傾向
-- 1：要有「痛」的傾向
-- 1：要有「服從」的傾向
+- 1：吉祥物要在 3 以上
+- 1：要在 3 點到 5 點之間
+- 1：要在 23 點到 24 點之間，或要在 0 點到 19 點之間
+- 1：要在 23 點到 24 點之間，或要在 0 點到 7 點之間
+- 1：黑泉的好感要在 40 以下
