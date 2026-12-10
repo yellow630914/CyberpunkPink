@@ -544,6 +544,8 @@
 
 **實作（M7-ai-wiring；dev/adr/0027 第一、三、七節；暫定）**：第 1 步是中間人的板子照模板生成的委託（含事件開的指名委託）。第 2 步 `commission_gen` 是 fixer 的讀表：介面打開簡報時問，AI 只寫標題、簡報、每一段的名字與一句說明；報酬、詞條、未知仍是程式生成。第 3 步：接案時把 AI 交的帶進 `accept`，fixer 照表再驗一次，不合格照模板接。第 4 步是 fixer 的散文槽 `commission_pitch`（`pitch` 模式），寫在 `fixer.accept` 那一份的正文。已接（fixer 的 `ai.ts`；M7-ai-wiring-a）：`AcceptOpts.gen` 驗過才用，標題、簡報、各段的名字換掉，各段的一句說明記在 `Job.stage_lines`；注入配方多一種資料 `commission`（手上進行中的委託）。
 
+**一件委託只有一個名字**（使用者 2026-12-10（0ew），待修 0f2；⚠ 待實作，工單 0ew-3）：驗過的標題同時寫回委託本身（`commission.name`），之後不再變；委託台的那一筆（`Job.title`）、委託頁、副本抬頭、日誌、結算讀到的都一樣。沒有 AI 標題（AI 關、沒寫、驗不過）時兩邊都用生成的「類型・地點」。地點另外一欄（`commission.place`，生成時的地點名），要寫地點的畫面讀它。規則見 [COMMISSIONS](../systems/COMMISSIONS.md) 第 9 節。
+
 **實作（M7-chains；dev/adr/0029）**：鏈 `commission_accept`（只有套用，算一樓）：第 4 步的散文槽是這一份唯一的正文（原本 narrated 另寫一次 `new`，接上路由之後不再寫兩次）。路由由 fixer 登記（dev/work/M7-chains-a.md，已接）。
 
 ### 3.18 委託副本的一個階段
@@ -562,6 +564,8 @@
 | 8 | 套用 | 套用 | 全部 | 副本的快照保留到副本結束，撤退與委託失敗時回退 |
 
 **副本結束**：程式結算（評價、報酬、歷練點、路線的後果、直播目標）→ 算關係 → 寫正文（`gig`，一場團的尾聲）→ 套用。
+
+**守衛的交代給正文**（使用者 2026-12-10（0ew）；⚠ 待實作，工單 0ew-2、0ew-3）：現實面開戰前的遭遇卡寫進日誌一則（是誰、為什麼在這裡、怎麼發現的、誰先手）；開戰時戰鬥的 origin 帶這一組守衛的名字與交代（委託資料的 `encounter_name`、`encounter_why`，沒寫是目標勢力的預設說法），戰鬥的正文（3.9 節）拿得到「為什麼是他們」。提示詞那一段照 [PROMPTS](../systems/PROMPTS.md) 現有的戰鬥正文補一行，不另開任務。
 
 **實作（M7-chains；dev/adr/0029；暫定）**：階段是鏈 `gig_stage`（寫正文）；副本結束（`commission.finish`、`commission.failed`）是 `gig_end`（算關係：輔助面去過的人，commission 回答 `relate.cast`，不含委託人；失敗的那一份副本已收掉，改讀失敗記號裡的輔助面紀錄；寫正文用 `gig` 模式）；階段之間的喘口氣走 `daily`（日常）。路由由 commission 登記（dev/work/M7-chains-a.md，已接）。
 

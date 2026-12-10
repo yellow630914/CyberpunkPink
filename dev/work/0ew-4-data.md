@@ -1,0 +1,92 @@
+# 0ew-4：委託副本大修・資料——視線的規則表、委託的新欄位、入口換到視線外、最後一段不寫遭遇、押金（0ev）、補巡邏、67 件重轉
+
+- 上層：0ew（設計稿 `dev/work/0ew-commission-overhaul.md` 3.10 節、7.1 節「資料與轉換器」、第九節「現有 67 個委託節點」；待修 0ev 併進來）
+- 交給：cpp-data
+- 目標：正式包的委託照新規則可以玩：每一段的入口不在守衛的視線裡（換不掉的註明）、目標是動手檢定的最後一段不寫遭遇、有兩個以上 `G` 的委託地圖都有巡邏路線、守衛有名字與交代（文件寫得出來的）、押金照設計稿 3.10 節。
+- 依賴：0ew-1 已提交（核心的視線、`explore_rule` 的預設、`engine/tests/pending/0ew-4-data.pack.test.ts`）。轉換器與文件可以和 0ew-2、0ew-3 同時改；**重新產生並提交 `engine/packs/base/pack.json` 排在 0ew-3 之後**（commission 的 `validate` 要先收 `encounter_name`、`encounter_why`、`place`）。改 `docs/content/LAYOUTS.md` 的話等 0ez 提交（0ez 可能在改那份）。
+- 規格出處（只讀這幾節）：
+  - [DATA](../../docs/systems/DATA.md) 9.3 節（`patrols`、資料檢查）、9.5 節（`encounter_name`、`encounter_why`、`explore_rule`）
+  - [COMMISSIONS](../../docs/systems/COMMISSIONS.md) 2.3 節（決定性的一步是動手的檢定時沒有主遭遇）、第 9 節（入口不挑在視線裡）、第 11 節
+  - [COMMISSION_MAPS](../../docs/content/COMMISSION_MAPS.md) 1.1 節（哪些格子擋視線）、1.5 節（入口、保全崗、目標要彼此走得到；入口不在視線裡）
+  - [SITES](../../docs/world/SITES.md) 12.5 節「守衛」「被看到」（視線的算法）
+  - 設計稿 3.10 節（押金）
+- 可以改的路徑：
+  - `engine/data/rules/explore_rules.json`（新）、`engine/data/index.ts`（加一行 import 與登記，照 `commission_rules.json` 的寫法）
+  - `engine/data/schemas/explore_rule.json`（新）、`engine/data/schemas/index.ts` 的 `FIELD_TABLES`、`engine/data/schemas/commission.json`（加 `encounter_name`、`encounter_why`、`place`）
+  - `tools/import/lib/q_embed.py`、`tools/import/maps.py`（只在補巡邏要動解析時）
+  - `docs/content/COMMISSION_MAPS.md` 的版面（只加 **巡邏** 那一行；不改 1.5 節的規則表，那是 0ew-0 改的）
+  - `docs/content/QUESTS.md` 的 `fx_lian` 任務點 1a 本文（押金的來源；其他任務線寫得出守衛交代的也可以補一句）
+  - `engine/packs/base/pack.json`（只用 `python3 tools/import/build_all.py` 重新產生，不手改）
+  - `engine/tests/data/`：把 `engine/tests/pending/0ew-4-data.pack.test.ts` 搬過來
+- 可以用的介面：
+  - 核心的視線（0ew-1）：`engine/src/core/grid/sight.ts` 的 `sees`、`guardSight`；測試用它判斷，轉換器在 Python 照同一個算法寫一份（下面第 3 節）
+  - `npm run check-pack -- engine/packs/base/pack.json`（最後一關）
+- 不可以做的事：
+  - 不改引擎的程式（`engine/src/**`）、不改 `ui/`。
+  - 不手改 `pack.json`。
+  - 不加審核（最高準則）：這是格式與可玩性的整理，玩家匯入的圖照收。
+  - 不 commit、不 stash。
+
+## 一、要做的事
+
+### 1. 規則表與欄位表
+
+- `engine/data/rules/explore_rules.json`：`[{ "id": "default", "sight_post": 3, "sight_patrol": 2, "sight_dark": 1 }]`（DATA 9.5 節；格式照同資料夾其他規則表）。
+- `engine/data/schemas/explore_rule.json`：欄位表（`x-cpp.category: "rules"`；格式照 `engine/schemas/README.md`），範圍照 DATA 9.5 節。
+- `engine/data/schemas/commission.json`：`stages[].faces.meat` 加 `encounter_name`、`encounter_why`（選填字串）；最外層加 `place`（選填字串）。和 `validate` 對不上時 `engine/tests/data/schemas.test.ts` 會紅（`validate` 由 0ew-2、0ew-3 改）。
+
+### 2. 轉換器 `tools/import/lib/q_embed.py`（任務線內嵌的委託）
+
+在現在建 `branches` 與 `encounter` 的那一段（第 600 行附近）改：
+
+1. **入口挑不在視線裡的**：這一段的守衛是崗位（`face.post` 或第一個 `G`）與帶巡邏路線的 `G`（照 0ew-3 的分站：崗位一人、另一個帶 `patrols` 的 `G` 一人）。每個入口 `E` 算進圖那一格有沒有被看到（第 3 節的算法；崗位用 3 格、巡邏起點用 2 格）。強攻先挑沒被看到的；潛行、交涉各自挑沒被看到的、和強攻不同的入口（入口不夠時可以共用）。全部都被看到時照舊用第一個，並記一筆 approx：「第 N 階段 <圖> 的入口都在守衛的視線裡（換不掉）」。
+2. **預設不只強攻一條**：文件沒寫分支時，入口有兩個以上就加潛行；三個以上再加交涉（入口照上一條挑）。文件寫了的照文件。
+3. **守衛的名字與交代**：任務線的文件寫得出「這一組人是誰、為什麼在這裡」的（例：押金「欠租人找來的兩個打手」「欠租的人找了街上的打手看門」），寫 `encounter_name`、`encounter_why`；抽不到不寫（引擎用勢力的預設）。抽法寫成規則（例：文件的「遭遇：」那一行後面的括號、或「守衛：」那一行），不要逐件手填；抽不到的記在報告的件數裡。
+4. **最後一段是動手的檢定**（`final and dec.kind == 'check'`）：不寫 `encounter`（記一筆 approx「決定性的一步是動手的檢定，不放遭遇（0ew）」）。
+
+### 3. 視線的算法（Python 那一份，和核心一樣）
+
+- 同一個區塊（`zones`）才看得到；Chebyshev 距離（x、y 差取大的）≤ 距離。
+- 兩格之間畫 Bresenham 直線（不含兩端），中間每一格都不擋視線才算通；從兩頭各畫一次，任何一條通就算看得到（照 `engine/src/core/grid/sight.ts`，0ew-1 搬過去之前在 `engine/src/features/explore/sight.ts`）。
+- 擋視線的格子照 COMMISSION_MAPS 1.1 節：牆、門（開著的也擋）、上鎖的門、通風口、掩體的擺設 `O`、人群 `*`；半掩體 `o`、窗、水不擋。以引擎的 `traitsAt().see` 為準：拿不準時寫一個小腳本用引擎算一次對照（腳本不進 repo）。
+- 驗收測試（0ew-1 寫的 pack 測試）用的是引擎的核心算法；Python 那一份算出來不一樣就以測試為準修 Python。
+
+### 4. 押金（`fx_lian_c_1a`；設計稿 3.10 節）
+
+| 段 | 改成 |
+|---|---|
+| 1 找到人 | 強攻（正門 E3，被巡邏的看到才開打）、潛行（後門 E2）、交涉（正門 E3，說是來收帳的）；★ 在遭遇點 ①；守衛「欠租人找來的兩個打手」，一個站在主管室門口、一個在接待區巡邏 |
+| 2 上門 | 現實（同上三條路）或內海；★ 在主管室的辦公桌（T2）；第 1 段輔助拿到「門禁密碼」的話主管室的門是開的 |
+| 3 收走 | 沒有主遭遇；★ 在牆上的保險櫃（T1），站上去威嚇一次；主管室的門鎖著時照一般的門鎖開 |
+
+- 守衛的交代：「欠租的人找了街上的打手看門」。
+- 改來源（`docs/content/QUESTS.md` 的 `fx_lian` 任務點 1a 本文）讓轉換器照一般規則產生；一般規則寫不出來的才在 `q_embed.py` 加這一件的說明（註明是 0ev／0ew）。
+- 「接待區巡邏」要 `map_office_small` 那一頁有巡邏路線（第 5 節）。
+- 引擎現有的寫法表達不出來的（例：第 2 段的內海面要哪一種子網、「門禁密碼」要用哪一種連動），用最接近的現有寫法並在回報列出，不改引擎。
+
+### 5. 補巡邏（`docs/content/COMMISSION_MAPS.md` 的版面）
+
+- 現在 52 頁裡只有 6 頁有巡邏路線。每一頁有兩個以上 `G` 的，給**不是第一個 `G`** 的那一個加一條巡邏（**巡邏** 那一行，格式照已經有的 6 頁；路線走 2～3 個區塊、繞回原位、不經過入口那一格）。只有一個 `G` 的頁不加。
+- 加完跑 `python3 tools/import/maps.py`（或 `build_all.py`）確認解析得出 `patrols`；DATA 9.3 節的資料檢查（巡邏的路線走得通）不能有新的錯。
+- `docs/content/LAYOUTS.md` 的正式版面（DRAW-1）有委託用的頁也照這條；那份等 0ez 提交後再改。
+
+### 6. 重轉與檢查
+
+- `python3 tools/import/build_all.py` 重新產生正式包（全部 67 件委託會一起重轉）。
+- `npm run check-pack -- --mode base engine/packs/base/pack.json`（在 `engine/` 跑）：0 個錯誤。新的載入警告（入口在視線裡、最後一段寫了遭遇）逐條看：換得掉的換掉，換不掉的和第 2 節的 approx 對得上。
+- 統計寫進回報：入口在視線裡的組數（改之前 23 組，站崗 3 格）、換掉幾組、換不掉的清單；最後一段是動手檢定而拿掉遭遇的件數（設計稿說 4 件）；加了巡邏的頁數；抽到守衛交代的件數。
+
+## 二、驗收條件
+
+- `engine/tests/pending/0ew-4-data.pack.test.ts` 全過（換不掉的入口在測試的已知清單裡，清單和 approx 一致），搬到 `engine/tests/data/`。
+- `engine/tests/data/schemas.test.ts` 綠（欄位表和 `validate` 一致；`validate` 要等 0ew-2、0ew-3）。
+- check-pack 0 個錯誤；`python3 tools/docs/check.py` 0 個問題。
+
+## 三、不變式（待編號）
+
+- (待編號) 委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（正式包；換不掉的列在已知清單並在資料裡註明）。
+- (待編號) 目標是動手檢定的最後一段，資料不寫主遭遇（正式包）。
+
+## 四、完成時回報
+
+改了哪些檔、第 6 節的統計、押金每一段的實際資料、引擎寫不出來而用近似的地方、check-pack 與測試的結果。
