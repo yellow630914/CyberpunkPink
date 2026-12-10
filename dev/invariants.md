@@ -4412,3 +4412,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2937 | **寫正文的報告的 `net` 在跨界時帶 `edge`**（`enter`／`leave`；草稿接著開新活動時不標 leave）；整段在網內沒有 `edge` | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
 | 2938 | **寫正文的 system 最後一直有 `NET_WRAP_RULE`**（接在 `<covered>` 那句前面）；execution 不再提 `layer` | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
 | 2939 | **報告整段在網內而模型沒寫 `<net>` 時，存檔前由引擎包起來**（每段〔網〕，停用內建正則時是成對的 `<net>…</net>`）；沒關的 `<net>` 補成成對；跨界或不在網內時不補 | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2940 | **建角時主角有甲板，出身建議組合（`origin.suggested.gear`）裡的構裝與快駭程式照建議的順序裝進槽**（槽滿為止，和 `installBlock` 同一條規則）；玩家自己加選的留背包；沒有甲板不動。有甲板的四個出身建議組合各帶兩把武器構裝；第一週 ④a 中間人帶潛借兩把武器 | 測試 session N3；使用者 2026-12-10 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts、engine/tests/features/0dn-week1-escort-dive.test.ts |
+| 2941 | **構裝破損的句子不把名字包兩層括號**（`constructLabel`） | 0e0 順查 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts |

@@ -2,7 +2,7 @@
 //
 // 掛點 creation.step 的 gear（第 9 步，features/creation 宣告；這裡只認名字與格式，不 import）：回答 picks 裡的構裝（內容種類 construct）、SKIN（skin）與快駭程式（quickhack，有人定義那個種類才收）。
 //   規則：等級不超過 gear_grade_max；類別 construct（快駭程式算構裝）、skin 要在 gear_kinds 裡；出身（與企業出身選的那一家）要對得上 available；
-//   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1；數量是 1 以上的整數。提交時放進背包（裝不裝進甲板的槽由玩家在遊戲裡整理）。
+//   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1；數量是 1 以上的整數。提交時放進背包；主角開局有甲板的話，這份報告送出之前由 start.ts 把它們裝進槽（0e0）。
 // 出身的 kit_free 裡的構裝與 SKIN 也由這裡給（不花點數；認不得的 id 留給別人）；白給的第一套 SKIN 開局穿上（寫 actor.ext.deck.skin；FIX-ui-3 0aa）。
 // 甲板本身是腦部的義體，由 features/cyberware 回答。
 

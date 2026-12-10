@@ -85,7 +85,7 @@ class WeekOneFour(unittest.TestCase):
         n = node('org_week1', '4a')
         self.assertEqual(n['kind'], 'netfight')
         self.assertEqual(n['requires'], {'flags': ['org_week1_pick_net']})
-        self.assertEqual(n['netfight']['escort'], {'by': '$pc.fixer_npc', 'grade': 1, 'firewall': 10, 'constructs': ['cs_starter_pistol_1', 'cs_support_window_1']})
+        self.assertEqual(n['netfight']['escort'], {'by': '$pc.fixer_npc', 'grade': 1, 'firewall': 10, 'constructs': ['cs_starter_pistol_1', 'cs_support_hotline_1']})
         self.assertEqual([f['en'] for f in n['netfight']['foes']], ['en_lace_white_lamp', 'en_lace_pink_maid'])
         self.assertEqual(n['success'], {'set_flags': ['org_week1_net'], 'xp': 5})
 

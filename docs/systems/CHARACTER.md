@@ -277,6 +277,7 @@
 - 每個出身另外有「**板子**」`tool_board` 與「**預設化身**」`skin_default_avatar`（5.4 節白給的那兩樣），再加一兩件合身分的小東西（價錢都在 C$150 以下，沒有武器）。
 - **普通彈藥不給**：照 [ITEMS](../gear/ITEMS.md) 5.1 節，普通彈藥不計數，5.4 節已改成一致（總指揮 2026-12-06）。
 - **開局就穿著**（FIX-wear；dev/adr/0077）：建角提交時，白給的日常服裝自動穿在它佔的穿著格上（一開場有衣服穿，不是 10 格全空）；這次用點數選的衣服、護甲、襪與武器也直接穿上、帶上，同一格以後放的為準（選的企業套裝換掉白給的上衣與下裝，連身類佔的格一起換）。重甲不和外套一起穿，會變成重甲加外套的那一件留在背包。其餘（工具、消耗品、飾品）在背包，由玩家整理。
+- **開局就裝著構裝**（0e0；暫定，使用者 2026-12-10 裁決「只裝建議的」）：主角開局有甲板（腦部的入門甲板等）時，**出身建議組合（`suggested.gear`）裡**的構裝與快駭程式，照建議的順序裝進甲板的槽，槽滿為止，裝不下的留在背包（規則同遊戲裡自己裝，[CYBERSPACE](CYBERSPACE.md) 4.2 節）；玩家自己加選的構裝一律放背包，不自動裝；沒有甲板的出身不動。建議組合有甲板的出身（蜂巢、舊港、櫻町、地下層）都帶**兩把**武器構裝（第一把壞了可以換另一把，CYBERSPACE 6.5 節的破損）；歡場、企業、流浪沒有甲板，不在建議組合裡放構裝（放了也裝不上），第一場內海戰鬥靠中間人帶潛借的兩把武器構裝。
 - **開局送的床**（使用者 2026-12-09）：每個出身開局家裡主室已經擺好一張床，不在 `kit_free`、不在背包，欄位與七個出身的床見 2.3 節「開局的家具」（`start_furniture`；dev/adr/0083）。
 - **白給只收物品與 SKIN**（FIX-wear 0f）：`kit_free` 的 id 要是物品（item）或 SKIN（skin）；構裝、設計圖、義體不能寫在白給裡（要給就走建議組合）。世界包檢查（check-pack、世界編輯器）會擋。預設化身 `skin_default_avatar` 是 SKIN，放進 SKIN 收藏（內海分頁的 SKIN 列，引擎的 `deckView.skins`），**介面的背包不列它**。**開局就穿著預設化身**（建角提交時寫進 `actor.ext.deck.skin`；FIX-ui-3 0aa）；選的飾品（戒指、耳環）不自動戴。
 
@@ -296,13 +297,13 @@
 
 | 出身 | `suggested.gear` | `suggested.bridge`（暫定） | 5.4 節的武器、護甲指到哪一張（IMP-43 定的 id） |
 |---|---|---|---|
-| 蜂巢 | `cs_support_hotline_1`、`it_medgel_1` ×2、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | I 級手槍＝通用手槍框 初版（同人）；I 級輕護甲＝防彈衣 M1（星旗，I 級裡唯一帶基礎護甲 1 的；重量級是中，沒有 I 級「輕」的）；I 級入門甲板＝入門甲板-100（織女） |
+| 蜂巢 | `cs_support_hotline_1`、`cs_starter_pistol_1`、`it_medgel_1` ×2、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | I 級手槍＝通用手槍框 初版（同人）；I 級輕護甲＝防彈衣 M1（星旗，I 級裡唯一帶基礎護甲 1 的；重量級是中，沒有 I 級「輕」的）；I 級入門甲板＝入門甲板-100（織女） |
 | 企業 | `it_medgel_1`、`wpn_generic_pistol_frame_200`、`arm_corp_suit_2` | — | 那家企業的 II 級手槍＝通用手槍框-200（織女；企業套裝-200 也是織女的牌子，「那家企業」取織女）；企業套裝＝企業套裝-200 |
 | 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1`、`wpn_pump_shotgun_alley` | — | II 級霰彈槍的框＝泵動霰彈槍・巷（無牌；總包沒有同人的霰彈槍框，取最接近的無牌 II 級） |
 | 歡場 | `wear_champagne_sequin_gown`、`it_pheromone_smoke_peach_1`、`wpn_generic_pistol_frame_v1`、`wpn_shock_whip_200` | — | I 級手槍＝通用手槍框 初版；電擊器＝電擊鞭-200（織女 II 級，近戰格）。原先選的晚安・微糖是伊甸園的牌子，伊甸園的貨只有選伊甸園的企業出身買得到（IMP-45），歡場選不到，改選織女（全出身買得到）的電擊鞭 |
-| 舊港 | `it_script_backfill_1`、`it_coolant_1`、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | 同蜂巢：I 級手槍、I 級輕護甲、I 級入門甲板 |
-| 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_net_cable_1`、`wpn_willow_saber_novice`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | 摺疊刀＝柳葉刀・入門作（胭脂堂的師傅 I 級刃，總包沒有摺疊刀，取 I 級最便宜的刀） |
-| 地下層 | `cs_support_hotline_1`、`cs_heat_shroud_1`、`it_script_eraser_1`、`wpn_generic_pistol_frame_v1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | I 級手槍；I 級入門甲板 |
+| 舊港 | `cs_support_hotline_1`、`cs_starter_pistol_1`、`it_script_backfill_1`、`it_coolant_1`、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | 同蜂巢：I 級手槍、I 級輕護甲、I 級入門甲板；構裝「客服專線」I 是 0e0 補的（暫定）：有甲板卻沒有任何武器構裝，第一週 ④a 的內海戰鬥就沒有攻擊可用 |
+| 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_starter_pistol_1`、`cs_net_cable_1`、`wpn_willow_saber_novice`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | 摺疊刀＝柳葉刀・入門作（胭脂堂的師傅 I 級刃，總包沒有摺疊刀，取 I 級最便宜的刀） |
+| 地下層 | `cs_support_hotline_1`、`cs_starter_pistol_1`、`cs_heat_shroud_1`、`it_script_eraser_1`、`wpn_generic_pistol_frame_v1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | I 級手槍；I 級入門甲板 |
 
 - 「一套 II 級服裝」：車族的防砂外套 `wear_longhaul_sand_cloak`、歡場的香檳亮片晚禮服 `wear_champagne_sequin_gown`、櫻町的浴衣 `wear_scarlet_night_festival_yukata` 在 ITEMS 7.1 節是現成的物品（都不是成人向），直接用；企業套裝在 ITEMS 是設計圖（3.3 節）。
 - **入門甲板**（IMP-45）：5.4 節蜂巢、舊港、櫻町、地下層的「I 級入門甲板」是 `cyb_starter_deck_100`，補在清單最後（甲板設計圖現在有 `deck` 欄：構裝槽、防火牆、散熱，建角目錄把它列在甲板）。甲板要接在橋上，建議組合沒有橋的話引擎會把甲板裁掉，所以這四個出身的建議多寫一座橋：`suggested.bridge` ＝ 蜂巢通用型-100（`cyb_hive_generic_100`，ITEMS 3.1 節「起始的橋」，I 級；暫定，設計書的 5.4 節沒有寫建議的橋）。
@@ -746,13 +747,13 @@
 
   | 出身 | 建議（合計 12 點） |
   |---|---|
-  | 蜂巢 | I 級手槍、I 級輕護甲、I 級入門甲板、構裝「客服專線」I、急救凝膠 I ×2 |
+  | 蜂巢 | I 級手槍、I 級輕護甲、I 級入門甲板、構裝「客服專線」I、構裝「入門手槍」I（0e0 補，暫定）、急救凝膠 I ×2 |
   | 企業 | 那家企業的 II 級手槍、企業套裝（II 級服裝）、急救凝膠 I |
   | 車族 | II 級霰彈槍的框（同人）、荒地的防砂外套、I 級機械工具組 |
   | 歡場 | I 級手槍、電擊器、一套歡場的 II 級服裝、香水型的費洛蒙霧 I |
-  | 舊港 | I 級手槍、I 級輕護甲、I 級入門甲板、腳本「回填包」I、冷卻劑 I |
-  | 櫻町 | 摺疊刀、一套櫻町系的 II 級服裝、I 級入門甲板、構裝「網線」I |
-  | 地下層 | I 級入門甲板、構裝「客服專線」I、構裝「散熱罩」I、腳本「本子橡皮擦」I、I 級手槍 |
+  | 舊港 | I 級手槍、I 級輕護甲、I 級入門甲板、構裝「客服專線」I（0e0 補，暫定）、構裝「入門手槍」I（0e0 補，暫定）、腳本「回填包」I、冷卻劑 I |
+  | 櫻町 | 摺疊刀、一套櫻町系的 II 級服裝、I 級入門甲板、構裝「入門手槍」I（0e0 補，暫定）、構裝「網線」I |
+  | 地下層 | I 級入門甲板、構裝「客服專線」I、構裝「入門手槍」I（0e0 補，暫定）、構裝「散熱罩」I、腳本「本子橡皮擦」I、I 級手槍 |
 
   建議組合匯入時照 ITEMS 的實際條目與價錢對一次，超過 12 點的拿掉最後一件。對好的 id 與白給的東西在 2.2 節（IMP-41）。
 

@@ -8,7 +8,7 @@
 //   衍生數值 deck_grade、deck_slots、deck_firewall、deck_slots_reserved（基本 0，招牌能力的專屬構裝佔槽，別的功能加 provider）、net_guard、ram_regen（基本 2）；
 //         ram_max 與 ram_regen 加甲板的 ram。沒有甲板時前四個是 0（deckOf 說沒有、槽數 0）
 //   戰鬥   loadout（內海：武器構裝變成武器、腳本當快取格）、unit.ready（兩個戰場：unit.ext.deck；沒有甲板的人沒有 RAM）、modifier（被動工具的 mods）、onEnd（用掉的腳本）
-//   掛點   creation.step（features/creation 宣告）：建角第 9 步的構裝、SKIN、快駭程式與出身白給的那幾類（creation.ts）
+//   掛點   creation.step（features/creation 宣告）：建角第 9 步的構裝、SKIN、快駭程式與出身白給的那幾類（creation.ts）；report.before：建角那一份報告給的構裝直接裝進槽（0e0，start.ts）
 //   效果   deck_rental（只有內建的來源能給）
 //   狀態   actor.ext.deck：{ uid?, rental?: { deck }, slots: string[], skin?, scripts: [{ item, qty }], wrecked?: string[] }（只經由報告裡的 actor.ext 變更寫）
 // M7-netrun-ext 第一節「帶潛」（lend.ts）：有甲板的人把自己甲板上裝著的幾件構裝借給沒有甲板的隊友（actor.ext.deck.lend = { to, ids }；規則表 carry_slots，暫定 2 槽；報告 deck.lend）。
@@ -32,6 +32,7 @@ import { AVATAR_ACTION, avatarBody, avatarFieldProblems, migrateAvatarParts } fr
 import { constructFactoryFieldProblems, constructShopFieldProblems, installBody } from './body'
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
+import { startSlots } from './start'
 import { installEffects } from './effects'
 import { installEscort } from './escort'
 import { installKinds } from './kinds'
@@ -81,6 +82,8 @@ export const deckFeature: Feature = {
     k.hooks.on('image.subject', 'deck', ({ state, subject }) => answerSubject(state, subject))
     // 建角的第 9 步（M4-creation-body）：構裝、SKIN、快駭程式（掛點 creation.step 由 features/creation 宣告，這裡只認名字）
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('creation.step', OWNER, ((p: Parameters<typeof answerCreation>[1]) => answerCreation(k, p)) as never)
+    // 0e0：開局給的構裝直接裝進甲板的槽（建角那一份報告送出之前；start.ts）
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => startSlots(k, state, draft))
   },
 
   // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下
