@@ -1,6 +1,6 @@
 # 0s 後期存檔：pleasure
 
-自動產生（tests/real-ai/late-save.test.ts；2026-12-10T02:06:33.503Z）。全部是繞過，見各筆 test.late_* 報告。
+自動產生（tests/real-ai/late-save.test.ts；2026-12-10T02:24:15.178Z）。全部是繞過，見各筆 test.late_* 報告。
 
 - 錢 +30000／+5000；rep 現在 80；sink +70；體悟 200
 - 派系好感 29 個各 +60

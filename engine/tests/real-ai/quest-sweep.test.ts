@@ -200,6 +200,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             let waited = 0
             for (let j = 0; j < 4; j++) {
               const win = windowView(g.k, g.state)
+              if (process.env.QS_LOGTEXT && win && j === 0) path.push(`《${win.text.replace(/\n/g, ' ')}》`)
               if (!win) break
               if (win.step === 'wait') { path.push(...(await clearAll())); if (windowView(g.k, g.state)?.step === 'wait') { path.push(stuck(q.id, `視窗等著（${node.title}）`)); break } continue }
               const opts = win.options.filter((o) => !o.locked)

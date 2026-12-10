@@ -1,6 +1,6 @@
 # 0s 後期存檔：hive
 
-自動產生（tests/real-ai/late-save.test.ts；2026-12-10T02:06:35.240Z）。全部是繞過，見各筆 test.late_* 報告。
+自動產生（tests/real-ai/late-save.test.ts；2026-12-10T02:24:16.762Z）。全部是繞過，見各筆 test.late_* 報告。
 
 - 錢 +30000／+5000；rep 現在 80；sink +70；體悟 200
 - 派系好感 29 個各 +60

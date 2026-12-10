@@ -57,7 +57,9 @@ describe.skipIf(!HAS_KEY)('0s 後期存檔', () => {
         const r = q.start?.requires ?? {}
         for (const f of (r.flags as string[] | undefined) ?? []) if (/_end_|_done$|_trust$/.test(f)) flags.add(f)
         const any = (r.flags_any as string[] | undefined) ?? []
-        if (any[0]) flags.add(any[0])
+        // LATE_FLAGS_ALL：flags_any 的每一種都設（驗「兩個都成立時依序都出現」用）；預設只設第一種
+        if (process.env.LATE_FLAGS_ALL) for (const f of any) flags.add(f)
+        else if (any[0]) flags.add(any[0])
       }
       g.commit(sys('test.late_flags', [...flags].map((f) => ({ op: 'flag', key: `story:${f}`, value: true })), `（繞過）${flags.size} 個旗標（出身線完成、越過牆、夥伴線結局）。`) as never)
       log.push(`旗標 ${flags.size} 個：${[...flags].slice(0, 12).join('、')}${flags.size > 12 ? '……' : ''}`)
@@ -80,8 +82,8 @@ describe.skipIf(!HAS_KEY)('0s 後期存檔', () => {
       for (const q of quests) { const why = startBlock(g.k, g.state, q.id); if (why) blocked[why.slice(0, 40)] = (blocked[why.slice(0, 40)] ?? 0) + 1 }
 
       mkdirSync(SAVE_DIR, { recursive: true })
-      writeFileSync(`${SAVE_DIR}late-${origin}.json`, g.save('manual', new Date().toISOString(), `0s 後期存檔 ${origin}`))
-      writeFileSync(`${SAVE_DIR}late-${origin}.md`, [
+      writeFileSync(`${SAVE_DIR}late-${origin}${process.env.LATE_TAG ?? ''}.json`, g.save('manual', new Date().toISOString(), `0s 後期存檔 ${origin}`))
+      writeFileSync(`${SAVE_DIR}late-${origin}${process.env.LATE_TAG ?? ''}.md`, [
         `# 0s 後期存檔：${origin}`, '', `自動產生（tests/real-ai/late-save.test.ts；${new Date().toISOString()}）。全部是繞過，見各筆 test.late_* 報告。`, '',
         ...log.map((x) => `- ${x}`), '',
         `## 能開的任務：推之前 ${before.length} 條 → 推之後 ${after.length} 條`, '',
