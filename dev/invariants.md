@@ -4274,3 +4274,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2878 | **一次提交之後的狀態，等於提交前的狀態依序 applyReport 回傳的每一份報告**；`time.passed` 拿到的 `before` 是那一份開始之前的狀態，之後不會被改到 | ADR 0089；ADR 0027 | `tests/core/0cc-move-lag-3.test.ts` |
 | 2879 | **`gridView`、`nearbyPeople`、`counterOf` 傳入同一份狀態的 `gridPeople` 與不傳的結果一樣**；嚴格模式下傳入別份狀態的丟錯 | ADR 0089 | `tests/features/0cc-move-lag-3.test.ts` |
 | 2880 | **`k.passives.reuse` 包起來與不包的結果一樣**（每個人的屬性、衍生數值、超重、被動效果） | ADR 0089 | `tests/features/0cc-move-lag-3.test.ts` |
+
+## 0co（阿蓮線進店才開頭、門口略過隔天再問、桃桃七號全天顧店；dev/work/0co-origin-followups.md；不變式 2881）
+
+測試在 `engine/tests/features/0co-origin-followups.test.ts`。
+
+| 2881 | **開新局任務簿是空的（阿蓮線 `fx_lian` 改成第一次走上阿蓮雜貨才開頭）**；出身線門口選「現在不管」後同一個遊戲日不再問、隔天第一次出門再問（日曆日，午夜換日）；桃子屋蜂巢店全天營業，每個時段顧店的都是桃桃七號本人（`post: host`） | 使用者 2026-12-10；DATA 14.3／14.10；NPCS 14.2 | `tests/features/0co-origin-followups.test.ts` |

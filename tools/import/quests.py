@@ -205,8 +205,9 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
                 probs.append(prob('field-mismatch', text, '開頭是 board，但括號裡沒有「牆報：…」那一行字'))
             else:
                 start['text'] = board_text
-    if kind == 'door':
-        # 0cg：走出家門才開頭。開頭那一幕的字（start.text）寫在線的「**開頭的相遇**」欄；沒寫就沒有這個欄位（引擎用線的 summary）
+    if kind in ('door', 'block'):
+        # 0cg：走出家門才開頭（door）。開頭那一幕的字（start.text）寫在線的「**開頭的相遇**」欄；沒寫就沒有這個欄位（引擎用線的 summary）
+        # 0co：block 開頭（阿蓮線：第一次走進阿蓮雜貨）也讀同一欄；沒有這一欄的 block 線照舊不寫 text
         door_text = getattr(cx, 'door_text', '') or ''
         if door_text:
             start['text'] = door_text

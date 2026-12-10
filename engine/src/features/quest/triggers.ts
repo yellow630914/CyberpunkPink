@@ -5,7 +5,7 @@
 // | auto  | report.after：建角完成那一份（action creation.commit）與報告的時間跨過 08:00（dailyCrossings；一次跨好幾天只檢查一次，看現在的狀態）各檢查一次，條件成立的線開頭（via: 'auto'；有 start.notice 報告帶一句） |
 // | npc   | 回答掛點 npcs.topics：這個人的線 → { id: 'quest:<線>', label: '談那件事', act: 'quest.talk' }（條件不成立灰掉帶原因）；入口 talkQuest：開頭，第一個開著的任務點在這個人身上時一併開那一點的視窗（launch 活動 quest） |
 // | block | report.after：這一份報告把人帶進那個街區（設施）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（state.ext.quest.intro；活動 quest 進行中）；答 acceptIntro（接下來）開頭，答 skipIntro（現在不管）記 skipped[線] |
-// | door  | report.after：這一份報告是出門（action home.exit；0cg）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（和 block 同一個 intro 流程；開頭的字 start.text，沒寫用線的 summary）；答「接下來」開頭（via: 'door'）、「現在不管」記 skipped、下次出門再問。待在家裡（休息、整理背包）不發這份報告，所以不彈 |
+// | door  | report.after：這一份報告是出門（action home.exit；0cg）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（和 block 同一個 intro 流程；開頭的字 start.text，沒寫用線的 summary）；答「接下來」開頭（via: 'door'）、「現在不管」記 skipped（0co：當天不再問，隔天第一次出門才再問；遊戲時間的日）。待在家裡（休息、整理背包）不發這份報告，所以不彈 |
 // | event | 只有效果 start_quest（start.ts）開；這裡不寫觸發 |
 // | board | k.grid.usesOf：站在 board: true 的設施上列「看牆報」；視圖 boardPosts（views.ts）；入口 acceptPost（via: 'board'） |
 // | rogue | 效果 start_quest（LURE 的事件）；或 k.grid.usesOf：站在格子標記 rogue_door: <id> 的那一格、start.rogue 對得上、條件成立 → 列「敲門」；入口 knockDoor |
@@ -16,7 +16,7 @@
 // 同一份報告 tick（order −10）與這裡（order 0）各出一份草稿、ext.quest 都是整份換：這裡先在「套了 tick 的草稿之後」的狀態上算（afterTick），後面那份才不會蓋掉 tick 的。
 
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, dailyCrossings, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
+import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
 import { START_ACTION, introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
@@ -135,10 +135,21 @@ export function enteredLines(k: Kernel, state: GameState, report: Pick<Report, '
   return out
 }
 
-/** 這一份報告是出門（home.exit）時，哪些 door 線開得了頭（條件成立、沒開頭、題材沒關）。其他報告是空的。 */
+/** 遊戲時間的「日」（0co；日曆的第幾天，和畫面上的日期一樣，午夜換日；不看真實時間）。 */
+const gameDayOfMinutes = (minutes: number): number => Math.floor(minutes / MINUTES_PER_DAY) + 1
+
+/**
+ * 這一份報告是出門（home.exit）時，哪些 door 線開得了頭（條件成立、沒開頭、題材沒關）。其他報告是空的。
+ * 0co：選過「現在不管」的線，**當天**（遊戲時間的日）不再問；隔天第一次出門才再問（skipped 記的是那一幕彈出的總分鐘）。
+ */
 export function doorLines(k: Kernel, state: GameState, report: Pick<Report, 'action'>): string[] {
   if (report.action !== EXIT_ACTION) return []
-  return questEntries(k).filter((e) => kindOf(e) === 'door' && startBlock(k, state, e.id) === null).map((e) => e.id)
+  const skipped = readStore(state).skipped
+  const today = gameDayOfMinutes(nowMinutes(state))
+  return questEntries(k)
+    .filter((e) => kindOf(e) === 'door' && startBlock(k, state, e.id) === null)
+    .filter((e) => skipped[e.id] === undefined || gameDayOfMinutes(skipped[e.id]!) !== today)
+    .map((e) => e.id)
 }
 
 /** 開頭那一幕的字：start.text，沒有就是線的 summary，再沒有就是線名。 */
@@ -199,7 +210,7 @@ export function acceptIntro(k: Kernel, state: GameState): ReportDraft {
   return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, via, plan.title)])
 }
 
-/** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（離開再進來才再問）、排下一條。 */
+/** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（block：離開再進來才再問；door：當天不再問，隔天出門才再問，0co）、排下一條。 */
 export function skipIntro(k: Kernel, state: GameState): ReportDraft {
   const i = introOf(k, state)
   if (!i) throw new ActionBlocked('現在沒有等著你回答的任務。')

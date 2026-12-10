@@ -232,7 +232,7 @@ class PostColumn(unittest.TestCase):
         rows = world_haunts.parse_fixed(doc)
         self.assertEqual(len(rows), 299)
         hosts = [r for r in rows if r['post']]
-        self.assertEqual(len(hosts), 19)   # 0bd：露露、縫縫、布丁、西奧各加一列顧店
+        self.assertEqual(len(hosts), 20)   # 0bd：露露、縫縫、布丁、西奧各加一列顧店；0co：桃桃七號全天班（顧店）
         in_pack = sum(1 for n in table('npc') for h in n.get('haunts', []) if h.get('post') == 'host')
         self.assertEqual(in_pack, len(hosts))
 
@@ -264,7 +264,7 @@ class HostsAndFixers(unittest.TestCase):
                 n += 1
                 self.assertEqual(h['post'], 'host', i)
                 self.assertTrue(h.get('block') and h.get('facility') and self.has_room(h['block'], h['facility']), f'{i} {h}')
-        self.assertEqual(n, 19)   # 0bd：露露、縫縫、布丁、西奧各加一列顧店
+        self.assertEqual(n, 20)   # 0bd：露露、縫縫、布丁、西奧各加一列顧店；0co：桃桃七號全天班（顧店）
 
     def test_at_most_one_host_per_slot(self):
         hosts = {}
