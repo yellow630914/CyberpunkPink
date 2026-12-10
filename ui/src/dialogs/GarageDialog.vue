@@ -112,7 +112,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
       <div class="cards1">
         <article v-for="o in owned" :key="o.uid" class="panel cut pad veh" :data-car="o.uid" :class="{ wrecked: o.wrecked }">
           <div class="vh">
-            <GradeBadge v-if="o.grade" :grade="(o.grade as Grade)" /><b class="t-card">{{ o.name }}</b>
+            <GradeBadge v-if="o.grade" :grade="(o.grade as Grade)" /><b class="t-card">{{ withoutGradeMark(o.name, o.grade) }}</b>
             <span v-if="o.class" class="tag">{{ className(o.class) }}</span>
             <span v-if="view.active === o.uid" class="tag hot" data-active>現在開的</span>
             <span v-if="ownedState(o)" class="tag warn" data-state>{{ ownedState(o) }}</span>

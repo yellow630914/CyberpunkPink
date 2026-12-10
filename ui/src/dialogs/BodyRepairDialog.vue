@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../lib/gearView'
 import { computed } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -30,7 +31,7 @@ function fix(how: 'shop' | 'self' | 'factory', id: string) {
     <section class="panel cut pad" data-body-repair>
       <p class="h">打爛的構裝體</p>
       <div v-for="r in rows" :key="r.id" class="item" :class="{ pick: pick === r.id }" :data-body-row="r.id">
-        <div class="hd"><b>{{ r.name }}</b><small class="tag">{{ r.grade }} 級</small></div>
+        <div class="hd"><b>{{ withoutGradeMark(r.name, r.grade) }}</b><small class="tag">{{ r.grade }} 級</small></div>
         <div class="opts">
           <div class="opt" data-how="shop">
             <ReasonButton sm :reason="e.repair.bodyBlock('shop', r.id)" :data-body-shop="r.id" @go="fix('shop', r.id)">送修</ReasonButton>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
@@ -50,7 +51,7 @@ const rebootWhy = computed(() => e.garage.rebootBlock(id.value))
 
     <p class="h">升級骨架<Hint>同系列往上一級：下一級的骨架價 × 3 加三件零件；升上去之後要有對應的同步才開得動。</Hint></p>
     <template v-if="up">
-      <p class="t-fine" data-upgrade-to>{{ up.from.name }} {{ gradeName(up.from.grade) }} → {{ up.to.name }} {{ gradeName(up.to.grade) }}（骨架耐久 {{ up.to.durability }}），要同步 {{ up.sync_need }} 級。</p>
+      <p class="t-fine" data-upgrade-to>{{ withoutGradeMark(up.from.name, up.from.grade) }} {{ gradeName(up.from.grade) }} → {{ withoutGradeMark(up.to.name, up.to.grade) }} {{ gradeName(up.to.grade) }}（骨架耐久 {{ up.to.durability }}），要同步 {{ up.sync_need }} 級。</p>
       <div class="grid2" style="--col-min: 140px">
         <div class="q" data-up="self"><b>自己升<small>（{{ SERVICE_LABEL[up.self.service] }}）</small></b><small><MoneyTag kind="acc" :amount="up.self.money" :size="12" />・{{ minutesText(up.self.minutes) }}</small><small>{{ chanceText(up.self.check) }}</small><ReasonButton sm :reason="up.self.block" @go="upgrade('self')">自己升級</ReasonButton></div>
         <div class="q" data-up="shop"><b>送修升<small>（{{ SERVICE_LABEL[up.shop.service] }}）</small></b><small><MoneyTag kind="acc" :amount="up.shop.money" :size="12" />・{{ minutesText(up.shop.minutes) }}</small><small>不用擲</small><ReasonButton sm pri :reason="up.shop.block" data-upgrade @go="upgrade('shop')">送修升級</ReasonButton></div>
@@ -62,7 +63,7 @@ const rebootWhy = computed(() => e.garage.rebootBlock(id.value))
     <p class="h">換骨架<Hint>核心接到另一副骨架：舊的照骨架價的一半賣回，新的照骨架價買；機師擲同步，失敗那一天不能再試；成功之後新骨架是損毀的要大修。獨特機甲不能換。</Hint></p>
     <button type="button" class="btn sm ghost" data-reframe-toggle @click="framing = !framing">{{ framing ? '收起' : '看可以換的骨架' }}</button>
     <div v-for="f in frames" :key="f.to.id" class="lrow" :data-reframe="f.to.id">
-      <span class="grow"><b>{{ f.to.name }} {{ gradeName(f.to.grade) }}</b><small>買 {{ f.buy }}・賣回 {{ f.sell }}・實付 {{ f.net }}・同步 DC {{ f.dc }}{{ f.chance === null ? '' : `・${Math.round(f.chance * 100)}%` }}</small></span>
+      <span class="grow"><b>{{ withoutGradeMark(f.to.name, f.to.grade) }} {{ gradeName(f.to.grade) }}</b><small>買 {{ f.buy }}・賣回 {{ f.sell }}・實付 {{ f.net }}・同步 DC {{ f.dc }}{{ f.chance === null ? '' : `・${Math.round(f.chance * 100)}%` }}</small></span>
       <ReasonButton sm :reason="f.block" @go="reframe(f.to.id)">換上去</ReasonButton>
     </div>
 

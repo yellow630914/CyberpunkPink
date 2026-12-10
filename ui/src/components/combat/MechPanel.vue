@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { COMBAT_ICONS } from '../../data/combatIcons'
 import type { BattleActionOption } from '@engine/src'
 import type { MechPanelModel } from '../../lib/mechPanel'
@@ -14,7 +15,7 @@ const why = (r: string | null): string | undefined => r ?? undefined
 
 <template>
   <div class="mp" data-mech-panel :data-active="panel.active ? 'true' : undefined">
-    <span class="k">{{ panel.activate?.action.id === 'net_body' ? '構裝體' : '機甲' }}<template v-if="panel.frame">・{{ panel.frame.name }}<small>（{{ panel.frame.grade }} 級）</small></template></span>
+    <span class="k">{{ panel.activate?.action.id === 'net_body' ? '構裝體' : '機甲' }}<template v-if="panel.frame">・{{ withoutGradeMark(panel.frame.name, panel.frame.grade) }}<small>（{{ panel.frame.grade }} 級）</small></template></span>
     <div class="bt-btns">
       <button v-if="panel.activate" type="button" class="btn" :class="{ 'is-unavailable': !!panel.activate.reason }" :aria-disabled="panel.activate.reason ? 'true' : undefined" :title="why(panel.activate.reason) ?? panel.activate.action.desc"
         :data-action="panel.activate.action.id" @click="emit('act', panel.activate.action.id)">

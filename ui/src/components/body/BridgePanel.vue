@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { computed } from 'vue'
 import { toMinutes } from '@engine/src'
 import { BRIDGE_CATS } from '@engine/src/features/cyberware'
@@ -26,7 +27,7 @@ const cats = BRIDGE_CATS
   <section class="panel cut pad bp" data-bridge-panel>
     <template v-if="bridge">
       <div class="hd" data-bridge-head>
-        <b class="nm" data-bridge-name>{{ bridge.name }}</b>
+        <b class="nm" data-bridge-name>{{ withoutGradeMark(bridge.name, bridge.grade) }}</b>
         <GradeBadge :grade="bridge.grade" />
         <span class="tag" data-bridge-status>{{ statusText(bridge) }}</span>
         <span v-if="bridge.status === 'recovering' && bridge.ready_at !== undefined" class="tag warn">機能要再等 {{ spanText(bridge.ready_at - now) }}</span>

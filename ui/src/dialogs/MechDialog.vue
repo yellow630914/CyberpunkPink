@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../lib/gearView'
 import { computed, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -35,7 +36,7 @@ const tabs = computed(() => [
   { id: 'routes', label: '備援路線' },
   { id: 'start', label: '出發前' },
 ])
-const sub = computed(() => (view.value ? `${view.value.frame.name} ${gradeName(view.value.grade)}・${view.value.pilot.name}` : '機庫'))
+const sub = computed(() => (view.value ? `${withoutGradeMark(view.value.frame.name, view.value.grade)} ${gradeName(view.value.grade)}・${view.value.pilot.name}` : '機庫'))
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { brandName } from '../../lib/displayName'
 import { computed } from 'vue'
 import ItemSlot from '../../components/ItemSlot.vue'
@@ -46,7 +47,7 @@ function click(r: (typeof rows.value)[number]) {
     <button type="button" class="lrow pr" :class="{ on: used(r.key) > 0, 'is-unavailable': !r.ok }" :aria-disabled="r.ok ? undefined : 'true'" :title="r.ok ? undefined : r.problems.join('')" :data-part-key="r.key" :data-ok="r.ok ? '1' : '0'" @click="click(r)">
       <ItemSlot :item="{ id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.part.type) }" size="sm" :qty="r.stack.qty > 1 ? r.stack.qty : undefined" inert />
       <span class="grow">
-        <b :style="{ color: `var(--g${gradeOf(r.part.grade)})` }">{{ r.part.name }}</b>
+        <b :style="{ color: `var(--g${gradeOf(r.part.grade)})` }">{{ withoutGradeMark(r.part.name, r.part.grade) }}</b>
         <small>{{ brandName(r.part.brand) }}・{{ MATERIAL_NAME[r.part.material] ?? r.part.material }}・{{ STATE_NAME[r.part.state] ?? r.part.state }}<template v-if="r.part.unreg">・未登錄</template></small>
         <small v-if="statLines(r.part.stats).length">{{ statLines(r.part.stats).map((s) => `${s.name} ${s.text}`).join('　') }}</small>
         <small v-if="!r.ok" class="warn-t" data-why>{{ r.problems.join('') }}</small>

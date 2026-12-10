@@ -11,7 +11,7 @@ import { useUi } from '../../stores/ui'
 import { unavailable } from '../../lib/unavailable'
 import { ACCESSORY_SLOTS, CARRY_SLOTS, WEAR_SLOTS } from '@engine/src/features/gear'
 import { NO_FILTER, arrange, categoryChoices, exposureChoices, replacedBy, slotChoices, type PickFilter, type PickSort } from '../../lib/gearPickView'
-import { slotName } from '../../lib/gearView'
+import { slotName, withoutGradeMark } from '../../lib/gearView'
 import type { CreationDraft } from '@engine/src/features/creation'
 
 /**
@@ -100,7 +100,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
           <p class="h">{{ g.cat }}</p>
           <div class="grid2">
             <div v-for="c in g.cards" :key="c.id" class="lrow pick" :class="{ on: qtyOf(c.id) > 0, 'is-unavailable': !!addBlock(c.id) && qtyOf(c.id) === 0 }" :title="(qtyOf(c.id) === 0 && addBlock(c.id)) || undefined" :data-gear="c.id">
-              <span class="grow"><b>{{ c.name }}</b><small>{{ c.kind }}・{{ ROMAN[c.grade] }}<template v-if="c.slots.length">・{{ c.slots.map(slotName).join('、') }}</template><template v-if="c.exposure !== undefined">・曝露 {{ c.exposure }}</template><template v-if="qtyOf(c.id)">・已選 ×{{ qtyOf(c.id) }}</template></small>
+              <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.kind }}・{{ ROMAN[c.grade] }}<template v-if="c.slots.length">・{{ c.slots.map(slotName).join('、') }}</template><template v-if="c.exposure !== undefined">・曝露 {{ c.exposure }}</template><template v-if="qtyOf(c.id)">・已選 ×{{ qtyOf(c.id) }}</template></small>
                 <small v-if="qtyOf(c.id) === 0 && replaces(c).length" class="have" data-have>選了會換下：{{ names(replaces(c)) }}（同一格只穿後選的）</small>
                 <small v-else-if="qtyOf(c.id) > 0 && shadowed(c).length" class="have" data-shadowed>會被後選的{{ names(shadowed(c)) }}換下（留在背包）</small>
                 <small v-if="qtyOf(c.id) === 0 && addBlock(c.id)" class="why" data-why>{{ addBlock(c.id) }}</small>

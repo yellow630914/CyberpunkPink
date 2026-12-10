@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withoutGradeMark } from '../../lib/gearView'
 import { computed, ref, watch } from 'vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import GradeBadge from '../../components/GradeBadge.vue'
@@ -131,7 +132,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
 
       <div v-if="deck?.has && selCell" class="swap" data-testid="slot-detail">
         <template v-if="selPiece">
-          <div class="kv"><span>{{ selPiece.piece.name }}</span><b><GradeBadge :grade="grade(selPiece.piece.grade)" /></b></div>
+          <div class="kv"><span>{{ withoutGradeMark(selPiece.piece.name, selPiece.piece.grade) }}</span><b><GradeBadge :grade="grade(selPiece.piece.grade)" /></b></div>
           <div v-for="l in constructLines(selEntry)" :key="l[0]" class="kv"><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
           <ItemInfo :id="selPiece.piece.id" fold data-construct-info />
           <p v-if="selPiece.note" class="warn-t note" data-testid="over-note">{{ selPiece.note }}</p>
