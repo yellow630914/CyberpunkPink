@@ -37,9 +37,11 @@ function draft(state: GameState, action: string, result: string, summary: string
   }
 }
 
+const NO_RUN = '現在沒有在委託的副本裡。'
+
 export function needRun(state: GameState): Run {
   const run = readRun(state)
-  if (!run) throw new ActionBlocked('現在沒有在委託的副本裡。')
+  if (!run) throw new ActionBlocked(NO_RUN)
   return run
 }
 
@@ -701,15 +703,29 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
 
 // ---- 一次動手的檢定、場景、再來一次 ----
 
+/**
+ * 現在能不能「動手」（目標是 check 的那一下；0eh）：不能是原因句，能是 null。不擲骰、不改狀態；checkGoal 擲骰之前照它擋。
+ * 只看這件委託自己的條件（在 play、目標是 check、還沒成功、站在標記上）；活動的白名單（戰鬥中等）照舊由 blockOf('commit:commission.check') 問。
+ */
+export function checkBlock(k: Kernel, state: GameState): string | null {
+  const run = readRun(state)
+  if (!run) return NO_RUN
+  if (run.step !== 'play') return STEP_TEXT[run.step]
+  const goal = faceOf(run)?.goal
+  if (run.face !== 'meat' || !goal || goal.kind !== 'check') return '這一段的目標不是動手的檢定。'
+  if (run.checked) return '這一次動手已經成功了。'
+  const m = markerFor(k, run, goal.at)
+  if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker)) return `要先走到${m?.marker.name ?? goal.at}才能動手。`
+  return null
+}
+
 /** 目標是 check：站在標記上擲 basic 對 DC 基準；過了就達成，沒過警戒 +check_fail_alert 可以再試。 */
 export function checkGoal(k: Kernel, state: GameState): ReportDraft {
+  const block = checkBlock(k, state)
+  if (block !== null) throw new ActionBlocked(block)
   const run = needRun(state)
-  if (run.step !== 'play') throw new ActionBlocked(STEP_TEXT[run.step])
-  const goal = faceOf(run)?.goal
-  if (run.face !== 'meat' || !goal || goal.kind !== 'check') throw new ActionBlocked('這一段的目標不是動手的檢定。')
-  if (run.checked) throw new ActionBlocked('這一次動手已經成功了。')
-  const m = markerFor(k, run, goal.at)
-  if (!run.map || !state.maps.instances[run.map] || !m || !standingAt(state, run.map, m.sheet, m.marker)) throw new ActionBlocked(`要先走到${m?.marker.name ?? goal.at}才能動手。`)
+  const goal = faceOf(run)!.goal as Extract<GoalDef, { kind: 'check' }>
+  const m = markerFor(k, run, goal.at)!
   const rules = commissionRules(k)
   const checks = effectsFor(run, run.stage).checks
   const r = rollFor(k, state, [goal.basic], checkDc(dcBaseOf(rules, gradeOf(run.def.grade)!), checks, goal.basic, run.face ?? 'meat'), `commission/${run.def.id}/${run.stage}/check`, ['commission', 'check'])

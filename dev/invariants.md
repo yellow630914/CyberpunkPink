@@ -4440,3 +4440,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2965 | 正式包裡每一件有 `use` 的戰鬥消耗品，在戰鬥裡看得到「用」，用了效果照資料寫的發生。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
 | 2966 | 腳本都有 `script` 標籤；束帶與鎖橋器有 `restraint`，鎖橋器用不掉；醫療包有 `medkit`；特殊彈有 `ammo`，裝得進列在 `fits` 的武器類別。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
 | 2967 | 匯入器對照表裡寫不出的部分一定進 unresolved，不用近似的效果蒙過去（唯一的近似是開明，已標 `approx`）。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
+| 2968 | 任務視窗在等它開出去的活動（`step: 'wait'`、`launched` 那一種在進行中）時，活動 `quest` 對任何 doing 的放行等於那一種活動的放行，擋下的原因也是那一種的；開出去的那一段不在時，照 `quest` 原本的清單與原因。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts |
+| 2969 | 正式包裡每一個 `kind: commission` 的任務點開出的委託：走格子、開鎖、用標記、離開、開內海面、開輿論面都不被任務擋下；第 1 階段每一個開著的面都進得去。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts |
+| 2970 | 副本裡「動手（擲一次）」的原因是引擎的（`blockOf('commit:commission.check')` 加 `checkBlock`）；`checkGoal` 擲骰之前照 `checkBlock` 擋，兩邊的句子一樣。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts；ui/tests/commission/0eh-check-reason.test.ts |

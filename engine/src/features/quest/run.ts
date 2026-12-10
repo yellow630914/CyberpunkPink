@@ -6,6 +6,7 @@
 //   quest.node   結算（success／fail）：旗標、計數器、效果、歷練點、feed、later、extra、complete → 結局的 reward → 線轉 done。
 //   quest.leave  先不做，把視窗關掉（任務點還開著）。
 // 戰鬥、輿論戰、委託做完時交回：掛點 activity.end（origin.by 是 quest 的才處理），在結束那一份報告裡一起結算。
+// 活動 quest（order 32）：視窗開著時只放行任務與玩法的報告；視窗在等它開出去的那一段（waitingOn，0eh）時，放行與原因都照那一段的白名單。
 // 期限、互斥、「第一次被看到」、牆報第一次成立的記錄都在 report.after 的 tick（一份報告、一份草稿：ext 變更整份換掉，所以合成一份）。
 //
 // 報告的資料慣例（M6-dress 的期限讀它）：
@@ -847,12 +848,26 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
 
 // ---- 活動 quest ----
 
+/**
+ * 視窗在等它自己開出去的活動（0eh；dev/adr/0107）：step 是 wait、記了開出去的種類（launched）、而且那一種活動現在在進行中，回傳那一種；否則 null。
+ * 視窗開出去的只會是 battle、opinion、commission（ACTIVITY_OF），三種都是封閉的白名單。開出去的那一段結束了（交回、撤退、回到快照），
+ * 這裡就是 null，視窗照原本的放行清單擋（staleWait 的視窗退回「還沒做」）。
+ */
+export function waitingOn(k: Kernel, state: GameState): string | null {
+  const w = windowOf(state)
+  if (!w || w.step !== 'wait' || !w.launched || w.launched === QUEST_ACTIVITY) return null
+  return k.activity.get(w.launched)?.active(state) ? w.launched : null
+}
+
 function installActivity(k: Kernel): void {
   const titleOf = (state: GameState): string => {
     const w = windowOf(state)
     const e = w ? questEntry(k, w.quest) : questEntry(k, introOf(k, state)?.quest ?? '')
     return e ? titleOfEntry(e) : '任務'
   }
+  // 視窗在等它開出去的活動時（0eh）：任務放行的就是那一段放行的（委託副本的走格子、內海面、輿論面、俘虜、換裝、吃藥、急救……
+  // 都由副本與向副本登記的功能決定），擋下的原因也用那一段的。那一段自己照樣在 blockOf 裡把關，所以不會放得比它寬；
+  // 它一結束（waitingOn 變 null）就回到下面的清單
   k.activity.define({
     kind: QUEST_ACTIVITY, owner: OWNER, order: 32,
     active: (state) => {
@@ -866,7 +881,14 @@ function installActivity(k: Kernel): void {
       'commit:quest.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry', 'opinion.start', 'commit:opinion.', 'commission.start', 'commit:commission.',
       'scene.start', 'commit:scene.', 'event.start', 'commit:event.', 'commit:defeat.', 'chain:free_action',
     ],
-    reason: (state) => `${titleOf(state)}正在進行，先把這一步做完。`,
+    allows: (state, doing, draft, launch) => {
+      const on = waitingOn(k, state)
+      return on !== null && k.activity.permits(state, on, doing, draft, launch)
+    },
+    reason: (state, doing) => {
+      const on = waitingOn(k, state)
+      return on !== null ? k.activity.get(on)!.reason(state, doing) : `${titleOf(state)}正在進行，先把這一步做完。`
+    },
     start: (kk, state, setup) => {
       const s = isRecord(setup) ? setup : {}
       if (!isText(s.quest) || !isText(s.node)) throw new ActionBlocked('開任務點的視窗要給 { quest, node }。')

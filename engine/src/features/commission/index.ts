@@ -27,7 +27,7 @@
 //   觸發點 stage、pressure 與兩個面的 setup.where 帶 stage（第幾階段）、last（最後一個）；詞條的 opinion 交給輿論面的 setup.opinion.mods。
 //   效果 commission_mod（M7-engine-I GH-11；mod.ts）：後面一個階段（預設最後一個）的主遭遇多精英、雜兵、鎮溺隊的精英，變難一級，場景的開場契合與目的進度起始，
 //   雇主不滿（評價 −1）。記在 run.event_mods、run.client_upset；effectsFor 的 plus、harder、fitStart、goalStart 讀它（不記進 from）。
-// 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、playScene、replay、milestone、finish、targetCast。
+// 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、checkBlock、playScene、replay、milestone、finish、targetCast。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
 // 做完與做不完的結算（close.ts，M2-commission-close）：finish 算評價、路線的後果（目標勢力的敵對值）、歷練點，交給 activity.end（outcome done；result 多 rating、xp、hostility）；
@@ -56,7 +56,7 @@ export type {
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
-export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkGoal, chooseBranch, chooseFace, enterDraft, faceViews, finish, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
+export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkBlock, checkGoal, chooseBranch, chooseFace, enterDraft, faceViews, finish, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
 export type { BranchInput, BranchView, FaceView, GoalView } from './run'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AuxFaceView, CommissionView, LinkRow, TrackNode } from './view'

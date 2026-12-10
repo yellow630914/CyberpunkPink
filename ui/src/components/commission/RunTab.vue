@@ -243,7 +243,7 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
                     <span v-if="c.block" class="t-fine why" data-loop-why>{{ c.block }}</span>
                   </div>
                 </template>
-                <div v-if="v.goal?.kind === 'check'" class="go left"><ReasonButton :reason="null" data-check @go="run(() => e.commission.check())">動手（擲一次）</ReasonButton></div>
+                <div v-if="v.goal?.kind === 'check'" class="go left"><ReasonButton :reason="e.commission.checkBlock()" data-check @go="run(() => e.commission.check())">動手（擲一次）</ReasonButton></div>
                 <div v-if="v.goal?.kind === 'scene'" class="go left"><ReasonButton :reason="null" data-scene @go="run(() => e.commission.scene())">進行這一段的場景</ReasonButton></div>
               </div>
             </div>

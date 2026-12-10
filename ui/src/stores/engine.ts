@@ -41,7 +41,7 @@ import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProbl
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
-import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
+import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, CommissionView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
@@ -2309,6 +2309,8 @@ export const useEngine = defineStore('engine', () => {
     breathe: () => commitDrafts(() => commissionBreathe(game.k, game.state), '喘口氣'),
     retreat: () => commitDrafts(() => commissionRetreat(game.k, game.state), '撤退'),
     check: () => commitDrafts(() => commissionCheckGoal(game.k, game.state), '動手'),
+    /** 「動手（擲一次）」現在按不按得下去（0eh）：先問活動的白名單（戰鬥中等），再問引擎的 checkBlock（不在標記上、目標不是動手、已經成功）；能按是 null。不擲骰、不提交 */
+    checkBlock: (): string | null => { void state.value; return game.blockOf('commit:commission.check') ?? ask(() => commissionCheckBlock(game.k, game.state), null) },
     scene: () => commitDrafts(() => commissionPlayScene(game.k, game.state), '場景'),
     replay: () => commitDrafts(() => commissionReplay(game.k, game.state), '再來一次'),
     /** 這一格能做的事（引擎的 grid.here.uses；id 對應 explore 的 take、plug、key、seize、open、carry、leave） */
