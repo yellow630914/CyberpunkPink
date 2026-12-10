@@ -12,7 +12,7 @@ import type { Report } from '../../src/core/types'
 import { buildCreationReport } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
 import { defeatOf, acceptDefeat } from '../../src/features/defeat'
-import { sceneRawOf } from '../../src/features/scene'
+import { sceneRawOf, sceneView } from '../../src/features/scene'
 import { arrive, enterFacility, leaveFacility, worldView } from '../../src/features/world'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
@@ -60,6 +60,8 @@ for (let shard = 0; shard < SHARDS; shard++) {
         P = new Player(g, ledger)
         seen = new Set()
         g.newGame({ seed: 20261212 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, ORIGINS[(shard + n) % ORIGINS.length]!)) })
+        // QS_OFF：玩家在設定裡關掉的內容篩選標籤（逗號分隔）
+        for (const t of (process.env.QS_OFF ?? '').split(',').filter(Boolean)) if (!g.state.rules.contentOff.includes(t)) g.state.rules.contentOff.push(t)
       }
       const scan = (qid: string): void => {
         for (const r of g.state.reports as Report[]) {
@@ -88,7 +90,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             log.push(`事件 ${ev.event}`)
             continue
           }
-          if (sceneRawOf(g.state)) { const sr = sceneRawOf(g.state)!; const desc = `場景（${sr.nature}${sr.goal ? `／${sr.goal}` : ''}；${sr.seats.map((x) => (x as { id?: string }).id ?? String(x)).join('+')}；${sr.position}）`; await P.playScene(['你好。'], 2); log.push(desc); continue }
+          if (sceneRawOf(g.state)) { const sr = sceneRawOf(g.state)!; const sv = sceneView(g.k, g.state); const desc = `場景（${sr.nature}${sr.goal ? `／${sr.goal}` : ''}；${sr.seats.map((x) => (x as { id?: string }).id ?? String(x)).join('+')}；${sr.position}；可切換 ${(sv?.positions ?? []).map((x) => x.id).join('、') || '無'}）`; await P.playScene(['你好。'], 2); log.push(desc); continue }
           if (g.battle) { const r = await fightOut(g); await g.textIdle(); log.push(`戰鬥 ${r?.outcome}`); continue }
           if (defeatOf(g.state)) { await P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); log.push('戰敗'); continue }
           const run = readRun(g.state)
