@@ -132,9 +132,9 @@ class FormalPack(unittest.TestCase):
         self.assertTrue(any('IMP-30' in (n.get('note') or '') for n in self.content['npc']))
 
     def test_placeholder_ticks_removed(self):
-        content = {'event': [{'id': 'ev_x', 'stages': [{'options': [{'text': '隨它去，和 `$a` 做愛，`cash +30`。'}]}]}], 'defeat_event': []}
+        content = {'event': [{'id': 'ev_x', 'stages': [{'options': [{'text': '隨它去，和 `$a` 做愛。'}]}]}], 'defeat_event': []}
         pt.clean_pack_content(content)
-        self.assertEqual(content['event'][0]['stages'][0]['options'][0]['text'], '隨它去，和 $a 做愛，`cash +30`。')
+        self.assertEqual(content['event'][0]['stages'][0]['options'][0]['text'], '隨它去，和 $a 做愛。')   # 0dm：句子裡的 `cash +30` 這種開發寫法由 dev_text 拿掉，這裡只看 $a 的反引號
         for kind in ('event', 'defeat_event'):
             for e in self.content[kind]:
                 self.assertNotRegex(json.dumps(e, ensure_ascii=False), r'`\$[a-z]')

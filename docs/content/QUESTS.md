@@ -4751,7 +4751,7 @@
 5. **③ 含，或停下**（`end`）｜不寫 at｜條件：`rg_onemore_want_done`｜kind：`choice`
    地點在湯屋街。
    選項：
-   - 把一群人養熟：成功：設 `rg_onemore_end_feed`；蜂巢的鄰里 +3；設 `rg_onemore_tower`。敘述：排隊口交：照第十四行在蜂巢四號塔辦一場排隊口交，讓四號塔的住戶一個接一個走到她面前，她逐個口交並嚥下去。之後蜂巢多一則傳聞（AUDIT-events E16 的轉換規則）：四號塔的住戶都在說想再來一口（住戶不是具名的人，沒有狀態可放；AUDIT-quests Q21）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 再一口]]（口交與吞精：她用嘴含住你，嚥下去之後說再一口；你也對她口交時是互換位置的 69）。
+   - 把一群人養熟：成功：設 `rg_onemore_end_feed`；蜂巢的鄰里 +3；設 `rg_onemore_tower`。敘述：排隊口交：照第十四行在蜂巢四號塔辦一場排隊口交，讓四號塔的住戶一個接一個走到她面前，她逐個口交並嚥下去。之後蜂巢多一則傳聞（四號塔的住戶都在說想再來一口）（住戶不是具名的人，沒有狀態可放；轉換規則見 AUDIT-events E16、AUDIT-quests Q21）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 再一口]]（口交與吞精：她用嘴含住你，嚥下去之後說再一口；你也對她口交時是互換位置的 69）。
    - 讓牠停下來（定力 DC 19）：成功：設 `rg_onemore_end_stop`；`rogue_onemore −1`。失敗：設 `rg_onemore_end_feed`；沉溺 +2。敘述：把呼叫碼從配方裡刪掉，再一口的湯匙第一次停在半空；失敗照「養熟」走。
 
 **結局**

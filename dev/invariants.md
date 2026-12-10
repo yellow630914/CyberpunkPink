@@ -4394,3 +4394,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2919 | **借來的位置只在這一場算數**：被帶的人在就位時拿到借來的構裝、防護、甲板等級與 RAM；打完之後身上照舊沒有甲板 | 使用者 2026-12-10 | tests/features/0dn-week1-escort-dive.test.ts |
 | 2920 | **條件 `has_deck`：有自己的、租的或借的甲板時成立，一場的帶潛不算**；轉換器把「有／沒有 \`<不帶參數的條件>\`」讀成 true／false | 使用者 2026-12-10；DATA 14.5 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
 | 2921 | **`org_week1` ④ 兩個選項互斥**：有橋只看得到「下去打」（接 ④a，沒有甲板由中間人帶潛），沒有橋只看得到「在旁邊看中間人打」（直接成功、同樣的獎勵） | 使用者 2026-12-10；QUESTS 第一週 | tests/features/0dn-week1-escort-dive.test.ts、tools/import/tests/test_0dn.py |
+| 2922 | **玩家看得到的資料文字沒有開發字**：規格引用、稽核編號、旗標名、匯入骨架字由轉換器（`tools/import/dev_text.py`）搬走；任務的搬到任務點的 `design_note`，其他種類記在 `out/player_text.devnotes.json`；誤判的白名單每筆寫理由 | 0dg 第 3 項 | tools/import/tests/test_0dm.py |
