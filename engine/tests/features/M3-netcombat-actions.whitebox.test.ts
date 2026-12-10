@@ -339,14 +339,17 @@ describe('白箱 netcombat：腳本（CYBERSPACE 6.3 節「腳本」：一次性
 })
 
 describe('白箱 netcombat：打牆（CYBERSPACE 6.5 節：干擾打在防火牆節點上 ×2）', () => {
-  it('近戰構裝打不了防火牆；沒有目標或目標不是格子時什麼都不做；目標清單只列有牆的格子', () => {
+  // 0dd（使用者 2026-12-10 裁決；COMBAT_SYSTEM 2.1 節，CYBERSPACE 6.1 節遮蔽照現實）：近戰構裝也打得了防火牆，只打得到對方第 1 格
+  //（原本這一條斷言「近戰構裝打不了防火牆」）
+  it('近戰構裝只打得到對方第 1 格的防火牆；沒有目標或目標不是格子時什麼都不做；目標清單只列有牆的格子', () => {
     const g = game()
     const run = runOf(g)
     const pc = allyOf(run, 'pc')
     const def = act(g, 'net_hit_wall')
     pc.wield = 1
-    expect(def.blocks!(run, pc)).toEqual(['近戰構裝打不了防火牆。'])
-    throwsBlocked(() => def.run!(run, pc, { side: 'foe', slot: 1 }, {} as never), /近戰構裝打不了防火牆/)
+    expect(def.blocks!(run, pc)).toEqual([])
+    run.battle.cover.foe.forEach((c, i) => { c.level = i < 2 ? 2 : 0; c.hp = i < 2 ? 30 : 0 })
+    throwsBlocked(() => def.run!(run, pc, { side: 'foe', slot: 2 }, {} as never), /近戰構裝只打得到對方第 1 格/)
     pc.wield = 0
     const n = run.beats.length
     def.run!(run, pc, null, {} as never)

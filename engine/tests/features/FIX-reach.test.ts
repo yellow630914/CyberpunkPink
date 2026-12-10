@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/FIX-reach.md（PROBE-stage-walk 的三條引擎修正）。不變式 2699、2700、2701。
-//   2699 現實挑兵（enemy_pick）不挑沒有武器的兵種；全部沒有武器時走「挑不到」的回報；單位組武器時 weapons 不存在當空陣列
+//   2699 現實挑兵（enemy_pick）不挑沒寫 weapons 的兵種（0dc 起明寫 weapons: [] 的支援型挑得到，見 0dc-support-pick.test.ts）；全部沒寫 weapons 時走「挑不到」的回報；單位組武器時 weapons 不存在當空陣列
 //   2700 special_map 的可達性警告：fits 非空的圖，入口連憑證、撬鎖、接管都走不到崗（G）或目標（T、X……）時載入出警告；只要憑證就到的不警告
 //   2701 戰敗事件的選項數：每個版本照開窗時同樣的展開（inherit、swap、patch、more）在載入時就跑一次，超過 4 個擋載入
 // 內容用測試自帶的最小假資料（示意世界、最小的兵種表），不讀 engine/data 與正式包。
@@ -48,12 +48,12 @@ const ENEMIES = [
 const PACK: ContentPack = { id: 'fix_reach_pick', content: { skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, enemy: ENEMIES as never } }
 const pickGame = () => makeGame({ features: [enemiesFeature, TEST_COMBAT], content: [PACK] }).game
 
-describe('不變式 2699：現實挑兵不挑沒有武器的兵種', () => {
-  it('候選只剩有武器的：沒寫 weapons 的、weapons 是空陣列的都不挑；每個 seed 都挑得到有武器的那一個', () => {
+describe('不變式 2699：現實挑兵不挑沒寫 weapons 的兵種', () => {
+  it('候選只剩有寫 weapons 的：沒寫 weapons 的化身不挑；weapons 是空陣列的支援型挑得到（0dc，待修 19）', () => {
     const g = pickGame()
-    expect(pickCandidates(g.k, { faction: 'star', grade: 2, rank: 'minion' })).toEqual(['en_armed_minion'])
+    expect(pickCandidates(g.k, { faction: 'star', grade: 2, rank: 'minion' })).toEqual(['en_armed_minion', 'en_empty_minion'])
     expect(pickCandidates(g.k, { faction: 'star', grade: 2, rank: 'elite' })).toEqual(['en_armed_elite'])
-    for (let i = 0; i < 20; i++) expect(pickEnemy(g.k, g.state, { faction: 'star', grade: 2, rank: 'minion' }, `s${i}`)).toBe('en_armed_minion')
+    for (let i = 0; i < 20; i++) expect(['en_armed_minion', 'en_empty_minion']).toContain(pickEnemy(g.k, g.state, { faction: 'star', grade: 2, rank: 'minion' }, `s${i}`))
   })
 
   it('內海的挑選不受影響：只有 constructs 的化身照舊挑得到', () => {
@@ -62,7 +62,7 @@ describe('不變式 2699：現實挑兵不挑沒有武器的兵種', () => {
     expect(pickCandidates(g.k, { faction: 'star', grade: 2, rank: 'elite', field: 'net' })).toEqual(['en_avatar_elite'])
   })
 
-  it('這個勢力、位階的兵種全部沒有武器：走「挑不到」的回報（pickProblems 一句、pickEnemy 丟同一句），不是 TypeError', () => {
+  it('這個勢力、位階的兵種全部沒寫 weapons：走「挑不到」的回報（pickProblems 一句、pickEnemy 丟同一句），不是 TypeError', () => {
     const g = pickGame()
     const spec = { faction: 'star', grade: 4, rank: 'boss' } as const
     expect(pickCandidates(g.k, spec)).toEqual([])

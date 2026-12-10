@@ -1742,6 +1742,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | 加 `look.private` | 私處的外觀：`{ "penis"?: { "size"?, "shape"? }, "vulva"?: { "size"?, "shape"? }, "detail"?, "text"? }`（M6-private-fields；哪幾組依性別、值與原因句照 [CHARACTER](CHARACTER.md) 1.2 節「私處的欄位」）；`text` 上限 60 字、超過截斷並提醒。**舊格式** `{ "options": [...], "text": ... }` 讀成新格式：在新清單裡的第一個詞條成為 `detail`，其餘詞條用「、」接在 `text` 前面（不截斷、不丟字）；不做存檔自動改寫（核心沒有遷移掛點）。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁。**M7 已做（第 41 張）**：多一個選填的 `"organs"`：`["penis"]`、`["vulva"]` 或 `["penis", "vulva"]`（非空、不重複；不合格的讀檔時略過）。有寫時私處有哪幾組照它，沒寫照性別（舊存檔、建角都不寫）；只有手術（[CHARACTER](CHARACTER.md) 1.4 節）寫它，玩家改私處時不能寫，改私處也不會把它弄丟。「身體的私密描寫」關掉時手術照樣寫 `organs`，只是不寫大小與類型 |
 | 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `refuse_tags` | 選填，字串陣列。擋掉帶有這些標籤的打工：這個人不陪那一種打工（[DOWNTIME](DOWNTIME.md) 4.1d 節，原因句「（名）不想做這份工作。」）。比對的是那份工作那一班主角所在階段的 `tags`。生成的人沒有內容，當作沒寫；內容格式現在不認得也不擋，只在欄位出現時才驗 |
+| 加 `kit` | 選填，固定 NPC 才有（0dc）。夥伴進名冊時帶著的起始裝備：`[{ id, qty? }]`，格式同出身的 `kit_free`（`id` 是物品或武器、護甲設計圖的 id，`qty` 是 1 以上的整數，沒寫是 1）。夥伴進名冊（`roster.join`）時給一次（旗標 `kit_given:<npc>`；離開再回來不再給）：設計圖的成品放進背包、武器帶在攜帶格，格子已經有東西的不蓋掉。報告 `gear.kit`。十二位夥伴的對照表在 [NPCS](../world/NPCS.md) 第 4 節「夥伴的起始裝備」。既有的存檔沒有遷移：夥伴要重新進名冊才拿得到 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
 | 加描述欄位（M7-context-design，⚠ 待實作） | 選填。`appearance`、`outfit`、`personality`、`background`、`work`、`wants`、`fears`、`leanings`、`hook`、`lines`、`pitch`、`adult_notes`、`secret`，與結構欄位 `knows`；短、清楚、乾淨的事實，格式、字數與送法見 1.4 節。`note` 不送給 AI |
 | 加 `stream_ok` | 選填布林。**願意上鏡**（暫定（使用者 2026-12-04；dev/adr/0026 6.4 節））：`true` 的人不在意你把有他的帶子發出去，發文與上架不算擅自發布（[NPC_SYSTEM](NPC_SYSTEM.md) 7.3 節）；直播的同意也讀這一欄。存檔裡的角色寫在 `ext.stream_ok`。核心的 `willingOnCamera` 讀這兩處 |
@@ -2279,8 +2280,10 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 |---|---|---|
 | 設施種類（`facility_type`） | `reef_chart: { price, reach: 'wall' }` | 站在這種設施上列「買水道圖」，`price` 是現金，`reach` 這一版只有 `wall`。買下去的效果是 `reef_chart { reach, days }`，`days` 照 `reef_rule.chart_days` |
 | 街區（`block`） | `reef: true` | 這個網內街區是暗礁的水道口，過礁從這裡開始 |
+| 甲板（`deck`） | 一筆租用的甲板 | 潛艙店 `dive.rental` 指的那一副（0cr：`dk_pod_rental`，I 級、2 槽、防火牆 8、`legal: free`；數字在 [CYBERSPACE](CYBERSPACE.md) 2.3 節）|
 | 物品（`item`） | 標籤 `big`（或 `big: true`） | 大件的東西：直接登出就丟，要走回程才帶得出去。首領的掉落寫 `big: true` 也算（`wreck_rule.ship.drop`） |
 
+- **正式資料**（0cr；使用者 2026-12-10 裁決 0cl 決定 1～4、14；`tools/import/sea_fixed.py` 讀設計書寫）：設施種類 `clam_stall`（蚌殼市的老攤，`functions: []`，`reef_chart: { price: 600, reach: wall }`）；街區 `b_reef_whalefall`（鯨落，區 `inner_sea`，`net_zone: reef`、`reef: true`，地圖 `map_b_reef_whalefall`）；潛入的去處 `ns_reef_whalefall`（`kind: block`、`need: deck`、`marker: E1`，不寫 `when`）；潛艙店 `pod_shop` 的 `dive: { fee: 30, rental: dk_pod_rental, deposit: 50, safe: 1 }` 與甲板 `dk_pod_rental`。出處：[SITES](../world/SITES.md) 13.5、16.1 節，[LAYOUTS](../content/LAYOUTS.md) 第 49 節，[CYBERSPACE](CYBERSPACE.md) 2.3 節。
 - 暗礁的通路與沉船帶這一趟的進度存在 `state.ext.wreck`（`chart`、`passage`、`ship`、`big`、`haul`），不寫進上表 `reef`、`wreck` 兩列說的地圖欄位（`reef` 沒有格子圖）。
 
 **區的規則表（`net_region`）的壓力欄位**（M6 擴充；數字暫定；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節「壓力條的種類」）
@@ -2424,6 +2427,8 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 **區 id 以這份為準**（使用者 2026-12-05，import-plan I1）：上面範例 `districts` 那份清單是七區加地下層全文件統一的區 id：`hive` 蜂巢、`kabuki42` 四十二番街、`sakuramachi` 櫻町、`crown` 冠冕區、`oldport` 舊港、`glass_shore` 玻璃岸、`rustbelt` 鏽帶、`under` 地下層（範例的清單只列了六個，沒有冠冕區與地下層，這裡補上）。別的寫法（`sakura`、`42nd`、`street42`、`ave42`、`old_port`、`old_port_corp`、`rust`、`glass`）不再使用；設計書裡同名的 `sakura`（緋櫻映畫的格子 id、出身 id、風格 id）是別種 id，不是區。街區、橋接區、要地的 id 不在這一條裡。
 
+**網內的區 `net`**（0cr；使用者 2026-12-10 裁決 0cl 決定 2A，dev/adr/0092；[DISTRICTS](../world/DISTRICTS.md) 第 14 節）：`district` 選填 `net: true`，是放網內街區的區（正式資料是 `inner_sea`「內海」，街區有鯨落 `b_reef_whalefall`）。world 照它做三件事、核心一件，vehicles 一件：①城市地圖（`cityGraph`）不列這一區與它的街區；②出口不能一邊接網內的區、一邊接現實的區（載入錯誤）；③效果 `move` 要走進網內的區的街區，只有內建的來源、又寫了 `net: true` 的放得進去（潛入的去處 `net_site` kind `block` 寫的就是它）；AI 生成或玩家要求的（來源 `ai`、`player`）、沒寫 `net` 的內建移動（開車、計程車、事件的「前往」）都進不去（「<街區>在內海裡，要從潛入的去處進去」），`net` 不寫進 AI 看的效果說明；④核心的隨機區域狀態（`randomDistrictStates`）不抽這一區（封鎖、斷貨、降流都是城裡的事）；⑤開車（`driveTargets`）不列這一區、開不過去。載入檢查：`net` 只收布林。
+
 **區與街區的常駐修正 `mods`**（M7-engine-E 已做；dev/adr/0045；[DISTRICTS](../world/DISTRICTS.md) 1.1 節、[SITES](../world/SITES.md) 1.2 節）：`district` 與 `block` 選填一個 `mods`，寫「這個地方一直如此」的修正，鍵是區域狀態效果欄位的子集（[DOWNTIME](DOWNTIME.md) 6.3 節），每個鍵的格式和 `district_state` 同名欄位一樣：
 
 | 鍵 | 區 | 街區 | 誰讀 |
@@ -2525,12 +2530,15 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `npc` | `npc`（固定 NPC 的 id）；`where` 選填：地點，寫法同 `at`（14.4 節） | 主角和那位 NPC 在一起（在格子圖上要相鄰，M6 收尾；人不在身邊時，認識的人可以用傳訊談任務話題，但交件與回報要當面）、條件成立時，對話選單多一個「談那件事」；選了才開始（透過 `npcs.topics` 交話題，id `quest:<線>`、act `quest.talk`）。鐘點與星期（QUESTS 的「`hours: 3–5`」「`weekday` 日」）寫在 `requires` |
 | `block` | `block`（街區 id）；`facility` 選填 | 主角走進那個街區（設施）、條件成立時，彈出開頭那一幕；選項「接下來」「現在不管」，「現在不管」把這一次略過。開頭那一幕的字寫在 `start.text`（選填；沒寫用線的 `summary`，再沒有用線名；QUESTS 的線寫了「**開頭的相遇**」欄就讀成 `start.text`，`door` 與 `block` 都讀，0co）。**「走進」的定義**（暫定，M6-quest-start）：報告帶 `location` 變更，而動身前（報告自己的 `location`）不在那個街區（設施）、現在在；只過了時間、或在同一個街區裡走動都不彈，離開再進來才再問。`skipped[線]` 只是記錄，值是走進來的時間（再問時清掉）。同一次走進來有好幾條 block 線時用 `intro.queue` 一條一條問（14.10 節）。已經開著任務點視窗或別的活動時不彈，錯過就等下次走進來 |
 | `door` | `text`（選填：出門那一幕的字，沒寫用線的 `summary`；0cg）；`npc`（選填：找你的人，固定 NPC 的 id，堵在門口的人或託人來找你的人；0cn） | 玩家**走出家門**（home 功能的「出門」，報告 `home.exit`）、條件成立、沒開頭時，彈出開頭那一幕（和 `block` 同一個流程：「接下來」「現在不管」；選「接下來」才開頭、記進任務簿，via 記 `door`，**這一份寫一小段正文**〔0cn，使用者 2026-12-10：寫正文的請求的 `<story>` 帶 `text`（沒寫是 `summary`），`npc` 有寫就是寫正文的對象（`people`），不列成路人；「現在不管」與平常的出門照舊不寫〕；「現在不管」記 `skipped`，**當天不再問、隔天第一次出門才再問**〔0co，使用者 2026-12-10；「日」是遊戲時間的日曆日，和畫面上的日期一樣、午夜換日，不看真實時間；用 `skipped[線]` 記的那一幕彈出的時間比對，不另存欄位〕）。待在家裡（睡覺、整理背包、在家的地圖上走動）不發出門的報告，所以不彈；一條線開頭之後不再問。出身的開場線（`org_<出身>`）用它：建角提交後主角站在自己家裡（CHARACTER 2.3 節），第一次出門有人堵門。沒有地圖標記。**只有「走出家門」這一個觸發**；沒有家的存檔或世界不會彈（要別的觸發請用 `block`、`npc`） |
-| `event` | — | 只能由事件、戰敗事件、委託結局的效果 `start_quest { quest: <id> }` 開（[EVENTS](EVENTS.md) 2.4 節）。開的那一刻 `requires` 要成立，不成立整筆效果落空，在報告記一行 |
+| `event` | — | 只能由事件、戰敗事件、委託結局的效果 `start_quest { quest: <id> }` 開（[EVENTS](EVENTS.md) 2.4 節）。開的那一刻 `requires` 要成立（**不看傾向標籤**，見下面「不看標籤」），不成立整筆效果落空、記在效果的 note；只差條件時改成一句話寫進報告（見下面「開不了的那一句」） |
 | `board` | `text`（牆報上的一行，不超過 `board_text_max`）；`district` 或 `block`（貼在哪一區、哪一塊牆報板） | 條件成立時貼上牆報（14.11 節）；玩家在牆報板上選「接」才開始（格子動作「看牆報」，項目 id `quest.board`，板上沒有貼文時灰掉；要站在牆報板上）。貼文不過期，接了就撤下 |
-| `rogue` | `rogue`（流竄 AI 的 id，**要在 `rogue_ai` 內容裡查得到**；敲門、灰掉的原因句、名字都讀那一筆） | 流竄 AI 開口（[LURE_EVENTS](../content/LURE_EVENTS.md) 的事件給 `start_quest`），或玩家敲牠的門（格子動作「敲門」，項目 id `quest.knock:<線>`，只在條件成立時列；引擎驗站的那一格標記的 `rogue_door`）；條件照 QUESTS 的「開頭的共同條件」寫在 `requires`（`wall_crossed`、`immersion`、傾向） |
+| `rogue` | `rogue`（流竄 AI 的 id，**要在 `rogue_ai` 內容裡查得到**；敲門、灰掉的原因句、名字都讀那一筆） | 流竄 AI 開口（[LURE_EVENTS](../content/LURE_EVENTS.md) 的事件給 `start_quest`），或玩家敲牠的門（格子動作「敲門」，項目 id `quest.knock:<線>`，只在條件成立時列；引擎驗站的那一格標記的 `rogue_door`）；條件照 QUESTS 的「開頭的共同條件」寫在 `requires`（`wall_crossed`、`immersion`、傾向）。**渡口搭話也是敲門**（0cr）：任務線回答觸發點 `colony_ai { site, rogue }`，見下面 |
 | `bond` | `weight`（預設 4）；`where`、`when`（同事件） | 親密任務線與一夜情的第 1 步：由 `bond` 觸發點（[ADULT_EVENTS](../content/ADULT_EVENTS.md) 補充規則 1）擲到時開始，一個存檔只走一次。開頭透過導演的 `director.pool` 交合成候選，候選多給 `text`（`start.notice`，沒有就是「「線名」開始了。」）；每個被問到 `bond` 的範圍都得到同一批候選。BOND_QUESTS 1.1 節的 `trigger: "bond"` 就是這一種（STORY_QUESTS 1.1 節原本寫六種，BOND_QUESTS 用的是第七種） |
 
 - 所有種類都可以有 `start.requires`（14.5 節），成立才有機會開。**開始之後不再檢查開頭的條件**；每個任務點各自檢查自己的 `requires`。
+- **不看標籤**（0cr；使用者 2026-12-10 裁決 0cl 決定 11A，dev/adr/0092）：從事件的 `start_quest`、敲門（`quest.knock`）、渡口搭話開的線，`start.requires` 裡的 `tendency`、`tendency_tag` 兩個鍵不看，其他鍵照看（過牆、沉溺、信譽……）；`npc`、`block`、`door`、`board`、`auto`、`bond` 照看。開頭的方式沒給時（敲門的列項、灰掉的原因句）看線自己的 `start.kind`：`rogue`、`event` 的不看。引擎：`features/quest/start.ts` 的 `checksTags`、`startRequires(k, entry, tags)`、`startBlock(k, state, id, how?)`。
+- **開不了的那一句**（0cr）：`start_quest` 的線還沒開過（或可以重來的已經走完）、題材沒被關，只差條件時，效果不落空，改成報告裡的一句（`describe` 的那一行；畫面照報告顯示）：流竄 AI 的線是「<名字>還不打算對你開口：<原因>。」，其他線是「「<線名>」還沒有開始：<原因>。」（`notYetLine`），什麼都不改。線已經在走、題材被關的照舊整筆落空。
+- **渡口搭話**（0cr；使用者 2026-12-10 裁決 0cl 決定 8A；`features/quest/ferry.ts`）：報告帶觸發點 `colony_ai { site, rogue }` 時（掛點 `report.after`，在 tick 之後），任務線找 `start.rogue` 是那一位、還沒開的線：開得了就接一份「<名字>開口了。「<線名>」開始了。」的報告（action `quest.start`，開頭方式記 `rogue`，和敲門一樣寫正文的 `<story>`）；只差條件就接一份只有那一句的報告（action `quest.ferry_refuse`，result `not_yet`，沒有變更）；都沒有就不接。同一位有好幾條線時取第一條開得了的，都開不了取第一條的那一句。回退、被收回的報告不回答。
 - **地圖標記**（暫定，M6-quest-start）：開頭能標在街區圖上的有四種，`npc`、`block`、`board`、`rogue`；`event`、`auto`、`bond` 沒有地點，不標。**`npc` 開頭的標記蓋在人身上**（M6 收尾，`questMarkers` 的 `where` 是 `{ kind: 'npc', id, name }`，人站哪就是哪；不必為了標記替那位 NPC 寫設施）；`start.where` 或那位 NPC 有設施的，仍是設施標記。`rogue_door` 是地圖標記（格子標記）的**額外欄位**，值是流竄 AI 的 id（查得到 `rogue_ai`），不在核心的標記型別裡，資料照寫、引擎讀的時候當額外欄位。
 - 一條線**只開頭一次**（`repeatable` 為 `false`）；已經在進行中或已完成的線，開頭的觸發一律略過。
 - 開頭的那一刻，存檔裡立起 `active[<id>]`（14.10 節）；沒有條件的第一個任務點馬上算「開著」。

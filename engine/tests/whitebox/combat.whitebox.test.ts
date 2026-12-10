@@ -242,8 +242,10 @@ describe('白箱 射擊、打遮蔽、換武器的細節（COMBAT_SYSTEM 1.3、2
     me.weapons = []
     expect(() => hit.run(a.run(), me, { side: 'foe', slot: 1 }, { action: 'hit_cover' })).not.toThrow()
     expect(hit.blocks!(a.run(), me)).toEqual(['手上沒有武器。'])
+    // 0dd（使用者 2026-12-10 裁決，COMBAT_SYSTEM 2.1 節）：近戰也能打遮蔽，只打得到對方第 1 格（原本這裡斷言「近戰武器打不了遮蔽」）
     me.weapons = [testWeapon('knife', 4)]
-    expect(hit.blocks!(a.run(), me)).toEqual(['近戰武器打不了遮蔽。'])
+    expect(hit.blocks!(a.run(), me)).toEqual([])
+    expect(hit.targets!(a.run(), me).map((t) => t.blocks)).toEqual([[]])
     me.weapons = [testWeapon('pistol', 4)]
     hit.run(a.run(), me, null, { action: 'hit_cover' })
     hit.run(a.run(), me, { unit: 'f1' }, { action: 'hit_cover' })

@@ -59,6 +59,13 @@
         "help": "寫了就是內海的公開區（港灣 harbor、大街 avenue、樂園島 paradise）：走進來與走動發 enter_floor { face: net, region: 這個值, district, block }，不發街頭的 enter_block、enter_bridge、walk。"
       }
     },
+    "reef": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "水道口",
+        "help": "true 是暗礁的水道口（CYBERSPACE 8.4 節）：潛入中站在這一塊、手上有有效的水道圖，就開得了過礁。"
+      }
+    },
     "map": {
       "type": "string",
       "pattern": "\\S",
@@ -798,6 +805,15 @@
         ]
       },
       "net_zone": "harbor"
+    },
+    {
+      "id": "b_reef_whalefall",
+      "district": "inner_sea",
+      "name": "鯨落",
+      "kind": "block",
+      "map": "map_b_reef_whalefall",
+      "net_zone": "reef",
+      "reef": true
     }
   ]
 }

@@ -180,7 +180,8 @@ class GenRules(unittest.TestCase):
         cls.gen = {g['district']: g for g in c['npc_gen']}
 
     def test_every_district_has_one_rule(self):
-        ds = {d['id'] for d in self.c['district']}
+        # 網內的區（district.net，0cr）沒有生成規則：引擎沒有那一區的 npc_gen 就不排名單；網內街上的人照 SITES 13 的「人」欄另寫（0cr 第二批）
+        ds = {d['id'] for d in self.c['district'] if d.get('net') is not True}
         self.assertEqual(set(self.gen), ds)
         self.assertEqual(len(self.c['npc_gen']), len(ds))
 

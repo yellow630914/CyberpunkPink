@@ -456,10 +456,13 @@ const blocksKey = (b: string[] | undefined): string => (b ? [...b].sort().join('
  *   2. 候選：weight 大於 0、districts 沒寫或寫了這一區的狀態，照 id 排序；權重 × 那一週開始時這一區進行中的加上去的狀態的 weights 倍率
  *   3. 每抽一個（不放回）：開始的那一天（週一起 0～6 天，都是 06:00）、天數（days 範圍）、變數（每個變數照鍵的順序擲一個值）
  * key 是 r<週>:<區>:<第幾個>。區有內容種類時，查不到的區沒有隨機狀態。
+ * 網內的區（district 內容的 net: true；world 定義的欄位，DATA 第 12 節，0cr、dev/adr/0092）也沒有：封鎖、斷貨、降流這些都是城裡的事。
+ * 和常駐修正讀區的 mods 一樣，核心只讀 district 內容的這一欄，不認得 world。
  */
 export function randomDistrictStates(k: DK, state: Pick<GameState, 'rng' | 'districts'>, district: string, week: number): DistrictStateDraw[] {
   if (week < 0) return []
   if (k.content.hasKind('district') && !k.content.has('district', district)) return []
+  if (k.content.hasKind('district') && k.content.get<ContentEntry & { net?: unknown }>('district', district)?.net === true) return []
   const defs = defsOf(k).filter((d) => (d.weight ?? 0) > 0 && (!d.districts || d.districts.includes(district))).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   if (defs.length === 0) return []
   const rule = districtStateRule(k.content)

@@ -24,7 +24,7 @@ import world_trade  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
-COUNTS = {'district': 8, 'block': 69, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 52, 'fixer': 8, 'npc': 146}  # shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
+COUNTS = {'district': 9, 'block': 70, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 52, 'fixer': 8, 'npc': 146}  # district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
 
 
 def _j(name):
@@ -79,7 +79,7 @@ class Geo(unittest.TestCase):
             self.assertEqual(set(d['blocks']), have, did)
 
     def test_block_and_bridge_counts(self):
-        self.assertEqual(sum(1 for b in self.b.values() if b['kind'] == 'block'), 39)
+        self.assertEqual(sum(1 for b in self.b.values() if b['kind'] == 'block'), 40)   # 0cr：多鯨落（網內的街區）
         br = [b for b in self.b.values() if b['kind'] == 'bridge']
         self.assertEqual(len(br), 30)
         for b in br:
@@ -367,19 +367,24 @@ class People(unittest.TestCase):
         self.assertEqual(bk['fx_monroe'], 'honey')
 
 
+# 0cr：sea_fixed.py 在 build_all 的最後補的筆（切片 C 的中間包在它之前合成，不含這幾筆）
+SEA_FIXED = {'district': 1, 'block': 1}
+
+
 class Packs(unittest.TestCase):
     def test_slice_c_pack(self):
         _need('slice-c.pack.json')
         p = pack.read_pack(os.path.join(OUT, 'slice-c.pack.json'))
         self.assertEqual(pack.manifest_problems(p), [])
-        self.assertEqual({k: len(v) for k, v in p['content'].items()}, dict(COUNTS, npc=COUNTS['npc'] - 1))   # 切片 C 的包在 quests.py 補 npc_xiaochu 之前合成
+        want = {k: n - SEA_FIXED.get(k, 0) for k, n in COUNTS.items()}
+        self.assertEqual({k: len(v) for k, v in p['content'].items()}, dict(want, npc=COUNTS['npc'] - 1))   # 切片 C 的包在 quests.py 補 npc_xiaochu 之前合成
 
     def test_merged_pack_has_slice_ab_and_c(self):
         _need('slice-abc-lore.pack.json')
         p = pack.read_pack(os.path.join(OUT, 'slice-abc-lore.pack.json'))
         self.assertEqual(pack.manifest_problems(p), [])
         for k, n in COUNTS.items():
-            self.assertEqual(len(p['content'][k]), n - 1 if k == 'npc' else n, k)   # 同上：不含 npc_xiaochu
+            self.assertEqual(len(p['content'][k]), n - 1 if k == 'npc' else n - SEA_FIXED.get(k, 0), k)   # 同上：不含 npc_xiaochu、sea_fixed 的筆
         for k in ('special_map', 'faction', 'facility_type', 'enemy', 'item', 'transit_line'):
             self.assertIn(k, p['content'])
 

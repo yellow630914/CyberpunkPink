@@ -493,6 +493,42 @@
         "widget": "json"
       }
     },
+    "kit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "東西",
+              "help": "物品或武器、護甲設計圖的 id。",
+              "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+            }
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "x-cpp": {
+              "label": "數量",
+              "help": "1～99；沒寫是 1。"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "x-cpp": {
+          "label": "一樣"
+        }
+      },
+      "x-cpp": {
+        "label": "起始裝備",
+        "help": "夥伴進名冊時帶著的東西（只給一次）；武器放進攜帶格，其餘留在背包。格式同出身的白給的東西。"
+      }
+    },
     "line": {
       "type": "string",
       "pattern": "\\S",
@@ -958,6 +994,12 @@
       "skills": {
         "firearms": 2
       },
+      "kit": [
+        {
+          "id": "wpn_demo_pistol",
+          "qty": 1
+        }
+      ],
       "line": "demo",
       "affinity_template": "runner",
       "affinity_gates": [

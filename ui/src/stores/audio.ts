@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { reactive, ref, shallowRef, watch } from 'vue'
-import type { AudioAsset, AudioGroup } from '@engine/src'
+import type { AudioAsset, AudioGroup, AudioManifest } from '@engine/src'
 import { router } from '../router'
 import { useEngine } from './engine'
 import { createAudioPlayer, type AudioPlayer, type AudioSettings } from '../audio/player'
@@ -50,7 +50,9 @@ export const useAudio = defineStore('audio', () => {
 
   const isTitle = (): boolean => router.currentRoute.value.path === '/title'
   const refreshMusic = (): void => { void player.value.music(engine.audio.music({ title: isTitle() })) }
-  const refreshManifest = (): void => { player.value.setManifest(engine.audio.manifest()) }
+  /** 清單只看內容：同一份（engine.audio.manifest 同一個核心問到同一份）就不重設，每次提交都叫也不重建槽的對照表（0df） */
+  let manifestSet: AudioManifest | null = null
+  const refreshManifest = (): void => { const m = engine.audio.manifest(); if (m === manifestSet) return; manifestSet = m; player.value.setManifest(m) }
 
   function setSettings(s: AudioSettings): void {
     settings.volumes = { ...s.volumes }

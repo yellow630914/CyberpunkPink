@@ -224,6 +224,11 @@ export interface BattleActionDef {
   /** AI 用這個行動時的目標；沒寫就是 AI 挑的那個敵人（或 null） */
   aiTarget?(view: BattleView, unit: BattleUnit, target: BattleUnit | null): BattleTarget | null
   /**
+   * AI 用這個行動時填的 picks（input.pick；0dd，dev/adr/0093）：換武器要換上哪一把這類。沒寫、或回傳 null 就是不選（照行動自己沒選時的做法）。
+   * 填的鍵照樣要在 picks 宣告過（和玩家送的同一條路）
+   */
+  aiPick?(view: BattleView, unit: BattleUnit, target: BattleUnit | null): Record<string, unknown> | null
+  /**
    * 敵人 AI 的位置分（ENEMIES 4.2 節）多加的一項：站在 slot 那一格，這個行動有沒有「一定要站在這裡才做得到」而且值得做的對象。
    * 有就回傳要加在那一格位置分上的分數（制伏回傳它的行動分 4）；沒有回傳 0。位置分其他的項大約在 −2～4 之間，換過去高出 1.5 以上才換位。
    * 只有受站位限制、又比一般攻擊值得的行動才要寫（制伏、內海的釘住）。有這個行動、付得起（要換過去的再加換位的 1 點）、

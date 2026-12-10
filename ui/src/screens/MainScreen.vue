@@ -82,7 +82,7 @@ const freeText = ref('')
 
 // ---- 街區格子（引擎的 gridView 與 worldView） ----
 const { w, grid, qLayout, pAt, fog, baseCell, cellView, tokens, me, walk } = useBlockGrid()
-const ride = computed(() => e.transit.view().ride)
+const ride = computed(() => e.transit.ride())
 /**
  * 街區圖是固定大小的視窗（M7-ui-gridmap-viewport）：寬螢幕固定 11 × 8（和一般手機同一級），手機照畫面寬度算（至少 9 × 7；見 lib/mapViewport）；地圖比視窗大時視窗跟著主角捲動，
  * 沒有放大地圖的模式（使用者 2026-12-06：地圖和日誌永遠同時看得到）。視窗怎麼夾在地圖邊上是 GridMap 的事。

@@ -44,13 +44,13 @@ function availableBlock(k: Pick<Kernel, 'content'>, draft: DraftLike, entry: { a
 const gearPointsOf = (price: number, limits: Pick<LimitsLike, 'gearPointPrice'>): number => Math.max(1, Math.ceil(price / limits.gearPointPrice - 1e-9))
 
 /** 武器與護甲的設計圖（義體不是這裡的）。 */
-const gearBlueprint = (k: Pick<Kernel, 'content'>, id: string): BlueprintEntry | undefined => {
+export const gearBlueprint = (k: Pick<Kernel, 'content'>, id: string): BlueprintEntry | undefined => {
   const bp = k.content.get<BlueprintEntry>('blueprint', id)
   return bp && (bp.kind === 'weapon' || bp.kind === 'armor') ? bp : undefined
 }
 
 /** 一件東西放進背包的變更：物品照數量；設計圖的成品每一件各一疊，帶原廠組合的零件。 */
-function giveChanges(k: Kernel, id: string, qty: number, prefix: string, first: number): Change[] {
+export function giveChanges(k: Kernel, id: string, qty: number, prefix: string, first: number): Change[] {
   const bp = gearBlueprint(k, id)
   if (!bp) return [{ op: 'item', id, qty }]
   const out: Change[] = []
@@ -69,10 +69,10 @@ function ownedOf(k: Pick<Kernel, 'content'>, id: string, qty: number, from: 'kit
 const clothingSlots = (item: ItemEntry): { slots?: string[] } => (itemIsClothing(item) && Array.isArray(item.covers) && item.covers.length > 0 ? { slots: [...item.covers] } : {})
 
 /** 開局要穿上、帶上的一件（FIX-wear；dev/adr/0077）：ref 是穿著格記的東西（成品的 uid、服裝與襪的物品 id）。 */
-interface WearPick { ref: string; group: 'worn' | 'acc' | 'carry'; slots: string[]; heavy: boolean }
+export interface WearPick { ref: string; group: 'worn' | 'acc' | 'carry'; slots: string[]; heavy: boolean }
 
 /** 這一件放進背包之後，能不能直接穿上或帶上；不能（飾品、工具、消耗品……）是 undefined。first 是成品的 uid（設計圖的成品才有）。 */
-function wearOf(k: Pick<Kernel, 'content'>, id: string, first: string): WearPick | undefined {
+export function wearOf(k: Pick<Kernel, 'content'>, id: string, first: string): WearPick | undefined {
   const bp = gearBlueprint(k, id)
   if (bp) {
     if (bp.kind === 'weapon') return bp.carry ? { ref: first, group: 'carry', slots: [bp.carry], heavy: false } : undefined
@@ -91,7 +91,7 @@ function wearOf(k: Pick<Kernel, 'content'>, id: string, first: string): WearPick
  * 一份「誰穿在哪一格」：先放白給的、再放這次選的，後放的把同一格的前一件整件換掉（連身類佔的每一格一起清）。
  * 重甲不和外套一起穿（EQUIPMENT 第 2 節）：會變成重甲加外套的那一件不穿。不能放的不報錯，留在背包裡。
  */
-function wearChanges(picks: readonly WearPick[], actor: string): Change[] {
+export function wearChanges(picks: readonly WearPick[], actor: string): Change[] {
   const placed: WearPick[] = []
   for (const p of picks) {
     if (p.slots.length === 0) continue

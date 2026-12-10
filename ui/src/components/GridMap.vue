@@ -100,10 +100,19 @@ const visObjects = computed(() => props.objects.filter(o => {
 const visTokens = computed(() => props.tokens.filter(t => inSpan(t.x, t.y) && (t.kind === 'me' || fogAt(t.x, t.y) === 'visible')))
 const box = (x: number, y: number, w = 1, h = 1) => ({ left: `${((x - vp.value.ox) / vp.value.vw) * 100}%`, top: `${((y - vp.value.oy) / vp.value.vh) * 100}%`, width: `${(w / vp.value.vw) * 100}%`, height: `${(h / vp.value.vh) * 100}%` })
 /** 視窗模式下的格子：絕對定位（位置跟著原點變，transition 滑動）；縫隙照原本的 gap */
-const cellBox = (x: number, y: number) => {
-  const b = box(x, y)
-  return vp.value.on ? { left: `calc(${b.left} + var(--space-1) / 2)`, top: `calc(${b.top} + var(--space-1) / 2)`, width: `calc(${b.width} - var(--space-1))`, height: `calc(${b.height} - var(--space-1))` } : undefined
-}
+const cellBox = (x: number, y: number) => vp.value.on
+  ? { left: `calc(${(x / props.w) * 100}% + var(--space-1) / 2)`, top: `calc(${(y / props.h) * 100}% + var(--space-1) / 2)`, width: `calc(${100 / props.w}% - var(--space-1))`, height: `calc(${100 / props.h}% - var(--space-1))` }
+  : undefined
+/**
+ * 視窗模式的捲動（0df）：格子的位置固定在「整張地圖」的座標上，捲動只改這一層的 transform（由合成器做動畫）；
+ * 以前每個格子各自 transition left／top，主角走一步、捲動那 120 ms 每一幀都要重算上百個元素的樣式（約 225 個，每步 15～35 ms）。
+ * 這一層的寬高是整張地圖占視窗的幾倍，平移的百分比是自己的寬高，所以 -ox / w 就是往左捲 ox 格。沒給 viewport 時不是一層（display: contents），格子還是 .gm 的格線子項。
+ */
+const panStyle = computed(() => {
+  const v = vp.value
+  if (!v.on) return undefined
+  return { width: `${(props.w / v.vw) * 100}%`, height: `${(props.h / v.vh) * 100}%`, transform: `translate(${(-v.ox / props.w) * 100}%, ${(-v.oy / props.h) * 100}%)` }
+})
 const wrapMax = computed(() => {
   const px = vp.value.vw * props.maxCell + 'px'
   return props.fitHeight ? `min(${px}, calc((${props.fitHeight}) * ${vp.value.vw} / ${vp.value.vh}))` : px
@@ -136,12 +145,14 @@ function over(e: MouseEvent) {
 <template>
   <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
     <div class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
+      <div class="pan" :class="{ flat: !vp.on }" :style="panStyle">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
           <span v-if="c.v.mark && !c.v.quest" class="mk">{{ c.v.mark }}</span>
           <span v-if="c.v.quest" class="qm" :class="['q-' + c.v.quest.icon, { urgent: c.v.quest.urgent }]" data-quest-mark :data-quest-icon="c.v.quest.icon" :data-quest-count="c.v.quest.count"><i aria-hidden="true">{{ c.v.quest.icon === 'start' ? '!' : '?' }}</i><b v-if="c.v.quest.count > 1" class="qn">{{ c.v.quest.count }}</b></span>
         </template>
+      </div>
       </div>
       <div class="ov">
         <div v-for="a in areas.filter((x) => x.w && x.h)" :key="'box-' + a.id" class="area-box" data-area-box :style="{ ...box(a.x, a.y, a.w, a.h), '--ac': a.color }" />
@@ -174,7 +185,9 @@ function over(e: MouseEvent) {
 [data-skin="net"] .pb { box-shadow: inset 0 0 0 2px var(--o); }
 @media (max-width: 720px) { .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); } }
 .gm.vp { overflow: hidden; display: block; }
-.gm.vp .c { position: absolute; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }
+.gm.vp .pan { position: absolute; left: 0; top: 0; transition: transform var(--dur-fast) linear; will-change: transform; }
+.pan.flat { display: contents; }
+.gm.vp .c { position: absolute; }
 .gm { position: relative; display: grid; gap: var(--space-1); width: 100%; user-select: none; cursor: pointer; }
 .c { position: relative; border-radius: 3px; background: var(--tile-floor); min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; }
 .c::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tint, transparent); opacity: .22; pointer-events: none; }

@@ -27,14 +27,14 @@ import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
 import type { BlockEntry, DistrictEntry, FacilityDef, FacilityTypeEntry } from './model'
 import {
   BLOCK_KIND, DISTRICT_KIND, EXT, FACILITY_TYPE_KIND, OWNER, ROOM_OWNER, WALK_TRIGGER_EVERY,
-  blockEntry, blockProblems, closedReason, districtEntry, districtProblems, exitsOf, facilitiesOf, facilityHours, facilityOpen, facilityTypeProblems, hoursText, markerOf, sheetOfBlock,
+  blockEntry, blockProblems, closedReason, districtEntry, districtProblems, exitsOf, facilitiesOf, facilityHours, facilityOpen, facilityTypeProblems, hoursText, isNetDistrict, markerOf, sheetOfBlock,
   stepMinutes, worldBlockAt, worldOf, worldProblems,
 } from './model'
 import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
 
 export { arrive, blockTrigger, planArrive } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
-export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, stepMinutes, worldOf, worldProblems } from './model'
+export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, isNetDistrict, stepMinutes, worldOf, worldProblems } from './model'
 export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
 export { descTextOf, facilityTypeHere } from './describe'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
@@ -153,10 +153,15 @@ export interface CityGraph {
   districtLinks: Array<[string, string]>
 }
 
-/** 區與街區怎麼連（給城市地圖用）：每個區有哪些街區、每塊街區的種類、每一條走道、哪兩個區相連。 */
+/**
+ * 區與街區怎麼連（給城市地圖用）：每個區有哪些街區、每塊街區的種類、每一條走道、哪兩個區相連。
+ * 網內的區（district.net，0cr）與它的街區不列：那不是現實裡走得到的地方（只從潛入去）。
+ */
 export function cityGraph(k: Pick<Kernel, 'content'>): CityGraph {
-  const districts = k.content.list<DistrictEntry>(DISTRICT_KIND).map((d) => ({ id: d.id, name: d.name, grade: d.grade, blocks: [...d.blocks] }))
-  const blocks = k.content.list<BlockEntry>(BLOCK_KIND)
+  const real = k.content.list<DistrictEntry>(DISTRICT_KIND).filter((d) => !isNetDistrict(d))
+  const districts = real.map((d) => ({ id: d.id, name: d.name, grade: d.grade, blocks: [...d.blocks] }))
+  const inReal = new Set(real.map((d) => d.id))
+  const blocks = k.content.list<BlockEntry>(BLOCK_KIND).filter((b) => inReal.has(b.district))
   const links: CityGraph['links'] = []
   const seen = new Set<string>()
   const pairs = new Set<string>()
@@ -303,7 +308,8 @@ export const GO_USE = 'world.go'
 
 // ---- 效果與條件 ----
 
-interface MoveEffect extends Effect { block: string; at?: string }
+/** net（0cr）：要走進網內的區的街區時要寫 true，而且只有內建的來源算數（潛入的去處 dive.go 寫的）；其他內建的移動（開車、計程車、事件）沒寫，進不去。 */
+interface MoveEffect extends Effect { block: string; at?: string; net?: boolean }
 
 const listOf = (c: Record<string, unknown>, plural: string, singular: string): string[] | undefined =>
   Array.isArray(c[plural]) ? (c[plural] as string[]) : typeof c[singular] === 'string' ? [c[singular] as string] : undefined
@@ -376,6 +382,10 @@ export const worldFeature: Feature = {
         if (!isText(raw.block)) return ['block 要是街區的 id']
         const b = ctx.content.get<BlockEntry>(BLOCK_KIND, raw.block)
         if (!b) return [`沒有 ${raw.block} 這塊街區`]
+        if (raw.net !== undefined && typeof raw.net !== 'boolean') return ['net 要是 true 或 false（走進網內的街區；只有潛入的去處寫）']
+        // 網內的區的街區（0cr；dev/adr/0092）：只有內建的來源、又寫了 net: true 的 move 放得進去（潛入的去處 dive.go）；
+        // AI 生成與玩家要求的 move、沒寫 net 的內建移動（開車、計程車、事件）都走不進內海
+        if (isNetDistrict(ctx.content.get<DistrictEntry>(DISTRICT_KIND, b.district)) && !(ctx.source === 'builtin' && raw.net === true)) return [`${b.name}在內海裡，要從潛入的去處進去`]
         if (raw.at === undefined) return []
         if (!isText(raw.at)) return ['at 要是標記的 id']
         const sheet = sheetOfBlock(ctx, b)?.sheet

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { createPinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Report } from '@engine/src'
@@ -39,7 +40,10 @@ describe('U6 顯示名稱查表', () => {
       { id: 'a', name: '工裝外套', qty: 1, category: 'clothing', from: 'kit', slots: ['upper', 'lower', 'shoes'] },
       { id: 'b', name: '蜂巢通用型-100', qty: 1, category: 'weird_kind', from: 'pick', slots: ['bridge_x'] },
     ]
-    const html = await renderToString(createSSRApp(defineComponent({ render: () => h(OwnedList as never, { owned } as never) })))
+    // OwnedList 掛了 ItemInfo（0cd），ItemInfo 用到 engine store，所以要有 pinia。
+    const app = createSSRApp(defineComponent({ render: () => h(OwnedList as never, { owned } as never) }))
+    app.use(createPinia())
+    const html = await renderToString(app)
     const text = html.replace(/<[^>]+>/g, ' ')
     expect(text).toContain('上身')
     expect(text).not.toMatch(LEAK)

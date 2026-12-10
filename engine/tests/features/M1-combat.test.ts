@@ -119,9 +119,11 @@ describe('行動表（COMBAT_SYSTEM 1.3 節）', () => {
     expect(hit.amount).toBeLessThanOrEqual(18)
     expect(g.battle!.units.a1!.weapons[0]!.mag!.now).toBe(1)
     expect(g.battle!.cover.foe[0]!.hp).toBe(30 - hit.amount)
-    const knife = game(duel([one({ weapon: 'knife' })], [foe()], { ally: [0, 0, 0, 0], foe: [2, 0, 0, 0] }))
+    // 0dd（使用者 2026-12-10 裁決，COMBAT_SYSTEM 2.1 節）：近戰也能打遮蔽，只打得到對方第 1 格（原本這裡斷言「近戰武器打不了遮蔽」）
+    const knife = game(duel([one({ weapon: 'knife' })], [foe()], { ally: [0, 0, 0, 0], foe: [2, 2, 0, 0] }))
     turnTo(knife, 'a1')
-    expect(opt(knife, 'hit_cover').blocks).toEqual(['近戰武器打不了遮蔽。'])
+    expect(opt(knife, 'hit_cover').blocks).toEqual([])
+    expect(opt(knife, 'hit_cover').targets.map((t) => [t.target, t.blocks])).toEqual([[{ side: 'foe', slot: 1 }, []], [{ side: 'foe', slot: 2 }, ['近戰只打得到對方第 1 格的遮蔽。']]])
   })
 
   it('監視：宣告時花 2 點；到下一回合開始前第一次有敵人站上暴露的格子就自動攻擊一次，不另花行動點、彈匣照扣', () => {

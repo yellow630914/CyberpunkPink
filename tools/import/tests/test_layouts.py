@@ -135,8 +135,10 @@ class LayoutsTest(unittest.TestCase):
         ph = self.r['placeholders']
         drawn = [e for e in self.v['entries'] if e['kind'] in ('block', 'bridge')]
         self.assertEqual(len(ex), len(drawn))   # 每張街區、橋接區一份出口表
+        # 0cr：網內街區的落點（通往 `ns_…`）不是出口，不算
+        landing = {(i, e) for i, raw in self.r['raw_exits'].items() for e, cell, _ in raw['rows'] if maps.is_landing(cell)}
         self.assertEqual(sum(len(x) for x in ex.values()),
-                         sum(1 for e in drawn for c in e['sheets'][0]['cells'] if c['mark'] == 'E'))
+                         sum(1 for e in drawn for c in e['sheets'][0]['cells'] if c['mark'] == 'E') - len(landing))
         everything = {**ex, **{i: p['exits'] for i, p in ph.items()}}
         for i, es in everything.items():
             for eid, x in es.items():
@@ -144,12 +146,14 @@ class LayoutsTest(unittest.TestCase):
                 self.assertEqual(back, {'to': i, 'arrive': eid}, (i, eid))
         # 每張街區、橋接區的 E 都有出口（入口表的列數＝出口數）
         for i, raw in self.r['raw_exits'].items():
-            self.assertEqual(sorted(ex[i]), sorted(e for e, _, _ in raw['rows']), i)
+            self.assertEqual(sorted(ex[i]), sorted(e for e, _, _ in raw['rows'] if (i, e) not in landing), i)
         # E 標記都在版面上：出口的 key 是圖上的 E
         for e in self.v['entries']:
             if e['kind'] in ('block', 'bridge'):
-                marks = {c['id'] for c in e['sheets'][0]['cells'] if c['mark'] == 'E'}
-                self.assertEqual(marks, set(ex[e['id'].removeprefix('map_')]), e['id'])
+                bid = e['id'].removeprefix('map_')
+                marks = {c['id'] for c in e['sheets'][0]['cells'] if c['mark'] == 'E' and (bid, c['id']) not in landing}
+                self.assertEqual(marks, set(ex[bid]), e['id'])
+        self.assertEqual(sorted(landing), [('b_reef_whalefall', 'E1')])   # 0cr：鯨落的看門狗的門
 
     def test_placeholders_ay5(self):
         """AY5：通往還沒畫的街區，用佔位補對面的 E，不報「對面沒有出口」。DRAW-4 之後街區都畫好了，佔位是 0 個。

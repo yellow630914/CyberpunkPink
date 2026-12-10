@@ -11,7 +11,9 @@
 // - 挑不到丟錯，訊息寫出勢力、等級、位階三個條件；pickProblems 讓生成委託的功能在生成時先問，免得開打才發現挑不到。
 // 內海（M3-lace）：戰場是內海時候選換成網內的兵種：那個勢力、位階對、kind 是 lace、program 或寫了 constructs 的（不含具名、機甲、掛在格上的一台）；
 //   color 有寫只挑那個顏色；那個勢力一個網內的兵種都沒有就退到 faction: 'none' 的；都沒有丟錯。等級的規則和現實一樣（含這一級，沒有就最近的）。
-//   現實照舊不挑 lace、program；FIX-reach 起也不挑沒有武器（沒寫 weapons 或空陣列）的兵種：現實開戰組不出武器。UnitRef 的 color、layer 原樣放到 ext.enemies（不影響數字）。
+//   現實照舊不挑 lace、program；FIX-reach 起也不挑沒寫 weapons 的兵種（只有 constructs 的網內化身：現實開戰組不出武器）。
+//   明寫 weapons: [] 的是支援型（不攻擊或只用招牌行動：護盾無人機、小天使、狗仔；ENEMY_ROSTER「武器：沒有」），現實挑得到（0dc，待修 19）：單位沒有武器，戰鬥照打得完。
+//   UnitRef 的 color、layer 原樣放到 ext.enemies（不影響數字）。
 // 碎片（M6-evergleam-foes）：有 fragment 的兵種不挑（見 fragments.ts）。
 // 規格：ENEMIES 1.6 節、第 9 節、第 13 節；dev/adr/0013 D5、0018 第四節。
 
@@ -43,8 +45,11 @@ const NOT_FIELD_KINDS: readonly string[] = ['lace', 'program', 'mech']
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 
-/** 有沒有至少一把武器（資料沒寫 weapons 或是空陣列都算沒有）；現實的戰鬥單位要從 weapons 組武器。 */
-const hasWeapons = (e: EnemyEntry): boolean => Array.isArray(e.weapons) && e.weapons.length > 0
+/**
+ * 現實的戰鬥單位要從 weapons 組武器，所以 weapons 要有寫：有武器的，或明寫空陣列的支援型（不攻擊、只用招牌行動；0dc）。
+ * 沒寫 weapons 的是只有 constructs 的網內化身，現實開不了。
+ */
+const hasWeaponsField = (e: EnemyEntry): boolean => Array.isArray(e.weapons)
 
 /** 三個條件的寫法（訊息用）。 */
 const describe = (s: PickSpec): string => `勢力 ${s.faction}、等級 ${s.grade}、位階 ${RANK_NAME[s.rank] ?? s.rank}（${s.rank}）${s.field === 'net' ? '、內海' : ''}${s.color ? `、顏色 ${s.color}` : ''}${s.culture ? `、文化 ${s.culture}` : ''}`
@@ -78,8 +83,8 @@ export function pickCandidates(k: Cx, spec: PickSpec): string[] {
     // 碎片（永晝園與深海的住客）不是勢力的制式兵種：由園區與海域自己指名（fragmentsFor），enemy_pick 一律不挑
     if (e.rank !== spec.rank || e.named || isOverlay(e) || isFragment(e)) continue
     if (spec.culture !== undefined && e.culture !== spec.culture) continue
-    // 現實不挑蕾絲、程式、機甲，也不挑沒有武器的（只寫 constructs 的網內化身；FIX-reach：現實開戰要用 weapons，沒有就開不了）；內海挑蕾絲、程式與寫了 constructs 的（不含機甲）
-    if (net ? e.kind === 'mech' || !netCapable(e) || (spec.color !== undefined && e.color !== spec.color) : NOT_FIELD_KINDS.includes(e.kind) || !hasWeapons(e)) continue
+    // 現實不挑蕾絲、程式、機甲，也不挑沒寫 weapons 的（只寫 constructs 的網內化身；FIX-reach：現實開戰要用 weapons）；明寫 weapons: [] 的支援型挑得到（0dc）；內海挑蕾絲、程式與寫了 constructs 的（不含機甲）
+    if (net ? e.kind === 'mech' || !netCapable(e) || (spec.color !== undefined && e.color !== spec.color) : NOT_FIELD_KINDS.includes(e.kind) || !hasWeaponsField(e)) continue
     pool.push({ id: raw.id, faction: e.faction, gap: distance(e, spec.grade) })
   }
   // 指定了文化：文化就是出身，不看勢力
@@ -104,7 +109,7 @@ function nearest(pool: Array<{ id: string; gap: number }>): string[] {
 export function pickProblems(k: Cx, spec: PickSpec): string[] {
   const bad = specProblems(spec)
   if (bad.length) return bad.map((x) => `enemy_pick 的條件不對：${x}。`)
-  return pickCandidates(k, spec).length ? [] : [`挑不到敵人：${describe(spec)} 沒有符合的兵種（要是這個勢力的制式兵種、位階對、等級範圍含這一級或最接近${spec.field === 'net' ? '' : '、現實的要有武器'}）。`]
+  return pickCandidates(k, spec).length ? [] : [`挑不到敵人：${describe(spec)} 沒有符合的兵種（要是這個勢力的制式兵種、位階對、等級範圍含這一級或最接近${spec.field === 'net' ? '' : '、現實的要寫了武器（沒有武器的支援型寫空陣列）'}）。`]
 }
 
 /** 挑一個兵種的 id。同一個狀態、同一個 seed 永遠同一個；挑不到丟錯（訊息寫出勢力、等級、位階）。 */

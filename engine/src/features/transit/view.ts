@@ -128,7 +128,8 @@ function stationView(k: Kernel, state: GameState, st: Station): NonNullable<Tran
   return { key: st.key, name: st.name, lines }
 }
 
-function rideView(k: Kernel, state: GameState): RideView | null {
+/** 在車上時的路線條（transitView 的 ride 那一段；不算計程車每一站的車資，畫面只要知道有沒有在車上時用這個） */
+export function rideView(k: Kernel, state: GameState): RideView | null {
   const trip = transitOf(state).trip
   const line = trip ? lineEntry(k, trip.line) : undefined
   if (!trip || !line) return null

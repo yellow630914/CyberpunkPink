@@ -4308,3 +4308,30 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2889 | **正式包每張武器、護甲、義體設計圖都有說明**（`desc`，來源是 ITEMS 3.6 節的表，原樣寫進；完整句、句號結尾、最多兩句） | ITEMS 3.6 | tests/features/0cz-blueprint-desc.test.ts |
 | 2890 | **戰敗事件的 tags 只收像標籤的字**（小寫英文底線、`tendency:<中文>`、中文扮相風格名）；設計書說明句裡的代號與旗標不會被收進去 | DEFEAT_EVENTS；DATA | tests/features/0de-defeat-tags.test.ts |
+
+## 0df（走一步的瀏覽器卡頓：地圖捲動交給合成器、每步重算的查詢快取；dev/work/0df-style-recalc.md；不變式 2891）
+
+| 2891 | **地圖視窗捲動只動 `.pan` 一層的 transform**，格子的 style 不隨捲動改；`transit.ride`、`home.rooms`／`stash`／`people`、`audio.manifest`、`homeRules` 在同一份狀態（或同一份內容）只算一次；音效解鎖只做一次。畫面外觀與遊戲結果不變 | 0cc 回報；ADR 0089 | ui/tests/fix/0df-style-recalc.test.ts |
+
+## 0dd（戰鬥 AI：不挑打不傷的人、近戰也能打遮蔽、敵人打遮蔽；dev/work/0dd-ai-cover.md；dev/adr/0093；不變式 2892～2893）
+
+| 2892 | **敵人 AI 用手上那一把攻擊時不對打不出傷害的人出手**（神經、快感武器打沒有橋的人），挑目標時這種人的權重是 0；`weaponHarms` 和實際傷害計算對「這一條軌打不打得到」的判斷一致 | ENEMIES 4.1；使用者 2026-12-10 | tests/core/0dd-ai-harm.test.ts |
+| 2893 | **近戰的打遮蔽／打牆只打得到對方第 1 格**（自己站第 1 格、倍率 ×1、不花彈匣）；敵人 AI 只在 ENEMIES 4.3 節「打遮蔽」兩種情形（打不到人且對方第 1 格空著有遮蔽 2.5；命中率都低於 35% 時 2）打遮蔽，都不成立時行為不變 | COMBAT_SYSTEM 2.1；ENEMIES 4.3 | tests/features/0dd-ai-cover.test.ts |
+## 0cr（內海缺口第一批：鯨落、內海區、水道圖、搭話與開線不看標籤；dev/work/0cr-sea-batch1.md；dev/adr/0092；不變式 2894～2896）
+
+測試在 `engine/tests/features/0cr-sea-batch1.test.ts`。
+
+| 2894 | **網內的區（`district.net`）不上城市地圖、不抽區域狀態、開車不列**；`move` 走進網內的區只放行內建來源又寫了 `net: true` 的（潛入的去處），AI、玩家要求的、開車、計程車、事件的「前往」都進不去 | DISTRICTS 14；ADR 0092 | tests/features/0cr-sea-batch1.test.ts |
+| 2895 | **事件、敲門、搭話開線不看傾向標籤**；`start_quest` 只差開頭的條件時，效果不落空，結果寫一句「<名字>還不打算對你開口：…」 | DATA 14.3；使用者 2026-12-10（0cl 決定 11） | tests/features/0cr-sea-batch1.test.ts |
+| 2896 | **渡口搭話由任務線回答**：開線，或給一句話、不改狀態；線已在進行時沒有多的回答 | CYBERSPACE 8.6；0cl 決定 8 | tests/features/0cr-sea-batch1.test.ts |
+
+## 0dc（踩點守備寫最多 N 個、支援型兵種挑得到、夥伴帶起始裝備；dev/work/0dc-partner-kit.md；不變式 2897～2899）
+
+| 2897 | **踩點揭開的守備線索寫「最多 N 個」**（現實面與內海面），隊伍不足四人時實際敵人數不超過線索 | FIXER 3 | tests/features/0dc-guard-clue-max.test.ts |
+| 2898 | **現實挑兵挑得到支援型**（明寫 `weapons: []`）；沒寫 `weapons`、只有 `constructs` 的網內化身照舊不挑 | ENEMIES 13 | tests/features/0dc-support-pick.test.ts |
+| 2899 | **固定夥伴進名冊時帶 `npc.kit` 的起始裝備**（成品進背包、武器進攜帶格，格子有東西不蓋；旗標 `kit_given:<npc>` 防重複給）；開場夥伴都有 kit | NPCS 4；DATA 8 | tests/features/0dc-partner-kit.test.ts |
+
+## 0cx（還沒裝的橋顯示容量、桃桃七號頭銜；dev/work/0cx-bridge-cap-title.md；不變式 2900～2901）
+
+| 2900 | **桃桃七號的頭銜是「店員」**（24 小時營業，不是夜班店員） | NPCS 3；使用者 2026-12-10 | tests/data/0cx-peachy-title.test.ts |
+| 2901 | **還沒裝的橋在物品資訊的容量讀引擎**（`capacityOfProduct` 原廠組合、`cap_min` 取規則表），介面不算；身上那座橋用實際零件的容量；不是橋沒有容量列 | 0cd | ui/tests/fix/0cx-bridge-cap.test.ts |
