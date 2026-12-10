@@ -526,7 +526,7 @@ function rideStops(g: Game, line: string, dest: string, notes: string[]): void {
     }
     if (!stationHere(g.k, g.state)) throw new Error(`搭車被打斷，人已經不在站上（第 ${attempt} 次），下一步：${notes.slice(-1)[0]}`)
     // 事件是在目的站上打斷的（人已經到了）：不再上車
-    const destBlock = (C.transit_line ?? []).find((l) => l.id === line)?.stops.find((x) => x.id === dest)?.block
+    const destBlock = ((C.transit_line ?? []) as unknown as { id: string; stops: { id: string; block: string }[] }[]).find((l) => l.id === line)?.stops.find((x) => x.id === dest)?.block
     if (destBlock && stationHere(g.k, g.state)!.block === destBlock) {
       notes.push(`搭車的最後一段被事件打斷，人已經在目的站 ${destBlock}，不再上車`)
       return
@@ -752,14 +752,12 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         })
         // 第二件：有輿論面的委託（#21）：照輿論面打（輿論戰），驗結算與輿論後續的報告
         await step('委託・輿論面（接一件有輿論面的，輿論戰打完、結算）', async () => {
-          const view = board(g.k, g.state, fixerId)
-          const offers = view.offers as unknown as BoardRow[]
           const hasOp = (r: BoardRow): boolean => {
             const stages = (r.offer as { commission?: { stages?: { faces?: Record<string, unknown> }[] } }).commission?.stages ?? []
             return stages.length > 0 && stages.some((st) => !!st.faces?.opinion) && stages.every((st) => !!st.faces?.meat || !!st.faces?.opinion)
           }
           // 試接：先存檔；接了之後走不到（出口與地鐵都不通）就讀回存檔、略過這一步（不算斷點；這個出身這一趟沒有走得到的輿論委託）
-          const snap = g.save('輿論委託試接')
+          const snap = g.save('manual')
           // 這個出身的中間人的看板沒有的話，依序看其他中間人的看板（有輿論面的委託的那一位）
           let took = false
           for (const fx of [fixerRow, ...((C.fixer ?? []) as unknown as { id: string; npc: string }[])].filter((x): x is { id: string; npc: string } => !!x)) {
@@ -919,7 +917,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           if (!plan) throw new Error('startPlan 回 null')
           g.commit(systemDraft('quest.start', plan.changes, `開始「${plan.title}」。`) as never)
           const n0 = (C.quest ?? []).find((x) => x.id === q.id) as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
-          const at0 = n0.nodes[0]?.at
+          const at0 = n0.nodes[0]?.at as { block?: string; facility?: string; where?: string; site?: string; floor?: number } | undefined
           if (at0?.block && at0.block !== g.state.location.block) bypassPlace(g, at0.block, at0.facility, '繞過：放到任務點的地方')
           // hereMatches 還比對地圖與標記：走到任務點的標記（facility）上
           if (at0?.facility) { try { walkTo(g, at0.facility) } catch (e) { notes.push(`BOND 走到任務點標記 ${at0.facility} 失敗：${(e as Error).message}`) } }
