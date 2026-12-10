@@ -27,9 +27,15 @@ describe.skipIf(!HAS_KEY)('0s 0cg：出身線堵在家門口', () => {
       const accept = n % 2 === 0
       const g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' } })
       const P = new Player(g, ledger)
-      g.newGame({ seed: 20261600 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
+      // 0cw：建角時寫一段背景（含標點、符號、英文），要一字不改進開場白的 <story>
+      const BG = `在${origin}長大，欠過三次房租——「這次不會了」；口頭禪是 OK, fine。#7`
+      const r0 = ledger.rows.length
+      g.newGame({ seed: 20261600 + n, setup: (state, k) => buildCreationReport(k, state, { ...draftFor(g, origin), background: BG } as never) })
       await g.textsIdle()
       const line: string[] = []
+      const openRows = ledger.rows.slice(r0).filter((r) => r.task === 'narrate')
+      line.push(`開局的寫正文請求 ${openRows.length} 份`)
+      if (openRows.length !== 1) problems.push(`${origin}：開局寫正文請求 ${openRows.length} 份（應為 1）`)
       const orgActive = () => questLog(g.k, g.state).flatMap((x) => x.quests).filter((q) => q.id.startsWith('org_') && q.status === 'active').map((q) => q.id)
       const inside = insideOf(g.state)
       const at = g.state.maps.at
@@ -80,7 +86,7 @@ describe.skipIf(!HAS_KEY)('0s 0cg：出身線堵在家門口', () => {
       await g.textsIdle()
       rows.push(`- ${origin}（${accept ? '接' : '略'}）：${line.join(' → ')}`)
       for (const r of g.state.reports) {
-        if (!/^(home\.(exit|enter)|quest\.(intro|start|skip)|creation\.commit)/.test(r.action ?? '')) continue
+        if (!/^(home\.(exit|enter)|quest\.(intro|start|skip)|creation\.commit|roster\.)/.test(r.action ?? '')) continue
         const t = proseOf(r)
         prose.push(`### ${origin}・${r.action}`, '', `> ${r.outcome?.summary ?? ''}`, '', t || '（沒有正文）', '')
       }

@@ -15,7 +15,7 @@ import type { SceneInput } from '../../src/features/scene/play'
 import { arrive, leaveFacility, worldView } from '../../src/features/world'
 import { introView, leaveNode, skipIntro, windowView } from '../../src/features/quest'
 import { readRun, retreat } from '../../src/features/commission'
-import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
+import { FORMAL, HAS_KEY, Ledger, applyContentOff, leaks, realGame, writeLedger } from './kit'
 import { proseOf } from './flow'
 import { Player } from './player'
 
@@ -38,6 +38,7 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
     const P = new Player(g, ledger)
     const err = g.load(readFileSync(SAVE, 'utf8'))
     if (err) throw new Error(`讀不了存檔：${err}`)
+    applyContentOff(g.state) // OFF_THEMES／OFF_TAGS：照介面關掉的內容篩選
     const C = FORMAL.content as unknown as Record<string, Array<{ id: string; name?: string; district?: string }>>
     const blocks = (C.block ?? []).map((b) => b.id).filter((id) => id.startsWith('b_'))
     const rows: string[] = []

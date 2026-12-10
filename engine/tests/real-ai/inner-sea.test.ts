@@ -18,11 +18,12 @@ import { chooseOption, eventView } from '../../src/features/director'
 import { sceneRawOf } from '../../src/features/scene'
 import { arrive, enterFacility, leaveFacility, worldView } from '../../src/features/world'
 import { installDraft as deckInstall } from '../../src/features/deck'
-import { diveOptions, enter as diveEnter, exit as diveExit, go as diveGo, readDive, sites as diveSites } from '../../src/features/dive'
+import { diveOptions, enter as diveEnter, exit as diveExit, go as diveGo, goBlock as diveGoBlock, readDive, sites as diveSites } from '../../src/features/dive'
 import { colonyFeature, readVisit } from '../../src/features/colony'
 import { optionsOf, readDeep, useDeep } from '../../src/features/deep'
-import { chooseDraft as reefChoose, legDraft as reefLeg, reefView, readWreck, useWreck } from '../../src/features/wreck'
+import { buyDraft as reefBuy, chooseDraft as reefChoose, legDraft as reefLeg, reefView, readWreck, useWreck } from '../../src/features/wreck'
 import { driveBlock, driveTargets } from '../../src/features/vehicles'
+import { exitBlock as homeExitBlock, exitDraft as homeExit } from '../../src/features/home'
 import { effectCtx } from '../../src/core'
 import { netExt, netrunView, readRun } from '../../src/features/netrun'
 import { netExtChange } from '../../src/features/netrun/model'
@@ -61,8 +62,8 @@ const RULES: Array<[string, RegExp]> = [
 
 const EVENTS = new Map((FORMAL.content.event as unknown as Array<{ id: string; scope?: string; name?: string; triggers?: string[] }>).map((e) => [e.id, e]))
 const ROGUES = new Map((FORMAL.content.rogue_ai as unknown as Array<{ id: string; name?: string }>).map((r) => [r.id, r.name ?? r.id]))
-/** 自然路線要特別選的三個事件選項（開 rg 線） */
-const PREFER: Record<string, string> = { wa_col_maid_atelier_tea: '上茶', wa_col_justice_rescue: '帶回去', wa_col_xian_firstsight: '爬上去' }
+/** 要特別選的事件選項：三個開 rg 線的，加沉船帶追蹤度的三件（選不動手的：擦痕跡、塞錢、擦乾淨；第一個選項會打不贏的戰鬥） */
+const PREFER: Record<string, string> = { wa_col_maid_atelier_tea: '上茶', wa_col_justice_rescue: '帶回去', wa_col_xian_firstsight: '爬上去', cm_net_trace30: '擦痕跡', cm_net_trace60: '塞錢', cm_net_trace90: '擦乾淨' }
 const bump = <K>(m: Map<K, number>, k: K) => m.set(k, (m.get(k) ?? 0) + 1)
 
 /** 一條路的紀錄、涵蓋率、發現。 */
@@ -267,10 +268,16 @@ class Route {
   async toPodShop(): Promise<{ block: string; marker: string } | undefined> {
     const g = this.g
     const pods = (FORMAL.content.block as unknown as Array<{ id: string; facilities?: Record<string, { type?: string }> }>).flatMap((b) => Object.entries(b.facilities ?? {}).filter(([, f]) => f.type === 'pod_shop').map(([m]) => ({ block: b.id, marker: m })))
+    // 存檔停在家裡（late-hive：tower4 的 F1 是住處）：先出門
+    if (homeExitBlock(g.k, g.state) === null) await this.step('出家門', async () => { await this.P.narrate(() => homeExit(g.k, g.state), '出家門'); await this.settle() })
     let target: { block: string; marker: string } | undefined
     for (const p of pods) {
-      const ok = await this.step(`前往 ${p.block}`, async () => { await this.P.goBlock(p.block); return String(g.state.location.block) === p.block })
-      if (ok) { target = p; break }
+      // 路上街區的任務視窗（到了就自己開的任務點）會擋住走路：收掉再走（最多 6 次）
+      for (let t = 0; t < 6 && String(g.state.location.block) !== p.block; t++) {
+        await this.step(`前往 ${p.block}${t ? `（第 ${t + 1} 次）` : ''}`, () => this.P.goBlock(p.block))
+        if (String(g.state.location.block) !== p.block) { await this.step('收任務視窗', async () => { await this.settle(); await this.clearWindow() }) }
+      }
+      if (String(g.state.location.block) === p.block) { target = p; break }
     }
     if (!target) { this.find('哪一間潛艙店的街區都走不到'); return undefined }
     await this.step('走到潛艙店門口', async () => { try { walkTo(g, target!.marker) } catch (e) { this.say(`走到 ${target!.marker} 失敗（${(e as Error).message}），直接進店`) } await this.settle() })
@@ -293,7 +300,22 @@ class Route {
           const roller = v.rollers[0]!
           const best = [...roller.options].sort((a, b) => b.chance - a.chance)[0]!
           this.say(`第 ${v.leg + 1}／${v.legs} 段（DC ${v.dc}、${v.grade} 級）：${roller.name} 擲 ${best.label}（成功率 ${Math.round(best.chance * 100)}%）`)
-          await this.P.narrate(() => reefLeg(g.k, g.state, { actor: roller.id, attr: best.attr }), `過礁第 ${v.leg + 1} 段`)
+          // 繞過：一段 DC 16、最好的擲法也只有約 65%（基本功上限 6），三段連過約 27%，失敗的事件多半是打不贏的戰鬥。
+          // 失敗就讀回這一段開始前的狀態、亂數往前推再擲（最多 6 次；SEA_NAT_REROLL=0 不重擲，照失敗走下去）。
+          const maxTry = process.env.SEA_NAT_REROLL === '0' ? 1 : 6
+          for (let t = 0; t < maxTry; t++) {
+            const snap = g.save('manual', new Date().toISOString(), 'sea-reef-leg')
+            const rs = await this.P.narrate(() => reefLeg(g.k, g.state, { actor: roller.id, attr: best.attr }), `過礁第 ${v.leg + 1} 段`)
+            const advanced = rs.some((r) => (r.action === 'reef.leg' && r.outcome.result === 'pass') || r.action === 'reef.done')
+            if (advanced || t === maxTry - 1) break
+            this.say(`第 ${v.leg + 1} 段沒過（第 ${t + 1} 次），讀回重擲`)
+            const lerr = g.load(snap)
+            if (lerr) throw new Error(`讀回失敗：${lerr}`)
+            applyContentOff(g.state)
+            this.seen.clear()
+            this.bypasses.push(`（讀回存檔）過礁第 ${v.leg + 1} 段沒過，讀回這一段開始前的狀態、亂數往前 ${t + 3} 步再擲。`)
+            g.state.rng.cursor = (g.state.rng.cursor ?? 0) + t + 3
+          }
         }
         await this.settle()
       })
@@ -334,6 +356,44 @@ class Route {
     })
   }
 
+  /** 離開渡口：先拔線；沒拔成（或被擋）就潛入深海、走完一個海域上浮，再從潛入登出。 */
+  async leaveFerry(): Promise<void> {
+    const g = this.g
+    if (!readVisit(g.state)) return
+    await this.atEntrance('colony.unplug', '拔線')
+    await this.step('拔線之後眼前的事', () => this.settle())
+    if (readVisit(g.state)) {
+      this.say('拔線沒成：潛入深海、走一個海域再上浮')
+      await this.useColony('colony.dive', '潛入深海（拔線沒成）')
+      await this.step('深海入口的事', () => this.settle())
+      await this.step('深海上浮', async () => {
+        if (readDeep(g.state).run) await this.crossSea()
+        if (readDeep(g.state).run?.pending === 'current') await this.P.narrate(() => useDeep(g.k, g.state, 'deep.surface'), '上浮')
+        await this.settle()
+      })
+    }
+    if (readDive(g.state)) await this.step('登出', async () => { await this.P.narrate(() => diveExit(g.k, g.state), '登出'); await this.settle() })
+  }
+
+  /** 開著的任務視窗先收掉（存檔停在任務點裡時：「……正在進行，先把這一步做完」會擋住走路）。能先放著就放著，不能就照第一個選得了的做。 */
+  async clearWindow(): Promise<void> {
+    const g = this.g
+    this.say(`清視窗前：活動 ${g.k.activity.active(g.state).map((a) => `${a.kind}（${a.label}）`).join('、') || '無'}`)
+    for (let i = 0; i < 4; i++) {
+      const win = windowView(g.k, g.state)
+      if (!win) {
+        // 視窗看不到（不在那個任務點）但狀態裡還開著：走路碰到任務標記時會被「正在進行，先把這一步做完」擋下；試著放著
+        try { await this.P.narrate(() => leaveNode(g.k, g.state), '先放著（看不到的視窗）'); this.say('收掉了看不到的任務視窗（leaveNode）') } catch (e) { this.say(`沒有要收的視窗（${(e as Error).message}）`) }
+        return
+      }
+      this.say(`存檔停在任務視窗裡（${win.title ?? '?'}；可離開 ${win.can_leave}；選項 ${win.options.map((o) => o.label).join('、') || '無'}）`)
+      if (win.can_leave) { await this.P.narrate(() => leaveNode(g.k, g.state), '先放著'); continue }
+      const opt = win.options.find((o) => !o.locked)
+      await this.P.narrate(() => actNode(g.k, g.state, opt?.label), '任務')
+      await this.settle()
+    }
+  }
+
   // ---- 場景 ----
 
   /**
@@ -370,6 +430,9 @@ class Route {
   ensureBareFlag(): void {
     const g = this.g
     if (process.env.SEA_BARE_FLAG === '0') return
+    // 0cr 之後事件改成 story:wall_crossed：沒有事件還要沒前綴的鍵就不用補
+    const stillBare = (FORMAL.content.event as unknown as Array<{ requires?: unknown }>).some((e) => JSON.stringify(e.requires ?? null).includes('"key":"wall_crossed"'))
+    if (!stillBare) return
     if (g.state.flags.wall_crossed === true) return
     this.bypass('test.sea_flag', '立旗標 wall_crossed（沒有 story: 前綴）：蠱惑事件 wa_ako_firstsight、wa_col_* 共 29 件的 requires 寫的是這個鍵，而過牆立的是 story:wall_crossed，兩邊對不上。', [{ op: 'flag', key: 'wall_crossed', value: true }])
   }
@@ -573,7 +636,7 @@ class Route {
           if (!node) { rec.nodes.push('（沒有開著的任務點）'); break }
           const w = node.where
           // 先離開渡口／潛入：任務點在現實的街區
-          if (readVisit(g.state)) { this.find(`任務 ${q.id} 的點「${node.title}」要在現實，但還在渡口：先拔線`); await this.atEntrance('colony.unplug', '拔線（去做任務）'); await this.settle() }
+          if (readVisit(g.state)) { this.find(`任務 ${q.id} 的點「${node.title}」要在現實，但還在渡口：先離開渡口`); await this.leaveFerry() }
           if (readDive(g.state)) { try { await this.P.narrate(() => diveExit(g.k, g.state), '登出') } catch (e) { rec.nodes.push(`${node.title}：登出不了（${(e as Error).message}）`); break } }
           if (w && worldView(g.k, g.state).room && (w.kind !== 'block' || w.id !== g.state.location.block || w.facility !== g.state.location.facility)) { try { await this.P.narrate(() => leaveFacility(g.k, g.state), '出店') } catch { /* 出不去就算了 */ } }
           if (w && w.kind === 'block' && w.id !== g.state.location.block) {
@@ -600,7 +663,12 @@ class Route {
             if (win.can_leave) await this.P.narrate(() => leaveNode(g.k, g.state), '先放著')
             break
           }
-          if (!acted) break
+          if (!acted) {
+            // 故事點：開了就結算，沒有視窗
+            const after = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)
+            if (!after || after.status !== 'active' || !after.open.some((o) => o.node === node.node)) { rec.nodes.push(`${node.title}：開了就結算（沒有視窗；之後 ${after ? after.status : '不見了'}，開著 ${after?.open.map((o) => o.title).join('、') || '無'}）`); await this.settle(); continue }
+          }
+          if (!acted) { rec.nodes.push(`${node.title}：開了任務點但沒有做成任何事（視窗 ${windowView(g.k, g.state) ? '還開著' : '沒有'}；位置 ${String(g.state.location.block)}／${String(g.state.location.facility ?? '街上')}）`); break }
         }
         if (windowView(g.k, g.state)?.can_leave) { try { await this.P.narrate(() => leaveNode(g.k, g.state), '收尾') } catch { /* 放不下就算了 */ } }
       })
@@ -807,6 +875,132 @@ describe.skipIf(!HAS_KEY)('0s 內海', () => {
         if (readVisit(g.state) && i < plan.length - 1) continue
         if (readDive(g.state)) await R.step('登出', async () => { await R.P.narrate(() => diveExit(g.k, g.state), '登出'); await R.settle() })
       }
+    } finally {
+      const out = R.write()
+      expect(out.soft.length).toBeLessThanOrEqual(3)
+    }
+  }, 3 * 60 * 60 * 1000)
+
+  // ---- 路線 4：自然路線（不用過牆、旗標、觸發點的繞過） ----
+  it.skipIf(!ROUTES.includes('natural'))('自然路線：租甲板 → 鯨落 → 水道圖 → 過礁 → 沉船帶 → 牆 → 渡口搭話', async () => {
+    const R = new Route('natural')
+    const g = R.g
+    try {
+      await R.step('清開場的事', () => R.settle())
+
+      // 5. 開車與「前往鯨落」
+      await R.step('檢查：開車的目的地與前往鯨落', async () => {
+        const groups = driveTargets(g.k, g.state)
+        R.nat.push(`driveTargets 的區：${groups.map((x) => x.district).join('、')}；有 inner_sea：${groups.some((x) => x.district === 'inner_sea')}；有 b_reef_whalefall：${groups.some((x) => x.blocks.some((b) => b.block === 'b_reef_whalefall'))}`)
+        R.nat.push(`driveBlock(b_reef_whalefall)：「${driveBlock(g.k, g.state, 'b_reef_whalefall')}」`)
+        try { arrive(g.k, g.state, 'b_reef_whalefall'); R.nat.push('world.arrive(b_reef_whalefall)：沒有被擋（草稿做得出來）') } catch (e) { R.nat.push(`world.arrive(b_reef_whalefall)：被擋「${(e as Error).message}」`) }
+        for (const source of ['ai', 'builtin'] as const) {
+          const res = g.k.effects.resolve([{ kind: 'move', block: 'b_reef_whalefall' }] as never, effectCtx(g.k, g.state, { source }))
+          R.nat.push(`move 效果（來源 ${source}）：errors「${res.errors.join('；') || '無'}」；changes ${res.changes.length} 筆`)
+        }
+        // 草稿做得出來，真的提交會怎樣：存起來、提交、記結果、讀回去
+        const snapTxt = g.save('manual', new Date().toISOString(), 'sea-arrive-check')
+        try { g.commit(arrive(g.k, g.state, 'b_reef_whalefall')); R.nat.push(`world.arrive 的草稿提交之後：位置 ${String(g.state.location.block)}／區 ${String(g.state.location.district)}；活動 ${g.k.activity.active(g.state).map((a) => a.kind).join('、') || '無'}`) } catch (e) { R.nat.push(`world.arrive 的草稿提交被擋「${(e as Error).message}」`) }
+        const lerr = g.load(snapTxt)
+        if (lerr) throw new Error(`讀回存檔失敗：${lerr}`)
+        applyContentOff(g.state)
+        const before = String(g.state.location.block)
+        const r = await R.P.act({ kind: 'free', text: '我前往鯨落' })
+        R.nat.push(`自由行動「我前往鯨落」：status ${r.status}；位置 ${before} → ${String(g.state.location.block)}（AI 關著只走規則，AI 寫的 move 指示要有 AI 才驗）`)
+      })
+
+      // 1. 沒有甲板：租甲板
+      const pod = await R.toPodShop()
+      if (pod) {
+        const o = diveOptions(g.k, g.state)
+        R.snap('進潛艙店（late-pleasure，沒有自己的甲板）')
+        R.nat.push(`潛入選項：${o.here ? `${o.here.name}（費用 ${o.fee}、押金 ${o.deposit}、租 ${o.here.rental?.name ?? '無'}、安全 ${o.here.safe}）` : '無接入點'}；甲板來源 ${o.deck}；現金要 ${o.cost}；能潛 ${o.ok}；擋「${o.block ?? '無'}」`)
+        const cash0 = g.state.money.cash
+        const dived = await R.step('潛入（租甲板）', async () => { await R.P.narrate(() => diveEnter(g.k, g.state), '潛入'); await R.settle(); return !!readDive(g.state) })
+        R.snap('租甲板潛入之後')
+        R.nat.push(`現金 ${cash0} → ${g.state.money.cash}（差 ${g.state.money.cash - cash0}；預期費用 30＋押金 50 = −80）`)
+        if (dived) {
+          const rows = diveSites(g.k, g.state)
+          R.nat.push(`潛入的去處 ${rows.length} 個：${rows.map((x) => `${x.name}（${x.id}／${x.kind}／need ${x.need}／${x.block ?? '去得了'}）`).join('、') || '（沒有）'}`)
+          const whale = rows.find((x) => x.id === 'ns_reef_whalefall')
+          if (!whale) R.find('潛入清單沒有鯨落（ns_reef_whalefall）')
+          else R.nat.push(`租來的甲板去鯨落：goBlock =「${diveGoBlock(g.k, g.state, 'ns_reef_whalefall') ?? '去得了'}」`)
+          await R.step('租來的甲板去鯨落', async () => { await R.P.narrate(() => diveGo(g.k, g.state, 'ns_reef_whalefall'), '去鯨落') })
+          const cash1 = g.state.money.cash
+          await R.step('登出（租用甲板）', async () => { await R.P.narrate(() => diveExit(g.k, g.state), '登出'); await R.settle() })
+          R.nat.push(`登出：現金 ${cash1} → ${g.state.money.cash}（差 ${g.state.money.cash - cash1}；預期押金 +50 退回）；潛入 ${readDive(g.state) ? '還在' : '結束'}`)
+        }
+      }
+
+      // 2. 自己的甲板：潛入 → 鯨落 → 老攤 → 過礁 → 沉船帶 → 牆
+      R.nat.push(`—— 換成有自己甲板的存檔（${NAT_SAVE.replace(/^.*\/dev\//, 'dev/')}）——`)
+      R.say('換存檔：自己的甲板')
+      R.loadSave(NAT_SAVE)
+      await R.step('清開場的事（自己的甲板）', async () => { await R.settle(); await R.clearWindow() })
+      const pod2 = await R.toPodShop()
+      if (pod2) {
+        const o2 = diveOptions(g.k, g.state)
+        R.snap('進潛艙店（有自己的甲板）')
+        R.nat.push(`潛入選項：甲板來源 ${o2.deck}；費用 ${o2.fee}、押金 ${o2.deposit}、現金要 ${o2.cost}；能潛 ${o2.ok}；擋「${o2.block ?? '無'}」`)
+        const cashA = g.state.money.cash
+        await R.step('潛入（自己的甲板）', async () => { await R.P.narrate(() => diveEnter(g.k, g.state), '潛入'); await R.settle() })
+        R.nat.push(`現金 ${cashA} → ${g.state.money.cash}（差 ${g.state.money.cash - cashA}；預期費用 −30、不收押金）`)
+        const rows2 = readDive(g.state) ? diveSites(g.k, g.state) : []
+        R.nat.push(`潛入的去處：${rows2.map((x) => `${x.name}（${x.block ?? '去得了'}）`).join('、') || '（沒有）'}`)
+        await R.step('去鯨落', async () => { await R.P.narrate(() => diveGo(g.k, g.state, 'ns_reef_whalefall'), '去鯨落'); await R.settle() })
+        R.snap('到了鯨落')
+        const cells = (R.here()?.sheet.def.cells ?? []) as unknown as Array<{ id: string; at: Cell; mark?: string; name?: string }>
+        R.nat.push(`鯨落的版面標記：${cells.map((c) => `${c.id}${c.name ? `「${c.name}」` : ''}@${c.at}`).join('、')}`)
+        // 老攤（F2）買水道圖
+        const stall = cells.find((c) => c.id === 'F2')
+        if (!stall) R.find('鯨落的版面沒有 F2（老攤）')
+        else {
+          await R.step('走到老攤 F2', async () => { if (!(await R.walkCell(stall.at, '老攤 F2'))) throw new Error('走不到 F2') })
+          R.snap('站在 F2')
+          const rv = reefView(g.k, g.state)
+          R.nat.push(`reefView.buy：${rv.buy ? `${rv.buy.name} 價 ${rv.buy.price}，擋「${rv.buy.block ?? '無'}」` : '（這裡不賣水道圖）'}；開始過礁：${rv.start.here ? '在水道口' : '不在水道口'}，擋「${rv.start.block ?? '無'}」`)
+          const cashB = g.state.money.cash
+          await R.step('買水道圖', async () => { await R.P.narrate(() => reefBuy(g.k, g.state), '買水道圖'); await R.settle() })
+          R.nat.push(`買水道圖：現金 ${cashB} → ${g.state.money.cash}（差 ${g.state.money.cash - cashB}；預期 −600）；水道圖 ${JSON.stringify(reefView(g.k, g.state).chart)}`)
+        }
+        // 過礁
+        await R.step('開始過礁', async () => {
+          const why = reefView(g.k, g.state).start.block
+          R.nat.push(`開始過礁前：擋「${why ?? '無'}」`)
+          g.launch('reef', {}, { by: 'ui' })
+          await R.settle()
+        })
+        R.snap('開始過礁之後')
+        await R.crossReef()
+        R.snap('過礁之後')
+        if (readRun(g.state)) {
+          const wv = netrunView(g.k, g.state)
+          R.nat.push(`沉船帶：壓力 ${wv?.pressure}、追蹤度 ${JSON.stringify((wv as { trace?: unknown } | null)?.trace ?? null)}`)
+          await R.crossWreck()
+        } else R.find(`過礁之後沒有進沉船帶（passage ${JSON.stringify(readWreck(g.state).passage ?? null)}）`)
+        // 3. 渡口
+        if (readVisit(g.state)) {
+          R.nat.push(`到渡口：flag story:wall_crossed ${g.state.flags['story:wall_crossed'] === true}、visit ${JSON.stringify(readVisit(g.state))}`)
+          await R.visitFerry(1, true)
+          for (const t of R.talks) R.nat.push(`搭話 ${t.name}（第 ${t.round} 次）：${t.reports.join('｜') || '沒有 quest.* 報告'}`)
+          await R.step('rg 任務', () => R.playRg())
+        } else R.find('過牆之後沒有人在渡口（沒有 visit）')
+        // 再抽幾批站著的流竄 AI 看「還不打算對你開口」那一句（這幾次用繞過進渡口：讀回存檔、亂數與日子往前、launch 渡口）
+        const EXTRA = Number(process.env.SEA_NAT_EXTRA ?? 3)
+        for (let n = 1; n <= EXTRA; n++) {
+          R.nat.push(`—— 繞過造訪 ${n}（讀回 ${NAT_SAVE.replace(/^.*\/dev\//, 'dev/')}）——`)
+          R.loadSave(NAT_SAVE)
+          await R.step('清開場的事（繞過造訪）', async () => { await R.settle(); await R.clearWindow() })
+          R.advance(n + 1)
+          if (!(await R.toFerry())) break
+          await R.visitFerry(100 + n, true)
+        }
+      }
+      for (const id of Object.keys(PREFER).filter((x) => x.startsWith('wa_'))) {
+        const req = JSON.stringify((EVENTS.get(id) as { requires?: unknown } | undefined)?.requires ?? null)
+        R.nat.push(`事件 ${id}：${R.events.get(id) ? `出現 ${R.events.get(id)} 次` : '這一趟沒有出現'}（要求 ${req.replace(/"kind":/g, '').slice(0, 160)}）`)
+      }
+      R.nat.push(`進渡口那一刻的觸發點 colony（自然路線過牆，沒有補發）：這一趟自然進渡口之後開的 wa_*／nt_colony 事件 ${[...R.events.keys()].filter((x) => x.startsWith('wa_')).join('、') || '無'}（含繞過造訪的）`)
     } finally {
       const out = R.write()
       expect(out.soft.length).toBeLessThanOrEqual(3)
