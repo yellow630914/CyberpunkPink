@@ -16,7 +16,7 @@ import { defeatOf, acceptDefeat } from '../../src/features/defeat'
 import { sceneRawOf, sceneView } from '../../src/features/scene'
 import { arrive, enterFacility, leaveFacility, worldView } from '../../src/features/world'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
-import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
+import { QUEST_ACTIVITY, acceptIntro, skipIntro, actNode, introView, leaveNode, placeOfState, questLog, questMarkers, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { toMinutes } from '../../src/core'
@@ -185,6 +185,8 @@ for (let shard = 0; shard < SHARDS; shard++) {
                 try { g.commit({ kind: 'system', action: 'test.join_party', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'party', id: w.id } as never], outcome: { result: 'ok', summary: `（繞過）${w.id} 加進隊伍。` } }); path.push(`（繞過：${w.id} 入隊）`) } catch (e) { path.push(stuck(q.id, `加不進隊伍：${(e as Error).message}`)); break }
               } else if (d < 0) { path.push(stuck(q.id, `對象不在附近（${w.name}）`)); break }
             }
+            // 走進街區跳出別條線的「開頭的那一幕」：這一條在跑，別條先略過（不然它的活動會擋住開任務點）
+            for (let i = 0; i < 6; i++) { const iv = introView(g.k, g.state); if (!iv || iv.quest === q.id) break; try { await P.narrate(() => skipIntro(g.k, g.state), `略過「${iv.title}」`); path.push(`（略過別條的開頭：${iv.quest}）`) } catch { break } }
             let launchErr = ''
             for (let h = 0; h < 24; h++) {
               try { g.launch(QUEST_ACTIVITY, { quest: q.id, node: node.node }); launchErr = ''; break } catch (e) {
