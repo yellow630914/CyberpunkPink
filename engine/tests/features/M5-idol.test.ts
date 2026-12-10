@@ -208,7 +208,7 @@ describe('量表與親衛隊的級（MEDIA 9.2、9.3；V42）', () => {
 
   it('每週次數等於級數：用完被擋（原因的句子對）；沒有親衛隊（不到 20）被擋；週一歸零', () => {
     const g = make()
-    expect(reasonOf(() => useGuard(g.k, g.state, { what: 'ask' }))).toBe('測試主角的人氣還不到 20，還沒有親衛隊替他跑腿。')
+    expect(reasonOf(() => useGuard(g.k, g.state, { what: 'ask' }))).toBe('你的人氣還不到 20，還沒有親衛隊替你跑腿。')
     setPop(g, 40)
     expect(usesLeft(g.k, g.state, pc(g))).toBe(2)
     g.commit(useGuard(g.k, g.state, { what: 'errand' }))
@@ -216,8 +216,8 @@ describe('量表與親衛隊的級（MEDIA 9.2、9.3；V42）', () => {
     g.commit(useGuard(g.k, g.state, { what: 'errand' }))
     expect(usesLeft(g.k, g.state, pc(g))).toBe(0)
     expect(idolOf(g).guard.pc!.used).toBe(2)
-    expect(reasonOf(() => useGuard(g.k, g.state, { what: 'ask' }))).toBe('測試主角這一週能動用親衛隊的次數（2 次）用完了，週一才恢復。')
-    expect(guardBlocks(g.k, g.state, undefined, 'ask')).toEqual(['測試主角這一週能動用親衛隊的次數（2 次）用完了，週一才恢復。'])
+    expect(reasonOf(() => useGuard(g.k, g.state, { what: 'ask' }))).toBe('你這一週能動用親衛隊的次數（2 次）用完了，週一才恢復。')
+    expect(guardBlocks(g.k, g.state, undefined, 'ask')).toEqual(['你這一週能動用親衛隊的次數（2 次）用完了，週一才恢復。'])
     // 這一週露過面（人氣才不會掉）；週一 06:00 歸零
     give(g, [{ op: 'idol.shown', who: pc(g) }])
     goTo(g, 7, 7)
@@ -1009,7 +1009,7 @@ describe('AI 的來源、規則表、畫面資料', () => {
     const g = make({ media: true })
     let v = idolView(g.k, g.state)
     expect(v).toMatchObject({ who: 'pc', name: '測試主角', idol: true, popularity: 0, tier: 0, next_at: 20, look: '還沒有人替你跑腿。', uses: { max: 0, used: 0, left: 0 }, went_too_far: 0, shown: false, restless: false })
-    expect(v.jobs.find((j) => j.id === 'ask')).toMatchObject({ can: false, where: 'guard', why: '測試主角的人氣還不到 20，還沒有親衛隊替他跑腿。' })
+    expect(v.jobs.find((j) => j.id === 'ask')).toMatchObject({ can: false, where: 'guard', why: '你的人氣還不到 20，還沒有親衛隊替你跑腿。' })
     expect(v.jobs.map((j) => j.id)).toEqual(['ask', 'errand', 'free_army', 'open', 'expedition'])
     expect(v.sing).toEqual({ can: false, why: '要會「唱出來」。' })
     setPop(g, 65)

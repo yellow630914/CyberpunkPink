@@ -9,14 +9,14 @@
 // 全部是純函式：讀狀態、回傳報告草稿。不 import 別的功能：深海只用活動名字 deep 與 launch；事件只讀內容種類 event 的格式；拔線的數字讀區（net_region）的 sink.unplug。
 
 import type { ActorId, Change, ContentEntry, GameState, GridCtx, GridSheetCtx, GridUse, Kernel, MarkerDef, Origin, Presence, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, NEAR_RANGE, attachActivityEnd, chebyshev, clone, closeMap, deriveRng, endActivity, farUseBlock, isRecord, openMap, rollCheck, sinkUpChanges, tagsAllowed, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, NEAR_RANGE, attachActivityEnd, chebyshev, clone, closeMap, deriveRng, endActivity, farUseBlock, isRecord, openMap, rollCheck, sinkUpChanges, tagsAllowed, toMinutes, entryWho } from '../../core'
 import { draftOf, isEntrance, markFlag, standing } from './common'
 import type { Standing } from './common'
 import { markersOf, mapOfColony } from './doors'
 import type { ColonySite, Visit } from './model'
 import {
   ACTIONS, ACTIVITY, ACT_DEEP, BUSY, EVENT_KIND, MARK_REST, MARK_SPOT, MARK_STALL, MIDDLEMEN_IDS, MIDDLEMEN_NAMES, OWNER, REGION_KIND, ROGUE_KIND, SITE_KIND, TRIGGER, TRIGGER_AI, TRIGGER_STALL,
-  USES, colonyChange, colonyRules, isText, maxHpOf, nameOf, partyIds, readColony, readVisit, wallColony,
+  USES, colonyChange, colonyRules, isText, maxHpOf, partyIds, readColony, readVisit, wallColony,
 } from './model'
 
 export const NO_SEA = '海還沒有開。'
@@ -276,7 +276,7 @@ export function unplugDraft(k: Kernel, state: GameState): ReportDraft {
       const roll = rollCheck(k.stats, state, { actor: id, attr: 'resolve', dc, purpose: `colony/${visit.id}/unplug/${id}`, tags: ['colony', 'unplug'] })
       beats.push({
         layer: 'net', actor: id, tag: ACTIONS.unplug, roll, data: { dc },
-        text: `${nameOf(state, id)}拔線：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`,
+        text: `${entryWho(state, id)}拔線：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`,
       })
       if (roll.degree !== 'critical' && roll.degree !== 'success') failed.push(id)
     }
@@ -286,7 +286,7 @@ export function unplugDraft(k: Kernel, state: GameState): ReportDraft {
     for (const id of failed) changes.push(...sinkUpChanges(k, state, id, rule.fail))
     const prev = readColony(state)
     changes.push(colonyChange({ ...prev, visit: { ...visit, unplugFailed: true } }))
-    const names = failed.map((id) => nameOf(state, id)).join('、')
+    const names = failed.map((id) => entryWho(state, id)).join('、')
     const summary = `${names}不想走：拔線沒有成功（沉溺 +${rule!.fail}）。渡口這一次不能再拔線，只能潛入深海。`
     return draftOf(state, ACTIONS.unplug, 'unplug_fail', summary, changes, { timeline: [...beats, { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: ACTIONS.unplug }] })
   }

@@ -555,7 +555,7 @@ describe('自己或隊友動刀（SKILL_TREES 日常「手術」）', () => {
     expect(woundSurgeryBlock(g.k, g.state, { target: 'pc', part: 'limb', via: 'self', by: 'mate' })).toBeNull()
     const d = woundSurgeryDraft(g.k, g.state, { target: 'pc', part: 'limb', via: 'self', by: 'mate' })
     expect(d.actor).toBe('mate')
-    expect(d.outcome.summary).toContain('夥伴替測試主角動刀')
+    expect(d.outcome.summary).toContain('夥伴替你動刀')
     g.commit(d)
     expect(has(g, 'pc', 'wound_limb')).toBe(false)
   })

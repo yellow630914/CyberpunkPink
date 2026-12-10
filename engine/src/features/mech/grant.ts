@@ -6,7 +6,7 @@
 // 狀態只經由變更 mech.put、mech.patch。
 
 import type { Change, ContentEntry, Effect, EffectCtx, GameState, Kernel } from '../../core'
-import { deriveRng, toMinutes } from '../../core'
+import { deriveRng, toMinutes, entryWho } from '../../core'
 import type { MechFrame } from './model'
 import { FRAME_KIND, OWNER, WEAPON_KIND } from './model'
 import type { MechUnit, MechWhere } from './own'
@@ -19,7 +19,6 @@ const STRIP_FIELDS = ['kind', 'asked', 'who']
 
 type Cx = { content: EffectCtx['content']; stats: Kernel['stats'] }
 const frameIn = (cx: Pick<Cx, 'content'>, id: string): MechFrame | undefined => (cx.content.hasKind(FRAME_KIND) ? cx.content.get<MechFrame>(FRAME_KIND, id) : undefined)
-const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 
 interface GrantEffect extends Effect { frame: string; grade?: number; pilot: string; where?: MechWhere; unique?: boolean; overhauled?: boolean; weapons?: string[] }
 interface StripEffect extends Effect { who?: string }
@@ -48,7 +47,7 @@ const withPilot = (e: GrantEffect, state: Pick<GameState, 'pc'>): GrantEffect =>
 export function grantBlock(cx: Cx, state: GameState, e: Pick<GrantEffect, 'frame' | 'pilot'>): string | null {
   if (!state.actors[e.pilot]) return `查不到 ${e.pilot} 這個人，機甲沒有機師可以綁。`
   if (!frameIn(cx, e.frame)) return `查不到機甲骨架「${e.frame}」。`
-  if (pilotMech(state, e.pilot)) return `${nameOf(state, e.pilot)}已經有一具機甲了。`
+  if (pilotMech(state, e.pilot)) return `${entryWho(state, e.pilot)}已經有一具機甲了。`
   return null
 }
 
@@ -100,7 +99,7 @@ export function installGrant(k: Kernel): void {
     describe(e0, ctx) {
       const e = withPilot(e0, ctx.state)
       const why = grantBlock({ content: ctx.content, stats: k.stats }, ctx.state, e)
-      return why ?? `${nameOf(ctx.state, e.pilot)}得到一具機甲：${frameIn(ctx, e.frame)?.name ?? e.frame}`
+      return why ?? `${entryWho(ctx.state, e.pilot)}得到一具機甲：${frameIn(ctx, e.frame)?.name ?? e.frame}`
     },
   })
 
@@ -126,7 +125,7 @@ export function installGrant(k: Kernel): void {
       if (!pick || !who) return '機甲上沒有可以拆的武器。'
       const id = pick.unit.mounts.weapons[pick.index]!
       const name = ctx.content.hasKind(WEAPON_KIND) ? (ctx.content.get<ContentEntry & { name?: string }>(WEAPON_KIND, id)?.name ?? id) : id
-      return `${nameOf(ctx.state, who)}的機甲被拆走了一件武器：${name}`
+      return `${entryWho(ctx.state, who)}的機甲被拆走了一件武器：${name}`
     },
   })
 

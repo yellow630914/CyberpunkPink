@@ -232,12 +232,12 @@ describe('乙 2、12：mech_strip 只拆背著的、mech_grant 的 pilot 收 $pc
     expect(m(carried).mounts.weapons.filter((w) => w !== null)).toHaveLength(1)
   })
 
-  it('mech_grant 的 pilot 寫 $pc：換成主角、格式檢查放行、說明句寫主角的名字；沒有主角時 $pc 落空', () => {
+  it('mech_grant 的 pilot 寫 $pc：換成主角、格式檢查放行、說明句寫「你」；沒有主角時 $pc 落空', () => {
     const g = rig()
     const r = grant(g, { frame: 'mf_std_1', pilot: '$pc' })
     expect(r.errors).toEqual([])
     expect((r.changes[0] as unknown as { unit: MechUnit }).unit.pilot).toBe('pc')
-    expect(r.lines[0]).toBe('測試主角得到一具機甲：標準機')
+    expect(r.lines[0]).toBe('你得到一具機甲：標準機')
     put(g, r.changes)
     expect(mechOf(g.state, 'm1')!.pilot).toBe('pc')
     // 已經有一具了：照規矩擋（和寫 pc 一樣的原因）

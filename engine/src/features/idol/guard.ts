@@ -8,8 +8,8 @@
 // 讀別的功能的東西只經由量表（hostility）、k.effects、k.content（district.factions）。
 
 import type { Change, Effect, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, deriveRng, effectCtx } from '../../core'
-import { GUARD_ACTION, TROUBLE_TRIGGER, actorName, guardRow, guardTier, idolRules, popularityOf, readIdol, shownThisWeek, usesLeft, usesMax } from './model'
+import { ActionBlocked, clone, deriveRng, effectCtx, entryWho } from '../../core'
+import { GUARD_ACTION, TROUBLE_TRIGGER, guardRow, guardTier, idolRules, popularityOf, readIdol, shownThisWeek, usesLeft, usesMax } from './model'
 
 export const GUARD_WHATS = ['ask', 'errand'] as const
 export type GuardWhat = (typeof GUARD_WHATS)[number]
@@ -29,8 +29,8 @@ export function guardLimits(k: Kernel, state: GameState, who: string | undefined
   if (!id || !Object.hasOwn(state.actors, id)) return ['找不到這個人。']
   const rules = idolRules(k)
   const tier = guardTier(k, state, id)
-  if (tier < 1) return [`${actorName(state, id)}的人氣還不到 ${rules.tiers[0]}，還沒有親衛隊替他跑腿。`]
-  if (usesLeft(k, state, id) < 1) return [`${actorName(state, id)}這一週能動用親衛隊的次數（${usesMax(k, state, id)} 次）用完了，週一才恢復。`]
+  if (tier < 1) return [`${entryWho(state, id)}的人氣還不到 ${rules.tiers[0]}，還沒有親衛隊替${id === state.pc ? '你' : '他'}跑腿。`]
+  if (usesLeft(k, state, id) < 1) return [`${entryWho(state, id)}這一週能動用親衛隊的次數（${usesMax(k, state, id)} 次）用完了，週一才恢復。`]
   return []
 }
 
@@ -118,7 +118,7 @@ export function useGuard(k: Kernel, state: GameState, input: GuardInput): Report
   const block = guardBlock(k, state, input.who, input.what)
   if (block) throw new ActionBlocked(block)
   const who = input.who ?? state.pc!
-  const name = actorName(state, who)
+  const name = entryWho(state, who)
   const plan = planGuard(k, state, who, input.what)
   const left = usesLeft(k, state, who) - 1
   const lines: string[] = [input.what === 'ask' ? `${name}讓親衛隊去街上打聽了一圈。` : `${name}請親衛隊幫忙帶話、排隊跑腿。`]

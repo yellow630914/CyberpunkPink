@@ -144,7 +144,7 @@ describe('0cw 正式包：開局的幾則日誌合成一份開場白', () => {
     // <story>：出身的一句話、玩家寫的背景（一字不改）
     const story = sectionOf(req, 'story')!
     expect(story).toContain(HIVE_LINE)
-    expect(story.split('\n')).toContain(`主角的背景：${BACKGROUND}`)
+    expect(story.split('\n')).toContain(`你的背景：${BACKGROUND}`)
     // next：出門會彈出的出身線開頭那一幕（還沒發生）；不在 <story>
     expect(rep.next).toEqual([`任務「蜂巢的開場」：${HIVE_DOOR}`])
     expect(story).not.toContain(HIVE_DOOR)

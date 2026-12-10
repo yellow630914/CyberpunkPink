@@ -10,7 +10,7 @@
 //                          這一場被重來或回退就不會走到這裡，什麼都沒發生。
 
 import type { BattleEffectCtx, BattleUnit, Change, Condition, GameState, Kernel, PassiveEffect } from '../../core'
-import { BattleBlocked, PUMP_JAM, isRecord, passiveAmount, unitTag, unitTracks } from '../../core'
+import { BattleBlocked, PUMP_JAM, isRecord, passiveAmount, unitTag, unitTracks, entryWho } from '../../core'
 import type { DrugDef } from './model'
 import { DRUG_OP, EXT, drugDef, isUnbridged, liveDrugs } from './model'
 import { doseResult } from './dose'
@@ -136,7 +136,7 @@ export function installBattle(k: Kernel, owner: string): void {
       const r = doseResult(k, state, u.actor, doses, { inBattle: true, flagBattle: true })
       if (!r.touched) continue
       changes.push(...r.changes)
-      const who = state.actors[u.actor]!.name
+      const who = entryWho(state, u.actor)
       for (const { id, count } of doses) {
         const a = r.addiction[id]
         lines.push(`服用：${who}的${drugDef(k, id)?.name ?? id} ×${count}${a ? `（成癮 ${a.before} → ${a.after}）` : ''}`)

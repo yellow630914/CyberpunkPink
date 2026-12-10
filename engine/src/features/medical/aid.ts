@@ -6,9 +6,9 @@
 // aided 在對象再受傷（生命往下）的時候由 index.ts 的 report.after 拿掉。骰子一律用 deriveRng（用途帶對象）：重新讀檔重擲、結果不變。
 
 import type { ActorId, Change, CheckRoll, ContentEntry, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, checkParts, checkPassChance, dcFor, deriveRng, formatDuration, rollCheck, roll as rollDice } from '../../core'
+import { ActionBlocked, DEGREE_NAME, checkParts, checkPassChance, dcFor, deriveRng, formatDuration, rollCheck, roll as rollDice, entryWho } from '../../core'
 import { outOfBattleBlock, reportOf } from './common'
-import { AIDED, AID_ATTR, AID_SKILL, TREATED, maxHpOf, medicalRules, nameOf, nowOf, hasCond } from './model'
+import { AIDED, AID_ATTR, AID_SKILL, TREATED, maxHpOf, medicalRules, nowOf, hasCond } from './model'
 
 export const AID_ACTION = 'medical.aid'
 const KIT_LABEL = '醫療包'
@@ -102,7 +102,7 @@ export function aidDraft(k: Kernel, state: GameState, o: AidOpts): ReportDraft {
     actor: o.by, attr: AID_ATTR, skill: AID_SKILL, dc: q.dc, purpose: `${AID_ACTION}/${o.target}`, tags: ['medical', 'first_aid'], target: o.target,
     situation: q.kit && rules.aid.kit_bonus !== 0 ? [{ label: KIT_LABEL, value: rules.aid.kit_bonus, source: 'situation' }] : [],
   })
-  const who = o.by === o.target ? `${nameOf(state, o.by)}替自己急救` : `${nameOf(state, o.by)}替${patient.name}急救`
+  const who = o.by === o.target ? `${entryWho(state, o.by)}替自己急救` : `${entryWho(state, o.by)}替${entryWho(state, o.target)}急救`
   const changes: Change[] = [{ op: 'time', minutes: q.minutes }]
   const lines: string[] = []
   let delta = 0

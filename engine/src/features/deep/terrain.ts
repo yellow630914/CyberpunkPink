@@ -17,9 +17,9 @@
 // 入口（匯出純函式，回傳報告草稿；不成立丟 ActionBlocked）：resetShapeDraft（deep.reset_shape，SKIN 店）、changeBackDraft（deep.change_back）。
 
 import type { ActorId, BattleRun, BattleState, BattleUnit, Change, GameState, GridEffect, Kernel, Launch, ModQuery, ReportDraft, RollPart } from '../../core'
-import { ActionBlocked, clone, deriveRng, distance, isRecord, onField, rollCheck, sinkUpChanges, spendExplore } from '../../core'
+import { ActionBlocked, clone, deriveRng, distance, isRecord, onField, rollCheck, sinkUpChanges, spendExplore, entryWho } from '../../core'
 import type { DeepRun, DeepState, TerrainKey, TerrainRules } from './model'
-import { ACTIONS, ORIGIN_BY, OWNER, deepAfter, deepChange, deepRules, effectsOf, gradeAt, isInt, isText, mirrorFoeAt, nameOf, partyIds, readDeep, seaById, terrainKeys } from './model'
+import { ACTIONS, ORIGIN_BY, OWNER, deepAfter, deepChange, deepRules, effectsOf, gradeAt, isInt, isText, mirrorFoeAt, partyIds, readDeep, seaById, terrainKeys } from './model'
 import { draftOf, rngStep } from './util'
 
 const BUSY = '正在戰鬥，先把這一場打完。'
@@ -218,7 +218,7 @@ function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, outcome: 
       if (seen.has(u.actor!) || !costumeOf(run, u.actor!) || !state.actors[u.actor!]) continue
       seen.add(u.actor!)
       changes.push(...sinkUpChanges(k, state, u.actor!, t.wardrobe_sink))
-      lines.push(`${nameOf(state, u.actor!)}身上的衣服還沒脫：沉溺 +${t.wardrobe_sink}。`)
+      lines.push(`${entryWho(state, u.actor!)}身上的衣服還沒脫：沉溺 +${t.wardrobe_sink}。`)
     }
   }
   const used = isRecord(battle.origin.ext?.[CALLED_KEY])
@@ -341,7 +341,7 @@ export function terrainBefore(k: Kernel, state: GameState, draft: ReportDraft): 
           const first = rng.pick(party)
           const second = rng.pick(party.filter((id) => id !== first))
           run.tether = [first, second]
-          lines.push(`繫泊林：${nameOf(state, first)}和${nameOf(state, second)}被繫在一起，這一層相鄰時互相協助，一人換位另一人跟著走。`)
+          lines.push(`繫泊林：${entryWho(state, first)}和${entryWho(state, second)}被繫在一起，這一層相鄰時互相協助，一人換位另一人跟著走。`)
         } else delete run.tether
       }
       if (keys.includes('call')) {
@@ -354,7 +354,7 @@ export function terrainBefore(k: Kernel, state: GameState, draft: ReportDraft): 
         }
         if (failed.length) {
           run.call = { ids: failed }
-          lines.push(`回聲廳：${failed.map((id) => nameOf(state, id)).join('、')}定力沒過，被聲音帶走了：這一層的第一場戰鬥他不在場。`)
+          lines.push(`回聲廳：${failed.map((id) => entryWho(state, id)).join('、')}定力沒過，被聲音帶走了：這一層的第一場戰鬥他不在場。`)
         } else {
           delete run.call
           lines.push('回聲廳：每個人都定住了，沒有人被聲音帶走。')
@@ -364,7 +364,7 @@ export function terrainBefore(k: Kernel, state: GameState, draft: ReportDraft): 
         const costume: Record<string, Costume> = {}
         for (const id of party) costume[id] = { style: deriveRng(state.rng, `${at}/costume/${id}`).pick(t.wardrobe_styles), value: t.wardrobe_value }
         run.costume = costume
-        lines.push(`千衣迴廊：${party.map((id) => `${nameOf(state, id)}穿上了「${costume[id]!.style}」`).join('、')}（臨時的，甲板上的 SKIN 沒動）。`)
+        lines.push(`千衣迴廊：${party.map((id) => `${entryWho(state, id)}穿上了「${costume[id]!.style}」`).join('、')}（臨時的，甲板上的 SKIN 沒動）。`)
       }
       if (keys.includes('mirror') && enter && typeof net.map === 'string') {
         const mirror = pickMirrors(state, run, t, graphsOf(instanceOf(state, draft.changes, net.map)))
@@ -400,10 +400,10 @@ function shapeEnd(k: Kernel, state: GameState, run: DeepRun, t: TerrainRules, pa
     if (list.length >= t.shape_limit) {
       changes.push(...sinkUpChanges(k, state, id, t.shape_sink))
       delete marks[id]
-      lines.push(`${nameOf(state, id)}的化身又多了一處：${text}。累積到 ${t.shape_limit} 處，沉溺 +${t.shape_sink}，累計歸零。`)
+      lines.push(`${entryWho(state, id)}的化身又多了一處：${text}。累積到 ${t.shape_limit} 處，沉溺 +${t.shape_sink}，累計歸零。`)
     } else {
       marks[id] = list
-      lines.push(`${nameOf(state, id)}的化身多了一處變化：${text}（${list.length}／${t.shape_limit}）。`)
+      lines.push(`${entryWho(state, id)}的化身多了一處變化：${text}（${list.length}／${t.shape_limit}）。`)
     }
   }
 }
@@ -524,7 +524,7 @@ export function resetShapeDraft(k: Kernel, state: GameState): ReportDraft {
   const next: DeepState = { ...d }
   if (Object.keys(marks).length) next.marks = marks
   else delete next.marks
-  const lines = [`${who.map((id) => nameOf(state, id)).join('、')}的化身在 SKIN 店重設了：軟珊瑚留下的變化都回到原樣，累計歸零。`]
+  const lines = [`${who.map((id) => entryWho(state, id)).join('、')}的化身在 SKIN 店重設了：軟珊瑚留下的變化都回到原樣，累計歸零。`]
   return draftOf(state, TERRAIN_ACTIONS.reset, 'reset', lines.join(''), [deepChange(next)], { lines })
 }
 

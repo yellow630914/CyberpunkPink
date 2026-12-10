@@ -12,7 +12,7 @@
 // 不 import features/craft：成品的 uid 前綴 pr 與 craft 的流水號是同一個慣例（核心的 seq.uid）。
 
 import type { ActorId, BattleUnit, BlueprintEntry, Change, GameState, Kernel, ProductData, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, deriveRng, effectCtx, isRecord, modeOf, toMinutes } from '../../core'
+import { ActionBlocked, clone, deriveRng, effectCtx, isRecord, modeOf, toMinutes, entryWho } from '../../core'
 import type { EnemyEntry } from './kinds'
 import { resolveEnemy } from './kinds'
 import type { LootBlueprint } from './loot'
@@ -140,7 +140,7 @@ function windowBlock(k: Kernel, state: GameState, st: DissectState | null): stri
 const personBlock = (k: Kernel, state: GameState, by: ActorId): string | null => {
   if (!state.actors[by]) return '找不到動手的人。'
   if (by !== state.pc && !state.party.includes(by)) return '動手的人要是主角或隊上的人。'
-  return canDissect(k, state, by) ? null : `${state.actors[by]!.name}不會解剖。`
+  return canDissect(k, state, by) ? null : `${entryWho(state, by)}不會解剖。`
 }
 
 /** 解剖現在行不行（第一條原因；行是 null）。 */

@@ -3,7 +3,7 @@
 // 規格：DOWNTIME 第 2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md。
 
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes } from '../../core'
+import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes, entryWho } from '../../core'
 import type { Pool, RestState } from './model'
 import { BLOCK_KIND, EXT, POOL_NAME, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
 
@@ -57,7 +57,8 @@ function clearedText(changes: readonly Change[]): string {
 const hpChange = (id: string, delta: number): Change[] => (delta > 0 ? [{ op: 'actor.track', id, track: 'hp', delta }] : [])
 /** 休息回的生命值乘上 rest_heal_pct（好得快；無條件捨去；沒有這個數值就是原本的）。 */
 const healMult = (k: Kernel, state: GameState, id: string, hp: number): number => (hp > 0 && k.stats.hasStat(REST_HEAL_PCT) ? Math.max(0, Math.floor((hp * (100 + k.stats.stat(state, id, REST_HEAL_PCT))) / 100)) : hp)
-const nameOf = (state: GameState, id: string): string => state.actors[id]?.name ?? id
+/** 句子裡的人：主角寫「你」，別人寫名字（0ez；核心的 entryWho，和 quest、gear 同一個寫法）。 */
+const nameOf = (state: GameState, id: string): string => entryWho(state, id)
 
 /**
  * 回了生命值的那一句：寫成描寫，不帶數字（M2 修正批 13）。這些句子是「定案的結果」，AI 寫正文時照它們寫；

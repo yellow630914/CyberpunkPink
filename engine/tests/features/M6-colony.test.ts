@@ -242,7 +242,7 @@ describe('走進群落（活動 colony 的 start）', () => {
     expect(stateHash(g.state)).toBe(before)
     // 不到的人不只一個：全部點名
     setSink(g, 'pc', 10)
-    expect(enterBlock(g.k, g.state, 'relation')).toBe('主角、同伴1還不想過去。'.replace('主角', g.state.actors.pc!.name))
+    expect(enterBlock(g.k, g.state, 'relation')).toBe('你、同伴1還不想過去。')
     // 補到 50 就過
     setSink(g, 'pc', 50)
     setSink(g, 'c1', 50)

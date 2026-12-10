@@ -10,11 +10,11 @@
 // 報告（kind netrun）：reef.start（開始）、reef.leg（一段）、reef.event（碰上事件、處理）、reef.done（走完）。
 
 import type { ActivityEndReturn, ActorId, Change, ContentEntry, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, deriveRng, formatAmount, countItem } from '../../core'
+import { ActionBlocked, deriveRng, formatAmount, countItem, entryWho } from '../../core'
 import { ATTR_NAME, REEF_ATTRS, passed, rollEvent, rollReef, beatOf } from './check'
 import type { ReefAttr } from './check'
 import type { Passage, ReefChoice, ReefEvent, ReefRules, Ship, WreckRules, WreckState } from './model'
-import { ACTIONS, ACT_DIVE, ACT_NETRUN, ACT_REEF, BLOCK_KIND, ORIGIN_BY, chartValid, isInt, nameOf, nowOf, partyIds, readWreck, reefRules, wreckChange, wreckRules } from './model'
+import { ACTIONS, ACT_DIVE, ACT_NETRUN, ACT_REEF, BLOCK_KIND, ORIGIN_BY, chartValid, isInt, nowOf, partyIds, readWreck, reefRules, wreckChange, wreckRules } from './model'
 import { draftOf, resolveEffects, rngStep } from './util'
 
 /** 過礁進行中放行的 doing 前綴：這個功能自己的報告、戰鬥與戰鬥結束的結算、事件、戰敗的選擇、自由行動；開網內的一趟與開戰（過完了接著開）。 */
@@ -25,7 +25,7 @@ export const REEF_ALLOW: readonly string[] = [
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** 這個人的名字串。 */
-const names = (state: GameState, ids: readonly ActorId[]): string => ids.map((id) => nameOf(state, id)).join('、')
+const names = (state: GameState, ids: readonly ActorId[]): string => ids.map((id) => entryWho(state, id)).join('、')
 
 /** 身上有幾件這一趟撈到的大件（記著的 id 而且背包裡還有）。 */
 export function carriedBig(state: GameState, w: WreckState = readWreck(state)): string[] {
@@ -235,10 +235,10 @@ export function legDraft(k: Kernel, state: GameState, o: LegOpts): ReportDraft {
   const situation = o.assist !== undefined ? [{ label: '協助', value: rules.assist, source: 'situation' as const }] : []
   const roll = rollReef(k, state, o.actor, o.attr, dc, `reef/${p.id}/${p.leg}/${o.actor}`, situation)
   const step = newStep()
-  step.beats.push(beatOf(k, state, o.actor, `擲${ATTR_NAME[o.attr]}${o.assist !== undefined ? `（${nameOf(state, o.assist)}協助）` : ''}`, roll))
+  step.beats.push(beatOf(k, state, o.actor, `擲${ATTR_NAME[o.attr]}${o.assist !== undefined ? `（${entryWho(state, o.assist)}協助）` : ''}`, roll))
   const legNo = p.leg + 1
   if (passed(roll)) {
-    step.lines.push(`第 ${legNo} 段：${nameOf(state, o.actor)}帶著隊伍穿過了水道。`)
+    step.lines.push(`第 ${legNo} 段：${entryWho(state, o.actor)}帶著隊伍穿過了水道。`)
     advance(k, state, w, p, step)
   } else {
     step.lines.push(`第 ${legNo} 段：沒有穿過去，水道裡出了事。`)
@@ -287,7 +287,7 @@ function runEvent(k: Kernel, state: GameState, w: WreckState, p: Passage, rules:
       if (!res.effects?.length) break
       const got = resolveEffects(k, state, res.effects as never, id, p.grade)
       step.changes.push(...got.changes)
-      step.lines.push(...got.lines.map((l) => `${nameOf(state, id)}：${l}`))
+      step.lines.push(...got.lines.map((l) => `${entryWho(state, id)}：${l}`))
     }
     if (res.void_chart) {
       delete w.chart

@@ -7,8 +7,8 @@
 // 不是偶像的人（路數沒有偶像）人氣不會自己掉。
 
 import type { Change, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { clone, toMinutes, weeklyCrossings } from '../../core'
-import { POPULARITY, WEEKLY_ACTION, actorName, idolRules, isIdol, popularityOf, readIdol, shownThisWeek } from './model'
+import { clone, toMinutes, weeklyCrossings, entryWho } from '../../core'
+import { POPULARITY, WEEKLY_ACTION, idolRules, isIdol, popularityOf, readIdol, shownThisWeek } from './model'
 
 /** 一次最多補結幾週。 */
 export const MAX_CATCH_UP = 8
@@ -29,7 +29,7 @@ export function settleWeek(k: Kernel, state: GameState, at: number): ReportDraft
       const delta = Math.max(rules.weekly.unseen, -pop)
       changes.push({ op: 'meter', kind: POPULARITY, key: who, delta })
       dropped.push({ who, from: pop, to: pop + delta })
-      const line = `${actorName(state, who)}這一週沒有露面，人氣掉了一點。`
+      const line = `${entryWho(state, who)}這一週沒有露面，人氣掉了一點。`
       lines.push(line)
       beats.push({ layer: 'meat', actor: who, text: line, tag: 'idol.unseen', data: { who, from: pop, to: pop + delta } })
     }
@@ -37,7 +37,7 @@ export function settleWeek(k: Kernel, state: GameState, at: number): ReportDraft
   const dirty = Object.values(idol.guard).some((g) => g.used > 0 || g.bonus > 0) || Object.keys(idol.week).length > 0
   if (dropped.length === 0 && !dirty) return null
   changes.push({ op: 'idol.week', reset: true })
-  const summary = dropped.length > 0 ? `偶像的每週結算：${dropped.map((d) => `${actorName(state, d.who)}人氣 ${d.from} → ${d.to}`).join('，')}。` : '偶像的每週結算：親衛隊的次數歸零了。'
+  const summary = dropped.length > 0 ? `偶像的每週結算：${dropped.map((d) => `${entryWho(state, d.who)}人氣 ${d.from} → ${d.to}`).join('，')}。` : '偶像的每週結算：親衛隊的次數歸零了。'
   if (beats.length === 0) beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: WEEKLY_ACTION, data: { at } })
   return {
     kind: 'downtime', action: WEEKLY_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: beats, changes,

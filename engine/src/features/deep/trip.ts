@@ -10,11 +10,11 @@
 // 和別的功能的交界只認名字與格式：活動 colony（沒有人登記就不列「去群落」與「回渡口」）、net_site 的 colony.axis 與 colony.wall、netrun 的活動與掛點、地圖實例的 ext.net。
 
 import type { ActivityEndReturn, Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
-import { ActionBlocked, gridHere, isRecord, sinkUpChanges } from '../../core'
+import { ActionBlocked, gridHere, isRecord, sinkUpChanges, entryWho } from '../../core'
 import type { DeepLast, DeepRun, DeepState, EndHow } from './model'
 import {
   ACTIONS, ACT_COLONY, ACT_DIVE, ACT_NETRUN, DAY_MINUTES, EXT, FLAG_WALL, ORIGIN_BY, SITE_KIND, TRIGGER_SEA, USES,
-  axisOf, deepAfter, deepChange, deepRules, effectsOf, nameOf, nowOf, partyIds, readDeep, seaById,
+  axisOf, deepAfter, deepChange, deepRules, effectsOf, nowOf, partyIds, readDeep, seaById,
 } from './model'
 import { netrunLaunch, rollSea, seasLeft } from './seas'
 import type { SeaRoll } from './seas'
@@ -164,7 +164,7 @@ export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   const sea = seaById(k, run.sea)
   if (k.activity.get(ACT_COLONY) && sea && colonySite(k, sea.axis)) {
     const lacking = partyIds(state).filter((id) => (state.actors[id]?.sink ?? 0) < rules.colony_sink)
-    out.push({ id: 'colony', use: USES.colony, name: '去群落', block: busy ?? (lacking.length ? `沉溺要到 ${rules.colony_sink}：${lacking.map((id) => nameOf(state, id)).join('、')}還不夠。` : null) })
+    out.push({ id: 'colony', use: USES.colony, name: '去群落', block: busy ?? (lacking.length ? `沉溺要到 ${rules.colony_sink}：${lacking.map((id) => entryWho(state, id)).join('、')}還不夠。` : null) })
   }
   if (k.activity.get(ACT_COLONY) && ferrySite(k)) out.push({ id: 'ferry', use: USES.ferry, name: '回渡口', block: busy })
   return out

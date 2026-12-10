@@ -15,7 +15,7 @@
 // 報告（kind action）：mech.buy、mech.reboot。狀態只經由變更 mech.put、mech.patch、mech.offers。
 
 import type { ActorId, Change, Effect, EffectCtx, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, REP_TIERS, REP_TIER_NAME, clone, deriveRng, formatAmount, formatDuration, meterOf, repTierOf, toMinutes, weekdayOf } from '../../core'
+import { ActionBlocked, DEGREE_NAME, REP_TIERS, REP_TIER_NAME, clone, deriveRng, formatAmount, formatDuration, meterOf, repTierOf, toMinutes, weekdayOf, entryWho } from '../../core'
 import type { Pool } from './garage_common'
 import { checkDc, frameName, moneyBlock, nameOf, passed, payPool, rollOnce, rollSync, servicesHere, weekOf } from './garage_common'
 import { pilotSync } from './loadout'
@@ -225,7 +225,7 @@ function planBuy(k: Kernel, state: GameState, o: BuyOpts): BuyPlan | { why: stri
   if (offer.block) return { why: offer.block }
   const pilot = o.pilot ?? (pilots.find((p) => p.id === state.pc) ?? pilots[0]!).id
   if (!state.actors[pilot]) return { why: `查不到 ${pilot} 這個人。` }
-  if (!pilots.some((p) => p.id === pilot)) return { why: mechRules(k).routes.exclude.includes(pilot) ? `${nameOf(state, pilot)}只開自己的機甲。` : `${nameOf(state, pilot)}已經有一具機甲了。` }
+  if (!pilots.some((p) => p.id === pilot)) return { why: mechRules(k).routes.exclude.includes(pilot) ? `${entryWho(state, pilot)}只開自己的機甲。` : `${entryWho(state, pilot)}已經有一具機甲了。` }
   const frame = frameOf(k, offer.frame)
   if (!frame) return { why: `查不到機甲骨架「${offer.frame}」。` }
   if (o.route === 'auction' && !state.pc) return { why: '還沒有主角。' }
@@ -269,7 +269,7 @@ export function buyDraft(k: Kernel, state: GameState, o: BuyOpts): ReportDraft {
   const changes: Change[] = []
   const beats: TimelineBeat[] = []
   const lines: string[] = []
-  const who = nameOf(state, pilot)
+  const who = entryWho(state, pilot)
   let price = offer.price
   if (o.route === 'yard') {
     const week = weekOf(k, state)
@@ -441,7 +441,7 @@ export function rebootDraft(k: Kernel, state: GameState, o: RebootOpts): ReportD
   const ok = passed(roll)
   const minutes = mechRules(k).patch.minutes
   const changes: Change[] = [{ op: 'rng', advance: 1 }, { op: 'time', minutes }]
-  const who = nameOf(state, m.pilot)
+  const who = entryWho(state, m.pilot)
   const name = frameName(k, m)
   let text: string
   if (ok) {

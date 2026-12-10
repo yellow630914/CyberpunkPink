@@ -100,7 +100,7 @@ export function outsourceBlock(k: Kernel, state: GameState, setup: FaceSetup, ac
   if (readWar(state)) return '已經有一場輿論戰在進行了。'
   if (typeof actor !== 'string' || !Object.hasOwn(state.actors, actor)) return '查不到這個人。'
   const a = state.actors[actor]!
-  if (actor === state.pc) return '主角自己要打就自己坐編輯台，不用外包。'
+  if (actor === state.pc) return '你自己要打就自己坐編輯台，不用外包。'
   if (state.party.includes(actor)) return `${a.name}在你的隊上，隊上的人直接坐編輯台就好，不用外包。`
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   if (k.conditions.kinds().includes('in_roster') && !k.conditions.test({ kind: 'in_roster', who: actor } as never, ctx)) return `${a.name}不在你的名冊上。`

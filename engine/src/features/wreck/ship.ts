@@ -12,9 +12,9 @@
 //   沒有渡口（或沒有群落功能）就退回直接 launch { kind: 'deep', setup: { from: 'wall' } }；否則（有人不到、或 deep 沒裝）是一段固定的事件，醒在船心的錨點，這一趟繼續。
 
 import type { ActivityEndReturn, ActorId, BattleEndExtra, BattleState, Change, Effect, GameState, GridCtx, GridEffect, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft, UnitRef } from '../../core'
-import { ActionBlocked, deriveRng, gridHere, instanceDef, isNetMapKind, isRecord, meterOf } from '../../core'
+import { ActionBlocked, deriveRng, gridHere, instanceDef, isNetMapKind, isRecord, meterOf, entryWho } from '../../core'
 import type { Ship, WreckRules, WreckState } from './model'
-import { ACTIONS, ACT_COLONY, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, SITE_KIND, TRACE, VORTEX_EFFECT, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules, nameOf } from './model'
+import { ACTIONS, ACT_COLONY, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, SITE_KIND, TRACE, VORTEX_EFFECT, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules } from './model'
 import { draftOf, resolveEffects } from './util'
 
 /** 這一趟的地圖（netrun 開出來的那份實例）上，現在站的位置是這個功能的沉船帶嗎。 */
@@ -201,7 +201,7 @@ export function seamDraft(k: Kernel, state: GameState): ReportDraft {
   if (!lacking.length && k.activity.get(ACT_DEEP)) return crossDraft(k, state, w, rules)
   // 牆勸回頭：一段固定的事件（沒有戰鬥）；醒在船心的錨點，這一趟繼續
   const lines = [lacking.length
-    ? `你們把手按上接縫。牆很溫柔地回答：還不是現在。${lacking.map((id) => nameOf(state, id)).join('、')}想著想著就累了，醒來的時候人已經在船心的錨點上，不太記得自己為什麼想過去。`
+    ? `你們把手按上接縫。牆很溫柔地回答：還不是現在。${lacking.map((id) => entryWho(state, id)).join('、')}想著想著就累了，醒來的時候人已經在船心的錨點上，不太記得自己為什麼想過去。`
     : '你們把手按上接縫。牆那一邊什麼也沒有回答，只有一種很遠的溫度。醒來的時候人已經在船心的錨點上，不太記得自己為什麼想過去。']
   const changes: Change[] = []
   const anchor = ctx.sheet.def.cells?.find((m) => m.mark === 'b')

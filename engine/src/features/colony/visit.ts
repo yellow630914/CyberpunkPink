@@ -4,10 +4,10 @@
 // 群落是一個地點：開地圖時給 place { where: 'net', id: <net_site 的 id> }（核心的 placeOf／placeMatch 認它）。
 
 import type { Change, ContentEntry, GameState, GridCtx, GridPos, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
-import { ActionBlocked, attachActivityEnd, clone, closeMap, endActivity, isRecord, openMap, toMinutes } from '../../core'
+import { ActionBlocked, attachActivityEnd, clone, closeMap, endActivity, isRecord, openMap, toMinutes, entryWho } from '../../core'
 import type { Axis, ColonySite, Visit } from './model'
 import {
-  ACTIONS, ACTIVITY, ACT_NETRUN, AXIS_NAME, BUSY, NET_MAP_KIND, OWNER, TRIGGER, USES, axisOf, colonyChange, colonyOfAxis, colonyRules, isText, nameOf, partyIds, readColony, readVisit,
+  ACTIONS, ACTIVITY, ACT_NETRUN, AXIS_NAME, BUSY, NET_MAP_KIND, OWNER, TRIGGER, USES, axisOf, colonyChange, colonyOfAxis, colonyRules, isText, partyIds, readColony, readVisit,
 } from './model'
 import { draftOf, isEntrance, standing } from './common'
 import { mapOfColony } from './doors'
@@ -42,7 +42,7 @@ export function enterBlock(k: Kernel, state: GameState, axis: Axis): string | nu
   if (state.battle) return BUSY
   if (!colonyOfAxis(k, axis)) return `${AXIS_NAME[axis]}這一軸旁邊沒有群落。`
   const lacking = lackingOf(k, state)
-  if (lacking.length) return `${lacking.map((id) => nameOf(state, id)).join('、')}還不想過去。`
+  if (lacking.length) return `${lacking.map((id) => entryWho(state, id)).join('、')}還不想過去。`
   return null
 }
 

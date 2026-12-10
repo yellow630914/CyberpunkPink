@@ -7,7 +7,7 @@
 // 戰敗的結算（activity.end 的 defeat accept）不是 event 報告，不受這裡的夾值管（8.1：戰敗結算不受單次上限）；戰鬥裡的快感傷害走 sink.before。
 
 import type { ActorId, Change, GameState, Kernel, ReportDraft } from '../../core'
-import { sinkUpChanges } from '../../core'
+import { sinkUpChanges, entryWho } from '../../core'
 import type { NetRun } from './model'
 import { readRun } from './model'
 import { runSinkRule } from './sink'
@@ -67,11 +67,11 @@ export function eventSinkCap(k: Kernel, state: GameState, draft: ReportDraft): {
     const target = Math.min(total, cap)
     if (target > row.sum) {
       changes.push(...sinkUpChanges(k, state, id, target - row.sum))
-      lines.push(`${labels.join('、') || '海況'}：${state.actors[id]!.name}的沉溺多 +${target - row.sum}。`)
+      lines.push(`${labels.join('、') || '海況'}：${entryWho(state, id)}的沉溺多 +${target - row.sum}。`)
     } else if (target < row.sum) {
       changes.push({ op: 'actor.track', id, track: 'sink', delta: target - row.sum })
     }
-    if (total > cap) lines.push(`單一來源一次最多沉溺 +${cap}，${state.actors[id]!.name}多的 ${total - cap} 點不算。`)
+    if (total > cap) lines.push(`單一來源一次最多沉溺 +${cap}，${entryWho(state, id)}多的 ${total - cap} 點不算。`)
   }
   return changes.length || lines.length ? { changes, lines } : undefined
 }

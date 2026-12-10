@@ -10,7 +10,7 @@
 //   戰鬥外的 prep.out_mods（誘惑與交涉檢定 +2）也只對他有效，預備用掉之前一直有效（out.ts）。
 
 import type { ActorId, BattleRun, BattleUnit, Change, GameState, Kernel, ReportDraft } from '../../core'
-import { SEGMENT_HOURS, clone, deriveRng, effectCtx, isRecord, toMinutes } from '../../core'
+import { SEGMENT_HOURS, clone, deriveRng, effectCtx, isRecord, toMinutes, entryWho } from '../../core'
 import type { Layer } from './column'
 import { layerOf } from './column'
 import { abilitiesOf } from './learn'
@@ -116,7 +116,7 @@ export function prep(k: PrepKernel, state: GameState, actor: ActorId, id: string
   const slots = def.slot!
   return {
     kind: 'action', action: 'ability.prep', location: clone(state.location), actor, party: [],
-    timeline: [{ layer: 'meat', actor, text: `${state.actors[actor]!.name}做了預備：${ab.name}（${slots ? `花 ${slots} 個時段` : '不花時段'}）。`, tag: 'prep' }],
+    timeline: [{ layer: 'meat', actor, text: `${entryWho(state, actor)}做了預備：${ab.name}（${slots ? `花 ${slots} 個時段` : '不花時段'}）。`, tag: 'prep' }],
     changes: [...(slots ? [{ op: 'time' as const, minutes: slots * SEGMENT_HOURS * 60 }] : []), ...changes, { op: 'actor.ext', id: actor, key: 'abilities', value: next }],
     outcome: { result: 'prepared', summary: `預備了${ab.name}，${slots ? `花了 ${slots} 個時段` : '不花時段'}。${lines.length ? `${lines.join('；')}。` : ''}下一場${def.scope === 'commission' ? '委託裡的戰鬥' : '現實戰鬥'}帶進去。` },
     ...(lines.length ? { narration: { results: lines } } : {}),

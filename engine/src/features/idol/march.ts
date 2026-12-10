@@ -6,9 +6,9 @@
 // 讀法（暫定）：「當成一次派工，不必付錢」＝這一週多一件不拿出場費的事可以派；錢還是照等級進帳（不是「派了不收錢」）。叫回來不退次數。
 
 import type { GameState, Kernel } from '../../core'
-import { repGrade } from '../../core'
+import { repGrade, entryWho } from '../../core'
 import { guardLimits } from './guard'
-import { actorName, guardTier, idolRules, isIdol, popularityOf } from './model'
+import { guardTier, idolRules, isIdol, popularityOf } from './model'
 
 export const MARCH_ID = 'guard_march'
 /** 出征的錢照 away 的哪一件內建的事算（away 不在或沒有這一筆就用回答給的 pay：0） */
@@ -47,7 +47,7 @@ export function marchAnswer(k: Kernel, ask: MarchAsk): MarchAnswer[] | undefined
   if (!idol || ask.who === idol) return undefined
   const block = guardLimits(k, state, idol)[0]
   return [{
-    id: MARCH_ID, owner: 'idol', name: `${actorName(state, idol)}的親衛隊出征`, skills: ['streetwise', 'perform'],
+    id: MARCH_ID, owner: 'idol', name: `${entryWho(state, idol)}的親衛隊出征`, skills: ['streetwise', 'perform'],
     grade: Math.max(1, Math.min(5, repGrade(k, state))), pay: 0, like: MARCH_LIKE, free: true, ref: idol,
     ...(block ? { block } : {}),
   }]

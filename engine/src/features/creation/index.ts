@@ -411,7 +411,7 @@ export const CREATION_ACTION = 'creation.commit'
 
 /**
  * 掛點 narrate.opening 的回答（開場白；0cw，dev/adr/0095）：開局合成的報告裡有建角那一份時，玩家在建角畫面讀過、寫過的字進 <story>——
- * 出身的一句話（「出身「名字」：line」）與玩家自己寫的背景（「主角的背景：」接玩家的字，原樣，不篩選、不改寫、不補句號；最高準則）。
+ * 出身的一句話（「出身「名字」：line」）與玩家自己寫的背景（「你的背景：」接玩家的字，原樣，不篩選、不改寫、不補句號；最高準則）。
  * 看主角身上記的出身（ext.origin.id）與 ext.profile.background；沒有的那一行不給，兩行都沒有不回答。只讀。
  */
 export function creationOpening(k: Pick<Kernel, 'content'>, state: GameState, reports: readonly Pick<Report, 'action'>[]): { story: string[] } | undefined {
@@ -423,7 +423,7 @@ export function creationOpening(k: Pick<Kernel, 'content'>, state: GameState, re
   const origin = typeof id === 'string' && k.content.hasKind('origin') ? k.content.get<OriginEntry>('origin', id) : undefined
   if (origin && typeof origin.line === 'string' && origin.line.trim() !== '') story.push(`出身「${origin.name}」：${endSentence(origin.line)}`)
   const background = isRecord(pc.ext.profile) ? pc.ext.profile.background : undefined
-  if (typeof background === 'string' && background.trim() !== '') story.push(`主角的背景：${background}`)
+  if (typeof background === 'string' && background.trim() !== '') story.push(`你的背景：${background}`)
   return story.length > 0 ? { story } : undefined
 }
 

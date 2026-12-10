@@ -5,7 +5,7 @@
 // 報告（kind netrun）：maze.enter（報名）、maze.use（解機關、開寶箱、寶箱怪）、maze.rest（層與層之間的休息）、maze.result（結算）。
 
 import type { ActorId, AttrId, Change, CheckRoll, Effect, GameState, GridCtx, GridEffect, GridUse, Kernel, Launch, MarkerDef, Origin, ReportDraft, TimelineBeat, UnitRef } from '../../core'
-import { ActionBlocked, DEGREE_NAME, attrMod, checkParts, clone, deriveRng, effectCtx, formatAmount, gridHere, isRecord, modeAttr, pointKey, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, attrMod, checkParts, clone, deriveRng, effectCtx, formatAmount, gridHere, isRecord, modeAttr, pointKey, rollCheck, toMinutes, entryWho } from '../../core'
 import type { BracketDef, BracketGrade, MazeResult, MazeRules, MazeState, MazeTable, SolveOption, TableRow } from './model'
 import {
   ACT_DIVE, ACT_NETRUN, ORIGIN_BY, REGION_ID, chipKey, downKey, isText, liftRating, mazeChange, mazeRegion, mazeRules, rate, readMaze, resetTally, roundKey, tableOf, tallyOf, BRACKET_ORDER,
@@ -17,7 +17,6 @@ const HOUSE = { id: 'maze', viewers_mult: 1, tips_mult: 1, to_channel: true, cut
 const NOT_OPEN = '迷宮館現在沒有開放。'
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const roman = (g: number): string => ROMAN[g] ?? String(g)
-const nameOf = (state: GameState, id: ActorId): string => state.actors[id]?.name ?? id
 
 /** 隊上的人（還在名冊裡的）。 */
 export const partyOf = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id])
@@ -101,7 +100,7 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   if (k.activity.get(ACT_DIVE)) {
     if (!k.activity.active(state).some((a) => a.kind === ACT_DIVE)) p.push('迷宮館在網內：要先從接入點潛入，才報得了名。')
     const bridgeless = party.filter((id) => !isRecord(state.actors[id]?.ext.bridge))
-    if (bridgeless.length) p.push(`${bridgeless.map((id) => nameOf(state, id)).join('、')}沒有橋：沒有橋的人進不了內海。`)
+    if (bridgeless.length) p.push(`${bridgeless.map((id) => entryWho(state, id)).join('、')}沒有橋：沒有橋的人進不了內海。`)
     // 潛入中不能換構裝：這一組能用的武器構裝一件都沒有，報得進去也一場打不贏（M3 審查應修 4 的一併查）
     if (party.length && k.activity.active(state).some((a) => a.kind === ACT_DIVE) && k.content.hasKind('construct')) {
       const usable = (c: { id: string; grade: number; weapon: boolean }): boolean => c.weapon && (b.kit.includes(c.id) || (b.own && c.grade <= b.max_grade))
@@ -114,15 +113,15 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   if (state.money.cash < g.deposit) p.push(`押金不夠：${b.name}要 C$${formatAmount(g.deposit)}，你只有 C$${formatAmount(state.money.cash)}。`)
   const now = toMinutes(state.time)
   const burned = party.filter((id) => state.actors[id]!.conditions.some((c) => c.id === 'net_burn' && (c.until === undefined || c.until > now)))
-  if (burned.length) p.push(`${burned.map((id) => nameOf(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
+  if (burned.length) p.push(`${burned.map((id) => entryWho(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
   // 構裝：新手組只能用館方發的比賽版；公開組比賽版或自己的 I～II 級；無差別組不限
   const kit = new Set(b.kit)
   for (const id of party) {
     const bad = constructsOf(k, state, id).filter((c) => !kit.has(c.id) && (!b.own || c.grade > b.max_grade))
     if (!bad.length) continue
     p.push(b.own
-      ? `${b.name}只能帶比賽版或 ${roman(b.max_grade)} 級以下的構裝：${nameOf(state, id)}裝著${bad.map((c) => `「${c.name}」（${roman(c.grade)} 級）`).join('、')}，不行。`
-      : `${b.name}只能用館方發的比賽版構裝：${nameOf(state, id)}裝著${bad.map((c) => `「${c.name}」`).join('、')}，不行。`)
+      ? `${b.name}只能帶比賽版或 ${roman(b.max_grade)} 級以下的構裝：${entryWho(state, id)}裝著${bad.map((c) => `「${c.name}」（${roman(c.grade)} 級）`).join('、')}，不行。`
+      : `${b.name}只能用館方發的比賽版構裝：${entryWho(state, id)}裝著${bad.map((c) => `「${c.name}」`).join('、')}，不行。`)
   }
   // 甲板：沒有館方發的甲板（這一組一律租）就要自己有
   if (!b.deck && party.length && k.stats.hasStat('deck_grade') && party.every((id) => k.stats.stat(state, id, 'deck_grade') <= 0)) p.push('隊上沒有人有甲板：這一組要用自己的甲板。')
@@ -304,7 +303,7 @@ export function solve(k: Kernel, state: GameState, markerId?: string, option?: s
     purpose: `maze/${here.maze.id}/solve/${here.sheetId}/${marker.id}`, tags: ['maze', 'puzzle'],
   })
   const ok = isRoll(roll)
-  const who = nameOf(state, pick.id)
+  const who = entryWho(state, pick.id)
   const skill = pick.opt.skill ? `（${k.stats.skillName(pick.opt.skill)}）` : `（${pick.opt.name}）`
   const beat: TimelineBeat = {
     layer: 'net', actor: pick.id, tag: 'maze.roll', roll, data: { dc, option: pick.opt.id },

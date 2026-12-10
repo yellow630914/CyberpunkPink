@@ -8,7 +8,7 @@
 // 不另開掛點、不加效果；這個檔只讀 npc 內容與自己的 ext.gear。
 
 import type { Change, GameState, ItemEntry, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { clone, isRecord } from '../../core'
+import { clone, isRecord, entryWho } from '../../core'
 import { gearBlueprint, giveChanges, wearChanges, wearOf } from './creation'
 import type { WearPick } from './creation'
 import { gearOf } from './model'
@@ -79,7 +79,7 @@ export function kitAfterJoin(k: Kernel, state: GameState, changes: readonly Chan
     }
     if (given.length === 0) continue
     out.push(...given, ...wearChanges(picks, who), { op: 'flag', key: `${KIT_FLAG}${who}`, value: true })
-    timeline.push({ layer: 'meat', actor: who, text: `${state.actors[who]!.name}帶著自己的${[...new Set(names)].join('、')}。` })
+    timeline.push({ layer: 'meat', actor: who, text: `${entryWho(state, who)}帶著自己的${[...new Set(names)].join('、')}。` })
   }
   if (out.length === 0) return
   return [{

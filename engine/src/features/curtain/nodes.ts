@@ -3,7 +3,7 @@
 // 遭遇不是：遭遇節點的開戰與潛行繞過是 netrun 的，戰鬥的收尾（節點變地板、全員拔線、戰敗）也是它的。
 
 import type { ActorId, Change, GridUse, MarkerDef, ReportDraft, RollPart } from '../../core'
-import { ActionBlocked } from '../../core'
+import { ActionBlocked, entryWho } from '../../core'
 import type { Ctx } from './ctx'
 import { defOf, neighbours, roleOf, standingOn, usedAt, usedCell } from './ctx'
 import { heatDelta, overshoot } from './heat'
@@ -11,7 +11,7 @@ import { REST_ACTION } from './model'
 import { decideDraft, offerAt, offerDraft, orderBlock } from './orders'
 import { runPatch } from './patch'
 import { rewardOf, stubChange, tableOf } from './tables'
-import { BUSY, bestCheck, draftOf, nameOf, partyOf, rngStep, rollPicked, useDraft } from './util'
+import { BUSY, bestCheck, draftOf, partyOf, rngStep, rollPicked, useDraft } from './util'
 
 // ---- 這一趟的回合數（計數器是加法：一段路好幾格時每一格各問一次，讀到的狀態都是這一段路開始之前的） ----
 
@@ -124,11 +124,11 @@ export function clauseDraft(c: Ctx, marker: MarkerDef): ReportDraft {
   if (!pick) throw new ActionBlocked('隊上沒有人能看條文。')
   const r = rollPicked(c.k, c.state, pick, c.net.dc, `curtain/${c.run.id}/clause/${c.act}/${marker.id}`, '逐條讀條文')
   if (r.ok) {
-    const lines = [`${nameOf(c.state, pick.id)}看穿了條文裡的圈套，沒有簽就過去了。`]
+    const lines = [`${entryWho(c.state, pick.id)}看穿了條文裡的圈套，沒有簽就過去了。`]
     return useDraft(c.state, 'clause_read', lines.join(''), [rngStep, usedCell(c, marker) as Change], { lines, beats: [r.beat] })
   }
   const sign = signChanges(c, marker)
-  const lines = [`${nameOf(c.state, pick.id)}沒看出條文的圈套，簽了名。`, ...sign.lines]
+  const lines = [`${entryWho(c.state, pick.id)}沒看出條文的圈套，簽了名。`, ...sign.lines]
   return useDraft(c.state, 'clause_signed', lines.join(''), [rngStep, ...sign.changes], { lines, beats: [r.beat] })
 }
 

@@ -85,7 +85,7 @@ export const diveFeature: Feature = {
     // 網內的地點（掛點 ai.net；0cv）：潛入中是最外層的「內海」（rank 10），交代身體躺在哪；沒有 ref（場景層的地點照舊，網內的街區有自己的描述）
     k.hooks.on('ai.net', OWNER, ({ state }) => {
       const d = readDive(state)
-      return d ? { place: { rank: 10, name: '內海', what: `網路空間：主角潛入中，意識在網內，身體躺在現實的${accessName(d)}` } } : undefined
+      return d ? { place: { rank: 10, name: '內海', what: `網路空間：你潛入中，意識在網內，身體躺在現實的${accessName(d)}` } } : undefined
     })
 
     // 走進網內的街區的條件（掛點 world.enter_block，world 宣告；0ds）：net_site 的 need（鯨落只有自己的甲板進得去）。不 import world：照名字掛

@@ -9,13 +9,13 @@
 // 二手零件換上去時，「二手」的狀態寫進成品資料的 part_states（核心 ProductData；M4-core-part-ai）：價錢與預覽照零件實際的狀態算。
 
 import type { ActorId, BlueprintEntry, Change, CheckRoll, GameState, ItemStack, Kernel, PartEntry, PartRef, PartState, ProductData, ProductInfo, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, checkParts, clone, deriveRng, formatAmount, itemBlock, partOf, partTypeName, productOf, productPrice, rollCheck, setPartState, slotProblems, stackPart } from '../../core'
+import { ActionBlocked, DEGREE_NAME, checkParts, clone, deriveRng, formatAmount, itemBlock, partOf, partTypeName, productOf, productPrice, rollCheck, setPartState, slotProblems, stackPart, entryWho } from '../../core'
 import type { CheckPreview, Difficulty } from './preview'
 import { difficultyOf, oddsOf, payPool, refOfStack, skillFor, slotOf, workshopOf } from './preview'
 import type { StockStack } from './stock'
 import { stockStacks, stockTakeChanges } from './stock'
 import type { CraftRules, Pool } from './model'
-import { MAKER_NAME, SWAP_ACTION, craftHere, craftRules, homeInstalled, homeWorkroom, nameOf, workbenchHere } from './model'
+import { MAKER_NAME, SWAP_ACTION, craftHere, craftRules, homeInstalled, homeWorkroom, workbenchHere } from './model'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, needsUid, partsByType, productStack, toPartsRecord, usedPartChange, wornUid } from './parts'
 import { quirkPool } from './assemble'
 
@@ -273,7 +273,7 @@ export function swapDraft(k: Kernel, state: GameState, o: SwapOpts): ReportDraft
 
   const changes: Change[] = []
   const lines: string[] = []
-  const who = mr.check ? nameOf(state, by) : MAKER_NAME[maker]
+  const who = mr.check ? entryWho(state, by) : MAKER_NAME[maker]
   const data: Record<string, unknown> = { uid: o.uid, bp: bp.id, maker, by, type: o.type, index: pv.index, degree, minutes: pv.minutes, new: newPart.id, ...(oldPart ? { old: oldPart.id } : {}) }
   let result: string
 

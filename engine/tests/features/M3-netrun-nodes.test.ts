@@ -1020,7 +1020,7 @@ describe('陷阱（N8）：看不到；進視野時全隊最高的介面擲一�
     expect(t.checked).toBe(true)
     expect(sheetOf(g).kindAt(t.at[0], t.at[1])).toBe('net_alarm')
     // 擲的是全隊最高的介面：主角（介面 4）而不是同伴（介面 1）
-    expect(lastMove(g).outcome.summary).toContain(`${g.state.actors.pc!.name}察覺了一個陷阱（警報節點）`)
+    expect(lastMove(g).outcome.summary).toContain('你察覺了一個陷阱（警報節點）')
     // 沒察覺的：擲過了（checked）、還是看不到
     const bad = seedWhere({}, (h) => probe(h)?.found === false)
     const f = setup({ seed: bad }).game

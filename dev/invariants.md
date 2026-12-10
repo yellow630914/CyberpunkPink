@@ -4452,3 +4452,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2977 | 檢視的 `ahead`：`queued` 的等於佔著名額的（預處理、等空位、生成中）加排在它前面的 `queued`；`waiting` 而有 `source` 的等於同一個服務 `render` 的加排在它前面、同一個服務 `waiting` 的。scenes 展開的 `part.n` 從 1 連到 `part.of`；母工作的 `batch.done + batch.failed ≤ batch.total`。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2978 | `prep`：AI 預處理過的立繪與插圖是 `ai`；AI 全關時的立繪是 `rules`；微調、進階（studio）沒有；`retry({ fresh: true })` 清掉。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2979 | 標題的「繼續」讀的是上次在玩的那一局（最近一局），不是存檔時間最新的格子；有主角的局每個動作之後最晚 800 ms 內、離開頁面時立刻寫進最近一局；沒有主角時不寫。 | 測試 session 瀏覽器 F3；Elondia `stores/game.ts` 的 resume | ui/src/stores/saves.test.ts |
+| 2980 | 報告給玩家的結果句與給 AI 的結果（`summary`、`timeline`、`narration.results`）裡，主角是「你」：不出現主角自己的名字，也不把主角稱成「主角」；夥伴與別人照名字寫。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
+| 2981 | 正式世界的區、街區、設施與住處的名字，與街區的 look，不帶「主角」二字（地點名在地點列、日誌標頭與給 AI 的場景層裡都會原樣出現）。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |

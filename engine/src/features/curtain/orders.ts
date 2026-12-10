@@ -9,7 +9,7 @@
 // 純舞台場次（pure_stage）：合演換成一次表演檢定（沒有成人場景）。
 
 import type { ActorId, BattleState, Change, GameState, Kernel, Launch, MarkerDef, ReportDraft, Report } from '../../core'
-import { ActionBlocked, deriveRng, isRecord } from '../../core'
+import { ActionBlocked, deriveRng, isRecord, entryWho } from '../../core'
 import type { Ctx } from './ctx'
 import { usedAt, usedCell } from './ctx'
 import { heatDelta, sceneHeat } from './heat'
@@ -223,11 +223,11 @@ export function decideDraft(c: Ctx, marker: MarkerDef | undefined, accept: boole
         const crit = r.roll.degree === 'critical'
         const done = completeChanges(c, index, { heat: c.rules.heat.order_done + (crit ? c.rules.heat.line_crit : 0) })
         changes.push(...done.changes)
-        lines.push(`${nameOf(c.state, pick.id)}的台詞${crit ? '全場都安靜了下來' : '念得很穩'}。`, ...done.lines)
+        lines.push(`${entryWho(c.state, pick.id)}的台詞${crit ? '全場都安靜了下來' : '念得很穩'}。`, ...done.lines)
       } else {
         const refused = refuseChanges(c, index)
         changes.push(...refused.changes)
-        lines.push(`${nameOf(c.state, pick.id)}卡了詞，場面冷了下來。`, ...refused.lines)
+        lines.push(`${entryWho(c.state, pick.id)}卡了詞，場面冷了下來。`, ...refused.lines)
       }
       return useDraft(c.state, r.ok ? 'order_done' : 'order_failed', lines.join(''), [...changes, ...closing], { lines, beats: [r.beat] })
     }

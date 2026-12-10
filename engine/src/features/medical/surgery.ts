@@ -10,10 +10,10 @@
 //   要不要休養是 cyberware 的手術才有的）；義肢要是肢體的義體（設計圖 slot 是 arm 或 leg）；只在診所（自己動刀裝不了義體）。
 
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, effectCtx, formatAmount, formatDuration, productPrice } from '../../core'
+import { ActionBlocked, effectCtx, formatAmount, formatDuration, productPrice, entryWho } from '../../core'
 import { clinicHere, moneyProblem, outOfBattleBlock, ownClinicApplies, payPool, reportOf, selfConditionProblem, selfListed, selfPlaceBlock } from './common'
 import type { Pool, WoundPart } from './model'
-import { CLINIC_NAME, WOUND_NAME, WOUND_RECOVERING, hasCond, isWoundPart, medicalRules, nameOf, nowOf, woundCondition } from './model'
+import { CLINIC_NAME, WOUND_NAME, WOUND_RECOVERING, hasCond, isWoundPart, medicalRules, nowOf, woundCondition } from './model'
 
 export const SURGERY_ACTION = 'medical.surgery'
 
@@ -154,7 +154,7 @@ export function woundSurgeryDraft(k: Kernel, state: GameState, o: WoundSurgeryOp
   changes.push({ op: 'time', minutes: q.minutes }, { op: 'actor.condition', id: o.target, condition: woundCondition(o.part), remove: true })
   if (plan.install) changes.push(...plan.install.changes)
   if (q.recovery_minutes > 0) changes.push({ op: 'actor.condition', id: o.target, condition: WOUND_RECOVERING, until: Math.max(ready, old) })
-  const who = q.via === 'self' ? (by !== o.target ? `${nameOf(state, by)}替${patient.name}動刀` : `${patient.name}自己動刀`) : `${patient.name}在${here ? CLINIC_NAME[here.grade] : '診所'}動了手術`
+  const who = q.via === 'self' ? (by !== o.target ? `${entryWho(state, by)}替${entryWho(state, o.target)}動刀` : `${entryWho(state, o.target)}自己動刀`) : `${entryWho(state, o.target)}在${here ? CLINIC_NAME[here.grade] : '診所'}動了手術`
   const lines = q.replace
     ? [`${who}，${WOUND_NAME[o.part]}不接回了，直接換上${q.replace.name}，費用 ${formatAmount(q.fee)}，花了 ${formatDuration(q.minutes)}。`]
     : [`${who}，${WOUND_NAME[o.part]}的重創處理好了${q.fee > 0 ? `，手術費 ${formatAmount(q.fee)}` : ''}，花了 ${formatDuration(q.minutes)}。`]

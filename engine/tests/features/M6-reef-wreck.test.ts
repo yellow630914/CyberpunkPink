@@ -1099,7 +1099,7 @@ describe('牆（W62、W63）', () => {
     toSeam(g)
     g.commit(seamDraft(g.k, g.state))
     expect(wallResult(g)).toBe('turn_back')
-    expect(g.state.reports.at(-1)!.outcome.summary).toContain(g.state.actors.pc!.name)
+    expect(g.state.reports.at(-1)!.outcome.summary).toContain('你、')
     expect(readRun(g.state)).not.toBeNull()
   })
 
