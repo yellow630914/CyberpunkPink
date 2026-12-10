@@ -397,7 +397,7 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
 # 不改字：搬走的句子與括號原樣放進 design_note；搬空的欄位拿掉，不補寫（引擎沒有 text 時自己組「線名：點名。」）。
 # 出處：dev/work/0bl-quest-design-note.md；docs/log/DECISIONS.md 2026-12-09 兩條裁決。
 _RE_TICK_ANY = re.compile(r'`[^`]*`')
-_RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
+_RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])' + dev_text.AFTER_TOKEN + r'[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
 _RE_COMMENT = re.compile(r'引擎沒有對應|暫定|原文如此|照原文留在這裡|◌|待補|待定|⚠|TODO|待平衡|待查|引擎資料|沒有讀者|AUDIT-')   # 0dm：加 待平衡、待查、引擎資料、沒有讀者、AUDIT-
 # 委託副本資料表的開頭（從這裡到文字結尾都是貼進來的表）。三種寫法：
 #  1. 「委託副本「名」（`id`…）｜類型：…」 2. 「（護送：）委託副本「名」。類型：…」 3. 「護送，主面現實，小型 3 階段：…」「階段：① …」

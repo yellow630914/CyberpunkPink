@@ -556,7 +556,7 @@ describe('不變式 2561：街頭事件的 $faction 預設是那一區的主要�
 describe('不變式 2562：戰鬥指示的 on_win（打贏了才給）', () => {
   const scope = { id: 'street', triggers: { enter_block: 1 }, cooldown_hours: 0, repeat_days: 0, lost: 'drop' }
   const fightEvent = (onWin: unknown) => ({
-    id: 'ev_fight', scope: 'street', triggers: ['enter_block'], text: '有人擋路。',
+    id: 'ev_fight', scope: 'street', triggers: ['enter_block'], text: '有人擋路。', cast: [{ role: 'a', gen: {} }],
     options: [{ id: 'o1', text: '打。', outcomes: { any: [{ kind: 'fight', foes: [{ from: 'enemy_pick', faction: '$faction' }], on_win: onWin }] } }],
   })
   const make3 = (onWin: unknown) => makeGame({
@@ -573,7 +573,7 @@ describe('不變式 2562：戰鬥指示的 on_win（打贏了才給）', () => {
   })
 
   it('選的那一刻換代號（換不到的那一筆略過），帶在戰鬥的 origin.ext.on_win', () => {
-    const g = make3([{ kind: 'flag', key: 'beat_$a', value: true }, { kind: 'flag', key: 'beat_$b', value: true }, { kind: 'cred', amount: 5 }])
+    const g = make3([{ kind: 'flag', key: 'beat_$a', value: true }, { kind: 'flag', key: 'beat_$nobody', value: true }, { kind: 'cred', amount: 5 }])
     g.launch('event', { event: 'ev_fight', tokens: { a: 'npc_x', faction: 'f_x' } }, { by: 'test', ref: 'x' })
     const d = chooseOption(g.k, g.state, 'o1')
     const battle = d.launch!.find((l) => l.kind === 'battle')!

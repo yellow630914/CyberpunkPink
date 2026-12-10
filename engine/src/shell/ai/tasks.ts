@@ -121,6 +121,11 @@ export interface TaskDef<I = unknown, O = unknown> {
    * 組裝（compose.ts）照它把提示詞組、預設資料接起來；沒寫的任務照舊用 build 的 system（後面接 H5 那一句）
    */
   prompt?: TaskPromptSpec
+  /**
+   * 寫正文（output text、prompt.prose）的輸出要不要補 <net>（0e3；dev/adr/0102；regex.ts 的 wrapNet）：這一次的輸入在網內時回 whole（整段在網內）
+   * 或 part（跨過網內與現實的邊界）；沒寫或回 undefined 不補。
+   */
+  netWrap?(input: I): 'whole' | 'part' | undefined
   build(input: I, ctx: TaskCtx): TaskPrompt
   /** 驗證與夾值。raw 是解析過的 JSON（output 是 json）或整段文字。errors 引用欄位的路徑，重試時原樣帶回去 */
   check(raw: unknown, input: I, ctx: TaskCtx): TaskCheck<O>
@@ -488,9 +493,9 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         log.refusal = res.refusal ?? {}
         throw new AiError('refusal', res.refusal?.category ? `服務商拒絕了這次請求（${res.refusal.category}）` : '服務商拒絕了這次請求')
       }
-      // 寫正文：存檔前的正文正則與輸出清理（regex.ts；<covered> 先取出、處理完接回去）
+      // 寫正文：存檔前的正文正則與輸出清理（regex.ts；<covered> 先取出、補 <net>（0e3）、處理完接回去）。log.raw 留模型原本寫的
       const text = composed.prose && def.output === 'text'
-        ? processProse(res.text, def.id, effectiveRegex(env.prompts?.promptset?.regex), env.prompts?.promptset?.clean ?? env.prompts?.defaults?.clean ?? DEFAULT_CLEAN_TAGS)
+        ? processProse(res.text, def.id, effectiveRegex(env.prompts?.promptset?.regex), env.prompts?.promptset?.clean ?? env.prompts?.defaults?.clean ?? DEFAULT_CLEAN_TAGS, def.netWrap?.(input))
         : res.text
       const raw = def.output === 'json' ? parseJsonLoose(text) : text
       const checked = def.check(raw, input, ctx)

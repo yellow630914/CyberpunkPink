@@ -1,6 +1,6 @@
 {
   "task": "judge",
-  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
+  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人，負責裁定玩家的一次自由行動會有什麼結果。你只交出一份判定。",
@@ -18,6 +18,7 @@
       "9. 沉溺在「溺感邊緣」以上時（主角的資料有寫），把衝動寫進結果：主角多做了一點、多要了一點。",
       "10. 這一回合會不會進入成人場景不由你決定，那是另一個任務的事。"
     ],
+    "places": "<input> 的 places（有才有）是玩家的話提到的地方（街區或區的名字，現在站的不算）。玩家要去那裡時，人到不到得了不由你決定：移動由程式在你之後算，可能去不了；理由與轉折只寫出發與路上的事，不寫已經到了那裡、進去之後的事。只是提到、沒有要去時，照平常判定。",
     "execution": [
       "先想這次行動在這座城市裡最可能遇到什麼阻力，再決定轉折落在哪裡。",
       "理由用一兩句完整的話寫清楚，是骰值、情境或玩家描述裡的哪一段，讓結果走到這裡。",

@@ -457,6 +457,9 @@ export function netOf(u: BattleUnit): NetExt | undefined {
 
 export const gearOf = (u: BattleUnit): SyncGear | undefined => netOf(u)?.sync
 
+/** 一件構裝在給玩家看的句子裡的名字：資料裡的名字已經帶「構裝「…」」「程式「…」」這種框的照原樣，沒有框的（測試的替身、舊資料）才包「構裝「…」」（0e0：不要包兩層）。 */
+export const constructLabel = (name: string): string => (/^[^「」]{1,6}「.*」$/.test(name) ? name : `構裝「${name}」`)
+
 /** 破損的構裝 id（壞掉的資料當成沒有）。 */
 export function brokenOf(u: BattleUnit): string[] {
   const n = u.ext.net

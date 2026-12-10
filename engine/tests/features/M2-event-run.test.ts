@@ -714,7 +714,7 @@ describe('adult_scene', () => {
   })
 
   it('沒有檢定的選項：always 與 success 開，fail 不開', () => {
-    const e = (when: string) => ev('ev_s', { text: '甲。', options: [opt('go', '進去。', { adult_scene: scene(when) })] })
+    const e = (when: string) => ev('ev_s', { text: '甲。', cast: [{ role: 'a', gen: {} }], options: [opt('go', '進去。', { adult_scene: scene(when) })] })
     const run = (when: string) => {
       const g = make({ events: [e(when)], features: [sceneStub] })
       open(g, 'ev_s')

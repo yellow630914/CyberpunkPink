@@ -4404,3 +4404,28 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2929 | **建角畫面開新遊戲後不另交固定句**（不走 `addLog`）：紀錄第一屏由引擎的建角報告（AI 關）或錨的摘要加開場白（AI 開）交代主角與起點 | 0dr 查到；待修 0dz | ui/tests/fix/0dz-creation-legacy-line.test.ts |
 | 2930 | **玩家看得到的委託詞條、連動、結局報酬沒有留代號**：代號換成設計書補的中文名（COMMISSION_TEMPLATES 附錄、QUESTS 連動一覽）；委託副本的連動 `name` 不是 id | 0dm 後續；使用者 2026-12-10 | tools/import/tests/test_0dv.py |
 | 2931 | **任務連動都有寫明的型別**：`throttle_found`、`bots_cleared`、`song_finished`、`master_tape`、`master_copy`、`trace_log`、`venue_held`、`vouched` 是減壓（`ease`），不在轉換器的暫定清單 | 使用者 2026-12-10（0e6） | tools/import/tests/test_0e6.py |
+| 2932 | **閘門掃描「照常過」的選項字只列會發生的處罰種類**（沒收違禁品、義體鎖 N 小時、義體罰 N 元、沉溺記一筆、敵對值上升，有才寫），不列物品、義體、勢力名，不寫「這次過不了」；事件選項與掃描框同一句；處罰規則不變 | 使用者 2026-12-10（G1） | engine/tests/features/0ee-scan-proceed-text.test.ts |
+| 2933 | **任務點選了選項、結果沒寫字時，報告那一拍與摘要是「<任務點>：選了「<選項>」。」**，不是「做完了」；戰鬥、委託交回的結算照舊 | 測試 session N4；ADR 0101 | engine/tests/shell/0e1-node-prose-no-preview.test.ts |
+| 2934 | **這一步開出來、還沒發生的任務點（最多 3 個）在報告的 `narration.next`，寫正文的 `<report>` 有同一份**（續寫、重寫也有）；沒有新開的點時沒有這個鍵；下一點不進 `<story>` | 測試 session N4；ADR 0101 | engine/tests/shell/0e1-node-prose-no-preview.test.ts |
+| 2935 | **寫正文的 system 一直有 `NEXT_RULE`**（只寫到這一步本身為止、不寫 next 發生、不寫主角朝它動身）；提示詞 0.3.16 | 測試 session N4；ADR 0101 | engine/tests/shell/0e1-node-prose-no-preview.test.ts |
+| 2936 | **開場白寫出最後一個畫面**：主角在屋裡原本待的地方、聽見門外的跡象、人還在原處、還沒往門口去；預設資料收尾的例子不用門 | 測試 session O1；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2937 | **寫正文的報告的 `net` 在跨界時帶 `edge`**（`enter`／`leave`；草稿接著開新活動時不標 leave）；整段在網內沒有 `edge` | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2938 | **寫正文的 system 最後一直有 `NET_WRAP_RULE`**（接在 `<covered>` 那句前面）；execution 不再提 `layer` | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2939 | **報告整段在網內而模型沒寫 `<net>` 時，存檔前由引擎包起來**（每段〔網〕，停用內建正則時是成對的 `<net>…</net>`）；沒關的 `<net>` 補成成對；跨界或不在網內時不補 | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2940 | **建角時主角有甲板，出身建議組合（`origin.suggested.gear`）裡的構裝與快駭程式照建議的順序裝進槽**（槽滿為止，和 `installBlock` 同一條規則）；玩家自己加選的留背包；沒有甲板不動。有甲板的四個出身建議組合各帶兩把武器構裝；第一週 ④a 中間人帶潛借兩把武器 | 測試 session N3；使用者 2026-12-10 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts、engine/tests/features/0dn-week1-escort-dive.test.ts |
+| 2941 | **構裝破損的句子不把名字包兩層括號**（`constructLabel`） | 0e0 順查 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts |
+| 2942 | **事件場景的主動權跟選項文字一致**：「主角強迫對方」的選項用 `captive`（不用代表主角被迫的 `forced`）；選項字寫主角主導的打工場景用 `guest`；鏡廳 both 主角在中間、被兩人主導（`worker`＋`夾在中間`）；多人場景照規格精簡版只展開主角與第一個人 | 測試 session X1、X2；使用者 2026-12-10 | tools/import/tests/test_0e8.py |
+| 2943 | **事件開頭正文用到的 `$角色` 也要有人**：登場一行沒寫、不是沿用前一件的，轉換器照「沒寫的照當下的區生成」補 `{role, gen:{}}`；`ev_roles.scan()` 掃開頭正文（只在文字裡的算警告，和引擎一致） | 0e4 查到 | tools/import/tests/test_0ef.py |
+| 2944 | **事件與戰敗事件的每個版本，選項、效果、條件、需求、場景對象用到的 `$a`～`$d` 都要有人**（這一版合併後的 cast、範圍 contract 的 `$a`、或 chain 所有前一件都帶得到的），否則載入報錯；只在文字裡用到的報警告；壞資料只交給格式檢查，這裡不丟例外 | 0dx 建議 | engine/tests/features/0e4-event-role-check.test.ts、engine/tests/features/M2-validators.whitebox.test.ts |
+| 2945 | **自由行動的算回報請求帶 `<places>`**（玩家的話提到的、鄰街、這一區的街區，一行「id：名字」，不含現在站的那一塊；空的不帶），輸出那一句說前往的 block 用它的 id；提示詞 0.3.17 | 測試 session 0ds 重驗 M1；ADR 0103 | engine/tests/features/0ec-move-block-names.test.ts、engine/tests/shell/0ec-free-move-names.test.ts |
+| 2946 | **AI 與玩家要的 `move` 寫的是唯一一塊街區的名字時換成 id 再驗**；重名、前後空白、全形半形不同的照舊是不認得的 id（退回重試）；內建的來源與只驗格式時不換 | 測試 session 0ds 重驗 M1；ADR 0103 | engine/tests/features/0ec-move-block-names.test.ts、engine/tests/shell/0ec-free-move-names.test.ts |
+| 2947 | **AI 與玩家要的 `move` 照走路的規矩**：封住的橋、進行中的活動不放行世界的移動都去不了（自由行動換成一行「沒去成」）；前往現在站的這一塊整筆拿掉；內建的不受影響 | 測試 session 0ds 重驗 M1；ADR 0103 | engine/tests/features/0ec-move-block-names.test.ts、engine/tests/shell/0ec-free-move-names.test.ts |
+| 2948 | **任務點與選項的字把主角代號（`$pc.fixer_npc` 等）換成名字**：視窗、寫正文的 `<story>`、`next`、結果那一句、報告都不出現代號；轉換器放行 `$pc.fixer_npc`；第一週 ④ 的字帶中間人的名字 | 測試 session N5；使用者裁決 A＋C | engine/tests/features/0e2-quest-text-names.test.ts、tools/import/tests/test_0e2.py |
+| 2949 | **`Game.textsIdle()` 回來時，沒有一則正文是 writing**：任務鏈套用之後寫正文那一段（含潤色）、`rewriteText`（整段重跑與照報告寫）、開場白的錨、`moreText`（續寫、重寫；呼叫的人沒等也一樣）、文字槽都已經落定 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2950 | **寫失敗、被拒、逾時、被停掉（`stopText`、`stopAllText`）、`moreText` 丟錯都讓 `textsIdle` 回來**；沒有在寫時馬上回來 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2951 | **`Game.textIdle()` 與 `Game.textsIdle()` 等的是同一件事** | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2952 | **登記處（`WorkSet`）等登記的工作與接上的來源全部落定**（失敗的也算），等的時候新登記的也等；`track` 回傳原本那一個 Promise；寫壞的來源不卡死 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2953 | **主角有出身的中間人時，寫正文與判定的主角摘要（`<data>` 的 `<actor>`）在「名字」之後多一行「出身的中間人：名字」**：名字和任務的字裡的 `$pc.fixer_npc` 換出來的一樣；沒有出身的中間人、查不到名字就沒有這一行，不寫 id；配方照字數截時先截屬性與基本功 | 測試 session N5；0e2 的 C 案；ADR 0105 | engine/tests/shell/0e5-fixer-name-prompt.test.ts |
+| 2954 | **寫正文的 system 一直有 `fixer` 那一句**：預設資料與程式的退路一字不差；提示詞 0.3.18 | ADR 0105 | engine/tests/shell/0e5-fixer-name-prompt.test.ts |
+| 2955 | **自由行動的算回報交了現在去不了的「前往」時，這一批交的記憶都不收；報告的摘要與 timeline 不帶判定的轉折**；這一步沒有別的記憶時記憶照摘要記（有「沒去成」那一行）；寫正文照舊拿得到轉折；去得了的前往、沒交前往時照舊 | 測試 session 0ds 重驗 M2；ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
+| 2956 | **判定的 `<input>` 在玩家的話提到街區或區的名字時多 `places`**（現在站的不算，最多 3 個），沒提到沒有這個鍵；system 一直有 `places` 的說明句（`JUDGE_PLACES_RULE` 與 `judge.json` 同字）；提示詞 0.3.18 | ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |

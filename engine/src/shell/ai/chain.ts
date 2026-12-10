@@ -157,6 +157,11 @@ export interface ChainEnv {
   stream?(run: ChainRun, step: StepRecord, ev: TaskStreamEvent): void
   /** 寫正文那一段在背景開始了（套用之後，或重寫）。phase 是這是這條鏈第幾次跑這一段 */
   textBegin?(run: ChainRun, phase: number): void
+  /**
+   * 寫正文那一段這一輪的工作（textDone 的那一個 Promise；0eb）：textBegin 之後、這一輪開始跑時交出去，Game 登記給 textsIdle 等（shell/work.ts）。
+   * 這一輪寫好、失敗、被停掉、被重寫換掉、打開重來時都會落定；永遠不丟錯。只是觀察，丟錯不影響鏈
+   */
+  textJob?(run: ChainRun, job: Promise<void>, phase: number): void
   /** 寫正文那一段結束了（寫好、失敗、被停掉）：Game 把正文寫回那一份報告。phase 和開始時的一樣；對不上（回退、重試之後的舊結果）Game 丟掉 */
   textEnd?(run: ChainRun, end: TextPhaseEnd, phase: number): void
   /**
@@ -625,6 +630,8 @@ export class ChainRun {
       this.env.k.probe.emit('shell/ai/chain', 'chain.text', () => ({ chain: this.id, template: this.template.chain, phase, status: end.status }))
       try { this.env.textEnd?.(this, end, phase) } catch { /* Game 的錯不影響鏈 */ }
     })()
+    // 0eb：這一輪的工作交出去（Game.textsIdle 等它）
+    try { this.env.textJob?.(this, this.textJob, phase) } catch { /* 觀察者的錯不影響鏈 */ }
   }
 
   /** 寫正文那一段跑完之後的結果：寫好（最後一步的正文：潤色有就是潤色的）、失敗、被停掉。 */

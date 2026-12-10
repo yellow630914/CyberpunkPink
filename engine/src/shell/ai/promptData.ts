@@ -12,7 +12,7 @@ import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
 import { netFrameOf } from './net'
-import { PERSON_LOOK_MAX, bystandersFor, peopleFor, profileFor } from './people'
+import { PERSON_LOOK_MAX, bystandersFor, originFixerName, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
@@ -26,7 +26,7 @@ function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
 
 /**
  * 外殼內建的資料種類（Game.prepareKernel 呼叫；PROMPTS 3.2 節的表）：
- *   actor       主角摘要：名字、六屬性、基本功（外觀在場景層的 pc 描述）
+ *   actor       主角摘要：名字、出身的中間人（有才有；0e5，people.ts 的 originFixerName）、六屬性、基本功（外觀在場景層的 pc 描述）
  *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
  *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）
  *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
@@ -43,7 +43,9 @@ export function registerBuiltinData(k: Kernel): void {
       if (!id || !a) return []
       const attrs = Object.entries(a.attrs ?? {}).map(([key, v]) => `${key} ${v}`).join('、')
       const skills = Object.entries(a.skills ?? {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([key, v]) => `${key} ${v}`).join('、')
-      return [`名字：${a.name}`, ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
+      // 出身的中間人（0e5；dev/adr/0105）：有才有，排在名字後面（配方照字數截時先截後面的屬性與基本功，不先截它）
+      const fixer = originFixerName(k, s)
+      return [`名字：${a.name}`, ...(fixer ? [`出身的中間人：${fixer}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
     },
   })
   define({

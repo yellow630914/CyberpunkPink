@@ -411,7 +411,10 @@ const rebuilt = !!(week4a?.netfight as Rec | undefined)?.escort
 
 describe.skipIf(!rebuilt)('正式包：org_week1 ④ 兩個選項與 ④a 帶潛、org_under ③ has_deck（重建之後才跑）', () => {
   it('org_week1 ④a：netfight.escort 由出身的中間人帶（$pc.fixer_npc），借來的位置 I 級、防火牆 10，裝入門手槍與客服窗；要 ④ 選了「下去打」', () => {
-    expect((week4a!.netfight as Rec).escort).toEqual({ by: '$pc.fixer_npc', grade: 1, firewall: 10, constructs: ['cs_starter_pistol_1', 'cs_support_window_1'] })
+    const escort = (week4a!.netfight as Rec).escort as Rec
+    expect(escort).toMatchObject({ by: '$pc.fixer_npc', grade: 1, firewall: 10 })
+    // 0e0：借的兩件從「入門手槍＋客服窗」改成「入門手槍＋客服專線」（兩把武器，破損可以換）；重建正式包之前是舊的，兩種都收（新的由 0e0 的測試守）
+    expect([['cs_starter_pistol_1', 'cs_support_window_1'], ['cs_starter_pistol_1', 'cs_support_hotline_1']]).toContainEqual(escort.constructs)
     expect(week4a!.requires).toEqual({ flags: ['org_week1_pick_net'] })
     expect(week4a!.success).toEqual({ set_flags: ['org_week1_net'], xp: 5 })
   })
@@ -492,7 +495,7 @@ describe.skipIf(!rebuilt)('正式世界：歡場出身（起始沒有甲板）�
     const rs = g.commit(actNode(g.k, g.state))
     expect(g.state.battle?.mode).toBe('net')
     const escort = battleEscortOf(g.state.battle!.origin)
-    expect(escort).toMatchObject({ to: [pc], grade: 1, firewall: 10, constructs: ['cs_starter_pistol_1', 'cs_support_window_1'] })
+    expect(escort).toMatchObject({ to: [pc], grade: 1, firewall: 10, constructs: ['cs_starter_pistol_1', 'cs_support_hotline_1'] }) // 0e0：帶潛借兩把武器（使用者裁決，拿掉客服窗）
     expect(escort!.by).toBe(g.k.content.get<ContentEntry & { name: string }>('npc', 'npc_monroe')!.name) // 歡場出身的中間人 fx_monroe 的 NPC
     expect(rs.find((x) => x.action === 'quest.act')!.outcome.summary).toContain(`${escort!.by}帶你潛，借來的構裝槽只在這一場算數。`)
     const me = Object.values(g.state.battle!.units).find((u) => u.actor === pc)!

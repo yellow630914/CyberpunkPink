@@ -10,6 +10,8 @@ import { duel, foe, one } from '../helpers/battle'
 
 const chain = battleEndChain()
 const ctxOf = (o: Record<string, unknown>) => o as never
+// 0cv 之後寫正文的輸入會問 ai.net；沒有人回答時不算（同 fa16e66 的 ai-battle-end）
+const noNet = { hooks: { owners: () => [] } }
 
 describe('白箱 戰鬥結束的鏈（AI_TASKS 3.9 節；dev/adr/0011）', () => {
   it('範本：結算 → 算關係（有具名的人才跑）→ 寫正文 → 套用；寫正文不依賴判定', () => {
@@ -53,18 +55,18 @@ describe('白箱 戰鬥結束的鏈（AI_TASKS 3.9 節；dev/adr/0011）', () =>
 
   it('aiInput：不認得的任務丟錯；寫正文的輸入帶報告的種類、結果的名字（勝利、戰敗、脫離、投降）與引擎算好的 results', () => {
     const draft = { kind: 'combat', action: 'battle.end', party: [], timeline: [{ layer: 'meat', text: '一拍' }], changes: [], outcome: { result: 'weird', summary: '摘要' }, narration: { results: ['拿到：A'] } } as unknown as ReportDraft
-    expect(() => chain.aiInput!({ task: 'no_such_task' } as never, ctxOf({ draft: { settle: draft } }))).toThrow(/不認得 no_such_task 這個任務/)
-    const input = chain.aiInput!({ task: 'narrate' } as never, ctxOf({ draft: { settle: draft } })) as { mode: string; report: Record<string, unknown>; results: string[] }
+    expect(() => chain.aiInput!({ task: 'no_such_task' } as never, ctxOf({ k: noNet, draft: { settle: draft } }))).toThrow(/不認得 no_such_task 這個任務/)
+    const input = chain.aiInput!({ task: 'narrate' } as never, ctxOf({ k: noNet, draft: { settle: draft } })) as { mode: string; report: Record<string, unknown>; results: string[] }
     expect(input.mode).toBe('combat')
     expect(input.results).toEqual(['拿到：A'])
     expect(input.report).toMatchObject({ kind: 'combat', action: '戰鬥', outcome: 'weird', result: 'weird', summary: '摘要', timeline: ['一拍'] })
     for (const [id, name] of [['win', '勝利'], ['lose', '戰敗'], ['fled', '脫離'], ['surrender', '投降']] as const) {
       const d = { ...draft, outcome: { result: id, summary: '' } } as ReportDraft
-      expect((chain.aiInput!({ task: 'narrate' } as never, ctxOf({ draft: { settle: d } })) as { report: { result: string } }).report.result).toBe(name)
+      expect((chain.aiInput!({ task: 'narrate' } as never, ctxOf({ k: noNet, draft: { settle: d } })) as { report: { result: string } }).report.result).toBe(name)
     }
     // 沒有 narration 的草稿：results 是空的；step 指定了 mode 就用它
     const bare = { ...draft, narration: undefined } as ReportDraft
-    const o2 = chain.aiInput!({ task: 'narrate', mode: 'polish' } as never, ctxOf({ draft: { settle: bare } })) as { mode: string; results: string[] }
+    const o2 = chain.aiInput!({ task: 'narrate', mode: 'polish' } as never, ctxOf({ k: noNet, draft: { settle: bare } })) as { mode: string; results: string[] }
     expect(o2).toMatchObject({ mode: 'polish', results: [] })
   })
 
@@ -72,7 +74,7 @@ describe('白箱 戰鬥結束的鏈（AI_TASKS 3.9 節；dev/adr/0011）', () =>
     const { head, tail } = NARRATE_BEATS
     const beats = (n: number) => Array.from({ length: n }, (_, i) => ({ layer: 'meat', text: `b${i}` }))
     const make = (n: number) => ({ kind: 'combat', action: 'x', party: [], timeline: beats(n), changes: [], outcome: { result: 'win', summary: '' } }) as unknown as ReportDraft
-    const tl = (n: number) => (chain.aiInput!({ task: 'narrate' } as never, ctxOf({ draft: { settle: make(n) } })) as { report: { timeline: string[] } }).report.timeline
+    const tl = (n: number) => (chain.aiInput!({ task: 'narrate' } as never, ctxOf({ k: noNet, draft: { settle: make(n) } })) as { report: { timeline: string[] } }).report.timeline
     expect(tl(head + tail)).toHaveLength(head + tail)
     const long = tl(head + tail + 10)
     expect(long).toHaveLength(head + tail + 1)
@@ -83,14 +85,14 @@ describe('白箱 戰鬥結束的鏈（AI_TASKS 3.9 節；dev/adr/0011）', () =>
 
   it('apply：潤色過的優先，沒有就用寫正文的；正文是空的就不帶；漏寫的行才帶 uncovered', () => {
     const draft = { kind: 'combat', action: 'battle.end', party: [], timeline: [], changes: [], outcome: { result: 'win', summary: 's' }, narration: { results: ['拿到：A'] } } as unknown as ReportDraft
-    const apply = (d: Record<string, unknown>) => chain.apply!(ctxOf({ draft: { settle: draft, ...d } }))
+    const apply = (d: Record<string, unknown>) => chain.apply!(ctxOf({ k: noNet, draft: { settle: draft, ...d } }))
     expect(apply({}).narration).toEqual({ results: ['拿到：A'] })
     expect(apply({ text: { text: '正文', uncovered: [] } }).narration).toEqual({ results: ['拿到：A'], text: '正文' })
     expect(apply({ text: { text: '正文', uncovered: [1] }, polish: { text: '潤色', uncovered: [] } }).narration).toEqual({ results: ['拿到：A'], text: '潤色' })
     expect(apply({ text: { text: '正文', uncovered: [1] } }).narration).toEqual({ results: ['拿到：A'], text: '正文', uncovered: [1] })
     expect(apply({ text: { text: '', uncovered: [] } }).narration).toEqual({ results: ['拿到：A'] })
     expect(apply({ text: { uncovered: [1] } }).narration).toEqual({ results: ['拿到：A'] })
-    const noNarration = chain.apply!(ctxOf({ draft: { settle: { ...draft, narration: undefined }, text: { text: 't', uncovered: [] } } }))
+    const noNarration = chain.apply!(ctxOf({ k: noNet, draft: { settle: { ...draft, narration: undefined }, text: { text: 't', uncovered: [] } } }))
     expect(noNarration.narration).toEqual({ text: 't' })
   })
 })

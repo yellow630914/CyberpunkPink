@@ -6,7 +6,7 @@
 import type { BattleActionDef, BattleInput, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, otherSide, unitsOf } from '../../core'
 import type { ConstructInfo } from './model'
-import { CONSTRUCT_KIND, MODES, OWNER, brokenOf, constructEntry, constructsOf, gearOf, isJammed } from './model'
+import { CONSTRUCT_KIND, MODES, OWNER, brokenOf, constructEntry, constructLabel, constructsOf, gearOf, isJammed } from './model'
 
 const TARGET_KIND = { none: 'none', self: 'none', foe: 'foe', ally: 'ally', unit: 'unit', foe_slot: 'foe_slot', ally_slot: 'ally_slot', overlay: 'overlay', node: 'node', mixed: 'mixed' } as const
 type ToolTarget = keyof typeof TARGET_KIND
@@ -37,7 +37,7 @@ function toolTargets(view: BattleView, u: BattleUnit, kind: ToolTarget): BattleT
 function toolBlocks(u: BattleUnit, e: ConstructInfo): string[] {
   return [
     ...(isJammed(u, 'tool') ? ['工具被干擾停用了，這個回合用不了工具構裝。'] : []),
-    ...(brokenOf(u).includes(e.id) ? [`構裝「${e.name}」破損了，戰鬥結束前用不了。`] : []),
+    ...(brokenOf(u).includes(e.id) ? [`${constructLabel(e.name)}破損了，戰鬥結束前用不了。`] : []),
   ]
 }
 

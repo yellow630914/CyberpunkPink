@@ -275,29 +275,31 @@ function eventText(k: Kernel, p: ScanPlan): string {
   return parts.join('')
 }
 
-/** 「照常過」的說明：身上的東西會被沒收、這個人的處罰（義體的罰金與鎖、沉溺的記一筆）、敵對值會上升。 */
-function proceedText(k: Kernel, p: ScanPlan, seized: Carried[]): string {
+/**
+ * 「照常過」的選項字（0ee）：通用、短，不列物品名；規則本身（沒收、敵對值上升、這次過不了）不變，也不特別寫「這次過不了」。
+ * 事件的選項與 scanView 的選項共用這一句。各項依序：沒收違禁品、義體鎖住、義體罰金、沉溺記一筆、敵對值上升；沒有就不寫。
+ */
+function proceedText(p: ScanPlan): string {
   const parts: string[] = []
-  if (seized.length > 0) parts.push(`${joinNames(seized)}會被沒收`)
+  if (p.found.some((c) => c.seized)) parts.push('沒收違禁品')
   const person = p.person
   if (person) {
-    if (person.banned.length > 0) parts.push(`${joinNames(person.banned)}會被鎖住 ${person.rules.cyber_lock_hours} 小時，這次過不了`)
-    if (person.fine > 0) parts.push(`義體要罰 ${person.fine} 元`)
-    if (person.sink?.notice) parts.push('讀到的沉溺會被記上一筆')
+    if (person.banned.length > 0) parts.push(`義體鎖 ${person.rules.cyber_lock_hours} 小時`)
+    if (person.fine > 0) parts.push(`義體罰 ${person.fine} 元`)
+    if (person.sink?.notice) parts.push('沉溺記一筆')
   }
-  if (parts.length === 0) return '照常過。'
-  const up = seized.length > 0 || (person?.hostility ?? 0) > 0
-  return `照常過（${parts.join('，')}${p.setup.faction && up ? `，${factionName(k, p.setup.faction)}對你的敵對值會上升` : ''}）。`
+  const up = p.found.some((c) => c.seized) || (person?.hostility ?? 0) > 0
+  if (p.setup.faction && up) parts.push('敵對值上升')
+  return parts.length === 0 ? '照常過' : `照常過（${parts.join('、')}）`
 }
 
 /** 內嵌的事件：照常過、用假身分（身上有才列）、掉頭。能不能選照 scan_option 條件（讀 state.ext.security_scan），原因寫在 show_locked。 */
 function buildEvent(k: Kernel, p: ScanPlan): Record<string, unknown> {
   const lock = lockOf(k, p)
-  const seized = p.found.filter((c) => c.seized)
   const canRoll = k.content.list('skill').length === 0 || k.content.has('skill', FAKE_SKILL)
   const options: Array<Record<string, unknown>> = [{
     id: OPTION_PROCEED, need: { kind: 'scan_option', option: OPTION_PROCEED }, show_locked: lock.proceed ?? '現在不能這樣過。',
-    text: proceedText(k, p, seized),
+    text: proceedText(p),
     outcomes: { any: [] },
   }]
   if (p.fake.kind !== 'none') {
@@ -484,7 +486,7 @@ export function scanView(k: Kernel, state: GameState): ScanView | null {
 
   const options: ScanOptionView[] = [{
     id: OPTION_PROCEED, locked: lock.proceed,
-    text: p.found.some((c) => c.seized) ? `照常過：${joinNames(p.found.filter((c) => c.seized))}會被沒收，${fname ? `${fname}對你的敵對值會上升` : '這次過不了'}。` : '照常過。',
+    text: proceedText(p),
   }]
   if (p.fake.kind !== 'none') {
     const f = p.fake

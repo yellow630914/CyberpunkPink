@@ -7,7 +7,7 @@
 
 import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, distance, otherSide, unitTag, unitsOf, wielded } from '../../core'
-import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, isJamSlot, isJammed, netcombatRules } from './model'
+import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, constructLabel, isJamSlot, isJammed, netcombatRules } from './model'
 import { traceOf } from './out'
 
 const isMelee = (w: { traits: string[] } | undefined): boolean => !!w?.traits.includes('melee')
@@ -18,7 +18,7 @@ function weaponBlocks(u: BattleUnit): string[] {
   if (!w) return ['手上沒有武器構裝。']
   const out: string[] = []
   if (isJammed(u, 'weapon')) out.push('武器構裝被干擾停用了，這個回合不能攻擊。')
-  if (brokenOf(u).includes(w.id)) out.push(`構裝「${w.name}」破損了，戰鬥結束前用不了。`)
+  if (brokenOf(u).includes(w.id)) out.push(`${constructLabel(w.name)}破損了，戰鬥結束前用不了。`)
   return out
 }
 

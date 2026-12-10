@@ -12,7 +12,7 @@ import { clone } from '../core/util/clone'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { bystandersPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
+import { bystandersPart, nextPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
 import { draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, narrateFrame, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
@@ -63,6 +63,7 @@ export interface NarratedInput {
  * 對象照「套過草稿的狀態」查（castStateOf：這一步才請到場的固定 NPC 也在；還不是角色的固定 NPC 照 npcs 查名字）。
  * bystanders（M6-people-core；dev/adr/0023 P10）：身邊看得到、沒參與這件事的人（排除主角、隊伍、報告的 actor 與 party、relate.cast 回答的對象），最多 4 位；沒有就沒有這個鍵。
  * story（0cn；dev/adr/0091）：草稿的 narration.story（功能寫的、玩家在畫面上剛讀到的那段內容文字）原樣照抄，進寫正文的 <story>；沒有就沒有這個鍵。
+ * report.next（0e1；dev/adr/0101）：草稿的 narration.next（這一步之後才會發生的事，例：任務這一步開出來的下一個任務點）原樣照抄；沒有就沒有這個鍵。
  * report.input（FIX-scene-said；dev/adr/0079）：草稿的 input（玩家的原話；成人場景結束是整場說過的話，一行一句）原樣放進來，和自由行動的寫正文同一個鍵；
  * 草稿沒有 input 就沒有這個鍵（請求和以前逐位元組相同）。
  * report.net（0cv；dev/adr/0098）：掛點 ai.net 的回答（shell/ai/net.ts）：主角在網內時的地點（where，外到內）與網內的存在（beings：流竄 AI 的名字與設定）；
@@ -91,6 +92,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
       ...narrateFrame(state),
       ...(calls.length > 0 ? { calls } : {}), ...(avatar !== undefined ? { avatar } : {}),
       ...(people.length > 0 ? { people } : {}),
+      ...nextPart(draft.narration?.next),
       ...netReportPart(net),
     },
     // 定案的結果：功能自己寫在草稿上的（narration.results）；沒有就是沒有，正文只照報告的摘要與經過寫

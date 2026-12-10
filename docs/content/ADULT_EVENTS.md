@@ -432,7 +432,7 @@
   1. 只在鏡子後面看（調查 13）。成功：認出一位企業高層，一則情報；失敗：什麼都沒看出來，時間 +4。
   2. 用針孔把鏡子後面的人錄下來（隱匿 19，`need: content_on { tag: target_unwilling }`）。成功：素材一段（醜聞，品質 4）；失敗：被會員的保全請出去，旗標 `mirrorhall_banned`。
   3. 戴上面具走進去，和選中你的人進房間做愛，兩人都選你時三個人一起做愛（誘惑 13）。大成功：兩位都選你，玻璃岸豔名 +2、一則情報、`chain { event: ev_ad_venue_mirrorhall_both }`（三個人的那一場）；成功：一位選你，`chain { event: ev_ad_venue_mirrorhall_one }`（一個人的那一場）；失敗：沒有人選你，你在旁邊看完全場，`tendency { tag: tg_voyeur }`（窺視）。
-- **版本**：選項 3：玩家選（三個人的那一場）：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$b: { gen: { gender: female } }`（戴黑面具的會員）。
+- **版本**：選項 3：玩家選（三個人的那一場）：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 3，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$b: { gen: { gender: female } }`（戴黑面具的會員）。 精簡版只展開 $a（`$b` 收成不展開的圈；要三人同場請切完整版，LEWD_SYSTEM 第八節）。
 - **篩選**：選項 2 偷錄標 `target_unwilling`，關掉時不出現。選項 3 帶 `tendency:窺視`；夜課「有人在看」「全場都看過來」在這一場用得到。
 
 ### 兩個人都選了你（`ev_ad_venue_mirrorhall_both`）
@@ -442,8 +442,8 @@
 - **登場**：不重寫 cast：沿用 `ev_ad_venue_mirrorhall` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 戴著銀面具的會員（女性或扶他）、$b 戴著黑面具的會員（男性或男娘）。
 - **開場**：銀面具和黑面具同時朝你伸出手，主持人笑著把房門推開，說今晚的規矩裡沒有寫只能選一個。
 - **選項**：
-  1. 跟兩位一起進房間（不擲）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: guest, goal: info, circles: [[$pc, $a, $b]], place_kind: 'private' }`
-- **版本**：選項 1：玩家選：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：照常。百合（yuri）：$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$b: { gen: { gender: female } }`。
+  1. 跟兩位一起進房間（不擲）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: worker, goal: info, circles: [[$pc, $a, $b]], start_position: 夾在中間, place_kind: 'private' }`
+- **版本**：選項 1：玩家選：主角在中間（B，兩人都主導他），或主角在前面（A，$a 在中間）；男性主角（masc）：照常。百合（yuri）：$b 改成女性。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：yuri：覆蓋 `$b: { gen: { gender: female } }`。 精簡版只展開 $a（`$b` 收成不展開的圈；要三人同場請切完整版，LEWD_SYSTEM 第八節）。
 - **篩選**：帶 `tendency:群與融合`；關掉時這一件不出現，大成功照一位的那一場。
 
 ### 一位選了你（`ev_ad_venue_mirrorhall_one`）
@@ -454,7 +454,7 @@
 - **開場**：銀面具朝你伸出手，主持人把房門推開，鏡子後面的燈一盞一盞暗下來。
 - **選項**：
   1. 跟她進房間（不擲）：沒事。`adult_scene`：`{ when: always, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-- **版本**：選項 1：男性主角（masc）：`inherit` default，照常。
+- **版本**：選項 1：男性主角（masc）：`inherit` default，照常（精簡版只展開 $a，LEWD_SYSTEM 第八節）。
 - **篩選**：帶 `tendency:窺視`；夜課「有人在看」「全場都看過來」在這一場用得到。
 
 ### 隔壁的牆很薄（`ev_ad_venue_lovehotel`）
@@ -1302,7 +1302,7 @@
 - **登場**：$a 被擲出來的俘虜（照那個兵種的資料，`gender` 與「成人場景」那一欄的標籤）。
 - **開場**：她被束帶綁在一根管線上，餘韻疊滿之後的那一陣抖還沒停，眼睛半開著看你。她的耳機裡還有同伴在叫她的呼號，她沒有回答。
 - **選項**：
-  1. 帶走她，強迫她和你做愛（不擲，`need: content_on { tag: target_unwilling }`）。之後放人。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  1. 帶走她，強迫她和你做愛（不擲，`need: content_on { tag: target_unwilling }`）。之後放人。`adult_scene`：`{ when: always, gate: fixed, nature: captive, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   2. 她提出用一場換自由（不擲，`need: not content_on { tag: target_unwilling }`）：旗標 `captive_owes`、`later { after_hours: 168, flags: { captive_return_ready: true } }`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 問她話（不擲）：`chain { event: ev_ad_cap_choice_ask }`（接「問她話」）。
   4. 放她走（不擲）：`chain { event: ev_ad_cap_choice_release }`（接「放她走」）。
@@ -1392,7 +1392,7 @@
 - **登場**：不重寫 cast：沿用 `ev_ad_cap_nectar_guard` 的人（chain 帶過來的同名角色沿用，BP3；ADR 0056 第三節；要重抽才寫 `carry: false`，這一件不重抽）。這一件用到的是：$a 蜜腺的警衛（偽娘，淺綠色的看護制服）。
 - **開場**：你把針槍插進腰帶，拉著他的手腕往走廊盡頭的備品室走。
 - **選項**：
-  1. 強迫他和你做愛，可以用他的鎮靜劑（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  1. 強迫他和你做愛，可以用他的鎮靜劑（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: captive, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   2. 他提出用一場換自由（不擲，`need: not content_on { tag: target_unwilling }`）：旗標 `captive_owes`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 算了：沒事。
 - **版本**：選項 1、2：主動權開場照 ENEMIES 6.1 節。鎮靜劑是道具（藥）。
@@ -1407,7 +1407,7 @@
 - **選項**：
   1. 問她雇主是誰（交涉 13）。成功：一則情報（雇主是誰）、旗標 `cm:guard_fewer`（下一個階段的保全少一隊）；失敗：她說公會不出賣雇主。
   2. 讓她走，說你會跟公會說是你放的（交涉 10）。成功：女僕公會好感 +3、女僕公會敵對值 −1（抵掉 6.1 節俘虜時加的那一點）。
-  3. 帶走她，強迫她用女僕的口吻服侍你，由你主導做愛（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: holder, goal: obey, circles: [[$pc, $a]], place_kind: 'private' }`
+  3. 帶走她，強迫她用女僕的口吻服侍你，由你主導做愛（不擲，`need: content_on { tag: target_unwilling }`）。`adult_scene`：`{ when: always, gate: fixed, nature: captive, role: holder, goal: obey, circles: [[$pc, $a]], place_kind: 'private' }`
   4. 請她「服務」一次當作報答（誘惑 13）。成功：女僕公會好感 +1、`$a` 的親密度 +4。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: guest, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
 - **版本**：選項 3：男性主角（masc）：照常，她的風格是女僕，她會用「歡迎回來主人」。選項 4：男性主角（masc）、百合（yuri）：照常（她是服務的那一方，公會的職人侍奉）。
 - **篩選**：選項 3 帶 `target_unwilling`，關掉時不出現，交易的那一條路由選項 4 接（原本是「照 `ev_ad_cap_choice` 的篩選改成交易」）。`tendency:女僕` 相合時權重加成；夜課「歡迎回來主人」「搖鈴」道具用得到。

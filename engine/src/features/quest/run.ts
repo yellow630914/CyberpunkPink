@@ -26,7 +26,7 @@ import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
-import { causeOfOption, sceneSetupOf, settlePcTokens } from './roles'
+import { causeOfOption, fillPcNames, sceneSetupOf, settlePcTokens } from './roles'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -116,7 +116,11 @@ class Run {
   notes: string[] = []
   /** 玩家讀到的字（草稿的 narration.story → 寫正文的 <story>；0cn）：任務點、選了的選項、結果的那一句，一行一段 */
   story: string[] = []
-  constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.work = clone(state) }
+  /** 這一步開出來的下一步（草稿的 narration.next → 寫正文的 <report> 的 next；0e1）：還沒發生的任務點，一行一點（nextStory） */
+  next: string[] = []
+  /** 開始結算之前的狀態（只讀；比對「這一步開出來的」任務點用） */
+  readonly start: GameState
+  constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
     if (cs.length === 0) return
@@ -255,13 +259,44 @@ function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
 
 /** 這一步是什麼（給摘要用）：選了的選項的 label（$pc 換成主角的名字），非 choice 的任務點用任務點的名稱；後面接對象（有就接）。 */
 function stepLabel(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string {
-  const what = opt ? causeOfOption(state, opt.label) ?? opt.label : l.c.title
+  const what = opt ? causeOfOption(state, opt.label, k) ?? opt.label : l.c.title
   const who = targetNames(k, state, l, opt)
   return `選了「${what}」${who.length > 0 ? `（對象：${who.join('、')}）` : ''}`
 }
 
-/** 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。 */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch): { ending: string | null } {
+/** 寫正文的 next 最多列幾個任務點（暫定；0e1）。 */
+export const NEXT_NODES_MAX = 3
+
+/**
+ * 這一步開出來的下一步（寫正文的 <report> 的 next；0e1）：同一條線上，結算之前還做不了、結算之後做得了的任務點（availability；不含這一點），
+ * 照資料的順序、最多 NEXT_NODES_MAX 個；一行一點「任務「線」的下一個任務點「名」：本文」（本文照結算之後的狀態讀 nodeOwnText，和那一點的視窗同一句；
+ * 沒寫字只有名字）。線走完了、不在進行中、沒有新開的點是空的。只讀，不改狀態。
+ * 例：第一週 ④ 選「下去打」只立旗標、開出 ④a（開戰那一點）——④ 的正文只寫決定下去，潛下去、在子網裡打是 ④a 的事。
+ */
+export function nextStory(k: Kernel, before: GameState, after: GameState, entry: QuestEntry, self: string): string[] {
+  const a1 = peekStore(after).active[entry.id]
+  if (!a1) return []
+  const a0 = peekStore(before).active[entry.id]
+  const blocked0 = blockedFlags(entry, before)
+  const blocked1 = blockedFlags(entry, after)
+  const out: string[] = []
+  for (const node of nodeList(entry)) {
+    if (out.length >= NEXT_NODES_MAX) break
+    const c = compiledNode(k, node)
+    if (c.id === self) continue
+    if (!availability(k, after, entry, a1, node, blocked1).open) continue
+    if (a0 && availability(k, before, entry, a0, node, blocked0).open) continue
+    const body = nodeOwnText(k, after, { c })
+    out.push(endSentence(`任務「${titleOfEntry(entry)}」的下一個任務點「${titleNamed(k, after, c.title)}」${body !== undefined ? `：${body}` : ''}`))
+  }
+  return out
+}
+
+/**
+ * 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。own：結果有資料寫的字（沒有時那一拍是程式組的一句）。
+ * chosen：玩家這一步在視窗裡按了選項（settleDraft；戰鬥、委託交回的結算不是，那一句照舊「做完了」）。
+ */
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false): { ending: string | null; own: boolean } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
@@ -276,7 +311,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   const picked = opt?.label ?? null
   const at = { quest: qid, node: l.c.id }
   // 結果的一句話：text 之後接上 text_if 現在成立的段落（0by）；在結算之前讀狀態，這一步自己立的旗標不會讓它的分支成立
-  const outText = out ? textWith(k, run.work, out.text, out.text_if) : undefined
+  const outText = out ? named(k, run.work, textWith(k, run.work, out.text, out.text_if)) : undefined
   if (out) run.outcome(out, source, at)
   run.extras([...(opt?.extra ?? []), ...l.c.extra], source, at)
   // 任務點自己的 feed、later 欄位（走完這一點之後出現／結算時排）
@@ -295,7 +330,10 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
   })
-  const line = outText ?? (branch !== 'fail' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
+  // 結果沒寫字時程式組的一句：選了選項的寫「選了哪一個」（0e1：任務點的名字常常是接下來那件事，例：第一週 ④「第一場內海的仗」選「下去打」只是決定下去、
+  // 開出 ④a 去打，寫成「第一場內海的仗：做完了」會讓摘要與寫正文以為仗打完了）；沒有選項的照舊「做完了」，失敗「沒有成功」
+  const chose = chosen && opt ? causeOfOption(run.work, opt.label, k) ?? opt.label : null
+  const line = outText ?? (branch === 'fail' ? `${l.c.title}：沒有成功。` : chose !== null ? `${l.c.title}：選了「${chose}」。` : `${l.c.title}：做完了。`)
   // 寫正文的 <story>（0cn）：資料寫的結果那一句（含成立的 text_if）；沒寫 text 時是程式組的一句，不算玩家讀的敘事、不放
   if (outText !== undefined) run.story.push(endSentence(`結果：${outText}`))
   run.beats.push({
@@ -312,19 +350,22 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   const scene = openableScene(k, run.work, l, opt)
   if (scene && sceneWhen(scene.when, branch)) {
     // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
-    const cause = causeOfOption(run.work, opt?.label)
+    const cause = causeOfOption(run.work, opt?.label, k)
     // 場景的對象：$pc 換成主角的 id（和事件一樣）；固定的 NPC 還不是角色時先經 director.cast 請他到場，變更排在這份報告裡（場景要求對象已經在場）
     const setup = sceneSetupOf(k, run.work, scene, qid)
     run.apply(setup.changes)
     run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
   }
-  return { ending }
+  // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
+  if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
+  return { ending, own: outText !== undefined }
 }
 
 function draft(state: GameState, action: string, result: string, summary: string, run: Run | null, extra: Partial<ReportDraft> = {}): ReportDraft {
   const lines = run ? [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))] : []
   const story = run ? run.story : []
-  const narration = { ...(lines.length > 0 ? { results: lines } : {}), ...(story.length > 0 ? { story: [...story] } : {}) }
+  const next = run ? run.next : []
+  const narration = { ...(lines.length > 0 ? { results: lines } : {}), ...(story.length > 0 ? { story: [...story] } : {}), ...(next.length > 0 ? { next: [...next] } : {}) }
   const d: ReportDraft = {
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: run ? run.beats : [], changes: run ? run.changes : [],
@@ -340,16 +381,25 @@ function draft(state: GameState, action: string, result: string, summary: string
 
 // ---- 這一步現在做得了嗎 ----
 
+/**
+ * 玩家讀到的任務字裡的代號換成名字（0e2：$pc、$pc.fixer_npc 等；roles.ts 的 fillPcNames）。視窗、<story>、next、結果的那一句都走這一道，所以畫面、寫正文與報告讀到的是同一句。
+ * 存檔不記換好的字：每次從內容現讀現換。
+ */
+const named = (k: Kernel, state: GameState, text: string | undefined): string | undefined => (text === undefined ? undefined : fillPcNames(k, state, text))
+
+/** 任務點的名稱（顯示用；標題裡寫了代號也換，0e2）。 */
+const titleNamed = (k: Kernel, state: GameState, title: string): string => fillPcNames(k, state, title)
+
 /** 任務點自己寫的字：text 之後接上 text_if 現在成立的段落（0by）；兩者都沒有是 undefined。 */
 const nodeOwnText = (k: Kernel, state: GameState, l: Pick<Loaded, 'c'>): string | undefined =>
-  textWith(k, state, isText(l.c.raw.text) ? (l.c.raw.text as string) : undefined, l.c.text_if)
+  named(k, state, textWith(k, state, isText(l.c.raw.text) ? (l.c.raw.text as string) : undefined, l.c.text_if))
 
 /** 任務點的一句話（視窗與開視窗那一拍）：nodeOwnText；兩者都沒有是程式組的一句。 */
-const nodeText = (k: Kernel, state: GameState, l: Loaded): string => nodeOwnText(k, state, l) ?? `${titleOfEntry(l.entry)}：${l.c.title}。`
+const nodeText = (k: Kernel, state: GameState, l: Loaded): string => nodeOwnText(k, state, l) ?? `${titleOfEntry(l.entry)}：${titleNamed(k, state, l.c.title)}。`
 
 /** 選項的一句話（視窗的選項）：選項的 text 之後接上 text_if 現在成立的段落（0by）；兩者都沒有是 undefined。 */
 const optionText = (k: Kernel, state: GameState, o: CompiledOption): string | undefined =>
-  textWith(k, state, isText(o.raw.text) ? (o.raw.text as string) : undefined, o.text_if)
+  named(k, state, textWith(k, state, isText(o.raw.text) ? (o.raw.text as string) : undefined, o.text_if))
 
 /**
  * 玩家在任務視窗讀到的字（寫正文的 <story>；0cn；dev/adr/0091）：哪一條線的哪一個任務點與它的一段（nodeOwnText；沒寫字只有名字）、
@@ -357,12 +407,12 @@ const optionText = (k: Kernel, state: GameState, o: CompiledOption): string | un
  * 結果的那一句由 settleNode 接在後面。每一段照 endSentence 收尾。
  */
 function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, opt: CompiledOption | null): string[] {
-  const head = `任務「${titleOfEntry(l.entry)}」的任務點「${l.c.title}」`
+  const head = `任務「${titleOfEntry(l.entry)}」的任務點「${titleNamed(k, state, l.c.title)}」`
   const body = nodeOwnText(k, state, l)
   const out = [body !== undefined ? `${head}：${body}` : head]
   if (opt) {
     const t = optionText(k, state, opt)
-    out.push(`你選了「${causeOfOption(state, opt.label) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)
+    out.push(`你選了「${causeOfOption(state, opt.label, k) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)
   }
   return out.map(endSentence)
 }
@@ -460,6 +510,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
     run.beats.push(...done.beats)
     run.launch.push(...done.launch)
     run.story.push(...done.story)
+    run.next.push(...done.next)
     return draft(state, NODE_ACTION, ending ? `success:${ending}` : 'success', joinSentences([text, done.beats.find((b) => b.tag === NODE_TAG)?.text ?? '']), run)
   }
   return draft(state, OPEN_ACTION, 'open', text, run)
@@ -628,10 +679,11 @@ function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   // 玩家在視窗讀到的字（0cn）：照按下去那一刻的狀態，和視窗一樣
   run.story.push(...nodeStory(k, state, l, opt))
   if (pre.length > 0) run.apply(pre)
-  const { ending } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch)
+  const { ending, own: wrote } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch, true)
   const text = run.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''
-  // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰
-  const what = branch === 'fail' ? stepLabel(k, state, l, opt) : opt ? causeOfOption(state, opt.label) ?? opt.label : ''
+  // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰。
+  // 成功而結果沒寫字：那一拍已經是「<任務點>：選了「<選項>」。」（0e1），不再重複選項
+  const what = branch === 'fail' ? stepLabel(k, state, l, opt) : opt && wrote ? causeOfOption(state, opt.label, k) ?? opt.label : ''
   // 每一句照 endSentence 收尾再接（0cn：結果句沒有句號時不和後面黏在一起）
   return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, joinSentences([head, what, text]), run)
 }
@@ -689,7 +741,7 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
   const outs = stayOut.map((x) => `${entryWho(state, x.id)}${x.lack}，這一場留在外面。`).join('')
   const carried = escort ? escort.to.map((id) => `${escort!.by}帶${entryWho(state, id)}潛，借來的構裝槽只在這一場算數。`).join('') : ''
-  const text = `${opt ? endSentence(causeOfOption(state, opt.label) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}`
+  const text = `${opt ? endSentence(causeOfOption(state, opt.label, k) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}`
   run.story.push(...nodeStory(k, state, l, opt))
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
   run.launch.push(launch)
@@ -787,7 +839,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
   const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
-    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
+    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
     action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
   }

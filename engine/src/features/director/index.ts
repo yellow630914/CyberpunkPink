@@ -10,6 +10,7 @@
 //   內容  event_scope（每個範圍一筆）、event_rule（id: default，每回合的上限、城裡每天的上限、類型平衡）、event（表頭；內文檢查用 addEventBodyCheck 再掛）
 //         載入之後 ready 跑 directorProblems：scope 查不到、觸發點不在範圍的表裡、通知的效果格式不對，整批擋下並寫出是哪一件
 //         warnings（不擋載入）：範圍是 net 的事件沒寫 where、沉溺單次增量大於 6（directorWarnings）
+//         事件（含戰敗事件）每個版本用到的 $a～$d 沒有人（這一版的 cast、範圍 contract 的 $a、chain 前一件都帶得到的才算有人）：效果、條件、場景對象報錯，只在文字裡的報警告（roleCheck.ts；0e4）
 //   掛鉤  turn.end：這一回合的觸發點（行動自己那一份加上掛鉤接著提交的報告帶的：警戒漲過門檻，副本接一份帶 pressure 的報告）；
 //         turn.launched：這一回合 launch 開出來的報告帶的（活動開始的那一份；0cu、dev/adr/0094，同一個回合的上限）；time.passed（順序 20）：每天 08:00 的 daily、週一 06:00 的 weekly（一次跨好幾天，各最多補 3 次）
 //   狀態  state.ext.director：每個範圍的冷卻與今天的件數、每件事上次的日子、最近的類型、延後的事件、排隊的通知（形狀見 model.ts）
@@ -43,12 +44,15 @@ import { registerDirectorAi } from './ai'
 import { registerEventSeed } from './seed'
 import { installFightWin } from './win'
 import { registerRumor } from './rumor'
+import { eventRoleCheck } from './roleCheck'
 import type { EventEntry } from './model'
 import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, directorWarnings, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
 
 export { EVENT_ACTIVITY, EVENT_RUN_OWNER, FREE_OPTION, TRIGGER_TAG_PREFIX, checkTags, chooseOption, eventActivity, eventRunFeature, eventVersion, eventView, openEventOf } from './run'
 export { GEN_AGE, PICK_KEYS, RELATION_STEP_MAX, WEALTH_MAX, allowedGenders, castForVersion, castOpen, castProblems, castSpecFor, eventOpenable, genderFor, openVersions, pickProblems, versionCastProblems } from './cast'
 export { roleAttrs, usesRoleAttr, withRoleAttrs } from './roles'
+export { eventRoleCheck } from './roleCheck'
+export type { RoleCheck } from './roleCheck'
 export type { EventView, OpenEvent, OptionView } from './run'
 export { CAST_TRIGGERS, DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, PATCH_KEYS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
 export type { CheckSpec, EventBodyFields, OptionDef, OptionPatch, ResolvedBody, ResolvedStage, StageDef, VersionDef } from './body'
@@ -162,11 +166,11 @@ export const directorFeature: Feature = {
   },
 
   warnings(k: Kernel) {
-    return directorWarnings(k)
+    return [...directorWarnings(k), ...eventRoleCheck(k).warnings]
   },
 
   ready(k: Kernel) {
-    const problems = directorProblems(k)
+    const problems = [...directorProblems(k), ...eventRoleCheck(k).errors]
     if (problems.length > 0) throw new ContentError(problems)
   },
 }
