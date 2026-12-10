@@ -265,10 +265,18 @@ export class Player {
     for (let i = 0; i < max; i++) {
       const ev = eventView(this.g.k, this.g.state)
       if (ev) {
-        const o = ev.options.find((x) => !x.locked)
-        if (!o) throw new Error(`事件 ${ev.event} 沒有選得了的選項`)
-        await this.narrate(() => chooseOption(this.g.k, this.g.state, o.id), `事件 ${ev.event}`)
-        log.push(`事件 ${ev.event}/${o.id}`)
+        const open = ev.options.filter((x) => !x.locked)
+        if (!open.length) throw new Error(`事件 ${ev.event} 沒有選得了的選項`)
+        // 選項被拒（例：0s 新發現的 ev_ad_drug_spiked_honey o3 找不到 $a）：記下來、換下一個選得了的選項
+        let done = false, why = ''
+        for (const o of open) {
+          try { await this.narrate(() => chooseOption(this.g.k, this.g.state, o.id), `事件 ${ev.event}`); log.push(`事件 ${ev.event}/${o.id}`); done = true; break } catch (e) {
+            why = (e as Error).message
+            this.note(`事件 ${ev.event}/${o.id} 被拒：${why}`)
+            if (eventView(this.g.k, this.g.state)?.event !== ev.event) { done = true; break }
+          }
+        }
+        if (!done) throw new Error(why)
         continue
       }
       if (sceneRawOf(this.g.state)) {
