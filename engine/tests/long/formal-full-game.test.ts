@@ -653,8 +653,11 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
     it(`出身 ${origin}：建角 → 在家 → 移動 → 委託 → 戰鬥（贏、輸）→ BOND 線 → 商店 → 存讀 → 推進 14 天`, async () => {
       await runRoute(origin, async (step, g, route, notes) => {
         const mark = (s: string) => route.push(s)
-        const fixerId = String((C.origin ?? []).find((o) => o.id === origin)?.fixer ?? '')
-        const fixerRow = (C.fixer ?? []).find((x) => x.id === fixerId) as { id: string; npc: string } | undefined
+        // under 出身：區內只有 fx_bookshop，她的委託全是網內主類型（腳本還不會玩網內，待修 #14）。
+        // 改去最近、走得到的區（月台市的出口 E2 直通 b_hive_atrium）找阿蓮（fx_alian）接：她的類型都有地面面。接之前先走到她的街區。
+        const UNDER_FIXER = 'fx_alian'
+        const fixerId = origin === 'under' ? UNDER_FIXER : String((C.origin ?? []).find((o) => o.id === origin)?.fixer ?? '')
+        const fixerRow = (C.fixer ?? []).find((x) => x.id === fixerId) as { id: string; npc: string; block?: string } | undefined
 
         // 1. 建角（硬步驟）
         await step('建角（出身、住處、白給）', () => {
@@ -716,6 +719,16 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         let cashBefore = 0
         // latestJob 只回 active 的：出發前先記下委託的 id，之後用 jobOf 讀結果
         let jobId = ''
+        if (origin === 'under') {
+          // 去阿蓮的街區（沿出口走；板上的委託是遠端看的，但人要先到那一區，之後的出發與移動才接得上）
+          await step(`委託・去中間人的街區（${fixerId}）`, () => {
+            const fixerBlock = String((fixerRow as { block?: string } | undefined)?.block ?? '')
+            if (!fixerBlock) throw new Error(`中間人 ${fixerId} 沒寫街區`)
+            walkToBlock(g, fixerBlock, notes)
+            if (String(g.state.location.block ?? '') !== fixerBlock) throw new Error(`走不到 ${fixerBlock}（現在在 ${String(g.state.location.block ?? '?')}）`)
+            mark(`去${fixerBlock}`)
+          })
+        }
         await step(`委託・接（中間人 ${fixerId}）`, () => {
           acceptMeat()
           jobId = latestJob(g.state)?.id ?? ''
