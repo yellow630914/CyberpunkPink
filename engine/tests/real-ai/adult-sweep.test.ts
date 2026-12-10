@@ -112,6 +112,13 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
             if (t.status === 'applied') cov.unlearnedOk.add(tryPos.id)
           }
         }
+        // 0cp：完整版說話不選部位要送得出去（每場第一個行動；三人時帶對象）
+        if (sceneOptions(g.k, g.state)?.turn === 'pc') {
+          const tg = sceneOptions(g.k, g.state)?.targets ?? []
+          const t = await P.sceneSettle(await g.sceneStep({ kind: 'talk', text: '我叫露，今晚叫我的名字就好。', ...(tg.length > 1 ? { target: tg[0]!.id } : {}) } as SceneInput), '場景：說話（不選部位）')
+          if (t.status === 'applied') cov.talks++; else cov.talkRefused++
+          line.push(`說話不選部位：${t.status}${t.reason ? `（${t.reason.slice(0, 40)}）` : ''}`)
+        }
         // 主角的回合：從做得到的裡面隨機挑
         let acts = 0
         const talks = [...TALKS]
@@ -146,6 +153,8 @@ describe.skipIf(!HAS_KEY)('0s 成人互動巡覽', () => {
           for (const p of pos) if (!p.blocks.length && p.id !== sceneRawOf(g.state)!.position) cands.push({ input: { kind: 'switch', position: p.id }, what: `換體位 ${p.id}` })
           if (!cands.length) { await g.sceneStep({ kind: 'end_turn' }); continue }
           const c = pick(cands)
+          const tgs = o.targets ?? []
+          if (tgs.length > 1 && !(c.input as { target?: string }).target && ['skill', 'talk', 'item', 'dominate', 'yield', 'tease', 'restrain'].includes(c.input.kind)) (c.input as { target?: string }).target = tgs[Math.floor(rand() * tgs.length)]!.id
           const t = await P.sceneSettle(await g.sceneStep(c.input), `場景：${c.what}`)
           if (t.status === 'applied') {
             acts++

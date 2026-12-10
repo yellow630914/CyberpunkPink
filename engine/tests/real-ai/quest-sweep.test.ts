@@ -142,6 +142,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             store.active[q.id] = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
             g.commit({ kind: 'system', action: 'test.sweep_quest', location: { ...g.state.location }, party: [], timeline: [], changes: [storeChange(store) as never], outcome: { result: 'ok', summary: '（繞過）任務線寫成進行中。' } })
           }
+          let sameNode = 0
           for (let k = 0; k < MAX_NODES; k++) {
             const entry = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)
             if (!entry || entry.status !== 'active') { if (entry?.status === 'done') st.finished++; path.push(entry ? `（${entry.status === 'done' ? '走完' : '停住'}${entry.ending ? `：${entry.ending.title}` : ''}${entry.why ? `：${entry.why}` : ''}）` : '（不見了）'); break }
@@ -221,6 +222,9 @@ for (let shard = 0; shard < SHARDS; shard++) {
               break
             }
             if (!acted) break
+            // 同一個任務點一直重來（打輸、拔線會回到任務點；照設計可以重複）：連 3 次就先放著，換下一條
+            const nowOpen = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === q.id)?.open[0]?.node
+            if (nowOpen === node.node) { sameNode++; if (sameNode >= 3) { path.push(`（同一個點 ${node.title} 重來 ${sameNode} 次，先放著）`); if (windowView(g.k, g.state)?.can_leave) { try { await P.narrate(() => leaveNode(g.k, g.state), '先放著') } catch { /* */ } } break } } else sameNode = 0
             st.nodesDone++
           }
           // 收尾：任務視窗還開著就先放著，免得擋到下一條
