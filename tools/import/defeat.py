@@ -30,6 +30,15 @@ from lib.ev_parse import items_of, raw_events, split_levels  # noqa: E402
 TOOL = 'tools/import/defeat.py'
 DOC = 'docs/content/DEFEAT_EVENTS.md'
 VERSIONS = ('default', 'masc', 'yuri')
+# 0de：「**tags**：」那一行反引號裡只有像標籤的字才收（代號 `$b`、旗標寫法 `gate: ai`、簡寫 `style:畫報系` 都不是標籤）。
+# 形狀：固定標籤與狀態（小寫英文＋底線：pc_unwilling、male_partner…）、`tendency:<中文名>`、扮相的風格名（純中文：哥德、女僕）。
+_TAG_SHAPE = re.compile(r'^(?:[a-z][a-z0-9_]*|tendency:[\u4e00-\u9fff]+|[\u4e00-\u9fff]+)$')
+
+
+def tags_of(body: str) -> list[str]:
+    return [t for t in re.findall(r'`([^`]+)`', body) if _TAG_SHAPE.match(t)]
+
+
 _SCENE = re.compile(r'`?adult_scene`?[：:]\s*(.*)$')
 
 
@@ -717,7 +726,7 @@ def convert(root: str = ROOT) -> dict:
                 else:   # 設計書只寫了一句摘要，沒有那一件的資料：引擎載入時 fallback 要查得到，所以不寫這一格（不另外補一件）
                     _p(un, eid, line, 'fallback-missing', fm.group(1), f'fallback 指到的 {fm.group(1)} 設計書只有一句摘要、沒有那一件的版本與選項；沒寫 fallback 這一格（不補內容）', hold=False)
         if 'tags' in f:
-            e['tags'] = [t for t in re.findall(r'`([^`]+)`', f['tags'].body)]
+            e['tags'] = tags_of(f['tags'].body)
         over: dict = {}
         if '登場' in f:
             cast, over = _cast_of(f['登場'], names, un, eid, f['登場'].line)

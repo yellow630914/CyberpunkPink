@@ -85,7 +85,7 @@
 - **factions**：`kunlun`（外門弟子、劍靈使、執劍護法、師姐；智慧砲塔贏了由劍靈使來收）。
 - **在哪**：冠冕區、資料中心；等級 II～IV。醒在資料中心底層的「問心室」。
 - **登場**：default：`$a` 劍靈使（女）、`$b` 執劍護法（男）；masc：`$a` 劍靈使、`$b` 外門弟子（女）；yuri：`$a` 師姐（女）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：外門弟子（女）；yuri：覆蓋 `$a`：師姐（女）；`$b` 不用。
-- **tags**：`pc_unwilling`、`contract_dom`、`tendency:禁慾`、`tendency:御姐`（yuri）、`male_partner`（default 的護法）、`female_partner`。`male_partner` 關掉時 default 的 `$b` 換成外門弟子。
+- **tags**：`pc_unwilling`、`contract_dom`、`tendency:禁慾`、`tendency:御姐`（yuri）、`male_partner`（default 的護法）、`female_partner`。`male_partner` 關掉時 default 的 $b 換成外門弟子。
 - **fails_commission**：true。「劫囚」那一項帶 `flags: [no_fail]`（見該項）。
 - **fallback**：`df_arrest_kunlun_plain`：槍靈讀橋只問問題，答錯的懲罰是感載與一筆罰金；處置一樣三選一。
 
@@ -597,7 +597,7 @@
 - **factions**：`nectar`（療養院警衛、流形保全、主治醫師、研究主任；看護蕾絲在蜜腺的子網扣線之後，身體也送來這裡）。
 - **在哪**：玻璃岸的蜜腺療養院；等級 II～V。
 - **登場**：default：`$a` 主治醫師（扶他）、`$b` 療養院警衛（偽娘）、`$c` 逃出的實驗體（只在「帶走隔壁病房的人」出現，生成）；masc：`$a` 主治醫師、`$b` 採樣員（扶他）；yuri：`$a` 主治醫師、`$b` 夜班的護理師（女，生成）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：採樣員（扶他）；yuri：覆蓋 `$b`：夜班的護理師（女，生成）。
-- **tags**：`pc_unwilling`、`tendency:藥`、`tendency:支配`、`male_partner`（default 的偽娘警衛）、`female_partner`。※扶他與偽娘在性別的細項裡怎麼算，現在沒有規定；這裡暫定扶他算 `female_partner`、偽娘算 `male_partner`。`male_partner` 關掉時 default 的 `$b` 換成 yuri 的護理師。
+- **tags**：`pc_unwilling`、`tendency:藥`、`tendency:支配`、`male_partner`（default 的偽娘警衛）、`female_partner`。※扶他與偽娘在性別的細項裡怎麼算，現在沒有規定；這裡暫定扶他算 `female_partner`、偽娘算 `male_partner`。`male_partner` 關掉時 default 的 $b 換成 yuri 的護理師。
 - **fails_commission**：true。
 - **fallback**：`df_lab_sanatorium_plain`：你在病房裡睡了兩天，醒來時病歷已經入庫，一項橋參數被調過；出院時可以偷回病歷或直接走。
 - **共通的結果**：`flag record_leak:nectar`；第一段結束時一項橋參數 ±5（看選項）。
@@ -647,7 +647,7 @@
 - **factions**：`nectar`（採樣員、流形保全、研究主任）。
 - **在哪**：鏽帶的蜜腺試驗田；等級 III～V。醒在田邊的帳篷實驗室。
 - **登場**：default：`$a` 採樣員（扶他）、`$b` 流形保全（偽娘）；masc：同 default；yuri：`$a` 研究主任（扶他，首領）。 **版本 cast**（ADR 0056 §1.1）：masc：同 default（不寫 cast）；yuri：覆蓋 `$a`：研究主任（扶他，首領）；`$b` 不用。
-- **tags**：`pc_unwilling`、`tendency:變形`、`tendency:觸手`（流形保全的生體鞭）、`tendency:藥`、`male_partner`（偽娘）、`female_partner`（扶他，暫定）。`male_partner` 關掉時 `$b` 不進圈子；`tendency:觸手` 關掉時流形保全不用生體鞭。
+- **tags**：`pc_unwilling`、`tendency:變形`、`tendency:觸手`（流形保全的生體鞭）、`tendency:藥`、`male_partner`（偽娘）、`female_partner`（扶他，暫定）。`male_partner` 關掉時 $b 不進圈子；`tendency:觸手` 關掉時流形保全不用生體鞭。
 - **fails_commission**：true。
 - **fallback**：`df_lab_field_plain`：她們抽了你的樣本、測了你的橋，把你放在田邊的公路上；身上可能多了一件生體件。
 - **共通的結果**：`flag record_leak:nectar`。
@@ -740,7 +740,7 @@
 - **factions**：全部（主角的天使急救會員資格有效時，任何勢力打贏都先走這一筆，[ENEMIES](../systems/ENEMIES.md) 第 6 節）。
 - **在哪**：搶救出來之後，醒在最近的天使急救診所；白金會員醒在冠冕區總站的會員樓層。
 - **登場**：default：`$a` 照顧你的急救隊員（女）；masc：同 default；yuri：同 default。三個版本的差別只在開場。`$a` 是照顧型的隊員，有支配傾向，習慣說「療程由我主導節奏」：接受放鬆療程的場景 `nature` trade、`role` guest 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：同 default（不寫 cast）；yuri：同 default（不寫 cast）。
-- **tags**：`tendency:溺愛`、`female_partner`。這一筆不是非自願的：成人的分支全部是你自己選的，`gate: ai`。
+- **tags**：`tendency:溺愛`、`female_partner`。這一筆不是非自願的：成人的分支全部是你自己選的，gate: ai（旗標寫法，不是標籤）。
 - **fails_commission**：true。被搶救出來也照樣算委託失敗。
 - **fallback**：`df_triage_members_plain`：你在診所醒來，隊員替你換了藥、念了帳單，你回家。
 - **共通的結果**：帳單照付（會員的等級決定多少）：`bill +500`（近似：白銀、黃金、白金三種會員都照中間的黃金算；AUDIT-events E19、E4）；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。
@@ -1053,7 +1053,7 @@
 - **factions**：`lonestar`（前哨兵、巡守隊員、軍士、排長）。
 - **在哪**：蜂巢東側，孤星連的營房；等級 II～III。
 - **登場**：default：`$a` 排長（女）、`$b` 巡守隊員（男）；masc：`$a` 排長、`$b` 軍士（女）；yuri：`$a` 排長、`$b` 前哨兵（女）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：軍士（女）；yuri：覆蓋 `$b`：前哨兵（女）。
-- **tags**：`pc_unwilling`（「新兵的待遇」分支）、`tendency:支配`、`tendency:御姐`、`style:畫報系`（扮相用服裝的風格標籤，[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 1.1 節）、`male_partner`（default 的巡守隊員）、`female_partner`。`male_partner` 關掉時 default 改用 yuri。
+- **tags**：`pc_unwilling`（「新兵的待遇」分支）、`tendency:支配`、`tendency:御姐`、風格 畫報系（扮相用服裝的風格標籤，id 是 pictorial；不是 tags 裡的字，0de：tags 只寫像標籤的字，風格要不要進 tags 待定；[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 1.1 節）、`male_partner`（default 的巡守隊員）、`female_partner`。`male_partner` 關掉時 default 改用 yuri。
 - **fails_commission**：true。
 - **fallback**：`df_pow_lonestar_plain`：孤星連照老兵的規矩審你，審完讓你掃三天營房，或找人來換。
 

@@ -4303,3 +4303,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2887 | **體位會不會只在玩家主動選或換體位時檢查**：開場（含三人以上）、NPC 主動換、玩家被擺成某個位置、換圈與叫人後自動換的都不看誰會不會；開場沒人選時依序挑全圈都會的、主角會的、這個人數的任何一個；玩家主動選沒學過的仍擋，清單只列學過的 | LEWD_SYSTEM 3.5；使用者 2026-12-10 | tests/features/0cp-pose-player-only.test.ts |
 | 2888 | **完整版的「說話」（與說話用法的技能）不用選部位**：沒給部位由程式挑並建立說話的連接（不算接觸）；技能與道具的部位完整版仍必選 | LEWD_SYSTEM 3.5 | tests/features/0cp-pose-player-only.test.ts |
+
+## 0cz、0de（設計圖說明、戰敗事件的 tags；dev/work/0cz-blueprint-desc.md、dev/work/0de-defeat-tags.md；不變式 2889～2890）
+
+| 2889 | **正式包每張武器、護甲、義體設計圖都有說明**（`desc`，來源是 ITEMS 3.6 節的表，原樣寫進；完整句、句號結尾、最多兩句） | ITEMS 3.6 | tests/features/0cz-blueprint-desc.test.ts |
+| 2890 | **戰敗事件的 tags 只收像標籤的字**（小寫英文底線、`tendency:<中文>`、中文扮相風格名）；設計書說明句裡的代號與旗標不會被收進去 | DEFEAT_EVENTS；DATA | tests/features/0de-defeat-tags.test.ts |
