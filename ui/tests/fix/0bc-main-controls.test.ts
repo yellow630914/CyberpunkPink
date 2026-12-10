@@ -31,14 +31,18 @@ describe('0bc-1 存讀檔按鈕在右上角', () => {
     expect(statusSrc).toMatch(/max-width: 720px\).*flex-wrap: wrap/)
     expect(statusSrc).toMatch(/\.qs \{ order: 9; flex: 1 1 100%/)
   })
-  it('快速存檔進自動格、快速讀檔讀回來；沒有自動格時說原因', async () => {
+  it('快速存檔進快速格（0cf：不再是自動格）、快速讀檔讀回來；沒有快速格時說原因', async () => {
     const s = await setup()
     setActivePinia(s.pinia)
+    const m = new Map<string, string>()
+    ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) }, removeItem: (k: string) => { m.delete(k) } }
     const sv = useSaves()
     sv.autos.splice(0, 2, null, null)
-    expect(sv.quickLoad()).toBe('這一格是空的。')
+    sv.removeQuick()
+    expect(sv.quickLoad()).toBe('還沒有快速存檔。')
     expect(sv.quickSave()).toContain('快速存檔')
-    expect(sv.autos[0]).not.toBeNull()
+    expect(sv.quick).not.toBeNull()
+    expect(sv.autos[0]).toBeNull()
     expect(sv.quickLoad()).toBeNull()
     expect(statusSrc).toContain('quickLoadWhy')
   })

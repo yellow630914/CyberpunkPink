@@ -15,6 +15,8 @@ import type { WorldKind } from './engine'
  */
 const SAVE_KEY = 'cpp-engine-saves-v1'
 const AUTO_KEY = 'cpp-engine-autosaves-v1'
+/** 固定的快速存檔格（F5／F9）：自己的鍵，不在自動輪替裡、也不佔手動格。舊使用者沒有這個鍵，讀不到就是空格 */
+const QUICK_KEY = 'cpp-engine-quicksave-v1'
 export interface SlotEntry { slot: number; label: string; data: string; savedAt?: string }
 
 function read(key: string, n: number): Array<SlotEntry | null> {
@@ -23,6 +25,14 @@ function read(key: string, n: number): Array<SlotEntry | null> {
     if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return Array.from({ length: n }, (_, i) => a[i] ?? null) }
   } catch { /* 讀不到就當沒有 */ }
   return Array.from({ length: n }, () => null)
+}
+
+function readOne(key: string): SlotEntry | null {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object' && !Array.isArray(o) && typeof o.data === 'string') return { slot: 0, label: String(o.label ?? ''), data: o.data, savedAt: typeof o.savedAt === 'string' ? o.savedAt : undefined } }
+  } catch { /* 讀不到就當沒有 */ }
+  return null
 }
 
 export const useSaves = defineStore('saves', () => {
@@ -35,6 +45,8 @@ export const useSaves = defineStore('saves', () => {
   }
   const slots = ref<Array<SlotEntry | null>>(read(SAVE_KEY, 3))
   const autos = ref<Array<SlotEntry | null>>(read(AUTO_KEY, 2))
+  /** 快速存檔格（一格） */
+  const quick = ref<SlotEntry | null>(readOne(QUICK_KEY))
   function persist(key: string, v: unknown): boolean {
     try { localStorage.setItem(key, JSON.stringify(v)); return true } catch { return false }
   }
@@ -98,10 +110,15 @@ export const useSaves = defineStore('saves', () => {
     if (!sv) return '這一格是空的。'
     return loadRaw(sv.data)
   }
-  /** 快速存檔（F5、狀態列的閃電存檔鈕）：存進最新的自動格；回傳要提示的話 */
-  function quickSave(): string { autosave(); return '快速存檔：存進了自動格。' }
-  /** 快速讀檔（F9、狀態列的閃電讀檔鈕）：讀最新的自動格；回傳錯誤，成功是 null */
-  function quickLoad(): string | null { return loadFrom('autos', 0) }
+  /** 快速存檔（F5、狀態列的閃電存檔鈕）：存進固定的快速格，不動自動格；回傳要提示的話 */
+  function quickSave(): string {
+    const p = pack('手動')
+    quick.value = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
+    return persist(QUICK_KEY, quick.value) ? '快速存檔：存進了快速存檔格。' : '這個瀏覽器存不了（私密視窗或空間不夠）。'
+  }
+  /** 快速讀檔（F9、狀態列的閃電讀檔鈕）：只讀快速格，空的就說沒有，不退去讀自動格；回傳錯誤，成功是 null */
+  function quickLoad(): string | null { return quick.value ? loadRaw(quick.value.data) : '還沒有快速存檔。' }
+  function removeQuick() { quick.value = null; try { localStorage.removeItem(QUICK_KEY) } catch { /* 沒有就沒有 */ } }
   function remove(i: number) { slots.value[i] = null; persist(SAVE_KEY, slots.value) }
-  return { slots, autos, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, loadFrom, remove }
+  return { slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, loadFrom, remove }
 })

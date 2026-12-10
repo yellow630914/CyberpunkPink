@@ -45,6 +45,7 @@ function landed() {
   ui.closeAll()
   void router?.push(to)
 }
+function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function load(list: 'slots' | 'autos', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function exportFile() {
   const blob = new Blob([sv.pack('手動').raw], { type: 'application/json' })
@@ -104,6 +105,17 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
         </div>
         </div>
         <SaveClashNote v-if="clash" :slot="clash.slot" :saved="clash.saved" :now="clash.now" @yes="save(clash.slot, true)" @no="clash = null" />
+        <p class="setgrp">快速存檔<Hint>F5 存進這一格、F9 讀這一格；自己一格，不會被自動存檔蓋掉，也不佔手動格。</Hint></p>
+        <div class="grid2">
+        <div class="setrow" data-quick-slot>
+          <span class="nm">快速存檔</span>
+          <span class="val">{{ sv.quick ? sv.quick.label : '空' }}<small v-if="sv.quick?.savedAt" class="when">{{ fmtTime(sv.quick.savedAt) }}</small></span>
+          <span class="segs">
+            <ReasonButton sm :reason="sv.quick ? null : '還沒有快速存檔。'" data-quick-load @go="loadQuick()">讀取</ReasonButton>
+            <ReasonButton sm :reason="sv.quick ? null : '這一格是空的。'" data-quick-del @go="sv.removeQuick()">刪除</ReasonButton>
+          </span>
+        </div>
+        </div>
         <p class="setgrp">自動存檔<Hint>長休之後與抵達一個新的區時各存一次，留最近的兩份。</Hint></p>
         <div class="grid2">
         <div v-for="(slot, i) in sv.autos" :key="'a' + i" class="setrow">

@@ -4228,3 +4228,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `ui/tests/fix/0cd-item-info-2.test.ts`。
 
 | 2869 | **列出義體、裝備、武器、道具的畫面都掛同一個 ItemInfo 詳情**（診所拆下／換零件／修理／授權鎖、內海分頁、名冊與夥伴穿著、組裝、家園箱子、送禮、建角已有）；橋的容量數字讀引擎（`BridgeCapacity`），UI 不算；零件的晶片與軟體多列資料上寫的容量與配分 | ADR 0027；docs/art/UI.md ItemInfo 段 | `ui/tests/fix/0cd-item-info-2.test.ts` |
+
+## 0cf（固定的快速存檔格；dev/work/0cf-quick-save-slot.md；不變式 2870）
+
+測試在 `ui/tests/fix/0cf-quick-save-slot.test.ts`。
+
+| 2870 | **快速存檔有自己的一格**，不在自動存檔輪替裡、不佔手動格；F5 存這格、F9 只讀這格，空的時說「還沒有快速存檔。」且不退去讀自動存檔；存讀檔畫面列出這一格（可讀、可刪）；舊資料沒有這一格時當作空格 | 使用者 2026-12-10；docs/art/UI.md 快捷鍵段 | `ui/tests/fix/0cf-quick-save-slot.test.ts` |
