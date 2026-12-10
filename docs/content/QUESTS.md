@@ -1173,7 +1173,7 @@
        - 內海：清掉萬華鏡塞在你留言區的水軍帳號。給 `bots_cleared`：決定性那一場，首頁值班第一回合少 2 點公關點。遭遇：替身保全的化身 ×1（照 `en_kd_double` 的數值，網內版）。
      - **④ 搶回流量〔輿論〕**（決定性的一步，只有主面）
        - 輿論戰（腳本化的棋盤，六回合，照原本）：議題是你那則獨家（每一格分數 2）。對手：首頁值班（具名精英，II 級，見下），照萬華鏡當對手的規則從正中央開場。你從下排的「街上的耳語」開場。前面的連動照下面的 `from_links` 換成牌與開場。
-   - **連動一覽**：`good_footage`（牌庫多一張「英雄」說法牌，風向 +2）；`second_source`（牌庫多一張證詞牌）；找到限流｜`throttle_found`（牌庫多一張「內幕」牌）；`platform_hacked`（開場佔夜鶯直播）；`endorsement`（開場佔應援圈或地下轉播站其中一格，照背書的人）；清掉機器人｜`bots_cleared`（對手第一回合少 2 點公關點）；`op_major`／`op_minor`／`op_lost`（照造勢的 `from_links`）。
+   - **連動一覽**：`good_footage`（牌庫多一張「英雄」說法牌，風向 +2）；`second_source`（牌庫多一張證詞牌）；找到限流｜`throttle_found`（減壓：牌庫多一張「內幕」牌）；`platform_hacked`（開場佔夜鶯直播）；`endorsement`（開場佔應援圈或地下轉播站其中一格，照背書的人）；清掉機器人｜`bots_cleared`（減壓：對手第一回合少 2 點公關點）；`op_major`／`op_minor`／`op_lost`（照造勢的 `from_links`）。
    - **輔助面**：第 1 階段派人去另一面，現實拿 `good_footage`（拿不到 `second_source`），輿論最多拿 `op_minor`；第 2 階段內海拿 `throttle_found`（強攻以外的 `platform_hacked` 要玩家自己走交涉分支才拿得到）；第 3 階段內海拿 `bots_cleared`，現實的背書只有主角自己去談。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、濾鏡蕾絲（`en_kd_lace_filter`）、替身保全（`en_kd_double`），網內另有粉蕾絲・侍女（`en_lace_pink_maid`）；牆語者的白兜帽信徒（`en_whisper_hood`）。具名敵人首頁值班在第 4 階段（輿論的對手），他的手下在第 2 階段的短輿論戰裡用 `pr_kaleido` 的制式牌庫。
    - **opinion_setup**（第 4 階段；第 1、2 階段的短戰用同一個議題，`rounds` 4，對手強度 1）：
@@ -1316,7 +1316,7 @@
      - **⑤ 當晚的輿論戰〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合造勢。你從下排開場，親衛隊的能力照人氣（MEDIA 9.3 節）。造勢的勝負照分數比對手高。
        - 結算（照原本的分歧）：贏了，而且結束時你佔的格子比對手多：設 `pth_idol_bigstage`。打成平手或敗：這一件改寫戰敗的規則，不回退，歌已經唱完了；設 `pth_idol_bigstage_half`（結局「大舞台（平手或敗）」，人氣少加一半）。
-   - **連動一覽**：`rehearsed`（減壓：第 4 階段的表演 DC 19 改成 16）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌，風向 +2）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`bought_slot`（→ 輿論：對手第一回合少 2 點公關點）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出內應的分支）；唱完了｜`song_finished`（→ 輿論：開場聲量 +2；做完第 4 階段一定有）。
+   - **連動一覽**：`rehearsed`（減壓：第 4 階段的表演 DC 19 改成 16）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌，風向 +2）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`bought_slot`（→ 輿論：對手第一回合少 2 點公關點）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出內應的分支）；唱完了｜`song_finished`（減壓：開場聲量 +2；做完第 4 階段一定有）。
    - **輔助面**：第 1 階段派人去現實可以拿到 `rehearsed`（拿不到 `good_footage`，那一首要主角自己唱）；第 2 階段派人去現實拿 `crowd_shot`、去內海拿 `inside_mail`、去輿論最多拿到 `op_minor`；第 3 階段派人去內海拿 `platform_hacked`。三位隊長的分支只在主角自己玩那一面時才有。
    - **遭遇與具名敵人**：制式兵種用祭典組的酒客（`en_fest_reveler`）與煙火手（`en_fest_hanabi`）、緋櫻的警備局巡查（`en_hz_patrol`）與粉蕾絲・女僕型（`en_hz_lace_maid`）、萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、濾鏡蕾絲（`en_kd_lace_filter`）與直播導演（`en_kd_director`）、親衛隊的同擔（`en_grd_fan`）與應援指揮（`en_grd_caller`），網內的白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）、粉蕾絲・侍女（`en_lace_pink_maid`）與獵犬程式（`en_prog_hound`）。這條線的具名敵人鐵板在地下的那一條的第 4 階段，等級照緋夜祭的 II 級。
    - **opinion_setup**（第 5 階段，完整的六回合；第 1、2、3 階段選輿論時用同一個議題打四回合）：
@@ -1821,7 +1821,7 @@
      - **⑤ 三十秒〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合輿論戰，議題「薇薇安·柯爾還算不算記者」；對手萬華鏡，強度 3，具名對手「九十秒」，從中央開場。小勝以上算達成。
        - 牌庫照 opinion_setup 換。沒有 `master_tape` 也沒有 `master_copy` 時，牌庫只有基本牌，開場風向 −1。
-   - **連動一覽**：找到母帶｜`tape_located`（代勞：第 3 階段的現實不必探索）；`inside_mail`（→ 輿論：「內幕」牌；也開第 3、4 階段內海的連動分支）；`source_safe`（九十秒的「切掉」第一次無效）；`live_footage`（→ 輿論：開場聲量 +3）；`source_credible`（開場風向 +1）；母帶到手｜`master_tape`（→ 輿論：牌庫多一張「母帶的前三十秒」）；備份到手｜`master_copy`（→ 輿論：牌庫多一張「備份的前三十秒」）；`expose_verified`（對手的「否認」第一次無效；也讓「備份的前三十秒」不會被打成合成的）；`second_source`（→ 輿論：說法牌，風向 +2）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
+   - **連動一覽**：找到母帶｜`tape_located`（代勞：第 3 階段的現實不必探索）；`inside_mail`（→ 輿論：「內幕」牌；也開第 3、4 階段內海的連動分支）；`source_safe`（九十秒的「切掉」第一次無效）；`live_footage`（→ 輿論：開場聲量 +3）；`source_credible`（開場風向 +1）；母帶到手｜`master_tape`（減壓：牌庫多一張「母帶的前三十秒」）；備份到手｜`master_copy`（減壓：牌庫多一張「備份的前三十秒」）；`expose_verified`（對手的「否認」第一次無效；也讓「備份的前三十秒」不會被打成合成的）；`second_source`（→ 輿論：說法牌，風向 +2）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
    - **輔助面**：第 1 階段拿到 `tape_located`（內海那一面加 `inside_mail`）；第 2 階段在現實拿到 `source_safe`（輔助面拿不到 `live_footage`，那要有人親手拿下替身），在輿論拿到 `source_credible` 或 `op_minor`（輔助面最多小勝）；第 3 階段拿到另一面的 `master_tape` 或 `master_copy`；第 4 階段最多派兩路，拿到 `expose_verified`，或在輿論拿到 `op_minor`。擲的難度照 COMMISSIONS 6.4 節，等級 III 是 16。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、替身保全（`en_kd_double`），網內用濾鏡蕾絲（`en_kd_lace_filter`）與閘門守衛（`en_lace_gatekeeper`）。具名敵人「九十秒」只在輿論面：第 2、4 階段的短戰裡他還沒親自出手（對手是一般的萬華鏡公關），第 5 階段他坐在對面。
    - **opinion_setup**（第 5 階段，決定性；第 2、4 階段的短戰用同一個議題，`rounds` 4、強度 2、沒有 `from_links`）：
@@ -2498,7 +2498,7 @@
      - **⑤ 爆料〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合輿論戰，議題「互不報導的協議」；對手萬華鏡，強度 3。有 `cp_penny_proof1` 時開場多一張「內幕」牌（照原本）。小勝以上算達成。
        - 沒有 `live_footage`、`trace_log`、`second_source` 任何一個，也沒有 `cp_penny_proof1` 時，牌庫只有基本牌，開場風向 −1。
-   - **連動一覽**：`located`（代勞：第 2 階段不必探索）；切斷追蹤｜`trace_cut`（減壓：第 2 階段一名替身保全晚一回合到；第 3 階段現實沒有遭遇）；追蹤紀錄｜`trace_log`（→ 輿論：牌庫多一張「追蹤她的工單」）；`live_footage`（→ 輿論：開場聲量 +3）；`expose_verified`（對手的「否認」第一次無效）；`second_source`（→ 輿論：說法牌，風向 +2，對手不能下架）；`source_safe`（收尾時那位編審不會出事）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
+   - **連動一覽**：`located`（代勞：第 2 階段不必探索）；切斷追蹤｜`trace_cut`（減壓：第 2 階段一名替身保全晚一回合到；第 3 階段現實沒有遭遇）；追蹤紀錄｜`trace_log`（減壓：牌庫多一張「追蹤她的工單」）；`live_footage`（→ 輿論：開場聲量 +3）；`expose_verified`（對手的「否認」第一次無效）；`second_source`（→ 輿論：說法牌，風向 +2，對手不能下架）；`source_safe`（收尾時那位編審不會出事）；`op_major`／`op_minor`／`op_lost`（照共用的連動）。
    - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `located` 或 `trace_cut`（輔助面拿不到 `trace_log`）；第 2 階段只有現實，沒有輔助面；第 3 階段最多派兩路，拿到 `expose_verified`，或在輿論拿到 `op_minor`（輔助面最多小勝）；第 4 階段拿到 `second_source`（`source_safe` 要潘妮本人在場，只有玩家選現實時才有）。擲的難度照 COMMISSIONS 6.4 節，等級 II 是 14。
    - **遭遇與具名敵人**：制式兵種用萬華鏡的狗仔（`en_kd_paparazzi`）、棚內保全（`en_kd_studio_guard`）、替身保全（`en_kd_double`），第 4 階段的緋櫻警備局巡查（`en_hz_patrol`），網內用濾鏡蕾絲（`en_kd_lace_filter`）與粉蕾絲・女僕型（`en_hz_lace_maid`）。這條線原本沒有具名敵人；第 2 階段的兩名替身保全是原本那一場。
    - **opinion_setup**（第 5 階段，決定性；第 3 階段的短戰用同一個議題，`rounds` 4、強度 2、只套 `base`）：
@@ -2693,7 +2693,7 @@
      - **⑤ 輿論戰〔輿論〕**（決定性的一步，只有主面）
        - 完整的六回合造勢。原本的腳本化輿論戰是四回合、強度 2；改成委託副本之後是六回合，強度照共通規則（II 級是 1，大型 +1）仍是 2。
        - 結算（照原本的分歧）：贏了，`cp_akari_end_top`。打成平手或敗：沒做完最後一個階段，委託失敗、回退；她說下次再來，副本可以再接。
-   - **連動一覽**：佔住轉播站｜`venue_held`（→ 輿論：開場佔著地下轉播站，地下二階是它的一個節點）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出老闆關門的分支）；唱完了｜`song_finished`（→ 輿論：開場聲量 +2，風向 +1）。
+   - **連動一覽**：佔住轉播站｜`venue_held`（減壓：開場佔著地下轉播站，地下二階是它的一個節點）；`good_footage`（→ 輿論：牌庫多一張「英雄」說法牌）；`crowd_shot`（→ 輿論：開場聲量 +3）；`inside_mail`（→ 輿論：牌庫多一張「內幕」）；`platform_hacked`（→ 輿論：開場佔著夜鶯直播）；`op_major`／`op_minor`／`op_lost`（照共用的連動；`op_major` 在第 4 階段開出老闆關門的分支）；唱完了｜`song_finished`（減壓：開場聲量 +2，風向 +1）。
    - **輔助面**：第 1 階段派人去現實拿 `venue_held`；第 2 階段派人去現實拿 `good_footage`（合唱的分支只有主角自己去才有）、去內海拿 `inside_mail`、去輿論最多拿到 `op_minor`；第 3 階段派人去內海拿 `platform_hacked`。
    - **遭遇與具名敵人**：制式兵種用緋櫻的警備局巡查（`en_hz_patrol`）與粉蕾絲・女僕型（`en_hz_lace_maid`）、萬華鏡的狗仔（`en_kd_paparazzi`）、親衛隊的公司親衛隊員（`en_grd_corps`）、應援指揮（`en_grd_caller`）與親衛隊長（`en_grd_captain`），網內的白蕾絲（`en_lace_white_lamp`、`en_lace_white_keys`）、粉蕾絲・侍女（`en_lace_pink_maid`）與獵犬程式（`en_prog_hound`）。這條線原本沒有具名敵人，第 4 階段的首領用制式的親衛隊長。
    - **opinion_setup**（第 5 階段，完整的六回合；第 1、2、3 階段選輿論時用同一個議題打四回合，強度 1）：
@@ -6711,7 +6711,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
      - **④ 取悅〔現實〕**（決定性的一步，只有主面）
        - 🔞 `adult_scene`：when always、gate ai、nature work、role worker、goal please、circles [[$pc, $a]]（`guest_plus_one` 出現時 [[$pc, $a, $b]]）。結算看契合：很滿意、滿意、不滿意，照接待的模板；不滿意也算達成。
        - 關掉相關細項時改成陪伴的對峙：擲三次，從表演、交涉、誘惑裡選，每次 DC 19；兩次成功算滿意，三次成功算很滿意。
-   - **連動一覽**：`taste_known`、`taste_deep`（開場知道他的偏好標籤）；`dressed_up`、`warmed_up`、`ent_hyped`（各讓契合的起始 +1 檔）；有人作保｜`vouched`（沒有它，契合的起始 −1 檔）；`op_lost`（契合的起始 −1 檔）。
+   - **連動一覽**：`taste_known`、`taste_deep`（開場知道他的偏好標籤）；`dressed_up`、`warmed_up`、`ent_hyped`（各讓契合的起始 +1 檔）；有人作保｜`vouched`（減壓：沒有它，契合的起始 −1 檔）；`op_lost`（契合的起始 −1 檔）。
    - **輔助面**：第 1 階段派人去另一面，擲成功拿到 `taste_known`（內海那一面加 `taste_deep`）；第 2 階段拿到 `dressed_up` 或 `ent_hyped`。第 3、4 階段只有現實；面談只有主角自己能過。
    - **遭遇與具名敵人**：只有第 1 階段的內海有戰鬥：禮賓蕾絲（`en_ed_lace_concierge`）、粉蕾絲・管家（`en_lace_pink_steward`）。詞條帶來麻煩時（例如 `stalker`）用伊甸園的契約保全（`en_ed_contract_guard`）與看門人（`en_ed_doorman`）。這條線的具名敵人蘭姆在這一點不是敵人，她只在第 1 階段的連動分支裡出現。
    - **opinion_setup**（第 2 階段選輿論，短戰；議題是主角自己）：

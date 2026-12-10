@@ -71,3 +71,23 @@
 2. 在 `docs/content/QUESTS.md` 上述 6 行補型別字；重建 `tools/import/out/` 與 `engine/packs/base/pack.json`。
 3. 重建後 `quest.unresolved.json` 裡「連動 … 文件沒寫是代勞／減壓／開路哪一種」這一類應該是 0 筆；`commission.links` 這 8 個的型別在資料裡不變（原本就是 `ease`），所以對玩家與存檔沒有差別；只有改的是「暫定」告知消失。
 4. 若使用者把其中哪一筆改成別的型別（代勞或開路），要另外查那個副本有沒有地方真的用得到那個效果（見第三節第 2、3 點）。
+
+## 八、實作（使用者點頭後；全部 8 筆定為減壓）
+
+出處：`docs/log/DECISIONS.md` 最後一條。不變式：2931（8 個連動的型別是 ease，不在 `quest.unresolved.json` 的暫定裡）。
+
+1. **設計書**：`docs/content/QUESTS.md` 6 行「連動一覽」原地改，不增減行數。把「（→ 輿論：」換成「（減壓：」，`throttle_found`、`bots_cleared`、`vouched` 原本括號直接接內容，補「減壓：」。
+   - 第 1176 行（`pth_streamer`）：`throttle_found`、`bots_cleared`
+   - 第 1319 行（`pth_idol`）：`song_finished`
+   - 第 1824 行（`fx_viv`）：`master_tape`、`master_copy`
+   - 第 2501 行（`cp_penny`）：`trace_log`
+   - 第 2696 行（`cp_akari`）：`venue_held`、`song_finished`
+   - 第 6714 行（`fc_eden`）：`vouched`
+   - 共 9 處替換（`song_finished` 兩個副本各一）。
+2. **轉換器不用改**：`q_embed._link_def` 本來就讀「代號（減壓」，改了文件就不再吐暫定告知。
+3. **測試**：`tools/import/tests/test_0e6.py`（4 條）。來源行都是「（減壓」；`_link_def` 讀到 ease 且不吐告知；結果包裡 8 個的 type 都是 ease；都不在 `quest.unresolved.json`、也沒有任何「文件沒寫是代勞／減壓／開路哪一種」。結果檢查讀 `CPP_0E6_OUT`（預設 `tools/import/out`）。
+4. **驗證建置**（scratchpad 內的複本，未動主工作區的 `out/`、`pack.json`）：改前與改後各跑一次 `build_all.py`，比對。
+   - `quest.unresolved.json`：恰好少 10 筆（8 個代號、`song_finished` 與 `pth_idol` 點 5、5a 各算），其餘不變。
+   - `quest.json`、`quest_split.json`、`player_text.devnotes.json`、`engine/packs/base/pack.json`：只有六行連動一覽那段設計書原文（`design_note` 或 `text`）因為多了「減壓：」字樣而不同。
+   - 資料不變：`commission` 的 `links`（8 個的 type 與 name）、`commission_link`、其他所有種類逐欄相同；總筆數都是 61 種 5396 筆。
+5. **待主工作區重建**：總指揮重建 `tools/import/out/` 與 `engine/packs/base/pack.json` 之後，`test_0e6.Result.test_not_in_provisional_list` 才會過（現在 `out/` 是舊的）。重建後 pack.json 只會多出上面那 5 段 `design_note` 文字的差異。
