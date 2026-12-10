@@ -6,7 +6,7 @@ import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
-import { anchorShift, tidySummary, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
+import { anchorShift, revealShift, tidySummary, archiveLabel, archiveMoreLabel, isFollowing, layoutEntries, normalizeOrder, olderLabel, olderLeft, shownAfterLoad, windowCount } from '../lib/logWindow'
 import type { Band, LogOrder } from '../lib/logWindow'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
@@ -136,8 +136,7 @@ function revealLatest(): void {
   if (!r || !edge.value) return
   const sc = scrollerOf(r)
   const view = viewOf(sc)
-  const t = edge.value.getBoundingClientRect().top
-  const d = order.value === 'newTop' ? (t < view.top ? t - view.top : 0) : (t > view.bottom ? t - view.bottom : 0)
+  const d = revealShift(order.value, view, edge.value.getBoundingClientRect().top)
   if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   takeSnap()
 }
@@ -159,6 +158,8 @@ onBeforeUnmount(() => {
 })
 // 換方向：馬上換擺法，再把最新那一頭帶進畫面
 watch(order, async () => { await nextTick(); revealLatest() })
+// 手機從別的分頁切回「紀錄」（0dy）：主畫面叫它把最新那一頭帶進畫面（離開時頁面捲到哪，切回來就停在列表中間）
+defineExpose({ revealLatest })
 /**
  * 插圖與續寫／重寫的工具列：只有引擎說「有正文」的那一則才畫（M7-ui-wire-3／8a；取代「沒有正文就收起來」的暫定判斷）。
  * 這一份是怎麼回事全讀引擎的 textInfo（status、merged、why、chainName）：written 畫工具列；quiet（這一種照設計不寫：日常、輿論戰的一步、同地方的走動、接委託）

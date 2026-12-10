@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import RetreatPanel from '../components/body/RetreatPanel.vue'
@@ -74,6 +74,14 @@ const diving = computed(() => e.dive.view().diving)
 const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
 function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
+/** 手機切回「紀錄」分頁（0dy）：整頁是捲動容器，別的分頁捲過的位置會留著，切回來要把最新那一頭帶進畫面 */
+const logView = ref<{ revealLatest: () => void } | null>(null)
+watch(mobileTab, async (t) => {
+  if (t !== 'log') return
+  await nextTick()
+  logView.value?.revealLatest()
+  requestAnimationFrame(() => logView.value?.revealLatest())
+})
 /** 手機上這一區的規矩預設收起來（字很長會佔掉大半個畫面；0ap U24）；桌面一直展開 */
 const customsOpen = ref(false)
 /** 手機地圖分頁底下固定的最新一行日誌（0ac） */
@@ -378,7 +386,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <LiveBar />
         <ToolRow :tools="tools" @pick="tool"><UndoButton /></ToolRow>
         <RetreatPanel />
-        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" illustrate archive :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })"><template #latest><JudgingCard /></template></LogView></section>
+        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" illustrate archive ref="logView" :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })"><template #latest><JudgingCard /></template></LogView></section>
         <section class="panel cut act">
           <form class="input" @submit.prevent="freeAction">
             <span class="die" aria-hidden="true" />
