@@ -35,7 +35,7 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0eb textsIdle', () => {
       t0 = Date.now()
       await g.textsIdle()
       const p1 = proseOf(g.state.reports.find((x) => x.id === rep.id)!)
-      ok(g.textInfo(rep.id)?.status !== 'writing' && p1.length > 0, `出門：commitNarrated 回來時 ${stA}；textsIdle（${Date.now() - t0} ms）之後 ${g.textInfo(rep.id)?.status}、正文 ${p1.length} 字`)
+      ok(g.textInfo(rep.id)?.status !== 'writing' && p1.length > 0, `在家睡覺：commitNarrated 回來時 ${stA}；textsIdle（${Date.now() - t0} ms）之後 ${g.textInfo(rep.id)?.status}、正文 ${p1.length} 字`)
       // rewriteText（同步回傳，不 await）
       const blk = g.rewriteText(rep.id)
       t0 = Date.now()

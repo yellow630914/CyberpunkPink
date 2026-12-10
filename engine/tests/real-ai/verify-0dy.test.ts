@@ -9,6 +9,7 @@ import { Ledger, realGame } from './kit'
 import { draftFor } from './flow'
 import { Player } from './player'
 import { sleepBlock, sleepDraft } from '../../src/features/rest'
+import { enterBlock, enterDraft } from '../../src/features/home'
 
 const TMP = process.env.DY_OUT ?? '/tmp/dy'
 
@@ -41,6 +42,7 @@ describe('0s 重驗 0dy 引擎段', () => {
     }
     // 多睡幾次，讓紀錄夠長（手機要捲得動）
     for (let i = 0; i < 6; i++) { if (sleepBlock(g.k, g.state)) break; await P.narrate(() => sleepDraft(g.k, g.state), `睡覺 ${i + 1}`); await P.clear() }
+    for (let i = 0; i < 6; i++) { await P.leaveHome(false); if (enterBlock(g.k, g.state)) break; await P.narrate(() => enterDraft(g.k, g.state), `回家 ${i + 1}`); await P.clear() }
     log.push(`紀錄共 ${g.state.reports.length} 則`)
     log.push(`之後還在 state.actors 的臨時的人：${Object.keys(g.state.actors).filter((id) => id.startsWith('tmp_')).join('、') || '（沒有）'}`)
     mkdirSync(TMP, { recursive: true })
@@ -141,6 +143,32 @@ describe('0s 重驗 0dy 介面段', () => {
     const t = p.locator('nav, footer').getByText(name, { exact: true }).last()
     if (await t.count() && await t.isVisible()) { await t.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(500) }
   }
+  /** 紀錄所在的捲動容器捲到某一頭（top／bottom）；回傳是哪一個容器與捲動位置。 */
+  async function scrollLog(p: Page, to: 'top' | 'bottom'): Promise<string> {
+    return p.evaluate(([w]: [string]) => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>('[data-log-id]')).find((e) => e.offsetParent !== null)
+      let sc: HTMLElement | null = el?.parentElement ?? null
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement
+      const target = sc ?? (document.scrollingElement as HTMLElement)
+      target.scrollTop = w === 'top' ? 0 : target.scrollHeight
+      return `${sc ? `${sc.tagName.toLowerCase()}.${sc.className.split(' ')[0]}` : 'document'} scrollTop ${Math.round(target.scrollTop)}／${target.scrollHeight - target.clientHeight}`
+    }, [to])
+  }
+  /** 畫面上每一個看得到、捲得動的容器（含整頁）都捲到底。 */
+  async function scrollAll(p: Page): Promise<string> {
+    return p.evaluate(() => {
+      const out: string[] = []
+      const se = document.scrollingElement as HTMLElement
+      se.scrollTop = se.scrollHeight
+      out.push(`document ${Math.round(se.scrollTop)}`)
+      for (const e of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+        if (e.offsetParent === null || e.scrollHeight <= e.clientHeight + 1 || !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) continue
+        e.scrollTop = e.scrollHeight
+        out.push(`${e.tagName.toLowerCase()}.${e.className.split(' ')[0]} ${Math.round(e.scrollTop)}`)
+      }
+      return out.join('、')
+    })
+  }
   /** 最新那一則（newTop 是第一個 data-log-id、newBottom 是最後一個）在不在畫面裡。 */
   async function latestVisible(p: Page, order: string): Promise<string> {
     return p.evaluate(([o]: [string]) => {
@@ -148,7 +176,7 @@ describe('0s 重驗 0dy 介面段', () => {
       if (!els.length) return '（看不到紀錄）'
       const el = o === 'newTop' ? els[0]! : els[els.length - 1]!
       const r = el.getBoundingClientRect()
-      const vis = r.bottom > 0 && r.top < window.innerHeight
+      const vis = r.bottom > 0 && r.top < window.innerHeight - 60
       return `${vis ? '看得到' : '看不到'}（top ${Math.round(r.top)}、bottom ${Math.round(r.bottom)}、scrollY ${Math.round(window.scrollY)}、頁高 ${document.documentElement.scrollHeight}、${els.length} 則）`
     }, [order])
   }
@@ -177,16 +205,18 @@ describe('0s 重驗 0dy 介面段', () => {
       await tab(p, '紀錄')
       out.push(`- 一開始在紀錄：最新一則 ${await latestVisible(p, order)}`)
       await tab(p, '地圖')
-      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      const sa = await scrollAll(p)
       await p.waitForTimeout(300)
-      out.push(`- 地圖分頁捲到底：scrollY ${await p.evaluate(() => Math.round(window.scrollY))}、頁高 ${await p.evaluate(() => document.documentElement.scrollHeight)}`)
+      out.push(`- 地圖分頁把捲得動的都捲到底：${sa}`)
+      await p.screenshot({ path: `${SHOTS}390-${order}-map-scrolled.png` })
       await tab(p, '紀錄')
       const a = await latestVisible(p, order)
       out.push(`- 切回紀錄：最新一則 ${a} ${a.startsWith('看得到') ? '✔' : '✘'}`)
       await p.screenshot({ path: `${SHOTS}390-${order}-back-to-log.png` })
       // 往回翻到最舊那一頭，切走再切回
-      await p.evaluate(([o]: [string]) => window.scrollTo(0, o === 'newTop' ? document.documentElement.scrollHeight : 0), [order])
+      const how = await scrollLog(p, order === 'newTop' ? 'bottom' : 'top')
       await p.waitForTimeout(300)
+      out.push(`- 往回翻：${how}`)
       const mid = await latestVisible(p, order)
       await tab(p, '這裡')
       await tab(p, '紀錄')

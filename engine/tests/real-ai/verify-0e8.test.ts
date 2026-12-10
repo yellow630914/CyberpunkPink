@@ -147,6 +147,9 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0e8', () => {
       g.launch('event', { event, ...(version ? { version } : {}) })
     }
     
+    // VERIFY_ONLY=work 只跑第 3 節（工作事件）
+    const only = process.env.VERIFY_ONLY ?? ''
+    if (only !== 'work') {
     out.push('## 1. 俘虜「帶走」三件（X1：captive，主動權應在主角）', '')
     await run({ name: '蜜腺警衛 o3 → take o1（強迫他）', start: launch('ev_ad_cap_nectar_guard'), steps: [{ opt: 'o3' }, { opt: 'o1' }] })
     await run({ name: 'cap_choice o1（帶走她）', start: launch('ev_ad_cap_choice'), steps: [{ opt: 'o1' }] })
@@ -159,12 +162,13 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0e8', () => {
     MODE = 'simple'
     await run({ name: '精簡版：鏡廳 o3 成功 → one o1（不改）', start: launch('ev_ad_venue_mirrorhall', 'default', ['mirrorhall_guest']), steps: [{ opt: 'o3', want: ['success'] }, { opt: 'o1' }] })
 
+    }
     out.push('## 3. 工作事件（work）', '')
     await run({ name: 'studio s2 o1（由你慢慢主導，改 guest）', start: launch('wk_studio_s2_partner'), steps: [{ opt: 'o1' }] })
     await run({ name: 'studio s2 o2（照劇本走，維持 worker）', start: launch('wk_studio_s2_partner'), steps: [{ opt: 'o2' }] })
     await run({ name: 'peach s3 o2（反過來讓她用嘴，改 guest）', start: launch('wk_peach_s3_tasting'), steps: [{ opt: 'o2' }] })
-    await run({ name: 'peach s3 o1（照她的節奏含，維持 worker）', start: launch('wk_peach_s3_tasting'), steps: [{ opt: 'o1' }] })
-    await run({ name: 'cheer s2 o1（讓她留下來看，不改 worker）', start: launch('wk_cheer_s2_locker'), steps: [{ opt: 'o1' }] })
+    await run({ name: 'peach s3 o1（照她的節奏含，維持 worker）', start: launch('wk_peach_s3_tasting'), steps: [{ opt: 'o1', want: ['success', 'critical'] }] })
+    await run({ name: 'cheer s2 o1（讓她留下來看，不改 worker）', start: launch('wk_cheer_s2_locker'), steps: [{ opt: 'o1', want: ['success', 'critical'] }] })
 
     const t = ledger.totals()
     const md = ['# 0s 重驗 0e8（自動輸出）', '', `自動產生（tests/real-ai/verify-0e8.test.ts；${new Date().toISOString()}）。開事件、設旗標、推進骰子是標明的繞過。`, '', `- AI：${t.calls} 次呼叫、約 US$${t.usd.toFixed(4)}、錯誤 ${t.errors}、拒絕 ${t.refusals}`, '', ...out, ''].join('\n')
