@@ -470,6 +470,23 @@ def _short_scene(rest: str, short: str, has_check: bool) -> str:
     return rest[:m.start()] + '`adult_scene`：' + body + '、`start_position`=' + sp.group(1) + rest[sp.end():]
 
 
+_DC_IF = re.compile(r'^(?P<c>(?:沒有|有)\s*`[a-z][a-z0-9_]*`(?:\s*且\s*(?:沒有|有)?\s*`[a-z][a-z0-9_]*`)*)\s*時\s*DC\s*(?P<dc>\d{1,2})$')
+
+
+def parse_dc_if(piece: str) -> dict | None:
+    """檢定括號裡的「有 `a` 且 `b` 時 DC n」→ { requires: { flags: [a, b] }, dc: n }（0da）。
+    只認旗標的有／沒有，用「且」連；頓號不收（且還是或原文沒寫就不猜）。引擎的 dc_if 是由上而下第一個成立的取代 dc，所以不是加減，要寫算好的 DC。"""
+    m = _DC_IF.match(norm(piece).strip())
+    if not m:
+        return None
+    req: dict = {}
+    for part in re.split(r'\s*且\s*', m.group('c')):
+        pm = re.match(r'^(沒有|有)?\s*`([a-z][a-z0-9_]*)`$', part.strip())
+        key = 'flags_none' if (pm.group(1) == '沒有') else 'flags'
+        req.setdefault(key, []).append(pm.group(2))
+    return {'requires': req, 'dc': int(m.group('dc'))}
+
+
 def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     t = it.text.strip()
     t = re.sub(r'^\*\*|\*\*$', '', t)
@@ -498,11 +515,16 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
         opt['requires'] = {'flags': [flag_label.group(1)]}   # 「有 `旗標`」是條件；標籤由 _bond_finish 換成同旗標結局的名稱
     check = None
     left = []
+    dc_ifs: list[dict] = []
     if paren:
         paren = re.sub(r'[；;]?\s*使用者\s*\d{4}-\d{2}-\d{2}[^；;]*$', '', norm(paren)).strip()   # 使用者加的備註（沒有引擎對應）
         for piece in split_top(norm(paren), '，,；;', keep_empty=False):
             if re.match(r'^(?:雙方情願|他擲|夜課「[^」]*」(?:用得到)?)$', piece.strip()):
                 continue   # 說明用語：情願／誰擲／提示夜課；引擎沒有對應條件，場景與檢定照原寫
+            di = parse_dc_if(piece)
+            if di:
+                dc_ifs.append(di)   # 0da：看旗標換的 DC（由上而下第一個成立的），接在這個選項的檢定上
+                continue
             ck, cps = parse_check(piece, cx)
             ticks = re.findall(r'`([^`]+)`', piece)
             if ck and check is None:
@@ -543,6 +565,11 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
                 rest = ('敘述：' + body + '。 ' + re.sub(r'^[。.]\s*', '', t2)).strip()
         else:
             rest = (pre + ' ' + tail).strip()
+    if dc_ifs:
+        if check:
+            check['dc_if'] = dc_ifs
+        else:
+            probs.append(prob('field-mismatch', where + f' 選項「{label}」', '括號裡有「有 `旗標` 時 DC n」但沒有檢定（基本功 DC n）可以掛'))
     if check:
         opt['check'] = check
     # 成功、失敗兩支（原文明寫了失敗分支的才寫 fail；BQ 通則不補）

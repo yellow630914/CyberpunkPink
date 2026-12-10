@@ -337,9 +337,9 @@ describe('0by 正式世界的資料：text_if 的形狀', () => {
     }
   }
 
-  it('有分支的點共 20 個、41 段（盤點數字；改轉換器或設計書時要跟著改）', () => {
-    expect(rows).toHaveLength(20)
-    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(41)
+  it('有分支的點共 22 個、45 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45）', () => {
+    expect(rows).toHaveLength(22)
+    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(45)
   })
 
   it('每一段只有 requires 與 text；text 是乾淨的敘事（沒有反引號、代號、設計用語）', () => {
@@ -369,11 +369,14 @@ describe('0by 正式世界的轉換結果：玩家讀到的字沒有分支句的
     }
   })
 
-  it('cp_shiori 4a 的條件句夾 DC 與開場風向，不是固定形狀的敘事分支：照舊留在 design_note，沒有 text_if', () => {
+  it('cp_shiori 4a（0da）：DC 的加減進選項的 check.dc_if，節點的 DC 句與開場風向留在 design_note，台詞分支在「談條件」的失敗結果', () => {
     const q = FORMAL.content.quest!.find((x) => x.id === 'cp_shiori')!
     const n = (q.nodes as Rec[]).find((x) => x.id === '4a')!
     expect(n.text_if).toBeUndefined()
     expect(n.design_note).toContain('有 `cp_shiori_policy` 時 DC −3')
-    expect(n.design_note).toContain('詩織有 `cp_shiori_onair` 時')
+    expect(n.design_note).toContain('開場風向 −1')
+    const deal = (n.options as Rec[]).find((o) => o.label === '談條件')!
+    expect(deal.check.dc_if).toHaveLength(11)
+    expect(deal.fail.text_if.map((t: Rec) => t.requires)).toEqual([{ flags: ['cp_shiori_onair'] }, { flags_none: ['cp_shiori_onair'] }])
   })
 })

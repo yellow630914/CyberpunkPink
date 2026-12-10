@@ -344,8 +344,8 @@ class QuestTextIf(unittest.TestCase):
                     if where == '' and h.get('text') and pt.split_branch_sentence(h['text']):
                         bad.append((q['id'], n['id'], 'text 還留著分支句'))
         self.assertEqual(bad, [])
-        # 盤點數字（0by）：20 個點、41 段；改轉換器或設計書時跟著改
-        self.assertEqual((nodes, clauses), (20, 41))
+        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；改轉換器或設計書時跟著改
+        self.assertEqual((nodes, clauses), (22, 45))
 
     def test_formal_pack_known_examples(self):
         with open(PACK, encoding='utf-8') as f:
@@ -353,7 +353,11 @@ class QuestTextIf(unittest.TestCase):
         rosa = [n for n in quests['bq_rosa']['nodes'] if n['id'] == 'bq_rosa_1'][0]
         self.assertEqual([c['requires'] for c in rosa['text_if']], [{'flags': ['fc_honey_end_elders']}, {'flags': ['fc_honey_end_sister']}])
         self.assertNotIn('design_note', rosa)
-        # cp_shiori 4a 的條件句是 DC 與開場風向，不是敘事分支：不拆
+        # cp_shiori 4a（0da）：DC 的加減進選項的 check.dc_if，節點本身的 DC 句與開場風向留在 design_note，台詞分支在「談條件」的失敗結果
         shiori = [n for n in quests['cp_shiori']['nodes'] if n['id'] == '4a'][0]
         self.assertNotIn('text_if', shiori)
         self.assertIn('有 `cp_shiori_policy` 時 DC −3', shiori['design_note'])
+        self.assertEqual(len(shiori['options'][0]['check']['dc_if']), 11)
+        self.assertEqual(len(shiori['options'][0]['fail']['text_if']), 2)
+        rin = [n for n in quests['bq_rin']['nodes'] if n['id'] == 'bq_rin_1'][0]
+        self.assertEqual(rin['text_if'][1]['requires'], {'flags_any': ['fc_tokko_end_eighth_kasumi', 'fc_tokko_end_eighth_yours']})
