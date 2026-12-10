@@ -1753,3 +1753,4 @@
 - 2026-12-10（使用者，生圖系統）：「圖片處理系統請完全參照Elondia不要有任何功能上的不同，不要遺漏任何東西，有CyberpunkPink獨有的系統也要保留」。起因：立繪已經有圖時按「重畫」是拿上一版的提示詞換種子直接送出（不預處理、不等確認、換了穿著或身體也不反映）。做法：工單 0ek，先逐項對照 ElondiaRPG（`yellow630914/ElondiaRPG` v0.7.7：`src/stores/image.ts`、`imageQueue.ts`、`portraits.ts`、`scenes.ts`、`src/narrator/image*.ts`、`sceneInfo.ts`、相關元件與 `docs/PORTRAITS.md`）與本專案的生圖（`engine/src/shell/image/`、`ui/src/components/image/`、`ui/src/ai/image/`）列出每一項差異，再照 Elondia 補齊；本專案獨有的（年齡的硬限制、成人路由、人物資料的指紋與「身體變了」提醒、義體與甲板化身的人物資料等）保留。
 - 2026-12-10（使用者裁決，照總指揮建議，工單 0ev）：押金（`fx_lian_c_1a`）的戰鬥兩個都改：第 3 段拿掉遭遇（最後一段照規格是「戰鬥或動手檢定」二選一）；前兩段把入口移到保全看不到的地方（先探索、碰到才打）；掃全部委託地圖的同類問題。
 - 2026-12-10（使用者裁決）：建角一路按「下一步」建出的角色空手（建議的武器、護甲只在背包）——不處理，不開單。
+- 2026-12-10（使用者，經測試 session 轉達，通用驗收方式）：「我發現有大量功能還不可用，這些白箱只能使用瀏覽器測試，不能去看任何程式，從玩家角度提出問題」。測試 session 停掉長局，改做功能面的瀏覽器測試；回報只寫玩家看到什麼、預期什麼、怎麼重現，不附根因（根因由本 session 查）。截圖不進 repo（`dev/reports/0s-shots` 的圖由 .gitignore 擋下，押金留 5 張關鍵圖），問題圖直接給使用者看。本 session 子代理的 Playwright 截圖也放 scratchpad，不進 repo。
