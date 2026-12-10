@@ -111,17 +111,17 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
 }
 
 /**
- * 走進、走動一塊街區的觸發點（where 是 { district, block }）：內海的公開區（block.net_zone；M7-engine-G BM5）換成
+ * 走進、走動一塊街區的觸發點（where 是 { district, block }；走進橋接區那一下另外帶 from＝上一塊街區的 id：事件靠它分「從哪一邊進來」，例如冠冕門只查從外面進去的人，0ff）：內海的公開區（block.net_zone；M7-engine-G BM5）換成
  * enter_floor { face: 'net', region, district, block }，街頭的 enter_block、enter_bridge、walk 都不發。
  */
-export function blockTrigger(block: BlockEntry, point: string): ReportTrigger {
-  const where = { district: block.district, block: block.id }
+export function blockTrigger(block: BlockEntry, point: string, from?: string): ReportTrigger {
+  const where = { district: block.district, block: block.id, ...(from !== undefined && from !== block.id ? { from } : {}) }
   return typeof block.net_zone === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_zone, ...where } } : { point, where }
 }
 
 /**
  * 把人帶到一塊街區（報告 world.arrive）：開或沿用地圖實例、站到 at 這個標記（沒寫是第一個入口）、改 location。
- * 帶 enter_block 或（橋接區）enter_bridge 的觸發點，where 是 { district, block }。
+ * 帶 enter_block 或（橋接區）enter_bridge 的觸發點，where 是 { district, block }；橋接區的另外帶 from（動身前站的那一塊街區；同一塊或不在街區上時沒有）。
  * 有活動擋著時（副本、事件視窗……）提交會被活動的白名單擋下，這裡不另外問。
  */
 export function arrive(k: Kx, state: GameState, blockId: string, at?: string): ReportDraft {
@@ -131,6 +131,6 @@ export function arrive(k: Kx, state: GameState, blockId: string, at?: string): R
   return {
     kind: 'action', action: 'world.arrive', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes,
     outcome: { result: 'arrived', summary: `到了${block.name}。` },
-    triggers: [blockTrigger(block, block.kind === 'bridge' ? 'enter_bridge' : 'enter_block')],
+    triggers: [block.kind === 'bridge' ? blockTrigger(block, 'enter_bridge', state.location.block) : blockTrigger(block, 'enter_block')],
   }
 }

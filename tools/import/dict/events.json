@@ -9,6 +9,7 @@
       "time_words": "EVENTS 2.1 的 when 與 4.1：白天＝清晨到下午（dawn、morning、noon、afternoon），夜晚＝黃金時段與深夜（prime、late）；深夜＝late；DATA 2.1／CORE_RULES 7.4 的六個時段 id",
       "weekday_words": "EVENTS 2.1：0 是週一；深夜跨午夜算前一天",
       "street_trigger_by_place": "EVENTS_CITY 街頭節開頭：「觸發點 enter_block、walk、enter_bridge、enter_facility、transit_stop、sleep_out」；每件沒寫觸發點時，照地點的種類挑（街區與區 → enter_block、walk；橋接區 → enter_bridge）。這是轉換器補的，IMP-25.md 逐列記為改寫",
+      "where_extra": "0ff：DISTRICTS 第 6 節「進出：每個入口掃橋，沒有通行憑證的人進不來」；閘門前的盤查（ev_st_bridge_crown_gate）只在從外面（四十二番街上城段、櫻町劇場通）進冠冕區時發生，從冠冕區裡走出來不查。觸發點的 where 帶 from（world 的 arrive 寫上一塊街區），這裡把外面那兩塊列給事件的 where。設計書的 EVENTS_CITY 該件「在哪、條件」還沒寫這一條，等規格那一單補（見 dev/work/0ff-crown-gate.md）",
       "scope_default_triggers": "engine/data/rules/event_scopes.json 各範圍的 triggers 表：委託副本內（commission）只有 stage；打工（work）只有 work；吉祥物（mascot）walk／transit_stop"
     },
     "scope_by_h2": {
@@ -35,6 +36,9 @@
       "任何時段": ["dawn", "morning", "noon", "afternoon", "prime", "late"]
     },
     "weekday_words": {"週一": 0, "週二": 1, "週三": 2, "週四": 3, "週五": 4, "週六": 5, "週日": 6},
+    "where_extra": {
+      "ev_st_bridge_crown_gate": {"from": ["b_kabuki42_upper", "b_sakuramachi_theater"]}
+    },
     "block_alias": {},
     "skill_alias": {}
   }

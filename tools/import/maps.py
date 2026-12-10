@@ -26,6 +26,7 @@
 
 第二個入口 `convert_layouts()`（IMP-20）：讀 docs/content/LAYOUTS.md（DRAW-1 的正式版面；AU2），每一張圖重用同一個 `parse_sheet`。
   - 街區（`###` 標題帶 `b_` id）→ `map_<id>`，kind `block`；橋接區（`br_`）→ kind `bridge`；sheets 只有一張 `main`（AY6）。
+  - 街區與橋接區版面上的 `%`（掃橋的閘門）寫 `legend: { '%': 'door' }`（0ff）：街上沒有鑰匙或控制面板，畫成上鎖的門整條路就斷了；「沒有憑證會被攔」是 enter_bridge 事件做的。
   - 要地（`##` 標題帶 `st_` id）→ kind `site`、任務區域（`ar_`）→ kind `area`；每個帶 id 的 `###` 是一層（sheet id）。
   - 讀法容忍多出來的節：不是上面四種的 `##`／`###`（例：DRAW-2 的任務專用地圖）不轉，記進 `skipped`。
   - 街區與橋接區的入口表「通往」欄 → `exits`（`{ E 標記: { to, arrive } }`），以 LAYOUTS 為準（AY2）；通往還沒畫的街區（AY5）用佔位補對面的 `E`。
@@ -680,6 +681,10 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             s = sheet_of(mid, 'main', name, h.line + 1, h.end, name)
             if s is None:
                 continue
+            # 0ff：街區與橋接區的 `%`（掃橋的閘門）不是鎖。街上沒有鑰匙、控制面板可以開 door_locked，畫成鎖就是整條路斷掉（冠冕門・南的中間一排 `%` 把兩個出口隔開）。
+            # 「沒有憑證會被攔」是橋接區的 enter_bridge 事件做的（DISTRICTS 1.3 節、LAYOUTS 第 6 節開頭），版面只畫閘門，所以這一張圖的 `%` 照門（door）走得過去。
+            if any('%' in row for row in s['layout']):
+                s['legend'] = {'%': 'door'}
             entries.append({'id': mid, 'name': name, 'kind': kind, 'size': s['size'], 'sheets': [s]})
             if (bt := _battle_of(doc, h.line + 1, h.end, mid, unresolved)):
                 entries[-1]['battle'] = bt

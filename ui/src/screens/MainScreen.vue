@@ -259,7 +259,20 @@ function onEnter() {
 }
 /** 這一塊街區的出口（右欄「出口」）：點了走過去，走上出口那一格引擎就換街區 */
 const exits = computed(() => exitList(w.value))
-function goExit(x: { at: [number, number] | null }) { if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return } if (x.at) go([x.at[0], x.at[1]]) }
+async function goExit(x: { at: [number, number] | null; blocked?: string | null }) {
+  if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return }
+  // 引擎說從這裡走不到這個出口（店裡、上鎖的門）：原因直接給，不去走
+  if (x.blocked) { ui.toast(x.blocked, 'warn'); return }
+  if (!x.at) return
+  // 人就站在這個出口上（剛從對面過來）：走過去是零格，什麼都不會發生；這時按它等於「前往」（引擎的 world.go）
+  const under = e.world.exitUnderfoot()
+  if (under?.at && under.at[0] === x.at[0] && under.at[1] === x.at[1]) {
+    const r = await e.world.go()
+    if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
+    return
+  }
+  go([x.at[0], x.at[1]])
+}
 // 上車之後地圖區換成車上的畫面，手機上切到「地圖」分頁
 watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 
@@ -429,7 +442,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             </template>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
-            <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy }" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
+            <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked }" :aria-disabled="e.judgeWhy || x.blocked ? 'true' : undefined" :title="x.blocked ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
           </template>
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>

@@ -22,7 +22,7 @@
 // 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
-import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, inFacilityRoom, isSafeInt } from '../../core'
+import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
 import { arrive, blockTrigger, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
@@ -73,6 +73,11 @@ export interface WorldView {
     marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string
     /** 通往的橋現在被區域狀態封住時：原因、狀態的 id、硬闖的 DC、付錢過的價；沒封是 null */
     closed: { reason: string; state: string; dc: number; fee: number | null } | null
+    /**
+     * 從現在站的地方走不到這個出口的原因（完整的句子，畫面灰掉出口時寫上去；0ff）：人在店裡（先從門口出去）、路上有上鎖的門（寫放行規則給的辦法）、被牆水擺設隔開。
+     * 走得到、或人不在這一塊街區的格子圖上（沒有路可算）是 null。和 closed 是兩回事：closed 是橋被封，走得到出口但過不去。
+     */
+    blocked: string | null
   }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
   facilities: Array<{
@@ -109,8 +114,39 @@ function roomView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, bl
   return { marker, name: f.name, type: f.type, typeName: typeName(k, f.type), hours: hoursText(facilityHours(k, f)), open: facilityOpen(k, state, f) }
 }
 
+/**
+ * 從現在站的那一格走不走得到街區圖上的一格（出口）；走得到是 null，否則是原因（0ff）。
+ * 規則和核心走路用的同一條：能走的格子，加上放行規則（k.grid.passRules）答 null 的上鎖的格子。不在這一塊街區的圖上（在家、在網內、坐車）不算，回 null。
+ * 先算店裡：站在店的小地圖上，街上的出口一律要先從門口出去。
+ */
+function unreachableReason(k: GridKernel, state: GameState, block: BlockEntry, to: [number, number], toName: string): string | null {
+  if (currentRoom(state)) return `你在店裡，先從門口出去，才走得到往${toName}的出口。`
+  const here = gridHere(k, state)
+  if (!here || worldBlockAt(k, state, here.at.map)?.id !== block.id) return null
+  const { sheet } = here
+  const from = { x: here.at.x, y: here.at.y }
+  const dest = { x: to[0], y: to[1] }
+  const pass = (x: number, y: number, f?: { x: number; y: number }): boolean => {
+    const t = sheet.traitsAt(x, y)
+    if (t.walk) return true
+    if (!t.locked) return false
+    const ctx = { ...here, at: f ? { ...here.at, x: f.x, y: f.y } : here.at }
+    return k.grid.passRules(sheet.kindAt(x, y)).some((rule) => rule(ctx, x, y) === null)
+  }
+  if (sheet.findPath(from, dest, pass)) return null
+  // 走不到：把上鎖的格子當成走得過去找一次路，路上第一道鎖就是原因（放行規則寫的辦法）；沒有路（牆、水、擺設）就只能說被擋住
+  const bare = sheet.findPath(from, dest, (x, y) => { const t = sheet.traitsAt(x, y); return t.walk || t.locked === true })
+  const lock = bare?.find((p) => sheet.traitsAt(p.x, p.y).locked === true)
+  if (lock) {
+    const reasons = k.grid.passRules(sheet.kindAt(lock.x, lock.y)).map((rule) => rule(here, lock.x, lock.y))
+    const why = reasons.find((r): r is string => typeof r === 'string' && r !== '') ?? sheet.traitsAt(lock.x, lock.y).lockedReason ?? '門鎖著。'
+    return `往${toName}的路上有一道過不去的門：${why}`
+  }
+  return `從這裡走不到往${toName}的出口，中間被擋住了。`
+}
+
 /** 現在在哪一區哪一塊、這一塊的出口通到哪、這一塊的設施與開不開（給畫面的「這裡」與街區資訊用）。不在任何街區上時 district 與 block 是 null。 */
-export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState): WorldView {
+export function worldView(k: GridKernel, state: GameState): WorldView {
   const w = worldOf(state)
   const block = blockEntry(k, state.location.block)
   const district = districtEntry(k, block?.district ?? state.location.district)
@@ -129,9 +165,11 @@ export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameS
     exits: block ? Object.entries(exitsOf(block)).map(([marker, x]) => {
       const to = blockEntry(k, x.to)
       const c = exitClosed(k, state, x.to)
+      const pos = at(marker)
       return {
-        marker, at: at(marker), to: x.to, toName: to?.name ?? x.to, toDistrict: to?.district ?? '', toKind: to?.kind ?? 'block', arrive: x.arrive,
+        marker, at: pos, to: x.to, toName: to?.name ?? x.to, toDistrict: to?.district ?? '', toKind: to?.kind ?? 'block', arrive: x.arrive,
         closed: c ? { reason: c.reason, state: c.state.id, dc: c.dc, fee: c.fee } : null,
+        blocked: pos && block ? unreachableReason(k, state, block, pos, to?.name ?? x.to) : null,
       }
     }) : [],
     facilities: block ? Object.entries(facilitiesOf(block)).map(([marker, f]) => {

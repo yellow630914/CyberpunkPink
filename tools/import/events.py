@@ -709,6 +709,11 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     e['triggers'] = trig
     if w.where:
         e['where'] = w.where
+    # 0ff：設計書沒有寫「從哪一邊進來」的地方，照 dict/events.json 的 where_extra 補 where 的鍵（觸發點帶的 from 是上一塊街區；world 的 arrive 發）
+    extra = d.get('where_extra', {}).get(eid)
+    if extra:
+        e['where'] = {**e.get('where', {}), **extra}
+        w.derived.append(f'where 補 {json.dumps(extra, ensure_ascii=False)}（0ff；dict/events.json 的 where_extra：閘門只查從外面進冠冕區的人）')
     if w.when:
         e['when'] = w.when
     if w.requires:

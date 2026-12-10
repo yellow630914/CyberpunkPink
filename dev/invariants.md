@@ -4459,3 +4459,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2984 | `BillPreview.stopsAt` 不是 null 時，`hints` 至少有一句；`stopsAt` 是 null 時 `hints` 是空的。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
 | 2985 | 正式世界至少有一間 `shop.launder` 指向的據點，使 `launderRows` 的 `places` 不是空的（沒有的話玩家永遠洗不了錢）。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
 | 2986 | 生命軌跡帶來的人（家人、朋友、仇人、舊情人）的名字來自出身開局住處那一區（或所屬勢力）的名字池，不是「街坊」「行者」「職員」加編號的佔位名；同一批不重複。 | 測試 session 瀏覽器 F7 | engine/tests/features/0fa-lifepath-names.test.ts |
+| 2987 | 街區與橋接區的版面上沒有上鎖的門：版面上的 `%` 在這兩種圖上用圖例當 door；從任何一個入口走得到這塊街區所有的出口與設施。 | 測試 session 瀏覽器 W3、W4 | tools/import/tests/test_0ff.py |
+| 2988 | 街區的出口成對：對面的 `arrive` 標記是站得上去的出口，而且指回原來那一塊。 | 測試 session 瀏覽器 W3、W4 | tools/import/tests/test_0ff.py |
+| 2989 | 走進橋接區的 `enter_bridge` 觸發點 where 帶 `from`（動身前的街區）；閘門前的盤查只在 `from` 是外面那一塊時是候選，從冠冕區走出來不是。 | 測試 session 瀏覽器 W3、W4 | engine/tests/features/0ff-crown-gate.test.ts |
+| 2990 | `worldView().exits[].blocked`：走得到的出口是 null；人在店裡或路上有過不去的門時是完整的原因句，而且和 `gridMove` 能不能走一致。 | 測試 session 瀏覽器 W3、W4 | engine/tests/features/0ff-crown-gate.test.ts |
