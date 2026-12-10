@@ -1015,12 +1015,18 @@
    "note": "地下層封閉工程與九號塔機電管線屬於九號塔線；九號塔的任務線不在總包，沒有可用的旗標"
   },
   "NPCS:966": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "fc_hizakura_pick_tested"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "御前沒有裝調校：緋櫻線（fc_hizakura）只有「發現你沒裝」那一個結局的旗標，不能當單一旗標；沒有更貼的"
+   "quest": "fc_hizakura",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "緋櫻重工：奉公（`fc_hizakura_`）",
+    "line": 6182
+   },
+   "note": "0db（待修 15）：御前沒有裝調校，所以分不出誰的忠心是橋裡寫好的。緋櫻線 ⑤「御前的茶會」講的就是這件事（她請你替她試一個人），三個選項都立 fc_hizakura_pick_tested，走到這一步的每條路都有；結局旗標互斥所以不能用"
   },
   "NPCS:989": {
    "flags": [],

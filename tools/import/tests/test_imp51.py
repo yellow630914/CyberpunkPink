@@ -1,7 +1,7 @@
 """IMP-51：世界書「揭露後」條目（lore_build.py 的 build_reveal；lore/reveal_gates.json）。
 
 揭露條目 81 條：content 是 prose.json reveal 的原文一字不改；key 同公開條目；gate.flags 寫 story:<旗標>；
-對不到旗標的 10 條 mode off、沒有 gate。不審核：沒有 adult、topics、tasks，沒有刪句子。
+對不到旗標的 9 條（0db 補了千歲一條）mode off、沒有 gate。不審核：沒有 adult、topics、tasks，沒有刪句子。
 沒有 out/（lore.todo.json、lore.skeleton.json）時整組略過。
 """
 import json
@@ -86,7 +86,7 @@ class RevealTest(unittest.TestCase):
                 off += 1
                 self.assertEqual(cpp['mode'], 'off', e['id'])
                 self.assertNotIn('gate', cpp, e['id'])
-        self.assertEqual((mapped, off), (71, 10))
+        self.assertEqual((mapped, off), (72, 9))   # 0db：千歲（NPCS:966）補了 fc_hizakura_pick_tested
 
     def test_every_flag_is_set_by_pack_or_listed(self):
         used = {f for g in self.gates.values() for f in g['flags']}
@@ -94,7 +94,7 @@ class RevealTest(unittest.TestCase):
         self.assertEqual(missing, NOT_SET_YET)
         listed = {u['flag'] for u in self.r['unresolved'] if u['kind'] == 'reveal-flag-not-set'}
         self.assertEqual(listed, NOT_SET_YET)
-        self.assertEqual(len([u for u in self.r['unresolved'] if u['kind'] == 'reveal-no-flag']), 10)
+        self.assertEqual(len([u for u in self.r['unresolved'] if u['kind'] == 'reveal-no-flag']), 9)
 
     def test_design_named_secret_flags(self):
         """設計書自己命名的 *_secret 旗標：十個夥伴的線、久我、千早、紅綃。"""
@@ -128,7 +128,7 @@ class RevealTest(unittest.TestCase):
             src = lore_build.load_json(os.path.join(tmp, 'lore_entry.src.json'))
             self.assertIn('lore_secret_081', src)
             un = lore_build.load_json(os.path.join(tmp, 'lore_entry.unresolved.json'))
-            self.assertEqual(un['reveal_stats']['off'], 10)
+            self.assertEqual(un['reveal_stats']['off'], 9)
 
     def test_run_twice_same(self):
         again = lore_build.build(OUT)

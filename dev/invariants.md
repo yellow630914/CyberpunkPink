@@ -4363,3 +4363,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2909 | **規則表（mech、curtain、away、media）照內容那一筆的物件身分快取，回傳凍結的唯讀物件**；內建預設與內容那一筆不被凍結（0bh 那一條擴大） | 0bh；0dj | tests/features/0dj-step-queries.test.ts |
 | 2910 | **畫面包 `reuseAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
 | 2911 | **棋子的位置用 transform 平移，停下來的位置和以前的 left／top 相同**；減少動態時不動畫 | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
+
+## 0di（感官擂台報不了名；dev/work/0di-arena-facility-type.md；不變式 2912）
+
+| 2912 | **正式包的設施種類 `arena` 帶 `arena` 欄位**，值來自 SITES 16.3，不在轉換器裡寫死；蓋掉規則包那一筆時不會掉欄位 | 0cs-5；SITES 16.3 | tools/import/tests/test_0di.py |
+
+## 0da（`cp_shiori` 4a 與 `bq_rin_1`；dev/work/0da-shiori-rin.md；不變式 2913）
+
+| 2913 | **任務選項的交涉 DC 加減，同時成立時照原文加總**，轉成 `check.dc_if`（預先算好每一種組合）；頓號連接的旗標分支是「或」（`flags_any`） | 使用者 2026-12-10 | tools/import/tests/test_0da.py、tests/features/0by-quest-text-if.test.ts |
+
+## 0db（地圖與內容小尾巴；dev/work/0db-map-tails.md；不變式 2914）
+
+| 2914 | **委託圖補回被拿掉的掩體、櫻町底下的入口接成出口、世界書秘密沒有設計依據的旗標就維持關閉**（不拿近似旗標硬接） | 待修 6、7、8、15；使用者 2026-12-10 | tools/import/tests/test_0db.py |
