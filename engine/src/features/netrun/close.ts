@@ -124,7 +124,9 @@ export function onDefeatAccepted(k: Kernel, state: GameState, origin: Origin, re
     if (full.length) closed.lines.push(`追蹤度滿了：每個人的沉溺 +${TRACE_FULL_SINK}。`)
   }
   const lines = [...closed.lines, ...(loss?.lines ?? []), ...(kept?.lines ?? [])]
-  return { changes: [...closed.changes, ...full, ...(loss?.changes ?? []), ...(kept?.changes ?? []), runChange(null), ...(kept ? [] : closeMap(state, run.map))], ...(lines.length ? { lines } : {}) }
+  // 館方演的戰敗（staged；簾後館的落幕）人留在原地、不被送走：放回出發的那一格（0ft）。一般的戰敗接受之後人去哪由戰敗自己的移動決定，這裡不放
+  const back: Change[] = staged && run.from && state.maps.instances[run.from.map] ? [{ op: 'map.at', to: { ...run.from } }] : []
+  return { changes: [...closed.changes, ...full, ...(loss?.changes ?? []), ...(kept?.changes ?? []), runChange(null), ...(kept ? [] : closeMap(state, run.map)), ...back], ...(lines.length ? { lines } : {}) }
 }
 
 // ---- 追蹤度的門檻（探索中；每一個只觸發一次） ----

@@ -175,6 +175,7 @@ export function enterDraft(k: Kernel, state: GameState, setup: unknown, origin: 
   const run: Run = {
     def, origin: clone(origin), setup: s.setup, stage: 1, step: 'face', links: [], route: [], alert: startAlert, peak: startAlert, trace: s.trace_start, net_peak: s.trace_start,
     breathed: false, started: clone(state.time),
+    ...(state.maps.at ? { back: clone(state.maps.at) } : {}),
   }
   // 每個階段都要有選得了的面：一個可選的面都沒有的階段，這件副本進去了也做不完
   for (let n = 1; n <= stagesOf(run); n++) {
@@ -832,6 +833,16 @@ export function retreat(k: Kernel, state: GameState): ReportDraft {
   }), end)
 }
 
+/**
+ * 做完時人要放回的那一格（0ft）：進去時站的格子（Run.back），而且現在不在任何格子地圖上、那份實例還在（街區的實例整局留著；店的實例離開時會關）。
+ * 現在人在別的地圖上（別的功能放的）就不動；實例不見了回 null，交給讀檔修復（world）去找。
+ */
+export function backCell(state: GameState, run: Run): { map: string; sheet: string; x: number; y: number } | null {
+  const back = run.back
+  if (!back || state.maps.at !== null || !state.maps.instances[back.map]) return null
+  return clone(back)
+}
+
 /** 最後一個階段做完之後：發 activity.end（outcome: done），清掉狀態與入口、階段的快照。 */
 export function finish(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)
@@ -841,5 +852,8 @@ export function finish(k: Kernel, state: GameState): ReportDraft {
   const end = endActivity(k, { state, kind: ACTIVITY, id: run.def.id, origin: run.origin, outcome: 'done', result: resultOf(run, settled.result) })
   const mine = state.snapshots.filter((s) => s.owner === run.def.id && (s.kind === 'entry' || s.kind === 'stage' || s.kind === 'opinion'))
   const changes: Change[] = [{ op: 'ext', key: 'commission', value: null }, ...mine.map((s) => ({ op: 'snapshot.drop', id: s.id }) as Change), ...settled.changes, ...end.changes]
+  // 0ft：每一階段做完都把那張副本地圖關了（人不在任何格子地圖上）；做完時把人放回進去之前站的那一格，不然回到街上沒有格子、出口與任務都動不了
+  const back = backCell(state, run)
+  if (back) changes.push({ op: 'map.at', to: back })
   return attachActivityEnd(draft(state, 'commission.finish', 'done', `「${run.def.name ?? run.def.id}」做完了。`, changes, { narration: { results: [...settled.lines, ...end.lines] } }), end)
 }

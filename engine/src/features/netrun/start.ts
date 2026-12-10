@@ -578,14 +578,16 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   const sinkRule = sinkRuleOf(firstRegion)
   // 這一趟開不開追蹤度的量表：這一區是 trace、而且這一趟有追蹤度
   const hasTrace = firstRegion.pressure === 'trace' && traced
-  // 事件從街上開進固定子網：記出發的那一格，走完回到它（B074；dev/adr/0022 F7）。只認導演開的、出發時站在一般格子地圖上的
-  const fromAt = origin.by === 'director' ? state.maps.at : null
+  // 從街上（或店裡）開進網內：記出發的那一格，走完回到它（B074；dev/adr/0022 F7；0ft）。出發時站在一般格子地圖上的才記。
+  // 以前只有導演開的固定子網記，簾後館、迷宮這些館開的一趟走完人就不在任何格子地圖上（回到街上沒有格子、動不了）。
+  // 委託的內海面不記：它的出發點由委託自己收（Run.back、階段之間本來就沒有格子）
+  const fromAt = origin.by === 'commission' ? null : state.maps.at
   const fromInst = fromAt ? state.maps.instances[fromAt.map] : undefined
   const from = fromAt && fromInst && !NET_MAP_KINDS.includes(String(instanceDef(k, fromInst).kind)) ? { map: fromAt.map, sheet: fromAt.sheet, x: fromAt.x, y: fromAt.y } : undefined
   const run: NetRun = {
     id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), ...(plan0 ? { fixed: plan0.nm.id } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
-    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [], ...(from && plan0 ? { from } : {}),
+    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [], ...(from ? { from } : {}),
   }
   // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
   const sink = sinkRule ? entering(k, state, run, firstRegion, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null

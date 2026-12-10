@@ -33,6 +33,7 @@ import {
   blockEntry, blockProblems, closedReason, districtEntry, districtProblems, exitsOf, facilitiesOf, facilityHours, facilityOpen, facilityTypeProblems, hoursText, isNetDistrict, markerOf, sheetOfBlock,
   stepMinutes, worldBlockAt, worldOf, worldProblems,
 } from './model'
+import { repairStreetPosition } from './repair'
 import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
 
 export { arrive, arriveReason, blockTrigger, enterRuleReason, planArrive } from './arrive'
@@ -496,6 +497,9 @@ export const worldFeature: Feature = {
     // 打烊請出去（D10；SITES 16.6）：排在導演前面（order -10），這一回合的事做完、事件開出來之前先請出去
     // 這一份是要回到快照的報告（rewind）時不請：狀態馬上要被換掉
     k.hooks.on('turn.end', OWNER, ({ state, report }) => (report.rewind ? undefined : closedOut(k, state)), -10)
+
+    // 讀檔修復（0ft）：人在街區上卻不在任何格子地圖上（舊版委託做完留下的），站回那塊街區的入口
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairStreetPosition(k, state))
   },
 
   ready(k) {

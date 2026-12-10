@@ -858,6 +858,11 @@ export interface Run {
   breathed: boolean
   /** 這一段的地圖實例 */
   map?: string
+  /**
+   * 進副本那一刻人站的格子（0ft）：副本的地圖一張一張開、一張一張關，做完（finish）時把人放回這一格（那份街區或店的實例還在才放），
+   * 不然人會留在「不在任何格子地圖上」，回到街上動不了。進去時不在格子地圖上就沒有這一欄。
+   */
+  back?: { map: string; sheet: string; x: number; y: number }
   /** 這一段開始時的警戒（連動「警戒不漲」要回到它） */
   start_alert?: number
   frozen?: boolean
