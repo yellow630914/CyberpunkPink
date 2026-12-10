@@ -242,7 +242,11 @@ describe('0cr 用資料包開一局：內海不在城裡', () => {
     expect(resolve('ai', true).errors.join()).toMatch(/在內海裡/)
     expect(resolve('player', true).errors.join()).toMatch(/在內海裡/)
     expect(resolve('builtin').errors.join()).toMatch(/在內海裡/)
-    expect(resolve('builtin', true).errors).toEqual([])
+    // 0ds：潛入的去處寫了 net: true 之後，鯨落自己的進入條件（只有自己的甲板）也在 move 驗：要有一趟用自己的甲板的潛入
+    expect(resolve('builtin', true).errors.join()).toMatch(/甲板/)
+    const diving = clone(g.state)
+    g.k.changes.applyAll(diving, [diveChange({ since: 0, body: { location: clone(g.state.location) }, access: { type: 'pod_shop', safe: 1, name: '潛艙店' }, deck: 'own' })])
+    expect(g.k.effects.resolve([{ kind: 'move', block: WHALEFALL, at: 'E1', net: true }], effectCtx(g.k, diving, { source: 'builtin' })).errors).toEqual([])
     // 現實的街區照舊（net 寫了也沒關係）
     const real = list('district').find((d) => d.net !== true)!.blocks[0] as string
     expect(g.k.effects.resolve([{ kind: 'move', block: real }], effectCtx(g.k, g.state, { source: 'ai' })).errors).toEqual([])

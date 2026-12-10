@@ -23,7 +23,7 @@ import { ContentError, NET_TAG, gridHere, isNetMapKind, formatAmount } from '../
 import type { NetSiteEntry } from './model'
 import { ACT, BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, OWNER, SITE_KIND, accessName, diveDefProblems, netSiteProblems, readDive } from './model'
 import { diveOptions } from './options'
-import { afterReport, enter, enterBlock, exitBlock, onEnd } from './ops'
+import { afterReport, enter, enterBlock, enterBlockReason, exitBlock, onEnd } from './ops'
 
 export { diveOptions, hasBridge, burning, ownsDeck, homeAccess, HOME_ACCESS_SAFE } from './options'
 export type { DiveHere, DiveOptions } from './options'
@@ -87,6 +87,10 @@ export const diveFeature: Feature = {
       const d = readDive(state)
       return d ? { place: { rank: 10, name: '內海', what: `網路空間：主角潛入中，意識在網內，身體躺在現實的${accessName(d)}` } } : undefined
     })
+
+    // 走進網內的街區的條件（掛點 world.enter_block，world 宣告；0ds）：net_site 的 need（鯨落只有自己的甲板進得去）。不 import world：照名字掛
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook('world.enter_block', OWNER, (({ state, block }: { state: GameState; block: string }) => enterBlockReason(k, state, block) ?? undefined) as never)
 
     // 站在帶 dive 的設施上列「潛入」；潛入中站在身體躺的那一格列「登出」
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {

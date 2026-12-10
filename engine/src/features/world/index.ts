@@ -21,7 +21,7 @@
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
 import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, inFacilityRoom, isSafeInt } from '../../core'
-import { arrive, blockTrigger, planArrive } from './arrive'
+import { arrive, blockTrigger, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
 import type { BlockEntry, DistrictEntry, FacilityDef, FacilityTypeEntry } from './model'
@@ -32,7 +32,7 @@ import {
 } from './model'
 import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
 
-export { arrive, blockTrigger, planArrive } from './arrive'
+export { arrive, arriveReason, blockTrigger, enterRuleReason, planArrive } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
 export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, isNetDistrict, stepMinutes, worldOf, worldProblems } from './model'
 export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
@@ -386,6 +386,9 @@ export const worldFeature: Feature = {
         // 網內的區的街區（0cr；dev/adr/0092）：只有內建的來源、又寫了 net: true 的 move 放得進去（潛入的去處 dive.go）；
         // AI 生成與玩家要求的 move、沒寫 net 的內建移動（開車、計程車、事件）都走不進內海
         if (isNetDistrict(ctx.content.get<DistrictEntry>(DISTRICT_KIND, b.district)) && !(ctx.source === 'builtin' && raw.net === true)) return [`${b.name}在內海裡，要從潛入的去處進去`]
+        // 這塊街區自己的進入條件（0ds；掛點 world.enter_block：例，鯨落只有自己的甲板進得去）：潛入的去處寫了 net: true 也一樣要驗
+        const enterWhy = ctx.state ? enterRuleReason(k, ctx.state, b.id) : null
+        if (enterWhy) return [enterWhy]
         if (raw.at === undefined) return []
         if (!isText(raw.at)) return ['at 要是標記的 id']
         const sheet = sheetOfBlock(ctx, b)?.sheet
