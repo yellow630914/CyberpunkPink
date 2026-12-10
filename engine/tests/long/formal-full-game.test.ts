@@ -38,6 +38,7 @@ import { gridHere } from '../../src/core/grid/walk'
 import { unlock, unlockBlock } from '../../src/features/explore'
 import { acceptIntro, introView } from '../../src/features/quest'
 import { acceptLoss, concede, lostChoices, opinionView } from '../../src/features/opinion'
+import { capture as captureCell, neighbors, OPINION_CELLS, opinionRules, readWar, settle as settleWar, standingFaction } from '../../src/features/opinion'
 import type { Report } from '../../src/core/types'
 import { pcOriginMarks } from '../../src/features/creation/origin'
 import { currentMapKind } from '../../src/features/quest/run'
@@ -53,6 +54,12 @@ const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/p
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
 const ATTRS = ['body', 'reflex', 'intellect', 'charm', 'resolve', 'tech'] as const
 const SOFT = '軟斷點'
+/**
+ * 輿論面委託的戰役，哪一邊：預設 lose（照常認輸，sakura 那一路）；SMOKE_OPINION_SIDE=win 時 sakura 這一路贏（標繞過：格子搶光、聲量拉滿）。
+ * 只有 sakura 的路線打得到輿論面（其他出身的輿論委託走不到，會略過）。兩邊各跑一次。
+ */
+const OPINION_SIDE = process.env.SMOKE_OPINION_SIDE === 'win' ? 'win' : 'lose'
+const WIN_OPINION_ORIGIN = OPINION_SIDE === 'win' ? 'sakura' : '（不贏）'
 const C = FORMAL.content as Record<string, Record<string, unknown>[]>
 
 type Row = { origin: string; route: string[]; breakpoint: string | null; notes: string[] }
@@ -185,7 +192,7 @@ function takeDefeat(g: Game, notes: string[]): void {
  * 玩一階段（強攻一路打到底），和 playStage 同一條路，只是每一步之前把眼前的事先走完
  * （playStage 的中途事件會擋住下一步：「眼前有一件事要先回應」）。
  */
-async function playStageSafe(g: Game, notes: string[], trim: number | null = null, prefer = 'meat'): Promise<Report[]> {
+async function playStageSafe(g: Game, notes: string[], trim: number | null = null, prefer = 'meat', winOpinion = false): Promise<Report[]> {
   const out: Report[] = []
   const cp = () => clearPending(g, notes)
   // 繞過（標明）：守備砍成 trim 個（B119 遭遇縮減 FIX-scale 回來後拿掉）
@@ -201,6 +208,10 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
   const settle = async (): Promise<boolean> => {
     // 輿論戰（輿論面）：沒有打牌的腳本，照玩家的做法認輸，三選一選「接受結果」（繞過的不算，這一步是正常的收場）
     if (opinionView(g.k, g.state).active) {
+      if (winOpinion) {
+        out.push(...winOpinionBypass(g, notes))
+        return true
+      }
       out.push(...g.commit(concede(g.k, g.state)))
       notes.push('輿論戰：認輸（腳本還不會打牌）')
       // 決定性的一場沒贏：三選一（接受結果）；沒有三選一就不用選
@@ -251,6 +262,50 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
     if (exit) { out.push(...walkOrOpen(g, exit, notes)); cp() }
     if (!(await settle())) return out
   }
+  return out
+}
+
+/**
+ * 輿論戰贏的繞過（標明）：對手的格子只留一格（挑一格跟我方相鄰的），其餘搶成我方；聲量拉到上限；再照常搶那一格，
+ * 對手沒有格子了 → 戰役以 wipe 結束（我方贏）→ 照常結算（settle）。回傳這一段的報告。
+ */
+function winOpinionBypass(g: Game, notes: string[]): Report[] {
+  const out: Report[] = []
+  const w = readWar(g.state)
+  if (!w) throw new Error('輿論戰的繞過：找不到進行中的戰役')
+  const foe = OPINION_CELLS.filter((c) => w.cells[c].owner === 'foe')
+  const last = foe.find((c) => neighbors(c).some((n) => w.cells[n].owner === 'you')) ?? foe[0]
+  if (!last) throw new Error('輿論戰的繞過：對手沒有格子可搶')
+  for (const c of foe) if (c !== last) w.cells[c] = { owner: 'you' }
+  if (!neighbors(last).some((n) => w.cells[n].owner === 'you')) {
+    const n0 = neighbors(last)[0]
+    if (n0) w.cells[n0] = { owner: 'you' }
+  }
+  const faction = standingFaction(w)
+  const foeFaction = w.foe.faction
+  const snap = () => ({
+    standing: faction ? meterOf(g.k, g.state, 'standing', faction) : null,
+    hostility: foeFaction ? meterOf(g.k, g.state, 'hostility', foeFaction) : null,
+    subs: meterOf(g.k, g.state, 'subs'),
+    credibility: meterOf(g.k, g.state, 'credibility'),
+    popularity: g.state.pc ? meterOf(g.k, g.state, 'popularity', g.state.pc) : null,
+    flags: new Set(Object.keys(g.state.flags ?? {})),
+  })
+  const before = snap()
+  w.voice.you = opinionRules(g.k).voice_max
+  notes.push(`繞過：輿論戰對手只剩「${last}」一格，聲量拉到上限 ${w.voice.you}，照常搶下它`)
+  const cap = g.commit(captureCell(g.k, g.state, { cell: last }))
+  out.push(...cap)
+  notes.push(`搶下最後一格的回報：${cap.map((r) => `${r.action}：${r.outcome.summary}`).join('｜').slice(0, 300)}`)
+  const st = g.commit(settleWar(g.k, g.state))
+  out.push(...st)
+  notes.push(`結算（opinion.settle）回報：${st.map((r) => `${r.action}：${r.outcome.summary}`).join('｜').slice(0, 400)}`)
+  if (opinionView(g.k, g.state).active) throw new Error('結算之後輿論戰還沒結束')
+  // 狀態變化（贏的一邊）：聲望（standing，對主角的勢力）、敵對值（對手勢力）、訂閱、公信力、人氣、新旗標
+  const after = snap()
+  const d = (a: number | null, b: number | null) => (a === null || b === null ? '（無此量表）' : `${a} → ${b}（${b - a >= 0 ? '+' : ''}${b - a}）`)
+  const newFlags = [...after.flags].filter((f) => !before.flags.has(f))
+  notes.push(`勝的一邊狀態變化：聲望[${faction ?? '無'}] ${d(before.standing, after.standing)}；敵對值[${foeFaction ?? '無'}] ${d(before.hostility, after.hostility)}；訂閱 ${d(before.subs, after.subs)}；公信力 ${d(before.credibility, after.credibility)}；人氣 ${d(before.popularity, after.popularity)}；新旗標 ${newFlags.join('、') || '無'}`)
   return out
 }
 
@@ -482,7 +537,8 @@ function clearPending(g: Game, notes: string[]): number {
     // 照第一個選得了的選項走（0dq 已修：事件把人搬走後，要地的活動會收掉；碼頭的起風不再繞過）
     const o = ev.options.find((x) => !x.locked)
     if (!o) throw new Error(`事件 ${ev.event} 沒有選得了的選項`)
-    g.commit(chooseOption(g.k, g.state, o.id))
+    const rs = g.commit(chooseOption(g.k, g.state, o.id))
+    notes.push(`事件 ${ev.event} 選「${o.text}」→ ${rs.map((x) => x.outcome.summary).join('｜').slice(0, 300)}`)
     n++
   }
   if (n) notes.push(`先回應了 ${n} 件眼前的事`)
@@ -500,6 +556,12 @@ function rideStops(g: Game, line: string, dest: string, notes: string[]): void {
     const b = g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest, ...(dir ? { dir } : {}) }))
     notes.push(`上車（board）第 ${attempt} 次回報：${sum(b).slice(0, 120)}`)
     clear()
+    // 閘門掃到違禁物（泵動霰彈槍等）：掃橋沒過（passed: false，東西被沒收、車資不扣），人還在站上，沒有開始這一趟；東西沒了，下一次刷卡就能過
+    if (!transitOf(g.state).trip) {
+      if (!stationHere(g.k, g.state)) throw new Error(`上車後沒有開始這一趟，人也不在站上：${notes.slice(-1)[0]}`)
+      notes.push(`閘門這一次沒過（掃橋沒過，車資沒扣），還在站上，重新刷卡（第 ${attempt} 次）`)
+      continue
+    }
     const w = g.commit(wait(g.k, g.state))
     notes.push(`等車（wait）回報：${sum(w).slice(0, 120)}`)
     clear()
@@ -794,7 +856,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const rs: Report[] = []
           for (let i = 0; i < 4 && jobOf(g.state, jid)?.status === 'active'; i++) {
             try {
-              rs.push(...(await playStageSafe(g, notes, null, 'opinion')))
+              rs.push(...(await playStageSafe(g, notes, null, 'opinion', origin === WIN_OPINION_ORIGIN)))
             } catch (e) {
               notes.push(`輿論面的步驟丟錯：${(e as Error).message}；撤退收掉副本`)
               await closeRun(g, notes)
