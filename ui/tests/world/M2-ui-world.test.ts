@@ -450,7 +450,7 @@ describe('城市地圖與計程車', () => {
     const view = cityMapView(e.world.graph(), (k, id) => e.world.entry<Record<string, unknown>>(k, id))
     expect(view.map(d => [d.id, d.blocks.map(b => b.id)])).toEqual([['d_a', ['b_a']], ['d_b', ['b_b', 'b_c']]])
     expect(view[0]).toMatchObject({ x: 300, y: 400, security: '店家自己顧', price: 1 })
-    expect(view[1]).toMatchObject({ x: 800, y: 500, price: 2 })
+    expect(view[1]).toMatchObject({ x: null, y: null, price: 2 })
     const o = oracle(e)
     expect(e.world.graph()).toEqual(cityGraph(o.k))
     expect(e.world.view().district?.id).toBe('d_a')

@@ -78,7 +78,8 @@ async function callTaxi(key: string) {
             <p v-if="active && quote" class="t-fine" data-drive-car>開{{ active.name }}，不付錢・出發與抵達各擲一次事件</p>
           </div>
         </template>
-        <p v-else class="empty-note mt">點地圖上的區，再點一個街區。</p>
+        <p v-else class="empty-note mt">點地圖上的區（或地圖下面的區按鈕），再點一個街區。</p>
+        <p class="t-fine mt" data-walk-note>想走路過去：關掉地圖，在街區圖上走到出口那一格，就是隔壁的街區；城市地圖沒有「走過去」（城是連續的，沒有選單式的旅行）。</p>
       </aside>
     </div>
   </Dialog>

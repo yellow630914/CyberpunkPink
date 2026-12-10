@@ -14,6 +14,7 @@ const emit = defineEmits<{ (e: 'go', d: string, block: string): void }>()
 const picked = ref<string | null>(props.pickedDistrict ?? props.current ?? props.districts[0]?.id ?? null)
 watch(() => props.districts.length, () => { if (!picked.value) picked.value = props.current ?? props.districts[0]?.id ?? null })
 const pickedDistrict = computed(() => props.districts.find(d => d.id === picked.value) ?? null)
+const placed = computed(() => props.districts.filter(d => d.x !== null && d.y !== null))
 const base = import.meta.env.BASE_URL
 </script>
 
@@ -21,9 +22,13 @@ const base = import.meta.env.BASE_URL
   <div class="city">
     <div class="mapbox">
       <img :src="base + 'city-map.svg'" alt="緋夜城的地圖" draggable="false">
-      <button v-for="d in districts" :key="d.id" type="button" class="spot" :class="{ on: d.id === picked, here: d.id === current }" :style="{ left: (d.x / 1600) * 100 + '%', top: (d.y / 1000) * 100 + '%' }" :aria-label="d.name" @click="picked = d.id">
+      <button v-for="d in placed" :key="d.id" type="button" class="spot" data-spot :title="d.name" :class="{ on: d.id === picked, here: d.id === current }" :style="{ left: ((d.x ?? 0) / 1600) * 100 + '%', top: ((d.y ?? 0) / 1000) * 100 + '%' }" :aria-label="d.name" @click="picked = d.id">
         <span>{{ d.id === current ? '你' : '' }}</span>
       </button>
+    </div>
+    <!-- 每一區一顆按鈕：地圖上的熱點位置是資料的（map_x、map_y），沒寫位置的區沒有熱點，這一排保證每一區都選得到、手機上也好點 -->
+    <div class="dists" role="group" aria-label="區">
+      <button v-for="d in districts" :key="d.id" type="button" class="dbtn" data-district :data-id="d.id" :class="{ on: d.id === picked, here: d.id === current }" :aria-pressed="d.id === picked" @click="picked = d.id">{{ d.name }}<template v-if="d.id === current">（你在這）</template></button>
     </div>
     <div v-if="pickedDistrict" class="blocks">
       <div class="dh">
@@ -48,6 +53,11 @@ const base = import.meta.env.BASE_URL
 .spot span { font: 900 var(--fs-tiny) var(--font); color: var(--on-a); }
 .spot.on { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 35%, transparent); }
 .spot.here { background: var(--a); }
+.dists { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.dbtn { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; min-height: 36px; }
+.dbtn:hover { background: var(--bg-3); }
+.dbtn.here { box-shadow: inset 0 0 0 2px var(--a); }
+.dbtn.on { background: var(--a); color: var(--on-a); }
 .blocks { margin-top: var(--space-3); }
 .dh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }

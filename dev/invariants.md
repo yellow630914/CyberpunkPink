@@ -4454,3 +4454,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2979 | 標題的「繼續」讀的是上次在玩的那一局（最近一局），不是存檔時間最新的格子；有主角的局每個動作之後最晚 800 ms 內、離開頁面時立刻寫進最近一局；沒有主角時不寫。 | 測試 session 瀏覽器 F3；Elondia `stores/game.ts` 的 resume | ui/src/stores/saves.test.ts |
 | 2980 | 報告給玩家的結果句與給 AI 的結果（`summary`、`timeline`、`narration.results`）裡，主角是「你」：不出現主角自己的名字，也不把主角稱成「主角」；夥伴與別人照名字寫。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
 | 2981 | 正式世界的區、街區、設施與住處的名字，與街區的 look，不帶「主角」二字（地點名在地點列、日誌標頭與給 AI 的場景層裡都會原樣出現）。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
+| 2982 | 城市地圖上每一區都選得到：地圖有熱點的區用資料的位置，沒有位置的區不畫熱點、不疊在同一點，區按鈕保證每區一顆。畫面不編座標。 | 測試 session 瀏覽器 | ui/tests/world/0fe-city-map.test.ts |
