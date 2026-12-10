@@ -92,6 +92,7 @@
 - 中途存讀：每一條 M4 主幹在檢查點呼叫 `roundTrip`（存檔、讀檔、狀態雜湊讀前讀後一樣），再把整條主幹跑兩遍（一遍有檢查點、一遍沒有）比最後的 `stateHash`；身體、成人場景、契約（契約人）、簾後館（一趟與落幕）、市集與工藝（訂做、報酬零件）各一組。
 
 - M5-core-ai 加的：背景的文字槽（`Game.fillTexts`、報告的 `texts` 代辦）寫回去的那份報告是 `kind: 'system'`、`action: 'text.fill'`，不進回退步數、不推進亂數：重播比對狀態位置與雜湊時，`text.fill` 照 `system` 類的報告處理（固定檔的 `expect.paths` 不含報告數，所以多一份不讓它紅）；重播時 AI 是假的服務商的固定劇本，背景的填字用 `await game.textsIdle()` 等它做完再比。
+- 0eb 改的（dev/adr/0104）：`Game.textsIdle()` 與 `Game.textIdle()` 是同一件事，等**所有**寫正文的工作落定：文字槽、任務鏈套用之後寫正文那一段（含潤色、`rewriteText`／`retryStep('text')` 的整段重跑）、開場白的錨、照報告重寫、`moreText`（續寫、重寫）。寫失敗、被拒、逾時、被停掉都算落定。回來時沒有一則是 `writing`（判定中先留著的是 `done`，判定結束才寫回）。新的寫正文路徑要把那一份工作登記在 Game 的 `textWork`（`shell/work.ts` 的 `WorkSet.track`；在 Game 外面跑的用 hook 交進來，例：`ChainEnv.textJob`），idle 才等得到；驗收照 `tests/shell/0eb-texts-idle.test.ts` 的寫法（`hold` 停住，放行之前 idle 不能回來）。
 
 - M6-smoke 加的：`setup.named` 多 `m6_<情境>`（`makeM6Named`，`M6_SETUPS` 的九個）與輸入 `{ "type": "m6", "do": "<步驟名>", …參數 }`（步驟表 `M6_STEPS` ＝ `M5_STEPS` 加 `mech_fight`、`mech_start`、`battle_rounds { to }`、`battle_finish`、`quest_talk`、`quest_open { node, at? }`、`quest_act { option? }`、`quest_leave`、`hebo_here`、`deep_sea`、`deep_layer`、`deep_choose { use }`、`colony_of { axis }`；`doStep6`）。固定檔 `m6-mech-duel.json`（前五輪、戰鬥中存讀）、`m6-quest-demo.json`（走到結局、過到第 8 天）、`m6-deep-two.json`（第一層、存讀）。重播每份的時限是 10 秒（跑兩次）：整場機甲對決（約 13 秒）與整個海域（約 6 秒）放不進去，固定檔只錄前段，整段在冒煙。
 - M6-smoke 重錄：`m5-media.json`、`m5-opinion.json`、`m5-commission.json` 的期望（M6-fix-carry 把 `ext.media` 的 `cams` 改名 `placed`，行為變更，不是 bug；其餘不變）。

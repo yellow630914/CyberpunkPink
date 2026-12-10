@@ -4421,3 +4421,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2946 | **AI 與玩家要的 `move` 寫的是唯一一塊街區的名字時換成 id 再驗**；重名、前後空白、全形半形不同的照舊是不認得的 id（退回重試）；內建的來源與只驗格式時不換 | 測試 session 0ds 重驗 M1；ADR 0103 | engine/tests/features/0ec-move-block-names.test.ts、engine/tests/shell/0ec-free-move-names.test.ts |
 | 2947 | **AI 與玩家要的 `move` 照走路的規矩**：封住的橋、進行中的活動不放行世界的移動都去不了（自由行動換成一行「沒去成」）；前往現在站的這一塊整筆拿掉；內建的不受影響 | 測試 session 0ds 重驗 M1；ADR 0103 | engine/tests/features/0ec-move-block-names.test.ts、engine/tests/shell/0ec-free-move-names.test.ts |
 | 2948 | **任務點與選項的字把主角代號（`$pc.fixer_npc` 等）換成名字**：視窗、寫正文的 `<story>`、`next`、結果那一句、報告都不出現代號；轉換器放行 `$pc.fixer_npc`；第一週 ④ 的字帶中間人的名字 | 測試 session N5；使用者裁決 A＋C | engine/tests/features/0e2-quest-text-names.test.ts、tools/import/tests/test_0e2.py |
+| 2949 | **`Game.textsIdle()` 回來時，沒有一則正文是 writing**：任務鏈套用之後寫正文那一段（含潤色）、`rewriteText`（整段重跑與照報告寫）、開場白的錨、`moreText`（續寫、重寫；呼叫的人沒等也一樣）、文字槽都已經落定 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2950 | **寫失敗、被拒、逾時、被停掉（`stopText`、`stopAllText`）、`moreText` 丟錯都讓 `textsIdle` 回來**；沒有在寫時馬上回來 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2951 | **`Game.textIdle()` 與 `Game.textsIdle()` 等的是同一件事** | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |
+| 2952 | **登記處（`WorkSet`）等登記的工作與接上的來源全部落定**（失敗的也算），等的時候新登記的也等；`track` 回傳原本那一個 Promise；寫壞的來源不卡死 | 測試 session T1；ADR 0104 | engine/tests/shell/0eb-texts-idle.test.ts |

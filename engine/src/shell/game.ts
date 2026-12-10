@@ -89,6 +89,7 @@ import { registerBuiltinVars } from './ai/vars'
 import type { SaveMeta } from './save'
 import { SAVE_VERSION, packSave, saveMeta, snapshotText, unpackSave } from './save'
 import { UndoStack } from './undo'
+import { WorkSet } from './work'
 import type { LoadReport } from './packs'
 import { compareSavePacks, loadWorld, packWarnings } from './packs'
 import type { PackRef } from '../core/types'
@@ -422,6 +423,12 @@ export class Game {
   private runGen = new WeakMap<ChainRun, number>()
   /** 正在續寫、重寫（moreText 等 AI 中）的報告：這段期間不封存 */
   private moreBusy = new Set<string>()
+  /**
+   * 寫正文的工作的登記處（0eb；dev/adr/0104；shell/work.ts）：每一條寫正文的路開始時把自己那一份工作登記在這裡，textsIdle 等到全部落定。
+   * 任務鏈寫正文那一段（ChainEnv.textJob）、照輸入寫一段新的（開場白、照報告重寫：writeFromInput）、續寫與重寫（moreText）登記工作；文字槽的背景執行接成來源（watch）。
+   * 以後新加的寫正文路徑照同一個方式登記（track 那一份工作的 Promise），textsIdle 就會等到它。
+   */
+  private readonly textWork = new WorkSet()
   /** 完整保留最近幾則日誌（ES；GAME_DESIGN 第 9 節「日誌的封存」）：玩家的設定，跟著瀏覽器、不進存檔（setLogKeep） */
   private _logKeep = LOG_KEEP_DEFAULT
   /** 判定卡上每一種成功程度大概會怎樣（同一顆骰子算一次；換一條鏈清掉） */
@@ -487,6 +494,8 @@ export class Game {
       textBegin: (run, phase) => this.textBegin(run, phase),
       textEnd: (run, end, phase) => this.textEnd(run, end, phase),
       textSpent: (run, usage) => this.textSpent(run, usage),
+      // 0eb：寫正文那一段這一輪的工作登記給 textsIdle
+      textJob: (_run, job) => { this.textWork.track(job) },
     }
     const fillHost = {
       get k() { return game.k },
@@ -508,6 +517,8 @@ export class Game {
     }
     this.textFiller = new TextFiller(fillHost)
     this.formFiller = new FormFiller(fillHost)
+    // 0eb：文字槽的背景執行自己記著在跑的，接成 textsIdle 的來源
+    this.textWork.watch(this.textFiller)
     this.images = new GameImages({
       get k() { return game.k },
       get state() { return game.state },
@@ -1229,9 +1240,13 @@ export class Game {
     return this.textFiller.idle()
   }
 
-  /** 背景的文字槽任務都結束了（測試與要等字的畫面用）。永遠不丟錯。 */
+  /**
+   * 背景寫正文的工作都結束了（測試與要等字的畫面用；0eb）：文字槽、任務鏈套用之後寫正文那一段（含潤色、重寫的整段重跑）、開場白、照報告重寫、續寫與重寫（moreText）。
+   * 回來時每一條都不是 writing 了：寫好的寫回報告（判定中先留著的除外，那時是 done）、沒寫成的留在即時正文（failed、cancelled）。
+   * 寫失敗、被拒、逾時、被停掉都算結束；等的時候新開始的也等。永遠不丟錯。登記的辦法見 textWork（shell/work.ts）。
+   */
   textsIdle(): Promise<void> {
-    return this.textFiller.idle()
+    return this.textWork.idle()
   }
 
   /**
@@ -1289,7 +1304,13 @@ export class Game {
    * AI 關著、寫正文被關掉、沒有服務商：skipped，不發請求。最新一條鏈還在跑、被活動擋住（commit:text.fill）、沒有這份報告：refused。
    * 回來時那一份不在了或正文已經被換過（又續寫了一次、回退了）：stale，什麼都不寫。
    */
-  async moreText(reportId: string, o: { mode: MoreTextMode; direction?: string }): Promise<MoreTextResult> {
+  moreText(reportId: string, o: { mode: MoreTextMode; direction?: string }): Promise<MoreTextResult> {
+    // 0eb：這一次的工作登記給 textsIdle（從開始到寫回或不寫）
+    return this.textWork.track(this.moreTextNow(reportId, o))
+  }
+
+  /** moreText 的本體。 */
+  private async moreTextNow(reportId: string, o: { mode: MoreTextMode; direction?: string }): Promise<MoreTextResult> {
     const refuse = (reason: string): MoreTextResult => ({ status: 'refused', reason })
     if (o?.mode !== 'continue' && o?.mode !== 'rewrite') throw new Error('moreText 的模式只有 continue、rewrite')
     const report = this.state.reports.find((r) => r.id === reportId && !r.retracted)
@@ -1436,13 +1457,12 @@ export class Game {
     return () => { this.liveListeners = this.liveListeners.filter((x) => x !== fn) }
   }
 
-  /** 背景寫的正文都結束了（寫好、失敗、被停掉；測試與要等字的畫面用）。判定中先留著的不算。永遠不丟錯。 */
-  async textIdle(): Promise<void> {
-    for (let i = 0; i < 64; i++) {
-      const writing = [...this.live.values()].filter((e) => e.view.status === 'writing')
-      if (writing.length === 0) return
-      await Promise.allSettled(writing.map((e) => (e.run ? e.run.textDone : e.done)))
-    }
+  /**
+   * 背景寫的正文都結束了（寫好、失敗、被停掉；測試與要等字的畫面用）。判定中先留著的不算（那時是 done）。永遠不丟錯。
+   * 和 textsIdle 是同一件事（0eb：兩個名字以前等的不一樣——這個只等日誌那幾條、散文槽沒等到，textsIdle 只等文字槽——現在都等全部寫正文的工作）。
+   */
+  textIdle(): Promise<void> {
+    return this.textsIdle()
   }
 
   /**
@@ -1642,6 +1662,8 @@ export class Game {
       }
       this.emitLive()
     })().catch(() => undefined)
+    // 0eb：這一份工作登記給 textsIdle
+    this.textWork.track(entry.done)
     this.emitLive()
   }
 
