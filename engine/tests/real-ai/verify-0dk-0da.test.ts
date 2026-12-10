@@ -8,7 +8,7 @@ import type { Game } from '../../src'
 import { QUEST_ACTIVITY, actNode, leaveNode, placeOfState, questMarkers, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { gridHere, toMinutes } from '../../src/core'
-import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
+import { FORMAL, HAS_KEY, Ledger, applyContentOff, leaks, realGame, writeLedger } from './kit'
 import { arrive, enterFacility } from '../../src/features/world'
 import { proseOf } from './flow'
 import { Player, fightOutSafe } from './player'
@@ -33,6 +33,7 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
     const load = async (save: string) => {
       const g = realGame(ledger, { ai: { ai: true, combat_text: true, sceneAi: 'closing' } })
       const err = g.load(readFileSync(SAVES + save, 'utf8'))
+      applyContentOff(g.state as never) // OFF_TAGS=pc_unwilling：避開 E2（ev_ad_drug_spiked_honey 關不掉）
       if (err) throw new Error(`讀不了 ${save}：${err}`)
       const P = new Player(g, ledger)
       await P.clear()
