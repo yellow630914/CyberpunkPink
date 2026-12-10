@@ -346,7 +346,7 @@ describe('九種行動：現在能不能做與原因', () => {
     expect(o.actions.find((a) => a.id === 'item')!.blocks).toEqual(['你身上沒有在場景裡用得出來的東西。'])
   })
 
-  it('說話要選的部位照戰鬥 picks 的樣子宣告（key、label、kind、required、options 附原因）：精簡版不用選、完整版要選', () => {
+  it('說話要選的部位照戰鬥 picks 的樣子宣告（key、label、kind、required、options 附原因）：精簡版與完整版都不用選（0cp）', () => {
     const g = game()
     begin(g)
     const talkOpt = sceneOptions(g.k, g.state)!.actions.find((a) => a.id === 'talk')!
@@ -357,9 +357,10 @@ describe('九種行動：現在能不能做與原因', () => {
     const full = game()
     begin(full, { ...SETUP, mode: 'full' })
     const f = sceneOptions(full.k, full.state)!.actions.find((a) => a.id === 'talk')!
-    expect(f.picks.every((p) => p.required)).toBe(true)
+    // 說話的部位不用選（0cp，A2）：完整版也一樣，行動列的說話只有一個文字框；沒給由程式挑，給了照給的驗
+    expect(f.picks.every((p) => !p.required)).toBe(true)
     expect(f.blocks).toEqual([]) // 能不能做看的是現在的狀況；選部位是另外的宣告
-    expect(blocked(() => act(full, { kind: 'talk' }))).toBe('要選用你的哪個部位。要選接對方的哪個部位。')
+    expect(() => act(full, { kind: 'talk' })).not.toThrow()
   })
 })
 

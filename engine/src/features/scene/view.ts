@@ -384,13 +384,14 @@ function pairsOf(p: Play, w: string, input: SceneInput, mine: string[], theirs: 
 }
 
 /** 每個部位選項的原因：只要有一個組合接得起來就能選；一個都沒有就列出組合的原因（取第一個）。 */
-function picksOf(p: Play, mine: string[], theirs: string[], pairs: ScenePair[]): ScenePick[] {
+function picksOf(p: Play, mine: string[], theirs: string[], pairs: ScenePair[], optional = false): ScenePick[] {
   const optionOf = (key: 'my_part' | 'their_part', value: string): ScenePickOption => {
     const mine = pairs.filter((x) => x[key] === value)
     const ok = mine.some((x) => x.blocks.length === 0)
     return { value, label: partName(value), blocks: ok ? [] : [...new Set(mine.flatMap((x) => x.blocks).slice(0, 1))] }
   }
-  const required = p.s.mode === 'full'
+  // 說話的部位不用選（optional：A2）；其餘完整版才要玩家選
+  const required = p.s.mode === 'full' && !optional
   return [
     { key: 'my_part', label: '用你的哪個部位', kind: 'choice', required, options: mine.map((m) => optionOf('my_part', m)) },
     { key: 'their_part', label: p.solo ? '接自己的哪個部位' : '接對方的哪個部位', kind: 'choice', required, options: theirs.map((t) => optionOf('their_part', t)) },
@@ -413,10 +414,10 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     const input: SceneInput = aimed({ kind: id })
     return { id, name: ACTION_NAME[id], ap: id === 'stop' ? 0 : costOf(p, input, w), blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: id === 'stop' ? null : p.preview(w, input) }
   }
-  const choice = (raw: SceneInput, id: string, name: string, ap: number, mine: string[], theirs: string[]): ChoiceOption => {
+  const choice = (raw: SceneInput, id: string, name: string, ap: number, mine: string[], theirs: string[], optional = false): ChoiceOption => {
     const input = aimed(raw)
     const pairs = mine.length > 0 ? pairsOf(p, w, input, mine, theirs) : []
-    return { id, name, ap, blocks: p.blocks(w, input, true), picks: mine.length > 0 ? picksOf(p, mine, theirs, pairs) : [], pairs, preview: p.preview(w, input), input }
+    return { id, name, ap, blocks: p.blocks(w, input, true), picks: mine.length > 0 ? picksOf(p, mine, theirs, pairs, optional) : [], pairs, preview: p.preview(w, input), input }
   }
   const talkInput: SceneInput = aimed({ kind: 'talk' })
   const solo = p.solo
@@ -450,8 +451,8 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     const mine = ud.use === 'talk' && !solo ? [...TALK_PARTS] : []
     const theirs = ud.use === 'talk' && !solo ? talkTheirs : []
     const tags = ud.pick === 'their_tag' && !solo ? p.pickTags(at ?? p.autoTarget(w, { kind: 'skill', id })) : []
-    if (tags.length === 0) skills.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, mine, theirs))
-    for (const tag of tags) skills.push(choice({ kind: 'skill', id, tag }, `${id}:${tag}`, `${info.name}（${p.tagName(tag)}）`, info.def.ap, mine, theirs))
+    if (tags.length === 0) skills.push(choice({ kind: 'skill', id }, id, info.name, info.def.ap, mine, theirs, true))
+    for (const tag of tags) skills.push(choice({ kind: 'skill', id, tag }, `${id}:${tag}`, `${info.name}（${p.tagName(tag)}）`, info.def.ap, mine, theirs, true))
   }
   const known = knownSkills(k, state, s.pc)
   const basics: ChoiceOption[] = []
@@ -504,7 +505,7 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     ]
     : []
   const talkAction: ActionOptionRaw = {
-    id: 'talk', name: ACTION_NAME.talk, ap: p.rulesFor(w).cost.talk, blocks: p.blocks(w, talkInput, true), picks: solo ? [] : picksOf(p, [...TALK_PARTS], talkTheirs, talkPairs), pairs: talkPairs,
+    id: 'talk', name: ACTION_NAME.talk, ap: p.rulesFor(w).cost.talk, blocks: p.blocks(w, talkInput, true), picks: solo ? [] : picksOf(p, [...TALK_PARTS], talkTheirs, talkPairs, true), pairs: talkPairs,
     preview: p.preview(w, talkInput),
   }
   const skillAction: ActionOptionRaw = { id: 'skill', name: ACTION_NAME.skill, ap: minAp(skills), blocks: group(skills, '你還沒有學會任何在場景裡用得出來的技能。', reactions.length > 0), picks: [], pairs: [], choices: skills, preview: null }
@@ -533,7 +534,7 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     simple('dominate'), simple('yield'), simple('tease'), simple('restrain'),
     { id: 'skill', name: ACTION_NAME.skill, ap: minAp(skills), blocks: group(skills, '你還沒有學會任何在場景裡用得出來的技能。', reactions.length > 0), picks: [], pairs: [], choices: skills, preview: null },
     {
-      id: 'talk', name: ACTION_NAME.talk, ap: p.rulesFor(w).cost.talk, blocks: p.blocks(w, talkInput, true), picks: picksOf(p, [...TALK_PARTS], talkTheirs, talkPairs), pairs: talkPairs,
+      id: 'talk', name: ACTION_NAME.talk, ap: p.rulesFor(w).cost.talk, blocks: p.blocks(w, talkInput, true), picks: picksOf(p, [...TALK_PARTS], talkTheirs, talkPairs, true), pairs: talkPairs,
       preview: p.preview(w, talkInput),
     },
     { id: 'item', name: ACTION_NAME.item, ap: minAp(items), blocks: group(items, '你身上沒有在場景裡用得出來的東西。'), picks: [], pairs: [], choices: items, preview: null },

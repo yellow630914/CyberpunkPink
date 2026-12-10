@@ -6,7 +6,7 @@ import type { ActorId, Condition, GameState, Kernel, RollPart, SyncGear, SyncRul
 import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear, makeCheck, syncBlocks, syncRuleOf } from '../../core'
 import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
 import {
-  ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, knownAll, knownPositions, knownSkills, normalizeSeats,
+  ACTION_NAME, BASE_PARTS, NO_DIE, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, defaultPosition, filteredOut, knownPositions, knownSkills, switchablePositions, normalizeSeats,
   openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
 } from './model'
 import type { OnceEntry, OnceKind, PerRoundEntry, Resonance } from './night'
@@ -905,9 +905,12 @@ export class Play {
     return given ?? this.autoTarget(w, input)
   }
 
-  /** 換進去這個人數的圈、全圈都會的第一個體位；沒有是 null。 */
+  /**
+   * 換進去這個人數的圈（換圈、叫人、人數變了）時挑的體位：全圈都會的優先，其次主角會的，再其次這個人數的任何一個（defaultPosition）；
+   * 沒有人主動選，所以不看誰會不會；這個人數一個體位都沒有（資料沒寫、被內容篩選關掉）才是 null。
+   */
   positionFor(ids: readonly ActorId[]): PositionEntry | null {
-    return knownAll(this.k, this.state, ids)[0] ?? null
+    return defaultPosition(this.k, this.state, ids, this.s.pc)
   }
 
   /** 還能去的別的圈：有人、加上主角不超過四個人。 */
@@ -922,7 +925,7 @@ export class Play {
     if (!c) return ['沒有這一圈。']
     if (c.people.length === 0) return ['那一圈沒有人了。']
     if (c.people.length + 1 > 4) return [`那一圈已經有 ${c.people.length} 個人，加上你超過四個人。`]
-    if (!this.positionFor([this.s.pc, ...c.people])) return [`你和那一圈的人沒有共同會的 ${c.people.length + 1} 人體位：換不了圈。`]
+    if (!this.positionFor([this.s.pc, ...c.people])) return [`資料裡沒有 ${c.people.length + 1} 人體位（或都被你的內容篩選關掉了）：換不了圈。`]
     return []
   }
 
@@ -933,7 +936,7 @@ export class Play {
     if (!c) return ['別的圈裡沒有這個人。']
     const active = this.activeIds()
     if (active.length + 1 > 4) return ['這一圈已經滿了（一圈最多四個人）。']
-    if (!this.positionFor([...active, who])) return [`這一圈加上${this.name(who)}沒有全圈都會的 ${active.length + 1} 人體位：叫不過來。`]
+    if (!this.positionFor([...active, who])) return [`資料裡沒有 ${active.length + 1} 人體位（或都被你的內容篩選關掉了）：叫不過來。`]
     return []
   }
 
@@ -1031,7 +1034,8 @@ export class Play {
           if (!watchedNow(this.k, this.state, this.s)) out.push('沒有人在聽。')
           break
         }
-        const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, probe, t)
+        // 說話不需要選部位（A2：完整版以前在這裡要玩家選部位，但行動列的說話只有一個文字框）：給了照給的驗，沒給就由程式挑
+        const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, true, t)
         if ('reasons' in r) out.push(...r.reasons)
         break
       }
@@ -1044,12 +1048,14 @@ export class Play {
           break
         }
         const n = this.activeIds().length
-        const known = knownPositions(this.k, this.state, w, n)
         const target = this.k.content.get<PositionEntry>(POSITION_KIND, input.position)
+        // 會不會只管「玩家主動換」（使用者 2026-12-10）：NPC 主動換（含 AI 給的）不看他會不會；玩家被擺成什麼體位也不擋（那不走這裡）
+        const known = this.isPc(w) ? knownPositions(this.k, this.state, w, n) : null
         if (!target) out.push('沒有這個體位。')
         else if (target.people !== n) out.push(`「${target.name}」要 ${target.people} 個人，這一圈現在是 ${n} 個人。`)
         else if (target.id === s.position) out.push('已經是這個體位了。')
-        else if (!known.some((p) => p.id === target.id)) out.push(`${me}還不會「${target.name}」：要先學會開放它的夜課技能。`)
+        else if (known && !known.some((p) => p.id === target.id)) out.push(`${me}還不會「${target.name}」：要先學會開放它的夜課技能。`)
+        else if (filteredOut(this.state, [target.tag, ...(target.tags ?? [])])) out.push(`「${target.name}」被你的內容篩選關掉了。`)
         // 體位的 requires（M7-night-skills，AUD-S9：靠牆只在場所外或公共場所）：看要換的人
         else if (target.requires && !this.holds(target.requires, w)) out.push(target.requires.map((c) => (typeof c.text === 'string' && c.text.trim() ? c.text : '')).filter(Boolean).join('') || `「${target.name}」在這裡換不過去：場所或條件不合。`)
         const decider = this.decider()
@@ -1078,7 +1084,7 @@ export class Play {
         out.push(...this.needBlocks(w, info.def, t !== w ? t : undefined))
         if (input.kind === 'skill') out.push(...this.limitBlocks(w, input.id, info.def.limit))
         if (input.kind === 'skill' && info.def.ud) {
-          out.push(...this.useBlocks(w, t, input, info.name, info.def.ud, probe))
+          out.push(...this.useBlocks(w, t, input, info.name, info.def.ud))
           break
         }
         // 連接技能另外的規則（M7-night-skills，AUD-S7）
@@ -1149,7 +1155,7 @@ export class Play {
   stanceOn(w: ActorId, id: string, t: ActorId = w): boolean { return this.s.seats.find((x) => x.id === t)?.stances?.some((x) => x.id === id && x.by === w) === true }
 
   /** 非連接、非被動的用法現在能不能用（反應不會走到這裡）。 */
-  private useBlocks(w: ActorId, t: ActorId, input: Extract<SceneInput, { kind: 'skill' }>, name: string, ud: NightUseDef, probe: boolean): string[] {
+  private useBlocks(w: ActorId, t: ActorId, input: Extract<SceneInput, { kind: 'skill' }>, name: string, ud: NightUseDef): string[] {
     const out: string[] = []
     switch (ud.use) {
       case 'active':
@@ -1161,7 +1167,8 @@ export class Play {
           if (!watchedNow(this.k, this.state, this.s)) out.push('沒有人在聽。')
           break
         }
-        const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, probe, t)
+        // 說話的技能也一樣：部位不用選（給了照給的驗，沒給由程式挑）
+        const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, true, t)
         if ('reasons' in r) out.push(...r.reasons)
         break
       }
@@ -1566,7 +1573,7 @@ export class Play {
       extra = { degree: check.degree }
     }
     if (!this.solo) {
-      const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, false, t)
+      const r = this.pairFor(w, { mine: [...TALK_PARTS], theirs: this.partsOf(t), tag: null }, input.pick, true, t)
       if (!('reasons' in r) && !this.ended && this.inCircle(t) && this.inCircle(w)) this.addLink(w, t, 'talk', 'talk', '說話', r, { my_load: 0, their_load: 0, fit: 0 })
     }
     // 主角說話的原文（FIX-scene-said）：收進那一句與那一拍（said），也是這一步報告的 input；對方說話不收
@@ -1656,15 +1663,14 @@ export class Play {
   // ---- 多人：失神退出、人數變了自動換體位、換圈、叫人 ----
 
   /**
-   * 人數變了、現在的體位對不上時自動換到一個對得上的（不花行動點、連接重置）：全圈都會的優先，其次決定的人會的，再其次任何一個這個人數的。
+   * 人數變了、現在的體位對不上時自動換到一個對得上的（不花行動點、連接重置）：照 defaultPosition（全圈都會的優先，其次主角會的，再其次任何一個這個人數的；不看誰會不會）。
    * 這一圈只剩一個人（主角）時什麼都不做。
    */
   reposition(): void {
     const ids = this.activeIds()
     if (ids.length < 2) return
-    const n = ids.length
     const w = this.decider()
-    const next = this.positionFor(ids) ?? knownPositions(this.k, this.state, w, n)[0] ?? this.k.content.list<PositionEntry>(POSITION_KIND).find((x) => x.people === n)
+    const next = this.positionFor(ids)
     this.s.links = []
     if (next) this.enter(next, w)
     else this.s.roles = {}
@@ -1890,7 +1896,7 @@ export class Play {
     if (this.decider() === w && this.seat(w).ap >= costOf(this, { kind: 'switch', position: s.position }, w)) {
       const now = this.posScore(w, this.pos, s.roles[w] ?? '')
       let best: { id: string; score: number } | null = null
-      for (const p of knownPositions(this.k, this.state, w, this.activeIds().length)) {
+      for (const p of switchablePositions(this.k, this.state, w, this.activeIds().length, this.isPc(w))) {
         if (p.id === s.position) continue
         const sc = this.posScore(w, p, this.assignRoles(p, w)[w] ?? '')
         if (sc > now + 1e-9 && (!best || sc > best.score + 1e-9) && ok({ kind: 'switch', position: p.id })) best = { id: p.id, score: sc }
@@ -1952,7 +1958,7 @@ export class Play {
   }
 
   /**
-   * 外面（scene_turn 的 AI）給這個人的一串行動：照順序一個一個驗（行動點夠、有主動權才能切換體位、部位空著或照連接的規則中斷、標籤技能要有標籤、體位要會、needs），
+   * 外面（scene_turn 的 AI）給這個人的一串行動：照順序一個一個驗（行動點夠、有主動權才能切換體位、部位空著或照連接的規則中斷、標籤技能要有標籤、玩家的體位要會（NPC 不看，0cp）、needs），
    * 合規的就做；第一個不合規的連同後面的全部丟掉（不能是 stop）。回傳做了幾個、丟了幾個與第一個不合規的原因。
    */
   performMoves(w: ActorId, moves: readonly unknown[]): { done: number; dropped: number; reason: string | null } {

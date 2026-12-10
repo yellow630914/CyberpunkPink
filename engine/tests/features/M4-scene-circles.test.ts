@@ -170,7 +170,7 @@ describe('開場：三人一圈、分圈', () => {
   it('沒有三人體位的資料時開不起來並有原因；有三人體位但不是每個人都會也一樣', () => {
     const g = game({ positions: ['pos_face', 'pos_behind'] })
     const why = startProblems(g.k, g.state, setup(['npc_ann', 'npc_bo'])).problems.join('')
-    expect(why).toMatch(/沒有這 3 個人都會的 3 人體位/)
+    expect(why).toMatch(/資料裡沒有 3 人體位/)
     expect(() => begin(g, setup(['npc_ann', 'npc_bo']))).toThrow(/3 人體位/)
     // 三人的體位要靠技能開放，沒有人會
     const h = game()
@@ -616,7 +616,7 @@ describe('分圈：別的圈每回合一行字（P35）、換圈（P36）、叫�
     // 沒有三人體位的一局：換不過去
     const i = game({ positions: ['pos_face', 'pos_behind', 'pos_tri'] })
     begin(i, { circles: [['pc', 'npc_ann'], ['npc_bo', 'npc_cy', 'npc_di']], nature: 'mutual', mode: 'full' })
-    expect(blocked(() => act(i, { kind: 'move_circle', circle: 'c1' }))).toMatch(/沒有共同會的 4 人體位/)
+    expect(blocked(() => act(i, { kind: 'move_circle', circle: 'c1' }))).toMatch(/資料裡沒有 4 人體位/)
     // 精簡版
     const j = game()
     begin(j, { circles: [['pc', 'npc_ann'], ['npc_bo']], nature: 'mutual', mode: 'simple' })

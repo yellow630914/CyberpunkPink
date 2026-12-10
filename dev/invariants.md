@@ -4296,3 +4296,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0cn（任務寫正文的請求帶玩家讀到的字與任務對象；dev/work/0cn-quest-narrate-context.md；dev/adr/0091；不變式 2886）
 
 | 2886 | **任務寫正文的請求帶玩家剛讀到的字**（`narration.story` → `<story>`：任務點主文、成立的 `text_if`、選了的選項、結果句；不成立的分支不帶；沒有 story 時請求逐位元組不變），**對象由掛點 `relate.cast` 回答**（任務點的人、找人談的人、門口相遇的 `start.npc`），對象在 `people`、不在 `<bystanders>`；門口相遇選「接下來」才寫正文 | AI_TASKS 2.7、2.8；PROMPTS 5.2 | tests/shell/0cn-quest-narrate-context.test.ts |
+
+## 0cp（體位只在玩家主動使用時檢查、完整版說話不用選部位；dev/work/0cp-pose-player-only.md；不變式 2887～2888）
+
+測試在 `engine/tests/features/0cp-pose-player-only.test.ts`。
+
+| 2887 | **體位會不會只在玩家主動選或換體位時檢查**：開場（含三人以上）、NPC 主動換、玩家被擺成某個位置、換圈與叫人後自動換的都不看誰會不會；開場沒人選時依序挑全圈都會的、主角會的、這個人數的任何一個；玩家主動選沒學過的仍擋，清單只列學過的 | LEWD_SYSTEM 3.5；使用者 2026-12-10 | tests/features/0cp-pose-player-only.test.ts |
+| 2888 | **完整版的「說話」（與說話用法的技能）不用選部位**：沒給部位由程式挑並建立說話的連接（不算接觸）；技能與道具的部位完整版仍必選 | LEWD_SYSTEM 3.5 | tests/features/0cp-pose-player-only.test.ts |

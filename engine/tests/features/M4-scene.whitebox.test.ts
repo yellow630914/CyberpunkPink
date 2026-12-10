@@ -74,11 +74,11 @@ describe('換圈與叫人（LEWD_SYSTEM 3.5 節第二～八點）', () => {
     expect(reason(g, { kind: 'move_circle', circle: 'c99' })).toMatch(/沒有這一圈/)
     expect(reason(g, { kind: 'call', who: id('fa') })).toMatch(/別的圈裡沒有這個人/)
     // 這一圈三個人，叫一個進來要四人體位：測試世界沒有（行動點夠的時候才看得到這一句）
-    expect(reason(g, { kind: 'call', who: id('di') })).toMatch(/沒有全圈都會的 4 人體位：叫不過來/)
+    expect(reason(g, { kind: 'call', who: id('di') })).toMatch(/資料裡沒有 4 人體位.*叫不過來/)
   })
-  it('別的圈已經有三個人：加上主角剛好四個，沒有共同會的四人體位被擋；別的圈有四個人：加上你超過四個人', () => {
+  it('別的圈已經有三個人：加上主角剛好四個，資料裡沒有四人體位被擋；別的圈有四個人：加上你超過四個人', () => {
     const g = start({ circles: [['pc', id('ann'), id('bo')], [id('cy'), id('di'), id('ev')]], nature: 'mutual', mode: 'full' })
-    expect(reason(g, { kind: 'move_circle', circle: 'c1' })).toMatch(/沒有共同會的 4 人體位/)
+    expect(reason(g, { kind: 'move_circle', circle: 'c1' })).toMatch(/資料裡沒有 4 人體位/)
     const h = start({ circles: [['pc', id('ann'), id('bo')], [id('cy'), id('di'), id('ev'), id('fa')]], nature: 'mutual', mode: 'full' })
     expect(reason(h, { kind: 'move_circle', circle: 'c1' })).toMatch(/那一圈已經有 4 個人，加上你超過四個人/)
   })
