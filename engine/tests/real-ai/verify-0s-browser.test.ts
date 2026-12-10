@@ -1,5 +1,5 @@
 // 0s 重驗（瀏覽器照玩家方式操作；使用者 2026-12-10 新規則：所有測試都透過 Playwright 開 ui，每一點有截圖）。
-// 0eb、0e4、0e0、0dv 的瀏覽器段（0dy 在 verify-0dy.test.ts）。截圖在 dev/reports/0s-shots/<單號>/；清單 dev/reports/0s-verify/browser-<單號>.md。
+// 0eb、0e4、0e0、0dv 的瀏覽器段（0dy 在 verify-0dy.test.ts）。截圖在 SHOTS_DIR/<單號>/（預設 /tmp/0s-shots/，不進 repo）；清單 dev/reports/0s-verify/browser-<單號>.md。
 // VER_ONLY=0eb,0e4,0e0,0dv 選要跑的段。0eb 要 AI（Haiku 5.5，金鑰只在這個測試的瀏覽器 localStorage，不落地、截圖前檢查畫面沒有金鑰）；其他段 AI 關。
 // 標明的繞過：0e0 的 ④a 戰鬥要先在引擎裡把 org_week1 寫成進行中並開 ④a（同 verify-0dn 的 test.verify_quest），存檔、用介面的快速讀檔讀進來，
 // 之後開戰、攻擊、換構裝都在介面上點。
@@ -22,7 +22,7 @@ const ONLY = (process.env.VER_ONLY ?? '0eb,0e4,0e0,0dv').split(',')
 const PORT = 5333
 const BASE = `http://localhost:${PORT}`
 const UI_DIR = fileURLToPath(new URL('../../../ui/', import.meta.url))
-const SHOTS = fileURLToPath(new URL('../../../dev/reports/0s-shots/', import.meta.url))
+const SHOTS = process.env.SHOTS_DIR ?? '/tmp/0s-shots/'
 const REP = fileURLToPath(new URL('../../../dev/reports/0s-verify/', import.meta.url))
 const TMP = process.env.DY_OUT ?? '/tmp/0s-browser'
 type Page = any // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -58,7 +58,7 @@ describe('0s 重驗（瀏覽器）', () => {
     await browser?.close()
     vite?.kill()
     for (const [t, lines] of Object.entries(out)) {
-      const md = [`# 0s 重驗 ${t}：瀏覽器操作（自動產生）`, '', `tests/real-ai/verify-0s-browser.test.ts；${new Date().toISOString()}；截圖在 dev/reports/0s-shots/${t}/。`, '', ...lines, ''].join('\n')
+      const md = [`# 0s 重驗 ${t}：瀏覽器操作（自動產生）`, '', `tests/real-ai/verify-0s-browser.test.ts；${new Date().toISOString()}；截圖在 ${SHOTS}${t}/（不進 repo）。`, '', ...lines, ''].join('\n')
       if (!leaks(md)) writeFileSync(`${REP}browser-${t}.md`, md)
     }
   })
@@ -100,7 +100,7 @@ describe('0s 重驗（瀏覽器）', () => {
     const text: string = await p.evaluate(() => document.body.innerText)
     if (leaks(text)) throw new Error('畫面上出現金鑰，不截圖')
     mkdirSync(`${SHOTS}${t}`, { recursive: true })
-    const f = `dev/reports/0s-shots/${t}/${name}.png`
+    const f = `${SHOTS}${t}/${name}.png`
     await p.screenshot({ path: `${SHOTS}${t}/${name}.png` })
     return f
   }

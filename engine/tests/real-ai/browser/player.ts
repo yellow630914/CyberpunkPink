@@ -100,7 +100,8 @@ export class BrowserPlayer {
   }
 
   private L(s: string) { this.o.log?.(s) }
-  rel(path: string): string { return relative(REPO, path) }
+  /** 報告裡的圖檔路徑：repo 裡的寫相對路徑，repo 外（截圖不進 repo）寫絕對路徑 */
+  rel(path: string): string { return path.startsWith(REPO) ? relative(REPO, path) : path }
 
   /** 截一張圖（名字自己給）；回傳 repo 相對路徑；畫面有金鑰就不截（記成問題）。 */
   async shot(name: string): Promise<string> {

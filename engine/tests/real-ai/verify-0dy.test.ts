@@ -63,7 +63,7 @@ const require = createRequire(import.meta.url)
 const PORT = 5332
 const BASE = `http://localhost:${PORT}`
 const UI_DIR = fileURLToPath(new URL('../../../ui/', import.meta.url))
-const SHOTS = fileURLToPath(new URL('../../../dev/reports/0s-shots/0dy/', import.meta.url))
+const SHOTS = `${process.env.SHOTS_DIR ?? '/tmp/0s-shots/'}0dy/`
 const REP = fileURLToPath(new URL('../../../dev/reports/0s-verify/0dy-auto.md', import.meta.url))
 type Page = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -84,7 +84,7 @@ describe('0s 重驗 0dy 介面段', () => {
   afterAll(async () => {
     await browser?.close()
     vite?.kill()
-    writeFileSync(REP, ['# 0s 重驗 0dy 真介面（自動產生）', '', `tests/real-ai/verify-0dy.test.ts；${new Date().toISOString()}；截圖在 dev/reports/0s-shots/0dy/。`, '', ...out, ''].join('\n'))
+    writeFileSync(REP, ['# 0s 重驗 0dy 真介面（自動產生）', '', `tests/real-ai/verify-0dy.test.ts；${new Date().toISOString()}；截圖在 ${SHOTS}（不進 repo）。`, '', ...out, ''].join('\n'))
   })
 
   async function page(width: number, order = 'newTop'): Promise<Page> {

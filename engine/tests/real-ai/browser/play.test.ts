@@ -11,7 +11,8 @@
 //   BP_AI      1＝真 AI（Haiku 5.5，預設）、0＝AI 關（不花錢，拿來調腳本）
 //   BP_SEED    策略的亂數種子（預設 20261210）
 //   BP_NAME    角色名（預設「露」）
-//   BP_TAG     輸出名（預設 browser-<出身>）：截圖在 dev/reports/0s-shots/<BP_TAG>/，報告在 dev/reports/0s-browser/<出身或 BP_TAG>.md
+//   BP_TAG     輸出名（預設 browser-<出身>）：截圖在 <BP_SHOTS>/<BP_TAG>/，報告在 dev/reports/0s-browser/<出身或 BP_TAG>.md
+//   BP_SHOTS   截圖的上層資料夾（預設 /tmp/claude-0/s/689122939558/scratchpad/shots；截圖不進 repo，報告寫絕對路徑）
 //   BP_STUCK   連續幾步畫面完全沒變算卡死（預設 6）
 //   BP_IDLE    連續幾步遊戲沒往前（時間、地點、錢、紀錄、網址都沒變）算原地打轉（預設 15）
 // 金鑰：只在這個瀏覽器的 localStorage（addInitScript），不印、不落地；每張截圖前檢查畫面沒有金鑰。
@@ -30,7 +31,8 @@ const SEED = Number(process.env.BP_SEED ?? 20261210)
 const NAME = process.env.BP_NAME ?? '露'
 const TAG = process.env.BP_TAG ?? `browser-${ORIGIN}`
 const BASE = `http://localhost:${PORT}`
-const SHOTS = `${REPO}dev/reports/0s-shots/${TAG}`
+// 截圖不進 repo（使用者 2026-12-10）：預設放測試 session 的 scratchpad；BP_SHOTS 可以改
+const SHOTS = `${process.env.BP_SHOTS ?? '/tmp/claude-0/s/689122939558/scratchpad/shots'}/${TAG}`
 const REPORT_DIR = `${REPO}dev/reports/0s-browser`
 
 describe.skipIf(AI && !HAS_KEY)(`瀏覽器玩家：${ORIGIN} ${STEPS} 步`, () => {
@@ -56,7 +58,7 @@ describe.skipIf(AI && !HAS_KEY)(`瀏覽器玩家：${ORIGIN} ${STEPS} 步`, () =
     const head = (done: boolean) => [
       `自動產生（engine/tests/real-ai/browser/play.test.ts；${new Date().toISOString()}；種子 ${SEED}；埠 ${PORT}；耗時 ${Math.round((Date.now() - t0) / 60000)} 分）。${done ? '' : '**還在跑（每一步都會重寫這份報告；中斷的話就停在這裡）。**'}`,
       '照玩家的方式操作：只看畫面、只點畫面上的按鈕／選項／地圖，不呼叫引擎 API 判定。每一步的截圖在流水帳最後一欄。',
-      `截圖資料夾：\`dev/reports/0s-shots/${TAG}/\`；開局畫面：\`${opening}\`。`,
+      `截圖資料夾（不進 repo）：\`${SHOTS}/\`；開局畫面：\`${opening}\`。`,
       '', '### 建角', '', ...made.map((s) => `- ${s}`),
     ]
     const player = new BrowserPlayer(p, {
