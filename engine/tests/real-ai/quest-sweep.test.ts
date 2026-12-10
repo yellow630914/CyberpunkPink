@@ -20,10 +20,9 @@ import { QUEST_ACTIVITY, acceptIntro, skipIntro, actNode, introView, leaveNode, 
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { toMinutes } from '../../src/core'
-import { fightOut } from '../../src/testkit/scenarios'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, applyContentOff } from './kit'
 import { draftFor, proseOf } from './flow'
-import { Player } from './player'
+import { Player, fightOutSafe } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const SHARDS = 4
@@ -98,7 +97,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             continue
           }
           if (sceneRawOf(g.state)) { const sr = sceneRawOf(g.state)!; const sv = sceneView(g.k, g.state); const desc = `場景（${sr.nature}${sr.goal ? `／${sr.goal}` : ''}；${sr.seats.map((x) => (x as { id?: string }).id ?? String(x)).join('+')}；${sr.position}；可切換 ${(sv?.positions ?? []).map((x) => x.id).join('、') || '無'}）`; await P.playScene(['你好。'], 2); log.push(desc); continue }
-          if (g.battle) { const r = await fightOut(g); await g.textIdle(); log.push(`戰鬥 ${r?.outcome}`); continue }
+          if (g.battle) { const r = await fightOutSafe(g); await g.textIdle(); log.push(`戰鬥 ${r?.outcome}${r?.stuck ? `（${r.stuck}）` : ""}`); continue }
           if (defeatOf(g.state)) { await P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); log.push('戰敗'); continue }
           const run = readRun(g.state)
           if (run) {

@@ -359,3 +359,37 @@ export class Player {
     return { ledger: t.input + t.output + t.cacheRead + t.cacheWrite, log: u.input + u.output + u.cacheRead + u.cacheWrite }
   }
 }
+
+/**
+ * 打到分出結果（給巡覽用）：現實的戰鬥照 testkit 的 fightOut；內海的戰鬥自己打，主角連 6 個回合沒有能用的攻擊就照玩家的做法
+ * 拔線（net_jack_out），拔不了就投降（net_surrender），免得兩邊都打不到對方、一直僵著（每一回合都會叫 AI 寫一段）。
+ * 回傳結果與「僵住了」的說明（沒有就是 null）。
+ */
+export async function fightOutSafe(game: Game): Promise<{ outcome: string; stuck: string | null } | null> {
+  if (!game.battle) return null
+  if (game.battle.mode !== 'net') { const r = await fightOut(game); return r ? { outcome: r.outcome, stuck: null } : null }
+  let idle = 0
+  let stuck: string | null = null
+  for (let steps = 0; steps < 400 && game.battle && !game.battle.result; steps++) {
+    const o = game.battleOptions()
+    if (!o || o.waiting === 'over') break
+    if (o.waiting === 'ai') { const r = game.battleNext(); if (r.status !== 'applied') break; continue }
+    const ok = (id: string) => o.actions.find((a) => a.id === id && a.ok)
+    const strike = ok('net_attack') ?? ok('net_melee')
+    const t = strike?.targets.find((x) => x.blocks.length === 0 && 'unit' in x.target)
+    let input: { action: string; target?: { unit: string } } = { action: 'end_turn' }
+    if (strike && t) { input = { action: strike.id, target: t.target as { unit: string } }; idle = 0 }
+    else {
+      idle++
+      if (idle >= 6) {
+        stuck = `內海戰鬥僵住：主角連 ${idle} 個回合沒有能用的攻擊（第 ${game.battle.round} 回合）`
+        input = { action: ok('net_jack_out') ? 'net_jack_out' : ok('net_surrender') ? 'net_surrender' : 'end_turn' }
+      }
+    }
+    const r = game.battleAct(input as never)
+    if (r.status !== 'applied' && input.action !== 'end_turn') game.battleAct({ action: 'end_turn' } as never)
+  }
+  const outcome = game.battle?.result?.outcome ?? 'unfinished'
+  if (game.battle?.result) await game.finishBattle()
+  return { outcome, stuck }
+}

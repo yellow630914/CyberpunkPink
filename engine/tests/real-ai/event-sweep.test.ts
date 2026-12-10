@@ -16,10 +16,9 @@ import { callEvent, callEventBlock, chooseOption, directorOf, eventView } from '
 import { defeatOf, acceptDefeat } from '../../src/features/defeat'
 import { sceneRawOf } from '../../src/features/scene'
 import { toMinutes } from '../../src/core'
-import { fightOut } from '../../src/testkit/scenarios'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
 import { draftFor, proseOf } from './flow'
-import { Player } from './player'
+import { Player, fightOutSafe } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const SHARDS = 4
@@ -85,7 +84,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
             continue
           }
           if (sceneRawOf(g.state)) { const s = await P.playScene(['你好。'], 2); stats.scenes++; log.push(`場景(${s.end?.status ?? '?'})`); continue }
-          if (g.battle) { const r = await fightOut(g); await g.textIdle(); stats.battles++; log.push(`戰鬥 ${r?.outcome}`); continue }
+          if (g.battle) { const r = await fightOutSafe(g); await g.textIdle(); stats.battles++; log.push(`戰鬥 ${r?.outcome}`); continue }
           if (defeatOf(g.state)) { await P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); log.push('戰敗接受'); continue }
           break
         }

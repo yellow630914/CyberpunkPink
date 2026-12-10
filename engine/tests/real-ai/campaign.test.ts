@@ -29,10 +29,9 @@ import { sceneRawOf } from '../../src/features/scene'
 import { stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi, taxiBlock } from '../../src/features/transit'
 import { stateHash } from '../../src/testkit'
-import { fightOut } from '../../src/testkit/scenarios'
 import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, englishIn, applyContentOff } from './kit'
 import { draftFor, proseOf } from './flow'
-import { Player } from './player'
+import { Player, fightOutSafe } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
 
 const ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under'] as const
@@ -157,7 +156,7 @@ for (const origin of ORIGINS) {
         for (let i = 0; i < 25; i++) {
           if (await doEvent()) continue
           if (sceneRawOf(g.state)) { const s = await P.playScene(SCENE_LINES.map(fill).sort(() => rand() - 0.5).slice(0, 2), 3 + Math.floor(rand() * 4)); timeline.push(`場景：${s.log.length} 步`); continue }
-          if (g.battle) { const r = await fightOut(g); await g.textIdle(); timeline.push(`戰鬥 ${r?.outcome}`); if (r?.outcome !== 'win') lostAt = curStep; continue }
+          if (g.battle) { const r = await fightOutSafe(g); await g.textIdle(); timeline.push(`戰鬥 ${r?.outcome}`); if (r?.outcome !== 'win') lostAt = curStep; continue }
           if (defeatOf(g.state)) { await P.narrate(() => acceptDefeat(g.k, g.state), '接受戰敗'); continue }
           break
         }
