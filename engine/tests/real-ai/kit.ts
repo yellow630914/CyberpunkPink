@@ -5,6 +5,7 @@
 // leakCheck 只回傳「有沒有出現」（布林），不回傳內容。
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { THEMES, themeOffTags } from '../../src/features'
 import { fileURLToPath } from 'node:url'
 import { Game } from '../../src'
 import type { AiEvent, AiRequest, Provider, ProviderFactory, ProviderSource } from '../../src'
@@ -245,4 +246,20 @@ export function englishIn(text: string | undefined): string[] {
     }
   }
   return hits
+}
+
+/**
+ * 玩家在設定裡關掉的內容篩選（照介面的做法）：OFF_THEMES=服從,束縛（題材名，寫進 themeOffTags 的全部寫法）、OFF_TAGS=restraint,public（原樣）。
+ * 新局建好後呼叫，寫進存檔規則的 contentOff。回傳寫進去的標籤。
+ */
+export function applyContentOff(state: { rules: { contentOff: string[] } }): string[] {
+  const out: string[] = []
+  for (const name of (process.env.OFF_THEMES ?? '').split(',').filter(Boolean)) {
+    const t = THEMES.find((x) => x.name === name || x.id === name)
+    if (!t) throw new Error(`沒有這個題材：${name}`)
+    out.push(...themeOffTags(t))
+  }
+  out.push(...(process.env.OFF_TAGS ?? '').split(',').filter(Boolean))
+  for (const x of out) if (!state.rules.contentOff.includes(x)) state.rules.contentOff.push(x)
+  return out
 }

@@ -19,7 +19,7 @@ import { QUEST_ACTIVITY, acceptIntro, actNode, introView, leaveNode, placeOfStat
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { toMinutes } from '../../src/core'
 import { fightOut } from '../../src/testkit/scenarios'
-import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
+import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, applyContentOff } from './kit'
 import { draftFor, proseOf } from './flow'
 import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
@@ -60,6 +60,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
         P = new Player(g, ledger)
         seen = new Set()
         g.newGame({ seed: 20261212 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, ORIGINS[(shard + n) % ORIGINS.length]!)) })
+        applyContentOff(g.state)
         // QS_OFF：玩家在設定裡關掉的內容篩選標籤（逗號分隔）
         for (const t of (process.env.QS_OFF ?? '').split(',').filter(Boolean)) if (!g.state.rules.contentOff.includes(t)) g.state.rules.contentOff.push(t)
       }

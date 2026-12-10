@@ -30,7 +30,7 @@ import { stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi, taxiBlock } from '../../src/features/transit'
 import { stateHash } from '../../src/testkit'
 import { fightOut } from '../../src/testkit/scenarios'
-import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, englishIn } from './kit'
+import { FORMAL, HAS_KEY, Ledger, leaks, realGame, writeLedger, englishIn, applyContentOff } from './kit'
 import { draftFor, proseOf } from './flow'
 import { Player } from './player'
 import { LOG_HIDDEN_ACTIONS } from '../../../ui/src/lib/engineView'
@@ -368,6 +368,7 @@ for (const origin of ORIGINS) {
         const blocks = creationBlocks(g.k, g.state, draft)
         if (blocks.length) throw new Error(blocks.map((b) => b.reason).join('；'))
         g.newGame({ seed: 20261210, setup: (state, k) => buildCreationReport(k, state, draft) })
+        applyContentOff(g.state)
       })
       expect(g.state.pc).toBeTruthy()
       scan()
