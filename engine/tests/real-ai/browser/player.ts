@@ -153,6 +153,9 @@ export class BrowserPlayer {
     const byText = (re: RegExp) => cs.find((c) => ok(c) && re.test(c.text)) ?? null
     const settle = d('settle-close'); if (settle) return settle
     if (st.confirm) return null
+    // 副本已經開著（「4 副本」分頁亮著）卻停在別的分頁：回副本
+    const runTab = cs.find((c) => ok(c) && /^4 副本$/.test(c.text))
+    if (runTab && !st.run) return runTab
     if (st.take) {
       if (!st.offerOn) return d('offer')
       if (!st.payOn) return d('pay', (c) => c.data.pay === 'cash') ?? d('pay')

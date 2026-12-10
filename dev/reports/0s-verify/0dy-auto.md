@@ -1,6 +1,6 @@
 # 0s 重驗 0dy 真介面（自動產生）
 
-tests/real-ai/verify-0dy.test.ts；2026-12-10T13:01:50.309Z；截圖在 dev/reports/0s-shots/0dy/。
+tests/real-ai/verify-0dy.test.ts；2026-12-10T13:54:27.899Z；截圖在 /tmp/claude-0/s/689122939558/scratchpad/shots/0dy/（不進 repo）。
 
 ## 桌機 1400
 

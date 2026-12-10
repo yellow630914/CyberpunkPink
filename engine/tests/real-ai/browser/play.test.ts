@@ -8,7 +8,7 @@
 //   BP_ORIGIN  出身：hive corp nomad pleasure oldport sakura under（預設 hive）
 //   BP_STEPS   步數（預設 80）
 //   BP_PORT    vite 的埠（預設 5400；平行跑時每個實例用不同埠，例如 5401、5402……；別用 5331～5333，其他測試在用）
-//   BP_AI      1＝真 AI（Haiku 5.5，預設）、0＝AI 關（不花錢，拿來調腳本）
+//   BP_AI      1＝真 AI（Haiku 5.5，預設）。使用者規則：瀏覽器測試一律開真 AI；0（AI 關）只拿來調腳本，結果不算數
 //   BP_SEED    策略的亂數種子（預設 20261210）
 //   BP_NAME    角色名（預設「露」）
 //   BP_TAG     輸出名（預設 browser-<出身>）：截圖在 <BP_SHOTS>/<BP_TAG>/，報告在 dev/reports/0s-browser/<出身或 BP_TAG>.md
