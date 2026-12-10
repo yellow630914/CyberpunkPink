@@ -218,7 +218,7 @@ describe('feed／later：事件視窗結算的那一刻換成效果', () => {
     expect(() => make([ev('ev_bad', { text: '壞的。', later: [{ npc: 'x' }], options: [opt('o1', '甲。')] })])).toThrow(/later\[0\]/)
     expect(() => make([bad({ feed: [{ who: 'passerby', as: 'witness', text: '一則。' }], later: [{ after_hours: 4 }] })])).not.toThrow()
     // 含 $ 代號的等登場角色定了才驗得完整：載入時只查是物件
-    expect(() => make([bad({ feed: [{ who: '$a' }] })])).not.toThrow()
+    expect(() => make([{ ...bad({ feed: [{ who: '$a' }] }), cast: [{ role: 'a', gen: {} }] }])).not.toThrow()
   })
 
   it('不擋的通知事件放行時也一樣：feed、later 接在效果後面', () => {

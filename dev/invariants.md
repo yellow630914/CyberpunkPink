@@ -4416,3 +4416,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2941 | **構裝破損的句子不把名字包兩層括號**（`constructLabel`） | 0e0 順查 | engine/tests/features/0e0-suggested-kit-deck-slots.test.ts |
 | 2942 | **事件場景的主動權跟選項文字一致**：「主角強迫對方」的選項用 `captive`（不用代表主角被迫的 `forced`）；選項字寫主角主導的打工場景用 `guest`；鏡廳 both 主角在中間、被兩人主導（`worker`＋`夾在中間`）；多人場景照規格精簡版只展開主角與第一個人 | 測試 session X1、X2；使用者 2026-12-10 | tools/import/tests/test_0e8.py |
 | 2943 | **事件開頭正文用到的 `$角色` 也要有人**：登場一行沒寫、不是沿用前一件的，轉換器照「沒寫的照當下的區生成」補 `{role, gen:{}}`；`ev_roles.scan()` 掃開頭正文（只在文字裡的算警告，和引擎一致） | 0e4 查到 | tools/import/tests/test_0ef.py |
+| 2944 | **事件與戰敗事件的每個版本，選項、效果、條件、需求、場景對象用到的 `$a`～`$d` 都要有人**（這一版合併後的 cast、範圍 contract 的 `$a`、或 chain 所有前一件都帶得到的），否則載入報錯；只在文字裡用到的報警告；壞資料只交給格式檢查，這裡不丟例外 | 0dx 建議 | engine/tests/features/0e4-event-role-check.test.ts、engine/tests/features/M2-validators.whitebox.test.ts |
