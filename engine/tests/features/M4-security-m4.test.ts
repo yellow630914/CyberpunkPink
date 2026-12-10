@@ -118,7 +118,7 @@ describe('義體（LIFE 3.1 節）', () => {
     const v = scanView(g.k, g.state)!
     expect(v.person!.cyber).toMatchObject({ count: 2, detailed: true })
     expect(v.person!.cyber!.items.map((i) => [i.name, i.verdict])).toEqual([['登記義眼', 'register'], ['自由義肢', 'ok']])
-    expect(eventView(g.k, g.state)!.options[0]!.text).toContain('義體要罰 200 元')
+    expect(eventView(g.k, g.state)!.options[0]!.text).toContain('義體罰 200 元')
     choose(g, 'proceed')
     expect(cash(g)).toBe(4800)
     expect(hostility(g)).toBe(2)
@@ -497,7 +497,7 @@ describe('掃橋的框與事件的說明（一樣一句）', () => {
     expect(v.steps[3]!.note).toContain('伊甸園')
     const text = eventView(g.k, g.state)!.text
     for (const s of v.person!.sentences) expect(text).toContain(s)
-    expect(eventView(g.k, g.state)!.options[0]!.text).toMatch(/義體要罰 200 元.*讀到的沉溺會被記上一筆.*敵對值會上升/)
+    expect(eventView(g.k, g.state)!.options[0]!.text).toMatch(/義體罰 200 元.*沉溺記一筆.*敵對值上升/)
   })
 
   it('這個點只讀義體、又有人回答：第四步說「不讀沉溺與契約」', () => {

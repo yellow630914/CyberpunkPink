@@ -4404,3 +4404,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2929 | **建角畫面開新遊戲後不另交固定句**（不走 `addLog`）：紀錄第一屏由引擎的建角報告（AI 關）或錨的摘要加開場白（AI 開）交代主角與起點 | 0dr 查到；待修 0dz | ui/tests/fix/0dz-creation-legacy-line.test.ts |
 | 2930 | **玩家看得到的委託詞條、連動、結局報酬沒有留代號**：代號換成設計書補的中文名（COMMISSION_TEMPLATES 附錄、QUESTS 連動一覽）；委託副本的連動 `name` 不是 id | 0dm 後續；使用者 2026-12-10 | tools/import/tests/test_0dv.py |
 | 2931 | **任務連動都有寫明的型別**：`throttle_found`、`bots_cleared`、`song_finished`、`master_tape`、`master_copy`、`trace_log`、`venue_held`、`vouched` 是減壓（`ease`），不在轉換器的暫定清單 | 使用者 2026-12-10（0e6） | tools/import/tests/test_0e6.py |
+| 2932 | **閘門掃描「照常過」的選項字只列會發生的處罰種類**（沒收違禁品、義體鎖 N 小時、義體罰 N 元、沉溺記一筆、敵對值上升，有才寫），不列物品、義體、勢力名，不寫「這次過不了」；事件選項與掃描框同一句；處罰規則不變 | 使用者 2026-12-10（G1） | engine/tests/features/0ee-scan-proceed-text.test.ts |

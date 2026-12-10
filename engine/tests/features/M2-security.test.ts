@@ -509,7 +509,9 @@ describe('掃橋', () => {
       expect(log).toHaveLength(0)
       expect(ids(g)).toEqual(['proceed', 'turn_back'])
       expect(eventView(g.k, g.state)!.text).toContain('企業大門')
-      expect(eventView(g.k, g.state)!.options[0]!.text).toContain('改裝手槍')
+      // 0ee：選項字通用，不列物品名（物品名在事件正文與掃橋的框裡）
+      expect(eventView(g.k, g.state)!.options[0]!.text).toBe('照常過（沒收違禁品、敵對值上升）')
+      expect(eventView(g.k, g.state)!.text).toContain('改裝手槍')
       const v = scanView(g.k, g.state)!
       expect(v).toMatchObject({ point: 'gate_a', name: '企業大門', strength: 2, scans: '掃所有武器與違禁的義體。', faction: { id: 'f_alpha', name: '阿爾法' } })
       expect(v.steps.map((s) => [s.id, s.state])).toEqual([['identity', 'pass'], ['hostility', 'pass'], ['fake', 'na'], ['bridge', 'na']])
