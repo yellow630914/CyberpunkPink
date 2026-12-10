@@ -59,7 +59,7 @@ import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { dealChain, freeActionChain, registerFreeActionTasks, storyPart } from './ai/freeAction'
+import { dealChain, freeActionChain, nextPart, registerFreeActionTasks, storyPart } from './ai/freeAction'
 import { OPENING_MODE, openingCovered, openingInputOf, openingReports } from './opening'
 import type { AdultActionInput, SceneRoundInput, SceneRoundMode } from './ai/sceneChains'
 import { ADULT_ACTION_CHAIN, DIRECTION_MAX, SCENE_ROUND_CHAIN, adultActionChain, aiTurnNeeded, sceneRoundChain } from './ai/sceneChains'
@@ -2715,6 +2715,7 @@ function parseSlotKey(key: string): { slot: string; ref: string } | null {
  * 照一份已經提交的報告寫正文的輸入（moreText 與從報告重寫共用）：<report> 是那一份的摘要與經過，<results> 是那一份原本的。
  * 報告有 input（玩家的原話；成人場景結束是整場說過的話）就原樣帶 report.input，和第一次寫正文一樣（FIX-scene-said；dev/adr/0079）。
  * 報告有 narration.story（玩家在畫面上剛讀到的那段內容文字）就原樣帶 story（<story>），和第一次寫正文一樣（0cn；dev/adr/0091）。
+ * 報告有 narration.next（這一步之後才會發生的事）就原樣帶 report.next，和第一次寫正文一樣（0e1；dev/adr/0101）。
  */
 function reportNarrateInput(report: Report, mode: string): NarrateInput {
   const adult = report.adult === true
@@ -2723,6 +2724,7 @@ function reportNarrateInput(report: Report, mode: string): NarrateInput {
     report: {
       kind: report.kind, ...(report.action ? { action: report.action } : {}), ...(report.input ? { input: report.input } : {}), outcome: report.outcome.result, summary: report.outcome.summary,
       party: clone(report.party), timeline: clipBeats(report.timeline.map((b) => b.text)), ...(adult ? { adult: true } : {}),
+      ...nextPart(report.narration?.next),
     },
     results: [...(report.narration?.results ?? [])],
     ...storyPart(report.narration?.story),

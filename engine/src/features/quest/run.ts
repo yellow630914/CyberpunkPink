@@ -116,7 +116,11 @@ class Run {
   notes: string[] = []
   /** 玩家讀到的字（草稿的 narration.story → 寫正文的 <story>；0cn）：任務點、選了的選項、結果的那一句，一行一段 */
   story: string[] = []
-  constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.work = clone(state) }
+  /** 這一步開出來的下一步（草稿的 narration.next → 寫正文的 <report> 的 next；0e1）：還沒發生的任務點，一行一點（nextStory） */
+  next: string[] = []
+  /** 開始結算之前的狀態（只讀；比對「這一步開出來的」任務點用） */
+  readonly start: GameState
+  constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
     if (cs.length === 0) return
@@ -260,8 +264,39 @@ function stepLabel(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption |
   return `選了「${what}」${who.length > 0 ? `（對象：${who.join('、')}）` : ''}`
 }
 
-/** 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。 */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch): { ending: string | null } {
+/** 寫正文的 next 最多列幾個任務點（暫定；0e1）。 */
+export const NEXT_NODES_MAX = 3
+
+/**
+ * 這一步開出來的下一步（寫正文的 <report> 的 next；0e1）：同一條線上，結算之前還做不了、結算之後做得了的任務點（availability；不含這一點），
+ * 照資料的順序、最多 NEXT_NODES_MAX 個；一行一點「任務「線」的下一個任務點「名」：本文」（本文照結算之後的狀態讀 nodeOwnText，和那一點的視窗同一句；
+ * 沒寫字只有名字）。線走完了、不在進行中、沒有新開的點是空的。只讀，不改狀態。
+ * 例：第一週 ④ 選「下去打」只立旗標、開出 ④a（開戰那一點）——④ 的正文只寫決定下去，潛下去、在子網裡打是 ④a 的事。
+ */
+export function nextStory(k: Kernel, before: GameState, after: GameState, entry: QuestEntry, self: string): string[] {
+  const a1 = peekStore(after).active[entry.id]
+  if (!a1) return []
+  const a0 = peekStore(before).active[entry.id]
+  const blocked0 = blockedFlags(entry, before)
+  const blocked1 = blockedFlags(entry, after)
+  const out: string[] = []
+  for (const node of nodeList(entry)) {
+    if (out.length >= NEXT_NODES_MAX) break
+    const c = compiledNode(k, node)
+    if (c.id === self) continue
+    if (!availability(k, after, entry, a1, node, blocked1).open) continue
+    if (a0 && availability(k, before, entry, a0, node, blocked0).open) continue
+    const body = nodeOwnText(k, after, { c })
+    out.push(endSentence(`任務「${titleOfEntry(entry)}」的下一個任務點「${c.title}」${body !== undefined ? `：${body}` : ''}`))
+  }
+  return out
+}
+
+/**
+ * 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。own：結果有資料寫的字（沒有時那一拍是程式組的一句）。
+ * chosen：玩家這一步在視窗裡按了選項（settleDraft；戰鬥、委託交回的結算不是，那一句照舊「做完了」）。
+ */
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false): { ending: string | null; own: boolean } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
@@ -295,7 +330,10 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
   })
-  const line = outText ?? (branch !== 'fail' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
+  // 結果沒寫字時程式組的一句：選了選項的寫「選了哪一個」（0e1：任務點的名字常常是接下來那件事，例：第一週 ④「第一場內海的仗」選「下去打」只是決定下去、
+  // 開出 ④a 去打，寫成「第一場內海的仗：做完了」會讓摘要與寫正文以為仗打完了）；沒有選項的照舊「做完了」，失敗「沒有成功」
+  const chose = chosen && opt ? causeOfOption(run.work, opt.label) ?? opt.label : null
+  const line = outText ?? (branch === 'fail' ? `${l.c.title}：沒有成功。` : chose !== null ? `${l.c.title}：選了「${chose}」。` : `${l.c.title}：做完了。`)
   // 寫正文的 <story>（0cn）：資料寫的結果那一句（含成立的 text_if）；沒寫 text 時是程式組的一句，不算玩家讀的敘事、不放
   if (outText !== undefined) run.story.push(endSentence(`結果：${outText}`))
   run.beats.push({
@@ -318,13 +356,16 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
     run.apply(setup.changes)
     run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
   }
-  return { ending }
+  // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
+  if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
+  return { ending, own: outText !== undefined }
 }
 
 function draft(state: GameState, action: string, result: string, summary: string, run: Run | null, extra: Partial<ReportDraft> = {}): ReportDraft {
   const lines = run ? [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))] : []
   const story = run ? run.story : []
-  const narration = { ...(lines.length > 0 ? { results: lines } : {}), ...(story.length > 0 ? { story: [...story] } : {}) }
+  const next = run ? run.next : []
+  const narration = { ...(lines.length > 0 ? { results: lines } : {}), ...(story.length > 0 ? { story: [...story] } : {}), ...(next.length > 0 ? { next: [...next] } : {}) }
   const d: ReportDraft = {
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: run ? run.beats : [], changes: run ? run.changes : [],
@@ -460,6 +501,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
     run.beats.push(...done.beats)
     run.launch.push(...done.launch)
     run.story.push(...done.story)
+    run.next.push(...done.next)
     return draft(state, NODE_ACTION, ending ? `success:${ending}` : 'success', joinSentences([text, done.beats.find((b) => b.tag === NODE_TAG)?.text ?? '']), run)
   }
   return draft(state, OPEN_ACTION, 'open', text, run)
@@ -628,10 +670,11 @@ function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   // 玩家在視窗讀到的字（0cn）：照按下去那一刻的狀態，和視窗一樣
   run.story.push(...nodeStory(k, state, l, opt))
   if (pre.length > 0) run.apply(pre)
-  const { ending } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch)
+  const { ending, own: wrote } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch, true)
   const text = run.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''
-  // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰
-  const what = branch === 'fail' ? stepLabel(k, state, l, opt) : opt ? causeOfOption(state, opt.label) ?? opt.label : ''
+  // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰。
+  // 成功而結果沒寫字：那一拍已經是「<任務點>：選了「<選項>」。」（0e1），不再重複選項
+  const what = branch === 'fail' ? stepLabel(k, state, l, opt) : opt && wrote ? causeOfOption(state, opt.label) ?? opt.label : ''
   // 每一句照 endSentence 收尾再接（0cn：結果句沒有句號時不和後面黏在一起）
   return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, joinSentences([head, what, text]), run)
 }

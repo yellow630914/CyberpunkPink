@@ -4405,3 +4405,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2930 | **玩家看得到的委託詞條、連動、結局報酬沒有留代號**：代號換成設計書補的中文名（COMMISSION_TEMPLATES 附錄、QUESTS 連動一覽）；委託副本的連動 `name` 不是 id | 0dm 後續；使用者 2026-12-10 | tools/import/tests/test_0dv.py |
 | 2931 | **任務連動都有寫明的型別**：`throttle_found`、`bots_cleared`、`song_finished`、`master_tape`、`master_copy`、`trace_log`、`venue_held`、`vouched` 是減壓（`ease`），不在轉換器的暫定清單 | 使用者 2026-12-10（0e6） | tools/import/tests/test_0e6.py |
 | 2932 | **閘門掃描「照常過」的選項字只列會發生的處罰種類**（沒收違禁品、義體鎖 N 小時、義體罰 N 元、沉溺記一筆、敵對值上升，有才寫），不列物品、義體、勢力名，不寫「這次過不了」；事件選項與掃描框同一句；處罰規則不變 | 使用者 2026-12-10（G1） | engine/tests/features/0ee-scan-proceed-text.test.ts |
+| 2933 | **任務點選了選項、結果沒寫字時，報告那一拍與摘要是「<任務點>：選了「<選項>」。」**，不是「做完了」；戰鬥、委託交回的結算照舊 | 測試 session N4；ADR 0101 | engine/tests/shell/0e1-node-prose-no-preview.test.ts |
+| 2934 | **這一步開出來、還沒發生的任務點（最多 3 個）在報告的 `narration.next`，寫正文的 `<report>` 有同一份**（續寫、重寫也有）；沒有新開的點時沒有這個鍵；下一點不進 `<story>` | 測試 session N4；ADR 0101 | engine/tests/shell/0e1-node-prose-no-preview.test.ts |
+| 2935 | **寫正文的 system 一直有 `NEXT_RULE`**（只寫到這一步本身為止、不寫 next 發生、不寫主角朝它動身）；提示詞 0.3.16 | 測試 session N4；ADR 0101 | engine/tests/shell/0e1-node-prose-no-preview.test.ts |
+| 2936 | **開場白寫出最後一個畫面**：主角在屋裡原本待的地方、聽見門外的跡象、人還在原處、還沒往門口去；預設資料收尾的例子不用門 | 測試 session O1；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2937 | **寫正文的報告的 `net` 在跨界時帶 `edge`**（`enter`／`leave`；草稿接著開新活動時不標 leave）；整段在網內沒有 `edge` | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2938 | **寫正文的 system 最後一直有 `NET_WRAP_RULE`**（接在 `<covered>` 那句前面）；execution 不再提 `layer` | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |
+| 2939 | **報告整段在網內而模型沒寫 `<net>` 時，存檔前由引擎包起來**（每段〔網〕，停用內建正則時是成對的 `<net>…</net>`）；沒關的 `<net>` 補成成對；跨界或不在網內時不補 | 測試 session 0cv 重驗；ADR 0102 | engine/tests/shell/0e3-opening-door-net-wrap.test.ts |

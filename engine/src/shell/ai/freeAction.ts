@@ -21,7 +21,7 @@ import type { Effect, EffectCtx, ResolvedEffects } from '../../core/rules/effect
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
-import { narrateNetOf, netReportPart } from './net'
+import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
 import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
@@ -268,7 +268,9 @@ export const NARRATE_MODES: Readonly<Record<string, string>> = {
   combat_round: '只寫 report 裡這一回合的幾拍，三到五句；照 timeline 的順序，不寫回合以外的事、不預告結果。',
   // 0cw（dev/adr/0095）：開場白——開局的幾則日誌（建角、出身帶來的夥伴、回到住處……）合成一段
   // 0cv O1（真 AI 重驗 0cw：7 個出身有 3 個寫到推門、伸手拉門把、站在門口）：收尾一定還在屋裡，門外的事最多是跡象。只寫正面的要求，不列出門的動作（0bq：反例會被照抄）
-  opening: '這是開局的第一段：把 report 裡開局的這幾件事照 timeline 與摘要的順序寫成一段開場，交代主角是誰、從哪裡來、身邊有誰（people 是主角開局時生活裡的人，不一定都在場）。結尾主角還在住處的屋裡：門還沒開、還沒出門，出門是玩家下一步自己選的事；門外的那一幕最多只是跡象（門外的腳步聲、有人在門外等），停在主角在屋裡、可以行動的畫面。',
+  // 0e3 O1（0.3.14 重驗仍 3／7：人在屋裡卻走到門邊、手搭在門把或門框上，「門還沒開」字面上沒違反）：把最後一個畫面寫成正面的樣子——
+  // 主角在屋裡原本待的地方做自己的事、聽見門外的跡象、人還在原處（使用者的規格：停在門外有人、主角還沒動）
+  opening: '這是開局的第一段：把 report 裡開局的這幾件事照 timeline 與摘要的順序寫成一段開場，交代主角是誰、從哪裡來、身邊有誰（people 是主角開局時生活裡的人，不一定都在場）。結尾主角還在住處的屋裡：門還沒開、還沒出門，出門是玩家下一步自己選的事。最後一個畫面是主角在屋裡原本待著的地方（例如床邊、桌前、窗邊）做自己的事，門外傳來有人在等的跡象（腳步聲、有人叫門），主角聽見了，人還在原處、還沒往門口去。',
 }
 
 /** <mode> 那一段的內容：表裡有寫法的送「id：寫法」，其餘只送 id。 */
@@ -287,14 +289,24 @@ export const STORY_RULE = '<story>（有才有）是玩家在畫面上讀過的�
 /**
  * 寫正文的 system 講 <report> 的 next 的一句（0cw；dev/adr/0095；一直都在：system 不隨請求變；這個鍵有才有）。
  * 開場白帶「出門時會彈出的出身線開頭那一幕」：寫正文要知道門外有人，但相遇本身要等玩家出門、選了「接下來」才寫（0cn 另一份）。
+ * 0e1（dev/adr/0101）：任務的這一步開出來的下一個任務點也放 next（草稿的 narration.next）；第一週 ④ 選「下去打」的正文先寫了 ④a 的潛下去、在子網裡走。
+ * 說明句多「只寫到這一步本身為止、收尾停在這一步做完的那一刻、不寫主角朝它動身」（0e3 O1 同一個毛病：人走到門邊、手搭門把）。只說事實與正面的寫法。
  */
-export const NEXT_RULE = '<report> 的 next（有才有）是主角下一步才會遇到、還沒發生的事：不寫它發生，最多留下一點跡象（例如門外有人在等）。'
+export const NEXT_RULE = '<report> 的 next（有才有）是主角下一步才會遇到、還沒發生的事（例：出門時才會遇到的那一幕、任務的下一個任務點）：這一段只寫到這一步本身為止，收尾停在這一步做完的那一刻；next 的事不寫它發生，也不寫主角朝它動身，最多留下一點跡象（例如門外有人在等）。'
 /**
  * 寫正文的 system 講 <report> 的 net 的一句（0cv；dev/adr/0098；一直都在：system 不隨請求變；這個鍵有才有）。
  * 待修 0cv（S10）：內海的正文被寫成實體世界（渡口寫成鐵皮棚屋與食堂、過礁寫成貼著水道冷壁下沉、深海寫成真的水），流竄 AI 的自稱被當成普通的字
  * （「鏘！」寫成碰杯聲、「神父不在」寫成教堂）。不列實體世界的反例片語（0bq：反例會被照抄），只說是什麼、怎麼寫。
+ * 0e3（dev/adr/0102）：多 edge（跨過網內與現實的那一份：enter 從現實接進網內、leave 從網內回到現實；草稿套用前後一邊在網內、一邊不在）；
+ * 包 <net> 的寫法搬到輸出格式（NET_WRAP_RULE，system 的最後），這裡只說網內的段落寫在 <net> 裡。
  */
-export const NET_RULE = '<report> 的 net（有才有）：where 是主角現在所在的網內地點，外到內，一行「名字：是什麼」。有 where 表示這一段發生在網內（內海）：主角的意識在網路空間，身體躺在現實的接入點。內海、深海、牆、礁、渡口、淺灘、海流、潛、浮是網路空間的叫法，指的是資料與訊號，不是實體世界的水、船與建築；寫網內的質感（訊號的顏色、聲音的形狀、壓力、粉色的雜訊、化身的觸感），整段包在一個 <net> 標記裡；訊息裡若有現實的區與街區，那是身體躺著的地方，不寫進這一段。beings 是網內的存在（流竄 AI）：不是人、沒有肉身，照 about 寫；name 是牠的自稱，就算聽起來像一句話、一個聲音或一個地方，也只當名字用；代名詞用「牠」。'
+export const NET_RULE = '<report> 的 net（有才有）：where 是主角所在的網內地點，外到內，一行「名字：是什麼」。有 where 表示這一段發生在網內（內海）：主角的意識在網路空間，身體躺在現實的接入點。內海、深海、牆、礁、渡口、淺灘、海流、潛、浮是網路空間的叫法，指的是資料與訊號，不是實體世界的水、船與建築；網內的段落寫網內的質感（訊號的顏色、聲音的形狀、壓力、粉色的雜訊、化身的觸感），寫在 <net> 標記裡（怎麼包照最後的輸出格式）；訊息裡若有現實的區與街區，那是身體躺著的地方，不寫進網內的段落。edge（有才有）表示這一段跨過網內與現實的邊界：enter 是從現實接進網內，leave 是從網內回到現實；沒有 edge 時整段都在網內。beings 是網內的存在（流竄 AI）：不是人、沒有肉身，照 about 寫；name 是牠的自稱，就算聽起來像一句話、一個聲音或一個地方，也只當名字用；代名詞用「牠」。'
+/**
+ * 寫正文的輸出格式裡講 <net> 怎麼包的一句（0e3；dev/adr/0102；接在 COVERED_RULE 前面，引擎接在 system 的最後，提示詞組改不到；一直都在）。
+ * 0cv 之後內海的正文仍有一成多沒包（colony.talk、colony.dive、deep.choice、dive.enter）：包的要求原本只在 NET_RULE 一長句的中間，
+ * execution 那一句又說「layer 是 net 的節拍」（請求的 timeline 只有字、沒有 layer，模型看不到哪一拍是網內）。輸出格式離輸出最近，寫成一條明確的格式。
+ */
+export const NET_WRAP_RULE = '<report> 有 net 的 where 時，網內的正文寫在 <net> 與 </net> 之間：沒有 edge 時整段都包起來，正文的第一行寫 <net>，正文的最後（<covered> 那一行之前）寫 </net>；edge 是 enter 或 leave 時，只包網內的那幾段，現實的那幾段（身體、接入點）寫在標記外面。'
 /**
  * 寫正文的 system 講 <report> 的 stay 的一句（0ds；dev/adr/0100；一直都在：system 不隨請求變；這個鍵有才有）。
  * 待修 0ds（0cr 真 AI 重驗）：玩家寫「我前往鯨落」、引擎判定去不了（位置沒變），正文卻寫成走過去、進了鯨落。
@@ -306,6 +318,8 @@ export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法�
 
 /** 寫正文與潤色的輸出格式那一句（引擎接在 system 的最後；PROMPTS 5.2 節的第 21 條）。 */
 export const COVERED_RULE = '正文的最後一行寫 <covered>，列出寫到的 <results> 編號，用逗號隔開。'
+/** 寫正文與潤色的輸出格式（0e3）：<net> 怎麼包（NET_WRAP_RULE）接著 <covered>（COVERED_RULE）。 */
+export const PROSE_OUTPUT = `${NET_WRAP_RULE}${COVERED_RULE}`
 
 /**
  * 寫正文的提示詞宣告（段落 id：role、framework、direction、bystanders、硬規則、文風、execution、negative）。
@@ -326,7 +340,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
     style: true,
     execution: LANGUAGE_RULE,
   }),
-  hard: hardList(HARD_ALL, ['H2', 'H3', 'H12'], HARD_WRITES), output: COVERED_RULE, styles: ['narrate'], adult: ['adult_scene'], prose: true,
+  hard: hardList(HARD_ALL, ['H2', 'H3', 'H12'], HARD_WRITES), output: PROSE_OUTPUT, styles: ['narrate'], adult: ['adult_scene'], prose: true,
 }
 
 /** 非空才帶 bystanders 這個鍵。 */
@@ -335,6 +349,14 @@ export const bystandersPart = (list: Array<{ name: string; role?: string }>): { 
 export const storyPart = (list: readonly string[] | undefined): { story?: string[] } => {
   const lines = (list ?? []).filter((x) => typeof x === 'string' && x.trim() !== '')
   return lines.length > 0 ? { story: [...lines] } : {}
+}
+/**
+ * 報告的 next（0e1；dev/adr/0101）：草稿的 narration.next（功能寫的、這一步之後才會發生的事，例：任務這一步開出來的下一個任務點）原樣照抄，
+ * 放進寫正文的 <report> 的 next（NEXT_RULE：不寫它發生）。空字串的段落略過；沒有就沒有這個鍵（請求和以前逐位元組相同）。
+ */
+export const nextPart = (list: readonly string[] | undefined): { next?: string[] } => {
+  const lines = (list ?? []).filter((x) => typeof x === 'string' && x.trim() !== '')
+  return lines.length > 0 ? { next: [...lines] } : {}
 }
 export interface NarrateOutput {
   text?: string
@@ -589,6 +611,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       // 場景層的人（M7-context-core 第 8 項）：報告的對象、報告裡的人（people：主角、做的人、隊伍……）
       who: narrateWho(input),
     }),
+    // 報告在網內：模型沒包 <net> 的由引擎補（0e3；regex.ts 的 wrapNet）
+    netWrap: (input) => netWrapOf(input.report),
     check: (raw, input) => checkProse(raw, input.results, input.max),
     // 不寫正文，只顯示報告的摘要
     fallback: () => ({ uncovered: [] }),
@@ -608,6 +632,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         chat: stChatOf(k, rest),
       }
     },
+    // 潤色的提示詞不講 <net>（收到的正文已經是〔網〕記號）；潤色把記號全拿掉時照寫正文那一份的報告補（0e3）
+    netWrap: (input) => netWrapOf(input.report),
     check: (raw, input) => checkProse(raw, input.results),
     // 潤色沒成：照用寫正文的那一段（它沒過格式檢查的話，記號照帶；EP (c)）
     fallback: (input) => {

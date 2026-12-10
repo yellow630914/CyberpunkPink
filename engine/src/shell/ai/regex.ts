@@ -6,6 +6,8 @@
 //   3. 提示詞組的正則：套在 AI 輸出（places 有 output 或沒寫）、改存檔的正文（scope 是 store 或沒寫）、套用到這個任務的
 //   4. 輸出清理：剝掉整段的 HTML 文件、<script>、<style>，清單裡 strip 的標籤整段剝、unwrap 的只剝殼
 //   清完是空的就退回原文（只拿掉 <covered>）。
+//   0e3（dev/adr/0102）：寫正文的報告在網內（net 有 where）時，第 1 步之後先補 <net>（wrapNet）：整段在網內（沒有 edge）而正文一個 <net> 都沒有，
+//   整段包起來；有 <net> 卻沒關、或開頭少了 <net>，補成成對的。在正則之前做，玩家停用內建那一條時存下的也是包好的 <net>。
 // scope 是 prompt（只改送給模型的歷史）、display（只改顯示）與 places 是 input（玩家輸入）的正則由用到的地方呼叫 applyRegex（M7-st-chat、介面）。
 // 正則編不過的跳過（不丟錯）；不做內容審查。
 
@@ -122,12 +124,48 @@ export function cleanOutput(text: string, tags: readonly CleanTag[]): string {
 
 const COVERED_TAIL = /<covered>[\s\S]*?<\/covered>\s*$|<covered>[^\n<]*\s*$/
 
+const NET_OPEN = '<net>'
+const NET_CLOSE = '</net>'
+
 /**
- * 寫正文的輸出存檔前的處理（見檔頭）：先取出結尾的 <covered>，正則與清理只動正文，最後接回去。正文清完是空的就用原本的正文。
+ * 補 <net>（0e3；見檔頭）。how 是報告在網內的樣子（net.ts 的 netWrapOf）：沒有就原樣回。
+ *   正文一個 <net>／</net> 都沒有：whole 而且沒有〔網〕記號時整段包成 <net>…</net>；part 不動（哪幾段在網內只有模型知道）。
+ *   有標記：照順序補成成對的——開頭先出現 </net> 補一個 <net> 在最前面；已經開著又出現的 <net>、沒開著又出現的 </net> 拿掉；最後還開著補 </net>。
+ * 不改正文的字，只動標記。
  */
-export function processProse(raw: string, task: string, rules: readonly RegexRule[], clean: readonly CleanTag[]): string {
+export function wrapNet(body: string, how: 'whole' | 'part' | undefined): string {
+  if (!how) return body
+  const text = body.trim()
+  if (text === '') return body
+  const parts = text.split(/(<\/?net>)/)
+  if (parts.length === 1) return how === 'whole' && !text.includes(NET_MARK) ? `${NET_OPEN}\n${text}\n${NET_CLOSE}` : body
+  let out = ''
+  let open = false
+  let seen = false
+  for (const p of parts) {
+    if (p === NET_OPEN) {
+      if (!open) out += p
+      open = true
+    } else if (p === NET_CLOSE) {
+      if (open) out += p
+      else if (!seen) out = `${NET_OPEN}${out}${p}`
+      open = false
+    } else {
+      out += p
+      continue
+    }
+    seen = true
+  }
+  return open ? `${out.trimEnd()}\n${NET_CLOSE}` : out
+}
+
+/**
+ * 寫正文的輸出存檔前的處理（見檔頭）：先取出結尾的 <covered>，補 <net>（net：報告在網內的樣子；0e3），正則與清理只動正文，最後接回去。
+ * 正文清完是空的就用原本的正文。
+ */
+export function processProse(raw: string, task: string, rules: readonly RegexRule[], clean: readonly CleanTag[], net?: 'whole' | 'part'): string {
   const m = COVERED_TAIL.exec(raw)
-  const body = m ? raw.slice(0, m.index) : raw
+  const body = wrapNet(m ? raw.slice(0, m.index) : raw, net)
   const tail = m ? m[0].trim() : ''
   let out = applyRegex(body, rules, { task, place: 'output', scope: 'store' })
   out = cleanOutput(out, clean)

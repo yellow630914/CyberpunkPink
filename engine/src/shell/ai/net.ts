@@ -39,11 +39,18 @@ export interface NetBeing {
   about: string[]
 }
 
-/** 掛點 ai.net 的結果：地點照 rank（同 rank 照功能安裝的順序）、場景層要用的地點（去重）、網內的存在（照 who 的順序、去重）。 */
+/**
+ * 這一份跨過網內與現實的邊界（0e3；dev/adr/0102；只有 draftNetOf 會標）：enter 從現實接進網內（開始時不在網內、結束時在）、
+ * leave 從網內回到現實（開始時在、結束時不在）。沒有就是整份都在網內（或都不在）。
+ */
+export type NetEdge = 'enter' | 'leave'
+
+/** 掛點 ai.net 的結果：地點照 rank（同 rank 照功能安裝的順序）、場景層要用的地點（去重）、網內的存在（照 who 的順序、去重）、跨界（有才有）。 */
 export interface NetFrame {
   places: NetPlace[]
   refs: DescRef[]
   beings: NetBeing[]
+  edge?: NetEdge
 }
 
 /** 沒有人回答時的結果（每次一份新的）。 */
@@ -101,19 +108,41 @@ export function netFrameOf(k: Kernel, state: GameState, q: { draft?: ReportDraft
 /** 一個地點給 AI 看的一行：「名字：是什麼」（沒有 what 只寫名字）。 */
 export const netPlaceLine = (p: NetPlace): string => (p.what ? `${p.name}：${p.what}` : p.name)
 
+/** 寫正文的報告的 net（netReportPart）。 */
+export interface NetReport {
+  where?: string[]
+  edge?: NetEdge
+  beings?: Array<{ name: string; about: string[] }>
+}
+
 /**
  * 寫正文的報告多的 net（有網內的地點或存在才有這個鍵；沒有時報告和以前逐位元組相同）：
  *   where   網內的地點，外到內，一行「名字：是什麼」（有才有）
+ *   edge    跨過網內與現實的那一份：enter／leave（0e3；有 where 才帶；沒有就是整段在網內）
  *   beings  網內的存在：名字與設定（有才有；id 不送，對象的 id 在 people）
  */
-export function netReportPart(f: NetFrame): { net?: { where?: string[]; beings?: Array<{ name: string; about: string[] }> } } {
+export function netReportPart(f: NetFrame): { net?: NetReport } {
   if (f.places.length === 0 && f.beings.length === 0) return {}
   return {
     net: {
       ...(f.places.length > 0 ? { where: f.places.map(netPlaceLine) } : {}),
+      ...(f.places.length > 0 && f.edge ? { edge: f.edge } : {}),
       ...(f.beings.length > 0 ? { beings: f.beings.map((b) => ({ name: b.name, about: [...b.about] })) } : {}),
     },
   }
+}
+
+/** 寫正文的輸出要怎麼補 <net>：whole 整段在網內、part 只有一部分（regex.ts 的 wrapNet）。 */
+export type NetWrap = 'whole' | 'part'
+
+/**
+ * 寫正文的輸出要怎麼補 <net>（0e3；dev/adr/0102；regex.ts 的 wrapNet）：報告的 net 有 where、沒有 edge 是 whole（整段在網內），
+ * 有 edge 是 part（只有一部分在網內）；沒有 where 是 undefined（不補）。
+ */
+export function netWrapOf(report: unknown): NetWrap | undefined {
+  const net = isRecord(report) ? report.net : undefined
+  if (!isRecord(net) || !Array.isArray(net.where) || net.where.length === 0) return undefined
+  return net.edge === 'enter' || net.edge === 'leave' ? 'part' : 'whole'
 }
 
 /** 寫正文問 ai.net 的 who：這一份涉及的人（照順序）接著身邊看得到的人（照距離）；去重。 */
@@ -152,13 +181,18 @@ function afterStateOf(k: Kernel, state: GameState, draft: ReportDraft): GameStat
 /**
  * 一份草稿的寫正文用的 netFrameOf（narrated 這一條路）：先照套過草稿的狀態問（這一份結束時在網內：例 走進渡口、落進一片海域），
  * 那時沒有網內的地點就照開始時的狀態問（離開網內的那一份：例 從渡口的入口潛進深海、拔線）。who 照問的那一份狀態排。
- * 沒有人回答 ai.net 時不複製狀態、不排人。
+ * 跨界（0e3）：開始時不在網內、結束時在是 enter（例 接上線潛入）；開始時在、結束時不在是 leave（例 從潛入登出），
+ * 但草稿帶 launch 時不標 leave（接著開的活動要提交之後才開，套過變更的狀態看不到它；例 從渡口潛進深海）。
+ * 沒有人回答 ai.net 時不複製狀態、不排人。草稿沒有變更時只問一次。
  */
 export function draftNetOf(k: Kernel, state: GameState, draft: ReportDraft, ids: readonly string[]): NetFrame {
   if (k.hooks.owners('ai.net').length === 0) return emptyNet()
   const after = afterStateOf(k, state, draft)
   const end = narrateNetOf(k, after, { draft: clone(draft), ids })
-  if (end.places.length > 0 || after === state) return end
+  if (after === state) return end
   const start = narrateNetOf(k, state, { draft: clone(draft), ids })
-  return start.places.length > 0 ? start : end
+  const inStart = start.places.length > 0
+  if (end.places.length > 0) return inStart ? end : { ...end, edge: 'enter' }
+  if (!inStart) return end
+  return (draft.launch?.length ?? 0) > 0 ? start : { ...start, edge: 'leave' }
 }

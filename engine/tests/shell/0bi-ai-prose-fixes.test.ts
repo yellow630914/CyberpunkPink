@@ -119,7 +119,7 @@ describe('2853：#28 寫正文的輸入帶視角與天數；規則寫明主角�
   })
 
   it('預設資料（0.3.6 起）：narrate 的 system 有「第二人稱」「你」與「第 1 天沒有前幾天」；程式的退路文字也有', () => {
-    expect(['0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.6', '0.3.7', '0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12', '0.3.13', '0.3.14', '0.3.15', '0.3.16']).toContain(PROMPT_DEFAULTS.version)
     for (const defaults of [true, false]) {
       const { game: g } = makeGame(defaults ? { promptDefaults: PROMPT_DEFAULTS } : {})
       const sys = g.prompts.preview('narrate', { mode: 'new', report: { action: '睡一覺', protagonist: '露', pov: 'second', day: 1 }, results: ['你睡了一覺。'] } as never, {}).request.system
