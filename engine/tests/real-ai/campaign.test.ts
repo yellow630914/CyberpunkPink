@@ -464,6 +464,7 @@ for (const origin of ORIGINS) {
           const why = g.load(text)
           saves++
           if (why || stateHash(g.state) !== h0) content.push(`【存讀】第 ${step} 步存讀之後${why ? `讀不進來：${why}` : `雜湊不同：${stateDiff(before, JSON.parse(JSON.stringify(g.state))).slice(0, 8).join('；')}`}`)
+          writeReport(step)
         }
       }
 
