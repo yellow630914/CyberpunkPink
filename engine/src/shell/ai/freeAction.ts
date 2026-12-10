@@ -21,6 +21,7 @@ import type { Effect, EffectCtx, ResolvedEffects } from '../../core/rules/effect
 import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
+import { narrateNetOf, netReportPart } from './net'
 import type { CallNames } from './people'
 import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
@@ -266,7 +267,8 @@ export const NARRATE_MODES: Readonly<Record<string, string>> = {
   broadcast: '寫收播：觀眾的反應、這一場的目標與熱度照 results 寫，短篇。',
   combat_round: '只寫 report 裡這一回合的幾拍，三到五句；照 timeline 的順序，不寫回合以外的事、不預告結果。',
   // 0cw（dev/adr/0095）：開場白——開局的幾則日誌（建角、出身帶來的夥伴、回到住處……）合成一段
-  opening: '這是開局的第一段：把 report 裡開局的這幾件事照 timeline 與摘要的順序寫成一段開場，交代主角是誰、從哪裡來、身邊有誰（people 是主角開局時生活裡的人，不一定都在場），收在最後那個地方、主角可以行動的畫面。',
+  // 0cv O1（真 AI 重驗 0cw：7 個出身有 3 個寫到推門、伸手拉門把、站在門口）：收尾一定還在屋裡，門外的事最多是跡象。只寫正面的要求，不列出門的動作（0bq：反例會被照抄）
+  opening: '這是開局的第一段：把 report 裡開局的這幾件事照 timeline 與摘要的順序寫成一段開場，交代主角是誰、從哪裡來、身邊有誰（people 是主角開局時生活裡的人，不一定都在場）。結尾主角還在住處的屋裡：門還沒開、還沒出門，出門是玩家下一步自己選的事；門外的那一幕最多只是跡象（門外的腳步聲、有人在門外等），停在主角在屋裡、可以行動的畫面。',
 }
 
 /** <mode> 那一段的內容：表裡有寫法的送「id：寫法」，其餘只送 id。 */
@@ -287,6 +289,12 @@ export const STORY_RULE = '<story>（有才有）是玩家在畫面上讀過的�
  * 開場白帶「出門時會彈出的出身線開頭那一幕」：寫正文要知道門外有人，但相遇本身要等玩家出門、選了「接下來」才寫（0cn 另一份）。
  */
 export const NEXT_RULE = '<report> 的 next（有才有）是主角下一步才會遇到、還沒發生的事：不寫它發生，最多留下一點跡象（例如門外有人在等）。'
+/**
+ * 寫正文的 system 講 <report> 的 net 的一句（0cv；dev/adr/0098；一直都在：system 不隨請求變；這個鍵有才有）。
+ * 待修 0cv（S10）：內海的正文被寫成實體世界（渡口寫成鐵皮棚屋與食堂、過礁寫成貼著水道冷壁下沉、深海寫成真的水），流竄 AI 的自稱被當成普通的字
+ * （「鏘！」寫成碰杯聲、「神父不在」寫成教堂）。不列實體世界的反例片語（0bq：反例會被照抄），只說是什麼、怎麼寫。
+ */
+export const NET_RULE = '<report> 的 net（有才有）：where 是主角現在所在的網內地點，外到內，一行「名字：是什麼」。有 where 表示這一段發生在網內（內海）：主角的意識在網路空間，身體躺在現實的接入點。內海、深海、牆、礁、渡口、淺灘、海流、潛、浮是網路空間的叫法，指的是資料與訊號，不是實體世界的水、船與建築；寫網內的質感（訊號的顏色、聲音的形狀、壓力、粉色的雜訊、化身的觸感），整段包在一個 <net> 標記裡；訊息裡若有現實的區與街區，那是身體躺著的地方，不寫進這一段。beings 是網內的存在（流竄 AI）：不是人、沒有肉身，照 about 寫；name 是牠的自稱，就算聽起來像一句話、一個聲音或一個地方，也只當名字用；代名詞用「牠」。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -306,6 +314,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
       { id: 'bystanders', text: BYSTANDERS_RULE },
       { id: 'story', text: STORY_RULE },
       { id: 'next', text: NEXT_RULE },
+      { id: 'net', text: NET_RULE },
     ],
     style: true,
     execution: LANGUAGE_RULE,
@@ -767,6 +776,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: judgment.minutes,
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
       ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
+      // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵
+      ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [pending.actor, ...(pending.input.target ? [pending.input.target] : [])] })),
     },
     results: [...reward.lines, ...extraOf(ctx).lines],
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉

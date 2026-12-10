@@ -13,6 +13,7 @@ import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { bystandersPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
+import { draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, narrateFrame, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
@@ -64,6 +65,10 @@ export interface NarratedInput {
  * story（0cn；dev/adr/0091）：草稿的 narration.story（功能寫的、玩家在畫面上剛讀到的那段內容文字）原樣照抄，進寫正文的 <story>；沒有就沒有這個鍵。
  * report.input（FIX-scene-said；dev/adr/0079）：草稿的 input（玩家的原話；成人場景結束是整場說過的話，一行一句）原樣放進來，和自由行動的寫正文同一個鍵；
  * 草稿沒有 input 就沒有這個鍵（請求和以前逐位元組相同）。
+ * report.net（0cv；dev/adr/0098）：掛點 ai.net 的回答（shell/ai/net.ts）：主角在網內時的地點（where，外到內）與網內的存在（beings：流竄 AI 的名字與設定）；
+ * 照套過草稿的狀態問（這一份結束時在網內），那時不在網內就照開始時問（離開網內的那一份；draftNetOf）；who 是 people 與 relate.cast 的對象，
+ * 再接身邊看得到的人。對象是網內的存在時也列進 people（只有 id 與名字），所以不會在 <bystanders>。
+ * 沒有人回答就沒有這個鍵（請求和以前逐位元組相同）。
  */
 export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, mode: string, direction?: string): NarrateInput {
   const actor = draft.actor ? state.actors[draft.actor]?.name : undefined
@@ -73,7 +78,10 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
   // 這一份的對象（掛點 relate.cast；0cn）：照套過草稿的狀態問（和算關係的 draftCast 同一份），人也照它查
   const at = castStateOf(k, state, draft)
   const cast = relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })
-  const people = peopleFor(k, at, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast], { adult: !!draft.adult })
+  const found = peopleFor(k, at, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast], { adult: !!draft.adult })
+  // 網內的地點與存在（掛點 ai.net；0cv）：結束時在網內照結束時，否則照開始時（draftNetOf）；這一份的對象是網內的存在（例：搭話的流竄 AI）時也列進 people
+  const net = draftNetOf(k, state, draft, [...found.map((p) => p.id), ...cast])
+  const people = [...found, ...net.beings.filter((b) => cast.includes(b.id) && !found.some((p) => p.id === b.id)).map((b) => ({ id: b.id, name: b.name }))]
   return {
     mode,
     report: {
@@ -83,6 +91,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
       ...narrateFrame(state),
       ...(calls.length > 0 ? { calls } : {}), ...(avatar !== undefined ? { avatar } : {}),
       ...(people.length > 0 ? { people } : {}),
+      ...netReportPart(net),
     },
     // 定案的結果：功能自己寫在草稿上的（narration.results）；沒有就是沒有，正文只照報告的摘要與經過寫
     results: draft.narration?.results ?? [],

@@ -1,6 +1,6 @@
 {
   "task": "narrate",
-  "source": "direction、bystanders 搬自 freeAction.ts 的 NARRATE_PROMPT 與 BYSTANDERS_RULE；role、framework 搬自 NARRATE_PROMPT 並依 PROMPTS 5.2 節擴寫；execution、negative 是暫定：PROMPTS 5.2 節的規則要點與 6.2～6.5 節（第 16～19 條的網內、直播、軟色情寫法併在 execution）；execution 最後一條的「城裡最近在傳的事」是暫定：dev/adr/0026 第八節「NPC 嘴裡」、PROMPTS 2.9 節；閒話本身是每次不同的變數，放在每次的那一層的 <buzz>（volatile，M7-context-core：寫在 system 會讓快取每次重建）；M7-context-data：direction、bystanders 兩段開頭加「（有才有）」（沒有時整段不送，說明句不必在 system 裡忽有忽無）；recipe 補上場景層三種（place_desc、faction_desc 照 PROMPTS 3.5 節的表；person_desc 是 core 補的）；shared 的 terms 是用語規定（PROMPTS 6.1 節）；recipe：PROMPTS 5.2 節的注入配方（暫定的字；continuity 的兩個參數合成一個行數，條件類的 commission、stream、net 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；0.3.11：story 搬自 freeAction.ts 的 STORY_RULE（待修 Q10；dev/work/0cn-quest-narrate-context.md、dev/adr/0091）；0.3.12：story 的說明句改成「讀過的內容文字」並列出建角的出身與背景，多一段 next 搬自 NEXT_RULE（開場白；dev/work/0cw-opening-narration.md、dev/adr/0095）",
+  "source": "direction、bystanders 搬自 freeAction.ts 的 NARRATE_PROMPT 與 BYSTANDERS_RULE；role、framework 搬自 NARRATE_PROMPT 並依 PROMPTS 5.2 節擴寫；execution、negative 是暫定：PROMPTS 5.2 節的規則要點與 6.2～6.5 節（第 16～19 條的網內、直播、軟色情寫法併在 execution）；execution 最後一條的「城裡最近在傳的事」是暫定：dev/adr/0026 第八節「NPC 嘴裡」、PROMPTS 2.9 節；閒話本身是每次不同的變數，放在每次的那一層的 <buzz>（volatile，M7-context-core：寫在 system 會讓快取每次重建）；M7-context-data：direction、bystanders 兩段開頭加「（有才有）」（沒有時整段不送，說明句不必在 system 裡忽有忽無）；recipe 補上場景層三種（place_desc、faction_desc 照 PROMPTS 3.5 節的表；person_desc 是 core 補的）；shared 的 terms 是用語規定（PROMPTS 6.1 節）；recipe：PROMPTS 5.2 節的注入配方（暫定的字；continuity 的兩個參數合成一個行數，條件類的 commission、stream、net 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；0.3.11：story 搬自 freeAction.ts 的 STORY_RULE（待修 Q10；dev/work/0cn-quest-narrate-context.md、dev/adr/0091）；0.3.12：story 的說明句改成「讀過的內容文字」並列出建角的出身與背景，多一段 next 搬自 NEXT_RULE（開場白；dev/work/0cw-opening-narration.md、dev/adr/0095）；0.3.14：多一段 net 搬自 freeAction.ts 的 NET_RULE（<report> 的 net：網內的地點與流竄 AI；待修 0cv；dev/work/0cv-sea-prose.md、dev/adr/0098）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人兼敘事者。玩家隔著一台終端機看這座城市，你把引擎的報告寫成小說式的經過。",
@@ -16,6 +16,7 @@
     "bystanders": "<bystanders>（有才有）是身邊沒參與這件事的人，只當背景：不讓他們說話或動作影響結果，不給他們任何結果。",
     "story": "<story>（有才有）是玩家在畫面上讀過的那段內容文字（任務點、選項與結果寫好的字，建角時的出身與玩家自己寫的背景）：照這段寫，不要和它矛盾；玩家已經讀過，不整段照抄。它不是結果，不改 <results>。",
     "next": "<report> 的 next（有才有）是主角下一步才會遇到、還沒發生的事：不寫它發生，最多留下一點跡象（例如門外有人在等）。",
+    "net": "<report> 的 net（有才有）：where 是主角現在所在的網內地點，外到內，一行「名字：是什麼」。有 where 表示這一段發生在網內（內海）：主角的意識在網路空間，身體躺在現實的接入點。內海、深海、牆、礁、渡口、淺灘、海流、潛、浮是網路空間的叫法，指的是資料與訊號，不是實體世界的水、船與建築；寫網內的質感（訊號的顏色、聲音的形狀、壓力、粉色的雜訊、化身的觸感），整段包在一個 <net> 標記裡；訊息裡若有現實的區與街區，那是身體躺著的地方，不寫進這一段。beings 是網內的存在（流竄 AI）：不是人、沒有肉身，照 about 寫；name 是牠的自稱，就算聽起來像一句話、一個聲音或一個地方，也只當名字用；代名詞用「牠」。",
     "execution": [
       "依 timeline 的順序寫，把每一拍落地成畫面或對白；戰鬥照報告寫到細節。",
       "人的言行由態度、性格與情境決定；主角的外觀用一兩個細節帶出；關係與記憶要自然地用上。開場與收尾照本次要求。",

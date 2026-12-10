@@ -9,6 +9,7 @@
 //   活動  dive（order 85）：進行中放行 DIVE_ALLOW，加上腳下是網內時才放行的 DIVE_NET_ONLY（走格子、世界的移動、交易、對話；B024），其餘擋下，原因「你的意識在網內，身體躺在<接入點>。先登出。」
 //   格子  usesOf：站在帶 dive 的設施上列「潛入」；潛入中站在身體躺的那一格列「登出」
 //   掛鉤  activity.end：自己開的那一趟被定位、網內的戰敗被接受之後標成被強制斷線；report.after：標了而且手上沒有別的事，自動登出（押金沒收）。
+//         ai.net（0cv）：潛入中回答最外層的地點「內海」與身體躺在哪，給 AI 請求用。
 //         熔斷場地（迷宮館）打輸沒有戰敗被接受這一步（defeat 不接手，netrun 直接收掉那一趟）：不標、不強制登出、押金照退（M3 修正批）
 //   效果  只用別人登記的：deck_rental（租用與收回）、move（把人放到網內的街區、回到身體的位置；沒有人登記就不用）
 //   條件  只用別人登記的：at_facility（站在哪一種設施；沒有人登記就沒有接入點）、at_home { use: 'netroom' }（家園有裝，家裡有接入室：不收錢、不租甲板的接入點，安全度 HOME_ACCESS_SAFE；M5-home-links）
@@ -81,6 +82,11 @@ export const diveFeature: Feature = {
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome, result }) => onEnd(state, kind, origin, outcome, result))
     // 手上沒有別的事了：自動登出
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report.action, !!report.rewind))
+    // 網內的地點（掛點 ai.net；0cv）：潛入中是最外層的「內海」（rank 10），交代身體躺在哪；沒有 ref（場景層的地點照舊，網內的街區有自己的描述）
+    k.hooks.on('ai.net', OWNER, ({ state }) => {
+      const d = readDive(state)
+      return d ? { place: { rank: 10, name: '內海', what: `網路空間：主角潛入中，意識在網內，身體躺在現實的${accessName(d)}` } } : undefined
+    })
 
     // 站在帶 dive 的設施上列「潛入」；潛入中站在身體躺的那一格列「登出」
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {

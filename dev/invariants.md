@@ -4379,3 +4379,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0dl（開場白的介面；dev/work/0dl-opening-ui.md；不變式 2915）
 
 | 2915 | **紀錄裡被開場白併進去的那幾則（`coveredBy` 有值）不另列，也不佔分頁名額**；它們的摘要接在錨的摘要後面；錨沒有正文時照舊一則一則；封存紀錄的 `covers` 同理 | 0cw 第六節 | ui/tests/fix/0dl-opening-ui.test.ts |
+
+## 0cv（內海的寫正文帶網內的地點與流竄 AI；開場白收在屋裡；dev/work/0cv-sea-prose.md；dev/adr/0098；不變式 2916）
+
+| 2916 | **主角在網內時（掛點 `ai.net` 有人回答地點），寫正文的 `<report>` 有 `net.where`**；有地點帶 ref 時場景層不送現實的區與街區；沒有人回答時 `<report>` 沒有 `net`，場景層與注入資料和沒有這個掛點時逐位元組相同；開場白（opening 模式）結尾主角還在屋裡、還沒出門 | 測試 session S10、O1 | tests/shell/0cv-sea-prose.test.ts |

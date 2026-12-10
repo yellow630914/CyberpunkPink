@@ -8,6 +8,7 @@
 //   效果  lure { ai, choice: follow | refuse | ask }（ai: false）；用別人登記的：tendency、malware（用登錄表跑，查不到略過）
 //   掛點  report.after：妖精的吻擴散階段的「替你做決定」，在一個決定的時刻之後接一份 lure.kiss，帶觸發點 kiss_choose（spread.ts）；
 //         action.window（自由行動）與 scene.window（成人場景）：同一個擴散階段在兩種視窗裡插一個選項、機率中了就替你選（whisper.ts；rogue_ai 的 window 欄位）
+//         ai.net（0cv）：AI 請求涉及的流竄 AI 的自稱與設定（net.ts；寫正文的 net.beings）
 //   狀態  state.ext.lure：Record<流竄 AI 的 id, { follow, refused, asked, lore: 已揭開的格, last? }>；旗標 lure_clue:<ai>、ai_lore:<ai>:<格>
 // 檢定標籤：蠱惑事件的檢定要帶 resist_lure（沉溺的分段加減看它）——導演擲檢定時帶事件自己的 tags，所以事件資料的 tags 要寫 resist_lure（見回報）。
 // 讀的：k.content、k.conditions（malware，看有沒有牠的吻）、k.effects（tendency、malware）、actor.ext.tendency（只認格式）、角色的 sink（真正的沉溺，不是 sink_shown）、旗標。
@@ -18,6 +19,7 @@
 import type { ContentEntry, Feature, GameState, Kernel } from '../../core'
 import { ContentError } from '../../core'
 import { installEffects } from './effects'
+import { netBeings } from './net'
 import { KIND, OWNER, RULE_KIND, entryProblems, ruleProblems } from './model'
 import type { RogueAiEntry } from './model'
 import { spreadAfter } from './spread'
@@ -44,6 +46,8 @@ export const lureFeature: Feature = {
     k.hooks.on('report.after', OWNER, ({ state, report }) => spreadAfter(k, state, report))
     // 擴散階段的視窗：自由行動（核心的掛點 action.window）與成人場景（features/scene 宣告的 scene.window，只認名字；M4-core-gaps 第 16 項）
     k.hooks.on('action.window', OWNER, ({ state, input }) => freeWindow(k, state, input))
+    // 網內的存在（掛點 ai.net；0cv）：AI 請求涉及的流竄 AI 的自稱與設定（只放已經揭開的牠的事）
+    k.hooks.on('ai.net', OWNER, ({ state, who }) => netBeings(k, state, who))
     const on = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
     // 「公開場合」關掉時，明寫 place_kind: public 的成人場景不開、導演也不列那個選項（0ch；features/scene 宣告 scene.start_block）
     on('scene.start_block', OWNER, (({ state, setup }: { state: GameState; setup: Record<string, unknown> }) => placeBlock(state, setup)) as never)
