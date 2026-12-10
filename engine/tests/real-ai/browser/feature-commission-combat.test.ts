@@ -25,7 +25,7 @@ import type { ChildProcess } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, describe, it } from 'vitest'
-import { HAS_KEY, MODEL_SMALL, leaks } from '../kit'
+import { HAS_KEY, MODEL_MAIN, MODEL_SMALL, leaks } from '../kit'
 import { createCharacter, settle, startVite } from './harness'
 
 const require = createRequire(import.meta.url)
@@ -51,7 +51,7 @@ describe.skipIf(!HAS_KEY)('功能面白箱：委託與戰鬥', () => {
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
     const ctx = await chromium.launchPersistentContext(PROFILE, { viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
-    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: MODEL_SMALL } } })
+    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
     await ctx.addInitScript(([s, a]: [string, string]) => {
       try {
         if (!localStorage.getItem('cpp.ai.sources')) localStorage.setItem('cpp.ai.sources', s)

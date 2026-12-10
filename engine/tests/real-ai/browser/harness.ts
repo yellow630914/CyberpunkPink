@@ -5,7 +5,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { MODEL_SMALL, leaks } from '../kit'
+import { MODEL_MAIN, MODEL_SMALL, leaks } from '../kit'
 
 const require = createRequire(import.meta.url)
 export const UI_DIR = fileURLToPath(new URL('../../../../ui/', import.meta.url))
@@ -43,14 +43,14 @@ export interface PageOpts {
 }
 
 /**
- * 開一個新分頁：注入 AI 來源（兩個都 Haiku 5.5）、關掉指南彈窗、裝 toast 觀察器。
+ * 開一個新分頁：注入 AI 來源（主力 Sonnet 5.5：正文、判定；便宜的小模型 Haiku 5.5：其他）、關掉指南彈窗、裝 toast 觀察器。
  * 頁面上掛：__errors（console error／pageerror）、__inflight（進行中的 Anthropic 請求）、__api（完成的請求）。
  */
 export async function newPlayerPage(browser: Browser, o: PageOpts = {}): Promise<Page> {
   const width = o.width ?? 1400
   const ctx = await browser.newContext({ viewport: { width, height: o.height ?? 900 }, deviceScaleFactor: 1 })
   const key = process.env.CPP_API_KEY ?? ''
-  const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: MODEL_SMALL } } })
+  const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
   const ai = o.ai ?? { ai: 1, judge_free: 1, narrate: 1, combat_text: 1, sceneAi: 'closing', chainbar: 1 }
   await ctx.addInitScript(([sources, aiSettings]: [string, string]) => {
     try {

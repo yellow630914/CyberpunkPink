@@ -27,6 +27,8 @@ export const PRICE: Record<string, { input: number; output: number; cacheRead: n
 }
 
 export const MODEL_SMALL = 'claude-haiku-5-5'
+/** 主力（正文、判定等，照引擎預設任務分配）用 Sonnet 5.5，和玩家在設定頁一鍵建好的一樣（使用者 2026-12-10）。其他任務走便宜的小模型 Haiku 5.5。 */
+export const MODEL_MAIN = 'claude-sonnet-5-5'
 
 export interface LedgerRow {
   /** 第幾次請求（從 1 起） */
@@ -180,7 +182,7 @@ export interface RealOpts {
 /** 正式世界、真的 Anthropic 服務商、帳本包著。沒有金鑰時不要呼叫（describe.skipIf(!HAS_KEY)）。 */
 export function realGame(ledger: Ledger, o: RealOpts = {}): Game {
   const src = (name: string, model: string): ProviderSource => ({ name, provider: 'anthropic', model, apiKey: KEY() })
-  const sources = { 主力: src('主力', o.main ?? MODEL_SMALL), 便宜的小模型: src('便宜的小模型', o.small ?? MODEL_SMALL) }
+  const sources = { 主力: src('主力', o.main ?? MODEL_MAIN), 便宜的小模型: src('便宜的小模型', o.small ?? MODEL_SMALL) }
   return new Game({
     features: allFeatures(),
     content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never,

@@ -13,7 +13,7 @@ import { toMinutes } from '../../src/core'
 import { buildCreationReport } from '../../src/features/creation'
 import { QUEST_ACTIVITY, actNode, leaveNode, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
-import { HAS_KEY, Ledger, MODEL_SMALL, applyContentOff, leaks, realGame } from './kit'
+import { HAS_KEY, Ledger, MODEL_MAIN, MODEL_SMALL, applyContentOff, leaks, realGame } from './kit'
 import { draftFor } from './flow'
 import { Player } from './player'
 
@@ -67,7 +67,7 @@ describe('0s 重驗（瀏覽器）', () => {
     const mobile = width < 600
     const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, deviceScaleFactor: 2, ...(mobile ? { isMobile: true, hasTouch: true } : {}) })
     const key = o.ai ? (process.env.CPP_API_KEY ?? '') : ''
-    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: MODEL_SMALL } } })
+    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
     await ctx.addInitScript(([sources, ai, order]: [string, string, string]) => {
       if (sources) localStorage.setItem('cpp.ai.sources', sources)
       localStorage.setItem('cpp-ui-settings-v1', JSON.stringify({ guidePopups: false, logOrder: order, ...(ai ? {} : { useAi: false }) }))

@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { HAS_KEY, MODEL_SMALL, leaks } from './kit'
+import { HAS_KEY, MODEL_MAIN, MODEL_SMALL, leaks } from './kit'
 
 const require = createRequire(import.meta.url)
 const PORT = 5331
@@ -60,7 +60,7 @@ describe.skipIf(!HAS_KEY)('0s 真 AI＋真介面', () => {
     const mobile = width < 600
     const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, deviceScaleFactor: 2, ...(mobile ? { isMobile: true, hasTouch: true } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
-    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: MODEL_SMALL } } })
+    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
     await ctx.addInitScript(([sources, aiSettings]: [string, string]) => {
       localStorage.setItem('cpp.ai.sources', sources)
       // 指南的首次彈窗會擋住點擊（介面的指南另由主 session 看）：關掉
