@@ -1,0 +1,451 @@
+// 瀏覽器玩家（0s；使用者 2026-12-10）：照玩家的方式玩——只看畫面、只點畫面上的東西，不呼叫引擎 API 判定。
+// 每一步：讀畫面上現在能做的事 → 用簡單策略挑一個 → 點下去 → 等 AI 寫完 → 截圖 → 記流水帳、找問題。
+// 策略的優先順序：彈窗／事件要回應 > 任務／委託推進 > 這裡的選項（進店、打工、睡覺……）> 走去別的街區、找人說話；
+// 偶爾自由行動輸入一句話、定期用介面的存檔／讀檔按鈕存讀檔。
+// 問題偵測：同一個 toast 連續出現、按了沒反應、畫面空白、console error、連續 N 步沒前進（卡死）、正文殘留英文或 $a 代號、
+// 看得到 id（npc_、b_、tmp_ 等）、AI 停在半路。每個問題都附截圖路徑。卡死時試撤退、關視窗、讀檔，記有沒有用。
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { relative } from 'node:path'
+import { leaks } from '../kit'
+import { REPO, type Clickable, type Page, type ScreenState, domPrint, listClickables, readScreen, safeShot, settle, takeToasts } from './harness'
+
+export interface Issue { step: number; kind: string; detail: string; shot: string }
+export interface Row {
+  step: number
+  action: string
+  where: string
+  waitMs: number
+  toasts: string[]
+  blocked: string[]
+  header: string
+  log: string
+  progressed: boolean
+  issues: string[]
+  shot: string
+  api: number
+}
+
+export interface PlayerOpts {
+  shotsDir: string
+  steps: number
+  seed?: number
+  /** 連續幾步沒前進算卡死 */
+  stuckAfter?: number
+  /** 多少步存一次檔、讀一次檔 */
+  saveEvery?: number
+  loadEvery?: number
+  /** 自由行動的機率 */
+  freeRate?: number
+  /** 換街區的傾向（0～1） */
+  wander?: number
+  log?: (s: string) => void
+}
+
+const FREE_LINES = [
+  '我在附近找人聊聊，問最近有沒有零工可以做',
+  '我買一杯熱飲，站在路邊看看街上的人',
+  '我檢查一下身上的裝備，把東西整理好',
+  '我跟旁邊的攤販打聽最近這一帶有什麼新鮮事',
+  '我找個安靜的角落坐下來，想想接下來要做什麼',
+  '我去看看公告板上有沒有新的委託',
+  '我傳訊息給熟人，約個時間碰面',
+  '我在街上繞一圈，記下哪些店還開著',
+]
+
+/** 不點的東西：說明、靜音、錄影、選單（AI 來源設定在裡面）、直播、回退、匯出匯入、刪除、AI 設定 */
+const EXCLUDE = /^\?$|^擲骰$|世界編輯器|^生成$|立繪|說明|靜音|錄影|^選單$|直播|輿論戰|^回退$|匯出|匯入|選一個檔案|刪除|世界包|AI ?來源|來源|金鑰|工坊|設定|標題畫面|回標題|放棄這件委託|^放棄$|結束這一局|新局|開新局|建角/
+const CLOSE = /^(關閉|✕|×|返回|←.*返回|取消|現在不管|延後|再想想|先不要|算了|離開)$/
+const PROGRESS = /委託|任務|阿蓮|押金|帳|推進|前往|出發|接下來|接案|踩點|召集|副本|開始|繼續|下一步|進入|確定|好$|行動|攻擊|結算/
+/** 卡死時玩家會試的出路 */
+const ESCAPE = /撤退|回去|離開|逃|放棄|中止|取消|結束|回主畫面|回家/
+
+/** 簡單的種子亂數（mulberry32） */
+function rng(seed: number): () => number {
+  let a = seed >>> 0
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+}
+
+const ENGLISH = /[A-Za-z][A-Za-z'’-]*(?:[ ,.;!?]+[A-Za-z][A-Za-z'’-]*){2,}/g
+const CODE = /\$[a-zA-Z_]\w*|\{\{[^}]*\}\}|\{[a-z_]+\}|undefined|NaN|\[object Object\]/g
+const IDS = /\b(?:npc|b|tmp|q|quest|item|shop|job|evt|ev|loc|dist|blk|node|chain|cm|org|origin|perk|skill|fx|st)_[a-z0-9_]{2,}/g
+
+export class BrowserPlayer {
+  readonly rows: Row[] = []
+  readonly issues: Issue[] = []
+  readonly escapes: string[] = []
+  readonly saves: string[] = []
+  readonly blockedSeen = new Map<string, number>()
+  private rand: () => number
+  private recent: string[] = []
+  private toastRun = new Map<string, number>()
+  private still = 0
+  private n = 0
+  private issueCount = new Map<string, number>()
+  private shotN = 0
+  /** 從畫面讀到的「要先走到 X」：X 就是現在要去的地方 */
+  goal: string | null = null
+  /** 同一個全頁（不是主畫面）上沒前進的步數 */
+  private pageStill = 0
+  private overlayStill = 0
+
+  constructor(readonly p: Page, readonly o: PlayerOpts) {
+    this.rand = rng(o.seed ?? 20261210)
+    mkdirSync(o.shotsDir, { recursive: true })
+  }
+
+  private L(s: string) { this.o.log?.(s) }
+  rel(path: string): string { return relative(REPO, path) }
+
+  /** 截一張圖（名字自己給）；回傳 repo 相對路徑；畫面有金鑰就不截（記成問題）。 */
+  async shot(name: string): Promise<string> {
+    const path = `${this.o.shotsDir}/${name}.png`
+    if (!(await safeShot(this.p, path))) { this.issue(this.n, '金鑰', '畫面上出現金鑰，沒有截圖', '（未截）'); await this.p.keyboard.press('Escape').catch(() => {}); return '（未截：畫面有金鑰）' }
+    return this.rel(path)
+  }
+  async shotSeq(what: string): Promise<string> { this.shotN++; return this.shot(`pre-${String(this.shotN).padStart(2, '0')}-${what.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 20)}`) }
+
+  private issue(step: number, kind: string, detail: string, shot: string) {
+    const k = `${kind}|${detail.slice(0, 80)}`
+    const c = (this.issueCount.get(k) ?? 0) + 1
+    this.issueCount.set(k, c)
+    if (c <= 3) this.issues.push({ step, kind, detail, shot })
+    else if (c === 4) this.issues.push({ step, kind, detail: `${detail}（之後重複的不再列，見計數）`, shot })
+  }
+  issueCounts(): Array<[string, number]> { return [...this.issueCount.entries()].sort((a, b) => b[1] - a[1]) }
+
+  private key(s: ScreenState): string { return `${s.url}|${s.header}|${s.logTop}|${s.overlay.slice(0, 300)}|${s.battle}` }
+
+  /** 權重亂選 */
+  private pick<T>(items: Array<[T, number]>): T | null {
+    const tot = items.reduce((a, [, w]) => a + Math.max(0, w), 0)
+    if (tot <= 0) return null
+    let r = this.rand() * tot
+    for (const [x, w] of items) { r -= Math.max(0, w); if (r <= 0) return x }
+    return items[items.length - 1][0]
+  }
+
+  private label(c: Clickable): string { return (c.text || c.aria || Object.entries(c.data).map(([k, v]) => `${k}=${v}`).join(' ') || c.cls).slice(0, 60) }
+
+  /** 用策略挑一個要點的東西；回傳 null 表示這一步改做別的（自由行動、存檔等）。 */
+  private choose(s: ScreenState, cs: Clickable[]): Clickable | null {
+    const usable = cs.filter((c) => c.hit && !c.blocked && !EXCLUDE.test(c.text) && !EXCLUDE.test(c.aria) && !c.cls.includes('hint') && c.area !== 'header')
+    const inOverlay = usable.filter((c) => c.area === 'overlay')
+    const pool = s.overlay && inOverlay.length ? inOverlay : usable
+    const scored: Array<[Clickable, number]> = []
+    const stuck = this.still >= 2
+    // 在同一個全頁上轉太久沒前進：回主畫面（玩家會按左上角的「← 主畫面」）
+    if (s.url !== '#/' && !s.overlay && this.pageStill >= 5) {
+      const back = cs.find((c) => c.hit && !c.blocked && /主畫面/.test(c.text))
+      if (back) return back
+    }
+    // 同一個不是事件的視窗開太久：關掉
+    const eventLike = inOverlay.some((c) => c.data.opt !== undefined || c.data['result-ok'] !== undefined) || !inOverlay.some((c) => /^(關閉|✕)$/.test(c.aria))
+    if (s.overlay && !eventLike && this.overlayStill >= 2) {
+      const close = inOverlay.find((c) => /^(關閉|✕)$/.test(c.aria) || /^✕$/.test(c.text))
+      if (close) return close
+    }
+    for (const c of pool) {
+      const t = `${c.text} ${c.aria}`
+      let w = 1
+      if (this.goal && t.includes(this.goal)) w += 8
+      if (c.area === 'overlay') {
+        if (CLOSE.test(c.text) || CLOSE.test(c.aria)) w = stuck ? 4 : 0.3
+        else if (c.data.opt !== undefined) w = 6
+        else if (/\bblk\b/.test(c.cls)) w = 6
+        else if (/\bspot\b/.test(c.cls)) w = 2.5
+        else if (c.cls.includes('pri')) w = 5
+        else if (PROGRESS.test(t)) w = 4
+        else if (/tab/.test(c.cls)) w = 0.3
+        else w = 1.5
+      } else if (s.url.includes('combat')) {
+        if (c.data.settle !== undefined) w = 8
+        else if (c.data['pick-option'] !== undefined) w = c.cls.includes('pri') ? 0.5 : 5
+        else if (c.data.a !== undefined) w = c.data.a === 'skill' ? 1 : 4
+        else if (c.data.action !== undefined) w = c.cls.includes('pri') ? (stuck ? 6 : 1.5) : 3
+        else if (c.data.unit !== undefined) w = 3
+        else if (c.data.skill !== undefined) w = 2
+        else if (c.data.back !== undefined) w = 6
+        else w = 0.5
+      } else {
+        switch (c.area) {
+          case 'ong': w = /沒有進行中/.test(t) ? 1 : /欠你 0|帳單|收租/.test(t) ? 0.3 : 5; break
+          case 'stage': w = 2.5; break
+          case 'here': w = 4 + (c.cls.includes('auto') ? 1.5 : 0); break
+          case 'svc': w = 1 + 3 * (this.o.wander ?? 0.4); break
+          case 'grid': w = c.data.person ? 2.5 : 1.2; break
+          case 'pad': w = 0.4; break
+          case 'tool': w = /城市/.test(t) ? 1 + 2 * (this.o.wander ?? 0.4) : 0.25; break
+          default:
+            if (s.url === '#/') w = /\btab\b/.test(c.cls) ? 0.15 : c.cls.includes('pri') ? 1.5 : 0.6
+            else w = c.cls.includes('pri') ? 5 : PROGRESS.test(t) ? 3 : /tab/.test(c.cls) ? 0.5 : 1.2 // 全頁（委託、場地、牆外……）：主要按鈕優先
+        }
+        if (this.goal && /城市/.test(t) && !pool.some((x) => `${x.text}${x.aria}`.includes(this.goal!))) w += 4
+        if (/委託|任務|阿蓮|押金|帳/.test(t)) w += 3
+        if (/打工|上工|工作/.test(t)) w += 1.5
+        if (/店|商|市場|買/.test(t)) w += 0.8
+        if (/睡/.test(t)) w += /(2[0-3]|0[0-4]):\d\d/.test(s.header) ? 4 : 0.2
+        if (/休息/.test(t)) w = 0.4
+        if (c.cls.includes('t-me')) w = 0.05
+        if (/^(租|退租|收起|擺設|搬家與住處)$|^升級/.test(c.text)) w = 0.1
+        if (/潛入/.test(t)) w = 0.3
+      }
+      // 剛點過、沒前進的降權（避免一直點同一顆）
+      const lb = this.label(c)
+      const times = this.recent.filter((x) => x === lb).length
+      w *= Math.pow(stuck ? 0.15 : 0.45, times)
+      scored.push([c, w])
+    }
+    return this.pick(scored)
+  }
+
+  /** 讀新出現的問題字樣（英文、代號、id）。只看彈窗與最新一則紀錄，避免整頁重複報。 */
+  private textIssues(s: ScreenState): string[] {
+    const out: string[] = []
+    const fresh = `${s.overlay}\n${s.logTop.replace(/^\d+:/, '')}`
+    const eng = [...fresh.matchAll(ENGLISH)].map((m) => m[0]).filter((w) => !/^[A-Z0-9 .-]+$/.test(w) && !/[_:]/.test(w) && !/CYBERPUNK PINK/i.test(w))
+    if (eng.length) out.push(`英文：${[...new Set(eng)].slice(0, 3).join('｜')}`)
+    const codes = [...fresh.matchAll(CODE)].map((m) => m[0])
+    if (codes.length) out.push(`代號：${[...new Set(codes)].slice(0, 4).join('、')}`)
+    const ids = [...s.text.matchAll(IDS)].map((m) => m[0])
+    if (ids.length) out.push(`看得到 id：${[...new Set(ids)].slice(0, 4).join('、')}`)
+    return out
+  }
+
+  /** 點一個東西（真的滑鼠點）；點不到回錯誤字。 */
+  private async click(c: Clickable): Promise<string | null> {
+    try { await this.p.locator(`[data-bp="${c.i}"]`).first().click({ timeout: 5000 }); return null } catch (e) { return (e as Error).message.split('\n')[0].slice(0, 160) }
+  }
+
+  /** 自由行動：輸入一句話、按擲骰。 */
+  private async freeAction(): Promise<string | null> {
+    const box = this.p.getByPlaceholder('自由行動：想做什麼……')
+    if (!(await box.count()) || !(await box.isVisible()) || !(await box.isEnabled())) return null
+    const line = FREE_LINES[Math.floor(this.rand() * FREE_LINES.length)]
+    await box.click()
+    await box.fill(line)
+    const go = this.p.getByRole('button', { name: '擲骰' }).first()
+    if (!(await go.count())) return null
+    await go.click({ timeout: 5000 }).catch(() => {})
+    return `自由行動「${line}」`
+  }
+
+  /** 用標題列的「存檔」按鈕存到第 1 格。 */
+  async saveGame(): Promise<string> {
+    const btn = this.p.locator('header.status button[aria-label="存檔"]').first()
+    if (!(await btn.count())) return '存檔：找不到存檔按鈕'
+    await btn.click({ timeout: 5000 }).catch(() => {})
+    await this.p.waitForTimeout(600)
+    const slot = this.p.locator('[role=dialog] button', { hasText: '存到這裡' }).first()
+    if (!(await slot.count())) { await this.p.keyboard.press('Escape'); return '存檔：視窗裡沒有「存到這裡」' }
+    await slot.click({ timeout: 5000 }).catch(() => {})
+    await this.p.waitForTimeout(500)
+    const clash = this.p.locator('[data-save-clash-yes]').first()
+    if (await clash.count()) { await clash.click({ timeout: 5000 }).catch(() => {}); await this.p.waitForTimeout(400) }
+    const s = await readScreen(this.p)
+    this.lastSaveHeader = s.header
+    await this.p.keyboard.press('Escape').catch(() => {})
+    await this.p.waitForTimeout(300)
+    return `存檔（第 1 格）：${s.overlay.match(/第 1 格[^第]{0,60}/)?.[0] ?? '?'}`
+  }
+  private lastSaveHeader = ''
+
+  /** 用標題列的「讀檔」按鈕讀第 1 格（沒有就讀自動存檔）。 */
+  async loadGame(): Promise<string> {
+    const btn = this.p.locator('header.status button[aria-label="讀檔"]').first()
+    if (!(await btn.count())) return '讀檔：找不到讀檔按鈕'
+    const before = (await readScreen(this.p)).header
+    await btn.click({ timeout: 5000 }).catch(() => {})
+    await this.p.waitForTimeout(600)
+    const loads = this.p.locator('[role=dialog] button:not([aria-disabled="true"])', { hasText: /^讀取$/ })
+    if (!(await loads.count())) { await this.p.keyboard.press('Escape'); return '讀檔：沒有可讀的格子' }
+    await loads.first().click({ timeout: 5000 }).catch(() => {})
+    await this.p.waitForTimeout(800)
+    await settle(this.p, 1500, 60_000)
+    await this.p.keyboard.press('Escape').catch(() => {})
+    const after = (await readScreen(this.p)).header
+    return `讀檔（第一個可讀的格子）：讀前「${before.slice(0, 40)}」→ 讀後「${after.slice(0, 40)}」${this.lastSaveHeader ? `（存檔時「${this.lastSaveHeader.slice(0, 40)}」）` : ''}`
+  }
+
+  /** 卡死時玩家能用的出路：AI 停在半路就重試／照規則判 → 撤退類按鈕 → Esc／關閉 → 回主畫面 → 讀檔。回傳試了什麼、有沒有用。 */
+  private async escape(s: ScreenState): Promise<string> {
+    const k0 = this.key(s)
+    const tries: string[] = []
+    const moved = async () => this.key(await readScreen(this.p)) !== k0
+    const cs = await listClickables(this.p)
+    for (const c of cs.filter((x) => x.hit && !x.blocked && (x.data['wait-rules'] !== undefined || x.data['wait-retry'] !== undefined))) {
+      tries.push(`按「${this.label(c)}」`)
+      await this.click(c); await settle(this.p)
+      if (await moved()) return `${tries.join(' → ')}：有用`
+    }
+    for (const c of cs.filter((x) => x.hit && !x.blocked && (ESCAPE.test(x.text) || x.data.back !== undefined) && !EXCLUDE.test(x.text))) {
+      tries.push(`按「${this.label(c)}」`)
+      await this.click(c); await this.p.waitForTimeout(800)
+      const conf = this.p.locator('[role=dialog] button.pri:visible, [data-here-yes]:visible').first()
+      if (await conf.count() && ESCAPE.test(await conf.innerText().catch(() => ''))) { await conf.click({ timeout: 3000 }).catch(() => {}); tries.push('確認') }
+      await settle(this.p)
+      if (await moved()) return `${tries.join(' → ')}：有用`
+    }
+    tries.push('按 Esc')
+    await this.p.keyboard.press('Escape'); await this.p.waitForTimeout(600)
+    if ((await readScreen(this.p)).menuOpen) { tries.push('（Esc 打開了選單，關掉）'); await this.p.locator('header.status button[aria-label="選單"]').first().click({ timeout: 3000 }).catch(() => {}); await this.p.waitForTimeout(300) }
+    const back = (await listClickables(this.p)).find((x) => x.hit && !x.blocked && /主畫面/.test(x.text))
+    if (back && !(await moved())) { tries.push(`按「${this.label(back)}」`); await this.click(back); await this.p.waitForTimeout(800) }
+    if (await moved()) return `${tries.join(' → ')}：有用`
+    const home = (await listClickables(this.p)).find((x) => x.hit && !x.blocked && /回主畫面|返回/.test(`${x.text}${x.aria}`))
+    if (home) { tries.push(`按「${this.label(home)}」`); await this.click(home); await this.p.waitForTimeout(800); if (await moved()) return `${tries.join(' → ')}：有用` }
+    tries.push(await this.loadGame())
+    if (await moved()) return `${tries.join(' → ')}：有用`
+    return `${tries.join(' → ')}：都沒用`
+  }
+
+  /** 玩一步。 */
+  async step(): Promise<Row> {
+    const n = ++this.n
+    const p = this.p
+    let s0 = await readScreen(p)
+    if (s0.menuOpen) { await p.locator('header.status button[aria-label="選單"]').first().click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(300); s0 = await readScreen(p) }
+    const k0 = this.key(s0)
+    const body0 = s0.text
+    const err0 = p.__errors.length
+    const api0 = p.__api.length
+    let action = ''
+    let where = s0.url
+    const cs = await listClickables(p)
+    const dom0 = await domPrint(p)
+    // 看得到的灰掉按鈕與原因（被擋的原因）
+    const blocked = cs.filter((c) => c.hit && c.blocked && !c.cls.includes('hint')).map((c) => `${this.label(c)}：${c.blocked}`)
+    for (const b of blocked) this.blockedSeen.set(b, (this.blockedSeen.get(b) ?? 0) + 1)
+    const paused = cs.find((c) => c.hit && !c.blocked && c.data['wait-retry'] !== undefined)
+    const saveEvery = this.o.saveEvery ?? 15
+    const loadEvery = this.o.loadEvery ?? 37
+    const onMain = s0.url === '#/' && !s0.overlay
+    let clicked: Clickable | null = null
+    if (paused) {
+      const failed = (await p.locator('[data-wait-failed]').first().innerText().catch(() => '')) || 'AI 停在半路'
+      this.issue(n, 'AI 停在半路', failed, await this.shot(`step-${String(n).padStart(3, '0')}-paused`))
+      const rules = cs.find((c) => c.hit && !c.blocked && c.data['wait-rules'] !== undefined)
+      clicked = this.recent.includes('重試') && rules ? rules : paused
+      action = `AI 停在半路，按「${this.label(clicked)}」`
+      const err = await this.click(clicked)
+      if (err) action += `（點不到：${err}）`
+      this.recent.push(this.label(clicked))
+    } else if (onMain && n % saveEvery === 0) {
+      action = await this.saveGame()
+      this.saves.push(`第 ${n} 步：${action}`)
+    } else if (onMain && n % loadEvery === 0) {
+      action = await this.loadGame()
+      this.saves.push(`第 ${n} 步：${action}`)
+    } else if (onMain && this.rand() < (this.o.freeRate ?? 0.12) && (action = (await this.freeAction()) ?? '')) {
+      this.recent.push('自由行動')
+    } else {
+      // 偶爾點一個灰掉的「這裡」選項，看它說的原因（玩家也會這樣）
+      const grey = cs.filter((c) => c.hit && c.blocked && (c.area === 'here' || c.area === 'overlay') && !c.cls.includes('hint'))
+      if (grey.length && this.rand() < 0.05) {
+        const g = grey[Math.floor(this.rand() * grey.length)]
+        action = `（試點灰掉的）「${this.label(g)}」`
+        await this.click(g)
+        clicked = g
+      } else {
+        clicked = this.choose(s0, cs)
+        if (!clicked) {
+          action = '畫面上沒有能點的東西，按 Esc'
+          await p.keyboard.press('Escape')
+        } else {
+          action = `[${clicked.area}] 「${this.label(clicked)}」`
+          const err = await this.click(clicked)
+          if (err) action += `（點不到：${err}）`
+          // 事件視窗裡的「做別的」：偶爾寫一句
+        }
+      }
+      if (clicked) { this.recent.push(this.label(clicked)); if (this.recent.length > 10) this.recent.shift() }
+    }
+    await p.waitForTimeout(700)
+    const waitMs = await settle(p)
+    const s1 = await readScreen(p)
+    where = s1.url
+    const toasts = (await takeToasts(p)).map((t) => `${t.k === 'warn' ? '⚠' : ''}${t.t}`)
+    const k1 = this.key(s1)
+    const progressed = k1 !== k0
+    const shot = await this.shot(`step-${String(n).padStart(3, '0')}`)
+    const issues: string[] = []
+    // 問題偵測
+    const add = (kind: string, detail: string) => { issues.push(`${kind}：${detail}`); this.issue(n, kind, detail, shot) }
+    if (s1.bodyLen < 40) add('畫面空白', `body 只有 ${s1.bodyLen} 字`)
+    const newErr = p.__errors.slice(err0)
+    if (newErr.length) add('console error', newErr.slice(0, 2).join(' / '))
+    for (const t of new Set(toasts)) {
+      const c = (this.toastRun.get(t) ?? 0) + 1
+      this.toastRun.set(t, c)
+      if (c >= 3) add('同一個 toast 連續出現', `${c} 步：${t}`)
+    }
+    for (const t of [...this.toastRun.keys()]) if (!toasts.includes(t)) this.toastRun.delete(t)
+    if (clicked && !progressed && !toasts.length && s1.text === body0 && (await domPrint(p)) === dom0) add('按了沒反應', `${action}`)
+    for (const t of this.textIssues(s1)) if (!this.textIssues(s0).includes(t) || progressed) add('文字', t)
+    if (progressed) { this.still = 0 } else this.still++
+    this.pageStill = s1.url !== '#/' && s1.url === s0.url && !progressed ? this.pageStill + 1 : 0
+    this.overlayStill = s1.overlayTitle && s1.overlayTitle === s0.overlayTitle ? this.overlayStill + 1 : 0
+    // 讀「要先走到 X」：看灰掉按鈕的原因與 toast
+    for (const t of [...blocked, ...toasts]) {
+      const m = t.match(/要先(?:走|去)到[^（(]*[（(]([^）)]+)[）)]/) ?? t.match(/要先(?:走|去)到([^\s，。、]{2,8})/)
+      if (m && m[1] !== this.goal) { this.goal = m[1]; this.L(`目標：走到「${this.goal}」`) }
+    }
+    if (this.goal && s1.header.includes(this.goal)) { this.L(`到了「${this.goal}」`); this.goal = null }
+    if (this.still >= (this.o.stuckAfter ?? 6)) {
+      add('卡死', `連續 ${this.still} 步沒有前進（畫面：${s1.url} ${s1.overlay.slice(0, 120) || s1.logTop.slice(0, 120)}）`)
+      const r = await this.escape(s1)
+      this.escapes.push(`第 ${n} 步：${r}`)
+      const sh = await this.shot(`step-${String(n).padStart(3, '0')}-escape`)
+      issues.push(`出路：${r}（${sh}）`)
+      this.still = 0
+    }
+    const row: Row = {
+      step: n, action: this.goal ? `${action}（目標：${this.goal}）` : action, where, waitMs, toasts, blocked: blocked.slice(0, 6), header: s1.header.slice(0, 90),
+      log: (s1.overlay ? `［視窗］${s1.overlay.slice(0, 160)}` : s1.logTop.replace(/^\d+:/, '').slice(0, 160)), progressed, issues, shot, api: p.__api.length - api0,
+    }
+    this.rows.push(row)
+    this.L(`#${n} ${action} → ${progressed ? '有前進' : '沒前進'}${toasts.length ? `；toast：${toasts.join('／')}` : ''}${issues.length ? `；問題：${issues.join('；')}` : ''}`)
+    return row
+  }
+
+  async play(): Promise<void> {
+    for (let i = 0; i < this.o.steps; i++) {
+      try { await this.step() } catch (e) {
+        const msg = (e as Error).message.split('\n')[0].slice(0, 200)
+        const shot = await this.shot(`step-${String(this.n).padStart(3, '0')}-error`).catch(() => '（截不到）')
+        this.issue(this.n, '腳本錯誤', msg, shot)
+        this.L(`#${this.n} 腳本錯誤：${msg}`)
+        await this.p.keyboard.press('Escape').catch(() => {})
+      }
+    }
+  }
+
+  /** 報告（markdown）。 */
+  report(title: string, head: string[]): string {
+    const esc = (s: string) => s.replace(/\|/g, '／').replace(/\n/g, ' ')
+    const prog = this.rows.filter((r) => r.progressed).length
+    const api = this.p.__api as Array<{ status: number | string; ms: number }>
+    const lines = [
+      `# ${title}`, '',
+      ...head, '',
+      '## 概況', '',
+      `- 步數 ${this.rows.length}；有前進 ${prog} 步；對 api.anthropic.com 的請求 ${api.length} 次（失敗 ${api.filter((a) => typeof a.status !== 'number' || a.status >= 400).length} 次）。`,
+      `- 最後的標題列：${this.rows.at(-1)?.header ?? '?'}`,
+      `- 問題 ${this.issueCounts().reduce((a, [, c]) => a + c, 0)} 次（${this.issueCounts().length} 種）。`, '',
+      '## 問題清單（附圖）', '',
+      ...(this.issues.length ? this.issues.map((i) => `- 第 ${i.step} 步・**${i.kind}**：${esc(i.detail)}　圖：\`${i.shot}\``) : ['（沒有）']), '',
+      '### 問題計數', '', ...this.issueCounts().map(([k, c]) => `- ${esc(k)}：${c} 次`), '',
+      '## 卡死與出路', '', ...(this.escapes.length ? this.escapes.map((s) => `- ${esc(s)}`) : ['（沒有卡死）']), '',
+      '## 存讀檔', '', ...(this.saves.length ? this.saves.map((s) => `- ${esc(s)}`) : ['（沒有）']), '',
+      '## 看過的灰掉按鈕與原因（次數）', '', ...[...this.blockedSeen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, c]) => `- ${esc(k)}（${c}）`), '',
+      '## 流水帳', '', '| 步 | 動作 | 畫面 | 等（秒） | API | toast | 前進 | 標題列 | 最新紀錄／視窗 | 問題 | 圖 |', '|---|---|---|---|---|---|---|---|---|---|---|',
+      ...this.rows.map((r) => `| ${r.step} | ${esc(r.action)} | ${r.where} | ${(r.waitMs / 1000).toFixed(1)} | ${r.api} | ${esc(r.toasts.join('／'))} | ${r.progressed ? '✔' : '—'} | ${esc(r.header)} | ${esc(r.log)} | ${esc(r.issues.join('；'))} | \`${r.shot}\` |`), '',
+    ]
+    const md = lines.join('\n')
+    if (leaks(md)) throw new Error('報告裡出現金鑰，不寫檔')
+    return md
+  }
+
+  write(path: string, title: string, head: string[]): void {
+    writeFileSync(path, this.report(title, head))
+  }
+}

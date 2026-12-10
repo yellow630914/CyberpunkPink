@@ -42,7 +42,7 @@ describe('0s 重驗（瀏覽器）', () => {
   let vite: ChildProcess | null = null
   let browser: any = null // eslint-disable-line @typescript-eslint/no-explicit-any
   const out: Record<string, string[]> = {}
-  const L = (t: string, s: string) => { (out[t] ??= []).push(s) }
+  const L = (t: string, ...s: string[]) => { (out[t] ??= []).push(...s) }
   beforeAll(async () => {
     vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], { cwd: UI_DIR, stdio: 'pipe', env: { ...process.env, NODE_USE_ENV_PROXY: '' } })
     await new Promise<void>((resolve, reject) => {
@@ -88,13 +88,14 @@ describe('0s 重驗（瀏覽器）', () => {
     let calm = 0
     while (Date.now() - start < max) {
       await p.waitForTimeout(250)
-      const writing = await p.locator('.live.writing').count()
+      const writing = await writingN(p)
       if (p.__inflight > 0 || writing) calm = 0
       else calm += 250
       if (calm >= quiet) break
     }
     return Date.now() - start
   }
+  const writingN = async (p: Page): Promise<number> => (await p.locator('.live.writing').count()) + (await p.locator('[data-more-working]').count())
   async function shot(p: Page, t: string, name: string): Promise<string> {
     const text: string = await p.evaluate(() => document.body.innerText)
     if (leaks(text)) throw new Error('畫面上出現金鑰，不截圖')
@@ -111,8 +112,15 @@ describe('0s 重驗（瀏覽器）', () => {
     for (let i = 0; i < 16 && (await next.count()); i++) {
       const body: string = await p.locator('body').innerText()
       if (origin && /出身/.test(body)) { const sel = p.locator('label.fld', { hasText: '出身' }).locator('select'); if (await sel.count()) { await sel.first().selectOption(origin).catch(() => {}); await p.waitForTimeout(300) } }
+      const stepL: string = (await p.locator('[data-step-label]').innerText().catch(() => '')).split('\n')[0]
+      if (origin) { const sg = p.locator('[data-act="suggest"]:visible'); p.__sugg ??= new Set(); if (await sg.count() && !p.__sugg.has(stepL)) { await sg.first().click(); p.__sugg.add(stepL); await p.waitForTimeout(500); await shot(p, '0e0', `00-suggest-${origin}-${p.__sugg.size}`) } }
+      if (await next.isDisabled() && /要選一座橋/.test(await p.locator('body').innerText())) {
+        await p.getByText('沒有橋', { exact: true }).first().click().catch(() => {}); await p.waitForTimeout(500)
+        const cf = p.locator('[role=dialog] button', { hasText: /確定|不要橋|沒有橋/ }).first(); if (await cf.count()) await cf.click().catch(() => {})
+        await p.waitForTimeout(400)
+      }
       if (await next.isDisabled()) {
-        if (/基本資料/.test(body)) await p.locator('input:visible').first().fill('露')
+        if (/基本資料/.test(stepL)) await p.locator('input:visible').first().fill('露')
         const sug = p.getByRole('button', { name: /建議/ })
         if (await sug.count()) { await sug.first().click(); await p.waitForTimeout(300) }
       }
@@ -135,8 +143,12 @@ describe('0s 重驗（瀏覽器）', () => {
       q.data = JSON.stringify(b)
       localStorage.setItem('cpp-engine-quicksave-v1', JSON.stringify(q))
     }, [eng])
-    await p.locator('[data-quickload-btn]').first().click()
+    // 存檔格在頁面載入時讀進記憶體：重新整理後從標題畫面「繼續」（讀最新的快速存檔）
+    await p.reload()
     await p.waitForTimeout(2000)
+    const cont = p.getByRole('button', { name: /繼續/ }).first()
+    if (await cont.count()) await cont.click(); else await p.locator('[data-quickload-btn]').first().click()
+    await p.waitForTimeout(2500)
   }
   const body = async (p: Page): Promise<string> => (await p.locator('body').innerText()) as string
 
@@ -152,35 +164,34 @@ describe('0s 重驗（瀏覽器）', () => {
     let txt = await body(p)
     const rw = p.locator('[data-live-rewrite]')
     L(T, `## 開局（前兩個請求斷線）`, )
-    L(T, `- 等到安靜 ${w0} ms；寫作中的游標 ${await p.locator('.live.writing').count()} 個；重寫按鈕 ${await rw.count()} 個；截圖 ${await shot(p, T, '01-opening-failed')}`)
+    L(T, `- 等到安靜 ${w0} ms；寫作中的游標 ${await writingN(p)} 個；重寫按鈕 ${await rw.count()} 個；截圖 ${await shot(p, T, '01-opening-failed')}`)
     if (await rw.count()) {
       await rw.first().click()
       await p.waitForTimeout(1500)
-      L(T, `- 按重寫 1.5 秒：寫作中 ${await p.locator('.live.writing').count()}；截圖 ${await shot(p, T, '02-opening-rewriting')}`)
+      L(T, `- 按重寫 1.5 秒：寫作中 ${await writingN(p)}；截圖 ${await shot(p, T, '02-opening-rewriting')}`)
       const w1 = await settle(p)
       txt = await body(p)
-      L(T, `- 重寫等到安靜 ${w1} ms：寫作中 ${await p.locator('.live.writing').count()}、重寫按鈕 ${await p.locator('[data-live-rewrite]').count()}；${/沒有寫成/.test(txt) ? '畫面還有「沒有寫成」✘' : '開場白寫好了 ✔'}；截圖 ${await shot(p, T, '03-opening-rewritten')}`)
+      L(T, `- 重寫等到安靜 ${w1} ms：寫作中 ${await writingN(p)}、重寫按鈕 ${await p.locator('[data-live-rewrite]').count()}；${/沒有寫成/.test(txt) ? '畫面還有「沒有寫成」✘' : '開場白寫好了 ✔'}；截圖 ${await shot(p, T, '03-opening-rewritten')}`)
     } else L(T, `- 沒有重寫按鈕（畫面前 300 字：${txt.replace(/\s+/g, ' ').slice(0, 300)}）`)
     // 自由行動
     const box = p.getByPlaceholder('自由行動：想做什麼……')
     await box.click(); await box.fill('我泡了一杯即溶咖啡，坐在窗邊喝'); await p.getByRole('button', { name: '擲骰' }).click()
     await p.waitForTimeout(4000)
-    L(T, '', '## 自由行動、續寫、重寫', `- 送出 4 秒：寫作中 ${await p.locator('.live.writing').count()}；截圖 ${await shot(p, T, '04-free-writing')}`)
-    L(T, `- 等到安靜 ${await settle(p)} ms：寫作中 ${await p.locator('.live.writing').count()}；截圖 ${await shot(p, T, '05-free-done')}`)
+    L(T, '', '## 自由行動、續寫、重寫', `- 送出 4 秒：寫作中 ${await writingN(p)}；截圖 ${await shot(p, T, '04-free-writing')}`)
+    L(T, `- 等到安靜 ${await settle(p)} ms：寫作中 ${await writingN(p)}；截圖 ${await shot(p, T, '05-free-done')}`)
     for (const [i, mode] of (['續寫', '重寫'] as const).entries()) {
       const more = p.getByRole('button', { name: '續寫／重寫' }).first()
       if (!(await more.count())) { L(T, `- 找不到「續寫／重寫」`); break }
-      await more.click(); await p.waitForTimeout(500)
-      if (mode === '重寫') { const dir = p.getByPlaceholder(/想怎麼寫/).first(); if (await dir.count()) await dir.fill('寫短一點') }
+      if (!(await p.locator('[data-more-direction]').first().isVisible().catch(() => false))) { await more.click(); await p.waitForTimeout(500) }
+      if (mode === '重寫') { const dir = p.locator('[data-more-direction]').first(); if (await dir.count()) await dir.fill('寫短一點') }
       const b = p.locator(mode === '續寫' ? '[data-more-continue]' : '[data-more-rewrite]').first()
-      const b2 = (await b.count()) ? b : p.getByRole('button', { name: mode, exact: true }).first()
-      await b2.click().catch((e: Error) => L(T, `- 點不到「${mode}」：${e.message.split('\n')[0]}`))
+      await b.click({ timeout: 10000 }).catch((e: Error) => L(T, `- 點不到「${mode}」：${e.message.split('\n')[0]}`))
       await p.waitForTimeout(1500)
-      L(T, `- 按${mode} 1.5 秒：寫作中 ${await p.locator('.live.writing').count()}；截圖 ${await shot(p, T, `0${6 + i * 2}-${mode === '續寫' ? 'continue' : 'rewrite'}-writing`)}`)
-      L(T, `- ${mode}等到安靜 ${await settle(p)} ms：寫作中 ${await p.locator('.live.writing').count()}；截圖 ${await shot(p, T, `0${7 + i * 2}-${mode === '續寫' ? 'continue' : 'rewrite'}-done`)}`)
+      L(T, `- 按${mode} 1.5 秒：寫作中 ${await writingN(p)}；截圖 ${await shot(p, T, `0${6 + i * 2}-${mode === '續寫' ? 'continue' : 'rewrite'}-writing`)}`)
+      L(T, `- ${mode}等到安靜 ${await settle(p)} ms：寫作中 ${await writingN(p)}；截圖 ${await shot(p, T, `0${7 + i * 2}-${mode === '續寫' ? 'continue' : 'rewrite'}-done`)}`)
     }
     L(T, `- 主控台錯誤 ${p.__errors.length}${p.__errors.length ? `：${p.__errors.slice(-2).join(' / ')}` : ''}`)
-    expect(await p.locator('.live.writing').count()).toBe(0)
+    expect(await writingN(p)).toBe(0)
   }, 15 * 60_000)
 
   // ================= 0e4 =================
@@ -209,8 +220,8 @@ describe('0s 重驗（瀏覽器）', () => {
     await p.waitForTimeout(800)
     await p.goto(`${BASE}/#/newgame`)
     await p.waitForTimeout(2000)
-    const chk = p.locator('label', { hasText: '重驗0e4的包' }).locator('input[type=checkbox]')
-    if (await chk.count()) { await chk.first().check(); await p.waitForTimeout(2500) } else L(T, '- 世界頁找不到這個包的勾選')
+    const chk = p.getByRole('switch', { name: '重驗0e4的包' })
+    if (await chk.count()) { await chk.first().click(); await p.waitForTimeout(1500); await p.locator('[data-pack-check]').click().catch(() => {}); await p.waitForTimeout(3000) } else L(T, '- 世界頁找不到這個包的開關')
     t = await body(p)
     const ex = t.replace(/\s+/g, ' ').match(/.{0,60}ev_p_bad.{0,200}/)?.[0] ?? ''
     const wr = t.replace(/\s+/g, ' ').match(/.{0,40}ev_p_text.{0,160}/)?.[0] ?? ''
@@ -227,7 +238,7 @@ describe('0s 重驗（瀏覽器）', () => {
     L(T, '## 建角（介面的「用建議的」）之後，角色 → 內海 的構裝槽')
     for (const origin of ['hive', 'oldport', 'sakura', 'under', 'corp']) {
       const p = await page(1400)
-      await create(p, origin)
+      try { await create(p, origin) } catch (e) { L(T, `- ${origin}：建角卡住（${(e as Error).message.split('\n')[0]}）；截圖 ${await shot(p, T, `01-create-stuck-${origin}`)}`); await p.context().close(); continue }
       await p.keyboard.press('c')
       await p.waitForTimeout(800)
       await p.getByRole('tab', { name: '內海' }).or(p.getByRole('button', { name: '內海', exact: true })).first().click().catch(() => {})
@@ -261,8 +272,8 @@ describe('0s 重驗（瀏覽器）', () => {
         await loadSave(p, file)
         L(T, `### ${origin}#${k}`, `- 存檔：④a ${e2 ?? '開了'}；讀進介面之後截圖 ${await shot(p, T, `02-${origin}-${k}-4a-window`)}`)
         const act = p.locator('[data-quest-action]').first()
-        if (!(await act.count())) { L(T, '- 畫面上沒有 ④a 的動作按鈕 ✘'); await p.context().close(); continue }
-        await act.click()
+        if (!(await act.isVisible().catch(() => false))) { L(T, '- 畫面上沒有 ④a 的動作按鈕 ✘'); await p.context().close(); continue }
+        await act.click({ timeout: 10000 }).catch((e: Error) => L(T, `- 點不到 ④a 的動作：${e.message.split('\n')[0]}`))
         await p.waitForTimeout(3000)
         let t = await body(p)
         const escort = /帶你潛，借來的/.test(t)
@@ -323,7 +334,8 @@ describe('0s 重驗（瀏覽器）', () => {
       const hit = p.locator('[role=dialog] li, [role=dialog] button, [role=option]', { hasText: id }).first()
       if (await hit.count()) await hit.click(); else await p.keyboard.press('Enter')
       await p.waitForTimeout(1200)
-      const t = (await body(p)).replace(/\s+/g, ' ')
+      const vals: string = await p.evaluate(() => Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input')).map((x) => x.value).join(' '))
+      const t = `${await body(p)} ${vals}`.replace(/\s+/g, ' ')
       const m = t.match(want)?.[0]
       L(T, `- ${id}：${m ? `「${m}」 ✔` : '畫面上沒看到 ✘'}；截圖 ${await shot(p, T, name)}`)
       await p.keyboard.press('Escape').catch(() => {})
