@@ -4308,3 +4308,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 | 2889 | **正式包每張武器、護甲、義體設計圖都有說明**（`desc`，來源是 ITEMS 3.6 節的表，原樣寫進；完整句、句號結尾、最多兩句） | ITEMS 3.6 | tests/features/0cz-blueprint-desc.test.ts |
 | 2890 | **戰敗事件的 tags 只收像標籤的字**（小寫英文底線、`tendency:<中文>`、中文扮相風格名）；設計書說明句裡的代號與旗標不會被收進去 | DEFEAT_EVENTS；DATA | tests/features/0de-defeat-tags.test.ts |
+
+## 0df（走一步的瀏覽器卡頓：地圖捲動交給合成器、每步重算的查詢快取；dev/work/0df-style-recalc.md；不變式 2891）
+
+| 2891 | **地圖視窗捲動只動 `.pan` 一層的 transform**，格子的 style 不隨捲動改；`transit.ride`、`home.rooms`／`stash`／`people`、`audio.manifest`、`homeRules` 在同一份狀態（或同一份內容）只算一次；音效解鎖只做一次。畫面外觀與遊戲結果不變 | 0cc 回報；ADR 0089 | ui/tests/fix/0df-style-recalc.test.ts |

@@ -475,17 +475,36 @@ type Cx = Pick<Kernel, 'content'>
  * 規則表搬家之前資料還寫在那裡，M5-data-rules 會移到 home_rule），最後是資料 home_rule/default（格式不對的欄位忽略）。
  */
 export function homeRules(k: Cx): HomeRules {
+  const legacy = k.content.get<ContentEntry & Record<string, unknown>>('rest_rule', 'default')
+  const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
+  let per = RULES_BY_ENTRY.get(e ?? NO_ENTRY)
+  if (!per) RULES_BY_ENTRY.set(e ?? NO_ENTRY, (per = new WeakMap()))
+  let r = per.get(legacy ?? NO_ENTRY)
+  if (!r) per.set(legacy ?? NO_ENTRY, (r = deepFreeze(buildHomeRules(legacy, e))))
+  return r
+}
+
+const deepFreeze = <T,>(v: T): T => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+/** 合好的規則表照內容那兩筆（rest_rule/default 與 home_rule/default）的物件身分快取（0df：畫面每步都問，以前每問一次就複製預設、逐鍵驗證）；沒有那一筆時用 NO_ENTRY 代替。回傳的是唯讀的（凍結）：要改請自己複製。 */
+const NO_ENTRY: object = Object.freeze({})
+const RULES_BY_ENTRY = new WeakMap<object, WeakMap<object, HomeRules>>()
+
+function buildHomeRules(legacy: (ContentEntry & Record<string, unknown>) | undefined, e: (ContentEntry & Record<string, unknown>) | undefined): HomeRules {
   const out: HomeRules = {
     ...DEFAULT_HOME_RULES, upgrades: { ...DEFAULT_HOME_RULES.upgrades }, limits: { ...DEFAULT_HOME_RULES.limits }, uses: DEFAULT_HOME_RULES.uses, tiers: DEFAULT_HOME_RULES.tiers,
     people: { ...DEFAULT_PEOPLE, visit_hours: [...DEFAULT_PEOPLE.visit_hours], visit_gain: [...DEFAULT_PEOPLE.visit_gain], burgle_n: [...DEFAULT_PEOPLE.burgle_n] },
   }
-  const legacy = k.content.get<ContentEntry & Record<string, unknown>>('rest_rule', 'default')
   if (legacy) {
     for (const [key, lo, hi] of INT_FIELDS) {
       if ((key === 'deposit_weeks' || key === 'lock_weeks' || key === 'rent_order') && isSafeInt(legacy[key]) && legacy[key] >= lo && legacy[key] <= hi) (out[key] as unknown) = legacy[key]
     }
   }
-  const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   for (const key of Object.keys(out) as Array<keyof HomeRules>) {

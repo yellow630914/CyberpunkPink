@@ -93,9 +93,10 @@ describe('GridMap 固定視窗', () => {
     expect(h).not.toContain('data-viewport')
     expect(h).not.toContain('class="gm vp"')
   })
-  it('只有視窗有動畫：視窗模式的格子與棋子用同一個 transition，秒數都是 --dur-fast（base.css 在 prefers-reduced-motion 時把它設成 0）', async () => {
+  it('只有視窗有動畫：視窗模式的格子（整層平移）與棋子用同一個 transition，秒數都是 --dur-fast（base.css 在 prefers-reduced-motion 時把它設成 0）', async () => {
     const src = (await import('../../src/components/GridMap.vue?raw')).default
-    expect(src).toContain('.gm.vp .c { position: absolute; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
+    // 0df：格子不再各自 transition left／top（捲動時每幀重算上百個元素），改成一層 transform（見 tests/fix/0df-style-recalc.test.ts）
+    expect(src).toContain('.gm.vp .pan { position: absolute; left: 0; top: 0; transition: transform var(--dur-fast) linear; will-change: transform; }')
     expect(src).toContain('.tok { position: absolute; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
   })
 })

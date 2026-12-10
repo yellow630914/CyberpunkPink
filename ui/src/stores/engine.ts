@@ -91,7 +91,7 @@ import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, forceBr
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
-import { advance as transitAdvance, advanceBlock as transitAdvanceBlock, alight as transitAlight, board as transitBoard, boardBlock as transitBoardBlock, taxi as transitTaxi, taxiArrival as transitTaxiArrival, transitView, wait as transitWait } from '@engine/src/features/transit'
+import { advance as transitAdvance, advanceBlock as transitAdvanceBlock, alight as transitAlight, board as transitBoard, boardBlock as transitBoardBlock, taxi as transitTaxi, taxiArrival as transitTaxiArrival, rideView as transitRideView, transitView, wait as transitWait } from '@engine/src/features/transit'
 import type { BoardInput, TransitView, RideUse } from '@engine/src/features/transit'
 import { destBlock as transitDestBlock, rideUses as transitRideUses, setDest as transitSetDest } from '@engine/src/features/transit'
 import * as vehFx from '@engine/src/features/vehicles'
@@ -420,6 +420,20 @@ export const useEngine = defineStore('engine', () => {
       const s = state.value
       if (s !== at) { value = f(); at = s }
       return value
+    }
+  }
+  /** 和 byState 一樣，但問的時候帶一個可選的 id（住處、店面）：同一份狀態、同一個 id 只算一次（換狀態就全部重算；丟錯不留） */
+  function byStateArg<T>(f: (id?: string) => T): (id?: string) => T {
+    let at: GameState | null = null
+    const seen = new Map<string, T>()
+    return (id) => {
+      const s = state.value
+      if (s !== at) { seen.clear(); at = s }
+      const k = id ?? '\0'
+      if (seen.has(k)) return seen.get(k) as T
+      const v = f(id)
+      seen.set(k, v)
+      return v
     }
   }
   /**
@@ -2075,6 +2089,8 @@ export const useEngine = defineStore('engine', () => {
 
   const transit = {
     view: byState((): TransitView => transitView(game.k, game.state)),
+    /** 只問「現在在不在車上、路線條長什麼樣」（引擎的 rideView，就是 view().ride；不算計程車每一站的車資）：主畫面每步都問，用這個不必每步把全部站的車資算一遍（0df） */
+    ride: byState((): TransitView['ride'] => transitRideView(game.k, game.state)),
     /** 上車的原因（可以上車回傳 null） */
     boardBlock: (input: BoardInput): string | null => { void state.value; return game.blockOf('commit:transit.board') ?? transitBoardBlock(game.k, game.state, input) },
     board: (input: BoardInput) => commitDrafts(() => transitBoard(game.k, game.state, input)),
@@ -2460,12 +2476,12 @@ export const useEngine = defineStore('engine', () => {
     pickUp: (uid: string, o: { base?: string } = {}): Promise<ActOutcome> => commitQuiet(() => homeFx.pickUp(game.k, game.state, uid, o)),
     pickUpBlock: (uid: string): string | null => ask(() => homeFx.pickUpBlock(game.k, game.state, uid), '現在查不到。'),
     /** 每間房：名字、格數、家具幾件／家具位、滿足的用途（下拉選單）、現在的用途（引擎的 roomsView） */
-    rooms: (baseId?: string): homeFx.RoomView[] => { void state.value; return homeFx.roomsView(game.k, game.state, baseId) },
+    rooms: byStateArg((baseId?: string): homeFx.RoomView[] => homeFx.roomsView(game.k, game.state, baseId)),
     setRoomUse: (room: string, use: string | null, o: homeFx.UseOpts = {}): Promise<ActOutcome> => commitQuiet(() => homeFx.setRoomUse(game.k, game.state, room, use, o)),
     /** 舒適度與拆解、到了哪一段、下一段的門檻（引擎的 comfortView） */
     comfort: (baseId?: string): homeFx.ComfortBreakdown | null => { void state.value; return homeFx.comfortView(game.k, game.state, baseId) },
     /** 儲物：每個格子的容量、用掉幾種、裡面有什麼、拿不拿得到（引擎的 stashView） */
-    stash: (baseId?: string): homeFx.StashView | null => { void state.value; return homeFx.stashView(game.k, game.state, baseId) },
+    stash: byStateArg((baseId?: string): homeFx.StashView | null => homeFx.stashView(game.k, game.state, baseId)),
     stashPut: (req: homeFx.StashPutReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashPut(game.k, game.state, req)),
     stashTake: (req: homeFx.StashTakeReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashTake(game.k, game.state, req)),
     stashCash: (req: homeFx.StashCashReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashCash(game.k, game.state, req)),
@@ -2479,7 +2495,7 @@ export const useEngine = defineStore('engine', () => {
     /** 站在家具旁邊能做的事（引擎的 hereUses；只列入口的 id） */
     uses: (): homeFx.HereUse[] => { void state.value; return homeFx.hereUses(game.k, game.state) },
     /** 住戶、家務、訪客（引擎的 peopleView）；安全屋沒有人是 null */
-    people: (baseId?: string): homeFx.PeopleView | null => { void state.value; return homeFx.peopleView(game.k, game.state, baseId) },
+    people: byStateArg((baseId?: string): homeFx.PeopleView | null => homeFx.peopleView(game.k, game.state, baseId)),
     /** 這一週有人找上門的機會與式子的每一項（引擎的 visitChance） */
     visit: (): homeFx.VisitOdds | null => { void state.value; return ask(() => homeFx.visitChance(game.k, game.state), null) },
     /** 認識的、還沒住進來的人（請住進來、帶回家用）：有親密度的關係 */
@@ -4229,13 +4245,18 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 聲音（M7-audio-player；AUDIO.md）：全部只轉呼叫 game.audio，哪一拍放哪一槽、候選的順序是引擎的 ----
+  let manifestOf: { k: typeof game.k; view: ReturnType<typeof game.audio.manifest> } | null = null
   const audio = {
     /** 新提交的報告 → 音效提示 */
     cues: (reports: readonly Report[]) => game.audio.cues(reports),
     /** 現在的候選音樂與環境音槽；o.title 是標題畫面 */
     music: (o?: { title?: boolean }) => game.audio.music(game.audio.context(o)),
-    /** 每一槽、素材、預載群組、總設定、製作名單 */
-    manifest: () => game.audio.manifest(),
+    /** 每一槽、素材、預載群組、總設定、製作名單。只看內容（引擎的 audioManifest 讀 k.content）：同一個核心（k）問到的是同一份，換世界包才換（0df：每次提交都問，以前每步重算約 0.3 ms） */
+    manifest: (): ReturnType<typeof game.audio.manifest> => {
+      const k = game.k
+      if (manifestOf?.k !== k) manifestOf = { k, view: game.audio.manifest() }
+      return manifestOf.view
+    },
   }
 
   /**
