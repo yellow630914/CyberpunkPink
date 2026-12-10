@@ -140,10 +140,12 @@ describe.skipIf(!HAS_KEY)('0s 重驗 0dk、0da', () => {
         const ferr = await goNode(g, P, 'cp_shiori', '4a')
         if (ferr || !windowView(g.k, g.state)) { got = `（開不了 4a：${ferr ?? '沒有視窗'}）`; break }
         const reps = await P.narrate(() => actNode(g.k, g.state, '談條件'), '談條件')
-        const last = reps.at(-1)
-        const sum = last?.outcome?.summary ?? ''
-        if (/失敗/.test(sum)) got = `${sum}｜正文：${proseOf(last).slice(0, 160)}`
-        else if (t === 11) got = `（12 次都談成）最後一次：${sum}`
+        const failed = g.state.flags['story:cp_shiori_deal_failed'] === true
+        const dealt = g.state.flags['story:cp_shiori_end_deal'] === true
+        const wv = windowView(g.k, g.state)
+        const all = reps.map((x) => `${x.action}｜${x.outcome?.result ?? ''}｜${x.outcome?.summary ?? ''}｜正文：${proseOf(x).slice(0, 200)}`).join(' ／ ')
+        if (failed) got = `談不成（第 ${t + 1} 次）；視窗文字：${wv?.text ?? '-'}；報告：${all}`
+        else if (t === 11) got = `（12 次都談成：end_deal=${dealt}）最後一次：${all}`
         if (windowView(g.k, g.state)?.can_leave) { try { g.commit(leaveNode(g.k, g.state)) } catch { /* */ } }
       }
       out.push(`- onair ${onair ? '有' : '沒有'}：${got}`)
