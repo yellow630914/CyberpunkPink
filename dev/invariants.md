@@ -4399,3 +4399,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2924 | **所有進網內街區的路都經過同一個守門**（掛點 `world.enter_block`）：出口、付錢過、硬闖、直接 `arrive`、效果 `move` 都問；網內的區的街區從現實直接 `arrive` 擋下；站在網內的區裡進有 `net_site` 指著的街區，照 `need` 驗這一趟潛入的甲板（鯨落只有自己的甲板）；現實的街區不受影響 | 測試 session 0cr 重驗；ADR 0100 | engine/tests/features/0ds-whalefall-arrive.test.ts、engine/tests/features/0cr-sea-batch1.test.ts |
 | 2925 | **自由行動交了現在去不了的「前往」（街區存在）不整批退回重試**：那一筆拿掉、換成一行「想前往X，但沒去成：原因。人還在原來的地方，沒有移動。」進 `<results>` 與報告結果，位置不變；街區 id 不存在照舊退回重試 | 測試 session「我前往鯨落」；ADR 0100 | engine/tests/shell/0ds-free-move-blocked.test.ts |
 | 2926 | **寫正文的報告在玩家的話提到街區或區的名字、這一步位置沒變時多 `stay.not_reached`**；沒提到或位置變了沒有這個鍵（請求逐位元組和以前相同）；system 一直有 `stay` 的說明句；提示詞 0.3.15 | 測試 session「我前往鯨落」；ADR 0100 | engine/tests/shell/0ds-free-move-blocked.test.ts |
+| 2927 | **每件事件、戰敗事件的每個版本，選項、效果、場景對象用到的 `$角色` 都有人**：這一版的 cast，或 chain 所有前一件都帶得到的；轉換器把「下一件寫沿用、實際用到」的角色補回前一件，戰敗事件用到 `$d` 補來救你的人 | 測試 session E2；DEFEAT_EVENTS AH11 | tools/import/tests/test_0dx.py |
