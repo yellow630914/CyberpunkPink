@@ -4210,3 +4210,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0ca-scene-gate-input-dedup.test.ts`。
 
 | 2866 | **scene_gate 的 `<input>` 不重複獨立標籤裡已有的欄位**：trigger、natures、goals、direction、forced（＝`<trigger>` 的被迫那一行）不進 `<input>`，`fixed.place` 和 `<trigger>` 的場所相同時省略；`<input>` 只留 pc、cast、fixed；AI 看得到的資訊不變；0bt、0bu 的 `<trigger>` 行為不變 | PROMPTS.md 5.5 節 | `tests/shell/0ca-scene-gate-input-dedup.test.ts` |
+
+## 0bx（任務文字只留玩家看的敘事：起源節點、退化註記、搬空的點補寫；dev/work/0bx-quest-narrative-fill.md；不變式 2867）
+
+測試在 `tools/import/tests/test_player_text.py`。
+
+| 2867 | **任務點的 `text` 不因搬設計內容而變空**：被 0bl 搬空的點補寫玩家敘事（寫在設計書，轉換器不搬）；流竄 AI 起源節點只搬代號、場景描寫留在 `text`；【退化…】註記整段在 `design_note`，`text` 不含「【退化」 | DATA.md 任務節點欄位；決策紀錄 2026-12-10 | 之後（工具測試 tools/import/tests/test_player_text.py） |
