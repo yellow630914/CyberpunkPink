@@ -4264,4 +4264,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 
 測試在 `engine/tests/features/0ch-public-place-filter.test.ts`。
 
-| 2876 | **題材開關「公開場合」關掉時，明寫 `place_kind: public` 的成人場景選項不出現、也開不起來**（導演的 availability 與場景的 startProblems 都問 `scene.start_block`）；同一事件其他選項照常；推論出來的 public 不擋；判斷在引擎的題材表（`places`），UI 只傳開關；這是玩家自己關的偏好，不是審核 | 使用者 2026-12-10；LEWD_SYSTEM 第 9 節；docs/art/UI.md 內容篩選 | `tests/features/0ch-public-place-filter.test.ts` |
+| 2876 | **題材開關「公開場合」關掉時，明寫 `place_kind: public` 的成人場景選項不出現、也開不起來**（導演的 availability 與場景的 startProblems 都問 `scene.start_block`）；同一事件其他選項照常；「野外」比照，擋明寫的 `place_kind: outside`；推論出來的地點不擋；判斷在引擎的題材表（`places`），UI 只傳開關；這是玩家自己關的偏好，不是審核 | 使用者 2026-12-10；LEWD_SYSTEM 第 9 節；docs/art/UI.md 內容篩選 | `tests/features/0ch-public-place-filter.test.ts` |

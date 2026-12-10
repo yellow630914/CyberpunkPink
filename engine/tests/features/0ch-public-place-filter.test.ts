@@ -109,6 +109,8 @@ describe('0ch placeKindOff 與題材表', () => {
     expect(placeKindOff(['tendency:暴露'], 'public')).toBe(true)
     expect(placeKindOff(publicOff(), 'private')).toBe(false)
     expect(placeKindOff(publicOff(), 'outside')).toBe(false)
+    // 使用者 2026-12-10：「野外」比照，擋 outside、不擋 public
+    expect(placeKindOff(themeOff('tg_outdoor'), 'outside')).toBe(true)
     expect(placeKindOff([], 'public')).toBe(false)
     expect(placeKindOff(themeOff('tg_outdoor'), 'public')).toBe(false)
   })
@@ -133,5 +135,8 @@ describe('0ch 開場景這一層（任務、AI 場景等其他入口）', () => 
     expect(startProblems(g.k, g.state, setup({ place_kind: 'private' })).problems).toEqual([])
     expect(startProblems(g.k, g.state, setup({ place_kind: 'outside' })).problems).toEqual([])
     expect(startProblems(g.k, g.state, setup({})).problems).toEqual([])
+    g.state.rules.contentOff = themeOff('tg_outdoor')
+    expect(startProblems(g.k, g.state, setup({ place_kind: 'outside' })).problems.join('')).toMatch(/野外/)
+    expect(startProblems(g.k, g.state, setup({ place_kind: 'public' })).problems).toEqual([])
   })
 })
