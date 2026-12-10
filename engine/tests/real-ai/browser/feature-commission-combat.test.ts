@@ -160,6 +160,7 @@ describe.skipIf(!HAS_KEY)('功能面白箱：委託與戰鬥', () => {
         else if (cmd === 'fill') { const b = p.getByPlaceholder('自由行動：想做什麼……'); await b.fill(arg); await p.getByRole('button', { name: '擲骰' }).first().click(); O(`[自由行動] ${arg}`) }
         else if (cmd === 'selopt') { const [css, lab] = arg.split('|'); await p.locator(css).filter({ visible: true }).first().selectOption({ label: lab }); await p.waitForTimeout(600); O(`[選] ${lab}`) }
         else if (cmd === 'hover') { await p.locator(arg).filter({ visible: true }).first().hover(); await p.waitForTimeout(800); O(`[停在] ${arg}`) }
+        else if (cmd === 'where') O(`[位置] ${(await p.locator('header.status').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 90)}｜toast：${((await p.evaluate(() => (document.querySelector('.toasts') as HTMLElement | null)?.innerText ?? '').catch(() => '')) as string).replace(/\s+/g, ' ').slice(0, 200)}`)
         else if (cmd === 'key') { await p.keyboard.press(arg); await p.waitForTimeout(500) }
         else if (cmd === 'wait') await p.waitForTimeout(Number(arg))
         else if (cmd === 'settle') O(`[等 AI] ${await settle(p, 2500, 240_000)} ms`)
