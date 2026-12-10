@@ -29,9 +29,17 @@ def load(name):
         return json.load(f)
 
 
+def net_blocks():
+    """網內的區（district.net，0cr）的街區：不用出口和現實相連，只從潛入去。"""
+    return {b for d in load('district.json') if d.get('net') is True for b in d.get('blocks', [])}
+
+
 def graph():
     g = {}
+    net = net_blocks()
     for b in load('block.json'):
+        if b['id'] in net:
+            continue
         g[b['id']] = {x['to'] for x in (b.get('exits') or {}).values()}
     return g
 
@@ -87,7 +95,9 @@ class UndergroundConnected(unittest.TestCase):
                 x, y = c['at']
                 self.assertEqual(sh['layout'][y][x], c['mark'], (m['id'], c['id']))
             b = blocks[m['id'].removeprefix('map_')]
-            self.assertEqual({c['id'] for c in sh['cells'] if c['mark'] == 'E'}, set(b['exits']), m['id'])
+            # 潛入的落點（net_site 的 marker，0cr：網內的街區的 E 通往潛入的去處）也是圖上的 E，不在 exits 裡
+            landing = {s['marker'] for s in load('net_site.json') if s.get('block') == b['id'] and s.get('marker')}
+            self.assertEqual({c['id'] for c in sh['cells'] if c['mark'] == 'E'}, set(b.get('exits', {})) | landing, m['id'])
             self.assertEqual({c['id'] for c in sh['cells'] if c['mark'] == 'F'}, set(b['facilities']), m['id'])
             # F 要連號、照由上到下、由左到右（引擎的 specialMapProblems）
             fs = sorted((c['at'][1], c['at'][0], c['id']) for c in sh['cells'] if c['mark'] == 'F')

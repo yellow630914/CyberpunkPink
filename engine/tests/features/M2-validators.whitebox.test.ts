@@ -83,7 +83,9 @@ describe('白箱 M2 內容格式檢查：每一個欄位被破壞都只會變成
     expect([...crashes].filter((c) => !KNOWN_CRASH(c))).toEqual([])
   })
 
-  it('validate：在每個物件節點加上「程式碼裡讀的選填欄位」（從原始碼找出來的欄位名）× 壞值：還是只回問題清單、不丟例外', () => {
+  // 一種一條（2026-12-10，0cr 驗收）：合在一條時原始碼的欄位名已經 1400 多個，單跑 65 秒、和 tests/data、tests/core 平行跑超過 120 秒逾時。
+  // 拆開之後每一條只跑一種（最慢的 npc_rule 單跑約 11 秒），檢查的內容不變；總數（呼叫次數、擋下次數）照舊在最後一條比。
+  describe('validate：在每個物件節點加上「程式碼裡讀的選填欄位」（從原始碼找出來的欄位名）× 壞值：還是只回問題清單、不丟例外', () => {
     // 假資料沒有用到的選填欄位（例：副本的 events、店的 stock 的細節）：把原始碼裡 `x.欄位 !== undefined` 的欄位名全部拿來塞進去
     const src = join(__dirname, '..', '..', 'src', 'features')
     const names = new Set<string>()
@@ -94,33 +96,40 @@ describe('白箱 M2 內容格式檢查：每一個欄位被破壞都只會變成
         for (const m of readFileSync(join(src, d.name, f), 'utf8').matchAll(/\b\w+\.(\w+) (?:!==|===) undefined/g)) names.add(m[1]!)
       }
     }
-    expect(names.size).toBeGreaterThan(200)
-    const crashes = new Set<string>()
+    const done = new Set<string>()
     let calls = 0
     let rejected = 0
     for (const kind of kinds) {
-      for (const entry of content.list(kind).slice(0, 1)) {
-        const base = entry as Record<string, Json>
-        const nodes = leaves(base).filter((l) => l.value && typeof l.value === 'object' && !Array.isArray(l.value)).slice(0, 6)
-        for (const node of nodes) {
-          for (const name of names) {
-            for (const bad of ['x', -1, {}]) {
-              const mutated = node.path.length === 0 ? { ...structuredClone(base), [name]: bad } : setAt(base, [...node.path, name], bad)
-              try {
-                const problems = content.validate(kind, [mutated])
-                calls++
-                if (problems.length > 0) rejected++
-              } catch {
-                crashes.add(label(kind, [...node.path, name]))
+      it(kind, () => {
+        const crashes = new Set<string>()
+        for (const entry of content.list(kind).slice(0, 1)) {
+          const base = entry as Record<string, Json>
+          const nodes = leaves(base).filter((l) => l.value && typeof l.value === 'object' && !Array.isArray(l.value)).slice(0, 6)
+          for (const node of nodes) {
+            for (const name of names) {
+              for (const bad of ['x', -1, {}]) {
+                const mutated = node.path.length === 0 ? { ...structuredClone(base), [name]: bad } : setAt(base, [...node.path, name], bad)
+                try {
+                  const problems = content.validate(kind, [mutated])
+                  calls++
+                  if (problems.length > 0) rejected++
+                } catch {
+                  crashes.add(label(kind, [...node.path, name]))
+                }
               }
             }
           }
         }
-      }
+        done.add(kind)
+        expect([...crashes].filter((c) => !KNOWN_CRASH(c))).toEqual([])
+      })
     }
-    expect(calls).toBeGreaterThan(30000)
-    expect(rejected).toBeGreaterThan(1000)
-    expect([...crashes].filter((c) => !KNOWN_CRASH(c))).toEqual([])
+    it('總數：每一種都跑過；原始碼的欄位名超過 200 個、呼叫超過 30000 次、擋下超過 1000 次', () => {
+      expect(names.size).toBeGreaterThan(200)
+      expect([...done].sort()).toEqual([...kinds].sort())
+      expect(calls).toBeGreaterThan(30000)
+      expect(rejected).toBeGreaterThan(1000)
+    })
   })
 
   it('整份不是陣列、元素不是物件、id 格式不對、id 重複：每一個種類都在載入前就擋', () => {

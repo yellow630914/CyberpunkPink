@@ -254,6 +254,14 @@
         "widget": "json"
       }
     },
+    "reef_chart": {
+      "type": "object",
+      "x-cpp": {
+        "label": "賣水道圖",
+        "help": "{ price, reach: 'wall' }：站在這一種設施上買得到水道圖（CYBERSPACE 8.4 節；蚌殼市的老攤 C$600、只有貼牆）。",
+        "widget": "json"
+      }
+    },
     "desc": {
       "type": "string",
       "maxLength": 4000,
@@ -352,6 +360,10 @@
         "fee": 20,
         "deposit": 100,
         "safe": 2
+      },
+      "reef_chart": {
+        "price": 600,
+        "reach": "wall"
       },
       "desc": "替人治療與動手術的地方。"
     }

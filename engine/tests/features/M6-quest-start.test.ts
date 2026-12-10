@@ -441,11 +441,12 @@ describe('rogue：敲門與 start_quest（W33）', () => {
     expect(() => knockDoor(g.k, g.state, 'fx_rogue')).toThrow(ActionBlocked)
   })
 
-  it('LURE 的事件給的 start_quest 也開得了；條件不成立整筆落空、報告記一行原因', () => {
+  it('LURE 的事件給的 start_quest 也開得了；只差開頭的條件時不改狀態，結果留一句「<名字>還不打算對你開口：…」（0cr；SPEC-0cl 決定 11）', () => {
     const g = rig({ quests: [R] })
     const go = () => g.k.effects.resolve([{ kind: 'start_quest', quest: 'fx_rogue' }], { state: g.state, stats: g.k.stats, rules: g.state.rules, source: 'builtin' } as never)
     expect(go().changes).toEqual([])
-    expect(go().clamps[0]!.notice).toBe(NOT_YET)
+    expect(go().clamps).toEqual([])
+    expect(go().lines).toEqual([`小零還不打算對你開口：${NOT_YET}。`])
     flag(g, 'fx_ok')
     commit(g, 'event.start', go().changes)
     expect(status(g, 'fx_rogue')).toBe('active')

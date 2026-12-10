@@ -100,7 +100,15 @@ export interface DistrictEntry extends ContentEntry {
   style?: string
   /** 常駐修正（M7-engine-E）：核心的 districtStatesAt 讀 */
   mods?: StandingMods
+  /**
+   * 網內的區（0cr；DISTRICTS 第 14 節「內海」；dev/adr/0092）：底下的街區都在內海裡，只有潛入去得了（net_site 的 kind block）。
+   * 城市地圖與區的列表（cityGraph）不列它；它的街區不能和現實的街區用出口相連（worldProblems）；AI 生成與玩家要求的 move 走不進它的街區（內建的來源可以，例：潛入的去處）；核心的隨機區域狀態不抽它。
+   */
+  net?: boolean
 }
+
+/** 這個區是網內的區（district.net）。 */
+export const isNetDistrict = (d: Pick<DistrictEntry, 'net'> | undefined | null): boolean => d?.net === true
 
 export interface ExitDef {
   to: string
@@ -192,6 +200,7 @@ export function districtProblems(e: Record<string, unknown>): string[] {
   if (e.factions !== undefined && !isIdList(e.factions)) p.push('factions 要是勢力 id 的陣列')
   for (const key of ['map_x', 'map_y'] as const) if (e[key] !== undefined && !(typeof e[key] === 'number' && Number.isFinite(e[key]) && (e[key] as number) >= 0)) p.push(`${key} 要是 0 以上的數字（城市地圖上的位置）`)
   for (const key of ['security', 'style'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是一句話（字串）`)
+  if (e.net !== undefined && typeof e.net !== 'boolean') p.push('net 要是 true 或 false（網內的區）')
   p.push(...standingModsProblems(e.mods, 'district'))
   return p
 }
@@ -365,6 +374,8 @@ export function worldProblems(k: Cx): string[] {
       const away = sheetOfBlock(k, to)
       if (away && !markerOf(away.sheet, x.arrive)) p.push(`block/${b.id}：出口 ${marker} 到了 ${x.to} 要站在 ${x.arrive}，那一塊的版面上找不到`)
       if (!Object.values(exitsOf(to)).some((back) => back.to === b.id)) p.push(`block/${b.id}：出口 ${marker} 通到 ${x.to}，但 ${x.to} 沒有通回 ${b.id} 的出口（出口要成對）`)
+      // 網內的區與現實的區不用出口相連（0cr）：網內的街區只從潛入去得了
+      if (d && isNetDistrict(d) !== isNetDistrict(districtEntry(k, to.district))) p.push(`block/${b.id}：出口 ${marker} 通到 ${x.to}，一邊在網內的區、一邊在現實的區（網內的街區只從潛入去得了，不能用出口和現實相連）`)
     }
     for (const [marker, f] of Object.entries(facilitiesOf(b))) {
       const cell = cells.find((c) => c.id === marker)

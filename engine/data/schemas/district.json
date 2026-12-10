@@ -463,6 +463,13 @@
         "help": "這一區常駐的修正（區域狀態效果欄位的子集，DOWNTIME 6.3 節；M7-engine-E）：和進行中的區域狀態一起乘、一起加。沒有就不寫，不能寫空的。"
       }
     },
+    "net": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "網內的區",
+        "help": "true 是網內的區（DISTRICTS 第 14 節的內海）：底下的街區只從潛入去得了；城市地圖與區的列表不列，不能用出口和現實的街區相連，AI 的前往走不進去。"
+      }
+    },
     "summary": {
       "type": "string",
       "maxLength": 4000,
@@ -635,6 +642,17 @@
           }
         ]
       }
+    },
+    {
+      "id": "inner_sea",
+      "name": "內海",
+      "grade": 3,
+      "step_minutes": 2,
+      "blocks": [
+        "b_reef_whalefall"
+      ],
+      "net": true,
+      "summary": "牆內的那一半網路：港灣、大街、樂園島、企業環礁與暗礁。"
     }
   ]
 }

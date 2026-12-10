@@ -18,6 +18,7 @@ OUT = os.path.join(ROOT, 'tools', 'import', 'out')
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'import'))
 
 import facility_rooms  # noqa: E402
+import sea_fixed  # noqa: E402
 
 M = ['morning', 'noon', 'afternoon']
 TEMPLATES = {
@@ -41,7 +42,7 @@ TEMPLATES = {
     'map_fac_landmark_out': ([7, 5], False, {}),
 }
 BUILTIN = {'doll_house': '調酒師', 'maid_cafe': '女僕長'}
-NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena']
+NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall']  # clam_stall：0cr 決定 3A 的網內攤子（SITES 17.5 節；sea_fixed.py 補）
 HOURS = {
     'market_stall': {'time': M}, 'pharmacy': {'time': ['dawn', *M, 'prime']}, 'gun_shop': {'time': [*M, 'prime', 'late']},
     'cyber_shop': {'time': M}, 'electronics_row': {'time': M}, 'apparel_shop': {'time': [*M, 'prime']}, 'maker_direct': {'time': M},
@@ -202,6 +203,8 @@ class Rerun(unittest.TestCase):
         snap = []
         for _ in range(2):
             self.assertEqual(facility_rooms.main(['--out', out]), 0)
+            # build_all 在最後跑 sea_fixed.py（0cr）：它補 facility_type 的 dive、reef_chart 與網內的街區，這裡照同一個順序
+            self.assertEqual(sea_fixed.main(['--out', out]), 0)
             snap.append({n: open(os.path.join(out, n), 'rb').read() for n in ('special_map.json', 'special_map.src.json', 'facility_type.json', 'block.json', 'facility_rooms.unresolved.json')})
         self.assertEqual(snap[0], snap[1])
         # 也和 build_all 跑完留下的一樣

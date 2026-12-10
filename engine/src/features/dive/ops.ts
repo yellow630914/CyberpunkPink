@@ -135,7 +135,8 @@ export function go(k: Kernel, state: GameState, siteId: string): ReportDraft {
       launch: [{ kind: ACT_NETRUN, setup, origin: { by, ref: site.id, ext: { dive: true, site: site.id } } }],
     })
   }
-  const res = k.effects.resolve([{ kind: 'move', block: site.block, ...(site.marker ? { at: site.marker } : {}) }], effectCtx(k, state, { source: 'builtin' }))
+  // net: true：潛入的去處是走進網內的區的那一條路（world 的 move 只放行內建的來源寫了 net 的；0cr、dev/adr/0092）
+  const res = k.effects.resolve([{ kind: 'move', block: site.block, ...(site.marker ? { at: site.marker } : {}), net: true }], effectCtx(k, state, { source: 'builtin' }))
   if (res.errors.length > 0) throw new ActionBlocked(`「${site.name}」走不進去：${res.errors.join('；')}`)
   return draftOf(state, 'dive.go', res.changes, 'moved', `你走進了「${site.name}」。`, { lines: [`你走進了「${site.name}」。`] })
 }

@@ -29,6 +29,7 @@
   - 要地（`##` 標題帶 `st_` id）→ kind `site`、任務區域（`ar_`）→ kind `area`；每個帶 id 的 `###` 是一層（sheet id）。
   - 讀法容忍多出來的節：不是上面四種的 `##`／`###`（例：DRAW-2 的任務專用地圖）不轉，記進 `skipped`。
   - 街區與橋接區的入口表「通往」欄 → `exits`（`{ E 標記: { to, arrive } }`），以 LAYOUTS 為準（AY2）；通往還沒畫的街區（AY5）用佔位補對面的 `E`。
+  - 網內的街區（0cr，LAYOUTS 第 49 節）：「通往」欄寫潛入的去處（`net_site`，`ns_` 開頭）的 `E` 是潛入的落點，不是出口：不寫進 `exits`、不記 unresolved（`is_landing`）。
   - 任務區域的 M、P、L 標記名字後面「（`kind`）」→ 標記的 `kind`；區域資料（encounters、traps、caches 的鍵）進 `area.partial.json`（AY7）。
   - 設施 F 名字後面的「（`kind`）」（例：`landmark`）→ 標記的 `kind`，名字不帶括號。
   - 橋接區的設施 F（BF2）和街區的一樣收進 `facilities`（鍵是橋接區 id）。
@@ -524,6 +525,15 @@ def _link_id(cell: str):
     return m.group(1) if m else None
 
 
+LANDING_PREFIX = 'ns_'   # 0cr：潛入的去處（net_site）的 id 前綴
+
+
+def is_landing(cell: str) -> bool:
+    """入口表「通往」欄是潛入的去處（`ns_…`）：網內街區的落點（0cr；LAYOUTS 1.2 節、第 49 節）。人從潛入的清單落在這一格，離開是登出，所以不是出口。"""
+    to = _link_id(cell)
+    return bool(to and to.startswith(LANDING_PREFIX))
+
+
 def _kind_marks(sh: dict, unresolved: list, map_id: str, hint: str) -> None:
     """F、M、P、L 標記的名字「名字（`kind`）」→ 名字、kind。沒有括號的不動；其他標記名字裡有反引號的記一行（不改）。"""
     for c in sh.get('cells', []):
@@ -770,6 +780,8 @@ def build_exits(raw: dict, unresolved: list):
     ph: dict[str, dict] = {}
     for i, r in raw.items():
         for eid, cell, line in r['rows']:
+            if is_landing(cell):
+                continue   # 0cr：網內街區的落點，不是出口
             to = _link_id(cell)
             if to is None:
                 unresolved.append({'kind': 'block_exits', 'id': i, 'class': 'field-mismatch', 'hold': False, 'line': line, 'text': cell,

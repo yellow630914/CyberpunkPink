@@ -772,12 +772,13 @@ describe('效果 start_quest 與條件 quest（DATA 14.3、14.10）', () => {
     expect(r.lines.join()).toMatch(/任務：「連的委託」開始了/)
   })
 
-  it('開頭的 requires 不成立：整筆落空、報告記一行原因；成立之後可以開', () => {
+  it('開頭的 requires 不成立：不改狀態、結果留一句「「線名」還沒有開始：<原因>」（0cr；SPEC-0cl 決定 11）；成立之後可以開', () => {
     const g = rig({ quests: [quest({ start: { kind: 'auto', requires: { flags: ['fx_lian_gate'] } } })] })
     const r = resolve(g, [['start_quest', 'fx_lian']])
     expect(r.errors).toEqual([])
     expect(r.changes).toEqual([])
-    expect(r.clamps.map((c) => c.notice).join()).toMatch(/還沒有發生過/)
+    expect(r.clamps).toEqual([])
+    expect(r.lines.join()).toMatch(/^「連的委託」還沒有開始：還沒有發生過.*。$/)
     expect(startBlock(g.k, g.state, 'fx_lian')).toMatch(/還沒有發生過/)
     flag(g, 'fx_lian_gate')
     expect(startBlock(g.k, g.state, 'fx_lian')).toBeNull()
