@@ -40,6 +40,7 @@ export function registerEffects(k: Kernel): void {
 
   k.effects.register<CondEffect>({
     kind: 'condition', owner,
+    guide: { name: '狀態', fields: { id: '狀態表裡的名字或 id（必填）', hours: '持續的小時，1 以上的整數（選填）', amount: '不為 0 的整數（選填，改狀態的數字）', skills: '基本功 id 的陣列（選填）', vs: '角色的 id，只對這個人的檢定（選填）' } },
     validate: (raw, ctx) => {
       const p: string[] = []
       for (const f of Object.keys(raw)) if (!(EFFECT_KEYS as readonly string[]).includes(f)) p.push(`${f}：沒有這個欄位（id、hours、days、until、skills、amount、effects、once、end、vs）`)

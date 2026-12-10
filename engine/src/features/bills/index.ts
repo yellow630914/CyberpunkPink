@@ -124,6 +124,7 @@ export const billsFeature: Feature = {
     // ---- 效果 ----
     k.effects.register<BillEffect>({
       kind: 'bill', owner: OWNER,
+      guide: { name: '帳單', fields: { amount: '整數；調整既有項目時正的加、負的減，新增時要大於 0', item: '既有帳單項目的 id（選填；和 name 二選一）', name: '新項目的名字（新增時必填）', weeks: '新項目的週數，1～520（新增時必填）', pay: 'cred、cash 或 either（新增時必填）' } },
       validate(raw, ctx: EffectCtx) {
         const p: string[] = []
         if (!isSafeInt(raw.amount)) p.push('amount 要是整數')
@@ -180,6 +181,7 @@ export const billsFeature: Feature = {
 
     k.effects.register<GraceEffect>({
       kind: 'grace', owner: OWNER,
+      guide: { name: '帳單寬限', fields: { item: '這一週的帳單項目 id（必填）', days: '大於 0 的整數（天）' } },
       validate: (raw) => [...(isText(raw.item) ? [] : ['item 要是帳單項目的 id']), ...(isSafeInt(raw.days) && raw.days >= 1 ? [] : ['days 要是大於 0 的整數'])],
       // 這一週沒有那一項整筆拿掉（B035，四條路都一樣）；寬限最多幾天只管 AI 與開著時玩家要的（ctx.level 是 cap；B034）
       clamp(e, ctx: EffectStepCtx) {

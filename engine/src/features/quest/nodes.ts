@@ -4,8 +4,8 @@
 
 import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
 import { gridHere, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
-import type { ExtraOutcome, Outcome } from './convert'
-import { convertExtra, convertOutcome, convertRequires, outcomeFlags, requiresWhy } from './convert'
+import type { ExtraOutcome, Outcome, TextIf } from './convert'
+import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
 import { deadlineGate, deadlineOf } from './deadline'
 import type { Deadline } from './deadline'
@@ -29,6 +29,8 @@ export interface CompiledOption {
   requires: Condition[]
   allies: string[]
   tags: string[]
+  /** 條件分支的字（0by；接在選項的 text 後面） */
+  text_if: TextIf[]
   success?: Outcome
   fail?: Outcome
   alt?: Outcome
@@ -47,6 +49,8 @@ export interface CompiledNode {
   requires: Condition[]
   allies: string[]
   tags: string[]
+  /** 條件分支的字（0by；接在任務點的 text 後面） */
+  text_if: TextIf[]
   success?: Outcome
   fail?: Outcome
   alt?: Outcome
@@ -95,7 +99,7 @@ export function compiledNode(k: Kernel, node: Raw): CompiledNode {
     const action = ACTION_KINDS.find((a) => o[a] !== undefined) ?? null
     const success = outcomeOf(k, o.success), fail = outcomeOf(k, o.fail), alt = outcomeOf(k, o.alt)
     return {
-      raw: o, label: String(o.label ?? ''), requires: convertRequires(k, o.requires, { refs: false }).conditions, allies: textList(o.allies), tags: textList(o.tags),
+      raw: o, label: String(o.label ?? ''), requires: convertRequires(k, o.requires, { refs: false }).conditions, allies: textList(o.allies), tags: textList(o.tags), text_if: convertTextIf(k, o.text_if, { refs: false }).items,
       ...(success ? { success } : {}), ...(fail ? { fail } : {}), ...(alt ? { alt } : {}), extra, action, flags: unionFlags([success, fail, alt], extra),
     }
   })
@@ -106,7 +110,7 @@ export function compiledNode(k: Kernel, node: Raw): CompiledNode {
     : unionFlags([success, fail, alt], extra)
   const c: CompiledNode = {
     raw: node, id: String(node.id ?? ''), title: titleOfNode(node), kind: String(node.kind ?? ''), requires: convertRequires(k, node.requires, { refs: false }).conditions,
-    allies: textList(node.allies), tags: textList(node.tags), ...(success ? { success } : {}), ...(fail ? { fail } : {}), ...(alt ? { alt } : {}), extra, options, flags,
+    allies: textList(node.allies), tags: textList(node.tags), text_if: convertTextIf(k, node.text_if, { refs: false }).items, ...(success ? { success } : {}), ...(fail ? { fail } : {}), ...(alt ? { alt } : {}), extra, options, flags,
     deadline: node.deadline === undefined ? null : deadlineOf(k, node.deadline),
     variants: node.kind === 'commission' ? variantsOf(k, node.variants) : null,
   }

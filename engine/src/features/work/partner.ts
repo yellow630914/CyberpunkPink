@@ -11,7 +11,7 @@
 // 不碰登錄表（登記在 index.ts）。work 不 import 別的功能：名冊、親密度只問條件與量表。
 
 import type { ActorId, Change, CheckRoll, Condition, ContentEntry, Degree, GameState, Kernel, TimelineBeat } from '../../core'
-import { DEGREE_NAME, busyBy, clone, effectCtx, formatAmount, isRecord, isSafeInt, meterOf, rollCheck, toMinutes, weeklyRule } from '../../core'
+import { DEGREE_NAME, busyBy, clone, effectCtx, endSentence, formatAmount, isRecord, isSafeInt, meterOf, rollCheck, toMinutes, weeklyRule } from '../../core'
 import type { CheckPlan } from './shift'
 import type { JobEntry, Pool, StageDef } from './model'
 import { POOL_NAME, workRules } from './model'
@@ -188,7 +188,7 @@ export function partnerShift(k: Kernel, state: GameState, partner: ActorId, i: P
   const text = `${name}陪你上了這一班${roll ? `（${DEGREE_NAME[degree]}）` : ''}，${got}。`
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: partner, text, tag: PARTNER_TAG, data: { job: i.job.id, with: partner, hours: i.hours, degree: roll ? degree : null, amount, pay: i.job.pay } }]
   if (roll) beats.push({ layer: 'meat', actor: partner, text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: PARTNER_ROLL_TAG, data: { job: i.job.id, with: partner, degree: roll.degree } })
-  return { changes, beats, lines: [text, ...lines.map((l) => `${l}。`)], data: { id: partner, degree: roll ? degree : null, amount, pay: i.job.pay, affinity }, rolled: roll !== null }
+  return { changes, beats, lines: [text, ...lines].map(endSentence).filter((l) => l.length > 0), data: { id: partner, degree: roll ? degree : null, amount, pay: i.job.pay, affinity }, rolled: roll !== null }
 }
 
 // ---- 畫面 ----

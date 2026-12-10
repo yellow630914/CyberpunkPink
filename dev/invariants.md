@@ -4234,3 +4234,22 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `ui/tests/fix/0cf-quick-save-slot.test.ts`。
 
 | 2870 | **快速存檔有自己的一格**，不在自動存檔輪替裡、不佔手動格；F5 存這格、F9 只讀這格，空的時說「還沒有快速存檔。」且不退去讀自動存檔；存讀檔畫面列出這一格（可讀、可刪）；舊資料沒有這一格時當作空格 | 使用者 2026-12-10；docs/art/UI.md 快捷鍵段 | `ui/tests/fix/0cf-quick-save-slot.test.ts` |
+
+## 0ce（效果指南、摘要句號、算回報的親密度說明；dev/work/0ce-small-ai-fixes.md；不變式 2871～2872）
+
+測試在 `engine/tests/features/0ce-summary-sentences.test.ts` 與 `engine/tests/shell/0ce-reward-affinity-prompt.test.ts`。
+
+| 2871 | **打工、夥伴同行、顧店、制服的摘要，每句結尾恰好一個句號（已有「。！？」不再加），空的效果句略過**；用核心的 `endSentence`／`joinSentences`，不各自拼 | 使用者 2026-12-10；工單 0ce 第 2 件 | `tests/features/0ce-summary-sentences.test.ts` |
+| 2872 | **算回報（reward）的提示詞寫明「親密度由算關係那一步算，這裡不要寫親密度」**：預設提示詞資料的 framework、外殼的輸出那一句（rewardOutput）與退路都帶；只是給 AI 的說明，不偵測、不改寫 AI 交的東西 | 決策 0av（rewardAfterRelate）；0bp；最高準則 | `tests/shell/0ce-reward-affinity-prompt.test.ts` |
+
+## 0by（任務文字的條件分支 text_if；dev/work/0by-quest-flag-branches.md；不變式 2873）
+
+測試在 `engine/tests/features/0by-quest-text-if.test.ts`。
+
+| 2873 | **任務點、選項、結果的 `text_if: [{ requires, text }]` 在 requires 成立時依序接在 `text` 後面給玩家讀**，都不成立時 `text` 原樣；條件用引擎既有寫法（flags、flags_none、flags_any 等）；結果的分支在結算前讀旗標；extra、reward、on_expire 寫了載入報錯；轉換器只拆固定形狀的分支句，夾機制的整句留在 design_note | 使用者 2026-12-10；DATA.md 14.4／14.6 | `tests/features/0by-quest-text-if.test.ts` |
+
+## 0cb（補寫剩下 79 個沒有正文的任務點；dev/work/0cb-quest-narrative-fill-2.md；不變式 2874）
+
+測試在 `engine/tests/features/0cb-quest-text-all.test.ts`。
+
+| 2874 | **正式包每一個任務點都有給玩家讀的正文 `text`**，不含【退化】註記；敘事寫在設計書，轉換器不從設計內容搬字 | 使用者 2026-12-10；不變式 2867 | `tests/features/0cb-quest-text-all.test.ts` |

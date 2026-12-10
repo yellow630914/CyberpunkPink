@@ -1,7 +1,6 @@
 // 驗收測試：dev/work/0aq-effect-guides.md（cpp-feature）。L6 功能註冊的效果補上 EffectDef.guide（名字與欄位的說明），
 // 算回報（reward）的輸出那一句才列得出每一種的寫法（待修 #23；dev/adr/0087 第二節）。
-// 現在會紅：功能的效果還沒寫 guide（核心的 cred、cash、time、flag、item、buzz、district_state 與量表已經寫好）。
-// 做完搬到 engine/tests/features/0aq-effect-guides.test.ts。
+// 已搬進主套件（0ce 完成）：功能的效果都寫了 guide。
 
 import { describe, expect, it } from 'vitest'
 import { rewardOutput } from '../../src'

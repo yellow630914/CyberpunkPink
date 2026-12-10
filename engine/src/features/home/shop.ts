@@ -10,7 +10,7 @@
 // 讀別人的東西只經由條件、衍生數值、量表、效果、k.content；不 import 別的功能，不讀別人的 state.ext。
 
 import type { Change, CheckRoll, Condition, ContentEntry, ConditionCtx, Degree, Effect, GameState, Kernel, ReportDraft, ReportTrigger, RollPart, TimelineBeat } from '../../core'
-import { ActionBlocked, busyBy, checkParts, computeDegree, dcFor, deriveRng, effectCtx, formatAmount, makeCheck, rollCheck, tagsAllowed, toMinutes } from '../../core'
+import { ActionBlocked, busyBy, checkParts, computeDegree, dcFor, deriveRng, effectCtx, endSentence, formatAmount, joinSentences, makeCheck, rollCheck, tagsAllowed, toMinutes } from '../../core'
 import { askCondition, nameOf } from './lodge'
 import type { Base, HomeState, Pool, ShopLast, ShopRow } from './model'
 import { POOL_NAME, basesHere, isText, mainBase, nowOf, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
@@ -774,7 +774,7 @@ export function workShift(k: Kernel, state: GameState, hours: number, o: ShiftOp
   const drawn = drawReward(k, state, b, kind, row.stage, hours, roll.degree, purpose, changes)
   if (drawn) {
     changes.push(...drawn.changes)
-    lines.push(`${drawn.reward.name}${drawn.lines.length > 0 ? `：${drawn.lines.join('、')}` : ''}。`)
+    lines.push(endSentence(`${drawn.reward.name}${drawn.lines.length > 0 ? `：${drawn.lines.join('、')}` : ''}`))
   }
 
   const before = row.stage
@@ -793,7 +793,7 @@ export function workShift(k: Kernel, state: GameState, hours: number, o: ShiftOp
   const week = shiftsOf(k, row)
   const head = `你在${placeOf(k, b)}的${kind.name}顧了 ${hours} 小時的店（${DEGREE_TEXT[roll.degree]}）`
   if (partner) lines.push(...partner.lines)
-  const text = `${head}。${lines.join('')}${week > 0 ? `這一週你在店裡待滿了 ${week} 班，營收 +${Math.round(Math.min(rules.shift_bonus_max, week * rules.shift_bonus) * 100)}%。` : ''}`
+  const text = joinSentences([head, ...lines, ...(week > 0 ? [`這一週你在店裡待滿了 ${week} 班，營收 +${Math.round(Math.min(rules.shift_bonus_max, week * rules.shift_bonus) * 100)}%`] : [])])
   const beats: TimelineBeat[] = [
     { layer: 'meat', actor: pc, text: `${head}。`, tag: SHIFT_ACTION, data: { base: b.id, kind: row.kind, hours, degree: roll.degree, stage: after + 1, ...(drawn ? { reward: drawn.reward.id } : {}) } },
     { layer: 'meat', actor: pc, text: `${DEGREE_TEXT[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'shop.roll', data: { kind: row.kind, degree: roll.degree } },

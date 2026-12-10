@@ -165,6 +165,7 @@ export function installRel(k: Kernel): void {
   // 效果 relation_tag：AI 可用，但只能提議（W46）
   k.effects.register<TagEffect>({
     kind: 'relation_tag', owner: 'npcs',
+    guide: { name: '關係標籤', fields: { npc: '人的 id（必填）', tag: '關係標籤的 id，或 null 清除（必填）' } },
     validate: (raw, ctx) => [
       ...Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !TAG_FIELDS.includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：${TAG_FIELDS.join('、')}）`),
       ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),

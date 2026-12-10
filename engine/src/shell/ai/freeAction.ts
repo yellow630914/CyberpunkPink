@@ -460,7 +460,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       sections: ruleSections({
         // scene 是整條鏈固定的條件（成人場景的收尾整條鏈都是）：stable（M7-context-core）
         role: { text: '照判定的結果與參考範圍，交出這次具體拿到的東西。', unless: 'scene', stable: true },
-        framework: { text: '每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。', unless: 'scene', stable: true },
+        framework: { text: '每一筆都要有依據（from）：成功程度、判定裡的一段字、或玩家的原話。親密度由算關係那一步算，這裡不要寫親密度。', unless: 'scene', stable: true },
         extra: [{ id: 'scene', text: SCENE_REWARD_RULE, when: 'scene', stable: true }],
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: REWARD_OUTPUT,

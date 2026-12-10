@@ -185,13 +185,14 @@ class QuestDesignNote(unittest.TestCase):
     def test_pass_and_empty(self):
         content = {'quest': [{'id': 'q', 'nodes': [
             {'id': '1', 'title': 'T', 'kind': 'story', 'text': '設 `a_b`。', 'success': {'text': '好'}},
-            {'id': '2', 'title': 'U', 'kind': 'story', 'text': '敘事。有 `x_y` 時加一句。'}]}]}
+            {'id': '2', 'title': 'U', 'kind': 'story', 'text': '敘事。有 `x_y` 時 DC −3。'}]}]}
         pt.clean_pack_content(content)
         n1, n2 = content['quest'][0]['nodes']
         self.assertNotIn('text', n1)
         self.assertEqual(n1['design_note'], '設 `a_b`。')
         self.assertEqual(n2['text'], '敘事。')
-        self.assertEqual(n2['design_note'], '有 `x_y` 時加一句。')
+        self.assertEqual(n2['design_note'], '有 `x_y` 時 DC −3。')
+        self.assertNotIn('text_if', n2)
 
     def test_formal_pack_player_text_clean(self):
         with open(PACK, encoding='utf-8') as f:
@@ -214,3 +215,145 @@ class QuestDesignNote(unittest.TestCase):
         empty = [(q['id'], n['id']) for q in quests for n in q['nodes']
                  if not n.get('text') and n.get('design_note', '').startswith(heads)]
         self.assertEqual(empty, [])
+
+
+class QuestTextIf(unittest.TestCase):
+    """0by：「有 `旗標` 時，她說…」形狀固定的條件分支拆成 text_if（{ requires, text }）。"""
+
+    def split(self, s):
+        br: list = []
+        keep, moved = pt.split_design_text(s, br)
+        return keep, moved, br
+
+    def test_single_flag_clause(self):
+        keep, moved, br = self.split('她坐下來。有 `fc_x_end_a` 時，她說今年大家都平安。')
+        self.assertEqual(keep, '她坐下來。')
+        self.assertEqual(moved, [])
+        self.assertEqual(br, [{'requires': {'flags': ['fc_x_end_a']}, 'text': '她說今年大家都平安。'}])
+
+    def test_multi_clause_and_any_and_none(self):
+        _, _, br = self.split('有 `a_1` 時，她笑了；有 `b_1` 或 `b_2` 時，她哭了；沒有 `c_1` 時，她不說話。')
+        self.assertEqual(br, [
+            {'requires': {'flags': ['a_1']}, 'text': '她笑了。'},
+            {'requires': {'flags_any': ['b_1', 'b_2']}, 'text': '她哭了。'},
+            {'requires': {'flags_none': ['c_1']}, 'text': '她不說話。'},
+        ])
+
+    def test_no_clause_means_flag_missing(self):
+        _, _, br = self.split('有 `fx_m_pc` 時，她說圖有兩份；沒有時，她說圖在車隊手上就夠了。')
+        self.assertEqual([b['requires'] for b in br], [{'flags': ['fx_m_pc']}, {'flags_none': ['fx_m_pc']}])
+        # 「沒有時」前面不是單一旗標的「有」：不猜
+        keep, moved, br = self.split('有 `a_1` 或 `a_2` 時，她笑；沒有時，她哭。')
+        self.assertEqual(br, [])
+        self.assertEqual(len(moved), 1)
+
+    def test_subject_prefix_and_lead_with_quote(self):
+        _, _, br = self.split('主角有 `rg_b_end` 時，那三個晚上都被排了行程；沒有時，碎片每晚到門口來接你。')
+        self.assertEqual(len(br), 2)
+        keep, moved, br = self.split('她問：「你聽得見我嗎？」有 `rg_e_sang` 時她說第一次想知道一個人聽是什麼感覺。')
+        self.assertEqual(keep, '她問：「你聽得見我嗎？」')
+        self.assertEqual(br[0]['requires'], {'flags': ['rg_e_sang']})
+
+    def test_quote_inside_clause_keeps_semicolon_and_period(self):
+        _, _, br = self.split('有 `a_1` 時，他說：「你是我唯一的；真的。」；有 `a_2` 時，他沒說話。')
+        self.assertEqual(br[0]['text'], '他說：「你是我唯一的；真的。」')
+        self.assertEqual(len(br), 2)
+
+    def test_not_fixed_shapes_stay_in_design_note(self):
+        for s in (
+            '有 `a_1` 時 DC −3（主角拿得出第十四條）。',                       # 夾機制
+            '有 `a_1` 時開場聲量 +2。',
+            '有 `a_1` 時牌庫多一張「第十四條」（內幕）。',
+            '有 `a_1` 時，她說好，並設 `a_2`。',                                 # 內容有代號
+            '有 `a_1`、`a_2` 時，她笑了。',                                      # 頓號：且還是或，不猜
+            '沒有 `a_1` 或 `a_2` 時，她笑了。',                                   # 全沒有還是其一沒有，不猜
+            '有 `a_1`（女僕公會的線）時開場聲量 +2。',
+            '談不成時他請主角下車；詩織有 `cp_s_onair` 時，她會自己下樓，開場風向 −1；不想打的話走「跟車回去」。',
+            '有 `a_1` 時 ③ 直接知道方向。',
+            '有 `a_1` 時，「給牠看」多給一段 footage。',
+        ):
+            keep, moved, br = self.split(s)
+            self.assertEqual(br, [], s)
+            self.assertEqual(keep, '', s)
+            self.assertEqual(len(moved), 1, s)
+
+    def test_without_collector_sentence_moves_whole(self):
+        # 舊呼叫方式（不給 branches）：整句照舊搬進 design_note
+        keep, moved = pt.split_design_text('夢露在後門抽菸。有 `fx_monroe_tape_seen` 時她多說一句。')
+        self.assertEqual(moved, [('tick', '有 `fx_monroe_tape_seen` 時她多說一句。')])
+
+    def test_all_or_nothing_per_sentence(self):
+        # 一句裡有一段拆不了，整句都不拆（不會留一半在 design_note、一半進 text_if）
+        _, moved, br = self.split('有 `a_1` 時，她笑了；有 `a_2` 時 DC −3。')
+        self.assertEqual(br, [])
+        self.assertEqual(len(moved), 1)
+
+    def test_pass_writes_text_if_after_text_and_not_in_extra(self):
+        content = {'quest': [{'id': 'q', 'nodes': [{
+            'id': '1', 'title': 'T', 'kind': 'choice', 'text': '敘事。有 `x_y` 時，她說好；沒有時，她說不好。',
+            'success': {'text': '結果。有 `x_y` 時，她笑了。', 'set_flags': ['f']},
+            'options': [{'label': 'A', 'text': '說明。有 `x_y` 時，她點頭。', 'success': {'set_flags': ['g']}}],
+            'extra': [{'text': '反應。有 `x_y` 時，她笑了。', 'set_flags': ['h']}],
+        }]}]}
+        pt.clean_pack_content(content)
+        n = content['quest'][0]['nodes'][0]
+        self.assertEqual(n['text'], '敘事。')
+        self.assertEqual(n['text_if'], [{'requires': {'flags': ['x_y']}, 'text': '她說好。'}, {'requires': {'flags_none': ['x_y']}, 'text': '她說不好。'}])
+        self.assertEqual(list(n).index('text_if'), list(n).index('text') + 1)
+        self.assertEqual(n['success']['text'], '結果。')
+        self.assertEqual(n['success']['text_if'], [{'requires': {'flags': ['x_y']}, 'text': '她笑了。'}])
+        self.assertEqual(n['options'][0]['text_if'], [{'requires': {'flags': ['x_y']}, 'text': '她點頭。'}])
+        # extra（隊友的反應）沒有 text_if 欄位：整句照舊搬進 design_note
+        self.assertNotIn('text_if', n['extra'][0])
+        self.assertEqual(n['extra'][0]['text'], '反應。')
+        self.assertIn('有 `x_y` 時，她笑了。', n['design_note'])
+        self.assertNotIn('她說好', n.get('design_note', ''))
+
+    def test_emptied_text_keeps_text_if(self):
+        content = {'quest': [{'id': 'q', 'nodes': [{'id': '1', 'title': 'T', 'kind': 'story', 'text': '有 `x_y` 時，她笑了。'}]}]}
+        pt.clean_pack_content(content)
+        n = content['quest'][0]['nodes'][0]
+        self.assertNotIn('text', n)
+        self.assertEqual(n['text_if'][0]['text'], '她笑了。')
+        self.assertNotIn('design_note', n)
+
+    def test_formal_pack_text_if_shape(self):
+        """正式包：text_if 只有 requires（flags／flags_any／flags_none）與乾淨的 text；text 與 design_note 都不再留已拆出的句子。"""
+        with open(PACK, encoding='utf-8') as f:
+            quests = json.load(f)['content']['quest']
+        nodes = clauses = 0
+        bad = []
+        for q in quests:
+            for n in q['nodes']:
+                holders = [(n, '')] + [(n[b], b) for b in ('success', 'fail', 'alt') if isinstance(n.get(b), dict)]
+                for o in n.get('options') or []:
+                    holders.append((o, 'option'))
+                    holders += [(o[b], 'option.' + b) for b in ('success', 'fail', 'alt') if isinstance(o.get(b), dict)]
+                for h, where in holders:
+                    items = h.get('text_if')
+                    if items is None:
+                        continue
+                    nodes += 1
+                    clauses += len(items)
+                    for it in items:
+                        ok = set(it) == {'requires', 'text'} and set(it['requires']) <= {'flags', 'flags_any', 'flags_none'} \
+                            and it['text'].strip() != '' and not pt._RE_TICK_ANY.search(it['text']) and not pt._RE_SNAKE.search(it['text']) \
+                            and not pt._RE_BR_DESIGN.search(it['text']) and not pt._RE_COMMENT.search(it['text'])
+                        if not ok:
+                            bad.append((q['id'], n['id'], where, it))
+                    if where == '' and h.get('text') and pt.split_branch_sentence(h['text']):
+                        bad.append((q['id'], n['id'], 'text 還留著分支句'))
+        self.assertEqual(bad, [])
+        # 盤點數字（0by）：20 個點、41 段；改轉換器或設計書時跟著改
+        self.assertEqual((nodes, clauses), (20, 41))
+
+    def test_formal_pack_known_examples(self):
+        with open(PACK, encoding='utf-8') as f:
+            quests = {q['id']: q for q in json.load(f)['content']['quest']}
+        rosa = [n for n in quests['bq_rosa']['nodes'] if n['id'] == 'bq_rosa_1'][0]
+        self.assertEqual([c['requires'] for c in rosa['text_if']], [{'flags': ['fc_honey_end_elders']}, {'flags': ['fc_honey_end_sister']}])
+        self.assertNotIn('design_note', rosa)
+        # cp_shiori 4a 的條件句是 DC 與開場風向，不是敘事分支：不拆
+        shiori = [n for n in quests['cp_shiori']['nodes'] if n['id'] == '4a'][0]
+        self.assertNotIn('text_if', shiori)
+        self.assertIn('有 `cp_shiori_policy` 時 DC −3', shiori['design_note'])

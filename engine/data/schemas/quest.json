@@ -90,7 +90,8 @@
           "oneOf": [{ "type": "boolean", "const": true, "x-cpp": { "label": "true" } }, { "type": "string", "pattern": "\\S", "description": "結局的 id", "x-cpp": { "label": "結局的 id" } }],
           "x-cpp": { "label": "結束這條線", "help": "true（線只有一個結局或有結局 done）或結局的 id。", "widget": "json" }
         },
-        "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話" } }
+        "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話" } },
+        "text_if": { "$ref": "#/$defs/textIf", "x-cpp": { "label": "條件分支的字" } }
       },
       "additionalProperties": false,
       "x-cpp": { "label": "結果" }
@@ -152,6 +153,23 @@
       "x-cpp": { "label": "隊友的反應", "help": "結算完之後，requires 成立的每一筆再套一次（success、fail 兩支都套）。" }
     },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" }, "x-cpp": { "label": "隊友的反應" } },
+    "textIf": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requires": { "$ref": "#/$defs/requires", "x-cpp": { "label": "什麼時候讀到" } },
+          "text": { "$ref": "cpp:text", "x-cpp": { "label": "敘事或台詞", "widget": "text" } }
+        },
+        "required": ["requires", "text"],
+        "additionalProperties": false,
+        "x-cpp": { "label": "一段條件分支" }
+      },
+      "x-cpp": {
+        "label": "條件分支的字",
+        "help": "[{ requires, text }]：requires 成立的段落，照寫的順序接在「一句話」後面給玩家讀（沒有條件的字直接寫在「一句話」）。條件用同一套條件寫法（flags、flags_none、flags_any、counters……）；和 check.dc_if 一樣由寫的人保證互不矛盾。"
+      }
+    },
     "place": {
       "type": "object",
       "properties": {
@@ -262,6 +280,7 @@
       "properties": {
         "label": { "$ref": "cpp:text", "x-cpp": { "label": "選項的文字", "widget": "text", "help": "在這一點裡不能重複（日誌與存檔用它記選了哪一個）。", "order": 0 } },
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話", "order": 1 } },
+        "text_if": { "$ref": "#/$defs/textIf", "x-cpp": { "order": 1 } },
         "requires": { "$ref": "#/$defs/requires", "x-cpp": { "order": 2 } },
         "allies": { "$ref": "#/$defs/allies", "x-cpp": { "order": 3 } },
         "tags": { "$ref": "#/$defs/tags", "x-cpp": { "label": "標籤", "help": "被關掉時這個選項略過。", "order": 4 } },
@@ -345,7 +364,8 @@
           }
         },
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話", "order": 3 } },
-        "design_note": { "type": "string", "x-cpp": { "label": "設計說明", "help": "只給 AI 與編輯器看：旗標、計數器、條件的分支、評語、委託副本的資料表等。玩家畫面不顯示，也不會寫進日誌；「一句話」只放玩家看的敘事。", "widget": "longtext", "order": 3 } },
+        "text_if": { "$ref": "#/$defs/textIf", "x-cpp": { "order": 3 } },
+        "design_note": { "type": "string", "x-cpp": { "label": "設計說明", "help": "只給 AI 與編輯器看：旗標、計數器、算式、評語、委託副本的資料表，以及形狀不固定、沒拆成「條件分支的字」的條件說明等。玩家畫面不顯示，也不會寫進日誌；「一句話」只放玩家看的敘事。", "widget": "longtext", "order": 3 } },
         "at": { "$ref": "#/$defs/place", "x-cpp": { "label": "在哪裡", "order": 4 } },
         "requires": { "$ref": "#/$defs/requires", "x-cpp": { "order": 5 } },
         "allies": { "$ref": "#/$defs/allies", "x-cpp": { "order": 6 } },
@@ -491,7 +511,7 @@
       },
       "nodes": [
         {
-          "id": "meet", "title": "見面", "kind": "story", "text": "她在吧檯等你。", "design_note": "旗標 ledger_seen 立起來之後她多說一句帳本的事（只給 AI 與編輯器看）。",
+          "id": "meet", "title": "見面", "kind": "story", "text": "她在吧檯等你。", "text_if": [{ "requires": { "flags": ["oth_demo_ledger_seen"] }, "text": "她說帳本的事她記得。" }, { "requires": { "flags_none": ["oth_demo_ledger_seen"] }, "text": "她說你像是第一次來。" }], "design_note": "（只給 AI 與編輯器看）",
           "at": { "where": "npc", "npc": "npc_lian" },
           "requires": { "weekday": [4, 5] },
           "allies": ["npc_mashiro"], "grade": 2, "key": false, "tags": ["intimate_body"],
@@ -499,7 +519,7 @@
           "adult_scene": { "nature": "willing" },
           "success": {
             "set_flags": ["oth_demo_met"], "counters": { "wall": 1 }, "effects": [["cash", 50], { "kind": "affinity", "key": "npc_lian", "amount": 3 }],
-            "xp": 10, "feed": { "text": "有人看見你和阿蓮在吧檯。" }, "later": [{ "days": 1, "text": "阿蓮傳來一張照片。" }], "text": "你們談妥了。"
+            "xp": 10, "feed": { "text": "有人看見你和阿蓮在吧檯。" }, "later": [{ "days": 1, "text": "阿蓮傳來一張照片。" }], "text": "你們談妥了。", "text_if": [{ "requires": { "flags": ["oth_demo_ledger_seen"] }, "text": "她把帳本推過來。" }]
           },
           "extra": [{
             "requires": { "allies": ["npc_mashiro"] }, "tags": ["intimate_body"], "set_flags": ["oth_demo_mashiro_saw"], "counters": { "truth": 1 },
@@ -527,7 +547,7 @@
           "id": "deal", "title": "攤牌", "kind": "choice",
           "options": [
             {
-              "label": "照她說的做", "text": "你點頭。", "requires": { "flags": ["oth_demo_found"] }, "allies": ["npc_mashiro"], "tags": ["intimate_body"],
+              "label": "照她說的做", "text": "你點頭。", "text_if": [{ "requires": { "flags": ["oth_demo_found"] }, "text": "她鬆了一口氣。" }], "requires": { "flags": ["oth_demo_found"] }, "allies": ["npc_mashiro"], "tags": ["intimate_body"],
               "adult_scene": { "nature": "willing" }, "check": { "attr": "charm", "skill": "persuade", "dc": 12 },
               "success": { "set_flags": ["oth_demo_sided_corp"], "complete": "good" }, "fail": { "set_flags": ["oth_demo_failed"] }
             },

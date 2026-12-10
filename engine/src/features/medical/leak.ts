@@ -24,6 +24,7 @@ const problemsOf = (raw: Record<string, unknown>, content: Kernel['content']): s
 export function installLeak(k: Kernel): void {
   k.effects.register<LeakEffect>({
     kind: 'record_leak', owner: OWNER,
+    guide: { name: '病歷外流', fields: { faction: '勢力的 id（必填）' } },
     validate: (raw, ctx) => problemsOf(raw, ctx.content),
     toChanges: (e) => [{ op: 'flag', key: flagOf(e.faction), value: true }],
     describe: (e) => `你的病歷流到了${factionName(k, e.faction)}手上。`,

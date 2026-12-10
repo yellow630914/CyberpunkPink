@@ -17,6 +17,7 @@ interface RumorEffect extends Effect { text?: string; district?: string }
 export function registerRumor(k: Kernel): void {
   k.effects.register<RumorEffect>({
     kind: 'rumor', owner: OWNER,
+    guide: { name: '傳聞', fields: { text: '一句話的傳聞（必填）', district: '區的 id（選填，不寫是現在這一區）' } },
     validate(raw, ctx) {
       const p = Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && f !== 'text' && f !== 'district').map((f) => `${f}：沒有這個欄位（可以寫：text、district）`)
       if (raw.text !== undefined) {

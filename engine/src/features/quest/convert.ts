@@ -8,7 +8,7 @@
 // 內容先載入、功能後註冊的順序下，載入那一步（validate）傳 refs: false 只查寫法，內容都進來之後（ready）再傳 true 全查。
 
 import type { Condition, Effect, GameState, Kernel } from '../../core'
-import { blankState, effectCtx, isRecord, isSafeInt } from '../../core'
+import { blankState, effectCtx, isRecord, isSafeInt, joinSentences } from '../../core'
 import type { QuestEntry } from './model'
 import { counterDef, isFlagName, questEntries, questRules, storyFlag } from './model'
 import { usesPcToken } from './roles'
@@ -433,13 +433,50 @@ export interface Outcome {
   close: boolean
   /** 一句話（給畫面與寫正文用，選填） */
   text?: string
+  /** 條件成立才接在 text 後面的段落（0by；DATA 14.6 的 `text_if`） */
+  text_if?: TextIf[]
+}
+
+/** 條件分支的敘事（0by）：`{ requires, text }`，requires 成立時接在 `text` 後面；寫法同 `check.dc_if`（條件用任務線的條件語言，14.5）。 */
+export interface TextIf { requires: Condition[]; text: string }
+
+export interface ConvertedTextIf { items: TextIf[]; problems: string[] }
+
+/** `text_if` 的寫法：`[{ requires, text }]`；每一項都要寫 requires（沒有條件的字直接寫在 text）與一句話 text。 */
+export function convertTextIf(k: Kernel, raw: unknown, opts: ConvertOpts & { path?: string } = {}): ConvertedTextIf {
+  const path = opts.path ?? 'text_if'
+  if (raw === undefined) return { items: [], problems: [] }
+  if (!Array.isArray(raw)) return { items: [], problems: [`${path}：要是 [{ requires, text }]`] }
+  const items: TextIf[] = []
+  const problems: string[] = []
+  raw.forEach((x, i) => {
+    const at = `${path}[${i}]`
+    if (!isRecord(x)) return void problems.push(`${at}：要是 { requires, text }`)
+    for (const key of Object.keys(x)) if (key !== 'requires' && key !== 'text') problems.push(`${at}.${key}：不認得（text_if 的每一項只有 requires、text）`)
+    if (x.requires === undefined) problems.push(`${at}.requires：要寫條件（沒有條件的字直接寫在 text）`)
+    const r = convertRequires(k, x.requires, { ...opts, path: `${at}.requires` })
+    problems.push(...r.problems)
+    if (!isText(x.text)) return void problems.push(`${at}.text：要是一句話`)
+    items.push({ requires: r.conditions, text: x.text })
+  })
+  return { items, problems }
+}
+
+/**
+ * 玩家讀到的文字（0by）：`base`（text）之後，接上 requires 現在成立的 `text_if` 段落（照寫的順序）。
+ * 一段都不成立時就是 base 原樣（不加標點）；有接上時句子之間補句號。base 與段落都沒有是 undefined。
+ */
+export function textWith(k: Kernel, state: GameState, base: string | undefined, textIf: readonly TextIf[] | undefined): string | undefined {
+  const hit = (textIf ?? []).filter((t) => requiresHold(k, state, t.requires)).map((t) => t.text)
+  if (hit.length === 0) return base
+  return joinSentences([...(base !== undefined ? [base] : []), ...hit])
 }
 
 export const emptyOutcome = (): Outcome => ({ flags: [], counters: {}, effects: [], xp: 0, feed: [], later: [], complete: null, close: false })
 
 export interface ConvertedOutcome { outcome: Outcome; problems: string[] }
 
-const OUTCOME_KEYS = ['set_flags', 'counters', 'effects', 'xp', 'feed', 'later', 'complete', 'text']
+const OUTCOME_KEYS = ['set_flags', 'counters', 'effects', 'xp', 'feed', 'later', 'complete', 'text', 'text_if']
 
 /** feed、later 的寫法：一筆物件或物件的陣列；有人註冊同名效果時問它的格式（refs）。 */
 export function convertFeed(k: Kernel, kind: 'feed' | 'later', raw: unknown, opts: ConvertOpts & { path?: string } = {}): { items: Array<Record<string, unknown>>; problems: string[] } {
@@ -506,6 +543,11 @@ export function convertOutcome(k: Kernel, raw: unknown, opts: ConvertOpts & { pa
   if (raw.text !== undefined) {
     if (isText(raw.text)) out.text = raw.text
     else problems.push(`${path}.text：要是一句話`)
+  }
+  if (raw.text_if !== undefined) {
+    const t = convertTextIf(k, raw.text_if, { ...opts, path: `${path}.text_if` })
+    out.text_if = t.items
+    problems.push(...t.problems)
   }
   return { outcome: out, problems }
 }

@@ -630,6 +630,7 @@ export const npcsFeature: Feature = {
     interface MeetEffect extends Effect { npc: string }
     k.effects.register<MeetEffect>({
       kind: 'meet', owner: OWNER,
+      guide: { name: '認識', fields: { npc: '人的 id（必填）' } },
       validate: (raw) => (isText(raw.npc) ? [] : ['npc 要是人的 id']),
       clamp(e, ctx) {
         const why = cannotMeet(k, ctx.state, e.npc)
@@ -641,6 +642,7 @@ export const npcsFeature: Feature = {
     interface KnownEffect extends Effect { npc: string; fact: string }
     k.effects.register<KnownEffect>({
       kind: 'npc_known', owner: OWNER,
+      guide: { name: '得知對方的事', fields: { npc: '人的 id（必填）', fact: 'tendency:<標籤>、bridge、contract、secret:<關鍵字> 或 recent:<地方>（必填）' } },
       validate: (raw) => [...(isText(raw.npc) ? [] : ['npc 要是人的 id']), ...(parseFact(raw.fact) ? [] : ['fact 要是 tendency:<標籤>、bridge、contract、secret:<關鍵字> 或 recent:<地方>'])],
       clamp(e, ctx) {
         if (!knows(ctx.state, e.npc)) return { effect: null, note: { from: e.fact, to: null, limit: 'npc_known', notice: '你還不認識這個人，這件事沒有記下來。' } }

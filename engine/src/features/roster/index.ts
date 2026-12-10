@@ -242,6 +242,7 @@ export const rosterFeature: Feature = {
     // ---- 效果與條件 ----
     k.effects.register<AddEffect>({
       kind: 'roster_add', owner: OWNER,
+      guide: { name: '名冊候選人', fields: { who: '角色的 id（必填）', source: 'rescued（救下）或 introduced（介紹）（選填）' } },
       validate(raw, ctx: EffectCtx) {
         const p: string[] = []
         if (!isText(raw.who)) p.push('who 要是角色的 id')

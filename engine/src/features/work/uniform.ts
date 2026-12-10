@@ -10,7 +10,7 @@
 //   （工單寫「沒有事件就在同一份報告的最後換回、相抵不留鎖」：報告的當下不知道導演會不會開事件，所以只有沒人登記事件這一種活動時才相抵；其餘是同一個回合內的第三份報告換回。）
 
 import type { ActorId, Change, Condition, Effect, GameState, Kernel, Report, ReportDraft } from '../../core'
-import { busyBy, clone, effectCtx, meterOf, toMinutes } from '../../core'
+import { busyBy, clone, effectCtx, joinSentences, meterOf, toMinutes } from '../../core'
 import type { JobEntry } from './model'
 import { SHIFT_ACTION, workRules } from './model'
 
@@ -112,7 +112,7 @@ function lockedActors(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, sta
 const draftOf = (state: GameState, action: string, changes: Change[], lines: string[], result: string): ReportDraft => ({
   kind: 'downtime', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
   timeline: lines.map((text) => ({ layer: 'meat' as const, ...(state.pc ? { actor: state.pc } : {}), text })),
-  changes, outcome: { result, summary: lines.join('') },
+  changes, outcome: { result, summary: joinSentences(lines) },
 })
 
 /** 回合結束：這一回合有上班的報告、而且身上有這份制服的鎖，接一份標記報告（排在導演開的事件後面）。 */
