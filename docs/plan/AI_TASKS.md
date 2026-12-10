@@ -692,7 +692,7 @@
 **只有一份寫正文的請求**（模式 `opening`，`NARRATE_MODES.opening`；外殼 `shell/opening.ts` 的 `openingInputOf`）：
 
 - `<report>`：`action` 是 `opening`；`kind`、`outcome` 是錨的；`summary` 是那幾份的摘要照順序接起來（`joinSentences`）；`timeline` 是它們的拍照順序接起來（照一般的拍數上限）；`people` 是主角、每一份的 actor 與隊伍、每一份的對象（掛點 `relate.cast`）、掛點 `narrate.opening` 回的人；`next`（有才有）是 `narrate.opening` 回的「主角下一步才會遇到、還沒發生的事」。
-- `<story>`：`narrate.opening` 回的內容文字，原樣照抄、一行一段（creation：「出身「名字」：出身的一句話」與「主角的背景：」接玩家寫的背景，玩家的字不篩選、不改寫、不補句號，最高準則）。
+- `<story>`：`narrate.opening` 回的內容文字，原樣照抄、一行一段（creation：「出身「名字」：出身的一句話」與「你的背景：」接玩家寫的背景，玩家的字不篩選、不改寫、不補句號，最高準則）。
 - `<results>`：那幾份的定案結果照順序接起來（現在只有進門的那一句）。`<bystanders>` 照一般的算法，排除上面每一個人。
 - system 多一句 `next` 的說明（`NEXT_RULE`，預設資料的 `next` 段，提示詞 0.3.12）：不寫它發生，最多留下一點跡象。
 
@@ -800,7 +800,7 @@ AI 寫的彈幕與標題只是文字，改不了熱度、品質或任何數字�
 
 | 任務 | 什麼時候 | 說明 |
 |---|---|---|
-| **image_prompt**、**storyboard** | 生成立繪、紀錄插圖 | 照搬；分鏡改用 `submit_storyboard`，不再寬鬆解析。**M7 預定**（[PROMPTS](../systems/PROMPTS.md) 第 10 節）：`image_prompt` 輸入人物資料、用途、畫風、服務的 `promptMode`、標籤對照摘錄，輸出 `{ positive }`；`storyboard` 輸入分段的正文、候選人物（最多 4 人入鏡）、張數（手動最多 6、自動最多 4）、視角與評級上限，輸出 `{ images: [{ after, rating, scene, characters }] }`。**AI 關著的退路**：`image_prompt` 照標籤對照把人物資料換成標籤；`storyboard` 退成一張（最後一段之後、主角加隊伍）。H5 那一句由引擎接在規則最後 |
+| **image_prompt**、**storyboard** | 生成立繪、紀錄插圖 | 照搬；分鏡改用 `submit_storyboard`，照 ElondiaRPG 寬鬆地讀（0ek-1：程式碼框、`after` 寫成文字、多餘的逗號、被截斷時留下寫完的幾張；不合的那一張或那個人略過）。**M7 預定**（[PROMPTS](../systems/PROMPTS.md) 第 10 節）：`image_prompt` 輸入人物資料、用途、畫風、服務的 `promptMode`、標籤對照摘錄，輸出 `{ positive }`（標籤去重）；`storyboard` 輸入分段的正文、候選人物（最多 4 人入鏡）、張數（手動最多 6、自動最多 4）、視角與評級上限，輸出 `{ images: [{ after, rating, scene, characters }] }`。**失敗不走退路**（0ek-1）：沒有來源、被拒、空的、讀不出來時工作停下寫原因、可以重試（PROMPTS 10.3 節的表）。**AI 全關**：立繪照規則組（標籤對照把人物資料換成標籤）；紀錄插圖不畫。H5 那一句由引擎接在規則最後 |
 | **quest_designer**（特殊任務生成） | 世界編輯器 | 照搬，改用 `search_catalog` 查目錄、`validate_quest` 取代「把錯誤交回去再送一次」 |
 | **connection_test** | 設定頁 | 加兩項：結構化輸出的測試、工具調用的測試（共三項，連同一般文字；M7-ai-core 已實作，不進任務鏈、不算用量、不重試、不換備用） |
 

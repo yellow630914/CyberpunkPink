@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { Feature, FakeReply, FakeImageScript, ImageCaps, ImageJobView, ImageSource, ImageSubjectPart, ImageVersionMeta, Report, ReportDraft } from '../../src'
 import {
   AiError, DEFAULT_IMAGE_PROMPTS, DEFAULT_IMAGE_SETTINGS, DEFAULT_NEGATIVE, FakeProvider, Game, IMAGE_H16_SECTION, IMAGE_H5_RULE, MemoryImageStore,
-  NO_ADULT_SERVICE, NO_IMAGE_SERVICE, REWOUND_REASON, RUN_ID_PATTERN, SEX_FACT_KEY, SUBJECT_NONE, SUBJECT_UNDERAGE, askSubject, clampRequest, fakeImageFactory,
+  ADULT_SCENES_NO_SERVICE, NO_ADULT_SERVICE, NO_IMAGE_SERVICE, REWOUND_REASON, RUN_ID_PATTERN, SCENES_NEED_AI, SEX_FACT_KEY, SUBJECT_NONE, SUBJECT_UNDERAGE, askSubject, clampRequest, fakeImageFactory,
   imageRuleSections, imageSystem, inputOf, mergeSubject, newRunId, normalizeCaps, planStorage, portraitKey, pruneVersions, reportStamp, runOf,
   sanitizeImageDefaults, sanitizeImagePrompts, subjectPrint,
 } from '../../src'
@@ -250,16 +250,20 @@ describe('兩個任務', () => {
   })
   const img = (o: Record<string, unknown> = {}) => ({ after: 1, rating: 'general', scene: 'S', characters: [{ ref: 'player', prompt: 'P' }], ...o })
 
-  it('storyboard 的檢查：after 超出範圍、ref 不在名單、張數過多都不過；評級超過上限夾下來並記一筆', () => {
+  // 0ek-1 改了這一則：分鏡照 ElondiaRPG 寬鬆地讀（B7），after 超出範圍、不認得的人、多的張數、第 5 個人以後都是**略過**那一張或那個人，不再整份不過；
+  // 一張都沒有才不過。評級超過上限照舊夾下來並記一筆。
+  it('storyboard 的檢查：after 超出範圍的那一張、ref 不在名單的那個人、多的張數都略過；一張都沒有才不過；評級超過上限夾下來並記一筆', () => {
     const g = setup()
     const def = g.game.tasks.get('storyboard')!
     const ctx = { settings: g.game.settings }
     const check = (raw: unknown, o?: Record<string, unknown>) => def.check(raw, input(o) as never, ctx)
-    expect(check({ images: [img({ after: 4 })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('images[0].after')] })
+    expect(check({ images: [img({ after: 4 })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('沒有一張寫出畫面')] })
     expect(check({ images: [img({ after: 0 })] }).ok).toBe(false)
-    expect(check({ images: [img({ characters: [{ ref: 'npc_x', prompt: 'P' }] })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('不在候選名單')] })
-    expect(check({ images: [img({ after: 1 }), img({ after: 2 }), img({ after: 3 })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('最多 2 張')] })
-    expect(check({ images: [img({ characters: Array.from({ length: 5 }, (_, i) => ({ ref: 'player', prompt: String(i) })) })] }).ok).toBe(false)
+    expect(check({ images: [img({ after: 0 }), img({ after: 2 })] })).toMatchObject({ ok: true, value: { images: [{ after: 2 }] } })
+    expect(check({ images: [img({ characters: [{ ref: 'npc_x', prompt: 'P' }] })] })).toMatchObject({ ok: true, value: { images: [{ characters: [] }] } })
+    expect(check({ images: [img({ after: 3 }), img({ after: 1 }), img({ after: 2 })] })).toMatchObject({ ok: true, value: { images: [{ after: 1 }, { after: 2 }] } })
+    const five = check({ images: [img({ characters: [...Array.from({ length: 5 }, (_, i) => ({ ref: 'player', prompt: String(i) })), { ref: 'npc_b', prompt: 'B' }] })] })
+    expect(five).toMatchObject({ ok: true, value: { images: [{ characters: [{ ref: 'player' }, { ref: 'npc_b' }] }] } })
     const clamped = check({ images: [img({ rating: 'explicit' })] })
     expect(clamped).toMatchObject({ ok: true, value: { images: [{ rating: 'general' }] }, clamps: [{ path: 'images[0].rating', from: 'explicit', to: 'general' }] })
     expect(check({ images: [img({ rating: 'explicit' })] }, { cap: 'explicit' })).toMatchObject({ ok: true, value: { images: [{ rating: 'explicit' }] }, clamps: [] })
@@ -274,20 +278,14 @@ describe('兩個任務', () => {
     expect(def.check({ positive: 'anything, (at:1.2)' }, {} as never, ctx)).toEqual({ ok: true, value: { positive: 'anything, (at:1.2)' } })
   })
 
-  it('AI 關著：兩個退路的結果固定', async () => {
+  // 0ek-1 改了這一則（R1）：AI 全關時立繪照規則組（結果和以前的退路一樣）；紀錄插圖不畫（分鏡沒有退路了），試跑說原因。
+  it('AI 關著：立繪照規則組，結果固定；紀錄插圖不畫，說原因', async () => {
     const g = setup()
     const r = commit(g.game, { args: { kind: 'talk', target: 'npc_c' } })
     const scenes = await g.img.preview({ kind: 'scenes', report: r.id })
-    expect(scenes.ok).toBe(true)
-    if (!scenes.ok) return
-    expect(scenes.items).toHaveLength(1)
-    expect(scenes.items[0]!.plan).toEqual({ after: 3, rating: 'general', scene: DEFAULT_IMAGE_PROMPTS.tags.place, characters: [{ ref: 'player', prompt: '' }, { ref: 'npc_b', prompt: '' }] })
-    expect(scenes.items[0]!.request.positive).toBe(`${STYLE}, ${DEFAULT_IMAGE_PROMPTS.tags.place}, hair_pink, BAND_A, BODY_FIXED, hair_blue, BAND_A, BODY_FIXED`)
+    expect(scenes).toEqual({ ok: false, reason: SCENES_NEED_AI })
     const portrait = await g.img.preview({ kind: 'portrait', subject: PC })
     expect(portrait.ok && portrait.items[0]!.request.positive).toBe(`${STYLE}, hair_pink, BAND_A, BODY_FIXED`)
-    // 第一人稱：退路裡沒有主角
-    const first = await g.img.preview({ kind: 'scenes', report: r.id, pov: 'first' })
-    expect(first.ok && first.items[0]!.plan!.characters.map((c) => c.ref)).toEqual(['npc_b'])
   })
 })
 
@@ -412,30 +410,37 @@ describe('路由', () => {
     expect(metas.map((m) => m.rating).sort()).toEqual(['general', 'general'])
   })
 
-  it('成人的紀錄：explicit 那幾張走成人，其餘走一般', async () => {
+  // 0ek-1 改了這一則（K2，照 ElondiaRPG）：成人的紀錄整則走成人路由，不照每一張的評級分開走；評級照樣記在每一版上。
+  it('成人的紀錄：整則都走成人（評級 general 的那一張也是）', async () => {
     const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan(['explicit', 'general']) }], image_prompt: many(4, echoHint) } })
     const g = setup({ ai: fake })
     const r = commit(g.game, { adult: true })
     g.img.illustrate(r.id, { count: 2 })
     await g.img.idle()
-    expect(g.provider('nsfw')!.requests.map((x) => [x.req.adult, x.req.positive.includes('S1')])).toEqual([[true, true]])
-    expect(g.provider('main')!.requests.map((x) => [x.req.adult, x.req.positive.includes('S2')])).toEqual([[false, true]])
-    // 分鏡走成人的文字路由
+    expect(g.provider('nsfw')!.requests.map((x) => [x.req.adult, x.req.positive.includes('S1'), x.req.positive.includes('S2')])).toEqual([[true, true, false], [true, false, true]])
+    expect(g.provider('main')?.requests ?? []).toHaveLength(0)
+    // 分鏡與每一張的預處理都走成人的文字路由
     expect(fake.requestsFor('storyboard')[0]!.adult).toBe(true)
-    expect(fake.requestsFor('image_prompt').map((x) => x.adult === true)).toEqual([true, false])
+    expect(fake.requestsFor('image_prompt').map((x) => x.adult === true)).toEqual([true, true])
+    expect((await g.store.list('')).map((m) => [m.adult, m.rating]).sort()).toEqual([[true, 'explicit'], [true, 'general']])
   })
 
-  it('成人路由沒設、或設的服務不收成人：那幾張失敗，其餘照常', async () => {
+  // 0ek-1 改了這一則（K2）：成人路由沒設定好時整則失敗（照 ElondiaRPG 報錯），不送分鏡、不偷偷用一般的服務畫其餘幾張。
+  it('成人路由沒設、或設的服務不收成人：整則失敗、說原因，什麼請求都不送', async () => {
     for (const o of [{ settings: { route: { general: 'main' } } }, { sources: { main: MAIN, nsfw: { ...NSFW, options: { caps: { adult: false } } } } }]) {
       const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan(['explicit', 'general']) }], image_prompt: many(4, echoHint) } })
       const g = setup({ ai: fake, ...o })
       const r = commit(g.game, { adult: true })
-      g.img.illustrate(r.id, { count: 2 })
+      const id = g.img.illustrate(r.id, { count: 2 })
       await g.img.idle()
-      const scenes = g.img.jobs().filter((j) => j.kind === 'scene')
-      expect(scenes.map((j) => [j.status, j.error ?? null])).toEqual([['failed', NO_ADULT_SERVICE], ['done', null]])
+      expect(job(g.img, id)).toMatchObject({ status: 'failed', error: ADULT_SCENES_NO_SERVICE, errorKind: 'service' })
+      expect(g.img.illustrateBlock(r.id)).toEqual({ reason: ADULT_SCENES_NO_SERVICE, kind: 'service' })
+      expect(g.img.jobs().filter((j) => j.kind === 'scene')).toEqual([])
+      expect(fake.requestsFor('storyboard')).toHaveLength(0)
+      expect(g.provider('main')?.requests ?? []).toHaveLength(0)
     }
     expect(NO_ADULT_SERVICE).toBe('成人場景沒有設定生圖服務。')
+    expect(ADULT_SCENES_NO_SERVICE).toContain(NO_ADULT_SERVICE)
   })
 })
 
@@ -577,8 +582,9 @@ describe('佇列', () => {
     g.img.cancel(rendering)
   })
 
+  // 0ek-1：AI 全關時紀錄插圖不畫（R1），這一則改用假的文字服務（AI 開著）跑分鏡。
   it('回退：回退到那份報告之前，它的插圖工作被取消（原因句對）；重用同一個 id 的新報告 stamp 不同', async () => {
-    const g = setup({ script: [{ hang: true }] })
+    const g = setup({ script: [{ hang: true }], ai: new FakeProvider() })
     const r = commit(g.game)
     const stamp = reportStamp(r)
     g.img.illustrate(r.id)
@@ -592,7 +598,7 @@ describe('佇列', () => {
     expect(r2.id).toBe(r.id)
     expect(reportStamp(r2)).not.toBe(stamp)
     // 還在排隊的插圖工作也一樣
-    const h = setup({ settings: { concurrency: 1 }, script: [{ hang: true }] })
+    const h = setup({ settings: { concurrency: 1 }, script: [{ hang: true }], ai: new FakeProvider() })
     h.img.portrait(PC)
     const r3 = commit(h.game)
     const s = h.img.illustrate(r3.id)
@@ -679,13 +685,19 @@ describe('自動觸發', () => {
     const off = setup()
     commit(off.game)
     expect(count(off)).toBe(0)
-    const all = setup({ settings: { auto: { scenes: 'all', count: 2 } } })
+    // 0ek-1 改了這一則：AI 全關時紀錄插圖不畫（R1），自動也不排（照 ElondiaRPG 的 autoAllowed，默默不排、不留失敗的工作）；
+    // 下面改用假的文字服務（AI 開著），分鏡照要的張數（2）畫。
+    const aiOff = setup({ settings: { auto: { scenes: 'all', count: 2 } } })
+    commit(aiOff.game)
+    await aiOff.img.idle()
+    expect(aiOff.img.jobs()).toEqual([])
+    const all = setup({ settings: { auto: { scenes: 'all', count: 2 } }, ai: new FakeProvider() })
     commit(all.game)
     commit(all.game, { narration: {} })
     await all.img.idle()
     expect(count(all)).toBe(1)
-    expect(all.img.jobs().filter((j) => j.kind === 'scene')).toHaveLength(1) // AI 關著：分鏡退成一張
-    const adult = setup({ settings: { auto: { scenes: 'adult' } } })
+    expect(all.img.jobs().filter((j) => j.kind === 'scene')).toHaveLength(2)
+    const adult = setup({ settings: { auto: { scenes: 'adult' } }, ai: new FakeProvider() })
     commit(adult.game)
     expect(count(adult)).toBe(0)
     commit(adult.game, { adult: true })

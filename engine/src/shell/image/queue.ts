@@ -4,6 +4,8 @@
 // - 重試：rate_limit 等 retryAfterMs（沒有就 5、10、20 秒）最多 3 次；network、timeout、overloaded 等 2、8 秒最多 2 次；其餘不重試。
 // - 佇列與版本不進 GameState、不進存檔、不改遊戲狀態。快照（snapshot）可以 JSON 化：不含圖的位元組、不含金鑰。
 // 預處理怎麼做由 host.prepare 給（GameImages）；佇列只管狀態、順序、名額、重試與存版本。
+// 0ek-1（照 ElondiaRPG；dev/adr/0110）：檢視帶「前面還有幾張」（ahead）、「第幾張／共幾張」（part、batch）與這一張是 AI 預處理還是規則組（prep）；
+// 失敗的原因分類（errorKind）多了 ai_off（AI 全關）與 no_source（文字的模型來源沒設定好）。
 
 import type { Probe } from '../../core/state/probe'
 import type { GameState, ImageSubjectRef } from '../../core/types'
@@ -41,6 +43,17 @@ const PAUSABLE: ReadonlySet<ImageJobStatus> = new Set(['queued', 'preprocess', '
 export const KEEP_FINISHED = 50
 export const REWOUND_REASON = '這段紀錄被回退了。'
 export const QUEUE_SNAPSHOT_VERSION = 1
+
+/**
+ * 失敗的分類：AI 的錯誤分類（預處理、分鏡被拒、讀不出來、連線……；生成時的服務錯誤也用它）、service（生圖服務沒有設定、人物不能畫、存圖失敗）、
+ * ai_off（AI 全關時不畫紀錄插圖，R1）、no_source（預處理或分鏡的模型來源還沒設定好）。
+ */
+export type ImageErrorKind = AiErrorKind | 'service' | 'ai_off' | 'no_source'
+
+/** 排隊的一句（照 ElondiaRPG imageQueue.ts 的 queueText）：前面還有幾張。 */
+export const queueAheadText = (ahead: number): string => (ahead > 0 ? `排隊中（前面還有 ${ahead} 張）…` : '排隊中…')
+/** 一則紀錄的插圖畫到第幾張（照 ElondiaRPG 的 SceneStatus）：done 是畫完的張數。 */
+export const sceneProgressText = (done: number, total: number): string => `生成插圖中（${Math.min(done + 1, total)}／${total}）…`
 
 /** 重試的等待（毫秒）。 */
 export const RATE_LIMIT_WAITS = [5_000, 10_000, 20_000] as const
@@ -93,13 +106,20 @@ export interface ImageJob {
   /** 夾值的提醒（給玩家看的句子） */
   notes: string[]
   error?: string
-  errorKind?: AiErrorKind | 'service'
+  errorKind?: ImageErrorKind
   /** 自動重試了幾次 */
   tries: number
   progress: number | null
   /** scenes 展開出來的那幾張；scene 的 parent 是它的 scenes */
   children?: string[]
   parent?: string
+  /** scene：這一則的第幾張、共幾張（展開時填） */
+  part?: { n: number; of: number }
+  /**
+   * 預處理是怎麼做的：ai 是 AI 預處理過；rules 是照規則組組的（只有 AI 全關時的立繪，R1，等於 ElondiaRPG 的「不預處理」）。
+   * 微調、進階送出的沒有（不預處理）。介面「等你確認」照它寫「預處理好了」或「用規則組組好了」
+   */
+  prep?: 'ai' | 'rules'
   /** 完成的那一版 */
   version?: string
   finished?: number
@@ -126,6 +146,19 @@ export interface ImageJobView {
   parent?: string
   adult: boolean
   tries: number
+  /** 失敗的分類（errorKind） */
+  errorKind?: ImageErrorKind
+  /** 預處理是 AI 還是規則組（ImageJob.prep） */
+  prep?: 'ai' | 'rules'
+  /** scene：第幾張、共幾張 */
+  part?: { n: number; of: number }
+  /**
+   * 前面還有幾張（照 ElondiaRPG：介面寫「排隊中（前面還有 N 張）…」，queueAheadText）。排隊的：佔著名額的與排在它前面的排隊工作；
+   * 等空位而且知道服務的：同一個服務正在生成的與排在它前面、等同一個服務的。其他狀態沒有
+   */
+  ahead?: number
+  /** scenes 展開之後：這一則的插圖畫完幾張、失敗（含取消）幾張、共幾張（介面寫「生成插圖中（k／N）…」，sceneProgressText） */
+  batch?: { done: number; failed: number; total: number }
 }
 
 /** 新工作的內容（id、狀態、建立時間由佇列填）。 */
@@ -138,12 +171,14 @@ export interface ImagePrepared {
   notes: string[]
   rating: ImageRating
   sheet?: string
+  /** AI 預處理過（ai），或照規則組組的（rules）；不預處理的（微調、進階）沒有 */
+  prep?: 'ai' | 'rules'
 }
 
 export type ImagePrepareResult =
   | { ok: true; prepared: ImagePrepared }
   | { ok: true; expand: ImageJobSpec[]; notes: string[] }
-  | { ok: false; reason: string }
+  | { ok: false; reason: string; kind?: ImageErrorKind }
 
 export interface ImageQueueHost {
   now(): number
@@ -238,13 +273,31 @@ export class ImageQueue {
   // ---- 讀 ----
 
   views(): ImageJobView[] {
-    return this.jobs.map((j) => ({
-      id: j.id, kind: j.kind, status: j.status, text: IMAGE_JOB_STATUS_TEXT[j.status], progress: j.progress,
-      ...(j.error ? { error: j.error } : {}), ...(j.key ? { key: j.key } : {}), created: j.created,
-      ...(j.report ? { report: j.report } : {}), ...(j.subject ? { subject: { ...j.subject } } : {}),
-      notes: [...j.notes], ...(j.version ? { version: j.version } : {}), ...(j.parent ? { parent: j.parent } : {}),
-      adult: j.route === 'adult', tries: j.tries,
-    }))
+    const active = this.jobs.filter((j) => ACTIVE.has(j.status)).length
+    let queuedBefore = 0
+    return this.jobs.map((j, i) => {
+      let ahead: number | undefined
+      if (j.status === 'queued') ahead = active + queuedBefore++
+      else if (j.status === 'waiting' && j.source) {
+        ahead = this.jobs.filter((x, xi) => x.source === j.source && (x.status === 'render' || (x.status === 'waiting' && xi < i))).length
+      }
+      const kids = j.children?.map((id) => this.find(id)).filter((c): c is ImageJob => !!c)
+      return {
+        id: j.id, kind: j.kind, status: j.status, text: IMAGE_JOB_STATUS_TEXT[j.status], progress: j.progress,
+        ...(j.error ? { error: j.error } : {}), ...(j.errorKind ? { errorKind: j.errorKind } : {}), ...(j.key ? { key: j.key } : {}), created: j.created,
+        ...(j.report ? { report: j.report } : {}), ...(j.subject ? { subject: { ...j.subject } } : {}),
+        notes: [...j.notes], ...(j.version ? { version: j.version } : {}), ...(j.parent ? { parent: j.parent } : {}),
+        adult: j.route === 'adult', tries: j.tries,
+        ...(j.prep ? { prep: j.prep } : {}), ...(j.part ? { part: { ...j.part } } : {}), ...(ahead !== undefined ? { ahead } : {}),
+        ...(j.children?.length ? {
+          batch: {
+            done: kids!.filter((c) => c.status === 'done').length,
+            failed: kids!.filter((c) => c.status === 'failed' || c.status === 'canceled').length,
+            total: j.children.length,
+          },
+        } : {}),
+      }
+    })
   }
 
   /** 一張工作的完整內容（複製的；進階模式讀預處理的結果） */
@@ -276,12 +329,12 @@ export class ImageQueue {
     return job.id
   }
 
-  /** 失敗：加進佇列就直接失敗的（沒有設定生圖服務、人物不能畫）。回 id。 */
-  enqueueFailed(spec: ImageJobSpec, reason: string): string {
+  /** 失敗：加進佇列就直接失敗的（沒有設定生圖服務、人物不能畫、AI 全關時的紀錄插圖）。kind 是失敗的分類（預設 service）。回 id。 */
+  enqueueFailed(spec: ImageJobSpec, reason: string, kind: ImageErrorKind = 'service'): string {
     const job = this.make(spec)
     this.jobs.push(job)
     this.emit(job, null, 'queued')
-    this.fail(job, reason, 'service')
+    this.fail(job, reason, kind)
     return job.id
   }
 
@@ -340,6 +393,7 @@ export class ImageQueue {
       delete job.model
       delete job.confirmed
       delete job.edited
+      delete job.prep
       job.notes = []
     }
     delete job.error
@@ -586,7 +640,7 @@ export class ImageQueue {
           res = { ok: false, reason: e instanceof Error ? e.message : String(e) }
         }
         if (!this.live(job, token)) return
-        if (!res.ok) return this.fail(job, res.reason, 'service')
+        if (!res.ok) return this.fail(job, res.reason, res.kind ?? 'service')
         if ('expand' in res) return this.expand(job, res.expand, res.notes)
         const p = res.prepared
         job.request = p.request
@@ -595,6 +649,7 @@ export class ImageQueue {
         job.notes = [...new Set([...job.notes, ...p.notes])]
         if (p.model) job.model = p.model
         if (p.sheet) job.sheet = p.sheet
+        if (p.prep) job.prep = p.prep
       }
       if (this.needsReview(job) && !job.confirmed) {
         this.tokens.delete(job.id)
@@ -705,9 +760,9 @@ export class ImageQueue {
     this.storageOver = saved.over
   }
 
-  /** scenes 跑完分鏡：展開成幾張 scene，接在它後面；它自己完成。 */
+  /** scenes 跑完分鏡：展開成幾張 scene（帶第幾張、共幾張），接在它後面；它自己完成。 */
   private expand(job: ImageJob, specs: ImageJobSpec[], notes: string[]): void {
-    const children = specs.map((s) => this.make({ ...s, parent: job.id }))
+    const children = specs.map((s, i) => this.make({ ...s, parent: job.id, part: { n: i + 1, of: specs.length } }))
     this.jobs.splice(this.jobs.indexOf(job) + 1, 0, ...children)
     for (const c of children) this.emit(c, null, 'queued')
     job.children = children.map((c) => c.id)
@@ -728,5 +783,7 @@ function sanitizeJob(x: unknown): ImageJob | null {
   job.tries = typeof job.tries === 'number' && Number.isSafeInteger(job.tries) ? job.tries : 0
   job.progress = null
   job.created = typeof job.created === 'number' ? job.created : 0
+  if (job.prep !== undefined && job.prep !== 'ai' && job.prep !== 'rules') delete job.prep
+  if (job.part !== undefined && !(isRecord(job.part) && Number.isSafeInteger(job.part.n) && Number.isSafeInteger(job.part.of))) delete job.part
   return job
 }
