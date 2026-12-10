@@ -198,7 +198,7 @@ describe('開場', () => {
     expect(S(none).goal_progress).toBeNull()
   })
 
-  it('起始的體位：沒寫就挑第一個基本的；寫了而且雙方都會就用它；寫了但對方不會（要學的）改挑基本的', () => {
+  it('起始的體位：沒寫就挑第一個基本的；寫了就照它開，不要求雙方學過（0bv；要學的「腿上」安不會也照開）；id、體位名、名字後接說明都認；查不到才挑基本的', () => {
     const g = game()
     begin(g)
     expect(S(g).position).toBe('pos_face')
@@ -206,11 +206,20 @@ describe('開場', () => {
     begin(g2, { ...SETUP, start_position: 'pos_behind' })
     expect(S(g2).position).toBe('pos_behind')
     const g3 = game()
-    begin(g3, { ...SETUP, start_position: 'pos_lap' }) // 主角會、安不會
-    expect(S(g3).position).toBe('pos_face')
+    begin(g3, { ...SETUP, start_position: 'pos_lap' }) // 主角會、安不會：開場照資料，學過與否只管之後換得出來的清單
+    expect(S(g3).position).toBe('pos_lap')
     const g4 = game({ annExt: { scene: { positions: ['pos_lap'], skills: [] } } })
     begin(g4, { ...SETUP, start_position: 'pos_lap' })
     expect(S(g4).position).toBe('pos_lap')
+    const g5 = game()
+    begin(g5, { ...SETUP, start_position: '腿上' })
+    expect(S(g5).position).toBe('pos_lap')
+    const g6 = game()
+    begin(g6, { ...SETUP, start_position: '腿上；她把臉貼在肩窩' })
+    expect(S(g6).position).toBe('pos_lap')
+    const g7 = game()
+    begin(g7, { ...SETUP, start_position: '不存在的體位' })
+    expect(S(g7).position).toBe('pos_face')
   })
 
   it('主動權在誰手上，誰拿上位：主角 55 拿 a；俘虜的場景（85）也是；被迫（20，在對方手上）主角在 b', () => {

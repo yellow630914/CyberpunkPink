@@ -53,7 +53,7 @@ export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
   ACTIVITY, EXT, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
-  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
+  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, knownAll, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
 import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
@@ -403,16 +403,16 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
     p.seat(id).gear = startGear(p.gearCap[id]!)
     p.seat(id).max_gear = p.seat(id).gear
   }
-  // 單人：起始的姿勢是 start_position 寫的（查得到才算），沒寫就是第一個；沒有對象、沒有主動權
+  // 單人：起始的姿勢是 start_position 寫的（id 或名字，查得到才算），沒寫就是第一個；沒有對象、沒有主動權
   if (solo) {
-    const pose = p.poses.find((x) => x.id === o.start) ?? p.poses[0]!
+    const pose = startPositionOf(p.poses, o.start) ?? p.poses[0]!
     p.enterPose(pose)
     const text = `你獨自進入了這一場（${o.place ? `${o.place}，` : ''}${pose.name}）。`
     return [sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { nature: o.nature, position: pose.id, solo: true, audience: o.audience === true })], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }], 'start', text)]
   }
-  // 起始的體位：寫了而且全圈都會就用它；沒寫（或不能用）就挑第一個全圈都會的基本體位
+  // 起始的體位（0bv）：資料寫了（id 或體位名）、人數對得上、內容篩選沒關掉就照它開，不要求學過；沒寫（或不能用）就挑第一個全圈都會的基本體位
   const both = knownAll(k, state, p.ids)
-  const start = (o.start ? both.find((x) => x.id === o.start) : undefined) ?? both[0]!
+  const start = openingPositionOf(k, state, p.ids.length, o.start) ?? both[0]!
   p.enter(start, p.decider())
   // 開場的交代（0o）：第一句和原本的開場一句逐字相同，後面接地點、起因、體位與穿著、主動權、還沒碰到彼此（程式組字；資料不夠就退回簡短版）
   const intro = introOf(p)!

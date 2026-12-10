@@ -4192,3 +4192,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 測試在 `engine/tests/shell/0bu-quest-gate-cast.test.ts`、`engine/tests/features/0bu-quest-gate-cast.test.ts`。
 
 | 2863 | **scene_gate 的輸入與套用都看套過草稿變更的狀態**：任務這一步才請到場的固定 NPC 也在 `<cast>`（名字、親密度、傾向標籤），AI 照 cast 寫的 circles 不被當成對象不在場而丟掉；**任務場景不是失敗的那一拍，`<trigger>` 帶「這一步寫好了：這個結果本來就走向這一場。」**；失敗照 0bt 的「失敗也算」；事件場景的成功一字不變；gate: ai 仍由 AI 判定 | PROMPTS.md 5.5 節 | `tests/shell/0bu-quest-gate-cast.test.ts` |
+
+## 0bv（成人場景的開場體位照資料開；dev/work/0bv-quest-start-position.md；不變式 2864）
+
+測試在 `engine/tests/features/0bv-start-position.test.ts`。
+
+| 2864 | **資料寫了開場體位（`start_position`），場景就照它開**：轉換器把體位名換成 id；引擎也認體位名與名字後接說明的寫法；開場只看人數對得上這一圈、玩家的內容篩選沒關掉，不要求主角學過；找不到或被篩掉才退回全圈都會的基本體位；scene_gate 的 AI 不覆蓋它；開場後切換體位照舊只列學過的 | DATA.md 第 4 節 start_position；LEWD_SYSTEM 3.5 節；決策紀錄 2026-12-10 | `tests/features/0bv-start-position.test.ts` |
