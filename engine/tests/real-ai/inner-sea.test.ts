@@ -617,10 +617,13 @@ describe.skipIf(!HAS_KEY)('0s 內海', () => {
           const ids = (FORMAL.content.quest as unknown as Array<{ id: string }>).map((q) => q.id).filter((id) => id.startsWith('rg_'))
           const open = ids.filter((id) => startBlock(g.k, g.state, id) === null)
           R.say(`rg_* 線 ${ids.length} 條，開頭條件現在成立的 ${open.length} 條：${open.join('、') || '無'}`)
-          const id = open[0]
-          if (!id) throw new Error('沒有一條 rg_* 線的開頭條件成立')
-          const plan = startPlan(g.k, g.state, id)!
-          R.bypass('test.sea_quest', `照開頭條件開「${plan.title}」（${id}）：蠱惑事件沒有起任何 rg_* 任務。`, plan.changes as never[])
+          if (!open.length) throw new Error('沒有一條 rg_* 線的開頭條件成立')
+          // 最多開 4 條（有的開了沒有開著的任務點：見 playRg 的紀錄）
+          for (const id of open.slice(0, 4)) {
+            const plan = startPlan(g.k, g.state, id)
+            if (!plan) { R.find(`startPlan(${id}) 沒有回應，開頭條件已過卻開不了`); continue }
+            R.bypass('test.sea_quest', `照開頭條件開「${plan.title}」（${id}）：蠱惑事件沒有起任何 rg_* 任務。`, plan.changes as never[])
+          }
           await R.settle()
         })
       }

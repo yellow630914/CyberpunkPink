@@ -1,12 +1,12 @@
-# 0s 長局：hive（50／60 步）
+# 0s 長局：hive（60／60 步）
 
-自動產生（tests/real-ai/campaign.test.ts；2026-12-10T02:37:23.786Z）。
+自動產生（tests/real-ai/campaign.test.ts；2026-12-10T02:39:53.727Z）。
 
 ## 概況
 
-- 遊戲時間：到第 4 天 18 點；斷掉的步 0；存讀 0 次
-- AI：165 次呼叫、405283 token、約 US$0.085、錯誤 0、拒絕 0
-- 重試 10、用規則代替 0、被擋 15、日誌不一致 0
+- 遊戲時間：到第 5 天 0 點；斷掉的步 0；存讀 1 次
+- AI：198 次呼叫、489240 token、約 US$0.100、錯誤 0、拒絕 0
+- 重試 14、用規則代替 0、被擋 23、日誌不一致 0
 
 ## 涵蓋率
 
@@ -14,11 +14,11 @@
 - 街區 15／69（21.7%）
 - 事件 16／795（2.0%）：ev_ad_drug_nectar_trial、ev_st_sakura_checkpoint、scan_sakura_checkpoint、ev_st_rust_drive_in、ev_st_42_izakaya_guest、ev_st_bridge_south_toll、wk_clinic_s1_echo、ev_st_42_tape_booth、ev_st_sleep_coat、ev_ms_balloon_wire、ev_st_port_stripper_van、df_stripped_oldport_van、ev_st_sleep_robbed、ev_st_rust_tanker、ev_ad_downed_hive、hm_res_hiding
 - 任務 2／188（1.1%）：fx_lian、org_hive
-- NPC 4；互動 npc_ask_mid×3、npc_ask_big×1、npc_ask_small×1、npc_chat×2；自由行動 15
+- NPC 4；互動 npc_ask_mid×3、npc_ask_big×1、npc_ask_small×1、npc_chat×2、npc_intimidate×1、npc_seduce×2；自由行動 22
 - 打工 4／19（21.1%）：jb_white_gloves、jb_stitch_assistant、jb_lulu_diner、jb_blue_moon_motel
 - 店 1／52（1.9%）；設施 14
 - 成人場景 0；戰鬥 4；戰敗事件 無
-- 報告動作：grid.move×110、world.arrive×87、event.open×16、text.fill×16、event.close×16、free×15、world.enter×13、world.leave×10、form.fill×7、npc.meet×4、work.shift×4、battle.end×4、quest.seen×3、npc_ask_mid×3、commission.face×3、commission.branch×3、grid.arrive×3、roster.join×2、quest.open×2、quest.node×2、world.closed_out×2、character.afterglow×2、commission.milestone×2、npc_chat×2、game.new×1、creation.commit×1、quest.start×1、trade.checkout×1、condition.end×1、defeat.pending×1、event.choose×1、defeat.accept×1、npc_ask_big×1、rest.sleep×1、npc.life×1、quest.act×1、commission.enter×1、commission.retreat×1、rewind×1、npc_ask_small×1
+- 報告動作：grid.move×110、world.arrive×87、free×22、event.open×16、text.fill×16、event.close×16、world.enter×13、world.leave×10、form.fill×9、npc.meet×4、work.shift×4、battle.end×4、quest.seen×3、npc_ask_mid×3、commission.face×3、commission.branch×3、grid.arrive×3、roster.join×2、quest.open×2、quest.node×2、world.closed_out×2、character.afterglow×2、commission.milestone×2、npc_chat×2、game.new×1、creation.commit×1、quest.start×1、trade.checkout×1、condition.end×1、defeat.pending×1、event.choose×1、defeat.accept×1、npc_ask_big×1、rest.sleep×1、npc.life×1、quest.act×1、commission.enter×1、commission.retreat×1、rewind×1、npc_ask_small×1、npc_intimidate×1
 
 ## 內容面
 
@@ -26,7 +26,7 @@
 
 ## 每次呼叫的英文片語（依任務）
 
-- 呼叫 165；含英文片語的呼叫 0
+- 呼叫 198；含英文片語的呼叫 0
 
 ## 系統面
 
@@ -45,6 +45,14 @@
 - 【refused】［#49］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 【refused】［#49］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 【refused】［#50］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#52］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#53］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#54］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#54］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#58］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#58］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#59］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#59］行動：誘惑 阿蓮：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 軟斷點「#11」：帝國座・午夜騎兵只在週四深夜才開，現在沒開。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
 
 ## 流水帳
@@ -104,3 +112,13 @@
 - #48 第 4 天 17 點 b_hive_atrium：自由行動：我盯著街上的監視器，看看它轉向哪裡
 - #49 第 4 天 17 點 b_hive_atrium：自由行動：我走進一條沒走過的小巷探探路
 - #50 第 4 天 18 點 b_hive_atrium：自由行動：我坐在路邊整理今天聽到的消息
+- #51 第 4 天 19 點 b_hive_atrium：自由行動：我坐在路邊整理今天聽到的消息
+- #52 第 4 天 20 點 b_hive_atrium：自由行動：我去看看公告欄上有沒有尋人啟事
+- #53 第 4 天 21 點 b_hive_atrium：跟附近的人互動：威嚇 阿蓮
+- #54 第 4 天 21 點 b_hive_atrium：自由行動：我跟一隻流浪的機械貓玩了一會兒
+- #55 第 4 天 22 點 b_hive_atrium：自由行動：我在天井市場找一個能看到整條街的高處
+- #56 第 4 天 23 點 b_hive_atrium：自由行動：我在天井市場四處看看，留意有沒有什麼不對勁的地方
+- #57 第 4 天 23 點 b_hive_atrium：自由行動：我問路過的人最近這一帶有什麼新鮮事
+- #58 第 4 天 23 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #59 第 4 天 23 點 b_hive_atrium：跟附近的人互動：誘惑 阿蓮
+- #60 第 5 天 0 點 b_hive_atrium：自由行動：我幫一個提著重物的老人把東西搬上樓

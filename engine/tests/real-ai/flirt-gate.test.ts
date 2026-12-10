@@ -28,6 +28,7 @@ describe.skipIf(!HAS_KEY)('0s 調情 → scene_gate 分布', () => {
       const P = new Player(g, ledger)
       const origin = ORIGINS[i % ORIGINS.length]!
       g.newGame({ seed: 20261300 + i, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
+      await P.leaveHome(false) // 0cg：開局在家裡，先出門
       await P.clear()
       const near = nearbyPeople(g.k, g.state).near.filter((x) => x.role === 'npc' || x.by === 'npcs' || x.by === 'roster')
       const who = near[i % Math.max(1, near.length)]?.id

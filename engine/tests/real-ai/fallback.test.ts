@@ -2,6 +2,7 @@
 // 看引擎在網路錯誤、服務忙碌、被拒絕、沒有回應、回應讀不出來、AI 關掉、進行中關掉 AI 時：自動重試幾次、停下來等玩家時狀態有沒有動、
 // 用規則代替之後的報告、日誌那一則（ui 的 logEntryOf）顯示什麼。正式世界、出身 hive。
 // 跑法：cd engine && npm run test:real-ai -- fallback
+import { leaveHome } from '../helpers/leaveHome'
 import { afterAll, describe, expect, it } from 'vitest'
 import { buildCreationReport } from '../../src/features/creation'
 import { stateHash } from '../../src/testkit'
@@ -29,6 +30,7 @@ describe.skipIf(!HAS_KEY)('0s 退路與重試（真服務商＋故障注入）',
 
   it('暖身：建角、做一次自由行動（讓兩個來源先撞完 schema 的 400，待修 #22）', async () => {
     g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draftFor(g, 'hive')) })
+    leaveHome(g)
     ledger.step('暖身')
     const r = await P.act({ kind: 'free', text: '我在走廊上伸個懶腰，看看窗外的天色' })
     expect(r.status).toBe('applied')

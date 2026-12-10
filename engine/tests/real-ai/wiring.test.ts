@@ -1,5 +1,6 @@
 // 0s 接線檢查：正式世界建角之後做一次自由行動，真的 AI 判定與寫正文；看帳本有記到、報告有正文、用量寫回報告、狀態與存檔裡沒有金鑰。
 // 跑法：cd engine && npm run test:real-ai -- wiring
+import { leaveHome } from '../helpers/leaveHome'
 import { afterAll, describe, expect, it } from 'vitest'
 import { buildCreationReport } from '../../src/features/creation'
 import { HAS_KEY, Ledger, leaks, realGame, writeLedger } from './kit'
@@ -15,6 +16,7 @@ describe.skipIf(!HAS_KEY)('0s 接線：自由行動走真的 AI', () => {
     const g = realGame(ledger)
     ledger.step('建角')
     g.newGame({ seed: 20261209, setup: (state, k) => buildCreationReport(k, state, draftFor(g, 'hive')) })
+    leaveHome(g)
     expect(g.state.pc).toBeTruthy()
     ledger.step('自由行動')
     const P = new Player(g, ledger)

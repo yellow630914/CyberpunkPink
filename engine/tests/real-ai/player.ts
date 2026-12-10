@@ -16,6 +16,8 @@ import { gridHere } from '../../src/core'
 import { unlock, unlockBlock } from '../../src/features/explore'
 import { nearbyPeople } from '../../src/features/npcs/nearby'
 import { arrive as worldArrive, leaveFacility, worldView } from '../../src/features/world'
+import { exitBlock, exitDraft } from '../../src/features/home'
+import { acceptIntro, introView, skipIntro } from '../../src/features/quest'
 import { logEntryOf } from '../../../ui/src/lib/engineView'
 import type { Ledger } from './kit'
 import { FORMAL, leaks } from './kit'
@@ -114,6 +116,25 @@ export class Player {
   }
 
   /** 和 store 的 commitDrafts 一樣：每一份草稿走 commitNarrated（mode new）。回傳提交的報告。 */
+  /**
+   * 0cg：開局主角在自己家裡。人在家就出門（home.exit，經 AI 寫正文）；出門彈出的「開頭的相遇」照 accept 回答
+   * （true＝接下來、false＝現在不管）。回傳出門時彈出了哪些線、各自怎麼答。
+   */
+  async leaveHome(accept = true): Promise<string[]> {
+    const out: string[] = []
+    if (exitBlock(this.g.k, this.g.state) !== null) return out
+    await this.narrate(() => exitDraft(this.g.k, this.g.state), '出門')
+    for (let i = 0; i < 12; i++) {
+      const iv = introView(this.g.k, this.g.state)
+      if (!iv) break
+      const ok = accept && !iv.options.find((o) => o.id === 'accept')?.locked
+      await this.narrate(() => (ok ? acceptIntro(this.g.k, this.g.state) : skipIntro(this.g.k, this.g.state)), ok ? `接下「${iv.title}」` : `略過「${iv.title}」`)
+      out.push(`${iv.quest}:${ok ? '接' : '略'}`)
+    }
+    await this.clear()
+    return out
+  }
+
   async narrate(make: () => ReportDraft | ReportDraft[], label: string, direction?: string): Promise<Report[]> {
     // 待修 L8 修好之前：先等還在寫的正文寫完，免得收副本、接受戰敗時把它們取消掉（白花呼叫）
     if (!process.env.NO_IDLE_WAIT) await this.g.textsIdle()

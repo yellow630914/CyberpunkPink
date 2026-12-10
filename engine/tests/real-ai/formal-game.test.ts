@@ -64,6 +64,8 @@ describe.skipIf(!HAS_KEY)('0s 正式世界一整局（真 AI，Haiku 5.5）', ()
       P.note(`生命軌跡 ${Object.keys(lifepath).length} 張表；人在 ${g.state.location.block}／${g.state.location.facility ?? ''}`)
     })
     expect(g.state.pc, '建角失敗，後面都不用跑').toBeTruthy()
+    // 0cg：開局在家裡；出門，出身線的開頭接下來
+    await P.step('出門', async () => { P.note(`出門：${(await P.leaveHome(true)).join('、') || '沒有彈出開頭'}`) })
     await P.step('開局的事件', () => P.clear())
 
     await P.step('在家・進門、睡覺、出門', async () => {

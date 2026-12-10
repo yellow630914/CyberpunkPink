@@ -371,6 +371,8 @@ for (const origin of ORIGINS) {
         applyContentOff(g.state)
       })
       expect(g.state.pc).toBeTruthy()
+      // 0cg：開局在家裡；出門，出身線的開頭照玩家的做法接下來
+      await P.step('出門', async () => { P.note(`出門：${(await P.leaveHome(true)).join('、') || '沒有彈出開頭'}`) })
       scan()
 
       // ---- 報告（每 50 步與最後各寫一次：外面的逾時砍掉時也留得下東西） ----

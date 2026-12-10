@@ -5,6 +5,7 @@
 //   再隨機選選項直到事件結束；接出來的場景玩兩步停下、戰鬥打完、戰敗接受。
 // 地點與條件被繞過，所以正文和地點對不上不算問題；要看的是：開得起來嗎、AI 有沒有寫、選項走得完嗎、內容面的檢查。
 // 分 4 片：cd engine && npm run test:real-ai -- event-sweep -t "片 0"（0～3；不加 -t 四片依序跑）
+import { leaveHome } from '../helpers/leaveHome'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -57,6 +58,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
         seen = new Set()
         const origin = ORIGINS[(shard + n) % ORIGINS.length]!
         g.newGame({ seed: 20261211 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
+        leaveHome(g) // 0cg：開局在家裡，先出門（出身線的開頭略過）
       }
       const scan = (eventId: string): void => {
         for (const r of g.state.reports as Report[]) {

@@ -3,6 +3,7 @@
 // 推到後期的內容：錢、街頭信譽（rep）、各派系好感（favor）、夥伴與羈絆對象的親密度、沉溺（sink）、體悟（insight）、
 // 夥伴線結局與出身線完成的旗標、越過牆（wall_crossed）、夜課技能。
 // 輸出：dev/reports/0s-saves/late-<出身>.json（存檔）與 late-<出身>.md（推了什麼、哪些後期任務因此能開）。
+import { leaveHome } from '../helpers/leaveHome'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildCreationReport } from '../../src/features/creation'
@@ -23,6 +24,7 @@ describe.skipIf(!HAS_KEY)('0s 後期存檔', () => {
     it(`後期存檔：${origin}`, () => {
       const g = realGame(new Ledger(), { ai: { ai: false } })
       g.newGame({ seed: 20261400, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
+      leaveHome(g) // 0cg：開局在家裡，先出門
       const C = FORMAL.content as unknown as Record<string, Array<Record<string, unknown>>>
       const quests = C.quest as unknown as Q[]
       const log: string[] = []

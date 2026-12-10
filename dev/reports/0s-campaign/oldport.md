@@ -1,12 +1,12 @@
-# 0s 長局：oldport（50／60 步）
+# 0s 長局：oldport（60／60 步）
 
-自動產生（tests/real-ai/campaign.test.ts；2026-12-10T02:36:37.347Z）。
+自動產生（tests/real-ai/campaign.test.ts；2026-12-10T02:39:17.538Z）。
 
 ## 概況
 
-- 遊戲時間：到第 4 天 2 點；斷掉的步 0；存讀 0 次
-- AI：166 次呼叫、416246 token、約 US$0.083、錯誤 0、拒絕 0
-- 重試 10、用規則代替 0、被擋 38、日誌不一致 0
+- 遊戲時間：到第 4 天 9 點；斷掉的步 0；存讀 1 次
+- AI：203 次呼叫、512604 token、約 US$0.101、錯誤 0、拒絕 0
+- 重試 14、用規則代替 0、被擋 62、日誌不一致 0
 
 ## 涵蓋率
 
@@ -14,11 +14,11 @@
 - 街區 12／69（17.4%）
 - 事件 12／795（1.5%）：ev_ad_drug_nectar_trial、ev_st_rust_tanker、ev_st_sleep_coat、ev_st_sakura_handshake、ev_ad_drug_spiked、wk_peach_s1_drunk、ev_st_hive_peach_night、ev_st_sakura_checkpoint、scan_sakura_checkpoint、ev_st_42_hanmu_lockout、wk_clinic_s1_echo、cm_body_found
 - 任務 2／188（1.1%）：fx_lian、org_oldport
-- NPC 1；互動 npc_intimidate×1；自由行動 27
+- NPC 1；互動 npc_intimidate×1；自由行動 37
 - 打工 2／19（10.5%）：jb_peach_night、jb_stitch_assistant
 - 店 2／52（3.8%）；設施 9
 - 成人場景 0；戰鬥 3；戰敗事件 無
-- 報告動作：grid.move×76、world.arrive×62、free×29、event.open×12、text.fill×12、event.close×12、form.fill×11、world.enter×11、world.leave×10、quest.seen×4、quest.open×3、quest.node×3、commission.face×3、commission.branch×3、grid.arrive×3、battle.end×3、roster.join×2、trade.checkout×2、work.shift×2、commission.milestone×2、game.new×1、creation.commit×1、quest.start×1、rest.sleep×1、npc.meet×1、npc_intimidate×1、quest.act×1、commission.enter×1、character.afterglow×1、commission.retreat×1、rewind×1
+- 報告動作：grid.move×76、world.arrive×62、free×39、form.fill×13、event.open×12、text.fill×12、event.close×12、world.enter×11、world.leave×10、quest.seen×4、quest.open×3、quest.node×3、commission.face×3、commission.branch×3、grid.arrive×3、battle.end×3、roster.join×2、trade.checkout×2、work.shift×2、commission.milestone×2、game.new×1、creation.commit×1、quest.start×1、rest.sleep×1、npc.meet×1、npc_intimidate×1、quest.act×1、commission.enter×1、character.afterglow×1、commission.retreat×1、rewind×1、npc.life×1
 
 ## 內容面
 
@@ -26,7 +26,7 @@
 
 ## 每次呼叫的英文片語（依任務）
 
-- 呼叫 166；含英文片語的呼叫 0
+- 呼叫 203；含英文片語的呼叫 0
 
 ## 系統面
 
@@ -68,6 +68,30 @@
 - 【refused】［#49］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 【refused】［#49］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 【refused】［#49］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#51］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#51］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#51］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#51］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#52］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#53］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#53］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#53］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#53］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#54］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#54］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#56］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#56］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#56］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#56］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#57］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#57］接委託（fixer.accept）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#57］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#57］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#58］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#58］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#58］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#59］認識（npc.meet）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
+- 【refused】［#60］出店（world.leave）：被擋下（阿蓮「帳」正在進行，先把這一步做完。）
 - 軟斷點「#6」：墳場表演場・啦啦隊只在週日才開，現在沒開。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
 - 軟斷點「#22」：自由鐘勞軍團・舞者與歌手只在週五、週六才開，現在沒開。【at shift (/home/user/CyberpunkPink/engine/src/features/work/shift.ts:248:20) ← at /home/user/CyberpunkPink/engine/tests/real-ai/campaign.test.ts:274:33】
 
@@ -128,3 +152,13 @@
 - #48 第 4 天 0 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
 - #49 第 4 天 1 點 b_hive_atrium：自由行動：我幫一個提著重物的老人把東西搬上樓
 - #50 第 4 天 2 點 b_hive_atrium：自由行動：我拿出終端，查一下附近的懸賞
+- #51 第 4 天 3 點 b_hive_atrium：自由行動：我跟一隻流浪的機械貓玩了一會兒
+- #52 第 4 天 3 點 b_hive_atrium：自由行動：我找個角落坐下，聽旁邊的人在聊什麼
+- #53 第 4 天 4 點 b_hive_atrium：自由行動：我檢查一下身上的裝備有沒有哪裡壞了
+- #54 第 4 天 5 點 b_hive_atrium：自由行動：我在天井市場四處看看，留意有沒有什麼不對勁的地方
+- #55 第 4 天 5 點 b_hive_atrium：自由行動：我買一杯最便宜的飲料，順便跟老闆搭話
+- #56 第 4 天 6 點 b_hive_atrium：自由行動：我在網路上搜尋天井市場最近發生過的事
+- #57 第 4 天 7 點 b_hive_atrium：自由行動：我在牆上的塗鴉裡找有沒有幫派留下的記號
+- #58 第 4 天 8 點 b_hive_atrium：自由行動：我在天井市場找找有沒有人在徵臨時工
+- #59 第 4 天 8 點 b_hive_atrium：自由行動：我坐在路邊整理今天聽到的消息
+- #60 第 4 天 9 點 b_hive_atrium：自由行動：我在天井市場的攤子之間殺價，想用最少的錢買到吃的

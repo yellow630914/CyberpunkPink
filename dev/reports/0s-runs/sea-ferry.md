@@ -1,6 +1,6 @@
 # 0s 內海 ferry 帳本
 
-自動產生（tests/real-ai；2026-12-10T02:38:35.013Z）。金額照 tests/real-ai/kit.ts 的價目表估。
+自動產生（tests/real-ai；2026-12-10T02:41:43.747Z）。金額照 tests/real-ai/kit.ts 的價目表估。
 
 ## 合計
 

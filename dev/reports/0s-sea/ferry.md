@@ -1,6 +1,6 @@
 # 0s 內海：ferry
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:38:35.011Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T02:41:43.746Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -27,48 +27,25 @@
 - test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
 - colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_avatar/ai_oath/ai_cling }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
 - netrun.sea_bypass：網內地圖 m11 的 4 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
-- test.sea_advance：亂數往前 18 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_avatar/ai_encore/ai_curio }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- netrun.sea_bypass：網內地圖 m13 的 5 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
-- test.sea_advance：亂數往前 21 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_cling/ai_wildcard/ai_oath }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- netrun.sea_bypass：網內地圖 m15 的 4 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
-- test.sea_advance：亂數往前 24 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_curio/ai_hearthside/ai_homemaker }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- test.sea_advance：亂數往前 27 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_triage/ai_servo/ai_fanworks }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- netrun.sea_bypass：網內地圖 m18 的 4 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
-- test.sea_advance：亂數往前 30 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_mentor/ai_cling/ai_threshold }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- netrun.sea_bypass：網內地圖 m20 的 6 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
-- test.sea_advance：亂數往前 33 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_threshold/ai_zenith/ai_comply }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- netrun.sea_bypass：網內地圖 m22 的 4 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
-- test.sea_advance：亂數往前 36 步、時間過一天（抽不同的流竄 AI、事件過冷卻）。
-- test.sea_wall：正式包沒有礁的海圖設施與礁的街區，遊戲裡走不到牆；旗標 story:wall_crossed 存檔裡已有，直接 launch 渡口（setup.from = wall、origin = wreck／wall）。
-- colony.sea_trigger：補發進渡口的觸發點 colony { site: ns_wall_ferry, wall: true, ais: ai_treat/ai_threshold/ai_unison }（colony.enter 是 launch 開的，它的觸發點沒進導演）。
-- netrun.sea_bypass：網內地圖 m24 的 5 個遭遇標成打贏、2 隊巡邏拿掉（主角打不贏 IV 級的深海遭遇）；action 不能叫 test.*，會被活動 netrun 擋下。
+- test.sea_quest：照開頭條件開「隔簾後面叫號」（rg_next）：蠱惑事件沒有起任何 rg_* 任務。
+- test.sea_quest：照開頭條件開「雲上的背影」（rg_xian）：蠱惑事件沒有起任何 rg_* 任務。
+- test.sea_quest：照開頭條件開「神父不在」（rg_absolve）：蠱惑事件沒有起任何 rg_* 任務。
+- test.sea_quest：照開頭條件開「一聲辛苦了」（rg_headmaid）：蠱惑事件沒有起任何 rg_* 任務。
 
 ## 涵蓋率
 
-- 流竄 AI 見到 26 位：到哪算哪（ai_roam；搭話 1；事件 無）；夜露死苦（ai_outlaw；搭話 1；事件 無）；愛與正義（ai_sentinel；搭話 1；事件 無）；鎖匠（ai_abstain；搭話 1；事件 無）；好多手（ai_reach；搭話 1；事件 無）；今晚幾位（ai_lounge；搭話 1；事件 無）；女僕長（ai_homemaker；搭話 2；事件 無）；大家（ai_unison；搭話 2；事件 無）；噓（ai_murmur；搭話 1；事件 無）；典藏室（ai_curio；搭話 3；事件 無）；神父不在（ai_absolve；搭話 1；事件 無）；請低頭（ai_purify；搭話 1；事件 無）；初見（ai_avatar；搭話 2；事件 無）；這杯我請（ai_oath；搭話 2；事件 無）；小尾巴（ai_cling；搭話 3；事件 無）；安可（ai_encore；搭話 1；事件 無）；嗷（ai_wildcard；搭話 1；事件 無）；媽咪（ai_hearthside；搭話 1；事件 無）；下一位（ai_triage；搭話 1；事件 無）；鏘！（ai_servo；搭話 1；事件 無）；新刊（ai_fanworks；搭話 1；事件 無）；姐姐大人（ai_mentor；搭話 1；事件 無）；荊棘小姐（ai_threshold；搭話 3；事件 無）；小仙（ai_zenith；搭話 1；事件 無）；您的（ai_comply；搭話 1；事件 無）；再一口（ai_treat；搭話 1；事件 無）
-- 蠱惑事件（rogue_ai 範圍）5 件：nt_colony_stall［o3「點頭走開」拒絕；o1「坐下來談」跟著走；o3「點頭走開」拒絕；o3「點頭走開」拒絕］；wa_col_stay［o1「往出口走」跟著走；o1「往出口走」跟著走；o1「往出口走」跟著走；o1「往出口走」跟著走］；wa_col_stay_leave［o1「走出去」拒絕；o1「走出去」拒絕；o1「走出去」拒絕；o1「走出去」拒絕］；wa_ako_firstsight［o3「轉身離開」拒絕］；wa_col_welcome［o1「敲門」跟著走］
-- 事件開過：hm_res_hiding×2、nt_colony_stall×4、wa_col_stay×4、wa_col_stay_leave×4、wa_ako_firstsight×1、wa_col_welcome×1
-- 深海海域 7 個：sea_3（溫水灣 {"warm":true}）、sea_7（千衣迴廊 {"wardrobe":true}）、sea_6（溫室 {"pollen":true}）、sea_2（回聲廳 {"call":true}）、sea_5（軟珊瑚原 {"shape":true}）、sea_4（無聲帶 {"silent":true}）、sea_8（鏡潮 {"mirror":true}）；三選一：無
+- 流竄 AI 見到 15 位：到哪算哪（ai_roam；搭話 1；事件 無）；夜露死苦（ai_outlaw；搭話 1；事件 無）；愛與正義（ai_sentinel；搭話 1；事件 無）；鎖匠（ai_abstain；搭話 1；事件 無）；好多手（ai_reach；搭話 1；事件 無）；今晚幾位（ai_lounge；搭話 1；事件 無）；女僕長（ai_homemaker；搭話 1；事件 無）；大家（ai_unison；搭話 1；事件 無）；噓（ai_murmur；搭話 1；事件 無）；典藏室（ai_curio；搭話 1；事件 無）；神父不在（ai_absolve；搭話 1；事件 無）；請低頭（ai_purify；搭話 1；事件 無）；初見（ai_avatar；搭話 1；事件 無）；這杯我請（ai_oath；搭話 1；事件 無）；小尾巴（ai_cling；搭話 1；事件 無）
+- 蠱惑事件（rogue_ai 範圍）3 件：nt_colony_stall［o3「點頭走開」拒絕］；wa_col_stay［o1「往出口走」跟著走；o1「往出口走」跟著走；o1「往出口走」跟著走；o1「往出口走」跟著走］；wa_col_stay_leave［o1「走出去」拒絕；o1「走出去」拒絕；o1「走出去」拒絕；o1「走出去」拒絕］
+- 事件開過：hm_res_hiding×1、nt_colony_stall×1、wa_col_stay×4、wa_col_stay_leave×4
+- 深海海域 5 個：sea_3（溫水灣 {"warm":true}）、sea_7（千衣迴廊 {"wardrobe":true}）、sea_6（溫室 {"pollen":true}）、sea_2（回聲廳 {"call":true}）、sea_5（軟珊瑚原 {"shape":true}）；三選一：無
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
-- rg_* 任務起了 0 條：無
-- 報告種類：grid.move×95、test.late_affinity×63、colony.talk×36、test.effect×18、event.open×16、event.close×16、npc.life×15、test.sea_wall×12、colony.enter×12、colony.sea_trigger×12、colony.rest×12、colony.stall×12、colony.unplug×12、colony.dive×11、deep.sea×11、netrun.enter×11、netrun.sea_bypass×11、netrun.descend×11、netrun.use×11、netrun.end×11、deep.choice×11、deep.end×11、test.sea_advance×11、bill.settle×5、quest.seen×3、deck.install×3、roster.join×2、quest.start×2、home.weekly×2、bill.notice×2、character.afterglow×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、test.sea_flag×1、director.queue×1、battle.end×1、security.decay×1
+- rg_* 任務起了 4 條：rg_absolve（active；做了 0 點）、rg_headmaid（active；做了 0 點）、rg_next（active；做了 0 點）、rg_xian（active；做了 0 點）
+- 報告種類：test.late_affinity×63、grid.move×40、test.effect×18、colony.talk×15、event.open×10、event.close×10、npc.life×6、test.sea_wall×5、colony.enter×5、colony.sea_trigger×5、colony.rest×5、colony.stall×5、colony.unplug×5、colony.dive×5、deep.sea×5、netrun.enter×5、netrun.sea_bypass×5、netrun.descend×5、netrun.use×5、netrun.end×5、deep.choice×5、deep.end×5、test.sea_advance×4、test.sea_quest×4、quest.seen×3、bill.settle×3、deck.install×3、roster.join×2、quest.start×2、game.new×1、creation.commit×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、test.sea_flag×1、home.weekly×1、director.queue×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
-- 拔線之後還在渡口：（沒拔成，渡口這次不能再拔）；改潛入深海再上浮（共 11 次）
+- 拔線之後還在渡口：（沒拔成，渡口這次不能再拔）；改潛入深海再上浮（共 5 次）
 
 ## 系統面（Player 的檢查）
 
@@ -121,52 +98,12 @@
 - 第 1 層（外圍）：壓力 sink
 - 第 2 層（最後一層）：壓力 sink
 - 第 5 次之後：活動 無；潛入 無
-- —— 渡口第 6 次：站著 初見（ai_avatar）、安可（ai_encore）、典藏室（ai_curio）
-- 格子上看得到的人：初見@1,1、安可@4,1
-- 眼前的事：事件 nt_colony_stall［default・第 1／1 段］/o1（跟著走）
-- 海域 sea_7（深度 1，海況 neap）；地形 {"wardrobe":true}
-- 第 1 層（外圍）：壓力 sink
-- 第 2 層（最後一層）：壓力 sink
-- 第 6 次之後：活動 無；潛入 無
-- —— 渡口第 7 次：站著 小尾巴（ai_cling）、嗷（ai_wildcard）、這杯我請（ai_oath）
-- 格子上看得到的人：小尾巴@1,1、嗷@4,1
-- 海域 sea_3（深度 1，海況 dream_rain）；地形 {"warm":true}
-- 第 1 層（外圍）：壓力 sink
-- 第 2 層（最後一層）：壓力 sink
-- 第 7 次之後：活動 無；潛入 無
-- —— 渡口第 8 次：站著 典藏室（ai_curio）、媽咪（ai_hearthside）、女僕長（ai_homemaker）
-- 格子上看得到的人：典藏室@1,1、媽咪@4,1
-- 眼前的事：事件 nt_colony_stall［default・第 1／1 段］/o3（拒絕）
-- 第 8 次之後：活動 無；潛入 無
-- 眼前的事：事件 hm_res_hiding［default・第 1／1 段］/o1
-- —— 渡口第 9 次：站著 下一位（ai_triage）、鏘！（ai_servo）、新刊（ai_fanworks）
-- 眼前的事：事件 wa_ako_firstsight［default・第 1／1 段］/o3（拒絕）
-- 格子上看得到的人：下一位@1,1、鏘！@4,1
-- 海域 sea_4（深度 1，海況 whale_song）；地形 {"silent":true}
-- 第 1 層（外圍）：壓力 sink
-- 第 2 層（最後一層）：壓力 sink
-- 第 9 次之後：活動 無；潛入 無
-- —— 渡口第 10 次：站著 姐姐大人（ai_mentor）、小尾巴（ai_cling）、荊棘小姐（ai_threshold）
-- 眼前的事：事件 wa_col_welcome［default・第 1／1 段］/o1（跟著走）
-- 格子上看得到的人：姐姐大人@1,1、小尾巴@4,1
-- 海域 sea_5（深度 1，海況 other_diver）；地形 {"shape":true}
-- 第 1 層（外圍）：壓力 sink
-- 第 2 層（最後一層）：壓力 sink
-- 第 10 次之後：活動 無；潛入 無
-- —— 渡口第 11 次：站著 荊棘小姐（ai_threshold）、小仙（ai_zenith）、您的（ai_comply）
-- 格子上看得到的人：荊棘小姐@1,1、小仙@4,1
-- 眼前的事：事件 nt_colony_stall［default・第 1／1 段］/o3（拒絕）
-- 海域 sea_8（深度 1，海況 wall_quake）；地形 {"mirror":true}
-- 第 1 層（外圍）：壓力 sink
-- 第 2 層（最後一層）：壓力 sink
-- 第 11 次之後：活動 無；潛入 無
-- —— 渡口第 12 次：站著 再一口（ai_treat）、荊棘小姐（ai_threshold）、大家（ai_unison）
-- 格子上看得到的人：再一口@1,1、荊棘小姐@4,1
-- 海域 sea_3（深度 1，海況 neap）；地形 {"warm":true}
-- 第 1 層（外圍）：壓力 sink
-- 第 2 層（最後一層）：壓力 sink
-- 第 12 次之後：活動 無；潛入 無
-- —— rg_* 任務：（沒有起的）
+- rg_* 線 42 條，開頭條件現在成立的 13 條：rg_next、rg_xian、rg_absolve、rg_headmaid、rg_encore、rg_lounge、rg_outlaw、rg_firstsight、rg_paladin、rg_purify、rg_justice、rg_sarge、rg_atelier
+- —— rg_* 任務：rg_absolve（active；開著 0）、rg_headmaid（active；開著 0）、rg_next（active；開著 0）、rg_xian（active；開著 0）
 
 ## 任務點紀錄
 
+- rg_absolve：（沒有開著的任務點）
+- rg_headmaid：（沒有開著的任務點）
+- rg_next：（沒有開著的任務點）
+- rg_xian：（沒有開著的任務點）

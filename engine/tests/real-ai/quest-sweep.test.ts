@@ -4,6 +4,7 @@
 //   之後照玩家的路：走到任務標記 → 開任務點（launch quest）→ 視窗裡選選項或做動作（actNode，經 commitNarrated）→ 接出來的事件、戰鬥、場景、委託副本照常處理。
 // 每條線最多走 MAX_NODES 個任務點；每片 GAME_EVERY 條換一局新的。地點、條件被繞過，正文和前情對不上不算問題。
 // 跑法：cd engine && npm run test:real-ai -- quest-sweep -t "片 0"（0～3）
+import { leaveHome } from '../helpers/leaveHome'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -64,7 +65,7 @@ for (let shard = 0; shard < SHARDS; shard++) {
         seen = new Set()
         // QS_SAVE：讀存檔（例如 late-save.test.ts 做的後期存檔），不開新局
         if (process.env.QS_SAVE) { const err = g.load(readFileSync(process.env.QS_SAVE, 'utf8')); if (err) throw new Error(`讀不了存檔：${err}`) }
-        else g.newGame({ seed: 20261212 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, ORIGINS[(shard + n) % ORIGINS.length]!)) })
+        else { g.newGame({ seed: 20261212 + n, setup: (state, k) => buildCreationReport(k, state, draftFor(g, ORIGINS[(shard + n) % ORIGINS.length]!)) }); leaveHome(g) }
         applyContentOff(g.state)
         // QS_OFF：玩家在設定裡關掉的內容篩選標籤（逗號分隔）
         for (const t of (process.env.QS_OFF ?? '').split(',').filter(Boolean)) if (!g.state.rules.contentOff.includes(t)) g.state.rules.contentOff.push(t)
