@@ -1,6 +1,6 @@
 # 0s 內海：natural
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T06:33:45.925Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T09:18:41.383Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -23,7 +23,7 @@
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
 - rg_* 任務起了 3 條：rg_absolve（active；做了 1 點）、rg_curio（active；做了 1 點）、rg_thorn（active；做了 2 點）
-- 報告種類：test.late_affinity×315、test.effect×90、grid.move×31、quest.seen×16、quest.start×13、bill.settle×13、event.open×12、colony.talk×12、event.close×11、roster.join×10、quest.intro×7、text.fill×7、world.arrive×6、world.enter×6、game.new×5、creation.commit×5、home.enter×5、home.exit×5、quest.skip×5、test.late_money×5、test.late_rep×5、test.late_sink×5、test.late_insight×5、test.late_favor×5、test.late_flags×5、test.late_time×5、quest.posted×5、npc.life×5、netrun.descend×4、quest.node×4、dive.enter×3、reef.leg×3、colony.enter×3、home.weekly×3、quest.open×3、dive.exit×2、dive.go×2、reef.buy×2、reef.start×2、netrun.enter×2、netrun.trace×2、netrun.sea_bypass×2、netrun.end×2、colony.rest×2、colony.stall×2、test.sea_advance×2、test.sea_wall×2、free×1、form.fill×1、reef.done×1、wreck.enter×1、wreck.wall×1、colony.unplug×1、colony.dive×1、deep.sea×1、netrun.use×1、deep.choice×1、deep.end×1、colony.sea_trigger×1
+- 報告種類：test.late_affinity×315、test.effect×90、grid.move×31、quest.seen×16、quest.start×13、bill.settle×13、event.open×12、colony.talk×12、event.close×11、roster.join×10、gear.kit×10、quest.intro×7、text.fill×7、world.arrive×6、world.enter×6、game.new×5、creation.commit×5、home.enter×5、home.exit×5、quest.skip×5、test.late_money×5、test.late_rep×5、test.late_sink×5、test.late_insight×5、test.late_favor×5、test.late_flags×5、test.late_time×5、quest.posted×5、npc.life×5、netrun.descend×4、quest.node×4、dive.enter×3、reef.leg×3、colony.enter×3、home.weekly×3、quest.open×3、dive.exit×2、dive.go×2、reef.buy×2、reef.start×2、netrun.enter×2、netrun.trace×2、netrun.sea_bypass×2、netrun.end×2、colony.rest×2、colony.stall×2、test.sea_advance×2、test.sea_wall×2、free×1、form.fill×1、reef.done×1、wreck.enter×1、wreck.wall×1、colony.unplug×1、colony.dive×1、deep.sea×1、netrun.use×1、deep.choice×1、deep.end×1、colony.sea_trigger×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
@@ -41,7 +41,7 @@
 
 ## AI 用量
 
-- 55 次呼叫、約 US$0.027、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 55 次呼叫、約 US$0.038、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 

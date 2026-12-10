@@ -1,6 +1,6 @@
 # 0s 內海：ferry
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T09:00:29.759Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T09:12:14.185Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -42,11 +42,11 @@
 
 ## 內容面
 
-- 【模板或標籤殘留】deep.choice：「<net>」
+- 【模板或標籤殘留】colony.stall：「<net>」
 
 ## AI 用量
 
-- 58 次呼叫、約 US$0.037、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 58 次呼叫、約 US$0.039、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 
