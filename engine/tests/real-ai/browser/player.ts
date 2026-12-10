@@ -159,7 +159,12 @@ export class BrowserPlayer {
     }
     if (st.call) {
       if (st.party < 2 && this.partyTried < 2) { const add = d('add-party'); if (add) { this.partyTried++; return add } }
-      return d('go')
+      const go = d('go'); if (go) return go
+      // 「出發」灰掉：讀原因（例如「要先走到委託的地點（天井市場）才能出發」），先離開委託頁、走過去
+      const why = cs.find((c) => c.data.go !== undefined)?.blocked ?? ''
+      const m = why.match(/要先(?:走|去)到[^（(]*[（(]([^）)]+)[）)]/) ?? why.match(/要先(?:走|去)到([^\s，。、]{2,8})/)
+      if (m) { this.goal = m[1]; this.avoidCommission = this.n + 12; this.L(`出發被擋：${why}；先走去「${this.goal}」`); return cs.find((c) => ok(c) && /主畫面/.test(c.text)) ?? null }
+      return null
     }
     if (st.run) {
       const back = d('to-subnet') ?? d('to-opinion'); if (back) return back
@@ -241,9 +246,11 @@ export class BrowserPlayer {
             if (s.url === '#/') w = /\btab\b/.test(c.cls) ? 0.15 : c.cls.includes('pri') ? 1.5 : 0.6
             else w = c.cls.includes('pri') ? 5 : PROGRESS.test(t) ? 3 : /tab/.test(c.cls) ? 0.5 : 1.2 // 全頁（委託、場地、牆外……）：主要按鈕優先
         }
+        if (this.goal && /出門/.test(t)) w += 6
         if (this.goal && /城市/.test(t) && !pool.some((x) => `${x.text}${x.aria}`.includes(this.goal!))) w += 4
         if (/委託|任務|阿蓮|押金|帳/.test(t)) w += 3
-        if (this.n < this.avoidCommission && c.area === 'ong' && /委託/.test(t)) w = 0.05
+        if (this.n < this.avoidCommission && (c.area === 'ong' || c.area === 'stage') && /委託|接案|踩點|召集|副本/.test(t)) w = 0.05
+        if (this.goal && c.area === 'svc' && !t.includes(this.goal)) w += 2 // 目的地不在隔壁：隨便換一塊走走看
         if (/打工|上工|工作/.test(t)) w += 1.5
         if (/店|商|市場|買/.test(t)) w += 0.8
         if (/睡/.test(t)) w += /(2[0-3]|0[0-4]):\d\d/.test(s.header) ? 4 : 0.2
@@ -265,7 +272,7 @@ export class BrowserPlayer {
   private textIssues(s: ScreenState): string[] {
     const out: string[] = []
     const fresh = `${s.overlay}\n${s.logTop.replace(/^\d+:/, '')}`
-    const eng = [...fresh.matchAll(ENGLISH)].map((m) => m[0]).filter((w) => !/^[A-Z0-9 .-]+$/.test(w) && !/[_:]/.test(w) && !/CYBERPUNK PINK/i.test(w))
+    const eng = [...fresh.matchAll(ENGLISH)].map((m) => m[0]).filter((w) => !/^[A-Z0-9 .?-]+$/.test(w) && !/^[IVX ?]+$/.test(w) && !/[_:]/.test(w) && !/CYBERPUNK PINK/i.test(w))
     if (eng.length) out.push(`英文：${[...new Set(eng)].slice(0, 3).join('｜')}`)
     const codes = [...fresh.matchAll(CODE)].map((m) => m[0])
     if (codes.length) out.push(`代號：${[...new Set(codes)].slice(0, 4).join('、')}`)
@@ -409,8 +416,10 @@ export class BrowserPlayer {
         await this.click(g)
         clicked = g
       } else {
+        // 有目的地（從灰掉原因讀到的「要先走到 X」）：畫面上有往 X 的出口／選項就直接走過去
+        const toGoal = this.goal && onMain && this.rand() < 0.85 ? cs.find((c) => c.hit && !c.blocked && ['svc', 'here', 'cell', 'other'].includes(c.area) && `${c.text}${c.aria}`.includes(this.goal!) && !EXCLUDE.test(c.text)) ?? null : null
         const onCommission = s0.url.startsWith('#/commission') && !s0.overlay && this.n >= this.avoidCommission
-        clicked = onCommission && this.rand() < 0.9 ? await this.commissionPick(cs) : null
+        clicked = toGoal ?? (onCommission && this.rand() < 0.9 ? await this.commissionPick(cs) : null)
         if (!clicked) clicked = this.choose(s0, cs)
         if (!clicked) {
           action = '畫面上沒有能點的東西，按 Esc'
@@ -444,7 +453,8 @@ export class BrowserPlayer {
       if (c >= 3) add('同一個 toast 連續出現', `${c} 步：${t}`)
     }
     for (const t of [...this.toastRun.keys()]) if (!toasts.includes(t)) this.toastRun.delete(t)
-    if (clicked && !progressed && !toasts.length && s1.text === body0 && (await domPrint(p)) === dom0) add('按了沒反應', `${action}`)
+    const mainBtn = !!clicked && (/\bpri\b/.test(clicked.cls) || ['here', 'svc', 'ong', 'cell'].includes(clicked.area) || clicked.data.opt !== undefined)
+    if (clicked && mainBtn && !progressed && !toasts.length && s1.text === body0 && (await domPrint(p)) === dom0) add('按了沒反應', `${action}`)
     for (const t of this.textIssues(s1)) if (!this.textIssues(s0).includes(t) || progressed) add('文字', t)
     if (progressed) { this.still = 0 } else this.still++
     if (this.realKey(s1) !== this.realKey(s0)) this.idle = 0

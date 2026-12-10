@@ -301,9 +301,10 @@ describe('0s 重驗（瀏覽器）', () => {
           if (/破損/.test(atkWhy) && !shotBroken) { broken = atkWhy; shotBroken = true; L(T, `- 攻擊灰：「${atkWhy}」；兩層括號 ${/構裝「構裝/.test(atkWhy) ? '有 ✘' : '沒有 ✔'}；截圖 ${await shot(p, T, `05-${origin}-${k}-broken`)}`) }
           const sw = p.locator('[data-a="net_swap"]').first()
           if (/破損/.test(atkWhy) && await sw.count() && (await sw.getAttribute('aria-disabled')) !== 'true') {
+            if (swaps >= 4) { L(T, '- 換構裝按了 4 次攻擊還是灰，停下 ✘'); break }
             await sw.click().catch(() => {}); await p.waitForTimeout(800); swaps++
-            const cf = p.locator('[data-confirm], button:has-text("確定"), button:has-text("執行")').first()
-            if (await cf.count()) await cf.click().catch(() => {})
+            const opt = p.locator('[data-pick-option]:not([aria-disabled="true"])').first()
+            if (await opt.count()) await opt.click().catch(() => {})
             await p.waitForTimeout(600)
             L(T, `- 按了換構裝；之後攻擊 ${(await p.locator('[data-a="net_attack"]').first().getAttribute('aria-disabled')) === 'true' ? '還是灰' : '可以按 ✔'}；截圖 ${await shot(p, T, `06-${origin}-${k}-swapped-${swaps}`)}`)
             continue
@@ -314,6 +315,7 @@ describe('0s 重驗（瀏覽器）', () => {
           await p.waitForTimeout(800)
         }
         t = await body(p)
+        if (/構裝「構裝/.test(t)) L(T, `- 戰鬥紀錄有兩層括號：「${t.replace(/\s+/g, ' ').match(/.{0,10}構裝「構裝.{0,30}/)?.[0]}」 ✘`)
         L(T, `- 結束：換構裝 ${swaps} 次；畫面 ${/勝利|贏/.test(t) ? '贏' : /敗|輸/.test(t) ? '輸' : '（看不出）'}；主控台錯誤 ${p.__errors.length}；截圖 ${await shot(p, T, `07-${origin}-${k}-end`)}`)
         await p.context().close()
       }
