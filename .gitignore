@@ -9,3 +9,8 @@ ui/dist-preview/
 
 # 設計書匯入工具的轉換輸出（產物；import-plan 3.2）
 tools/import/out/
+
+# 0s 測試截圖不進 repo（使用者 2026-12-10）：截圖放 scratchpad，直接拿給使用者看；只有要給總指揮的錯誤關鍵流程圖才用 git add -f 加進來
+dev/reports/0s-shots/**/*.png
+dev/reports/0s-shots/**/*.jpg
+dev/reports/0s-shots/**/*.webp
