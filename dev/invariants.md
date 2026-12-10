@@ -4429,3 +4429,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2954 | **寫正文的 system 一直有 `fixer` 那一句**：預設資料與程式的退路一字不差；提示詞 0.3.18 | ADR 0105 | engine/tests/shell/0e5-fixer-name-prompt.test.ts |
 | 2955 | **自由行動的算回報交了現在去不了的「前往」時，這一批交的記憶都不收；報告的摘要與 timeline 不帶判定的轉折**；這一步沒有別的記憶時記憶照摘要記（有「沒去成」那一行）；寫正文照舊拿得到轉折；去得了的前往、沒交前往時照舊 | 測試 session 0ds 重驗 M2；ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
 | 2956 | **判定的 `<input>` 在玩家的話提到街區或區的名字時多 `places`**（現在站的不算，最多 3 個），沒提到沒有這個鍵；system 一直有 `places` 的說明句（`JUDGE_PLACES_RULE` 與 `judge.json` 同字）；提示詞 0.3.18 | ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
+| 2957 | **寫正文的場景層裡，主角與夥伴那一塊有「現在穿著」一行，等於核心 `seenWear` 給的看得到的穿著**（和成人場景的開場交代同一份）：換衣服、扣上或打開外套之後的下一次請求跟著變；被外套蓋住的、穿在裡面的不列；什麼都沒穿、在網內時沒有這一行 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
+| 2958 | **穿著的字數與成人的過濾照現有的規則**：穿著最多 200 字、整件地放；外觀讓位，兩行合起來每人 600 字以內；內衣、內褲不是成人的事實；標 `adult` 的穿著只在成人路由而且「身體的私密描寫」開著時列 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
+| 2959 | **寫正文的 system 一直有 `wear` 那一段**：預設資料與程式的退路一字不差；提示詞 0.3.19；預設配方的 `pc` 是 `look`、`wear`；判定與算回報的請求沒有「現在穿著」 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |

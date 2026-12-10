@@ -443,7 +443,7 @@
 - **`npc_desc` 效果**（第 4 節）照舊只改 `appearance`、`outfit`、`personality` 三段；送出去的是改過之後的字（`npcDescOf`）。
 - **生成的人**沒有描述欄位：讀 flavor_roster 交的 `actor.ext.flavor`（`appearance`、`personality`、`background`、`job`、`quirk`、`hook`）；沒有 flavor 時由 `persona` 與 `look` 組一行。
 - **住處與行程**是結構欄位（`home`、`haunts`），不另開散文欄位。**認識的人**是結構化的 `knows: [{ npc, rel }]`（P1，人與一句關係；每筆的關係 40 字、最多 8 筆，也是只提醒），也算描述欄位（欄位表標 `desc`，配方可以勾），送的時候組成「認識：名字（關係）、……」一行，排在最後。
-- 主角的外觀照舊是 `look`（[AI_TASKS](../plan/AI_TASKS.md) 2.8 節），在寫正文的場景層當作第一個人（`pc`）。
+- 主角的外觀照舊是 `look`（[AI_TASKS](../plan/AI_TASKS.md) 2.8 節），在寫正文的場景層當作第一個人（`pc`）；同一塊另有 `wear`「現在穿著」（0ei：身上看得到的穿著，引擎從裝備讀，不是資料欄位；[PROMPTS](PROMPTS.md) 3.5 節）。
 
 ## 2. 技能（八棵樹）
 

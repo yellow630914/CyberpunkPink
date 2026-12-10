@@ -337,6 +337,12 @@ export const STAY_RULE = '<report> 的 stay（有才有）：not_reached 是玩�
  * 這一句配上注入配方 actor 的「出身的中間人：名字」（promptData.ts、people.ts 的 originFixerName），所有寫正文的請求都知道他叫什麼。只說事實與正面的寫法。
  */
 export const FIXER_RULE = '<data> 的 actor 裡「出身的中間人」那一行（有才有）是主角的中間人的名字：<story>、<report> 或玩家的話寫到主角的中間人而沒有寫名字時，指的就是他，用這個名字稱呼他。沒有這一行時，沒寫名字的中間人就寫「中間人」，不另外替他取名字。'
+/**
+ * 寫正文的 system 講場景層 <person> 的「現在穿著」的一句（0ei；dev/adr/0108；一直都在：system 不隨請求變；那一欄有才有）。
+ * 待修 0ei（使用者瀏覽器回報）：主角穿著水手服上衣與百褶裙，喝試劑的正文卻寫「工裝褲布料磨過大腿」——寫正文的主角描述只有身體，AI 自己編衣服。
+ * 這一句配上外殼內建的 pc 描述的 wear 欄（people.ts 的 wearFor，核心 seenWear 的看得到的穿著）。只說事實與正面的寫法（0bq：反例會被照抄）。
+ */
+export const WEAR_RULE = '<person> 的「現在穿著」（有才有）是這個人這一步做完時身上看得到的穿著，一件一個「名字（格位）」；被外套蓋住、穿在裡面看不到的不列。寫到他的衣著時照這一份寫，用這些衣物的名字與樣子；衣著的變化（換上、脫下、扣上或打開外套）只寫 <results>、<story> 與上一段的結尾裡有的。同一個人另有「穿著」之類的描述而和它不一樣時，以「現在穿著」為準。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -361,6 +367,7 @@ export const NARRATE_PROMPT: TaskPromptSpec = {
       { id: 'net', text: NET_RULE },
       { id: 'stay', text: STAY_RULE },
       { id: 'fixer', text: FIXER_RULE },
+      { id: 'wear', text: WEAR_RULE },
     ],
     style: true,
     execution: LANGUAGE_RULE,

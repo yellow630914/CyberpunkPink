@@ -3,10 +3,11 @@
 // 只讀的純函式：資料全部從場景的狀態與核心的登錄表來，不存進狀態（每次從狀態算，同一個狀態一定同一段字）。
 // AI 關著：startScene 把 text 當開場那一拍；AI 開著：外殼的 briefOf 把同一份 SceneIntro 放進 scene_turn 的輸入。
 // 每一句只在有資料時才出現；什麼都查不到就是原本那一句加「你們還沒有碰到彼此。」（簡短版）。
-// 地點問核心的描述登錄表 k.prompts.desc（role place 的 here）；穿著問核心掛點 image.subject（裝備功能回答）。不 import 別的功能。
+// 地點問核心的描述登錄表 k.prompts.desc（role place 的 here）；穿著問核心的 seenWear（掛點 image.subject，裝備功能回答；「看得到的穿著」的規則在核心，
+// 寫正文的主角與夥伴的描述用同一份，0ei、dev/adr/0108）。不 import 別的功能。
 
 import type { ActorId, Kernel } from '../../core'
-import { isRecord } from '../../core'
+import { isRecord, seenWear } from '../../core'
 import { NATURE_NAME, NOTE_LEN, ROLE_NAME } from './model'
 import type { Nature } from './model'
 import type { Play } from './play'
@@ -37,7 +38,6 @@ export interface SceneIntro {
 const PLACE_KIND_NAME: Record<string, string> = { private: '私人的空間', public: '公共場所', outside: '室外' }
 /** 穿著一個人最多列幾件。 */
 export const INTRO_WEAR_MAX = 6
-const COVERED = '（被外套蓋住）'
 
 /** 主角現在所在的最內層地點的名字：描述登錄表裡 role 是 place 的每一種，照 rank 問 here，最後一個問得到名字的（外到內）。 */
 function placeNameOf(k: Kernel, p: Play): string | undefined {
@@ -52,20 +52,12 @@ function placeNameOf(k: Kernel, p: Play): string | undefined {
   return name
 }
 
-/** 一個人看得到的穿著（裝備功能回答掛點 image.subject 的 gear.* 事實；被外套蓋住的不算；沒有人回答是空的）。 */
+/**
+ * 一個人看得到的穿著的名字（核心的 seenWear：裝備功能回答掛點 image.subject 的 gear.* 事實，別人看不到的不算：被外套蓋住、穿在裡面的內衣褲等；沒有人回答是空的），最多 INTRO_WEAR_MAX 件。
+ * 成人場景，照成人路由問（標 adult 的事實照「身體的私密描寫」的開關；裝備的事實現在都不標）。名字是值的第一個「・」之後的整段（0ei 起；以前取最後一段，「夾克・街」會變成「街」）。
+ */
 function wearOf(k: Kernel, p: Play, id: ActorId): string[] {
-  const kind = p.isPc(id) ? 'player' : 'npc'
-  const out: string[] = []
-  for (const a of k.hooks.run('image.subject', { state: p.state, subject: { kind, id } })) {
-    for (const part of Array.isArray(a.result) ? a.result : [a.result]) {
-      for (const f of part.facts) {
-        if (!f.key.startsWith('gear.') || f.value.includes(COVERED)) continue
-        const piece = f.value.split('・').slice(-1)[0]!.trim()
-        if (piece !== '' && !out.includes(piece)) out.push(piece)
-      }
-    }
-  }
-  return out.slice(0, INTRO_WEAR_MAX)
+  return seenWear(k, p.state, { kind: p.isPc(id) ? 'player' : 'npc', id }, { adult: true }).map((w) => w.name).slice(0, INTRO_WEAR_MAX)
 }
 
 /** 發起的人帶來的起因文字（origin.ext.cause；導演開場景時是玩家選的那個選項的文字）收下的樣子：去頭尾空白與句尾的標點，最多 NOTE_LEN 字（照字算）；沒有或全是空白的是 undefined。 */

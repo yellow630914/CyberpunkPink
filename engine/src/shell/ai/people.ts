@@ -16,13 +16,18 @@
 // 名字與身分照下面的上限截；寫正文的輸入非空才帶 bystanders 這個鍵（bystandersFor）。
 //
 // 主角出身的中間人（0e5；dev/adr/0105）：originFixerName 給主角摘要（注入配方的 actor）的「出身的中間人：名字」那一行。
+//
+// 主角與夥伴現在的穿著（0ei；dev/adr/0108）：wearFor 給外殼內建的 pc 描述的 wear 欄（「現在穿著：名字（格位）、……」）。來源是核心的 seenWear
+// （掛點 image.subject 的 gear.* 事實；別人看不到的不算：被外套蓋住、穿在裡面的內衣褲等，EQUIPMENT 第 5 節；和成人場景的開場交代 features/scene/intro.ts 同一份規則），最多 PERSON_WEAR_MAX 字（整件整件地截）；
+// 主角在網內時不帶（網內看到的是化身；開場交代也只在現實那一層帶穿著）；什麼都沒穿或沒有人回答時沒有這一欄。
 
 import type { ActorId, GameState, Kernel } from '../../core'
-import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord } from '../../core'
+import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord, seenWear } from '../../core'
 import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
 import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
 import { NET_ACTIVITIES } from '../../features/scene'
+import { netFrameOf } from './net'
 
 /** 稱呼：寫了才有這一欄。call_them 是主角怎麼叫他，call_me 是他怎麼叫主角（只有 NPC 有）。 */
 export interface CallNames {
@@ -47,8 +52,13 @@ export const personFor = (state: GameState, id: ActorId): { id: ActorId; name: s
 
 // ---- 人物的描述（M6 收尾）----
 
-/** 給 AI 的外觀一段最多幾個字（暫定）。 */
+/** 給 AI 的外觀一段最多幾個字（暫定）。主角與夥伴有現在的穿著時，外觀與穿著兩行（含欄名）合起來在這個數以內（外觀讓出位子，見 profileFor）。 */
 export const PERSON_LOOK_MAX = 600
+/** 給 AI 的現在穿著一段最多幾個字（暫定；0ei）：整件整件地放，放不下的那一件與之後的不放。 */
+export const PERSON_WEAR_MAX = 200
+/** 外觀與現在穿著兩欄在場景層的欄名（外殼內建的 pc 描述，promptData.ts；profileFor 算外觀讓出的位子用同一個名字）。 */
+export const PC_LOOK_FIELD = '外觀'
+export const PC_WEAR_FIELD = '現在穿著'
 /** NPC 的描述每一段最多幾個字（暫定；和 npcs 的 DESC_TEXT_MAX 同一個數）。 */
 export const PERSON_DESC_MAX = 600
 /** 關係標籤的名字最多幾個字（暫定）。 */
@@ -58,6 +68,8 @@ export const PERSON_REL_MAX = 20
 export interface PersonProfile {
   /** 主角與夥伴的外觀（身體；成人路由而且篩選開著時加私處） */
   look?: string
+  /** 主角與夥伴現在看得到的穿著（0ei；wearFor）：「名字（格位）」用「、」接 */
+  wear?: string
   /** 固定 NPC 的三段描述（外觀、穿著、性格；空的那一段不出現） */
   desc?: { appearance?: string; outfit?: string; personality?: string }
   /** 主角和他的關係標籤（名字） */
@@ -78,18 +90,50 @@ function lookOf(k: Kernel, state: GameState, id: ActorId): unknown {
 }
 
 /**
+ * 主角或夥伴現在看得到的穿著給 AI 的一段（0ei；dev/adr/0108）：核心的 seenWear（掛點 image.subject 的 gear.* 事實，別人看不到的不算：被外套蓋住、穿在裡面的內衣褲等），
+ * 一件一個「名字（格位）」（沒有格位只寫名字），用「、」接；照回答的順序（穿著格的順序，再接飾品格），整件整件地放到 PERSON_WEAR_MAX 字為止
+ * （第一件就超過時截在上限）。adult：這一份請求走成人路由（標 adult 的事實照「身體的私密描寫」的開關；裝備的事實現在都不標，內衣、內褲兩個路由都算）。
+ * 主角在網內（掛點 ai.net 回了地點）時是空字串：網內看到的是化身。什麼都沒穿、沒有人回答也是空字串（不寫「沒穿」：沒有資料不等於沒穿）。純讀。
+ */
+export function wearFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: boolean } = {}): string {
+  if (!Object.hasOwn(state.actors, id)) return ''
+  if (netFrameOf(k, state).places.length > 0) return ''
+  const pieces = seenWear(k, state, { kind: id === state.pc ? 'player' : 'npc', id }, { adult: !!o.adult }).map((w) => (w.slot ? `${w.name}（${w.slot}）` : w.name))
+  let out = ''
+  for (const p of pieces) {
+    const next = out === '' ? p : `${out}、${p}`
+    if (Array.from(next).length > PERSON_WEAR_MAX) {
+      if (out === '') out = clip(p, PERSON_WEAR_MAX)
+      break
+    }
+    out = next
+  }
+  return out
+}
+
+/** 場景層一欄一行「欄名：內容」的字數（scene.ts 的 lineOf 與 clipLines 照這樣算）。 */
+const lineChars = (field: string, text: string): number => Array.from(`${field}：${text}`).length
+
+/**
  * 一個人給 AI 的描述（PersonProfile）。adult：這一份請求走成人路由（私處只在這時、而且篩選開著時給）。
- * 純讀：不改狀態；功能沒裝（npcs）時那幾欄沒有。
+ * 主角與夥伴有現在的穿著（wearFor）時，外觀讓出位子：「外觀：…」與「現在穿著：…」兩行（含換行）合起來在 PERSON_LOOK_MAX 字以內，
+ * 寫正文一個人的上限（narrate 的 each 600）放得下兩行，穿著那一行不會被場景層整行拿掉（0ei）。
+ * 純讀：不改狀態；功能沒裝（npcs、裝備）時那幾欄沒有。
  */
 export function profileFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: boolean } = {}): PersonProfile {
   const a = state.actors[id]
   if (!a) return {}
   const out: PersonProfile = {}
   if (a.role === 'pc' || a.role === 'companion') {
+    const wear = wearFor(k, state, id, o)
+    if (wear) out.wear = wear
     const look = lookOf(k, state, id)
     const intimate = !!o.adult && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)
     const text = look === undefined ? '' : intimate ? adultLookText(look, a.gender) : bodyText(look)
-    if (text.trim()) out.look = clip(text, PERSON_LOOK_MAX)
+    // 有穿著：外觀最多 PERSON_LOOK_MAX −「現在穿著：…」一行 − 換行 −「外觀：」（兩行合起來不超過 PERSON_LOOK_MAX）
+    const room = wear ? PERSON_LOOK_MAX - lineChars(PC_WEAR_FIELD, wear) - 1 - lineChars(PC_LOOK_FIELD, '') : PERSON_LOOK_MAX
+    if (text.trim()) out.look = clip(text, Math.max(0, room))
+    if (out.look === '') delete out.look
   }
   if (a.role !== 'pc' && k.features.includes('npcs')) {
     const d = npcDescOf(k, state, id)

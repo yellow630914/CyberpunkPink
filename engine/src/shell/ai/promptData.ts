@@ -3,7 +3,7 @@
 // 玩家自己寫的字（稱呼、描述）原樣放進去，不篩選、不改寫。
 //
 // 描述與數字分開（M7-context-core；dev/adr/0036；PROMPTS 3.1 節「三層與場景層」）：注入的資料只放數字與身分；外觀、性格這類描述在場景層（scene.ts）。
-// 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀）與 faction（內容 faction 的描述欄位）。
+// 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀與現在的穿著）與 faction（內容 faction 的描述欄位）。
 
 import type { ActorId, GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
@@ -12,7 +12,7 @@ import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
 import { netFrameOf } from './net'
-import { PERSON_LOOK_MAX, bystandersFor, originFixerName, peopleFor, profileFor } from './people'
+import { PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_LOOK_MAX, PERSON_WEAR_MAX, bystandersFor, originFixerName, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
@@ -80,6 +80,8 @@ export function registerBuiltinData(k: Kernel): void {
 /**
  * 外殼內建的描述（Game.prepareKernel 在功能都裝好之後呼叫；M7-context-core 第 8 項）。已經有人登記同一個 kind 就不登記：
  *   pc       role person、rank 10：主角與夥伴的外觀 look（照 profileFor 的規則：私處只在成人路由、而且內容篩選沒有關掉「身體的私密描寫」）
+ *            與現在穿著 wear（0ei；dev/adr/0108：people.ts 的 wearFor，核心 seenWear 的看得到的穿著，被外套蓋住、穿在裡面看不到的不算；在網內、什麼都沒穿時沒有這一欄）。
+ *            兩欄照登記的順序（外觀在前）；有穿著時外觀讓出位子，兩行合起來在 PERSON_LOOK_MAX 以內（寫正文一個人的上限放得下）
  *   faction  role faction、rank 10：內容 faction 的描述欄位（FACTION_DESC_FIELDS）；name 是勢力的全名
  * 描述的字原樣送（不篩選、不改寫）。
  */
@@ -88,12 +90,13 @@ export function registerBuiltinDescribers(k: Kernel): void {
   const define = (def: DescribeDef): void => { if (!d.has(def.kind)) d.define(def) }
   define({
     kind: 'pc', name: '主角與夥伴', owner: 'shell', role: 'person', rank: 10,
-    fields: [{ id: 'look', name: '外觀', suggest: 300, max: PERSON_LOOK_MAX }],
+    fields: [{ id: 'look', name: PC_LOOK_FIELD, suggest: 300, max: PERSON_LOOK_MAX }, { id: 'wear', name: PC_WEAR_FIELD, suggest: 120, max: PERSON_WEAR_MAX }],
     read: (s, id, q) => {
       const a = s.actors[id]
       if (!a || (a.role !== 'pc' && a.role !== 'companion')) return null
-      const look = profileFor(k, s, id, { adult: q.adult }).look
-      return look ? { name: a.name, fields: [['look', look]] } : null
+      const p = profileFor(k, s, id, { adult: q.adult })
+      const fields: Array<[string, string]> = [...(p.look ? [['look', p.look] as [string, string]] : []), ...(p.wear ? [['wear', p.wear] as [string, string]] : [])]
+      return fields.length > 0 ? { name: a.name, fields } : null
     },
   })
   define({

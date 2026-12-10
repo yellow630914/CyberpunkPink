@@ -12,7 +12,7 @@
 import type { ActorId, BlueprintEntry, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
 import { WEAR_SLOTS, isRecord } from '../../core'
 import type { WornPiece } from './model'
-import { gearOf, productOfStack, stackOf, wornPieces } from './model'
+import { GENERIC_ACCESSORY_SLOTS, gearOf, productOfStack, stackOf, wornPieces } from './model'
 import { concealment, pieceArmor } from './numbers'
 import { gearRules } from './rules'
 
@@ -130,6 +130,28 @@ function coveredOf(layers: Layers, coat: 'open' | 'closed'): Set<string> {
 export function coveredSlots(k: Kernel, state: GameState, actor: ActorId): ReadonlySet<string> {
   const gear = gearOf(state, actor)
   return coveredOf(layersOf(wornPieces(k, state, gear), gear.worn), gear.coat)
+}
+
+/**
+ * 這個人現在每一格看不看得到（EQUIPMENT 第 5 節；EVENTS 2.2.1 的 visible 層）。條件 wearing（wearing.ts）與生圖人物資料的 hidden（subject.ts；
+ * 看得到的穿著 seenWear 照它，0ei、dev/adr/0108）共用這一份（0ei 從 wearing.ts 搬來，規則沒變）：
+ *   被外套蓋住的格（coveredSlots）看不到；內衣（內褲）只有外面那一格上身（下身）空著、而且沒被蓋住時才看得到；
+ *   通用飾品標了 under_coat 的在外套扣上時看不到；其餘的格（頭、面、外套、手、鞋、頸、腿……）看得到。
+ */
+export function slotSeen(k: Kernel, state: GameState, actor: ActorId): (slot: string) => boolean {
+  const g = gearOf(state, actor)
+  const covered = coveredSlots(k, state, actor)
+  const closed = g.coat === 'closed' && !!g.worn.outer
+  return (slot) => {
+    if (slot === 'underwear_top') return !g.worn.upper && !covered.has('upper')
+    if (slot === 'underwear_bottom') return !g.worn.lower && !covered.has('lower')
+    if ((GENERIC_ACCESSORY_SLOTS as readonly string[]).includes(slot)) {
+      const id = g.acc[slot as 'any1']
+      const item = id ? itemEntry(k, id) : undefined
+      return !(closed && item?.under_coat === true)
+    }
+    return !covered.has(slot)
+  }
 }
 
 /** 腿格上的襪的曝露度（服裝物品的 exposure，0～3；沒寫、不是服裝是 0）。 */

@@ -2,7 +2,7 @@
 //
 // 條件的樣子：{ kind: 'wearing', <子句的鍵> }、{ kind: 'wearing', all: [子句…] }（設計書的「子句陣列」）、{ kind: 'wearing', any: [子句…] }，子句裡可以再巢狀 all／any。
 // 子句的鍵（寫了的全部要成立）：item、style（字串、陣列或 { tag, value_min }）、tag、slot（設計書的格位 id，或陣列）、empty、min、max、layer（visible 預設｜worn）、actor。
-// 看得到的規則照 EQUIPMENT 第 5 節（和 look.ts 的 coveredSlots 同一份）：
+// 看得到的規則照 EQUIPMENT 第 5 節（look.ts 的 slotSeen；生圖人物資料的 hidden 與看得到的穿著也照它，0ei）：
 //   visible 層：外套扣上時上身、護甲（長外套再加下身）被蓋住；被蓋住的格在 visible 層「什麼都不算」（找不到它，empty 也不成立）；
 //   內衣與內褲平常看不到，只有外面那一格（上身、下身）空著、而且沒被蓋住時才看得到；頸與腿的飾品看得到；通用飾品標了 under_coat 的在外套扣上時看不到。
 //   worn 層：被蓋住的也算（內衣內褲也算）。
@@ -11,8 +11,8 @@
 
 import type { ActorId, Condition, ConditionCtx, GameState, ItemEntry, Kernel } from '../../core'
 import { isRecord } from '../../core'
-import { coveredSlots, pieceLook, styleSpec } from './look'
-import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, gearOf, wornPieces } from './model'
+import { pieceLook, slotSeen, styleSpec } from './look'
+import { ACCESSORY_SLOTS, gearOf, wornPieces } from './model'
 import { DESIGN_SLOTS, SLOT_NAME, expandSlots, matchFacts } from './wardrobe'
 
 type Rec = Record<string, unknown>
@@ -106,8 +106,6 @@ const asTags = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is 
 
 function candidates(k: Kernel, state: GameState, actor: ActorId): { list: Cand[]; seen: (slot: string) => boolean; empty: (slot: string) => boolean } {
   const g = gearOf(state, actor)
-  const covered = coveredSlots(k, state, actor)
-  const closed = g.coat === 'closed' && !!g.worn.outer
   const out: Cand[] = []
   for (const p of wornPieces(k, state, g)) {
     const look = pieceLook(k, p.stack, p.bp)
@@ -121,17 +119,8 @@ function candidates(k: Kernel, state: GameState, actor: ActorId): { list: Cand[]
     const s = spec && spec !== 'from_skin' ? spec : null
     out.push({ key: `acc#${slot}`, id, tag: s?.tag ?? null, value: s?.value ?? 0, tags: asTags(item.tags), slots: [slot] })
   }
-  // 這一格現在看得到嗎（visible 層）
-  const seen = (slot: string): boolean => {
-    if (slot === 'underwear_top') return !g.worn.upper && !covered.has('upper')
-    if (slot === 'underwear_bottom') return !g.worn.lower && !covered.has('lower')
-    if ((GENERIC_ACCESSORY_SLOTS as readonly string[]).includes(slot)) {
-      const id = g.acc[slot as 'any1']
-      const item = id ? k.content.get<ItemEntry & Rec>('item', id) : undefined
-      return !(closed && item?.under_coat === true)
-    }
-    return !covered.has(slot)
-  }
+  // 這一格現在看得到嗎（visible 層；look.ts 的 slotSeen）
+  const seen = slotSeen(k, state, actor)
   const empty = (slot: string): boolean => (ACCESSORY_SLOTS as readonly string[]).includes(slot) ? !g.acc[slot as 'any1'] : !g.worn[slot as 'head']
   return { list: out, seen, empty }
 }
