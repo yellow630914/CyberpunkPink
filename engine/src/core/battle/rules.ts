@@ -125,6 +125,13 @@ export interface BattleMode {
    * 核心不讀它。一場一場標的另外寫在開打的 origin.ext.narrow（mech 兩個都看）。沒寫是不窄
    */
   narrow?: boolean
+  /**
+   * 誰上得了這個戰場（開打前的查詢 battleEntryBlock、battleEntrants；entry.ts；0dk，dev/adr/0097）：那個人的衍生數值 stat 要大於 0，
+   * 不然缺的是 lack（「沒有甲板」）。沒有人註冊那個數值時不看（這個世界沒有那個玩法）。內海是 { stat: 'deck_grade', lack: '沒有甲板' }
+   * （CYBERSPACE 2.3 節：訪客沒有甲板，不能戰鬥）；沒寫的戰場（現實）不看。資料的 battle_mode 沒有這一欄：modeOf 照這個戰場的核心預設，
+   * layer 是 net 的照內海的。核心的開打（startBattle）不讀它：要過濾我方的功能自己問
+   */
+  entry?: { stat: string; lack: string }
 }
 
 /** 核心帶的兩個戰場（CORE_RULES 4.2 節的表；CYBERSPACE 6.1 節的對照表）。資料裡有 battle_mode 時以資料為準。 */
@@ -141,6 +148,7 @@ export const DEFAULT_MODES: Record<string, BattleMode> = {
     coverNames: ['暴露', '半防火牆', '防火牆'], coverWord: '防火牆',
     numbers: { ...DEFAULT_NUMBERS, decayBase: 0, rankDamage: { minion: 1, elite: 1, boss: 1 } },
     attrAs: { body: 'resolve' }, guardStat: 'net_guard', decayStat: 'net_load_decay', leave: { out: 'jacked_out', outcome: 'jack_out' },
+    entry: { stat: 'deck_grade', lack: '沒有甲板' },
   },
 }
 
@@ -954,12 +962,14 @@ export function modeOf(content: ContentRegistry, id: string): BattleMode | undef
   const decayStat = e.decay_stat ?? preset?.decayStat ?? (e.layer === 'net' ? 'net_load_decay' : undefined)
   const leave = e.leave ?? preset?.leave
   const narrow = e.narrow ?? preset?.narrow
+  // 誰上得了（0dk）：資料沒有這一欄，照這個戰場的核心預設；資料自己定的戰場照 layer（net 的照內海的）
+  const entry = preset ? preset.entry : e.layer === 'net' ? DEFAULT_MODES.net!.entry : undefined
   return {
     id: e.id, name: e.name, layer: e.layer, tracks: [...e.tracks], overload: e.overload, ...(e.flash_pool ? { flashPool: e.flash_pool } : {}),
     afterglow: { roll: e.afterglow.roll, loadDealtPct: e.afterglow.load_dealt_pct }, armorOnLoad: e.armor_on_load ?? false,
     coverNames: [...e.cover_names] as [string, string, string], coverWord: e.cover_word, numbers: { ...base, ...(e.numbers ?? {}) },
     ...(attrAs && Object.keys(attrAs).length ? { attrAs: { ...attrAs } } : {}), ...(guardStat ? { guardStat } : {}), ...(decayStat ? { decayStat } : {}), ...(leave ? { leave: { ...leave } } : {}),
-    ...(narrow ? { narrow: true } : {}),
+    ...(narrow ? { narrow: true } : {}), ...(entry ? { entry: { ...entry } } : {}),
   }
 }
 

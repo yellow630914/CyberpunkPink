@@ -4351,3 +4351,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0dg（待修 U 剩下的幾項；dev/work/0dg-u-leftovers.md；不變式 2905）
 
 | 2905 | **名字尾巴的等級記號，旁邊已有等級徽章或等級字的畫面都不重複** | 待修 U | ui/tests/fix/0dg-u-leftovers.test.ts |
+
+## 0dk（內海戰鬥沒有甲板的人進不去、安靜回合不寫；dev/work/0dk-net-battle-no-deck.md；dev/adr/0097；不變式 2906～2907）
+
+| 2906 | **任務點的 netfight 只帶上得了內海的人**（`battleEntrants(…, 'net').in`：沒有橋、甲板等級不大於 0 的留在外面，開戰那一拍寫明）；一個都進不去時這一步灰掉、不開戰、狀態不變；`combat` 照舊整隊 | 測試 session N1；CYBERSPACE 2.3 | tests/features/0dk-net-battle-no-deck.test.ts |
+| 2907 | **戰鬥每回合的一小段，連著超過 2 個回合沒有進展就不寫、不叫 AI**（`ROUND_PROSE_QUIET_MAX`、`QUIET_BEAT_TAGS`）；有進展的回合照寫 | 測試 session N1；AI_TASKS 3.9 | tests/features/0dk-net-battle-no-deck.test.ts |
+
+## 0dj（走一步剩下的查詢；dev/work/0dj-step-queries.md；dev/adr/0096；不變式 2908～2911）
+
+| 2908 | **`k.passives.reuse`／`reuseAll` 包起來的那一段，結果和不包完全一樣**；嚴格模式每次命中都重算比對；會讓來源讀到不同模組層級守門的一段用 `isolate` 隔開；模組層級的可變狀態都列在 0dj 的清單裡 | 0cc；0dj | tests/features/0dj-step-queries.test.ts |
+| 2909 | **規則表（mech、curtain、away、media）照內容那一筆的物件身分快取，回傳凍結的唯讀物件**；內建預設與內容那一筆不被凍結（0bh 那一條擴大） | 0bh；0dj | tests/features/0dj-step-queries.test.ts |
+| 2910 | **畫面包 `reuseAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
+| 2911 | **棋子的位置用 transform 平移，停下來的位置和以前的 left／top 相同**；減少動態時不動畫 | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
