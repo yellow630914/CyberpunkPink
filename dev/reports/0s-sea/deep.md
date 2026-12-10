@@ -1,6 +1,6 @@
 # 0s 內海：deep
 
-自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T06:28:02.341Z）。AI 關；存檔 dev/reports/0s-saves/late-pleasure.json。
+自動產生（tests/real-ai/inner-sea.test.ts；2026-12-10T09:04:13.016Z）。AI 開（正式的服務商）；存檔 dev/reports/0s-saves/late-pleasure.json。
 
 ## 繞過（系統報告，摘要「（繞過）」；action 是 test.sea_*，網內進行中的那一筆是 netrun.sea_bypass）
 
@@ -32,7 +32,7 @@
 - 群落（四軸）拜訪：無
 - 戰鬥 0 場：無
 - rg_* 任務起了 1 條：rg_mommy（active；做了 3 點）
-- 報告種類：test.late_affinity×63、test.effect×18、grid.move×14、event.open×7、netrun.enter×7、netrun.sea_bypass×7、netrun.descend×7、event.close×6、netrun.use×6、netrun.end×6、deep.choice×6、quest.seen×5、colony.enter×4、bill.settle×3、npc.life×3、deck.install×3、test.sea_wall×3、colony.dive×3、deep.sea×3、deep.end×3、quest.node×3、roster.join×2、colony.sea_trigger×2、director.queue×2、test.sea_advance×2、quest.open×2、game.new×1、creation.commit×1、home.enter×1、home.exit×1、quest.intro×1、quest.skip×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、quest.start×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、netrun.unplug×1、battle.end×1、defeat.pending×1、event.choose×1、defeat.accept×1、home.weekly×1、colony.unplug×1、world.arrive×1
+- 報告種類：test.late_affinity×63、test.effect×18、grid.move×14、event.open×7、netrun.enter×7、netrun.sea_bypass×7、netrun.descend×7、event.close×6、text.fill×6、netrun.use×6、netrun.end×6、deep.choice×6、quest.seen×5、colony.enter×4、bill.settle×3、npc.life×3、deck.install×3、test.sea_wall×3、colony.dive×3、deep.sea×3、deep.end×3、quest.node×3、roster.join×2、gear.kit×2、colony.sea_trigger×2、director.queue×2、test.sea_advance×2、quest.open×2、game.new×1、creation.commit×1、home.enter×1、home.exit×1、quest.intro×1、quest.skip×1、test.late_money×1、test.late_rep×1、test.late_sink×1、test.late_insight×1、test.late_favor×1、test.late_flags×1、test.late_time×1、quest.posted×1、quest.start×1、test.sea_deck×1、test.sea_kit×1、test.sea_skills×1、netrun.unplug×1、battle.end×1、defeat.pending×1、event.choose×1、defeat.accept×1、home.weekly×1、colony.unplug×1、world.arrive×1
 
 ## 發現（被擋下的動作、錯誤、軟斷點）
 
@@ -47,11 +47,11 @@
 
 ## 內容面
 
-- （沒有）
+- 【模板或標籤殘留】deep.choice：「<net>」
 
 ## AI 用量
 
-- 0 次呼叫、約 US$0.000、錯誤 0、拒絕 0；重試 0、用規則代替 0
+- 39 次呼叫、約 US$0.027、錯誤 0、拒絕 0；重試 0、用規則代替 0
 
 ## 路線紀錄
 
