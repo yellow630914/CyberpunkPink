@@ -66,7 +66,8 @@ def _src(p: dict, where: str) -> dict:
 
 def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
     """「**開頭**」欄。第一個 `kind` 字樣決定種類；其餘的段落依序讀成：時段（封閉寫法，parse_hours）、地點（Places，只給 npc 開頭的 where）、條件（parse_requires）。
-    種類後面緊接的括號是說明（人物與場所），場所照地點規則讀；括號裡其他的字不讀。"""
+    種類後面緊接的括號是說明（人物與場所），場所照地點規則讀；括號裡其他的字不讀。
+    door 的括號寫「找你的人：名字」（0cw）：查 NPCS 的名字（或直接寫 npc id）寫進 start.npc；查不到記 dict-miss。"""
     s = norm(text)
     s = re.sub(r'`flags_?(any|none)?`\s*((?:`[a-z0-9_]+`[、，,及和\s]*)+)', lambda m: '`flags' + ('_' + m.group(1) if m.group(1) else '') + ': [' + ', '.join(re.findall(r'`([a-z0-9_]+)`', m.group(2))) + ']`', s)
     m = re.search(r'(?:`?start\.kind\s*[:：]\s*)?`?(auto|npc|block|event|board|rogue|bond|(?<![A-Za-z0-9_])door(?![A-Za-z0-9_]))`?', s)
@@ -125,6 +126,18 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
         bm = re.match(r'^\s*牆報(?:上的一行)?\s*[：:]\s*(?P<t>.+?)\s*$', paren)
         if bm:
             board_text = bm.group('t')
+            paren = ''
+    door_npc = None       # 0cw：`door`（找你的人：X）：差人堵在門口要找你的那一位（start.npc；開場白的 people、接下來之後寫正文的 people）
+    if kind == 'door' and paren:
+        dm = re.match(r'^\s*找你的人\s*[：:]\s*(?P<n>.+?)\s*$', paren)
+        if dm:
+            nm = dm.group('n').strip('`').strip()
+            for cand in dict.fromkeys([nm, nm.replace('・', '·'), nm.replace('·', '・')]):   # 間隔號有兩種寫法；npc id 也收
+                door_npc = cx.names.npc(cand) if cand else None
+                if door_npc:
+                    break
+            if not door_npc:
+                probs.append(prob('dict-miss', text, f'開頭是 door，但「找你的人」{nm} 查不到人物（NPCS 的名字或 npc id）'))
             paren = ''
     if paren:
         for piece in split_top(paren, '；;', keep_empty=False):
@@ -211,6 +224,8 @@ def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
         door_text = getattr(cx, 'door_text', '') or ''
         if door_text:
             start['text'] = door_text
+    if kind == 'door' and door_npc:
+        start['npc'] = door_npc
     if kind == 'rogue':
         rid = _rogue_id(getattr(cx, 'rogue_tag', '')) or _rogue_id(getattr(cx, 'title_name', ''))
         if rid:

@@ -14,7 +14,8 @@
 //   掛點  bill.collect（回 weeklyPay 的每一筆：order 8、付現金）、bill.settled（沒付成的週薪：那個人忠誠 −8）：宣告在 features/bills，這裡只掛處理函式；
 //         defeat.companions（同行的人：這一趟召集時排的同行，跟著主角一起被處置）：宣告在 features/defeat
 //   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3）、rest.done（睡一覺之後「再想想」的人可以再問）、
-//         report.before（招募成功進名冊、差一點的「再想想」）、report.after（建角：出身的名冊 pc.ext.origin.roster 進名冊，originRosterDrafts）
+//         report.before（招募成功進名冊、差一點的「再想想」）、report.after（建角：出身的名冊 pc.ext.origin.roster 進名冊，originRosterDrafts）、
+//         narrate.opening（開場白：合成的報告裡進了名冊的人列進 people，joinedIn；0cw）
 //   候補  k.battle.bench：名冊上不在這一場裡的人；沒空的列出來帶原因（blocks）
 //   狀態  state.ext.roster：{ members, tagalong, candidates, thinking }（形狀見 model.ts）
 // 報告：roster.join、roster.leave、roster.muster、roster.weekly（連續沒召集的忠誠）、roster.pay（改出場費或週薪）；招募走行動 npc_recruit。
@@ -26,7 +27,7 @@
 //
 // 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段、被挖走、牆報徵人、拿掉人時的親密度 −5。
 
-import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel } from '../../core'
+import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel, Report } from '../../core'
 import { ContentError, actionKindToDef, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
 import { pendingAnswer } from './pending'
 import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
@@ -91,6 +92,16 @@ export function rosterView(k: Pick<Kernel, 'content' | 'stats' | 'meters'>, stat
 }
 
 /** 名冊上（不含主角）帶 paths 其中一條路數（階數 1 以上；沒寫 paths 是任何人）的人有沒有 min 個（條件 roster_has）。 */
+/** 這幾份報告裡進了名冊的人（roster.join 報告的 roster.join 變更），照順序去重。開場白的 people 用（0cw）。 */
+export function joinedIn(reports: readonly Pick<Report, 'action' | 'changes'>[]): string[] {
+  const out: string[] = []
+  for (const r of reports) {
+    if (r.action !== 'roster.join') continue
+    for (const c of r.changes) if (c.op === 'roster.join' && typeof c.who === 'string' && c.who !== '' && !out.includes(c.who)) out.push(c.who)
+  }
+  return out
+}
+
 export function rosterHas(state: GameState, paths: readonly string[] | undefined, min = 1): boolean {
   const r = readRoster(state)
   const n = Object.keys(r.members).filter((id) => id !== state.pc && own(state.actors, id) && (!paths?.length || pathsOf(state, id).some((row) => row.tier >= 1 && paths.includes(row.path)))).length
@@ -318,6 +329,11 @@ export const rosterFeature: Feature = {
       if (report.action !== 'creation.commit') return
       const drafts = originRosterDrafts(k, state)
       return drafts.length > 0 ? drafts : undefined
+    })
+    // 開場白（掛點 narrate.opening；0cw，dev/adr/0095）：開局合成的報告裡進了名冊的人（出身帶來的夥伴）列進 people。只讀
+    k.hooks.on('narrate.opening', OWNER, ({ reports }) => {
+      const ids = joinedIn(reports)
+      return ids.length > 0 ? { people: ids } : undefined
     })
 
     // ---- 招募：成功進名冊，差一點的「再想想」 ----

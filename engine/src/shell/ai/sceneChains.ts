@@ -22,7 +22,7 @@ import type { ResolvedEffects } from '../../core/rules/effects'
 import { contentAllowed, meterOf } from '../../core'
 import type { Closing, Goal, Nature, SceneEnv, SceneInput, SceneRaw, SceneSetup, TalkEnv } from '../../features/scene'
 import {
-  NOTE_LEN, knownPositions, knownSkills, sceneAct, sceneDefOf, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip, startProblems, tendencyTagIds,
+  NOTE_LEN, knownSkills, sceneAct, sceneDefOf, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip, startProblems, switchablePositions, tendencyTagIds,
 } from '../../features/scene'
 import { narrateInputOf } from '../narrated'
 import { callsFor } from './people'
@@ -353,9 +353,10 @@ function turnInputOf(ctx: ChainCtx, index: number): TurnInput {
     actor: {
       id: who, name: actor.name, ...callsFor(ctx.state, who), ap: p.s.seats.find((x) => x.id === who)?.ap ?? 0,
       tags: tendencyTagIds(actor).filter((t) => contentAllowed(ctx.state.rules, t)).map((t) => (ctx.k.content.get('tendency_tag', t)?.name as string | undefined) ?? t),
-      // 這個人會的技能與體位：內容篩選關掉的本來就不在 knownSkills、knownPositions 裡
+      // 這個人會的技能與可以換的體位：內容篩選關掉的本來就不在 knownSkills、switchablePositions 裡
       skills: knownSkills(ctx.k, ctx.state, who).map((id) => ({ id, name: sceneDefOf(ctx.k, 'skill', id)?.name ?? id })),
-      positions: p.solo ? [] : knownPositions(ctx.k, ctx.state, who, p.activeIds().length).map((x) => ({ id: x.id, name: x.name })),
+      // 體位只在玩家主動換時看會不會（使用者 2026-12-10，0cp；0dh）：NPC 是這個人數的全部，不是他學過的
+      positions: p.solo ? [] : switchablePositions(ctx.k, ctx.state, who, p.activeIds().length, p.isPc(who)).map((x) => ({ id: x.id, name: x.name })),
     },
     scene: briefOf(p), legal: legalMoves(p, who), recent: recentOf(ctx.state, scene), max_moves: 12, earlier: earlierLines(ctx.state, scene, plan, index),
   }

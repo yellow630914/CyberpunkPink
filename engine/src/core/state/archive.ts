@@ -67,6 +67,7 @@ function entryProblems(e: unknown): string | null {
   if (typeof e.summary !== 'string') return 'summary 要是文字'
   for (const k of ['action', 'input', 'chain', 'text'] as const) if (e[k] !== undefined && typeof e[k] !== 'string') return `${k} 要是文字`
   if (e.unchecked !== undefined && !(Array.isArray(e.unchecked) && e.unchecked.every((x) => typeof x === 'string'))) return 'unchecked 要是文字的陣列'
+  if (e.covers !== undefined && !(Array.isArray(e.covers) && e.covers.every((x) => typeof x === 'string'))) return 'covers 要是報告 id 的陣列'
   if (e.thinking !== undefined && !(isRecord(e.thinking) && Object.entries(e.thinking).every(([k, x]) => (k === 'judge' || k === 'text') && typeof x === 'string'))) return 'thinking 只能有 judge、text 兩個字串'
   if (e.usage !== undefined && readTally(e.usage) === null) return 'usage 的四種用量要是 0 以上的整數'
   if (e.adult !== undefined && e.adult !== true) return 'adult 只能是 true'
@@ -95,7 +96,7 @@ export function archiveEntryOf(r: Report): LogArchiveEntry {
     summary: typeof r.outcome?.summary === 'string' ? r.outcome.summary : '',
     ...(typeof r.input === 'string' && r.input !== '' ? { input: r.input } : {}),
     ...(typeof r.chain === 'string' && r.chain !== '' ? { chain: r.chain } : {}),
-    ...(text !== undefined ? { text, ...(n?.unchecked?.length ? { unchecked: [...n.unchecked] } : {}) } : {}),
+    ...(text !== undefined ? { text, ...(n?.unchecked?.length ? { unchecked: [...n.unchecked] } : {}), ...(n?.covers?.reports.length ? { covers: [...n.covers.reports] } : {}) } : {}),
     ...(thinking ? { thinking } : {}),
     ...(usage && !tokensEmpty(usage) ? { usage } : {}),
     ...(r.adult === true ? { adult: true as const } : {}),

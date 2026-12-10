@@ -176,10 +176,19 @@ function at30(more: Rec = {}): G {
   expect(openEventOf(g.state)?.event).toBe('ev_t30')
   return g
 }
+/**
+ * 起跳就過了 30 的一趟，開場的那一份（netrun.pressure 帶 trace 30、60）就跨過門檻：0cu 起開出來的報告的觸發點也進導演，ev_t30 在開場就開。
+ * 選「趕在牠到之前過閘門」關掉（沒有動到敵對值；只有一層時什麼都不做，有下一層時往下一層）。
+ */
+function passStart(g: G): void {
+  if (openEventOf(g.state)?.event === 'ev_t30') pick(g, 'rush')
+  expect(openEventOf(g.state)).toBeNull()
+}
 /** 開一趟、追蹤度 85 → 95：ev_t90 的視窗開著（只跨過 90）。 */
 function at90(more: Rec = {}): G {
   const g = setup()
   open(g, { trace: 85, ...more })
+  passStart(g)
   setTrace(g, 95)
   expect(openEventOf(g.state)?.event).toBe('ev_t90')
   return g
@@ -225,6 +234,7 @@ describe('第 2 項：事件指「這個子網屬於哪家企業」（$faction�
   it('不擋的通知：效果當場結算時一樣換代號', () => {
     const g = setup()
     open(g, { faction: 'f_a', trace: 50 })
+    passStart(g)
     setTrace(g, 65)
     expect(host(g)).toEqual([{ key: 'f_a', amount: 1 }])
   })
