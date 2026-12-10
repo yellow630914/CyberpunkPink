@@ -4458,3 +4458,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2983 | 建角完成後，家的房租若是 `pay: either` 且起始只有現金，第一個週一的結算付得出來（正式包七個出身都是；只收帳戶的家例外，預覽必須帶辦法）。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
 | 2984 | `BillPreview.stopsAt` 不是 null 時，`hints` 至少有一句；`stopsAt` 是 null 時 `hints` 是空的。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
 | 2985 | 正式世界至少有一間 `shop.launder` 指向的據點，使 `launderRows` 的 `places` 不是空的（沒有的話玩家永遠洗不了錢）。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
+| 2986 | 生命軌跡帶來的人（家人、朋友、仇人、舊情人）的名字來自出身開局住處那一區（或所屬勢力）的名字池，不是「街坊」「行者」「職員」加編號的佔位名；同一批不重複。 | 測試 session 瀏覽器 F7 | engine/tests/features/0fa-lifepath-names.test.ts |
