@@ -20,13 +20,14 @@
 // mod 'decay' 沒寫 layer: 'meat' 的算問題（不然內海的戰鬥會算兩次、探索回合又算不到）。
 //
 // 繞圈：if 的條件可能又去讀衍生數值而回到這裡。同一個人正在算的時候再進來，只回傳「不帶 if 的那幾筆」（來源的函式照樣再問一次）；
-// 再繞第二圈（來源的函式自己又讀衍生數值）就什麼都不回。不快取（例外：呼叫的人用 reuse 包起來的那一段，見 reuse；0cc）。
+// 再繞第二圈（來源的函式自己又讀衍生數值）就什麼都不回。不快取（例外：呼叫的人用 reuse／reuseAll 包起來的那一段，見 reuse；0cc、0dj）。
 
 import type { ActorId, AttrId, GameState, RollPart } from '../types'
 import { ATTR_IDS } from '../types'
 import type { ContentRegistry } from '../content/registry'
 import type { Probe } from '../state/probe'
 import type { StateKernel } from '../state/kernel'
+import { deepEqual } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import type { TrackId } from '../state/coreChanges'
 import { TRACKS } from '../state/coreChanges'
@@ -146,14 +147,19 @@ function perAmount(per: PassivePer, state: GameState, actor: ActorId, tracks?: P
   return Number.isFinite(n) ? n : 0
 }
 
-/** reuse 的一層（0cc）：這一份狀態、這個人、開這一層時每個人的計算深度，與在那個深度第一次 of() 的結果。 */
+/**
+ * reuse 的一層（0cc；0dj 加 reuseAll 與 isolate）：這一份狀態、這個人（reuseAll 是 null：這份狀態的每一個人）、開這一層時每個人的計算深度，
+ * 與每個人在那個深度第一次 of() 的結果。state 是 null 的是隔離層（isolate）：往外找到它就停，外面開的層在裡面都不用。
+ */
 interface ReuseFrame {
-  state: GameState
-  actor: ActorId
+  state: GameState | null
+  actor: ActorId | null
   /** 開這一層時的深度表（depthKey）：只有深度表和它一樣的 of() 會用、會記 */
   key: string
-  /** 那個深度第一次 of() 的結果；還沒問過是 null */
-  entries: PassiveEntry[] | null
+  /** 開這一層時深度表有幾個人（先比這個，不一樣就不必組 depthKey 的字串） */
+  size: number
+  /** 每個人在那個深度第一次 of() 的結果；還沒問過的人不在裡面 */
+  entries: Map<ActorId, PassiveEntry[]>
 }
 
 export class PassiveRegistry {
@@ -164,7 +170,8 @@ export class PassiveRegistry {
   /** reuse 開著的那幾層（最裡面的在最後） */
   private reuses: ReuseFrame[] = []
 
-  constructor(private probe: Probe, private stats: StatRegistry, private conditions: ConditionRegistry, private time: Pick<StateKernel, 'timeRules'>) {}
+  /** time：核心的狀態層（timeRules；strict 是嚴格模式，reuse 的命中照樣重算一次比對） */
+  constructor(private probe: Probe, private stats: StatRegistry, private conditions: ConditionRegistry, private time: Pick<StateKernel, 'timeRules'> & Partial<Pick<StateKernel, 'strict'>>) {}
 
   /**
    * 登記一個來源：fn(state, actor) 回傳這個人現在身上屬於 source 的每一筆。同一個 source 可以由不同的 owner 各登記一個。
@@ -201,11 +208,18 @@ export class PassiveRegistry {
     if (depth >= 2) return []
     // reuse 裡同一份狀態、同一個人、深度表和開那一層時一樣：第一次照算並記下，之後回記下的（陣列是新的，元素共用；0cc）
     const frame = tracks === undefined && this.reuses.length > 0 ? this.frameOf(state, actor) : undefined
-    const hit = frame !== undefined && frame.key === this.depthKey()
-    if (hit && frame.entries) return [...frame.entries]
+    const hit = frame !== undefined && frame.size === this.depth.size && frame.key === this.depthKey()
+    const kept = hit ? frame.entries.get(actor) : undefined
+    if (kept) {
+      // 嚴格模式：照樣重算一次比對，對不上就丟錯（抓「包起來的那一段裡狀態被改了、或情況不一樣」；0dj）
+      if (this.time.strict && !deepEqual(kept, this.build(state, actor, depth, tracks))) {
+        throw new Error(`k.passives.reuse 記下的 ${actor} 的被動效果和重算的不一樣：包起來的那一段裡狀態被改了，或同樣的深度下情況不一樣（模組層級的守門要用 isolate 隔開）`)
+      }
+      return [...kept]
+    }
     const out = this.compute(state, actor, depth, tracks)
     if (!hit) return out
-    frame.entries = out
+    frame.entries.set(actor, out)
     return [...out]
   }
 
@@ -219,7 +233,32 @@ export class PassiveRegistry {
    * 不會換（它們都在 try／finally 裡開關，回到 fn 這一層時都和進來時一樣）。結果和不用 reuse 完全一樣（tests/features/0cc-move-lag-3）。
    */
   reuse<T>(state: GameState, actor: ActorId, fn: () => T): T {
-    this.reuses.push({ state, actor, key: this.depthKey(), entries: null })
+    return this.within({ state, actor, key: this.depthKey(), size: this.depth.size, entries: new Map() }, fn)
+  }
+
+  /**
+   * 和 reuse 一樣，但這一份狀態的**每一個人**都算（0dj）：畫面每步都問的唯讀視圖（媒體視圖 mediaView、畫面的小隊列）一次問同一批人好幾個衍生數值，
+   * 每一個數值都要從頭算一遍那個人的被動效果；包起來之後，同一個人在開這一層時的深度（通常是「沒有人正在算」）只算一次。
+   * 條件和 reuse 一樣，由呼叫的人保證：fn 只讀不改狀態（視圖、查詢）；模組層級的守門在 fn 這一層開著的那段時間要和進來時一樣——
+   * 核心與功能裡會在「沒有人正在算被動效果」時開關、又會讓被動效果的來源讀到不一樣的守門，都要用 isolate 把那一段隔開
+   * （核心 facility.ts 的 facilityUsesHere 已經隔開；gear 的 computing 只在被動效果的計算裡開，深度表一定不一樣；清單見 tests/features/0dj-step-queries）。
+   * 嚴格模式下每一次命中都重算比對（見 of）。結果和不包完全一樣。
+   */
+  reuseAll<T>(state: GameState, fn: () => T): T {
+    return this.within({ state, actor: null, key: this.depthKey(), size: this.depth.size, entries: new Map() }, fn)
+  }
+
+  /**
+   * fn 執行的期間，外面開的 reuse／reuseAll 都不用（0dj）：會在「沒有人正在算被動效果」時開關模組層級守門的地方用（例：facilityUsesHere 的 depth），
+   * 守門開著時算出來的被動效果不會頂替、也不會被外面記下的頂替。fn 裡面自己再開的 reuse 照常。
+   */
+  isolate<T>(fn: () => T): T {
+    if (this.reuses.length === 0) return fn()
+    return this.within({ state: null, actor: null, key: '', size: 0, entries: new Map() }, fn)
+  }
+
+  private within<T>(frame: ReuseFrame, fn: () => T): T {
+    this.reuses.push(frame)
     try {
       return fn()
     } finally {
@@ -227,10 +266,12 @@ export class PassiveRegistry {
     }
   }
 
-  private frameOf(state: GameState, actor: ActorId): ReuseFrame | undefined {
+  /** 最裡面那一層對得上這份狀態與這個人的（reuseAll 的層對得上每一個人）；先碰到隔離層就是沒有。 */
+  private frameOf(state: GameState, actor: ActorId): (ReuseFrame & { state: GameState }) | undefined {
     for (let i = this.reuses.length - 1; i >= 0; i--) {
       const f = this.reuses[i]!
-      if (f.state === state && f.actor === actor) return f
+      if (f.state === null) return undefined
+      if (f.state === state && (f.actor === null || f.actor === actor)) return f as ReuseFrame & { state: GameState }
     }
     return undefined
   }
@@ -241,6 +282,11 @@ export class PassiveRegistry {
   }
 
   private compute(state: GameState, actor: ActorId, depth: number, tracks?: PassiveTracks): PassiveEntry[] {
+    return this.build(state, actor, depth, tracks)
+  }
+
+  /** compute 的本體；嚴格模式比對 reuse 的命中時直接叫它（不算進 compute 的次數：tests/features/0cc-move-lag-3 數的是真的少算了幾次）。 */
+  private build(state: GameState, actor: ActorId, depth: number, tracks?: PassiveTracks): PassiveEntry[] {
     this.depth.set(actor, depth + 1)
     try {
       const out: PassiveEntry[] = []

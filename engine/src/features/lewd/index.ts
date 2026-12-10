@@ -28,13 +28,13 @@ import type { Axis, BridgeParam, TagEntry, TagState } from './model'
 export const FAME_GAIN_STAT = 'fame_gain_pct'
 export const FAME_GAIN_MAX = 300
 import {
-  AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, baseBridge, bridgeOf, hasCondition, isAxis, isParam, lewdRules,
+  AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, baseBridge, bridgeOf, bridgePowerOf, hasCondition, isAxis, isParam, lewdRules,
   paramStatId, readBridge, ruleProblems, stepTendency, tagProblems, tagStateOf, tendencyOf,
 } from './model'
 
 export {
   AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, DEFAULT_LEWD_RULES, INFILTRATE_TAG, MASKED, PARAM_NAME, RULE_KIND, TAG_KIND, TAG_STATES,
-  baseBridge, bridgeOf, bridgeParamEffect, emptyTendency, hasCondition, hasTag, lewdRules, paramStatId, powerOf, readBridge, stepTendency, stepTendencyFree, tagStateOf, tendencyOf,
+  baseBridge, bridgeOf, bridgeParamEffect, bridgePowerOf, emptyTendency, hasCondition, hasTag, lewdRules, paramStatId, powerOf, readBridge, stepTendency, stepTendencyFree, tagStateOf, tendencyOf,
 } from './model'
 export type { Axis, BridgeParam, BridgeParamView, BridgeRecord, BridgeView, LewdRules, TagEntry, TagState, TendencyRecord, TendencyStep } from './model'
 
@@ -69,9 +69,10 @@ export const lewdFeature: Feature = {
       })
     }
     // 耐受每 40 點承受層數 +1（CORE_RULES 4.2 節）；機制用效力（超過 100 的部分遞減）。感載上限那一半角色的功能已經算了
+    // 只算耐受這一項（bridgePowerOf；0dj）：數字和 bridgeOf(...).tolerance.power 一樣，不必把四項的衍生數值都算一遍
     k.stats.addStatProvider('afterglow_cap', OWNER, (state, actor) => {
-      const v = bridgeOf(k, state, actor)
-      const layers = v ? Math.floor(v.tolerance.power / lewdRules(k).tolerance_per_layer) : 0
+      const power = bridgePowerOf(k, state, actor, 'tolerance')
+      const layers = power !== null ? Math.floor(power / lewdRules(k).tolerance_per_layer) : 0
       return layers > 0 ? [{ label: '耐受', value: layers, source: 'bridge' }] : []
     })
 

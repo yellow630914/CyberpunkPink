@@ -3,7 +3,7 @@
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
 import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { gridHere, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import { battleEntrants, gridHere, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -21,7 +21,6 @@ export type ActionKind = (typeof ACTION_KINDS)[number]
 
 /** 動作要的玩法沒有裝時給玩家看的原因。 */
 export const NO_PLAY = '這一步要的玩法沒有裝。'
-/** 內海戰鬥的任務點：netcombat 沒有「由活動單獨開一場」的入口（M6-quest-run 回報），先灰掉。 */
 
 export interface CompiledOption {
   raw: Raw
@@ -192,10 +191,21 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
   return true
 }
 
-/** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有）；其餘一定有。沒問題是 null。 */
-export function playBlock(k: Kernel, kind: string | null): string | null {
+/** 戰鬥的任務點開的是哪一個戰場（combat 現實、netfight 內海）；不是戰鬥是 null。 */
+export const fightMode = (kind: string | null): 'meat' | 'net' | null => (kind === 'combat' ? 'meat' : kind === 'netfight' ? 'net' : null)
+
+/**
+ * 這個動作現在做不做得了（玩法與人）：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有），
+ * 但隊上要有人進得了內海（核心的 battleEntrants：有橋、有甲板；0dk，dev/adr/0097，CYBERSPACE 2.3 節）——一個都進不去時原因是每個人那一句接起來。
+ * 其餘一定做得了。沒問題是 null。「這裡」的灰掉、視窗的 locked、actNode 都讀它。
+ */
+export function playBlock(k: Kernel, state: GameState, kind: string | null): string | null {
   if (kind === 'opinion' || kind === 'commission') {
     if (!k.activity.get(kind)) return NO_PLAY
+  }
+  if (kind === 'netfight') {
+    const e = battleEntrants(k, state, state.party, 'net')
+    if (e.in.length === 0 && e.out.length > 0) return e.out.map((x) => x.why).join('')
   }
   return null
 }

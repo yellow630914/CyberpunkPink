@@ -4351,3 +4351,31 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 ## 0dg（待修 U 剩下的幾項；dev/work/0dg-u-leftovers.md；不變式 2905）
 
 | 2905 | **名字尾巴的等級記號，旁邊已有等級徽章或等級字的畫面都不重複** | 待修 U | ui/tests/fix/0dg-u-leftovers.test.ts |
+
+## 0dk（內海戰鬥沒有甲板的人進不去、安靜回合不寫；dev/work/0dk-net-battle-no-deck.md；dev/adr/0097；不變式 2906～2907）
+
+| 2906 | **任務點的 netfight 只帶上得了內海的人**（`battleEntrants(…, 'net').in`：沒有橋、甲板等級不大於 0 的留在外面，開戰那一拍寫明）；一個都進不去時這一步灰掉、不開戰、狀態不變；`combat` 照舊整隊 | 測試 session N1；CYBERSPACE 2.3 | tests/features/0dk-net-battle-no-deck.test.ts |
+| 2907 | **戰鬥每回合的一小段，連著超過 2 個回合沒有進展就不寫、不叫 AI**（`ROUND_PROSE_QUIET_MAX`、`QUIET_BEAT_TAGS`）；有進展的回合照寫 | 測試 session N1；AI_TASKS 3.9 | tests/features/0dk-net-battle-no-deck.test.ts |
+
+## 0dj（走一步剩下的查詢；dev/work/0dj-step-queries.md；dev/adr/0096；不變式 2908～2911）
+
+| 2908 | **`k.passives.reuse`／`reuseAll` 包起來的那一段，結果和不包完全一樣**；嚴格模式每次命中都重算比對；會讓來源讀到不同模組層級守門的一段用 `isolate` 隔開；模組層級的可變狀態都列在 0dj 的清單裡 | 0cc；0dj | tests/features/0dj-step-queries.test.ts |
+| 2909 | **規則表（mech、curtain、away、media）照內容那一筆的物件身分快取，回傳凍結的唯讀物件**；內建預設與內容那一筆不被凍結（0bh 那一條擴大） | 0bh；0dj | tests/features/0dj-step-queries.test.ts |
+| 2910 | **畫面包 `reuseAll` 的查詢（小隊列），結果和不包完全一樣** | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
+| 2911 | **棋子的位置用 transform 平移，停下來的位置和以前的 left／top 相同**；減少動態時不動畫 | 0dj | ui/tests/fix/0dj-step-queries.test.ts |
+
+## 0di（感官擂台報不了名；dev/work/0di-arena-facility-type.md；不變式 2912）
+
+| 2912 | **正式包的設施種類 `arena` 帶 `arena` 欄位**，值來自 SITES 16.3，不在轉換器裡寫死；蓋掉規則包那一筆時不會掉欄位 | 0cs-5；SITES 16.3 | tools/import/tests/test_0di.py |
+
+## 0da（`cp_shiori` 4a 與 `bq_rin_1`；dev/work/0da-shiori-rin.md；不變式 2913）
+
+| 2913 | **任務選項的交涉 DC 加減，同時成立時照原文加總**，轉成 `check.dc_if`（預先算好每一種組合）；頓號連接的旗標分支是「或」（`flags_any`） | 使用者 2026-12-10 | tools/import/tests/test_0da.py、tests/features/0by-quest-text-if.test.ts |
+
+## 0db（地圖與內容小尾巴；dev/work/0db-map-tails.md；不變式 2914）
+
+| 2914 | **委託圖補回被拿掉的掩體、櫻町底下的入口接成出口、世界書秘密沒有設計依據的旗標就維持關閉**（不拿近似旗標硬接） | 待修 6、7、8、15；使用者 2026-12-10 | tools/import/tests/test_0db.py |
+
+## 0dl（開場白的介面；dev/work/0dl-opening-ui.md；不變式 2915）
+
+| 2915 | **紀錄裡被開場白併進去的那幾則（`coveredBy` 有值）不另列，也不佔分頁名額**；它們的摘要接在錨的摘要後面；錨沒有正文時照舊一則一則；封存紀錄的 `covers` 同理 | 0cw 第六節 | ui/tests/fix/0dl-opening-ui.test.ts |

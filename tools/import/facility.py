@@ -7,6 +7,7 @@
 - name：粗體的設施名（括號裡的店名不進 name）。
 - functions：「功能」欄的詞照 dict/facility.json 的 functions 對到 DATA 12 的代碼（買 buy、賣 sell、打工 work、休息 rest、治療 heal、
   改造 modify、學 train、情報 info、委託 job_board、交通 travel、潛入內海 dive）；沒有代碼的詞（修護甲、代工、娛樂、戰鬥、下注……）不轉，逐一列進 unresolved。
+- `arena`（0di）：功能欄寫了「`arena: { grades: [1, 2, 3] }`」的那一種多一個 `arena` 欄位（感官擂台；規則包 facility_types.json 的 arena 也是這個值）。
 - 不轉：出現在哪些區（`districts`）、`shop`、`jobs`、`train` 課程（SITES 16 是文字敘述；引擎暫定資料同樣沒轉）。
   營業時段（`hours`）、小地圖（`map`）、顧店的稱呼（`staff`）改由 facility_rooms.py 讀 SITES 16.6、17.5 節的表寫（0r-5）。
   這幾欄一次記一行 unresolved（field-skipped），不逐筆列。
@@ -31,6 +32,7 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/world/SITES.md'
 TOOL = 'tools/import/facility.py'
 BATCH = 3
+ARENA_RE = re.compile(r'`arena:\s*\{\s*grades:\s*\[([0-9,\s]+)\]\s*\}`')
 
 
 def load_dict() -> dict:
@@ -104,6 +106,9 @@ def convert(doc_path: str | None = None) -> dict:
                 unresolved.append({'kind': 'facility_type', 'id': fid, 'class': 'dict-miss', 'hold': False, 'line': r.line, 'text': w,
                                    'reason': '功能欄的詞沒有 functions 代碼，這個詞不轉'})
             e = {'id': fid, 'name': name, 'functions': codes}
+            am = ARENA_RE.search(r.by['功能'])   # 0di：功能欄的「`arena: { grades: [1, 2, 3] }`」→ 欄位 arena（感官擂台報名要讀）
+            if am:
+                e['arena'] = {'grades': [int(x) for x in re.findall(r'\d+', am.group(1))]}
             entries.append(e)
             src[fid] = {'doc': DOC, 'section': f'16. 設施總表 / {sub} / {name}', 'line': r.line}
     unresolved.append({'kind': 'facility_type', 'id': '*', 'class': 'field-skipped', 'hold': False, 'line': sec.line,

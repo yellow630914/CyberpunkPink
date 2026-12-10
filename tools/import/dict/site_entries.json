@@ -169,7 +169,7 @@
     "doc": "LAYOUTS",
     "line": 1676
    },
-   "note": "「地下層的閘門」沒有 F；取月台市的 F8「舊泵站的閘門」（近似；IMP-55 之前取 F7「入口（四十二番街，地鐵的廢支線）」，F7 改成出口後移到新增的 F8）"
+   "note": "「地下層的閘門」取月台市的 F8「舊泵站的閘門」（0db 定名：SITES 第 3 節井的「下」層寫「舊泵站：水、管線、一道通往地下層的閘門」，F8 就是那一道閘門；IMP-55 之前取 F7「入口（四十二番街，地鐵的廢支線）」，F7 改成出口後移到新增的 F8）"
   },
   "st_forge/f1/E1": {
    "from": {
@@ -228,7 +228,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3161
+    "line": 3164
    }
   },
   "st_hizakura_hq/f1/E2": {
@@ -243,7 +243,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3162
+    "line": 3165
    },
    "note": "服務口沒有 F；取「緋櫻映畫本社的正門」（近似）"
   },
@@ -258,7 +258,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3163
+    "line": 3166
    }
   },
   "st_hizakura_hq/f5/E1": {
@@ -272,7 +272,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3301
+    "line": 3304
    },
    "note": "「冠冕區或櫻町有停機坪的設施」沒有對應的 F；取「緋櫻映畫本社的正門」（近似）"
   },
@@ -283,7 +283,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3348
+    "line": 3351
    }
   },
   "st_service_annex/f1/E2": {
@@ -297,7 +297,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3349
+    "line": 3352
    }
   },
   "st_service_annex/f3/E1": {
@@ -311,7 +311,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3415
+    "line": 3418
    }
   },
   "st_hizakura_tower/f1/E1": {
@@ -325,7 +325,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3488
+    "line": 3491
    }
   },
   "st_hizakura_tower/f1/E2": {
@@ -339,7 +339,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3489
+    "line": 3492
    }
   },
   "st_hizakura_tower/f2/E1": {
@@ -353,7 +353,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3527
+    "line": 3530
    },
    "note": "服務層的貨梯沒有 F；取「維修井入口」以外沒有更近的設施，近似"
   },
@@ -364,7 +364,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3659
+    "line": 3662
    },
    "note": "空橋沒有 F；取「懸空花園」（近似）"
   },
@@ -375,7 +375,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3732
+    "line": 3735
    }
   },
   "st_night_core/g/E2": {
@@ -389,7 +389,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3733
+    "line": 3736
    }
   },
   "st_night_core/b1/E1": {
@@ -403,7 +403,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3767
+    "line": 3770
    }
   },
   "st_paradise/f1/E1": {
@@ -426,7 +426,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3882
+    "line": 3885
    },
    "note": "「伊甸園好感達門檻」的門檻值沒寫（LEWD_SYSTEM 6.2），favor 不寫 min"
   },
@@ -437,7 +437,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3883
+    "line": 3886
    },
    "note": "貨運通道沒有 F；取「樂園的會員入口」（近似）"
   },
@@ -461,7 +461,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 3971
+    "line": 3974
    }
   },
   "st_sanatorium/f1/E1": {
@@ -475,7 +475,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4561
+    "line": 4564
    }
   },
   "st_sanatorium/f1/E2": {
@@ -489,7 +489,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4562
+    "line": 4565
    },
    "note": "掛號費金額沒寫，只寫 wallet"
   },
@@ -504,7 +504,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4601
+    "line": 4604
    }
   },
   "st_sanatorium/b1/E1": {
@@ -518,7 +518,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4638
+    "line": 4641
    }
   },
   "st_platform/deck/E1": {
@@ -528,7 +528,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4747
+    "line": 4750
    }
   },
   "st_platform/deck/E2": {
@@ -541,7 +541,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4748
+    "line": 4751
    }
   },
   "st_platform/club/E1": {
@@ -555,7 +555,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4784
+    "line": 4787
    }
   },
   "st_refinery/gate/E1": {
@@ -569,7 +569,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4893
+    "line": 4896
    }
   },
   "st_refinery/ferm/E1": {
@@ -583,7 +583,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4927
+    "line": 4930
    }
   },
   "st_refinery/still/E1": {
@@ -597,7 +597,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 4961
+    "line": 4964
    }
   },
   "st_starbase/wall/E1": {
@@ -611,7 +611,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 5070
+    "line": 5073
    }
   },
   "st_starbase/wall/E2": {
@@ -625,7 +625,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 5071
+    "line": 5074
    }
   },
   "st_starbase/hangar/E1": {
@@ -640,7 +640,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 5108
+    "line": 5111
    },
    "note": "「勞軍團的打工階段」沒寫第幾階；`job_stage` 要 min 或 max，寫 min 1（做過這份工，近似）"
   },
@@ -655,7 +655,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 5109
+    "line": 5112
    }
   },
   "st_starbase/camp/E1": {
@@ -669,7 +669,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 5146
+    "line": 5149
    }
   },
   "st_datacenter/entry/E1": {
@@ -679,7 +679,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 6099
+    "line": 6102
    }
   },
   "st_datacenter/entry/E2": {
@@ -689,7 +689,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 6100
+    "line": 6103
    }
   },
   "st_cathedral/porch/E1": {
@@ -704,7 +704,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 6234
+    "line": 6237
    }
   },
   "st_cathedral/porch/E2": {
@@ -718,7 +718,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 6235
+    "line": 6238
    }
   },
   "st_cathedral/porch/E3": {
@@ -733,7 +733,7 @@
    },
    "src": {
     "doc": "LAYOUTS",
-    "line": 6236
+    "line": 6239
    }
   }
  }

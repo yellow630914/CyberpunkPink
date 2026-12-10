@@ -2769,15 +2769,18 @@ export const useEngine = defineStore('engine', () => {
 
   // ---- 主畫面的小隊與狀態列的敵對值：讀引擎的隊伍、生命值、感載與量表 ----
   const statOf = (id: string, stat: string, fallback: number): number => (game.k.stats.hasStat(stat) ? Math.max(1, game.k.stats.stat(game.state, id, stat)) : fallback)
-  /** 小隊（引擎的 state.party；生命值與感載上限是引擎的衍生數值 max_hp、load_cap）。主職是路數的名字（沒有路數的主角不寫） */
+  /**
+   * 小隊（引擎的 state.party；生命值與感載上限是引擎的衍生數值 max_hp、load_cap）。主職是路數的名字（沒有路數的主角不寫）
+   * 每個人問四個衍生數值，每一個都要從頭算那個人的被動效果：整段包在引擎的 k.passives.reuseAll 裡，同一份狀態、同一個人只算一次（0dj；結果一樣）
+   */
   const partyRows = byState((): PartyMember[] => {
     const s = game.state
-    return s.party.flatMap((id): PartyMember[] => {
+    return game.k.passives.reuseAll(s, () => s.party.flatMap((id): PartyMember[] => {
       const a = s.actors[id]
       if (!a) return []
       const main = (Array.isArray(a.ext.paths) ? a.ext.paths as Array<{ path: string; slot: string }> : []).find((p) => p.slot === 'main')
       return [{ id, name: a.name, role: main ? peopleLook.path(main.path) : '', sink: a.sink, hp: [a.hp, statOf(id, 'max_hp', Math.max(1, a.hp))], load: [a.load, statOf(id, 'load_cap', Math.max(1, a.load))], afterglow: a.afterglow, ...(game.k.stats.hasStat('afterglow_cap') ? { afterglowCap: game.k.stats.stat(game.state, id, 'afterglow_cap') } : {}), me: id === s.pc, ...(body.painBlind(id) ? { hpBlur: true } : {}) }]
-    })
+    }))
   })
   /** 敵對值清單（引擎的 hostilityView：floor 已是永久與有期限取較高，floor_days 是有期限的那一個剩幾天） */
   function hostilityRows(): HostilityRow[] {

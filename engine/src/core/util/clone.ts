@@ -92,6 +92,23 @@ export function structuredCopy<T>(v: T): T {
   return structuredClone(v)
 }
 
+/**
+ * 唯讀的共用複本（0dj）：structuredCopy 一份，再每一層都 Object.freeze。給「照內容那一筆的物件身分快取」的規則表讀取用（0bh 的作法）：
+ * 快取的那一份之後每次問都回同一個物件，所以它和內容那一筆、內建的預設不共用任何一層（凍結不會凍到它們），而且是唯讀的（改它會丟 TypeError）。
+ * 內容和 structuredCopy 的結果一樣（undefined 值的鍵、NaN、-0 都保留）；函式、symbol 照 structuredClone 丟錯（規則表是純資料）。
+ */
+export function frozenCopy<T>(v: T): T {
+  return deepFreeze(structuredCopy(v))
+}
+
+function deepFreeze<T>(v: T): T {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v)
+    for (const x of Object.values(v)) deepFreeze(x)
+  }
+  return v
+}
+
 function treeCopy(v: unknown, seen: Set<object>, depth: number): unknown {
   switch (typeof v) {
     case 'string':

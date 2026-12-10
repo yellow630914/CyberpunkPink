@@ -247,7 +247,7 @@ describe('2042 載入更早的紀錄：位置不跳、按鈕不算送行動', ()
   it('按鈕標 data-judge-free（判定鎖不灰掉它）、按下去加一頁', () => {
     const v = src('components/LogView.vue')
     expect(v.match(/class="btn sm older" data-judge-free data-log-older/g)).toHaveLength(2)
-    expect(v).toMatch(/shown\.value = shownAfterLoad\(props\.entries\.length, count\.value, settings\.s\.logMore\)/)
+    expect(v).toMatch(/shown\.value = shownAfterLoad\(listed\.value\.length, count\.value, settings\.s\.logMore\)/)
   })
   it('換局、讀檔回到最新一頁；換方向把最新那頭帶進畫面', () => {
     const v = src('components/LogView.vue')

@@ -16,3 +16,5 @@ export * from './tokens'
 export * from './targeting'
 // 機甲的拳頭（run.mountHull 沒給武器時換上的那一把；M6-core-hull）
 export { HULL_FIST_ID, hullFist } from './units'
+// 開打前，誰上得了這個戰場（內海要橋與甲板；0dk）
+export * from './entry'

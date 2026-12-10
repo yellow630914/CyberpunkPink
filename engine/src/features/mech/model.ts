@@ -3,7 +3,7 @@
 // 不 import 別的功能：unit.ext.mech_ready 只認格式（誰寫是 M6-mech-enemy、M6-mech-own）；unit.ext.mech 是這個功能自己的。
 
 import type { BattleKernel, BattleUnit, BattleView, BattleWeapon, ContentEntry, DamageType, SyncGear } from '../../core'
-import { DAMAGE_TYPES, HULL_FIST_ID, SYNC_GEARS, attrMod, isRecord, isSyncGear, syncBlocks, syncCapOf, syncGearIndex, syncRuleOf } from '../../core'
+import { DAMAGE_TYPES, HULL_FIST_ID, SYNC_GEARS, attrMod, frozenCopy, isRecord, isSyncGear, syncBlocks, syncCapOf, syncGearIndex, syncRuleOf } from '../../core'
 import type { GarageRules } from './garage_rules'
 import { DEFAULT_GARAGE_RULES, GARAGE_FIELDS, garageRuleProblems, readGarageRules } from './garage_rules'
 
@@ -154,11 +154,24 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 現在生效的規則：資料（mech_rule/default）有寫、而且格式沒壞的欄位蓋掉內建的預設。 */
+/** 照內容那一筆（mech_rule/default）的物件身分快取（0dj，照 0bh）；沒有那一筆時共用一份預設。 */
+const RULES_BY_ENTRY = new WeakMap<object, MechRules>()
+let RULES_DEFAULT: MechRules | undefined
+
+/**
+ * 現在生效的規則：資料（mech_rule/default）有寫、而且格式沒壞的欄位蓋掉內建的預設（整備與備援路線的那一半見 garage_rules.ts）。
+ * 同一份內容問到的是同一個物件，而且是唯讀的（凍結；0dj）：要改請自己複製。內容換了（讀檔、換包）就是另一筆、另算一份。
+ */
 export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
+  if (!e) return (RULES_DEFAULT ??= frozenCopy(buildMechRules(undefined)))
+  let r = RULES_BY_ENTRY.get(e)
+  if (!r) RULES_BY_ENTRY.set(e, (r = frozenCopy(buildMechRules(e))))
+  return r
+}
+
+function buildMechRules(e: (ContentEntry & Record<string, unknown>) | undefined): MechRules {
   const out: MechRules = { ...DEFAULT_MECH_RULES, ...readGarageRules(undefined), fist: { ...DEFAULT_MECH_RULES.fist }, part: { ...DEFAULT_MECH_RULES.part }, hatch_dc: [...DEFAULT_MECH_RULES.hatch_dc], advanced: [...DEFAULT_MECH_RULES.advanced], pilot: { ...DEFAULT_MECH_RULES.pilot } }
-  if (!k.content.hasKind(RULE_KIND)) return out
-  const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   if (!e) return out
   Object.assign(out, readGarageRules(e))
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))

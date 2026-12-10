@@ -99,8 +99,16 @@ function rowOf(k: Kernel, state: GameState, r: RecordEntry): RecordRow {
   }
 }
 
-/** 紀錄、素材庫、片的清單（畫面的「紀錄」與「素材」分頁用）。 */
+/**
+ * 紀錄、素材庫、片的清單（畫面的「紀錄」與「素材」分頁用）。
+ * 唯讀；整段包在 k.passives.reuseAll 裡（0dj）：鏡頭清單、機位、錄不錄、誰在錄各自問隊上每個人的錄影數值（rec_grade、arm_rec、drone_rec），
+ * 每一個數值都要從頭算那個人的被動效果；同一份狀態、同一個人只算一次。結果和不包一樣。
+ */
 export function mediaView(k: Kernel, state: GameState): MediaView {
+  return k.passives.reuseAll(state, () => buildMediaView(k, state))
+}
+
+function buildMediaView(k: Kernel, state: GameState): MediaView {
   const m = readMedia(state)
   const rules = mediaRules(k)
   const who = recorderOf(k, state)
