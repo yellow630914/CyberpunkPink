@@ -144,6 +144,17 @@ function setupOf(ctx: ChainCtx, gate: GateOutput): SceneSetup {
   }
 }
 
+/**
+ * 問了 scene_gate 而沒有進場景時，日誌留一行（0g4）：模型說不進就寫它的理由；說要進而開不起來（startProblems）寫原因。
+ * 只有 scene_gate 真的交了答案（那一步 done）才寫；AI 關著、走了退路的（沒有明寫的設定就不進）另有說法（退路那一行見 chain.ts 的 fallbackNotice），不在這裡。照原樣轉述，不改寫。
+ */
+export function stayOutNotice(gate: GateOutput | undefined, setup: SceneSetupResult): ClampNote | null {
+  if (!gate) return null
+  if (setup.blocked && setup.blocked.length > 0) return { path: 'chain.gate', from: 'enter', to: 'stay', notice: `這一次想進場景，但開不起來：${setup.blocked.join('；')}` }
+  const reason = (gate.reason ?? '').trim()
+  return { path: 'chain.gate', from: 'enter', to: 'stay', notice: reason ? `這一次沒有進場景：${reason}` : '這一次沒有進場景。' }
+}
+
 export function adultActionChain(): ChainDef {
   const free = freeActionChain()
   const emptyReward = (k: Kernel, state: GameState, pending: ActionPending, judgment: Judgment): ResolvedEffects =>
@@ -191,7 +202,11 @@ export function adultActionChain(): ChainDef {
     aiInput: (step, ctx) => (step.task === 'scene_gate' ? gateInputOf(ctx) : free.aiInput(step, asFree(ctx))),
     apply: (ctx) => {
       const setup = ctx.draft.setup as SceneSetupResult
-      if (!setup.enter) return free.apply(asFree(ctx))
+      if (!setup.enter) {
+        const d = free.apply(asFree(ctx))
+        const note = stayOutNotice(ctx.records.gate?.status === 'done' ? (ctx.draft.gate as GateOutput | undefined) : undefined, setup)
+        return note ? { ...d, clamps: [...(d.clamps ?? []), note] } : d
+      }
       // 進場景：這一次行動自己的結算（時間、判定的轉折）先套，場景由報告帶的 launch 在同一次提交裡開起來；報酬在場景結束的收尾段才算
       const pending = ctx.draft.roll as ActionPending
       const judged = ctx.draft.judge as JudgeOutput

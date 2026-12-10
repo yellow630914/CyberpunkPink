@@ -4467,3 +4467,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2992 | 判定的請求帶同一份穿著：`judge.json` 的 `person_desc` 的 `pc` 是 `wear`，判定與寫正文同一份；算回報沒有；提示詞 0.3.20。 | 測試 session 0ei 重驗 ✘5、✘11 | engine/tests/shell/0fz-naked-prose.test.ts |
 | 2993 | 只有知道的才寫沒穿：沒裝裝備功能、夥伴沒有裝備紀錄時沒有這一欄；沒穿的那一段字數先留，穿著整件整件地放在剩下的字裡；主角在網內沒有。 | 測試 session 0ei 重驗 ✘5、✘11 | engine/tests/shell/0fz-naked-prose.test.ts |
 | 2994 | 委託做完、網內的一趟（簾後館等）結算或落幕之後，人站回進去之前的那一格（`maps.at` 不是 null）；讀檔修復只在沒有活動、沒有戰鬥、不在格子地圖上、`location` 有街區時才把人搬回街區入口，正常的存檔存讀前後狀態相同。 | 測試 session 瀏覽器 K1 | engine/tests/features/0ft-load-stuck.test.ts |
+| 2995 | scene_gate 交了答案卻不進場景時（AI 說不進，或說進但開不起來），日誌有一行「這一次沒有進場景：」照原樣轉述 AI 的理由；AI 關著與走退路時不加這一行。 | 測試 session 瀏覽器 0ej/0ek-1 重驗 | engine/tests/features/0g4-adult-scene-path.test.ts |
