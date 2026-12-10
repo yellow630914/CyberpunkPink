@@ -7,8 +7,8 @@
 // - counterOf：給畫面「這間誰在顧、站得夠不夠近」。
 // 純函式：不改狀態。
 
-import type { ContentEntry, GameState, Kernel, GridSheetCtx, Presence } from '../../core'
-import { compareText, facilityStreetCtx, facilityUsesHere, farUseBlock, gridPeople, inFacilityRoom, isRecord, segmentDayOf, segmentOf, standCells } from '../../core'
+import type { ContentEntry, GameState, Kernel, GridSheetCtx, PeopleOpt, Presence } from '../../core'
+import { compareText, facilityStreetCtx, facilityUsesHere, farUseBlock, inFacilityRoom, isRecord, peopleIn, segmentDayOf, segmentOf, standCells } from '../../core'
 import { candidateCells } from './cells'
 import { OWNER, cityIds, npcOf, resolveHaunt, whereIs } from './model'
 import { streetRules, walkCell } from './street'
@@ -92,10 +92,11 @@ export function roomPeople(ctx: GridSheetCtx): Presence[] {
 /**
  * 這間店現在誰在顧、站得夠不夠近（給畫面；UI 3.16）。不在小地圖裡、或這一張圖上沒有顧店的人是 null。
  * 顧店的人是 gridPeople 裡 npcs 回答、ref 是 host 的那一位。唯讀。
+ * o.people：同一份狀態已經算好的 gridPeople（0cc；核心的 PeopleOpt），沒給就自己算；結果一樣。
  */
-export function counterOf(k: Kernel, state: GameState): Counter | null {
+export function counterOf(k: Kernel, state: GameState, o: PeopleOpt = {}): Counter | null {
   if (!inFacilityRoom(k, state)) return null
-  const p = gridPeople(k, state).find((x) => x.by === OWNER && x.ref === HOST_REF)
+  const p = peopleIn(k, state, o).find((x) => x.by === OWNER && x.ref === HOST_REF)
   if (!p) return null
   const kind = p.role === 'npc' ? 'npc' : p.role === 'fixture' ? 'fixture' : 'staff'
   return { host: { id: p.id, name: p.name, kind }, near: p.near, reason: p.near ? null : farUseBlock(p.name) }

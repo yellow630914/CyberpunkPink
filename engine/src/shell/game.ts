@@ -25,6 +25,7 @@ import type { GridDir } from '../core/grid/model'
 import type { GridFollowUp } from '../core/grid/registry'
 import type { OpenMapOpts } from '../core/grid/walk'
 import type { GridView } from '../core/grid/view'
+import type { PeopleOpt } from '../core/grid/people'
 import { GridBlocked, gridWalk, openMap } from '../core/grid/walk'
 import { gridView } from '../core/grid/view'
 import type { BattleOptions } from '../core/battle/step'
@@ -2160,9 +2161,9 @@ export class Game {
 
   // ---- 格子地圖（MIGRATION E 的 grid、specialMaps；dev/adr/0012） ----
 
-  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事、四個方向能不能走。不在格子地圖上是 null。 */
-  gridView(): GridView | null {
-    return gridView(this.k, this.state)
+  /** 現在這一張圖：看過的格子、站的位置、這一格能做的事、四個方向能不能走。不在格子地圖上是 null。o.people 見核心的 PeopleOpt（0cc）。 */
+  gridView(o: PeopleOpt = {}): GridView | null {
+    return gridView(this.k, this.state, o)
   }
 
   /** 開一份地圖的實例並站進去（留一步回退）。回傳實例的 id。 */
