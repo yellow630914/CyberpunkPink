@@ -59,7 +59,7 @@ const FREE_LINES = [
 ]
 
 /** 不點的東西：說明、靜音、錄影、選單（AI 來源設定在裡面）、直播、回退、匯出匯入、刪除、AI 設定 */
-const EXCLUDE = /^\?$|^擲骰$|世界編輯器|^生成$|立繪|說明|靜音|錄影|^選單$|直播|輿論戰|^回退$|匯出|匯入|選一個檔案|刪除|世界包|AI ?來源|來源|金鑰|工坊|設定|標題畫面|回標題|放棄這件委託|^放棄$|結束這一局|新局|開新局|建角/
+const EXCLUDE = /^投降$|^重新開始$|^脫離|^\?$|^擲骰$|世界編輯器|^生成$|立繪|說明|靜音|錄影|^選單$|直播|輿論戰|^回退$|匯出|匯入|選一個檔案|刪除|世界包|AI ?來源|來源|金鑰|工坊|設定|標題畫面|回標題|放棄這件委託|^放棄$|結束這一局|新局|開新局|建角/
 const CLOSE = /^(關閉|✕|×|返回|←.*返回|取消|現在不管|延後|再想想|先不要|算了|離開)$/
 const PROGRESS = /委託|任務|阿蓮|押金|帳|推進|前往|出發|接下來|接案|踩點|召集|副本|開始|繼續|下一步|進入|確定|好$|行動|攻擊|結算/
 /** 卡死時玩家會試的出路 */
@@ -134,6 +134,27 @@ export class BrowserPlayer {
   /** 玩家角度的觀察點（進出戰鬥、換畫面、進副本）：報告裡逐項人工看圖回答 */
   readonly checkpoints: Array<{ step: number; what: string; shot: string }> = []
   private partyTried = 0
+  private ringNoTarget = 0
+  private waitTurn = false
+
+  /**
+   * 戰鬥畫面照玩家的打法：結算／回去／戰利品「離開」→ 選項（攻擊要選的東西）→ 點亮起來的敵人（目標）→ 圓環內圈（攻擊）挑一個 → 都沒有就結束回合。
+   * 不是你的回合回傳 null（等）。
+   */
+  private async combatPick(cs: Clickable[]): Promise<Clickable | null> {
+    const ok = (c: Clickable) => c.hit && !c.blocked
+    const d = (k: string, f?: (c: Clickable) => boolean) => cs.find((c) => ok(c) && c.data[k] !== undefined && (!f || f(c))) ?? null
+    const end = d('settle') ?? d('back') ?? d('spoils-leave') ?? d('defeat-accept') ?? d('defeat-option') ?? d('defeat-final'); if (end) return end
+    const phase = await this.p.locator('[data-phase]').first().getAttribute('data-phase').catch(() => null)
+    if (phase !== 'player') { this.waitTurn = phase === 'enemy'; return null }
+    const pick = d('pick-option', (c) => !/\bpri\b/.test(c.cls)); if (pick) return pick
+    const foe = cs.filter((c) => ok(c) && c.data.unit !== undefined && c.data.side === 'foe')
+    if (foe.length) { this.ringNoTarget = 0; return foe[Math.floor(this.rand() * foe.length)] }
+    const atk = cs.filter((c) => ok(c) && c.data.a !== undefined && c.data.a !== 'skill' && /r-atk/.test(c.cls))
+    if (atk.length && this.ringNoTarget < 2) { this.ringNoTarget++; return atk[Math.floor(this.rand() * atk.length)] }
+    this.ringNoTarget = 0
+    return d('action', (c) => /\bpri\b/.test(c.cls))
+  }
 
   /**
    * 委託頁（全頁）照玩家的順序走：結算「知道了」→ 接案（選卡、選付法、接案）→ 踩點一次 → 召集（加一位隊友、出發）
@@ -432,12 +453,14 @@ export class BrowserPlayer {
         // 有目的地（從灰掉原因讀到的「要先走到 X」）：畫面上有往 X 的出口／選項就直接走過去
         const toGoal = this.goal && onMain && this.rand() < 0.85 ? cs.find((c) => c.hit && !c.blocked && ['svc', 'here', 'cell', 'other'].includes(c.area) && `${c.text}${c.aria}`.includes(this.goal!) && !EXCLUDE.test(c.text)) ?? null : null
         const onCommission = s0.url.startsWith('#/commission') && !s0.overlay && this.n >= this.avoidCommission
-        clicked = toGoal ?? (onCommission && this.rand() < 0.9 ? await this.commissionPick(cs) : null)
-        if (!clicked) clicked = this.choose(s0, cs)
-        if (!clicked) {
+        const inCombat = s0.url.startsWith('#/combat') && !s0.overlay
+        clicked = toGoal ?? (inCombat ? await this.combatPick(cs) : null) ?? (onCommission && this.rand() < 0.9 ? await this.commissionPick(cs) : null)
+        if (!clicked && inCombat && this.waitTurn) { this.waitTurn = false; action = '等對方的回合' ; await p.waitForTimeout(2500) }
+        else if (!clicked) clicked = this.choose(s0, cs)
+        if (!clicked && !action) {
           action = '畫面上沒有能點的東西，按 Esc'
           await p.keyboard.press('Escape')
-        } else {
+        } else if (clicked) {
           action = `[${clicked.area}] 「${this.label(clicked)}」`
           const err = await this.click(clicked)
           if (err) action += `（點不到：${err}）`

@@ -224,9 +224,10 @@ export async function listClickables(p: Page): Promise<Clickable[]> {
       else if (cls.includes('stage')) area = 'stage'
       else if (cls.includes('svc')) area = 'svc'
       else if (el.closest('.bt-acts, .battle, [data-battle], .bt')) area = 'combat'
-      const disabled = el.getAttribute('aria-disabled') === 'true' || (el as HTMLButtonElement).disabled || cls.includes('is-unavailable')
+      const disabled = el.getAttribute('aria-disabled') === 'true' || (el as HTMLButtonElement).disabled || cls.includes('is-unavailable') || /(^|\s)dis(\s|$)/.test(cls)
       const data: Record<string, string> = {}
       for (const a of Array.from(el.attributes)) if (a.name.startsWith('data-') && !a.name.startsWith('data-v-') && a.name !== 'data-bp') data[a.name.slice(5)] = a.value.slice(0, 60)
+      if (el.hasAttribute('data-unit')) { const cell = (el.closest('[data-cell]') as HTMLElement | null)?.dataset.cell ?? ''; data.side = cell.startsWith('foe') ? 'foe' : cell.startsWith('ally') ? 'ally' : '' }
       let text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)
       if (isCell) {
         if (el.querySelector('.qm')) data.quest = el.querySelector('.qm')!.getAttribute('data-quest-icon') ?? '1'
