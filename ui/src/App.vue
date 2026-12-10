@@ -22,6 +22,7 @@ import { installJudgeLock } from './lib/judgeLock'
 const route = useRoute()
 const g = useGame()
 const eng = useEngine()
+useSaves() // 建立一次：之後每走一步自動寫「最近一局」，離開頁面前也寫（0f7）
 const audio = useAudio() // 聲音的播放層（建立一次；M7-audio-player）
 const settings = useSettings()
 const ui = useUi()

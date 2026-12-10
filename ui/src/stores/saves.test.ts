@@ -168,3 +168,112 @@ describe('讀檔', () => {
     expect(e.canUndo).toBe(false)
   })
 })
+
+// 0f7：最近一局（重新整理不掉進度、繼續接上次玩的同一個角色）
+const DRAFT = {
+  name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
+  attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 },
+  attrBonus: { tech: -4, reflex: 3, resolve: 3 },
+  skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 },
+  perks: ['smooth_talker', 'tough'],
+}
+/** 開一局有主角的（最近一局只在有主角時寫） */
+function startGame() {
+  const e = useEngine()
+  e.newGame({ seed: 7 })
+  e.createCharacter(DRAFT)
+  expect(e.hasCharacter).toBe(true)
+}
+
+describe('最近一局（0f7）', () => {
+  beforeEach(() => startGame())
+
+  it('還沒有主角（標題畫面、建角中）不寫，免得蓋掉上一局', () => {
+    mem.clear()
+    useEngine().newGame({ seed: 8 })
+    const s = useSaves()
+    expect(s.saveCurrent()).toBe(false)
+    expect(mem.has('cpp-engine-current-v1')).toBe(false)
+  })
+
+  it('saveCurrent：寫進固定的鍵，能用 loadFrom("current") 讀回；不佔手動格與自動格', () => {
+    const s = useSaves()
+    const g = useGame()
+    const e = useEngine()
+    expect(s.current).toBeNull()
+    expect(s.saveCurrent()).toBe(true)
+    expect(mem.has('cpp-engine-current-v1')).toBe(true)
+    expect(s.slots).toEqual([null, null, null])
+    expect(s.autos).toEqual([null, null])
+    const before = json(e.state)
+    g.advance(90)
+    expect(s.loadFrom('current', 0)).toBeNull()
+    expect(json(e.state)).toBe(before)
+  })
+
+  it('重新整理之後（新的 store 從瀏覽器讀）還在，而且是最後寫的那一份', () => {
+    const s = useSaves()
+    const g = useGame()
+    s.saveCurrent()
+    g.advance(60)
+    s.saveCurrent()
+    const label = s.current!.label
+    setActivePinia(createPinia())
+    expect(useSaves().current?.label).toBe(label)
+  })
+
+  it('空的時候 loadFrom 回傳一句話', () => {
+    expect(useSaves().loadFrom('current', 0)).toBe('這一格是空的。')
+  })
+
+  it('瀏覽器存不了：不丟例外，留下原因，寫得進去時清掉', () => {
+    const s = useSaves()
+    failWrites = true
+    expect(s.saveCurrent()).toBe(false)
+    expect(s.currentWarning).toMatch(/存不了/)
+    failWrites = false
+    expect(s.saveCurrent()).toBe(true)
+    expect(s.currentWarning).toBeNull()
+  })
+
+  it('flushCurrent：狀態變了（走了一步）之後，離開頁面時立刻寫', async () => {
+    const s = useSaves()
+    const g = useGame()
+    g.advance(30)
+    await Promise.resolve()
+    s.flushCurrent()
+    expect(s.current?.label).toContain(g.timeLabel)
+  })
+
+  it('開新局之前：最近一局備份進自動格第一格；同一份不重複存；自動格仍只有兩份', async () => {
+    const s = useSaves()
+    const e = useEngine()
+    s.saveCurrent()
+    const old = s.current!
+    e.newGame({ seed: 9 })
+    await Promise.resolve()
+    expect(s.autos[0]?.data).toBe(old.data)
+    expect(s.autos).toHaveLength(2)
+    expect(s.backupCurrent()).toBe(false)
+    expect(JSON.parse(mem.get('cpp-engine-autosaves-v1')!)[0].data).toBe(old.data)
+  })
+
+  it('讀別格存檔之前不備份（使用者裁決）', () => {
+    const s = useSaves()
+    s.saveCurrent()
+    s.saveTo(0)
+    expect(s.loadFrom('slots', 0)).toBeNull()
+    expect(s.autos).toEqual([null, null])
+  })
+
+  it('沒有最近一局時開新局：不備份', async () => {
+    const s = useSaves()
+    mem.clear()
+    setActivePinia(createPinia())
+    const s2 = useSaves()
+    useEngine().newGame({ seed: 10 })
+    await Promise.resolve()
+    expect(s2.autos).toEqual([null, null])
+    void s
+  })
+})
