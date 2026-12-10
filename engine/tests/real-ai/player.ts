@@ -116,7 +116,7 @@ export class Player {
   /** 和 store 的 commitDrafts 一樣：每一份草稿走 commitNarrated（mode new）。回傳提交的報告。 */
   async narrate(make: () => ReportDraft | ReportDraft[], label: string, direction?: string): Promise<Report[]> {
     // 待修 L8 修好之前：先等還在寫的正文寫完，免得收副本、接受戰敗時把它們取消掉（白花呼叫）
-    await this.g.textsIdle()
+    if (!process.env.NO_IDLE_WAIT) await this.g.textsIdle()
     const made = make()
     const drafts = Array.isArray(made) ? made : [made]
     const all: Report[] = []
