@@ -145,6 +145,31 @@ export interface OpeningAnswer {
 }
 
 /**
+ * 網內的地點與存在（0cv；dev/adr/0098；AI_TASKS 2.8 節）：組 AI 請求時外殼問「主角現在在網內的哪裡、這幾個 id 是不是網內的存在」。
+ * 寫正文的報告多一個 net（where：網內的地點，外到內；beings：網內的存在），場景層的地點與注入資料的 here 換成網內的地點（主角在網內時，現實的區與街區是身體所在，不是這一段發生的地方）。
+ * state 是要問的那一刻的狀態（寫一份草稿的正文時先問套過草稿的狀態，那時不在網內再問開始時的）；draft 是那一份草稿（有才有）；
+ * who 是這一份涉及的人與身邊看得到的人的 id（只問地點時是空的）。
+ * 處理函式只讀，不改狀態；同一份輸入要得到同一個答案。
+ */
+export interface NetQuery {
+  state: GameState
+  draft?: ReportDraft
+  who: readonly string[]
+}
+
+/**
+ * ai.net 的回答（每一欄都選填；每個回答都收）：
+ * - place：主角現在所在、歸這個功能管的網內地點。rank 是外到內的順序（潛入 10、網內的區 20、深海的海域 30、群落 40；小的在前）；
+ *   name 是給 AI 看的名字；what 是一句「這是網內的什麼地方」（功能照規格組的字，內容的名字原樣照抄）；
+ *   ref 是場景層描述的那一筆（k.prompts.desc 的 kind 與 id；例 { kind: 'net_region', id: 'deep' }）：有人回 ref 時，場景層的地點只用這幾筆。
+ * - beings：who 裡歸這個功能管的網內存在（例：流竄 AI）：id、名字（自稱）與幾行設定（一行一件事；只放玩家已經知道的，內容的字原樣照抄）。
+ */
+export interface NetAnswer {
+  place?: { rank: number; name: string; what?: string; ref?: { kind: string; id: string } }
+  beings?: Array<{ id: string; name: string; about: string[] }>
+}
+
+/**
  * 核心定義的掛點。功能可以用 declare module 擴充這張表，加上自己的掛點（例如戰鬥結束）。
  * 每一項是 [收到的東西, 可以回傳的東西]。
  */
@@ -227,6 +252,8 @@ export interface HookMap {
   'relate.cast': [RelateCastQuery, ActorId[] | void]
   /** 開場白要多帶的字與人（見 OpeningQuery、OpeningAnswer；0cw）：外殼開局要寫開場白時問一次；每個回答都收。處理函式只讀 */
   'narrate.opening': [OpeningQuery, OpeningAnswer | void]
+  /** 網內的地點與存在（見 NetQuery、NetAnswer；0cv）：外殼組 AI 請求時問（寫正文的 net、場景層的地點、注入資料的 here）；每個回答都收。處理函式只讀 */
+  'ai.net': [NetQuery, NetAnswer | void]
   /** 生成一位留下來的人（見 NpcSpawnQuery；M7-small-6）：管人的功能回答；第一個回答的算數。用 spawnNpc 問 */
   'npc.spawn': [NpcSpawnQuery, NpcSpawnAnswer | void]
   /**

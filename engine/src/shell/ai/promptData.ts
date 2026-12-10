@@ -11,6 +11,7 @@ import type { DescribeDef } from '../../core/action/describe'
 import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
+import { netFrameOf } from './net'
 import { PERSON_LOOK_MAX, bystandersFor, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
@@ -27,7 +28,7 @@ function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
  * 外殼內建的資料種類（Game.prepareKernel 呼叫；PROMPTS 3.2 節的表）：
  *   actor       主角摘要：名字、六屬性、基本功（外觀在場景層的 pc 描述）
  *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
- *   here        所在地：區、街區、設施一行，接著視野內的人（一人一行）
+ *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）
  *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
  * 已經有人登記同一個種類（功能自己的版本）就不登記內建的。
  */
@@ -52,10 +53,12 @@ export function registerBuiltinData(k: Kernel): void {
   define({
     id: 'here', owner: 'shell', name: '所在地與身邊的人',
     rows: (s) => {
+      // 主角在網內（掛點 ai.net 回了地點；0cv）：先寫網內的地點（外到內）；有地點帶 ref（網內的區、深海、群落）時不寫區與街區（那是身體躺著、或潛入時走進來的地方，和場景層同一個規矩）
+      const net = netFrameOf(k, s)
       const l = loc(s)
-      const where = ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
+      const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const near = bystandersFor(k, s, s.pc ? [s.pc] : []).map((b) => (b.role ? `${b.name}（${b.role}）` : b.name))
-      return [...(where ? [`在：${where}`] : []), ...near.map((n) => `身邊：${n}`)]
+      return [...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({

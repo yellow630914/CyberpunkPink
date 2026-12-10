@@ -47,7 +47,7 @@ def _bare_kinds() -> set:
     return out
 
 
-_BARE_KINDS = _bare_kinds() & {'at_home', 'has_vehicle', 'has_home', 'has_shop', 'has_bridge', 'has_footage', 'rec_on', 'live_on', 'in_scene'}
+_BARE_KINDS = _bare_kinds() & {'at_home', 'has_vehicle', 'has_home', 'has_shop', 'has_bridge', 'has_deck', 'has_footage', 'rec_on', 'live_on', 'in_scene'}
 _FLAG = re.compile(r'^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$')
 _TICK_FLAG = re.compile(r'^`([a-z][a-z0-9_]*)`$')
 _N = r'(?P<n>\d[\d,]*)'
@@ -237,6 +237,9 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
                 add('hours', hrs)
             continue
         m = re.match(r'^(沒有|有)\s*`([a-z][a-z0-9_]*)`\s*時?$', seg_n)
+        if m and m.group(2) in _BARE_KINDS:   # 0dn：「沒有 `has_bridge`」是沒有參數的條件不成立（{ has_bridge: false }，引擎轉成 not），不是旗標
+            req[m.group(2)] = m.group(1) == '有'
+            continue
         if m and _FLAG.match(m.group(2)):
             add('flags' if m.group(1) == '有' else 'flags_none', [m.group(2)])
             continue

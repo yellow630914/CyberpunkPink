@@ -18,7 +18,7 @@
 //   觸發點 enter_floor、trace、pressure 的 where 沒寫 faction 時補這一趟的企業（common.ts 的 withFaction；導演把它當代號 $faction）
 //   格子  站上節點的探索回合（k.grid.onEnter）、遭遇節點與單向鏈路的放行（passRule）、這一格能做的事（usesOf）
 //   戰鬥  k.battle.onEnd：只認 origin.ext.net.run 是這一趟的（贏了節點變地板、追蹤度寫回量表、全員拔線收尾）
-//   掛鉤  report.after（門檻、通過、被定位、全員拔線之後的收尾）、activity.end（戰敗被接受：只收掉這一趟，不另外發 activity.end）、time.passed（自己去挖的子網留著過期的清掉）
+//   掛鉤  report.after（門檻、通過、被定位、全員拔線之後的收尾）、activity.end（戰敗被接受：只收掉這一趟，不另外發 activity.end）、time.passed（自己去挖的子網留著過期的清掉）、ai.net（所在的區，給 AI 請求；0cv）
 //   掛點  netrun.round、netrun.close（這個功能宣告，之後的區回答）；M4-curtain-fall 加的：netrun.finish_request（別的功能要求以 done 收掉這一趟，簾後館場熱到 0）、
 //         netrun.foe_ref（生成時發起的功能蓋在每隻遭遇的敵人 UnitRef 上的欄位：單位來源、等級、文化）；設定多 layer_counts（每一層一份密度）
 //         netrun.descend_block（問「現在不能往下一層的原因」，M6-people 寅；永晝園回答帳沒結清：格子上的「往下一層」灰掉、往下一層本身與事件的 net_descend 也擋，不再靠 report.before 丟錯）
@@ -39,7 +39,7 @@ import type { Feature, GameState, Kernel } from '../../core'
 import { ContentError, NET_TAG, isRecord, toMinutes } from '../../core'
 import { onDefeatAccepted, afterReport, peakChange } from './close'
 import { runRegion } from './common'
-import { installDescribers, regionFieldProblems } from './describe'
+import { installDescribers, netAnswer, regionFieldProblems } from './describe'
 import { eventSinkCap } from './eventsink'
 import { eventFightPart, onBattleEnd } from './fight'
 import { runSinkRule } from './sink'
@@ -96,6 +96,8 @@ export const netrunFeature: Feature = {
     // 檢定的情境標籤 net（M7-perk-stats；CHARACTER 4.5）：潛網中，主角與隊上的人擲的檢定都在內海
     k.stats.addCheckTags(OWNER, (state, actor) => (readRun(state) && (actor === state.pc || state.party.includes(actor)) ? [NET_TAG] : []))
     installDescribers(k)
+    // 網內的地點（掛點 ai.net；0cv）：一趟進行中時所在的區，寫正文與場景層用
+    k.hooks.on('ai.net', OWNER, ({ state }) => netAnswer(k, state))
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 自己去挖的子網（M3-netrun-dig）：設施類型（層數與名字）與詞條（封閉的鍵）
     k.content.defineKind({ kind: FACILITY_KIND, owner: OWNER, overridable: true, validate: facilityProblems })

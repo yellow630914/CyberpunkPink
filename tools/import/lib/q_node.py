@@ -11,6 +11,8 @@
  - `戰敗：`<類>`（…）`：類（robbed、chrome…）對 defeat_event 的 `kind`；同一類有好幾筆時取敵人勢力對得上的第一筆（`factions`），都對不上取該類的第一筆（近似，暫定）。
    寫「不算失敗」就是只寫 defeat、不寫 fail（DATA 14.4）。「戰敗（自訂）」「戰敗：自訂」「戰敗：醒在…」這類沒有對應戰敗事件的：不寫 defeat，原文放進任務點 text（近似，暫定）。
  - `等級：II` → grade 2。
+ - `帶潛：…`（只有 netfight；0dn，dev/adr/0099）：帶的人寫成反引號的 `$pc.<屬性>`（例 `$pc.fixer_npc`）或 `npc_…`，借來的構裝寫成反引號的 `cs_…`（照順序），
+   「I 級」「防火牆 10」選填 → netfight.escort { by, grade?, firewall?, constructs }。讀不出帶的人或構裝記 field-mismatch（不擋，不寫 escort）。
 """
 from __future__ import annotations
 
@@ -23,7 +25,7 @@ from .ev_lang import norm, split_top
 from .ev_names import ROOT
 from .q_lang import prob
 
-__all__ = ['FightDict', 'read_combat', 'named_bases', 'quest_endings']
+__all__ = ['FightDict', 'read_combat', 'read_escort', 'named_bases', 'quest_endings']
 
 _ROMAN = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5}
 _OUT = os.path.join(ROOT, 'tools', 'import', 'out')
@@ -263,10 +265,43 @@ def read_combat(kind: str, items: list, cx, probs: list, where: str, node: dict,
         else:
             prose.append('戰敗：' + d + '。')   # 自訂或敘述：沒有對應的戰敗事件，原文留在 text
             notes.append(f'戰敗「{d[:30]}」是自訂，不寫 defeat（引擎照贏的那一方挑）')
+    if kind == 'netfight':
+        esc_it = next((it for it in items if it.label == '帶潛'), None)
+        if esc_it is not None:
+            esc = read_escort(esc_it.text, probs, where)
+            if esc:
+                spec['escort'] = esc
     node[kind] = spec
     for n in notes:
         probs.append(prob('approx', where, n + '（暫定）', hold=False))
     return True
+
+
+_ESCORT_BY = re.compile(r'^(?:\$pc\.[a-z][a-z0-9_]*|npc_[a-z0-9_]+)$')
+
+
+def read_escort(text: str, probs: list, where: str) -> Optional[dict]:
+    """「帶潛：…」一行 → netfight.escort（0dn）。帶的人：第一個反引號的 `$pc.<屬性>` 或 `npc_…`；構裝：反引號的 `cs_…`（照順序、去重）；
+    「(I～V) 級」→ grade、「防火牆 n」→ firewall（都選填，引擎預設 1、10）。帶的人或構裝讀不出來記 field-mismatch、回 None。"""
+    t = norm(text)
+    ticks = re.findall(r'`([^`]+)`', t)
+    by = next((x for x in ticks if _ESCORT_BY.match(x)), None)
+    cons: list[str] = []
+    for x in ticks:
+        if re.match(r'^cs_[a-z0-9_]+$', x) and x not in cons:
+            cons.append(x)
+    if by is None or not cons:
+        probs.append(prob('field-mismatch', where + ' 帶潛：' + t[:40], '帶潛要寫帶的人（`$pc.<屬性>` 或 `npc_…`）與借來的構裝（`cs_…`）', hold=False))
+        return None
+    out: dict = {'by': by}
+    gm = re.search(r'(?<![A-Z])(IV|V|I{1,3})\s*級', t)
+    if gm:
+        out['grade'] = _ROMAN[gm.group(1)]
+    fm = re.search(r'防火牆\s*(\d+)', t)
+    if fm:
+        out['firewall'] = int(fm.group(1))
+    out['constructs'] = cons
+    return out
 
 
 # ---------- 結局（QUESTS） ----------

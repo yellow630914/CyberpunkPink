@@ -262,11 +262,28 @@
         "foes": { "$ref": "#/$defs/foes" },
         "defeat": { "type": "string", "pattern": "\\S", "description": "戰敗事件的 id", "x-cpp": { "label": "戰敗事件", "ref": "defeat_event" } },
         "region": { "type": "string", "pattern": "\\S", "description": "固定區的 id", "x-cpp": { "label": "固定區" } },
-        "grade": { "$ref": "#/$defs/grade" }
+        "grade": { "$ref": "#/$defs/grade" },
+        "escort": { "$ref": "#/$defs/escort" }
       },
       "required": ["foes"],
       "additionalProperties": false,
       "x-cpp": { "label": "網內戰鬥" }
+    },
+    "escort": {
+      "type": "object",
+      "properties": {
+        "by": { "type": "string", "pattern": "^(\\$pc\\.[a-z][a-z0-9_]*|[^$\\s].*)$", "description": "帶的人", "x-cpp": { "label": "帶的人", "help": "NPC 的 id，或主角的屬性代號 $pc.<屬性>（例 $pc.fixer_npc：出身的中間人；換不到就不帶潛）。開戰那一拍寫「{他}帶你潛」。" } },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 5, "default": 1, "x-cpp": { "label": "借來的位置的等級", "help": "I～V 級寫成 1～5；沒寫是 1。構裝的等級照甲板的規則夾在這裡。" } },
+        "firewall": { "type": "integer", "minimum": 0, "default": 10, "x-cpp": { "label": "防火牆", "help": "沒寫是 10。" } },
+        "constructs": {
+          "type": "array", "minItems": 1, "maxItems": 8,
+          "items": { "type": "string", "pattern": "\\S", "x-cpp": { "ref": "construct" } },
+          "x-cpp": { "label": "借來的構裝", "help": "照槽的順序；不能是快駭類與構裝體；件數照 deck_rule 的 carry_slots（預設 2），超過的後面不裝。" }
+        }
+      },
+      "required": ["by", "constructs"],
+      "additionalProperties": false,
+      "x-cpp": { "label": "帶潛", "help": "沒有甲板的主角由帶的人帶潛：借來的位置只在這一場算有甲板（CYBERSPACE 2.3 節；0dn）。主角有甲板時照自己的上；沒有橋的照舊進不去。" }
     },
     "opinion": {
       "type": "object",
@@ -567,7 +584,7 @@
               "success": { "set_flags": ["oth_demo_sided_street"], "complete": "good" },
               "extra": [{ "requires": { "flags": ["oth_demo_tipped"] }, "complete": "good" }]
             },
-            { "label": "從網路下手", "netfight": { "foes": [{ "en": "en_ice" }], "defeat": "df_robbed", "region": "hizakura_bank", "grade": 2 }, "success": { "set_flags": ["oth_demo_found"] } },
+            { "label": "從網路下手", "netfight": { "foes": [{ "en": "en_ice" }], "defeat": "df_robbed", "region": "hizakura_bank", "grade": 2, "escort": { "by": "$pc.fixer_npc", "grade": 1, "firewall": 10, "constructs": ["cs_starter_pistol_1", "cs_support_window_1"] } }, "success": { "set_flags": ["oth_demo_found"] } },
             { "label": "走為上策", "goes": "alt", "alt": { "set_flags": ["oth_demo_left"] } }
           ]
         },

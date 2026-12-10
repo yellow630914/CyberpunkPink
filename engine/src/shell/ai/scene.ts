@@ -4,7 +4,7 @@
 // 地點、勢力、人的事實，與觸發的世界書條目（<lore>）；一筆一塊、不包外層的標籤，照固定的順序 地點 → 勢力 → 人 → 世界書。
 //
 // - 挑法（pickScene）：配方的三種（place_desc、person_desc、faction_desc）各自照它的筆數、欄位（fields）、一筆的上限（each）、這一類的上限（chars）。
-//   地點：任務給的 where → 沒給時每一個 place 描述照 rank 問 here(state)，接起來。
+//   地點：任務給的 where → 沒給時每一個 place 描述照 rank 問 here(state)，接起來；主角在網內（掛點 ai.net 回了帶 ref 的地點）時只用那幾筆（0cv；sceneHere）。
 //   人：主角（這一類的 fields 有 pc 這個鍵才有）→ 任務給的 who（照給的順序）→ 看得到的人（gridPeople 的 seen；照距離再照 id）。一個人問每一個 person 描述，有回答的欄位接在一起。
 //   勢力：任務給的 factions → 挑到的人的 links（照人的順序）→ 挑到的地點的 links（由內到外）。全部照順序、同一筆只算一次，再取筆數。
 // - 截字：一筆超過 each 時從最後一欄整欄拿掉；只剩第一欄還超過時截到 each 以內最後一個「。」（沒有就硬截）；整類超過 chars 時拿掉後面整筆。
@@ -22,6 +22,7 @@ import type { SceneRecipeKind } from '../../core/action/describe'
 import { gridPeople } from '../../core/grid/people'
 import type { LoreHit } from '../../core/state/hooks'
 import { readGuard } from '../../core/util/clone'
+import { netFrameOf } from './net'
 import type { RecipeItem, RecipeTune } from './recipe'
 import { charsOf, countOf, eachOf, fieldsOf } from './recipe'
 
@@ -182,8 +183,23 @@ export interface SceneHere {
   ids: string[]
 }
 
-/** 問每一個 place 描述的 here()（照 rank；嚴格模式改了狀態丟錯）。 */
+/**
+ * 問每一個 place 描述的 here()（照 rank；嚴格模式改了狀態丟錯）。
+ * 主角在網內（0cv；dev/adr/0098）：掛點 ai.net 有人回了帶 ref 的地點時，只用那幾筆（照回答的外到內、同一種描述併成一筆），不問描述的 here()：
+ * 那時現實的區與街區是身體躺著的地方，不是這一段發生的地方。ref 的描述沒有登記、或不是地點的略過。場景鍵跟著變（進出網內會重排）。
+ */
 export function sceneHere(k: Kernel, state: GameState): SceneHere[] {
+  const net = netFrameOf(k, state).refs
+  if (net.length > 0) {
+    const out: SceneHere[] = []
+    for (const r of net) {
+      const def = k.prompts.desc.get(r.kind)
+      if (!def || def.role !== 'place') continue
+      const got = out.find((h) => h.def === def)
+      if (got) { if (!got.ids.includes(r.id)) got.ids.push(r.id) } else out.push({ def, ids: [r.id] })
+    }
+    return out
+  }
   return k.prompts.desc.byRole('place').filter((d) => typeof d.here === 'function').map((def) => {
     const ids = guarded(k, state, `${def.kind}（${def.owner}）的 here`, () => def.here!(state))
     return { def, ids: Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string' && x !== '') : [] }

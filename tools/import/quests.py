@@ -42,7 +42,7 @@ DOCS = [('QUESTS', 'docs/content/QUESTS.md'), ('BOND', 'docs/content/BOND_QUESTS
 LINE_OF = {'org': 'origin', 'pth': 'path', 'fx': 'fixer', 'fd': 'fixer', 'cp': 'partner', 'rg': 'rogue', 'fc': 'faction', 'oth': 'other', 'ntr': 'other',
            'bq': 'bond', 'nb': 'bond', 'os': 'bond', 'ex': 'bond', 'vl': 'bond', 'end': 'legend'}
 TAG_ENUM = ('pc_unwilling', 'target_unwilling', 'contract_dom', 'ntr', 'puppet_amnesia', 'blacktape', 'intimate_body', 'male_partner', 'female_partner', 'femboy_partner', 'trans_partner', 'futa_partner')
-LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限')
+LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限', '帶潛')
 
 
 class Held(Exception):
@@ -738,6 +738,10 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
                 node['fail'] = out
         elif it.label in ('戰敗', '戰鬥') and kind in ('combat', 'netfight', 'commission', 'opinion'):
             continue   # read_combat 讀過了；委託副本、輿論戰的戰敗已放進 text（IMP-47）
+        elif it.label == '帶潛' and kind == 'netfight':
+            continue   # read_combat 讀過了（netfight.escort；0dn）
+        elif it.label == '帶潛':
+            probs.append(prob('node-shape', where, f'「帶潛：」只寫在 kind 是 netfight 的任務點（這一點是 {kind}）'))
         elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限'):
             probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
     if done_it is not None:

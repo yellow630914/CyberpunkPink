@@ -486,7 +486,7 @@ describe('戰敗（W103）', () => {
     expect(defeatOf(g.state)).toBeNull()
   })
 
-  it('替身戰敗事件把人帶去隔壁街區（maps.at 換掉）→ 只清掉要地：人在隔壁、沒有 sites.thrown 的搬動', async () => {
+  it('替身戰敗事件把人帶去隔壁街區（maps.at 換掉）→ 只清掉要地：人在隔壁、沒有 sites.thrown 的搬動（0dq：人一離開那一份地圖，選項那一份報告後面就收掉，不等接受）', async () => {
     const log: Heard[] = []
     const g = rig({ log })
     enterByVent(g)
@@ -494,9 +494,14 @@ describe('戰敗（W103）', () => {
     const id = at(g)!.map
     commit(g, [{ op: 'map.ext', map: id, value: { ...(g.state.maps.instances[id]!.ext as Rec), origin: { sites: { site: 's1' }, defeat_event: 'df_move' } } }])
     g.gridMove([1, 2])
-    const rs = await loseAndAccept(g)
-    expect(actions(rs)).toEqual(['defeat.accept', 'sites.thrown'])
-    expect(rs[1]!.outcome).toMatchObject({ result: 'cleared' })
+    g.state.battle!.result = { outcome: 'lose', text: '輸了。' }
+    await g.finishBattle()
+    const chosen = g.commit(chooseOption(g.k, g.state, 'o1'))
+    expect(actions(chosen)).toContain('sites.thrown')
+    expect(chosen.find((r) => r.action === 'sites.thrown')!.outcome).toMatchObject({ result: 'cleared' })
+    expect(run(g)).toBeNull()
+    const rs = g.commit(acceptDefeat(g.k, g.state))
+    expect(actions(rs)).toEqual(['defeat.accept'])
     expect(loc(g)).toMatchObject({ block: 'b_other' })
     expect(g.state.maps.instances[at(g)!.map]).toMatchObject({ def: 'm_other' })
     expect(run(g)).toBeNull()

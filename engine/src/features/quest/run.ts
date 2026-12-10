@@ -13,9 +13,9 @@
 //   quest.end   一拍 tag 'quest.end'，data { quest, ending }
 // 不 import 別的 L6：用效果 xp、feed、later、dress 與活動 battle、opinion、commission、scene 都先問「有沒有人登記」。
 
-import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
+import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -30,7 +30,7 @@ import { causeOfOption, sceneSetupOf, settlePcTokens } from './roles'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
-  alliesMissing, alliesReason, availability, compiledNode, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
+  alliesMissing, alliesReason, availability, compiledNode, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
 } from './nodes'
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
@@ -379,10 +379,10 @@ function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlyS
   if (l.c.kind === 'choice') {
     const visible = l.c.options.filter((o) => optionVisible(k, state, o, blocked))
     if (visible.length === 0) return '現在沒有可以選的。'
-    const reasons = visible.map((o) => playBlock(k, state, o.action))
+    const reasons = visible.map((o) => playBlock(k, state, o.action, o.raw))
     return reasons.every((r) => r !== null) ? reasons[0]! : null
   }
-  const why = playBlock(k, state, nodeAction(l.c))
+  const why = playBlock(k, state, nodeAction(l.c), l.c.raw)
   if (why) return why
   // 傳奇終幕：現在選不出版本（when 讀了計數器以外的東西、剛好都不成立又沒有預設版）就灰掉
   if (l.c.variants && pickVariant(k, state, l.c.variants) === null) return NO_VARIANT
@@ -564,10 +564,16 @@ function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
  * combat 是現實戰（meat），netfight 直接開一場內海戰（net，不靠潛網；打完回到任務點，掉線照 jack_out 算脫離）。
  * 我方是隊上上得了這個戰場的人（核心的 battleEntrants；0dk）：內海只帶有橋、有甲板的，其餘留在外面（out，開戰那一拍寫出來）；
  * 現實沒有門檻，等於整隊。一個都上不了時 playBlock 早就擋下，這裡再擋一次（同一句）。
+ * netfight 寫了 escort（0dn；dev/adr/0099）：沒有甲板的主角由帶的人帶潛照樣上場（escorted），借來的位置寫進開戰設定的 origin.ext.escort
+ * （核心 BattleEscort；features/deck 在 unit.ready 裝到單位上，只在這一場）。主角本來就有甲板時不帶潛、不寫。
  */
-function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[] } {
-  const entrants = battleEntrants(k, state, state.party, fightMode(kind)!)
+function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): { launch: Launch; out: BattleEntryBlock[]; escort: BattleEscort | null } {
+  const spec = kind === 'netfight' ? escortOf(k, state, raw) : null
+  const entrants = battleEntrants(k, state, state.party, fightMode(kind)!, escortEntryOpts(state, spec))
   if (entrants.in.length === 0 && entrants.out.length > 0) throw new ActionBlocked(entrants.out.map((x) => x.why).join(''))
+  const escort: BattleEscort | null = spec && entrants.escorted?.length
+    ? { by: spec.by, to: [...entrants.escorted], grade: spec.grade, firewall: spec.firewall, constructs: [...spec.constructs] }
+    : null
   const c = isRecord(raw[kind]) ? raw[kind] as Raw : {}
   const foes: Array<Record<string, unknown>> = []
   for (const f of Array.isArray(c.foes) ? c.foes.filter(isRecord) : []) {
@@ -581,11 +587,12 @@ function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption
     kind: 'battle',
     setup: {
       mode: fightMode(kind)!, allies: entrants.in.map((id) => ({ from: 'actor', id })), foes,
-      ...(grade !== undefined ? { grade } : {}), ...rest, origin: { escapable: true, ...(place !== undefined ? { place } : {}) },
+      ...(grade !== undefined ? { grade } : {}), ...rest,
+      origin: { escapable: true, ...(place !== undefined ? { place } : {}), ...(escort ? { ext: { [ESCORT_EXT]: escort } } : {}) },
     },
     origin: originOf(l, opt, { ...(isText(c.defeat) ? { defeat_event: c.defeat } : {}), ...(isText(c.map) ? { map: c.map } : {}) }),
   }
-  return { launch, out: entrants.out }
+  return { launch, out: entrants.out, escort }
 }
 
 /** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；不成立丟 ActionBlocked。 */
@@ -606,7 +613,7 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
   }
   const raw: Raw = opt ? opt.raw : l.c.raw
   const kind: ActionKind | null = opt ? opt.action : nodeAction(l.c)
-  const why = playBlock(k, state, kind)
+  const why = playBlock(k, state, kind, raw)
   if (why) throw new ActionBlocked(why)
   const team = (opt ? opt.allies : l.c.allies).length > 0 || l.c.allies.length > 0
 
@@ -660,8 +667,10 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   let launch: Launch
   let variant: Variant | null = null
   // 戰鬥時留在外面的人（內海進不去的；0dk）：開戰那一拍接一句「{誰}{缺的}，這一場留在外面。」
+  // 帶潛（0dn）：先接一句「{帶的人}帶{誰}潛，借來的構裝槽只在這一場算數。」
   let stayOut: BattleEntryBlock[] = []
-  if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut } = fightLaunch(k, l, state, opt, raw, kind))
+  let escort: BattleEscort | null = null
+  if (kind === 'combat' || kind === 'netfight') ({ launch, out: stayOut, escort } = fightLaunch(k, l, state, opt, raw, kind))
   else if (kind === 'opinion') {
     const o = isRecord(raw.opinion) ? raw.opinion : {}
     launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
@@ -679,7 +688,8 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   })
   const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
   const outs = stayOut.map((x) => `${entryWho(state, x.id)}${x.lack}，這一場留在外面。`).join('')
-  const text = `${opt ? endSentence(causeOfOption(state, opt.label) ?? opt.label) : ''}${l.c.title}：${verb}。${outs}`
+  const carried = escort ? escort.to.map((id) => `${escort!.by}帶${entryWho(state, id)}潛，借來的構裝槽只在這一場算數。`).join('') : ''
+  const text = `${opt ? endSentence(causeOfOption(state, opt.label) ?? opt.label) : ''}${l.c.title}：${verb}。${carried}${outs}`
   run.story.push(...nodeStory(k, state, l, opt))
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
   run.launch.push(launch)
@@ -771,7 +781,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action), ...(check ? { check } : {}) }
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
@@ -779,7 +789,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
-    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
   }
 }
 

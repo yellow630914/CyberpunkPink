@@ -422,6 +422,7 @@ const GUARDS: Record<string, string> = {
   'features/director/model.ts:bodyChecks': REGISTRY,
   'features/director/pool.ts:pooled': '標記合成的候選（產生時記下那一筆，之後不改）',
   'features/quest/convert.ts:MERGED': CACHE,
+  'shell/ai/net.ts:afterStates': '寫正文問網內地點時，套過草稿的那一份狀態（依草稿物件的身分記，同一份狀態才用；外殼的 AI 輸入，不在被動效果的來源裡）（0cv）',
   'features/quest/convert.ts:WRITERS': CACHE,
   'features/quest/start.ts:STARTS': CACHE,
   'features/quest/start.ts:TAGLESS_STARTS': CACHE,

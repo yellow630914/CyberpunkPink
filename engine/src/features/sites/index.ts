@@ -10,7 +10,7 @@
 //   狀態   state.ext.sites = { run?: { kind, id, map, entry, floor, since }, seq }
 //   活動   site（order 60；放行見 model.ts 的 SITE_ALLOW；start 的 setup：{ site, entry } 或 { site, floor?, at? }）
 //   格子   usesOf（街上的入口、離開、前往另一處）、onSheet（換層）
-//   掛鉤   activity.end（入口先打一場：贏了再開一次活動 site）、report.after（戰敗被接受之後被丟出來）、director.move（回答 site）、
+//   掛鉤   activity.end（入口先打一場：贏了再開一次活動 site）、report.after（戰敗被接受之後被丟出來；人被任何別的效果搬離這一趟的地圖就只清掉，0dq）、director.move（回答 site）、
 //          director.grade（人在這一趟的地圖上時回答要地或任務區域的等級；M7-engine-H GG-8）
 // 報告：sites.go（點了入口）、sites.gate（入口要先打一場）、sites.enter、sites.floor、sites.leave、sites.thrown；觸發點 enter_floor：where { place: 'site', site, district, floor }。
 // 不碰別的功能：回街上用效果 move（world 註冊；沒有人註冊時離開灰掉）；守衛的格式照探索的地圖實例 ext 慣例寫（guards、grade、dc_base、origin），不 import。
@@ -91,12 +91,17 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
       return { launch: [{ kind: ACTIVITY, setup: { site: s.site, entry: s.entry, passed: true }, origin: { by: OWNER, ref: s.site } }] }
     })
 
-    // 戰敗被接受之後 run 還在：丟出來（人還在這份實例上）或只清掉（戰敗的事件把人帶去別處了）。
-    // 用 report.after：戰敗事件的效果（可能把人搬走）在接受那一份或事件視窗裡才套上，activity.end 時還看不到。
+    // 這一趟（run）還在、但人已經不在它的地圖上：收掉。兩種來路：
+    //   戰敗被接受之後（人還在這份實例上 → 丟出來；戰敗的事件把人帶去別處了 → 只清掉）；
+    //   任何別的把人搬走的報告（事件的效果 move 到街區、傳送、開車、乘車……沒有走入口離開，0dq）→ 只清掉：關掉那份實例、清 run、發 activity.end。
+    // 用 report.after：效果（可能把人搬走）在接受那一份或事件視窗裡才套上，activity.end 時還看不到；只看「人在不在 run.map 上」，不認是誰搬的，之後新增的搬法也不會漏。
+    // 回上一份要地實例（sites.enter 換掉 prev）或換層時 maps.at 還在 run.map 上，不會被當成搬走。
     k.hooks.on('report.after', OWNER, ({ state, report }) => {
-      if ((report.action !== 'defeat.accept' && report.action !== 'defeat.option') || report.rewind) return
+      if (report.rewind) return
       const run = readRun(state)
       if (!run) return
+      const defeat = report.action === 'defeat.accept' || report.action === 'defeat.option'
+      if (!defeat && state.maps.at?.map === run.map) return
       return [run.kind === 'area' ? thrownAreaDraft(k, state, run) : thrownDraft(k, state, run)]
     })
 

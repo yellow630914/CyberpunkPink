@@ -11,6 +11,7 @@
 //   活動  colony（order 53；active ＝ 有 visit；start 的 setup：{ axis, back: 'deep' }；放行見 model.ts 的 COLONY_ALLOW）；潛入（dive）與深海（deep）進行中放行 commit:colony.、colony.start
 //   格子  usesOf（入口：回到海流、前往<固定子網>；園門：灰掉的「推門」）；peopleOn（渡口的流竄 AI：站 rogue_spot，role rogue，uses 搭話；M6-people 寅）
 //   掛鉤  report.before（netrun.enter 時人還站在群落：記下站在哪一格）、report.after（網內的一趟收掉了：放回那一格）
+//         ai.net（所在的群落，給 AI 請求）、relate.cast（搭話的對象是那一位流竄 AI；0cv，net.ts）
 //   條件  只用別人登記的：tendency_tag（有才問）、net_map 的 requires（任何已登記的種類）
 // 渡口（牆邊的群落，M6-wall-colony）：colony.wall: true 的 net_site（最多一筆、不寫 axis／doors／residents）；過牆（wreck）與深海三選一的「回渡口」（deep）走進來，都不查 enter_sink
 //   （setup { from: 'wall' | 'deep' }）。進來抽 colony_rule.wall_ais 位流竄 AI（居民，排除中間人）站在 rogue_spot；colony_rest 睡一覺、colony_stall 看看攤子；入口 E 潛入深海（launch deep { from: 'colony' }）與拔線。
@@ -25,6 +26,7 @@ import { ActionBlocked, ContentError, NET_MAP_KINDS, isNetMapKind } from '../../
 import { markFlag } from './common'
 import { doorStatus, doorZoneOf, hasEvergleam, mapOfColony, markersOf, rogueDoorOf, doorUses } from './doors'
 import { diveDraft, ferryPeople, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
+import { netPlace, talkCast } from './net'
 import type { ColonyDef } from './model'
 import {
   ACTIVITY, ACT_DEEP, ACT_DIVE, COLONY_ALLOW, MARK_REST, MARK_SPOT, MARK_STALL, OWNER, RULE_KIND, ROGUE_KIND, SITE_KIND, USES, ZONE_AXIS, colonyDefProblems, colonyRules, isText, isZone, ruleProblems, readVisit,
@@ -181,6 +183,9 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
 
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
+    // 給 AI 請求（0cv；net.ts）：所在的群落（掛點 ai.net）、搭話的對象（掛點 relate.cast：寫正文把牠列進 people）
+    k.hooks.on('ai.net', OWNER, ({ state }) => netPlace(k, state))
+    k.hooks.on('relate.cast', OWNER, (q) => talkCast(q))
   },
 
   ready(kernel) {
