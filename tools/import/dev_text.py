@@ -25,8 +25,11 @@ RE_TICK = re.compile(r'`([^`]*)`')
 # 反引號裡是 id／旗標／欄位寫法（小寫字母或底線開頭，後面可以接空格與參數：`cash +10`、`flag x`、`district_state { … }`）
 RE_DEV_TICK = re.compile(r'^[a-z_][a-z0-9_.]*(?:\s.*)?$', re.S)
 RE_ID_ONLY = re.compile(r'^[a-z][a-z0-9_]*$')
-# 沒有反引號的 snake_case 代號（@all_eyes 這種流竄 AI 的帳號名前面有 @，不算）
-RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
+# 沒有反引號的 snake_case 代號（@all_eyes 這種流竄 AI 的帳號名前面有 @，不算）。
+# 0e2：句子裡的名字代號 `$pc.fixer_npc`、`$a.faction`（`$角色.屬性`，引擎顯示時換成名字；DATA 14.4）的屬性不算開發字：前面剛好是「$角色.」的放行。
+# Python 的 lookbehind 要固定寬度，所以角色名從 1 到 20 個字各寫一條。
+AFTER_TOKEN = ''.join(r'(?<!\$[a-z][a-z0-9_]{%d}\.)' % n for n in range(20))
+RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])' + AFTER_TOKEN + r'[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
 # 開發評語與工單號
 RE_DEVWORD = re.compile(
     r'暫定|待補|待定|待編號|待平衡|待查|原文如此|匯入骨架|沒有讀者|見下面的備註|引擎資料|引擎補丁|引擎沒有帶參數|只寫在正文|不是物品|AUDIT-|DOC-|FIX-|IMP-\d|M\d+-[a-z]|TODO|⚠'

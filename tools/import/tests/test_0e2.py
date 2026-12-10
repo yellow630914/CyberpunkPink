@@ -1,13 +1,13 @@
-"""0e2：第一週 org_week1 的文字只寫「中間人」，AI 替中間人編名字（測試 session N5）。
+"""0e2（A 案）：第一週 org_week1 的任務點與選項的字寫「中間人」的地方改成帶名字的代號 `$pc.fixer_npc`（引擎顯示與寫正文時換成名字）。
 
-結論（工單 dev/work/0e2-week1-fixer-name.md）：任務的字目前換不了名字——引擎只在事件（director 的 fillNames）換 $a／$pc.<屬性>，
-任務點與選項的 text 不換；任務選項的 label 只換 `$pc`（causeOfOption）。所以設計書 QUESTS.md 沒有改（寫了 `$pc.fixer_npc` 玩家會直接讀到代號），
-改引擎要總指揮決定（不動 engine/src）。這個檔：
-- 盤點：第一週 ①～⑥ 哪些地方只寫「中間人」（引擎做好之後要一併改的清單；清單變了會在這裡擋住，提醒更新工單）。
-- 預告：轉換器現在會把句子裡的 `（$pc.fixer_npc）` 當開發字拿掉（dev_text），引擎做好之後這一條要先放行；用 expectedFailure 記著，轉綠時（unexpected success）就是該拿掉標記。
+工單 dev/work/0e2-week1-fixer-name.md「A 案實作」。這個檔：
+- 設計書：第一週 ①②③④（含「在旁邊看」的敘述）④a⑤⑥ 的字都寫了 `$pc.fixer_npc`，不再只寫「中間人」。
+- 轉換器放行：dev_text／player_text 不把句子裡的 `$角色.屬性` 當開發字（`fixer_npc` 長得像 snake_case 代號）；真的開發字照舊抓。
+- 建置結果：總包裡第一週這幾點的字帶著代號、沒有被當開發字拿掉、沒有搬進 design_note（環境變數 CPP_0E2_PACK 指到 scratchpad 的包；沒有包就跳過）。
 
-最高準則：只處理我們自己內建的資料。
+最高準則：只處理我們自己內建的資料；玩家匯入的任務不經過這裡，引擎對匯入的任務走同一套換名字，不做任何內容處理。
 """
+import json
 import os
 import re
 import sys
@@ -19,6 +19,9 @@ ROOT = os.path.normpath(os.path.join(IMPORT, '..', '..'))
 sys.path.insert(0, IMPORT)
 
 import dev_text  # noqa: E402
+import player_text  # noqa: E402
+
+TOKEN = '$pc.fixer_npc'
 
 
 def week1_section() -> list:
@@ -29,37 +32,112 @@ def week1_section() -> list:
     return lines[a:b]
 
 
-class Week1FixerInventory(unittest.TestCase):
-    def test_nodes_that_say_only_fixer(self):
-        """任務點與選項的字裡寫「中間人」的行（不含說明、備註）：① ② ③ ④（敘述選項）④a ⑤ ⑥。"""
-        sec = week1_section()
-        start = next(i for i, l in enumerate(sec) if l.startswith('**任務點**'))
-        end = next(i for i, l in enumerate(sec) if l.startswith('**結局**'))
-        nodes = {}
-        cur = None
-        for l in sec[start:end]:
-            m = re.match(r'^(\d+a?)\. \*\*', l)
-            if m:
-                cur = m.group(1)
-            if cur and '中間人' in l and not l.lstrip().startswith(('帶潛：', '- 起始夥伴')):
-                nodes.setdefault(cur, []).append(l.strip()[:20])
-        self.assertEqual(sorted(nodes), ['1', '2', '3', '4', '4a', '5', '6'])
+def week1_nodes() -> dict:
+    """任務點的字（設計書「**任務點**」到「**結局**」之間，不含說明、備註與「帶潛：」那一行）：任務點編號 → 那一點的行。"""
+    sec = week1_section()
+    start = next(i for i, l in enumerate(sec) if l.startswith('**任務點**'))
+    end = next(i for i, l in enumerate(sec) if l.startswith('**結局**'))
+    nodes: dict = {}
+    cur = None
+    for l in sec[start:end]:
+        m = re.match(r'^(\d+a?)\. \*\*', l)
+        if m:
+            cur = m.group(1)
+        if cur and not l.lstrip().startswith(('帶潛：', '戰鬥：', '戰敗：', '成功：', '檢定：', '選項：')):
+            nodes.setdefault(cur, []).append(l)
+    return nodes
 
-    def test_no_name_token_in_prose_yet(self):
-        sec = '\n'.join(week1_section())
-        start = sec.index('**任務點**')
-        body = sec[start:sec.index('**備註**')]
-        # 帶潛那一行的 `$pc.fixer_npc` 是 by 的值，不在敘事裡；敘事裡還沒有名字的代號
-        prose = '\n'.join(l for l in body.split('\n') if not l.strip().startswith('帶潛：'))
-        self.assertNotIn('$pc.fixer_npc', prose)
+
+class Week1DesignText(unittest.TestCase):
+    def test_every_node_names_the_fixer_by_token(self):
+        """① ② ③ ④ ④a ⑤ ⑥：每一點的字都寫了 `$pc.fixer_npc`（④ 另有「在旁邊看」的敘述）。"""
+        nodes = week1_nodes()
+        self.assertEqual(sorted(nodes), ['1', '2', '3', '4', '4a', '5', '6'])
+        for nid, ls in nodes.items():
+            self.assertIn(TOKEN, '\n'.join(ls), f'第 {nid} 點的字沒有帶中間人的名字')
+
+    def test_no_bare_fixer_noun_left_in_prose(self):
+        """任務點的字裡不再有「中間人」當敘事裡的人稱（選項的名字「在旁邊看中間人打」是選項的身分，照舊）。"""
+        for nid, ls in week1_nodes().items():
+            for l in ls:
+                text = l.replace('在旁邊看中間人打', '')
+                self.assertNotIn('中間人', text, f'第 {nid} 點還有只寫「中間人」的字：{l.strip()[:30]}')
+
+    def test_token_not_wrapped_in_ticks_or_after_the_noun(self):
+        """代號單獨當那個人的稱呼（退路是「中間人」，所以不寫成「中間人 $pc.fixer_npc」，也不放反引號：反引號會原樣顯示給玩家）。"""
+        for nid, ls in week1_nodes().items():
+            body = '\n'.join(ls)
+            self.assertNotIn('`' + TOKEN + '`', body)
+            self.assertNotIn('中間人' + TOKEN, body)
+            self.assertNotIn('中間人 ' + TOKEN, body)
 
 
 class ConverterKeepsToken(unittest.TestCase):
-    @unittest.expectedFailure
     def test_sentence_keeps_fixer_name_token(self):
-        """引擎支援任務文字換名字之後，轉換器要放行句子裡的 $pc.fixer_npc（現在被 dev_text 當開發字拿掉）。"""
-        new, moved = dev_text.clean_text('第一個中間人（$pc.fixer_npc）說：你好。', 'sentence')
-        self.assertIn('$pc.fixer_npc', new)
+        """dev_text 不把句子裡的 `$pc.fixer_npc` 當開發字拿掉（括號裡的、緊貼中文的都一樣）。"""
+        for s in ('第一個中間人（$pc.fixer_npc）說：你好。', '$pc.fixer_npc說有人替你寄放了東西。', '跟著$pc.fixer_npc的聲音下到第二層。'):
+            new, moved = dev_text.clean_text(s, 'sentence')
+            self.assertEqual(new, s)
+            self.assertEqual(moved, [])
+
+    def test_other_role_attribute_tokens_also_pass(self):
+        """事件那套 `$a.faction` 一類的屬性代號、屬性帶底線的（`$pc.fixer_npc`、`$a.some_attr`）同樣放行。"""
+        for s in ('$a.faction的人來了。', '$pc.corp的舊同事。', '$a.some_attr說話。', '$trigger.some_attr來了。'):
+            new, moved = dev_text.clean_text(s, 'sentence')
+            self.assertEqual(new, s)
+
+    def test_regexes_skip_tokens_but_still_catch_real_dev_words(self):
+        for rx in (dev_text.RE_SNAKE, player_text._RE_SNAKE):
+            self.assertIsNone(rx.search('$pc.fixer_npc說'))
+            self.assertIsNone(rx.search('（$a.some_attr）'))
+            self.assertTrue(rx.search('見 fixer_npc 的說明'))        # 不是代號的屬性名還是開發字
+            self.assertTrue(rx.search('旗標 org_week1_net 立起'))
+            self.assertTrue(rx.search('$pc_fixer_npc'))              # 底線連著 $ 的不是「$角色.屬性」
+        new, moved = dev_text.clean_text('$pc.fixer_npc說你好。旗標 org_week1_net 立起。', 'sentence')
+        self.assertEqual(new, '$pc.fixer_npc說你好。')
+        self.assertEqual(moved, ['旗標 org_week1_net 立起。'])
+
+    def test_dev_patterns_for_0dm_scan_let_token_through(self):
+        """test_0dm 的掃描用 dev_text.DEV_PATTERNS：代號不算 snake_case 的命中。"""
+        for name, pat in dev_text.DEV_PATTERNS:
+            self.assertIsNone(re.search(pat, '$pc.fixer_npc說你好。'), name)
+
+
+PACK = os.environ.get('CPP_0E2_PACK') or os.path.join(IMPORT, 'out', 'all.pack.json')
+
+
+@unittest.skipUnless(os.path.exists(PACK), '沒有建置結果')
+class BuiltPack(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(PACK, encoding='utf-8') as f:
+            pack = json.load(f)
+        cls.week1 = next(q for q in pack['content']['quest'] if q['id'] == 'org_week1')
+        # 主工作區的 out/ 可能是舊的（設計書改了之後還沒重建）：舊的沒有代號就跳過，用 CPP_0E2_PACK 指到 scratchpad 的建置
+        cls.rebuilt = TOKEN in str(next(n for n in cls.week1['nodes'] if n['id'] == '4').get('text', ''))
+
+    def setUp(self):
+        if not self.rebuilt:
+            self.skipTest('建置結果還是舊的（沒有 $pc.fixer_npc）；重建後再跑，或用 CPP_0E2_PACK 指到新的建置')
+
+    def node(self, nid):
+        return next(n for n in self.week1['nodes'] if n['id'] == nid)
+
+    def test_nodes_keep_the_token_in_text(self):
+        for nid in ('1', '2', '3', '4', '4a', '5', '6'):
+            self.assertIn(TOKEN, self.node(nid).get('text', ''), f'第 {nid} 點的 text 沒有代號')
+
+    def test_watch_option_text_keeps_the_token(self):
+        opt = next(o for o in self.node('4')['options'] if o['label'] == '在旁邊看中間人打')
+        self.assertIn(TOKEN, (opt.get('success') or {}).get('text', ''))
+
+    def test_token_not_moved_to_design_note(self):
+        """沒有被 player_text 當開發字搬進 design_note（design_note 只給 AI 與編輯器看）。"""
+        for nid in ('1', '2', '3', '4', '4a', '5', '6'):
+            self.assertNotIn(TOKEN, self.node(nid).get('design_note', ''), f'第 {nid} 點的代號被搬進了 design_note')
+
+    def test_escort_by_unchanged(self):
+        self.assertEqual(self.node('4a')['netfight']['escort']['by'], TOKEN)
 
 
 if __name__ == '__main__':

@@ -58,14 +58,58 @@ export function settlePcTokens(k: Pick<Kernel, 'hooks'>, state: GameState, list:
   return out
 }
 
+/** 句子裡的代號：$角色 或 $角色.屬性（和事件的 fillNames 同一個寫法）。 */
+const NAME_TOKEN = /\$([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?/g
+/** 查不到名字時的退路（沒有那個屬性、或查不到那個人）：不露出代號，寫成這個稱呼。出身沒有中間人時 $pc.fixer_npc 讀起來就是「中間人」。 */
+const NAME_FALLBACK: Readonly<Record<string, string>> = { fixer_npc: '中間人', fixer: '中間人' }
+
+/**
+ * 句子裡的代號換名字用的表（0e2）：$pc → 主角的名字（沒有名字用 id），$pc.<屬性> → 屬性值的名字：
+ * 勢力的名字（$pc.corp）、角色的名字、NPC 資料的名字（$pc.fixer_npc 的那位中間人，還沒成為角色也查得到）、中間人資料的名字（$pc.fixer）；都查不到的，
+ * 中間人類（fixer_npc、fixer）不放（由 NAME_FALLBACK 退成「中間人」），其餘照事件的做法用屬性值本身。沒有那個屬性的鍵不在表裡。
+ */
+export function pcNames(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState): Record<string, string> {
+  const named = (kind: string, id: string): string | undefined => {
+    const e = k.content.hasKind(kind) ? k.content.get<{ id: string; name?: unknown }>(kind, id) : undefined
+    return e && typeof e.name === 'string' && e.name !== '' ? e.name : undefined
+  }
+  const out: Record<string, string> = {}
+  for (const [key, v] of Object.entries(pcIds(k, state))) {
+    if (key === 'pc') { out.pc = state.actors[v]?.name || v; continue }
+    const attr = key.slice('pc.'.length)
+    const hit = named('faction', v) ?? (state.actors[v]?.name || undefined) ?? (attr === 'fixer_npc' ? named('npc', v) : undefined) ?? (attr === 'fixer' ? named('fixer', v) : undefined)
+    if (hit !== undefined) out[key] = hit
+    else if (!Object.hasOwn(NAME_FALLBACK, attr)) out[key] = v
+  }
+  return out
+}
+
+/**
+ * 任務的字（任務點的 text、選項的 text、結果的 text、起因與 <story> 用的選項名字）裡的主角代號換成名字（0e2；和事件 director 的 fillNames 同一個寫法，quest 不 import director 所以這裡自己一份）：
+ * $pc → 主角的名字；$pc.fixer_npc 等 → pcNames 查到的名字，查不到的中間人類退成「中間人」。別的角色代號（任務沒有登場角色）與對不上的屬性原樣留著。
+ * 存檔裡不記換好的字：字從內容現讀，每次顯示、寫報告時才換（名字從出身的 ext.origin 與 NPC 資料查）。沒有 $ 的字不問掛點，原樣回傳。
+ * 玩家匯入的任務走同一條路，不做任何內容處理。
+ */
+export function fillPcNames(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, text: string): string {
+  if (!text.includes('$')) return text
+  const names = pcNames(k, state)
+  return text.replace(NAME_TOKEN, (m, role: string, attr: string | undefined) => {
+    if (role !== 'pc') return m
+    if (attr === undefined) return names.pc ?? m
+    return names[`pc.${attr}`] ?? NAME_FALLBACK[attr] ?? m
+  })
+}
+
 /**
  * 場景開場的起因文字（0o 後續）：玩家選的那個任務選項的 label，主角代號 $pc 換成主角的名字、去頭尾空白；沒有選項或沒有字是 undefined（不帶）。
  * 只認 $pc（任務沒有別的登場角色代號）；別的 $ 字串（例：「付他 C$2000」）原樣。照導演的做法放進場景的 origin.ext.cause，quest 不 import scene。
+ * 給了 k（0e2）就和任務的字一樣換 $pc.<屬性>（fillPcNames）；沒給只換 $pc（舊的呼叫）。
  */
-export function causeOfOption(state: GameState, label: string | null | undefined): string | undefined {
+export function causeOfOption(state: GameState, label: string | null | undefined, k?: Pick<Kernel, 'hooks' | 'content'>): string | undefined {
   if (typeof label !== 'string') return undefined
   const name = (state.pc ? state.actors[state.pc]?.name : undefined) ?? ''
-  const text = (name !== '' ? label.replace(/\$pc(?![a-z0-9_])/g, name) : label).trim()
+  const filled = k ? fillPcNames(k, state, label) : name !== '' ? label.replace(/\$pc(?![a-z0-9_])/g, name) : label
+  const text = filled.trim()
   return text !== '' ? text : undefined
 }
 

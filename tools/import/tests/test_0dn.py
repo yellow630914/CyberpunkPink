@@ -78,7 +78,7 @@ class WeekOneFour(unittest.TestCase):
         self.assertEqual(watch['xp'], 5)
         for w in ('感載', '餘韻', '閃斷', '同步檔位', '追蹤度', '拔線'):
             self.assertIn(w, watch['text'])
-        self.assertTrue(watch['text'].startswith('中間人把自己接上那座子網'))
+        self.assertTrue(watch['text'].startswith('$pc.fixer_npc把自己接上那座子網'))   # 0e2：帶出身中間人的名字的代號，引擎顯示時換成名字
         self.assertNotIn('netfight', n)
 
     def test_netfight_escort_in_4a(self):
@@ -93,7 +93,7 @@ class WeekOneFour(unittest.TestCase):
         n = node('org_week1', '4a')
         self.assertNotIn('帶潛：', n['text'])
         self.assertNotIn('`', n['text'])
-        self.assertIn('中間人帶你潛', n['text'])
+        self.assertIn('$pc.fixer_npc帶你潛', n['text'])   # 0e2
 
     def test_no_problem_for_the_lines(self):
         converted()
