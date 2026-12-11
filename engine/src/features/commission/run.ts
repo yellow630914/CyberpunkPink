@@ -90,7 +90,14 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
   const locked = lockOf(run, face)
   if (locked && !probing) return locked
   if (face !== 'meat' && !k.activity.get(FACE_ACTIVITY[face])) return '這一面還沒有開放。'
-  if (face === 'net' && state && !probing && netTeam(k, state).length === 0) return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+  if (face === 'net' && state && !probing) {
+    const team = netTeam(k, state)
+    if (team.length === 0) return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+    // 有甲板、可是手上沒有武器構裝也沒有腳本（0ik⑨）：進去之後攻擊、打牆、監視全是灰的，只能乾等被定位。選面時就說，不讓人白走一趟
+    // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
+    const armed = !k.content.hasKind('deck') || team.some((id) => { const lo = k.battle.loadoutOf(state, id, 'net'); return lo.weapons.length > 0 || lo.quick.length > 0 })
+    if (!armed) return '隊上的甲板都沒有裝武器構裝與腳本，進了內海什麼都打不了：先到甲板頁裝一把武器構裝，或選別的面。'
+  }
   return null
 }
 

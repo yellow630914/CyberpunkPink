@@ -89,7 +89,37 @@ export const PASSENGER_MAX = 8
 
 export const DEFAULT_TRANSIT_RULES: TransitRules = {
   taxi_base: 25, taxi_per_km: 4, taxi_minutes: 10, taxi_same_km: 2, taxi_default_km: 10,
-  km: [], no_taxi: [], peak: ['morning', 'afternoon'], night: ['late'], anywhere: false, passengers: { peak: 4, day: 2, night: 1 },
+  // 區與區之間的公里數（0ik⑭）：照出口相鄰的關係，相鄰 5 公里、每多隔一區加 5；資料檔（transit_rules.json）寫同一張
+  km: [
+    { a: 'crown', b: 'glass_shore', km: 5 },
+    { a: 'crown', b: 'hive', km: 10 },
+    { a: 'crown', b: 'kabuki42', km: 5 },
+    { a: 'crown', b: 'oldport', km: 10 },
+    { a: 'crown', b: 'rustbelt', km: 10 },
+    { a: 'crown', b: 'sakuramachi', km: 5 },
+    { a: 'crown', b: 'under', km: 5 },
+    { a: 'glass_shore', b: 'hive', km: 10 },
+    { a: 'glass_shore', b: 'kabuki42', km: 10 },
+    { a: 'glass_shore', b: 'oldport', km: 10 },
+    { a: 'glass_shore', b: 'rustbelt', km: 5 },
+    { a: 'glass_shore', b: 'sakuramachi', km: 10 },
+    { a: 'glass_shore', b: 'under', km: 10 },
+    { a: 'hive', b: 'kabuki42', km: 5 },
+    { a: 'hive', b: 'oldport', km: 5 },
+    { a: 'hive', b: 'rustbelt', km: 5 },
+    { a: 'hive', b: 'sakuramachi', km: 5 },
+    { a: 'hive', b: 'under', km: 5 },
+    { a: 'kabuki42', b: 'oldport', km: 5 },
+    { a: 'kabuki42', b: 'rustbelt', km: 10 },
+    { a: 'kabuki42', b: 'sakuramachi', km: 5 },
+    { a: 'kabuki42', b: 'under', km: 5 },
+    { a: 'oldport', b: 'rustbelt', km: 5 },
+    { a: 'oldport', b: 'sakuramachi', km: 5 },
+    { a: 'oldport', b: 'under', km: 5 },
+    { a: 'rustbelt', b: 'sakuramachi', km: 10 },
+    { a: 'rustbelt', b: 'under', km: 10 },
+    { a: 'sakuramachi', b: 'under', km: 5 },
+  ], no_taxi: [], peak: ['morning', 'afternoon'], night: ['late'], anywhere: false, passengers: { peak: 4, day: 2, night: 1 },
   walk_steps_per_block: 10, walk_step_minutes: 1, walk_max_blocks: 3, platform_minutes: 4,
 }
 

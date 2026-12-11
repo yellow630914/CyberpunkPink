@@ -44,7 +44,7 @@ import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, commissionRules, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
 import { achieved, alertRiseChanges, enterDraft, finish, milestone, preMapAlertChanges, pressureDraft } from './run'
-import { questPayOf } from './pay'
+import { questBonusOf, questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
@@ -64,9 +64,9 @@ export type { StageLogEntry } from './model'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, TrackNode } from './view'
 export type { PreviewView } from './preview'
-export { advanceOf, balanceOf, previewPayOf, questNoteOf, questPayOf, questRepOf } from './pay'
+export { advanceOf, balanceOf, previewPayOf, questBonusOf, questNoteOf, questPayOf, questRepOf } from './pay'
 export type { QuestPay } from './pay'
-export { runPlaceOf } from './place'
+export { battlePlaceOf, runPlaceOf } from './place'
 export type { RunPlace } from './place'
 export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'
 export type { AlertLogEntry, AlertPart } from './model'
@@ -173,7 +173,13 @@ export const commissionFeature: Feature = {
     // 任務線掛點 quest.pay_preview（0i8）：接下內嵌的委託之前，畫面要顯示報酬與預付；只認名字，不 import quest
     onHook('quest.pay_preview', OWNER, (({ commission, terms }: { commission: string; terms?: Record<string, unknown> }) => {
       const def = k.content.get<Run['def']>(KIND, commission)
-      return def ? questPayOf({ def, origin: { by: 'quest' }, setup: { def: commission, ...(terms ? { terms } : {}) } } as never, commissionRules(k)) ?? undefined : undefined
+      if (!def) return undefined
+      const run = { def, origin: { by: 'quest' }, setup: { def: commission, ...(terms ? { terms } : {}) } } as never
+      const pay = questPayOf(run, commissionRules(k))
+      if (!pay) return undefined
+      // 報酬看不看評價（0ik①）：預覽只在規則真的有加減時才帶，畫面照它寫，不寫死一句「看評價加減」
+      const bonus = questBonusOf(commissionRules(k))
+      return bonus ? { ...pay, rating_bonus: bonus } : pay
     }) as never)
 
     // 回到快照：還沒發的失敗記號帶到回去之後的狀態（紀錄由核心留；其餘的都回去）

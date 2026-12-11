@@ -29,7 +29,8 @@
   },
   "launders": {
     "b_oldport_night_market/F4": {"site": "pier_stall", "basis": "0f9：TRADE 7 洗錢據點「夜市碼頭的洗錢攤」（trade_rule.launder.pier_stall；夜晚 20:00～05:00）＝ 設施「洗錢攤」"},
-    "b_oldport_night_market/F5": {"site": "pier_stall", "basis": "0f9：SITES 16 的現金晶片兌換攤（cash_exchange）＝ 帳上的信用點與現金晶片互換、抽成；舊港夜市碼頭、夜晚。和洗錢攤是同一個據點（pier_stall，每週上限共用）"}
+    "b_oldport_night_market/F5": {"site": "pier_stall", "basis": "0f9：SITES 16 的現金晶片兌換攤（cash_exchange）＝ 帳上的信用點與現金晶片互換、抽成；舊港夜市碼頭、夜晚。和洗錢攤是同一個據點（pier_stall，每週上限共用）"},
+    "b_avenue_port/F3": {"site": "avenue_bank", "basis": "0ik④：使用者 2026-12-11（0ct）網內銀行分行只換現金晶片；SITES 13.3 緋櫻銀行網內分行「現金晶片的兌換」、16 兌換攤＝帳上的信用點與現金晶片互換（抽成）；據點 trade_rule.launder.avenue_bank（exchange: true，不算洗錢；抽成 5%、每週 20,000 暫定）"}
   },
   "backers": {
     "b_oldport_night_market/F1": {"backer": "rouge", "basis": "TRADE 6.1：夜市碼頭（舊港），誰罩＝胭脂堂"}

@@ -11,7 +11,7 @@
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, checkParts, checkPassChance, clone, dcFor, effectCtx, rollCheck } from '../../core'
 import type { CyberLock } from './lock'
-import { BROKEN_OFF, isLocked, pieceName, readLock, weeklyOf, writePieces } from './lock'
+import { BROKEN_OFF, holderNameOf, isLocked, pieceName, readLock, weeklyOf, writePieces } from './lock'
 import type { CyberPiece } from './model'
 import { cyberOf, cyberRules } from './model'
 import type { Pool } from './surgery'
@@ -34,6 +34,8 @@ export interface LockViewItem {
   slot: CyberPiece['slot']
   kind: CyberLock['kind'] | null
   holder?: string
+  /** 鎖握在誰手上的中文名（查得到才有；畫面寫它，不寫 id；0ik⑦） */
+  holder_name?: string
   /** 每週的訂閱費（訂閱的；契約是那一筆寫的 weekly，沒寫是 0） */
   weekly: number
   owed: number
@@ -52,7 +54,7 @@ export function lockView(k: Kernel, state: GameState, actor: ActorId): LockViewI
     const lock = readLock(piece.lock)
     if (!lock && !isLocked(piece)) continue
     out.push({
-      uid: piece.uid, bp: piece.bp, name: pieceName(k, piece), slot: piece.slot, kind: lock?.kind ?? null, ...(lock?.holder ? { holder: lock.holder } : {}),
+      uid: piece.uid, bp: piece.bp, name: pieceName(k, piece), slot: piece.slot, kind: lock?.kind ?? null, ...(lock?.holder ? { holder: lock.holder, ...(holderNameOf(k, lock.holder) ? { holder_name: holderNameOf(k, lock.holder)! } : {}) } : {}),
       weekly: lock ? (lock.kind === 'subscription' ? weeklyOf(k, piece, lock) : (lock.weekly ?? 0)) : 0, owed: lock?.owed ?? 0, locked: isLocked(piece),
       ...(isLocked(piece) && piece.off?.until !== undefined ? { until: piece.off.until } : {}), ...(lock?.kind === 'subscription' ? { note: LOCK_TEXT } : {}),
     })

@@ -325,7 +325,9 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     const r = beat.roll
     // 基本功 0 級時骰值沒有基本功那一項（核心濾掉 0 的加值），退回屬性名會把「機械」寫成「技術」：拍上帶了基本功名（commission.roll 的 data.skill_name；0i8）就用它
     const named = typeof beat.data?.skill_name === 'string' ? beat.data.skill_name : ''
-    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '')
+    // 戰鬥的命中擲骰沒有基本功那一項（加值是武器、距離、瞄準）：拍的標籤是命中／落空／要害的就寫「命中」，不讓結果行只剩「1d20(16) + 5」（0ik⑩）
+    const hitBeat = ['hit', 'miss', 'crit'].includes(beat.tag ?? '') && r.parts.some((p) => p.source === 'weapon' || p.source === 'range')
+    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '') || (hitBeat ? '命中' : '')
     entry.roll = {
       skill: label, die: r.natural, mod: r.parts.reduce((s, p) => s + p.value, 0), dc: r.dc,
       result: DEGREE_NAME[r.degree] as '大成功' | '成功' | '失敗' | '大失敗',

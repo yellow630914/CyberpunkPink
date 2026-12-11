@@ -250,7 +250,7 @@ describe('經診所裝進腦部：數字等於資料、沉溺的下限、休養'
   it('正規診所：成本照規則的 −10%（6 → 5）、費用五成；休養中 deckOf().has 是 false，好了之後是 true', () => {
     const g = make()
     stand(g, 'F1')
-    expect(installQuote(g.k, g.state, { actor: 'pc', uid: 'D1', via: 'clinic' })).toMatchObject({ fee: 1250, sink: 5, registered: true })
+    expect(installQuote(g.k, g.state, { actor: 'pc', uid: 'D1', via: 'clinic' })).toMatchObject({ fee: 1250, sink: 5, registered: true, weekly_license: 0, weekly_upkeep: 0 })
     surgery(g, 'D1', 'clinic')
     expect(stat(g, 'sink_floor')).toBe(5)
     expect(info(g).has).toBe(false)

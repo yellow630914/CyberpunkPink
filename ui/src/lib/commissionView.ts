@@ -103,14 +103,17 @@ export function mapCell(kind: string | null | undefined): MapCell {
 
 /**
  * 接下任務線內嵌的委託之前，視窗寫的報酬與預付（0i8；引擎 quest 視窗的 action.pay／option.pay）：
- * 「報酬 C$190：接下就先付 30%（C$57），尾款 C$133；做完看評價加減。」數字全是引擎算的，這裡只排字。
+ * 「報酬 C$190：接下就先付 30%（C$57），尾款 C$133；做完照這個數字入帳，不看評價。」（規則有評價加減才寫加減）數字全是引擎算的，這裡只排字。
  */
-export function payLine(p: { reward: number; pct: number; advance: number; balance: number }): string {
+export function payLine(p: { reward: number; pct: number; advance: number; balance: number; rating_bonus?: Record<string, number> }): string {
   const c = (n: number): string => 'C$' + n.toLocaleString('en-US')
-  const tail = '做完看評價加減（S +20%、A +10%、C −10%）。'
+  // 看不看評價由引擎說（rating_bonus 有不為 0 的才有；預設任務線的委託不看評價，0ik①），不寫死
+  const rated = Object.entries(p.rating_bonus ?? {}).filter(([, v]) => v !== 0)
+  const how = rated.map(([r, v]) => r + ' ' + (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%').join('、')
+  const tail = rated.length > 0 ? '做完看評價加減（' + how + '）。' : '做完照這個數字入帳，不看評價。'
   return p.advance > 0
     ? '報酬 ' + c(p.reward) + '：接下就先付 ' + p.pct + '%（' + c(p.advance) + '），尾款 ' + c(p.balance) + '；' + tail
-    : '報酬 ' + c(p.reward) + '：沒有預付，做完才入帳；看評價加減（S +20%、A +10%、C −10%）。'
+    : '報酬 ' + c(p.reward) + '：沒有預付，做完才入帳；' + (rated.length > 0 ? '看評價加減（' + how + '）。' : '不看評價。')
 }
 
 /**

@@ -177,6 +177,23 @@ describe('二、戰鬥外對裝置快駭（不變式 1733～1735）', () => {
     expect(cellsOf(bad)['4,6']).toBeUndefined()
   })
 
+  it('0ik 多格走路：路上被擋下、停下來的那一步，監視器那一句也寫進這份報告', () => {
+    const bad: string[] = []
+    for (let x = 0; x < 9; x++) for (let y = 5; y < 9; y++) {
+      const g = mapGame()
+      stand(g, 7, 7)
+      let r
+      try { r = g.gridMove([x, y]) } catch { continue }
+      if (r.status !== 'applied') continue
+      const at = g.state.maps.at!
+      const sum = g.state.reports.at(-1)?.outcome.summary ?? ''
+      const zoneA = at.y >= 5 && at.x >= 5 && at.x <= 7 && at.y <= 7
+      const steps = Number(/走了 (\d+) 格/.exec(sum)?.[1] ?? 0)
+      if (zoneA && steps >= 2 && !sum.includes('監視器底下')) bad.push(`${x},${y}→${at.x},${at.y}：${sum}`)
+    }
+    expect(bad).toEqual([])
+  })
+
   it('迴圈監視器：站在那支監視器的區裡；成功之後那一區走路不再加警戒（ext.looped 記 "<圖>:<區>"）；失敗警戒 +2（不變式 1734）', () => {
     const g0 = mapGame()
     stand(g0, 6, 7)

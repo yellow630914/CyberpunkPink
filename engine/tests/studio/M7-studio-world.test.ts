@@ -354,7 +354,9 @@ describe('檢查：整包（第 3 項）', () => {
     expect(c.report!.packs.map((p) => [p.id, p.status])).toEqual([['rules', 'ok'], ['base', 'ok'], ['good', 'ok'], ['mixed', 'partial']])
     expect(errorCount(problemsOf(c, 'good', 't_item', 'it_g'))).toBe(0)
     expect(errorCount(problemsOf(c, 'mixed', 't_item', 'it_ok'))).toBe(0)
-    expect(problemsOf(c, 'mixed', 't_item', 'it_noname').some((p) => p.source === 'load' && p.op === 'set')).toBe(true)
+    // 0ik⑩：欄位表報過的欄位，試載入不再報第二次（原因在欄位表那一條）；只有試載入才看得出的錯（rc_bad 引用查不到）照報 load
+    expect(problemsOf(c, 'mixed', 't_item', 'it_noname').some((p) => p.source === 'schema' && p.level === 'error')).toBe(true)
+    expect(problemsOf(c, 'mixed', 't_recipe', 'rc_bad').some((p) => p.source === 'load' && p.op === 'set')).toBe(true)
     expect(problemsOf(c, 'mixed', 't_recipe', 'rc_bad').some((p) => p.msg.includes('it_nowhere'))).toBe(true)
     expect(problemsOf(c, 'mixed', 't_char', 'c_kid').map((p) => p.source)).toEqual(['age'])
     const rows = Object.fromEntries(c.packs.map((r) => [r.id, r]))

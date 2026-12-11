@@ -41,7 +41,7 @@ import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProbl
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
-import { runPlaceOf } from '@engine/src/features/commission'
+import { battlePlaceOf } from '@engine/src/features/commission'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
@@ -61,7 +61,7 @@ import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactVi
 import type { CarryView, ContactView, DoorView, GroupView } from '@engine/src/features/explore'
 import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras, carryView as exploreCarryView, doorsView as exploreDoorsView } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
-import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
+import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
 import { learnBlock as nightLearnBlock, learnDraft as nightLearnDraft, nightList } from '@engine/src/features/nightclass'
 import type { NightListView } from '@engine/src/features/nightclass'
@@ -649,11 +649,11 @@ export const useEngine = defineStore('engine', () => {
   }
   /**
    * 戰鬥結算與戰敗頁寫的地點（0i7；0go-8）：在委託的現實副本裡，主角的 state.location 還停在進副本前的店（例：阿蓮雜貨），
-   * 要寫副本那一頁的圖名（引擎 features/commission/place.ts 的 runPlaceOf）；不在副本裡就是所在地的名字。
+   * 要寫副本那一頁的圖名（引擎 features/commission/place.ts 的 runPlaceOf、battlePlaceOf（剛打贏的那一段已經結算掉時退回那一段的圖名，0ik⑩））；不在副本裡就是所在地的名字。
    */
   const battlePlace = (): string => {
     void state.value
-    const run = ask(() => runPlaceOf(game.k, game.state), undefined)
+    const run = ask(() => battlePlaceOf(game.k, game.state), undefined)
     return run?.place ?? placeName(game.state.location)
   }
   const STEP_GONE = '這一步已經不在這條任務鏈上。'
@@ -863,6 +863,8 @@ export const useEngine = defineStore('engine', () => {
     attrStepBlock: (pick: Parameters<typeof attrTotals>[0], bonus: Parameters<typeof attrTotals>[1], a: string, delta: 1 | -1): string | null => attrStepBlock(game.k, pick, bonus, a as never, delta),
     /** 建角買得到什麼（第 6 步的橋與義體、第 9 步的裝備，分四組）：引擎的 creationCatalog（各功能回答、出身買不買得到的原因在每一列的 block） */
     catalog: (draft: CreationDraft) => creationCatalog(game.k, cstate(), draft),
+    /** 這件義體的每週授權費（引擎的 licenseAnswer().fee_weekly，和帳單同一個式子；沒有授權鎖、不是義體、查不到是 0；0ik） */
+    licenseFee: (id: string): number => ask(() => cyberware.licenseAnswer(game.k, game.state, id)?.fee_weekly ?? 0, 0),
     /** 出身的建議組合（引擎的 suggestedKit：照點數裁過）；出身沒寫是 has: false */
     suggested: (draft: CreationDraft) => suggestedKit(game.k, cstate(), draft),
     /** 外觀裡推出來的三樣（外露的義體、獸化、風格與穿著）：引擎的 creationLook */
@@ -1628,7 +1630,7 @@ export const useEngine = defineStore('engine', () => {
           return itemInfoOf({ blueprint: bp, facts: stockFacts(game.k, game.state, id), ...(cyberware.readBattle(bp.battle) ? { battle: cyberware.readBattle(bp.battle)! } : {}), ...(isBridgeBp ? { bridge: cyberware.capacityOfProduct(game.k, id, undefined, cyberware.cyberRules(game.k).cap_min) } : {}) }, infoNames)
         }
         const it = c.get<ItemEntry>('item', id)
-        if (it) { const ku = medical.kitUses(game.k, game.state, id); return itemInfoOf({ item: it, ...(ku ? { usesLeft: ku } : {}) }, infoNames) }
+        if (it) { const ku = medical.kitUses(game.k, game.state, id) ?? toyUses(game.k, game.state, id); return itemInfoOf({ item: it, ...(ku ? { usesLeft: ku } : {}) }, infoNames) }
         const pt = part ?? c.get<PartEntry>('part', id)
         if (pt) return itemInfoOf({ part: pt }, infoNames)
         for (const kind of ['deck', 'construct', 'skin'] as const) {

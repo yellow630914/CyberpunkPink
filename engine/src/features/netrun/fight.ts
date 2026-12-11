@@ -188,12 +188,17 @@ export function foeNeighbours(here: Pick<GridCtx, 'sheet' | 'at'>, net: NetExt):
 }
 
 /**
- * 打贏之後這個遭遇是怎麼收的（0i8；batch6）：敵人是自己逃走的，結算不能寫「處理掉了」而戰鬥紀錄寫「逃走了」。
- * 敵方有人 out 是 fled 就寫「逃走了，沒有打倒」；否則照舊「處理掉了」。
+ * 打贏之後這個遭遇是怎麼收的（0i8；batch6；0ik⑨）：敵人是自己逃走的，結算不能寫「處理掉了」而戰鬥紀錄寫「逃走了」；
+ * 有的打倒、有的逃走，結算兩種都要寫（不能只寫「逃走」）。
+ * 敵方沒有人逃走照舊「處理掉了」；全部都逃走寫「逃走了，沒有打倒」；混著的寫「打倒了 N 個、逃走了 M 個」。
  */
-function fleeNote(battle: BattleState): string {
-  const fled = Object.values(battle.units).some((u) => u.side === 'foe' && u.out === 'fled')
-  return fled ? '逃走了（沒有打倒，路上清乾淨了）。' : '處理掉了。'
+export function fleeNote(battle: BattleState): string {
+  const foes = Object.values(battle.units).filter((u) => u.side === 'foe')
+  const fled = foes.filter((u) => u.out === 'fled').length
+  if (fled === 0) return '處理掉了。'
+  const gone = foes.filter((u) => u.out !== undefined && u.out !== 'fled').length
+  if (gone === 0) return '逃走了（沒有打倒，路上清乾淨了）。'
+  return `打倒或制伏了 ${gone} 個、逃走了 ${fled} 個（路上清乾淨了）。`
 }
 
 /** 戰鬥打完（k.battle.onEnd）：只認 origin.ext.net.run 是這一趟的。 */

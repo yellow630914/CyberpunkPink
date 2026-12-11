@@ -257,7 +257,11 @@ export function installWalk(k: GridKernel, owner: string): void {
     const effect = evaluate(k, ctx, walk, 'step')
     walk.prev = [ctx.at.x, ctx.at.y]
     // 這一段路到這一格為止：把還沒寫的監視器那一句補上（卡片那一步已經補過）
-    if (ctx.last && walk.camText) {
+    // 路上被停下來的那一格（這一步的效果要停、接著開別的，或站上有掛點的標記）也是這一段路的最後一步，不能把監視器那一句留著不寫（0ik）
+    const marker = ctx.sheet.markerAt(ctx.at.x, ctx.at.y)
+    const stops = !!effect && (!!effect.stop || !!effect.followUps?.length || !!effect.launch?.length || !!effect.battle)
+    const ends = ctx.last || stops || (!!marker && k.grid.markTriggers(marker.mark).length > 0)
+    if (ends && walk.camText) {
       const text = `${walk.camText}。`
       walk.camText = null
       return effect ? { ...effect, line: `${effect.line ?? ''}${text}` } : { line: text }

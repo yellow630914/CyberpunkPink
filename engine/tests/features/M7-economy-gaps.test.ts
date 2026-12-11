@@ -831,11 +831,11 @@ const standAt = (g: TG, block: string, fac: string) => { g.commit(arrive(g.k, g.
 const stockIds = (g: TG, shop: string) => stockOf(g.k, g.state, shop).map((r) => r.item).sort()
 
 describe('M7-economy-gaps 七：規則與格式（1672）', () => {
-  it('預設值：黑市（浮動 0.3、收贓 0.3、信譽一階、好感 20、IV 級一半、帶路用小人情）、月台市（×1.5、人情 300／1,500）、長期折扣（親密度 40、5%／10%、30 分鐘）、五個洗錢據點', () => {
+  it('預設值：黑市（浮動 0.3、收贓 0.3、信譽一階、好感 20、IV 級一半、帶路用小人情）、月台市（×1.5、人情 300／1,500）、長期折扣（親密度 40、5%／10%、30 分鐘）、六個洗錢據點（0ik：多一個緋櫻銀行網內分行的兌換窗口）', () => {
     expect(DEFAULT_TRADE_RULES.black).toEqual({ fluctuate: 0.3, fence_ratio: 0.3, rep_min: 1, favor_min: 20, named_share: 0.5, escort: { size: 'small' } })
     expect(DEFAULT_TRADE_RULES.platform).toEqual({ cash_mult: 1.5, favor_small: 300, favor_mid: 1500 })
     expect(DEFAULT_TRADE_RULES.long).toEqual({ affinity_min: 40, success: 0.05, critical: 0.1, minutes: 30 })
-    expect(Object.keys(DEFAULT_TRADE_RULES.launder).sort()).toEqual(['doujin_market', 'fortune_ship', 'own_shop', 'pier_stall', 'street42'])
+    expect(Object.keys(DEFAULT_TRADE_RULES.launder).sort()).toEqual(['avenue_bank', 'doujin_market', 'fortune_ship', 'own_shop', 'pier_stall', 'street42'])
     expect(DEFAULT_TRADE_RULES.launder.fortune_ship).toMatchObject({ fee: 0.1, cap: 20000, favor: { faction: 'rouge', min: 30 } })
     expect(DEFAULT_TRADE_RULES.launder.street42).toMatchObject({ fee: 0.15, cap: 5000 })
     expect(DEFAULT_TRADE_RULES.launder.pier_stall).toMatchObject({ fee: 0.15, cap: 5000, hours: [20, 5] })
@@ -1130,7 +1130,7 @@ describe('M7-economy-gaps 七：洗錢（1676、1677）', () => {
     const { game } = makeGame({ features: [meterFeature(...T_METERS), characterFeature, worldFeature, tradeFeature], content: [METER_CONTENT, T_PACK()], seed: 7, patch: { money: { cred: 1000, cash: 1000 } } })
     expect(launderBlock(game.k, game.state, { site: 'own_shop', to: 'cred', amount: 10 })).toContain('自己的店面')
     const rows = launderRows(game.k, game.state)
-    expect(rows.map((r) => r.id).sort()).toEqual(['doujin_market', 'fortune_ship', 'own_shop', 'pier_stall', 'street42'])
+    expect(rows.map((r) => r.id).sort()).toEqual(['avenue_bank', 'doujin_market', 'fortune_ship', 'own_shop', 'pier_stall', 'street42'])
     expect(rows.every((r) => r.block !== null)).toBe(true)
   })
 

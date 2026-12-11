@@ -17,6 +17,20 @@ export interface RunPlace {
   place: string
 }
 
+/** 一個面的地圖名（地圖的 sheet 名；沒有就用地圖的名字）；查不到是 undefined。 */
+function mapPlaceOf(k: Kernel, face: { map?: unknown; sheet?: unknown } | undefined): string | undefined {
+  if (!face || typeof face.map !== 'string') return undefined
+  try {
+    const map = mapDef(k, face.map)
+    const sheet = map.sheets.find((s) => s.id === (face.sheet ?? map.sheets[0]?.id)) ?? map.sheets[0]
+    const sheetName = isRecord(sheet) && typeof sheet.name === 'string' ? sheet.name.trim() : ''
+    const place = sheetName !== '' ? sheetName : typeof map.name === 'string' ? map.name.trim() : ''
+    return place === '' ? undefined : place
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * 主角正在一件委託的現實面副本裡（選好面、進了這一段的地圖之前與之後都算）：回答那張圖的名字；不在副本裡、這一段選的不是現實面、這一段沒有地圖、查不到地圖是 undefined。
  * 內海面與輿論面沒有「在哪一張圖」，不回答。
@@ -24,16 +38,24 @@ export interface RunPlace {
 export function runPlaceOf(k: Kernel, state: GameState): RunPlace | undefined {
   const run = readRun(state)
   if (!run || (run.step !== 'branch' && run.step !== 'play') || run.face !== 'meat') return undefined
-  const face = faceOf(run)
-  if (!face || typeof face.map !== 'string') return undefined
-  try {
-    const map = mapDef(k, face.map)
-    const sheet = map.sheets.find((s) => s.id === (face.sheet ?? map.sheets[0]?.id)) ?? map.sheets[0]
-    const sheetName = isRecord(sheet) && typeof sheet.name === 'string' ? sheet.name.trim() : ''
-    const place = sheetName !== '' ? sheetName : typeof map.name === 'string' ? map.name.trim() : ''
-    if (place === '') return undefined
-    return { commission: run.def.name ?? run.def.id, stage: run.stage, stageName: stageName(run.def, run.stage), place }
-  } catch {
-    return undefined
-  }
+  const place = mapPlaceOf(k, faceOf(run))
+  if (place === undefined) return undefined
+  return { commission: run.def.name ?? run.def.id, stage: run.stage, stageName: stageName(run.def, run.stage), place }
+}
+
+/**
+ * 戰鬥結算頁與戰敗頁寫的地點（0ik⑩）：打贏的那一場一結束，目標達成的報告就接著把這一段結算掉（階段加一、地圖關掉），
+ * 結算頁出現時 runPlaceOf 已經不認得了（地點退回進副本前的店）。所以副本還沒結束、剛做完的那一段是現實面時，回答那一段的圖名。
+ * 其餘和 runPlaceOf 一樣；沒有副本或剛做完的那一段不是現實面是 undefined。
+ */
+export function battlePlaceOf(k: Kernel, state: GameState): RunPlace | undefined {
+  const now = runPlaceOf(k, state)
+  if (now) return now
+  const run = readRun(state)
+  if (!run || (run.step !== 'face' && run.step !== 'done')) return undefined
+  const last = run.stage_log?.at(-1)
+  if (!last || last.face !== 'meat') return undefined
+  const place = mapPlaceOf(k, faceOf(run, last.stage, 'meat'))
+  if (place === undefined) return undefined
+  return { commission: run.def.name ?? run.def.id, stage: last.stage, stageName: stageName(run.def, last.stage), place }
 }

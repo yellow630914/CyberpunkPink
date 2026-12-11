@@ -75,13 +75,16 @@ const beastLines = computed(() => eng.creation.beastLines())
 
 /**
  * 授權鎖（0ik ⑫，使用者 2026-12-11：開局選的授權構裝照收每週授權費，建角畫面寫清楚）：這一件的成品帶授權鎖（特性 license_lock，引擎的 productOf 說了算）。
- * 一律照售價買下，之後每週帳單收授權費；沒付就鎖住、功能停止。每週多少錢是引擎照成品價算的，建角這邊的 store 還沒有，所以只寫有、不寫數字（開局後帳單看得到）。
+ * 一律照售價買下，之後每週帳單收授權費；沒付就鎖住、功能停止。每週多少錢問引擎（store 的 creation.licenseFee，照成品價算，和帳單同一個式子）。
  */
 const licensedIds = computed(() => new Set([...bridges.value, ...others.value].filter((c) => c.category !== 'bridge' && eng.craft.detail({ id: c.id, qty: 1 } as ItemStack)?.info.traits.includes(LICENSE_TRAIT)).map((c) => c.id)))
 const licensed = (id: string): boolean => licensedIds.value.has(id)
 /** 已經選了的帶授權鎖的義體（名字）：右欄提醒每週要付 */
 const pickedLicensed = computed(() => [...new Set(props.cyber.filter((c) => licensed(c.blueprint)).map((c) => eng.creation.blueprint(c.blueprint)?.name ?? c.blueprint))])
-const LICENSE_NOTE = '授權鎖：一律照售價買下，之後每週帳單要付授權費（售價的一小部分）；沒付就鎖住、功能停止。'
+const licenseNote = (id: string): string => {
+  const fee = eng.creation.licenseFee(id)
+  return `授權鎖：一律照售價買下，之後每週帳單要付授權費${fee > 0 ? ` C$ ${fee}` : '（售價的一小部分）'}；沒付就鎖住、功能停止。`
+}
 
 const bridgeOn = (id: string) => props.bridge === id
 const sides = (c: Card): Array<'l' | 'r' | undefined> => (c.needsSide ? ['l', 'r'] : [undefined])
@@ -146,7 +149,7 @@ const capacity = computed(() => summary.value.capacity)
         <p class="setgrp">其他義體<Hint>每一件照常算沉溺的下限：開場改得越多，沉溺的起點越高。手臂與腿要選左右。</Hint></p>
         <div class="grid2">
           <div v-for="c in othersShown" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)), 'is-unavailable': !!c.block }" :data-cyber="c.id">
-            <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="licensed(c.id)" class="lic" data-license-note>{{ LICENSE_NOTE }}</small><small v-if="c.block" class="why" data-why>{{ c.block }}</small><ItemInfo :id="c.id" fold /></span>
+            <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="licensed(c.id)" class="lic" data-license-note>{{ licenseNote(c.id) }}</small><small v-if="c.block" class="why" data-why>{{ c.block }}</small><ItemInfo :id="c.id" fold /></span>
             <span class="sidebtns">
               <button v-for="s in sides(c)" :key="s ?? 'x'" type="button" class="btn sm" :class="{ pri: cyberOn(c.id, s), 'is-unavailable': !!cyberBlock(c.id, s) }" v-bind="unavailable(cyberBlock(c.id, s))" :data-pick="`${c.id}${s ? ':' + s : ''}`" :aria-pressed="cyberOn(c.id, s)" @click="pickCyber(c.id, s)">{{ cyberOn(c.id, s) ? '拿掉' : '選' }}{{ sideName(s) }}</button>
             </span>

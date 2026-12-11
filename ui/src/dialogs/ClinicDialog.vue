@@ -261,7 +261,7 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
           <p class="h">授權鎖<Hint>訂閱沒付就鎖住；補繳付清才解開，或破解（失敗會惹勢力生氣）。契約的鎖還要看持約人。</Hint></p>
           <div v-if="!locks.length" class="empty-note">身上沒有帶授權鎖的義體。</div>
           <button v-for="l in locks" :key="l.uid" type="button" class="lrow" :class="{ on: lkUid === l.uid }" :data-lock="l.uid" @click="lkUid = l.uid">
-            <span class="grow"><b>{{ l.name }}</b><small>{{ l.kind === 'subscription' ? '訂閱' : l.kind === 'contract' ? '契約' : '鎖' }}<template v-if="l.holder">・{{ holderName(l.holder) }}</template>・每週 {{ l.weekly }}<template v-if="l.owed > 0">・欠 {{ l.owed }}</template>・{{ l.locked ? '鎖住了' : '沒鎖住' }}<template v-if="l.until !== undefined">・有期限</template></small></span>
+            <span class="grow"><b>{{ l.name }}</b><small>{{ l.kind === 'subscription' ? '訂閱' : l.kind === 'contract' ? '契約' : '鎖' }}<template v-if="l.holder">・{{ l.holder_name ?? holderName(l.holder) }}</template>・每週 {{ l.weekly }}<template v-if="l.owed > 0">・欠 {{ l.owed }}</template>・{{ l.locked ? '鎖住了' : '沒鎖住' }}<template v-if="l.until !== undefined">・有期限</template></small></span>
           </button>
           <template v-if="lk">
             <ItemInfo :id="lk.bp" fold label="這一件的詳細性能與功用" data-lock-info />

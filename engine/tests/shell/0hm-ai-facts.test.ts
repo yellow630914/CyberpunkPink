@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import type { AiRequest, ContentPack, ItemStack, ReportDraft } from '../../src'
 import { PROMPT_DEFAULTS } from '../../data'
 import { characterFeature } from '../../src/features/character'
-import { runPlaceOf } from '../../src/features/commission'
+import { battlePlaceOf, runPlaceOf } from '../../src/features/commission'
 import { equip, gearFeature, heldOf } from '../../src/features/gear'
 import { npcsFeature } from '../../src/features/npcs'
 import { FakeProvider, inputOf } from '../../src/shell/ai/fakeProvider'
@@ -166,6 +166,24 @@ describe('不變式 3090：副本裡人在哪（委託現場）', () => {
     noMap.def.stages[0].faces.meat.map = 'map_gone'
     game.state.ext.commission = noMap
     expect(runPlaceOf(game.k, game.state)).toBeUndefined()
+  })
+
+  it('0ik⑩ 戰鬥結算頁的地點：打贏之後那一段已經結算掉，battlePlaceOf 還回答那一段的圖名；runPlaceOf 照舊不回答', () => {
+    const { game } = rig()
+    const settled = (step: string, face: string): Rec => ({ ...runOf(step, face), stage: 2, stage_log: [{ stage: 1, face, alert_from: 0, alert_to: 0, trace_from: 0, trace_to: 0 }] })
+    game.state.ext.commission = runOf('play', 'meat')
+    expect(battlePlaceOf(game.k, game.state)?.place).toBe('二樓的辦公室')
+    // 結算掉之後（下一段選面、或最後一段做完）：還是那一段的圖名；階段寫剛做完的那一段
+    for (const step of ['face', 'done']) {
+      game.state.ext.commission = settled(step, 'meat')
+      expect(runPlaceOf(game.k, game.state)).toBeUndefined()
+      expect(battlePlaceOf(game.k, game.state)).toEqual({ commission: '押金', stage: 1, stageName: '上門', place: '二樓的辦公室' })
+    }
+    // 剛做完的是內海面、沒有副本：不回答（畫面退回所在地）
+    game.state.ext.commission = settled('face', 'net')
+    expect(battlePlaceOf(game.k, game.state)).toBeUndefined()
+    game.state.ext.commission = undefined
+    expect(battlePlaceOf(game.k, game.state)).toBeUndefined()
   })
 
   it('在副本裡的請求：here 寫委託現場；「在：」照舊是進副本前的街區（行不變，只多一行）', async () => {

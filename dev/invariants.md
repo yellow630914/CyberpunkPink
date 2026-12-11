@@ -4707,3 +4707,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3232 | 群落的標籤看種類：渡口寫「牆邊的渡口」、無燈海寫「更深的地方」，不再把沒有軸的群落都寫成渡口。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
 | 3233 | 「往更深處」要全隊（`state.party`）每個人的沉溺都 ≥ `deep_sink`；一個人不到就不列、直接用被擋；不在隊上的人不算。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
 | 3234 | 群落裡的「不想走了」（`wa_col_stay`）不會自己把人帶出群落：選「往出口走」或「找居民送你到出口」之後人仍在群落，要走到入口按「回到海流」。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
+| 3235 | 任務線委託的報酬預覽，規則沒有評價加減時不帶 rating_bonus；有加減時帶非 0 的項。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3236 | 正式包每一件戰敗事件的每一個版本，內嵌後格式檢查沒有「沒有 check 的選項」；patch 的 add 沿用繼承來的 check。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3237 | 戰敗頁的「最多被拿」「會被拿走」只看事件真的有的結果，再以規則上限為頂。 | 0ik | engine/tests/features/M5-defeat-entry.test.ts |
+| 3238 | 世界包一筆有 N 個欄位錯就是 N 個錯，不重複算。 | 0ik | engine/tests/studio/0ik-world-errors.test.ts |
+| 3239 | 網內只有 net: true 的路人樣式，現實的街上沒有。 | 0ik | engine/tests/features/M7-npc-gaps.test.ts |
+| 3240 | 大街到企業環礁的出口寫搭接駁船，同區出口照舊。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3241 | netrun 結算有人逃走、有人被打倒時兩種都寫。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3242 | 戰鬥結算頁的地點在階段結算之後仍寫剛打完那一段的圖名。 | 0ik | engine/tests/shell/0hm-ai-facts.test.ts |
+| 3243 | taxi km 表由區的相鄰關係補成，相鄰 5 公里。 | 0ik | tools/import/tests/test_0ik.py |
+| 3244 | 牆報線 pth_streamer、fc_nectar 的 start 是 district，沒有 block。 | 0ik | tools/import/tests/test_0ik.py |
+| 3245 | 戰鬥命中擲骰的日誌標籤寫「命中」。 | 0ik | ui/src/lib/engineView.test.ts |
+| 3246 | 銀行網內分行是兌換窗口，launder 據點 exchange: true。 | 0ik | engine/tests/features/0ct-net-shops.test.ts |

@@ -73,7 +73,7 @@ export interface WorldView {
    * 現在站的那一間設施（location.facility）。functions 是設施種類的功能清單（facility_type 的 functions；M7-engine-followups 第二輪第 4 項），
    * npc 是街區資料替這一間寫的主人（有寫才有；例：中間人的店，fixer 的 fixersHere 照它對）
    */
-  facility: { marker: string; name: string; type: string; typeName: string; functions: string[]; npc?: string } | null
+  facility: { marker: string; name: string; type: string; typeName: string; functions: string[]; npc?: string; desc?: string } | null
   /** 這一塊的出口通到哪 */
   exits: Array<{
     marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string
@@ -87,7 +87,7 @@ export interface WorldView {
   }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
   facilities: Array<{
-    marker: string; at: [number, number] | null; name: string; type: string; typeName: string; functions: string[]; npc?: string; open: boolean
+    marker: string; at: [number, number] | null; name: string; type: string; typeName: string; functions: string[]; npc?: string; desc?: string; open: boolean
     /** 沒開的原因（帶營業時段的字）；開著是 null */
     reason: string | null
     /** 有沒有小地圖（走上 F 會進店） */
@@ -104,6 +104,12 @@ export interface WorldView {
 }
 
 const typeName = (k: Pick<Kernel, 'content'>, type: string): string => k.content.get<FacilityTypeEntry>(FACILITY_TYPE_KIND, type)?.name ?? type
+
+/** 這一種設施的說明（facility_type.desc；沒寫是空物件，展開用）：畫面在沒有可以用的服務時寫它，不寫「沒有可以用的服務」讓玩家以為壞了（0ik⑨）。 */
+const typeDesc = (k: Pick<Kernel, 'content'>, type: string): { desc?: string } => {
+  const d = k.content.get<FacilityTypeEntry>(FACILITY_TYPE_KIND, type)?.desc
+  return typeof d === 'string' && d.trim() !== '' ? { desc: d } : {}
+}
 
 /** 一種設施的功能清單（facility_type 的 functions；沒有這一種、沒寫、寫壞的是空的）。 */
 export function facilityFunctions(k: Pick<Kernel, 'content'>, type: string): string[] {
@@ -166,7 +172,7 @@ export function worldView(k: GridKernel, state: GameState): WorldView {
     district: district ? { id: district.id, name: district.name, grade: district.grade, ...(district.price_mult !== undefined ? { price_mult: district.price_mult } : {}) } : null,
     block: block ? { id: block.id, name: block.name, kind: block.kind } : null,
     facility: block && here && state.location.facility
-      ? { marker: state.location.facility, name: here.name, type: here.type, typeName: typeName(k, here.type), functions: facilityFunctions(k, here.type), ...(here.npc !== undefined ? { npc: here.npc } : {}) }
+      ? { marker: state.location.facility, name: here.name, type: here.type, typeName: typeName(k, here.type), functions: facilityFunctions(k, here.type), ...typeDesc(k, here.type), ...(here.npc !== undefined ? { npc: here.npc } : {}) }
       : null,
     exits: block ? Object.entries(exitsOf(block)).map(([marker, x]) => {
       const to = blockEntry(k, x.to)
@@ -182,7 +188,7 @@ export function worldView(k: GridKernel, state: GameState): WorldView {
       const open = facilityOpen(k, state, f)
       const hours = hoursText(facilityHours(k, f), k.timeRules)
       return {
-        marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}),
+        marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...typeDesc(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}),
         open, reason: open ? null : closedReason(hours), room: facilityRoomDef(k, block.id, marker) !== null, hours,
       }
     }) : [],
@@ -272,6 +278,16 @@ export function walkStepMinutes(k: Pick<Kernel, 'content' | 'timeRules'>, state:
 /** 這一格站的是不是店的小地圖（owner 是 ROOM_OWNER）。 */
 const inRoomMap = (ctx: GridCtx): boolean => ctx.state.maps.instances[ctx.at.map]?.owner === ROOM_OWNER
 
+/**
+ * 走到出口那一步的一句話：內海兩個公開區之間（net_zone 不同：大街↔企業環礁、大街↔樂園島）是搭接駁船過去，不是走過去（0ik⑨）；
+ * 其餘（同一區的出口、現實的街區）照舊寫「從出口走向」。
+ */
+export function exitLine(block: BlockEntry, to: BlockEntry | undefined, toId: string): string {
+  const name = to?.name ?? toId
+  if (typeof block.net_zone === 'string' && typeof to?.net_zone === 'string' && block.net_zone !== to.net_zone) return `在出口搭上接駁船，前往${name}。`
+  return `從出口走向${name}。`
+}
+
 function onEnter(ctx: GridCtx): GridEffect | void {
   // 店裡（0r；SITES 17.3）：走路不花時間、不加 world.steps、不發 walk；走上門口 E 就出店（這一段路到 E 為止，接著提交 world.leave）
   if (inRoomMap(ctx)) return ctx.sheet.markerAt(ctx.at.x, ctx.at.y)?.mark === 'E' ? { stop: true, followUps: [leaveFacility(ctx.k, ctx.state)] } : undefined
@@ -303,7 +319,7 @@ function onEnter(ctx: GridCtx): GridEffect | void {
     if (closed) return { changes, triggers, stop: true, line: closed.reason }
     // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）。
     // 照套完走路之後的狀態算（GridFollowUp 的函式形式；U29、dev/adr/0088）：報告的 location 是出口那一格（不是動身前站的設施）、時間與要關的小地圖都是走過去之後的
-    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], stop: true, line: `從出口走向${to?.name ?? exit.to}。` }
+    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], stop: true, line: exitLine(block, to, exit.to) }
   }
   if (fac && marker && room) {
     if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)] }

@@ -60,6 +60,17 @@ export function readLock(raw: unknown): CyberLock | undefined {
   return out
 }
 
+/** 鎖握在誰手上的名字（0ik⑦）：勢力或 NPC 的中文名；查不到回傳 undefined（畫面不寫 id）。 */
+export function holderNameOf(k: Pick<Kernel, 'content'>, id: string | undefined): string | undefined {
+  if (!id) return undefined
+  for (const kind of ['faction', 'npc']) {
+    if (!k.content.hasKind(kind)) continue
+    const name = k.content.get<{ id: string; name?: unknown }>(kind, id)?.name
+    if (typeof name === 'string' && name.trim()) return name
+  }
+  return undefined
+}
+
 /** 把 CyberLock 寫回成品資料的 lock（保留原本紀錄裡別人放的鍵）。 */
 const lockWritten = (old: Record<string, unknown> | undefined, lock: CyberLock): Record<string, unknown> => {
   const out: Record<string, unknown> = { ...(old ? clone(old) : {}), kind: lock.kind, owed: lock.owed }

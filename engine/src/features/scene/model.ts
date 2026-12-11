@@ -910,6 +910,17 @@ export function nightSceneProblems(scene: unknown): string[] {
   return 'problems' in r ? r.problems : []
 }
 
+
+/**
+ * 一件成人道具（物品寫 uses: N）還剩幾次（0ik：背包與道具說明寫「剩下的次數」）：一次就沒了的、沒有場景的回 null。
+ * 次數的計數是 use:<物品 id>（consumeChanges 記的）；第 N 次才拿掉一件，所以 left 是這一件剩下的次數。
+ */
+export function toyUses(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'counters'>, id: string): { total: number; left: number } | null {
+  const total = sceneDefOf(k, 'item', id)?.uses ?? 1
+  if (total < 2) return null
+  return { total, left: Math.max(0, total - (state.counters[`${USE_COUNTER}${id}`] ?? 0)) }
+}
+
 /**
  * 一件東西（夜課技能或道具）在場景裡的定義；沒有、格式不對是 null。
  * 給了 actor（用的人），而且是掛在標籤上的技能、那個人的標籤是「深」、資料又有 deep：deep 寫的數字蓋掉 scene 裡對應的數字（M4-nightclass）。

@@ -427,7 +427,8 @@ describe('接受', () => {
     const rules = { defeatView: 'never', defeatMoneyLoss: 0.5, defeatMoneyCap: 300 }
     const g = make({ events: [SIGNED, df('df_generic', { default: true })], cash: 1000, rules })
     enter(g, { faction: 'hizakura' })
-    expect(view(g).accept).toMatchObject({ money_max: 300, gear_taken: true })
+    // 0ik⑩：接受前寫的是這個事件真的會拿的（事件沒有拿裝備的結果：不會被拿走），不是規則的上限
+    expect(view(g).accept).toMatchObject({ money_max: 300, gear_taken: false })
     g.commit(acceptDefeat(g.k, g.state))
     expect(g.state.money.cash).toBe(700)
     expect(g.state.flags.signed).toBe(true)
@@ -442,6 +443,13 @@ describe('接受', () => {
     enter(on, { faction: 'hizakura' })
     on.commit(acceptDefeat(on.k, on.state))
     expect(on.state.flags.stripped_torso).toBe(true)
+    // 0ik⑩：接受之前的後果列：事件真的有拿裝備與扣現金才寫；扣的錢也只寫事件最多扣的（100），不寫規則的上限
+    const seen = make({ events: [gear, df('df_generic', { default: true })], features: [gearStub], cash: 1000, rules: { defeatView: 'never', defeatMoneyCap: 300 } })
+    enter(seen, { faction: 'hizakura' })
+    expect(view(seen).accept).toMatchObject({ money_max: 100, gear_taken: true })
+    const offSeen = make({ events: [gear, df('df_generic', { default: true })], features: [gearStub], cash: 1000, rules: { defeatView: 'never', defeatTakeGear: false } })
+    enter(offSeen, { faction: 'hizakura' })
+    expect(view(offSeen).accept).toMatchObject({ gear_taken: false })
   })
 
   it('事件的選項帶 no_fail 旗標：交回的 fails_commission 是 false；失敗的事件（預設）交回 true', () => {

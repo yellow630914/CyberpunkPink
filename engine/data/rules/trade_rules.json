@@ -204,6 +204,12 @@
         "fee": 0.1,
         "cap": 10000,
         "own_shop": true
+      },
+      "avenue_bank": {
+        "name": "緋櫻銀行網內分行",
+        "fee": 0.05,
+        "cap": 20000,
+        "exchange": true
       }
     }
   }

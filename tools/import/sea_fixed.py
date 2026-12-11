@@ -438,7 +438,10 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
     if not m:
         bad('facility_type', 'clam_stall', crow.line if crow else 0, 'reef_chart', 'SITES 16.1 的 clam_stall 那一列讀不出「`reef_chart: { price: N, reach: wall }`」')
     else:
-        res['facility']['clam_stall'] = {'reef_chart': ({'price': int(m.group(1)), 'reach': m.group(2)}, _src(SITES, fsec.text, crow.line))}
+        src_chart = _src(SITES, fsec.text, crow.line)
+        # 0ik⑨：站在老攤上右欄寫「沒有可以用的服務」，玩家不知道買水道圖要去按「暗礁」那一欄：種類的說明（desc）寫出怎麼買（價錢照 reef_chart）
+        res['facility']['clam_stall'] = {'reef_chart': ({'price': int(m.group(1)), 'reach': m.group(2)}, src_chart),
+                                         'desc': (f'賣水道圖的老攤（{int(m.group(1))} 現金）：要買，到下面「暗礁」那一欄按「買水道圖」；買了才能開始過礁。', src_chart)}
     # 0ct：SKIN 店（skin_shop 那一列的「`avatar: true`」；CYBERSPACE 4.3 節）
     srow = next((r for r in (ft.rows if ft else []) if r.ok and _tick(r.by.get('id', '')) == 'skin_shop'), None)
     if not (srow and re.search(r'`avatar:\s*true`', srow.by.get('功能', ''))):
@@ -565,7 +568,12 @@ def write(res: dict, out: str = OUT) -> dict:
             if t is None or f['type'] in places['not_shop']:
                 continue
             sid = f's_{b["id"][2:]}_{fid.lower()}'
-            shops.append({'id': sid, 'type': t, 'name': f['name'], 'district': b['district'], 'block': b['id'], 'facility': fid})
+            row = {'id': sid, 'type': t, 'name': f['name'], 'district': b['district'], 'block': b['id'], 'facility': fid}
+            # 0ik④：銀行分行是兌換窗口（trade_rule.launder 的 exchange 據點），不是只有空貨架的店
+            ld = places.get('launders', {}).get(f'{b["id"]}/{fid}')
+            if ld:
+                row['launder'] = ld['site']
+            shops.append(row)
             ssrc[sid] = res['src']['block'][b['id']]
     # 0ct 後續 1：網內的店（SITES 13.9 節）。種類先寫，店再寫
     counts['shop_type'] = _merge(out, 'shop_type', net_types, net_tsrc, note)

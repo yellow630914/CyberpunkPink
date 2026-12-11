@@ -14,6 +14,8 @@ import {
 } from '../../core'
 import { DECK_FULL, brainDeck, deckContentOf, isDeckPiece, netActivityBlock, pieceBlueprint } from './deck'
 import { usedExtras } from './used'
+import { readLock, weeklyOf } from './lock'
+import { upkeepCost } from './upkeep'
 import type { CyberPiece, CyberRules, PartId, Side, SurgeonKind } from './model'
 import {
   EXT, FACILITY_TYPE_KIND, INV_IDS, PART_NAME, RECOVERING, SURGEON_NAME, cyberExtValue, cyberOf, cyberRules, hasBridge, isSurgeonKind, nowOf, partIdOf,
@@ -246,6 +248,9 @@ export interface InstallQuote {
   complication: number
   /** 登記在橋 ID 上 */
   registered: boolean
+  /** 裝上之後每週帳單多收的（0ik⑦：診所報價也要提醒）：授權費（帶授權鎖的件）與保養費；沒有是 0 */
+  weekly_license: number
+  weekly_upkeep: number
   /** 自己動刀的 DC 與加值；其他人動刀沒有 */
   self?: SelfCheck
 }
@@ -303,10 +308,16 @@ function planInstall(k: Kernel, state: GameState, o: InstallOpts): InstallPlan {
   const mp = moneyProblem(state, fee, o.pay, '手術費')
   if (mp) problems.push(mp)
 
+  // 每週帳單多收的：授權鎖（成品資料帶 lock 的訂閱件，金額和帳單同一個式子 weeklyOf）與保養費（upkeepCost，和帳單同一個）
+  const asPiece: CyberPiece = { ...readProduct(stack.data, k.content), uid: o.uid, bp: stack.id, kind_of: found ? 'blueprint' : 'deck', slot: slot ?? 'brain', sink: 0, at: 0 } as CyberPiece
+  const lock = readLock(asPiece.lock)
+  const weeklyLicense = lock?.kind === 'subscription' ? weeklyOf(k, asPiece, lock) : 0
+  const weeklyUpkeep = found ? upkeepCost(k, asPiece).amount : 0
+
   const quote: InstallQuote = {
     uid: o.uid, bp: stack.id, name: bp.name, grade: bp.grade, slot, via: o.via, price, fee, pay: payPool(state.money, fee, o.pay),
     sink: pieceSink(k, state, stack.id, stack.data, { via: o.via, by }), minutes: rules.surgery_minutes,
-    recovery_minutes: recoveryOf(rules, bp, info?.allBio ?? false), complication: o.via === 'self' ? 0 : rules.surgeons[o.via].complication, registered: o.via === 'clinic',
+    recovery_minutes: recoveryOf(rules, bp, info?.allBio ?? false), complication: o.via === 'self' ? 0 : rules.surgeons[o.via].complication, registered: o.via === 'clinic', weekly_license: weeklyLicense, weekly_upkeep: weeklyUpkeep,
     ...(o.via === 'self' ? { self: selfCheckOf(k, state, by, bp, rules) } : {}),
   }
   return { problems, quote }

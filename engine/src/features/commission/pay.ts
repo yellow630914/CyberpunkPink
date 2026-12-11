@@ -3,7 +3,7 @@
 // 中間人的委託由 fixer 談報酬、入帳（pay.ts 在 fixer 裡），這裡一律不碰（origin.by 是 fixer 的不在這裡算）。
 // 任務線（origin.by 是 quest）開出來的委託沒有中間人也沒有談判：報酬照公式算，接下時付預付，做完付尾款，錢走引擎的效果 cash。
 //   報酬 = 基準[等級] × 規模係數 × 類型係數（四捨五入到十位）；附帶條件的加減這一版不算（任務線的委託沒有附帶條件）。
-//   評價（COMMISSIONS 2.3 節）：S +20%、A +10%、B 不變、C −10%，加減在尾款上（預付照基本的報酬算，已經付出去了；0i8）。
+//   評價（COMMISSIONS 2.3 節的 S +20%、A +10%、C −10% 是中間人那一套）：任務線的委託預設不看評價（quest_pay.rating_bonus 全是 0，使用者 2026-12-11）；規則有不為 0 的才加減在尾款上（預付照基本的報酬算，已經付出去了；0i8）。
 //   預付 = 報酬 × 預付比例（預設三成；任務線開委託時在 setup.terms.advance_pct 帶，例如談判成功的四成），四捨五入到整數；尾款 = 報酬（含評價）− 預付。
 //   接下那一刻就付預付（進副本那一份報告），不退：撤退回到進副本之前會連預付一起回去（回到快照），做完付尾款；失敗不補尾款、預付也不收回（LIFE 第 9 節「不退」）。
 // 街頭信譽（0ig、使用者 2026-12-11）：沒有中間人，就沒有 fixer 的 rep_same／rep_higher 那一套；評價照 quest_pay.rating_rep 給（預設 S +1，其餘 0），報酬照舊不看評價。
@@ -36,12 +36,21 @@ export interface QuestPay {
   rating?: string
   bonus?: number
   total?: number
+  /** 接案前的預覽才有：評價對尾款的加減（規則裡有不為 0 的才有；預設不看評價就沒有這個鍵） */
+  rating_bonus?: Record<string, number>
 }
 
 type PayRun = Pick<Run, 'def' | 'origin' | 'setup'>
 type PayRules = Pick<CommissionRules, 'quest_pay'> | QuestPayRules | undefined
 
 const rulesOf = (r: PayRules): QuestPayRules => (r === undefined ? DEFAULT : 'quest_pay' in r ? r.quest_pay : r)
+
+/** 規則裡評價對任務線委託尾款的加減（不為 0 的才列）；全是 0（預設，使用者 2026-12-11）是 undefined：畫面不寫「看評價加減」。0ik① */
+export function questBonusOf(rules?: PayRules): Record<string, number> | undefined {
+  const b = rulesOf(rules).rating_bonus as Record<string, number>
+  const out = Object.fromEntries(Object.entries(b).filter(([, v]) => typeof v === 'number' && v !== 0))
+  return Object.keys(out).length > 0 ? out : undefined
+}
 
 /** 任務線開出來的委託才有這一套（沒有中間人）。沒有就是 null。rules 沒給用內建的預設。 */
 export function questPayOf(run: PayRun, rules?: PayRules): QuestPay | null {
@@ -100,11 +109,11 @@ export function questRepOf(run: PayRun, rules: PayRules, rating: string): number
   return typeof n === 'number' && Number.isSafeInteger(n) ? n : 0
 }
 
-/** 結算頁寫的一句：沒有中間人，報酬看不看評價、街頭信譽只有哪幾級評價才給（照規則，不寫死 S）。不是任務線的是 null。 */
+/** 結算頁寫的一句：任務線的委託（自己接的，沒有中間人抽成），報酬看不看評價、街頭信譽只有哪幾級評價才給（照規則，不寫死 S）。不是任務線的是 null。 */
 export function questNoteOf(run: PayRun, rules?: PayRules): string | null {
   if (run.origin.by !== 'quest') return null
   const q = rulesOf(rules)
   const pays = (Object.values(q.rating_bonus) as number[]).every((v) => v === 0) ? '報酬不看評價' : '報酬照評價加減'
   const reps = (['S', 'A', 'B', 'C'] as const).filter((r) => q.rating_rep[r] !== 0)
-  return `這件委託沒有中間人：${pays}，${reps.length > 0 ? `街頭信譽只有評價 ${reps.join('、')} 才給` : '也沒有街頭信譽的加減'}。`
+  return `這件是任務線的委託：${pays}，${reps.length > 0 ? `街頭信譽只有評價 ${reps.join('、')} 才給` : '也沒有街頭信譽的加減'}。`
 }

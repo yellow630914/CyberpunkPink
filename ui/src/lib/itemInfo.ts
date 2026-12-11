@@ -36,8 +36,8 @@ export interface InfoSource {
   item?: ItemEntry
   part?: PartEntry
   /** 引擎算的原廠組合數字（武器、護甲） */
-  facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } }
-  /** 一包用幾次的東西（醫療包、成人道具）：這一包還剩幾次（醫療包是引擎的 kitUses；沒有次數限制是沒有這個欄位；0ih；成人道具是 lib/toyView 的 toyUses，0ik ⑥） */
+  facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number; legal?: string } }
+  /** 一包用幾次的東西（醫療包、成人道具）：這一包還剩幾次（醫療包是引擎的 kitUses；沒有次數限制是沒有這個欄位；0ih；成人道具是引擎的 toyUses 或 lib/toyView，0ik ⑥） */
   usesLeft?: { left: number; total: number }
   /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
   battle?: BattleDef
@@ -209,7 +209,8 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   const isBridge = bp.kind === 'cyberware' && bp.slot === 'bridge'
   const typeName = isBridge ? '橋' : bp.kind === 'cyberware' ? (bp.deck ? '甲板' : '義體') : CATEGORY_NAMES[bp.kind] ?? categoryName(bp.kind)
   if (bp.brand) rows.push(row('brand', '牌子', names.brand(bp.brand)))
-  rows.push(row('legal', '合法性', legalName(bp.legal)))
+  // 合法性也以組好的成品為準（0ik⑬）：設計圖寫的是設計時的底，零件裡有登記的件成品就是登記
+  rows.push(row('legal', '合法性', legalName(src.facts?.product?.legal ?? bp.legal)))
   if (isNum(bp.size)) rows.push(row('size', '大小', String(bp.size)))
   // 武器與護甲的設計圖數字是「設計圖本身」的底重與底價，裝上零件的成品（背包裡看到的）會不一樣；標明，不讓人以為是同一個數字（0hd）
   // 引擎給了原廠成品的重量與參考價（stockFacts.product；0i3 A）就直接寫成品的，和買回去背包裡看到的一樣，不再標「設計圖底」
