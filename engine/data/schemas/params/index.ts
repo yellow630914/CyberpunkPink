@@ -41,6 +41,7 @@ import effectCyberLock from './effect/cyber_lock.json'
 import effectCyberTake from './effect/cyber_take.json'
 import effectCyberUnlock from './effect/cyber_unlock.json'
 import effectDebt from './effect/debt.json'
+import effectDeckKit from './effect/deck_kit.json'
 import effectDeckRental from './effect/deck_rental.json'
 import effectDeckScriptUse from './effect/deck_script_use.json'
 import effectDeepSediment from './effect/deep_sediment.json'
@@ -333,6 +334,7 @@ import conditionSceneOccasion from './condition/scene_occasion.json'
 import conditionScenePlace from './condition/scene_place.json'
 import conditionSceneWatched from './condition/scene_watched.json'
 import conditionSceneVsExp from './condition/scene_vs_exp.json'
+import conditionShiftMode from './condition/shift_mode.json'
 import conditionSceneVsTag from './condition/scene_vs_tag.json'
 import conditionSceneStyleMatch from './condition/scene_style_match.json'
 import conditionSceneBody from './condition/scene_body.json'
@@ -403,6 +405,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCyberTake as ParamTable,
   effectCyberUnlock as ParamTable,
   effectDebt as ParamTable,
+  effectDeckKit as ParamTable,
   effectDeckRental as ParamTable,
   effectDeckScriptUse as ParamTable,
   effectDeepSediment as ParamTable,
@@ -582,6 +585,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionAbility as ParamTable,
   conditionAddicted as ParamTable,
   conditionAffinity as ParamTable,
+  conditionShiftMode as ParamTable,
   conditionAffinityStage as ParamTable,
   conditionAlert as ParamTable,
   conditionAllyNear as ParamTable,

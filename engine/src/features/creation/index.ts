@@ -10,7 +10,7 @@
 import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, Report, ReportDraft, SkillId, TimelineBeat } from '../../core'
 import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, endSentence, isRecord, joinSentences, perkGrantChanges, formatCtx } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
-import type { BodyStep } from './body'
+import type { BodyStep, StartMoney } from './body'
 import { CLUE_EFFECT, LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary, originExtraProblems } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
@@ -40,8 +40,8 @@ export { BRIDGE_TWEAK_MAX, CLUE_EFFECT, CLUE_MAX, LIFEPATH_KIND, MAX_KINKS, NPC_
 export type { LifepathClue, LifepathClueLine, LifepathEntry, LifepathNpc, LifepathOption, LifepathOutcome, LifepathResult, LifepathSummaryRow, LifepathTableView, LifepathTendency, NpcRole } from './lifepath'
 export { DEFAULT_BEAST_LINE, DEFAULT_BEAST_LINES, DEFAULT_BRAND_LINES, GEAR_GROUPS, creationCatalog, creationLook, lookTexts, suggestedKit } from './catalog'
 export type { CatalogAnswer, CatalogPayload, CatalogRow, CreationCatalog, DerivedLook, LookAnswer, LookPayload, LookTexts, SuggestedKit } from './catalog'
-export { BODY_STEPS, abilitiesStepBlock, askStep, creationSummary, cyberStepBlock, gearStepBlock, leftoverCash, pointsSpent } from './body'
-export type { BodyStep, CapacitySplit, CreationSummary, OwnedItem, PointSummary, StepAnswer, StepPayload, StepResult } from './body'
+export { BODY_STEPS, abilitiesStepBlock, askStep, creationSummary, cyberStepBlock, gearStepBlock, leftoverCash, pointsOverBlock, pointsSpent } from './body'
+export type { BodyStep, CapacitySplit, CreationSummary, OwnedItem, PointSummary, StartMoney, StepAnswer, StepPayload, StepResult } from './body'
 
 type AttrMap = Partial<Record<AttrId, number>>
 
@@ -257,11 +257,11 @@ function favorOf(k: Kernel, origin: OriginEntry, draft: CreationDraft): { favor:
 // ---- 第 6、9 步：義體與裝備的點數，沒花完的換成現金 ----
 
 /**
- * 起始的錢（CHARACTER 5.4 節）：全部是現金，每個出身一樣、不加減。
+ * 起始的錢（CHARACTER 5.4 節）：每個出身一樣、不加減；一半放現金晶片、一半放帳戶（比例 creation_rule 的 start_cash_share，使用者 2026-12-11）。
  * 組成：存檔規則的起始的錢，加上沒花完的義體點數（每點 C$500）與裝備點數（每點 C$250）換的。花了幾點：草稿選的東西算出來的優先
  * （各功能經 creation.step 回答），沒有的話看草稿寫的 cyberSpent、gearSpent；兩邊都沒有的那一項不換。
  */
-export function startMoney(k: Kernel, state: GameState, draft: Pick<CreationDraft, 'cyberSpent' | 'gearSpent'> & Partial<CreationDraft>): { base: number; cyber: number; gear: number; total: number } {
+export function startMoney(k: Kernel, state: GameState, draft: Pick<CreationDraft, 'cyberSpent' | 'gearSpent'> & Partial<CreationDraft>): StartMoney {
   return leftoverCash(creationLimits(k, state), state, pointsSpent(k, state, draft as CreationDraft))
 }
 
@@ -367,9 +367,10 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   }
 
   const changes: ReportDraft['changes'] = [{ op: 'actor.add', actor }, { op: 'pc', id: 'pc' }, ...stepChanges]
-  // 起始的錢全部放現金；沒花完的義體與裝備點數換的也是現金（CHARACTER 5.4 節）
-  const money = startMoney(k, state, draft).total
-  if (money > 0) changes.push({ op: 'cash', delta: money })
+  // 起始的錢照比例分放現金晶片與帳戶；沒花完的義體與裝備點數換的算在裡面（CHARACTER 5.4 節）
+  const money = startMoney(k, state, draft)
+  if (money.cash > 0) changes.push({ op: 'cash', delta: money.cash })
+  if (money.cred > 0) changes.push({ op: 'cred', delta: money.cred })
   changes.push(...lp.changes)
   // 生命軌跡的效果清單：用內建的來源落在主角身上，沒有功能認得的一筆整筆拿掉、寫進提醒
   const fx = lifepathEffects(k, state, draft, changes)
@@ -411,7 +412,7 @@ export const CREATION_ACTION = 'creation.commit'
 
 /**
  * 掛點 narrate.opening 的回答（開場白；0cw，dev/adr/0095）：開局合成的報告裡有建角那一份時，玩家在建角畫面讀過、寫過的字進 <story>——
- * 出身的一句話（「出身「名字」：line」）與玩家自己寫的背景（「主角的背景：」接玩家的字，原樣，不篩選、不改寫、不補句號；最高準則）。
+ * 出身的一句話（「出身「名字」：line」）與玩家自己寫的背景（「你的背景：」接玩家的字，原樣，不篩選、不改寫、不補句號；最高準則）。
  * 看主角身上記的出身（ext.origin.id）與 ext.profile.background；沒有的那一行不給，兩行都沒有不回答。只讀。
  */
 export function creationOpening(k: Pick<Kernel, 'content'>, state: GameState, reports: readonly Pick<Report, 'action'>[]): { story: string[] } | undefined {
@@ -423,7 +424,7 @@ export function creationOpening(k: Pick<Kernel, 'content'>, state: GameState, re
   const origin = typeof id === 'string' && k.content.hasKind('origin') ? k.content.get<OriginEntry>('origin', id) : undefined
   if (origin && typeof origin.line === 'string' && origin.line.trim() !== '') story.push(`出身「${origin.name}」：${endSentence(origin.line)}`)
   const background = isRecord(pc.ext.profile) ? pc.ext.profile.background : undefined
-  if (typeof background === 'string' && background.trim() !== '') story.push(`主角的背景：${background}`)
+  if (typeof background === 'string' && background.trim() !== '') story.push(`你的背景：${background}`)
   return story.length > 0 ? { story } : undefined
 }
 

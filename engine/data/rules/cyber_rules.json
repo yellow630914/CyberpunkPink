@@ -73,6 +73,10 @@
     "pump_doses": 3,
     "set_bonus": {},
     "subscription_rate": 0.03,
+    "upkeep_weekly": {
+      "bio": 40,
+      "mech": 0
+    },
     "crack_dc_bonus": 3,
     "crack_hostility": 5,
     "unlock_bonus": 2,

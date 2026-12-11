@@ -28,7 +28,7 @@ import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
 const homeSrc = homeBoardSrc + homeMapSrc + homeSideSrc
 import fixerSrc from '../../src/dialogs/FixerDialog.vue?raw'
 import callSrc from '../../src/components/commission/CallTab.vue?raw'
-import runSrc from '../../src/components/commission/RunTab.vue?raw'
+import { runSrc } from '../commission/runPage'
 import statusSrc from '../../src/components/StatusBar.vue?raw'
 import storeSrc from '../../src/stores/engine.ts?raw'
 
@@ -391,7 +391,7 @@ describe('S8 主畫面的休息與臥室的睡一覺走引擎的 rest', () => {
   it('主畫面「休息」開休息對話框；臥室睡一覺呼叫引擎的 rest.sleep，不再直接動時間與感載', () => {
     expect(mainSrc).toContain(`ui.openRoot('rest')`)
     expect(mainSrc).not.toMatch(/g\.advance\(60\)/)
-    expect(homeSrc).toContain(`e.rest.sleep('home')`)
+    expect(homeSrc).toContain(`e.rest.sleep('home', undefined, hours)`)  // 0ht：睡多久照玩家選的時數
     expect(homeSrc).not.toMatch(/g\.advance\(480\)|character\.load\[0\] = 0/)
   })
   it('睡在自己租的住處：引擎出 rest.sleep，生命回了、時間走了 8 小時', async () => {

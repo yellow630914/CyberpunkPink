@@ -57,6 +57,7 @@ export type { UniformDef } from './uniform'
 export type { JobView, ModeView, ShiftOptionView, StageView } from './view'
 
 type StageCondition = Condition & { job: string; min?: number; max?: number }
+type ShiftModeCondition = Condition & { job: string; mode: string }
 
 type WorksHereCondition = Condition & { block: string; facility: string; type: string }
 
@@ -118,6 +119,13 @@ export const workFeature: Feature = {
         const stage = effectiveStage(state.rules, job, jobStateOf(state, c.job).stage) + 1
         return stage >= (c.min ?? 1) && stage <= (c.max ?? 3)
       },
+    })
+
+    // 條件 shift_mode（0hb）：某份有 modes 的打工最近一班選的做法是這一種。事件的選項照打工視窗選的做法出現（人偶館選了晶片就只問戴晶片、選了清醒就不問）。沒上過班是假
+    k.conditions.register<ShiftModeCondition>({
+      kind: 'shift_mode', owner: OWNER,
+      validate: (raw) => [...(isText(raw.job) ? [] : ['job 要是工作的 id']), ...(isText(raw.mode) ? [] : ['mode 要是做法的 id'])],
+      test: (c, { state }: ConditionCtx) => jobStateOf(state, c.job).last?.mode === c.mode,
     })
 
     // 條件 works_here（world 打烊請出去時問；使用者 2026-12-09：打烊只請客人）：主角現在在班上（上班、加班、被這一班的事件留下），而且那份工作的設施就是這一間。

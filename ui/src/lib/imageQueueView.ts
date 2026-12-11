@@ -19,7 +19,11 @@ const ACTIONS: Record<ImageJobStatus, QueueAction[]> = {
   canceled: ['retry', 'retryFresh'],
   paused: ['resume', 'cancel'],
 }
-export const actionsOf = (status: ImageJobStatus): QueueAction[] => ACTIONS[status]
+/**
+ * 這一列的按鈕。分鏡（scenes）失敗或取消時沒有「重新預處理」：它還沒走到預處理，重試本來就是重新整理分鏡（0g3 J6）；
+ * 預處理的結果是展開之後每一張自己才有的。kind 沒給時照狀態（舊的呼叫）。
+ */
+export const actionsOf = (status: ImageJobStatus, kind?: ImageJobKind): QueueAction[] => (kind === 'scenes' ? ACTIONS[status].filter((a) => a !== 'retryFresh') : ACTIONS[status])
 
 /** 能拖曳調順序的：還沒開始的（排隊、暫停）。 */
 export const draggable = (status: ImageJobStatus): boolean => status === 'queued' || status === 'paused'
@@ -28,9 +32,23 @@ export const isFinished = (status: ImageJobStatus): boolean => status === 'done'
 
 export const ACTION_TEXT: Record<QueueAction, string> = { cancel: '取消', pause: '暫停', resume: '繼續', retry: '重試', retryFresh: '重新預處理', confirm: '確認送出' }
 
-/** 一列的標題：種類加上畫的是誰（立繪）或哪一則紀錄（插圖）。名字由呼叫的人查（引擎的狀態）。 */
-export function jobTitle(j: Pick<ImageJobView, 'kind' | 'subject' | 'report'>, nameOf: (kind: string, id: string) => string | undefined): string {
-  const who = j.subject ? nameOf(j.subject.kind, j.subject.id) ?? j.subject.id : j.report ? `紀錄 ${j.report}` : ''
+/** 一則紀錄給玩家認的樣子：時間、地點、摘要的開頭（不露內部的 id，0g3 J5）。 */
+export function reportLabel(e: { time: string; place: string; summary?: string }): string {
+  const sum = (e.summary ?? '').replace(/\s+/g, ' ').trim()
+  const head = sum.length > 16 ? `${sum.slice(0, 16)}…` : sum
+  return [e.time, e.place].filter(Boolean).join(' ') + (head ? `「${head}」` : '')
+}
+
+/**
+ * 一列的標題：種類加上畫的是誰（立繪）或哪一則紀錄（插圖）。名字與紀錄的樣子由呼叫的人查（引擎的狀態）。
+ * 查不到時不寫內部的 id：人物寫「這個人物」，紀錄寫「一則紀錄」（0g3 J5）。
+ */
+export function jobTitle(
+  j: Pick<ImageJobView, 'kind' | 'subject' | 'report'>,
+  nameOf: (kind: string, id: string) => string | undefined,
+  reportOf?: (id: string) => string | undefined,
+): string {
+  const who = j.subject ? nameOf(j.subject.kind, j.subject.id) ?? '這個人物' : j.report ? reportOf?.(j.report) ?? '一則紀錄' : ''
   return who ? `${KIND_TEXT[j.kind]}・${who}` : KIND_TEXT[j.kind]
 }
 

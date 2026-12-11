@@ -6,11 +6,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { ContentError, effectCtx, meterOf, repGrade, toMinutes } from '../../src'
-import { commissionFeature, readRun, chooseBranch, chooseFace } from '../../src/features/commission'
+import { commissionFeature, commissionView, readRun, chooseBranch, chooseFace } from '../../src/features/commission'
 import { defeatFeature } from '../../src/features/defeat'
 import { enemiesFeature } from '../../src/features/enemies'
 import { summonsFeature } from '../../src/features/summons'
-import { exploreFeature } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature } from '../../src/features/explore'
+import type { GridKernel } from '../../src/core'
 import {
   GEN_RETRIES, OFFERS_PER_DAY, accept, board, commissionIdOf, eligibleTypes, fixerFeature, generate, generateTrace, genProblems, genRules, genRuleProblems, go, jobOf, linkProblems, modifierProblems,
   offerProblems, offerSeed, offersFor, registeredFaces, scoutedOf, stagePlan, typeProblems,
@@ -760,8 +761,12 @@ describe('生成的委託寫 commission.block（中間人那一塊街區）', ()
 const roomSheet = room('room_c', '密談的小房間') as { cells: Array<{ id: string; at: [number, number] }> }
 const at = (id: string): [number, number] => roomSheet.cells.find((c) => c.id === id)!.at
 
-/** 戰鬥開著就打完（打贏）。 */
+/** 遭遇卡待選時選「開戰」（0ew-2、0ew-3：被看到或走到守衛旁邊只跳卡，選了才開打）；沒有待選的卡什麼都不做。 */
+const engage = (g: G): void => void (contactView(g.k as unknown as GridKernel, g.state) ? g.commit(contactAct(g.k as unknown as GridKernel, g.state, 'engage')) : [])
+
+/** 戰鬥開著就打完（打贏）；先處理待選的遭遇卡。 */
 async function settle(g: G): Promise<void> {
+  engage(g)
   while (g.battle) {
     expect(playOut(g).outcome).toBe('win')
     await g.finishBattle()
@@ -777,6 +782,9 @@ async function playStage(g: G, n: number): Promise<void> {
   if (!face.goal) {
     g.gridMove(at(face.post))
     await settle(g)
+    // 0ew-3：打倒他們還要走到 ★ 才做完這一段
+    const star = readRun(g.state)?.step === 'play' ? commissionView(g.k, g.state)?.goal : undefined
+    if (star?.at && !star.done) g.gridMove(star.at.at)
     return
   }
   g.gridMove(at(face.goal.at))
@@ -840,6 +848,7 @@ describe('串起來：詞條帶的附屬單位（獵犬）真的進戰鬥', () =
     // 走到守衛：開打，獵犬在場
     const face = readRun(g.state)!.def.stages[0]!.faces.meat as unknown as { post: string }
     g.gridMove(at(face.post))
+    engage(g)
     expect(g.battle).not.toBeNull()
     const b = g.state.battle!
     expect(b.overlays.filter((o) => o.ext?.enemy === 'en_hound')).toHaveLength(2)

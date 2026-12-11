@@ -71,6 +71,8 @@ const inBag = (look: GearLookup, stack: ItemStack): boolean => look.other?.(stac
 export function wearGroupOf(item: ItemEntry | undefined): 'worn' | 'acc' | null {
   if (!item) return null
   if (item.category === 'accessory') return 'acc'
+  // 攝影臂（工具、camera: 'arm'）戴在飾品的通用格（引擎的 wearsOnAccessorySlot；0ih：以前這裡沒算它，通用格選不到、背包也沒有「穿上」）
+  if ((item as { camera?: unknown }).camera === 'arm') return 'acc'
   if (item.category !== 'clothing') return null
   if (Array.isArray(item.covers) && item.covers.length > 0) return 'worn'
   return (item.tags ?? []).some((t) => t === 'acc:leg' || t === 'acc:neck') ? 'acc' : null
@@ -111,7 +113,9 @@ export const SLOT_META: Record<string, SlotMeta> = {
   main: { name: '主武器', icon: 'ic-carry_main' }, side: { name: '副武器', icon: 'ic-carry_side' }, melee: { name: '近戰', icon: 'ic-carry_melee' },
 }
 /** 義體的部位（blueprint.slot） */
-const BODY_SLOT_NAMES: Record<string, string> = { bridge: '橋', brain: '腦', eye: '眼', ear_throat: '耳喉', torso: '軀幹', skin: '外皮', arm: '手臂', leg: '腿', intimate: '私處' }
+const BODY_SLOT_NAMES: Record<string, string> = { bridge: '橋', brain: '腦', eye: '眼', ear_throat: '耳喉', torso: '軀幹', skin: '外皮', arm: '手臂', leg: '腿', intimate: '私處',
+  // 建角「身上已經有的」列的是義體裝在哪個部位（cyberware 的 PartId：左右分開），不是設計圖的槽（0ih：寫成「義體・未命名」）
+  arm_l: '左臂', arm_r: '右臂', leg_l: '左腿', leg_r: '右腿' }
 export const slotName = (slot: string): string => SLOT_META[slot]?.name ?? plainName(slot, BODY_SLOT_NAMES)
 
 export const GROUP_TITLES: Record<GearGroupId, string> = { worn: '穿著', acc: '飾品', carry: '攜帶' }
@@ -149,6 +153,8 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (kind === 'construct' || kind === 'quickhack') return 'ic-net_tool'
   if (kind === 'deck') return 'ic-cw_brain'
   if (kind === 'cargo') return 'ic-cargo'
+  // 吃的喝的（汽水、咖啡、便當；貿易類別 food）用餐點圖，不用急救箱的消耗品圖（0hd）
+  if (kind === 'consumable' && (item as { trade_category?: unknown } | undefined)?.trade_category === 'food') return 'ic-fac_food'
   if (kind === 'consumable' || kind === 'ammo') return 'ic-consumable'
   return 'ic-unknown'
 }
@@ -258,6 +264,21 @@ const byGradeName = (a: BagEntry, b: BagEntry): number => b.grade - a.grade || a
 /** 背包整理成清單：等級高的在前、同級照名字；filter 不是 all 時只留那一類。 */
 export function bagEntries(look: GearLookup, inventory: readonly ItemStack[], filter: BagFilterId = 'all'): BagEntry[] {
   return inventory.filter((s) => s.qty > 0 && inBag(look, s)).map((s) => bagEntry(look, s)).filter((e) => filter === 'all' || e.filter === filter).sort(byGradeName)
+}
+
+/**
+ * 武器的提醒（0fu；K15）：攜帶格沒有武器時說一句。背包裡有武器、只是沒拿在手上：叫玩家帶上；背包裡也沒有：說明戰鬥會空手、去槍店買。
+ * 有武器拿在手上是 null。只看「攜帶格裡的東西是不是武器」「背包裡有沒有組好的武器」，不寫規則；買得到的店名由建角時的引擎提醒給（weaponShopLine）。
+ */
+export function weaponHint(look: GearLookup, inventory: readonly ItemStack[], gear: Gear, canEquip: (what: string) => boolean = () => true): { kind: 'none' | 'in_bag'; text: string } | null {
+  const carry = (gear.carry ?? {}) as Record<string, string | undefined>
+  const armed = Object.values(carry).some((ref) => ref && carriedItem(look, inventory, 'carry', ref)?.category === 'weapon')
+  if (armed) return null
+  // canEquip 是引擎的 equipBlock 是不是 null：夥伴手上的槍在共用的背包裡，但主角帶不了，不算「背包裡有武器」（0gq④）
+  const inBag = bagEntries(look, inventory).some((e) => e.category === 'weapon' && e.what !== null && canEquip(e.what))
+  return inBag
+    ? { kind: 'in_bag', text: '背包裡有武器，但攜帶格是空的：選一個攜帶格，把它帶上。不然戰鬥裡是空手。' }
+    : { kind: 'none', text: '手上沒有武器：戰鬥裡會空手，只能打近身、傷害很低。到槍店買一把（城市地圖找有「槍店」的街區；開局身上是現金晶片，要找收現金的店），買好回這裡拿到攜帶格。' }
 }
 
 /** 成品的組成（零件的類型、名字、等級）。 */

@@ -31,6 +31,13 @@ sys.path.insert(0, HERE)
 from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 from lib.style_ids import style_id  # noqa: E402
 from world_common import strip_dev_refs  # noqa: E402
+import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
+import armor_extra  # noqa: E402  0ep：護甲設計圖的 quick、conceal、long、免疫
+import accessories  # noqa: E402  0ep：飾品的 style 值與 effects
+import desc_align  # noqa: E402  0ib：說明對齊實作
+import quirks  # noqa: E402  0ib：怪癖（暫定）
+import cyber_extra  # noqa: E402  0ib：義體設計圖的 battle、pump、scene_parts、look、effects
+import toys  # noqa: E402  0eo：成人道具的 scene 對照表
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/gear/ITEMS.md'
@@ -92,6 +99,12 @@ def txt_raw(s: str) -> str:
 def head(s: str) -> str:
     """去掉括號（全形與半形）裡的註解，只留前面的詞。"""
     return re.sub(r'\s*[（(].*$', '', txt(s)).strip()
+
+
+def paren_of(s: str) -> str:
+    """括號（全形與半形）裡的字：ITEMS 7.3 成人道具「小蜜蜂（跳蛋）」括號裡是東西本身的叫法（ITEMS 1.6）。沒有括號回空字串。"""
+    m = re.search(r'[（(]([^（()）]*)[）)]\s*$', txt(s))
+    return m.group(1).strip() if m else ''
 
 
 def num(s: str):
@@ -612,6 +625,27 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
     return out
 
 
+# 義體設計圖的 `traits`（0ej；ITEMS 3.1 表下「設計圖的 `traits`」）：「是設計圖的一部分、換零件也拿不掉」的特性，寫在說明欄的尾巴，寫法同 `tags`：`traits`：`["recording"]`。
+# 字和零件的 traits 同一套（ITEMS 2.13 節，lib/part_attrs.py 的 TRAITS）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
+# 引擎：成品的特性＝設計圖的加零件的（core productOf().traits）；recording 由 features/cyberware 讀成錄影等級（dev/adr/0109）。
+BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values()))
+
+
+def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
+    m = re.search(r'traits[`\s]*[：:][`\s]*\[([^\]]*)\]', text)
+    if not m:
+        return []
+    out: list[str] = []
+    for w in re.findall(r'["“]([^"”]+)["”]', m.group(1)):
+        w = w.strip()
+        if w and w not in out:
+            out.append(w)
+    for w in out:
+        if w not in BLUEPRINT_TRAITS:
+            c.u('blueprint', eid, 'dict-miss', row.line, w, f'設計圖 traits 的字「{w}」不在 ITEMS 2.13 節零件特性的字（{"、".join(BLUEPRINT_TRAITS)}）裡；照寫進 traits')
+    return out
+
+
 DECK_SLOTS = re.compile(r'構裝槽(?:[^；。]*?共)?\s*(\d+)')
 DECK_FIREWALL = re.compile(r'防火牆(?:[^；。]*?共)?\s*(\d+)')
 DECK_COOLING = re.compile(r'散熱[：:][^；。]*?消退\s*\+\s*(\d+)')
@@ -730,6 +764,10 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
                 v = float(w.group(1))
                 e['weight'] = int(v) if v == int(v) else v
             e['_raw']['另外'] = note
+            ax, ax_gaps = armor_extra.fields_of(sid, note)   # 0ep：快取格、藏匿量、長外套、免疫
+            e.update(ax)
+            for cls, text, why in ax_gaps:
+                c.u('blueprint', eid, cls, row.line, text, why)
         else:
             slot = MAP['slot'].get(head(row.get('部位')))
             if not slot and not row.get('部位'):
@@ -756,10 +794,27 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             bt = blueprint_tags(c, eid, row, txt(row.get('基礎', '備註')))   # DOC-NL-1 T11（IMP-29）：說明欄尾巴的 `tags`：["beast"]
             if bt:
                 e['tags'] = bt
+            btr = blueprint_traits(c, eid, row, txt(row.get('基礎', '備註')))   # 0ej：說明欄尾巴的 `traits`：["recording"]（設計圖的一部分的特性）
+            if btr:
+                e['traits'] = btr
+            if eid.startswith('cyb_'):   # 0ib：義體設計圖的戰鬥、藥泵、場景部位、外觀、被動效果；寫不出的列 unresolved（engine-gap）
+                scn = c.__dict__.setdefault('_cyber_scene', {})
+                cx = cyber_extra.fields_of(eid, e, txt(row.get('基礎', '備註')), scn)
+                for k, v in cx['fields'].items():
+                    e[k] = v
+                if cx['fields']:
+                    c.src['blueprint'].setdefault(eid, {})['cyber_mechanics'] = cx['basis']
+                if cyber_extra.scene_parts_of(txt(row.get('基礎', '備註'))) == 'unreadable':
+                    c.u('blueprint', eid, 'engine-gap', row.line, 'scene_parts 的部位是 <選的部位>', '部位要玩家選，scene_parts 寫死在資料裡寫不出來')
+                for how_text, how, why in cyber_extra.ledger_of(eid):
+                    if how == 'gap':
+                        c.u('blueprint', eid, 'engine-gap', row.line, how_text, why)
         for k in ('基礎', '大小', '另外', '備註', '成品', '授權'):
             if row.get(k) and k not in e['_raw'] and k in ('基礎', '成品'):
                 e['_raw'][k] = txt(row.get(k))
         c.add('blueprint', e, row)
+        if kind == 'armor' and eid in c.src['blueprint'] and any(k in e for k in ('quick', 'conceal', 'conceal_add', 'long', 'effects')):   # 0ep：出處（文件與節）
+            c.src['blueprint'][eid]['armor_mechanics'] = f'{armor_extra.DOC} {armor_extra.SEC} 「另外」欄'
 
 
 # ---- 物品 ----
@@ -813,6 +868,11 @@ def item_tags(c: Ctx, row: Row, cat: str | None, sid: str, effect: str) -> list[
         put(TAG_BONDAGE)
     if cat == 'toy' and re.match(r'^八、貞操', h4):
         put(TAG_CHASTITY)
+    # 0ep：7.2 節「頸（22）」「腿（13）」兩小節的飾品戴在頸格、腿格（EQUIPMENT 第 3 節；引擎看標籤 acc:neck、acc:leg 決定放哪一格，風格也只算這兩格）
+    if cat == 'accessory' and re.match(r'^頸', h4):
+        put('acc:neck')
+    if cat == 'accessory' and re.match(r'^腿', h4):
+        put('acc:leg')
     if cat == 'toy' and row.get('標籤'):
         for w in re.split(r'[、，]', txt(row.get('標籤'))):
             w = re.sub(r'〔[^〕]*〕', '', w).strip()   # 〔對象非自願〕〔契約支配〕〔NTR〕是記號，不是標籤（7.3 規則 9）
@@ -932,6 +992,11 @@ def do_item(c: Ctx, row: Row) -> None:
         effect = txt(row.get('效果', '外觀'))
         if row.get('效果'):
             e['desc'] = strip_dev_refs(effect)
+            # 0ig：成人道具的名字是暱稱（晚安、小蜜蜂），東西本身的叫法在括號裡（眼罩、跳蛋）；括號不進 name，
+            # 說明開頭寫出來，建角清單與商店的搜尋才找得到，玩家也看得出是什麼（使用者 2026-12-11：搜「眼罩」「跳蛋」要找得到）
+            generic = paren_of(name_cell) if cat == 'toy' else ''
+            if generic and generic not in e['desc']:
+                e['desc'] = f'{generic}。{e["desc"]}'
         if gs:
             e['grade'] = gs[i]
         if prices and prices[i] is not None:
@@ -950,10 +1015,50 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['use'] = json.loads(json.dumps(df['use']))   # 讓玩家從背包吃（Q-D3；寫法照 testkit 的 USE）
             for g in df['gaps']:
                 c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
+        cf = consumables.fields_of(ids[i]) if cat in ('consumable', 'ammo', 'tool') else None
+        if cf:   # 0el：戰鬥消耗品與彈藥的 use／標籤／ammo（consumables.py 的對照表）；寫不出的部分報 unresolved
+            for k in ('use', 'ammo', 'drug'):
+                if k in cf:
+                    e[k] = cf[k]
+            if 'consumable' in cf:
+                e['consumable'] = cf['consumable']
+            if cf.get('effects'):   # 0ic：背包裡的工具的被動效果（item.effects；tool 才能寫）
+                e['effects'] = cf['effects']
+            if cf.get('tags'):
+                e['tags'] = list(dict.fromkeys([*e.get('tags', []), *cf['tags']]))
+            if cf.get('trade_category'):   # 0gb：貿易類別（食物、日用、藥）；商店 catalog 的 food／daily／medicine 比對這一欄
+                e['trade_category'] = cf['trade_category']
+            for cls, text, why in cf['gaps']:
+                c.u('item', ids[i], cls, row.line, text, why)
+        ts = toys.scene_of(ids[i]) if cat == 'toy' else None
+        if ts:   # 0eo：成人道具的 scene（toys.py 的對照表）；寫不下的部分報 unresolved
+            e['scene'] = ts['scene']
+            if ts.get('uses') is not None:   # 0ic：一瓶幾次。掛 consumable（用完才消耗）；uses>1 才寫 uses（引擎的 end.ts consumeChanges 數用過幾次）
+                e['consumable'] = True
+                if ts['uses'] > 1:
+                    e['uses'] = ts['uses']
+            for cls, text, why in ts['gaps']:
+                c.u('item', ids[i], cls, row.line, text, why)
         sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None
         if sp:
             e['style_pick'] = sp
         wear = clothing_wear(c, row, ids[i]) if cat == 'clothing' else {}
+        ac = accessories.fields_of(ids[i]) if cat == 'accessory' else None
+        if ac:   # 0ep：飾品的 style（標籤照「風格」欄第一個，值照效果欄）、effects、conceal；寫不出的報 unresolved
+            names = [head(w) for w in re.split(r'[、，]', txt(row.get('風格') or '')) if head(w) and head(w) not in ('—', '-')]
+            if names:
+                if names[0] in STYLE:
+                    wear['style'] = {'tag': STYLE[names[0]][0], 'value': ac['style_value']}
+                else:
+                    c.u('item', ids[i], 'dict-miss', row.line, names[0], f'風格「{names[0]}」不在 LEWD_SYSTEM 第 2 節的風格表，style 不寫')
+                if len(names) > 1:
+                    c.u('item', ids[i], 'engine-gap', row.line, '、'.join(names), '飾品掛了好幾個風格標籤；引擎的 style 只收一個，取第一個（同 7.1 節服裝）')
+            if ac.get('effects'):
+                e['effects'] = ac['effects']
+            if 'conceal' in ac:
+                e['conceal'] = ac['conceal']
+            for cls, text, why in ac['gaps']:
+                c.u('item', ids[i], cls, row.line, text, why)
         if cat in ('toy', 'accessory', 'clothing'):
             tg = item_tags(c, row, cat, ids[i], effect)
             if wear.get('acc_tag') and wear['acc_tag'] not in tg:
@@ -971,6 +1076,12 @@ def do_item(c: Ctx, row: Row) -> None:
         c.add('item', e, row)
         if df and df['drug'] and ids[i] in c.src['item']:
             c.src['item'][ids[i]]['drug_mechanics'] = DRUG_SOURCES[df['basis']]
+        if ac and ids[i] in c.src['item']:   # 0ep：飾品 style、effects 的出處（文件與節）
+            c.src['item'][ids[i]]['accessory_mechanics'] = f'{accessories.DOC} {ac["basis"]}'
+        if ts and ids[i] in c.src['item']:   # 0eo：成人道具 scene 的出處（文件與節）
+            c.src['item'][ids[i]]['scene_mechanics'] = f'{toys.DOC} {ts["basis"]}'
+        if cf and ids[i] in c.src['item']:   # 0el：對照表的出處（文件與節）
+            c.src['item'][ids[i]]['use_mechanics'] = f'{consumables.DOC} {cf["basis"]}'
 
 
 DRONE_KINDS = ('attack', 'shield', 'scout', 'medic', 'jammer')   # engine/src/features/summons/drones.ts 的 DroneKind
@@ -1762,6 +1873,10 @@ def convert(doc_path: str | None = None) -> Ctx:
             do_vehicle_shop(c, row)
         elif k == 'unknown':
             c.skipped[f'{row.line}:{sid}'] = {'reason': '12、13 節的 id 前綴不是 part_、cyb_、wpn_、arm_、cs_', 'section': row.section, 'line': row.line, 'name': txt(row.get('名字', '名稱'))}
+    for m in desc_align.apply(c):   # 0ib：說明對齊實作；原文不在那一筆裡的報出來
+        c.u(m.split(':')[0], m.split(':')[1], 'desc-miss', 0, '說明置換的原文對不上', '設計書的說明改過了：desc_align.py 的 SWAPS 要跟著改')
+    cyber_extra.apply_cameras(c)   # 0ib：攝影臂的 camera
+    quirks.apply(c, Row)   # 0ib：怪癖的內容（規格只給種類與份量，名字與數字暫定）
     skipped_no_id(c)
     position_rows(c)
     return c
@@ -1773,7 +1888,7 @@ def skipped_no_id(c: Ctx) -> None:
         ('7.1 成套的穿搭', '風格、衣服（剪裁）…', 'id', '成套的穿搭表是組合說明，沒有 id 欄'),
         ('7.3 九、服裝道具 一夜限定的十四款', '風格、款、牌子、價、外觀', 'id', '一夜限定款沒有 id 欄'),
         ('11.7 專屬構裝', '路數、名字、做什麼', 'id', '專屬構裝（class unique）沒有 id 欄；DATA 7.3 只說 id 或 series 是 cockpit'),
-        ('quirk', '殘響、怪癖、瑕疵、併發症', 'source', 'ITEMS 沒有怪癖表；CRAFTING 4、CYBERWARE 5 只有散文，沒有 id'),
+        ('quirk', '殘響、怪癖、瑕疵、併發症', 'source', 'ITEMS 沒有怪癖表；CRAFTING 4、CYBERWARE 5 只有散文，沒有 id（內容由 quirks.py 補，暫定）'),
     ]
     for sec, what, why, reason in notes:
         c.skipped[f'note:{sec}'] = {'reason': reason, 'section': sec, 'line': 0, 'name': what}
@@ -2045,6 +2160,9 @@ def main(argv=None) -> int:
     blueprint_extra.apply(results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
     import blueprint_desc   # 0cz：設計圖的說明 desc（ITEMS 3.6 節）
     blueprint_desc.apply(c, txt, results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
+    import desc_align as _da   # 0ib：設計圖說明的對齊（在 blueprint_desc 之後）
+    for m in _da.apply_blueprints(results['blueprint']['ok'], results['blueprint']['src']):
+        print(f'[desc_align] 對不上：{m}')
     for kind in KINDS:
         r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)

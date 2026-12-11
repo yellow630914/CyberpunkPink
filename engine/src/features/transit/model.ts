@@ -75,6 +75,14 @@ export interface TransitRules {
   anywhere: boolean
   /** 各時段車上最多幾位乘客（0～8 的整數；時段照 periodAt；dev/adr/0023 P11，暫定） */
   passengers: { peak: number; day: number; night: number }
+  /** 路網與查路線算步行用（0ih）：走過一整塊街區大約幾格（街區的版面差不多一邊十格上下；實際走起來每塊 16～26 分），每格花的分鐘是那一區的 step_minutes */
+  walk_steps_per_block: number
+  /** 區的資料沒寫 step_minutes 時，步行每格幾分鐘（照 world 的 G8，一格一分鐘） */
+  walk_step_minutes: number
+  /** 查路線最多肯走幾塊街區（站到站的步行；超過的不列、查路線也不走） */
+  walk_max_blocks: number
+  /** 同一個站的另一個月台（同一塊街區、同名的兩個標記）走過去要幾分鐘 */
+  platform_minutes: number
 }
 
 export const PASSENGER_MAX = 8
@@ -82,6 +90,7 @@ export const PASSENGER_MAX = 8
 export const DEFAULT_TRANSIT_RULES: TransitRules = {
   taxi_base: 25, taxi_per_km: 4, taxi_minutes: 10, taxi_same_km: 2, taxi_default_km: 10,
   km: [], no_taxi: [], peak: ['morning', 'afternoon'], night: ['late'], anywhere: false, passengers: { peak: 4, day: 2, night: 1 },
+  walk_steps_per_block: 10, walk_step_minutes: 1, walk_max_blocks: 3, platform_minutes: 4,
 }
 
 /** 現在這一趟。 */
@@ -195,6 +204,9 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.no_taxi !== undefined && !(Array.isArray(e.no_taxi) && e.no_taxi.every(isText))) p.push('no_taxi 要是區的 id 的陣列')
   for (const key of ['peak', 'night'] as const) if (e[key] !== undefined && !segList(e[key])) p.push(`${key} 要是時段 id 的陣列（${SEGMENT_IDS.join('、')}）`)
   if (e.anywhere !== undefined && typeof e.anywhere !== 'boolean') p.push('anywhere 要是 true 或 false')
+  for (const key of ['walk_steps_per_block', 'walk_step_minutes'] as const) if (e[key] !== undefined && !(isSafeInt(e[key]) && (e[key] as number) >= 1 && (e[key] as number) <= 200)) p.push(`${key} 要是 1～200 的整數`)
+  if (e.walk_max_blocks !== undefined && !(isSafeInt(e.walk_max_blocks) && e.walk_max_blocks >= 1 && e.walk_max_blocks <= 10)) p.push('walk_max_blocks 要是 1～10 的整數')
+  if (e.platform_minutes !== undefined && !(isSafeInt(e.platform_minutes) && e.platform_minutes >= 0 && e.platform_minutes <= 60)) p.push('platform_minutes 要是 0～60 的整數')
   if (e.passengers !== undefined) {
     if (!isRecord(e.passengers)) p.push('passengers 要是 { peak, day, night }（各時段的乘客人數）')
     else for (const key of ['peak', 'day', 'night'] as const) if (e.passengers[key] !== undefined && !(isSafeInt(e.passengers[key]) && e.passengers[key] >= 0 && e.passengers[key] <= PASSENGER_MAX)) p.push(`passengers.${key} 要是 0～${PASSENGER_MAX} 的整數`)
@@ -214,6 +226,9 @@ export function transitRules(k: Pick<Kernel, 'content'>): TransitRules {
   if (segList(e.peak)) out.peak = [...e.peak]
   if (segList(e.night)) out.night = [...e.night]
   if (typeof e.anywhere === 'boolean') out.anywhere = e.anywhere
+  for (const key of ['walk_steps_per_block', 'walk_step_minutes'] as const) { const v = e[key]; if (isSafeInt(v) && v >= 1 && v <= 200) out[key] = v }
+  if (isSafeInt(e.walk_max_blocks) && e.walk_max_blocks >= 1 && e.walk_max_blocks <= 10) out.walk_max_blocks = e.walk_max_blocks
+  if (isSafeInt(e.platform_minutes) && e.platform_minutes >= 0 && e.platform_minutes <= 60) out.platform_minutes = e.platform_minutes
   if (isRecord(e.passengers)) {
     for (const key of ['peak', 'day', 'night'] as const) {
       const v = e.passengers[key]

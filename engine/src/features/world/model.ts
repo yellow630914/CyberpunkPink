@@ -7,14 +7,14 @@
 //                    mods?（常駐修正：核心的 districtStatesAt 讀，格式是核心的 standingModsProblems；M7-engine-E） }
 //   block          { id, district, name, kind: 'block' | 'bridge', map: 地圖 id（special_map）, exits, facilities, mods?（同上，不收 fame_mult） }
 //                  exits       { [標記 id]: { to: 街區 id, arrive: 對面的標記 id } }（版面上的 E）
-//                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] }, map?, staff?, bgm? } }（版面上的 F，核心的 facility 格）
+//                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] }, map?, staff?, bgm?, icon? } }（版面上的 F，核心的 facility 格）
 //   facility_type  { id, name, functions?, hours?, map?, staff? }（清單是資料；別的功能多讀的欄位照樣放這裡；0r：hours 是營業時間的預設、map 是小地圖）
 // 一塊街區用的版面是那張地圖的第一張圖（sheets[0]）。
 //
 // 狀態 state.ext.world：{ instances: { [街區 id]: 地圖實例 id }, visited: [街區 id], steps: 走了幾格 }。
 
 import type { ContentEntry, DescField, GameState, Kernel, SegmentId, Weekday } from '../../core'
-import { SEGMENT_IDS, isFacilityMapKind, isId, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
+import { SEGMENT_HOURS, SEGMENT_IDS, isFacilityMapKind, isId, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
 import type { MarkerDef, SheetDef, SpecialMapEntry, StandingMods } from '../../core'
 
 export const OWNER = 'world'
@@ -64,16 +64,32 @@ function ringText(has: boolean[], names: readonly string[]): string {
   return parts.join('、')
 }
 
+/** 每一段的鐘點（「19:00～03:00」）：連續的段合成一個，段之間用「、」；起點是 dawnHour 加每段幾小時（核心的時間規則）。 */
+function clockText(has: boolean[], rules: Pick<Kernel['timeRules'], 'dawnHour'>): string {
+  const n = has.length
+  const hh = (i: number): string => `${String((((rules.dawnHour + SEGMENT_HOURS * i) % 24) + 24) % 24).padStart(2, '0')}:00`
+  const parts: string[] = []
+  for (let i = 0; i < n; i++) {
+    if (!has[i] || has[(i + n - 1) % n]) continue
+    let end = i
+    while (has[(end + 1) % n]) end += 1
+    parts.push(`${hh(i)}～${hh(end + 1)}`)
+  }
+  return parts.join('、')
+}
+
 /**
  * 營業時段的字（SITES 16.6 節；畫面與原因句共用）：時段沒寫或六個都有是「全天」，連續的寫「上午～下午」（深夜之後接清晨），不連續用「、」接；
  * 星期沒寫或七天都有就不寫，有就寫在前面（「週六的黃金時段～深夜」；只有星期寫「週六全天」）。
+ * 給 rules（k.timeRules）時，時段名後面括號寫鐘點（「黃金時段～深夜（19:00～03:00）」）；不給是原本的字。
  */
-export function hoursText(h: OpenDef | undefined): string {
+export function hoursText(h: OpenDef | undefined, rules?: Pick<Kernel['timeRules'], 'dawnHour'>): string {
   const times: unknown[] = Array.isArray(h?.time) ? h.time : []
   const days: unknown[] = Array.isArray(h?.weekday) ? h.weekday : []
   const timeHas = SEGMENT_IDS.map((s) => times.includes(s))
   const timeAll = timeHas.every(Boolean) || !timeHas.some(Boolean)
-  const timeText = timeAll ? '全天' : ringText(timeHas, SEGMENT_IDS.map((s) => SEGMENT_TEXT[s]))
+  // 給了時間規則就在時段名後面括號寫鐘點（0gr：「黃金時段」玩家不知道是幾點）
+  const timeText = timeAll ? '全天' : `${ringText(timeHas, SEGMENT_IDS.map((s) => SEGMENT_TEXT[s]))}${rules ? `（${clockText(timeHas, rules)}）` : ''}`
   const dayHas = WEEKDAY_TEXT.map((_, i) => days.includes(i))
   if (dayHas.every(Boolean) || !dayHas.some(Boolean)) return timeText
   const dayText = ringText(dayHas, WEEKDAY_TEXT)
@@ -132,6 +148,8 @@ export interface FacilityDef {
   staff?: string | false
   /** 這一間自己的曲子（音樂的 id）；先留欄位 */
   bgm?: string
+  /** 這一間在地圖與區域地圖上的圖示（0du；圖示庫的 id）；沒寫看種類的圖示（介面的對照表），引擎不讀 */
+  icon?: string
 }
 
 export interface BlockEntry extends ContentEntry {
@@ -148,6 +166,11 @@ export interface BlockEntry extends ContentEntry {
    * enter_floor { face: 'net', region: <這個值>, district, block }（不發 enter_block、enter_bridge、walk：街頭的事不在網內發生）
    */
   net_zone?: string
+  /**
+   * 前台的企業（0ct 後續；勢力的 id，要同時寫 net_zone）：這一塊是那家企業在內海的前台，走進來與走動的 enter_floor 多帶 faction（事件的 $faction 換成這一家；
+   * EVENTS_CITY「子網與內海」的 nt_atoll_frontdesk）。不帶 fixed：前台是街區，環礁四件（where.fixed）仍然只在固定子網抽
+   */
+  faction?: string
 }
 
 export interface FacilityTypeEntry extends ContentEntry {
@@ -241,6 +264,7 @@ function facilityProblems(marker: string, f: unknown): string[] {
   if (f.open !== undefined) p.push(...hoursProblems(f.open, `${at}：open`))
   p.push(...mapStaffProblems(f, `${at}：`))
   if (f.bgm !== undefined && !isId(f.bgm)) p.push(`${at}：bgm 要是曲子的 id（小寫英文、數字、底線）`)
+  if (f.icon !== undefined && !isText(f.icon)) p.push(`${at}：icon 要是圖示的 id（非空字串）`)
   return p
 }
 
@@ -250,6 +274,7 @@ export function blockProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.name)) p.push('要有 name')
   if (e.kind !== 'block' && e.kind !== 'bridge') p.push("kind 只能是 'block' 或 'bridge'")
   if (e.net_zone !== undefined && !(typeof e.net_zone === 'string' && /^[a-z][a-z0-9_]*$/.test(e.net_zone))) p.push('net_zone 要是內海公開區的 id（小寫英數與底線，例 harbor、avenue、paradise）')
+  if (e.faction !== undefined && !(isText(e.faction) && typeof e.net_zone === 'string')) p.push('faction 要是勢力的 id，而且要同時寫 net_zone（只有內海的前台有企業）')
   if (!isText(e.map)) p.push('要有 map（地圖 id）')
   const exits = e.exits === undefined ? {} : e.exits
   if (!isRecord(exits)) p.push('exits 要是 { [標記 id]: { to, arrive } }')

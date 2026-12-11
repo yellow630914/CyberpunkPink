@@ -67,7 +67,7 @@ const ITEMS = [
   { id: 'it_gel', name: '急救凝膠', desc: '一份急救凝膠。', category: 'consumable', grade: 1, size: 0, legal: 'free', price: 250 },
   { id: 'it_ammo', name: '彈匣', desc: '一個彈匣。', category: 'ammo', grade: 1, size: 0, legal: 'register', price: 100 },
   { id: 'it_stim', name: '興奮劑', desc: '一劑藥。', category: 'drug', grade: 1, size: 0, legal: 'permit', price: 250 },
-  { id: 'it_toy', name: '成人玩具', desc: '一件成人道具。', category: 'tool', adult: true, grade: 1, size: 1, legal: 'free', price: 250 },
+  { id: 'it_toy', name: '成人玩具', desc: '一件成人道具。', category: 'toy', grade: 1, size: 1, legal: 'free', price: 250 },
   { id: 'it_cargo', name: '貨箱', desc: '一個貨箱。', category: 'cargo', grade: 1, size: 3, legal: 'free', price: 250 },
   { id: 'it_corp_suit', name: '企業套裝', desc: '一套企業套裝。', category: 'clothing', grade: 2, size: 2, legal: 'free', price: 750, available: { origins: ['corp'], faction: 'hz' } },
   { id: 'it_coat', name: '舊外套', desc: '一件舊外套。', category: 'clothing', grade: 1, size: 2, legal: 'free', price: 0, style: { tag: '荒地', value: 1 } },
@@ -165,9 +165,9 @@ describe('只裝 creation：沒有功能認得選的東西；舊的草稿行為�
       expect(reasons(g, draft({ cyberSpent: 10, gearSpent: 12 }))).toEqual([])
       expect(reasons(g, draft({ cyberSpent: 11 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。', over: 1 }])
       expect(reasons(g, draft({ gearSpent: 13 }))).toEqual([{ step: 'gear', reason: '裝備點數只有 12 點。', over: 1 }])
-      expect(startMoney(g.k, g.state, draft({ cyberSpent: 7, gearSpent: 11 }))).toEqual({ base: 1500, cyber: 1500, gear: 250, total: 3250 })
+      expect(startMoney(g.k, g.state, draft({ cyberSpent: 7, gearSpent: 11 }))).toEqual({ base: 1500, cyber: 1500, gear: 250, total: 3250, cash: 1625, cred: 1625 })
       const report = buildCreationReport(g.k, g.state, draft({ cyberSpent: 9 }))
-      expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash'])
+      expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash', 'cred'])
     }
   })
 })
@@ -337,27 +337,27 @@ describe('提交：身上有選的義體、沉溺到下限、技能與裝備', (
   it('點數換現金：沒花完的義體點數每點 500、裝備點數每點 250；花完不換', () => {
     // FULL：義體 4 ＋ 2 ＋ 4 ＝ 10、裝備 1 ＋ 4 ＋ 5 ＋ 2 ＝ 12，都花完
     const full = setup()
-    expect(creationSummary(full.k, full.state, FULL())).toMatchObject({ cyber: { spent: 10, left: 0, cash: 0 }, gear: { spent: 12, left: 0, cash: 0 }, money: { base: 1500, cyber: 0, gear: 0, total: 1500 } })
+    expect(creationSummary(full.k, full.state, FULL())).toMatchObject({ cyber: { spent: 10, left: 0, cash: 0 }, gear: { spent: 12, left: 0, cash: 0 }, money: { base: 1500, cyber: 0, gear: 0, total: 1500, cash: 750, cred: 750 } })
     create(full, FULL())
-    expect(full.state.money).toEqual({ cred: 0, cash: 1500 })
+    expect(full.state.money).toEqual({ cred: 750, cash: 750 })
     // 只選一座 3 點的橋與一把槍（1 點）：剩 7 點義體、11 點裝備
     const g = setup()
     const small = draft({ bridge: 'bp_bridge_a', cyber: [], abilities: [], gear: [{ id: 'bp_pistol' }] })
     expect(creationSummary(g.k, g.state, small)).toMatchObject({ cyber: { spent: 3, left: 7, cash: 3500 }, gear: { spent: 1, left: 11, cash: 2750 } })
     expect(startMoney(g.k, g.state, small).total).toBe(1500 + 3500 + 2750)
     create(g, small)
-    expect(g.state.money).toEqual({ cred: 0, cash: 7750 })
+    expect(g.state.money).toEqual({ cred: 3875, cash: 3875 })
     // 草稿只給了橋、沒給 gear：裝備的點數不算（沒給花了幾點就不換）
     const g2 = setup()
     create(g2, draft({ bridge: 'bp_bridge_a', cyber: [] }))
-    expect(g2.state.money.cash).toBe(1500 + 3500)
+    expect(g2.state.money.cash + g2.state.money.cred).toBe(1500 + 3500)
   })
 
   it('creation.commit 的報告：actor.add、pc 接著是各功能的變更，最後是現金', () => {
     const g = setup()
     const ops = buildCreationReport(g.k, g.state, FULL()).changes.map((c) => c.op)
     expect(ops.slice(0, 2)).toEqual(['actor.add', 'pc'])
-    expect(ops.at(-1)).toBe('cash')
+    expect(ops.slice(-2)).toEqual(['cash', 'cred'])
     expect(ops.filter((o) => o === 'actor.ext').length).toBe(2) // abilities 與 cyber（第 6 步與第 9 步各寫一份身上的義體，合併成最後那一份）
   })
 })
@@ -402,12 +402,12 @@ describe('第 9 步：裝備點數與限制', () => {
     expect(gearStepBlock(g.k, g.state, gear({ id: 'bp_rifle2' }, { id: 'bp_vest' }, { id: 'it_gel' }))).toEqual({ step: 'gear', reason: '裝備點數超過了 1 點（選了 13 點，只有 12 點）。', over: 1 })
   })
 
-  it('III 級的槍、藥、帶 adult 的物品、不在類別裡的東西被擋，原因各一句', () => {
+  it('III 級的槍、藥、不在類別裡的東西被擋，原因各一句；成人道具（toy）不擋（0ig，使用者 2026-12-11）', () => {
     const g = setup()
     const why = (id: string) => gearStepBlock(g.k, g.state, gear({ id }))?.reason
     expect(why('bp_pistol3')).toBe('軍用手槍是 III 級，起始的裝備只能買 I～II 級。')
     expect(why('it_stim')).toBe('興奮劑是藥，不能用裝備點數買。')
-    expect(why('it_toy')).toBe('成人玩具是成人道具，不能用裝備點數買。')
+    expect(why('it_toy')).toBeUndefined()
     expect(why('it_cargo')).toBe('貨箱這一類不能用裝備點數買。')
     expect(why('cs_grade3')).toBe('大盾是 III 級，起始的裝備只能買 I～II 級。')
     expect(why('bp_eye')).toBe('義眼是義體，要用義體點數在第 6 步選，不能用裝備點數買。')
@@ -473,7 +473,7 @@ describe('出身白給的（P55）與 owned', () => {
     expect(inv).toMatchObject({ it_gel: 2, cs_cheap: 1, bp_pistol: 1, it_ammo: 1, it_coat: 1 })
     expect(g.state.inventory.find((st) => st.id === 'bp_pistol')!.data).toMatchObject({ parts: { barrel: 'pt_barrel' } })
     // 白給的不算進花了幾點：12 點裡只花了 it_ammo 的 1 點，剩 11 點換現金
-    expect(g.state.money.cash).toBe(1500 + 5 * 500 + 11 * 250)
+    expect(g.state.money.cash + g.state.money.cred).toBe(1500 + 5 * 500 + 11 * 250)
   })
 
   it('身上已經有的：義體寫部位、武器與護甲寫穿戴的位置', () => {
@@ -494,7 +494,7 @@ describe('規則的數字（creation_rule）', () => {
       cyberPoints: 10, gearPoints: 12, cyberPointCash: 500, gearPointCash: 250,
       cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2,
     })
-    expect(creationLimits(g.k, g.state).gearKinds).toEqual(['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck'])
+    expect(creationLimits(g.k, g.state).gearKinds).toEqual(['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck', 'toy'])
   })
 
   it('cyber_point_price 與 cyber_install_mult 是規則：1,200 的橋照 ×1 ÷ 400 ＝ 3 點', () => {
@@ -533,7 +533,7 @@ describe('性質：點數與現金', () => {
           continue
         }
         create(g, d)
-        expect(g.state.money.cash).toBe(1500 + s.cyber.left * 500 + s.gear.left * 250)
+        expect(g.state.money.cash + g.state.money.cred).toBe(1500 + s.cyber.left * 500 + s.gear.left * 250)
       }
     }
   })
@@ -567,13 +567,13 @@ describe('建角的目錄（creationCatalog；掛點 creation.catalog）', () =>
     expect(corp.bridges.find((r) => r.id === 'bp_bridge_corp')!.block).toBeNull()
   })
 
-  it('第 9 步的裝備照四組（武器、護甲與服裝、工具與消耗品、甲板構裝與 SKIN）；藥、成人道具、creation: false、超過等級上限的不列；點數是價錢 ÷ 250 進位', () => {
+  it('第 9 步的裝備照五組（武器、護甲與服裝、工具與消耗品、甲板構裝與 SKIN、成人道具）；藥、creation: false、超過等級上限的不列，成人道具列得到（0ig）；點數是價錢 ÷ 250 進位', () => {
     const g = setup()
     const c = creationCatalog(g.k, g.state, draft({ origin: 'nomad', originChoice: { favor: 'lonestar' } }))
-    expect(c.gear.map((x) => x.group)).toEqual(['武器', '護甲與服裝', '工具與消耗品', '甲板、構裝與 SKIN'])
+    expect(c.gear.map((x) => x.group)).toEqual(['武器', '護甲與服裝', '工具與消耗品', '甲板、構裝與 SKIN', '成人道具'])
     const all = c.gear.flatMap((x) => x.rows)
     expect(all.map((r) => r.id)).not.toContain('it_stim')
-    expect(all.map((r) => r.id)).not.toContain('it_toy')
+    expect(c.gear.find((x) => x.group === '成人道具')!.rows.map((r) => r.id)).toEqual(['it_toy'])
     expect(all.map((r) => r.id)).not.toContain('it_hidden')
     expect(all.map((r) => r.id)).not.toContain('bp_pistol3')
     expect(all.map((r) => r.id)).not.toContain('cs_grade3')

@@ -12,7 +12,7 @@ import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column
 import { companionAbilities, hasOwnRecord, pathRows } from './companion'
 import { endChanges } from './end'
 import { needsBlocks, rangeBlock, whenBlocks, heldGun } from './conditions'
-import { applySet } from './format'
+import { applySet, withStop } from './format'
 import { instinctAction, registerInstinct, setupInstinct } from './instinct'
 import { treeTierOf } from './learn'
 import { featureTotal } from './mods'
@@ -531,7 +531,7 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
       syncWallet(run)
       bumpUses(u, ab, layer, run)
       payAdmin(run, u, ab, layer)
-      run.say(`${u.name}：${ab.name}。`, 'skill', { unit: u.id, ability: ab.id }, u)
+      run.say(`${u.name}：${withStop(ab.name)}`, 'skill', { unit: u.id, ability: ab.id }, u)
       const m = effectiveMeat(run, u, ab, input)
       const t = unitOfTarget(run, u, m, target)
       if ((m.attack || m.apply || m.free_move) && !t) throw new BattleBlocked(['那一格沒有人。'])

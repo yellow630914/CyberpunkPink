@@ -13,6 +13,7 @@ import type { BlueprintEntry, Change, FactionEntry, GameState, Kernel, OriginEnt
 import { clone, isRecord, productOf, productPrice, toMinutes } from '../../core'
 import { capacityOfProduct } from './bridge'
 import { deckContentOf } from './deck'
+import { licenseAnswer } from './license'
 import type { CyberPiece, PartId } from './model'
 import { PART_NAME, blueprintEntry, cyberRules, partIdOf } from './model'
 import { pieceSink } from './surgery'
@@ -112,10 +113,14 @@ function stockOf(k: Pick<Kernel, 'content'>, bp: BlueprintEntry): Record<string,
 
 const uidOf = (prefix: string, n: number): string => `${prefix}${n}`
 
-/** 一件義體放進主角身上的樣子：用 stock 的零件、不休養、沉溺成本不打折（unlicensed 的沉溺加減是 0；P2）。 */
+/**
+ * 一件義體放進主角身上的樣子：用 stock 的零件、不休養、沉溺成本不打折（unlicensed 的沉溺加減是 0；P2）。
+ * 帶授權鎖的成品（緋櫻義臂之類）和店裡買的一樣掛上授權鎖（0if；0ie：一律照售價買、每週收授權費）：建角用點數換，鎖照樣掛，每週帳單照樣收。
+ */
 function pieceOf(k: Kernel, state: GameState, uid: string, id: string, part: PartId, parts: Record<string, string | string[]>, kind: 'blueprint' | 'deck' = 'blueprint'): CyberPiece {
   const sink = pieceSink(k, state, id, kind === 'deck' ? {} : { uid, parts }, { via: 'unlicensed' })
-  return { uid, bp: id, kind_of: kind, slot: part, parts: kind === 'deck' ? {} : parts, state: 'new', sink, at: toMinutes(state.time) }
+  const lock = kind === 'deck' ? undefined : licenseAnswer(k, state, id)?.lock
+  return { uid, bp: id, kind_of: kind, slot: part, parts: kind === 'deck' ? {} : parts, state: 'new', sink, at: toMinutes(state.time), ...(lock ? { lock: lock as unknown as CyberPiece['lock'] } : {}) }
 }
 
 /** 兩種答案的共同部分：把選的義體寫進 actor.ext.cyber、沉溺補到下限。 */

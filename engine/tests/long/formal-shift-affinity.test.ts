@@ -123,16 +123,21 @@ describe('不變式 2728～2729：正式包的打工漲雇主的親密度', () =
     standAt(g, row.facility)
     let carry = 0
     let total = 0
+    let observed = 0
     for (let i = 0; i < 2; i++) {
       const draft = shift(g.k, g.state, row.id, 8)
       const degree = draft.outcome.result as string
+      const before = meterOf(g.k, g.state, 'affinity', 'npc_fengfeng')
       g.commit(draft)
+      // 0ih：一班做完可能接著跳出打工事件（「叫縫縫起床」等），選項本身會動親密度；
+      // 「兩班各自照成功程度加的總和」要在清掉事件之前量，不然把事件選項的 −1 也算進來（長測試在 1277196 紅的原因）
+      observed += meterOf(g.k, g.state, 'affinity', 'npc_fengfeng') - before
       clear(g)
       const want = expectedGain(g, degree, 8, carry)
       total += want.points
       if (degree !== 'fumble') carry = want.carry
     }
-    expect(meterOf(g.k, g.state, 'affinity', 'npc_fengfeng')).toBe(total)
+    expect(observed).toBe(total)
     expect(jobStateOf(g.state, row.id).aff ?? 0).toBe(carry)
   })
 })

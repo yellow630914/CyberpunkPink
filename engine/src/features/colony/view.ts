@@ -53,6 +53,8 @@ export interface ColonyView {
   axis: Axis | null
   /** 軸的中文名；渡口是空字串 */
   axisName: string
+  /** 無燈海（colony.deep；0ct）才有 */
+  deep?: true
   /** 渡口（牆邊的群落）才有這兩個欄位 */
   wall?: true
   ferry?: FerryView
@@ -83,6 +85,7 @@ export function colonyView(k: Kernel, state: GameState): ColonyView | null {
   return {
     site: site.id, name: site.colony.name, axis: site.colony.axis ?? null, axisName: site.colony.axis ? AXIS_NAME[site.colony.axis] : '',
     ...(visit.wall ? { wall: true as const, ferry: ferryViewOf(k, state, site, markers, visit) } : {}),
+    ...(site.colony.deep ? { deep: true as const } : {}),
     entrance: entry ? { cell: entry.marker.id, sheet: entry.sheet, at: [entry.marker.at[0], entry.marker.at[1]] } : null,
     doors: markers.flatMap((m): DoorView[] => {
       const zone = doorZoneOf(m.marker)

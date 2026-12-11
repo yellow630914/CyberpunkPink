@@ -15,6 +15,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { legalName, withoutGradeMark } from '../lib/gearView'
+import { itemName } from '../lib/afterBattleView'
 import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
@@ -28,6 +29,8 @@ const look = e.gear.look
 
 const view = computed(() => e.trade.view(props.shopId))
 const lock = computed(() => e.trade.lock())
+/** 優惠的折數：便宜 off%（0～20）就是打（100−off）÷10 折，例：15 → 8.5 折（0gg：以前寫成「打 85 折」）；off 是 0 的優惠不寫折數 */
+const dealFold = (off: number): string => String((100 - off) / 10)
 /** 引擎給的折扣（小數）的顯示：整數百分比 */
 const discountPct = computed(() => Math.round((view.value?.discount.total ?? 0) * 100))
 const tab = ref('buy')
@@ -49,7 +52,10 @@ const plan = computed(() => (view.value && rows.value.length ? e.trade.plan(prop
 /** 進店背景填一次今天的優惠（AI 的；不等它，填好之後 view.deals 自己出現） */
 watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: true })
 const launderSite = computed(() => e.trade.launderSite(props.shopId))
-const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? e.contentName('item', id) ?? id
+/** 洗錢攤沒貨可買、也沒有玩家能賣給它的東西時，只剩洗錢（上面不放一間空商店；0gr-6）。貨、優惠、能賣的東西是引擎的 shopView 說了算 */
+const launderOnly = computed(() => !!launderSite.value && !!view.value && view.value.shelf.length === 0 && view.value.deals.length === 0 && view.value.sell.length === 0)
+/** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
+const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
 const gradeOf = (id: string): number => look.item(id)?.grade ?? 1
 const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
@@ -62,9 +68,9 @@ const focusQuote = computed(() => {
 const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : null))
 const districtName = (id: string): string => e.world.entry<{ name?: string }>('district', id)?.name ?? id
 
-function slotOf(item: string, name: string) {
+function slotOf(item: string, name: string, tags?: readonly string[]) {
   const d = look.item(item)
-  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}) })
+  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}), ...(tags ? { tags } : {}) })
 }
 /** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
 const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)
@@ -141,6 +147,9 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
       <Hint title="這間店">每天一張清單，買完了等明天。價錢是一步一步算出來的，選中一件就看得到每一步。用帳戶買違禁品，後台勢力的敵對值會加。登記類的東西一定要用帳戶買（買的時候掃你的橋）。</Hint>
     </template>
     <div v-if="!view" class="empty-note">這間店還沒有開放。</div>
+    <div v-else-if="launderOnly" class="shop launder-only" data-launder-only>
+      <section class="panel cut pad"><ShopLaunder :site="launderSite!" /></section>
+    </div>
     <div v-else class="shop">
       <section class="panel cut pad">
         <ShopBlack :shop-id="shopId" :view="view" :lock="lock" />
@@ -158,7 +167,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份、買不了的原因都是系統的。</Hint></p>
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
             <ItemSlot :item="slotOf(d.item, d.name)" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
-            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}・打 {{ 100 - d.off }} 折<template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
+            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
             <ReasonButton sm :reason="d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">放進車</ReasonButton>
           </div>
@@ -166,10 +175,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-if="tab === 'buy'" class="goods" data-shelf>
           <div v-if="!view.shelf.length" class="empty-note">今天沒有上架的東西。</div>
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
-            <ItemSlot :item="slotOf(r.item, r.name)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
+            <ItemSlot :item="slotOf(r.item, r.name, r.tags)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">
               <b>{{ withoutGradeMark(r.name, r.grade) }}</b>
-              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template></small>
+              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
             </div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
             <ReasonButton sm :reason="r.block ?? lock" :data-add="r.item" @go="addBuy(r.item)">放進車</ReasonButton>
@@ -207,7 +216,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         </div>
         <template v-if="focus">
           <p class="h mt" data-shop-info-h>{{ nameOf(focus.item) }}・性能與功用</p>
-          <ItemInfo :id="focus.item" :crafted="focus.uid !== undefined" data-shop-info />
+          <ItemInfo :id="focus.item" :crafted="focus.uid !== undefined" no-price data-shop-info />
         </template>
         <template v-if="focusQuote">
           <p class="h mt">{{ focusQuote.name }}・{{ focusQuote.mode === 'buy' ? '價格' : '收購價' }}拆解<Hint>每一步照系統算的：名字、乘多少、▲ 變貴 ▼ 變便宜，到這一步為止的數字。</Hint></p>
@@ -267,6 +276,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .meta { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .waysel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
 .shop { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+.shop.launder-only { grid-template-columns: minmax(0, 1fr); }
 .goods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, calc(50% - 6px))), 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
 .gd { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-left: 3px solid var(--gc); }
 .gd.sel { box-shadow: inset 0 0 0 1px var(--a); }

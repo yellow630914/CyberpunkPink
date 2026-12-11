@@ -3,7 +3,7 @@
 import type { GameState, Kernel } from '../../core'
 import type { LineEntry, LineKind, PayKind, Period, Station } from './model'
 import {
-  blockInfo, districtInfo, fareFor, lineClosed, lineEntry, nextIndex, periodAt, stationHere, stationsOf, stopKey, stopsBetween, terminalOf, transitOf, transitRules,
+  KIND_NAME, blockInfo, districtInfo, fareFor, lineClosed, lineEntry, nextIndex, periodAt, stationHere, stationsOf, stopKey, stopsBetween, terminalOf, transitOf, transitRules,
 } from './model'
 import { advanceBlock, gateScan, taxiBlock, taxiQuote, waitBlock } from './trip'
 
@@ -85,6 +85,8 @@ export interface TaxiDestinationView {
   district: string | null
   districtName: string | null
   visited: boolean
+  /** 停這一站的線種（地鐵、渡輪……；同一塊街區有兩個同名的站時，畫面靠它分得出是哪一個） */
+  kinds: string[]
   km: number
   fare: number
   /** 叫不成的原因；叫得成是 null */
@@ -151,6 +153,11 @@ export function rideView(k: Kernel, state: GameState): RideView | null {
   }
 }
 
+/** 這一站停哪幾種線（不重複，照線的順序）。 */
+function kindsOf(k: Kernel, st: Station): string[] {
+  return [...new Set(st.lines.map((l) => lineEntry(k, l.line)?.kind).filter((x): x is LineKind => !!x).map((x) => KIND_NAME[x]))]
+}
+
 /** 給畫面：現在在車上（路線條、到了第幾站、還有幾站），或站在車站上時這一站停哪幾條線；加上浮空計程車每一站的車資與原因。 */
 export function transitView(k: Kernel, state: GameState): TransitView {
   const w = transitOf(state)
@@ -161,7 +168,7 @@ export function transitView(k: Kernel, state: GameState): TransitView {
     const q = taxiQuote(k, state, st.key)!
     const b = blockInfo(k, st.block)
     const d = districtInfo(k, q.districtId)
-    return { key: st.key, name: st.name, block: st.block, blockName: b?.name ?? st.block, district: q.districtId ?? null, districtName: d?.name ?? null, visited: w.visited.includes(st.key), km: q.km, fare: q.fare, reason: taxiBlock(k, state, st.key) }
+    return { key: st.key, name: st.name, block: st.block, blockName: b?.name ?? st.block, district: q.districtId ?? null, districtName: d?.name ?? null, visited: w.visited.includes(st.key), kinds: kindsOf(k, st), km: q.km, fare: q.fare, reason: taxiBlock(k, state, st.key) }
   })
   const reason = ride ? '你在車上，要先下車才能叫計程車。' : !state.rules.fastTravel ? '存檔規則關掉了快速移動，浮空計程車叫不到。' : null
   return { ride, station: here ? stationView(k, state, here) : null, taxi: { reason, minutes: rules.taxi_minutes, destinations }, visited: [...w.visited] }

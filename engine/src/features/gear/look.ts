@@ -1,6 +1,7 @@
 // L6 裝備：別人看到的樣子（EQUIPMENT 第 5 節；LEWD_SYSTEM 第 2 節；CRAFTING 3.3 節「外皮決定風格與曝露度」）。
-//   seen      看得到的那幾件：頭、面、外套、沒被扣上的外套蓋住的上身與護甲（長外套扣上連下身也蓋住）、下身、手、鞋、頸與腿的飾品、主武器；
-//             副武器與近戰只有藏不住（concealment 的 shown）的才看得到。內衣與通用飾品格不算。
+//   seen      看得到的那幾件：頭、面、外套、沒被扣上的外套蓋住的上身與護甲（長外套扣上連下身也蓋住）、下身、手、鞋、頸與腿與通用格的飾品、主武器；
+//             副武器與近戰只有藏不住（concealment 的 shown）的才看得到。內衣不算；通用格標了 under_coat 的飾品在外套扣上時不算（0ic 起通用格的飾品也算風格，
+//             原本只算頸與腿；ITEMS 7.2 節每一件飾品都有風格欄）。
 //   風格      看得到的每一件的標籤與值；有風格的四件以上都是同一個標籤時 unified，風格值多 unified_bonus。
 //   曝露度    照 ElondiaRPG（src/engine/lewd.ts 的 exposureLevel）：上身那一側 ＝ 上身那件 ＋ 真空的一點（沒有內衣、而且那件曝露度 ≥ 1），
 //             沒有上身那件時看內衣（至少 underwear_visible）、什麼都沒穿是 naked；下身同理；曝露度 ＝ 兩側的最大值，夾在 0～3。
@@ -12,7 +13,7 @@
 import type { ActorId, BlueprintEntry, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
 import { WEAR_SLOTS, isRecord } from '../../core'
 import type { WornPiece } from './model'
-import { gearOf, productOfStack, stackOf, wornPieces } from './model'
+import { GENERIC_ACCESSORY_SLOTS, gearOf, productOfStack, stackOf, wornPieces } from './model'
 import { concealment, pieceArmor } from './numbers'
 import { gearRules } from './rules'
 
@@ -132,6 +133,28 @@ export function coveredSlots(k: Kernel, state: GameState, actor: ActorId): Reado
   return coveredOf(layersOf(wornPieces(k, state, gear), gear.worn), gear.coat)
 }
 
+/**
+ * 這個人現在每一格看不看得到（EQUIPMENT 第 5 節；EVENTS 2.2.1 的 visible 層）。條件 wearing（wearing.ts）與生圖人物資料的 hidden（subject.ts；
+ * 看得到的穿著 seenWear 照它，0ei、dev/adr/0108）共用這一份（0ei 從 wearing.ts 搬來，規則沒變）：
+ *   被外套蓋住的格（coveredSlots）看不到；內衣（內褲）只有外面那一格上身（下身）空著、而且沒被蓋住時才看得到；
+ *   通用飾品標了 under_coat 的在外套扣上時看不到；其餘的格（頭、面、外套、手、鞋、頸、腿……）看得到。
+ */
+export function slotSeen(k: Kernel, state: GameState, actor: ActorId): (slot: string) => boolean {
+  const g = gearOf(state, actor)
+  const covered = coveredSlots(k, state, actor)
+  const closed = g.coat === 'closed' && !!g.worn.outer
+  return (slot) => {
+    if (slot === 'underwear_top') return !g.worn.upper && !covered.has('upper')
+    if (slot === 'underwear_bottom') return !g.worn.lower && !covered.has('lower')
+    if ((GENERIC_ACCESSORY_SLOTS as readonly string[]).includes(slot)) {
+      const id = g.acc[slot as 'any1']
+      const item = id ? itemEntry(k, id) : undefined
+      return !(closed && item?.under_coat === true)
+    }
+    return !covered.has(slot)
+  }
+}
+
 /** 腿格上的襪的曝露度（服裝物品的 exposure，0～3；沒寫、不是服裝是 0）。 */
 function legExposure(k: Kernel, id: string | undefined): number {
   const e = id ? itemEntry(k, id)?.exposure : undefined
@@ -186,10 +209,14 @@ export function styleOf(k: Kernel, state: GameState, actor: ActorId): StyleInfo 
     seen.push({ group: 'worn', slot: visible[0]!, id: uid, name: piece.bp.name, kind: 'armor', tag: look.tag, value: look.value })
     if (pieceArmor(k, piece.stack, piece.bp) > 0) threat += 1
   }
-  for (const slot of ['neck', 'leg'] as const) {
+  // 飾品：頸、腿與通用格都算（EQUIPMENT 第 3 節「飾品給的多半是風格」、ITEMS 7.2 節每一件都有風格欄；0ic 起通用格也算）。
+  // 通用格標了 under_coat 的飾品在外套扣上時看不到（slotSeen），不算
+  const seenSlot = slotSeen(k, state, actor)
+  for (const slot of ['neck', 'leg', ...GENERIC_ACCESSORY_SLOTS] as const) {
     const id = gear.acc[slot]
     const item = id ? itemEntry(k, id) : undefined
     if (!id || !item) continue
+    if (!seenSlot(slot)) continue
     const style = styleSpec(item.style)
     const spec = style && style !== 'from_skin' ? style : null
     seen.push({ group: 'acc', slot, id, name: item.name, kind: 'accessory', tag: spec?.tag ?? null, value: spec?.value ?? 0 })

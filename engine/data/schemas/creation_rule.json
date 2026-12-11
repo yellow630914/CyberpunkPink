@@ -139,6 +139,16 @@
         "readonly": true
       }
     },
+    "start_cash_share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "start_cash_share",
+        "help": "開局的錢（起始的錢加沒花完的點數換的）放進現金晶片的比例，其餘放進帳戶；沒寫是 0.5（CHARACTER 5.4 節，使用者 2026-12-11）",
+        "readonly": true
+      }
+    },
     "gear_point_cash": {
       "type": "integer",
       "minimum": 0,
@@ -258,6 +268,7 @@
       "gear_points": 12,
       "cyber_point_cash": 500,
       "gear_point_cash": 250,
+      "start_cash_share": 0.5,
       "cyber_point_price": 500,
       "cyber_install_mult": 1.5,
       "gear_point_price": 250,
@@ -271,7 +282,8 @@
         "ammo",
         "construct",
         "skin",
-        "deck"
+        "deck",
+        "toy"
       ]
     }
   ]

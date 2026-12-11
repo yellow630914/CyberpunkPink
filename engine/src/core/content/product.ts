@@ -54,6 +54,8 @@ export const QUIRK_POOLS = ['used', 'doujin', 'flaw', 'complication'] as const
 export const PRODUCT_QUALITIES = ['fine', 'standard', 'flawed'] as const
 /** 背包裡單獨一件內嵌零件的那一疊用的物品 id（stack.data = { uid, part }）。 */
 export const UNREG_STACK_ID = 'unreg_part'
+/** 那一疊給玩家看的名字（ContentRegistry.stackName 查不到內容時用；單件零件的名字在 stack.data.part 裡） */
+export const UNREG_STACK_NAME = '未登錄零件'
 
 /** 十二種零件的名字（CRAFTING 2.1 節；給玩家看的句子用）。類型的 id 不限於這十二個，沒有名字的就寫 id。 */
 export const PART_TYPE_NAMES: Readonly<Record<string, string>> = {
@@ -113,6 +115,11 @@ export interface BlueprintEntry extends ContentEntry {
   stock?: Record<string, string | string[]>
   /** 型係數（ITEMS 1.4 節；大於 0，沒寫是 1） */
   price_mult?: number
+  /**
+   * 設計圖自己的特性（字串；和零件的 `traits` 同一套字，ITEMS 2.13 節）：「是設計圖的一部分、換零件也拿不掉」的那幾個（ITEMS 3.1 節表下；例：聚光橋的 `recording`）。
+   * 成品的特性是設計圖的加每個零件的（rules/product.ts 的 productOf().traits）；誰讀哪一個字見那裡（0ej；dev/adr/0109）。
+   */
+  traits?: string[]
   /** 武器：weapon_class 的 id */
   class?: string
   /** 武器：帶在哪一格 */
@@ -329,6 +336,7 @@ export function blueprintProblems(e: Record<string, unknown>): string[] {
   if (e.optional !== undefined) needList(e.optional, 'optional', p)
   if (e.picky !== undefined && !(Array.isArray(e.picky) && e.picky.every(isText))) p.push('picky 要是零件類型的陣列')
   if (e.price_mult !== undefined && !(isNum(e.price_mult) && e.price_mult > 0)) p.push('price_mult（型係數）要是大於 0 的數字')
+  if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isText))) p.push('traits 要是字串的陣列')
   if (e.stock !== undefined) {
     if (!isRecord(e.stock)) p.push('stock 要是「零件類型 → 零件 id 或陣列」')
     else {

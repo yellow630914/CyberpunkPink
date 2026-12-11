@@ -875,7 +875,7 @@ describe('knowFactText 從人物功能匯出（畫面把「知道的事」寫成
 // ---- 使用者新增的輸入欄（2026-11-25；M4-followups）：稱呼與送禮附的一句話 ----
 
 describe('稱呼（NPC_SYSTEM 7.0 節）', () => {
-  it('認識的人可以填「你怎麼叫他」「他怎麼叫你」（最多 12 字，原樣存）；不改親密度；清空是 null；不認識的人、超過 12 字、什麼都沒填擋下', () => {
+  it('認識的人可以填「你怎麼叫對方」「對方怎麼叫你」（最多 12 字，原樣存）；不改親密度；清空是 null；不認識的人、超過 12 字、什麼都沒填擋下', () => {
     const { g } = make()
     know(g, 'npc_ann', 6)
     const before = aff(g, 'npc_ann')
@@ -887,8 +887,8 @@ describe('稱呼（NPC_SYSTEM 7.0 節）', () => {
     g.commit(callNamesDraft(g.k, g.state, 'npc_ann', { call_them: ' ，、。！ ' }))
     expect(callNamesOf(g.state, 'npc_ann').call_them).toBe(' ，、。！ ')
     g.commit(callNamesDraft(g.k, g.state, 'npc_ann', { call_them: 'x'.repeat(CALL_MAX) }))
-    expect(callNamesBlock(g.state, 'npc_ann', { call_me: 'y'.repeat(CALL_MAX + 1) })).toBe(`「他怎麼叫你」最多 ${CALL_MAX} 個字。`)
-    expect(callNamesBlock(g.state, 'npc_ann', { call_them: 'y'.repeat(CALL_MAX + 1) })).toBe(`「你怎麼叫他」最多 ${CALL_MAX} 個字。`)
+    expect(callNamesBlock(g.state, 'npc_ann', { call_me: 'y'.repeat(CALL_MAX + 1) })).toBe(`「對方怎麼叫你」最多 ${CALL_MAX} 個字。`)
+    expect(callNamesBlock(g.state, 'npc_ann', { call_them: 'y'.repeat(CALL_MAX + 1) })).toBe(`「你怎麼叫對方」最多 ${CALL_MAX} 個字。`)
     expect(callNamesBlock(g.state, 'npc_ann', {})).toMatch(/要改/)
     expect(callNamesBlock(g.state, 'npc_nobody', { call_them: 'a' })).toBe('你還不認識這個人，沒辦法改稱呼。')
     g.commit(callNamesDraft(g.k, g.state, 'npc_ann', { call_them: null }))

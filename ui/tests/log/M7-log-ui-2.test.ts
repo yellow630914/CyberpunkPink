@@ -11,7 +11,7 @@ import type { LogArchiveEntry, Report } from '@engine/src'
 import { LOG_KEEP_DEFAULT } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
 import { useSettings } from '../../src/stores/settings'
-import { archiveRows, reportsAfter } from '../../src/lib/engineView'
+import { archiveRows, logHidden, reportsAfter } from '../../src/lib/engineView'
 import type { ArchiveRow } from '../../src/lib/engineView'
 import { LOG_PAGE, LOG_PAGE_RANGE, archiveLabel, archiveMoreLabel, normalizePage, shownAfterLoad } from '../../src/lib/logWindow'
 import { waitingSummary } from '../../src/lib/peopleView'
@@ -161,15 +161,26 @@ describe('ES 封存的紀錄', () => {
     expect(a).toMatchObject({ hasText: true, unchecked: ['含 HP 數字'], thinking: { text: '想了想' }, adult: true, retracted: true, usage })
   })
   it('archiveRows 的過濾和 log 一樣：game.new、ui.money、ui.time、grid.move、text.fill、guide.mark 不畫', () => {
-    const list = [entry('r0', { action: 'guide.mark' }), entry('r1', { action: 'game.new', kind: 'system' }), entry('r2'), entry('r3', { action: 'grid.move' }), entry('r4', { action: 'text.fill', kind: 'system' }), entry('r5', { action: 'ui.money' }), entry('r6', { action: 'ui.time' })]
+    const list = [entry('r0', { action: 'guide.mark' }), entry('r1', { action: 'game.new', kind: 'system' }), entry('r2'), entry('r3', { action: 'grid.move', summary: '走了 3 格。' }), entry('r4', { action: 'text.fill', kind: 'system' }), entry('r5', { action: 'ui.money' }), entry('r6', { action: 'ui.time' })]
     expect(archiveRows(list, () => '').map((r) => r.id)).toEqual(['r2'])
+  })
+  it('grid.move 只有「走了 N 格。」才不畫；帶了監視器、警戒、被門擋住這類的字（0if 項 2a）就畫出來，玩家才看得到警戒為什麼漲', () => {
+    const plain = entry('g1', { action: 'grid.move', summary: '走了 4 格。' })
+    const seen = entry('g2', { action: 'grid.move', summary: '走了 4 格。被監視器照到了，警戒 +8。' })
+    const blocked = entry('g3', { action: 'grid.move', summary: '門鎖著，過不去。' })
+    expect(logHidden(plain)).toBe(true)
+    expect(logHidden(seen)).toBe(false)
+    expect(logHidden(blocked)).toBe(false)
+    expect(logHidden(entry('x1', { action: 'text.fill', kind: 'system' }))).toBe(true)
+    expect(logHidden(entry('x2'))).toBe(false)
+    expect(archiveRows([plain, seen, blocked], () => '').map((r) => r.id)).toEqual(['g3', 'g2'])
   })
   it('store 的 archived 讀 game.logArchive()；剛開局是空的；讀進有封存的存檔就有，store 的列照過濾', () => {
     const e0 = useEngine()
     expect(e0.archived).toEqual([])
     expect(src('stores/engine.ts')).toMatch(/logArchive\(\)/)
     setActivePinia(createPinia())
-    const e = withArchive([entry('r1'), entry('r2', { action: 'grid.move' }), entry('r3')])
+    const e = withArchive([entry('r1'), entry('r2', { action: 'grid.move', summary: '走了 3 格。' }), entry('r3')])
     expect(e.archived.map((x) => x.id)).toEqual(['r1', 'r2', 'r3'])
     expect(e.archivedRows.map((x) => x.id)).toEqual(['r3', 'r1'])
   })

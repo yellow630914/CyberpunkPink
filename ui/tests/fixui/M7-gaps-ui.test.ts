@@ -34,7 +34,7 @@ import engineSrc from '../../src/stores/engine.ts?raw'
 import gameSrc from '../../src/stores/game.ts?raw'
 import siteScreenSrc from '../../src/screens/SiteScreen.vue?raw'
 import garageSrc from '../../src/dialogs/GarageDialog.vue?raw'
-import citySrc from '../../src/dialogs/CityDialog.vue?raw'
+import citySrc from '../../src/components/BlockPanel.vue?raw'  // 0dt：城市地圖對話框的右欄拆成 BlockPanel（自己開車、我的車都在這裡）
 import bagSrc from '../../src/dialogs/BagDialog.vue?raw'
 import difficultySrc from '../../src/lib/difficulty.ts?raw'
 import firstTestSrc from './M6-fix-ui-first.test.ts?raw'

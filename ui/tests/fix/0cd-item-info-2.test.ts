@@ -180,11 +180,11 @@ describe('名冊與夥伴穿著', () => {
     expect(h).toContain('data-iinfo="it_shirt"')
     expect(h).toContain('襯衫')
   })
-  it('名冊：成員卡有「裝備」鈕（展開 WornInfo）；對話框照常畫', async () => {
+  it('名冊：成員卡有「裝備」鈕（展開 PartnerDress：可脫、可換、看得到手上帶的）；對話框照常畫', async () => {
     const { pinia } = await startBody()
     const h = await render(pinia, RosterDialog, { entryId: 1 })
     expect(h).toContain('data-members')
-    expect(rosterSrc).toContain('<WornInfo')
+    expect(rosterSrc).toContain('<PartnerDress')
     expect(rosterSrc).toContain('data-worn=')
   })
 })

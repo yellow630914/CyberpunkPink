@@ -72,7 +72,22 @@
       "minimum": 1,
       "maximum": 1440,
       "x-cpp": {
-        "label": "睡一覺花幾分鐘",
+        "label": "預設睡幾分鐘",
+        "help": "預設睡一覺花幾分鐘，也是「睡滿」的基準：睡得比它短，回復率按時數比例少回",
+        "readonly": true
+      }
+    },
+    "sleep_choices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 24
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "可選的睡眠時數",
+        "help": "睡一覺可以選幾小時（預設 4、6、8）",
         "readonly": true
       }
     },
@@ -81,8 +96,8 @@
       "minimum": 0,
       "maximum": 1000,
       "x-cpp": {
-        "label": "sleep_gap_hours",
-        "help": "距上次睡一覺至少幾小時（存檔規則可改；先放在規則裡）",
+        "label": "再睡的間隔",
+        "help": "上次睡醒之後要過幾小時才能再睡（存檔規則可改；先放在規則裡）",
         "readonly": true
       }
     },
@@ -167,7 +182,12 @@
       "breath_hp_min": 1,
       "breath_heals": 2,
       "sleep_minutes": 480,
-      "sleep_gap_hours": 16,
+      "sleep_choices": [
+        4,
+        6,
+        8
+      ],
+      "sleep_gap_hours": 6,
       "wild_rate": 0.1,
       "home_rates": {
         "0": 0.25,

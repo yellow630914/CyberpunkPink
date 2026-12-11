@@ -109,6 +109,8 @@ function siteBlock(k: Kernel, state: GameState, d: DiveState, site: NetSiteEntry
   if (d.over) return '你被強制斷線了：先登出。'
   const need = needBlock(site.need, d.deck)
   if (need) return need
+  // 人已經站在這塊網內街區：再「前往」是原地不動（0i9）
+  if (site.kind === 'block' && site.block && state.location.block === site.block && !state.location.facility) return `你已經在「${site.name}」了。`
   if (site.kind === 'netrun' && !k.activity.get(ACT_NETRUN)) return '這個地方的入口還沒有接上。'
   if (site.kind === 'block' && !k.effects.has('move')) return '這個地方還走不進去：城市的功能還沒有接上。'
   return k.activity.blockOf(state, 'commit:dive.go')

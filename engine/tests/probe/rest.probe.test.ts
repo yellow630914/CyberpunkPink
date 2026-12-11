@@ -153,17 +153,17 @@ describe('探針：休息與住處', () => {
     const sleepMinutes = rows.at(-1)!.minutes
     expect(sleepMinutes).toBe(480)
 
-    // ---- 3. 距上次不到 16 小時：擋；不到 6 小時「算喘口氣」 ----
+    // ---- 3. 上次睡醒不到 6 小時：擋（0ht：16 小時改 6 小時） ----
     const gapMsg = blocked('3a 睡完馬上再睡', () => sleepDraft(k, g.state))
-    expect(gapMsg).toContain('16 小時')
-    passTime(g, 6 * 60)
-    blocked('3b 睡完 6 小時再睡', () => sleepDraft(k, g.state))
+    expect(gapMsg).toContain('6 小時')
+    passTime(g, 5 * 60)
+    blocked('3b 睡完 5 小時再睡', () => sleepDraft(k, g.state))
     notes.push('DOWNTIME 2.2「少於 6 小時算喘口氣」：實作裡睡一覺不到 16 小時一律被擋（原因是「至少要隔 16 小時，累了先喘口氣」），沒有「少於 6 小時自動變成喘口氣」的轉換。規格這句可以讀成「睡不到 6 小時的休息就是喘口氣」（敘述），也可以讀成行為；規格沒有寫明，記下，不算違反。')
 
-    // ---- 4. 第 16 小時整：能睡；hp 滿的時候睡一覺沒有東西可回 ----
-    passTime(g, 16 * 60 - (toMinutes(g.state.time) - readRest(g.state).lastSleep!))
+    // ---- 4. 第 6 小時整：能睡；hp 滿的時候睡一覺沒有東西可回 ----
+    passTime(g, 6 * 60 - (toMinutes(g.state.time) - readRest(g.state).lastSleep!))
     setHp(30) // 低於一半以上：30/44 不低於一半，不受限制
-    const s2 = await step('4 睡在住處（滿 16 小時；生命 30/44）', () => sleepDraft(k, g.state))
+    const s2 = await step('4 睡在住處（滿 6 小時；生命 30/44）', () => sleepDraft(k, g.state))
     expect(hpNow()).toBe(Math.min(max, 30 + Math.floor(max * 0.55)))
     void s2
 

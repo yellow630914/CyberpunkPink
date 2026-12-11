@@ -229,7 +229,7 @@ describe('2565 IN3：double 寫成物件，一次對同一個人兩條連接（�
     expect(s.calls).toEqual([6, 6, 6, 6])
     const b = lastBeat(p, 'skill')!
     expect(b.data).toMatchObject({ id: BOTH_WAYS.id, my_part: 'front', their_part: 'front', second_pair: { my_part: 'addon', their_part: 'addon' } })
-    expect(b.text).toContain('另一條用加裝接上加裝')
+    expect(b.text).toContain('同時用加裝對加裝也做了一次')
     expect(p.seat('pc').ap).toBeGreaterThanOrEqual(0)
   })
 

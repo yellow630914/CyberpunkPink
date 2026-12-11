@@ -22,6 +22,7 @@ import os
 import re
 from typing import Optional
 
+from . import sight
 from .ev_lang import norm
 from .ev_names import ROOT
 
@@ -238,7 +239,103 @@ def _ranks(text: str) -> Optional[list]:
     return out[:6] if out else None
 
 
+# ---------- 守衛的交代、入口、目標（0ew-4） ----------
+
+_RANK_PAREN = re.compile(r'級|具名|精英|首領|雜兵|點|`|×')   # 括號裡寫的是位階、點數、敵人 id，不是交代
+
+
+def _guard_words(text: str) -> tuple:
+    """(守衛的名字, 守衛的交代)；抽不到的是 None。抽法（0ew-4；DATA 9.5 節的 encounter_name、encounter_why）：
+    ① 現實面本文有「守衛：<名字>（<交代>）」就照它（名字與交代）；
+    ② 沒有的話，「遭遇…：」那一句裡跟在人名後面的第一個括號（不是位階、點數、敵人 id 的）當交代，名字不寫（引擎用勢力的預設）。"""
+    m = re.search(r'守衛\s*[：:]\s*(?P<name>[^（(。；\n]+?)\s*(?:[（(](?P<why>[^）)]+)[）)])?\s*(?:[。；\n]|$)', text)
+    if m and m.group('name').strip():
+        return m.group('name').strip(' 「」'), (m.group('why') or '').strip() or None
+    m = re.search(r'遭遇[^：:。；\n]{0,10}[：:]\s*(?P<t>[^。\n]*)', text)
+    if m:
+        for pm in re.finditer(r'[（(]([^）)]+)[）)]', m.group('t')):
+            if not _RANK_PAREN.search(pm.group(1)):
+                return None, pm.group(1).strip()
+    return None, None
+
+
+_BRANCH_WORD = (('強攻', 'assault'), ('潛行', 'stealth'), ('交涉', 'talk'))
+
+
+def _doc_entries(text: str, entries: list) -> dict:
+    """文件在「強攻／潛行／交涉：…」那一句裡寫了入口的名字（入口表的名稱去掉括號，兩個字以上，例「正門」「後門」「員工通道」），用那一個入口。
+    {分支種類: 入口 id}。一句從分支詞起、到下一個分支詞或句號為止。"""
+    out: dict = {}
+    for word, kind in _BRANCH_WORD:
+        m = re.search(word + r'[：:]?([^。]*)', text)
+        if not m:
+            continue
+        seg = m.group(1)
+        for w2, _ in _BRANCH_WORD:
+            if w2 != word and w2 in seg:
+                seg = seg[:seg.index(w2)]
+        for e in entries:
+            key = re.sub(r'[（(].*$', '', e.get('name') or '').strip()
+            if len(key) >= 2 and key in seg:
+                out[kind] = e['id']
+                break
+    return out
+
+
+def _entry_plan(sheet: dict, entries: list, enc_n: int, kinds: list, named: dict) -> tuple:
+    """每條分支挑哪個入口（0ew-4；COMMISSIONS 第 9 節、COMMISSION_MAPS 1.5 節：入口不在守衛的視線裡）。
+    守衛照 0ew-3 的分站（崗位一人、帶巡邏路線的另一個 G 一人；視線 站崗 3、巡邏 2）。
+    強攻先挑沒被看到的；潛行、交涉各自挑沒被看到、和強攻不同的入口（不夠時可以共用）；文件在分支那一句寫了入口的名字、而且沒被看到，用文件的。
+    全部都被看到時照舊（第 1、2、3 個入口）。回 ({kind: 入口 id}, 全部都被看到)。"""
+    guards = sight.guards_of(sheet, enc_n)
+    ids = [e['id'] for e in entries]
+    free = [e['id'] for e in entries if not sight.seen_by(sheet, e, guards)]
+    if not free:
+        return {k: ids[i] for i, k in enumerate(kinds) if i < len(ids)}, True
+    plan: dict = {}
+    for kind in kinds:
+        pref = named.get(kind)
+        taken = list(plan.values())
+        if pref in free:
+            plan[kind] = pref
+        elif kind == 'assault':
+            plan[kind] = free[0]
+        elif kind == 'stealth':
+            plan[kind] = next((e for e in free if e not in taken), taken[0] if taken else free[0])
+        else:
+            plan[kind] = next((e for e in free if e not in taken), next((e for e in free if e != plan.get('assault')), plan.get('assault', free[0])))
+    return plan, False
+
+
+def _hand_basic(text: str) -> Optional[str]:
+    """「動手：機械（標準 DC）」→ 基本功 id（0hz：決定性的動手檢定可以不用類型預設的基本功；沒有人可威嚇的段改成對東西動手：機械、介面）。
+    名字要在 engine/data/rules/skills.json 裡；寫了但對不上的當沒寫。"""
+    m = re.search(r'動手\s*[：:]\s*(?P<n>[^\s（(，,。；;]+)', text)
+    if not m:
+        return None
+    p = os.path.join(ROOT, 'engine', 'data', 'rules', 'skills.json')
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding='utf-8') as f:
+        ids = {x['name']: x['id'] for x in json.load(f)}
+    return ids.get(m.group('n'))
+
+
+def _reach_goal(text: str, cells: list) -> Optional[dict]:
+    """「目標：走到「<標記的名字>」」→ { kind: reach, at: <標記 id> }（0ew-4；COMMISSIONS 2.3 節：每一段一個 ★）。標記的名字對不上就沒有。"""
+    m = re.search(r'目標\s*[：:]\s*走到\s*「?(?P<n>[^」。；，,]+?)」?\s*(?:[。；，,]|$)', text)
+    if not m:
+        return None
+    want = m.group('n').strip()
+    hit = next((c for c in cells if c.get('mark') in ('T', 'D', 'K', 'X', '$', '&') and (c.get('name') == want or want in (c.get('name') or ''))), None)
+    return {'kind': 'reach', 'at': hit['id']} if hit else None
+
+
 # ---------- 連動 ----------
+
+# 這一件才有的連動效果（0ev／0ew，COMMISSIONS 3.10 節）：押金第 1 段的輔助拿到「門禁密碼」，第 2 段主管室（office 圖的 c 區）的門是開的。
+# 引擎的連動效果沒有「開某一扇門」，用最接近的 controls（開地圖時那一區已接管，門鎖聽你的）。
+_LINK_FX = {'fx_lian_c_1a': {'door_code': {'stage': 2, 'controls': ['office:c']}}}
 
 _LINK_TYPE_ZH = {'代勞': 'skip', '減壓': 'ease', '開路': 'open', '麻煩': 'trouble'}
 
@@ -493,6 +590,16 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
     if df_id:
         ent['defeat_event'] = df_id
+    # 預付（0ia）：「預付與報酬：預付 30%；`旗標` 成立時預付 40%。」→ advance { pct, flags }（只給任務線內嵌的委託；沒寫就不給，引擎用預設三成）
+    am = re.search(r'預付與報酬\*{0,2}\s*[：:]([^\n]*)', T)
+    if am:
+        pm = re.search(r'預付\s*(\d{1,3})\s*%', am.group(1))
+        if pm:
+            adv: dict = {'pct': int(pm.group(1))}
+            fl = {m2.group(1): int(m2.group(2)) for m2 in re.finditer(r'`([a-z][a-z0-9_]*)`\s*成立時預付\s*(\d{1,3})\s*%', am.group(1))}
+            if fl:
+                adv['flags'] = fl
+            ent['advance'] = adv
     cm = re.search(r'附帶條件\*{0,2}\s*[：:](.*)', T)
     if cm:
         conds = list(dict.fromkeys(re.findall(r'`([a-z_]+)`', cm.group(1).split('。')[0] if '`' in cm.group(1) else '')))
@@ -597,11 +704,6 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     sheet_of[si] = alt['id']
                     es = [c['id'] for c in cells if c.get('mark') == 'E']
                     gs = [c['id'] for c in cells if c.get('mark') == 'G']
-                branches = [{'id': 'assault', 'kind': 'assault', 'entry': es[0]}]
-                if re.search(r'潛行', txt) and len(es) >= 2:
-                    branches.append({'id': 'stealth', 'kind': 'stealth', 'entry': es[1]})
-                if re.search(r'交涉', txt) and len(es) >= 3:
-                    branches.append({'id': 'talk', 'kind': 'talk', 'entry': es[2]})
                 enc = _ranks(txt)
                 if enc is None:
                     enc = (['boss', 'minion'] if (final and dec.get('kind') == 'fight') else ['minion', 'minion'])
@@ -612,9 +714,7 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 if enc and not gs:
                     notes.append(f'第 {si + 1} 階段地圖 {mid} 沒有保全崗（G）：遭遇留空')
                     enc = []
-                fo: dict = {'map': mid, 'branches': branches, 'encounter': enc}
-                if mid and sh is not w.maps[mid]['sheets'][0] or sheet_of.get(si):
-                    fo['sheet'] = sh['id']
+                g = None
                 if final and main == 'meat' and dec:
                     g = {k: v for k, v in dec.items() if k in ('kind', 'at', 'basic', 'with', 'goal', 'nature')}
                     if g.get('at'):
@@ -629,8 +729,38 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                         g['with'] = cid + '_target'
                     if g and g.get('kind') == 'fight' and not enc:
                         g = None
-                    if g:
-                        fo['goal'] = g
+                    if g and g.get('kind') == 'check':
+                        hb = _hand_basic(txt)   # 0hz②：文件在這一段寫了「動手：<基本功>」就用它，不用類型預設的
+                        if hb and hb != g.get('basic'):
+                            notes.append(f'第 {si + 1} 階段動手的檢定改用文件寫的基本功 {hb}（類型預設 {g.get("basic")}）')
+                            g['basic'] = hb
+                    if g and g.get('kind') == 'check' and enc:
+                        enc = []   # 0ew-4：決定性的一步是動手的檢定，不放主遭遇（COMMISSIONS 2.3 節）
+                        notes.append(f'第 {si + 1} 階段決定性的一步是動手的檢定，不放遭遇（0ew）')
+                elif not final:
+                    g = _reach_goal(txt, cells)   # 文件寫了「目標：走到…」的段，★ 放在那個標記
+                # --- 入口：不在守衛的視線裡（0ew-4） ---
+                kinds = ['assault']
+                wrote = any(w2 in txt for w2, _ in _BRANCH_WORD)
+                if (('潛行' in txt) if wrote else True) and len(es) >= 2:
+                    kinds.append('stealth')
+                if (('交涉' in txt) if wrote else True) and len(es) >= 3:
+                    kinds.append('talk')
+                entry_cells = [c for c in cells if c.get('mark') == 'E']
+                plan, all_seen = _entry_plan(sh, entry_cells, len(enc), kinds, _doc_entries(txt, entry_cells))
+                if all_seen:
+                    notes.append(f'第 {si + 1} 階段 {mid} 的入口都在守衛的視線裡（換不掉）')
+                branches = [{'id': k, 'kind': k, 'entry': plan[k]} for k in kinds]
+                fo: dict = {'map': mid, 'branches': branches, 'encounter': enc}
+                if mid and sh is not w.maps[mid]['sheets'][0] or sheet_of.get(si):
+                    fo['sheet'] = sh['id']
+                gname, gwhy = _guard_words(txt) if enc else (None, None)
+                if gname:
+                    fo['encounter_name'] = gname
+                if gwhy:
+                    fo['encounter_why'] = gwhy
+                if g:
+                    fo['goal'] = g
                 meat_k += 1
             elif f == 'net':
                 k = net_stage_idx.index(si)
@@ -646,6 +776,10 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     fo['branches'].append({'id': 'stealth', 'kind': 'stealth'})
                 if re.search(r'交涉', txt):
                     fo['branches'].append({'id': 'talk', 'kind': 'talk'})
+                # 0hz①：內海面自己指定的戰敗事件（ADR 0113）：「戰敗事件：`df_x`」用那一件、「戰敗事件：不帶…」不帶委託共用的那一件（null）；沒寫照委託的 defeat_event
+                dm = re.search(r'戰敗事件\s*[：:]\s*(?:`(?P<id>df_[a-z0-9_]+)`|(?P<none>不帶))', txt)
+                if dm:
+                    fo['defeat_event'] = dm.group('id') if dm.group('id') else None
             else:
                 fo = {'branches': [{'id': 'assault', 'kind': 'assault'}]}
                 if re.search(r'交涉', txt):
@@ -728,6 +862,10 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
             if any(r.get('link') == k for r in setup.get('from_links') or []) and k not in links:
                 links[k] = _link_def(k, T, notes)
         ent['opinion_setup'] = {k: v for k, v in setup.items() if v is not None}
+    for lid, fx in _LINK_FX.get(cid, {}).items():   # 0ev／0ew：文件寫得出、但一般規則（只收種類與名字）寫不出來的連動效果
+        if lid in links:
+            links[lid] = {**links[lid], 'effect': dict(fx)}
+            notes.append(f'連動 `{lid}` 的效果 {fx} 是這一件的說明（0ev／0ew：文件寫「主管室的門是開的」，現有寫法最接近的是接管那一區的控制區）')
     ent['links'] = links
     # 輿論面的 gives 是 op_major 等結果連動時要 links 有；已在上面補
     # --- Python 側的格式核對（鏡像 commissionProblems 的主要幾條） ---

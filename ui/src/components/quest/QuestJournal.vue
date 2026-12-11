@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { tidyTitle } from '../../lib/displayName'
 import { computed, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import type { QuestLogEntry } from '@engine/src/features/quest'
 import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { markerOfOpen } from '../../lib/questNext'
 import { journalSections } from '../../lib/questView'
+import { withoutAdultMark } from '../../lib/adultMark'
+import Hint from '../Hint.vue'
+import ReasonButton from '../ReasonButton.vue'
 
 /**
  * 任務日誌（備忘錄的「任務」頁籤；UI 3.1、SERIES 第 8 節）：依線分組，每組分進行中、已完成、已停住三段。
@@ -11,8 +17,16 @@ import { journalSections } from '../../lib/questView'
  * 只顯示引擎給的字：沒有旗標、計數器，也不列還沒開著的任務點。
  */
 const eng = useEngine()
+const ui = useUi()
+const router = useRouter()
 const groups = computed(() => eng.quest.log())
 const orphans = computed(() => eng.quest.orphans())
+/** 「現在不管」放著的開頭（引擎的 skippedIntros）：隨時可以再拿出來（0i8；以前選了之後就找不回來） */
+const skipped = computed(() => eng.quest.skipped())
+async function reopen(id: string): Promise<void> {
+  const r = await eng.quest.reopen(id)
+  if (r.status === 'refused') ui.toast(r.reason ?? '現在開不了。', 'warn')
+}
 /** 紅點與「看過」都是引擎的（new、動作 quest.seen；存進存檔，讀檔後還在） */
 const isNew = (q: QuestLogEntry): boolean => q.new
 const see = (q: QuestLogEntry): void => { if (q.new) void eng.quest.see(q.id) }
@@ -20,13 +34,23 @@ const see = (q: QuestLogEntry): void => { if (q.new) void eng.quest.see(q.id) }
 function seeAll() { for (const g of eng.quest.log()) for (const q of g.quests) see(q) }
 onBeforeUnmount(seeAll)
 defineExpose({ seeAll })
+/** 點一個開著、有寫在哪的任務點：關掉備忘錄，回主畫面帶路（在這一塊走過去、在別的街區走向出口、「回家」走向家；0hi） */
+async function guide(q: QuestLogEntry, n: GuideNode): Promise<void> {
+  const m = markerOfOpen(q, n)
+  if (!m) return
+  // 「看過」是一個還在跑的動作（0ih：第一次點「帶我去」時它還沒結束，走路被「正在判定」擋下）：先等所有還沒看過的做完，再關掉備忘錄、帶路
+  for (const g of eng.quest.log()) for (const x of g.quests) if (x.new) await eng.quest.see(x.id)
+  ui.requestGuide(m)
+  if (router.currentRoute.value.path !== '/') void router.push('/')
+}
+type GuideNode = Pick<QuestLogEntry['open'][number], 'node' | 'title' | 'where'> & { waiting?: string | undefined; deadline?: QuestLogEntry['open'][number]['deadline'] }
 const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>): string =>
   d.kind === 'days' ? (d.remaining_days !== undefined ? `剩 ${d.remaining_days} 天` : '有期限') : `${d.event_name ?? '大事'}期間`
 </script>
 
 <template>
   <section class="journal" data-quest-journal>
-    <p v-if="!groups.length && !orphans.length" class="empty-note" data-journal-empty>還沒有任務。和人談談、走進街區、看看牆報板。</p>
+    <p v-if="!groups.length && !orphans.length && !skipped.length" class="empty-note" data-journal-empty>還沒有任務。和人談談、走進街區、看看牆報板。</p>
     <template v-for="g in groups" :key="g.line">
       <p class="h gh" data-journal-line>{{ g.name }}</p>
       <template v-for="sec in journalSections(g)" :key="sec.section">
@@ -43,14 +67,23 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
             <li v-for="n in q.open" :key="n.node" data-journal-open>
               <b>{{ n.title }}</b>
               <small v-if="n.where">{{ n.where.name }}</small>
+              <small v-if="n.waiting" class="wait" data-journal-waiting>還缺：{{ n.waiting }}</small>
+              <small v-if="n.where?.hint" data-journal-hint>{{ n.where.hint }}</small>
               <small v-if="n.allies?.length">要帶：{{ n.allies.map(a => a.name).join('、') }}</small>
               <small v-if="n.deadline" class="dl" :class="{ urgent: n.deadline.urgent }" data-journal-deadline :data-urgent="n.deadline.urgent">{{ deadlineText(n.deadline) }}</small>
+              <button v-if="n.where && q.status === 'active'" type="button" class="btn sm" data-journal-guide @click.stop="guide(q, n)">帶我去</button>
+            </li>
+          </ul>
+          <ul v-if="q.next?.length" class="nodes next" data-journal-next-list>
+            <li v-for="n in q.next" :key="n.node" data-journal-next>
+              <span class="nx">下一步</span><b>{{ n.title }}</b><small v-if="n.where">{{ n.where.name }}</small><small>{{ n.why }}</small>
+              <button v-if="n.where && q.status === 'active'" type="button" class="btn sm" data-journal-guide @click.stop="guide(q, { node: n.node, title: n.title, where: n.where, waiting: n.why })">帶我去</button>
             </li>
           </ul>
           <ul v-if="q.done.length" class="nodes done">
             <li v-for="n in q.done" :key="n.node" data-journal-done>
               <span class="ck" aria-hidden="true">✓</span><span>{{ n.title }}</span>
-              <small v-if="n.branch" data-journal-branch>選了：{{ n.branch }}</small>
+              <small v-if="n.branch" data-journal-branch>選了：{{ withoutAdultMark(n.branch) }}</small>
             </li>
           </ul>
           <ul v-if="q.missed.length" class="nodes missed">
@@ -58,6 +91,13 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
           </ul>
         </article>
       </template>
+    </template>
+    <template v-if="skipped.length">
+      <p class="h gh" data-journal-skipped>先放著的<Hint>你選過「現在不管」的事。想開的時候按「現在開」，會跳出和當初一樣的開頭。</Hint></p>
+      <article v-for="s in skipped" :key="s.quest" class="qcard skipped" data-journal-skip :data-quest="s.quest">
+        <header><b>{{ tidyTitle(s.title) }}</b><span v-if="s.block" class="tag warn" data-skip-why>{{ s.block }}</span></header>
+        <div><ReasonButton sm :reason="s.block" data-skip-reopen @go="reopen(s.quest)">現在開</ReasonButton></div>
+      </article>
     </template>
     <template v-if="orphans.length">
       <p class="h gh">已失效</p>
@@ -87,6 +127,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
 .nodes small { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .nodes .dl.urgent { color: var(--danger); font-weight: 900; }
 .nodes.done li { color: var(--ink-2); }
+.nodes.next .nx { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); }
 .ck { color: var(--ok); font-weight: 900; }
 .nodes.missed li { color: var(--ink-3); text-decoration: line-through; }
 .nodes.missed small { text-decoration: none; }

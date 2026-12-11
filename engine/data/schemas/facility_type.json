@@ -262,6 +262,13 @@
         "widget": "json"
       }
     },
+    "avatar": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "能改化身",
+        "help": "站在這一種設施上才能改化身的樣子（性別、外觀詞條、加裝；CYBERSPACE 4.3 節，網內街區的 SKIN 店）。外觀的描述隨時都能改，不用這一欄。"
+      }
+    },
     "desc": {
       "type": "string",
       "maxLength": 4000,
@@ -365,6 +372,7 @@
         "price": 600,
         "reach": "wall"
       },
+      "avatar": true,
       "desc": "替人治療與動手術的地方。"
     }
   ]

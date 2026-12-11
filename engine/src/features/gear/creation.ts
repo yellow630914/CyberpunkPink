@@ -1,7 +1,7 @@
 // L6 功能 gear 的建角（M4-creation-body；CHARACTER 5.4 節；dev/adr/0019 第十一節與 P55；dev/work/M4-creation-body.md）。
 //
 // 掛點 creation.step 的 gear（第 9 步，features/creation 宣告；這裡只認名字與格式，不 import）：回答 picks 裡它認得的——物品（內容種類 item）與武器、護甲的設計圖。
-//   規則：等級不超過 gear_grade_max；類別要在 gear_kinds 裡（藥、成人道具（物品帶 adult: true）、義體不行）；出身（與企業出身選的那一家）要對得上 available；
+//   規則：等級不超過 gear_grade_max；類別要在 gear_kinds 裡（藥、義體不行；成人道具 toy 可以，0ig 使用者 2026-12-11）；出身（與企業出身選的那一家）要對得上 available；
 //   一件的點數＝價錢 ÷ gear_point_price 進位、最少 1（設計圖用 productPrice 配 stock）；數量是 1 以上的整數，點數乘數量。
 //   提交時：東西放進背包（設計圖的成品帶完整的零件，每一件各一疊、各有編號）；能穿的衣服、護甲、襪與武器直接穿上、帶上（FIX-wear；dev/adr/0077：
 //   白給的衣服先穿，選的接著放，同一格以後放的為準；放不下的留在背包），其餘由玩家在遊戲裡整理。
@@ -9,11 +9,12 @@
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
-import { clone, isRecord, itemIsClothing, productOf, productPrice } from '../../core'
+import { clone, isRecord, kitGivenTo, itemIsClothing, productOf, productPrice, styleName } from '../../core'
 import { styleSpec } from './look'
+import { noWeaponCreationNote } from './weaponHint'
 import { clothingBlueprint, clothingOnAccessorySlot } from './model'
 
-interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
+interface DraftLike { origin?: string; gender?: string; originChoice?: { favor?: string }; gear?: unknown }
 interface LimitsLike { gearPointPrice: number; gearGradeMax: number; gearKinds: string[] }
 interface Payload { state: GameState; draft: DraftLike; step: string; picks: unknown[]; limits: LimitsLike }
 interface Owned { id: string; name: string; category: string; slots?: string[]; qty: number; from: 'kit' | 'pick' }
@@ -112,7 +113,7 @@ function kitOf(k: Pick<Kernel, 'content'>, draft: DraftLike): Array<{ id: string
   if (!Array.isArray(raw)) return []
   const out: Array<{ id: string; qty: number }> = []
   for (const e of raw) {
-    if (!isRecord(e) || !isText(e.id)) continue
+    if (!isRecord(e) || !isText(e.id) || !kitGivenTo(e, draft.gender)) continue
     out.push({ id: e.id, qty: Number.isInteger(e.qty) && (e.qty as number) >= 1 ? (e.qty as number) : 1 })
   }
   return out
@@ -134,7 +135,7 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   p.picks.forEach((pick, index) => {
     if (!isRecord(pick) || !isText(pick.id)) return
     const id = pick.id
-    const item = k.content.has('item', id) ? k.content.get<ItemEntry & { adult?: unknown; available?: unknown }>('item', id) : undefined
+    const item = k.content.has('item', id) ? k.content.get<ItemEntry & { available?: unknown }>('item', id) : undefined
     const bp = item ? undefined : gearBlueprint(k, id)
     if (!item && !bp) return
     took.push(index)
@@ -147,7 +148,6 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
     const grade = item?.grade ?? bp!.grade
     const kind = item ? item.category : bp!.kind
     if (item?.category === 'drug') blocks.push(`${name}是藥，不能用裝備點數買。`)
-    else if (item && item.adult === true) blocks.push(`${name}是成人道具，不能用裝備點數買。`)
     else if (!p.limits.gearKinds.includes(kind)) blocks.push(`${name}這一類不能用裝備點數買。`)
     if (grade > p.limits.gearGradeMax) blocks.push(`${name}是 ${roman(grade)} 級，起始的裝備只能買 I～${roman(p.limits.gearGradeMax)} 級。`)
     const why = availableBlock(k, d, (item ?? bp) as { available?: unknown })
@@ -181,7 +181,9 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   changes.push(...wearChanges([...kitWear, ...pickWear], PC))
   if (took.length === 0 && changes.length === 0 && d.gear === undefined) return
   // 草稿沒給選的東西（舊的給法）時只給出身白給的，不回答點數（花了幾點照 gearSpent）
-  return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned }
+  // 身上（白給的加這次選的）沒有任何武器：提醒一句（不擋；0fu）。只在建角畫面問第 9 步、草稿有給裝備時才說
+  const notes = d.gear !== undefined && !owned.some((o) => o.category === 'weapon') ? [noWeaponCreationNote(k, p.limits.gearPointPrice)] : []
+  return { took, blocks, ...(d.gear !== undefined ? { points } : {}), changes, owned, ...(notes.length > 0 ? { notes } : {}) }
 }
 
 // ---- 目錄與外觀（M4 收尾修正批；使用者 2026-11-26 裁決 11；掛點 creation.catalog、creation.look） ----
@@ -206,14 +208,14 @@ interface CatalogPayloadLike { state: GameState; draft: DraftLike; limits: Limit
 const exposureOf = (raw: unknown): { exposure?: number } => (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= 3 ? { exposure: raw } : {})
 
 /**
- * 掛點 creation.catalog 的回答：物品（類別要在 gear_kinds 裡、不是藥、不是成人道具、等級在 gear_grade_max 以內、沒寫 creation: false）與武器、護甲的設計圖（要有完整的原廠組合）。
+ * 掛點 creation.catalog 的回答：物品（類別要在 gear_kinds 裡、不是藥、等級在 gear_grade_max 以內、沒寫 creation: false；成人道具 toy 列得到）與武器、護甲的設計圖（要有完整的原廠組合）。
  * block 是這個出身買不買得到（available）；點數是價錢 ÷ gear_point_price 進位、最少 1。
  */
 export function catalogAnswer(k: Kernel, p: CatalogPayloadLike): { gear: CatalogRowLike[] } | void {
   const gear: CatalogRowLike[] = []
   if (k.content.hasKind('item')) {
-    for (const it of k.content.list<ItemEntry & { adult?: unknown; available?: unknown; creation?: unknown; brand?: unknown }>('item')) {
-      if (it.creation === false || it.category === 'drug' || it.adult === true || !p.limits.gearKinds.includes(it.category) || it.grade > p.limits.gearGradeMax) continue
+    for (const it of k.content.list<ItemEntry & { available?: unknown; creation?: unknown; brand?: unknown }>('item')) {
+      if (it.creation === false || it.category === 'drug' || !p.limits.gearKinds.includes(it.category) || it.grade > p.limits.gearGradeMax) continue
       const price = it.price ?? 0
       gear.push({ id: it.id, name: it.name, desc: it.desc, grade: it.grade, brand: typeof it.brand === 'string' ? it.brand : '', price, points: gearPointsOf(price, p.limits), category: it.category, ...clothingSlots(it), ...exposureOf((it as { exposure?: unknown }).exposure), block: availableBlock(k, p.draft, it) })
     }
@@ -246,6 +248,7 @@ function styleOf(entry: unknown): { tag: string; value: number } | null {
 /**
  * 掛點 creation.look 的回答：穿著的風格與一句穿著的描寫。風格是出身白給的衣服（kit_free）加上這一次選的衣服、護甲、飾品各自風格的合計；
  * 句子：「<他>今天穿著出身那一區的<白給那一套的風格>日常服裝，外面加上<選的那幾件>。」
+ * 風格給玩家看的是名字（風格表 style_tag 的 name，例：workwear → 工裝），查不到才退回 id（0gp：建角第 1 步露出「workwear 1」「workwear日常服裝」）。
  */
 export function lookAnswer(k: Kernel, p: LookPayloadLike): { style: { tags: Array<[string, number]>; line: string } } | void {
   const he = p.he
@@ -278,6 +281,7 @@ export function lookAnswer(k: Kernel, p: LookPayloadLike): { style: { tags: Arra
   }
   const kitMain = [...kitTags.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
   if (tags.size === 0 && worn.length === 0 && !kitMain) return
-  const line = `${he}今天穿著${kitMain ? `出身那一區的${kitMain}` : ''}日常服裝${worn.length ? `，外面加上${worn.join('、')}` : ''}。`
-  return { style: { tags: [...tags.entries()], line } }
+  const shown = (id: string): string => styleName(k.content, id) ?? id
+  const line = `${he}今天穿著${kitMain ? `出身那一區的${shown(kitMain)}` : ''}日常服裝${worn.length ? `，外面加上${worn.join('、')}` : ''}。`
+  return { style: { tags: [...tags.entries()].map(([id, n]): [string, number] => [shown(id), n]), line } }
 }

@@ -59,7 +59,7 @@ export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDr
     throw new ActionBlocked(`${nameOf(k, b)}的版面打不開：${(e as Error).message}`)
   }
   h.inside = { base: b.id, map: opened.id, back: state.maps.at ? { ...state.maps.at } : null, since: nowOf(state) }
-  const changes: Change[] = [...opened.changes, ...furniturePatches(k, opened.id, b), writeHome(h)]
+  const changes: Change[] = [...opened.changes, ...furniturePatches(k, opened.id, b), ...litChanges(opened.id, homeLayout(k, b, b.level)!), writeHome(h)]
   // 觸發點 home 的 where 多帶有哪些住戶與家務（M5-home-people：居家事件的條件看它）
   const triggers: ReportTrigger[] = [{ point: 'home', where: { ...whereOf(state), ...peopleWhere(k, state, b) } }]
   return draftOf(state, 'home.enter', changes, 'entered', `你進了${nameOf(k, b)}。`, { triggers, data: { base: b.id, level: b.level, map: opened.id } })
@@ -68,6 +68,14 @@ export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDr
 /** 把這一處所有家具的格子補在實例上（每一張圖一筆 map.sheet；沒有家具是空的）；三級而店面還沒開，順便把通往一樓店面的連接格補成牆（M5-shop）。 */
 export function furniturePatches(k: Kernel, map: string, base: Pick<Base, 'furniture' | 'residence' | 'level' | 'store'>): Change[] {
   return [...Object.entries(furnitureCells(k, base.furniture)).map(([sheet, cells]) => ({ op: 'map.sheet', map, sheet, cells }) as Change), ...gatePatches(k, map, base)]
+}
+
+/**
+ * 自己的家每一格都是看過的（W9）：進門時整個版面（每一張圖）標成看過，不必每次進門重新探索，擺設時也看得到整個房間。
+ * 只動「看過」（視線的格子照舊，人看得到哪一格不變）；客人與別人的地方不走這裡。
+ */
+export function litChanges(map: string, entry: Pick<SpecialMapEntry, 'sheets'>): Change[] {
+  return entry.sheets.map((def) => ({ op: 'map.sheet', map, sheet: def.id, seen: def.layout.map((row) => '1'.repeat([...row].length)) }) as Change)
 }
 
 /** 換實例時看過的格子帶過去：舊的看過的格子照原位置併進新的版面（新的版面比較大，多出來的格子沒看過）。 */
@@ -144,7 +152,7 @@ export function swapChanges(k: Kernel, state: GameState, h: HomeState, base: Bas
   h.inside = { ...inside, map: opened.id }
   // 人不在裡面（站在別處）時不把他拉進新的實例
   return [
-    ...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...furniturePatches(k, opened.id, base), ...seenChanges(state, inside.map, opened, entry),
+    ...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...furniturePatches(k, opened.id, base), ...seenChanges(state, inside.map, opened, entry), ...litChanges(opened.id, entry),
     ...(old ? [{ op: 'map.close', id: inside.map } as Change] : []),
   ]
 }

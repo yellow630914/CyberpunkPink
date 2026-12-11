@@ -305,7 +305,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 211 | **手術是一個動作，四種人動刀，骰子從狀態導出**：`installDraft`／`removeDraft` 是純函式，不成立丟 `ActionBlocked`（`installProblems`／`removeProblems` 一條一句列全部）；正規診所、無照診所、黑診所要站在設施種類寫了 `clinic.grade` 的設施上（用條件 `at_facility` 問），費用是成品價 × 0.5／0.3／0.4（四捨五入）；自己或隊友動刀要動刀的人在隊上、通過 `self_requires`（預設條件 `ability`：**沒有人註冊這個條件時 `surgeons` 不列、也選不了**）、人在住處（`at_home`）或診所，不收錢，擲技術＋義體學對設計圖等級的標準 DC（`self_dc`，加難度偏移）：大成功成本 −1、成功照常、失敗裝上但多一筆併發症、大失敗沒裝上（東西還在背包）。診所照機率（無照 10%、黑 15%）從 `quirk` 裡 `pool` 含 `complication` 的抽一筆；骰子一律 `deriveRng`（用途帶 `uid`），擲過骰的報告多一筆 `{ op: 'rng', advance: 1 }`；結果的句子（`narration.results`）不帶機制數字；手術費沒有乘區的倍率 | CYBERWARE 2.1 節；CRAFTING 10.2 節；TRADE 3.4 節；dev/adr/0019 P3～P5 | `tests/features/M4-cyberware.test.ts`「黑診所、無照診所與併發症」「自己動刀」 |
 | 212 | **拆下來的東西和裝上去之前對得上**：拆的費用是安裝費 × `remove_fee_mult`（自己動刀不收、照樣擲，失敗或大失敗時一個隨機的零件報廢）；`off.why === 'lock'` 的拆不了（「有授權鎖，要先解鎖。」）、橋這一批不能拆；拆下來變回背包裡的一疊（同一個 `uid`、品質與怪癖照舊，`state: 'used'`，零件整筆搬，內嵌零件不變形）；全生體的那一件直接沒有了、結果的句子寫明；混裝的只留機械的零件（生體的死了）；全部零件都毀了也沒有東西回來 | CYBERWARE 2.1 節；TRADE 3.4 節；CRAFTING 8.1 節 | `tests/features/M4-cyberware.test.ts`「全生體與混裝的成本、休養」 |
 | 213 | **武器與護甲的數字只讀核心 `productOf` 的 `stats`**：一把槍的命中、傷害、穿甲、射程、彈匣是 `productOf(...).stats` 的合計（零件的 `stats`、零件的 `drawback`、帶著的 `quirk`、精工的 `bonus` 一起算），沒有這些時和以前一模一樣；一件護甲是設計圖的基礎＋纖維＋最好的一塊板材＋其他板材的一半，再加零件以外給的護甲（`stats.armor` 扣掉每個零件自己的 `armor`：怪癖、代價、精工），每一件最少 0，全身仍取最高的一件加頭盔、無條件捨去；功能不再自己加總零件的 `stats` | CRAFTING 第 4、5 節；EQUIPMENT 第 1 節；COMBAT_SYSTEM 第 4、5 節；dev/adr/0019 第一節 | `tests/features/M4-gear-m4.test.ts`「武器與護甲的數字吃得到瑕疵、代價與精工」 |
-| 214 | **別人看到的只有 `styleOf` 一個讀法，曝露度與風格值是它的衍生數值**：看得到的是頭、面、外套、上身與護甲、下身、手、鞋、頸與腿的飾品、主武器；外套扣上時上身與護甲看不到（長外套連下身也看不到）；副武器與近戰只有 `concealment` 說藏不住的才看得到；內衣與通用飾品格不算。曝露度＝上身與下身兩側的最大值（有穿看那一件、沒穿看內衣但至少 `underwear_visible`、什麼都沒穿是 `naked`；外面那件曝露度 ≥ 1 而且那一側沒有內衣時真空 +1），夾在 0～3；扣上的外套讓上半身算 0，長外套扣上全身最多 1（本來就更低的不拉高）。風格值＝看得到的每一件的值合計（`bp.style.value` 或 `from_skin` 的 `stats.style`，加零件的代價），有風格的看得到的四件以上（`unified_min`）都是同一個標籤時多 `unified_bonus`；條件 `style` 看標籤合計（不含一致的加成）。衍生數值 `exposure`、`style_value` 與條件 `exposure`、`style` 讀的都是它 | EQUIPMENT 第 5 節；LEWD_SYSTEM 第 2 節；CRAFTING 3.3 節；DATA 7.1 節；ElondiaRPG `src/engine/lewd.ts` | `tests/features/M4-gear-m4.test.ts`「外套敞開與扣上」「曝露度」「風格」 |
+| 214 | **別人看到的只有 `styleOf` 一個讀法，曝露度與風格值是它的衍生數值**：看得到的是頭、面、外套、上身與護甲、下身、手、鞋、頸與腿的飾品、通用格的飾品（標了 `under_coat` 的在外套扣上時不算；0ic）、主武器；外套扣上時上身與護甲看不到（長外套連下身也看不到）；副武器與近戰只有 `concealment` 說藏不住的才看得到；內衣不算。曝露度＝上身與下身兩側的最大值（有穿看那一件、沒穿看內衣但至少 `underwear_visible`、什麼都沒穿是 `naked`；外面那件曝露度 ≥ 1 而且那一側沒有內衣時真空 +1），夾在 0～3；扣上的外套讓上半身算 0，長外套扣上全身最多 1（本來就更低的不拉高）。風格值＝看得到的每一件的值合計（`bp.style.value` 或 `from_skin` 的 `stats.style`，加零件的代價），有風格的看得到的四件以上（`unified_min`）都是同一個標籤時多 `unified_bonus`；條件 `style` 看標籤合計（不含一致的加成）。衍生數值 `exposure`、`style_value` 與條件 `exposure`、`style` 讀的都是它 | EQUIPMENT 第 5 節；LEWD_SYSTEM 第 2 節；CRAFTING 3.3 節；DATA 7.1 節；ElondiaRPG `src/engine/lewd.ts` | `tests/features/M4-gear-m4.test.ts`「外套敞開與扣上」「曝露度」「風格」 |
 | 215 | **重量一個算法，超重只經被動效果給懲罰**：`carry_load`＝穿著的每一件、攜帶格的武器（`productOf` 的 `weight`）、戴著的飾品與快取格（物品的 `weight` × 數量）合計；`carry_cap`＝`gear_rule.carry_base` ＋ 有效體格 × `carry_per_body`（之後的加減走衍生數值 provider 或被動效果）；`carry_load` 大於 `carry_cap` 才算超重，剛好等於不算。超重時只經 `k.passives`（來源 `gear`）給：戰鬥修正 `evade` 加 `over_evade`（現實的戰場）、`move_ap` 加 `over_move_ap`（現實的戰場）、帶 `stealth` 標籤的檢定加 `over_stealth`；不影響行動點的回復；脫掉之後每個數字回到原值。沒穿過東西的人（沒有 `ext.gear`）不算超重 | EQUIPMENT 第 7 節；dev/adr/0019 第二節 | `tests/features/M4-gear-m4.test.ts`「重量」 |
 | 216 | **染色只改那一件成品的 `data.dye`，拿走裝備只有 `gear_take` 一個效果**：染色（報告 `gear.dye`）顏色值是 `dye_` 開頭的色票 id 或 `#RRGGBB`，其餘擋下；店家代染要站在設施種類帶 `dye` 的地方、每個改了的顏色收 `dye_shop_price` 現金、不論改幾個都花 `dye_shop_minutes`；自己染要在住處、每個顏色用掉一份帶 `dye` 標籤的物品、花 `dye_self_minutes`；換回預設（給 `null`）不要錢、不花時間、哪裡都行；改成現在就是的顏色不算改；沒有實例資料的一疊（飾品）擋下；染色不改風格、曝露度、藏匿；`data.dye` 存檔再讀還在。效果 `gear_take`（`{ group?, slot?, uid? }`，至少寫一個）只有內建的來源能用（`ai: false`），拿走那一件整件（連身類佔的每一格都清、也從背包拿走，戴著的飾品一格一個，快取格照新的格數收回），沒有符合的東西時什麼都不做；掛點 `defeat.gear` 對它回答 true | EQUIPMENT 第 9 節；DATA 7.7 節；COMBAT_SYSTEM 8.3 節；dev/adr/0019 第十四節 | `tests/features/M4-gear-m4.test.ts`「染色」「gear_take 與 defeat.gear」 |
 | 217 | **橋的容量從零件算：晶片給總量、軟體分四類、補到下限、加親和；沒有橋是 0**：`bridgeCapacityOf(k, state, actor)` ＝ `{ total, split, from, chip }`；橋那一件（`slot: 'bridge'`）的晶片（好幾個取 `bridge.capacity` 最高的）給總量 T，軟體的 `bridge.split` 給四類的份數（多套逐類相加；沒有軟體或份數全是 0 四類等分）；照份數分、無條件捨去（`T × 份數 ÷ 合計`），剩下的點數照小數部分由大到小補、一樣大照 `meat`、`net`、`social`、`media` 的順序；任何一類不到 `cap_min`（預設 8）的補到 `cap_min`，差額從目前最多的那一類整筆扣（它只剩 `cap_min` 就換次多的；沒有人有多的就不扣，合計會超過 T）；最後每一類加所有零件 `affinity` 那一類的值（不再夾）。52 配均衡 13×4；54 配偏現實（20：15：10：10）加現實 +1 的神經元 20、15、10、10；52 配偏內海 8、28、8、8；40 配把現實分到 5 的軟體現實 8、合計 40。衍生數值 `bridge_cap_meat／net／social／media` 就是容量（`cyberware` 定義，沒有橋是 0；休養中、被鎖的橋照算；過渡：身上沒有橋那一件、但 `ext.bridge.capacity` 是物件的人照舊讀那四個數字、每類最少 `cap_min`，`bridgeCapacityOf().legacy` 為 true，建角把橋做成一件義體之後拿掉）；`abilities` 的 `capacityOf` 有 `bridge_cap_meat` 時四類讀它們，否則照舊讀 `ext.bridge.capacity`（有橋每類最少 8、沒有橋 0）。橋的判斷只有 `isBridge` 一個函式 | CYBERWARE 7.1、7.4 節；CRAFTING 第 7 節；CORE_RULES 6.4 節；dev/adr/0019 P8、P15 | `tests/features/M4-cyber-bridge.test.ts`「橋的容量」「abilities 的 capacityOf 讀衍生數值」 |
@@ -4429,3 +4429,262 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2954 | **寫正文的 system 一直有 `fixer` 那一句**：預設資料與程式的退路一字不差；提示詞 0.3.18 | ADR 0105 | engine/tests/shell/0e5-fixer-name-prompt.test.ts |
 | 2955 | **自由行動的算回報交了現在去不了的「前往」時，這一批交的記憶都不收；報告的摘要與 timeline 不帶判定的轉折**；這一步沒有別的記憶時記憶照摘要記（有「沒去成」那一行）；寫正文照舊拿得到轉折；去得了的前往、沒交前往時照舊 | 測試 session 0ds 重驗 M2；ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
 | 2956 | **判定的 `<input>` 在玩家的話提到街區或區的名字時多 `places`**（現在站的不算，最多 3 個），沒提到沒有這個鍵；system 一直有 `places` 的說明句（`JUDGE_PLACES_RULE` 與 `judge.json` 同字）；提示詞 0.3.18 | ADR 0106 | engine/tests/shell/0ed-twist-memory.test.ts |
+| 2957 | **寫正文的場景層裡，主角與夥伴那一塊有「現在穿著」一行，等於核心 `seenWear` 給的看得到的穿著**（和成人場景的開場交代同一份）：換衣服、扣上或打開外套之後的下一次請求跟著變；被外套蓋住的、穿在裡面的不列；什麼都沒穿、在網內時沒有這一行 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
+| 2958 | **穿著的字數與成人的過濾照現有的規則**：穿著最多 200 字、整件地放；外觀讓位，兩行合起來每人 600 字以內；內衣、內褲不是成人的事實；標 `adult` 的穿著只在成人路由而且「身體的私密描寫」開著時列 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
+| 2959 | **寫正文的 system 一直有 `wear` 那一段**：預設資料與程式的退路一字不差；提示詞 0.3.19；預設配方的 `pc` 是 `look`、`wear`；判定與算回報的請求沒有「現在穿著」 | 使用者瀏覽器回報；ADR 0108 | engine/tests/shell/0ei-pc-outfit-in-prose.test.ts |
+| 2960 | 主角只裝標準義眼（任何一級）時 `rec_grade` 是 0、`lensesOf` 是空的、這一刻沒有在錄；裝上（`cyber_install`）一件好了、沒有 off、零件或設計圖帶 `recording` 的義體之後，`rec_grade` 等於那件設計圖的等級，`lensesOf` 有一個 `implant:pc`（`self_pov`）的鏡頭，`media.record` 記得到一則。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2961 | 一件義體的錄影等級是**設計圖的等級**，不是帶內建錄影那個零件的等級；換上、換掉帶內建錄影的零件，`rec_grade` 跟著變（設計圖帶的換零件拿不掉）。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2962 | 同一個人好幾件錄影義體，`rec_grade` 是其中最高的那件，不相加；鏡頭仍只有一個。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2963 | 鎖著（`cyber_lock`）、壞了、休養中（`ready_at` 未到）、被重創弄失效的錄影義體不給 `rec_grade`；解開後恢復。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2964 | 設計圖的 `traits` 是成品特性的一部分：`productOf().traits` 是設計圖的加每個零件的、不重複；沒有任何一個字的設計圖與零件，`traits` 是空的。 | 使用者瀏覽器回報；ADR 0109 | engine/tests/features/0ej-recording-trait.test.ts |
+| 2965 | 正式包裡每一件有 `use` 的戰鬥消耗品，在戰鬥裡看得到「用」，用了效果照資料寫的發生。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
+| 2966 | 腳本都有 `script` 標籤；束帶與鎖橋器有 `restraint`，鎖橋器用不掉；醫療包有 `medkit`；特殊彈有 `ammo`，裝得進列在 `fits` 的武器類別。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
+| 2967 | 匯入器對照表裡寫不出的部分一定進 unresolved，不用近似的效果蒙過去（唯一的近似是開明，已標 `approx`）。 | dev/work/盤點-道具效果落差.md A | engine/tests/features/0el-consumable-use.test.ts；tools/import/tests/test_0el.py |
+| 2968 | 任務視窗在等它開出去的活動（`step: 'wait'`、`launched` 那一種在進行中）時，活動 `quest` 對任何 doing 的放行等於那一種活動的放行，擋下的原因也是那一種的；開出去的那一段不在時，照 `quest` 原本的清單與原因。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts |
+| 2969 | 正式包裡每一個 `kind: commission` 的任務點開出的委託：走格子、開鎖、用標記、離開、開內海面、開輿論面都不被任務擋下；第 1 階段每一個開著的面都進得去。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts |
+| 2970 | 副本裡「動手（擲一次）」的原因是引擎的（`blockOf('commit:commission.check')` 加 `checkBlock`）；`checkGoal` 擲骰之前照 `checkBlock` 擋，兩邊的句子一樣。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts；ui/tests/commission/0eh-check-reason.test.ts |
+| 2971 | AI 開著時，分鏡或預處理沒有結果（被拒、回覆是空的、讀不出來、截斷而一張都沒寫完、連線錯誤）→ 那張工作停在 `failed`，`error` 是給玩家看的原因（含來源的名字），`errorKind` 是錯誤的分類；不展開分鏡、不送任何生圖請求、不用規則組；`retry` 回到排隊、重新跑。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2972 | AI 開著而預處理或分鏡的文字來源用不上（`hub.resolve` 是 null）→ 工作失敗、`errorKind` 是 `no_source`，文字與生圖的請求都不送。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2973 | AI 全關時：立繪照規則組，`prep` 是 `rules`、正向等於畫風＋`imagePromptFallback`＋固定標籤，不送文字請求；`illustrateBlock` 回 `SCENES_NEED_AI`（`ai_off`），`illustrate` 直接失敗、不送任何請求；自動插圖不排；分鏡之後才關 AI 的那幾張也失敗（同一句）。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2974 | 成人的紀錄（`report.adult`）整則走成人：scenes 與每一張 scene 的 `route` 都是 `adult`，分鏡與每一張的 `image_prompt` 請求都帶 `adult`，生圖只送成人路由的服務。成人路由沒設定好（沒設、接不上、不收成人）→ `illustrateBlock` 回 `ADULT_SCENES_NO_SERVICE`，整則失敗，不送分鏡、不送生圖。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2975 | `checkStoryboard` 過了的結果：每張 `after` 在 1～段數、不重複、照順序；張數 1～`count`；`scene` 不空；評級不超過上限；人物最多 4 個、`ref` 在候選名單裡、不重複、`position` 是 left、center、right 之一、`prompt` 不空。（性質測試） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2976 | `cleanTags` 冪等，結果沒有空的標籤、沒有不分大小寫重複的標籤；`extractStoryboardJson` 對任何文字都不丟錯。（性質測試） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2977 | 檢視的 `ahead`：`queued` 的等於佔著名額的（預處理、等空位、生成中）加排在它前面的 `queued`；`waiting` 而有 `source` 的等於同一個服務 `render` 的加排在它前面、同一個服務 `waiting` 的。scenes 展開的 `part.n` 從 1 連到 `part.of`；母工作的 `batch.done + batch.failed ≤ batch.total`。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2978 | `prep`：AI 預處理過的立繪與插圖是 `ai`；AI 全關時的立繪是 `rules`；微調、進階（studio）沒有；`retry({ fresh: true })` 清掉。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2979 | 標題的「繼續」讀的是上次在玩的那一局（最近一局），不是存檔時間最新的格子；有主角的局每個動作之後最晚 800 ms 內、離開頁面時立刻寫進最近一局；沒有主角時不寫。 | 測試 session 瀏覽器 F3；Elondia `stores/game.ts` 的 resume | ui/src/stores/saves.test.ts |
+| 2980 | 報告給玩家的結果句與給 AI 的結果（`summary`、`timeline`、`narration.results`）裡，主角是「你」：不出現主角自己的名字，也不把主角稱成「主角」；夥伴與別人照名字寫。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
+| 2981 | 正式世界的區、街區、設施與住處的名字，與街區的 look，不帶「主角」二字（地點名在地點列、日誌標頭與給 AI 的場景層裡都會原樣出現）。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
+| 2982 | 城市地圖上每一區都選得到：地圖有熱點的區用資料的位置，沒有位置的區不畫熱點、不疊在同一點，區按鈕保證每區一顆。畫面不編座標。 | 測試 session 瀏覽器 | ui/tests/world/0fe-city-map.test.ts |
+| 2983 | 建角完成後，家的房租若是 `pay: either` 且起始只有現金，第一個週一的結算付得出來（正式包七個出身都是；只收帳戶的家例外，預覽必須帶辦法）。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
+| 2984 | `BillPreview.stopsAt` 不是 null 時，`hints` 至少有一句；`stopsAt` 是 null 時 `hints` 是空的。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
+| 2985 | 正式世界至少有一間 `shop.launder` 指向的據點，使 `launderRows` 的 `places` 不是空的（沒有的話玩家永遠洗不了錢）。 | 測試 session 瀏覽器 F5 | engine/tests/long/formal-first-bill.test.ts |
+| 2986 | 生命軌跡帶來的人（家人、朋友、仇人、舊情人）的名字來自出身開局住處那一區（或所屬勢力）的名字池，不是「街坊」「行者」「職員」加編號的佔位名；同一批不重複。 | 測試 session 瀏覽器 F7 | engine/tests/features/0fa-lifepath-names.test.ts |
+| 2987 | 街區與橋接區的版面上沒有上鎖的門：版面上的 `%` 在這兩種圖上用圖例當 door；從任何一個入口走得到這塊街區所有的出口與設施。 | 測試 session 瀏覽器 W3、W4 | tools/import/tests/test_0ff.py |
+| 2988 | 街區的出口成對：對面的 `arrive` 標記是站得上去的出口，而且指回原來那一塊。 | 測試 session 瀏覽器 W3、W4 | tools/import/tests/test_0ff.py |
+| 2989 | 走進橋接區的 `enter_bridge` 觸發點 where 帶 `from`（動身前的街區）；閘門前的盤查只在 `from` 是外面那一塊時是候選，從冠冕區走出來不是。 | 測試 session 瀏覽器 W3、W4 | engine/tests/features/0ff-crown-gate.test.ts |
+| 2990 | `worldView().exits[].blocked`：走得到的出口是 null；人在店裡或路上有過不去的門時是完整的原因句，而且和 `gridMove` 能不能走一致。 | 測試 session 瀏覽器 W3、W4 | engine/tests/features/0ff-crown-gate.test.ts |
+| 2991 | 沒穿的也是事實：寫正文與判定的請求裡，主角（與有裝備紀錄的夥伴）那一塊的「現在穿著」，全裸寫「全裸，身上沒有穿任何衣物」，只穿內衣褲、只有一件、少了鞋等寫穿著的清單再接「；沒穿上衣、下裝、鞋」（看得到的地方；被外套蓋住的不提；穿齊了沒有這一段）；跟著穿脫、外套扣上或打開變。 | 測試 session 0ei 重驗 ✘5、✘11 | engine/tests/shell/0fz-naked-prose.test.ts |
+| 2992 | 判定的請求帶同一份穿著：`judge.json` 的 `person_desc` 的 `pc` 是 `wear`，判定與寫正文同一份；算回報沒有；提示詞 0.3.20。 | 測試 session 0ei 重驗 ✘5、✘11 | engine/tests/shell/0fz-naked-prose.test.ts |
+| 2993 | 只有知道的才寫沒穿：沒裝裝備功能、夥伴沒有裝備紀錄時沒有這一欄；沒穿的那一段字數先留，穿著整件整件地放在剩下的字裡；主角在網內沒有。 | 測試 session 0ei 重驗 ✘5、✘11 | engine/tests/shell/0fz-naked-prose.test.ts |
+| 2994 | 委託做完、網內的一趟（簾後館等）結算或落幕之後，人站回進去之前的那一格（`maps.at` 不是 null）；讀檔修復只在沒有活動、沒有戰鬥、不在格子地圖上、`location` 有街區時才把人搬回街區入口，正常的存檔存讀前後狀態相同。 | 測試 session 瀏覽器 K1 | engine/tests/features/0ft-load-stuck.test.ts |
+| 2995 | scene_gate 交了答案卻不進場景時（AI 說不進，或說進但開不起來），日誌有一行「這一次沒有進場景：」照原樣轉述 AI 的理由；AI 關著與走退路時不加這一行。 | 測試 session 瀏覽器 0ej/0ek-1 重驗 | engine/tests/features/0g4-adult-scene-path.test.ts |
+| 2996 | 子網頁與輿論頁看得到和主畫面同一份日誌（`useGame().log`）：子網頁中欄、輿論頁「日誌」分頁。 | 0ew 設計（使用者 2026-12-10） | ui/tests/net/M3-ui-subnet.test.ts |
+| 2997 | 自由行動的算回報的請求：有可以進的店與設施時帶 `<facilities>`（這一區裡玩家的話提到名字的最多 3 間、現在這一塊的先；接著現在這一塊街區的其他店與設施；不含現在站著的那一間；最多 15 筆；一行「街區 id 標記：街區名的店名（種類）」）；玩家的原話、判定的理由與轉折提到資料裡的物品名時帶 `<goods>`（最多 5 筆，名字長的先，一行「id：名字（標價 N 元）」）；`<input>` 有判定的 `minutes`。沒有的段落不帶。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
+| 2998 | 效果 `move` 的 `at` 是一間店或設施時，同一塊街區裡也是移動（站上那一格；有小地圖的進店）；`at` 是現在站著的那一間，AI 與玩家要的整筆拿掉、不寫一行；AI 與玩家要進現在沒開的店驗證不過，原因是店名與營業時間（在那一間打工的人照樣進得去），自由行動換成一行「想前往<店名>，但沒去成：……」；那一行寫「前往：街區名的店名」。 | 測試 session 瀏覽器 C10、C11 | engine/tests/features/0fp-move-facility.test.ts |
+| 2999 | 自由行動（與談判）的結果裡，結算的 `time` 的那幾行合成一行「時間：一共過了 <判定的分鐘加上 `time`>」，放在第一筆的位置，和時鐘實際走的一樣；寫正文的 `<report>` 的 `minutes` 是同一個數。結算沒有 `time` 時沒有時間那一行。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
+| 3000 | 寫正文的 framework 有錢與東西進出的那一句（程式的 `GOODS_FLOW_RULE` 與預設資料 narrate 的 framework 第 2 條同字）；算回報的 framework 第 5～7 點與程式的 `REWARD_SPOT_RULE`、`REWARD_SPEND_RULE`、`REWARD_TIME_RULE` 同字。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
+| 3001 | 寫正文的 `stay.not_reached` 也算玩家的話提到、這一區裡有的店與設施的名字（現在站著的那一間不算；街區與區的先，合計最多 3 個）；判定的 `places` 不算店名。 | 測試 session 瀏覽器 C10、C11 | engine/tests/shell/0fp-free-action-consistency.test.ts |
+| 3002 | 建角第 9 步身上（白給加這次選的）沒有任何武器時，`creationSummary().notes.gear` 有一句提醒（開局空手、沒花的點數換多少現金、買得到武器的店從內容找）；有武器就沒有；不擋下一步。 | 測試 session 瀏覽器 K15 | engine/tests/features/0fu-no-weapon-hint.test.ts |
+| 3003 | 現實戰鬥裡手上只有「空手」時，「換武器」灰掉的原因指去槍店買；有一把武器時仍是「只有一把武器。」。 | 測試 session 瀏覽器 K15 | engine/tests/features/0fu-no-weapon-hint.test.ts |
+| 3004 | 點走不到的格子，回傳的原因不是空的；擋路的是鎖著的門時，人停在那扇門旁邊（`blocked.at` 是那扇門）。 | 0ew 設計（使用者 2026-12-10） | engine/tests/features/0ew-1-core.test.ts |
+| 3005 | `sees` 給了距離時，看得到的格子和守衛的 Chebyshev 距離不超過那個距離；不同區塊一定看不到。 | 0ew 設計（使用者 2026-12-10） | engine/tests/features/0ew-1-core.test.ts |
+| 3006 | 誘惑成功之後，對象對主角的親密度（行動前）不到 20、雙方也沒有相合的傾向時，不問 scene_gate、不進場景，日誌寫一句原因；兩者有一成立才問 AI。AI 關著時行為不變。 | 使用者 2026-12-10 裁決（照規格補上） | engine/tests/features/0g8-seduce-gate.test.ts |
+| 3007 | 任務有開著的 npc 節點時，玩家站在那個人身邊，對話選單一定有「任務：<節點名>」可按；人不在身邊時那一列灰掉並寫原因。 | 測試 session 瀏覽器 A1 | engine/tests/features/0g9-amber-table.test.ts |
+| 3008 | 正式世界的槍店位置與 TRADE 2／SITES 16.1 一致：蜂巢東側 F7（收現金）、夜市碼頭 F6（收現金）；沒有版面格的地方不憑空生店（0gh 補了四十二番街與熔爐，見 3009）。 | 0fu 發現；使用者 2026-12-11 裁決 | tools/import/tests/test_world.py |
+| 3009 | 正式世界有四間槍店，都在走得到的街區設施格上：蜂巢東側 F7、夜市碼頭 F6、倉庫區的熔爐軍火檯 F8（收現金、只開夜晚）、四十二番街下城段的軍火行 F10（只收帳戶）。 | 使用者 2026-12-11 裁決 | tools/import/tests/test_world.py |
+| 3010 | 穿著只照裝備狀態，這一步不會改變它：寫正文（WEAR_RULE）與判定（JUDGE_WEAR_RULE）的 system 都有一句；玩家要穿衣時衣物只寫到拿起、找到、拿在手上；narrate.json／judge.json 與程式一字不差。 | 0ge；使用者 2026-12-11 裁決 | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3011 | 「現在穿著」帶外套現在的樣子：穿著外套時寫「外套敞開，沒有拉上或扣上」或「外套已經扣上」；沒穿外套、全裸時沒有。 | 0ge | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3012 | 判定的 actor 帶 pronoun：建角選的她、他、祂原樣送；沒選或自訂沒有這個鍵；寫正文不帶；system 有 JUDGE_PRONOUN_RULE。 | 0ge | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3013 | here 最前面帶「時間：第 N 天 HH:MM，時段」；人在自己家裡時再帶「在家裡」一行，出門後、網內、沒裝 home 功能時沒有。 | 0ge（0fz 重驗） | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3014 | 提示詞 0.3.22；日誌不畫 home.stay 的固定摘要（它帶出的事件照畫）。 | 0ge | ui/tests/log/0ge-stay-hidden.test.ts |
+| 3015 | 計程車的「去過」是在那一站搭車上過或下過，或搭計程車到過；只在站上走過不算，畫面的原因要寫清楚。 | 0gf；DISTRICTS 1.2.1 | engine/tests/features/M2-transit.test.ts |
+| 3016 | 帳單「補上差額」與城市地圖不列沒有店面可去的洗錢據點；列出的據點帶區名與營業時間。 | 0gf | engine/tests/features/M7-economy-gaps.test.ts |
+| 3017 | 正式包中在城市地圖上的七個區都有 map_x、map_y（來自匯入器 MAP_XY，照 docs/art/city-map.svg）；地下層、內海沒有。 | 0gf | tools/import/tests/test_world.py |
+| 3018 | 夥伴進名冊時，kit 裡穿得上的衣物穿在身上（上身、下身、鞋；連身服佔兩格）；格子已有東西的不蓋掉；離開再回來不再給、不把玩家脫下的穿回去；立旗標 kit_wear:<npc>。 | 0g1；使用者 2026-12-10 裁決 | engine/tests/features/0g1-partner-wear.test.ts |
+| 3019 | 夥伴的 kit 第一件是槍，其餘是現有的服裝物品，沒有外套與內衣褲（暫定，NPCS 4）。 | 0g1 | engine/tests/features/0g1-partner-wear.test.ts、tools/import/tests/test_0dc.py |
+| 3020 | 舊存檔載入（save.loaded）：給過 kit、沒有 kit_wear、穿著格全空且沒被鎖的夥伴補穿一次；其餘不動。 | 0g1 | engine/tests/features/0g1-partner-wear.test.ts |
+| 3021 | 事件選項「留著外套走」讓背包多一件外套（wear_alley_tech_jacket），不自動穿上；另兩個選項不給。 | 0g0；使用者 2026-12-10 裁決 | engine/tests/features/0g0-coat-event.test.ts |
+| 3022 | 正式包每一種商店種類的 catalog 都對得上至少一件有定價的物品；超商、藥局、市場攤販、槍店每間都有固定上架的基本款（醫療包、凝膠、束帶、煙霧、特殊彈；槍店另有 I 級入門貨）。 | 0gb | tools/import/tests/test_0gb.py |
+| 3023 | 開局（現金晶片、帳戶 0）在天井市場攤販現金買得到醫療包與束帶；蜂巢東側槍店現金買得到特殊彈與入門槍；四十二番街的超商、藥局收現金（暫定）；蜂巢的超商不收現金。 | 0gb | engine/tests/features/0gb-consumables.test.ts |
+| 3024 | 正式包的 clinic 設施種類帶 clinic.grade 與 sleep；站在診所裡 clinicHere 認得出診所。 | 0gb | engine/tests/features/0gb-consumables.test.ts、tools/import/tests/test_0gb.py |
+| 3025 | 讀檔時的位置修復（world 的 save.loaded）查不到存檔所站的地圖時略過、不擋讀檔；maps.at 是 null 的舊壞存檔仍修回街區入口。 | 0gn（0ft 的漏洞） | engine/tests/features/0gn-sample-load-repair.test.ts |
+| 3026 | 讀檔讀到打到一半的戰鬥，離開標題一定換到戰鬥畫面；打完回哪一頁由引擎狀態決定（委託還在回委託頁，否則回主畫面），不採用 /title、建角、編輯器等頁當返回處。 | 0fv（K14） | ui/tests/fix/0fv-battle-return.test.ts |
+| 3027 | 強攻走在委託地圖上，被看到或走到守衛旁邊時一定先有 contact 遭遇卡，沒有任何一步直接開戰；contact 待選時走路被擋、巡邏不動。 | 0ew-2 | engine/tests/features/0ew-2-explore.test.ts |
+| 3028 | 一段只有一組主守衛：組裡任何一人觸發，開的是同一場遭遇，打完整組都不在地圖上。 | 0ew-2 | engine/tests/features/0ew-2-explore.test.ts |
+| 3029 | 現實面的警戒每一次變化都有一筆原因（alert_log），加總等於警戒的變化。 | 0ew-2 | engine/tests/features/0ew-2-explore.test.ts |
+| 3030 | 委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（生成的委託，能挑的時候）。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3031 | 委託每一段都有 ★（goal.at），從那一段選得到的每一個入口都走得到（鎖著的門算走得到）。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3032 | 委託目標是動手檢定的最後一段，不放主遭遇。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3033 | 一件委託接案之後只有一個名字：委託台、委託頁、副本抬頭、日誌、結算讀到的都一樣。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3034 | special_map 的入口在守衛視線裡時載入出警告，一個入口一句。 | 0ew-3 | engine/tests/features/FIX-reach.test.ts |
+| 3035 | 歡場開場任務的「代班」照玩家路徑走得到成人場景：3c 的玩家文字是敘事、指向櫃台打工；有 modes 的打工，畫面一定讓玩家選做法並把 mode 送進引擎。 | 0gi | engine/tests/features/0gi-daiban.test.ts |
+| 3036 | 正式包每一種設施種類的功能欄至少包含規則包同 id 的功能欄（hours、map、staff、reef_chart、dive、id、name、functions 除外）；在旅館與潛艙店能睡一晚，在服飾店能代染。 | 0gs | engine/tests/features/0gs-facility-fields.test.ts |
+| 3037 | 人在委託副本裡、引擎說這一次戰敗不會讓委託失敗時，戰敗面板在按下任何按鈕之前就寫出委託還在；算失敗或不在副本裡時沒有這一句。 | 0gt | ui/tests/fix/0gt-defeat-kept.test.ts |
+| 3038 | 正文結尾不是正文語言的整行拿掉，其餘不動（中間段落、短口頭禪、有中日韓字的行、整段英文正文都不動）。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3039 | 輸出格式講沒有編號時的寫法：COVERED_RULE 說明輸出只有兩部分、沒有編號寫成空的 covered、之後就結束；寫正文與潤色的 system 都帶。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3040 | 在家時 here 說明出門是玩家自己在家的畫面上做的事，這一步結束時人還在屋裡；沒有禁止詞。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3041 | 建角的風格顯示名字：creationLook 的 style.tags 與 line 用風格表的名字，查不到才退回 id。 | 0gp | engine/tests/features/0gp-creation-style-name.test.ts |
+| 3042 | 日誌的變更列不重複標題：變更描述與摘要同一句的不畫，其餘照畫。 | 0gp | ui/tests/log/0gp-coat-dup.test.ts |
+| 3043 | 提示詞 0.3.23。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3044 | 正式包委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡；換不掉的列在已知清單（目前兩條）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3045 | 正式包裡目標是動手檢定的最後一段，資料不寫主遭遇（encounter 是空陣列）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3046 | 正式包每一段的潛行、交涉入口，把站崗守衛的格子當牆，仍走得到 ★。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3047 | 夥伴帶著或穿著的成品，主角裝不了，擋下的原因說出在誰身上；其他武器照常能帶。 | 畫面雜項批 A（0gq④） | engine/tests/features/0go-ui-misc-a.test.ts |
+| 3048 | 技能名結尾已經有標點時不再補句號（withStop）。 | 畫面雜項批 A（0gq⑦） | engine/tests/features/0go-ui-misc-a.test.ts |
+| 3049 | 營業時間給了時間規則就在時段名後面括號寫鐘點；不給規則是原本的字。 | 畫面雜項批 A（0gr） | engine/tests/features/0go-ui-misc-a.test.ts |
+| 3050 | 背包裡已裝上的物品，按鈕變「卸下」；價錢欄寫參考價。 | 畫面雜項批 A（0go-6） | ui/tests/fix/0go-ui-misc-a.test.ts |
+| 3051 | 灰掉的「這裡」選項與區域狀態把引擎給的原因直接寫在畫面上。 | 畫面雜項批 A（0go-10／0gr-7） | ui/tests/fix/0go-ui-misc-a.test.ts |
+| 3052 | 委託路線與階段只寫查得到的分支名，查不到時只寫面，不露內部代號。 | 畫面雜項批 A（0fd K11） | ui/tests/fix/0go-ui-misc-a.test.ts |
+| 3053 | 任務點的玩家文字（點、結果、額外、text_if、選項文字）不含 🔞 記號與「工單／設計備註／關掉時」這類設計說明；整條線的 tags 只放整條線的題材，選項才有的標籤不上線；任何出身的開場線不因內容篩選而開不了。 | 0gu | engine/tests/features/0gu-quest-player-text.test.ts |
+| 3054 | 自由行動的判定帶 <goods>：玩家的話提到名字的物品帶 id、名字與標價，沒提到就沒有這一段；judge 的 system 有 JUDGE_GOODS_RULE。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3055 | 自由行動算回報：拿到的東西都有標價且只有一筆付款時，付款等於標價×件數；其餘不動，不替沒付錢的東西加付款。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3056 | <goods> 沒有任何一件有標價時，算回報帶內容裡最便宜的 3 樣食物的標價（<prices>）；有標價時不帶。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3057 | 正文的金額只照 <results> 寫：GOODS_FLOW_RULE 有「以 <results> 為準」「沒有付錢的不寫價錢」。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3058 | AI 多交、玩家沒要、量表不收的效果整筆靜靜拿掉；玩家明說要的照舊提醒。 | 0gm | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3059 | 誘惑沒進場景的那一行寫明「這一次誘惑之前」的親密度。 | 0gm | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3060 | 人情的日誌行不露代號：favor.add 變更帶 name，描述用它。 | 0g5 | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3061 | 人在自己家裡時，AI 與玩家要的前往（move）不放行，寫一行沒去成的原因；內建事件與內容的前往、出門之後、前往現在站的那一塊不受影響。 | 0gx | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3062 | NO_RESULTS 帶「報告簡短時只寫那一刻的畫面、視角是你、不用說明」。 | 0g5 | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3063 | 事件 ev_st_sleep_coat 的觸發點只有露宿（sleep_out），走路與進街區不再抽它。 | 0gm（使用者裁決） | engine/tests/data/0gm-sleep-coat-trigger.test.ts |
+| 3064 | 提示詞 0.3.24。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3065 | 進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式（抬頭、委託地圖與圖層、狀態列、這裡）；戰鬥、內海、輿論打完都回主畫面，不回委託頁。 | 0ew-5 | ui/tests/commission/0ew-5-run-mode.test.ts |
+| 3066 | 成人選項的內容篩選標籤只標選項（fc_hizakura/5、fc_eden/2a），整條線不帶；任務的玩家文字不含「旗標／線讀／沒有成人場景／AI 寫…／教：／玩家」這類設計字；性別未定的生成角色事件，選項裡的他／她寫「對方」；咖啡（食物、價 5）在超商固定上架；ev_st_sleep_broadcast 只在露宿觸發。 | 0h0、0h1、0h2 | engine/tests/data/0h-content-fixes.test.ts |
+| 3067 | 任何一張義體說明卡不會同時寫出效果又寫「沒有額外的效果」；宿主已列效果時說明不寫那一句。 | 0g2 | ui/tests/fix/0g2-lens-info.test.ts |
+| 3068 | 設計圖的說明（建角、商店）把原廠組合的內建錄影寫成「錄影等級 +N」（引擎的 traitEffects）；組好的成品不套。 | 0g2 | ui/tests/fix/0g2-lens-info.test.ts |
+| 3069 | AI 全關的立繪（規則組）標籤模式的正向沒有重複的標籤；每一件看得到的衣服寫自己的名字；被外套蓋住的不寫。 | 0g3 | engine/tests/shell/0g3-image-tags.test.ts |
+| 3070 | 生圖佇列的標題不露內部 id；分鏡的工作沒有「重新預處理」。 | 0g3 | ui/tests/image/M7-ui-image-a.test.ts |
+| 3071 | 任務點做完（玩家在視窗做完一步、或故事點自己結算，沒開出別的活動）記一則任務來源的日常類素材；開出場景、戰鬥交回的結算不記。 | 0g2（使用者裁決） | engine/tests/features/0g2-quest-record.test.ts |
+| 3072 | 有裝備紀錄的名冊夥伴脫掉上衣後，請求裡的穿著句寫「沒穿上衣」，不再有上衣；沒有裝備紀錄的人不寫穿著。 | 0gz | engine/tests/shell/0gz-roster-wear-prose.test.ts |
+| 3073 | 和主角約好在現在這塊街區見面的人，視野外也列在附近的人，說話不說「看不到」。 | 0gz | engine/tests/features/0gz-meet-visible.test.ts |
+| 3074 | 每個出身的建議組合都有橋；草稿選了沒有橋時建議組合不放要橋的裝備；家裡範圍在睡覺／NPC 生活觸發的事件都要人在自己的據點。 | 0gz | engine/tests/features/0gz-kit-bridge-home-events.test.ts |
+| 3075 | 個人目標總覽有名字、不露代號；標籤模式的生圖場景沒有中日韓字；dressView.carry 列出手上帶的。 | 0gg、0gj | engine/tests/features/0gg-labels-and-prompt.test.ts |
+| 3076 | 擲骰紀錄寫差幾點；背包標出夥伴穿著的；名冊裝備可脫可換；沒有橋排第一個；折寫「打 N 折」；結算卡不露 tmp_ 代號。 | 0gz、0gg、0gj | ui/tests/fix/0gz-0gj-0gg-ui.test.ts |
+| 3077 | 委託頁沒有副本分頁；`/commission?tab=run` 導回主畫面。 | 0ew-6 | ui/tests/commission/0ew-6-dialogs.test.ts |
+| 3078 | 監視器拍得到的格子、整張圖的門、帶著的東西是引擎的純讀（cameras 的 cells、doorsView、carryView），畫面不逐格去問、不判斷哪一格屬於哪一區。 | 0ew-6、0h8 | engine/tests/features/0h8-explore-views.test.ts |
+| 3079 | 進段之前（選面、選路之前）事件加的警戒，進段時留著、算進起始警戒與起始明細；進段的「設為」值等於它；街區量表不留孤兒。 | 0h4 | engine/tests/features/0h4-pre-stage-alert.test.ts |
+| 3080 | 任務給 AI 的 story 與開場的 next 沒有「DC 數字」「I～V 級」「×倍率」；視窗給玩家讀的字、資料、存檔不動。 | 0h6 | engine/tests/features/0h6-story-numbers.test.ts |
+| 3081 | 事件文字的 `{他}` 照登場角色實際的性別換成他或她，沒有性別換「對方」；eventView、event.open 報告與結果效果的 text 都換好，不留花括號或 `$a`。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
+| 3082 | 正式包裡用了 `{他}` 的事件都是單一生成角色、沒寫 gender；事件名沒有代號。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
+| 3083 | 開場白的 people 裡，出身夥伴不在主角這一處時有 where、在這一處的沒有；whereNowView 純讀，約見面的人照約好的那一塊。 | 0h9 | engine/tests/shell/0h9-partner-whereabouts.test.ts |
+| 3084 | 點跟著人走的任務列照她現在的位置說話與走；街區沒有標記時右欄仍列下一步；城市地圖點區與右欄選擇同步。 | 0h9 | ui/tests/fix/0h9-quest-next.test.ts |
+| 3085 | 同名的純衣服與飾品按份數算：背包份數扣掉別人拿的還有剩就能穿，只有一份才擋；事件選項照上一班打工選的做法出現（shift_mode）。 | 0hj、0hb、0hc | engine/tests/features/0hj-0hb-0hc.test.ts |
+| 3086 | 做不到的按鈕灰掉的原因直接寫在畫面上；🔞 只標在選項，結果彈窗與任務日誌不帶；背包把整疊在夥伴身上的分一區；沒有穿著部位的配件不寫「會換下」。 | 0hd、0hg | ui/tests/fix/0hd-misc-ui.test.ts |
+| 3087 | 遭遇卡與開戰挑到的是同一批（stable）；警戒滿格時最後一段檢定難一級；分支沒寫名字用中文種類名；委託台連用同一圖頁時崗與第一個入口換過；玩家文字的寫作指示只進給 AI 的 story。 | 0hf、0hk | engine/tests/features/0hf-0hk.test.ts |
+| 3088 | 內海戰鬥與修理的句子構裝名只包一層；潛入中可以染 SKIN；沒有接入點時列出有接入艙的店；行動圓環每格寫短名。 | 0ho、0hv | engine/tests/features/0ho-0hv-net-display.test.ts |
+| 3089 | 自由行動的價錢照所在地（店裡等於貨架價並帶剩餘，其餘目錄價乘區行情）；付款件數不超過玩家寫的數量；規則表定結果的行動判定帶 outcomes、轉折不收；here 有物價一行。 | 0hn | engine/tests/shell/0hn-money-items.test.ts |
+| 3090 | 寫正文與判定的請求帶隊伍、主角與隊友的隨身武器、副本現場、戰鬥上場與沒上場的人、continuity 的對象；算關係的請求帶時刻。 | 0hm | engine/tests/shell/0hm-ai-facts.test.ts |
+| 3091 | 內海面的 defeat_event 這一面自己寫的優先（null 不帶），沒寫才用委託的；最後一段沒人在場時動手檢定不用威嚇；玩家看得到的任務點、結局、事件字不含寫作指示括號。 | 0hz、0i0 | engine/tests/features/0hz-0i0.test.ts |
+| 3092 | 說話視窗與人物面板的固定字照角色性別寫他或她（不明寫「對方」）；建角沒動過稱呼時換性別稱呼跟著換；主畫面回退旁有重擲鈕，不能按時寫原因。 | 0hp | ui/tests/fix/0hp-talk-reroll.test.ts |
+| 3093 | 右上選單任何模式都不列整頁跳轉；世界編輯器與 AI 工坊從標題進。 | 0hq | ui/tests/flow/0ap-ui-flow.test.ts |
+| 3094 | 玩家的包被剔除時原因句看得懂：事件名、哪一段哪個選項、缺什麼、怎麼補；資料路徑收進技術細節；不改任何剔除條件。 | 0hx | ui/tests/editor/0hx-pack-reasons.test.ts |
+| 3095 | 下藥三件事件只在酒吧、夜店類設施（club_bar）觸發；chain 沒開成那一句只留在開發紀錄、不進報告與玩家日誌；二手衣攤有衣服；貨櫃城雜貨有店員；地下層住處各處同名「月台市的防空室」；沒有橋的角色抽不到「橋出過事」。 | 0hu | engine/tests/features/0hu-events-shops.test.ts |
+| 3096 | 背包裡未登錄零件那一疊的名字寫「未登錄零件」，不露 unreg_part。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3097 | 正式包每件委託的輿論對手（含各階段輿論面）都在 pr_opponent、是通用公關或整筆內嵌。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3098 | 正式包每個分支的顯示名含中文（沒寫 name 也一樣），不露英文 id。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3099 | 任務日誌的下一步：進行中、沒有開著的任務點、只差時間或親密度這類條件的下一點才列（最多 2 點），說明句由引擎給。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3100 | 買情報付得起時按鈕不灰；灰掉時寫引擎的原因。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3101 | 委託「沒有附帶條件」時不用橘色。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3102 | 戰敗頁每種版本都有一句說明；後果行出現「傾向：」「狀態：」時有名詞說明。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3103 | 沒有中間人委託、任務內嵌副本進行中時，主畫面委託欄寫副本的名字。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3104 | 任務日誌有下一步就寫「下一步」與說明句。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3105 | 開局物品 kit_free 可依性別給（選填 gender，沒寫大家都給）：櫻町女性、跨女、扶他拿 I 級女性水手服上衣，男性與男娘拿男娘剪裁；II 級櫻町水手服不白送；魚市固定上架烤魚串與鮮魚。 | 0hu-2 | engine/tests/data/0hu-2-sailor-fish.test.ts |
+| 3106 | 自己的家進門與升級後，家的地圖每一格都是看過的（不必重新探索，擺設時看得到整個房間）。 | 0hs | engine/tests/features/M5-home-furnish.test.ts |
+| 3107 | 睡一覺的時數只能是 sleep_choices（預設 4、6、8 小時）；回復量按時數比例；再睡的間隔是上次睡醒後 6 小時，擋下時寫還要多久。 | 0ht | engine/tests/features/0ht-sleep-length.test.ts |
+| 3108 | 睡一覺的結果句與寫正文的請求（wake）帶醒來的時刻與時段，中午睡不寫天亮。 | 0ht | engine/tests/features/0ht-sleep-length.test.ts |
+| 3109 | 穿著、戴著、帶著的東西不能存進置物箱，擋下時寫先脫下來。 | 0hs | engine/tests/features/M5-home-furnish.test.ts |
+| 3110 | 生成雇主的打工，每班結果寫出雇主的稱呼與名字；打工後跳事件時，打工結果先寫在事件視窗最上面。 | 0ht | ui/tests/home/M5-ui-home.test.ts |
+| 3111 | 成人場景結束的報告帶一筆時間變更：分鐘數＝max(最少分鐘, 回合數×每回合分鐘)（scene_rule.time，預設 5 與 15）；委託進行中的場景不花時間；結束時還有餘韻的人，餘韻計時從結束那一刻起算。 | 0hr | engine/tests/features/0hr-scene.test.ts |
+| 3112 | 「這一場的沉溺」那一行只在實際變動不是 0 時出現，類別用短名；沉溺被下限擋住時寫出下限與來源。 | 0hr | engine/tests/features/0hr-scene.test.ts |
+| 3113 | 正式包每一件成人道具都有 scene，成人場景的「道具」行動列得出來、用得出來。 | 0eo | engine/tests/features/0eo-toy-scene.test.ts |
+| 3114 | 正式包規格有風格標籤的飾品都有 style（頸、腿飾品帶 acc:neck／acc:leg）；背心的快取格 quick、外套的藏匿量 conceal／conceal_add 與免疫標籤穿上就算數。 | 0ep | engine/tests/features/0ep-gear-data.test.ts |
+| 3115 | 內海戰鬥「換構裝」換得過去的只有一個時不出選項、按下去直接換；兩個以上才問換哪一個。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3116 | 潛入的去處：人已經在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3117 | 潛入中「回到街上」「前往」「進去」灰掉並寫引擎的原因（先登出）；窄螢幕（720 以下）主畫面仍看得到回退與重擲。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3118 | 義體的零件數值鍵經核心的 partStatEffects 換成被動效果，只在好了、沒關掉、沒在休養的義體上給；義體畫面每一件列出它給的效果。 | 0em | engine/tests/core/0em-part-stats.test.ts |
+| 3119 | 橋那一件的零件數值鍵照換，親和不換成檢定（親和是技能容量）。 | 0em | engine/tests/features/0em-part-stats.test.ts |
+| 3120 | 壞掉或休養中的義體不給零件數值的效果。 | 0em | engine/tests/features/0em-part-stats.test.ts |
+| 3121 | 穿著的護甲與服裝、攜帶格的武器的零件數值鍵也換成效果；只在背包裡的不算，脫下就沒有。 | 0em | engine/tests/features/0em-part-stats.test.ts |
+| 3122 | 同一個 best 的被動效果，正值只算最大的一筆、負值每筆都算、不分來源；零件換成的檢定與先攻一類只算最高的一件，耐受、敏感度等逐件相加。 | 0em | engine/tests/core/0em-part-stats.test.ts |
+| 3123 | 任務線內嵌的委託照報酬公式付錢：接下時付預付（預設三成，資料 advance 可改，例：行規交涉成功四成）、做完付尾款，兩次加起來等於報酬；撤退時預付跟著回到進副本前；結算只有一行歷練點。 | 0ia | engine/tests/features/0ia-quest-commission-pay.test.ts |
+| 3124 | 委託的內海面進行中，子網頁上方放副本抬頭；自己潛進去的、沒有副本或這一段不是內海面時不放。 | 0ew-7 | ui/tests/net/0ew-7-subnet-runhead.test.ts |
+| 3125 | 帶授權鎖的義體成品一律照售價買下（沒有買斷、訂閱、契約的選擇）；買到的那一件帶 lock { kind: 'subscription', holder?, owed: 0 }；沒有授權鎖的成品與橋不掛鎖。 | 0es、0ie | engine/tests/features/0es-license-upkeep.test.ts |
+| 3126 | 授權鎖每週在帳單第 2 項收授權費（成品價 × subscription_rate，項目名「授權費」）；沒付成就鎖、欠款記進 lock.owed；欠款時所有有授權鎖的件一起鎖（債務下坡的鎖也是）；付清欠款全部解鎖。 | 0es、0ie | engine/tests/features/0es-license-upkeep.test.ts、engine/tests/features/M4-followups.test.ts |
+| 3127 | 身上有要保養零件（upkeep）的義體，每週帳單收保養費（零件數 × upkeep_weekly 該材質金額）；沒付成只記欠款與次數。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
+| 3128 | 置物箱擋穿著的東西，範圍是全部角色（夥伴不在身邊也擋），和 gear/stale.ts 一致；畫面寫「穿著中」或「穿著中（誰）」。 | 0id | engine/tests/features/M5-home-furnish.test.ts |
+| 3129 | 成人場景確認框的誘惑結果跳過夾在中間的系統報告（例：餘韻退掉）；場景每回合的句子舊的在上、照發生順序，連續相同的句子合成一行標 ×N。 | 0id | ui/src/lib/scene/sceneBefore.test.ts |
+| 3130 | 每張義體設計圖的功能都有對應欄位、屬零件、或列為引擎缺口（帳本 cyber_extra.LEDGER）；正式包的怪癖不是 0 筆，殘響、併發症、瑕疵、同人四種都抽得到。 | 0ib | engine/tests/features/0ib-items-content.test.ts |
+| 3131 | 委託選路的成功率與沒成功的警戒代價由引擎算（和實際擲法同一套），畫面不估；沒揭開的路不洩漏名字，只給條數。 | 0hi | engine/tests/features/0hi-commission-followups.test.ts |
+| 3132 | 委託副本的 stage_log 每一段一筆開始與做完的警戒、追蹤度；第 N+1 段的起點等於第 N 段的終點。 | 0hi | engine/tests/features/0hi-commission-followups.test.ts |
+| 3133 | event_seed 長出來的事件略過 repeat_days 的冷卻，其餘條件照查。 | 0hi | engine/tests/features/0hi-seed-repeat.test.ts |
+| 3134 | AI 開著時聊天與誘惑成功，relate 與 reward 都沒給親密度就補規則表的下限；AI 給了非 0 的不改。 | 0i2 | engine/tests/shell/0i2-affinity-floor.test.ts |
+| 3135 | 開著但現在做不了的任務點帶 waiting；缺「在家」又沒寫地點的點，下一步是回家。 | 0i2 | engine/tests/features/0hi-commission-followups.test.ts |
+| 3136 | 戰鬥離開去的頁永遠不是戰鬥頁，套了幾層 from 都拆回原頁（內海重來打贏不會落到空白頁）。 | 0hi | ui/tests/fix/0hi-ui-followups.test.ts |
+| 3137 | 區域地圖排版不丟棄也不報錯：出口配對正確的資料都排得出圖、街區不疊在一起，衝突的節點標 uncertain。 | 0dt | engine/tests/features/0dt-region-network.test.ts |
+| 3138 | 區域地圖裡沒去過的街區不列設施與要地入口的名稱（車站所有人都看得到）。 | 0dt | engine/tests/features/0dt-region-network.test.ts |
+| 3139 | 背包裡寫了 effects 的工具給隊上每個人（背包整隊共用、不必戴）；同一個 best 的只算最高一件。 | 0ic | engine/tests/features/0ic-items-engine.test.ts |
+| 3140 | 攝影臂戴在通用格才有 arm_rec，放背包不算；跟拍蜂（camera: drone）放背包就有 drone_rec，幾台只算最高。 | 0ic | engine/tests/features/0ic-items-engine.test.ts |
+| 3141 | 寫了 uses 的消耗品一瓶用幾次，用滿才從背包拿掉；沒寫 uses 的照舊用一次就消耗。 | 0ic | engine/tests/features/0ic-items-engine.test.ts |
+| 3142 | 內海階段進行中，委託畫面的追蹤度讀網上量表的當下值（主角站的地圖），和子網頁右欄一致。 | 0if | engine/tests/features/M3-commission-net.test.ts |
+| 3143 | 設計圖寫了 upkeep_weekly 就是這一件義體每週的保養費，取代零件特性的合計；正式包寫了的設計圖（甲殼背甲等）都進帳單。 | 0if | engine/tests/features/0es-license-upkeep.test.ts |
+| 3144 | 建角帶授權鎖的義體和店裡買的一樣掛鎖，每週帳單收授權費。 | 0if | engine/tests/features/0if-creation-license.test.ts |
+| 3145 | 委託結算的評價一定附上每一項的加減；站在目標點上的 ★ 按鈕寫基本功的名字。 | 0if | engine/tests/features/0ew-3-commission.test.ts |
+| 3146 | 日誌裡 grid.move 帶了「走了 N 格。」以外的字（監視器、警戒、被擋的原因）就畫出來，只有純走路才藏。 | 0if | ui/tests/log/M7-log-ui-2.test.ts |
+| 3147 | 帳單項目名已有「保養」「授權費」就不再標第二次；支出的編號在畫面上連續。 | 0if | ui/tests/life/0es-license-ui.test.ts |
+| 3148 | 正式包有成人用品店（設施種類、店種類、旅館坡 F4）每天固定上架成人道具基本款；服飾店每天固定上架頸飾。 | 0if | engine/tests/features/0if-adult-neck-shops.test.ts |
+| 3149 | 群落有三種寫法：四軸（`colony.axis`，每軸最多一筆）、渡口（`colony.wall`，最多一筆）、無燈海（`colony.deep`，最多一筆，不寫 `axis`／`doors`、地圖不畫 `colony_door`）。`wall` 與 `deep` 只能寫一個。 | 0ct | engine/tests/features/M6-colony.test.ts |
+| 3150 | 深海三選一的「往更深處」只在：活動 `colony` 有人登記、內容有無燈海、全隊每個人的沉溺 ≥ `colony_rule.deep_sink`（預設 100）時列出；不到時不列（不灰掉）。選了交給 `colony`（`setup { deep: true, back: 'deep' }`），回來還在三選一。 | 0ct | engine/tests/features/M6-deep.test.ts |
+| 3151 | 走進群落的觸發點 `colony` 的 `where`：四軸 `{ axis, site }`、渡口 `{ site, wall: true, ais }`、無燈海 `{ site, deep: true }`。寫了 `where.axis`／`where.site` 的群落事件只在那裡抽；`wa_ako_firstsight` 只在無燈海。 | 0ct | engine/tests/features/M6-colony.test.ts |
+| 3152 | 正式包的四個群落：地圖上每位非中間人的居民（37 位）恰好一扇 `rogue_door`、每軸一扇園門（`welcome`、`bath`、`specimen`、`parade`）；無燈海的地圖上五位中間人各一扇門。群落的入口都寫 `when`（不在城裡的潛入清單）。 | 0ct | tools/import/tests/test_0ct.py |
+| 3153 | `maze_rule` 寫了 `lend: true` 的組別：`kit` 不空、每一件查得到（載入檢查）；報名時借給該借的人（效果 `deck_kit`），借著的人槽裡只算 `kit`、自己的 `slots` 不變也不轉借；結算（破關、登出、戰敗）時收回；租甲板與借構裝在同一次 `resolve`。 | 0ct | engine/tests/features/M3-maze.test.ts |
+| 3154 | 正式包的 `maze_rule/default` 等於規則包那一筆蓋上 CYBERSPACE 8.2 表的 `kit` 與 `lend`，其餘欄位一字不差。 | 0ct | tools/import/tests/test_0ct.py |
+| 3155 | 潛入中 `commit:deck.avatar` 放行；改化身的詞條仍只在 `avatar: true` 的設施。 | 0ct | engine/tests/features/0ct-route-hops.test.ts |
+| 3156 | `diveSpots` 照 `route.hops`（現實路網的最少塊數）由近到遠排，網內的街區不列；`route.hops` 只算現實的街區，`from` 不是現實的街區時沒有回答。 | 0ct | engine/tests/features/0ct-route-hops.test.ts |
+| 3157 | 網內的區的 17 塊街區：每塊一筆潛入的去處（`kind: block`、落在 `E1`）；出口只通往網內的街區、兩邊成對；設施種類有營業時間的那一間寫 `open: {}`（網內的店不打烊），`facility_rooms.py` 重跑不拿掉。 | 0ct | tools/import/tests/test_0ct.py |
+| 3158 | 主文標記只放在提示文字與 data-text-marks，不顯示成可見標籤。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3159 | ≡ 選單點外面即關閉。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3160 | 睡眠選項依時數 4/6/8 遞增，預設以 auto 標記。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3161 | ShelfRow.fee_weekly 只在授權品出現，UI 僅顯示。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
+| 3162 | 戰鬥地點用 runPlaceOf（engine.battlePlace）。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
+| 3163 | AI 關係提議列入 pending.list（kind relation）。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
+| 3164 | 名冊拿出須先確認；exitList 的 lock 蓋過各出口自己的理由。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3165 | 委託地圖圖例只列出現的格種。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3166 | 副本、內海戰鬥的任務線委託：報酬基底、規模與種類係數、預付比例、評價加減都在 `commission_rule/default.quest_pay`，程式只有預設值。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3167 | 任務線委託的尾款預設不看評價（`rating_bonus` 四級都是 0，使用者 2026-12-11），資料寫了加減才照寫的算、不低於預付；街頭信譽另見 0ig。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3168 | 接案前的報酬與預付由 `quest.pay_preview` 掛點取得，quest 不 import commission。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3169 | 副本的憑證（`keys`）跨階段保留：換段開新地圖時帶進新地圖。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3170 | 階段間的警戒明細合計等於 `run.alert`。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3171 | `LinkRow.route_stages` 只列後面還在等該連動的階段，連動用完後仍可借它走路時要寫出來。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
+| 3172 | 日誌：同一份報告同一個量表先加減後設值，設值不顯示；監視器日誌只合併一直待在同區的連續步。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
+| 3173 | 內海戰敗的斷線句子不寫「押金被扣下」；內海戰鬥結算區分「處理掉了」與「逃走了」。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3174 | `MemberView.ask`：守衛卡「先動手」被擋時有原因文字。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
+| 3175 | 開局的錢分成現金與帳戶兩份，比例讀規則表 `start_cash_share`，兩份相加等於總額，現金 = round(總額 × 比例)。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3176 | 設施打烊時不能開新的一班；已經在做的一班可以做完。 | 0i8 | engine/tests/features/M6-partner-work.test.ts |
+| 3177 | 自由行動重擲只換骰子，技能、屬性、DC 沿用上一次的判定。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3178 | 自由行動判定失敗、沒有任何得到時，買東西的付款不扣錢，由引擎決定，不由報酬 AI 決定。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3179 | 收尾結果的「真心／被迫」與變化量正負必須一致，不一致時引擎改標「其他」並留備註，不丟掉玩家的結果。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3180 | 匯入說的「沒問題」只指形狀；逐筆對不對由編輯器檢查說，任何一筆壞不擋存檔。 | 0i8 | ui/tests/fix/0i8-b-ui.test.ts |
+| 3181 | 沒有開發跳轉頁：全頁清單沒有 `dev` 標記，路由沒有 `/demo/*`，`public/legacy/`、`.env.preview`、`build:preview` 不存在，`App.vue` 沒有 `?dialog=` 深連結。 | 0cy | ui/tests/flow/0ap-ui-flow.test.ts |
+| 3182 | 開新局的世界頁只有正式基本世界一列，沒有示意世界的選項。 | 0cy | ui/tests/flow/0ap-ui-flow.test.ts |
+| 3183 | 沒有進行中的局時，帶查詢參數的網址一樣導回標題，沒有深連結後門。 | 0cy | ui/tests/creation/M7-fix-creation-start.test.ts |
+| 3184 | `quest_pay.rating_rep` 預設 S +1、其他 0；資料檔與內建一致；格式不對（非整數、不是 S／A／B／C、超出 ±100）被擋且整欄忽略。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3185 | `questRepOf`：只有任務線開的委託有量，中間人開的是 0；量照規則（預設只有 S）。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3186 | 結算頁寫一句沒有中間人的說明，照規則：報酬看不看評價、街頭信譽哪幾級才給；中間人的委託沒有這一句。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3187 | 任務線的委託評價 S 做完：街頭信譽 +1、結算句「評價 S：街頭信譽 +1。」、尾款不因評價改變；評價 A、B 沒有信譽變動也沒有那一句。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3188 | 評價給信譽不經過報酬公式：`balanceOf` 的變更只有 `cash`。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3189 | 建角第 9 步收 `toy` 類別（規則預設與資料檔）；目錄有「成人道具」一組，列 I～II 級的成人道具，點數與一般裝備同算；藥、義體照舊不收。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3190 | 成人道具括號裡的叫法寫在說明開頭，建角清單搜「眼罩」「跳蛋」找得到。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3191 | 建角不因物品的 `adult` 記號擋東西（我們不替玩家審核）；年齡下限 `min_age` 不低於 18 照舊。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3192 | 戰鬥畫面（`/combat`、`/netcombat`、`/opinion`）按 F5 或 Ctrl+S 被攔下、提示「戰鬥中不能快速存檔。」、不存檔（不再變成瀏覽器重新整理）；遊戲畫面的快速存檔、其他畫面與 F9 不變。 | 0ig | ui/tests/fix/0ig-small-ui.test.ts |
+| 3193 | 網內的店的貨：`shop.fixed_constructs`、`fixed_skins` 的每個 id 都在包裡且有定價；公開的地方（大街、樂園島、前台）的店不賣違禁的構裝；比賽版（`cs_maze_*`）不賣；聖堂的貨只在牆語者的攤位；備品庫不賣聖堂、同人、駭入程式。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3194 | 構裝與 SKIN 只買不收：買得到（背包多一件、帳戶少錢，登記的要用帳戶）、`shopView` 的 `shelf` 有它們、`sell` 沒有；`fixed_constructs`／`fixed_skins` 指到沒有的構裝或 SKIN 載入時報錯。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3195 | 店的營業時段：`shop.open` 時段外 `shopBlock` 說原因、結帳丟錯；時段內放行；`shopProblems` 擋不認得的時段、星期、鍵與空的 `open`。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3196 | SKIN 照「哪裡拿」：網內店賣的 SKIN 的 ITEMS 11.8「哪裡拿」都在那間店寫的清單裡；成人向的 SKIN 白天的四十二番街不賣、只在夜間櫥窗；賣不到的 SKIN 剛好是 SITES 13.9「沒有做的店」與限定款那幾件。 | 0ct | tools/import/tests/test_net_shops.py |
+| 3197 | 潛入中接牆報貼文：`commit:quest.start` 在 `DIVE_NET_ONLY`、不在 `DIVE_ALLOW`；腳下是網內放行，是現實的街仍擋（先登出）；任務線其他的動作（`commit:quest.settle` 之類）、休息、家園、治療仍擋。 | 0ct | engine/tests/features/0ct-dive-allow.test.ts |
+| 3198 | 前台的企業：九塊前台各寫 `faction`（id 的後半、是資料裡有的勢力），別的街區不寫；前台的 `enter_floor` 的 `where` 多 `faction`、不帶 `fixed`；`nt_atoll_frontdesk` 對那一家的敵對值 20 以上才在前台抽得到、`$faction` 就是那一家；環礁四件在前台抽不到。 | 0ct | engine/tests/features/0ct-atoll-frontdesk.test.ts |
+| 3199 | 驗收（工單）：備品庫有 shop 賣構裝、皮店有 shop 賣 SKIN、網內街區的 shop 都在 `inner_sea`、不洗錢、至少 3 間。 | 0ct | engine/tests/features/0ct-net-shops.test.ts |
+| 3200 | 轉換器讀 SITES 16.4「牆報板與牆報亭」，`notice_board` 寫 `board: true`、別的設施種類不寫，出處記在 `extra.board`。 | 0ii | tools/import/tests/test_0ii.py |
+| 3201 | 正式包至少一種設施種類有 `board: true`，`notice_board` 是。 | 0ii | engine/tests/features/0ii-board-formal.test.ts |
+| 3202 | 站在正式包的牆報板上，格子的「這裡」列得出「看牆報」，沒有貼文時灰掉並說原因；站在別的設施不列。 | 0ii | engine/tests/features/0ii-board-formal.test.ts |
+| 3203 | 任務日誌的 `next`：下一點缺的是「在自己的住處」又沒寫在哪時，`where` 是回家；畫面右欄與日誌都列成一列。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3204 | 路網的步行估算（每塊步數、一步分鐘、最多走幾塊、月台分鐘）在 `transit_rule`；換車次數只數搭車的段；同街區同名的站合成一筆。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3205 | 路網的「去過」：搭過或那一塊街區看過。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3206 | 深夜因停駛沒路時，原因寫停駛的線與幾點恢復。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3207 | 醫療包一包可以用 `aid.kit_uses` 次，用滿才拿掉一包；摘要與說明寫剩幾次；規則表 0 是不限。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3208 | 斷線的戰敗不拿現金與裝備，戰敗頁的後果列寫 `money_max` 0、`gear_taken` false。 | 0ih | engine/tests/features/M7-engine-followups-5.test.ts |
+| 3209 | 隊上共用的跟拍蜂只算一個鏡頭。 | 0ih | engine/tests/features/M5-media-pov.test.ts |
+| 3210 | 委託里程碑那一拍帶委託的名字，錄影的階段標題用它。 | 0ih | engine/tests/features/M2-commission-run.test.ts |
+| 3211 | explore 的擲骰那一拍帶 `skill`、`skill_name`；駭開與接管帶 `crack` 標籤（破解器的加值認它）。 | 0ih | engine/tests/features/M7-netrun-ext.test.ts |
+| 3212 | 站在目標那一格上時，目標句不寫「走到」。 | 0ih | engine/tests/features/0ew-3-commission.test.ts |
+| 3213 | 阿蓮雜貨的營業時間跟著阿蓮的日程（`b_hive_atrium` F1 的 `open.time`）；cm_ 事件都有 `repeat_days`。 | 0ih | engine/tests/data/0r-5-data.test.ts |
+| 3214 | 區域圖：任何一個現實區，出口的字不壓到圓、不壓到別的出口字，也不超出圖。 | 0ih | ui/tests/fix/0ih-batch7.test.ts |
+| 3215 | 攝影臂算飾品通用格；建角的義體部位（左右手臂、腿）有中文名；灰掉的路不寫成功率；說話視窗新的在前。 | 0ih | ui/tests/fix/0ih-batch7.test.ts |

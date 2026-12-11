@@ -1,0 +1,76 @@
+{
+  "kind": "explore_rule",
+  "description": "規則表（features/explore 的 validate；數字欄唯讀，DATA 9.5 節與 1.2.1 節）。現實面探索：守衛看多遠。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "探索規則",
+    "edit": "form",
+    "order": 72
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "default",
+      "name": "探索規則"
+    },
+    {
+      "id": "default",
+      "name": "探索規則",
+      "sight_post": 3,
+      "sight_patrol": 2,
+      "sight_dark": 1
+    }
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "sight_post": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "站崗的守衛看多遠（格）",
+        "readonly": true
+      }
+    },
+    "sight_patrol": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "巡邏的守衛看多遠（格）",
+        "readonly": true
+      }
+    },
+    "sight_dark": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "黑暗裡視線再減幾格",
+        "readonly": true
+      }
+    }
+  }
+}

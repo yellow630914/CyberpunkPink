@@ -6,10 +6,10 @@
 //   條件  guard_tier { who?, min?, max? }：親衛隊的級（0～4；who 沒給是 ctx.actor，再沒有是主角）。
 
 import type { Condition, ConditionCtx, Effect, Kernel } from '../../core'
-import { isSafeInt, rangeText } from '../../core'
+import { isSafeInt, rangeText, entryWho } from '../../core'
 import type { GuardWhat } from './guard'
 import { GUARD_WHATS, GUARD_WHAT_NAME, guardLimits, planGuard } from './guard'
-import { OWNER, POPULARITY, actorName, guardRow, guardTier, isText, readIdol } from './model'
+import { OWNER, POPULARITY, guardRow, guardTier, isText, readIdol } from './model'
 
 const unknownFields = (raw: Record<string, unknown>, allowed: readonly string[]): string[] =>
   Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !allowed.includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：${allowed.join('、')}）`)
@@ -37,7 +37,7 @@ export function installEffects(k: Kernel): void {
       return why ? { effect: null, note: { from: 1, to: 0, notice: `${why}這一筆沒有算。` } } : { effect: e }
     },
     toChanges: (e, ctx) => planGuard(k, ctx.state, e.who ?? ctx.actor, e.what).changes,
-    describe: (e, ctx) => `${actorName(ctx.state, e.who ?? ctx.actor)}動用了一次親衛隊（${GUARD_WHAT_NAME[e.what]}）。`,
+    describe: (e, ctx) => `${entryWho(ctx.state, e.who ?? ctx.actor)}動用了一次親衛隊（${GUARD_WHAT_NAME[e.what]}）。`,
   })
 
   k.effects.register<GuardBonusEffect>({
@@ -57,7 +57,7 @@ export function installEffects(k: Kernel): void {
       return { effect: to === 0 ? null : to === e.amount ? e : { ...e, amount: to } }
     },
     toChanges: (e, ctx) => [{ op: 'idol.guard', who: e.who ?? ctx.actor, bonus: e.amount }],
-    describe: (e, ctx) => `${actorName(ctx.state, e.who ?? ctx.actor)}這一週${e.amount > 0 ? '能多動用' : '少了'}親衛隊${Math.abs(e.amount)}次。`,
+    describe: (e, ctx) => `${entryWho(ctx.state, e.who ?? ctx.actor)}這一週${e.amount > 0 ? '能多動用' : '少了'}親衛隊${Math.abs(e.amount)}次。`,
   })
 }
 

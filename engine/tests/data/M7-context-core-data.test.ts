@@ -11,7 +11,7 @@ const D = sanitizePromptDefaults(PROMPT_DEFAULTS)
 const LOOK = { hair: '黑色短髮', body: { bust_size: '中' } }
 
 describe('W9：narrate 的預設資料', () => {
-  it('lore 開著、全文；scene.cache 開著；人那一類的配方帶 pc 的 look（一筆都沒被消毒丟掉）', () => {
+  it('lore 開著、全文；scene.cache 開著；人那一類的配方帶 pc 的 look 與 wear（0ei 加 wear；一筆都沒被消毒丟掉）', () => {
     const t = D.tasks.narrate!
     expect(t.lore).toEqual({ on: true, form: 'full' })
     expect(t.scene).toEqual({ cache: true })
@@ -19,7 +19,7 @@ describe('W9：narrate 的預設資料', () => {
     expect(sanitizeRecipe(raw)).toHaveLength(raw.length)
     const person = t.recipe!.find((r) => r.kind === 'person_desc')!
     expect(person).toBeDefined()
-    expect(fieldsOf(person, undefined)?.pc).toEqual(['look'])
+    expect(fieldsOf(person, undefined)?.pc).toEqual(['look', 'wear', 'hold'])  // 0hm 加 hold（隨身武器）
   })
 
   it('照內建的預設資料跑一次自由行動：寫正文的請求在 user 最前面有主角的 <person>（外觀），最後一塊標快取', async () => {

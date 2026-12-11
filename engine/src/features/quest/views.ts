@@ -7,9 +7,10 @@ import type { SheetDef } from '../../core'
 import { compareText, isRecord, markersInLayout, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
-import { blockedFlags } from './exclusive'
+import { blockedFlags, nodeBlocked } from './exclusive'
 import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
+import { facilityHint, npcHint } from './hint'
 import { availability, compiledNode, nodeList } from './nodes'
 import { startBlock } from './start'
 
@@ -30,7 +31,7 @@ export interface QuestPlace {
 
 /** 解出來的位置（日誌的 where、標記的 where）。 */
 export interface QuestWhere {
-  kind: 'block' | 'bridge' | 'net' | 'npc' | 'site' | 'area' | 'district' | 'board' | 'rogue'
+  kind: 'block' | 'bridge' | 'net' | 'npc' | 'site' | 'area' | 'district' | 'board' | 'rogue' | 'home'
   id: string
   name: string
   facility?: string
@@ -38,6 +39,11 @@ export interface QuestWhere {
   floor?: string
   /** site、area、net 的任務點寫了 marker：那一格的標記 id（畫面標在那一格；沒寫標在這一層掃描順序第一個 E） */
   marker?: string
+  /**
+   * 在哪、幾點的提示（0g9；hint.ts）：跟著人走的是那個人的出沒表（「平常：19:00～03:00 在半夢（中城段・北）」），
+   * 街區裡的一間營業時間有限的設施是「營業 19:00～07:00」（有小地圖的店後面接「；沒開的時候進不去，這一步要進店才做得了」）。查不到資料、一直開的沒有這個欄位。畫面接在 name 後面一行小字。
+   */
+  hint?: string
 }
 
 export const nameOf = (k: Kernel, kind: string, id: string): string => {
@@ -46,6 +52,12 @@ export const nameOf = (k: Kernel, kind: string, id: string): string => {
 }
 
 const asRec = (v: unknown): Raw | null => (isRecord(v) ? v : null)
+
+/** 標記蓋在人身上時的 where：{ kind: 'npc', id, name }（name 是人名，不加「跟著」；日誌的 whereOf 才加）；有出沒表多一行 hint（0g9）。 */
+function npcWhere(k: Kernel, npc: string): QuestWhere {
+  const hint = npcHint(k, npc)
+  return { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc), ...(hint ? { hint } : {}) }
+}
 
 /** 固定子網（net_map）與群落（net_site）的內容；都不是就是 null（網內的街區）。 */
 function netEntry(k: Kernel, id: string): { kind: string; e: Raw } | null {
@@ -116,11 +128,17 @@ export function whereOf(k: Kernel, at: unknown): QuestWhere | null {
       const id = pick('block')
       if (!id) return null
       const fac = pick('facility')
-      return { kind: 'block', id, name: nameOf(k, 'block', id), ...(fac ? { facility: fac } : {}) }
+      const hint = fac ? facilityHint(k, id, fac) : undefined
+      return { kind: 'block', id, name: nameOf(k, 'block', id), ...(fac ? { facility: fac } : {}), ...(hint ? { hint } : {}) }
     }
     case 'bridge': { const id = pick('bridge'); return id ? { kind: 'bridge', id, name: nameOf(k, 'block', id) } : null }
     case 'net': { const id = pick('net'); return id ? { kind: 'net', id, name: netName(k, id), ...floorExtras(k, 'net', id, at) } : null }
-    case 'npc': { const id = pick('npc'); return id ? { kind: 'npc', id, name: `跟著 ${nameOf(k, 'npc', id)}` } : null }
+    case 'npc': {
+      const id = pick('npc')
+      if (!id) return null
+      const hint = npcHint(k, id)
+      return { kind: 'npc', id, name: `跟著 ${nameOf(k, 'npc', id)}`, ...(hint ? { hint } : {}) }
+    }
     case 'site': { const id = pick('site'); return id ? { kind: 'site', id, name: nameOf(k, 'site', id), ...floorExtras(k, 'site', id, at) } : null }
     case 'area': { const id = pick('area'); return id ? { kind: 'area', id, name: nameOf(k, 'area', id), ...floorExtras(k, 'area', id, at) } : null }
     default: return null
@@ -135,8 +153,21 @@ export interface OpenNodeView {
   where: QuestWhere | null
   /** 還要帶的隊友（已經在隊裡的不列）；沒有寫 allies 或都在隊裡就沒有這個欄位 */
   allies?: Array<{ id: string; name: string }>
+  /**
+   * 開著、但現在還做不了（requires 暫時不成立：不在家、時間、親密度……）時，還缺什麼（引擎的說明句，一條一句接起來；0i2）。
+   * 只列非旗標的條件（旗標是前面的任務點，沒做完這一點不會開著）；沒有說明句的條件不列；做得了的點沒有這個欄位。
+   */
+  waiting?: string
   /** 期限（有 deadline、計時開始了才有）：days 是 remaining_days（到期前 urgent_days 天起 urgent），city_event 是大事的名字 */
   deadline?: DeadlineView
+}
+/** 下一步（0hw，0ga P5）：進行中、手上沒有開著的任務點時，還沒開的那一點只差時間、親密度這類條件（前面的任務點都做完了）；why 是引擎的說明句。 */
+export interface NextNodeView {
+  node: string
+  title: string
+  why: string
+  /** 這一點寫在哪（有 at）；缺的是「在自己的住處」而沒寫在哪的是回家（0ih：下一步也要有「回家」可以帶路）；都沒有就沒這個欄位 */
+  where?: QuestWhere
 }
 /** 錯過的任務點（只標「已錯過」，不給內容）。 */
 export interface MissedNodeView { node: string; title: string; why: string }
@@ -162,6 +193,8 @@ export interface QuestLogEntry {
   why?: string
   /** 開著的任務點（只有 active 給） */
   open: OpenNodeView[]
+  /** 手上沒有開著的任務點時：接下來可能開的（最多 2 點）；有開著的、或沒有可寫的就沒有這個欄位（只有 active 給） */
+  next?: NextNodeView[]
   /** 做完的任務點（active 與 done 給；closed 只標已錯過，不給內容） */
   done: DoneNodeView[]
   /** 錯過的任務點（active 與 done 給；日誌標「已錯過」） */
@@ -174,6 +207,46 @@ const WHY: Record<ClosedWhy, string> = { missed: '已錯過', expired: '期限�
 
 const titleOf = (e: QuestEntry): string => (typeof e.title === 'string' && e.title.trim() ? e.title : e.id)
 const nodeOf = (e: QuestEntry, id: string): Raw | undefined => (Array.isArray(e.nodes) ? e.nodes.find((n) => isRecord(n) && n.id === id) : undefined)
+
+/** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。 */
+const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => c.kind === 'flag' || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
+
+/** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
+function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
+  const out: NextNodeView[] = []
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  for (const n of nodeList(e)) {
+    const c = compiledNode(k, n)
+    if (a.nodes[c.id] !== undefined || nodeBlocked(e, c, state, blocked)) continue
+    const failing = c.requires.filter((x) => !k.conditions.test(x, ctx))
+    if (failing.length === 0 || failing.some((x) => needsFlag(x as { kind?: unknown; of?: unknown }))) continue
+    const why = failing.map((x) => k.conditions.explain(x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+    if (why.length === 0) continue
+    const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
+    const where = whereOf(k, n.at) ?? (homeFail ? HOME_WHERE : null)
+    out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join(''), ...(where ? { where } : {}) })
+    if (out.length >= 2) break
+  }
+  return out
+}
+
+/** 回家的下一步：沒寫在哪的任務點缺的是「在自己的住處」時，日誌的 where（id 'main' 是家；畫面帶路用引擎的 routeToHome）。 */
+export const HOME_WHERE: QuestWhere = { kind: 'home', id: 'main', name: '回家' }
+
+/** 這個條件現在不成立的部分裡，有沒有「在自己的住處」（at_home；all 往裡面找）。 */
+function homeFailing(k: Kernel, c: { kind?: unknown; of?: unknown }, ctx: Parameters<Kernel['conditions']['test']>[1]): boolean {
+  if (k.conditions.test(c as never, ctx)) return false
+  if (c.kind === 'at_home') return true
+  return c.kind === 'all' && Array.isArray(c.of) && c.of.some((x) => isRecord(x) && homeFailing(k, x, ctx))
+}
+
+/** 開著的任務點現在做不了時，缺什麼：非旗標的條件的說明句（接起來）；缺「在家」記 home。都沒有說明句的給 null why。 */
+function waitingOf(k: Kernel, state: GameState, requires: readonly unknown[]): { why: string | null; home: boolean } {
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  const failing = requires.filter((x) => isRecord(x) && !k.conditions.test(x as never, ctx))
+  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => k.conditions.explain(x as never, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+  return { why: why.length > 0 ? why.join('；') : null, home: failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx)) }
+}
 
 function alliesLeft(k: Kernel, state: GameState, raw: unknown): Array<{ id: string; name: string }> {
   if (!Array.isArray(raw)) return []
@@ -231,9 +304,13 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         const c = compiledNode(k, n)
         const allies = alliesLeft(k, state, n.allies)
         const dl = c.deadline ? deadlineView(k, state, a, nid, c.deadline) : null
-        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where: whereOf(k, n.at), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
+        // 還做不了的點：缺什麼（waiting）；缺的是「在自己的住處」而這一點沒寫在哪的，下一步就是回家（where 是 home，畫面照它帶路；0i2）
+        const wait = av.open ? null : waitingOf(k, state, c.requires)
+        const where = whereOf(k, n.at) ?? (wait?.home ? HOME_WHERE : null)
+        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where, ...(wait?.why ? { waiting: wait.why } : {}), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
       }
-      put(e, { ...base(e), status: 'active', since: a.since, day: null, open, done: doneNodes(e), missed: missedNodes(e, a.nodes) })
+      const next = open.length === 0 ? nextNodes(k, state, e, a, blocked) : []
+      put(e, { ...base(e), status: 'active', since: a.since, day: null, open, ...(next.length > 0 ? { next } : {}), done: doneNodes(e), missed: missedNodes(e, a.nodes) })
       continue
     }
     const d = Object.prototype.hasOwnProperty.call(store.done, id) ? store.done[id] : undefined
@@ -437,7 +514,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
-          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
+          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
         }
         break
       }
@@ -473,7 +550,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
       if (at?.where === 'npc') {
         const npc = typeof at.npc === 'string' ? at.npc : ''
         const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
-        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
+        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
       } else {
         const w = whereOf(k, at)
         if (w && (w.kind !== 'net' || isNetPlace(k, w.id)) && placeIs(k, place, w, at)) where = w

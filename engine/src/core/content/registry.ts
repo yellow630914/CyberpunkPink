@@ -6,6 +6,7 @@
 import { MIN_AGE, underageAt } from '../util/age'
 import { isId, isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
+import { UNREG_STACK_ID, UNREG_STACK_NAME } from './product'
 import type { ContentProblem } from './problems'
 
 export interface ContentEntry {
@@ -175,7 +176,8 @@ export class ContentRegistry {
       const name = store.get(id)?.[NAME_FIELD]
       if (isText(name)) return name
     }
-    return id
+    // 未登錄零件那一疊（內嵌零件住在狀態裡，內容裡沒有這個 id）：寫中文，不露 id（0hw、0fd K11）
+    return id === UNREG_STACK_ID ? UNREG_STACK_NAME : id
   }
 
   /**

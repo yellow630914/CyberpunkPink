@@ -458,7 +458,7 @@ describe('浮空計程車', () => {
   it('沒去過的站被擋；去過之後叫得到', () => {
     const g = mk()
     stand(g, 'b_a')
-    expect(taxiBlock(g.k, g.state, X)).toBe('你還沒去過X站，浮空計程車只載你去去過的站。')
+    expect(taxiBlock(g.k, g.state, X)).toBe('你還沒在X站搭過車或下過車（只在站上走過不算）；浮空計程車只載你去這樣到過的站。')
     expect(() => taxi(g.k, g.state, X)).toThrow(ActionBlocked)
     expect(taxiBlock(g.k, g.state, 'nowhere:F1')).toMatch(/沒有/)
     // 下車過就算去過
@@ -468,7 +468,7 @@ describe('浮空計程車', () => {
     one(g, alight(g.k, g.state))
     expect(taxiBlock(g.k, g.state, stationKey('b_a', 'F1'))).toBeNull() // 上車的那一站
     expect(taxiBlock(g.k, g.state, stationKey('b_c', 'F1'))).toBe('你已經在C站了。')
-    expect(taxiBlock(g.k, g.state, X)).toMatch(/還沒去過X站/) // 路過沒停的不算
+    expect(taxiBlock(g.k, g.state, X)).toMatch(/還沒在X站搭過車/) // 路過沒停的不算
   })
 
   it('transit_rule.anywhere 放寬：沒去過的站也叫得到', () => {
@@ -705,7 +705,7 @@ describe('對外：transitView', () => {
     const t = transitView(g.k, g.state).taxi
     expect(t.minutes).toBe(10)
     expect(t.destinations.map((d) => [d.key, d.visited, d.reason])).toEqual([
-      ['b_a:F1', false, '你已經在A站了。'], ['b_b:F1', false, '你還沒去過B站，浮空計程車只載你去去過的站。'], ['b_c:F1', false, expect.any(String)],
+      ['b_a:F1', false, '你已經在A站了。'], ['b_b:F1', false, '你還沒在B站搭過車或下過車（只在站上走過不算）；浮空計程車只載你去這樣到過的站。'], ['b_c:F1', false, expect.any(String)],
       ['b_d:F1', false, expect.any(String)], ['b_x:F1', false, expect.any(String)],
     ])
     expect(t.destinations.find((d) => d.key === 'b_x:F1')).toMatchObject({ km: 6, fare: 74, district: 'd_crown', districtName: '冠冕區', blockName: 'X' })

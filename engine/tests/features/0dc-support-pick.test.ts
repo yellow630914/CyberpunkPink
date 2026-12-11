@@ -174,7 +174,7 @@ describe('含支援型的遭遇在真的戰鬥裡打得完', () => {
         .map((ref) => ({ ...ref, id: pickEnemy(g.k, g.state, ref as never, ref.seed) }))
     }
     expect(foes.some((f) => f.id === 'en_kd_paparazzi')).toBe(true)
-    g.startBattle({ allies: [{ from: 'actor', id: 'pc' }], foes: foes.map(({ id: _id, ...ref }) => ref) })
+    g.startBattle({ allies: [{ from: 'actor', id: 'pc' }], foes: foes.map(({ id: _id, ...ref }) => ref) as never })
     const units = Object.values((g.state as unknown as { battle: { units: Record<string, { side: string; weapons?: unknown[]; name: string }> } }).battle.units)
     expect(units.filter((u) => u.side === 'foe' && (u.weapons ?? []).length === 0).length).toBeGreaterThan(0)
     const r = playOut(g)

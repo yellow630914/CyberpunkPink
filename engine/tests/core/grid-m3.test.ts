@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Change, Feature, Game, SheetDef, SpecialMapEntry } from '../../src'
 import { CELL_TRAITS, DEFAULT_LEGEND, MIGRATIONS, NET_LEGEND, NET_MAP_KINDS, SAVE_VERSION, Sheet, blankState, createKernel, createStateKernel, instanceDef, isNetMapKind, markersInLayout, openMap, packSave, sheetProblems, sightOf, specialMapProblems, unpackSave } from '../../src'
-import { makeCommissionGame, makeGame, stateHash, walkTo } from '../../src/testkit'
+import { makeCommissionGame, makeGame, starCell, stateHash, walkTo } from '../../src/testkit'
+import { contactAct as exploreContactAct, contactView as exploreContactView } from '../../src/features/explore'
 import { chooseBranch, chooseFace, readRun } from '../../src/features/commission'
 
 // ---- 測試用的網內地圖 ----
@@ -332,11 +333,14 @@ describe('處理完的節點改成地板、走過就斷的鏈路改成牆（map.
   // 有繞路：從入口到 (5,1)，穿過 net_foe 4 步，繞一圈 8 步
   const RING = ['#######', '#E.f..#', '#.###.#', '#.....#', '#######']
 
-  it('net_foe 擋在唯一的路上：走不到；改成 floor 之後走得過去', () => {
+  it('net_foe 擋在唯一的路上：點後面走到它旁邊停下（blocked）；改成 floor 之後走得過去', () => {
     const { game } = makeGame()
     openGen(game, netMap('gen_one', CORRIDOR))
-    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
-    expect(game.gridMove('east').status).toBe('applied')
+    // 現實與內海同一套（dev/adr/0111 第一節）：走到擋路的節點前一格停下，回傳那一格與原因
+    const r = game.gridMove([5, 1])
+    expect(r).toMatchObject({ status: 'applied', blocked: { at: [3, 1], reason: '有東西守在這個節點上。' } })
+    expect(r.reports[0]!.outcome.summary).toBe('走了 1 格。有東西守在這個節點上。')
+    expect(game.state.maps.at).toMatchObject({ x: 2, y: 1 })
     expect(game.gridMove('east')).toMatchObject({ status: 'refused', reason: '有東西守在這個節點上。' })
     patchCell(game, '3,1', 'floor')
     expect(game.gridView()!.moves.east).toBeNull()
@@ -376,7 +380,7 @@ describe('處理完的節點改成地板、走過就斷的鏈路改成牆（map.
     patchCell(game, '3,1', 'wall')
     expect(game.gridView()!.moves.east).toBe('那邊走不過去。')
     expect(game.gridMove('east')).toMatchObject({ status: 'refused', reason: '那邊走不過去。' })
-    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '那裡被牆隔開了，走不到。' })
   })
 
   it('上鎖的門沒有人註冊放行規則時，原因照舊是「門鎖著。」（沒寫 lockedReason 的種類）', () => {
@@ -400,7 +404,8 @@ describe('單向的鏈路：放行規則看從哪一邊來（net_valve）', () =
     expect(game.gridMove('west').status).toBe('applied') // (4,1)
     expect(game.gridView()!.moves.west).toBe('這條鏈路只能從西邊過。')
     expect(game.gridMove('west')).toMatchObject({ status: 'refused', reason: '這條鏈路只能從西邊過。' })
-    expect(game.gridMove([1, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    // 點後面：第一步就被單向的那一格擋下，原因照放行規則（dev/adr/0111 第一節）
+    expect(game.gridMove([1, 1])).toMatchObject({ status: 'refused', reason: '這條鏈路只能從西邊過。' })
   })
 
   it('沒有人註冊放行規則：兩邊都過不去，原因是預設的句子', () => {
@@ -408,17 +413,18 @@ describe('單向的鏈路：放行規則看從哪一邊來（net_valve）', () =
     openGen(game, netMap('gen_one', ['#######', '#E.v..#', '#######']))
     game.gridMove('east')
     expect(game.gridMove('east')).toMatchObject({ status: 'refused', reason: '這條鏈路是單向的，從這一邊過不去。' })
-    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
+    expect(game.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '這條鏈路是單向的，從這一邊過不去。' })
   })
 
   // 入口在西邊，要去的格子在單向鏈路的西邊，但路得繞一圈、從東邊走進鏈路：尋路要用「從哪一格走進來」問放行規則，不是用起點
   const U = ['#######', '#E...##', '####.##', '#.v..##', '#######']
 
-  it('尋路每一格都用它的前一格問：從東邊走進鏈路的路徑被擋（就算起點在西邊）', () => {
+  it('尋路每一格都用它的前一格問：從東邊走進鏈路的路徑被擋（就算起點在西邊）；走到鏈路東邊那一格停下', () => {
     const { game } = makeGame({ features: [fromWest] })
     openGen(game, netMap('gen_one', U))
-    expect(game.gridMove([1, 3])).toMatchObject({ status: 'refused', reason: '走不到那裡。' })
-    expect(game.state.maps.at).toMatchObject({ x: 1, y: 1 })
+    // 放行的路沒有；門都打得開的路從東邊走進鏈路：停在 (3,3)，原因照放行規則（dev/adr/0111 第一節）
+    expect(game.gridMove([1, 3])).toMatchObject({ status: 'applied', blocked: { at: [2, 3], reason: '這條鏈路只能從西邊過。' } })
+    expect(game.state.maps.at).toMatchObject({ x: 3, y: 3 })
   })
 
   it('只能從東邊過的規則：同一張圖，這條路就通了（繞一圈、8 步）', () => {
@@ -635,8 +641,13 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
     expect(readRun(game.state)).toMatchObject({ stage: 1, step: 'play' })
     expect(game.gridView()).toMatchObject({ map: 'm2', sheet: 'room', at: [4, 0] })
     expect(game.state.maps.instances.m2).toMatchObject({ def: 'tw_room', owner: 'cm_fx_tw_broker__3__0' })
-    // 潛行的分支：走到保全崗那一格，這個階段做完（沒有戰鬥），城裡過了兩個小時
-    const reports = walkTo(game, 'G1')
+    // 潛行的分支：不打、繞過守衛、走到 ★，這個階段做完（沒有戰鬥），城裡過了兩個小時。
+    // 0ew-2 起走到守衛旁邊先跳遭遇卡（「要先動手嗎」：先動手、繞過去），不再一走到崗位上就算做完；0ew-3 起一段的完成是站上 ★（舊檔沒有 ★ 欄，照目標預設 fight 算）
+    expect(walkTo(game, 'G1').map((r) => r.action)).toEqual(['grid.move'])
+    expect(exploreContactView(game.k, game.state)?.choices.map((c) => c.id)).toContain('pass')
+    expect(game.commit(exploreContactAct(game.k, game.state, 'pass')).map((r) => r.action)).toEqual(['grid.contact'])
+    expect(readRun(game.state)).toMatchObject({ stage: 1, step: 'play' })
+    const reports = walkTo(game, starCell(game)!)
     expect(reports.map((r) => r.action)).toEqual(['grid.move', 'commission.milestone'])
     expect(readRun(game.state)).toMatchObject({ stage: 2, step: 'face' })
     expect(game.state.maps.at).toBeNull() // 階段做完，這一份地圖收掉

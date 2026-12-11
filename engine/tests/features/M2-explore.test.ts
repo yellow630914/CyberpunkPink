@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, ReportDraft, SpecialMapEntry } from '../../src'
 import { ActionBlocked, effectCtx, meterOf } from '../../src'
-import { arrive, exploreFeature, unlock } from '../../src/features/explore'
+import { arrive, contactAct as exploreContactAct, exploreFeature, unlock } from '../../src/features/explore'
 import { TEST_COMBAT, enemyUnit, makeGame, playOut, testWeapon } from '../../src/testkit'
 
 type Pt = [number, number]
@@ -69,6 +69,9 @@ const setAlert = (g: G, set: number) => commit(g, [{ op: 'meter', kind: 'alert',
 const useHere = (g: G, id: string): ReportDraft => exploreFeature.useHere(g.k, g.state, id)
 const tags = (d: ReportDraft) => d.timeline.map((b) => b.tag)
 const at = (g: G): Pt => [g.state.maps.at!.x, g.state.maps.at!.y]
+/** 遭遇卡選一個（0ew-2：被看到、走到旁邊都先跳卡，選了開戰才開打）；回傳提交的報告。 */
+const choose = (g: G, choice: string) => g.commit(exploreContactAct(g.k, g.state, choice))
+const contactOf = (g: G) => extOf(g).contact as Record<string, unknown> | undefined
 
 /** 第一個讓 want 成立的種子（種子不同，同一件事的骰面不同）。 */
 function seedWhere(opts: Opts, want: (g: G) => boolean): number {
@@ -109,45 +112,56 @@ describe('監視器（SITES 12.5 節）', () => {
   })
 })
 
-describe('被看到（SITES 12.5 節）', () => {
-  it('走進保全看得到的格子就開打：origin.ext.pre.spotted 是 true；不是走到保全站的那一格也算（站著的保全崗記自己的位置）', () => {
+describe('被看到（SITES 12.5 節；0ew-2：先跳遭遇卡，選了開戰才打）', () => {
+  it('走進守衛看得到的格子：停下、跳「被發現了」，這一步沒有戰鬥；選開戰才開打：origin.ext.pre.spotted 是 true（舊寫法的守衛：鍵是 G 的 id，讀成一組一個成員）', () => {
     const { game } = setup({ ext: { controlled: QUIET, guards: { G1: { foes: [foe()], faction: 'hizakura' } } } })
     const r = game.gridMove([6, 3]) // 從接待區進開放座位：(6,4) 在接待區看不到、(6,3) 一進 b 區就看得到 G1(5,2)
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(game.battle).toBeNull()
     expect(at(game)).toEqual([6, 3])
+    expect(contactOf(game)).toMatchObject({ group: 'G1', by: 'G1', how: 'seen', at: [5, 2] })
+    expect(choose(game, 'engage').map((x) => x.action)).toEqual(['grid.contact', 'battle.start'])
     const o = game.battle!.origin
     expect(o).toMatchObject({ escapable: true, place: '主管室門口', faction: 'hizakura' })
-    expect(o.ext).toMatchObject({ map: 'm1', sheet: 'office', guard: 'G1', at: [5, 2], pre: { spotted: true } })
+    expect(o.ext).toMatchObject({ map: 'm1', sheet: 'office', guard: 'G1', group: 'G1', members: ['G1'], at: [5, 2], pre: { spotted: true } })
     expect(o.ext).not.toHaveProperty('patrol')
   })
 
-  it('潛行：不開打、警戒 +5；同一個保全只算一次（再走一格、走到它那一格都不重複加）', () => {
+  it('潛行：不開打、警戒 +5；同一個保全只算一次；走到他旁邊跳「要先動手嗎」，繞過去之後他那一格走不進去', () => {
     const { game } = setup({ ext: { stealth: true, controlled: QUIET, guards: { G1: { foes: [foe()] } } } })
     const r = game.gridMove([6, 3])
     expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
     expect(game.battle).toBeNull()
     expect(alertOf(game)).toBe(5)
     expect(extOf(game).seen_by).toEqual(['G1'])
-    game.gridMove('north')
+    game.gridMove('north') // (6,2)：G1 在左邊，相鄰
+    expect(contactOf(game)).toMatchObject({ how: 'ask', by: 'G1' })
     expect(alertOf(game)).toBe(5)
-    game.gridMove('west') // 走進 G1 那一格：潛行不開打，也不重複加
-    expect(at(game)).toEqual([5, 2])
+    choose(game, 'pass')
+    expect(game.gridMove('west')).toMatchObject({ status: 'refused', reason: expect.stringContaining('擋在那裡') })
+    expect(at(game)).toEqual([6, 2])
     expect(game.battle).toBeNull()
     expect(alertOf(game)).toBe(5)
   })
 
-  it('一步結束時保全看得到你就算（照字面）：一開始就在視線裡的，第一步就開打', () => {
-    const { game } = setup({ at: 'E1', ext: { controlled: QUIET, guards: { G1: { foes: [foe()] } } } }) // 入口 (5,0) 和 G1 (5,2) 同在開放座位
-    expect(game.gridMove('south').reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+  it('一步結束時保全看得到你就算（照字面）：一開始就在視線裡的，第一步就跳卡', () => {
+    const { game } = setup({ at: 'E1', ext: { controlled: QUIET, guards: { G1: { foes: [foe()] } } } }) // 入口 (5,0) 和 G1 (5,2) 同在開放座位，差 2 格
+    expect(game.gridMove('south').reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(contactOf(game)).toMatchObject({ how: 'seen', by: 'G1' })
+    expect(game.battle).toBeNull()
   })
 
-  it('剛進圖也算一步：arrive 回傳的報告帶 launch 開他的遭遇；潛行時是警戒 +5，只算一次', () => {
+  it('剛進圖也算一步：arrive 回傳的報告寫遭遇卡（不直接開打）；潛行時是警戒 +5，只算一次', () => {
     const open = setup({ at: 'E1', ext: { controlled: QUIET, guards: { G1: { foes: [foe()] } } } })
     const draft = arrive(open.game.k, open.game.state)!
     expect(draft.action).toBe('grid.arrive')
-    expect(draft.launch).toHaveLength(1)
+    expect(draft.launch).toBeUndefined()
     const reports = open.game.commit(draft)
-    expect(reports.map((x) => x.action)).toEqual(['grid.arrive', 'battle.start'])
+    expect(reports.map((x) => x.action)).toEqual(['grid.arrive'])
+    expect(open.game.battle).toBeNull()
+    expect(contactOf(open.game)).toMatchObject({ how: 'seen', by: 'G1' })
+    expect(arrive(open.game.k, open.game.state)).toBeNull() // 卡還在，不再問
+    choose(open.game, 'engage')
     expect(open.game.battle!.origin.ext).toMatchObject({ guard: 'G1', pre: { spotted: true } })
 
     const sneak = setup({ at: 'E1', ext: { stealth: true, controlled: QUIET, guards: { G1: { foes: [foe()] } } } })
@@ -163,33 +177,34 @@ describe('被看到（SITES 12.5 節）', () => {
     expect(arrive(makeGame({ features: [exploreFeature] }).game.k, makeGame({ features: [exploreFeature] }).game.state)).toBeNull() // 不在地圖上
   })
 
-  it('沒有放人的保全崗不會看到你', () => {
+  it('沒放人的保全崗不會看到你', () => {
     const { game } = setup({ ext: { controlled: QUIET } })
     game.gridMove([6, 3])
     expect(game.battle).toBeNull()
+    expect(contactOf(game)).toBeUndefined()
   })
 
-  it('開打之後脫離：保全不會因為你還在視線裡再開一次，走到他那一格才再開', async () => {
+  it('開打之後脫離：保全不會因為你還在視線裡再跳「被發現了」；走到他旁邊才再問，選開戰才再打', async () => {
     const { game } = setup({ ext: { controlled: QUIET, guards: { G1: { foes: [foe()] } } } })
     game.gridMove([6, 3])
+    choose(game, 'engage')
     playOut(game)
     game.state.battle!.result = { outcome: 'fled', text: 'x' }
     await game.finishBattle()
-    expect(game.gridMove('north').reports.map((x) => x.action)).toEqual(['grid.move'])
-    expect(game.gridMove('west').reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(extOf(game).contact).toBeUndefined()
+    expect(game.gridMove('north').reports.map((x) => x.action)).toEqual(['grid.move']) // (6,2)：他旁邊，他已經看過你了：照「摸到旁邊」
+    expect(contactOf(game)).toMatchObject({ how: 'near', by: 'G1' })
+    expect(choose(game, 'engage').map((x) => x.action)).toEqual(['grid.contact', 'battle.start'])
   })
 })
 
 describe('門鎖（SITES 12.5 節）', () => {
-  it('沒鑰匙走不過去、有原因（兩種辦法）；拿了 K 之後走得過去，那一格之後是開的門', () => {
+  it('沒鑰匙走不過去、有原因（「<門>鎖著。」）；拿了 K 之後走得過去，那一格之後是開的門', () => {
     const { game } = setup()
     stand(game, 5, 6)
     const blocked = game.gridMove('west')
     expect(blocked.status).toBe('refused')
-    expect(blocked.reason).toMatch(/憑證/)
-    expect(blocked.reason).toMatch(/接管/)
-    expect(blocked.reason).toMatch(/撬鎖/)
-    expect(blocked.reason).toMatch(/破門/)
+    expect(blocked.reason).toMatch(/鎖著。$/) // 0ew-2：原因只寫「<門>鎖著。」，開法在 doorView
     expect(game.gridView()!.moves.west).toBe(blocked.reason)
     expect(game.gridMove([3, 6]).status).toBe('refused')
     stand(game, 7, 7)
@@ -328,24 +343,28 @@ describe('巡邏（SITES 12.5 節）', () => {
     expect(moversOf(game)).toEqual({})
   })
 
-  it('被看到照保全現在的位置算：巡邏走進你的視線就開打；用他現在所在區塊的遭遇點；在他站的那一格開打的是他', () => {
+  it('被看到照保全現在的位置算：巡邏走進你的視線就跳卡，選開戰才打；用他現在所在區塊的遭遇點；觸發的是他', () => {
     const { game } = setup({ at: 'E1', ext: { controlled: QUIET, guards: { G2: { foes: [foe()] } } } })
     expect(game.gridMove('south').reports.map((x) => x.action)).toEqual(['grid.move']) // (5,1)；保全走到 (6,4)，在接待區
     const r = game.gridMove('south') // (5,2)；保全走到 (6,3)，進了開放座位：看得到你了
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(contactOf(game)).toMatchObject({ how: 'seen', by: 'G2', at: [6, 3] })
+    choose(game, 'engage')
     const b = game.battle!
     expect(b.origin.ext).toMatchObject({ guard: 'G2', at: [6, 3], patrol: true, pre: { spotted: true }, spot: '!1' })
     expect(b.cover.foe.map((c) => c.level)).toEqual([1, 1, 2, 2]) // 開放座位的遭遇點 !1：密
     expect(moversOf(game).G2!.at).toEqual([6, 3])
   })
 
-  it('保全走到你這一格也開打；打贏之後巡邏的保全拿掉，不再走、不再看到你', async () => {
+  it('保全走到你這一格也跳卡；打贏之後巡邏的保全拿掉，不再走、不再看到你', async () => {
     const { game } = setup({ ext: { controlled: QUIET, guards: { G2: { foes: [foe()] } } } })
     // 人站在 (6,4)；保全已經走到 (6,2)、正要往回走（下一個目標是接待區的原位）。人往北走到 (6,3)，保全先動一步也走到 (6,3)
     stand(game, 6, 4)
     commit(game, [{ op: 'map.sheet', map: 'm1', sheet: 'office', movers: { G2: { at: [6, 2], leg: 2 } } }])
     const r = game.gridMove('north')
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(contactOf(game)).toMatchObject({ by: 'G2', at: [6, 3] })
+    choose(game, 'engage')
     expect(game.battle!.origin.ext).toMatchObject({ guard: 'G2', at: [6, 3], patrol: true })
     expect(playOut(game).outcome).toBe('win')
     await game.finishBattle()
@@ -362,7 +381,7 @@ describe('標記的用途（SITES 12.1 節；COMMISSION_MAPS 1.5 節）', () => 
   const ext = { dc_base: 1 }
   const seed = seedWhere({ ext }, (g) => { stand(g, 5, 7); const a = result((x) => useHere(x, 'seize'))(g); stand(g, 3, 5); return a === 'done' && result((x) => useHere(x, 'open'))(g) === 'done' })
   const CASES: Array<{ mark: string; id: string; name: string; where: Pt; key: string }> = [
-    { mark: 'T', id: 'take', name: '拿取／動手', where: [3, 1], key: '3,1' },
+    { mark: 'T', id: 'take', name: '拿取', where: [3, 1], key: '3,1' },
     { mark: 'D', id: 'plug', name: '插上資料埠', where: [1, 3], key: '1,3' },
     { mark: 'K', id: 'key', name: '拿走憑證', where: [7, 7], key: '7,7' },
     { mark: 'C', id: 'seize', name: '接管控制區', where: [2, 3], key: '2,3' },
@@ -437,18 +456,19 @@ describe('標記的用途（SITES 12.1 節；COMMISSION_MAPS 1.5 節）', () => 
 describe('開戰（SITES 12.5 節「用哪個遭遇點」；COMMISSIONS 2.3 節）', () => {
   const guards = (n = 1) => ({ G1: { foes: Array.from({ length: n }, foe) } })
   const foeCount = (g: G) => Object.values(g.battle!.units).filter((u) => u.side === 'foe').length
-  const walkIn = (g: G) => g.gridMove([6, 3])
+  /** 走進 G1 的視線、選開戰；回傳走路與選擇兩步的報告。 */
+  const walkIn = (g: G) => [...g.gridMove([6, 3]).reports, ...choose(g, 'engage')]
 
   it('ext.origin 的鍵原樣併進開戰設定的 origin.ext（pre 與我們的 spotted 合併；這個功能自己的鍵不被蓋掉）；ext.edge 原樣放進去', () => {
     const { game } = setup({ ext: { controlled: QUIET, guards: guards(), edge: 'foe', origin: { by: 'commission', commission: 'cm_1', stage: 2, face: 'meat', pre: { disguise: true }, guard: '被蓋掉', defeat_event: 'de_custom' } } })
     const r = walkIn(game)
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(r.map((x) => x.action)).toEqual(['grid.move', 'grid.contact', 'battle.start'])
     expect(game.battle!.origin.ext).toMatchObject({ by: 'commission', commission: 'cm_1', stage: 2, face: 'meat', defeat_event: 'de_custom', pre: { disguise: true, spotted: true }, guard: 'G1', map: 'm1' })
     // edge: 'foe'：敵方每個人先攻擲兩次取高（開戰那一份報告裡一人一拍）
-    const edges = r.reports[1]!.timeline.filter((b) => (b.data as { edge?: string } | undefined)?.edge)
+    const edges = r[2]!.timeline.filter((b) => (b.data as { edge?: string } | undefined)?.edge)
     expect(edges.map((b) => (b.data as { edge: string }).edge)).toEqual(['foe'])
     const plain = setup({ ext: { controlled: QUIET, guards: guards() } })
-    expect(walkIn(plain.game).reports[1]!.timeline.filter((b) => (b.data as { edge?: string } | undefined)?.edge)).toEqual([])
+    expect(walkIn(plain.game)[2]!.timeline.filter((b) => (b.data as { edge?: string } | undefined)?.edge)).toEqual([])
   })
 
   it('警戒 60：這一場的後方多了 reinforce 的人；下一場不再加；59 不加', async () => {
@@ -468,11 +488,12 @@ describe('開戰（SITES 12.5 節「用哪個遭遇點」；COMMISSIONS 2.3 節�
     expect(foeCount(game)).toBe(6)
     expect(game.battle!.reserve.foe).toHaveLength(2) // 場上四格滿了，增援在後方
     expect(extOf(game).reinforced).toBe(true)
-    // 脫離之後再走進同一個保全：保全還在，增援已經用過，不再加
+    // 脫離之後再碰上同一個保全（走到他旁邊、選開戰）：保全還在，增援已經用過，不再加
     playOut(game)
     game.state.battle!.result = { outcome: 'fled', text: 'x' }
     await game.finishBattle()
-    expect(game.gridMove([5, 2]).reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(game.gridMove('north').reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(choose(game, 'engage').map((x) => x.action)).toEqual(['grid.contact', 'battle.start'])
     expect(foeCount(game)).toBe(4)
     expect(game.battle!.reserve.foe).toHaveLength(0)
   })
@@ -482,6 +503,8 @@ describe('開戰（SITES 12.5 節「用哪個遭遇點」；COMMISSIONS 2.3 節�
     const t = setup({ ext: { guards: { G2: { foes: [foe()] } }, reinforce: [foe()] } })
     setAlert(t.game, 58)
     t.game.gridMove([5, 5])
+    expect(contactOf(t.game)).toMatchObject({ by: 'G2' })
+    choose(t.game, 'engage')
     expect(t.game.battle).not.toBeNull()
     expect(foeCount(t.game)).toBe(2)
   })
@@ -504,6 +527,7 @@ describe('開戰（SITES 12.5 節「用哪個遭遇點」；COMMISSIONS 2.3 節�
     await game.finishBattle()
     expect(cellsOf(game)['5,2']).toEqual({ used: true })
     expect(game.gridMove('north').reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(contactOf(game)).toBeUndefined()
     expect(game.gridMove('west').reports.map((x) => x.action)).toEqual(['grid.move'])
   })
 })

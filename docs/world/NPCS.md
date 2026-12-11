@@ -601,7 +601,7 @@
 
 **外觀**：久我玲身高一百五十七公分，身材纖細，脖子長，肩線平整。她站著的時候腳跟併攏，雙手把文件夾抱在腹部前面，別人說話時她會微微前傾；這些都是她自己照著緋櫻的社員手冊練出來的，沒有人教過她。她有一張小巧的臉，額頭飽滿，一雙茶色的眼睛輪廓偏圓，左眼下方有一顆痣，位置和久我課長臉上的那一顆相同。她的頭髮是赤茶色的直髮，長度到肩胛骨，上半部用一條深紅色的細緞帶紮在腦後，下半部披著，兩側的鬢髮修得一樣長。她的手白而瘦，手指細，指甲塗著公司規定範圍內最淺的粉色，右手中指的第一個關節上有寫字磨出來的小繭。她的胸部大小適中，形狀圓，襯衫穿在她身上剛好合身；她的腰很細，套裝的腰線是她自己拿針線收過的；她的臀部小而圓，窄裙的後面沒有一條皺褶。她的腿細而直，膝蓋並得很緊，小腿包在膚色的褲襪裡。她的腳窄，腳踝細，腳後跟因為每天穿著五公分的跟鞋走上四十分鐘的通勤路而總是貼著膠布。
 
-**穿著**：她只有兩套灰色的套裝，那是她照著正式社員制服的顏色在天井市場訂做的，料子比真品薄。她的胸前掛著派遣人員的工作證，證件的掛繩是黃色的，正式社員用的是紅色。她的手提包裡放著課長的行程表、一支錄音筆和一盒胃藥。
+**穿著**：她只有兩套灰色的套裝，那是她照著正式社員制服的顏色在天井市場訂做的，料子比真品薄。她的胸前掛著派遣人員的工作證，證件的掛繩是黃色的，正式社員用的是紅色。她的手提包裡放著課長的行程表、一支錄影筆和一盒胃藥。
 
 **性格**：玲說話用敬語，咬字清楚，回答問題之前會先停半秒把句子想好。她做事沒有出過錯，課裡的人交代的事她會做到比要求的多一步，然後把功勞寫在別人的名下。她在公司裡稱呼自己的父親「課長」，在蜂巢的家裡提到他的時候也是。她對每個人都客氣，可是每個人說過的話和收過的東西她都記在本子上。有人當著她的面叫她「久我小姐」的時候，她的回答會慢上一拍。屬性：優等生、腹黑。
 
@@ -657,25 +657,25 @@
 
 ### 夥伴的起始裝備（匯入用）
 
-夥伴進名冊的時候，身上要有一把自己的槍：不然她們空手（一顆骰、傷害 1d），打不穿護甲 1 的對手，帶著她們上場的戰鬥會一直打不完（B120）。這一批只給武器；護甲與戰鬥的 `ai` 不另寫（夥伴由玩家操控，自動戰鬥用預設的 AI）。
+夥伴進名冊的時候，身上要有一把自己的槍：不然她們空手（一顆骰、傷害 1d），打不穿護甲 1 的對手，帶著她們上場的戰鬥會一直打不完（B120）。武器之外，**每人再給一套基本衣物**（0g1，暫定；使用者 2026-12-10 裁決：夥伴的裝備畫面不能是「身上沒有穿著什麼」，正文替她寫衣服才有依據）：上身、下身、鞋，有的加襪或帽，照各人「穿著」一段的大意從現有的服裝物品挑最接近的（只是起點，玩家之後自己換）；沒有外套、內衣褲與飾品。護甲與戰鬥的 `ai` 不另寫（夥伴由玩家操控，自動戰鬥用預設的 AI）。
 
 | 夥伴 | `id` | 起始裝備（`kit`） | 理由 |
 |---|---|---|---|
-| 小麥 | `npc_xiaomai` | `wpn_generic_pistol_frame_v1` | 信差，不靠打架吃飯；一把最便宜的通用手槍，防身用 |
-| 喬 | `npc_jo` | `wpn_m2_issue_pistol` | 主職槍手；二級的制式手槍，比別人的好一檔 |
-| 零 | `npc_zero` | `wpn_generic_pistol_frame_v1` | 潛網者，現實裡只防身 |
-| 澄 | `npc_cheng` | `wpn_generic_pistol_frame_v1` | 改造師，現實裡只防身 |
-| 潘妮 | `npc_penny` | `wpn_generic_pistol_frame_v1` | 主播，隨身的防身槍 |
-| 奈奈 | `npc_nana` | `wpn_m1_issue_pistol` | 第三職是槍手；一級的制式手槍 |
-| 琥珀 | `npc_amber` | `wpn_generic_pistol_frame_v1` | 名媛，場面上的防身槍 |
-| 燈 | `npc_akari` | `wpn_generic_pistol_frame_v1` | 偶像，後台防身用 |
-| 真白 | `npc_mashiro` | `wpn_m1_issue_pistol` | 第三職是槍手；一級的制式手槍 |
-| 雷 | `npc_ray` | `wpn_m1_issue_pistol` | 副職槍手；一級的制式手槍 |
-| 柚 | `npc_yuzu` | `wpn_generic_pistol_frame_v1` | 名媛，防身用 |
-| 詩織 | `npc_shiori` | `wpn_generic_pistol_frame_v1` | 主播，防身用 |
+| 小麥 | `npc_xiaomai` | `wpn_generic_pistol_frame_v1`、`wear_alley_hoodie`、`wear_lonestar_denim_shorts`、`wear_alley_canvas_high_tops` | 信差，不靠打架吃飯；一把最便宜的通用手槍，防身用；衣物（暫定，0g1）：連帽上衣、短褲、滑板鞋 |
+| 喬 | `npc_jo` | `wpn_m2_issue_pistol`、`wear_m42_uniform_shirt`、`wear_alley_cargo_pants`、`wear_longhaul_desert_boots` | 主職槍手；二級的制式手槍，比別人的好一檔；衣物（暫定，0g1）：軍裝襯衫、工作褲、軍靴 |
+| 零 | `npc_zero` | `wpn_generic_pistol_frame_v1`、`wear_alley_hoodie`、`wear_lonestar_denim_shorts`、`wear_alley_canvas_high_tops`、`wear_neon_stripe_long_socks` | 潛網者，現實裡只防身；衣物（暫定，0g1）：連帽上衣、短褲、條紋過膝襪 |
+| 澄 | `npc_cheng` | `wpn_generic_pistol_frame_v1`、`wear_angel_white_nurse_scrubs`、`wear_angel_soft_sole_shoes` | 改造師，現實裡只防身；衣物（暫定，0g1）：診所的護理褲裝與護士鞋（上下一套） |
+| 潘妮 | `npc_penny` | `wpn_generic_pistol_frame_v1`、`wear_gray_suit_white_shirt`、`wear_lonestar_denim_shorts`、`wear_twenty_denier_black_tights`、`wear_rivet_boots` | 主播，隨身的防身槍；衣物（暫定，0g1）：襯衫、牛仔短褲、黑褲襪、短靴 |
+| 奈奈 | `npc_nana` | `wpn_m1_issue_pistol`、`wear_dragon_embroidered_cardigan`、`wear_gray_suit_slim_pants`、`wear_champagne_stilettos` | 第三職是槍手；一級的制式手槍；衣物（暫定，0g1）：花色上衣、白長褲、細跟鞋 |
+| 琥珀 | `npc_amber` | `wpn_generic_pistol_frame_v1`、`wear_gray_suit_white_shirt`、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | 名媛，場面上的防身槍；衣物（暫定，0g1）：白襯衫、長裙、平底樂福鞋 |
+| 燈 | `npc_akari` | `wpn_generic_pistol_frame_v1`、`wear_alley_hoodie`、`wear_lonestar_denim_shorts`、`wear_rivet_boots` | 偶像，後台防身用；衣物（暫定，0g1）：寬版上衣、牛仔短褲、馬靴 |
+| 真白 | `npc_mashiro` | `wpn_m1_issue_pistol`、`wear_peachshop_work_coverall`、`wear_steel_toe_work_boots`、`wear_alley_baseball_cap` | 第三職是槍手；一級的制式手槍；衣物（暫定，0g1）：連身工作服（上下一套）、工作靴、鴨舌帽 |
+| 雷 | `npc_ray` | `wpn_m1_issue_pistol`、`wear_gray_suit_white_shirt`、`wear_gray_suit_slim_pants`、`wear_gray_pointed_flats` | 副職槍手；一級的制式手槍；衣物（暫定，0g1）：襯衫、長褲、尖頭皮鞋 |
+| 柚 | `npc_yuzu` | `wpn_generic_pistol_frame_v1`、`wear_ruffle_puff_sleeve_blouse`、`wear_sakuramachi_pleated_skirt`、`wear_zettai_thigh_highs`、`wear_guild_mary_janes` | 名媛，防身用；衣物（暫定，0g1）：荷葉領襯衫、百褶裙、過膝襪、瑪莉珍鞋 |
+| 詩織 | `npc_shiori` | `wpn_generic_pistol_frame_v1`、`wear_gray_suit_white_shirt`、`wear_sakuramachi_pleated_skirt`、`wear_gray_pointed_flats` | 主播，防身用；衣物（暫定，0g1）：襯衫、裙子、包鞋 |
 
-- 都是手槍（射程從 1 起，近身也能打），一級或二級、市面上買得到的成品：武器設計圖與原廠組合照 [EQUIPMENT](../gear/EQUIPMENT.md)；一級手槍用「通用手槍框 初版」和主角出身白給的一樣（[CHARACTER](../systems/CHARACTER.md) 2.2 節）。
-- 夥伴進名冊（開場帶來的、之後招募的）時給一次，放進她的攜帶格（副武器）；離開再回來不再給。她自己的格子已經有東西就不蓋掉。
+- 武器都是手槍（射程從 1 起，近身也能打），一級或二級、市面上買得到的成品：武器設計圖與原廠組合照 [EQUIPMENT](../gear/EQUIPMENT.md)；一級手槍用「通用手槍框 初版」和主角出身白給的一樣（[CHARACTER](../systems/CHARACTER.md) 2.2 節）。
+- 夥伴進名冊（開場帶來的、之後招募的）時給一次：槍放進她的攜帶格（副武器），衣物穿在她身上（放進共用的背包、穿著格記物品 id；賣掉或丟掉就自動脫下）；離開再回來不再給。她自己的格子已經有東西就不蓋掉。舊存檔載入時，給過起始裝備卻身上沒穿任何東西的夥伴補穿一次（`save.loaded`；只補一次，玩家之後脫掉不會再補）。
 - 不是夥伴的人（街坊、職員、傳奇行者）不寫這一欄。
 
 ### 小麥（22）——蜂巢的信差｜掮客／名媛
@@ -2202,13 +2202,13 @@
 | 身體的群落 | 身體那一軸的六個居民 |
 | 扮相的群落 | 扮相那一軸的十三個居民 |
 | 渡口（牆邊的群落） | 不固定：每次去隨機三位居民（四軸混抽）。過牆之後先到這裡，是補給點 |
-| 更深的地方 | 當中間人的五個：夜后、陛下、@all_eyes、還沒好、Ａ子（⚠ M6 不做：更深的地方還沒有，見 M6-plan「之後補」） |
+| 更深的地方（無燈海） | 當中間人的五個：夜后、陛下、@all_eyes、還沒好、Ａ子。深海三選一的「往更深處」走進來，全隊沉溺 ≥ 100（`colony_rule.deep_sink`）才有這一條（0ct；使用者 2026-12-10 裁決 SPEC-0cl 決定 9；資料在 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節「群落的資料」） |
 
 群落的名字：關係的群落是「門町」，感官的群落是「湯屋街」，身體的群落是「標本館」，扮相的群落是「後台」，更深的地方是「無燈海」；每一個的樣子寫在 [LURE_EVENTS](../content/LURE_EVENTS.md) 開頭。群落之間的路還是隨機地圖。
 
 **怎麼走進群落、在群落裡**（M6-colony，`features/colony`；`colony_rule`，見 [DATA](../systems/DATA.md) 第 10 節；走進去的路在 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節）
 
-- 群落是內海的一個地點。走進去的路是深海海域第二層最後三選一裡的「去群落」，走到那個海域那一軸的群落；**隊上每個人的沉溺都要 ≥ 50**（`colony_rule.enter_sink`），差一個人整隊都去不了，原因點名那個人（「某某還不想過去。」）。M6 的扮相軸（後台）沒有群落。
+- 群落是內海的一個地點。走進去的路是深海海域第二層最後三選一裡的「去群落」，走到那個海域那一軸的群落；**隊上每個人的沉溺都要 ≥ 50**（`colony_rule.enter_sink`），差一個人整隊都去不了，原因點名那個人（「某某還不想過去。」）。四軸都有群落（0ct 補了資料：門町、湯屋街、標本館、後台；每位非中間人的居民一扇門，地圖在 [COMMISSION_MAPS](../content/COMMISSION_MAPS.md) 第 34～37 節）；無燈海是第五個（第 38 節），只住中間人。
 - **走進群落與在群落裡不戰鬥、沒有遭遇**，居民也不戰鬥。入口那一格列「回到海流」，以及「前往<固定子網>」（流竄 AI 的原點，CYBERSPACE 8.10 節）；走完、退出、戰敗都回到群落入口。
 - **渡口**：過牆之後先到這裡，不屬於任何一軸；每次走進去隨機三位居民在那裡，可以搭話；有一格可以睡一覺（生命值全滿、感載歸零、餘韻全消，不降沉溺；RAM 只在戰鬥中才有，沒有東西要回滿），有一個攤子；從入口「潛入深海」出發，深海三選一的「回渡口」可以回來。從牆或深海來都不再查沉溺。詳細見 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節「牆邊的群落：渡口」。
 - **居民的門**是地圖上的標記 `rogue_door`：群落只放標記並列出來，「敲門」由那位流竄 AI 的任務線回答。

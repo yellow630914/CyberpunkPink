@@ -56,6 +56,13 @@ async function diveIn(e: Eng): Promise<void> {
   expect(r.status, r.reason).toBe('applied')
 }
 
+/** 0eg：0cu（20a7760）之後 launch 開出來的報告也交給導演，進沉船帶那一步會開出「網內被追蹤」的事件（cm_net_trace30）擋住後面的提交；
+ *  這裡的測試要看的是牆外的畫面，不是那個事件，所以先照引擎的選項把它答掉 */
+async function clearEvents(e: Eng): Promise<void> {
+  for (let i = 0; i < 10 && e.event.view(); i++) await e.event.choose(e.event.view()!.options.find((x) => !x.locked)!.id)
+  expect(e.event.view()).toBeNull()
+}
+
 /** 買圖 → 過三段（固定種子 5）→ 進沉船帶；回傳換了頁面的渲染與結果 */
 async function toWreck(e: Eng): Promise<void> {
   await diveIn(e)
@@ -69,6 +76,7 @@ async function toWreck(e: Eng): Promise<void> {
     const best = p.rollers[0]!.options.slice().sort((a, b) => b.chance - a.chance)[0]!
     { const rr = await e.reef.leg({ actor: p.rollers[0]!.id, attr: best.attr }); expect(rr.status, String(rr.reason)).toBe('applied') }
   }
+  await clearEvents(e)
 }
 type St = { maps: { at: { map: string; sheet: string; x: number; y: number }; instances: Record<string, { gen?: { map: { sheets: Array<{ id: string; cells?: Array<{ mark: string; at: [number, number] }> }> } } }> } }
 /** 走到船心的接縫：沉船帶四層是生成的、有遭遇；測試把人直接放到最後一層的接縫那一格（引擎的 map.at），再走引擎的「穿過接縫」 */

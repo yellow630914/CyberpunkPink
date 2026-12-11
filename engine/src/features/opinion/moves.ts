@@ -3,7 +3,7 @@
 // 格式不對的那一筆（opinion.check 同一套檢查）在畫面上不列、用不了，原因寫在 skipped；不丟錯。
 
 import type { GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked } from '../../core'
+import { ActionBlocked, entryWho } from '../../core'
 import { cellsOwnedBy } from './board'
 import { warBlock } from './cards'
 import type { FxInput } from './fx'
@@ -69,7 +69,7 @@ function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput)
     const ctx = { state, actor: m.actor, stats: k.stats, timeRules: k.timeRules }
     if (!k.conditions.test(m.need as never, ctx)) return `${k.conditions.explain(m.need as never, ctx) ?? `「${m.name}」現在用不了（條件不成立）`}。`
   }
-  if (seat.ep < m.cost) return `編輯點不夠：「${m.name}」要 ${m.cost} 點，${state.actors[m.actor]?.name ?? '他'}只有 ${seat.ep} 點（一招由一個人付）。`
+  if (seat.ep < m.cost) return `編輯點不夠：「${m.name}」要 ${m.cost} 點，${state.actors[m.actor] ? entryWho(state, m.actor) : '他'}只有 ${seat.ep} 點（一招由一個人付）。`
   const pick = pickEffect(m)
   if (pick) {
     const what = pick.kind === 'guard' ? '設防' : '佔下'

@@ -241,6 +241,7 @@ export function actorExtOwners(files: Record<string, string>): Record<string, st
 export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string; why: string }> = [
   { feature: 'trade', key: 'gear', why: '身上穿著、戴著、帶著的不能賣：讀每個隊員 actor.ext.gear 的 worn／acc／carry（M4 定的共用慣例，只認格式；trade/model.ts）' },
   { feature: 'craft', key: 'gear', why: '拆、改之前看這一件是不是正穿著：讀 actor.ext.gear 的 worn／acc／carry（和 trade 同一個慣例；craft/parts.ts）' },
+  { feature: 'home', key: 'gear', why: '身上穿著、戴著、帶著的不能存進置物箱：讀每個隊員 actor.ext.gear 的 worn／acc／carry（和 trade、craft 同一個慣例，只認格式；home/stash.ts；0hs）' },
   { feature: 'scene', key: 'deck', why: '內海的性別看化身：actor.ext.deck.avatar.gender（M4 定的共用格式，只認格式；scene/model.ts）' },
   { feature: 'enemies', key: 'deck', why: '內海的戰場讀化身的性別：actor.ext.deck.avatar.gender（和 scene 同一個慣例；enemies/forms.ts）' },
   { feature: 'nightclass', key: 'deck', why: '條件 avatar 讀化身的部位：actor.ext.deck.avatar（deck 寫，只認格式；M4-night-resonance）' },
@@ -248,6 +249,7 @@ export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string;
   { feature: 'abilities', key: 'scene', why: '夜課裡有 outside 的那幾筆是社交類的技能：讀 actor.ext.scene.skills 看學會了沒（和 nightclass 同一個慣例；abilities/outside.ts）' },
   { feature: 'maze', key: 'deck', why: '迷宮館報名：隊員裝著的構裝與潛艙店附的租用甲板，讀 actor.ext.deck 的 slots、rental（共用格式；maze/ops.ts）' },
   { feature: 'netrun', key: 'deck', why: '帶著的腳本：讀 actor.ext.deck.scripts 的共用格式，扣的時候走 deck 的效果 deck_script_use（M3 審查應修 8；netrun/checks.ts）' },
+  { feature: 'npcs', key: 'gear', why: '有自己裝備紀錄的人，描述不送內容寫死的穿著：只看 actor.ext.gear 有沒有（不讀內容；穿著由外殼照裝備寫；0gz①，npcs/describe.ts）' },
   { feature: 'npcs', key: 'deck', why: '隊上有沒有人帶甲板（快駭讀橋的條件）：隊員的 actor.ext.deck 有等級（只認格式；npcs/interact.ts）' },
 ]
 

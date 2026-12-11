@@ -216,7 +216,7 @@ describe('不變式 2811：打烊時進不去', () => {
       const rs = walkTo(g, bid, FROM[bid]!, at)
       expect(rs.map((r) => r.action)).not.toContain('world.enter')
       expect(g.state.location.facility).toBeUndefined()
-      expect(rs.find((r) => r.action === 'grid.move')!.outcome.summary).toContain(closedReason('上午～下午'))
+      expect(rs.find((r) => r.action === 'grid.move')!.outcome.summary).toContain(closedReason(hoursText(facilityHours(g.k, f), g.k.timeRules)))
     })
   }
 })

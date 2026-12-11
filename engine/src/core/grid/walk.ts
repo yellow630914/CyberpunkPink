@@ -7,7 +7,7 @@
 import type { BattleSetup } from '../battle/setup'
 import type { Change, GameState, GridPos, Launch, MapInstance, MapPlaceWhere, ReportDraft, ReportTrigger, SheetDef, SheetState, SpecialMapEntry } from '../types'
 import { clone } from '../util/clone'
-import type { GridDir } from './model'
+import type { GridDir, PassFn } from './model'
 import { GRID_DIRS, Sheet, genMapProblems, pointKey, sightOf } from './model'
 import { passBlock } from './pass'
 import type { GridCtx, GridEffect, GridFollowUp, GridKernel, GridSheetCtx } from './registry'
@@ -173,14 +173,42 @@ function roomDoors(k: GridKernel, state: GameState, start: { sheet: Sheet; insta
   return out
 }
 
+/** 走到擋路的格子前停下時，擋路的那一格與原因（gridWalk 的回傳；dev/adr/0111 第一節）。 */
+export interface GridWalkBlocked {
+  /** 擋路的那一格（例：鎖著的門）：人停在它前一格 */
+  at: [number, number]
+  /** 那一格的放行規則給的原因（給玩家看的完整句子） */
+  reason: string
+}
+
+/** 「門都打得開」的尋路：地形走得過去、或是要條件才過得去的格子（上鎖的門、網內的遭遇節點與機關、單向的鏈路）。和保全自己走的路同一個判斷。 */
+const lockPass = (sheet: Sheet) => (x: number, y: number): boolean => sheet.walkable(x, y) || !!sheet.traitsAt(x, y).locked
+
+/**
+ * 連「門都打得開」都找不到路時，為什麼走不到（不可以是空的；dev/adr/0111 第一節、SITES 12.5 節「門鎖」最後一句）：
+ * 目的地本身站不上去（版面外、牆、擺設、水、窗……）→ 只要把水當成走得過去就有路（被水隔開）→ 只要把牆以外的格子都當成走得過去就有路
+ * （擺設、家具、窗擋住）→ 其他（被牆隔開）。
+ */
+function unreachableReason(sheet: Sheet, from: { x: number; y: number }, dest: { x: number; y: number }): string {
+  const lock = lockPass(sheet)
+  if (!sheet.inBounds(dest.x, dest.y) || !lock(dest.x, dest.y)) return '那一格站不上去。'
+  if (sheet.findPath(from, dest, (x, y) => lock(x, y) || sheet.kindAt(x, y) === 'water')) return '那裡被水隔開了。'
+  if (sheet.findPath(from, dest, (x, y) => sheet.kindAt(x, y) !== 'wall')) return '路被東西擋住了，走不到那裡。'
+  return '那裡被牆隔開了，走不到。'
+}
+
 /**
  * 走一段路：一個方向（走一格），或一個目的地（照最短路一格一格走）。走不過去丟 GridBlocked，附原因。
  * 走一個目的地、站的是主角所在街區的圖時，先把「有小地圖、不是終點」的店門 F 當成走不過去找一次路，沒有路才照原本的（SITES 17.3；0r）；
  * 一個方向的一步不繞。進店是 world 在走上 F 時做的（0r-2），核心只負責繞路。
+ * 目的地照放行規則找不到路時（dev/adr/0111 第一節；SITES 12.5 節「門鎖」「一次走好幾格」）：改照「門都打得開」（lockPass）再找一次，
+ * 沿那條路一格一格走、停在第一個放行規則不放行的格子前一格，回傳 blocked（那一格與原因），摘要是「走了 N 格。<原因>」；
+ * 第一格就被擋照舊丟 GridBlocked(原因)（和走一個方向被擋一樣）；兩次都找不到丟 GridBlocked，原因寫為什麼（unreachableReason，不是空的）。
+ * 路上的掛點先停下的（stop、開打、接著的報告、換圖）照掛點：停在那一格，沒有 blocked。
  * 每走進一格：記下看過的格子 → 進格的掛點（監視器、巡邏）→ 連接格換圖 → 這一格的標記。有東西要停（開打、事件）就停在那一格。
  * 回傳一份報告草稿與接著要提交的報告（由呼叫的人照順序提交；函式形式的在提交時用當下的狀態算，GridFollowUp）。
  */
-export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number, number]): { draft: ReportDraft; followUps: GridFollowUp[]; battle?: BattleSetup } {
+export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number, number]): { draft: ReportDraft; followUps: GridFollowUp[]; battle?: BattleSetup; blocked?: GridWalkBlocked } {
   const start = gridHere(k, state)
   if (!start) throw new GridBlocked('現在不在格子地圖上。')
   if (state.battle) throw new GridBlocked('正在戰鬥，先把這一場打完。')
@@ -188,16 +216,35 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
   const { map, instance } = start
   let pos: GridPos = { ...start.at }
   let path: Array<{ x: number; y: number }>
+  let blocked: GridWalkBlocked | undefined
   if (Array.isArray(to)) {
     // 放行規則拿到的 at 是「從哪一格往那一格走」：尋路時每一格都用它的前一格問（單向的鏈路才認得出從哪一邊來）
-    const pass = (x: number, y: number, from?: { x: number; y: number }) => passBlock({ ...start, sheet, at: from ? { ...pos, x: from.x, y: from.y } : pos }, x, y) === null
+    const why = (x: number, y: number, from?: { x: number; y: number }) => passBlock({ ...start, sheet, at: from ? { ...pos, x: from.x, y: from.y } : pos }, x, y)
+    const pass = (x: number, y: number, from?: { x: number; y: number }) => why(x, y, from) === null
     const from = { x: pos.x, y: pos.y }
     const dest = { x: to[0], y: to[1] }
     // 路過不被拉進店（0r；SITES 17.3）：有小地圖、不是終點的 F 先當成走不過去找一次；沒有路才照原本的
     const avoid = roomDoors(k, state, start, to)
-    const found = (avoid.size ? sheet.findPath(from, dest, (x, y, f) => !avoid.has(pointKey(x, y)) && pass(x, y, f)) : null) ?? sheet.findPath(from, dest, pass)
-    if (!found) throw new GridBlocked('走不到那裡。')
-    path = found.slice(1)
+    const route = (ok: PassFn) => (avoid.size ? sheet.findPath(from, dest, (x, y, f) => !avoid.has(pointKey(x, y)) && ok(x, y, f)) : null) ?? sheet.findPath(from, dest, ok)
+    const found = route(pass)
+    if (found) path = found.slice(1)
+    else {
+      // 門都打得開的路：走到第一個不放行的格子前一格停下（店門照樣先繞；連接格照走）
+      const viaLocks = route(lockPass(sheet))
+      if (!viaLocks) throw new GridBlocked(unreachableReason(sheet, from, dest))
+      const cells = viaLocks.slice(1)
+      let stopAt = cells.length
+      for (let i = 0; i < cells.length; i++) {
+        const reason = why(cells[i]!.x, cells[i]!.y, i === 0 ? from : cells[i - 1])
+        if (reason !== null) {
+          blocked = { at: [cells[i]!.x, cells[i]!.y], reason }
+          stopAt = i
+          break
+        }
+      }
+      if (blocked && stopAt === 0) throw new GridBlocked(blocked.reason)
+      path = cells.slice(0, stopAt)
+    }
   } else {
     const [dx, dy] = GRID_DIRS[to]
     const why = passBlock(start, pos.x + dx, pos.y + dy)
@@ -222,6 +269,8 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     return !!e.stop || !!e.followUps?.length || !!e.launch?.length || !!e.battle
   }
   let steps = 0
+  // 路上被掛點（或換圖）停下：停的原因照掛點，不報擋路的格子
+  let halted = false
   for (const cell of path) {
     pos = { ...pos, x: cell.x, y: cell.y }
     steps += 1
@@ -250,11 +299,16 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     }
     const marker = sheet.markerAt(pos.x, pos.y) ?? (sheet.spotAt(pos.x, pos.y) ? { id: sheet.spotAt(pos.x, pos.y)!.id, at: [pos.x, pos.y] as [number, number], mark: '!', name: '遭遇點' } : undefined)
     if (marker && !instance.sheets[pos.sheet]?.cells[pointKey(pos.x, pos.y)]?.used) for (const fn of k.grid.markTriggers(marker.mark)) stop = apply(fn(ctx(), marker)) || stop
-    if (stop) break
+    if (stop) {
+      halted = true
+      break
+    }
   }
   for (const [id, rows] of seen) changes.unshift({ op: 'map.sheet', map: pos.map, sheet: id, seen: rows })
   changes.push({ op: 'map.at', to: pos })
-  const summary = `走了 ${steps} 格。${lines.join('')}`
+  // 走到擋路的格子前一格、路上沒被停下：摘要接上擋路的原因
+  const stuck = blocked && !halted ? blocked : undefined
+  const summary = `走了 ${steps} 格。${lines.join('')}${stuck ? stuck.reason : ''}`
   return {
     draft: {
       kind: 'action', action: 'grid.move', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes, outcome: { result: 'moved', summary },
@@ -262,5 +316,6 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     },
     followUps,
     ...(battle ? { battle } : {}),
+    ...(stuck ? { blocked: { at: [stuck.at[0], stuck.at[1]], reason: stuck.reason } } : {}),
   }
 }

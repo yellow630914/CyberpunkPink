@@ -331,7 +331,7 @@ describe('closing 模式（預設）：進場、收尾五個任務、正文在�
     expect(rec.notes.npc_ann).toBe('這一場很安靜，她一直靠著你。')
     expect((pcOf(g).ext.tendency as Record<string, any>).tags).toEqual({ tg_a: 'has' })
     const end = g.state.reports.find((x) => x.action === 'scene.end')!
-    expect(end.narration!.results!.join('')).toMatch(/這一場的沉溺：兩個人之間真的東西，-3/)
+    expect(end.narration!.results!.join('')).toMatch(/這一場的沉溺：-3（真心）/)
     expect(end.narration!.results!.join('')).toMatch(/這一場很安靜/)
     expect(g.state.meters.affinity?.npc_ann).toBe(4)
     // 這一份報告是任務鏈套用的：任務鏈列的紀錄在狀態裡

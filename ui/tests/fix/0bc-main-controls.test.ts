@@ -120,8 +120,9 @@ describe('0bc-3 E 不會一鍵花錢', () => {
 })
 
 describe('0bc-4 擺設模式下自由行動輸入框不被擠沒', () => {
-  it('輸入框欄至少 220px；擺設時行動列換到輸入框下面', () => {
-    expect(mainSrc).toMatch(/\.act \{[^}]*grid-template-columns: minmax\(220px, 1fr\) auto/)
-    expect(mainSrc).toMatch(/\.main\[data-home-build\] \.act \{ grid-template-columns: minmax\(0, 1fr\)/)
+  it('輸入框至少 340px、按鈕列太長就換到下面（0hd：潛入後多了按鈕，輸入框只剩 107px）', () => {
+    expect(mainSrc).toMatch(/\.act \{[^}]*display: flex; flex-wrap: wrap/)
+    expect(mainSrc).toMatch(/\.act > \.input \{ flex: 1 1 340px/)
+    expect(mainSrc).not.toMatch(/\.act \{[^}]*grid-template-columns/)
   })
 })

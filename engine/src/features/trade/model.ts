@@ -4,7 +4,10 @@
 //
 // 內容種類：
 //   shop_type   { id, name, catalog: [物品的類別或標籤], buys: [...], grade_max, cash: boolean | 'only', scan_registered?, shop_mult, temper?: number | null }
-//   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id], brand?: 牌子 id | [牌子 id] }
+//   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id], fixed_constructs?: [構裝 id], fixed_skins?: [SKIN id], open?: { time?, weekday? }, brand?: 牌子 id | [牌子 id] }
+//               fixed_constructs、fixed_skins（0ct 後續；網內的店）：貨架上固定放的構裝與 SKIN（內容種類 construct、skin；背包裡 id 就是它們的 id）。constructItem、skinItem 把它們當成一個物品看（類別 construct、skin，
+//               價錢照內容的 price；沒有定價的不上架）；只買不收（賣的那一側查不到，TRADE 沒有收構裝與 SKIN）。件數照規則 stock_by_category（構裝、SKIN 是程式與檔案，一天 20 個，等於不缺貨）。
+//               open（0ct 後續）：這間店開的時段與星期（寫法同街區設施的 open：time 是時段 id 的陣列、weekday 是 0～6 的陣列）；不在時段內時整間店不做生意（shopBlock）。沒寫是全天。
 //               brand（M7-small-14）：只賣這些牌子的貨（原廠直營「自家的成品」）；商品池只收同牌子的成品（設計圖的 brand）與自己帶 brand 欄的物品，沒寫 brand 的店不篩；fixed 與 fixed_products 照舊不管牌子
 //               fixed_products：貨架上固定放的成品（M4-craft）：設計圖加它的原廠組合（stock），價錢是核心的 productPrice；買到的那一疊帶完整的 ProductData
 //               商品池（candidatesOf）也把有 stock 的設計圖成品算進去（M7-small-13）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing、義體 mech 比對 catalog，等級不超過 grade_max；件數武器與護甲照類別的規則、義體 1 個
@@ -27,13 +30,16 @@
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
-import { QUALITY_PRICE_MULT, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
+import { QUALITY_PRICE_MULT, SEGMENT_IDS, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, segmentOf, segmentWeekdayOf, stackPart } from '../../core'
 
 export const OWNER = 'trade'
 export const EXT = 'trade'
 export const SHOP_TYPE_KIND = 'shop_type'
 export const SHOP_KIND = 'shop'
 export const RULE_KIND = 'trade_rule'
+/** 構裝與 SKIN 的內容種類（features/deck 定義；這裡只讀名字、價錢、等級與合法性，不 import deck） */
+export const CONSTRUCT_KIND = 'construct'
+export const SKIN_KIND = 'skin'
 
 export type Pay = 'cred' | 'cash'
 export const PAYS: readonly Pay[] = ['cred', 'cash']
@@ -148,7 +154,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   hostility_markups: [[20, 1.1], [40, 1.2]], hostility_refuse_at: 60, dirty_hostility: 3,
   list_size: [6, 10],
   stock_by_tag: { food: [20, 20] },
-  stock_by_category: { weapon: [1, 1], armor: [1, 1], clothing: [1, 1], accessory: [1, 1], blueprint: [1, 1], misc: [20, 20] },
+  stock_by_category: { weapon: [1, 1], armor: [1, 1], clothing: [1, 1], accessory: [1, 1], blueprint: [1, 1], misc: [20, 20], construct: [20, 20], skin: [20, 20] },
   stock_default: [2, 5],
   categories: DEFAULT_TRADE_CATEGORIES,
   category_by_tag: { food: 'food', medical: 'medicine', luxury: 'luxury', electronics: 'electronics', fuel: 'fuel', furniture: 'furniture' },
@@ -321,6 +327,12 @@ export interface ShopEntry extends ContentEntry {
   fixed?: string[]
   /** 貨架上固定放的成品：設計圖的 id（要有 stock）；M4-craft */
   fixed_products?: string[]
+  /** 貨架上固定放的構裝：構裝（construct）的 id（0ct 後續） */
+  fixed_constructs?: string[]
+  /** 貨架上固定放的 SKIN：SKIN（skin）的 id（0ct 後續） */
+  fixed_skins?: string[]
+  /** 開的時段與星期（0ct 後續）：time 是時段 id（dawn、morning、noon、afternoon、prime、late）、weekday 是 0～6；兩個都寫是都要對上；沒寫是全天 */
+  open?: { time?: string[]; weekday?: number[] }
   /** 只賣這個（些）牌子的貨（原廠直營；M7-small-14）：牌子 id 或牌子 id 的陣列；沒寫不分牌子 */
   brand?: string | string[]
   /** 這間店是洗錢據點：規則 launder 的 id（M7-economy-gaps） */
@@ -344,6 +356,38 @@ export function shopTypeProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
+/** shop.open 的格式：{ time?: [時段 id], weekday?: [0～6] }，至少寫一個、不能是空陣列。 */
+function openProblems(o: unknown): string[] {
+  if (!isRecord(o)) return ['open 要是 { time?: [時段], weekday?: [星期] }']
+  const p: string[] = []
+  const keys = Object.keys(o)
+  for (const key of keys) if (key !== 'time' && key !== 'weekday') p.push(`open.${key} 不認得（只有 time、weekday）`)
+  if (keys.length === 0) p.push('open 至少寫 time 或 weekday 一個（全天不用寫 open）')
+  if (o.time !== undefined && !(Array.isArray(o.time) && o.time.length > 0 && o.time.every((t) => (SEGMENT_IDS as readonly unknown[]).includes(t)))) p.push(`open.time 要是時段 id 的陣列（${SEGMENT_IDS.join('、')}）`)
+  if (o.weekday !== undefined && !(Array.isArray(o.weekday) && o.weekday.length > 0 && o.weekday.every((d) => int(d, 0) && (d as number) <= 6))) p.push('open.weekday 要是 0～6 的陣列')
+  return p
+}
+
+const SEGMENT_NAME: Record<string, string> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '黃金時段', late: '深夜' }
+const WEEKDAY_NAME = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
+
+/** 營業時段的字（給「現在沒開」的原因用）：時段與星期照順序用「、」接；兩樣都寫是「週六的深夜」。 */
+export function shopHoursText(shop: ShopEntry): string {
+  const o = shop.open
+  const times = o?.time ? SEGMENT_IDS.filter((t) => o.time!.includes(t)).map((t) => SEGMENT_NAME[t] ?? t).join('、') : ''
+  const days = o?.weekday ? WEEKDAY_NAME.filter((_, i) => o.weekday!.includes(i)).join('、') : ''
+  return days && times ? `${days}的${times}` : days ? `${days}全天` : times || '全天'
+}
+
+/** 這間店現在在不在營業時段內（shop.open；沒寫是全天）。 */
+export function shopOpenNow(k: Pick<Kernel, 'timeRules'>, state: Pick<GameState, 'time'>, shop: ShopEntry): boolean {
+  const o = shop.open
+  if (!o) return true
+  if (o.time && !o.time.includes(segmentOf(state.time, k.timeRules))) return false
+  if (o.weekday && !o.weekday.includes(segmentWeekdayOf(state.time, k.timeRules))) return false
+  return true
+}
+
 export function shopProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.type)) p.push('要有 type（shop_type 的 id）')
@@ -356,6 +400,9 @@ export function shopProblems(e: Record<string, unknown>): string[] {
   if (e.backer !== undefined && !isText(e.backer)) p.push('backer 要是勢力的 id')
   if (e.fixed !== undefined && !idList(e.fixed)) p.push('fixed 要是物品 id 的陣列')
   if (e.fixed_products !== undefined && !idList(e.fixed_products)) p.push('fixed_products 要是設計圖 id 的陣列（組好的成品放在貨架上）')
+  if (e.fixed_constructs !== undefined && !idList(e.fixed_constructs)) p.push('fixed_constructs 要是構裝 id 的陣列')
+  if (e.fixed_skins !== undefined && !idList(e.fixed_skins)) p.push('fixed_skins 要是 SKIN id 的陣列')
+  if (e.open !== undefined) p.push(...openProblems(e.open))
   if (e.launder !== undefined && !isText(e.launder)) p.push('launder 要是洗錢據點的 id（規則 trade_rule 的 launder 裡的鍵）')
   if (e.brand !== undefined && !(isText(e.brand) || (Array.isArray(e.brand) && e.brand.length > 0 && e.brand.every(isText)))) p.push('brand 要是牌子的 id，或牌子 id 的陣列（至少一個；只賣這些牌子的貨）')
   return p
@@ -427,9 +474,43 @@ export function partItem(k: Pick<Kernel, 'content'>, id: string, data?: unknown)
   }
 }
 
+interface ProgramLike extends ContentEntry {
+  name?: unknown
+  desc?: unknown
+  class?: unknown
+  grade?: unknown
+  legal?: unknown
+  price?: unknown
+  brand?: unknown
+  adult?: unknown
+}
+const LEGALS: readonly string[] = ['free', 'register', 'permit', 'banned']
+
+/**
+ * 一件構裝或一套 SKIN（內容種類 construct、skin）當成一個物品看（0ct 後續；網內的店賣它們）：類別 construct 或 skin、名字、等級、合法性（SKIN 一律自由）、標籤（類、牌子；成人向的 SKIN 多一個 adult）。
+ * 只有買的那一側看得到（背包裡的構裝與 SKIN 不收：TRADE 沒有收這一類）。沒有定價（price 是 null 或沒寫：預設化身、獎品與活動送的）時沒有 price 這一欄，priced 會擋掉。
+ * 買到的就是背包裡 id 是構裝或 SKIN 的那一疊（和建角買的一樣；features/deck 的裝上與穿上照舊）。
+ */
+export function programItem(k: Pick<Kernel, 'content'>, id: string): TradeItem | undefined {
+  for (const kind of [CONSTRUCT_KIND, SKIN_KIND] as const) {
+    if (!k.content.hasKind(kind)) continue
+    const e = k.content.get<ProgramLike>(kind, id)
+    if (!e) continue
+    const name = typeof e.name === 'string' && e.name ? e.name : id
+    const grade = typeof e.grade === 'number' && Number.isFinite(e.grade) ? e.grade : 1
+    const legal = kind === CONSTRUCT_KIND && typeof e.legal === 'string' && LEGALS.includes(e.legal) ? e.legal : 'free'
+    const tags = [kind, ...(typeof e.class === 'string' ? [e.class] : []), ...(typeof e.brand === 'string' ? [e.brand] : []), ...(e.adult === true ? ['adult'] : [])]
+    return {
+      id, name, desc: typeof e.desc === 'string' ? e.desc : '', category: kind as ItemEntry['category'], grade, size: 0, legal: legal as ItemEntry['legal'],
+      ...(typeof e.price === 'number' && Number.isFinite(e.price) ? { price: e.price } : {}), tags, trade_category: kind === CONSTRUCT_KIND ? 'electronics' : 'apparel',
+    }
+  }
+  return undefined
+}
+
 /** 物品；組裝的成品（id 是設計圖）、單獨一件零件（帶實例資料）當成一個物品看（side 與 data 決定價錢，見 productItem、partItem）。 */
 export const itemOf = (k: Pick<Kernel, 'content'>, id: string, data?: unknown, side: 'buy' | 'sell' = 'buy'): TradeItem | undefined =>
-  k.content.get<TradeItem>('item', id) ?? productItem(k, id, data, side) ?? partItem(k, id, data)
+  k.content.get<TradeItem>('item', id) ?? productItem(k, id, data, side) ?? partItem(k, id, data) ?? (side === 'buy' ? programItem(k, id) : undefined)
 
 /** 同上，賣的時候背包裡那一件（uid）的資料也一起看。 */
 export function goodsOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'inventory'>, id: string, side: 'buy' | 'sell', uid?: string): TradeItem | undefined {
@@ -676,6 +757,10 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
   }
   for (const id of entry.fixed_products ?? []) {
     const it = productItem(k, id)
+    if (priced(it)) chosen.set(id, it)
+  }
+  for (const id of [...(entry.fixed_constructs ?? []), ...(entry.fixed_skins ?? [])]) {
+    const it = programItem(k, id)
     if (priced(it)) chosen.set(id, it)
   }
   for (const it of picked) if (!chosen.has(it.id)) chosen.set(it.id, it)
@@ -957,13 +1042,18 @@ export function plainCount(state: GameState, item: string): number {
   return state.inventory.reduce((n: number, s: ItemStack) => (s.id === item && !s.data ? n + s.qty : n), 0)
 }
 
+/** 有穿著格的人：隊員、主角，與所有留在名冊上的角色（夥伴不在隊上、留在別處時，身上的東西一樣不能賣；0i8，和 home 的 stash 一致） */
+function wearers(state: GameState): Set<ActorId> {
+  return new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : []), ...Object.keys(state.actors)])
+}
+
 /**
  * 身上穿著、戴著、帶著的這個物品有幾件：讀每個隊員 actor.ext.gear 的 worn／acc／carry（gear 功能的資料格式，和 actor.ext.identity 一樣是共用的慣例，
  * 這裡只認格式、不 import）。
  */
 export function wornCount(state: GameState, item: string): number {
   let n = 0
-  for (const id of new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : [])])) {
+  for (const id of wearers(state)) {
     const gear = state.actors[id]?.ext.gear
     if (!isRecord(gear)) continue
     for (const group of ['worn', 'acc', 'carry'] as const) {
@@ -976,7 +1066,7 @@ export function wornCount(state: GameState, item: string): number {
 
 /** 這一件（帶實例資料的成品或零件，背包裡 data.uid）正穿著、戴著或帶著嗎：同樣讀每個隊員 actor.ext.gear 的 worn／acc／carry，值是 uid。 */
 export function wornUid(state: GameState, uid: string): boolean {
-  for (const id of new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : [])])) {
+  for (const id of wearers(state)) {
     const gear = state.actors[id]?.ext.gear
     if (!isRecord(gear)) continue
     for (const group of ['worn', 'acc', 'carry'] as const) {

@@ -13,6 +13,11 @@ import type { GateInput } from '../../src/shell/ai/sceneTasks'
 import { M6_BLOCKS, M6_HEBO, m6World, makeBodyGame, makeGame } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
 
+/** 0g8：誘惑要親密度到門檻（預設 10，0gl；或傾向相合）才會問 scene_gate；這些測試要驗的是 scene_gate 之後的事，先把對象的親密度設到 20（高過預設門檻）。 */
+const warm = (g: Game, id: string = M6_HEBO): void => {
+  g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)
+}
+
 type Rec = Record<string, any>
 const userText = (req: AiRequest): string => req.messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n')
 const KEYS_GONE = ['trigger', 'natures', 'goals', 'direction', 'forced']
@@ -134,6 +139,7 @@ describe('0ca：真的鏈（flirt → adult_action → scene_gate）', () => {
     it(`${defaults ? '預設資料' : '程式的退路文字'}：<input> 只有 pc 與 cast；假的服務商照 <natures> 交了合格的答案、場景開起來；user 訊息比 0bi 那時短`, async () => {
       const t = makeBodyGame({ seed: 6, world: m6World(), fake: new FakeProvider(), at: { block: M6_BLOCKS.lane, marker: 'F1' }, ...(defaults ? { promptDefaults: PROMPT_DEFAULTS } : {}) } as never)
       const g = t.game
+      warm(g)
       const input: ActionInput = { kind: 'flirt', target: M6_HEBO, text: '我靠過去，笑著請他喝杯酒。' }
       seedSuccess(g, input)
       const r = await g.act(input)

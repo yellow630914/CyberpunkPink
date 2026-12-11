@@ -5,10 +5,12 @@
  */
 import type { GameTime, Report } from '@engine/src'
 import type { Cart, CartLine, QuoteStep } from '@engine/src/features/trade'
+import { SUBSCRIPTION_PREFIX, UPKEEP_PREFIX } from '@engine/src/features/cyberware'
 import type { BillPreview, PlanLine } from '@engine/src/features/bills'
 import { STEPS, STEP_TEXT } from '@engine/src/features/bills'
 import type { NeedProgress } from '@engine/src/features/work'
 import type { Degree } from '@engine/src'
+import { CRIT_MARGIN } from '@engine/src'
 import type { Grade } from '../data/types'
 import type { SlotItem } from './gearView'
 import { legalName } from './gearView'
@@ -50,6 +52,15 @@ export function lifeDialogOf(useId: string): LifeDialog | null {
 export function quickRestOf(useId: string): 'sleep' | 'breath' | null {
   return useId === 'rest.sleep' ? 'sleep' : useId === 'rest.breath' ? 'breath' : null
 }
+/**
+ * 「睡一覺」的選項依時數展開（0ht：引擎的 sleepLengths，預設 4、6、8 小時）：由短到長排（4、6、8；0i7），預設時數標 auto（E 做它）；名字把「睡一覺」換成「睡 N 小時」（設施的價錢照留），原因與說明沿用原本那一項。
+ * 只排選項，不判斷規則：能不能睡、回復多少都是引擎的（run 交給呼叫的人送 hours）。
+ */
+export function sleepChoices<O extends { id: string; name: string }>(opt: O, lengths: ReadonlyArray<{ hours: number; default: boolean }>, run: (hours: number) => void): Array<O & { run: () => void; auto?: boolean }> {
+  const order = [...lengths].sort((a, b) => a.hours - b.hours)
+  return order.map((l) => ({ ...opt, ...(l.default ? { auto: true } : {}), id: `${opt.id}:${l.hours}`, name: opt.name.startsWith('睡一覺') ? opt.name.replace('睡一覺', `睡 ${l.hours} 小時`) : `${opt.name}（${l.hours} 小時）`, run: () => run(l.hours) }))
+}
+
 /** 直接睡或喘口氣；做不成顯示引擎的原因。回傳有沒有做成 */
 export async function runQuickRest<R extends { status: string; reason?: string }>(
   kind: 'sleep' | 'breath',
@@ -147,6 +158,15 @@ export function billRows(p: BillPreview): { dues: BillRow[]; incomes: BillRow[] 
   return { dues: p.lines.filter((l) => l.kind === 'due').map((l) => rowOf(l, p.stopsAt)), incomes: p.lines.filter((l) => l.kind === 'income').map((l) => rowOf(l, p.stopsAt)) }
 }
 
+/**
+ * 這一處的週租實際從哪一種錢扣：看帳單預覽那一項（引擎的 billPreview；家是 rent，安全屋是 rent:<住處 id>）。
+ * 住處抬頭給的 pool 是押金付的那一種，不是房租的付法（房租預設用現金時兩者不同），所以不能拿來畫房租的圖示。
+ * 帳單上找不到這一項（沒有排進這週）就用 fallback。
+ */
+export function rentPoolOf(p: Pick<BillPreview, 'lines'>, lineId: string, fallback: Pool): Pool {
+  return p.lines.find((l) => l.id === lineId)?.pool ?? fallback
+}
+
 export interface SlopeCell { n: number; id: string; text: string; /** 現在在這一格 */ now: boolean; /** 這一週付不清就會走到這一格 */ next: boolean }
 /** 下坡路的四格：現在在哪一格（引擎的 slope）、付不清會走到哪一格（slopeIfShort） */
 export function slopeCells(p: Pick<BillPreview, 'slope' | 'slopeIfShort'>): SlopeCell[] {
@@ -163,12 +183,39 @@ export function settledRows(r: Pick<Report, 'timeline'> | null): SettledRow[] {
   })
 }
 
+/** 帳單的一項是哪一種（0es、0ie）：義體的授權費（授權鎖；id 前綴還是 cyber_sub.）、生體件的保養；其他是 null。看引擎帳單項目 id 的前綴，畫面標一個小標籤用。 */
+export type BillKind = 'subscription' | 'upkeep'
+export const BILL_KIND_NAME: Record<BillKind, string> = { subscription: '授權費', upkeep: '保養' }
+export function billKindOf(id: string): BillKind | null {
+  return id.startsWith(SUBSCRIPTION_PREFIX) ? 'subscription' : id.startsWith(UPKEEP_PREFIX) ? 'upkeep' : null
+}
+
+/** 帳單項目名旁的小標籤字：項目名裡已經有那個詞（「生體爪・芽保養」「緋櫻義臂授權費」）就不再標一次（0if：「保養 保養」重複）；不是這兩種是 null */
+export function billKindLabel(id: string, name: string): string | null {
+  const kind = billKindOf(id)
+  if (!kind) return null
+  const label = BILL_KIND_NAME[kind]
+  return name.includes(label) ? null : label
+}
+
 export const timeText = (t: GameTime): string => `第 ${t.day} 天 ${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`
 
 // ---- 打工 ----
 
 export const DEGREE_NAME: Record<Degree, string> = { critical: '大成功', success: '成功', fail: '失敗', fumble: '大失敗' }
 export const pctText = (p: number): string => `${Math.round(p * 100)}%`
+
+/**
+ * 一次擲骰差多少（0gz⑧：合計 11 對 DC 16 標「大失敗」要讓人看得懂；呼叫端會再包一層括號，這裡不再放括號，0hj）：成功程度的界線是引擎的 CRIT_MARGIN（差或超過 5 點分大、小）。
+ * 自然 20 一定大成功、自然 1 一定大失敗；其他照合計對 DC 的差寫。
+ */
+export function rollMargin(r: { die: number; mod: number; dc: number; result: string }): string {
+  const diff = r.die + r.mod - r.dc
+  if (r.result === '大成功') return r.die === 20 && diff < CRIT_MARGIN ? '擲出 20 一定大成功' : `超過 ${diff} 點，${CRIT_MARGIN} 點以上算大成功`
+  if (r.result === '大失敗') return r.die === 1 && -diff < CRIT_MARGIN ? '擲出 1 一定大失敗' : `差 ${-diff} 點，${CRIT_MARGIN} 點以上算大失敗`
+  if (r.result === '失敗') return `差 ${-diff} 點`
+  return diff === 0 ? '剛好達到' : `超過 ${diff} 點`
+}
 
 export interface NeedRow { label: string; have: number; need: number; ok: boolean }
 /** 升階的條件（累計做滿幾小時、雇主的親密度、另外的條件）每一項的進度；達到了標 ok（不看班數：DOWNTIME 4.1a） */
@@ -201,6 +248,9 @@ const CATEGORY_ICON: Record<string, string> = {
 }
 const clampGrade = (n: number): Grade => (n >= 1 && n <= 5 ? (Math.floor(n) as Grade) : 1)
 /** 引擎的貨架列或收購列換成物品格要的樣子 */
-export function slotItemOf(row: { item: string; name: string; grade?: number; category?: string; legal?: string }): SlotItem {
-  return { id: row.item, name: row.name, grade: clampGrade(row.grade ?? 1), l2: CATEGORY_ICON[row.category ?? ''] ?? 'ic-unknown', ...(row.legal ? { legality: legalName(row.legal) } : {}) }
+const ACC_TAG_ICON: Record<string, string> = { 'acc:neck': 'ic-acc_neck', 'acc:leg': 'ic-acc_leg' }
+export function slotItemOf(row: { item: string; name: string; grade?: number; category?: string; legal?: string; tags?: readonly string[] }): SlotItem {
+  // 飾品照標籤分頸、腿（0i7：霓虹網是腿飾，圖不能是項鍊）
+  const accIcon = row.category === 'accessory' ? row.tags?.map((t) => ACC_TAG_ICON[t]).find((x) => x !== undefined) : undefined
+  return { id: row.item, name: row.name, grade: clampGrade(row.grade ?? 1), l2: accIcon ?? CATEGORY_ICON[row.category ?? ''] ?? 'ic-unknown', ...(row.legal ? { legality: legalName(row.legal) } : {}) }
 }

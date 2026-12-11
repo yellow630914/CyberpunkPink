@@ -32,20 +32,39 @@ const withOf = ref<Record<string, string | null>>({})
 const partnerOf = (jobId: string) => withOf.value[jobId] ?? null
 /** 這一班的結果：主角與夥伴的每一拍（引擎的報告，兩個人的都在） */
 const done = ref<{ job: string; lines: string[] } | null>(null)
-/** 選了夥伴時，這個時數現在不能上的原因（引擎的 shiftBlock；沒選或可以是 null） */
-const shiftReason = (jobId: string, block: string | null, hours: number): string | null => {
-  if (block ?? lock.value) return block ?? lock.value
-  const w = partnerOf(jobId)
-  return w ? e.work.shiftBlock(jobId, hours, w) : null
+/**
+ * 做法（0gi）：有 modes 的工作（半夢・人偶館的「人偶晶片／清醒模式」）上班一定要指定一種做法，引擎不指定會擋；
+ * 預設選第一個不失憶的做法（沒有就第一個），玩家自己點選。沒有 modes 的工作回 undefined（引擎自己用預設）。
+ */
+type JobV = (typeof jobs.value)[number]
+type ModeV = JobV['modes'][number]
+const modeOf = ref<Record<string, string>>({})
+const modeSel = (j: JobV): ModeV | undefined => {
+  if (!j.modes.length) return undefined
+  const id = modeOf.value[j.id]
+  return j.modes.find((m) => m.id === id) ?? j.modes.find((m) => !m.amnesia) ?? j.modes[0]
+}
+/** 這份工作現在顯示的檢定與每班預計：選了做法就是那一種的，否則是工作本身的 */
+const checkOf = (j: JobV) => modeSel(j)?.check ?? (j.modes.length ? null : j.check)
+const optionsOf = (j: JobV) => modeSel(j)?.options ?? j.options
+/** 選了夥伴或做法時，這個時數現在不能上的原因（引擎的 shiftBlock；沒選或可以是 null） */
+const shiftReason = (j: JobV, hours: number): string | null => {
+  if (j.block ?? lock.value) return j.block ?? lock.value
+  return e.work.shiftBlock(j.id, hours, partnerOf(j.id) ?? undefined, modeSel(j)?.id)
 }
 /** 制服一句話（店裡發、或要自己穿來的條件）：讀內容資料，穿得對不對是引擎的 block */
-async function shift(job: string, hours: number) {
+async function shift(j: JobV, hours: number) {
+  const job = j.id
   const w = partnerOf(job)
-  const r = await e.work.shift(job, hours, w ?? undefined)
+  const r = await e.work.shift(job, hours, w ?? undefined, modeSel(j)?.id)
   const why = failText(r, '現在做不了這份工。')
   if (why) { ui.toast(why, 'warn'); return }
-  const rep = lastReport(r)
-  done.value = { job, lines: (rep?.timeline ?? []).map((b) => b.text).filter(Boolean) }
+  // 這一班自己的報告（work.shift）：做完後事件的開場、背景填字也是這一步提交的報告，最後一份不一定是打工的（0id）
+  const rep = r.reports.find((x) => x.action === 'work.shift') ?? lastReport(r)
+  const lines = (rep?.timeline ?? []).map((b) => b.text).filter(Boolean)
+  done.value = { job, lines: lines.length || !rep?.outcome.summary ? lines : [rep.outcome.summary] }
+  // 做完馬上跳出事件（打工後的事件、升階的詢問）：事件視窗會蓋住這裡與日誌，結果先寫在事件視窗最上面（0ht W13）
+  if (e.event.view() !== null) ui.recap = { title: '剛才的打工', lines: done.value.lines }
   ui.toast(rep?.outcome.summary ?? '這一班做完了。')
 }
 </script>
@@ -60,10 +79,10 @@ async function shift(job: string, hours: number) {
       <header class="jh">
         <b class="jn">{{ j.name }}</b>
         <span v-if="j.employer" class="tag" data-employer>雇主：<template v-if="j.employer_role">{{ j.employer_role }} </template>{{ j.employer.name }}・親密度 {{ j.employer.affinity }}</span>
-        <span v-else-if="j.employer_role" class="tag" data-employer>雇主：{{ j.employer_role }}（還沒見過）</span>
+        <span v-else-if="j.employer_role" class="tag" data-employer>雇主：{{ j.employer_role }}（還沒見過；上完第一班才認識，名字會寫在結果裡）</span>
         <span class="tag">付<MoneyTag :kind="moneyKind(j.pay)" icon-only :size="12" /></span>
         <span class="tag">累計 {{ j.hours }} 小時（{{ j.shifts }} 班）</span>
-        <span v-if="j.check" class="tag" data-check>檢定：{{ nm('attribute', j.check.attr) }}<template v-if="j.check.skill">・{{ nm('skill', j.check.skill) }}</template> DC {{ j.check.dc }}（加值 {{ j.check.bonus >= 0 ? '+' : '' }}{{ j.check.bonus }}）</span>
+        <span v-if="checkOf(j)" class="tag" data-check>檢定：{{ nm('attribute', checkOf(j)!.attr) }}<template v-if="checkOf(j)!.skill">・{{ nm('skill', checkOf(j)!.skill!) }}</template> DC {{ checkOf(j)!.dc }}（加值 {{ checkOf(j)!.bonus >= 0 ? '+' : '' }}{{ checkOf(j)!.bonus }}）</span>
         <span v-else class="tag">不用檢定</span>
       </header>
       <div v-if="j.block" class="blocking" data-block>{{ j.block }}</div>
@@ -95,16 +114,23 @@ async function shift(job: string, hours: number) {
         </div>
       </template>
 
+      <template v-if="j.modes.length">
+        <p class="h mt">做法<Hint title="做法">同一份工作有不同的做法，薪水、要不要檢定、記不記得過程都不一樣；選好再上班。</Hint></p>
+        <div class="modes" data-modes>
+          <button v-for="m in j.modes" :key="m.id" type="button" class="btn sm" :class="{ pri: modeSel(j)?.id === m.id }" :aria-pressed="modeSel(j)?.id === m.id" :data-mode-pick="m.id" @click="modeOf[j.id] = m.id">{{ m.name }}<small class="gain">　時薪 {{ fmt(m.wage) }}<template v-if="m.check">・要檢定</template><template v-else>・不用檢定</template><template v-if="m.amnesia">・不記得過程</template></small></button>
+        </div>
+      </template>
+
       <p class="h mt">做多久</p>
       <div class="opts">
-        <div v-for="o in j.options" :key="o.hours" class="opt" :data-hours="o.hours">
+        <div v-for="o in optionsOf(j)" :key="o.hours" class="opt" :data-hours="o.hours">
           <b>{{ o.hours }} 小時</b>
           <small>{{ timeText(o.from) }} → {{ timeText(o.to) }}</small>
           <div class="kvl"><span>預計</span><MoneyTag :kind="moneyKind(j.pay)" :amount="o.expected" :size="13" /></div>
-          <div v-if="j.check" class="degs">
-            <span v-for="d in DEGREES" :key="d">{{ DEGREE_NAME[d] }} {{ pctText(j.check.chances[d]) }}・{{ fmt(o.by_degree[d]) }}</span>
+          <div v-if="checkOf(j)" class="degs">
+            <span v-for="d in DEGREES" :key="d">{{ DEGREE_NAME[d] }} {{ pctText(checkOf(j)!.chances[d]) }}・{{ fmt(o.by_degree[d]) }}</span>
           </div>
-          <ReasonButton data-sfx="confirm" sm pri :reason="shiftReason(j.id, j.block, o.hours)" :data-shift="o.hours" @go="shift(j.id, o.hours)">上班</ReasonButton>
+          <ReasonButton data-sfx="confirm" sm pri :reason="shiftReason(j, o.hours)" :data-shift="o.hours" @go="shift(j, o.hours)">上班</ReasonButton>
         </div>
       </div>
 
@@ -131,6 +157,7 @@ async function shift(job: string, hours: number) {
 .mt { margin-top: var(--space-4); }
 .uni { margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); color: var(--ink-2); }
 .partners { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.modes { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .partners .on { box-shadow: inset 0 0 0 2px var(--a); }
 .done { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); display: grid; gap: var(--space-2); }
 .done p { margin: 0; }

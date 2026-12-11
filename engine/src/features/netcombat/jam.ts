@@ -14,7 +14,7 @@
 import type { BattleEffectCtx, BattleRun, BattleUnit, Change, GameState, Kernel, RollPart } from '../../core'
 import { isRecord, modeOf, statusRuleOf, unitTag } from '../../core'
 import type { JamSlot } from './model'
-import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructsOf, ensureNet, gearOf, isJamSlot, isJammed, jamStatus, netOf } from './model'
+import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructsOf, ensureNet, gearOf, isJamSlot, isJammed, jamStatus, netOf } from './model'
 
 type Eff = Record<string, unknown>
 
@@ -83,7 +83,7 @@ export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: st
     net.carry = [...carryOf(u), what]
   }
   const text = pick
-    ? `${unitTag(u)} 的構裝「${name}」破損了${was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
+    ? `${unitTag(u)} 的${constructLabel(name)}破損了${was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
     : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${was ? '（重創）' : ''}。`
   run.say(text, 'break', { target: u.id, slot: what, heavy: was, ...(by ? { by: by.id } : {}) }, by)
   return what
@@ -110,7 +110,7 @@ export function fixOne(run: BattleRun, u: BattleUnit, id?: string): string | nul
   if (at >= 0) net.carry = carry.filter((_, i) => i !== at)
   if (brokenOf(u).length === 0 && !(typeof net.dice_loss === 'number' && net.dice_loss > 0)) delete net.heavy
   const name = what === 'dice' ? '' : (constructEntry(run.k, what)?.name ?? what)
-  run.say(what === 'dice' ? `${unitTag(u)} 的破損修好了，傷害骰回來了。` : `${unitTag(u)} 的構裝「${name}」修好了。`, 'break', { target: u.id, slot: what, fixed: true }, u)
+  run.say(what === 'dice' ? `${unitTag(u)} 的破損修好了，傷害骰回來了。` : `${unitTag(u)} 的${constructLabel(name)}修好了。`, 'break', { target: u.id, slot: what, fixed: true }, u)
   return what
 }
 
@@ -214,8 +214,8 @@ export function installJam(k: Kernel): void {
     for (const u of Object.values(run.battle.units)) {
       if (u.side !== 'ally' || !u.actor || !brokenOf(u).length) continue
       if (carryOf(u).every((id) => !brokenOf(u).includes(id))) continue
-      const names = brokenOf(u).filter((id) => carryOf(u).includes(id)).map((id) => `「${constructEntry(run.k, id)?.name ?? id}」`).join('、')
-      run.say(`${unitTag(u)} 帶著上一場沒修好的重創：構裝${names}破損了，這一場用不了。`, 'break', { target: u.id, carried: true }, u)
+      const names = brokenOf(u).filter((id) => carryOf(u).includes(id)).map((id) => constructLabel(constructEntry(run.k, id)?.name ?? id)).join('、')
+      run.say(`${unitTag(u)} 帶著上一場沒修好的重創：${names}破損了，這一場用不了。`, 'break', { target: u.id, carried: true }, u)
     }
   })
 

@@ -26,6 +26,7 @@ import { abilitiesOf } from './learn'
 import { abilityEntry, isNightId } from './outside'
 import type { AbilityEntry, AbilityUse, PathEntry, PreparedEntry } from './types'
 import { OWNER } from './types'
+import { entryWho } from '../../core'
 
 // ---- 本地的形狀（和 opinion 的 OpMove／OpPassive／OpOpen 同形；不 import 那一邊） ----
 
@@ -359,7 +360,7 @@ export function opensFor(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
   for (const actor of desk) {
     if (!state.actors[actor]) continue
     for (const { ab, open } of preparedOpen(k, state, actor)) {
-      out.push({ ...(open as Partial<OpOpen>), owner: `${OPEN_OWNER}${actor}:${ab.id}`, line: `${state.actors[actor]!.name}預備了「${ab.name}」` })
+      out.push({ ...(open as Partial<OpOpen>), owner: `${OPEN_OWNER}${actor}:${ab.id}`, line: `${entryWho(state, actor)}預備了「${ab.name}」` })
     }
   }
   return out

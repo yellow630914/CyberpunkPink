@@ -160,7 +160,7 @@ export interface MediaRules {
 }
 
 export const DEFAULT_MEDIA_RULES: MediaRules = {
-  source_type: { battle: 'battle', scene: 'intimate', event: 'daily', stage: 'battle', 'stage:net': 'crime', live: 'daily' },
+  source_type: { battle: 'battle', scene: 'intimate', event: 'daily', stage: 'battle', 'stage:net': 'crime', live: 'daily', quest: 'daily' },
   quality: {
     base: 1, rec_steps: [[3, 1], [5, 2]], highlight: 1, skill_steps: [[3, 1], [5, 2]], skills: ['perform', 'investigate'], hq: 1, old: -1, lost: -1, retreat: -1, cap_base: 3, cap_max: 5,
   },

@@ -6,12 +6,18 @@
 //      （EffectRegistry.aiGuides；效果沒寫 guide 的只列名字）。照這一局的登錄表算，同一局、同一種形式每一次都一樣（system 的快取吃得到）。
 //   2. rewardPeople：這一次會寫到的人（id：名字），放進 <people>。rewardPlaces：自由行動「前往」可以填的街區（id：名字），放進 <places>（0ec；dev/adr/0103）。
 //   3. normalizeReward：驗證之前把「照意思只有一種讀法」的寫法換成正確的格式（見函式的說明）。換不了的照舊交給驗證，錯誤原樣回給模型重試。
+//   4. rewardSpots、rewardGoods（0fp；dev/adr/0112）：<facilities>（「前往」可以進的店與設施，一行「街區 id 標記：街區名的店名（種類）」）
+//      與 <goods>（玩家的話、判定的理由與轉折提到名字的物品，一行「id：名字（標價 N 元）」）。測試 session C10、C11：正文寫進了店、買了咖啡揣進口袋，
+//      引擎卻沒有移動、沒有扣錢、背包沒有東西——請求裡沒有店的標記與物品的 id，AI 交不出來。
 // 純函式；不改狀態。
 
 import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
-import { isRecord } from '../../core/util/sanitize'
-import { movePlaces } from '../../features/world/names'
+import { formatAmount } from '../../core/util/money'
+import { isRecord, isSafeInt } from '../../core/util/sanitize'
+import type { MoveSpot } from '../../features/world/names'
+import { movePlaces, moveSpots } from '../../features/world/names'
+import { localOffer } from '../../features/trade'
 
 /** 算回報的兩種形式：一般的鏈（自由行動、可能進場景而沒進的那一步）與成人場景的收尾。 */
 export type RewardForm = 'general' | 'scene'
@@ -69,7 +75,13 @@ export function rewardOutput(k: Pick<Kernel, 'effects'>, form: RewardForm, o: Re
     `- 每一筆都要寫 from。${sources}。`,
     '- 數量一律寫整數。寫到人的欄位（key、npc、who）用 <people> 裡的 id，不寫名字。親密度由算關係那一步算，這裡不要寫親密度。',
     // 0ec（dev/adr/0103）：一般的鏈的請求帶 <places>（可以去的街區）；場景收尾沒有
-    ...(form === 'general' ? ['- 前往（move）的 block 用 <places> 裡的 id，不寫名字。'] : []),
+    ...(form === 'general' ? [
+      '- 前往（move）的 block 用 <places> 裡的 id，不寫名字。',
+      // 0fp（dev/adr/0112）：進一間店或設施（同一塊街區裡也算）：block 與 at 照 <facilities> 那一行前面的兩個代號寫
+      '- 進一間店或設施時，前往（move）的 block 與 at 照 <facilities> 那一行前面的兩個代號寫（例：那一行是「b1 F2：……」就寫 "block": "b1", "at": "F2"）。',
+      // 0fp：物品的 id 只用請求裡有的（<goods>、參考範圍）；付錢、交出東西是負數
+      '- 物品（item）的 id 用 <goods> 或參考範圍裡有的，不自己編 id。付出去的錢寫成負的 amount，交出去的東西寫成負的 qty。',
+    ] : []),
     '- 參考範圍（<input> 的 hint）的每一筆就是正確的寫法，可以照著寫，再加上 from。',
     '- 玩家明說要的那一筆加 "asked"（照抄玩家的原話）。沒有東西可以給就交 { "items": [] }。',
     `例：{ "items": [ { "kind": "cash", "amount": 20, "from": { "source": "${plain}" } } ] }`,
@@ -112,6 +124,165 @@ export function rewardPlaces(k: Pick<Kernel, 'content'>, state: GameState | unde
 
 /** <places> 那一段：一行一塊「id：名字」（和 <people> 同一種寫法）。 */
 export const placeLines = (places: ReadonlyArray<{ id: string; name: string }>): string => places.map((p) => `${p.id}：${p.name}`).join('\n')
+
+/**
+ * 一般的鏈的 <facilities>（0fp；dev/adr/0112）：自由行動「前往」可以進的店與設施（world 的 moveSpots：這一區裡玩家的話提到名字的、現在這一塊街區的；不含現在站著的那一間）。
+ * 預覽的範例輸入缺欄位、或這一局沒有街區的內容時是空的（請求就不帶這一段）。
+ */
+export function rewardSpots(k: Pick<Kernel, 'content'>, state: GameState | undefined, text: string | undefined): MoveSpot[] {
+  try {
+    return state?.location ? moveSpots(k, state, text) : []
+  } catch {
+    return []
+  }
+}
+
+/** <facilities> 那一段：一行一間「街區 id 標記：街區名的店名（種類）」（前面兩個代號就是 move 的 block 與 at）。 */
+export const spotLines = (spots: readonly MoveSpot[]): string =>
+  spots.map((s) => `${s.block} ${s.at}：${s.blockName}的${s.name}${s.typeName ? `（${s.typeName}）` : ''}`).join('\n')
+
+/** <goods> 最多幾筆。 */
+export const REWARD_GOODS_MAX = 5
+
+/** <goods> 的一筆：背包放得下的東西的 id、名字、標價（資料有寫才有）。 */
+export interface RewardGood {
+  id: string
+  name: string
+  price?: number
+  /** 站在一間店裡、這間店今天上架這樣東西時：店名與今天還剩幾個（0 是賣完了；待修 0hn）。街邊價沒有 */
+  shop?: { name: string; left: number }
+}
+
+/**
+ * 這裡買這樣東西的價錢（待修 0hn：使用者 2026-12-11 裁決，價錢由引擎定）：有狀態時照 trade 的 localOffer（站在店裡是店價與剩幾個，否則是這一區的街邊價），
+ * 查不到（沒有交易功能、預覽的範例狀態）照目錄價。
+ */
+function offerOf(k: Pick<Kernel, 'content'>, state: GameState | undefined, id: string, catalog: unknown): Pick<RewardGood, 'price' | 'shop'> {
+  if (state) {
+    try {
+      const o = localOffer(k as Kernel, state, id)
+      if (o) return { price: o.price, ...(o.shop ? { shop: { name: o.shop.name, left: o.shop.left } } : {}) }
+    } catch { /* 這一局沒有交易的內容：照目錄價 */ }
+  }
+  return isSafeInt(catalog) && catalog >= 0 ? { price: catalog } : {}
+}
+
+/**
+ * 一般的鏈的 <goods>（0fp；dev/adr/0112）：這幾段話（玩家的原話、判定的理由與轉折）提到名字的物品——背包放得下的種類（item 最先）裡，
+ * 名字兩個字以上、原樣出現在話裡的那幾筆；名字長的先（「熱咖啡」先於「咖啡」），最多 REWARD_GOODS_MAX 筆。只是字串比對，不猜意圖。
+ * 話裡的東西資料裡沒有、或這一局沒有物品的目錄時是空的（請求就不帶這一段）。
+ */
+export function rewardGoods(k: Pick<Kernel, 'content'>, texts: ReadonlyArray<string | undefined>, state?: GameState): RewardGood[] {
+  const text = texts.filter((t): t is string => typeof t === 'string' && t !== '').join('\n')
+  if (!text) return []
+  try {
+    const out: RewardGood[] = []
+    for (const kind of k.content.bagKinds()) {
+      for (const e of k.content.list<{ id: string; name?: unknown; price?: unknown }>(kind)) {
+        if (typeof e.name !== 'string' || [...e.name].length < 2 || !text.includes(e.name) || out.some((g) => g.id === e.id)) continue
+        out.push({ id: e.id, name: e.name, ...offerOf(k, state, e.id, e.price) })
+      }
+    }
+    return out.sort((a, b) => [...b.name].length - [...a.name].length).slice(0, REWARD_GOODS_MAX)
+  } catch {
+    return []
+  }
+}
+
+/**
+ * <goods> 那一段：一行一筆「id：名字（標價 N 元）」，沒有標價的只有「id：名字」。
+ * 人站在店裡、店裡今天上架它時多寫店名與剩幾個（待修 0hn：貨架剩 4，失敗卻寫成售完）：「（標價 6 元；桃子屋今天還剩 4 個）」，賣完了寫「今天賣完了」。
+ */
+export const goodsLines = (goods: readonly RewardGood[]): string =>
+  goods.map((g) => {
+    if (g.price === undefined) return `${g.id}：${g.name}`
+    const stock = g.shop ? `；${g.shop.name}${g.shop.left > 0 ? `今天還剩 ${g.shop.left} 個` : '今天賣完了'}` : ''
+    return `${g.id}：${g.name}（標價 ${formatAmount(g.price)} 元${stock}）`
+  }).join('\n')
+
+/** <prices> 最多幾筆。 */
+export const REWARD_STAPLES_MAX = 3
+
+/**
+ * 沒有標價的東西的價位參考（0gk；<prices>）：內容裡貿易類別是 food（食物）、有標價的物品，最便宜的 REWARD_STAPLES_MAX 樣（同價照 id 排）。
+ * 玩家要買的東西資料裡沒有（熱咖啡）時，算回報沒有任何價錢可以照；給同類東西的標價，金額才不會每次不一樣。只是讀內容，不猜玩家要買什麼。
+ */
+export function rewardStaples(k: Pick<Kernel, 'content'>, state?: GameState): RewardGood[] {
+  try {
+    if (!k.content.hasKind('item')) return []
+    return k.content.list<{ id: string; name?: unknown; price?: unknown; trade_category?: unknown }>('item')
+      .filter((e) => e.trade_category === 'food' && typeof e.name === 'string' && isSafeInt(e.price) && e.price > 0)
+      .map((e) => ({ id: e.id, name: e.name as string, price: offerOf(k, state, e.id, e.price).price ?? (e.price as number) }))
+      .sort((a, b) => a.price - b.price || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, REWARD_STAPLES_MAX)
+  } catch {
+    return []
+  }
+}
+
+/** 數字的寫法（阿拉伯數字、一～九十九的中文數字）→ 數字；看不懂是 undefined。 */
+function numberOf(t: string): number | undefined {
+  if (/^\d+$/.test(t)) return Number(t)
+  const d: Record<string, number> = { 零: 0, 一: 1, 二: 2, 兩: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
+  const m = /^(?:([一二兩两三四五六七八九])?十)([一二三四五六七八九])?$/.exec(t)
+  if (m) return (m[1] ? d[m[1]]! : 1) * 10 + (m[2] ? d[m[2]]! : 0)
+  return t.length === 1 && t in d ? d[t] : undefined
+}
+
+/**
+ * 玩家的話裡要買幾個（待修 0hn）：東西的名字前面緊接著「數字＋量詞」（「一罐汽水」「兩罐熱咖啡」「3 瓶啤酒」）時那個數字；沒寫數量、看不懂是 undefined。
+ * 只讀玩家自己寫的數量，不猜意圖；用在付款：大成功多掉出來的那一罐是白撿的，不算進要付的錢。
+ */
+export function askedQty(text: string | undefined, name: string): number | undefined {
+  if (!text || !name) return undefined
+  const at = text.indexOf(name)
+  if (at <= 0) return undefined
+  const m = /(\d+|[零一二兩两三四五六七八九十]+)\s*[^\d零一二兩两三四五六七八九十\s，。、,.!！?？]{0,2}\s*$/.exec(text.slice(0, at))
+  const n = m ? numberOf(m[1]!) : undefined
+  return n !== undefined && n >= 1 ? n : undefined
+}
+
+/**
+ * 付的錢照標價（0gk；0fp 重驗：同一件東西扣 2、15、3 不一）：AI 交的結果裡，拿到的東西（item 正的 qty）每一件都在 <goods> 裡有標價、而且只有一筆付款
+ * （cash 或 cred 的負數）時，付款的金額換成標價 × 件數。其他情況（有東西沒標價、有好幾筆付款、沒有付款、沒有東西）原樣不動：
+ * 不替沒付錢的東西加付款（拿到不一定是買的），也不猜多筆付款的分法。回傳新的陣列（不改 items）。
+ * 件數（待修 0hn；汽水大成功多掉一罐，判定寫白撿、卻收兩罐的錢）：給了 playerText 時，玩家的話寫了要買幾個（askedQty）的東西，
+ * 付錢的件數最多算到那個數字；多拿到的是白撿的，結果寫「付 5、拿到 2 罐」，正文照寫。
+ */
+export function reconcileSpend(items: readonly unknown[], goods: readonly RewardGood[], playerText?: string): unknown[] {
+  const price = new Map(goods.filter((g) => g.price !== undefined).map((g) => [g.id, g.price as number]))
+  const nameOf = new Map(goods.map((g) => [g.id, g.name]))
+  if (price.size === 0) return [...items]
+  const gained = items.filter((e): e is Record<string, unknown> => isRecord(e) && e.kind === 'item' && typeof e.qty === 'number' && e.qty > 0)
+  if (gained.length === 0 || gained.some((e) => typeof e.id !== 'string' || !price.has(e.id) || !Number.isInteger(e.qty))) return [...items]
+  const pays = items.filter((e): e is Record<string, unknown> => isRecord(e) && (e.kind === 'cash' || e.kind === 'cred') && typeof e.amount === 'number' && e.amount < 0)
+  if (pays.length !== 1) return [...items]
+  const total = gained.reduce((n, e) => {
+    const asked = askedQty(playerText, nameOf.get(e.id as string) ?? '')
+    const qty = asked !== undefined ? Math.min(e.qty as number, asked) : (e.qty as number)
+    return n + price.get(e.id as string)! * qty
+  }, 0)
+  if (!Number.isSafeInteger(total) || total <= 0 || pays[0]!.amount === -total) return [...items]
+  return items.map((e) => (e === pays[0] ? { ...pays[0], amount: -total } : e))
+}
+
+/** 玩家話裡像是在買東西的字（只是字串比對，不猜意圖）。 */
+const BUY_WORDS = /買|購|結帳|付錢|付款|刷卡|投幣|掏錢|點一|來一/
+
+/**
+ * 買東西失敗就是沒買成，錢不動（待修 0i8，使用者 2026-12-11；由引擎定、不靠 reward AI）：
+ * 成功程度是失敗或大失敗、玩家的話像在買東西（BUY_WORDS）、而且這次什麼東西都沒拿到（沒有 item 的正數）時，
+ * AI 交的付款（cash、cred 的負數）全部拿掉，並回報拿掉了幾筆（呼叫的人寫一行「沒買成，錢沒有動」）。
+ * 拿到了東西（例：買兩罐只拿到一罐）的照舊，付款已由 reconcileSpend 對成標價。回傳新的陣列（不改 items）。
+ */
+export function dropFailedPayments(items: readonly unknown[], degree: string, playerText: string | undefined): { items: unknown[]; dropped: number } {
+  if ((degree !== 'fail' && degree !== 'fumble') || !playerText || !BUY_WORDS.test(playerText)) return { items: [...items], dropped: 0 }
+  const got = items.some((e) => isRecord(e) && e.kind === 'item' && typeof e.qty === 'number' && e.qty > 0)
+  if (got) return { items: [...items], dropped: 0 }
+  const isPay = (e: unknown): boolean => isRecord(e) && (e.kind === 'cash' || e.kind === 'cred') && typeof e.amount === 'number' && e.amount < 0
+  const kept = items.filter((e) => !isPay(e))
+  return { items: kept, dropped: items.length - kept.length }
+}
 
 /** 正規化收到的：這一次的依據去哪裡找、可以寫到的人與勢力。 */
 export interface RewardNormalizeCtx {

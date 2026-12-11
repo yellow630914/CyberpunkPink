@@ -327,6 +327,11 @@ export interface SceneRules {
   skip: { base: number; per_tag: number; sens_div: number; spread: number }
   /** 略過時目的的進度：min(cap, base ＋ 契合 ÷ 2) */
   skip_goal: { base: number; cap: number }
+  /**
+   * 場景花的時間（使用者 2026-12-11；LEWD_SYSTEM 3.4 節）：結束時一次加上，分鐘 ＝ max(min_minutes, 回合數 × round_minutes)；略過也算（回合數 0，等於最少）。
+   * 委託副本裡的場景（帶走那一段、階段目標的場景）不另外加：副本的時間由階段自己算（ENEMIES 6.1 節）。
+   */
+  time: { round_minutes: number; min_minutes: number }
 }
 
 
@@ -398,6 +403,7 @@ export const DEFAULT_SCENE_RULES: SceneRules = {
   goal_please_per_climax: 20,
   skip: { base: 35, per_tag: 15, sens_div: 2, spread: 21 },
   skip_goal: { base: 20, cap: 70 },
+  time: { round_minutes: 5, min_minutes: 15 },
 }
 
 /** 評價表：每一段要有 min、id、name、affinity、insight、bridge，而且有一段從 0 起。 */
@@ -599,7 +605,28 @@ export interface SceneDef {
    * 只有對方的部位和第一條不同；這時 my_part 是空的（不讀）。
    */
   second?: { my_part: string[]; their_part: string[]; same_part?: true }
+  // ---- 0ic（ITEMS 7.3 節資料範例、DATA 3.3 節）：成人道具才有；只在有寫時才有 ----
+  /** 狀態（規則 1：眼罩、口塞、拘束衣、貞操具…）：用出去之後留在對象身上，直到場景結束（「花 1 點行動點拿掉」的動作還沒有）；一個人最多三個。零有兩個（陣列） */
+  state?: SceneState[]
+  /** 可以預裝（規則 2）：寫下來、收下、檢查格式；場景開始前先裝好的入口還沒有（要在開場時選道具） */
+  preinstall?: true
+  /** 可以遙控（規則 3）：同上，寫下來、收下、檢查格式；不在場的人操作還沒有 */
+  remote?: true
+  /** 用了這個道具，用的人在這一場多這幾個部位（觸手、加裝、尾；「多出一個部位 1 格」）：同一個 id 不重複；這件的 my_part 就算用的人本來沒有也接得上 */
+  adds_parts?: string[]
+  /** 部位的敏感修正（部位 id → 加減）：加在用出的對象身上（沒有用出的對象、只加部位的道具加在用的人身上），這一場有效 */
+  part_sense?: Record<string, number>
 }
+
+/** 道具的狀態（SceneDef.state）：id、不能建立連接的部位（blocks）、受到的感載 +load_mult（0.1＝規則 1 的 +10%）。 */
+export interface SceneState { id: string; blocks: string[]; load_mult: number }
+/** 同一個人身上最多幾個狀態（ITEMS 7.3 節規則 1） */
+export const STATES_MAX = 3
+
+/** 一件消耗品最多可以用幾次（item.uses；0ic） */
+export const USES_MAX = 9
+/** 用過幾次的計數器（核心 counter，鍵 use:<物品 id>）：uses 大於 1 的消耗品用到最後一次才從背包拿掉（end.ts 的 consumeChanges） */
+export const USE_COUNTER = 'use:'
 
 export const SOLO_VALUES = ['ok', 'audience', 'no'] as const
 
@@ -676,6 +703,7 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
   if (raw.double === true && !hasLink) p.push('scene.double 要有部位才有連接')
   if (raw.solo !== undefined && !(SOLO_VALUES as readonly unknown[]).includes(raw.solo)) p.push(`scene.solo 要是 ${SOLO_VALUES.join('、')} 其中一個`)
   const extra = linkExtras(raw, item, hasLink, p)
+  const toy = item ? toyExtras(raw, p) : {}
   if (p.length > 0) return { problems: p }
   return {
     def: {
@@ -684,9 +712,46 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
       link: link ? { my_load: link.my_load ?? NO_DIE, their_load: link.their_load ?? NO_DIE, fit: num(raw.link, 'scene.link', 'fit') } : null,
       positions, match_bonus: isInt(raw.match_bonus) ? raw.match_bonus : null,
       needs: needs.map((c) => clone(c)), double: raw.double === true, solo: (raw.solo as SceneDef['solo'] | undefined) ?? null,
-      ...extra.def, ...(second ? { second } : {}),
+      ...extra.def, ...(second ? { second } : {}), ...toy,
     },
   }
+}
+
+/**
+ * 成人道具多的五個鍵（0ic；ITEMS 7.3 節資料範例、DATA 3.3 節）：state、preinstall、remote、adds_parts、part_sense。格式問題推進 p；回傳要併進 SceneDef 的（只有寫了才有）。
+ * state 可以寫一個物件或物件的陣列（一件道具兩個狀態，例：零）；blocks 是部位 id；load_mult 是 0～1 的倍率。
+ */
+function toyExtras(raw: Record<string, unknown>, p: string[]): Partial<SceneDef> {
+  const out: Partial<SceneDef> = {}
+  if (raw.state !== undefined) {
+    const list = Array.isArray(raw.state) ? raw.state : [raw.state]
+    const states: SceneState[] = []
+    list.forEach((st, i) => {
+      const at = `scene.state${Array.isArray(raw.state) ? `[${i}]` : ''}`
+      if (!isRecord(st) || !isText(st.id)) return void p.push(`${at} 要是 { id, blocks?, load_mult? }（狀態：id 是狀態的名字）`)
+      for (const key of Object.keys(st)) if (key !== 'id' && key !== 'blocks' && key !== 'load_mult') p.push(`${at}.${key}：只能寫 id、blocks、load_mult`)
+      if (st.blocks !== undefined && !textList(st.blocks)) p.push(`${at}.blocks 要是部位 id 的陣列（這個狀態讓這幾個部位不能建立連接）`)
+      if (st.load_mult !== undefined && !(typeof st.load_mult === 'number' && Number.isFinite(st.load_mult) && st.load_mult >= 0 && st.load_mult <= 1)) p.push(`${at}.load_mult 要是 0～1 的數字（受到的感載加幾成，0.1＝+10%）`)
+      states.push({ id: st.id as string, blocks: textList(st.blocks) ? [...new Set(st.blocks)] : [], load_mult: typeof st.load_mult === 'number' ? st.load_mult : 0 })
+    })
+    if (states.length > STATES_MAX) p.push(`scene.state 最多 ${STATES_MAX} 個（同一個人身上最多三個狀態）`)
+    if (new Set(states.map((x) => x.id)).size !== states.length) p.push('scene.state 的 id 不能重複')
+    if (states.length > 0) out.state = states
+  }
+  for (const key of ['preinstall', 'remote'] as const) {
+    if (raw[key] === undefined) continue
+    if (raw[key] !== true && raw[key] !== false) p.push(`scene.${key} 要是 true 或 false`)
+    else if (raw[key] === true) out[key] = true
+  }
+  if (raw.adds_parts !== undefined) {
+    if (!textList(raw.adds_parts) || raw.adds_parts.length === 0) p.push('scene.adds_parts 要是部位 id 的陣列（用這個道具會多出的部位）')
+    else out.adds_parts = [...new Set(raw.adds_parts)]
+  }
+  if (raw.part_sense !== undefined) {
+    if (!isRecord(raw.part_sense) || Object.keys(raw.part_sense).length === 0 || Object.values(raw.part_sense).some((n) => !isInt(n) || n === 0)) p.push('scene.part_sense 要是 { 部位 id: 不是 0 的整數 }（這一場那個部位的敏感度加減）')
+    else out.part_sense = { ...(raw.part_sense as Record<string, number>) }
+  }
+  return out
 }
 
 /**
@@ -851,13 +916,15 @@ export function nightSceneProblems(scene: unknown): string[] {
  * tag 寫共通或軸的 id（common、relation、sense、body、costume）回 null：和 nightclass、night.ts 一樣當成沒有標籤——用的時候不要求人有、
  * 不算對方也有的契合加成、不記成這一場碰到的標籤（M7-small-1 IN4 (b)；dev/adr/0057 第三節）。
  */
-export function sceneDefOf(k: Pick<Kernel, 'content'>, kind: 'skill' | 'item', id: string, actor?: Actor): { name: string; def: SceneDef; tag: string | null; tags: string[]; consumable: boolean } | null {
-  type Entry = ContentEntry & { name?: unknown; tag?: unknown; tags?: unknown; scene?: unknown; consumable?: unknown; deep?: unknown }
+export function sceneDefOf(k: Pick<Kernel, 'content'>, kind: 'skill' | 'item', id: string, actor?: Actor): { name: string; def: SceneDef; tag: string | null; tags: string[]; consumable: boolean; uses: number } | null {
+  type Entry = ContentEntry & { name?: unknown; tag?: unknown; tags?: unknown; scene?: unknown; consumable?: unknown; uses?: unknown; deep?: unknown }
   // 內容沒有同 id 的才退回內建的基本接觸（SC-contact；整筆換掉、不合併）
   const e = k.content.get<Entry>(kind === 'skill' ? SKILL_KIND : 'item', id) ?? (kind === 'skill' && isBasicContact(id) ? (BASIC_CONTACTS[id] as unknown as Entry) : undefined)
   if (!e || e.scene === undefined) return null
   const tag = isText(e.tag) && !isAxisTag(e.tag) ? e.tag : null
-  const base = { name: typeof e.name === 'string' ? e.name : id, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true }
+  // uses（0ic）：一件消耗品可以用幾次（一瓶三次）；沒寫或不是 2～USES_MAX 的整數是 1（用一次就沒了）
+  const uses = isInt(e.uses) && e.uses >= 2 && e.uses <= USES_MAX ? e.uses : 1
+  const base = { name: typeof e.name === 'string' ? e.name : id, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true, uses }
   // 非連接的用法（M7-night-skills）：def 是沒有部位的一份（ap、needs、solo 照 scene），讀好的在 def.ud；被動沒有 ud（效果在 resonanceOf）
   const use = kind === 'skill' ? useOfScene(e.scene) : 'link'
   if (use !== 'link') {
@@ -973,6 +1040,9 @@ export interface Seat {
   /** 這一場多的部位（多長一個）、任何部位都可以當成需要的部位（都可以） */
   parts_extra?: string[]
   any_part?: true
+  /** 道具給的（0ic；ITEMS 7.3 節）：部位的敏感修正（part_sense，只在這一場）、身上的狀態（state；最多 STATES_MAX 個，id 不重複；by 是放的人、source 是哪件道具） */
+  part_sense?: Record<string, number>
+  states?: Array<{ id: string; by: ActorId; source: string; blocks: string[]; load_mult: number }>
   /** 下一次主導多幾顆骰（咬牙忍住）、克制那一回合連接完全不生效（記回合）、每回合第一次主導或挑逗用過了（記回合）、對方切換時拿到的免費切換（換我在上面） */
   dom_dice?: number
   restrain_full?: number

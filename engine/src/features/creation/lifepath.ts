@@ -96,6 +96,8 @@ export interface LifepathEntry extends ContentEntry {
   texts?: Record<string, string>
   /** 只有這幾個出身看得到；沒寫是都看得到 */
   origins?: string[]
+  /** 要有橋才列（0hu）：寫 true 時，草稿明寫「沒有橋」（bridge: null）就不列、也選不了；還沒選橋（沒寫）照列 */
+  needs_bridge?: boolean
   /** 內容篩選的標籤 */
   tags?: string[]
   weight?: number
@@ -207,6 +209,7 @@ export function entryProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.text)) p.push('要有 text（選項的一句話）')
   if (e.texts !== undefined && !(isRecord(e.texts) && Object.entries(e.texts).every(([o, t]) => isText(o) && isText(t)))) p.push('texts 要是「出身的 id → 一句話」')
   if (e.origins !== undefined && !(textList(e.origins) && e.origins.length > 0)) p.push('origins 要是出身 id 的陣列（至少一個）')
+  if (e.needs_bridge !== undefined && typeof e.needs_bridge !== 'boolean') p.push('needs_bridge 要是 true 或 false')
   if (e.tags !== undefined && !textList(e.tags)) p.push('tags 要是字串的陣列')
   if (e.weight !== undefined && !(typeof e.weight === 'number' && Number.isFinite(e.weight) && e.weight > 0)) p.push('weight 要是大於 0 的數字')
   p.push(...resultProblems(e.result, e.table))
@@ -248,6 +251,9 @@ function originBlock(k: Pick<Kernel, 'content'>, e: LifepathEntry, origin: strin
   return claimers.length > 0 && !claimers.some((o) => o.id === origin)
 }
 
+/** 要有橋才列的條目，草稿明寫「沒有橋」時不列（0hu；還沒選橋不擋）。 */
+const bridgeBlock = (e: LifepathEntry, draft: Pick<CreationDraft, 'bridge'>): boolean => e.needs_bridge === true && draft.bridge === null
+
 const resultTags = (e: LifepathEntry): string[] => (e.result.tendency ?? []).map((t) => t.tag)
 
 /** 被內容篩選關掉：條目自己的 tags，或結果裡的傾向標籤。 */
@@ -259,12 +265,12 @@ function filteredOut(state: Pick<GameState, 'rules'>, e: LifepathEntry): boolean
 export const textOf = (e: LifepathEntry, origin: string): string => e.texts?.[origin] ?? e.text
 
 /** 每張表看得到的條目（文字已經照出身換好；整張被篩掉或沒有條目的表不列）。 */
-export function lifepathTables(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules'>, draft: Pick<CreationDraft, 'origin'>): LifepathTableView[] {
+export function lifepathTables(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules'>, draft: Pick<CreationDraft, 'origin' | 'bridge'>): LifepathTableView[] {
   const all = entriesOf(k)
   const out: LifepathTableView[] = []
   for (const table of LIFEPATH_TABLES) {
     const options = all
-      .filter((e) => e.table === table && !originBlock(k, e, draft.origin) && !filteredOut(state, e))
+      .filter((e) => e.table === table && !originBlock(k, e, draft.origin) && !bridgeBlock(e, draft) && !filteredOut(state, e))
       .map((e): LifepathOption => ({ id: e.id, text: textOf(e, draft.origin), weight: e.weight ?? 1, tags: [...(e.tags ?? [])] }))
     if (options.length > 0) out.push({ table, name: TABLE_NAME[table], options })
   }
@@ -272,7 +278,7 @@ export function lifepathTables(k: Pick<Kernel, 'content'>, state: Pick<GameState
 }
 
 /** 擲一張表：照權重與存檔的種子，同一份存檔同一張表每次擲到的順序固定；「重擲」由呼叫的人換 reroll（0 是第一次）。這張表沒有看得到的條目回傳 null。 */
-export function lifepathRoll(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules' | 'rng'>, draft: Pick<CreationDraft, 'origin'>, table: LifepathTable, reroll = 0): string | null {
+export function lifepathRoll(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules' | 'rng'>, draft: Pick<CreationDraft, 'origin' | 'bridge'>, table: LifepathTable, reroll = 0): string | null {
   const view = lifepathTables(k, state, draft).find((t) => t.table === table)
   if (!view) return null
   return deriveRng(state.rng, `lifepath:${table}`, reroll).weighted(view.options, (o) => o.weight).id
@@ -341,6 +347,7 @@ export function lifepathProblems(k: Pick<Kernel, 'content'>, state: Pick<GameSta
       if (e.table !== table) p.push(`「${text}」不是「${TABLE_NAME[table]}」這張表的選項。`)
       else if (filteredOut(state, e)) p.push(`「${text}」被你的內容篩選關掉了，選不了。`)
       else if (originBlock(k, e, draft.origin)) p.push(`「${text}」是別的出身才有的選項。`)
+      else if (bridgeBlock(e, draft)) p.push(`「${text}」要有橋才選得了，你在第 6 步選了沒有橋。`)
     }
     // 朋友與仇人各最多一位
     for (const role of ['friend', 'enemy'] as const) {
@@ -506,6 +513,12 @@ export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraf
 
 // ---- 給總覽頁：每一條會變成什麼 ----
 
+/** 個人目標的名字（LIFEPATH 第 3 節的表）：畫面不露 id（0gg：get_known、find_family）；表上沒有的目標照 id */
+export const GOAL_NAME: Record<string, string> = {
+  find_family: '找家人', get_known: '出名', get_rich: '賺到錢', find_someone: '找到那個人', find_truth: '查出真相',
+  leave_city: '離開這座城', be_remembered: '被記住', find_missing: '找出失蹤的人', find_ex: '找回對方',
+}
+
 export interface LifepathOutcome {
   kind: 'effect' | 'npc' | 'goal' | 'tendency' | 'axis' | 'sex_record' | 'bridge' | 'clue' | 'partner'
   /** 給玩家看的一句話（不含欄位名） */
@@ -547,7 +560,7 @@ export function lifepathSummary(k: Kernel, draft: CreationDraft, previewState: G
       if (n.roster) parts.push('開場就在名冊上')
       outcomes.push({ kind: 'npc', text: parts.join('，') })
     }
-    if (r.goal !== undefined) outcomes.push({ kind: 'goal', text: `一個個人目標：${r.goal}` })
+    if (r.goal !== undefined) outcomes.push({ kind: 'goal', text: `一個個人目標：${GOAL_NAME[r.goal] ?? r.goal}` })
     for (const t of r.tendency ?? []) outcomes.push({ kind: 'tendency', text: `傾向「${tagName(k, t.tag)}」：${t.state === 'latent' ? '潛在（還沒被本人察覺）' : '有'}` })
     for (const [axis, n] of Object.entries(r.axis ?? {})) outcomes.push({ kind: 'axis', text: `${AXIS_LABEL[axis] ?? axis}這一軸 +${n} 級` })
     if (r.sex_record) {

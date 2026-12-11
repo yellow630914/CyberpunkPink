@@ -318,6 +318,102 @@ FACILITIES = [
      + ''.join(f'<rect x="{x}" y="100" width="12" height="18" fill="{B}"/>' for x in (92, 124, 156))
      + f'<rect {S} x="18" y="64" width="54" height="114" rx="6" fill="{B}"/><rect x="28" y="80" width="34" height="28" rx="3" fill="{C}"/>'
      f'<circle {S} cx="45" cy="50" r="10" fill="{A}"/><rect {S} x="164" y="114" width="12" height="64" fill="{B}"/>'),
+
+    # ---- 0du：補畫的設施種類（正式包 facility_type 沒有現成圖示的） ----
+    ('fac_gas', '加油站', 'a fuel pump with a hose and a nozzle', '0du',
+     f'<rect {S} x="30" y="176" width="110" height="10" rx="4" fill="{O}"/>'
+     f'<rect {S} x="42" y="30" width="86" height="148" rx="12" fill="{B}"/><rect {S} x="56" y="46" width="58" height="44" rx="6" fill="{C}"/>'
+     f'<path d="M64 76H78L86 62L94 76H106" fill="none" stroke="{O}" stroke-width="5" stroke-linecap="round"/>'
+     + line('M128 70H150Q164 70 164 86V138Q164 150 154 150', 7, C)
+     + f'<rect {S} x="146" y="140" width="30" height="16" rx="5" fill="{A}"/>'),
+    ('fac_usedcar', '二手車行', 'a parked car with a price tag and bunting flags', '0du',
+     line('M18 36Q100 62 182 36', 5, B)
+     + f'<path {S} fill="{A}" d="M44 44L56 62L68 46Z"/><path {S} fill="{C}" d="M92 52L104 70L116 54Z"/><path {S} fill="{A}" d="M140 48L152 64L164 44Z"/>'
+     f'<path {S} fill="{B}" d="M30 124L48 92Q52 84 62 84H138Q148 84 152 92L170 124Q184 128 184 142V160H16V142Q16 128 30 124Z"/>'
+     f'<path fill="{C}" d="M58 96H142L154 122H46Z"/><circle {S} cx="54" cy="156" r="15" fill="{O}"/><circle {S} cx="146" cy="156" r="15" fill="{O}"/>'
+     f'<rect {S} x="84" y="104" width="32" height="20" rx="3" fill="{A}"/>'),
+    ('fac_modshop', '載具改裝', 'a spanner crossed over a gear with a car spoiler', '0du',
+     f'<circle {S} cx="100" cy="102" r="58" fill="{B}"/>'
+     + ''.join(f'<rect {S} x="90" y="20" width="20" height="26" rx="4" fill="{B}" transform="rotate({a} 100 102)"/>' for a in range(0, 360, 60)) +
+     f'<circle {S} cx="100" cy="102" r="58" fill="{B}"/><circle {S} cx="100" cy="102" r="24" fill="{C}"/>'
+     + line('M54 168L146 76', 14, C) + f'<circle {S} cx="150" cy="72" r="18" fill="{A}"/><circle cx="154" cy="68" r="7" fill="{O}"/>'),
+    ('fac_bath', '澡堂', 'a bathtub with rising steam', '0du',
+     line('M70 66Q58 50 70 34M104 66Q92 50 104 34M138 66Q126 50 138 34', 6, C)
+     + f'<path {S} fill="{B}" d="M20 98H180Q180 160 140 164H60Q20 160 20 98Z"/><rect {S} x="14" y="86" width="172" height="16" rx="8" fill="{C}"/>'
+     f'<path d="M64 164L56 182M136 164L144 182" stroke="{O}" stroke-width="10" stroke-linecap="round"/>'
+     f'<circle {S} cx="62" cy="122" r="8" fill="{A}"/>'),
+    ('fac_theater', '劇場', 'a stage with a drawn curtain and a spotlight', '0du',
+     f'<rect {S} x="22" y="30" width="156" height="150" rx="6" fill="{B}"/>'
+     f'<path {S} fill="{A}" d="M22 30H100Q76 60 80 100Q60 130 70 180H22Z"/><path {S} fill="{A}" d="M178 30H100Q124 60 120 100Q140 130 130 180H178Z"/>'
+     f'<rect {S} x="22" y="30" width="156" height="20" fill="{C}"/><path {S} fill="{C}" d="M34 160H166V180H34Z"/>'
+     f'<circle {S} cx="100" cy="112" r="14" fill="{C}"/>'),
+    ('fac_casino', '賭場', 'a pair of dice over a stack of casino chips', '0du',
+     f'<ellipse {S} cx="100" cy="162" rx="64" ry="20" fill="{B}"/><ellipse {S} cx="100" cy="148" rx="64" ry="20" fill="{C}"/><ellipse cx="100" cy="148" rx="34" ry="9" fill="{O}"/>'
+     f'<g transform="rotate(-14 70 90)"><rect {S} x="34" y="52" width="62" height="62" rx="12" fill="{C}"/>'
+     f'<circle cx="52" cy="70" r="6" fill="{O}"/><circle cx="78" cy="96" r="6" fill="{O}"/><circle cx="65" cy="83" r="6" fill="{O}"/></g>'
+     f'<g transform="rotate(16 140 80)"><rect {S} x="112" y="40" width="56" height="56" rx="11" fill="{B}"/>'
+     f'<circle cx="130" cy="58" r="6" fill="{A}"/><circle cx="150" cy="78" r="6" fill="{A}"/></g>'),
+    ('fac_police', '警局', 'a police badge shield with a star', '0du',
+     f'<path {S} fill="{B}" d="M100 18L166 40V104Q166 150 100 184Q34 150 34 104V40Z"/>'
+     f'<path {S} fill="{C}" d="M100 34L150 50V104Q150 138 100 166Q50 138 50 104V50Z"/>'
+     f'<path {S} fill="{A}" d="{star(100, 102, 34, 15, 5)}"/>'),
+    ('fac_fixer', '中間人的店', 'a briefcase with a pink tag and a bell on the counter', '0du',
+     f'<path {S} fill="{C}" d="M72 62V46Q72 34 84 34H116Q128 34 128 46V62H114V50H86V62Z"/>'
+     f'<rect {S} x="22" y="62" width="156" height="104" rx="14" fill="{B}"/><path fill="{C}" d="M22 106H178V118H22Z"/>'
+     f'<rect {S} x="86" y="98" width="28" height="30" rx="5" fill="{O}"/><rect x="92" y="104" width="16" height="12" rx="3" fill="{C}"/>'
+     f'<path {S} fill="{A}" d="M146 64L172 64L172 94L159 88L146 94Z"/>'),
+    ('fac_board', '公告欄', 'a cork notice board with pinned paper notes', '0du',
+     f'<rect {S} x="20" y="30" width="160" height="130" rx="10" fill="{B}"/><rect x="32" y="42" width="136" height="106" rx="4" fill="{C}"/>'
+     f'<rect {S} x="44" y="54" width="42" height="52" rx="3" fill="{B}"/><rect {S} x="96" y="52" width="60" height="38" rx="3" fill="{A}"/>'
+     f'<rect {S} x="98" y="98" width="46" height="40" rx="3" fill="{B}"/><path d="M52 70H78M52 82H78M52 94H70" stroke="{O}" stroke-width="5" stroke-linecap="round"/>'
+     f'<circle cx="65" cy="58" r="5" fill="{A}"/><path d="M76 160L68 184M124 160L132 184" stroke="{O}" stroke-width="10" stroke-linecap="round"/>'),
+    ('fac_stop', '車站', 'a station signpost with a direction arrow and a roof', '0du',
+     f'<rect {S} x="92" y="60" width="16" height="122" fill="{B}"/><rect {S} x="56" y="176" width="88" height="10" rx="4" fill="{O}"/>'
+     f'<rect {S} x="30" y="22" width="140" height="56" rx="14" fill="{C}"/><circle {S} cx="58" cy="50" r="14" fill="{A}"/>'
+     f'<path d="M84 50H150M134 36L150 50L134 64" fill="none" stroke="{O}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+     f'<rect {S} x="68" y="100" width="64" height="30" rx="8" fill="{B}"/>'),
+    ('fac_exchange', '換錢所', 'a data chip and a coin with two exchange arrows', '0du',
+     f'<rect {S} x="22" y="62" width="82" height="62" rx="10" fill="{B}"/><rect x="36" y="76" width="54" height="34" rx="4" fill="{C}"/>'
+     f'<path d="M22 84H8M22 102H8M104 84H118M104 102H118" stroke="{O}" stroke-width="8" stroke-linecap="round"/>'
+     f'<circle {S} cx="140" cy="138" r="38" fill="{C}"/><circle cx="140" cy="138" r="22" fill="{B}"/><path d="M140 124V152M130 132H148Q154 132 154 138T148 144H132" fill="none" stroke="{O}" stroke-width="6" stroke-linecap="round"/>'
+     + line('M60 148Q74 168 100 168', 6, A) + f'<path {S} fill="{A}" d="M92 156L108 168L92 180Z"/>'),
+    ('fac_landmark', '地標', 'a tall spire monument with a pennant on a base', '0du',
+     f'<path {S} fill="{B}" d="M74 176L88 66H112L126 176Z"/><rect {S} x="46" y="164" width="108" height="18" rx="5" fill="{C}"/>'
+     f'<path d="M100 66V28" stroke="{O}" stroke-width="7"/><path {S} fill="{A}" d="M100 22L142 36L100 52Z"/>'
+     f'<path d="M92 100H108M90 126H110" stroke="{C}" stroke-width="7" stroke-linecap="round"/>'),
+    ('fac_work', '工作場所', 'a yellow hard hat with a spanner', '0du',
+     f'<path {S} fill="{B}" d="M30 130Q30 54 100 54Q170 54 170 130Z"/><rect {S} x="16" y="126" width="168" height="26" rx="10" fill="{C}"/>'
+     f'<rect {S} x="86" y="40" width="28" height="48" rx="8" fill="{C}"/><rect x="92" y="96" width="16" height="22" rx="4" fill="{A}"/>'
+     + line('M60 176L140 176', 8, C)),
+    ('fac_training', '訓練場', 'a barbell with weight plates', '0du',
+     line('M52 100H148', 14, C)
+     + ''.join(f'<rect {S} x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{col}"/>' for x, y, w, h, col in
+               ((30, 52, 22, 96, B), (14, 72, 18, 56, C), (148, 52, 22, 96, B), (168, 72, 18, 56, C)))
+     + f'<circle cx="100" cy="100" r="9" fill="{A}"/>'),
+    ('fac_construct', '構裝店', 'a small round robot head on a stand with a glowing visor', '0du',
+     f'<path d="M100 30V50" stroke="{O}" stroke-width="8" stroke-linecap="round"/><circle {S} cx="100" cy="28" r="9" fill="{A}"/>'
+     f'<rect {S} x="40" y="50" width="120" height="96" rx="30" fill="{B}"/><rect {S} x="56" y="76" width="88" height="40" rx="18" fill="{O}"/>'
+     f'<circle cx="80" cy="96" r="9" fill="{C}"/><circle cx="120" cy="96" r="9" fill="{C}"/><path d="M80 132H120" stroke="{C}" stroke-width="7" stroke-linecap="round"/>'
+     f'<rect {S} x="68" y="150" width="64" height="30" rx="8" fill="{C}"/>'),
+    ('fac_pawn', '當舖', 'three hanging balls on a pawnshop bracket sign', '0du',
+     f'<path d="M100 30V74M100 74L44 118M100 74L156 118" stroke="{O}" stroke-width="12" stroke-linecap="round"/>'
+     f'<path d="M100 30V74M100 74L44 118M100 74L156 118" stroke="{B}" stroke-width="6" stroke-linecap="round"/>'
+     f'<circle {S} cx="100" cy="32" r="14" fill="{C}"/><circle {S} cx="44" cy="128" r="22" fill="{A}"/><circle {S} cx="156" cy="128" r="22" fill="{A}"/>'
+     f'<path {S} fill="{B}" d="M70 178V160Q70 150 80 150H120Q130 150 130 160V178Z"/>'),
+    ('fac_clam', '蚌殼市', 'an open clam shell with a pearl', '0du',
+     f'<path {S} fill="{B}" d="M20 132Q20 40 100 40Q180 40 180 132Q100 108 20 132Z"/>'
+     f'<path d="M100 44V116M62 56L74 114M138 56L126 114" stroke="{C}" stroke-width="6" stroke-linecap="round"/>'
+     f'<path {S} fill="{C}" d="M20 138Q100 118 180 138Q170 184 100 184Q30 184 20 138Z"/><circle {S} cx="100" cy="148" r="16" fill="{A}"/>'),
+    ('fac_maid', '女僕咖啡', 'a frilly maid headdress above a coffee cup with a heart', '0du',
+     f'<path {S} fill="{C}" d="M30 70Q30 40 62 44L100 52L138 44Q170 40 170 70Q170 86 154 86H46Q30 86 30 70Z"/><path d="M62 54V76M100 58V80M138 54V76" stroke="{B}" stroke-width="5" stroke-linecap="round"/>'
+     f'<path {S} fill="{B}" d="M44 108H140V138Q140 172 92 172Q44 172 44 138Z"/>'
+     f'<path d="M140 120Q168 118 166 140Q164 156 140 154" fill="none" stroke="{O}" stroke-width="16"/><path d="M140 120Q168 118 166 140Q164 156 140 154" fill="none" stroke="{C}" stroke-width="7"/>'
+     f'<path fill="{A}" d="M92 156C76 146 74 132 82 128Q90 124 92 134Q94 124 102 128Q110 132 92 156Z"/>'),
+    ('fac_doll', '人偶館', 'a porcelain doll head with a big bow', '0du',
+     f'<path {S} fill="{A}" d="M100 30L58 18L58 62ZM100 30L142 18L142 62Z"/><circle {S} cx="100" cy="34" r="10" fill="{C}"/>'
+     f'<circle {S} cx="100" cy="108" r="62" fill="{C}"/><path fill="{B}" d="M38 100Q40 44 100 44Q160 44 162 100Q150 70 100 70Q50 70 38 100Z"/>'
+     f'<circle cx="76" cy="108" r="9" fill="{O}"/><circle cx="124" cy="108" r="9" fill="{O}"/><circle cx="62" cy="130" r="8" fill="{A}" opacity=".6"/><circle cx="138" cy="130" r="8" fill="{A}" opacity=".6"/>'
+     f'<path d="M88 140Q100 150 112 140" fill="none" stroke="{O}" stroke-width="6" stroke-linecap="round"/>'),
 ]
 
 GROUPS = [('基本功', BASICS), ('傷害類型', DAMAGE), ('設施', FACILITIES)]

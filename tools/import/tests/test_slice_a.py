@@ -392,7 +392,7 @@ class TransitTest(unittest.TestCase):
         self.assertEqual({x['name'] for x in r['lines'] if not x['_state']}, {x['name'] for x in r['lines']})
         self.assertEqual([s['name'] for x in r['lines'] for s in x['stops'] if s['at'] is None], [])
         self.assertEqual({s['name']: (s['block'], s['at']) for s in red['stops'] if s['block'] != 'b_crown_plaza'},
-                         {'番街上城': ('b_kabuki42_upper', 'F9'), '番街中城': ('b_kabuki42_mid_north', 'F9'), '番街下城': ('b_kabuki42_lower', 'F8'), '蜂巢天井': ('b_hive_atrium', 'F9'),
+                         {'四十二番街上城': ('b_kabuki42_upper', 'F9'), '四十二番街中城': ('b_kabuki42_mid_north', 'F9'), '四十二番街下城': ('b_kabuki42_lower', 'F8'), '蜂巢天井': ('b_hive_atrium', 'F9'),
                           '東門': ('b_rustbelt_east_gate', red['stops'][-1]['at'])})   # 紅線東門放東門外（DRAW-4 BF7）
         self.assertEqual(red['stops'][0]['block'], 'b_crown_plaza')
         # 站數照 DISTRICTS 的站表（每一站有一個 `id`「名」），不寫死
@@ -430,7 +430,7 @@ class TransitTest(unittest.TestCase):
 
     def test_complete_line_when_every_stop_has_a_marker(self):
         # 每一站都找得到設施 F 的線不再有 _state（街區都畫好之後的樣子）：用假的標記表驗
-        markers = {f'{n}「{s}」': [{'block': 'b_x', 'at': f'F{i}'}] for n, ss in {'地鐵紅線': ['冠冕中央', '番街上城', '番街中城', '番街下城', '蜂巢天井', '東門']}.items() for i, s in enumerate(ss, 1)}
+        markers = {f'{n}「{s}」': [{'block': 'b_x', 'at': f'F{i}'}] for n, ss in {'地鐵紅線': ['冠冕中央', '四十二番街上城', '四十二番街中城', '四十二番街下城', '蜂巢天井', '東門']}.items() for i, s in enumerate(ss, 1)}
         r = transit.convert(markers=markers)
         red = next(x for x in r['lines'] if x['name'] == '地鐵紅線')
         self.assertEqual(red['_state'], {})

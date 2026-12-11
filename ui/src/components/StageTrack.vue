@@ -9,7 +9,7 @@ import { FACE_CLASS, FACE_ICON, trackChose } from '../lib/commissionView'
  */
 const props = defineProps<{ track: TrackNode[]; branchName?: (id: string) => string }>()
 const emit = defineEmits<{ (e: 'pick', index: number): void }>()
-const nameOf = (id: string): string => props.branchName?.(id) ?? id
+const nameOf = (id: string): string => props.branchName?.(id) ?? ''
 </script>
 
 <template>

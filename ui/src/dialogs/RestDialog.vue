@@ -7,7 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
-import { POOL_NAME, failText, moneyKind, ratePct, restBeats, type RestBeat } from '../lib/lifeView'
+import { POOL_NAME, failText, moneyKind, rentPoolOf, ratePct, restBeats, type RestBeat } from '../lib/lifeView'
 
 /**
  * 休息與住處（UI.md 3.12 節與第 12 節的住處抬頭）：睡一覺與喘口氣的選項照引擎的 sleepOptions（回復率、價錢、選不了的原因）；
@@ -18,6 +18,8 @@ const e = useEngine()
 const ui = useUi()
 
 const home = computed(() => e.rest.home())
+/** 週租實際付哪一種（帳單的 rent 那一項，目前的家）；home.pool 是押金付的那一種 */
+const rentKind = computed(() => moneyKind(rentPoolOf(e.bills.preview(), 'rent', home.value?.pool ?? 'cred')))
 const options = computed(() => e.rest.options())
 const sleepWhy = computed(() => e.rest.sleepBlock())
 const breathWhy = computed(() => e.rest.breathBlock())
@@ -34,7 +36,11 @@ function done(r: ActOutcome, fallback: string) {
   lastBeats.value = restBeats(lastReport(r))
   ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
-const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sleep(spot), '現在睡不了。')
+const lengths = computed(() => [...e.rest.lengths()].sort((a, b) => a.hours - b.hours))
+/** 睡幾小時（引擎列的選項；沒選就是引擎的預設時數） */
+const picked = ref<number | null>(null)
+const hours = computed(() => picked.value ?? lengths.value.find((l) => l.default)?.hours ?? lengths.value[0]?.hours ?? 8)
+const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sleep(spot, undefined, hours.value), '現在睡不了。')
 const breath = async () => done(await e.rest.breath(), '現在喘不了口氣。')
 const rent = async (id: string) => done(await e.rest.rent(id), '現在租不了。')
 const leave = async () => done(await e.rest.leave(), '現在退不了租。')
@@ -51,12 +57,12 @@ async function openHome() {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="休息與住處" :sub="home?.name ?? '沒有住處'" size="lg">
-    <template #header><Hint title="休息">睡一覺花 8 小時，感載與餘韻都退，生命回上限的幾成（看睡在哪）；兩次睡一覺之間要隔一段時間。喘口氣花 1 小時，感載與餘韻都退，前幾次還會回一點生命。傷口沒處理過，睡一覺最多只回到一半。</Hint></template>
+    <template #header><Hint title="休息">睡一覺可以選 4、6、8 小時，感載與餘韻都退，生命回上限的幾成（看睡在哪；睡得短回得少，4 小時只回八小時的一半）；上次睡醒要過 {{ e.rest.gapHours() }} 小時才能再睡。喘口氣花 1 小時，感載與餘韻都退，前幾次還會回一點生命。傷口沒處理過，睡一覺最多只回到一半。</Hint></template>
     <section class="panel cut pad" data-home>
       <p class="h">住處</p>
       <template v-if="home">
         <div class="kv"><span>住的地方</span><b>{{ home.name }}</b></div>
-        <div class="kv"><span>週租</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.rent" /></b></div>
+        <div class="kv"><span>週租</span><b><MoneyTag :kind="rentKind" :amount="home.rent" /></b></div>
         <div class="kv"><span>已付押金<Hint title="已付押金">租的時候實際付掉的押金，退租時拿回來。開局給的住處、買斷的住處沒有付過押金，所以是 0；下面租房清單的押金是「現在新租那一間要付的」，是另一個數字。</Hint></span><b data-home-deposit><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>
@@ -73,6 +79,11 @@ async function openHome() {
     <section class="panel cut pad mt" data-sleep>
       <p class="h">睡一覺</p>
       <div v-if="sleepWhy" class="blocking" data-sleep-why>{{ sleepWhy }}</div>
+      <div class="lens" role="group" aria-label="睡幾小時" data-sleep-hours>
+        <span class="k">睡幾小時</span>
+        <button v-for="l in lengths" :key="l.hours" type="button" class="btn sm" :class="{ pri: hours === l.hours }" :aria-pressed="hours === l.hours" :data-hours="l.hours" @click="picked = l.hours">{{ l.hours }} 小時</button>
+        <small class="t-fine" data-sleep-ratio>回復量是睡滿 {{ lengths.find((l) => l.default)?.hours ?? 8 }} 小時的 {{ ratePct(lengths.find((l) => l.hours === hours)?.ratio ?? 1) }}</small>
+      </div>
       <div class="opts">
         <div v-for="o in options" :key="o.id" class="opt" :class="{ cur: o.current, 'is-unavailable': !!o.block }" :data-spot="o.id">
           <b>{{ o.name }}</b><span v-if="o.current" class="tag hot">你在這裡</span><span v-if="o.treated" class="tag" data-treated>算傷口處理過</span>
@@ -108,6 +119,7 @@ async function openHome() {
 .beat { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 .beat.warn { color: var(--warn); font-weight: 700; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
+.lens { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
 .opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .opt.cur { box-shadow: inset 0 0 0 2px var(--a); }

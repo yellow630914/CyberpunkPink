@@ -89,7 +89,8 @@ export type GoalDef =
   | { kind: 'fight' }
   | { kind: 'reach' | 'take'; at: string }
   | { kind: 'check'; at: string; basic: string }
-  | { kind: 'scene'; with: string; goal: string; nature?: string }
+  /** at：場景要走到哪個標記才開（0ew-3，暫定）；沒寫是這張圖頁第一個 T */
+  | { kind: 'scene'; with: string; goal: string; nature?: string; at?: string }
 
 export interface FaceDef {
   /** 現實面：地圖（內容種類 special_map）與其中的哪一張圖 */
@@ -100,6 +101,9 @@ export interface FaceDef {
   encounter?: Rank[]
   /** 遭遇放在哪個保全崗（G 標記的 id）；沒寫是版面上第一個 G */
   post?: string
+  /** 現實面：這一組守衛的名字與一句交代（0ew，DATA 9.5 節；選填，沒寫用「<目標勢力的名字>的人」與「<名字>派來看守這裡的人。」） */
+  encounter_name?: string
+  encounter_why?: string
   goal?: GoalDef
   /** 做完給哪個連動（links 的鍵）；輿論面：小勝以上才給 */
   gives?: string
@@ -127,6 +131,8 @@ export interface FaceDef {
 
 export interface StageDef {
   name?: string
+  /** 這一段的一句說明（AI 寫的，接案時由中間人抄進來；沒有就沒有；commissionView().brief 用它，0ew-3） */
+  line?: string
   faces: Partial<Record<Face, FaceDef>>
 }
 
@@ -168,7 +174,12 @@ export interface LinkDef {
 }
 
 export interface CommissionEntry extends ContentEntry {
+  /** 這件委託唯一的名字（0f2：接案時 AI 的標題驗過就寫回這裡；沒有就是生成的「類型・地點」） */
   name?: string
+  /** 地點名（生成時的地點；畫面要寫地點時讀它，不從名字拆；0ew-3） */
+  place?: string
+  /** 整件開始時的警戒加減（詞條帶的；生成的委託才有；中間人出發時併進 setup.alert_start） */
+  alert_start?: number
   kind: string
   main: Face
   scale: string
@@ -180,6 +191,11 @@ export interface CommissionEntry extends ContentEntry {
   client?: string
   conditions?: string[]
   defeat_event?: string
+  /**
+   * 預付（只給任務線內嵌的委託，沒有中間人；0ia）：pct 是預設的預付比例（%），flags 是 { 任務線旗標: 比例 }：旗標成立時用它（多個取最大）。
+   * 例：押金：{ pct: 30, flags: { fx_lian_terms_good: 40 } }（行規交涉成功四成、失敗照行規三成）。沒寫用三成。
+   */
+  advance?: { pct: number; flags?: Record<string, number> }
   stages: StageDef[]
   links: Record<string, LinkDef>
   /** 詞條（EVENTS 4.4 節的篩選用） */
@@ -307,6 +323,19 @@ export interface CommissionRules {
   rating_peak: number
   /** 委託的餘波（DOWNTIME 6.1 節、COMMISSIONS 第 8 節）：做完時照路線與目標勢力，在委託的那一區加區域狀態；依序看每一條 */
   aftermath: AftermathRule[]
+  /** 任務線內嵌的委託（沒有中間人）的報酬公式（0ia、0i8：從 pay.ts 的常數搬進資料） */
+  quest_pay: QuestPayRules
+}
+
+/** 任務線內嵌的委託的報酬：報酬 = base[等級] × scale[規模] × type[類型]（四捨五入到十位）；預付 advance_pct %；評價照 rating_bonus 加減尾款（COMMISSIONS 2.3 節）；評價照 rating_rep 加減街頭信譽（0ig；沒有中間人，不走 fixer 的 rep_same 那一套） */
+export interface QuestPayRules {
+  base: Record<string, number>
+  scale: Record<string, number>
+  type: Record<string, number>
+  advance_pct: number
+  rating_bonus: Record<'S' | 'A' | 'B' | 'C', number>
+  /** 做完時依評價給的街頭信譽（整數；預設 S +1、其他 0；0ig，使用者 2026-12-11） */
+  rating_rep: Record<'S' | 'A' | 'B' | 'C', number>
 }
 
 /**
@@ -369,6 +398,18 @@ export const DEFAULT_COMMISSION_RULES: CommissionRules = {
   aux_bonus: { strong: 4, mid: 2, weak: 0, none: 0 },
   // 暫定：COMMISSIONS 第 8 節「有階段走了現實：目擊者、監視畫面」＋ DOWNTIME 6.1 節的例子（在舊港殺了胭脂堂的人 → 舊港「火拼」）
   aftermath: [{ state: 'gang_war', faces: ['meat'], target_class: ['street'] }],
+  quest_pay: {
+    base: { 1: 400, 2: 1200, 3: 4000, 4: 13000, 5: 40000 },
+    scale: { small: 0.6, medium: 1, large: 1.8 },
+    type: {
+      ct_type_assassinate: 1.2, ct_type_sabotage: 1.0, ct_type_seize: 1.0, ct_type_poach: 1.1, ct_type_escort: 0.9, ct_type_rescue: 0.9, ct_type_collect: 0.8,
+      ct_type_honeypot: 1.0, ct_type_entertain: 0.8, ct_type_hunt_drowned: 1.1, ct_type_steal_data: 1.0, ct_type_erase: 1.0, ct_type_tamper: 1.1, ct_type_mind: 1.2,
+      ct_type_salvage: 0.7, ct_type_smear: 1.0, ct_type_expose: 0.8, ct_type_firefight: 1.1, ct_type_promote: 0.9,
+    },
+    advance_pct: 30,
+    rating_bonus: { S: 0, A: 0, B: 0, C: 0 }, // 使用者 2026-12-11：任務線委託的報酬不看評價
+    rating_rep: { S: 1, A: 0, B: 0, C: 0 }, // 使用者 2026-12-11（0ig）：評價 S 給一點街頭信譽，其餘不加不減
+  },
 }
 
 type NumericRule = 'stage_minutes' | 'stealth_fail_alert' | 'leak_alert' | 'check_fail_alert' | 'dc_base' | 'dc_per_grade' | 'reinforce_count' | 'hard_alert' | 'hard_grade_up' | 'pressure_at' | 'aux_pressure' | 'aux_rest' | 'aux_injured_days'
@@ -394,6 +435,32 @@ function aftermathProblems(a: unknown, no: number): string[] {
   return p
 }
 
+const QUEST_PAY_MAPS = ['base', 'scale', 'type'] as const
+const RATING_KEYS = ['S', 'A', 'B', 'C'] as const
+const isNum = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+
+/** 任務線委託報酬那一欄的格式問題；訊息都以 `quest_pay ` 開頭 */
+function questPayProblems(q: unknown): string[] {
+  if (!isRecord(q)) return ['quest_pay 要是物件']
+  const p: string[] = []
+  for (const key of Object.keys(q)) if (![...QUEST_PAY_MAPS, 'advance_pct', 'rating_bonus', 'rating_rep'].includes(key)) p.push(`quest_pay 的 ${key} 不是認得的欄位`)
+  for (const m of QUEST_PAY_MAPS) {
+    const v = q[m]
+    if (v === undefined) continue
+    if (!isRecord(v) || Object.values(v).some((x) => !isNum(x, 0, 1_000_000))) p.push(`quest_pay 的 ${m} 要是 { 名稱: 0～1000000 的數字 }`)
+  }
+  if (q.advance_pct !== undefined && !(isSafeInt(q.advance_pct) && q.advance_pct >= 0 && q.advance_pct <= 100)) p.push('quest_pay 的 advance_pct 要是 0～100 的整數')
+  if (q.rating_bonus !== undefined) {
+    const b = q.rating_bonus
+    if (!isRecord(b) || Object.keys(b).some((x) => !(RATING_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !isNum(v, -1, 5))) p.push('quest_pay 的 rating_bonus 要是 { S?, A?, B?, C? }，每一項是 −1～5 的數字（加成的比例）')
+  }
+  if (q.rating_rep !== undefined) {
+    const b = q.rating_rep
+    if (!isRecord(b) || Object.keys(b).some((x) => !(RATING_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !(isSafeInt(v) && v >= -100 && v <= 100))) p.push('quest_pay 的 rating_rep 要是 { S?, A?, B?, C? }，每一項是 −100～100 的整數（街頭信譽的加減）')
+  }
+  return p
+}
+
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   for (const [key, lo, hi] of [...RULE_FIELDS, ...NET_RULE_FIELDS, ...OPINION_RULE_FIELDS]) if (e[key] !== undefined && !(isSafeInt(e[key]) && e[key] >= lo && e[key] <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
@@ -406,6 +473,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!isRecord(b) || Object.keys(b).some((x) => !(AUX_BONUS_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !(isSafeInt(v) && v >= 0 && v <= 20))) p.push('aux_bonus 要是 { strong?, mid?, weak?, none? }，每一項是 0～20 的整數')
   }
   if (e.net_watchers !== undefined && !isTextList(e.net_watchers)) p.push('net_watchers 要是勢力 id 的陣列')
+  if (e.quest_pay !== undefined) p.push(...questPayProblems(e.quest_pay))
   if (e.aftermath !== undefined) {
     if (!Array.isArray(e.aftermath)) p.push('aftermath 要是陣列')
     else e.aftermath.forEach((a, i) => p.push(...aftermathProblems(a, i + 1)))
@@ -428,6 +496,15 @@ export function commissionRules(k: Pick<Kernel, 'content'>): CommissionRules {
   out.aux_bonus = { ...DEFAULT_COMMISSION_RULES.aux_bonus }
   if (e.aux_skills !== undefined && !bad.has('aux_skills')) for (const [f, v] of Object.entries(e.aux_skills as Record<string, string[]>)) out.aux_skills[f as 'meat'] = [...v]
   if (e.aux_bonus !== undefined && !bad.has('aux_bonus')) Object.assign(out.aux_bonus, e.aux_bonus)
+  // 任務線委託的報酬：寫了的項目蓋掉預設（格式不對整欄忽略）
+  out.quest_pay = clone(DEFAULT_COMMISSION_RULES.quest_pay)
+  if (e.quest_pay !== undefined && !bad.has('quest_pay')) {
+    const q = e.quest_pay as Partial<QuestPayRules>
+    for (const m of QUEST_PAY_MAPS) if (q[m]) Object.assign(out.quest_pay[m], q[m])
+    if (q.advance_pct !== undefined) out.quest_pay.advance_pct = q.advance_pct
+    if (q.rating_bonus) Object.assign(out.quest_pay.rating_bonus, q.rating_bonus)
+    if (q.rating_rep) Object.assign(out.quest_pay.rating_rep, q.rating_rep)
+  }
   // 餘波：寫了而且合格就整張換掉，否則用預設
   out.aftermath = clone(DEFAULT_COMMISSION_RULES.aftermath)
   if (e.aftermath !== undefined && !bad.has('aftermath')) out.aftermath = clone(e.aftermath as AftermathRule[])
@@ -475,7 +552,11 @@ export const dcBaseOf = (rules: CommissionRules, grade: number): number => rules
 /** 這個階段的名字：寫了用寫的，沒寫是「第 N 階段」。 */
 export const stageName = (def: CommissionEntry, n: number): string => def.stages[n - 1]?.name ?? `第 ${n} 階段`
 
-export const branchName = (b: BranchDef): string => b.name ?? b.id
+/** 分支沒寫名字時的中文名（0hf：押金的路線沒寫 name，選路與日誌露出 assault／stealth／talk）；生成的委託（fixer/gen.ts）用的是同一組字。 */
+export const BRANCH_KIND_NAME: Record<BranchKind, string> = { assault: '正面強攻', stealth: '潛進去', talk: '交涉', linked: '借助連動開出來的路', scouted: '踩點才知道的路' }
+
+/** 分支的名字：寫了用寫的，沒寫照種類給中文名（不露 id）。 */
+export const branchName = (b: BranchDef): string => (isText(b.name) ? b.name : BRANCH_KIND_NAME[b.kind] ?? b.id)
 
 // ---- 檢查 ----
 
@@ -507,6 +588,7 @@ function goalProblems(g: unknown, at: string, face: FaceDef): string[] {
     if (!isText(g.with)) p.push(`${at}.with 要是角色的 id`)
     if (!isText(g.goal)) p.push(`${at}.goal 要是場景的目的（info、please、obey、stall、footage）`)
     if (g.nature !== undefined && !isText(g.nature)) p.push(`${at}.nature 要是場景的性質`)
+    if (g.at !== undefined && !isText(g.at)) p.push(`${at}.at 要是版面上標記的 id（走到那裡才開場景）`)
   }
   return p
 }
@@ -579,6 +661,8 @@ function faceProblems(f: unknown, at: string, face: Face, links: Record<string, 
     if (!isText(f.map)) p.push(`${at}.map 要是地圖的 id（現實面一定要有）`)
     if (f.sheet !== undefined && !isText(f.sheet)) p.push(`${at}.sheet 要是圖的 id`)
     if (f.post !== undefined && !isText(f.post)) p.push(`${at}.post 要是保全崗（G 標記）的 id`)
+    // 0ew：這一組守衛的名字與一句交代（選填；只有現實面讀，內海與輿論面寫了不讀、不算錯）
+    for (const key of ['encounter_name', 'encounter_why'] as const) if (f[key] !== undefined && !isText(f[key])) p.push(`${at}.${key} 要是文字`)
   }
   if (f.encounter !== undefined && !(Array.isArray(f.encounter) && f.encounter.every(isRank))) p.push(`${at}.encounter 要是位階的陣列（${UNIT_RANKS.join('、')}）`)
   if (meat && f.encounter === undefined) p.push(`${at}.encounter 要寫（位階的陣列；沒有守備就寫空陣列）`)
@@ -649,6 +733,7 @@ export const opinionSetupRequired = (k: Pick<Kernel, 'content'>): boolean => k.c
 export function commissionProblems(e: Record<string, unknown>, requireOpinionSetup = true): string[] {
   const p: string[] = []
   if (e.name !== undefined && !isText(e.name)) p.push('name 要是文字')
+  if (e.place !== undefined && !isText(e.place)) p.push('place 要是文字（地點名）')
   if (!isText(e.kind)) p.push('kind 要是類型的 id（暗殺、竊密……）')
   if (!(FACES as readonly unknown[]).includes(e.main)) p.push(`main 只能是 ${FACES.join('、')}`)
   const stagesWanted = typeof e.scale === 'string' && own(SCALE_STAGES, e.scale) ? SCALE_STAGES[e.scale] : undefined
@@ -657,6 +742,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
   if (!isText(e.target_faction)) p.push('target_faction 要是勢力的 id')
   if (!isText(e.district)) p.push('district 要是區的 id')
   for (const key of ['employer', 'client', 'defeat_event'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是 id（字串）`)
+  if (e.advance !== undefined && !(isRecord(e.advance) && Object.keys(e.advance).every((k) => k === 'pct' || k === 'flags') && intIn(e.advance.pct, 0, 100) && (e.advance.flags === undefined || (isRecord(e.advance.flags) && Object.values(e.advance.flags).every((v) => intIn(v, 0, 100)))))) p.push('advance 要是 { pct: 0～100 的整數, flags?: { 旗標: 0～100 的整數 } }（預付的比例）')
   for (const key of ['conditions', 'modifiers', 'stream_goals'] as const) if (e[key] !== undefined && !isTextList(e[key])) p.push(`${key} 要是字串的陣列`)
   if (e.target !== undefined && !(isRecord(e.target) && isText(e.target.id) && (e.target.faction === undefined || isText(e.target.faction)))) p.push('target 要是 { id: 角色的 id, faction?: 勢力 }（這件委託的目標）')
   if (e.mod_fx !== undefined) p.push(...modFxProblems(e.mod_fx, stagesWanted))
@@ -698,6 +784,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
       const at = `stages[${i}]`
       if (!isRecord(s)) return void p.push(`${at} 要是 { name?, faces }`)
       if (s.name !== undefined && !isText(s.name)) p.push(`${at}.name 要是文字`)
+      if (s.line !== undefined && !isText(s.line)) p.push(`${at}.line 要是文字`)
       if (!isRecord(s.faces) || Object.keys(s.faces).length === 0) return void p.push(`${at}.faces 要有至少一個面`)
       for (const [face, f] of Object.entries(s.faces)) {
         if (!(FACES as readonly string[]).includes(face)) p.push(`${at}.faces 的鍵只能是 ${FACES.join('、')}（拿到 ${face}）`)
@@ -739,6 +826,7 @@ export function commissionMapProblems(k: Pick<Kernel, 'content'>, def: Commissio
     if (Array.isArray(f.encounter) && f.encounter.length > 0 && f.post === undefined && !cells.some((c) => c.mark === 'G')) p.push(`${at}：有遭遇卻沒有保全崗（G 標記）可以放`)
     const g = f.goal
     if (g && (g.kind === 'reach' || g.kind === 'take' || g.kind === 'check') && !has(g.at)) p.push(`${at}.goal.at：標記 ${g.at} 在地圖 ${f.map} 上找不到`)
+    if (g && g.kind === 'scene' && isText(g.at) && !has(g.at)) p.push(`${at}.goal.at：標記 ${g.at} 在地圖 ${f.map} 上找不到`)
   })
   return p
 }
@@ -804,6 +892,17 @@ export interface RouteEntry {
   stealth?: boolean
 }
 
+/** 一個做完的階段的帳（0hi；milestone 記一筆）：這一段開始時與做完時的警戒、整趟追蹤度，畫面的「上一段做完了」寫 a → b。 */
+export interface StageLogEntry {
+  stage: number
+  face: Face
+  branch?: string
+  alert_from: number
+  alert_to: number
+  trace_from: number
+  trace_to: number
+}
+
 /** 一場輿論戰的結果（face.opinion 交回之後記一筆；評價與後果用） */
 export interface OpinionRecord {
   stage: number
@@ -821,8 +920,56 @@ export interface RunPick {
   outsource?: string
 }
 
+/** 起始警戒的一筆明細（dev/adr/0111 第四節；SITES 12.5 節「警戒從哪來」） */
+export const ALERT_WHYS = ['scout', 'modifier', 'leak', 'route_fail', 'carry', 'link', 'other'] as const
+export interface AlertPart {
+  why: (typeof ALERT_WHYS)[number]
+  n: number
+  text: string
+}
+
+/** 這張地圖上警戒的每一筆變化（explore 寫在地圖實例的 ext.alert_log；commission 只讀來給畫面看；dev/adr/0111 第四節） */
+export interface AlertLogEntry {
+  why: string
+  n: number
+  text: string
+  sheet?: string
+  zone?: string
+  steps?: number
+}
+
+/** 讀 ext.alert_log：不是陣列就是空的，壞掉的筆（沒有文字或數字）丟掉。 */
+export function readAlertLog(v: unknown): AlertLogEntry[] {
+  if (!Array.isArray(v)) return []
+  const out: AlertLogEntry[] = []
+  for (const x of v) {
+    if (!isRecord(x) || typeof x.why !== 'string' || typeof x.n !== 'number' || !Number.isFinite(x.n) || typeof x.text !== 'string') continue
+    out.push({
+      why: x.why, n: x.n, text: x.text,
+      ...(typeof x.sheet === 'string' ? { sheet: x.sheet } : {}), ...(typeof x.zone === 'string' ? { zone: x.zone } : {}), ...(isSafeInt(x.steps) ? { steps: x.steps } : {}),
+    })
+  }
+  return out
+}
+
+/** 明細的格式：每一筆要有表上的原因、整數 n、文字。壞掉的整份丟掉（回傳 undefined）。 */
+export function readAlertParts(v: unknown): AlertPart[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const out: AlertPart[] = []
+  for (const x of v) {
+    if (!isRecord(x) || !(ALERT_WHYS as readonly unknown[]).includes(x.why) || !isSafeInt(x.n) || !isText(x.text)) return undefined
+    out.push({ why: x.why as AlertPart['why'], n: x.n, text: x.text })
+  }
+  return out
+}
+
 export interface RunSetup {
   scouted?: { stages?: number[]; branches?: string[]; guards?: number[] }
+  /**
+   * 出發時 alert_start 的明細（選填；中間人的 go 拆得開時給：踩點 scout、詞條 modifier……）。加總要等於 alert_start 才用，
+   * 沒給（或對不上）時 commission 自己拆：詞條帶的 def.alert_start 算 modifier，其餘算 scout（0ew-3，暫定）。
+   */
+  alert_parts?: AlertPart[]
   aux?: unknown
   terms?: unknown
   /** 每個現實面的守備多幾個雜兵（遭遇預算 +N 點，一個雜兵 1 點；FACTIONS 6.1 節：目標勢力的敵對值到「找麻煩」）。沒有守備的階段不加 */
@@ -858,8 +1005,27 @@ export interface Run {
   breathed: boolean
   /** 這一段的地圖實例 */
   map?: string
+  /**
+   * 進副本那一刻人站的格子（0ft）：副本的地圖一張一張開、一張一張關，做完（finish）時把人放回這一格（那份街區或店的實例還在才放），
+   * 不然人會留在「不在任何格子地圖上」，回到街上動不了。進去時不在格子地圖上就沒有這一欄。
+   */
+  back?: { map: string; sheet: string; x: number; y: number }
   /** 這一段開始時的警戒（連動「警戒不漲」要回到它） */
   start_alert?: number
+  /**
+   * 這一段開始時的警戒由哪幾筆組成（0ew-3；dev/adr/0111 第四節）：每次開這一段的地圖時重寫，加總等於開圖那一刻的警戒（夾值之後）。
+   * 舊存檔沒有：commissionView 補一筆 { why: 'other' }。
+   */
+  alert_parts?: AlertPart[]
+  /** 進副本那一刻的起始警戒的明細（第 1 段開地圖時當 alert_parts 的底；加總等於 Run.alert 的起始值） */
+  alert_from?: AlertPart[]
+  /**
+   * 這一段的地圖還沒開（選面、選路之前，或別的面）時，事件等加減的警戒的明細（0h4）：每一筆已經加進 run.alert，
+   * 開地圖時寫進起始明細（stageParts）、開了就刪；沒開地圖的段做完（milestone）也刪（那時它們已是「前面留下來的」）。
+   */
+  alert_pre?: AlertPart[]
+  /** 前面的階段拿到的憑證（地圖的 ext.keys；0i8）：下一段開地圖時帶進去，同一件委託拿到的憑證每一段都認 */
+  keys?: string[]
   frozen?: boolean
   /** 目標的進度 */
   won?: boolean
@@ -869,6 +1035,10 @@ export interface Run {
   done?: boolean
   /** 這個階段的警戒到過 pressure_at 了（壓力條的觸發點發過了，不再發第二次） */
   pressured?: boolean
+  /** 這一段剛開始（進副本、上一段做完）時的警戒與追蹤度（0hi；milestone 拿它記 stage_log；舊存檔沒有就當這一段從現在的值起算） */
+  open?: { alert: number; trace: number }
+  /** 做完的每個階段的警戒與追蹤度變化（0hi；舊存檔沒有） */
+  stage_log?: StageLogEntry[]
   /** 輔助面的狀態（第一次有人擲了才有） */
   aux?: AuxState
   /** 每一場輿論戰的結果（M5-commission-opinion；第一場交回之後才有） */
@@ -964,6 +1134,9 @@ export function normalSetup(raw: unknown): { def: unknown; setup: RunSetup; aler
   }
   const a = raw.alert_start
   if (a !== undefined && !(isSafeInt(a) && a >= 0 && a <= 100)) return 'alert_start 要是 0～100 的整數。'
+  // 起始警戒的明細：寫壞了或加總對不上 alert_start 就當沒給（commission 自己拆）
+  const parts = readAlertParts(raw.alert_parts)
+  if (parts && parts.length > 0 && parts.reduce((t, x) => t + x.n, 0) === ((a as number | undefined) ?? 0)) setup.alert_parts = parts
   const t = raw.trace_start
   if (t !== undefined && !(isSafeInt(t) && t >= TRACE_MIN && t <= 100)) return `trace_start 要是 ${TRACE_MIN}～100 的整數。`
   return { def: raw.def, setup, alert_start: (a as number | undefined) ?? 0, trace_start: (t as number | undefined) ?? 0 }

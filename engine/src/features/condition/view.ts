@@ -75,7 +75,7 @@ export function installPromptData(k: Kernel): void {
       const who = [...new Set([state.pc, ...q.who].filter((x): x is string => !!x && !!state.actors[x]))]
       return who.flatMap((id) => {
         const list = line(k, state, id)
-        return list.length > 0 ? [`${id === state.pc ? '主角' : (state.actors[id]?.name ?? id)}：${list.join('、')}`] : []
+        return list.length > 0 ? [`${id === state.pc ? '你' : (state.actors[id]?.name ?? id)}：${list.join('、')}`] : []
       })
     },
   })

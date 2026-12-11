@@ -38,15 +38,14 @@ function save(i: number, confirmed = false) {
   clash.value = null
   const e = sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info')
 }
-/** 讀檔成功：在標題畫面讀的，關掉對話框、導到遊戲畫面；在遊戲中讀的維持原處（待修清單 0l） */
+/** 讀檔成功：對話框一律關掉；在標題畫面讀的再導到遊戲畫面，在遊戲中讀的留在原頁（使用者 2026-12-11 裁決，取代待修清單 0l 的舊做法）。失敗不會走到這裡，視窗留著顯示原因 */
 function landed() {
   const to = afterLoadTarget(router?.currentRoute.value.path ?? '')
-  if (to === null) return
   ui.closeAll()
-  void router?.push(to)
+  if (to !== null) void router?.push(to)
 }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
-function load(list: 'slots' | 'autos', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
+function load(list: 'slots' | 'autos' | 'current', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function exportFile() {
   const blob = new Blob([sv.pack('手動').raw], { type: 'application/json' })
   const a = document.createElement('a')
@@ -116,8 +115,13 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
           </span>
         </div>
         </div>
-        <p class="setgrp">自動存檔<Hint>長休之後與抵達一個新的區時各存一次，留最近的兩份。</Hint></p>
+        <p class="setgrp">自動存檔<Hint>「最近一局」每走一步自動更新，重新整理或關掉分頁也不會掉；標題的「繼續」讀它。長休之後與抵達一個新的區時各存一次，留最近的兩份。</Hint></p>
         <div class="grid2">
+        <div class="setrow" data-current-slot>
+          <span class="nm">最近一局</span>
+          <span class="val">{{ sv.current ? sv.current.label : '空' }}<small v-if="sv.current?.savedAt" class="when">{{ fmtTime(sv.current.savedAt) }}</small></span>
+          <span class="segs"><ReasonButton sm :reason="sv.current ? null : '還沒有進行過的局。'" data-current-load @go="load('current', 0)">讀取</ReasonButton></span>
+        </div>
         <div v-for="(slot, i) in sv.autos" :key="'a' + i" class="setrow">
           <span class="nm">自動 {{ i + 1 }}</span>
           <span class="val">{{ slot ? slot.label : '空' }}</span>

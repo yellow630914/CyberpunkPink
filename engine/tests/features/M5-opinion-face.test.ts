@@ -1036,7 +1036,7 @@ describe('外包（OPINION 第 7 節）', () => {
     const block = (actor: string) => outsourceBlock(g.k, g.state, OUT(), actor)
     expect(block('rep1')).toBeNull()
     expect(block('nobody')).toBe('查不到這個人。')
-    expect(block('pc')).toContain('主角自己')
+    expect(block('pc')).toContain('你自己')
     expect(block('bud')).toContain('在你的隊上')
     expect(block('away')).toBe('不在名冊上的不在你的名冊上。')
     for (const [cond, text] of [['busy', '現在有別的事在忙。'], ['injured', '受傷了'], ['lying_low', '躲風頭'], ['arrested', '被關起來了'], ['recovering', '手術後的休養']] as const) {

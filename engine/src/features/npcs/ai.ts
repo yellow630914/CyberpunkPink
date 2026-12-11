@@ -16,7 +16,7 @@ import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
 import { untoldNewsOf } from './life'
 import { lifeRules } from './lifeRules'
 import { MEMORY_MERGE_QUEUE, MERGE_FORM, memoriesOf } from './memory'
-import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, readNpcs } from './model'
+import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, placeWhereMet, readNpcs } from './model'
 import type { Npc } from './model'
 import { relTags } from './rel'
 
@@ -86,6 +86,8 @@ function answerNewPerson(k: Kernel, deps: NpcsAiDeps, q: NewPersonQuery): NewPer
       { op: 'actor.add', actor },
       { op: 'npcs.meet', npc: id, time: clone(state.time), at: deps.placeOf(state) },
       { op: 'npcs.promote', npc: id },
+      // 新生成的人遇見的當下放在主角這一塊，直到下一個時段（0i8；使用者 2026-12-11）
+      ...placeWhereMet(k, state, id),
     ] as Change[],
     lines: [`認識了${n.name}。`],
     forms: [{ form: FLAVOR_FORM, ref: id }],

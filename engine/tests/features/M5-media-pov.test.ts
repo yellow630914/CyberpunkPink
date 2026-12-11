@@ -490,6 +490,13 @@ describe('掛點 media.cameras 與 media.record 的直接指定', () => {
     expect(lensesOf(g.k, g.state)).toHaveLength(6)
   })
 
+  it('0ih：跟拍蜂是全隊共用的工具，隊上每個人都有同樣的 drone_rec 時也只算一台鏡頭（給隊伍裡排前面的人）', () => {
+    const g = make({ pc: { ext: { rec: 3, drec: 2 } }, actors: [buddy({ ext: { drec: 2 } })] })
+    const drones = lensesOf(g.k, g.state).filter((l) => l.kind === 'drone')
+    expect(drones).toHaveLength(1)
+    expect(drones[0]).toMatchObject({ id: 'drone:pc', by: 'pc', grade: 2 })
+  })
+
   it('media.record 帶 pov 與 by：只記那一個鏡頭的一則（視角、拍的人、等級照 hint）；沒帶 pov：在場每個鏡頭各一則', () => {
     const g = make({ pc: { ext: { rec: 3 } }, actors: [buddy({ ext: { rec: 2 } })] })
     const run = (hint: Rec): Change[] => g.k.hooks.run('media.record' as never, { state: g.state, source: { kind: 'live', ref: 'lv1' }, label: '直播', hint } as never).flatMap((r) => r.result as Change[])

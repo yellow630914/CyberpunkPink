@@ -37,12 +37,19 @@ const run = (inputs: PackInput[], mode: 'base' | 'player', stack: PackInput[], f
 /** 暫定基本世界拿掉幾個沒有別的種類引用的種類（lore_entry、arena_foe、mech_frame）。 */
 const withoutKinds = (...kinds: string[]): PackInput => ({ path: '@base', value: { ...BASE_PACK, content: Object.fromEntries(Object.entries(BASE_PACK.content).filter(([k]) => !kinds.includes(k))) } })
 const msgs = (r: PackCheckReport): string[] => r.errors.map((e) => e.msg)
+/**
+ * 載入時的「入口在守衛視線裡」警告（fixer/reach.ts 的 sightWarnings；SITES 12.5 節、COMMISSIONS 第 9 節）：
+ * 暫定世界（engine/data 的 BASE_PACK）0ew-3 時有兩句（map_office_small 的 E1、map_club 的 E4）；0ew-4 改了資料
+ * （office_small 的 G1 挪到 (7,2)、club 的 G2 挪到 (2,7)），現在是 0 條。
+ */
+const SIGHT_WARNINGS_0EW4: string[] = []
 
 describe('不變式 2030：自證——暫定基本世界疊在規則包上，0 個錯', () => {
-  it('base 模式：0 錯、0 警告；筆數每個種類都對得上 BASE_PACK；載入報告兩包都 ok、沒有被剔除的', () => {
+  it('base 模式：0 錯；警告只有入口在守衛視線裡那兩句（0ew-4 改資料後是 0）；筆數每個種類都對得上 BASE_PACK；載入報告兩包都 ok、沒有被剔除的', () => {
     const r = run([BASE], 'base', [RULES])
     expect(r.errors).toEqual([])
-    expect(r).toMatchObject({ format: PACK_CHECK_FORMAT, mode: 'base', ok: true, errorCount: 0, warningCount: 0, stackedOn: ['rules'], filled: [] })
+    expect(r.warnings.map((w) => w.msg)).toEqual(SIGHT_WARNINGS_0EW4)
+    expect(r).toMatchObject({ format: PACK_CHECK_FORMAT, mode: 'base', ok: true, errorCount: 0, warningCount: SIGHT_WARNINGS_0EW4.length, stackedOn: ['rules'], filled: [] })
     const want = Object.fromEntries(Object.entries(BASE_PACK.content).filter(([, l]) => l.length > 0).map(([k, l]) => [k, l.length]).sort())
     expect(r.counts.packs.base!.kinds).toEqual(want)
     expect(r.counts.total.entries).toBe(Object.values(want).reduce<number>((a, b) => a + (b as number), 0))

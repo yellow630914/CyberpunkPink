@@ -20,7 +20,7 @@ import {
 import type { BattleAction, BattleDef, BattleToggle, FieldData } from './battleDef'
 import { SYNC_BACKLASH, battleProblems, kindOfBlueprint, readBattle } from './battleDef'
 import type { CyberPiece } from './model'
-import { EXT, PART_NAME, blueprintEntry, cyberExtValue, cyberLive, cyberOf, cyberRules, hasBridge, isActive, isBridge, nowOf, partIdOf, woundedUids } from './model'
+import { EXT, HEAT_DRIVE_STAT, PART_NAME, blueprintEntry, cyberExtValue, cyberLive, cyberOf, cyberRules, hasBridge, isActive, isBridge, nowOf, partIdOf, woundedUids } from './model'
 import type { PartId } from './model'
 import { complicationPool, floorWith, pieceSink } from './surgery'
 
@@ -210,9 +210,12 @@ function battleMods(k: Kernel, q: Parameters<Parameters<Kernel['battle']['modifi
     const def = defOf(k, h.bp)
     if (!def) continue
     if (def.scaling.length && u.load) {
+      // 熱驅動的效果加減（零件的 heat_drive_pct；0ic）：照感載給的數字乘 (100＋%)÷100，四捨五入、最少 0（原本是加的不會變成減）
+      const pct = u.actor && k.stats.hasStat(HEAT_DRIVE_STAT) && q.view.state.actors[u.actor] ? k.stats.stat(q.view.state, u.actor, HEAT_DRIVE_STAT) : 0
       for (const s of def.scaling) {
         if (s.mod !== q.kind || !tagsMatch(s.tags, q)) continue
-        const n = Math.floor(u.load.now / s.per_load) * s.amount
+        const raw = Math.floor(u.load.now / s.per_load) * s.amount
+        const n = pct === 0 ? raw : raw > 0 ? Math.max(0, Math.round((raw * (100 + pct)) / 100)) : raw
         if (n) out.push({ label: blueprintEntry(k, h.bp)?.name ?? h.bp, value: n, source: 'cyber' })
       }
     }

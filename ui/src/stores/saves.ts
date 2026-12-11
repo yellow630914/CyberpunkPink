@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useGame } from './game'
 import { useEngine } from './engine'
 import { useUi } from './ui'
@@ -17,6 +17,14 @@ const SAVE_KEY = 'cpp-engine-saves-v1'
 const AUTO_KEY = 'cpp-engine-autosaves-v1'
 /** 固定的快速存檔格（F5／F9）：自己的鍵，不在自動輪替裡、也不佔手動格。舊使用者沒有這個鍵，讀不到就是空格 */
 const QUICK_KEY = 'cpp-engine-quicksave-v1'
+/**
+ * 「最近一局」（0f7）：正在玩的這一局，每走一步就自動寫一份（節流），重新整理或關分頁也寫（pagehide）。
+ * 標題的「繼續」讀這一格——接上次在玩的同一個角色，不是任何一格存檔時間最新的（對照 Elondia 的 resume／繼續）。
+ * 自己一格，不進自動輪替、不佔手動格；存的是完整存檔，所以讀檔對話框也能讀它。
+ */
+const CURRENT_KEY = 'cpp-engine-current-v1'
+/** 寫「最近一局」的節流（毫秒）：一連串動作只寫一次，最後一步最晚這時間後落地；離開頁面時另外立刻寫 */
+const CURRENT_THROTTLE_MS = 800
 export interface SlotEntry { slot: number; label: string; data: string; savedAt?: string }
 
 function read(key: string, n: number): Array<SlotEntry | null> {
@@ -47,6 +55,10 @@ export const useSaves = defineStore('saves', () => {
   const autos = ref<Array<SlotEntry | null>>(read(AUTO_KEY, 2))
   /** 快速存檔格（一格） */
   const quick = ref<SlotEntry | null>(readOne(QUICK_KEY))
+  /** 最近一局（自動寫；繼續讀它）。沒有進行過的局是 null */
+  const current = ref<SlotEntry | null>(readOne(CURRENT_KEY))
+  /** 最近一局寫不進去的原因（瀏覽器空間不夠或私密視窗）；寫得進去時清掉。畫面可以顯示，不阻擋遊戲 */
+  const currentWarning = ref<string | null>(null)
   function persist(key: string, v: unknown): boolean {
     try { localStorage.setItem(key, JSON.stringify(v)); return true } catch { return false }
   }
@@ -66,6 +78,15 @@ export const useSaves = defineStore('saves', () => {
     if (!r.ok) return null
     const saved: WorldKind = r.bundle.meta.world ?? 'demo'
     return saved === e.worldKind ? null : { saved, now: e.worldKind }
+  }
+  /** 把這一局寫進「最近一局」。沒有主角（還在建角、標題畫面）就不寫，免得蓋掉上一局。回傳有沒有寫成功 */
+  function saveCurrent(): boolean {
+    if (!e.hasCharacter) return false
+    const p = pack('自動')
+    const entry = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
+    if (persist(CURRENT_KEY, entry)) { current.value = entry; currentWarning.value = null; return true }
+    currentWarning.value = '這個瀏覽器存不了進度（私密視窗或空間不夠）：重新整理會失去最近的進度，請先用手動存檔。'
+    return false
   }
   function autosave() {
     const p = pack('自動')
@@ -105,8 +126,8 @@ export const useSaves = defineStore('saves', () => {
       return '存檔讀不進來，已經退回原本的狀態。'
     }
   }
-  function loadFrom(list: 'slots' | 'autos', i: number): string | null {
-    const sv = (list === 'slots' ? slots : autos).value[i]
+  function loadFrom(list: 'slots' | 'autos' | 'current', i: number): string | null {
+    const sv = list === 'current' ? current.value : (list === 'slots' ? slots : autos).value[i]
     if (!sv) return '這一格是空的。'
     return loadRaw(sv.data)
   }
@@ -120,5 +141,37 @@ export const useSaves = defineStore('saves', () => {
   function quickLoad(): string | null { return quick.value ? loadRaw(quick.value.data) : '還沒有快速存檔。' }
   function removeQuick() { quick.value = null; try { localStorage.removeItem(QUICK_KEY) } catch { /* 沒有就沒有 */ } }
   function remove(i: number) { slots.value[i] = null; persist(SAVE_KEY, slots.value) }
-  return { slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, loadFrom, remove }
+  // ---- 自動：最近一局＋自動存檔格 ----
+  // 引擎的狀態每換一份（每個動作、讀檔、回退）就排一次寫入；離開頁面前立刻寫
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function flushCurrent() {
+    if (timer !== undefined) { clearTimeout(timer); timer = undefined }
+    if (dirty) { dirty = false; saveCurrent() }
+  }
+  let dirty = false
+  watch(() => e.state, () => {
+    if (!e.hasCharacter) return
+    dirty = true
+    if (timer === undefined) timer = setTimeout(() => { timer = undefined; flushCurrent() }, CURRENT_THROTTLE_MS)
+  })
+  // 開新局之前（0f7，照 Elondia 的 backupResume）：把「最近一局」備份進自動存檔格，免得下一個動作蓋掉它。
+  // 自動格第一份已經是同一份資料（剛備份過、或剛自動存過）就不重複存。讀別格存檔前不備份（使用者裁決）。
+  function backupCurrent(): boolean {
+    const c = current.value
+    if (!c || autos.value[0]?.data === c.data) return false
+    autos.value = [{ slot: 0, label: c.label, data: c.data, savedAt: c.savedAt }, autos.value[0]]
+    persist(AUTO_KEY, autos.value)
+    return true
+  }
+  watch(() => e.newGameSeq, () => { backupCurrent() })
+  // 安全點：睡一覺（長休）與抵達目的地之後，各存一份進自動存檔格（輪替，留最近兩份；SaveDialog 的說明）
+  watch(() => e.feed, (f) => {
+    if (!e.hasCharacter) return
+    if (f.reports.some(r => r.action === 'rest.sleep' || r.outcome?.result === 'arrived')) autosave()
+  })
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushCurrent)
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCurrent() })
+  }
+  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, loadFrom, remove }
 })

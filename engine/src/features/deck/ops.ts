@@ -4,7 +4,7 @@
 // 規格：ITEMS 11.9 節（怎麼存、怎麼裝）、5.2 節（腳本）；CYBERSPACE 4.2、4.3 節；dev/adr/0018 第三節。
 
 import type { Change, ContentEntry, GameState, ItemEntry, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, countItem } from '../../core'
+import { ActionBlocked, clone, countItem, entryWho } from '../../core'
 import type { ScriptEntry } from './model'
 import { SKIN_KIND, deckRules, extOf, extValue } from './model'
 import { deckOf, deckStack, describePiece, fitScripts, isScript, pieceKind } from './state'
@@ -80,7 +80,7 @@ export function equipDraft(k: Kernel, state: GameState, actor: string, uid: stri
   const keep = renting ? here.slots : next.equipped.map((p) => p.id)
   const scripts = renting ? here.scripts : fitScripts(k, state, here.scripts, next.scriptLimit)
   const back = renting ? [] : here.slots.filter((id) => !keep.includes(id) && countItem(state.inventory, id) >= 1)
-  const summary = uid === null ? `卸下了${nameOf(state, actor)}的甲板。` : `裝上${deckStack(k, state, uid)!.entry.name}。`
+  const summary = uid === null ? `卸下了${entryWho(state, actor)}的甲板。` : `裝上${deckStack(k, state, uid)!.entry.name}。`
   const beats: TimelineBeat[] = back.length ? [{ layer: 'meat', actor, text: `槽放不下了，${back.map((id) => itemName(k, id)).join('、')}退回背包。`, tag: ACTION_EQUIP, data: { returned: back } }] : []
   return draftOf(state, actor, ACTION_EQUIP, [ext(actor, extValue(state, actor, { uid, slots: keep, scripts }))], summary, beats)
 }

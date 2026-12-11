@@ -29,6 +29,7 @@ import { LIFE_RULE_KIND, lifeRuleProblems, lifeRules } from './lifeRules'
 import { registerMemory } from './memory'
 import type { LifeSettingsPatch, NewsItem, Npc, PathRow } from './model'
 import { AFFINITY, OWNER, ensureNpcs, knows, npcOf, readNpcs } from './model'
+import { SCENE_AFFINITY_RANGE, sceneAffinityOf } from './seduce'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
@@ -98,6 +99,11 @@ export interface LifeSettings {
   npcLifeCatchup: number
   /** 專情的門檻：對主角的親密度到這個數字，標了 intimate 的列不擲（0～100）；null 是關 */
   npcLifeIntimate: number | null
+  /**
+   * 誘惑開成人場景前要的親密度（0gl；設定頁的成人相關設定。範圍 SCENE_AFFINITY_RANGE：0～100）。
+   * 不在存檔規則 state.rules 裡（那是核心的封閉清單），存在這一局的 ext.npcs.seduceAt；只有調過（或讀到存檔裡有）才有這個欄位，沒有就是預設 SCENE_AFFINITY（10）。
+   */
+  seduceAffinity?: number
 }
 
 const clampInt = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(v)))
@@ -109,13 +115,16 @@ const intimateOk = (v: unknown): v is number | null => v === null || (isSafeInt(
  * 日子規則的現值：讀存檔規則 state.rules 的 npcLifeEvery、npcLifeCatchup、npcLifeIntimate（M6 收尾移進存檔規則；NPC_SYSTEM 9.1：預設 3 天、補 10 次、專情 60）。
  * 壞掉的值（手改的、舊狀態沒有那一鍵）退回預設。規則表 npc_life_rule 原本的 every_days、max_catchup 已經拿掉（k 參數留著，呼叫端不必改）。
  */
-export function lifeSettings(state: Pick<GameState, 'rules'>, _k?: Pick<Kernel, 'content'>): LifeSettings {
+export function lifeSettings(state: Pick<GameState, 'rules'> & Partial<Pick<GameState, 'ext'>>, _k?: Pick<Kernel, 'content'>): LifeSettings {
   const rules = (isRecord(state.rules) ? state.rules : {}) as Record<string, unknown>
   const pick = <T>(key: keyof LifeSettingsPatch, ok: (v: unknown) => v is T, dflt: T): T => (Object.hasOwn(rules, key) && ok(rules[key]) ? (rules[key] as T) : dflt)
+  // 誘惑的親密度門檻（0gl）存在 ext.npcs；存檔裡沒有（沒調過、舊存檔）就不帶這個欄位，讀的人用預設
+  const seduce = state.ext !== undefined && readNpcs({ ext: state.ext }).seduceAt !== undefined ? { seduceAffinity: sceneAffinityOf({ ext: state.ext }) } : {}
   return {
     npcLifeEvery: pick('npcLifeEvery', everyOk, 3),
     npcLifeCatchup: pick('npcLifeCatchup', catchupOk, 10),
     npcLifeIntimate: pick('npcLifeIntimate', intimateOk, DEFAULT_INTIMATE_AT),
+    ...seduce,
   }
 }
 
@@ -125,6 +134,7 @@ export function lifeSettings(state: Pick<GameState, 'rules'>, _k?: Pick<Kernel, 
  */
 export function setLifeSettings(k: Pick<Kernel, 'content'>, state: GameState, patch: Partial<LifeSettings>): ReportDraft {
   const next: LifeSettingsPatch = {}
+  let seduceAt: number | undefined
   for (const [key, v] of Object.entries(patch)) {
     if (v === undefined) continue
     if (key === 'npcLifeEvery' || key === 'npcLifeCatchup') {
@@ -133,7 +143,10 @@ export function setLifeSettings(k: Pick<Kernel, 'content'>, state: GameState, pa
     } else if (key === 'npcLifeIntimate') {
       if (v !== null && (typeof v !== 'number' || !Number.isFinite(v))) throw new ActionBlocked('專情的門檻要是數字，或關掉（null）。')
       next.npcLifeIntimate = v === null ? null : clampInt(v as number, LIFE_INTIMATE_RANGE[0], LIFE_INTIMATE_RANGE[1])
-    } else throw new ActionBlocked(`沒有「${key}」這項日子的規則（可以調：npcLifeEvery、npcLifeCatchup、npcLifeIntimate）。`)
+    } else if (key === 'seduceAffinity') {
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new ActionBlocked('誘惑開成人場景要的親密度要是數字。')
+      seduceAt = clampInt(v as number, SCENE_AFFINITY_RANGE[0], SCENE_AFFINITY_RANGE[1])
+    } else throw new ActionBlocked(`沒有「${key}」這項日子的規則（可以調：npcLifeEvery、npcLifeCatchup、npcLifeIntimate、seduceAffinity）。`)
   }
   const before = lifeSettings(state, k)
   const after = { ...before, ...next }
@@ -142,10 +155,16 @@ export function setLifeSettings(k: Pick<Kernel, 'content'>, state: GameState, pa
   if (next.npcLifeEvery !== undefined && next.npcLifeEvery !== before.npcLifeEvery) parts.push(every(after.npcLifeEvery))
   if (next.npcLifeCatchup !== undefined && next.npcLifeCatchup !== before.npcLifeCatchup) parts.push(`一次最多補擲 ${after.npcLifeCatchup} 次`)
   if (next.npcLifeIntimate !== undefined && next.npcLifeIntimate !== before.npcLifeIntimate) parts.push(after.npcLifeIntimate === null ? '專情的門檻關掉' : `專情的門檻是親密度 ${after.npcLifeIntimate}`)
-  const text = parts.length > 0 ? `NPC 的日子：${parts.join('，')}。` : 'NPC 日子的規則沒有改變。'
+  // 誘惑的門檻不是 NPC 的日子的規則：另外一句，不掛在「NPC 的日子」後面（0i7）
+  const seduceText = seduceAt !== undefined && seduceAt !== sceneAffinityOf(state) ? `誘惑開成人場景要的親密度是 ${seduceAt}。` : ''
+  const lifeText = parts.length > 0 ? `NPC 的日子：${parts.join('，')}。` : ''
+  const text = lifeText + seduceText || 'NPC 日子的規則沒有改變。'
+  const changes: Change[] = []
+  if (Object.keys(next).length > 0) changes.push({ op: 'rules', patch: next } as Change)
+  if (seduceAt !== undefined) changes.push({ op: 'npcs.seduce_affinity', value: seduceAt } as Change)
   return {
     kind: 'system', action: 'npc.life_rules', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
-    timeline: [{ layer: 'meat', text, tag: 'npc.life_rules' }], changes: Object.keys(next).length > 0 ? [{ op: 'rules', patch: next } as Change] : [], outcome: { result: 'life_rules', summary: text },
+    timeline: [{ layer: 'meat', text, tag: 'npc.life_rules' }], changes, outcome: { result: 'life_rules', summary: text },
   }
 }
 
@@ -535,6 +554,13 @@ function registerLifeChanges(k: Kernel): void {
       list.push({ at: clone(c.at), what: c.what, text: c.text })
       while (list.length > NEWS_MAX) list.shift()
     },
+  })
+
+  // 誘惑開成人場景前要的親密度（0gl）：整局一個數字，存在 ext.npcs.seduceAt（不在存檔規則，那是核心的封閉清單）
+  k.changes.register<Change & { value: number }>({
+    op: 'npcs.seduce_affinity', owner: OWNER,
+    validate: (_s, c) => (isSafeInt(c.value) && c.value >= SCENE_AFFINITY_RANGE[0] && c.value <= SCENE_AFFINITY_RANGE[1] ? [] : [`value 要是 ${SCENE_AFFINITY_RANGE[0]}～${SCENE_AFFINITY_RANGE[1]} 的整數`]),
+    apply(state, c) { ensureNpcs(state).seduceAt = c.value },
   })
 
   // 日子的列的冷卻（M6-npc-life）：這個人這一列到哪一刻之前不擲（總分鐘）

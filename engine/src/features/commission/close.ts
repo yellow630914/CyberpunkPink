@@ -19,6 +19,7 @@ import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf }
 import type { OpinionRecord, RouteEntry, Run } from './model'
 import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, faceOf, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
+import { balanceOf, questNoteOf, questRepOf } from './pay'
 
 /** 評價的四級，由低到高 */
 export const RATINGS = ['C', 'B', 'A', 'S'] as const
@@ -66,6 +67,20 @@ export function rate(run: Run, rules: CommissionRules, alert: number, peak: numb
   const client = run.client_upset ? -1 : 0
   const score = stealth + links + high + top + client
   return { rating: RATINGS[clamp(BASE_RATING + score, 0, RATINGS.length - 1)]!, parts: { stealth, links, alert: high, peak: top, ...(client !== 0 ? { client } : {}), score } }
+}
+
+/** 評價每一項的名字（結算那一行與畫面共用的講法；順序就是列的順序） */
+const RATING_PART_NAME: ReadonlyArray<[key: Exclude<keyof RatingParts, 'score'>, name: string]> = [
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+]
+
+/** 評價每一項的加減，一句話（0if：結算只寫字母，玩家看不出加減）：「評價從 B 起算：潛行或交涉成功的階段 +1、警戒最後偏高 −1。」；一項都沒有就寫沒有加減。 */
+export function ratingPartsLine(parts: RatingParts): string {
+  const rows = RATING_PART_NAME.flatMap(([key, name]) => {
+    const n = parts[key]
+    return typeof n === 'number' && n !== 0 ? [`${name} ${n > 0 ? '+' : '−'}${Math.abs(n)}`] : []
+  })
+  return rows.length > 0 ? `評價從 ${RATINGS[BASE_RATING]} 起算：${rows.join('、')}。` : `評價從 ${RATINGS[BASE_RATING]} 起算，沒有加減。`
 }
 
 // ---- 路線的後果 ----
@@ -176,7 +191,9 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const fall = fallout(run, rules, nr)
   const xp = xpFor(state, rules, run.def.scale)
   const changes: Change[] = []
-  const lines: string[] = [`評價 ${rating}。`, ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
+  // 任務線開的委託沒有中間人：報酬照公式（預設不看評價；0i8、COMMISSIONS 2.3 節），評價照 quest_pay.rating_rep 給街頭信譽（預設 S +1；0ig）
+  const note = questNoteOf(run, rules)
+  const lines: string[] = [`評價 ${rating}。`, ratingPartsLine(parts), ...(note !== null ? [note] : []), ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
   const ctx = effectCtx(k, state, { source: 'builtin' })
   // 同一個勢力（目標勢力也在管網路的清單裡）只結算一次
   const hostile = new Map<string, number>()
@@ -198,6 +215,23 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       lines.push(...res.lines)
     }
   }
+  // 任務線開的委託（沒有中間人）：做完付尾款，結算頁寫報酬與尾款（0ia）
+  const pay = balanceOf(run, rules, rating)
+  if (pay) {
+    changes.push(...pay.changes)
+    lines.push(...pay.lines)
+  }
+  // 任務線開的委託：評價給的街頭信譽（量是算好的，final 不被非委託來源的夾值管；沒有人定義信譽就略過），結算句寫出來（0ig）
+  let repGiven: number | undefined
+  const repWant = questRepOf(run, rules, rating)
+  if (repWant !== 0 && k.effects.has('rep')) {
+    const res = k.effects.resolve([{ kind: 'rep', amount: repWant, final: true }], ctx)
+    if (res.errors.length === 0) {
+      repGiven = res.changes.reduce((n, c) => n + (c.op === 'meter' && typeof c.delta === 'number' ? c.delta : 0), 0)
+      changes.push(...res.changes)
+      lines.push(repGiven !== 0 ? `評價 ${rating}：街頭信譽 ${repGiven > 0 ? '+' : '−'}${Math.abs(repGiven)}。` : `評價 ${rating}：街頭信譽已經到頭，沒有再變。`)
+    }
+  }
   // 委託的餘波：委託的那一區加區域狀態（內建的來源；DOWNTIME 6.1 節）
   const aftermath: string[] = []
   if (k.effects.has(DISTRICT_STATE_EFFECT) && run.def.district) {
@@ -206,7 +240,8 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       const res = k.effects.resolve(fx, ctx)
       if (res.errors.length === 0) {
         changes.push(...res.changes)
-        lines.push(...res.lines)
+        // 餘波的來由寫出來（0i8；batch6：「蜂巢：火拼，持續 4 天」看不出和這件委託的關係）
+        lines.push(`這件委託在現實面動了手，留下餘波：${res.lines.join('')}`)
         aftermath.push(...fx.map((e) => (e as unknown as { state: string }).state))
       }
     }
@@ -218,7 +253,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(pay ? { quest_pay: pay.info } : {}), ...(repGiven !== undefined ? { quest_rep: repGiven } : {}), ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
   }
 }
 
@@ -458,7 +493,7 @@ function continueChanges(k: Kernel, state: GameState, run: Run, located = false)
   }
   // 內海的階段：netrun 已經自己收掉了；Run.trace 維持這一段開始前的值（這一段的追蹤度不收）。被定位的記下來，做完時敵對值另外加
   const next: Run = { ...run, step: 'branch', alert, peak: Math.max(run.peak, alert), route: run.route.filter((r) => r.stage !== run.stage), ...(located && run.face === 'net' ? { net_located: true as const } : {}) }
-  for (const key of ['branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick'] as const) delete next[key]
+  for (const key of ['branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_pre'] as const) delete next[key]
   changes.push(runChange(next))
   return changes
 }

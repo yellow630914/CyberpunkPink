@@ -157,7 +157,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
 /** 斷線的那幾行（接受的話會怎樣）。 */
 function disconnectLines(d: NonNullable<PendingDefeat['disconnect']>): string[] {
   const sink = Array.isArray(d.sink) ? `${d.sink[0]}～${d.sink[1]}` : d.sink !== undefined ? String(d.sink) : null
-  return ['你被斷線，踢出了內海。', ...(sink ? [`沉溺暴漲（+${sink}）。`] : []), ...(d.deposit ? ['押金被扣下。'] : [])]
+  return ['你被斷線，踢出了內海。', ...(sink ? [`沉溺暴漲（+${sink}）。`] : []), ...(d.deposit ? ['被強制斷線：租來的接入艙，押金不退（用自己的接入艙就沒有這一項）。'] : [])]
 }
 
 /** 斷線的沉溺：範圍照這一場的骰值（同一個狀態同一個數）。 */
@@ -546,7 +546,8 @@ export function defeatView(k: Kernel, state: GameState): DefeatViewInfo | null {
     net: pending.net === true, tethered: pending.tethered === true, located: pending.located === true,
     inner, choices,
     accept: {
-      fails_commission: pending.fails_commission, money_max: moneyLimit(state), gear_taken: state.rules.defeatTakeGear,
+      // 斷線（acceptDisconnect）不拿現金、不拿裝備：後果列照實寫「不會被拿」（0ih）
+      fails_commission: pending.fails_commission, money_max: pending.disconnect ? 0 : moneyLimit(state), gear_taken: pending.disconnect ? false : state.rules.defeatTakeGear,
       lines: played ? [] : pending.lines, companions: companionNames(k, state, pending),
     },
     played: pending.played ?? null,

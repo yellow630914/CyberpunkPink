@@ -104,7 +104,9 @@ export interface EngineLogEntry {
   net?: string[]
   changes: Array<{ text: string; kind?: 'plus' | 'minus' }>
   notices: string[]
-  /** 接續的事件沒有開成（timeline 的 event.chain_skip）：text 是引擎寫的整句「（…沒有發生：原因）」，reason 是原因（UI-ENGINE-I-1）。沒有就不帶這個欄位 */
+  /** 問了 scene_gate 而沒有進場景的那一句（clamps 的 chain.gate；0h3 N4）：和一般提醒分開，畫成一般字級；沒有就不帶這個欄位 */
+  stays?: string[]
+  /** 接續的事件沒有開成（timeline 的 event.chain_skip；0hu：只留在開發紀錄，玩家的日誌與結果卡不畫）：text 是引擎寫的整句「（…沒有發生：原因）」，reason 是原因（UI-ENGINE-I-1）。沒有就不帶這個欄位 */
   skips?: Array<{ text: string; reason: string }>
   /** 報告的種類（action、combat、event……） */
   kind: string
@@ -122,10 +124,35 @@ export interface EngineLogEntry {
 }
 
 /**
- * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
+ * 在家待滿 3 小時的那一份報告（引擎 features/home 的 STAY_ACTION，值要一樣；測試鎖）：它只是替「家」的觸發點跟著時間走而發的，摘要永遠是「你在家待了好一陣子。」。
+ * 自由行動、等待走過 3 小時整點時它接在行動結果後面提交，日誌（新的在最上面）最上面就多出這一則、把結果擠到第二則（0ge；0fz 重驗）。
+ * 日誌不畫它；它帶的事件（觸發點 home）是另外的報告，照樣畫。
+ */
+export const HOME_STAY_ACTION = 'home.stay'
+
+/**
+ * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南、在家待滿 3 小時、設定頁改 NPC 日子的規則）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
  * 只是畫面的過濾，不是遊戲規則；這幾種報告照樣在引擎裡。
  */
-export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION])
+/** 設定頁改 NPC 日子的規則（含誘惑的門檻）那一份報告：設定頁自己已經標出改過的值，日誌不再每改一次多一行（0i8；0i3 B） */
+export const LIFE_RULES_ACTION = 'npc.life_rules'
+
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip', LIFE_RULES_ACTION])
+
+/** 走路報告摘要裡「走了 N 格。」那一句（核心的 gridWalk 寫的） */
+const WALK_HEAD = /^走了 \d+ 格。/
+
+/**
+ * 這份報告日誌不畫嗎（0if）：LOG_HIDDEN_ACTIONS 的那幾種不畫，**但走路（grid.move）摘要裡除了「走了 N 格。」之外還有話時要畫**——
+ * 走進監視器底下、被守衛看到、警戒到 60 或 100、被門擋住的原因都是寫在走路那一份報告的摘要裡（SITES 12.5「日誌寫原因」），整份藏起來玩家就看不到。
+ * 只有「走了 N 格。」的走路照舊不畫。完整的日誌（engine store 的 log）與封存的紀錄（archiveRows）都問這一個函式。
+ */
+export function logHidden(r: { action?: string; outcome?: { summary?: string }; summary?: string }): boolean {
+  if (r.action === undefined || !LOG_HIDDEN_ACTIONS.has(r.action)) return false
+  if (r.action !== 'grid.move') return true
+  const text = (r.outcome?.summary ?? r.summary ?? '').trim()
+  return text.replace(WALK_HEAD, '').trim() === ''
+}
 
 /**
  * 「做之前最新一則」之後的報告（M7-log-ui-2；取代「做之前的報告數」的位置切片：存檔時舊的報告會被封存、位置會變，id 不會）。
@@ -181,7 +208,7 @@ export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i]!
     if (coveredBy.has(e.id)) continue
-    if (e.action !== undefined && LOG_HIDDEN_ACTIONS.has(e.action)) continue
+    if (logHidden(e)) continue
     // 報告的 location 是動身前的位置（DATA 任務點「走進」的定義）；封存的紀錄沒有變更列表，「做完之後在哪」看下一則動身前的位置（最後一則看 after：下一份完整報告的 location，沒給就用自己的）
     const loc = i + 1 < entries.length ? entries[i + 1]!.location : (after ?? e.location)
     const paras = e.text ? e.text.split(/\n+/).filter((x) => x.trim() !== '') : []
@@ -250,6 +277,24 @@ export function chainSkips(report: Pick<Report, 'timeline'>): Array<{ text: stri
   return report.timeline.filter((b) => b.tag === 'event.chain_skip').map((b) => ({ text: b.text, reason: String((b.data as { reason?: unknown } | undefined)?.reason ?? '') }))
 }
 
+/** 任務鏈問了 scene_gate 而沒有進場景時留的提醒的 path（shell/ai/sceneChains.ts） */
+const GATE_PATH = 'chain.gate'
+
+/**
+ * 副本還沒開地圖時事件加的警戒（0h4）：加在人所在的那張地圖的量表上，同一份報告把那張量表設回原值、改記進副本的警戒。
+ * 兩筆都在報告裡（對帳用），但玩家看到「警戒 +1　警戒 設為 0」像是加了又抹掉（0i8；batch5 N2）：同一個量表同一份報告先加減、後設值的，
+ * 把後面那筆設值的藏起來（只是把量表還原，不是玩家要看的事）；單獨的設值（開地圖時的起始警戒）照常顯示。
+ */
+export function withoutMeterReset(changes: readonly Change[]): Change[] {
+  const moved = new Set<string>()
+  return changes.filter((c) => {
+    if (c.op !== 'meter' || typeof c.key !== 'string') return true
+    const id = `${String(c.kind)}:${c.key}`
+    if (c.delta !== undefined) { moved.add(id); return true }
+    return !(c.set !== undefined && moved.has(id))
+  })
+}
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   // 標頭的地點用「做完之後在哪」：移動那一則寫抵達的地方，不寫出發地（報告的 location 是做之前的）
@@ -266,16 +311,21 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     place,
     summary: tidyTitle(report.outcome.summary),
     prose,
-    changes: legacyOr(report, describe(report.changes)).map((text) => {
+    // 變更列和標題（摘要）同一句的不再畫一次（0gp：裝備頁按「扣上」，標題「外套扣上了。」下面的小標籤又寫一次）
+    changes: legacyOr(report, describe(withoutMeterReset(report.changes))).filter((text) => text.trim() !== report.outcome.summary.trim()).map((text) => {
       const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined
       return kind ? { text, kind } : { text }
     }),
-    notices: (report.clamps ?? []).map((c) => c.notice),
+    notices: (report.clamps ?? []).filter((c) => c.path !== GATE_PATH).map((c) => c.notice),
   }
+  const stays = (report.clamps ?? []).filter((c) => c.path === GATE_PATH).map((c) => c.notice)
+  if (stays.length > 0) entry.stays = stays
   const beat = report.timeline.find((b) => b.roll)
   if (beat?.roll) {
     const r = beat.roll
-    const label = (r.parts.find((p) => p.source === 'skill') ?? r.parts.find((p) => p.source === 'attr'))?.label ?? ''
+    // 基本功 0 級時骰值沒有基本功那一項（核心濾掉 0 的加值），退回屬性名會把「機械」寫成「技術」：拍上帶了基本功名（commission.roll 的 data.skill_name；0i8）就用它
+    const named = typeof beat.data?.skill_name === 'string' ? beat.data.skill_name : ''
+    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '')
     entry.roll = {
       skill: label, die: r.natural, mod: r.parts.reduce((s, p) => s + p.value, 0), dc: r.dc,
       result: DEGREE_NAME[r.degree] as '大成功' | '成功' | '失敗' | '大失敗',
@@ -408,7 +458,7 @@ export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; star
 }
 
 /** 建角畫面的性別選項（DATA 第 1 節的五個值；id 就是引擎的值，順序照引擎）。TS 只有男跨女一種（trans_f）。名字是介面定的。 */
-const GENDER_NAME: Record<GenderId, string> = { female: '女', male: '男', femboy: '偽娘（含男娘）', trans_f: 'TS', futa: '扶他' }
+export const GENDER_NAME: Record<GenderId, string> = { female: '女', male: '男', femboy: '偽娘（含男娘）', trans_f: 'TS', futa: '扶他' }
 export const GENDER_OPTIONS: ReadonlyArray<{ id: GenderId; name: string }> = GENDER_IDS.map((id) => ({ id, name: GENDER_NAME[id] }))
 
 /** 特質的分類（引擎給英文代號）顯示用的中文。 */

@@ -466,7 +466,7 @@ describe('M7-engine-B：夾值、條件、介面、登記（2271～2274）', () 
     const def = g.k.prompts.data.get('conditions')!
     expect(def.name).toBe('身上的狀態')
     const rows = def.rows(g.state, { task: 'narrate', target: '', who: ['mate'], adult: false, scan: '' })
-    expect(rows).toEqual(['主角：受驚（還有 4 小時）、笑容（到下次長休）、精神好（還有 4 小時）'])
+    expect(rows).toEqual(['你：受驚（還有 4 小時）、笑容（到下次長休）、精神好（還有 4 小時）'])
     fx(g, [{ kind: 'condition', id: '瘀傷' }], 'builtin', 'mate')
     expect(def.rows(g.state, { task: 'narrate', target: '', who: ['mate'], adult: false, scan: '' })[1]).toBe('夥伴：瘀傷（還有 24 小時）')
     expect(conditionDefs(g.k)).toHaveLength(71)

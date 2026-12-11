@@ -49,7 +49,7 @@ export function enterFacility(k: GridKernel, state: GameState, facility?: string
   const def = block && marker ? facilityRoomDef(k, block.id, marker) : null
   const f = block && marker ? facilitiesOf(block)[marker] : undefined
   if (!block || !marker || !def || !f) throw new ActionBlocked('這裡沒有可以進去的店。')
-  if (!facilityOpen(k, state, f)) throw new ActionBlocked(closedReason(hoursText(facilityHours(k, f))))
+  if (!facilityOpen(k, state, f)) throw new ActionBlocked(closedReason(hoursText(facilityHours(k, f), k.timeRules)))
   const changes: Change[] = roomsOf(state).flatMap((i) => closeMap(state, i.id))
   changes.push(
     ...openMap(k, state, def.builtin ? def.map : def.map.id, { owner: ROOM_OWNER, by: OWNER, ext: { room: { block: block.id, facility: marker, open: true } } }).changes,

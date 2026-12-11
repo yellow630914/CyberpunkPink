@@ -44,7 +44,8 @@ const waitFor = async (fn: () => boolean, ms = 3000): Promise<void> => { const t
 let fake: ReturnType<typeof fakeImageFactory>
 let seedNo = 700
 
-async function setup(o: { caps?: Rec; sources?: boolean } = {}) {
+// 0ek-1：AI 全關時紀錄插圖不畫（R1，分鏡沒有退路了）。要畫插圖的那幾則用 ai: true（示範模式的假文字服務，分鏡把圖放在最後幾段之後）。
+async function setup(o: { caps?: Rec; sources?: boolean; ai?: boolean } = {}) {
   vi.stubGlobal('localStorage', mem())
   vi.stubGlobal('document', { documentElement: { dataset: {} } })
   const pinia = createPinia()
@@ -60,7 +61,7 @@ async function setup(o: { caps?: Rec; sources?: boolean } = {}) {
     e.setImageSettings({ ...e.imageSettings, route: {} })
   }
   e.newGame({ seed: seedNo++, testContent: [PACK] })
-  e.setAi({ useAi: false })
+  e.setAi({ useAi: o.ai === true })
   expect(e.createCharacter(DRAFT)).toEqual([])
   useImageMode().set(false)
   const pc = e.state.pc as string
@@ -341,8 +342,8 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
     // 空行分段的照舊；沒有正文時用摘要當一段
     expect(logEntryOf({ id: 'r', kind: 'system', location: {}, time: { start: { day: 1, hour: 1, minute: 0 }, end: { day: 1, hour: 1, minute: 0 } }, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '摘要' } } as never, () => []).prose).toEqual(['摘要'])
   })
-  it('排進佇列 → 畫完：圖出現在 after 指定的那一段之後（分鏡的退路是最後一段之後）', async () => {
-    const { e, pinia } = await setup()
+  it('排進佇列 → 畫完：圖出現在 after 指定的那一段之後（假的分鏡放在最後一段之後）', async () => {
+    const { e, pinia } = await setup({ ai: true })
     const id = report(e)
     e.images.illustrate(id, { count: 1 })
     await allSettled(e)
@@ -370,7 +371,7 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
     expect(i).toBeLessThan(html.indexOf('第二段。'))
   })
   it('同一張插圖的多個版本可以左右切換；版本標籤與「設成目前」', async () => {
-    const { e, pinia } = await setup()
+    const { e, pinia } = await setup({ ai: true })
     const id = report(e)
     e.images.illustrate(id)
     await allSettled(e)
@@ -418,7 +419,7 @@ describe('5 進階模式：生成前等確認、生成後改提示詞與參數�
     expect(localStorage.getItem('cpp.image.advanced')).toBe('0')
   })
   it('預處理完先等確認：工作停在「等你確認」，改了正向再送，送出的就是改過的字（不檢查內容）', async () => {
-    const { e, pinia } = await setup()
+    const { e, pinia } = await setup({ ai: true })
     const id = report(e)
     e.images.illustrate(id, { review: true })
     await waitFor(() => e.images.jobs().some((j) => j.status === 'review'))
@@ -442,7 +443,7 @@ describe('5 進階模式：生成前等確認、生成後改提示詞與參數�
     expect(e.images.view(key).current?.from).toBe('studio') // 有改就記成進階
   })
   it('審稿裡服務不支援的欄位灰掉並寫「這個服務不支援」', async () => {
-    const { e, pinia } = await setup({ caps: { negative: false, seed: false, samplers: [], schedulers: [] } })
+    const { e, pinia } = await setup({ caps: { negative: false, seed: false, samplers: [], schedulers: [] }, ai: true })
     const id = report(e)
     e.images.illustrate(id, { review: true })
     await waitFor(() => e.images.jobs().some((j) => j.status === 'review'))
@@ -542,7 +543,7 @@ describe('6 自動的設定', () => {
     expect(e.imageSettings.auto).toMatchObject({ scenes: 'all', count: 'length' })
   })
   it('自動排進來的工作和手動的是同一個佇列：工作上有鍵，格子會出現', async () => {
-    const { e } = await setup()
+    const { e } = await setup({ ai: true })
     e.setImageSettings({ ...e.imageSettings, auto: { portrait: false, scenes: 'all', count: 1 } })
     const id = report(e)
     await waitFor(() => e.images.jobs().some((j) => j.report === id))

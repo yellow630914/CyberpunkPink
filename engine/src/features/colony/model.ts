@@ -102,15 +102,17 @@ export interface ColonyRules {
   wall_ais: number
   /** 渡口的長休格睡一覺花幾分鐘（0～1440） */
   rest_minutes: number
+  /** 無燈海（colony.deep）：隊上每個人的沉溺要到這個數字才走得進去（SPEC-0cl-sea 決定 9；0ct） */
+  deep_sink: number
 }
 
-export const DEFAULT_COLONY_RULES: ColonyRules = { enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480 }
+export const DEFAULT_COLONY_RULES: ColonyRules = { enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480, deep_sink: 100 }
 
-const RULE_FIELDS = ['enter_sink', 'door_sink', 'open_zones', 'wall_ais', 'rest_minutes'] as const
+const RULE_FIELDS = ['enter_sink', 'door_sink', 'open_zones', 'wall_ais', 'rest_minutes', 'deep_sink'] as const
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
-  for (const key of ['enter_sink', 'door_sink'] as const) if (e[key] !== undefined && !(isInt(e[key]) && (e[key] as number) >= 0 && (e[key] as number) <= 100)) p.push(`${key} 要是 0～100 的整數`)
+  for (const key of ['enter_sink', 'door_sink', 'deep_sink'] as const) if (e[key] !== undefined && !(isInt(e[key]) && (e[key] as number) >= 0 && (e[key] as number) <= 100)) p.push(`${key} 要是 0～100 的整數`)
   if (e.wall_ais !== undefined && !(isInt(e.wall_ais) && e.wall_ais >= 0 && e.wall_ais <= 10)) p.push('wall_ais 要是 0～10 的整數')
   if (e.rest_minutes !== undefined && !(isInt(e.rest_minutes) && e.rest_minutes >= 0 && e.rest_minutes <= 1440)) p.push('rest_minutes 要是 0～1440 的整數')
   if (e.open_zones !== undefined && !(Array.isArray(e.open_zones) && e.open_zones.every(isZone) && new Set(e.open_zones).size === e.open_zones.length)) p.push(`open_zones 要是園區的陣列、不重複（${ZONES.join('、')}）`)
@@ -124,7 +126,7 @@ export function colonyRules(k: Pick<Kernel, 'content'>): ColonyRules {
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
-  for (const key of ['enter_sink', 'door_sink', 'wall_ais', 'rest_minutes'] as const) if (e[key] !== undefined && !bad.has(key)) out[key] = e[key] as number
+  for (const key of ['enter_sink', 'door_sink', 'wall_ais', 'rest_minutes', 'deep_sink'] as const) if (e[key] !== undefined && !bad.has(key)) out[key] = e[key] as number
   if (e.open_zones !== undefined && !bad.has('open_zones')) out.open_zones = clone(e.open_zones) as Zone[]
   return out
 }
@@ -142,10 +144,12 @@ export interface ColonyResident {
   rogue: string
 }
 export interface ColonyDef {
-  /** 四軸的群落寫軸；渡口（wall: true）不寫 */
+  /** 四軸的群落寫軸；渡口（wall: true）與無燈海（deep: true）不寫 */
   axis?: Axis
   /** 渡口（牆邊的群落）：整份內容最多一筆；不寫 axis、doors、residents */
   wall?: true
+  /** 無燈海（更深的地方，SPEC-0cl-sea 決定 9）：整份內容最多一筆；不寫 axis、doors；residents 寫中間人的門。從深海三選一的「往更深處」走進來（全隊沉溺到 colony_rule.deep_sink） */
+  deep?: true
   name: string
   /** 群落的地圖（special_map 的 id；M6-sites-core 的 placeProblems 讀 colony.map） */
   map: string
@@ -161,14 +165,20 @@ export interface ColonySite extends ContentEntry {
 const COLONY_FIELDS = ['axis', 'name', 'map', 'doors', 'residents'] as const
 /** 渡口（wall: true）的欄位。 */
 const WALL_FIELDS = ['wall', 'name', 'map'] as const
+/** 無燈海（deep: true）的欄位。 */
+const DEEP_FIELDS = ['deep', 'name', 'map', 'residents'] as const
 
 /** net_site 的 colony 欄位的格式（不查別的內容）。 */
 export function colonyDefProblems(v: unknown): string[] {
-  if (!isRecord(v)) return ['colony 要是 { axis, name, map, doors?, residents? } 或渡口的 { wall: true, name, map }']
+  if (!isRecord(v)) return ['colony 要是 { axis, name, map, doors?, residents? }、渡口的 { wall: true, name, map } 或無燈海的 { deep: true, name, map, residents? }']
   const p: string[] = []
   if (v.wall !== undefined && v.wall !== true) p.push('colony.wall 只能寫 true（渡口）')
+  if (v.deep !== undefined && v.deep !== true) p.push('colony.deep 只能寫 true（無燈海）')
+  if (v.wall === true && v.deep === true) p.push('colony.wall 與 colony.deep 只能寫一個（渡口或無燈海）')
   if (v.wall === true) {
     for (const key of ['axis', 'doors', 'residents'] as const) if (v[key] !== undefined) p.push(`渡口（colony.wall）不寫 ${key}`)
+  } else if (v.deep === true) {
+    for (const key of ['axis', 'doors'] as const) if (v[key] !== undefined) p.push(`無燈海（colony.deep）不寫 ${key}`)
   } else if (!(AXES as readonly unknown[]).includes(v.axis)) p.push(`colony.axis 要是 ${AXES.join('、')} 其中一個`)
   if (!isText(v.name)) p.push('colony.name 要是群落的名字')
   if (!isText(v.map)) p.push('colony.map 要是地圖的 id（special_map）')
@@ -186,10 +196,13 @@ export function colonyDefProblems(v: unknown): string[] {
       else for (const key of Object.keys(d)) if (key !== 'cell' && key !== 'rogue') p.push(`colony.residents[${i}].${key} 不是這個欄位（cell、rogue）`)
     })
   }
-  const fields: readonly string[] = v.wall === true ? WALL_FIELDS : COLONY_FIELDS
+  const fields: readonly string[] = v.wall === true ? WALL_FIELDS : v.deep === true ? DEEP_FIELDS : COLONY_FIELDS
   for (const key of Object.keys(v)) {
     if (key === 'wall' && v.wall !== true) continue
+    if (key === 'deep' && v.deep !== true) continue
+    if (key === 'deep' && v.wall === true) continue
     if (v.wall === true && ['axis', 'doors', 'residents'].includes(key)) continue
+    if (v.deep === true && ['axis', 'doors'].includes(key)) continue
     if (!fields.includes(key)) p.push(`colony.${key} 不是這個欄位（${fields.join('、')}）`)
   }
   return p
@@ -219,6 +232,8 @@ export interface Visit {
   axis?: Axis
   /** 渡口（牆邊的群落） */
   wall?: true
+  /** 無燈海（更深的地方） */
+  deep?: true
   /** 渡口：這一次停留抽到的流竄 AI（rogue_ai 的 id；照 rogue_spot 標記的順序放；離開再進才重抽） */
   ais?: string[]
   /** 渡口：這一次已經睡過了 */
@@ -252,12 +267,13 @@ export function readColony(state: Pick<GameState, 'ext'>): ColonyState {
   if (!isRecord(raw)) return out
   if (isInt(raw.seq) && raw.seq >= 0) out.seq = raw.seq
   const v = raw.visit
-  if (isRecord(v) && isText(v.id) && isText(v.site) && isText(v.map) && (axisOf(v.axis) || v.wall === true) && isRecord(v.origin) && isText(v.origin.by)) {
+  if (isRecord(v) && isText(v.id) && isText(v.site) && isText(v.map) && (axisOf(v.axis) || v.wall === true || v.deep === true) && isRecord(v.origin) && isText(v.origin.by)) {
     const o = v.origin
     out.visit = {
       id: v.id, site: v.site, map: v.map, since: isSafeInt(v.since) && v.since >= 0 ? v.since : 0,
       ...(axisOf(v.axis) ? { axis: axisOf(v.axis)! } : {}),
       ...(v.wall === true ? { wall: true as const } : {}),
+      ...(v.deep === true && v.wall !== true ? { deep: true as const } : {}),
       ...(Array.isArray(v.ais) ? { ais: v.ais.filter(isText) } : {}),
       ...(v.slept === true ? { slept: true as const } : {}),
       ...(v.unplugFailed === true ? { unplugFailed: true as const } : {}),
@@ -297,3 +313,6 @@ export function maxHpOf(k: Pick<Kernel, 'stats'>, state: GameState, id: string):
 
 /** 渡口（有 colony.wall 的 net_site；最多一筆，ready 擋了多的；多的時候取 id 排前面的）。 */
 export const wallColony = (k: Pick<Kernel, 'content'>): ColonySite | null => colonySites(k).find((s) => s.colony.wall === true) ?? null
+
+/** 無燈海（有 colony.deep 的 net_site；最多一筆，ready 擋了多的；多的時候取 id 排前面的）。 */
+export const deepColony = (k: Pick<Kernel, 'content'>): ColonySite | null => colonySites(k).find((s) => s.colony.deep === true) ?? null

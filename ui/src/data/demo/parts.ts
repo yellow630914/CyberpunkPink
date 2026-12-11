@@ -71,6 +71,6 @@ export function partsContent(coreUnregRule?: ReadonlyArray<ContentEntry>): Recor
 export function demoPartsChanges(): Change[] {
   return [
     { op: 'meter', kind: 'favor', key: DEMO_WINDOW_FACTION, set: 100 },
-    { op: 'favor.add', dir: 'owed_to_pc', who: DEMO_WINDOW_FACTION, size: 'big', note: '同人眾的大人情' },
+    { op: 'favor.add', dir: 'owed_to_pc', who: DEMO_WINDOW_FACTION, name: '同人眾', size: 'big', note: '同人眾的大人情' },
   ] as unknown as Change[]
 }

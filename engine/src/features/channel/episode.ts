@@ -8,7 +8,7 @@
 // 掛點 channel.episode（這個功能宣告並問；idol、abilities 回答）：問這一集多的選項、檢定的加值、各評價多給的效果、多花幾個時段。
 
 import type { ActorId, AttrId, Change, Condition, ContentEntry, Effect, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { ATTR_IDS, ActionBlocked, audienceTags, checkParts, clone, computeDegree, dcFor, deriveRng, effectCtx, makeCheck, meterOf, tagsAllowed, toMinutes } from '../../core'
+import { ATTR_IDS, ActionBlocked, audienceTags, checkParts, clone, computeDegree, dcFor, deriveRng, effectCtx, makeCheck, meterOf, tagsAllowed, toMinutes, entryWho } from '../../core'
 import type { CheckRoll } from '../../core'
 import type { Paid } from './budget'
 import { payFromBudget, poolName } from './budget'
@@ -732,7 +732,7 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   })
   if (effects) changes.push(...effects.changes)
 
-  const hostName = actorName(state, host)
+  const hostName = entryWho(state, host)
   const lines: string[] = [`你開了一集「${show.name}」${plan.tier !== 'all' ? `（${TIER_NAME[plan.tier]}檔）` : ''}，由${hostName}上鏡。`, GRADE_LINE[grade]]
   if (res.ad > 0 || res.tips > 0) lines.push(`${res.ad > 0 ? '廣告帶來了一筆收入' : ''}${res.ad > 0 && res.tips > 0 ? '，' : ''}${res.tips > 0 ? '觀眾打賞了一些' : ''}。`)
   if (plan.plug) lines.push('你順便替金主掛了一則業配。')

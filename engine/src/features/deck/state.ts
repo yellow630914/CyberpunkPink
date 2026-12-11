@@ -77,6 +77,8 @@ export interface DeckInfo {
   scripts: ScriptEntry[]
   /** 穿著的 SKIN（背包裡有、內容查得到才算） */
   skin: string | null
+  /** 槽裡算的是館方借的比賽版（ext.deck.kit；0ct 併入的 0i1 ①）：自己裝的那幾件這時候列在 inactive */
+  kit?: true
 }
 
 const held = (state: GameState, id: string): boolean => countItem(state.inventory, id) >= 1
@@ -183,16 +185,19 @@ export function fitScripts(k: Pick<Kernel, 'content'>, state: GameState, list: r
 
 const stat = (k: Pick<Kernel, 'stats'>, state: GameState, actor: string, id: string): number => (k.stats.hasStat(id) ? k.stats.stat(state, actor, id) : 0)
 
-/** 槽裡實際生效的東西（照順序累加，放不下就停）。沒有甲板時沒有槽。 */
-export function activeSlots(k: Pick<Kernel, 'content'>, state: GameState, actor: string, capacity: number, deckGrade: number, skip: ReadonlySet<string> = new Set()): { equipped: Piece[]; inactive: string[]; used: number } {
+/**
+ * 槽裡實際生效的東西（照順序累加，放不下就停）。沒有甲板時沒有槽。
+ * kit 有寫（館方借的比賽版，0ct）：算的是這幾件、不看背包；沒寫是自己的 slots（要背包裡有）。
+ */
+export function activeSlots(k: Pick<Kernel, 'content'>, state: GameState, actor: string, capacity: number, deckGrade: number, skip: ReadonlySet<string> = new Set(), kit?: readonly string[]): { equipped: Piece[]; inactive: string[]; used: number } {
   const rules = deckRules(k)
   const equipped: Piece[] = []
   const inactive: string[] = []
   let used = 0
   let full = false
-  for (const id of extOf(state, actor).slots) {
+  for (const id of kit ?? extOf(state, actor).slots) {
     if (skip.has(id)) continue
-    const piece = held(state, id) ? describePiece(k, id, deckGrade, rules) : null
+    const piece = kit || held(state, id) ? describePiece(k, id, deckGrade, rules) : null
     if (!piece) {
       inactive.push(id)
       continue
@@ -224,6 +229,8 @@ export const isHackPiece = (p: Piece): boolean => p.kind === 'quickhack' || p.cl
  */
 export function lentOf(k: Pick<Kernel, 'content' | 'hooks' | 'stats'>, state: GameState, lender: string): Lent | null {
   const lend = extOf(state, lender).lend
+  // 手上是館方借的比賽版時（0ct）不借給別人：借的東西不能轉借
+  if (extOf(state, lender).kit) return null
   if (!lend || lend.to === lender || !state.party.includes(lend.to) || !state.actors[lend.to]) return null
   if (!ownRawDeck(k, state, lender) || ownRawDeck(k, state, lend.to)) return null
   const base = slotsOf(k, state, lender)
@@ -264,6 +271,16 @@ export function deckOf(k: Kernel, state: GameState, actor: string): DeckInfo {
     }
   }
   const { grade, slotsTotal, reserved, capacity: full } = slotsOf(k, state, actor)
+  // 館方借的比賽版（0ct）：槽裡算的是借的那幾件，自己裝的先不算（列在 inactive）；借著的時候不借給別人
+  if (ext.kit) {
+    const { equipped, inactive, used } = activeSlots(k, state, actor, full, grade, new Set(), ext.kit)
+    const scriptLimit = grade + rules.script_extra
+    return {
+      has: true, source: raw.source, deck: raw.entry.id, name: raw.entry.name, ...(raw.uid !== undefined ? { uid: raw.uid } : {}),
+      grade, firewall: stat(k, state, actor, 'deck_firewall'), slotsTotal, reserved, capacity: full, used, free: Math.max(0, full - used),
+      equipped, inactive: [...inactive, ...ext.slots], scriptLimit, scripts: fitScripts(k, state, ext.scripts, scriptLimit), skin, kit: true,
+    }
+  }
   // 借出去的那幾件不算在自己身上，能用的槽也少那幾槽
   const lent = raw.source === 'borrowed' ? null : lentOf(k, state, actor)
   const capacity = lent ? Math.max(0, full - lent.slots) : full

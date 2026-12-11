@@ -2,95 +2,88 @@
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import CityMap from '../components/CityMap.vue'
+import RegionMap from '../components/RegionMap.vue'
+import DistrictStateTags from '../components/DistrictStateTags.vue'
+import CityTransit from '../components/CityTransit.vue'
+import BlockPanel from '../components/BlockPanel.vue'
 import Hint from '../components/Hint.vue'
-import ReasonButton from '../components/ReasonButton.vue'
-import MoneyTag from '../components/MoneyTag.vue'
+import Tabs from '../components/Tabs.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { cityMapView, taxiTargetsIn } from '../lib/worldView'
+import { cityMapView } from '../lib/worldView'
+import { useMapApi } from '../lib/mapApi'
+import { exitsOfNode } from '../lib/mapView'
 
 /**
- * 城市地圖（UI.md 3.13 節）：從主畫面開的對話框（工具列「城市」或 M），主要是看自己在哪裡。
- * 區與街區怎麼連、你在哪裡是引擎的（cityGraph、worldView）。點區看街區、點街區看那一塊。
- * 從這裡直接過去只有浮空計程車：能不能叫、車資、公里、時間與做不到的原因都是引擎的（transitView.taxi）；計程車只去車站。
+ * 區域地圖與城市地圖（UI.md 3.13 節；0dt）：從主畫面開的對話框（工具列「地圖」或 M）。
+ * 兩頁：「區域」是你現在所在的那一區裡各塊街區、橋接區的相對位置與連接（RegionMap，位置與連接是引擎的 regionView），
+ * 點街區右欄看那一塊（BlockPanel：店與設施、車站、計程車、自己開車）；「城市」是整個交通路網（CityTransit：查路線、線別卡、怎麼去）。
+ * 引擎的 regionView 還沒接進 store 的時候，區域頁退回舊的清單（CityMap）。
+ * 區與街區怎麼連、你在哪裡是引擎的（cityGraph、worldView）。從這裡直接過去只有浮空計程車（只載你去車站）與自己開車；
  * 地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車（DISTRICTS 1.2.1 節）。
- * 自己開車（M7-gaps-ui）：不付錢，時間看車；分鐘數是引擎的 driveQuote、能不能開與灰掉的原因是 driveBlock（存檔規則關掉快速移動、沒有車、車打爛了、到不了那一區……），
- * 畫面不算分鐘；照計程車的流程：先提交出發那一份，再照當下的狀態重做抵達那一份。「我的車」打開車店與我的車的分頁。
  */
-/** block：直接選好一塊街區（連結 #/?dialog=city&block=b_x、測試與截圖用） */
-const props = defineProps<{ entryId: number; stacked?: boolean; block?: string }>()
+/** block：直接選好一塊街區（ui.open 帶的參數）；tab：直接開哪一頁（region、city） */
+const props = defineProps<{ entryId: number; stacked?: boolean; block?: string; tab?: string }>()
 const e = useEngine()
 const ui = useUi()
+const api = useMapApi()
 const w = computed(() => e.world.view())
 const districts = computed(() => cityMapView(e.world.graph(), (kind, id) => e.world.entry<Record<string, unknown>>(kind, id), e.world.cityStates()))
 const target = ref<{ district: string; block: string } | null>(null)
 function pick(d: string, block: string) { target.value = { district: d, block } }
 const preset = districts.value.find(d => d.blocks.some(b => b.id === props.block))
 if (preset && props.block) pick(preset.id, props.block)
-const tDistrict = computed(() => districts.value.find(d => d.id === target.value?.district) ?? null)
-const tBlock = computed(() => tDistrict.value?.blocks.find(b => b.id === target.value?.block) ?? null)
-const taxi = computed(() => e.transit.view().taxi)
-const stations = computed(() => (target.value ? taxiTargetsIn(e.transit.view(), target.value.block) : []))
-const hereDistrict = computed(() => districts.value.find(d => d.id === w.value.district?.id) ?? null)
-const view = computed(() => e.vehicles.view())
-/** 現在開的那一台（引擎的 vehiclesView.active） */
-const active = computed(() => view.value.owned.find((o) => o.uid === view.value.active) ?? null)
-const quote = computed(() => (target.value ? e.vehicles.driveQuote(target.value.block) : null))
-const driveWhy = computed(() => (target.value ? e.vehicles.driveBlock(target.value.block) : null))
-
-async function driveThere() {
-  if (!target.value) return
-  const r = await e.vehicles.drive(target.value.block)
-  if (r.status !== 'applied') { ui.toast(r.reason ?? '開不了車。', 'warn'); return }
-  ui.close(props.entryId)
+const tab = ref<'region' | 'city'>(props.tab === 'city' ? 'city' : 'region')
+/** 區域頁現在看哪一區：沒選過是你所在的那一區（引擎的 regionView 不寫區就是現在站的那一區） */
+const regionId = ref<string | undefined>(preset?.id)
+const region = computed(() => (api.region ? api.region(regionId.value) : null))
+function switchDistrict(id: string) {
+  regionId.value = id
+  const d = districts.value.find(x => x.id === id)
+  // 換區時替右欄選這一區的一塊：你在這一區就選你站的那一塊，不然選這一區的第一塊
+  const here = id === w.value.district?.id ? d?.blocks.find(b => b.id === w.value.block?.id) : undefined
+  const first = (here ?? d?.blocks[0])?.id
+  if (d && first) pick(id, first)
 }
-async function callTaxi(key: string) {
-  const r = await e.transit.taxi(key)
-  if (r.status !== 'applied') { ui.toast(r.reason ?? '叫不到車。', 'warn'); return }
-  ui.close(props.entryId)
+if (!preset && region.value) { const h = region.value.here ?? region.value.nodes[0]?.id; if (h) pick(region.value.district.id, h) }
+/** 右欄多給的：這一塊的出口（照方向）與要地入口數；從引擎的 regionView 整理，不自己判斷 */
+const extra = computed(() => {
+  const v = region.value
+  const n = v && target.value ? v.nodes.find(x => x.id === target.value!.block) : undefined
+  return v && n ? { exits: exitsOfNode(v, n.id), sites: n.sites, areas: n.areas, unsure: n.uncertain, visited: n.visited } : null
+})
+function pickFromPanel(d: string | null, block: string) {
+  if (d && d !== region.value?.district.id) regionId.value = d
+  const dd = d ?? region.value?.district.id ?? target.value?.district
+  if (dd) pick(dd, block)
 }
+/** 區域頁那一區的狀態（cityMapView 已帶每一區的 states） */
+const regionStates = computed(() => districts.value.find((d) => d.id === region.value?.district.id)?.states ?? [])
+const tabs = [{ id: 'region', label: '區域' }, { id: 'city', label: '城市' }]
+const title = computed(() => (tab.value === 'city' ? '城市地圖' : '區域地圖'))
+const done = () => ui.close(props.entryId)
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="城市地圖" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
-    <template #header><Hint title="城市地圖">看自己在哪裡。點一個區看它的街區，點街區看那一塊。從這裡過去有兩種：浮空計程車（帳戶付車資，照距離與目的地的物價算；只去去過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
-    <div class="cd">
-      <CityMap :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="preset?.id ?? null" @go="pick" />
-      <aside class="panel cut pad info">
-        <div class="mine"><p class="h">你在這裡</p><button type="button" class="btn sm" data-my-cars @click="ui.open('garage', { tab: 'mine' })">我的車</button></div>
-        <div class="kv"><span>位置</span><b>{{ w.district?.name }}・{{ w.block?.name }}</b></div>
-        <div v-if="hereDistrict?.security" class="kv"><span>治安</span><b>{{ hereDistrict.security }}</b></div>
-        <div class="kv"><span>去過的街區</span><b>{{ w.visited.length }} 塊</b></div>
-        <template v-if="target && tDistrict && tBlock">
-          <p class="h mt">{{ tDistrict.name }}・{{ tBlock.name }}</p>
-          <div v-if="tDistrict.price !== null" class="kv"><span>物價</span><b>×{{ tDistrict.price }}</b></div>
-          <div v-if="tDistrict.style" class="kv"><span>主場風格</span><b>{{ tDistrict.style }}</b></div>
-          <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去去過的車站。</Hint></span><b>{{ stations.length ? stations.map(s => s.name).join('、') : '沒有' }}</b></div>
-          <div v-for="s in stations" :key="s.key" class="taxi">
-            <ReasonButton pri :reason="s.reason" @go="callTaxi(s.key)">叫計程車到{{ s.name }}站<MoneyTag kind="acc" :amount="s.fare" :size="13" /></ReasonButton>
-            <p v-if="s.reason" class="why">{{ s.reason }}</p>
-            <p class="t-fine">{{ s.km }} 公里・{{ taxi.minutes }} 分鐘・出發與抵達各擲一次事件</p>
-          </div>
-          <p v-if="!stations.length" class="why">這塊街區沒有車站，浮空計程車只載你去車站。</p>
-          <div class="go" data-drive>
-            <ReasonButton :reason="driveWhy" data-drive-go @go="driveThere">自己開車<template v-if="quote">・{{ quote.minutes }} 分鐘</template></ReasonButton>
-            <p v-if="driveWhy" class="why" data-drive-why>{{ driveWhy }}</p>
-            <p v-if="active && quote" class="t-fine" data-drive-car>開{{ active.name }}，不付錢・出發與抵達各擲一次事件</p>
-          </div>
-        </template>
-        <p v-else class="empty-note mt">點地圖上的區，再點一個街區。</p>
-      </aside>
+  <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
+    <template #header><Hint title="區域地圖與城市地圖">「區域」是你所在這一區的街區與橋接區的相對位置：點街區看那一塊，點箭頭切到通往的那一區。「城市」是整個交通路網：查路線、每條線的站與車資。從這裡過去有兩種：浮空計程車（只收帳戶，不收現金晶片，照距離與目的地的物價算；只去你搭車上過或下過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
+    <Tabs v-model="tab" :tabs="tabs" class="tabs" />
+    <div v-if="tab === 'region'" class="cd" data-tab-region>
+      <div v-if="region" class="rg">
+        <!-- 這一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 cityStateView） -->
+        <DistrictStateTags :rows="regionStates" />
+        <RegionMap :view="region" :picked-block="target?.block ?? null" @go="pick" @district="switchDistrict" />
+      </div>
+      <CityMap v-else :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="target?.district ?? preset?.id ?? null" @go="pick" />
+      <BlockPanel :districts="districts" :target="target" :extra="extra" @done="done" @pick="pickFromPanel" />
     </div>
+    <CityTransit v-else data-tab-city @done="done" />
   </Dialog>
 </template>
 
 <style scoped>
+.tabs { margin-bottom: var(--space-4); }
+.rg { display: grid; gap: var(--space-2); min-width: 0; }
 .cd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
-.mt { margin-top: var(--space-4); }
-.taxi { margin-top: var(--space-3); }
-.why { color: var(--warn); font-size: var(--fs-sm); font-weight: 700; margin: var(--space-2) 0 0; }
-.go { margin-top: var(--space-3); }
-.mine { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
-.mine .h { margin: 0; }
 @media (max-width: 900px) { .cd { grid-template-columns: minmax(0, 1fr); } }
 </style>

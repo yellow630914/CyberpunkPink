@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tidyTitle } from '../lib/displayName'
+import { withoutAdultMark } from '../lib/adultMark'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -9,6 +10,7 @@ import { useEngine } from '../stores/engine'
 import { waitingOnAi } from '../lib/aiWait'
 import { useUi } from '../stores/ui'
 import type { CheckView } from '@engine/src/features/quest'
+import { payLine } from '../lib/commissionView'
 
 /**
  * 任務視窗（UI 3.1；dev/adr/0021 第四節）：引擎有開著的任務點就自動打開。標題、地名、正文、選項（灰掉的帶原因）、檢定的結果；
@@ -50,6 +52,9 @@ const sub = computed(() => (mode.value === 'intro' ? undefined : win.value?.ques
 
 const KIND_NAME: Record<string, string> = { check: '檢定', combat: '戰鬥', netfight: '網內戰鬥', opinion: '輿論戰', commission: '委託' }
 const kindName = (k: string | null | undefined): string => (k ? KIND_NAME[k] ?? k : '')
+/** 唯一的一步按下去做什麼：卡片右邊寫成動詞，看得出這是按鈕（0hg：檢定像一張說明卡，視窗裡唯一的按鈕是「先放著」） */
+const VERB: Record<string, string> = { check: '擲骰', combat: '開打', netfight: '連進內海', opinion: '開打輿論戰', commission: '接下委託' }
+const verbOf = (k: string | null | undefined): string => (k ? VERB[k] ?? '做' : '做')
 const checkText = (c: CheckView): string => `${c.attr_name}・${c.skill_name}，難度 ${c.dc}，成功率 ${c.chance}%${c.assist ? '（有人幫忙）' : ''}${c.roller_name ? `，${c.roller_name}擲` : ''}`
 const locks = computed(() => (win.value ? eng.quest.dressLocks(win.value.quest, win.value.node) : []))
 const missing = computed(() => (win.value?.allies_missing ?? []).map(id => eng.contentName('npc', id) ?? id))
@@ -80,7 +85,7 @@ const leave = () => go(() => eng.quest.leave())
         <!-- 結果 -->
     <div v-else-if="mode === 'result'" class="q" data-quest-result>
       <template v-if="!resultHasLive">
-        <p v-for="(t, i) in result!.texts" :key="i" class="text">{{ t }}</p>
+        <p v-for="(t, i) in result!.texts" :key="i" class="text">{{ withoutAdultMark(t) }}</p>
         <p v-if="!result!.texts.length" class="text">這一步做完了。</p>
       </template>
       <LogLiveText :report-id="result!.report" show-text />
@@ -91,6 +96,7 @@ const leave = () => go(() => eng.quest.leave())
     <!-- 任務點 -->
     <div v-else class="q" data-quest-window>
       <p v-if="win!.where" class="where">{{ win!.where.name }}</p>
+      <p v-if="win!.where?.hint" class="hint" data-quest-where-hint>{{ win!.where.hint }}</p>
       <p class="text" data-quest-text>{{ win!.text }}</p>
       <p v-if="win!.hint" class="hint" data-quest-hint>{{ win!.hint }}</p>
       <p v-if="missing.length" class="note">還要帶：{{ missing.join('、') }}</p>
@@ -103,16 +109,19 @@ const leave = () => go(() => eng.quest.leave())
           <b>{{ o.label }}</b><span v-if="o.action" class="k">{{ kindName(o.action) }}</span>
           <small v-if="o.text">{{ o.text }}</small>
           <small v-if="o.check" class="chk">{{ checkText(o.check) }}</small>
+          <small v-if="o.pay" class="chk" data-quest-pay>{{ payLine(o.pay) }}</small>
           <small v-if="o.locked" class="why" data-quest-why>{{ o.locked }}</small>
         </button>
       </div>
       <div v-else-if="win!.action" class="opts">
-        <button type="button" class="opt" :class="{ 'is-unavailable': !!(why || win!.action.locked) }" :aria-disabled="why || win!.action.locked ? 'true' : undefined" :title="why || win!.action.locked || undefined" data-quest-action
+        <button type="button" class="opt solo" :class="{ 'is-unavailable': !!(why || win!.action.locked) }" :aria-disabled="why || win!.action.locked ? 'true' : undefined" :title="why || win!.action.locked || undefined" data-quest-action
           @click="why || win!.action.locked ? ui.toast((why || win!.action.locked)!, 'warn') : choose()">
           <b>{{ kindName(win!.action.kind) }}</b>
           <small v-if="win!.action.check" class="chk">{{ checkText(win!.action.check) }}</small>
           <small v-if="win!.action.retry">{{ win!.action.retry }}</small>
+          <small v-if="win!.action.pay" class="chk" data-quest-pay>{{ payLine(win!.action.pay) }}</small>
           <small v-if="win!.action.locked" class="why" data-quest-why>{{ win!.action.locked }}</small>
+          <span class="go" aria-hidden="true" data-quest-verb>{{ verbOf(win!.action.kind) }} ▶</span>
         </button>
       </div>
       <div v-else class="acts"><button type="button" class="btn pri" :class="{ 'is-unavailable': !!why }" :aria-disabled="why ? 'true' : undefined" :title="why || undefined" data-quest-continue @click="why ? ui.toast(why, 'warn') : choose()">繼續</button></div>
@@ -143,10 +152,17 @@ const leave = () => go(() => eng.quest.leave())
 .opt small { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; }
 .opt .chk { color: var(--ink-3); font-family: var(--mono); }
 .opt .why { color: var(--warn); font-weight: 800; }
+/* 唯一的一步：邊框與右下角的動詞，讓它像按鈕（0hg） */
+.opt.solo { box-shadow: inset 0 0 0 2px var(--a); }
+.opt .go { justify-self: end; padding: var(--space-2) var(--space-5); border-radius: 6px; background: var(--a); color: var(--on-a); font-size: var(--fs-ui); font-weight: 900; }
+.opt.solo.is-unavailable { box-shadow: none; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .wait { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-section); font-weight: 900; color: var(--ap); }
-.qbadge { pointer-events: none; position: fixed; left: var(--space-5); bottom: var(--space-5); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
+.qbadge { pointer-events: none; position: fixed; right: var(--space-5); bottom: calc(var(--space-5) + var(--stage-bar-h, 44px)); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
 .spin { width: 14px; height: 14px; border: 3px solid var(--line-2); border-top-color: var(--ap); border-radius: 50%; animation: qspin 1s linear infinite; }
+/* 0i8：「任務等待中」原本貼在左下角，蓋住左欄的狀態列，也蓋住縮小後的階段底欄（左半截的字被擋掉）：改到右下角、往上讓出底欄的高度（--stage-bar-h） */
+/* 手機（45rem＝720px，同全站的手機斷點）：底下有一列分頁（主畫面的 --mtabs-h 64px），提示條浮在分頁列上方，不蓋住它（0if；batch6 重驗） */
+@media (max-width: 45rem) { .qbadge { left: var(--space-3); right: var(--space-3); bottom: calc(var(--mtabs-h, 64px) + var(--space-3) + var(--stage-bar-h, 44px) + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - var(--space-3) * 2); } }
 @keyframes qspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 </style>

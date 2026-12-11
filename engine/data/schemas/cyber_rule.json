@@ -436,6 +436,33 @@
         "readonly": true
       }
     },
+    "upkeep_weekly": {
+      "type": "object",
+      "properties": {
+        "bio": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "生體零件",
+            "readonly": true
+          }
+        },
+        "mech": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "機械零件",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每週的保養費",
+        "help": "每週的保養費（CRAFTING 8.1、DOWNTIME 5.1 表第 4 項；0es）：每一個帶特性 upkeep 的零件依材質各收多少（生體的營養劑每件 40）。機械零件的 upkeep 是「每場之後要保養」，預設 0。"
+      }
+    },
     "crack_dc_bonus": {
       "type": "integer",
       "minimum": 0,
@@ -625,6 +652,10 @@
       "pump_doses": 3,
       "set_bonus": {},
       "subscription_rate": 0.03,
+      "upkeep_weekly": {
+        "bio": 40,
+        "mech": 0
+      },
       "crack_dc_bonus": 3,
       "crack_hostility": 5,
       "unlock_bonus": 2,

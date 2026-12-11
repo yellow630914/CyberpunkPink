@@ -52,8 +52,8 @@ export function logTone(action: string, tag: string | null): 'me' | 'foe' | 'not
   return 'note'
 }
 
-/** 回到發起的那一頁：from 沒給時，在副本裡回副本頁，否則回主畫面 */
-export const returnTo = (from: string, inCommission: boolean): string => (from && from.startsWith('/') && !from.startsWith('/opinion') ? from : inCommission ? '/commission' : '/')
+/** 回到發起的那一頁：from 沒給時回主畫面（在副本裡就是副本模式；0ew-5） */
+export const returnTo = (from: string, _inCommission: boolean): string => (from && from.startsWith('/') && !from.startsWith('/opinion') ? from : '/')
 
 /** 引擎的 opinionView 在局中的那一支 */
 export type ActiveView = Extract<OpinionView, { active: true }>

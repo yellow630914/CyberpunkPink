@@ -12,7 +12,7 @@ import type { DefeatEventEntry } from '../../src/features/defeat'
 import { optionProblems } from '../../src/features/defeat/body'
 import { enemiesFeature, pickCandidates, pickEnemy, pickProblems } from '../../src/features/enemies'
 import { enemyUnit } from '../../src/features/enemies/stats'
-import { reachWarnings } from '../../src/features/fixer/reach'
+import { reachWarnings, sightOfEntries, sightWarnings } from '../../src/features/fixer/reach'
 import { CORE_PACK } from '../../data'
 import { TEST_COMBAT, makeGame, makeWorldGame, testWorld } from '../../src/testkit'
 
@@ -154,7 +154,7 @@ describe('不變式 2700：special_map 的可達性警告', () => {
 
   it('只看 fits 非空的圖：沒寫 fits（或空的）的封死圖不警告；示意世界原本的圖也不警告', () => {
     const w = warningsWith([mapOf('tw_nofits', [sheetWith(['#', '#'])], []), mapOf('tw_nofits2', [sheetWith(['#', '#'])], [])])
-    expect(w.filter((x) => x.startsWith('special_map/'))).toEqual([])
+    expect(w.filter((x) => x.startsWith('special_map/') && !x.includes('視線裡'))).toEqual([]) // 入口在守衛視線裡是另一種警告（0ew-3，下面「入口在守衛視線裡」）
   })
 
   it('目標標記看 fits 含的類型的 decisive.at：沒有類型要 X 時，X 在封死的口袋裡不警告；沒有崗的圖頁、沒有入口的圖頁不查', () => {
@@ -165,6 +165,22 @@ describe('不變式 2700：special_map 的可達性警告', () => {
     const w = reachOnly(warningsWith([mapOf('tw_x', [sheet])]), 'tw_x')
     expect(w).toHaveLength(1)
     expect(w[0]).not.toContain('X1')
+  })
+
+  it('入口在守衛視線裡的載入警告（0ew-3，不變式 3034）：一個入口一句，點名圖、圖頁、入口與看到它的 G；巡邏的 G 看得近（2 格）、站崗的看得遠（3 格）；沒有區塊、沒有崗或入口的圖頁不查', () => {
+    const k = makeWorldGame({}).game.k
+    // 同一個區塊（zones 全是 a；沒寫 zones 的圖頁沒有區塊，誰也看不到誰）：G1 (6,1) 看 E2 (4,1) 兩格、看 E1 (1,1) 五格
+    const sheet = sheetWith(['#', '#'], { zones: ['#########', '#aa#aaaa#', '#aa#aaaa#', '#########'], zone_names: { a: '全部' } })
+    sheet.layout = ['#########', '#E.#E1G.#', '#..#2.T.#', '#########']
+    const seen = sightOfEntries(sheet as never, k.content)
+    expect([...seen.keys()]).toEqual(['E2'])
+    expect(seen.get('E2')).toEqual(['G1'])
+    expect(sightWarnings({ id: 'tw_sight', sheets: [sheet as never] }, k.content)).toEqual(['special_map/tw_sight：圖頁 main 的入口 E2 在 G1 的視線裡'])
+    // 沒寫 zones：沒有區塊，誰也看不到誰；沒有崗的圖頁不查；格式壞的圖不丟例外
+    expect(sightOfEntries({ ...sheet, zones: undefined } as never, k.content).size).toBe(0)
+    expect(sightOfEntries({ ...sheet, cells: sheet.cells.filter((c: Rec) => c.mark !== 'G') } as never, k.content).size).toBe(0)
+    expect(sightWarnings({ id: 'bad', sheets: [{ id: 's' } as never] }, k.content)).toEqual([])
+    expect(sightWarnings({ id: 'bad', sheets: 'x' as never }, k.content)).toEqual([])
   })
 
   it('reachWarnings 本身：格式壞的圖回傳空陣列（不丟例外）', () => {

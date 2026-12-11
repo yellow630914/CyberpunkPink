@@ -110,13 +110,14 @@ describe('二、建角照性別篩選胸與臉（CHARACTER 1.3）', () => {
 })
 
 describe('三、啟動：打開遊戲落在標題畫面', () => {
-  it('entryRedirect：沒有進行中的局時，遊戲裡的頁面導到標題；不需要局的頁面、帶查詢的深連結、有局時都放行', () => {
+  // 不變式 3183
+  it('entryRedirect：沒有進行中的局時，遊戲裡的頁面導到標題；不需要局的頁面、有局時放行；帶查詢的網址也一樣要局（0cy：沒有深連結後門）', () => {
     const go = (path: string, hasGame: boolean, query: Record<string, unknown> = {}) => entryRedirect({ path, query }, hasGame)
     for (const p of ['/', '/home', '/subnet', '/site', '/outside', '/commission', '/combat', '/netcombat', '/opinion', '/scene']) expect(go(p, false), p).toBe('/title')
     for (const p of NO_GAME_PAGES) expect(go(p, false), p).toBeNull()
     expect([...NO_GAME_PAGES].sort()).toEqual(['/editor', '/newgame', '/title', '/workshop'])
-    expect(go('/', false, { dialog: 'shop' })).toBeNull()
-    expect(go('/combat', false, { enc: 'warehouse' })).toBeNull()
+    expect(go('/', false, { dialog: 'shop' })).toBe('/title')
+    expect(go('/combat', false, { enc: 'warehouse' })).toBe('/title')
     for (const p of ['/', '/home', '/combat']) expect(go(p, true), p).toBeNull()
   })
 
@@ -132,7 +133,7 @@ describe('三、啟動：打開遊戲落在標題畫面', () => {
     await r.push('/home'); expect(r.currentRoute.value.path).toBe('/title')
     await r.push('/no/such/page'); expect(r.currentRoute.value.path).toBe('/title')
     await r.push('/newgame'); expect(r.currentRoute.value.path).toBe('/newgame')
-    await r.push('/?dialog=shop'); expect(r.currentRoute.value.path).toBe('/')
+    await r.push('/?x=1'); expect(r.currentRoute.value.path).toBe('/title')
     has = true
     await r.push('/home'); expect(r.currentRoute.value.path).toBe('/home')
     await r.push('/'); expect(r.currentRoute.value.path).toBe('/')

@@ -118,6 +118,32 @@
         "order": 9
       }
     },
+    "fixed_constructs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "構裝的 id"
+      },
+      "x-cpp": {
+        "label": "固定的構裝",
+        "help": "貨架上固定放的構裝：構裝（construct）的 id（網內的店；買到的是背包裡一疊構裝）。價錢照構裝的 price，沒有定價的不上架。",
+        "ref": "construct"
+      }
+    },
+    "fixed_skins": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "SKIN 的 id"
+      },
+      "x-cpp": {
+        "label": "固定的 SKIN",
+        "help": "貨架上固定放的 SKIN：SKIN（skin）的 id（網內的店）。價錢照 SKIN 的 price，沒有定價的不上架。",
+        "ref": "skin"
+      }
+    },
     "brand": {
       "oneOf": [
         {
@@ -145,6 +171,60 @@
       "x-cpp": {
         "label": "洗錢據點",
         "help": "這間店是洗錢據點：trade_rule 的 launder 裡的鍵（TRADE 第 7 節）"
+      }
+    },
+    "open": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dawn",
+              "morning",
+              "noon",
+              "afternoon",
+              "prime",
+              "late"
+            ],
+            "x-cpp": {
+              "label": "時段",
+              "labels": {
+                "dawn": "清晨",
+                "morning": "上午",
+                "noon": "中午",
+                "afternoon": "下午",
+                "prime": "黃金時段",
+                "late": "深夜"
+              }
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "開的時段",
+            "help": "清晨、上午、中午、下午、黃金時段、深夜。",
+            "widget": "json"
+          }
+        },
+        "weekday": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "開的星期",
+            "help": "0～6，0 是週一。",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "營業時段",
+        "help": "這間店自己的營業時段（網內同一個櫃台的夜間櫃之類）；不在時段內整間店不做生意。時段與星期都寫要都符合；沒寫是全天，不另外看設施的營業時間。"
       }
     }
   },
@@ -179,7 +259,23 @@
       "brand": [
         "hizakura"
       ],
-      "launder": "street42"
+      "launder": "street42",
+      "fixed_constructs": [
+        "cs_light_blade_1"
+      ],
+      "fixed_skins": [
+        "skin_street_hoodie"
+      ],
+      "open": {
+        "time": [
+          "prime",
+          "late"
+        ],
+        "weekday": [
+          4,
+          5
+        ]
+      }
     }
   ]
 }

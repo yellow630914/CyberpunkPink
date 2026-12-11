@@ -87,7 +87,9 @@ export function closeDraft(k: Kernel, state: GameState, run: NetRun, outcome: En
   // 事件從街上開進來的（run.from）：走完回到出發的那一格（B074；dev/adr/0022 F7）。出發的那張圖已經不在了就留在原地（沒有位置）
   const back: Change[] = run.from && state.maps.instances[run.from.map] ? [{ op: 'map.at', to: { ...run.from } }] : []
   const changes: Change[] = [...closed.changes, ...(loss?.changes ?? []), ...(kept?.changes ?? []), ...end.changes, runChange(null), ...(kept ? [] : closeMap(state, run.map)), ...back]
-  const d = draft(state, run, action, outcome, `${SUMMARY[outcome]}${lines.join('')}`, changes, lines.length ? { narration: { results: lines } } : {})
+  // 委託的內海段只是整件委託的一段（0i8）：通過寫「這一段」，不寫「這一趟做完了」（還有別的階段，玩家會以為整件做完）
+  const head = outcome === 'done' && run.kind === ACT_FACE ? '穿過了最後的閘門。' : SUMMARY[outcome]
+  const d = draft(state, run, action, outcome, `${head}${lines.join('')}`, changes, lines.length ? { narration: { results: lines } } : {})
   return attachActivityEnd(d, end)
 }
 
@@ -124,7 +126,9 @@ export function onDefeatAccepted(k: Kernel, state: GameState, origin: Origin, re
     if (full.length) closed.lines.push(`追蹤度滿了：每個人的沉溺 +${TRACE_FULL_SINK}。`)
   }
   const lines = [...closed.lines, ...(loss?.lines ?? []), ...(kept?.lines ?? [])]
-  return { changes: [...closed.changes, ...full, ...(loss?.changes ?? []), ...(kept?.changes ?? []), runChange(null), ...(kept ? [] : closeMap(state, run.map))], ...(lines.length ? { lines } : {}) }
+  // 館方演的戰敗（staged；簾後館的落幕）人留在原地、不被送走：放回出發的那一格（0ft）。一般的戰敗接受之後人去哪由戰敗自己的移動決定，這裡不放
+  const back: Change[] = staged && run.from && state.maps.instances[run.from.map] ? [{ op: 'map.at', to: { ...run.from } }] : []
+  return { changes: [...closed.changes, ...full, ...(loss?.changes ?? []), ...(kept?.changes ?? []), runChange(null), ...(kept ? [] : closeMap(state, run.map)), ...back], ...(lines.length ? { lines } : {}) }
 }
 
 // ---- 追蹤度的門檻（探索中；每一個只觸發一次） ----

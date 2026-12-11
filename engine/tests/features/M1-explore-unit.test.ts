@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, SpecialMapEntry } from '../../src'
-import { exploreFeature, placeGuards } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature, placeGuards } from '../../src/features/explore'
 import { TEST_COMBAT, enemyUnit, makeGame, playOut, testWeapon } from '../../src/testkit'
 
 const sheet = (o: Record<string, unknown> = {}) => ({
@@ -28,6 +28,13 @@ function setup(s: unknown = sheet(), guards: Record<string, { foes: ReturnType<t
   return { ...t, id }
 }
 
+/** 走過去；0ew-2 之後被看到先跳遭遇卡，這個檔要測的是開戰之後的事，卡出現就選開戰。 */
+function walkIn(game: ReturnType<typeof setup>['game'], to: [number, number] | 'east' | 'west' | 'south' | 'north') {
+  const r = game.gridMove(to)
+  if (contactView(game.k, game.state)) game.commit(contactAct(game.k, game.state, 'engage'))
+  return r
+}
+
 describe('走進保全崗', () => {
   it('沒放人的保全崗只是一格地板', () => {
     const { game } = setup(sheet(), { G2: { foes: [foe()] } })
@@ -43,7 +50,7 @@ describe('走進保全崗', () => {
 
   it('faction 沒寫就不放；寫了才放進 origin', () => {
     const { game } = setup()
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     expect(game.battle!.origin).not.toHaveProperty('faction')
   })
 
@@ -54,7 +61,7 @@ describe('走進保全崗', () => {
       spots: [{ id: '!2', at: [2, 2], cover: 'dense' }, { id: '!1', at: [2, 1], cover: 'sparse' }],
     })
     const { game } = setup(s)
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     expect(game.battle!.origin.ext).toMatchObject({ guard: 'G1', spot: '!1' })
   })
 
@@ -65,7 +72,7 @@ describe('走進保全崗', () => {
       spots: [{ id: '!1', at: [6, 2], cover: 'sparse' }, { id: '!2', at: [6, 1], cover: 'dense', field: ['dark'] }],
     })
     const { game } = setup(s)
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     expect(game.battle!.origin.ext).toMatchObject({ spot: '!2' })
     expect(game.battle!.field).toMatchObject({ dark: true })
   })
@@ -77,7 +84,7 @@ describe('走進保全崗', () => {
       spots: [{ id: '!1', at: [7, 2], cover: 'sparse' }, { id: '!2', at: [6, 1], cover: 'dense' }],
     })
     const { game } = setup(s)
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     expect(game.battle!.origin.ext).toMatchObject({ spot: '!1' })
   })
 })
@@ -85,7 +92,7 @@ describe('走進保全崗', () => {
 describe('戰鬥結束', () => {
   it('打贏了才清掉；清掉之後再走進去不開打', async () => {
     const { game } = setup()
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     expect(playOut(game).outcome).toBe('win')
     await game.finishBattle()
     expect(game.state.maps.instances.m1!.sheets.floor!.cells['7,1']).toEqual({ used: true })
@@ -98,7 +105,7 @@ describe('戰鬥結束', () => {
     // 我方一個人、敵方兩個強的：直接讓 AI 打到輸
     const strong = () => ({ from: 'unit', unit: enemyUnit('boss', 5) as unknown as Record<string, unknown> })
     const { game } = setup(sheet(), { G1: { foes: [strong(), strong(), strong()] } })
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     const out = playOut(game).outcome
     expect(out).toBe('lose')
     await game.finishBattle()

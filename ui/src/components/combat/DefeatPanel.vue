@@ -5,7 +5,7 @@ import EventBody from '../EventBody.vue'
 import LogLiveText from '../LogLiveText.vue'
 import SceneGate from './SceneGate.vue'
 import DirectionField from '../scene/DirectionField.vue'
-import { DEFEAT_NAME, TIER_NAME, asking, choiceGroups, consequences, defeatStory, defeatStoryId } from '../../lib/afterBattleView'
+import { DEFEAT_NAME, TIER_HINT, TIER_NAME, asking, choiceGroups, commissionKept, consequences, defeatStory, defeatStoryId, glossaryFor } from '../../lib/afterBattleView'
 import type { EngineLogEntry } from '../../lib/engineView'
 import { defeatNetRows } from '../../lib/netView'
 import { useEngine } from '../../stores/engine'
@@ -30,8 +30,10 @@ const story = computed(() => defeatStory(engine.state.reports))
 /** 開頭敘事那一份報告的即時正文（M7-live-text-ui-2）：有字就換掉摘要，停止、重寫、思考在它底下 */
 const storyId = computed(() => defeatStoryId(engine.state.reports))
 const storyLive = computed(() => !!storyId.value && !!engine.liveOf(storyId.value)?.text)
+const glossary = computed(() => (cons.value ? glossaryFor(cons.value.now.lines, engine.contract.conditionText) : []))
 const cons = computed(() => (v.value ? consequences(v.value, engine.defeatFlow.commission()) : null))
-const place = computed(() => engine.placeName(engine.state.location))
+const keptNote = computed(() => (v.value ? commissionKept(v.value, engine.defeatFlow.commission()) : null))
+const place = computed(() => engine.battlePlace())
 /** 內海的戰敗多顯示被定位、被扣線（引擎的 defeatView；現實是空的） */
 const netRows = computed(() => (v.value ? defeatNetRows(v.value) : []))
 const winner = computed(() => {
@@ -62,12 +64,14 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
       <span v-if="place" class="tag" data-defeat-place>{{ place }}</span>
       <span class="tag" data-defeat-winner>{{ winner }}得勝</span>
       <span class="tag hot" data-defeat-event>{{ v.event.name }}</span>
-      <span v-if="v.event.tier" class="tag" data-defeat-tier>{{ TIER_NAME[v.event.tier] ?? v.event.tier }}</span>
+      <span v-if="v.event.tier" class="tag" data-defeat-tier :title="TIER_HINT[v.event.tier]">{{ TIER_NAME[v.event.tier] ?? v.event.tier }}</span>
       <span v-if="v.event.adult" class="tag warn">成人向</span>
     </header>
+    <p v-if="v.event.tier && TIER_HINT[v.event.tier]" class="t-fine tier-note" data-defeat-tier-hint>這一版戰敗事件是「{{ TIER_NAME[v.event.tier] ?? v.event.tier }}」：{{ TIER_HINT[v.event.tier] }}</p>
 
     <div class="da-main">
       <div class="da-left">
+        <p v-if="keptNote" class="kept" role="status" data-defeat-kept>{{ keptNote }}</p>
         <p v-if="showStory && !storyLive" class="story" data-defeat-story>{{ story }}</p>
         <LogLiveText v-if="storyId && v?.step !== 'playing'" :report-id="storyId" show-text class="story" data-defeat-live />
 
@@ -106,6 +110,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
           <template v-if="cons.now.lines.length">
             <small class="t-fine">接受的話會發生</small>
             <ul class="lines" data-defeat-lines><li v-for="(l, i) in cons.now.lines" :key="i">{{ l }}</li></ul>
+            <dl v-if="glossary.length" class="gloss" data-defeat-glossary><template v-for="g in glossary" :key="g.term"><dt>{{ g.term }}</dt><dd>{{ g.text }}</dd></template></dl>
           </template>
         </section>
         <section class="cell" data-cell="kept">
@@ -132,6 +137,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 .da-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .da-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .da-left, .da-right { display: grid; gap: var(--space-4); min-width: 0; }
+.kept { margin: 0; font-weight: 700; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--ok); background: var(--bg-1); color: var(--ok); overflow-wrap: anywhere; }
 .story { margin: 0; white-space: pre-wrap; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--warn); background: var(--bg-1); }
 .da-ask, .da-extra { display: grid; gap: var(--space-3); }
 .da-event { padding: var(--space-4); background: var(--bg-1); box-shadow: inset 3px 0 0 var(--warn); min-width: 0; }
@@ -147,6 +153,10 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 .rows dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .rows dd.bad { color: var(--hp); }
 .rows dd.ok { color: var(--ok); }
+.tier-note { margin: var(--space-2) 0 0; }
+.gloss { margin: var(--space-3) 0 0; display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-3); }
+.gloss dt { font-weight: 800; color: var(--ink-2); }
+.gloss dd { margin: 0 0 var(--space-2); }
 .lines { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); font-size: var(--fs-sm); }
 .da-final { display: grid; gap: var(--space-2); }
 /* 手機：面板直向排，三選一固定在底部 */

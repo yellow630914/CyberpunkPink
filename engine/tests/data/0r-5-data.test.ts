@@ -26,7 +26,7 @@ const facOf = (block: string, marker: string): Rec | undefined => blocks.get(blo
 
 /** [範本 id, 大小, 室內, 種類 → 稱呼] */
 const TEMPLATES: Array<[string, [number, number], boolean, Record<string, string>]> = [
-  ['map_fac_shop', [9, 6], true, Object.fromEntries(['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store'].map((t) => [t, '店員']))],
+  ['map_fac_shop', [9, 6], true, Object.fromEntries(['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store', 'adult_shop'].map((t) => [t, '店員']))],
   ['map_fac_stall', [7, 5], false, Object.fromEntries(['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard'].map((t) => [t, '攤主']))],
   ['map_fac_diner', [9, 6], true, { diner: '老闆' }],
   ['map_fac_bar', [11, 7], true, { club_bar: '調酒師' }],
@@ -47,7 +47,7 @@ const LANDMARK_TEMPLATES: Array<[string, boolean]> = [['map_fac_landmark_in', tr
 /** 先用內建的通用小房間（map: true） */
 const BUILTIN: Record<string, string> = { doll_house: '調酒師', maid_cafe: '女僕長' }
 /** 不寫 map 的種類（clam_stall 是 0cr 決定 3A 新加的網內攤子，SITES 17.5 節列在這一行） */
-const NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall']
+const NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall', 'construct_store', 'skin_shop'] // construct_store：0gw 補進 SITES 16.1（暫定），版面還沒畫；skin_shop：0ct 網內的皮店（SITES 17.5 節）
 
 // ---- SITES 16.6 節：第一張表 ----
 
@@ -63,7 +63,8 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
   arena: { time: ['prime', 'late'] }, training_site: { time: [...M, 'prime'] }, cash_exchange: { time: ['prime', 'late'] },
 }
 /** 第一張表沒列的種類（不寫 hours，就是全天）；clam_stall 是 0cr 新加的網內攤子，網內的店不打烊（SITES 16.1 節） */
-const NO_HOURS = ['convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall']
+// 0if：adult_shop（成人用品店）設計書沒寫營業時段，不寫 hours（全天）
+const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall', 'adult_shop', 'skin_shop']
 
 // ---- SITES 16.6 節：第二張表 ----
 
@@ -71,6 +72,7 @@ const PL = ['prime', 'late']
 const OPEN: Array<[string, string, string, Rec]> = [
   ['b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}],
   ['b_oldport_night_market', 'F6', 'gun_shop', { time: PL }],
+  ['b_oldport_warehouse', 'F8', 'gun_shop', { time: PL }],   // 0gh：熔爐的軍火檯，只開夜晚（SITES 16.1）
   ['b_kabuki42_knife_alley', 'F9', 'cyber_shop', { time: PL }],
   ['b_kabuki42_knife_alley', 'F10', 'cyber_shop', { time: PL }],
   ['b_sakuramachi_denki', 'F2', 'electronics_row', { time: [...M, 'prime', 'late'] }],
@@ -90,6 +92,7 @@ const OPEN: Array<[string, string, string, Rec]> = [
   ['b_under_bookstreet', 'F2', 'black_market', {}],
   ['b_kabuki42_mid_south', 'F3', 'arena', {}],
   ['b_kabuki42_upper', 'F3', 'theater', {}],
+  ['b_hive_atrium', 'F1', 'fixer_shop', { time: ['dawn', 'morning', 'noon', 'prime', 'late'] }],   // 0ih：阿蓮雜貨跟著阿蓮的日程（下午她不在店裡；SITES 16.6）
 ]
 /** 出入口兼店的三間（17.1 節）：map: false */
 const ENTRANCE_SHOPS: Array<[string, string]> = [['b_kabuki42_mid_south', 'F3'], ['b_oldport_warehouse', 'F7'], ['b_kabuki42_upper', 'F3']]
@@ -149,7 +152,7 @@ describe('不變式 2778：範本', () => {
 })
 
 describe('不變式 2778：每一種的 map 與 staff', () => {
-  it('表裡的種類正式包都有（46 種，一種不漏）', () => {
+  it('表裡的種類正式包都有（48 種，一種不漏；0ct 多 skin_shop）', () => {
     const listed = [...TEMPLATES.flatMap(([, , , t]) => Object.keys(t)), ...Object.keys(BUILTIN), ...NO_MAP]
     expect(new Set(listed).size).toBe(listed.length)
     expect([...listed].sort()).toEqual([...types.keys()].sort())
@@ -168,7 +171,7 @@ describe('不變式 2778：每一種的 map 與 staff', () => {
       expect(types.get(t)!.staff).toBe(staff)
     })
   }
-  it('不寫 map 的六種沒有 map', () => {
+  it('不寫 map 的八種沒有 map', () => {
     for (const t of NO_MAP) expect(types.get(t)!.map, t).toBeUndefined()
   })
 })
@@ -189,17 +192,25 @@ describe('不變式 2779：營業時間', () => {
     }
   })
 
-  it('兩張表之外的店不寫 open（照種類的預設）', () => {
+  it('兩張表之外的店不寫 open（照種類的預設）；網內的區的店寫全天（SITES 13.1 節「網內的店不打烊」，0ct）', () => {
     const listed = new Set(OPEN.map(([b, m]) => `${b}/${m}`))
+    const net = new Set(C.district!.filter((d) => d.net === true).flatMap((d) => d.blocks as string[]))
     const extra: string[] = []
-    for (const b of C.block!) for (const [m, f] of Object.entries((b.facilities ?? {}) as Record<string, Rec>)) if (f.open !== undefined && !listed.has(`${b.id}/${m}`)) extra.push(`${b.id}/${m}`)
+    for (const b of C.block!) {
+      for (const [m, f] of Object.entries((b.facilities ?? {}) as Record<string, Rec>)) {
+        if (net.has(b.id)) {
+          if (types.get(f.type)?.hours !== undefined) expect(f.open, `${b.id}/${m}`).toEqual({})
+          else expect(f.open, `${b.id}/${m}`).toBeUndefined()
+        } else if (f.open !== undefined && !listed.has(`${b.id}/${m}`)) extra.push(`${b.id}/${m}`)
+      }
+    }
     expect(extra).toEqual([])
   })
 
   it('worldView 的營業時間字：診所「上午～下午」、刀巷的灰色診所「黃金時段～深夜」', () => {
     g.commit(arrive(g.k, g.state, 'b_kabuki42_knife_alley'))
     const v = worldView(g.k, g.state)
-    expect(v.facilities.find((f) => f.marker === 'F2')!.hours).toBe('黃金時段～深夜')
+    expect(v.facilities.find((f) => f.marker === 'F2')!.hours).toBe('黃金時段～深夜（19:00～03:00）')
   })
 })
 

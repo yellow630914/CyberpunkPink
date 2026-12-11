@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, shallowRef } from 'vue'
+import type { QuestMarker } from '@engine/src/features/quest'
 import type { Point } from '../data/types'
 import { closesOnLog, closesOnWait } from '../lib/closeOnLog'
 
@@ -33,10 +34,17 @@ export const useUi = defineStore('ui', () => {
   const menuOpen = ref(false)
   /** 家園（0az）：不在家裡時從工具列「家園」打開擺設的旗標；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
   const homeOpen = ref(false)
+  /** 每按一次「家園」（H 或工具列）加一：人在家裡時家園畫面用它切走路／擺設（0hs W20）；不在家裡只開擺設 */
+  const homeKick = ref(0)
+  /** 剛做完的一步的結果（打工）：做完馬上跳出事件時，事件視窗最上面先寫它，結果不被事件蓋住（0ht W13）；事件關掉就清掉 */
+  const recap = ref<{ title: string; lines: string[] } | null>(null)
   const mover = shallowRef<Mover | null>(null)
   /** 待處理按了「稍後」的 id：只記在介面這一側（不寫存檔），同一件不再自己跳出對話框；那件事從清單裡消失之後忘掉 */
   const pendingLater = ref<string[]>([])
   function setMover(m: Mover | null) { mover.value = m }
+  /** 任務日誌點了一個開著的任務點，請主畫面帶路（0hi）：主畫面讀到就清掉；備忘錄先關掉，不擋著地圖 */
+  const guideReq = shallowRef<QuestMarker | null>(null)
+  function requestGuide(m: QuestMarker) { guideReq.value = m; closeAll() }
 
   const top = computed(() => stack.value[stack.value.length - 1] ?? null)
 
@@ -89,5 +97,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, mover, setMover, pendingLater }
+  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, homeKick, recap, mover, setMover, pendingLater, guideReq, requestGuide }
 })

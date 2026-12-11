@@ -45,7 +45,7 @@ import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
   AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
-  affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
+  affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, placeWhereMet, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
 export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, genderWeights, isStructured, npcLookText, npcOutfit, planRoster } from './generate'
@@ -80,6 +80,8 @@ export {
   DEAL_COLD, DEAL_DC_SPAN, DEAL_FAIL, DEAL_SUCCESS, dealInput, dealOf, dealRefDc,
 } from './interact'
 export type { Deal } from './interact'
+export { SCENE_AFFINITY, SCENE_AFFINITY_RANGE, SCENE_AFFINITY_STEP, SEDUCE_KINDS, sceneAffinityOf, seduceGate, sharedTendency } from './seduce'
+export type { SeduceGate } from './seduce'
 export { ACT_FORM, FLAVOR_FORM, NEWS_FORM, untoldNews } from './ai'
 export { CONSULT_KIND, CONSULT_NAME, GIFT_NOTE_MAX } from './interact'
 export type { DcMod, InteractExtra, InteractKind, InteractRules, InteractionView, NpcActionInput, ReadCategory } from './interact'
@@ -176,6 +178,8 @@ export function meetChanges(k: Kernel, state: GameState, id: string): Change[] {
   if (!rec) {
     rec = adoptNpc(k, state, state.actors[id]!)
     out.push({ op: 'npcs.gen', npc: rec })
+    // 新生成的人遇見的當下放在主角這一塊，直到下一個時段（0i8；使用者 2026-12-11）
+    out.push(...placeWhereMet(k, state, id))
   }
   if (!own(state.actors, id)) out.push({ op: 'actor.add', actor: buildActor(k, rec) })
   out.push({ op: 'npcs.meet', npc: id, time: clone(state.time), at: placeOf(state) })
@@ -225,8 +229,8 @@ export function callNamesOf(state: Pick<GameState, 'ext'>, id: string): { call_t
 /** 不能改稱呼的原因（給玩家看的完整句子；可以改是 null）。改稱呼不花時間、不改任何數值；原樣收，只看字數。 */
 export function callNamesBlock(state: GameState, id: string, names: CallNames): string | null {
   if (!knows(state, id)) return '你還不認識這個人，沒辦法改稱呼。'
-  if (names.call_them === undefined && names.call_me === undefined) return '要改「你怎麼叫他」或「他怎麼叫你」。'
-  for (const [key, label] of [['call_them', '你怎麼叫他'], ['call_me', '他怎麼叫你']] as const) {
+  if (names.call_them === undefined && names.call_me === undefined) return '要改「你怎麼叫對方」或「對方怎麼叫你」。'
+  for (const [key, label] of [['call_them', '你怎麼叫對方'], ['call_me', '對方怎麼叫你']] as const) {
     const v = names[key]
     if (v !== undefined && v !== null && (typeof v !== 'string' || v.length > CALL_MAX)) return `「${label}」最多 ${CALL_MAX} 個字。`
   }

@@ -164,7 +164,9 @@ interface EndData {
  * scene.end 那一份報告整理成戰報卡的欄位。describe 把變更換成文字、ratingName 查評價的名字、nameOf 查角色的名字，都由 store 給（引擎的表與狀態）。
  * 每個對象一列：多人時照那一拍的 pairs；一對一時 pairs 沒有，那一列的對象是這份報告裡寫了性經歷的另一個人、親密度是那份報告的親密度變更。
  */
-export function debriefOf(report: Report, describe: (c: Report['changes']) => string[], ratingName: (fit: number) => string, nameOf: (id: string) => string = (id) => id): Debrief {
+export function debriefOf(report: Report, describe: (c: Report['changes']) => string[], ratingName: (fit: number) => string, nameOfRaw: (id: string) => string = (id) => id): Debrief {
+  // 事件臨時生成的人（tmp_*）離場後 state.actors 沒有了，名字查不到就不要把代號露給玩家（0gj：「tmp_4_a 契合 24」）
+  const nameOf = (id: string): string => { const n = nameOfRaw(id); return n === id && /^tmp_/.test(id) ? '對方' : n }
   const last = [...report.timeline].reverse().find((b) => b.tag === 'scene.end')
   const data = (last?.data ?? {}) as EndData
   const reason = typeof data.reason === 'string' ? data.reason : report.outcome.result

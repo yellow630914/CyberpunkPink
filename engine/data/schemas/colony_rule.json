@@ -84,6 +84,16 @@
         "help": "渡口的長休格睡一覺花幾分鐘（0～1440）",
         "readonly": true
       }
+    },
+    "deep_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "無燈海",
+        "help": "無燈海（net_site 的 colony.deep）：隊上每個人的沉溺要到這個數字才走得進去；深海三選一的「往更深處」也照它列（SPEC-0cl-sea 決定 9；0ct）",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -105,7 +115,8 @@
         "bath"
       ],
       "wall_ais": 3,
-      "rest_minutes": 480
+      "rest_minutes": 480,
+      "deep_sink": 100
     }
   ]
 }

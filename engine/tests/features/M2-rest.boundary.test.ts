@@ -150,10 +150,10 @@ describe('邊界 DOWNTIME 2.2、2.3：睡一覺的回復與重傷限制', () => 
     expect(split.state.money).toEqual({ cred: 19, cash: 0 })
   })
 
-  it('間隔：16 小時（960 分鐘）整點可以，少 1 分鐘不行；規則改成 0 小時就沒有間隔；改成 1000 小時（上限）也不溢位', () => {
+  it('間隔：6 小時（360 分鐘）整點可以，少 1 分鐘不行；規則改成 0 小時就沒有間隔；改成 1000 小時（上限）也不溢位', () => {
     const g = make({ hp: 30 })
     g.commit(sleepDraft(g.k, g.state, { spot: 'wild' }))
-    advance(g, 959)
+    advance(g, 359)
     expect(() => sleepDraft(g.k, g.state, { spot: 'wild' })).toThrow(ActionBlocked)
     advance(g, 1)
     expect(() => sleepDraft(g.k, g.state, { spot: 'wild' })).not.toThrow()

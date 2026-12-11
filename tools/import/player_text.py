@@ -364,10 +364,148 @@ def _placeholder_ticks_pass(content: dict, notes: list, stat: dict) -> None:
             walk(e, kind, e.get('id'))
 
 
+# 0h1（0gk 的 D2；待修 0h1）：事件選項寫死的「問他／陪他／跟他」。
+# 事件的 `$a` 若是生成的人而 `cast.gen` 沒寫 `gender`，性別每次不同（照內容篩選抽），選項文字寫死「他」或「她」就有一半會對不上。
+# 引擎沒有人稱代換（要補就是動導演與任務兩套文字展開），先照 0gk 的建議把這類選項的人稱換成「對方」。
+# 範圍（窄）：事件與戰敗事件的選項 `text`；`cast` 有一個 `gen` 沒寫 `gender` 的角色；選項文字含「問／陪／跟」接單數的他或她；
+#   同一句裡的單數「他／她」都換（同一個人，只換一半會前後不一）。其他寫法（「對他笑」「讓她…」）、開場 `text`、沒有 `cast` 的事件、
+#   `cast` 指定了性別或固定 NPC 的事件、流竄 AI 的事件（`scope: rogue_ai`，她是牠的化身）都不動。
+_RE_PRON_VERB = re.compile(r'[他她](?![們们])')
+_RE_PRON_ONE = re.compile(r'[他她](?![們们])')
+
+
+def _event_pronoun_pass(content: dict, notes: list, stat: dict) -> None:
+    def random_gender(e: dict) -> bool:
+        for c in e.get('cast') or []:
+            g = c.get('gen') if isinstance(c, dict) else None
+            if isinstance(g, dict) and 'gender' not in g:
+                return True
+        return False
+
+    def option_lists(e: dict):
+        yield 'options', e.get('options')
+        for si, st in enumerate(e.get('stages') or []):
+            yield f'stages[{si}].options', st.get('options') if isinstance(st, dict) else None
+        for vn, v in (e.get('versions') or {}).items():
+            if not isinstance(v, dict):
+                continue
+            yield f'versions.{vn}.options', v.get('options')
+            for si, st in enumerate(v.get('stages') or []):
+                yield f'versions.{vn}.stages[{si}].options', st.get('options') if isinstance(st, dict) else None
+
+    for kind in ('event', 'defeat_event'):
+        for e in content.get(kind, []):
+            if e.get('scope') == 'rogue_ai' or not random_gender(e):
+                continue
+            for where, opts in option_lists(e):
+                for i, o in enumerate(opts or []):
+                    t = o.get('text') if isinstance(o, dict) else None
+                    if isinstance(t, str) and _RE_PRON_VERB.search(t):
+                        new = _RE_PRON_ONE.sub('對方', t)
+                        o['text'] = new
+                        notes.append({'kind': kind, 'id': e.get('id'), 'path': f'{where}[{i}].text', 'original': t, 'cleaned': new})
+                        stat.setdefault(kind, {}).setdefault('選項的「他／她」→「對方」', 0)
+                        stat[kind]['選項的「他／她」→「對方」'] += 1
+
+
+# 0h7（待修 0h7）：事件開場文字寫死的「他／她」。
+# 性別未定的生成角色（`cast` 只有一位、是 `gen` 而且沒寫 `gender`）每次開事件性別不同，文字寫死會有一半對不上。
+# 引擎在顯示與給 AI 前換人稱（director `fillPronouns`；EVENTS 2.1 節「文字裡的人稱」）：文字寫 `{他}`（$a）或 `{b.他}`（$b），
+# 換成那位登場角色實際的性別（他／她），性別不明換「對方」。這一步把這類事件的單數他／她（`text`、事件名 `name`、結果效果的 `text`）改成代號：
+#   - 事件名 `name` 在還不知道是誰的時候就會顯示（排隊、日誌），改成「對方」，不放代號。
+#   - 文字寫了明確性別的名詞（女人、阿姨、老太太、男人……）的事件，改成把 `gen.gender` 釘成那個性別（`_EVENT_GENDER_PIN`），原本的他／她不動（本來就對）。
+#   - 範圍窄：事件（不含戰敗事件，版本各有各的人）、`cast` 只有一位的生成角色、不是 `scope: rogue_ai`、文字裡沒有「他們／她們」。
+#     `cast` 有好幾位（代號對不上）與戰敗事件的人稱不在這裡（見 dev/work/0h7-event-pronouns.md）。
+#   - 文字裡指別人的他／她（`_PRONOUN_KEEP`：老人、主人、瑪姬……）原樣留著；整件事分不清的（`_PRONOUN_SKIP`）整件不動。
+_RE_PRON_SINGLE = re.compile(r'(?<![其吉{])(?<![a-z]\.)[他她](?![們们人方鄉處日}])')   # 已經是 {他}、{b.他} 的不再換（讓這一步重跑還是同一個結果）
+_RE_PRON_PLURAL = re.compile(r'[他她][們们]')
+_EVENT_GENDER_PIN = {
+    'female': (
+        'ev_ad_recog_rival_idol', 'ev_ad_venue_hanmu_runaway', 'ev_ad_downed_rooftop', 'ev_ad_mw_bug_blackmail', 'ev_ad_out_hive_aunties',
+        'ev_ad_am_bachelorette', 'ev_ad_am_bull', 'ev_st_42_scout', 'ev_st_sakura_graduate', 'ev_st_sakura_shrine_ride', 'ev_st_sakura_lost_doll',
+        'ev_st_port_market_raid', 'ev_st_bridge_lantern_last_call', 'si_mech_smuggler', 'si_hoko_family', 'si_ref_worker', 'hm_door_collector_offer',
+        'hm_nb_noodles', 'ct_errand_watch', 'ct_errand_collect', 'wk_market_s1_shelf', 'wk_maid_s3_manor', 'wk_repair_s1_radio', 'wk_repair_s2_doll',
+        'wk_forge_s2_prize', 'wk_forge_s3_greta',
+    ),
+    'male': ('si_well_drug_swap', 'wk_hanmu_s1_table'),
+    'femboy': ('ev_ad_drug_honey_withdrawal', 'ev_ad_live_collab'),
+}
+_PRONOUN_SKIP = {
+    'ev_st_bridge_halfway': '文字裡有兩個人（年輕的車主、卡車司機），單數他／她各指一位，哪一位是登場角色看不出來',
+    'hm_nb_quarrel': '男人吼、女人吼回去，登場的是哪一位看不出來',
+    'wk_hanmu_s3_amber': '「她」是琥珀（固定 NPC），登場的是客人',
+}
+_PRONOUN_KEEP = {
+    'ev_st_hive_lost_elder': ('陪他走回四號塔',),   # 走失的老人（不是登場的鄰居）
+    'ev_ad_am_nose_art_private': ('今晚她只負責調色',),   # 瑪姬（固定的畫師）
+}
+_KEEP_MARK = '\u0000'
+
+
+def _event_pronoun_text_pass(content: dict, notes: list, stat: dict) -> None:
+    pin_of = {eid: g for g, ids in _EVENT_GENDER_PIN.items() for eid in ids}
+
+    def texts(node, path=''):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == 'text' and isinstance(v, str):
+                    yield node, k, f'{path}/{k}'
+                else:
+                    yield from texts(v, f'{path}/{k}')
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                yield from texts(v, f'{path}/{i}')
+
+    for e in content.get('event', []):
+        eid = e.get('id')
+        cast = e.get('cast') or []
+        if e.get('scope') == 'rogue_ai' or len(cast) != 1:
+            continue
+        gen = cast[0].get('gen') if isinstance(cast[0], dict) else None
+        if not isinstance(gen, dict) or 'gender' in gen:
+            continue
+        if eid in pin_of:
+            gen['gender'] = pin_of[eid]
+            notes.append({'kind': 'event', 'id': eid, 'path': 'cast[0].gen.gender', 'original': None, 'cleaned': pin_of[eid]})
+            stat.setdefault('event', {}).setdefault('登場角色的性別（文字寫了性別名詞）', 0)
+            stat['event']['登場角色的性別（文字寫了性別名詞）'] += 1
+            continue
+        if eid in _PRONOUN_SKIP:
+            continue
+        slots = list(texts(e))
+        if any(_RE_PRON_PLURAL.search(h[k]) for h, k, _ in slots):
+            continue
+        role = cast[0].get('role') or 'a'
+        token = '{他}' if role == 'a' else '{%s.他}' % role
+        keeps = _PRONOUN_KEEP.get(eid, ())
+        for holder, key, path in slots:
+            old = holder[key]
+            if not _RE_PRON_SINGLE.search(old):
+                continue
+            guarded = old
+            for frag in keeps:
+                guarded = guarded.replace(frag, frag.replace('他', _KEEP_MARK + '1').replace('她', _KEEP_MARK + '2'))
+            new = _RE_PRON_SINGLE.sub(token, guarded).replace(_KEEP_MARK + '1', '他').replace(_KEEP_MARK + '2', '她')
+            if new != old:
+                holder[key] = new
+                notes.append({'kind': 'event', 'id': eid, 'path': path.lstrip('/'), 'original': old, 'cleaned': new})
+                stat.setdefault('event', {}).setdefault('開場等文字的「他／她」→ {他}', 0)
+                stat['event']['開場等文字的「他／她」→ {他}'] += 1
+        name = e.get('name')
+        if isinstance(name, str) and _RE_PRON_SINGLE.search(name):
+            new = _RE_PRON_SINGLE.sub('對方', name)
+            e['name'] = new
+            notes.append({'kind': 'event', 'id': eid, 'path': 'name', 'original': name, 'cleaned': new})
+            stat.setdefault('event', {}).setdefault('事件名的「他／她」→「對方」', 0)
+            stat['event']['事件名的「他／她」→「對方」'] += 1
+
+
 def clean_pack_content(content: dict, devnotes: list | None = None, records: list | None = None) -> dict:
     """就地清 content（{種類: [筆…]}）；回各種類各欄位的處理件數。"""
     notes = devnotes if devnotes is not None else []
     stat: dict[str, dict[str, int]] = {}
+    _quest_work_note_pass(content, stat, records)   # 0gu：先把「工單 … 設計備註」括號搬走（clean_text 會拿掉半句）
+    _quest_ending_note_pass(content, notes, stat)   # 0i0：結局的括號搬進走到它的任務點的 design_note
     _enemy_signature_pass(content, notes, stat)
     _placeholder_ticks_pass(content, notes, stat)
     for kind, paths in FIELDS.items():
@@ -386,6 +524,10 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
                         stat[kind][path] += 1
                 _walk(e, path.split('.'), fn)
     _quest_design_note_pass(content, notes, stat, records)
+    _quest_leftover_pass(content, notes, stat)   # 0h1：結局與效果文字裡的設計字短語
+    _quest_you_pass(content, stat, records)   # 0h1：「玩家」→「你」
+    _event_pronoun_pass(content, notes, stat)   # 0h1：事件選項的「他／她」→「對方」
+    _event_pronoun_text_pass(content, notes, stat)   # 0h7：事件開場等文字的「他／她」→ {他}（引擎照實際性別換）
     dev_text.clean_content(content, notes, stat)   # 0dm：反引號 id、待平衡等開發字（dev_text.py）
     _drop_empty(content, notes, stat)
     return stat
@@ -501,10 +643,13 @@ def split_branch_sentence(sent: str) -> tuple[str, list[dict]] | None:
     return lead, out
 
 
-def _design_kind(s: str) -> str | None:
-    """這一段有沒有設計內容：回類別（comment／tick／snake），沒有回 None。"""
+def _design_kind(s: str, extra: re.Pattern | None = None) -> str | None:
+    """這一段有沒有設計內容：回類別（comment／tick／snake／quest_design），沒有回 None。
+    extra：呼叫端另外給的設計字（0h1：任務點專用，見 _RE_QUEST_DESIGN）。"""
     if _RE_COMMENT.search(s):
         return 'comment'
+    if extra is not None and extra.search(s):
+        return 'quest_design'
     if _RE_TICK_ANY.search(s):
         return 'tick'
     if _RE_SNAKE.search(s):
@@ -544,8 +689,8 @@ def _design_sentences(s: str) -> list[str]:
     return out
 
 
-def split_design_text(s: str, branches: list | None = None) -> tuple[str, list[tuple[str, str]]]:
-    """一段任務文字 → (留給玩家的敘事, [(類別, 搬走的原文)…])。類別：table、comment、tick、snake、degrade。
+def split_design_text(s: str, branches: list | None = None, extra: re.Pattern | None = None) -> tuple[str, list[tuple[str, str]]]:
+    """一段任務文字 → (留給玩家的敘事, [(類別, 搬走的原文)…])。類別：table、comment、tick、snake、degrade、quest_design。
     branches 給了一個 list（0by）：形狀固定的「有 `旗標` 時，…」條件分支拆成 { requires, text } 加進去，不進搬走的清單；沒給時照舊整句搬走。"""
     if not isinstance(s, str) or not s:
         return s, []
@@ -572,7 +717,7 @@ def split_design_text(s: str, branches: list | None = None) -> tuple[str, list[t
         if _RE_TABLE_STUB.match(sent):
             moved.append(('table', sent.strip()))
             continue
-        k = _design_kind(sent)
+        k = _design_kind(sent, extra)
         if k is None:
             kept.append(sent)
             continue
@@ -585,15 +730,15 @@ def split_design_text(s: str, branches: list | None = None) -> tuple[str, list[t
                 continue
         # 設計內容只在括號裡：括號搬走，句子的其餘留給玩家
         protected = _RE_TICK_ANY.sub(lambda mm: _protect(mm.group(0)), sent)
-        bad = [g for g in _RE_PAREN.finditer(protected) if _design_kind(_restore(g.group(0)))]
+        bad = [g for g in _RE_PAREN.finditer(protected) if _design_kind(_restore(g.group(0)), extra)]
         if bad:
             rest = protected
             for g in reversed(bad):
                 rest = rest[:g.start()] + rest[g.end():]
             rest = _restore(rest)
-            if _design_kind(rest) is None and len(re.sub(r'[\s，、。：；！？]', '', rest)) >= 2:
+            if _design_kind(rest, extra) is None and len(re.sub(r'[\s，、。：；！？]', '', rest)) >= 2:
                 for g in bad:
-                    moved.append((_design_kind(_restore(g.group(0))) or k, _restore(g.group(0))))
+                    moved.append((_design_kind(_restore(g.group(0)), extra) or k, _restore(g.group(0))))
                 kept.append(_tidy_keep_end(rest))
                 continue
         moved.append((k, sent.strip()))
@@ -605,6 +750,23 @@ def _tidy_keep_end(s: str) -> str:
     s = re.sub(r'\s+([，。；：、！？）」』])', r'\1', s)
     return s
 
+
+# 0gu：設計書用 🔞 標「成人的任務點／選項」，這個記號是給作者看的，不進玩家文字（成人與否由 adult_scene 與 tags 決定，篩選走既有的內容篩選）。
+# 只處理任務點的文字欄位（text）；選項的名字（label）不動。
+_RE_ADULT_MARK = re.compile(r'🔞\uFE0F?[ \t]*')
+
+
+def strip_adult_mark(s: str) -> str:
+    if not isinstance(s, str) or '🔞' not in s:
+        return s
+    return _tidy_keep_end(_RE_ADULT_MARK.sub('', s)).strip()
+
+
+# 0h1：任務點文字裡寫給作者與 AI 的設計字（沒有反引號、沒有代號，上面的句子規則認不出）。整句（括號裡的只搬括號）搬進 design_note：
+#   旗標（線讀旗標、任一 ③ 旗標都算、兩個旗標互斥…）、「沒有成人場景」（bq_* 隊友反應的備註）、「成人場景只寫在…」、
+#   「AI 寫／依／擇／決定／生成／關著／提議…」（交給 AI 的指示；流竄 AI 的 AI 是遊戲裡的詞，後面不接這些動詞）。
+# 不處理：DC、級別（I～V 級）、倍率——UI 規格讓玩家看得到難度與等級（UI.md 第 3 節任務視窗、擲骰行），見 dev/work/0h0-0h1-0h2.md。
+_RE_QUEST_DESIGN = re.compile(r'線讀|旗標|沒有成人場景|成人場景只寫|AI\s*(?:寫|依|擇|決定|生成|關著|提議)')
 
 # 任務點裡有文字的位置：(容器, 鍵, 給 design_note 的前綴)
 def _node_text_slots(n: dict):
@@ -643,6 +805,78 @@ def _put_text_if(holder: dict, branches: list[dict]) -> None:
     holder.update(rebuilt)
 
 
+# 0gu：作者在任務點文字裡用「（工單 NNN 設計備註：…）」把白話的設計說明圈起來（沒有反引號、沒有代號，上面的句子規則認不出）。
+# 這一段整個括號搬進 design_note、不進玩家文字。要在 clean_text 之前跑（它會把含「工單」的子句拿掉，只剩半句）。括號裡不要再放括號。
+_RE_WORK_NOTE = re.compile(r'[（(]\s*工單\s*[0-9a-z]+\s*設計備註\s*[：:][^（）()]*[）)]')
+
+
+def _quest_work_note_pass(content: dict, stat: dict, records: list | None = None) -> None:
+    for q in content.get('quest', []):
+        for n in q.get('nodes', []):
+            parts: list[str] = []
+            for holder, key, prefix in _node_text_slots(n):
+                old = holder.get(key)
+                if not isinstance(old, str) or not _RE_WORK_NOTE.search(old):
+                    continue
+                found = [m.group(0).strip() for m in _RE_WORK_NOTE.finditer(old)]
+                new = _tidy_keep_end(_RE_WORK_NOTE.sub('', old)).strip()
+                emptied = not new
+                if emptied:
+                    del holder[key]
+                else:
+                    holder[key] = new
+                parts.append((prefix + ' ' if prefix else '') + ' '.join(found))
+                stat.setdefault('quest', {}).setdefault('design_note：設計備註括號', 0)
+                stat['quest']['design_note：設計備註括號'] += len(found)
+                if records is not None:
+                    records.append({'quest': q['id'], 'node': n['id'], 'slot': prefix or 'text', 'field': key, 'before': old, 'after': new,
+                                    'moved': [{'kind': 'work_note', 'text': t} for t in found], 'branches': [], 'emptied': emptied})
+            if parts:
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + parts)
+
+
+def _completing_nodes(q: dict, ending: str) -> list[dict]:
+    """走到這個結局的任務點（任一個結果、選項結果、替代結果寫了 complete: <結局 id>）。"""
+    out: list[dict] = []
+
+    def has(o) -> bool:
+        if isinstance(o, dict):
+            return o.get('complete') == ending or any(has(v) for v in o.values())
+        if isinstance(o, list):
+            return any(has(v) for v in o)
+        return False
+    for n in q.get('nodes', []):
+        if has({k: v for k, v in n.items() if k != 'design_note'}):
+            out.append(n)
+    return out
+
+
+def _quest_ending_note_pass(content: dict, notes: list, stat: dict) -> None:
+    """0i0：結局的 reward.text 沒有 design_note 欄位（不加核心欄位）。「（工單 NNN 設計備註：…）」括號從結局的字拿掉，
+    搬進走到這個結局的任務點的 design_note（前綴〔結局「標題」〕；「設計備註：寫法：」的指示也就跟著那個任務點的 <story> 走）；
+    找不到走到它的任務點時只記在 devnotes。"""
+    for q in content.get('quest', []):
+        for end in q.get('endings', []) or []:
+            rw = end.get('reward') if isinstance(end, dict) else None
+            old = rw.get('text') if isinstance(rw, dict) else None
+            if not isinstance(old, str) or not _RE_WORK_NOTE.search(old):
+                continue
+            found = [m.group(0).strip() for m in _RE_WORK_NOTE.finditer(old)]
+            new = _tidy_keep_end(_RE_WORK_NOTE.sub('', old)).strip()
+            if new:
+                rw['text'] = new
+            else:
+                del rw['text']
+            part = f'〔結局「{end.get("title") or end.get("id")}」〕 ' + ' '.join(found)
+            hosts = _completing_nodes(q, end.get('id'))
+            for n in hosts:
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + [part])
+            if not hosts:
+                notes.append({'kind': 'quest', 'id': q['id'], 'path': f'endings/{end.get("id")}/reward/text', 'original': old, 'cleaned': new})
+            stat.setdefault('quest', {}).setdefault('design_note：結局的設計備註括號', 0)
+            stat['quest']['design_note：結局的設計備註括號'] += len(found)
+
+
 def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:
     for q in content.get('quest', []):
         for n in q.get('nodes', []):
@@ -652,9 +886,19 @@ def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: lis
                 if not isinstance(old, str) or not old:
                     continue
                 branches: list[dict] = []
+                # 0gu：先拿掉 🔞 記號（只是作者的標記），再照舊拆設計內容
+                marked = strip_adult_mark(old)
                 # extra（隊友的反應）沒有 text_if 欄位：它的分支句照舊整句搬
-                new, moved = split_design_text(old, None if prefix.startswith('〔額外') else branches)
+                new, moved = split_design_text(marked, None if prefix.startswith('〔額外') else branches, _RE_QUEST_DESIGN)
+                if marked != old:
+                    stat.setdefault('quest', {}).setdefault('🔞 記號拿掉', 0)
+                    stat['quest']['🔞 記號拿掉'] += 1
                 if not moved and not branches:
+                    if marked != old:
+                        holder[key] = new
+                        if records is not None:
+                            records.append({'quest': q['id'], 'node': n['id'], 'slot': prefix or 'text', 'field': key, 'before': old, 'after': new,
+                                            'moved': [], 'branches': [], 'emptied': False, 'adult_mark': True})
                     continue
                 if moved:
                     parts.append((prefix + ' ' if prefix else '') + ' '.join(t for _, t in moved))
@@ -675,6 +919,99 @@ def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: lis
                                     'moved': [{'kind': c, 'text': t} for c, t in moved], 'branches': branches, 'emptied': emptied})
             if parts:
                 n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + parts)
+
+
+# 0h1：節點文字以外還有玩家讀得到的字（結局的 reward.text、效果的 text，例：記憶「九號塔（給之後的線讀）」）。這些字是一串用「；」「，」隔開的短語，
+# 不是整句的敘事；結局沒有 design_note 欄位。照短語拿掉含設計字的（括號含設計字的整個括號拿掉）：
+#   括號 → 「；」隔開的短語 → 「，」隔開的短語，由大到小，只拿掉有設計字的那一段；拿掉的原文寫進 devnotes（節點裡的效果文字另放進該點的 design_note）。
+_RE_PAREN_FULL = re.compile(r'[（(][^（）()]*[）)]')
+
+
+def _clause_clean(t: str) -> tuple[str, list[str]]:
+    removed: list[str] = []
+    if not _RE_QUEST_DESIGN.search(t):
+        return t, removed
+
+    def drop_paren(m: re.Match) -> str:
+        if _RE_QUEST_DESIGN.search(m.group(0)):
+            removed.append(m.group(0))
+            return ''
+        return m.group(0)
+
+    t = _RE_PAREN_FULL.sub(drop_paren, t)
+    keep = []
+    for c in re.split(r'(?<=；)', t):
+        body = c.rstrip('；')
+        if _RE_QUEST_DESIGN.search(body):
+            subs = re.split(r'(?<=，)', body)
+            kept_sub = [x for x in subs if not _RE_QUEST_DESIGN.search(x.rstrip('，'))]
+            removed.extend(x for x in subs if _RE_QUEST_DESIGN.search(x.rstrip('，')))
+            body = ''.join(kept_sub).rstrip('，')
+            if not body:
+                continue
+            c = body + ('；' if c.endswith('；') else '')
+        keep.append(c)
+    out = ''.join(keep).strip('；，、 ')
+    out = re.sub(r'[；，]{2,}', '，', out)
+    return out, removed
+
+
+def _quest_leftover_pass(content: dict, notes: list, stat: dict) -> None:
+    def walk(node, q: dict, n: dict | None, trail: str) -> None:
+        if isinstance(node, dict):
+            for k, v in list(node.items()):
+                if k == 'design_note':
+                    continue
+                if isinstance(v, str) and k in ('text', 'summary', 'label') and _RE_QUEST_DESIGN.search(v):
+                    new, removed = _clause_clean(v)
+                    if removed or new != v:
+                        if new:
+                            node[k] = new
+                        else:
+                            del node[k]
+                        if n is not None:
+                            n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + [f'〔{trail or "文字"}〕 ' + ' '.join(removed)])
+                        else:
+                            notes.append({'kind': 'quest', 'id': q.get('id'), 'path': trail + '.' + k, 'original': v, 'cleaned': new or None})
+                        stat.setdefault('quest', {}).setdefault('設計字短語拿掉（結局、效果文字）', 0)
+                        stat['quest']['設計字短語拿掉（結局、效果文字）'] += 1
+                else:
+                    walk(v, q, n, f'{trail}.{k}' if trail else k)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, q, n, f'{trail}[{i}]')
+
+    for q in content.get('quest', []):
+        for n in q.get('nodes', []):
+            walk(n, q, n, '')
+        walk(q.get('endings') or [], q, None, 'endings')
+
+
+# 0h1：任務文字裡的「玩家」是設計書的口吻（作者對讀者說話）；玩家自己讀到的是「你」。
+# 只換玩家看得到的鍵（text、summary、title、label、notice，含 text_if 的 text）；design_note 與 id、條件、旗標不動。
+_QUEST_SHOWN_KEYS = ('text', 'summary', 'title', 'label', 'notice')
+
+
+def _quest_you_pass(content: dict, stat: dict, records: list | None = None) -> None:
+    def walk(node, q: dict) -> None:
+        if isinstance(node, dict):
+            for k, v in list(node.items()):
+                if k == 'design_note':
+                    continue
+                if isinstance(v, str) and k in _QUEST_SHOWN_KEYS and '玩家' in v:
+                    node[k] = v.replace('玩家', '你')
+                    stat.setdefault('quest', {}).setdefault('「玩家」→「你」', 0)
+                    stat['quest']['「玩家」→「你」'] += 1
+                    if records is not None:
+                        records.append({'quest': q['id'], 'field': k, 'before': v, 'after': node[k], 'you': True})
+                else:
+                    walk(v, q)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, q)
+
+    for q in content.get('quest', []):
+        walk(q, q)
 
 
 _EMPTY_OK = {'quest': {'nodes[].text'}}

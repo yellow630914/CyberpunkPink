@@ -73,6 +73,12 @@ export const mazeFeature: Feature = {
     const problems: string[] = []
     const rules = mazeRules(k)
     if (k.content.hasKind('deck')) for (const [id, b] of Object.entries(rules.brackets)) if (b.deck && !k.content.has('deck', b.deck)) problems.push(`maze_rule 的 ${id} 組：比賽甲板 ${b.deck} 不在內容裡`)
+    // 館方借比賽版（0ct）：寫了 lend 的組別，kit 每一件都要查得到（借不出時那一組進不去，載入就要說）
+    for (const [id, b] of Object.entries(rules.brackets)) {
+      if (!b.lend) continue
+      if (!b.kit.length) problems.push(`maze_rule 的 ${id} 組：寫了 lend 但 kit 是空的`)
+      for (const cid of b.kit) if (!(k.content.hasKind('construct') && k.content.has('construct', cid))) problems.push(`maze_rule 的 ${id} 組：比賽版構裝 ${cid} 不在內容裡`)
+    }
     for (const [kind, want] of [['chest', rules.chest_table], ['prize', rules.prize_table]] as const) {
       if (want && !(k.content.hasKind(TABLE_KIND) && k.content.get(TABLE_KIND, want))) problems.push(`maze_rule：${kind === 'chest' ? '寶箱' : '獎品'}表 ${want} 不在內容裡`)
     }

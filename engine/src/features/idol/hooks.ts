@@ -15,9 +15,9 @@
 //   report.before     派工的報告（action away.assign，那一拍帶 owner idol、job guard_march、ref 偶像的 id）：扣那位偶像這一週的動用次數一次。
 
 import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
-import { effectCtx, isRecord } from '../../core'
+import { effectCtx, isRecord, entryWho } from '../../core'
 import { MARCH_ID, marchAnswer } from './march'
-import { actorName, conditionHolds, guardTier, idolRules, isIdol, isSigned, popularityOf, POPULARITY, usesLeft } from './model'
+import { conditionHolds, guardTier, idolRules, isIdol, isSigned, popularityOf, POPULARITY, usesLeft } from './model'
 
 // ---- 掛點的格式（只認用得到的欄位） ----
 
@@ -105,7 +105,7 @@ export function episodeAnswer(k: Kernel, ask: EpisodeAsk): EpisodeAnswer | undef
   answer.tips_mult = n.tips_mult
   // 握手會的觸發點（EVENTS 3.1：handshake）：開一集的報告接上它，事件才接得到
   answer.triggers = [{ point: 'handshake', where: { show: ask.show.id, host } }]
-  answer.lines = [...(answer.lines ?? []), `加開一場握手會：多花一個時段，一個一個握手，打賞更多、人氣漲得更快，${actorName(state, host)}也要承受一些感載。${n.skill ? '握握手讓這一場更順。' : ''}`]
+  answer.lines = [...(answer.lines ?? []), `加開一場握手會：多花一個時段，一個一個握手，打賞更多、人氣漲得更快，${entryWho(state, host)}也要承受一些感載。${n.skill ? '握握手讓這一場更順。' : ''}`]
   return answer
 }
 
@@ -128,7 +128,7 @@ export function openAnswer(k: Kernel, ask: OpenAsk): OpOpen[] | undefined {
   const rules = idolRules(k)
   const who = pickIdol(k, ask.state, Array.isArray(ask.desk) ? ask.desk : [], rules.open.tier, false)
   if (!who) return undefined
-  return [{ owner: 'idol', wind: rules.open.wind, cells: [rules.open.cell], line: `${actorName(ask.state, who)}的親衛隊早就守在應援圈，替你把風向帶了起來。` }]
+  return [{ owner: 'idol', wind: rules.open.wind, cells: [rules.open.cell], line: `${entryWho(ask.state, who)}的親衛隊早就守在應援圈，替你把風向帶了起來。` }]
 }
 
 export function passivesAnswer(k: Kernel, ask: PassivesAsk): OpPassive[] | undefined {
@@ -187,7 +187,7 @@ export function installHooks(k: Kernel, owner: string): void {
         const gain = builtinChanges(k, state, who, [{ kind: POPULARITY, key: who, amount: rules.live.pop }])
         if (gain.length > 0) {
           changes.push(...gain)
-          lines.push(`${actorName(state, who)}這一場直播反應很熱，人氣往上走了一點。`)
+          lines.push(`${entryWho(state, who)}這一場直播反應很熱，人氣往上走了一點。`)
         }
       }
       return { changes, ...(lines.length > 0 ? { lines } : {}) }
@@ -198,7 +198,7 @@ export function installHooks(k: Kernel, owner: string): void {
       const desk = Array.isArray(result.desk) ? (result.desk as unknown[]).filter((x): x is string => typeof x === 'string') : []
       const who = pickIdol(k, state, desk, rules.army.tier, true)
       if (!who) return undefined
-      return { changes: [{ op: 'idol.guard', who, used: 1 }], lines: [`${actorName(state, who)}的親衛隊替這一場放了水軍。`] }
+      return { changes: [{ op: 'idol.guard', who, used: 1 }], lines: [`${entryWho(state, who)}的親衛隊替這一場放了水軍。`] }
     }
     return undefined
   })
@@ -210,7 +210,7 @@ export function installHooks(k: Kernel, owner: string): void {
       const beat = draft.timeline.find((b) => b.tag === AWAY_ASSIGN_ACTION && isRecord(b.data) && b.data.owner === owner && b.data.job === MARCH_ID)
       const who = beat && isRecord(beat.data) && typeof beat.data.ref === 'string' ? beat.data.ref : undefined
       if (!who || !Object.hasOwn(state.actors, who) || usesLeft(k, state, who) < 1) return undefined
-      return { changes: [{ op: 'idol.guard', who, used: 1 } as Change], lines: [`${actorName(state, who)}的親衛隊替你跑了這一趟。`] }
+      return { changes: [{ op: 'idol.guard', who, used: 1 } as Change], lines: [`${entryWho(state, who)}的親衛隊替你跑了這一趟。`] }
     }
     if (draft.action !== EPISODE_ACTION) return undefined
     const trig = (draft.triggers ?? []).find((t) => t.point === EPISODE_TRIGGER)

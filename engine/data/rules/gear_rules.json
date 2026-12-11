@@ -4,6 +4,7 @@
     "name": "裝備規則",
     "carry_base": 6,
     "carry_per_body": 1,
+    "carry_per_level": 2,
     "over_evade": -2,
     "over_stealth": -2,
     "over_move_ap": 1,

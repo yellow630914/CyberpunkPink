@@ -10,6 +10,12 @@ export const OWNER = 'deck'
 export const EXT = 'deck'
 
 export const DECK_KIND = 'deck'
+/**
+ * 構裝體在給玩家看的句子裡的名字（0ho）：資料裡的名字已經帶「構裝體「…」」這種框的照原樣，沒有框的才包「構裝體「…」」。
+ * 和 netcombat 的 constructLabel 同一個規則；功能之間不能互相 import，所以各寫一份。
+ */
+export const bodyLabel = (name: string): string => (/^[^「」]{1,6}「.*」$/.test(name) ? name : `構裝體「${name}」`)
+
 export const CONSTRUCT_KIND = 'construct'
 export const SKIN_KIND = 'skin'
 export const RULE_KIND = 'deck_rule'
@@ -463,6 +469,11 @@ export interface DeckExt {
   registered?: string[]
   /** 帶潛（M7-netrun-ext 第一節）：把自己甲板上裝著的幾件構裝借給隊友（to），借來的人用自己沒有的甲板；ids 去重、只收字串，空的不寫 */
   lend?: { to: string; ids: string[] }
+  /**
+   * 館方借的比賽版構裝（0ct 併入的 0i1 ①；CYBERSPACE 8.2、ITEMS 11.1「館方發的比賽版」）：有它的時候槽裡算的是這幾件（不看背包，借的不是自己的東西），
+   * 自己 slots 裡的那幾件先不算（清單不變，收回之後照舊）。效果 deck_kit 寫與收（只有內建的來源，迷宮館報名時借、結算時收）；ids 去重、只收字串，空的不寫
+   */
+  kit?: string[]
 }
 
 /** 把存檔裡的東西整理成 DeckExt：壞掉的欄位直接丟掉（slots 不是陣列就是空的），同一件裝兩次只留第一次。 */
@@ -491,6 +502,11 @@ export function readExt(raw: unknown): DeckExt {
   if (Array.isArray(raw.scripts)) {
     for (const s of raw.scripts) if (isRecord(s) && isText(s.item) && Number.isSafeInteger(s.qty) && (s.qty as number) >= 1) out.scripts.push({ item: s.item, qty: s.qty as number })
   }
+  if (Array.isArray(raw.kit)) {
+    const kit: string[] = []
+    for (const id of raw.kit) if (isText(id) && !kit.includes(id)) kit.push(id)
+    if (kit.length > 0) out.kit = kit
+  }
   return out
 }
 
@@ -501,14 +517,14 @@ export const extOf = (state: GameState, actor: string): DeckExt => readExt(state
  * 要寫回 actor.ext.deck 的值：照角色現在的原始資料，蓋上 patch 寫了的欄位（值是 null 就是拿掉）。
  * 原始資料裡不認得的鍵原樣留著（之後的功能加的欄位，例如 skins；化身 avatar 只有 patch.avatar 寫了才動）。
  */
-export function extValue(state: GameState, actor: string, patch: { uid?: string | null; rental?: { deck: string } | null; slots?: string[]; skin?: string | null; scripts?: ScriptEntry[]; wrecked?: string[]; registered?: string[]; lend?: { to: string; ids: string[] } | null; avatar?: Record<string, unknown> | null }): Record<string, unknown> {
+export function extValue(state: GameState, actor: string, patch: { uid?: string | null; rental?: { deck: string } | null; slots?: string[]; skin?: string | null; scripts?: ScriptEntry[]; wrecked?: string[]; registered?: string[]; lend?: { to: string; ids: string[] } | null; avatar?: Record<string, unknown> | null; kit?: string[] | null }): Record<string, unknown> {
   const raw = state.actors[actor]?.ext[EXT]
   const cur = readExt(raw)
   const base: Record<string, unknown> = isRecord(raw) ? { ...raw } : {}
   const next: DeckExt = {
     ...(cur.uid !== undefined ? { uid: cur.uid } : {}), ...(cur.rental ? { rental: cur.rental } : {}), slots: cur.slots,
     ...(cur.skin !== undefined ? { skin: cur.skin } : {}), scripts: cur.scripts, ...(cur.wrecked ? { wrecked: cur.wrecked } : {}), ...(cur.registered ? { registered: cur.registered } : {}),
-    ...(cur.lend ? { lend: cur.lend } : {}),
+    ...(cur.lend ? { lend: cur.lend } : {}), ...(cur.kit ? { kit: cur.kit } : {}),
   }
   if (patch.uid !== undefined) patch.uid === null ? delete next.uid : (next.uid = patch.uid)
   if (patch.rental !== undefined) patch.rental === null ? delete next.rental : (next.rental = patch.rental)
@@ -524,9 +540,13 @@ export function extValue(state: GameState, actor: string, patch: { uid?: string 
       ids.length > 0 && isText(patch.lend.to) ? (next.lend = { to: patch.lend.to, ids }) : delete next.lend
     }
   }
-  for (const key of ['uid', 'rental', 'skin', 'wrecked', 'registered', 'lend']) delete base[key]
+  if (patch.kit !== undefined) {
+    const ids = patch.kit === null ? [] : [...new Set(patch.kit.filter(isText))]
+    ids.length > 0 ? (next.kit = ids) : delete next.kit
+  }
+  for (const key of ['uid', 'rental', 'skin', 'wrecked', 'registered', 'lend', 'kit']) delete base[key]
   // 化身（M4-scene-net）：只有 patch 寫了才動，其餘原樣留著
   if (patch.avatar !== undefined) patch.avatar === null ? delete base.avatar : (base.avatar = patch.avatar)
   // wrecked、registered 空的不寫（存檔和以前一樣）
-  return { ...base, ...next, ...(next.wrecked ? { wrecked: [...next.wrecked] } : {}), ...(next.registered ? { registered: [...next.registered] } : {}), ...(next.lend ? { lend: { to: next.lend.to, ids: [...next.lend.ids] } } : {}), slots: [...next.slots], scripts: next.scripts.map((s) => ({ ...s })) }
+  return { ...base, ...next, ...(next.wrecked ? { wrecked: [...next.wrecked] } : {}), ...(next.registered ? { registered: [...next.registered] } : {}), ...(next.lend ? { lend: { to: next.lend.to, ids: [...next.lend.ids] } } : {}), ...(next.kit ? { kit: [...next.kit] } : {}), slots: [...next.slots], scripts: next.scripts.map((s) => ({ ...s })) }
 }

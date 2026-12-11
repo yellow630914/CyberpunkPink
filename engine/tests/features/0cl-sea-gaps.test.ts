@@ -219,17 +219,22 @@ describe('0cl 引擎裡', () => {
   let g: Game
   beforeAll(() => { g = packGame(1) })
 
-  it('還沒過牆：走進渡口抽不到牆外的事件；過了牆（story:wall_crossed）抽得到', () => {
+  it('還沒過牆：走進渡口抽不到牆外的事件；過了牆（story:wall_crossed）抽得到；寫了 where 的分地點（0ct，SPEC-0cl 決定 7）', () => {
     const scope = scopeOf(g.k, 'rogue_ai')!
     expect(scope).toBeDefined()
-    const ids = (): string[] => eligibleEvents(g.k, g.state, scope, 'colony', { where: FERRY_WHERE }).map((e) => e.id)
+    const ids = (where: Record<string, unknown> = FERRY_WHERE): string[] => eligibleEvents(g.k, g.state, scope, 'colony', { where }).map((e) => e.id)
     expect(ids()).not.toContain('wa_col_stay')
     expect(ids()).not.toContain('wa_col_welcome')
     setFlag(g, FLAG_WALL)
     expect(g.state.flags[FLAG_WALL]).toBe(true)
-    expect(ids()).toContain('wa_col_stay')
-    expect(ids()).toContain('wa_col_welcome')
-    expect(ids()).toContain('wa_ako_firstsight')
+    expect(ids()).toContain('wa_col_stay')   // 沒寫 where：每個群落都抽得到
+    // 寫了 where 的只在那裡：wa_col_welcome 在門町（關係軸），wa_ako_firstsight 只在無燈海
+    expect(ids()).not.toContain('wa_col_welcome')
+    expect(ids()).not.toContain('wa_ako_firstsight')
+    expect(ids({ axis: 'relation', site: 'ns_colony_relation' })).toContain('wa_col_welcome')
+    expect(ids({ axis: 'relation', site: 'ns_colony_relation' })).not.toContain('wa_ako_firstsight')
+    expect(ids({ site: 'ns_colony_abyss', deep: true })).toContain('wa_ako_firstsight')
+    expect(ids({ site: 'ns_colony_abyss', deep: true })).not.toContain('wa_col_welcome')
   })
 
   it('$a.quest：每一位流竄 AI 的殼 npc_<x> 都答得出牠的線（npcs 回答 director.role）', () => {

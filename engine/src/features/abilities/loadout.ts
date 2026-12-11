@@ -7,7 +7,7 @@
 // - 面具：裝著入戲（被動的 meat.mask）的角色身上掛著 masked（共用的狀況 id，豔名的「被認出來」看它），卸下來就拿掉；裝卸的報告裡帶那一筆變更。
 
 import type { ActorId, Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { isSafeInt } from '../../core'
+import { isSafeInt, entryWho } from '../../core'
 import { abilitiesOf, capacityBlock, capacityFor, reportOf } from './learn'
 import { abilityEntry, filteredNight, isNightId, learnedOutside } from './outside'
 import type { AbilityState } from './types'
@@ -284,6 +284,6 @@ export function applyLoadout(k: LoadoutKernel, state: GameState, actor: ActorId,
   const summary = list.length ? `換好了技能配置：${namesOf(k, list).join('、')}。` : '把裝著的技能都卸下了。'
   const report = reportOf(state, actor, 'ability.loadout', withEquipped(mine, list), `${summary}${minutes > 0 ? `花了 ${minutes} 分鐘。` : ''}`, 'loadout')
   report.changes = [...(minutes > 0 ? [{ op: 'time', minutes } as Change] : []), ...report.changes, ...maskChanges(k, state, actor, mine.equipped, list)]
-  report.timeline = [{ layer: 'meat', actor, text: `${state.actors[actor]!.name}重新配置了技能（${minutes} 分鐘）。`, tag: 'loadout' }]
+  report.timeline = [{ layer: 'meat', actor, text: `${entryWho(state, actor)}重新配置了技能（${minutes} 分鐘）。`, tag: 'loadout' }]
   return report
 }

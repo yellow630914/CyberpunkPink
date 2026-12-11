@@ -22,6 +22,7 @@ import { FLAG_NAMES, disabledReason, type CellUnit, type StatusChip } from '../.
 import { outLabel, unitMarks, type UnitMark } from '../../lib/netView'
 import { useBattle } from '../../lib/useBattle'
 import { hpBlur } from '../../lib/bodyView'
+import { escortNote } from '../../lib/netEscort'
 
 /**
  * 戰鬥的畫面本體（現實戰鬥 CombatScreen 與內海戰鬥 NetCombatScreen 共用一組，COMBAT_SYSTEM 第 10 節、dev/adr/0018 第十二節）：
@@ -44,6 +45,9 @@ const {
   selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
   resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel, afterBattle,
 } = bt
+
+/** 帶潛開戰：誰帶誰潛、借來的構裝槽只在這一場（0ho②；引擎寫在這一場的 origin.ext.escort） */
+const escort = computed(() => escortNote(engine.battle))
 
 /** 一張卡片上的標記（引擎給的：閃斷、被停用的構裝、破損、標記、檔位）；只有內海才有 */
 function marksOf(u: CellUnit): UnitMark[] {
@@ -78,7 +82,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
 
     <DefeatPanel v-else-if="!engine.inBattle && engine.pendingDefeat" :note="hint" @leave="leave" @retry="retry" @stage="stage" />
 
-    <SpoilsPanel v-else-if="!engine.inBattle && afterBattle.spoils.value" :spoils="afterBattle.spoils.value" :place="engine.placeName(engine.state.location)" @leave="leave" />
+    <SpoilsPanel v-else-if="!engine.inBattle && afterBattle.spoils.value" :spoils="afterBattle.spoils.value" :place="engine.battlePlace()" @leave="leave" />
 
     <section v-else-if="noBattle" class="panel cut bt-end" data-nobattle>
       <h3>現在沒有進行中的戰鬥</h3>
@@ -188,6 +192,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                   @click="a.id === END_TURN ? (myTurn && (a.ok ? submit({ action: a.id }) : (hint = reasonOf(a) ?? ''))) : runAction(a)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<kbd v-if="a.id === END_TURN">Space</kbd></button>
               </template>
             </div>
+            <p v-if="isNet && escort" class="t-fine" data-escort-note>{{ escort }}</p>
             <p v-if="isNet && inCommission" class="t-fine why" data-commission-note>這一場在委託副本裡：全員拔線會回到進副本之前。</p>
             <div class="bt-hint" aria-live="polite" data-hint>{{ myTurn ? hint || `輪到 ${cur?.name ?? ''}。選一個行動。` : over ? '' : hint || `${cur?.name ?? '敵人'}的回合……` }}</div>
             <div v-if="selAction && flow?.picks.length" class="bt-picks" data-picks>

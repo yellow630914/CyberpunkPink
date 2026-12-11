@@ -8,7 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { weeklyRows } from '../lib/channelView'
-import { POOL_NAME, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
+import { POOL_NAME, billKindLabel, billKindOf, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
 
 /**
  * 每週帳單（UI.md 3.10 節、DOWNTIME 第 5 節）：下一次要付的每一項、帳戶與現金夠不夠、會停在哪一項、下坡路現在在哪一格。
@@ -26,6 +26,16 @@ const lock = computed(() => e.bills.lock())
 const last = computed(() => e.bills.lastSettle())
 const lastRows = computed(() => settledRows(last.value))
 const POOLS: Pool[] = ['cred', 'cash']
+/** 洗錢據點的現況（引擎的 launderRows：抽成、上限、在哪、營業時間、現在洗不洗得了與原因）；沒有任何一間店設成據點、也不是自己的店面的不列（玩家去不了） */
+const launders = computed(() => e.trade.launderRows().filter((r) => r.places.length > 0 || r.ownShop).sort((a, b) => Number(b.places.length > 0) - Number(a.places.length > 0)))
+const launderOpen = computed(() => launders.value.find((r) => r.block === null) ?? null)
+/** 「去洗錢」灰掉的原因：全是引擎給的（每一個據點的原因，一條一行） */
+const launderReason = computed(() => (launderOpen.value ? null : `現在洗不了。${launders.value.map((r) => r.block).filter((x): x is string => !!x).join('')}`))
+function goLaunder() {
+  const shop = launderOpen.value?.here
+  if (shop) ui.open('shop', { shopId: shop })
+  else ui.toast('你還不在洗錢的地方：下面列出了在哪裡。', 'warn')
+}
 /** 頻道這一週（引擎的 channelView 與最近一份 channel.weekly）：沒有頻道不顯示 */
 const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null })
 const chWeekly = computed(() => e.channel.lastWeekly())
@@ -49,10 +59,11 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
     <div v-if="p.mult === 0" class="blocking">帳單倍率是 ×0：這一週不結算，收入照樣入帳。</div>
     <div v-else-if="p.stopsAt" class="blocking" data-stops>會停在「{{ rows.dues.find((r) => r.id === p.stopsAt)?.name ?? p.stopsAt }}」：之後的項目這一週都付不成。</div>
+    <div v-for="h in p.hints" :key="h" class="blocking hintline" data-hint>{{ h }}</div>
     <section v-if="lastRows.length" class="panel cut pad last" data-last>
       <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>系統記下的：每一項付了多少、沒付成的欠了多少。</Hint></p>
       <div v-for="r in lastRows" :key="r.id" class="bill sm" :class="{ short: r.unpaid > 0, skipped: r.skipped, inc: r.kind === 'income' }" :data-settled="r.id">
-        <span class="grow"><b>{{ r.name }}</b></span>
+        <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span></span>
         <span class="mono">{{ r.skipped ? '停掉' : r.kind === 'income' ? `+${fmt(r.paid)}` : `付 ${fmt(r.paid)}` }}</span>
         <b v-if="r.unpaid > 0" class="warn-t">欠 {{ fmt(r.unpaid) }}</b>
       </div>
@@ -61,9 +72,9 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
       <section class="panel cut pad">
         <p class="h">支出・照結算的順序</p>
         <div v-if="!rows.dues.length" class="empty-note">這一週沒有要付的項目。</div>
-        <div v-for="r in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
-          <span class="ord mono">{{ r.order }}</span>
-          <span class="grow"><b>{{ r.name }}</b><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
+        <div v-for="(r, i) in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
+          <span class="ord mono" :title="`帳單的優先順序 ${r.order}`">{{ i + 1 }}</span>
+          <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
           <span class="from">
             <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="r.cashOk ? '按一下換成另一種錢付' : '這一項不收現金'" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast('這一項不收現金，只能用原本的錢付。', 'warn')">
               <MoneyTag :kind="moneyKind(r.pool)" icon-only :size="14" />{{ POOL_NAME[r.pool] }}
@@ -103,9 +114,14 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <div class="empty-note">{{ p.slopeIfShort ? `照現在的錢，這週付不清會走到第 ${p.slopeIfShort} 步。` : '照現在的錢，這週付得清。' }}</div>
         </section>
         <section class="panel cut pad">
-          <p class="h">補上差額</p>
-          <div class="go left"><ReasonButton sm reason="還沒有開放。">去洗錢</ReasonButton><button type="button" class="btn sm" @click="ui.open('bag')">賣東西</button></div>
-          <div class="empty-note">賣東西照收購價，到商店去賣。洗錢還沒有開放。</div>
+          <p class="h">補上差額<Hint title="現金晶片與帳戶">現金晶片換成帳戶（或反過來）要到洗錢的地方，抽成一成到兩成，每個地方每週有上限。你的錢開局都是現金晶片；房租這類收現金的項目可以直接用現金付，只收帳戶的才要先洗錢。</Hint></p>
+          <div class="go left"><ReasonButton sm :reason="launderReason" data-launder-go @go="goLaunder">去洗錢</ReasonButton><button type="button" class="btn sm" @click="ui.open('bag')">賣東西</button></div>
+          <div v-for="r in launders" :key="r.id" class="lsite" :data-launder-site="r.id">
+            <b>{{ r.name }}</b><span class="mono"> 抽成 {{ Math.round(r.fee * 100) }}%・每週上限 {{ fmt(r.cap) }}<template v-if="r.hours">・{{ r.hours[0] }}:00～{{ r.hours[1] }}:00</template></span>
+            <small v-if="r.places.length">在：{{ r.places.join('、') }}</small>
+            <small :class="{ 'warn-t': !!r.block }">{{ r.block ?? '現在可以洗。' }}</small>
+          </div>
+          <div class="empty-note">賣東西照收購價，到商店去賣。</div>
         </section>
       </aside>
     </div>
@@ -129,6 +145,9 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 .grow { min-width: 0; }
 .tagbtn { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--bg-term); border: 0; padding: var(--space-2) var(--space-3); color: var(--ink-2); font-size: var(--fs-fine); font-weight: 800; cursor: pointer; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; }
+.hintline { margin-top: var(--space-3); }
+.lsite { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-2); margin-top: var(--space-3); font-size: var(--fs-sm); }
+.lsite small { color: var(--ink-3); }
 .mt { margin-top: var(--space-5); }
 .down { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 .step { padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: var(--space-1) var(--space-3); align-items: baseline; }

@@ -8,9 +8,9 @@
 // 期間契約指令的期限暫停（任何活動都暫停；features/contract）。「黑泉記得你來過」是內容，引擎不管。
 
 import type { ActorId, Change, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, effectCtx } from '../../core'
+import { ActionBlocked, clone, effectCtx, entryWho } from '../../core'
 import type { RetreatRec } from './model'
-import { EXT_OP, MINUTES_PER_DAY, RETREAT_ACTION, SUNK_AT, nameOf, nowOf, readExt } from './model'
+import { EXT_OP, MINUTES_PER_DAY, RETREAT_ACTION, SUNK_AT, nowOf, readExt } from './model'
 
 /** 進行中的斷線靜修（主角的）；沒有是 null。 */
 export function retreatOf(state: GameState): RetreatRec | null {
@@ -73,7 +73,7 @@ export function retreatStayDraft(k: Kernel, state: GameState): ReportDraft {
   const v = retreatView(state)!
   const minutes = Math.max(1, v.step)
   const done = nowOf(state) + minutes >= v.until
-  const line = done ? `${nameOf(state, who)}在${v.facility}安安靜靜待到了最後一天。` : `${nameOf(state, who)}在${v.facility}又待了一天，橋還關著。`
+  const line = done ? `${entryWho(state, who)}在${v.facility}安安靜靜待到了最後一天。` : `${entryWho(state, who)}在${v.facility}又待了一天，橋還關著。`
   return draftOf(state, who, done ? 'last_day' : 'stay', [line], [{ op: 'time', minutes }], { facility: v.facility, minutes, days_left: Math.max(0, v.days_left - 1) })
 }
 
@@ -91,7 +91,7 @@ export function retreatLeaveDraft(k: Kernel, state: GameState): ReportDraft {
   if (why) throw new ActionBlocked(why)
   const who = state.pc!
   const r = retreatOf(state)!
-  return draftOf(state, who, 'left', [`${nameOf(state, who)}沒有靜完就離開了${r.facility}：橋回來了，腦子還是原來的樣子。`], [{ op: EXT_OP, id: who, retreat: null } as Change], { facility: r.facility, left_early: true })
+  return draftOf(state, who, 'left', [`${entryWho(state, who)}沒有靜完就離開了${r.facility}：橋回來了，腦子還是原來的樣子。`], [{ op: EXT_OP, id: who, retreat: null } as Change], { facility: r.facility, left_early: true })
 }
 
 // ---- 結算 ----
@@ -122,8 +122,8 @@ export function retreatSettle(k: Kernel, state: GameState, report: Report): Repo
     }
   }
   changes.push({ op: EXT_OP, id: who, retreat: null } as Change)
-  const lines = [`${nameOf(state, who)}在${r.facility}斷了線，安安靜靜待了好幾天，回來的時候腦子清楚了一些。`]
-  if (sunk) lines[0] = `${nameOf(state, who)}在${r.facility}斷了線，安安靜靜待了好幾天。可是你已經不想回去了：靜修沒有用。`
+  const lines = [`${entryWho(state, who)}在${r.facility}斷了線，安安靜靜待了好幾天，回來的時候腦子清楚了一些。`]
+  if (sunk) lines[0] = `${entryWho(state, who)}在${r.facility}斷了線，安安靜靜待了好幾天。可是你已經不想回去了：靜修沒有用。`
   else if (dropped === 0) lines.push('不過身上的義體還是把你墊在原來的地方。')
   return [draftOf(state, who, 'done', lines, changes, { facility: r.facility, from: r.from, dropped, minutes: r.until - r.since })]
 }

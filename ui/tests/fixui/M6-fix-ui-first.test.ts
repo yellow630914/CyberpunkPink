@@ -133,7 +133,8 @@ describe('示意包的去重（己 3、9）', () => {
 
   it('示意局載入沒有重複 id 的警告；wreck_rule、reef_rule 點名的敵人都查得到（11 隻在 engine/data）', () => {
     const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    expect(g.contentWarnings()).toEqual([])
+    // 0ew-3 起入口在守衛視線裡會警告（那是 0ew-4 的範圍）；這裡只看重複 id 這類
+    expect(g.contentWarnings().filter((w) => !w.includes('的視線裡'))).toEqual([])
     const ids = ['en_ghost_oldhound', 'en_lace_wild_lamp', 'en_lace_wild_maid', 'en_whisper_salvager', 'en_ghost_wreck', 'en_ghost_sysop', 'en_lace_wild_veil', 'en_whisper_navigator', 'en_ghost_imprint', 'en_ghost_shipheart', 'en_lace_wild_nest']
     for (const id of ids) {
       expect(g.k.content.get('enemy', id), id).toBeDefined()

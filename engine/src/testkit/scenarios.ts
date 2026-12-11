@@ -4,6 +4,7 @@
 //   makeCityGame()        建好角色、站在起點的街區（塔下）、租了住處
 //   makeCommissionGame()  已經接案、隊伍兩個人、站在委託地點（市場）；還沒出發
 //   walkTo、passTime、untilIdle   小工具：走到版面上的一個標記、讓時間過去、把引擎開起來的事件與場景用第一個選項走完
+//   engageContact、fightOut       探索的遭遇卡選「開戰」；把一場戰鬥打完（有卡先選開戰）
 //
 // 全部走真正的功能與真正的提交（和介面用的是同一條路）；只有主角的武器用 TEST_GEAR 補（假兵種一碰就倒，冒煙不測裝備的組裝）。
 // AI 一律關著；要接假的服務商就給 fake。
@@ -15,6 +16,7 @@ import { createKernel } from '../core/kernel'
 import { DISTRICT_STATE_KIND } from '../core/rules/district'
 import type { GameState, Report, ReportDraft } from '../core/types'
 import { allFeatures } from '../features'
+import { contactAct as exploreContactAct, contactView as exploreContactView } from '../features/explore'
 import { accept, board } from '../features/fixer'
 import { chooseOption, eventView } from '../features/director'
 import { join, muster } from '../features/roster'
@@ -214,11 +216,15 @@ export function markerAt(game: Game, marker: string): Cell {
   return [...cell.at] as Cell
 }
 
-/** 走到版面上的一個標記（或一格座標）。走不過去丟錯（寫出原因）；回傳這一步的報告（路上開的事件與戰鬥也在裡面）。 */
+/**
+ * 走到版面上的一個標記（或一格座標）。走不過去丟錯（寫出原因）；回傳這一步的報告（路上開的事件與戰鬥也在裡面）。
+ * 路上被不放行的門擋下、停在門前一格（gridMove 的 blocked；dev/adr/0111 第一節）也算走不過去：照舊丟錯，寫出那扇門與原因。
+ */
 export function walkTo(game: Game, to: string | Cell): Report[] {
   const target = typeof to === 'string' ? markerAt(game, to) : to
   const r = game.gridMove(target)
   if (r.status !== 'applied') throw new Error(`walkTo：走不過去（${r.reason ?? '沒有原因'}）`)
+  if (r.blocked) throw new Error(`walkTo：走到 ${r.blocked.at.join(',')} 前面被擋下（${r.blocked.reason}）`)
   return r.reports
 }
 
@@ -248,12 +254,27 @@ export function passUntil(game: Game, time: { day: number; hour: number; minute?
   return passTime(game, left)
 }
 
-/** 把一場戰鬥打完（雙方程式選動作；內海的戰鬥我方照 playNetOut）並結算；沒有戰鬥就什麼都不做。回傳結果與結算的報告。 */
+/**
+ * 有待選的遭遇卡、而且卡上的「開戰」（ask、direct 的卡叫「先動手」）選得了，就選它開戰（0ew-2、0ew-3：被看到、走到守衛旁邊、
+ * 代勞進圖都只跳卡，選了開戰才開打）。已經在戰鬥、沒有卡、或卡上沒有開戰可選就什麼都不做。回傳提交的報告（開戰的那一份）。
+ */
+export function engageContact(game: Game): Report[] {
+  if (game.battle) return []
+  const card = exploreContactView(game.k, game.state)
+  if (!card || !card.choices.some((c) => c.id === 'engage' && !c.block)) return []
+  return game.commit(exploreContactAct(game.k, game.state, 'engage'))
+}
+
+/**
+ * 把一場戰鬥打完（雙方程式選動作；內海的戰鬥我方照 playNetOut）並結算；沒有戰鬥就什麼都不做。回傳結果與結算的報告。
+ * 還沒開戰、但有待選的遭遇卡時，先選開戰再打（engageContact；開戰那一份報告排在最前面）。
+ */
 export async function fightOut(game: Game): Promise<{ outcome: string; reports: Report[] } | null> {
+  const opened = engageContact(game)
   if (!game.battle) return null
   const { outcome } = game.battle.mode === 'net' ? playNetOut(game) : playOut(game)
   const done = await game.finishBattle()
-  return { outcome, reports: done.reports }
+  return { outcome, reports: [...opened, ...done.reports] }
 }
 
 export interface IdleLog {
@@ -264,8 +285,8 @@ export interface IdleLog {
 }
 
 /**
- * 把引擎開起來的事件與場景用第一個選項走完：事件視窗選第一個選得了的選項、成人場景選「停下」、戰鬥打到分出結果並結算；
- * 一直做到沒有活動為止（最多 maxSteps 步，超過丟錯：多半是兩個活動在互相開）。等著選的戰敗不處理（要玩家自己接受、重來或回到階段）。
+ * 把引擎開起來的事件與場景用第一個選項走完：事件視窗選第一個選得了的選項、成人場景選「停下」、探索的遭遇卡選「開戰」（第一個選項；engageContact）、
+ * 戰鬥打到分出結果並結算；一直做到沒有活動為止（最多 maxSteps 步，超過丟錯：多半是兩個活動在互相開）。等著選的戰敗不處理（要玩家自己接受、重來或回到階段）。
  */
 export async function untilIdle(game: Game, maxSteps = 30): Promise<IdleLog> {
   const log: string[] = []
@@ -281,6 +302,10 @@ export async function untilIdle(game: Game, maxSteps = 30): Promise<IdleLog> {
     if (sceneRawOf(game.state)) {
       game.commit(sceneAct(game.k, game.state, { kind: 'stop' }))
       log.push('scene stop')
+      continue
+    }
+    if (!game.battle && engageContact(game).length > 0) {
+      log.push('contact engage')
       continue
     }
     if (game.battle) {

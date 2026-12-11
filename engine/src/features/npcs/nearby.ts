@@ -10,7 +10,7 @@
 import type { GridUse, Kernel, GameState, PeopleOpt } from '../../core'
 import { approachOf, gridHere, meterOf, peopleIn } from '../../core'
 import { interactionGate } from './interact'
-import { AFFINITY, OWNER, knows, npcOf, npcsHere } from './model'
+import { AFFINITY, OWNER, knows, meetsHere, npcOf, npcsHere } from './model'
 import { npcView } from './view'
 import { PASSER_ROLE, doingOf } from './street'
 
@@ -72,7 +72,8 @@ export function nearbyPeople(k: Kernel, state: GameState, o: PeopleOpt = {}): { 
       folded: [],
     }
   }
-  const people = peopleIn(k, state, o).filter((p) => p.seen && p.role !== PASSER_ROLE).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
+  // 約好在這一塊見面的人，在視野外也列（折疊、寫在幾格外；0gz②：約見面大成功後不用在霧裡找）
+  const people = peopleIn(k, state, o).filter((p) => (p.seen || (p.role === 'npc' && meetsHere(k, state, p.id))) && p.role !== PASSER_ROLE).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
   const near: NearbyPerson[] = []
   const folded: NearbyPerson[] = []
   for (const { p } of people) {
@@ -83,7 +84,7 @@ export function nearbyPeople(k: Kernel, state: GameState, o: PeopleOpt = {}): { 
       approach: approachOf(k, state, p.at), ...doingPart(k, state, p), ...base,
     }
     let why: string | undefined
-    if (!p.near) why = `在 ${p.dist} 格外`
+    if (!p.near) why = p.seen ? `在 ${p.dist} 格外` : `你們約好在這裡見面，在 ${p.dist} 格外`
     else if (base.npc) {
       // 只問擋不擋（不算 DC 與成功率；0ba）。p.near 而且 p.seen（上面濾過）就是 nearBlock 的 null：直接傳進去，不再重排一遍這一處的人
       const gate = interactionGate(k, state, p.id, null)

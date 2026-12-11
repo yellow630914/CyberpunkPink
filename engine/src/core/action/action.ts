@@ -357,6 +357,41 @@ export function actionTailChanges(judgment: Pick<Judgment, 'minutes'>): Change[]
   return [...(judgment.minutes > 0 ? [{ op: 'time', minutes: judgment.minutes }] : []), { op: 'rng', advance: 1 }]
 }
 
+/**
+ * 一次行動總共花的分鐘（EVENTS 2.4 節：判定的時間加上結算裡的 time；0fp）：判定的 minutes 加上結算裡每一筆 time 效果定案的分鐘（照 time 自己的 toChanges 算）。
+ * 時鐘實際走的就是這麼多（判定的那一段由 actionTailChanges 套、time 的那幾段跟著結算套）；寫正文的 report.minutes 與結果的「時間：一共過了」都用它。
+ */
+export function actionMinutes(k: RulesKernel, state: GameState, judgment: Pick<Judgment, 'minutes'>, reward: Pick<ResolvedEffects, 'effects'>): number {
+  const ctx = effectCtx(k, state, { source: 'builtin' })
+  let total = judgment.minutes
+  for (const e of reward.effects) {
+    if (e.kind !== 'time') continue
+    for (const c of k.effects.render(e, ctx)?.changes ?? []) if (c.op === 'time' && isSafeInt(c.minutes)) total += c.minutes
+  }
+  return total
+}
+
+/**
+ * 結果裡的時間寫成這一次總共花的（0fp；dev/adr/0112）：結算裡 time 的那幾行（「時間：過了X」，只寫判定以外多花的）換成一行
+ * 「時間：一共過了 <判定的時間加上這幾筆>」，放在第一行原本的位置——不然判定的時間不在任何一行裡，結果寫「過了 1 小時」、時鐘卻走了 2 小時 30 分鐘。
+ * 結算沒有 time、或有一筆對不到那一行（照 time 自己的 describe 再寫一次比對），原樣回傳同一份。只換字，變更不動。
+ */
+export function foldActionTime(k: RulesKernel, state: GameState, reward: ResolvedEffects, judgment: Pick<Judgment, 'minutes'>): ResolvedEffects {
+  const times = reward.effects.filter((e) => e.kind === 'time')
+  if (times.length === 0) return reward
+  const ctx = effectCtx(k, state, { source: 'builtin' })
+  const at: number[] = []
+  for (const e of times) {
+    const line = k.effects.render(e, ctx)?.line
+    const i = line ? reward.lines.findIndex((l, j) => l === line && !at.includes(j)) : -1
+    if (i < 0) return reward
+    at.push(i)
+  }
+  const first = Math.min(...at)
+  const total = `時間：一共過了 ${formatDuration(actionMinutes(k, state, judgment, reward))}`
+  return { ...reward, lines: reward.lines.flatMap((l, i) => (i === first ? [total] : at.includes(i) ? [] : [l])) }
+}
+
 /** 第三段：組出報告草稿。交給 commitReport 才會改狀態。 */
 export function buildActionReport(k: ActionKernel, state: GameState, r: ActionResult): ReportDraft {
   const def = k.actions.get(r.pending.input.kind)!

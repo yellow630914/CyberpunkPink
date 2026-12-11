@@ -842,7 +842,7 @@
 - **選項**：
   1. 試用（定力 10）。成功：`bridge { param: sensitivity, amount: 1 }`、現金 +100（受試的補貼）；失敗：同上，`bridge { param: sensitivity, amount: 1 }`、現金 +100、狀態「蜜」。
   2. 只讓他量，不喝（交涉 13）。成功：一份你的病歷影本（旗標 `own_chart`）；失敗：他說不喝就不量。
-  3. 搶一瓶回去給澄或縫縫分析（隱匿 13）。成功：搶到試用品一瓶，旗標 `nectar_sample`、蜜腺敵對值 +1；失敗：蜜腺敵對值 +3。
+  3. 搶一瓶回去找懂藥的人分析（隱匿 13）。成功：搶到試用品一瓶，旗標 `nectar_sample`、蜜腺敵對值 +1；失敗：蜜腺敵對值 +3。
   4. 試用，然後和另一位試用者一起留下來觀察（誘惑 10）。成功：`bridge { param: sensitivity, amount: 1 }`、現金 +300、蜜腺好感 +2。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: none, circles: [[$pc, $a, $b]], place_kind: 'private' }`
 - **版本**：選項 4：男性主角（masc）：$b 是扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: futa } }`。
 - **篩選**：選項 1 的定力是看你撐不撐得住副作用。`femboy_partner` 關掉時 $a 改成女性推廣員。選項 4 帶 `tendency:藥` 與 `tendency:變形`（試用品是生體的），任一被關掉時選項 4 不出現。
@@ -1841,9 +1841,9 @@
 - **登場**：$a 生成的市民（`cast: { a: { gen: { kind: citizen } } }`，編輯；性別照篩選，不寫版本）。
 - **開場**：夢露把今晚的指名交給你，客人就是琥珀那捲記憶卡的編輯。他在半夢的包廂裡把外套掛好，說他今晚只想放鬆。琥珀站在簾子外面，手上的冊子翻開著。
 - **選項**：
-  1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
-  2. 不戴晶片，清醒地代班（表演 10）。成功：`$a` 的親密度 +2（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
-- **篩選**：選項 1 帶 `puppet_amnesia`，關掉時不出現；成人題材關掉時整件不出現，任務改走 3d「陪酒」。事件的選項與場景是原本任務點 3c 的內容（沒有刪情節），暫定。
+  1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
+- **篩選**：選項 1 帶 `puppet_amnesia`，關掉時不出現；成人題材關掉時整件不出現，任務改走 3d「陪酒」。事件的選項與場景是原本任務點 3c 的內容（沒有刪情節），暫定。0hb：記憶卡（`org_pleasure_got`）改由這件事的成功設，3c 不再一按就給；兩個選項各自只在「打工選的做法」對得上時出現（`shift_mode` 看人偶館最近一班選的是晶片還是清醒，打工視窗的選擇因此有作用）；失敗再排一次，下一班再來。
 
 ---
 

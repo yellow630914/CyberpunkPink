@@ -9,10 +9,11 @@
 //         設計圖（護甲與服裝）多讀 style、exposure、long；外皮零件多讀 style_tag 與 stats.style、stats.exposure；設施種類多讀 dye（店家代染）；物品（飾品）多讀 style
 //         服裝物品（category clothing；M7-small-16，dev/adr/0072）多讀 covers、exposure、long、style（M7-small-18，ADR 0073 再多 conceal、armor、see_through）：寫了 covers 的當成「護甲 0、沒有槽的護甲設計圖」穿
 //         （model.ts 的 clothingBlueprint；穿著格記物品 id，和飾品一樣）；標籤寫 acc:leg、acc:neck 的服裝（襪）戴在飾品格。欄位格式在核心（legal.ts 的 clothingWearProblems）
-//   數值  exposure（0～3）、style_value、carry_load、carry_cap（look.ts、weight.ts；義體的致動器之後用被動效果加 carry_cap）
+//   數值  exposure（0～3）、style_value、carry_load、carry_cap、carry_level（look.ts、weight.ts；零件的 carry 經核心的 partStatEffects 給 carry_level，0em）
 //   條件  exposure { min?, max? }、style { tag, min? }（看得到的那幾件裡這個標籤的風格值合計，沒寫 min 是至少 1）；用到別人登記的：at_facility、at_home
 //         has_outfit { style?, min? }（M7-skill-mech-a，IMP-28 IP2、DOC-NL-1 NL1-6）：背包裡有服裝（穿著的也算），寫了 style 要是那個風格的（outfit.ts）
-//   被動  k.passives.register 來源 gear：超重時迴避 −2、stealth 檢定 −2、換位 +1 點（現實的戰場）；身上穿著的護甲與服裝、攜帶格的武器（設計圖與零件的 effects）和戴著的飾品（物品的 effects）一直生效（passive.ts）
+//   被動  k.passives.register 來源 gear：超重時迴避 −2、stealth 檢定 −2、換位 +1 點（現實的戰場）；身上穿著的護甲與服裝、攜帶格的武器（設計圖與零件的 effects，
+//         零件的數值鍵照核心的 partStatEffects，0em）和戴著的飾品（物品的 effects）一直生效（passive.ts）
 //   掛點  creation.step（features/creation 宣告）：建角第 9 步的物品與武器、護甲（點數、等級、類別、出身）與出身白給的 kit_free（creation.ts）
 //   起始  夥伴進名冊（roster.join）時給 npc.kit 寫的東西（report.after；kit.ts；報告 gear.kit，每位一次、旗標 kit_given:<npc>）
 //   效果  gear_take（拿走身上的裝備；內建的來源才收，ai: false）；掛點 defeat.gear 對它回答 true
@@ -26,7 +27,7 @@ import { installChanges } from './changes'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { dressWarnings, installDress } from './dress'
 import { isColor } from './dye'
-import { kitAfterJoin } from './kit'
+import { kitAfterJoin, repairKitWear } from './kit'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 import { outfitCount, outfitProblems } from './outfit'
 import { OWNER, blueprintOf, clothingOnAccessorySlot, stackOf } from './model'
@@ -38,7 +39,7 @@ import { installRide } from './ride'
 import { SUBJECT_FROM, answerSubject } from './subject'
 import { installTake } from './take'
 import { installWearing } from './wearing'
-import { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, weightPassives } from './weight'
+import { CAP_STAT, LEVEL_STAT, LOAD_STAT, carryCapBase, carryLoadOf, weightPassives } from './weight'
 
 export { equip, equipBlock, unequip, unequipBlock } from './equip'
 export { QUICK_CATEGORIES, quickBlock } from './quick'
@@ -46,11 +47,17 @@ export { quickFor, quickTaken } from './battle'
 export type { BlueprintEntry, Gear, PartEntry } from './model'
 export { ACCESSORY_SLOTS, CARRY_SLOTS, QUICK_BASE, QUICK_MAX, WEAR_SLOTS, gearOf, quickCapacity } from './model'
 export { armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, stockFacts, weaponOf } from './numbers'
+export { heldOf } from './held'
+export type { HeldWeapon } from './held'
 export { DEFAULT_GEAR_RULES, RULE_KIND as GEAR_RULE_KIND, gearRules } from './rules'
 export type { GearRules } from './rules'
+export { bareOf } from './bare'
+export { noWeaponCreationNote, weaponShopLine, weaponShops } from './weaponHint'
+export type { WeaponShop } from './weaponHint'
+export type { BareView } from './bare'
 export { coveredSlots, exposureSpec, pieceLook, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 export type { SeenKind, SeenPiece, StyleInfo } from './look'
-export { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, overweight, weightPassives } from './weight'
+export { CAP_STAT, LEVEL_STAT, LOAD_STAT, carryCapBase, carryLoadOf, overweight, weightPassives } from './weight'
 export { wornPassives } from './passive'
 export { DYE_ACTION, DYE_TAG, dyeBlock, dyeDraft, dyeOf, dyeQuote, dyeProblems, dyeShopHere, isColor } from './dye'
 export type { DyeBy, DyeColors, DyeOpts } from './dye'
@@ -82,6 +89,8 @@ export const gearFeature: Feature = {
     k.hooks.on('report.after', OWNER, ({ state }) => staleWorn(k, state))
     // 夥伴進名冊時帶著自己的起始裝備（npc.kit；0dc、B120）：只認 roster.join 變更，不 import roster
     k.hooks.on('report.after', OWNER, ({ state, report }) => kitAfterJoin(k, state, report.changes))
+    // 舊存檔：給過起始裝備卻沒穿任何東西的夥伴補穿她的起始衣物（0g1；只補一次）
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairKitWear(k, state))
     // 戰鬥的單位與報告讀同一個數字：全身的護甲（義體上的板材值在 M4 加進來）
     k.stats.defineStat({ id: 'armor', owner: OWNER, name: '護甲值', base: (state, actor) => (state.actors[actor] ? armorOf(k, state, actor) : 0) })
     // 全身的護甲裡身上那一件的份：軀幹的重創只讓這一份失效，頭盔與（M4 之後）義體上的板材不受影響
@@ -90,6 +99,8 @@ export const gearFeature: Feature = {
     k.stats.defineStat({ id: 'exposure', owner: OWNER, name: '曝露度', base: (state, actor) => (state.actors[actor] ? styleOf(k, state, actor).exposure : 0), max: 3 })
     k.stats.defineStat({ id: 'style_value', owner: OWNER, name: '風格值', base: (state, actor) => (state.actors[actor] ? styleValueOf(k, state, actor) : 0) })
     k.stats.defineStat({ id: LOAD_STAT, owner: OWNER, name: '身上的重量', base: (state, actor) => carryLoadOf(k, state, actor) })
+    // 負重的級數（0em）：基礎 0，零件的 carry 經被動效果加上來；可以是負的（夾在 −10～10），carry_cap 的基礎讀它
+    k.stats.defineStat({ id: LEVEL_STAT, owner: OWNER, name: '負重的級數', base: () => 0, min: -10, max: 10 })
     k.stats.defineStat({ id: CAP_STAT, owner: OWNER, name: '負重的上限', base: (state, actor) => carryCapBase(k, state, actor) })
     // 來源 gear：超重的迴避、潛行、換位，加上身上穿著、帶著與戴著的東西的 effects（passive.ts）
     k.passives.register(OWNER, 'gear', (state, actor) => [...weightPassives(k, state, actor), ...wornPassives(k, state, actor)], '裝備')

@@ -219,14 +219,14 @@ describe('睡一覺：時間、間隔、清空', () => {
     expect(last(g).changes).toContainEqual({ op: 'flag', key: 'rested_sleep', value: true })
   })
 
-  it('上次睡完 10 小時再睡被擋並有原因；滿 16 小時可以', () => {
+  it('上次睡完 4 小時再睡被擋並有原因（還要多久）；滿 6 小時可以（0ht：睡醒後 6 小時）', () => {
     const g = make({ hp: 30 })
     g.commit(sleepDraft(g.k, g.state))
-    advance(g, 10 * HOUR)
+    advance(g, 4 * HOUR)
     const why = reasonOf(() => sleepDraft(g.k, g.state))
-    expect(why).toContain('要再過 6 小時')
+    expect(why).toContain('要再過 2 小時')
     expect(g.blockOf('commit:rest.sleep')).toBeNull()
-    advance(g, 5 * HOUR + 59)
+    advance(g, 1 * HOUR + 59)
     expect(() => sleepDraft(g.k, g.state)).toThrow(ActionBlocked)
     advance(g, 1)
     expect(() => g.commit(sleepDraft(g.k, g.state))).not.toThrow()
@@ -236,7 +236,7 @@ describe('睡一覺：時間、間隔、清空', () => {
     const g = make({ hp: 30 })
     g.commit(sleepDraft(g.k, g.state))
     expect(readRest(g.state).lastSleep).toBe(toMinutes(g.state.time))
-    advance(g, 16 * HOUR)
+    advance(g, 6 * HOUR)
     expect(() => sleepDraft(g.k, g.state)).not.toThrow()
   })
 
@@ -245,7 +245,7 @@ describe('睡一覺：時間、間隔、清空', () => {
     g.commit(sleepDraft(g.k, g.state))
     const opts = sleepOptions(g.k, g.state)
     expect(opts.length).toBeGreaterThan(0)
-    expect(opts.every((o) => typeof o.block === 'string' && o.block.includes('16 小時'))).toBe(true)
+    expect(opts.every((o) => typeof o.block === 'string' && o.block.includes('6 小時'))).toBe(true)
     expect(() => breathDraft(g.k, g.state)).not.toThrow()
   })
 })
@@ -486,7 +486,7 @@ describe('sleepOptions 與站在設施上能做的事', () => {
     stand(g, 'b_hive', 'F1')
     g.commit(sleepDraft(g.k, g.state))
     const uses = g.gridView()!.here.uses.filter((u) => u.id !== 'home.enter') // M6-people 丑 7：多一項「回家」
-    expect(uses[0]).toMatchObject({ id: 'rest.sleep', block: expect.stringContaining('16 小時') })
+    expect(uses[0]).toMatchObject({ id: 'rest.sleep', block: expect.stringContaining('6 小時') })
     expect(uses[1]).toEqual({ id: 'rest.breath', name: '喘口氣', block: null })
   })
 

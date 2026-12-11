@@ -33,6 +33,9 @@ DOCS = [  # 順序：LURE → ADULT → CITY（import-plan 第 8 節）
     ('ADULT', 'docs/content/ADULT_EVENTS.md'),
     ('CITY', 'docs/content/EVENTS_CITY.md'),
 ]
+COMMISSION_REPEAT_DAYS = 3
+
+
 def legacy_ids() -> set:
     """IMP-19 已轉的委託副本內四件（commission_events.py；dict/commission_events.json 的 events[].id）。BN11：events.py 不再轉同 id，保留 IMP-19 的版本。"""
     d = json.load(open(os.path.join(HERE, 'dict', 'commission_events.json'), encoding='utf-8'))
@@ -709,6 +712,11 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
     e['triggers'] = trig
     if w.where:
         e['where'] = w.where
+    # 0ff：設計書沒有寫「從哪一邊進來」的地方，照 dict/events.json 的 where_extra 補 where 的鍵（觸發點帶的 from 是上一塊街區；world 的 arrive 發）
+    extra = d.get('where_extra', {}).get(eid)
+    if extra:
+        e['where'] = {**e.get('where', {}), **extra}
+        w.derived.append(f'where 補 {json.dumps(extra, ensure_ascii=False)}（0ff；dict/events.json 的 where_extra：閘門只查從外面進冠冕區的人）')
     if w.when:
         e['when'] = w.when
     if w.requires:
@@ -731,6 +739,9 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         e['category'] = tp['category']
     if 'repeat_days' in tp:
         e['repeat_days'] = tp['repeat_days']
+    elif tp.get('no_repeat') and e.get('scope') == 'commission':
+        # 0ih：「同一件委託不重複」只擋同一件委託裡再抽到；兩件委託連著抽到同一件事件（cm_target_moved）要靠冷卻（使用者 2026-12-11 同意；天數同 cm_net_trace 的三天）
+        e['repeat_days'] = COMMISSION_REPEAT_DAYS
     e['text'] = _open_text(f['開場'].body.strip())   # IMP-42：「同 `<id>`」照被指的那件的開場
     opts_item = f['選項']
     its = opts_item.children

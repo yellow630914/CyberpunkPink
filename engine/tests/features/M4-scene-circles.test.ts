@@ -1224,7 +1224,7 @@ describe('第 17 項：開場摘要、略過、座位為鍵的畫面資料、指
     const asked = startProblems(g.k, g.state, s).summary!
     begin(g, s)
     const sum = sceneGateSummary(g.k, g.state)!
-    expect(sum).toEqual(asked)
+    expect(sum).toEqual({ ...asked, goal_source: '這一場的開場設定' })
     expect(sum.kind).toBe('group')
     expect(sum.with.map((x) => x.id)).toEqual(['npc_ann', 'npc_bo'])
     expect(sum.circles!.flat().map((x) => x.id)).toEqual(['npc_cy'])

@@ -135,7 +135,7 @@ describe('不變式 2776：店裡的畫面', () => {
     const { e } = await setup()
     expect(placeTitle(e.world.view())).toEqual({ title: '甲街', hours: null })
     enterShop(e)
-    expect(placeTitle(e.world.view())).toEqual({ title: '甲街・雜貨店', hours: '上午～下午' })
+    expect(placeTitle(e.world.view())).toEqual({ title: '甲街・雜貨店', hours: '上午～下午（07:00～19:00）' })
   })
 
   it('店裡的門口 E 畫成「回到街上」（不拿街區西口的座標比：店裡的門也在 (0,2)，不可以寫成「往…」）', async () => {
@@ -184,8 +184,8 @@ describe('不變式 2776：街上的門', () => {
     const grid = seeAll(e.world.grid()!, STREET.sheets[0]!.layout)
     const v = e.world.view()
     expect(cellInfo(12, 1, grid, v)).toEqual({ kind: 'door', title: '雜貨店' })
-    expect(cellInfo(6, 1, grid, v)).toEqual({ kind: 'door', title: '酒吧（現在沒有開。營業時間：黃金時段～深夜。）', dim: true })
-    expect(cellInfo(1, 1, grid, v)).toMatchObject({ kind: 'fac', title: '診所（現在沒有開。營業時間：下午。）' })
+    expect(cellInfo(6, 1, grid, v)).toEqual({ kind: 'door', title: '酒吧（現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。）', dim: true })
+    expect(cellInfo(1, 1, grid, v)).toMatchObject({ kind: 'fac', title: '診所（現在沒有開。營業時間：下午（15:00～19:00）。）' })
   })
 
   it('GridMap 把 dim 畫成一個 class（灰掉），樣式表有 .dim', async () => {
@@ -212,7 +212,7 @@ describe('不變式 2776：街上的門', () => {
     expect(e.world.walk([6, 1]).ok).toBe(true)
     expect(e.world.view().room).toBeNull()
     expect(e.world.grid()!.at).toEqual([6, 1])
-    const reason = '現在沒有開。營業時間：黃金時段～深夜。'
+    const reason = '現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。'
     expect(hereItems(e.world.grid())).toEqual([{ id: 'world.enter', name: '進去：酒吧', reason }])
     const r = await e.world.enter()
     expect(r.status).toBe('refused')
@@ -242,9 +242,9 @@ describe('不變式 2777：顧店的人', () => {
     expect(e.people.counter()).toBeNull()
     enterShop(e)
     const far = { host: { id: 'npcs:clerk:b_a:F3:host', name: '店員', kind: 'staff' }, near: false, reason: '要站到店員旁邊才行。' }
-    expect(e.people.counter()).toEqual(far)
+    expect(e.people.counter()).toEqual({ ...far, reason: expect.stringMatching(/要站到店員旁邊才行。$/) })  // 0hk：原因句前面多寫人在哪、離幾格
     const o = oracle(e)
-    expect(counterOf(o.k, o.state)).toEqual(far)
+    expect(counterOf(o.k, o.state)).toEqual(e.people.counter())
     expect(e.world.walk([4, 2]).ok).toBe(true)
     expect(e.people.counter()).toEqual({ ...far, near: true, reason: null })
   })

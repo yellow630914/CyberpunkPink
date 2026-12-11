@@ -7,34 +7,28 @@ import AiWaitBar from './components/AiWaitBar.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
-import { useUi, DIALOG_TITLES, type DialogName } from './stores/ui'
+import { useUi } from './stores/ui'
 import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
 import { useAudio } from './stores/audio'
-import { keyAction, isTyping } from './lib/keys'
+import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, keyAction, isTyping } from './lib/keys'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
+import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
 const g = useGame()
 const eng = useEngine()
+useSaves() // 建立一次：之後每走一步自動寫「最近一局」，離開頁面前也寫（0f7）
 const audio = useAudio() // 聲音的播放層（建立一次；M7-audio-player）
 const settings = useSettings()
 const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁
 watch(() => route.path, () => ui.closeAll())
-// 直接連到對話框：#/?dialog=shop&shopId=alian（測試與截圖用，也方便引擎開發時直接打開某個對話框）
-watch(() => route.query.dialog, d => {
-  if (typeof d === 'string' && d in DIALOG_TITLES) {
-    const { dialog: _omit, ...rest } = route.query
-    void _omit
-    ui.openRoot(d as DialogName, rest as Record<string, unknown>)
-  }
-}, { immediate: true })
 settings.apply()
 
 // ---- 每週帳單（M2-ui-life）：引擎出了 bill.settle（跨過週一）就把帳單打開，bill.notice（週日晚上的提醒）顯示成通知 ----
@@ -58,7 +52,10 @@ watch(() => (eng.hasCharacter ? eng.pending.list() : []), (list) => {
     pendingOpened.add(p.id)
     const t = pendingTarget(p, job => eng.fixer.job(job)?.fixer ?? null)
     if (!t) continue
-    if (t.route) { if (route.path !== t.route) void pendingRouter.push({ path: t.route, query: { from: route.fullPath } }) }
+    // 戰敗的待處理在 /combat：人已經在戰鬥頁（現實 /combat 或內海 /netcombat，換戰場時 replace 過去）就不再推，
+    // 不然把整個網址（/netcombat?from=…）當 from 又套一層，內海重來打贏後離開時回到沒有戰鬥的空白頁（0hi）
+    const onBattlePage = route.path === '/combat' || route.path === '/netcombat'
+    if (t.route) { if (route.path !== t.route && !(t.route === '/combat' && onBattlePage)) void pendingRouter.push({ path: t.route, query: { from: route.fullPath } }) }
     else if (t.dialog) ui.open(t.dialog, t.props ?? {})
   }
 }, { immediate: true })
@@ -66,8 +63,9 @@ watch(() => (eng.hasCharacter ? eng.pending.list() : []), (list) => {
 // ---- 引擎開了戰鬥（事件選項的 fight、戰敗劫囚、副本走到敵人那一格……）或有等著選的戰敗：全域換到戰鬥畫面（M2-ui-world 的 S1） ----
 const BATTLE_ELSEWHERE = new Set(['/combat', '/netcombat', '/opinion', '/scene', '/title', '/newgame', '/editor', '/workshop'])
 const battleRouter = useRouter()
-watch(() => eng.inBattle || !!eng.pendingDefeat, (on) => {
-  if (on && !BATTLE_ELSEWHERE.has(route.path)) void battleRouter.push({ path: '/combat', query: { from: route.fullPath } })
+// 也看網址：從標題「繼續」讀到打到一半的局（0fv），讀檔時人還在標題、之後才換到主畫面，戰鬥的開關沒變，單看開關不會換頁
+watch(() => [eng.inBattle || !!eng.pendingDefeat, route.path] as const, ([on, path]) => {
+  if (on && !BATTLE_ELSEWHERE.has(path)) void battleRouter.push({ path: '/combat', query: { from: route.fullPath } })
 }, { immediate: true })
 // 現實戰鬥與內海戰鬥是兩個網址、同一組元件：看引擎開的戰場在哪一層（battle.mode 對到的戰場 layer），不看網址參數；打到一半（讀檔、事件接戰鬥）也照這個換
 const BATTLE_PAGES = { net: '/netcombat', meat: '/combat' } as const
@@ -104,6 +102,16 @@ watch(() => eng.opinion.view().active, (on) => {
   if (on && !BATTLE_ELSEWHERE.has(route.path)) void opinionRouter.push({ path: '/opinion', query: { from: route.fullPath } })
 }, { immediate: true })
 
+// ---- 委託副本的開始與結束（0ew-5）：現實面的副本在主畫面玩（副本模式）；從召集頁出發就換到 /；做完或失敗換到結算分頁，撤退留在主畫面 ----
+// 換頁的判斷在 lib/runMode（routeOnRunStart、routeOnRunEnd）；這裡只監看委託 id 的變化。
+const runRouter = useRouter()
+watch(() => eng.commission.view()?.id ?? null, (id, was) => {
+  const start = routeOnRunStart(was, id, route.fullPath)
+  if (start) { void runRouter.push(start); return }
+  const end = routeOnRunEnd(was, id, lastCommissionAction(eng.state.reports), was ? eng.fixer.settledJob(was)?.id ?? null : null)
+  if (end) void runRouter.push(end)
+})
+
 // ---- 簾後館落幕之後（M4-ui-curtain）：引擎有等著處理的一筆（補演的確認、三條路）就把簾後館的對話框打開；戰鬥、場景、標題那幾頁自己管（回到主畫面時再開） ----
 watch(() => [eng.curtain.fall()?.step ?? null, route.path] as const, ([step, path]) => {
   if (step && !BATTLE_ELSEWHERE.has(path) && !eng.inBattle && !eng.scene.active() && ui.top?.name !== 'curtain') ui.openRoot('curtain')
@@ -129,7 +137,7 @@ function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
     typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
-    inGame: IN_GAME.has(route.path), onMain: route.path === '/',
+    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: COMBAT_ROUTES.has(route.path),
   })
   if (!a) return
   e.preventDefault()
@@ -143,9 +151,11 @@ function onKey(e: KeyboardEvent) {
     case 'move': ui.mover?.step({ x: a.dx, y: a.dy }); break
     case 'interact': ui.mover?.interact(); break
     case 'city': ui.openRoot('city'); break
-    case 'home': ui.homeOpen = true; if (route.path !== '/') router.push('/'); break
+    case 'wait': void eng.commission.wait().then((r) => { if (r.status !== 'applied') ui.toast(r.reason ?? '現在不能等。', 'warn') }); break
+    case 'home': ui.homeOpen = true; ui.homeKick++; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': ui.toast(useSaves().quickSave()); break
+    case 'quicksave_blocked': ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); break // 戰鬥中：攔下 F5（不然變成瀏覽器重新整理）、不存檔（0ig）
     case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回了快速存檔。', err ? 'warn' : 'info'); break }
   }
 }

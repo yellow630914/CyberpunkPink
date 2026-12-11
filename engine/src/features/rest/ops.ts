@@ -3,9 +3,9 @@
 // 規格：DOWNTIME 第 2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md。
 
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes } from '../../core'
+import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, fromMinutes, guardHooks, isRecord, restDone, sleepChanges, sleepGate, toMinutes, entryWho } from '../../core'
 import type { Pool, RestState } from './model'
-import { BLOCK_KIND, EXT, POOL_NAME, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
+import { BLOCK_KIND, EXT, POOL_NAME, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, sleepHours, spanText, wakeText } from './model'
 
 const writeRest = (r: RestState): Change => ({ op: 'ext', key: EXT, value: clone(r) as unknown as Record<string, unknown> })
 
@@ -57,7 +57,8 @@ function clearedText(changes: readonly Change[]): string {
 const hpChange = (id: string, delta: number): Change[] => (delta > 0 ? [{ op: 'actor.track', id, track: 'hp', delta }] : [])
 /** 休息回的生命值乘上 rest_heal_pct（好得快；無條件捨去；沒有這個數值就是原本的）。 */
 const healMult = (k: Kernel, state: GameState, id: string, hp: number): number => (hp > 0 && k.stats.hasStat(REST_HEAL_PCT) ? Math.max(0, Math.floor((hp * (100 + k.stats.stat(state, id, REST_HEAL_PCT))) / 100)) : hp)
-const nameOf = (state: GameState, id: string): string => state.actors[id]?.name ?? id
+/** 句子裡的人：主角寫「你」，別人寫名字（0ez；核心的 entryWho，和 quest、gear 同一個寫法）。 */
+const nameOf = (state: GameState, id: string): string => entryWho(state, id)
 
 /**
  * 回了生命值的那一句：寫成描寫，不帶數字（M2 修正批 13）。這些句子是「定案的結果」，AI 寫正文時照它們寫；
@@ -139,6 +140,26 @@ export interface SleepOpts {
   spot?: SleepSpotId
   /** 花的錢從哪裡付；不寫先帳戶、不夠再現金 */
   pay?: Pool
+  /**
+   * 睡幾小時（0ht，使用者 2026-12-11）：要是 sleepLengths 列的其中一個（預設 4、6、8）；不寫是預設的 8 小時（規則的 sleep_minutes）。
+   * 回復率按時數比例（睡 4 小時回 8 小時的一半）；感載與餘韻照舊全退。
+   */
+  hours?: number
+}
+
+export interface SleepLength {
+  hours: number
+  minutes: number
+  /** 預設選的（規則的 sleep_minutes） */
+  default: boolean
+  /** 回復量是睡滿（預設時數）的幾成（0～1） */
+  ratio: number
+}
+
+/** 睡一覺可以選的時數（由短到長；畫面的下拉用）。 */
+export function sleepLengths(k: Kernel): SleepLength[] {
+  const rules = restRules(k)
+  return sleepHours(rules).map((hours) => ({ hours, minutes: Math.round(hours * 60), default: Math.round(hours * 60) === rules.sleep_minutes, ratio: Math.min(1, (hours * 60) / rules.sleep_minutes) }))
 }
 
 /** 睡一覺本身現在能不能做（和睡在哪無關）：活動擋住、共用的睡覺關卡（核心的 sleepGate；這個功能回答「距上次太近」，見 sleepGapBlock）。 */
@@ -245,7 +266,7 @@ function sleepBonusOf(k: Kernel, state: GameState, who: string, spot: string): n
 }
 
 /**
- * 睡一覺（480 分鐘）：距上次至少 16 小時，不到給原因；感載、餘韻歸零；生命回「上限 × 睡處的回復率」；
+ * 睡一覺（預設 480 分鐘，可選 4、6、8 小時）：上次睡醒要過 6 小時，不到給原因；感載、餘韻歸零；生命回「上限 × 睡處的回復率」；
  * 生命低於一半而且身上沒有 treated、睡的地方也不是醫療床（設施的 sleep.treated）的人最多回到一半；發 rest.done（sleep）；帶觸發點 rest，露宿另帶 sleep_out，在自己的住處另帶 home。
  */
 export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): ReportDraft {
@@ -256,6 +277,8 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   if (spot.block) throw new ActionBlocked(spot.block)
 
   const rules = restRules(k)
+  const length = opts.hours === undefined ? sleepLengths(k).find((l) => l.default) : sleepLengths(k).find((l) => l.hours === opts.hours)
+  if (!length) throw new ActionBlocked(`睡覺只能選 ${sleepLengths(k).map((l) => l.hours).join('、')} 小時。`)
   const pool = spot.cost > 0 ? payFor(state.money, spot.cost, opts.pay) : null
   if (spot.cost > 0 && pool === null) throw new ActionBlocked(`${POOL_NAME[opts.pay ?? 'cred']}不夠付一晚的 ${formatAmount(spot.cost)}。`)
 
@@ -264,7 +287,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   if (pool && spot.cost > 0) changes.push({ op: pool, delta: -spot.cost })
   // 不在自己的住處睡：感載只退 (100 + rest_load_away_pct)%（認床；沒有這個數值就全退）
   const awayPct = spot.id !== 'home' && k.stats.hasStat(REST_LOAD_AWAY_PCT) ? (who: string) => 100 + k.stats.stat(state, who, REST_LOAD_AWAY_PCT) : undefined
-  changes.push({ op: 'time', minutes: rules.sleep_minutes }, ...clearChanges(state, ids, awayPct))
+  changes.push({ op: 'time', minutes: length.minutes }, ...clearChanges(state, ids, awayPct))
 
   const lines: string[] = []
   const gained: Array<{ id: string; hp: number; capped: boolean }> = []
@@ -273,7 +296,8 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     const max = maxHpOf(k, state, who)
     // 睡一覺的回復率再加 sleep_recover_pct 個百分點（藥的被動效果；基礎 0）與掛點 rest.sleep_bonus 的回答（住處的舒適度：只在睡在那一處時才答）
     // 回復率可以是負的（藥的副作用）：加總之後夾在 −50%～100%（使用者 2026-12-03）；負的不會讓人睡一覺還掉血，只是這一覺一點都沒回
-    const rate = Math.min(1, Math.max(-0.5, spot.rate + (k.stats.stat(state, who, SLEEP_RECOVER_PCT) + sleepBonusOf(k, state, who, spot.id)) / 100))
+    // 睡得比預設短，整個回復率按時數比例（0ht：睡 4 小時只回睡滿 8 小時的一半）
+    const rate = Math.min(1, Math.max(-0.5, spot.rate + (k.stats.stat(state, who, SLEEP_RECOVER_PCT) + sleepBonusOf(k, state, who, spot.id)) / 100)) * length.ratio
     let target = Math.min(max, a.hp + healMult(k, state, who, Math.floor(Math.round(max * rate * 1e6) / 1e6)))
     let capped = false
     // 重傷限制：低於一半、傷口沒處理過，最多回到一半（睡在醫療床上算處理過：診所的病床，DOWNTIME 2.3 節）
@@ -291,7 +315,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
 
   // 共用的睡一覺（核心的 sleepChanges）：這一週睡了幾次的計數器 sleeps:<週> +1（features/sink 每週一讀上一週的，DOWNTIME 3.3 節）、發 rest.done（sleep）；
   // 上次睡醒的時間與喘口氣次數由這個功能自己在 rest.done（sleep）記（sleptChanges），營地睡也一樣
-  changes.push(...sleepChanges(k, state, { spot: spot.id, minutes: rules.sleep_minutes }))
+  changes.push(...sleepChanges(k, state, { spot: spot.id, minutes: length.minutes }))
   // 睡在診所的病床：每個人另外掛上「傷口處理過」，讓 medical 的狀況一致（有人註冊效果 treated 才發；沒裝就只看這裡的 spot.treated）
   if (spot.treated && k.effects.has('treated')) {
     for (const who of ids) {
@@ -301,7 +325,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   }
 
   const cleared = clearedText(changes)
-  lines.push(`你在${spot.name}睡了一覺（${spanText(rules.sleep_minutes)}）${cleared ? `，${cleared}` : ''}。${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
+  // 醒來的時段（0ht；中午睡也寫「醒來天亮了」）：寫進定案的結果，AI 關著時的固定句也一樣
+  const wake = wakeText(fromMinutes(toMinutes(state.time) + length.minutes), k.timeRules)
+  lines.push(`你在${spot.name}睡了一覺（${spanText(length.minutes)}）${cleared ? `，${cleared}` : ''}。${wake}${pool && spot.cost > 0 ? `付了 ${formatAmount(spot.cost)}（${POOL_NAME[pool]}）。` : ''}`)
   for (const g of gained) lines.push(healLine(nameOf(state, g.id), g.hp, 'sleep', g.capped))
   const beats: TimelineBeat[] = lines.map((text, i) => ({
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: i === 0 ? 'rest.sleep' : 'rest.heal',

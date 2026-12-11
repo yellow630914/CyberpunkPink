@@ -11,7 +11,8 @@ import type { Change, ContentPack, Feature, GameState, Report } from '../../src'
 import { ActionBlocked, ContentError, endActivity, meterOf, toMinutes } from '../../src'
 import { defeatFeature } from '../../src/features/defeat'
 import { enemiesFeature } from '../../src/features/enemies'
-import { exploreFeature } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature } from '../../src/features/explore'
+import type { GridKernel } from '../../src/core'
 import {
   COMMISSION_ALLOW, breathe, checkGoal, chooseBranch, chooseFace, commissionFeature, commissionProblems, commissionView, encounterAfter, enterDraft, finish, milestone, playScene, readRun, replay, retreat, squadOf,
 } from '../../src/features/commission'
@@ -196,7 +197,7 @@ const face = (g: G, f: 'meat' | 'net' | 'opinion' = 'meat') => g.commit(chooseFa
 const pick = (g: G, id: string) => g.commit(chooseBranch(g.k, g.state, id))
 const instance = (g: G, id = runOf(g).map!) => g.state.maps.instances[id]!
 const extOf = (g: G) => (instance(g).ext ?? {}) as Rec
-const guardFoes = (g: G) => ((extOf(g).guards as Rec).G1 as { foes: Rec[]; faction: string }).foes
+const guardFoes = (g: G) => ((extOf(g).guards as Rec).main as { foes: Rec[]; faction: string }).foes
 const alertOf = (g: G, id = runOf(g).map!) => meterOf(g.k, g.state, 'alert', id)
 /** 測試自己動手改狀態（在副本裡也放行：副本自己的報告前綴）。 */
 const commit = (g: G, changes: Change[]) => g.commit({ kind: 'system', action: 'commission.test', location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試' } })
@@ -205,11 +206,21 @@ const stand = (g: G, x: number, y: number) => commit(g, [{ op: 'map.at', to: { m
 const minutes = (g: G) => toMinutes(g.state.time)
 
 /** 走到保全那一格附近開打（從正門 E3），打贏、結算。 */
+/** 遭遇卡待選時選「開戰」（0ew-2、0ew-3：被看到或走到守衛旁邊只跳卡，選了才開打）；沒有待選的卡什麼都不做。 */
+const engage = (g: G): Report[] => (contactView(g.k as unknown as GridKernel, g.state) ? g.commit(contactAct(g.k as unknown as GridKernel, g.state, 'engage')) : [])
 async function fightHere(g: G, from: 'front' | 'window' = 'front'): Promise<Report[]> {
   if (from === 'front') expect(g.gridMove([6, 3]).status).toBe('applied')
+  engage(g)
   expect(g.battle).not.toBeNull()
   expect(playOut(g).outcome).toBe('win')
-  return (await g.finishBattle()).reports
+  const done = (await g.finishBattle()).reports
+  return [...done, ...toStar(g)]
+}
+/** 打完之後走到 ★（0ew-3：打倒他們還要走到那裡才算做完這一段；已經做完或沒有 ★ 就什麼都不做）。 */
+function toStar(g: G): Report[] {
+  const goal = readRun(g.state)?.step === 'play' ? commissionView(g.k, g.state)?.goal : undefined
+  if (!goal?.at || goal.done) return []
+  return g.gridMove(goal.at.at).reports
 }
 /** 一個階段從頭打完：選面、選分支、打贏遭遇。 */
 async function playFight(g: G, branchId = 'assault'): Promise<Report[]> {
@@ -338,6 +349,10 @@ describe('每個階段：選面 → 選分支 → 玩這一段 → 里程碑', (
     expect(reports.map((r) => r.action)).toEqual(['grid.move', 'commission.milestone', 'commission.finish'])
     expect(minutes(game)).toBe(t0 + 360)
     expect(reports[1]!.time.end).toEqual(game.state.time)
+    // 0ih：里程碑那一拍帶委託的名字（錄影的階段標題才不會露 cm_xxx__2__2 這種代號）
+    const ms = reports[1]!.timeline.find((b) => b.tag === 'commission.milestone')!.data as { name?: unknown }
+    expect(typeof ms.name).toBe('string')
+    expect((ms.name as string).length).toBeGreaterThan(0)
     // 做完：狀態與入口、階段的快照都清掉；放行回到平常
     expect(readRun(game.state)).toBeNull()
     expect(game.state.snapshots).toEqual([])
@@ -592,10 +607,17 @@ describe('分支', () => {
     expect(game.battle).toBeNull()
     expect(alertOf(game)).toBe(7)
     expect(view(game).goal).toMatchObject({ kind: 'fight', done: false })
-    const r = game.gridMove('south') // 走到 G1 那一格
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'commission.milestone'])
+    // 走到守衛旁邊跳遭遇卡（潛行：先動手／繞過去）：選「繞過去」（不必擲），地圖才走得動
+    expect(contactView(game.k as unknown as GridKernel, game.state)).toMatchObject({ how: 'ask' })
+    game.commit(contactAct(game.k as unknown as GridKernel, game.state, 'pass'))
+    // ★ 是遭遇點 !1 (6,2)。這張示意圖的辦公室只有 G1 那一格通得過去，守衛站著擋路（0ew-2 的走格規則：守衛站的格子走不進去），
+    // 所以直接把人放到 ★（stand 提交一份副本自己的報告，report.after 照常問目標），照樣自動有里程碑
+    const star = view(game).goal!.at!.at
+    expect(star).toEqual([6, 2])
+    const r = stand(game, star[0], star[1])
+    expect(r.map((x) => x.action)).toEqual(['commission.test', 'commission.milestone'])
     expect(runOf(game)).toMatchObject({ stage: 2, step: 'face', links: [{ id: 'badge' }] })
-    expect(runOf(game).alert).toBe(9) // 5（被看到）＋ 開放座位的監視器每走一格 +2（兩格）
+    expect(runOf(game).alert).toBe(7) // 5（被看到）＋ 開放座位的監視器走一格 +2（直接放到 ★ 不經過別的監視格）
   })
 })
 
@@ -613,8 +635,8 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
       grade: 3, dc_base: 16, origin: { by: 'commission', commission: 'cm_t1', stage: 1, face: 'meat', defeat_event: 'df_custom', employer: 'nora', links: [] },
     })
     expect(extOf(game).reinforce).toEqual([
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r1' },
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r2' },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r1', stable: true },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r2', stable: true },
     ])
     expect(runOf(game)).toMatchObject({ step: 'play', branch: 'assault', map: inst.id, start_alert: 0 })
   })
@@ -625,13 +647,14 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
     face(game)
     pick(game, 'assault')
     expect(guardFoes(game)).toEqual([
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/1' },
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/2' },
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'elite', seed: 'cm_t1/1/3' },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/1', stable: true },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/2', stable: true },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'elite', seed: 'cm_t1/1/3', stable: true },
     ])
-    expect(((extOf(game).guards as Rec).G1 as Rec).faction).toBe('hizakura')
-    expect(Object.keys(extOf(game).guards as Rec)).toEqual(['G1'])
+    expect(((extOf(game).guards as Rec).main as Rec).faction).toBe('hizakura')
+    expect(Object.keys(extOf(game).guards as Rec)).toEqual(['main'])
     game.gridMove([6, 3])
+    engage(game)
     const foes = Object.values(game.battle!.units).filter((u) => u.side === 'foe')
     expect(foes.map((u) => [u.enemy, u.rank, u.grade])).toEqual([['en_cm_hz_mook', 'minion', 3], ['en_cm_hz_mook', 'minion', 3], ['en_cm_hz_elite', 'elite', 3]])
     // 開戰的 origin：委託、階段、面、自訂的戰敗事件、委託人
@@ -650,6 +673,7 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     const foes = Object.values(game.battle!.units).filter((u) => u.side === 'foe')
     expect(foes.map((u) => u.enemy)).toEqual(['en_cm_nr_mook', 'en_cm_nr_mook', 'en_cm_nr_mook'])
   })
@@ -679,7 +703,7 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
       enter(g, { scouted: { guards } })
       face(g)
       pick(g, 'assault')
-      const r = g.gridMove([6, 3]).reports.find((x) => x.action === 'battle.start')!
+      const r = [...g.gridMove([6, 3]).reports, ...engage(g)].find((x) => x.action === 'battle.start')!
       return r.timeline.filter((b) => (b.data as { edge?: string } | undefined)?.edge).length
     }
     expect(edges([])).toBe(3)
@@ -692,11 +716,16 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
     await playFight(game)
     face(game)
     const reports = pick(game, 'badge_door') // 入口 E1：一進來就在 G1 的視線裡
-    expect(reports.map((r) => r.action)).toEqual(['commission.branch', 'grid.arrive', 'battle.start'])
+    // 0ew-2：被看到只跳遭遇卡（contact），選「開戰」才開打
+    expect(reports.map((r) => r.action)).toEqual(['commission.branch', 'grid.arrive'])
+    expect(reports[1]!.outcome.result).toBe('contact')
+    expect(game.battle).toBeNull()
+    expect(contactView(game.k as unknown as GridKernel, game.state)).toMatchObject({ how: 'seen' })
+    expect(engage(game).map((r) => r.action)).toContain('battle.start')
     expect(game.battle!.origin.ext).toMatchObject({ commission: 'cm_t1', stage: 2, pre: { spotted: true } })
     expect(playOut(game).outcome).toBe('win')
-    const done = (await game.finishBattle()).reports
-    expect(done.map((r) => r.action)).toEqual(['battle.end', 'commission.milestone'])
+    const done = [...(await game.finishBattle()).reports, ...toStar(game)]
+    expect(done.map((r) => r.action)).toEqual(['battle.end', 'grid.move', 'commission.milestone'])
     expect(runOf(game).stage).toBe(3)
   })
 
@@ -715,8 +744,8 @@ describe('連動', () => {
     const { game } = setup()
     enter(game)
     const reports = await playFight(game)
-    expect(reports.map((r) => r.action)).toEqual(['battle.end', 'commission.milestone'])
-    expect(reports[1]!.narration!.results).toEqual(['拿到連動「員工證」。'])
+    expect(reports.map((r) => r.action)).toEqual(['battle.end', 'grid.move', 'commission.milestone'])
+    expect(reports[2]!.narration!.results).toEqual(['拿到連動「員工證」。'])
     expect(runOf(game).links).toEqual([{ id: 'badge', from: 1, face: 'meat' }])
     face(game)
     pick(game, 'assault')
@@ -724,6 +753,7 @@ describe('連動', () => {
     expect(extOf(game).origin).toMatchObject({ stage: 2, links: ['badge'] })
     // 開戰的 origin.ext 帶著這件委託拿到的連動 id（橋權：features/mech 讀它；M6-mech-counter）
     game.gridMove([6, 3])
+    engage(game)
     expect(game.battle!.origin.ext).toMatchObject({ commission: 'cm_t1', stage: 2, links: ['badge'] })
     expect(view(game).links[0]).toMatchObject({ id: 'badge', name: '員工證', type: 'skip', from: 1, stage: 2, used: true })
   })
@@ -754,8 +784,13 @@ describe('連動', () => {
     commit(game, [{ op: 'ext', key: 'commission', value: { ...runOf(game), stage: 2, links: [{ id: 'badge', from: 1, face: 'meat' }] } }])
     face(game)
     const reports = pick(game, 'assault')
-    expect(game.state.maps.at).toMatchObject({ x: 5, y: 2 })
-    expect(reports.map((r) => r.action)).toEqual(['commission.branch', 'grid.arrive', 'battle.start'])
+    // 0ew-3：隊伍站在守衛旁邊（不是守衛那一格），跳遭遇卡（direct：我方先手），選「開戰」才開打
+    expect(game.state.maps.at).not.toMatchObject({ x: 5, y: 2 })
+    expect(Math.abs(game.state.maps.at!.x - 5) + Math.abs(game.state.maps.at!.y - 2)).toBe(1)
+    expect(reports.map((r) => r.action)).toEqual(['commission.branch', 'grid.arrive'])
+    expect(extOf(game)).toMatchObject({ direct: true })
+    expect(contactView(game.k as unknown as GridKernel, game.state)).toMatchObject({ first: 'ally' })
+    expect(engage(game).map((r) => r.action)).toContain('battle.start')
   })
 
   it('alert_start 加減這一段開始的警戒；alert_frozen：做完時警戒回到這一段開始的樣子', async () => {
@@ -907,6 +942,23 @@ describe('一段的目標（goal）', () => {
     expect(() => checkGoal(d.k, d.state)).toThrow(/不是動手的檢定/)
   })
 
+  it('check：警戒滿格（100）時最後一段的檢定難一級（DC +2），摘要說明（0hf-0hk，不變式 3087）', () => {
+    const def = JSON.parse(JSON.stringify(DEF)) as typeof DEF
+    def.grade = 3
+    ;(def.stages[2]!.faces.meat as Rec).goal = { kind: 'check', at: 'T3', basic: 'mechanics' }
+    const content = [{ ...PACK, content: { ...PACK.content, commission: [] } }]
+    const g = setup({ content }).game
+    enter(g, {}, def)
+    commit(g, [{ op: 'ext', key: 'commission', value: { ...runOf(g), stage: 3 } }])
+    face(g)
+    pick(g, 'assault')
+    g.gridMove([1, 5])
+    const dcOf = (): number => checkGoal(g.k, g.state).timeline.find((b) => b.roll)!.roll!.dc as number
+    expect(dcOf()).toBe(16)
+    commit(g, [{ op: 'meter', kind: 'alert', key: runOf(g).map!, set: 100 }])
+    expect(dcOf()).toBe(18)
+  })
+
   it('scene：沒有人登記 scene 就做不了（有原因）；登記了開那場場景，做完看 goal_done 才算', () => {
     const def = JSON.parse(JSON.stringify(DEF)) as typeof DEF
     ;(def.stages[2]!.faces.meat as Rec).goal = { kind: 'scene', with: 'npc_host', goal: 'info' }
@@ -923,6 +975,10 @@ describe('一段的目標（goal）', () => {
     commit(game, [{ op: 'ext', key: 'commission', value: { ...runOf(game), stage: 3 } }])
     face(game)
     pick(game, 'assault')
+    // 0ew-3：場景要站在 ★（沒寫 at 是這張圖第一個 T）才開得了；沒站過去有原因
+    expect(() => playScene(game.k, game.state)).toThrow(/要先走到/)
+    const star = view(game).goal!.at!.at
+    stand(game, star[0], star[1])
     const opened = game.commit(playScene(game.k, game.state))
     expect(opened.map((r) => r.action)).toEqual(['commission.scene', 'fake_scene.open'])
     expect((game.state.ext.fake_scene as { setup: Rec }).setup).toEqual({ with: ['npc_host'], nature: 'work', goal: 'info' })
@@ -991,6 +1047,7 @@ describe('喘口氣', () => {
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     expect(game.battle).not.toBeNull()
     expect(() => breathe(game.k, game.state)).toThrow('戰鬥中不能喘口氣。')
     expect(view(game).breathe.can).toBe(false)
@@ -1041,6 +1098,7 @@ describe('撤退', () => {
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     expect(() => retreat(game.k, game.state)).toThrow('戰鬥中不能撤退，先把這一場打完。')
     expect(view(game).retreat).toMatchObject({ can: false })
     game.state.battle!.result = { outcome: 'lose', text: '輸了。' }
@@ -1070,6 +1128,7 @@ describe('戰敗：回到這個階段開始時（rewindToStage；ui-stage-legacy
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     game.state.battle!.result = { outcome: 'lose', text: '輸了。' }
     const r = await game.finishBattle()
     expect(r.reports.map((x) => x.action)).toEqual(['battle.end', 'defeat.pending'])
@@ -1109,6 +1168,7 @@ describe('戰敗：回到這個階段開始時（rewindToStage；ui-stage-legacy
     expect(runOf(game)).toMatchObject({ stage: 2, step: 'play' })
     expect(playOut(game).outcome).toBe('win')
     await game.finishBattle()
+    toStar(game)
     expect(runOf(game).stage).toBe(3)
   })
 
@@ -1119,6 +1179,7 @@ describe('戰敗：回到這個階段開始時（rewindToStage；ui-stage-legacy
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     game.state.battle!.result = { outcome: 'lose', text: '輸了。' }
     await game.finishBattle()
     expect(game.rewindToStage()).toBeNull()

@@ -75,14 +75,14 @@ describe('白箱 maze：報名的擋法（CYBERSPACE 8.2 節「報名」）', ()
     expect(enterBlocks(game.k, st, 'rookie').join('')).not.toContain('燒傷')
   })
 
-  it('公開組（own）：裝著超過 II 級的構裝寫「比賽版或 II 級以下」；沒有武器構裝的原因寫「館方的比賽版，或 II 級以下」', () => {
+  it('公開組（own）：裝著超過 II 級的構裝寫「比賽版或 II 級以下」；沒有武器構裝的原因寫「比賽版，或 II 級以下」', () => {
     const game = ready({ content: [rulePack({ brackets: { open: { kit: ['cs_tw_gun_rent'] } } })] as never })
     // 假世界的構裝都是 I 級：把一件改成 III 級的複本內容不方便，改看沒有武器構裝的那一句
     const st = clone(game.state)
     const deck = st.actors[st.pc!]!.ext.deck as { slots: string[] }
     deck.slots = deck.slots.filter((s) => s !== 'cs_tw_gun_rent' && s !== 'cs_tw_blade_rent')
     const why = enterBlocks(game.k, st, 'open').join('')
-    expect(why).toContain('公開組要有能用的武器構裝（館方的比賽版，或 II 級以下）')
+    expect(why).toContain('公開組要有能用的武器構裝（比賽版，或 II 級以下）')
   })
 
   it('沒有館方甲板的組別：隊上沒有人有甲板就擋「這一組要用自己的甲板」', () => {
@@ -187,12 +187,13 @@ describe('白箱 maze：評價、表、規則（CYBERSPACE 8.2 節「時間與�
 
   it('ruleProblems：每一個欄位寫壞各一句', () => {
     expect(ruleProblems({ brackets: {} })).toEqual(['brackets 要是 { 組別的 id: 一個組別 }'])
-    expect(ruleProblems({ brackets: { x: 3 } })).toEqual(['brackets.x 要是 { name, grades, own, max_grade, deck?, kit?, guard? }'])
+    expect(ruleProblems({ brackets: { x: 3 } })).toEqual(['brackets.x 要是 { name, grades, own, max_grade, deck?, kit?, lend?, guard? }'])
     expect(ruleProblems({ brackets: { x: { grades: [] } } })).toEqual(['brackets.x.name 要有名字', 'brackets.x.grades 要是一到五筆 { grade（1～5）, deposit, prize }（0 以上的整數）'])
     expect(ruleProblems({ brackets: { rookie: { own: 1, max_grade: 9, deck: 3, kit: [3], guard: ['god'] } } })).toEqual([
       'brackets.rookie.own 要是布林值', 'brackets.rookie.max_grade 要是 0～5 的整數', 'brackets.rookie.deck 要是甲板的 id', 'brackets.rookie.kit 要是構裝 id 的陣列',
       'brackets.rookie.guard 要是位階（minion、elite、boss）的陣列',
     ])
+    expect(ruleProblems({ brackets: { rookie: { name: 'n', grades: [{ grade: 1, deposit: 0, prize: 0 }], own: false, max_grade: 1, lend: 'yes' } } })).toEqual(['brackets.rookie.lend 要是布林值'])   // 0ct
     expect(ruleProblems({ layers: [{ name: 'a', standard: 0 }] })).toHaveLength(1)
     expect(ruleProblems({ rating: [{ rating: 'S', mult: 1, ratio: 1 }] })).toEqual(['rating 的最後一列不能寫 ratio 或 downs（它是墊底的，什麼都接）'])
     expect(ruleProblems({ rating: [{ rating: 'S', mult: 99 }] })).toHaveLength(1)

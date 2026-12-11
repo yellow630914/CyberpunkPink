@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Hint from '../components/Hint.vue'
+import Tabs from '../components/Tabs.vue'
+import LogView from '../components/LogView.vue'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import OpBoard from '../components/opinion/OpBoard.vue'
@@ -16,6 +18,7 @@ import OpEnd from '../components/opinion/OpEnd.vue'
 import SelfStart from '../components/opinion/SelfStart.vue'
 import { useEngine } from '../stores/engine'
 import type { ActOutcome } from '../stores/engine'
+import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { combatKey, isTyping } from '../lib/keys'
 import { CELL_NAME, activeOf, returnTo, slotName } from '../lib/opinionView'
@@ -29,6 +32,10 @@ import type { Cell, MoveView } from '@engine/src/features/opinion'
  */
 const e = useEngine()
 const ui = useUi()
+const g = useGame()
+/** 紀錄區的分頁（0ew-7）：預設停在輿論戰自己的「紀錄」；「日誌」是主畫面同一份日誌（副本三個面的事都在裡面） */
+const logTab = ref<'record' | 'journal'>('record')
+const logTabs = [{ id: 'record', label: '紀錄' }, { id: 'journal', label: '日誌' }]
 const route = useRoute()
 const router = useRouter()
 const q = (k: string): string => (typeof route.query[k] === 'string' ? (route.query[k] as string) : '')
@@ -274,7 +281,11 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
       <!-- 沒有戰役：自己發起 -->
       <SelfStart v-else :bring="q('bring') || q('scoop') || undefined" :scoop="!!q('scoop')" @started="started" />
 
-      <section v-if="v || end" class="panel cut pad logp"><p class="h">紀錄</p><OpLog :lines="logLines" /></section>
+      <section v-if="v || end" class="panel cut pad logp" :data-log-tab="logTab">
+        <Tabs v-model="logTab" :tabs="logTabs" class="logtabs" data-log-tabs />
+        <OpLog v-if="logTab === 'record'" :lines="logLines" />
+        <div v-else class="jlog" data-journal><LogView :entries="g.log" /></div>
+      </section>
     </div>
   </div>
 </template>
@@ -297,6 +308,8 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 .warn-box { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .hint { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); min-height: 1.5em; }
 .logp { max-height: 360px; overflow: auto; }
+.logtabs { margin-bottom: var(--space-3); }
+.jlog { min-width: 0; }
 @media (max-width: 1000px) { .main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .op-wrap { padding: var(--space-3) var(--space-5); gap: var(--space-3); }

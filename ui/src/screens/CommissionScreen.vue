@@ -8,17 +8,18 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TakePanel from '../components/commission/TakePanel.vue'
 import ScoutTab from '../components/commission/ScoutTab.vue'
 import CallTab from '../components/commission/CallTab.vue'
-import RunTab from '../components/commission/RunTab.vue'
 import { PAY_NAME } from '@engine/src/features/fixer'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { COMMISSION_TABS, latestSettle, tabRedirect } from '../lib/commissionFlow'
 import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, ratingPartRows, repChangeText, repGainText, scaleName } from '../lib/commissionView'
 import type { FaceId } from '../lib/commissionView'
 
 /**
- * 委託（全頁，UI.md 第 7 節）：一件委託的四拍放在同一頁，頂端一排箭頭分頁：接案 → 踩點 → 召集 → 副本。
+ * 委託（全頁，UI.md 第 7 節）：一件委託的四拍放在同一頁，頂端一排箭頭分頁：接案 → 踩點 → 召集 → 結算。
+ * 副本不在這一頁玩（0ew-6）：進副本就換到主畫面的副本模式；副本進行中這裡頂端有一條「回到副本」，接案、踩點、召集照引擎的白名單（按鈕的原因讀引擎）。
  * 全部接引擎（features/fixer、commission、roster、explore；stores/engine.ts 的 fixer 與 commission 只轉接）：這一頁只決定「現在在看哪一拍」，
- * 成功率、分帳、DC、原因都是引擎給的。全頁的理由：進副本之後城裡的事全部暫停，委託頁取代主畫面。
+ * 成功率、分帳、DC、原因都是引擎給的。舊連結 `?tab=run` 導回主畫面。
  */
 const e = useEngine()
 const ui = useUi()
@@ -39,30 +40,44 @@ const fixerId = computed(() => {
   return e.fixer.entry(asked) ? asked : job.value?.fixer ?? e.fixer.ids()[0] ?? ''
 })
 
-const first = (): string => (typeof route.query.tab === 'string' ? route.query.tab : view.value ? 'run' : job.value ? (job.value.scouts > 0 ? 'call' : 'scout') : 'take')
+const first = (): string => {
+  const asked = typeof route.query.tab === 'string' ? route.query.tab : ''
+  if (COMMISSION_TABS.some(t => t.id === asked)) return asked
+  if (typeof route.query.settled === 'string') return 'settle'
+  return job.value ? (job.value.scouts > 0 ? 'call' : 'scout') : 'take'
+}
 const tab = ref<string>(first())
-const tabs = computed(() => [
-  { id: 'take', label: '1 接案' },
-  { id: 'scout', label: '2 踩點', disabled: !job.value },
-  { id: 'call', label: '3 召集', disabled: !job.value },
-  { id: 'run', label: '4 副本', disabled: !view.value },
-])
-/** 剛結算的那件委託（做完或失敗入帳之後；網址 settled 可以直接指定）：畫面上方的結算框讀它的入帳紀錄，信譽的數字是引擎記的 */
+/** 剛結算的那件委託（做完或失敗入帳之後；網址 settled 可以直接指定）：結算頁讀它的入帳紀錄，信譽的數字是引擎記的 */
 const settledId = ref<string | null>(typeof route.query.settled === 'string' ? route.query.settled : null)
 const settled = computed(() => (settledId.value ? e.fixer.job(settledId.value) : null))
 const settledPay = computed(() => settled.value?.payout ?? null)
+/** 日誌裡最新一份做完或失敗的報告（任務線的委託沒有中間人的入帳，也用它的摘要與結果行；中間人的委託它的結果行是歷練點、路線的後果、拿到的東西） */
+const lastSettle = computed(() => latestSettle(e.state.reports))
+const hasSettle = computed(() => !!settledPay.value || !!lastSettle.value)
+const tabs = computed(() => COMMISSION_TABS.map(t => ({
+  ...t,
+  disabled: t.id === 'settle' ? !hasSettle.value : t.id === 'take' ? false : !job.value,
+})))
 /** 結算框的評價明細：入帳紀錄帶的 rating_parts（沒有明細就不畫） */
 const settledParts = computed(() => (settledPay.value && (settledPay.value.rating_parts || settledPay.value.client_upset) ? ratingPartRows(settledPay.value.rating_parts ?? {}) : []))
-// 出發之後換到副本；撤退或做完之後回到召集（做完了就回接案）；做完或失敗（有入帳）就把結算擺出來
+// 舊連結 ?tab=run：副本在主畫面玩，導回去
+function redirectOld(t: unknown): boolean {
+  const to = tabRedirect(t)
+  if (to) void router.replace(to)
+  return !!to
+}
+redirectOld(route.query.tab)
+// 副本做完了還停在這一頁（例如開著委託頁時引擎結算）：做完或失敗有入帳就把結算擺出來
 watch(() => view.value?.id ?? null, (now, was) => {
-  if (now && !was) { tab.value = 'run'; settledId.value = null }
-  else if (!now && was) {
-    tab.value = job.value ? 'call' : 'take'
-    settledId.value = e.fixer.settledJob(was)?.id ?? null
+  if (!now && was) {
+    const j = e.fixer.settledJob(was)
+    settledId.value = j?.id ?? null
+    if (j || lastSettle.value) tab.value = 'settle'
   }
 })
 // 網址換了分頁（例如從中間人的店「進行中的委託」連過來）：跟著換
-watch(() => route.query.tab, t => { if (typeof t === 'string') tab.value = t })
+watch(() => route.query.tab, t => { if (typeof t === 'string' && !redirectOld(t) && COMMISSION_TABS.some(x => x.id === t)) tab.value = t })
+watch(() => route.query.settled, t => { if (typeof t === 'string') settledId.value = t })
 watch(jobId, (now, was) => { if (now && !was && tab.value === 'take') tab.value = 'scout' })
 
 function accepted(id: string) { void router.replace({ path: '/commission', query: { job: id } }); tab.value = 'scout' }
@@ -97,7 +112,12 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
       <div v-if="!e.hasCharacter" class="panel cut pad"><p class="empty-note">還沒有主角：先去建角。</p><div class="go left"><button type="button" class="btn pri" @click="router.push('/newgame')">去建角</button></div></div>
 
       <template v-else>
-        <!-- 結算：副本做完或失敗入帳之後（撤退沒有）；實際的信譽變化是引擎入帳時記的（PayoutRecord.rep），不在這裡算 -->
+        <!-- 副本進行中：回到主畫面的副本模式（這一頁不玩副本） -->
+        <button v-if="view" type="button" class="panel cut pad back" data-back-to-run @click="router.push('/')">
+          <b>回到副本</b><span>「{{ view.name }}」第 {{ Math.min(view.stage, view.stages) }}／{{ view.stages }} 段・{{ view.stageName }}</span><span class="go-arrow" aria-hidden="true">▸</span>
+        </button>
+        <!-- 結算：副本做完或失敗之後（撤退沒有）；實際的信譽變化是引擎入帳時記的（PayoutRecord.rep），不在這裡算 -->
+        <div v-if="tab === 'settle'" class="stack" data-settle-page>
         <section v-if="settled && settledPay" class="panel cut pad stack" data-settle>
           <p class="h">「{{ settled.title }}」{{ settledPay.outcome === 'done' ? '結算' : '失敗了' }}</p>
           <div v-if="settledPay.rating" class="kv"><span>評價</span><b data-settle-rating>{{ settledPay.rating }}</b></div>
@@ -106,10 +126,17 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
           <div class="kv"><span>街頭信譽</span><b data-settle-rep>{{ repChangeText(settledPay.rep) }}</b></div>
           <div v-if="settledPay.opinion_reward" class="kv"><span>輿論面收穫</span><b data-settle-opinion>{{ opinionRewardText(settledPay.opinion_reward) }}</b></div>
           <p v-for="(l, i) in settledPay.extra ?? []" :key="i" class="t-fine" data-settle-extra>{{ l }}</p>
-          <div class="go left"><button type="button" class="btn" data-settle-close @click="settledId = null">知道了</button></div>
         </section>
+        <section v-if="lastSettle" class="panel cut pad stack" data-settle-report>
+          <p class="h">{{ lastSettle.action === 'commission.failed' ? '這件委託失敗了' : '這件委託做完了' }}</p>
+          <p data-settle-summary>{{ lastSettle.summary }}</p>
+          <p v-for="(l, i) in lastSettle.results" :key="i" class="t-fine" data-settle-line>{{ l }}</p>
+        </section>
+        <p v-if="!settled && !lastSettle" class="empty-note" data-settle-empty>還沒有做完的委託。</p>
+        <div class="go left"><button type="button" class="btn pri" data-settle-close @click="settledId = null; router.push('/')">回到街上</button></div>
+        </div>
         <!-- 1 接案：手上有這一件就看條件，沒有就是中間人的清單 -->
-        <div v-if="tab === 'take'">
+        <div v-else-if="tab === 'take'">
           <div v-if="job" class="cols2" data-taken>
             <section class="panel cut pad stack">
               <p class="h">這件委託接下來了</p>
@@ -136,7 +163,6 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
         </div>
         <ScoutTab v-else-if="tab === 'scout' && job" :job-id="job.id" @next="tab = 'call'" />
         <CallTab v-else-if="tab === 'call' && job" :job-id="job.id" />
-        <RunTab v-else-if="tab === 'run'" />
       </template>
     </div>
   </div>
@@ -154,5 +180,8 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
 .arrows :deep(.tab) { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%); padding: var(--space-3) var(--space-6); }
 .says { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); }
 .go.left { justify-content: flex-start; }
+.back { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; border: 0; width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer; box-shadow: inset 3px 0 0 var(--a); }
+.back span:nth-of-type(1) { flex: 1; color: var(--ink-2); font-size: var(--fs-sm); }
+.go-arrow { color: var(--a); font-weight: 900; }
 @media (max-width: 720px) { .wrap { padding: var(--space-3); } }
 </style>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { BaseView } from '@engine/src/features/home'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { moneyKind, failText } from '../../lib/lifeView'
+import { moneyKind, failText, rentPoolOf } from '../../lib/lifeView'
 import { leftText } from '../../lib/homeView'
+import { fmt } from '../../lib/price'
 
 /**
  * 家園的抬頭（UI 第 12 節）：住處名與所在、等級與上限、地圖大小、隱蔽、週租；施工中顯示還剩幾天；升級先顯示費用與工期。
@@ -16,6 +18,8 @@ const props = defineProps<{ base: BaseView; size: string | null }>()
 const emit = defineEmits<{ (e: 'tab', id: string): void }>()
 const e = useEngine()
 const ui = useUi()
+/** 週租實際付哪一種（帳單那一項）；押金的 pool 不是它 */
+const rentKind = computed(() => moneyKind(rentPoolOf(e.bills.preview(), props.base.home ? 'rent' : `rent:${props.base.id}`, props.base.pool)))
 async function upgrade() {
   const r = await e.home.upgrade(props.base.id)
   const why = failText(r, '現在升不了級。')
@@ -31,16 +35,18 @@ async function upgrade() {
       <span class="tag" data-level>{{ base.level }} 級（上限 {{ base.max_level }}）</span>
       <span v-if="size" class="tag" data-size>{{ size }}</span>
       <span class="tag" data-conceal>隱蔽 {{ base.conceal }}</span>
-      <span class="tag" data-rent>{{ base.owned ? '管理費' : '週租' }} <MoneyTag :kind="moneyKind(base.pool)" :amount="base.charge" :size="11" /></span>
+      <span class="tag" data-rent>{{ base.owned ? '管理費' : '週租' }} <MoneyTag :kind="rentKind" :amount="base.charge" :size="11" /></span>
       <Hint title="等級與地圖大小">升級時地圖往外長，原本的房間與家具不動；工期內等級還是舊的。隱蔽越高，闖空門與上門的人越不容易找到你。</Hint>
     </div>
     <p v-if="base.construction" class="note" data-construction>施工中：{{ base.construction.label }}，還剩 {{ leftText(base.construction.left_minutes) }}。</p>
     <div class="go left">
       <ReasonButton v-if="base.upgrade" sm pri :reason="e.home.upgradeBlock(base.id)" data-upgrade @go="upgrade">
-        升級（{{ base.upgrade.to }} 級）<MoneyTag kind="acc" :amount="base.upgrade.cost" :size="12" /><span class="days">・{{ base.upgrade.days }} 天</span>
+        升級（{{ base.upgrade.to }} 級）・{{ fmt(base.upgrade.cost) }}<span class="days">・{{ base.upgrade.days }} 天</span>
       </ReasonButton>
       <button type="button" class="btn sm" data-to-place @click="emit('tab', 'place')">搬家與住處</button>
     </div>
+    <!-- 升級費用從哪個錢包扣：直接寫在按鈕旁邊（按鈕是粉紅底，圖示放進去看不見；手機也沒有滑鼠停上去的提示；0gr-3） -->
+    <p v-if="base.upgrade" class="pay t-fine" data-upgrade-pay>升級費 {{ fmt(base.upgrade.cost) }}：先扣帳戶<MoneyTag kind="acc" icon-only :size="16" />，帳戶不夠才扣現金晶片<MoneyTag kind="cash" icon-only :size="16" />。</p>
   </section>
 </template>
 
@@ -50,4 +56,5 @@ h2 { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-section); }
 .go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
 .note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--warn); }
 .days { margin-left: var(--space-1); }
+.pay { margin: var(--space-3) 0 0; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 </style>

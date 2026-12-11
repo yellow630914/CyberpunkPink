@@ -113,7 +113,7 @@
       "type": "object",
       "x-cpp": {
         "label": "群落",
-        "help": "{ wall?, name, map }：這個入口通到群落（colony 功能讀；載入時 net_site 不查）。",
+        "help": "{ axis, name, map, doors?, residents? }（四軸的群落）、{ wall: true, name, map }（渡口）或 { deep: true, name, map, residents? }（無燈海，0ct）：這個入口通到群落（colony 功能讀；載入時 net_site 不查）。",
         "widget": "json"
       }
     },

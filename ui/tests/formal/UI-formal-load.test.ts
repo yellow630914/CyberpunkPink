@@ -30,12 +30,10 @@ const formalDraft = (e: ReturnType<typeof useEngine>): CreationDraft => {
 }
 
 describe('開新局預設的世界', () => {
-  it('沒設建置參數就是正式世界；介面示意版（VITE_DEMO_DEFAULT）與 VITE_WORLD_DEFAULT=demo 是示意世界', () => {
-    expect(worldDefaultOf(undefined, undefined)).toBe('formal')
-    expect(worldDefaultOf(undefined, 'off')).toBe('formal')
-    expect(worldDefaultOf(undefined, 'on')).toBe('demo')
-    expect(worldDefaultOf('demo', undefined)).toBe('demo')
-    expect(worldDefaultOf('formal', 'on')).toBe('formal')
+  it('沒設建置參數就是正式世界；只有 VITE_WORLD_DEFAULT=demo（測試的建置設定）是示意世界；沒有介面示意版的建置了（0cy）', () => {
+    expect(worldDefaultOf(undefined)).toBe('formal')
+    expect(worldDefaultOf('demo')).toBe('demo')
+    expect(worldDefaultOf('formal')).toBe('formal')
   })
   it('測試的建置設定是示意世界（舊的畫面測試寫在示意世界上）', () => {
     expect(worldDefault()).toBe('demo')

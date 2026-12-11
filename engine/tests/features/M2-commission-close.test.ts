@@ -9,7 +9,8 @@ import type { ContentPack, Effect, Feature, GameState, Report } from '../../src'
 import { attachActivityEnd, endActivity, meterOf, toMinutes } from '../../src'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
 import { enemiesFeature } from '../../src/features/enemies'
-import { exploreFeature } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature } from '../../src/features/explore'
+import type { GridKernel } from '../../src/core'
 import {
   DEFAULT_COMMISSION_RULES, HOSTILITY_EFFECT, RATINGS, XP_EFFECT, breathe, chooseBranch, chooseFace, commissionFeature, commissionView, failedOf, fallout, rate, readRun, retreat, xpFor,
 } from '../../src/features/commission'
@@ -191,11 +192,20 @@ const minutes = (g: G) => toMinutes(g.state.time)
 const hostilityOf = (g: G) => meterOf(g.k, g.state, 'hostility', 'hizakura')
 const endOf = (kind = 'commission') => SEEN.ends.filter((e) => e.kind === kind)
 
+/** 遭遇卡待選時選「開戰」（0ew-2、0ew-3：被看到或走到守衛旁邊只跳卡，選了才開打）；沒有待選的卡什麼都不做。 */
+const engage = (g: G): void => void (contactView(g.k as unknown as GridKernel, g.state) ? g.commit(contactAct(g.k as unknown as GridKernel, g.state, 'engage')) : [])
+/** 打完之後走到 ★（0ew-3：打倒他們還要走到那裡才算做完這一段；已經做完或沒有 ★ 就什麼都不做）。 */
+function toStar(g: G): void {
+  const goal = readRun(g.state)?.step === 'play' ? commissionView(g.k, g.state)?.goal : undefined
+  if (goal?.at && !goal.done) g.gridMove(goal.at.at)
+}
 async function fightHere(g: G, from: 'front' | 'window' = 'front'): Promise<void> {
   if (from === 'front') expect(g.gridMove([6, 3]).status).toBe('applied')
+  engage(g)
   expect(g.battle).not.toBeNull()
   expect(playOut(g).outcome).toBe('win')
   await g.finishBattle()
+  toStar(g)
 }
 async function playFight(g: G, branchId = 'assault'): Promise<void> {
   face(g)
@@ -354,8 +364,11 @@ describe('做完（finish）：評價、路線的後果、歷練點，再發 act
         pick(t, 'duct')
         ok = runOf(t).route.at(-1)!.roll === 'pass'
         if (ok) {
-          t.gridMove('south') // 潛行的一段不開打：走到遭遇的地方就算過了這一場，自動有里程碑
+          // 潛行的一段不開打：走到守衛旁邊跳「要先動手嗎」，選繞過去；人放到 ★（遭遇的地方；守衛擋著走不過去）就算過了這一場，自動有里程碑
           t.gridMove('south')
+          t.commit(contactAct(t.k as unknown as GridKernel, t.state, 'pass'))
+          const star = commissionView(t.k, t.state)!.goal!.at!.at
+          commit(t, [{ op: 'map.at', to: { map: runOf(t).map, sheet: 'office', x: star[0], y: star[1] } }])
         }
       }
       if (ok) g = t
@@ -555,7 +568,7 @@ describe('戰敗被接受：不算失敗，留在這個階段的開頭繼續', (
     expect(second[0]).not.toBe(first[0])
     expect(meterOf(game.k, game.state, 'alert', runOf(game).map!)).toBe(raised)
     const guards = (game.state.maps.instances[runOf(game).map!]!.ext as { guards: Record<string, { foes: unknown[] }> }).guards
-    expect(guards.G1!.foes).toHaveLength(2) // 三個守備，員工證讓它少一半（進位）
+    expect(guards.main!.foes).toHaveLength(2) // 三個守備，員工證讓它少一半（進位）
     expect(runOf(game).route.map((r) => r.stage)).toEqual([1, 2])
     // 照常做完
     await fightHere(game)
@@ -583,6 +596,7 @@ describe('戰敗被接受：不算失敗，留在這個階段的開頭繼續', (
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     game.state.battle!.result = { outcome: 'lose', text: '輸了。' }
     await game.finishBattle()
     expect(game.pendingDefeat).not.toBeNull()
@@ -604,6 +618,7 @@ describe('串起來的一條：在副本裡真的打輸 → 戰敗事件 → 接
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     game.state.battle!.result = { outcome: 'lose', text: '輸了。' }
     const lost = await game.finishBattle()
     expect(lost.reports.map((x) => x.action)).toEqual(['battle.end', 'defeat.pending'])
@@ -634,6 +649,7 @@ describe('串起來的一條：在副本裡真的打輸 → 戰敗事件 → 接
     face(game)
     pick(game, 'assault')
     game.gridMove([6, 3])
+    engage(game)
     game.state.battle!.result = { outcome: 'surrender', text: '投降了。' }
     await game.finishBattle()
     SEEN.ends.length = 0

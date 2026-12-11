@@ -7,7 +7,8 @@
 //   內容  cyber_rule（規則表，overridable；id: default）：槽數、四種人動刀的費用與併發症、休養、自己動刀的條件（model.ts 的 DEFAULT_CYBER_RULES）；
 //         設施種類（world 的 facility_type）多讀 clinic: { grade: 'clinic' | 'unlicensed' | 'black' }（載入之後 ready 檢查格式）
 //   數值  surgery_sink_pct（動刀的人讓沉溺成本加減百分之幾；基礎 0、夾在 −25～0；別的功能用 provider 或被動效果加）
-//   被動  k.passives.register 來源 cyber（沉溺下限＋生效義體的 effects 與板材護甲）、quirk（身上義體帶著的怪癖的 effects）
+//   被動  k.passives.register 來源 cyber（沉溺下限＋生效義體的 effects 與板材護甲＋成品特性給的衍生數值：內建錄影 recording → rec_grade＝義體的等級，取最高的一件；0ej、dev/adr/0109）、
+//         quirk（身上義體帶著的怪癖的 effects）
 //   條件  cyber { slot?, bp?, tag?, min? }（身上有幾件符合的，預設至少 1）；用到別人登記的：at_facility（站在哪種診所）、at_home（住處）、ability（自己動刀；沒有人登記就沒有自己動刀）
 //   掛點  scene.body（features/scene 宣告）：現實層回答好了的義體的 scene_parts；
 //         creation.step（features/creation 宣告）：建角第 6 步的橋與義體（點數、沒有橋、每個部位的槽數）、第 9 步的甲板（creation.ts）；
@@ -22,6 +23,8 @@
 //         掛點 bill.collect／bill.settled（訂閱的每週費用；沒付成就鎖、欠的記進 owed）、defeat.gear（三個效果回答 true）、scan.person（掃橋讀到的義體）；
 //         效果 cyber_install、cyber_take、cyber_lock、cyber_unlock（內建的來源才收，ai: false）；二手的義體裝上時加殘響、可能種下惡意韌體（效果 malware，有人註冊才）；
 //         規則表多 subscription_rate、crack_dc_bonus、crack_hostility、unlock_bonus、used_malware、repair_fee、repair_dc、repair_home_level；條件 cyber 多 tattoo、faction（光紋刺青）
+//   授權鎖（0es、0ie；license.ts）  掛點 trade.license（features/trade 宣告）：買帶授權鎖的義體成品一律照售價買下，回答買到的那一件要掛的鎖（訂閱鎖：每週授權費＝售價 × subscription_rate；沒付就所有有授權鎖的件一起鎖，付清欠款解鎖）；沒有買法的選擇
+//   保養費（0es；upkeep.ts）  掛點 bill.collect／bill.settled：身上每件有要保養的零件（特性 upkeep）的義體每週一行（帳單項目 4）；規則表多 upkeep_weekly；沒付成只記 piece.upkeep { owed, missed }
 // 報告（kind action）：cyber.install、cyber.remove、cyber.bridge、cyber.pump（戰鬥外替藥泵裝藥）、cyber.pay（補繳）、cyber.crack（破解）、cyber.repair、cyber.modify（小手術）。
 // 對外：cyberOf、pieceSink、surgeons、swapBridgeBlock／swapBridgeProblems／swapBridgeDraft／bridgeQuote／bridgeCapacityOf／isBridge、installBlock／installProblems／installDraft／installQuote、removeBlock／removeProblems／removeDraft／removeQuote、cyberView、deckSourceOf／brainDeck／isDeckPiece、loadPumpDraft／pumpView／pumpProblems、battleImplants／cyberLive／defOf、
 // lockView／payLockBlock／payLockDraft、crackBlock／crackQuote／crackDraft、repairBlock／repairQuote／repairDraft、modifyBlock／modifyQuote／modifyDraft、readLock／scanAnswer。
@@ -31,7 +34,7 @@ import { ContentError, TATTOO_KINDS, isRecord, isSafeInt, toMinutes } from '../.
 import {
   CLINIC_GRADES, FACILITY_TYPE_KIND, OWNER, PART_IDS, RULE_KIND, baseSlot, cyberLive, cyberOf, isActive, isBridge, ruleProblems,
 } from './model'
-import { BEAST_TAG } from './model'
+import { BEAST_TAG, HEAT_DRIVE_STAT } from './model'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { deckSourceOf, pieceBlueprint } from './deck'
 import { BRIDGE_CATS, bridgeCapacityOf, capStatId } from './bridge'
@@ -42,6 +45,8 @@ import { SUBJECT_FROM, answerSubject } from './subject'
 import { SURGERY_STAT } from './surgery'
 import { installBattle, readyBattle } from './battle'
 import { installEffects, installLockHooks } from './lock'
+import { installLicenseHooks } from './license'
+import { installUpkeepHooks } from './upkeep'
 import { hackTraceAnswer, hackedAnswer, netTraceAnswer, traceProblems } from './trace'
 
 export { cyberOf, cyberRules, DEFAULT_CYBER_RULES, hasBridge, isBridge, partIdOf, PART_IDS, PART_NAME, SURGEON_KINDS, SURGEON_NAME, isReady, isActive } from './model'
@@ -56,7 +61,7 @@ export {
 export type { BridgeCapacity, BridgeCat, BridgeOpts, BridgeQuote, CapacityPart } from './bridge'
 export { cyberView, viewPiece } from './view'
 export type { CyberView, PieceStatus, ViewPart, ViewPiece } from './view'
-export { sceneBody } from './passive'
+export { RECORDING_TRAIT, TRAIT_STATS, sceneBody, traitEffects } from './passive'
 export { NO_BRIDGE_NOTE } from './creation'
 export { INSTALL_OP, PUMP_ACTION, FIELD_ACTION, battleImplants, defOf, pieceKind, pumpCapacity } from './battle'
 export { SYNC_BACKLASH, battleProblems, kindOfBlueprint, readBattle } from './battleDef'
@@ -69,6 +74,9 @@ export {
   BROKEN_OFF, GEAR_EFFECTS, INSTALL_EFFECT, LOCK_EFFECT, LOCK_KINDS, LOCK_OFF, SUBSCRIPTION_ORDER, SUBSCRIPTION_PREFIX, TAKE_EFFECT, UNLOCK_EFFECT, isLocked, readLock, scanAnswer, subscriptionLines, weeklyOf,
 } from './lock'
 export type { CyberLock, LockKind } from './lock'
+export { LICENSE_TRAIT, LOCK_TEXT, licenseAnswer, subscriptionWeekly } from './license'
+export { UPKEEP_ORDER, UPKEEP_PREFIX, UPKEEP_TRAIT, upkeepCost, upkeepLines, upkeepPieces } from './upkeep'
+export type { UpkeepCost } from './upkeep'
 export { CRACK_ACTION, PAY_ACTION, crackBlock, crackDraft, crackProblems, crackQuote, lockView, payLockBlock, payLockDraft, payLockProblems } from './crack'
 export type { CrackOpts, CrackQuote, LockViewItem, PayLockOpts } from './crack'
 export { FORGE_ACTION, forgeBlock, forgeDraft, forgeProblems, forgeQuote, isForgeVia } from './forge'
@@ -114,6 +122,10 @@ export const cyberwareFeature: Feature = {
 
     // 動刀的人讓沉溺成本加減百分之幾：基礎 0，手術刀的樹階等別的功能經 provider 加（負的是減）；夾在 −25～0（CYBERWARE 2.1 節）
     k.stats.defineStat({ id: SURGERY_STAT, owner: OWNER, name: '手術的沉溺成本加減（％）', base: () => 0, min: -25, max: 0 })
+
+    // 熱驅動的效果加減（％；0ic）：零件的 heat_drive_pct（熱線、熔線的零件）經核心的 partStatEffects 換成這個衍生數值，戰鬥修正 battle.scaling 的那幾筆乘上 (100＋值)％（battle.ts）。
+    // 基礎 0；下限 −100（一筆也不給）；規格沒寫上限，不夾（要不要夾由使用者決定）
+    k.stats.defineStat({ id: HEAT_DRIVE_STAT, owner: OWNER, name: '熱驅動的效果加減（％）', base: () => 0, min: -100 })
 
     // 橋的四類容量（P8；沒有橋是 0）：abilities 有這幾個數值時讀它們，否則照舊讀 ext.bridge.capacity
     for (const cat of BRIDGE_CATS) {
@@ -212,6 +224,8 @@ export const cyberwareFeature: Feature = {
     // 授權鎖（M4-cyber-lock）：四個效果（cyber_install、cyber_take、cyber_lock、cyber_unlock）、每週帳單的訂閱、defeat.gear、scan.person
     installEffects(k)
     installLockHooks(k)
+    installLicenseHooks(k)
+    installUpkeepHooks(k)
   },
 
   // 資料檢查的警告（不擋載入）：怪癖寫了 effects、卻是會掛在武器或護甲上的（applies 沒寫或含 weapon、armor）。

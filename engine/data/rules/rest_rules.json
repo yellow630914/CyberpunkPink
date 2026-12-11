@@ -7,7 +7,12 @@
     "breath_hp_min": 1,
     "breath_heals": 2,
     "sleep_minutes": 480,
-    "sleep_gap_hours": 16,
+    "sleep_choices": [
+      4,
+      6,
+      8
+    ],
+    "sleep_gap_hours": 6,
     "wild_rate": 0.1,
     "home_rates": {
       "0": 0.25,

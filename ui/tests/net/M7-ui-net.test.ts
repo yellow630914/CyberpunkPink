@@ -60,6 +60,12 @@ async function setupDemo(seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
   e.setAi({ useAi: false })
   return { pinia, e }
 }
+/** 0eg：0cu（20a7760）之後 launch 開出來的報告也交給導演，進沉船帶那一步會開出「網內被追蹤」的事件（cm_net_trace30）擋住後面的提交；
+ *  這裡的測試要看的是牆外的畫面，不是那個事件，所以先照引擎的選項把它答掉 */
+async function clearEvents(e: Eng): Promise<void> {
+  for (let i = 0; i < 10 && e.event.view(); i++) await e.event.choose(e.event.view()!.options.find((x) => !x.locked)!.id)
+  expect(e.event.view()).toBeNull()
+}
 async function toDeep(e: Eng): Promise<void> {
   const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
   expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
@@ -74,6 +80,7 @@ async function toDeep(e: Eng): Promise<void> {
     const r = await e.reef.leg({ actor: p.rollers[0]!.id, attr: best.attr })
     expect(r.status, String(r.reason)).toBe('applied')
   }
+  await clearEvents(e)
   const st = e.state as unknown as { maps: { at: { map: string }; instances: Record<string, { gen?: { map: { sheets: Array<{ id: string; cells?: Array<{ mark: string; at: [number, number] }> }> } } }> } }
   const sheets = st.maps.instances[st.maps.at.map]!.gen!.map.sheets
   const last = sheets[sheets.length - 1]!
@@ -530,7 +537,7 @@ describe('六、探索地圖上的快駭', () => {
     expect(e.commission.cameras()).toEqual([])
   })
 
-  it('副本畫面（RunTab）：身邊上鎖的門多一顆「駭開」；沒有主控時灰掉並寫引擎的原因，隊上有人會主控時亮、寫出手的人', async () => {
+  it('副本畫面（RunHere）：身邊上鎖的門多一顆「駭開」；沒有主控時灰掉並寫引擎的原因，隊上有人會主控時亮、寫出手的人', async () => {
     const { setup, html, CREW } = await import('../commission/fixtures')
     const run = async (master: boolean) => {
       const { pinia, e } = setup({ crew: 1 })
@@ -541,7 +548,7 @@ describe('六、探索地圖上的快駭', () => {
       expect((await e.commission.chooseFace('meat')).status).toBe('applied')
       expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
       expect(e.world.walk([4, 1]).ok).toBe(true)
-      return { e, h: await html(pinia, (await import('../../src/components/commission/RunTab.vue')).default) }
+      return { e, h: await html(pinia, (await import('../commission/runPage')).RunPage) }
     }
     const no = await run(false)
     expect(no.h).toContain('data-unlock="hack"')
@@ -554,10 +561,10 @@ describe('六、探索地圖上的快駭', () => {
     expect(text(yes.h)).toContain(`快駭由${CREW[0]!.name}出手`)
   })
 
-  it('原始碼：RunTab 的駭開與迴圈鈕只讀 store；沒有 master_tier、擲骰、DC 的判斷', async () => {
-    const src = (await import('../../src/components/commission/RunTab.vue?raw')).default as string
-    expect(src).toContain('data-unlock="hack"')
-    expect(src).toContain("e.commission.unlockBlock(d, 'hack')")
+  it('原始碼：RunHere 的駭開與迴圈鈕只讀 store；沒有 master_tier、擲骰、DC 的判斷', async () => {
+    const src = (await import('../commission/runPage')).runSrc as string
+    expect(src).toContain(':data-unlock="w.how"') // 撬鎖、破門、駭開一個 v-for 畫，駭開那顆也是
+    expect(src).toContain(':reason="w.block"') // 原因是引擎 doorView 的 block（unlockBlock 同一句）
     expect(src).toContain('data-loop')
     expect(src).toContain('e.commission.loop(c.id)')
     expect(src).not.toMatch(/master_tier|rollCheck|dcBase/)

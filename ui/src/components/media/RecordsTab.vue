@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import Hint from '../Hint.vue'
 import LensPanel from './LensPanel.vue'
-import { MARK_NAME, SELF_TEXT, TYPE_COLOR, dayOf, shownMarks, sourceName } from '../../lib/mediaView'
+import { MARK_NAME, SELF_TEXT, TYPE_COLOR, atText, shownMarks, sourceName } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -29,14 +29,14 @@ void props
 <template>
   <div class="stack" data-records-tab>
     <LensPanel />
-    <p v-if="rows.length === 0" class="empty-note" data-no-record>還沒有任何紀錄。一件事（戰鬥、場景、事件）結束時，在場的鏡頭會各記一則。</p>
+    <p v-if="rows.length === 0" class="empty-note" data-no-record>還沒有任何紀錄。戰鬥、場景、事件結束時，任務點做完時，或委託副本走完一個階段時，在場的鏡頭會各記一則。自由行動不記。</p>
     <div v-for="r in rows" :key="r.id" class="lrow rec" :class="{ missed: r.by === null, focus: focus === r.id }" data-record :data-record-id="r.id" :data-made="r.made || undefined" :data-missed="r.by === null || undefined">
       <span class="dot" :class="{ on: r.by !== null }" :aria-label="r.by !== null ? '錄到' : '沒錄到'" data-dot>●</span>
       <span class="grow">
         <b data-label>{{ r.label }}</b>
         <small>
           <span class="tc" :style="{ '--c': TYPE_COLOR[r.type] }">{{ r.type_name }}</span>
-          第 {{ dayOf(r.at) }} 天・<span data-pov>{{ r.pov_text }}</span>
+          <span data-at>{{ atText(r.at) }}</span>・<span data-pov>{{ r.pov_text }}</span>
           <span class="tag" data-source :data-source-kind="r.source.kind">來源：{{ sourceName(r.source.kind) }}</span>
           <span v-if="r.by !== null">・{{ r.by_name }}拍的</span>
           <span v-if="r.marks.includes('self')" class="tag hot" data-self>{{ SELF_TEXT }}</span>

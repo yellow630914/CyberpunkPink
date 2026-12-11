@@ -13,7 +13,8 @@ export type Fx = Record<string, unknown>
 /** 沉溺那一份的種類（AI_TASKS 4.2 節 sink：錨、交易、被迫、其他）。 */
 export const SINK_KINDS = ['anchor', 'trade', 'forced', 'other'] as const
 export type SinkKind = (typeof SINK_KINDS)[number]
-export const SINK_KIND_NAME: Record<SinkKind, string> = { anchor: '兩個人之間真的東西', trade: '交易', forced: '被迫', other: '其他' }
+/** 結算那一行用的短名（0f3：長說明留給 AI 與說明文字，結算一行只要幾個字） */
+export const SINK_KIND_SHORT: Record<SinkKind, string> = { anchor: '真心', trade: '交易', forced: '被迫', other: '其他' }
 const isSinkKind = (v: unknown): v is SinkKind => (SINK_KINDS as readonly unknown[]).includes(v)
 
 /**
@@ -32,6 +33,24 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 
 export const clampNote = (path: string, from: unknown, to: unknown, notice: string, limit?: unknown): ClampNote => ({ path, from, to, ...(limit !== undefined ? { limit } : {}), notice })
 
+/**
+ * 種類和方向要說得通（0i8；結算寫的是「這一場的沉溺：+2（真心）」，同一個「真心」有時上有時下，玩家猜不到）：
+ * 真心（錨）是把人往回拉，只能是 0 或負的；被迫是往下推，只能是 0 或正的；交易不動沉溺。方向反了的記成「其他」（數字照 AI 給的），交易的數字記成 0，並留一句提醒。
+ * 只管標籤與數字對不對得上，不改 AI 對這一場的判斷，也不審內容。
+ */
+function sinkConsistent(sink: { kind: SinkKind; amount: number }, notes: ClampNote[]): { kind: SinkKind; amount: number } {
+  const { kind, amount } = sink
+  if ((kind === 'anchor' && amount > 0) || (kind === 'forced' && amount < 0)) {
+    notes.push(clampNote('closing.sink', kind, 'other', `「${SINK_KIND_SHORT[kind]}」是${kind === 'anchor' ? '往回拉' : '往下推'}的，方向和給的 ${amount > 0 ? '+' : ''}${amount} 對不上，這一筆記成「其他」。`))
+    return { kind: 'other', amount }
+  }
+  if (kind === 'trade' && amount !== 0) {
+    notes.push(clampNote('closing.sink', amount, 0, '「交易」不動沉溺，這一筆記成 0。', 0))
+    return { kind, amount: 0 }
+  }
+  return sink
+}
+
 /** 驗 env.closing：回傳收得下的部分。notes 收每一處被丟掉或改掉的提醒。 */
 export function readClosing(raw: unknown, nature: Nature, present: readonly ActorId[], notes: ClampNote[]): Closing {
   if (!isRecord(raw)) return {}
@@ -40,7 +59,7 @@ export function readClosing(raw: unknown, nature: Nature, present: readonly Acto
     const s = raw.sink
     if (!isRecord(s) || !isSinkKind(s.kind) || !finite(s.amount)) notes.push(clampNote('closing.sink', s, null, '收尾給的沉溺格式不合（要有種類與一個數字），沒有收，沉溺照規則算。'))
     else if (s.kind === 'forced' && nature !== 'forced') notes.push(clampNote('closing.sink', s.kind, 'other', '這一場不是被迫的，所以「被迫」這一筆沒有收，沉溺照規則算。'))
-    else out.sink = { kind: s.kind, amount: Math.round(s.amount) }
+    else out.sink = sinkConsistent({ kind: s.kind, amount: Math.round(s.amount) }, notes)
   }
   if (raw.tendency !== undefined) {
     if (!Array.isArray(raw.tendency)) notes.push(clampNote('closing.tendency', raw.tendency, null, '收尾給的傾向標籤格式不合（要是一串標籤），沒有收，傾向照這一場碰到的記。'))

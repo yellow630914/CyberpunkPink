@@ -85,7 +85,7 @@ describe('0ec 2：照 <places> 的 id 交的「前往」', () => {
     expect(r.status).toBe('applied')
     expect(fake!.requestsFor('reward')).toHaveLength(1)
     expect(game.state.location).toMatchObject({ district: 'tw_hive', block: 'tw_market' })
-    expect(r.reports[0]!.narration!.results.join('\n')).not.toContain('沒去成')
+    expect(r.reports[0]!.narration!.results!.join('\n')).not.toContain('沒去成')
     expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toBeUndefined()
   })
 
@@ -121,7 +121,7 @@ describe('0ec 2：照 <places> 的 id 交的「前往」', () => {
     expect(sectionOf(rewardReq(fake), 'places') ?? '').not.toContain('ec_whalefall')
     expect(fake!.requestsFor('reward')).toHaveLength(1)
     expect(game.state.location).toMatchObject({ block: 'ec_whalefall' })
-    expect(r.reports[0]!.narration!.results.join('\n')).not.toContain('沒去成')
+    expect(r.reports[0]!.narration!.results!.join('\n')).not.toContain('沒去成')
     expect(r.reports[0]!.changes.some((c) => c.op === 'location')).toBe(false)
   })
 })

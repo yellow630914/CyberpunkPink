@@ -42,15 +42,15 @@ export { TAGLESS, checksTags, notYetLine, rogueNameOf, startBlock, startPending,
 export type { StartHow, StartPlan } from './start'
 export { FERRY_REFUSE_ACTION, FERRY_TALK_POINT, ferryTalkDraft, ferryTalkTargets, linesOfRogue, onFerryTalk } from './ferry'
 export {
-  BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, EXIT_ACTION, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
-  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, doorLines, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, questOpening, rogueDoorOf, skipIntro, talkQuest, topicRows,
+  BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, EXIT_ACTION, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, NODE_ACT, NODE_TALK_ACTION, NODE_TALK_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
+  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, boardsHere, doorLines, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, questOpening, reopenIntro, rogueDoorOf, skippedIntros, skipIntro, talkQuest, topicRows,
 } from './triggers'
-export type { IntroView, TopicRow } from './triggers'
+export type { IntroView, SkippedIntro, TopicRow } from './triggers'
 export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'
-export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
+export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, NextNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,
-  actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, seeQuest, tick, useId, windowOf, windowView,
+  actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, seeQuest, tick, useId, waitingOn, windowOf, windowView,
 } from './run'
 export type { CheckView, WindowOptionView, WindowView } from './run'
 export { deadlineView, remainingDays } from './deadline'

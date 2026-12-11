@@ -9,7 +9,7 @@ import { ContentError, effectCtx, meterOf, preferOf } from '../../src'
 import { chooseBranch, chooseFace, commissionView, readRun, stageEffects, targetCast } from '../../src/features/commission'
 import { attackParts } from '../../src/features/commission/model'
 import { directorFeature, eventRunFeature } from '../../src/features/director'
-import { acceptDefeat, defeatFeature, defeatOf, winnersOf } from '../../src/features/defeat'
+import { acceptDefeat, defeatFeature, defeatOf, defeatView, winnersOf } from '../../src/features/defeat'
 import { enemyMode, unitMode } from '../../src/features/enemies'
 import { enemyUnit } from '../../src/features/enemies/stats'
 import type { FixerEntry, Offer } from '../../src/features/fixer'
@@ -199,6 +199,8 @@ describe('不變式 2158：斷線：沒有事件視窗；接受時交回 disconn
     await lose(a)
     const p = defeatOf(a.g.state)!
     expect(p).toMatchObject({ disconnect: { sink: 5, deposit: true }, skipped: true, stage: 'played' })
+    // 0ih：斷線不拿現金也不拿裝備，戰敗頁的後果列照實寫
+    expect(defeatView(a.g.k, a.g.state)!.accept).toMatchObject({ money_max: 0, gear_taken: false })
     const [rep] = a.g.commit(acceptDefeat(a.g.k, a.g.state))
     expect(a.log).toHaveLength(1)
     expect(a.log[0]!.result).toMatchObject({ disconnect: true, deposit: true, kind: 'disconnect' })
@@ -410,8 +412,11 @@ describe('不變式 2166：mod_fx 在那一段生效：遭遇少幾個、多一�
     const g = officeWith([{ id: 'm1', stage: 1, foes_minus: 1, extra_encounter: { ranks: ['minion'] }, reinforce: { count: 0 }, alert_start: 10 }])
     enter(g)
     const ext = mapExt(g)
-    expect(ext.guards.G1.foes).toHaveLength(2)
-    expect(ext.guards.G2.foes).toHaveLength(1)
+    // 0ew-3 起守衛記成「組」：主遭遇 guards.main（站崗位 G1），詞條多出來的一場 guards.extra（站另一個崗位 G2）
+    expect(ext.guards.main.foes).toHaveLength(2)
+    expect(ext.guards.main.members).toEqual([{ post: 'G1', count: 2 }])
+    expect(ext.guards.extra.foes).toHaveLength(1)
+    expect(ext.guards.extra.members).toEqual([{ post: 'G2', count: 1 }])
     expect(ext.reinforce).toEqual([])
     expect(meterOf(g.k, g.state, 'alert', readRun(g.state)!.map!)).toBe(10)
     expect(stageEffects(g.state)!.from).toContain('mod:m1')
@@ -421,7 +426,8 @@ describe('不變式 2166：mod_fx 在那一段生效：遭遇少幾個、多一�
     const g = officeWith([{ id: 'm2', stage: 2, foes_minus: 1 }, { id: 'm3', reinforce: { faction: 'f_corp' } }])
     enter(g)
     const ext = mapExt(g)
-    expect(ext.guards.G1.foes).toHaveLength(3)
+    expect(ext.guards.main.foes).toHaveLength(3)
+    expect(ext.guards.extra).toBeUndefined()
     expect(ext.reinforce.length).toBeGreaterThan(0)
     for (const r of ext.reinforce) expect(r.faction).toBe('f_corp')
   })

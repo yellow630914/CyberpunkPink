@@ -20,6 +20,7 @@
     "flaw_max": 2,
     "min_age": 18,
     "start_money": 1500,
+    "start_cash_share": 0.5,
     "gear_points": 12,
     "cyber_point_cash": 500,
     "gear_point_cash": 250,
@@ -36,7 +37,8 @@
       "ammo",
       "construct",
       "skin",
-      "deck"
+      "deck",
+      "toy"
     ]
   }
 ]

@@ -57,6 +57,11 @@ export interface BracketDef {
   deck?: string
   /** 比賽版構裝的 id：任何組別都能用 */
   kit: string[]
+  /**
+   * 館方借比賽版（0ct 併入的 0i1 ①；CYBERSPACE 8.2「新手組只能用館方發的比賽版」、ITEMS 11.1）：報名時把 kit 借給隊上的人（效果 deck_kit；槽裡算借的那幾件），結算時收回。
+   * own 是 false 的組別借給每一個人；其餘的組別只借給自己裝的構裝不合這一組（等級太高）或沒有能用的武器構裝的人。沒寫是不借（照舊要自己裝著）
+   */
+  lend?: boolean
   /** 守閘門的那一場的組合（位階）。沒寫是用 netrun 的預設（最後一層是首領戰）；新手組與公開組由中頭目當館主，所以預設寫精英 */
   guard?: Rank[]
 }
@@ -159,7 +164,7 @@ export const BRACKET_ORDER = ['rookie', 'open', 'unlimited']
 /** 一個組別的格式檢查：內建有的組別（新手、公開、無差別）可以只寫要改的欄位；新的組別要有 name 與 grades。 */
 function bracketProblems(id: string, b: unknown): string[] {
   const at = `brackets.${id}`
-  if (!isRecord(b)) return [`${at} 要是 { name, grades, own, max_grade, deck?, kit?, guard? }`]
+  if (!isRecord(b)) return [`${at} 要是 { name, grades, own, max_grade, deck?, kit?, lend?, guard? }`]
   const p: string[] = []
   const known = Object.hasOwn(DEFAULT_RULES.brackets, id)
   if (b.name !== undefined || !known) if (!isText(b.name)) p.push(`${at}.name 要有名字`)
@@ -168,6 +173,7 @@ function bracketProblems(id: string, b: unknown): string[] {
   if (b.max_grade !== undefined && !(isInt(b.max_grade) && b.max_grade >= 0 && b.max_grade <= 5)) p.push(`${at}.max_grade 要是 0～5 的整數`)
   if (b.deck !== undefined && !isText(b.deck)) p.push(`${at}.deck 要是甲板的 id`)
   if (b.kit !== undefined && !(Array.isArray(b.kit) && b.kit.every(isText))) p.push(`${at}.kit 要是構裝 id 的陣列`)
+  if (b.lend !== undefined && typeof b.lend !== 'boolean') p.push(`${at}.lend 要是布林值`)
   if (b.guard !== undefined && !(Array.isArray(b.guard) && b.guard.length >= 1 && b.guard.length <= 8 && b.guard.every((r) => (RANKS as readonly unknown[]).includes(r)))) p.push(`${at}.guard 要是位階（${RANKS.join('、')}）的陣列`)
   return p
 }
@@ -312,6 +318,8 @@ export interface MazeState {
   deposit: number
   /** 租了館方甲板的人（結算時收回） */
   rented: ActorId[]
+  /** 借了館方比賽版構裝的人（效果 deck_kit；結算時收回；0ct）。沒有借給任何人時不寫 */
+  lent?: ActorId[]
   /** 報名前這幾個人身上租的甲板（潛艙店附的那一副；actor.ext.deck.rental.deck）：結算時還原，不是收成沒有（M3 審查應修 4）。沒有租的不列 */
   prior?: Record<ActorId, string>
   /** 從誰那裡報的名（原樣記著，交回時用） */
@@ -327,6 +335,7 @@ export function readMaze(state: Pick<GameState, 'ext'>): MazeState | null {
   return {
     id: raw.id, bracket: raw.bracket, grade: raw.grade, deposit: raw.deposit,
     rented: Array.isArray(raw.rented) ? raw.rented.filter(isText) : [],
+    ...(Array.isArray(raw.lent) && raw.lent.some(isText) ? { lent: raw.lent.filter(isText) } : {}),
     ...(isRecord(raw.prior) ? { prior: Object.fromEntries(Object.entries(raw.prior).filter(([, v]) => isText(v))) as Record<ActorId, string> } : {}),
     origin: isRecord(raw.origin) && isText(raw.origin.by) ? (clone(raw.origin) as unknown as Origin) : { by: ORIGIN_BY },
     ...(isRecord(raw.over) ? { over: clone(raw.over) as unknown as MazeResult } : {}),

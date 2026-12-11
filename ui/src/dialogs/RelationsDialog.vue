@@ -34,6 +34,11 @@ const list = computed(() => filterPersons(all.value, filter.value))
 const selId = ref<string | null>(props.npcId ?? null)
 const sel = computed(() => all.value.find((r) => r.id === selId.value) ?? list.value[0] ?? null)
 const npc = computed(() => (sel.value ? e.people.npc(sel.value.id) : null))
+/** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」；查不到就不畫 */
+const whereLine = computed(() => {
+  const w = sel.value ? e.people.whereNow(sel.value.id) : null
+  return w ? (w.here ? `現在在這一塊（${w.text}）` : `現在在${w.text}`) : null
+})
 const rel = computed(() => (sel.value ? e.people.rel(sel.value.id) : null))
 const facts = computed(() => (npc.value ? knownRows(npc.value, rel.value?.known ?? [], e.people.look) : []))
 const memories = computed(() => (sel.value ? memoryRows(e.people.memoriesOf(sel.value.id), e.people.look) : []))
@@ -116,6 +121,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           <div class="grow">
             <h3>{{ sel.name }} <small>{{ npc.age }} 歲・{{ kindName(npc) }}</small></h3>
             <div class="k">{{ identityOf(npc) }}</div>
+            <div v-if="whereLine" class="k" data-where-now>{{ whereLine }}</div>
             <div class="chips"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
           </div>
           <div class="affbig"><span class="big-num" :style="{ color: sel.affinity >= 0 ? 'var(--a)' : 'var(--danger)' }">{{ sel.affinity }}</span><small>{{ sel.stageName }}</small></div>

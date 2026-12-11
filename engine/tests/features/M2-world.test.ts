@@ -91,7 +91,7 @@ describe('到一塊街區：arrive', () => {
   it('橋接區帶 enter_bridge', () => {
     const g = world()
     const [r] = go(g, 'b_gate')
-    expect(r!.triggers).toEqual([{ point: 'enter_bridge', where: { district: 'd_hive', block: 'b_gate' } }])
+    expect(r!.triggers).toEqual([{ point: 'enter_bridge', where: { district: 'd_hive', block: 'b_gate', from: 'empty_room' } }]) // 0ff：橋接區的觸發點帶 from（上一塊街區）
   })
 
   it('沒有這塊街區、版面上沒有這個標記：丟錯，狀態不動', () => {
@@ -127,7 +127,7 @@ describe('走到出口換街區', () => {
     go(g, 'b_tower', 'E1')
     let r = g.gridMove([13, 2])
     expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'world.arrive'])
-    expect(triggers(r.reports).filter((t) => t.point !== 'walk')).toEqual([{ point: 'enter_bridge', where: { district: 'd_hive', block: 'b_gate' } }])
+    expect(triggers(r.reports).filter((t) => t.point !== 'walk')).toEqual([{ point: 'enter_bridge', where: { district: 'd_hive', block: 'b_gate', from: 'b_tower' } }])
     expect(where(g)).toEqual({ district: 'd_hive', block: 'b_gate' })
     // 站在橋接區的 E1：先離開那一格再走到東口
     g.gridMove('east')
@@ -370,7 +370,7 @@ describe('設施', () => {
   it('不在營業的時段：列一項灰掉的並寫原因', () => {
     const g = world({ time: { day: 1, hour: 1, minute: 0 } }) // 深夜
     go(g, 'b_market', 'F1')
-    expect(g.gridView()!.here.uses).toEqual([{ id: 'closed', name: '進去', block: '現在沒有開。營業時間：上午～下午。' }])
+    expect(g.gridView()!.here.uses).toEqual([{ id: 'closed', name: '進去', block: '現在沒有開。營業時間：上午～下午（07:00～19:00）。' }])
   })
 
   it('不在營業的星期：週六才開的酒吧，週二是灰的、週六開著', () => {
@@ -496,9 +496,9 @@ describe('對外：worldView、cityGraph', () => {
     expect(v.district).toEqual({ id: 'd_hive', name: '蜂巢', grade: 1, price_mult: 1 })
     expect(v.block).toEqual({ id: 'b_market', name: '市場', kind: 'block' })
     expect(v.facility).toBeNull()
-    expect(v.exits).toEqual([{ marker: 'E2', at: [13, 2], to: 'b_tower', toName: '塔下', toDistrict: 'd_hive', toKind: 'block', arrive: 'E1', closed: null }])
+    expect(v.exits).toEqual([{ marker: 'E2', at: [13, 2], to: 'b_tower', toName: '塔下', toDistrict: 'd_hive', toKind: 'block', arrive: 'E1', closed: null, blocked: null }])
     expect(v.facilities).toEqual([
-      { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', functions: [], open: true, reason: null, room: false, hours: '上午～下午' },
+      { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', functions: [], open: true, reason: null, room: false, hours: '上午～下午（07:00～19:00）' },
       { marker: 'F2', at: [6, 1], name: '中段的小攤', type: 'fac_stall', typeName: '攤販', functions: [], open: true, reason: null, room: false, hours: '全天' },
       { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', functions: [], open: false, reason: '現在沒有開。營業時間：週六全天。', room: false, hours: '週六全天' },
     ])

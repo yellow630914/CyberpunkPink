@@ -735,7 +735,7 @@ describe('出征（MEDIA 9.3；idol 回答 away.jobs）', () => {
     setPop(g, 80)
     for (const who of ['r_ann', 'r_bob', 'r_cora']) expect(awayOptions(g.k, g.state, who).map((o) => o.id), who).toContain(AWAY_MARCH_ID)
     const march = awayOptions(g.k, g.state, 'r_ann').find((o) => o.id === AWAY_MARCH_ID)!
-    expect(march).toMatchObject({ owner: 'idol', free: true, grade: 1, pays: [30], block: null, ref: 'pc', name: '測試主角的親衛隊出征' })
+    expect(march).toMatchObject({ owner: 'idol', free: true, grade: 1, pays: [30], block: null, ref: 'pc', name: '你的親衛隊出征' })
     // 錢照小委託同級：主角接得到 3 級就是 300
     flag(g, 'rep_grade', 3)
     expect(awayOptions(g.k, g.state, 'r_ann').find((o) => o.id === AWAY_MARCH_ID)).toMatchObject({ grade: 3, pays: [300] })
@@ -780,7 +780,7 @@ describe('出征（MEDIA 9.3；idol 回答 away.jobs）', () => {
     setPop(g, 80)
     give(g, [{ op: 'idol.guard', who: pc(g), used: 4 } as Change])
     const march = awayOptions(g.k, g.state, 'r_ann').find((o) => o.id === AWAY_MARCH_ID)!
-    expect(march.block).toBe('測試主角這一週能動用親衛隊的次數（4 次）用完了，週一才恢復。')
+    expect(march.block).toBe('你這一週能動用親衛隊的次數（4 次）用完了，週一才恢復。')
     expect(reasonOf(() => assign(g.k, g.state, { who: 'r_ann', job: AWAY_MARCH_ID }))).toBe(march.block)
     expect(readIdol(g.state).guard.pc!.used).toBe(4)
   })

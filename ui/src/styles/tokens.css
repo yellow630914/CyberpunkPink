@@ -19,10 +19,16 @@
   --lh-ui: 1.45; --lh-prose: 1.9;
   --dur-fast: 120ms; --dur: 240ms;
   --z-sheet: 20; --z-dialog: 30; --z-hint: 50; --z-toast: 60;
+  /* 階段底欄（StageDialog .bar）的最小高度；「任務等待中」徽章（QuestDialog .qbadge）靠它往上讓（0ih：原本沒定義，只靠 var() 的備用值） */
+  --stage-bar-h: 44px;
   /* 物品的等級色（ART_STYLE 4.1 節）：只用在物品上 */
   --g1: #F3E9FF; --g2: #6FD08C; --g3: #5FA8FF; --g4: #F2C14E; --g5: #FF8A3D; --uq: #A77BFF;
   /* 錢（ART_STYLE 第 4 節） */
   --money-acc: #E7DCFA; --money-cash: #F58DBA; --money-fav: #F2C14E;
+  /* 交通線的顏色（0dt；docs/art/transit-map.svg 的配色）：城市地圖的線別卡與區域地圖的車站；步行是灰虛線（--ln-walk） */
+  --ln-red: #ff3355; --ln-sakura: #ff8fc0; --ln-rail: #5dffb0; --ln-bus: #ff9d4d; --ln-ferry: #4fd8ff; --ln-walk: #8C7AA6;
+  /* 區域地圖：要地入口與區域入口的標記色 */
+  --map-site: #F2C14E;
   /* 蕾絲三色 */
   --lace-w: #efe9f7; --lace-p: #ff4fa3; --lace-b: #1a0b12;
 }

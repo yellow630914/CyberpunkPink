@@ -196,6 +196,46 @@
         "help": "沒去過的站也能叫計程車（存檔規則放寬的那一條）。"
       }
     },
+    "walk_steps_per_block": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "x-cpp": {
+        "label": "走一塊街區幾格",
+        "help": "路網與查路線估步行時間用：走過一整塊街區大約幾格，乘上那一區每格的分鐘（區的 step_minutes）。實際走起來每塊 16～26 分。",
+        "readonly": true
+      }
+    },
+    "walk_step_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "x-cpp": {
+        "label": "沒寫分鐘時每格幾分",
+        "help": "區的資料沒寫 step_minutes 時，步行估計每格幾分鐘。",
+        "readonly": true
+      }
+    },
+    "walk_max_blocks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "步行最多幾塊",
+        "help": "站到站的步行最多走幾塊街區；查路線可以走路的距離上限。",
+        "readonly": true
+      }
+    },
+    "platform_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "換月台分鐘",
+        "help": "同一塊街區、同名的兩個標記（同一站的另一個月台）走過去要幾分鐘。",
+        "readonly": true
+      }
+    },
     "passengers": {
       "type": "object",
       "properties": {
@@ -268,6 +308,10 @@
         "late"
       ],
       "anywhere": false,
+      "walk_steps_per_block": 10,
+      "walk_step_minutes": 1,
+      "walk_max_blocks": 3,
+      "platform_minutes": 4,
       "passengers": {
         "peak": 4,
         "day": 2,

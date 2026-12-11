@@ -216,7 +216,8 @@ describe('邊界 AI_TASKS 2.5／EVENTS 2.4：行動的總時間合計後受行�
       const c = r.run.step('reward').clamps![0]!
       expect(c).toMatchObject({ to: FREE_MAX - minutes, limit: FREE_MAX - minutes })
       expect(c.notice).toBe('這件事最多花 4 小時，所以只再多花了 3 小時 30 分鐘。')
-      expect(r.reports[0]!.narration!.results).toEqual(['時間：過了 3 小時 30 分鐘'])
+      // 0fp：結果寫這一次總共花的（判定的加上結算的 time），和時鐘一樣
+      expect(r.reports[0]!.narration!.results).toEqual(['時間：一共過了 4 小時'])
       expect(game.load(game.save())).toBeNull()
     }
   })
@@ -225,7 +226,8 @@ describe('邊界 AI_TASKS 2.5／EVENTS 2.4：行動的總時間合計後受行�
     const { game } = makeGame({ ai: { ai: 1 }, fake: { byTask: { reward: [{ json: { items: [1, 2, 3].map(() => ({ kind: 'time', hours: 2, from: { source: 'degree' } })) } }] } } })
     const r = await game.act({ kind: 'free', text: '我等一下' })
     expect(game.state.time).toEqual({ day: 1, hour: 12, minute: 0 })
-    expect(r.reports[0]!.narration!.results).toEqual(['時間：過了 2 小時', '時間：過了 1 小時 30 分鐘'])
+    // 0fp：幾筆 time 合成一行，寫總共花的
+    expect(r.reports[0]!.narration!.results).toEqual(['時間：一共過了 4 小時'])
     expect(r.run.step('reward').clamps!.map((c) => c.path)).toEqual(['reward.items[1]', 'reward.items[2]'])
   })
 

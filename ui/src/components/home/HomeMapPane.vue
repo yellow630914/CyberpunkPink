@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import GridMap from '../GridMap.vue'
 import Hint from '../Hint.vue'
 import Tabs from '../Tabs.vue'
@@ -14,6 +15,8 @@ import type { useHomeBoard } from '../../lib/useHomeBoard'
 defineProps<{ b: ReturnType<typeof useHomeBoard> }>()
 const e = useEngine()
 const ui = useUi()
+/** 還沒出過門（0hy）：開場白停在「門外有人」之類的地方，玩家不知道下一步是出門；人在家裡、從來沒有出門的報告，就在地圖上寫一句。出過門之後不再出現 */
+const neverWent = computed(() => !e.state.reports.some((r) => r.action === 'home.exit'))
 </script>
 
 <template>
@@ -33,6 +36,7 @@ const ui = useUi()
     </template>
     <GridMap v-else :w="b.sheet.w" :h="b.sheet.h" :cell="b.cellView" :objects="b.objects" :tokens="b.tokens" :areas="b.areas" :max-cell="62" label="家園的格子地圖"
       @cell="b.onCell" @object="b.onObject" @hover="(p) => (b.hover = p)" @step="b.onStep" @enter="b.onEnter" />
+    <p v-if="b.inside && neverWent" class="t-fine out-hint" data-out-hint>想出門的時候：走到大門那一格，按 E（或點右欄「這裡」的「出門」）。</p>
     <div v-if="!b.inside && b.layout" class="outside" data-outside>
       <span>你不在家裡面，只能擺設。走到住處的設施上，「這裡」會列出「回家」。</span>
       <ReasonButton sm :reason="e.home.enterBlock()" data-enter @go="b.enterHome">回家</ReasonButton>
@@ -60,6 +64,7 @@ const ui = useUi()
 .mh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap; }
 .mh .k { margin-left: auto; }
 .buildbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); min-height: 34px; }
+.out-hint { margin: var(--space-3) 0 0; color: var(--ink-2); }
 .outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-fine); color: var(--ink-3); }
 .nomap { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
 </style>

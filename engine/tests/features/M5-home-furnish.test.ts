@@ -13,7 +13,7 @@ import { billsFeature } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
 import {
   addModDraft, comfortOf, comfortView, enterDraft, exitDraft, furnProblems, hasUse, hereUses, homeFeature, layoutProblems, move, moveDraft, pickUp, pickUpBlock, place, placeCheck, readHome, rentDraft,
-  restedIndex, rotate, roomsView, setMainDraft, setRoomUse, setRoomUseBlock, stashCash, stashPut, stashTake, stashView, upgradeDraft,
+  restedIndex, rotate, roomsView, setMainDraft, setRoomUse, setRoomUseBlock, stashCash, stashPut, stashPutBlock, stashTake, stashView, upgradeDraft,
 } from '../../src/features/home'
 import type { PlaceReq, ResidenceEntry } from '../../src/features/home'
 import { restFeature, sleepDraft } from '../../src/features/rest'
@@ -1025,5 +1025,75 @@ describe('搬家：請人搬按家具件數收費', () => {
     expect(g.state.money.cred).toBe(cred - 150)
     expect(readHome(g.state).bases.r_unit!.furniture).toHaveLength(0)
     expect(readHome(g.state).bases.r_glass!.pending).toHaveLength(3)
+  })
+})
+
+// ===================================================================================================================
+// 0hs W9：自己的家每一格都是看過的（進門不必重新探索、擺設時看得到整個房間）。不變式 3106
+// ===================================================================================================================
+
+describe('0hs 自己的家全亮', () => {
+  const allSeen = (g: G) => {
+    const inst = g.state.maps.instances[g.state.maps.at!.map]!
+    for (const [id, sh] of Object.entries(inst.sheets)) expect(sh.seen.every((row) => !row.includes('0')), `${id} 還有沒看過的格子`).toBe(true)
+    return inst
+  }
+
+  it('一進門整張圖都是看過的，gridView 的格子沒有空的', () => {
+    const g = inHome()
+    allSeen(g)
+    const view = g.gridView()!
+    expect(view.cells.flat().every((c) => c !== null)).toBe(true)
+  })
+
+  // 不變式 3109：穿著、戴著、帶著的東西不能存進置物箱（0hs／0fj）
+  it('出門再進門還是全亮（新的實例不會回到只看得到門口）', () => {
+    const g = inHome()
+    g.commit(exitDraft(g.k, g.state))
+    g.commit(enterDraft(g.k, g.state))
+    allSeen(g)
+  })
+
+  it('0fj 穿著中的東西存不進箱子（先脫下來）；穿了一件、有三個時只能放兩個；脫下之後放得進去', () => {
+    const g = inHome()
+    give(g, 'box')
+    put(g, 'box', 1, 1)
+    walkTo(g, 2, 1)
+    give(g, 'junk1', 3)
+    give(g, 'junk2', 1)
+    g.state.actors.pc!.ext.gear = { worn: { upper: 'junk2' }, acc: {}, carry: {} }
+    const req = (item: string, qty: number) => ({ box: 'f1', item, qty })
+    expect(stashPutBlock(g.k, g.state, req('junk2', 1))).toContain('先脫下來')
+    expect(reasonOf(() => stashPut(g.k, g.state, req('junk2', 1)))).toContain('正穿戴在身上')
+    g.state.actors.pc!.ext.gear = { worn: { upper: 'junk1' }, acc: {}, carry: {} }
+    expect(stashPutBlock(g.k, g.state, req('junk1', 3))).toContain('能放的只有 2 個')
+    expect(stashPutBlock(g.k, g.state, req('junk1', 2))).toBeNull()
+    g.state.actors.pc!.ext.gear = { worn: {}, acc: {}, carry: {} }
+    expect(stashPutBlock(g.k, g.state, req('junk2', 1))).toBeNull()
+  })
+
+  it('0id 不在隊裡的夥伴（留在別處的）穿著的東西也存不進箱子（人不在身邊也一樣）；主角不在家時存不了', () => {
+    const g = inHome()
+    give(g, 'box')
+    put(g, 'box', 1, 1)
+    walkTo(g, 2, 1)
+    give(g, 'junk1', 2)
+    g.state.actors.mate = { ...g.state.actors.pc!, id: 'mate', name: '奈奈', ext: { gear: { worn: { upper: 'junk1' }, acc: {}, carry: {} } } } as never
+    expect(g.state.party).not.toContain('mate')
+    const req = { box: 'f1', item: 'junk1', qty: 2 }
+    expect(stashPutBlock(g.k, g.state, req)).toContain('能放的只有 1 個')
+    expect(stashPutBlock(g.k, g.state, { ...req, qty: 1 })).toBeNull()
+    g.state.actors.mate!.ext.gear = { worn: {}, acc: {}, carry: {} }
+    expect(stashPutBlock(g.k, g.state, req)).toBeNull()
+    walkTo(g, 4, 0)
+    g.commit(exitDraft(g.k, g.state))
+    expect(stashPutBlock(g.k, g.state, req)).toContain('先進門')
+  })
+
+  it('升級換成新一級的版面後新長出來的格子也全亮', () => {
+    const g = inHome()
+    g.commit(upgradeDraft(g.k, g.state, 'r_unit'))
+    goTo(g, 9, 10)
+    allSeen(g)
   })
 })

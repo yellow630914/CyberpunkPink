@@ -118,6 +118,14 @@
         "ref": "district"
       }
     },
+    "place": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "地點",
+        "help": "地點名（畫面抬頭用）；沒寫就不顯示。"
+      }
+    },
     "employer": {
       "type": "string",
       "pattern": "\\S",
@@ -154,6 +162,16 @@
         "help": "戰敗時走的事件（defeat_event 的 id）。",
         "ref": "defeat_event"
       }
+    },
+    "advance": {
+      "type": "object",
+      "properties": {
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100, "x-cpp": { "label": "預付（%）", "help": "任務線內嵌的委託接下時預付的比例（預設 30）。" } },
+        "flags": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 }, "x-cpp": { "label": "旗標的預付", "help": "{ 任務線旗標: 預付 % }：旗標成立時用它（多個取最大）。" } }
+      },
+      "required": ["pct"],
+      "additionalProperties": false,
+      "x-cpp": { "label": "預付", "help": "只給任務線內嵌的委託（沒有中間人）：報酬照公式算，接下時付預付，做完付尾款。" }
     },
     "stages": {
       "type": "array",
@@ -1548,6 +1566,22 @@
             "help": "遭遇放在哪個保全崗（G 標記）的 id；沒寫是版面上第一個 G。"
           }
         },
+        "encounter_name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "守衛的名字",
+            "help": "這一組守衛叫什麼（例：欠租人找來的兩個打手）；沒寫用目標勢力的預設。"
+          }
+        },
+        "encounter_why": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "守衛的交代",
+            "help": "他們為什麼在這裡（遭遇卡上的一句話）；沒寫用目標勢力的預設。"
+          }
+        },
         "goal": {
           "$ref": "#/$defs/goal",
           "x-cpp": {
@@ -2036,12 +2070,19 @@
       "grade": "III",
       "target_faction": "nectar",
       "district": "hive",
+      "place": "二樓的辦公室",
       "employer": "kunlun",
       "client": "fixer_bookshop",
       "conditions": [
         "no_kill"
       ],
       "defeat_event": "df_generic",
+      "advance": {
+        "pct": 30,
+        "flags": {
+          "demo_terms_good": 40
+        }
+      },
       "stages": [
         {
           "name": "潛入",
@@ -2079,6 +2120,8 @@
               ],
               "sheet": "office",
               "post": "G1",
+              "encounter_name": "看門的兩個人",
+              "encounter_why": "辦公室的主人找了人看著主管室",
               "goal": {
                 "kind": "check",
                 "at": "T1",

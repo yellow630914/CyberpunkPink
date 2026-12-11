@@ -7,6 +7,7 @@ import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { leftText, pct } from '../../lib/homeView'
+import { heOf } from '../../lib/peopleView'
 
 /**
  * 人（UI 第 12 節）：主角、住戶（留宿、同居、契約人）與效果、訪客與剩多久、家務與週薪；請住進來先顯示機率、請離開先確認、送走訪客、留下來過夜；雇與辭；
@@ -20,6 +21,8 @@ const visit = computed(() => e.home.visit())
 const known = computed(() => e.home.knownPeople())
 const jobs = computed(() => e.home.jobs())
 const who = ref('')
+/** 他／她／對方：照那個人的性別（heOf）；id 對不上是「對方」 */
+const heId = (id: string | null | undefined): string => heOf(id ? e.people.npc(id) : null)
 const jobPick = ref('')
 const alt = ref(false)
 /** 看門的：付保護費給哪個勢力（M7-npc-gaps；職位資料有「看門」的效果才列，不寫就用職位自己的勢力）。耳目、被駭的旗標不給畫面看 */
@@ -64,7 +67,7 @@ const VISIT_ROWS = computed(() => {
   <div class="ppl" data-people-panel>
     <div v-if="!pv" class="empty-note">安全屋沒有住戶，只能睡、存東西、躲。</div>
     <template v-else>
-      <p class="sub k" data-people-count>住戶 {{ pv.residents.used }}／{{ pv.residents.cap }}・家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・訪客 {{ pv.visitors.now }}／{{ pv.visitors.cap }}・床 {{ pv.beds.total }}</p>
+      <p class="sub k" data-people-count>同住 {{ pv.residents.used }} 位（最多 {{ pv.residents.cap }}）・家務 {{ pv.chores.used }} 項（最多 {{ pv.chores.cap }}）・訪客 {{ pv.visitors.now }} 位（最多 {{ pv.visitors.cap }}）・床 {{ pv.beds.total }} 張</p>
       <div class="pp me"><span class="dot me" /><b>你</b><small>主角</small></div>
       <div v-for="(p, i) in pv.people" :key="(p.npc ?? p.job_id ?? p.job ?? '') + p.kind + i" class="pp row" :class="{ 'is-unavailable': p.fits === false }" :data-person="p.npc ?? p.job"  :data-job-id="p.job_id" :data-kind="p.kind">
         <span class="dot" :class="p.kind" />
@@ -78,16 +81,16 @@ const VISIT_ROWS = computed(() => {
         <div class="acts">
           <template v-if="p.kind === 'lodger' || p.kind === 'cohabit'">
             <template v-if="confirming === p.npc">
-              <span class="ask">{{ p.kind === 'cohabit' ? '同居的人搬走會掉親密度。' : '他會搬走。' }}確定嗎？</span>
+              <span class="ask">{{ p.kind === 'cohabit' ? '同居的人搬走會掉親密度。' : `${heId(p.npc)}會搬走。` }}確定嗎？</span>
               <button type="button" class="btn sm" data-confirm @click="askLeave(p.npc!)">確定</button>
               <button type="button" class="btn sm" @click="confirming = null">取消</button>
             </template>
-            <ReasonButton v-else sm :reason="e.home.askLeaveBlock(p.npc!)" data-ask-leave @go="askLeave(p.npc!)">請他搬走</ReasonButton>
+            <ReasonButton v-else sm :reason="e.home.askLeaveBlock(p.npc!)" data-ask-leave @go="askLeave(p.npc!)">請{{ heId(p.npc) }}搬走</ReasonButton>
           </template>
           <template v-else-if="p.kind === 'contract'"><button type="button" class="btn sm" @click="ui.openRoot('contract')">契約面板</button></template>
           <template v-else-if="p.kind === 'visitor'">
             <ReasonButton sm :reason="e.home.seeOffBlock(p.npc!)" data-see-off @go="run(e.home.seeOff(p.npc!), '現在送不走。')">送走</ReasonButton>
-            <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!)" data-stay @go="run(e.home.stayOver(p.npc!), '現在留不住。')">留他過夜</ReasonButton>
+            <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!)" data-stay @go="run(e.home.stayOver(p.npc!), '現在留不住。')">留{{ heId(p.npc) }}過夜</ReasonButton>
             <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!, true)" data-stay-shared @go="run(e.home.stayOver(p.npc!, true), '現在留不住。')">同床</ReasonButton>
           </template>
           <template v-else-if="p.kind === 'staff'">
@@ -112,9 +115,9 @@ const VISIT_ROWS = computed(() => {
         </select>
       </div>
       <div v-if="who" class="rows" data-who-rows>
-        <div class="line"><span>留宿（名冊上的人）</span><small>不用擲</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'lodger')" data-invite-lodger @go="run(e.home.invite(who, 'lodger'), '現在請不進來。')">請他留宿</ReasonButton></div>
-        <div class="line"><span>同居</span><small data-odds-cohabit>{{ odds(e.home.inviteChance(who)) }}</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'cohabit')" data-invite-cohabit @go="run(e.home.invite(who, 'cohabit'), '現在請不進來。')">請他同居</ReasonButton></div>
-        <div class="line"><span>帶回來坐坐</span><small data-odds-bring>{{ odds(e.home.bringChance(who)) }}</small><ReasonButton sm :reason="e.home.bringBlock(who)" data-bring @go="run(e.home.bringHome(who), '現在帶不回來。')">帶他回來</ReasonButton></div>
+        <div class="line"><span>留宿（名冊上的人）</span><small>不用擲</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'lodger')" data-invite-lodger @go="run(e.home.invite(who, 'lodger'), '現在請不進來。')">請{{ heId(who) }}留宿</ReasonButton></div>
+        <div class="line"><span>同居</span><small data-odds-cohabit>{{ odds(e.home.inviteChance(who)) }}</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'cohabit')" data-invite-cohabit @go="run(e.home.invite(who, 'cohabit'), '現在請不進來。')">請{{ heId(who) }}同居</ReasonButton></div>
+        <div class="line"><span>帶回來坐坐</span><small data-odds-bring>{{ odds(e.home.bringChance(who)) }}</small><ReasonButton sm :reason="e.home.bringBlock(who)" data-bring @go="run(e.home.bringHome(who), '現在帶不回來。')">帶{{ heId(who) }}回來</ReasonButton></div>
       </div>
       <div v-if="jobs.length" class="rows" data-hire>
         <div class="pick">
@@ -138,8 +141,8 @@ const VISIT_ROWS = computed(() => {
           <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, hireOpts())" data-hire-btn @go="run(e.home.hire(jobSel.id, hireOpts()), '現在雇不了。')">雇</ReasonButton>
         </div>
         <div v-if="jobSel && who" class="line">
-          <span>請他來做</span><small data-odds-hire>{{ odds(e.home.hireChance(who)) }}</small>
-          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, hireOpts({ npc: who }))" data-hire-npc @go="run(e.home.hire(jobSel.id, hireOpts({ npc: who })), '現在請不動。')">請他做</ReasonButton>
+          <span>請{{ heId(who) }}來做</span><small data-odds-hire>{{ odds(e.home.hireChance(who)) }}</small>
+          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, hireOpts({ npc: who }))" data-hire-npc @go="run(e.home.hire(jobSel.id, hireOpts({ npc: who })), '現在請不動。')">請{{ heId(who) }}做</ReasonButton>
         </div>
       </div>
 

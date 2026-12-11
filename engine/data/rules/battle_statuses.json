@@ -477,5 +477,75 @@
     "hijack": true,
     "until": "next_attack",
     "kind": "control"
+  },
+  {
+    "id": "poison",
+    "name": "中毒",
+    "desc": "中了毒：打完這場戰鬥就好。沒有數字上的影響（毒的傷害與來源還沒定）；穿了濾毒面罩或密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
+  },
+  {
+    "id": "suffocation",
+    "name": "窒息",
+    "desc": "喘不過氣：打完這場戰鬥就好。沒有數字上的影響（窒息的代價與來源還沒定）；穿了濾毒面罩或密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
+  },
+  {
+    "id": "poison_gas",
+    "name": "毒氣",
+    "desc": "吸進了毒氣：打完這場戰鬥就好。沒有數字上的影響（毒氣的傷害與來源還沒定）；穿了密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
+  },
+  {
+    "id": "dust",
+    "name": "粉塵",
+    "desc": "吸進了粉塵：打完這場戰鬥就好。沒有數字上的影響；穿了密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
+  },
+  {
+    "id": "cold",
+    "name": "低溫",
+    "desc": "凍著了：打完這場戰鬥就好。沒有數字上的影響；穿了密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
+  },
+  {
+    "id": "heat",
+    "name": "高溫",
+    "desc": "熱過頭了：打完這場戰鬥就好。沒有數字上的影響；穿了密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
+  },
+  {
+    "id": "radiation",
+    "name": "輻射",
+    "desc": "吃了輻射：打完這場戰鬥就好。沒有數字上的影響；穿了密封服的人不會中。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "environment"
+    ]
   }
 ]

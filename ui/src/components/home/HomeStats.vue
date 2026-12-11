@@ -5,7 +5,7 @@ import { useEngine } from '../../stores/engine'
 import { comfortRows } from '../../lib/homeView'
 
 /**
- * 三個數字（UI 第 12 節）：舒適度與它到了哪一段（「?」是引擎 comfortView 的拆解與下一段的門檻）、儲物（種，另寫保險箱與裡面的現金）、住戶（幾個／上限、床位）。
+ * 三個數字（UI 第 12 節）：舒適度與它到了哪一段（「?」是引擎 comfortView 的拆解與下一段的門檻）、儲物（種，另寫保險箱與裡面的現金）、同住的人（幾位、上限、床位與在這裡睡的人數）。
  * 數字與段名都是引擎的；這裡不算。
  */
 const props = defineProps<{ base: string }>()
@@ -23,7 +23,7 @@ const people = computed(() => e.home.people(props.base))
         <ul class="parts" data-comfort-parts>
           <li v-for="r in comfortRows(comfort)" :key="r.key">{{ r.label }} <b>{{ r.value }}</b></li>
         </ul>
-        <p>床 {{ comfort.beds }}、睡的人 {{ comfort.sleepers }}。</p>
+        <p>床 {{ comfort.beds }} 張、睡這裡的 {{ comfort.sleepers }} 位（含你）。</p>
         <p v-if="comfort.tier">現在：{{ comfort.tier.name }}。{{ comfort.tier.effect_text }}。</p>
         <p v-if="comfort.next" data-comfort-next>下一段：{{ comfort.next.tier.name }}，要 {{ comfort.next.tier.at }}，還差 {{ comfort.next.missing }}（{{ comfort.next.tier.effect_text }}）。</p>
         <p v-else>已經是最高的一段。</p>
@@ -34,8 +34,8 @@ const people = computed(() => e.home.people(props.base))
       <Hint title="儲物">容量以「種」算：不同名稱或狀態各算一種，數量不限。家被闖時，只有保險箱與暗格裡的東西安全。</Hint>
     </div>
     <div v-if="people" class="stat" data-residents>
-      <span class="k">住戶</span><b>{{ people.residents.used }}／{{ people.residents.cap }}</b><small>床 {{ people.beds.total }}・睡的人 {{ people.beds.sleepers }}</small>
-      <Hint title="住戶">住戶要有床。住的人比床位多，舒適度會扣；住不下的人沒有效果。</Hint>
+      <span class="k">同住的人</span><b>{{ people.residents.used }}</b><small>最多 {{ people.residents.cap }} 位・床 {{ people.beds.total }} 張・睡這裡的 {{ people.beds.sleepers }} 位（含你）</small>
+      <Hint title="同住的人">住進來的人要有床。在這裡睡的人（你加上住戶）比床位多，舒適度會扣；住不下的人沒有效果。</Hint>
     </div>
   </section>
 </template>

@@ -275,6 +275,7 @@
 | `bills` | — | `bill_rule` |
 | `home` | `residence` | `home_rule`、`home_mod`、`staff_job`、`shop_kind` |
 | `rest` | — | `rest_rule` |
+| `explore` | — | `explore_rule`（現實面探索：守衛看多遠，9.5 節；0ew-2） |
 | `vehicles` | `vehicle`（`vh_`）、`vehicle_mod`（`vm_`）、`vehicle_shop` | `vehicle_rule` |
 | `trade` | `shop` | `trade_rule`、`shop_type` |
 | `commission` | `commission` | `commission_rule` |
@@ -443,7 +444,7 @@
 - **`npc_desc` 效果**（第 4 節）照舊只改 `appearance`、`outfit`、`personality` 三段；送出去的是改過之後的字（`npcDescOf`）。
 - **生成的人**沒有描述欄位：讀 flavor_roster 交的 `actor.ext.flavor`（`appearance`、`personality`、`background`、`job`、`quirk`、`hook`）；沒有 flavor 時由 `persona` 與 `look` 組一行。
 - **住處與行程**是結構欄位（`home`、`haunts`），不另開散文欄位。**認識的人**是結構化的 `knows: [{ npc, rel }]`（P1，人與一句關係；每筆的關係 40 字、最多 8 筆，也是只提醒），也算描述欄位（欄位表標 `desc`，配方可以勾），送的時候組成「認識：名字（關係）、……」一行，排在最後。
-- 主角的外觀照舊是 `look`（[AI_TASKS](../plan/AI_TASKS.md) 2.8 節），在寫正文的場景層當作第一個人（`pc`）。
+- 主角的外觀照舊是 `look`（[AI_TASKS](../plan/AI_TASKS.md) 2.8 節），在寫正文的場景層當作第一個人（`pc`）；同一塊另有 `wear`「現在穿著」（0ei：身上看得到的穿著，引擎從裝備讀，不是資料欄位；[PROMPTS](PROMPTS.md) 3.5 節）。
 
 ## 2. 技能（八棵樹）
 
@@ -691,7 +692,7 @@
 |---|---|
 | `checks` | `{ skills?, tags?, bonus }`：檢定的加值。基本功要對上；`tags` 要全部在情境裡，用**階層前綴**比對（寫 `lace` 時 `lace:pink` 也算）。戰鬥外經檢定修正，戰鬥裡的豁免經戰鬥修正 `save`（情境另加對手的單位標籤） |
 | `stats` | `{ 衍生數值 id: 加減 }`：等於 `effects` 裡的 `{ stat, amount }`。只能寫衍生數值；寫了戰鬥修正的名字（`hit`、`evade`、`initiative`……）載入失敗，訊息說要改寫 `effects`；寫了沒有功能定義的數值是警告 |
-| `effects` | 被動效果的陣列，和義體、藥同一套五種（`attr`、`stat`、`check`、`mod`、`unit_tag`；`if`、`label`、`per`），來源 `perk`；`check.tags` 逐字比對（和 `checks` 不同） |
+| `effects` | 被動效果的陣列，和義體、藥同一套五種（`attr`、`stat`、`check`、`mod`、`unit_tag`；`if`、`label`、`per`、`best`），來源 `perk`；`check.tags` 逐字比對（和 `checks` 不同） |
 | `grant` | 效果的陣列（每一筆至少有 `kind`），取得時用內建的來源結算一次：給特質的效果 `perk`、建角（出身特質與買的特質）。拿掉不退回；沒有功能接得住的種類是警告，取得時寫提醒、那一筆不算 |
 | 特質不准給的 | `stats`／`effects` 的 `ap_max`、`ap_regen`、`ram_regen`、`ep_bonus`，`mod` 的 `ap_regen`、`ram_regen`（CHARACTER 5.2 節） |
 
@@ -830,6 +831,17 @@
 }
 ```
 
+**`scene` 的選填欄位**（ITEMS 7.3 節資料範例；0ic 起引擎讀其中四個，只有成人道具〔物品〕能寫）：
+
+| 欄位 | 寫法 | 引擎怎麼讀 |
+|---|---|---|
+| `state` | 物件或物件的陣列，最多 3 個：`{ id, blocks?, load_mult }`；`blocks` 是不能建立連接的部位 id，`load_mult` 是受到的感載倍率加成（0～1，0.1＝+10%） | 用在對方身上（單人是自己）就留在那個座位上；同一個 `id` 不重複，座位上最多 3 個，滿了這件道具用不出來。被擋的部位不能建立連接（連接的候選裡濾掉，原因列在不能用的理由裡）；受到的感載乘上 `1 ＋ 各個狀態的 load_mult 合計`。拿掉狀態的行動還沒有 |
+| `adds_parts` | 部位 id 的陣列 | 用的人這一場多出這些部位（和體位的多長一個、借你一根一樣），可以重複寫同一個部位（兩條觸手） |
+| `part_sense` | `{ 部位 id: 整數 }` | 用出的對象（沒有對象的道具是自己）這一場那些部位的敏感度多這麼多（加在部位的修正上，和 `scene.body` 的回答相加） |
+| `preinstall`、`remote` | 布林值 | 載入時檢查格式，**引擎還不讀**：預裝（開場前先裝上，ITEMS 7.3 節規則 2）與遠端遙控（沒有座位的人操作，規則 3）要新的開場入口與沒有座位的操作者，核心外的功能沒有地方放 |
+
+**一件幾次**：物品另有 `uses`（2～9 的整數，只有有 `scene` 而且 `consumable: true` 的道具能寫；ITEMS 7.3 節「一瓶三次、一捲五次」）：每用一次記一次（計數器 `use:<物品 id>`），用滿 `uses` 次才從背包拿掉並把計數歸零；沒寫 `uses` 的消耗品用一次就沒了。
+
 ### 3.4 義體的部位和場景的部位
 
 義體裝在九個部位上（[CYBERWARE](../gear/CYBERWARE.md) 第 1 節；資料裡的 id 見該文 2.2 節）。它們在成人場景裡對應到這些部位：
@@ -963,7 +975,7 @@
 - **`chain_only`**（布林，選填）：`true` 的事件只由指示 `chain` 與效果 `event_seed` 帶出，範圍的機率擲不到；`triggers` 照寫。
 - **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`；`foes` 裡的 `enemy_pick` 沒寫 `grade` 時，用這一場的等級（總指揮冒煙修正，2026-12-06）。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
 - **多段的 `stage.swap`**：見第 5 節（事件與戰敗事件都收）。
-- **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。
+- **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。 網內的前台（`net_zone: atoll`）另寫 `faction`（勢力的 id，要同時寫 `net_zone`）：`enter_floor` 的 `where` 多帶 `faction`，事件的 `$faction` 換成那一家（`nt_atoll_frontdesk`；0ct 後續）。
 - **家園**（13 節）：效果 `home_seize` 多 `n_max`（寫了是沒收 `n`～`n_max` 種，固定亂數擲；討債的「物品 −1～3 種」寫 `{ legal: [free, register, permit, banned], n: 1, n_max: 3 }`）；條件 `home_mod { mod, base? }`（人所在的那一處裝了這個改裝，例 `camera`；`home_has_item` 只看箱子裡的東西，不看改裝）；`home_rule.rent_creditor`（房租的債權人，沒寫是 `hizakura`），討債的 `weekly` 的 `where` 多帶 `creditor`（事件用 `$creditor` 指那個勢力；勢力查不到不帶）。
 
 **延遲的世界結果 `later`**（陣列，選填；事件的結果、特殊任務的任務點的結果都可以排）：玩家走過那一步之後，過一段時間，它**獨立生效**：寫一則 NPC 的日子近況、發動態、必要時改狀況或設旗標、或長出一件事件。每一個：
@@ -1316,7 +1328,7 @@
 |---|---|
 | 武器 | `dice` 基礎的傷害骰、`range` 適用距離、`mag` 彈匣格數、`cover_mult` 遮蔽倍率、`type` 傷害類型、`pierce` 基礎穿甲、`traits`（無聲、轟退、近身不扣等）、`skill` 用哪一項基本功 |
 | 護甲與服裝 | `armor` 基礎護甲值、`covers` 蓋住哪些穿著的欄位、`weight_class` 重量級、`style` 與 `exposure`（由外皮零件決定時寫 `from_skin`） |
-| 義體 | `slot` 部位（id 見 CYBERWARE 2.2 節）、`invasiveness` 侵入度、`sink_cost` 沉溺成本（直接寫死的數字，牌子的倍率已算在裡面）、`needs_bridge`（預設 true；板材、義肢、皮下裝甲這類寫 false 才裝得上沒有橋的人）、`creation_points`（建角的點數，沒寫照原廠組合的成品價 × 1.5 ÷ 500 進位，最少 1）、`scene_parts`（3.4 節） |
+| 義體 | `slot` 部位（id 見 CYBERWARE 2.2 節）、`invasiveness` 侵入度、`sink_cost` 沉溺成本（直接寫死的數字，牌子的倍率已算在裡面）、`needs_bridge`（預設 true；板材、義肢、皮下裝甲這類寫 false 才裝得上沒有橋的人）、`creation_points`（建角的點數，沒寫照原廠組合的成品價 × 1.5 ÷ 500 進位，最少 1）、`scene_parts`（3.4 節）、`traits`（設計圖自己的特性，和零件的 `traits` 同一套字；「是設計圖的一部分、換零件也拿不掉」的才寫，例：聚光橋的 `recording`；成品的特性是設計圖的加零件的，[ITEMS](../gear/ITEMS.md) 3.1 節表下；0ej） |
 | 三種共通 | `grade`、`brand`、`require` 必要的零件、`optional` 選配、`legal` 合法性、`price`、`size` 大小、`weight`；武器與護甲、服裝另有 `primary_color`、`secondary_color`（目錄上的預設顏色，7.7 節） |
 | 選填與暫定值 | 一定要寫的只有 `id`、`kind`、`name`、`brand`、`require`（武器另有 `class`、義體另有 `slot`）。`desc`、`grade`、`legal`、`price`、`size`、`weight`、`optional`，武器的 `carry`，義體的 `invasiveness`、`sink_cost` 都選填，沒寫的載入時補暫定值（7.9 節）；寫了就照原來的範圍檢查 |
 
@@ -1349,14 +1361,14 @@
 | `type`、`material` | 十二種零件之一；`mech` 機械或 `bio` 生體 |
 | `grade`、`brand`、`price`、`legal` | 等級、牌子、價錢、合法性 |
 | `cells` | 份量。要等於 `stats`、`affinity`、`traits` 加起來的格數，減掉代價。0 以上、以 0.5 為單位（M7-engine-followups-4：設計書有半格的零件） |
-| `stats` | 數值。只能用這種零件能帶的那幾項（[CRAFTING](../gear/CRAFTING.md) 5.5 節） |
-| `affinity` | 四類的親和 |
+| `stats` | 數值。只能用這種零件能帶的那幾項（[CRAFTING](../gear/CRAFTING.md) 5.5 節）。鍵的對照在 [ITEMS](../gear/ITEMS.md) 2.13 節；武器與護甲的戰鬥數字由 gear 組武器、算護甲時讀，`check_*`、`skill_*`、`conceal`、`initiative`、`tolerance`、`sensitivity`、`load_max`、`sync_cap`、`echo_cap`、`carry`、`load_hurt_mult` 由核心的對照表（`core/rules/partStats.ts`，0em）換成被動效果，和 `effects` 同一個來源（檢定與先攻一類只算最高的一件，其餘逐件相加） |
+| `affinity` | 四類的親和。橋的零件是技能容量；其他零件換成相關基本功的檢定（親和 1 點＝檢定 +1，一類只算最高的一件；對照見 [CRAFTING](../gear/CRAFTING.md) 5.2 節） |
 | `traits`、`drawback` | 特性與代價 |
 | `weight`、`size` | 重量與大小 |
 | `state` | `new`、`used`、`doujin`、`living` |
 | `stats.sink` | 機械神經元等零件對義體沉溺成本的修正（好的為負）；加總方式見 CYBERWARE 2.1 節 |
 | `split` | 只有軟體：四類（現實、內海、社交、媒體）的份數，橋的配分照它算（CRAFTING 第 7 節） |
-| `effects` | 被動效果（`rules/passive.ts` 的五種）。**每一種零件都讀**：裝在穿著的護甲與服裝、攜帶格的武器上時來源是 `gear`，裝在義體上時來源是 `cyberware`（M7-engine-D）；只在背包裡的不算 |
+| `effects` | 被動效果（`rules/passive.ts` 的五種）。**每一種零件都讀**：裝在穿著的護甲與服裝、攜帶格的武器上時來源是 `gear`，裝在義體上時來源是 `cyberware`（M7-engine-D）；只在背包裡的不算。每一筆可以多寫 `best`（分組的名字，0em）：同一個 `best` 的幾筆，正的只算數字最大的那一筆（一樣大算先來的），負的每一筆都算，不分來源；`unit_tag` 不能寫。零件的數值鍵換成的檢定與先攻用 `part:<鍵>`（親和是 `part:affinity:<類>`） |
 | `fx` | 武器的附帶效果（M7-engine-D；格式與合併在 `core/content/fx.ts`）：`hit`、`dice`、`pierce`、`cover_mult_min`（相加）、`armor_mult`（相乘）、`type`（傷害類型，後面的零件為準）、`no_cover`、`silent`（有一個就算）、`on_hit`（命中後的戰鬥效果，接起來）、`on_use`（`jam: "natural1"` 卡彈、`backfire: { dice }` 炸膛）、`suppress_dc`（壓制檢定的 DC，相加；掃射與技能的壓制讀）、`hp_dealt_pct`（這一擊造成的生命傷害 ±%，相加；和做的人的修正一起夾）。一件成品照零件的順序合起來，組武器時放進武器的 `ext.fx`；再裝特殊彈時兩份照同一個規則合併。只有武器讀。載入時查欄位與型別，`on_hit` 的每一筆等戰鬥的功能裝上後查 |
 | `style_tag` | 風格標籤（風格表 `style_tag` 的 id，第 1 節「服裝的風格」，例：`goth`）：外皮與衣服的零件寫，裝備的外觀讀（`gear/look.ts`）。不空的字串；風格表查不到只警告 |
 | `quirk`、`desc`、`unreg`、`uid`、`from` | 只有內嵌的未登錄零件（7.8 節；內嵌的零件不收 `fx`、`style_tag`、`bridge`） |
@@ -1701,6 +1713,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - `armor`（服裝才能寫）：護甲，0 以上的整數；7.1 節「護甲 +1」的少數件（執事背心、家政課女僕服等）寫 1。穿上之後算那一件的護甲，身上最高的一件算全身，不疊。沒寫是 0。
   - `see_through`（服裝才能寫）：`true` 是透明外套（「透明質地：扣上也不蓋住底下，藏匿量 0」）：扣上也不算外套，底下看得到、曝露度照底下算；這種外套不寫 `conceal`。
   - 襪（標籤 `acc:leg`）的 `exposure`：7.1 節小屬性「曝露度 +N（只在看得到腿時算）」（網襪）。戴在腿格時加在下身那一側，長外套扣上、腿看不到時不算。
+- **鏡頭物品的 `camera`**（工單 0ib；MEDIA 第 6 節、`features/media/lens.ts` camItem）：背包裡的鏡頭物品寫 `camera: "arm"`（攝影臂，等級用物品的 `grade`，最高 3）或 `"pinhole"`（針孔）。沒寫就不是鏡頭。跟拍蜂（無人機）看的是佩戴者的 `drone_rec` 數值，不是這一欄；怎麼接到物品還沒有（0ic）。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
 
 ```json
@@ -1742,7 +1755,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | 加 `look.private` | 私處的外觀：`{ "penis"?: { "size"?, "shape"? }, "vulva"?: { "size"?, "shape"? }, "detail"?, "text"? }`（M6-private-fields；哪幾組依性別、值與原因句照 [CHARACTER](CHARACTER.md) 1.2 節「私處的欄位」）；`text` 上限 60 字、超過截斷並提醒。**舊格式** `{ "options": [...], "text": ... }` 讀成新格式：在新清單裡的第一個詞條成為 `detail`，其餘詞條用「、」接在 `text` 前面（不截斷、不丟字）；不做存檔自動改寫（核心沒有遷移掛點）。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁。**M7 已做（第 41 張）**：多一個選填的 `"organs"`：`["penis"]`、`["vulva"]` 或 `["penis", "vulva"]`（非空、不重複；不合格的讀檔時略過）。有寫時私處有哪幾組照它，沒寫照性別（舊存檔、建角都不寫）；只有手術（[CHARACTER](CHARACTER.md) 1.4 節）寫它，玩家改私處時不能寫，改私處也不會把它弄丟。「身體的私密描寫」關掉時手術照樣寫 `organs`，只是不寫大小與類型 |
 | 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `refuse_tags` | 選填，字串陣列。擋掉帶有這些標籤的打工：這個人不陪那一種打工（[DOWNTIME](DOWNTIME.md) 4.1d 節，原因句「（名）不想做這份工作。」）。比對的是那份工作那一班主角所在階段的 `tags`。生成的人沒有內容，當作沒寫；內容格式現在不認得也不擋，只在欄位出現時才驗 |
-| 加 `kit` | 選填，固定 NPC 才有（0dc）。夥伴進名冊時帶著的起始裝備：`[{ id, qty? }]`，格式同出身的 `kit_free`（`id` 是物品或武器、護甲設計圖的 id，`qty` 是 1 以上的整數，沒寫是 1）。夥伴進名冊（`roster.join`）時給一次（旗標 `kit_given:<npc>`；離開再回來不再給）：設計圖的成品放進背包、武器帶在攜帶格，格子已經有東西的不蓋掉。報告 `gear.kit`。十二位夥伴的對照表在 [NPCS](../world/NPCS.md) 第 4 節「夥伴的起始裝備」。既有的存檔沒有遷移：夥伴要重新進名冊才拿得到 |
+| 加 `kit` | 選填，固定 NPC 才有（0dc）。夥伴進名冊時帶著的起始裝備：`[{ id, qty? }]`，格式同出身的 `kit_free`（`id` 是物品或武器、護甲設計圖的 id，`qty` 是 1 以上的整數，沒寫是 1）。夥伴進名冊（`roster.join`）時給一次（旗標 `kit_given:<npc>`；離開再回來不再給）：設計圖的成品放進背包、武器帶在攜帶格，格子已經有東西的不蓋掉；穿得上的衣物（服裝物品、襪）放進背包後穿在她身上，有穿的立旗標 `kit_wear:<npc>`（0g1，暫定）。報告 `gear.kit`。十二位夥伴的對照表在 [NPCS](../world/NPCS.md) 第 4 節「夥伴的起始裝備」。舊存檔載入（`save.loaded`）時，給過 kit（有 `kit_given`）、沒有 `kit_wear`、而且身上沒穿任何東西的夥伴補穿一次衣物（0g1）；武器等其他東西沒有遷移，夥伴要重新進名冊才拿得到 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
 | 加描述欄位（M7-context-design，⚠ 待實作） | 選填。`appearance`、`outfit`、`personality`、`background`、`work`、`wants`、`fears`、`leanings`、`hook`、`lines`、`pitch`、`adult_notes`、`secret`，與結構欄位 `knows`；短、清楚、乾淨的事實，格式、字數與送法見 1.4 節。`note` 不送給 AI |
 | 加 `stream_ok` | 選填布林。**願意上鏡**（暫定（使用者 2026-12-04；dev/adr/0026 6.4 節））：`true` 的人不在意你把有他的帶子發出去，發文與上架不算擅自發布（[NPC_SYSTEM](NPC_SYSTEM.md) 7.3 節）；直播的同意也讀這一欄。存檔裡的角色寫在 `ext.stream_ok`。核心的 `willingOnCamera` 讀這兩處 |
@@ -2017,13 +2030,13 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `cells` | 每個標記一筆：`id`（照「由上到下、由左到右」編號，`E1`、`T2`、`$1`、`&1`）、`at`（[x, y]，左上角是 [0, 0]）、`mark`、`name`。控制面板 `C` 也各一筆，名字寫成「<區塊>的控制面板」（範圍跨幾區時用面板所在的那一區）。入口另外有 `kind` 與 `need`（寫法同 COMMISSION_TEMPLATES 的 `entries[].need`：基本功與 `dc_plus`、`item`、`scouted`、`any`） |
 | `spots` | 遭遇點：`id` 是模板的編號（`!1`）、`at`、`cover`（`dense`、`medium`、`sparse`、`one_sided`，或八格逐格寫） |
 | `controls` | 控制區：`id`（`C1`）、`at`（面板的格）、`zones`（範圍是哪幾個區塊）、`node`（子網裡對應的控制節點 id，`cn_` 開頭，[NETRUNNING](NETRUNNING.md) 第 4 節）、`devices`（門、攝影機、燈、砲塔、防爆門……；文字陣列，引擎不讀，沒有代碼表：寫 id 或照原文的中文都收，M7-engine-followups-4） |
-| `patrols` | 選填。`guard`（哪一個 `G`）、`route`（照順序走過的區塊） |
+| `patrols` | 選填。`guard`（哪一個 `G`）、`route`（照順序走過的區塊）。守衛分站時（0ew，SITES 12.5 節「守衛」），主遭遇的第二個人去帶巡邏路線的 `G` |
 | `links` | 串多張時這一張接到哪裡：`at`（一格或幾格，樓梯、電梯、相通的門）、`to`（另一張的 `id`） |
 | `scout` | 選填。踩點揭開的東西在哪：`reveal`（FIXER 第 2 節的七類之一）、`at`（標記的 `id` 或區塊字母） |
 
 - 有 `sheets` 的模板，模板層的 `markers`、`entries`、`spots` 由 `sheets` 算出來；兩邊都寫時資料檢查要對一致。
 - **待工單 F（M7-engine-F，地圖接到戰鬥與分支）**：`cells` 的入口多選填的 `route`（`assault`、`stealth`、`talk`、`scouted`），生成器配入口時先挑相同的；`spots` 多選填的 `soft`（形狀同戰鬥場地的 `soft`：`{ side, slot, kind }`，`kind` 是 `crowd` 或 `smoke`），探索開戰時照抄；`controls[].devices` 認三個代碼 `light`、`blast_door`、`turret`，其餘照收文字不讀，探索開戰時 `light`、`blast_door` 變成戰鬥的控制節點（已接管的開場就是拿下的）。入口的 `need` 不擋路，只給畫面顯示。工單做完前，轉換器不寫這幾欄。
-- 資料檢查：每一列的長度等於寬、列數等於高；每個標記與地板從入口或連接格走得到；`E T D C G K X` 的數量到 SITES 12.1 節的下限（以模板算）、遭遇點每張至少 2；`cells` 的數量和 `layout` 裡的字元一致。
+- 資料檢查：每一列的長度等於寬、列數等於高；每個標記與地板從入口或連接格走得到；`E T D C G K X` 的數量到 SITES 12.1 節的下限（以模板算）、遭遇點每張至少 2；`cells` 的數量和 `layout` 裡的字元一致。載入警告（0ew，不擋載入）：入口那一格在某個 `G` 的視線裡（視線照 SITES 12.5 節，距離照 9.5 節的規則表；巡邏的 `G` 照它的起點算）。
 - **`fits`（特殊地圖，9.4 節）寫短碼或全 id 都可**（B116，dev/adr/0074）：短碼是委託類型 id 去掉 `ct_type_` 前綴（`steal_data`），全 id 是 `ct_type_steal_data`（示意世界與玩家的包的類型 id 沒有前綴，就寫它自己的 id）；同一個陣列可以混著寫。生成現實面時用同一個比對（引擎的 `mapFitsType`）。載入警告：有現實面階段的委託類型，所有地圖的 `fits` 都不含它（短碼與全 id 都沒有）時，資料檢查出一句警告（不擋載入），因為那一型的現實面沒有地圖可放、生不出來。
 
 ```json
@@ -2048,7 +2061,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
       "layout": [
         "####=E###",
         "#TOT#.OS#",
-        "#.2.%G1.#",
+        "#.2.%.1G#",
         "#DC.#o.o#",
         "######+##",
         "#T&.#.GS#",
@@ -2101,7 +2114,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
         {"id": "&1", "at": [2, 5], "mark": "&", "name": "檔案間（人質放在這裡）"},
         {"id": "C2", "at": [5, 7], "mark": "C", "name": "接待區的控制面板"},
         {"id": "K1", "at": [7, 7], "mark": "K", "name": "接待區的員工外套掛架"},
-        {"id": "G1", "at": [5, 2], "mark": "G", "name": "主管室門口"},
+        {"id": "G1", "at": [7, 2], "mark": "G", "name": "主管室門口"},
         {"id": "G2", "at": [6, 5], "mark": "G", "name": "接待櫃檯"},
         {"id": "X1", "at": [1, 7], "mark": "X", "name": "後門"},
         {"id": "S1", "at": [7, 1], "mark": "S", "name": "開放座位的監視器"},
@@ -2142,6 +2155,34 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 - **服務點的 `post`（選填字串，0r）**：標記（`cells` 的一筆）可以寫 `post`，說這一點站的是誰：現在只有 `host`（顧店的人，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節）。只寫在 `N` 上；`facility` 種類的地圖至少要有一個 `post: host`。別的種類寫了只存、不讀。
 - **`indoor`（選填布林，M7-gaps-core）**：整張地圖都是室內（每一張圖可以用 `sheets[].indoor` 蓋掉，9.3 節）；沒寫是室外。浮空車只有室外叫得進戰鬥（ITEMS 14.3）。
 - **`battle`（選填，暫定）**：任務點的 `combat.map`（14.4 節）指到這張地圖時，戰鬥的 `origin.place` 用這張地圖的 `name`；地圖本身可以選填 `battle: { cover?, field? }`，當這個場地開打的遮蔽與場地效果。這個欄位是實作時讀出來的，原設計沒有；2026-12-05 總指揮定案保留（任務專用地圖與要地已在用；欄位表由 M7-engine-F 補）。
+
+### 9.5 委託副本的探索：守衛的名字、規則表（0ew）
+
+使用者 2026-12-10（0ew）；規則在 [SITES](../world/SITES.md) 12.5 節與 [COMMISSIONS](COMMISSIONS.md) 2.3、9 節；欄位名、規則表與欄位表定案在 dev/adr/0111（第四、八節）。⚠ 部分待實作（工單 0ew-3、0ew-4）：視線的算法與預設數字已經在核心（`engine/src/core/grid/sight.ts` 的 `GUARD_SIGHT`、範圍 `GUARD_SIGHT_LIMITS`；0ew-1），種類 `explore_rule` 已由 explore 登記並附欄位表（`engine/data/schemas/explore_rule.json`；0ew-2），資料檔由 0ew-4 寫，委託的兩個欄位由 0ew-3 的 `validate` 收。
+
+**委託的現實面多兩個選填欄位**（`stages[].faces.meat`，和 `encounter` 同一層）：
+
+| 欄位 | 內容 |
+|---|---|
+| `encounter_name` | 選填字串：這一組守衛的名字（「欠租人找來的兩個打手」）。遭遇卡、守衛卡、日誌與戰鬥的 origin 用它。沒寫是「<目標勢力的名字>的人」 |
+| `encounter_why` | 選填字串：一句交代，為什麼他們在這裡（「欠租的人找了街上的打手看門」）。沒寫是「<目標勢力的名字>派來看守這裡的人。」 |
+
+- 只有現實面讀；內海、輿論面寫了不讀（不是錯誤）。生成的委託不寫（用預設）；任務線內嵌的委託由轉換器（`tools/import/lib/q_embed.py`）從任務線的文件抽，抽不到不寫。
+- **目標是 `check` 的最後一段不放 `encounter`**（COMMISSIONS 2.3 節）：資料寫了照收、執行時不放，載入時列一句警告（「<委託>第 N 段的目標是動手的檢定，寫了的遭遇不會放」）。詞條的 `extra_encounter` 與事件加的人照放。
+- 執行時才算、不存的：每一段的 ★（SITES 12.5 節「每一段的目標」）、守衛分站的位置（巡邏的人走到哪照舊存在地圖實例的 `movers`）。
+
+**現實面探索的規則表**（`explore_rule`，id `default`，可蓋；登記者 explore；沒有這一筆時用核心的預設；1.2 節的總表已有這一列）：
+
+| 欄位 | 預設 | 範圍 | 說明 |
+|---|---|---|---|
+| `sight_post` | 3 | 1～9 | 站崗的守衛看多遠（格；斜的也算一格，取 x、y 差較大的那一個） |
+| `sight_patrol` | 2 | 1～9 | 巡邏的守衛看多遠 |
+| `sight_dark` | 1 | 0～9 | 黑暗裡（SITES 第 11 節的暗、而且隊上沒有光）視線再減幾格；減完最少 1 |
+
+- 欄位壞掉（不是整數、超出範圍）載入時擋；三個數字欄在編輯器裡唯讀（欄位表 `explore_rule.json`，dev/adr/0111 第八節）。
+
+- 視線的其他條件（同一區塊、中間沒有擋視線的格子）不是數字，不進表。
+- 監視器 +2、被看到 +5、開鎖失敗與破門的警戒現在寫在程式裡（explore 的常數），不在這張表；要搬進來另開單。
 
 ## 10. 網內的生成地圖
 
@@ -2413,7 +2454,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `bodywork` | M7 已做（第 42、43 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`，資料已寫 `bodywork: {}`）；規則在第 8 節的 `bodywork_rule` |
 
 
-**街區那一間（`block.facilities.<標記>`）**：`{ type, name, npc?, open?, map?, staff?, bgm? }`。`type` 是這一筆的 id，`name` 是店名，`npc` 是店主（顧店的人的第二順位，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節；中間人的店靠它找中間人）。0r 加的（使用者 2026-12-09；[SITES](../world/SITES.md) 16.6 節、第 17 節）：
+**街區那一間（`block.facilities.<標記>`）**：`{ type, name, npc?, open?, map?, staff?, bgm?, icon? }`。`type` 是這一筆的 id，`name` 是店名，`npc` 是店主（顧店的人的第二順位，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節；中間人的店靠它找中間人）。0r 加的（使用者 2026-12-09；[SITES](../world/SITES.md) 16.6 節、第 17 節）：
 
 | 欄位 | 意思 |
 |---|---|
@@ -2421,8 +2462,9 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `map` | 這一間的小地圖，蓋掉種類的（字串、`true`、`false` 同上） |
 | `staff` | 這一間的無名店員稱呼，蓋掉種類的；`false` 是沒有人顧 |
 | `bgm` | 這一間自己的曲子 id（小寫英文、數字、底線）：人在這一間裡先放 `bgm_p_<bgm>`（[AUDIO](../art/AUDIO.md) 2.3 節）。現在全部空著 |
+| `icon` | 這一間在街區地圖格子與區域地圖上的圖示（0du；圖示庫的 id，例 `ic-fac_conv`）。不寫就照設施種類的圖示（介面有一張種類對照表，正式包 47 種都有圖），種類也沒有就不畫。引擎不讀，只做格式檢查。匯入的正式包只替交通站點寫（照線種：地鐵與輕軌 `ic-fac_metro`、巴士 `ic-fac_bus`、渡輪 `ic-fac_ferry`） |
 
-- 載入檢查（world）：`open` 同 `hours`；`map` 同種類的 `map`；`staff` 是非空字串或 `false`；`bgm` 是 id 格式的字串。
+- 載入檢查（world）：`open` 同 `hours`；`map` 同種類的 `map`；`staff` 是非空字串或 `false`；`bgm` 是 id 格式的字串；`icon` 是非空字串。
 - **門的 F 的鄰格**（正式包的資料測試列出來，不擋）：有小地圖的設施，街上那一格 F 有兩個以上走得上去的鄰格時，它可能是別條路線必經的一格（尋路會先繞開它，沒有別條路才進店；[SITES](../world/SITES.md) 17.3 節）。資料單看清單決定要不要改版面。
 
 **區 id 以這份為準**（使用者 2026-12-05，import-plan I1）：上面範例 `districts` 那份清單是七區加地下層全文件統一的區 id：`hive` 蜂巢、`kabuki42` 四十二番街、`sakuramachi` 櫻町、`crown` 冠冕區、`oldport` 舊港、`glass_shore` 玻璃岸、`rustbelt` 鏽帶、`under` 地下層（範例的清單只列了六個，沒有冠冕區與地下層，這裡補上）。別的寫法（`sakura`、`42nd`、`street42`、`ave42`、`old_port`、`old_port_corp`、`rust`、`glass`）不再使用；設計書裡同名的 `sakura`（緋櫻映畫的格子 id、出身 id、風格 id）是別種 id，不是區。街區、橋接區、要地的 id 不在這一條裡。
@@ -2451,7 +2493,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | 種類 | 內容 |
 |---|---|
 | `transit_line`（內容） | 一條線：`name`、`kind`（`metro`、`light_rail`、`bus`、`ferry`）、`stops`（`[{ id, name, block, at }]`：一站是某一塊街區上的某一個標記，同一塊街區同一個標記是同一個站，可以轉乘）、`minutes_per_stop`、`wait`（`[最少, 最多]` 分鐘）、`fare`（`{ base, per_stop }`）、`pay`（`cred`、`cash`）、`scan`（0～3，掃橋）、`faction`、`night`（`false` 深夜停駛）、`loop`（環線）。**`map`（選填，M6 收尾）**：這條線的車廂，`special_map` 的 id；`kind` 要是 `ride`、要有 `platform` 與 `car` 兩張圖（9.4 節），查不到或不合格是載入錯誤；沒寫用內建的車廂 |
-| `transit_rule`（規則表，id `default`） | 計程車（`taxi_base` 25、`taxi_per_km` 4、`taxi_minutes` 10、`taxi_same_km` 2、`taxi_default_km` 10、`km`、`no_taxi`、`anywhere`）與時段（`peak`：morning、afternoon；`night`：late）。**`passengers`（M6 收尾，暫定）**：`{ peak: 4, day: 2, night: 1 }`，各時段車上最多幾位乘客（0～8 的整數；時段照尖峰／深夜／其餘分）。乘客只放具名的人，由 npcs 回答掛點 `transit.passengers`（payload `{ state, line, trip, stop, districts, count }`），回答者多於上限時 transit 用雜湊挑（種子、這一趟、這一站、id），同一站同一批、下一站換一批 |
+| `transit_rule`（規則表，id `default`） | 計程車（`taxi_base` 25、`taxi_per_km` 4、`taxi_minutes` 10、`taxi_same_km` 2、`taxi_default_km` 10、`km`、`no_taxi`、`anywhere`）與時段（`peak`：morning、afternoon；`night`：late）。**`passengers`（M6 收尾，暫定）**：`{ peak: 4, day: 2, night: 1 }`，各時段車上最多幾位乘客（0～8 的整數；時段照尖峰／深夜／其餘分）。乘客只放具名的人，由 npcs 回答掛點 `transit.passengers`（payload `{ state, line, trip, stop, districts, count }`），回答者多於上限時 transit 用雜湊挑（種子、這一趟、這一站、id），同一站同一批、下一站換一批。**步行與月台（0ih）**：`walk_steps_per_block` 10（走過一塊街區要走幾步）、`walk_step_minutes` 1（一步幾分鐘；實際分鐘再乘那一區的 `step_minutes`）、`walk_max_blocks` 3（路線建議最多走幾塊街區）、`platform_minutes` 4（同一站換月台走過去的分鐘）；路線的步行分鐘、換車次數（只算搭車的段，走路不算）都從這幾格算，不寫死在程式裡 |
 | 狀態（`state.ext.transit`） | `{ visited, trips, trip }`；`trip` 多選填 `map`（這一趟車廂地圖實例的 id：上車時開、下車與被中斷時關） |
 
 
@@ -2481,6 +2523,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | 狀況與觸發點（家園的人） | 狀況 `home_warmth`（所有檢定 +1）、`well_fed`（生命上限 +2），在家睡一覺後給、下次睡覺換掉；觸發點 `home`、`weekly`、`home_overnight`；報告 `home.resident`、`home.guest`、`home.staff`、`home.weekly`、`home.stay` |
 | `shop_kind`（內容，可蓋，M5-shop；數字都暫定） | 店面五種：`bar`、`clinic`、`doll`、`relay`、`workshop`（內建在 `features/home/shopModel.ts`，資料裡同 id 的整筆取代、新的 id 加進去）。每筆 `{ name, districts?（能開的區，沒寫不限）, fitting（裝潢）, base（每週基礎營收）, check: { attr, skill: 一項或兩項取高 }, manager?: { skill, min }（診所醫療 3）, weekly?: [{ id, text?, chance?, effects, unless?: 條件 }]（每週附帶）, rewards?: [{ id, name, chance, effects }]（4.1b 每班的獎勵；效果字串可寫 $guest、$manager、$pc）, stages: [{ name, need?: { hours, extra?: 條件 }, tags? }]（2 或 3 筆）, tags?（內容篩選，人偶館 `puppet_amnesia`）, note? }`。不要和 `shop_type`（[TRADE](TRADE.md) 的商店種類）混 |
 | `home_rule.shop`（M5-shop；數字都暫定） | `upkeep` 0.4、`dc` 13、`mult`（`critical` 1.5、`success` 1、`fail` 0.6、`fumble` 0.3）、`shift_hours` 8、`shift_bonus` 0.1、`shift_bonus_max` 0.5、`hours` [2, 4, 6, 8]、`resident_extra` 2、`stage_mult` [1, 1.5, 2.5]、`degree_reward`（0 到 1.5：大成功 1.5、成功 1、失敗 0.5、大失敗 0）、`hired_bonus` 2、`franchise_cut` 0.3、`black_clinic` 20、`partner_affinity` 40（帶夥伴顧店要的親密度，整數 0～100；M7-economy-gaps）；資料裡逐欄蓋，格式不對的欄位忽略 |
+| `medical_rule.aid.kit_uses`（0ih；暫定） | 5：一包醫療包可以急救幾次，用滿才從背包拿掉一包（0 是不限次數）；用掉幾次記在計數器 `kit_use:<物品 id>`，背包的說明與急救的摘要寫「還剩 N 次」 |
 | `medical_rule.own_clinic_mult`（M7-economy-gaps；暫定） | 0.7：有自己的診所（條件 `has_shop { shop: 'clinic' }`）時，診所治療與重創手術的診所價乘它（0～1）；報價帶 `own_clinic` |
 | `trade_rule` 多的欄位（M7-economy-gaps；數字都暫定） | `black`（`fluctuate` 0.3、`fence_ratio` 0.3、`rep_min` 1、`favor_min` 20、`named_share` 0.5、`escort: { size: 'small' }`）；`platform`（`cash_mult` 1.5、`favor_small` 300、`favor_mid` 1500）；`long`（`affinity_min` 40、`success` 0.05、`critical` 0.1、`minutes` 30）；`launder`（據點表 { id: { name, fee, cap, hours?, weekdays?, favor?: { faction, min }, own_shop? } }，預設五個：`fortune_ship`、`street42`、`pier_stall`、`doujin_market`、`own_shop`；資料有寫就整張換掉）。`shop_type` 多 `black`、`platform`（布林，不能同時是 true）、`shop` 多 `launder`（據點 id）；`shop` 另多選填 `brand`（牌子 id，或牌子 id 的陣列；只賣這些牌子的貨，原廠直營用；沒寫不分牌子；M7-small-14，見 [TRADE](TRADE.md) 第 2 節「只賣自家的牌子」） |
 | 店面的狀態（`Base.store`，M5-shop；形狀以引擎為準） | 每個住處的 `store`：`{ kind, manager?, awake?, opened, week: { minutes }, stage, minutes_total, last?: ShopLast } \| null`；`ShopLast` ＝ `{ week, result, closed?, by?, natural?, total?, dc?, income, upkeep }`；雇來的店長放在家務裡、不在 `store`；沒有 `fitted`、`rolled`（`Base.shop` 仍是升級時選的種類）。`home_rule.shop` 的各鍵名一致 |
@@ -2551,7 +2594,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `title` | 日誌上的名字（QUESTS 每一點的粗體名） |
 | `text` | 選填：這一點的一句話，開視窗時顯示（給畫面與寫正文用）；沒寫就是程式組的一句（ADR 0021 W36；使用者 2026-12-03 定案）。**選項也可以各寫一個選填的 `text`**（一句話，選項的名字與 `picks` 記的仍是 `label`） |
 | `text_if` | 選填（0by，2026-12-10 使用者裁決；不變式 2873）：條件分支的敘事或台詞，`[{ requires, text }]`。`requires` 現在成立的段落，照寫的順序接在 `text` 後面給玩家讀（沒有條件的字寫在 `text`）。`requires` 用同一套條件寫法（14.5 節：`flags`、`flags_none`、`flags_any`、`counters`……，和 `check.dc_if` 一樣，**不另發明條件語言**）；每一項都要有 `requires` 與一句話 `text`、不收別的鍵。**接在哪裡**：任務點的 `text_if` 接在任務點的 `text` 後面（開視窗、`quest.open` 與 story 結算的報告、`windowView().text`）；選項的 `text_if` 接在選項的 `text` 後面（`windowView().options[].text`）；結果（`success`、`fail`、`alt`，含選項的）的 `text_if` 接在結果的 `text` 後面（結算那一句，報告的 `quest.node` 那一拍）。**什麼時候讀條件**：結果的 `text_if` 在結算**之前**讀（這一步自己立的旗標不會讓它的分支成立）；任務點與選項的在看的那一刻讀（旗標變了，視窗的字跟著變）。只有 `text_if`、沒有 `text` 也可以：成立時只讀分支，都不成立退回程式組的一句。寫正文的請求帶玩家讀到的字（0cn；dev/adr/0091）：任務點的 `text` 加成立的 `text_if`、選了的選項、結果那一句，寫在報告的 `narration.story`，外殼原樣放進 `<story>`（[PROMPTS](PROMPTS.md) 5.2 節）；不成立的分支不在請求裡。載入檢查：形狀不對點名 `nodes[i].text_if[j].requires`、`.text`；`requires` 讀的旗標與計數器和別處的條件一樣記進「有沒有人讀」（寫了旗標只被 `text_if` 讀，不再被警告成沒人讀）。`extra`、結局的 `reward`、`on_expire` 沒有這個欄位（寫了載入時報錯：「這裡不讀 text_if」）。從設計書轉出時，`player_text.py` 的 `split_branch_sentence` 只認形狀固定的「（主角|她|牠|他）有／沒有 `旗標`（或 `旗標`）時，內容」，由 ； 隔開幾段，單一旗標「有」之後的「沒有時，內容」＝同一個旗標沒立；內容裡有代號、反引號、數字加減、設計用語（DC、檢定、聲量、牌庫、開場、階段、選項、關掉……）或一句裡有一段拆不了的，整句不拆，留在 `design_note` |
-| `design_note` | 選填（0bl，2026-12-09 使用者裁決；不變式 2851）：文字，**只給 AI 與世界編輯器看**，玩家畫面、日誌、牆報都不顯示。放任務表「怎麼做」欄裡不是敘事的部分：旗標與計數器的名字、形狀不固定或夾機制的「有 X 時…」說明（形狀固定的敘事分支是 `text_if`，0by）、算式、評語（暫定、引擎沒有對應條件…）、委託副本的資料表。`text` 只留玩家看的敘事。引擎只讀 `text`（選項、`success`、`fail`、`alt`、`extra` 的 `text` 也是），不讀 `design_note`；載入時只查是文字（`nodes[i].design_note`）。從設計書轉出時，`tools/import/player_text.py` 的 `split_design_text` 把含反引號、`snake_case` 代號、評語詞、委託副本資料表的句子原樣搬進來（括號裡才有代號的只搬括號）；非 `text` 位置（`success.text`、選項的 `text` 等）搬來的字前面加〔成功〕〔選項「名」〕之類的位置記號。`text` 被搬空時欄位拿掉，引擎照原本的辦法組「線名：點名。」 |
+| `design_note` | 選填（0bl，2026-12-09 使用者裁決；不變式 2851）：文字，**只給 AI 與世界編輯器看**，玩家畫面、日誌、牆報都不顯示。放任務表「怎麼做」欄裡不是敘事的部分：旗標與計數器的名字、形狀不固定或夾機制的「有 X 時…」說明（形狀固定的敘事分支是 `text_if`，0by）、算式、評語（暫定、引擎沒有對應條件…）、委託副本的資料表。`text` 只留玩家看的敘事。引擎只讀 `text`（選項、`success`、`fail`、`alt`、`extra` 的 `text` 也是），不讀 `design_note`；載入時只查是文字（`nodes[i].design_note`）。**唯一的例外是「寫法」指示（0hk，不變式 3087）**：`design_note` 裡「（工單 NNN 設計備註：寫法：…）」括號的內容，寫正文的請求會放進 `<story>` 當「這一段的寫法：…」（`quest/prose.ts` 的 `writeHints`），玩家畫面仍然看不到；要叫 AI 怎麼寫（地點、口氣的限制）寫在這裡，不要寫在 `text`。**結局沒有 `design_note` 欄位**（0i0）：結局的字（`reward.text`）裡「（工單 NNN 設計備註：…）」的括號，轉換時搬進走到那個結局的任務點（有 `complete` 指到它的點）的 `design_note`，前面加〔結局「標題」〕；沒有點走到它的只留在匯入產物的 devnotes。**戰敗事件、事件（`event`）與委託副本還沒有 `design_note` 欄位**（0i0 提的最小方案見 dev/work/0hz-0i0.md）：它們的字裡不放設計說明。從設計書轉出時，`tools/import/player_text.py` 的 `split_design_text` 把含反引號、`snake_case` 代號、評語詞、委託副本資料表的句子原樣搬進來（括號裡才有代號的只搬括號）；非 `text` 位置（`success.text`、選項的 `text` 等）搬來的字前面加〔成功〕〔選項「名」〕之類的位置記號。`text` 被搬空時欄位拿掉，引擎照原本的辦法組「線名：點名。」 |
 | `grade` | 選填：這一點的等級（I～V，寫成 1～5），給 `combat`、`netfight` 的敵人用；沒寫就照這一點所在區的等級（ADR 0021 W24） |
 | `kind` | 這一點的主要動作：`story` 劇情（只有經過，沒有檢定與戰鬥）、`check` 檢定、`choice` 選擇、`combat` 現實戰鬥、`netfight` 網內戰鬥、`opinion` 腳本化的輿論戰、`commission` 委託副本（QUESTS 的「kind：委託副本」，STORY_QUESTS 1.1 節原本沒列） |
 | `at` | 在哪裡（下一張表） |
@@ -2594,8 +2637,8 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `area`（任務區域） | `id`、`name`、`district`、`grade`（1～5）；`map`（`special_map` 的 id，`kind: area`，1～4 張，使用者 2026-12-03；第 1 層恰一個 `E`、其餘層沒有 `E`、每層至少一個安全點 `R`）；`entrance`（`{ block, facility }`）；`light`（`dark` \| `lit` \| `night`；`dark` 要和圖上的 `light` 一致）；`refresh`（`{ mode: never \| leave \| days \| week \| state \| regen, days?, state? }`：`days` 要有正整數 n（`regen` 的 `days` 選填，預設 1）；`state` 是區域狀態的 id、`mode: state` 要寫）；`rotate?`（`[special_map 的 id]`，只和 `week` 一起：輪替表是 `[map, ...rotate]`，每一張都照 `map` 的規則檢查）；`gen?`（`{ carve?: [最少, 最多], counts?: { M?, P?, L?, R?: [最少, 最多] } }`，只和 `regen` 一起；樣板圖每一層大小要在 5～41）；`flood?`（`{ floors: [圖的 id], mode?: sink \| open, tide?: { per_day, high_hours, offset_hours? }, state? }`，`tide` 與 `state` 至少一樣、`floors` 不能含第 1 層、`state` 要查得到；SITES 第 11 節）；`requires?`；`encounters?`、`traps?`、`caches?`（可以省略，暫定；鍵對版面上 `M`、`P`、`L` 標記的 `kind`）：`encounters.<k>`＝`{ foes, faction?, cover? }`、`traps.<k>`＝`{ name, check?, fail, fight? }`（`fail` 是資料的效果、`fight` 失敗後接一場）、`caches.<k>`＝`{ give }` 或 `{ table: [{ weight, give }] }`。**`area` 不可 override**。存檔的 `SitesState` 另有 `kept`、`visits`（見 [SITES](../world/SITES.md) 第 11 節） |
 | `area_rule`（規則表，`overridable`，id `default`） | `trap_dc` 13、`dark_dc` 3（暗而沒有光時，察覺陷阱 DC 再加）、`trap_check`（預設 `{ attr: intellect, skill: investigate }`，智識＋調查）、`light_if`（有光的條件，預設 `has_item { tag: light }`，帶 `light` 標籤的物品）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離 E、樓梯、H、R、連接格要大於這個距離；放不下是載入錯誤）、`camp_minutes` 480（營地睡一覺）、`camp_rate` 0.1（生命回上限的幾成；0～1）、`camp_gap_hours` 16（兩次營地睡一覺之間至少隔幾小時）、`alarm_step_minutes` 1（要地警報進行中走一步花幾分鐘；0 是不花；要地與任務區域共用這張表）|
 | `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路；至少一張，可以只有一個房間，這時沒有閘門，走完任務點就是出口，使用者 2026-12-03）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度；只在委託發起、有追蹤度的一趟才起作用，非委託的固定子網沒有追蹤度）；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭。`floor`（任務點 `at`）從固定的第一張起算，前面接的路線那幾層不算，人還在路線上時不成立；事件掛鉤 `enter_floor` 的 `where`，在固定的那幾張上多帶 `net`（`net_map` 的 id）與 `floor`（那一張圖的 id），在路線上的層照原本的寫法。進去之後敵人的規則（寫了 `gate: true` 的守閘門、沒寫時誰守、看不到的陷阱、沒有閘門時的出口）見 [CYBERSPACE](CYBERSPACE.md) 8.10 節 |
-| `net_site`（潛網點）的 `colony` 欄位 | 有這個欄位的 `net_site` 就是群落（M6-colony；載入時由群落功能檢查格式）：`colony: { axis, name, map, doors?, residents? }`，不能多寫別的鍵。`axis`：`relation`、`sense`、`body`、`look`（每一軸最多一個群落，同一軸兩個是載入錯誤）；`name`：群落的名字；`map`：群落的地圖（`special_map` 的 id，`kind` 要是網內的地圖，第一張圖要有入口 `E`）；`doors?`：`[{ cell, zone }]`，`cell` 是地圖上標記的 id（整張地圖只有一個），那個標記要寫 `colony_door: <zone>`，`zone` 是 `welcome`、`bath`、`specimen`、`parade` 之一，而且要屬於這個群落的軸；`residents?`：`[{ cell, rogue }]`，`cell` 的標記要寫 `rogue_door: <流竄 AI 的 id>`，`rogue` 要查得到（`rogue_ai`）。寫了 `doors`／`residents` 時，地圖上每個 `colony_door`／`rogue_door` 標記都要列進去。**渡口**（牆邊的群落，CYBERSPACE 8.6 節；M6-wall-colony）：`colony: { wall: true, name, map }`，不寫 `axis`、`doors`、`residents`（寫了是載入錯誤）；整份內容最多一筆 `wall: true`；地圖要有至少 `colony_rule.wall_ais` 個 `rogue_spot` 標記與至少一個 `colony_rest` 標記，`colony_stall` 選填，不能畫 `colony_door`／`rogue_door`；這三種標記的值只能是 `true`（`special_map` 的欄位表也列了這三個選填的鍵，編輯器看得到；M7-engine-followups-5 Y5）。**渡口的 id 不寫死**：程式取內容裡唯一一筆 `colony.wall: true` 的 `net_site`；真資料是 `ns_wall_ferry`（地圖 `map_wall_ferry`、攤子事件 `nt_colony_stall` 都已有資料）；內容裡沒有渡口時，過牆照舊直接進深海。**渡口的觸發點與報告**：`colony`（走進群落）的 `where` 是 `{ axis, site }`，渡口改帶 `{ site, wall: true, ais }`（`ais` 是這次在的流竄 AI）；`colony_ai`（搭話）的 `where` 是 `{ site, rogue }`；`colony_stall`（看看攤子）的 `where` 是 `{ site }`。攤子有沒有回應：內容裡有事件的 `triggers` 含 `colony_stall`、`where.site` 對得上（沒寫算對得上）、篩選沒關、`requires` 成立。第 i 位流竄 AI 站第 i 個 `rogue_spot`（照標記順序）。**拔線**讀渡口那筆 `net_site` 的 `setup.region` 指到的 `net_region.sink.unplug`（沒有這個數字就不用檢定）。活動 `colony` 的 `setup.from` 可為 `'wall'`、`'deep'`；活動 `deep` 的 `setup.from` 可為 `'wall'`、`'colony'`；`deep.end` 報告的 `how` 多一種 `colony`（回渡口）；origin 過牆進渡口是 `{ by: 'wreck', ref: 'wall' }`、從渡口潛入是 `{ by: 'colony', ref: <渡口 id> }`；`colonyView` 在渡口時多 `wall`、`ferry`（畫面已接上，M6-ui-outside：`/outside` 頁）。範圍 `event_scope` 的 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點。**標記的慣例**：`rogue_spot`、`colony_rest`、`colony_stall`（渡口專用）、`colony_door`（園門：群落只判斷開不開，開了之後走進去是永晝園的事）、`rogue_door`（居民的門：群落只放標記並列出，「敲門」由任務線回答；居民不戰鬥） |
-| `colony_rule`（規則表，`overridable`，id `default`） | `enter_sink` 50（走進群落：隊上每個人的沉溺要到這個數字；0～100）、`door_sink` 65（園門：沒有「有」或「深」標籤時，主角的沉溺到這個數字也開；0～100）、`open_zones`（M6 開的園區，預設 `['welcome', 'bath']`，從 `welcome` 歡迎回來廳〔關係〕、`bath` 湯屋〔感官〕、`specimen` 標本室〔身體〕、`parade` 遊行大道〔扮相〕裡選，不重複；沒列的園區的門一律推不開）。渡口用的兩欄（M6-wall-colony）：`wall_ais` 3（每次走進渡口抽幾位流竄 AI；0～10）、`rest_minutes` 480（渡口的長休格睡一覺花幾分鐘；0～1440）。不能寫別的欄位；壞的欄位退回預設。規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節「群落的實作」與 8.9 節「怎麼進去」 |
+| `net_site`（潛網點）的 `colony` 欄位 | 有這個欄位的 `net_site` 就是群落（M6-colony；載入時由群落功能檢查格式）：`colony: { axis, name, map, doors?, residents? }`，不能多寫別的鍵。`axis`：`relation`、`sense`、`body`、`look`（每一軸最多一個群落，同一軸兩個是載入錯誤）；`name`：群落的名字；`map`：群落的地圖（`special_map` 的 id，`kind` 要是網內的地圖，第一張圖要有入口 `E`）；`doors?`：`[{ cell, zone }]`，`cell` 是地圖上標記的 id（整張地圖只有一個），那個標記要寫 `colony_door: <zone>`，`zone` 是 `welcome`、`bath`、`specimen`、`parade` 之一，而且要屬於這個群落的軸；`residents?`：`[{ cell, rogue }]`，`cell` 的標記要寫 `rogue_door: <流竄 AI 的 id>`，`rogue` 要查得到（`rogue_ai`）。寫了 `doors`／`residents` 時，地圖上每個 `colony_door`／`rogue_door` 標記都要列進去。**渡口**（牆邊的群落，CYBERSPACE 8.6 節；M6-wall-colony）：`colony: { wall: true, name, map }`，不寫 `axis`、`doors`、`residents`（寫了是載入錯誤）；整份內容最多一筆 `wall: true`；地圖要有至少 `colony_rule.wall_ais` 個 `rogue_spot` 標記與至少一個 `colony_rest` 標記，`colony_stall` 選填，不能畫 `colony_door`／`rogue_door`；這三種標記的值只能是 `true`（`special_map` 的欄位表也列了這三個選填的鍵，編輯器看得到；M7-engine-followups-5 Y5）。**渡口的 id 不寫死**：程式取內容裡唯一一筆 `colony.wall: true` 的 `net_site`；真資料是 `ns_wall_ferry`（地圖 `map_wall_ferry`、攤子事件 `nt_colony_stall` 都已有資料）；內容裡沒有渡口時，過牆照舊直接進深海。**渡口的觸發點與報告**：`colony`（走進群落）的 `where` 是 `{ axis, site }`，渡口改帶 `{ site, wall: true, ais }`（`ais` 是這次在的流竄 AI）；`colony_ai`（搭話）的 `where` 是 `{ site, rogue }`；`colony_stall`（看看攤子）的 `where` 是 `{ site }`。攤子有沒有回應：內容裡有事件的 `triggers` 含 `colony_stall`、`where.site` 對得上（沒寫算對得上）、篩選沒關、`requires` 成立。第 i 位流竄 AI 站第 i 個 `rogue_spot`（照標記順序）。**拔線**讀渡口那筆 `net_site` 的 `setup.region` 指到的 `net_region.sink.unplug`（沒有這個數字就不用檢定）。活動 `colony` 的 `setup.from` 可為 `'wall'`、`'deep'`；活動 `deep` 的 `setup.from` 可為 `'wall'`、`'colony'`；`deep.end` 報告的 `how` 多一種 `colony`（回渡口）；origin 過牆進渡口是 `{ by: 'wreck', ref: 'wall' }`、從渡口潛入是 `{ by: 'colony', ref: <渡口 id> }`；`colonyView` 在渡口時多 `wall`、`ferry`（畫面已接上，M6-ui-outside：`/outside` 頁）。範圍 `event_scope` 的 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點。**無燈海**（更深的地方，CYBERSPACE 8.6 節；0ct，SPEC-0cl 決定 9）：`colony: { deep: true, name, map, residents? }`，不寫 `axis`、`doors`（寫了是載入錯誤；`wall` 與 `deep` 只能寫一個）；整份內容最多一筆 `deep: true`；地圖不能畫 `colony_door`（不通永晝園），`residents` 是中間人的門（`rogue_door`）。從深海三選一的「往更深處」走進來：活動 `colony` 的 `setup` 是 `{ deep: true, back: 'deep' }`，全隊沉溺都要到 `colony_rule.deep_sink`；觸發點 `colony` 的 `where` 是 `{ site, deep: true }`；回海流的 `activity.end` 的 `result` 多 `deep: true`；`colonyView` 多 `deep: true`。真資料是 `ns_colony_abyss`（地圖 `map_colony_abyss`）。**事件分地點**（SPEC-0cl 決定 7）：觸發點 `colony` 的事件可以寫 `where: { axis }`（只在那一軸的群落）或 `where: { site }`（只在那一筆，例：`wa_ako_firstsight` 只在無燈海）；沒寫 `where` 的每個群落都抽得到。**標記的慣例**：`rogue_spot`、`colony_rest`、`colony_stall`（渡口專用）、`colony_door`（園門：群落只判斷開不開，開了之後走進去是永晝園的事）、`rogue_door`（居民的門：群落只放標記並列出，「敲門」由任務線回答；居民不戰鬥） |
+| `colony_rule`（規則表，`overridable`，id `default`） | `enter_sink` 50（走進群落：隊上每個人的沉溺要到這個數字；0～100）、`door_sink` 65（園門：沒有「有」或「深」標籤時，主角的沉溺到這個數字也開；0～100）、`open_zones`（M6 開的園區，預設 `['welcome', 'bath']`，從 `welcome` 歡迎回來廳〔關係〕、`bath` 湯屋〔感官〕、`specimen` 標本室〔身體〕、`parade` 遊行大道〔扮相〕裡選，不重複；沒列的園區的門一律推不開）。渡口用的兩欄（M6-wall-colony）：`wall_ais` 3（每次走進渡口抽幾位流竄 AI；0～10）、`rest_minutes` 480（渡口的長休格睡一覺花幾分鐘；0～1440）。無燈海用的一欄（0ct）：`deep_sink` 100（深海三選一的「往更深處」與走進無燈海：全隊每個人的沉溺要到這個數字；0～100；不到的時候三選一不列這一項）。不能寫別的欄位；壞的欄位退回預設。規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節「群落的實作」與 8.9 節「怎麼進去」 |
 
 **`at` 載入檢查的問題訊息**（`placeProblems`；先查格式，格式有問題就不查內容）：
 
@@ -2880,7 +2923,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 欄位 | 內容 |
 |---|---|
 | `active[<線 id>]` | 進行中的線。`since`：開始的總分鐘；`via`：從哪種開頭開的；`nodes`：只記有狀態的任務點（沒記＝還沒開著，`open` 是條件成立之後第一次被看到時寫進去）：`open`、`done`、`closed`；`picks`：任務點 id → 選了的選項 `label`（`check`、`combat` 這類沒有選項的不記）；`clocks`：期限用的旗標 → 立起時的總分鐘，`city_event` 的期限用 `city:<點 id>` 當鍵、記大事開始那一刻（暫定，M6-quest-run）；`expired`：期限到而作廢的點 id → 到期的總分鐘（日誌標「已錯過」與停住的原因 `expired` 讀它）；`dressed`：點 id → `true`，任務點的 `dress` 已經套過（只套一次，id 是 `quest:<線>:<點>`、`until: node`）；`picked`：點 id → 版本 id（傳奇的版本，14.9 節）；進入時寫（與開委託同一份報告）、撤退或失敗時清、完成後保留 |
-| `window` | 在 `state.ext.quest` 底下（不在 `active` 裡），沒有進行中的視窗就沒有這一欄。一個任務點一個視窗：`{ quest, node, step: "open" \| "wait", option?, launched? }`。`open`：視窗開著、等玩家選；`wait`：已經 `launch` 了戰鬥、輿論戰或委託，等它們交回（`option` 是選了的選項 `label`）。視窗開著時活動 `quest`（order 32）進行中，只放行自己的報告、戰鬥、內海戰鬥、輿論戰、委託、場景、事件、戰敗與自由行動；`wait` 而沒有別的活動在進行（回到快照、撤退之後）當作 `open`；線不在進行的視窗當作沒有（暫定，M6-quest-run） |
+| `window` | 在 `state.ext.quest` 底下（不在 `active` 裡），沒有進行中的視窗就沒有這一欄。一個任務點一個視窗：`{ quest, node, step: "open" \| "wait", option?, launched? }`。`open`：視窗開著、等玩家選；`wait`：已經 `launch` 了戰鬥、輿論戰或委託，等它們交回（`option` 是選了的選項 `label`）。視窗開著時活動 `quest`（order 32）進行中，只放行自己的報告、戰鬥、內海戰鬥、輿論戰、委託、場景、事件、戰敗與自由行動；`wait` 而開出去的那一段（`launched`）還在進行時，放行與擋下的原因都照那一段的白名單（委託副本裡的走格子、開鎖、內海面、輿論面等由副本決定；0eh，dev/adr/0107）；`wait` 而沒有別的活動在進行（回到快照、撤退之後）當作 `open`；線不在進行的視窗當作沒有（暫定，M6-quest-run） |
 | `done[<線 id>]` | 完成：結局 id、完成那天、各點的 `picks`（日誌的「已完成」頁用，`active` 的整筆搬過來） |
 | `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了、或點全部做完或關掉而沒走到結局；**預設的原因**）、`expired`（**只有因期限關掉而停住的線**才是；其餘一律 `missed`）、`failed`（結局寫了 `failed: true`；日誌顯示「任務失敗」，和「錯過」分開，14.4 節 `alt`、14.6 節） |
 | `log` | 日誌條目，一個事件一筆：`kind` 是 `start`、`node`（做完一點）、`ending`、`closed`（任務點被互斥、可錯過或期限關掉，日誌標「已錯過」）、`deadline`（期限的提醒與到期）；`branch` 是選了的選項 `label`；`seen` 是玩家看過沒有（日誌頁籤的紅點）。保留最近 200 筆；只增不改，回退照一般的存檔回退 |
@@ -2907,7 +2950,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 欄位 | 內容 |
 |---|---|
 | 線 | `id`、`title`、`summary`、`line`、`status`（`active`、`done`、`closed`）、`since`、`new`（有沒有沒看過的 `log` 條目）、結局的 `title`（完成的）、`why`（停住的） |
-| 開著的任務點 | `{ node, title, where, allies?, deadline? }`：`where` 是照 `at` 解出來的地名（區、街區、設施或「跟著 <名字>」；`net` 寫內海的區名，不給座標）；`allies` 是還要帶的隊友；`open[].deadline` 是 `{ kind, remaining_days?, event_name?, urgent }`（`days` 給 `remaining_days`、`city_event` 給 `event_name`），**剩 `urgent_days`（三天）起 `urgent`、標紅** |
+| 開著的任務點 | `{ node, title, where, allies?, deadline?, waiting? }`（`waiting`，0i2，暫定：開著但現在做不了時還缺什麼，非旗標條件的說明句接起來；缺的是「在自己的住處」而這一點沒寫 `at` 時，`where` 給 `{ kind: 'home', name: '回家' }`，畫面照它帶路）：`where` 是照 `at` 解出來的地名（區、街區、設施或「跟著 <名字>」；`net` 寫內海的區名，不給座標）；`allies` 是還要帶的隊友；`open[].deadline` 是 `{ kind, remaining_days?, event_name?, urgent }`（`days` 給 `remaining_days`、`city_event` 給 `event_name`），**剩 `urgent_days`（三天）起 `urgent`、標紅** |
 | 已錯過的任務點 | `missed`：被互斥、可錯過或期限關掉的點，只給 `{ node, title }` 標「已錯過」，不給內容 |
 | 做完的任務點 | `{ node, title, day, branch }`，`branch` 是選的那一項的 `label` |
 | 不給 | 還沒開著的任務點（不劇透；**地圖標記視圖**例外，見下，只給開啟點與回報點的位置，不給內容）、`closed` 的任務點的內容（只標「已錯過」）、旗標、計數器、選項裡沒選的那幾個 |
@@ -3206,7 +3249,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 | 生圖來源（`ImageSource`） | 設定（跟著瀏覽器） | 每個來源的名字、服務種類、網址、**金鑰**、模型與各家自己的選項（ComfyUI：`options = { profiles, active }`，每組設定組有名字、模式〔checkpoint／unet／custom〕、模型檔、LoRA、高解析修復、預設取樣、自訂流程的 JSON 文字；格式與清理見 PROMPTS 10.4 的實作補記，`ui/src/ai/image/comfyProfile.ts`）；**只存在本機，不在存檔裡，也不在匯出與佇列的快照裡** |
 | 提示詞組（生圖的那一塊） | 設定（跟著瀏覽器） | 畫風、標籤對照、**負面提示詞**、微調與尺寸的預設、任務規則的覆寫；格式是 `ImagePrompts`，缺的欄位用預設；**不在存檔裡** |
 | 圖與版本 | 瀏覽器的 IndexedDB | 總量預設 500 MB；每張圖最多 8 版；超過先刪最舊且不是目前的那一版；「目前是哪一版」記在每一版的 meta 裡 |
-| 佇列快照 | 瀏覽器（不含圖、不含金鑰） | 還原時沒做完的全部變成暫停 |
+| 佇列快照 | 瀏覽器（不含圖、不含金鑰） | 還原時沒做完的全部變成暫停。每張工作另帶 `prep`（`ai` 或 `rules`）、`part`（第幾張、共幾張）、失敗的 `errorKind`（0ek-1；形狀不對的丟掉）；`ahead`、`batch` 只在檢視裡算，不存 |
 | 隨遊戲附的圖 | repo | 背景與預設立繪；不在遊戲裡生成 |
 
 - **存檔不記圖**：存檔裡沒有圖，也沒有「這張圖指向哪個鍵」的欄位。圖的鍵是 `<run>:<subject>`，從遊戲狀態就推得出來：立繪是 `<run>:p:<種類>:<人物 id>`，紀錄的插圖是 `<run>:r:<報告 id>@<戳記>#<第幾張>`（戳記是報告的時間、動作、輸入與連鎖的雜湊，回退之後報告的 id 會重用，靠戳記分辨），背景是 `<run>:bg:<行政區>:<街區>:<位置>`（留著位置，M7 先不做）。每一版的鍵是 `<鍵>~<毫秒>`。

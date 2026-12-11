@@ -23,7 +23,7 @@ import { commitTurnIn, turnLaunchedIn } from '../core/action/turn'
 import type { BattleSetup } from '../core/battle/setup'
 import type { GridDir } from '../core/grid/model'
 import type { GridFollowUp } from '../core/grid/registry'
-import type { OpenMapOpts } from '../core/grid/walk'
+import type { GridWalkBlocked, OpenMapOpts } from '../core/grid/walk'
 import type { GridView } from '../core/grid/view'
 import type { PeopleOpt } from '../core/grid/people'
 import { GridBlocked, gridWalk, openMap } from '../core/grid/walk'
@@ -2299,8 +2299,9 @@ export class Game {
    * 開不成戰（遭遇點寫了不存在的敵人、隊伍是空的）整步不成立：先試開打、成了才提交走路，不會人已經站過去、戰卻沒開（不變式第 3 條）。
    * 走這一步帶出來的 launch（GridEffect.launch）也是這一步的一部分：走路、接著的報告、它們的 launch、開打是一次提交，
    * 任何一個開不成（被活動擋下、活動自己開不成）整步不成立，回傳 refused 與原因。
+   * 點的格子要過一扇不放行的門（dev/adr/0111 第一節）：走到門前一格停下、照常提交，回傳多 blocked（那扇門與原因；摘要已經寫了原因）。
    */
-  gridMove(to: GridDir | [number, number]): { status: 'applied' | 'refused'; reason?: string; reports: Report[] } {
+  gridMove(to: GridDir | [number, number]): { status: 'applied' | 'refused'; reason?: string; reports: Report[]; blocked?: GridWalkBlocked } {
     const block = this.blockOf('grid.move')
     if (block) return { status: 'refused', reason: block, reports: [] }
     let walked: ReturnType<typeof gridWalk>
@@ -2343,7 +2344,7 @@ export class Game {
     if (reports.some((r) => r.rewind)) this.afterRewind()
     else if (beforeBattle) this.undo.pushSnapshot(beforeBattle, '開戰')
     this.notify(reports)
-    return { status: 'applied', reports }
+    return { status: 'applied', reports, ...(walked.blocked ? { blocked: walked.blocked } : {}) }
   }
 
   /** 走地圖的一份接續算成草稿：函式形式的用 at（交易裡當下的狀態）算，只讀（嚴格模式替它把關）。 */

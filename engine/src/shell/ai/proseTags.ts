@@ -9,6 +9,11 @@
 //
 // 另一種同類的格式整理（0br；cleanBreakTags）：模型有時寫出 HTML 的換行標籤（<br>、<br/>、<br />、</br>，大小寫不拘），正文就多出一行 `</br>`。
 // 只看標籤的形狀、不看內容：每一個都換成換行（標籤前後的空白一併收掉），因此多出來的空行收成一個空行、頭尾的空行去掉。其他標籤一律不動。
+//
+// 第三種（0gp；cleanStrayTail）：模型有時在正文後面多寫一行不是正文的話（真 AI 10 次裡 1 次，「Wait — format: covered line should list numbers; …」，
+// 夾在正文與 <covered> 之間或接在 <covered> 後面），玩家在日誌最底下看得到。約定的格式是「正文，最後一行 <covered>」，這一行不屬於格式。
+// 只看形狀，不看內容講什麼、不掃詞：正文用的是中日韓的字（規則要求全用輸出語言寫），結尾那幾行完全沒有中日韓的字、卻有四個以上的拉丁字詞，
+// 就是正文以外的東西，拿掉；前面的正文本身沒有中日韓的字（輸出語言是英文之類）時整個不動。
 
 /** 請求裡用過的標籤名（system 的區塊、user 的段落）。 */
 export const REQUEST_TAGS: readonly string[] = [
@@ -92,4 +97,37 @@ export function cleanBreakTags(raw: string): { text: string; removed: number } {
   const swapped = raw.replace(BREAK_RE, () => { removed++; return '\n' })
   if (removed === 0) return { text: raw, removed: 0 }
   return { text: swapped.replace(/\n{3,}/g, '\n\n').trim(), removed }
+}
+
+const CJK_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+const LATIN_WORD_RE = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g
+/** 結尾的一行要有幾個拉丁字詞才算「一句話」（招牌、店名、口頭禪這種一兩個字詞的不算）。 */
+export const STRAY_MIN_WORDS = 4
+
+/** 這一行是不是整行都不是正文的語言：沒有中日韓的字，而且有 STRAY_MIN_WORDS 個以上的拉丁字詞。 */
+function strayLine(line: string): boolean {
+  const t = line.trim()
+  return t !== '' && !CJK_RE.test(t) && (t.match(LATIN_WORD_RE)?.length ?? 0) >= STRAY_MIN_WORDS
+}
+
+/**
+ * 拿掉正文結尾不是正文語言的行（0gp）。從最後一行往前，連續符合 strayLine 的行都拿掉，遇到第一個不符合的行就停（中間的段落不動）；
+ * 剩下的正文要有中日韓的字，否則（輸出語言不是中日韓、或整段都是這種行）原樣不動。沒有時原樣回傳（逐字相同）。
+ * 只看字的種類與行數，不看內容、不掃詞。
+ */
+export function cleanStrayTail(raw: string): { text: string; removed: number } {
+  const lines = raw.split('\n')
+  let end = lines.length
+  let removed = 0
+  while (end > 0) {
+    const line = lines[end - 1]!
+    if (line.trim() === '') { end--; continue }
+    if (!strayLine(line)) break
+    end--
+    removed++
+  }
+  if (removed === 0) return { text: raw, removed: 0 }
+  const kept = lines.slice(0, end).join('\n')
+  if (!CJK_RE.test(kept)) return { text: raw, removed: 0 }
+  return { text: kept.trimEnd(), removed }
 }

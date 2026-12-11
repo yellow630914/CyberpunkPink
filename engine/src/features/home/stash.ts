@@ -5,7 +5,7 @@
 // 存取不出報告（DOWNTIME 第 8 節）：做成 kind system 的報告 home.stash，摘要一句。純函式。
 
 import type { Change, GameState, ItemStack, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, findByUid, formatAmount, productOf, stackPart } from '../../core'
+import { ActionBlocked, clone, findByUid, formatAmount, isRecord, productOf, stackPart } from '../../core'
 import { insideOf } from './enter'
 import type { FurnDef } from './furn'
 import { defOfRow, isBox, layoutAt, roomAtCell, rowCells } from './furn'
@@ -23,9 +23,36 @@ export function pickStack(inv: readonly ItemStack[], item: string, stack?: strin
   return inv.find((s) => s.id === item && !s.data) ?? inv.find((s) => s.id === item)
 }
 
+/**
+ * 身上穿著、戴著、帶著的東西（0fj、0id：夥伴也算，不管人在不在身邊）：讀每個隊員 actor.ext.gear 的 worn／acc／carry（gear 功能的資料格式，和 trade 一樣只認格式、不 import）。
+ * 值是物品 id（沒有實例資料的那一疊）或成品的 uid；連身衣佔兩格，同一件算一件。存進箱子前先擋掉，不要存了之後才由裝備把格子清掉、寫「脫下來了」。
+ */
+function wornValues(state: GameState): string[] {
+  const out: string[] = []
+  // 所有角色的穿著都算（夥伴不論這一刻在不在身邊，例如留在賭船上的）：gear/stale.ts 清「已經不在背包」的格子也是看全部角色，這裡的擋法要和它一致
+  for (const id of new Set<string>([...state.party, ...(state.pc ? [state.pc] : []), ...Object.keys(state.actors)])) {
+    const gear = state.actors[id]?.ext.gear
+    if (!isRecord(gear)) continue
+    const mine = new Set<string>()
+    for (const group of ['worn', 'acc', 'carry'] as const) {
+      const slots = gear[group]
+      if (isRecord(slots)) for (const v of Object.values(slots)) if (typeof v === 'string') mine.add(v)
+    }
+    out.push(...mine)
+  }
+  return out
+}
+const wornCountOf = (state: GameState, value: string): number => wornValues(state).filter((v) => v === value).length
+
+/** 背包裡的東西不只物品：設計圖（武器框、護甲）、零件、構裝、SKIN、快駭、甲板都有名字，不露代號（0i7）。 */
+const NAME_KINDS = ['item', 'blueprint', 'part', 'construct', 'skin', 'quickhack', 'deck'] as const
 const itemName = (k: Pick<Kernel, 'content'>, id: string): string => {
-  const n = k.content.hasKind('item') && k.content.has('item', id) ? (k.content.get('item', id) as { name?: unknown }).name : undefined
-  return typeof n === 'string' && n ? n : id
+  for (const kind of NAME_KINDS) {
+    if (!k.content.hasKind(kind) || !k.content.has(kind, id)) continue
+    const n = (k.content.get(kind, id) as { name?: unknown }).name
+    if (typeof n === 'string' && n) return n
+  }
+  return id
 }
 
 /**
@@ -273,6 +300,12 @@ export function stashPutBlock(k: Kernel, state: GameState, req: StashPutReq): st
   if (!stack) return `背包裡沒有${itemName(k, req.item)}。`
   if (stack.qty < qty) return `背包裡的${itemName(k, req.item)}只有 ${stack.qty} 個。`
   if (isLiving(k, stack)) return livingReason(k, stack.id)
+  // 穿著、戴著、帶著的不能存（0fj）：先脫下來；有帶實例資料的那一件看它的 uid，沒有的看這一種穿了幾件、背包裡剩下可以放的有幾個
+  const uid = typeof stack.data?.uid === 'string' ? stack.data.uid : undefined
+  if (uid !== undefined ? wornCountOf(state, uid) > 0 : qty > stack.qty - wornCountOf(state, stack.id)) {
+    const free = uid !== undefined ? 0 : Math.max(0, stack.qty - wornCountOf(state, stack.id))
+    return free > 0 ? `${itemName(k, req.item)}有 ${stack.qty - free} 個穿在身上，能放的只有 ${free} 個；其餘的先脫下來。` : `${itemName(k, req.item)}正穿戴在身上，先脫下來才能放進箱子。`
+  }
   const have = stacksOf(b, box.id)
   const key = kindKey(stack)
   if (!have.some((s) => kindKey(s) === key)) {

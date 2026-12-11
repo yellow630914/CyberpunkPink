@@ -106,7 +106,7 @@ describe('PROBE-commission-defeat', () => {
       const g = newFormal()
       const draft = draftFor(g, origin)
       if (variant !== 'solo') {
-        const sg = (g.k.content.get<{ suggested?: { gear?: Array<{ id: string; qty?: number }>; bridge?: string } }>('origin', origin))?.suggested
+        const sg = (g.k.content.get<{ id: string; suggested?: { gear?: Array<{ id: string; qty?: number }>; bridge?: string } }>('origin', origin))?.suggested
         if (sg?.gear) draft.gear = sg.gear
         if (sg?.bridge) draft.bridge = sg.bridge
         w(`- creationBlocks（買了建議裝備）：${short(creationBlocks(g.k, g.state, draft))}`)

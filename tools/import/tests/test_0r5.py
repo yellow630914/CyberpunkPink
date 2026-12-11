@@ -18,11 +18,12 @@ OUT = os.path.join(ROOT, 'tools', 'import', 'out')
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'import'))
 
 import facility_rooms  # noqa: E402
+import facility_carry  # noqa: E402
 import sea_fixed  # noqa: E402
 
 M = ['morning', 'noon', 'afternoon']
 TEMPLATES = {
-    'map_fac_shop': ([9, 6], True, {t: '店員' for t in ['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store']}),
+    'map_fac_shop': ([9, 6], True, {t: '店員' for t in ['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store', 'adult_shop']}),
     'map_fac_stall': ([7, 5], False, {t: '攤主' for t in ['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard']}),
     'map_fac_diner': ([9, 6], True, {'diner': '老闆'}),
     'map_fac_bar': ([11, 7], True, {'club_bar': '調酒師'}),
@@ -55,7 +56,7 @@ HOURS = {
 }
 PL = ['prime', 'late']
 OPEN = [
-    ('b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}), ('b_oldport_night_market', 'F6', 'gun_shop', {'time': PL}),
+    ('b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}), ('b_oldport_night_market', 'F6', 'gun_shop', {'time': PL}), ('b_oldport_warehouse', 'F8', 'gun_shop', {'time': PL}),
     ('b_kabuki42_knife_alley', 'F9', 'cyber_shop', {'time': PL}), ('b_kabuki42_knife_alley', 'F10', 'cyber_shop', {'time': PL}),
     ('b_sakuramachi_denki', 'F2', 'electronics_row', {'time': [*M, 'prime', 'late']}),
     ('b_kabuki42_knife_alley', 'F2', 'clinic', {'time': PL}), ('b_kabuki42_knife_alley', 'F3', 'clinic', {'time': PL}),
@@ -65,6 +66,7 @@ OPEN = [
     ('b_sakuramachi_denki', 'F7', 'fan_stall', {'time': [*M, 'prime']}), ('b_oldport_night_market', 'F7', 'fan_stall', {'time': PL}),
     ('b_under_drain_hall', 'F1', 'black_market', {}), ('b_under_bookstreet', 'F2', 'black_market', {}),
     ('b_kabuki42_mid_south', 'F3', 'arena', {}), ('b_kabuki42_upper', 'F3', 'theater', {}),
+    ('b_hive_atrium', 'F1', 'fixer_shop', {'time': ['dawn', 'morning', 'noon', 'prime', 'late']}),   # 0ih：阿蓮雜貨跟著阿蓮的日程
 ]
 ENTRANCE_SHOPS = [('b_kabuki42_mid_south', 'F3'), ('b_oldport_warehouse', 'F7'), ('b_kabuki42_upper', 'F3')]
 
@@ -151,11 +153,11 @@ class Types(unittest.TestCase):
             n += 1
             self.assertIs(self.types[t].get('map'), True, t)
             self.assertEqual(self.types[t].get('staff'), staff, t)
-        self.assertEqual(n, 40)
+        self.assertEqual(n, 41)   # 0if：多 adult_shop（成人用品店）
         for t in NO_MAP:
             self.assertNotIn('map', self.types[t], t)
             self.assertNotIn('staff', self.types[t], t)
-        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 40)
+        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 41)
 
     def test_hours(self):
         got = {k: t['hours'] for k, t in self.types.items() if 'hours' in t}
@@ -176,8 +178,11 @@ class Blocks(unittest.TestCase):
             f = self.blocks[b]['facilities'][m]
             self.assertEqual(f['type'], ty, (b, m))
             self.assertEqual(f['open'], op, (b, m))
-        have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f]
-        self.assertEqual(len(have), 21)
+        # 網內的區（inner_sea）的街區另由 sea_fixed.py 寫 open: {}（網內的店不打烊，0ct），不在 16.6 的表裡
+        have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] != 'inner_sea']
+        self.assertEqual(len(have), 23)   # 0gh：熔爐的軍火檯 +1；0ih：阿蓮雜貨 +1
+        net = [(b['id'], m, f['open']) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] == 'inner_sea']
+        self.assertEqual(net, [('b_avenue_port', 'F3', {})])
         self.assertEqual(set(have), {(b, m) for b, m, _, _ in OPEN})
 
     def test_no_map(self):
@@ -203,7 +208,8 @@ class Rerun(unittest.TestCase):
         snap = []
         for _ in range(2):
             self.assertEqual(facility_rooms.main(['--out', out]), 0)
-            # build_all 在最後跑 sea_fixed.py（0cr）：它補 facility_type 的 dive、reef_chart 與網內的街區，這裡照同一個順序
+            # build_all 在 facility_rooms 之後跑 facility_carry.py（0gs：規則包的功能欄），最後跑 sea_fixed.py（0cr）：它補 facility_type 的 dive、reef_chart 與網內的街區，這裡照同一個順序
+            self.assertEqual(facility_carry.main(['--out', out]), 0)
             self.assertEqual(sea_fixed.main(['--out', out]), 0)
             snap.append({n: open(os.path.join(out, n), 'rb').read() for n in ('special_map.json', 'special_map.src.json', 'facility_type.json', 'block.json', 'facility_rooms.unresolved.json')})
         self.assertEqual(snap[0], snap[1])

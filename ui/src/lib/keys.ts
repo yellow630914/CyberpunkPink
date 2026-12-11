@@ -1,7 +1,7 @@
 /**
  * 全域快捷鍵（UI.md 1.1 節）：純函式，把一次按鍵翻成一個動作。由 App 的全域監聽器分派。
  * - 方向鍵與 WASD 走一格、E 互動：不必先點地圖，只要這一頁有可以走的地圖、沒有對話框開著、不是在打字。
- * - 字母開對話框；Esc 關最上面的對話框，沒有對話框時開系統選單；F5／Ctrl+S 快速存檔、F9 快速讀檔。
+ * - 字母開對話框；Esc 關最上面的對話框，沒有對話框時開系統選單；F5／Ctrl+S 快速存檔、F9 快速讀檔；戰鬥畫面裡 F5／Ctrl+S 不存檔，只提示（不讓 F5 變成瀏覽器重新整理；0ig）。
  */
 export type DialogKey = 'bag' | 'character' | 'skills' | 'memo' | 'pending' | 'roster' | 'relations' | 'craft' | 'channel' | 'contract' | 'bills' | 'social' | 'saves' | 'settings'
 export type KeyAction =
@@ -10,8 +10,10 @@ export type KeyAction =
   | { type: 'dialog'; name: DialogKey }
   | { type: 'city' }
   | { type: 'home' }
+  | { type: 'wait' }
   | { type: 'escape' }
   | { type: 'quicksave' }
+  | { type: 'quicksave_blocked' }
   | { type: 'quickload' }
 
 export interface KeyLike { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean; repeat?: boolean }
@@ -24,9 +26,18 @@ export interface KeyContext {
   canMove: boolean
   /** 在遊戲裡的畫面（主畫面、家園、子網、地點）：字母快捷鍵只在這些畫面有用 */
   inGame: boolean
-  /** 在主畫面（城市地圖只從主畫面開） */
+  /** 在主畫面（區域地圖與城市地圖只從主畫面開） */
   onMain: boolean
+  /** 主畫面在副本模式（0ew-5）：空白鍵是「等一格」 */
+  runMode?: boolean
+  /** 在戰鬥畫面（現實戰鬥、內海戰鬥、輿論戰；COMBAT_ROUTES）：F5 與 Ctrl+S 攔下來、提示不能快速存檔（0ig） */
+  inCombat?: boolean
 }
+
+/** 戰鬥畫面的路由（App 用它填 KeyContext.inCombat）：現實戰鬥、內海戰鬥、輿論戰 */
+export const COMBAT_ROUTES: ReadonlySet<string> = new Set(['/combat', '/netcombat', '/opinion'])
+/** 戰鬥中按快速存檔鍵的提示（0ig） */
+export const QUICKSAVE_IN_COMBAT = '戰鬥中不能快速存檔。'
 
 const MOVES: Record<string, [number, number]> = {
   arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0],
@@ -41,12 +52,13 @@ export function keyAction(e: KeyLike, ctx: KeyContext): KeyAction | null {
   const k = e.key.toLowerCase()
   const mod = !!(e.ctrlKey || e.metaKey)
   if (k === 'escape') return { type: 'escape' }
-  if ((mod && k === 's') || k === 'f5') return ctx.inGame ? { type: 'quicksave' } : null
+  if ((mod && k === 's') || k === 'f5') return ctx.inCombat ? { type: 'quicksave_blocked' } : ctx.inGame ? { type: 'quicksave' } : null
   if (k === 'f9') return ctx.inGame ? { type: 'quickload' } : null
   if (ctx.typing || ctx.dialogOpen || mod || e.altKey) return null
   const mv = MOVES[k]
   if (mv) return ctx.canMove ? { type: 'move', dx: mv[0], dy: mv[1] } : null
   if (k === 'e') return ctx.canMove ? { type: 'interact' } : null
+  if ((k === ' ' || k === 'spacebar') && ctx.runMode && ctx.onMain) return e.repeat ? null : { type: 'wait' }
   if (!ctx.inGame || e.repeat) return null
   if (k === 'm') return ctx.onMain ? { type: 'city' } : null
   if (k === 'h') return { type: 'home' }
@@ -81,7 +93,7 @@ export function isTyping(t: EventTarget | null): boolean {
 export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['↑', '↓', '←', '→'], name: '走一格（也可以用 W A S D）' },
   { keys: ['E'], name: '和腳下的東西互動' },
-  { keys: ['M'], name: '城市地圖（主畫面）' },
+  { keys: ['M'], name: '區域地圖（主畫面；可切到城市地圖）' },
   { keys: ['C'], name: '角色與義體' },
   { keys: ['B'], name: '背包' },
   { keys: ['K'], name: '技能樹' },
@@ -95,11 +107,11 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['Y'], name: '每週帳單' },
   { keys: ['P'], name: '社群（發文、動態牆）' },
   { keys: ['H'], name: '家園' },
-  { keys: ['F5', 'Ctrl+S'], name: '快速存檔（存進固定的快速存檔格，不被自動存檔蓋掉）' },
+  { keys: ['F5', 'Ctrl+S'], name: '快速存檔（存進固定的快速存檔格，不被自動存檔蓋掉；戰鬥中不能存，按了只提示）' },
   { keys: ['F9'], name: '快速讀檔（讀快速存檔格；空的就提示）' },
   { keys: ['Esc'], name: '關掉最上面的對話框；沒有對話框時打開選單' },
   { keys: ['1～9'], name: '戰鬥：行動圓環的第 1～9 格（內環攻擊、中環補充、外環戰術）；輿論戰：第 1～5 張手牌' },
-  { keys: ['Space'], name: '戰鬥：結束回合' },
+  { keys: ['Space'], name: '戰鬥：結束回合；委託副本（主畫面）：原地等一格' },
   { keys: ['Tab', 'Shift+Tab'], name: '戰鬥：換目標（選目標的時候）' },
   { keys: ['Enter'], name: '戰鬥：對選中的目標執行' },
   { keys: ['Esc'], name: '戰鬥：取消選目標' },

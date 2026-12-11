@@ -7,10 +7,10 @@
 // 甲板本身是腦部的義體，由 features/cyberware 回答。
 
 import type { Change, ContentEntry, FactionEntry, GameState, Kernel, OriginEntry } from '../../core'
-import { isRecord } from '../../core'
+import { isRecord, kitGivenTo } from '../../core'
 import { CONSTRUCT_KIND, QUICKHACK_KIND, SKIN_KIND, extOf, extValue } from './model'
 
-interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
+interface DraftLike { origin?: string; gender?: string; originChoice?: { favor?: string }; gear?: unknown }
 interface LimitsLike { gearPointPrice: number; gearGradeMax: number; gearKinds: string[] }
 interface Payload { state: GameState; draft: DraftLike; step: string; picks: unknown[]; limits: LimitsLike }
 interface Owned { id: string; name: string; category: string; slots?: string[]; qty: number; from: 'kit' | 'pick' }
@@ -104,7 +104,7 @@ export function answerCreation(k: Kernel, p: Payload): Answer | void {
   let kitSkin: string | undefined
   if (Array.isArray(kit)) {
     for (const e of kit) {
-      if (!isRecord(e) || !isText(e.id)) continue
+      if (!isRecord(e) || !isText(e.id) || !kitGivenTo(e, d.gender)) continue
       const f = found(k, e.id)
       if (!f) continue
       const qty = Number.isInteger(e.qty) && (e.qty as number) >= 1 ? (e.qty as number) : 1

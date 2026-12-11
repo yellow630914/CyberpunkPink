@@ -17,7 +17,7 @@ import { readRun as readSite, siteView, sitesFeature } from '../../src/features/
 import type { BattleUnit } from '../../src/core'
 import type { Game } from '../../src/shell/game'
 import {
-  COLONY_CELLS, M6_ACTION_PREFIXES, M6_BLOCKS, M6_CHUTE, M6_NET_MAP, M6_SETUPS, M6_SITE, MECH_OWN_BATTLE, clearNetLayer, m6World, observed, passUntil, playOut, prefixProblems, roundTrip,
+  COLONY_CELLS, M6_ACTION_PREFIXES, M6_BLOCKS, M6_CHUTE, M6_NET_MAP, M6_SETUPS, M6_SITE, MECH_OWN_BATTLE, clearNetLayer, engageContact, fightOut, m6World, observed, passUntil, playOut, prefixProblems, roundTrip,
   standAt, walkNet,
 } from '../../src/testkit'
 
@@ -30,6 +30,17 @@ const use = (g: Game, id: string) => g.commit(sitesFeature.useHere(g.k, g.state,
 const kinds = (g: Game): string[] => g.k.activity.active(g.state).map((a) => a.kind).sort()
 const cellsOf = (g: Game, mark: string) => (gridHere(g.k, g.state)!.sheet.def.cells ?? []).filter((c) => c.mark === mark)
 const questStatus = (g: Game): string | undefined => questLog(g.k, g.state).flatMap((x) => x.quests).find((q) => q.id === FLOOR_QUEST)?.status
+/** 走過去：路上遇到走道旁邊的保全會跳遭遇卡（0ew-2），這裡不是要測遭遇，每張卡都選開戰、打贏，再接著走。 */
+async function through(g: Game, to: Cell): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    const r = g.gridMove(to)
+    expect(r.status).toBe('applied')
+    let stopped = false
+    if (engageContact(g).length > 0) stopped = true
+    if (g.battle) { expect((await fightOut(g))!.outcome).toBe('win'); stopped = true }
+    if (!stopped) return
+  }
+}
 const put = (g: Game, changes: Change[]) =>
   g.commit({ kind: 'action', action: 'test.setup', location: structuredClone(g.state.location), actor: 'pc', party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試' } } as never)
 
@@ -60,16 +71,16 @@ describe('冒煙 M6：site_floors（三層的要地、第 2 層的任務點）',
       expect(siteView(g.k, g.state)!.floor).toMatchObject({ index: 1, id: 'lobby' })
       expect(uses(g)).not.toContain(`quest.open:${FLOOR_QUEST}:file`)
       // 走樓梯到二樓：任務點在這一層的標記上
-      expect(g.gridMove([6, 1]).status).toBe('applied')
-      expect(g.gridMove([2, 1]).status).toBe('applied')
+      await through(g, [6, 1])
+      await through(g, [2, 1])
       expect(readSite(g.state)).toMatchObject({ id: M6_SITE, floor: 'mid' })
       expect(uses(g)).toContain(`quest.open:${FLOOR_QUEST}:file`)
       roundTrip(g, '灰塔二樓')
       g.commit(openNode(g.k, g.state, FLOOR_QUEST, 'file'))
       expect(questStatus(g)).toBe('done')
       // 下樓、走到正門的落腳處離開
-      expect(g.gridMove([0, 1]).status).toBe('applied')
-      expect(g.gridMove([0, 1]).status).toBe('applied')
+      await through(g, [0, 1])
+      await through(g, [0, 1])
       expect(uses(g)).toContain('sites.leave:gate')
       expect(use(g, 'sites.leave:gate').map((r) => r.action)).toEqual(['sites.leave'])
     })

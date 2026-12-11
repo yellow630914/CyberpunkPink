@@ -21,9 +21,20 @@ const ui = useUi()
 const view = computed(() => eng.gear.dress(props.actor))
 /** 身上有東西、或被鎖著的格（空的又沒鎖的不列） */
 const rows = computed(() => (view.value?.slots ?? []).filter((s) => s.item !== null || s.locked))
-/** 背包裡現在能給他穿上的（引擎說可以：equipBlock 是 null）；名字是引擎的內容名 */
+/** 她／他：關係面板的空話用對方的性別（0gz⑦）；查不到用「對方」 */
+const PRONOUN: Record<string, string> = { female: '她', male: '他', femboy: '他', trans_f: '她', futa: '她' }
+const who = computed(() => PRONOUN[eng.people.npc(props.actor)?.gender ?? ''] ?? '對方')
+/** 這個人自己身上已經穿著、帶著的（物品 id 或 uid）：不列在「從背包換上」（0hj：列出來是他自己正穿著的） */
+const ownHeld = computed(() => new Set([...(view.value?.slots ?? []).map((s) => s.item), ...(view.value?.carry ?? []).map((c) => c.item)].filter((x): x is string => !!x)))
+/**
+ * 別人（主角、別的夥伴）穿著的不列：同一件成品只有一件；同名的衣服是份數，剩下的還能給他穿（引擎的 equipBlock 看份數，0hj）。
+ * 所以這裡不再自己用名字去擋，全交給引擎。
+ */
+/** 背包裡現在能給對方穿上的（引擎說可以：equipBlock 是 null）；名字是引擎的內容名 */
 const bag = computed(() => eng.gear.inventory().filter((st) => st.qty > 0 && eng.gear.equipBlock(typeof st.data?.uid === 'string' ? st.data.uid : st.id, undefined, props.actor) === null)
-  .map((st) => { const what = typeof st.data?.uid === 'string' ? st.data.uid : st.id; return { what, name: eng.contentName('item', st.id) ?? eng.contentName('blueprint', st.id) ?? st.id } }))
+  .map((st) => { const what = typeof st.data?.uid === 'string' ? st.data.uid : st.id; return { what, name: eng.contentName('item', st.id) ?? eng.contentName('blueprint', st.id) ?? st.id } })
+  .filter((b) => !ownHeld.value.has(b.what)))
+const carry = computed(() => view.value?.carry ?? [])
 const pick = ref('')
 
 const say = (why: string | null, ok: string): void => { if (why) ui.toast(why, 'warn'); else ui.toast(ok) }
@@ -39,8 +50,8 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
 
 <template>
   <section v-if="view" class="pdress" data-partner-dress :data-actor="actor">
-    <p class="h">身上的穿著<Hint title="替夥伴換衣服">脫下、換上、染色都是系統做的，和你自己一樣；鎖住的格（事件、任務、打工要他穿的）不能動，原因是系統寫的。換上的東西從你的背包拿。</Hint></p>
-    <div v-if="!rows.length" class="empty-note" data-pd-empty>他身上沒有穿著什麼。</div>
+    <p class="h">身上的穿著<Hint title="替夥伴換衣服">脫下、換上、染色都是系統做的，和你自己一樣；鎖住的格（事件、任務、打工要對方穿的）不能動，原因是系統寫的。換上的東西從你的背包拿。</Hint></p>
+    <div v-if="!rows.length" class="empty-note" data-pd-empty>{{ who }}身上沒有穿著什麼。</div>
     <div v-for="s in rows" :key="s.slot" class="prow" :data-pd-slot="s.slot" :data-locked="s.locked ? 'true' : undefined">
       <span class="sn">{{ slotName(s.slot) }}</span>
       <b>{{ s.name ?? '（空）' }}</b>
@@ -49,6 +60,15 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
       <small v-if="s.locked" class="blocking" data-pd-lock>{{ s.reason }}</small>
       <ItemInfo v-if="s.item" class="pinfo" :id="infoIdOf(eng.gear.inventory(), s.item)" fold data-pd-info />
     </div>
+    <template v-if="carry.length">
+      <p class="h">手上帶的</p>
+      <div v-for="c in carry" :key="c.slot" class="prow" :data-pd-carry="c.slot">
+        <span class="sn">{{ slotName(c.slot) }}</span>
+        <b>{{ c.name }}</b>
+        <ReasonButton sm :reason="eng.gear.unequipBlock(c.slot, actor)" data-pd-stow @go="takeOff(c.item, c.name)">收起</ReasonButton>
+        <ItemInfo class="pinfo" :id="infoIdOf(eng.gear.inventory(), c.item)" fold data-pd-info />
+      </div>
+    </template>
     <div class="put">
       <select v-model="pick" class="inp" aria-label="從背包換上" data-pd-pick>
         <option value="">從背包換上……</option>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { COMBAT_ICONS } from '../../data/combatIcons'
+import { ringLabel } from '../../lib/ringLabel'
 
 /**
  * 行動圓環（COMBAT_SYSTEM 第 10 節）：中心是技能、內環攻擊、中環補充與切換、外環戰術。
@@ -20,7 +21,7 @@ function arc(r0: number, r1: number, a0: number, a1: number) {
 }
 const RINGS: Record<string, [number, number, number]> = { tac: [128, 172, -45], res: [84, 126, -60], atk: [42, 82, 0] }
 const segs = computed(() => {
-  const out: Array<RingItem & { d0: string; ix: number; iy: number; tx: number; ty: number; kx: number; ky: number }> = []
+  const out: Array<RingItem & { d0: string; ix: number; iy: number; tx: number; ty: number; kx: number; ky: number; sn: string }> = []
   for (const g of ['tac', 'res', 'atk'] as const) {
     const list = props.items.filter(a => a.g === g)
     const [r0, r1, off] = RINGS[g]
@@ -29,7 +30,7 @@ const segs = computed(() => {
       const a0 = off + i * st + 1, a1 = off + (i + 1) * st - 1
       const c = pt((r0 + r1) / 2, (a0 + a1) / 2)
       const k = pt(r1 - 9, a0 + 7)
-      out.push({ ...a, d0: arc(r0, r1, a0, a1), ix: c[0] - 15, iy: c[1] - 21, tx: c[0], ty: c[1] + 20, kx: k[0], ky: k[1] + 4 })
+      out.push({ ...a, d0: arc(r0, r1, a0, a1), ix: c[0] - 12.5, iy: c[1] - 21, tx: c[0], ty: c[1] + 21, kx: k[0], ky: k[1] + 4, sn: ringLabel(a.n) })
     })
   }
   return out
@@ -81,7 +82,8 @@ const tipStyle = computed(() => {
         :aria-label="`${a.key}. ${a.n}，${a.cost} 點行動點。${a.d}${a.reason ? `現在做不到：${sentence(a.reason)}` : ''}`" :aria-keyshortcuts="String(a.key)"
         @mousemove="move($event, a.k)" @focus="focusIn(a.k, $event)" @blur="leave" @click="click(a, $event)" @keydown="key($event, a)">
         <path :d="a.d0" />
-        <path class="ic" :transform="`translate(${a.ix} ${a.iy}) scale(.0586)`" :d="COMBAT_ICONS[a.icon] ?? COMBAT_ICONS.skill" />
+        <path class="ic" :transform="`translate(${a.ix} ${a.iy}) scale(.0488)`" :d="COMBAT_ICONS[a.icon] ?? COMBAT_ICONS.skill" />
+        <text class="nm" :x="a.tx" :y="a.ty - 9.5" data-ring-name>{{ a.sn }}</text>
         <text class="c" :x="a.tx" :y="a.ty">{{ a.cost }}</text>
         <text class="kn" :x="a.kx" :y="a.ky">{{ a.key }}</text>
       </g>
@@ -121,7 +123,8 @@ g.dis path:not(.ic) { filter: grayscale(.85); }
 g.hov:not(.dis) path:not(.ic), g.hov:not(.dis) circle.bg, g:focus-visible path:not(.ic), g:focus-visible circle.bg { stroke: var(--a); stroke-width: 2.5; }
 g.sel path:not(.ic), g.sel circle.bg { stroke: var(--ok) !important; stroke-width: 3.5; }
 text { fill: var(--ink); text-anchor: middle; pointer-events: none; font-family: var(--mono); }
-text.c { fill: var(--ap); font-size: 13px; font-weight: 900; }
+text.c { fill: var(--ap); font-size: 11.5px; font-weight: 900; }
+text.nm { fill: var(--ink-2); font-size: 8.5px; font-weight: 700; font-family: var(--font); }
 text.kn { fill: var(--ink-3); font-size: 11px; font-weight: 800; }
 .tip { position: absolute; z-index: var(--z-hint); width: 240px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); padding: var(--space-3) var(--space-4); font-size: var(--fs-xs); color: var(--ink-2); pointer-events: none; }
 .tip b { color: var(--ink); font-size: var(--fs-card); }

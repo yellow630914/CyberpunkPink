@@ -67,9 +67,13 @@ class FerryMap(unittest.TestCase):
 
     def test_kind_is_subnet_from_doc(self):
         self.assertEqual(self.e['kind'], 'subnet')
-        # 其他模板的 kind 仍是 id 去掉 map_
+        # 群落的網內地圖（COMMISSION_MAPS 34～38，0ct）也是 subnet；其他模板的 kind 仍是 id 去掉 map_
+        colony = sorted(e['id'] for e in self.v['entries'] if e['id'].startswith('map_colony_'))
+        self.assertEqual(colony, ['map_colony_abyss', 'map_colony_body', 'map_colony_look', 'map_colony_relation', 'map_colony_sense'])
         for e in self.v['entries']:
-            if e['id'] != 'map_wall_ferry':
+            if e['id'] == 'map_wall_ferry' or e['id'].startswith('map_colony_'):
+                self.assertEqual(e['kind'], 'subnet', e['id'])
+            else:
                 self.assertEqual(e['kind'], e['id'][4:], e['id'])
 
     def test_no_fits_or_weight_and_no_noise(self):

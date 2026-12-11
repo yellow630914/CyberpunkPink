@@ -82,6 +82,10 @@ const DEF: Rec = {
     airgap_open: { type: 'open', name: '資料埠', effect: { stage: 4, gate_open: true, near_core: true } },
   },
 }
+/** 內海面自己寫了 defeat_event：字串是指定給內海的那一件、null 是不帶委託共用的那一件（dev/adr/0113）。 */
+const withNetDefeat = (id: string, v: string | null): Rec => ({ ...DEF, id, stages: (DEF.stages as Rec[]).map((st, i) => (i === 0 ? { ...st, faces: { ...(st.faces as Rec), net: { ...((st.faces as Rec).net as Rec), defeat_event: v } } } : st)) })
+const DEF_NET_OWN = withNetDefeat('cm_net_own', 'df_net_own')
+const DEF_NET_NONE = withNetDefeat('cm_net_none', null)
 /** 連動的 controls 寫 true（那張地圖全部的控制區）。 */
 const DEF_ALL = { ...DEF, id: 'cm_net_all', links: { ...(DEF.links as Rec), tap: { type: 'ease', name: '接管全部', effect: { stage: 3, controls: true } } } }
 /** 兩階段（小規模三階段）只為了看路線的後果：全走內海。 */
@@ -94,7 +98,7 @@ const DEF_NET3: Rec = {
 const PACK: ContentPack = {
   id: 'm3_commission_net',
   content: {
-    skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never, DEF_ALL as never, DEF_NET3 as never],
+    skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never, DEF_ALL as never, DEF_NET3 as never, DEF_NET_OWN as never, DEF_NET_NONE as never],
     defeat_event: [{ id: 'df_custom', name: '副本自訂的戰敗', kind: 'custom', factions: [], fails_commission: true, versions: { default: { text: '你被帶走了。', effects: [] } } }],
   },
 }
@@ -690,5 +694,64 @@ describe('共用的規則：現有的行為不變', () => {
     const reports = g.commit(retreat(g.k, g.state))
     expect(reports.some((r) => r.action === 'rewind' || r.rewind)).toBe(true)
     expect(readRun(g.state)).toBeNull()
+  })
+})
+
+describe('內海面的戰敗事件（0hz①，dev/adr/0113）', () => {
+  const netSetup = (def: string): Rec => {
+    const { game: g } = setup()
+    enter(g, {}, def)
+    face(g, 'net')
+    pick(g)
+    return netOpen(g).setup
+  }
+  it('這一面沒寫：用委託的 defeat_event（自訂了不算失敗事件的委託，內海打輸照它走）', () => {
+    expect(netSetup('cm_net')).toMatchObject({ defeat_event: 'df_custom' })
+  })
+  it('這一面自己指定了一件：用那一件，不是委託共用的', () => {
+    expect(netSetup('cm_net_own')).toMatchObject({ defeat_event: 'df_net_own' })
+  })
+  it('這一面寫 null：不帶委託共用的那一件（setup 的 defeat_event 是 null，netrun 的 GIVEN_KEYS 略過 null）', () => {
+    expect(netSetup('cm_net_none').defeat_event ?? null).toBeNull()
+  })
+})
+
+describe('內海階段進行中，抬頭的追蹤度讀網上的當下值（0if 項 1）', () => {
+  const TRACE_METER: Feature = { id: 'fake_trace', install(k) { k.meters.define(testMeter({ kind: 'trace', owner: 'fake_trace', name: '追蹤度', keyed: 'map', min: -30, max: 100, start: 0 })) } }
+  const put = (g: G, changes: Rec[]) => g.commit({ kind: 'system', action: 'fake_net.test', location: {}, party: [], timeline: [], changes: changes as never, outcome: { result: 'ok', summary: '測試' } })
+  const NET_MAP = { id: 'net_map_1', def: 'map_office_small', sheets: { office: { x: 0, y: 0 } } }
+  /** 主角站在網的那張地圖上、網的量表是 18（核心的 maps.at 與量表；這裡不讀 netrun 的任何狀態） */
+  const inNet = (at = true): Rec[] => [{ op: 'map.open', instance: NET_MAP }, ...(at ? [{ op: 'map.at', to: { map: 'net_map_1', sheet: 'office', x: 0, y: 0 } }] : []), { op: 'meter', kind: 'trace', key: 'net_map_1', set: 18 }]
+
+  it('face.net 進行中、站在網上：commissionView().trace.value 是量表的 18（Run.trace 還是這一段開始前的 0）；peak 至少是現在的值', () => {
+    const { game: g } = setup({ features: [TRACE_METER] })
+    enter(g)
+    face(g, 'net')
+    pick(g)
+    put(g, inNet())
+    expect(runOf(g).trace).toBe(0)
+    expect(view(g).trace).toMatchObject({ value: 18, peak: 18 })
+  })
+  it('不在網上（主角沒站在網的地圖上）、或不在內海那一段：照舊讀 Run.trace', () => {
+    const { game: g } = setup({ features: [TRACE_METER] })
+    enter(g)
+    face(g, 'net')
+    pick(g)
+    put(g, inNet(false))
+    expect(view(g).trace.value).toBe(0)
+    const { game: h } = setup({ features: [TRACE_METER] })
+    enter(h)
+    put(h, inNet())
+    expect(view(h).trace.value).toBe(0)
+  })
+  it('內海那一段做完：回到 Run.trace（網上的量表不再算）', () => {
+    const { game: g } = setup({ features: [TRACE_METER] })
+    enter(g)
+    face(g, 'net')
+    pick(g)
+    put(g, inNet())
+    put(g, [{ op: 'map.at', to: null }])
+    endNet(g, 'done', { trace: 18, peak: 30, controls: [] })
+    expect(view(g).trace).toMatchObject({ value: 18, peak: 30 })
   })
 })

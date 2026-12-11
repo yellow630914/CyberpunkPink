@@ -1,0 +1,144 @@
+// L6 功能 commission：現實面一段的守衛分站（SITES 12.5 節「守衛」；COMMISSIONS 2.3 節；DATA 9.5 節；dev/adr/0111 第四、五節）。純函式，不碰狀態。
+//
+// 一段的主遭遇是一組守衛（ext.guards.main），詞條多出來的遭遇是另一組（ext.guards.extra）。每組的人分站在地圖上：
+//   ① 第一個人站這一段的崗位（face.post，沒寫是版面上第一個 G）；
+//   ② 還有人、而且版面上另有帶巡邏路線（sheet.def.patrols[].guard）的 G（詞條那一組佔掉的不算），第二個人去那裡；
+//   ③ 其餘的人和崗位上的站在一起（count 加上去）。
+// 開地圖（run.ts 的 planMeat）與選路時的地圖預覽（view.ts 的 preview）用同一份分站，位置與人數不會對不上。
+
+import type { GameState, Kernel, MarkerDef, UnitRef } from '../../core'
+import type { Sheet } from '../../core'
+import type { CommissionEntry, FaceDef, Rank, Run } from './model'
+import { effectsFor, encounterAfter, encounterPoints, isLast, scaleEncounter } from './model'
+
+type NameKernel = Pick<Kernel, 'content'>
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 這一組守衛裡站在同一個 G 的人（ext.guards.<組>.members 的一筆；畫成「×2」）。 */
+export interface GuardMember {
+  post: string
+  count: number
+}
+
+export interface GuardGroup {
+  foes: UnitRef[]
+  faction: string
+  name: string
+  why: string
+  members: GuardMember[]
+}
+
+/** 出戰人數：主角加召集進這一趟的夥伴（state.party；沒有主角的世界照 party 算），至少 1。委託遭遇照它縮減（dev/adr/0075）。 */
+export function squadOf(state: Pick<GameState, 'pc' | 'party' | 'actors'>): number {
+  const ids = new Set([...(state.pc ? [state.pc] : []), ...state.party].filter((id) => !!state.actors[id]))
+  return Math.max(1, ids.size)
+}
+
+/**
+ * 這一位敵人的 UnitRef（勢力是目標勢力或自己指定的、等級是副本的等級、seed 用委託、階段與第幾個）。
+ * attached 是這一場遭遇的附屬單位（面的 attached 欄位，詞條「獵犬」那類）：只寫在第一個敵人的 UnitRef 上（enemy_pick 會照 UnitRef.attached 蓋掉兵種自己的）。
+ */
+export const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Rank, i: number | string, attached?: unknown[], faction = def.target_faction): UnitRef => ({
+  from: 'enemy_pick', faction, grade, rank, seed: `${def.id}/${n}/${i}`, stable: true,
+  ...(attached && attached.length > 0 ? { attached: attached.map((a) => ({ ...(a as object) })) } : {}),
+})
+
+/** 勢力的名字（查不到用 id）。 */
+export function factionNameOf(k: NameKernel, id: string): string {
+  const name = (k.content.get('faction', id) as { name?: unknown } | undefined)?.name
+  return isText(name) ? name : id
+}
+
+/** 沒寫名字與交代時的預設說法（DATA 9.5 節）：「<勢力的名字>的人」「<名字>派來看守這裡的人。」 */
+export function defaultGuardText(k: NameKernel, faction: string): { name: string; why: string } {
+  const name = factionNameOf(k, faction)
+  return { name: `${name}的人`, why: `${name}派來看守這裡的人。` }
+}
+
+/** 這一段是不是「最後一段、目標是動手的檢定」：主遭遇不放（COMMISSIONS 2.3 節）。 */
+export const isDecisiveCheck = (run: Run, face: FaceDef | undefined): boolean => isLast(run) && face?.goal?.kind === 'check'
+
+/** 主遭遇這一組的名字與交代：資料寫了用寫的，沒寫用目標勢力的預設。 */
+export function mainGuardText(k: NameKernel, def: Pick<CommissionEntry, 'target_faction'>, face: FaceDef | undefined): { name: string; why: string } {
+  const dflt = defaultGuardText(k, def.target_faction)
+  return { name: isText(face?.encounter_name) ? face!.encounter_name! : dflt.name, why: isText(face?.encounter_why) ? face!.encounter_why! : dflt.why }
+}
+
+/** 崗位上下左右相鄰、站得上去的第一格（照上、右、下、左的順序）；一格都沒有是 null。代勞站的地方與沒有遭遇點時的 ★。 */
+export function standNear(sheet: Sheet, at: readonly [number, number]): [number, number] | null {
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+    const x = at[0] + dx
+    const y = at[1] + dy
+    if (sheet.walkable(x, y)) return [x, y]
+  }
+  return null
+}
+
+/** 這一個 G 照路線巡邏嗎（版面的 patrols 有寫它）。 */
+export const patrolsAt = (sheet: Sheet, id: string): boolean => (sheet.def.patrols ?? []).some((p) => p.guard === id)
+
+export interface GuardPlan {
+  guards: Record<string, GuardGroup>
+  /** 這一段的崗位（face.post，沒寫是版面上第一個 G）；版面沒有 G 是 undefined */
+  post: MarkerDef | undefined
+  /** 詞條多一組遭遇站的 G（第二個 G）；沒有詞條或版面沒有第二個 G 是 undefined */
+  second: MarkerDef | undefined
+  /** 主遭遇的位階：連動縮減之後的（base）、加上敵對值多出來的雜兵之後的（ranks）；最後一段是動手的檢定時兩個都是空的 */
+  base: Rank[]
+  ranks: Rank[]
+  /** 想放的人數（縮減之前）與留下來的人數 */
+  wanted: number
+  placed: number
+  squad: number
+  budget: number
+  /** 詞條那一組照人數少放了幾個 */
+  extraCut: number
+  /** 最後一段、目標是動手的檢定：主遭遇不放 */
+  noMain: boolean
+}
+
+/**
+ * 這一段（run.stage）現實面的守衛分站。grade 是敵人的等級（警戒滿了會比副本的等級高一級）；選路時的預覽不看等級，給副本的等級就好。
+ * 縮減（scaleEncounter）照出戰人數，縮完再分站。
+ */
+export function planGuards(k: NameKernel, state: GameState, run: Run, face: FaceDef, sheet: Sheet, grade: number): GuardPlan {
+  const def = run.def
+  const n = run.stage
+  const fx = effectsFor(run, n)
+  const cells = sheet.def.cells ?? []
+  const post = face.post !== undefined ? sheet.marker(face.post) : cells.find((c) => c.mark === 'G')
+  const noMain = isDecisiveCheck(run, face)
+  const base = noMain ? [] : encounterAfter((face.encounter ?? []) as Rank[], fx)
+  // 目標勢力對你的敵對值到了「找麻煩」：有守備的階段多幾個雜兵（遭遇預算 +N 點；沒有守備的階段不加）
+  const ranks: Rank[] = base.length > 0 ? [...base, ...Array.from({ length: run.setup.encounter_plus ?? 0 }, (): Rank => 'minion')] : base
+  // 事件的 commission_mod 多出來的人接在主遭遇後面（各自的勢力）；沒有遭遇的階段也放在那個保全崗；沒有主遭遇時它們自己成為主遭遇那一組
+  const wanted: Array<{ rank: Rank; faction?: string }> = [...ranks.map((rank) => ({ rank })), ...(post ? fx.plus : [])]
+  // 執行時縮減（ENEMIES 第 13 節、dev/adr/0075）：預算是對四人的面算的，出戰人數不足四人時每少一人 −1.5 點；模板不改，這裡照人數砍尾巴
+  const squad = squadOf(state)
+  const scaled = scaleEncounter(wanted, noMain ? encounterPoints(fx.plus.map((p) => p.rank)) : encounterPoints((face.encounter ?? []) as Rank[]), squad)
+  const refs = scaled.foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 && !noMain ? face.attached as unknown[] | undefined : undefined, f.faction ?? def.target_faction))
+  // 詞條多一場遭遇：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放；同樣照人數縮減
+  const second = fx.extra ? cells.find((c) => c.mark === 'G' && c.id !== post?.id) : undefined
+  const guards: Record<string, GuardGroup> = {}
+  if (post && refs.length > 0) {
+    const text = mainGuardText(k, def, face)
+    // 第二個人去另一個有巡邏路線的 G（詞條那一組佔掉的不算），其餘站崗位
+    const other = refs.length >= 2 ? cells.find((c) => c.mark === 'G' && c.id !== post.id && c.id !== second?.id && patrolsAt(sheet, c.id)) : undefined
+    guards.main = {
+      foes: refs, faction: def.target_faction, ...text,
+      members: other ? [{ post: post.id, count: refs.length - 1 }, { post: other.id, count: 1 }] : [{ post: post.id, count: refs.length }],
+    }
+  }
+  let extraCut = 0
+  if (fx.extra && second) {
+    const faction = fx.extra.faction ?? def.target_faction
+    const extra = scaleEncounter(fx.extra.ranks.map((rank) => ({ rank })), encounterPoints(fx.extra.ranks), squad)
+    extraCut = fx.extra.ranks.length - extra.foes.length
+    guards.extra = {
+      foes: extra.foes.map((f, i) => foeRef(def, n, grade, f.rank, `x${i + 1}`, undefined, faction)), faction, ...defaultGuardText(k, faction),
+      members: [{ post: second.id, count: extra.foes.length }],
+    }
+  }
+  return { guards, post, second, base, ranks, wanted: wanted.length, placed: refs.length, squad, budget: scaled.budget, extraCut, noMain }
+}

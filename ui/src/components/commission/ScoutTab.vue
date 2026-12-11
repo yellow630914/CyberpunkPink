@@ -36,7 +36,9 @@ const DEGREE: Record<string, string> = { critical: '大成功', success: '成功
 const gate = computed(() => e.blockOf('commit:fixer.scout'))
 const scoutReason = computed(() => gate.value ?? method.value?.block ?? null)
 const intel = computed(() => sv.value.intel.find(i => i.id === buyWith.value) ?? null)
-const buyReason = computed(() => e.blockOf('commit:fixer.buy_intel') ?? (hidden.value.length === 0 ? '未知清單都揭開了。' : intel.value?.block ?? '買情報現在不能用。'))
+/** 買情報灰掉的原因（0hw，0fy K13）：引擎擋住的原因先寫；沒有可買的、沒選付法、選的付法不能用（引擎寫了原因）；都沒有就是能買（null）。以前選的付法沒有擋時也退回一句「現在不能用」，鈕永遠是灰的。 */
+const buyReason = computed(() => e.blockOf('commit:fixer.buy_intel')
+  ?? (hidden.value.length === 0 ? '未知清單都揭開了。' : !intel.value ? '先選一種付法。' : intel.value.block))
 /** 一個時段「從幾點到幾點」：只是把引擎給的分鐘數接在現在的時間後面 */
 const span = computed(() => {
   const [h, m] = e.timeLabel.split(':').map(Number)
@@ -84,6 +86,7 @@ async function buy() {
         <template v-if="sv.last.revealed.length">揭開了 {{ sv.last.revealed.length }} 項。</template>
         <b v-if="sv.last.degree === 'fumble'" class="warn-t" data-fumble>大失敗驚動了目標{{ sv.last.natural === 1 ? '（自然 1）' : '' }}：{{ sv.last.trace ? `追蹤度起始 +${sv.last.trace}` : `警戒起始 +${sv.last.alert ?? 0}` }}。</b>
       </div>
+      <p class="t-fine" data-scout-preview-note>踩點揭開的路與看到的守衛，之後會畫在階段對話框的地圖預覽上。</p>
       <p class="t-fine">下一次：對 {{ sv.next_dc }}，花一個時段（{{ span }}）。大失敗（含自然 1）會驚動目標。</p>
       <div class="go"><button type="button" class="btn" @click="emit('next')">不踩了，去召集</button><ReasonButton pri :reason="scoutReason" data-scout @go="scout">去踩點</ReasonButton></div>
     </section>

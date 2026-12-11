@@ -122,11 +122,26 @@
             "label": "能不能開直播",
             "help": "能不能開直播（監視器含針孔不能）"
           }
+        },
+        "quest": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "任務點做完"
+          }
         }
       },
       "x-cpp": {
         "label": "來源對類型的預設",
-        "help": "來源對類型的預設（V4）：鍵是來源的種類（battle、scene、event、live、stage），stage 另有 stage:<面>（stage:net 是罪證）；沒寫的來源是 daily"
+        "help": "來源對類型的預設（V4）：鍵是來源的種類（battle、scene、event、live、quest、stage），stage 另有 stage:<面>（stage:net 是罪證）；沒寫的來源是 daily"
       }
     },
     "quality": {
@@ -826,7 +841,8 @@
         "event": "daily",
         "stage": "battle",
         "stage:net": "crime",
-        "live": "daily"
+        "live": "daily",
+        "quest": "daily"
       },
       "quality": {
         "base": 1,

@@ -17,6 +17,8 @@ export const NET_PLACE_RANK = 40
 
 /** 渡口是什麼（CYBERSPACE 8.6 節「牆邊的群落：渡口」）。 */
 export const WALL_WHAT = '網內，過了牆、接縫另一頭的一片淺灘：流竄 AI 會到這裡來看新過來的人；過牆之後的補給點，也是潛入深海的出發點；這裡不戰鬥'
+/** 無燈海是什麼（CYBERSPACE 8.6 節「無燈海」；NPCS 8.3 節；0ct）。 */
+export const DEEP_WHAT = '網內，深海的海流一直往下、燈全熄掉的地方：沉溺到底的人才走得到；五位中間人的門在這裡；這裡不戰鬥'
 /** 四軸的群落是什麼（CYBERSPACE 8.6 節「生成的海域與群落」；NPCS 8.3 節）。 */
 export const axisWhat = (axis: Axis | undefined): string => `網內，深海旁邊${axis ? `${AXIS_NAME[axis]}這一軸` : ''}的群落：流竄 AI 住的地方；這裡不戰鬥`
 
@@ -28,7 +30,7 @@ export function netPlace(k: Kernel, state: GameState): NetAnswer | undefined {
   const name = site?.colony.name ?? site?.name ?? v.site
   const setup = site ? (site as unknown as { setup?: unknown }).setup : undefined
   const region = isRecord(setup) && typeof setup.region === 'string' && setup.region !== '' ? setup.region : undefined
-  return { place: { rank: NET_PLACE_RANK, name, what: v.wall ? WALL_WHAT : axisWhat(v.axis), ...(region ? { ref: { kind: REGION_KIND, id: region } } : {}) } }
+  return { place: { rank: NET_PLACE_RANK, name, what: v.wall ? WALL_WHAT : v.deep ? DEEP_WHAT : axisWhat(v.axis), ...(region ? { ref: { kind: REGION_KIND, id: region } } : {}) } }
 }
 
 /** 掛點 relate.cast 的回答：搭話的那一份，對象是觸發點 colony_ai 的 where.rogue。 */

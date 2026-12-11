@@ -135,6 +135,8 @@ async function go() {
       <div class="go">
         <ReasonButton data-sfx="confirm" pri :reason="goReason" data-go @go="go">出發</ReasonButton>
       </div>
+      <!-- 灰掉的原因直接寫在按鈕下面，不只在滑鼠提示（0hd；原因是引擎的 goBlock） -->
+      <p v-if="goReason" class="t-fine warn-t" data-go-why>{{ goReason }}</p>
       <p class="t-fine">委託地點：{{ where || '？' }}。進去之後城裡的事全部暫停；撤退會回到現在。</p>
     </section>
 

@@ -8,9 +8,9 @@
 // 「唱過的片不再是獨家」由 media 在 how 'sing' 時自己標；這一張只把 how: 'sing' 交給 media.spend（media 現在沒有做這一步，回報在工單的完成回報）。
 
 import type { Change, Effect, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, SEGMENT_HOURS, clone, effectCtx, meterOf } from '../../core'
+import { ActionBlocked, SEGMENT_HOURS, clone, effectCtx, meterOf, entryWho } from '../../core'
 import type { IdolRules } from './model'
-import { SING_ACTION, actorName, conditionHolds, idolRules, isSigned } from './model'
+import { SING_ACTION, conditionHolds, idolRules, isSigned } from './model'
 
 export interface SingInput {
   /** 唱哪一支片（cl…） */
@@ -102,7 +102,7 @@ export function singOut(k: Kernel, state: GameState, input: SingInput = {}): Rep
   const res = effects.length > 0 ? k.effects.resolve(effects, ctx) : null
   if (res && res.errors.length > 0) throw new ActionBlocked(`效果結算不成立：${res.errors.join('；')}`)
   if (res) changes.push(...res.changes)
-  const name = actorName(state, who)
+  const name = entryWho(state, who)
   const lines = [`${name}把「${spend.material.title}」的內容寫成了歌，唱了出來。`, '歌傳了出去，聽的人多了起來。']
   const data: Record<string, unknown> = {
     who, ref, title: spend.material.title, draw, subs: nums.subs, pop: nums.pop, minutes, uses_left: spend.material.uses, how: 'sing',

@@ -3,12 +3,12 @@ import type { Router } from 'vue-router'
 /**
  * 啟動的流程：打開遊戲落在標題畫面，沒有進行中的局時不進任何遊戲裡的頁面。
  * 標題、開新局、世界編輯器與 AI 工坊不需要局；其他全頁（主畫面、家園、子網、地點、委託、戰鬥……）要有一局（主角存在）才進得去，沒有就導到 `#/title`。
- * 帶查詢參數的網址（`#/?dialog=shop`、`#/combat?enc=warehouse` 這類測試與截圖用的深連結）不攔：它們直接看墊底的那一局。
+ * 帶查詢參數的網址也一樣要有局（0cy：拿掉測試與截圖用的深連結後門；遊戲自己導的 `#/commission?job=…` 這類都是在局裡）。
  * 只看「有沒有一局」這個旗標，不判斷任何規則。
  */
 export const NO_GAME_PAGES: readonly string[] = ['/title', '/newgame', '/editor', '/workshop']
 export function entryRedirect(to: { path: string; query: Record<string, unknown> }, hasGame: boolean): string | null {
-  if (hasGame || NO_GAME_PAGES.includes(to.path) || Object.keys(to.query).length > 0) return null
+  if (hasGame || NO_GAME_PAGES.includes(to.path)) return null
   return '/title'
 }
 
@@ -22,14 +22,4 @@ export function installEntryGuard(r: Router, hasGame: () => boolean): void {
   r.beforeEach((to) => entryRedirect(to, hasGame()) ?? true)
 }
 
-/**
- * 右上選單的「全頁」清單（0ap U20）：正式遊玩只列玩家用的（標題、主畫面、家園、開新局、世界編輯器、AI 工坊）；
- * 標了 dev 的整頁跳轉（現實戰鬥、內海戰鬥、輿論戰、成人場景、子網、地點、牆外、委託）只在開發模式列，免得玩家按了直接跳進沒有前提的畫面。
- * 沒有進行中的局時只列不需要局的頁面。純函式，只看旗標，不判斷規則。
- */
-export function menuPages<T extends { path: string; dev?: boolean }>(pages: readonly T[], opts: { inGame: boolean; dev: boolean }): T[] {
-  return pages.filter(p => (opts.dev || !p.dev) && (opts.inGame || NO_GAME_PAGES.includes(p.path)))
-}
-
-/** 開發模式：`npm run dev`（import.meta.env.DEV），或建置時設 VITE_DEV_PAGES=on（測試、截圖用）。正式建置預設關 */
-export const devPagesOn = (): boolean => import.meta.env.DEV === true || import.meta.env.VITE_DEV_PAGES === 'on'
+/** 右上選單只留玩家用的（0hq）：存讀檔、設定、帳單、備忘錄、回標題。全頁清單 FULL_PAGES 只供路由與測試，選單不列；開發用的頁面（FullPage.dev）只能走網址。 */

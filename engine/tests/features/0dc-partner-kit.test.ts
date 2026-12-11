@@ -47,13 +47,15 @@ describe('資料：十二位夥伴各有一份起始裝備（npc.kit）', () => 
   it('十二位固定夥伴都寫了 kit，內容照 NPCS 第 4 節的表；其餘的人（含傳奇人物）沒有 kit', () => {
     for (const [id, weapon] of Object.entries(KIT)) {
       expect(npc.get(id)?.kind, id).toBe('runner')
-      expect(npc.get(id)!.kit, id).toEqual([{ id: weapon }])
+      // 0g1：槍之後接著一套基本衣物（細節在 0g1-partner-wear.test.ts）
+      expect(npc.get(id)!.kit![0], id).toEqual({ id: weapon })
     }
     for (const n of C.npc!) if (!(n.id in KIT)) expect(n.kit, n.id).toBeUndefined()
   })
 
   it('kit 的每一件都是現成的武器設計圖：I～II 級、不限出身、現實用的手槍（射程從 1 起，打得到任何一格）', () => {
     for (const [id, n] of npc) for (const e of (n.kit ?? []) as Array<{ id: string; qty?: number }>) {
+      if (e.id.startsWith('wear_')) continue // 0g1：衣物（見 0g1-partner-wear.test.ts）
       const b = bp.get(e.id)
       expect(b, `${id} 的 ${e.id}`).toBeDefined()
       expect(b!.kind).toBe('weapon')
@@ -126,7 +128,7 @@ function started(origin: string, c = content()): Game {
 const carried = (g: Game, id: string): string[] => Object.values(gearOf(g.state, id).carry).filter((x): x is string => typeof x === 'string')
 const stacks = (g: Game, bpId: string) => g.state.inventory.filter((s) => s.id === bpId)
 const kitReports = (g: Game): Report[] => g.state.reports.filter((r) => r.action === 'gear.kit')
-const draftOf = (g: Game, action: string, changes: unknown[]) => ({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: action } }) as never
+const draftOf = (_g: Game, action: string, changes: unknown[]) => ({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: action } }) as never
 
 describe('引擎：夥伴進名冊時帶著起始裝備', () => {
   it('蜂巢出身開場：小麥與雷在名冊上，各帶著自己的槍；槍是背包裡的成品、帶在攜帶格（副武器）', () => {

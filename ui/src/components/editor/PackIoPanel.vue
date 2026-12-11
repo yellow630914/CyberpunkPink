@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
+import ReasonText from '../ReasonText.vue'
 import { useEditor } from '../../stores/editor'
 import { useUi } from '../../stores/ui'
 
@@ -115,10 +116,11 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
       <div class="go"><button type="button" class="btn sm" :aria-disabled="!pasted.trim() ? 'true' : undefined" data-import-read @click="pasted.trim() && readPasted()">讀這段文字</button></div>
 
       <div v-if="imp" class="result" data-import-result>
-        <p class="h2">讀「{{ imp.name }}」的結果<span v-if="imp.result.ok" class="tag" data-import-ok>沒有問題</span></p>
+        <p class="h2">讀「{{ imp.name }}」的結果<span v-if="imp.result.ok" class="tag" data-import-ok>形狀沒問題</span></p>
+        <p v-if="imp.result.pack" class="k" data-import-scope>這一步只查包的形狀（標頭、每一筆有沒有 id）。每一筆的欄位對不對、會不會在遊戲裡出現，要存進瀏覽器之後到編輯器或世界頁的「檢查」才算數；有錯的筆不會擋住存檔。</p>
         <p v-if="imp.result.pack" class="k" data-import-summary>{{ imp.result.pack.name }}（{{ imp.result.pack.id }}・v{{ imp.result.pack.version }}）・{{ Object.values(imp.result.pack.content).reduce((n, l) => n + l.length, 0) }} 筆<template v-if="imp.result.dropped">・因為形狀錯略過 {{ imp.result.dropped }} 筆</template></p>
         <ul v-if="imp.result.problems.length" class="issues">
-          <li v-for="(p, i) in imp.result.problems" :key="i" :data-stage="p.stage" data-import-problem><span class="tag bad">{{ STAGE[p.stage] }}</span> {{ p.msg }}</li>
+          <li v-for="(p, i) in imp.result.problems" :key="i" :data-stage="p.stage" data-import-problem><span class="tag bad">{{ STAGE[p.stage] }}</span> <ReasonText :msg="p.msg" keep-head /></li>
         </ul>
         <p v-if="ed.importClash === 'builtin'" class="k" data-clash>這個 id 和內建的包一樣，存的時候會換一個新 id。</p>
         <p v-else-if="ed.importClash === 'stored'" class="k" data-clash>瀏覽器裡已經有一個同 id 的包：可以覆蓋它，或另存成新的。</p>
@@ -133,12 +135,12 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
     <section class="panel cut pad" data-export>
       <p class="h">匯出「{{ ed.pack.name }}」<Hint>匯出整個包（欄位順序固定、種類照字母排）。有錯的筆照樣匯出，只是載入時那幾筆會被逐筆剔除；下面列出是哪幾筆。</Hint></p>
       <template v-if="ed.exported">
-        <p class="k" data-export-summary>{{ ed.exported.count }} 筆<template v-if="ed.exported.bad.length">・{{ ed.exported.bad.length }} 筆有錯</template><template v-if="ed.exported.rejected">・整包沒有套上</template></p>
+        <p class="k" data-export-summary>{{ ed.exported.count }} 筆<template v-if="ed.exported.bad.length">・{{ ed.exported.bad.length }} 筆有錯</template><template v-if="ed.exported.rejected">・{{ ed.exported.bad.length >= ed.exported.count ? '每一筆都有錯，整包沒有東西套上（包裡只要有一筆沒錯，就只剔除有錯的那幾筆）' : '整包沒有套上' }}</template></p>
         <p v-for="m in ed.exported.packProblems" :key="m" class="why" data-export-pack-problem>{{ m }}</p>
         <ul v-if="ed.exported.bad.length" class="issues">
           <li v-for="b in ed.exported.bad" :key="b.kind + b.id" data-export-bad>
             <span class="mono">{{ b.kind }}/{{ b.id }}</span> <span class="k">{{ b.errors }} 個錯</span>
-            <span v-for="(p, i) in b.problems" :key="i" class="why">{{ p.msg }}</span>
+            <ReasonText v-for="(p, i) in b.problems" :key="i" :msg="p.msg" keep-head class="why" />
           </li>
         </ul>
       </template>

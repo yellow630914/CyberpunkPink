@@ -41,6 +41,8 @@ DOCS = [('QUESTS', 'docs/content/QUESTS.md'), ('BOND', 'docs/content/BOND_QUESTS
 # 前綴 → 線的分組（DATA 14.2）
 LINE_OF = {'org': 'origin', 'pth': 'path', 'fx': 'fixer', 'fd': 'fixer', 'cp': 'partner', 'rg': 'rogue', 'fc': 'faction', 'oth': 'other', 'ntr': 'other',
            'bq': 'bond', 'nb': 'bond', 'os': 'bond', 'ex': 'bond', 'vl': 'bond', 'end': 'legend'}
+# 0gu：標籤欄裡「選項帶／加某標籤」的句子：標籤屬於那個選項（選項自己的標籤由任務點文字讀），不進整條線的 tags
+_OPTION_SCOPED_TAG = re.compile(r'選項[^`；。]{0,20}?(?:帶|加)\s*`|時加\s*`|」帶\s*`')
 TAG_ENUM = ('pc_unwilling', 'target_unwilling', 'contract_dom', 'ntr', 'puppet_amnesia', 'blacktape', 'intimate_body', 'male_partner', 'female_partner', 'femboy_partner', 'trans_partner', 'futa_partner')
 LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限', '帶潛')
 
@@ -973,6 +975,8 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
             nm = re.match(r'^第\s*(\d+)\s*步', seg.strip())
             if nm:
                 node_tags[nm.group(1)] = ts
+            elif ts and _OPTION_SCOPED_TAG.search(seg):
+                pass   # 0gu：「…的戴晶片選項帶 `puppet_amnesia`」是選項的標籤，不是整條線的（整條線的標籤關掉 = 整條不出現，origin 的線會讓後面的 org_done 永遠不來）
             elif ts:
                 tags += ts
             elif re.search(r'[一-鿿]', re.sub(r'無|沒有', '', seg)) and not re.match(r'^(?:無|沒有)', seg.strip()) and '整條' not in seg and '🔞' not in seg:

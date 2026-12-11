@@ -8,7 +8,7 @@
 // 純函式：不改狀態。
 
 import type { ContentEntry, GameState, Kernel, GridSheetCtx, PeopleOpt, Presence } from '../../core'
-import { compareText, facilityStreetCtx, facilityUsesHere, farUseBlock, inFacilityRoom, isRecord, peopleIn, segmentDayOf, segmentOf, standCells } from '../../core'
+import { compareText, facilityStreetCtx, facilityUsesHere, farUseBlock, gridHere, inFacilityRoom, isRecord, peopleIn, segmentDayOf, segmentOf, standCells } from '../../core'
 import { candidateCells } from './cells'
 import { OWNER, cityIds, npcOf, resolveHaunt, whereIs } from './model'
 import { streetRules, walkCell } from './street'
@@ -99,5 +99,7 @@ export function counterOf(k: Kernel, state: GameState, o: PeopleOpt = {}): Count
   const p = peopleIn(k, state, o).find((x) => x.by === OWNER && x.ref === HOST_REF)
   if (!p) return null
   const kind = p.role === 'npc' ? 'npc' : p.role === 'fixture' ? 'fixture' : 'staff'
-  return { host: { id: p.id, name: p.name, kind }, near: p.near, reason: p.near ? null : farUseBlock(p.name) }
+  // 0hk：灰掉的原因多說她在哪、離幾格（半夢：夢露在吧檯，離門口 5 格，門口看不到；玩家只讀到「要站到夢露旁邊」不知道往哪走）
+  const at = gridHere(k, state)?.sheet.markerAt(p.at[0], p.at[1])?.name
+  return { host: { id: p.id, name: p.name, kind }, near: p.near, reason: p.near ? null : at ? `${p.name}在${at}（離你 ${p.dist} 格）：${farUseBlock(p.name)}` : farUseBlock(p.name) }
 }

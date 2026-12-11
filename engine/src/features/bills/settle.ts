@@ -44,7 +44,7 @@ const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0)
 // 已經有管理級的契約時 contract 自己會落空並提醒。欠的總額 = 沒併進債的欠款 + 所有債的本金（結算之後）。
 export const DEBT_LOCK_WHY = 'debt'
 
-function stepEffects(k: Kernel, state: GameState, plan: WeekPlan): { changes: Change[]; lines: string[] } {
+function stepEffects(k: Kernel, state: GameState, plan: WeekPlan, after: GameState): { changes: Change[]; lines: string[] } {
   const wants: Array<Record<string, unknown>> = []
   const before = readBills(state).overdue
   if (plan.overdue === 1 && k.effects.has('cyber_lock')) wants.push({ kind: 'cyber_lock', on: true, why: DEBT_LOCK_WHY })
@@ -56,7 +56,8 @@ function stepEffects(k: Kernel, state: GameState, plan: WeekPlan): { changes: Ch
   const out: { changes: Change[]; lines: string[] } = { changes: [], lines: [] }
   // 一筆一筆各自解：一筆格式不對（債主不在內容裡）不連累另一筆
   for (const want of wants) {
-    const res = k.effects.resolve([want], effectCtx(k, state, { source: 'builtin' }))
+    // 效果照「這一週的變更都套上去之後」的狀態解：義體的變更是整份 ext 一起寫，照結算前的狀態解會把前面訂閱與保養記下的欠款蓋掉（0es）
+    const res = k.effects.resolve([want], effectCtx(k, after, { source: 'builtin' }))
     if (res.errors.length > 0) continue
     out.changes.push(...res.changes)
     out.lines.push(...res.lines)
@@ -72,7 +73,9 @@ export function settleDraft(k: Kernel, state: GameState, plan: WeekPlan): Report
     if (!Array.isArray(list) || list.some((c) => typeof c !== 'object' || c === null || typeof (c as Change).op !== 'string')) throw new Error(`bill.settled：${owner} 回傳的不是變更的陣列（每一筆要有 op）`)
     changes.push(...(clone(list) as Change[]))
   }
-  const step = stepEffects(k, state, plan)
+  const after = clone(state)
+  k.changes.applyAll(after, changes)
+  const step = stepEffects(k, state, plan, after)
   changes.push(...step.changes)
   const dues = plan.lines.filter((l) => l.kind === 'due')
   const incomeTotal = sum(plan.lines.filter((l) => l.kind === 'income').map((l) => l.paid))

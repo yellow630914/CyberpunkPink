@@ -3,6 +3,7 @@ import type { GridView, GridUse } from '@engine/src'
 import type { NetrunView } from '@engine/src/features/netrun'
 import type { MazeView } from '@engine/src/features/maze'
 import type { HereOption } from './here'
+import { unwrapFrom } from './battleReturn'
 
 /**
  * 子網地圖的檢視整理（M3-ui-subnet）：把引擎的 gridView 與 netrunView 排成畫面要的樣子。
@@ -111,19 +112,23 @@ export function goalLine(view: NetrunView): string {
   return '還沒做到。'
 }
 
-/** 這一趟結束了，離開這一頁去哪：委託的那一段回副本頁，其餘（自己潛進去的）回主畫面。kind 是離開前最後看到的行程種類 */
-export const leaveTo = (kind: string | null): string => (kind === 'face.net' ? '/commission' : '/')
+/** 這一趟結束了，離開這一頁去哪：一律回主畫面（委託的那一段回去就是副本模式；0ew-5）。kind 是離開前最後看到的行程種類 */
+export const leaveTo = (_kind: string | null): string => '/'
 
 /**
  * 內海戰鬥結束離開時去哪（P1）：照引擎的狀態，不照戰鬥開始時的 from。
- * 行程還在回 from（子網）；行程沒了但人還在潛入中、離開的結算還在（迷宮館打輸）回 from 看結算；行程沒了而副本還在、或手上還有委託回副本頁；其餘回主畫面。
+ * from 沒有用（從標題「繼續」進來）時，行程或結算還在就回子網；行程還在回 from（子網）；行程沒了但人還在潛入中、離開的結算還在（迷宮館打輸）回 from 看結算；行程沒了回主畫面（副本還在時主畫面就是副本模式；0ew-5）。
  */
 export function netBattleLeaveTo(from: string, st: { run: boolean; commission: boolean; jobs: boolean; settle?: boolean }): string {
-  if (!from.startsWith('/subnet')) return from
-  if (st.run) return from
+  // from 本身是戰鬥頁的網址（待處理的戰敗入口把整個網址當 from 套了一層）：拆回最裡面能用的那一頁，不然打完回到沒有戰鬥的空白戰鬥頁（0hi）
+  const back = unwrapFrom(from)
+  // from 沒有用（從標題「繼續」讀到打到一半的內海戰鬥，網址是 from=/title，拆不出一頁真的畫面；0ih）：行程還在、或離開的結算還在，回子網頁，不丟到主畫面
+  if (back === '/' && (st.run || st.settle)) return '/subnet'
+  if (!back.startsWith('/subnet')) return back
+  if (st.run) return back
   // 迷宮館打輸：行程收尾了（netrun.logout、maze.result），人還在潛入中、離開的帳還沒看——回子網頁的結算
-  if (st.settle) return from
-  return st.commission || st.jobs ? '/commission' : '/'
+  if (st.settle) return back
+  return '/'
 }
 
 /**

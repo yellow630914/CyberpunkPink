@@ -21,7 +21,7 @@ const WORLD: Feature = {
   id: 'ds_world',
   install(k) {
     for (const kind of ['block', 'district']) k.content.defineKind({ kind, owner: 'ds_world', validate: () => [] })
-    k.effects.register<Rec>({
+    k.effects.register<Rec & { kind: string }>({
       kind: 'move', owner: 'ds_world',
       validate: (raw) => (raw.block === 'b_net' ? [WHY] : raw.block === 'b_ok' ? [] : [`沒有 ${String(raw.block)} 這塊街區`]),
       toChanges: (e) => [{ op: 'location', to: { district: 'd_real', block: e.block } } as Change],
@@ -69,7 +69,7 @@ describe('0ds 1：去不了的「前往」換成一行沒去成的結果', () =>
     const r = await game.act({ kind: 'free', text: '我前往西門口' })
     expect(r.status).toBe('applied')
     expect(game.state.location).toMatchObject({ block: 'b_ok' })
-    expect(r.reports[0]!.narration!.results.join('\n')).not.toContain('沒去成')
+    expect(r.reports[0]!.narration!.results!.join('\n')).not.toContain('沒去成')
     expect(sectionOf(narrateReq(fake), 'results')).not.toContain('沒去成')
     expect(inputOf<{ report: Rec }>(narrateReq(fake)).report.stay).toBeUndefined()
   })

@@ -158,7 +158,16 @@ export function jobBlock(k: Kernel, state: GameState, job: JobEntry): string | n
   if (!jobAtFacility(k, state, job) || (job.district !== undefined && job.district !== state.location.district)) {
     return `${job.name}要到${facilityLabel(k, job.facility)}才能做，你現在不在那裡。`
   }
-  return daysBlock(k, state, job) ?? uniformBlock(k, state, job)
+  return daysBlock(k, state, job) ?? closedBlock(k, state, job) ?? uniformBlock(k, state, job)
+}
+
+/**
+ * 打烊了不能開始新的一班（0i8；DOWNTIME 4.1a「營業時間」：只能在營業時間開始一班，一班做到打烊之後照常做完）。
+ * 問 world 的條件 at_facility（open: false 是這一間現在沒開；沒寫營業時間的店一直開）；不問 world 的內部、不 import。
+ */
+function closedBlock(k: Kernel, state: GameState, job: JobEntry): string | null {
+  if (!k.conditions.test({ kind: 'at_facility', open: false } as Condition, condCtx(k, state))) return null
+  return `${facilityLabel(k, job.facility)}現在打烊了，要等開門才能開始一班（已經在做的一班可以做完）。`
 }
 
 /** 這一班現在能不能做；能是 null。有 modes 的工作要給 mode；帶夥伴（with）時他也要帶得了（partnerBlocks 的第一個原因）。 */
@@ -284,6 +293,11 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   if (amount > 0) changes.push({ op: job.pay, delta: amount })
   if (partner) changes.push(...partner.changes)
   const lines: string[] = [...dressed.lines, ...partnerDress.lines]
+  // 生成的雇主（0ht W14）：打工視窗上班前只寫職稱，做完收親密度的是生成的那一位——結果裡把他的名字寫出來，玩家與正文看到的是同一個人
+  if (boss && job.employer === undefined && !amnesia) {
+    const label = employerLabel(k, bossState, job, boss.id)
+    lines.push(boss.spawned ? `你在這裡認識了${label}，往後這份工是他派給你的。` : `這份工的雇主是${label}。`)
+  }
 
   // 雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過；DOWNTIME 4.2a）：
   //   大失敗整班扣 fumble_affinity；其餘每做 1 小時依成功程度加 affinity_per_hour / affinity_scale 點，不滿一點的零頭記在工作狀態的 aff，下一班接著湊

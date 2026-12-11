@@ -3,7 +3,7 @@
 // 玩家自己寫的字（稱呼、描述）原樣放進去，不篩選、不改寫。
 //
 // 描述與數字分開（M7-context-core；dev/adr/0036；PROMPTS 3.1 節「三層與場景層」）：注入的資料只放數字與身分；外觀、性格這類描述在場景層（scene.ts）。
-// 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀）與 faction（內容 faction 的描述欄位）。
+// 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀與現在的穿著）與 faction（內容 faction 的描述欄位）。
 
 import type { ActorId, GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
@@ -11,10 +11,73 @@ import type { DescribeDef } from '../../core/action/describe'
 import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
+import { segmentOf } from '../../core/util/time'
+import { runPlaceOf } from '../../features/commission'
+import { insideOf } from '../../features/home'
 import { netFrameOf } from './net'
-import { PERSON_LOOK_MAX, bystandersFor, originFixerName, peopleFor, profileFor } from './people'
+import { SLOT_NAME } from './vars'
+import { formatAmount } from '../../core/util/money'
+import { rewardStaples } from './rewardFormat'
+import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LOOK_MAX, PERSON_WEAR_MAX, bystandersFor, hasGearRecord, originFixerName, originFixerRole, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
+
+/** `here` 的時間那一行（0ge）：「時間：第 1 天 08:30，上午」。沒有時間（預覽的範例狀態）時沒有。 */
+export function hereTimeRow(s: GameState): string | undefined {
+  if (!s.time) return undefined
+  const t = s.time
+  const slot = SLOT_NAME[segmentOf(t)] ?? ''
+  return `時間：第 ${t.day} 天 ${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}${slot ? `，${slot}` : ''}`
+}
+
+/**
+ * 主角現在人在自己家裡（進了家的門、在家的地圖上）時的那一行；功能沒裝或不在家裡沒有（0ge）。
+ * 0gp（0ge 重驗：全裸打「整理一下儀容，準備出門」，正文 1/10 讓主角開門走去樓梯間排隊，人其實還在家）：多一句出門的事實與正面的寫法——
+ * 出門是玩家自己在家的畫面上走出大門的事（home.exit），這一步結束時人還在屋裡，玩家說要出門就寫到準備好、站在門前為止。不列禁止清單（0bq）。
+ */
+export const HERE_HOME_ROW = '在家裡：人在自己住處的室內，不在街上；下面的區與街區是這間屋子所在的外頭。走出大門是玩家自己在家的畫面上做的事，這一步結束時人還在屋裡：玩家說要出門，寫到準備好、站在門前為止'
+export function hereHomeRow(k: Kernel, s: GameState): string | undefined {
+  return k.features.includes('home') && insideOf(s) ? HERE_HOME_ROW : undefined
+}
+
+/**
+ * `here` 的物價那一行（0hn）：「物價：咖啡 6、汽水 5、麵 5」——這裡現在買日常食物最便宜的幾樣的價錢（店裡是店價、街上是這一區行情的街邊價，和自由行動的 <goods> 同一份）。
+ * 待修 0hn（0hk）：開場與事件的正文自編價錢（「冰罐咖啡，C$ 3」），和貨架、扣款對不上；請求裡有這一行，AI 提到價錢時有真的數字可照。沒有位置、沒有物品目錄時沒有。
+ */
+export function herePriceRow(k: Kernel, s: GameState): string | undefined {
+  try {
+    if (!s.location) return undefined
+    const staples = rewardStaples(k, s)
+    return staples.length > 0 ? `物價：${staples.map((g) => `${g.name} ${formatAmount(g.price as number)}`).join('、')}` : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `here` 的隊伍那一行（待修 0hm；0fw K4：隊伍是小麥、雷，正文卻把附近野良的人寫成跟著走的隊友）：現在跟主角一起行動的人。
+ * 附近看得到的人（下面的「身邊」）不含隊伍，請求原本沒有任何一處明說誰是隊友，也沒說「只有你一個人」。沒有隊友也寫（事實：沒有人跟著）。
+ * 沒有主角（預覽的範例狀態）時沒有這一行。
+ */
+export const HERE_TEAM_NONE = '隊伍：沒有隊友，只有你一個人'
+export function hereTeamRow(s: GameState): string | undefined {
+  if (!s.pc || !Array.isArray(s.party)) return undefined
+  const names = s.party.filter((id) => id !== s.pc).map((id) => s.actors[id]?.name).filter((n): n is string => typeof n === 'string' && n.trim() !== '')
+  return names.length > 0 ? `隊伍：${names.join('、')}（跟著你一起行動）` : HERE_TEAM_NONE
+}
+
+/**
+ * `here` 的委託現場那一行（待修 0hm；0hf、0gc：副本在二樓的辦公室，正文卻寫成天井市場；月台市的事件寫在阿蓮雜貨門口）：
+ * 現實面副本裡，主角的位置（上面的「在：」）還停在進副本前的街區與店，真正在的是副本那一張圖。沒在現實面副本裡沒有這一行。
+ */
+export function hereRunRow(k: Kernel, s: GameState): string | undefined {
+  try {
+    const at = runPlaceOf(k, s)
+    return at ? `委託現場：「${at.commission}」第 ${at.stage} 階段「${at.stageName}」，人在${at.place}裡（「在：」寫的是進副本前站的街區與店，不是現在的地方）` : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** 一個人的一行：id：名字（關係）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
 function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
@@ -28,7 +91,8 @@ function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
  * 外殼內建的資料種類（Game.prepareKernel 呼叫；PROMPTS 3.2 節的表）：
  *   actor       主角摘要：名字、出身的中間人（有才有；0e5，people.ts 的 originFixerName）、六屬性、基本功（外觀在場景層的 pc 描述）
  *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
- *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）
+ *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）；
+ *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
  *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
  * 已經有人登記同一個種類（功能自己的版本）就不登記內建的。
  */
@@ -45,7 +109,8 @@ export function registerBuiltinData(k: Kernel): void {
       const skills = Object.entries(a.skills ?? {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([key, v]) => `${key} ${v}`).join('、')
       // 出身的中間人（0e5；dev/adr/0105）：有才有，排在名字後面（配方照字數截時先截後面的屬性與基本功，不先截它）
       const fixer = originFixerName(k, s)
-      return [`名字：${a.name}`, ...(fixer ? [`出身的中間人：${fixer}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
+      const fixerRole = fixer ? originFixerRole(k, s) : undefined
+      return [`名字：${a.name}`, ...(fixer ? [`出身的中間人：${fixer}${fixerRole && fixerRole !== fixer ? `（${fixerRole}）` : ''}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
     },
   })
   define({
@@ -60,19 +125,30 @@ export function registerBuiltinData(k: Kernel): void {
       const l = loc(s)
       const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const near = bystandersFor(k, s, s.pc ? [s.pc] : []).map((b) => (b.role ? `${b.name}（${b.role}）` : b.name))
-      return [...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...near.map((n) => `身邊：${n}`)]
+      // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
+      const time = hereTimeRow(s)
+      const home = net.places.length > 0 ? undefined : hereHomeRow(k, s)
+      // 物價（0hn）：現實世界的位置才有（在網內時不列）
+      const price = net.places.length > 0 ? undefined : herePriceRow(k, s)
+      // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
+      const team = hereTeamRow(s)
+      const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
+      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...(run ? [run] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({
     id: 'continuity', owner: 'shell', name: '上一段的結尾',
-    rows: (s) => {
+    rows: (s, q) => {
       const reports = s.reports.filter((r) => !r.retracted && r.kind !== 'system')
       let at = -1
       for (let i = reports.length - 1; i >= 0; i--) if (reports[i]!.narration?.text) { at = i; break }
       const tail = at >= 0 ? Array.from(reports[at]!.narration!.text!).slice(-300).join('') : ''
+      // 上一段是對另一個人做的（0hm；0he：先對 A 談欠錢，再對 B 聊天，正文把 A 的事接到 B 身上）：標出那一段的對象，這一次的人不是他時 AI 才分得出來
+      const prevTarget = at >= 0 ? reports[at]!.args?.target : undefined
+      const prevName = typeof prevTarget === 'string' && prevTarget !== s.pc && !q.who.includes(prevTarget) ? s.actors[prevTarget]?.name : undefined
       // 沒寫成正文的紀錄：最近的在前（筆數照配方截，留下的是最近的那幾份）
       const after = reports.slice(at + 1).map((r) => r.outcome.summary).filter((x) => x !== '').reverse()
-      return [...(tail ? [`上一段的結尾：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
+      return [...(tail ? [prevName ? `上一段的結尾（那一段寫的是${prevName}，不是這一次的人）：${tail}` : `上一段的結尾：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
     },
   })
 }
@@ -80,6 +156,8 @@ export function registerBuiltinData(k: Kernel): void {
 /**
  * 外殼內建的描述（Game.prepareKernel 在功能都裝好之後呼叫；M7-context-core 第 8 項）。已經有人登記同一個 kind 就不登記：
  *   pc       role person、rank 10：主角與夥伴的外觀 look（照 profileFor 的規則：私處只在成人路由、而且內容篩選沒有關掉「身體的私密描寫」）
+ *            與現在穿著 wear（0ei；dev/adr/0108：people.ts 的 wearFor，核心 seenWear 的看得到的穿著，被外套蓋住、穿在裡面看不到的不算；在網內、什麼都沒穿時沒有這一欄）。
+ *            兩欄照登記的順序（外觀在前）；有穿著時外觀讓出位子，兩行合起來在 PERSON_LOOK_MAX 以內（寫正文一個人的上限放得下）
  *   faction  role faction、rank 10：內容 faction 的描述欄位（FACTION_DESC_FIELDS）；name 是勢力的全名
  * 描述的字原樣送（不篩選、不改寫）。
  */
@@ -88,12 +166,14 @@ export function registerBuiltinDescribers(k: Kernel): void {
   const define = (def: DescribeDef): void => { if (!d.has(def.kind)) d.define(def) }
   define({
     kind: 'pc', name: '主角與夥伴', owner: 'shell', role: 'person', rank: 10,
-    fields: [{ id: 'look', name: '外觀', suggest: 300, max: PERSON_LOOK_MAX }],
+    fields: [{ id: 'look', name: PC_LOOK_FIELD, suggest: 300, max: PERSON_LOOK_MAX }, { id: 'wear', name: PC_WEAR_FIELD, suggest: 120, max: PERSON_WEAR_MAX }, { id: 'hold', name: PC_HOLD_FIELD, suggest: 40, max: PERSON_HOLD_MAX }],
     read: (s, id, q) => {
       const a = s.actors[id]
-      if (!a || (a.role !== 'pc' && a.role !== 'companion')) return null
-      const look = profileFor(k, s, id, { adult: q.adult }).look
-      return look ? { name: a.name, fields: [['look', look]] } : null
+      // 主角、夥伴，以及有自己的裝備紀錄的名冊成員（role 是 npc；進名冊給的衣物與玩家的穿脫寫在 ext.gear）：後者只有「現在穿著」，外觀與描述照舊由 npcs 的人物描述回答（0gz①）
+      if (!a || (a.role !== 'pc' && a.role !== 'companion' && !hasGearRecord(a))) return null
+      const p = profileFor(k, s, id, { adult: q.adult })
+      const fields: Array<[string, string]> = [...(p.look ? [['look', p.look] as [string, string]] : []), ...(p.wear ? [['wear', p.wear] as [string, string]] : []), ...(p.hold ? [['hold', p.hold] as [string, string]] : [])]
+      return fields.length > 0 ? { name: a.name, fields } : null
     },
   })
   define({

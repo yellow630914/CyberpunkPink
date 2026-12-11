@@ -16,7 +16,7 @@
 import type { Change, ContentEntry, GameState, GridUse, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, clone, countItem, dcFor, formatAmount, isNetMapKind, rollCheck } from '../../core'
 import type { ConstructEntry } from './model'
-import { CONSTRUCT_KIND, OWNER, bodyRepairRules, extOf, extValue } from './model'
+import { CONSTRUCT_KIND, OWNER, bodyLabel, bodyRepairRules, extOf, extValue } from './model'
 
 export const BODY_REPAIR_ACTION = 'deck.body_repair'
 /** 設施種類（facility_type）的 construct_factory 欄位：這些牌子的構裝體可以在這裡原廠修。 */
@@ -172,7 +172,7 @@ export function bodyRepairDraft(k: Kernel, state: GameState, actor: string, how:
   const cost = costOf(row, how)
   const name = state.actors[actor]!.name
   if (how === 'factory') {
-    const summary = `${name}把構裝體「${row.name}」送回原廠，付了 ${formatAmount(cost)}，當場修好了。這一件在原廠登記過了。`
+    const summary = `${name}把${bodyLabel(row.name)}送回原廠，付了 ${formatAmount(cost)}，當場修好了。這一件在原廠登記過了。`
     const registered = extOf(state, actor).registered ?? []
     return {
       kind: 'action', action: BODY_REPAIR_ACTION, location: clone(state.location), actor, party: [],
@@ -190,7 +190,7 @@ export function bodyRepairDraft(k: Kernel, state: GameState, actor: string, how:
   let result = 'repaired'
   let summary: string
   if (how === 'shop') {
-    summary = `${name}把構裝體「${row.name}」送進構裝店，付了 ${formatAmount(cost)}，過了一夜修好了。`
+    summary = `${name}把${bodyLabel(row.name)}送進構裝店，付了 ${formatAmount(cost)}，過了一夜修好了。`
     beats.push({ layer: 'meat', actor, text: summary, tag: BODY_REPAIR_ACTION, data: { id: row.id, how, cost } })
   } else {
     const roll = rollCheck(k.stats, state, { actor, attr: SELF_ATTR, skill: SELF_SKILL, dc: row.dc, purpose: `${BODY_REPAIR_ACTION}/${row.id}`, tags: ['body_repair'] })
@@ -198,8 +198,8 @@ export function bodyRepairDraft(k: Kernel, state: GameState, actor: string, how:
     fixed = roll.degree === 'critical' || roll.degree === 'success'
     result = fixed ? 'repaired' : 'failed'
     summary = fixed
-      ? `${name}在構裝店的工作台前忙了一夜，構裝體「${row.name}」修好了（付了 ${formatAmount(cost)}）。`
-      : `${name}在構裝店的工作台前忙了一夜，構裝體「${row.name}」還是沒修好：錢照扣（${formatAmount(cost)}），隔天再試。`
+      ? `${name}在構裝店的工作台前忙了一夜，${bodyLabel(row.name)}修好了（付了 ${formatAmount(cost)}）。`
+      : `${name}在構裝店的工作台前忙了一夜，${bodyLabel(row.name)}還是沒修好：錢照扣（${formatAmount(cost)}），隔天再試。`
     beats.push({ layer: 'meat', actor, text: summary, tag: BODY_REPAIR_ACTION, data: { id: row.id, how, cost, degree: roll.degree, dc: row.dc } })
     beats.push({ layer: 'meat', actor, text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'deck.roll', data: { degree: roll.degree } })
   }
@@ -218,10 +218,10 @@ export function installBody(k: Kernel): void {
     const shop = atConstructShop(k, st)
     return bodyRepairRows(k, st, st.pc).flatMap((r): GridUse[] => [
       ...(shop ? [
-        { id: `${BODY_REPAIR_ACTION}:shop:${r.id}`, name: `送修構裝體「${r.name}」（${formatAmount(r.shop)}）`, block: bodyRepairBlock(k, st, st.pc!, 'shop', r.id) },
-        { id: `${BODY_REPAIR_ACTION}:self:${r.id}`, name: `自己修構裝體「${r.name}」（${formatAmount(r.self)}，介面 DC ${r.dc}）`, block: bodyRepairBlock(k, st, st.pc!, 'self', r.id) },
+        { id: `${BODY_REPAIR_ACTION}:shop:${r.id}`, name: `送修${bodyLabel(r.name)}（${formatAmount(r.shop)}）`, block: bodyRepairBlock(k, st, st.pc!, 'shop', r.id) },
+        { id: `${BODY_REPAIR_ACTION}:self:${r.id}`, name: `自己修${bodyLabel(r.name)}（${formatAmount(r.self)}，介面 DC ${r.dc}）`, block: bodyRepairBlock(k, st, st.pc!, 'self', r.id) },
       ] : []),
-      ...(r.factory !== null ? [{ id: `${BODY_REPAIR_ACTION}:factory:${r.id}`, name: `原廠修構裝體「${r.name}」（${formatAmount(r.factory)}）`, block: bodyRepairBlock(k, st, st.pc!, 'factory', r.id) }] : []),
+      ...(r.factory !== null ? [{ id: `${BODY_REPAIR_ACTION}:factory:${r.id}`, name: `原廠修${bodyLabel(r.name)}（${formatAmount(r.factory)}）`, block: bodyRepairBlock(k, st, st.pc!, 'factory', r.id) }] : []),
     ])
   })
 }

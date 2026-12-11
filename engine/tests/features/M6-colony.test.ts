@@ -10,7 +10,7 @@ import type { Change, ContentPack, Feature, GameState, GridUse, Origin, ReportDr
 import { ContentError, NET_LEGEND, gridView, markersInLayout, openMap, placeMatch, placeOf, placeProblems, validateState } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import {
-  CLOSED_TODAY, COLONY_ALLOW, DEFAULT_COLONY_RULES, NOT_YET, NO_ROAD, colonyFeature, colonyRules, colonyView, doorStatus, enterBlock, leaveDraft, readColony, readVisit, routeDraft, routesOf,
+  CLOSED_TODAY, COLONY_ALLOW, DEFAULT_COLONY_RULES, NOT_YET, NO_ROAD, colonyFeature, colonyRules, colonyView, deepEnterBlock, doorStatus, enterBlock, leaveDraft, readColony, readVisit, routeDraft, routesOf,
 } from '../../src/features/colony'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
 import { chooseOption, directorFeature, eventRunFeature } from '../../src/features/director'
@@ -242,7 +242,7 @@ describe('走進群落（活動 colony 的 start）', () => {
     expect(stateHash(g.state)).toBe(before)
     // 不到的人不只一個：全部點名
     setSink(g, 'pc', 10)
-    expect(enterBlock(g.k, g.state, 'relation')).toBe('主角、同伴1還不想過去。'.replace('主角', g.state.actors.pc!.name))
+    expect(enterBlock(g.k, g.state, 'relation')).toBe('你、同伴1還不想過去。')
     // 補到 50 就過
     setSink(g, 'pc', 50)
     setSink(g, 'c1', 50)
@@ -264,9 +264,9 @@ describe('走進群落（活動 colony 的 start）', () => {
   })
 
   it('enter_sink 是規則表：colony_rule 蓋成 30，沉溺 30 就去得了；預設是 50、65、兩個園區', () => {
-    expect(DEFAULT_COLONY_RULES).toEqual({ enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480 })
+    expect(DEFAULT_COLONY_RULES).toEqual({ enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480, deep_sink: 100 })
     const g = rig({ sink: 30, content: { colony_rule: [{ id: 'default', enter_sink: 30 }] } })
-    expect(colonyRules(g.k)).toEqual({ enter_sink: 30, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480 })
+    expect(colonyRules(g.k)).toEqual({ enter_sink: 30, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480, deep_sink: 100 })
     goColony(g)
     expect(visit(g)).not.toBeNull()
     const h = rig({ sink: 49 })
@@ -755,6 +755,58 @@ describe('net_site 的 colony 欄位', () => {
     expect(placeProblems(g.k.content, { where: 'net', net: 'col_rel' } as never)).toEqual([])
     expect(placeProblems(g.k.content, { where: 'net', net: 'col_rel', floor: 'town' } as never)).toEqual([])
     expect(placeProblems(g.k.content, { where: 'net', net: 'col_nope' } as never).join('')).toContain('查不到內海的固定區 col_nope')
+  })
+})
+
+// 0ct（SPEC-0cl-sea 決定 9）：群落的第三種寫法 colony.deep（無燈海）：不屬於任何一軸、不畫園門、住著中間人；從深海三選一的「往更深處」走進來
+const MAP_ABYSS = { id: 'map_abyss', kind: 'subnet', size: [9, 3], sheets: [sheet('black', '無燈海', COLONY_LAYOUT, { $2: { rogue_door: 'rg_rel' } })] }
+const COL_ABYSS = { id: 'col_abyss', name: '無燈海', kind: 'netrun', need: 'any', setup: { region: 'fx_sub', grade: 1 }, colony: { deep: true, name: '無燈海', map: 'map_abyss', residents: [{ cell: '$2', rogue: 'rg_rel' }] } }
+const ABYSS = { special_map: [MAP_ABYSS], net_site: [COL_ABYSS] }
+const goAbyss = (g: G) => g.launch('colony', { deep: true, back: 'deep' }, ORIGIN)
+
+describe('無燈海（colony.deep；0ct）', () => {
+  it('全隊沉溺到 deep_sink（預設 100）才去得了；不到的點名；沒有無燈海一句話', () => {
+    const g = rig({ sink: 100, content: ABYSS })
+    setSink(g, 'c1', 99)
+    expect(deepEnterBlock(g.k, g.state)).toBe('沉溺要到 100：同伴1還不夠。')
+    expect(() => goAbyss(g)).toThrow('沉溺要到 100：同伴1還不夠。')
+    setSink(g, 'c1', 100)
+    expect(deepEnterBlock(g.k, g.state)).toBeNull()
+    const h = rig({ sink: 100 })
+    expect(deepEnterBlock(h.k, h.state)).toBe('海流再往下沒有路了。')
+    expect(() => h.launch('colony', { deep: true }, ORIGIN)).toThrow("setup.back 要是 'deep'")
+    // 規則表蓋成 80
+    const x = rig({ sink: 80, content: { ...ABYSS, colony_rule: [{ id: 'default', deep_sink: 80 }] } })
+    expect(deepEnterBlock(x.k, x.state)).toBeNull()
+    expect(() => rig({ inDeep: false, content: { colony_rule: [{ id: 'default', deep_sink: 101 }] } })).toThrow('deep_sink 要是 0～100 的整數')
+  })
+
+  it('走進去：觸發點 colony 的 where 是 { site, deep: true }（事件的 where.site 分地點）；visit 記 deep、不記 axis；colonyView 有 deep；回去 activity.end 的 result 帶 deep', () => {
+    const log: Heard[] = []
+    const g = rig({ sink: 100, content: ABYSS, log })
+    const rs = goAbyss(g)
+    expect(actions(rs)).toEqual(['colony.enter'])
+    expect(rs[0]!.triggers).toEqual([{ point: 'colony', where: { site: 'col_abyss', deep: true } }])
+    expect(rs[0]!.outcome.summary).toContain('這裡是無燈海')
+    expect(visit(g)).toMatchObject({ site: 'col_abyss', deep: true })
+    expect(visit(g)!.axis).toBeUndefined()
+    const v = colonyView(g.k, g.state)!
+    expect(v).toMatchObject({ site: 'col_abyss', name: '無燈海', axis: null, axisName: '', deep: true })
+    expect(v.doors).toEqual([])
+    // 居民的門（中間人）照樣列敲門
+    walk(g, [5, 1])
+    expect(useIds(g)).toContain('quest.knock:rg_rel')
+    walk(g, [1, 1])
+    use(g, 'colony.leave')
+    expect(log.filter((h) => h.kind === 'colony').map((h) => h.result)).toEqual([{ axis: null, site: 'col_abyss', back: 'deep', deep: true }])
+  })
+
+  it('載入時：無燈海最多一筆、不寫 axis 與 doors、地圖上不畫園門', () => {
+    const dup = { ...COL_ABYSS, id: 'col_abyss_b' }
+    expect(() => rig({ inDeep: false, content: { special_map: [MAP_ABYSS], net_site: [COL_ABYSS, dup] } })).toThrow('無燈海（colony.deep）有 2 個（col_abyss、col_abyss_b）')
+    expect(() => rig({ inDeep: false, content: { special_map: [MAP_ABYSS], net_site: [{ ...COL_ABYSS, colony: { ...COL_ABYSS.colony, axis: 'relation' } }] } })).toThrow('無燈海（colony.deep）不寫 axis')
+    const withDoor = { ...MAP_ABYSS, sheets: [sheet('black', '無燈海', COLONY_LAYOUT, { $1: { colony_door: 'welcome' }, $2: { rogue_door: 'rg_rel' } })] }
+    expect(() => rig({ inDeep: false, content: { special_map: [withDoor], net_site: [COL_ABYSS] } })).toThrow('無燈海的地圖不能畫園門')
   })
 })
 

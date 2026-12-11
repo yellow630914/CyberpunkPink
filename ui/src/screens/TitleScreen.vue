@@ -11,7 +11,7 @@ import { useUi } from '../stores/ui'
 
 /**
  * 標題畫面（樣稿 docs/mockups/title.html 的「標題」）：繼續、新遊戲、讀檔、匯入存檔、世界編輯器、設定；右邊是現在這一局。
- * 打開遊戲先到這裡（router.ts 的進場守衛）：沒有進行中的局時，「繼續」讀最新的存檔，都沒有就灰掉，右邊寫「還沒有進行中的局」。
+ * 打開遊戲先到這裡（router.ts 的進場守衛）：沒有進行中的局時，「繼續」讀「最近一局」（0f7），沒有它才讀最新的存檔，都沒有就灰掉，右邊寫「還沒有進行中的局」。
  * 讀檔與設定是疊在標題上的對話框；新遊戲與世界編輯器換全頁。
  */
 const router = useRouter()
@@ -20,16 +20,21 @@ const eng = useEngine()
 const sv = useSaves()
 const st = useSettings()
 const ui = useUi()
-const nSaves = () => sv.slots.filter(Boolean).length
-const nAuto = () => sv.autos.filter(Boolean).length + (sv.quick ? 1 : 0)
+/** 存檔數：手動的格子加快速存檔（玩家自己按下去存的）；自動存檔是自動格與「最近一局」（0fd K25：快速存檔原本算在自動裡） */
+const nSaves = () => sv.slots.filter(Boolean).length + (sv.quick ? 1 : 0)
+const nAuto = () => sv.autos.filter(Boolean).length + (sv.current ? 1 : 0)
 /** 有進行中的局（主角存在）才讀得到 g 與引擎裡這一局的資料 */
 const playing = computed(() => eng.hasCharacter)
-/** 最新的存檔（自動或手動，看存檔時間；沒有時間的排最後）；沒有存檔是 null */
+/**
+ * 繼續要讀哪一格（0f7）：先讀「最近一局」（上次在玩的那一局，自動寫的；同一個角色）；
+ * 沒有它（舊使用者、清過瀏覽器資料）才退回存檔時間最新的一格（自動、手動、快速）；都沒有是 null。
+ */
 const newest = computed(() => {
+  if (sv.current) return { list: 'current' as const, i: 0, s: sv.current, last: true }
   const all = [
-    ...sv.slots.map((s, i) => (s ? { list: 'slots' as const, i, s } : null)),
-    ...sv.autos.map((s, i) => (s ? { list: 'autos' as const, i, s } : null)),
-    sv.quick ? { list: 'quick' as const, i: 0, s: sv.quick } : null,
+    ...sv.slots.map((s, i) => (s ? { list: 'slots' as const, i, s, last: false } : null)),
+    ...sv.autos.map((s, i) => (s ? { list: 'autos' as const, i, s, last: false } : null)),
+    sv.quick ? { list: 'quick' as const, i: 0, s: sv.quick, last: false } : null,
   ].filter((x): x is NonNullable<typeof x> => x !== null)
   all.sort((x, y) => (y.s.savedAt ?? '').localeCompare(x.s.savedAt ?? ''))
   return all[0] ?? null
@@ -69,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button type="button" class="mi" :class="{ pri: canContinue }" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
             <b>繼續</b>
             <small v-if="playing">第 {{ g.day }} 天 {{ g.timeLabel }}・{{ g.district.name }}</small>
-            <small v-else-if="newest">讀最新的存檔：{{ newest.s.label }}</small>
+            <small v-else-if="newest">{{ newest.last ? '接上次玩的：' : '讀最新的存檔：' }}{{ newest.s.label }}</small>
             <small v-else>還沒有存檔，先開新遊戲</small>
             <kbd v-if="canContinue" data-enter-hint="continue">ENTER</kbd>
           </button>
@@ -77,6 +82,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button type="button" class="mi" @click="ui.openRoot('saves')"><b>讀檔</b><small>{{ nSaves() }} 個存檔、{{ nAuto() }} 個自動存檔</small></button>
           <button type="button" class="mi" @click="ui.openRoot('saves', { tab: 'io' })"><b>匯入存檔</b><small>讀一個從別台機器匯出的檔案</small></button>
           <button type="button" class="mi" @click="router.push('/editor')"><b>世界編輯器</b><small>做自己的世界包</small></button>
+          <button type="button" class="mi" data-workshop @click="router.push('/workshop')"><b>AI 工坊</b><small>任務、模型與路由、提示詞組</small></button>
           <button type="button" class="mi" @click="ui.openRoot('settings')"><b>設定</b><small>AI 來源、內容篩選與顯示</small></button>
         </nav>
         <p class="notice">本作含成人內容，只供年滿 18 歲的玩家遊玩。<b>遊戲裡所有的角色都是成年人。</b></p>

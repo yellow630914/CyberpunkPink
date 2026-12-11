@@ -4,7 +4,7 @@
 // 規格：CYBERSPACE 8.1 節（探索回合、巡邏、陷阱的感載）；dev/adr/0018 N5、N6、N8、N24。
 
 import type { Change, GameState, GridPos, Kernel, Launch, ReportDraft, Sheet, TimelineBeat } from '../../core'
-import { attrMod, clone, pointKey, rollCheck, seedRand, sightOf } from '../../core'
+import { attrMod, clone, pointKey, rollCheck, seedRand, sightOf, entryWho } from '../../core'
 import { checkBeat, passed, pickOf, rollPicked, skillAttr } from './checks'
 import { decayChanges, draft, roundHook, runRegion, traceRise, untracedRun } from './common'
 import { battleLaunch } from './fight'
@@ -165,7 +165,7 @@ export function revealTraps(k: Kernel, state: GameState, w: Work, out: Out, shee
     t.found = true
     out.changes.push({ op: 'map.sheet', map: w.run.map, sheet: sheetId, cells: { [pointKey(t.at[0], t.at[1])]: { kind: t.kind } } })
     out.beats.push(checkBeat(k, state, pick, roll, '察覺了陷阱', 'netrun.detect'))
-    out.lines.push(`${state.actors[pick.id]!.name}察覺了一個陷阱（${TRAP_NAME[t.kind]}）。`)
+    out.lines.push(`${entryWho(state, pick.id)}察覺了一個陷阱（${TRAP_NAME[t.kind]}）。`)
   }
 }
 
@@ -256,7 +256,7 @@ export function springTrap(k: Kernel, state: GameState, w: Work, out: Out, at: G
     if (room > 0) changes.push({ op: 'actor.track', id, track: 'load', delta: room })
   }
   const entry = sheetEntry(state, w.run, sheetId)
-  const names = failed.map((id) => state.actors[id]!.name).join('、')
+  const names = failed.map((id) => entryWho(state, id)).join('、')
   if (!failed.length) {
     out.lines.push('踩到了迴圈碎片，全隊都擋住了。')
     out.followUps.push(draft(state, w.run, 'netrun.trap', 'loop_held', '迴圈碎片沒能困住你們：全隊都擋住了。', [rngStep], { timeline: beats }))

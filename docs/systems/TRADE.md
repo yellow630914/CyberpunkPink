@@ -16,28 +16,31 @@
 
 | 種類 | 例 | 賣 | 收 | 類別 id（賣／收） | 等級 | 收現金 | 掃橋 |
 |---|---|---|---|---|---|---|---|
-| **超商** | 桃子屋（各區）、甜心的販賣機 | 食物、自由的藥、消耗品、拋棄號 | 不收 | food、drug、consumable／— | — | 不收 | 不掃 |
+| **超商** | 桃子屋（各區）、甜心的販賣機 | 食物、自由的藥、消耗品、拋棄號 | 不收 | food、drug、consumable／— | — | 不收（四十二番街、舊港的收：LIFE 1.1，暫定，0gb） | 不掃 |
 | **市場攤販** | 天井市場、千本通 | 食物、日用、便宜的家具、二手小物 | 食物、雜物 | food、daily、furniture、misc／food、misc | I | 收 | 不掃 |
-| **藥局** | 各區 | 自由與許可的藥、抑制劑、醫療包 | 不收 | drug、medicine／— | — | 不收 | 許可的藥掃 |
+| **藥局** | 各區 | 自由與許可的藥、抑制劑、醫療包 | 不收 | drug、medicine／— | — | 不收（四十二番街、舊港的收：同超商，暫定，0gb） | 許可的藥掃 |
 | **診所**（服務） | 縫縫、刀巷、無名、蜜腺療養院 | 治療、手術與安裝、解鎖、清除惡意韌體 | 黑診所收二手義體 | —（服務，不是 `shop_type`） | 依店 | 無照與黑的收 | 正規的會登記 |
-| **槍店** | 四十二番街、熔爐、蜂巢東側的軍品店 | 武器、彈藥、武器零件、護甲 | 武器、護甲、零件 | weapon、ammo、part、armor／weapon、armor、part | I～III | 熔爐收 | 登記類掃 |
+| **槍店** | 四十二番街（下城段的軍火行）、熔爐（倉庫區的熔爐軍火檯，開在大門旁）、蜂巢東側的軍品店 | 武器、彈藥、武器零件、護甲 | 武器、護甲、零件 | weapon、ammo、part、armor／weapon、armor、part | I～III | 熔爐收（熔爐軍火檯，0gh）；四十二番街的軍火行不收（規格沒寫收）；蜂巢東側的軍品店也收（使用者 2026-12-11 裁決，0gd）；夜市碼頭的二手武器攤也收（暫定，0f9：夜市碼頭是每晚的黑市，開局全是現金晶片的人才買得到第一把槍） | 登記類掃 |
 | **義體店** | 刀巷、獸耳專門店街 | 義體成品、義體零件、I～II 的設計圖授權 | 義體、零件 | mech、part、blueprint／mech、part | I～III | 刀巷裡黑的那幾間收 | 登記類掃 |
 | **電器街** | 櫻町 | 晶片、軟體、感測器、電源、甲板、無人機、工具、家電 | 電子零件 | electronics、tool／electronics | I～III | 一半的店收 | 登記類掃 |
 | **服飾店** | 依風格：緋櫻映畫商場（櫻町系）、四十二番街（歡場、霓虹龐克）、玻璃岸（高訂）、天井市場（工裝） | 服裝成品、外皮、纖維、內衣、鞋、飾品 | 服裝 | clothing、accessory／clothing | I～III | 依區 | 不掃 |
 | **原廠直營** | 各家的旗艦店；冠冕區 | 自家的 I～III 成品、零件、設計圖授權；保固 | 自家舊品折抵 | weapon、armor、clothing、accessory、part、blueprint／— | I～III | 不收 | 掃，只賣市民以上 |
 | **同人攤** | 同人夜市（週六）、緋夜祭（城市的大事，發生時才有） | 同人件、魔改零件、二手件、同人程式、本子 | 幾乎什麼都收 | part、blueprint、toy、misc／全部 13 類 | I～III | 收 | 不掃 |
-| **黑市** | 夜市碼頭（每晚）、熔爐、地下層中層的倉庫、帶子街的簾子後 | III～IV、違禁品 | 違禁品、贓物 | weapon、ammo、drug、part／— | III～IV | **只收現金** | 不掃 |
+| **黑市** | 夜市碼頭（每晚）、熔爐、地下層中層的倉庫、帶子街的簾子後 | III～IV、違禁品 | 違禁品、贓物 | weapon、ammo、drug、part、consumable、medicine／—（0gb：加後兩個，6.2 節「違禁的消耗品」） | III～IV | **只收現金** | 不掃 |
 | **骨場** | 鏽帶 | 隨機的二手零件：每挖 2 小時擲一次街頭直覺，看挖到什麼 | 廢料 | part／misc | I～III | 收 | 不掃 |
 | **冷庫** | 拆體客（舊港，位置常換） | 二手義體與零件，帶殘響 | 義體，不問來源 | mech、part／mech、part | II～IV | 只收現金 | 不掃 |
 | **帶子街** | 四十二番街 | 感官帶、素材（[MEDIA](MEDIA.md) 第 2 節） | 素材 | material／material | — | 收 | 黑帶在簾子後 |
 | **扭蛋會館** | 櫻町 | 扭蛋：隨機小物；頂樓是義體扭蛋 | 不收 | misc／— | I～II | 不收 | 不掃 |
+| **成人用品店**（0if，暫定） | 四十二番街旅館坡 | 成人道具（[ITEMS](../gear/ITEMS.md) 7.3 節）：眼罩、跳蛋、束具、潤滑與香氛一類 | 不收 | toy／— | I～III | 收（暫定：匿名的小店，開局全是現金晶片的人也買得到） | 不掃（暫定） |
 | **家具行** | 天井市場、千本通的老家具、玻璃岸的展示間 | 家具（[DOWNTIME](DOWNTIME.md) 7.5 節） | 家具 | furniture／furniture | — | 天井市場收 | 不掃 |
 | **月台市集** | 地下層 | 人情與現金晶片（4.4；暫定（使用者 2026-12-04：取消以物易物，改人情＋現金晶片）） | 人情、現金晶片 | food、daily、furniture／— | 不定 | 見 4.4 | 不掃 |
 
 - **資料的寫法**（AUDIT-sliceC S13）：引擎資料的 `shop_type` 現在只有 4 種（市場攤販、原廠直營、骨場、冷庫）；上表 17 列扣掉診所（服務，不是 `shop_type`）是 16 種，其餘 12 種加下面 5 個 `_cash` 變體，共 17 筆由轉換器照表產出，欄位 `catalog`（賣）、`buys`（收）、`grade_max`（等級的上限）、`cash`（收現金）、`scan_registered`（掃橋）；`shop_mult` 照 3.2（原廠直營 1.1、黑市 1.3、同人攤與市場 0.9、其他 1）；`temper` 不寫（暫定）。「收現金」不是整類一致的四種，拆成兩個種類：`gun_shop`／`gun_shop_cash`（熔爐的那間用後者）、`cyber_shop`／`cyber_shop_cash`（刀巷的黑店用後者）、`electronics_row`／`electronics_row_cash`（各店照店表選，一半收）、`apparel_shop`／`apparel_shop_cash`（舊港、四十二番街、天井市場的用後者）、`furniture_store`／`furniture_store_cash`（天井市場的用後者）。
-- **類別 id 與等級的對照**（IMP-30 AU3、AU4）：「類別 id」一欄是 `catalog`（賣）／`buys`（收）要寫的值，比物品的 `category`、`tags` 或 `trade_category`（DATA 的物品類別：`weapon`、`armor`、`clothing`、`accessory`、`consumable`、`drug`、`ammo`、`tool`、`part`、`blueprint`、`cargo`、`misc`、`toy`；貿易類別：`food`、`daily`、`medicine`、`electronics`、`furniture`、`material`、`mech` 等）。對不上的是近似：超商的「拋棄號」、服飾店的「外皮、纖維」沒有對應類別，不寫；同人攤的「同人件、同人程式、本子」近似為 `part`、`blueprint`、`toy`、`misc`，「幾乎什麼都收」近似為全部 13 個物品類別；黑市的「違禁品」看物品的 `legal` 欄，`catalog` 比不了，近似為 `weapon`、`ammo`、`drug`、`part`，收贓由 fence 規則處理（6.4），`buys` 不寫；扭蛋會館的「扭蛋」近似為 `misc`；月台市集 4.4 沒寫貨，暫借 `food`、`daily`、`furniture`；義體店「I～II 的設計圖授權」的等級上限寫不進欄位，等級取 3。原廠直營的「折抵」不是收購、月台市集收人情與現金晶片不收東西，`buys` 都寫空。等級欄寫「—」「依店」「不定」的，`grade_max` 一律當 5（不限）。
+- **類別 id 與等級的對照**（IMP-30 AU3、AU4）：「類別 id」一欄是 `catalog`（賣）／`buys`（收）要寫的值，比物品的 `category`、`tags` 或 `trade_category`（DATA 的物品類別：`weapon`、`armor`、`clothing`、`accessory`、`consumable`、`drug`、`ammo`、`tool`、`part`、`blueprint`、`cargo`、`misc`、`toy`；貿易類別：`food`、`daily`、`medicine`、`electronics`、`furniture`、`material`、`mech` 等）。對不上的是近似：超商的「拋棄號」、服飾店的「外皮、纖維」沒有對應類別，不寫；同人攤的「同人件、同人程式、本子」近似為 `part`、`blueprint`、`toy`、`misc`，「幾乎什麼都收」近似為全部 13 個物品類別；黑市的「違禁品」看物品的 `legal` 欄，`catalog` 比不了，近似為 `weapon`、`ammo`、`drug`、`part`，收贓由 fence 規則處理（6.4），`buys` 不寫；扭蛋會館的「扭蛋」近似為 `misc`；成人用品店（0if，暫定）賣的「成人道具」就是物品類別 `toy`（等級取 III，IV 級的三件違禁或太貴的不在正規店賣）；月台市集 4.4 沒寫貨，暫借 `food`、`daily`、`furniture`；義體店「I～II 的設計圖授權」的等級上限寫不進欄位，等級取 3。原廠直營的「折抵」不是收購、月台市集收人情與現金晶片不收東西，`buys` 都寫空。等級欄寫「—」「依店」「不定」的，`grade_max` 一律當 5（不限）。
+- **貿易類別與基本款**（0gb；暫定）：`catalog` 寫的 food、daily、medicine 比對的是物品的 `trade_category`（沒寫對不上），所以食物（街邊的麵、糰糧、便當、汽水、啤酒、咖啡）寫 `food`、日用品（束帶、煙霧彈、頭燈、拋棄號）寫 `daily`、凝膠、冷卻劑、止血針、醒腦針與醫療包寫 `medicine`（`tools/import/consumables.py`）。每天的一般商品是隨機抽的，抽不到就買不到最基本的東西，所以**每間店另有固定上架的基本款**（`shop.fixed`／`fixed_products`，資料 `dict/shop_places.json` 的 `staples`）：超商（便當、糰糧、凝膠 I、束帶、煙霧彈 I、拋棄號）、藥局（醫療包 I～II、凝膠 I～II、止痛劑、鎮靜劑）、市場攤販（糰糧、麵、醫療包 I、凝膠 I、束帶、煙霧彈 I）、槍店（特殊彈五種，蜜彈違禁不上；I 級的入門貨：M1 制式手槍〔登記類，只收帳戶〕、泵動霰彈槍・街、自製感官彈槍、甩棍、柳葉刀、防彈衣 M1）。等級上限照表：槍店 I～III，III 級的槍與護甲標價幾千到上萬，是規格，不動；平價的靠固定的 I 級貨。收現金：超商與藥局在四十二番街與舊港收（LIFE 1.1；暫定），其他區的超商與藥局只收帳戶，開局全是現金晶片的人去市場攤販買。
 - **成品進商品池**（M7-small-13；暫定）：商品池除了物品，也算進**有 `stock`（原廠組合，[ITEMS](../gear/ITEMS.md) 3.5 節）的設計圖做出的成品**。篩選跟物品一樣：用成品的類別比對 `catalog`——武器的設計圖算 `weapon`、護甲算 `armor`、基礎護甲 0 的服裝算 `clothing`、義體算 `mech`（所以槍店的 `part` 不會把義體列進來，義體只有 `mech` 的店〔義體店、冷庫〕賣）；等級不超過 `grade_max`；標價是成品的目錄價（`productPrice`，含組裝的兩成與型係數，3.1 節）；件數照下面「裝備每件 1 個」（武器、護甲照類別的規則，義體成品固定 1 個）。**牌子看店有沒有寫 `brand`**（下一條）；**合法性不另外篩**，和物品一樣，「正規的店只賣到許可」由 `grade_max` 擋（III 級以內）。沒有 `stock` 的設計圖定不了價，不進池。`shop.fixed_products` 照舊：不管 `catalog`，固定放在貨架上。
 - **只賣自家的牌子**（`shop.brand`；M7-small-14；暫定）：店的選填欄位 `brand`，寫牌子的 id，或牌子 id 的陣列（例：織女原廠店 `orihime`），表示這間店**只賣這些牌子**的貨；沒寫就不分牌子（和以前一樣）。商品池照 `brand` 再篩一次：成品比設計圖的 `brand`（成品的牌子就是設計圖的牌子，不看選配零件的牌子）；物品比物品自己的 `brand` 欄——**物品目前沒有牌子欄，所以沒有牌子的物品不收**（最小讀法：「自家的」要有牌子可比才算；寫了 `brand` 的店只列成品，等物品有了牌子欄再比）。篩選只動商品池，`fixed`、`fixed_products` 照舊不管牌子，等級與類別也照舊。AI 的當日優惠候選用同一個池子。資料：原廠直營 4 間都寫了 `brand`——織女原廠店 `orihime`；冠冕區的企業大廳（一）（二）（三）設計書沒寫是哪一家，**暫照**中央廣場（[SITES](../world/SITES.md)）設施列裡的三家企業，`['hizakura', 'starbelle', 'kaleido']`。
+- **構裝與 SKIN 上架、店的營業時段**（0ct 後續；暫定）：店多三個選填欄位。`fixed_constructs`（構裝 id 的陣列）與 `fixed_skins`（SKIN id 的陣列）把構裝與 SKIN 放上貨架（內容種類 `construct`、`skin`，不是 `item`，所以不能寫進 `fixed`）：標價是它們自己的 `price`（沒有定價的不上架）、買的時候的合法性照構裝的 `legal`（SKIN 一律自由）、件數照規則 `stock_by_category`（`construct`、`skin` 各 20，等於不缺貨）、類別是 `construct`、`skin`。**只買不收**：背包裡的構裝與 SKIN 賣不回去（沒有收這一類）。買到的就是背包裡 id 是構裝或 SKIN 的那一疊，和建角買的一樣。`open { time?, weekday? }` 是店自己的營業時段（`time` 是核心的時段 id：`dawn`、`morning`、`noon`、`afternoon`、`prime`、`late`；`weekday` 0 是週一）：不在時段內，`shopBlock` 回「現在沒有開。營業時間：…」，整間店不能買賣；沒寫是全天。用在網內店的夜間櫃台（SITES 13.9 節）。
 - 營業時間跟著區的日夜（[DISTRICTS](../world/DISTRICTS.md) 1.4 節）與星期（[LIFE](../world/LIFE.md) 8.1 節）。
 - 合法性：正規的店只賣到「許可」，而且許可類要看你的執照；違禁品只在黑市（[LIFE](../world/LIFE.md) 3.1 節）。
 - 每種店每天上架的件數與存貨照 ElondiaRPG：裝備每件 1 個、零件與消耗品 2～5 個、食物與雜物 20 個。買完了等明天。
@@ -242,6 +245,7 @@ DC = 13 − ⌊店主親密度 ÷ 25⌋ ＋ 店的脾氣
 | 同人夜市 | 20% | 2,000 | 週六 |
 | 自己的店面（酒吧、人偶館） | 10% | 店面每週營收 × 2 | 每次 10% 觸發稽查事件 |
 
+- **正式資料的據點**（0f9；暫定）：`shop.launder` 目前只有夜市碼頭的兩間：洗錢攤（`s_oldport_night_market_f4`）與現金晶片兌換（`_f5`；SITES 16 的 `cash_exchange` 兌換攤），都指 `pier_stall`（15%、每週 5,000，夜晚 20:00～05:00，兩間共用同一個上限）；兩間的 `shop_type` 是 `cash_exchange`（不賣也不收東西，走進去只有洗錢，不受黑市的進出資格限制）。賭船「福星」（舊港）、四十二番街的店、同人夜市沒有指定哪一間店，**還不能洗**，要補資料（待使用者指定哪幾間）。`LaunderRow` 多 `places`（在哪幾間店）與 `here`（人站著的設施就是這個據點的店時，那間店的 id）；不在據點時的原因寫出要去哪裡。
 - 實作（M7-economy-gaps）：`launderDraft`（報告 `trade.launder`，kind `deal`）；據點是 `trade_rule.launder` 的一筆（預設五個，站在 `shop.launder` 是它的店的設施上洗；自己的店面據點 `own_shop` 站在自己的店裡〔條件 `at_own_shop`〕洗）；營業時間（`hours`，夜市碼頭的洗錢攤 20:00～05:00）、星期（`weekdays`，同人夜市只有週六）、勢力好感（賭船要胭脂堂 30）；方向 `to: 'cred' | 'cash'`、抽成 `fee`、每週上限 `cap`（記 `state.ext.trade.laundered`，換週歸零）。**自己的店面的上限固定 10,000（暫定；原文是店面每週營收 × 2，home 沒有給營收的查詢）、每次 10% 的稽查事件沒有做。**
 
 ## 8. 二手、同人與拆解品
@@ -342,6 +346,7 @@ AI 任務 `flavor_shop`（[AI_TASKS](../plan/AI_TASKS.md) 2.2 節）：每間店
 - 結帳、服務、洗錢：`deal`。changes 裡分開記帳戶與現金晶片的增減，用帳戶做的髒交易另記敵對值的變化。
 - 一般買賣不交給 AI 寫；特別交易裡有傳聞、親密度或氣氛的，改成 `social`，可以交給 AI 寫一段。
 - 殺價是主動行動，出它自己的報告。
+- 自由行動（玩家自己寫的行動）提到買東西時，價錢也只有一個來源（0hn）：站在店的設施上、這間店今天上架它，是貨架上的價（含優惠、剩幾個）；其餘是目錄價乘這一區的行情（街邊價）。程式：`localOffer`。自由行動買東西不動貨架的庫存。
 
 ## 12. 資料的樣子
 

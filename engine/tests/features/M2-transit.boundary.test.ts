@@ -48,7 +48,7 @@ describe('邊界 DISTRICTS 1.2.1：浮空計程車的車資', () => {
     // 還沒去過任何站：叫不了
     const stations = stationsOf(k)
     expect(stations.length).toBe(3)
-    expect(taxiBlock(k, game.state, stations[2]!.key)).toContain('沒去過')
+    expect(taxiBlock(k, game.state, stations[2]!.key)).toContain('搭過車或下過車')
     expect(taxiBlock(k, game.state, 'no_such_station')).toContain('沒有')
     // 搭一趟地鐵到院子站：去過了
     walkTo(game, 'F2')

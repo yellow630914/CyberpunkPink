@@ -411,7 +411,7 @@ export function planWeek(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeR
 /** 欠繳週數對到下坡路的哪一格（FIXER 第 4 節的四步）：1 鎖義體、2 討債人上門、3 債權賣給伊甸園、4 以後要求簽契約。 */
 export const STEPS = ['lock', 'collector', 'debt', 'contract'] as const
 export const STEP_TEXT: Record<(typeof STEPS)[number], string> = {
-  lock: '鎖義體：訂閱的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '被要求簽契約',
+  lock: '鎖義體：帶授權鎖的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '被要求簽契約',
 }
 
 // ---- 預覽 ----
@@ -438,6 +438,31 @@ export interface BillPreview {
   slopeIfShort: number | null
   /** 沒付清的話，哪一步會發生 */
   step: (typeof STEPS)[number] | null
+  /** 這一週付不清時，玩家可以怎麼辦（0f9）：給玩家看的完整句子，付得清是空的 */
+  hints: string[]
+}
+
+/**
+ * 付不清時怎麼辦（0f9；FIXER 4、TRADE 7）：收現金的項目帳戶不夠而現金夠，就叫玩家改用現金付；
+ * 其餘看現金晶片能不能洗成帳戶（洗錢據點的現況由交易功能回答，畫面另外列），沒有現金就說賣東西或停掉那一項。
+ */
+function hintsOf(state: GameState, lines: PlanLine[]): string[] {
+  const out: string[] = []
+  const fmtC = (n: number): string => `C$${n.toLocaleString('en-US')}`
+  const cashLeft = state.money.cash - lines.filter((l) => l.kind === 'due' && l.pool === 'cash').reduce((n, l) => n + l.paid, 0)
+  for (const l of lines) {
+    if (l.kind !== 'due' || l.unpaid <= 0) continue
+    if (l.pool === 'cred' && l.pay === 'either' && cashLeft >= l.unpaid) {
+      out.push(`「${l.name}」收現金，你的現金晶片夠付：在那一列按「帳戶」，換成現金付。`)
+    } else if (l.pool === 'cred') {
+      out.push(state.money.cash > 0
+        ? `「${l.name}」只收帳戶，帳戶差 ${fmtC(l.unpaid)}；你有現金晶片 ${fmtC(state.money.cash)}，要先洗錢換成帳戶（抽成一成到兩成，右邊「補上差額」列出洗錢的地方與現在能不能洗）。`
+        : `「${l.name}」只收帳戶，帳戶差 ${fmtC(l.unpaid)}；可以賣東西換錢，或把這一項設成不付。`)
+    } else {
+      out.push(`「${l.name}」要付現金晶片，現金差 ${fmtC(l.unpaid)}；帳戶的錢要先洗成現金晶片，或賣東西換錢。`)
+    }
+  }
+  return [...new Set(out)]
 }
 
 /** 下一次要付的每一項、帳戶夠不夠、差多少、會停在哪一項、現在在下坡的哪一格。數字和真的結算（planWeek）一樣。 */
@@ -455,6 +480,7 @@ export function billPreview(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'ti
     week: plan.week, at: plan.at, deferred: bills.due.length > 0, mult: state.rules.billMult, lines: plan.lines,
     money: { cred: money('cred'), cash: money('cash') }, stopsAt: plan.stopsAt,
     overdue: bills.overdue, slope, slopeIfShort: plan.short ? nextOverdue : null, step: plan.short ? STEPS[nextOverdue - 1]! : null,
+    hints: plan.short ? hintsOf(state, plan.lines) : [],
   }
 }
 

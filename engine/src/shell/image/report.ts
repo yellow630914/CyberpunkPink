@@ -2,6 +2,7 @@
 
 import type { GameState, ImageSubjectRef, Report } from '../../core/types'
 import { hash32 } from '../../core/util/rng'
+import type { ImageRoute } from './hub'
 import type { ImageSettings } from './settings'
 import type { ImageRating } from './types'
 import { IMAGE_RATINGS } from './types'
@@ -55,6 +56,8 @@ export function reportCast(state: GameState, r: Report): CastEntry[] {
 
 /** 評級的上限：成人的紀錄 explicit，其餘 general（Q28 暫定：報告沒有 adult_soft 的記號）。 */
 export const ratingCap = (r: Report): ImageRating => (r.adult === true ? 'explicit' : 'general')
+/** 一則紀錄的插圖走哪一條生圖路由：成人的紀錄整則走成人路由（照 ElondiaRPG，K2；不照每一張的評級分開走）。 */
+export const reportRoute = (r: Pick<Report, 'adult'>): ImageRoute => (r.adult === true ? 'adult' : 'general')
 export const ratingRank = (r: ImageRating): number => IMAGE_RATINGS.indexOf(r)
 
 /** 自動插圖一次幾張：1～4，或照正文長度（每 600 字一張，最多 4）。 */

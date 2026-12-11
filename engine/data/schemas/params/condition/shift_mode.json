@@ -1,0 +1,35 @@
+{
+  "of": "condition",
+  "kind": "shift_mode",
+  "label": "打工選的做法",
+  "help": "某份有「做法」的打工，最近一班選的是這一種（人偶館的人偶晶片或清醒模式）。沒上過班是假。事件的選項可以照打工時選的做法出現（0hb）。",
+  "description": "出處：dev/work/0hj-0hb-0hc.md；欄位照 engine/src/features/work/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "job": {
+      "type": "string",
+      "x-cpp": {
+        "label": "打工",
+        "ref": "job"
+      }
+    },
+    "mode": {
+      "type": "string",
+      "x-cpp": {
+        "label": "做法",
+        "help": "打工資料 modes 裡的做法 id。"
+      }
+    }
+  },
+  "required": [
+    "job",
+    "mode"
+  ],
+  "examples": [
+    {
+      "kind": "shift_mode",
+      "job": "jb_hanmu_doll",
+      "mode": "chip"
+    }
+  ]
+}

@@ -94,7 +94,7 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
           <div class="kv"><span>目標</span><b>{{ row.brief.target_name ?? '沒有特定的勢力' }}</b></div>
           <div class="kv"><span>地點</span><b>{{ placeName(row.brief.district) }}</b></div>
           <div class="kv"><span>主面</span><b>{{ row.brief.main_name ?? '？' }}</b></div>
-          <div class="kv"><span>條件</span><b class="warn-t">{{ row.brief.conditions.length ? row.brief.conditions.join('、') : '沒有附帶條件' }}</b></div>
+          <div class="kv"><span>條件</span><b :class="{ 'warn-t': row.brief.conditions.length > 0 }" data-brief-conditions>{{ row.brief.conditions.length ? row.brief.conditions.join('、') : '沒有附帶條件' }}</b></div>
         </div>
         <p v-if="genOf === 'loading'" class="t-fine" data-gen-loading>AI 正在替這件案子寫簡報……</p>
         <p v-else-if="gen" class="gen-title" data-gen-title>{{ gen.title }}<small class="tag">AI 寫的</small></p>
@@ -133,7 +133,7 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
           <ReasonButton data-sfx="confirm" pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
         </div>
       </template>
-      <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : '她不肯見你。' }}</div>
+      <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : `現在見不到${board.name}，原因寫在左邊。` }}</div>
     </section>
 
     <aside class="stack">

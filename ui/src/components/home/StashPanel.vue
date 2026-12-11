@@ -4,7 +4,9 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
+import { wearerNames } from '../../lib/wearers'
 import DepotPanel from './DepotPanel.vue'
+import { bagEntries, withOtherKinds } from '../../lib/gearView'
 import ItemInfo from '../ItemInfo.vue'
 
 /**
@@ -16,13 +18,26 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const e = useEngine()
 const ui = useUi()
 const view = computed(() => e.home.stash())
-const bag = computed(() => e.gear.inventory().filter((s) => s.qty > 0))
+/** 背包那一欄：名字照背包畫面的（設計圖、零件、構裝都有名字，不露代號；SKIN 收在內海分頁，不能放箱子，不列；0i7） */
+const look = withOtherKinds(e.gear.look, e.contentName)
+const bag = computed(() => bagEntries(look, e.gear.inventory()).map((x) => ({ ...x.stack, label: x.name })))
 const pick = ref<string>('')
 const box = computed(() => view.value?.boxes.find((b) => b.id === pick.value) ?? view.value?.boxes.find((b) => b.reachable) ?? view.value?.boxes[0] ?? null)
 const amount = ref(0)
 const depot = computed(() => e.home.depot())
 const depotOpen = ref(false)
-const nameOf = (id: string): string => e.contentName('item', id) ?? id
+/** 穿著、戴著、帶著這件的人（引擎的穿著紀錄）：存不進去，先脫下來（原因是引擎 stashPutBlock 的） */
+const wearers = computed(() => wearerNames({ roster: e.people.roster, dress: e.gear.dress }))
+/** 主角自己穿著、帶著的東西（引擎的 gear.dress，沒給 actor 是主角）：uid 或物品 id */
+const selfWorn = computed(() => {
+  const d = e.gear.dress()
+  return new Set<string>([...(d?.slots ?? []).map((x) => x.item), ...(d?.carry ?? []).map((c) => c.item)].filter((x): x is string => typeof x === 'string' && x !== ''))
+})
+/** 穿著中的標示：自己穿的寫「穿著中」，夥伴穿的寫「穿著中（名字）」；沒人穿是空陣列 */
+const wornBy = (s: { id: string; data?: Record<string, unknown> }): string[] => {
+  const ref = typeof s.data?.uid === 'string' ? s.data.uid : s.id
+  return [...(selfWorn.value.has(ref) ? ['你'] : []), ...(wearers.value.get(ref) ?? [])]
+}
 const stackOf = (s: { data?: Record<string, unknown> }): string | undefined => (typeof s.data?.uid === 'string' ? s.data.uid : undefined)
 async function run(p: Promise<{ status: string; reason?: string }>) {
   const r = await p
@@ -44,7 +59,7 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
         <div class="col" data-stash-bag>
           <p class="k">背包</p>
           <div v-for="(s, i) in bag" :key="s.id + (stackOf(s) ?? '') + i" class="it">
-            <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}</span>
+            <span class="nm">{{ s.label }} ×{{ s.qty }}<small v-if="wornBy(s).length" class="worn" data-stash-worn>穿著中<template v-if="wornBy(s).some((n) => n !== '你')">（{{ wornBy(s).join('、') }}）</template></small></span>
             <ReasonButton sm :reason="e.home.stashPutBlock({ box: box.id, item: s.id, qty: 1, ...(stackOf(s) ? { stack: stackOf(s) } : {}) })" :data-put="s.id" @go="run(e.home.stashPut(putReq(s, 1)))">放 1</ReasonButton>
             <ReasonButton v-if="s.qty > 1" sm :reason="e.home.stashPutBlock(putReq(s, s.qty))" :data-put-all="s.id" @go="run(e.home.stashPut(putReq(s, s.qty)))">全放</ReasonButton>
             <ItemInfo class="sinfo" :id="s.id" fold data-stash-info />
@@ -83,12 +98,12 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
 .bx { border: 0; padding: var(--space-2) var(--space-4); background: var(--bg-2); color: var(--ink-2); font-weight: 800; font-size: var(--fs-sm); cursor: pointer; }
 .bx.on { background: var(--a); color: var(--on-a); }
 .bx small { font-size: var(--fs-fine); }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); }
 .col { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .it { display: flex; gap: var(--space-2); align-items: center; background: var(--bg-2); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); flex-wrap: wrap; }
 .it .sinfo { flex-basis: 100%; }
-.it .nm { flex: 1; min-width: 80px; }
+.it .nm { flex: 1; min-width: 80px; overflow-wrap: anywhere; }
+.worn { display: block; color: var(--warn); font-size: var(--fs-fine); }
 .cash { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-3); flex-wrap: wrap; }
 .num { width: 90px; font: 800 var(--fs-sm) var(--mono); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); color: var(--ink); }
-@media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
 </style>

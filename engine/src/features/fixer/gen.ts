@@ -35,7 +35,7 @@
 //   - 連動的效果 stage 一律換成「這個連動接上的那個階段」（生成時才知道是哪一個）。
 //   - 同一個 seed 的結果一模一樣；fixer.offers 的亂數把存檔亂數的游標固定在 0，這樣同一天之內不管中間擲了幾次骰，今天的委託都不變。
 
-import type { ContentEntry, GameState, Kernel, OpinionOpenRow } from '../../core'
+import type { ContentEntry, GameState, Kernel, OpinionOpenRow, SheetDef } from '../../core'
 import { UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, opinionOpenProblems, repGrade, repTierOf, meterOf } from '../../core'
 import type { CommissionDef, FixerEntry, Offer, Reveal, UnknownItem } from './model'
 import { CATS, cleanExtra, factionName, fixerNetRules, gradeOf, offerProblems, rewardExtraProblems } from './model'
@@ -45,7 +45,7 @@ import {
   OPINION_KIND_NAME, buildOpinionSetup, fixerOpinionRules, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, streamGoalsProblem, valuableCells,
 } from './opinion'
 import type { ReachMap, ReachPick } from './reach'
-import { compatible, reachPlan, reachWarnings } from './reach'
+import { compatible, reachPlan, reachWarnings, sightOfEntries, sightWarnings } from './reach'
 
 export const TYPE_KIND = 'commission_type'
 export const MODIFIER_KIND = 'commission_modifier'
@@ -596,6 +596,7 @@ export function genWarnings(k: Pick<Kernel, 'content'>): string[] {
     const marks = new Set<string>()
     for (const t of types) if (t.main === 'meat' && typeof t.decisive?.at === 'string' && mapFitsType(m, t.id)) marks.add(t.decisive.at)
     out.push(...reachWarnings(m as unknown as ReachMap, [...marks].sort()))
+    out.push(...sightWarnings(m as unknown as ReachMap, k.content))
   }
   return out
 }
@@ -1036,6 +1037,8 @@ function build(c: Ctx): Offer | string {
   const opScoutBase = new Set<number>([...scoutStages, ...scoutNet])
   const opScout = new Set<number>([...opIdx.filter((i) => opScoutBase.has(i)), ...shuffle(deriveRng(state.rng, `commission_gen/${c.label}/opinion/scout`), opIdx.filter((i) => !opScoutBase.has(i))).slice(0, Math.max(0, SCOUT_BRANCH_MAX - opScoutBase.size))])
 
+  /** 這一件已經用過的圖頁：上一次的崗與第一個入口（同一張圖頁再用時換掉；0hf） */
+  const sameSheet = new Map<string, { post: string; entry: string }>()
   stages.forEach((st, i) => {
     const n = i + 1
     const last = n === total
@@ -1043,8 +1046,15 @@ function build(c: Ctx): Offer | string {
     const sheet = isMeatStage && map ? map.sheets[sheetOf[meatIdx.indexOf(i)]!]! : undefined
     // 入口、崗、目標只挑彼此走得通的（0ci；reach.ts）：洗牌只洗走得通的入口，分支輪流用彼此相容的那幾個；讀不了的圖照以前的挑法
     const plan = sheet && map ? reachPlan(map as unknown as ReachMap, sheet.id, stageGoalMark(meatIdx.indexOf(i), meatIdx.length, decisiveMark)) : null
-    const reach: ReachPick | null = plan && plan.entries.length > 0 ? compatible(plan, shuffle(rng, plan.entries)) : null
-    const entries = reach ? reach.entries : sheet ? shuffle(rng, marksOf(sheet, 'E')) : []
+    // 入口不在守衛視線裡的先挑（0ew-3）：洗牌的亂數用法不變，洗完把看不到的排前面（穩定）；相容的一組裡也只留看不到的，全都被看到才照舊
+    const sighted = sheet ? sightOfEntries(sheet as unknown as SheetDef, k.content) : new Map<string, string[]>()
+    const unseenFirst = (ids: string[]): string[] => [...ids.filter((id) => !sighted.has(id)), ...ids.filter((id) => sighted.has(id))]
+    const unseenOnly = (ids: string[]): string[] => { const free = ids.filter((id) => !sighted.has(id)); return free.length > 0 ? free : ids }
+    const reach: ReachPick | null = plan && plan.entries.length > 0 ? ((r) => ({ ...r, entries: unseenOnly(r.entries) }))(compatible(plan, unseenFirst(shuffle(rng, plan.entries)))) : null
+    const entries0 = reach ? reach.entries : sheet ? unseenOnly(shuffle(rng, marksOf(sheet, 'E'))) : []
+    // 圖頁和上一個現實面的階段一樣（單張圖的地圖會這樣）：第一個入口換掉，不讓這一段看起來和上一段一模一樣（0hf）
+    const again = sheet ? sameSheet.get(sheet.id) : undefined
+    const entries = again && entries0.length > 1 && entries0[0] === again.entry ? [...entries0.slice(1), entries0[0]!] : entries0
     let entryAt = 0
     const nextEntry = (): string => entries[entryAt++ % entries.length]!
     for (const face of st.faces) {
@@ -1098,7 +1108,11 @@ function build(c: Ctx): Offer | string {
         f.map = map.id
         f.sheet = sheet.id
         const guards = reach ? reach.posts : marksOf(sheet, 'G')
-        f.post = rng.pick(guards)
+        // 同一張圖頁再用一次時，崗換一個（有得換的話）：★ 與守衛的位置跟上一段不同（0hf；亂數照舊抽一次）
+        const prior = sameSheet.get(sheet.id)
+        const posts = prior && guards.length > 1 && guards.includes(prior.post) ? guards.filter((g) => g !== prior.post) : guards
+        f.post = rng.pick(posts)
+        if (face === 'meat') sameSheet.set(sheet.id, { post: f.post as string, entry: (branches[0] as { entry?: string }).entry ?? '' })
         if (last && type.main === 'meat') {
           const goal: Record<string, unknown> = { kind: decisive.kind }
           if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(reach && reach.goals.length > 0 ? reach.goals : marksOf(sheet, decisive.at!))
@@ -1204,7 +1218,7 @@ function build(c: Ctx): Offer | string {
     return Object.keys(rest).length > 0 ? [{ id, ...(stage !== undefined ? { stage } : {}), ...clone(rest) }] : []
   })
   const commission: CommissionDef = {
-    id: commissionIdOf(c.seed), name: title, kind: type.id, main: type.main, scale, grade, target_faction: faction, district: fixer.district,
+    id: commissionIdOf(c.seed), name: title, place: String(place), kind: type.id, main: type.main, scale, grade, target_faction: faction, district: fixer.district,
     ...(isText(fixer.block) ? { block: fixer.block } : {}),
     client: fixer.id,
     ...(employer !== undefined ? { employer } : {}),

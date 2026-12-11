@@ -128,7 +128,7 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
       <ReasonButton free sm :reason="full ? `最多 ${MAX_IMAGE_SOURCES} 個生圖來源。` : null" @go="add"><span data-add-image-source>新增生圖來源</span></ReasonButton>
     </div>
 
-    <p class="sgrp">路由<Hint>一般的圖（立繪、非成人的插圖）走「一般」；成人場景的圖走「成人」，要選一個收成人內容的服務（OpenAI 圖片不收）。成人沒有設定時，那幾張會失敗並說明原因。生圖沒有備用服務。一般沒有設定時用第一個接得上的來源。</Hint></p>
+    <p class="sgrp">路由<Hint>一般的圖（立繪、非成人的插圖）走「一般」；成人場景的圖走「成人場景」，要選一個收成人內容的服務（OpenAI 圖片不收）。成人場景沒有設定時，那幾張會失敗並說明原因。生圖沒有備用服務。一般沒有設定時用第一個接得上的來源。</Hint></p>
     <div class="routes" data-image-routes>
       <div class="route" data-route="general">
         <span class="nm">一般</span>
@@ -138,8 +138,8 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
         </select>
       </div>
       <div class="route" data-route="adult">
-        <span class="nm">成人</span>
-        <select class="inp" :value="set.route.adult ?? ''" aria-label="成人的生圖來源" data-route-adult @change="setRoute('adult', val($event))">
+        <span class="nm">成人場景</span>
+        <select class="inp" :value="set.route.adult ?? ''" aria-label="成人場景的生圖來源" data-route-adult @change="setRoute('adult', val($event))">
           <option value="">沒有設定</option>
           <option v-for="n in withCurrent(adultChoices, set.route.adult)" :key="n" :value="n">{{ n }}{{ capsOf(n)?.adult === false || capsOf(n) === null ? '（不收成人）' : '' }}</option>
         </select>

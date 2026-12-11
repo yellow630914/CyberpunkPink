@@ -22,6 +22,12 @@ type Rec = Record<string, unknown>
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const ENGINE = fileURLToPath(new URL('../../', import.meta.url))
 const PACK_PATH = `${ROOT}tools/import/out/tuning.pack.json`
+/**
+ * 載入時的「入口在守衛視線裡」警告（fixer/reach.ts 的 sightWarnings；SITES 12.5 節、COMMISSIONS 第 9 節）：
+ * 暫定世界（engine/data 的 BASE_PACK）0ew-3 時有兩句（map_office_small 的 E1、map_club 的 E4）；0ew-4 改了資料
+ * （office_small 的 G1 挪到 (7,2)、club 的 G2 挪到 (2,7)），現在是 0 條。
+ */
+const SIGHT_WARNINGS_0EW4: string[] = []
 const UNRESOLVED_PATH = `${ROOT}tools/import/out/tuning.unresolved.json`
 
 const pack = (): { content: { tuning: Rec[] } } => JSON.parse(readFileSync(PACK_PATH, 'utf8'))
@@ -92,11 +98,12 @@ describe('M7-tuning-engine（轉換器）：四筆寫不出來的調校寫得出
     expect(dog.every((r) => r.includes('事件') && !r.includes('指定的人'))).toBe(true)
   })
 
-  it('check-pack（--fill-legacy）0 錯 0 警告', () => {
+  it('check-pack（--fill-legacy）0 錯；警告只有暫定世界入口在守衛視線裡那兩句（0ew-4 改資料後是 0）', () => {
     const r = runCli(['--fill-legacy', '--compact', PACK_PATH], ENGINE)
-    const report = JSON.parse(r.stdout) as { errorCount: number; warningCount: number; errors: Array<{ msg: string }> }
+    const report = JSON.parse(r.stdout) as { errorCount: number; warningCount: number; errors: Array<{ msg: string }>; warnings: Array<{ msg: string }> }
     expect(report.errors.map((e) => e.msg)).toEqual([])
-    expect([report.errorCount, report.warningCount, r.code]).toEqual([0, 0, 0])
+    expect(report.warnings.map((w) => w.msg)).toEqual(SIGHT_WARNINGS_0EW4)
+    expect([report.errorCount, report.warningCount, r.code]).toEqual([0, SIGHT_WARNINGS_0EW4.length, 0])
   })
 })
 

@@ -121,7 +121,7 @@ describe('mech_grant：寫一具機甲進存檔', () => {
         mounts: { weapons: ['mw_gun', 'mw_blade'], plates: [null, null], aux: [null] }, broken: [], upkeep_owed: 0, since: toMinutes(g.state.time),
       },
     }])
-    expect(r.lines).toEqual(['測試主角得到一具機甲：野馬'])
+    expect(r.lines).toEqual(['你得到一具機甲：野馬'])
     put(g, r.changes)
     expect(mechOf(g.state, 'm1')).toMatchObject({ pilot: 'pc', where: 'yard' })
     expect(pilotMech(g.state, 'pc')?.id).toBe('m1')
@@ -148,7 +148,7 @@ describe('mech_grant：寫一具機甲進存檔', () => {
     const r = grantOf(g, { frame: 'mf_std_1', pilot: 'pc' })
     expect(r.errors).toEqual([])
     expect(r.changes).toEqual([])
-    expect(r.lines).toEqual(['測試主角已經有一具機甲了。'])
+    expect(r.lines).toEqual(['你已經有一具機甲了。'])
     const ghost = grantOf(g, { frame: 'mf_std_1', pilot: 'ghost' })
     expect(ghost.changes).toEqual([])
     expect(ghost.lines[0]).toMatch(/ghost/)
@@ -171,7 +171,7 @@ describe('mech_grant：寫一具機甲進存檔', () => {
     const r = g.k.effects.resolve([{ kind: 'mech_grant', frame: 'mf_std_1', pilot: 'pc' }, { kind: 'mech_grant', frame: 'mf_std_1', pilot: 'joe' }, { kind: 'mech_grant', frame: 'mf_std_1', pilot: 'pc' }], effectCtx(g.k, g.state, { source: 'builtin' }))
     expect(r.errors).toEqual([])
     expect(r.changes).toHaveLength(2)
-    expect(r.lines[2]).toBe('測試主角已經有一具機甲了。')
+    expect(r.lines[2]).toBe('你已經有一具機甲了。')
     put(g, r.changes)
     expect(mechsOf(g.state).map((m) => [m.id, m.pilot])).toEqual([['m1', 'pc'], ['m2', 'joe']])
   })
@@ -604,7 +604,7 @@ describe('戰敗被拆：mech_strip 與掛點 defeat.gear', () => {
     const patch = (r.changes[0] as unknown as { id: string; patch: { mounts: { weapons: Array<string | null> } } })
     expect(patch.id).toBe('m1')
     expect(patch.patch.mounts.weapons.filter((w) => w === null)).toHaveLength(1)
-    expect(r.lines[0]).toMatch(/^測試主角的機甲被拆走了一件武器：/)
+    expect(r.lines[0]).toMatch(/^你的機甲被拆走了一件武器：/)
     put(g, r.changes)
     expect(mechOf(g.state, 'm1')!.mounts.weapons.filter((w) => w !== null)).toHaveLength(1)
     // 同樣的狀態同樣的結果

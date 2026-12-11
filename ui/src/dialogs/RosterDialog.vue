@@ -8,7 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
-import WornInfo from '../components/WornInfo.vue'
+import PartnerDress from './character/PartnerDress.vue'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -28,6 +28,12 @@ const filter = ref<(typeof FILTERS)[number]>('全部')
 
 const view = computed(() => e.people.roster())
 const members = computed(() => memberRows(view.value.members, e.people.npc, e.people.look))
+/** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」，不在寫地點；查不到就不畫 */
+function whereLine(id: string): string | null {
+  const w = e.people.whereNow(id)
+  if (!w) return null
+  return w.here ? `現在在這一塊（${w.text}）` : `現在在${w.text}`
+}
 /** 派工（引擎的 awayView）：每個人的派出去狀況、這一週派出去幾人 */
 const awayRows = computed(() => new Map(e.away.view().rows.map((r) => [r.who, r])))
 const outCount = computed(() => e.away.view().rows.filter((r) => r.out).length)
@@ -55,7 +61,10 @@ async function recruit(id: string) {
   const why = failText(r, '現在招募不了。')
   if (why) ui.toast(why, 'warn')
 }
+/** 拿出名冊（0i7）：會失去這個夥伴，先問一次（原本一點就移走，只能回退救） */
+const removing = ref<string | null>(null)
 async function remove(id: string) {
+  removing.value = null
   const r = await e.people.removeMember(id)
   const why = failText(r, '現在拿不掉。')
   if (why) ui.toast(why, 'warn')
@@ -81,6 +90,7 @@ async function remove(id: string) {
           <span class="status" :class="{ busy: m.busy.length || awayRows.get(m.id)?.out }" data-status>{{ awayStatusText(awayRows.get(m.id)!) ?? m.status }}</span>
         </header>
         <div class="paths"><span v-for="p in m.paths" :key="p" class="tag">{{ p }}</span><span v-if="m.inParty" class="tag hot">在隊上</span></div>
+        <div v-if="whereLine(m.id)" class="note" data-where-now>{{ whereLine(m.id) }}</div>
         <div v-if="awayRows.get(m.id)?.out" class="note" data-away-out>在派工：{{ withoutGradeMark(awayRows.get(m.id)!.out!.name, awayRows.get(m.id)!.out!.grade) }}（{{ awayRows.get(m.id)!.out!.grade }} 級），週一回來。</div>
         <template v-else><div v-for="b in m.busy" :key="b" class="note" data-busy>{{ b }}</div></template>
         <div class="kv"><span>{{ m.payText }}</span><b data-pay><MoneyTag v-if="m.payAmount !== null" kind="cash" :amount="m.payAmount" :size="13" /><template v-else>一份</template><template v-if="m.weekly"> ＋ 週薪 <MoneyTag kind="cash" :amount="m.weekly" :size="13" /></template></b></div>
@@ -94,13 +104,17 @@ async function remove(id: string) {
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
           <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
           <button type="button" class="btn sm ghost" @click="ui.open('relations', { npcId: m.id })">關係</button>
-          <button type="button" class="btn sm ghost" :data-remove="m.id" @click="remove(m.id)">拿出名冊</button>
+          <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
         </footer>
         <div v-if="recalling === m.id" class="warnbox" :data-recall-confirm="m.id">
           <p>叫回{{ m.name }}：這一週不能再派他，也沒有這一件的收入。</p>
           <div class="acts"><button type="button" class="btn sm" @click="recalling = null">再想想</button><button type="button" class="btn sm pri" :data-recall-yes="m.id" @click="recall(m.id)">叫回來</button></div>
         </div>
-        <WornInfo v-if="wornFor === m.id" :actor="m.id" />
+        <div v-if="removing === m.id" class="warnbox" :data-remove-confirm="m.id">
+          <p>把{{ m.name }}拿出名冊：對方會離開你的隊伍，之後要重新招募才回得來。</p>
+          <div class="acts"><button type="button" class="btn sm" @click="removing = null">再想想</button><button type="button" class="btn sm pri" :data-remove-yes="m.id" @click="remove(m.id)">拿出名冊</button></div>
+        </div>
+        <PartnerDress v-if="wornFor === m.id" :actor="m.id" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>

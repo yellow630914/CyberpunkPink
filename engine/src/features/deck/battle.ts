@@ -8,7 +8,7 @@
 import type { BattleKernel, BattleUnit, BattleWeapon, Change, ItemEntry, Kernel, RollPart, WeaponClassEntry } from '../../core'
 import { attrMod, battleAttr, countItem, isRecord, modeOf, weaponFromClass } from '../../core'
 import type { ConstructEntry, DeckRules, ScriptEntry } from './model'
-import { CONSTRUCT_KIND, OWNER, deckRules, diceOf, extOf, extValue, gradeBonus } from './model'
+import { CONSTRUCT_KIND, OWNER, bodyLabel, deckRules, diceOf, extOf, extValue, gradeBonus } from './model'
 import type { DeckInfo, Piece } from './state'
 import { deckOf } from './state'
 
@@ -110,7 +110,7 @@ export function installBattle(k: Kernel): void {
       if (body !== null) {
         const have = extOf(state, u.actor).wrecked ?? []
         if (!have.includes(body)) patch.wrecked = [...have, body]
-        lines.push(`構裝體「${nameOfConstruct(k, body)}」打爛了，要先修好才能再啟動。`)
+        lines.push(`${bodyLabel(nameOfConstruct(k, body))}打爛了，要先修好才能再啟動。`)
       }
       const info = deckOf(k, state, u.actor)
       const used = usedScripts(u, info)

@@ -1,4 +1,5 @@
 import { CLASS_NAME } from '@engine/src/features/security'
+import { GENDER_NAME } from './engineView'
 
 /**
  * 建角「出身」那一步的說明卡（UI-formal-2）：名稱、說明、起始身分與住處、白給的東西、建議組合，全部讀引擎現在的 origin 內容
@@ -13,7 +14,7 @@ export interface OriginSource {
   /** 身分後面的附註（選填，只給人看；引擎不讀；FIX-demo） */
   class_note?: string
   home: string
-  kit_free?: Array<{ id: string; qty?: number }>
+  kit_free?: Array<{ id: string; qty?: number; gender?: string[] }>
   suggested?: { bridge?: string | null; cyber?: Array<{ blueprint: string; side?: 'l' | 'r' }>; gear?: Array<{ id: string; qty?: number }> }
 }
 export interface OriginCard {
@@ -34,6 +35,10 @@ export interface OriginCard {
 }
 /** 東西可能是物品、設計圖、甲板（construct）或外觀（skin）：照這個順序找名字，都沒有就顯示 id */
 export const ITEM_KINDS = ['item', 'blueprint', 'construct', 'skin'] as const
+/** 性別的叫法和建角性別選單同一張表（TS、偽娘（含男娘）；0i7：不再各叫各的） */
+const GENDER_LABEL: Record<string, string> = GENDER_NAME
+/** 依性別給的白給（0hu-2）：名字後面註明給哪幾個性別 */
+const withGender = (text: string, gender?: string[]): string => (gender?.length ? `${text}（${gender.map((g) => GENDER_LABEL[g] ?? g).join('、')}）` : text)
 const withQty = (name: string, qty?: number): string => (qty !== undefined && qty > 1 ? `${name}×${qty}` : name)
 
 export function originCard(o: OriginSource, nameOf: (id: string) => string | undefined, startFurniture: readonly string[] = []): OriginCard {
@@ -47,7 +52,7 @@ export function originCard(o: OriginSource, nameOf: (id: string) => string | und
     id: o.id, name: o.name, line: o.line, home: o.home,
     status: (CLASS_NAME as Record<string, string>)[o.status] ?? o.status,
     note: o.class_note ?? '',
-    kitFree: (o.kit_free ?? []).map((k) => withQty(nm(k.id), k.qty)),
+    kitFree: (o.kit_free ?? []).map((k) => withGender(withQty(nm(k.id), k.qty), k.gender)),
     suggested,
     startFurniture: startFurniture.map(nm),
   }

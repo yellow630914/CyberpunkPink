@@ -3,18 +3,21 @@
 // 掛 report.after：一份報告裡有 roster.join 變更，就看加入的那個人有沒有 kit：
 //   - 每一位只給一次（旗標 kit_given:<npc>）；離開名冊再進來不再給
 //   - 東西放進共用的背包（成品每一件各一疊、編號 kit_<npc>_<n>），武器放進那個人的攜帶格；格子已經有東西的不蓋掉（東西留在背包）
+//   - 0g1：kit 裡穿得上的衣物（服裝物品、襪）直接穿在她身上（暫定：上身、下身、鞋，加過膝襪等；NPCS 第 4 節表）；一格已經有東西的不蓋掉；
+//     有穿衣物的立旗標 kit_wear:<npc>。舊存檔：save.loaded 的 repairKitWear 只補「給過 kit、沒立 kit_wear、而且身上沒穿任何東西」的夥伴，補一次
 //   - 認不得的 id 略過（資料檢查的事，不在這裡丟例外）；什麼都沒給就沒有報告
 // 報告 gear.kit：每次提交一份，一行一個人（「X帶著自己的Y。」）。
 // 不另開掛點、不加效果；這個檔只讀 npc 內容與自己的 ext.gear。
 
 import type { Change, GameState, ItemEntry, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { clone, isRecord } from '../../core'
+import { clone, isRecord, entryWho } from '../../core'
 import { gearBlueprint, giveChanges, wearChanges, wearOf } from './creation'
 import type { WearPick } from './creation'
 import { gearOf } from './model'
 
 export const KIT_ACTION = 'gear.kit'
 export const KIT_FLAG = 'kit_given:'
+export const KIT_WEAR_FLAG = 'kit_wear:'
 
 interface KitLine { id: string; qty: number }
 
@@ -46,6 +49,8 @@ export function kitAfterJoin(k: Kernel, state: GameState, changes: readonly Chan
     const given: Change[] = []
     const picks: WearPick[] = []
     const names: string[] = []
+    const dressed: string[] = []
+    let dressKit = false
     let n = 0
     const free = (): string => {
       for (;;) {
@@ -74,16 +79,59 @@ export function kitAfterJoin(k: Kernel, state: GameState, changes: readonly Chan
         }
       } else {
         given.push(...giveChanges(k, id, qty, `kit_${who}_`, 0))
-        names.push(k.content.get<ItemEntry>('item', id)?.name ?? id)
+        const name = k.content.get<ItemEntry>('item', id)?.name ?? id
+        // 穿得上的衣物（0g1）：穿在身上（一件）；那一格已經有東西的不蓋掉，留在背包
+        const w = wearOf(k, id, id)
+        if (w) {
+          dressKit = true
+          if (w.slots.every((s) => !(g0[w.group] as Record<string, string | undefined>)[s] && !used.has(`${w.group}:${s}`))) {
+            picks.push(w)
+            for (const s of w.slots) used.add(`${w.group}:${s}`)
+            dressed.push(name)
+            continue
+          }
+        }
+        names.push(name)
       }
     }
     if (given.length === 0) continue
     out.push(...given, ...wearChanges(picks, who), { op: 'flag', key: `${KIT_FLAG}${who}`, value: true })
-    timeline.push({ layer: 'meat', actor: who, text: `${state.actors[who]!.name}帶著自己的${[...new Set(names)].join('、')}。` })
+    if (dressKit) out.push({ op: 'flag', key: `${KIT_WEAR_FLAG}${who}`, value: true })
+    const who_ = entryWho(state, who)
+    if (names.length > 0) timeline.push({ layer: 'meat', actor: who, text: `${who_}帶著自己的${[...new Set(names)].join('、')}。` })
+    if (dressed.length > 0) timeline.push({ layer: 'meat', actor: who, text: `${who_}身上穿著${[...new Set(dressed)].join('、')}。` })
   }
   if (out.length === 0) return
   return [{
     kind: 'action', action: KIT_ACTION, location: clone(state.location), party: [], timeline, changes: out,
     outcome: { result: 'ok', summary: timeline.map((t) => t.text).join('') },
   }]
+}
+
+/**
+ * 舊存檔的補穿（0g1；掛 save.loaded）：給過起始裝備（旗標 kit_given）、還沒補過衣物（沒有 kit_wear）、而且身上沒穿任何東西的夥伴，
+ * 把 kit 裡穿得上的衣物放進背包並穿上，立旗標 kit_wear。穿著格有任何一件、或被鎖著的人不動（玩家自己脫光的、立過旗標的，也不會再補）。
+ * 不是報告，只回變更（和 world 的 repairStreetPosition 一樣）；沒有要補的是 undefined。
+ */
+export function repairKitWear(k: Kernel, state: GameState): Change[] | undefined {
+  const out: Change[] = []
+  for (const who of Object.keys(state.actors)) {
+    if (who === state.pc || !state.flags[`${KIT_FLAG}${who}`] || state.flags[`${KIT_WEAR_FLAG}${who}`]) continue
+    const g = gearOf(state, who)
+    if (Object.keys(g.worn).length > 0 || (g.locks ?? []).length > 0) continue
+    const picks: WearPick[] = []
+    const used = new Set<string>()
+    const given: Change[] = []
+    for (const { id, qty } of kitOfNpc(k, who)) {
+      if (gearBlueprint(k, id) || !k.content.has('item', id)) continue
+      const w = wearOf(k, id, id)
+      if (!w || !w.slots.every((s) => !(g[w.group] as Record<string, string | undefined>)[s] && !used.has(`${w.group}:${s}`))) continue
+      given.push(...giveChanges(k, id, qty, `kit_${who}_`, 0))
+      picks.push(w)
+      for (const s of w.slots) used.add(`${w.group}:${s}`)
+    }
+    if (picks.length === 0) continue
+    out.push(...given, ...wearChanges(picks, who), { op: 'flag', key: `${KIT_WEAR_FLAG}${who}`, value: true })
+  }
+  return out.length > 0 ? out : undefined
 }

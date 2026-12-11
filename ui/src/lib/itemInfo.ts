@@ -17,12 +17,17 @@ const BRIDGE_CAT_ORDER = ['meat', 'net', 'social', 'media'] as const
 const BRIDGE_CAT_NAME: Record<(typeof BRIDGE_CAT_ORDER)[number], string> = { meat: '肉身', net: '內海', social: '社交', media: '媒體' }
 
 /** 一件東西的內容來源（store 的 gear.info 回的；不管是設計圖、物品還是零件，只會有一個） */
+/** 物品標籤給玩家看的字（引擎的格位標籤不給玩家看原字；沒列的照原字；0if：商店裡霓虹網寫「acc:leg」） */
+const ITEM_TAG_NAME: Record<string, string> = { 'acc:leg': '腿部飾品', 'acc:neck': '頸部飾品', medkit: '醫療包' }
+
 export interface InfoSource {
   blueprint?: BlueprintEntry
   item?: ItemEntry
   part?: PartEntry
   /** 引擎算的原廠組合數字（武器、護甲） */
-  facts?: { weapon?: BattleWeapon; armor?: number }
+  facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } }
+  /** 一包用幾次的東西（醫療包）：這一包還剩幾次（引擎的 kitUses；沒有次數限制是沒有這個欄位；0ih） */
+  usesLeft?: { left: number; total: number }
   /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
   battle?: BattleDef
   /** 不是設計圖、物品、零件的內容（甲板、構裝、SKIN）：只有名字與說明這幾欄 */
@@ -138,15 +143,39 @@ function weaponRows(w: BattleWeapon, names: InfoNames, withHit: boolean): InfoRo
   const out: InfoRow[] = []
   const cls = names.content('weapon_class', w.class)
   if (cls) out.push(row('class', '類型', cls))
-  for (const l of weaponLines(w)) if (withHit || l.label !== '命中') out.push(row(`w.${l.label}`, l.label, l.value))
+  // 目錄與商店的命中只含零件給的，不含持有人的屬性與技能（背包裡的是含的）：標明（0hd）
+  for (const l of weaponLines(w)) if (withHit || l.label !== '命中') out.push(row(`w.${l.label}`, withHit && l.label === '命中' ? '命中（零件給的）' : l.label, l.value))
   if (w.far) out.push(row('w.far', '遠處', `距離 ${w.far.beyond} 以上 ${w.far.dice}d6`))
   return out
+}
+
+/**
+ * 設計圖的成品特性給的效果（引擎的 traitEffects：內建錄影 → 錄影等級 +N）接在「一直生效」的後面（0g2）：
+ * 錄影寫在零件與設計圖的特性上（0ej），設計圖自己的 effects 是空的，建角與商店的說明才看不出會錄影。
+ * 沒有特性效果時原樣交回（不複製）。
+ */
+export function withTraitEffects(info: ItemInfo, traits: ReadonlyArray<{ stat: string; amount: number }>, names: EffectNames): ItemInfo {
+  if (traits.length === 0) return info
+  const lines = traits.map((t) => effectText({ stat: t.stat, amount: t.amount } as PassiveEffect, names))
+  return { ...info, effects: [...info.effects, ...lines.filter((l) => !info.effects.includes(l))], plain: false }
+}
+
+/**
+ * 設計圖原廠組合的零件數值鍵換成的效果（0em；引擎的 partStatEffects）接在「一直生效」的後面：
+ * 義臂、義眼、外皮的數值寫在零件上（check_body、check_perception、skill_*、tolerance……），設計圖自己的 effects 是空的，建角與商店的說明才讀不到。
+ * 沒有效果時原樣交回（同一個物件）；已經有一樣的一行不重複。
+ */
+export function withPartStatEffects(info: ItemInfo, effects: readonly PassiveEffect[], names: EffectNames): ItemInfo {
+  if (effects.length === 0) return info
+  const lines = effects.map((e) => effectText(e, names))
+  const fresh = lines.filter((l, i) => !info.effects.includes(l) && lines.indexOf(l) === i)
+  return { ...info, effects: [...info.effects, ...fresh], plain: false }
 }
 
 /** 一件東西整理成畫面要的資料；內容查不到是 null */
 export function itemInfoOf(src: InfoSource, names: InfoNames): ItemInfo | null {
   if (src.blueprint) return blueprintInfo(src, src.blueprint, names)
-  if (src.item) return itemInfo(src.item, names)
+  if (src.item) return itemInfo(src.item, names, src.usesLeft)
   if (src.part) return partInfo(src.part, names)
   if (src.other) return otherInfo(src.other, names)
   return null
@@ -159,8 +188,14 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   if (bp.brand) rows.push(row('brand', '牌子', names.brand(bp.brand)))
   rows.push(row('legal', '合法性', legalName(bp.legal)))
   if (isNum(bp.size)) rows.push(row('size', '大小', String(bp.size)))
-  if (isNum(bp.weight) && bp.weight > 0) rows.push(row('weight', '重量', String(bp.weight)))
-  if (isNum(bp.price)) rows.push(row('price', '價錢', fmt(bp.price)))
+  // 武器與護甲的設計圖數字是「設計圖本身」的底重與底價，裝上零件的成品（背包裡看到的）會不一樣；標明，不讓人以為是同一個數字（0hd）
+  // 引擎給了原廠成品的重量與參考價（stockFacts.product；0i3 A）就直接寫成品的，和買回去背包裡看到的一樣，不再標「設計圖底」
+  const prod = src.facts?.product
+  const baseNote = (bp.kind === 'weapon' || bp.kind === 'armor') && !prod ? '（設計圖底）' : ''
+  const weight = prod ? prod.weight : bp.weight
+  if (isNum(weight) && weight > 0) rows.push(row('weight', `重量${baseNote}`, String(weight)))
+  if (prod && prod.price > 0) rows.push(row('price', `參考價${baseNote}`, fmt(prod.price)))
+  else if (isNum(bp.price)) rows.push(row('price', `價錢${baseNote}`, fmt(bp.price)))
   if (bp.kind === 'weapon') {
     if (bp.carry) rows.push(row('carry', '帶在', slotName(bp.carry)))
     if (src.facts?.weapon) rows.push(...weaponRows(src.facts.weapon, names, true))
@@ -176,7 +211,8 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   if (bp.kind === 'cyberware') {
     if (bp.slot) rows.push(row('part', '部位', slotName(bp.slot)))
     if (bp.invasiveness) rows.push(row('invasiveness', '侵入度', INVASIVENESS_NAME[bp.invasiveness] ?? bp.invasiveness))
-    if (isNum(bp.sink_cost)) rows.push(row('sink', '沉溺成本', String(bp.sink_cost)))
+    // 設計圖的基礎值；實際裝上的成本還要加零件、怪癖給的（身體分頁與建角寫的是算好的那個），所以標明是設計圖的（0hj：橋標題 5、詳細 6）
+    if (isNum(bp.sink_cost)) rows.push(row('sink', '設計圖的沉溺成本', String(bp.sink_cost)))
     rows.push(row('needs_bridge', '需要橋', bp.needs_bridge === false ? '不需要' : '需要'))
     if (bp.lock) rows.push(row('lock', '授權鎖', LOCK_NAME[bp.lock] ?? bp.lock))
     if (isNum(bp.upkeep_weekly) && bp.upkeep_weekly > 0) rows.push(row('upkeep', '每週維護', fmt(bp.upkeep_weekly)))
@@ -199,14 +235,18 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   }
 }
 
-function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
+function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; total: number }): ItemInfo {
   const rows: InfoRow[] = []
+  if (usesLeft) rows.push(row('uses_left', '剩下的次數', `${usesLeft.left}／${usesLeft.total} 次`))
   rows.push(row('legal', '合法性', legalName(it.legal)))
   rows.push(row('size', '大小', String(it.size)))
   if (isNum(it.weight) && it.weight > 0) rows.push(row('weight', '重量', String(it.weight)))
   if (isNum(it.price)) rows.push(row('price', '價錢', fmt(it.price)))
   if (it.covers?.length) rows.push(row('covers', '佔格', it.covers.map(slotName).join('、')))
   if (isNum(it.exposure)) rows.push(row('exposure', '曝露度', String(it.exposure)))
+  // 衣服的風格值是真的會算進外觀的效果：列出來，說明寫了風格 +N 就不會又說沒有額外的效果（0hj）
+  const styleVal = (it as { style?: { value?: unknown } }).style?.value
+  if (isNum(styleVal) && styleVal !== 0) rows.push(row('style', '風格', signed(styleVal)))
   if (it.long) rows.push(row('long', '長外套', '是'))
   if (isNum((it as { conceal?: number }).conceal) && (it as { conceal?: number }).conceal! > 0) rows.push(row('conceal', '藏匿量', `+${(it as { conceal?: number }).conceal}`))
   if (it.use) rows.push(row('consumable', '用法', it.consumable === false ? '可重複使用' : '用掉就沒了'))
@@ -219,10 +259,10 @@ function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
     if (what) uses.push(`效果：${what}`)
   }
   if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
-  const tags = [...(it.tags ?? [])]
+  const tags = (it.tags ?? []).map((t) => ITEM_TAG_NAME[t] ?? t)
   return {
     kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
-    plain: effects.length === 0 && uses.length === 0,
+    plain: effects.length === 0 && uses.length === 0 && !(isNum(styleVal) && styleVal !== 0),
   }
 }
 

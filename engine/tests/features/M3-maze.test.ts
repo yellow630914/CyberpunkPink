@@ -6,8 +6,8 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, ContentPack, Feature, Origin } from '../../src'
-import { ActionBlocked, Sheet, clone, endActivity, gridHere, gridView, meterOf, pointKey } from '../../src'
-import { deckFeature } from '../../src/features/deck'
+import { ActionBlocked, Sheet, clone, effectCtx, endActivity, gridHere, gridView, meterOf, pointKey } from '../../src'
+import { deckFeature, deckOf } from '../../src/features/deck'
 import { defeatFeature } from '../../src/features/defeat'
 import { diveFeature, exit as diveExit, readDive } from '../../src/features/dive'
 import { enemiesFeature } from '../../src/features/enemies'
@@ -17,7 +17,7 @@ import { layerSpec } from '../../src/features/netrun'
 import {
   DEFAULT_REGION, DEFAULT_RULES, brackets, enter, enterBlocks, mazeFeature, mazeRegion, mazeRules, mazeView, open, openBlock, rate, readMaze, ruleProblems, solve, solveBlock, tableProblems, useMaze,
 } from '../../src/features/maze'
-import { closeRun } from '../../src/features/maze/ops'
+import { closeRun, lendTo } from '../../src/features/maze/ops'
 import { chipKey, downKey, roundKey } from '../../src/features/maze/model'
 import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, observed, playOut } from '../../src/testkit'
 import { snapshotText, validateState } from '../../src/shell/save'
@@ -264,8 +264,8 @@ describe('報名：組別、押金、能用的構裝', () => {
     const g = setup({ ownDeck: true, slots: ['cs_g3'] })
     const why = enterBlocks(g.k, g.state, 'open')
     expect(why).toHaveLength(2)
-    expect(why[0]).toMatch(/測試主角.*「構裝cs_g3」（III 級）/)
-    expect(why[1]).toMatch(/同伴1|測試主角/)
+    expect(why[0]).toMatch(/你.*「構裝cs_g3」（III 級）/)
+    expect(why[1]).toMatch(/同伴1|你/)
     expect(() => enter(g.k, g.state, 'open')).toThrow(/III 級/)
     expect(cash(g)).toBe(2000)
     expect(brackets(g.k, g.state).find((r) => r.id === 'open')!.block).toMatch(/III 級/)
@@ -279,7 +279,7 @@ describe('報名：組別、押金、能用的構裝', () => {
 
   it('新手組一律用館方的比賽版：自己的構裝（不是比賽版）被擋；比賽版可以', () => {
     const g = setup({ slots: ['cs_g1'] })
-    expect(enterBlocks(g.k, g.state, 'rookie').join('')).toMatch(/新手組只能用館方發的比賽版構裝.*「構裝cs_g1」/)
+    expect(enterBlocks(g.k, g.state, 'rookie').join('')).toMatch(/新手組只能用比賽版構裝.*「構裝cs_g1」/)
     expect(enterBlocks(setup({ slots: ['cs_kit'] }).k, setup({ slots: ['cs_kit'] }).state, 'rookie')).toEqual([])
   })
 
@@ -1024,6 +1024,68 @@ describe('結算：打輸只是斷線', () => {
 
 /** 照 features/index.ts 的順序：潛入在迷宮館前面（迷宮館的結果報告接在潛入自動登出的後面，登出才不會被問兩次）。 */
 const WITH_DIVE: Feature[] = [enemiesFeature, defeatFeature, deckFeature, netrunFeature, TEST_NET_COMBAT, COMBAT, diveFeature, mazeFeature]
+
+// 0ct 併入的 0i1 ①（CYBERSPACE 8.2「館方發的比賽版」）：寫了 lend 的組別報名時借比賽版（效果 deck_kit），結算時收回
+const LEND = { brackets: { rookie: { deck: 'dk_rent', kit: ['cs_kit'], lend: true }, open: { kit: ['cs_kit'], lend: true } } }
+const kitOf = (g: G, id: string): unknown => (g.state.actors[id]!.ext.deck as Rec).kit
+
+describe('館方借比賽版（maze_rule 的 lend；0ct）', () => {
+  it('新手組：每個人都借；自己裝的不是比賽版也報得了；槽裡算借的那一套（自己的列在 inactive）', () => {
+    const g = setup({ rule: LEND, slots: ['cs_g1'] })
+    expect(enterBlocks(g.k, g.state, 'rookie')).toEqual([])
+    const reports = g.commit(enter(g.k, g.state, 'rookie', { seed: 11 }))
+    expect(mz(g).lent).toEqual(['pc', 'c1'])
+    for (const id of ['pc', 'c1']) {
+      expect(kitOf(g, id)).toEqual(['cs_kit'])
+      expect((g.state.actors[id]!.ext.deck as Rec).slots).toEqual(['cs_g1'])   // 自己的清單不動
+      const info = deckOf(g.k, g.state, id)
+      expect(info.kit).toBe(true)
+      expect(info.equipped.map((p) => p.id)).toEqual(['cs_kit'])
+      expect(info.inactive).toContain('cs_g1')
+    }
+    expect(reports[0]!.outcome.summary).toMatch(/館方借了比賽版構裝給你、同伴1（構裝「比賽版」），只在館裡能用，打完收回。/)
+  })
+
+  it('公開組：只借給自己裝的不合這一組（III 級）的人；合的人用自己的', () => {
+    const g = setup({ rule: LEND, ownDeck: true, slots: ['cs_g3'] })
+    commit(g, [{ op: 'actor.ext', id: 'c1', key: 'deck', value: { uid: 'D1', slots: ['cs_g2'], scripts: [] } }])
+    expect(lendTo(g.k, g.state, mazeRules(g.k).brackets.open!, ['pc', 'c1'])).toEqual(['pc'])
+    expect(enterBlocks(g.k, g.state, 'open')).toEqual([])
+    g.commit(enter(g.k, g.state, 'open', { seed: 3 }))
+    expect(mz(g).lent).toEqual(['pc'])
+    expect(kitOf(g, 'pc')).toEqual(['cs_kit'])
+    expect(kitOf(g, 'c1')).toBeUndefined()
+  })
+
+  it('結算（登出）收回：kit 拿掉、自己裝的照舊算回來；沒寫 lend 照舊不借', () => {
+    const g = setup({ rule: LEND, slots: ['cs_kit'] })
+    g.commit(enter(g.k, g.state, 'rookie', { seed: 11 }))
+    expect(kitOf(g, 'pc')).toEqual(['cs_kit'])
+    g.commit(netrunLogout(g.k, g.state))
+    expect(readMaze(g.state)).toBeNull()
+    for (const id of ['pc', 'c1']) expect(g.state.actors[id]!.ext.deck).not.toHaveProperty('kit')
+    const plain = rookie({ slots: ['cs_kit'] })
+    expect(mz(plain).lent).toBeUndefined()
+    expect(plain.state.actors.pc!.ext.deck).not.toHaveProperty('kit')
+  })
+
+  it('載入時：寫了 lend 的組別 kit 不能是空的、每一件都要查得到', () => {
+    expect(() => setup({ rule: { brackets: { rookie: { kit: [], lend: true } } } })).toThrow('maze_rule 的 rookie 組：寫了 lend 但 kit 是空的')
+    expect(() => setup({ rule: { brackets: { rookie: { kit: ['cs_nope'], lend: true } } } })).toThrow('maze_rule 的 rookie 組：比賽版構裝 cs_nope 不在內容裡')
+  })
+
+  it('效果 deck_kit：ids 要查得到的構裝；null 收回（沒有借的東西時不做事）；只有內建的來源能給', () => {
+    const g = setup({ slots: ['cs_g1'] })
+    const ctx = effectCtx(g.k, g.state, { source: 'builtin' })
+    expect(g.k.effects.resolve([{ kind: 'deck_kit', ids: ['cs_nope'] } as never], ctx).errors.join('')).toMatch(/ids 要是構裝的 id/)
+    expect(g.k.effects.resolve([{ kind: 'deck_kit', ids: null } as never], ctx)).toMatchObject({ errors: [], changes: [] })
+    const ok = g.k.effects.resolve([{ kind: 'deck_kit', ids: ['cs_kit', 'cs_kit'], who: 'c1' } as never], ctx)
+    expect(ok.errors).toEqual([])
+    commit(g, ok.changes)
+    expect(kitOf(g, 'c1')).toEqual(['cs_kit'])   // 去重
+    expect(g.k.effects.resolve([{ kind: 'deck_kit', ids: ['cs_kit'] } as never], effectCtx(g.k, g.state, { source: 'ai' })).errors.length).toBeGreaterThan(0)
+  })
+})
 
 describe('接口與整合', () => {
   it('netrun 新收的兩個區欄位（puzzle、handled）：格式不對擋下；沒寫不影響一般的子網', () => {

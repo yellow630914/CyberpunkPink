@@ -3,17 +3,43 @@
 //   cyber   每一件都給 { stat: 'sink_floor', amount: sink }（休養中、不生效的也給：成本照算）；
 //           好了而且沒有 off 的再給設計圖的 effects、每個零件的 effects、板材 stats.armor 的合計（一筆 { stat: 'armor' }）。
 //   quirk   身上這些義體帶著的怪癖（併發症、殘響……）的 effects，一樣只在好了、沒有 off 時給。
+//   特性    好了而且沒有 off 的義體，成品的特性（productOf().traits：設計圖的 traits 加零件的 traits）對得上 TRAIT_STATS 的字，
+//           給那個衍生數值＝這件義體的等級；同一個人好幾件都有時只給最高的那一件（一筆，不相加）。內建錄影 recording → rec_grade（0ej；dev/adr/0109）。
+//   數值鍵  好了而且沒有 off 的義體，成品 stats 與 affinity 裡核心那張表認得的鍵（check_body、skill_*、tolerance、load_max……）照核心的 partStatEffects
+//           換成被動效果（0em；dev/adr/0114）；橋那一件的親和是容量（bridge.ts），不換成檢定。檢定與先攻帶 best：好幾件只算最高的一件（核心夾）。
 // 掛點 scene.body（features/scene 宣告）：只在現實（meat）回答，內海用的是化身。回答每一件生效的義體的 scene_parts。
 
-import type { ActorId, GameState, Kernel, PassiveEffect } from '../../core'
-import { BASE_SCENE_PARTS, isRecord, partOf, productOf } from '../../core'
+import type { ActorId, GameState, Kernel, PassiveEffect, ProductInfo } from '../../core'
+import { BASE_SCENE_PARTS, isRecord, partOf, partStatEffects, productOf } from '../../core'
 import type { CyberPiece } from './model'
 import { deckContentOf, pieceBlueprint } from './deck'
 import { recallPassives } from './recall'
-import { cyberLive, cyberRules, isActive, nowOf } from './model'
+import { cyberLive, cyberRules, isActive, isBridge, nowOf } from './model'
 
 const effectsOf = (raw: unknown, label: string): PassiveEffect[] =>
   Array.isArray(raw) ? raw.filter((e): e is PassiveEffect => isRecord(e)).map((e) => ({ label, ...e }) as PassiveEffect) : []
+
+/** 內建錄影的特性（ITEMS 2.13 節「內建錄影」→ traits 的 recording；零件或設計圖上的都算）。 */
+export const RECORDING_TRAIT = 'recording'
+
+/**
+ * 成品的特性 → 衍生數值（0ej；dev/adr/0109）：身上一件好了、沒有 off 的義體，成品的特性有這個字，這個人的那個衍生數值就是**這件義體的等級**
+ * （productOf().grade＝設計圖的等級）；好幾件都有時取最高的一件，不相加。衍生數值是別的功能定義的，這裡只寫名字（和內容的 effects 寫 { stat } 一樣）；
+ * 沒有人定義（例：沒裝 media）時照給，沒有人讀。
+ *   recording（內建錄影）→ rec_grade（錄影等級，features/media 定義；MEDIA 2.2 節：錄影義體的品質上限看義體的等級）
+ */
+export const TRAIT_STATS: Readonly<Record<string, string>> = { [RECORDING_TRAIT]: 'rec_grade' }
+
+/** 一件成品的特性給的衍生數值：TRAIT_STATS 對得上的每個字一筆 { stat, amount: 成品的等級 }（畫面列這一件的效果、被動效果取最高都用它）。 */
+export function traitEffects(info: Pick<ProductInfo, 'traits' | 'grade'>, label?: string): Array<{ stat: string; amount: number; label?: string }> {
+  const out: Array<{ stat: string; amount: number; label?: string }> = []
+  const grade = Math.max(0, Math.floor(info.grade))
+  if (grade <= 0) return out
+  for (const [trait, stat] of Object.entries(TRAIT_STATS)) {
+    if (info.traits.includes(trait) && !out.some((e) => e.stat === stat)) out.push({ stat, amount: grade, ...(label !== undefined ? { label } : {}) })
+  }
+  return out
+}
 
 /** 身上這個人現在給的（來源 cyber）：沉溺的下限與生效的義體的效果。 */
 export function cyberPassives(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId): PassiveEffect[] {
@@ -23,6 +49,8 @@ export function cyberPassives(k: Pick<Kernel, 'content'>, state: GameState, acto
   const setBonus = cyberRules(k).set_bonus
   // 橋沒有按時回去重刻（設計圖 bridge.recall）：那一類容量往下扣（M4-followups-2 第 3 項）
   const out: PassiveEffect[] = [...recallPassives(k, state, actor)]
+  // 特性給的衍生數值：每個數值只留等級最高的那一件（迴圈完才放進 out）
+  const best = new Map<string, { stat: string; amount: number; label?: string }>()
   for (const piece of pieces) {
     const bp = pieceBlueprint(k, piece)
     const name = bp?.name ?? (piece.kind_of === 'deck' ? deckContentOf(k, piece.bp)?.name : undefined) ?? piece.bp
@@ -34,9 +62,16 @@ export function cyberPassives(k: Pick<Kernel, 'content'>, state: GameState, acto
     for (const { part } of info.parts) out.push(...effectsOf(part.effects, part.name))
     const armor = info.stats.armor
     if (typeof armor === 'number' && Number.isFinite(armor) && armor !== 0) out.push({ stat: 'armor', amount: armor, label: name })
+    // 零件的數值鍵（0em）：核心的對照表；橋的親和是容量，不換
+    out.push(...partStatEffects(info, { label: name, affinity: !isBridge(piece) }))
+    for (const e of traitEffects(info, name)) {
+      const had = best.get(e.stat)
+      if (!had || e.amount > had.amount) best.set(e.stat, e)
+    }
     // 原廠全套（設計圖與所有零件同一個牌子，而且真的裝著零件）的套裝加成（CRAFTING 第 6 節）：混搭沒有
     if (info.brands.length === 1 && info.parts.length > 0) out.push(...effectsOf(setBonus[info.brands[0]!], `${name}（全套）`))
   }
+  out.push(...best.values())
   return out
 }
 

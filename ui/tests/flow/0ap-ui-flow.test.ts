@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { DRAFT_KEY, DRAFT_VERSION, clearDraft, parseSnapshot, readDraft, writeDraft, type CreationSnapshot } from '../../src/lib/creationDraft'
-import { devPagesOn, menuPages } from '../../src/lib/entry'
+import { existsSync, readFileSync } from 'node:fs'
 import { FULL_PAGES } from '../../src/lib/fullPages'
 import { quickRestOf, runQuickRest } from '../../src/lib/lifeView'
 import { KNOBS } from '../../src/lib/creationKnobs'
@@ -208,12 +208,14 @@ describe('U8 開局的現金：每個地方同一套，進遊戲的數字和最�
     expect(m.base + m.cyber + m.gear).toBe(m.total)
     expect(m.cyber + m.gear).toBeGreaterThan(0)
     expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal', demo: { on: false } })).toEqual([])
-    expect(useGame().money.cash).toBe(m.total)
+    expect(m.cash + m.cred).toBe(m.total)
+    expect(useGame().money.cash).toBe(m.cash)
+    expect(useGame().money.acc).toBe(m.cred)
   })
   it('「開局的現金」元件列出四個數字；基本現金那個旋鈕不再叫「起始的錢」', async () => {
-    const app = createSSRApp({ render: () => h(StartMoney, { money: { base: 1500, cyber: 4000, gear: 1000, total: 6500 } }) })
+    const app = createSSRApp({ render: () => h(StartMoney, { money: { base: 1500, cyber: 4000, gear: 1000, total: 6500, cash: 3250, cred: 3250 } }) })
     const html = await renderToString(app)
-    for (const t of ['基本現金', '義體點數換的', '裝備點數換的', '進遊戲的現金', '1,500', '4,000', '1,000', '6,500']) expect(html, t).toContain(t)
+    for (const t of ['基本現金', '義體點數換的', '裝備點數換的', '進遊戲的錢', '放進現金晶片', '放進帳戶', '1,500', '4,000', '1,000', '6,500', '3,250']) expect(html, t).toContain(t)
     expect(KNOBS.startMoney.name).toBe('基本現金')
   })
 })
@@ -234,26 +236,51 @@ describe('U1 標題的 ENTER 提示', () => {
   })
 })
 
-describe('U20 右上選單：正式遊玩不列開發跳頁', () => {
-  it('正式模式：只有玩家用的整頁；開發模式才多出戰鬥、內海、輿論戰、成人場景等', () => {
-    const player = menuPages(FULL_PAGES, { inGame: true, dev: false }).map(p => p.path)
-    expect(player).toEqual(['/title', '/', '/newgame', '/editor', '/workshop'])
-    for (const bad of ['/combat', '/netcombat', '/opinion', '/scene', '/subnet', '/site', '/outside', '/commission']) expect(player).not.toContain(bad)
-    const dev = menuPages(FULL_PAGES, { inGame: true, dev: true }).map(p => p.path)
-    for (const p of ['/combat', '/netcombat', '/opinion', '/scene']) expect(dev).toContain(p)
-    expect(dev.length).toBe(FULL_PAGES.length)
+describe('U20／0hq 右上選單只留玩家用的（3093：選單不列開發頁）', () => {
+  // 0hq：原本 U20 靠 devPagesOn 在開發模式列出戰鬥、內海等跳頁；使用者裁決（DECISIONS 0fc）後任何模式都不列，menuPages／devPagesOn 已拿掉
+  const bar = readFileSync(new URL('../../src/components/StatusBar.vue', import.meta.url), 'utf8')
+  const menu = bar.slice(bar.indexOf('class="menu panel"'), bar.indexOf('</header>'))
+  it('選單沒有全頁清單：不讀 FULL_PAGES，也不列任何路由', () => {
+    expect(bar).not.toContain('FULL_PAGES')
+    expect(bar).not.toContain('menuPages')
+    expect(menu).not.toContain('全頁')
+    for (const bad of ['現實戰鬥', '內海戰鬥', '成人場景', '牆外', '世界編輯器', 'AI 工坊']) expect(menu).not.toContain(bad)
   })
-  it('建角時（還沒有局）：只列不需要局的頁面，開發模式也一樣', () => {
-    expect(menuPages(FULL_PAGES, { inGame: false, dev: false }).map(p => p.path)).toEqual(['/title', '/newgame', '/editor', '/workshop'])
-    expect(menuPages(FULL_PAGES, { inGame: false, dev: true }).map(p => p.path)).toEqual(['/title', '/newgame', '/editor', '/workshop'])
+  it('選單只有：回退、設定、讀檔與存檔、每週帳單、備忘錄、回標題（待處理有鈴鐺）', () => {
+    expect(menu).toContain('data-undo')
+    expect(menu).toContain('data-menu-title')
+    expect(menu).toContain('v-for="d in dialogs"')
+    const ids = [...bar.matchAll(/\{ id: '(\w+)', name: '([^']+)' \}/g)].map(m => m[1])
+    expect(ids).toEqual(['settings', 'saves', 'bills', 'memo'])
   })
-  it('開發旗標：測試環境是開發模式；VITE_DEV_PAGES=on 也算', () => {
-    expect(devPagesOn()).toBe(true)
-    vi.stubEnv('DEV', false)
-    expect(devPagesOn()).toBe(false)
-    vi.stubEnv('VITE_DEV_PAGES', 'on')
-    expect(devPagesOn()).toBe(true)
-    vi.unstubAllEnvs()
+  // 不變式 3181
+  it('0cy：沒有開發跳轉頁：全頁清單沒有 dev 標記、路由沒有 /demo/*、public 沒有 legacy 頁、沒有 ?dialog= 深連結', () => {
+    const paths = FULL_PAGES.map(p => p.path)
+    for (const p of ['/combat', '/netcombat', '/opinion', '/scene', '/subnet', '/site', '/outside', '/commission']) {
+      expect(paths).toContain(p)
+      expect(Object.keys(FULL_PAGES.find(x => x.path === p)!)).not.toContain('dev')
+    }
+    const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8')
+    expect(read('../../src/router.ts')).not.toContain('/demo/')
+    expect(read('../../src/App.vue')).not.toContain('route.query.dialog')
+    expect(existsSync(new URL('../../public/legacy', import.meta.url))).toBe(false)
+    expect(existsSync(new URL('../../.env.preview', import.meta.url))).toBe(false)
+    expect(read('../../package.json')).not.toContain('build:preview')
+  })
+  // 不變式 3182
+  it('0cy：開新局的世界頁只有正式基本世界一列，沒有示意世界的選項', () => {
+    const src = readFileSync(new URL('../../src/screens/NewGameScreen.vue', import.meta.url), 'utf8')
+    expect(src).toContain('data-world="formal"')
+    expect(src).not.toContain('data-world="demo"')
+    expect(src).not.toContain("pickWorld('demo')")
+  })
+  it('世界編輯器與 AI 工坊在標題畫面', async () => {
+    const pinia = createPinia(); setActivePinia(pinia)
+    const app = createSSRApp({ render: () => h(TitleScreen) })
+    app.use(pinia); app.use(router())
+    const out = await renderToString(app)
+    expect(out).toContain('世界編輯器')
+    expect(out).toContain('data-workshop')
   })
 })
 

@@ -94,15 +94,26 @@ function amountText(e: { amount?: number; per?: { track: string; every: number; 
   return e.per ? `每 ${e.per.every} 點${TRACK_NAME[e.per.track] ?? e.per.track} ${signed(e.per.amount)}` : signed(e.amount ?? 0)
 }
 
+/** 檢定標籤的中文（引擎的標籤原字不給玩家看；0i7：沒有對照又長得像代號的不寫） */
+const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑', resist_control: '抵抗控制', resist_lace: '抵抗粉蕾絲', resist_contract: '抗拒契約', watched: '有人在看', carry: '借槽', mech: '開機甲', first_aid: '急救', crack: '解鎖類', inspect: '鑑定' }
+const checkTagName = (t: string): string => CHECK_TAG_NAME[t] ?? (/^[a-z][a-z0-9_:]*$/.test(t) ? '' : t)
+/** 感知類檢定在引擎裡是兩個技能加一個標籤（PERCEPTION_CHECK）；畫面合成一個「感知類」 */
+const PERCEPTION_SKILLS = ['investigate', 'streetwise']
+
 export function effectText(e: PassiveEffect, names: EffectNames): string {
   let text: string
   if ('attr' in e) text = `${names.attr(e.attr)} ${amountText(e)}`
   else if ('stat' in e) text = `${statName(e.stat)} ${amountText(e)}`
   else if ('check' in e) {
-    const what = [...(e.check.skills ?? []).map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...(e.check.tags ?? [])]
+    const tags = e.check.tags ?? []
+    const perception = tags.includes('perception')
+    const skills = (e.check.skills ?? []).filter((s) => !(perception && PERCEPTION_SKILLS.includes(s)))
+    const what = [...skills.map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...tags.map(checkTagName).filter((t) => t !== '')]
     text = `${what.join('、') || '檢定'}檢定 ${amountText(e)}`
   } else if ('mod' in e) text = `${modName(e.mod)} ${amountText(e)}${e.layer ? `（${e.layer === 'meat' ? '現實' : '內海'}）` : ''}`
   else text = `標籤：${e.unit_tag}`
+  // 一類一件（0em：best）：正值同類只算最高的一件；代價（負值）每一筆都算，不註
+  if ('best' in e && e.best !== undefined && 'amount' in e && typeof e.amount === 'number' && e.amount > 0) text += '（同類只算最高的一件）'
   return e.if && e.if.length > 0 ? `${text}（有條件）` : text
 }
 
@@ -123,7 +134,17 @@ export function groupPassives(list: readonly PassiveEntry[], sourceName: (s: str
     g.set(e.label, rows)
     groups.set(e.source, g)
   }
-  return [...groups].map(([source, g]) => ({ source, name: sourceName(source), rows: [...g].map(([label, lines]) => ({ label, lines })) }))
+  return [...groups].map(([source, g]) => ({ source, name: sourceName(source), rows: [...g].map(([label, lines]) => ({ label, lines: collapseSame(lines) })) }))
+}
+
+/**
+ * 同一個名字的兩件（兩條 M2 義腿）效果寫在同一行時，一模一樣的句子只寫一次（0i8；以前「護甲 +1；耐受 +15…」連寫兩遍，看不出是兩件各算還是只算一件）：
+ * 寫了「同類只算最高的一件」的本來就只算一件，留一句；其餘每件都算，後面標「×件數」。
+ */
+export function collapseSame(lines: readonly string[]): string[] {
+  const count = new Map<string, number>()
+  for (const l of lines) count.set(l, (count.get(l) ?? 0) + 1)
+  return [...count].map(([text, n]) => (n > 1 && !text.includes('同類只算最高') ? `${text}（${n} 件，每件都算）` : text))
 }
 
 /** 一件義體自己的效果（設計圖、零件、板材護甲的合計）寫成幾行。 */

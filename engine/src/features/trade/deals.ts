@@ -63,6 +63,7 @@ export function registerDeals(k: Kernel): void {
       '同一樣只能一筆。',
       '照 <shop> 的店主與行情決定給多少折扣。',
       '一句話寫為什麼今天有、為什麼這個價。',
+      '標題與一句話不要寫折扣的數字（幾折、減幾成、百分比）：折扣欄的數字由畫面顯示，兩邊寫得不一樣玩家會看不懂。',
     ],
     fields: (state, ctx): FormFields => {
       const shop = shopOf(k, ctx)

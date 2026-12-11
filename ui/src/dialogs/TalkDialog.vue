@@ -11,8 +11,10 @@ import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
+import { bagEntries, withOtherKinds } from '../lib/gearView'
+import { giftEntries } from '../lib/wearers'
 import ItemInfo from '../components/ItemInfo.vue'
-import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
+import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
 /**
@@ -25,6 +27,8 @@ const e = useEngine()
 const ui = useUi()
 
 const npc = computed(() => e.people.npc(props.npcId))
+/** 他／她／對方：照這個人的性別（heOf） */
+const he = computed(() => heOf(npc.value))
 const rel = computed(() => e.people.rel(props.npcId))
 const affinity = computed(() => e.people.affinity(props.npcId))
 const stage = computed(() => e.people.stage(props.npcId))
@@ -40,10 +44,13 @@ const looks = computed(() => descRows(e.people.view(props.npcId)).filter((r) => 
 const mark = computed(() => markTag(e.people.npc(props.npcId)))
 const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches))
 const news = computed(() => newsRows(e.people.news(props.npcId)))
-const stack = computed(() => e.gear.inventory())
+// 送禮清單的名字照背包的寫法（0gm：成品武器、SKIN 的代號露在清單上）：背包放得下、背包頁會列的才列，名字用背包的名字
+const giftLook = withOtherKinds(e.gear.look, e.contentName)
+// 身上穿著、手上帶著的（主角與夥伴）不列；同一個物品只列一行（0i8）
+const stack = computed(() => giftEntries(bagEntries(giftLook, e.gear.inventory()), [e.gear.dress(), ...e.people.roster().members.map((m) => e.gear.dress(m.id))]))
 const stages = stageList()
 
-const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big'>('talk')
+const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big' | 'ask'>('talk')
 /** 生成的人的細節與 AI 寫的近況（actor.ext 的 flavor、npc_news；沒有就不顯示） */
 const flavor = computed(() => e.people.flavor(props.npcId))
 const newsText = computed(() => e.people.newsText(props.npcId))
@@ -57,6 +64,24 @@ const bigGoal = ref('')
 const bigAsking = ref(false)
 const big = ref<{ attitude: string; options: BigOption[]; source: 'ai' | 'fallback' } | null>(null)
 const OUTCOME_NAME: Record<string, string> = Object.fromEntries([...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => [o.id, o.name]))
+/**
+ * 小忙、中等的忙（0i7，原 0fn C2）：按「做」之前先讓玩家寫要請對方做什麼（寫一句，不寫也行）；字原樣當這一步的行動文字交給引擎（不篩選），
+ * 不寫就用引擎預設的那一句。擲骰、結果都和直接按「做」一樣，是引擎的。
+ */
+const askRow = ref<InteractRow | null>(null)
+const askNote = ref('')
+const ASK_PLAIN = new Set(['npc_ask_small', 'npc_ask_mid'])
+function openAsk(r: InteractRow) { askRow.value = r; askNote.value = ''; pane.value = 'ask' }
+async function sendAsk() {
+  const r = askRow.value
+  if (!r) return
+  const t = askNote.value.trim()
+  const out = await e.people.interact(r.kind as never, props.npcId, t ? { text: `${r.name}：${t}` } : {})
+  const why = failText(out, '現在做不了。')
+  if (why) { ui.toast(why, 'warn'); return }
+  pane.value = 'talk'
+  askRow.value = null
+}
 async function openBig() {
   pane.value = 'big'
   big.value = null
@@ -107,6 +132,7 @@ function pick(r: InteractRow) {
   if (r.needs === 'category') { pane.value = 'read'; return }
   if (r.handoff) { pane.value = 'consult'; return }
   if (r.kind === 'npc_ask_big') { void openBig(); return }
+  if (ASK_PLAIN.has(r.kind)) { openAsk(r); return }
   void send(r.kind)
 }
 async function talkAbout(quest: string) {
@@ -136,7 +162,7 @@ async function freeSay() {
 }
 async function meet() {
   const r = await e.people.meet(props.npcId)
-  const why = failText(r, '現在認識不了他。')
+  const why = failText(r, `現在認識不了${he.value}。`)
   if (why) ui.toast(why, 'warn')
 }
 const alsoTutor = computed(() => rows.value.some((r) => r.handoff && r.alsoTutor))
@@ -160,20 +186,20 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div v-if="isHeld" class="mt"><button type="button" class="btn sm pri" data-open-contract @click="ui.open('contract', { npcId, side: 'held' })">契約（你是持約人）</button></div>
         <div class="rel" data-relation>和你的關係：<span>{{ rel?.relation ?? '' }}</span> <Hint>這一句由 AI 提議，沒有時留空；到「關係」可以自己寫。</Hint></div>
         <div v-if="known" class="calls" data-calls>
-          <label class="cl"><span>你怎麼叫他</span><input v-model="callThem" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-them></label>
-          <label class="cl"><span>他怎麼叫你</span><input v-model="callMe" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-me></label>
+          <label class="cl"><span>你怎麼叫對方</span><input v-model="callThem" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-them></label>
+          <label class="cl"><span>對方怎麼叫你</span><input v-model="callMe" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-me></label>
           <ReasonButton sm :reason="callBlock ?? (callSame ? '稱呼沒有改。' : null)" data-call-save @go="saveCalls">存稱呼</ReasonButton>
         </div>
         <div v-if="known" class="mtr">
-          <div class="top"><span>親密度<Hint title="親密度">−100～100，0 是中線。階段：{{ stages.map((s) => `${s.name}（${s.min}）`).join('、') }}。</Hint></span><b data-affinity>{{ affinity }}<small data-stage>{{ stage.name }}</small></b></div>
+          <div class="top"><span>親密度<Hint title="親密度">−100～100，0 是中線。階段：{{ stages.map((s) => `${s.name}＝${stageFull(s)}（${s.min} 起）`).join('、') }}。</Hint></span><b data-affinity>{{ affinity }}<small data-stage :title="`${stageFull(stage)}（${stage.min} 起）`">{{ stage.name }}（{{ stageFull(stage) }}）</small></b></div>
           <div class="cbar"><b :class="bar.side" :style="bar.side === 'pos' ? { left: '50%', width: bar.pct + '%' } : { right: '50%', width: bar.pct + '%' }" /></div>
         </div>
-        <div v-else class="empty-note mt" data-stranger>還不認識他。<button type="button" class="btn sm" @click="meet">認識他</button></div>
+        <div v-else class="empty-note mt" data-stranger>還不認識{{ he }}。<button type="button" class="btn sm" @click="meet">認識{{ he }}</button></div>
         <div v-if="loyalty !== null" class="mtr" data-loyalty>
           <TrackBar label="忠誠" :value="loyalty" :max="100" color="var(--ram)" :height="8" />
         </div>
         <div v-if="flavor" class="flv" data-flavor>
-          <p class="h mt">他的模樣</p>
+          <p class="h mt">{{ he }}的模樣</p>
           <div v-for="f in flavor" :key="f.key" class="kn" :data-flavor-key="f.key"><span>{{ f.label }}</span><b>{{ f.text }}</b></div>
         </div>
         <p class="h mt">已知的事</p>
@@ -182,20 +208,20 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 
       <section class="panel cut talkp">
         <div class="hd"><b>和{{ npc.name }}說話</b></div>
-        <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和他互動過。</div></div>
+        <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和對方互動過。</div></div>
         <div class="dock">
           <div v-if="pane === 'talk'" class="menu" data-menu>
             <div v-for="r in rows" :key="r.topic ?? r.kind" class="irow" :data-kind="r.kind" :data-topic="r.topic ?? undefined">
               <span class="in"><b>{{ r.name }}</b><small v-if="r.topic && !r.reason" data-topic-title>{{ e.quest.titleOf(r.topic) }}</small><small v-if="r.reason" class="why" data-reason>{{ r.reason }}</small><small v-else-if="r.note" data-again>{{ r.note }}</small></span>
               <span v-if="r.dcText" class="dc mono" :title="r.dcTitle" data-dc>{{ r.dcText }}</span>
               <span v-if="r.chanceText" class="ch mono" data-chance>{{ r.chanceText }}</span>
-              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : r.kind === 'npc_ask_big' ? '談做法' : '做' }}</ReasonButton>
+              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : r.kind === 'npc_ask_big' ? '談做法' : ASK_PLAIN.has(r.kind) ? '請' : '做' }}</ReasonButton>
             </div>
             <div v-for="n in UNOPENED_ACTIONS" :key="n" class="irow off"><span class="in"><b>{{ n }}</b><small class="why">{{ UNOPENED }}</small></span><ReasonButton sm :reason="UNOPENED">做</ReasonButton></div>
           </div>
           <div v-else-if="pane === 'gift'" class="gifts" data-gifts>
             <div v-for="s in stack" :key="s.id" class="gift" role="button" tabindex="0" :aria-pressed="gift === s.id" :class="{ on: gift === s.id }" :data-item="s.id" @click="gift = s.id" @keydown.enter="gift = s.id">
-              <b>{{ e.people.look.item(s.id) }}</b><span class="mono">×{{ s.qty }}</span>
+              <b>{{ s.name }}</b><span class="mono">×{{ s.qty }}</span>
             </div>
             <div v-if="!stack.length" class="empty-note">背包裡沒有東西可以送。</div>
             <ItemInfo v-if="gift" :id="gift" data-gift-info />
@@ -206,8 +232,16 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <ReasonButton sm pri :reason="giftRow?.reason ?? (gift ? null : '先選一件禮物。')" data-do="gift-send" @go="sendGift">送出</ReasonButton>
             </div>
           </div>
+          <div v-else-if="pane === 'ask'" class="gifts" data-ask>
+            <label class="note"><span>想請{{ he }}幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="askNote" rows="2" maxlength="200" data-ask-note /></label>
+            <div class="go">
+              <span v-if="askRow" class="k"><template v-if="askRow.dcText">{{ askRow.dcText }}・</template>{{ askRow.chanceText }}</span>
+              <button type="button" class="btn sm" @click="pane = 'talk'">返回</button>
+              <ReasonButton sm pri :reason="askRow?.reason ?? null" data-do="ask-send" @go="sendAsk">{{ askRow?.name ?? '請' }}</ReasonButton>
+            </div>
+          </div>
           <div v-else-if="pane === 'big'" class="gifts" data-big>
-            <label class="note"><span>想請他幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="bigGoal" rows="2" maxlength="200" data-big-goal /></label>
+            <label class="note"><span>想請{{ he }}幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="bigGoal" rows="2" maxlength="200" data-big-goal /></label>
             <div class="go left"><button type="button" class="btn sm" :aria-disabled="bigAsking ? 'true' : undefined" data-big-ask @click="askBig">{{ big ? '重新問做法' : '問做法' }}</button></div>
             <p v-if="bigAsking" class="k" data-big-loading>正在想有哪些做法……</p>
             <template v-else-if="big">
@@ -246,7 +280,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div v-for="m in memories" :key="m.id" class="memo"><small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・釘選</template><span class="imp"><i v-for="n in 3" :key="n" :class="{ on: n <= m.weight }" /></span></small>{{ m.text }}</div>
         <div v-if="!memories.length" class="empty-note">還沒有共同記憶。</div>
         <template v-if="newsText">
-          <p class="h mt">他最近</p>
+          <p class="h mt">{{ he }}最近</p>
           <div class="memo" data-news-text>{{ newsText }}</div>
         </template>
         <template v-if="news.length">

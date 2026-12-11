@@ -14,8 +14,9 @@ declare module '../../core' {
     /**
      * 要走進一塊街區之前問：有沒有只限某種條件才進得去的規矩（例：這塊街區只有自己的甲板進得去；0ds）。回答的人回傳不能進的原因（完整的句子）；沒意見回傳 undefined。
      * world 的 arrive（所有「到一塊街區」的路）照問一次；第一個有原因的擋下。沒有人回答就當沒事。
+     * by（0gx）：效果 move 問的時候帶，是這一筆前往的來源（ai、player；內建的事件與內容不帶）。「人在自己家裡時，AI 與玩家要的前往不放行」這一類只限 AI 與玩家的規矩看它。
      */
-    'world.enter_block': [{ state: GameState; block: string }, string | void]
+    'world.enter_block': [{ state: GameState; block: string; by?: 'ai' | 'player' }, string | void]
   }
 }
 
@@ -36,8 +37,8 @@ export function arriveReason(k: Kx, state: GameState, blockId: string, o: { net?
 }
 
 /** 掛點 world.enter_block 的回答裡第一個不能進的原因；沒有是 null。效果 move 的檢查也走這裡（潛入的去處寫 net: true 之後，條件照樣要驗）。 */
-export function enterRuleReason(k: Pick<Kx, 'hooks'>, state: GameState, blockId: string): string | null {
-  const reasons = k.hooks.run('world.enter_block', { state, block: blockId }).map((h) => h.result).filter((r): r is string => typeof r === 'string' && r !== '')
+export function enterRuleReason(k: Pick<Kx, 'hooks'>, state: GameState, blockId: string, by?: 'ai' | 'player'): string | null {
+  const reasons = k.hooks.run('world.enter_block', { state, block: blockId, ...(by ? { by } : {}) }).map((h) => h.result).filter((r): r is string => typeof r === 'string' && r !== '')
   return reasons[0] ?? null
 }
 
@@ -111,17 +112,20 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
 }
 
 /**
- * 走進、走動一塊街區的觸發點（where 是 { district, block }）：內海的公開區（block.net_zone；M7-engine-G BM5）換成
+ * 走進、走動一塊街區的觸發點（where 是 { district, block }；走進橋接區那一下另外帶 from＝上一塊街區的 id：事件靠它分「從哪一邊進來」，例如冠冕門只查從外面進去的人，0ff）：內海的公開區（block.net_zone；M7-engine-G BM5）換成
  * enter_floor { face: 'net', region, district, block }，街頭的 enter_block、enter_bridge、walk 都不發。
  */
-export function blockTrigger(block: BlockEntry, point: string): ReportTrigger {
-  const where = { district: block.district, block: block.id }
-  return typeof block.net_zone === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_zone, ...where } } : { point, where }
+export function blockTrigger(block: BlockEntry, point: string, from?: string): ReportTrigger {
+  const where = { district: block.district, block: block.id, ...(from !== undefined && from !== block.id ? { from } : {}) }
+  // 內海的前台（block.faction；0ct 後續）：多帶 faction（事件的 $faction 換成那一家）。不帶 fixed：前台是街區，不是固定子網，
+  // 環礁四件（where.fixed）仍然只在子網裡抽；前台自己的是 nt_atoll_frontdesk（where { face: net, region: atoll }）
+  const front = typeof block.net_zone === 'string' && typeof block.faction === 'string' ? { faction: block.faction } : {}
+  return typeof block.net_zone === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_zone, ...front, ...where } } : { point, where }
 }
 
 /**
  * 把人帶到一塊街區（報告 world.arrive）：開或沿用地圖實例、站到 at 這個標記（沒寫是第一個入口）、改 location。
- * 帶 enter_block 或（橋接區）enter_bridge 的觸發點，where 是 { district, block }。
+ * 帶 enter_block 或（橋接區）enter_bridge 的觸發點，where 是 { district, block }；橋接區的另外帶 from（動身前站的那一塊街區；同一塊或不在街區上時沒有）。
  * 有活動擋著時（副本、事件視窗……）提交會被活動的白名單擋下，這裡不另外問。
  */
 export function arrive(k: Kx, state: GameState, blockId: string, at?: string): ReportDraft {
@@ -131,6 +135,6 @@ export function arrive(k: Kx, state: GameState, blockId: string, at?: string): R
   return {
     kind: 'action', action: 'world.arrive', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes,
     outcome: { result: 'arrived', summary: `到了${block.name}。` },
-    triggers: [blockTrigger(block, block.kind === 'bridge' ? 'enter_bridge' : 'enter_block')],
+    triggers: [block.kind === 'bridge' ? blockTrigger(block, 'enter_bridge', state.location.block) : blockTrigger(block, 'enter_block')],
   }
 }

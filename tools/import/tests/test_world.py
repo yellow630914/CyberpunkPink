@@ -24,7 +24,8 @@ import world_trade  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
-COUNTS = {'district': 9, 'block': 70, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 21, 'shop': 52, 'fixer': 8, 'npc': 146}  # district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
+# 0if：shop_type 25、shop 57（成人用品店 adult_shop 與旅館坡 F4 那一間）
+COUNTS = {'district': 9, 'block': 86, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 30, 'shop': 78, 'fixer': 8, 'npc': 146}  # shop_type 30、shop 78（0ct 後續：net_shops.py 補網內的店 21 間與 5 種網內店的種類；原 25、57）；block 86、shop 56（0ct：sea_fixed.py 補其他 16 塊網內街區與緋櫻銀行網內分行；原 70、55）；shop_type 24（0gb：convenience_store_cash、pharmacy_cash；原 22）；shop 55（0gh：四十二番街下城段的軍火行與倉庫區的熔爐軍火檯，原 53）；shop_type 22、shop 53（0f9：兌換攤種類 cash_exchange 與夜市碼頭的現金晶片兌換；原 21、52）；district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
 
 
 def _j(name):
@@ -79,7 +80,7 @@ class Geo(unittest.TestCase):
             self.assertEqual(set(d['blocks']), have, did)
 
     def test_block_and_bridge_counts(self):
-        self.assertEqual(sum(1 for b in self.b.values() if b['kind'] == 'block'), 40)   # 0cr：多鯨落（網內的街區）
+        self.assertEqual(sum(1 for b in self.b.values() if b['kind'] == 'block'), 56)   # 0cr：多鯨落（網內的街區）；0ct：再多 16 塊網內街區
         br = [b for b in self.b.values() if b['kind'] == 'bridge']
         self.assertEqual(len(br), 30)
         for b in br:
@@ -201,9 +202,14 @@ class Trade(unittest.TestCase):
         self.assertNotIn('clinic', self.types)
 
     def test_shop_sits_on_a_matching_facility(self):
+        overrides = world_common.load_dict('shop_places').get('type_overrides', {})   # 0f9：洗錢攤改成兌換攤種類
+        net = {x['id'] for x in world_common.load_dict('net_shops')['shops']}   # 0ct 後續：網內的店（net_shops.py）有自己的種類與名字，test_net_shops.py 管
         for s in self.shops:
+            if s['id'] in net:
+                continue
             f = self.blocks[s['block']]['facilities'][s['facility']]
-            self.assertEqual(re.sub(r'_cash$', '', s['type']), f['type'], s['id'])
+            want = overrides.get(f"{s['block']}/{s['facility']}", {}).get('to', f['type'])
+            self.assertEqual(re.sub(r'_cash$', '', s['type']), want, s['id'])
             self.assertEqual(s['name'], f['name'])
             self.assertEqual(s['district'], self.blocks[s['block']]['district'])
             self.assertIn(s['type'], self.types)
@@ -211,12 +217,38 @@ class Trade(unittest.TestCase):
     def test_every_shop_facility_has_a_shop(self):
         places = world_common.load_dict('shop_places')
         want = {(b['id'], fid) for b in self.blocks.values() for fid, f in b.get('facilities', {}).items() if f['type'] in places['facility_to_type']}
-        self.assertEqual({(s['block'], s['facility']) for s in self.shops}, want)
+        net = {x['id'] for x in world_common.load_dict('net_shops')['shops']}
+        self.assertEqual({(s['block'], s['facility']) for s in self.shops if s['id'] not in net}, want)
 
     def test_apparel_cash_in_kabuki42(self):
         t = {s['id']: s['type'] for s in self.shops}
         self.assertEqual(t['s_kabuki42_upper_f6'], 'apparel_shop_cash')
         self.assertEqual(t['s_sakuramachi_theater_f3'], 'apparel_shop')
+
+    def test_district_map_xy(self):
+        """0gf：城市地圖上的七區有 map_x、map_y（world_geo.MAP_XY，照 docs/art/city-map.svg）；地下層、內海不在圖上，沒有。"""
+        d = {e['id']: e for e in pack.read_kind(OUT, 'district')[0]}
+        on = {k for k, e in d.items() if 'map_x' in e and 'map_y' in e}
+        self.assertEqual(on, set(world_geo.MAP_XY))
+        self.assertEqual(len(on), 7)
+        for k, (x, y) in world_geo.MAP_XY.items():
+            self.assertEqual((d[k]['map_x'], d[k]['map_y']), (x, y))
+
+    def test_gun_shops_per_spec(self):
+        """0gd／0gh：槍店的位置照 SITES 16.1／TRADE 2：蜂巢東側的星旗零件店是槍店（原本依名字寫成黑市），收現金（使用者 2026-12-11 裁決）；
+        夜市碼頭的二手武器攤收現金（0f9）；四十二番街下城段的軍火行（F10，不收現金）、倉庫區的熔爐軍火檯（F8，收現金，只開夜晚）是 0gh 補的（使用者 2026-12-11 裁決）。"""
+        t = {s['id']: s['type'] for s in self.shops}
+        self.assertEqual(t['s_hive_east_f7'], 'gun_shop_cash')   # 使用者 2026-12-11 裁決：蜂巢這間收現金
+        self.assertEqual(t['s_oldport_night_market_f6'], 'gun_shop_cash')
+        self.assertEqual(t['s_kabuki42_lower_f10'], 'gun_shop')
+        self.assertEqual(t['s_oldport_warehouse_f8'], 'gun_shop_cash')
+        guns = sorted(s['id'] for s in self.shops if s['type'] in ('gun_shop', 'gun_shop_cash'))
+        self.assertEqual(guns, ['s_hive_east_f7', 's_kabuki42_lower_f10', 's_oldport_night_market_f6', 's_oldport_warehouse_f8'])
+        self.assertEqual(self.blocks['b_hive_east']['facilities']['F7']['type'], 'gun_shop')
+        self.assertEqual(self.blocks['b_kabuki42_lower']['facilities']['F10']['name'], '軍火行')
+        w = self.blocks['b_oldport_warehouse']['facilities']['F8']
+        self.assertEqual((w['name'], w['type']), ('熔爐的軍火檯', 'gun_shop'))
+        self.assertEqual(w['open'], {'time': ['prime', 'late']})   # 熔爐只開夜晚（SITES 16.1／16.6）
 
     def test_night_market_backer(self):
         s = next(x for x in self.shops if x['id'] == 's_oldport_night_market_f1')
@@ -368,7 +400,7 @@ class People(unittest.TestCase):
 
 
 # 0cr：sea_fixed.py 在 build_all 的最後補的筆（切片 C 的中間包在它之前合成，不含這幾筆）
-SEA_FIXED = {'district': 1, 'block': 1}
+SEA_FIXED = {'district': 1, 'block': 17, 'shop': 22, 'shop_type': 5}   # 0cr：網內的區與鯨落；0ct：再多 16 塊網內街區與緋櫻銀行網內分行的 shop；0ct 後續：網內的店 21 間與 5 種網內店的種類（net_shops.py）
 
 
 class Packs(unittest.TestCase):
@@ -395,7 +427,7 @@ class Converters(unittest.TestCase):
     def test_shop_types_from_trade(self):
         doc = world_common.load_doc('TRADE')
         r = world_trade.convert_shop_types(doc)
-        self.assertEqual(len(r['entries']), 21)
+        self.assertEqual(len(r['entries']), 25)   # 0f9：多 cash_exchange；0gb：多 convenience_store_cash、pharmacy_cash
         self.assertEqual(r['src']['gun_shop']['doc'], 'docs/systems/TRADE.md')
         self.assertTrue(any(u['class'] == 'skipped' and u['id'] == '診所' for u in r['unresolved']))
 

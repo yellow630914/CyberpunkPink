@@ -1,0 +1,64 @@
+// L6 功能 commission：選路時的地圖預覽（UI 7.4.2 節；SITES 12.5 節「踩點看過的守衛」；dev/adr/0111 第五節）。純函式、唯讀。
+//
+// 階段對話框選好現實面之後，畫面在選路時就要畫出這一段會用的地圖：每一條路的入口在哪、踩點看過的守衛站哪裡、★ 在哪裡。
+// 守衛的位置照 guards.ts 的分站（和開圖時是同一份）；要畫視線時畫面自己用核心的 sightCells 與 guardSight，不經過探索。
+
+import type { GameState, Kernel } from '../../core'
+import { Sheet, mapDef } from '../../core'
+import { starOf } from './goal'
+import { patrolsAt, planGuards } from './guards'
+import type { Run } from './model'
+import { faceOf, gradeOf } from './model'
+import { listed } from './run'
+
+export interface PreviewEntry {
+  branch: string
+  marker: string
+  at: [number, number]
+  /** 踩點開出來的路 */
+  scouted: boolean
+}
+
+export interface PreviewGuard {
+  post: string
+  at: [number, number]
+  patrol: boolean
+  count: number
+}
+
+export interface PreviewView {
+  map: string
+  sheet: string
+  /** 列得出來的每一條路（沒踩到的 scouted 不列），照 branches 的順序 */
+  entries: PreviewEntry[]
+  /** 踩點看過這一段的守衛才列（setup.scouted.guards 含這一段）：照分站，一個 G 一列；沒踩到是空的 */
+  guards: PreviewGuard[]
+  /** ★（地圖還沒開也照同一個算法算） */
+  goal: { at: [number, number]; marker?: string } | null
+}
+
+/** 選了現實面之後（選路時、玩的時候都有）；還沒選面、這一段選的不是現實面、或這一段沒有地圖是 null。 */
+export function previewOf(k: Kernel, state: GameState, run: Run): PreviewView | null {
+  if (run.step !== 'branch' && run.step !== 'play') return null
+  const face = faceOf(run)
+  if (run.face !== 'meat' || !face || typeof face.map !== 'string') return null
+  const map = mapDef(k, face.map)
+  const def = map.sheets.find((s) => s.id === (face.sheet ?? map.sheets[0]!.id)) ?? map.sheets[0]!
+  const sheet = new Sheet(def)
+  const entries: PreviewEntry[] = []
+  for (const b of face.branches.filter((x) => listed(run, x))) {
+    const m = typeof b.entry === 'string' ? sheet.marker(b.entry) : undefined
+    if (m) entries.push({ branch: b.id, marker: m.id, at: [m.at[0], m.at[1]], scouted: b.kind === 'scouted' })
+  }
+  const guards: PreviewGuard[] = []
+  if ((run.setup.scouted?.guards ?? []).includes(run.stage)) {
+    for (const group of Object.values(planGuards(k, state, run, face, sheet, gradeOf(run.def.grade) ?? 1).guards)) {
+      for (const m of group.members) {
+        const at = sheet.marker(m.post)?.at
+        if (at) guards.push({ post: m.post, at: [at[0], at[1]], patrol: patrolsAt(sheet, m.post), count: m.count })
+      }
+    }
+  }
+  const star = starOf(k, run, { taken: false })
+  return { map: face.map, sheet: def.id, entries, guards, goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null }
+}

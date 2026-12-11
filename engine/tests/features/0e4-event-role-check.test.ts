@@ -1,7 +1,7 @@
 // 0e4：載入內容時檢查事件用到的 `$a`～`$d` 在那個版本有沒有人（dev/work/0e4-event-role-check.md；0dx 的引擎端）。
 // 規格：EVENTS 第 2 節 cast（登場角色）、第 4.5 節（契約範圍的 `$a`）、第 5 節（chain 帶人）；DATA 第 5 節（版本物件的 cast）。
 // 內容一律用測試自帶的最小假資料。錯誤走 ready（ContentError，和別的內容錯誤一樣），警告走 Feature.warnings。
-// 不變式（待編號）。
+// 不變式3094。
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature } from '../../src'
@@ -281,5 +281,83 @@ describe('eventRoleCheck 的回傳', () => {
     const r = eventRoleCheck(g.k)
     expect(r.errors).toEqual([])
     expect(r.warnings).toHaveLength(1)
+  })
+})
+
+// 0hx：玩家的包被剔除時，原因寫成玩家看得懂的話（事件名、版本、選項的字、成功或失敗、怎麼補）；資料路徑收在句尾的「【技術細節：…】」。
+// 只改說明文字：查什麼、什麼算錯誤都和上面一樣（上面的測試一條沒改）。不變式3094。
+describe('原因寫成白話（0hx）', () => {
+  const named = (id: string, name: string, body: Fx, o: Fx = {}): Fx => ev(id, body, { name, ...o })
+  const detailOf = (m: string): string => /【技術細節：([^】]*)】/.exec(m)?.[1] ?? ''
+  const plainOf = (m: string): string => m.replace(/【技術細節：[^】]*】/, '')
+
+  it('錯誤：寫出事件名、選項的字、成功或失敗的結果、缺哪個人、怎麼補；路徑只在技術細節裡', () => {
+    const e = named('ev_rain', '雨夜來客', {
+      text: '門外有人。',
+      stages: [{ options: [opt('o1', '開門。'), opt('o2', '躲在門後面不出聲。', { check: ['brawl', 'body', 'easy'], outcomes: { success: [flag('seen_$a'), flag('met_$a')], fail: [] } })] }],
+    })
+    const [m] = errorsOf([e])
+    expect(m).toMatch(/^event\/ev_rain：/)
+    const plain = plainOf(m!)
+    expect(plain).toContain('「雨夜來客」')
+    expect(plain).toContain('選項「躲在門後面不出聲。」')
+    expect(plain).toContain('成功時的效果')
+    expect(plain).toContain('共 2 處')
+    expect(plain).toContain('$a')
+    expect(plain).toContain('補法')
+    expect(plain).toContain("{ role: 'a'")
+    // 資料路徑不出現在白話的部分，只在細節
+    expect(plain).not.toMatch(/stages\[|options\[|outcomes\./)
+    expect(detailOf(m!)).toContain('stages[0].options[1].outcomes.success[0]')
+  })
+
+  it('條件、場景對象、requires、不論成敗的效果、多段的第幾段，各有白話的位置', () => {
+    const e = named('ev_x', '測試事件', {
+      text: '開場。',
+      stages: [
+        { options: [opt('o1', '甲。', { need: { kind: 'flag', key: 'known_$b' } })] },
+        { options: [opt('o2', '乙。', { adult_scene: { when: 'always', circles: [['$pc', '$c']] } }), useFx('a', 'o3')] },
+      ],
+    }, { requires: { kind: 'flag', key: 'near_$d' } })
+    const p = errorsOf([e]).map(plainOf)
+    expect(p, p.join('\n')).toHaveLength(4)
+    expect(p.some((m) => m.includes('$b') && m.includes('第 1 段選項「甲。」的出現條件'))).toBe(true)
+    expect(p.some((m) => m.includes('$c') && m.includes('第 2 段選項「乙。」的場景對象'))).toBe(true)
+    expect(p.some((m) => m.includes('$a') && m.includes('第 2 段選項「照做。」選了之後的效果'))).toBe(true)
+    expect(p.some((m) => m.includes('$d') && m.includes('事件出現的條件')), p.join('\n')).toBe(true)
+  })
+
+  it('分版本的事件寫「（X 版）」；chain 前一件寫出名字與 id；沒有名字的事件用 id', () => {
+    const pre = named('ev_pre', '前一件', { text: '前。', options: [chainTo('ev_next')] })
+    const next = ev('ev_next', { versions: { default: { text: '後。', options: [useFx('a')] } } }, { chain_only: true })
+    const [m] = errorsOf([pre, next])
+    const plain = plainOf(m!)
+    expect(plain).toContain('ev_next（default 版）')
+    expect(plain).toContain('「前一件」 ev_pre')
+    expect(plain).toContain('chain 到它的事件')
+  })
+
+  it('警告也是白話：寫出位置、說明只是文字不擋載入、兩種補法', () => {
+    const e = named('ev_x', '看著你的人', { text: '$a 看著你。', options: [opt('o1', '回看 $a。')] })
+    const [w] = warningsOf([e])
+    const plain = plainOf(w!)
+    expect(plain).toContain('「看著你的人」')
+    expect(plain).toContain('不擋載入')
+    expect(plain).toContain('改成名字')
+    expect(plain).not.toMatch(/stages\[|options\[/)
+    expect(detailOf(w!)).toBe('text 等 2 處；角色 a')
+  })
+
+  it('玩家的包：被剔除那筆的原因就是這句白話（名字、位置、補法），其他筆照常', () => {
+    const player = makePack('player', {
+      event: [named('ev_p_bad', '玩家的事件', { text: '事情。', options: [useFx('a')] }), uses('ev_p_ok', 'a', { cast: cast('a') })],
+    } as Record<string, unknown[]>, { id: 'player_plain' })
+    const pv = previewWorld([player], { features: FEATURES, content: [METER_CONTENT, makePack('base', { event_scope: SCOPES } as Record<string, unknown[]>, { id: 'core' })] as never })
+    const row = pv.report.packs.find((r) => r.id === 'player_plain')!
+    expect(row.excluded.map((x) => x.id)).toEqual(['ev_p_bad'])
+    const reason = row.excluded[0]!.problems.join('')
+    expect(plainOf(reason)).toContain('「玩家的事件」')
+    expect(plainOf(reason)).toContain('補法')
+    expect(plainOf(reason)).not.toMatch(/options\[/)
   })
 })

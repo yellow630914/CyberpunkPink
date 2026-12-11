@@ -14,11 +14,11 @@
 // 零件放進成品：registered 的是 id；未登錄零件（背包那一疊的 data.part）是那一整筆，不改內容（M4-plan 規定 10）。
 
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ProductData, QuirkEntry, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, deriveRng, rollCheck } from '../../core'
+import { ActionBlocked, DEGREE_NAME, clone, deriveRng, rollCheck, entryWho } from '../../core'
 import type { Picked, PreviewOpts } from './preview'
 import { planAssembly } from './preview'
 import { stockTakeChanges } from './stock'
-import { ASSEMBLE_ACTION, MAKER_NAME, nameOf } from './model'
+import { ASSEMBLE_ACTION, MAKER_NAME } from './model'
 
 /** 新成品的 uid 前綴（核心的流水號 seq.uid ＋ 1）。 */
 export const PRODUCT_UID_PREFIX = 'pr'
@@ -91,7 +91,7 @@ export function assembleDraft(k: Kernel, state: GameState, o: AssembleOpts): Rep
   const lines: string[] = []
   // 動手的是自己（或隊友）才用他的名字；同人社團雖然擲 by 的檢定，動手的是社團
   const hands = maker === 'self'
-  const who = hands ? nameOf(state, by) : MAKER_NAME[maker]
+  const who = hands ? entryWho(state, by) : MAKER_NAME[maker]
   const data: Record<string, unknown> = { bp: bp.id, maker, by, uid, degree, minutes: pv.minutes }
   let result: string
 

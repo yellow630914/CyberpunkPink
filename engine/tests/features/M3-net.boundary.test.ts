@@ -563,7 +563,8 @@ describe('邊界：網內的自由行動 × 假的服務商（十種對抗）× 
     expect(run.step('reward').marks).toContain('clamped')
     expect(run.step('reward').clamps![0]).toMatchObject({ from: -99, to: -20 })
     for (const c of reports[0]!.clamps!) expect(PLAIN(c.notice), c.notice).toBe(true)
-    const results = JSON.stringify(fake!.requestsFor('narrate')[0])
+    // 只看請求的內容（messages）：meta 裡各層的字數（例："chars":299）會隨 system 的字改變，不是請求寫了什麼
+    const results = JSON.stringify(fake!.requestsFor('narrate')[0]!.messages)
     expect(results).not.toContain('99')
     expect(fake!.requestsFor('reward')).toHaveLength(1)
   })

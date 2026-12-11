@@ -6,13 +6,11 @@ import { useEngine } from '../stores/engine'
 import { useAudio } from '../stores/audio'
 import { favorTotals } from '../lib/peopleView'
 import { unfinished } from '../lib/imageQueueView'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
-import { FULL_PAGES } from '../router'
-import { devPagesOn, menuPages } from '../lib/entry'
 import { placeShort } from '../lib/displayName'
 
 /**
@@ -24,8 +22,8 @@ const g = useGame()
 const eng = useEngine()
 /** 鈴鐺的件數：引擎的待處理清單（pendingList） */
 const pendingCount = computed(() => eng.pending.list().length)
-const inGame = computed(() => !props.bare || eng.hasCharacter)
-const pages = computed(() => menuPages(FULL_PAGES, { inGame: inGame.value, dev: devPagesOn() }))
+/** 沒有進行中的局（重新整理後直接停在戰鬥那種頁面）就不顯示局裡的數字：那是別局留下的（0i7） */
+const inGame = computed(() => eng.hasCharacter)
 const dialogs = computed(() => (inGame.value ? MENU_DIALOGS : MENU_DIALOGS.filter(d => d.id === 'settings' || d.id === 'saves')))
 const audio = useAudio()
 const toggleMute = () => audio.setSettings({ volumes: { ...audio.settings.volumes }, muted: !audio.settings.muted })
@@ -33,9 +31,19 @@ const imageActive = computed(() => unfinished(eng.images.jobs()))
 const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
 const router = useRouter()
-function go(path: string) { ui.menuOpen = false; router.push(path) }
+/** 點選單外面就關（0i7；原本只有再按 ≡ 或 Esc 才關） */
+const menuWrap = ref<HTMLElement | null>(null)
+function onOutside(ev: Event) {
+  if (!ui.menuOpen) return
+  const t = ev.target as Node | null
+  if (t && menuWrap.value && !menuWrap.value.contains(t)) ui.menuOpen = false
+}
+onMounted(() => document.addEventListener('pointerdown', onOutside, true))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, true))
+/** 回標題：關選單再走（0hq；選單只留玩家用的，沒有全頁清單） */
+function toTitle() { ui.menuOpen = false; router.push('/title') }
 const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
-  { id: 'settings', name: '設定' }, { id: 'saves', name: '讀檔與存檔' }, { id: 'pending', name: '待處理' }, { id: 'bills', name: '每週帳單' }, { id: 'memo', name: '備忘錄' },
+  { id: 'settings', name: '設定' }, { id: 'saves', name: '讀檔與存檔' }, { id: 'bills', name: '每週帳單' }, { id: 'memo', name: '備忘錄' },
 ]
 /** 回退一步：不能回退時（沒有可退的步驟、直播中）說出引擎的原因 */
 const saves = useSaves()
@@ -96,19 +104,16 @@ function undoStep() {
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
       <span v-if="pendingCount" class="badge-n" data-badge>{{ pendingCount }}</span>
     </button>
-    <div class="menu-wrap">
+    <div ref="menuWrap" class="menu-wrap">
       <button type="button" class="ibtn cut-bg" aria-label="選單" title="選單（Esc）" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="10.5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="16" width="10" height="3" rx="1.5" fill="#F06AA0" /></svg>
       </button>
       <div v-if="ui.menuOpen" class="menu panel" @click.self="ui.menuOpen = false">
-        <p class="h">全頁</p>
-        <button v-for="p in pages" :key="p.path" type="button" class="mi" :aria-disabled="p.pending ? 'true' : undefined" @click="p.pending ? ui.toast(p.pending, 'warn') : go(p.path)">
-          <span>{{ p.name }}</span><small v-if="p.legacy">Demo</small><small v-else-if="p.pending">v3</small>
-        </button>
         <template v-if="inGame"><p class="h">回退</p>
         <button type="button" class="mi" :aria-disabled="eng.undoWhy ? 'true' : undefined" :title="eng.undoWhy || undefined" data-undo @click="undoStep"><span>回退一步</span></button></template>
         <p class="h">對話框</p>
         <button v-for="d in dialogs" :key="d.id" type="button" class="mi" @click="ui.openRoot(d.id)"><span>{{ d.name }}</span></button>
+        <button type="button" class="mi" data-menu-title @click="toTitle"><span>回標題</span></button>
       </div>
     </div>
   </header>

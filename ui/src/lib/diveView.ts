@@ -37,7 +37,7 @@ export const bracketKey = (r: Pick<BracketRow, 'id' | 'grade'>): string => `${r.
 
 /** 這一組的構裝規則（給畫面的字樣：數字來自引擎的 own、maxGrade、deck） */
 export function bracketRule(r: BracketRow): string {
-  if (!r.own) return '只能用館方發的比賽版構裝與比賽甲板。'
+  if (!r.own) return '只能用比賽版構裝（要先裝好）與館方租的比賽甲板。'
   return `比賽版，或自己 ${roman(r.maxGrade)} 級以下的構裝。`
 }
 
@@ -77,6 +77,30 @@ export function endTitle(e: EndRecord): string {
 export function diveBanner(v: DiveView): string {
   if (!v.dive) return ''
   return `潛入中：${v.dive.name}（${DECK_NAME[v.dive.deck]}）${v.dive.over ? `，${OVER_NAME[v.dive.over]}` : ''}`
+}
+
+/**
+ * 主畫面上的「潛入中」提示（0hv C6）：潛入之後人還躺在接入艙、腳下是身體所在的現實街區（沒有走去網內的街區之前），左欄的街區圖與右欄的出口都是現實的、現在動不了。
+ * 這裡只把狀態說清楚：atBody 是人現在站的街區就是身體躺的那一塊（沒去網內的任何地方）；寫去處在哪裡開（「去處與登出」）。不算規則。
+ * 沒有潛入是 null。
+ */
+export interface DiveHere { title: string; text: string; atBody: boolean }
+export function diveHere(v: DiveView, blockId: string | null | undefined, blockName?: string | null): DiveHere | null {
+  if (!v.diving || !v.dive) return null
+  const atBody = !!blockId && v.dive.body.block === blockId
+  return atBody
+    ? {
+        atBody,
+        title: `內海・意識連線中（身體躺在${v.dive.name}）`,
+        text: '你的意識在內海，左邊的街區圖與右邊的出口是身體所在的現實街區，現在不能走。要去網內的地方，開「去處與登出」選；要回到街上，先登出。',
+      }
+    : { atBody, title: `內海${blockName ? `・${blockName}` : ''}（身體躺在${v.dive.name}）`, text: '你在網內的街區裡。要換地方或回到現實，開「去處與登出」。' }
+}
+
+/** 灰掉現實出口的原因（潛入中、人還站在身體躺的街區）：引擎對走動的那一句（活動擋下的原因，一般是「你的意識在網內，身體躺在…。先登出。」）；不是這個情況是 null */
+export function diveExitLock(v: DiveView, blockId: string | null | undefined, walkBlock: string | null): string | null {
+  const h = diveHere(v, blockId)
+  return h?.atBody ? walkBlock : null
 }
 
 /**

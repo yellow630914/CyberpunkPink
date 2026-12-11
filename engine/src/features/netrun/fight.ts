@@ -13,7 +13,8 @@ import { netrunRules } from './rules'
 import { battleEnd, battleUnplug, runSinkRule } from './sink'
 import { layerLabel, partyOf, setupOf } from './start'
 
-/** 帶進戰鬥的、發起這一趟的人給的鍵：副本靠 commission 與 stage 認出「這一場是我的」，戰敗的流程讀 defeat_event 與 located_event。 */
+/** 帶進戰鬥的、發起這一趟的人給的鍵：副本靠 commission 與 stage 認出「這一場是我的」，戰敗的流程讀 defeat_event 與 located_event。
+ *  委託副本的內海面：這一面自己寫的 defeat_event 才帶，沒有就用委託的，null 是不帶（dev/adr/0113）。 */
 const GIVEN_KEYS = ['commission', 'stage', 'face', 'defeat_event', 'located_event', 'employer'] as const
 
 /** 增援（戰鬥裡追蹤度到 30、60 時叫人）：30 是一隻白蕾絲、60 是一個精英，都用 enemy_pick；挑不到的不給。 */
@@ -186,6 +187,15 @@ export function foeNeighbours(here: Pick<GridCtx, 'sheet' | 'at'>, net: NetExt):
   return out
 }
 
+/**
+ * 打贏之後這個遭遇是怎麼收的（0i8；batch6）：敵人是自己逃走的，結算不能寫「處理掉了」而戰鬥紀錄寫「逃走了」。
+ * 敵方有人 out 是 fled 就寫「逃走了，沒有打倒」；否則照舊「處理掉了」。
+ */
+function fleeNote(battle: BattleState): string {
+  const fled = Object.values(battle.units).some((u) => u.side === 'foe' && u.out === 'fled')
+  return fled ? '逃走了（沒有打倒，路上清乾淨了）。' : '處理掉了。'
+}
+
 /** 戰鬥打完（k.battle.onEnd）：只認 origin.ext.net.run 是這一趟的。 */
 export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, outcome: string): { changes: Change[]; lines: string[] } | undefined {
   const link = battle.origin.ext?.net
@@ -214,13 +224,13 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
       if (outcome === 'win') p.gone = true
       else p.calm = true
       changes.push(netExtChange(state, run.map, nextNet), ...moverChanges(run, nextNet, [p]))
-      lines.push(outcome === 'win' ? '巡邏的蕾絲處理掉了。' : '從巡邏的蕾絲身邊溜走了。')
+      lines.push(outcome === 'win' ? `巡邏的蕾絲${fleeNote(battle)}` : '從巡邏的蕾絲身邊溜走了。')
     }
   }
   // 贏了（或破解成功全隊脫身：N31，算過了，只是拿不到掉落）：節點變地板
   if ((outcome === 'win' || outcome === 'fled') && marker) {
     changes.push(...handledChanges(state, run, net, sheetId, marker))
-    lines.push(outcome === 'fled' ? `從「${marker.name}」身邊溜過去了。` : `「${marker.name}」處理掉了。`)
+    lines.push(outcome === 'fled' ? `從「${marker.name}」身邊溜過去了。` : `「${marker.name}」${fleeNote(battle)}`)
     // 打倒：那一場打贏、指定的敵人在場
     const g = next.goal
     if (outcome === 'win' && g.kind === 'defeat' && g.at?.sheet === sheetId && g.at.id === marker.id && (typeof g.foe !== 'string' || Object.values(battle.units).some((u) => u.enemy === g.foe))) {

@@ -13,6 +13,7 @@ import CyberStep from '../components/creation/CyberStep.vue'
 import AbilitiesStep from '../components/creation/AbilitiesStep.vue'
 import GearStep from '../components/creation/GearStep.vue'
 import WorldReport from '../components/WorldReport.vue'
+import ReasonText from '../components/ReasonText.vue'
 import { useEditor } from '../stores/editor'
 import { readPrefs, writePrefs } from '../lib/packStore'
 import { ITEM_KINDS, originCard } from '../lib/originCard'
@@ -30,11 +31,11 @@ import {
 import { fmtMod } from '../lib/creation'
 import { pruneBodyPicks, randomBodyPicks, type BodyOptionsFor } from '../lib/bodyPick'
 import { FILTER_ROWS, GENDER_OPTIONS, rulesFromUi } from '../lib/engineView'
+import { PRONOUN_OF_GENDER } from '@engine/src/features/director'
 import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import StartMoney from '../components/creation/StartMoney.vue'
 import { clearDraft, readDraft, writeDraft, type CreationSnapshot } from '../lib/creationDraft'
-import { demoDefault } from '../lib/demoDefault'
 import { worldDefault } from '../lib/worldDefault'
 import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
 import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
@@ -81,10 +82,10 @@ const rows = computed(() => {
   return [...on, ...all.filter(p => !chosen.value.includes(p.id))]
 })
 const chosenPacks = computed(() => chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p))
-/** 這一局載哪個世界（預設正式基本世界；示意世界是介面自帶的那一份，示意模式的捷徑只在它上面）。選了就先換引擎：建角的選項讀的是現在的引擎 */
-const worldKind = ref<WorldKind>(restored?.world ?? worldDefault())
+/** 這一局載哪個世界（0cy：玩家只有正式基本世界，開新局沒有示意世界的選項；草稿裡記的示意世界不還原）。選了就先換引擎：建角的選項讀的是現在的引擎 */
+const worldKind = ref<WorldKind>(restored?.world === 'formal' ? 'formal' : worldDefault())
 // 還原草稿時先把引擎換成草稿當時的世界：出身、技能這些清單讀的是現在的引擎，id 才對得上
-if (restored && restored.world !== e.worldKind) e.pickWorld(restored.world)
+if (restored && worldKind.value !== e.worldKind) e.pickWorld(worldKind.value)
 function pickWorld(k: WorldKind): void {
   worldKind.value = k
   e.pickWorld(k)
@@ -188,7 +189,16 @@ const origin = computed(() => {
 const ov = computed(() => e.creation.originView(originId.value) ?? { favor: [], favorValue: 0, roster: [] })
 /** 好感給哪個勢力：勢力的 id */
 const favor = ref<string>(restored?.favor || (e.creation.originView(originId.value)?.favor[0]?.id ?? ''))
-function pickOrigin(id: string) { originId.value = id; favor.value = e.creation.originView(id)?.favor[0]?.id ?? '' }
+function pickOrigin(id: string) {
+  // 換出身時，前一個出身的建議組合（按「出身的建議組合」放進來的橋、義體、裝備）拿掉，不帶著別的出身的東西開局（0hj）
+  const prev = id !== originId.value ? eOrigins.value.find(o => o.id === originId.value)?.suggested : undefined
+  if (prev) {
+    gear.value = gear.value.filter(g => !(prev.gear ?? []).some(s => s.id === g.id))
+    cyber.value = cyber.value.filter(c => !(prev.cyber ?? []).some(s => s.blueprint === c.blueprint && s.side === c.side))
+    if (prev.bridge !== undefined && bridge.value === prev.bridge) bridge.value = undefined
+  }
+  originId.value = id; favor.value = e.creation.originView(id)?.favor[0]?.id ?? ''
+}
 const genderName = computed(() => GENDER_OPTIONS.find(o => o.id === basic.gender)?.name ?? basic.gender)
 
 // ---- 3 屬性 ----
@@ -254,7 +264,7 @@ function togglePerk(id: string) {
 const beastLine = ref(restored?.beastLine || '貓')
 const stepOf = (n: number) => STEPS.findIndex(x => x.id === n)
 const summary = computed(() => e.creation.summary(draft.value))
-const money = computed(() => summary.value.money.total)
+const money = computed(() => summary.value.money)
 /** 外觀裡推出來的三樣：引擎的 creationLook（各功能回答：義體的 look、獸化、穿著的風格）；介面只顯示 */
 const derived = computed(() => e.creation.look(draft.value))
 const hasBeast = computed(() => derived.value.beast.length > 0)
@@ -268,6 +278,8 @@ const moreOpen = reactive<Record<string, boolean>>({})
 const toggleMore = (k: string) => { moreOpen[k] = !moreOpen[k] }
 // ---- 私處（成人；選項與性別對應都是引擎的 creationLook.private）----
 const privPick = reactive<Record<string, string>>(restored ? { ...restored.privPick } : {})
+/** 下拉選單的值沒有（換出身、換性別後清掉了）時顯示「（不選）」，不留一格空白（0hd） */
+const setPriv = (key: string, ev: Event) => { privPick[key] = (ev.target as HTMLSelectElement).value }
 // 私處的組只看性別：不能走 derived（derived 要整份草稿，草稿又要私處的選擇，會繞成一圈，第一次算的時候草稿是 undefined）
 const privGroups = computed(() => e.creation.look({ gender: basic.gender } as CreationDraft).private.groups)
 // 換性別時清掉不屬於新性別的那一組
@@ -309,6 +321,12 @@ const draft = computed<CreationDraft>(() => {
     lifepath: { ...lifepath.value }, kinks: kinks.value.map(k => ({ ...k })),
     ...(bridge.value !== undefined ? { bridge: bridge.value } : {}), cyber: cyber.value.map(c => ({ ...c })), abilities: [...abilities.value], gear: gear.value.map(x => ({ ...x })),
   } as CreationDraft
+})
+/** 稱呼：玩家自己動過就不再跟著性別換（0hp；他／她不限死，「祂」「自訂」照玩家選的）；沒動過，換性別時照引擎的性別對照表跟著換 */
+const pronounTouched = ref(false)
+watch(() => basic.gender, (g) => {
+  const w = PRONOUN_OF_GENDER[g]
+  if (!pronounTouched.value && w !== undefined) basic.pronoun = w
 })
 // 換性別，或改了胸而臉的清單變窄：不在引擎清單裡的選擇拿掉並提醒（選項與預設都跟著引擎走；提示的字不說是哪一個改的，兩種都會走到這裡）
 watch(() => [basic.gender, bodyPick.bust_size, bodyPick.face_gender, ...derived.value.body.map(o => o.options.join('|'))], () => {
@@ -382,7 +400,7 @@ const START_KINDS: Array<{ id: StartKind; name: string; line: string }> = [
 ]
 const startKind = ref<StartKind>('normal')
 /** 示意模式：開著才有上面的契約開局、簾後館邀請函與拍賣行常客的交情；關著時都不出現、也不給（正式遊戲預設關；介面示意版的建置 npm run build:preview 預設開，見 lib/demoDefault.ts） */
-const demoOn = ref(demoDefault())
+const demoOn = ref(false)
 const demoInvite = ref(false)
 const demoAuction = ref(false)
 const demoMedia = ref(false)
@@ -396,7 +414,7 @@ const demoSink = ref(false)
 const demoIs = computed(() => worldKind.value === 'demo' && demoOn.value)
 const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value, channel: demoOn.value && demoChannel.value, home: demoOn.value && demoHome.value, mech: demoOn.value && demoMech.value, mechOwn: demoOn.value && demoMechOwn.value, quest: demoOn.value && demoQuest.value, sink: demoOn.value && demoSink.value }))
 /** 快速開始的預設角色還沒有做（使用者 2026-11-25）：按鈕留著、灰掉，點了說明。 */
-const QUICK_REASON = '快速開始的預設角色還沒有做：這一版請從「基本資料」自己建角。'
+const QUICK_REASON = '預設角色之後才會提供：現在請按「基本資料」，自己建一個角色。'
 function quick() { ui.toast(QUICK_REASON, 'warn') }
 
 /** 開始：引擎開新局並建角（規則都在引擎）；成功之後把引擎還沒有的假資料照原本的方式寫進 useGame。存檔格不受影響。 */
@@ -456,19 +474,16 @@ const startRows = computed(() => {
               <span class="pinfo">
                 <b>基本世界（正式）</b>
                 <small>緋夜城 2069・規則包加上正式基本世界（街區、商店、打工、住處、事件、NPC 都是正式內容）</small>
-                <small v-if="worldKind === 'formal'" data-builtin-report :class="{ why: !builtinOk }">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
+                <!-- 載入報告只在有問題時才給玩家看（「規則包 548 筆・0 錯」對玩家沒有意義；0fd） -->
+                <small v-if="worldKind === 'formal' && !builtinOk" data-builtin-report class="why">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
               </span>
               <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'formal'" :class="{ on: worldKind === 'formal' }" data-world="formal" @click="pickWorld('formal')">{{ worldKind === 'formal' ? '已選' : '選這個' }}</button>
-            </div>
-            <div class="prow" :class="{ on: worldKind === 'demo' }" data-pack-row="builtin">
-              <span class="pinfo"><b>示意世界</b><small>緋夜城 2069・規則加上示意用的內容（街區、商店、打工、住處都是示意）・示意模式的捷徑只在這個世界上</small></span>
-              <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'demo'" :class="{ on: worldKind === 'demo' }" data-world="demo" @click="pickWorld('demo')">{{ worldKind === 'demo' ? '已選' : '選這個' }}</button>
             </div>
             <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
               <span class="pinfo">
                 <b>{{ p.name }}<span v-if="p.adult" class="tag" data-adult>成人</span></b>
                 <small>{{ p.id }}・v{{ p.version }}・{{ entriesOf(p) }} 筆<template v-if="p.author">・{{ p.author }}</template><template v-if="chosen.includes(p.id) && chosen.indexOf(p.id) > 0">・疊在「{{ bag.get(chosen[chosen.indexOf(p.id) - 1]!)?.name }}」之後</template></small>
-                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why>{{ rowOf(p.id)!.problems[0] }}</small>
+                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why><ReasonText :msg="rowOf(p.id)!.problems[0]!" keep-head /></small>
               </span>
               <span class="rowacts">
                 <template v-if="chosen.includes(p.id)">
@@ -486,7 +501,7 @@ const startRows = computed(() => {
             <span v-if="skippedNote" class="tag warn" data-skipped-note>{{ skippedNote }} 筆沒套用</span>
           </div>
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
-          <WorldReport v-else-if="preview.report" :report="preview.report" />
+          <WorldReport v-else-if="preview.report" :report="preview.report" :packs="chosenPacks" />
           <template v-if="worldKind === 'demo'">
           <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由系統照它的規則建立。</Hint></p>
           <div class="setrow" data-demo-switch>
@@ -545,7 +560,7 @@ const startRows = computed(() => {
                 </label>
                 <label v-for="[k, n] in ([['pronoun', '稱呼'], ['view', '敘事視角']] as const)" :key="k" class="fld">
                   <span>{{ n }}</span>
-                  <select v-model="basic[k]" class="inp"><option v-for="o in LOOKS[k]" :key="o">{{ o }}</option></select>
+                  <select v-model="basic[k]" class="inp" @change="k === 'pronoun' && (pronounTouched = true)"><option v-for="o in LOOKS[k]" :key="o">{{ o }}</option></select>
                 </label>
               </div>
             </section>
@@ -598,16 +613,16 @@ const startRows = computed(() => {
                 <div v-for="pg in privGroups" :key="pg.key" class="brow" :data-private-group="pg.key">
                   <b class="bp">{{ pg.name }}</b>
                   <label class="bfld"><span>{{ pg.sizeName }}</span>
-                    <select v-model="privPick[`${pg.key}_size`]" class="inp" :data-private-field="`${pg.key}_size`"><option value="">（不選）</option><option v-for="o in pg.size" :key="o" :value="o">{{ o }}</option></select>
+                    <select :value="privPick[`${pg.key}_size`] ?? ''" class="inp" @change="setPriv(`${pg.key}_size`, $event)" :data-private-field="`${pg.key}_size`"><option value="">（不選）</option><option v-for="o in pg.size" :key="o" :value="o">{{ o }}</option></select>
                   </label>
                   <label class="bfld"><span>{{ pg.shapeName }}</span>
-                    <select v-model="privPick[`${pg.key}_shape`]" class="inp" :data-private-field="`${pg.key}_shape`"><option value="">（不選）</option><option v-for="o in pg.shape" :key="o" :value="o">{{ o }}</option></select>
+                    <select :value="privPick[`${pg.key}_shape`] ?? ''" class="inp" @change="setPriv(`${pg.key}_shape`, $event)" :data-private-field="`${pg.key}_shape`"><option value="">（不選）</option><option v-for="o in pg.shape" :key="o" :value="o">{{ o }}</option></select>
                   </label>
                 </div>
                 <div class="brow" data-private>
                   <b class="bp">私處<Hint>成人內容。依性別顯示陰莖或陰部（扶他兩組）。所有角色都是成年人。</Hint></b>
                   <label class="bfld"><span>細節</span>
-                    <select v-model="privPick.detail" class="inp" data-private-detail><option value="">{{ DETAIL_NONE }}</option><option v-for="o in derived.private.detail" :key="o" :value="o">{{ o }}</option></select>
+                    <select :value="privPick.detail ?? ''" class="inp" @change="setPriv('detail', $event)" data-private-detail><option value="">{{ DETAIL_NONE }}</option><option v-for="o in derived.private.detail" :key="o" :value="o">{{ o }}</option></select>
                   </label>
                   <button type="button" class="btn sm bmorebtn" :aria-expanded="!!moreOpen.private" data-body-more="private" @click="toggleMore('private')">補充</button>
                   <div v-if="moreOpen.private" class="bmore">
@@ -623,7 +638,7 @@ const startRows = computed(() => {
               <div class="dl"><span class="k">獸化</span>
                 <p v-for="(t, i) in derived.beast" :key="i">{{ t }}</p><p v-if="!derived.beast.length" class="empty-note">沒有：沒有裝獸耳或尾巴。</p></div>
               <div class="dl"><span class="k">風格</span>
-                <p><span v-for="[t, n] in derived.style.tags" :key="t" class="tag" :class="{ hot: t === derived.style.main }">{{ t }} {{ n }}</span></p><p>{{ derived.style.line }}</p></div>
+                <p><span v-for="[t, n] in derived.style.tags.filter(([, n]) => n > 0)" :key="t" class="tag" :class="{ hot: t === derived.style.main }">{{ t }} {{ n }}</span></p><p>{{ derived.style.line }}</p></div>
               <div class="go left"><button type="button" class="btn sm" @click="go(stepOf(6))">改義體與獸化（第 6 步）</button><button type="button" class="btn sm" @click="go(stepOf(9))">改穿著（第 9 步）</button></div>
             </section>
           </div>
@@ -747,6 +762,7 @@ const startRows = computed(() => {
               <StartMoney :money="summary.money" />
             </div>
           </div>
+          <p v-for="(n, i) in summary.notes.gear" :key="`g${i}`" class="blocking warnb" data-ov-gear-note>{{ n }}</p>
           <div v-if="lifeRows.length" class="lifeov" data-life-ov>
             <p class="h">生命軌跡會變成</p>
             <p v-for="r in lifeRows" :key="r.id" class="lo"><b>{{ r.name }}：{{ r.text }}</b><span v-for="(o, i) in r.outcomes" :key="i">→ {{ o.text }}</span></p>
@@ -772,7 +788,8 @@ const startRows = computed(() => {
         <div class="kv"><span>特質點</span><b>剩 {{ tr.left }}</b></div>
         <div class="kv"><span>歷練點</span><b>剩 {{ summary.xp.left }}</b></div>
         <div class="kv"><span>裝備點數</span><b>剩 {{ summary.gear.left }}</b></div>
-        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換的；進遊戲時手上就是這個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money" /></b></div>
+        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換的，一半放現金晶片、一半放帳戶；進遊戲時手上就是這兩個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money.cash" /></b></div>
+        <div class="kv" data-sum-cred><span>開局的帳戶</span><b><MoneyTag kind="acc" :amount="money.cred" /></b></div>
       </aside>
     </div>
     <footer class="nav">
@@ -870,14 +887,14 @@ const startRows = computed(() => {
 .pick.flaw b:first-child { color: var(--warn); }
 .custom { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
 .go.left { justify-content: flex-start; margin: 0 0 var(--space-3); }
-.body.wide { grid-template-columns: minmax(0, 1fr); max-width: 1600px; }
-.body.wide .sum { display: none; }
+/* 寬的幾步（橋與義體、技能、錢與裝備）右欄「目前的角色」縮窄留著，不再整個藏起來（0fd）；窄螢幕一欄、右欄收到下面 */
+.body.wide { grid-template-columns: minmax(0, 1fr) 260px; max-width: 1600px; }
 .lifeov { margin-top: var(--space-4); display: grid; gap: var(--space-2); }
 .lifeov .lo { margin: 0; display: grid; gap: var(--space-1); font-size: var(--fs-sm); }
 .lifeov .lo span { color: var(--ram); }
 .blockedrows { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
 .linkrow { text-align: left; border: 0; cursor: pointer; font: inherit; color: var(--ink); width: 100%; }
 .warnb { margin-top: var(--space-3); box-shadow: inset 3px 0 0 var(--warn); }
-@media (max-width: 1000px) { .body { grid-template-columns: minmax(0, 1fr); } .sum { order: 2; } }
+@media (max-width: 1000px) { .body, .body.wide { grid-template-columns: minmax(0, 1fr); } .sum { order: 2; } }
 @media (max-width: 720px) { .body { padding: var(--space-3); } .sum { display: none; } }
 </style>

@@ -239,7 +239,8 @@ describe('子 7：任務改問相鄰、開頭的標記蓋在人身上', () => {
       }),
     })
     const start = (place: Rec) => quest.questMarkers(g.k, g.state, place as never).find((m) => m.quest === ASK && m.role === 'start')
-    expect(start({ district: M6_DISTRICT, block: M6_BLOCKS.lane })?.where).toEqual({ kind: 'npc', id: M6_HEBO, name: '何伯' })
+    // 0g9 起人身上的標記多一行 hint（出沒表：「平常：…」），這裡只驗 { kind, id, name } 與 hint 有寫（內容由 0g9 的測試管）
+    expect(start({ district: M6_DISTRICT, block: M6_BLOCKS.lane })?.where).toMatchObject({ kind: 'npc', id: M6_HEBO, name: '何伯', hint: expect.stringContaining('平常') })
     expect(start({ district: M6_DISTRICT, block: M6_BLOCKS.lane, facility: 'F1' })).toBeUndefined()
   })
 })

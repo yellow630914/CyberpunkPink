@@ -5,16 +5,17 @@
 //   進一個海域  報告 deep.sea（開始）、deep.choice（跟著海流）：擲海域 d8、海況 d8、首領 d6，記進 run，帶觸發點 deep_sea，launch netrun
 //   浮點        區的 handled: ['b']：netrun 不列安全點的用途，由這裡列「從浮點上浮」（k.grid.usesOf）；站上去報告 deep.surface，要求 netrun 以 done 收掉（netrun.finish_request）
 //               第二層的浮點在首領之後才接得上外面（守閘門的那一場還沒處理完時列出來但擋下）
-//   海域的最後  第二層的閘門過了 = 海流：netrun 以 done 收掉，run.pending 記 'current'；三選一（上浮、跟著海流、去群落、回渡口）是 deepView.options 與 useDeep（不在格子上）
+//   海域的最後  第二層的閘門過了 = 海流：netrun 以 done 收掉，run.pending 記 'current'；三選一（上浮、跟著海流、去群落、回渡口、往更深處）是 deepView.options 與 useDeep（不在格子上）
+//               往更深處（0ct；SPEC-0cl-sea 決定 9）：內容有無燈海（net_site 的 colony.deep）、全隊沉溺到 colony_rule.deep_sink（預設 100）才列；launch colony { deep: true, back: 'deep' }，回來還在三選一
 //   收尾        上浮（浮點或三選一的上浮）、拔線登出、戰敗被接受、三選一的「回渡口」（colony；人不登出，launch 渡口 { from: 'deep' }）：清掉 run、記 last；run 清掉的那一份報告之後接一份 deep.end
-// 和別的功能的交界只認名字與格式：活動 colony（沒有人登記就不列「去群落」與「回渡口」）、net_site 的 colony.axis 與 colony.wall、netrun 的活動與掛點、地圖實例的 ext.net。
+// 和別的功能的交界只認名字與格式：活動 colony（沒有人登記就不列「去群落」「回渡口」「往更深處」）、net_site 的 colony.axis、colony.wall 與 colony.deep、colony_rule 的 deep_sink、netrun 的活動與掛點、地圖實例的 ext.net。
 
 import type { ActivityEndReturn, Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
-import { ActionBlocked, gridHere, isRecord, sinkUpChanges } from '../../core'
+import { ActionBlocked, gridHere, isRecord, sinkUpChanges, entryWho } from '../../core'
 import type { DeepLast, DeepRun, DeepState, EndHow } from './model'
 import {
-  ACTIONS, ACT_COLONY, ACT_DIVE, ACT_NETRUN, DAY_MINUTES, EXT, FLAG_WALL, ORIGIN_BY, SITE_KIND, TRIGGER_SEA, USES,
-  axisOf, deepAfter, deepChange, deepRules, effectsOf, nameOf, nowOf, partyIds, readDeep, seaById,
+  ACTIONS, ACT_COLONY, ACT_DIVE, ACT_NETRUN, COLONY_RULE_KIND, DAY_MINUTES, DEFAULT_DEEPER_SINK, EXT, FLAG_WALL, ORIGIN_BY, SITE_KIND, TRIGGER_SEA, USES,
+  axisOf, deepAfter, deepChange, deepRules, effectsOf, isInt, nowOf, partyIds, readDeep, seaById,
 } from './model'
 import { netrunLaunch, rollSea, seasLeft } from './seas'
 import type { SeaRoll } from './seas'
@@ -120,7 +121,7 @@ export function startTrip(k: Kernel, state: GameState, setup: unknown, _origin: 
 
 // ---- 三選一 ----
 
-export type ChoiceId = 'surface' | 'current' | 'colony' | 'ferry'
+export type ChoiceId = 'surface' | 'current' | 'colony' | 'ferry' | 'deeper'
 
 export interface ChoiceOption {
   id: ChoiceId
@@ -147,9 +148,23 @@ export function ferrySite(k: Pick<Kernel, 'content'>): string | null {
   return null
 }
 
+/** 有沒有無燈海（net_site 有 colony.deep: true；沒有 net_site 這個種類當沒有；0ct）。 */
+export function deeperSite(k: Pick<Kernel, 'content'>): string | null {
+  if (!k.content.hasKind(SITE_KIND)) return null
+  for (const e of k.content.list<{ id: string; colony?: unknown }>(SITE_KIND)) if (isRecord(e.colony) && e.colony.deep === true && e.colony.wall !== true) return e.id
+  return null
+}
+
+/** 「往更深處」要的沉溺：colony_rule/default 的 deep_sink（群落那邊開門時查的同一個數字）；沒寫或格式不對是 100。 */
+export function deeperSink(k: Pick<Kernel, 'content'>): number {
+  const e = k.content.hasKind(COLONY_RULE_KIND) ? k.content.get<{ id: string; deep_sink?: unknown }>(COLONY_RULE_KIND, 'default') : undefined
+  return e && isInt(e.deep_sink) && e.deep_sink >= 0 && e.deep_sink <= 100 ? e.deep_sink : DEFAULT_DEEPER_SINK
+}
+
 /**
  * 現在的三選一（海域走完、等著選才有；其他時候是空的）。去群落：沒有人登記活動 colony、或這一軸沒有群落，就不列。
  * 回渡口：有登記活動 colony 而且內容裡有渡口時，每個海域都列、不看軸、不查沉溺（過牆時查過了）。
+ * 往更深處：有登記活動 colony、內容裡有無燈海，而且全隊沉溺都到 deeperSink 時才列（SPEC-0cl-sea 決定 9：「全隊沉溺 ≥ 100 時多一項」；不到的時候不列、不灰掉）。
  */
 export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   const run = readDeep(state).run
@@ -159,14 +174,18 @@ export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   const left = seasLeft(k, state, run.seas)
   const out: ChoiceOption[] = [
     { id: 'surface', use: USES.surface, name: '上浮', block: busy },
-    { id: 'current', use: USES.current, name: '跟著海流往下', block: busy ?? (left.length ? null : '八個海域你們都走過了：海流只通往更深的地方，那裡沉溺 100 以上的人才進得去。只能上浮。') },
+    { id: 'current', use: USES.current, name: '跟著海流往下', block: busy ?? (left.length ? null : `八個海域你們都走過了：海流只通往更深的地方，那裡沉溺 ${deeperSink(k)} 以上的人才進得去。`) },
   ]
   const sea = seaById(k, run.sea)
   if (k.activity.get(ACT_COLONY) && sea && colonySite(k, sea.axis)) {
     const lacking = partyIds(state).filter((id) => (state.actors[id]?.sink ?? 0) < rules.colony_sink)
-    out.push({ id: 'colony', use: USES.colony, name: '去群落', block: busy ?? (lacking.length ? `沉溺要到 ${rules.colony_sink}：${lacking.map((id) => nameOf(state, id)).join('、')}還不夠。` : null) })
+    out.push({ id: 'colony', use: USES.colony, name: '去群落', block: busy ?? (lacking.length ? `沉溺要到 ${rules.colony_sink}：${lacking.map((id) => entryWho(state, id)).join('、')}還不夠。` : null) })
   }
   if (k.activity.get(ACT_COLONY) && ferrySite(k)) out.push({ id: 'ferry', use: USES.ferry, name: '回渡口', block: busy })
+  if (k.activity.get(ACT_COLONY) && deeperSite(k)) {
+    const min = deeperSink(k)
+    if (partyIds(state).every((id) => (state.actors[id]?.sink ?? 0) >= min)) out.push({ id: 'deeper', use: USES.deeper, name: '往更深處', block: busy })
+  }
   return out
 }
 
@@ -177,7 +196,7 @@ export function choiceDraft(k: Kernel, state: GameState, id: ChoiceId): ReportDr
   if (!run) throw new ActionBlocked('現在不在深海裡。')
   if (run.pending !== 'current') throw new ActionBlocked('這個海域還沒走完：要走到最後一層的閘門、過了海流才能選。')
   const opt = optionsOf(k, state).find((o) => o.id === id)
-  if (!opt) throw new ActionBlocked(id === 'colony' ? '這裡沒有通往群落的路。' : id === 'ferry' ? '這裡沒有通往渡口的路。' : `沒有「${id}」這個選擇。`)
+  if (!opt) throw new ActionBlocked(id === 'colony' ? '這裡沒有通往群落的路。' : id === 'ferry' ? '這裡沒有通往渡口的路。' : id === 'deeper' ? '海流底下沒有你們走得進去的路。' : `沒有「${id}」這個選擇。`)
   if (opt.block) throw new ActionBlocked(opt.block)
   const rules = deepRules(k)
   if (id === 'surface') {
@@ -188,6 +207,12 @@ export function choiceDraft(k: Kernel, state: GameState, id: ChoiceId): ReportDr
     const lines = ['你們沿著海流旁的路走回渡口：這一趟潛水在這裡收尾，東西都帶在身上。']
     return draftOf(state, ACTIONS.choice, 'ferry', lines.join(''), endChanges(state, d, 'colony'), {
       lines, launch: [{ kind: ACT_COLONY, setup: { from: 'deep' }, origin: { by: ORIGIN_BY, ref: run.id } }],
+    })
+  }
+  if (id === 'deeper') {
+    const lines = ['你們鬆開海流，往它底下更暗的地方沉下去。']
+    return draftOf(state, ACTIONS.choice, 'deeper', lines.join(''), [], {
+      lines, launch: [{ kind: ACT_COLONY, setup: { deep: true, back: 'deep' }, origin: { by: ORIGIN_BY, ref: run.id } }],
     })
   }
   if (id === 'colony') {
@@ -238,13 +263,14 @@ export function usesOf(_k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[] {
   return [{ id: USES.surface, name: '從浮點上浮', block: floatBlock(ctx.state, ctx.at.sheet) }]
 }
 
-/** 做這個功能的行動：id 是 deep.surface（站在浮點上）、deep.current、deep.colony、deep.ferry（三選一；三選一的上浮是 deep.choice，id 也用 deep.surface）。 */
+/** 做這個功能的行動：id 是 deep.surface（站在浮點上）、deep.current、deep.colony、deep.ferry、deep.deeper（三選一；三選一的上浮是 deep.choice，id 也用 deep.surface）。 */
 export function useDeep(k: Kernel, state: GameState, id: string): ReportDraft {
   const run = readDeep(state).run
   if (id === USES.surface) return run?.pending === 'current' ? choiceDraft(k, state, 'surface') : floatDraft(k, state)
   if (id === USES.current) return choiceDraft(k, state, 'current')
   if (id === USES.colony) return choiceDraft(k, state, 'colony')
   if (id === USES.ferry) return choiceDraft(k, state, 'ferry')
+  if (id === USES.deeper) return choiceDraft(k, state, 'deeper')
   throw new ActionBlocked(`沒有「${id}」這件事。`)
 }
 

@@ -4,7 +4,7 @@
 // 後門鑰匙：背包裡帶 backdoor_key 標籤、等級等於這一趟的道具（快取格與腳本裡的也在背包裡；ITEMS 11.4 節「I 級只對 I 級閘門有效」）。
 
 import type { ActorId, AttrId, Change, CheckRoll, GameState, Kernel, RollPart, TimelineBeat } from '../../core'
-import { DEGREE_NAME, checkParts, countItem, effectCtx, isRecord, modeAttr, rollCheck } from '../../core'
+import { DEGREE_NAME, checkParts, countItem, effectCtx, isRecord, modeAttr, rollCheck, entryWho } from '../../core'
 import { beatOf } from './common'
 import { NET_MODE, netExt, readRun } from './model'
 import { netrunRules } from './rules'
@@ -105,7 +105,7 @@ export function rollPicked(k: Kernel, state: GameState, p: Picked, dc: number, p
 /** 一次檢定的一拍（給報告的 timeline）。 */
 export function checkBeat(k: Kernel, state: GameState, p: Picked, r: CheckRoll, what: string, tag = 'netrun.roll'): TimelineBeat {
   const skill = p.skill ? `（${k.stats.skillName(p.skill)}）` : ''
-  return beatOf(p.id, `${state.actors[p.id]!.name}${what}${skill}：${DEGREE_NAME[r.degree]}（骰 ${r.natural}，合計 ${r.total}，對 DC ${r.dc}）`, { tag, roll: r, data: { dc: r.dc, skill: p.skill } })
+  return beatOf(p.id, `${entryWho(state, p.id)}${what}${skill}：${DEGREE_NAME[r.degree]}（骰 ${r.natural}，合計 ${r.total}，對 DC ${r.dc}）`, { tag, roll: r, data: { dc: r.dc, skill: p.skill } })
 }
 
 // ---- 後門鑰匙 ----

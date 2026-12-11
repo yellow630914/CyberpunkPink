@@ -9,7 +9,9 @@
 //   變更  world.visit（記下街區用的地圖實例與去過）、world.steps（走了幾格）
 //   效果  move：{ kind, block, at? } 把人帶到一塊街區（EVENTS 2.4 節）。AI 與玩家要的：block 寫的是唯一一塊街區的名字時換成 id（保底，names.ts）；
 //         和走過去同一套規矩（封住的橋、進行中的活動不放行世界的移動就不能走）；前往現在站的這一塊整筆拿掉（0ec；dev/adr/0103）。
-//         算回報的 <places>（可以填的街區）由 movePlaces 列（外殼的 rewardFormat.ts 組進請求）
+//         算回報的 <places>（可以填的街區）由 movePlaces 列（外殼的 rewardFormat.ts 組進請求）。
+//         at 是一間店或設施（0fp；dev/adr/0112）：同一塊街區裡也算移動（站上那一格、有小地圖的直接進店）；現在沒開的店 AI 與玩家要的擋下；那一行寫到店名。
+//         可以進的店與設施由 moveSpots 列（算回報的 <facilities>）
 //   條件  in_district { districts }、in_block { blocks }、at_facility { types? }
 //   格子  onEnter（只管自己開的實例）：每一格加時間、每 10 格 walk、走上出口換街區（這一段路到出口為止）、走上設施（不擋路；停在最後一格才算到）；usesOf：站在出口上列「前往」（world.go）、設施沒開時列一項灰掉的
 //   掛點  director.bind（M7-engine-H BO7）：自己發的觸發點，事件的 $faction 預設是那一區的主要勢力（districtBind；district.factions 的第一個）
@@ -22,7 +24,7 @@
 // 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
-import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, inFacilityRoom, isSafeInt } from '../../core'
+import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
 import { arrive, blockTrigger, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
@@ -33,6 +35,7 @@ import {
   blockEntry, blockProblems, closedReason, districtEntry, districtProblems, exitsOf, facilitiesOf, facilityHours, facilityOpen, facilityTypeProblems, hoursText, isNetDistrict, markerOf, sheetOfBlock,
   stepMinutes, worldBlockAt, worldOf, worldProblems,
 } from './model'
+import { repairStreetPosition } from './repair'
 import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
 
 export { arrive, arriveReason, blockTrigger, enterRuleReason, planArrive } from './arrive'
@@ -40,7 +43,10 @@ export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACT
 export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, isNetDistrict, stepMinutes, worldOf, worldProblems } from './model'
 export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
 export { descTextOf, facilityTypeHere } from './describe'
-export { MOVE_PLACES_MAX, MOVE_PLACES_SAID, blockByName, movePlaces, normalizeMove } from './names'
+export { OPPOSITE as REGION_OPPOSITE, markerSide, regionView } from './region'
+export type { RegionDir, RegionEdge, RegionNode, RegionOut, RegionView } from './region'
+export { MOVE_PLACES_MAX, MOVE_PLACES_SAID, MOVE_SPOTS_MAX, MOVE_SPOTS_SAID, blockByName, movePlaces, moveSpots, moveTarget, normalizeMove, spotNamesSaid } from './names'
+export type { MoveSpot } from './names'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -73,6 +79,11 @@ export interface WorldView {
     marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string
     /** 通往的橋現在被區域狀態封住時：原因、狀態的 id、硬闖的 DC、付錢過的價；沒封是 null */
     closed: { reason: string; state: string; dc: number; fee: number | null } | null
+    /**
+     * 從現在站的地方走不到這個出口的原因（完整的句子，畫面灰掉出口時寫上去；0ff）：人在店裡（先從門口出去）、路上有上鎖的門（寫放行規則給的辦法）、被牆水擺設隔開。
+     * 走得到、或人不在這一塊街區的格子圖上（沒有路可算）是 null。和 closed 是兩回事：closed 是橋被封，走得到出口但過不去。
+     */
+    blocked: string | null
   }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
   facilities: Array<{
@@ -106,11 +117,42 @@ function roomView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, bl
   if (!block || !marker || !currentRoom(state)) return null
   const f = facilitiesOf(block)[marker]
   if (!f) return null
-  return { marker, name: f.name, type: f.type, typeName: typeName(k, f.type), hours: hoursText(facilityHours(k, f)), open: facilityOpen(k, state, f) }
+  return { marker, name: f.name, type: f.type, typeName: typeName(k, f.type), hours: hoursText(facilityHours(k, f), k.timeRules), open: facilityOpen(k, state, f) }
+}
+
+/**
+ * 從現在站的那一格走不走得到街區圖上的一格（出口）；走得到是 null，否則是原因（0ff）。
+ * 規則和核心走路用的同一條：能走的格子，加上放行規則（k.grid.passRules）答 null 的上鎖的格子。不在這一塊街區的圖上（在家、在網內、坐車）不算，回 null。
+ * 先算店裡：站在店的小地圖上，街上的出口一律要先從門口出去。
+ */
+function unreachableReason(k: GridKernel, state: GameState, block: BlockEntry, to: [number, number], toName: string): string | null {
+  if (currentRoom(state)) return `你在店裡，先從門口出去，才走得到往${toName}的出口。`
+  const here = gridHere(k, state)
+  if (!here || worldBlockAt(k, state, here.at.map)?.id !== block.id) return null
+  const { sheet } = here
+  const from = { x: here.at.x, y: here.at.y }
+  const dest = { x: to[0], y: to[1] }
+  const pass = (x: number, y: number, f?: { x: number; y: number }): boolean => {
+    const t = sheet.traitsAt(x, y)
+    if (t.walk) return true
+    if (!t.locked) return false
+    const ctx = { ...here, at: f ? { ...here.at, x: f.x, y: f.y } : here.at }
+    return k.grid.passRules(sheet.kindAt(x, y)).some((rule) => rule(ctx, x, y) === null)
+  }
+  if (sheet.findPath(from, dest, pass)) return null
+  // 走不到：把上鎖的格子當成走得過去找一次路，路上第一道鎖就是原因（放行規則寫的辦法）；沒有路（牆、水、擺設）就只能說被擋住
+  const bare = sheet.findPath(from, dest, (x, y) => { const t = sheet.traitsAt(x, y); return t.walk || t.locked === true })
+  const lock = bare?.find((p) => sheet.traitsAt(p.x, p.y).locked === true)
+  if (lock) {
+    const reasons = k.grid.passRules(sheet.kindAt(lock.x, lock.y)).map((rule) => rule(here, lock.x, lock.y))
+    const why = reasons.find((r): r is string => typeof r === 'string' && r !== '') ?? sheet.traitsAt(lock.x, lock.y).lockedReason ?? '門鎖著。'
+    return `往${toName}的路上有一道過不去的門：${why}`
+  }
+  return `從這裡走不到往${toName}的出口，中間被擋住了。`
 }
 
 /** 現在在哪一區哪一塊、這一塊的出口通到哪、這一塊的設施與開不開（給畫面的「這裡」與街區資訊用）。不在任何街區上時 district 與 block 是 null。 */
-export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState): WorldView {
+export function worldView(k: GridKernel, state: GameState): WorldView {
   const w = worldOf(state)
   const block = blockEntry(k, state.location.block)
   const district = districtEntry(k, block?.district ?? state.location.district)
@@ -129,14 +171,16 @@ export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameS
     exits: block ? Object.entries(exitsOf(block)).map(([marker, x]) => {
       const to = blockEntry(k, x.to)
       const c = exitClosed(k, state, x.to)
+      const pos = at(marker)
       return {
-        marker, at: at(marker), to: x.to, toName: to?.name ?? x.to, toDistrict: to?.district ?? '', toKind: to?.kind ?? 'block', arrive: x.arrive,
+        marker, at: pos, to: x.to, toName: to?.name ?? x.to, toDistrict: to?.district ?? '', toKind: to?.kind ?? 'block', arrive: x.arrive,
         closed: c ? { reason: c.reason, state: c.state.id, dc: c.dc, fee: c.fee } : null,
+        blocked: pos && block ? unreachableReason(k, state, block, pos, to?.name ?? x.to) : null,
       }
     }) : [],
     facilities: block ? Object.entries(facilitiesOf(block)).map(([marker, f]) => {
       const open = facilityOpen(k, state, f)
-      const hours = hoursText(facilityHours(k, f))
+      const hours = hoursText(facilityHours(k, f), k.timeRules)
       return {
         marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}),
         open, reason: open ? null : closedReason(hours), room: facilityRoomDef(k, block.id, marker) !== null, hours,
@@ -193,6 +237,31 @@ export function cityGraph(k: Pick<Kernel, 'content'>): CityGraph {
   return { districts, blocks: blocks.map((b) => ({ id: b.id, name: b.name, district: b.district, kind: b.kind })), links, districtLinks }
 }
 
+/**
+ * 路網上的遠近（掛點 route.hops；0ct 併入的 0i1 ③）：從 from 到 to 裡每一塊街區要過幾個出口（cityGraph 的走道，雙向、廣度優先、最少塊數）。
+ * 只算現實的街區（網內的區不在 cityGraph 裡）；不看橋現在封不封（和 shell/whereabouts 的帶路同一個做法）。from 不是現實的街區、或一塊都走不到是 undefined。
+ */
+export function routeHops(k: Pick<Kernel, 'content'>, from: string, to: readonly string[]): Record<string, number> | undefined {
+  const g = cityGraph(k)
+  if (!g.blocks.some((b) => b.id === from)) return undefined
+  const adj = new Map<string, string[]>()
+  const link = (a: string, b: string): void => { adj.set(a, [...(adj.get(a) ?? []), b]) }
+  for (const l of g.links) { link(l.a, l.b); link(l.b, l.a) }
+  const dist = new Map<string, number>([[from, 0]])
+  const queue = [from]
+  for (let i = 0; i < queue.length; i++) {
+    const cur = queue[i]!
+    for (const n of adj.get(cur) ?? []) {
+      if (dist.has(n)) continue
+      dist.set(n, dist.get(cur)! + 1)
+      queue.push(n)
+    }
+  }
+  const out: Record<string, number> = {}
+  for (const id of to) if (dist.has(id)) out[id] = dist.get(id)!
+  return Object.keys(out).length ? out : undefined
+}
+
 // ---- 走路 ----
 
 /** 走一格花幾分鐘：區的 step_minutes（沒寫照 G8）乘那一塊街區現在的區域狀態 travel_mult，向上取整。 */
@@ -238,7 +307,7 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   }
   if (fac && marker && room) {
     if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)] }
-    return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac)))}` }
+    return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}` }
   }
   if (fac && onFacility) {
     // 設施不擋路：路過的設施照走，只有停在最後一格才算到了（帶 enter_facility、設 location.facility）
@@ -254,15 +323,18 @@ function onEnter(ctx: GridCtx): GridEffect | void {
  * - 出口：列「前往<隔壁那塊街區>」（id 是 world.go；畫面照它呼叫 arrive(出口的 to, 出口的 arrive)）。
  *   平常走上出口那一格就換街區（這一步走到出口為止），人站在出口上是剛從隔壁過來、或是被帶到出口那一格（move 效果），這時可以再走回去。
  */
+/** 別的活動（潛入中……）擋著這個提交時的原因；沒擋是 null。畫面的項目就灰掉並寫它（0i9），不是按了才沒反應。 */
+const activityBlock = (ctx: GridCtx, use: string): string | null => (ctx.k as unknown as Kernel).activity.blockOf(ctx.state, `commit:${use}`)
+
 function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
   // 店裡：門口 E 列「回到街上」，其他格沒有 world 的事
-  if (inRoomMap(ctx)) return marker.mark === 'E' ? [{ id: LEAVE_USE, name: '回到街上', block: null }] : []
+  if (inRoomMap(ctx)) return marker.mark === 'E' ? [{ id: LEAVE_USE, name: '回到街上', block: activityBlock(ctx, LEAVE_USE) }] : []
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return []
   const exit = exitsOf(block)[marker.id]
   if (exit) {
     const closed = exitClosed(ctx.k, ctx.state, exit.to)
-    const go: GridUse = { id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: closed ? closed.reason : null }
+    const go: GridUse = { id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: closed ? closed.reason : activityBlock(ctx, GO_USE) }
     if (!closed) return [go]
     // fee 是 null（戒嚴）：不收錢、不能付錢過，只列硬闖
     const pay: GridUse[] = closed.fee === null ? [] : [{ id: PAY_USE, name: `付錢過（${formatAmount(closed.fee)}）`, block: null }]
@@ -274,10 +346,10 @@ function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
   // 有小地圖的 F 是門：列一項「進去：<店名>」（打烊灰掉、帶營業時間）。人已經在店裡時，核心轉過來問的這一格（顧店的人用）不再列「進去」
   if (facilityRoomDef(ctx.k, block.id, marker.id) !== null) {
     if (inFacilityRoom(ctx.k, ctx.state)) return []
-    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? null : closedReason(hoursText(facilityHours(ctx.k, fac))) }]
+    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? activityBlock(ctx, ENTER_USE) : closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
   }
   // 一格的設施：開著不列任何事（各功能自己列），沒開列一項灰掉的
-  return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac))) }]
+  return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
 }
 
 /**
@@ -349,6 +421,7 @@ export const worldFeature: Feature = {
       kind: BLOCK_KIND, owner: OWNER, validate: blockProblems, fieldProblems: blockFieldProblems,
       refs: (e) => [
         ['district', e.district], ['special_map', e.map],
+        ...(typeof e.faction === 'string' ? [['faction', e.faction] as [string, string]] : []),
         ...Object.values(exitsOf(e)).map((x): [string, string] => ['block', x.to]),
         ...Object.values(facilitiesOf(e)).flatMap((f): Array<[string, string]> => [
           [FACILITY_TYPE_KIND, f.type], ...(f.npc !== undefined ? [['npc', f.npc] as [string, string]] : []), ...(typeof f.map === 'string' ? [['special_map', f.map] as [string, string]] : []),
@@ -396,13 +469,14 @@ export const worldFeature: Feature = {
         if (raw.net !== undefined && typeof raw.net !== 'boolean') return ['net 要是 true 或 false（走進網內的街區；只有潛入的去處寫）']
         // AI 與玩家要的（來源不是 builtin），照遊戲當下的狀態驗（只驗格式時沒有）
         const live = ctx.source !== 'builtin' && !ctx.formatOnly ? ctx.state : undefined
-        // 要「前往」現在站的這一塊（沒寫 at）：不是移動，驗證放行、夾值那一步拿掉（0ec：已經在鯨落裡說「我前往鯨落」，不寫成沒去成）
-        if (live && raw.at === undefined && live.location.block === b.id) return []
+        // 要「前往」現在站的地方（這一塊沒寫 at，或 at 就是現在站著的那一間；0fp）：不是移動，驗證放行、夾值那一步拿掉（0ec：已經在鯨落裡說「我前往鯨落」，不寫成沒去成）。
+        // at 是同一塊街區裡的另一間店（0fp：進店）照樣是移動，下面幾條照問
+        if (live && live.location.block === b.id && (raw.at === undefined || raw.at === live.location.facility)) return []
         // 網內的區的街區（0cr；dev/adr/0092）：只有內建的來源、又寫了 net: true 的 move 放得進去（潛入的去處 dive.go）；
         // AI 生成與玩家要求的 move、沒寫 net 的內建移動（開車、計程車、事件）都走不進內海
         if (isNetDistrict(ctx.content.get<DistrictEntry>(DISTRICT_KIND, b.district)) && !(ctx.source === 'builtin' && raw.net === true)) return [`${b.name}在內海裡，要從潛入的去處進去`]
         // 這塊街區自己的進入條件（0ds；掛點 world.enter_block：例，鯨落只有自己的甲板進得去）：潛入的去處寫了 net: true 也一樣要驗
-        const enterWhy = ctx.state ? enterRuleReason(k, ctx.state, b.id) : null
+        const enterWhy = ctx.state ? enterRuleReason(k, ctx.state, b.id, live && ctx.source !== 'builtin' ? ctx.source : undefined) : null
         if (enterWhy) return [bareReason(enterWhy)]
         if (live) {
           // AI 與玩家要的「前往」和自己走過去同一套規矩（0ec；請求的 <places> 給了 id、前往真的會動之後，這兩條才真的走得到）：
@@ -415,12 +489,21 @@ export const worldFeature: Feature = {
         if (raw.at === undefined) return []
         if (!isText(raw.at)) return ['at 要是標記的 id']
         const sheet = sheetOfBlock(ctx, b)?.sheet
-        return sheet && markerOf(sheet, raw.at) ? [] : [`${raw.block} 的版面上沒有 ${raw.at} 這個標記`]
+        if (!sheet || !markerOf(sheet, raw.at)) return [`${raw.block} 的版面上沒有 ${raw.at} 這個標記`]
+        // 進一間現在沒開的店（0fp）：AI 與玩家要的擋下（原因寫營業時間；在這一間打工的人照樣進得去，和打烊請出去同一條）。內建的照寫的做
+        const fac = facilitiesOf(b)[raw.at]
+        if (live && fac && !facilityOpen(k, live, fac) && !worksHere(k, live, b, raw.at, fac)) return [bareReason(`${fac.name}${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}`)]
+        return []
       },
-      // AI 與玩家要「前往」現在站的這一塊（沒寫 at）：整筆拿掉，不改位置、不寫一行（0ec）。內建的照寫的做（事件可能就是要把人帶回入口）
-      clamp: (e, ctx) => (ctx.level !== 'builtin' && e.at === undefined && ctx.state.location.block === e.block ? { effect: null } : { effect: e }),
+      // AI 與玩家要「前往」現在站的地方（這一塊沒寫 at，或 at 是現在站著的那一間）：整筆拿掉，不改位置、不寫一行（0ec、0fp）。內建的照寫的做（事件可能就是要把人帶回入口）
+      clamp: (e, ctx) => (ctx.level !== 'builtin' && ctx.state.location.block === e.block && (e.at === undefined || e.at === ctx.state.location.facility) ? { effect: null } : { effect: e }),
       toChanges: (e, ctx) => planArrive(k, ctx.state, e.block, e.at).changes,
-      describe: (e, ctx) => `前往：${blockEntry(ctx, e.block)?.name ?? e.block}`,
+      // at 是一間店或設施時寫到店名（0fp：「前往：市場的商行的門面」；正文照這一行寫進了店），其餘寫街區名
+      describe: (e, ctx) => {
+        const b = blockEntry(ctx, e.block)
+        const f = b && e.at !== undefined ? facilitiesOf(b)[e.at] : undefined
+        return `前往：${b?.name ?? e.block}${f && isText(f.name) ? `的${f.name}` : ''}`
+      },
     })
 
     k.conditions.register<Condition & { districts?: string[]; district?: string }>({
@@ -458,6 +541,11 @@ export const worldFeature: Feature = {
     // 打烊請出去（D10；SITES 16.6）：排在導演前面（order -10），這一回合的事做完、事件開出來之前先請出去
     // 這一份是要回到快照的報告（rewind）時不請：狀態馬上要被換掉
     k.hooks.on('turn.end', OWNER, ({ state, report }) => (report.rewind ? undefined : closedOut(k, state)), -10)
+
+    // 讀檔修復（0ft）：人在街區上卻不在任何格子地圖上（舊版委託做完留下的），站回那塊街區的入口
+    k.hooks.on('save.loaded', OWNER, ({ state }) => repairStreetPosition(k, state))
+    // 路網上的遠近（0ct 併入的 0i1 ③）：給要「最近的」的功能（dive 的接入點清單）
+    k.hooks.on('route.hops', OWNER, ({ from, to }) => routeHops(k, from, to))
   },
 
   ready(k) {

@@ -118,7 +118,11 @@ export function describeNpc(k: Kernel, state: GameState, id: string): DescText |
   const n = npcOf(k, state, id)
   if (!n) return null
   const fixed = k.content.has(NPC_KIND, id)
-  return { name: state.actors[id]?.name ?? n.name, fields: fixed ? fixedRows(k, state, id, n) : genRows(k, state, id, n) }
+  const rows = fixed ? fixedRows(k, state, id, n) : genRows(k, state, id, n)
+  // 有自己的裝備紀錄（ext.gear：進名冊給的衣物、玩家穿脫過）的人，穿的是真的：現在穿著由外殼的主角與夥伴描述（pc）照裝備狀態寫，
+  // 這裡的「穿著」（內容寫死的、或這一週隨機的一套）會和它對不上（脫掉上衣之後還寫領口與袖口；0gz①），不送
+  const worn = isRecord(state.actors[id]?.ext.gear)
+  return { name: state.actors[id]?.name ?? n.name, fields: worn ? rows.filter(([f]) => f !== 'outfit') : rows }
 }
 
 export function installDescribe(k: Kernel): void {

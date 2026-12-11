@@ -1,37 +1,94 @@
 // L7 外殼：Game.images（生圖對介面的入口；dev/work/M7-image-core.md 第 7、8 項）。
 // 把人物資料、兩個任務、組提示詞、路由、佇列、版本與自動觸發接起來。佇列與版本不進 GameState、不改遊戲狀態：
 // 這裡只讀狀態（掛點 image.subject 照嚴格模式檢查）。
+// 0ek-1（照 ElondiaRPG；dev/adr/0110）：
+// - 分鏡與預處理失敗（模型來源沒設定好、被拒、回覆是空的、讀不出來、被截斷而一張都沒寫完、連線錯誤）時停下，原因寫在工作上，可以重試；不再默默用規則組。
+// - AI 全關（R1）：立繪照規則組（等於 Elondia 的「不預處理」，工作帶 prep: 'rules'）；紀錄插圖不畫（illustrateBlock 說原因，介面照它灰掉按鈕）。
+// - 成人的紀錄整則走成人路由（K2）：分鏡、每一張的預處理與生圖都用成人的；成人路由沒設定好時整則失敗，不偷偷用一般的服務。
 
 import type { Kernel } from '../../core/kernel'
 import type { Probe } from '../../core/state/probe'
 import { logArchiveOf } from '../../core/state/archive'
 import type { GameState, ImageSubjectRef, Report } from '../../core/types'
 import type { AiSettings } from '../ai/settings'
-import type { TaskDef, TaskEnv, TaskRegistry } from '../ai/tasks'
+import type { TaskDef, TaskEnv, TaskOutcome, TaskRegistry } from '../ai/tasks'
 import { runTask } from '../ai/tasks'
 import type { ComposeChar } from './compose'
 import { clampRequest, composeRequest, fixedTags, joinPrompt, positionCenter, tagExcerpt } from './compose'
 import type { ImageResolve, ImageRoute } from './hub'
-import { ImageHub, NO_IMAGE_SERVICE } from './hub'
+import { ImageHub, NO_ADULT_SERVICE } from './hub'
 import type { ImagePrompts } from './prompts'
 import { IMAGE_PROMPT_TASK, STORYBOARD_TASK, sanitizeImageDefaults, sanitizeImagePrompts, styleText } from './prompts'
-import type { ImageJob, ImageJobSpec, ImageJobView, ImagePrepared, ImagePrepareResult, ImageQueueSnapshot } from './queue'
+import type { ImageErrorKind, ImageJob, ImageJobSpec, ImageJobView, ImagePrepared, ImagePrepareResult, ImageQueueSnapshot } from './queue'
 import { FINISHED_STATUSES, ImageQueue, REWOUND_REASON } from './queue'
 import type { CastEntry } from './report'
-import { AUTO_SCENES_MAX, MANUAL_SCENES_MAX, PLAYER_REF, autoCount, findReport, hasProse, ratingCap, reportCast, reportParagraphs, reportStamp } from './report'
+import { AUTO_SCENES_MAX, MANUAL_SCENES_MAX, PLAYER_REF, autoCount, findReport, hasProse, ratingCap, reportCast, reportParagraphs, reportRoute, reportStamp } from './report'
 import type { ImageSettings } from './settings'
 import { DEFAULT_IMAGE_SETTINGS, sanitizeImageSettings } from './settings'
 import type { SubjectAsk } from './subject'
 import { askSubject, sheetView, subjectLine, subjectPrint } from './subject'
 import type { ImagePromptInput, ImagePromptOutput, StoryboardImage, StoryboardInput, StoryboardPlan } from './tasks'
-import { imagePromptFallback, storyboardFallback } from './tasks'
+import { imagePromptFallback, storyboardProblemOf } from './tasks'
 import type { ImageCaps, ImageFrom, ImageProviderFactory, ImageProviderId, ImageRating, ImageRef, ImageRequest, ImageSource, ImageStore, ImageVersionMeta } from './types'
 import { MemoryImageStore, addVersion, attachKey, parseImageKey, portraitKey, removeVersion, requestOf, runOf, sceneKey, setCurrentVersion, updateMeta } from './versions'
 
 export const REPORT_MISSING = '找不到這段紀錄。'
 export const VERSION_MISSING = '找不到這一版。'
 export const NO_IMG2IMG = '這個服務不支援圖生圖。'
+/** AI 全關時不畫紀錄插圖（R1：插圖要 AI 整理分鏡；立繪照樣可以畫，用規則組）。 */
+export const SCENES_NEED_AI = 'AI 全關時不畫紀錄插圖：插圖要用 AI 整理分鏡。到設定打開 AI 才能畫（立繪照樣可以畫，用規則組）。'
+/** 成人的紀錄整則走成人的生圖服務（K2）；成人路由沒設定好時整則不畫。 */
+export const ADULT_SCENES_NO_SERVICE = `這段是成人的紀錄，整則的插圖都走成人的生圖服務。${NO_ADULT_SERVICE}到設定的生圖「路由」選一個收成人內容的服務。`
 const MB = 1024 * 1024
+
+/** 不能畫的原因與分類（illustrateBlock；介面照它灰掉按鈕、寫原因）。 */
+export interface ImageBlock {
+  reason: string
+  kind: ImageErrorKind
+}
+
+/** 預處理或分鏡要用的文字模型來源：用不用得上、名字、玩家到哪裡換。 */
+interface TextSource {
+  ok: boolean
+  name: string
+  where: string
+}
+
+/** 分鏡失敗的原因（照 ElondiaRPG sceneInfo.ts 的句子；來源寫出名字與玩家到哪裡換）。 */
+function storyboardFailure(out: TaskOutcome<unknown>, src: TextSource): ImageBlock {
+  const err = out.error
+  const last = out.attempts[out.attempts.length - 1]
+  if (err?.kind === 'refusal') {
+    const cat = last?.refusal?.category
+    return { kind: 'refusal', reason: `整理分鏡的 AI 拒絕了這次請求（${src.name}${cat ? `：${cat}` : ''}）：可能被模型拒絕（成人內容）。可以換${src.where}的模型來源。` }
+  }
+  if (err?.kind === 'validation' || err?.kind === 'format') {
+    const got = storyboardProblemOf(last?.raw ?? '')
+    const reason = got.problem === 'empty'
+      ? `整理分鏡的 AI 回覆是空的（${src.name}）：可能被模型拒絕（成人內容）或輸出額度被思考用完。可以換${src.where}的模型來源，或調高它的輸出上限。`
+      : got.problem === 'not_json'
+        ? `整理分鏡的 AI 沒有回傳 JSON（${src.name}）：「${got.excerpt ?? ''}」`
+        : got.problem === 'truncated'
+          ? `整理分鏡的 AI 回覆被截斷了（${src.name}，輸出額度不夠）：可以調高${src.where}的模型來源的輸出上限，或少畫幾張。`
+          : `整理分鏡的 AI（${src.name}）沒有寫出畫面（scene）。`
+    return { kind: err.kind, reason }
+  }
+  return { kind: err?.kind ?? 'validation', reason: `整理分鏡失敗（${src.name}）：${err?.message ?? '沒有結果'}` }
+}
+
+/** 預處理失敗的原因（照 ElondiaRPG imageInfo.ts 的句子）。 */
+function promptFailure(out: TaskOutcome<unknown>, src: TextSource): ImageBlock {
+  const err = out.error
+  const last = out.attempts[out.attempts.length - 1]
+  if (err?.kind === 'refusal') {
+    const cat = last?.refusal?.category
+    return { kind: 'refusal', reason: `預處理被模型拒絕了（${src.name}${cat ? `：${cat}` : ''}）：可能被模型拒絕（成人內容）。可以換${src.where}的模型來源。` }
+  }
+  if (err?.kind === 'validation' || err?.kind === 'format') {
+    return { kind: err.kind, reason: `模型沒有回傳預處理的結果（${src.name}）：可能被模型拒絕（成人內容）或輸出額度被思考用完。可以換${src.where}的模型來源，或調高它的輸出上限。` }
+  }
+  return { kind: err?.kind ?? 'validation', reason: `預處理失敗（${src.name}）：${err?.message ?? '沒有結果'}` }
+}
 
 /** GameImages 從 Game 拿的東西（kernel、狀態、任務的登錄表換包時會換：用 getter 讀現在的）。 */
 export interface GameImagesHost {
@@ -250,14 +307,32 @@ export class GameImages {
     const max = manual ? MANUAL_SCENES_MAX : AUTO_SCENES_MAX
     const count = Math.max(1, Math.min(max, Number.isInteger(o.count) ? o.count! : 1))
     const r = findReport(this.host.state, reportId)
+    // 成人的紀錄整則走成人路由（K2）
     const spec: ImageJobSpec = {
-      kind: 'scenes', report: reportId, count, manual, route: 'general', from: 'generate',
+      kind: 'scenes', report: reportId, count, manual, route: r ? reportRoute(r) : 'general', from: 'generate',
       ...(r ? { stamp: reportStamp(r) } : {}), ...(o.pov ? { pov: o.pov } : {}), ...(o.review !== undefined ? { review: o.review } : {}),
     }
-    if (!r || r.retracted) return this.queue.enqueueFailed(spec, REPORT_MISSING)
-    const general = this.hub.resolve(this._settings, 'general'), adult = this.hub.resolve(this._settings, 'adult')
-    if (!general.ok && !(r.adult === true && adult.ok)) return this.queue.enqueueFailed(spec, NO_IMAGE_SERVICE)
-    return this.queue.enqueue(spec)
+    const why = this.illustrateBlock(reportId)
+    return why ? this.queue.enqueueFailed(spec, why.reason, why.kind) : this.queue.enqueue(spec)
+  }
+
+  /**
+   * 現在能不能畫紀錄插圖（介面照它灰掉「插圖」按鈕、寫原因；illustrate 加工作時也照它直接失敗）。不能畫回原因，能畫是 null。照順序看：
+   * 紀錄不在或被收回（REPORT_MISSING）→ 生圖服務（成人的紀錄整則走成人路由，沒設定好是 ADULT_SCENES_NO_SERVICE；一般的沒有是 NO_IMAGE_SERVICE）
+   * → AI 全關（SCENES_NEED_AI，R1）。沒給 reportId 時只看一般的服務與 AI。
+   * 分鏡的模型來源沒設定好**不**在這裡擋（照 Elondia：按下去才說原因，工作停在失敗、可以重試）。
+   */
+  illustrateBlock(reportId?: string): ImageBlock | null {
+    let route: ImageRoute = 'general'
+    if (reportId !== undefined) {
+      const r = findReport(this.host.state, reportId)
+      if (!r || r.retracted === true) return { reason: REPORT_MISSING, kind: 'service' }
+      route = reportRoute(r)
+    }
+    const res = this.hub.resolve(this._settings, route)
+    if (!res.ok) return { reason: route === 'adult' ? ADULT_SCENES_NO_SERVICE : res.reason, kind: 'service' }
+    if (!this.host.aiSettings().ai) return { reason: SCENES_NEED_AI, kind: 'ai_off' }
+    return null
   }
 
   /** 微調：用一版當底圖做圖生圖（預設的一句或自己寫的一句、強度）。 */
@@ -453,16 +528,16 @@ export class GameImages {
       const r = findReport(this.host.state, spec.report)
       if (!r) return { ok: false, reason: REPORT_MISSING }
       const manual = spec.manual !== false
-      job = { ...base, id: 'preview', kind: 'scenes', report: r.id, stamp: reportStamp(r), count: Math.max(1, Math.min(manual ? MANUAL_SCENES_MAX : AUTO_SCENES_MAX, spec.count ?? 1)), manual, route: 'general', ...(spec.pov ? { pov: spec.pov } : {}) }
+      job = { ...base, id: 'preview', kind: 'scenes', report: r.id, stamp: reportStamp(r), count: Math.max(1, Math.min(manual ? MANUAL_SCENES_MAX : AUTO_SCENES_MAX, spec.count ?? 1)), manual, route: reportRoute(r), ...(spec.pov ? { pov: spec.pov } : {}) }
     }
     const res = await this.prepare(job, signal)
-    if (!res.ok) return res
+    if (!res.ok) return { ok: false, reason: res.reason }
     if ('prepared' in res) return { ok: true, items: [this.previewItem(job, res.prepared)], notes: [] }
     const items: ImagePreviewItem[] = []
     for (const [i, child] of res.expand.entries()) {
       const cj: ImageJob = { ...base, ...child, id: `preview${i + 1}`, notes: [] }
       const got = await this.prepare(cj, signal)
-      if (!got.ok) return got
+      if (!got.ok) return { ok: false, reason: got.reason }
       if ('prepared' in got) items.push(this.previewItem(cj, got.prepared))
     }
     return { ok: true, items, notes: res.notes }
@@ -472,17 +547,22 @@ export class GameImages {
 
   /**
    * Game 每一步做完叫一次（notify 之後）：先對帳（別的局的丟掉、回退的插圖取消），再照設定自動排工作。
-   * 只看有正文、沒被收回的報告；生圖服務沒有設定時不排。AI 關著時預處理走退路。
+   * 只看有正文、沒被收回的報告；生圖服務沒有設定時不排。照 ElondiaRPG 的 autoAllowed，不能畫時默默不排（不留失敗的工作）：
+   * 插圖要 illustrateBlock 沒擋（AI 全關、成人路由沒設定好都不排）而且分鏡的模型來源用得上；
+   * 立繪要 AI 全關（照規則組）或預處理的模型來源用得上。
    */
   observe(reports: readonly Report[]): void {
     const state = this.host.state
     this.queue.reconcile(state)
     const s = this._settings
     if (!reports.length || (s.auto.scenes === 'off' && !s.auto.portrait) || !this.hub.any(s)) return
+    const portraitsOk = !this.host.aiSettings().ai || this.textSource(IMAGE_PROMPT_TASK, false).ok
     for (const r of reports) {
       if (r.retracted === true || !hasProse(r)) continue
-      if (s.auto.scenes === 'all' || (s.auto.scenes === 'adult' && r.adult === true)) this.illustrate(r.id, { count: autoCount(s, r), manual: false })
-      if (!s.auto.portrait) continue
+      if ((s.auto.scenes === 'all' || (s.auto.scenes === 'adult' && r.adult === true)) && !this.illustrateBlock(r.id) && this.textSource(STORYBOARD_TASK, r.adult === true).ok) {
+        this.illustrate(r.id, { count: autoCount(s, r), manual: false })
+      }
+      if (!s.auto.portrait || !portraitsOk) continue
       for (const c of reportCast(state, r)) {
         const key = this.portraitKey(c.subject)
         if (this.autoAsked.has(key)) continue
@@ -526,13 +606,36 @@ export class GameImages {
     return this.host.tasks.get(id) as TaskDef<I, O> | undefined
   }
 
-  /** 跑預處理：AI 關著、失敗（取消以外）都走規則的退路。取消回 null。 */
-  private async imagePrompt(input: ImagePromptInput, adult: boolean, signal: AbortSignal): Promise<string | null> {
+  /**
+   * 預處理或分鏡要用的文字模型來源（照 Elondia 先看來源設定好了沒）：ok 是用得上（有金鑰的真的服務，或示範模式的假的服務商）；
+   * where 是玩家到哪裡換（成人路由是「成人路由」的「成人的圖像」，一般的是 AI 工坊這個任務的那一列；開頭是英文字時前面帶一個空白，接在中文後面）。
+   */
+  private textSource(task: string, adult: boolean): TextSource {
+    const settings = this.host.aiSettings(), hub = this.host.taskEnv.hub
+    const name = hub.sourceNameFor(settings, task, { adult })
+    const where = adult ? '設定「成人路由」裡「成人的圖像」' : ` AI 工坊「模型與路由」裡「${this.task(task)?.name ?? task}」`
+    return { ok: settings.ai && hub.resolve(settings, task, { adult }) !== null, name, where }
+  }
+
+  /**
+   * 跑預處理（0ek-1，照 Elondia）：AI 全關時立繪照規則組（R1，prep 是 rules），一張分鏡裡的人物不畫（SCENES_NEED_AI）；
+   * 模型來源沒設定好、被拒、回覆是空的、連線錯誤都停下寫原因（不走規則組）。取消回 CANCELED。
+   */
+  private async imagePrompt(input: ImagePromptInput, adult: boolean, signal: AbortSignal): Promise<{ ok: true; positive: string; prep: 'ai' | 'rules' } | ({ ok: false } & ImageBlock)> {
     const def = this.task<ImagePromptInput, ImagePromptOutput>(IMAGE_PROMPT_TASK)
-    if (!def) return imagePromptFallback(input).positive
-    const out = await runTask(this.host.taskEnv, def, input, { settings: this.host.aiSettings(), ...(adult ? { adult: true } : {}) }, { signal, softFail: true })
-    if (out.status === 'failed' && (out.error?.kind === 'cancel' || signal.aborted)) return null
-    return out.status === 'failed' || !out.value ? def.fallback(input, { settings: this.host.aiSettings() }).positive : out.value.positive
+    const settings = this.host.aiSettings()
+    if (!settings.ai) {
+      if (input.purpose === 'scene') return { ok: false, reason: SCENES_NEED_AI, kind: 'ai_off' }
+      return { ok: true, positive: imagePromptFallback(input).positive, prep: 'rules' }
+    }
+    if (!def) return { ok: true, positive: imagePromptFallback(input).positive, prep: 'rules' }
+    const src = this.textSource(IMAGE_PROMPT_TASK, adult)
+    if (!src.ok) return { ok: false, kind: 'no_source', reason: `預處理要用${src.where}的模型來源（${src.name}），還沒設定好。` }
+    const out = await runTask(this.host.taskEnv, def, input, { settings, ...(adult ? { adult: true } : {}) }, { signal })
+    if (signal.aborted || out.error?.kind === 'cancel') return { ok: false, reason: CANCELED, kind: 'cancel' }
+    if (out.status === 'done' && out.value) return { ok: true, positive: out.value.positive, prep: 'ai' }
+    if (out.status === 'fallback') return { ok: false, kind: 'no_source', reason: `預處理要用${src.where}的模型來源（${src.name}），還沒設定好。` }
+    return { ok: false, ...promptFailure(out, src) }
   }
 
   private promptInput(purpose: 'portrait' | 'scene', ask: Extract<SubjectAsk, { ok: true }>, adult: boolean, caps: ImageCaps, hint?: string): ImagePromptInput {
@@ -541,8 +644,8 @@ export class GameImages {
     return { purpose, sheet: view, mode: caps.promptMode, style: styleText(prompts), excerpt: tagExcerpt(view, prompts, state.rules), ...(hint ? { hint } : {}), prompts }
   }
 
-  private prepared(r: Extract<ImageResolve, { ok: true }>, request: ImageRequest, notes: string[], rating: ImageRating, sheet?: string): ImagePrepareResult {
-    return { ok: true, prepared: { request, source: r.name, ...(r.provider.source.model ? { model: r.provider.source.model } : {}), notes, rating, ...(sheet ? { sheet } : {}) } }
+  private prepared(r: Extract<ImageResolve, { ok: true }>, request: ImageRequest, notes: string[], rating: ImageRating, sheet?: string, prep?: ImagePrepared['prep']): ImagePrepareResult {
+    return { ok: true, prepared: { request, source: r.name, ...(r.provider.source.model ? { model: r.provider.source.model } : {}), notes, rating, ...(sheet ? { sheet } : {}), ...(prep ? { prep } : {}) } }
   }
 
   /** 佇列的預處理：照工作的種類。回組好、夾過的請求；scenes 回展開的幾張。 */
@@ -562,10 +665,10 @@ export class GameImages {
     const r = this.hub.resolve(this._settings, job.route)
     if (!r.ok) return r
     const adult = job.route === 'adult'
-    const positive = await this.imagePrompt(this.promptInput('portrait', ask, adult, r.caps), adult, signal)
-    if (positive === null) return { ok: false, reason: CANCELED }
-    const c = composeRequest({ prompts: this._prompts, caps: r.caps, kind: 'portrait', adult, chars: [{ prompt: positive, fixed: fixedTags(ask.sheet, this._prompts, r.caps.promptMode) }] })
-    return this.prepared(r, c.request, c.notes, adult ? 'explicit' : 'general', subjectPrint(ask.sheet))
+    const got = await this.imagePrompt(this.promptInput('portrait', ask, adult, r.caps), adult, signal)
+    if (!got.ok) return got
+    const c = composeRequest({ prompts: this._prompts, caps: r.caps, kind: 'portrait', adult, chars: [{ prompt: got.positive, fixed: fixedTags(ask.sheet, this._prompts, r.caps.promptMode) }] })
+    return this.prepared(r, c.request, c.notes, adult ? 'explicit' : 'general', subjectPrint(ask.sheet), got.prep)
   }
 
   /** 這份報告還是當初那一份嗎（回退之後 id 會重用：看戳記）。 */
@@ -581,39 +684,45 @@ export class GameImages {
     return p.place
   }
 
+  /**
+   * 分鏡（0ek-1，照 Elondia）：成人的紀錄整則走成人路由（K2：分鏡用成人路由的文字來源，展開的每一張都走成人的生圖服務）。
+   * 不能畫（illustrateBlock）、模型來源沒設定好、被拒、回覆是空的、讀不出來時停下寫原因（不走規則組；可以重試）。
+   */
   private async prepareScenes(job: ImageJob, signal: AbortSignal): Promise<ImagePrepareResult> {
     const state = this.host.state
     const r = this.reportOf(job)
     if (!r) return { ok: false, reason: REWOUND_REASON }
+    const block = this.illustrateBlock(r.id)
+    if (block) return { ok: false, ...block }
+    const route = reportRoute(r)
+    job.route = route
+    const pick = this.hub.resolve(this._settings, route)
+    if (!pick.ok) return { ok: false, reason: pick.reason, kind: 'service' }
+    const adult = route === 'adult'
+    const def = this.task<StoryboardInput, StoryboardPlan>(STORYBOARD_TASK)
+    if (!def) return { ok: false, reason: '整理分鏡失敗：沒有「紀錄插圖的分鏡」這個任務。', kind: 'service' }
+    const src = this.textSource(STORYBOARD_TASK, adult)
+    const noSource = `整理插圖的分鏡要用${src.where}的模型來源（${src.name}），還沒設定好。`
+    if (!src.ok) return { ok: false, reason: noSource, kind: 'no_source' }
     const paragraphs = reportParagraphs(r)
-    const adult = r.adult === true
     // 候選人物的摘要也照路由篩：成人的事實（性別、私處、器官）只在成人的紀錄而且「身體的私密描寫」開著時進分鏡
     const cast: StoryboardInput['cast'] = reportCast(state, r).flatMap((c: CastEntry) => {
       const a = this.ask(c.subject)
-      return a.ok ? [{ ...c, line: `${c.ref}：${subjectLine(sheetView(a.sheet, { adult, rules: state.rules }))}` }] : []
+      return a.ok ? [{ ...c, line: `${c.ref}：${subjectLine(sheetView(a.sheet, { adult, rules: state.rules }))}`, ...(a.sheet.name ? { name: a.sheet.name } : {}) }] : []
     })
     const max = job.manual === false ? AUTO_SCENES_MAX : MANUAL_SCENES_MAX
     const count = Math.max(1, Math.min(job.count ?? 1, max, paragraphs.length))
-    const pick = this.hub.resolve(this._settings, adult ? 'adult' : 'general')
-    const general = this.hub.resolve(this._settings, 'general')
-    const mode = (pick.ok ? pick.caps : general.ok ? general.caps : null)?.promptMode ?? 'tags'
-    const input: StoryboardInput = { paragraphs, cast, count, pov: job.pov ?? 'third', cap: ratingCap(r), place: this.placeOf(r), mode, prompts: this._prompts }
-    const def = this.task<StoryboardInput, StoryboardPlan>(STORYBOARD_TASK)
-    let plan: StoryboardPlan
-    let notes: string[] = []
-    if (!def) plan = storyboardFallback(input)
-    else {
-      const out = await runTask(this.host.taskEnv, def, input, { settings: this.host.aiSettings(), ...(adult ? { adult: true } : {}) }, { signal, softFail: true })
-      if (out.status === 'failed' && (out.error?.kind === 'cancel' || signal.aborted)) return { ok: false, reason: CANCELED }
-      plan = out.status === 'failed' || !out.value ? storyboardFallback(input) : out.value
-      notes = out.clamps.map((c) => c.notice)
-    }
-    const expand: ImageJobSpec[] = plan.images.map((img) => ({
+    const input: StoryboardInput = { paragraphs, cast, count, pov: job.pov ?? 'third', cap: ratingCap(r), place: this.placeOf(r), mode: pick.caps.promptMode, prompts: this._prompts }
+    const out = await runTask(this.host.taskEnv, def, input, { settings: this.host.aiSettings(), ...(adult ? { adult: true } : {}) }, { signal })
+    if (signal.aborted || out.error?.kind === 'cancel') return { ok: false, reason: CANCELED, kind: 'cancel' }
+    if (out.status === 'fallback') return { ok: false, reason: noSource, kind: 'no_source' }
+    if (out.status !== 'done' || !out.value) return { ok: false, ...storyboardFailure(out, src) }
+    const expand: ImageJobSpec[] = out.value.images.map((img) => ({
       kind: 'scene', report: r.id, stamp: job.stamp!, pov: job.pov ?? 'third', plan: img, manual: job.manual !== false,
-      key: sceneKey(job.run, r.id, job.stamp!, img.after), route: img.rating === 'explicit' ? 'adult' : 'general', rating: img.rating, from: 'generate',
+      key: sceneKey(job.run, r.id, job.stamp!, img.after), route, rating: img.rating, from: 'generate',
       ...(job.review !== undefined ? { review: job.review } : {}),
     }))
-    return { ok: true, expand, notes }
+    return { ok: true, expand, notes: out.clamps.map((c) => c.notice) }
   }
 
   private async prepareScene(job: ImageJob, signal: AbortSignal): Promise<ImagePrepareResult> {
@@ -636,13 +745,15 @@ export class GameImages {
         notes.push(`「${ask.reason}」沒有畫 ${c.ref}。`)
         continue
       }
-      const positive = await this.imagePrompt(this.promptInput('scene', ask, adult, res.caps, c.prompt), adult, signal)
-      if (positive === null) return { ok: false, reason: CANCELED }
+      const got = await this.imagePrompt(this.promptInput('scene', ask, adult, res.caps, c.prompt), adult, signal)
+      if (!got.ok) return got
       const center = positionCenter(c.position)
-      chars.push({ prompt: positive, fixed: fixedTags(ask.sheet, this._prompts, res.caps.promptMode), ...(center ? { center } : {}) })
+      chars.push({ prompt: got.positive, fixed: fixedTags(ask.sheet, this._prompts, res.caps.promptMode), ...(center ? { center } : {}) })
     }
+    // AI 全關時一張分鏡也不畫（R1）：沒有人物、不必預處理的那一張也一樣（分鏡之後才關 AI、或重試時）
+    if (!this.host.aiSettings().ai) return { ok: false, reason: SCENES_NEED_AI, kind: 'ai_off' }
     const c = composeRequest({ prompts: this._prompts, caps: res.caps, kind: 'scene', adult, pov: job.pov ?? 'third', scene: job.plan.scene, chars })
-    return this.prepared(res, c.request, [...notes, ...c.notes], job.plan.rating)
+    return this.prepared(res, c.request, [...notes, ...c.notes], job.plan.rating, undefined, 'ai')
   }
 
   private async prepareTweak(job: ImageJob): Promise<ImagePrepareResult> {

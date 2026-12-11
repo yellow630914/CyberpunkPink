@@ -531,7 +531,7 @@ describe('M3 修正批：迷宮館的報名原因、打輸、潛入中現實的�
   it('netBattleLeaveTo：行程沒了、人還在潛入中而且結算還在，回結算頁；其餘照舊', () => {
     expect(netBattleLeaveTo('/subnet', { run: false, commission: false, jobs: false, settle: true })).toBe('/subnet')
     expect(netBattleLeaveTo('/subnet', { run: false, commission: false, jobs: false })).toBe('/')
-    expect(netBattleLeaveTo('/subnet', { run: false, commission: true, jobs: false })).toBe('/commission')
+    expect(netBattleLeaveTo('/subnet', { run: false, commission: true, jobs: false })).toBe('/')
     expect(netBattleLeaveTo('/subnet', { run: true, commission: false, jobs: false })).toBe('/subnet')
   })
 

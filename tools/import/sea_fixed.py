@@ -12,10 +12,26 @@
 - docs/world/SITES.md 16.1 節 `clam_stall` 那一列的「`reef_chart: { price: N, reach: wall }`」→ 那一種設施的 `reef_chart`。
 - docs/systems/CYBERSPACE.md 2.3 節兩張表（「潛艙店的 `dive`」「租用甲板的欄位」）→ `pod_shop.dive`、一筆 `deck`。
 
+第二批（0ct；使用者 2026-12-10 裁決 SPEC-0cl 決定 5、6、9、13，併入 0i1；dev/adr/0115）多讀：
+- SITES 13.8 節「網內街區的資料」表（表頭「街區｜街區 id｜網內的區域｜潛入的去處｜`need`｜潛入清單的說明」）→ 16 塊街區與它們的潛入的去處；
+  名字、`look`、`mods` 照 13.3～13.6 節同名的那一列（表頭「街區｜是什麼」或「前台｜樣子」）；`facilities`、`exits` 照 LAYOUTS（maps.convert_layouts；
+  出口只能通往網內的街區）。鯨落的 `exits` 也從這裡來（往同人伺服器的暗道）。
+- SITES 16.1 節 `skin_shop` 那一列的「`avatar: true`」→ 那一種設施的 `avatar`（CYBERSPACE 4.3 節的 SKIN 店）。
+- CYBERSPACE 8.6 節「群落的資料」表（表頭「群落｜去處 id｜軸｜地圖」）與它下面「五筆都是」那一條 → 四軸的群落與無燈海的 `net_site`；
+  `colony.doors`、`colony.residents` 照 COMMISSION_MAPS 那一張地圖的標記（maps.convert；`colony_door`、`rogue_door`）。
+- CYBERSPACE 8.2 節比賽版的表（表頭「組別｜`maze_rule` 的鍵｜`kit`…｜`lend`」）→ `maze_rule/default`：規則包那一筆（engine/data/rules/maze_rules.json）照抄，
+  蓋上 `kit` 與 `lend`（規則表同 id 整筆取代，其餘欄位要一起帶上）。
+- ITEMS 11.1 節「比賽版的資料」表（表頭「名字｜id｜照哪一件的 I 級」）→ 比賽版構裝：照那一件（out/construct.json）照抄，換 id、名字、`legal: free`、
+  `price: 0`、`series`（自己的 id）。
+
 寫（讀 out/ 現有的檔改完寫回；重跑結果一樣：先拿掉上一次加的筆，再加）：
 - out/district.json、block.json、net_site.json：加這一批的筆，出處照設計書的行；`_batch` 多一個 `sea_fixed` 記錄。
 - out/facility_type.json：`clam_stall.reef_chart`、`pod_shop.dive`；出處記在那一筆的 `extra`。
 - out/deck.json（新的種類檔，只有租用甲板一筆）。
+- 0ct：out/construct.json（加比賽版）、out/maze_rule.json（新的種類檔，一筆 default）；網內街區裡種類有營業時間的那一間寫 `open: {}`（SITES 13.1 節：網內的店不打烊）；
+  out/shop.json：網內街區裡種類是店的那一間（dict/shop_places.json 的 facility_to_type；現在只有緋櫻銀行網內分行）一筆，寫法和 world_trade.py 一樣。
+- 0ct 後續：SITES 13.8 節表最後一欄「前台的企業」→ 九塊前台的 `block.faction`；out/shop.json、shop_type.json 多網內的店 21 間與 5 種店的種類
+  （net_shops.py 讀 SITES 13.9 節與 dict/net_shops.json、ITEMS 11.8、out/construct.json、out/skin.json；有 hold 時什麼都不寫）。
 - out/sea_fixed.unresolved.json。
 
 要在 build_all 的最後跑（world_geo、facility、facility_rooms、legacy_copy、maps 之後；別的轉換器讀 out/district.json 時不會看到網內的區）。
@@ -35,12 +51,19 @@ sys.path.insert(0, HERE)
 
 import maps  # noqa: E402
 import mods  # noqa: E402
+import net_shops  # noqa: E402
+import world_common  # noqa: E402
 from lib import md, pack, schema  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(HERE, 'out')
 TOOL = 'tools/import/sea_fixed.py'
 TICKET = '0cr'
+TICKET2 = '0ct'
+ITEMS = 'docs/gear/ITEMS.md'
+COMMISSION_MAPS = 'docs/content/COMMISSION_MAPS.md'
+RULES_MAZE = 'engine/data/rules/maze_rules.json'
+NET_DISTRICT = 'inner_sea'
 DISTRICTS = 'docs/world/DISTRICTS.md'
 SITES = 'docs/world/SITES.md'
 CYBERSPACE = 'docs/systems/CYBERSPACE.md'
@@ -72,6 +95,17 @@ def _table(doc, hs, sec, head: list[str]):
     return next((t for t in md.tables(doc, sec.line, sec.end, hs) if [c.strip() for c in t.header[:len(head)]] == head), None)
 
 
+def _ctable(doc, hs, sec, head: list[str]):
+    """同 _table，但表頭照 _clean 比（表頭裡有反引號的表）。"""
+    if sec is None:
+        return None
+    return next((t for t in md.tables(doc, sec.line, sec.end, hs) if [_clean(c) for c in t.header[:len(head)]] == head), None)
+
+
+def _ticks(s: str) -> list[str]:
+    return re.findall(r'`([A-Za-z0-9_.:-]+)`', s or '')
+
+
 def _kv(t) -> dict[str, tuple[str, int, str]]:
     """「欄位｜值｜說明」表 → { 欄位: (值的原文, 行號, 說明的原文) }。"""
     out = {}
@@ -85,6 +119,204 @@ def _src(doc: str, section: str, line: int) -> dict:
     return {'doc': doc, 'section': section, 'line': line}
 
 
+def _block_rows(sdoc, shs) -> dict[str, tuple]:
+    """SITES 13.3～13.6 節的街區表（表頭「街區｜是什麼」或「前台｜樣子」）→ { 名字: (列, 樣子那一欄的鍵, 節) }。"""
+    out: dict[str, tuple] = {}
+    for pre in ('13.3 ', '13.4 ', '13.5 ', '13.6 '):
+        sec = _section(shs, pre)
+        for head, look in ((['街區', '是什麼'], '是什麼'), (['前台', '樣子'], '樣子')):
+            t = _table(sdoc, shs, sec, head)
+            for r in (t.rows if t else []):
+                if r.ok:
+                    out[_clean(r.cells[0])] = (r, look, sec)
+    return out
+
+
+def _net_blocks(res: dict, bad, un: list, L: dict, sdoc, shs) -> None:
+    """SITES 13.8 節「網內街區的資料」→ 16 塊街區與它們的潛入的去處（0ct）。"""
+    sec = _section(shs, '13.8 ')
+    t = _ctable(sdoc, shs, sec, ['街區', '街區 id', '網內的區域', '潛入的去處', 'need'])
+    if t is None:
+        bad('block', None, sec.line if sec else 0, '13.8', 'SITES 13.8 節找不到「街區｜街區 id｜網內的區域｜潛入的去處｜`need`…」的表')
+        return
+    rows = _block_rows(sdoc, shs)
+    dist = next((d for d in res['district'] if d['id'] == NET_DISTRICT), None)
+    order: list[str] = []
+    for r in t.rows:
+        if not r.ok:
+            bad('block', None, r.line, '|'.join(r.cells), '欄數和表頭不同')
+            continue
+        name = _clean(r.cells[0])
+        bid, zone, sid, need = _tick(r.cells[1]), _tick(r.cells[2]), _tick(r.cells[3]), _tick(r.cells[4])
+        desc = _clean(r.cells[5]) if len(r.cells) > 5 else ''
+        fac_of = _tick(r.cells[6]) if len(r.cells) > 6 else None   # 0ct 後續 3：前台的企業（net_zone atoll 才有）
+        if not (bid and zone and sid and need in ('deck', 'rental', 'any')):
+            bad('block', bid, r.line, '|'.join(r.cells), '街區 id、網內的區域、潛入的去處或 need（deck、rental、any）讀不出來')
+            continue
+        hit = rows.get(name)
+        if hit is None:
+            bad('block', bid, r.line, name, 'SITES 13.3～13.6 節的街區表沒有同名的這一列（名字、樣子、事件照那一列）')
+            continue
+        row, look_col, bsec = hit
+        mid = f'map_{bid}'
+        b: dict = {'id': bid, 'district': NET_DISTRICT, 'name': name, 'kind': 'block', 'net_zone': zone}
+        if zone == 'atoll':
+            if not fac_of:
+                bad('block', bid, r.line, '|'.join(r.cells), 'net_zone 是 atoll 的街區（前台）要在最後一欄寫那一家企業的 id（`faction`）')
+                continue
+            b['faction'] = fac_of
+        b['map'] = mid
+        if bid not in L['facilities'] or bid not in L['raw_exits']:
+            bad('block', bid, r.line, mid, f'LAYOUTS 第 49 節沒有 {bid} 的版面')
+            continue
+        fac = {}
+        for f in L['facilities'].get(bid, []):
+            if not f.get('kind'):
+                bad('block', bid, 0, f'{f["id"]} {f["name"]}', 'LAYOUTS 的 F 名字後面沒有「（`種類`）」：網內的街區不查名字字典，種類要寫在版面上')
+                continue
+            fac[f['id']] = {'type': f['kind'], 'name': f['name']}
+        if fac:
+            b['facilities'] = fac
+        b['_exits'] = L['exits'].get(bid, {})
+        bm, notes = mods.block_mods(md.strip_md(row.by.get('事件', '')), md.strip_md(row.by.get('白天／夜晚', '')))
+        for n in notes:
+            un.append({'kind': 'block', 'id': bid, 'class': 'ambiguous', 'hold': False, 'line': row.line, 'text': '事件、白天／夜晚', 'reason': n})
+        if bm:
+            b['mods'] = bm
+        look = _clean(row.by.get(look_col, ''))
+        if look:
+            b['look'] = look
+        raw = L['raw_exits'].get(bid, {}).get('rows', [])
+        marks = [e for e, cell, _ in raw if maps.is_landing(cell) and _tick(cell) == sid]
+        if len(marks) != 1:
+            bad('net_site', sid, r.line, sid, f'LAYOUTS 的 {bid} 入口表要剛好一個 E 通往 {sid}（現在 {len(marks)} 個）')
+            continue
+        res['block'].append(b)
+        res['src']['block'][bid] = _src(SITES, bsec.text, row.line)
+        res['net_site'].append({'id': sid, 'name': name, 'kind': 'block', 'need': need, **({'desc': desc} if desc else {}), 'block': bid, 'marker': marks[0]})
+        res['src']['net_site'][sid] = _src(SITES, sec.text, r.line)
+        order.append(bid)
+        if dist is None:
+            bad('block', bid, r.line, NET_DISTRICT, 'DISTRICTS 第 14 節沒有網內的區')
+    # 順序照 13.8 的表（大街、樂園島、暗礁、前台）；鯨落排在同人伺服器前面（暗礁的兩塊放一起）
+    first_reef = next((i for i, bid in enumerate(order) if any(b['id'] == bid and b.get('net_zone') == 'reef' for b in res['block'])), len(order))
+    whale = [b['id'] for b in res['block'] if b['id'] not in order]
+    order = order[:first_reef] + whale + order[first_reef:]
+    rank = {bid: i for i, bid in enumerate(order)}
+    res['block'].sort(key=lambda b: rank.get(b['id'], len(rank)))
+    res['net_site'].sort(key=lambda x: rank.get(x.get('block'), len(rank)))
+    if dist is not None:
+        dist['blocks'] = [bid for bid in order]
+
+
+def _colonies(res: dict, bad, cdoc, chs) -> None:
+    """CYBERSPACE 8.6 節「群落的資料」→ 四軸的群落與無燈海的 net_site（0ct）；doors、residents 照 COMMISSION_MAPS 那一張地圖的標記。"""
+    sec = _section(chs, '8.6 ')
+    t = _ctable(cdoc, chs, sec, ['群落', '去處 id', '軸', '地圖'])
+    if t is None:
+        bad('net_site', None, sec.line if sec else 0, '8.6', 'CYBERSPACE 8.6 節找不到「群落｜去處 id｜軸｜地圖」的表')
+        return
+    common = next((bl for bl in md.bullets(cdoc, t.end + 1, sec.end) if bl.text.startswith('五筆都是')), None)
+    m_kind = re.search(r'`kind:\s*([a-z_]+)`', common.text if common else '')
+    m_need = re.search(r'`need:\s*([a-z_]+)`', common.text if common else '')
+    m_setup = re.search(r"`setup:\s*\{\s*region:\s*'([a-z_]+)',\s*grade:\s*(\d+)\s*\}`", common.text if common else '')
+    m_when = re.search(r"`when:\s*\{\s*kind:\s*'flag',\s*key:\s*'([a-z_:.-]+)'\s*\}`", common.text if common else '')
+    if not (m_kind and m_need and m_setup and m_when):
+        bad('net_site', None, common.line if common else t.end, '五筆都是', 'CYBERSPACE 8.6「群落的資料」表下面讀不出「`kind`、`need`、`setup: { region, grade }`、`when: { kind: \'flag\', key }`」')
+        return
+    built = {e['id']: e for e in maps.convert()['entries']}
+    for r in t.rows:
+        if not r.ok:
+            bad('net_site', None, r.line, '|'.join(r.cells), '欄數和表頭不同')
+            continue
+        name = _clean(r.cells[0])
+        sid = _tick(r.cells[1])
+        axis_cell = r.cells[2]
+        mid = _tick(r.cells[3])
+        deep = '`deep: true`' in axis_cell
+        axis = None if deep else _tick(axis_cell)
+        if not (sid and mid and (deep or axis)):
+            bad('net_site', sid, r.line, '|'.join(r.cells), '去處 id、軸或地圖讀不出來')
+            continue
+        m = built.get(mid)
+        if m is None:
+            bad('net_site', sid, r.line, mid, f'COMMISSION_MAPS 沒有轉出 {mid}（地圖沒進包，群落進不去）')
+            continue
+        doors, residents = [], []
+        for c in m['sheets'][0].get('cells', []):
+            if 'colony_door' in c:
+                doors.append({'cell': c['id'], 'zone': c['colony_door']})
+            if 'rogue_door' in c:
+                residents.append({'cell': c['id'], 'rogue': c['rogue_door']})
+        colony: dict = {'deep': True} if deep else {'axis': axis}
+        colony.update({'name': name, 'map': mid})
+        if doors:
+            if deep:
+                bad('net_site', sid, r.line, mid, '無燈海的地圖不能畫園門（colony_door）')
+                continue
+            colony['doors'] = doors
+        if residents:
+            colony['residents'] = residents
+        e = {'id': sid, 'name': name, 'kind': m_kind.group(1), 'need': m_need.group(1), 'when': {'kind': 'flag', 'key': m_when.group(1)},
+             'setup': {'region': m_setup.group(1), 'grade': int(m_setup.group(2))}, 'colony': colony}
+        res['net_site'].append(e)
+        res['src']['net_site'][sid] = _src(CYBERSPACE, sec.text, r.line)
+
+
+def _maze(res: dict, bad, root: str, cdoc, chs) -> None:
+    """CYBERSPACE 8.2 的比賽版表 → maze_rule/default（規則包那一筆照抄，蓋上 kit 與 lend）；ITEMS 11.1「比賽版的資料」→ 要照抄的構裝（0ct）。"""
+    sec = _section(chs, '8.2 ')
+    t = _ctable(cdoc, chs, sec, ['組別', 'maze_rule 的鍵'])
+    if t is None:
+        bad('maze_rule', 'default', sec.line if sec else 0, '8.2', 'CYBERSPACE 8.2 節找不到「組別｜`maze_rule` 的鍵｜`kit`…｜`lend`」的表')
+    else:
+        try:
+            with open(os.path.join(root, RULES_MAZE), encoding='utf-8') as f:
+                base = next(e for e in json.load(f) if e.get('id') == 'default')
+        except (OSError, ValueError, StopIteration):
+            base = None
+        if base is None:
+            bad('maze_rule', 'default', t.line, RULES_MAZE, '規則包沒有 maze_rule/default（正式包那一筆要照抄它）')
+        else:
+            rule = json.loads(json.dumps(base, ensure_ascii=False))
+            for r in t.rows:
+                if not r.ok:
+                    continue
+                key = _tick(r.cells[1])
+                if key not in rule.get('brackets', {}):
+                    bad('maze_rule', 'default', r.line, key or r.cells[1], '規則包的 maze_rule 沒有這一組')
+                    continue
+                kit = [x for x in _ticks(r.cells[2])]
+                lend = _tick(r.cells[3])
+                br = rule['brackets'][key]
+                if kit:
+                    br['kit'] = kit
+                if lend in ('true', 'false'):
+                    br['lend'] = lend == 'true'
+            res['maze_rule'].append(rule)
+            res['src']['maze_rule']['default'] = _src(CYBERSPACE, sec.text, t.line)
+    idoc = md.load(os.path.join(root, ITEMS))
+    ihs = md.headings(idoc)
+    isec = _section(ihs, '11.1 ')
+    it = _ctable(idoc, ihs, isec, ['名字', 'id', '照哪一件的 I 級'])
+    if it is None:
+        bad('construct', None, isec.line if isec else 0, '11.1', 'ITEMS 11.1 節找不到「名字｜id｜照哪一件的 I 級」的表')
+        return
+    for r in it.rows:
+        if not r.ok:
+            continue
+        cid, frm = _tick(r.cells[1]), _tick(r.cells[2])
+        if not (cid and frm):
+            bad('construct', cid, r.line, '|'.join(r.cells), 'id 或「照哪一件」讀不出來')
+            continue
+        res['construct_copy'].append({'id': cid, 'name': _clean(r.cells[0]), 'from': frm})
+        res['src']['construct'][cid] = _src(ITEMS, isec.text, r.line)
+    kits = {x for rule in res['maze_rule'] for b in rule.get('brackets', {}).values() if b.get('lend') for x in b.get('kit', [])}
+    have = {c['id'] for c in res['construct_copy']}
+    for x in sorted(kits - have):
+        bad('maze_rule', 'default', t.line if t else 0, x, f'借出去的比賽版 {x} 不在 ITEMS 11.1「比賽版的資料」表裡')
+
+
 def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
     """回 { district, block, net_site, deck: [筆], src: { 種類: { id: 出處 } }, facility: { id: { 欄位: (值, 出處) } }, unresolved }。"""
     un: list[dict] = []
@@ -92,7 +324,8 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
     def bad(kind, id_, line, text, reason, hold=True):
         un.append({'kind': kind, 'id': id_, 'class': 'field-mismatch', 'hold': hold, 'line': line, 'text': text, 'reason': reason})
 
-    res = {'district': [], 'block': [], 'net_site': [], 'deck': [], 'src': {'district': {}, 'block': {}, 'net_site': {}, 'deck': {}}, 'facility': {}, 'unresolved': un}
+    res = {'district': [], 'block': [], 'net_site': [], 'deck': [], 'maze_rule': [], 'construct_copy': [],
+           'src': {'district': {}, 'block': {}, 'net_site': {}, 'deck': {}, 'maze_rule': {}, 'construct': {}}, 'facility': {}, 'unresolved': un}
 
     # ---- 區（DISTRICTS 第 14 節）----
     ddoc = md.load(os.path.join(root, DISTRICTS))
@@ -164,6 +397,7 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
                     fac[f['id']] = {'type': f['kind'], 'name': f['name']}
                 if fac:
                     b['facilities'] = fac
+                b['_exits'] = L['exits'].get(bid, {})   # 0ct：出口在網內的街區都讀完之後才查（只能通往網內的街區）
                 bm, notes = mods.block_mods(md.strip_md(row.by.get('事件', '')), md.strip_md(row.by.get('白天／夜晚', '')))
                 for n in notes:
                     un.append({'kind': 'block', 'id': bid, 'class': 'ambiguous', 'hold': False, 'line': row.line, 'text': '白天／夜晚', 'reason': n})
@@ -193,6 +427,9 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
                     res['net_site'].append(site)
                     res['src']['net_site'][sid] = _src(SITES, ssec.text, get('潛入的去處')[1])
 
+    # ---- 0ct：其他 16 塊網內街區（SITES 13.8 與 13.3～13.6、LAYOUTS）----
+    _net_blocks(res, bad, un, L, sdoc, shs)
+
     # ---- 老攤的水道圖（SITES 16.1 的 clam_stall 那一列）----
     fsec = _section(shs, '16.1 ')
     ft = _table(sdoc, shs, fsec, ['設施', 'id', '功能'])
@@ -202,6 +439,12 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
         bad('facility_type', 'clam_stall', crow.line if crow else 0, 'reef_chart', 'SITES 16.1 的 clam_stall 那一列讀不出「`reef_chart: { price: N, reach: wall }`」')
     else:
         res['facility']['clam_stall'] = {'reef_chart': ({'price': int(m.group(1)), 'reach': m.group(2)}, _src(SITES, fsec.text, crow.line))}
+    # 0ct：SKIN 店（skin_shop 那一列的「`avatar: true`」；CYBERSPACE 4.3 節）
+    srow = next((r for r in (ft.rows if ft else []) if r.ok and _tick(r.by.get('id', '')) == 'skin_shop'), None)
+    if not (srow and re.search(r'`avatar:\s*true`', srow.by.get('功能', ''))):
+        bad('facility_type', 'skin_shop', srow.line if srow else 0, 'avatar', 'SITES 16.1 的 skin_shop 那一列讀不出「`avatar: true`」')
+    else:
+        res['facility']['skin_shop'] = {'avatar': (True, _src(SITES, fsec.text, srow.line))}
 
     # ---- 潛艙店與租用甲板（CYBERSPACE 2.3 的兩張表）----
     cdoc = md.load(os.path.join(root, CYBERSPACE))
@@ -249,8 +492,24 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
             res['src']['deck'][deck['id']] = _src(CYBERSPACE, csec.text, rt.line)
             if dive.get('rental') and dive['rental'] != deck['id']:
                 bad('facility_type', 'pod_shop', pt.line, dive['rental'], f'潛艙店的 rental 是 {dive["rental"]}，租用甲板的表是 {deck["id"]}')
+    # ---- 0ct：群落與無燈海（CYBERSPACE 8.6、COMMISSION_MAPS）----
+    _colonies(res, bad, cdoc, chs)
+    # ---- 0ct：迷宮館的比賽版（CYBERSPACE 8.2、ITEMS 11.1、規則包的 maze_rule）----
+    _maze(res, bad, root, cdoc, chs)
+    # ---- 出口只能通往網內的街區（0ct）----
+    net_ids = {b['id'] for b in res['block']}
+    for b in res['block']:
+        ex = b.pop('_exits', {})
+        keep = {}
+        for eid, x in ex.items():
+            if x.get('to') in net_ids:
+                keep[eid] = x
+            else:
+                bad('block', b['id'], res['src']['block'].get(b['id'], {}).get('line', 0), f'{eid} → {x.get("to")}', '網內的街區的出口只能通往網內的街區（LAYOUTS 第 49 節）')
+        if keep:
+            b['exits'] = keep
     # ---- 欄位表 ----
-    for kind in ('district', 'block', 'net_site', 'deck'):
+    for kind in ('district', 'block', 'net_site', 'deck', 'maze_rule'):
         table = schema.load_schema(kind)
         for e in res[kind]:
             for p in schema.check_entry(table, e):
@@ -277,13 +536,58 @@ def _merge(out: str, kind: str, add: list[dict], add_src: dict, note: dict) -> i
 
 
 def write(res: dict, out: str = OUT) -> dict:
+    # 0ct 後續 1：網內的店的貨（net_shops.py）。先算：有 hold 就什麼都不寫（和 main 的 hold 一樣）
+    net_types, net_shop_rows, net_ssrc, net_tsrc, net_un = net_shops.build(ROOT, out, res['block'])
+    res['unresolved'].extend(net_un)
+    hold = [u for u in net_un if u.get('hold')]
+    if hold:
+        for u in hold:
+            print(f'[hold] {u["kind"]}/{u["id"]} 行 {u["line"]}：{u["reason"]}（{u["text"]}）')
+        raise SystemExit(1)
     note = {'tool': TOOL, 'ticket': TICKET, 'unresolved': len(res['unresolved'])}
     counts = {}
-    for kind in ('district', 'block', 'net_site', 'deck'):
-        counts[kind] = _merge(out, kind, res[kind], res['src'][kind], note)
-    # 設施種類：照 id 補欄位（facility.py 已經寫好那一筆）
+    # 設施種類先讀：網內街區裡種類有營業時間的那一間寫 open: {}（SITES 13.1 節：網內的店不打烊；0ct）
     fentries, fsrc = pack.read_kind(out, 'facility_type')
     by = {e['id']: e for e in fentries}
+    for b in res['block']:
+        for f in (b.get('facilities') or {}).values():
+            if isinstance(by.get(f['type'], {}).get('hours'), dict):
+                f['open'] = {}
+    for kind in ('district', 'block', 'net_site', 'deck', 'maze_rule'):
+        counts[kind] = _merge(out, kind, res[kind], res['src'][kind], note)
+    # 0ct：網內街區裡種類是店的設施（dict/shop_places.json 的 facility_to_type；現在只有緋櫻銀行網內分行）一間一筆 shop，
+    # 和 world_trade.py 同一個寫法（id s_<街區>_<標記>）；world_trade 在 sea_fixed 之前跑、看不到網內的街區，所以在這裡補。貨另開單。
+    places = world_common.load_dict('shop_places')
+    shops, ssrc = [], {}
+    for b in res['block']:
+        for fid, f in (b.get('facilities') or {}).items():
+            t = places['facility_to_type'].get(f['type'])
+            if t is None or f['type'] in places['not_shop']:
+                continue
+            sid = f's_{b["id"][2:]}_{fid.lower()}'
+            shops.append({'id': sid, 'type': t, 'name': f['name'], 'district': b['district'], 'block': b['id'], 'facility': fid})
+            ssrc[sid] = res['src']['block'][b['id']]
+    # 0ct 後續 1：網內的店（SITES 13.9 節）。種類先寫，店再寫
+    counts['shop_type'] = _merge(out, 'shop_type', net_types, net_tsrc, note)
+    shops = [e for e in shops if e['id'] not in {x['id'] for x in net_shop_rows}] + net_shop_rows
+    ssrc.update(net_ssrc)
+    counts['shop'] = _merge(out, 'shop', shops, ssrc, note)
+    # 0ct：比賽版構裝（ITEMS 11.1「比賽版的資料」）：照那一件 I 級照抄，換 id、名字、legal、price、series
+    cents, csrc = pack.read_kind(out, 'construct')
+    cby = {e['id']: e for e in cents}
+    copies, csrc_add = [], {}
+    for c in res['construct_copy']:
+        base = cby.get(c['from'])
+        if base is None:
+            res['unresolved'].append({'kind': 'construct', 'id': c['id'], 'class': 'ref-missing', 'hold': True, 'line': res['src']['construct'][c['id']]['line'],
+                                      'text': c['from'], 'reason': 'out/construct.json 沒有「照哪一件」的那一件（items.py 沒轉到？），這一件比賽版不寫'})
+            continue
+        e = json.loads(json.dumps(base, ensure_ascii=False))
+        e.update({'id': c['id'], 'name': c['name'], 'series': c['id'], 'legal': 'free', 'price': 0})
+        copies.append(e)
+        csrc_add[c['id']] = res['src']['construct'][c['id']]
+    counts['construct'] = _merge(out, 'construct', copies, csrc_add, note)
+    # 設施種類：照 id 補欄位（facility.py 已經寫好那一筆）
     for fid, fields in res['facility'].items():
         if fid not in by:
             res['unresolved'].append({'kind': 'facility_type', 'id': fid, 'class': 'ref-missing', 'hold': True, 'line': 0, 'text': fid,
@@ -303,7 +607,7 @@ def write(res: dict, out: str = OUT) -> dict:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description='內海的固定地點（0cr）→ 合併進 out/ 的 district、block、net_site、facility_type，寫 deck')
+    ap = argparse.ArgumentParser(description='內海的固定地點（0cr、0ct）→ 合併進 out/ 的 district、block、net_site、facility_type、construct、shop，寫 deck、maze_rule')
     ap.add_argument('--out', default=OUT)
     a = ap.parse_args(argv)
     res = convert()

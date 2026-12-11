@@ -14,6 +14,11 @@ export interface ImageSubjectFact {
   /** 給玩家與預處理讀的值（例：「中」「左臂・軍規」） */
   value: string
   adult?: boolean
+  /**
+   * 別人看不到（0ei；dev/adr/0108；EQUIPMENT 第 5 節的看得到的規則）：被外套蓋住的、穿在裡面的內衣褲、外套扣上時標了 under_coat 的通用飾品。
+   * 看得到的穿著（核心的 seenWear：成人場景的開場交代、寫正文的「現在穿著」）不算它。生圖照舊收（合併時不留這一鍵，值與指紋不看它）。
+   */
+  hidden?: boolean
 }
 
 /** 一個功能對 image.subject 的回答。 */

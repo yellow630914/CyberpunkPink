@@ -6,17 +6,23 @@ import type { GridCtx } from './registry'
 
 /**
  * 從 ctx.at（現在站的那一格）走進 (x, y) 過不過得去；過得去是 null，否則是原因。
- * 要條件的格子（locked）：問登錄表的放行規則（規則拿到的 ctx.at 就是現在站的那一格，單向的鏈路靠它判斷從哪一邊來），
+ * 順序：版面外 → 地形走不上去（牆、擺設……）→ 每一條走格規則（k.grid.stepRule：遭遇卡待選、守衛擋在那一格；dev/adr/0111 第一節）→
+ * 要條件的格子（locked）問登錄表的放行規則（規則拿到的 ctx.at 就是現在站的那一格，單向的鏈路靠它判斷從哪一邊來），
  * 有一條放行就過；沒有人註冊、或註冊的都不放行又沒說原因時，用那種格子預設的原因（CellTraits.lockedReason，沒寫是「門鎖著。」）。
- * **人不擋路**（dev/adr/0023 P5；不變式 1320）：這裡只看格子與放行規則，不看 k.grid.peopleOn 的人（presence）；
+ * **人不擋路**（dev/adr/0023 P5；不變式 1320）：這裡只看格子與規則，不看 k.grid.peopleOn 的人（presence）；
  * 主角可以走過、停在有人站的格子（同一格可以好幾個人），所以 gridWalk 與 approachOf 都不必知道誰站在哪。
+ * 要擋人的（委託地圖上的守衛）是功能自己的走格規則，不是 presence。
  */
 export function passBlock(ctx: GridCtx, x: number, y: number): string | null {
   const { sheet } = ctx
   if (!sheet.inBounds(x, y)) return '那邊沒有路。'
   const traits = sheet.traitsAt(x, y)
+  if (!traits.walk && !traits.locked) return '那邊走不過去。'
+  for (const fn of ctx.k.grid.stepRules()) {
+    const r = fn(ctx, x, y)
+    if (typeof r === 'string' && r) return r
+  }
   if (traits.walk) return null
-  if (!traits.locked) return '那邊走不過去。'
   const fallback = traits.lockedReason ?? '門鎖著。'
   const rules = ctx.k.grid.passRules(sheet.kindAt(x, y))
   if (!rules.length) return fallback

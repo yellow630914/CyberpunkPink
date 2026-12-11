@@ -168,8 +168,9 @@ describe('地圖：畫引擎的 gridView', () => {
     expect(hiddenHtml.every((x) => !x.includes('<svg') && !x.includes('class="mk"'))).toBe(true)
     // 站的位置：代幣「你的化身」的位置
     const me = tokTag(h, 'me')!
-    expect(me).toContain(`left:${(g.at[0] / g.size[0]) * 100}%`)
-    expect(me).toContain(`top:${(g.at[1] / g.size[1]) * 100}%`)
+    // 0eg：0dj（5cbf7e7）棋子從 left／top 改成 transform（地圖捲動交給合成器）：寬高是一格佔的百分比，位置是 translate(格數×100%)；沒給視窗時原點是 (0,0)
+    expect(me).toContain(`width:${(1 / g.size[0]) * 100}%`)
+    expect(me).toContain(`transform:translate(${g.at[0] * 100}%, ${g.at[1] * 100}%)`)
     // 起點只看到一小塊（視野 2 格），整張圖有迷霧
     expect(cs.filter((c) => c.cls.includes('f-hidden')).length).toBeGreaterThan(20)
   })
@@ -205,7 +206,8 @@ describe('走路與探索回合', () => {
     expect(after).not.toEqual(before)
     const h = clean(await render(pinia))
     const me = tokTag(h, 'me')!
-    expect(me).toContain(`left:${(after[0] / g.size[0]) * 100}%`)
+    // 0eg：同上，位置在 transform 裡（0dj）
+    expect(me).toContain(`transform:translate(${after[0] * 100}%, ${after[1] * 100}%)`)
   })
 
   it('被擋下時是引擎的原因（走進牆）', () => {
@@ -366,7 +368,9 @@ describe('目標與下載', () => {
     // 生成的地圖有的目標被遭遇擋在後面：換種子找一張走得到目標的
     for (let sd = 1; sd < 60; sd++) {
       reveal(t.e)
-      if (t.e.net.walk(t.e.net.view()!.goal.at!.pos).ok) break
+      // 0ew-1：點走不到的格子會停在擋路格前面（ok 也是 true），要真的站上目標才算
+      const goal = t.e.net.view()!.goal.at!.pos
+      if (t.e.net.walk(goal).ok && JSON.stringify(at(t.e)) === JSON.stringify(goal)) break
       t = start({ kind: 'face.net', setup: { seed: sd, objective: { kind: 'download', turns: 3 } } })
     }
     const { e, pinia } = t
@@ -392,8 +396,8 @@ describe('目標與下載', () => {
     expect(text(clean(await render(pinia)))).toContain('現在沒有潛進任何子網。')
   })
 
-  it('這一趟結束之後離開這一頁：委託的那一段回副本頁，其餘回主畫面；一開始就沒有行程不算結束', async () => {
-    expect(leaveTo('face.net')).toBe('/commission')
+  it('這一趟結束之後離開這一頁：一律回主畫面（委託的那一段回去就是副本模式）；一開始就沒有行程不算結束', async () => {
+    expect(leaveTo('face.net')).toBe('/')
     expect(leaveTo('netrun')).toBe('/')
     expect(leaveTo(null)).toBe('/')
     const go: string[] = []
@@ -405,14 +409,14 @@ describe('目標與下載', () => {
     expect(go).toEqual([])
     face.value = null
     await nextTick()
-    expect(go).toEqual(['/commission'])
+    expect(go).toEqual(['/'])
     expect(told).toBe(1)
     stop()
     const mine = ref<{ kind: string } | null>({ kind: 'netrun' })
     watchRunEnd(mine, (p) => go.push(p), () => {})
     mine.value = null
     await nextTick()
-    expect(go).toEqual(['/commission', '/'])
+    expect(go).toEqual(['/', '/'])
     const none = ref<{ kind: string } | null>(null)
     watchRunEnd(none, (p) => go.push(p), () => {})
     await nextTick()
@@ -548,6 +552,30 @@ describe('掃原始碼：畫面沒有自己的規則', () => {
   it('SubnetScreen.vue 沒有 addTrace、movePatrols 這類自己算的函式，也不寫死色碼', () => {
     for (const w of ['addTrace', 'movePatrols', 'patrolPos', 'Math.random', 'stepTo', 'reveal(']) expect(src, w).not.toContain(w)
     expect(src).not.toMatch(/#[0-9a-fA-F]{6}\b/)
+  })
+})
+
+describe('0ew-7：子網頁三欄，中間是日誌', () => {
+  it('左子網圖、中日誌（LogView，同一份 g.log）、右這裡；手機有地圖、紀錄、這裡、工具四個分頁', async () => {
+    const { pinia } = start({})
+    const h = clean(await render(pinia))
+    for (const k of ['data-subnet-log', 'data-subnet-tabs', 'data-here']) expect(h, k).toContain(k)
+    expect(h.indexOf('data-subnet-log')).toBeGreaterThan(h.indexOf('子網圖'))
+    expect(h.indexOf('data-subnet-log')).toBeLessThan(h.indexOf('data-here'))
+    expect(src).toMatch(/<LogView :entries="g\.log"/)
+    expect(src).not.toContain('slice(-8)')
+    for (const n of ['地圖', '紀錄', '這裡', '工具']) expect(src).toContain(`n: '${n}'`)
+  })
+})
+
+describe('0ew-7 第二部分：子網頁的副本抬頭只在委託的內海面', () => {
+  it('3124 自己潛進去的不放抬頭；原始碼在子網頁上方放 RunHeader，判斷用 showRunHeadOnNet', async () => {
+    const { pinia } = start({})
+    const h = clean(await render(pinia))
+    expect(h).not.toContain('data-subnet-runhead')
+    expect(h).not.toContain('data-run-header')
+    expect(src).toMatch(/<RunHeader v-if="view && runHead"/)
+    expect(src).toContain('showRunHeadOnNet(view.value?.kind, e.commission.view())')
   })
 })
 

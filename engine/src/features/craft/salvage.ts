@@ -8,9 +8,9 @@
 // 不做：「失敗的零件降一級」（零件是內容的一筆，沒有低一級的對應；M4-craft-salvage 回報）。
 
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ProductData, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, deriveRng, itemBlock } from '../../core'
+import { ActionBlocked, clone, deriveRng, itemBlock, entryWho } from '../../core'
 import type { CraftRules } from './model'
-import { SALVAGE_ACTION, craftOf, craftRules, homeInstalled, isKnown, knownChange, nameOf, workbenchHere } from './model'
+import { SALVAGE_ACTION, craftOf, craftRules, homeInstalled, isKnown, knownChange, workbenchHere } from './model'
 import type { Fitted } from './parts'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, fittedOf, needsUid, productStack, usedPartChange, wornUid } from './parts'
 import { skillFor } from './preview'
@@ -163,7 +163,7 @@ export function salvageDraft(k: Kernel, state: GameState, o: SalvageOpts): Repor
   changes.push({ op: 'time', minutes: pv.minutes })
   if (rolled) changes.push({ op: 'rng', advance: 1 })
 
-  const who = nameOf(state, by)
+  const who = entryWho(state, by)
   const names = (list: Fitted[]): string => list.map((f) => f.part?.name ?? refId(f)).join('、')
   const bioN = scrapped.filter((f) => f.part?.material === 'bio').length
   const lines: string[] = []

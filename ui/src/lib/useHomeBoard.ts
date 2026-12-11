@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { CellView, MapObject, MapToken, MapArea } from '../components/GridMap.vue'
 import { pressE, type HereOption } from './here'
-import { failText, lifeDialogOf } from './lifeView'
+import { failText, lifeDialogOf, sleepChoices } from './lifeView'
 import { footOf, furnIcon, homeCellOf, roomTint, useOptions } from './homeView'
 import { gridTokens } from './peopleView'
 import { lastReport, useEngine } from '../stores/engine'
@@ -157,8 +157,34 @@ function onCell(p: Point) {
   if (placing.value) { void putDown(p); return }
   selected.value = furnAt(p)?.uid ?? null
 }
+/**
+ * 走路模式點家具（0hs W10）：走到它旁邊（四個邊上最近、走得到的那一格；用法只在家具的四鄰格列，引擎的 hereUses），
+ * 到了就說右欄「這裡」能做什麼；不替玩家直接做（床是睡一覺，要選時數）。要搬動、轉向、收起它才需要切到擺設。
+ */
+function toFurniture(f: { name: string; x: number; y: number; w: number; h: number; uid: string }) {
+  if (!inside.value || !mePos.value) { ui.toast('你不在家裡面，先回家。', 'warn'); return }
+  const me = mePos.value
+  const sides: Point[] = []
+  for (let dx = 0; dx < f.w; dx++) sides.push({ x: f.x + dx, y: f.y - 1 }, { x: f.x + dx, y: f.y + f.h })
+  for (let dy = 0; dy < f.h; dy++) sides.push({ x: f.x - 1, y: f.y + dy }, { x: f.x + f.w, y: f.y + dy })
+  const open = (p: Point) => {
+    const k = cellView(p.x, p.y).kind
+    return (k === 'room' || k === 'door' || k === 'entrance') && !furnAt(p) && kindAt(p.x, p.y) !== null
+  }
+  const spots = sides.filter(open).sort((a, b) => Math.abs(a.x - me.x) + Math.abs(a.y - me.y) - (Math.abs(b.x - me.x) + Math.abs(b.y - me.y)))
+  let reason: string | null = null
+  let there = spots.some((p) => p.x === me.x && p.y === me.y)
+  for (const p of there ? [] : spots) {
+    const r = e.world.walk([p.x, p.y])
+    if (r.ok) { there = mePos.value?.x === p.x && mePos.value?.y === p.y; break }
+    reason = r.reason ?? null
+  }
+  if (!there) { ui.toast(reason ?? `走不到${f.name}旁邊。`, 'warn'); return }
+  const n = hereOpts.value.filter((o) => !o.exit).length
+  ui.toast(n > 0 ? `你在${f.name}旁邊。右欄「這裡」可以選要做什麼（按 E 做第一項）。` : `你在${f.name}旁邊，沒有什麼能用它做的。要搬動或轉向它，切到「擺設」。`)
+}
 function onObject(id: string) {
-  if (mode.value === 'walk') { const f = furn.value.find((x) => x.uid === id); if (f) ui.toast(`${f.name}：切到「擺設」才能動它。`); return }
+  if (mode.value === 'walk') { const f = furn.value.find((x) => x.uid === id); if (f) toFurniture(f); return }
   if (placing.value) return
   selected.value = id
 }
@@ -189,8 +215,8 @@ async function enterHome() {
   if (why) ui.toast(why, 'warn')
   else mode.value = 'walk'
 }
-async function sleepInBed() {
-  const r = await e.rest.sleep('home')
+async function sleepInBed(hours?: number) {
+  const r = await e.rest.sleep('home', undefined, hours)
   const why = failText(r, '現在睡不了。')
   if (why) ui.toast(why, 'warn')
   else ui.toast(lastReport(r)?.outcome.summary ?? '睡了一覺。')
@@ -230,7 +256,11 @@ const hereOpts = computed<HereOption[]>(() => {
     if (u.id === 'home.exit') out.push({ id: u.id, name: u.name, reason: u.block, exit: true, run: () => { void exitHome() } })
     else { const d = lifeDialogOf(u.id); if (d) out.push({ id: u.id, name: u.name, reason: u.block, run: () => ui.openRoot(d.name, d.props) }) }
   }
-  out.push(...useOptions(e.home.uses(), { reason: useReason, run: (id) => runUse(id) }))
+  // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設 4、6、8 小時，預設的排第一、E 做它）
+  for (const o of useOptions(e.home.uses(), { reason: useReason, run: (id) => runUse(id) })) {
+    if (o.id.startsWith('use:sleep:')) out.push(...sleepChoices(o, e.rest.lengths(), (h) => { void sleepInBed(h) }))
+    else out.push(o)
+  }
   // 臥室、工作間的小動作（M4 的既有畫面）：獨處一個人待一會、自己染色
   const ids = new Set(e.home.uses().map((u) => u.id))
   if (ids.has('sleep')) out.push({ id: 'solo', name: '獨處', sub: '一個人待一會（單人的成人場景）', run: () => { void solo() } })
@@ -254,6 +284,12 @@ watch(shown, (on) => {
   if (on) { mode.value = e.home.inside() ? 'walk' : 'build'; sideTab.value = 'rooms' }
 })
 watch(() => e.home.inside() !== null, (inside) => { if (inside) mode.value = 'walk'; else if (shown.value) mode.value = 'build'; else ui.homeOpen = false })
+// 在家裡按「家園」（H 或工具列；0hs W20）：走路與擺設來回切（原本在家裡設旗標沒有任何反應）；不在家裡（只是開著擺設）時照舊
+watch(() => ui.homeKick, () => {
+  if (!inside.value) return
+  switchMode(mode.value === 'walk' ? 'build' : 'walk')
+  ui.toast(mode.value === 'build' ? '擺設：點家具選取，R 轉向，Esc 取消；再按 H 回到走路。' : '回到走路。')
+})
 onMounted(() => window.addEventListener('keydown', onKey, true))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 /** 沒住進家裡、只是打開擺設的時候，回到街上（地圖區換回街區圖） */

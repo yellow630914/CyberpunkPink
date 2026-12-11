@@ -1,4 +1,5 @@
 import { placeShort } from './displayName'
+import { facilityIcon } from './facilityIcon'
 import type { DistrictStateRow, DistrictStateViewData, GridView } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import type { RideView, TransitView } from '@engine/src/features/transit'
@@ -87,14 +88,19 @@ export function atCounter<T extends { reason?: string | null }>(items: T[], coun
 export const fogOf = (x: number, y: number, grid: GridView): 'hidden' | 'visible' => (grid.cells[y]?.[x] ? 'visible' : 'hidden')
 
 /** 這一塊的出口，照位置由上到下、由左到右排（右欄「出口」列表）。 */
-export function exitList(world: WorldView): WorldView['exits'] {
-  return [...world.exits].sort((a, b) => (a.at?.[1] ?? 99) - (b.at?.[1] ?? 99) || (a.at?.[0] ?? 99) - (b.at?.[0] ?? 99))
+export function exitList(world: WorldView, lock: string | null = null): WorldView['exits'] {
+  // lock：整塊街區的出口都走不了的原因（例：潛入中人還在身體躺的街區，引擎的活動擋下走動；0hv C6）。
+  // 它比出口自己的原因（店裡「先從門口出去」、上鎖的門）更根本：照後者做了還是走不了，要先登出（0i7）
+  return [...world.exits].map((x) => (lock ? { ...x, blocked: lock } : x)).sort((a, b) => (a.at?.[1] ?? 99) - (b.at?.[1] ?? 99) || (a.at?.[0] ?? 99) - (b.at?.[0] ?? 99))
 }
 
-/** 設施的圖標：示意包多給的欄位 `icon`（block 資料的 facilities[標記].icon）；沒有就不畫。 */
-export function facilityIcons(block: { facilities?: Record<string, { icon?: string }> } | undefined): Record<string, string> {
+/** 設施的圖標（0du）：設施自己寫的 `icon`（block 資料的 facilities[標記].icon）蓋過種類的圖示（lib/facilityIcon）；種類也沒有圖示就不畫。 */
+export function facilityIcons(block: { facilities?: Record<string, { icon?: string; type?: string }> } | undefined): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const [marker, f] of Object.entries(block?.facilities ?? {})) if (f.icon) out[marker] = f.icon
+  for (const [marker, f] of Object.entries(block?.facilities ?? {})) {
+    const id = facilityIcon(f.type, f.icon)
+    if (id) out[marker] = id
+  }
   return out
 }
 
@@ -122,7 +128,7 @@ const BRIDGE_SPLIT: Record<string, Array<[string, string]>> = {
 
 // ---- 城市地圖 ----
 
-export interface CityDistrictView { id: string; name: string; grade: number; x: number; y: number; price: number | null; security: string; style: string; customs: string; blocks: Array<{ id: string; name: string; kind: 'block' | 'bridge' }>; states: DistrictStateRow[] }
+export interface CityDistrictView { id: string; name: string; grade: number; x: number | null; y: number | null; price: number | null; security: string; style: string; customs: string; blocks: Array<{ id: string; name: string; kind: 'block' | 'bridge' }>; states: DistrictStateRow[] }
 
 /** 區的規矩（district 的 customs 描述欄；M7-engine-E GE4）：常駐的規則不列在區域狀態裡，玩家從這一句讀到。沒寫是空字串。 */
 export function customsOf(entry: Record<string, unknown> | undefined): string {
@@ -143,9 +149,10 @@ export function playerPart(text: string): string {
 export function cityMapView(graph: CityGraph, entry: (kind: string, id: string) => Record<string, unknown> | undefined, states: DistrictStateViewData[] = []): CityDistrictView[] {
   return graph.districts.map(d => {
     const e = entry('district', d.id) ?? {}
-    const num = (v: unknown, dflt: number) => (typeof v === 'number' && Number.isFinite(v) ? v : dflt)
+    // 沒寫位置的區不放熱點（x、y 是 null）：不編一個位置，免得八個區疊在同一點（0fe）；畫面另有一排區的按鈕，每一區都點得到
+    const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
     return {
-      id: d.id, name: d.name, grade: d.grade, x: num(e.map_x, 800), y: num(e.map_y, 500), price: typeof e.price_mult === 'number' ? e.price_mult : null,
+      id: d.id, name: d.name, grade: d.grade, x: num(e.map_x), y: num(e.map_y), price: typeof e.price_mult === 'number' ? e.price_mult : null,
       security: typeof e.security === 'string' ? e.security : '', style: typeof e.style === 'string' ? e.style : '', customs: customsOf(e),
       blocks: d.blocks.flatMap(id => graph.blocks.filter(b => b.id === id).map(b => ({ id: b.id, name: b.name, kind: b.kind }))),
       // 這一區現在的區域狀態（DOWNTIME 6.3 節）：引擎的 cityStateView 同一區那一份的列

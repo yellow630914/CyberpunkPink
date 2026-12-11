@@ -105,12 +105,13 @@ async function loseFirstStage(g: Game): Promise<void> {
   clearEvents(g)
   const run = readRun(g.state)!
   const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { at: string } }
-  let r = g.battle ? await fightOut(g) : null
+  // 0ew-2：被看到先跳遭遇卡；fightOut 遇到卡會選開戰再打
+  let r = await fightOut(g)
   for (const at of [face.post, face.goal?.at]) {
     if (r?.outcome === 'lose' || !at || readRun(g.state)?.step !== 'play') continue
     walkTo(g, at)
     clearEvents(g)
-    if (g.battle) r = await fightOut(g)
+    r = (await fightOut(g)) ?? r
   }
   expect(r?.outcome).toBe('lose')
 }

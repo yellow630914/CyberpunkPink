@@ -549,7 +549,7 @@ describe('技能、道具與連接', () => {
     expect(S(g).links).toHaveLength(2)
     act(g, { kind: 'switch', position: 'pos_behind' })
     expect(S(g)).toMatchObject({ position: 'pos_behind', links: [] })
-    expect(g.state.reports.at(-1)!.timeline[0]!.text).toMatch(/連接全部重來/)
+    expect(g.state.reports.at(-1)!.timeline[0]!.text).toMatch(/重新找位置/)
   })
 
   it('精簡版切換體位之後，照新體位把剛才那幾條能接的接回：說話 口↔口 在從後面碰不到，改接別的能接的；牽著走照樣', () => {

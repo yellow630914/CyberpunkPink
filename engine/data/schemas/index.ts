@@ -62,6 +62,7 @@ import eventRule from './event_rule.json'
 import eventScope from './event_scope.json'
 import evergleamRule from './evergleam_rule.json'
 import evergleamZone from './evergleam_zone.json'
+import exploreRule from './explore_rule.json'
 import facilityType from './facility_type.json'
 import faction from './faction.json'
 import favorRule from './favor_rule.json'
@@ -229,6 +230,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   event_scope: table(eventScope),
   evergleam_rule: table(evergleamRule),
   evergleam_zone: table(evergleamZone),
+  explore_rule: table(exploreRule),
   facility_type: table(facilityType),
   faction: table(faction),
   favor_rule: table(favorRule),

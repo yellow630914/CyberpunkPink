@@ -88,13 +88,13 @@
 
 ### 1.2.1 公共交通
 
-走得到，但不必每次都走。公共交通是**站點之間的快速移動**：去過的站才能搭，付車資、花時間，到站後出現在那一站所在的格子上。
+走得到，但不必每次都走。公共交通是**站點之間的快速移動**：去過的站才能搭，付車資、花時間，到站後出現在那一站所在的格子上。（「去過」是在那一站上過車或下過車；只在站上走過不算。浮空計程車也照這條，畫面的原因會這樣寫。）
 
 | 交通 | 路線 | 時間（每站） | 特性 |
 |---|---|---|---|
-| **地鐵紅線** | 冠冕中央 — 番街上城 — 番街中城 — 番街下城 — 蜂巢天井 — 東門 | 5 分鐘 | 便宜；進站掃橋（敵對值高時有風險）；深夜停駛 |
+| **地鐵紅線** | 冠冕中央 — 四十二番街上城 — 四十二番街中城 — 四十二番街下城 — 蜂巢天井 — 東門 | 5 分鐘 | 便宜；進站掃橋（敵對值高時有風險）；深夜停駛 |
 | **地鐵櫻線** | 冠冕中央 — 櫻町劇場前 — 千本通 — 舊港碼頭 | 5 分鐘 | 同上；舊港碼頭站入夜後沒有站務員 |
-| **輕軌環線** | 蜂巢 — 櫻町 — 番街中城 — 蜂巢（高架，繞一圈） | 8 分鐘 | 不掃橋；擠；扒手多；看得到街景 |
+| **輕軌環線** | 蜂巢 — 櫻町 — 四十二番街中城 — 蜂巢（高架，繞一圈） | 8 分鐘 | 不掃橋；擠；扒手多；看得到街景 |
 | **外環巴士** | 東門 — 鏽帶各站（精煉廠、薔薇驛、骨場）— 玻璃岸 | 20 分鐘 | 班次少；鏽帶區內唯一的大眾運輸 |
 | **渡輪** | 舊港碼頭 — 冠冕區濱海 — 玻璃岸遊艇碼頭 | 15 分鐘 | 胭脂堂經營；不問身分；可以帶貨 |
 | **浮空計程車** | 任意兩個地面站點 | 10 分鐘 | 貴；不進舊港與鏽帶深處；乘客紀錄會留下 |
@@ -120,9 +120,9 @@
 
 | 線 | 站（照行車順序：站 id「站名」＠`block`；`at` 由轉換器照 LAYOUTS 找） |
 |---|---|
-| `tl_metro_red` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `k42_upper`「番街上城」＠`b_kabuki42_upper` — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` — `k42_lower`「番街下城」＠`b_kabuki42_lower` — `hive_atrium`「蜂巢天井」＠`b_hive_atrium` — `east_gate`「東門」＠`b_rustbelt_east_gate`（東門外；與外環巴士同站換乘，DRAW-4 BF7） |
+| `tl_metro_red` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `k42_upper`「四十二番街上城」＠`b_kabuki42_upper` — `k42_mid`「四十二番街中城」＠`b_kabuki42_mid_north` — `k42_lower`「四十二番街下城」＠`b_kabuki42_lower` — `hive_atrium`「蜂巢天井」＠`b_hive_atrium` — `east_gate`「東門」＠`b_rustbelt_east_gate`（東門外；與外環巴士同站換乘，DRAW-4 BF7） |
 | `tl_metro_sakura` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `theatre`「櫻町劇場前」＠`b_sakuramachi_theater` — `senbon`「千本通」＠`b_sakuramachi_senbon` — `oldport_pier`「舊港碼頭」＠`b_oldport_pier`（入夜後沒有站務員） |
-| `tl_light_rail_loop` | `hive`「蜂巢」＠`b_hive_west` — `sakuramachi`「櫻町」＠`b_sakuramachi_denki`（電器街，輕軌高架的下面） — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` —（回到蜂巢） |
+| `tl_light_rail_loop` | `hive`「蜂巢」＠`b_hive_west` — `sakuramachi`「櫻町」＠`b_sakuramachi_denki`（電器街，輕軌高架的下面） — `k42_mid`「四十二番街中城」＠`b_kabuki42_mid_north` —（回到蜂巢） |
 | `tl_bus_outer` | `east_gate`「東門」＠`b_rustbelt_east_gate` — `refinery`「精煉廠」＠`b_rustbelt_factory_town` — `rose_station`「薔薇驛」＠`b_rustbelt_rose_station` — `boneyard`「骨場」＠`b_rustbelt_boneyard` — `glass_shore`「玻璃岸」＠`b_glass_shore_villas`（別墅區）（原文寫「鏽帶各站（精煉廠、薔薇驛、骨場）」；四站的街區與設施是 DRAW-4 BF7 補的，SITES 設施欄已寫） |
 | `tl_ferry` | `oldport_pier`「舊港碼頭」＠`b_oldport_pier` — `crown_shore`「冠冕區濱海」＠`b_crown_shore` — `marina`「玻璃岸遊艇碼頭」＠`b_glass_shore_marina` |
 
@@ -617,12 +617,12 @@
 
 - **不是城裡的一區**：城市地圖、區的列表、地圖上「你在這裡」都不列它；從現實的街區走不過去（出口只能接同一邊的區），開車到不了，AI 寫的、玩家要求的與內建事件的「前往」也帶不進去；進去的路是潛入（[CYBERSPACE](../systems/CYBERSPACE.md) 2.2 節的接入點 → 潛入的清單），登出就回到身體的位置。
 - **沒有城裡的區域狀態**：封鎖、斷貨、降流這些隨機的區域狀態（[DOWNTIME](../systems/DOWNTIME.md) 第 6 節）不抽到這一區。
-- **現在有的街區**：鯨落一塊（[SITES](SITES.md) 13.5 節）。大街、樂園島、企業環礁的前台與同人伺服器之後畫好也放在這一區（0cl 決定 13）。
+- **現在有的街區**：17 塊：鯨落（[SITES](SITES.md) 13.5 節），以及大街 3 塊、樂園島 3 塊、同人伺服器、企業環礁的前台 9 塊（SITES 13.8 節；0ct，0cl 決定 13）。港灣是每個人自己的房間，不是街區。
 - 下表是匯入用的資料（轉換器 `tools/import/sea_fixed.py` 讀這張表；欄位見 [DATA](../systems/DATA.md) 第 12 節）。
 
 | 區 | id | 等級 | `grade` | 走一格（`step_minutes`） | 網內（`net`） | 一句話（`summary`） |
 |---|---|---|---|---|---|---|
 | 內海 | `inner_sea` | III（暗礁） | 3 | 2 分鐘 | 是（`net: true`） | 牆內的那一半網路：港灣、大街、樂園島、企業環礁與暗礁，人用化身在這裡生活。 |
 
-- 等級暫定 III：現在只有暗礁的鯨落，那裡是違禁的貨與往沉船帶的水道口。大街與樂園島做好之後再看要不要分開寫（區的等級只有一個）。
+- 等級暫定 III：照暗礁（違禁的貨與往沉船帶的水道口）。大街、樂園島與前台是公開的地方，照理比暗礁低，但區的等級只有一個；要不要分開寫待平衡（0ct 回報）。
 - 不寫 `price_mult`、`factions`：網內的店照 SITES 13 各街區的表定價，勢力照各街區寫。

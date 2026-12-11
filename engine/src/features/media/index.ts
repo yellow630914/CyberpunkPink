@@ -4,8 +4,9 @@
 // 接上核心的地方：
 //   內容  media_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_MEDIA_RULES）、footage_angle（剪輯的角度，overridable；angles.ts 的 DEFAULT_ANGLES 七筆）
 //   衍生數值  cut_pick（剪的時候讓看點或可信 +1）、forge_bonus（偽造擲骰加值）、forge_quality（偽造的品質加成）、forge_risk（假料上架的風險加減，負的才有用）：只定義，預設 0
-//   衍生數值  rec_grade（錄影等級）、footage_quality、footage_cap：只定義，預設 0。**不加任何 provider、不讀背包**：錄影是義體的事
-//             （義體設計圖、零件、怪癖的 effects 寫 { stat: 'rec_grade', amount }，k.passives 的來源 cyber、quirk 就加上去；V64、使用者 2026-11-26 第 28 題）
+//   衍生數值  rec_grade（錄影等級）、footage_quality、footage_cap：只定義，預設 0。**不加任何 provider、不讀背包**：錄影是義體的事（V64、使用者 2026-11-26 第 28 題）。
+//             誰給 rec_grade：features/cyberware 的被動效果（來源 cyber）——好了、沒關掉的義體，成品的特性（設計圖的 traits 加零件的 traits）有 recording（內建錄影），
+//             rec_grade 就是那件義體的等級，好幾件取最高（0ej；dev/adr/0109）。義體設計圖、零件、怪癖的 effects 直接寫 { stat: 'rec_grade', amount } 也照加（測試的世界用這個）
 //   變更  media.rec、media.add、media.stage、media.make、media.use、media.clip、media.recut、media.retitle、media.charge（ops.ts；charge 記擅自發布扣過了）
 //   效果  footage；條件  has_footage、rec_on（effects.ts）
 //   掛鉤  activity.end（battle、scene、event 結束時記一則）、report.before（commission.milestone 那一拍出階段的那一則）、

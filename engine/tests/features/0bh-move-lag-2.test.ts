@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Feature } from '../../src'
+import type { QuestEntry } from '../../src/features/quest'
 import { cyberRules } from '../../src/features/cyberware'
 import { medicalRules } from '../../src/features/medical'
 import { sinkRules } from '../../src/features/sink'
@@ -178,10 +179,10 @@ describe('0bh：任務開頭條件（轉換結果照內容那一筆快取）', (
   ])
   // 寫壞的開頭條件載入時會被擋下；執行中用 setEntry 寫進去（不驗證）模擬資料壞了
   g.k.content.setEntry('quest', quest('fx_sbad', [{ id: 'b1', title: 'B 一', kind: 'story', ...writes('f_b') }], { start: { kind: 'npc', npc: 'npc_lian', requires: { flags: 7 } } }) as never, 'test')
-  const entry = (id: string) => g.k.content.get<never>('quest', id)
+  const entry = (id: string) => g.k.content.get<QuestEntry>('quest', id)!
 
   it('擋住的原因句和每次重轉的算法一樣（含旗標補的名字）', () => {
-    const e = entry('fx_sgate') as { start: { requires: unknown } }
+    const e = entry('fx_sgate') as unknown as { start: { requires: unknown } }
     const fresh = convertRequires(g.k, e.start.requires, { path: 'start.requires' })
     const want = requiresWhy(g.k, g.state, fresh.conditions, '開頭的條件還沒有成立。')
     expect(want).not.toBeNull()
@@ -201,7 +202,7 @@ describe('0bh：任務開頭條件（轉換結果照內容那一筆快取）', (
       quest('fx_sa', [{ id: 'a1', title: 'A 一', kind: 'story', ...writes('f_ready') }]),
       quest('fx_sgate', [{ id: 'g1', title: 'G 一', kind: 'story', ...writes('f_g') }], { start: { kind: 'npc', npc: 'npc_lian', requires: { flags: ['f_ready'] } } }),
     ])
-    const e = g2.k.content.get<never>('quest', 'fx_sgate')
+    const e = g2.k.content.get<QuestEntry>('quest', 'fx_sgate')!
     expect(startRequiresWhy(g2.k, g2.state, e)).not.toBeNull()
     g2.commit({ kind: 'system', action: 'test.flag', location: {}, party: [], timeline: [], changes: [{ op: 'flag', key: storyFlag('f_ready'), value: true }], outcome: { result: 'ok', summary: '測試用。' } } as never)
     expect(startRequiresWhy(g2.k, g2.state, e)).toBeNull()
@@ -234,6 +235,6 @@ describe('0bh：whereIs 回傳的出沒表是複本', () => {
     expect(again.weekday?.length).toBe(7)
     expect(again.district).toBe(M6_DISTRICT)
     expect(npcs.npcOf(g.k, g.state, 'npc_bh_a')!.haunts[0]!.time?.length).toBe(6)
-    expect(g.k.content.get<Rec & { haunts: Array<{ time: string[] }> }>('npc', 'npc_bh_a')!.haunts[0]!.time.length).toBe(6)
+    expect(g.k.content.get<Rec & { id: string; haunts: Array<{ time: string[] }> }>('npc', 'npc_bh_a')!.haunts[0]!.time.length).toBe(6)
   })
 })

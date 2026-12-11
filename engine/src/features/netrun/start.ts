@@ -2,9 +2,7 @@
 // 規格：CYBERSPACE 8.1 節（生成的順序、密度表、遭遇）；ENEMIES 第 13 節（人數縮減）；dev/adr/0018 第六、九節與 N2、N16、N26、N6、0090；dev/work/M3-netrun.md 要做的第 2 項。
 
 import type { Change, GameState, GenPlace, GenResult, GenSpec, Kernel, MarkerDef, Origin, ReportDraft, UnitRef } from '../../core'
-import {
-  ActionBlocked, NET_MAP_KINDS, clone, deriveRng, encounterPoints, generateSheet, instanceDef, isRecord, openMap, scaleEncounter, seedRand, toMinutes,
-} from '../../core'
+import { ActionBlocked, NET_MAP_KINDS, clone, deriveRng, encounterPoints, generateSheet, instanceDef, isRecord, openMap, scaleEncounter, seedRand, toMinutes, entryWho } from '../../core'
 import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind } from './model'
 import type { DigPlan } from './dig'
 import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange } from './model'
@@ -476,7 +474,7 @@ export function startProblems(k: Kernel, state: GameState, parsedProblems: strin
   // 沒有人定義 deck_grade（甲板的功能沒裝）就不看
   if (party.length && k.stats.hasStat('deck_grade') && party.every((id) => k.stats.stat(state, id, 'deck_grade') <= 0)) p.push('隊上沒有人有甲板，潛不進網內。')
   const burned = burnedOf(state, party)
-  if (burned.length) p.push(`${burned.map((id) => state.actors[id]!.name).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
+  if (burned.length) p.push(`${burned.map((id) => entryWho(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
   return p
 }
 
@@ -580,14 +578,16 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   const sinkRule = sinkRuleOf(firstRegion)
   // 這一趟開不開追蹤度的量表：這一區是 trace、而且這一趟有追蹤度
   const hasTrace = firstRegion.pressure === 'trace' && traced
-  // 事件從街上開進固定子網：記出發的那一格，走完回到它（B074；dev/adr/0022 F7）。只認導演開的、出發時站在一般格子地圖上的
-  const fromAt = origin.by === 'director' ? state.maps.at : null
+  // 從街上（或店裡）開進網內：記出發的那一格，走完回到它（B074；dev/adr/0022 F7；0ft）。出發時站在一般格子地圖上的才記。
+  // 以前只有導演開的固定子網記，簾後館、迷宮這些館開的一趟走完人就不在任何格子地圖上（回到街上沒有格子、動不了）。
+  // 委託的內海面不記：它的出發點由委託自己收（Run.back、階段之間本來就沒有格子）
+  const fromAt = origin.by === 'commission' ? null : state.maps.at
   const fromInst = fromAt ? state.maps.instances[fromAt.map] : undefined
   const from = fromAt && fromInst && !NET_MAP_KINDS.includes(String(instanceDef(k, fromInst).kind)) ? { map: fromAt.map, sheet: fromAt.sheet, x: fromAt.x, y: fromAt.y } : undefined
   const run: NetRun = {
     id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), ...(plan0 ? { fixed: plan0.nm.id } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
-    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [], ...(from && plan0 ? { from } : {}),
+    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [], ...(from ? { from } : {}),
   }
   // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
   const sink = sinkRule ? entering(k, state, run, firstRegion, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null

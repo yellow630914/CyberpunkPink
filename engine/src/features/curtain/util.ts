@@ -1,7 +1,7 @@
 // L6 功能 curtain 一趟裡面共用的小工具：報告草稿、隊上的人、檢定（取隊上加值最高的那一個）、效果的格式。
 
 import type { ActorId, AttrId, Change, CheckRoll, GameState, Kernel, Launch, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { DEGREE_NAME, checkParts, clone, modeAttr, rollCheck } from '../../core'
+import { DEGREE_NAME, checkParts, clone, modeAttr, rollCheck, entryWho } from '../../core'
 import type { CheckDef, RunRecord } from './model'
 import { USE_ACTION } from './model'
 
@@ -56,7 +56,7 @@ export function rollPicked(k: Kernel, state: GameState, pick: Picked, dc: number
   })
   const beat: TimelineBeat = {
     layer: 'net', actor: pick.id, tag: 'curtain.roll', roll, data: { dc },
-    text: `${nameOf(state, pick.id)}${label}：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`,
+    text: `${entryWho(state, pick.id)}${label}：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`,
   }
   return { roll, beat, ok: isRoll(roll) }
 }

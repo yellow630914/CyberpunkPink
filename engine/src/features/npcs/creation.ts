@@ -33,9 +33,18 @@ export const lifepathNpcId = (table: string): string => `gen_lp_${table}`
 /** 建角放進去的主角，id 固定是 pc（features/creation 的第 5 步與 buildCreationReport）。 */
 const PC = 'pc'
 
-/** 這個人住在哪一區：出身的住處是一個街區或一區的 id 就用它，查不到用現在站的那一區，再沒有就是空的（不進任何一區的名單）。 */
+/**
+ * 這個人住在哪一區（0fa）：出身開局住的那一處（origin.residence → 住處的 district）先；
+ * 沒有的話，出身的 home 是一個街區或一區的 id 就用它（home 在正式包是一句話，不是 id）；再沒有用現在站的那一區，再沒有就是空的。
+ * 以前只看 home：正式包的 home 是文字、建角時人也還沒站在哪一區，查不到名字池，生成的人全叫「街坊」。
+ */
 function homeDistrict(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>, originId: string | undefined): string {
-  const home = originId === undefined ? undefined : k.content.get<OriginEntry>('origin', originId)?.home
+  const origin = originId === undefined || !k.content.hasKind('origin') ? undefined : k.content.get<OriginEntry & { residence?: unknown }>('origin', originId)
+  if (origin && isText(origin.residence) && k.content.hasKind('residence')) {
+    const r = k.content.get('residence', origin.residence)
+    if (r && isText(r.district) && k.content.has('district', r.district)) return r.district
+  }
+  const home = origin?.home
   if (isText(home)) {
     const block = k.content.get('block', home)
     if (block && isText(block.district)) return block.district

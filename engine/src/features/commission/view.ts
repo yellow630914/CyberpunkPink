@@ -2,15 +2,20 @@
 // 純函式、唯讀。
 
 import type { GameState, Kernel } from '../../core'
-import { meterOf } from '../../core'
+import { isRecord, meterOf } from '../../core'
+import { heldParts } from './alert'
 import type { AuxChance } from './assist'
 import type { CloseForecast } from './close'
 import { forecast } from './close'
 import { auxChance, auxPeople, openFaces, peopleAt, resting } from './assist'
-import type { AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Step } from './model'
-import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readRun, stageName, stagesOf } from './model'
-import type { BranchView, FaceView, GoalView } from './run'
-import { branchViews, breatheBlock, faceViews, goalView } from './run'
+import type { GoalView } from './goal'
+import { goalView } from './goal'
+import type { AlertLogEntry, AlertPart, AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Run, StageLogEntry, Step } from './model'
+import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
+import type { PreviewView } from './preview'
+import { previewOf } from './preview'
+import type { BranchView, FaceView } from './run'
+import { branchViews, breatheBlock, faceViews, hiddenBranches } from './run'
 
 /** 警戒到這麼多增援加進下一場遭遇（COMMISSIONS 2.3 節；畫面的刻度）。 */
 export const REINFORCE_MARK = 60
@@ -42,6 +47,8 @@ export interface LinkRow {
   effect: LinkEffect
   /** 已經用在哪個階段了（生效的那個階段已經開始） */
   used: boolean
+  /** 還在前面等著用這條連動開出來的路的階段（分支寫了 need.link 的、還沒走到或正在選路的階段；效果用掉了路還在，畫面要分開講；0i8） */
+  route_stages: number[]
   /** 大勝才給（M7-engine-followups-5 HE1；連動寫了 major_only 才帶） */
   major_only?: true
 }
@@ -66,9 +73,21 @@ export interface AuxFaceView {
   result?: AuxResult
 }
 
+/** 這一段的走法（狀態列：「強攻：被看到就開打」「潛行：被看到只加警戒」「交涉：他們當你是收帳的」）。 */
+export type CoverKind = 'assault' | 'stealth' | 'talk'
+
+/** 警戒的明細（抬頭的警戒條點開）：start 是這一段開始時的每一個來源，stage 是這一段走路時的每一筆變化。 */
+export interface AlertPartsView {
+  start: AlertPart[]
+  stage: AlertLogEntry[]
+}
+
 export interface CommissionView {
   id: string
+  /** 這件委託唯一的名字（接案時 AI 的標題驗過就寫回；沒有是生成的「類型・地點」） */
   name: string
+  /** 地點名（def.place；沒有就沒有這個鍵） */
+  place?: string
   kind: string
   main: Face
   scale: string
@@ -80,6 +99,8 @@ export interface CommissionView {
   /** 現在第幾階段（1 起算）；全部做完的那一刻是階段數 + 1 */
   stage: number
   stageName: string
+  /** 這一段的介紹：AI 寫的一句說明（接案時 stage_lines）有就用它，沒有用階段的名字 */
+  brief: string
   step: Step
   /** 這一段開始以來城裡過了多久不在這裡算；每個階段 120 分鐘 */
   stageMinutes: number
@@ -88,6 +109,10 @@ export interface CommissionView {
   faces: FaceView[]
   /** 玩家選好的那一面的分支（沒選面時是空的） */
   branches: BranchView[]
+  /** 這一面還沒揭開的路有幾條（踩點才看得到；只給條數，不給名字；選了面之後才有，沒有就是 0；0hi） */
+  hidden: number
+  /** 做完的每個階段的警戒與追蹤度變化（照階段順序；0hi） */
+  stage_log: StageLogEntry[]
   /** 這一段的目標與做到哪（開始玩這一段之後才有） */
   goal?: GoalView
   links: LinkRow[]
@@ -96,7 +121,11 @@ export interface CommissionView {
   route: RouteEntry[]
   /** 每一場輿論戰的結果（階段、major／minor／draw／lost、你與對手的分數；交回之後才有） */
   opinion: OpinionRecord[]
-  alert: { value: number; reinforce: number; hard: number; peak: number }
+  alert: { value: number; reinforce: number; hard: number; peak: number; parts: AlertPartsView }
+  /** 選路時的地圖預覽：選了現實面之後才有；還沒選面、這一段選的不是現實面是 null */
+  preview: PreviewView | null
+  /** 這一段的走法；還沒選路是 null */
+  cover: CoverKind | null
   /** 整趟的追蹤度（內海）：到目前為止的值（內海的階段做完才收回來）、畫面的刻度、到過的最高值 */
   trace: { value: number; marks: number[]; peak: number }
   breathe: { can: boolean; reason: string | null }
@@ -124,6 +153,35 @@ function auxViews(k: Kernel, state: GameState, run: NonNullable<ReturnType<typeo
   })
 }
 
+const START_OTHER = '進來時的警戒'
+
+/**
+ * 整趟的追蹤度「現在」的值（0if 項 1）：內海的階段進行中，追蹤度在那一趟網的量表上走（Run.trace 是這一段開始前的值，做完才收回來），
+ * 抬頭、預估都要讀量表的當下值，和子網頁右欄對得起來。主角站的那張地圖（核心的 state.maps.at）就是網的那一張（不是這件委託的現實地圖 run.map），
+ * 量表照地圖實例記；這一段沒開網、站的不是網上、量表不在就用 Run.trace。這一段中途的最高值要等做完才從 netrun 的結果收進 net_peak，這裡只看現在的值。
+ */
+function traceNow(k: Kernel, state: GameState, run: Run): { value: number; peak: number } {
+  const base = { value: run.trace, peak: Math.max(run.net_peak, run.trace) }
+  if (run.step !== 'play' || run.face !== 'net' || !k.meters.has('trace')) return base
+  const at = state.maps.at?.map
+  if (at === undefined || at === run.map || !state.maps.instances[at]) return base
+  const value = Math.round(meterOf(k, state, 'trace', at))
+  return { value, peak: Math.max(base.peak, value) }
+}
+
+/** 警戒的明細：起始的每一筆（舊存檔沒有就補一筆 other）與這張地圖上走路時的每一筆（舊存檔對不上的差額補一筆 other，不存）。 */
+function alertPartsOf(state: GameState, run: Run, alertNow: number): AlertPartsView {
+  const live = run.step === 'play' && run.face === 'meat' && !!run.map && !!state.maps.instances[run.map]
+  const ext = live ? state.maps.instances[run.map!]!.ext : undefined
+  const stage = readAlertLog(isRecord(ext) ? ext.alert_log : undefined)
+  if (run.alert_parts) return { start: run.alert_parts.map((p) => ({ ...p })), stage }
+  // 地圖還沒開（選面、選路之前）：警戒是前面留下來的與開始之前事件加減的（0h4）；只要警戒不是 0 就列細目（0i8：階段之間的明細合計不可以是 0）
+  if (!live) return { start: run.alert !== 0 ? heldParts(run) : [], stage }
+  const was = run.start_alert ?? run.alert
+  const gap = alertNow - was - stage.reduce((t, e) => t + e.n, 0)
+  return { start: [{ why: 'other', n: was, text: START_OTHER }], stage: gap !== 0 ? [...stage, { why: 'other', n: gap, text: '之前的紀錄沒有細目' }] : stage }
+}
+
 /** 現在這件副本的樣子；沒有在副本裡回傳 null。 */
 export function commissionView(k: Kernel, state: GameState): CommissionView | null {
   const run = readRun(state)
@@ -145,28 +203,37 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     }
   })
   const alertNow = run.step === 'play' && run.face === 'meat' && run.map && state.maps.instances[run.map] ? meterOf(k, state, 'alert', run.map) : run.alert
+  const live = traceNow(k, state, run)
   const links: LinkRow[] = run.links.map((l) => {
     const def = run.def.links[l.id]
     const target = def?.effect?.stage ?? (l.aux ? l.from : l.from + 1)
-    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done), ...(def?.major_only ? { major_only: true as const } : {}) }
+    const route_stages = done ? [] : run.def.stages.flatMap((st, i) => i + 1 >= stage && Object.values(st.faces).some((f) => f?.branches.some((b) => b.need && 'link' in b.need && b.need.link === l.id)) ? [i + 1] : [])
+    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done), route_stages, ...(def?.major_only ? { major_only: true as const } : {}) }
   })
   const breatheWhy = breatheBlock(state, run) ?? k.activity.blockOf(state, 'commit:commission.breathe')
   const retreatWhy = k.activity.blockOf(state, 'commit:commission.retreat')
   const play = run.step === 'play'
+  const routed = run.route.find((r) => r.stage === stage)
+  const line = run.def.stages[stage - 1]?.line
   return {
-    id: run.def.id, name: run.def.name ?? run.def.id, kind: run.def.kind, main: run.def.main, scale: run.def.scale, grade: gradeOf(run.def.grade) ?? 1,
+    id: run.def.id, name: run.def.name ?? run.def.id, ...(typeof run.def.place === 'string' && run.def.place.trim() ? { place: run.def.place } : {}), kind: run.def.kind, main: run.def.main, scale: run.def.scale, grade: gradeOf(run.def.grade) ?? 1,
     target_faction: run.def.target_faction, district: run.def.district, conditions: run.def.conditions ? [...run.def.conditions] : [],
-    stages: total, stage, stageName: done ? '全部做完了' : stageName(run.def, stage), step: run.step, stageMinutes: rules.stage_minutes,
+    stages: total, stage, stageName: done ? '全部做完了' : stageName(run.def, stage),
+    brief: done ? '全部做完了' : typeof line === 'string' && line.trim() ? line : stageName(run.def, stage), step: run.step, stageMinutes: rules.stage_minutes,
     track,
     faces: done ? [] : faceViews(k, run, false, state),
     branches: run.step === 'branch' || play ? branchViews(k, state, run) : [],
+    hidden: run.face && (run.step === 'branch' || play) ? hiddenBranches(run) : 0,
+    stage_log: (run.stage_log ?? []).map((e) => ({ ...e })),
     ...(play ? { goal: goalView(k, state, run) } : {}),
     links, aux: done ? [] : auxViews(k, state, run, alertNow), route: run.route.map((r) => ({ ...r })), opinion: (run.opinion ?? []).map((o) => ({ ...o })),
-    alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow) },
-    trace: { value: run.trace, marks: [...TRACE_MARKS], peak: Math.max(run.net_peak, run.trace) },
+    alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow), parts: alertPartsOf(state, run, alertNow) },
+    preview: done ? null : previewOf(k, state, run),
+    cover: routed && !done ? (routed.stealth ? (routed.kind === 'talk' ? 'talk' : 'stealth') : 'assault') : null,
+    trace: { value: live.value, marks: [...TRACE_MARKS], peak: live.peak },
     breathe: { can: breatheWhy === null, reason: breatheWhy },
     retreat: { can: retreatWhy === null, reason: retreatWhy },
-    close: forecast(state, run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k)),
+    close: forecast(state, live.value !== run.trace ? { ...run, trace: live.value, net_peak: Math.max(run.net_peak, live.peak) } : run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k)),
   }
 }
 

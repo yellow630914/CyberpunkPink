@@ -137,6 +137,14 @@ export interface LaunderRow {
   left: number
   /** 現在洗不了的原因；洗得了是 null */
   block: string | null
+  /** 在哪幾間店洗（「區・街區的店名」）；自己的店面據點或沒有哪間店設成這個據點是空的 */
+  places: string[]
+  /** 營業時間 [開, 關]（整點，跨午夜時開比關大）；全天營業是 null */
+  hours: [number, number] | null
+  /** 站在自己的店面裡才洗得了的據點（沒有固定的店，places 是空的，但不是「沒地方」） */
+  ownShop: boolean
+  /** 人現在站著的設施上就是這個據點的店時，那間店的 id（畫面可以直接打開它）；不是是 null */
+  here: string | null
 }
 
 const weekOf = (k: Pick<Kernel, 'timeRules'>, state: Pick<GameState, 'time'>): number => {
@@ -158,7 +166,26 @@ function placeBlock(k: Kernel, state: GameState, id: string, site: LaunderSite):
   }
   const { block, facility } = state.location
   const here = facility ? shopsAt(k, block, facility).some((s) => s.launder === id) : false
-  return here ? null : `你不在${site.name}。`
+  if (here) return null
+  const at = launderPlaces(k, id)
+  return at.length > 0 ? `你不在${site.name}：要到${at.join('、')}。` : `${site.name}現在沒有開張的店面，洗不了。`
+}
+
+const hereShop = (k: Kernel, state: GameState, id: string): string | null => {
+  const { block, facility } = state.location
+  return facility ? shopsAt(k, block, facility).find((s) => s.launder === id)?.id ?? null : null
+}
+
+/** 這個洗錢據點在哪幾間店（內容的 shop.launder 指它的）：「區名・街區名的店名」。 */
+export function launderPlaces(k: Pick<Kernel, 'content'>, id: string): string[] {
+  const out: string[] = []
+  for (const s of k.content.list<{ id: string; name?: string; block?: string; launder?: string }>('shop')) {
+    if (s.launder !== id) continue
+    const b = typeof s.block === 'string' ? k.content.get<{ id: string; name?: string; district?: string }>('block', s.block) : undefined
+    const d = typeof b?.district === 'string' ? k.content.get<{ id: string; name?: string }>('district', b.district) : undefined
+    out.push(`${d?.name ? `${d.name}・` : ''}${b?.name ?? s.block ?? '?'}的${s.name ?? s.id}`)
+  }
+  return out
 }
 
 /** 這個據點現在洗不洗得了（和金額無關）：營業時間、星期、勢力好感、所在位置。 */
@@ -183,7 +210,7 @@ function siteBlock(k: Kernel, state: GameState, id: string, site: LaunderSite): 
 export function launderRows(k: Kernel, state: GameState): LaunderRow[] {
   return Object.entries(tradeRules(k).launder).map(([id, site]) => {
     const used = launderedThisWeek(k, state, id)
-    return { id, name: site.name, fee: site.fee, cap: site.cap, used, left: Math.max(0, site.cap - used), block: siteBlock(k, state, id, site) }
+    return { id, name: site.name, fee: site.fee, cap: site.cap, used, left: Math.max(0, site.cap - used), block: siteBlock(k, state, id, site), places: launderPlaces(k, id), ownShop: site.own_shop === true, hours: site.hours ? [site.hours[0], site.hours[1]] : null, here: hereShop(k, state, id) }
   })
 }
 

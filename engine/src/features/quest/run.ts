@@ -6,6 +6,7 @@
 //   quest.node   結算（success／fail）：旗標、計數器、效果、歷練點、feed、later、extra、complete → 結局的 reward → 線轉 done。
 //   quest.leave  先不做，把視窗關掉（任務點還開著）。
 // 戰鬥、輿論戰、委託做完時交回：掛點 activity.end（origin.by 是 quest 的才處理），在結束那一份報告裡一起結算。
+// 活動 quest（order 32）：視窗開著時只放行任務與玩法的報告；視窗在等它開出去的那一段（waitingOn，0eh）時，放行與原因都照那一段的白名單。
 // 期限、互斥、「第一次被看到」、牆報第一次成立的記錄都在 report.after 的 tick（一份報告、一份草稿：ext 變更整份換掉，所以合成一份）。
 //
 // 報告的資料慣例（M6-dress 的期限讀它）：
@@ -27,6 +28,7 @@ import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneSetupOf, settlePcTokens } from './roles'
+import { forStory, noAdultMark, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -120,6 +122,8 @@ class Run {
   next: string[] = []
   /** 開始結算之前的狀態（只讀；比對「這一步開出來的」任務點用） */
   readonly start: GameState
+  /** 這一步不另外給任務點寫的歷練點（內嵌的委託做完時，歷練點由委託照規模給，不再給一次；0ia） */
+  noXp = false
   constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
@@ -156,7 +160,7 @@ class Run {
     if (Object.keys(o.counters).length > 0) this.apply(counterChanges(k, this.work, o.counters, source))
     // 任務點結果裡的 dress：沒寫 until 是這個任務點結束，並帶 quest、node（DATA 14.4）
     const list: Effect[] = clone(o.effects).map((e) => (at ? dressAt(e, at) : e))
-    if (o.xp > 0 && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
+    if (o.xp > 0 && !this.noXp && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
     for (const kind of ['feed', 'later'] as const) if (k.effects.has(kind)) list.push(...o[kind].map((x) => ({ kind, ...clone(x) }) as Effect))
     this.effects(list)
   }
@@ -259,7 +263,7 @@ function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
 
 /** 這一步是什麼（給摘要用）：選了的選項的 label（$pc 換成主角的名字），非 choice 的任務點用任務點的名稱；後面接對象（有就接）。 */
 function stepLabel(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string {
-  const what = opt ? causeOfOption(state, opt.label, k) ?? opt.label : l.c.title
+  const what = opt ? noAdultMark(causeOfOption(state, opt.label, k) ?? opt.label) : l.c.title
   const who = targetNames(k, state, l, opt)
   return `選了「${what}」${who.length > 0 ? `（對象：${who.join('、')}）` : ''}`
 }
@@ -295,8 +299,10 @@ export function nextStory(k: Kernel, before: GameState, after: GameState, entry:
 /**
  * 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。own：結果有資料寫的字（沒有時那一拍是程式組的一句）。
  * chosen：玩家這一步在視窗裡按了選項（settleDraft；戰鬥、委託交回的結算不是，那一句照舊「做完了」）。
+ * record：這一步做完請 media 記一則素材（0g2；預設跟著 chosen）：玩家在視窗裡做完的、和沒有動作自己結算的故事點才記；戰鬥、輿論戰、委託交回的結算
+ * 那一段活動自己記過了，不再記。這一步開出別的活動（成人場景）時也不記（那一段活動自己記）。
  */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false): { ending: string | null; own: boolean } {
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false, record = chosen): { ending: string | null; own: boolean } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
@@ -332,10 +338,10 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   })
   // 結果沒寫字時程式組的一句：選了選項的寫「選了哪一個」（0e1：任務點的名字常常是接下來那件事，例：第一週 ④「第一場內海的仗」選「下去打」只是決定下去、
   // 開出 ④a 去打，寫成「第一場內海的仗：做完了」會讓摘要與寫正文以為仗打完了）；沒有選項的照舊「做完了」，失敗「沒有成功」
-  const chose = chosen && opt ? causeOfOption(run.work, opt.label, k) ?? opt.label : null
+  const chose = chosen && opt ? noAdultMark(causeOfOption(run.work, opt.label, k) ?? opt.label) : null
   const line = outText ?? (branch === 'fail' ? `${l.c.title}：沒有成功。` : chose !== null ? `${l.c.title}：選了「${chose}」。` : `${l.c.title}：做完了。`)
   // 寫正文的 <story>（0cn）：資料寫的結果那一句（含成立的 text_if）；沒寫 text 時是程式組的一句，不算玩家讀的敘事、不放
-  if (outText !== undefined) run.story.push(endSentence(`結果：${outText}`))
+  if (outText !== undefined) run.story.push(endSentence(forStory(`結果：${outText}`)))
   run.beats.push({
     layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
   })
@@ -358,7 +364,16 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   }
   // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
   if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
+  if (record && run.launch.length === 0) run.apply(recordNode(k, run.work, `${qid}.${l.c.id}`, `${titleOfEntry(l.entry)}：${titleNamed(k, run.work, l.c.title)}`))
   return { ending, own: outText !== undefined }
+}
+
+/** 任務點做完請 media 記一則（0g2）：掛點 media.record（字串名字問，沒裝 media 就沒有；來源種類 quest，類型照規則表 source_type.quest，預設日常）。 */
+function recordNode(k: Kernel, state: GameState, ref: string, label: string): Change[] {
+  const out: Change[] = []
+  const ask = k.hooks.run as unknown as (name: string, payload: unknown) => Array<{ owner: string; result: unknown }>
+  for (const a of ask.call(k.hooks, 'media.record', { state, source: { kind: 'quest', ref }, label })) if (Array.isArray(a.result)) out.push(...clone(a.result as Change[]))
+  return out
 }
 
 function draft(state: GameState, action: string, result: string, summary: string, run: Run | null, extra: Partial<ReportDraft> = {}): ReportDraft {
@@ -410,11 +425,13 @@ function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, 
   const head = `任務「${titleOfEntry(l.entry)}」的任務點「${titleNamed(k, state, l.c.title)}」`
   const body = nodeOwnText(k, state, l)
   const out = [body !== undefined ? `${head}：${body}` : head]
+  // 設計備註裡給 AI 的寫法指示（0hk）：玩家的視窗讀不到，寫正文的 <story> 帶
+  for (const h of writeHints(l.c.raw.design_note)) out.push(`這一段的寫法：${h}`)
   if (opt) {
     const t = optionText(k, state, opt)
-    out.push(`你選了「${causeOfOption(state, opt.label, k) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)
+    out.push(`你選了「${noAdultMark(causeOfOption(state, opt.label, k) ?? opt.label)}」${t !== undefined ? `：${t}` : ''}`)
   }
-  return out.map(endSentence)
+  return out.map((t) => endSentence(forStory(t)))
 }
 
 /** 一個任務點的 nodeStory（開頭接著開視窗時用，例：找人談的第一個任務點；quest 的 triggers.ts）。線不在進行中、找不到這一點是空的。 */
@@ -465,21 +482,35 @@ export function questUses(k: Kernel, state: GameState, mapKind: string | null, m
 
 // ---- 開視窗 ----
 
-/** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
-export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
-  const l = load(k, state, quest, nodeId)
-  if (introOf(k, state)) throw new ActionBlocked(INTRO_BUSY)
+/**
+ * 這個任務點現在開不開得了：先回第一個擋住的原因（一句完整的話），開得了是 null。openNode 的前置檢查（順序、字句都和它一樣），唯讀；
+ * 話題列（對話選單的「任務：…」，triggers.ts 的 topicRows）用它寫灰掉的原因，不必真的組一份報告。線不在進行中、沒有這個任務點也是原因。
+ */
+export function nodeOpenBlock(k: Kernel, state: GameState, quest: string, nodeId: string): string | null {
+  let l: Loaded
+  try { l = load(k, state, quest, nodeId) } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e }
+  return openBlockOf(k, state, l)
+}
+
+function openBlockOf(k: Kernel, state: GameState, l: Loaded): string | null {
+  if (introOf(k, state)) return INTRO_BUSY
   const w = windowOf(state)
   if (w) {
-    if (w.quest === quest && w.node === nodeId) throw new ActionBlocked('這一步已經開著了。')
+    if (w.quest === l.entry.id && w.node === String(l.c.id)) return '這一步已經開著了。'
     const cur = questEntry(k, w.quest)
-    throw new ActionBlocked(`「${cur ? titleOfEntry(cur) : w.quest}」正在進行，先把這一步做完。`)
+    return `「${cur ? titleOfEntry(cur) : w.quest}」正在進行，先把這一步做完。`
   }
   const blocked = blockedFlags(l.entry, state)
   const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
-  if (!av.open) throw new ActionBlocked(av.reason)
-  if (!hereMatches(k, state, l.c.raw.at, currentMapKind(k, state))) throw new ActionBlocked('你不在這個任務點的地方。')
-  const why = actionReason(k, state, l, blocked)
+  if (!av.open) return av.reason
+  if (!hereMatches(k, state, l.c.raw.at, currentMapKind(k, state))) return '你不在這個任務點的地方。'
+  return actionReason(k, state, l, blocked)
+}
+
+/** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
+export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
+  const l = load(k, state, quest, nodeId)
+  const why = openBlockOf(k, state, l)
   if (why) throw new ActionBlocked(why)
 
   const run = new Run(k, state, true)
@@ -503,7 +534,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
   run.story.push(...nodeStory(k, run.work, l, null))
   if (story) {
     const done = new Run(k, run.work, true)
-    const { ending } = settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success')
+    const { ending } = settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success', false, true)
     run.changes.push(...done.changes)
     run.lines.push(...done.lines)
     run.clamps.push(...done.clamps)
@@ -715,6 +746,45 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。${stepLabel(k, state, l, opt)}，這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
 }
 
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 接下內嵌的委託之前：問報酬與預付是多少（0i8：畫面在接案前顯示「報酬 C$X：預付 N%（C$Y），尾款 C$Z」）。
+     * 副本的功能回答（報酬是它的公式）；沒有人回答（沒裝委託功能、算不出來）就不顯示。terms 是 launch 時會帶的條件（預付比例）。
+     */
+    'quest.pay_preview': [{ state: GameState; commission: string; terms?: Record<string, unknown> }, QuestPayPreview | void]
+  }
+}
+
+/** 內嵌的委託的報酬預覽：報酬（C$，基本的；結算時看評價 ±）、預付比例（%）與金額、尾款 */
+export interface QuestPayPreview {
+  reward: number
+  pct: number
+  advance: number
+  balance: number
+}
+
+/** 這一個內嵌的委託的報酬預覽（沒有人回答是 undefined） */
+function payPreview(k: Kernel, state: GameState, raw: Raw): QuestPayPreview | undefined {
+  if (typeof raw.commission !== 'string') return undefined
+  const terms = commissionTerms(k, state, raw.commission).terms
+  const out = k.hooks.run('quest.pay_preview', { state, commission: raw.commission, ...(terms ? { terms } : {}) }).map((h) => h.result).find((r): r is QuestPayPreview => !!r)
+  return out ? { ...out } : undefined
+}
+
+/**
+ * 內嵌的委託開出去時帶的條件（0ia）：預付的比例。委託資料寫了 advance（{ pct, flags? }）：flags 裡有旗標成立的取最大的那一個比例，否則用 pct；
+ * 沒寫就不帶（委託那邊用預設的三成）。委託的報酬與付錢是 commission 的事，這裡只問旗標。
+ */
+function commissionTerms(k: Kernel, state: GameState, id: unknown): { terms?: Record<string, unknown> } {
+  const entry = typeof id === 'string' ? k.content.get<{ id: string; advance?: unknown }>('commission', id) : undefined
+  const adv = isRecord(entry?.advance) ? entry.advance : undefined
+  if (!adv || typeof adv.pct !== 'number') return {}
+  let pct = adv.pct
+  if (isRecord(adv.flags)) for (const [flag, v] of Object.entries(adv.flags)) if (typeof v === 'number' && flagOn(state, flag) && v > pct) pct = v
+  return { terms: { advance_pct: pct } }
+}
+
 function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission'): ReportDraft {
   let launch: Launch
   let variant: Variant | null = null
@@ -730,8 +800,8 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
     // 傳奇終幕（M6-legend）：進入這一刻讀計數器選版，picked 與 launch 在同一份報告（W37）
     variant = pickVariant(k, state, l.c.variants)
     if (!variant) throw new ActionBlocked(NO_VARIANT)
-    launch = { kind: 'commission', setup: { def: variant.commission }, origin: originOf(l, opt, { variant: variant.id }) }
-  } else launch = { kind: 'commission', setup: { def: raw.commission }, origin: originOf(l, opt) }
+    launch = { kind: 'commission', setup: { def: variant.commission, ...commissionTerms(k, state, variant.commission) }, origin: originOf(l, opt, { variant: variant.id }) }
+  } else launch = { kind: 'commission', setup: { def: raw.commission, ...commissionTerms(k, state, raw.commission) }, origin: originOf(l, opt) }
   const run = new Run(k, state, true)
   run.store((s) => {
     s.window = { quest: l.entry.id, node: l.c.id, step: 'wait', ...(opt ? { option: opt.label } : {}), launched: ACTIVITY_OF[kind]! }
@@ -792,6 +862,8 @@ export interface WindowOptionView {
   /** 選不了的原因（完整的句子）；選得了是 null */
   locked: string | null
   check?: CheckView
+  /** 這個選項接下的是內嵌的委託時：報酬與預付的預覽 */
+  pay?: QuestPayPreview
 }
 
 export interface WindowView {
@@ -809,7 +881,7 @@ export interface WindowView {
   /** choice 的選項（看不到的不在清單裡）；其餘的任務點是空的 */
   options: WindowOptionView[]
   /** 非 choice 的任務點的動作（choice 的動作在選項上）；story 沒有 */
-  action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string } | null
+  action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string; pay?: QuestPayPreview } | null
   /** 可以先離開 */
   can_leave: boolean
   /** 不能先離開的原因（一句完整的話）；能是 null（和 can_leave 同一件事，畫面照它灰掉「先放著」） */
@@ -833,19 +905,32 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}) }
+    const pay = o.action === 'commission' ? payPreview(k, state, o.raw) : undefined
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
+  const pay = kind === 'commission' ? payPreview(k, state, l.c.raw) : undefined
   const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
-    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
   }
 }
 
 // ---- 活動 quest ----
+
+/**
+ * 視窗在等它自己開出去的活動（0eh；dev/adr/0107）：step 是 wait、記了開出去的種類（launched）、而且那一種活動現在在進行中，回傳那一種；否則 null。
+ * 視窗開出去的只會是 battle、opinion、commission（ACTIVITY_OF），三種都是封閉的白名單。開出去的那一段結束了（交回、撤退、回到快照），
+ * 這裡就是 null，視窗照原本的放行清單擋（staleWait 的視窗退回「還沒做」）。
+ */
+export function waitingOn(k: Kernel, state: GameState): string | null {
+  const w = windowOf(state)
+  if (!w || w.step !== 'wait' || !w.launched || w.launched === QUEST_ACTIVITY) return null
+  return k.activity.get(w.launched)?.active(state) ? w.launched : null
+}
 
 function installActivity(k: Kernel): void {
   const titleOf = (state: GameState): string => {
@@ -853,6 +938,9 @@ function installActivity(k: Kernel): void {
     const e = w ? questEntry(k, w.quest) : questEntry(k, introOf(k, state)?.quest ?? '')
     return e ? titleOfEntry(e) : '任務'
   }
+  // 視窗在等它開出去的活動時（0eh）：任務放行的就是那一段放行的（委託副本的走格子、內海面、輿論面、俘虜、換裝、吃藥、急救……
+  // 都由副本與向副本登記的功能決定），擋下的原因也用那一段的。那一段自己照樣在 blockOf 裡把關，所以不會放得比它寬；
+  // 它一結束（waitingOn 變 null）就回到下面的清單
   k.activity.define({
     kind: QUEST_ACTIVITY, owner: OWNER, order: 32,
     active: (state) => {
@@ -866,7 +954,14 @@ function installActivity(k: Kernel): void {
       'commit:quest.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry', 'opinion.start', 'commit:opinion.', 'commission.start', 'commit:commission.',
       'scene.start', 'commit:scene.', 'event.start', 'commit:event.', 'commit:defeat.', 'chain:free_action',
     ],
-    reason: (state) => `${titleOf(state)}正在進行，先把這一步做完。`,
+    allows: (state, doing, draft, launch) => {
+      const on = waitingOn(k, state)
+      return on !== null && k.activity.permits(state, on, doing, draft, launch)
+    },
+    reason: (state, doing) => {
+      const on = waitingOn(k, state)
+      return on !== null ? k.activity.get(on)!.reason(state, doing) : `${titleOf(state)}正在進行，先把這一步做完。`
+    },
     start: (kk, state, setup) => {
       const s = isRecord(setup) ? setup : {}
       if (!isText(s.quest) || !isText(s.node)) throw new ActionBlocked('開任務點的視窗要給 { quest, node }。')
@@ -901,7 +996,11 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
         if (a && l.c.variants) delete a.picked[w.node]
       })
     }
-    else settleNode(run, l, opt, what)
+    else {
+      // 內嵌的委託做完：歷練點委託自己照規模給了（commission 的 xp），任務點寫的那一份不再給第二次（0ia）
+      if (kind === 'commission' && what === 'success') run.noXp = true
+      settleNode(run, l, opt, what)
+    }
     return {
       changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
     }

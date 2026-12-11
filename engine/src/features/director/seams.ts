@@ -29,7 +29,7 @@ export function dropIdleSeams<T>(k: Pick<Kernel, 'effects'>, list: readonly T[])
  * 事件的正文、選項的字、通知的字、接縫的句子都用它。
  */
 export function fillNames(text: string, names: Readonly<Record<string, string>>): string {
-  return text.replace(/\$([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?/g, (m, role: string, attr: string | undefined) => {
+  return fillPronouns(text.replace(/\$([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?/g, (m, role: string, attr: string | undefined) => {
     if (attr !== undefined) {
       const full = names[`${role}.${attr}`]
       if (full !== undefined) return full
@@ -37,7 +37,39 @@ export function fillNames(text: string, names: Readonly<Record<string, string>>)
       return base !== undefined ? `${base}.${attr}` : m
     }
     return names[role] ?? m
-  })
+  }), names)
+}
+
+// ---- 人稱代換（0h7；EVENTS 2.1 節「文字裡的人稱」）----
+
+/** 性別 → 單數人稱代名詞（和 npcs 的 `looks.pronoun` 預設同一張：女性、TS、扶他寫「她」，男性、男娘寫「他」）。 */
+export const PRONOUN_OF_GENDER: Readonly<Record<string, string>> = { female: '她', male: '他', femboy: '他', trans_f: '她', futa: '她' }
+/** 性別不明（沒有這個人、這個人沒有性別、代號對不上）時代換成的字：不分男女、前後都接得上（「對方說」「對方的手」「陪對方」）。 */
+export const NEUTRAL_PRONOUN = '對方'
+/** 文字裡的人稱代號：`{他}` 是 $a 的、`{b.他}` 是 $b 的；寫「他」或「她」都一樣（換成什麼只看那個人的性別）。 */
+const PRONOUN_TOKEN = /\{(?:([a-z][a-z0-9_]*)\.)?[他她]\}/g
+
+/** names 裡放某個登場角色人稱的鍵（`namesOf` 照登場角色的性別放；不放就是性別不明）。 */
+export const pronounKey = (role: string): string => `${role}.他`
+
+/** 這個性別的人稱；沒有性別或查不到的是中性的「對方」。 */
+export const pronounOfGender = (gender: string | undefined): string => (gender !== undefined ? PRONOUN_OF_GENDER[gender] : undefined) ?? NEUTRAL_PRONOUN
+
+/**
+ * 文字裡的 `{他}`、`{b.他}` 換成那位登場角色的人稱（names[`${role}.他`]，`{他}` 的 role 是 a）；names 沒有那一格就換成「對方」，不會把代號原樣留給玩家或 AI。
+ * `$a` 換名字照 fillNames，這裡只管人稱；沒有 `{…}` 代號的字串原樣回傳。
+ */
+export function fillPronouns(text: string, names: Readonly<Record<string, string>>): string {
+  if (!text.includes('{')) return text
+  return text.replace(PRONOUN_TOKEN, (_m, role: string | undefined) => names[pronounKey(role ?? 'a')] ?? NEUTRAL_PRONOUN)
+}
+
+/** 整份結構（效果、選項……）往下找，字串裡的人稱代號換掉（記憶、傳聞這類效果的 text）；鍵不動。回傳新的，不改傳進來的。 */
+export function fillPronounsIn<T>(value: T, names: Readonly<Record<string, string>>): T {
+  if (typeof value === 'string') return fillPronouns(value, names) as T
+  if (Array.isArray(value)) return value.map((v) => fillPronounsIn(v, names)) as unknown as T
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, fillPronounsIn(v, names)])) as T
+  return value
 }
 
 /**

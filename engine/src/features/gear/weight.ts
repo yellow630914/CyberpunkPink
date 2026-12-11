@@ -1,6 +1,7 @@
 // L6 裝備：重量與負重（EQUIPMENT 第 7 節）。
 //   carry_load  身上的總重量：穿著的每一件、攜帶格的武器、戴著的飾品、快取格（物品的 weight；成品是核心 productOf 的 weight）。
-//   carry_cap   負重的上限 ＝ gear_rule 的 carry_base ＋ 體格 × carry_per_body。義體的致動器之後用被動效果加這個衍生數值（{ stat: 'carry_cap' }）。
+//   carry_cap   負重的上限 ＝ gear_rule 的 carry_base ＋ 體格 × carry_per_body ＋ 負重的級數 × carry_per_level；別的加減照樣用被動效果 { stat: 'carry_cap' }。
+//   carry_level 負重的級數（0em；dev/adr/0114）：基礎 0，零件的 carry（ITEMS 2.13 節「負重 +1 級」，致動器）經核心的 partStatEffects 給 { stat: 'carry_level' }。
 //   超重        carry_load 大於 carry_cap：經 k.passives（來源 gear）給迴避 over_evade、帶 stealth 標籤的檢定 over_stealth、換位 move_ap +over_move_ap
 //               （只在現實的戰場算：內海的化身不背重量）。超重不影響行動點的回復。
 
@@ -11,6 +12,8 @@ import { gearRules } from './rules'
 
 export const LOAD_STAT = 'carry_load'
 export const CAP_STAT = 'carry_cap'
+/** 負重的級數（0em）：零件的 carry 給；一級是 gear_rule 的 carry_per_level 點負重。 */
+export const LEVEL_STAT = 'carry_level'
 
 const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
 
@@ -37,11 +40,12 @@ export function carryLoadOf(k: Kernel, state: GameState, actor: ActorId): number
   return total
 }
 
-/** 負重的基礎（體格用有效屬性；之後的加減走衍生數值 carry_cap 的 provider 與被動效果）。 */
+/** 負重的基礎（體格用有效屬性，加負重的級數 × carry_per_level；之後的加減走衍生數值 carry_cap 的 provider 與被動效果）。 */
 export function carryCapBase(k: Kernel, state: GameState, actor: ActorId): number {
   if (!state.actors[actor]) return 0
   const rules = gearRules(k)
-  return rules.carry_base + k.stats.effectiveAttr(state, actor, 'body') * rules.carry_per_body
+  const levels = k.stats.hasStat(LEVEL_STAT) ? k.stats.stat(state, actor, LEVEL_STAT) : 0
+  return rules.carry_base + k.stats.effectiveAttr(state, actor, 'body') * rules.carry_per_body + levels * rules.carry_per_level
 }
 
 /**

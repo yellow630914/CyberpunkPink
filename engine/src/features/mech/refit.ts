@@ -11,9 +11,9 @@
 // 報告（kind action）：mech.refit、mech.upgrade、mech.reframe。
 
 import type { ActorId, Change, CheckRoll, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, formatAmount, formatDuration } from '../../core'
+import { ActionBlocked, DEGREE_NAME, clone, formatAmount, formatDuration, entryWho } from '../../core'
 import type { Pool } from './garage_common'
-import { checkDc, frameName, moneyBlock, nameOf, passed, payPool, planCheck, planSync, rollOnce, rollSync, servicesHere } from './garage_common'
+import { checkDc, frameName, moneyBlock, passed, payPool, planCheck, planSync, rollOnce, rollSync, servicesHere } from './garage_common'
 import type { Service } from './garage_rules'
 import { SERVICE_NAME } from './garage_rules'
 import { pilotSync } from './loadout'
@@ -336,7 +336,7 @@ export function upgradeDraft(k: Kernel, state: GameState, o: UpgradeOpts): Repor
   const now = Math.max(1, max - deficit)
   changes.push({ op: 'mech.patch', id: m.id, patch: { frame: next.id, grade: next.grade, mounts: resized.mounts, durability_now: now, state: stateFor(now, max) } })
   const name = frameName(k, m)
-  const text = `${nameOf(state, m.pilot)}的${name}在${SERVICE_NAME[service]}升級成${next.name}（${next.grade} 級）：C$${formatAmount(col.money)}，用掉 ${filled.filled.length} 件零件，${formatDuration(minutes)}。`
+  const text = `${entryWho(state, m.pilot)}的${name}在${SERVICE_NAME[service]}升級成${next.name}（${next.grade} 級）：C$${formatAmount(col.money)}，用掉 ${filled.filled.length} 件零件，${formatDuration(minutes)}。`
   const lines = [text, `升上去之後要同步 ${next.grade} 級才開得動。`]
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: by, text: lines[0]!, tag: UPGRADE_ACTION, data: { id: m.id, from: m.frame, to: next.id, money: col.money, minutes } }]
   for (const roll of rolls) beats.push({ layer: 'meat', actor: by, text: `機械：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'mech.roll', data: { degree: roll.degree } })
@@ -436,7 +436,7 @@ export function reframeDraft(k: Kernel, state: GameState, o: ReframeOpts): Repor
   const roll = rollSync(k, state, m.pilot, dc, `${REFRAME_ACTION}/${m.id}`, pilotSync(k, state, m.pilot))
   const ok = passed(roll)
   const changes: Change[] = [{ op: 'rng', advance: 1 }, { op: 'time', minutes: rules.reframe_minutes }]
-  const who = nameOf(state, m.pilot)
+  const who = entryWho(state, m.pilot)
   const lines: string[] = []
   if (ok) {
     const net = buy - sell

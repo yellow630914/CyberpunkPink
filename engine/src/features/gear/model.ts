@@ -226,9 +226,10 @@ export function clothingOnAccessorySlot(item: Pick<ItemEntry, 'category' | 'tags
   return !!item && itemIsClothing(item) && (item.tags ?? []).some((t) => t === 'acc:neck' || t === 'acc:leg')
 }
 
-/** 戴得上飾品格的物品：飾品，或戴在飾品格的服裝（M7-small-16）。 */
-export function wearsOnAccessorySlot(item: Pick<ItemEntry, 'category' | 'tags'> | undefined): boolean {
-  return !!item && (item.category === 'accessory' || clothingOnAccessorySlot(item))
+/** 戴得上飾品格的物品：飾品、攝影臂（0ic），或戴在飾品格的服裝（M7-small-16）。 */
+export function wearsOnAccessorySlot(item: (Pick<ItemEntry, 'category' | 'tags'> & { camera?: unknown }) | undefined): boolean {
+  // 攝影臂（物品寫 camera: arm，category tool）也戴在通用格（EQUIPMENT 第 3 節、ITEMS 第 6 節；0ic）
+  return !!item && (item.category === 'accessory' || item.camera === 'arm' || clothingOnAccessorySlot(item))
 }
 
 /** 背包裡一件穿得上的服裝物品（寫了 covers；M7-small-16）：回背包裡那一疊；不是、或背包裡沒有是 undefined。 */
@@ -271,7 +272,7 @@ export function productOfStack(k: Kernel, stack: ItemStack | undefined): Product
   const info = productOf(k.content, stack.id, stack.data)
   if (info) return info
   const bp = clothingBlueprint(k, stack.id)
-  return bp ? { bp, parts: [], missing: [], grade: bp.grade, legal: bp.legal, brands: [], seams: 0, allBio: false, weight: bp.weight, stats: {}, affinity: {}, quirks: [] } : undefined
+  return bp ? { bp, parts: [], missing: [], grade: bp.grade, legal: bp.legal, brands: [], seams: 0, allBio: false, weight: bp.weight, stats: {}, affinity: {}, quirks: [], traits: [] } : undefined
 }
 
 export interface WornPiece {

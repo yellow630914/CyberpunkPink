@@ -25,7 +25,7 @@ import { ACT, BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, OWNER, SITE_KIND, acces
 import { diveOptions } from './options'
 import { afterReport, enter, enterBlock, enterBlockReason, exitBlock, onEnd } from './ops'
 
-export { diveOptions, hasBridge, burning, ownsDeck, homeAccess, HOME_ACCESS_SAFE } from './options'
+export { diveOptions, diveSpots, hasBridge, burning, ownsDeck, homeAccess, HOME_ACCESS_SAFE } from './options'
 export type { DiveHere, DiveOptions } from './options'
 export { enter, enterBlock, exit, exitBlock, go, goBlock, sites } from './ops'
 export type { SiteRow } from './ops'
@@ -36,18 +36,20 @@ export type { DeckSource, DiveDef, DiveState, NetSiteEntry, Need, OverKind, Site
 
 /**
  * 潛入中一律放行的 doing 前綴（工單 M3-dive 的驗收條件守著這張清單）：這個功能自己的報告、開一趟網內的行程與它的報告、迷宮館的報告、戰鬥與戰鬥結束的結算、重來、
- * 事件、戰敗的選擇、成人場景（M3 修正批：網內放行所有成人場景，戰敗事件與流竄 AI 的場景都開得起來）、換 SKIN、自由行動。其餘（休息、車、委託的接案……）一律擋下。
+ * 事件、戰敗的選擇、成人場景（M3 修正批：網內放行所有成人場景，戰敗事件與流竄 AI 的場景都開得起來）、換 SKIN、染色（0hv：使用者 2026-12-10 裁決網內可以染 SKIN 的顏色；染一般衣物的店家與住處條件在網內本來就不成立，由 gear/dye 自己擋）、
+ * 改化身（0ct 併入的 0i1 ②：CYBERSPACE 4.3 節「外觀描述隨時可改；性別、體型、部位在網內的 SKIN 店改」——化身的文字與存檔隨時可改，改外觀的詞條要站在 avatar: true 的設施，由 deck/avatar 自己擋）、自由行動。
+ * 其餘（休息、車、委託的接案……）一律擋下。
  */
 export const DIVE_ALLOW: readonly string[] = [
   'commit:dive.', 'netrun.start', 'commit:netrun.', 'commit:maze.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry',
-  'event.start', 'commit:event.', 'commit:defeat.', 'scene.start', 'commit:scene.', 'commit:deck.skin', 'commit:deck.scripts', 'chain:free_action',
+  'event.start', 'commit:event.', 'commit:defeat.', 'scene.start', 'commit:scene.', 'commit:deck.skin', 'commit:gear.dye', 'commit:deck.scripts', 'commit:deck.avatar', 'chain:free_action',
 ]
 
 /**
- * 潛入中「腳下是網內的地方」才放行的 doing 前綴（B024）：走格子、世界的移動、交易與對話。身體躺在接入點不動：腳下是現實的街時這些都擋下（原因是「先登出」）；
+ * 潛入中「腳下是網內的地方」才放行的 doing 前綴（B024）：走格子、世界的移動、交易與對話；接牆報上的貼文（commit:quest.start；CYBERSPACE 2.3 節「能做什麼」，0ct 後續 2。能不能接由 quest 自己擋：要站在牆報板前）。身體躺在接入點不動：腳下是現實的街時這些都擋下（原因是「先登出」）；
  * 站在網內生成的地圖上，或站在 net_site 登記的網內街區裡才放行。
  */
-export const DIVE_NET_ONLY: readonly string[] = ['grid.', 'commit:grid.', 'commit:world.', 'commit:trade.', 'commit:npc.']
+export const DIVE_NET_ONLY: readonly string[] = ['grid.', 'commit:grid.', 'commit:world.', 'commit:trade.', 'commit:npc.', 'commit:quest.start']
 
 /** 腳下是網內的地方嗎：網內生成的地圖（子網、迷宮館、殘骸、深海），或 net_site 登記為 block 的網內街區。 */
 export function inNet(k: Kernel, state: GameState): boolean {
@@ -85,7 +87,7 @@ export const diveFeature: Feature = {
     // 網內的地點（掛點 ai.net；0cv）：潛入中是最外層的「內海」（rank 10），交代身體躺在哪；沒有 ref（場景層的地點照舊，網內的街區有自己的描述）
     k.hooks.on('ai.net', OWNER, ({ state }) => {
       const d = readDive(state)
-      return d ? { place: { rank: 10, name: '內海', what: `網路空間：主角潛入中，意識在網內，身體躺在現實的${accessName(d)}` } } : undefined
+      return d ? { place: { rank: 10, name: '內海', what: `網路空間：你潛入中，意識在網內，身體躺在現實的${accessName(d)}` } } : undefined
     })
 
     // 走進網內的街區的條件（掛點 world.enter_block，world 宣告；0ds）：net_site 的 need（鯨落只有自己的甲板進得去）。不 import world：照名字掛

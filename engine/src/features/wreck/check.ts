@@ -2,8 +2,7 @@
 // 每一份做檢定的報告都帶一筆 rng，下一次骰面就不同）。
 
 import type { ActorId, AttrId, CheckRoll, GameState, Kernel, RollPart, TimelineBeat } from '../../core'
-import { DEGREE_NAME, checkParts, checkPassChance, rollCheck } from '../../core'
-import { nameOf } from './model'
+import { DEGREE_NAME, checkParts, checkPassChance, rollCheck, entryWho } from '../../core'
 
 /** 過礁每一段能挑的三種擲法。 */
 export type ReefAttr = 'interface' | 'stealth' | 'will'
@@ -51,5 +50,5 @@ export function rollEvent(k: Pick<Kernel, 'stats' | 'content'>, state: GameState
 
 export function beatOf(k: Pick<Kernel, 'stats'>, state: GameState, id: ActorId, what: string, r: CheckRoll, tag = 'reef.roll'): TimelineBeat {
   const skill = r.skill ? `（${k.stats.skillName(r.skill)}）` : ''
-  return { layer: 'net', actor: id, text: `${nameOf(state, id)}${what}${skill}：${DEGREE_NAME[r.degree]}（骰 ${r.natural}，合計 ${r.total}，對 DC ${r.dc}）`, tag, roll: r, data: { dc: r.dc } }
+  return { layer: 'net', actor: id, text: `${entryWho(state, id)}${what}${skill}：${DEGREE_NAME[r.degree]}（骰 ${r.natural}，合計 ${r.total}，對 DC ${r.dc}）`, tag, roll: r, data: { dc: r.dc } }
 }

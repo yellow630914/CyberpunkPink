@@ -325,6 +325,8 @@ describe('持約人這一面：事件頁、契約頁', () => {
     // 打開契約頁會記下一張指南（g_contract，寫進存檔的 guide.mark 報告）：那是指南的紀錄不是遊戲的狀態，先記好再比
     const { e, pinia } = startDemo('holder')
     e.guides.mark('g_contract', 'got')
+    // 0eg：0cw（20a7760）開局合成的開場白由背景寫回報告 1 的 narration.text；先等寫完再比，否則比到的是文字寫回來
+    await e.textIdle()
     const before = JSON.stringify(e.state)
     await render(pinia, ContractDialog, { entryId: 1, npcId: DEMO_HOLDER_NPC, side: 'held' })
     await render(pinia, HolderPanel, { npc: DEMO_HOLDER_NPC })
@@ -332,6 +334,7 @@ describe('持約人這一面：事件頁、契約頁', () => {
     expect(JSON.stringify(e.state)).toBe(before)
     const bound = startDemo('bound')
     bound.e.guides.mark('g_contract', 'got')
+    await bound.e.textIdle()
     const b0 = JSON.stringify(bound.e.state)
     await render(bound.pinia, ContractDialog, { entryId: 1 })
     await render(bound.pinia, BoundPanel)
@@ -627,6 +630,8 @@ describe('請教與上課', () => {
     expect(h).toMatch(/data-progress[^>]*>0／2 個時段/)
     for (const p of o.pays) if (p.reason) expect(h).toContain(esc(p.reason))
     // 付學費上一個時段（親密度不夠、沒做過事）：進度 +1，時間 +240 分鐘
+    // 0i8 起開局的錢一半現金一半帳戶，兩份各自都不夠付 1,500 的學費；這裡把現金補到夠，只驗上課本身
+    e.ledger([{ op: 'cash', delta: 1500 }] as never)
     const t0 = e.state.time
     expect(e.training.lesson({ skill: 'firearms', from: { npc: DEMO_TEACHER_NPC }, pay: 'tuition' })).toBeNull()
     expect(e.training.options({ npc: DEMO_TEACHER_NPC })[0]!.done).toBe(1)

@@ -21,10 +21,17 @@ export const STAT_NAMES: Readonly<Record<string, string>> = {
   max_hp: '生命上限', armor: '護甲', load_cap: '感載上限', sink_floor: '沉溺的下限', ap_max: '行動點上限', ram_max: 'RAM 上限', ram_regen: 'RAM 回復', afterglow_cap: '承受層數',
   net_load_decay: '內海感載消退', cyber_count: '義體件數', bridge_sensitivity: '敏感度', bridge_tolerance: '耐受', bridge_craving: '慾求', bridge_docility: '馴化',
   bridge_cap_meat: '現實容量', bridge_cap_net: '內海容量', bridge_cap_social: '社交容量', bridge_cap_media: '媒體容量', surgery_sink_pct: '手術的沉溺成本％', carry_cap: '負重',
-  hp_blur: '生命值顯示模糊', sink_weekly_gain: '沉溺每週的上升',
+  hp_blur: '生命值顯示模糊', sink_weekly_gain: '沉溺每週的上升', sync_cap_bonus: '同步檔位上限', carry_level: '負重的級數',
+  // 鏡頭的等級（features/media 定義；名字和 defineStat 的一樣）：rec_grade 由義體的內建錄影給（0ej），arm_rec 由攝影臂、drone_rec 由錄影無人機給
+  rec_grade: '錄影等級', arm_rec: '攝影臂的等級', drone_rec: '錄影無人機的等級',
   // 成品與零件的數值鍵
   damage: '傷害', hit: '命中', range_far: '遠射程', range_near: '近射程', sink: '沉溺', style: '風格', exposure: '曝露度', weight: '重量',
-  mag: '彈匣', pierce: '穿透', conceal: '藏匿', evade: '迴避', capacity: '容量', suppress_dc: '壓制 DC',
+  mag: '彈匣', pierce: '穿透', conceal: '隱匿', evade: '迴避', capacity: '容量', suppress_dc: '壓制 DC',
+  // 武器零件與防護零件的數值鍵（0hd：背包的詞條露出 cover_mult、scan_block 這種程式用的鍵）
+  cover_mult: '遮蔽倍率', scan_block: '防掃描', accuracy: '命中', damage_dice: '傷害骰', firewall: '防火牆', initiative: '先攻',
+  // 零件的數值鍵（0em；core/rules/partStats.ts 換成被動效果的那幾個，與還沒有機制的電量、出力、熱驅動）：零件的詳情與組裝畫面列 stats 用
+  check_body: '體格類檢定', check_perception: '感知類檢定', tolerance: '耐受', sensitivity: '敏感度', load_max: '感載上限', sync_cap: '同步檔位上限',
+  echo_cap: '承受層數', load_hurt_mult: '受到的感載倍率', carry: '負重（級）', charge: '電量', output: '出力', heat_drive_pct: '熱驅動的效果％',
 }
 
 /** 戰鬥修正的名字（沒有的用鍵本身）。 */

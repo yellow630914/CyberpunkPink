@@ -427,7 +427,7 @@ export function taxiBlock(k: Kernel, state: GameState, to: string): string | nul
   const rules = transitRules(k)
   const here = stationHere(k, state)
   if (here && here.key === q.station.key) return `你已經在${q.station.name}站了。`
-  if (!rules.anywhere && !transitOf(state).visited.includes(q.station.key)) return `你還沒去過${q.station.name}站，浮空計程車只載你去去過的站。`
+  if (!rules.anywhere && !transitOf(state).visited.includes(q.station.key)) return `你還沒在${q.station.name}站搭過車或下過車（只在站上走過不算）；浮空計程車只載你去這樣到過的站。`
   if (q.districtId && rules.no_taxi.includes(q.districtId)) return `浮空計程車不進${districtInfo(k, q.districtId)?.name ?? q.districtId}。`
   if (held(state, 'cred') < q.fare) return short(state, 'cred', q.fare)
   return null

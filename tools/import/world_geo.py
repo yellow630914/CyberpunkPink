@@ -12,7 +12,7 @@ district（DATA 12、DISTRICTS）
 - market：TRADE 4.2 各區行情表（便宜 −20% → 0.8、貴 +30% → 1.3；貿易類別照 trade 的十三類）。
 - mods：out/district_mods.json（mods.py，M7-engine-E）。
 - blocks：該區所有街區與橋接區的 id（引擎要求每塊都列，橋接區也列）。
-- map_x、map_y：設計書沒寫（art/city-map.svg 的熱點座標），不填（引擎不讀）。
+- map_x、map_y：城市地圖（docs/art/city-map.svg）上區名的位置，`MAP_XY` 表（0gf；地下層、內海不在圖上，不填）。畫面的城市地圖用它畫可點的圓點。
 
 block
 - 街區：SITES 第 2～9 節表的 id、名字（去掉括號裡的光線說明）、「是什麼」→ `look`；橋接區：DISTRICTS 1.2、1.3 的表（AT1 `br_` 前綴；AT2 橋所屬的區放來路較窮、`price_mult` 較低的那一區）。
@@ -305,6 +305,11 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
     maps_ids = {e['id'] for e in lay['entries']}
     exits = {e['id']: e for e in read_json('block_exits.json', out)}
     stops = {(s['block'], s.get('at')) for ln in read_json('transit_line.json', out) for s in ln['stops']}
+    # 0du：車站的圖示照線種挑（站停好幾種線時用第一條線的）；其他設施的圖示由介面照 facility_type 對照，這裡不寫
+    stop_icon: dict[tuple, str] = {}
+    for ln in read_json('transit_line.json', out):
+        for s in ln['stops']:
+            stop_icon.setdefault((s['block'], s.get('at')), {'ferry': 'ic-fac_ferry', 'bus': 'ic-fac_bus'}.get(ln.get('kind'), 'ic-fac_metro'))
     names_d = load_dict('facility_names')
     fixer_places = load_dict('fixer_places')['places']
     # AT6：打工的場所（沒有種類可用的格子）改成 workplace；dict/job_places.json（DOWNTIME 4.1 地點欄）
@@ -338,6 +343,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
                 ty = 'workplace'
             # 0ar：名字不帶分類（「主角的單位（一級據點）」→「主角的單位」）；字典照原文查，上面已查完
             item = {'type': ty, 'name': re.sub(r'（[零一二三四五]級據點）\s*$', '', nm)}
+            if ty == 'transit_stop' and (bid, fid) in stop_icon:
+                item['icon'] = stop_icon[(bid, fid)]
             fp = fixer_places.get(f'{bid}/{fid}')
             if fp:
                 item['npc'] = fp['npc']
@@ -368,8 +375,10 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
             e['market'] = market[did][0]
         if did in dmods:
             e['mods'] = dmods[did]['mods']
+        if did in MAP_XY:
+            e['map_x'], e['map_y'] = MAP_XY[did]
         entries.append(e)
-    unresolved.append(unres('district', '*', 'field-skipped', 0, 'map_x、map_y、landmarks', 'DISTRICTS 沒有城市地圖座標（art/city-map.svg 的熱點）；`landmarks` 是玩法說明表，街區 `look` 已帶一句話；這幾欄不寫'))
+    unresolved.append(unres('district', '*', 'field-skipped', 0, 'landmarks', '`landmarks` 是玩法說明表，街區 `look` 已帶一句話；不寫（map_x、map_y 改由 MAP_XY 照 art/city-map.svg 填，0gf）'))
     unresolved.append(unres('district', '*', 'design-pending', 0, 'hostility_mult', 'FACTIONS 9 樣本只寫冠冕區 ×2、四十二番街 ×0.5；「伊甸園與蜜糖會照常、市警在舊港 0」（FACTIONS 6.2）要用勢力 id 的 map，樣本沒寫，不轉'))
     dsr = dict(dsrc)
     for did in dist:
@@ -378,6 +387,12 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
             'devnotes': devnotes, 'text_lines': {d: {k: v[1] for k, v in t.items()} for d, t in texts.items()},
             'secu_lines': {d: v[2] for d, v in secu.items()}, 'market_lines': {d: v[1] for d, v in market.items()}}
 
+
+# 城市地圖（docs/art/city-map.svg）上區名的位置（0gf）。地下層、內海不在圖上。
+MAP_XY = {
+    'glass_shore': (640, 92), 'crown': (490, 372), 'sakuramachi': (520, 610), 'hive': (1090, 698),
+    'oldport': (880, 885), 'rustbelt': (1420, 230), 'kabuki42': (842, 505),
+}
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='DISTRICTS、SITES、LAYOUTS → district、block')

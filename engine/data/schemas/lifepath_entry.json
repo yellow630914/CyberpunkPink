@@ -88,6 +88,13 @@
         "ref": "origin"
       }
     },
+    "needs_bridge": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "要有橋才列",
+        "help": "寫 true：建角第 6 步選了「沒有橋」，這一條不列、也選不了（0hu）。"
+      }
+    },
     "tags": {
       "type": "array",
       "items": {
@@ -458,7 +465,8 @@
           "role": "enemy"
         },
         "hostility": 30
-      }
+      },
+      "needs_bridge": true
     }
   ]
 }

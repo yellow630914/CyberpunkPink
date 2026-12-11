@@ -17,11 +17,13 @@ const from = computed(() => (typeof route.query.from === 'string' ? route.query.
 const fast = computed(() => !!route.query.fast)
 const enc = computed(() => (typeof route.query.enc === 'string' ? route.query.enc : undefined))
 const place = computed(() => engine.battle?.origin.place ?? '現實戰鬥')
+/** 待處理的戰敗一律走到這個網址（pendingView）；內海的戰敗不能寫「現實戰鬥」（0i8；batch5 N3）：看引擎的戰敗檢視有沒有 net */
+const defeatNet = computed(() => !engine.inBattle && engine.defeatFlow.view()?.net === true)
 </script>
 
 <template>
   <div class="bt-screen">
-    <StatusBar :back="!engine.pendingDefeat" :title="engine.inBattle ? `現實戰鬥：${place}` : '現實戰鬥'" />
+    <StatusBar :back="!engine.pendingDefeat" :title="engine.inBattle ? `現實戰鬥：${place}` : defeatNet ? '內海戰鬥' : '現實戰鬥'" />
     <BattleBoard :from="from" :fast="fast" :enc="enc" fallback />
   </div>
 </template>

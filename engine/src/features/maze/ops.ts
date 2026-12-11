@@ -5,7 +5,7 @@
 // 報告（kind netrun）：maze.enter（報名）、maze.use（解機關、開寶箱、寶箱怪）、maze.rest（層與層之間的休息）、maze.result（結算）。
 
 import type { ActorId, AttrId, Change, CheckRoll, Effect, GameState, GridCtx, GridEffect, GridUse, Kernel, Launch, MarkerDef, Origin, ReportDraft, TimelineBeat, UnitRef } from '../../core'
-import { ActionBlocked, DEGREE_NAME, attrMod, checkParts, clone, deriveRng, effectCtx, formatAmount, gridHere, isRecord, modeAttr, pointKey, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, attrMod, checkParts, clone, deriveRng, effectCtx, formatAmount, gridHere, isRecord, modeAttr, pointKey, rollCheck, toMinutes, entryWho } from '../../core'
 import type { BracketDef, BracketGrade, MazeResult, MazeRules, MazeState, MazeTable, SolveOption, TableRow } from './model'
 import {
   ACT_DIVE, ACT_NETRUN, ORIGIN_BY, REGION_ID, chipKey, downKey, isText, liftRating, mazeChange, mazeRegion, mazeRules, rate, readMaze, resetTally, roundKey, tableOf, tallyOf, BRACKET_ORDER,
@@ -17,7 +17,8 @@ const HOUSE = { id: 'maze', viewers_mult: 1, tips_mult: 1, to_channel: true, cut
 const NOT_OPEN = '迷宮館現在沒有開放。'
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const roman = (g: number): string => ROMAN[g] ?? String(g)
-const nameOf = (state: GameState, id: ActorId): string => state.actors[id]?.name ?? id
+/** 構裝在給玩家看的句子裡的名字：資料裡的名字已經帶「構裝「…」」這種框的照原樣，沒有框的才包「構裝「…」」（0ho；和 netcombat 的 constructLabel 同一個規則，功能之間不能互相 import 所以各寫一份）。 */
+const constructLabel = (name: string): string => (/^[^「」]{1,6}「.*」$/.test(name) ? name : `構裝「${name}」`)
 
 /** 隊上的人（還在名冊裡的）。 */
 export const partyOf = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id])
@@ -82,6 +83,28 @@ function rentalOf(state: GameState, actor: ActorId): string | undefined {
   return isRecord(r) && isText(r.deck) ? r.deck : undefined
 }
 
+/** 館方借得出的比賽版（這一組 lend、kit 每一件內容都查得到、效果 deck_kit 有人登記）；借不出是空的。 */
+function lendKit(k: Kernel, b: BracketDef): string[] {
+  if (!b.lend || !b.kit.length || !k.effects.has('deck_kit') || !k.content.hasKind('construct')) return []
+  return b.kit.every((id) => k.content.has('construct', id)) ? [...b.kit] : []
+}
+
+/**
+ * 報名時要借比賽版的人（0ct 併入的 0i1 ①）：own 是 false 的組別是每一個人；其餘的組別是自己裝的構裝有不合這一組的（等級太高），或沒有一件能用的武器構裝的人。
+ * 借不出（lendKit 是空的）時誰都不借。
+ */
+export function lendTo(k: Kernel, state: GameState, b: BracketDef, party: readonly ActorId[]): ActorId[] {
+  if (!lendKit(k, b).length) return []
+  if (!b.own) return [...party]
+  const kit = new Set(b.kit)
+  return party.filter((id) => {
+    const mine = constructsOf(k, state, id)
+    const bad = mine.some((c) => !kit.has(c.id) && c.grade > b.max_grade)
+    const weapon = mine.some((c) => c.weapon && (kit.has(c.id) || c.grade <= b.max_grade))
+    return bad || !weapon
+  })
+}
+
 /** 報這一組、這一級現在報不了的原因（一條一個條件）。 */
 export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grade?: number): string[] {
   if (!k.activity.get(ACT_NETRUN)) return [NOT_OPEN]
@@ -97,16 +120,19 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   if (other) p.push(other)
   const party = partyOf(state)
   if (!party.length) p.push('隊上沒有人，沒有人可以報名。')
+  // 館方借比賽版的人（0ct）：他們用借的那一套，自己裝的不查
+  const lent = new Set(lendTo(k, state, b, party))
+  const kitWeapon = lent.size > 0 && b.kit.some((id) => k.content.get('construct', id)?.class === 'weapon')
   // 迷宮館在網內（CYBERSPACE 8.2、2.3）：要先潛入，而且每個隊員都要有橋。沒有登記 dive 的世界（單獨測迷宮館）照舊不查
   if (k.activity.get(ACT_DIVE)) {
     if (!k.activity.active(state).some((a) => a.kind === ACT_DIVE)) p.push('迷宮館在網內：要先從接入點潛入，才報得了名。')
     const bridgeless = party.filter((id) => !isRecord(state.actors[id]?.ext.bridge))
-    if (bridgeless.length) p.push(`${bridgeless.map((id) => nameOf(state, id)).join('、')}沒有橋：沒有橋的人進不了內海。`)
+    if (bridgeless.length) p.push(`${bridgeless.map((id) => entryWho(state, id)).join('、')}沒有橋：沒有橋的人進不了內海。`)
     // 潛入中不能換構裝：這一組能用的武器構裝一件都沒有，報得進去也一場打不贏（M3 審查應修 4 的一併查）
     if (party.length && k.activity.active(state).some((a) => a.kind === ACT_DIVE) && k.content.hasKind('construct')) {
       const usable = (c: { id: string; grade: number; weapon: boolean }): boolean => c.weapon && (b.kit.includes(c.id) || (b.own && c.grade <= b.max_grade))
-      if (!party.some((id) => constructsOf(k, state, id).some(usable))) {
-        p.push(`${b.name}要有能用的武器構裝（${b.own ? `館方的比賽版，或 ${roman(b.max_grade)} 級以下` : '館方的比賽版'}）：隊上沒有人裝著，而潛入中不能換構裝，要先登出、裝好再來。`)
+      if (!party.some((id) => (lent.has(id) ? kitWeapon : constructsOf(k, state, id).some(usable)))) {
+        p.push(`${b.name}要有能用的武器構裝（${b.own ? `比賽版，或 ${roman(b.max_grade)} 級以下` : '比賽版'}）：隊上沒有人裝著。構裝是裝在甲板槽裡的武器、防護與工具，潛入中不能換，要先登出、把它裝好再來。`)
       }
     }
   }
@@ -114,15 +140,16 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
   if (state.money.cash < g.deposit) p.push(`押金不夠：${b.name}要 C$${formatAmount(g.deposit)}，你只有 C$${formatAmount(state.money.cash)}。`)
   const now = toMinutes(state.time)
   const burned = party.filter((id) => state.actors[id]!.conditions.some((c) => c.id === 'net_burn' && (c.until === undefined || c.until > now)))
-  if (burned.length) p.push(`${burned.map((id) => nameOf(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
+  if (burned.length) p.push(`${burned.map((id) => entryWho(state, id)).join('、')}剛在網內倒下，還在燒傷中，一個小時內不能再潛入。`)
   // 構裝：新手組只能用館方發的比賽版；公開組比賽版或自己的 I～II 級；無差別組不限
   const kit = new Set(b.kit)
   for (const id of party) {
+    if (lent.has(id)) continue
     const bad = constructsOf(k, state, id).filter((c) => !kit.has(c.id) && (!b.own || c.grade > b.max_grade))
     if (!bad.length) continue
     p.push(b.own
-      ? `${b.name}只能帶比賽版或 ${roman(b.max_grade)} 級以下的構裝：${nameOf(state, id)}裝著${bad.map((c) => `「${c.name}」（${roman(c.grade)} 級）`).join('、')}，不行。`
-      : `${b.name}只能用館方發的比賽版構裝：${nameOf(state, id)}裝著${bad.map((c) => `「${c.name}」`).join('、')}，不行。`)
+      ? `${b.name}只能帶比賽版或 ${roman(b.max_grade)} 級以下的構裝：${entryWho(state, id)}裝著${bad.map((c) => `${constructLabel(c.name)}（${roman(c.grade)} 級）`).join('、')}，不行。`
+      : `${b.name}只能用比賽版構裝：${entryWho(state, id)}裝著${bad.map((c) => constructLabel(c.name)).join('、')}，不行。`)
   }
   // 甲板：沒有館方發的甲板（這一組一律租）就要自己有
   if (!b.deck && party.length && k.stats.hasStat('deck_grade') && party.every((id) => k.stats.stat(state, id, 'deck_grade') <= 0)) p.push('隊上沒有人有甲板：這一組要用自己的甲板。')
@@ -171,22 +198,30 @@ export function enter(k: Kernel, state: GameState, bracketId: string, o: EnterOp
     const r = rentalOf(state, who)
     if (b.deck && r) prior[who] = r
   }
-  if (b.deck) {
-    const effects: Effect[] = party.map((who) => ({ kind: 'deck_rental', deck: b.deck!, who }))
+  // 館方借比賽版（0ct 併入的 0i1 ①）：自己裝的不合這一組、或沒有能用的武器的人，槽裡改算借的那一套；結算時收回（closeRun）
+  const lent = lendTo(k, state, b, party)
+  // 租甲板與借構裝都寫 actor.ext.deck：同一次 resolve 一筆一筆套在同一份複製的狀態上，後一筆才看得到前一筆（分兩次算，後寫的會蓋掉先寫的）
+  const effects: Effect[] = [
+    ...(b.deck ? party.map((who): Effect => ({ kind: 'deck_rental', deck: b.deck!, who })) : []),
+    ...lent.map((who) => ({ kind: 'deck_kit', ids: [...b.kit], who }) as Effect),
+  ]
+  if (effects.length) {
     const res = k.effects.resolve(effects, effectCtx(k, state, { source: 'builtin' }))
-    if (res.errors.length) throw new ActionBlocked(`館方的比賽甲板租不出來：${res.errors.join('；')}`)
+    if (res.errors.length) throw new ActionBlocked(`${b.deck ? `館方的比賽甲板${lent.length ? '或比賽版構裝' : ''}租不出來` : '館方的比賽版構裝借不出來'}：${res.errors.join('；')}`)
     changes.push(...res.changes)
-    rented.push(...party)
+    if (b.deck) rented.push(...party)
   }
   const origin: Origin = { by: ORIGIN_BY, ref: bracketId, ext: { maze: { id, bracket: bracketId, grade: g.grade } } }
-  const maze: MazeState = { id, bracket: bracketId, grade: g.grade, deposit: g.deposit, rented, ...(Object.keys(prior).length ? { prior } : {}), origin }
+  const maze: MazeState = { id, bracket: bracketId, grade: g.grade, deposit: g.deposit, rented, ...(lent.length ? { lent } : {}), ...(Object.keys(prior).length ? { prior } : {}), origin }
   changes.push(mazeChange(maze))
   const setup: Record<string, unknown> = {
     region: mazeRegion(rules), grade: g.grade, faction: rules.faction, layers: rules.layers.map((l) => l.name),
     ...(b.guard ? { encounter: [...b.guard] } : {}), ...(rules.defeat_event ? { defeat_event: rules.defeat_event } : {}), ...(o.seed !== undefined ? { seed: o.seed } : {}),
   }
   const deckLine = b.deck ? '館方發了比賽甲板，用完要還。' : '用自己的甲板。'
-  const lines = [`你在迷宮館報名了${b.name}，走進了前庭。`, deckLine]
+  const kitNames = b.kit.map((cid) => constructLabel(String(k.content.get('construct', cid)?.name ?? cid))).join('、')
+  const kitLine = lent.length ? `館方借了比賽版構裝給${lent.map((who) => entryWho(state, who)).join('、')}（${kitNames}），只在館裡能用，打完收回。` : ''
+  const lines = [`你在迷宮館報名了${b.name}，走進了前庭。`, deckLine, ...(kitLine ? [kitLine] : [])]
   const money = g.deposit > 0 ? `付了押金 ${formatAmount(g.deposit)}；破關的獎金 ${formatAmount(g.prize)}（乘評價），沒闖過押金沒收。` : ''
   // 館方提供直播的機位（CYBERSPACE 8.2）：館的參數放在進場那一拍（tag live.house；直播開播時讀，不 import live）
   const beats: TimelineBeat[] = [
@@ -304,7 +339,7 @@ export function solve(k: Kernel, state: GameState, markerId?: string, option?: s
     purpose: `maze/${here.maze.id}/solve/${here.sheetId}/${marker.id}`, tags: ['maze', 'puzzle'],
   })
   const ok = isRoll(roll)
-  const who = nameOf(state, pick.id)
+  const who = entryWho(state, pick.id)
   const skill = pick.opt.skill ? `（${k.stats.skillName(pick.opt.skill)}）` : `（${pick.opt.name}）`
   const beat: TimelineBeat = {
     layer: 'net', actor: pick.id, tag: 'maze.roll', roll, data: { dc, option: pick.opt.id },
@@ -608,9 +643,14 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   const cash = refund + prize + chipCash
   if (cash > 0) changes.push({ op: 'cash', delta: cash })
   // 收回比賽甲板
-  if (m.rented.length && k.effects.has('deck_rental')) {
-    // 收回館方的比賽甲板；報名前身上租的是潛艙店那一副的，換回那一副（不是收成沒有：人還在潛入中，M3 審查應修 4）
-    const res = k.effects.resolve(m.rented.filter((id) => !!state.actors[id]).map((who) => ({ kind: 'deck_rental', deck: m.prior?.[who] ?? null, who }) as Effect), effectCtx(k, state, { source: 'builtin' }))
+  // 收回館方的比賽甲板；報名前身上租的是潛艙店那一副的，換回那一副（不是收成沒有：人還在潛入中，M3 審查應修 4）。
+  // 收回館方借的比賽版構裝（0ct）：自己裝的那幾件照舊算回來。兩種都寫 actor.ext.deck，同一次 resolve（後一筆看得到前一筆）
+  const back: Effect[] = [
+    ...(m.rented.length && k.effects.has('deck_rental') ? m.rented.filter((id) => !!state.actors[id]).map((who) => ({ kind: 'deck_rental', deck: m.prior?.[who] ?? null, who }) as Effect) : []),
+    ...(m.lent?.length && k.effects.has('deck_kit') ? m.lent.filter((id) => !!state.actors[id]).map((who) => ({ kind: 'deck_kit', ids: null, who }) as Effect) : []),
+  ]
+  if (back.length) {
+    const res = k.effects.resolve(back, effectCtx(k, state, { source: 'builtin' }))
     if (!res.errors.length) changes.push(...res.changes)
   }
   changes.push(...resetTally(state, m, rules.layers.length))

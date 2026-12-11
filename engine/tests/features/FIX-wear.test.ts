@@ -53,7 +53,8 @@ const started = (origin: string, suggested = true): Game => {
 }
 
 const kitOf = (origin: string): Array<{ id: string; qty?: number }> => C.origin!.find((o) => o.id === origin)!.kit_free
-const clothingIds = (origin: string): string[] => kitOf(origin).map((x) => x.id).filter((id) => id.startsWith('wear_'))
+// 0hu-2：白給的項目可以有 gender（只給列出的性別）；這裡的草稿是女性
+const clothingIds = (origin: string): string[] => kitOf(origin).filter((x: Rec) => !x.gender || x.gender.includes('female')).map((x) => x.id).filter((id) => id.startsWith('wear_'))
 const itemOf = (id: string): Rec => C.item!.find((i) => i.id === id)!
 
 describe('不變式 2703：建角提交時，出身白給的衣服自動穿上（七個出身都有衣服穿）', () => {

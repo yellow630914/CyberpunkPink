@@ -9,7 +9,6 @@ const files = import.meta.glob(
 
 /** 不換的例外：每一筆寫檔案、出現的字，與一句理由 */
 const PX_WHITELIST: Array<{ file: string; text: string; why: string }> = [
-  { file: 'components/CityMap.vue', text: 'margin: -13px 0 0 -13px', why: '標記圓點（26px）置中用的幾何偏移，不是間距；換成代幣會偏掉半個像素以上' },
   { file: 'screens/TitleScreen.vue', text: 'clamp(16px, 6vw, 96px)', why: '標題頁左右留白隨視窗寬度連續縮放（clamp 的上下限是版面幾何，不是間距階梯）' },
 ]
 

@@ -18,7 +18,7 @@
 //     face.opinion 交回照 V38：非最後一個階段不論輸贏都過（major 給 op_major、minor 給 op_minor、draw 什麼都沒有、lost 給 op_lost 並警戒 +10、目標勢力敵對值 +3；小勝以上才給這一面的 gives）；
 //     最後一個階段（V37）小勝以上做完、其餘（opinion 的三選一已經選了接受）失敗回到入口；被收買、被帶走不論哪個階段都失敗；每一場記在 Run.opinion；贏了的輿論階段評價 +1、走了輿論留下「公開的敵人」；
 //     重來這一場：回去之後副本停在「選完分支、這一段還沒開」，用 replay 再開一次（Run.pick 記著 desk、bring、outsource）。
-//   資料慣例的兩拍：commission.enter（data: id、grade、faction、stream_goals）、commission.milestone（data: id、stage、face、faction、grade、record?）；
+//   資料慣例的兩拍：commission.enter（data: id、grade、faction、stream_goals）、commission.milestone（data: id、stage、face、faction、grade、name?、record?）；
 //     直播中（條件 live_on 成立）潛行的分支選不了。
 // 詞條（M7-engine-followups-5 GP10）：副本的 mod_fx 和連動一起算進那一段的效果（effectsFor；from 記 mod:<id>）：遭遇少幾個、多一場遭遇（第二個保全崗）、增援換勢力或人數、
 //   警戒與追蹤度的起始與每次上漲（警戒的上漲由 report.before 補差額；追蹤度交給 netrun 的 fx.trace_rise）、副本自己擲的檢定改 DC、戰鬥裡我方的命中（battle 的修正）。
@@ -27,7 +27,7 @@
 //   觸發點 stage、pressure 與兩個面的 setup.where 帶 stage（第幾階段）、last（最後一個）；詞條的 opinion 交給輿論面的 setup.opinion.mods。
 //   效果 commission_mod（M7-engine-I GH-11；mod.ts）：後面一個階段（預設最後一個）的主遭遇多精英、雜兵、鎮溺隊的精英，變難一級，場景的開場契合與目的進度起始，
 //   雇主不滿（評價 −1）。記在 run.event_mods、run.client_upset；effectsFor 的 plus、harder、fitStart、goalStart 讀它（不記進 from）。
-// 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、playScene、replay、milestone、finish、targetCast。
+// 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、checkBlock、playScene、replay、milestone、finish、targetCast。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
 // 做完與做不完的結算（close.ts，M2-commission-close）：finish 算評價、路線的後果（目標勢力的敵對值）、歷練點，交給 activity.end（outcome done；result 多 rating、xp、hostility）；
@@ -38,28 +38,39 @@
 
 import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ContentError, distance } from '../../core'
-import type { CommissionEntry } from './model'
+import type { CommissionEntry, Run } from './model'
 import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
-import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
+import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, commissionRules, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
-import { achieved, alertRiseChanges, enterDraft, finish, milestone, pressureDraft } from './run'
+import { achieved, alertRiseChanges, enterDraft, finish, milestone, preMapAlertChanges, pressureDraft } from './run'
+import { questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
+import { commissionWarnings } from './warn'
 
 export {
-  ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
+  ACTIVITY, BRANCH_KINDS, BRANCH_KIND_NAME, branchName, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
-  AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
+  AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
-export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
+export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, ratingPartsLine, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
-export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkGoal, chooseBranch, chooseFace, enterDraft, faceViews, finish, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
-export type { BranchInput, BranchView, FaceView, GoalView } from './run'
+export { AIRGAP_TEXT, CONTACT_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkBlock, checkGoal, chooseBranch, chooseFace, contactPending, enterDraft, faceViews, finish, goalAt, goalText, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
+export type { BranchInput, BranchView, FaceView, GoalAt, GoalView } from './run'
+export type { StageLogEntry } from './model'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
-export type { AuxFaceView, CommissionView, LinkRow, TrackNode } from './view'
+export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, TrackNode } from './view'
+export type { PreviewView } from './preview'
+export { advanceOf, balanceOf, previewPayOf, questNoteOf, questPayOf, questRepOf } from './pay'
+export type { QuestPay } from './pay'
+export { runPlaceOf } from './place'
+export type { RunPlace } from './place'
+export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'
+export type { AlertLogEntry, AlertPart } from './model'
+
 export { AUX_ROLL, auxChance, auxPeople, auxSum, classify as classifyAux, pathBonus, settleAux } from './assist'
 export { EVENT_LINK_EFFECT, LINK_EFFECT, LINK_STAGES, LINK_WORDS, LINK_WORD_NAME, linkTargets, planLink } from './link'
 export type { LinkGrantEffect, LinkPlan, LinkStage, LinkWord } from './link'
@@ -141,6 +152,8 @@ export const commissionFeature: Feature = {
 
     // 詞條（mod_fx；M7-engine-followups-5 GP10）：這一段的警戒每次上漲加減（alert_rise）、戰鬥裡我方的命中加減（attack）
     k.hooks.on('report.before', OWNER, ({ state, draft }) => alertRiseChanges(state, draft.changes))
+    // 這一段的地圖還沒開時事件加減的警戒併進 run.alert 與明細（0h4），開地圖時算進起始警戒
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => preMapAlertChanges(k, state, draft))
     k.battle.modifier(OWNER, (q) => {
       if (q.kind !== 'hit' || q.view.mode.layer !== 'meat' || q.unit.side !== 'ally' || !q.other) return []
       const ext = q.view.battle.origin.ext as { commission?: unknown; stage?: unknown } | undefined
@@ -155,6 +168,12 @@ export const commissionFeature: Feature = {
       const run = readRun(state)
       const grade = run ? gradeOf(run.def.grade) : undefined
       return run && run.map && state.maps.at?.map === run.map && grade !== undefined ? { grade } : undefined
+    }) as never)
+
+    // 任務線掛點 quest.pay_preview（0i8）：接下內嵌的委託之前，畫面要顯示報酬與預付；只認名字，不 import quest
+    onHook('quest.pay_preview', OWNER, (({ commission, terms }: { commission: string; terms?: Record<string, unknown> }) => {
+      const def = k.content.get<Run['def']>(KIND, commission)
+      return def ? questPayOf({ def, origin: { by: 'quest' }, setup: { def: commission, ...(terms ? { terms } : {}) } } as never, commissionRules(k)) ?? undefined : undefined
     }) as never)
 
     // 回到快照：還沒發的失敗記號帶到回去之後的狀態（紀錄由核心留；其餘的都回去）
@@ -186,6 +205,8 @@ export const commissionFeature: Feature = {
       if (achieved(k, state, run)) return [milestone(k, state)]
     })
   },
+
+  warnings: (k: Kernel) => commissionWarnings(k),
 
   ready(k: Kernel) {
     const problems: string[] = []

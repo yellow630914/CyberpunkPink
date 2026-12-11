@@ -204,7 +204,7 @@ describe('2586 SM2：double { same_part: true }，一個部位用一次建立兩
     expect(s.calls).toEqual([6, 6, 3, 3])
     const b = lastBeat(p, 'skill')!
     expect(b.data).toMatchObject({ id: ENTANGLE.id, my_part: 'tentacle', their_part: 'chest', second_pair: { my_part: 'tentacle', their_part: 'front' } })
-    expect(b.text).toContain('另一條用觸手接上私處')
+    expect(b.text).toContain('同時用觸手對私處也做了一次')
   })
 
   it('「2586」觸手原本的那一條（別的技能）中斷；用完觸手上剛好是這兩條', () => {

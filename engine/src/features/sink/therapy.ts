@@ -7,9 +7,9 @@
 // 斷線靜修是進行中的活動（M4 收尾修正批；retreat.ts）：這裡只是開始（記下進行中、不動時間與沉溺），之後待下去、結算在 retreat.ts；「黑泉記得你來過」是內容。
 
 import type { ActorId, Change, ContentEntry, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, areaPriceMult, clone, effectCtx, formatAmount, meterOf, isRecord } from '../../core'
+import { ActionBlocked, areaPriceMult, clone, effectCtx, formatAmount, meterOf, isRecord, entryWho } from '../../core'
 import type { Pool, RetreatRec, TherapyKind } from './model'
-import { FACILITY_TYPE_KIND, EXT_OP, MINUTES_PER_DAY, POOL_NAME, SUNK_AT, THERAPY_ACTION, THERAPY_KINDS, nameOf, payPool, readExt, sinkRules, weekOf, nowOf } from './model'
+import { FACILITY_TYPE_KIND, EXT_OP, MINUTES_PER_DAY, POOL_NAME, SUNK_AT, THERAPY_ACTION, THERAPY_KINDS, payPool, readExt, sinkRules, weekOf, nowOf } from './model'
 
 export interface TherapyFacility {
   type: string
@@ -127,7 +127,7 @@ export function therapyDraft(k: Kernel, state: GameState, o: TherapyOpts = {}): 
     const now = nowOf(state)
     const rec: RetreatRec = { facility: q.facility, since: now, until: now + q.minutes, amount: q.amount, from: a.sink }
     const days = Math.round(q.minutes / MINUTES_PER_DAY)
-    const text = `${nameOf(state, q.actor)}進了${q.facility}，斷了線：接下來 ${days} 天橋是關著的，不能潛入，也做不了別的事；待滿了才算數，提早離開就白來了。`
+    const text = `${entryWho(state, q.actor)}進了${q.facility}，斷了線：接下來 ${days} 天橋是關著的，不能潛入，也做不了別的事；待滿了才算數，提早離開就白來了。`
     return {
       kind: 'downtime', action: THERAPY_ACTION, location: clone(state.location), actor: q.actor, party: [],
       timeline: [{ layer: 'meat', actor: q.actor, text, tag: THERAPY_ACTION, data: { kind: q.kind, facility: q.facility, minutes: q.minutes, price: 0, from: a.sink, begin: true } }],
@@ -151,7 +151,7 @@ export function therapyDraft(k: Kernel, state: GameState, o: TherapyOpts = {}): 
     changes.push({ op: EXT_OP, id: q.actor, patch: { therapy_week: week, therapy_n: ext.therapy_week === week ? (ext.therapy_n ?? 1) + 1 : 1 } } as Change)
   }
   changes.push({ op: 'time', minutes: q.minutes })
-  const who = nameOf(state, q.actor)
+  const who = entryWho(state, q.actor)
   const lines = q.kind === 'counsel'
     ? [`${who}在${q.facility}和治療師談了一整個下午，心裡糾纏的東西鬆開了一些。`]
     : [`${who}在${q.facility}斷了線，安安靜靜待了好幾天，回來的時候腦子清楚了一些。`]

@@ -22,7 +22,7 @@ import { effectCtx, isRecord } from '../../core'
 import { enterBlock, enterDraft } from './enter'
 import { furnDef, layoutAt } from './furn'
 import type { HomeState, ResidenceEntry, Rot } from './model'
-import { EXT, OWNER, RESIDENCE_KIND, blankHome, homeRules, isText, readHome, writeHome } from './model'
+import { EXT, OWNER, RESIDENCE_KIND, blankHome, homeRules, isText, payKindOf, readHome, writeHome } from './model'
 import { newBase } from './ops'
 import { nextUid, placeCheck } from './place'
 
@@ -160,6 +160,11 @@ export function creationStartChanges(k: Kernel, state: GameState, draft: Pick<Re
   if (replace || (home && furn.length > spill.length)) out.push(writeHome(home!))
   for (const id of spill) out.push({ op: 'item', id, qty: 1 })
   if (!r) return out
+  // 付法（0f9；使用者 2026-12-11 改）：開局的錢一半現金晶片、一半帳戶（CHARACTER 5.4 節）。房東收現金的家（pay: either），房租預設仍用現金付，
+  // 帳戶的那一半留給只收帳戶的保養費與授權費（CYBERWARE 第 5 節）；玩家在帳單視窗可以改回扣帳戶。只收帳戶的家（pay: cred）不動，由開局的帳戶付。
+  const homeAt = replace ? r : currentHomeResidence(k, state) ?? r
+  const startCash = draft.changes.reduce((n, c) => (c.op === 'cash' && typeof c.delta === 'number' ? n + c.delta : n), 0)
+  if (payKindOf(homeAt) === 'either' && startCash > 0 && state.money.cred === 0 && k.changes.ops().includes('bills.cash')) out.push({ op: 'bills.cash', item: 'rent', on: true } as Change)
   // 位置：人還沒站在任何街區，這份報告也沒有別人放的位置；沒有裝 world（沒有 move）就不放。
   // 站到「之後住的那一處」：換了家是出身的這一處；家被別人改過（沒換）就是現在的家（查不到才用出身的這一處）
   const placed = isText(state.location.block) || draft.changes.some((c) => c.op === 'location' || c.op === 'map.at')

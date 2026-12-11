@@ -58,7 +58,7 @@ function playOut(e: Eng, action: string): void {
 }
 
 describe('P1：委託裡的內海戰鬥結束之後回哪一頁（照引擎的狀態，不照 from）', () => {
-  it('全員拔線：行程沒了、副本回到召集之前，手上還有這件委託 → 召集頁 /commission', async () => {
+  it('全員拔線：行程沒了、副本回到召集之前，手上還有這件委託 → 主畫面 /（0ew-5：打完都回主畫面）', async () => {
     const { e, pinia } = await toNetFight()
     const { bt, r } = await board(pinia)
     playOut(e, 'net_jack_out')
@@ -68,10 +68,10 @@ describe('P1：委託裡的內海戰鬥結束之後回哪一頁（照引擎的�
     expect(e.net.view()).toBeNull()
     expect(e.commission.view()).toBeNull()
     expect(e.fixer.jobs().length).toBeGreaterThan(0)
-    expect(r.currentRoute.value.path).toBe('/commission')
+    expect(r.currentRoute.value.path).toBe('/')
   })
 
-  it('投降、回到這個階段開始時：副本還在、行程沒了 → 副本頁 /commission', async () => {
+  it('投降、回到這個階段開始時：副本還在、行程沒了 → 主畫面 /（副本模式；0ew-5）', async () => {
     const { e, pinia } = await toNetFight()
     const { bt, r } = await board(pinia)
     playOut(e, 'net_surrender')
@@ -84,7 +84,7 @@ describe('P1：委託裡的內海戰鬥結束之後回哪一頁（照引擎的�
     expect(e.pendingDefeat).toBeNull()
     expect(e.net.view()).toBeNull()
     expect(e.commission.view()).not.toBeNull()
-    expect(r.currentRoute.value.path).toBe('/commission')
+    expect(r.currentRoute.value.path).toBe('/')
   })
 
   it('投降、接受戰敗：不回空的子網頁；照引擎的狀態去召集頁或主畫面', async () => {

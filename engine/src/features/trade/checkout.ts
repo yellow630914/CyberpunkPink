@@ -5,9 +5,10 @@ import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../..
 import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData, styleIds } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
+import { licenseLock } from './license'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -66,6 +67,8 @@ export function shopBlock(k: Kernel, state: GameState, shop: string | ShopEntry)
     id: entry.id, district: entry.district, ...(entry.block ? { block: entry.block } : {}), ...(type ? { type } : {}), ...(entry.backer ? { backer: entry.backer } : {}),
   })
   if (s) return `${s.name}：${entry.name}今天沒開門。`
+  // 店自己的營業時段（shop.open；網內的夜間櫃台之類，0ct 後續）
+  if (!shopOpenNow(k, state, entry)) return `${entry.name}現在沒有開。營業時間：${shopHoursText(entry)}。`
   const rules = tradeRules(k)
   if (hostilityOf(k, state, entry) >= rules.hostility_refuse_at) return refuseReason(k, entry, rules.hostility_refuse_at)
   if (closedToday(state, entry.id)) return `你剛才在${entry.name}施壓失敗，被趕了出來，今天這間店不做你的生意。`
@@ -207,6 +210,8 @@ export interface PricedLine {
   deal?: true
   /** 買要選風格的東西時選的風格（CartLine.styles） */
   styles?: string[]
+  /** 買帶授權鎖的成品時，買到的那一件要掛的鎖（掛點 trade.license 回答的；0ie）：結帳時寫進買到的那一件的 data.lock */
+  lock?: Record<string, unknown>
 }
 
 export interface CheckoutPlan {
@@ -319,15 +324,18 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
     }
     if (!priceable) continue
     const styled = l.styles !== undefined ? { styles: [...l.styles] } : {}
+    // 授權鎖（0ie）：帶授權鎖的成品照售價買下，買到的那一件掛上鎖（由掛點 trade.license 回答）
+    const lock = isProductId(k, l.item) ? licenseLock(k, state, l.item) : undefined
+    const licensed = lock ? { lock } : {}
     if (l.deal === true) {
       // 買優惠：價錢用 dealPrice（一般買價已經含殺價等，不再乘），只能 1 個
       const price = dealPrice(k, state, entry, l.item, pay ?? 'favor')
       if (price === null) { plan.problems.push(`今天這間店沒有「${itemName(k, l.item)}」的優惠。`); continue }
-      plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: price, total: price * l.qty, prices: Array<number>(l.qty).fill(price), quote: quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' }), deal: true, ...styled })
+      plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: price, total: price * l.qty, prices: Array<number>(l.qty).fill(price), quote: quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' }), deal: true, ...styled, ...licensed })
       continue
     }
     const q = quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' })
-    plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q, ...styled })
+    plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q, ...styled, ...licensed })
   }
   // 賣：同一個貿易類別照購物車的順序一件一件遞減（TRADE 3.2），先前累計收的件數（含每天回復）也算進去
   const taken: Record<string, number> = {}
@@ -373,7 +381,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
       continue
     }
     for (let i = 0; i < l.qty; i++) {
-      const data: ProductData = { uid: `pr${state.seq.uid + 1 + minted++}`, parts: clone(bp.stock ?? {}), quality: 'standard', state: 'new' }
+      const data: ProductData = { uid: `pr${state.seq.uid + 1 + minted++}`, parts: clone(bp.stock ?? {}), quality: 'standard', state: 'new', ...(l.lock ? { lock: clone(l.lock) } : {}) }
       changes.push({ op: 'item', id: l.item, qty: 1, data: data as unknown as Record<string, unknown> })
     }
   }

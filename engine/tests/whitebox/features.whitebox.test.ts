@@ -122,7 +122,7 @@ describe('白箱 L6 建角（CHARACTER 第 1、2、5 節；UI 第 14 節；dev/i
     const d = buildCreationReport(k, makeState({ pc: false }), { ...good, perks: ['tough'] })
     // 體格 12：20 + 12×2 = 44，耐打 +5
     expect((d.changes[0] as unknown as { actor: { hp: number } }).actor.hp).toBe(49)
-    expect(d.changes.at(-1)).toEqual({ op: 'cash', delta: 1500 })
+    expect(d.changes.slice(-2)).toEqual([{ op: 'cash', delta: 750 }, { op: 'cred', delta: 750 }])
   })
 })
 

@@ -136,11 +136,11 @@ describe('0l 讀檔之後去哪', () => {
     h.unmount()
   })
 
-  it('在遊戲中讀檔：對話框與頁面都維持原處；讀檔失敗（空格）在標題也不動', async () => {
+  it('在遊戲中讀檔成功：對話框關閉、頁面維持原處（使用者 2026-12-11 裁決）；讀檔失敗（空格）在標題視窗也不動', async () => {
     const a = await setup('/')
     a.h.setup().load('slots', 0)
     await new Promise((res) => setTimeout(res, 0))
-    expect(a.ui.stack.length).toBe(1)
+    expect(a.ui.stack.length).toBe(0) // 使用者 2026-12-11 裁決：讀檔成功就關視窗回到遊戲
     expect(a.r.currentRoute.value.path).toBe('/')
     a.h.unmount()
     const b =await setup('/title')

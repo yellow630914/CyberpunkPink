@@ -20,6 +20,7 @@ import eventRules from './rules/event_rules.json'
 import eventScopes from './rules/event_scopes.json'
 import securityRules from './rules/security_rules.json'
 import commissionRules from './rules/commission_rules.json'
+import exploreRules from './rules/explore_rules.json'
 import fixerRules from './rules/fixer_rules.json'
 import tradeRules from './rules/trade_rules.json'
 import shopTypes from './rules/shop_types.json'
@@ -173,6 +174,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   condition_def: conditionDefs,
   // M7-small-7 風格表（dev/work/M7-small-7.md、dev/adr/0063）：LEWD_SYSTEM 第 2 節的 23 個風格；出處見 SOURCES_M7_STYLE
   style_tag: styleTags,
+  // 0ew-4：守衛的視線（DATA 9.5 節；數字等於核心的 GUARD_SIGHT；規則表由 features/explore 登記種類）
+  explore_rule: exploreRules,
 }
 
 /**
@@ -233,7 +236,7 @@ export const SOURCES: Record<string, string> = {
   bill_rule: 'DOWNTIME 5.1 節（利息第 5 項：胭脂堂收現金、伊甸園扣帳戶；新項目第 7 項）、5.2 節（第 3 週併成債、伊甸園敵對值 +10）；EVENTS 2.4 節（寬限 7 天、一半）；週利率 5% 設計書沒寫（暫定）',
   rest_rule: 'DOWNTIME 2.1 節（回 2 ＋ 體格、最少 1、前兩次）、2.2 節（16 小時、一半）、2.3 節（露宿 10%、自己的據點一級 55%、二三級 60%）、7.2 節（押金、鎖）、5.1 節（房租第 1 項）',
   work_rule: 'DOWNTIME 4.1、4.2 節（2、4、6、8 小時；升階看累計時數 30、72，在每份工作的 stages[].need.hours）、4.2 節（成功程度 1.5、1、0.5、0；大失敗 −3）；階段的倍率 1、1.5、2.5 是每份工作的 stages[].mult（4.1a 節），不在這張規則表',
-  scene_rule: 'LEWD_SYSTEM 3.5 節（主動權、行動表、契合、評價表、體悟）；數字沒寫死的照 dev/adr/0016 G6、G11（暫定）',
+  scene_rule: 'LEWD_SYSTEM 3.5 節（主動權、行動表、契合、評價表、體悟）；數字沒寫死的照 dev/adr/0016 G6、G11（暫定）；time（場景花的時間：每回合 5 分鐘、最少 15 分鐘）是使用者 2026-12-11 定的（LEWD_SYSTEM 3.4 節）',
   lewd_rule: 'CORE_RULES 4.2 節（耐受每 40 點）、LEWD_SYSTEM 第 1 節（慾求 60）；dev/adr/0016 G10、G14（暫定）；band_size、gear_cap、over_scale、axis_* 取自 ElondiaRPG 的做法與 M2-lewd 工單（暫定）',
   npc_interact_rule: 'NPC_SYSTEM 6.1 節（選單）、6.2 節（基準 DC 與修正）、6.3 節（送禮與偷竊）、6.4 節（讀橋：防護階街坊 0、行者 1、職員 2、帶旗標 manager 或 guard 的企業主管與保全 3）；設計書沒寫的數字（財富倍率中間的值、偷到的錢、大成功的親密度）暫定',
   roster_rule: 'NPC_SYSTEM 10.0（隊伍 4、同行 2）、10.2 節（招募 DC 16）、10.4 節（忠誠）、10.5 節（出場費）、10.7 節（起始忠誠）；FIXER 第 6 節（名冊容量）',
@@ -380,7 +383,7 @@ export const PROVISIONAL_M4: Record<string, Record<string, string>> = {
     order_stubs: 'M4-curtain-run（暫定）', book: 'P60', fall: 'P59、P60（補演、記帳、母帶）', culture_own: 'P58', region: 'P56', fee_grace_weeks: 'P60', invite_days: 'P56', interview_retry_days: 'P56',
   },
   gear_rule: {
-    carry_base: 'M4-gear-m4（暫定）', carry_per_body: 'M4-gear-m4（暫定）', over_move_ap: 'EQUIPMENT 第 7 節', unified_bonus: 'M4-gear-m4（暫定 2）', underwear_visible: 'M4-gear-m4（取自 ElondiaRPG）',
+    carry_base: 'M4-gear-m4（暫定）', carry_per_body: 'M4-gear-m4（暫定）', carry_per_level: 'EQUIPMENT 第 7 節（0em 暫定 2：ITEMS 2.13 節沒寫一級多少）', over_move_ap: 'EQUIPMENT 第 7 節', unified_bonus: 'M4-gear-m4（暫定 2）', underwear_visible: 'M4-gear-m4（取自 ElondiaRPG）',
     naked: 'M4-gear-m4（取自 ElondiaRPG）',
   },
   unreg_rule: {
@@ -619,6 +622,11 @@ export const SOURCES_DATA1: Record<string, string> = {
 /** M7-small-7 風格表（dev/work/M7-small-7.md；dev/adr/0063）。 */
 export const SOURCES_M7_STYLE: Record<string, string> = {
   style_tag: 'LEWD_SYSTEM 第 2 節的風格表（23 列；id 與名字照表，括號裡的子款寫進 desc；ronin 的名字照表寫「半機娘」）；tendency 照 1.1 節「扮相直接用服裝的風格標籤」與第 2 節「帶流竄 AI 的風格可以成為傾向」：有自己扮相流竄 AI 的 14 個（女僕長……Ａ子）寫 true，ronin 的「鏘！」是身體軸半機娘（tg_cyborg）那一隻，不算。desc 是我們補的一句（原文沒有），只寫個大概',
+}
+
+/** 0ew-4：探索規則表（守衛的視線）。 */
+export const SOURCES_0EW: Record<string, string> = {
+  explore_rule: 'DATA 9.5 節（explore_rule：站崗 3、巡邏 2、黑暗減 1）、SITES 12.5 節「守衛」「被看到」；dev/adr/0111；使用者 2026-12-10（0ew）。數字等於核心 GUARD_SIGHT',
 }
 
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {

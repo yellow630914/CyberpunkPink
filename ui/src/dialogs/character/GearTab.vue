@@ -10,7 +10,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { partTypeName } from '@engine/src'
 import { weightText } from '../../lib/craftView'
-import { bagEntries, withoutGradeMark, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponLines, withOtherKinds } from '../../lib/gearView'
+import { bagEntries, withoutGradeMark, slotName, carriedItem, gearGroups, quickCells, quickClear, quickPut, slotCandidates, weaponHint, weaponLines, withOtherKinds } from '../../lib/gearView'
 import type { GearCell, GearGroupId } from '../../lib/gearView'
 
 /**
@@ -33,6 +33,8 @@ const lock = computed(() => eng.gear.lock())
 const groups = computed(() => gearGroups(look, inventory.value, gear.value))
 const cap = computed(() => eng.gear.quickCapacity())
 const quick = computed(() => quickCells(look, gear.value, cap.value))
+/** 攜帶格沒有武器的提醒（0fu） */
+const noWeapon = computed(() => weaponHint(look, inventory.value, gear.value, (what) => eng.gear.equipBlock(what) === null))
 const quickUsed = computed(() => quick.value.filter((c) => c.item).length)
 
 function say(why: string | null, ok?: string) {
@@ -88,6 +90,7 @@ function clearQuick() {
 
 // ---- 右欄：外套、護甲、藏匿、掃描 ----
 const armor = computed(() => eng.gear.armor())
+const armorParts = computed(() => eng.gear.armorSplit())
 /** 別人看到的樣子與負重：曝露度、風格、重量與上限、超重（全是引擎的 styleOf 與衍生數值） */
 const look2 = computed(() => eng.gear.style())
 const EXPOSURE_NAME = ['包得很緊', '稍微露', '很露', '幾乎沒穿']
@@ -110,6 +113,7 @@ function setCoat(coat: 'open' | 'closed') {
   <section class="gear-tab">
     <div class="panel cut pad">
       <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
+      <p v-if="noWeapon" class="blocking weapon-hint" :data-weapon-hint="noWeapon.kind">{{ noWeapon.text }}</p>
       <template v-for="grp in groups" :key="grp.id">
         <p class="h">{{ grp.title }}・{{ grp.cells.length }} 格</p>
         <div class="eqgrid" :data-group="grp.id">
@@ -187,6 +191,7 @@ function setCoat(coat: 'open' | 'closed') {
         <button type="button" :class="{ on: gear.coat === 'closed' }" data-coat="closed" @click="setCoat('closed')">扣上</button>
       </div>
       <div class="kv"><span>護甲</span><b data-armor>{{ armor }}</b></div>
+      <div v-if="armorParts.extra > 0" class="kv" data-protect-split><span>其中</span><b>衣物 {{ armorParts.worn }}・義體等 +{{ armorParts.extra }}</b></div>
       <template v-if="look2">
         <div class="kv"><span>曝露度<Hint title="曝露度">別人看到的露出程度，0～3：看得到的那幾件衣服決定，外套扣上時上身算 0。</Hint></span><b data-exposure>{{ look2.exposure }}／3・{{ EXPOSURE_NAME[look2.exposure] ?? '' }}</b></div>
         <div class="kv"><span>風格<Hint title="風格">看得到的每一件的風格值合計；看得到的有風格的衣物 {{ look2.unifiedMin }} 件以上都是同一種，風格值再 +{{ look2.unifiedBonus }}。</Hint></span><b data-style><template v-if="look2.main">{{ look2.mainName }}{{ look2.unified ? '・一致' : '・不一致' }}・風格值 {{ look2.styleValue }}</template><template v-else>沒有主要的風格・風格值 {{ look2.styleValue }}</template></b></div>
@@ -207,6 +212,7 @@ function setCoat(coat: 'open' | 'closed') {
 
 <style scoped>
 .gear-tab { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.weapon-hint { margin: 0 0 var(--space-4); box-shadow: inset 3px 0 0 var(--warn); }
 .eqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
 .qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-3); }
 .dh { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; margin-bottom: var(--space-3); }

@@ -236,7 +236,8 @@ const swap: BattleActionDef = {
   },
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
   cost: () => ({ ap: 1 }),
-  blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一把武器。'] : []),
+  // 手上只有「空手」（沒帶武器）時說清楚怎麼辦（0fu）：先去槍店買、到角色的「裝備」頁帶上；有一把武器時照舊
+  blocks: (_v, u) => (u.weapons.length < 2 ? [(u.weapons.length === 1 && u.weapons[0]!.id === 'unarmed') ? '手上沒有武器，只能空手。戰鬥外到槍店買一把，再到角色的「裝備」頁帶上。' : '只有一把武器。'] : []),
   // 換上哪一把（pick.weapon：武器的位置）；不選就換到下一把
   picks: (_v, u): BattlePick[] => (u.weapons.length < 2 ? [] : [{
     key: 'weapon', label: '換上哪一把', kind: 'choice', required: false,

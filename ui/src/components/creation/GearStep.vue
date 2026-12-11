@@ -29,8 +29,8 @@ const owned = computed(() => summary.value.owned)
 
 interface Card { id: string; name: string; desc: string; grade: number; kind: string; brand: string; points: number; price: number; slots: string[]; exposure?: number; category: string; /** 這個出身現在買不得的原因（引擎的目錄） */ block: string | null }
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
-const KIND_NAME: Record<string, string> = { weapon: '武器', armor: '護甲', clothing: '服裝', accessory: '飾品', tool: '工具', consumable: '消耗品', ammo: '彈藥', construct: '構裝', skin: 'SKIN', deck: '甲板', cyberware: '甲板', blueprint: '設計圖', misc: '雜物' }
-/** 買得到什麼、分四組、依等級與價錢排好：引擎的 creationCatalog（各功能回答；GEAR_GROUPS 的順序） */
+const KIND_NAME: Record<string, string> = { weapon: '武器', armor: '護甲', clothing: '服裝', accessory: '飾品', tool: '工具', consumable: '消耗品', ammo: '彈藥', construct: '構裝', skin: 'SKIN', deck: '甲板', cyberware: '甲板', blueprint: '設計圖', toy: '成人道具', misc: '雜物' }
+/** 買得到什麼、分組、依等級與價錢排好：引擎的 creationCatalog（各功能回答；GEAR_GROUPS 的順序） */
 const groups = computed(() => eng.creation.catalog(props.draft).gear.map((g) => ({
   cat: g.group,
   cards: g.rows.map((r): Card => ({ id: r.id, name: r.name, desc: r.desc, grade: r.grade, kind: KIND_NAME[r.category] ?? r.category, brand: r.brand, points: r.points, price: r.price, slots: r.slots ?? [], ...(r.exposure !== undefined ? { exposure: r.exposure } : {}), category: r.category, block: r.block })),
@@ -80,7 +80,7 @@ function remove(id: string) { emit('update:gear', nextGear(id, -1)) }
 
 /** 出身的建議組合：引擎的 suggestedKit（照點數裁過）；超過點數而裁掉的引擎說是哪幾件 */
 const kit = computed(() => eng.creation.suggested(props.draft))
-const trimmedNote = computed(() => (kit.value.trimmed.length ? `點數放不下，沒有放進去的：${kit.value.trimmed.map((id) => groups.value.flatMap((g) => g.cards).find((c) => c.id === id)?.name ?? id).join('、')}。` : ''))
+const trimmedNote = computed(() => (kit.value.trimmed.length ? `點數放不下、或和你選的橋合不起來，沒有放進去的：${kit.value.trimmed.map((id) => groups.value.flatMap((g) => g.cards).find((c) => c.id === id)?.name ?? id).join('、')}。` : ''))
 function suggest() { emit('update:gear', kit.value.gear.map((g) => ({ ...g }))) }
 const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id) })).filter((g) => g.card))
 </script>
@@ -90,7 +90,8 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
     <h2>錢與裝備・剩 {{ summary.gear.left }}／{{ summary.gear.total }} 點</h2>
     <KnobRow k="startMoney" />
     <p v-if="summary.gear.over > 0" class="blocking" data-gear-over>超出 {{ summary.gear.over }}，要退掉一些。</p>
-    <p class="setgrp">只能買 I～II 級<Hint>一件的點數、能買哪些類別、哪些出身才買得到，都由系統算；不能買義體（義體走上一步的點數）、藥、成人道具。出身另外白給的列在右邊最上面。</Hint></p>
+    <p v-for="(n, i) in summary.notes.gear" :key="i" class="note-line" data-note data-gear-note>{{ n }}</p>
+    <p class="setgrp">只能買 I～II 級<Hint>一件的點數、能買哪些類別、哪些出身才買得到，都由系統算；不能買義體（義體走上一步的點數）、藥。出身另外白給的列在右邊最上面。</Hint></p>
     <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest" @click="suggest">出身的建議組合</button><small v-if="trimmedNote" class="why" data-kit-trimmed>{{ trimmedNote }}</small></div>
     <PickBar v-model:sort="sort" v-model:filter="filter" :slot-opts="slotOpts" :exp-opts="expOpts" :category-opts="catOpts" @reset="resetPick" />
     <p v-if="!shown.length" class="empty-note" data-pick-empty>沒有符合的東西。<button type="button" class="btn sm ghost" @click="resetPick">清除篩選</button></p>
@@ -130,6 +131,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick .have { color: var(--ram); }
 .pick .why { color: var(--warn); }
+.note-line { margin: 0 0 var(--space-3); color: var(--warn); font-size: var(--fs-sm); }
 .pt { font-size: var(--fs-sm); color: var(--ap); white-space: nowrap; }
 .side { display: grid; gap: var(--space-2); align-content: start; }
 .go.left { justify-content: flex-start; margin: 0 0 var(--space-3); }

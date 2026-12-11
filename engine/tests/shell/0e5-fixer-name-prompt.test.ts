@@ -179,10 +179,12 @@ function formalGame(origin: string, fake?: FakeProvider): Game {
   return g
 }
 /** 出身資料 → 中間人資料的 npc 欄 → NPC 資料的名字（測試自己照資料查一次，不用引擎的函式）。 */
-function fixerNpcName(g: Game, origin: string): string {
+function fixerNpcId(g: Game, origin: string): string {
   const o = ORIGINS.find((x) => x.id === origin)!
-  const fx = g.k.content.get<ContentEntry & { npc?: string }>('fixer', o.fixer!)!
-  return g.k.content.get<ContentEntry & { name: string }>('npc', fx.npc!)!.name
+  return g.k.content.get<ContentEntry & { npc?: string }>('fixer', o.fixer!)!.npc!
+}
+function fixerNpcName(g: Game, origin: string): string {
+  return g.k.content.get<ContentEntry & { name: string }>('npc', fixerNpcId(g, origin))!.name
 }
 
 describe.skipIf(ORIGINS.length === 0)('正式包：七個出身的主角摘要都寫出那位中間人，名字和任務的字（$pc.fixer_npc）一樣', () => {
@@ -198,7 +200,9 @@ describe.skipIf(ORIGINS.length === 0)('正式包：七個出身的主角摘要�
       const data = g.prompts.preview('narrate', NARRATE_INPUT as never, {} as never).composed.sections.find(([t]) => t === 'data')?.[1]
       const rows = actorRows(data)!
       expect(rows[0]).toBe('名字：露')
-      expect(rows[1]).toBe(`出身的中間人：${name}`)
+      // 0gg：資料有 occupation 時，名字後面接身分（「陸伯（舊港的中間人）」），寫正文第一次提到他時玩家才知道是誰
+      const occupation = (g.k.content.get('npc', fixerNpcId(g, origin)) as { occupation?: string }).occupation
+      expect(rows[1]).toBe(occupation ? `出身的中間人：${name}（${occupation}）` : `出身的中間人：${name}`)
       expect(fillPcNames(g.k, g.state, '$pc.fixer_npc')).toBe(name)
     })
   }
@@ -212,7 +216,7 @@ describe.skipIf(ORIGINS.length === 0)('正式包：七個出身的主角摘要�
     const reqs = fake.requestsFor('narrate')
     expect(reqs.length, '開局要寫開場白').toBeGreaterThan(0)
     for (const req of reqs) {
-      expect(actorRows(sectionOf(req, 'data'))).toContain(`出身的中間人：${name}`)
+      expect(actorRows(sectionOf(req, 'data'))!.some((r) => r === `出身的中間人：${name}` || r.startsWith(`出身的中間人：${name}（`))).toBe(true)
       expect(req.system).toContain(FIXER_RULE)
     }
   })

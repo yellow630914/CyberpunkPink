@@ -30,8 +30,10 @@ import OpEnd from '../../src/components/opinion/OpEnd.vue'
 import OpLog from '../../src/components/opinion/OpLog.vue'
 import PrepPanel from '../../src/components/opinion/PrepPanel.vue'
 import SelfStart from '../../src/components/opinion/SelfStart.vue'
-import RunTab from '../../src/components/commission/RunTab.vue'
+import { RunPage as RunTab } from '../commission/runPage'
 import OpinionScreen from '../../src/screens/OpinionScreen.vue'
+import mainSrc from '../../src/screens/MainScreen.vue?raw'
+import { inRunMode } from '../../src/lib/runMode'
 import { mountHeadless } from '../helpers/headlessMount'
 import { emblemOf, returnTo, windPos } from '../../src/lib/opinionView'
 
@@ -636,7 +638,7 @@ describe('5 打完：結算卡', () => {
     expect(h).toContain('data-end-leave')
     // 沒有 from 的話回主畫面；在副本裡回副本頁；有 from 回 from
     expect(returnTo('', false)).toBe('/')
-    expect(returnTo('', true)).toBe('/commission')
+    expect(returnTo('', true)).toBe('/')
     expect(returnTo('/commission', false)).toBe('/commission')
     expect(returnTo('/opinion?x=1', false)).toBe('/')
     // 整頁：沒有戰役、有結算卡 → 畫的是結算卡，不是準備
@@ -666,6 +668,19 @@ describe('5 打完：結算卡', () => {
     expect(count(h, /data-round="/g)).toBe(av(e).rounds)
     expect(text(after(h, 'data-topic', 80))).toContain('測試議題')
     expect(h).not.toContain('data-self-start')
+  })
+
+  it('0ew-7：紀錄區有「紀錄」「日誌」兩個分頁，預設停在紀錄；日誌分頁放主畫面同一份日誌（LogView 的 g.log）', async () => {
+    const { e, pinia } = bare()
+    await start(e)
+    const h = await render(pinia, OpinionScreen, {}, '/opinion?from=/')
+    expect(h).toContain('data-log-tabs')
+    expect(h).toContain('data-log-tab="record"')
+    expect(h).toContain('data-log')
+    expect(h).not.toContain('data-journal')
+    expect(text(after(h, 'data-log-tabs', 400))).toContain('日誌')
+    const src = readSrc('screens/OpinionScreen.vue')
+    expect(src).toMatch(/<LogView :entries="g\.log"/)
   })
 })
 
@@ -708,7 +723,7 @@ describe('6 委託副本的輿論面', () => {
     expect(h).toContain('data-open-item data-got="0"')
     expect(h).toContain('data-prep-outsource')
     expect(h).not.toContain('data-decisive')
-    // 副本頁的 RunTab：選了分支之後準備就畫在進入這一段上面
+    // 副本畫面（0ew-6 起是 StageDialog）：選了分支之後準備就畫在進入這一段上面
     const tab = await render(pinia, RunTab, {}, '/commission')
     expect(tab).toContain('data-op-prep-wait')
   })
@@ -759,9 +774,10 @@ describe('6 委託副本的輿論面', () => {
     expect(v.rounds).toBe(4)
     expect(v.brought.map((b) => b.name)).toEqual(['副本的料1'])
     expect(usesOf(e, f)).toBe(2)
-    // 副本頁在戰役開著時是「回到輿論戰」
-    const tab = await render(pinia, RunTab, {}, '/commission')
-    expect(tab).toContain('data-to-opinion')
+    // 0ew-6：戰役開著時不在主畫面的副本模式（輿論面在輿論戰頁玩）；回去的入口是主畫面工具列的「輿論」鈕（data-opinion-entry，戰役進行中亮成主色）
+    expect(inRunMode(e.commission.view())).toBe(false)
+    expect(mainSrc).toContain('data-opinion-entry')
+    expect(mainSrc).toContain('e.opinion.view().active')
     // 輿論戰整頁上緣有階段與連動列
     const page = await render(pinia, OpinionScreen, {}, '/opinion?from=/commission')
     expect(text(after(page, 'data-stage-name', 100))).toContain('階段 1／3・造勢')

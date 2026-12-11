@@ -14,7 +14,7 @@
 // 和別的功能的交界只認名字與格式：活動 colony 與 netrun、地圖實例的 owner 與 ext.net、enemy 的 fragment 欄位、效果 tendency、條件 tendency_tag。
 
 import type { ActivityEndReturn, Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
-import { ActionBlocked, clone, countItem, deriveRng, effectCtx, gridHere, isRecord, sinkUpChanges, toMinutes } from '../../core'
+import { ActionBlocked, clone, countItem, deriveRng, effectCtx, gridHere, isRecord, sinkUpChanges, toMinutes, entryWho } from '../../core'
 import { doorUses, enterBlock as doorEnterBlock } from './doors'
 import type { EndHow, EvItemRow, EvLast, EvRun, EvState, Zone } from './model'
 import {
@@ -172,7 +172,7 @@ export function stayDraft(k: Kernel, state: GameState): ReportDraft {
   const lines: string[] = ['你在休息室多留了一會兒。']
   for (const id of partyIds(state)) {
     const a = state.actors[id]!
-    const name = nameOf(state, id)
+    const name = entryWho(state, id)
     const part: string[] = []
     const max = k.stats.hasStat('max_hp') ? k.stats.stat(state, id, 'max_hp') : a.hp
     if (max > a.hp) {
@@ -450,7 +450,7 @@ export function onActivityEnd(k: Kernel, state: GameState, kind: string, origin:
       for (let i = 0; i < count; i++) roll += rng.int(1, sides)
       const down = run.downed?.includes(id) ? 0 : rules.defeat.down
       changes.push(...sinkUpChanges(k, state, id, roll + down))
-      lines.push(`${nameOf(state, id)}沉溺 +${roll + down}${down === 0 ? `（含倒下的 ${rules.defeat.down}）` : ''}。`)
+      lines.push(`${entryWho(state, id)}沉溺 +${roll + down}${down === 0 ? `（含倒下的 ${rules.defeat.down}）` : ''}。`)
     }
     const lord = lordTagOf(k, state, run)
     const habit = lord ? habitCondition(k, lord.tag, lord.source) : null
