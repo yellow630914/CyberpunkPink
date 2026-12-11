@@ -55,12 +55,8 @@ describe('潛入中能做什麼', () => {
     expect(DIVE_NET_ONLY).toContain('commit:quest.start')
     expect(DIVE_ALLOW).not.toContain('commit:quest.start')
     expect(doing(diving('b_avenue_port'), 'commit:quest.start')).toBeNull()
-    // 大街・入港廣場的牆報廣場（F1，notice_board）：資料包的 notice_board 還沒有 board: true（牆報板要資料寫），這裡用同一包加上那一個欄位
-    const gb = new Game({
-      features: allFeatures(),
-      content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: { ...C, facility_type: list('facility_type').map((t) => (t.id === 'notice_board' ? { ...t, board: true } : t)) } }] as never,
-      strict: true, ai: { ai: 0 },
-    } as never)
+    // 大街・入港廣場的牆報廣場（F1，notice_board）：正式包的 notice_board 有 board: true（0ii）
+    const gb = g
     const board = clone(gb.state)
     gb.k.changes.applyAll(board, [diveChange({ since: 0, body: { location: clone(board.location) }, access: { type: 'pod_shop', safe: 1, name: '潛艙店' }, deck: 'own' })])
     board.location = { ...board.location, district: 'inner_sea', block: 'b_avenue_port', facility: 'F1' } as GameState['location']

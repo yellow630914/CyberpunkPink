@@ -2363,7 +2363,7 @@
     {"id":"casino","name":"賭場與遊戲中心","functions":["info"],"map":"map_fac_casino","staff":"莊家","hours":{"time":["prime","late"]}},
     {"id":"arena","name":"感官擂台","functions":[],"arena":{"grades":[1,2,3]},"hours":{"time":["prime","late"]}},
     {"id":"fixer_shop","name":"中間人的店","functions":["job_board","info"],"map":"map_fac_fixer","staff":"看店的"},
-    {"id":"notice_board","name":"牆報板與牆報亭","functions":["job_board","info"]},
+    {"id":"notice_board","name":"牆報板與牆報亭","functions":["job_board","info"],"board":true},
     {"id":"police_station","name":"市警分局","functions":["train"],"map":"map_fac_hall","staff":"值班的警員"},
     {"id":"training_site","name":"訓練的地方","functions":["train"],"map":"map_fac_hall","staff":"教練","hours":{"time":["morning","noon","afternoon","prime"]}},
     {"id":"transit_stop","name":"交通站點","functions":["travel"]},

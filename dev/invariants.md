@@ -4672,3 +4672,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3197 | 潛入中接牆報貼文：`commit:quest.start` 在 `DIVE_NET_ONLY`、不在 `DIVE_ALLOW`；腳下是網內放行，是現實的街仍擋（先登出）；任務線其他的動作（`commit:quest.settle` 之類）、休息、家園、治療仍擋。 | 0ct | engine/tests/features/0ct-dive-allow.test.ts |
 | 3198 | 前台的企業：九塊前台各寫 `faction`（id 的後半、是資料裡有的勢力），別的街區不寫；前台的 `enter_floor` 的 `where` 多 `faction`、不帶 `fixed`；`nt_atoll_frontdesk` 對那一家的敵對值 20 以上才在前台抽得到、`$faction` 就是那一家；環礁四件在前台抽不到。 | 0ct | engine/tests/features/0ct-atoll-frontdesk.test.ts |
 | 3199 | 驗收（工單）：備品庫有 shop 賣構裝、皮店有 shop 賣 SKIN、網內街區的 shop 都在 `inner_sea`、不洗錢、至少 3 間。 | 0ct | engine/tests/features/0ct-net-shops.test.ts |
+| 3200 | 轉換器讀 SITES 16.4「牆報板與牆報亭」，`notice_board` 寫 `board: true`、別的設施種類不寫，出處記在 `extra.board`。 | 0ii | tools/import/tests/test_0ii.py |
+| 3201 | 正式包至少一種設施種類有 `board: true`，`notice_board` 是。 | 0ii | engine/tests/features/0ii-board-formal.test.ts |
+| 3202 | 站在正式包的牆報板上，格子的「這裡」列得出「看牆報」，沒有貼文時灰掉並說原因；站在別的設施不列。 | 0ii | engine/tests/features/0ii-board-formal.test.ts |
