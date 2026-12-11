@@ -52,7 +52,7 @@
     },
     {
       "type": "arrive",
-      "block": "b_hive_1"
+      "block": "b_hive_atrium"
     },
     {
       "type": "takeJob",

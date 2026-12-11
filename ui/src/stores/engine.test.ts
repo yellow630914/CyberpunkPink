@@ -5,6 +5,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { FakeProvider } from '@engine/src'
 import { useEngine } from './engine'
 import { aiSettingsFromUi, logEntryOf, rulesFromUi, uiFromAiSettings } from '../lib/engineView'
 
@@ -78,7 +79,8 @@ describe('M0-ui-engine：store 包住引擎', () => {
   it('沒有金鑰時 AI 接假的服務商：有正文，任務鏈的每一步看得到', async () => {
     const e = useEngine()
     e.setAi({ useAi: true })
-    e.newGame({ seed: 7 })
+    // 正式世界沒有假服務商（0cy）：假的服務商由測試傳進來（核心包加假服務商）
+    e.newGame({ seed: 7, testContent: [], testProvider: new FakeProvider() })
     e.createCharacter(DRAFT)
     await e.act({ kind: 'free', text: '我看看四周' })
     await e.textIdle() // 正文在套用之後寫（M7-live-text）

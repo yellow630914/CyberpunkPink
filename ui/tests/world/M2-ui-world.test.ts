@@ -499,21 +499,22 @@ describe('城市地圖與計程車', () => {
   })
 })
 
-describe('示意世界包下的投影（useGame）', () => {
+describe('正式世界下的投影（useGame）', () => {
   it('開新局站在四號塔：g.district、g.loc.block、g.placeLabel 讀引擎的所在地', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const g = useGame()
+    // 正式世界：開局在蜂巢四號塔自己的單位（0cy 之後沒有示意局的開局捷徑）
+    expect(useEngine().newGame({ seed: 5, draft: DRAFT as never })).toEqual([])
     expect(g.district.id).toBe('hive')
     expect(g.loc.block).toBe('四號塔')
     expect(g.placeLabel).toContain('蜂巢')
     expect(g.placeLabel).toContain('四號塔')
-    expect(g.facility?.id).toBe('rooftop')
-    expect(g.loc.facility).toBe('rooftop')
+    expect(useEngine().world.view().facility?.name).toBe('四號塔的單位')
     const e = useEngine()
     expect(e.world.view().exits.length).toBeGreaterThan(0)
-    // 示範局推進了十三天，引擎補了那幾天的人事（kind: downtime）；其餘的紀錄是空的
-    expect(e.log.filter((x) => x.kind !== 'downtime')).toEqual([])
+    // 建角之後的紀錄是出身自己的開場（名冊、中間人認識）：不應該有行動的紀錄
+    expect(e.log.some((x) => x.kind === 'free')).toBe(false)
   })
 })
 

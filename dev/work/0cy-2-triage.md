@@ -130,3 +130,63 @@ A、D 兩單會動 `stores/engine.ts`（A 只改預設與 `testContent` 那一�
 
 1. **任務日誌等畫面的覆蓋怎麼辦**（`quest/M6-ui-quest`）：照字面整檔刪，或重寫成小任務線保留覆蓋（建議後者，約半張大單）。
 2. 其餘裁決（甲條整條刪、示意舊存檔拒絕載入）都已明確，不需再問；甲條合計約 25 條，列在第三節，總指揮若想先看再刪可逐條核對。
+
+
+## 七、2A 之後仍紅的檔（2A 回填；基準 32f7bdc 加 2A 改動）
+
+ui 全套 2978 條、紅 192 條、45 個檔（2A 前：205 檔、2974 條、紅 58 檔 214 條；現在基準多了 0im 等單的新測試，總數 2978）。以下都是第二階段 2B／2C 的檔，沒有新增的紅。
+
+| 檔（ui/tests 下） | 紅／共 | 歸屬 |
+| --- | --- | --- |
+| ai/M7-live-text-ui-2 | 2／31 | 2B |
+| away/M5-ui-away-shop | 1／19 | 2B |
+| battle/M6-ui-mech | 1／13 | 2B |
+| battle/UI-BATTLE-TOKEN-2 | 1／18 | 2B |
+| body/M4-ui-body | 3／29 | 2B |
+| channel/M5-ui-channel | 1／22 | 2B |
+| commission/M2-ui-commission | 1／28 | 2B |
+| contract/M4-ui-contract | 19／27 | 2C |
+| creation/M4-ui-creation | 16／23 | 2C |
+| curtain/M4-ui-curtain | 2／21 | 2B |
+| deferred/M7-deferred-entry | 7／21 | 2C |
+| editor/M7-ui-editor-io | 1／27 | 2B |
+| engineI/UI-ENGINE-I-1 | 2／9 | 2B |
+| fix/0ho-0hv-net-ui | 1／6 | 2B |
+| fix/FIX-ui-2 | 1／7 | 2B |
+| fix/FIX-ui-3 | 1／26 | 2B |
+| fixui/M2-fix-ui | 2／35 | 2B |
+| fixui/M5-fix-ui | 2／25 | 2B |
+| fixui/M6-fix-ui-first | 3／12 | 2B |
+| fixui/M7-engine-followups-2-ui | 2／8 | 2B |
+| fixui/M7-gaps-ui | 6／35 | 2B |
+| followups/M7-engine-followups-ui | 3／21 | 2B |
+| formal/UI-formal-2 | 3／10 | 2B |
+| formal/UI-formal-load | 3／8 | 2B |
+| gaps/M7-ui-gaps-ai | 14／21 | 2C |
+| gaps/M7-ui-gaps-b | 7／17 | 2C |
+| garage/M6-ui-garage | 1／15 | 2B |
+| home/M5-ui-home | 2／39 | 2B |
+| live/M5-ui-live-houses | 3／20 | 2B |
+| live/M5-ui-live | 12／23 | 2C |
+| media/M5-ui-media | 2／28 | 2B |
+| net/M3-ui-deck | 1／15 | 2B |
+| net/M3-ui-dive | 1／18 | 2B |
+| net/M6-ui-evergleam | 8／9 | 2C |
+| net/M6-ui-outside | 8／11 | 2C |
+| net/M7-ui-net | 1／26 | 2B |
+| opinion/M5-ui-opinion | 7／39 | 2C |
+| parts/M4-ui-parts | 1／21 | 2B |
+| people/M2-ui-people | 1／20 | 2B |
+| people/M6-people-ui | 1／24 | 2B |
+| people/M6-ui-people | 11／30 | 2C |
+| people/UI-NPC-LOOK-1 | 1／5 | 2B |
+| quest/M6-ui-quest | 14／17 | 丙：quest |
+| sites/M6-ui-sites | 11／20 | 2C |
+| src/data/demo/demo | 1／16 | 2D（隨整包刪） |
+
+與第二節對照：
+- 2A 修好：`src/stores` 下的 `engine.fix`、`engine.followups`、`engine.test`、`engine.whitebox`、`game.engine`、`repro`，以及 `chains/M7-chains-ui`、`creation/M7-ui-creation-knobs`、`fix/M4-fix-ui`、`world/0cc-move-lag-3`、`world/M2-ui-world`、`world/M7-ui-gridmap-viewport`。`battlePicks.whitebox` 在這個基準上全套裡是綠的（沒有紅，不需要動）。
+- `commission/M2-ui-commission` 從紅 2 變紅 1（只缺 `testProvider` 的那條，在 `newGame` 改成「傳了 `testProvider` 就走核心包加假服務商」之後好了）。
+- 其餘 45 檔照原表歸 B／C／D：沒有表上沒有的新紅檔；表上有、現在不紅的只有上面 2A 修好的與 `battlePicks.whitebox`。紅條數 214 → 192（差的 22 條就是上面修好的）。總條數 2974 → 2978 是基準多了 0im 等單的新測試。
+- 小檔 `fix/FIX-ui-2`、`away/M5-ui-away-shop` 等是甲條（整條刪）或要換夾具，不是只改期望值，留給 2B-1。
+- 2A 裡 `ui-stage-legacy-dungeon` 的 repro 固定檔把街區改成正式世界的 `b_hive_atrium`、`ui-undo-ledger-steps` 的 `logCount` 4 → 7（建角開場報告比示意多）、`ui-legacy-money-in-save` 的 `reportCount` 3 → 4，金額 4620 → 4320（墊底的局不再有示意名冊那筆 +300）。

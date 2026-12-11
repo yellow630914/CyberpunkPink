@@ -76,7 +76,7 @@ describe('1980 設定的欄位經 rulesFromUi 送進引擎的存檔規則', () =
     preview()
     const lim = e.creation.limits
     expect([lim.skillPoints, lim.skillMax, lim.cyberPoints, lim.perkPoints, lim.startMoney]).toEqual([12, 4, 14, 6, 2500])
-    expect(e.creation.summary(draftOf({ bridge: 'bp_bridge_hive', cyber: [] })).xp.total).toBe(350)
+    expect(e.creation.summary(draftOf({ bridge: 'cyb_hive_generic_100', cyber: [] })).xp.total).toBe(350)
   })
 
   it('預設值就是引擎的預設：沒改過時送出去的規則和引擎預設一樣', () => {
@@ -112,8 +112,8 @@ describe('1981 每個數字在自己的步驟調；第 10 步沒有調整鈕', (
 
   it('三個步驟元件開起來都有自己的調整列', async () => {
     const { pinia } = fresh()
-    const d = draftOf({ bridge: 'bp_bridge_hive', cyber: [], gear: [], abilities: [] })
-    const cy = clean(await render(pinia, CyberStep, { draft: d, bridge: 'bp_bridge_hive', cyber: [], beastLine: '貓', hasBeast: false }))
+    const d = draftOf({ bridge: 'cyb_hive_generic_100', cyber: [], gear: [], abilities: [] })
+    const cy = clean(await render(pinia, CyberStep, { draft: d, bridge: 'cyb_hive_generic_100', cyber: [], beastLine: '貓', hasBeast: false }))
     expect(cy).toContain('data-knob="startCyberPoints"')
     expect(clean(await render(pinia, AbilitiesStep, { draft: d, abilities: [] }))).toContain('data-knob="startXp"')
     expect(clean(await render(pinia, GearStep, { draft: d, gear: [] }))).toContain('data-knob="startMoney"')
@@ -277,7 +277,7 @@ describe('1985 單項上限調高：出身那一項的格子跟著上限走', ()
 describe('1986 義體點數調得比已花的少：照引擎擋住、不自動退', () => {
   it('引擎的總覽變負、cyberStepBlock 擋、選的義體照留；畫面的調整列寫超出幾點', async () => {
     const { e, st, pinia, preview } = fresh()
-    const d = draftOf({ bridge: 'bp_bridge_hive', cyber: [{ blueprint: 'bp_eye' }, { blueprint: 'bp_pump' }], gear: [] })
+    const d = draftOf({ bridge: 'cyb_hive_generic_100', cyber: [{ blueprint: 'cyb_cat_paw_mod1', side: 'l' }, { blueprint: 'cyb_drug_pump_100' }], gear: [] })
     const spent = e.creation.summary(d).cyber.spent
     expect(spent).toBeGreaterThan(1)
     expect(e.creation.blocks(d).some((b) => b.step === 'cyber')).toBe(false)
@@ -288,7 +288,7 @@ describe('1986 義體點數調得比已花的少：照引擎擋住、不自動�
     const block = e.creation.blocks(d).find((b) => b.step === 'cyber')
     expect(block?.reason).toContain('超過了 1 點')
     expect(d.cyber).toHaveLength(2)
-    const html = text(await render(pinia, CyberStep, { draft: d, bridge: 'bp_bridge_hive', cyber: d.cyber, beastLine: '貓', hasBeast: false }))
+    const html = text(await render(pinia, CyberStep, { draft: d, bridge: 'cyb_hive_generic_100', cyber: d.cyber, beastLine: '貓', hasBeast: false }))
     expect(html).toContain('超出 1，要退掉一些。')
     expect(html).toContain('超過了 1 點')
     // 少花的點數換成現金：點數調低，換現金的部分跟著引擎算（調低到剛好花完就沒有）
@@ -320,7 +320,7 @@ describe('1987 特質點調得比已買的少：照引擎擋住、不自動退',
 describe('1988 歷練點調得比已學的少：照引擎擋住、不自動退', () => {
   it('學不起的那一個，引擎說歷練點不夠；已選的技能照留', async () => {
     const { e, st, preview } = fresh()
-    const base = draftOf({ bridge: 'bp_bridge_hive', cyber: [] })
+    const base = draftOf({ bridge: 'cyb_hive_generic_100', cyber: [] })
     const ids: string[] = []
     for (const ab of e.skills.abilities().filter((a) => a.tier === 1)) {
       if (ids.length >= 2) break
@@ -345,7 +345,7 @@ describe('1988 歷練點調得比已學的少：照引擎擋住、不自動退',
 describe('1989 起始的錢：改底數，引擎的總覽跟著；第 10 步的唯讀摘要列出六個數字', () => {
   it('錢的底數改了，總覽的 base 與 total 跟著、沒有步驟被擋', () => {
     const { e, st, preview } = fresh()
-    const d = draftOf({ bridge: 'bp_bridge_hive', cyber: [], gear: [] })
+    const d = draftOf({ bridge: 'cyb_hive_generic_100', cyber: [], gear: [] })
     const was = e.creation.summary(d).money
     st.s.startMoney = 3000
     preview()

@@ -94,28 +94,27 @@ describe('建角：買得到什麼、建議組合、外觀都問引擎', () => {
     skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'], ...extra,
   }) as never
 
-  it('示意世界的目錄：橋、義體、裝備分四組都有，選不得的帶引擎的原因；不再有介面自己的清單', () => {
+  it('正式世界的目錄：橋、義體、裝備分三組都有，選不得的帶引擎的原因；不再有介面自己的清單', () => {
     setActivePinia(createPinia())
     const e = useEngine()
     const cat = e.creation.catalog(draftOf('hive'))
     expect(cat.bridges.length).toBeGreaterThan(0)
     expect(cat.cyber.length).toBeGreaterThan(0)
     expect(cat.gear.length).toBeGreaterThan(0)
-    // 企業限定的橋：蜂巢出身選不得，原因寫在那一列
-    const field = cat.bridges.find((b) => b.id === 'bp_bridge_field')
+    // 緋櫻限定的橋：蜂巢出身選不得，原因寫在那一列；緋櫻出身選得到
+    const field = cat.bridges.find((b) => b.id === 'cyb_hizakura_service_s3')
     expect(field?.block).toBeTruthy()
-    expect(e.creation.catalog(draftOf('corp', { originChoice: { favor: 'starbelle' } })).bridges.find((b) => b.id === 'bp_bridge_field')?.block).toBeNull()
+    expect(e.creation.catalog(draftOf('corp', { originChoice: { favor: 'hizakura' } })).bridges.find((b) => b.id === 'cyb_hizakura_service_s3')?.block).toBeNull()
   })
 
   it('出身的建議組合是出身資料的 suggested（照點數裁過）；外觀的句子與風格是引擎的 creationLook', () => {
     setActivePinia(createPinia())
     const e = useEngine()
-    const kit = e.creation.suggested(draftOf('hive', { bridge: 'bp_bridge_used' }))
+    const kit = e.creation.suggested(draftOf('hive', { bridge: 'cyb_hive_generic_100' }))
     expect(kit.has).toBe(true)
     expect(kit.gear.length).toBeGreaterThan(0)
-    const look = e.creation.look(draftOf('hive', { bridge: 'bp_bridge_used', cyber: [{ blueprint: 'bp_eye', side: 'l' }, { blueprint: 'bp_ears' }], beastLine: '狐' }))
-    expect(look.cyber.some((t) => t.includes('後頸'))).toBe(true)
-    expect(look.cyber.some((t) => t.includes('左眼'))).toBe(true)
+    const look = e.creation.look(draftOf('hive', { bridge: 'cyb_hive_generic_100', cyber: [{ blueprint: 'cyb_generic_beast_ear_v1' }], beastLine: '狐' }))
+    expect(look.cyber.length).toBeGreaterThan(0)
     expect(look.beast[0]).toContain('狐耳')
     expect(look.style.main).toBeTruthy()
     expect(e.creation.beastLines()).toContain('貓')

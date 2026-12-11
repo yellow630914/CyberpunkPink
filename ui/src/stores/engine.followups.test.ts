@@ -37,7 +37,8 @@ describe('store：開打、被擋下的提交、行動的宣告', () => {
 
     setActivePinia(createPinia())
     const f = useEngine()
-    f.newGame({ seed: 7 })
+    // 正式世界沒有 grade 1 的遭遇可直接開（遭遇由委託與事件帶出）：這一半用核心包自帶的遭遇（testContent: []）
+    f.newGame({ seed: 7, testContent: [] })
     expect(f.createCharacter(DRAFT)).toEqual([])
     const id = f.encounters().find((x) => x.grade === 1)!.id
     const started = f.startEncounter(id)

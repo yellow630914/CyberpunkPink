@@ -89,7 +89,7 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
   it('newGame 帶 draft：成功時開局加建角一起進去、不留回退；被擋下時回傳是哪一步，原本那一局完全不動', async () => {
     const e = started()
     // 出身的名冊（小麥、雷）由引擎在建角之後各放一份 roster.join
-    expect(e.state.reports.map((r) => r.action)).toEqual(['game.new', 'creation.commit', 'roster.join', 'roster.join', 'roster.fixer_known'])
+    expect(e.state.reports.map((r) => r.action)).toEqual(['game.new', 'creation.commit', 'roster.join', 'gear.kit', 'roster.join', 'gear.kit', 'roster.fixer_known', 'home.enter'])
     expect(e.canUndo).toBe(false)
     await e.act({ kind: 'free', text: '我看看四周' })
     const before = JSON.stringify(e.state)
@@ -102,9 +102,9 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
 
   it('出身的勢力用 id：中文名被擋在出身那一步，句子裡寫的是短名；originView 給畫面顯示用的名字', () => {
     const e = useEngine()
-    expect(e.newGame({ seed: 7, draft: { ...DRAFT, originChoice: { favor: '孤星連' } } as never })).toEqual([{ step: 'origin', reason: '要選一個勢力：孤星連、野良。' }])
+    expect(e.newGame({ seed: 7, draft: { ...DRAFT, originChoice: { favor: '孤星連' } } as never })).toEqual([{ step: 'origin', reason: '要選一個勢力：孤星、野良。' }])
     expect(e.creation.originView('hive')).toEqual({
-      favor: [{ id: 'lonestar', name: '孤星連' }, { id: 'nora', name: '野良' }], favorValue: 25,
+      favor: [{ id: 'lonestar', name: '孤星' }, { id: 'nora', name: '野良' }], favorValue: 25,
       roster: [{ id: 'npc_xiaomai', name: '小麥' }, { id: 'npc_ray', name: '雷' }],
     })
     expect(e.creation.originView('corp')!.favor).toHaveLength(12)

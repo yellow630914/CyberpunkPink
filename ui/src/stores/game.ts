@@ -51,11 +51,11 @@ const WEEKDAYS = ['週一', '週二', '週三', '週四', '週五', '週六', '�
 export const useGame = defineStore('game', () => {
   // 時間、兩種錢、紀錄的真相在引擎（stores/engine.ts）；這裡是投影，舊畫面照舊讀寫 g.day、g.money.acc、g.advance()、g.addLog()。
   const eng = useEngine()
-  // 還沒開過新局（引擎是空的）時，照原本假存檔的樣子放一個示範的局：第 14 天週一 17:20、帳戶 4620、現金 3700。開新局與讀檔會整個換掉它。
+  // 還沒開過新局（引擎是空的）時，放一個墊底的正式空局：第 14 天週一 17:20、帳戶 4320、現金 3700（0cy：不再放示意名冊）。開新局與讀檔會整個換掉它。
   if (eng.state.reports.length === 0) {
     eng.newGame({ seed: 1 })
-    // 示意名冊（小麥、雷）放進同一筆帳。推進十三天，引擎會補那幾天的人事（名單的變動、名冊上的人的日子）：開局的紀錄多一則「近況」（kind: downtime）
-    eng.ledger([{ op: 'cred', delta: 4620 }, { op: 'cash', delta: 3700 }, { op: 'time', minutes: 13 * 24 * 60 + 9 * 60 + 20 }, ...eng.people.demoChanges()])
+    // 推進十三天，引擎會補那幾天的人事：開局的紀錄多一則「近況」（kind: downtime）
+    eng.ledger([{ op: 'cred', delta: 4620 }, { op: 'cash', delta: 3700 }, { op: 'time', minutes: 13 * 24 * 60 + 9 * 60 + 20 }])
   }
   const day = computed(() => eng.state.time.day)
   const minutes = computed(() => eng.state.time.hour * 60 + eng.state.time.minute)

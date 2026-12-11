@@ -350,12 +350,12 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  const build = (extra: ContentPack[] = [], demo = false, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = true): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
   // 最後一次交給引擎的 AI 設定（引擎的形狀；setAi 時存）：換世界、開新局重建 Game 時一併補上，任務指到哪個來源、AI 總開關才不會退回預設（待修清單 0a）
   let aiNow: Record<string, unknown> | null = null
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); if (aiNow !== null) g.setAiSettings(JSON.parse(JSON.stringify(aiNow))); return g }
   /** 現在這個引擎載的世界（開新局可以換；讀檔照存檔記的換）。一開始是示意世界：沒有主角的墊底引擎與測試用它，畫面開新局時預設換成正式世界 */
-  const worldKind = ref<WorldKind>('demo')
+  const worldKind = ref<WorldKind>('formal')
   let game = build()
   // ---- 世界包（M7-ui-editor-io；UI 15.3）：疊哪些包、載入報告都是引擎的（Game.setPacks、loadReport）；這裡只轉接與記「現在疊的是哪一組」 ----
   /** 載入報告（開新局、換包、讀檔之後換成引擎現在的那一份；元件讀這個，不直接拿 game） */
@@ -410,7 +410,7 @@ export const useEngine = defineStore('engine', () => {
     }
   }
   /** 這一局載的是示意世界包（測試自帶內容時不是）：開新局之後附上示意的名冊 */
-  let demoOn = true
+  let demoOn = false
 
   /** 畫面拿的狀態快照：和 structuredClone 語意相同、便宜的複製（核心的 structuredCopy；0cc） */
   const snapshot = (): GameState => structuredCopy(game.state)
@@ -751,9 +751,10 @@ export const useEngine = defineStore('engine', () => {
   function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts; packs?: readonly unknown[]; /** 這一局載哪個世界；沒給就沿用現在的 */ world?: WorldKind }): CreationBlock[] {
     const { draft, testContent, testFeatures, testProvider, people, start, demo, packs, world: wantWorld, ...rest } = opts
     // 只給測試用：把測試自帶的最小內容接在核心的內容後面，換一個新的引擎（畫面與正式的流程不傳這個參數）
-    if (testContent) {
+    // 傳了假服務商（testProvider）也算：正式世界沒有假服務商（0cy），要假服務商就是「核心包加測試自帶內容（可以是空的）」
+    if (testContent || testProvider) {
       clearQueued()
-      game = build(testContent, false, testFeatures, testProvider)
+      game = build(testContent ?? [], false, testFeatures, testProvider, [], false)
       imageJobs.value = []
       imageRestored.value = 0
       resetImageCache()
@@ -764,7 +765,7 @@ export const useEngine = defineStore('engine', () => {
       game.onLive(onLive)
     }
     // 換世界（正式世界與示意世界各是一個引擎）：新的引擎建好才開局；開局被擋下或出錯就把原本那一個換回來，原本那一局完全不動
-    const back = !testContent && wantWorld !== undefined && wantWorld !== worldKind.value ? swapWorld(wantWorld) : null
+    const back = !testContent && !testProvider && wantWorld !== undefined && wantWorld !== worldKind.value ? swapWorld(wantWorld) : null
     /** 成功之後才動的介面狀態：示意模式、開局次數、任務的字、世界包的記錄、載入報告、kernel 上的設定 */
     const landed = (): void => {
       hold = null
