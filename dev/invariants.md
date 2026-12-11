@@ -4585,3 +4585,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3110 | 生成雇主的打工，每班結果寫出雇主的稱呼與名字；打工後跳事件時，打工結果先寫在事件視窗最上面。 | 0ht | ui/tests/home/M5-ui-home.test.ts |
 | 3111 | 成人場景結束的報告帶一筆時間變更：分鐘數＝max(最少分鐘, 回合數×每回合分鐘)（scene_rule.time，預設 5 與 15）；委託進行中的場景不花時間；結束時還有餘韻的人，餘韻計時從結束那一刻起算。 | 0hr | engine/tests/features/0hr-scene.test.ts |
 | 3112 | 「這一場的沉溺」那一行只在實際變動不是 0 時出現，類別用短名；沉溺被下限擋住時寫出下限與來源。 | 0hr | engine/tests/features/0hr-scene.test.ts |
+| 3113 | 正式包每一件成人道具都有 scene，成人場景的「道具」行動列得出來、用得出來。 | 0eo | engine/tests/features/0eo-toy-scene.test.ts |
+| 3114 | 正式包規格有風格標籤的飾品都有 style（頸、腿飾品帶 acc:neck／acc:leg）；背心的快取格 quick、外套的藏匿量 conceal／conceal_add 與免疫標籤穿上就算數。 | 0ep | engine/tests/features/0ep-gear-data.test.ts |
+| 3115 | 內海戰鬥「換構裝」換得過去的只有一個時不出選項、按下去直接換；兩個以上才問換哪一個。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3116 | 潛入的去處：人已經在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3117 | 潛入中「回到街上」「前往」「進去」灰掉並寫引擎的原因（先登出）；窄螢幕（720 以下）主畫面仍看得到回退與重擲。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |

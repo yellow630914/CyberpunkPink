@@ -296,15 +296,18 @@ function onEnter(ctx: GridCtx): GridEffect | void {
  * - 出口：列「前往<隔壁那塊街區>」（id 是 world.go；畫面照它呼叫 arrive(出口的 to, 出口的 arrive)）。
  *   平常走上出口那一格就換街區（這一步走到出口為止），人站在出口上是剛從隔壁過來、或是被帶到出口那一格（move 效果），這時可以再走回去。
  */
+/** 別的活動（潛入中……）擋著這個提交時的原因；沒擋是 null。畫面的項目就灰掉並寫它（0i9），不是按了才沒反應。 */
+const activityBlock = (ctx: GridCtx, use: string): string | null => (ctx.k as unknown as Kernel).activity.blockOf(ctx.state, `commit:${use}`)
+
 function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
   // 店裡：門口 E 列「回到街上」，其他格沒有 world 的事
-  if (inRoomMap(ctx)) return marker.mark === 'E' ? [{ id: LEAVE_USE, name: '回到街上', block: null }] : []
+  if (inRoomMap(ctx)) return marker.mark === 'E' ? [{ id: LEAVE_USE, name: '回到街上', block: activityBlock(ctx, LEAVE_USE) }] : []
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return []
   const exit = exitsOf(block)[marker.id]
   if (exit) {
     const closed = exitClosed(ctx.k, ctx.state, exit.to)
-    const go: GridUse = { id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: closed ? closed.reason : null }
+    const go: GridUse = { id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: closed ? closed.reason : activityBlock(ctx, GO_USE) }
     if (!closed) return [go]
     // fee 是 null（戒嚴）：不收錢、不能付錢過，只列硬闖
     const pay: GridUse[] = closed.fee === null ? [] : [{ id: PAY_USE, name: `付錢過（${formatAmount(closed.fee)}）`, block: null }]
@@ -316,7 +319,7 @@ function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
   // 有小地圖的 F 是門：列一項「進去：<店名>」（打烊灰掉、帶營業時間）。人已經在店裡時，核心轉過來問的這一格（顧店的人用）不再列「進去」
   if (facilityRoomDef(ctx.k, block.id, marker.id) !== null) {
     if (inFacilityRoom(ctx.k, ctx.state)) return []
-    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? null : closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
+    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? activityBlock(ctx, ENTER_USE) : closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
   }
   // 一格的設施：開著不列任何事（各功能自己列），沒開列一項灰掉的
   return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]

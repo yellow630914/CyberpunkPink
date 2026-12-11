@@ -32,6 +32,9 @@ from lib import md, pack, part_attrs, pending, refs, schema  # noqa: E402
 from lib.style_ids import style_id  # noqa: E402
 from world_common import strip_dev_refs  # noqa: E402
 import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
+import armor_extra  # noqa: E402  0ep：護甲設計圖的 quick、conceal、long、免疫
+import accessories  # noqa: E402  0ep：飾品的 style 值與 effects
+import toys  # noqa: E402  0eo：成人道具的 scene 對照表
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/gear/ITEMS.md'
@@ -752,6 +755,10 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
                 v = float(w.group(1))
                 e['weight'] = int(v) if v == int(v) else v
             e['_raw']['另外'] = note
+            ax, ax_gaps = armor_extra.fields_of(sid, note)   # 0ep：快取格、藏匿量、長外套、免疫
+            e.update(ax)
+            for cls, text, why in ax_gaps:
+                c.u('blueprint', eid, cls, row.line, text, why)
         else:
             slot = MAP['slot'].get(head(row.get('部位')))
             if not slot and not row.get('部位'):
@@ -785,6 +792,8 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             if row.get(k) and k not in e['_raw'] and k in ('基礎', '成品'):
                 e['_raw'][k] = txt(row.get(k))
         c.add('blueprint', e, row)
+        if kind == 'armor' and eid in c.src['blueprint'] and any(k in e for k in ('quick', 'conceal', 'conceal_add', 'long', 'effects')):   # 0ep：出處（文件與節）
+            c.src['blueprint'][eid]['armor_mechanics'] = f'{armor_extra.DOC} {armor_extra.SEC} 「另外」欄'
 
 
 # ---- 物品 ----
@@ -838,6 +847,11 @@ def item_tags(c: Ctx, row: Row, cat: str | None, sid: str, effect: str) -> list[
         put(TAG_BONDAGE)
     if cat == 'toy' and re.match(r'^八、貞操', h4):
         put(TAG_CHASTITY)
+    # 0ep：7.2 節「頸（22）」「腿（13）」兩小節的飾品戴在頸格、腿格（EQUIPMENT 第 3 節；引擎看標籤 acc:neck、acc:leg 決定放哪一格，風格也只算這兩格）
+    if cat == 'accessory' and re.match(r'^頸', h4):
+        put('acc:neck')
+    if cat == 'accessory' and re.match(r'^腿', h4):
+        put('acc:leg')
     if cat == 'toy' and row.get('標籤'):
         for w in re.split(r'[、，]', txt(row.get('標籤'))):
             w = re.sub(r'〔[^〕]*〕', '', w).strip()   # 〔對象非自願〕〔契約支配〕〔NTR〕是記號，不是標籤（7.3 規則 9）
@@ -988,10 +1002,31 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['trade_category'] = cf['trade_category']
             for cls, text, why in cf['gaps']:
                 c.u('item', ids[i], cls, row.line, text, why)
+        ts = toys.scene_of(ids[i]) if cat == 'toy' else None
+        if ts:   # 0eo：成人道具的 scene（toys.py 的對照表）；寫不下的部分報 unresolved
+            e['scene'] = ts['scene']
+            for cls, text, why in ts['gaps']:
+                c.u('item', ids[i], cls, row.line, text, why)
         sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None
         if sp:
             e['style_pick'] = sp
         wear = clothing_wear(c, row, ids[i]) if cat == 'clothing' else {}
+        ac = accessories.fields_of(ids[i]) if cat == 'accessory' else None
+        if ac:   # 0ep：飾品的 style（標籤照「風格」欄第一個，值照效果欄）、effects、conceal；寫不出的報 unresolved
+            names = [head(w) for w in re.split(r'[、，]', txt(row.get('風格') or '')) if head(w) and head(w) not in ('—', '-')]
+            if names:
+                if names[0] in STYLE:
+                    wear['style'] = {'tag': STYLE[names[0]][0], 'value': ac['style_value']}
+                else:
+                    c.u('item', ids[i], 'dict-miss', row.line, names[0], f'風格「{names[0]}」不在 LEWD_SYSTEM 第 2 節的風格表，style 不寫')
+                if len(names) > 1:
+                    c.u('item', ids[i], 'engine-gap', row.line, '、'.join(names), '飾品掛了好幾個風格標籤；引擎的 style 只收一個，取第一個（同 7.1 節服裝）')
+            if ac.get('effects'):
+                e['effects'] = ac['effects']
+            if 'conceal' in ac:
+                e['conceal'] = ac['conceal']
+            for cls, text, why in ac['gaps']:
+                c.u('item', ids[i], cls, row.line, text, why)
         if cat in ('toy', 'accessory', 'clothing'):
             tg = item_tags(c, row, cat, ids[i], effect)
             if wear.get('acc_tag') and wear['acc_tag'] not in tg:
@@ -1009,6 +1044,10 @@ def do_item(c: Ctx, row: Row) -> None:
         c.add('item', e, row)
         if df and df['drug'] and ids[i] in c.src['item']:
             c.src['item'][ids[i]]['drug_mechanics'] = DRUG_SOURCES[df['basis']]
+        if ac and ids[i] in c.src['item']:   # 0ep：飾品 style、effects 的出處（文件與節）
+            c.src['item'][ids[i]]['accessory_mechanics'] = f'{accessories.DOC} {ac["basis"]}'
+        if ts and ids[i] in c.src['item']:   # 0eo：成人道具 scene 的出處（文件與節）
+            c.src['item'][ids[i]]['scene_mechanics'] = f'{toys.DOC} {ts["basis"]}'
         if cf and ids[i] in c.src['item']:   # 0el：對照表的出處（文件與節）
             c.src['item'][ids[i]]['use_mechanics'] = f'{consumables.DOC} {cf["basis"]}'
 

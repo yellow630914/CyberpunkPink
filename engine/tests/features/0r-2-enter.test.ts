@@ -507,3 +507,25 @@ describe('不變式 2770：載入檢查', () => {
     expect(bad((c) => { type(c, 'fac_bar').map = 'm_t_tower' })).toThrow(/facility_type\/fac_bar.*不是設施的小地圖/)
   })
 })
+
+describe('0i9：有別的活動（潛入）擋著時，進店、出店、前往的項目灰掉並寫原因', () => {
+  const blocker: Feature = {
+    id: 'toy_blocker',
+    install(k) {
+      k.activity.define({
+        kind: 'toy_block', owner: 'toy_blocker', order: 50,
+        active: (s) => (s.ext.toy_block ? { id: 'tb', label: '潛入中' } : null),
+        allow: ['commit:dummy.'],
+        reason: () => '你的意識在網內，身體躺在潛艙店。先登出。',
+        start: () => [],
+      })
+    },
+  }
+  it('店裡的「回到街上」：擋著時 block 是原因，沒擋時還是 null', () => {
+    const g = world({ features: [worldFeature, blocker] })
+    enterShop(g)
+    expect(uses(g)).toEqual([{ id: 'world.leave', name: '回到街上', block: null }])
+    g.k.changes.applyAll(g.state, [{ op: 'ext', key: 'toy_block', value: true } as never])
+    expect(uses(g)).toEqual([{ id: 'world.leave', name: '回到街上', block: '你的意識在網內，身體躺在潛艙店。先登出。' }])
+  })
+})

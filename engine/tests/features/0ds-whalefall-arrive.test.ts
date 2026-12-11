@@ -145,7 +145,9 @@ describe('0ds 2、3：站在網內、潛入的甲板決定進不進得去', () =
   })
 
   it('潛入的去處照樣驗：租來的甲板去不了、自己的甲板去得了（走 move 的 net: true）', () => {
-    standAt(g.k.content.get<Ent>('block', g.state.location.block!)!.district as string, g.state.location.block!)
+    // 上一條測試把人留在鯨落：回到現實的街區再試（0i9：人已經在鯨落時前往鯨落會說「你已經在這裡」）
+    const realDistrict = C.district!.find((d) => d.net !== true)!
+    standAt(realDistrict.id as string, (realDistrict.blocks as string[])[0]!)
     const loc = clone(g.state.location)
     setup([diveChange({ since: 0, body: { location: loc }, access: { type: 'pod_shop', safe: 1, name: '潛艙店' }, deck: 'rental' })])
     expect(goBlock(g.k, g.state, SITE)).toMatch(/租來的甲板不行/)

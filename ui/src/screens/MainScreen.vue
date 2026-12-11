@@ -678,7 +678,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .main { display: block; padding: var(--space-3); overflow: auto; }
   .col { display: none; overflow: visible; }
   .main[data-mtab="map"] .left, .main[data-mtab="log"] .center, .main[data-mtab="here"] .right, .main[data-mtab="tools"] .mtools { display: flex; }
-  .center .tools { display: none; }
+  /* 手機：工具都在「工具」分頁，但回退與重擲（在工具列尾巴）要留在日誌頁看得到、按得到（0i9） */
+  .center .tools { padding: var(--space-3) var(--space-4); position: sticky; top: calc(var(--space-3) * -1); z-index: 2; }
+  .center .tools :deep(> .tool), .center .tools :deep(.more-wrap) { display: none; }
+  .center .tools :deep(.tail) { margin-left: 0; flex-wrap: wrap; gap: var(--space-3); }
   .logp { overflow: visible; }
   .act > .input { flex-basis: 100%; }
   .ctx { flex: 1 1 100%; }

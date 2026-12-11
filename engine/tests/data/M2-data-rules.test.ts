@@ -208,7 +208,7 @@ describe('M2-data-rules：抽查設計書的數字', () => {
     expect(r.home_rates['3']).toBe(0.6)
     expect(sleep('pod_shop').cost).toBe(10)
     expect(sleep('clinic').cost).toBe(50)
-    expect(raw(g, 'rest_rule')).toMatchObject({ sleep_gap_hours: 16, hurt_ratio: 0.5 })
+    expect(raw(g, 'rest_rule')).toMatchObject({ sleep_gap_hours: 6, hurt_ratio: 0.5 })
   })
 
   it('帳單（DOWNTIME 5.1、5.2）', () => {

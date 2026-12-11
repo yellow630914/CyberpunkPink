@@ -229,12 +229,15 @@ describe('白箱 netcombat：回填與換構裝的錯誤（CYBERSPACE 6.3 節的
     ;(pc.ext.net as Rec).broken = pc.weapons.map((w) => w.id).filter((_, i) => i !== pc.wield)
     expect(def.blocks!(run, pc)).toEqual(['其他的武器構裝都破損了。'])
     throwsBlocked(() => def.run!(run, pc, null, {} as never), /其他的武器構裝都破損了/)
-    // picks 的選項標出拿著的與破損的
+    // 換得過去的只剩一個（第 0 個破損、拿著第 1 個）：不出選項，按下去直接換（0i9，不變式 3115）
     ;(pc.ext.net as Rec).broken = [pc.weapons[0]!.id]
     pc.wield = 1
+    expect(def.picks!(run, pc)).toEqual([])
+    // 換得過去的有兩個以上：picks 的選項標出拿著的與破損的
+    ;(pc.ext.net as Rec).broken = pc.weapons.length >= 4 ? [pc.weapons[3]!.id] : []
     const opts = def.picks!(run, pc)[0]!.options!
     expect(opts[1]!.blocks).toEqual(['這一個已經拿在手上。'])
-    expect(opts[0]!.blocks).toEqual(['這一個破損了，戰鬥結束前用不了。'])
+    if (pc.weapons.length >= 4) expect(opts[3]!.blocks).toEqual(['這一個破損了，戰鬥結束前用不了。'])
     // 只有一個武器構裝：沒有選項、灰掉
     pc.weapons = [pc.weapons[0]!]
     pc.wield = 0

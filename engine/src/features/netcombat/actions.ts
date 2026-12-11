@@ -154,7 +154,8 @@ const swap: BattleActionDef = {
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
   cost: (view) => ({ ap: netcombatRules(view.k).ap.swap }),
   blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? ['其他的武器構裝都破損了。'] : []),
-  picks: (_v, u): BattlePick[] => (u.weapons.length < 2 ? [] : [{
+  // 換得過去的只有一個時沒有東西可選：不出選項，介面直接送出（0i9；按下去要馬上換，不是先停在選單上）
+  picks: (_v, u): BattlePick[] => (u.weapons.filter((w, i) => i !== u.wield && !brokenOf(u).includes(w.id)).length < 2 ? [] : [{
     key: 'weapon', label: '換上哪一個', kind: 'choice', required: false,
     options: u.weapons.map((w, i) => ({ value: i, label: w.name, blocks: i === u.wield ? ['這一個已經拿在手上。'] : brokenOf(u).includes(w.id) ? ['這一個破損了，戰鬥結束前用不了。'] : [] })),
   }]),
