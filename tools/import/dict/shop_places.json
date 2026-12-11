@@ -19,6 +19,7 @@
     {"type": "apparel_shop", "to": "apparel_shop_cash", "districts": ["oldport", "kabuki42"], "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：舊港、四十二番街、天井市場的用 apparel_shop_cash"},
     {"type": "furniture_store", "to": "furniture_store_cash", "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：天井市場的用 furniture_store_cash"},
     {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_forge"], "basis": "TRADE 2 資料的寫法：熔爐的那間用 gun_shop_cash"},
+    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_hive_east"], "basis": "使用者裁決（2026-12-11，0gd）：蜂巢東側的軍品店（星旗零件）收現金，開局全是現金晶片的人在蜂巢就買得到第一把槍"},
     {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_night_market"], "basis": "暫定（0f9）：夜市碼頭是每晚的黑市（TRADE 2「黑市」例），裡面的二手武器攤收現金，不然開局全是現金晶片的人一把槍都買不了；TRADE 2 的槍店只明寫熔爐收，使用者裁決"}
   ],
   "type_overrides": {

@@ -33,7 +33,7 @@
   "酒吧「彈殼」": "club_bar",
   "靶場": "training_site",
   "露露餐館": "diner",
-  "星旗零件的黑市": "black_market",
+  "星旗零件的黑市": "gun_shop",
   "退伍兵的診所": "clinic",
   "屋頂酒攤": "club_bar",
   "琉璃宮的正門": "landmark",
@@ -350,5 +350,8 @@
   "修甲板的攤": "override",
   "茶館": "override",
   "聖堂的大門": "override"
+ },
+ "notes": {
+  "星旗零件的黑市": "0gd：SITES 16.1 槍店列「出現在哪些區」寫「蜂巢東側的星旗零件黑市」，TRADE 2 槍店列寫「蜂巢東側的軍品店」；16.1 黑市列的地點沒有蜂巢東側。所以這一格是槍店（gun_shop），不是黑市；名字照 LAYOUTS 2.4 節 F7。原本（0f9 以前）依名字裡的「黑市」寫成 black_market。"
  }
 }

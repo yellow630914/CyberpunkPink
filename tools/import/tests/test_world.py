@@ -220,6 +220,16 @@ class Trade(unittest.TestCase):
         self.assertEqual(t['s_kabuki42_upper_f6'], 'apparel_shop_cash')
         self.assertEqual(t['s_sakuramachi_theater_f3'], 'apparel_shop')
 
+    def test_gun_shops_per_spec(self):
+        """0gd：槍店的位置照 SITES 16.1／TRADE 2：蜂巢東側的星旗零件店是槍店（原本依名字寫成黑市），收現金（使用者 2026-12-11 裁決）；
+        夜市碼頭的二手武器攤收現金（0f9）。四十二番街、熔爐的槍店版面上沒有設施格，資料沒有（見 dev/work/0gd-gun-shops.md）。"""
+        t = {s['id']: s['type'] for s in self.shops}
+        self.assertEqual(t['s_hive_east_f7'], 'gun_shop_cash')   # 使用者 2026-12-11 裁決：蜂巢這間收現金
+        self.assertEqual(t['s_oldport_night_market_f6'], 'gun_shop_cash')
+        guns = sorted(s['id'] for s in self.shops if s['type'] in ('gun_shop', 'gun_shop_cash'))
+        self.assertEqual(guns, ['s_hive_east_f7', 's_oldport_night_market_f6'])
+        self.assertEqual(self.blocks['b_hive_east']['facilities']['F7']['type'], 'gun_shop')
+
     def test_night_market_backer(self):
         s = next(x for x in self.shops if x['id'] == 's_oldport_night_market_f1')
         self.assertEqual(s['backer'], 'rouge')
