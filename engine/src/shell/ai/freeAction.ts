@@ -12,6 +12,7 @@
 import type { Change, ClampNote, GameState, ReportForm } from '../../core/types'
 import type { NewPersonAnswer, RelateCastQuery } from '../../core/state/hooks'
 import { clone, readGuard } from '../../core/util/clone'
+import { defaultMeterKey } from '../../core/state/meters'
 import type { Kernel } from '../../core/kernel'
 import type { ActionInput } from '../../core/action/kinds'
 import type { ActionPending, Judgment } from '../../core/action/action'
@@ -986,6 +987,11 @@ export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: Eff
   return { kept, stuck, unreached }
 }
 
+/** 量表的預設鍵；取不到（現在不在地圖、區上，或狀態不全）是 ''。 */
+function defaultKeyOrEmpty(def: Parameters<typeof defaultMeterKey>[0], state: GameState): string {
+  try { return defaultMeterKey(def, state) ?? '' } catch { return '' }
+}
+
 /**
  * 算回報交的量表效果裡，這個鍵現在「不收 AI 與玩家要的」（量表的 accepts：警戒只在委託副本裡有、忠誠只有名冊上的人有……）而且不是玩家明說要的（沒有 asked）的，靜靜拿掉（0gm）。
  * 0fp／0g8 重驗：「看看四周」的結果最後多一行「「警戒」這一筆沒有算：警戒只在委託副本裡有。」——是 AI 自己多交的一筆，玩家沒有做任何和警戒有關的事，這行字只會讓人困惑。
@@ -996,9 +1002,11 @@ export function withoutRefusedMeters(k: Pick<Kernel, 'meters'>, state: GameState
     if (!isRecord(e) || typeof e.kind !== 'string' || e.asked !== undefined) return true
     const def = k.meters.get(e.kind)
     if (!def?.accepts) return true
+    if (typeof e.key === 'string' && e.key.trim() === '') return true // 空白的 key 是格式錯誤，不是「這個鍵不收」：留著讓驗證退回重試
     if (typeof e.key !== 'string' && def.keyed !== 'map' && def.keyed !== 'district' && def.keyed !== 'none') return true
     try {
-      return !def.accepts(state, typeof e.key === 'string' ? e.key : '')
+      // 沒寫 key 的，照量表的預設鍵問（map 是現在這張地圖、district 是現在這一區）；寫 '' 會讓「只收這一趟的網」之類依 key 判斷的量表一律拒收（追蹤度）
+      return !def.accepts(state, typeof e.key === 'string' ? e.key : defaultKeyOrEmpty(def, state))
     } catch {
       return true
     }

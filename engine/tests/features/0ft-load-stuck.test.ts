@@ -81,9 +81,10 @@ async function doDeposit(g: Game): Promise<unknown> {
     if (readRun(g.state)!.step === 'face') g.commit(chooseFace(g.k, g.state, 'meat'))
     g.commit(chooseBranch(g.k, g.state, 'assault'))
     // 0ew-2：守衛從遠處就看得到人，走到保全崗的路上先跳遭遇卡（fightOut 會選開戰）；打贏之後再走到 ★
+    // 保全崗：資料可以寫 face.post；沒寫就是版面上第一個 G，引擎把實際站的崗位記在 ext.guards.main.members[0].post（0ew-3）
     const run = readRun(g.state)!
-    const post = (run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string }).post
-    const ext0 = g.state.maps.instances[g.state.maps.at!.map]?.ext as { guards?: Record<string, unknown> } | undefined
+    const ext0 = g.state.maps.instances[g.state.maps.at!.map]?.ext as { guards?: { main?: { members?: Array<{ post: string }> } } } | undefined
+    const post = (run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string }).post ?? ext0?.guards?.main?.members?.[0]?.post
     const guarded = Object.keys(ext0?.guards ?? {}).length > 0 // 最後一段是動手的檢定時主遭遇不放守衛（0ew-3）
     let won = (await fightOut(g))?.outcome
     for (let i = 0; i < 4 && won !== 'win' && post && guarded; i++) {
@@ -94,6 +95,16 @@ async function doDeposit(g: Game): Promise<unknown> {
     clearEvents(g)
     await reachStar(g)
     clearEvents(g)
+    // 0ew-3：打倒守衛之外的目標（這一段是「走到 T2」）要自己走到；打倒守衛的段 reachStar 已經走完
+    const goal = (run.def.stages[run.stage - 1]!.faces.meat as unknown as { goal?: { kind: string; at?: string } }).goal
+    if (goal?.kind === 'reach' && goal.at && readRun(g.state)?.step === 'play') {
+      // T2 在主管室裡面，門鎖著：和最後一段一樣先到 K1 拿鑰匙開門（玩家的路）
+      walkTo(g, 'K1'); clearEvents(g)
+      await fightOut(g)
+      g.commit(exploreFeature.useHere(g.k as unknown as GridKernel, g.state, 'key'))
+      walkTo(g, goal.at)
+      clearEvents(g)
+    }
   }
   walkTo(g, 'K1'); clearEvents(g)
   await fightOut(g)

@@ -155,6 +155,18 @@ describe('0gm withoutRefusedMeters：AI 自己多交的、這個鍵不收的量�
   })
 })
 
+describe('0hl withoutRefusedMeters：沒寫 key 的效果照量表的預設鍵問 accepts（追蹤度不能因為 key 空著被當成別座網拿掉）', () => {
+  const k = { meters: { get: (kind: string) => (kind === 'trace' ? { keyed: 'map', accepts: (_s: unknown, key: string) => (key === 'm2' ? null : '追蹤度只能動這一趟的那座網。') } : undefined) } } as never
+  const state = { maps: { at: { map: 'm2' } } } as never
+  it('沒寫 key：預設是現在這張地圖，這一趟的網收，留著', () => {
+    expect(withoutRefusedMeters(k, state, [{ kind: 'trace', amount: -5 }])).toHaveLength(1)
+  })
+  it('寫了別座網的 key 照舊拿掉；空白的 key 是格式錯誤，留給驗證退回重試', () => {
+    expect(withoutRefusedMeters(k, state, [{ kind: 'trace', key: 'm9', amount: -5 }])).toEqual([])
+    expect(withoutRefusedMeters(k, state, [{ kind: 'trace', key: '', amount: -5 }])).toHaveLength(1)
+  })
+})
+
 describe('0gm 人情的日誌行寫勢力的名字，不露代號', () => {
   it('owed_to_pc 的 who 是勢力：變更的 describe 寫勢力的名字；who 是狀態裡的角色時不多帶 name', () => {
     const { game } = makeGame({ features: [favorsFeature], content: [{ id: 'gm_f', content: { faction: [{ id: 'doujin', name: '同人眾', short: '同人眾', class: 'street' }] } as never }] })

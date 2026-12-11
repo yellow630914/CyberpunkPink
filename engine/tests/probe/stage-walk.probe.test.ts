@@ -19,7 +19,7 @@ import { chooseOption, eventView } from '../../src/features/director'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
 import { fightOut } from '../../src/testkit/scenarios'
 import { sceneAct, sceneRawOf } from '../../src/features/scene'
-import { equip } from '../../src/features/gear/equip'
+import { equip, unequip } from '../../src/features/gear/equip'
 import { gearOf } from '../../src/features/gear/model'
 import { DEFAULT_LEGEND, CELL_TRAITS } from '../../src/core/grid/model'
 
@@ -121,6 +121,27 @@ function reach(sh: Sheet, start: [number, number], withKey: boolean, linkCells: 
 
 const grid = (sh: Sheet): string => sh.layout.map((r, y) => `${String(y)} ${r}`).join('\n')
 
+/**
+ * 把背包裡的武器與護甲都穿到主角身上。0go／0hj 起，夥伴手上的槍在共用的背包裡，主角不能直接拿：
+ * 要先請夥伴卸下（unequip 夥伴）再裝備。探針原本要驗的是「主角穿好建議裝備」，所以照新規則先卸再穿，不是跳過。
+ */
+function equipAllForPc(g: Game, inv: Array<{ id: string; uid?: string }>, onFail?: (id: string, e: Error) => void): void {
+  for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) {
+    const what = s.uid ?? s.id
+    try {
+      for (const other of Object.keys(g.state.actors)) {
+        if (other === 'pc') continue
+        const og = gearOf(g.state, other)
+        if ([...Object.values(og.carry), ...Object.values(og.worn)].includes(what)) g.commit(unequip(g.k, g.state, other, what))
+      }
+      g.commit(equip(g.k, g.state, 'pc', what))
+    } catch (e) {
+      if (!onFail) throw e
+      onFail(s.id, e as Error)
+    }
+  }
+}
+
 // ---------------- B-八1：重現 ----------------
 
 describe('PROBE-stage-walk', () => {
@@ -130,7 +151,7 @@ describe('PROBE-stage-walk', () => {
     g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
     clear(g)
     const inv = g.state.inventory.map((s) => ({ id: s.id, uid: (s.data as { uid?: string } | undefined)?.uid }))
-    for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) g.commit(equip(g.k, g.state, 'pc', s.uid ?? s.id))
+    equipAllForPc(g, inv)
     const fixerId = String((FORMAL.content.origin!.find((o) => o.id === 'hive') as { fixer?: string }).fixer ?? '')
     const fixerRow = FORMAL.content.fixer!.find((x) => x.id === fixerId) as { npc: string }
     const view = board(g.k, g.state, fixerId)
@@ -250,9 +271,7 @@ describe('PROBE-stage-walk', () => {
       clear(g)
       const inv = g.state.inventory.map((s) => ({ id: s.id, uid: (s.data as { uid?: string } | undefined)?.uid }))
       w(`- 建議裝備 ${short(draft.gear)}；背包的武器與護甲 ${short(inv.filter((x) => /^wpn_|^arm_/.test(x.id)).map((x) => `${x.id}#${x.uid}`))}`)
-      for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) {
-        try { g.commit(equip(g.k, g.state, 'pc', s.uid ?? s.id)) } catch (e) { w(`- equip ${s.id} 失敗：${(e as Error).message}`) }
-      }
+      equipAllForPc(g, inv, (id, e) => w(`- equip ${id} 失敗：${e.message}`))
       w(`- 穿好之後 gear：${short(gearOf(g.state, 'pc'), 600)}`)
       if (variant === 'smoke') {
         const { sleepDraft } = await import('../../src/features/rest')
@@ -355,7 +374,7 @@ describe('PROBE-stage-walk', () => {
       g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
       clear(g)
       const inv = g.state.inventory.map((s) => ({ id: s.id, uid: (s.data as { uid?: string } | undefined)?.uid }))
-      for (const s of inv.filter((x) => /^wpn_|^arm_/.test(x.id))) g.commit(equip(g.k, g.state, 'pc', s.uid ?? s.id))
+      equipAllForPc(g, inv)
       const fixerId = String((FORMAL.content.origin!.find((o) => o.id === origin) as { fixer?: string }).fixer ?? '')
       const fixerRow = FORMAL.content.fixer!.find((x) => x.id === fixerId) as { npc: string }
       type Row = { id: string; fixer: string; block?: string | null; offer: { commission: { stages?: { faces?: Record<string, unknown> }[] } } }
