@@ -1,0 +1,285 @@
+# make-strong-save 2026-12-11T16:56:44.579Z（種子 20261211）
+
+== A：強角色・正常沉溺 ==
+［繞過］test.strong_money：帳戶 +60000、現金 +20000。
+［繞過］test.strong_attrs：屬性調成 body 18、reflex 20、tech 16、intellect 20、resolve 20、charm 20。
+［繞過］test.strong_skills：基本功 perform、seduce、interface、firearms、stealth、sync、composure、brawl、heavy、athletics、investigate、streetwise、negotiate、intimidate、mechanics、cyberware、medicine 都調到 6（上限）。
+［繞過］test.strong_cyber：腦部的甲板換成「不留痕」（cyb_no_trace，V 級）、橋換成「織女 標準-400」（IV 級），都是原廠零件、不經手術。
+［繞過］test.strong_items：構裝 cs_service_down×1、cs_judgment_4×2、cs_confession_4×2、cs_night_patrol_4×1、cs_last_train×1、cs_holy_shield_4×1、cs_barrage_4×1、cs_hymn_4×1、cs_light_blade_4×1、cs_support_window_4×1；物品 it_medgel_4×6、it_medgel_3×6、it_coolant_4×6、it_coolant_3×6、it_wake_up×4、it_script_backfill_4×2、it_script_eraser_4×2、it_script_cooldown_patch_4×2。
+［繞過］test.strong_tracks：生命補滿、感載歸零、沉溺設成 55。
+〔調強之後〕緋：屬性 {"body":18,"reflex":20,"tech":16,"intellect":20,"resolve":20,"charm":20}；基本功 {"streetwise":6,"perform":6,"seduce":6,"interface":6,"firearms":6,"stealth":6,"sync":6,"composure":6,"brawl":6,"heavy":6,"athletics":6,"investigate":6,"negotiate":6,"intimidate":6,"mechanics":6,"cyberware":6,"medicine":6}；hp 56/56、感載 0、沉溺 55
+  甲板 5 級、槽 6、防火牆 16、RAM 11；裝著 ["cs_service_down","cs_judgment_4","cs_confession_4","cs_night_patrol_4","cs_last_train","cs_holy_shield_4"]
+  錢：帳戶 63125、現金 23125；隊伍 ["pc"]；在 b_hive_tower4／F1；第 1 天 8:8
+潛艙店：b_hive_west F2
+水道圖：{"reach":"wall","until":4872,"minutesLeft":4320}；開始過礁：{"here":true,"block":null}
+〔A 存檔時〕緋：屬性 {"body":18,"reflex":20,"tech":16,"intellect":20,"resolve":20,"charm":20}；基本功 {"streetwise":6,"perform":6,"seduce":6,"interface":6,"firearms":6,"stealth":6,"sync":6,"composure":6,"brawl":6,"heavy":6,"athletics":6,"investigate":6,"negotiate":6,"intimidate":6,"mechanics":6,"cyberware":6,"medicine":6}；hp 56/56、感載 0、沉溺 55
+  甲板 5 級、槽 6、防火牆 16、RAM 11；裝著 ["cs_service_down","cs_judgment_4","cs_confession_4","cs_night_patrol_4","cs_last_train","cs_holy_shield_4"]
+  錢：帳戶 63125、現金 22495；隊伍 ["pc"]；在 b_reef_whalefall／F2；第 1 天 9:12
+
+-- 驗證 A：一路走到四軸群落 --
+過礁第 1／3 段（DC 16、5 級）：擲 介面（找路）（成功率 85%）
+過礁第 2／3 段（DC 16、5 級）：擲 介面（找路）（成功率 85%）
+過礁第 3／3 段（DC 16、5 級）：擲 介面（找路）（成功率 85%）
+  眼前的事：事件 cm_net_patrol/o2「躲進一間空房間」
+過礁之後：沉船帶 進了；passage null
+沉船帶第 1／4 層（追蹤度 {"now":40,"start":40}）
+  這一層：走不到 1,5：眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。
+  眼前的事：事件 nt_wreck_ghost/o1「聽懂它」
+沉船帶第 1／4 層（追蹤度 {"now":40,"start":40}）
+  這一層：走不到 1,2：眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。
+  battle.end：win／甲板・遭遇 2：和走失的提燈打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 22）
+  battle.end：win／甲板・遭遇 1：和沒有主人的侍女打了 3 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  眼前的事：事件 cm_net_trace60/o2「塞錢給他」
+沉船帶第 1／4 層（追蹤度 {"now":54,"start":40}）
+  battle.end：win／甲板・遭遇 3：和打撈手打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 22）
+沉船帶第 2／4 層（追蹤度 {"now":72,"start":40}）
+  battle.end：win／船艙・遭遇 1：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  battle.end：win／船艙・遭遇 2：和走失的提燈打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」逃走了（沒有打倒，路上清乾淨了）。（主角 hp 56、感載 22）
+  眼前的事：事件 cm_net_trace90/o1「把痕跡擦乾淨」
+沉船帶第 3／4 層（追蹤度 {"now":79,"start":40}）
+  這一層：閘門被守著：守著它的遭遇還沒處理（走到它旁邊，開戰或潛行繞過；有主控可以破解，也可以用憑證或後門鑰匙）。
+沉船帶第 3／4 層（追蹤度 {"now":40,"start":40}）
+  battle.end：win／底艙・遭遇 3：和舊紗打了 4 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 50）
+  battle.end：win／底艙・巡邏的蕾絲：和不登出的人打了 10 回合，勝利。敵人全部倒下或退出：勝利。不登出的人的沉溺過了線，成了溺感者。巡邏的蕾絲處理掉了。（主角 hp 56、感載 50）
+沉船帶第 4／4 層（追蹤度 {"now":91,"start":40}）
+  眼前的事：事件 wa_col_stay/o1「往出口走」｜事件 wa_col_stay_leave/o1「走出去」
+過牆之後：渡口 {"id":"c1","site":"ns_wall_ferry","map":"m9","since":692,"wall":true,"ais":["ai_unit","ai_lounge","ai_sentinel"],"origin":{"by":"wreck","ref":"wall"}}
+  眼前的事：事件 nt_deep_trader/o1「坐下來談」
+海域 sea_8（深度 1、海況 high_tide）
+  battle.end：win／海域的外圍・巡邏的蕾絲：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 45）
+  battle.end：win／海域的外圍・遭遇 1：和吐欠條的提款機打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 45）
+  battle.end：win／海域的外圍・遭遇 2：和倒影打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 45）
+  battle.end：win／鏡潮・鏡面的倒影：和倒影打了 3 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 45）
+  battle.end：win／海域的中心・巡邏的蕾絲：和白蕾絲・鑰匙打了 2 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 12）
+  battle.end：win／鏡潮・鏡面的倒影：和倒影打了 5 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 12）
+  battle.end：win／海域的中心・遭遇 2：和倒影打了 4 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 12）
+  battle.end：win／海域的中心・遭遇 1：和鯨落打了 11 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。首領倒下，沉下來一些東西。撈到沉積：煙霧彈 II、醒腦針「拍（主角 hp 56、感載 12）
+  battle.end：win／海域的中心・遭遇 3：和裹毯子的魁梧大叔打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 12）
+沉溺 88；三選一：surface、current、colony、ferry
+到了群落：ns_colony_look；visit {"id":"c2","site":"ns_colony_look","map":"m11","since":777,"axis":"look","origin":{"by":"deep","ref":"d1"}}
+〔A 驗證結束〕緋：屬性 {"body":18,"reflex":20,"tech":16,"intellect":20,"resolve":20,"charm":20}；基本功 {"streetwise":6,"perform":6,"seduce":6,"interface":6,"firearms":6,"stealth":6,"sync":6,"composure":6,"brawl":6,"heavy":6,"athletics":6,"investigate":6,"negotiate":6,"intimidate":6,"mechanics":6,"cyberware":6,"medicine":6}；hp 56/56、感載 12、沉溺 88
+  甲板 5 級、槽 6、防火牆 16、RAM 11；裝著 ["cs_service_down","cs_judgment_4","cs_confession_4","cs_night_patrol_4","cs_last_train","cs_holy_shield_4"]
+  錢：帳戶 62625、現金 22495；隊伍 ["pc"]；在 b_reef_whalefall／F2；第 1 天 12:57
+A 讀回重選：
+  （沒有）
+A 的戰鬥：
+  - battle.end：win／甲板・遭遇 2：和走失的提燈打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／甲板・遭遇 1：和沒有主人的侍女打了 3 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／甲板・遭遇 3：和打撈手打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／船艙・遭遇 1：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／船艙・遭遇 2：和走失的提燈打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」逃走了（沒有打倒，路上清乾淨了）。（主角 hp 56、感載 22）
+  - battle.end：win／底艙・遭遇 3：和舊紗打了 4 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 50）
+  - battle.end：win／底艙・巡邏的蕾絲：和不登出的人打了 10 回合，勝利。敵人全部倒下或退出：勝利。不登出的人的沉溺過了線，成了溺感者。巡邏的蕾絲處理掉了。（主角 hp 56、感載 50）
+  - battle.end：win／海域的外圍・巡邏的蕾絲：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 45）
+  - battle.end：win／海域的外圍・遭遇 1：和吐欠條的提款機打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 45）
+  - battle.end：win／海域的外圍・遭遇 2：和倒影打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 45）
+  - battle.end：win／鏡潮・鏡面的倒影：和倒影打了 3 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 45）
+  - battle.end：win／海域的中心・巡邏的蕾絲：和白蕾絲・鑰匙打了 2 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 12）
+  - battle.end：win／鏡潮・鏡面的倒影：和倒影打了 5 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 12）
+  - battle.end：win／海域的中心・遭遇 2：和倒影打了 4 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 12）
+  - battle.end：win／海域的中心・遭遇 1：和鯨落打了 11 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。首領倒下，沉下來一些東西。撈到沉積：煙霧彈 II、醒腦針「拍（主角 hp 56、感載 12）
+  - battle.end：win／海域的中心・遭遇 3：和裹毯子的魁梧大叔打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 12）
+
+== B：強角色・沉溺 100 ==
+［繞過］test.strong_money：帳戶 +60000、現金 +20000。
+［繞過］test.strong_attrs：屬性調成 body 18、reflex 20、tech 16、intellect 20、resolve 20、charm 20。
+［繞過］test.strong_skills：基本功 perform、seduce、interface、firearms、stealth、sync、composure、brawl、heavy、athletics、investigate、streetwise、negotiate、intimidate、mechanics、cyberware、medicine 都調到 6（上限）。
+［繞過］test.strong_cyber：腦部的甲板換成「不留痕」（cyb_no_trace，V 級）、橋換成「織女 標準-400」（IV 級），都是原廠零件、不經手術。
+［繞過］test.strong_items：構裝 cs_service_down×1、cs_judgment_4×2、cs_confession_4×2、cs_night_patrol_4×1、cs_last_train×1、cs_holy_shield_4×1、cs_barrage_4×1、cs_hymn_4×1、cs_light_blade_4×1、cs_support_window_4×1；物品 it_medgel_4×6、it_medgel_3×6、it_coolant_4×6、it_coolant_3×6、it_wake_up×4、it_script_backfill_4×2、it_script_eraser_4×2、it_script_cooldown_patch_4×2。
+［繞過］test.strong_tracks：生命補滿、感載歸零、沉溺設成 100。
+〔調強之後〕緋：屬性 {"body":18,"reflex":20,"tech":16,"intellect":20,"resolve":20,"charm":20}；基本功 {"streetwise":6,"perform":6,"seduce":6,"interface":6,"firearms":6,"stealth":6,"sync":6,"composure":6,"brawl":6,"heavy":6,"athletics":6,"investigate":6,"negotiate":6,"intimidate":6,"mechanics":6,"cyberware":6,"medicine":6}；hp 56/56、感載 0、沉溺 100
+  甲板 5 級、槽 6、防火牆 16、RAM 11；裝著 ["cs_service_down","cs_judgment_4","cs_confession_4","cs_night_patrol_4","cs_last_train","cs_holy_shield_4"]
+  錢：帳戶 63125、現金 23125；隊伍 ["pc"]；在 b_hive_tower4／F1；第 1 天 8:8
+潛艙店：b_hive_west F2
+水道圖：{"reach":"wall","until":4872,"minutesLeft":4320}；開始過礁：{"here":true,"block":null}
+過礁第 1／3 段（DC 16、5 級）：擲 介面（找路）（成功率 85%）
+過礁第 2／3 段（DC 16、5 級）：擲 介面（找路）（成功率 85%）
+過礁第 3／3 段（DC 16、5 級）：擲 介面（找路）（成功率 85%）
+  眼前的事：事件 cm_net_patrol/o2「躲進一間空房間」
+沉船帶第 1／4 層（追蹤度 {"now":40,"start":40}）
+  這一層：走不到 1,5：眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。
+  眼前的事：事件 nt_wreck_ghost/o1「聽懂它」
+沉船帶第 1／4 層（追蹤度 {"now":40,"start":40}）
+  這一層：走不到 1,2：眼前有一件事要先回應：選一個選項，或寫下你要做的別的事。
+  battle.end：win／甲板・遭遇 2：和走失的提燈打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 22）
+  battle.end：win／甲板・遭遇 1：和沒有主人的侍女打了 3 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  眼前的事：事件 cm_net_trace60/o2「塞錢給他」
+沉船帶第 1／4 層（追蹤度 {"now":54,"start":40}）
+  battle.end：win／甲板・遭遇 3：和打撈手打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 22）
+沉船帶第 2／4 層（追蹤度 {"now":72,"start":40}）
+  battle.end：win／船艙・遭遇 1：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  battle.end：win／船艙・遭遇 2：和走失的提燈打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」逃走了（沒有打倒，路上清乾淨了）。（主角 hp 56、感載 22）
+  眼前的事：事件 cm_net_trace90/o1「把痕跡擦乾淨」
+沉船帶第 3／4 層（追蹤度 {"now":79,"start":40}）
+  這一層：閘門被守著：守著它的遭遇還沒處理（走到它旁邊，開戰或潛行繞過；有主控可以破解，也可以用憑證或後門鑰匙）。
+沉船帶第 3／4 層（追蹤度 {"now":40,"start":40}）
+  battle.end：win／底艙・遭遇 3：和舊紗打了 4 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 50）
+  battle.end：win／底艙・巡邏的蕾絲：和不登出的人打了 10 回合，勝利。敵人全部倒下或退出：勝利。不登出的人的沉溺過了線，成了溺感者。巡邏的蕾絲處理掉了。（主角 hp 56、感載 50）
+沉船帶第 4／4 層（追蹤度 {"now":91,"start":40}）
+  眼前的事：事件 wa_col_stay/o1「往出口走」｜事件 wa_col_stay_leave/o3「走出去」
+  眼前的事：事件 nt_deep_trader/o1「坐下來談」
+海域 sea_8（深度 1、海況 high_tide）
+  battle.end：win／海域的外圍・巡邏的蕾絲：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 16）
+  battle.end：win／海域的外圍・遭遇 1：和吐欠條的提款機打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 16）
+  battle.end：win／海域的外圍・遭遇 2：和倒影打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 16）
+  battle.end：win／鏡潮・鏡面的倒影：和倒影打了 2 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 16）
+  battle.end：win／海域的中心・巡邏的蕾絲：和白蕾絲・鑰匙打了 2 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 36）
+  battle.end：win／鏡潮・鏡面的倒影：和倒影打了 8 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 36）
+  battle.end：win／海域的中心・遭遇 2：和倒影打了 3 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 36）
+  battle.end：win／海域的中心・遭遇 1：和鯨落打了 7 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。首領倒下，沉下來一些東西。撈到沉積：煙霧彈 II、醒腦針「拍醒（主角 hp 56、感載 36）
+  battle.end：win／海域的中心・遭遇 3：和裹毯子的魁梧大叔打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 36）
+B 停在閘門上：[1,7]、第 l2；pending -；reached false
+〔B 存檔時〕緋：屬性 {"body":18,"reflex":20,"tech":16,"intellect":20,"resolve":20,"charm":20}；基本功 {"streetwise":6,"perform":6,"seduce":6,"interface":6,"firearms":6,"stealth":6,"sync":6,"composure":6,"brawl":6,"heavy":6,"athletics":6,"investigate":6,"negotiate":6,"intimidate":6,"mechanics":6,"cyberware":6,"medicine":6}；hp 56/56、感載 36、沉溺 134
+  甲板 5 級、槽 6、防火牆 16、RAM 11；裝著 ["cs_service_down","cs_judgment_4","cs_confession_4","cs_night_patrol_4","cs_last_train","cs_holy_shield_4"]
+  錢：帳戶 62625、現金 22495；隊伍 ["pc"]；在 b_reef_whalefall／F2；第 1 天 14:57
+B 三選一：surface「上浮」、current「跟著海流往下」、colony「去群落」、ferry「回渡口」、deeper「往更深處」
+  眼前的事：事件 wa_col_stay/o1「往出口走」｜事件 wa_col_stay_leave/o3「走出去」
+往更深處之後：visit {"id":"c2","site":"ns_colony_abyss","map":"m11","since":897,"deep":true,"origin":{"by":"deep","ref":"d1"}}
+B 讀回重選：
+  （沒有）
+B 的戰鬥：
+  - battle.end：win／甲板・遭遇 2：和走失的提燈打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／甲板・遭遇 1：和沒有主人的侍女打了 3 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／甲板・遭遇 3：和打撈手打了 2 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／船艙・遭遇 1：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 22）
+  - battle.end：win／船艙・遭遇 2：和走失的提燈打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」逃走了（沒有打倒，路上清乾淨了）。（主角 hp 56、感載 22）
+  - battle.end：win／底艙・遭遇 3：和舊紗打了 4 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 50）
+  - battle.end：win／底艙・巡邏的蕾絲：和不登出的人打了 10 回合，勝利。敵人全部倒下或退出：勝利。不登出的人的沉溺過了線，成了溺感者。巡邏的蕾絲處理掉了。（主角 hp 56、感載 50）
+  - battle.end：win／海域的外圍・巡邏的蕾絲：和舊管理員打了 5 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 16）
+  - battle.end：win／海域的外圍・遭遇 1：和吐欠條的提款機打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。（主角 hp 56、感載 16）
+  - battle.end：win／海域的外圍・遭遇 2：和倒影打了 5 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 16）
+  - battle.end：win／鏡潮・鏡面的倒影：和倒影打了 2 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 16）
+  - battle.end：win／海域的中心・巡邏的蕾絲：和白蕾絲・鑰匙打了 2 回合，勝利。敵人全部倒下或退出：勝利。巡邏的蕾絲處理掉了。（主角 hp 56、感載 36）
+  - battle.end：win／鏡潮・鏡面的倒影：和倒影打了 8 回合，勝利。敵人全部倒下或退出：勝利。（主角 hp 56、感載 36）
+  - battle.end：win／海域的中心・遭遇 2：和倒影打了 3 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 2」處理掉了。（主角 hp 56、感載 36）
+  - battle.end：win／海域的中心・遭遇 1：和鯨落打了 7 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 1」處理掉了。首領倒下，沉下來一些東西。撈到沉積：煙霧彈 II、醒腦針「拍醒（主角 hp 56、感載 36）
+  - battle.end：win／海域的中心・遭遇 3：和裹毯子的魁梧大叔打了 1 回合，勝利。敵人全部倒下或退出：勝利。「遭遇 3」處理掉了。（主角 hp 56、感載 36）
+
+繞過（A、B 相同，沉溺不同）：
+  - test.strong_money：帳戶 +60000、現金 +20000。
+  - test.strong_attrs：屬性調成 body 18、reflex 20、tech 16、intellect 20、resolve 20、charm 20。
+  - test.strong_skills：基本功 perform、seduce、interface、firearms、stealth、sync、composure、brawl、heavy、athletics、investigate、streetwise、negotiate、intimidate、mechanics、cyberware、medicine 都調到 6（上限）。
+  - test.strong_cyber：腦部的甲板換成「不留痕」（cyb_no_trace，V 級）、橋換成「織女 標準-400」（IV 級），都是原廠零件、不經手術。
+  - test.strong_items：構裝 cs_service_down×1、cs_judgment_4×2、cs_confession_4×2、cs_night_patrol_4×1、cs_last_train×1、cs_holy_shield_4×1、cs_barrage_4×1、cs_hymn_4×1、cs_light_blade_4×1、cs_support_window_4×1；物品 it_medgel_4×6、it_medgel_3×6、it_coolant_4×6、it_coolant_3×6、it_wake_up×4、it_script_backfill_4×2、it_script_eraser_4×2、it_script_cooldown_patch_4×2。
+  - test.strong_tracks：生命補滿、感載歸零、沉溺設成 55。
+[瀏覽器] A：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 09:12 蜂巢 鯨落 帳戶 63,125 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 0；toast 讀回來了。
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-01-讀檔之後.png
+[瀏覽器] A：讀檔之後的錯誤：無
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-02-暗礁視窗.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-03-過礁第1擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-04-過礁第2擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-05-過礁第3擲.png
+[瀏覽器] A：過礁之後：網址 http://localhost:5861/#/subnet；畫面 子網：沉船帶 第 1／4 層・甲板
+[瀏覽器] A：選項「躲進一間空房間 隱匿（反應）對 DC 13・成功率 90%・緋擲」
+[瀏覽器] A：選項「E 走回程」
+[瀏覽器] A：沒有可以探的格子
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-06-試走之後.png
+[瀏覽器] A：錯誤（全部）：無；toast 無
+[瀏覽器] B：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 14:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10；toast 讀了「strong-sink100.json」。
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-01-讀檔之後.png
+[瀏覽器] B：讀檔之後的錯誤：無
+[瀏覽器] B：腳下的選項：pass:E 通過出口
+[瀏覽器] B：按「E 通過出口」
+[瀏覽器] B：選項「E 通過出口」
+[瀏覽器] B：選項「E 通過出口」
+[瀏覽器] B：選項「E 通過出口」
+[瀏覽器] B：選項「E 通過出口」
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-02-三選一.png
+[瀏覽器] B：三選一畫面：網址 http://localhost:5861/#/；有「往更深處」：false；有「去群落」：false
+[瀏覽器] B：錯誤（全部）：無；toast 這一項的畫面還沒有接上系統。｜這一項的畫面還沒有接上系統。｜這一項的畫面還沒有接上系統。｜這一項的畫面還沒有接上系統。｜這一項的畫面還沒有接上系統。
+[瀏覽器] A：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 09:12 蜂巢 鯨落 帳戶 63,125 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 0；toast 讀回來了。
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-01-讀檔之後.png
+[瀏覽器] A：讀檔之後的錯誤：無
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-02-暗礁視窗.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-03-過礁第1擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-04-過礁第2擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-05-過礁第3擲.png
+[瀏覽器] A：過礁之後：網址 http://localhost:5861/#/subnet；畫面 子網：沉船帶 第 1／4 層・甲板
+[瀏覽器] A：選項「躲進一間空房間 隱匿（反應）對 DC 13・成功率 90%・緋擲」
+[瀏覽器] A：走向 8,3（frontier）
+[瀏覽器] A：走向 9,5（frontier）
+[瀏覽器] A：選項「E 開檔案庫」
+[瀏覽器] A：按「E
+開檔案庫
+這個檔案庫已經打開過了，裡面空了。」
+[瀏覽器] A：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 09:12 蜂巢 鯨落 帳戶 63,125 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 0；toast 讀回來了。
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-01-讀檔之後.png
+[瀏覽器] A：讀檔之後的錯誤：無
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-02-暗礁視窗.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-03-過礁第1擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-04-過礁第2擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-05-過礁第3擲.png
+[瀏覽器] A：過礁之後：網址 http://localhost:5861/#/subnet；畫面 子網：沉船帶 第 1／4 層・甲板
+[瀏覽器] A：選項「躲進一間空房間 隱匿（反應）對 DC 13・成功率 90%・緋擲」
+[瀏覽器] A：走向 8,3（frontier）
+[瀏覽器] A：走向 9,5（frontier）
+[瀏覽器] A：選項「E 開檔案庫」
+[瀏覽器] A：走向 6,3（frontier）
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-06-戰鬥畫面.png
+[瀏覽器] A：戰鬥畫面的按鈕：move,net_hit_wall,net_watch,net_pin,net_refill,net_swap,net_script,net_attack,net_melee,skill,end_turn,net_jack_out,net_surrender
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-07-戰鬥結束.png
+[瀏覽器] A：戰鬥結束畫面：敵人全部倒下或退出：勝利。／／敵・白蕾絲・鑰匙 逃走了。；按「結算」
+[瀏覽器] A：沉船帶的戰鬥：結算
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-08-試走之後.png
+[瀏覽器] A：錯誤（全部）：無；toast 無
+[瀏覽器] B：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 14:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10；toast 讀了「strong-sink100.json」。
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-01-讀檔之後.png
+[瀏覽器] B：讀檔之後的錯誤：無
+[瀏覽器] B：主畫面腳下有「通過出口」：true
+[瀏覽器] B：按「回到子網」
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-02-子網閘門前.png
+[瀏覽器] B：腳下的選項：pass:E 通過出口
+[瀏覽器] B：按「E 通過出口」
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-03-三選一.png
+[瀏覽器] B：三選一畫面：網址 http://localhost:5861/#/outside；有「往更深處」：true；有「去群落」：true
+[瀏覽器] B：選項「找一個熟的居民送你到出口」
+[瀏覽器] B：選項「E 回到海流」
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-04-無燈海.png
+[瀏覽器] B：往更深處之後：網址 http://localhost:5861/#/outside；畫面 ← 主畫面 深海・鏡潮 第 1 天 週二 15:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10 沉溺 ? 緋 100＋34 深海對他很溫和 鏡潮 海況：漲潮 深度 1 海域的中心（2／2） 敵人 4 級 首領：鯨落 鏡面 ? 海流在這裡分岔 鏡潮 深度 1 ? 上浮 抓住上浮的纜，東西都帶著，這一趟結束。 跟著海流往下 跟著海流
+[瀏覽器] B：錯誤（全部）：無；toast 你從無燈海走回海流。你們從群落回到了海流旁：上浮、往下、再去一次，還是這三個選擇。
+[瀏覽器] A：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 09:12 蜂巢 鯨落 帳戶 63,125 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 0；toast 讀回來了。
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-01-讀檔之後.png
+[瀏覽器] A：讀檔之後的錯誤：無
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-02-暗礁視窗.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-03-過礁第1擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-04-過礁第2擲.png
+[瀏覽器] A：過礁：按「擲介面（找路） 85%」
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-05-過礁第3擲.png
+[瀏覽器] A：過礁之後：網址 http://localhost:5861/#/subnet；畫面 子網：沉船帶 第 1／4 層・甲板
+[瀏覽器] A：選項「躲進一間空房間 隱匿（反應）對 DC 13・成功率 90%・緋擲」
+[瀏覽器] A：走向 8,3（frontier）
+[瀏覽器] A：走向 9,5（frontier）
+[瀏覽器] A：選項「E 開檔案庫」
+[瀏覽器] A：走向 6,3（frontier）
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-06-戰鬥畫面.png
+[瀏覽器] A：戰鬥畫面的按鈕：move,net_hit_wall,net_watch,net_pin,net_refill,net_swap,net_script,net_attack,net_melee,skill,end_turn,net_jack_out,net_surrender
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-07-戰鬥結束.png
+[瀏覽器] A：戰鬥結束畫面：敵人全部倒下或退出：勝利。／／敵・白蕾絲・鑰匙 逃走了。；按「結算」
+[瀏覽器] A：沉船帶的戰鬥：結算
+[瀏覽器] A：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-08-試走之後.png
+[瀏覽器] A：錯誤（全部）：無；toast 無
+[瀏覽器] B：讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 14:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10；toast 讀了「strong-sink100.json」。
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-01-讀檔之後.png
+[瀏覽器] B：讀檔之後的錯誤：無
+[瀏覽器] B：主畫面腳下有「通過出口」：true
+[瀏覽器] B：按「回到子網」
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-02-子網閘門前.png
+[瀏覽器] B：腳下的選項：pass:E 通過出口
+[瀏覽器] B：按「E 通過出口」
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-03-三選一.png
+[瀏覽器] B：三選一畫面：網址 http://localhost:5861/#/outside；有「往更深處」：true；有「去群落」：true
+[瀏覽器] B：[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-04-無燈海.png
+[瀏覽器] B：無燈海入口的事件選項：往出口走｜找一個熟的居民送你到出口｜再待一會兒；地圖上的門：Ａ子的門、陛下的門
+[瀏覽器] B：往更深處之後：網址 http://localhost:5861/#/outside；畫面 ← 主畫面 群落：無燈海 第 1 天 週二 14:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10 1 沉溺 ? 緋 100＋34 深海對他很溫和 無燈海 牆邊的渡口 ? 你 這裡 E 回到海流 附近的人 ? 附近沒有人。 居民的門 @all_eyes Ａ子 陛下 夜后 還沒好 回到海流 走到入口那一格才能回去；回來還是那個三選一
+[瀏覽器] B：錯誤（全部）：無；toast 無

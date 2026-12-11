@@ -1,0 +1,40 @@
+## A
+讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 09:12 蜂巢 鯨落 帳戶 63,125 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 0；toast 讀回來了。
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-01-讀檔之後.png
+讀檔之後的錯誤：無
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-02-暗礁視窗.png
+過礁：按「擲介面（找路） 85%」
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-03-過礁第1擲.png
+過礁：按「擲介面（找路） 85%」
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-04-過礁第2擲.png
+過礁：按「擲介面（找路） 85%」
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-05-過礁第3擲.png
+過礁之後：網址 http://localhost:5861/#/subnet；畫面 子網：沉船帶 第 1／4 層・甲板
+選項「躲進一間空房間 隱匿（反應）對 DC 13・成功率 90%・緋擲」
+走向 8,3（frontier）
+走向 9,5（frontier）
+選項「E 開檔案庫」
+走向 6,3（frontier）
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-06-戰鬥畫面.png
+戰鬥畫面的按鈕：move,net_hit_wall,net_watch,net_pin,net_refill,net_swap,net_script,net_attack,net_melee,skill,end_turn,net_jack_out,net_surrender
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-07-戰鬥結束.png
+戰鬥結束畫面：敵人全部倒下或退出：勝利。／／敵・白蕾絲・鑰匙 逃走了。；按「結算」
+沉船帶的戰鬥：結算
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/A-08-試走之後.png
+錯誤（全部）：無；toast 無
+
+## B
+讀檔之後：網址 http://localhost:5861/#/；標題列 CYBERPUNK PINK 第 1 天 週二 14:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10；toast 讀了「strong-sink100.json」。
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-01-讀檔之後.png
+讀檔之後的錯誤：無
+主畫面腳下有「通過出口」：true
+按「回到子網」
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-02-子網閘門前.png
+腳下的選項：pass:E 通過出口
+按「E 通過出口」
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-03-三選一.png
+三選一畫面：網址 http://localhost:5861/#/outside；有「往更深處」：true；有「去群落」：true
+[圖] /tmp/claude-0/s/689122939558/scratchpad/shots/strong-save/B-04-無燈海.png
+無燈海入口的事件選項：往出口走｜找一個熟的居民送你到出口｜再待一會兒；地圖上的門：Ａ子的門、陛下的門
+往更深處之後：網址 http://localhost:5861/#/outside；畫面 ← 主畫面 群落：無燈海 第 1 天 週二 14:57 蜂巢 鯨落 帳戶 62,625 現金晶片 22,495 欠你的人情 0 帳單 6 天 ? 敵對值 ▲貞網 10 1 沉溺 ? 緋 100＋34 深海對他很溫和 無燈海 牆邊的渡口 ? 你 這裡 E 回到海流 附近的人 ? 附近沒有人。 居民的門 @all_eyes Ａ子 陛下 夜后 還沒好 回到海流 走到入口那一格才能回去；回來還是那個三選一
+錯誤（全部）：無；toast 無
