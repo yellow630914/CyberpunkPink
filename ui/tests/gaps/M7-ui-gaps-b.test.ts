@@ -28,8 +28,8 @@ function give(e: ReturnType<typeof startGame>['e'], pieces: Rec[], items: Array<
   const changes: Rec[] = [{ op: 'actor.ext', id: pc, key: 'cyber', value: { ...(raw ?? {}), pieces: [...(raw?.pieces ?? []), ...pieces] } }, ...items.map(([id, qty]) => ({ op: 'item', id, qty }))]
   expect(e.commit({ summary: '擺情境', changes: changes as never })).toBeNull()
 }
-const PUMP = { uid: 'tpump', bp: 'bp_pump', kind_of: 'blueprint', slot: 'torso', parts: { actuator: 'pt_actuator' }, state: 'new', sink: 0, at: 0 }
-const SUB_EYE = { uid: 'tsub', bp: 'bp_eye_sub', kind_of: 'blueprint', slot: 'eye', parts: { sensor: 'pt_lens' }, state: 'new', sink: 3, at: 0, lock: { kind: 'subscription', owed: 100, weekly: 50 } }
+const PUMP = { uid: 'tpump', bp: 'cyb_drug_pump_200', kind_of: 'blueprint', slot: 'torso', parts: { actuator: 'part_standard_actuator_200', software: 'part_balanced_alloc_200' }, state: 'new', sink: 0, at: 0 }
+const SUB_EYE = { uid: 'tsub', bp: 'cyb_standard_eye_100', kind_of: 'blueprint', slot: 'eye', parts: { sensor: 'part_standard_sensor_array_100', chip: 'part_standard_chip_100', software: 'part_balanced_alloc_100' }, state: 'new', sink: 3, at: 0, lock: { kind: 'subscription', owed: 100, weekly: 50 } }
 
 describe('主畫面「這裡」：設施的服務問引擎', () => {
   it('站在診所：引擎回 clinic（開不開得了是引擎的 clinicGate）；站在住處沒有診所', async () => {
@@ -38,18 +38,13 @@ describe('主畫面「這裡」：設施的服務問引擎', () => {
     const clinic = e.placeServices.list().find((s) => s.id === 'clinic')
     expect(clinic).toBeTruthy()
     expect(clinic!.block).toBe(e.body.clinicGate())
-    await stand(e, 'myhome')
+    await stand(e, 'landmark')
     expect(e.placeServices.list().some((s) => s.id === 'clinic')).toBe(false)
   })
-  it('療養院是身體療程（bodywork）；修車廠有買車與機甲整備；槍店有染色', async () => {
+  it('服飾店有染色（站在服飾店，引擎回 dye）；沒有站在店裡就沒有', async () => {
     const { e } = startGame()
-    await stand(e, 'nectar')
-    expect(e.placeServices.list().map((s) => s.id)).toContain('bodywork')
-    await stand(e, 'repair')
-    const ids = e.placeServices.list().map((s) => s.id)
-    expect(ids).toContain('garage')
-    // 機甲整備的 servicesHere 還沒進 features/mech 入口檔（B043 不許深層 import），先維持示意資料
-    await stand(e, 'gunshop')
+    expect(e.placeServices.list().map((s) => s.id)).not.toContain('dye')
+    await stand(e, 'apparel_shop')
     expect(e.placeServices.list().map((s) => s.id)).toContain('dye')
   })
   it('MainScreen 不再靠示意資料的 clinic／garage／dye 服務；改用 e.placeServices', () => {
@@ -165,37 +160,37 @@ describe('藥泵裝藥（戰鬥外）', () => {
   })
   it('有藥泵與藥：pumps 給容量、pumpItems 列背包裡放得下的藥；裝進去、換量、取出都走引擎', async () => {
     const { e } = startGame()
-    const had = e.body.pumpItems().find((i) => i.item === 'it_drug_stim')?.qty ?? 0
-    give(e, [PUMP], [['it_drug_stim', 5]])
+    const had = e.body.pumpItems().find((i) => i.item === 'drug_black_coffee')?.qty ?? 0
+    give(e, [PUMP], [['drug_black_coffee', 5]])
     const pump = e.body.pumps()[0]!
     expect(pump.loaded).toBeNull()
     expect(pump.capacity).toBeGreaterThan(0)
-    const item = e.body.pumpItems().find((i) => i.item === 'it_drug_stim')!
+    const item = e.body.pumpItems().find((i) => i.item === 'drug_black_coffee')!
     expect(item.block).toBeNull()
     expect(item.qty).toBe(had + 5)
-    expect(e.body.pumpBlock({ uid: 'tpump', item: 'it_drug_stim' })).toBeNull()
-    expect(e.body.pumpLoad({ uid: 'tpump', item: 'it_drug_stim' })).toBeNull()
+    expect(e.body.pumpBlock({ uid: 'tpump', item: 'drug_black_coffee' })).toBeNull()
+    expect(e.body.pumpLoad({ uid: 'tpump', item: 'drug_black_coffee' })).toBeNull()
     const loaded = e.body.pumps()[0]!.loaded!
-    expect(loaded.item).toBe('it_drug_stim')
+    expect(loaded.item).toBe('drug_black_coffee')
     expect(loaded.qty).toBe(pump.capacity)
-    expect(e.body.pumpItems().find((i) => i.item === 'it_drug_stim')!.qty).toBe(had + 5 - pump.capacity)
+    expect(e.body.pumpItems().find((i) => i.item === 'drug_black_coffee')!.qty).toBe(had + 5 - pump.capacity)
     expect(e.body.pumpLoad({ uid: 'tpump', item: null })).toBeNull()
     expect(e.body.pumps()[0]!.loaded).toBeNull()
-    expect(e.body.pumpItems().find((i) => i.item === 'it_drug_stim')!.qty).toBe(had + 5)
+    expect(e.body.pumpItems().find((i) => i.item === 'drug_black_coffee')!.qty).toBe(had + 5)
   })
   it('裝不下／不是藥：原因是引擎的句子', async () => {
     const { e } = startGame()
-    give(e, [PUMP], [['it_drug_stim', 1]])
-    expect(e.body.pumpBlock({ uid: 'tpump', item: 'it_drug_stim', qty: 9 })).toMatch(/最多放|不夠/)
+    give(e, [PUMP], [['drug_black_coffee', 1]])
+    expect(e.body.pumpBlock({ uid: 'tpump', item: 'drug_black_coffee', qty: 9 })).toMatch(/最多放|不夠/)
     expect(e.body.pumpBlock({ uid: 'tpump', item: null })).toMatch(/空的/)
-    expect(e.body.pumpBlock({ uid: 'nope', item: 'it_drug_stim' })).toMatch(/沒有這一件義體/)
+    expect(e.body.pumpBlock({ uid: 'nope', item: 'drug_black_coffee' })).toMatch(/沒有這一件義體/)
   })
   it('PumpPanel 掛載有藥泵就畫（容量、預裝的藥），BodyTab 放了它；原始碼沒有自己的容量與數量規則', async () => {
     const { e, pinia } = startGame()
-    give(e, [PUMP], [['it_drug_stim', 2]])
+    give(e, [PUMP], [['drug_black_coffee', 2]])
     const html = await render(pinia, PumpPanel)
     expect(has(html, 'data-pump-panel')).toBe(true)
-    expect(text(html)).toContain('藥泵 II')
+    expect(text(html)).toContain('藥泵-200')
     expect(code(bodyTabSrc)).toMatch(/<PumpPanel/)
     const c = code(pumpSrc)
     expect(c).toMatch(/eng\.body\.pumpLoad\(/)

@@ -1,6 +1,6 @@
 // 驗收測試：dev/work/M5-ui-opinion.md（cpp-ui）。輿論戰的畫面接引擎：開戰前的準備（編輯台、帶料、開場、外包）、棋盤、手牌、右欄、技能（links、block、when、姿態）、
-// 待扣、收買與找上門、結算卡、副本（選面、準備、三選一、重來、被帶走的戰敗入口）、素材與頻道的入口、示意包、舊 Demo 的檔案拿掉。
-// 引擎用真的（allFeatures 的 opinion、media、commission、fixer、defeat）；內容兩種：測試自帶的最小內容（bare）與示意世界包（demo）。
+// 待扣、收買與找上門、結算卡、副本（選面、準備、三選一、重來、被帶走的戰敗入口）、素材與頻道的入口、舊 Demo 的檔案拿掉。
+// 引擎用真的（allFeatures 的 opinion、media、commission、fixer、defeat）；內容是測試自帶的最小內容（bare；0cy 2C-b 之後不再用示意世界包，三階段的輿論委託與它的議題、對手也是這個檔自己帶的）。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 opinion 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,7 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { Game, FakeProvider, toMinutes } from '@engine/src'
-import type { Feature, Kernel } from '@engine/src'
+import type { ContentPack, Feature, Kernel } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { DEFAULT_OPINION_RULES, bringOptions, opinionView, outsourceChance, playCard, readWar } from '@engine/src/features/opinion'
@@ -18,7 +18,6 @@ import { makeActor } from '@engine/src/testkit'
 import { useUi } from '../../src/stores/ui'
 import { defeatView } from '@engine/src/features/defeat'
 import { useEngine } from '../../src/stores/engine'
-import { DEMO_OP_OFFER, DEMO_TOPIC, demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
 import { DRAFT, PACK } from '../commission/fixtures'
 import OpBoard from '../../src/components/opinion/OpBoard.vue'
 import OpHand from '../../src/components/opinion/OpHand.vue'
@@ -102,7 +101,40 @@ const MOVES: Feature = {
   },
 }
 
-let world: { kind: 'demo' | 'bare'; features: Feature[] } = { kind: 'demo', features: [] }
+// ---- 一件三階段、主面是輿論的委託（從示意包搬來，這個檔自己帶）：一個議題、兩個公關對手（強度 1 的新手、強度 3 會追擊的老手），第一階段可以選現實或輿論 ----
+const TOPIC3 = {
+  id: 'tp_op3', name: '企業醜聞', kind: 'ignite', grade: 2,
+  scores: { kaleido: 3, sakura: 2, nightingale: 1, tape: 1, doujin: 1, fanclub: 1, whisper: 1, wall: 1, relay: 0 },
+  involves: { factions: ['hizakura'], people: [], types: ['醜聞', '罪證'] },
+}
+const JUNIOR = { id: 'pr_op3_junior', name: '小公司的公關', faction: 'hizakura', strength: 1, start: 'opposite', cell_priority: {}, actions: [{ do: 'release', when: 'always' }, { do: 'deny', when: 'round >= 2' }] }
+const CHASER = {
+  id: 'pr_op3_chaser', name: '老練的追擊手', faction: 'hizakura', strength: 3, start: 'opposite', cell_priority: {}, capture: true,
+  actions: [{ do: 'chase', when: 'always' }, { do: 'release', when: 'always' }, { do: 'lawyer', when: 'round >= 3' }],
+  once: [{ do: 'bribe', when: 'round >= 3', offer_per_grade: 800 }, { do: 'visit', when: 'round >= 5' }],
+}
+const OP3_PACK = { id: 'ui_op3_pack', content: { topic: [TOPIC3], pr_opponent: [JUNIOR, CHASER] } } as unknown as ContentPack
+const opFace = (extra: Rec = {}): Rec => ({ rounds: 4, opponent: { strength: 1 }, branches: [{ id: 'assault', kind: 'assault' }, { id: 'talk', kind: 'talk', open: { voice: 1 } }], ...extra })
+const OP3_COMMISSION = {
+  id: 'cm_ui_op3', name: '企業醜聞的後帳', kind: 't_ui', main: 'opinion', scale: 'small', grade: 2, target_faction: 'hizakura', district: 'ui_d', conditions: [],
+  opinion_setup: {
+    topic: TOPIC3.id, opponent: { id: JUNIOR.id, strength: 1 }, base: { voice: 1 },
+    from_links: [{ link: 'tip', voice: 2 }, { link: 'op_major', add_card: 'card_inside_scoop' }],
+  },
+  stages: [
+    { name: '造勢', faces: { meat: { map: 'ui_room_a', encounter: [], goal: { kind: 'reach', at: 'T1' }, branches: [{ id: 'assault', kind: 'assault', entry: 'E1' }] }, opinion: opFace({ gives: 'tip' }) } },
+    { name: '對質', faces: { opinion: opFace({ rounds: 4 }) } },
+    { name: '決戰', faces: { opinion: opFace({ rounds: 6, opponent: { id: CHASER.id, strength: 3 } }) } },
+  ],
+  links: { tip: { type: 'open', name: '內線' } },
+}
+const OP3_OFFER_ID = 'of_ui_op3'
+const OP3_OFFERS: Feature = {
+  id: 'ui_op3_offers',
+  install(k: Kernel) { k.hooks.on('fixer.offers', 'ui_op3_offers', ({ fixer }) => (fixer.id === 'fx_ui' ? structuredClone([{ id: OP3_OFFER_ID, title: '企業醜聞的後帳', brief: '把醜聞推上檯面。開打前可以把素材與片帶進牌庫，也可以把一場外包給名冊上的人。', reward: 1500, min_rep: 0, commission: OP3_COMMISSION, unknowns: [{ id: 'u_op_foe', cat: 'guard', text: '最後一場的對手是老練的追擊手。', reveal: { stage: 3 }, face: 'opinion' }] }]) as never : undefined)) },
+}
+
+let world: { packs: ContentPack[]; features: Feature[] } = { packs: [PACK], features: [] }
 /** 一件三階段、全是輿論面的委託：對手會找上門、會抓人（整筆的對手資料寫在 opinion_setup） */
 const VISIT_COMMISSION = {
   id: 'cm_ui_visit', name: '會抓人的對手', kind: 't_ui', main: 'opinion', scale: 'small', grade: 2, target_faction: 'hizakura', district: 'ui_d', conditions: [],
@@ -115,32 +147,20 @@ const VISIT_OFFERS: Feature = {
   install(k: Kernel) { k.hooks.on('fixer.offers', 'ui_visit_offers', ({ fixer }) => (fixer.id === 'fx_ui' ? structuredClone([{ id: 'of_ui_visit', title: '會抓人的對手', brief: '輿論。', reward: 500, commission: VISIT_COMMISSION, unknowns: [] }]) as never : undefined)) },
 }
 
-function bare(features: Feature[] = []): { e: Eng; pinia: Pinia } {
-  world = { kind: 'bare', features }
+function bare(features: Feature[] = [], packs: ContentPack[] = []): { e: Eng; pinia: Pinia } {
+  world = { packs: [PACK, ...packs], features }
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  e.newGame({ seed: 7, testContent: [PACK], testFeatures: features })
+  e.newGame({ seed: 7, testContent: world.packs, testFeatures: features })
   expect(e.createCharacter(DRAFT)).toEqual([])
   e.ledger([{ op: 'cash', delta: 3000 - e.money.cash }])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
-/** 示意模式的新局（示意世界包：議題、對手、委託都在裡面） */
-function demo(): { e: Eng; pinia: Pinia } {
-  world = { kind: 'demo', features: [] }
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, media: true, channel: true } as never })).toEqual([])
-  e.setAi({ useAi: false })
-  return { e, pinia }
-}
 /** 另一個引擎實例讀同一份存檔：直接用引擎的函式算「正解」來和畫面比 */
 function direct(e: Eng): Game {
-  const g = world.kind === 'demo'
-    ? new Game({ features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()], fakeProvider: new FakeProvider() })
-    : new Game({ features: [...allFeatures(), ...world.features], content: [CORE_PACK, PACK], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: [...allFeatures(), ...world.features], content: [CORE_PACK, ...world.packs], fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
@@ -286,7 +306,7 @@ describe('1 開戰前的準備', () => {
   })
 
   it('自己發起的入口：議題類型與目標勢力是引擎的清單；嫁禍多一個指定的格子；準備畫面有開戰鈕', async () => {
-    const { pinia, e } = demo()
+    const { pinia, e } = bare()
     expect(e.opinion.kinds().map((k) => k.id)).toEqual(['ignite', 'smear', 'douse', 'whitewash', 'frame'])
     expect(e.opinion.kinds().find((k) => k.id === 'frame')!.needsTarget).toBe(true)
     expect(e.opinion.factions().length).toBeGreaterThan(3)
@@ -298,8 +318,8 @@ describe('1 開戰前的準備', () => {
   })
 
   it('一件料帶進輿論戰（素材的入口）與獨家直接開戰（頻道的入口）：引擎的 scoopSetup 決定；料先勾好', async () => {
-    const { e, pinia } = demo()
-    const ref = e.media.view().footage[0]!.ref
+    const { e, pinia } = bare()
+    const ref = footage(e)
     expect(e.opinion.scoopBlock(ref)).toBeNull()
     const s = e.opinion.scoop(ref)
     expect(s.block).toBeNull()
@@ -685,21 +705,20 @@ describe('5 打完：結算卡', () => {
 })
 
 describe('6 委託副本的輿論面', () => {
-  /** 示意包那件三階段輿論委託：接下、出發 */
+  /** 那件三階段輿論委託（這個檔自己帶的）：接下、出發 */
   async function depart(materials = 0): Promise<{ e: Eng; pinia: Pinia; refs: string[] }> {
-    const s = demo()
+    const s = bare([OP3_OFFERS], [OP3_PACK])
     const { e } = s
-    expect((await e.world.arrive('b_hive_1')).status).toBe('applied')
-    const offer = e.fixer.board('fx_alian').offers.find((o) => o.id === DEMO_OP_OFFER)!
+    const offer = e.fixer.board('fx_ui').offers.find((o) => o.id === OP3_OFFER_ID)!
     expect(offer).toBeTruthy()
-    expect((await e.fixer.accept({ id: offer.id, fixer: 'fx_alian' }, 'cash')).status).toBe('applied')
+    expect((await e.fixer.accept({ id: offer.id, fixer: 'fx_ui' }, 'cash')).status).toBe('applied')
     // 副本開了之後只能做副本裡的事：要帶的料先放進素材庫
     const refs = Array.from({ length: materials }, (_, i) => footage(e, { title: `副本的料${i + 1}` }))
     expect((await e.fixer.go(offer.id)).status).toBe('applied')
     return { ...s, refs }
   }
 
-  it('示意包：輿論面的面卡可選（第一階段現實或輿論）；選輿論、選分支之後有準備：議題、對手、開場與外包都是引擎的 facePrep', async () => {
+  it('輿論面的面卡可選（第一階段現實或輿論）；選輿論、選分支之後有準備：議題、對手、開場與外包都是引擎的 facePrep', async () => {
     const { e, pinia } = await depart()
     const v = e.commission.view()!
     expect(v.main).toBe('opinion')
@@ -770,7 +789,7 @@ describe('6 委託副本的輿論面', () => {
     expect((await e.commission.chooseBranch('assault', { desk: ['pc'], bring: [f] })).status).toBe('applied')
     const v = av(e)
     expect(v.mode).toBe('face')
-    expect(v.face).toEqual({ commission: 'cm_demo_op3', stage: 1, decisive: false })
+    expect(v.face).toEqual({ commission: 'cm_ui_op3', stage: 1, decisive: false })
     expect(v.rounds).toBe(4)
     expect(v.brought.map((b) => b.name)).toEqual(['副本的料1'])
     expect(usesOf(e, f)).toBe(2)
@@ -878,18 +897,7 @@ describe('6 委託副本的輿論面', () => {
   })
 })
 
-describe('7 示意包與舊 Demo 的檔案', () => {
-  it('示意包有一個議題、兩個公關對手（強度 1 與強度 3 會追擊的）、一件三階段主面是輿論的委託；基本牌用引擎預設', () => {
-    const { e } = demo()
-    const g = direct(e)
-    expect(g.k.content.get('topic', DEMO_TOPIC)).toBeTruthy()
-    const foes = g.k.content.list<Rec & { id: string }>('pr_opponent').filter((f) => String(f.id).startsWith('pr_demo_'))
-    expect(foes.map((f) => f.strength).sort()).toEqual([1, 3])
-    expect((foes.find((f) => f.strength === 3)!.actions as Rec[]).some((a) => a.do === 'chase')).toBe(true)
-    expect(g.k.content.list<Rec & { id: string }>('opinion_card').filter((c) => String(c.id).startsWith('card_demo')).length).toBe(0)
-    expect(g.contentWarnings()).toEqual([])
-  })
-
+describe('7 舊 Demo 的檔案與入口', () => {
   it('舊的 Demo 檔案不存在、沒有任何檔 import 它們；OpinionScreen 沒有骰子、沒有自己算防守或分數的函式', () => {
     const lib = Object.keys(import.meta.glob(['../../src/lib/combat/opinion.ts', '../../src/lib/combat/field.ts', '../../src/lib/combat/rng.ts', '../../src/lib/combat/opinion4.test.ts', '../../src/lib/combat/combat.test.ts']))
     expect(lib).toEqual([])

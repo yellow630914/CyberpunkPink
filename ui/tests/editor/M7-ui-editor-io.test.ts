@@ -18,7 +18,7 @@ import { useSaves } from '../../src/stores/saves'
 import { useUi } from '../../src/stores/ui'
 import NewGameScreen from '../../src/screens/NewGameScreen.vue'
 import { mountHeadless } from '../helpers/headlessMount'
-import { DEMO_PACK_ID } from '../../src/data/demo'
+const BUILTIN_PACK_ID = 'base'
 import { FORMAL_BASE } from '../../src/data/formal'
 import WorldReport from '../../src/components/WorldReport.vue'
 
@@ -309,7 +309,7 @@ describe('開新局選包與載入報告', () => {
     expect(html).toContain('item/it_nope_nope（remove）')
     expect(html).toContain(e.report.packs.find(p => p.id === 'bad')!.excluded[0]!.problems[0]!)
     expect(html).toContain('data-rounds')
-    expect(html).toContain('data-pack="core"')
+    expect(html).toContain('data-pack="base"')
   })
   it('排順序的小工具：上移下移，到頭不動', () => {
     expect(moveId(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c'])
@@ -386,7 +386,7 @@ describe('M7-ui-editor-io-fix', () => {
     expect(e.report.packs.some(r => r.id === 'p1')).toBe(true)
     m.unmount()
   })
-  it('編輯器的內建世界是規則包加正式基本世界（和開新局預設載的一樣）：清單看得到正式世界的街區、標成內建；示意包的 id 仍是保留的（UI-formal-load）', () => {
+  it('編輯器的內建世界是規則包加正式基本世界（和開新局預設載的一樣）：清單看得到正式世界的街區、標成內建；內建包的 id 是保留的（UI-formal-load）', () => {
     const blockId = (FORMAL_BASE.content!.block as Array<{ id: string }>)[0]!.id
     expect(ed.ctx.builtin.map(p => p.id)).toEqual(['rules', 'base'])
     const t = ed.allTabs.find(x => x.kinds.some(k => k.kind === 'block'))!
@@ -395,9 +395,9 @@ describe('M7-ui-editor-io-fix', () => {
     const row = ed.page.items.find(i => i.id === blockId)
     expect(row).toBeTruthy()
     expect(row!.status).toBe('builtin')
-    // 保留的 id：匯入撞到就換 id
-    const r = ed.importText('x', JSON.stringify(pack(DEMO_PACK_ID)))
-    expect(r.pack?.id).toBe(DEMO_PACK_ID)
-    expect(ed.importClash).toBe('builtin')
+    // 保留的 id（core、rules、base）：匯入時引擎直接擋下並說明
+    const r = ed.importText('x', JSON.stringify(pack(BUILTIN_PACK_ID)))
+    expect(r.pack).toBeUndefined()
+    expect(r.problems.some(p => p.path === 'id' && p.msg.includes('保留'))).toBe(true)
   })
 })

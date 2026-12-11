@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M3-ui-deck.md（cpp-ui）。角色對話框的「內海」分頁接上引擎 features/deck：甲板、構裝槽、裝與卸、SKIN、腳本、網內的數字。
-// 引擎用真的；內容是測試自帶的最小假資料（一副 II 級甲板、構裝、SKIN、腳本），示意世界包那一條用它自己的資料。
+// 引擎用真的；內容是測試自帶的最小假資料（一副 II 級甲板、構裝、SKIN、腳本）。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 deck 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +12,6 @@ import { toMinutes } from '@engine/src'
 import { laceUnit, netAvatar, TEST_ACTIVITY } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import NetTab from '../../src/dialogs/character/NetTab.vue'
-import { DEMO_DECK, DEMO_DECK_UID } from '../../src/data/demo'
 import src from '../../src/dialogs/character/NetTab.vue?raw'
 import gameSrc from '../../src/stores/game.ts?raw'
 import { wearDeck } from '../helpers/wearDeck'
@@ -264,40 +263,6 @@ describe('潛入中（網內的行程進行中）：甲板與構裝唯讀，SKIN
     const skins = h.slice(h.indexOf('data-testid="skins"'))
     expect(skins.slice(0, skins.indexOf('data-open-dye'))).not.toContain('is-unavailable')
     expect(e.deck.skin(b.item)).toBeNull()
-  })
-})
-
-describe('示意世界包', () => {
-  it('開新局之後主角有甲板、槽裡有東西、帶著腳本、穿著 SKIN；進得了內海戰鬥（拿到武器與 RAM）', () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT as never })).toEqual([])
-    const v = e.deck.view()!
-    expect(v.deck.has).toBe(true)
-    expect(v.deck.deck).toBe(DEMO_DECK)
-    expect(v.deck.uid).toBe(DEMO_DECK_UID)
-    expect(v.deck.grade).toBe(2)
-    expect(v.deck.used).toBeGreaterThanOrEqual(3)
-    expect(slotsOf(e)).toEqual(['cs_night_rifle', 'cs_window1', 'cs_probe2'])
-    expect(v.skins.some((s) => s.worn)).toBe(true)
-    expect(v.scripts.carried[0]?.qty).toBe(2)
-    // 三種武器構裝、兩個防護、兩個工具都在背包裡
-    expect(v.candidates.map((c) => c.item).sort()).toEqual(['cs_blade2', 'cs_cool2', 'cs_refill2', 'cs_static2'])
-    // 引擎的數字：防護 2（客服窗）、有 RAM
-    expect(e.deck.numbers()).toMatchObject({ guard: 2, firewall: 12, hasDeck: true })
-    // 換上防護值更高的散熱罩（3）之後防護變 3
-    expect(e.deck.install('cs_cool2')).toBeNull()
-    expect(e.deck.numbers().guard).toBe(3)
-    // 開一場最小的內海戰鬥：主角帶著夜巡（武器構裝）、有 RAM
-    const lace = laceUnit('minion', 1, {} as never)
-    e.startBattle({ mode: 'net', grade: 1, cover: 'medium', allies: [{ from: 'actor', id: 'pc' }], foes: [{ from: 'unit', unit: lace as never }], origin: { escapable: true, place: '示意的子網' } } as never)
-    expect(e.inBattle).toBe(true)
-    const b = e.battleOptions()!
-    expect(b).toBeTruthy()
-    const me = e.state.battle!.units['pc'] ?? Object.values(e.state.battle!.units).find((u) => u.actor === 'pc')!
-    expect(me.pools.ram).toBeTruthy()
-    expect(me.weapons.length).toBeGreaterThan(0)
-    expect(e.deck.lock()).toBeTruthy()
   })
 })
 

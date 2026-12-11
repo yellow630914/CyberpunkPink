@@ -2,7 +2,7 @@
 // 不變式3088：①行動圓環每一格底下寫短名（去框、最多 4 字），完整名稱仍在泡泡與 aria-label；②帶潛開戰的內海戰鬥畫面說誰帶誰潛、借的槽只限這一場；
 //   ③潛入中主畫面的提示條說清楚在網內、身體躺哪、現實的街區圖與出口動不了，沒潛入不出現；出口的鎖（lock）只補沒有原因的出口；
 //   ④潛入中沒有有效會員證時簾後館按鈕灰掉並先說要登出；⑤潛入中的內海分頁說 SKIN 可以換、顏色可以染。
-// 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；引擎用真的（示意世界，和 M4-ui-curtain 同一個開法）。
+// 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；引擎用真的（測試自帶的潛艙店，helpers/mazeWorld）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -10,7 +10,6 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { Component } from 'vue'
-import { useEngine } from '../../src/stores/engine'
 import ActionRing from '../../src/components/combat/ActionRing.vue'
 import type { RingItem } from '../../src/components/combat/ActionRing.vue'
 import NetBanner from '../../src/components/NetBanner.vue'
@@ -20,18 +19,11 @@ import { ringLabel } from '../../src/lib/ringLabel'
 import { escortNote } from '../../src/lib/netEscort'
 import { diveExitLock, diveHere } from '../../src/lib/diveView'
 import { exitList } from '../../src/lib/worldView'
-import { DIVE_SHOP } from '../../src/data/demo/net'
+import { startMaze } from '../helpers/mazeWorld'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
 type Rec = Record<string, unknown>
-const DRAFT = {
-  name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
-  attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 },
-  attrBonus: { tech: -4, reflex: 3, resolve: 3 },
-  skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 },
-  perks: ['smooth_talker', 'tough'],
-}
 const router = () => createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/subnet', component: { render: () => null } }] })
 async function render(pinia: ReturnType<typeof createPinia>, comp: Component, props: Rec = {}): Promise<string> {
   const r = router()
@@ -111,12 +103,8 @@ describe('0hv C6：潛入中的主畫面', () => {
   })
 
   it('真的潛入之後：提示條出現、走動被引擎擋下（原因是「先登出」）、簾後館按鈕先說要登出、內海分頁說 SKIN 可以染；登出之後提示條消失', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never })
-    const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-    expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
+    // 站在潛艙店門口的一局（測試自帶的最小內容）
+    const { e, pinia } = await startMaze()
     expect(clean(await render(pinia, NetBanner))).not.toContain('data-net-here')
     expect((await e.dive.enter()).status).toBe('applied')
     const banner = clean(await render(pinia, NetBanner))

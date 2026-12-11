@@ -1,4 +1,4 @@
-// 驗收：dev/work/M7-engine-followups-2-ui.md（cpp-ui）。引擎補的介面接到畫面。引擎用真的（AI 關著），內容是示意世界包。
+// 驗收：dev/work/M7-engine-followups-2-ui.md（cpp-ui）。引擎補的介面接到畫面。引擎用真的（AI 關著），內容是核心包加 helpers/cy2b2-arena 的小擂台。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -10,7 +10,7 @@ import { chainLabel, samplesFor, taskLoreOf } from '@engine/src'
 import * as DATA from '@engine/data'
 import { useEngine } from '../../src/stores/engine'
 import { DRAFT } from '../commission/fixtures'
-import { demoPack } from '../../src/data/demo'
+import { ARENA_BLOCK, ARENA_FOE_IDS, ARENA_MARKER, CY_ARENA_PACK } from '../helpers/cy2b2-arena'
 import { usedIn } from '../../src/lib/chainView'
 import { routeSmallTo, smallTasks } from '../../src/lib/routeView'
 import { withTaskLore } from '../../src/lib/promptEdit'
@@ -43,14 +43,11 @@ function start(): { e: Eng; pinia: ReturnType<typeof createPinia> } {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
+  expect(e.newGame({ seed: 7, draft: DRAFT as never, testContent: [CY_ARENA_PACK] })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
-function arenaSpot(): { block: string; marker: string } {
-  const blk = ((demoPack().content as Rec).block as Array<{ id: string; facilities?: Record<string, { type: string }> }>).find(b => Object.values(b.facilities ?? {}).some(f => f.type === 'fac_arena'))!
-  return { block: blk.id, marker: Object.entries(blk.facilities!).find(([, f]) => f.type === 'fac_arena')![0] }
-}
+const arenaSpot = (): { block: string; marker: string } => ({ block: ARENA_BLOCK, marker: ARENA_MARKER })
 beforeEach(() => setActivePinia(createPinia()))
 
 describe('1 預備技能的剩餘時效', () => {
@@ -71,9 +68,9 @@ describe('1 預備技能的剩餘時效', () => {
 })
 
 describe('2 擂台今天的對手與格子上的報名', () => {
-  it('示意包有 arena_foe；對話框列今天的對手（不再讀示意的固定名單）', async () => {
+  it('擂台有 arena_foe；對話框列今天的對手（不再讀固定名單）', async () => {
     const { e, pinia } = start()
-    expect(((demoPack().content as Rec).arena_foe as unknown[]).length).toBeGreaterThanOrEqual(5)
+    expect(ARENA_FOE_IDS.length).toBeGreaterThanOrEqual(5)
     const s = arenaSpot()
     expect((await e.world.arrive(s.block, s.marker)).status).toBe('applied')
     const v = e.arena.view({ stake: 0 })!
@@ -82,8 +79,6 @@ describe('2 擂台今天的對手與格子上的報名', () => {
     const h = await render(pinia, ArenaDialog)
     expect(h.match(/data-foe-id=/g)).toHaveLength(v.today.length)
     expect(arenaSrc).not.toContain('data/demo/arena')
-    const files = import.meta.glob('../../src/data/demo/*.ts')
-    expect(Object.keys(files).some(f => f.endsWith('/arena.ts'))).toBe(false)
   })
   it('主畫面：擂台的入口是引擎的格子項目 arena.enter（不再自己 push 一項）', async () => {
     const { e } = start()

@@ -22,7 +22,6 @@ import { bracketKey, bracketRule, costParts, deckLine, endParts, keptLine, mazeR
 import { lifeDialogOf } from '../../src/lib/lifeView'
 import { useBattle } from '../../src/lib/useBattle'
 import { netBattleLeaveTo } from '../../src/lib/netrunView'
-import { DIG_SITE, DIVE_SHOP } from '../../src/data/demo/net'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -434,32 +433,6 @@ describe('整理的函式與只轉接的規定', () => {
 })
 
 // ===================================================================================================================
-describe('示意世界包：潛艙店「浮標」與去處', () => {
-  it('開局的示意包：潛艙店帶 dive、自己去挖的去處、迷宮館的規則；走完潛入、去處、離開、登出', async () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    expect(e.newGame({ seed: 11, draft: DRAFT as never })).toEqual([])
-    const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-    expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
-    expect(e.world.grid()!.here.uses.map((u) => u.id)).toContain('dive.enter')
-    const o = e.dive.options()
-    expect(o.ok).toBe(true)
-    expect(o.here).toMatchObject({ name: '潛艙店「浮標」', fee: 40 })
-    const cash = e.money.cash
-    expect((await e.dive.enter()).status).toBe('applied')
-    expect(e.money.cash).toBe(cash - o.cost)
-    const site = e.dive.view().sites.find((s) => s.id === DIG_SITE)!
-    expect(site.block).toBeNull()
-    expect((await e.dive.go(DIG_SITE)).status).toBe('applied')
-    expect(e.net.view()!.dig).not.toBeNull()
-    expect(e.net.view()!.region.name).toContain('一般子網')
-    await e.net.logout()
-    expect(e.dive.lastEnd()).not.toBeNull()
-    // 迷宮館的組別在示意包裡有：新手組一律用館方發的比賽版（身上的構裝要先拿掉）
-    expect(e.maze.brackets().map((b) => b.name)).toEqual(['新手組', '公開組', '無差別組', '無差別組'])
-    expect((await e.dive.exit()).status).toBe('applied')
-  })
-})
 
 
 // ===================================================================================================================

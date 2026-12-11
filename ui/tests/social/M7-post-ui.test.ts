@@ -44,12 +44,12 @@ const text = (h: string): string => h.replace(/<[^>]+>/g, '')
 const tagOf = (h: string, attr: string): string => h.match(new RegExp(`<[^>]*${attr}(?![\\w-])[^>]*>`))?.[0] ?? ''
 const all = (h: string, attr: string): string[] => [...h.matchAll(new RegExp(`<[^>]*${attr}(?![\\w-])[^>]*>([^<]*)`, 'g'))].map((m) => m[1]!.trim())
 
-function setup(o: { provider?: FakeProvider; ai?: Rec; demo?: boolean } = {}): { e: Eng; pinia: Pinia; provider: FakeProvider } {
+function setup(o: { provider?: FakeProvider; ai?: Rec; formal?: boolean } = {}): { e: Eng; pinia: Pinia; provider: FakeProvider } {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
   const provider = o.provider ?? new FakeProvider()
-  if (o.demo) expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } } as never)).toEqual([])
+  if (o.formal) expect(e.newGame({ seed: 5, draft: DRAFT } as never)).toEqual([]) // 正式世界（0cy 2B-2：不再開示意模式）
   else {
     e.newGame({ seed: 7, testContent: [PACK], testProvider: provider })
     expect(e.createCharacter(DRAFT)).toEqual([])
@@ -228,7 +228,7 @@ describe('3 閒話在畫面上', () => {
   })
 
   it('人物卡與敵對值那一列：「最近在傳」列關於他、傳到這裡的閒話（最多一則）', async () => {
-    const { e, pinia } = setup({ demo: true })
+    const { e, pinia } = setup({ formal: true })
     addBuzz(e, { about: { people: ['npc_ray'], factions: [] }, text: '雷前幾天被拍到了。' })
     const h = await render(pinia, RelationsDialog, { npcId: 'npc_ray' })
     const det = h.slice(h.indexOf('data-detail'))

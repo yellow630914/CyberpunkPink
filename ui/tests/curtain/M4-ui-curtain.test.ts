@@ -24,12 +24,13 @@ import { INTERVIEW_SKILL_LIST, bandLine, curtainOptions, curtainResultOf, heatMa
 import { hereOptions } from '../../src/lib/netrunView'
 import { BRIDGE_PACK, giveBridge } from '../helpers/giveBridge'
 import { wearDeck } from '../helpers/wearDeck'
-import { CURTAIN_CULTURES, CURTAIN_NIGHTS, CURTAIN_SITE } from '../../src/data/demo'
-import { DIVE_SHOP } from '../../src/data/demo/net'
+import { giveInvite } from '../helpers/cy2b1-invite'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
 type Rec = Record<string, unknown>
+/** 給一張邀請函（引擎的效果 curtain_invite）；成功回傳 null */
+const invite = (e: Eng): string | null => giveInvite(e, [pack(false), BRIDGE_PACK], [HELPER, CAST])
 type Eng = ReturnType<typeof useEngine>
 
 // ---- 假資料 ----
@@ -128,7 +129,7 @@ async function start(o: Opts = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  e.newGame({ seed: o.seed ?? 7, testContent: [pack(!!o.door), BRIDGE_PACK], testFeatures: [HELPER, CAST], demo: { on: true } })
+  e.newGame({ seed: o.seed ?? 7, testContent: [pack(!!o.door), BRIDGE_PACK], testFeatures: [HELPER, CAST] })
   expect(e.createCharacter(DRAFT)).toEqual([])
   expect(e.commit({ summary: '給甲板', changes: [give('dk_own', 1, { uid: 'D1' })] })).toBeNull()
   expect(wearDeck(e, 'D1')).toBeNull()
@@ -167,7 +168,7 @@ const dialog = (pinia: ReturnType<typeof createPinia>, initial?: string) => rend
 async function joined(o: Opts = {}) {
   for (let seed = 1; seed <= 60; seed++) {
     const g = await start({ ...o, seed })
-    expect(g.e.curtain.invite()).toBeNull()
+    expect(invite(g.e)).toBeNull()
     await g.e.curtain.interview({ tier: 'floor', skill: 'negotiate' })
     if (g.e.curtain.member()?.member) {
       expect((await g.e.curtain.taste(TASTE3)).status).toBe('applied')
@@ -252,7 +253,7 @@ describe('入會與面談：沒有邀請函時灰掉、原因逐字是引擎的�
 
   it('邀請函剩幾天寫在面談頁（引擎的 daysLeft）', async () => {
     const { e, pinia } = await start()
-    expect(e.curtain.invite()).toBeNull()
+    expect(invite(e)).toBeNull()
     expect(e.curtain.member()!.invite!.daysLeft).toBe(3)
     expect(within(clean(await dialog(pinia)), 'data-invite')).toContain('還有 3 天')
   })
@@ -570,70 +571,11 @@ describe('lib/curtainView：只整理、不算', () => {
 
   it('現在面談的席次：新入會是引擎說能談的那一席；沒有算式', async () => {
     const { e } = await start()
-    e.curtain.invite()
+    invite(e)
     const m = e.curtain.member()!
     expect(interviewTier(m)!.id).toBe('floor')
     // 檢視整理的檔裡沒有算錢、機率、DC 的運算
     expect(viewSrc).not.toMatch(/Math\.random|\bdc\s*[-+*]|\bprice\s*[-+*]|deposit\s*[*]/)
     expect(panelSrc).not.toMatch(/Math\.random/)
-  })
-})
-
-describe('示意世界包的簾後館', () => {
-  it('兩個夜、兩種文化、每個文化的敵人都有雙形象（一個層主）、三張表、落幕的事件與 _plain、簾口設施；資料檢查沒有警告', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    // 示意模式沒開：沒有邀請函、領邀請函的入口也是關的
-    expect(e.newGame({ seed: 11, draft: DRAFT as never })).toEqual([])
-    expect(e.demoMode).toBe(false)
-    expect(e.curtain.member()!.invite).toBeNull()
-    expect(e.curtain.invite()).toBe('示意模式沒有開（開新局時的選項）。')
-    expect(e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, invite: true } })).toEqual([])
-    expect(e.curtain.member()!.invite!.daysLeft).toBe(3)
-    expect(e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true } })).toEqual([])
-    expect(e.curtain.member()!.invite).toBeNull()
-    expect(e.world.entry('curtain_night', CURTAIN_NIGHTS.stage)).toBeTruthy()
-    expect(e.world.entry<{ culture: string }>('curtain_night', CURTAIN_NIGHTS.stage)!.culture).toBe(CURTAIN_CULTURES.stage)
-    expect(e.world.entry<{ culture: string }>('curtain_night', CURTAIN_NIGHTS.honey)!.culture).toBe(CURTAIN_CULTURES.honey)
-    for (const id of ['cs_stage_min', 'cs_stage_eli', 'cs_stage_boss', 'cs_honey_min', 'cs_honey_eli', 'cs_honey_boss']) {
-      const en = e.world.entry<{ forms?: { a: unknown; b: unknown }; neutral?: unknown }>('enemy', id)!
-      expect(en.forms?.a && en.forms?.b && en.neutral, id).toBeTruthy()
-    }
-    for (const id of ['ct_order', 'ct_chest', 'ct_prize']) expect(e.world.entry('curtain_table', id), id).toBeTruthy()
-    expect(e.world.entry('defeat_event', 'df_stage_foyer')).toBeTruthy()
-    expect(e.world.entry('defeat_event', 'df_stage_foyer_plain')).toBeTruthy()
-    expect(e.world.entry<{ curtain_door?: boolean }>('facility_type', 'fac_curtain_door')!.curtain_door).toBe(true)
-    // 示意模式開著、再領一張（引擎的效果 curtain_invite）
-    expect(e.curtain.invite()).toBeNull()
-    expect(e.curtain.member()!.invite!.daysLeft).toBe(3)
-    // 示意局的口味單：傾向標籤是示意包的，兩個夜都對得到
-    const ids = e.curtain.tasteOptions().map((o) => o.id)
-    for (const t of ['doll_chip', 'voice', 'pamper', 'restraint', 'public']) expect(ids).toContain(t)
-    expect((await e.curtain.taste(['doll_chip', 'pamper', 'public'])).status).toBe('applied')
-    expect(e.curtain.pool()!.rows.map((n) => n.id).sort()).toEqual([CURTAIN_NIGHTS.stage, CURTAIN_NIGHTS.honey].sort())
-  })
-
-  it('潛入之後的去處多「簾後館的簾口」：走過去之後站在簾口，簾口的原因消失', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never })
-    const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-    expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
-    expect((await e.dive.enter()).status).toBe('applied')
-    const site = e.dive.view().sites.find((s) => s.id === CURTAIN_SITE)!
-    expect(site.name).toBe('簾後館的簾口')
-    expect(site.block).toBeNull()
-    expect(e.curtain.door()).toContain('簾口')
-    expect((await e.dive.go(CURTAIN_SITE)).status).toBe('applied')
-    expect(e.curtain.door()).toBeNull()
-    // 潛入頁的簾後館一段：會員狀態與打開簾後館的按鈕
-    const h = clean(await render(pinia, DiveDialog, { entryId: 1 }))
-    expect(h).toContain('data-curtain')
-    expect(h).toContain('data-curtain-open')
-    expect(within(h, 'data-curtain-line')).toContain('沒有會員證')
-    expect(e.dive.view().diving).toBe(true)
-    expect((await e.dive.exit()).status).toBe('applied')
   })
 })

@@ -1,5 +1,5 @@
 // 驗收：dev/work/UI-ENGINE-I-1.md。M7-engine-I 新增的引擎資料接上介面：
-//   1 chain_skip 那一拍　2 外貌的光紋　3 契約到現場 arrived_dress　4 $chaser 換成名字　5 委託評價的 client
+//   1 chain_skip 那一拍　2 外貌的光紋　（3 契約到現場 arrived_dress：靠示意契約開局，0cy 2B-1 刪）　4 $chaser 換成名字　5 委託評價的 client
 // 引擎用真的；畫面用 Vue 的伺服器端渲染轉成 HTML（沒有瀏覽器）。介面只編排，字與判斷都是引擎的。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,13 +17,12 @@ import type { Npc } from '@engine/src/features/npcs'
 import { useEngine } from '../../src/stores/engine'
 import { PACK as CM_PACK, PROVIDER as CM_PROVIDER, setup as cmSetup, html as cmHtml } from '../commission/fixtures'
 import { RunPage as RunTab } from '../commission/runPage'
-import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
+import { FORMAL_CONTENT } from '../../src/data/formal'
 import { LOG_HIDDEN_ACTIONS, chainSkips, logEntryOf } from '../../src/lib/engineView'
 import { markTag } from '../../src/lib/peopleView'
 import { ratingPartRows } from '../../src/lib/commissionView'
 import EventBody from '../../src/components/EventBody.vue'
 import LogView from '../../src/components/LogView.vue'
-import BoundPanel from '../../src/components/contract/BoundPanel.vue'
 import TalkDialog from '../../src/dialogs/TalkDialog.vue'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
 
@@ -137,16 +136,16 @@ describe('4 $chaser：代號換成勢力的名字是引擎做的（director/toke
 
 // ---- 2：外貌的光紋 ----
 
-function startDemo() {
+function startFormal() {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
+  expect(e.newGame({ seed: 5, draft: DRAFT })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
 function oracle(e: Eng): Game {
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: allFeatures(), content: FORMAL_CONTENT, fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
@@ -182,7 +181,7 @@ describe('2 look.bridge_level、look.mark_covered：生成的人的光紋', () =
   })
 
   it('名冊詳情與說話視窗：管理級遮著的標出來；沒有光紋的人不畫', async () => {
-    const { e, pinia } = startDemo()
+    const { e, pinia } = startFormal()
     const m = addGen(e, 'manage', true)
     expect(markTag(e.people.npc(m.id))).toMatchObject({ level: 'manage', covered: true })
     const talk = clean(await render(pinia, TalkDialog, { npcId: m.id }))
@@ -197,48 +196,6 @@ describe('2 look.bridge_level、look.mark_covered：生成的人的光紋', () =
     const none = addGen(e, 'read')
     const t2 = clean(await render(pinia, TalkDialog, { npcId: none.id }))
     expect(t2).not.toContain('data-mark=')
-  })
-})
-
-// ---- 3：契約 arrived_dress ----
-
-describe('3 contract.arrive 的結果 arrived_dress：穿著不合規矩', () => {
-  it('回報或侍奉走到那裡、穿著不合：報告的結果是 arrived_dress；面板留引擎寫的那一句；穿著合或是差事不出現', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never, start: 'bound', demo: { on: true } })).toEqual([])
-    const g = oracle(e)
-    const ctx = effectCtx(g.k, g.state, { source: 'builtin', actor: g.state.pc! })
-    const here = { district: e.state.location.district, block: e.state.location.block }
-    const eff = [
-      { kind: 'contract_term', op: 'add', rule: { kind: 'dress', value: '露肩的上衣', wearing: { slot: 'top', tag: 'sexy' } } },
-      { kind: 'order', order_kind: 'serve', place: { ...here } },
-    ]
-    expect(g.k.effects.validate(eff as never, ctx)).toEqual([])
-    expect(e.commit({ summary: '加規矩與一條侍奉', changes: g.k.effects.resolve(eff as never, ctx).changes })).toBeNull()
-    const report = e.contract.bound()!.queue.find((o) => o.kind === 'serve')!
-    expect(e.contract.choose(report.id, 'comply')).toBeNull()
-    expect(e.contract.arriveBlock(report.id)).toBeNull()
-    expect(e.contract.lastArrival()).toBeNull()
-    const panel = await render(pinia, BoundPanel)
-    expect(clean(panel)).not.toContain('data-arrive-dress')
-    expect(e.contract.arrive(report.id)).toBeNull()
-    const rep = e.state.reports.filter((r) => r.action === 'contract.arrive').at(-1)!
-    expect(rep.outcome.result).toBe('arrived_dress')
-    expect(e.contract.lastArrival()).toEqual({ dress: true, text: rep.outcome.summary })
-    expect(rep.triggers).toContainEqual({ point: 'rule', where: expect.objectContaining({ rule: 'dress', at: 'broken' }) })
-  })
-
-  it('差事（不查穿著）：到了照舊 arrived，lastArrival 不是 dress', () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never, start: 'bound', demo: { on: true } })).toEqual([])
-    const errand = e.contract.bound()!.queue.find((o) => o.kind === 'work')!
-    expect(e.contract.choose(errand.id, 'comply')).toBeNull()
-    expect(e.contract.arrive(errand.id)).toBeNull()
-    expect(e.contract.lastArrival()).toMatchObject({ dress: false })
   })
 })
 

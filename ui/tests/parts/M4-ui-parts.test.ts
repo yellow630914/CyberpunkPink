@@ -29,7 +29,6 @@ import mainSrc from '../../src/screens/MainScreen.vue?raw'
 import { aiSettingsFromUi, uiFromAiSettings } from '../../src/lib/engineView'
 import { deskOption, moveWant, partStatRows, toggleWant } from '../../src/lib/partsView'
 import { fmt } from '../../src/lib/price'
-import { demoPack } from '../../src/data/demo'
 import { standBeside } from '../helpers/near'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -494,39 +493,7 @@ describe('6 設定與交貨', () => {
   })
 })
 
-describe('7 示意世界包與不自己算規則', () => {
-  it('示意包載得進引擎：規則表、預設清單、怪癖、委託台、老師都在，沒有資料問題', () => {
-    const g = new Game({ features: allFeatures(), content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    const c = g.k.content
-    expect(c.list('unreg_preset')).toHaveLength(6)
-    expect(c.list('quirk').filter((q) => (q as Rec).pool && ((q as Rec).pool as string[]).includes('doujin')).length).toBeGreaterThanOrEqual(3)
-    expect(c.list('facility_type').some((t) => (t as Rec).unreg_desk !== undefined)).toBe(true)
-    expect((c.get('npc', 'npc_arbo') as Rec).tutor).toBeDefined()
-    const rule = c.get('unreg_rule', 'default') as unknown as Rec & { options: Record<string, unknown[]>; sources: { reward: { chance: number } } }
-    // 規則表是引擎的正式表（示意包不放自己的）：只有委託報酬的機率蓋成 1，其餘照正式的
-    const core = (CORE_PACK.content as Record<string, Rec[]>).unreg_rule!.find((r) => r.id === 'default') as unknown as typeof rule
-    expect(rule.options).toEqual(core.options)
-    expect(rule.sources.reward.chance).toBe(1)
-    expect({ ...rule.sources.reward, chance: core.sources.reward.chance }).toEqual(core.sources.reward)
-    expect(g.contentWarnings().filter((w) => /unreg|auction|tutor/.test(w))).toEqual([])
-  })
-
-  it('示意局的開局：同人眾好感 100 與一個大人情（窗口開得起來）、常客的親密度 45', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 3, draft: DRAFT as never })).toEqual([])
-    // 示意模式沒開：常客的交情不給
-    expect(e.state.meters.affinity?.npc_regular).toBeUndefined()
-    expect(e.newGame({ seed: 3, draft: DRAFT as never, demo: { on: true, auction: true } })).toEqual([])
-    e.setAi({ useAi: false })
-    const mine = e.unreg.windowOptions().find((r) => r.faction === 'doujin')!
-    expect(mine.blocks).toEqual([])
-    expect(e.people.favors().owed_to_pc.filter((f) => f.size === 'big' && f.who === 'doujin')).toHaveLength(1)
-    expect(e.state.meters.affinity!.npc_regular).toBe(45)
-    expect(e.auction.member('ah_white_hammer').reason).toContain('推薦函')
-    expect(e.auction.refOptions('ah_white_hammer')[0]!.pays.find((p) => p.pay === 'affinity')!.ok).toBe(true)
-  })
+describe('7 不自己算規則', () => {
 
   it('ui/src 沒有自己算未登錄零件價錢、學費、等級上限的式子；元件不讀引擎的狀態', () => {
     const SOURCES = import.meta.glob('../../src/**/*.{ts,vue}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>

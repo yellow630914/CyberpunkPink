@@ -1,14 +1,13 @@
 // 驗收測試：dev/work/UI-formal-2.md（cpp-ui）。
 // 一、存到已有存檔、而且存的是另一個世界的格子：先提醒、確認才覆蓋（空格、同世界、舊存檔的算法）；
-// 二、建角的出身說明（名稱、說明、身分、住處、白給、建議組合）讀引擎現在的 origin：正式世界是正式包的，示意世界是示意包的，介面不再自己寫一份；
+// 二、建角的出身說明（名稱、說明、身分、住處、白給、建議組合）讀引擎現在的 origin：正式世界是正式包的，介面不再自己寫一份；
+// （0cy 2B-2：示意世界已退役，沒有第二個世界可以選；「另一個世界的存檔」用改過 meta.world 的存檔格模擬，worldClash 本身隨 2D 縮成只剩舊存檔的判斷）
 // 三、m5-layers 的 B043 允許清單只放正式包給 data/formal.ts。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { readFileSync } from 'node:fs'
 import { FORMAL_BASE } from '../../src/data/formal'
-import { withDemoOrigins } from '../../src/data/demo'
-import { CORE_PACK } from '@engine/data'
 import { originCard, ITEM_KINDS } from '../../src/lib/originCard'
 import { packBundle } from '../../src/lib/engineSave'
 import { useEngine } from '../../src/stores/engine'
@@ -37,26 +36,28 @@ beforeEach(() => {
 afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage; delete (globalThis as { window?: unknown }).window })
 
 describe('存檔格被另一個世界的存檔覆蓋', () => {
+  /** 把存檔格的 meta.world 改成別的（沒給就是拿掉，當舊存檔）：模擬另一個世界存的格子 */
+  const setWorld = (sv: ReturnType<typeof useSaves>, slot: number, world: string | null, label = '別的世界'): void => {
+    const o = JSON.parse(sv.slots[slot]!.data)
+    if (world === null) delete o.meta.world
+    else o.meta.world = world
+    sv.slots[slot] = { slot, label, data: JSON.stringify(o) }
+  }
+
   it('worldClash：同世界、空格、讀不出來的格子不提醒；不同世界（含沒有世界欄位的舊存檔當示意世界）回傳兩邊的世界', () => {
     setActivePinia(createPinia())
     const e = useEngine()
     const sv = useSaves()
-    expect(e.worldKind).toBe('demo') // 測試的建置預設是示意世界
+    expect(e.worldKind).toBe('formal') // 測試的建置預設是正式世界（0cy 2A）
     expect(sv.worldClash(0)).toBeNull() // 空格
     sv.saveTo(0)
     expect(sv.worldClash(0)).toBeNull() // 同世界
-    e.pickWorld('formal')
-    expect(sv.worldClash(0)).toEqual({ saved: 'demo', now: 'formal' })
     sv.saveTo(1)
-    expect(sv.worldClash(1)).toBeNull() // 正式世界存的格子，現在也在正式世界
-    e.pickWorld('demo')
-    expect(sv.worldClash(1)).toEqual({ saved: 'formal', now: 'demo' })
+    setWorld(sv, 1, 'demo')
+    expect(sv.worldClash(1)).toEqual({ saved: 'demo', now: 'formal' })
     // 舊存檔：meta 沒有 world，當示意世界
-    const old = JSON.parse(sv.slots[0]!.data)
-    delete old.meta.world
-    sv.slots[2] = { slot: 2, label: '舊的', data: JSON.stringify(old) }
-    expect(sv.worldClash(2)).toBeNull()
-    e.pickWorld('formal')
+    sv.saveTo(2)
+    setWorld(sv, 2, null, '舊的')
     expect(sv.worldClash(2)).toEqual({ saved: 'demo', now: 'formal' })
     // 讀不出來的格子沒有世界可比
     sv.slots[2] = { slot: 2, label: '壞的', data: '{壞' }
@@ -66,9 +67,10 @@ describe('存檔格被另一個世界的存檔覆蓋', () => {
   it('存檔對話框：存到另一個世界的格子先出現提醒、沒有寫入；「再想想」不覆蓋、「覆蓋」才寫', () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine(); const sv = useSaves()
-    sv.saveTo(0) // 示意世界的存檔
+    sv.saveTo(0)
+    setWorld(sv, 0, 'demo') // 另一個世界的存檔
     const before = sv.slots[0]!.data
-    e.pickWorld('formal')
+    expect(e.worldKind).toBe('formal')
     const h = mountHeadless(SaveDialog, { entryId: 1 }, [pinia, router()])
     const s = h.setup()
     s.save(0)
@@ -93,7 +95,8 @@ describe('存檔格被另一個世界的存檔覆蓋', () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine(); const sv = useSaves()
     sv.saveTo(1)
-    e.pickWorld('formal')
+    setWorld(sv, 1, 'demo')
+    expect(e.worldKind).toBe('formal')
     const h = mountHeadless(SettingsDialog, { entryId: 1 }, [pinia, router()])
     const s = h.setup()
     s.save(1)
@@ -151,26 +154,6 @@ describe('建角的出身讀引擎現在的 origin', () => {
     // 企業的好感是十二家選一：名字是引擎的勢力短名
     s.pickOrigin('corp')
     expect((s.ov as Rec).favor.length).toBe(12)
-    h.unmount()
-  })
-
-  it('示意世界也讀引擎：origin 是示意包補了白給與建議組合的那一份，名稱與說明照核心包', () => {
-    const pinia = createPinia(); setActivePinia(pinia)
-    const e = useEngine()
-    const h = mountHeadless(NewGameScreen, {}, [pinia, router()])
-    const s = h.setup()
-    s.pickWorld('demo')
-    expect(e.worldKind).toBe('demo')
-    const core = (withDemoOrigins(CORE_PACK).content as Rec).origin
-    expect(s.eOrigins.map((o: Rec) => o.id)).toEqual(core.map((o: Rec) => o.id))
-    for (const c of core) {
-      s.pickOrigin(c.id)
-      expect((s.origin as Rec).name).toBe(c.name)
-      expect((s.origin as Rec).home).toBe(c.home)
-      // 附註（class_note）原樣另列一行，「起始身分」只是身分本身
-      expect((s.origin as Rec).note).toBe(c.class_note ?? '')
-      expect((s.origin as Rec).status).toBe(c.status === 'citizen' ? '市民' : '無籍')
-    }
     h.unmount()
   })
 

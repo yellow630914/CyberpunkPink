@@ -1,5 +1,5 @@
 // M6-fix-ui 己【先】（dev/work/M6-fix-ui.md 第 3、4、5、8、9、12 條，與第 23 條的前半）：
-// 示意包不整筆蓋掉 engine/data 的規則表與核心 NPC、被打爛的街車與小麥的「朋友」只在示意模式、關係標籤下拉被拒絕要回到原值、夥伴的換脫染。
+// 被打爛的街車（Math.random 掃描）、關係標籤下拉被拒絕要回到原值、夥伴的換脫染（0cy 2B-2：示意包去重、小麥的「朋友」兩段隨示意世界刪掉）。
 // 其餘各條的測試跟著各自的元件：quest（日誌、小視窗、牆報板）、battle（單位卡）、people（驗收會紅）。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -12,8 +12,7 @@ import { FakeProvider, Game } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
 import { dressDraft, dressView } from '@engine/src/features/gear'
 import { useEngine } from '../../src/stores/engine'
-import { DEMO_DINER_APRON } from '../../src/data/demo/life'
-import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
+import { CY_APRON, CY_WEAR_PACK } from '../helpers/cy2b2-wear'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
 import PartnerDress from '../../src/dialogs/character/PartnerDress.vue'
 import CallTab from '../../src/components/commission/CallTab.vue'
@@ -21,7 +20,6 @@ import { mountHeadless } from '../helpers/headlessMount'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
-type Row = Record<string, unknown>
 type Pinia = ReturnType<typeof createPinia>
 
 const DRAFT = {
@@ -45,109 +43,21 @@ const clean = (h: string) => h.replace(/<!--[\s\S]*?-->/g, '')
 const text = (h: string) => clean(h).replace(/<[^>]+>/g, '')
 const CHANGE = (c: Record<string, unknown>) => c as never
 
-function start(demo: boolean, seed = 5) {
+function start(seed = 5) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, ...(demo ? { demo: { on: true } } : {}) })).toEqual([])
+  expect(e.newGame({ seed, draft: DRAFT, testContent: [CY_WEAR_PACK] })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
 function oracle(e: ReturnType<typeof useEngine>): Game {
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: allFeatures(), content: [CORE_PACK, CY_WEAR_PACK], fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
 
 beforeEach(() => setActivePinia(createPinia()))
-
-// ---- 己 3、9：示意包不整筆蓋掉 ----
-
-const core = (kind: string): Row[] => ((CORE_PACK.content as Record<string, unknown[]> | undefined)?.[kind] ?? []) as Row[]
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
-
-/** 示意包和 engine/data 同一個 kind／id 的那一筆：與核心不一樣的鍵 */
-function overrides(): Array<{ kind: string; id: string; keys: string[]; coreKeys: string[] }> {
-  const pack = (demoPack().content ?? {}) as Record<string, unknown[]>
-  const out: Array<{ kind: string; id: string; keys: string[]; coreKeys: string[] }> = []
-  for (const kind of Object.keys(pack)) {
-    const base = new Map(core(kind).map((r) => [String(r.id), r]))
-    for (const r of pack[kind] as Row[]) {
-      const c = base.get(String(r.id))
-      if (!c) continue
-      const keys = [...new Set([...Object.keys(r), ...Object.keys(c)])].filter((k) => !same(r[k], c[k]))
-      out.push({ kind, id: String(r.id), keys, coreKeys: Object.keys(c) })
-    }
-  }
-  return out
-}
-/** 示意要改的鍵（其餘每個鍵都要等於 engine/data）；新增一筆覆蓋時要在這裡列出來、寫理由 */
-const ALLOWED: Record<string, string[]> = {
-  'transit_rule/default': ['taxi_same_km', 'km', 'no_taxi'],
-  'event_scope/street': ['triggers', 'cooldown_hours', 'repeat_days', 'roller'],
-  'event_scope/transit': ['triggers', 'repeat_days', 'roller'],
-  'event_scope/mascot': ['triggers'], // 吉祥物的示意事件只是樣本：示意包把這個範圍的機率關成 0（M7-engine-followups-6）
-  'net_region/subnet': ['name'],
-  'maze_rule/default': ['brackets', 'chest_table', 'prize_table'],
-  'unreg_rule/default': ['sources'],
-  'mech_rule/default': ['routes'],
-  'wreck_rule/default': ['ship'],
-  'deep_rule/default': ['sediment'],
-  'evergleam_rule/default': ['sediment', 'foes'],
-  'vehicle_rule/default': ['repair_at'], // 示意包的修車廠換成示意的店（M7-data-rules 把載具規則放進 engine/data 之後）
-}
-
-describe('示意包的去重（己 3、9）', () => {
-  it('每一筆和 engine/data 同 id 的規則表：除了列出的鍵之外，每個鍵都等於 engine/data', () => {
-    const seen = new Set<string>()
-    for (const o of overrides()) {
-      if (o.kind === 'npc') continue
-      const id = `${o.kind}/${o.id}`
-      seen.add(id)
-      expect(ALLOWED[id], `${id} 覆蓋了 engine/data，要在 ALLOWED 列出可以改的鍵`).toBeDefined()
-      expect(o.keys.filter((k) => !ALLOWED[id]!.includes(k)), id).toEqual([])
-    }
-    // 列的每一筆都真的有覆蓋（沒有就從 ALLOWED 拿掉，不留過時的許可）
-    for (const id of Object.keys(ALLOWED)) expect(seen.has(id), id).toBe(true)
-  })
-
-  it('mech_rule：除了 routes 之外每個鍵都等於 engine/data 的值（約 50 個鍵）', () => {
-    const o = overrides().find((x) => x.kind === 'mech_rule')!
-    expect(o.keys).toEqual(['routes'])
-    expect(o.coreKeys.length).toBeGreaterThan(40)
-    const mine = (demoPack().content as unknown as Record<string, Row[]>).mech_rule.find((r) => r.id === 'default')!
-    const base = core('mech_rule').find((r) => r.id === 'default')!
-    for (const k of Object.keys(base)) if (k !== 'routes') expect(mine[k], k).toEqual(base[k])
-    // routes 只換兩條備援路線的清單，其餘（auction 等）照核心
-    const routes = mine.routes as Record<string, Row>
-    const baseRoutes = base.routes as Record<string, Row>
-    expect(routes.auction).toEqual(baseRoutes.auction)
-    expect(routes.yard!.count).toBe(baseRoutes.yard!.count)
-  })
-
-  it('8 位核心 NPC：示意只加欄位，核心有的鍵（id、名字、備註）一個都不蓋', () => {
-    const npcs = overrides().filter((o) => o.kind === 'npc')
-    expect(npcs.map((o) => o.id).sort()).toEqual(['npc_fengfeng', 'npc_hebo', 'npc_jo', 'npc_lian', 'npc_monroe', 'npc_nana', 'npc_ray', 'npc_xiaomai'])
-    for (const o of npcs) expect(o.keys.filter((k) => o.coreKeys.includes(k)), o.id).toEqual([])
-  })
-
-  it('示意局載入沒有重複 id 的警告；wreck_rule、reef_rule 點名的敵人都查得到（11 隻在 engine/data）', () => {
-    const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    // 0ew-3 起入口在守衛視線裡會警告（那是 0ew-4 的範圍）；這裡只看重複 id 這類
-    expect(g.contentWarnings().filter((w) => !w.includes('的視線裡'))).toEqual([])
-    const ids = ['en_ghost_oldhound', 'en_lace_wild_lamp', 'en_lace_wild_maid', 'en_whisper_salvager', 'en_ghost_wreck', 'en_ghost_sysop', 'en_lace_wild_veil', 'en_whisper_navigator', 'en_ghost_imprint', 'en_ghost_shipheart', 'en_lace_wild_nest']
-    for (const id of ids) {
-      expect(g.k.content.get('enemy', id), id).toBeDefined()
-      expect((demoPack().content as unknown as Record<string, Row[]>).enemy.filter((e) => e.id === id), `${id} 示意包不再補`).toHaveLength(0)
-    }
-  })
-
-  it('示意名冊用核心 NPC 的名字（沒有被示意蓋掉）', () => {
-    const { e } = start(true)
-    expect(e.people.npc('npc_xiaomai')!.name).toBe('小麥')
-    expect(e.people.npc('npc_ray')!.name).toBe('雷')
-  })
-})
 
 // ---- 己 4：載具搬進引擎（M7-gaps-ui）：被打爛的假載具與 g.wrecked 已經拿掉；Math.random 的掃描 ----
 
@@ -163,23 +73,11 @@ describe('載具搬進引擎之後（己 4 的後續；M7-gaps-ui 驗收在 M7-g
   })
 })
 
-// ---- 己 5：小麥的「朋友」只在示意模式 ----
-
-describe('小麥的「朋友」只在示意模式（己 5、裁決 13）', () => {
-  it('非示意局有小麥時沒有這個標籤；示意局有', () => {
-    const plain = start(false).e
-    expect(plain.people.npc('npc_xiaomai')).toBeTruthy()
-    expect(plain.people.view('npc_xiaomai')!.rel).toBeNull()
-    const demo = start(true).e
-    expect(demo.people.view('npc_xiaomai')!.rel).toEqual({ id: 'friend', name: '朋友' })
-  })
-})
-
 // ---- 己 8：關係標籤下拉被拒絕要回到原值 ----
 
 describe('關係標籤下拉失敗要回到原值（己 8）', () => {
   it('引擎拒絕（已經是那個標籤）：下拉重繪、標籤沒變、原因跳出來；成功時下拉跟引擎的值', async () => {
-    const { e, pinia } = start(true)
+    const { e, pinia } = start()
     expect((await e.people.setRel('npc_ray', 'partner')).status).toBe('applied')
     const h = mountHeadless(RelationsDialog, { entryId: 1, npcId: 'npc_ray' }, [pinia, router()])
     expect(h.errors).toEqual([])
@@ -211,14 +109,14 @@ describe('夥伴的穿著入口（己 12）', () => {
   /** 讓某人被要求穿上圍裙（引擎的 dressDraft，和事件、任務、打工同一套） */
   function lockOn(e: ReturnType<typeof useEngine>, actor: string, id: string): void {
     const g = oracle(e)
-    const d = dressDraft(g.k, g.state, { actor, id, items: [{ item: DEMO_DINER_APRON }], by: 'npc_lian', until: 'manual', reason: '阿蓮要你圍上店裡的圍裙。' })
+    const d = dressDraft(g.k, g.state, { actor, id, items: [{ item: CY_APRON }], by: 'npc_lian', until: 'manual', reason: '阿蓮要你圍上店裡的圍裙。' })
     expect(e.ledger(d.changes)).toBeNull()
   }
   const worn = (e: ReturnType<typeof useEngine>, actor: string, slot: string) => e.gear.dress(actor)!.slots.find((s) => s.slot === slot)!
 
   it('替夥伴換上、脫下：引擎的狀態跟著變，畫面列出他身上的東西與按鈕', async () => {
-    const { e, pinia } = start(true)
-    expect(e.ledger([CHANGE({ op: 'item', id: 'it_demo_scarf', qty: 1 })])).toBeNull()
+    const { e, pinia } = start()
+    expect(e.ledger([CHANGE({ op: 'item', id: 'it_cy_scarf', qty: 1 })])).toBeNull()
     expect(worn(e, 'npc_ray', 'neck').item).toBeNull()
     // 畫面：背包裡他穿得上的在下拉裡
     const before = clean(await render(pinia, PartnerDress, { actor: 'npc_ray' }))
@@ -226,9 +124,9 @@ describe('夥伴的穿著入口（己 12）', () => {
     expect(before).toContain('data-pd-empty')
     expect(text(before)).toContain('樓裡的紅圍巾')
     // 換上
-    expect(e.gear.equipBlock('it_demo_scarf', undefined, 'npc_ray')).toBeNull()
-    expect(e.gear.equip('it_demo_scarf', undefined, 'npc_ray')).toBeNull()
-    expect(worn(e, 'npc_ray', 'neck').item).toBe('it_demo_scarf')
+    expect(e.gear.equipBlock('it_cy_scarf', undefined, 'npc_ray')).toBeNull()
+    expect(e.gear.equip('it_cy_scarf', undefined, 'npc_ray')).toBeNull()
+    expect(worn(e, 'npc_ray', 'neck').item).toBe('it_cy_scarf')
     expect(worn(e, e.pc!.id, 'neck').item).toBeNull() // 主角自己沒動
     const on = clean(await render(pinia, PartnerDress, { actor: 'npc_ray' }))
     expect(on).toContain('data-pd-slot="neck"')
@@ -239,17 +137,17 @@ describe('夥伴的穿著入口（己 12）', () => {
     const g = oracle(e)
     expect(dressView(g.k, g.state, 'npc_ray').slots.find((s) => s.slot === 'neck')).toEqual(worn(e, 'npc_ray', 'neck'))
     // 脫下
-    expect(e.gear.unequip('it_demo_scarf', 'npc_ray')).toBeNull()
+    expect(e.gear.unequip('it_cy_scarf', 'npc_ray')).toBeNull()
     expect(worn(e, 'npc_ray', 'neck').item).toBeNull()
     expect(e.people.view('npc_ray')).toBeTruthy()
     // 脫不在身上的：引擎的原因
-    expect(typeof e.gear.unequip('it_demo_scarf', 'npc_ray')).toBe('string')
+    expect(typeof e.gear.unequip('it_cy_scarf', 'npc_ray')).toBe('string')
   })
 
   it('鎖住的那一格灰掉，原因是引擎的句子；沒鎖的格照常能脫', async () => {
-    const { e, pinia } = start(true)
-    expect(e.ledger([CHANGE({ op: 'item', id: 'it_demo_scarf', qty: 1 })])).toBeNull()
-    expect(e.gear.equip('it_demo_scarf', undefined, 'npc_ray')).toBeNull()
+    const { e, pinia } = start()
+    expect(e.ledger([CHANGE({ op: 'item', id: 'it_cy_scarf', qty: 1 })])).toBeNull()
+    expect(e.gear.equip('it_cy_scarf', undefined, 'npc_ray')).toBeNull()
     lockOn(e, 'npc_ray', 'test:pd')
     const neck = worn(e, 'npc_ray', 'neck')
     expect(neck.locked).toBe(true)
@@ -263,12 +161,12 @@ describe('夥伴的穿著入口（己 12）', () => {
     // 脫的原因就是鎖的原因（按下去引擎的 unequip 也不會讓過：點了灰按鈕只會跳出原因，不呼叫引擎）
     expect(row).toContain(`title="${neck.reason}"`)
     // 換上也被擋：背包的圍巾換不上（鎖住的格），引擎的原因是同一句
-    expect(e.gear.equipBlock('it_demo_scarf', undefined, 'npc_ray')).toContain('阿蓮要你圍上店裡的圍裙。')
+    expect(e.gear.equipBlock('it_cy_scarf', undefined, 'npc_ray')).toContain('阿蓮要你圍上店裡的圍裙。')
   })
 
   it('染色走引擎的 dyeDraft，帶 actor；關係詳情有穿著區（隊上與名冊上的人）', async () => {
-    const { e, pinia } = start(true)
-    const dye = e.dye.block({ uid: 'it_demo_scarf', by: 'shop', actor: 'npc_ray' })
+    const { e, pinia } = start()
+    const dye = e.dye.block({ uid: 'it_cy_scarf', by: 'shop', actor: 'npc_ray' })
     expect(typeof dye === 'string' || dye === null).toBe(true)
     const rel = clean(await render(pinia, RelationsDialog, { npcId: 'npc_ray' }))
     expect(rel).toContain('data-partner-dress')
@@ -281,7 +179,7 @@ describe('夥伴的穿著入口（己 12）', () => {
 
 describe('出發前的機甲檢查在委託召集裡（己 11c）', () => {
   it('召集頁（CallTab）掛著 StartSummary：沒有機甲不佔位置，有機甲列每一具與灰掉的原因', async () => {
-    const { e, pinia } = start(true)
+    const { e, pinia } = start()
     const none = clean(await render(pinia, CallTab, { jobId: 'nope' }))
     expect(none).not.toContain('data-start-summary')
     expect(e.garage.list()).toEqual([])

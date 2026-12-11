@@ -1,5 +1,5 @@
-// 驗收測試：dev/work/M5-ui-live.md（cpp-ui）。直播的畫面接引擎：開播入口與小卡、頂列、目標小窗、結算卡、時段直播的對話框、回退按鈕、鏡頭與第一人稱、示意包。
-// 引擎用真的（allFeatures 的 live、media、channel）；內容是示意世界包（demoPack：五條直播目標、開好的頻道、內建錄影的義眼）；戰鬥用 testkit 的情境。
+// 驗收測試：dev/work/M5-ui-live.md（cpp-ui）。直播的畫面接引擎：開播入口與小卡、頂列、目標小窗、結算卡、時段直播的對話框、回退按鈕、鏡頭與第一人稱。
+// 引擎用真的（allFeatures 的 live、media、channel）；內容是正式世界（正式的直播目標；頻道與內建錄影的義眼用 helpers/cy2ca-liveWorld 照引擎的變更擺）；戰鬥用 testkit 的情境。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 live 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,15 +8,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { Game, FakeProvider, toMinutes } from '@engine/src'
+import { toMinutes } from '@engine/src'
 import { BATTLE_SETUPS } from '@engine/src/testkit'
-import { CORE_PACK } from '@engine/data'
-import { allFeatures } from '@engine/src/features'
 import { liveView, livePreview, slotOptions, slotPreview } from '@engine/src/features/live'
 import { useEngine } from '../../src/stores/engine'
-import { liveContent } from '../../src/data/demo/live'
-import { demoPack, demoStartFeature, DEMO_STREAM_GOALS, withDemoOrigins } from '../../src/data/demo'
-import { DRAFT } from '../commission/fixtures'
+import { FORMAL_BASE } from '../../src/data/formal'
+import { DRAFT, oracle } from '../helpers/gapsWorld'
+import { FORMAL_FAKE_CONTENT } from '../helpers/cy2ca-formalFake'
+import { startLive } from '../helpers/cy2ca-liveWorld'
 import LiveBar from '../../src/components/live/LiveBar.vue'
 import LiveGo from '../../src/components/live/LiveGo.vue'
 import LiveGoals from '../../src/components/live/LiveGoals.vue'
@@ -47,22 +46,15 @@ const after = (html: string, attr: string, n = 400): string => { const i = html.
 const count = (html: string, re: RegExp): number => (html.match(re) ?? []).length
 
 /** 另一個引擎實例讀同一份存檔：直接用引擎的函式算「正解」來和畫面比 */
-function direct(e: Eng): Game {
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()], fakeProvider: new FakeProvider() })
-  expect(g.load(e.save())).toBeNull()
-  return g
-}
+const direct = oracle
+
+/** 正式內容裡的直播目標（引擎的 stream_goal 格式；戰鬥用的那幾條 scope 有 combat） */
+const FORMAL_GOALS = (FORMAL_BASE.content as unknown as { stream_goal: Array<{ id: string; scope: string[] }> }).stream_goal
+const COMBAT_GOALS = FORMAL_GOALS.filter((g) => g.scope.includes('combat')).map((g) => g.id)
 
 interface Opts { media?: boolean; channel?: boolean }
-/** 示意模式的新局：開好的頻道（幾百訂閱）、內建錄影的義眼（預設有：沒有任何能開直播的鏡頭，引擎不讓開播）；AI 關著 */
-function setup(o: Opts = {}) {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, channel: o.channel !== false, media: o.media !== false } as never })).toEqual([])
-  e.setAi({ useAi: false })
-  return { pinia, e }
-}
+/** 正式世界的新局：開好的頻道（幾百訂閱）、內建錄影的義眼（預設有：沒有任何能開直播的鏡頭，引擎不讓開播）；AI 關著 */
+const setup = (o: Opts = {}) => startLive(o)
 const fight = (e: Eng) => e.startBattle(BATTLE_SETUPS.encounter())
 /** 打到結束：沒有任何單位的手動操作，敵我都由 AI 走 */
 function playOut(e: Eng, until: () => boolean = () => false): void {
@@ -87,7 +79,7 @@ describe('1 活動直播的開播入口與小卡', () => {
     const goals = [...h.matchAll(/data-goal data-goal-id="([^"]+)"/g)].map((m) => m[1])
     expect(goals).toEqual(pv.goals.map((x) => x.id))
     for (const x of pv.goals) expect(text(h)).toContain(x.text)
-    expect(DEMO_STREAM_GOALS as readonly string[]).toContain(pv.goals[0]!.id)
+    expect(COMBAT_GOALS).toContain(pv.goals[0]!.id)
     for (const line of pv.risk) expect(text(h)).toContain(line)
     expect(pv.risk.length).toBeGreaterThan(0)
     expect(liveView(g.k, g.state).on).toBe(false)
@@ -390,12 +382,9 @@ describe('5 鏡頭與第一人稱', () => {
     const e = useEngine()
     const PACK = {
       id: 'live_ui_test',
-      content: {
-        item: [{ id: 'it_l_pin', name: '針孔攝影機', desc: '測試。', category: 'misc', grade: 1, size: 1, legal: 'free', price: 300, camera: 'pinhole' }],
-        ...liveContent(),
-      },
+      content: { item: [{ id: 'it_l_pin', name: '針孔攝影機', desc: '測試。', category: 'misc', grade: 1, size: 1, legal: 'free', price: 300, camera: 'pinhole' }] },
     } as never
-    e.newGame({ seed: 7, testContent: [PACK] })
+    e.newGame({ seed: 7, testContent: [...FORMAL_FAKE_CONTENT, PACK] })
     e.setAi({ useAi: false })
     expect(e.createCharacter(DRAFT)).toEqual([])
     expect(e.commit({ summary: '錢與針孔', changes: [{ op: 'cred', delta: 6000 }, { op: 'cash', delta: 2000 }, { op: 'item', id: 'it_l_pin', qty: 1 }] as never })).toBeNull()
@@ -438,13 +427,12 @@ describe('6 彈幕與句子池', () => {
   })
 })
 
-describe('7 示意包與原始碼', () => {
-  it('五條直播目標是引擎的 stream_goal 格式；三個模板用引擎的預設', () => {
+describe('7 資料與原始碼', () => {
+  it('直播目標是引擎的 stream_goal 格式（正式內容的那些）；沒有宿主時沒有模板', () => {
     const { e } = setup()
     const g = direct(e)
     const goals = g.k.content.list('stream_goal') as Array<{ id: string; check: { event: string } }>
-    expect(goals.map((x) => x.id).sort()).toEqual([...DEMO_STREAM_GOALS].sort())
-    expect(goals).toHaveLength(5)
+    expect(goals.map((x) => x.id).sort()).toEqual(FORMAL_GOALS.map((x) => x.id).sort())
     expect(g.k.content.hasKind('stream_template') ? g.k.content.list('stream_template').length : 0).toBeGreaterThanOrEqual(0)
     expect(livePreview(g.k, { ...g.state }).template).toBeNull() // 沒有宿主時沒有模板
   })

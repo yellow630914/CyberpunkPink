@@ -155,7 +155,7 @@ describe('不變式 2725：建角時同一格兩件衣服衝突，後選的換�
     expect(gearStepSrc).toContain('data-shadowed')
     expect(gearStepSrc).toContain("ui.toast(`${cardById(id)!.name}會換下")
   })
-  it('畫面（示意包）：白給的「蜂巢的工裝」佔外套格，目錄裡同格的外套卡先寫「選了會換下」它；選了之後卡上不重複', async () => {
+  it('畫面（正式出身）：白給的「桃子屋制服上衣」佔上衣格，目錄裡同格的上衣卡先寫「選了會換下」它；選了之後卡上不重複', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const eng = useEngine()
@@ -169,16 +169,16 @@ describe('不變式 2725：建角時同一格兩件衣服衝突，後選的換�
       app.use(r)
       return clean(await renderToString(app))
     }
-    expect(eng.creation.summary(d).owned.some((o) => o.name === '蜂巢的工裝' && o.slots?.includes('outer'))).toBe(true)
+    expect(eng.creation.summary(d).owned.some((o) => o.name === '桃子屋制服上衣' && o.slots?.includes('upper'))).toBe(true)
     const h = await show([])
-    const at = h.indexOf('data-gear="it_jacket_street"')
+    const at = h.indexOf('data-gear="wear_alley_hoodie"')
     const card1 = h.slice(at, h.indexOf('data-gear="', at + 10))
     expect(card1).toContain('data-have')
-    expect(card1).toContain('蜂巢的工裝')
-    // 先選街頭外套，再看另一件外套：它會同時換下白給的與先選的（後選的換掉先選的）；街頭外套本身標「會被後選的…換下」要選了第二件才出現
-    const h2 = await show([{ id: 'it_jacket_street' }, { id: 'it_coat_corp' }])
-    const j = h2.slice(h2.indexOf('data-gear="it_jacket_street"'), h2.indexOf('data-gear="it_coat_corp"'))
+    expect(card1).toContain('桃子屋制服上衣')
+    // 先選連帽T，再看另一件上衣：它會同時換下白給的與先選的（後選的換掉先選的）；連帽T本身標「會被後選的…換下」要選了第二件才出現
+    const h2 = await show([{ id: 'wear_alley_hoodie' }, { id: 'wear_mesh_glow_vest' }])
+    const j = h2.slice(h2.indexOf('data-gear="wear_alley_hoodie"'), h2.indexOf('data-gear="wear_mesh_glow_vest"'))
     expect(j).toContain('data-shadowed')
-    expect(j).toContain('企業')
+    expect(j).toContain('網眼發光背心')
   })
 })

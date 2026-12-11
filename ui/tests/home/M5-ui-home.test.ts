@@ -14,7 +14,7 @@ import type { ContentPack } from '@engine/src'
 import { FakeProvider, Game } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { comfortView, hereUses, layoutProblems, peopleView, placeCheck, readHome, roomsView, stashPutBlock, stashView, upgradeBlock, upgradeCostOf, visitChance } from '@engine/src/features/home'
+import { comfortView, hereUses, peopleView, placeCheck, readHome, roomsView, stashPutBlock, stashView, upgradeBlock, upgradeCostOf, visitChance } from '@engine/src/features/home'
 import { makeActor } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import HomeScreen from '../../src/screens/MainScreen.vue'
@@ -26,8 +26,6 @@ import { useUi } from '../../src/stores/ui'
 import { useHomeBoard } from '../../src/lib/useHomeBoard'
 import { mountHeadless } from '../helpers/headlessMount'
 import statsSrc from '../../src/components/home/HomeStats.vue?raw'
-import { demoPack } from '../../src/data/demo'
-import { HOME_FURNITURE } from '../../src/data/demo/home'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -107,7 +105,7 @@ async function setup(o: { cred?: number; inside?: boolean; level2?: boolean } = 
   if (o.inside) expect((await e.home.enter()).status).toBe('applied')
   return { pinia, e }
 }
-/** 另一個獨立的引擎讀同一份存檔；內容要和被讀的那局一樣（示意局用 demoPack，不然存檔站的那張地圖在這邊不存在，讀檔修復讀不到格子） */
+/** 另一個獨立的引擎讀同一份存檔；內容要和被讀的那局一樣（內容不一樣的話，存檔站的那張地圖在這邊不存在，讀檔修復讀不到格子） */
 function oracle(e: Eng, content: ContentPack[] = [CORE_PACK, PACK]): Game {
   const g = new Game({ features: allFeatures(), content, fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
@@ -431,47 +429,6 @@ describe('抬頭、升級、住處', () => {
     expect((await e.home.leave('r_safe')).status).toBe('applied')
     expect(e.home.bases()).toHaveLength(1)
     expect(g0).toBeTruthy()
-  })
-})
-
-// ---- 示意包 ----
-
-describe('示意包：開好的家', () => {
-  it('四號塔的單位有一級與二級兩張版面，通過引擎的檢查；開好的家是二級、有床與工作台，每間房從大門走得到', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, home: true } })
-    e.setAi({ useAi: false })
-    const bases = e.home.bases()
-    expect(bases).toHaveLength(1)
-    expect(bases[0]).toMatchObject({ id: 'res_hive_unit', home: true, level: 2, max_level: 3, has_layout: true })
-    const items = e.home.furniture().map((f) => f.item)
-    expect(items).toEqual(expect.arrayContaining(['fu_mattress', 'fu_workbench']))
-    const layout = e.home.layout()!
-    const sheet = layout.sheets[0]!
-    expect([sheet.w, sheet.h]).toEqual([15, 10])
-    // 房間用途：第三間是工作間（工作台）；每間房從大門走得到（沒有被家具堵死）
-    const rooms = e.home.rooms()
-    expect(rooms.find((r) => r.zone === 'c')!.use?.id).toBe('workshop')
-    // 每間房從大門走得到：引擎的 layoutProblems（載入時檢查）回空的；畫面不自己走一遍
-    const g1 = oracle(e, [CORE_PACK, demoPack()])
-    for (const r of g1.k.content.list<never>('residence')) expect(layoutProblems(g1.k, r)).toEqual([])
-    // 一級是二級的左上角（引擎的 layoutProblems 載入時就檢查，進得了局就是過了）
-    expect(demoPack().content!.special_map!.filter((m) => (m as { kind?: string }).kind === 'home')).toHaveLength(3)
-  })
-
-  it('示意包的家具：每一件都是引擎認得的 furniture 物品；商店在賣的那幾件也帶 furniture 欄位', () => {
-    const items = (demoPack().content!.item ?? []) as Array<{ id: string; furniture?: unknown }>
-    for (const id of Object.keys(HOME_FURNITURE)) expect(items.find((i) => i.id === id)?.furniture, id).toBeTruthy()
-    expect(Object.keys(HOME_FURNITURE).length).toBeGreaterThanOrEqual(10)
-  })
-
-  it('關著示意模式時沒有「開好的家」：沒有住處、沒有家具', () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: false, home: true } })
-    expect(e.home.bases()).toHaveLength(0)
   })
 })
 

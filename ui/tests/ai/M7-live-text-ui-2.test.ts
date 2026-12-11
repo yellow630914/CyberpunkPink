@@ -32,8 +32,7 @@ import AdultSceneScreen from '../../src/screens/AdultSceneScreen.vue'
 import { mountHeadless } from '../helpers/headlessMount'
 import { DRAFT, PACK } from '../commission/fixtures'
 import { setup as sceneSetup } from '../scene/fixtures'
-import { DEMO_QUEST_HEBO } from '../../src/data/demo'
-import { blockIdOf, markerOfFacility } from '../../src/data/demo/world'
+import { QUEST_BLOCK, QUEST_ID, QUEST_LOCK_MARK, QUEST_START_MARK, questPack } from '../helpers/cy2b1-quest'
 import QuestDialog from '../../src/dialogs/QuestDialog.vue'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -233,19 +232,17 @@ describe('不變式 1965：事件視窗判定中灰掉並寫原因；事件的�
 })
 
 describe('不變式 1965（任務視窗）：判定中選項灰掉並寫原因；結果卡的正文串流', () => {
-  const TOWER = blockIdOf('hive', '四號塔')
-  const MARKET = blockIdOf('hive', '天井市場')
   async function toLock() {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT_QUEST, demo: { on: true, quest: true } })).toEqual([])
-    expect((await e.world.arrive(TOWER, markerOfFacility(TOWER, 'hebo')!)).status).toBe('applied')
-    expect((await e.quest.talk(DEMO_QUEST_HEBO)).status).toBe('applied')
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'key')).status).toBe('applied')
-    expect((await e.world.arrive(MARKET, markerOfFacility(MARKET, 'alian')!)).status).toBe('applied')
+    expect(e.newGame({ seed: 5, draft: DRAFT_QUEST, testContent: [questPack()] })).toEqual([])
+    expect((await e.world.arrive(QUEST_BLOCK, QUEST_START_MARK)).status).toBe('applied')
+    expect((await e.quest.talk(QUEST_ID)).status).toBe('applied')
+    expect((await e.quest.open(QUEST_ID, 'key')).status).toBe('applied')
+    expect((await e.world.arrive(QUEST_BLOCK, QUEST_LOCK_MARK)).status).toBe('applied')
     if (e.quest.intro()) expect((await e.quest.skipIntro()).status).toBe('applied')
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'lock')).status).toBe('applied')
+    expect((await e.quest.open(QUEST_ID, 'lock')).status).toBe('applied')
     return { e, pinia }
   }
   const DRAFT_QUEST = {

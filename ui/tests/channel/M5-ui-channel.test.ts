@@ -9,7 +9,7 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { ContentPack } from '@engine/src'
-import { FakeProvider, Game, attachActivityEnd, effectCtx, endActivity, meterOf, toMinutes } from '@engine/src'
+import { FakeProvider, Game, attachActivityEnd, endActivity, meterOf, toMinutes } from '@engine/src'
 import { makeActor } from '@engine/src/testkit'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
@@ -18,7 +18,6 @@ import { mediaView } from '@engine/src/features/media'
 import { useEngine } from '../../src/stores/engine'
 import { useEpisodeDraft } from '../../src/lib/useEpisodeDraft'
 import { useBudgetDraft } from '../../src/lib/useBudgetDraft'
-import { demoPack, DEMO_SPONSOR_EVENT, DEMO_SPONSOR } from '../../src/data/demo'
 import { DRAFT } from '../commission/fixtures'
 import ChannelDialog from '../../src/dialogs/ChannelDialog.vue'
 import BillsDialog from '../../src/dialogs/BillsDialog.vue'
@@ -497,36 +496,7 @@ describe('7 帳單的「頻道這一週」', () => {
   })
 })
 
-describe('8 示意模式與舊的假資料', () => {
-  const demoStart = (demo: Rec) => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 11, draft: DRAFT as never, demo: demo as never })).toEqual([])
-    return e
-  }
-  it('一般的新局（示意模式關著）沒有頻道；勾了才有：幾百訂閱、設備裝著、坐著製作的夥伴、一份贊助', () => {
-    expect(demoStart({ on: false, channel: true }).channel.view().open).toBe(false)
-    expect(demoStart({ on: true }).channel.view().open).toBe(false)
-    const e = demoStart({ on: true, channel: true })
-    const v = openView(e)
-    expect(v.open).toBe(true)
-    expect(v.subs).toBeGreaterThanOrEqual(300)
-    expect(v.subs).toBeLessThan(1000)
-    expect(v.gear).toHaveLength(2)
-    expect(v.staff.rows.find((r) => r.role === 'producer')!.who).not.toBeNull()
-    expect(v.sponsors).toHaveLength(1)
-    expect(v.sponsors[0]!.faction).toBe(DEMO_SPONSOR)
-    expect(v.budget.rows.find((r) => r.pool === DEMO_SPONSOR)!.quota).toBeGreaterThan(0)
-  })
-  it('示意包的事件給的是贊助（引擎的 sponsor 效果）', () => {
-    const g = new Game({ features: allFeatures(), content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    const ev = g.k.content.get<{ id: string; options: Array<{ id: string; outcomes: { any: Rec[] } }> }>('event', DEMO_SPONSOR_EVENT)
-    const fx = ev!.options.find((o) => o.id === 'accept')!.outcomes.any
-    expect(fx[0]!.kind).toBe('sponsor')
-    const ctx = effectCtx(g.k, g.state, { source: 'builtin' })
-    expect(g.k.effects.validate(fx as never, ctx)).toEqual([])
-  })
+describe('8 舊的假資料', () => {
   it('掃原始碼：舊的 data/channel.ts 不在、沒有檔 import 它；畫面沒有自己算機率或評價', () => {
     const files = import.meta.glob('../../src/**/*.{ts,vue}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     expect(Object.keys(files).some((f) => f.endsWith('/src/data/channel.ts'))).toBe(false)

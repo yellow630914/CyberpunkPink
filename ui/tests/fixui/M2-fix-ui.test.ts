@@ -1,4 +1,4 @@
-// 驗收測試：dev/work/M2-fix-ui.md（cpp-ui）。M2 介面修正批：被擋下的草稿不留、帳單「剛結算」、設定交給引擎、示範場景、
+// 驗收測試：dev/work/M2-fix-ui.md（cpp-ui）。M2 介面修正批：被擋下的草稿不留、帳單「剛結算」、設定交給引擎、
 // 人情／小隊／敵對值讀引擎、休息走引擎的 rest、勢力人情的名字、召集上限、委託條、已知的事與互動的 note。
 // 內容用測試自帶的最小假資料（兩塊街區、一間店、一處住處、一條線、幾件事件），不用示意世界包。
 //
@@ -15,7 +15,6 @@ import { useSettings } from '../../src/stores/settings'
 import { freshEffects, rulesFromUi } from '../../src/lib/engineView'
 import { addRow, toCart } from '../../src/lib/lifeView'
 import { interactRows, knownRows } from '../../src/lib/peopleView'
-import { demoSceneChanges, DEMO_SCENES } from '../../src/data/demo'
 import { BLOCKS } from '../../src/data/districts'
 import FixerDialog from '../../src/dialogs/FixerDialog.vue'
 import { useGame } from '../../src/stores/game'
@@ -298,28 +297,14 @@ describe('S3 設定的快速移動與名冊會死交給引擎', () => {
   })
 })
 
-// ---- S4：示範場景 ----
+// ---- S4：開局沒有成人場景的服務 ----
 
-describe('S4 示範場景只在示範入口；不補道具', () => {
+describe('S4 開局沒有成人場景的服務', () => {
   it('開局晾衣場沒有成人場景的服務；主畫面沒有「scene」服務的分支', () => {
     const all = Object.values(BLOCKS).flatMap((b) => b.facilities ?? [])
     expect(all.flatMap((f) => f.services ?? []).filter((s) => (s.action as string) === 'scene')).toEqual([])
     expect(mainSrc).not.toMatch(/case 'scene'/)
     expect(JSON.stringify(BLOCKS)).not.toContain('成人場景')
-  })
-
-  it('demoSceneChanges：第一次給道具；放過示範技能之後再進來不補', () => {
-    const d = DEMO_SCENES[0]!
-    const first = demoSceneChanges(d, { actor: true, pc: 'pc', ext: {}, items: [] })
-    expect(first.filter((c) => c.op === 'item')).toHaveLength(2)
-    const again = demoSceneChanges(d, { actor: true, pc: 'pc', ext: { scene: { skills: ['nt_stroke'], positions: ['pos_ride'] }, tendency: { tags: { tg_dom: 'has' } }, bridge: {} }, items: [] })
-    expect(again.filter((c) => c.op === 'item')).toEqual([])
-  })
-
-  it('startDemo 只有 AdultSceneScreen 的 #/scene?scene= 入口呼叫', async () => {
-    const files = import.meta.glob('../../src/**/*.{vue,ts}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    const users = Object.entries(files).filter(([f, src]) => src.includes('startDemo') && !f.endsWith('stores/engine.ts')).map(([f]) => f.replace('../../src/', ''))
-    expect(users).toEqual(['screens/AdultSceneScreen.vue'])
   })
 })
 
@@ -448,22 +433,6 @@ describe('A1～A5', () => {
 // ---- 引擎修正批的跟改 ----
 
 describe('引擎修正批的跟改', () => {
-  it('建角之後出身名冊（小麥、雷）在名冊上，示意包只補候選人；示意包不再濾核心包的 npc', async () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    e.newGame({ seed: 3, draft: DRAFT as never })
-    expect(e.people.roster().members.map((m) => m.id).sort()).toEqual(['npc_ray', 'npc_xiaomai'])
-    expect(e.people.candidates().map((c) => c.who).sort()).toEqual(['npc_jo', 'npc_nana'])
-    expect(storeSrc).not.toContain('demoCoreWithoutPeople')
-  })
-
-  it('另一種出身：名冊是那個出身的人，不會再多出小麥；出身名冊上的人不當候選人', async () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    e.newGame({ seed: 3, draft: { ...DRAFT, origin: 'oldport', originChoice: { favor: 'rouge' } } as never })
-    expect(e.people.roster().members.map((m) => m.id).sort()).toEqual(['npc_nana', 'npc_ray'])
-    expect(e.people.candidates().map((c) => c.who)).toEqual(['npc_jo'])
-  })
 
   it('「今天聊過了」是引擎互動列的 note；畫面照 note 顯示，不再讀 doneToday', async () => {
     const { e, pinia } = await setup()
@@ -480,11 +449,4 @@ describe('引擎修正批的跟改', () => {
     expect(rows.find((r) => r.key === 'recent')!.value).toBe('最近去過甲街')
   })
 
-  it('示意包的兩位中間人有後台勢力（backer）', async () => {
-    const { demoPack } = await import('../../src/data/demo')
-    const fixers = (demoPack().content as unknown as { fixer: Array<{ id: string; backer?: string }> }).fixer
-    // 前兩位是手畫的店；後四位（FIX-demo）是出身點名的中間人，書店沒有後台
-    expect(fixers.slice(0, 2).map((f) => f.backer)).toEqual(['lonestar', 'strippers'])
-    expect(fixers.slice(2).map((f) => f.id)).toEqual(['fx_mara', 'fx_lubo', 'fx_chihaya', 'fx_bookshop'])
-  })
 })

@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M4-ui-body.md（cpp-ui）。角色的身體與橋分頁、診所對話框、藥、沉溺接上引擎的 cyberware、medical、drugs、sink、lewd。
-// 引擎用真的；內容是測試自帶的最小假資料（兩座橋、幾件義體與零件、三間診所、藥）；示意世界包那一條用它自己的資料。
+// 引擎用真的；內容是測試自帶的最小假資料（兩座橋、幾件義體與零件、三間診所、藥）。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 body 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,8 +18,6 @@ import RetreatPanel from '../../src/components/body/RetreatPanel.vue'
 import HpBar from '../../src/components/body/HpBar.vue'
 import PartyRow from '../../src/components/PartyRow.vue'
 import { chanceText, floorRows, floorSum, hpBlur, installRows } from '../../src/lib/bodyView'
-import { DEMO_DECK_UID, blockIdOf } from '../../src/data/demo'
-import { markerOfFacility } from '../../src/data/demo/world'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -498,73 +496,6 @@ describe('治療與痛覺編輯器', () => {
     expect(hr).not.toContain('生命 ')
     const hb = clean(await render(pinia, HpBar, { hp: m.hp, max: m.max_hp }))
     expect(hb).not.toContain('data-hp-blur')
-  })
-})
-
-describe('示意世界包開新局', () => {
-  it('主角有橋、甲板在腦部、進得了內海', () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
-    const v = e.body.cyber()!
-    expect(v.bridge).toBe(true)
-    const brain = v.parts.find((p) => p.id === 'brain')!
-    expect(brain.pieces[0]!.uid).toBe(DEMO_DECK_UID)
-    expect(brain.pieces[0]!.deck).toBe(true)
-    expect(e.deck.view()!.deck.has).toBe(true)
-    // 容量與橋參數來自引擎；下限就是身上義體成本的合計
-    const cap = e.body.capacity()!
-    expect(cap.split.net).toBeGreaterThan(0)
-    expect(e.body.bridge()!.name).toContain('橋')
-    expect(e.body.sink()!.floor).toBe(v.parts.flatMap((p) => p.pieces).reduce((n, p) => n + (p?.sink ?? 0), 0))
-    expect(e.state.actors[e.pc!.id]!.sink).toBeGreaterThanOrEqual(e.body.sink()!.floor)
-    // 潛入被擋的原因裡沒有「沒有橋」「沒有甲板」
-    expect(e.dive.options().blocks.filter((b) => /橋|甲板/.test(b))).toEqual([])
-    // 背包裡有義體可以裝、有藥可以吃
-    expect(e.body.bag().length).toBeGreaterThan(3)
-    expect(e.body.drugs()!.usable.length).toBeGreaterThan(0)
-  })
-
-  it('診所三種的設施種類載進來了：站在診所上才開得了，三種各是引擎的那一種', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
-    expect(e.body.clinicGate()).not.toBeNull()
-    const block = blockIdOf('kabuki42', '刀巷')
-    const grades: Record<string, string> = { qinghe: 'clinic', backalley: 'black' }
-    for (const [fac, grade] of Object.entries(grades)) {
-      const r = await e.world.arrive(block, markerOfFacility(block, fac)!)
-      expect(r.status).toBe('applied')
-      expect(e.body.clinic()?.grade).toBe(grade)
-      expect(e.body.clinicGate()).toBeNull()
-      expect(e.body.surgeons().map((s) => s.id)).toContain(grade)
-    }
-    // 縫縫診所（四號塔的地下室）是無照的
-    const tower = blockIdOf('hive', '四號塔')
-    const r = await e.world.arrive(tower, markerOfFacility(tower, 'clinic')!)
-    expect(r.status).toBe('applied')
-    expect(e.body.clinic()?.grade).toBe('unlicensed')
-  })
-
-  it('開局的義體與藥：背包裡的義體引擎裝得上（義臂在正規診所，報價與下限和引擎一致）', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
-    const block = blockIdOf('kabuki42', '刀巷')
-    await e.world.arrive(block, markerOfFacility(block, 'qinghe')!)
-    e.ledger([{ op: 'cred', delta: 50000 }] as never)
-    const arm = e.body.bag().find((b) => b.uid === 'U_ARM')!
-    const q = e.body.installQuote({ uid: arm.uid, via: 'clinic', side: 'l' })!
-    expect(q.fee).toBeGreaterThan(0)
-    const floor = e.body.sink()!.floor
-    expect(e.body.install({ uid: arm.uid, via: 'clinic', side: 'l' })).toBeNull()
-    expect(e.body.sink()!.floor).toBe(floor + q.sink)
-    // 訂閱的義眼帶著授權鎖
-    expect(e.body.install({ uid: 'U_EYESUB', via: 'clinic' })).toBeNull()
-    expect(e.body.locks().map((l) => l.kind)).toContain('subscription')
   })
 })
 

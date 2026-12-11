@@ -17,8 +17,7 @@ import { hostilityView } from '@engine/src/features/security'
 import { staffCandidates } from '@engine/src/features/channel'
 import { jobsHere } from '@engine/src/features/work'
 import { useEngine } from '../../src/stores/engine'
-import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
-import { DEMO_DINER_APRON } from '../../src/data/demo/life'
+import { CY_APRON, CY_WEAR_PACK } from '../helpers/cy2b2-wear'
 import { evergleamHead, withTollGate } from '../../src/lib/evergleamView'
 import { markerLayout, markersOf } from '../../src/lib/questView'
 import { pickFlow } from '../../src/lib/battlePicks'
@@ -55,12 +54,12 @@ function start(seed = 5) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, demo: { on: true } })).toEqual([])
+  expect(e.newGame({ seed, draft: DRAFT, testContent: [CY_WEAR_PACK] })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
 function oracle(e: Eng): Game {
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: allFeatures(), content: [CORE_PACK, CY_WEAR_PACK], fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
@@ -135,7 +134,7 @@ describe('17 穿著、打工、染色', () => {
   it('脫下灰不灰、原因是引擎的 unequipBlock（鎖住的格）', async () => {
     const { e, pinia } = start()
     const g0 = oracle(e)
-    const d = dressDraft(g0.k, g0.state, { actor: 'npc_ray', id: 'test:lock', items: [{ item: DEMO_DINER_APRON }], by: 'npc_lian', until: 'manual', reason: '阿蓮要你圍上店裡的圍裙。' })
+    const d = dressDraft(g0.k, g0.state, { actor: 'npc_ray', id: 'test:lock', items: [{ item: CY_APRON }], by: 'npc_lian', until: 'manual', reason: '阿蓮要你圍上店裡的圍裙。' })
     expect(e.ledger(d.changes)).toBeNull()
     const ray = e.gear.dress('npc_ray')!
     const locked = ray.slots.find((s) => s.locked)!
@@ -283,30 +282,5 @@ describe('24 Math.random 不進規則', () => {
       if (/Math\.random/.test(code)) bad.push(rel)
     }
     expect(bad, `這些檔案有 Math.random：規則的隨機要走引擎；視覺或玩家要求的隨機請加進例外並寫理由\n${bad.join('\n')}`).toEqual([])
-  })
-})
-
-// ---- 23：示意包去重 ----
-
-describe('23 示意包：沒有 id 衝突的警告，規則表點名的敵人都查得到', () => {
-  it('載入示意局不吐警告；沉船、暗礁、深海規則點名的 en_* 都在 enemy 表', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
-    expect(g).toBeTruthy()
-    expect(warn).not.toHaveBeenCalled()
-    warn.mockRestore()
-    const tables = (CORE_PACK as unknown as { content: Record<string, Array<{ id: string }>> }).content
-    const demo = (demoPack() as unknown as { content: Record<string, Array<{ id: string }>> }).content
-    const enemy = new Set((tables.enemy ?? []).map(r => r.id))
-    const used = new Set<string>()
-    for (const k of ['wreck_rule', 'reef_rule', 'deep_rule']) {
-      for (const src of [tables, demo]) JSON.stringify(src[k] ?? []).replace(/en_[a-z_0-9]+/g, m => (used.add(m), m))
-    }
-    expect(used.size).toBeGreaterThan(0)
-    expect([...used].filter(x => !enemy.has(x))).toEqual([])
-  })
-  it('示意不再自帶渡口，用引擎的 ns_wall_ferry', () => {
-    const demo = (demoPack() as unknown as { content: Record<string, Array<{ id: string }>> }).content
-    expect((demo.net_site ?? []).some(r => r.id === 'ns_wall_ferry')).toBe(false)
   })
 })

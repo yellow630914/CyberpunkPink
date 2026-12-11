@@ -436,29 +436,6 @@ describe('親衛隊', () => {
   })
 })
 
-// ---- 示意包 ----
-
-describe('示意包', () => {
-  it('四號塔的單位可以升到三級、三級有一樓店面那張圖；示意名冊有人可以派', () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, home: true } })
-    e.setAi({ useAi: false })
-    const b = e.home.bases()[0]!
-    expect(b).toMatchObject({ id: 'res_hive_unit', level: 2, max_level: 3 })
-    expect(e.shop.sheet('res_hive_unit')).toBeNull()
-    const h = structuredClone(readHome(e.state))
-    h.bases.res_hive_unit!.level = 3
-    expect(e.commit({ summary: '升到三級', changes: [{ op: 'ext', key: 'home', value: h }] as never })).toBeNull()
-    expect(e.shop.sheet('res_hive_unit')).toBe('shop')
-    expect(e.home.layout('res_hive_unit')!.sheets.map((s) => s.id)).toEqual(['main', 'shop'])
-    e.ledger([{ op: 'cred', delta: 100000 - e.money.cred }])
-    expect(e.shop.kinds('res_hive_unit').some((k) => k.id === 'bar' && k.ok)).toBe(true)
-    expect(e.away.view().rows.length).toBeGreaterThan(0)
-  })
-})
-
 // ---- 掃原始碼 ----
 
 describe('不寫規則', () => {

@@ -13,7 +13,6 @@ import { enemyUnit, partyUnit } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import { pickFlow } from '../../src/lib/battlePicks'
 import CombatScreen from '../../src/screens/CombatScreen.vue'
-import BoundPanel from '../../src/components/contract/BoundPanel.vue'
 import ConditionRows from '../../src/components/ConditionRows.vue'
 import { FLAG_NAMES, battleView, tokenChips } from '../../src/lib/battleView'
 import { BROKEN_STEALTH_NAME, TOKEN_BEAT_NAME, logLines, tokenBeat } from '../../src/lib/battleLog'
@@ -75,7 +74,6 @@ async function render(pinia: ReturnType<typeof createPinia>, comp: Component = C
   app.use(r)
   return (await renderToString(app)).replace(/<!--[\s\S]*?-->/g, '')
 }
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 beforeEach(() => setActivePinia(createPinia()))
 
 describe('戰鬥代幣：旗標的圖示', () => {
@@ -284,37 +282,11 @@ describe('暫時狀態那一列：只對某某', () => {
 })
 
 describe('GH-3：契約面板的「談判」', () => {
-  function bound() {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never, start: 'bound', demo: { on: true } })).toEqual([])
-    return { e, pinia }
-  }
-  it('按下去報告是 contract.negotiate；同一份契約第二次不能談，原因是引擎的「再等 N 天」', async () => {
-    const { e, pinia } = bound()
-    expect(e.contract.negotiateBlock()).toBeNull()
-    let h = await render(pinia, BoundPanel, '/')
-    expect(h).toContain('data-negotiate')
-    expect(h).not.toContain('data-negotiate-why')
-    const before = e.state.reports.length
-    expect(e.contract.negotiate()).toBeNull()
-    expect(e.state.reports.length).toBeGreaterThan(before)
-    expect(e.state.reports.some((r) => r.action === 'contract.negotiate')).toBe(true)
-    const why = e.contract.negotiateBlock()
-    expect(why).toMatch(/再等 \d+ 天/)
-    expect(e.contract.negotiate()).toBe(why)
-    h = await render(pinia, BoundPanel, '/')
-    expect(h).toMatch(/aria-disabled="true"[^>]*data-negotiate[ >]/)
-    expect(h).toContain(esc(why!))
-    expect(h).toMatch(/data-negotiate-why[^>]*>[^<]*再等/)
-  })
-
   it('沒有契約時談不了：原因是引擎的', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never, start: 'normal', demo: { on: true } })).toEqual([])
+    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never, start: 'normal' })).toEqual([])
     const why = e.contract.negotiateBlock()
     expect(typeof why).toBe('string')
     expect(e.contract.negotiate()).toBe(why)

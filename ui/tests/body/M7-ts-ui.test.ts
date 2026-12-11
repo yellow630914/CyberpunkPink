@@ -19,7 +19,6 @@ import AdultTab from '../../src/dialogs/character/AdultTab.vue'
 import BodyworkStatus from '../../src/components/body/BodyworkStatus.vue'
 import { FILTER_ROWS, FILTER_TAGS, rulesFromUi } from '../../src/lib/engineView'
 import { useSettings } from '../../src/stores/settings'
-import { demoPack } from '../../src/data/demo'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -486,15 +485,6 @@ describe('角色頁：狀況、體態、成人分頁的私處', () => {
     expect(h).toContain('data-organs="vulva"')
     expect(h).toMatch(/data-privates-line[^>]*>[^<]*陰部/)
     expect(h).not.toMatch(/data-privates-line[^>]*>[^<]*陰莖/)
-  })
-})
-
-describe('示意世界包', () => {
-  it('設施種類有療養院（帶 bodywork 欄位）；刀巷有蜜腺療養院', () => {
-    const types = (demoPack().content.facility_type ?? []) as unknown as Array<Rec>
-    const t = types.find((x) => x.id === 'fac_sanatorium')
-    expect(t).toBeTruthy()
-    expect(t!.bodywork).toEqual({})
   })
 })
 

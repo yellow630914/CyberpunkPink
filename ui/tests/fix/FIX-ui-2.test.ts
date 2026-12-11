@@ -125,15 +125,6 @@ describe('不變式 2712：正式世界沒有金鑰時不接假的服務商，�
     expect(['skipped', 'fallback']).toContain(e.chainSteps.find((s: { id: string }) => s.id === 'text')!.status)
     expect(e.log[0]!.prose.length).toBeGreaterThan(0)
   })
-  it('示意世界（測試用）仍接假的服務商', async () => {
-    const e = useEngine()
-    e.setAi({ useAi: true })
-    e.newGame({ seed: 7 })
-    e.createCharacter(DRAFT)
-    await e.act({ kind: 'free', text: '我看看四周' })
-    await e.textIdle()
-    expect(e.log[0]!.prose[0]).toContain('假的服務商')
-  })
 })
 
 // ---- 0d：操作格固定 ----
