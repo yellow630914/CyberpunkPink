@@ -128,7 +128,7 @@ function started(origin: string, c = content()): Game {
 const carried = (g: Game, id: string): string[] => Object.values(gearOf(g.state, id).carry).filter((x): x is string => typeof x === 'string')
 const stacks = (g: Game, bpId: string) => g.state.inventory.filter((s) => s.id === bpId)
 const kitReports = (g: Game): Report[] => g.state.reports.filter((r) => r.action === 'gear.kit')
-const draftOf = (g: Game, action: string, changes: unknown[]) => ({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: action } }) as never
+const draftOf = (_g: Game, action: string, changes: unknown[]) => ({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: action } }) as never
 
 describe('引擎：夥伴進名冊時帶著起始裝備', () => {
   it('蜂巢出身開場：小麥與雷在名冊上，各帶著自己的槍；槍是背包裡的成品、帶在攜帶格（副武器）', () => {

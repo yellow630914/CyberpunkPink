@@ -78,7 +78,7 @@ function waitFor(g: Game, segment: string): void {
 }
 
 /** 半夢的門（F1）在街區圖上的格子。 */
-const doorOf = (g: Game): [number, number] => (g.k.content.get('special_map', 'map_b_kabuki42_mid_north') as { sheets: Array<{ cells?: Array<{ id: string; at: [number, number] }> }> }).sheets[0]!.cells!.find((c) => c.id === 'F1')!.at
+const doorOf = (g: Game): [number, number] => (g.k.content.get('special_map', 'map_b_kabuki42_mid_north') as unknown as { sheets: Array<{ cells?: Array<{ id: string; at: [number, number] }> }> }).sheets[0]!.cells!.find((c) => c.id === 'F1')!.at
 
 /** 玩家點格子：走過去（和介面的 walk 同一條，game.gridMove）。 */
 function walkTo(g: Game, to: [number, number]): void {

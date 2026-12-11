@@ -3,7 +3,7 @@
 //
 // 兩條路：
 //  A. 歡場出身的開場任務 org_pleasure → 半夢打工 → 事件「代班接待那位編輯」（adult_scene.gate: fixed、when: always）：AI 關著也開場景，不靠骰運氣的進場（進場只看選了那個選項）。
-//  B. 對附近的人用誘惑：成功之後引擎先判斷可能（親密度 20 以上或傾向相合，0g8），可能才問 scene_gate（AI），AI 說進才開場景。AI 關著（或場景 AI 設成 off）誘惑只有親密度變化、不開場景（NPC_SYSTEM 6.5、LEWD_SYSTEM 3.1）。
+//  B. 對附近的人用誘惑：成功之後引擎先判斷可能（親密度到門檻〔設定項，預設 10，0gl〕或傾向相合，0g8），可能才問 scene_gate（AI），AI 說進才開場景。AI 關著（或場景 AI 設成 off）誘惑只有親密度變化、不開場景（NPC_SYSTEM 6.5、LEWD_SYSTEM 3.1）。
 // 全部用假的服務商，不打真的 API。
 
 import { readFileSync } from 'node:fs'
@@ -164,7 +164,7 @@ describe('0g4 路 B：對附近的人用誘惑（AI 要開著；AI 說進才開�
     if (cand!.approach!.steps > 0) g.commit(gridWalk(g.k, g.state, cand!.approach!.to).draft)
     return cand!.id
   }
-  /** 0g8：誘惑成功要親密度 20 以上（或傾向相合）才會問 scene_gate；新角色是 0，所以要驗「問 AI」那一段的測試先把他的親密度設到 20（玩家要先把關係養起來）。 */
+  /** 0g8：誘惑成功要親密度到門檻（預設 10，0gl；或傾向相合）才會問 scene_gate；新角色是 0，所以要驗「問 AI」那一段的測試先把他的親密度設到 20（超過預設門檻，不受門檻調整影響）（玩家要先把關係養起來）。 */
   const warmUp = (g: Game, id: string): void => {
     g.commit(meetNpc(g.k, g.state, id)) // 街上生的人要先認識，量表才有他這個鍵
     g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)

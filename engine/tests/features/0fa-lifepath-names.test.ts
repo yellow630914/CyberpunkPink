@@ -73,7 +73,7 @@ describe('0fa 生命軌跡帶來的人有正常的名字', () => {
   it('同一個人在建角報告的各處是同一個名字：actor、npcs 的生成資料、關係的紀錄都叫它', () => {
     const g = newGame()
     const people = made(g, 'hive')
-    const json = JSON.stringify(g.state.log ?? g.state)
+    const json = JSON.stringify((g.state as unknown as { log?: unknown }).log ?? g.state)
     for (const a of people) {
       expect(json).toContain(a.name)
       expect(json).not.toContain('"街坊"')

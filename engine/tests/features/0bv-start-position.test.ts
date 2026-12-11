@@ -164,7 +164,7 @@ describe('0bv 正式世界：任務場景開局的體位照資料（AI 關閉）
     const s = sceneRawOf(g.state)!
     expect(s.position).toBe('pos_kneel')
     expect(s.intro?.text).toContain('跪姿')
-    expect((g.state.actors[g.state.pc]!.ext as Rec).scene?.positions ?? []).not.toContain('pos_kneel')
+    expect((g.state.actors[g.state.pc!]!.ext as Rec).scene?.positions ?? []).not.toContain('pos_kneel')
   })
   it('bq_jo_3「換我立正」跪姿、「讓她反過來叫你長官」騎乘', () => {
     const a = succeed(jo, 2)
@@ -202,7 +202,7 @@ describe('0bv gate 不蓋掉資料的開場體位', () => {
     const { g, d } = succeed(jo, 0)
     const input = eventGateInput(g.k, g.state, d)
     const jid = input.cast.find((c) => c.id === 'npc_jo')!.id
-    const out = applyGate(g.k, g.state, d, { enter: true, nature: 'mutual', goal: 'please', circles: [[g.state.pc, jid]], reason: '順著情境' })
+    const out = applyGate(g.k, g.state, d, { enter: true, nature: 'mutual', goal: 'please', circles: [[g.state.pc!, jid]], reason: '順著情境' })
     const setup = out.launch!.find((l) => l.kind === 'scene')!.setup as Rec
     expect(setup).toMatchObject({ nature: 'mutual', goal: 'please', gate: 'fixed', start_position: 'pos_kneel' })
     g.commit({ ...d, launch: out.launch! })
@@ -210,7 +210,7 @@ describe('0bv gate 不蓋掉資料的開場體位', () => {
   })
   it('AI 把 circles 驗證不過退回照寫的設定時，start_position 也還在', () => {
     const { g, d } = succeed(jo, 0)
-    const out = applyGate(g.k, g.state, d, { enter: true, nature: 'mutual', circles: [[g.state.pc, 'npc_nobody']], reason: 'x' })
+    const out = applyGate(g.k, g.state, d, { enter: true, nature: 'mutual', circles: [[g.state.pc!, 'npc_nobody']], reason: 'x' })
     expect((out.launch!.find((l) => l.kind === 'scene')!.setup as Rec).start_position).toBe('pos_kneel')
   })
 })

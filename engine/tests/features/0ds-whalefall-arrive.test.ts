@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ActionBlocked, Game, clone, effectCtx } from '../../src'
-import type { Change, ContentPack, Report, ReportDraft } from '../../src'
+import type { Change, ContentPack } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
@@ -21,6 +21,7 @@ import type { DeckSource } from '../../src/features/dive'
 import { arrive, arriveReason } from '../../src/features/world'
 
 type Rec = Record<string, any>
+type Ent = Rec & { id: string }
 vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 })
 
 const C = (JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }).content
@@ -75,9 +76,6 @@ function packGame(seed: number): Game {
   return g
 }
 
-const sys = (g: Game, changes: Change[]): Report[] =>
-  g.commit({ kind: 'system', action: 'test.setup', location: clone(g.state.location), party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試用的提交。' } } satisfies ReportDraft)
-
 const blocked = (fn: () => unknown): string => {
   try { fn() } catch (e) {
     if (e instanceof ActionBlocked) return e.message
@@ -91,8 +89,8 @@ describe('0ds 1：world.arrive 從現實的街直接進網內的區', () => {
   beforeAll(() => { g = packGame(11) })
 
   it('資料：鯨落在網內的區、ns_reef_whalefall 要自己的甲板', () => {
-    expect(g.k.content.get<Rec>('block', WHALEFALL)!.district).toBe('inner_sea')
-    expect(g.k.content.get<Rec>('net_site', SITE)).toMatchObject({ kind: 'block', need: 'deck', block: WHALEFALL })
+    expect(g.k.content.get<Ent>('block', WHALEFALL)!.district).toBe('inner_sea')
+    expect(g.k.content.get<Ent>('net_site', SITE)).toMatchObject({ kind: 'block', need: 'deck', block: WHALEFALL })
   })
 
   it('arrive(鯨落) 擲出 ActionBlocked「在內海裡，要從潛入的去處進去」，位置與狀態不變', () => {
@@ -147,7 +145,7 @@ describe('0ds 2、3：站在網內、潛入的甲板決定進不進得去', () =
   })
 
   it('潛入的去處照樣驗：租來的甲板去不了、自己的甲板去得了（走 move 的 net: true）', () => {
-    standAt(g.k.content.get<Rec>('block', g.state.location.block!)!.district as string, g.state.location.block!)
+    standAt(g.k.content.get<Ent>('block', g.state.location.block!)!.district as string, g.state.location.block!)
     const loc = clone(g.state.location)
     setup([diveChange({ since: 0, body: { location: loc }, access: { type: 'pod_shop', safe: 1, name: '潛艙店' }, deck: 'rental' })])
     expect(goBlock(g.k, g.state, SITE)).toMatch(/租來的甲板不行/)

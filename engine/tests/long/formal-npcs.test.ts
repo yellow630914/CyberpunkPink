@@ -15,6 +15,7 @@ import { buildCreationReport, creationBlocks, creationLimits } from '../../src/f
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
 import { npcOf, npcsHere, readNpcs, whereNow } from '../../src/features/npcs'
+import { introOf, skipIntro } from '../../src/features/quest'
 import { arrive } from '../../src/features/world/arrive'
 
 vi.setConfig({ testTimeout: 280_000 })
@@ -66,6 +67,9 @@ function placeAt(g: Game, _district: string, block: string, facility?: string): 
   const inside = facility !== undefined && facilityRoomDef(g.k, block, facility) !== null
   g.commit(inside ? arrive(g.k, g.state, block, facility) : arrive(g.k, g.state, block))
   clear(g)
+  // 0eh：走進阿蓮的店（b_hive_atrium F1）會開「帳」的開頭那一幕（ext.quest.intro、活動 quest 進行中），
+  // 沒回答時 checkBlock 不放行別的行動（含測試的推時間）；這個測試只看出沒表，答「現在不管」（skipIntro），不放寬引擎的擋法
+  for (let n = 0; n < 5 && introOf(g.k, g.state); n++) g.commit(skipIntro(g.k, g.state))
 }
 
 /** 時間往後推，推到某個時段的開頭附近（每次 30 分鐘；最多推兩天）。 */

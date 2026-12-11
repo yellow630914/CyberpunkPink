@@ -1153,6 +1153,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | **加油站與修車廠** | `gas_garage` | 買（燃料、車的零件、新車）；修車；打工（修車） | 鏽帶薔薇驛、東門外、外環公路的休息站「半途」 | 全天 | [DOWNTIME](../systems/DOWNTIME.md) 4.1 節、[ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **二手車行**（⚠ 暫定，M7-data-rules） | `used_car_lot` | 買、賣（二手車：同款比新的便宜、跑得慢、車身舊）；賣自己的車 | ⚠ 還沒定放在哪個街區（M7-plan 等使用者） | 白天 | [ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **載具改裝**（⚠ 暫定，M7-data-rules） | `vehicle_mod_shop` | 改造（裝與拆載具的改裝，每台最多 3 個） | 鏽帶薔薇驛 | 全天 | [ITEMS](../gear/ITEMS.md) 14.3 節、[STORY_QUESTS](STORY_QUESTS.md) 野薔薇「一家人」（改裝費 ×0.8） |
+| **構裝店**（大街的「備品庫」；0gw，暫定） | `construct_store` | 買、賣（構裝：武器、防護、工具、構裝體；表價，登記的掃橋、許可的要出示許可）；修構裝體（設施欄位 `construct_shop: true`：送修與自己修，原廠修不必是構裝店） | 內海大街・商店街（13.3 節）的「備品庫」 | 全天（網內的店不打烊，13.1 節） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.2～11.4、11.6 節 |
 | **蚌殼市的老攤**（暗礁，網內） | `clam_stall` | 水道圖（站在老攤上從「暗礁」買，不是「買」的貨架；`reef_chart: { price: 600, reach: wall }`，資料由 `tools/import/sea_fixed.py` 照 13.5 節補）；其他的貨還沒接（0cr 第二批） | 內海的鯨落（13.5 節） | 全天（網內的店不打烊） | 13.5 節、[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節 |
 
 當舖沒有自己的規則：它是只收不賣的二手店，收的東西和收購價照 TRADE 的公式（收購比例預設 40%，二手 ×0.3～0.6），差別是它收現金、不問來源，而且付現金。
@@ -1250,7 +1251,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 訓練的地方 | `training_site` | morning, noon, afternoon, prime | — | 上午～黃金時段 | ⚠ 暫定（設計書寫「照各處」） |
 | 現金晶片兌換攤 | `cash_exchange` | prime, late | — | 黃金時段～深夜 | 自助、沒有小地圖 |
 
-不寫 `hours`（全天）的種類：`convenience_store`（桃子屋二十四小時營業，蜂巢天井市場那一間也是；顧店的桃桃七號是全天班，NPCS 14.2 節，0co）、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
+不寫 `hours`（全天）的種類：`convenience_store`（桃子屋二十四小時營業，蜂巢天井市場那一間也是；顧店的桃桃七號是全天班，NPCS 14.2 節，0co）、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`construct_store`（網內的店不打烊，0gw）、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
 
 **個別的店**（轉換器把 `open` 寫進那一塊街區的 `facilities.<標記>`；`{}` 是全天）：
 

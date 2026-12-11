@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, Feature, GameState } from '../../src'
+import type { ContentPack, Feature } from '../../src'
 import { Game, toMinutes } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
@@ -306,7 +306,7 @@ describe('0by 正式世界：flags_any 與 flags_none 的分支', () => {
       store.active.bq_mara = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
       g.commit({ kind: 'system', action: 'test.quest', location: { ...g.state.location }, party: [], timeline: [], changes: [storeChange(store) as never], outcome: { result: 'ok', summary: '（繞過）任務線寫成進行中。' } })
       g.state.time.hour = 21
-      const blk = g.k.content.get('block', 'b_rustbelt_rose_station') as { district: string }
+      const blk = g.k.content.get('block', 'b_rustbelt_rose_station') as unknown as { district: string }
       g.state.location = { ...g.state.location, district: blk.district, block: 'b_rustbelt_rose_station' } as never
       setFlags(g, [...flags])
       const d = openNode(g.k, g.state, 'bq_mara', 'bq_mara_1')

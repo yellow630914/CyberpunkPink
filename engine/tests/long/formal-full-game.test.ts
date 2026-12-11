@@ -265,7 +265,7 @@ function corpNodeOf(g: Game): string | undefined {
 /** 只看窗開不開：照任務點的地方放好，試著開窗；回傳「開得了窗」或擋的原因（不打）。 */
 function probeOpen(g: Game, id: string | undefined): string {
   if (!id) return '（沒有對應的任務點）'
-  const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
+  const q = (C.quest ?? []).find((x) => x.id === 'org_corp') as { nodes: { id: string; at?: { block?: string; facility?: string; where?: string; site?: string } }[] }
   const at = q.nodes.find((n) => n.id === id)?.at
   if (at?.block && (at.block !== g.state.location.block || (at.facility && at.facility !== g.state.location.facility))) bypassPlace(g, at.block, at.facility, '繞過：探窗（放到任務點的街區與設施）')
   try {
@@ -619,7 +619,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const plan = startPlan(g.k, g.state, q.id)
           if (!plan) throw new Error('startPlan 回 null')
           g.commit(systemDraft('quest.start', plan.changes, `開始「${plan.title}」。`) as never)
-          const n0 = (C.quest ?? []).find((x) => x.id === q.id) as { nodes: { id: string; at?: { block?: string; facility?: string } }[] }
+          const n0 = (C.quest ?? []).find((x) => x.id === q.id) as { nodes: { id: string; at?: { block?: string; facility?: string; where?: string; site?: string } }[] }
           const at0 = n0.nodes[0]?.at
           if (at0?.block && at0.block !== g.state.location.block) bypassPlace(g, at0.block, at0.facility, '繞過：放到任務點的地方')
           // hereMatches 還比對地圖與標記：走到任務點的標記（facility）上

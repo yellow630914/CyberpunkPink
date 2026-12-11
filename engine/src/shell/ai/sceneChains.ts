@@ -154,7 +154,7 @@ function setupOf(ctx: ChainCtx, gate: GateOutput): SceneSetup {
  * 只有 scene_gate 真的交了答案（那一步 done）才寫；AI 關著、走了退路的（沒有明寫的設定就不進）另有說法（退路那一行見 chain.ts 的 fallbackNotice），不在這裡。照原樣轉述，不改寫。
  */
 /**
- * 引擎的「可能」判斷（NPC_SYSTEM 6.5 節；0g8）：誘惑成功之後先看有沒有可能（親密度 20 以上，或傾向相合），可能才問 scene_gate。
+ * 引擎的「可能」判斷（NPC_SYSTEM 6.5 節；0g8）：誘惑成功之後先看有沒有可能（親密度到門檻，或傾向相合；門檻是設定項，預設 10，0gl），可能才問 scene_gate。
  * 判斷本身在 features/npcs（seduceGate，純函式）；這裡只照結果決定問不問。
  * 回 null：不在這裡判斷（呼叫端指定了 maybe、行動明寫了場景設定 scene、多人 with、不是誘惑、對象不是 npcs 認得的人、npcs 沒有載入），照原本的做法。
  * 看的是行動開始之前、已經套上起手「認識」的狀態（和 gate 的輸入同一份）。
@@ -207,7 +207,7 @@ export function adultActionChain(): ChainDef {
       },
     },
     whens: {
-      // 引擎判斷「可能」：判定成功（是，而且／是）、有對象、引擎沒有說不可能（呼叫端的 maybe；誘惑另外由 npcs 的 seduceGate 判斷：親密度 20 以上或傾向相合，0g8）
+      // 引擎判斷「可能」：判定成功（是，而且／是）、有對象、引擎沒有說不可能（呼叫端的 maybe；誘惑另外由 npcs 的 seduceGate 判斷：親密度到門檻（設定項，預設 10，0gl）或傾向相合，0g8）
       gate_possible: (ctx) => {
         const inp = ctx.input as AdultActionInput
         const degree = (ctx.draft.judge as JudgeOutput | undefined)?.judgment.degree

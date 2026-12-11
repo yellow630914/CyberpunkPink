@@ -7,7 +7,6 @@ import type { ContentPack, Feature } from '../../src'
 import { endSentence, joinSentences } from '../../src'
 import { arrive, worldFeature } from '../../src/features/world'
 import { shift, workFeature, partnerShift } from '../../src/features/work'
-import type { PartnerShiftInput } from '../../src/features/work'
 import { shopPartnerShift } from '../../src/features/home/shopPartner'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
@@ -112,7 +111,7 @@ describe('0ce：夥伴一班與顧店夥伴的結果句', () => {
     const orig = g.k.effects.resolve.bind(g.k.effects)
     ;(g.k.effects as unknown as { resolve: unknown }).resolve = (...a: Parameters<typeof orig>) => {
       const r = orig(...a)
-      return a[0].some((e) => e.kind === 'affinity') ? { ...r, lines: r.lines.map(() => text) } : r
+      return (a[0] as Array<{ kind?: string }>).some((e) => e.kind === 'affinity') ? { ...r, lines: r.lines.map(() => text) } : r
     }
   }
 
@@ -120,7 +119,7 @@ describe('0ce：夥伴一班與顧店夥伴的結果句', () => {
     g.state.actors['npc_joe'] = makeActor({ id: 'npc_joe', name: '喬', role: 'companion' }) as never
     return 'npc_joe'
   }
-  const input = (g: ReturnType<typeof make>): PartnerShiftInput => ({
+  const input = (g: ReturnType<typeof make>): Parameters<typeof partnerShift>[3] => ({
     job: g.k.content.require('job', 'j_ce') as never, hours: 2, plan: null, amountOf: () => 5, shifts: 0,
   })
 

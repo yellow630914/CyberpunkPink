@@ -47,7 +47,7 @@ const LANDMARK_TEMPLATES: Array<[string, boolean]> = [['map_fac_landmark_in', tr
 /** 先用內建的通用小房間（map: true） */
 const BUILTIN: Record<string, string> = { doll_house: '調酒師', maid_cafe: '女僕長' }
 /** 不寫 map 的種類（clam_stall 是 0cr 決定 3A 新加的網內攤子，SITES 17.5 節列在這一行） */
-const NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall']
+const NO_MAP = ['transit_stop', 'notice_board', 'cash_exchange', 'landmark', 'arena', 'clam_stall', 'construct_store'] // construct_store：0gw 補進 SITES 16.1（暫定），版面還沒畫
 
 // ---- SITES 16.6 節：第一張表 ----
 
@@ -63,7 +63,7 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
   arena: { time: ['prime', 'late'] }, training_site: { time: [...M, 'prime'] }, cash_exchange: { time: ['prime', 'late'] },
 }
 /** 第一張表沒列的種類（不寫 hours，就是全天）；clam_stall 是 0cr 新加的網內攤子，網內的店不打烊（SITES 16.1 節） */
-const NO_HOURS = ['convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall']
+const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall']
 
 // ---- SITES 16.6 節：第二張表 ----
 
@@ -150,7 +150,7 @@ describe('不變式 2778：範本', () => {
 })
 
 describe('不變式 2778：每一種的 map 與 staff', () => {
-  it('表裡的種類正式包都有（46 種，一種不漏）', () => {
+  it('表裡的種類正式包都有（47 種，一種不漏）', () => {
     const listed = [...TEMPLATES.flatMap(([, , , t]) => Object.keys(t)), ...Object.keys(BUILTIN), ...NO_MAP]
     expect(new Set(listed).size).toBe(listed.length)
     expect([...listed].sort()).toEqual([...types.keys()].sort())
@@ -169,7 +169,7 @@ describe('不變式 2778：每一種的 map 與 staff', () => {
       expect(types.get(t)!.staff).toBe(staff)
     })
   }
-  it('不寫 map 的六種沒有 map', () => {
+  it('不寫 map 的七種沒有 map', () => {
     for (const t of NO_MAP) expect(types.get(t)!.map, t).toBeUndefined()
   })
 })

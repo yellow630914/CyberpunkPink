@@ -297,6 +297,9 @@ describe('分鏡寬鬆地讀、標籤去重（B7，照 Elondia）', () => {
   it('純函式：cleanTags、readImagePrompt、extractStoryboardJson', () => {
     expect(cleanTags('```\nTags:\n"a", `b`,  A ，c、b\n```')).toBe('a, b, c')
     expect(cleanTags('prompt: x  y, X  Y')).toBe('x y')
+    // 0g7：性質測試 F 找到的反例——去引號之後頭尾又露出空白，要整理到不再變（冪等）
+    expect(cleanTags("! '")).toBe('!')
+    expect(cleanTags(cleanTags(`" ' a ' "`))).toBe(cleanTags(`" ' a ' "`))
     expect(readImagePrompt('{"positive": "a, a, b"}', 'tags')).toBe('a, b')
     expect(readImagePrompt({ positive: ' natural sentence. ' }, 'sentence')).toBe('natural sentence.')
     expect(readImagePrompt('{強調}, a', 'tags')).toBe('{強調}, a')
@@ -376,7 +379,7 @@ describe('性質：寬鬆地讀也守住形狀', () => {
     characters: fc.array(anyChar, { maxLength: 7 }),
   }, { requiredKeys: [] })
 
-  it('(待編號) E：checkStoryboard 的結果每張 after 在段落範圍內、不重複、照順序、張數不超過、人物最多 4 個而且認得不重複、位置與評級合法', () => {
+  it('不變式 2975 E：checkStoryboard 的結果每張 after 在段落範圍內、不重複、照順序、張數不超過、人物最多 4 個而且認得不重複、位置與評級合法', () => {
     fc.assert(fc.property(fc.array(anyImage, { maxLength: 9 }), fc.integer({ min: 1, max: 6 }), fc.integer({ min: 1, max: 6 }), fc.constantFrom(...IMAGE_RATINGS), (images, n, count, cap) => {
       const got = checkStoryboard({ images }, { paragraphs: Array.from({ length: n }, (_, i) => `p${i}`), cast, count, cap })
       if (!got.ok) return
@@ -400,7 +403,7 @@ describe('性質：寬鬆地讀也守住形狀', () => {
     }), { numRuns: 300 })
   })
 
-  it('(待編號) F：cleanTags 冪等，結果沒有空的標籤、沒有不分大小寫重複的標籤；extractStoryboardJson 對任何文字都不丟錯', () => {
+  it('不變式 2976 F：cleanTags 冪等，結果沒有空的標籤、沒有不分大小寫重複的標籤；extractStoryboardJson 對任何文字都不丟錯', () => {
     fc.assert(fc.property(fc.string({ maxLength: 80 }), (text) => {
       const once = cleanTags(text)
       expect(cleanTags(once)).toBe(once)

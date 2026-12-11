@@ -113,7 +113,7 @@ describe('0ba：旗標說明補名字（flagText 只掃一次）', () => {
     expect(textOf(g, 'f_nobody')).toBeUndefined()
   })
   it('flags_any 裡每一個旗標各自補', () => {
-    const c = convertRequires(g.k, { flags_any: ['f_one', 'f_b'] }, { refs: false }).conditions[0] as { of: Array<{ text?: string }> }
+    const c = convertRequires(g.k, { flags_any: ['f_one', 'f_b'] }, { refs: false }).conditions[0] as unknown as { of: Array<{ text?: string }> }
     expect(c.of.map((x) => x.text)).toEqual(['要先完成『A 一』', '要先完成『B 一』'])
   })
 })

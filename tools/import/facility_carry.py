@@ -9,7 +9,7 @@ facility.py 只從 SITES 16 轉 id、name、functions 與少數幾個明寫的�
 - 只補缺的鍵；這一筆已經有的欄位（含 functions）一個字不動，不合併、不覆蓋。
 - 不碰版面與營業的欄位（`hours`、`map`、`staff`、`reef_chart`、`dive`）：那些是 facility_rooms.py、sea_fixed.py 照 SITES 寫的，
   設計書沒寫就是沒有；`id`、`name`、`functions` 也不碰。
-- 規則包沒有的種類（`clam_stall`）不動；包沒有而規則包有的種類（`clinic_black`、`clinic_unlicensed`、`construct_store`）不補整筆（那是種類不是欄位，0gb 已記為暫定）。
+- 規則包沒有的種類（`clam_stall`）不動；包沒有而規則包有的種類（`clinic_black`、`clinic_unlicensed`；`construct_store` 0gw 起 SITES 16.1 有列）不補整筆（那是種類不是欄位，0gb 已記為暫定）。
 - 出處：每個補上的欄位記在該筆的 `extra[欄位]`：doc 是規則包檔、section 寫對應的設計書那一列、line 是規則包檔裡那一種的行號。
 
 要在 facility_rooms.py 之後（它改 facility_type 的 hours／map／staff）；重跑結果相同（先拿掉上一次補的鍵再補）。

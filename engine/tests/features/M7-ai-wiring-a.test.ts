@@ -285,7 +285,7 @@ describe('不變式 1625：委託的內容 commission_gen（fixer 的讀表；�
     expect(job.commission.stages.map((s) => s.name)).toEqual((gen.stages as Rec[]).map((s) => s.name))
     expect((job as Rec).stage_lines).toEqual((gen.stages as Rec[]).map((s) => s.line))
     expect(r!.narration!.results![0]).toContain('「霓虹下的交貨」')
-    const strip = (j: Job) => ({ ...j, title: '', brief: '', stage_lines: undefined, commission: { ...j.commission, name: '', stages: j.commission.stages.map(({ name: _n, line: _l, ...s }) => s) } }) // 0ew-3：gen 也寫進委託名與各段 line
+    const strip = (j: Job) => ({ ...j, title: '', brief: '', stage_lines: undefined, commission: { ...j.commission, name: '', stages: j.commission.stages.map(({ name: _n, line: _l, ...s }: { name?: string; line?: string; faces: Record<string, unknown> }) => s) } }) // 0ew-3：gen 也寫進委託名與各段 line
     expect(strip(job)).toEqual(strip(plain))
   })
 

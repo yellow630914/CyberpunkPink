@@ -117,8 +117,20 @@ const stripFences = (text: string): string => text.replace(/```[a-z]*\n?/gi, '')
 /**
  * 整理模型回傳的標籤（照 ElondiaRPG imageInfo.ts 的 cleanTags）：拿掉程式碼框與「tags:」這類字頭，換行改成逗號，
  * 逗號（半形、全形、頓號）分開，去頭尾的引號與多餘的空白，不分大小寫去掉重複，用「, 」接回去。只整理形狀，不看內容。
+ * 冪等（0g7）：整理一遍之後，標籤頭尾可能又露出新的引號、空白或「tags:」字頭（例：「! '」拿掉引號後剩「! 」），
+ * 所以整理到不再變為止（每一遍只會拿掉東西，很快收斂；最多 8 遍當保險）。
  */
 export function cleanTags(text: string): string {
+  let cur = cleanTagsOnce(text)
+  for (let i = 0; i < 8; i++) {
+    const next = cleanTagsOnce(cur)
+    if (next === cur) break
+    cur = next
+  }
+  return cur
+}
+
+function cleanTagsOnce(text: string): string {
   const body = stripFences(text)
     .split('\n')
     .map((l) => l.trim())
@@ -128,7 +140,7 @@ export function cleanTags(text: string): string {
   const seen = new Set<string>()
   const tags: string[] = []
   for (const raw of body.split(/[,，、]/)) {
-    const t = raw.trim().replace(/^["'`]+|["'`]+$/g, '').replace(/\s+/g, ' ')
+    const t = raw.trim().replace(/^["'`]+|["'`]+$/g, '').replace(/\s+/g, ' ').trim()
     if (!t || seen.has(t.toLowerCase())) continue
     seen.add(t.toLowerCase())
     tags.push(t)

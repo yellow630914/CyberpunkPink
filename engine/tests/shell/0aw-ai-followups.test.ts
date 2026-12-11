@@ -14,7 +14,7 @@ import { arrive } from '../../src/features/world'
 import { CITY_PC, M6_BLOCKS, M6_HEBO, m6World, makeBodyGame, makeGame, makeWorldGame } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
 
-/** 0g8：誘惑要親密度 20 以上（或傾向相合）才會問 scene_gate；這些測試要驗的是 scene_gate 之後的事，先把對象的親密度設到 20。 */
+/** 0g8：誘惑要親密度到門檻（預設 10，0gl；或傾向相合）才會問 scene_gate；這些測試要驗的是 scene_gate 之後的事，先把對象的親密度設到 20（高過預設門檻）。 */
 const warm = (g: Game, id: string = M6_HEBO): void => {
   g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)
 }

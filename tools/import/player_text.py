@@ -368,6 +368,7 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
     """就地清 content（{種類: [筆…]}）；回各種類各欄位的處理件數。"""
     notes = devnotes if devnotes is not None else []
     stat: dict[str, dict[str, int]] = {}
+    _quest_work_note_pass(content, stat, records)   # 0gu：先把「工單 … 設計備註」括號搬走（clean_text 會拿掉半句）
     _enemy_signature_pass(content, notes, stat)
     _placeholder_ticks_pass(content, notes, stat)
     for kind, paths in FIELDS.items():
@@ -606,6 +607,17 @@ def _tidy_keep_end(s: str) -> str:
     return s
 
 
+# 0gu：設計書用 🔞 標「成人的任務點／選項」，這個記號是給作者看的，不進玩家文字（成人與否由 adult_scene 與 tags 決定，篩選走既有的內容篩選）。
+# 只處理任務點的文字欄位（text）；選項的名字（label）不動。
+_RE_ADULT_MARK = re.compile(r'🔞\uFE0F?[ \t]*')
+
+
+def strip_adult_mark(s: str) -> str:
+    if not isinstance(s, str) or '🔞' not in s:
+        return s
+    return _tidy_keep_end(_RE_ADULT_MARK.sub('', s)).strip()
+
+
 # 任務點裡有文字的位置：(容器, 鍵, 給 design_note 的前綴)
 def _node_text_slots(n: dict):
     yield n, 'text', ''
@@ -643,6 +655,36 @@ def _put_text_if(holder: dict, branches: list[dict]) -> None:
     holder.update(rebuilt)
 
 
+# 0gu：作者在任務點文字裡用「（工單 NNN 設計備註：…）」把白話的設計說明圈起來（沒有反引號、沒有代號，上面的句子規則認不出）。
+# 這一段整個括號搬進 design_note、不進玩家文字。要在 clean_text 之前跑（它會把含「工單」的子句拿掉，只剩半句）。括號裡不要再放括號。
+_RE_WORK_NOTE = re.compile(r'[（(]\s*工單\s*[0-9a-z]+\s*設計備註\s*[：:][^（）()]*[）)]')
+
+
+def _quest_work_note_pass(content: dict, stat: dict, records: list | None = None) -> None:
+    for q in content.get('quest', []):
+        for n in q.get('nodes', []):
+            parts: list[str] = []
+            for holder, key, prefix in _node_text_slots(n):
+                old = holder.get(key)
+                if not isinstance(old, str) or not _RE_WORK_NOTE.search(old):
+                    continue
+                found = [m.group(0).strip() for m in _RE_WORK_NOTE.finditer(old)]
+                new = _tidy_keep_end(_RE_WORK_NOTE.sub('', old)).strip()
+                emptied = not new
+                if emptied:
+                    del holder[key]
+                else:
+                    holder[key] = new
+                parts.append((prefix + ' ' if prefix else '') + ' '.join(found))
+                stat.setdefault('quest', {}).setdefault('design_note：設計備註括號', 0)
+                stat['quest']['design_note：設計備註括號'] += len(found)
+                if records is not None:
+                    records.append({'quest': q['id'], 'node': n['id'], 'slot': prefix or 'text', 'field': key, 'before': old, 'after': new,
+                                    'moved': [{'kind': 'work_note', 'text': t} for t in found], 'branches': [], 'emptied': emptied})
+            if parts:
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + parts)
+
+
 def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:
     for q in content.get('quest', []):
         for n in q.get('nodes', []):
@@ -652,9 +694,19 @@ def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: lis
                 if not isinstance(old, str) or not old:
                     continue
                 branches: list[dict] = []
+                # 0gu：先拿掉 🔞 記號（只是作者的標記），再照舊拆設計內容
+                marked = strip_adult_mark(old)
                 # extra（隊友的反應）沒有 text_if 欄位：它的分支句照舊整句搬
-                new, moved = split_design_text(old, None if prefix.startswith('〔額外') else branches)
+                new, moved = split_design_text(marked, None if prefix.startswith('〔額外') else branches)
+                if marked != old:
+                    stat.setdefault('quest', {}).setdefault('🔞 記號拿掉', 0)
+                    stat['quest']['🔞 記號拿掉'] += 1
                 if not moved and not branches:
+                    if marked != old:
+                        holder[key] = new
+                        if records is not None:
+                            records.append({'quest': q['id'], 'node': n['id'], 'slot': prefix or 'text', 'field': key, 'before': old, 'after': new,
+                                            'moved': [], 'branches': [], 'emptied': False, 'adult_mark': True})
                     continue
                 if moved:
                     parts.append((prefix + ' ' if prefix else '') + ' '.join(t for _, t in moved))
