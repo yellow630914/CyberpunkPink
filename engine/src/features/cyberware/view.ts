@@ -2,12 +2,12 @@
 // 規格：CYBERWARE 第 1 節；dev/work/M4-cyberware.md。只讀，不改狀態。
 
 import type { ActorId, GameState, Kernel, PassiveEffect } from '../../core'
-import { productOf } from '../../core'
+import { partStatEffects, productOf } from '../../core'
 import type { CyberOff, PartId } from './model'
 import { deckContentOf, isDeckPiece, pieceBlueprint } from './deck'
 import type { CyberLock } from './lock'
 import { readLock } from './lock'
-import { PART_IDS, PART_NAME, cyberLive, cyberRules, isReady, nowOf } from './model'
+import { PART_IDS, PART_NAME, cyberLive, cyberRules, isBridge, isReady, nowOf } from './model'
 import { quirkIdsOf, traitEffects } from './passive'
 
 /** 一件的狀態：ready 生效中、recovering 休養中、off 不生效（授權鎖、壞了……）。 */
@@ -37,7 +37,10 @@ export interface ViewPiece {
   lock?: CyberLock
   /** 光紋刺青（設計圖帶 tattoo 的；P45）：deco 裝飾、gang 幫派標記 */
   tattoo?: { kind: string; faction?: string }
-  /** 這一件好了之後給的效果（設計圖與零件的 effects；板材的護甲合計是一筆 { stat: 'armor' }；特性給的衍生數值，例：內建錄影是一筆 { stat: 'rec_grade', amount: 等級 }）。休養中也列，畫面自己灰掉 */
+  /**
+   * 這一件好了之後給的效果（設計圖與零件的 effects；板材的護甲合計是一筆 { stat: 'armor' }；零件的數值鍵換成的（0em，核心 partStatEffects；帶 best 的是一類一件）；
+   * 特性給的衍生數值，例：內建錄影是一筆 { stat: 'rec_grade', amount: 等級 }）。休養中也列，畫面自己灰掉
+   */
   effects: PassiveEffect[]
 }
 
@@ -82,6 +85,8 @@ export function viewPiece(k: Kernel, state: GameState, actor: ActorId, uid: stri
   for (const { part } of info?.parts ?? []) if (Array.isArray(part.effects)) effects.push(...(part.effects as unknown as PassiveEffect[]).map((e) => ({ ...e })))
   const armor = info?.stats.armor
   if (typeof armor === 'number' && Number.isFinite(armor) && armor !== 0) effects.push({ stat: 'armor', amount: armor })
+  // 零件的數值鍵（0em；核心的 partStatEffects）：這一件自己的；檢定與先攻好幾件只算最高的一件是被動效果的事，這裡照列
+  if (info) effects.push(...partStatEffects(info, { affinity: !isBridge(piece) }))
   // 特性給的衍生數值（內建錄影 → 錄影等級＝這一件的等級；0ej）。同一個人好幾件時被動效果只算最高的一件，這裡列的是這一件自己的
   if (info) effects.push(...traitEffects(info))
   const ready = isReady(piece, nowOf(state))

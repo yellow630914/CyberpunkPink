@@ -63,3 +63,12 @@
 - `OpinionScreen.vue`：原本的「紀錄」區塊多一個 `Tabs`：「紀錄」（預設）與「日誌」（`LogView` 同一份 `g.log`）；手機同一處。UI 6.1 寫「右欄」，現行版面紀錄區在棋盤下方整排，沒有右欄分頁容器，就放在紀錄原來的位置（暫定）。
 - 測試：`ui/tests/net/M3-ui-subnet.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts` 各加一條 0ew-7（舊測試沒改）。
 - 不變式：2996。
+
+## 完成紀錄（第二部分：子網頁的副本抬頭；cpp-ui）
+
+- 做了：委託的內海面（網內行程種類是 `face.net`、副本還在、這一段選的是內海面）時，子網頁上方放 0ew-5 的 `RunHeader`（委託名、第幾段、警戒、追蹤度、連動、撤退）；自己潛進去的（挖、迷宮館、永晝園、簾後館、牆外）不放。判斷寫成純函式 `showRunHeadOnNet`（`ui/src/lib/subnetRun.ts`）。
+- 離開的路：`netrunView.leaveTo` 與 `netBattleLeaveTo` 都已是 `/`（0ew-5 改過），內海那一層做完、內海戰鬥打完（行程沒了）回主畫面；`opinionView.returnTo` 也回主畫面（`OpinionScreen` 的「回到哪裡」顯示「主畫面」）。沒有再改 lib，只補測試確認。
+- 改的檔：`ui/src/screens/SubnetScreen.vue`（引入 `RunHeader`、`runHead` 計算、`<RunHeader v-if="view && runHead">` 放在三欄上方、`.runhd` 樣式）、`ui/src/lib/subnetRun.ts`（新）。
+- 測試：`ui/tests/net/0ew-7-subnet-runhead.test.ts`（新；放不放抬頭的條件、離開的路）、`ui/tests/net/M3-ui-subnet.test.ts` 加一條（自己潛的不渲染抬頭、原始碼的判斷）。`vue-tsc` 0 個錯；子網、輿論頁的測試（M3-ui-subnet、M5-ui-opinion）全過。
+- 暫定：子網頁沒有自由行動列（第一部分已記）；子網頁的抬頭和主畫面同一個元件、同樣的版面（`margin-top` 一樣）。
+- 給測試 session 的重驗：選一件有內海面的委託（例：阿蓮「押金」第 1 階段選內海）→ 出發後進子網頁：上方是副本抬頭（委託名、第 1／3 段、警戒條與追蹤度、撤退），三欄中間是日誌、看得到前一段現實面的事；按撤退回到進副本之前；做完那一層自動回主畫面。自己去挖一座子網：上方沒有抬頭。輿論面的段：輿論戰頁右邊多「日誌」分頁；打完回主畫面，「回到」按鈕寫「主畫面」。手機寬度（390×844）：抬頭三行、子網頁四個分頁（地圖、紀錄、這裡、工具）。

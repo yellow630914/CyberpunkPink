@@ -12,6 +12,7 @@ import HereOptions from '../components/HereOptions.vue'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import Icon from '../components/Icon.vue'
 import EndCard from '../components/EndCard.vue'
+import RunHeader from '../components/commission/RunHeader.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import CurtainPanel from '../components/curtain/CurtainPanel.vue'
 import FallPanel from '../components/curtain/FallPanel.vue'
@@ -25,6 +26,7 @@ import { useEngine } from '../stores/engine'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { latestLogLine } from '../lib/logStrip'
+import { showRunHeadOnNet } from '../lib/subnetRun'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
@@ -50,6 +52,8 @@ const view = computed(() => e.net.view())
 const grid = computed(() => (view.value ? e.net.grid() : null))
 const sheet = computed(() => (view.value ? e.net.sheet() : null))
 const party = computed(() => (view.value ? e.net.party() : []))
+/** 委託的內海面：上方放副本抬頭（0ew-7 第二部分）；自己潛進去的不放 */
+const runHead = computed(() => showRunHeadOnNet(view.value?.kind, e.commission.view()))
 
 // ---- 這一趟結束了就離開這一頁：委託的那一段回副本頁，其餘回主畫面 ----
 // 自己潛進去的一趟（自己去挖、迷宮館）離開時先停在結算：列帶走的東西、敵對值、迷宮館的評價與獎金，按鈕才離開（M3-ui-dive）
@@ -202,7 +206,8 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
       <p>現在沒有潛進任何子網。</p>
       <button type="button" class="btn pri" @click="router.push('/')">回主畫面</button>
     </div>
-    <div v-else class="sub" data-subnet :data-mtab="mobileTab">
+    <RunHeader v-if="view && runHead" class="runhd" data-subnet-runhead />
+    <div v-if="view" class="sub" data-subnet :data-mtab="mobileTab">
       <div class="col left">
       <section class="panel cut pad mapp">
         <LiveBar class="lbar" />
@@ -315,6 +320,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .empty { margin: var(--space-5); display: grid; gap: var(--space-4); justify-items: start; }
 .sub { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); }
 .col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
+.runhd { flex: none; margin-top: var(--space-3); }
 .logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
 .mapp { flex: none; }
 .mtabs, .logstrip { display: none; }

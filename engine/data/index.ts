@@ -383,7 +383,7 @@ export const PROVISIONAL_M4: Record<string, Record<string, string>> = {
     order_stubs: 'M4-curtain-run（暫定）', book: 'P60', fall: 'P59、P60（補演、記帳、母帶）', culture_own: 'P58', region: 'P56', fee_grace_weeks: 'P60', invite_days: 'P56', interview_retry_days: 'P56',
   },
   gear_rule: {
-    carry_base: 'M4-gear-m4（暫定）', carry_per_body: 'M4-gear-m4（暫定）', over_move_ap: 'EQUIPMENT 第 7 節', unified_bonus: 'M4-gear-m4（暫定 2）', underwear_visible: 'M4-gear-m4（取自 ElondiaRPG）',
+    carry_base: 'M4-gear-m4（暫定）', carry_per_body: 'M4-gear-m4（暫定）', carry_per_level: 'EQUIPMENT 第 7 節（0em 暫定 2：ITEMS 2.13 節沒寫一級多少）', over_move_ap: 'EQUIPMENT 第 7 節', unified_bonus: 'M4-gear-m4（暫定 2）', underwear_visible: 'M4-gear-m4（取自 ElondiaRPG）',
     naked: 'M4-gear-m4（取自 ElondiaRPG）',
   },
   unreg_rule: {

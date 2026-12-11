@@ -568,6 +568,17 @@ describe('0ew-7：子網頁三欄，中間是日誌', () => {
   })
 })
 
+describe('0ew-7 第二部分：子網頁的副本抬頭只在委託的內海面', () => {
+  it('3124 自己潛進去的不放抬頭；原始碼在子網頁上方放 RunHeader，判斷用 showRunHeadOnNet', async () => {
+    const { pinia } = start({})
+    const h = clean(await render(pinia))
+    expect(h).not.toContain('data-subnet-runhead')
+    expect(h).not.toContain('data-run-header')
+    expect(src).toMatch(/<RunHeader v-if="view && runHead"/)
+    expect(src).toContain('showRunHeadOnNet(view.value?.kind, e.commission.view())')
+  })
+})
+
 describe('S3：這一趟的帳（runMemo、lastEnd）讀檔、回退、開新局都清掉', () => {
   it('先前一趟自己去挖的帳不會被讀檔之後的委託內海段拿去結算', async () => {
     const { e } = start({ begin: false })

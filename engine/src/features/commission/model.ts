@@ -191,6 +191,11 @@ export interface CommissionEntry extends ContentEntry {
   client?: string
   conditions?: string[]
   defeat_event?: string
+  /**
+   * 預付（只給任務線內嵌的委託，沒有中間人；0ia）：pct 是預設的預付比例（%），flags 是 { 任務線旗標: 比例 }：旗標成立時用它（多個取最大）。
+   * 例：押金：{ pct: 30, flags: { fx_lian_terms_good: 40 } }（行規交涉成功四成、失敗照行規三成）。沒寫用三成。
+   */
+  advance?: { pct: number; flags?: Record<string, number> }
   stages: StageDef[]
   links: Record<string, LinkDef>
   /** 詞條（EVENTS 4.4 節的篩選用） */
@@ -676,6 +681,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
   if (!isText(e.target_faction)) p.push('target_faction 要是勢力的 id')
   if (!isText(e.district)) p.push('district 要是區的 id')
   for (const key of ['employer', 'client', 'defeat_event'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是 id（字串）`)
+  if (e.advance !== undefined && !(isRecord(e.advance) && Object.keys(e.advance).every((k) => k === 'pct' || k === 'flags') && intIn(e.advance.pct, 0, 100) && (e.advance.flags === undefined || (isRecord(e.advance.flags) && Object.values(e.advance.flags).every((v) => intIn(v, 0, 100)))))) p.push('advance 要是 { pct: 0～100 的整數, flags?: { 旗標: 0～100 的整數 } }（預付的比例）')
   for (const key of ['conditions', 'modifiers', 'stream_goals'] as const) if (e[key] !== undefined && !isTextList(e[key])) p.push(`${key} 要是字串的陣列`)
   if (e.target !== undefined && !(isRecord(e.target) && isText(e.target.id) && (e.target.faction === undefined || isText(e.target.faction)))) p.push('target 要是 { id: 角色的 id, faction?: 勢力 }（這件委託的目標）')
   if (e.mod_fx !== undefined) p.push(...modFxProblems(e.mod_fx, stagesWanted))

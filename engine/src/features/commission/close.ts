@@ -19,6 +19,7 @@ import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf }
 import type { OpinionRecord, RouteEntry, Run } from './model'
 import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, faceOf, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
+import { balanceOf } from './pay'
 
 /** 評價的四級，由低到高 */
 export const RATINGS = ['C', 'B', 'A', 'S'] as const
@@ -198,6 +199,12 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       lines.push(...res.lines)
     }
   }
+  // 任務線開的委託（沒有中間人）：做完付尾款，結算頁寫報酬與尾款（0ia）
+  const pay = balanceOf(run)
+  if (pay) {
+    changes.push(...pay.changes)
+    lines.push(...pay.lines)
+  }
   // 委託的餘波：委託的那一區加區域狀態（內建的來源；DOWNTIME 6.1 節）
   const aftermath: string[] = []
   if (k.effects.has(DISTRICT_STATE_EFFECT) && run.def.district) {
@@ -218,7 +225,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(pay ? { quest_pay: pay.info } : {}), ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
   }
 }
 

@@ -122,6 +122,8 @@ class Run {
   next: string[] = []
   /** 開始結算之前的狀態（只讀；比對「這一步開出來的」任務點用） */
   readonly start: GameState
+  /** 這一步不另外給任務點寫的歷練點（內嵌的委託做完時，歷練點由委託照規模給，不再給一次；0ia） */
+  noXp = false
   constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.start = state; this.work = clone(state) }
 
   apply(cs: Change[]): void {
@@ -158,7 +160,7 @@ class Run {
     if (Object.keys(o.counters).length > 0) this.apply(counterChanges(k, this.work, o.counters, source))
     // 任務點結果裡的 dress：沒寫 until 是這個任務點結束，並帶 quest、node（DATA 14.4）
     const list: Effect[] = clone(o.effects).map((e) => (at ? dressAt(e, at) : e))
-    if (o.xp > 0 && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
+    if (o.xp > 0 && !this.noXp && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
     for (const kind of ['feed', 'later'] as const) if (k.effects.has(kind)) list.push(...o[kind].map((x) => ({ kind, ...clone(x) }) as Effect))
     this.effects(list)
   }
@@ -744,6 +746,19 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。${stepLabel(k, state, l, opt)}，這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
 }
 
+/**
+ * 內嵌的委託開出去時帶的條件（0ia）：預付的比例。委託資料寫了 advance（{ pct, flags? }）：flags 裡有旗標成立的取最大的那一個比例，否則用 pct；
+ * 沒寫就不帶（委託那邊用預設的三成）。委託的報酬與付錢是 commission 的事，這裡只問旗標。
+ */
+function commissionTerms(k: Kernel, state: GameState, id: unknown): { terms?: Record<string, unknown> } {
+  const entry = typeof id === 'string' ? k.content.get<{ id: string; advance?: unknown }>('commission', id) : undefined
+  const adv = isRecord(entry?.advance) ? entry.advance : undefined
+  if (!adv || typeof adv.pct !== 'number') return {}
+  let pct = adv.pct
+  if (isRecord(adv.flags)) for (const [flag, v] of Object.entries(adv.flags)) if (typeof v === 'number' && flagOn(state, flag) && v > pct) pct = v
+  return { terms: { advance_pct: pct } }
+}
+
 function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission'): ReportDraft {
   let launch: Launch
   let variant: Variant | null = null
@@ -759,8 +774,8 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
     // 傳奇終幕（M6-legend）：進入這一刻讀計數器選版，picked 與 launch 在同一份報告（W37）
     variant = pickVariant(k, state, l.c.variants)
     if (!variant) throw new ActionBlocked(NO_VARIANT)
-    launch = { kind: 'commission', setup: { def: variant.commission }, origin: originOf(l, opt, { variant: variant.id }) }
-  } else launch = { kind: 'commission', setup: { def: raw.commission }, origin: originOf(l, opt) }
+    launch = { kind: 'commission', setup: { def: variant.commission, ...commissionTerms(k, state, variant.commission) }, origin: originOf(l, opt, { variant: variant.id }) }
+  } else launch = { kind: 'commission', setup: { def: raw.commission, ...commissionTerms(k, state, raw.commission) }, origin: originOf(l, opt) }
   const run = new Run(k, state, true)
   run.store((s) => {
     s.window = { quest: l.entry.id, node: l.c.id, step: 'wait', ...(opt ? { option: opt.label } : {}), launched: ACTIVITY_OF[kind]! }
@@ -951,7 +966,11 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
         if (a && l.c.variants) delete a.picked[w.node]
       })
     }
-    else settleNode(run, l, opt, what)
+    else {
+      // 內嵌的委託做完：歷練點委託自己照規模給了（commission 的 xp），任務點寫的那一份不再給第二次（0ia）
+      if (kind === 'commission' && what === 'success') run.noXp = true
+      settleNode(run, l, opt, what)
+    }
     return {
       changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
     }

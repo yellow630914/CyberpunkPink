@@ -14,6 +14,7 @@ import { replayParts, startParts, stageParts } from './alert'
 import { netTeam, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import type { GoalAt } from './goal'
+import { advanceOf } from './pay'
 import { achieved, goalAt, goalText, goalView, markerFor, standingAt, starOf } from './goal'
 import { foeRef, planGuards, squadOf, standNear } from './guards'
 import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry } from './model'
@@ -203,12 +204,15 @@ export function enterDraft(k: Kernel, state: GameState, setup: unknown, origin: 
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), tag: 'commission.enter', text: `進了「${def.name ?? def.id}」。`,
     data: { id: def.id, grade: gradeOf(def.grade), faction: def.target_faction, stream_goals: [...(def.stream_goals ?? [])] },
   }
+  // 任務線開的委託（沒有中間人）：接下就付預付（0ia）；快照在預付之前拍，撤退回到進去之前時預付跟著回去
+  const advance = advanceOf(run)
   return [draft(state, 'commission.enter', 'entered', `你進了「${def.name ?? def.id}」，共 ${stagesOf(run)} 個階段。`, [
     { op: 'snapshot.take', kind: 'entry', label: '進入副本前', owner: def.id },
     // 上一趟失敗留下的記號到這裡就沒有用了（回退之後它由 rewind.keep 帶過去，不是從快照來的）
     ...(state.ext[FAILED_EXT] !== undefined ? [{ op: 'ext', key: FAILED_EXT, value: null } as Change] : []),
     runChange(run),
-  ], { timeline: [beat] })]
+    ...advance.changes,
+  ], { timeline: [beat], ...(advance.lines.length > 0 ? { narration: { results: advance.lines } } : {}) })]
 }
 
 // ---- 選面 ----

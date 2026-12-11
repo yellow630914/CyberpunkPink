@@ -163,6 +163,16 @@
         "ref": "defeat_event"
       }
     },
+    "advance": {
+      "type": "object",
+      "properties": {
+        "pct": { "type": "integer", "minimum": 0, "maximum": 100, "x-cpp": { "label": "預付（%）", "help": "任務線內嵌的委託接下時預付的比例（預設 30）。" } },
+        "flags": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 100 }, "x-cpp": { "label": "旗標的預付", "help": "{ 任務線旗標: 預付 % }：旗標成立時用它（多個取最大）。" } }
+      },
+      "required": ["pct"],
+      "additionalProperties": false,
+      "x-cpp": { "label": "預付", "help": "只給任務線內嵌的委託（沒有中間人）：報酬照公式算，接下時付預付，做完付尾款。" }
+    },
     "stages": {
       "type": "array",
       "items": {
@@ -2067,6 +2077,12 @@
         "no_kill"
       ],
       "defeat_event": "df_generic",
+      "advance": {
+        "pct": 30,
+        "flags": {
+          "demo_terms_good": 40
+        }
+      },
       "stages": [
         {
           "name": "潛入",

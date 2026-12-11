@@ -590,6 +590,16 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
     ent: dict = {'id': cid, 'name': name, 'series': qid, 'kind': type_id, 'main': main, 'scale': scale, 'grade': grade, 'target_faction': tf, 'district': district}
     if df_id:
         ent['defeat_event'] = df_id
+    # 預付（0ia）：「預付與報酬：預付 30%；`旗標` 成立時預付 40%。」→ advance { pct, flags }（只給任務線內嵌的委託；沒寫就不給，引擎用預設三成）
+    am = re.search(r'預付與報酬\*{0,2}\s*[：:]([^\n]*)', T)
+    if am:
+        pm = re.search(r'預付\s*(\d{1,3})\s*%', am.group(1))
+        if pm:
+            adv: dict = {'pct': int(pm.group(1))}
+            fl = {m2.group(1): int(m2.group(2)) for m2 in re.finditer(r'`([a-z][a-z0-9_]*)`\s*成立時預付\s*(\d{1,3})\s*%', am.group(1))}
+            if fl:
+                adv['flags'] = fl
+            ent['advance'] = adv
     cm = re.search(r'附帶條件\*{0,2}\s*[：:](.*)', T)
     if cm:
         conds = list(dict.fromkeys(re.findall(r'`([a-z_]+)`', cm.group(1).split('。')[0] if '`' in cm.group(1) else '')))

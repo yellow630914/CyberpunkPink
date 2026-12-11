@@ -12,6 +12,9 @@
 //   { mod, amount, tags?, layer? }                             戰鬥的修正（MOD_KINDS 之一）；tags 要全部在問的情境標籤裡；layer 有寫就只在那一層的戰場算
 //   { unit_tag }                                               戰鬥單位多一個標籤（unit.ready）
 // 每一筆可以再帶 if（條件的陣列，全部成立才算）與 label（給玩家看的來源名字；沒寫用登記時給的，再沒給用來源的名字）。
+// best（0em；dev/adr/0114）：「一類一件」的分組鍵。這個人身上同一個 best 的幾筆（不分來源），正的只留數字最大的那一筆（一樣大留先登記的），
+// 負的每一筆都算；沒寫 best 的照舊相加。零件的數值鍵換成的檢定與先攻（core/rules/partStats.ts）帶 part:<鍵>：兩隻義臂的體格類檢定不疊，代價照扣。
+// unit_tag 沒有數字，不能寫 best。
 // attr、stat、check、mod 四種的 amount 可以改寫成 per（依軌道值縮放；M4-core-gaps 第 12 項）：{ per: { track: 'load', every: 10, amount: 1 } } ＝ 每 10 點感載 +1
 // （軌道是 hp、load、sink、afterglow；值是 floor(軌道值 ÷ every) × amount；amount 與 per 剛好寫一個）。k.passives.of 回傳時已經算成 amount（算出來是 0 的那一筆不列）；
 // 戰鬥的修正（modParts）與戰鬥裡的豁免（checkParts 帶 tracks；M7-tuning-core TE-1）用單位在這一場當下的軌道值（生命、感載、餘韻），其餘讀角色的。
@@ -73,6 +76,8 @@ export interface PassiveCommon {
   if?: Condition[]
   /** 給玩家看的來源名字 */
   label?: string
+  /** 一類一件的分組鍵（0em）：同一個 best 的正值只算最大的一筆，負值都算（見檔頭） */
+  best?: string
 }
 /** 依軌道值縮放的寫法（取代 amount）：每 every 點 track 加 amount。 */
 export interface PassivePer {
@@ -307,7 +312,7 @@ export class PassiveRegistry {
           out.push({ ...eff, source: reg.source, owner: reg.owner, label: raw.label ?? reg.label } as PassiveEntry)
         }
       }
-      return out
+      return pickBest(out)
     } finally {
       if (depth === 0) this.depth.delete(actor)
       else this.depth.set(actor, depth)
@@ -367,6 +372,25 @@ export class PassiveRegistry {
   }
 }
 
+/**
+ * best 的分組（0em）：同一個 best 的幾筆，正的只留數字最大的那一筆（一樣大留前面的），負的與 0 都留；沒寫 best 的、unit_tag 照舊。
+ * 順序不變。沒有任何一筆寫 best 時原樣回傳。
+ */
+export function pickBest<T extends { best?: string; amount?: number }>(list: T[]): T[] {
+  let top: Map<string, number> | undefined
+  list.forEach((e, i) => {
+    if (e.best === undefined || 'unit_tag' in e) return
+    top ??= new Map()
+    const amount = e.amount ?? 0
+    if (amount <= 0) return
+    const j = top.get(e.best)
+    if (j === undefined || amount > (list[j]!.amount ?? 0)) top.set(e.best, i)
+  })
+  if (!top) return list
+  const keep = top
+  return list.filter((e, i) => e.best === undefined || 'unit_tag' in e || (e.amount ?? 0) <= 0 || keep.get(e.best) === i)
+}
+
 // ---- 格式檢查 ----
 
 /** passiveProblems 要查的東西：整個 kernel 都符合（條件的登錄表；戰鬥的修正種類由 createKernel 交給 passives）。 */
@@ -375,7 +399,7 @@ export interface PassiveDeps {
   passives: Pick<PassiveRegistry, 'modKinds'>
 }
 
-const COMMON_KEYS = ['amount', 'per', 'if', 'label']
+const COMMON_KEYS = ['amount', 'per', 'if', 'label', 'best']
 const MOD_ONLY_KEYS = ['tags', 'layer']
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
@@ -398,7 +422,7 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
   if (keys.length > 1) return [`${at}：${keys.join('、')} 只能寫一個（一筆剛好是一種）`]
   const key = keys[0]!
   const allowed = new Set<string>([key, ...COMMON_KEYS, ...(key === 'mod' ? MOD_ONLY_KEYS : [])])
-  if (key === 'unit_tag') { allowed.delete('amount'); allowed.delete('per') }
+  if (key === 'unit_tag') { allowed.delete('amount'); allowed.delete('per'); allowed.delete('best') }
   for (const f of Object.keys(e)) if (!allowed.has(f)) p.push(`${at}：${key} 這一種沒有 ${f} 這個欄位`)
   if (key === 'unit_tag') {
     if (!isText(e.unit_tag)) p.push(`${at}.unit_tag：要是標籤的名字`)
@@ -446,6 +470,7 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
     if (e.mod === 'decay' && e.layer !== 'meat') p.push(`${at}：mod 'decay' 一定要寫 layer: 'meat'（內海的消退是衍生數值 net_load_decay，要另外寫一筆 { stat: 'net_load_decay', amount }；不然內海的戰鬥會算兩次、探索回合又算不到）`)
   }
   if (e.label !== undefined && !isText(e.label)) p.push(`${at}.label：要是一句話`)
+  if (e.best !== undefined && !isText(e.best)) p.push(`${at}.best：要是分組的名字（同一個 best 的正值只算最大的一筆）`)
   if (e.if !== undefined) {
     if (!Array.isArray(e.if)) p.push(`${at}.if：要是條件的陣列`)
     else e.if.forEach((c, i) => p.push(...deps.conditions.validate(c, `${at}.if[${i}]`)))

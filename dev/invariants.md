@@ -4590,3 +4590,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3115 | 內海戰鬥「換構裝」換得過去的只有一個時不出選項、按下去直接換；兩個以上才問換哪一個。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3116 | 潛入的去處：人已經在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3117 | 潛入中「回到街上」「前往」「進去」灰掉並寫引擎的原因（先登出）；窄螢幕（720 以下）主畫面仍看得到回退與重擲。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3118 | 義體的零件數值鍵經核心的 partStatEffects 換成被動效果，只在好了、沒關掉、沒在休養的義體上給；義體畫面每一件列出它給的效果。 | 0em | engine/tests/core/0em-part-stats.test.ts |
+| 3119 | 橋那一件的零件數值鍵照換，親和不換成檢定（親和是技能容量）。 | 0em | engine/tests/features/0em-part-stats.test.ts |
+| 3120 | 壞掉或休養中的義體不給零件數值的效果。 | 0em | engine/tests/features/0em-part-stats.test.ts |
+| 3121 | 穿著的護甲與服裝、攜帶格的武器的零件數值鍵也換成效果；只在背包裡的不算，脫下就沒有。 | 0em | engine/tests/features/0em-part-stats.test.ts |
+| 3122 | 同一個 best 的被動效果，正值只算最大的一筆、負值每筆都算、不分來源；零件換成的檢定與先攻一類只算最高的一件，耐受、敏感度等逐件相加。 | 0em | engine/tests/core/0em-part-stats.test.ts |
+| 3123 | 任務線內嵌的委託照報酬公式付錢：接下時付預付（預設三成，資料 advance 可改，例：行規交涉成功四成）、做完付尾款，兩次加起來等於報酬；撤退時預付跟著回到進副本前；結算只有一行歷練點。 | 0ia | engine/tests/features/0ia-quest-commission-pay.test.ts |
+| 3124 | 委託的內海面進行中，子網頁上方放副本抬頭；自己潛進去的、沒有副本或這一段不是內海面時不放。 | 0ew-7 | ui/tests/net/0ew-7-subnet-runhead.test.ts |

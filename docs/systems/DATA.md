@@ -692,7 +692,7 @@
 |---|---|
 | `checks` | `{ skills?, tags?, bonus }`：檢定的加值。基本功要對上；`tags` 要全部在情境裡，用**階層前綴**比對（寫 `lace` 時 `lace:pink` 也算）。戰鬥外經檢定修正，戰鬥裡的豁免經戰鬥修正 `save`（情境另加對手的單位標籤） |
 | `stats` | `{ 衍生數值 id: 加減 }`：等於 `effects` 裡的 `{ stat, amount }`。只能寫衍生數值；寫了戰鬥修正的名字（`hit`、`evade`、`initiative`……）載入失敗，訊息說要改寫 `effects`；寫了沒有功能定義的數值是警告 |
-| `effects` | 被動效果的陣列，和義體、藥同一套五種（`attr`、`stat`、`check`、`mod`、`unit_tag`；`if`、`label`、`per`），來源 `perk`；`check.tags` 逐字比對（和 `checks` 不同） |
+| `effects` | 被動效果的陣列，和義體、藥同一套五種（`attr`、`stat`、`check`、`mod`、`unit_tag`；`if`、`label`、`per`、`best`），來源 `perk`；`check.tags` 逐字比對（和 `checks` 不同） |
 | `grant` | 效果的陣列（每一筆至少有 `kind`），取得時用內建的來源結算一次：給特質的效果 `perk`、建角（出身特質與買的特質）。拿掉不退回；沒有功能接得住的種類是警告，取得時寫提醒、那一筆不算 |
 | 特質不准給的 | `stats`／`effects` 的 `ap_max`、`ap_regen`、`ram_regen`、`ep_bonus`，`mod` 的 `ap_regen`、`ram_regen`（CHARACTER 5.2 節） |
 
@@ -1350,14 +1350,14 @@
 | `type`、`material` | 十二種零件之一；`mech` 機械或 `bio` 生體 |
 | `grade`、`brand`、`price`、`legal` | 等級、牌子、價錢、合法性 |
 | `cells` | 份量。要等於 `stats`、`affinity`、`traits` 加起來的格數，減掉代價。0 以上、以 0.5 為單位（M7-engine-followups-4：設計書有半格的零件） |
-| `stats` | 數值。只能用這種零件能帶的那幾項（[CRAFTING](../gear/CRAFTING.md) 5.5 節） |
-| `affinity` | 四類的親和 |
+| `stats` | 數值。只能用這種零件能帶的那幾項（[CRAFTING](../gear/CRAFTING.md) 5.5 節）。鍵的對照在 [ITEMS](../gear/ITEMS.md) 2.13 節；武器與護甲的戰鬥數字由 gear 組武器、算護甲時讀，`check_*`、`skill_*`、`conceal`、`initiative`、`tolerance`、`sensitivity`、`load_max`、`sync_cap`、`echo_cap`、`carry`、`load_hurt_mult` 由核心的對照表（`core/rules/partStats.ts`，0em）換成被動效果，和 `effects` 同一個來源（檢定與先攻一類只算最高的一件，其餘逐件相加） |
+| `affinity` | 四類的親和。橋的零件是技能容量；其他零件換成相關基本功的檢定（親和 1 點＝檢定 +1，一類只算最高的一件；對照見 [CRAFTING](../gear/CRAFTING.md) 5.2 節） |
 | `traits`、`drawback` | 特性與代價 |
 | `weight`、`size` | 重量與大小 |
 | `state` | `new`、`used`、`doujin`、`living` |
 | `stats.sink` | 機械神經元等零件對義體沉溺成本的修正（好的為負）；加總方式見 CYBERWARE 2.1 節 |
 | `split` | 只有軟體：四類（現實、內海、社交、媒體）的份數，橋的配分照它算（CRAFTING 第 7 節） |
-| `effects` | 被動效果（`rules/passive.ts` 的五種）。**每一種零件都讀**：裝在穿著的護甲與服裝、攜帶格的武器上時來源是 `gear`，裝在義體上時來源是 `cyberware`（M7-engine-D）；只在背包裡的不算 |
+| `effects` | 被動效果（`rules/passive.ts` 的五種）。**每一種零件都讀**：裝在穿著的護甲與服裝、攜帶格的武器上時來源是 `gear`，裝在義體上時來源是 `cyberware`（M7-engine-D）；只在背包裡的不算。每一筆可以多寫 `best`（分組的名字，0em）：同一個 `best` 的幾筆，正的只算數字最大的那一筆（一樣大算先來的），負的每一筆都算，不分來源；`unit_tag` 不能寫。零件的數值鍵換成的檢定與先攻用 `part:<鍵>`（親和是 `part:affinity:<類>`） |
 | `fx` | 武器的附帶效果（M7-engine-D；格式與合併在 `core/content/fx.ts`）：`hit`、`dice`、`pierce`、`cover_mult_min`（相加）、`armor_mult`（相乘）、`type`（傷害類型，後面的零件為準）、`no_cover`、`silent`（有一個就算）、`on_hit`（命中後的戰鬥效果，接起來）、`on_use`（`jam: "natural1"` 卡彈、`backfire: { dice }` 炸膛）、`suppress_dc`（壓制檢定的 DC，相加；掃射與技能的壓制讀）、`hp_dealt_pct`（這一擊造成的生命傷害 ±%，相加；和做的人的修正一起夾）。一件成品照零件的順序合起來，組武器時放進武器的 `ext.fx`；再裝特殊彈時兩份照同一個規則合併。只有武器讀。載入時查欄位與型別，`on_hit` 的每一筆等戰鬥的功能裝上後查 |
 | `style_tag` | 風格標籤（風格表 `style_tag` 的 id，第 1 節「服裝的風格」，例：`goth`）：外皮與衣服的零件寫，裝備的外觀讀（`gear/look.ts`）。不空的字串；風格表查不到只警告 |
 | `quirk`、`desc`、`unreg`、`uid`、`from` | 只有內嵌的未登錄零件（7.8 節；內嵌的零件不收 `fx`、`style_tag`、`bridge`） |

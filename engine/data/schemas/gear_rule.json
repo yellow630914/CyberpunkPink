@@ -43,7 +43,17 @@
       "maximum": 100,
       "x-cpp": {
         "label": "負重每一點體格加多少",
-        "help": "負重每一點體格加多少（暫定 1：負重上限 ＝ carry_base ＋ 體格 × carry_per_body）",
+        "help": "負重每一點體格加多少（暫定 1：負重上限 ＝ carry_base ＋ 體格 × carry_per_body ＋ 負重的級數 × carry_per_level）",
+        "readonly": true
+      }
+    },
+    "carry_per_level": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "負重一級是多少",
+        "help": "「負重 +1 級」是多少負重（暫定 2；零件的 carry 給衍生數值 carry_level，0em）",
         "readonly": true
       }
     },
@@ -160,6 +170,7 @@
       "name": "裝備規則",
       "carry_base": 6,
       "carry_per_body": 1,
+      "carry_per_level": 2,
       "over_evade": -2,
       "over_stealth": -2,
       "over_move_ap": 1,

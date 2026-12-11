@@ -5,14 +5,16 @@
 //   quirk   身上這些義體帶著的怪癖（併發症、殘響……）的 effects，一樣只在好了、沒有 off 時給。
 //   特性    好了而且沒有 off 的義體，成品的特性（productOf().traits：設計圖的 traits 加零件的 traits）對得上 TRAIT_STATS 的字，
 //           給那個衍生數值＝這件義體的等級；同一個人好幾件都有時只給最高的那一件（一筆，不相加）。內建錄影 recording → rec_grade（0ej；dev/adr/0109）。
+//   數值鍵  好了而且沒有 off 的義體，成品 stats 與 affinity 裡核心那張表認得的鍵（check_body、skill_*、tolerance、load_max……）照核心的 partStatEffects
+//           換成被動效果（0em；dev/adr/0114）；橋那一件的親和是容量（bridge.ts），不換成檢定。檢定與先攻帶 best：好幾件只算最高的一件（核心夾）。
 // 掛點 scene.body（features/scene 宣告）：只在現實（meat）回答，內海用的是化身。回答每一件生效的義體的 scene_parts。
 
 import type { ActorId, GameState, Kernel, PassiveEffect, ProductInfo } from '../../core'
-import { BASE_SCENE_PARTS, isRecord, partOf, productOf } from '../../core'
+import { BASE_SCENE_PARTS, isRecord, partOf, partStatEffects, productOf } from '../../core'
 import type { CyberPiece } from './model'
 import { deckContentOf, pieceBlueprint } from './deck'
 import { recallPassives } from './recall'
-import { cyberLive, cyberRules, isActive, nowOf } from './model'
+import { cyberLive, cyberRules, isActive, isBridge, nowOf } from './model'
 
 const effectsOf = (raw: unknown, label: string): PassiveEffect[] =>
   Array.isArray(raw) ? raw.filter((e): e is PassiveEffect => isRecord(e)).map((e) => ({ label, ...e }) as PassiveEffect) : []
@@ -60,6 +62,8 @@ export function cyberPassives(k: Pick<Kernel, 'content'>, state: GameState, acto
     for (const { part } of info.parts) out.push(...effectsOf(part.effects, part.name))
     const armor = info.stats.armor
     if (typeof armor === 'number' && Number.isFinite(armor) && armor !== 0) out.push({ stat: 'armor', amount: armor, label: name })
+    // 零件的數值鍵（0em）：核心的對照表；橋的親和是容量，不換
+    out.push(...partStatEffects(info, { label: name, affinity: !isBridge(piece) }))
     for (const e of traitEffects(info, name)) {
       const had = best.get(e.stat)
       if (!had || e.amount > had.amount) best.set(e.stat, e)

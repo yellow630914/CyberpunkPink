@@ -9,8 +9,10 @@ export const RULE_KIND = 'gear_rule'
 export interface GearRules {
   /** 負重的基礎（暫定 6） */
   carry_base: number
-  /** 負重每一點體格加多少（暫定 1：負重上限 ＝ carry_base ＋ 體格 × carry_per_body） */
+  /** 負重每一點體格加多少（暫定 1：負重上限 ＝ carry_base ＋ 體格 × carry_per_body ＋ 負重的級數 × carry_per_level） */
   carry_per_body: number
+  /** 「負重 +1 級」是多少負重（暫定 2；0em：零件的 carry 給衍生數值 carry_level，ITEMS 2.13 節沒寫一級多少） */
+  carry_per_level: number
   /** 超重時的迴避加減（EQUIPMENT 第 7 節：−2） */
   over_evade: number
   /** 超重時帶 stealth 標籤的檢定加減（EQUIPMENT 第 7 節：迴避與隱匿下降，−2） */
@@ -34,14 +36,14 @@ export interface GearRules {
 }
 
 export const DEFAULT_GEAR_RULES: GearRules = {
-  carry_base: 6, carry_per_body: 1, over_evade: -2, over_stealth: -2, over_move_ap: 1,
+  carry_base: 6, carry_per_body: 1, carry_per_level: 2, over_evade: -2, over_stealth: -2, over_move_ap: 1,
   unified_min: 4, unified_bonus: 2, underwear_visible: 2, naked: 3,
   dye_shop_price: 20, dye_shop_minutes: 10, dye_self_minutes: 10,
 }
 
 /** 每個欄位合格的條件：[最小, 最大, 要不要整數]。 */
 const SPECS: Record<keyof GearRules, readonly [number, number, boolean]> = {
-  carry_base: [0, 1000, false], carry_per_body: [0, 100, false],
+  carry_base: [0, 1000, false], carry_per_body: [0, 100, false], carry_per_level: [0, 100, false],
   over_evade: [-20, 0, true], over_stealth: [-20, 0, true], over_move_ap: [0, 10, true],
   unified_min: [1, 10, true], unified_bonus: [0, 20, true], underwear_visible: [0, 3, true], naked: [0, 3, true],
   dye_shop_price: [0, 100000, true], dye_shop_minutes: [0, 1440, true], dye_self_minutes: [0, 1440, true],
