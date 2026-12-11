@@ -24,7 +24,7 @@ import mainSrc from '../../src/screens/MainScreen.vue?raw'
 import engineSrc from '../../src/stores/engine.ts?raw'
 import shiftSrc from '../../src/components/home/ShiftBox.vue?raw'
 import workSrc from '../../src/dialogs/WorkDialog.vue?raw'
-import runSrc from '../../src/components/commission/RunTab.vue?raw'
+import { runSrc } from '../commission/runPage'
 import logSrc from '../../src/components/LogView.vue?raw'
 import workshopSrc from '../../src/stores/workshop.ts?raw'
 import gameSrc from '../../src/stores/game.ts?raw'
@@ -268,10 +268,11 @@ describe('7～11 其餘接線', () => {
     expect(workSrc).toContain('p.gain > 0')
     expect(shiftSrc).not.toContain('每天第一班 +1')
   })
-  it('8 開門與借來的甲板：撬鎖、破門、駭開三個鈕都問引擎的 unlockBlock；卸下借來的槽問 removeBlock', () => {
-    expect(runSrc).toContain("e.commission.unlockBlock(d, 'pick')")
-    expect(runSrc).toContain("e.commission.unlockBlock(d, 'break')")
-    expect(runSrc).toContain("e.commission.unlockBlock(d, 'hack')")
+  it('8 開門與借來的甲板：撬鎖、破門、駭開三個鈕的原因都是引擎 doorView 每一種開法的 block（和 unlockBlock 同一句）；卸下借來的槽問 removeBlock', () => {
+    // 0ew-6：RunTab 拿掉，門的按鈕在 RunHere：一個 v-for 畫引擎給的每一種開法，原因是 w.block；叫 unlock 的方式限三種
+    expect(runSrc).toContain(':reason="w.block"')
+    expect(runSrc).toContain("'pick' | 'break' | 'hack'")
+    expect(runSrc).toContain('e.commission.unlock(d.at, w.how')
     expect(engineSrc).toContain('exploreUnlockBlock(')
     expect(engineSrc).not.toContain('hackDoorBlock')
   })

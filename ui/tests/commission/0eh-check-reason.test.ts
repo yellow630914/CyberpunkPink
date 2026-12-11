@@ -3,7 +3,7 @@
 // 內容用 M2-ui-commission 的假資料（fixtures.ts）；第一條把 of_ui_a 第 1 階段現實面的目標換成 check（走到 T1「目標」動手），測完換回來。
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import RunTab from '../../src/components/commission/RunTab.vue'
+import { RunPage as RunTab } from './runPage'
 import { OFFER_A, setup, html, type Setup } from './fixtures'
 
 type Rec = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any

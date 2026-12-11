@@ -1,24 +1,31 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import GridMap from '../GridMap.vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import PrepPanel from '../opinion/PrepPanel.vue'
 import type { Pick as OpPick } from '../opinion/PrepPanel.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, stepPips } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, netStageLine, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
+import { prevRouteText, prevStage, previewLayers, stageSteps } from '../../lib/commissionFlow'
+import { COVER_TEXT } from '../../lib/runMode'
 
 /**
- * 階段開頭的對話框（最小版，0ew-6 換完整版面）：選面 → 輔助結算的結果 → 選路與「出發」。
- * 照 commissionView 列這一步能做的事，按鈕叫現有的 chooseFace、chooseBranch、breathe；選不了的原因都是引擎給的（face.block、branch.block）。
- * 選了輿論面時，出發前多一張準備（誰坐編輯台、帶哪些料、外包），開場與議題是引擎的 facePrep。
+ * 階段開頭的對話框（UI 7.4.3 節）：每一段開頭三步——（第 2 段起先看「上一段做完了」）① 選面 → ② 輔助結算（沒有輔助面的人就跳過）→ ③ 選路（輿論面是準備）。
+ * 全部照 commissionView：面與路選不了的原因、喘口氣能不能、輔助的骰值與連動都是引擎給的；這裡只排版，按鈕叫 chooseFace、chooseBranch、breathe。
+ * 對話框後面是這一段的地圖預覽（引擎的 preview：每條路的入口、踩點看過的守衛、★）；滑過一條路就亮出它的入口。
+ * 縮小成畫面底下一條（還能看日誌與地圖，走路由引擎擋）。選了輿論面時，第三步原封不動放 PrepPanel。
  */
 const e = useEngine()
 const ui = useUi()
 const v = computed(() => e.commission.view())
 const open = defineModel<boolean>('open', { default: true })
 const sel = ref<string | null>(null)
+const hover = ref<string | null>(null)
+/** 第 2 段起：「上一段做完了」那一格看過了（按「開始這一段」收成一行）；只是畫面的進度，不是規則 */
+const begun = ref(false)
 const opPick = reactive<OpPick>({ desk: [], bring: [], outsource: null })
 const chosen = computed(() => v.value?.faces.find(f => f.chosen)?.face ?? null)
 const opFace = computed(() => v.value?.step === 'branch' && chosen.value === 'opinion')
@@ -26,9 +33,28 @@ const opPrep = computed(() => (opFace.value && sel.value ? e.opinion.facePrep(se
 const nameOf = (id: string): string => e.fixer.actorName(id)
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
 const linkName = (id: string): string => v.value?.links.find(l => l.id === id)?.name ?? e.contentName('commission_link', id) ?? id
-const auxLines = computed(() => (v.value?.aux ?? []).filter(a => a.result).map(a => auxLine(a.result!, nameOf, linkName, skillName)))
-const pips = computed(() => (v.value ? stepPips(v.value.step) : []))
-watch(() => [v.value?.stage, v.value?.step], () => { sel.value = null; opPick.desk = []; opPick.bring = []; opPick.outsource = null; open.value = true })
+const steps = computed(() => (v.value ? stageSteps(v.value) : []))
+const hasAux = computed(() => steps.value.some(s => s.id === 'aux'))
+const auxLines = computed(() => (v.value?.aux ?? []).filter(a => a.result).map(a => ({ face: a.face, text: auxLine(a.result!, nameOf, linkName, skillName), link: a.result!.link ? linkName(a.result!.link) : null })))
+const nowLabel = computed(() => (steps.value.find(s => s.state === 'now')?.label ?? '').replace(/^[①②③④]/, ''))
+const hours = computed(() => (v.value ? `${v.value.stageMinutes / 60} 小時` : ''))
+
+// ---- 上一段做完了 ----
+const seenBranch = reactive<Record<string, string>>({})
+watch(() => v.value?.branches, (bs) => { for (const b of bs ?? []) seenBranch[`${v.value?.id}:${b.id}`] = b.name }, { immediate: true })
+const prev = computed(() => (v.value ? prevStage(v.value) : null))
+const prevName = computed(() => (prev.value && v.value ? v.value.track[prev.value.stage - 1]?.name ?? `第 ${prev.value.stage} 階段` : ''))
+const prevHow = computed(() => (prev.value && v.value ? prevRouteText(prev.value, seenBranch[`${v.value.id}:${prev.value.branch}`] ?? '') : ''))
+const prevLinks = computed(() => (prev.value ? prev.value.links.map(linkName) : []))
+/** 上一段走的是內海：離開時的追蹤度與拿到的東西（追蹤度是引擎的；東西是子網裡抄下來的那份帳） */
+const prevNet = computed(() => (prev.value && v.value && prev.value.face === 'net' ? netStageLine(prev.value.stage, v.value.trace.value, e.commission.netStage(prev.value.stage)?.loot ?? null) : null))
+const showPrev = computed(() => !!prev.value && v.value?.step === 'face')
+const showTrace = computed(() => (v.value ? hasNetStage(v.value) : false))
+
+watch(() => [v.value?.stage, v.value?.step], (now, was) => {
+  sel.value = null; hover.value = null; opPick.desk = []; opPick.bring = []; opPick.outsource = null; open.value = true
+  if (now[0] !== was?.[0]) begun.value = false
+})
 
 async function act(f: () => Promise<{ status: string; reason?: string }>): Promise<boolean> {
   const r = await f()
@@ -43,7 +69,8 @@ async function enter() {
     : {}
   if (await act(() => e.commission.chooseBranch(sel.value!, input))) sel.value = null
 }
-const needText = (b: NonNullable<typeof v.value>['branches'][number]): string => {
+type Branch = NonNullable<typeof v.value>['branches'][number]
+const needText = (b: Branch): string => {
   const n = b.need
   if (!n) return '沒有條件'
   if ('basic' in n) return `${skillName(n.basic)} ${n.level} 級`
@@ -51,68 +78,164 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
   if ('cash' in n) return `付 ${n.cash} 現金`
   return '踩點揭開的路'
 }
+/** 這條路要擲什麼（出發那一下才擲，擲骰是引擎做的；成功率引擎沒有給的就不寫數字） */
+const ROLL_TEXT: Record<string, string> = { assault: '不擲骰', stealth: '出發時擲潛行', talk: '出發時擲交涉' }
+const rollText = (b: Branch): string => ROLL_TEXT[b.kind] ?? ''
+const preview = computed(() => e.commission.preview())
+const entryOf = (id: string): string => preview.value?.entries.find(x => x.branch === id)?.marker ?? ''
+/** 代勞的連動（對這一段生效、還沒用掉）：多一條「直接到守衛那裡」 */
+const skipLink = computed(() => v.value?.links.find(l => l.effect.skip_explore && l.stage === v.value!.stage && !l.used) ?? null)
+const guardNote = computed(() => {
+  const g = preview.value?.guards ?? []
+  if (!preview.value) return ''
+  if (!g.length) return '這一段的守衛：沒踩點看過，進去才知道。'
+  return `這一段的守衛（踩點看過）：${g.map(x => `${x.patrol ? '巡邏' : '站崗'}${x.count > 1 ? `×${x.count}` : ''}在 (${x.at[0]}, ${x.at[1]})`).join('、')}。`
+})
+
+// ---- 後面的地圖預覽 ----
+const sheet = computed(() => e.commission.previewSheet())
+const branchKind = (id: string): string => v.value?.branches.find(b => b.id === id)?.kind ?? ''
+const layer = computed(() => previewLayers(preview.value, hover.value ?? sel.value, id => branchChar(branchKind(id)), id => v.value?.branches.find(b => b.id === id)?.name ?? id))
+const pvCell = (x: number, y: number) => mapCell(sheet.value?.kinds[y]?.[x])
+const pvFog = () => 'visible' as const
+const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 </script>
 
 <template>
   <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="`第 ${v.stage} 階段・${v.stageName}`">
-    <section class="panel cut pad card">
+    <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
+      <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="62dvh" />
+      <p class="t-fine pvnote">入口（攻、潛、談）、★ 目標<template v-if="preview?.guards.length">、踩點看過的守衛</template>；滑過一條路會亮出它的入口。</p>
+    </div>
+    <section class="panel cut pad card" data-stage-card>
       <div class="hd">
         <p class="h" data-stage-title>第 {{ Math.min(v.stage, v.stages) }} 階段・{{ v.stageName }}</p>
-        <button type="button" class="btn sm" data-stage-hide title="先看地圖，再回來選" @click="open = false">收起</button>
+        <button type="button" class="btn sm" data-stage-hide title="縮成底下一條，先看日誌與地圖，再回來選" @click="open = false">縮小</button>
       </div>
       <p class="t-fine" data-stage-brief>{{ v.brief }}</p>
-      <div class="steps" aria-label="這一段的五步"><span v-for="p in pips" :key="p.label" :class="p.state === 'done' ? 'ok' : p.state === 'now' ? 'now' : ''" :data-step="p.state">{{ p.label }}</span></div>
+      <ol class="steps" aria-label="這一段開頭的步驟"><li v-for="s in steps" :key="s.id" :class="s.state === 'done' ? 'ok' : s.state === 'now' ? 'now' : ''" :data-step="s.state" :data-step-id="s.id">{{ s.state === 'done' ? '✓ ' : '' }}{{ s.label }}</li></ol>
 
-      <div v-if="v.step === 'face'" class="faces3" data-faces>
-        <button v-for="f in v.faces" :key="f.face" type="button" class="facec" :class="{ on: f.chosen, off: !f.open || !!f.block, locked: !!f.locked }" :aria-disabled="(!!f.block && !f.chosen) || undefined" :data-face="f.face" @click="f.block ? ui.toast(f.block, 'warn') : chooseFace(f.face)">
-          <span class="fc" :class="FACE_CLASS[f.face]">{{ FACE_ICON[f.face] }}</span>
-          <b>{{ f.name }}</b>
-          <small v-if="f.block" data-face-block>{{ f.block }}</small>
-          <small v-else-if="v.aux.find(a => a.face === f.face)?.people.length">輔助：{{ v.aux.find(a => a.face === f.face)!.people.map(p => p.name).join('、') }}</small>
-          <small v-else>可以選這一面。</small>
-        </button>
-      </div>
-      <div v-if="auxLines.length" class="aux" data-aux><p v-for="(l, i) in auxLines" :key="i" class="mono">{{ l }}</p></div>
+      <!-- 上一段做完了（第 2 段起） -->
+      <section v-if="showPrev && prev && begun" class="prev compact" data-prev-stage-done>
+        <p class="t-fine">✓ 上一段做完了：第 {{ prev.stage }} 階段・{{ prevName }}（{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `・${prevHow}` : '' }}）<button type="button" class="btn sm" @click="begun = false">再看一次</button></p>
+      </section>
+      <section v-else-if="showPrev && prev" class="prev" data-prev-stage>
+        <p class="h">上一段做完了：第 {{ prev.stage }} 階段・{{ prevName }}</p>
+        <p data-prev-how>你在{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `走「${prevHow}」` : '' }}。城裡過了 {{ hours }}。</p>
+        <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ v.trace.value }}<template v-if="v.trace.peak > v.trace.value">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>
+        <p v-if="prevNet" class="t-fine" data-net-last>{{ prevNet }}</p>
+        <p v-if="prevLinks.length" class="t-fine" data-prev-links>拿到的連動：<span v-for="n in prevLinks" :key="n" class="tag mint">{{ n }}</span></p>
+        <p v-else class="t-fine">這一段沒有拿到連動。</p>
+        <div class="go">
+          <ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton>
+          <button type="button" class="btn pri" data-begin-stage @click="begun = true">開始這一段</button>
+        </div>
+      </section>
 
+      <!-- ① 選面 -->
+      <template v-if="v.step === 'face'">
+        <p class="h">① 這一段走哪一面<Hint>每一面各有各的玩法：現實在街區地圖上走，內海潛進網內，輿論打一場輿論戰。這一段沒開的面變淡。選了就不能換。</Hint></p>
+        <div class="faces3" data-faces>
+          <button v-for="f in v.faces" :key="f.face" type="button" class="facec" :class="{ on: f.chosen, off: !f.open || !!f.block, closed: !f.open, locked: !!f.locked }" :aria-disabled="(!!f.block && !f.chosen) || undefined" :data-face="f.face" :data-locked="f.locked ? '1' : undefined" @click="f.block ? ui.toast(f.block, 'warn') : chooseFace(f.face)">
+            <span class="fc" :class="FACE_CLASS[f.face]">{{ FACE_ICON[f.face] }}</span>
+            <b>{{ f.name }}</b>
+            <small v-if="!f.open" data-face-closed>這一段沒有開這一面</small>
+            <small v-else-if="f.block" data-face-block>{{ f.block }}</small>
+            <small v-else-if="v.aux.find(a => a.face === f.face)?.people.length">輔助：{{ v.aux.find(a => a.face === f.face)!.people.map(p => p.name).join('、') }}</small>
+            <small v-else>可以選這一面。</small>
+          </button>
+        </div>
+        <div class="go"><ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton></div>
+      </template>
+
+      <!-- ② 輔助結算 -->
       <template v-if="v.step === 'branch'">
-        <p class="h">在{{ FACE_LABEL[chosen ?? 'meat'] }}怎麼走<Hint>強攻一定可以選。潛行與交涉要基本功夠；連動與踩點開出來的路另有標示；條件不夠的路變淡並寫原因。選了就不能換。</Hint></p>
+        <p class="t-fine" data-face-chosen>你選了「{{ FACE_LABEL[chosen ?? 'meat'] }}」。</p>
+        <div v-if="hasAux" class="aux" data-aux>
+          <p class="h">② 輔助結算</p>
+          <p v-for="(l, i) in auxLines" :key="i" class="mono" data-aux-line>{{ l.text }}</p>
+          <p v-if="!auxLines.length" class="t-fine">沒有輔助面的結算。</p>
+        </div>
+
+        <!-- ③ 選路（輿論是準備） -->
+        <p class="h">{{ opFace ? '③ 準備' : (hasAux ? '③' : '②') + ' 選路' }}：在{{ FACE_LABEL[chosen ?? 'meat'] }}怎麼走<Hint>強攻一定可以選。潛行與交涉要基本功夠，出發那一下才擲；連動與踩點開出來的路另有標示；條件不夠的路變淡並寫原因。選了就不能換。</Hint></p>
         <div class="row-list" data-branches>
-          <button v-for="b in v.branches" :key="b.id" type="button" class="lrow br" :class="{ on: sel === b.id, 'is-unavailable': !!b.block }" :aria-disabled="!!b.block || undefined" :data-branch="b.id" @click="b.block ? ui.toast(b.block, 'warn') : (sel = b.id)">
+          <button v-for="b in v.branches" :key="b.id" type="button" class="lrow br" :class="{ on: sel === b.id, 'is-unavailable': !!b.block }" :aria-disabled="!!b.block || undefined" :data-branch="b.id" @click="b.block ? ui.toast(b.block, 'warn') : (sel = b.id)" @mouseenter="hover = b.id" @mouseleave="hover = null" @focus="hover = b.id" @blur="hover = null">
             <span class="bt" :class="b.mark">{{ branchChar(b.kind) }}</span>
-            <span class="grow"><b>{{ b.name }}</b><small>{{ needText(b) }}</small><small v-if="b.block" class="warn-t" data-branch-block>{{ b.block }}</small></span>
+            <span class="grow">
+              <b>{{ b.name }}<small v-if="entryOf(b.id)" class="in" data-branch-entry>入口 {{ entryOf(b.id) }}</small></b>
+              <small data-branch-need>{{ needText(b) }}<template v-if="rollText(b)">・{{ rollText(b) }}</template></small>
+              <small v-if="COVER_TEXT[b.kind]" data-branch-effect>在地圖上：{{ COVER_TEXT[b.kind] }}</small>
+              <small v-if="b.block" class="warn-t" data-branch-block>{{ b.block }}</small>
+            </span>
             <span v-if="b.mark === 'link'" class="tag mint">連動</span><span v-else-if="b.mark === 'scouted'" class="tag gold">踩點</span>
           </button>
         </div>
+        <p v-if="skipLink" class="skip" data-skip-link>代勞（「{{ skipLink.name }}」）：直接到守衛那裡，不必先探索。</p>
+        <p v-if="guardNote" class="t-fine" data-guard-note>{{ guardNote }}</p>
         <PrepPanel v-if="opPrep" :prep="opPrep.prep" :pick="opPick" :face="{ setup: opPrep.setup, preview: opPrep.preview }" data-op-prep @update:pick="(p) => Object.assign(opPick, p)" />
         <p v-else-if="opFace" class="t-fine" data-op-prep-wait>選了一條路之後，這裡會顯示這一場輿論戰的準備。</p>
-        <div class="go"><ReasonButton pri :reason="sel ? (opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '出發：進入這一段' }}</ReasonButton></div>
+        <div class="go">
+          <ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton>
+          <ReasonButton pri :reason="sel ? (opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '出發：進入這一段' }}</ReasonButton>
+        </div>
       </template>
-      <div class="go"><ReasonButton sm :reason="v.breathe.reason" data-breathe @go="act(() => e.commission.breathe())">喘口氣</ReasonButton></div>
     </section>
   </div>
+  <!-- 縮小：畫面底下一條，點開繼續（還能看日誌與地圖；走路由引擎擋） -->
+  <button v-else-if="v && (v.step === 'face' || v.step === 'branch')" type="button" class="bar" data-stage-bar @click="open = true">第 {{ Math.min(v.stage, v.stages) }} 階段：{{ nowLabel }} ▸ 點開繼續</button>
 </template>
 
 <style scoped>
-.ov { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.card { width: min(640px, 100%); display: grid; gap: var(--space-3); max-height: 92dvh; overflow: auto; }
+.ov { position: fixed; inset: 0; z-index: var(--z-dialog); pointer-events: none; display: grid; grid-template-columns: minmax(340px, 600px) minmax(0, 1fr); gap: var(--space-4); align-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.card, .pv { pointer-events: auto; }
+.card { grid-column: 1; grid-row: 1; display: grid; gap: var(--space-3); max-height: 92dvh; overflow: auto; min-width: 0; }
+.pv { grid-column: 2; grid-row: 1; display: grid; gap: var(--space-2); justify-items: center; min-width: 0; opacity: .95; }
+.pv :deep(.gm-wrap) { width: 100%; }
+.pvnote { margin: 0; text-align: center; }
 .hd { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .hd .h { margin: 0; }
-.steps { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-fine); font-weight: 800; }
-.steps span { padding: var(--space-2) var(--space-3); background: var(--bg-2); color: var(--ink-3); }
-.steps span.ok { color: var(--ok); } .steps span.now { background: var(--a); color: var(--on-a); }
+.steps { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-fine); font-weight: 800; list-style: none; margin: 0; padding: 0; }
+.steps li { padding: var(--space-2) var(--space-3); background: var(--bg-2); color: var(--ink-3); }
+.steps li.ok { color: var(--ok); } .steps li.now { background: var(--a); color: var(--on-a); }
+.prev { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); }
+.prev p { margin: 0; }
+.prev.compact { padding: var(--space-2) var(--space-3); box-shadow: inset 3px 0 0 var(--ok); }
 .faces3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .facec { display: grid; gap: var(--space-2); justify-items: start; text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; cursor: pointer; }
 .facec.on { box-shadow: inset 0 0 0 3px var(--a); }
 .facec.locked { box-shadow: inset 3px 0 0 var(--net); }
 .facec.off { opacity: .55; }
+.facec.closed { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 8%, transparent) 6px 8px); }
 .facec small { color: var(--ink-2); font-size: var(--fs-xs); }
 .fc { width: 30px; height: 30px; display: grid; place-items: center; font-weight: 900; border-radius: 6px; background: var(--bg-3); }
 .fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--bg); } .fc.o { background: var(--ep); color: var(--bg); }
 .aux { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
+.aux .h, .aux p { margin: 0; }
 .br .bt { width: 26px; height: 26px; display: grid; place-items: center; font-weight: 900; background: var(--bg-3); flex: none; }
 .br .bt.link { background: var(--ram); color: var(--bg); } .br .bt.scouted { background: var(--ap); color: var(--bg); }
-.lrow .grow { display: grid; }
+.lrow .grow { display: grid; gap: var(--space-1); }
+.lrow .in { margin-left: var(--space-3); color: var(--ink-3); font-weight: 800; }
 .tag.mint { background: var(--ram); color: var(--bg); } .tag.gold { background: var(--ap); color: var(--bg); }
-.go { display: flex; gap: var(--space-3); }
-@media (max-width: 720px) { .faces3 { grid-template-columns: minmax(0, 1fr); } }
+.skip { margin: 0; padding: var(--space-2) var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-sm); }
+.go { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
+.bar { position: fixed; left: var(--space-4); right: var(--space-4); bottom: var(--mtabs-h, 0px); z-index: var(--z-sheet); padding: var(--space-3) var(--space-5); border: 0; background: var(--a); color: var(--on-a); font: 800 var(--fs-ui, var(--fs-sm)) var(--font); cursor: pointer; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+/* 手機：整頁的面板從底下拉上來，按鈕放大，沒開的面不顯示；預覽地圖放在上面 */
+@media (max-width: 960px) {
+  .ov { grid-template-columns: minmax(0, 1fr); align-items: end; overflow: auto; }
+  .pv { grid-column: 1; grid-row: 1; }
+  .card { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 720px) {
+  .ov { padding: 0; gap: 0; align-content: end; align-items: stretch; }
+  .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: sheet-up var(--dur-fast, .2s) ease-out; }
+  .pv { max-height: 34dvh; overflow: hidden; padding: var(--space-2); }
+  .faces3 { grid-template-columns: minmax(0, 1fr); }
+  .facec.closed { display: none; }
+  .go .btn { min-height: 44px; flex: 1 1 auto; }
+  .lrow { min-height: 52px; }
+  .bar { left: 0; right: 0; }
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 </style>

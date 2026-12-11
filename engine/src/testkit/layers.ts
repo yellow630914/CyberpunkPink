@@ -248,6 +248,7 @@ export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string;
   { feature: 'abilities', key: 'scene', why: '夜課裡有 outside 的那幾筆是社交類的技能：讀 actor.ext.scene.skills 看學會了沒（和 nightclass 同一個慣例；abilities/outside.ts）' },
   { feature: 'maze', key: 'deck', why: '迷宮館報名：隊員裝著的構裝與潛艙店附的租用甲板，讀 actor.ext.deck 的 slots、rental（共用格式；maze/ops.ts）' },
   { feature: 'netrun', key: 'deck', why: '帶著的腳本：讀 actor.ext.deck.scripts 的共用格式，扣的時候走 deck 的效果 deck_script_use（M3 審查應修 8；netrun/checks.ts）' },
+  { feature: 'npcs', key: 'gear', why: '有自己裝備紀錄的人，描述不送內容寫死的穿著：只看 actor.ext.gear 有沒有（不讀內容；穿著由外殼照裝備寫；0gz①，npcs/describe.ts）' },
   { feature: 'npcs', key: 'deck', why: '隊上有沒有人帶甲板（快駭讀橋的條件）：隊員的 actor.ext.deck 有等級（只認格式；npcs/interact.ts）' },
 ]
 

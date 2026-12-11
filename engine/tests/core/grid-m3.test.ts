@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Change, Feature, Game, SheetDef, SpecialMapEntry } from '../../src'
 import { CELL_TRAITS, DEFAULT_LEGEND, MIGRATIONS, NET_LEGEND, NET_MAP_KINDS, SAVE_VERSION, Sheet, blankState, createKernel, createStateKernel, instanceDef, isNetMapKind, markersInLayout, openMap, packSave, sheetProblems, sightOf, specialMapProblems, unpackSave } from '../../src'
-import { makeCommissionGame, makeGame, stateHash, walkTo } from '../../src/testkit'
+import { makeCommissionGame, makeGame, starCell, stateHash, walkTo } from '../../src/testkit'
+import { contactAct as exploreContactAct, contactView as exploreContactView } from '../../src/features/explore'
 import { chooseBranch, chooseFace, readRun } from '../../src/features/commission'
 
 // ---- 測試用的網內地圖 ----
@@ -640,8 +641,13 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
     expect(readRun(game.state)).toMatchObject({ stage: 1, step: 'play' })
     expect(game.gridView()).toMatchObject({ map: 'm2', sheet: 'room', at: [4, 0] })
     expect(game.state.maps.instances.m2).toMatchObject({ def: 'tw_room', owner: 'cm_fx_tw_broker__3__0' })
-    // 潛行的分支：走到保全崗那一格，這個階段做完（沒有戰鬥），城裡過了兩個小時
-    const reports = walkTo(game, 'G1')
+    // 潛行的分支：不打、繞過守衛、走到 ★，這個階段做完（沒有戰鬥），城裡過了兩個小時。
+    // 0ew-2 起走到守衛旁邊先跳遭遇卡（「要先動手嗎」：先動手、繞過去），不再一走到崗位上就算做完；0ew-3 起一段的完成是站上 ★（舊檔沒有 ★ 欄，照目標預設 fight 算）
+    expect(walkTo(game, 'G1').map((r) => r.action)).toEqual(['grid.move'])
+    expect(exploreContactView(game.k, game.state)?.choices.map((c) => c.id)).toContain('pass')
+    expect(game.commit(exploreContactAct(game.k, game.state, 'pass')).map((r) => r.action)).toEqual(['grid.contact'])
+    expect(readRun(game.state)).toMatchObject({ stage: 1, step: 'play' })
+    const reports = walkTo(game, starCell(game)!)
     expect(reports.map((r) => r.action)).toEqual(['grid.move', 'commission.milestone'])
     expect(readRun(game.state)).toMatchObject({ stage: 2, step: 'face' })
     expect(game.state.maps.at).toBeNull() // 階段做完，這一份地圖收掉

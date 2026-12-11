@@ -26,6 +26,7 @@ import {
 } from '../../src/features/quest'
 import { FLAG_WALL, buyBlock, chartShopHere, inReefBlock, reefStartBlock } from '../../src/features/wreck'
 import { driveBlock, driveTargets } from '../../src/features/vehicles/drive'
+import { readHome, writeHome } from '../../src/features/home/model'
 import { cityGraph, isNetDistrict, worldProblems } from '../../src/features/world'
 import { makeGame } from '../../src/testkit'
 
@@ -247,9 +248,12 @@ describe('0cr 用資料包開一局：內海不在城裡', () => {
     const diving = clone(g.state)
     g.k.changes.applyAll(diving, [diveChange({ since: 0, body: { location: clone(g.state.location) }, access: { type: 'pod_shop', safe: 1, name: '潛艙店' }, deck: 'own' })])
     expect(g.k.effects.resolve([{ kind: 'move', block: WHALEFALL, at: 'E1', net: true }], effectCtx(g.k, diving, { source: 'builtin' })).errors).toEqual([])
-    // 現實的街區照舊（net 寫了也沒關係）
+    // 現實的街區照舊（net 寫了也沒關係）。開局人在自己家裡：0gx 起 AI 與玩家要的前往在屋裡一律不放行（要自己走出大門），
+    // 所以這裡先把「在屋裡」的記錄清掉（等於已經出門），再驗現實的街區放行；在屋裡的擋法由 tests/shell/0gk-0gm-0g5-0gx.test.ts 管
     const real = list('district').find((d) => d.net !== true)!.blocks[0] as string
-    expect(g.k.effects.resolve([{ kind: 'move', block: real }], effectCtx(g.k, g.state, { source: 'ai' })).errors).toEqual([])
+    const outside = clone(g.state)
+    g.k.changes.applyAll(outside, [writeHome({ ...readHome(outside), inside: null })])
+    expect(g.k.effects.resolve([{ kind: 'move', block: real }], effectCtx(g.k, outside, { source: 'ai' })).errors).toEqual([])
   })
 
   it('開車：網內的區不列成目的地，開不過去', () => {

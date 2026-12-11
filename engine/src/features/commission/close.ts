@@ -458,7 +458,7 @@ function continueChanges(k: Kernel, state: GameState, run: Run, located = false)
   }
   // 內海的階段：netrun 已經自己收掉了；Run.trace 維持這一段開始前的值（這一段的追蹤度不收）。被定位的記下來，做完時敵對值另外加
   const next: Run = { ...run, step: 'branch', alert, peak: Math.max(run.peak, alert), route: run.route.filter((r) => r.stage !== run.stage), ...(located && run.face === 'net' ? { net_located: true as const } : {}) }
-  for (const key of ['branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick'] as const) delete next[key]
+  for (const key of ['branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_pre'] as const) delete next[key]
   changes.push(runChange(next))
   return changes
 }

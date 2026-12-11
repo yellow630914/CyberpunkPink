@@ -6,7 +6,7 @@
 // 守衛是一組一組的（一組一場戰鬥），分站的位置、潛行、DC、遭遇點、增援與帶進戰鬥的 origin 都由開地圖的功能寫在這份實例的 ext 上（見 ext.ts），
 // 這個功能不知道委託是什麼，也不知道敵人的資料。
 //
-// 給畫面的純讀視圖：contactView（待選的遭遇卡）、guardView（每一組守衛）、doorView（一扇門的每一種開法）；動作：contactAct、askGuard、waitTurn（回報告草稿，由外殼或 store 提交）。
+// 給畫面的純讀視圖：contactView（待選的遭遇卡）、guardView（每一組守衛）、doorView（一扇門的每一種開法）、doorsView（這一張圖頁每一扇門）、carryView（帶著的憑證與人）、cameras（監視器與它拍得到的格子）；動作：contactAct、askGuard、waitTurn（回報告草稿，由外殼或 store 提交）。
 // 規則表 explore_rule（id default，可蓋）：站崗、巡邏、黑暗的視線距離（DATA 9.5 節）；沒有這一筆時用核心的預設（core/grid/sight.ts 的 GUARD_SIGHT）。
 //
 // 戰鬥外快駭（M7-netrun-ext 第二節；NETRUNNING 第 2 節裝置類）：隊上有人會「主控」（衍生數值 master_tier ≥ 1，最高的那一位擲）就能駭開上鎖的門（unlock 的 'hack'：智識＋介面對 DC 基準，失敗警戒 +5）
@@ -24,15 +24,15 @@ import { sheetOfPost } from './guards'
 import { patrolOf } from './sight'
 import { cameras, loopBlock, loopCamera, masterOf, unlock, unlockBlock, useAt, usesAt } from './uses'
 import { arrive, installWalk } from './walk'
-import { doorView, guardView } from './views'
+import { carryView, doorView, doorsView, guardView } from './views'
 
 export type { Contact, GuardPost } from './ext'
 export { placeGuards } from './ext'
 export type { AlertLogEntry, AlertWhy } from './alert'
 export type { ContactChoice, ContactFoe, ContactView } from './contact'
-export type { DoorView, DoorWay, GroupView, MemberView } from './views'
+export type { CarryItem, CarryView, DoorView, DoorWay, GroupView, MemberView } from './views'
 export type { CameraView } from './uses'
-export { arrive, askGuard, cameras, contactAct, contactView, doorView, guardView, loopBlock, loopCamera, masterOf, unlock, unlockBlock, waitTurn }
+export { arrive, askGuard, cameras, contactAct, carryView, contactView, doorView, doorsView, guardView, loopBlock, loopCamera, masterOf, unlock, unlockBlock, waitTurn }
 
 /** explore_rule 的格式檢查（DATA 9.5 節）：三個數字欄都是選填的整數，在範圍內（範圍與核心讀的是同一份 GUARD_SIGHT_LIMITS）。 */
 export function ruleProblems(e: Record<string, unknown>): string[] {

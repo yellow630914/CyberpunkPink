@@ -1,9 +1,6 @@
-// 驗收測試（目前會失敗）：0ew-6 委託副本大修・畫面（二）——階段對話框的步驟、委託頁的四個分頁、拿掉 RunTab。
+// 0ew-6 委託副本大修・畫面（二）——階段對話框的步驟、委託頁的四個分頁、拿掉 RunTab。
 // 工單：dev/work/0ew-6-ui-dialogs.md；UI 7.4.3、7.4.6 節。
-// 不變式（待編號）：委託頁沒有副本分頁；/commission?tab=run 導回主畫面。
-// 新的 lib 檔 ui/src/lib/commissionFlow.ts 還沒有：用 import.meta.glob 取（沒有時那幾條丟「…還沒有（0ew-6）」）。
-// 跑法：在 ui/ 跑 npx vitest run --config vitest.pending.config.ts tests/pending/0ew-6-flow.test.ts
-// 做完搬到 ui/tests/commission/0ew-6-flow.test.ts（import 的相對路徑不變）。
+// 不變式 3077：委託頁沒有副本分頁；/commission?tab=run 導回主畫面。
 
 import { describe, expect, it } from 'vitest'
 
@@ -28,7 +25,7 @@ function view(o: { stage: number; step: string; chosen?: 'meat' | 'net' | 'opini
   }
 }
 
-describe('0ew-6 lib/commissionFlow.ts：委託頁的分頁（(待編號) 沒有副本分頁）', () => {
+describe('0ew-6 lib/commissionFlow.ts：委託頁的分頁（3077 沒有副本分頁）', () => {
   it('COMMISSION_TABS：接案 → 踩點 → 召集 → 結算，沒有 run', async () => {
     const { COMMISSION_TABS } = await flow()
     const tabs = COMMISSION_TABS as Array<{ id: string; label: string }>

@@ -18,7 +18,7 @@ export interface GuardLike {
   }>
 }
 export interface DoorLike { at: Pt; name: string; locked: boolean; opened: string | null }
-export interface CameraLike { id: string; name: string; at: Pt; looped: boolean; controlled: boolean; zoneName?: string; seen?: boolean }
+export interface CameraLike { id: string; name: string; at: Pt; looped: boolean; controlled: boolean; zoneName?: string; seen?: boolean; cells?: ReadonlyArray<Pt> }
 
 const xy = (p: PtLike): [number, number] => (Array.isArray(p) ? [p[0]!, p[1]!] : [(p as { x: number }).x, (p as { y: number }).y])
 const key = (x: number, y: number): string => `${x},${y}`
@@ -73,6 +73,8 @@ export function buildRunLayers(o: LayerInput): (x: number, y: number) => CellLay
   }
   for (const c of o.cameras ?? []) {
     if (c.seen === false) continue
+    // 拍得到的整區（引擎給的 cells）畫黃色斜紋；迴圈或接管了的整區拿掉
+    if (!c.looped && !c.controlled) for (const p of c.cells ?? []) at(p[0], p[1]).zone = true
     const l = at(c.at[0], c.at[1])
     l.camera = c.looped || c.controlled ? 'off' : 'on'
     l.cameraTitle = `${c.name}${c.zoneName ? `・${c.zoneName}` : ''}${c.looped ? '（已迴圈）' : c.controlled ? '（已接管）' : ''}`

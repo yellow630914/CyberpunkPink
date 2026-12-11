@@ -20,11 +20,10 @@ export interface BattleReturnState {
   commission: boolean
 }
 
-/** 現實戰鬥打完回哪一頁 */
-export function battleReturn(from: string | undefined, st: BattleReturnState): string {
-  const fromCommission = st.commission
-  if (!usableFrom(from)) return fromCommission ? '/commission' : '/'
-  // 讀檔回來接著打：from 只剩主畫面，但這一場其實是委託的
-  if (from === '/' && fromCommission) return '/commission'
-  return from
+/**
+ * 現實戰鬥打完回哪一頁。0ew-6：副本在主畫面的副本模式玩，所以委託的戰鬥也回主畫面（不再回委託頁）；
+ * commission 欄位留著不影響結果（舊呼叫的形狀不變）。
+ */
+export function battleReturn(from: string | undefined, _st: BattleReturnState): string {
+  return usableFrom(from) ? from : '/'
 }

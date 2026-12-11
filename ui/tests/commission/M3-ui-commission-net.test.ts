@@ -2,10 +2,11 @@
 // 引擎用真的（commission、fixer、netrun、netcombat、deck、enemies）；內容是測試自帶的最小假資料（fixtures.ts 的房間加一座蕾絲與一副甲板）。
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AIRGAP_TEXT } from '@engine/src/features/commission'
-import RunTab from '../../src/components/commission/RunTab.vue'
+import { RunPage as RunTab } from './runPage'
 import TakePanel from '../../src/components/commission/TakePanel.vue'
 import ScoutTab from '../../src/components/commission/ScoutTab.vue'
 import app from '../../src/App.vue?raw'
+import { inRunMode } from '../../src/lib/runMode'
 import { html, text } from './fixtures'
 import { playNetStage } from './netPlay'
 
@@ -32,7 +33,7 @@ describe('副本頁：追蹤度條', () => {
     const h = await html(pinia, RunTab)
     expect(h).toContain('data-trace')
     expect(h).toContain(`data-value="${v.trace.value}"`)
-    expect(text(h)).toContain(`刻度在 ${v.trace.marks.join('、')}`)
+    for (const m of v.trace.marks) expect(h).toContain(`style="left:${m}%;"`) // 條上的刻度（抬頭的追蹤度條）
     expect(v.trace.marks).toEqual([30, 60, 90])
   })
   it('純現實的委託不顯示', async () => {
@@ -43,14 +44,15 @@ describe('副本頁：追蹤度條', () => {
 })
 
 describe('進入內海的一段', () => {
-  it('選內海面與強攻：引擎開了網內的行程（App 照它換到子網頁）；副本頁寫「回到子網」', async () => {
-    const { e, pinia } = start()
+  it('選內海面與強攻：引擎開了網內的行程（App 照它換到子網頁）；主畫面不進副本模式（內海在子網頁玩）', async () => {
+    const { e } = start()
     await depart(e, 'of_net4')
     expect((await e.commission.chooseFace('net')).status).toBe('applied')
     expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
     expect(e.net.view()?.kind).toBe('face.net')
     expect(app).toMatch(/eng\.net\.view\(\)\?\.id[\s\S]*push\('\/subnet'\)/)
-    expect(await html(pinia, RunTab)).toContain('data-to-subnet')
+    // 0ew-6：內海的一段不在主畫面的副本模式裡玩（副本模式只給現實面）；回到子網是工具列的「回到子網」，副本頁不再有那顆鈕
+    expect(inRunMode(e.commission.view())).toBe(false)
   })
   it('通過閘門之後回到副本頁：階段軌往前一格、城裡多 2 小時、寫離開時的追蹤度', async () => {
     const { e, pinia } = start()

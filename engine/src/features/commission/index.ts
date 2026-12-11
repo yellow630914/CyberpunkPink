@@ -43,7 +43,7 @@ import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
-import { achieved, alertRiseChanges, enterDraft, finish, milestone, pressureDraft } from './run'
+import { achieved, alertRiseChanges, enterDraft, finish, milestone, preMapAlertChanges, pressureDraft } from './run'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
@@ -146,6 +146,8 @@ export const commissionFeature: Feature = {
 
     // 詞條（mod_fx；M7-engine-followups-5 GP10）：這一段的警戒每次上漲加減（alert_rise）、戰鬥裡我方的命中加減（attack）
     k.hooks.on('report.before', OWNER, ({ state, draft }) => alertRiseChanges(state, draft.changes))
+    // 這一段的地圖還沒開時事件加減的警戒併進 run.alert 與明細（0h4），開地圖時算進起始警戒
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => preMapAlertChanges(k, state, draft))
     k.battle.modifier(OWNER, (q) => {
       if (q.kind !== 'hit' || q.view.mode.layer !== 'meat' || q.unit.side !== 'ally' || !q.other) return []
       const ext = q.view.battle.origin.ext as { commission?: unknown; stage?: unknown } | undefined

@@ -68,13 +68,30 @@ export function startParts(def: Pick<CommissionEntry, 'alert_start'>, given: { a
 }
 
 /**
- * 第 n 段開地圖時的起始警戒的明細（start 是夾值之後的起始警戒）。第 1 段從進來時的明細起算，之後的段從前一段留下來的（carry）起算；
- * 再加連動與詞條的加減、選路時潛行或交涉沒過的加成（extra）。
+ * 這一段的地圖還沒開時，run.alert 由哪幾筆組成：第 1 段從進來時的明細（alert_from）起算，之後的段是前一段留下來的（carry）；
+ * 再接事件等在地圖開起來之前加減的（run.alert_pre，0h4）。run.alert 比這幾筆多出來的量（輔助面的壓力、打輸回來留下的）補一筆 other，
+ * 讓加總一定等於 run.alert（沒開地圖的段才有意義；地圖開著時警戒看那張地圖的量表）。
+ */
+export function heldParts(run: Run, n: number = run.stage): AlertPart[] {
+  const pre = run.alert_pre ?? []
+  const base = run.alert - sumParts(pre)
+  const parts: AlertPart[] = []
+  if (n === 1) {
+    const from = run.alert_from ?? []
+    parts.push(...from)
+    const rest = base - sumParts(from)
+    if (rest !== 0) parts.push({ why: 'other', n: rest, text: from.length > 0 ? '開始之後加上的警戒' : '進來時的警戒' })
+  } else if (base !== 0) parts.push({ why: 'carry', n: base, text: '前面的階段留下來的警戒' })
+  parts.push(...pre.map((p) => ({ ...p })))
+  return parts
+}
+
+/**
+ * 第 n 段開地圖時的起始警戒的明細（start 是夾值之後的起始警戒）。第 1 段從進來時的明細起算，之後的段從前一段留下來的（carry）起算
+ * （都含開地圖之前事件加減的，見 heldParts）；再加連動與詞條的加減、選路時潛行或交涉沒過的加成（extra）。
  */
 export function stageParts(k: Pick<Kernel, 'content'>, run: Run, n: number, extra: number, start: number): AlertPart[] {
-  const parts: AlertPart[] = []
-  if (n === 1) parts.push(...(run.alert_from ?? (run.alert !== 0 ? [{ why: 'other' as const, n: run.alert, text: '進來時的警戒' }] : [])))
-  else if (run.alert !== 0) parts.push({ why: 'carry', n: run.alert, text: '前面的階段留下來的警戒' })
+  const parts: AlertPart[] = [...heldParts(run, n)]
   parts.push(...deltaParts(k, run, n))
   if (extra !== 0) parts.push({ why: 'route_fail', n: extra, text: `選路時沒有成功，警戒 ${signed(extra)}` })
   return fitParts(parts, start)

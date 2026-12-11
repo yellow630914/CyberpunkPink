@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
+import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, mapDef, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
@@ -57,8 +57,8 @@ import { mechView } from '@engine/src/features/mech'
 import * as mechFx from '@engine/src/features/mech'
 import type { MechView } from '@engine/src/features/mech'
 import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactView as exploreContactView, doorView as exploreDoorView, guardView as exploreGuardView, waitTurn as exploreWaitTurn } from '@engine/src/features/explore'
-import type { ContactView, DoorView, GroupView } from '@engine/src/features/explore'
-import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras } from '@engine/src/features/explore'
+import type { CarryView, ContactView, DoorView, GroupView } from '@engine/src/features/explore'
+import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras, carryView as exploreCarryView, doorsView as exploreDoorsView } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
 import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
@@ -149,6 +149,8 @@ import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
 import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
+import { whereNowView } from '@engine/src'
+import type { WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
@@ -1300,7 +1302,7 @@ export const useEngine = defineStore('engine', () => {
       // 結束那一刻存的是副本，背景寫好的正文是之後才寫進狀態裡的同一份報告：讀現在的那一份（找不到才用副本），正文寫完才不會從戰報卡上消失（待修 0q）
       const snap = sceneEnded.value
       const r = snap ? state.value.reports.find((x) => x.id === snap.id) ?? snap : null
-      return r ? debriefOf(r, (c) => describeChanges(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, (id) => state.value.actors[id]?.name ?? id) : null
+      return r ? debriefOf(r, (c) => describeChanges(state.value, c), (fit) => ratingOf(sceneRules(game.k), fit).name, (id) => withLeftNames(state.value).actors[id]?.name ?? id) : null
     },
     clearEnded(): void { sceneEnded.value = null; sceneNotices.value = [] },
     /** 玩家的一步（Game.sceneStep；給 stop 就是結束） */
@@ -2339,8 +2341,8 @@ export const useEngine = defineStore('engine', () => {
     /** 對身邊這一扇上鎖的門，這個方式現在行不行：不行是引擎的原因（方式不對、不在旁邊、有憑證或已經接管、駭開要有人會主控）；行是 null。引擎的 unlockBlock，不提交 */
     unlockBlock: (at: [number, number], how: 'pick' | 'break' | 'hack'): string | null => ask(() => exploreUnlockBlock(game.k as unknown as GridKernel, game.state, at, how), '現在開不了這扇門。'),
     /** 這張圖上看得到的監視器（引擎的 cameras 每一支都列，這裡只濾掉格子還沒看過的）：每支帶迴圈的原因（loopBlock；可以是 null）、這一區已經迴圈或接管了沒有 */
-    cameras: (): Array<{ id: string; name: string; at: [number, number]; block: string | null; looped: boolean; controlled: boolean; zoneName?: string }> => ask(() => exploreCameras(game.k as unknown as GridKernel, game.state)
-      .filter((c) => c.seen).map((c) => ({ id: c.id, name: c.name, at: c.at, block: c.block, looped: c.looped, controlled: c.controlled, ...(c.zoneName !== undefined ? { zoneName: c.zoneName } : {}) })), []),
+    cameras: (): Array<{ id: string; name: string; at: [number, number]; block: string | null; looped: boolean; controlled: boolean; zoneName?: string; cells: Array<[number, number]> }> => ask(() => exploreCameras(game.k as unknown as GridKernel, game.state)
+      .filter((c) => c.seen).map((c) => ({ id: c.id, name: c.name, at: c.at, cells: c.cells, block: c.block, looped: c.looped, controlled: c.controlled, ...(c.zoneName !== undefined ? { zoneName: c.zoneName } : {}) })), []),
     /** 把一支監視器駭成迴圈 */
     loop: (id: string) => commitDrafts(() => exploreLoopCamera(game.k as unknown as GridKernel, game.state, id), '迴圈監視器'),
     // ---- 副本模式（0ew-5）：守衛、門、遭遇卡、目標、警戒明細、選路預覽；全部讀引擎，畫面不算視線、巡邏、成功率 ----
@@ -2348,6 +2350,10 @@ export const useEngine = defineStore('engine', () => {
     guards: (): GroupView[] => ask(() => exploreGuardView(game.k as unknown as GridKernel, game.state), []),
     /** 一扇上鎖的門的每一種開法（成功率、會加的警戒、不能用的原因）與為什麼是開的；不是上鎖的門是 null */
     door: (at: [number, number]): DoorView | null => ask(() => exploreDoorView(game.k as unknown as GridKernel, game.state, at), null),
+    /** 這一張圖頁每一扇上鎖的門（鎖頭圖層一次要整張；每一扇和 door(at) 同一份；0h8） */
+    doors: (): DoorView[] => ask(() => exploreDoorsView(game.k as unknown as GridKernel, game.state), []),
+    /** 帶在身上的東西：拿到的憑證、帶走的人（狀態列；0h8） */
+    carry: (): CarryView => ask(() => exploreCarryView(game.k as unknown as GridKernel, game.state), { keys: [], people: [] }),
     /** 待選的遭遇卡；沒有是 null */
     contact: (): ContactView | null => ask(() => exploreContactView(game.k as unknown as GridKernel, game.state), null),
     /** 遭遇卡選一個動作（choice 是 contact().choices 的 id） */
@@ -2362,6 +2368,15 @@ export const useEngine = defineStore('engine', () => {
     alertParts: (): AlertPartsView | null => ask(() => commissionView(game.k, game.state)?.alert.parts ?? null, null),
     /** 選路時的地圖預覽（入口、★、踩點看過的守衛）；沒有是 null */
     preview: (): PreviewView | null => ask(() => commissionView(game.k, game.state)?.preview ?? null, null),
+    /** 選路預覽那一張圖頁的版面（每一格的種類；只讀內容裡的地圖定義，不涉及規則）；沒有預覽是 null */
+    previewSheet: (): { w: number; h: number; kinds: string[][] } | null => ask(() => {
+      const p = commissionView(game.k, game.state)?.preview
+      if (!p) return null
+      const def = mapDef(game.k as unknown as GridKernel, p.map).sheets.find((x) => x.id === p.sheet)
+      if (!def) return null
+      const sheet = new Sheet(def)
+      return { w: sheet.w, h: sheet.h, kinds: Array.from({ length: sheet.h }, (_, y) => Array.from({ length: sheet.w }, (_, x) => sheet.kindAt(x, y) as string)) }
+    }, null),
   }
 
   // ---- 過日子（M2-ui-life）：全部轉接 features/trade、bills、work、rest，畫面不算價錢、報酬、回復量，也不判斷能不能做 ----
@@ -2777,6 +2792,8 @@ export const useEngine = defineStore('engine', () => {
     /** 名冊：容量、成員（出場費、忠誠、有空沒有）、候選人、同行 */
     roster: () => { void state.value; return rosterView(game.k, game.state) },
     isRunner: (id: string): boolean => { void state.value; return rosterIsRunner(game.state, id) },
+    /** 某人此刻在哪（引擎的 whereNowView；純讀）：名字、這一塊與否、走過去的下一塊街區；不在任何地方是 null */
+    whereNow: (id: string): WhereNowView | null => { void state.value; return whereNowView(game.k, game.state, id) },
     /** 招募：現在能不能（引擎的原因）、DC 與每一條來源、成功率 */
     recruitInfo: (id: string): { block: string | null; dc: number; mods: Array<{ label: string; value: number }>; chance: number | null } => {
       void state.value

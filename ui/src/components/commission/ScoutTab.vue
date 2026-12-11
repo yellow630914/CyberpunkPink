@@ -84,6 +84,7 @@ async function buy() {
         <template v-if="sv.last.revealed.length">揭開了 {{ sv.last.revealed.length }} 項。</template>
         <b v-if="sv.last.degree === 'fumble'" class="warn-t" data-fumble>大失敗驚動了目標{{ sv.last.natural === 1 ? '（自然 1）' : '' }}：{{ sv.last.trace ? `追蹤度起始 +${sv.last.trace}` : `警戒起始 +${sv.last.alert ?? 0}` }}。</b>
       </div>
+      <p class="t-fine" data-scout-preview-note>踩點揭開的路與看到的守衛，之後會畫在階段對話框的地圖預覽上。</p>
       <p class="t-fine">下一次：對 {{ sv.next_dc }}，花一個時段（{{ span }}）。大失敗（含自然 1）會驚動目標。</p>
       <div class="go"><button type="button" class="btn" @click="emit('next')">不踩了，去召集</button><ReasonButton pri :reason="scoutReason" data-scout @go="scout">去踩點</ReasonButton></div>
     </section>

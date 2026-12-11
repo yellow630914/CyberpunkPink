@@ -77,10 +77,37 @@
 - `npx vue-tsc --noEmit`（在 `ui/`）0 個錯。
 - 自己用開發伺服器（AI 關）把押金三段走完：每段的對話框三步、遭遇卡的每一種按鈕至少按過一次、警戒明細打開對得起來、最後切到結算分頁、「回到街上」。另外走一件只有一個面的委託。截圖放 scratchpad，不進 repo。
 
-## 三、不變式（待編號）
+## 三、不變式（3077、3078）
 
-- (待編號) 委託頁沒有副本分頁；`/commission?tab=run` 導回主畫面。
+- 3077 委託頁沒有副本分頁；`/commission?tab=run` 導回主畫面。
 
 ## 四、完成時回報
 
 改了哪些檔、`RunTab.vue` 每一塊搬到哪裡、改過的舊測試與原因、vue-tsc 與測試結果、瀏覽器走一遍看到的問題、少了哪些綁定（若有）、和 UI 7.4 節對不上而先定的（標暫定）。
+
+## 五、工作紀錄（cpp-ui，2026-12-11；併做 0h8 與測試 session 重驗的畫面問題）
+
+### 改了哪些檔
+
+- 引擎（0h8，只加純讀，不改規則）：`engine/src/features/explore/uses.ts`（`CameraView.cells`：監視器拍得到的每一格、`zoneCells`）、`views.ts`（`doorsView` 整張圖頁每一扇門、`carryView` 帶著的憑證與人）、`index.ts`（匯出）；測試 `engine/tests/features/0h8-explore-views.test.ts`。
+- `ui/src/stores/engine.ts`（獨佔）：`commission.doors()`、`commission.carry()`、`commission.cameras()` 每列多 `cells`、`commission.previewSheet()`（選路預覽那張圖頁的版面；只讀內容的地圖定義）。
+- 新：`ui/src/lib/commissionFlow.ts`（`COMMISSION_TABS`、`tabRedirect`、`stageSteps`、`prevStage`、`latestSettle`、`previewLayers`、`prevRouteText`）。
+- 換完整版：`StageDialog.vue`（步驟條、上一段做完了、①②③、地圖預覽、縮小成底下一條、手機底部面板）、`ContactCard.vue`（手機底部面板、區塊名）、`AlertBreakdown.vue`（合計一行）。
+- `CommissionScreen.vue`（四個分頁、「回到副本」、結算分頁、`?tab=run` 導回 `/`）、`ScoutTab.vue`（預覽說明一句）。
+- 拿掉 `RunTab.vue`。對照：面卡、輔助結算、分支、輿論準備 → `StageDialog`；這一格、門、監視器、連動、輔助面的人、小隊 → `RunHere`；「現在做完的話」（預估評價、歷練點、每一項加減、路線後果、信譽預告）與輿論戰結果行 → `RunHere` 新增兩塊；警戒條、追蹤度、喘口氣、撤退、開播 → `RunHeader`；目標 → `RunStatusBar`；上一段內海的離開帳（`data-net-last`）→ `StageDialog` 的「上一段做完了」；舊的「回到子網」「回到輿論戰」鈕不再有（內海與輿論面不在副本模式裡玩；入口是工具列的「回到子網」與「輿論」鈕）。
+- 0h8 畫面：`GridMap.vue`（圖層 `zone` 黃色斜紋、`entry` 預覽入口；有鎖頭的格子不再畫格子自己的字）、`runLayers.ts`（斜紋）、`RunStatusBar.vue`（帶著的東西；光線仍寫「看 N 格」）、`MainScreen.vue`（門圖層改 `doors()` 一次給；副本模式左欄不放小隊——小隊只放 `RunHere` 一處）。
+- 重驗問題：①戰後回主畫面（`lib/battleReturn.ts`：委託的戰鬥也回 `/`）、②結算分頁（任務線的委託讀日誌最新一份 finish／failed）、③階段對話框遮罩不擋頂列（`pointer-events`）、⑤階段軌不再被切、⑥門格只剩一個「鎖」、⑦右欄按鈕換行、⑨小隊只一處。
+- 測試：`ui/tests/commission/0ew-6-flow.test.ts`（搬自 pending）、`0ew-6-dialogs.test.ts`（新）、`runPage.ts`（舊測試用的合成頁）；改過的舊測試：`0ew-5-run-screen`（小隊）、`M2-ui-commission`（`data-goal`→`data-run-goal`、整頁、檔案數 13→12）、`M3-ui-commission-net`（追蹤度刻度改驗條上的 left%、「回到子網」改驗不進副本模式、`data-net-last` 在對話框）、`M7-ui-net`／`M7-engine-followups-ui`（原始碼檢查改到 RunHere 的 `w.block`）、`M5-ui-opinion`（回到輿論戰改驗不進副本模式與工具列入口）、`0fv-battle-return`（委託戰鬥回 `/`）、其餘 `RunTab` 引用改 import `runPage`。
+
+### 不變式（3077、3078）
+
+- 3077 委託頁沒有副本分頁；`/commission?tab=run` 導回主畫面。
+- 3078 監視器拍得到的格子、整張圖頁的門、帶著的東西是引擎的純讀（`cameras().cells`、`doorsView`、`carryView`），畫面不逐格去問、不判斷哪一格屬於哪一區。
+
+### 沒做完的與原因（要總指揮決定）
+
+1. 選路列的「成功率」「壓力的變化」：`BranchView` 沒有這兩個欄位（引擎只給條件與原因），畫面不算，所以只寫條件、「出發時擲潛行／交涉」、在地圖上的效果。要補需要 cpp-feature 在 `branchViews` 加 `chance`、`alert_cost`。「沒揭開的路寫不存在」同理：引擎不列沒踩到的路。
+2. 「上一段做完了」的警戒與追蹤度變化：只寫現在的值與到過的最高值；引擎沒有每一段的變化量。
+3. 重驗問題④（內海重來打贏後 `netcombat?from=/netcombat?from=…` 空白頁）、⑧（同一委託兩個名字：中間人的 offer 標題與副本名）、⑰（快照對話框說不在副本）、遭遇卡與戰鬥敵人對不上、警戒進段被抹掉（0h4）：不在這張的範圍，沒動。
+4. 瀏覽器開發伺服器走一遍與截圖：這個環境沒有跑，驗證只有 vitest（伺服器端渲染）與 vue-tsc；請測試 session 重驗。
+5. 手機版面只寫了 CSS（面板從底下、按鈕放大、沒開的面不顯示），沒有實機驗。

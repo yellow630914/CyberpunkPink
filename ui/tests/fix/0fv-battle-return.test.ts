@@ -15,8 +15,8 @@ describe('0fv 打完回哪一頁', () => {
     expect(battleReturn('/title', none)).toBe('/')
   })
   it('讀檔從標題進來：委託還在，回委託頁', () => {
-    expect(battleReturn('/title', { commission: true })).toBe('/commission')
-    expect(battleReturn('/', { commission: true })).toBe('/commission')
+    expect(battleReturn('/title', { commission: true })).toBe('/') // 0ew-6：委託的戰鬥也回主畫面（副本模式）
+    expect(battleReturn('/', { commission: true })).toBe('/')
   })
   it('委託已經失敗收掉（回到入口）：回主畫面', () => {
     expect(battleReturn('/title', { commission: false })).toBe('/')

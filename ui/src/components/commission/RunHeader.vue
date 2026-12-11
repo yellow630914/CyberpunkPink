@@ -80,7 +80,7 @@ async function retreat() {
 .row1, .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
 .nm { font-size: var(--fs-md); }
 .grow { flex: 1; }
-.rail { flex: 0 1 360px; min-width: 160px; max-height: 52px; overflow: hidden; transform-origin: right center; font-size: var(--fs-fine); }
+.rail { flex: 0 1 360px; min-width: 160px; font-size: var(--fs-fine); }
 .stg { border: 0; background: var(--bg-2); color: var(--ink); font: 800 var(--fs-fine) var(--font); padding: var(--space-2) var(--space-3); cursor: pointer; white-space: nowrap; }
 .stagebox { margin: 0; padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); }
 .alertbtn { border: 0; background: transparent; padding: 0; cursor: pointer; color: inherit; font: inherit; flex: 0 1 220px; min-width: 140px; }

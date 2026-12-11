@@ -9,7 +9,7 @@ import { useEngine } from '../../src/stores/engine'
 import TakePanel from '../../src/components/commission/TakePanel.vue'
 import ScoutTab from '../../src/components/commission/ScoutTab.vue'
 import CallTab from '../../src/components/commission/CallTab.vue'
-import RunTab from '../../src/components/commission/RunTab.vue'
+import { RunPage as RunTab } from './runPage'
 import StageTrack from '../../src/components/StageTrack.vue'
 import CommissionScreen from '../../src/screens/CommissionScreen.vue'
 import { lockedNear } from '../../src/lib/commissionView'
@@ -282,7 +282,7 @@ describe('4 副本', () => {
     const grid = e.world.grid()!
     expect(grid.name).toBe('小房間')
     const mid = await html(pinia, RunTab)
-    expect(mid).toContain('data-goal')
+    expect(mid).toContain('data-run-goal')
     expect(text(mid)).toContain('走到目標')
     expect(e.world.walk([4, 2])).toEqual({ ok: true })
     const v1 = e.commission.view()!
@@ -400,7 +400,7 @@ describe('4 副本', () => {
     await depart(e)
     const h = await html(pinia, RunTab)
     // 撤退按鈕按了才出現確認框；框裡的字寫了「回到進副本之前」
-    const src = (await import('../../src/components/commission/RunTab.vue?raw')).default as string
+    const src = (await import('./runPage')).runSrc as string
     expect(src).toContain('data-confirm')
     expect(src).toContain('時間與錢會回到進副本之前')
     expect(h).not.toContain('data-confirm')
@@ -415,7 +415,7 @@ describe('4 副本', () => {
     expect(h).toContain(`title="${why}"`)
   })
 
-  it('整頁：四個分頁各自畫得出來，沒有拋錯', async () => {
+  it('整頁：接案、踩點、召集三個分頁各自畫得出來，沒有拋錯；副本進行中頂端有「回到副本」', async () => {
     const { pinia, e } = setup()
     await accept(e)
     for (const tab of ['take', 'scout', 'call']) {
@@ -424,7 +424,7 @@ describe('4 副本', () => {
     }
     expect((await html(pinia, CommissionScreen, {}, '/commission?tab=take&job=of_ui_a'))).toContain('data-taken')
     expect((await e.fixer.go('of_ui_a')).status).toBe('applied')
-    expect((await html(pinia, CommissionScreen, {}, '/commission'))).toContain('data-run')
+    expect((await html(pinia, CommissionScreen, {}, '/commission'))).toContain('data-back-to-run') // 副本進行中：委託頁頂端一條「回到副本」（副本在主畫面玩）
   })
 })
 
@@ -498,7 +498,7 @@ describe('7 樣式', () => {
   it('新的與改過的元件的樣式區塊都編得過（伺服器端渲染不會編樣式，壞了只有建置才發現）', async () => {
     const { parse, compileStyle } = await import('vue/compiler-sfc')
     const files = import.meta.glob(['../../src/components/commission/*.vue', '../../src/components/StageTrack.vue', '../../src/screens/CommissionScreen.vue', '../../src/dialogs/FixerDialog.vue'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    expect(Object.keys(files).length).toBe(13)
+    expect(Object.keys(files).length).toBe(12) // RunTab.vue 拿掉之後少一個（0ew-6）
     for (const [f, src] of Object.entries(files)) {
       const { descriptor, errors } = parse(src, { filename: f })
       expect(errors, f).toEqual([])

@@ -5,11 +5,12 @@ import PartyRow from '../PartyRow.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { linkKind, linkWhere, lockedNear } from '../../lib/commissionView'
+import { linkKind, linkWhere, lockedNear, netFalloutLine, ratingPartRows, repForecastText } from '../../lib/commissionView'
+import { outcomeTitle } from '../../lib/opinionView'
 
 /**
  * 副本模式的「這裡」（右欄，UI 7.4.2 節）：腳下這一格能做的事（★ 上那一顆寫「★ <目標>」）、身邊鎖著的門（每種開法的成功率、會加的警戒、不能用的原因）、
- * 監視器（迴圈）、看得到的守衛卡（站崗或巡邏、下一步往哪、有沒有看到你、打倒了沒；「先動手」）、拿到的連動、小隊、輔助面的人。
+ * 監視器（迴圈）、看得到的守衛卡（站崗或巡邏、下一步往哪、有沒有看到你、打倒了沒；「先動手」）、拿到的連動、小隊（副本模式只放這一處，左欄在副本模式不放；0h8）、輔助面的人。
  * 規則全是引擎的（explore 的 doorView／guardView、commission 的 goal／checkBlock）；這裡只列、只呼叫。成功率與原因逐字照引擎給的。
  */
 const e = useEngine()
@@ -22,6 +23,13 @@ const doors = computed(() => lockedNear(grid.value).map(at => e.commission.door(
 const master = computed(() => e.commission.master())
 const cameras = computed(() => (grid.value ? e.commission.cameras() : []))
 const guards = computed(() => e.commission.guards())
+// ---- 現在做完的話（RunTab 搬來）：預估評價與每一項加減、歷練點、路線留下的後果、街頭信譽的預告；數字全是引擎的 close、repGainOf ----
+const job = computed(() => (v.value ? e.fixer.jobs().find(j => j.commission.id === v.value!.id) ?? null : null))
+const ratingParts = computed(() => (v.value ? ratingPartRows(v.value.close.parts) : []))
+const factionName = (id: string): string => e.contentName('faction', id) ?? id
+const netFallout = computed(() => (v.value ? netFalloutLine(v.value.close.fallout, factionName) : null))
+/** 每一場輿論戰的結果（第幾階段、輸贏、你與對手的分數，與那一段給的連動） */
+const opResults = computed(() => (v.value?.opinion ?? []).map(o => ({ ...o, links: v.value!.links.filter(l => l.from === o.stage && l.face === 'opinion').map(l => l.name) })))
 
 async function act(f: () => Promise<{ status: string; reason?: string }>) {
   const r = await f()
@@ -86,13 +94,26 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
       </div>
     </section>
 
+    <section v-if="opResults.length" class="panel cut pad" data-op-results>
+      <p class="h">輿論戰的結果</p>
+      <p v-for="o in opResults" :key="o.stage" class="t-fine" data-op-result :data-outcome="o.outcome">第 {{ o.stage }} 階段・輿論：{{ outcomeTitle(o.outcome) }}（你 {{ o.you }} 對 {{ o.foe }}）<template v-if="o.links.length">・給了連動「{{ o.links.join('、') }}」</template></p>
+    </section>
+
+    <section class="panel cut pad" data-close-forecast>
+      <p class="h">現在做完的話</p>
+      <p class="t-fine" data-close-rating>預估評價 {{ v.close.rating }}，歷練點 {{ v.close.xp }}。</p>
+      <ul v-if="ratingParts.length" class="t-fine parts" data-rating-parts><li v-for="r in ratingParts" :key="r.key" :data-part="r.key" :class="r.value < 0 ? 'minus' : 'plus'">{{ r.label }} {{ r.text }}</li></ul>
+      <p v-if="netFallout" class="t-fine" data-net-fallout>路線的後果：{{ netFallout }}</p>
+      <p v-if="job" class="t-fine" data-rep-forecast>街頭信譽（照預估的評價）：{{ repForecastText(e.fixer.repGain(job.commission, v.close.rating), e.fixer.repFailed()) }}。</p>
+    </section>
+
     <section class="panel cut pad" data-links>
       <p class="h">拿到的連動</p>
       <div v-if="!v.links.length" class="empty-note">還沒有。</div>
       <div v-for="l in v.links" :key="l.id" class="link" :class="{ used: l.used }" data-link><span class="kc" :class="linkKind(l.type).tone">{{ linkKind(l.type).name }}</span><b>{{ l.name }}</b><small>{{ linkWhere(l) }}</small></div>
     </section>
 
-    <section class="panel cut pad">
+    <section class="panel cut pad" data-run-party>
       <p class="h">小隊</p>
       <PartyRow v-for="m in e.partyRows()" :key="m.id" :m="m" />
     </section>
@@ -107,6 +128,8 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
 
 <style scoped>
 .rhere { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.rhere :deep(.btn) { white-space: normal; text-align: left; max-width: 100%; height: auto; }
+.rhere > section { min-width: 0; }
 .list { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .door { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .door > b { flex-basis: 100%; font-size: var(--fs-sm); }
@@ -115,6 +138,8 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
 .guard { display: grid; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
 .guard.beaten { opacity: .55; }
 .mem { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-sm); color: var(--ink-2); }
+.parts { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-weight: 800; }
+.parts .plus { color: var(--ok); } .parts .minus { color: var(--warn); }
 .link { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
 .link small { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-fine); }
 .link.used { opacity: .55; }

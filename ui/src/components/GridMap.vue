@@ -28,6 +28,10 @@ export interface CellLayer {
   lockTitle?: string
   camera?: 'on' | 'off'
   cameraTitle?: string
+  /** 監視器拍得到的區塊（黃色斜紋；迴圈或接管了的整區不給；0h8） */
+  zone?: boolean
+  /** 選路預覽的入口（E）；hot 是滑過那條路時亮起來 */
+  entry?: { label: string; hot: boolean; title: string }
 }
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
@@ -173,10 +177,12 @@ function over(e: MouseEvent) {
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
-          <span v-if="c.v.mark && !c.v.quest" class="mk">{{ c.v.mark }}</span>
+          <span v-if="c.v.mark && !c.v.quest && !c.l?.lock" class="mk">{{ c.v.mark }}</span>
           <template v-if="c.l">
             <i v-if="c.l.sight" class="ly-sight" :class="c.l.sight" data-layer="sight" aria-hidden="true" />
+            <i v-if="c.l.zone" class="ly-zone" data-layer="zone" aria-hidden="true" />
             <i v-if="c.l.route" class="ly-route" data-layer="route" aria-hidden="true" />
+            <span v-if="c.l.entry" class="ly-entry" :class="{ hot: c.l.entry.hot }" data-layer="entry" :title="c.l.entry.title">{{ c.l.entry.label }}</span>
             <span v-if="c.l.camera" class="ly-cam" :class="c.l.camera" data-layer="camera" :title="c.l.cameraTitle">監</span>
             <span v-if="c.l.lock" class="ly-lock" :class="c.l.lock" data-layer="lock" :title="c.l.lockTitle">{{ c.l.lock === 'locked' ? '鎖' : '開' }}</span>
             <span v-if="c.l.arrow" class="ly-arrow" data-layer="arrow" aria-hidden="true">{{ c.l.arrow }}</span>
@@ -267,6 +273,9 @@ function over(e: MouseEvent) {
 .qm.q-start .qn { right: 6%; top: 40%; }
 .ly-sight { position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--danger) 22%, transparent); z-index: 1; }
 .ly-sight.hard { background: color-mix(in srgb, var(--danger) 42%, transparent); }
+.ly-zone { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ap) 34%, transparent) 0 4px, transparent 4px 8px); }
+.ly-entry { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; border-radius: 4px; background: var(--bg-term); color: var(--ink); font: 900 clamp(9px, 1.2vw, 13px) var(--font); box-shadow: 0 0 0 2px var(--ink-3); pointer-events: none; opacity: .85; }
+.ly-entry.hot { background: var(--a); color: var(--on-a); box-shadow: 0 0 0 3px var(--a-hi, var(--a)), 0 0 12px var(--a); opacity: 1; z-index: 5; }
 .ly-route { position: absolute; inset: 30%; pointer-events: none; z-index: 2; border: 2px dashed var(--warn); border-radius: 50%; }
 .ly-arrow { position: absolute; left: 2px; bottom: 0; z-index: 3; font: 900 var(--fs-micro) var(--mono); color: var(--warn); pointer-events: none; }
 .ly-star { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; font: 900 clamp(12px, 1.8vw, 20px) var(--font); color: var(--ap); text-shadow: 0 0 4px var(--bg-term); pointer-events: none; }

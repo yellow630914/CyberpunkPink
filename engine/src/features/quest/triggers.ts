@@ -21,6 +21,7 @@ import type { QuestEntry, QuestStore } from './model'
 import { START_ACTION, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
 import { blockedFlags } from './exclusive'
+import { forStory } from './prose'
 import { convertRequires } from './convert'
 import { QUEST_ACTIVITY, currentMapKind, nodeOpenBlock, nodeStoryOf, openNode, tick } from './run'
 import { startBlock, startPlan, startRequiresWhy } from './start'
@@ -173,7 +174,7 @@ export function introText(entry: QuestEntry): string {
 export function startStory(entry: QuestEntry): string[] {
   const title = titleOfEntry(entry)
   const text = introText(entry)
-  return [endSentence(text === title ? `任務「${title}」` : `任務「${title}」：${text}`)]
+  return [endSentence(forStory(text === title ? `任務「${title}」` : `任務「${title}」：${text}`))]
 }
 
 const storyPart = (story: string[]): Partial<ReportDraft> => (story.length > 0 ? { narration: { story } } : {})

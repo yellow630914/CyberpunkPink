@@ -27,6 +27,8 @@ import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
+import type { WhereNowView } from '@engine/src'
+import { nextStepMarkers, tripToPerson } from '../lib/questNext'
 import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
@@ -95,9 +97,8 @@ const runLayers = computed(() => {
   const g = runGrid.value
   if (!g) return () => undefined
   const goal = e.commission.goal()
-  const doors: NonNullable<ReturnType<typeof e.commission.door>>[] = []
-  g.cells.forEach((row, y) => row.forEach((kind, x) => { if (kind === 'door' || kind === 'door_locked') { const d = e.commission.door([x, y]); if (d) doors.push(d) } }))
-  return buildRunLayers({ sheet: g.sheet, guards: e.commission.guards(), cover: runView.value?.cover ?? null, star: goal?.at ? { sheet: goal.at.sheet, at: goal.at.at } : null, flashStar: flashStar.value, doors, cameras: e.commission.cameras() })
+  // 門與監視器拍得到的格子：引擎一次給整張（doors、cameras 的 cells；0h8），畫面不逐格去問
+  return buildRunLayers({ sheet: g.sheet, guards: e.commission.guards(), cover: runView.value?.cover ?? null, star: goal?.at ? { sheet: goal.at.sheet, at: goal.at.at } : null, flashStar: flashStar.value, doors: e.commission.doors(), cameras: e.commission.cameras() })
 })
 /** 走：交給引擎（碰到事情它會停，日誌寫原因）；點守衛那一格是「要先動手嗎」（引擎的 askGuard） */
 function runGo(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
@@ -187,9 +188,33 @@ function pickMarker(m: QuestMarker) {
   if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
   const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
   if (cell) go([cell.x, cell.y])
+  else if (m.where.kind === 'npc' && whereNowFn) goToPerson(m)
   else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
 }
+/**
+ * 引擎的「某人此刻在哪」（whereNowView；store 的 people.whereNow，0h9）。store 還沒接這一個讀法之前是 undefined，
+ * 點跟著人走的標記就退回只說「到某某去（平常：…）」的舊寫法（接線的 patch 在 dev/work/0h9-partner-whereabouts.md）。
+ */
+const whereNowFn = (e.people as unknown as { whereNow?: (id: string) => WhereNowView | null }).whereNow
+/** 點跟著人走的任務列：說她現在在哪，在這一塊就走到她旁邊（或她那間設施），在別的街區就走向通往她那邊的出口（lib/questNext 的 tripToPerson） */
+function goToPerson(m: QuestMarker) {
+  const id = m.where.id
+  const folded = e.people.nearby().folded.find(p => p.id === id)
+  const where = whereNowFn?.(id) ?? null
+  const marker = where?.facility?.marker
+  const fac = marker ? w.value.facilities.find(f => f.marker === marker) : undefined
+  const trip = tripToPerson({
+    name: m.where.name.replace(/^跟著\s*/, ''), hint: m.where.hint, where,
+    approach: folded?.approach?.to ?? null, facilityAt: fac?.at ?? null, exits: w.value.exits,
+  })
+  ui.toast(trip.say, trip.warn ? 'warn' : undefined)
+  const step = trip.go
+  if (step?.kind === 'cell') go(step.at)
+  else if (step?.kind === 'exit') { const x = w.value.exits.find(v => v.to === step.to); if (x) void goExit(x) }
+}
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
+/** 這塊街區沒有任務標記時仍列進行中任務的下一步（日誌裡開著、有寫在哪的任務點）；回到街上不用開備忘錄也看得到下一步（0h9） */
+const nextRows = computed<QuestMarker[]>(() => (questRows.value.length > 0 ? [] : nextStepMarkers(e.quest.log())))
 /** 鍵盤：方向鍵或 WASD 走一格（App.vue 的全域快捷鍵，不必先點地圖） */
 function onStep(d: Point) { go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north') }
 /**
@@ -467,7 +492,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
           <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
-        <section v-if="!homeBuild" class="panel cut pad party">
+        <section v-if="!homeBuild && !runOn" class="panel cut pad party">
           <p class="h">小隊</p>
           <PartyRow v-for="m in e.partyRows()" :key="m.id" :m="m" />
         </section>
@@ -515,6 +540,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section v-if="questRows.length && !homeOn" class="panel cut pad" data-quest-here>
           <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照系統的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
           <QuestMarkerList :items="questRows" @pick="pickMarker" />
+        </section>
+        <section v-if="nextRows.length && !homeOn" class="panel cut pad" data-quest-next>
+          <p class="h">下一步<Hint title="下一步">這塊街區沒有任務標記時，列進行中任務的下一步。點一列：人在城裡就說她現在在哪，並走向她。</Hint></p>
+          <QuestMarkerList :items="nextRows" @pick="pickMarker" />
         </section>
         <HomeSidePane v-if="homeOn && !ride" :b="hb" />
         <section v-else class="panel cut pad">

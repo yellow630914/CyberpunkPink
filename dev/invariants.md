@@ -4549,3 +4549,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3074 | 每個出身的建議組合都有橋；草稿選了沒有橋時建議組合不放要橋的裝備；家裡範圍在睡覺／NPC 生活觸發的事件都要人在自己的據點。 | 0gz | engine/tests/features/0gz-kit-bridge-home-events.test.ts |
 | 3075 | 個人目標總覽有名字、不露代號；標籤模式的生圖場景沒有中日韓字；dressView.carry 列出手上帶的。 | 0gg、0gj | engine/tests/features/0gg-labels-and-prompt.test.ts |
 | 3076 | 擲骰紀錄寫差幾點；背包標出夥伴穿著的；名冊裝備可脫可換；沒有橋排第一個；折寫「打 N 折」；結算卡不露 tmp_ 代號。 | 0gz、0gg、0gj | ui/tests/fix/0gz-0gj-0gg-ui.test.ts |
+| 3077 | 委託頁沒有副本分頁；`/commission?tab=run` 導回主畫面。 | 0ew-6 | ui/tests/commission/0ew-6-dialogs.test.ts |
+| 3078 | 監視器拍得到的格子、整張圖的門、帶著的東西是引擎的純讀（cameras 的 cells、doorsView、carryView），畫面不逐格去問、不判斷哪一格屬於哪一區。 | 0ew-6、0h8 | engine/tests/features/0h8-explore-views.test.ts |
+| 3079 | 進段之前（選面、選路之前）事件加的警戒，進段時留著、算進起始警戒與起始明細；進段的「設為」值等於它；街區量表不留孤兒。 | 0h4 | engine/tests/features/0h4-pre-stage-alert.test.ts |
+| 3080 | 任務給 AI 的 story 與開場的 next 沒有「DC 數字」「I～V 級」「×倍率」；視窗給玩家讀的字、資料、存檔不動。 | 0h6 | engine/tests/features/0h6-story-numbers.test.ts |
+| 3081 | 事件文字的 `{他}` 照登場角色實際的性別換成他或她，沒有性別換「對方」；eventView、event.open 報告與結果效果的 text 都換好，不留花括號或 `$a`。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
+| 3082 | 正式包裡用了 `{他}` 的事件都是單一生成角色、沒寫 gender；事件名沒有代號。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
+| 3083 | 開場白的 people 裡，出身夥伴不在主角這一處時有 where、在這一處的沒有；whereNowView 純讀，約見面的人照約好的那一塊。 | 0h9 | engine/tests/shell/0h9-partner-whereabouts.test.ts |
+| 3084 | 點跟著人走的任務列照她現在的位置說話與走；街區沒有標記時右欄仍列下一步；城市地圖點區與右欄選擇同步。 | 0h9 | ui/tests/fix/0h9-quest-next.test.ts |

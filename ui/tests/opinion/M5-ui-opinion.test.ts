@@ -30,8 +30,10 @@ import OpEnd from '../../src/components/opinion/OpEnd.vue'
 import OpLog from '../../src/components/opinion/OpLog.vue'
 import PrepPanel from '../../src/components/opinion/PrepPanel.vue'
 import SelfStart from '../../src/components/opinion/SelfStart.vue'
-import RunTab from '../../src/components/commission/RunTab.vue'
+import { RunPage as RunTab } from '../commission/runPage'
 import OpinionScreen from '../../src/screens/OpinionScreen.vue'
+import mainSrc from '../../src/screens/MainScreen.vue?raw'
+import { inRunMode } from '../../src/lib/runMode'
 import { mountHeadless } from '../helpers/headlessMount'
 import { emblemOf, returnTo, windPos } from '../../src/lib/opinionView'
 
@@ -721,7 +723,7 @@ describe('6 委託副本的輿論面', () => {
     expect(h).toContain('data-open-item data-got="0"')
     expect(h).toContain('data-prep-outsource')
     expect(h).not.toContain('data-decisive')
-    // 副本頁的 RunTab：選了分支之後準備就畫在進入這一段上面
+    // 副本畫面（0ew-6 起是 StageDialog）：選了分支之後準備就畫在進入這一段上面
     const tab = await render(pinia, RunTab, {}, '/commission')
     expect(tab).toContain('data-op-prep-wait')
   })
@@ -772,9 +774,10 @@ describe('6 委託副本的輿論面', () => {
     expect(v.rounds).toBe(4)
     expect(v.brought.map((b) => b.name)).toEqual(['副本的料1'])
     expect(usesOf(e, f)).toBe(2)
-    // 副本頁在戰役開著時是「回到輿論戰」
-    const tab = await render(pinia, RunTab, {}, '/commission')
-    expect(tab).toContain('data-to-opinion')
+    // 0ew-6：戰役開著時不在主畫面的副本模式（輿論面在輿論戰頁玩）；回去的入口是主畫面工具列的「輿論」鈕（data-opinion-entry，戰役進行中亮成主色）
+    expect(inRunMode(e.commission.view())).toBe(false)
+    expect(mainSrc).toContain('data-opinion-entry')
+    expect(mainSrc).toContain('e.opinion.view().active')
     // 輿論戰整頁上緣有階段與連動列
     const page = await render(pinia, OpinionScreen, {}, '/opinion?from=/commission')
     expect(text(after(page, 'data-stage-name', 100))).toContain('階段 1／3・造勢')

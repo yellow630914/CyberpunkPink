@@ -13,6 +13,8 @@ const props = defineProps<{ districts: CityDistrictView[]; current: string | nul
 const emit = defineEmits<{ (e: 'go', d: string, block: string): void }>()
 const picked = ref<string | null>(props.pickedDistrict ?? props.current ?? props.districts[0]?.id ?? null)
 watch(() => props.districts.length, () => { if (!picked.value) picked.value = props.current ?? props.districts[0]?.id ?? null })
+/** 外面（城市地圖對話框的 target）換了區，這邊跟著選同一區（0h9⑤：右欄與地圖永遠是同一個選擇） */
+watch(() => props.pickedDistrict, (d) => { if (d) picked.value = d })
 const pickedDistrict = computed(() => props.districts.find(d => d.id === picked.value) ?? null)
 const placed = computed(() => props.districts.filter(d => d.x !== null && d.y !== null))
 /**

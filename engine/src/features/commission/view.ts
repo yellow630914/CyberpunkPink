@@ -3,6 +3,7 @@
 
 import type { GameState, Kernel } from '../../core'
 import { isRecord, meterOf } from '../../core'
+import { heldParts } from './alert'
 import type { AuxChance } from './assist'
 import type { CloseForecast } from './close'
 import { forecast } from './close'
@@ -154,7 +155,8 @@ function alertPartsOf(state: GameState, run: Run, alertNow: number): AlertPartsV
   const ext = live ? state.maps.instances[run.map!]!.ext : undefined
   const stage = readAlertLog(isRecord(ext) ? ext.alert_log : undefined)
   if (run.alert_parts) return { start: run.alert_parts.map((p) => ({ ...p })), stage }
-  if (!live) return { start: [], stage }
+  // 地圖還沒開（選面、選路之前）：警戒是前面留下來的與開始之前事件加減的（0h4）；沒有這兩樣就沒有細目可列
+  if (!live) return { start: run.alert !== 0 && (run.alert_pre?.length ?? 0) > 0 ? heldParts(run) : [], stage }
   const was = run.start_alert ?? run.alert
   const gap = alertNow - was - stage.reduce((t, e) => t + e.n, 0)
   return { start: [{ why: 'other', n: was, text: START_OTHER }], stage: gap !== 0 ? [...stage, { why: 'other', n: gap, text: '之前的紀錄沒有細目' }] : stage }

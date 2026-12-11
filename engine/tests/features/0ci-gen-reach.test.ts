@@ -148,7 +148,7 @@ describe('委託生成只挑走得通的入口、崗、目標', () => {
   it('每個入口都走得到每個崗與目標的圖（示意世界的辦公室）：生成的結果和以前一模一樣（亂數用法不變）', () => {
     const snap = traces([], 12, { office: true }).map((t) => meatStages(t).map((s) => [s.map, s.post, s.entries.join(','), s.goal ?? '-'].join('|')).join(' / '))
     // 改之前（0ci 開工時）的同一組種子生成的結果
-    expect(snap).toEqual([
+    const before = [
       'tw_office|G1|E2,E3,E1|- / tw_office|G2|E2,E1,E3,E2,E1|- / tw_office|G1|E3,E2,E1,E3|T1',
       'tw_office|G1|E3,E2,E1|- / tw_office|G1|E3,E2,E1,E3,E2|- / tw_office|G1|E2,E3,E1,E2|T3',
       'tw_office|G1|E1,E2,E3,E1|- / tw_office|G1|E1,E3,E2,E1|- / tw_office|G1|E3,E2,E1,E3|T2',
@@ -161,6 +161,21 @@ describe('委託生成只挑走得通的入口、崗、目標', () => {
       'tw_office|G2|E3,E1,E2|- / tw_office|G1|E3,E2,E1,E3,E2|- / tw_office|G2|E3,E1,E2,E3|T2',
       'tw_office|G2|E3,E2,E1|- / tw_office|G1|E3,E2,E1,E3|- / tw_office|G1|E2,E3,E1,E2,E3|T3',
       'tw_office|G1|E2,E1,E3|- / tw_office|G1|E1,E3,E2,E1,E3|- / tw_office|G2|E1,E2,E3,E1|T3',
-    ])
+    ]
+    // 0ew-3 起生成先挑入口不在守衛視線裡的（洗牌的亂數用法不變，洗完把看得到的排後面、只留看不到的；SITES 12.5「被看到」）：
+    // 示意辦公室的 E1（窗）在 G1 的正前方，被看到，所以入口只剩 E2、E3、照原來洗出的順序輪流用。崗、目標、洗牌順序都和以前一模一樣。
+    // 期待值因此是「以前的結果拿掉 E1、剩下的照順序循環補滿」，不是重錄一份快照（重錄會把亂數用法有沒有變蓋掉）
+    const SIGHTED = ['E1']
+    const unseenCycle = (entries: string[]): string => {
+      const order = [...new Set(entries)].filter((e) => !SIGHTED.includes(e))
+      return entries.map((_, n) => order[n % order.length]).join(',')
+    }
+    const expected = before.map((row) => row.split(' / ').map((st) => {
+      const [map, post, entries, goal] = st.split('|') as [string, string, string, string]
+      return [map, post, unseenCycle(entries.split(',')), goal].join('|')
+    }).join(' / '))
+    expect(snap).toEqual(expected)
+    // 沒有任何一個階段的入口是被看到的 E1
+    for (const row of snap) expect(row).not.toMatch(/\bE1\b/)
   })
 })

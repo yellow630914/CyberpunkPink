@@ -28,7 +28,7 @@ import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
 const homeSrc = homeBoardSrc + homeMapSrc + homeSideSrc
 import fixerSrc from '../../src/dialogs/FixerDialog.vue?raw'
 import callSrc from '../../src/components/commission/CallTab.vue?raw'
-import runSrc from '../../src/components/commission/RunTab.vue?raw'
+import { runSrc } from '../commission/runPage'
 import statusSrc from '../../src/components/StatusBar.vue?raw'
 import storeSrc from '../../src/stores/engine.ts?raw'
 

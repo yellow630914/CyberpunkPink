@@ -408,6 +408,98 @@ def _event_pronoun_pass(content: dict, notes: list, stat: dict) -> None:
                         stat[kind]['選項的「他／她」→「對方」'] += 1
 
 
+# 0h7（待修 0h7）：事件開場文字寫死的「他／她」。
+# 性別未定的生成角色（`cast` 只有一位、是 `gen` 而且沒寫 `gender`）每次開事件性別不同，文字寫死會有一半對不上。
+# 引擎在顯示與給 AI 前換人稱（director `fillPronouns`；EVENTS 2.1 節「文字裡的人稱」）：文字寫 `{他}`（$a）或 `{b.他}`（$b），
+# 換成那位登場角色實際的性別（他／她），性別不明換「對方」。這一步把這類事件的單數他／她（`text`、事件名 `name`、結果效果的 `text`）改成代號：
+#   - 事件名 `name` 在還不知道是誰的時候就會顯示（排隊、日誌），改成「對方」，不放代號。
+#   - 文字寫了明確性別的名詞（女人、阿姨、老太太、男人……）的事件，改成把 `gen.gender` 釘成那個性別（`_EVENT_GENDER_PIN`），原本的他／她不動（本來就對）。
+#   - 範圍窄：事件（不含戰敗事件，版本各有各的人）、`cast` 只有一位的生成角色、不是 `scope: rogue_ai`、文字裡沒有「他們／她們」。
+#     `cast` 有好幾位（代號對不上）與戰敗事件的人稱不在這裡（見 dev/work/0h7-event-pronouns.md）。
+#   - 文字裡指別人的他／她（`_PRONOUN_KEEP`：老人、主人、瑪姬……）原樣留著；整件事分不清的（`_PRONOUN_SKIP`）整件不動。
+_RE_PRON_SINGLE = re.compile(r'(?<![其吉{])(?<![a-z]\.)[他她](?![們们人方鄉處日}])')   # 已經是 {他}、{b.他} 的不再換（讓這一步重跑還是同一個結果）
+_RE_PRON_PLURAL = re.compile(r'[他她][們们]')
+_EVENT_GENDER_PIN = {
+    'female': (
+        'ev_ad_recog_rival_idol', 'ev_ad_venue_hanmu_runaway', 'ev_ad_downed_rooftop', 'ev_ad_mw_bug_blackmail', 'ev_ad_out_hive_aunties',
+        'ev_ad_am_bachelorette', 'ev_ad_am_bull', 'ev_st_42_scout', 'ev_st_sakura_graduate', 'ev_st_sakura_shrine_ride', 'ev_st_sakura_lost_doll',
+        'ev_st_port_market_raid', 'ev_st_bridge_lantern_last_call', 'si_mech_smuggler', 'si_hoko_family', 'si_ref_worker', 'hm_door_collector_offer',
+        'hm_nb_noodles', 'ct_errand_watch', 'ct_errand_collect', 'wk_market_s1_shelf', 'wk_maid_s3_manor', 'wk_repair_s1_radio', 'wk_repair_s2_doll',
+        'wk_forge_s2_prize', 'wk_forge_s3_greta',
+    ),
+    'male': ('si_well_drug_swap', 'wk_hanmu_s1_table'),
+    'femboy': ('ev_ad_drug_honey_withdrawal', 'ev_ad_live_collab'),
+}
+_PRONOUN_SKIP = {
+    'ev_st_bridge_halfway': '文字裡有兩個人（年輕的車主、卡車司機），單數他／她各指一位，哪一位是登場角色看不出來',
+    'hm_nb_quarrel': '男人吼、女人吼回去，登場的是哪一位看不出來',
+    'wk_hanmu_s3_amber': '「她」是琥珀（固定 NPC），登場的是客人',
+}
+_PRONOUN_KEEP = {
+    'ev_st_hive_lost_elder': ('陪他走回四號塔',),   # 走失的老人（不是登場的鄰居）
+    'ev_ad_am_nose_art_private': ('今晚她只負責調色',),   # 瑪姬（固定的畫師）
+}
+_KEEP_MARK = '\u0000'
+
+
+def _event_pronoun_text_pass(content: dict, notes: list, stat: dict) -> None:
+    pin_of = {eid: g for g, ids in _EVENT_GENDER_PIN.items() for eid in ids}
+
+    def texts(node, path=''):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == 'text' and isinstance(v, str):
+                    yield node, k, f'{path}/{k}'
+                else:
+                    yield from texts(v, f'{path}/{k}')
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                yield from texts(v, f'{path}/{i}')
+
+    for e in content.get('event', []):
+        eid = e.get('id')
+        cast = e.get('cast') or []
+        if e.get('scope') == 'rogue_ai' or len(cast) != 1:
+            continue
+        gen = cast[0].get('gen') if isinstance(cast[0], dict) else None
+        if not isinstance(gen, dict) or 'gender' in gen:
+            continue
+        if eid in pin_of:
+            gen['gender'] = pin_of[eid]
+            notes.append({'kind': 'event', 'id': eid, 'path': 'cast[0].gen.gender', 'original': None, 'cleaned': pin_of[eid]})
+            stat.setdefault('event', {}).setdefault('登場角色的性別（文字寫了性別名詞）', 0)
+            stat['event']['登場角色的性別（文字寫了性別名詞）'] += 1
+            continue
+        if eid in _PRONOUN_SKIP:
+            continue
+        slots = list(texts(e))
+        if any(_RE_PRON_PLURAL.search(h[k]) for h, k, _ in slots):
+            continue
+        role = cast[0].get('role') or 'a'
+        token = '{他}' if role == 'a' else '{%s.他}' % role
+        keeps = _PRONOUN_KEEP.get(eid, ())
+        for holder, key, path in slots:
+            old = holder[key]
+            if not _RE_PRON_SINGLE.search(old):
+                continue
+            guarded = old
+            for frag in keeps:
+                guarded = guarded.replace(frag, frag.replace('他', _KEEP_MARK + '1').replace('她', _KEEP_MARK + '2'))
+            new = _RE_PRON_SINGLE.sub(token, guarded).replace(_KEEP_MARK + '1', '他').replace(_KEEP_MARK + '2', '她')
+            if new != old:
+                holder[key] = new
+                notes.append({'kind': 'event', 'id': eid, 'path': path.lstrip('/'), 'original': old, 'cleaned': new})
+                stat.setdefault('event', {}).setdefault('開場等文字的「他／她」→ {他}', 0)
+                stat['event']['開場等文字的「他／她」→ {他}'] += 1
+        name = e.get('name')
+        if isinstance(name, str) and _RE_PRON_SINGLE.search(name):
+            new = _RE_PRON_SINGLE.sub('對方', name)
+            e['name'] = new
+            notes.append({'kind': 'event', 'id': eid, 'path': 'name', 'original': name, 'cleaned': new})
+            stat.setdefault('event', {}).setdefault('事件名的「他／她」→「對方」', 0)
+            stat['event']['事件名的「他／她」→「對方」'] += 1
+
+
 def clean_pack_content(content: dict, devnotes: list | None = None, records: list | None = None) -> dict:
     """就地清 content（{種類: [筆…]}）；回各種類各欄位的處理件數。"""
     notes = devnotes if devnotes is not None else []
@@ -434,6 +526,7 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
     _quest_leftover_pass(content, notes, stat)   # 0h1：結局與效果文字裡的設計字短語
     _quest_you_pass(content, stat, records)   # 0h1：「玩家」→「你」
     _event_pronoun_pass(content, notes, stat)   # 0h1：事件選項的「他／她」→「對方」
+    _event_pronoun_text_pass(content, notes, stat)   # 0h7：事件開場等文字的「他／她」→ {他}（引擎照實際性別換）
     dev_text.clean_content(content, notes, stat)   # 0dm：反引號 id、待平衡等開發字（dev_text.py）
     _drop_empty(content, notes, stat)
     return stat

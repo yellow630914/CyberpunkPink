@@ -41,7 +41,7 @@ import type { EventEntry, ScopeEntry } from './model'
 import { requiresOk, versionsOpen } from './model'
 import { withRoleAttrs } from './roles'
 import { DIRECTOR_OPS } from './seed'
-import { dropIdleSeams, fillNames, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
+import { dropIdleSeams, fillNames, fillPronounsIn, fillSeam, inheritTags, isSeam, pronounKey, pronounOfGender, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
 import { ON_WIN_KEY } from './win'
 import { EVENT_OPEN_SLOT } from './ai'
@@ -197,7 +197,12 @@ function idsOf(k: Pick<Kernel, 'hooks'>, state: GameState, open: OpenEvent): Rec
 function namesOf(k: Pick<Kernel, 'content'>, state: GameState, open: OpenEvent, ids: Record<string, string>): Record<string, string> {
   const cast: Record<string, string> = { ...open.cast, [PC_ROLE]: state.pc ?? 'pc' }
   const attrs = Object.fromEntries(Object.entries(ids).filter(([key]) => key.includes('.')))
-  return { ...tokenNames(k, open.tokens ?? {}, state), ...tokenNames(k, attrs), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
+  // 文字裡的 {他}、{b.他}（0h7）：登場角色（不含 $pc）照實際的性別，沒有性別的不放（fillPronouns 換成「對方」）
+  const pronouns = Object.fromEntries(Object.entries(open.cast).flatMap(([role, id]) => {
+    const g = state.actors[id]?.gender
+    return g !== undefined ? [[pronounKey(role), pronounOfGender(g)]] : []
+  }))
+  return { ...tokenNames(k, open.tokens ?? {}, state), ...tokenNames(k, attrs), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])), ...pronouns }
 }
 
 /**
@@ -559,7 +564,9 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   const open: OpenEvent = {
     id: `ev${uid}`, event: entry.id, ...(inline ? { inline } : {}), version: body.version, stage: 0, cast, origin: clone(origin), ...(chained ? { chained: true } : {}), ...(tokens ? { tokens } : {}),
   }
-  const text = [body.text, body.stages[0]!.text].filter((t): t is string => !!t).join('\n')
+  // 開頭的字（報告、AI 的 event_open）：代號換成名字、{他} 換成人稱，和 eventView 同一套；登場的人在這批變更套上去之後才查得到（0h7：以前這裡是模板原字，$a 與「他」原樣進了報告）
+  const sim = stateAfter(k, state, changes)
+  const text = fillNames([body.text, body.stages[0]!.text].filter((t): t is string => !!t).join('\n'), namesOf(k, sim, open, idsOf(k, sim, open)))
   return [{
     kind: 'event', action: 'event.open', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', text, tag: 'event.open', data: { event: entry.id, version: body.version, cast } }],
@@ -830,7 +837,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const names = namesOf(k, state, l.open, ids)
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
-  const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))
+  const prep = (e: Record<string, unknown>): Record<string, unknown> => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : fillPronounsIn(substitute(e, ids), names))
   // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
   const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids, names)

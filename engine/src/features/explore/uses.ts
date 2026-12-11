@@ -273,6 +273,8 @@ export interface CameraView {
   zone: string | null
   /** 那一區的名字（zone_names 有寫才有） */
   zoneName?: string
+  /** 拍得到的每一格（這一張圖頁上屬於那一區的格子（牆不算）；沒畫區塊是 []；畫面畫黃色斜紋用，不自己判斷哪一格屬於哪一區；0h8） */
+  cells: Array<[number, number]>
   /** 那一格看過沒（迷霧揭開了） */
   seen: boolean
   /** 那一區已經迴圈了 */
@@ -281,6 +283,13 @@ export interface CameraView {
   controlled: boolean
   /** 現在迴圈不了的原因（loopBlock）；可以迴圈是 null */
   block: string | null
+}
+
+/** 一張圖頁上屬於某一區的格子（zones 的字元相同；牆不算，門、掩體都算）。 */
+export function zoneCells(sheet: { w: number; h: number; zoneAt(x: number, y: number): string | undefined; kindAt(x: number, y: number): string }, zone: string): Array<[number, number]> {
+  const out: Array<[number, number]> = []
+  for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) if (sheet.zoneAt(x, y) === zone && sheet.kindAt(x, y) !== 'wall') out.push([x, y])
+  return out
 }
 
 /**
@@ -299,6 +308,7 @@ export function cameras(k: GridKernel, state: GameState): CameraView[] {
     return {
       id: m.id, name: m.name, at: [x, y] as [number, number], zone,
       ...(typeof zoneName === 'string' ? { zoneName } : {}),
+      cells: zone === null ? [] : zoneCells(here.sheet, zone),
       seen: seenRows[y]?.[x] === '1',
       looped: zone !== null && isLooped(ext, here.at.sheet, zone),
       controlled: zone !== null && isControlled(ext, here.at.sheet, zone),

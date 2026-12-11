@@ -28,6 +28,7 @@ import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneSetupOf, settlePcTokens } from './roles'
+import { forStory } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -338,7 +339,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   const chose = chosen && opt ? causeOfOption(run.work, opt.label, k) ?? opt.label : null
   const line = outText ?? (branch === 'fail' ? `${l.c.title}：沒有成功。` : chose !== null ? `${l.c.title}：選了「${chose}」。` : `${l.c.title}：做完了。`)
   // 寫正文的 <story>（0cn）：資料寫的結果那一句（含成立的 text_if）；沒寫 text 時是程式組的一句，不算玩家讀的敘事、不放
-  if (outText !== undefined) run.story.push(endSentence(`結果：${outText}`))
+  if (outText !== undefined) run.story.push(endSentence(forStory(`結果：${outText}`)))
   run.beats.push({
     layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
   })
@@ -426,7 +427,7 @@ function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, 
     const t = optionText(k, state, opt)
     out.push(`你選了「${causeOfOption(state, opt.label, k) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)
   }
-  return out.map(endSentence)
+  return out.map((t) => endSentence(forStory(t)))
 }
 
 /** 一個任務點的 nodeStory（開頭接著開視窗時用，例：找人談的第一個任務點；quest 的 triggers.ts）。線不在進行中、找不到這一點是空的。 */

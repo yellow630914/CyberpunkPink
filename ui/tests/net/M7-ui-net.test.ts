@@ -537,7 +537,7 @@ describe('六、探索地圖上的快駭', () => {
     expect(e.commission.cameras()).toEqual([])
   })
 
-  it('副本畫面（RunTab）：身邊上鎖的門多一顆「駭開」；沒有主控時灰掉並寫引擎的原因，隊上有人會主控時亮、寫出手的人', async () => {
+  it('副本畫面（RunHere）：身邊上鎖的門多一顆「駭開」；沒有主控時灰掉並寫引擎的原因，隊上有人會主控時亮、寫出手的人', async () => {
     const { setup, html, CREW } = await import('../commission/fixtures')
     const run = async (master: boolean) => {
       const { pinia, e } = setup({ crew: 1 })
@@ -548,7 +548,7 @@ describe('六、探索地圖上的快駭', () => {
       expect((await e.commission.chooseFace('meat')).status).toBe('applied')
       expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
       expect(e.world.walk([4, 1]).ok).toBe(true)
-      return { e, h: await html(pinia, (await import('../../src/components/commission/RunTab.vue')).default) }
+      return { e, h: await html(pinia, (await import('../commission/runPage')).RunPage) }
     }
     const no = await run(false)
     expect(no.h).toContain('data-unlock="hack"')
@@ -561,10 +561,10 @@ describe('六、探索地圖上的快駭', () => {
     expect(text(yes.h)).toContain(`快駭由${CREW[0]!.name}出手`)
   })
 
-  it('原始碼：RunTab 的駭開與迴圈鈕只讀 store；沒有 master_tier、擲骰、DC 的判斷', async () => {
-    const src = (await import('../../src/components/commission/RunTab.vue?raw')).default as string
-    expect(src).toContain('data-unlock="hack"')
-    expect(src).toContain("e.commission.unlockBlock(d, 'hack')")
+  it('原始碼：RunHere 的駭開與迴圈鈕只讀 store；沒有 master_tier、擲骰、DC 的判斷', async () => {
+    const src = (await import('../commission/runPage')).runSrc as string
+    expect(src).toContain(':data-unlock="w.how"') // 撬鎖、破門、駭開一個 v-for 畫，駭開那顆也是
+    expect(src).toContain(':reason="w.block"') // 原因是引擎 doorView 的 block（unlockBlock 同一句）
     expect(src).toContain('data-loop')
     expect(src).toContain('e.commission.loop(c.id)')
     expect(src).not.toMatch(/master_tier|rollCheck|dcBase/)

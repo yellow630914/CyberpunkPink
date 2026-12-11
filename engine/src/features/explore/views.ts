@@ -220,3 +220,44 @@ export function doorView(k: GridKernel, state: GameState, at: [number, number]):
   ]
   return { at: [x, y], name, locked, opened, ways }
 }
+
+/**
+ * 這一張圖頁上每一扇上鎖的門（版面上是 door_locked 的格子；開過的、被連動打開的也列，locked 是 false）；照列再照行的順序。
+ * 畫面的鎖頭圖層一次要整張，不必對每一格問 doorView（0h8）。不在格子地圖上是 []。
+ */
+export function doorsView(k: GridKernel, state: GameState): DoorView[] {
+  const here = explorable(k, state)
+  if (!here) return []
+  const base = new Sheet(here.sheet.def)
+  const out: DoorView[] = []
+  for (let y = 0; y < base.h; y++) for (let x = 0; x < base.w; x++) {
+    if (base.kindAt(x, y) !== 'door_locked') continue
+    const d = doorView(k, state, [x, y])
+    if (d) out.push(d)
+  }
+  return out
+}
+
+// ---- 帶著的東西 ----
+
+export interface CarryItem { id: string; name: string }
+export interface CarryView {
+  /** 拿到的憑證（K 標記；有一張以上，門就直接放行） */
+  keys: CarryItem[]
+  /** 帶著走的人（& 標記：人質） */
+  people: CarryItem[]
+}
+
+/**
+ * 這一趟帶在身上的東西（狀態列「帶著的東西」；0h8）：憑證與帶走的人，名字是標記的名字。
+ * 這張地圖的每一張圖頁都找（憑證可能拿自別的樓層）；找不到標記就寫 id。不在格子地圖上是兩個空陣列。
+ */
+export function carryView(k: GridKernel, state: GameState): CarryView {
+  const here = explorable(k, state)
+  if (!here) return { keys: [], people: [] }
+  const ext = extOf(state, here.at.map)
+  const names = new Map<string, string>()
+  for (const def of (here.map.sheets as SheetDef[])) for (const m of def.cells ?? []) names.set(m.id, m.name)
+  const item = (id: string): CarryItem => ({ id, name: names.get(id) ?? id })
+  return { keys: strList(ext.keys).map(item), people: strList(ext.carry).map(item) }
+}

@@ -136,13 +136,13 @@ describe('0ew-5 主畫面的副本模式', () => {
     expect(h).toContain('data-branch="assault"')
   })
 
-  it('這裡：腳下、小隊、連動；站在守衛視線裡時列守衛卡（讀引擎的 guards）', async () => {
+  it('這裡：腳下、連動、小隊；站在守衛視線裡時列守衛卡（讀引擎的 guards）', async () => {
     const { pinia, e } = setup()
     await toBranch(e)
     await e.commission.chooseBranch('assault')
     const h = await html(pinia, RunHere)
     expect(h).toContain('data-links')
-    expect(h).toContain('小隊')
+    expect(h).toContain('小隊') // 0h8：副本模式小隊只放「這裡」一處（左欄不放）
     expect(e.commission.guards().length > 0).toBe(h.includes('data-guard-card'))
   })
 })

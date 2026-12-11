@@ -18,7 +18,7 @@ import { achieved, goalAt, goalText, goalView, markerFor, standingAt, starOf } f
 import { foeRef, planGuards, squadOf, standNear } from './guards'
 import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry } from './model'
 import {
-  ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, faceOf, gradeOf,
+  ACTIVITY, EXT, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, faceOf, gradeOf,
   isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
 } from './model'
 
@@ -264,6 +264,34 @@ export function alertRiseChanges(state: GameState, changes: readonly Change[]): 
     adj += Math.max(0, c.delta + rise) - c.delta
   }
   return adj !== 0 ? [{ op: 'meter', kind: 'alert', key: run.map, delta: adj }] : undefined
+}
+
+/**
+ * 這一段的地圖還沒開時事件等加減的警戒（0h4）：事件的 alert 效果沒寫 key，解成「主角所在的那張地圖」，進段前人站在街區（或店、家）的地圖上，
+ * 那一筆就記在那張實例的量表裡，地圖開起來時警戒從 run.alert 起算，那一筆就不見了（進段日誌寫「警戒 設為 0」把它抹掉）。
+ * 這裡在 report.before 把這種加減併進 run.alert 與 run.alert_pre（一筆一份報告，text 用那份報告的摘要），並把那張實例的量表設回原來的值（不留孤兒）；
+ * 開地圖時 stageParts 把 alert_pre 算進起始警戒與起始明細。這一段的地圖開著時照舊記在那張地圖（explore 的對帳管明細）；只看 delta（set 是內建的開地圖與收圖）。
+ */
+export function preMapAlertChanges(k: Kernel, state: GameState, draft: Pick<ReportDraft, 'changes' | 'outcome'>): Change[] | undefined {
+  const run = readRun(state)
+  if (!run || run.step === 'done' || (run.map && state.maps.instances[run.map])) return undefined
+  let delta = 0
+  const keys: string[] = []
+  for (const c of draft.changes) {
+    if (c.op !== 'meter' || c.kind !== 'alert' || typeof c.key !== 'string' || typeof c.delta !== 'number' || !state.maps.instances[c.key]) continue
+    delta += c.delta
+    if (!keys.includes(c.key)) keys.push(c.key)
+  }
+  if (keys.length === 0) return undefined
+  // 同一份報告自己改了 run（極少）就以它的為底
+  let base = run
+  for (const c of draft.changes) if (c.op === 'ext' && c.key === EXT && isRecord(c.value)) base = c.value as unknown as Run
+  const alert = clamp(base.alert + delta, 0, 100)
+  const n = alert - base.alert
+  const summary = draft.outcome?.summary
+  const next: Run = { ...base, alert, peak: Math.max(base.peak, alert) }
+  if (n !== 0) next.alert_pre = [...(base.alert_pre ?? []), { why: 'other', n, text: typeof summary === 'string' && summary !== '' ? summary : '開始之前發生的事讓警戒有了變化' }]
+  return [...keys.map((key): Change => ({ op: 'meter', kind: 'alert', key, set: meterOf(k, state, 'alert', key) })), runChange(next)]
 }
 
 /**
@@ -565,6 +593,7 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
     next.map = plan.map
     next.start_alert = plan.start_alert
     next.alert_parts = plan.alert_parts
+    delete next.alert_pre // 開地圖之前加減的已經算進起始警戒與起始明細（0h4）
     next.frozen = plan.frozen
     if (plan.start_alert >= rules.pressure_at) next.pressured = true
     lines.push(...plan.notes)
@@ -615,7 +644,7 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   }
   const last = isLast(run)
   const next: Run = { ...run, stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false }
-  for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts'] as const) delete next[key]
+  for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts', 'alert_pre'] as const) delete next[key]
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人
   // M7-engine-G BL1（直播目標用；dev/adr/0052 第一節）：last 是不是決定性的一步、gained 這一段拿到的連動、fought 這一段（現實面）有沒有打贏過一場、

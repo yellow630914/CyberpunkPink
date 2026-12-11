@@ -937,6 +937,11 @@ export interface Run {
   alert_parts?: AlertPart[]
   /** 進副本那一刻的起始警戒的明細（第 1 段開地圖時當 alert_parts 的底；加總等於 Run.alert 的起始值） */
   alert_from?: AlertPart[]
+  /**
+   * 這一段的地圖還沒開（選面、選路之前，或別的面）時，事件等加減的警戒的明細（0h4）：每一筆已經加進 run.alert，
+   * 開地圖時寫進起始明細（stageParts）、開了就刪；沒開地圖的段做完（milestone）也刪（那時它們已是「前面留下來的」）。
+   */
+  alert_pre?: AlertPart[]
   frozen?: boolean
   /** 目標的進度 */
   won?: boolean
