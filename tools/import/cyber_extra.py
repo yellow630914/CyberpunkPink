@@ -307,16 +307,14 @@ def fields_of(eid: str, bp: dict, text: str, scene_by_id: dict) -> dict:
 
 
 # ---- 攝影臂的 camera（MEDIA 第 6 節；features/media/lens.ts camItem 讀物品的 camera）----
-CAMERA_ITEMS = {'tool_camera_arm': 'arm', 'tool_camera_arm_2': 'arm', 'tool_camera_arm_3': 'arm'}
-CAMERA_GAPS = {
-    'tool_follow_bee_2': '跟拍蜂看的是 drone_rec 數值（media/model.ts DRONE_REC_STAT），來源是「戴著」的效果；工具類物品沒有 effects 欄（只有飾品能寫），也沒有 camera 的值能表示無人機（只有 arm、pinhole）',
-    'tool_follow_bee_3': '同 tool_follow_bee_2',
-    'tool_camera_arm': '攝影臂的 arm_rec 同理（放在飾品的通用格、戴著才算）：背包裡的 camera: arm 引擎讀得到，戴著的 arm_rec 沒有欄位（0ic）',
-}
+CAMERA_ITEMS = {'tool_camera_arm': 'arm', 'tool_camera_arm_2': 'arm', 'tool_camera_arm_3': 'arm',
+                'tool_follow_bee_2': 'drone', 'tool_follow_bee_3': 'drone'}   # 0ic：跟拍蜂 camera: drone（背包裡有就算，drone_rec ＝ 最高那台的等級）
+# 0ic 已接上：戴著的攝影臂 arm_rec（gear/passive.ts armGrade）、跟拍蜂 drone_rec（media/lens.ts beeGrade）；沒有剩下的缺口
+CAMERA_GAPS: dict[str, str] = {}
 
 
 def apply_cameras(c) -> None:
-    """攝影臂補 camera；跟拍蜂與戴著的 arm_rec 寫不出來，列 unresolved（engine-gap）。"""
+    """攝影臂補 camera: arm、跟拍蜂補 camera: drone（0ic 之後 arm_rec 與 drone_rec 引擎都讀得到）。"""
     for e in c.out.get('item', []):
         if e['id'] in CAMERA_ITEMS:
             e['camera'] = CAMERA_ITEMS[e['id']]

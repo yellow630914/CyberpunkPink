@@ -53,6 +53,16 @@ function kitIn(k: Kernel, state: GameState, tag: string): string | null {
   return null
 }
 
+/**
+ * 醫療包的固定加值（規則表 aid.kit_bonus）。醫療包自己寫了 effects（工具放在背包裡就給檢定加值，0ic；醫療包 I +1、II +2、III +3）時，加值已經在檢定的組成裡
+ * （帶 first_aid 標籤的被動效果），這裡不再加一次固定的；沒寫 effects 的（測試與玩家自己的醫療包）照規則表。
+ */
+function kitBonusOf(k: Kernel, kit: string | null, fixed: number): number {
+  if (!kit) return 0
+  const effects = (k.content.get<ContentEntry & { effects?: unknown }>('item', kit))?.effects
+  return Array.isArray(effects) && effects.length > 0 ? 0 : fixed
+}
+
 function planAid(k: Kernel, state: GameState, o: AidOpts): AidPlan {
   const rules = medicalRules(k)
   if (!state.actors[o.by]) return { problems: ['找不到動手的人。'], quote: null }
@@ -68,7 +78,8 @@ function planAid(k: Kernel, state: GameState, o: AidOpts): AidPlan {
   if (hasCond(state, o.target, AIDED)) problems.push(`${t.name}這一次受的傷已經急救過了，再受傷之前不能再急救。`)
 
   const kit = kitIn(k, state, rules.aid.kit_tag)
-  const situation: RollPart[] = kit && rules.aid.kit_bonus !== 0 ? [{ label: KIT_LABEL, value: rules.aid.kit_bonus, source: 'situation' }] : []
+  const kitBonus = kitBonusOf(k, kit, rules.aid.kit_bonus)
+  const situation: RollPart[] = kit && kitBonus !== 0 ? [{ label: KIT_LABEL, value: kitBonus, source: 'situation' }] : []
   const parts = checkParts(k.stats, state, o.by, { attr: AID_ATTR, skill: AID_SKILL, tags: ['medical', 'first_aid'], target: o.target }, situation).filter((p) => p.value !== 0)
   const bonus = parts.reduce((s, p) => s + p.value, 0)
   const dc = dcFor(rules.aid.dc, state.rules)
@@ -100,7 +111,7 @@ export function aidDraft(k: Kernel, state: GameState, o: AidOpts): ReportDraft {
 
   const check: CheckRoll = rollCheck(k.stats, state, {
     actor: o.by, attr: AID_ATTR, skill: AID_SKILL, dc: q.dc, purpose: `${AID_ACTION}/${o.target}`, tags: ['medical', 'first_aid'], target: o.target,
-    situation: q.kit && rules.aid.kit_bonus !== 0 ? [{ label: KIT_LABEL, value: rules.aid.kit_bonus, source: 'situation' }] : [],
+    situation: q.kit && kitBonusOf(k, q.kit, rules.aid.kit_bonus) !== 0 ? [{ label: KIT_LABEL, value: kitBonusOf(k, q.kit, rules.aid.kit_bonus), source: 'situation' }] : [],
   })
   const who = o.by === o.target ? `${entryWho(state, o.by)}替自己急救` : `${entryWho(state, o.by)}替${entryWho(state, o.target)}急救`
   const changes: Change[] = [{ op: 'time', minutes: q.minutes }]

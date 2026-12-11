@@ -1,6 +1,7 @@
 // L6 裝備：別人看到的樣子（EQUIPMENT 第 5 節；LEWD_SYSTEM 第 2 節；CRAFTING 3.3 節「外皮決定風格與曝露度」）。
-//   seen      看得到的那幾件：頭、面、外套、沒被扣上的外套蓋住的上身與護甲（長外套扣上連下身也蓋住）、下身、手、鞋、頸與腿的飾品、主武器；
-//             副武器與近戰只有藏不住（concealment 的 shown）的才看得到。內衣與通用飾品格不算。
+//   seen      看得到的那幾件：頭、面、外套、沒被扣上的外套蓋住的上身與護甲（長外套扣上連下身也蓋住）、下身、手、鞋、頸與腿與通用格的飾品、主武器；
+//             副武器與近戰只有藏不住（concealment 的 shown）的才看得到。內衣不算；通用格標了 under_coat 的飾品在外套扣上時不算（0ic 起通用格的飾品也算風格，
+//             原本只算頸與腿；ITEMS 7.2 節每一件飾品都有風格欄）。
 //   風格      看得到的每一件的標籤與值；有風格的四件以上都是同一個標籤時 unified，風格值多 unified_bonus。
 //   曝露度    照 ElondiaRPG（src/engine/lewd.ts 的 exposureLevel）：上身那一側 ＝ 上身那件 ＋ 真空的一點（沒有內衣、而且那件曝露度 ≥ 1），
 //             沒有上身那件時看內衣（至少 underwear_visible）、什麼都沒穿是 naked；下身同理；曝露度 ＝ 兩側的最大值，夾在 0～3。
@@ -208,10 +209,14 @@ export function styleOf(k: Kernel, state: GameState, actor: ActorId): StyleInfo 
     seen.push({ group: 'worn', slot: visible[0]!, id: uid, name: piece.bp.name, kind: 'armor', tag: look.tag, value: look.value })
     if (pieceArmor(k, piece.stack, piece.bp) > 0) threat += 1
   }
-  for (const slot of ['neck', 'leg'] as const) {
+  // 飾品：頸、腿與通用格都算（EQUIPMENT 第 3 節「飾品給的多半是風格」、ITEMS 7.2 節每一件都有風格欄；0ic 起通用格也算）。
+  // 通用格標了 under_coat 的飾品在外套扣上時看不到（slotSeen），不算
+  const seenSlot = slotSeen(k, state, actor)
+  for (const slot of ['neck', 'leg', ...GENERIC_ACCESSORY_SLOTS] as const) {
     const id = gear.acc[slot]
     const item = id ? itemEntry(k, id) : undefined
     if (!id || !item) continue
+    if (!seenSlot(slot)) continue
     const style = styleSpec(item.style)
     const spec = style && style !== 'from_skin' ? style : null
     seen.push({ group: 'acc', slot, id, name: item.name, kind: 'accessory', tag: spec?.tag ?? null, value: spec?.value ?? 0 })

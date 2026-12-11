@@ -7,7 +7,7 @@ import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, foldB
 import { SINK_KIND_SHORT, favoritesOf, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
 import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
-import { ACTIVITY, END_NAME, EXT, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sceneSaid, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
+import { ACTIVITY, END_NAME, EXT, USE_COUNTER, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sceneSaid, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
 import type { Play } from './play'
 import { MARK_EXT } from './skills'
 import { watchedNow } from './watch'
@@ -87,13 +87,27 @@ function trackChanges(p: Play, over: boolean): Change[] {
   return out
 }
 
+/**
+ * 這一步用掉的消耗品（p.consumed）：一般的用一次就 −1；物品寫 uses: N（一瓶三次；0ic）的，每用一次記一次（計數器 use:<物品 id>），第 N 次才 −1 並把計數歸零。
+ * 這一場中途退出、回退都照報告走（計數器和物品在同一份報告裡），不會多算。
+ */
+export function consumeChanges(p: Pick<Play, 'consumed' | 'k' | 'state'>): Change[] {
+  const id = p.consumed
+  if (!id) return []
+  const uses = sceneDefOf(p.k, 'item', id)?.uses ?? 1
+  if (uses <= 1) return [{ op: 'item', id, qty: -1 }]
+  const key = `${USE_COUNTER}${id}`
+  const done = p.state.counters[key] ?? 0
+  return done + 1 >= uses ? [{ op: 'item', id, qty: -1 }, ...(done > 0 ? [{ op: 'counter', key, delta: -done } as Change] : [])] : [{ op: 'counter', key, delta: 1 }]
+}
+
 const stepText = (p: Play): string => p.beats.filter((b) => b.tag !== 'round' && b.tag !== 'scene.dropped').map((b) => b.text).join('') || '場景繼續。'
 
 /** 沒有結束的一步（scene.act、scene.next）：場景狀態整份換掉，加感載與餘韻的差。 */
 export function stepDraft(p: Play, action: 'scene.act' | 'scene.next'): ReportDraft {
   p.s.step += 1
   const changes: Change[] = [{ op: 'ext', key: EXT, value: clone(p.s) }, ...trackChanges(p, false)]
-  if (p.consumed) changes.push({ op: 'item', id: p.consumed, qty: -1 })
+  changes.push(...consumeChanges(p))
   const d = sceneDraft(p.state, p, action, p.beats, changes, action === 'scene.act' ? 'act' : 'next', stepText(p))
   if (p.said) d.input = p.said
   return d
@@ -271,7 +285,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     ...(minutes > 0 ? [{ op: 'time', minutes } as Change] : []),
     ...glowTimers(p, minutes),
     ...trackChanges(p, true),
-    ...(p.consumed ? [{ op: 'item', id: p.consumed, qty: -1 } as Change] : []),
+    ...consumeChanges(p),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
     ...sinkChanges, ...fx.changes, ...records, ...marks, ...end.changes,
   ]
@@ -373,7 +387,7 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
     ...(minutes > 0 ? [{ op: 'time', minutes } as Change] : []),
     ...glowTimers(p, minutes),
     ...trackChanges(p, true),
-    ...(p.consumed ? [{ op: 'item', id: p.consumed, qty: -1 } as Change] : []),
+    ...consumeChanges(p),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
     ...sinkChanges, ...fx.changes, ...(record ? [record] : []), ...end.changes,
   ]

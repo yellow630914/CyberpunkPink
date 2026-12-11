@@ -44,15 +44,16 @@
 // 外面來的東西（SceneEnv）：dice、moves（外殼從 scene_turn 拿到的某個人這一步的一串行動）、talk（scene_talk 的結果）、gears（每個人這一步換到哪一檔；partner_gear 是舊的鍵）、
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
-import type { ActorId, Condition, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear } from '../../core'
+import type { ActorId, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear } from '../../core'
 import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, isRecord, syncGearIndex } from '../../core'
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
 import { endDraft, logBeats, sceneDraft, stepDraft } from './end'
 export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
-  ACTIVITY, EXT, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
+  ACTIVITY, EXT, USES_MAX, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
   genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
@@ -842,6 +843,13 @@ export const sceneFeature: Feature = {
     }
     // 物品的 scene 欄位（核心的 item 種類不認得它，這裡補查）
     for (const e of k.content.list('item')) if (e.scene !== undefined) check('item', e.id, e.scene, true)
+    // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；只有成人道具（有 scene）能寫
+    for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {
+      if (e.uses === undefined) continue
+      if (!(isInt(e.uses) && e.uses >= 2 && e.uses <= USES_MAX)) problems.push(`item/${e.id}：uses 要是 2～${USES_MAX} 的整數（一瓶可以用幾次）`)
+      else if (e.consumable !== true) problems.push(`item/${e.id}：寫了 uses 就要寫 consumable: true（用完才從背包拿掉）`)
+      if (e.scene === undefined) problems.push(`item/${e.id}：uses 只有成人道具（有 scene）能寫`)
+    }
     // scene.needs 的條件細節（MA16）：物品與夜課技能（含 deep.scene）每一條都查一次
     for (const e of k.content.list('item')) if (isRecord(e.scene)) problems.push(...needsProblems(k, e.scene.needs, 'scene').map((x) => `item/${e.id}：${x}`))
     for (const e of k.content.list(SKILL_KIND)) {

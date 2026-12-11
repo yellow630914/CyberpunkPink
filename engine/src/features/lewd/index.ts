@@ -28,7 +28,7 @@ import type { Axis, BridgeParam, TagEntry, TagState } from './model'
 export const FAME_GAIN_STAT = 'fame_gain_pct'
 export const FAME_GAIN_MAX = 300
 import {
-  AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, baseBridge, bridgeOf, bridgePowerOf, hasCondition, isAxis, isParam, lewdRules,
+  AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, TOLERANCE_POWER_STAT, baseBridge, bridgeOf, bridgePowerOf, hasCondition, isAxis, isParam, lewdRules,
   paramStatId, readBridge, ruleProblems, stepTendency, tagProblems, tagStateOf, tendencyOf,
 } from './model'
 
@@ -68,6 +68,12 @@ export const lewdFeature: Feature = {
         base: (state, actor) => readBridge(state.actors[actor]?.ext.bridge, lewdRules(k))?.[p] ?? 0,
       })
     }
+    // 耐受的效力（0ic）：和承受層數一樣，超過 100 的部分邊際遞減。感載上限 = 20 ＋ 耐受 ÷ 2 ＋ …（CORE_RULES 4.2 節「耐受是橋參數，見 LEWD_SYSTEM 第 1 節」，
+    // LEWD_SYSTEM 第 1 節的橋參數「超過 100 的邊際遞減」）：features/character 的感載上限讀這個，不讀原值。沒有橋的人沒有遞減，照有效值
+    k.stats.defineStat({
+      id: TOLERANCE_POWER_STAT, owner: OWNER, name: '耐受的效力', min: 0,
+      base: (state, actor) => bridgePowerOf(k, state, actor, 'tolerance') ?? (k.stats.hasStat(paramStatId('tolerance')) ? k.stats.stat(state, actor, paramStatId('tolerance')) : 0),
+    })
     // 耐受每 40 點承受層數 +1（CORE_RULES 4.2 節）；機制用效力（超過 100 的部分遞減）。感載上限那一半角色的功能已經算了
     // 只算耐受這一項（bridgePowerOf；0dj）：數字和 bridgeOf(...).tolerance.power 一樣，不必把四項的衍生數值都算一遍
     k.stats.addStatProvider('afterglow_cap', OWNER, (state, actor) => {

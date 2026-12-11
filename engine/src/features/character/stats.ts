@@ -6,10 +6,12 @@ import { HURT_TAG, IGNORE_WOUND_PENALTY, SINK_GAIN_STAT, SINK_WEEKLY_STAT, attrM
 export const OWNER = 'character'
 
 /**
- * 耐受是橋參數：讀有效值（衍生數值 bridge_tolerance，橋的功能 lewd 定義；義體、藥、調校加的都在裡面）；沒有人定義時讀 ext.bridge.tolerance，不是數字就當 0
+ * 耐受是橋參數：讀效力（衍生數值 bridge_tolerance_power，0ic：有效值超過 100 的部分遞減）；沒有它時讀有效值（衍生數值 bridge_tolerance，橋的功能 lewd 定義；義體、藥、調校加的都在裡面）；沒有人定義時讀 ext.bridge.tolerance，不是數字就當 0
  * （dev/adr/0019 P14）。
  */
 function tolerance(stats: StatRegistry, state: GameState, actor: ActorId): number {
+  // 耐受的效力（0ic；lewd 定義，超過 100 的部分邊際遞減；和承受層數用同一個數字）；沒有人定義時讀有效值
+  if (stats.hasStat('bridge_tolerance_power')) return stats.stat(state, actor, 'bridge_tolerance_power')
   if (stats.hasStat('bridge_tolerance')) return stats.stat(state, actor, 'bridge_tolerance')
   const bridge = state.actors[actor]?.ext.bridge as { tolerance?: unknown } | undefined
   const t = bridge?.tolerance

@@ -99,10 +99,14 @@ export function effectText(e: PassiveEffect, names: EffectNames): string {
   if ('attr' in e) text = `${names.attr(e.attr)} ${amountText(e)}`
   else if ('stat' in e) text = `${statName(e.stat)} ${amountText(e)}`
   else if ('check' in e) {
-    const what = [...(e.check.skills ?? []).map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...(e.check.tags ?? [])]
+    // 感知類（零件的 check_perception 換成的 { skills: [調查, 街頭直覺], tags: [perception] }；0em）寫成一句「感知類檢定」，不列技能名與標籤的原字
+    const perception = (e.check.tags ?? []).includes('perception')
+    const what = perception ? ['感知類'] : [...(e.check.skills ?? []).map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...(e.check.tags ?? [])]
     text = `${what.join('、') || '檢定'}檢定 ${amountText(e)}`
   } else if ('mod' in e) text = `${modName(e.mod)} ${amountText(e)}${e.layer ? `（${e.layer === 'meat' ? '現實' : '內海'}）` : ''}`
   else text = `標籤：${e.unit_tag}`
+  // 一類只算最高的一件（0em 的 best）：正值註明；代價（負值）每一件都算，不註
+  if ('best' in e && e.best !== undefined && 'amount' in e && typeof e.amount === 'number' && e.amount > 0) text += '（同類只算最高的一件）'
   return e.if && e.if.length > 0 ? `${text}（有條件）` : text
 }
 

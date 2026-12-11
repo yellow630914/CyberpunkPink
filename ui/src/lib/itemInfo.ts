@@ -155,6 +155,17 @@ export function withTraitEffects(info: ItemInfo, traits: ReadonlyArray<{ stat: s
   return { ...info, effects: [...info.effects, ...lines.filter((l) => !info.effects.includes(l))], plain: false }
 }
 
+/**
+ * 設計圖原廠零件的數值鍵換成的效果（引擎的 partStatEffects：檢定、先攻、耐受、親和……；0em）接在「一直生效」的後面：
+ * 義臂、義眼、外皮的設計圖自己的 effects 大多是空的，建角與商店的說明才看不出零件給了什麼。和 withTraitEffects 同一個做法：
+ * 沒有效果時原樣交回（同一個物件）；已經有一樣的一行不重複。
+ */
+export function withPartStatEffects(info: ItemInfo, effects: readonly PassiveEffect[], names: EffectNames): ItemInfo {
+  if (effects.length === 0) return info
+  const lines = effects.map((e) => effectText(e, names))
+  return { ...info, effects: [...info.effects, ...lines.filter((l, i) => !info.effects.includes(l) && lines.indexOf(l) === i)], plain: false }
+}
+
 /** 一件東西整理成畫面要的資料；內容查不到是 null */
 export function itemInfoOf(src: InfoSource, names: InfoNames): ItemInfo | null {
   if (src.blueprint) return blueprintInfo(src, src.blueprint, names)

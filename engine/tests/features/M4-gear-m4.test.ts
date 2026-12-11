@@ -177,14 +177,14 @@ describe('武器與護甲的數字吃得到瑕疵、代價與精工（productOf 
 // ---- 看得到的那幾件、曝露度 ----
 
 describe('外套敞開與扣上（EQUIPMENT 第 5 節）', () => {
-  it('看得到的：頭、外套、上身、下身、鞋、頸飾、主武器之外的副武器藏得住就看不到；內衣與通用飾品不算', () => {
+  it('看得到的：頭、外套、上身、下身、鞋、頸飾、通用格的飾品（0ic 起算）、主武器之外的副武器藏得住就看不到；內衣不算', () => {
     const g = make()
     wear(g, 'cap', 'shirt', 'pants', 'boots', 'jacket', 'bra', 'briefs', 'p1')
     g.commit(equip(g.k, g.state, 'pc', 'it_ring'))
     g.commit(equip(g.k, g.state, 'pc', 'it_choker'))
     const l = look(g)
     expect(l.seen.map((p) => [p.slot, p.id])).toEqual([
-      ['head', 'cap'], ['upper', 'shirt'], ['lower', 'pants'], ['outer', 'jacket'], ['shoes', 'boots'], ['neck', 'it_choker'],
+      ['head', 'cap'], ['upper', 'shirt'], ['lower', 'pants'], ['outer', 'jacket'], ['shoes', 'boots'], ['neck', 'it_choker'], ['any1', 'it_ring'],
     ])
     // 短外套敞開藏匿量減半成 1：手槍（大小 1）剛好藏得住，所以不算看得到
     expect(l.seen.some((p) => p.kind === 'weapon')).toBe(false)
@@ -774,12 +774,13 @@ describe('穿戴物的 effects 是來源 gear 的被動效果', () => {
     expect(entries.some((e) => 'mod' in e && e.mod === 'evade' && e.amount === -2 && e.label === '超重')).toBe(true)
   })
 
-  it('每回合回復只能寫戰鬥的修正：飾品的 effects 寫 { stat: ram_regen } 載入就擋下，寫 { mod: ap_regen } 可以；effects 只有飾品能寫', () => {
+  it('每回合回復只能寫戰鬥的修正：飾品的 effects 寫 { stat: ram_regen } 載入就擋下，寫 { mod: ap_regen } 可以；effects 只有飾品與工具能寫（0ic）', () => {
     const exo = (effects: Rec[]) => pack((c) => c.item!.push({ id: 'it_x', name: 'X', desc: 'X。', category: 'accessory', grade: 1, size: 0, legal: 'free', effects }))
     expect(() => make({ pack: exo([{ stat: 'ram_regen', amount: 1 }]) })).toThrow(ContentError)
     expect(() => make({ pack: exo([{ mod: 'ap_regen', amount: 1 }]) })).not.toThrow()
     expect(() => make({ pack: exo([{ mod: 'no_such_mod', amount: 1 }]) })).toThrow(ContentError)
-    expect(() => make({ pack: pack((c) => c.item!.push({ id: 'it_y', name: 'Y', desc: 'Y。', category: 'consumable', grade: 1, size: 0, legal: 'free', effects: [{ mod: 'evade', amount: 1 }] })) })).toThrow(/effects 只有飾品能寫/)
+    expect(() => make({ pack: pack((c) => c.item!.push({ id: 'it_y', name: 'Y', desc: 'Y。', category: 'consumable', grade: 1, size: 0, legal: 'free', effects: [{ mod: 'evade', amount: 1 }] })) })).toThrow(/effects 只有飾品與工具能寫/)
+    expect(() => make({ pack: pack((c) => c.item!.push({ id: 'it_t', name: 'T', desc: 'T。', category: 'tool', grade: 1, size: 0, legal: 'free', effects: [{ check: { tags: ['first_aid'] }, amount: 1, best: 'tool:t' }] })) })).not.toThrow() // 工具放在背包裡就算（0ic）
     expect(() => make({ pack: pack((c) => c.item!.push({ id: 'it_z', name: 'Z', desc: 'Z。', category: 'accessory', grade: 1, size: 0, legal: 'free', effects: 'x' })) })).toThrow(ContentError)
   })
 

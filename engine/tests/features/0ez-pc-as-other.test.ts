@@ -84,9 +84,10 @@ describe('0ez 正式世界：在家睡覺，主角是「你」', () => {
     const texts = textsOf(rep)
     expectPcIsYou(texts)
     // 第一句：你在（住處的設施名）睡了一覺；後面的描寫也是「你」，不是另一個人
-    expect(rep.outcome.summary).toMatch(/^你在四號塔的單位睡了一覺（8 小時）。你本來就沒有什麼傷，睡得很安穩。$/)
-    expect(rep.timeline[0]!.text).toBe('你在四號塔的單位睡了一覺（8 小時）。')
-    expect(rep.timeline[1]!.text).toBe('你本來就沒有什麼傷，睡得很安穩。')
+    expect(rep.outcome.summary).toMatch(/^你在四號塔的單位睡了一覺（8 小時）。(醒來時是[^。]+。)?你本來就沒有什麼傷，睡得很安穩。$/)
+    expect(rep.timeline[0]!.text).toMatch(/^你在四號塔的單位睡了一覺（8 小時）。(醒來時是[^。]+。)?$/)
+    // 0hs 起睡醒時多一句「醒來時是…」（rest/model.ts），描寫那一句在它之後
+    expect(rep.timeline.map((t) => t.text)).toContain('你本來就沒有什麼傷，睡得很安穩。')
     // 地點名：站的設施、街區、區的名字（地點列用的就是這些）
     const where = g.state.location
     const block = g.k.content.get<{ id: string; name: string; look?: string; facilities?: Record<string, { name: string }> }>('block', where.block!)!

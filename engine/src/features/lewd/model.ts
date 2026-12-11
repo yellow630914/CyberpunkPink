@@ -20,6 +20,8 @@ export type BridgeRecord = Record<BridgeParam, number>
 
 /** 衍生數值的 id：bridge_sensitivity 等。基礎是 ext.bridge 的值；義體、藥物、調校經 k.passives（或 k.stats.addStatProvider）加上去。有效值就是這個數字。 */
 export const paramStatId = (p: BridgeParam): string => `bridge_${p}`
+/** 耐受的效力（超過 100 的部分遞減）：衍生數值 id；character 的感載上限讀它（0ic） */
+export const TOLERANCE_POWER_STAT = 'bridge_tolerance_power'
 /** 橋參數有效值的上限（P14）：基本值 0～100，來源加上去最多到 200，來源合計不另外夾。 */
 export const BRIDGE_EFFECTIVE_MAX = 200
 

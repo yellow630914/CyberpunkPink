@@ -206,6 +206,16 @@ describe('耐受：承受層數與感載上限', () => {
     expect(g.k.stats.statParts(g.state, 'pc', 'afterglow_cap').map((p) => [p.label, p.value])).toEqual([['基礎', 3], ['耐受', 2]])
   })
 
+  it('感載上限用耐受的效力（0ic）：超過 100 的部分遞減，和承受層數同一個數字；沒有橋的人沒有遞減', () => {
+    const g = game({ features: [characterFeature], bridge: { sensitivity: 30, tolerance: 150, craving: 30, docility: 30 } })
+    const power = bridgeOf(g.k, g.state, 'pc')!.tolerance.power
+    expect(power).toBeLessThan(150)
+    expect(g.k.stats.stat(g.state, 'pc', 'bridge_tolerance_power')).toBe(power)
+    expect(g.k.stats.stat(g.state, 'pc', 'load_cap')).toBe(20 + Math.floor(power / 2) + attrMod(10) * 3)
+    const bare = makeGame({ features: [characterFeature], pc: { ext: { bridge: { sensitivity: 30, tolerance: 150, craving: 30, docility: 30 } } } }).game
+    expect(bare.k.stats.stat(bare.state, 'pc', 'load_cap')).toBe(20 + 75 + attrMod(10) * 3) // 沒有橋的功能：讀原值
+  })
+
   it('感載上限沒有被加兩次：和角色功能的公式一樣（20 + 耐受 ÷ 2 + mod(意志) × 3），也和沒裝這個功能時一樣', () => {
     for (const tol of [0, 40, 81, 100]) {
       for (const resolve of [4, 10, 16]) {

@@ -65,7 +65,7 @@ def ST(id_: str, blocks: list | None = None, mult: float = 0.1) -> dict:
 
 
 def _put(item_id: str, sec: str, ap: int, *, as_part=None, my=None, their=None, use=None, link=None, double=False,
-         state=None, pre=False, remote=False, adds=None, sense=None, gaps=None) -> None:
+         state=None, pre=False, remote=False, adds=None, sense=None, gaps=None, uses=None) -> None:
     s: dict = {'ap': ap}
     if as_part:
         s['as_part'] = as_part
@@ -91,6 +91,8 @@ def _put(item_id: str, sec: str, ap: int, *, as_part=None, my=None, their=None, 
         s['part_sense'] = dict(sense)
     assert item_id not in ENTRIES, item_id
     ENTRIES[item_id] = {'scene': s, 'basis': f'{SEC} {sec}', 'gaps': list(gaps or [])}
+    if uses is not None:   # 0ic：消耗品用量。uses＝一件可以用幾次（>1 才寫 uses；1 次只掛 consumable）
+        ENTRIES[item_id]['uses'] = uses
 
 
 def G(text: str, why: str) -> tuple:
@@ -104,7 +106,7 @@ G_COND = 'scene.on_use 沒有條件（道具不收 fit_if）'
 S1 = '一、束具'
 _put('it_toy_hemp_rope', S1, 1, use=B(init=5))
 _put('it_toy_satin_ribbon_cuffs', S1, 1, use=B(fit=4), gaps=[G('被綁的人隨時可以自己扯開（1 行）', '被綁的人的反向行動，scene 沒有')])
-_put('it_toy_bondage_tape', S1, 1, use=B(fit=4), state=ST('taped_mouth', ['mouth']), gaps=[G('貼在口上時是「說不出」的狀態；一捲五次', '貼手與貼口兩種結果、每捲次數（consumable 的用量），scene 只有一份 state')])
+_put('it_toy_bondage_tape', S1, 1, use=B(fit=4), state=ST('taped_mouth', ['mouth']), uses=5, gaps=[G('貼在口上時是「說不出」的狀態；貼手時另有結果', '貼手與貼口兩種結果，scene 只有一份 state（一捲五次已寫 uses）')])
 _put('it_toy_leg_shackles', S1, 1, use=B(init=5))
 _put('it_toy_combination_lock', S1, 1, use=B(init=5), gaps=[G('鎖住那件束具：要密碼或開鎖（機械 DC 13）', '鎖的 DC 與「對方身上的一件束具」的對象，scene 沒有')])
 _put('it_toy_magnetic_cuffs', S1, 1, use=B(init=10), gaps=[G('鑰匙在誰的橋上，誰才解得開', '鑰匙登記（LEWD_SYSTEM 第 7 節契約），scene 沒有')])
@@ -200,24 +202,24 @@ _put('it_toy_stethoscope', S9, 1, use=B(fit=4), gaps=[G('「聽診」拿的就�
 _put('it_toy_transform_bracelet', S9, 1, use=B(init=10), gaps=[G('滿足「變身」要的「身上帶著魔法少女的服裝」', '夜課的需求，不在道具的 scene')])
 _put('it_toy_hologram_wardrobe', S9, 1, use=B(fit=5), gaps=[G('存三套風格；換上的那一套算穿著那個風格', '風格由物品的 style_pick 選；對夜課條件的承諾 scene 沒有')])
 _put('it_toy_vtuber_mask', S9, 1, use=B(fit=5, init=5), gaps=[G('算戴著 SKIN，也算穿著虛擬主播風格；內建變聲器；代價：夜鶯收得到你的真臉', '對夜課條件的承諾與回報後門 scene 沒有')])
-_put('it_toy_spray_latex', S9, 2, use=B(fit=4), sense={p: 5 for p in ANY}, gaps=[G('一罐三次', 'consumable 的用量規則沒有寫定，沒有掛 consumable')])
+_put('it_toy_spray_latex', S9, 2, use=B(fit=4), sense={p: 5 for p in ANY}, uses=3)
 
 # ---- 十、藥與香氛 ----
 S10 = '十、藥與香氛'
 _DRUG = G('雙方都同意才用得出來（「媚香」的約定）', '同意的條件是夜課「媚香」的約定，不在道具的 scene')
-_put('it_toy_strawberry_mist', S10, 1, use=B(fit=4), gaps=[G('一瓶三次；濃度很低，算香水', 'consumable 的用量沒有寫定，沒有掛 consumable'), _DRUG])
-_put('it_toy_sweet_night_scent_spray', S10, 1, use=B(fit=5), gaps=[G('一瓶三次', 'consumable 的用量沒有寫定'), _DRUG])
-_put('it_toy_pheromone_perfume', S10, 1, use={'fit': 3}, gaps=[G('噴上的那一下，連著你的每個人契合 +3', '對象是「連著你的每個人」，scene 只有一個對象；暫寫成對方契合 +3（沒有基準的感載）'), _DRUG])
-_put('it_toy_sensitivity_ointment', S10, 1, use=B(), gaps=[G('那個部位這一場敏感 +20；一盒五次', 'part_sense 要指定部位 id，這一件是「對方選的任一個部位」，格式沒寫'), _DRUG])
-_put('it_toy_tuberose_scent_spray', S10, 1, use=B(fit=4, plus='1d3'), gaps=[_DRUG])
+_put('it_toy_strawberry_mist', S10, 1, use=B(fit=4), uses=3, gaps=[G('濃度很低，算香水', '一瓶三次已寫 uses；香水算藥的承諾 scene 沒有'), _DRUG])
+_put('it_toy_sweet_night_scent_spray', S10, 1, use=B(fit=5), uses=3, gaps=[_DRUG])
+_put('it_toy_pheromone_perfume', S10, 1, use={'fit': 3}, uses=3, gaps=[G('噴上的那一下，連著你的每個人契合 +3', '對象是「連著你的每個人」，scene 只有一個對象；暫寫成對方契合 +3（沒有基準的感載）'), _DRUG])
+_put('it_toy_sensitivity_ointment', S10, 1, use=B(), uses=5, gaps=[G('那個部位這一場敏感 +20（一盒五次已寫 uses）；', 'part_sense 要指定部位 id，這一件是「對方選的任一個部位」，格式沒寫'), _DRUG])
+_put('it_toy_tuberose_scent_spray', S10, 1, use=B(fit=4, plus='1d3'), uses=3, gaps=[_DRUG])
 _put('it_toy_inhaled_sense_amp', S10, 1, use=B(fit=4, init=5, plus='1d3'), gaps=[G('濃度算藥：每次成癮 +10（4.1 節）', 'scene 沒有成癮的鍵'), _DRUG])
 _put('it_toy_stupor_incense', S10, 1, use=B(init=5), gaps=[G('這一場他的馴化 +10', 'scene 沒有馴化的鍵'), G('只在對方是俘虜或這一場被迫時用得出來，不需要他同意（〔對象非自願〕）', '篩選記號 filter_marks 不在 scene')])
 
 # ---- 十一、潤滑與其他 ----
 S11 = '十一、潤滑與其他'
-_put('it_toy_massage_oil', S11, 1, use=B(fit=4), gaps=[G('一瓶五次', 'consumable 的用量沒有寫定')])
-_put('it_toy_chewing_gum', S11, 1, use={'my_load': '-1d3'}, gaps=[G('代價：場景結束後累，隔天第一個檢定 −1；一包五片', '場景外的後果與用量 scene 沒有')])
-_put('it_toy_dual_lube', S11, 1, use=B(plus='1d3'), gaps=[G('一組五次', 'consumable 的用量沒有寫定')])
+_put('it_toy_massage_oil', S11, 1, use=B(fit=4), uses=5)
+_put('it_toy_chewing_gum', S11, 1, use={'my_load': '-1d3'}, uses=5, gaps=[G('代價：場景結束後累，隔天第一個檢定 −1（一包五片已寫 uses）', '場景外的後果 scene 沒有')])
+_put('it_toy_dual_lube', S11, 1, use=B(plus='1d3'), uses=5)
 
 # ---- 十二、觸手與改造 ----
 S12 = '十二、觸手與改造'
@@ -252,7 +254,7 @@ S15 = '十五、拍打與標記'
 _PAIN6 = G('對方沒有「痛」時契合改成 −6', G_COND)
 _put('it_toy_ruler_paddle', S15, 1, use=B(init=5), gaps=[_PAIN6])
 _put('it_toy_heart_leather_paddle', S15, 1, use=B(init=5), gaps=[_PAIN6])
-_put('it_toy_candle', S15, 1, use=B(fit=4), gaps=[G('對方沒有「痛」時契合改成 −2', G_COND), G('一根用一場', 'consumable 的用量沒有寫定')])
+_put('it_toy_candle', S15, 1, use=B(fit=4), uses=1, gaps=[G('對方沒有「痛」時契合改成 −2', G_COND)])
 _put('it_toy_smart_whip', S15, 1, use=B(plus='1d3'), gaps=[_PAIN6])
 _put('it_toy_lipstick', S15, 1, use=B(fit=5), gaps=[G('印子留到隔天，看到的人認得出是誰的唇印', 'AI 敘事，不在 scene')])
 _put('it_toy_photosensitive_tattoo_pen', S15, 1, use=B(fit=5), gaps=[G('三天後褪掉；看到的人認得是誰寫的', 'AI 敘事，不在 scene')])

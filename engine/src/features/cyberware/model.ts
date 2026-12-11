@@ -11,6 +11,8 @@ import type { ActorId, BlueprintEntry, Condition, ContentEntry, GameState, Kerne
 import { clone, isRecord, isSafeInt, readProduct, toMinutes } from '../../core'
 
 export const OWNER = 'cyberware'
+/** 熱驅動的效果加減（％）：零件的 heat_drive_pct 換成它（core/rules/partStats.ts），battle.ts 的 scaling 乘上去（0ic） */
+export const HEAT_DRIVE_STAT = 'heat_drive_pct'
 /** actor.ext 的鍵 */
 export const EXT = 'cyber'
 export const RULE_KIND = 'cyber_rule'

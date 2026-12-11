@@ -240,7 +240,10 @@ export interface ItemEntry extends ContentEntry {
    *（heal、vent、afterglow、cleanse、status、soft_cover、attack……）；不認得的 op 在功能載入內容時擋下。
    */
   use?: { ap: number; ap_other?: number; target: (typeof ITEM_USE_TARGETS)[number]; /** 對一個敵人用（target: foe）時，目標要在這個距離裡 [近, 遠]；沒寫不限 */ range?: [number, number]; modes?: string[]; effects: Array<Record<string, unknown>> }
-  /** 飾品戴著的時候一直生效的被動效果（來源 gear；格式見 rules/passive.ts，features/gear 載入時檢查）。只有飾品能寫 */
+  /**
+   * 一直生效的被動效果（來源 gear；格式見 rules/passive.ts，features/gear 載入時檢查）。只有飾品與工具能寫：飾品戴著才算；
+   * 工具（category: tool；0ic，ITEMS 第 6 節「工具放在背包，用的時候自動算」）放在背包裡就算，隊上每個人都吃得到（背包是隊伍共用的）
+   */
   effects?: Array<Record<string, unknown>>
   /** 無人機的型號（放在快取格，開打時變成一台；COMBAT_SYSTEM 9.1 節） */
   drone?: ItemDrone
@@ -397,7 +400,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
       // 服裝怎麼穿：covers、exposure、long（M7-small-16；只有服裝能寫）
       p.push(...clothingWearProblems(e))
       if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是陣列')
-      else if (e.effects !== undefined && e.category !== 'accessory') p.push('effects 只有飾品能寫（戴著才一直生效）；武器與護甲的 effects 寫在設計圖與零件上')
+      else if (e.effects !== undefined && e.category !== 'accessory' && e.category !== 'tool') p.push('effects 只有飾品與工具能寫（飾品戴著、工具放在背包裡就一直生效；0ic）；武器與護甲的 effects 寫在設計圖與零件上')
       if (e.use !== undefined) {
         const u = e.use
         if (!isRecord(u) || !isInt(u.ap) || u.ap < 0 || u.ap > 3) p.push('use.ap 要是 0～3 的整數')

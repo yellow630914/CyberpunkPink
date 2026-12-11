@@ -34,7 +34,7 @@ import { ContentError, TATTOO_KINDS, isRecord, isSafeInt, toMinutes } from '../.
 import {
   CLINIC_GRADES, FACILITY_TYPE_KIND, OWNER, PART_IDS, RULE_KIND, baseSlot, cyberLive, cyberOf, isActive, isBridge, ruleProblems,
 } from './model'
-import { BEAST_TAG } from './model'
+import { BEAST_TAG, HEAT_DRIVE_STAT } from './model'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { deckSourceOf, pieceBlueprint } from './deck'
 import { BRIDGE_CATS, bridgeCapacityOf, capStatId } from './bridge'
@@ -122,6 +122,10 @@ export const cyberwareFeature: Feature = {
 
     // 動刀的人讓沉溺成本加減百分之幾：基礎 0，手術刀的樹階等別的功能經 provider 加（負的是減）；夾在 −25～0（CYBERWARE 2.1 節）
     k.stats.defineStat({ id: SURGERY_STAT, owner: OWNER, name: '手術的沉溺成本加減（％）', base: () => 0, min: -25, max: 0 })
+
+    // 熱驅動的效果加減（％；0ic）：零件的 heat_drive_pct（熱線、熔線的零件）經核心的 partStatEffects 換成這個衍生數值，戰鬥修正 battle.scaling 的那幾筆乘上 (100＋值)％（battle.ts）。
+    // 基礎 0；下限 −100（一筆也不給）；規格沒寫上限，不夾（要不要夾由使用者決定）
+    k.stats.defineStat({ id: HEAT_DRIVE_STAT, owner: OWNER, name: '熱驅動的效果加減（％）', base: () => 0, min: -100 })
 
     // 橋的四類容量（P8；沒有橋是 0）：abilities 有這幾個數值時讀它們，否則照舊讀 ext.bridge.capacity
     for (const cat of BRIDGE_CATS) {

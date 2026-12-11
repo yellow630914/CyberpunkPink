@@ -1011,6 +1011,8 @@ def do_item(c: Ctx, row: Row) -> None:
                     e[k] = cf[k]
             if 'consumable' in cf:
                 e['consumable'] = cf['consumable']
+            if cf.get('effects'):   # 0ic：背包裡的工具的被動效果（item.effects；tool 才能寫）
+                e['effects'] = cf['effects']
             if cf.get('tags'):
                 e['tags'] = list(dict.fromkeys([*e.get('tags', []), *cf['tags']]))
             if cf.get('trade_category'):   # 0gb：貿易類別（食物、日用、藥）；商店 catalog 的 food／daily／medicine 比對這一欄
@@ -1020,6 +1022,10 @@ def do_item(c: Ctx, row: Row) -> None:
         ts = toys.scene_of(ids[i]) if cat == 'toy' else None
         if ts:   # 0eo：成人道具的 scene（toys.py 的對照表）；寫不下的部分報 unresolved
             e['scene'] = ts['scene']
+            if ts.get('uses') is not None:   # 0ic：一瓶幾次。掛 consumable（用完才消耗）；uses>1 才寫 uses（引擎的 end.ts consumeChanges 數用過幾次）
+                e['consumable'] = True
+                if ts['uses'] > 1:
+                    e['uses'] = ts['uses']
             for cls, text, why in ts['gaps']:
                 c.u('item', ids[i], cls, row.line, text, why)
         sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None

@@ -157,7 +157,8 @@ describe('GDD1-2 (a) 記號的下拉只列出現過的', () => {
     const sel = await html(FieldRow, { field: field('status_kind', 'tags'), at: ['status_kind'], value: ['control'], parent: {} })
     expect(sel).toContain('data-selectors')
     expect(sel).toContain('value="control"')
-    expect(sel).not.toContain('value="tag:')
+    // 規則包裡狀態寫的標籤才會出現（0ic 起七個環境狀態帶 environment）；不會冒出規則沒有的標籤
+    expect([...sel.matchAll(/value="(tag:[^"]+)"/g)].map((m) => m[1])).toEqual(['tag:environment'])
     const plain = await html(FieldRow, { field: field('note', 'tags'), at: ['note'], value: [], parent: {} })
     expect(plain).not.toContain('data-selectors')
     const txt = await html(FieldRow, { field: field('kinds', 'text'), at: ['kinds'], value: 'dot', parent: {} })

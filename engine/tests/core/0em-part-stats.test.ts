@@ -91,7 +91,7 @@ describe('0em 對照表：零件的數值鍵 → 被動效果（ITEMS 2.13 節�
 
   it('表的形狀：三張表的鍵不重疊；沒有接的鍵（PART_STAT_UNREAD）不在表裡；分組鍵是 part:<鍵>', () => {
     expect(PART_STAT_CHECKS).toEqual({ check_body: BODY_CHECK, check_perception: PERCEPTION_CHECK, conceal: CONCEAL_CHECK })
-    expect(Object.keys(PART_STAT_STATS)).toEqual(['tolerance', 'sensitivity', 'load_max', 'sync_cap', 'echo_cap', 'carry'])
+    expect(Object.keys(PART_STAT_STATS)).toEqual(['tolerance', 'sensitivity', 'load_max', 'sync_cap', 'echo_cap', 'carry', 'heat_drive_pct'])
     expect(PART_STAT_MODS).toEqual({ initiative: { mod: 'initiative', scale: 1, best: true }, load_hurt_mult: { mod: 'load_taken_pct', scale: 100, best: false } })
     expect(new Set(PART_STAT_KEYS).size).toBe(PART_STAT_KEYS.length)
     for (const key of PART_STAT_UNREAD) expect(PART_STAT_KEYS).not.toContain(key)

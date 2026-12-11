@@ -292,9 +292,9 @@
         "$ref": "#/$defs/passive"
       },
       "x-cpp": {
-        "label": "戴著時的效果",
-        "help": "只有飾品（category: accessory）能寫；一筆剛好是五種的其中一種（rules/passive.ts）。",
-        "lenient": "validate 只查是陣列與只有飾品能寫；每一筆的格式由 gear 功能在 ready 階段照 passiveProblems 檢查（DATA 7 節）。",
+        "label": "戴著或放在背包時的效果",
+        "help": "只有飾品（category: accessory）與工具（category: tool）能寫；一筆剛好是五種的其中一種（rules/passive.ts）。飾品戴著才算；工具放在背包裡就算，給隊上每個人（背包整隊共用；ITEMS 第 6 節）。一類一件的（醫療包 I～III、破解器 II～III）寫同一個 best。",
+        "lenient": "validate 只查是陣列與只有飾品與工具能寫；每一筆的格式由 gear 功能在 ready 階段照 passiveProblems 檢查（DATA 7 節）。",
         "order": 13
       }
     },
@@ -543,17 +543,29 @@
       "type": "string",
       "enum": [
         "arm",
-        "pinhole"
+        "pinhole",
+        "drone"
       ],
       "x-cpp": {
         "label": "鏡頭種類",
         "labels": {
           "arm": "攝影臂",
-          "pinhole": "針孔"
+          "pinhole": "針孔",
+          "drone": "跟拍蜂"
         },
-        "help": "背包裡的鏡頭物品（features/media/lens.ts camItem）：arm 是攝影臂（等級用物品的 grade，最高 3）、pinhole 是針孔。沒寫就不是鏡頭。跟拍蜂這類無人機看佩戴者的 drone_rec 數值，不是這一欄。",
+        "help": "背包裡的鏡頭物品（features/media/lens.ts camItem）：arm 是攝影臂（等級用物品的 grade，最高 3；戴在飾品的通用格時，錄影的 arm_rec 等於它的等級）、pinhole 是針孔；drone 是跟拍蜂（背包裡有就算，drone_rec 等於最高那台的等級，最高 5）。沒寫就不是鏡頭。",
         "order": 40,
         "lenient": "核心的 validate 不查；features/media/lens.ts 的 camItem 讀，清單外的值當作不是鏡頭（0ib）。"
+      }
+    },
+    "uses": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "一件可以用幾次",
+        "help": "2～9：一瓶三次、一捲五次。只有成人道具（有 scene）能寫，而且要 consumable: true；每場用掉一次，用滿這個次數才從背包拿掉（次數記在計數器 use:<物品 id>）。沒寫是用一次就沒了（ITEMS 7.3 節）。",
+        "order": 23
       }
     }
   },
@@ -624,6 +636,9 @@
         },
         "label": {
           "$ref": "#/$defs/label"
+        },
+        "best": {
+          "$ref": "#/$defs/best"
         }
       },
       "required": [
@@ -656,6 +671,9 @@
         },
         "label": {
           "$ref": "#/$defs/label"
+        },
+        "best": {
+          "$ref": "#/$defs/best"
         }
       },
       "required": [
@@ -738,6 +756,9 @@
         },
         "label": {
           "$ref": "#/$defs/label"
+        },
+        "best": {
+          "$ref": "#/$defs/best"
         }
       },
       "required": [
@@ -795,6 +816,9 @@
         },
         "label": {
           "$ref": "#/$defs/label"
+        },
+        "best": {
+          "$ref": "#/$defs/best"
         }
       },
       "required": [
@@ -905,6 +929,15 @@
       "x-cpp": {
         "label": "來源名字"
       }
+    },
+    "best": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "一類一件的分組鍵",
+      "x-cpp": {
+        "label": "一類一件",
+        "help": "同一個人身上、同一個 best 的幾筆，正的只算數字最大的那一筆（一樣大留先登記的），負的每一筆都算；沒寫的照舊相加。例：醫療包 I～III 都寫 tool:medkit，背包放兩個只算最高那個。"
+      }
     }
   },
   "examples": [
@@ -968,7 +1001,8 @@
               "of": []
             }
           ],
-          "label": "凝神指環"
+          "label": "凝神指環",
+          "best": "ring"
         },
         {
           "mod": "hit",
@@ -1091,6 +1125,29 @@
       "legal": "free",
       "price": 120,
       "camera": "arm"
+    },
+    {
+      "id": "it_demo_scent_spray",
+      "name": "示範香氛",
+      "desc": "一瓶可以噴三次的香氛。",
+      "category": "toy",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "price": 100,
+      "consumable": true,
+      "uses": 3
+    },
+    {
+      "id": "it_demo_follow_bee",
+      "name": "示範跟拍蜂",
+      "desc": "小型的直播無人機。",
+      "category": "tool",
+      "grade": 2,
+      "size": 1,
+      "legal": "free",
+      "price": 600,
+      "camera": "drone"
     }
   ]
 }
