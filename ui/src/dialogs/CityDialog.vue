@@ -53,7 +53,7 @@ async function callTaxi(key: string) {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="城市地圖" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
-    <template #header><Hint title="城市地圖">看自己在哪裡。點一個區看它的街區，點街區看那一塊。從這裡過去有兩種：浮空計程車（帳戶付車資，照距離與目的地的物價算；只去去過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
+    <template #header><Hint title="城市地圖">看自己在哪裡。點地圖上的圓點（或地圖下面的區按鈕）看一個區的街區，點街區看那一塊。從這裡過去有兩種：浮空計程車（只收帳戶，不收現金晶片，照距離與目的地的物價算；只去你搭車上過或下過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
     <div class="cd">
       <CityMap :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="preset?.id ?? null" @go="pick" />
       <aside class="panel cut pad info">
@@ -65,9 +65,10 @@ async function callTaxi(key: string) {
           <p class="h mt">{{ tDistrict.name }}・{{ tBlock.name }}</p>
           <div v-if="tDistrict.price !== null" class="kv"><span>物價</span><b>×{{ tDistrict.price }}</b></div>
           <div v-if="tDistrict.style" class="kv"><span>主場風格</span><b>{{ tDistrict.style }}</b></div>
-          <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去去過的車站。</Hint></span><b>{{ stations.length ? stations.map(s => s.name).join('、') : '沒有' }}</b></div>
+          <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去搭車上過或下過的車站（只在站上走過不算）；車資只收帳戶。</Hint></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
+          <p v-if="stations.length" class="t-fine mt-s" data-taxi-pay>浮空計程車的車資只收帳戶，不收現金晶片。你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" />，現金晶片 <MoneyTag kind="cash" :amount="e.money.cash" :size="12" />。</p>
           <div v-for="s in stations" :key="s.key" class="taxi">
-            <ReasonButton pri :reason="s.reason" @go="callTaxi(s.key)">叫計程車到{{ s.name }}站<MoneyTag kind="acc" :amount="s.fare" :size="13" /></ReasonButton>
+            <ReasonButton pri :reason="s.reason" @go="callTaxi(s.key)">叫計程車到{{ s.name }}站<template v-if="s.kinds.length">（{{ s.kinds.join('、') }}）</template><MoneyTag kind="acc" :amount="s.fare" :size="13" /></ReasonButton>
             <p v-if="s.reason" class="why">{{ s.reason }}</p>
             <p class="t-fine">{{ s.km }} 公里・{{ taxi.minutes }} 分鐘・出發與抵達各擲一次事件</p>
           </div>
@@ -88,6 +89,7 @@ async function callTaxi(key: string) {
 <style scoped>
 .cd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
 .mt { margin-top: var(--space-4); }
+.mt-s { margin: var(--space-2) 0 0; }
 .taxi { margin-top: var(--space-3); }
 .why { color: var(--warn); font-size: var(--fs-sm); font-weight: 700; margin: var(--space-2) 0 0; }
 .go { margin-top: var(--space-3); }

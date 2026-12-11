@@ -1133,6 +1133,15 @@ describe('M7-economy-gaps 七：洗錢（1676、1677）', () => {
     expect(rows.map((r) => r.id).sort()).toEqual(['doujin_market', 'fortune_ship', 'own_shop', 'pier_stall', 'street42'])
     expect(rows.every((r) => r.block !== null)).toBe(true)
   })
+
+  it('0gf：launderRows 列出營業時間與是不是自己的店面；沒有這個世界的目前沒有的字樣（畫面據此不列去不了的據點）', () => {
+    const { game } = makeGame({ features: [meterFeature(...T_METERS), characterFeature, worldFeature, tradeFeature], content: [METER_CONTENT, T_PACK()], seed: 7, patch: { money: { cred: 1000, cash: 1000 } } })
+    const rows = launderRows(game.k, game.state)
+    expect(rows.find((r) => r.id === 'own_shop')!.ownShop).toBe(true)
+    expect(rows.filter((r) => r.id !== 'own_shop').every((r) => !r.ownShop)).toBe(true)
+    expect(rows.find((r) => r.id === 'pier_stall')!.hours).toEqual([20, 5])
+    expect(rows.every((r) => !(r.block ?? '').includes('這個世界目前沒有'))).toBe(true)
+  })
 })
 
 describe('M7-economy-gaps 七：長期折扣（1678）', () => {

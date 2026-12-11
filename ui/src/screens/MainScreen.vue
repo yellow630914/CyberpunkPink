@@ -227,6 +227,10 @@ const hereOpts = computed<HereOption[]>(() => {
   if (here.value?.open) extra.push(...optionsOf(g.facility))
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
   for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, confirm: `要租「${l.name}」嗎？週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}，租下就會付錢。`, run: () => { void rentHere(l.id) } })
+  // 洗錢：站在洗錢據點的店裡（引擎的 launderRows.here）就直接列「洗錢」，不必再找攤主按進店；抽成、每週還能洗多少、現在洗不洗得了與原因是引擎的
+  for (const r of e.trade.launderRows().filter(x => x.here)) {
+    extra.push({ id: `launder:${r.id}`, name: `洗錢（${r.name}）`, sub: `抽成 ${Math.round(r.fee * 100)}%・這週還能洗 ${fmt(r.left)}`, reason: r.block, run: () => ui.open('shop', { shopId: r.here! }) })
+  }
   // 組裝：站的設施帶 craft（店家、同人社團、原廠）時多一項；誰能做、工錢是引擎的 makers
   const craftHere = e.craft.here()
   // 進行中的活動（拍賣……）擋住的別的入口：灰掉、原因是引擎的那一句（blockOf）

@@ -220,6 +220,15 @@ class Trade(unittest.TestCase):
         self.assertEqual(t['s_kabuki42_upper_f6'], 'apparel_shop_cash')
         self.assertEqual(t['s_sakuramachi_theater_f3'], 'apparel_shop')
 
+    def test_district_map_xy(self):
+        """0gf：城市地圖上的七區有 map_x、map_y（world_geo.MAP_XY，照 docs/art/city-map.svg）；地下層、內海不在圖上，沒有。"""
+        d = {e['id']: e for e in pack.read_kind(OUT, 'district')[0]}
+        on = {k for k, e in d.items() if 'map_x' in e and 'map_y' in e}
+        self.assertEqual(on, set(world_geo.MAP_XY))
+        self.assertEqual(len(on), 7)
+        for k, (x, y) in world_geo.MAP_XY.items():
+            self.assertEqual((d[k]['map_x'], d[k]['map_y']), (x, y))
+
     def test_gun_shops_per_spec(self):
         """0gd／0gh：槍店的位置照 SITES 16.1／TRADE 2：蜂巢東側的星旗零件店是槍店（原本依名字寫成黑市），收現金（使用者 2026-12-11 裁決）；
         夜市碼頭的二手武器攤收現金（0f9）；四十二番街下城段的軍火行（F10，不收現金）、倉庫區的熔爐軍火檯（F8，收現金，只開夜晚）是 0gh 補的（使用者 2026-12-11 裁決）。"""

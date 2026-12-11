@@ -7,7 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
-import { POOL_NAME, failText, moneyKind, ratePct, restBeats, type RestBeat } from '../lib/lifeView'
+import { POOL_NAME, failText, moneyKind, rentPoolOf, ratePct, restBeats, type RestBeat } from '../lib/lifeView'
 
 /**
  * 休息與住處（UI.md 3.12 節與第 12 節的住處抬頭）：睡一覺與喘口氣的選項照引擎的 sleepOptions（回復率、價錢、選不了的原因）；
@@ -18,6 +18,8 @@ const e = useEngine()
 const ui = useUi()
 
 const home = computed(() => e.rest.home())
+/** 週租實際付哪一種（帳單的 rent 那一項，目前的家）；home.pool 是押金付的那一種 */
+const rentKind = computed(() => moneyKind(rentPoolOf(e.bills.preview(), 'rent', home.value?.pool ?? 'cred')))
 const options = computed(() => e.rest.options())
 const sleepWhy = computed(() => e.rest.sleepBlock())
 const breathWhy = computed(() => e.rest.breathBlock())
@@ -56,7 +58,7 @@ async function openHome() {
       <p class="h">住處</p>
       <template v-if="home">
         <div class="kv"><span>住的地方</span><b>{{ home.name }}</b></div>
-        <div class="kv"><span>週租</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.rent" /></b></div>
+        <div class="kv"><span>週租</span><b><MoneyTag :kind="rentKind" :amount="home.rent" /></b></div>
         <div class="kv"><span>已付押金<Hint title="已付押金">租的時候實際付掉的押金，退租時拿回來。開局給的住處、買斷的住處沒有付過押金，所以是 0；下面租房清單的押金是「現在新租那一間要付的」，是另一個數字。</Hint></span><b data-home-deposit><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>

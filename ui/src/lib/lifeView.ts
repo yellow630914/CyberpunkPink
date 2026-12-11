@@ -147,6 +147,15 @@ export function billRows(p: BillPreview): { dues: BillRow[]; incomes: BillRow[] 
   return { dues: p.lines.filter((l) => l.kind === 'due').map((l) => rowOf(l, p.stopsAt)), incomes: p.lines.filter((l) => l.kind === 'income').map((l) => rowOf(l, p.stopsAt)) }
 }
 
+/**
+ * 這一處的週租實際從哪一種錢扣：看帳單預覽那一項（引擎的 billPreview；家是 rent，安全屋是 rent:<住處 id>）。
+ * 住處抬頭給的 pool 是押金付的那一種，不是房租的付法（房租預設用現金時兩者不同），所以不能拿來畫房租的圖示。
+ * 帳單上找不到這一項（沒有排進這週）就用 fallback。
+ */
+export function rentPoolOf(p: Pick<BillPreview, 'lines'>, lineId: string, fallback: Pool): Pool {
+  return p.lines.find((l) => l.id === lineId)?.pool ?? fallback
+}
+
 export interface SlopeCell { n: number; id: string; text: string; /** 現在在這一格 */ now: boolean; /** 這一週付不清就會走到這一格 */ next: boolean }
 /** 下坡路的四格：現在在哪一格（引擎的 slope）、付不清會走到哪一格（slopeIfShort） */
 export function slopeCells(p: Pick<BillPreview, 'slope' | 'slopeIfShort'>): SlopeCell[] {

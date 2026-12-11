@@ -26,8 +26,8 @@ const lock = computed(() => e.bills.lock())
 const last = computed(() => e.bills.lastSettle())
 const lastRows = computed(() => settledRows(last.value))
 const POOLS: Pool[] = ['cred', 'cash']
-/** 洗錢據點的現況（引擎的 launderRows：抽成、上限、在哪、現在洗不洗得了與原因）；自己的店面據點沒有開店面時不列 */
-const launders = computed(() => [...e.trade.launderRows()].sort((a, b) => Number(b.places.length > 0) - Number(a.places.length > 0)))
+/** 洗錢據點的現況（引擎的 launderRows：抽成、上限、在哪、營業時間、現在洗不洗得了與原因）；沒有任何一間店設成據點、也不是自己的店面的不列（玩家去不了） */
+const launders = computed(() => e.trade.launderRows().filter((r) => r.places.length > 0 || r.ownShop).sort((a, b) => Number(b.places.length > 0) - Number(a.places.length > 0)))
 const launderOpen = computed(() => launders.value.find((r) => r.block === null) ?? null)
 /** 「去洗錢」灰掉的原因：全是引擎給的（每一個據點的原因，一條一行） */
 const launderReason = computed(() => (launderOpen.value ? null : `現在洗不了。${launders.value.map((r) => r.block).filter((x): x is string => !!x).join('')}`))
@@ -117,7 +117,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <p class="h">補上差額<Hint title="現金晶片與帳戶">現金晶片換成帳戶（或反過來）要到洗錢的地方，抽成一成到兩成，每個地方每週有上限。你的錢開局都是現金晶片；房租這類收現金的項目可以直接用現金付，只收帳戶的才要先洗錢。</Hint></p>
           <div class="go left"><ReasonButton sm :reason="launderReason" data-launder-go @go="goLaunder">去洗錢</ReasonButton><button type="button" class="btn sm" @click="ui.open('bag')">賣東西</button></div>
           <div v-for="r in launders" :key="r.id" class="lsite" :data-launder-site="r.id">
-            <b>{{ r.name }}</b><span class="mono"> 抽成 {{ Math.round(r.fee * 100) }}%・每週上限 {{ fmt(r.cap) }}</span>
+            <b>{{ r.name }}</b><span class="mono"> 抽成 {{ Math.round(r.fee * 100) }}%・每週上限 {{ fmt(r.cap) }}<template v-if="r.hours">・{{ r.hours[0] }}:00～{{ r.hours[1] }}:00</template></span>
             <small v-if="r.places.length">在：{{ r.places.join('、') }}</small>
             <small :class="{ 'warn-t': !!r.block }">{{ r.block ?? '現在可以洗。' }}</small>
           </div>

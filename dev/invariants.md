@@ -4487,3 +4487,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3012 | 判定的 actor 帶 pronoun：建角選的她、他、祂原樣送；沒選或自訂沒有這個鍵；寫正文不帶；system 有 JUDGE_PRONOUN_RULE。 | 0ge | engine/tests/shell/0ge-dress-rule.test.ts |
 | 3013 | here 最前面帶「時間：第 N 天 HH:MM，時段」；人在自己家裡時再帶「在家裡」一行，出門後、網內、沒裝 home 功能時沒有。 | 0ge（0fz 重驗） | engine/tests/shell/0ge-dress-rule.test.ts |
 | 3014 | 提示詞 0.3.22；日誌不畫 home.stay 的固定摘要（它帶出的事件照畫）。 | 0ge | ui/tests/log/0ge-stay-hidden.test.ts |
+| 3015 | 計程車的「去過」是在那一站搭車上過或下過，或搭計程車到過；只在站上走過不算，畫面的原因要寫清楚。 | 0gf；DISTRICTS 1.2.1 | engine/tests/features/M2-transit.test.ts |
+| 3016 | 帳單「補上差額」與城市地圖不列沒有店面可去的洗錢據點；列出的據點帶區名與營業時間。 | 0gf | engine/tests/features/M7-economy-gaps.test.ts |
+| 3017 | 正式包中在城市地圖上的七個區都有 map_x、map_y（來自匯入器 MAP_XY，照 docs/art/city-map.svg）；地下層、內海沒有。 | 0gf | tools/import/tests/test_world.py |

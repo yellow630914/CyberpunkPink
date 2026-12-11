@@ -5,7 +5,7 @@ import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { POOL_NAME, failText, moneyKind } from '../../lib/lifeView'
+import { POOL_NAME, failText, moneyKind, rentPoolOf } from '../../lib/lifeView'
 import { fmt } from '../../lib/price'
 import { leftText } from '../../lib/homeView'
 
@@ -18,6 +18,9 @@ const ui = useUi()
 const bases = computed(() => e.home.bases())
 const listings = computed(() => e.home.listings().filter((l) => !l.taken))
 const mods = computed(() => e.home.mods())
+const preview = computed(() => e.bills.preview())
+/** 週租實際付哪一種（帳單那一項）；b.pool 是押金付的那一種 */
+const rentKind = (b: { id: string; home: boolean; pool: 'cred' | 'cash' }) => moneyKind(rentPoolOf(preview.value, b.home ? 'rent' : `rent:${b.id}`, b.pool))
 const safes = computed(() => bases.value.filter((b) => !b.home))
 async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
@@ -35,7 +38,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
     <p class="h">家與安全屋<Hint title="住處">一個人可以有一個家和最多兩處安全屋。家是同居、訪客、居家事件發生的地方；安全屋只能睡、存東西、躲。每一處都付房租；退租時退押金。搬家家具與箱子裡的東西跟著走，擺不下的放進待擺放。</Hint></p>
     <div v-for="b in bases" :key="b.id" class="res" :class="{ on: b.home }" :data-base="b.id">
       <div class="rh"><b>{{ b.name }}</b><span class="k">{{ b.home ? '家' : '安全屋' }}・{{ b.districtName }}・{{ b.blockName }}・{{ b.level }}→{{ b.max_level }} 級・隱蔽 {{ b.conceal }}</span></div>
-      <small class="t-fine">{{ b.owned ? '管理費' : '週租' }} <MoneyTag :kind="moneyKind(b.pool)" :amount="b.charge" :size="11" />（{{ b.pay === 'cash' ? '只收現金' : b.pay === 'favor' ? '人情' : b.pay === 'either' ? '帳戶或現金' : '帳戶' }}）<template v-if="b.deposit">・押金 {{ fmt(b.deposit) }}（{{ POOL_NAME[b.pool] }}）</template><template v-if="!b.has_layout">・這一級還沒有畫地圖</template></small>
+      <small class="t-fine">{{ b.owned ? '管理費' : '週租' }} <MoneyTag :kind="rentKind(b)" :amount="b.charge" :size="11" />（{{ b.pay === 'cash' ? '只收現金' : b.pay === 'favor' ? '人情' : b.pay === 'either' ? '帳戶或現金' : '帳戶' }}）<template v-if="b.deposit">・押金 {{ fmt(b.deposit) }}（{{ POOL_NAME[b.pool] }}）</template><template v-if="!b.has_layout">・這一級還沒有畫地圖</template></small>
       <div v-if="b.mods.length" class="chips"><span v-for="m in b.mods" :key="m.id" class="tag">{{ m.name }} ✓</span></div>
       <div v-if="b.construction" class="warn-t" data-construction>施工中：{{ b.construction.label }}，還剩 {{ leftText(b.construction.left_minutes) }}。</div>
       <div v-if="b.arrears > 0" class="warn-t" data-arrears>欠繳 {{ b.arrears }} 週（共 {{ fmt(e.home.arrearsOwed(b.id)) }}），欠到 {{ b.lock_weeks }} 週門鎖會被換掉。</div>

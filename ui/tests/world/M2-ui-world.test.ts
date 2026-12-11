@@ -456,7 +456,7 @@ describe('城市地圖與計程車', () => {
     expect(e.world.view().district?.id).toBe('d_a')
   })
 
-  it('計程車：只去去過的車站；車資、公里、原因都是引擎的；叫了之後位置、帳戶、時間照引擎', async () => {
+  it('計程車：只去搭車到過的車站；車資、公里、原因都是引擎的；叫了之後位置、帳戶、時間照引擎', async () => {
     const { e } = await setup()
     // 還沒去過任何站：全部叫不了（原因是引擎的）
     const before = e.transit.view().taxi.destinations
@@ -495,7 +495,7 @@ describe('城市地圖與計程車', () => {
     expect(out).toContain('title="存檔規則關掉了快速移動，不能開車過去。"') // 自己開車：原因是引擎的 driveBlock（M7-gaps-ui）
     // 開著的時候（沒去過）原因是「還沒去過」；去過之後沒有原因（按鈕不是灰的）
     const open = await setup()
-    expect(taxiTargetsIn(open.e.transit.view(), 'b_b')[0]!.reason).toMatch(/還沒去過/)
+    expect(taxiTargetsIn(open.e.transit.view(), 'b_b')[0]!.reason).toMatch(/還沒在.*搭過車/)
   })
 })
 
