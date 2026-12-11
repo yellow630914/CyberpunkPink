@@ -34,6 +34,9 @@ from world_common import strip_dev_refs  # noqa: E402
 import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
 import armor_extra  # noqa: E402  0ep：護甲設計圖的 quick、conceal、long、免疫
 import accessories  # noqa: E402  0ep：飾品的 style 值與 effects
+import desc_align  # noqa: E402  0ib：說明對齊實作
+import quirks  # noqa: E402  0ib：怪癖（暫定）
+import cyber_extra  # noqa: E402  0ib：義體設計圖的 battle、pump、scene_parts、look、effects
 import toys  # noqa: E402  0eo：成人道具的 scene 對照表
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -788,6 +791,18 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             btr = blueprint_traits(c, eid, row, txt(row.get('基礎', '備註')))   # 0ej：說明欄尾巴的 `traits`：["recording"]（設計圖的一部分的特性）
             if btr:
                 e['traits'] = btr
+            if eid.startswith('cyb_'):   # 0ib：義體設計圖的戰鬥、藥泵、場景部位、外觀、被動效果；寫不出的列 unresolved（engine-gap）
+                scn = c.__dict__.setdefault('_cyber_scene', {})
+                cx = cyber_extra.fields_of(eid, e, txt(row.get('基礎', '備註')), scn)
+                for k, v in cx['fields'].items():
+                    e[k] = v
+                if cx['fields']:
+                    c.src['blueprint'].setdefault(eid, {})['cyber_mechanics'] = cx['basis']
+                if cyber_extra.scene_parts_of(txt(row.get('基礎', '備註'))) == 'unreadable':
+                    c.u('blueprint', eid, 'engine-gap', row.line, 'scene_parts 的部位是 <選的部位>', '部位要玩家選，scene_parts 寫死在資料裡寫不出來')
+                for how_text, how, why in cyber_extra.ledger_of(eid):
+                    if how == 'gap':
+                        c.u('blueprint', eid, 'engine-gap', row.line, how_text, why)
         for k in ('基礎', '大小', '另外', '備註', '成品', '授權'):
             if row.get(k) and k not in e['_raw'] and k in ('基礎', '成品'):
                 e['_raw'][k] = txt(row.get(k))
@@ -1841,6 +1856,10 @@ def convert(doc_path: str | None = None) -> Ctx:
             do_vehicle_shop(c, row)
         elif k == 'unknown':
             c.skipped[f'{row.line}:{sid}'] = {'reason': '12、13 節的 id 前綴不是 part_、cyb_、wpn_、arm_、cs_', 'section': row.section, 'line': row.line, 'name': txt(row.get('名字', '名稱'))}
+    for m in desc_align.apply(c):   # 0ib：說明對齊實作；原文不在那一筆裡的報出來
+        c.u(m.split(':')[0], m.split(':')[1], 'desc-miss', 0, '說明置換的原文對不上', '設計書的說明改過了：desc_align.py 的 SWAPS 要跟著改')
+    cyber_extra.apply_cameras(c)   # 0ib：攝影臂的 camera
+    quirks.apply(c, Row)   # 0ib：怪癖的內容（規格只給種類與份量，名字與數字暫定）
     skipped_no_id(c)
     position_rows(c)
     return c
@@ -1852,7 +1871,7 @@ def skipped_no_id(c: Ctx) -> None:
         ('7.1 成套的穿搭', '風格、衣服（剪裁）…', 'id', '成套的穿搭表是組合說明，沒有 id 欄'),
         ('7.3 九、服裝道具 一夜限定的十四款', '風格、款、牌子、價、外觀', 'id', '一夜限定款沒有 id 欄'),
         ('11.7 專屬構裝', '路數、名字、做什麼', 'id', '專屬構裝（class unique）沒有 id 欄；DATA 7.3 只說 id 或 series 是 cockpit'),
-        ('quirk', '殘響、怪癖、瑕疵、併發症', 'source', 'ITEMS 沒有怪癖表；CRAFTING 4、CYBERWARE 5 只有散文，沒有 id'),
+        ('quirk', '殘響、怪癖、瑕疵、併發症', 'source', 'ITEMS 沒有怪癖表；CRAFTING 4、CYBERWARE 5 只有散文，沒有 id（內容由 quirks.py 補，暫定）'),
     ]
     for sec, what, why, reason in notes:
         c.skipped[f'note:{sec}'] = {'reason': reason, 'section': sec, 'line': 0, 'name': what}
@@ -2124,6 +2143,9 @@ def main(argv=None) -> int:
     blueprint_extra.apply(results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
     import blueprint_desc   # 0cz：設計圖的說明 desc（ITEMS 3.6 節）
     blueprint_desc.apply(c, txt, results['blueprint']['ok'], results['blueprint']['src'], DOC, a.out, batch)
+    import desc_align as _da   # 0ib：設計圖說明的對齊（在 blueprint_desc 之後）
+    for m in _da.apply_blueprints(results['blueprint']['ok'], results['blueprint']['src']):
+        print(f'[desc_align] 對不上：{m}')
     for kind in KINDS:
         r = results[kind]
         pack.write_kind(a.out, kind, r['ok'], r['src'], batch)

@@ -33,7 +33,7 @@ class AttrSyntaxTest(unittest.TestCase):
 
     def test_effects_phrases(self):
         r = part_attrs.parse('黑暗不扣（0.5）；追逐時運動 +2（0.5）；內海時表演 +2（1）')
-        self.assertEqual(r.effects, [{'mod': 'see_dark', 'amount': 1}, {'check': {'tags': ['chase']}, 'amount': 2}, {'check': {'tags': ['net']}, 'amount': 2}])
+        self.assertEqual(r.effects, [{'mod': 'see_dark', 'amount': 1}, {'check': {'tags': ['flee']}, 'amount': 2}, {'check': {'tags': ['net']}, 'amount': 2}])
         self.assertEqual(r.unparsed, [])
         r = part_attrs.parse('夜裡隱匿 −2')   # 5 個情境詞以外：不放寬、不寫
         self.assertEqual((r.effects, len(r.unparsed)), ([], 1))
@@ -67,7 +67,7 @@ class TableSyntaxTest(unittest.TestCase):
                          '| 乙 | `part_b` | 黑泉 | 機 | II | 黑暗不扣（0.5）；追逐時運動 +2（0.5） | 1 | 登記 | 100 | 1 | 0.9 | 新品 |\n')
         a, b = c.out['part']
         self.assertEqual(a['fx'], {'on_use': {'jam': 'natural1'}})
-        self.assertEqual(b['effects'], [{'mod': 'see_dark', 'amount': 1}, {'check': {'tags': ['chase']}, 'amount': 2}])
+        self.assertEqual(b['effects'], [{'mod': 'see_dark', 'amount': 1}, {'check': {'tags': ['flee']}, 'amount': 2}])
         self.assertEqual([u for u in c.unresolved if u['kind'] == 'part'], [])
 
     def test_weapon_class_from_base_and_group(self):

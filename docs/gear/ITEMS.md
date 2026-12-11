@@ -949,7 +949,7 @@
   - **全身的硬體規格逐件相加**，夾在各數值自己的上下限：`tolerance`、`sensitivity` 是橋參數的耐受與敏感度（0～200，超過 100 的效力遞減，LEWD_SYSTEM 第 1 節），`load_max` 是感載上限，`sync_cap` 是同步檔位的上限（衍生數值 `sync_cap_bonus`，最高到全檔），`echo_cap` 是承受層數，`carry` 是負重的級數（一級是負重上限 +2，`gear_rule.carry_per_level`，暫定；EQUIPMENT 第 7 節），`load_hurt_mult` ±0.1 是戰鬥的修正 `load_taken_pct` ±10（現實與內海的戰鬥都算；成人場景的感載不讀它，藥的 `load_taken_pct` 也一樣）。
   - 沒有機制、現在沒有人讀的：`charge`（電量）、`output`（出力）、`heat_drive_pct`（熱驅動的效果）；`firewall`、`ram_max`、`ram_regen` 只有甲板讀，裝在別的義體與武器上不算。「那一類技能的效果略增」（CRAFTING 5.2 節）也還沒有做。
 
-情境詞與標籤：追逐 → `chase`；講價 → `trade`；內海 → `net`；被注視 → `watched`；抵抗成癮 → `addiction`（標籤詞彙見 CHARACTER 5.3 節）。句子裡的條件不在這五個以內的（只算聽、用氣味追蹤、暗處、在蜂巢講價……），寫成說明，不放寬、不寫成無條件。
+情境詞與標籤：追逐 → `flee`；講價 → `trade`；內海 → `net`；被注視 → `watched`；抵抗成癮 → `addiction`（標籤詞彙見 CHARACTER 5.3 節）。句子裡的條件不在這五個以內的（只算聽、用氣味追蹤、暗處、在蜂巢講價……），寫成說明，不放寬、不寫成無條件。
 
 近似的改寫（原句留在「說明：近似：」裡）：
 

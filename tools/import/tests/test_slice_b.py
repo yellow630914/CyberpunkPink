@@ -58,7 +58,7 @@ class RealDocTest(unittest.TestCase):
 
     def test_each_entry_has_source_and_prefix(self):
         prefix = {'part': ('part_',), 'blueprint': ('cyb_', 'wpn_', 'arm_'), 'construct': ('cs_',), 'skin': ('skin_',), 'mech_frame': ('mf_',),
-                  'mech_weapon': ('mw_',), 'vehicle': ('vh_',), 'quickhack': ('cs_',)}
+                  'mech_weapon': ('mw_',), 'quirk': ('cx_', 'cq_', 'uq_'), 'vehicle': ('vh_',), 'quickhack': ('cs_',)}
         for k in items.KINDS:
             if k == 'position':
                 continue

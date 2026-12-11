@@ -90,7 +90,7 @@ TRAITS = {
 }
 
 # IMP-16：2.13 節「條件與機制的固定寫法」的句型（整條等於這個句子才算；括號裡的份量先拿掉，只留（自然 1））
-SITUATION = {'追逐': 'chase', '講價': 'trade', '內海': 'net', '被注視': 'watched', '抵抗成癮': 'addiction'}
+SITUATION = {'追逐': 'flee', '講價': 'trade', '內海': 'net', '被注視': 'watched', '抵抗成癮': 'addiction'}
 FX_TYPES = {'電磁': 'em', '熱能': 'thermal'}
 KEEP_PAREN = ('自然 1',)
 

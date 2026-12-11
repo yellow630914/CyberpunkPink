@@ -143,8 +143,9 @@ describe('不變式 3118（A）：義體的數值鍵換成被動效果（來源 
     install(g, { blueprint: 'cyb_moon_viewing_s3' })
     expect(sum(modFrom(g, 'cyber', 'initiative'))).toBe(3)
     expect(sum(checkFrom(g, 'cyber', { skill: 'firearms', attr: 'reflex' }))).toBe(1)
-    expect(sum(checkFrom(g, 'cyber', { skill: 'negotiate', attr: 'charm' }))).toBe(1)
-    expect(sum(checkFrom(g, 'cyber', { skill: 'seduce', attr: 'charm' }))).toBe(1)
+    // 0ib：設計圖本身的「情緒外洩」（誘惑與表演 +1、交涉 −1）也算進來：零件的交涉 +1 被抵銷、誘惑 1＋1
+    expect(sum(checkFrom(g, 'cyber', { skill: 'negotiate', attr: 'charm' }))).toBe(0)
+    expect(sum(checkFrom(g, 'cyber', { skill: 'seduce', attr: 'charm' }))).toBe(2)
     expect(stat(g, 'bridge_sensitivity') - sen).toBe(5)
   })
 

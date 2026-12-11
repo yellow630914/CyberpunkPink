@@ -538,6 +538,23 @@
         "lenient": "核心的 validate 不查；features/gear 在 ready 階段查（格式、只有服裝與飾品能寫；M7-small-18）。",
         "order": 22
       }
+    },
+    "camera": {
+      "type": "string",
+      "enum": [
+        "arm",
+        "pinhole"
+      ],
+      "x-cpp": {
+        "label": "鏡頭種類",
+        "labels": {
+          "arm": "攝影臂",
+          "pinhole": "針孔"
+        },
+        "help": "背包裡的鏡頭物品（features/media/lens.ts camItem）：arm 是攝影臂（等級用物品的 grade，最高 3）、pinhole 是針孔。沒寫就不是鏡頭。跟拍蜂這類無人機看佩戴者的 drone_rec 數值，不是這一欄。",
+        "order": 40,
+        "lenient": "核心的 validate 不查；features/media/lens.ts 的 camItem 讀，清單外的值當作不是鏡頭（0ib）。"
+      }
     }
   },
   "required": [
@@ -1063,6 +1080,17 @@
         "outer"
       ],
       "see_through": true
+    },
+    {
+      "id": "it_demo_camera_arm",
+      "name": "示範攝影臂",
+      "desc": "別在肩上的摺疊機械臂，拍佩戴者。",
+      "category": "tool",
+      "grade": 1,
+      "size": 1,
+      "legal": "free",
+      "price": 120,
+      "camera": "arm"
     }
   ]
 }
