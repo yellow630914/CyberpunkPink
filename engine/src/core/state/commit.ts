@@ -1,6 +1,6 @@
 // L3 狀態核心：提交報告。整個引擎只有這一個地方會改遊戲狀態（dev/invariants.md 第 1、2 條）。
 //
-// 流程：report.before 掛鉤（可以替這份報告加變更）→ 在一份複製的狀態上照順序套 changes → 把報告記進紀錄 →
+// 流程：report.where 掛鉤（報告的地名，寫進 location.label；dev/adr/0116）→ report.before 掛鉤（可以替這份報告加變更）→ 在一份複製的狀態上照順序套 changes → 把報告記進紀錄 →
 // report.after 與 time.passed 掛鉤（可以回傳接著要提交的報告，一樣套在那份複製的狀態上）→
 // 整串（原本那份加上所有接著的）全部成功，才一次換進正式的狀態。有任何一筆不合法：整串不套，正式的狀態完全不變。
 //
@@ -20,6 +20,7 @@ import { foldRefsOf, foldedUsageOf } from './fold'
 import { addTokens, readTally, zeroTokens } from './tokens'
 import type { ReportBeforeAnswer } from './hooks'
 import type { StateKernel } from './kernel'
+import { labeledLocation, pickReportLabel } from './where'
 
 /** 掛鉤接著提交的報告最多連幾層，超過就丟錯（防止兩個功能互相觸發個沒完）。 */
 export const MAX_FOLLOW_UP_DEPTH = 8
@@ -155,7 +156,11 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   }
   notFinite(draft)
   const d: ReportDraft = clone(draft)
-  guardHooks(k, work, 'report.before', () => {
+  // report.where 與 report.before 在同一個嚴格模式檢查裡（各複製一次狀態太貴）；訊息照舊以 report.before 那一段為準
+  guardHooks(k, work, 'report.where／report.before', () => {
+    // 報告的地名（0im ②；dev/adr/0116）：用這一份開始時的狀態（和草稿的 location 同一刻）問 report.where，寫進 location.label；草稿自己寫的不算。
+    // 先於 report.before：它們讀到的草稿已經有地名。沒有人回答時 location 原樣（報告逐位元組不變）
+    d.location = labeledLocation(d.location, pickReportLabel(k, work, d))
     for (const { owner, result } of k.hooks.run('report.before', { state: work, draft: d })) {
       notFinite(result)
       // 回傳變更的陣列，或 { changes, lines, texts, triggers }：lines 接在這份報告的結果與摘要後面（掛點不可以自己改草稿的正文）；

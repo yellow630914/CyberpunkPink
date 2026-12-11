@@ -12,7 +12,8 @@
 //   放行  潛入（dive）進行中放行 commit:reef.、commit:wreck.、reef.start；網內的一趟（netrun）進行中放行 commit:wreck.
 //   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的兵種）、netrun.finish_request（過牆、走回程時收掉這一趟）；
 //         activity.end（這一趟收掉之後：過牆開深海、走回程開暗礁的回程；戰敗被接受清帳；過礁的戰鬥）、report.before（往下一層追蹤度 +15、撈到的東西記下來）、
-//         report.after（netrun.enter 之後記這一趟的地圖與接縫）、k.battle.onEnd（首領必掉）、k.grid.onMark（錨點）、k.grid.usesOf（穿過接縫、走回程）
+//         report.after（netrun.enter 之後記這一趟的地圖與接縫）、k.battle.onEnd（首領必掉）、k.grid.onMark（錨點）、k.grid.usesOf（穿過接縫、走回程）；
+//         report.where（核心；0im ②，dev/adr/0116）：報告的地名，過礁時是暗礁的通路或回程、沉船帶裡是船名與層（where.ts）
 //   條件  只用別人登記的：at_facility（站在賣水道圖的設施；沒有人登記就沒有商店）
 //   和 deep／colony 的交接  { kind: 'colony', setup: { from: 'wall' }, origin: { by: 'wreck', ref: 'wall' } }（內容裡有渡口、有人登記活動 colony）；否則退回 { kind: 'deep', setup: { from: 'wall' }, 同樣的 origin }：沒有人登記活動 deep 就只剩「勸回頭」，不丟錯
 // 報告（kind netrun）：reef.buy、reef.start、reef.leg、reef.event、reef.done、wreck.enter、wreck.wall、wreck.back。
@@ -26,12 +27,14 @@ import {
   ACT_COLONY, ACT_DEEP, ACT_DIVE, ACT_NETRUN, ACT_REEF, FACILITY_TYPE_KIND, OWNER, REEF_RULE_KIND, WRECK_RULE_KIND, readWreck, reefRuleProblems, reefRules, wreckRuleProblems, wreckRules,
 } from './model'
 import { afterReport, anchorMark, beforeReport, bossDrop, finishRequest, foeRefOf, netrunEnd, registerVortex, usesOf } from './ship'
+import { reportWhere } from './where'
 
 export { buyBlock, buyDraft, chartShopHere, chartDefProblems } from './chart'
 export { REEF_ALLOW, carriedBig, chooseBlock, chooseDraft, inReefBlock, legBlock, legDc, legDraft, netrunSetup, payCost, reefStartBlock } from './reef'
 export type { LegOpts } from './reef'
 export { backBlock, backDraft, lackingOf, seamBlock, seamDraft, useWreck } from './ship'
 export { reefView, wreckView } from './view'
+export { REEF_WHERE_RANK, WRECK_WHERE_RANK, reportWhere as wreckWhere, shipLayerIndex } from './where'
 export type { ChoiceView, EventView, ReefView, RollerView, WreckView } from './view'
 export { ATTR_NAME, REEF_ATTRS, chanceOf, modOf } from './check'
 export type { ReefAttr } from './check'
@@ -88,6 +91,8 @@ export const wreckFeature: Feature = {
     })
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(k, state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
+    // 報告的地名（掛點 report.where；0im ②；where.ts）：過礁與沉船帶期間日誌寫牆外的地名，不寫走進網內之前的接入點
+    k.hooks.on('report.where', OWNER, ({ state }) => reportWhere(k, state))
     k.battle.onEnd(OWNER, ({ state, battle, outcome }) => bossDrop(k, state, battle, outcome))
     k.grid.onMark('b', OWNER, (ctx, marker) => anchorMark(k, ctx, marker))
     k.grid.usesOf(OWNER, (ctx, marker) => usesOf(k, ctx, marker))

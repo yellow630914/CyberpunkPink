@@ -4719,3 +4719,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3244 | 牆報線 pth_streamer、fc_nectar 的 start 是 district，沒有 block。 | 0ik | tools/import/tests/test_0ik.py |
 | 3245 | 戰鬥命中擲骰的日誌標籤寫「命中」。 | 0ik | ui/src/lib/engineView.test.ts |
 | 3246 | 銀行網內分行是兌換窗口，launder 據點 exchange: true。 | 0ik | engine/tests/features/0ct-net-shops.test.ts |
+| 3247 | 沒有人回答 `report.where` 時，報告的 `location` 和草稿從 `state.location` 複製的一樣（沒有 `label` 這個鍵）；草稿自己寫的 `label` 不算，拿掉 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3248 | 有回答時，`label` 是 rank 最大的那一個（同 rank 取先安裝的；去頭尾空白、拿掉空格子，全空當沒回答），用這一份**開始時**的狀態問；`district`、`block`、`facility`、`subnet` 原樣；接著提交的報告各自問；`report.before` 讀到的草稿已經有 `label`；封存的紀錄照抄 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3249 | `label` 只在報告上：`location` 變更的去處帶 `label`，套用之後 `state.location` 沒有；`labeledLocation` 不改傳進來的物件 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3250 | `report.where` 的處理函式只讀、格式要對：格式不對丟錯點名是誰、整串不套；嚴格模式下改了狀態被抓到（提交與 `reportLabelOf` 都抓），狀態完全不變；處理函式拿到開始時的狀態與這一份草稿 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3251 | 牆外的報告帶牆外地名，寫法和畫面的狀態列一樣：深海 `[深海, 海域名・層]`／等三選一 `[深海, 海域名]`；無燈海 `[深海, 無燈海]`；渡口 `[牆外, 名字]`；暗礁 `[暗礁, 通路／回程]`；沉船帶 `[沉船帶, 船名・層]`（兩個都有時寫沉船帶）；從渡口潛入深海時，潛入那一則寫渡口、開一趟那一則與之後寫深海的第一個海域（中間沒有一則寫潛入點）；區、街區、設施照舊是潛入點 | 0im | engine/tests/features/0im-2-report-where.test.ts |
+| 3252 | 委託的現實副本裡，報告帶那一段的圖名 `[圖名]`（和 `battlePlaceOf` 同一個）；選面之前、撤退之後不帶 | 0im | engine/tests/features/0im-2-report-where.test.ts |
+| 3253 | 一般的現實、潛入點、一般子網裡的報告沒有 `label` | 0im | engine/tests/features/0im-2-report-where.test.ts |
+| 3254 | 日誌（含封存的紀錄）的地點：報告有 `label` 只寫 `label.join(' · ')`，在牆外時等於這一步之前狀態列的地點；沒有 `label` 照舊把區、街區、設施的 id 換成名字 | 0im | ui/tests/deep/0im-2-log-place.test.ts |

@@ -8,6 +8,7 @@ import { buyBlock, chartShopHere } from './chart'
 import { carriedBig, chooseBlock, inReefBlock, legBlock, legDc, payCost, reefStartBlock } from './reef'
 import { backBlock, lackingOf, seamBlock } from './ship'
 import type { ReefChoice } from './model'
+import { shipLayerIndex } from './where'
 import { ACT_DEEP, TRACE, chartValid, nameOf, nowOf, partyIds, readWreck, reefRules, wreckRules } from './model'
 
 export interface RollerView {
@@ -128,7 +129,7 @@ export function wreckView(k: Kernel, state: GameState): WreckView | null {
   const inst = ship.map ? state.maps.instances[ship.map] : undefined
   const def = inst ? instanceDef(k, inst) : undefined
   const sheets = def?.sheets ?? []
-  const index = at && at.map === ship.map ? Math.max(0, sheets.findIndex((s) => s.id === at.sheet)) : 0
+  const index = shipLayerIndex(k, state, ship)
   const trace = ship.map && k.meters.has(TRACE) ? meterOf(k, state, TRACE, ship.map) : ship.trace
   const rows = (Array.isArray(rules.region.unplug_trace) ? rules.region.unplug_trace : []) as Array<{ max: number; dc?: number; load?: number; sink?: number; blocked?: boolean }>
   const row = rows.find((r) => trace <= r.max)

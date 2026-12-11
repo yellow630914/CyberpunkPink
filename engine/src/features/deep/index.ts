@@ -13,6 +13,7 @@
 //   放行  活動 deep 自己的清單見 trip.ts 的 DEEP_ALLOW；潛入（dive）進行中放行 commit:deep.、colony.start、commit:colony.（渡口的 deep.start 由 colony 放行）；網內的一趟（netrun）進行中放行 commit:deep.
 //   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人：碎片或生物、首領）、netrun.finish_request（站上浮點上浮時收掉這一趟）；
 //         ai.net（核心；0cv）：給 AI 請求的網內地點，一趟潛水進行中時是哪一片海域（net.ts）
+//         report.where（核心；0im ②，dev/adr/0116）：報告的地名，一趟潛水進行中時是深海的海域與層；開一趟的那一份照它寫進的那一趟（where.ts）
 //         report.before（記地圖、第幾層）、netrun.event_sink（漲潮：事件給的沉溺每一筆多 +sink_plus）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
 //         k.battle.on('battle.start' | 'attack.after' | 'sink.before')、k.battle.modifier（ai_target_pct：溫和）、k.battle.onEnd（首領的沉積）、k.grid.usesOf（浮點）
 //   地形  terrain.ts：report.before（一層開始與結束、離開海域；和 deep 自己的合成一個處理函式，因為同一個掛點的回答彼此看不到）、battle.start／round.start／moved、修正 hit／decay、onEnd、檢定修正、grid.onEnter（鏡面）；入口 resetShapeDraft（deep.reset_shape）、changeBackDraft（deep.change_back）
@@ -28,12 +29,14 @@ import {
   ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEA_KIND, deepRuleProblems, deepRules, deepSeaProblems, mirrorFoes, readDeep, seasOf, terrainKeys,
 } from './model'
 import { netPlace } from './net'
+import { reportWhere } from './where'
 import { registerSediment } from './sediment'
 import { installTerrain } from './terrain'
 import { DEEP_ALLOW, afterReport, beforeReport, eventSinkPlus, finishRequest, onActivityEnd, startTrip, usesOf } from './trip'
 import { SEDIMENT_EFFECT } from './model'
 
 export { deepView } from './view'
+export { reportWhere as deepWhere } from './where'
 export type { DeepView } from './view'
 export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, deeperSink, deeperSite, ferrySite, floatBlock, floatDraft, optionsOf, useDeep } from './trip'
 export type { ChoiceId, ChoiceOption } from './trip'
@@ -91,6 +94,8 @@ export const deepFeature: Feature = {
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(state, report))
     // 給 AI 請求的網內地點（掛點 ai.net；0cv；net.ts）：一趟潛水進行中時是哪一片海域
     k.hooks.on('ai.net', OWNER, ({ state }) => netPlace(k, state))
+    // 報告的地名（掛點 report.where；0im ②；where.ts）：一趟潛水進行中時日誌寫深海的海域與層，不寫走進網內之前的接入點
+    k.hooks.on('report.where', OWNER, ({ state, draft }) => reportWhere(k, state, draft))
 
     // ---- 戰鬥 ----
     k.battle.on('battle.start', OWNER, ({ run }) => onBattleStart(k, run))

@@ -2,8 +2,9 @@
 // 現實面的副本在一張地圖上走（二樓的辦公室、倉庫……），主角的位置（state.location）卻還停在進副本前的街區與店（例：蜂巢・天井市場・阿蓮雜貨）：
 // 請求只有街區與店的那一行，正文就把辦公室寫成天井市場、把月台市的事寫在阿蓮雜貨門口（0hf、0gc、batch2-commission 問題 10）。
 // 這裡回答「副本現在在哪一張圖的哪一張」，外殼把它放進注入資料的 here。純讀。
+// 報告的地名（掛點 report.where；0im ②；dev/adr/0116）也照這裡：副本裡的每一份報告（戰鬥、事件、選路……）的日誌寫那一段的圖名，和戰鬥結算頁同一個（battlePlaceOf）。
 
-import type { GameState, Kernel } from '../../core'
+import type { GameState, Kernel, ReportWhereAnswer } from '../../core'
 import { isRecord, mapDef } from '../../core'
 import { faceOf, readRun, stageName } from './model'
 
@@ -58,4 +59,16 @@ export function battlePlaceOf(k: Kernel, state: GameState): RunPlace | undefined
   const place = mapPlaceOf(k, faceOf(run, last.stage, 'meat'))
   if (place === undefined) return undefined
   return { commission: run.def.name ?? run.def.id, stage: last.stage, stageName: stageName(run.def, last.stage), place }
+}
+
+/** 掛點 report.where 的順序：委託的現實副本（現實；牆外的暗礁 20、沉船帶 25、深海 30、群落 40 都在它裡面）。 */
+export const WHERE_RANK = 10
+
+/**
+ * 掛點 report.where 的回答（0im ②；dev/adr/0116）：副本裡的報告寫圖名（[圖名]），和戰鬥結算頁、戰敗頁寫的同一個（battlePlaceOf：剛結算掉的那一段也算）。
+ * 不在現實面的副本裡（還沒選面的第一段、內海面、輿論面、沒有副本）不回答：日誌照舊寫所在地。
+ */
+export function reportWhere(k: Kernel, state: GameState): ReportWhereAnswer | undefined {
+  const at = battlePlaceOf(k, state)
+  return at ? { rank: WHERE_RANK, label: [at.place] } : undefined
 }

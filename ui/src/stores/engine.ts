@@ -640,8 +640,9 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 做之前最新一則報告的 id（沒有報告是 null）；做完用 reportsAfter 取這一步新增的報告（位置會因封存改變，id 不會） */
   const latestReportId = (): string | null => game.state.reports.at(-1)?.id ?? null
-  /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣 */
-  const placeName = (loc: { district?: string; block?: string; facility?: string }): string => {
+  /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣。報告帶 label（牆外、委託副本裡的地名；引擎的 report.where，0im ②）就只寫它 */
+  const placeName = (loc: { district?: string; block?: string; facility?: string; label?: string[] }): string => {
+    if (loc.label?.length) return loc.label.join(' · ')
     const d = loc.district ? game.k.content.get<ContentEntry & { name?: string }>('district', loc.district)?.name ?? loc.district : ''
     const b = loc.block ? game.k.content.get<ContentEntry & { name?: string; facilities?: Record<string, { name?: string }> }>('block', loc.block) : undefined
     const f = loc.facility ? b?.facilities?.[loc.facility]?.name ?? loc.facility : ''

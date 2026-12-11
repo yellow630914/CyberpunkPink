@@ -145,6 +145,17 @@ export interface OpeningAnswer {
 }
 
 /**
+ * 掛點 report.where 的一個回答（0im ②；dev/adr/0116）：這一份報告發生的地方叫什麼（給玩家看的地名）。
+ * - rank：外到內的順序，好幾個功能都回答時取最大的（最裡面的；同 rank 取先安裝的）。現在用的：委託的現實副本 10、暗礁 20、沉船帶 25、深海 30、群落 40
+ *   （網內的和 ai.net 的地點同一個方向：小的在外）。
+ * - label：地名，外到內一格一個（例 ['深海', '鏡潮・海域的中心']）；核心去掉頭尾空白、拿掉空的格子，全空就當沒回答。內容的名字原樣照抄，不篩選、不改寫。
+ */
+export interface ReportWhereAnswer {
+  rank: number
+  label: string[]
+}
+
+/**
  * 網內的地點與存在（0cv；dev/adr/0098；AI_TASKS 2.8 節）：組 AI 請求時外殼問「主角現在在網內的哪裡、這幾個 id 是不是網內的存在」。
  * 寫正文的報告多一個 net（where：網內的地點，外到內；beings：網內的存在），場景層的地點與注入資料的 here 換成網內的地點（主角在網內時，現實的區與街區是身體所在，不是這一段發生的地方）。
  * state 是要問的那一刻的狀態（寫一份草稿的正文時先問套過草稿的狀態，那時不在網內再問開始時的）；draft 是那一份草稿（有才有）；
@@ -321,6 +332,13 @@ export interface HookMap {
    * 給要「最近的」的功能用（例：dive 的「有接入艙的店」照遠近排）；沒有人回答就照各功能自己的排法。處理函式只讀；第一個回答的算數。
    */
   'route.hops': [{ state: GameState; from: string; to: readonly string[] }, Record<string, number> | void]
+  /**
+   * 這一份報告發生在哪裡（0im ②；dev/adr/0116；見 ReportWhereAnswer）：人在 state.location 記不到的地方時，管那件事的功能回答地名
+   * （牆外：wreck 的暗礁與沉船帶、deep 的深海、colony 的群落；委託的現實副本：commission）。核心提交每一份報告時問一次（core/state/where.ts 的 reportLabelOf），
+   * 答案寫進 report.location.label；畫面與日誌照它寫地點。state 是這一份開始時的狀態（和草稿的 location 同一刻），draft 是那一份草稿（唯讀；不在提交時問就沒有）。
+   * 不在自己的活動裡就不回答；一般的現實與一般的子網都不回答（日誌照舊寫區、街區、設施）。處理函式只讀，不改狀態；同一份輸入要得到同一個答案
+   */
+  'report.where': [{ state: GameState; draft?: ReportDraft }, ReportWhereAnswer | void]
 }
 
 /** 掛點 audience 的一個回答：觀眾的級距（0～2；AUDIENCE_TIER_MAX）與誰在看（一個字：live、stage、scene、crowd……，給畫面與測試用）。 */

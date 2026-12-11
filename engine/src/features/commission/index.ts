@@ -10,6 +10,7 @@
 //         另有 .check（動手的檢定）、.scene（開場景）、.replay（地圖離開了再進去）、.pressure（警戒漲過門檻，帶 pressure 觸發點給導演）
 //   掛鉤  report.after（目標達成就接里程碑、做完接 finish、開了地圖問 map.arrive）、activity.end（戰鬥打贏、場景與別的面做完，記進目標的進度）
 //   掛點  map.arrive（這個功能宣告、探索回答：剛進圖入口那一格有沒有被看到）；rest.done（kind: stage，喘口氣時發）
+//         report.where（核心；0im ②，dev/adr/0116）：現實面的副本裡報告的地名是那一段的圖名（place.ts）
 //   別的面  有人登記活動 face.net、face.opinion（M3、M5）才選得了；沒有的面列出來但選不了
 //   內海面（M3-commission-net）：face.net 交回 done（Run.trace、net_peak 記下來；第一次到過 60 警戒 +10；寫了 controls 而沒有接管就不給 gives）、
 //     retreat（和 retreat 一樣：發 commission 的 retreat 再回到進去之前）、located（照戰敗被接受而且算失敗：留記號、回到進去之前，被定位另外加敵對值）；
@@ -48,6 +49,7 @@ import { questBonusOf, questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
+import { reportWhere } from './place'
 
 export {
   ACTIVITY, BRANCH_KINDS, BRANCH_KIND_NAME, branchName, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
@@ -66,7 +68,7 @@ export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, T
 export type { PreviewView } from './preview'
 export { advanceOf, balanceOf, previewPayOf, questBonusOf, questNoteOf, questPayOf, questRepOf } from './pay'
 export type { QuestPay } from './pay'
-export { battlePlaceOf, runPlaceOf } from './place'
+export { battlePlaceOf, runPlaceOf, reportWhere as commissionWhere } from './place'
 export type { RunPlace } from './place'
 export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'
 export type { AlertLogEntry, AlertPart } from './model'
@@ -184,6 +186,9 @@ export const commissionFeature: Feature = {
 
     // 回到快照：還沒發的失敗記號帶到回去之後的狀態（紀錄由核心留；其餘的都回去）
     k.hooks.on('rewind.keep', OWNER, ({ current }) => keepFailed(current))
+
+    // 報告的地名（掛點 report.where；0im ②；place.ts）：現實面的副本裡，日誌寫那一段的圖名，不寫進副本前站的店
+    k.hooks.on('report.where', OWNER, ({ state }) => reportWhere(k, state))
 
     // 一份報告套用之後：開了地圖（問有沒有被看到）、目標達成（接里程碑）、最後一個階段做完（接 finish）
     k.hooks.on('report.after', OWNER, ({ state, report }): ReportDraft[] | void => {
