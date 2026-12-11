@@ -445,7 +445,7 @@ export const worldFeature: Feature = {
         // AI 生成與玩家要求的 move、沒寫 net 的內建移動（開車、計程車、事件）都走不進內海
         if (isNetDistrict(ctx.content.get<DistrictEntry>(DISTRICT_KIND, b.district)) && !(ctx.source === 'builtin' && raw.net === true)) return [`${b.name}在內海裡，要從潛入的去處進去`]
         // 這塊街區自己的進入條件（0ds；掛點 world.enter_block：例，鯨落只有自己的甲板進得去）：潛入的去處寫了 net: true 也一樣要驗
-        const enterWhy = ctx.state ? enterRuleReason(k, ctx.state, b.id) : null
+        const enterWhy = ctx.state ? enterRuleReason(k, ctx.state, b.id, live && ctx.source !== 'builtin' ? ctx.source : undefined) : null
         if (enterWhy) return [bareReason(enterWhy)]
         if (live) {
           // AI 與玩家要的「前往」和自己走過去同一套規矩（0ec；請求的 <places> 給了 id、前往真的會動之後，這兩條才真的走得到）：

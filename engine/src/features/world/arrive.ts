@@ -14,8 +14,9 @@ declare module '../../core' {
     /**
      * 要走進一塊街區之前問：有沒有只限某種條件才進得去的規矩（例：這塊街區只有自己的甲板進得去；0ds）。回答的人回傳不能進的原因（完整的句子）；沒意見回傳 undefined。
      * world 的 arrive（所有「到一塊街區」的路）照問一次；第一個有原因的擋下。沒有人回答就當沒事。
+     * by（0gx）：效果 move 問的時候帶，是這一筆前往的來源（ai、player；內建的事件與內容不帶）。「人在自己家裡時，AI 與玩家要的前往不放行」這一類只限 AI 與玩家的規矩看它。
      */
-    'world.enter_block': [{ state: GameState; block: string }, string | void]
+    'world.enter_block': [{ state: GameState; block: string; by?: 'ai' | 'player' }, string | void]
   }
 }
 
@@ -36,8 +37,8 @@ export function arriveReason(k: Kx, state: GameState, blockId: string, o: { net?
 }
 
 /** 掛點 world.enter_block 的回答裡第一個不能進的原因；沒有是 null。效果 move 的檢查也走這裡（潛入的去處寫 net: true 之後，條件照樣要驗）。 */
-export function enterRuleReason(k: Pick<Kx, 'hooks'>, state: GameState, blockId: string): string | null {
-  const reasons = k.hooks.run('world.enter_block', { state, block: blockId }).map((h) => h.result).filter((r): r is string => typeof r === 'string' && r !== '')
+export function enterRuleReason(k: Pick<Kx, 'hooks'>, state: GameState, blockId: string, by?: 'ai' | 'player'): string | null {
+  const reasons = k.hooks.run('world.enter_block', { state, block: blockId, ...(by ? { by } : {}) }).map((h) => h.result).filter((r): r is string => typeof r === 'string' && r !== '')
   return reasons[0] ?? null
 }
 

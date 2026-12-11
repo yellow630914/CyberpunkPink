@@ -32,7 +32,7 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
-import { goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, spotLines } from './rewardFormat'
+import { goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
 import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags, cleanStrayTail } from './proseTags'
@@ -69,6 +69,13 @@ export const JUDGE_WEAR_RULE = '<person> 的「現在穿著」（有才有）是
  */
 export const JUDGE_PRONOUN_RULE = '<input> 的 actor 的 pronoun（有才有）是玩家扮演的主角的人稱代名詞：理由與轉折提到主角時用它；沒有這個鍵時稱呼主角的名字。'
 
+/**
+ * 判定的 system 講 <goods> 的一句（0gk；一直都在：system 不隨請求變；那一段有才有）。
+ * 待修 0gk（0fp 重驗 N3）：買熱咖啡 6 次，扣的錢 2、15、3 不一，3 次正文寫付了錢、現金沒少。算回報的金額依據「照抄判定的一段字」，判定的理由與轉折卻是 AI 自己編的價錢，
+ * 沒有任何一個價錢的來源。判定也看得到玩家的話提到的物品與店家標價；寫到付錢時照標價，沒有標價的不寫金額（金額由算回報照 <prices> 定）。
+ */
+export const JUDGE_GOODS_RULE = '<goods>（有才有）是玩家的話提到名字的物品與店家的標價。理由與轉折寫到付錢時，金額照標價寫；<goods> 沒有的東西，只寫付了錢，不自己編金額。'
+
 /** 判定的 <input> 的 actor 的 pronoun（0ge）：沒有就沒有這個鍵。 */
 const pronounPart = (state: GameState, id: string): { pronoun?: string } => {
   const p = pronounOf(state, id)
@@ -97,7 +104,7 @@ export const REWARD_OUTPUT = '用 submit_reward 的格式交出。只回一個 J
  * 算回報講花費的一句（0fp；dev/adr/0112；預設資料 reward 的 framework 第 6 點是「6. 」接這一句）：判定寫了付錢、交出東西時，那幾筆也要交（負數）。
  * 測試 session C11：買了熱咖啡，現金一直是 8,500，背包裡沒有咖啡——role 只說「交出拿到的東西」，付出去的錢沒人交。
  */
-export const REWARD_SPEND_RULE = '判定或玩家的話寫了主角付錢、交出東西時，那幾筆也要交：付出去的錢交 cash 或 cred 的負數，交出去的東西交 item 的負數；依據照抄判定或玩家原話裡的那一段字。買到、收下的東西用 <goods> 或參考範圍裡的 id。'
+export const REWARD_SPEND_RULE = '判定或玩家的話寫了主角付錢、交出東西時，那幾筆也要交：付出去的錢交 cash 或 cred 的負數，交出去的東西交 item 的負數；依據照抄判定或玩家原話裡的那一段字。買到、收下的東西用 <goods> 或參考範圍裡的 id。付的錢照價錢寫：<goods> 有標價的東西，金額就是標價（買幾件乘幾件）；沒有標價的東西（<goods> 裡沒有它），金額照 <prices>（有才有）裡同類東西的標價；同一樣東西每次付的錢一樣。'
 /**
  * 算回報講時間的一句（0fp；預設資料 reward 的 framework 第 7 點是「7. 」接這一句）：判定的 minutes 已經算進時間，time 只給另外多花的（EVENTS 2.4 節：時間是判定加上 time）。
  * 測試 session C10：失敗的結果寫「時間：過了 1 小時」，時鐘卻走了 2 小時 30 分鐘（判定的 90 分鐘加上 time 的 1 小時）。
@@ -387,7 +394,7 @@ export const WEAR_RULE = '<person> 的「現在穿著」（有才有）是這個
  * 測試 session C11：「在販賣機買一罐熱咖啡」的正文寫「她付了錢」「把咖啡揣進口袋」，<results> 卻沒有扣錢、沒有咖啡——現金與背包都沒變。
  * 只說事實與正面的寫法：付錢、收下、帶走只寫 <results> 有的；當場吃喝用掉的小東西不算收下。
  */
-export const GOODS_FLOW_RULE = '錢與東西的進出只照 <results> 寫：主角付出去的錢、收下或帶走的東西，都要是 <results> 裡有的那幾筆；<results> 沒有的，不寫成付了錢、收進口袋或帶走，當場吃掉、喝掉、用掉的小東西可以寫。'
+export const GOODS_FLOW_RULE = '錢與東西的進出只照 <results> 寫：主角付出去的錢、收下或帶走的東西，都要是 <results> 裡有的那幾筆；<results> 沒有的，不寫成付了錢、收進口袋或帶走，當場吃掉、喝掉、用掉的小東西可以寫。價錢與金額也只照 <results> 寫：<report> 的 reason 與 twist 寫的金額和 <results> 不同時，以 <results> 為準；<results> 沒有付錢的，不寫價錢。'
 /** 寫正文的 system 講 <direction> 的一句（一直都在；這一段有才有）。 */
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
@@ -459,7 +466,7 @@ const numbered = (lines: string[]) => (lines.length ? lines.map((l, i) => `${i +
  * <results> 沒有任何一筆時送的規則面事實（0bo）：不送空標籤或「（沒有）」，模型會把它讀成「請求缺東西」而回後設的說明。
  * 寫的是事實與寫法（只照報告寫、不補收穫），不含編號；<covered> 照樣可以空著。
  */
-export const NO_RESULTS = '這一步沒有另外定案的結果（沒有數值變化）：只照 report 的經過與摘要寫，不自己補收穫、損失或狀態的變化。'
+export const NO_RESULTS = '這一步沒有另外定案的結果（沒有數值變化）：只照 report 的經過與摘要寫，不自己補收穫、損失或狀態的變化。report 很簡短時，正文就寫那一刻的畫面（兩三句，視角是「你」）；report 沒交代的去向與後果不用補，也不用說明正文怎麼寫。'
 
 /** <input> 的 JSON：<results> 已經在自己的段落，空的時候不再重複一個 `"results": []`（模型會把它讀成空的）。 */
 function inputJson<T extends { results: string[] }>(input: T): Omit<T, 'results'> | T {
@@ -582,7 +589,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     id: 'judge', owner: 'shell', name: '判定', group: 'turn', size: 'M', output: 'json', onExhausted: 'wait',
     prompt: {
       // places：<input> 的 places 的說明句（0ed；一直都在，那個鍵有才有）；wear：場景層「現在穿著」的說明句、pronoun：<input> 的 actor 的 pronoun 的說明句（0ge）
-      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }, { id: 'wear', text: JUDGE_WEAR_RULE }, { id: 'pronoun', text: JUDGE_PRONOUN_RULE }], style: true, execution: LANGUAGE_RULE }),
+      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }, { id: 'wear', text: JUDGE_WEAR_RULE }, { id: 'pronoun', text: JUDGE_PRONOUN_RULE }, { id: 'goods', text: JUDGE_GOODS_RULE }], style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
     schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
@@ -600,7 +607,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ...placesOf(placesSaid(k, state, pending.input.text)),
       }
       return {
-        sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ['input', json(data)]],
+        // goods（0gk）：玩家的話提到名字的物品與標價（rewardGoods 同一份）；沒有就不帶這一段
+        sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ...goodsSection(rewardGoods(k, [pending.input.text])), ['input', json(data)]],
         // 場景層的人（M7-context-core 第 8 項）：對象、做的人（不是主角時）
         who: actionWho(state, pending),
       }
@@ -638,7 +646,9 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         // 「前往」可以進的店與設施（0fp；dev/adr/0112）：這一區裡玩家的話提到的、現在這一塊的，一行「街區 id 標記：街區名的店名（種類）」；沒有就不帶這一段
         ...spotsSection(rewardSpots(k, input.state, input.pending?.input?.text)),
         // 話裡提到名字的物品（0fp）：玩家的原話、判定的理由與轉折，一行「id：名字（標價 N 元）」；沒有就不帶這一段
-        ...goodsSection(rewardGoods(k, [input.pending?.input?.text, input.judgment.reason, input.judgment.twist])),
+        ...goodsSection(goodsOfReward(k, input)),
+        // 沒有標價的東西的價位參考（0gk）：<goods> 裡沒有任何一件有標價時，列內容裡最便宜的幾樣日常食物的標價；有才帶
+        ...pricesSection(goodsOfReward(k, input), rewardStaples(k)),
         // minutes：判定花的分鐘（0fp：時間已經算進去，time 只給另外多花的）
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
@@ -653,9 +663,11 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const playerText = input.pending.input.text ?? ''
       const norm = normalizeReward(k, raw, { form: 'general', judgment: judgmentText, player: playerText, people: rewardPeopleOf(k, input) })
       if (!isRecord(norm) || !Array.isArray(norm.items)) return { ok: false, errors: ['reward.items：要是一個陣列，交 { "items": [ … ] }'] }
+      // 付的錢照標價（0gk）：交了標價的東西又交了一筆付款時，付款的金額換成標價 × 件數
+      const items = reconcileSpend(norm.items, goodsOfReward(k, input))
       const errors: string[] = []
       const effects: unknown[] = []
-      norm.items.forEach((it, i) => {
+      items.forEach((it, i) => {
         const at = `reward.items[${i}]`
         if (!isRecord(it)) return void errors.push(`${at}：要是一個物件`)
         const { from, ...effect } = it
@@ -669,7 +681,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       })
       if (errors.length) return { ok: false, errors }
       // 去不了的移動（街區在，但現在進不去：內海要從潛入進、只有自己的甲板進得去……）不整批退回重試：那一筆拿掉，換成一行「沒去成」的結果（0ds）
-      const { kept, stuck, unreached } = splitStuckMoves(k, effects, effectCtx(input, ctx.settings.clamp_asked, 'player'))
+      const { kept, stuck, unreached } = splitStuckMoves(k, withoutRefusedMeters(k, input.state, effects), effectCtx(input, ctx.settings.clamp_asked, 'player'))
       // 前往被擋下時，判定與這一批都是照「到得了」寫的（轉折「抵達鯨落時……」）：交的記憶不收，這一步的記憶改由報告的摘要記（摘要不帶轉折；0ed）
       const resolved = k.effects.resolve(unreached.length ? withoutMemories(kept) : kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
       return resolved.errors.length ? { ok: false, errors: resolved.errors } : { ok: true, value: stuck.length ? { ...resolved, lines: [...stuck, ...resolved.lines], unreached } : resolved, clamps: resolved.clamps }
@@ -776,6 +788,12 @@ const placesSection = (places: ReadonlyArray<{ id: string; name: string }>): Arr
 const spotsSection = (spots: Parameters<typeof spotLines>[0]): Array<[string, string]> => (spots.length > 0 ? [['facilities', spotLines(spots)]] : [])
 /** 算回報的 <goods>（0fp）：有才帶。 */
 const goodsSection = (goods: Parameters<typeof goodsLines>[0]): Array<[string, string]> => (goods.length > 0 ? [['goods', goodsLines(goods)]] : [])
+
+/** 算回報這一次的 <goods>（0fp）：玩家的原話、判定的理由與轉折提到名字的物品。請求的組裝與驗證（付的錢照標價）用同一份。 */
+const goodsOfReward = (k: Kernel, input: RewardInput): ReturnType<typeof rewardGoods> => rewardGoods(k, [input.pending?.input?.text, input.judgment?.reason, input.judgment?.twist])
+/** 算回報的 <prices>（0gk）：<goods> 裡沒有任何一件有標價時才帶；一行一筆，格式和 <goods> 一樣。 */
+const pricesSection = (goods: ReturnType<typeof rewardGoods>, staples: ReturnType<typeof rewardStaples>): Array<[string, string]> =>
+  (goods.some((g) => g.price !== undefined) || staples.length === 0 ? [] : [['prices', goodsLines(staples)]])
 
 /** 判定與算回報的場景層的人（M7-context-core）：對象放第一個，再來是做的人（不是主角時）。 */
 function actionWho(state: GameState, pending: ActionPending): string[] {
@@ -933,6 +951,25 @@ export function splitStuckMoves(k: Kernel, effects: readonly unknown[], ctx: Eff
     } else kept.push(e)
   }
   return { kept, stuck, unreached }
+}
+
+/**
+ * 算回報交的量表效果裡，這個鍵現在「不收 AI 與玩家要的」（量表的 accepts：警戒只在委託副本裡有、忠誠只有名冊上的人有……）而且不是玩家明說要的（沒有 asked）的，靜靜拿掉（0gm）。
+ * 0fp／0g8 重驗：「看看四周」的結果最後多一行「「警戒」這一筆沒有算：警戒只在委託副本裡有。」——是 AI 自己多交的一筆，玩家沒有做任何和警戒有關的事，這行字只會讓人困惑。
+ * 玩家明說要的（有 asked）不在這裡拿：照舊由量表的 clamp 拿掉並提醒（玩家要知道為什麼沒算）。不是 AI 的錯誤格式：key 沒寫的、量表不存在的、沒有 accepts 的原樣留著，交給驗證。
+ */
+export function withoutRefusedMeters(k: Pick<Kernel, 'meters'>, state: GameState, effects: readonly unknown[]): unknown[] {
+  return effects.filter((e) => {
+    if (!isRecord(e) || typeof e.kind !== 'string' || e.asked !== undefined) return true
+    const def = k.meters.get(e.kind)
+    if (!def?.accepts) return true
+    if (typeof e.key !== 'string' && def.keyed !== 'map' && def.keyed !== 'district' && def.keyed !== 'none') return true
+    try {
+      return !def.accepts(state, typeof e.key === 'string' ? e.key : '')
+    } catch {
+      return true
+    }
+  })
 }
 
 /** 拿掉「記憶」（memory）那幾筆（0ed：前往被擋下時，算回報交的記憶不收）。其餘原樣。 */

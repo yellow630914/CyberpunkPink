@@ -131,7 +131,7 @@ describe('4. 不變式（待編號）：玩家寫的稱呼原樣存、原樣交�
   it('callNamesBlock 的規則沒變：只看字數（CALL_MAX + 1 擋下，原因照舊）', () => {
     const g = world()
     know(g, NPC)
-    expect(callNamesBlock(g.state, NPC, { call_them: 'y'.repeat(CALL_MAX + 1) })).toBe(`「你怎麼叫他」最多 ${CALL_MAX} 個字。`)
+    expect(callNamesBlock(g.state, NPC, { call_them: 'y'.repeat(CALL_MAX + 1) })).toBe(`「你怎麼叫對方」最多 ${CALL_MAX} 個字。`)
     expect(callNamesBlock(g.state, NPC, { call_them: 'y'.repeat(CALL_MAX) })).toBeNull()
   })
 })

@@ -73,6 +73,7 @@ export function seduceGate(k: Kernel, state: GameState, input: ActionInput): Sed
   if (sharedTendency(k, state, n.id).length > 0) return { possible: true, via: 'tendency', npc: n.id, affinity }
   return {
     possible: false, npc: n.id, affinity,
-    reason: `${n.name}和你還不夠熟（親密度 ${affinity}，要到 ${need} 以上），你們也沒有對得上的傾向。`,
+    // 0gm（0g8 重驗 N4）：引擎在誘惑的結果算出來之前判斷，看的是這一次誘惑之前的親密度；日誌那一行同時顯示加完之後的數字，所以字上寫明「這一次之前」
+    reason: `${n.name}和你還不夠熟（這一次誘惑之前，親密度 ${affinity}，要到 ${need} 以上才可能進場景），你們也沒有對得上的傾向。`,
   }
 }

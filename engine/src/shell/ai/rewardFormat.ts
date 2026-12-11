@@ -176,6 +176,43 @@ export function rewardGoods(k: Pick<Kernel, 'content'>, texts: ReadonlyArray<str
 export const goodsLines = (goods: readonly RewardGood[]): string =>
   goods.map((g) => `${g.id}：${g.name}${g.price !== undefined ? `（標價 ${formatAmount(g.price)} 元）` : ''}`).join('\n')
 
+/** <prices> 最多幾筆。 */
+export const REWARD_STAPLES_MAX = 3
+
+/**
+ * 沒有標價的東西的價位參考（0gk；<prices>）：內容裡貿易類別是 food（食物）、有標價的物品，最便宜的 REWARD_STAPLES_MAX 樣（同價照 id 排）。
+ * 玩家要買的東西資料裡沒有（熱咖啡）時，算回報沒有任何價錢可以照；給同類東西的標價，金額才不會每次不一樣。只是讀內容，不猜玩家要買什麼。
+ */
+export function rewardStaples(k: Pick<Kernel, 'content'>): RewardGood[] {
+  try {
+    if (!k.content.hasKind('item')) return []
+    return k.content.list<{ id: string; name?: unknown; price?: unknown; trade_category?: unknown }>('item')
+      .filter((e) => e.trade_category === 'food' && typeof e.name === 'string' && isSafeInt(e.price) && e.price > 0)
+      .sort((a, b) => (a.price as number) - (b.price as number) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, REWARD_STAPLES_MAX)
+      .map((e) => ({ id: e.id, name: e.name as string, price: e.price as number }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * 付的錢照標價（0gk；0fp 重驗：同一件東西扣 2、15、3 不一）：AI 交的結果裡，拿到的東西（item 正的 qty）每一件都在 <goods> 裡有標價、而且只有一筆付款
+ * （cash 或 cred 的負數）時，付款的金額換成標價 × 件數。其他情況（有東西沒標價、有好幾筆付款、沒有付款、沒有東西）原樣不動：
+ * 不替沒付錢的東西加付款（拿到不一定是買的），也不猜多筆付款的分法。回傳新的陣列（不改 items）。
+ */
+export function reconcileSpend(items: readonly unknown[], goods: readonly RewardGood[]): unknown[] {
+  const price = new Map(goods.filter((g) => g.price !== undefined).map((g) => [g.id, g.price as number]))
+  if (price.size === 0) return [...items]
+  const gained = items.filter((e): e is Record<string, unknown> => isRecord(e) && e.kind === 'item' && typeof e.qty === 'number' && e.qty > 0)
+  if (gained.length === 0 || gained.some((e) => typeof e.id !== 'string' || !price.has(e.id) || !Number.isInteger(e.qty))) return [...items]
+  const pays = items.filter((e): e is Record<string, unknown> => isRecord(e) && (e.kind === 'cash' || e.kind === 'cred') && typeof e.amount === 'number' && e.amount < 0)
+  if (pays.length !== 1) return [...items]
+  const total = gained.reduce((n, e) => n + price.get(e.id as string)! * (e.qty as number), 0)
+  if (!Number.isSafeInteger(total) || total <= 0 || pays[0]!.amount === -total) return [...items]
+  return items.map((e) => (e === pays[0] ? { ...pays[0], amount: -total } : e))
+}
+
 /** 正規化收到的：這一次的依據去哪裡找、可以寫到的人與勢力。 */
 export interface RewardNormalizeCtx {
   form: RewardForm

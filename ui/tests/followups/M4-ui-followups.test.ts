@@ -135,7 +135,7 @@ describe('稱呼兩格（引擎的 callNamesDraft）', () => {
     expect(await html(pinia, TalkDialog, { npcId: 'npc_day' })).toContain(`value="${raw}"`)
 
     const tooLong = 'あ'.repeat(CALL_MAX + 1)
-    expect(e.people.callNamesBlock('npc_day', { call_them: tooLong, call_me: '' })).toBe(`「你怎麼叫他」最多 ${CALL_MAX} 個字。`)
+    expect(e.people.callNamesBlock('npc_day', { call_them: tooLong, call_me: '' })).toBe(`「你怎麼叫對方」最多 ${CALL_MAX} 個字。`)
     const r = await e.people.setCallNames('npc_day', { call_them: tooLong, call_me: '' })
     expect(r.status).not.toBe('applied')
     expect(e.people.callNames('npc_day').call_them).toBe(raw)

@@ -44,7 +44,7 @@ import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepC
 import { ContentError, isHomeMapKind, isRecord, isSafeInt, toMinutes } from '../../core'
 import { bedsOf, comfortOf } from './comfort'
 import { clerkLine, clerkSettled, guardSettled } from './crew'
-import { enterBlock, exitBlock, swapChanges } from './enter'
+import { enterBlock, exitBlock, insideOf, swapChanges } from './enter'
 import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
 import type { Base, ResidenceEntry } from './model'
@@ -184,6 +184,9 @@ interface TakeEffect extends Effect {
   uid?: string
 }
 
+/** 人在家裡時 AI 與玩家要的前往擋下的原因（0gx；完整的句子，結果裡寫成「沒去成：…」）。 */
+export const HOME_INSIDE_MOVE_REASON = '你人在自己家裡，出門要自己在家的畫面上走出大門'
+
 export const homeFeature: Feature = {
   id: OWNER,
   install(kernel) {
@@ -194,6 +197,11 @@ export const homeFeature: Feature = {
     k.chainRoutes.route({ action: 'home.exit', chain: 'daily', owner: OWNER })
     // 補繳、改裝、指定店長：記帳與設定，不寫正文、不算一樓（M7-quiet-moves-2）。租、搬、買斷、開店關店、帶人回來等照舊寫
     for (const action of ['home.arrears', 'home.mod', MANAGER_ACTION]) k.chainRoutes.route({ action, chain: 'daily', owner: OWNER })
+
+    // 人在自己家裡（進了門、在家的地圖上）時，AI 與玩家要的「前往」（自由行動的 reward 交 move）不放行（0gx）：出門是玩家在家的畫面上走出大門（home.exit，關掉家的實例）；
+    // move 只換位置、不關實例，人會站在街上而家的實例還開著（insideOf 還說在屋裡）。內建的事件與內容的前往不受這條管（by 沒有）。掛點 world.enter_block 由 world 宣告：不 import world，照名字掛
+    const onEnterBlock = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onEnterBlock('world.enter_block', OWNER, (({ state, by }: { state: GameState; by?: 'ai' | 'player' }) => (by && insideOf(state) ? HOME_INSIDE_MOVE_REASON : undefined)) as never)
 
     k.content.defineKind<ResidenceEntry>({
       kind: RESIDENCE_KIND, owner: OWNER,

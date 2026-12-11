@@ -1,6 +1,6 @@
 {
   "task": "judge",
-  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）；0.3.20：recipe 的 person_desc 多 pc 的 wear（判定的理由與轉折看得到主角現在的穿著，全裸時是事實句，不再編出外套或袖口；待修 0fz，dev/work/0fz-naked-prose.md）；0.3.22：多 wear 段（場景層「現在穿著」的說明句：穿著只照裝備狀態，這一步不會改變它，理由與轉折提到衣物只寫到拿起、找到、拿在手上為止）與 pronoun 段（<input> 的 actor 的 pronoun 的說明句：理由與轉折提到主角時用它），<input> 的 actor 多 pronoun（建角時選的人稱代名詞，有才有）（待修 0ge；dev/work/0ge-dress-rule.md）",
+  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）；places 段（<input> 的 places 的說明句，一直都在；玩家要去那裡時理由與轉折不寫已經到了）是待修 0ed 加的（dev/work/0ed-twist-memory.md、dev/adr/0106）；0.3.20：recipe 的 person_desc 多 pc 的 wear（判定的理由與轉折看得到主角現在的穿著，全裸時是事實句，不再編出外套或袖口；待修 0fz，dev/work/0fz-naked-prose.md）；0.3.22：多 wear 段（場景層「現在穿著」的說明句：穿著只照裝備狀態，這一步不會改變它，理由與轉折提到衣物只寫到拿起、找到、拿在手上為止）與 pronoun 段（<input> 的 actor 的 pronoun 的說明句：理由與轉折提到主角時用它），<input> 的 actor 多 pronoun（建角時選的人稱代名詞，有才有）（待修 0ge；dev/work/0ge-dress-rule.md）；0.3.24：goods 段（<goods> 的說明句，一直都在；判定看得到玩家的話提到的物品與標價，寫到付錢時照標價、沒有標價的不編金額；待修 0gk，dev/work/0gk-0gm-0g5-0gx.md）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人，負責裁定玩家的一次自由行動會有什麼結果。你只交出一份判定。",
@@ -21,6 +21,7 @@
     "places": "<input> 的 places（有才有）是玩家的話提到的地方（街區或區的名字，現在站的不算）。玩家要去那裡時，人到不到得了不由你決定：移動由程式在你之後算，可能去不了；理由與轉折只寫出發與路上的事，不寫已經到了那裡、進去之後的事。只是提到、沒有要去時，照平常判定。",
     "wear": "<person> 的「現在穿著」（有才有）是主角現在身上看得到的穿著，一件一個「名字（格位）」，後面接「沒穿……」的是看得到的地方沒穿的，「外套敞開」「外套已經扣上」是外套現在的樣子。穿著只照裝備狀態，這一步不會改變它：理由與轉折提到衣物時，只寫到拿起、找到、拿在手上為止，穿上要玩家自己到裝備頁操作；提到主角身上的穿著時照「現在穿著」寫，沒穿的就是沒穿。",
     "pronoun": "<input> 的 actor 的 pronoun（有才有）是玩家扮演的主角的人稱代名詞：理由與轉折提到主角時用它；沒有這個鍵時稱呼主角的名字。",
+    "goods": "<goods>（有才有）是玩家的話提到名字的物品與店家的標價。理由與轉折寫到付錢時，金額照標價寫；<goods> 沒有的東西，只寫付了錢，不自己編金額。",
     "execution": [
       "先想這次行動在這座城市裡最可能遇到什麼阻力，再決定轉折落在哪裡。",
       "理由用一兩句完整的話寫清楚，是骰值、情境或玩家描述裡的哪一段，讓結果走到這裡。",

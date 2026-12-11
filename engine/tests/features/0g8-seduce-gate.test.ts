@@ -73,6 +73,7 @@ describe('0g8：誘惑成功之後的「可能」判斷（AI 開著）', () => {
     expect(notices[0]).toContain(npcOf(g.k, g.state, M6_HEBO)!.name)
     expect(notices[0]).toContain(`親密度 ${SCENE_AFFINITY - 1}`)
     expect(notices[0]).toContain(`要到 ${SCENE_AFFINITY} 以上`)
+    expect(notices[0]).toContain('這一次誘惑之前')
     expect(notices[0]).not.toMatch(/tg_|chain\.|gate/) // 給玩家看的句子，不露 id 與欄位
     // 誘惑本身照常：判定成功的親密度 +3（9 → 12）
     expect(meterOf(g.k, g.state, AFFINITY, M6_HEBO)).toBeGreaterThan(SCENE_AFFINITY - 1)

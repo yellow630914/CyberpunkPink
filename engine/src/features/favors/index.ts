@@ -25,7 +25,7 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().le
 const NOTE_MAX = 80
 
 interface FavorEffect extends Effect { who: string; size: FavorSize; note?: string }
-interface AddChange extends Change { dir: FavorDir; who: string; size: FavorSize; note?: string; at?: { day: number; hour: number; minute: number } }
+interface AddChange extends Change { dir: FavorDir; who: string; size: FavorSize; note?: string; at?: { day: number; hour: number; minute: number }; /** 寫日誌用的名字（0g5：勢力與內容裡的人不是狀態裡的角色，change 的 describe 只拿得到狀態，查不到名字就露出代號）；who 是狀態裡的角色時不寫 */ name?: string }
 interface SpendChange extends Change { dir?: FavorDir; id?: string; who?: string; size?: FavorSize }
 interface SpendEffect extends Effect { dir?: FavorDir; size: FavorSize; who?: string }
 
@@ -66,7 +66,10 @@ function effectDef(kind: 'owed_to_pc' | 'owed', dir: FavorDir) {
       }
       return { effect: e }
     },
-    toChanges: (e: FavorEffect): Change[] => [{ op: 'favor.add', dir, who: e.who, size: e.size, ...(e.note !== undefined ? { note: e.note } : {}) }],
+    toChanges: (e: FavorEffect, ctx: EffectCtx): Change[] => {
+      const name = ctx.state?.actors[e.who] ? undefined : nameOf(ctx, ctx.state, e.who)
+      return [{ op: 'favor.add', dir, who: e.who, size: e.size, ...(e.note !== undefined ? { note: e.note } : {}), ...(name !== undefined && name !== e.who ? { name } : {}) }]
+    },
     describe,
   }
 }
@@ -95,7 +98,10 @@ export const favorsFeature: Feature = {
         f[c.dir].push({ id: `fv_${f.seq}`, who: c.who, size: c.size, at: c.at ? { ...c.at } : { ...state.time }, ...(c.note !== undefined ? { note: c.note } : {}) })
         state.ext[EXT] = f
       },
-      describe: (c, state) => (c.dir === 'owed_to_pc' ? `人情：記下${state.actors[c.who]?.name ?? c.who}欠你一個${SIZE_NAME[c.size]}人情` : `人情：記下你欠${state.actors[c.who]?.name ?? c.who}一個${SIZE_NAME[c.size]}人情`),
+      describe: (c, state) => {
+        const who = state.actors[c.who]?.name ?? c.name ?? c.who
+        return c.dir === 'owed_to_pc' ? `人情：記下${who}欠你一個${SIZE_NAME[c.size]}人情` : `人情：記下你欠${who}一個${SIZE_NAME[c.size]}人情`
+      },
     })
 
     k.changes.register<SpendChange>({

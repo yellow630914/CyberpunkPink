@@ -227,8 +227,8 @@ export function callNamesOf(state: Pick<GameState, 'ext'>, id: string): { call_t
 /** 不能改稱呼的原因（給玩家看的完整句子；可以改是 null）。改稱呼不花時間、不改任何數值；原樣收，只看字數。 */
 export function callNamesBlock(state: GameState, id: string, names: CallNames): string | null {
   if (!knows(state, id)) return '你還不認識這個人，沒辦法改稱呼。'
-  if (names.call_them === undefined && names.call_me === undefined) return '要改「你怎麼叫他」或「他怎麼叫你」。'
-  for (const [key, label] of [['call_them', '你怎麼叫他'], ['call_me', '他怎麼叫你']] as const) {
+  if (names.call_them === undefined && names.call_me === undefined) return '要改「你怎麼叫對方」或「對方怎麼叫你」。'
+  for (const [key, label] of [['call_them', '你怎麼叫對方'], ['call_me', '對方怎麼叫你']] as const) {
     const v = names[key]
     if (v !== undefined && v !== null && (typeof v !== 'string' || v.length > CALL_MAX)) return `「${label}」最多 ${CALL_MAX} 個字。`
   }

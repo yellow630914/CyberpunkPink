@@ -4526,3 +4526,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3051 | 灰掉的「這裡」選項與區域狀態把引擎給的原因直接寫在畫面上。 | 畫面雜項批 A（0go-10／0gr-7） | ui/tests/fix/0go-ui-misc-a.test.ts |
 | 3052 | 委託路線與階段只寫查得到的分支名，查不到時只寫面，不露內部代號。 | 畫面雜項批 A（0fd K11） | ui/tests/fix/0go-ui-misc-a.test.ts |
 | 3053 | 任務點的玩家文字（點、結果、額外、text_if、選項文字）不含 🔞 記號與「工單／設計備註／關掉時」這類設計說明；整條線的 tags 只放整條線的題材，選項才有的標籤不上線；任何出身的開場線不因內容篩選而開不了。 | 0gu | engine/tests/features/0gu-quest-player-text.test.ts |
+| 3054 | 自由行動的判定帶 <goods>：玩家的話提到名字的物品帶 id、名字與標價，沒提到就沒有這一段；judge 的 system 有 JUDGE_GOODS_RULE。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3055 | 自由行動算回報：拿到的東西都有標價且只有一筆付款時，付款等於標價×件數；其餘不動，不替沒付錢的東西加付款。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3056 | <goods> 沒有任何一件有標價時，算回報帶內容裡最便宜的 3 樣食物的標價（<prices>）；有標價時不帶。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3057 | 正文的金額只照 <results> 寫：GOODS_FLOW_RULE 有「以 <results> 為準」「沒有付錢的不寫價錢」。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3058 | AI 多交、玩家沒要、量表不收的效果整筆靜靜拿掉；玩家明說要的照舊提醒。 | 0gm | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3059 | 誘惑沒進場景的那一行寫明「這一次誘惑之前」的親密度。 | 0gm | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3060 | 人情的日誌行不露代號：favor.add 變更帶 name，描述用它。 | 0g5 | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3061 | 人在自己家裡時，AI 與玩家要的前往（move）不放行，寫一行沒去成的原因；內建事件與內容的前往、出門之後、前往現在站的那一塊不受影響。 | 0gx | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3062 | NO_RESULTS 帶「報告簡短時只寫那一刻的畫面、視角是你、不用說明」。 | 0g5 | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3063 | 事件 ev_st_sleep_coat 的觸發點只有露宿（sleep_out），走路與進街區不再抽它。 | 0gm（使用者裁決） | engine/tests/data/0gm-sleep-coat-trigger.test.ts |
+| 3064 | 提示詞 0.3.24。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |

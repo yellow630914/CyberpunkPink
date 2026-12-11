@@ -88,12 +88,12 @@ describe('不變式 3010：穿著只照裝備狀態，這一步不會改變它�
     expect(JUDGE_WEAR_RULE).toContain('照「現在穿著」寫，沒穿的就是沒穿')
   })
 
-  it('預設資料：narrate.json 的 wear 和程式的 WEAR_RULE 一字不差；judge.json 的 wear、pronoun 和程式一字不差；版本 0.3.23', () => {
+  it('預設資料：narrate.json 的 wear 和程式的 WEAR_RULE 一字不差；judge.json 的 wear、pronoun 和程式一字不差；版本 0.3.24', () => {
     expect(NARRATE_JSON.sections.wear).toBe(WEAR_RULE)
     expect(JUDGE_JSON.sections.wear).toBe(JUDGE_WEAR_RULE)
     expect(JUDGE_JSON.sections.pronoun).toBe(JUDGE_PRONOUN_RULE)
-    expect(VERSION).toBe('0.3.23')
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.23')
+    expect(VERSION).toBe('0.3.24')
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.24')
   })
 
   it('全裸打「整理一下儀容，準備出門」：寫正文與判定的 system 都帶這一句，請求裡主角那一塊寫「全裸」（事實與規則同時在）', async () => {

@@ -139,7 +139,7 @@ describe('0gp-4：輸出格式與提示詞', () => {
     expect(HERE_HOME_ROW).not.toMatch(/不要|不准|不可|禁止|不得/)
   })
 
-  it('提示詞版本 0.3.23', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.23')
+  it('提示詞版本 0.3.24', () => {
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.24')
   })
 })

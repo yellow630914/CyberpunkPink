@@ -11,6 +11,7 @@ import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
+import { bagEntries, withOtherKinds } from '../lib/gearView'
 import ItemInfo from '../components/ItemInfo.vue'
 import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
@@ -40,7 +41,9 @@ const looks = computed(() => descRows(e.people.view(props.npcId)).filter((r) => 
 const mark = computed(() => markTag(e.people.npc(props.npcId)))
 const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches))
 const news = computed(() => newsRows(e.people.news(props.npcId)))
-const stack = computed(() => e.gear.inventory())
+// 送禮清單的名字照背包的寫法（0gm：成品武器、SKIN 的代號露在清單上）：背包放得下、背包頁會列的才列，名字用背包的名字
+const giftLook = withOtherKinds(e.gear.look, e.contentName)
+const stack = computed(() => bagEntries(giftLook, e.gear.inventory()).map((b) => ({ id: b.stack.id, qty: b.qty, name: b.name })))
 const stages = stageList()
 
 const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big'>('talk')
@@ -160,8 +163,8 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div v-if="isHeld" class="mt"><button type="button" class="btn sm pri" data-open-contract @click="ui.open('contract', { npcId, side: 'held' })">契約（你是持約人）</button></div>
         <div class="rel" data-relation>和你的關係：<span>{{ rel?.relation ?? '' }}</span> <Hint>這一句由 AI 提議，沒有時留空；到「關係」可以自己寫。</Hint></div>
         <div v-if="known" class="calls" data-calls>
-          <label class="cl"><span>你怎麼叫他</span><input v-model="callThem" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-them></label>
-          <label class="cl"><span>他怎麼叫你</span><input v-model="callMe" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-me></label>
+          <label class="cl"><span>你怎麼叫對方</span><input v-model="callThem" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-them></label>
+          <label class="cl"><span>對方怎麼叫你</span><input v-model="callMe" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-me></label>
           <ReasonButton sm :reason="callBlock ?? (callSame ? '稱呼沒有改。' : null)" data-call-save @go="saveCalls">存稱呼</ReasonButton>
         </div>
         <div v-if="known" class="mtr">
@@ -182,7 +185,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 
       <section class="panel cut talkp">
         <div class="hd"><b>和{{ npc.name }}說話</b></div>
-        <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和他互動過。</div></div>
+        <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和對方互動過。</div></div>
         <div class="dock">
           <div v-if="pane === 'talk'" class="menu" data-menu>
             <div v-for="r in rows" :key="r.topic ?? r.kind" class="irow" :data-kind="r.kind" :data-topic="r.topic ?? undefined">
@@ -195,7 +198,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
           </div>
           <div v-else-if="pane === 'gift'" class="gifts" data-gifts>
             <div v-for="s in stack" :key="s.id" class="gift" role="button" tabindex="0" :aria-pressed="gift === s.id" :class="{ on: gift === s.id }" :data-item="s.id" @click="gift = s.id" @keydown.enter="gift = s.id">
-              <b>{{ e.people.look.item(s.id) }}</b><span class="mono">×{{ s.qty }}</span>
+              <b>{{ s.name }}</b><span class="mono">×{{ s.qty }}</span>
             </div>
             <div v-if="!stack.length" class="empty-note">背包裡沒有東西可以送。</div>
             <ItemInfo v-if="gift" :id="gift" data-gift-info />
