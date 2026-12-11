@@ -24,12 +24,13 @@ export function pickStack(inv: readonly ItemStack[], item: string, stack?: strin
 }
 
 /**
- * 身上穿著、戴著、帶著的東西（0fj）：讀每個隊員 actor.ext.gear 的 worn／acc／carry（gear 功能的資料格式，和 trade 一樣只認格式、不 import）。
+ * 身上穿著、戴著、帶著的東西（0fj、0id：夥伴也算，不管人在不在身邊）：讀每個隊員 actor.ext.gear 的 worn／acc／carry（gear 功能的資料格式，和 trade 一樣只認格式、不 import）。
  * 值是物品 id（沒有實例資料的那一疊）或成品的 uid；連身衣佔兩格，同一件算一件。存進箱子前先擋掉，不要存了之後才由裝備把格子清掉、寫「脫下來了」。
  */
 function wornValues(state: GameState): string[] {
   const out: string[] = []
-  for (const id of new Set<string>([...state.party, ...(state.pc ? [state.pc] : [])])) {
+  // 所有角色的穿著都算（夥伴不論這一刻在不在身邊，例如留在賭船上的）：gear/stale.ts 清「已經不在背包」的格子也是看全部角色，這裡的擋法要和它一致
+  for (const id of new Set<string>([...state.party, ...(state.pc ? [state.pc] : []), ...Object.keys(state.actors)])) {
     const gear = state.actors[id]?.ext.gear
     if (!isRecord(gear)) continue
     const mine = new Set<string>()

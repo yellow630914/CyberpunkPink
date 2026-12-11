@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { PersonView, ScenePair, ScenePick, SceneInput } from '@engine/src/features/scene'
 import type { SyncGear } from '@engine/src/core'
@@ -206,7 +206,21 @@ async function switchTo(id: string, blocks: readonly string[]): Promise<void> {
 
 // ---- 連接（手機收成一行） ----
 const linksOpen = ref(false)
-const lines = computed(() => [...e.scene.lines()].reverse())
+/**
+ * 每回合一句（0id）：照發生順序，舊的在上、新的在下（同一回合內也是），新的一句進來時捲到最底；
+ * 同一回合、同一個人、一模一樣的句子連著出現就合成一行，後面標「×N」（說話的原文不同就不合）。
+ */
+const lines = computed(() => {
+  const out: Array<{ round: number; who: string; name: string; text: string; said?: string; times: number }> = []
+  for (const l of e.scene.lines()) {
+    const last = out.at(-1)
+    if (last && last.round === l.round && last.who === l.who && last.text === l.text && last.said === l.said) last.times++
+    else out.push({ ...l, times: 1 })
+  }
+  return out
+})
+const logBox = ref<HTMLElement | null>(null)
+watch(() => lines.value.length, () => { void nextTick(() => { const el = logBox.value; if (el) el.scrollTop = el.scrollHeight }) })
 /** 夜課技能的拍子（被動、反應、主動、道具、姿態、體位每回合）：引擎寫好的字，這裡只列出來 */
 const nightBeats = computed(() => (v.value ? e.scene.nightBeats() : []))
 const holderText = computed(() => (v.value ? (v.value.holder === 'pc' ? '你在帶' : `${theirName.value}在帶`) : ''))
@@ -356,9 +370,9 @@ function onKey(ev: KeyboardEvent): void {
 
       <aside class="side">
         <SceneNightLog :beats="nightBeats" />
-        <section class="panel cut pad log" data-lines>
-          <p class="h">這一場・每回合一句</p>
-          <p v-for="(l, i) in lines" :key="i" class="ln"><small>第 {{ l.round }} 回合・{{ l.name }}</small>{{ l.text }}<q v-if="l.said" class="said" data-said>{{ l.said }}</q></p>
+        <section ref="logBox" class="panel cut pad log" data-lines>
+          <p class="h">這一場・每回合一句<small class="order">（舊的在上、新的在下）</small></p>
+          <p v-for="(l, i) in lines" :key="i" class="ln"><small>第 {{ l.round }} 回合・{{ l.name }}</small>{{ l.text }}<span v-if="l.times > 1" class="times" data-line-times>（×{{ l.times }}）</span><q v-if="l.said" class="said" data-said>{{ l.said }}</q></p>
           <p class="empty-note">完整的文字等你按「停下」之後一次寫。</p>
         </section>
       </aside>
@@ -419,6 +433,8 @@ function onKey(ev: KeyboardEvent): void {
 .log { max-height: min(55vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
 .log .ln .said { display: block; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
 .log .ln { margin: 0; padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); line-height: 1.7; }
+.log .order { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 400; margin-left: var(--space-2); }
+.log .times { color: var(--ink-3); }
 .log .ln small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .none { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
 @media (max-width: 1100px) { .sc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "contact" "stage" "circles" "links" "pick" "acts" "side"; } }

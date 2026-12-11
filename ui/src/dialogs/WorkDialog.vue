@@ -59,8 +59,10 @@ async function shift(j: JobV, hours: number) {
   const r = await e.work.shift(job, hours, w ?? undefined, modeSel(j)?.id)
   const why = failText(r, '現在做不了這份工。')
   if (why) { ui.toast(why, 'warn'); return }
-  const rep = lastReport(r)
-  done.value = { job, lines: (rep?.timeline ?? []).map((b) => b.text).filter(Boolean) }
+  // 這一班自己的報告（work.shift）：做完後事件的開場、背景填字也是這一步提交的報告，最後一份不一定是打工的（0id）
+  const rep = r.reports.find((x) => x.action === 'work.shift') ?? lastReport(r)
+  const lines = (rep?.timeline ?? []).map((b) => b.text).filter(Boolean)
+  done.value = { job, lines: lines.length || !rep?.outcome.summary ? lines : [rep.outcome.summary] }
   // 做完馬上跳出事件（打工後的事件、升階的詢問）：事件視窗會蓋住這裡與日誌，結果先寫在事件視窗最上面（0ht W13）
   if (e.event.view() !== null) ui.recap = { title: '剛才的打工', lines: done.value.lines }
   ui.toast(rep?.outcome.summary ?? '這一班做完了。')

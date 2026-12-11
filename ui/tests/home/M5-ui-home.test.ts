@@ -661,6 +661,13 @@ describe('0hs W19、0fj、0ht W13／W14 的畫面字', () => {
     expect(stash).toMatch(/\.cols \{[^}]*auto-fit/)
     expect(stash).toContain('data-stash-worn')
   })
+  it('0id 置物箱：自己穿的也標「穿著中」（讀 gear.dress 的主角）；打工後事件的 recap 取 work.shift 那一份報告', async () => {
+    const stash = (await import('../../src/components/home/StashPanel.vue?raw')).default as string
+    expect(stash).toContain('e.gear.dress()')
+    expect(stash).toContain('穿著中<template')
+    const work = (await import('../../src/dialogs/WorkDialog.vue?raw')).default as string
+    expect(work).toContain("x.action === 'work.shift'")
+  })
   // 不變式 3110：生成雇主的打工，每班結果寫出雇主的稱呼與名字；上班前只寫職稱並說明（0ht／W14）
   it('W13 做完馬上跳事件：結果先寫在事件視窗最上面；W14 上班前雇主只寫職稱並說明', async () => {
     const work = (await import('../../src/dialogs/WorkDialog.vue?raw')).default as string

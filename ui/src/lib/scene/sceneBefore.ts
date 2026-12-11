@@ -4,7 +4,7 @@ import { rollMargin } from '../lifeView'
 
 /**
  * 進場景之前那一次互動的結果（0fr C13）：誘惑、交易這類行動成功之後場景直接蓋上來，擲骰結果被擋在後面，確認框裡先交代一次。
- * 只看最近一份 scene.start 的前一份報告：它不是場景的報告、而且帶擲骰才算（事件、戰後處置帶出來的場景沒有擲骰，不顯示）。
+ * 只看最近一份 scene.start 的前一份報告（中間夾著的背景系統報告，例如餘韻退掉，跳過）：它不是場景的報告、而且帶擲骰才算（事件、戰後處置帶出來的場景沒有擲骰，不顯示）。
  * 文字照日誌的寫法（logEntryOf），不另外組句子。
  */
 export interface BeforeScene { summary: string; roll: string; grade: string; fail: boolean; margin: string }
@@ -12,7 +12,10 @@ export interface BeforeScene { summary: string; roll: string; grade: string; fai
 export function resultBeforeScene(reports: readonly Report[]): BeforeScene | null {
   let at = -1
   for (let i = reports.length - 1; i >= 0; i--) if (reports[i]!.action === 'scene.start') { at = i; break }
-  const prev = at > 0 ? reports[at - 1] : undefined
+  // 誘惑那段時間裡餘韻退掉會多一份系統報告（character.afterglow）夾在誘惑和場景中間：跳過這種背景的系統報告，找真正的那一次互動（0id N1）
+  let p = at - 1
+  while (p > 0 && reports[p]!.kind === 'system' && !(reports[p]!.action ?? '').startsWith('scene.')) p--
+  const prev = at > 0 && p >= 0 ? reports[p] : undefined
   if (!prev || (prev.action ?? '').startsWith('scene.')) return null
   const entry = logEntryOf(prev)
   const r = entry.roll

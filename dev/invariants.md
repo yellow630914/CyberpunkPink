@@ -4600,3 +4600,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3125 | 帶授權鎖的義體成品有三種買法：買斷先付全額、不寫 lock；訂閱與契約先付照規則表 license_upfront（預設 0），成品帶 lock；沒有這種買法的成品選訂閱或契約會被擋。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
 | 3126 | 訂閱的每週費用是成品價 × subscription_rate（3%），進每週帳單；沒付成就鎖、欠款記進 lock.owed；買斷與契約沒有每週費用。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
 | 3127 | 身上有要保養零件（upkeep）的義體，每週帳單收保養費（零件數 × upkeep_weekly 該材質金額）；沒付成只記欠款與次數。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
+| 3128 | 置物箱擋穿著的東西，範圍是全部角色（夥伴不在身邊也擋），和 gear/stale.ts 一致；畫面寫「穿著中」或「穿著中（誰）」。 | 0id | engine/tests/features/M5-home-furnish.test.ts |
+| 3129 | 成人場景確認框的誘惑結果跳過夾在中間的系統報告（例：餘韻退掉）；場景每回合的句子舊的在上、照發生順序，連續相同的句子合成一行標 ×N。 | 0id | ui/src/lib/scene/sceneBefore.test.ts |

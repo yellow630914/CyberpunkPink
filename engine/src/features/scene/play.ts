@@ -340,8 +340,11 @@ export class Play {
 
   /** 記一句進整場紀錄與這一步的拍子。said 是主角說話的原文（saidText 收下的；FIX-scene-said）：有才寫進那一句與那一拍的 data.said。 */
   line(w: ActorId, text: string, tag?: string, data?: Record<string, unknown>, said?: string): void {
-    this.s.lines.push({ round: this.s.round, who: w, text, ...(said !== undefined ? { said } : {}) })
-    if (this.s.lines.length > MAX_LINES) this.s.lines.splice(0, this.s.lines.length - MAX_LINES)
+    // 「等著」沒有內容：這一步的紀錄（beats）照寫，整場的每回合一句（s.lines）不列（0id）
+    if (tag !== 'end_turn') {
+      this.s.lines.push({ round: this.s.round, who: w, text, ...(said !== undefined ? { said } : {}) })
+      if (this.s.lines.length > MAX_LINES) this.s.lines.splice(0, this.s.lines.length - MAX_LINES)
+    }
     this.beats.push(beat(w, text, tag, said !== undefined ? { ...(data ?? {}), said } : data))
   }
 
@@ -1650,7 +1653,7 @@ export class Play {
       const old = this.s.links.filter((l) => !kept.includes(l))
       this.s.links = [...kept]
       this.enterPose(pose)
-      this.line(w, kept.length > 0 ? `換成${pose.name}。連接全部重來，多出來的部位那幾條還連著。` : `換成${pose.name}。連接全部重來。`, 'switch', { position: id, ...(kept.length > 0 ? { kept: kept.length } : {}) })
+      this.line(w, `${this.isPc(w) ? '你' : this.name(w)}換成${pose.name}，重新找位置${kept.length > 0 ? '；多出來的部位還連著' : ''}。`, 'switch', { position: id, ...(kept.length > 0 ? { kept: kept.length } : {}) })
       if (this.s.mode === 'simple') this.relink(old)
       return
     }
@@ -1658,7 +1661,7 @@ export class Play {
     const old = this.s.links.filter((l) => !kept.includes(l))
     this.s.links = [...kept]
     this.enter(next, w)
-    this.line(w, kept.length > 0 ? `換成${next.name}。連接全部重來，多出來的部位那幾條還連著。` : `換成${next.name}。連接全部重來。`, 'switch', { position: id, ...(kept.length > 0 ? { kept: kept.length } : {}) })
+    this.line(w, `${this.isPc(w) ? '你' : this.name(w)}換成${next.name}，重新找位置${kept.length > 0 ? '；多出來的部位還連著' : ''}。`, 'switch', { position: id, ...(kept.length > 0 ? { kept: kept.length } : {}) })
     if (this.s.mode === 'simple') this.relink(old)
   }
 
@@ -1736,7 +1739,7 @@ export class Play {
     s.seats = [pcSeat, ...members.map((id) => this.newSeat(id, target.climax[id] ?? 0))]
     for (const id of members) s.pairs[id] = this.freshPair(id)
     s.links = []
-    this.line(s.pc, `你離開${leftNames.length > 0 ? leftNames.join('、') : '這一圈'}，走向${members.map((id) => this.name(id)).join('、')}。連接全部重來。`, 'move_circle', { circle, people: members })
+    this.line(s.pc, `你離開${leftNames.length > 0 ? leftNames.join('、') : '這一圈'}，走向${members.map((id) => this.name(id)).join('、')}，重新找位置。`, 'move_circle', { circle, people: members })
     this.reposition()
   }
 
@@ -1767,7 +1770,7 @@ export class Play {
     s.seats.push(this.newSeat(who, climax))
     s.pairs[who] = this.freshPair(who)
     s.links = []
-    this.line(s.pc, `你把${this.name(who)}叫了過來。連接全部重來。`, 'call', { who, ok: true, ...(degree ? { degree } : {}) })
+    this.line(s.pc, `你把${this.name(who)}叫了過來，重新找位置。`, 'call', { who, ok: true, ...(degree ? { degree } : {}) })
     if (check) this.beats[this.beats.length - 1]!.roll = check
     this.reposition()
   }

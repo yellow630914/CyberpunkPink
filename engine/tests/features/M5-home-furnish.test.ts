@@ -1072,6 +1072,24 @@ describe('0hs 自己的家全亮', () => {
     expect(stashPutBlock(g.k, g.state, req('junk2', 1))).toBeNull()
   })
 
+  it('0id 不在隊裡的夥伴（留在別處的）穿著的東西也存不進箱子（人不在身邊也一樣）；主角不在家時存不了', () => {
+    const g = inHome()
+    give(g, 'box')
+    put(g, 'box', 1, 1)
+    walkTo(g, 2, 1)
+    give(g, 'junk1', 2)
+    g.state.actors.mate = { ...g.state.actors.pc!, id: 'mate', name: '奈奈', ext: { gear: { worn: { upper: 'junk1' }, acc: {}, carry: {} } } } as never
+    expect(g.state.party).not.toContain('mate')
+    const req = { box: 'f1', item: 'junk1', qty: 2 }
+    expect(stashPutBlock(g.k, g.state, req)).toContain('能放的只有 1 個')
+    expect(stashPutBlock(g.k, g.state, { ...req, qty: 1 })).toBeNull()
+    g.state.actors.mate!.ext.gear = { worn: {}, acc: {}, carry: {} }
+    expect(stashPutBlock(g.k, g.state, req)).toBeNull()
+    walkTo(g, 4, 0)
+    g.commit(exitDraft(g.k, g.state))
+    expect(stashPutBlock(g.k, g.state, req)).toContain('先進門')
+  })
+
   it('升級換成新一級的版面後新長出來的格子也全亮', () => {
     const g = inHome()
     g.commit(upgradeDraft(g.k, g.state, 'r_unit'))

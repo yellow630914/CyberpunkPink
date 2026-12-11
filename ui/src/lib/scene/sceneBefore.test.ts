@@ -30,6 +30,17 @@ describe('進場景之前的擲骰結果（0fr C13）', () => {
   })
 })
 
+describe('誘惑和場景之間夾著餘韻退掉的系統報告（0id N1）', () => {
+  it('跳過 kind 是 system 的背景報告，仍然交代那一次誘惑的擲骰；夾的是場景的報告或不是系統的沒有擲骰報告就不交代', () => {
+    const seduce = rep({ timeline: [{ layer: 'meat', actor: 'pc', text: '', roll: roll() }] })
+    const glow = rep({ id: 'rg', kind: 'system', action: 'character.afterglow', outcome: { result: 'ok', summary: '露的餘韻都退了。' } })
+    expect(resultBeforeScene([seduce, glow, start()])).toMatchObject({ summary: '你對安誘惑。', roll: '誘惑 1d20(15) + 3 = 18 對 DC 14' })
+    expect(resultBeforeScene([seduce, glow, glow, start()])).not.toBeNull()
+    expect(resultBeforeScene([seduce, rep({ id: 'rx' }), start()])).toBeNull()
+    expect(resultBeforeScene([glow, start()])).toBeNull()
+  })
+})
+
 describe('沒進場景那一句（0h3 N4）', () => {
   it('chain.gate 的提醒放進 stays（畫成一般字級），其餘提醒照舊在 notices；沒有就不帶 stays', () => {
     const e = logEntryOf(rep({ clamps: [{ path: 'chain.gate', from: 'enter', to: 'stay', notice: '這一次沒有進場景：她沒有那個意思。' }, { path: 'x', from: 1, to: 0, notice: '別的提醒。' }] }))

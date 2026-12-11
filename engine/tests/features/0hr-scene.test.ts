@@ -156,3 +156,13 @@ describe('每回合的句子是敘述句（0fr C15）', () => {
     expect(r.outcome.summary).not.toMatch(/施展|接上/)
   })
 })
+
+describe('每回合一句不列「等著」、系統用語改成敘述（0id）', () => {
+  it('end_turn 的「等著」不進整場的每回合一句（這一步的紀錄還是有）', () => {
+    const g = game()
+    begin(g)
+    const r = g.commit(sceneAct(g.k, g.state, { kind: 'end_turn' } as SceneInput, {}))[0]!
+    expect(r.timeline.some((b) => b.text.includes('等著'))).toBe(true)
+    expect(raw(g).lines.some((l) => l.text.includes('等著'))).toBe(false)
+  })
+})
