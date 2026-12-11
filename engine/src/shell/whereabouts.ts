@@ -9,6 +9,7 @@
 import type { Kernel } from '../core/kernel'
 import type { GameState } from '../core/types'
 import { isRecord } from '../core/util/sanitize'
+import { mainBase } from '../features/home'
 import { npcOf, npcsHere, whereNow } from '../features/npcs'
 import { cityGraph } from '../features/world'
 
@@ -27,6 +28,19 @@ export interface WhereNowView {
   next: { block: string; name: string } | null
   /** 到她那一塊街區要過幾個出口（在這一塊是 0；找不到路是 null） */
   hops: number | null
+}
+
+/**
+ * 往一塊街區怎麼走（0hi；跨街區的「下一步」沿街區帶路）：path 是從主角現在站的街區到目的地的每一塊（含頭尾；同一塊是一塊），
+ * next 是下一塊（在這一塊或找不到路是 null），hops 是要過幾個出口。沿街區之間的走道（cityGraph），不看橋現在封不封，封了走的時候引擎說原因。
+ */
+export interface RouteView {
+  /** 目的地的街區 */
+  block: { id: string; name: string }
+  here: boolean
+  next: { block: string; name: string } | null
+  hops: number | null
+  path: Array<{ block: string; name: string }>
 }
 
 const nameIn = (k: Pick<Kernel, 'content'>, kind: string, id: string): string => {
@@ -69,6 +83,32 @@ function blockPath(k: Pick<Kernel, 'content'>, from: string, to: string): string
   return null
 }
 
+/** 往一塊街區怎麼走（純讀）。主角不在任何街區（網內、要地、委託的地圖裡）或街區不存在：null。 */
+export function routeToBlock(k: Kernel, state: GameState, blockId: string): RouteView | null {
+  if (!k.content.hasKind('block') || !k.content.get('block', blockId)) return null
+  const from = state.location.block
+  const path = from ? blockPath(k, from, blockId) : null
+  return {
+    block: { id: blockId, name: nameIn(k, 'block', blockId) },
+    here: from === blockId,
+    next: path && path.length > 1 ? { block: path[1]!, name: nameIn(k, 'block', path[1]!) } : null,
+    hops: path ? path.length - 1 : null,
+    path: (path ?? []).map((b) => ({ block: b, name: nameIn(k, 'block', b) })),
+  }
+}
+
+/** 回家怎麼走：主要住處（家）所在的街區；有設施的多帶那一間（標記 id 與名字）。沒有家是 null。 */
+export function routeToHome(k: Kernel, state: GameState): (RouteView & { facility?: { marker: string; name: string }; text: string }) | null {
+  if (!k.features.includes('home')) return null
+  const base = mainBase(state)
+  if (!base) return null
+  const r = routeToBlock(k, state, base.block)
+  if (!r) return null
+  const fac = base.facility !== undefined ? facilityIn(k, base.block, base.facility) : undefined
+  const facility = fac?.marker ? { marker: fac.marker, name: fac.name } : undefined
+  return { ...r, ...(facility ? { facility } : {}), text: facility ? `${facility.name}（${r.block.name}）` : r.block.name }
+}
+
 /**
  * 某人此刻在哪（純讀）。不在城裡的人（被移出名單、死了）、現在不在任何地方（缺席、出沒表這個時段沒寫）、解析不出街區：null。
  * 約好了見面的人（msg.ts 的「約見面」）照約好的那一塊街區（whereNow 已經算進去）。
@@ -81,16 +121,15 @@ export function whereNowView(k: Kernel, state: GameState, id: string): WhereNowV
   const block = { id: at.block, name: nameIn(k, 'block', at.block) }
   const facility = at.facility !== undefined ? facilityIn(k, at.block, at.facility) : undefined
   const place = `${district.name}・${block.name}`
-  const here = state.location.block === at.block
-  const path = state.location.block ? blockPath(k, state.location.block, at.block) : null
-  const nextId = path && path.length > 1 ? path[1]! : null
+  const route = routeToBlock(k, state, at.block)
+  const here = route?.here ?? state.location.block === at.block
   return {
     id, name: npcOf(k, state, id)?.name ?? state.actors[id]?.name ?? id,
     district, block, ...(facility ? { facility } : {}),
     text: facility ? `${facility.name}（${place}）` : place,
     here,
-    next: nextId ? { block: nextId, name: nameIn(k, 'block', nextId) } : null,
-    hops: path ? path.length - 1 : null,
+    next: route?.next ?? null,
+    hops: route?.hops ?? null,
   }
 }
 

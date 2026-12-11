@@ -40,9 +40,9 @@ describe('0h9④：沒有標記時的下一步', () => {
     expect(nextStepMarkers(many)).toHaveLength(NEXT_STEPS_MAX)
     expect(nextStepMarkers([])).toEqual([])
   })
-  it('MainScreen：沒有標記（questRows 空）才列下一步，右欄一節 data-quest-next，點一列走 pickMarker', () => {
-    expect(MainSrc).toContain('nextStepMarkers(e.quest.log())')
-    expect(MainSrc).toContain("questRows.value.length > 0 ? [] : ")
+  it('MainScreen：下一步一節 data-quest-next 一直列（0hi：這塊街區已經有標記的任務點不重複，其餘照列），點一列走 pickMarker', () => {
+    expect(MainSrc).toContain('nextStepMarkers(e.quest.log(), NEXT_STEPS_MAX, ')
+    expect(MainSrc).not.toContain("questRows.value.length > 0 ? [] : ")
     expect(MainSrc).toMatch(/data-quest-next[\s\S]{0,400}QuestMarkerList :items="nextRows" @pick="pickMarker"/)
   })
 })

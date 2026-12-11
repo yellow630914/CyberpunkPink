@@ -2937,7 +2937,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 欄位 | 內容 |
 |---|---|
 | 線 | `id`、`title`、`summary`、`line`、`status`（`active`、`done`、`closed`）、`since`、`new`（有沒有沒看過的 `log` 條目）、結局的 `title`（完成的）、`why`（停住的） |
-| 開著的任務點 | `{ node, title, where, allies?, deadline? }`：`where` 是照 `at` 解出來的地名（區、街區、設施或「跟著 <名字>」；`net` 寫內海的區名，不給座標）；`allies` 是還要帶的隊友；`open[].deadline` 是 `{ kind, remaining_days?, event_name?, urgent }`（`days` 給 `remaining_days`、`city_event` 給 `event_name`），**剩 `urgent_days`（三天）起 `urgent`、標紅** |
+| 開著的任務點 | `{ node, title, where, allies?, deadline?, waiting? }`（`waiting`，0i2，暫定：開著但現在做不了時還缺什麼，非旗標條件的說明句接起來；缺的是「在自己的住處」而這一點沒寫 `at` 時，`where` 給 `{ kind: 'home', name: '回家' }`，畫面照它帶路）：`where` 是照 `at` 解出來的地名（區、街區、設施或「跟著 <名字>」；`net` 寫內海的區名，不給座標）；`allies` 是還要帶的隊友；`open[].deadline` 是 `{ kind, remaining_days?, event_name?, urgent }`（`days` 給 `remaining_days`、`city_event` 給 `event_name`），**剩 `urgent_days`（三天）起 `urgent`、標紅** |
 | 已錯過的任務點 | `missed`：被互斥、可錯過或期限關掉的點，只給 `{ node, title }` 標「已錯過」，不給內容 |
 | 做完的任務點 | `{ node, title, day, branch }`，`branch` 是選的那一項的 `label` |
 | 不給 | 還沒開著的任務點（不劇透；**地圖標記視圖**例外，見下，只給開啟點與回報點的位置，不給內容）、`closed` 的任務點的內容（只標「已錯過」）、旗標、計數器、選項裡沒選的那幾個 |

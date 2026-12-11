@@ -4603,3 +4603,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3128 | 置物箱擋穿著的東西，範圍是全部角色（夥伴不在身邊也擋），和 gear/stale.ts 一致；畫面寫「穿著中」或「穿著中（誰）」。 | 0id | engine/tests/features/M5-home-furnish.test.ts |
 | 3129 | 成人場景確認框的誘惑結果跳過夾在中間的系統報告（例：餘韻退掉）；場景每回合的句子舊的在上、照發生順序，連續相同的句子合成一行標 ×N。 | 0id | ui/src/lib/scene/sceneBefore.test.ts |
 | 3130 | 每張義體設計圖的功能都有對應欄位、屬零件、或列為引擎缺口（帳本 cyber_extra.LEDGER）；正式包的怪癖不是 0 筆，殘響、併發症、瑕疵、同人四種都抽得到。 | 0ib | engine/tests/features/0ib-items-content.test.ts |
+| 3131 | 委託選路的成功率與沒成功的警戒代價由引擎算（和實際擲法同一套），畫面不估；沒揭開的路不洩漏名字，只給條數。 | 0hi | engine/tests/features/0hi-commission-followups.test.ts |
+| 3132 | 委託副本的 stage_log 每一段一筆開始與做完的警戒、追蹤度；第 N+1 段的起點等於第 N 段的終點。 | 0hi | engine/tests/features/0hi-commission-followups.test.ts |
+| 3133 | event_seed 長出來的事件略過 repeat_days 的冷卻，其餘條件照查。 | 0hi | engine/tests/features/0hi-seed-repeat.test.ts |
+| 3134 | AI 開著時聊天與誘惑成功，relate 與 reward 都沒給親密度就補規則表的下限；AI 給了非 0 的不改。 | 0i2 | engine/tests/shell/0i2-affinity-floor.test.ts |
+| 3135 | 開著但現在做不了的任務點帶 waiting；缺「在家」又沒寫地點的點，下一步是回家。 | 0i2 | engine/tests/features/0hi-commission-followups.test.ts |
+| 3136 | 戰鬥離開去的頁永遠不是戰鬥頁，套了幾層 from 都拆回原頁（內海重來打贏不會落到空白頁）。 | 0hi | ui/tests/fix/0hi-ui-followups.test.ts |

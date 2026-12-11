@@ -1,4 +1,4 @@
-import type { CommissionView, PreviewView, RouteEntry } from '@engine/src/features/commission'
+import type { CommissionView, PreviewView, RouteEntry, StageLogEntry } from '@engine/src/features/commission'
 import type { CellLayer } from '../components/GridMap.vue'
 
 /**
@@ -98,4 +98,32 @@ export function previewLayers(p: Pick<PreviewView, 'entries' | 'guards' | 'goal'
   if (p?.goal) at(p.goal.at[0], p.goal.at[1]).star = true
   for (const en of p?.entries ?? []) at(en.at[0], en.at[1]).entry = { label: labelOf(en.branch), hot: en.branch === hot, title: `入口：${nameOf(en.branch)}${en.scouted ? '（踩點揭開）' : ''}` }
   return (x, y) => map.get(`${x},${y}`)
+}
+
+// ---- 選路時每條路的擲骰說明（0hi）：成功率與沒成功的代價都是引擎 branchViews 算好的，這裡只排字 ----
+
+type RollBranch = Pick<CommissionView['branches'][number], 'kind' | 'roll' | 'alert_cost' | 'fail_text'>
+
+/** 成功率寫成「約 N%」（引擎給 0~1 的小數；夾在 1%～99% 不寫 0 或 100，因為天然 1 與 20 另有規則時不保證） */
+export const chanceText = (chance: number): string => `約 ${Math.round(Math.min(0.99, Math.max(0.01, chance)) * 100)}%`
+
+/**
+ * 這條路要擲什麼：強攻不擲；潛行與交涉寫「出發時擲 A、B 取較好的・成功率約 N%」，沒成功的代價另一句（警戒 +N，照強攻走）。
+ * 引擎沒給 roll（連動、踩點的路不擲）就不寫數字。
+ */
+export function rollLine(b: RollBranch, skillName: (id: string) => string): { how: string; fail: string } {
+  if (b.kind === 'assault') return { how: '不擲骰', fail: '' }
+  if (!b.roll) return { how: '', fail: '' }
+  const names = b.roll.skills.map(skillName)
+  const which = names.length > 1 ? `${names.join('、')}取較好的` : names[0] ?? ''
+  return { how: `出發時擲${which}・成功率${chanceText(b.roll.chance)}`, fail: b.fail_text ?? (b.alert_cost > 0 ? `沒成功警戒 +${b.alert_cost}，照強攻走。` : '') }
+}
+
+/** 沒揭開的路：只告訴有幾條，名字與條件不寫（UI 7.4：不存在的就當不存在，踩點之後才看得到） */
+export const hiddenText = (n: number): string => (n > 0 ? `還有 ${n} 條路沒揭開，踩點之後才看得到。` : '')
+
+/** 一段的警戒與追蹤度變化：「警戒 20 → 35（+15）；追蹤度 0 → 2」。追蹤度沒變又不在內海的局不寫 */
+export function stageLogText(e: StageLogEntry, withTrace: boolean): string {
+  const d = (a: number, b: number): string => `${a} → ${b}${b !== a ? `（${b > a ? '+' : ''}${b - a}）` : ''}`
+  return `警戒 ${d(e.alert_from, e.alert_to)}${withTrace ? `；追蹤度 ${d(e.trace_from, e.trace_to)}` : ''}`
 }

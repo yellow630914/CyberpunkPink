@@ -60,7 +60,10 @@ watch(() => (eng.hasCharacter ? eng.pending.list() : []), (list) => {
     pendingOpened.add(p.id)
     const t = pendingTarget(p, job => eng.fixer.job(job)?.fixer ?? null)
     if (!t) continue
-    if (t.route) { if (route.path !== t.route) void pendingRouter.push({ path: t.route, query: { from: route.fullPath } }) }
+    // 戰敗的待處理在 /combat：人已經在戰鬥頁（現實 /combat 或內海 /netcombat，換戰場時 replace 過去）就不再推，
+    // 不然把整個網址（/netcombat?from=…）當 from 又套一層，內海重來打贏後離開時回到沒有戰鬥的空白頁（0hi）
+    const onBattlePage = route.path === '/combat' || route.path === '/netcombat'
+    if (t.route) { if (route.path !== t.route && !(t.route === '/combat' && onBattlePage)) void pendingRouter.push({ path: t.route, query: { from: route.fullPath } }) }
     else if (t.dialog) ui.open(t.dialog, t.props ?? {})
   }
 }, { immediate: true })

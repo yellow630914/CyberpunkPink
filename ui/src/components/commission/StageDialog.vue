@@ -9,7 +9,7 @@ import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, netStageLine, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
-import { prevRouteText, prevStage, previewLayers, stageSteps } from '../../lib/commissionFlow'
+import { hiddenText, prevRouteText, prevStage, previewLayers, rollLine, stageLogText, stageSteps } from '../../lib/commissionFlow'
 import { COVER_TEXT } from '../../lib/runMode'
 
 /**
@@ -78,9 +78,12 @@ const needText = (b: Branch): string => {
   if ('cash' in n) return `付 ${n.cash} 現金`
   return '踩點揭開的路'
 }
-/** 這條路要擲什麼（出發那一下才擲，擲骰是引擎做的；成功率引擎沒有給的就不寫數字） */
-const ROLL_TEXT: Record<string, string> = { assault: '不擲骰', stealth: '出發時擲潛行', talk: '出發時擲交涉' }
-const rollText = (b: Branch): string => ROLL_TEXT[b.kind] ?? ''
+/** 這條路要擲什麼與成功率、沒成功的代價（0hi）：全是引擎 branchViews 給的，這裡只排字 */
+const rollOf = (b: Branch) => rollLine(b, skillName)
+const rollText = (b: Branch): string => rollOf(b).how
+const hiddenNote = computed(() => (v.value ? hiddenText(v.value.hidden) : ''))
+/** 上一段做完那一筆的警戒與追蹤度變化（stage_log 最後一筆；第 2 段起才有） */
+const prevLog = computed(() => (prev.value && v.value ? v.value.stage_log.filter(l => l.stage === prev.value!.stage).at(-1) ?? null : null))
 const preview = computed(() => e.commission.preview())
 const entryOf = (id: string): string => preview.value?.entries.find(x => x.branch === id)?.marker ?? ''
 /** 代勞的連動（對這一段生效、還沒用掉）：多一條「直接到守衛那裡」 */
@@ -122,6 +125,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
       <section v-else-if="showPrev && prev" class="prev" data-prev-stage>
         <p class="h">上一段做完了：第 {{ prev.stage }} 階段・{{ prevName }}</p>
         <p data-prev-how>你在{{ FACE_LABEL[prev.face] }}面{{ prevHow ? `走「${prevHow}」` : '' }}。城裡過了 {{ hours }}。</p>
+        <p v-if="prevLog" class="t-fine" data-prev-delta>這一段：{{ stageLogText(prevLog, showTrace) }}</p>
         <p class="t-fine" data-prev-pressure>警戒 {{ v.alert.value }}（到過 {{ v.alert.peak }}）<template v-if="showTrace">・追蹤度 {{ v.trace.value }}<template v-if="v.trace.peak > v.trace.value">（到過 {{ traceText(v.trace.peak) }}）</template></template></p>
         <p v-if="prevNet" class="t-fine" data-net-last>{{ prevNet }}</p>
         <p v-if="prevLinks.length" class="t-fine" data-prev-links>拿到的連動：<span v-for="n in prevLinks" :key="n" class="tag mint">{{ n }}</span></p>
@@ -165,12 +169,14 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
             <span class="grow">
               <b>{{ b.name }}<small v-if="entryOf(b.id)" class="in" data-branch-entry>入口 {{ entryOf(b.id) }}</small></b>
               <small data-branch-need>{{ needText(b) }}<template v-if="rollText(b)">・{{ rollText(b) }}</template></small>
+              <small v-if="rollOf(b).fail" class="warn-t" data-branch-fail>{{ rollOf(b).fail }}</small>
               <small v-if="COVER_TEXT[b.kind]" data-branch-effect>在地圖上：{{ COVER_TEXT[b.kind] }}</small>
               <small v-if="b.block" class="warn-t" data-branch-block>{{ b.block }}</small>
             </span>
             <span v-if="b.mark === 'link'" class="tag mint">連動</span><span v-else-if="b.mark === 'scouted'" class="tag gold">踩點</span>
           </button>
         </div>
+        <p v-if="hiddenNote" class="t-fine" data-branch-hidden>{{ hiddenNote }}</p>
         <p v-if="skipLink" class="skip" data-skip-link>代勞（「{{ skipLink.name }}」）：直接到守衛那裡，不必先探索。</p>
         <p v-if="guardNote" class="t-fine" data-guard-note>{{ guardNote }}</p>
         <PrepPanel v-if="opPrep" :prep="opPrep.prep" :pick="opPick" :face="{ setup: opPrep.setup, preview: opPrep.preview }" data-op-prep @update:pick="(p) => Object.assign(opPick, p)" />

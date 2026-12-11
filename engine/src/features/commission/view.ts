@@ -10,12 +10,12 @@ import { forecast } from './close'
 import { auxChance, auxPeople, openFaces, peopleAt, resting } from './assist'
 import type { GoalView } from './goal'
 import { goalView } from './goal'
-import type { AlertLogEntry, AlertPart, AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Run, Step } from './model'
+import type { AlertLogEntry, AlertPart, AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Run, StageLogEntry, Step } from './model'
 import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
 import type { PreviewView } from './preview'
 import { previewOf } from './preview'
 import type { BranchView, FaceView } from './run'
-import { branchViews, breatheBlock, faceViews } from './run'
+import { branchViews, breatheBlock, faceViews, hiddenBranches } from './run'
 
 /** 警戒到這麼多增援加進下一場遭遇（COMMISSIONS 2.3 節；畫面的刻度）。 */
 export const REINFORCE_MARK = 60
@@ -107,6 +107,10 @@ export interface CommissionView {
   faces: FaceView[]
   /** 玩家選好的那一面的分支（沒選面時是空的） */
   branches: BranchView[]
+  /** 這一面還沒揭開的路有幾條（踩點才看得到；只給條數，不給名字；選了面之後才有，沒有就是 0；0hi） */
+  hidden: number
+  /** 做完的每個階段的警戒與追蹤度變化（照階段順序；0hi） */
+  stage_log: StageLogEntry[]
   /** 這一段的目標與做到哪（開始玩這一段之後才有） */
   goal?: GoalView
   links: LinkRow[]
@@ -201,6 +205,8 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     track,
     faces: done ? [] : faceViews(k, run, false, state),
     branches: run.step === 'branch' || play ? branchViews(k, state, run) : [],
+    hidden: run.face && (run.step === 'branch' || play) ? hiddenBranches(run) : 0,
+    stage_log: (run.stage_log ?? []).map((e) => ({ ...e })),
     ...(play ? { goal: goalView(k, state, run) } : {}),
     links, aux: done ? [] : auxViews(k, state, run, alertNow), route: run.route.map((r) => ({ ...r })), opinion: (run.opinion ?? []).map((o) => ({ ...o })),
     alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow), parts: alertPartsOf(state, run, alertNow) },

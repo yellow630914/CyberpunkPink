@@ -8,7 +8,7 @@
 
 import type { Change, GameState, Kernel, Launch, Origin, ReportDraft } from '../../core'
 import {
-  ActionBlocked, DEGREE_NAME, attachActivityEnd, clone, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet,
+  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet,
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
 import { netTeam, settleAux } from './assist'
@@ -113,6 +113,15 @@ export interface BranchView {
   need?: BranchDef['need']
   /** 連動開出來的路、踩點開出來的路（畫面加小標） */
   mark?: 'link' | 'scouted'
+  /**
+   * 出發那一下要擲的（潛行與交涉；強攻與連動、踩點開出來的路不擲就沒有這個欄位；0hi）：skills 是會擲的基本功（幾種都行時取合計最高的），
+   * dc 是第一種的 DC（詞條的 checks 已經算進去；每種的 DC 不同時 dcs 逐種列），chance 是過關（成功或大成功）的機率 0～1，和 chooseBranch 真的擲的是同一套算法。
+   */
+  roll?: { skills: string[]; dc: number; dcs: number[]; chance: number }
+  /** 沒過關時警戒加多少（潛行與交涉擲失敗：stealth_fail_alert，照強攻走）；不擲的路是 0（走進地圖之後的警戒另算） */
+  alert_cost: number
+  /** 擲骰的路：沒過關會怎樣的一句（給畫面直接寫）；不擲的路沒有 */
+  fail_text?: string
 }
 
 const scoutedBranch = (run: Run, b: BranchDef): boolean => {
@@ -144,15 +153,63 @@ function branchBlock(k: Kernel, state: GameState, run: Run, b: BranchDef): strin
   return null
 }
 
-/** 這一面的分支（強攻一定在；沒踩到的 scouted 不列），每條帶選不了的原因。 */
+/** 潛行與交涉要擲哪幾種基本功（分支寫了 basic 條件就是那一種，沒寫用預設）。不擲的路是 null。 */
+function rollSkills(b: BranchDef): string[] | null {
+  if (b.kind !== 'stealth' && b.kind !== 'talk') return null
+  return b.need && 'basic' in b.need ? [b.need.basic] : DEFAULT_SKILLS[b.kind]!
+}
+
+/** 這一條路出發時擲的每一種基本功的 DC（詞條的 checks 算進去）。 */
+function rollDcs(k: Kernel, run: Run, skills: string[]): number[] {
+  const base = dcBaseOf(commissionRules(k), gradeOf(run.def.grade)!)
+  const checks = effectsFor(run, run.stage).checks
+  return skills.map((skill) => checkDc(base, checks, skill, run.face!))
+}
+
+/**
+ * 出發那一下過關的機率（0hi）：和 rollFor 同一套——每一種基本功各算加值與 DC，同一顆骰子（1～20 各 1/20）取「合計 − DC」最大的那一種，
+ * 再照 computeDegree 看是不是成功或大成功。沒有主角回 0。
+ */
+function rollChance(k: Kernel, state: GameState, skills: string[], dcs: number[], tags: string[]): number {
+  const actor = state.pc
+  if (!actor || !state.actors[actor]) return 0
+  const rows = skills.map((skill, i) => {
+    const attr = ((k.content.get('skill', skill)?.attr as string | undefined) ?? SKILL_ATTR[skill] ?? 'charm') as never
+    return { bonus: checkParts(k.stats, state, actor, { attr, skill, tags }).reduce((s, p) => s + p.value, 0), dc: dcs[i]! }
+  })
+  let ok = 0
+  for (let natural = 1; natural <= 20; natural++) {
+    let best = rows[0]!
+    for (const r of rows) if (natural + r.bonus - r.dc > natural + best.bonus - best.dc) best = r
+    const degree = computeDegree(natural, natural + best.bonus, best.dc)
+    if (degree === 'critical' || degree === 'success') ok++
+  }
+  return ok / 20
+}
+
+/** 這一面的分支（強攻一定在；沒踩到的 scouted 不列），每條帶選不了的原因、要擲什麼與成功率、沒過關的警戒代價。 */
 export function branchViews(k: Kernel, state: GameState, run: Run): BranchView[] {
   const face = faceOf(run)
   if (!face) return []
-  return face.branches.filter((b) => listed(run, b)).map((b) => ({
-    id: b.id, kind: b.kind, name: branchName(b), block: branchBlock(k, state, run, b),
-    ...(b.need ? { need: clone(b.need) } : {}),
-    ...(b.kind === 'linked' ? { mark: 'link' as const } : b.kind === 'scouted' ? { mark: 'scouted' as const } : {}),
-  }))
+  const fail = commissionRules(k).stealth_fail_alert
+  return face.branches.filter((b) => listed(run, b)).map((b) => {
+    const skills = rollSkills(b)
+    const dcs = skills ? rollDcs(k, run, skills) : []
+    return {
+      id: b.id, kind: b.kind, name: branchName(b), block: branchBlock(k, state, run, b),
+      ...(b.need ? { need: clone(b.need) } : {}),
+      ...(b.kind === 'linked' ? { mark: 'link' as const } : b.kind === 'scouted' ? { mark: 'scouted' as const } : {}),
+      ...(skills ? { roll: { skills: [...skills], dc: dcs[0]!, dcs, chance: rollChance(k, state, skills, dcs, ['commission', 'infiltrate', b.kind]) } } : {}),
+      alert_cost: skills ? fail : 0,
+      ...(skills ? { fail_text: `沒成功警戒 +${fail}，照強攻走。` } : {}),
+    }
+  })
+}
+
+/** 這一面還沒揭開的路有幾條（沒踩到點的 scouted 不列在 branchViews 裡，只給條數，不給名字；畫面寫「還有 N 條路要踩點才看得到」）。 */
+export function hiddenBranches(run: Run): number {
+  const face = faceOf(run)
+  return face ? face.branches.filter((b) => !listed(run, b)).length : 0
 }
 
 // ---- 進去 ----
@@ -186,7 +243,7 @@ export function enterDraft(k: Kernel, state: GameState, setup: unknown, origin: 
     def, origin: clone(origin), setup: s.setup, stage: 1, step: 'face', links: [], route: [], alert: startAlert, peak: startAlert, trace: s.trace_start, net_peak: s.trace_start,
     // 起始警戒由哪幾筆組成（第 1 段開地圖時當 alert_parts 的底；0ew-3）
     alert_from: startParts(def, { alert_start: s.alert_start, ...(s.setup.alert_parts ? { alert_parts: s.setup.alert_parts } : {}) }, leakAlert, startAlert),
-    breathed: false, started: clone(state.time),
+    breathed: false, started: clone(state.time), open: { alert: startAlert, trace: s.trace_start },
     ...(state.maps.at ? { back: clone(state.maps.at) } : {}),
   }
   // 每個階段都要有選得了的面：一個可選的面都沒有的階段，這件副本進去了也做不完
@@ -570,10 +627,9 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
   let roll: RouteEntry['roll']
   // 潛行與交涉：選了擲一次（DC 基準 = 10 ＋ 等級 × 2；帶 infiltrate 標籤）。過了這一段是潛行的，沒過警戒 +10、照強攻走
   if (b.kind === 'stealth' || b.kind === 'talk') {
-    const skills = b.need && 'basic' in b.need ? [b.need.basic] : DEFAULT_SKILLS[b.kind]!
-    const base = dcBaseOf(rules, gradeOf(run.def.grade)!)
-    const checks = effectsFor(run, n).checks
-    const r = rollFor(k, state, skills, (skill) => checkDc(base, checks, skill, run.face!), `commission/${run.def.id}/${n}/branch`, ['commission', 'infiltrate', b.kind])
+    const skills = rollSkills(b)!
+    const dcs = rollDcs(k, run, skills)
+    const r = rollFor(k, state, skills, (skill) => dcs[skills.indexOf(skill)]!, `commission/${run.def.id}/${n}/branch`, ['commission', 'infiltrate', b.kind])
     changes.push({ op: 'rng', advance: 1 })
     roll = passedRoll(r) ? 'pass' : 'fail'
     timeline.push(rollBeat(k, state, r, b.kind === 'stealth' ? '潛進去' : '交涉'))
@@ -648,7 +704,10 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
     lines.push(`拿到連動「${run.def.links[face.gives]?.name ?? face.gives}」。`)
   }
   const last = isLast(run)
-  const next: Run = { ...run, stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false }
+  // 這一段的帳（0hi）：開始時與做完時的警戒、整趟追蹤度
+  const opened = run.open ?? { alert: run.start_alert ?? run.alert, trace: run.trace }
+  const logged = [...(run.stage_log ?? []), { stage: n, face: run.face!, ...(run.branch ? { branch: run.branch } : {}), alert_from: opened.alert, alert_to: alert, trace_from: opened.trace, trace_to: run.trace }]
+  const next: Run = { ...run, stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged }
   for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts', 'alert_pre'] as const) delete next[key]
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人

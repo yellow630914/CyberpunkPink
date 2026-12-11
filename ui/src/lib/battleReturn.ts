@@ -15,6 +15,23 @@ export function usableFrom(from: string | undefined): from is string {
   return !NOT_A_RETURN.some((p) => from === p || from.startsWith(`${p}?`) || from.startsWith(`${p}/`))
 }
 
+const okFrom = (x: string): boolean => usableFrom(x)
+
+/**
+ * 沿著 from 往回拆（0hi）：from 本身是戰鬥頁的網址（「/netcombat?from=/subnet」，待處理的戰敗入口 push 到 /combat 時把當時的整個網址當 from，
+ * 換成內海戰場之後 from 就套了一層）時，取它裡面的 from；最多拆四層，拆不出能用的就是主畫面。
+ */
+export function unwrapFrom(from: string | undefined): string {
+  let cur: string = from ?? ''
+  for (let i = 0; i < 4; i++) {
+    if (okFrom(cur)) return cur
+    const q = cur.indexOf('?')
+    if (!cur.startsWith('/') || q < 0) return '/'
+    cur = new URLSearchParams(cur.slice(q + 1)).get('from') ?? ''
+  }
+  return '/'
+}
+
 export interface BattleReturnState {
   /** 引擎還有進行中的委託副本 */
   commission: boolean
@@ -25,5 +42,5 @@ export interface BattleReturnState {
  * commission 欄位留著不影響結果（舊呼叫的形狀不變）。
  */
 export function battleReturn(from: string | undefined, _st: BattleReturnState): string {
-  return usableFrom(from) ? from : '/'
+  return unwrapFrom(from)
 }

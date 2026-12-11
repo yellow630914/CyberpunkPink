@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { tidyTitle } from '../../lib/displayName'
 import { computed, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import type { QuestLogEntry } from '@engine/src/features/quest'
 import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { markerOfOpen } from '../../lib/questNext'
 import { journalSections } from '../../lib/questView'
 import { withoutAdultMark } from '../../lib/adultMark'
 
@@ -12,6 +15,8 @@ import { withoutAdultMark } from '../../lib/adultMark'
  * 只顯示引擎給的字：沒有旗標、計數器，也不列還沒開著的任務點。
  */
 const eng = useEngine()
+const ui = useUi()
+const router = useRouter()
 const groups = computed(() => eng.quest.log())
 const orphans = computed(() => eng.quest.orphans())
 /** 紅點與「看過」都是引擎的（new、動作 quest.seen；存進存檔，讀檔後還在） */
@@ -21,6 +26,14 @@ const see = (q: QuestLogEntry): void => { if (q.new) void eng.quest.see(q.id) }
 function seeAll() { for (const g of eng.quest.log()) for (const q of g.quests) see(q) }
 onBeforeUnmount(seeAll)
 defineExpose({ seeAll })
+/** 點一個開著、有寫在哪的任務點：關掉備忘錄，回主畫面帶路（在這一塊走過去、在別的街區走向出口、「回家」走向家；0hi） */
+function guide(q: QuestLogEntry, n: QuestLogEntry['open'][number]): void {
+  const m = markerOfOpen(q, n)
+  if (!m) return
+  see(q)
+  ui.requestGuide(m)
+  if (router.currentRoute.value.path !== '/') void router.push('/')
+}
 const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>): string =>
   d.kind === 'days' ? (d.remaining_days !== undefined ? `剩 ${d.remaining_days} 天` : '有期限') : `${d.event_name ?? '大事'}期間`
 </script>
@@ -44,9 +57,11 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
             <li v-for="n in q.open" :key="n.node" data-journal-open>
               <b>{{ n.title }}</b>
               <small v-if="n.where">{{ n.where.name }}</small>
+              <small v-if="n.waiting" class="wait" data-journal-waiting>還缺：{{ n.waiting }}</small>
               <small v-if="n.where?.hint" data-journal-hint>{{ n.where.hint }}</small>
               <small v-if="n.allies?.length">要帶：{{ n.allies.map(a => a.name).join('、') }}</small>
               <small v-if="n.deadline" class="dl" :class="{ urgent: n.deadline.urgent }" data-journal-deadline :data-urgent="n.deadline.urgent">{{ deadlineText(n.deadline) }}</small>
+              <button v-if="n.where && q.status === 'active'" type="button" class="btn sm" data-journal-guide @click.stop="guide(q, n)">帶我去</button>
             </li>
           </ul>
           <ul v-if="q.next?.length" class="nodes next" data-journal-next-list>

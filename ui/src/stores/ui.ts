@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, shallowRef } from 'vue'
+import type { QuestMarker } from '@engine/src/features/quest'
 import type { Point } from '../data/types'
 import { closesOnLog, closesOnWait } from '../lib/closeOnLog'
 
@@ -41,6 +42,9 @@ export const useUi = defineStore('ui', () => {
   /** 待處理按了「稍後」的 id：只記在介面這一側（不寫存檔），同一件不再自己跳出對話框；那件事從清單裡消失之後忘掉 */
   const pendingLater = ref<string[]>([])
   function setMover(m: Mover | null) { mover.value = m }
+  /** 任務日誌點了一個開著的任務點，請主畫面帶路（0hi）：主畫面讀到就清掉；備忘錄先關掉，不擋著地圖 */
+  const guideReq = shallowRef<QuestMarker | null>(null)
+  function requestGuide(m: QuestMarker) { guideReq.value = m; closeAll() }
 
   const top = computed(() => stack.value[stack.value.length - 1] ?? null)
 
@@ -93,5 +97,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, homeKick, recap, mover, setMover, pendingLater }
+  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, homeKick, recap, mover, setMover, pendingLater, guideReq, requestGuide }
 })

@@ -548,9 +548,11 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
     if (e.chain_only === true && o.seeded !== true) return false
     // 標籤被關掉、或登場角色的性別全被關掉（沒有一個版本開得了；M7-engine-A）
     if (!eventOpenable(state.rules, e)) return false
+    // 長出來的事件（event_seed）略過冷卻（seed.ts：「略過範圍的機率與冷卻」）：repeat_days 是範圍的機率擲到它的冷卻，
+    // 事件自己用 event_seed 重新排進去（接待失敗、下一班還會來）時不該被它擋 7 天（0i2 ③）
     const repeat = e.repeat_days ?? scope.repeat_days
     const last = d.seen[e.id]
-    if (last !== undefined && day - last < repeat) return false
+    if (o.seeded !== true && last !== undefined && day - last < repeat) return false
     if (!(matchesWhere(e.where, o.where, state.location as Record<string, unknown>) && matchesWhen(k, state, e.when))) return false
     // 代號（M7-engine-H BN14）：每一組候選換進 requires 再驗，過得了的第一組記下來
     for (const tokens of bindCandidates(k, state, scope.id, point, o.where, e)) {

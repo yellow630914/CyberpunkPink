@@ -47,7 +47,9 @@ describe('0ew-6 階段對話框：三步', () => {
     expect(h).toContain('data-layer="entry"')
     expect(h).toContain('data-branch-entry')
     expect(text(h)).toContain('在地圖上：強攻：被看到就開打')
-    expect(text(h)).toContain('出發時擲潛行')
+    expect(text(h)).toContain('出發時擲隱匿')
+    expect(text(h)).toMatch(/成功率約 \d+%/) // 0hi：成功率是引擎 branchViews 的 roll.chance
+    expect(h).toContain('data-branch-fail')
     expect(h).toContain('data-guard-note')
     const v = e.commission.view()!
     for (const b of v.branches.filter(x => x.block)) expect(text(h)).toContain(b.block!)

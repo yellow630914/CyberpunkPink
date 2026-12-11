@@ -149,8 +149,8 @@ import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
 import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
-import { whereNowView } from '@engine/src'
-import type { WhereNowView } from '@engine/src'
+import { routeToBlock, routeToHome, whereNowView } from '@engine/src'
+import type { RouteView, WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
@@ -2799,6 +2799,10 @@ export const useEngine = defineStore('engine', () => {
     isRunner: (id: string): boolean => { void state.value; return rosterIsRunner(game.state, id) },
     /** 某人此刻在哪（引擎的 whereNowView；純讀）：名字、這一塊與否、走過去的下一塊街區；不在任何地方是 null */
     whereNow: (id: string): WhereNowView | null => { void state.value; return whereNowView(game.k, game.state, id) },
+    /** 往一塊街區怎麼走（引擎的 routeToBlock，0hi；純讀）：每一塊的路徑、下一塊、要過幾個出口；不在街區裡或街區不存在是 null */
+    routeToBlock: (blockId: string): RouteView | null => { void state.value; return routeToBlock(game.k, game.state, blockId) },
+    /** 回家怎麼走（引擎的 routeToHome，0hi）：家所在的街區與（有的話）那一間設施；沒有家是 null */
+    routeToHome: (): ReturnType<typeof routeToHome> => { void state.value; return routeToHome(game.k, game.state) },
     /** 招募：現在能不能（引擎的原因）、DC 與每一條來源、成功率 */
     recruitInfo: (id: string): { block: string | null; dc: number; mods: Array<{ label: string; value: number }>; chance: number | null } => {
       void state.value

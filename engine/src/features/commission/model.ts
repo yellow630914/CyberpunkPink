@@ -831,6 +831,17 @@ export interface RouteEntry {
   stealth?: boolean
 }
 
+/** 一個做完的階段的帳（0hi；milestone 記一筆）：這一段開始時與做完時的警戒、整趟追蹤度，畫面的「上一段做完了」寫 a → b。 */
+export interface StageLogEntry {
+  stage: number
+  face: Face
+  branch?: string
+  alert_from: number
+  alert_to: number
+  trace_from: number
+  trace_to: number
+}
+
 /** 一場輿論戰的結果（face.opinion 交回之後記一筆；評價與後果用） */
 export interface OpinionRecord {
   stage: number
@@ -961,6 +972,10 @@ export interface Run {
   done?: boolean
   /** 這個階段的警戒到過 pressure_at 了（壓力條的觸發點發過了，不再發第二次） */
   pressured?: boolean
+  /** 這一段剛開始（進副本、上一段做完）時的警戒與追蹤度（0hi；milestone 拿它記 stage_log；舊存檔沒有就當這一段從現在的值起算） */
+  open?: { alert: number; trace: number }
+  /** 做完的每個階段的警戒與追蹤度變化（0hi；舊存檔沒有） */
+  stage_log?: StageLogEntry[]
   /** 輔助面的狀態（第一次有人擲了才有） */
   aux?: AuxState
   /** 每一場輿論戰的結果（M5-commission-opinion；第一場交回之後才有） */

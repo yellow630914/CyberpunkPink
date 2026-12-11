@@ -31,7 +31,7 @@ export interface QuestPlace {
 
 /** 解出來的位置（日誌的 where、標記的 where）。 */
 export interface QuestWhere {
-  kind: 'block' | 'bridge' | 'net' | 'npc' | 'site' | 'area' | 'district' | 'board' | 'rogue'
+  kind: 'block' | 'bridge' | 'net' | 'npc' | 'site' | 'area' | 'district' | 'board' | 'rogue' | 'home'
   id: string
   name: string
   facility?: string
@@ -153,6 +153,11 @@ export interface OpenNodeView {
   where: QuestWhere | null
   /** 還要帶的隊友（已經在隊裡的不列）；沒有寫 allies 或都在隊裡就沒有這個欄位 */
   allies?: Array<{ id: string; name: string }>
+  /**
+   * 開著、但現在還做不了（requires 暫時不成立：不在家、時間、親密度……）時，還缺什麼（引擎的說明句，一條一句接起來；0i2）。
+   * 只列非旗標的條件（旗標是前面的任務點，沒做完這一點不會開著）；沒有說明句的條件不列；做得了的點沒有這個欄位。
+   */
+  waiting?: string
   /** 期限（有 deadline、計時開始了才有）：days 是 remaining_days（到期前 urgent_days 天起 urgent），city_event 是大事的名字 */
   deadline?: DeadlineView
 }
@@ -217,6 +222,24 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
   return out
 }
 
+/** 回家的下一步：沒寫在哪的任務點缺的是「在自己的住處」時，日誌的 where（id 'main' 是家；畫面帶路用引擎的 routeToHome）。 */
+export const HOME_WHERE: QuestWhere = { kind: 'home', id: 'main', name: '回家' }
+
+/** 這個條件現在不成立的部分裡，有沒有「在自己的住處」（at_home；all 往裡面找）。 */
+function homeFailing(k: Kernel, c: { kind?: unknown; of?: unknown }, ctx: Parameters<Kernel['conditions']['test']>[1]): boolean {
+  if (k.conditions.test(c as never, ctx)) return false
+  if (c.kind === 'at_home') return true
+  return c.kind === 'all' && Array.isArray(c.of) && c.of.some((x) => isRecord(x) && homeFailing(k, x, ctx))
+}
+
+/** 開著的任務點現在做不了時，缺什麼：非旗標的條件的說明句（接起來）；缺「在家」記 home。都沒有說明句的給 null why。 */
+function waitingOf(k: Kernel, state: GameState, requires: readonly unknown[]): { why: string | null; home: boolean } {
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  const failing = requires.filter((x) => isRecord(x) && !k.conditions.test(x as never, ctx))
+  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => k.conditions.explain(x as never, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+  return { why: why.length > 0 ? why.join('；') : null, home: failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx)) }
+}
+
 function alliesLeft(k: Kernel, state: GameState, raw: unknown): Array<{ id: string; name: string }> {
   if (!Array.isArray(raw)) return []
   const hasCond = k.conditions.kinds().includes('in_party')
@@ -273,7 +296,10 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         const c = compiledNode(k, n)
         const allies = alliesLeft(k, state, n.allies)
         const dl = c.deadline ? deadlineView(k, state, a, nid, c.deadline) : null
-        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where: whereOf(k, n.at), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
+        // 還做不了的點：缺什麼（waiting）；缺的是「在自己的住處」而這一點沒寫在哪的，下一步就是回家（where 是 home，畫面照它帶路；0i2）
+        const wait = av.open ? null : waitingOf(k, state, c.requires)
+        const where = whereOf(k, n.at) ?? (wait?.home ? HOME_WHERE : null)
+        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where, ...(wait?.why ? { waiting: wait.why } : {}), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
       }
       const next = open.length === 0 ? nextNodes(k, state, e, a, blocked) : []
       put(e, { ...base(e), status: 'active', since: a.since, day: null, open, ...(next.length > 0 ? { next } : {}), done: doneNodes(e), missed: missedNodes(e, a.nodes) })

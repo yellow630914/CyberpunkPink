@@ -28,7 +28,8 @@ import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
 import type { WhereNowView } from '@engine/src'
-import { nextStepMarkers, tripToPerson } from '../lib/questNext'
+import { NEXT_STEPS_MAX, nextStepMarkers, placeBlockOf, tripToPerson, tripToPlace } from '../lib/questNext'
+import type { Trip } from '../lib/questNext'
 import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
@@ -192,6 +193,7 @@ function pickMarker(m: QuestMarker) {
   const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
   if (cell) go([cell.x, cell.y])
   else if (m.where.kind === 'npc' && whereNowFn) goToPerson(m)
+  else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') goToPlace(m)
   else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
 }
 /**
@@ -210,14 +212,33 @@ function goToPerson(m: QuestMarker) {
     name: m.where.name.replace(/^跟著\s*/, ''), hint: m.where.hint, where,
     approach: folded?.approach?.to ?? null, facilityAt: fac?.at ?? null, exits: w.value.exits,
   })
+  followTrip(trip)
+}
+/** 說完一句話，照 trip 走：走到某一格，或走向通往下一塊街區的出口（走上出口那一格引擎就換街區；過了再點同一列接著走） */
+function followTrip(trip: Trip) {
   ui.toast(trip.say, trip.warn ? 'warn' : undefined)
   const step = trip.go
   if (step?.kind === 'cell') go(step.at)
   else if (step?.kind === 'exit') { const x = w.value.exits.find(v => v.to === step.to); if (x) void goExit(x) }
 }
+/**
+ * 點寫在別的街區（或「回家」）的任務列（0hi）：路線是引擎的（store 的 people.routeToBlock、routeToHome：沿街區之間的走道算每一塊），
+ * 在這一塊就走到那一間設施，在別的街區就走向通往下一塊的出口。
+ */
+function goToPlace(m: QuestMarker) {
+  const home = m.where.kind === 'home'
+  const hr = home ? e.people.routeToHome() : null
+  const blockId = placeBlockOf(m.where, hr?.block.id ?? null)
+  const route = home ? hr : blockId ? e.people.routeToBlock(blockId) : null
+  const facWant = home ? hr?.facility?.marker : m.where.facility
+  const fac = route?.here && facWant ? w.value.facilities.find(f => f.marker === facWant) : undefined
+  followTrip(tripToPlace({ name: m.where.name, hint: m.where.hint, route, facilityAt: fac?.at ?? null, exits: w.value.exits }))
+}
+/** 任務日誌點了開著的任務點（0hi）：備忘錄已經關了，這裡照右欄任務列同一套帶路；人不在主畫面時，進來才讀到 */
+watch(() => ui.guideReq, (m) => { if (m) { ui.guideReq = null; pickMarker(m) } }, { immediate: true })
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
 /** 這塊街區沒有任務標記時仍列進行中任務的下一步（日誌裡開著、有寫在哪的任務點）；回到街上不用開備忘錄也看得到下一步（0h9） */
-const nextRows = computed<QuestMarker[]>(() => (questRows.value.length > 0 ? [] : nextStepMarkers(e.quest.log())))
+const nextRows = computed<QuestMarker[]>(() => nextStepMarkers(e.quest.log(), NEXT_STEPS_MAX, new Set(questRows.value.map(r => `${r.quest}/${r.node}`))))
 /** 鍵盤：方向鍵或 WASD 走一格（App.vue 的全域快捷鍵，不必先點地圖） */
 function onStep(d: Point) { go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north') }
 /**
@@ -552,7 +573,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <QuestMarkerList :items="questRows" @pick="pickMarker" />
         </section>
         <section v-if="nextRows.length && !homeOn" class="panel cut pad" data-quest-next>
-          <p class="h">下一步<Hint title="下一步">這塊街區沒有任務標記時，列進行中任務的下一步。點一列：人在城裡就說她現在在哪，並走向她。</Hint></p>
+          <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的不重複）。點一列：在別的街區就走向通往那邊的出口，每過一個出口再點一次接著走；跟著人走的，說她現在在哪並走向她；「回家」走向家。</Hint></p>
           <QuestMarkerList :items="nextRows" @pick="pickMarker" />
         </section>
         <HomeSidePane v-if="homeOn && !ride" :b="hb" />

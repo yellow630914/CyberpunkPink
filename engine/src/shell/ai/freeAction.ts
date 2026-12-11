@@ -950,8 +950,34 @@ export function rewardWithoutAffinity(k: Kernel, state: GameState, reward: Resol
 function finalReward(ctx: ChainCtx): ResolvedEffects {
   const reward = ctx.draft.reward as ResolvedEffects
   const rel = ctx.draft.relate as RelateOutput | undefined
-  const settled = relatedPeople(rel).size === 0 ? reward : rewardAfterRelate(ctx.k, actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after, reward, rel)
-  return foldActionTime(ctx.k, ctx.state, settled, (ctx.draft.judge as JudgeOutput).judgment)
+  const after = actionPrelude(ctx.k, ctx.state, (ctx.draft.roll as ActionPending).input).after
+  const settled = relatedPeople(rel).size === 0 ? reward : rewardAfterRelate(ctx.k, after, reward, rel)
+  const floored = withAffinityFloor(ctx.k, after, ctx.draft.roll as ActionPending, (ctx.draft.judge as JudgeOutput).judgment, ctx.draft.hint as Effect[], settled, rel)
+  return foldActionTime(ctx.k, ctx.state, floored, (ctx.draft.judge as JudgeOutput).judgment)
+}
+
+/**
+ * 親密度的下限（0i2；測試 session 的真 AI：聊天大成功、誘惑成功親密度一直 +0）：AI 模式下親密度由算關係那一步給，AI 沒給數字（沒寫這個人、amount 是 0 或沒寫）
+ * 結果就是 +0，而 AI 全關時同一件事走規則表（聊天成功 +2、大成功 +4，誘惑成功 +3、大成功 +5）。這裡仿打工（relateYieldsAffinity）的精神反過來：
+ * 聊天與誘惑成功（成功或大成功）、而算關係與算回報都沒有給對象親密度時，補上規則表（tableEffects，內建的來源）的那一筆。
+ * 算關係給了數字（不論多少）照 AI 的；規則表自己是 0 的（今天已經聊過了、別的情形）不補；失敗與大失敗不補（規則表的扣分是退路的事）。
+ */
+export const AFFINITY_FLOOR_KINDS: readonly string[] = ['npc_chat', 'npc_seduce']
+export function withAffinityFloor(k: Kernel, state: GameState, pending: ActionPending, judgment: Judgment, hint: Effect[], settled: ResolvedEffects, rel: RelateOutput | undefined): ResolvedEffects {
+  const kind = pending.input.kind
+  const target = pending.input.target
+  if (!AFFINITY_FLOOR_KINDS.includes(kind) || typeof target !== 'string') return settled
+  if (judgment.degree !== 'success' && judgment.degree !== 'critical') return settled
+  // 算關係給了他的親密度（任何數字）、算回報也寫了：照 AI 的
+  const asked = (e: Effect): boolean => e.kind === 'affinity' && e.key === target && typeof e.amount === 'number' && e.amount !== 0
+  const gave = relatedPeople(rel).has(target) || settled.effects.some(asked)
+  if (gave) return settled
+  const table = (kindFallback(k, state, pending, judgment, hint) ?? []).filter((e) => e.kind === 'affinity' && e.key === target && typeof e.amount === 'number' && e.amount > 0)
+  if (table.length === 0) return settled
+  const input: RewardInput = { state, pending, judgment, hint }
+  const r = k.effects.resolve(table, rewardEffectCtx(k, input, true, 'builtin'), 'reward.items')
+  if (r.errors.length > 0 || r.changes.length === 0) return settled
+  return { ...settled, effects: [...settled.effects, ...r.effects], changes: [...settled.changes, ...r.changes], lines: [...settled.lines, ...r.lines] }
 }
 
 /** 回報之外的定案結果：新的人、算關係（照這個順序；寫正文的 <results> 與報告的結果都這樣排）。 */
