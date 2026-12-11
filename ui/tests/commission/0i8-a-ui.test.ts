@@ -140,7 +140,7 @@ describe('0i8 其他畫面句子', () => {
   })
 
   it('「任務等待中」不再貼在左下角（蓋住狀態列與縮小後的階段底欄）', () => {
-    expect(questSrc).toMatch(/\.qbadge \{[^}]*right: var\(--space-5\); bottom: calc\(var\(--space-5\) \+ var\(--stage-bar-h, 44px\)\)/)
+        expect(questSrc).toMatch(/\.qbadge \{[^}]*left: 50%; transform: translateX\(-50%\);[^}]*bottom: calc\(var\(--space-5\) \+ var\(--stage-bar-h, 44px\)\)/) // 0ik：改放正中，不蓋右欄
     expect(stageSrc).toContain('min-height: var(--stage-bar-h, 44px)')
   })
 })

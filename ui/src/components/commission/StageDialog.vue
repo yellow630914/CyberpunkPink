@@ -7,7 +7,7 @@ import PrepPanel from '../opinion/PrepPanel.vue'
 import type { Pick as OpPick } from '../opinion/PrepPanel.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, netStageLine, traceText } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, markLegend, netStageLine, runCellKind, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 import { hiddenText, prevRouteText, prevStage, previewLayers, rollLine, stageLogText, stageSteps } from '../../lib/commissionFlow'
 import { COVER_TEXT } from '../../lib/runMode'
@@ -100,7 +100,11 @@ const guardNote = computed(() => {
 const sheet = computed(() => e.commission.previewSheet())
 const branchKind = (id: string): string => v.value?.branches.find(b => b.id === id)?.kind ?? ''
 const layer = computed(() => previewLayers(preview.value, hover.value ?? sel.value, id => branchChar(branchKind(id)), id => v.value?.branches.find(b => b.id === id)?.name ?? id))
-const pvCell = (x: number, y: number) => mapCell(sheet.value?.kinds[y]?.[x])
+/** ★（這一段的目標）在哪一格：預覽也照主畫面的規則，圖上別的 T、& 畫成地板，不然玩家以為每個 T 都要去、沒有人質卻看到 &（0ik ⑩） */
+const pvStar = computed(() => preview.value?.goal?.at ?? null)
+const pvKind = (x: number, y: number): string | null | undefined => runCellKind(sheet.value?.kinds[y]?.[x], pvStar.value?.[0] === x && pvStar.value?.[1] === y, !!pvStar.value)
+const pvCell = (x: number, y: number) => mapCell(pvKind(x, y))
+const pvLegend = computed(() => markLegend(sheet.value?.kinds.map((row, y) => row.map((_k, x) => pvKind(x, y)))))
 const pvFog = () => 'visible' as const
 /** 預覽說明裡列的入口種類：照這一段真的有的路（不再固定寫「攻、潛、談」；0i8） */
 const entryKinds = computed(() => [...new Set((preview.value?.entries ?? []).map(en => branchChar(branchKind(en.branch))))].join('、'))
@@ -111,6 +115,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
   <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="`第 ${v.stage} 階段・${v.stageName}`">
     <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
       <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="min(62dvh, var(--pv-fit, 62dvh))" />
+      <p v-if="pvLegend.length" class="t-fine pvnote" data-pv-legend><span v-for="l in pvLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}　</span></p>
       <p class="t-fine pvnote" data-pv-note>入口（{{ entryKinds }}）、★ 目標<template v-if="preview?.guards.length">、踩點看過的守衛</template>；滑過一條路會亮出它的入口。</p>
     </div>
     <section class="panel cut pad card" data-stage-card>

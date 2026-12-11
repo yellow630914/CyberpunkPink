@@ -66,4 +66,9 @@ export function nestQuotes(text: string): string {
   return out
 }
 /** 任務、事件這類名字與系統句子：去掉夾進去的 id 括號、修巢狀引號。只做顯示。 */
-export const tidyTitle = (text: string): string => nestQuotes(text.replace(ID_PAREN, ''))
+export const tidyTitle = (text: string): string => nestQuotes(text.replace(ID_PAREN, '')).replace(ALERT_ZERO, '（警戒已到上限，沒有再增加）')
+/**
+ * 引擎的警戒原因句尾「（警戒 +0）」（0ik ⑩）：警戒已經到 100，這一步加的被夾成 0，句子卻只寫 +0，玩家不知道為什麼沒有加。
+ * 每一步的警戒量都是正的（監視器 +2、被看到 +5……），+0 只會是到頂；只改顯示，數字與報告不動。
+ */
+const ALERT_ZERO = /（警戒 \+0）/g

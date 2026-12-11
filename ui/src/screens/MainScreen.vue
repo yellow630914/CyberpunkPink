@@ -94,9 +94,21 @@ const runView = computed(() => (runOn.value ? e.commission.view() : null))
 /** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
 const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
 const runStar = computed(() => { const a = runOn.value ? e.commission.goal()?.at : null; return a && runGrid.value && a.sheet === runGrid.value.sheet ? a.at : null })
-const runCell = (x: number, y: number) => mapCell(runCellKind(runGrid.value?.cells[y]?.[x], runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value))
 const runLegend = computed(() => markLegend(runGrid.value?.cells.map((row, y) => row.map((kind, x) => runCellKind(kind, runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value)))))
-const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] ? 'visible' as const : 'hidden' as const)
+/** 右欄「看得到的守衛」列的人，所在的那一格一定要露出來（0ik ⑩：守衛站在沒走過的格子上，右欄說看得到、地圖卻被霧蓋住沒標） */
+const guardCells = computed(() => {
+  const g = runGrid.value
+  const out = new Set<string>()
+  if (!g) return out
+  for (const grp of e.commission.guards()) for (const m of grp.members) {
+    if (m.gone || m.sheet !== g.sheet) continue
+    const [x, y] = Array.isArray(m.at) ? m.at : [(m.at as { x: number }).x, (m.at as { y: number }).y]
+    out.add(`${x},${y}`)
+  }
+  return out
+})
+const runCell = (x: number, y: number) => mapCell(runCellKind(runGrid.value?.cells[y]?.[x] ?? (guardCells.value.has(`${x},${y}`) ? 'floor' : null), runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value))
+const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] || guardCells.value.has(`${x},${y}`) ? 'visible' as const : 'hidden' as const)
 const runTokens = computed(() => (runGrid.value ? [{ id: 'me', x: runGrid.value.at[0], y: runGrid.value.at[1], label: '你', kind: 'me' as const }] : []))
 /** 每一格的圖層：守衛、視線、巡邏、★、門、監視器，都從引擎的視圖整理（lib/runLayers）；不在畫面算 */
 const runLayers = computed(() => {
@@ -637,7 +649,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p class="h">進行中</p>
           <button type="button" class="ong ongb" @click="openCommission"><span class="k2" style="background: var(--ap)">委託</span>{{ jobTitle ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
-          <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn }} 天後收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
+          <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天後` }}收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
         </section>
         </template>
       </div>

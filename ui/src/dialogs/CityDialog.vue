@@ -6,6 +6,7 @@ import RegionMap from '../components/RegionMap.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
 import CityTransit from '../components/CityTransit.vue'
 import BlockPanel from '../components/BlockPanel.vue'
+import NetPlaces from '../components/NetPlaces.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import { useEngine } from '../stores/engine'
@@ -13,6 +14,7 @@ import { useUi } from '../stores/ui'
 import { cityMapView } from '../lib/worldView'
 import { useMapApi } from '../lib/mapApi'
 import { exitsOfNode } from '../lib/mapView'
+import { diveHere } from '../lib/diveView'
 
 /**
  * 區域地圖與城市地圖（UI.md 3.13 節；0dt）：從主畫面開的對話框（工具列「地圖」或 M）。
@@ -29,6 +31,8 @@ const ui = useUi()
 const api = useMapApi()
 const w = computed(() => e.world.view())
 const districts = computed(() => cityMapView(e.world.graph(), (kind, id) => e.world.entry<Record<string, unknown>>(kind, id), e.world.cityStates()))
+/** 人在網內的街區（不是身體躺的現實街區）：區域頁畫網內的去處，不畫現實的區（引擎的區域地圖只有現實的區，網內開它會畫成蜂巢；0ik ⑨） */
+const inNet = computed(() => { const h = diveHere(e.dive.view(), w.value.block?.id, w.value.block?.name); return !!h && !h.atBody })
 const target = ref<{ district: string; block: string } | null>(null)
 function pick(d: string, block: string) { target.value = { district: d, block } }
 const preset = districts.value.find(d => d.blocks.some(b => b.id === props.block))
@@ -68,7 +72,10 @@ const done = () => ui.close(props.entryId)
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
     <template #header><Hint title="區域地圖與城市地圖">「區域」是你所在這一區的街區與橋接區的相對位置：點街區看那一塊，點箭頭切到通往的那一區。「城市」是整個交通路網：查路線、每條線的站與車資。從這裡過去有兩種：浮空計程車（只收帳戶，不收現金晶片，照距離與目的地的物價算；只去你搭車上過或下過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
     <Tabs v-model="tab" :tabs="tabs" class="tabs" />
-    <div v-if="tab === 'region'" class="cd" data-tab-region>
+    <div v-if="tab === 'region' && inNet" class="cd net" data-tab-region data-net-region>
+      <NetPlaces />
+    </div>
+    <div v-else-if="tab === 'region'" class="cd" data-tab-region>
       <div v-if="region" class="rg">
         <!-- 這一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 cityStateView） -->
         <DistrictStateTags :rows="regionStates" />
@@ -85,5 +92,6 @@ const done = () => ui.close(props.entryId)
 .tabs { margin-bottom: var(--space-4); }
 .rg { display: grid; gap: var(--space-2); min-width: 0; }
 .cd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.cd.net { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 900px) { .cd { grid-template-columns: minmax(0, 1fr); } }
 </style>

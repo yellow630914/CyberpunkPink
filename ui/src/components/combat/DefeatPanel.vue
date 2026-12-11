@@ -107,6 +107,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
         <section class="cell" data-cell="now">
           <b class="h">{{ cons.now.title }}</b>
           <dl class="rows"><template v-for="r in [...cons.now.rows, ...netRows]" :key="r.k + r.v"><dt>{{ r.k }}</dt><dd :class="r.tone">{{ r.v }}</dd></template></dl>
+          <small v-if="cons.now.note" class="t-fine" data-defeat-phase-note>{{ cons.now.note }}</small>
           <template v-if="cons.now.lines.length">
             <small class="t-fine">接受的話會發生</small>
             <ul class="lines" data-defeat-lines><li v-for="(l, i) in cons.now.lines" :key="i">{{ l }}</li></ul>

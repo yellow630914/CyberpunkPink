@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { ActionOption, ChoiceOption, Preview, SceneInput, SceneOptions } from '@engine/src/features/scene'
 import { previewLines, reasonText } from '../../lib/scene/sceneView'
 import Hint from '../Hint.vue'
+import { nameWithAlias, toyUses } from '../../lib/toyView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -101,6 +102,19 @@ function endTurn(): void { if (guard()) return; if (endWhy.value.length > 0) why
 /** 鍵盤的 1～9 與空白鍵 */
 function pressId(id: string): void { const a = shown.value.find((x) => x.id === id); if (a) press(a) }
 defineExpose({ press: pressId, endTurn })
+/** 道具清單上的名字：晚安（眼罩）——名字很詩意，旁邊寫出它是什麼（0ik ⑥） */
+const itemLabel = (c: ChoiceOption): string => nameWithAlias(c.name, eng.gear.look.item(c.id))
+/** 一份可以用幾次的道具：還剩幾次（引擎記的用過次數）；一次就沒的、不是消耗品的不寫 */
+function usesOf(c: ChoiceOption): string {
+  const u = toyUses(eng.gear.look.item(c.id), eng.state.counters)
+  return u && u.total > 1 ? `剩 ${u.left}／${u.total} 次` : ''
+}
+/** 清單是空的時說原因：引擎給了原因就照寫；判定中是在等寫完；其他是這一步沒有東西可選（0ik ⑥：用了晚安之後清單空掉卻沒有說明） */
+function emptyWhy(g: ActionOption): string {
+  if (g.blocks.length > 0) return reasonText(g.blocks)
+  if (locked.value) return '這一步還在寫，寫完才能再選。'
+  return g.id === 'item' ? '現在沒有可以用的道具。用掉的消耗品會從背包拿掉，一份能用幾次的要用完才會消失。' : '沒有可以用的。'
+}
 const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.theirName).join('・')
 </script>
 
@@ -145,8 +159,8 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       <button
         v-for="c in group.choices" :key="c.id" type="button" class="opt" :class="{ 'is-unavailable': c.blocks.length > 0 }"
         :title="c.blocks.length ? reasonText(c.blocks) : undefined" :data-choice="c.id" @click="pickChoice(group, c)"
-      ><b>{{ c.name }}</b><small>{{ c.ap }} 點{{ choiceLines(c) ? `・${choiceLines(c)}` : '' }}</small></button>
-      <span v-if="!group.choices?.length && !(group.id === 'skill' && reactions.length)" class="t-fine">沒有可以用的。</span>
+      ><b>{{ group.id === 'item' ? itemLabel(c) : c.name }}</b><small>{{ c.ap }} 點{{ choiceLines(c) ? `・${choiceLines(c)}` : '' }}<template v-if="group.id === 'item' && usesOf(c)">・{{ usesOf(c) }}</template></small></button>
+      <span v-if="!group.choices?.length && !(group.id === 'skill' && reactions.length)" class="t-fine" data-pop-empty>{{ emptyWhy(group) }}</span>
       <template v-if="group.id === 'skill' && reactions.length">
         <span class="k rk">反應（時機到了自動用上）<Hint>反應的技能不用施展：時機一到就自動用上，會花行動點、有次數的限制。關掉的反應，時機到了也不會自動用。開關不花行動點。</Hint></span>
         <button

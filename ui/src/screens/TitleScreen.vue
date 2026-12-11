@@ -73,7 +73,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <nav class="menu" aria-label="標題選單">
           <button type="button" class="mi" :class="{ pri: canContinue }" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
             <b>繼續</b>
-            <small v-if="playing">第 {{ g.day }} 天 {{ g.timeLabel }}・{{ g.district.name }}</small>
+            <small v-if="playing">第 {{ g.day }} 天 {{ g.timeLabel }}・{{ g.districtName }}</small>
             <small v-else-if="newest">{{ newest.last ? '接上次玩的：' : '讀最新的存檔：' }}{{ newest.s.label }}</small>
             <small v-else>還沒有存檔，先開新遊戲</small>
             <kbd v-if="canContinue" data-enter-hint="continue">ENTER</kbd>
@@ -91,7 +91,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <aside class="panel cut pad last" data-last>
         <template v-if="playing">
           <p class="h">現在這一局<Hint>這是瀏覽器裡現在這一局。讀檔會換成別的存檔。</Hint></p>
-          <p class="place">{{ g.district.name }}</p>
+          <p class="place">{{ g.districtName }}</p>
           <h2>{{ g.character.name }}</h2>
           <div class="kv"><span>出身</span><b>{{ g.character.origin }}</b></div>
           <div class="kv"><span>時間</span><b>第 {{ g.day }} 天 {{ g.weekday }} {{ g.timeLabel }}</b></div>

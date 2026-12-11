@@ -5,7 +5,8 @@ import { partStatEffects } from '@engine/src'
 import type { PartEntry } from '@engine/src/features/gear'
 import { traitEffects } from '@engine/src/features/cyberware'
 import { useEngine } from '../stores/engine'
-import { bridgeCapRows, withPartStatEffects, withTraitEffects } from '../lib/itemInfo'
+import { bridgeCapRows, modelSuffixNote, withPartStatEffects, withTraitEffects } from '../lib/itemInfo'
+import { toyUses } from '../lib/toyView'
 
 /**
  * 義體與裝備的詳細性能與功用（0bb）：建角、背包、裝備、商店、診所共用的一塊。
@@ -26,6 +27,7 @@ const info = computed(() => {
   // 原廠零件的數值鍵（體格類、感知類、隱藏、耐受……）換成的效果（0em；橋不算親和）：沒有這一層，義臂、義眼寫成「沒有額外的效果」
   return withPartStatEffects(withTraitEffects(i, traitEffects(product), eng.body.names), partStatEffects(product, { affinity: !i.isBridge }), eng.body.names)
 })
+const modelNote = computed(() => (info.value ? modelSuffixNote(info.value.name, info.value.grade) : null))
 const LEAN_HIDE = new Set(['legal', 'size', 'price', 'weight', 'type', 'brand', 'cells'])
 const PREFIX_HIDE = ['stat.', 'drawback.']
 const CRAFTED_HIDE = ['w.', 'class', 'armor']
@@ -38,7 +40,10 @@ const rows = computed(() => {
   if (!i) return []
   const cap = installedCap.value
   const base = cap ? i.rows.filter((r) => !isCapRow(r.key)) : i.rows
-  return [...base, ...(cap ? bridgeCapRows(cap) : [])].filter((r) => !hidden(r.key))
+  // 成人道具一份可以用幾次、還剩幾次（引擎記的用過次數；gear.info 只帶醫療包的）
+  const left = i.kind === 'item' && !i.rows.some((r) => r.key === 'uses_left') ? toyUses(eng.gear.look.item(props.id), eng.state.counters) : null
+  const leftRow = left && left.total > 1 ? [{ key: 'uses_left', label: '剩下的次數', value: `${left.left}／${left.total} 次` }] : []
+  return [...leftRow, ...base, ...(cap ? bridgeCapRows(cap) : [])].filter((r) => !hidden(r.key))
 })
 </script>
 
@@ -46,6 +51,8 @@ const rows = computed(() => {
   <component :is="fold ? 'details' : 'div'" v-if="info" class="iinfo" :class="{ fold }" :data-iinfo="id">
     <summary v-if="fold">{{ label ?? '詳細性能與功用' }}</summary>
     <div :class="{ body: fold }">
+      <p v-if="modelNote" class="plain" data-iinfo-model>{{ modelNote }}</p>
+      <p v-if="info.alias" class="alias" data-iinfo-alias>是：{{ info.alias }}</p>
       <p v-if="info.desc" class="desc" data-iinfo-desc>{{ info.desc }}</p>
       <div v-if="fold || info.tags.length" class="chips"><span v-if="fold" class="tag" data-iinfo-type>{{ info.typeName }}</span><span v-for="t in info.tags" :key="t" class="tag">{{ t }}</span></div>
       <div v-if="rows.length" class="rows"><div v-for="r in rows" :key="r.key" class="kv" data-iinfo-row :data-key="r.key"><span>{{ r.label }}</span><b>{{ r.value }}</b></div></div>
@@ -66,6 +73,7 @@ const rows = computed(() => {
 .fold > summary::before { content: '▸ '; }
 .fold[open] > summary::before { content: '▾ '; }
 .body { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); background: var(--bg-2); min-width: 0; }
+.alias { margin: 0; font-weight: 800; font-size: var(--fs-sm); color: var(--ink); }
 .desc { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: var(--space-5); }

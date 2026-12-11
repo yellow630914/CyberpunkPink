@@ -73,7 +73,7 @@ export function choiceGroups(v: DefeatViewInfo): DefeatChoices {
 export const asking = (v: DefeatViewInfo): boolean => v.step === 'ask'
 
 export interface Row { k: string; v: string; tone?: 'bad' | 'ok' }
-export interface Cell { title: string; rows: Row[]; lines: string[] }
+export interface Cell { title: string; rows: Row[]; lines: string[]; /** 事件演到一半或演完時，代替「接受的話會發生」那幾行預告的一句說明（0ik ⑤） */ note?: string }
 
 /**
  * 後果兩格。第一格是這一次接受的話會怎樣（引擎的 accept：委託失敗或繼續、錢最多被拿多少、裝備、同行的人、不演版的每一行結果）；
@@ -95,8 +95,14 @@ export function consequences(v: DefeatViewInfo, inCommission: { name: string } |
     ],
     lines: [],
   }
-  return { now: { title: '這一次的後果', rows, lines: a.lines }, kept }
+  // 預告的幾行是事件開演之前寫的（例如「第 1 段要擲一次檢定」）：事件演起來之後就不是真的了（0ik ⑤，batch8：讓她們走已經做完，右欄還寫第 1 段要擲檢定）。
+  // 演的時候與演完之後不再列它，改說一句現在是怎麼回事；現金與裝備那幾列是引擎照現在的狀態算的，照常列
+  const phase = v.skipped ? null : v.step === 'playing' ? PLAYING_NOTE : v.step === 'played' ? PLAYED_NOTE : null
+  return { now: { title: '這一次的後果', rows, lines: phase ? [] : a.lines, ...(phase ? { note: phase } : {}) }, kept }
 }
+/** 事件演到一半、演完的時候，後果格那一句 */
+export const PLAYING_NOTE = '戰敗事件正在演：每一步的結果照你的選擇，演完才算數；一開始預告的幾行已經不準了。'
+export const PLAYED_NOTE = '戰敗事件演完了：接受之後，照剛才演的結果結算（上面的數字是現在的）。'
 
 /**
  * 戰敗面板最上面的一句「委託還在」（工單 0gt）：人在副本裡、而且引擎說這一次接受不會讓委託失敗時才有；其他情況是 null（算失敗時照舊，只看後果格）。

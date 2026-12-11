@@ -117,7 +117,7 @@ describe('詳細性能與功用的整理（lib/itemInfo）', () => {
     expect(med.uses[0]).toContain('1 點行動點（替旁人用 2 點）')
     expect(med.uses[0]).toContain('一位盟友')
     expect(med.uses[1]).toContain('回復生命 +6')
-    expect(med.tags).toEqual(['medical'])
+    expect(med.tags).toEqual(['醫療']) // 0ik：標籤顯示中文名，不露代碼
     const deck = itemInfoOf({ blueprint: { id: 'bp_d', kind: 'cyberware', name: '甲板', desc: '', brand: '', grade: 2, legal: 'free', price: 1, size: 0, weight: 0, slot: 'brain', deck: { slots: 4, firewall: 3, ram: { max: 8, regen: 2 }, cooling: 1 }, require: [], optional: [] } as never }, NAMES)!
     const by = Object.fromEntries(deck.rows.map((r) => [r.key, r.value]))
     expect(deck.typeName).toBe('甲板')

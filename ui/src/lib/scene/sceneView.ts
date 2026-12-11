@@ -206,7 +206,7 @@ export function debriefOf(report: Report, describe: (c: Report['changes']) => st
       return kind ? { text, kind } : { text }
     }),
     text: report.narration?.text ? report.narration.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean) : [],
-    notices: (report.clamps ?? []).map((c) => c.notice),
+    notices: (report.clamps ?? []).map((c) => plainNotice(c.notice)),
   }
 }
 
@@ -218,3 +218,18 @@ export const directionCount = (text: string): { used: number; left: number } => 
   return { used, left: DIRECTION_LIMIT - used }
 }
 
+/**
+ * 引擎的提醒句換成玩家看得懂的說法（0ik ⑧）：結算的「「真心」是往回拉的，方向和給的 +2 對不上，這一筆記成「其他」」
+ * 玩家不知道「真心」是這一場沉溺的哪一種、為什麼對不上。只換這一種句型（引擎的 closing.sink 方向修正），其他提醒原樣；
+ * 引擎改了句子、對不上這個樣子時原樣顯示。
+ */
+export function plainNotice(text: string): string {
+  const m = /^「([^」]+)」是(往回拉|往下推)的，方向和給的 ([+-]?\d+) 對不上，這一筆記成「其他」。$/.exec(text)
+  if (!m) return text
+  const [, kind, dir, amount] = m
+  const num = Number(amount)
+  const mine = num > 0 ? `往下陷 ${num}` : `往回拉 ${-num}`
+  return dir === '往回拉'
+    ? `這一場的沉溺原本標成「${kind}」（只會把人往回拉），但實際算出來是${mine}，方向不一致，所以改標成「其他」。數字沒有變。`
+    : `這一場的沉溺原本標成「${kind}」（只會把人往下推），但實際算出來是${mine}，方向不一致，所以改標成「其他」。數字沒有變。`
+}

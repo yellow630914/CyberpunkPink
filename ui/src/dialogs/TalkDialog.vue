@@ -79,6 +79,7 @@ async function sendAsk() {
   const out = await e.people.interact(r.kind as never, props.npcId, t ? { text: `${r.name}：${t}` } : {})
   const why = failText(out, '現在做不了。')
   if (why) { ui.toast(why, 'warn'); return }
+  sayNotices(out)
   pane.value = 'talk'
   askRow.value = null
 }
@@ -124,6 +125,14 @@ async function send(kind: string, extra: { item?: string; category?: ReadCategor
   const r = await e.people.interact(kind as never, props.npcId, extra)
   const why = failText(r, '現在做不了。')
   if (why) ui.toast(why, 'warn')
+  else sayNotices(r)
+}
+/**
+ * 引擎在這一次互動留的提醒（例如誘惑成功了卻沒有進場景：「這一次沒有進場景：旁邊有人……」，0ik ⑧）：
+ * 以前只進日誌，玩家看到成功卻沒有確認框、也沒有原因；現在照原句再用提示列說一次。
+ */
+function sayNotices(r: { notices?: readonly string[] }): void {
+  for (const n of r.notices ?? []) ui.toast(n)
 }
 function pick(r: InteractRow) {
   // 話題「談那件事」（任務線）：交給引擎的 quest.talk；擋下的原因是引擎的

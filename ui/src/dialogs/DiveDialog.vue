@@ -104,7 +104,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
       </section>
 
       <section class="panel cut pad mt" data-maze>
-        <p class="h">迷宮館<Hint title="迷宮館">合法的地下城：報名付押金，三層、機關與寶箱，照回合數與倒下的人數評價。破關拿獎金並退押金；沒闖過押金沒收。新手組用館方租的比賽甲板，構裝只能用比賽版：構裝是裝在甲板槽裡的武器，潛入中不能換，要先登出、裝好再報名。</Hint></p>
+        <p class="h">迷宮館<Hint title="迷宮館">合法的地下城：報名付押金，三層、機關與寶箱，照回合數與倒下的人數評價。破關拿獎金並退押金；沒闖過押金沒收。新手組的構裝由館方借比賽版（報名時發、打完收回），不用先裝；公開組以上可以用自己的構裝，要先登出、裝好再報名（構裝是裝在甲板槽裡的武器，潛入中不能換）。</Hint></p>
         <div class="grid2">
           <div v-for="b in brackets" :key="bracketKey(b)" class="site" :class="{ 'is-unavailable': !!b.block }" :data-bracket="bracketKey(b)">
             <span class="grow"><b>{{ b.name }}（{{ roman(b.grade) }}）</b>

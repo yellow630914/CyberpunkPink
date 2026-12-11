@@ -84,7 +84,7 @@ function accepted(jobId: string) { open(jobId) }
         </section>
         <section class="panel cut pad">
           <p class="h">這週的帳單</p>
-          <div class="kv"><span>收租日</span><b>{{ g.billIn }} 天後</b></div>
+          <div class="kv"><span>收租日</span><b>{{ g.billIn === 0 ? '今天（06:00）' : `${g.billIn} 天後` }}</b></div>
           <div class="kv"><span>帳戶要付</span><b>{{ fmt(bills.money.cred.due) }}</b></div>
           <div class="kv"><span>現金要付</span><b>{{ fmt(bills.money.cash.due) }}</b></div>
           <div class="kv"><span>下坡路</span><b :class="{ 'warn-t': stage > 0 }">{{ stage > 0 ? STEP_TEXT[STEPS[stage - 1]!] : '沒事' }}</b></div>
