@@ -105,9 +105,9 @@ async function setup(o: { cred?: number; inside?: boolean; level2?: boolean } = 
   if (o.inside) expect((await e.home.enter()).status).toBe('applied')
   return { pinia, e }
 }
-/** 另一個獨立的引擎讀同一份存檔 */
-function oracle(e: Eng): Game {
-  const g = new Game({ features: allFeatures(), content: [CORE_PACK, PACK], fakeProvider: new FakeProvider() })
+/** 另一個獨立的引擎讀同一份存檔；內容要和被讀的那局一樣（示意局用 demoPack，不然存檔站的那張地圖在這邊不存在，讀檔修復讀不到格子） */
+function oracle(e: Eng, content: ContentPack[] = [CORE_PACK, PACK]): Game {
+  const g = new Game({ features: allFeatures(), content, fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
@@ -453,7 +453,7 @@ describe('示意包：開好的家', () => {
     const rooms = e.home.rooms()
     expect(rooms.find((r) => r.zone === 'c')!.use?.id).toBe('workshop')
     // 每間房從大門走得到：引擎的 layoutProblems（載入時檢查）回空的；畫面不自己走一遍
-    const g1 = oracle(e)
+    const g1 = oracle(e, [CORE_PACK, demoPack()])
     for (const r of g1.k.content.list<never>('residence')) expect(layoutProblems(g1.k, r)).toEqual([])
     // 一級是二級的左上角（引擎的 layoutProblems 載入時就檢查，進得了局就是過了）
     expect(demoPack().content!.special_map!.filter((m) => (m as { kind?: string }).kind === 'home')).toHaveLength(3)

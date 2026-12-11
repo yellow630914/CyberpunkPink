@@ -15,12 +15,13 @@ import { blockEntry } from './model'
 export function repairStreetPosition(k: Kernel, state: GameState): Change[] | undefined {
   const blockId = state.location.block
   if (!blockId || state.battle || k.activity.active(state).length > 0) return undefined
-  if (gridHere(k, state)) return undefined
-  if (!blockEntry(k, blockId)) return undefined
   try {
+    // 存檔站的那張地圖這份內容裡沒有（換了包、少了功能）：gridHere 會丟錯。修復找不到東西是略過，不是讓整份存檔讀不進來
+    if (gridHere(k, state)) return undefined
+    if (!blockEntry(k, blockId)) return undefined
     return planArrive(k, state, blockId).changes
   } catch {
-    // 那塊街區的版面站不上去之類：不修，也不讓讀檔失敗
+    // 那塊街區的版面站不上去、站的地圖查不到之類：不修，也不讓讀檔失敗
     return undefined
   }
 }

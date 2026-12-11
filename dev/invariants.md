@@ -4497,3 +4497,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3022 | 正式包每一種商店種類的 catalog 都對得上至少一件有定價的物品；超商、藥局、市場攤販、槍店每間都有固定上架的基本款（醫療包、凝膠、束帶、煙霧、特殊彈；槍店另有 I 級入門貨）。 | 0gb | tools/import/tests/test_0gb.py |
 | 3023 | 開局（現金晶片、帳戶 0）在天井市場攤販現金買得到醫療包與束帶；蜂巢東側槍店現金買得到特殊彈與入門槍；四十二番街的超商、藥局收現金（暫定）；蜂巢的超商不收現金。 | 0gb | engine/tests/features/0gb-consumables.test.ts |
 | 3024 | 正式包的 clinic 設施種類帶 clinic.grade 與 sleep；站在診所裡 clinicHere 認得出診所。 | 0gb | engine/tests/features/0gb-consumables.test.ts、tools/import/tests/test_0gb.py |
+| 3025 | 讀檔時的位置修復（world 的 save.loaded）查不到存檔所站的地圖時略過、不擋讀檔；maps.at 是 null 的舊壞存檔仍修回街區入口。 | 0gn（0ft 的漏洞） | engine/tests/features/0gn-sample-load-repair.test.ts |
