@@ -133,7 +133,11 @@ export function markLegend(cells: ReadonlyArray<ReadonlyArray<string | null | un
   if (!cells) return []
   const seen = new Set<string>()
   for (const row of cells) for (const k of row) if (k) seen.add(k)
-  return Object.keys(MARK_CHAR).filter((k) => seen.has(k) && MARK_NAME[k]).map((k) => ({ mark: MARK_CHAR[k]!, name: MARK_NAME[k]! }))
+  const marks = Object.keys(MARK_CHAR).filter((k) => seen.has(k) && MARK_NAME[k]).map((k) => ({ mark: MARK_CHAR[k]!, name: MARK_NAME[k]! }))
+  // 上鎖的門（「鎖」字）與橘色框的掩體也要在圖例裡（0in；圖上看得到的記號都要說明）
+  if (seen.has('door_locked')) marks.push({ mark: '鎖', name: '上鎖的門' })
+  if (seen.has('cover') || seen.has('half_cover')) marks.push({ mark: '橘框', name: '掩體（過不去）' })
+  return marks
 }
 
 /** 身邊（上下左右）上鎖的門：給「撬鎖」「破門」兩個按鈕用（引擎的 unlock 要門的座標） */

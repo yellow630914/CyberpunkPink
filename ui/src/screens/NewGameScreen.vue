@@ -525,7 +525,7 @@ const startRows = computed(() => {
             <div class="setrow"><span class="nm">開好的家</span><span class="val">開局就租好四號塔的單位、升到二級，擺好床、衣櫃、保險箱與一張工作台（在家睡覺、組裝）</span><button type="button" class="switch" role="switch" aria-label="開好的家" :aria-checked="demoHome" :class="{ on: demoHome }" data-demo-home @click="demoHome = !demoHome" /></div>
           </template>
           </template>
-          <p v-else class="k" data-formal-note>示意模式的捷徑（契約開局、簾後館邀請函、示意任務線等）只在示意世界上提供；正式世界的開局照出身來：出身白給的衣物與建議的組合就是正式資料裡的。</p>
+          <p v-else class="k" data-formal-note>開局照出身來：出身給的衣物與建議的組合就是你一開始會有的。</p>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
           <p class="k" data-quick-why>{{ QUICK_REASON }}</p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ eOrigins.find(o => o.id === q.origin)?.name ?? q.origin }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>

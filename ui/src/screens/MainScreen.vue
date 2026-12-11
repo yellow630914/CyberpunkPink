@@ -203,6 +203,9 @@ const popPeople = computed(() => {
 function onCell(p: Point) {
   const key = `${p.x},${p.y}`
   if ((qLayout.value.cells[key]?.count ?? 0) > 1 || (pAt.value[key]?.count ?? 0) > 1) { popCell.value = p; return }
+  // 無名路人（引擎的 passerby:…）只是街景，不列在「附近的人」、不能搭話：點了說一句，不是沒反應（0in）
+  const crowd = pAt.value[key]?.members ?? []
+  if (crowd.length > 0 && crowd.every(m => m.id.startsWith('passerby:')) && (qLayout.value.cells[key]?.count ?? 0) === 0) { ui.toast(`${crowd[0]!.name}：路過的人，不會停下來和你說話。`); return }
   go([p.x, p.y])
 }
 function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }

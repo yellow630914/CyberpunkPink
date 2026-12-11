@@ -133,7 +133,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 
       <template v-else-if="tab === 'io'">
         <p class="setgrp">匯出<Hint>匯出的檔案是一份 JSON：存檔的格式標記、版本、摘要與整份狀態。不含這台機器的設定（顯示、AI 來源與金鑰）。</Hint></p>
-        <div class="setrow"><span class="nm">這一局</span><span class="val">第 {{ g.day }} 天・{{ g.placeLabel }}</span><button type="button" class="btn sm pri" @click="exportFile">匯出成檔案</button></div>
+        <div class="setrow" data-export-row><span class="nm">這一局</span><span class="val">{{ eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有進行中的局' }}</span><ReasonButton sm pri :reason="eng.hasCharacter ? null : '還沒有進行中的局可以匯出。'" free data-export-file @go="exportFile()">匯出成檔案</ReasonButton></div>
         <p class="setgrp">匯入<Hint>匯入走同一套檢查：格式不對、版本比這個新、或有任何低於 18 的年齡，整筆不讀，不自動改成 18。</Hint></p>
         <div class="setrow"><span class="nm">從別台機器來的檔案</span><label class="btn sm file">選一個檔案<input type="file" accept="application/json,.json" @change="importFile"></label><span /></div>
         <div v-if="importError" class="blocking">{{ importError }}</div>
