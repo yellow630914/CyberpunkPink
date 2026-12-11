@@ -7,7 +7,7 @@
 //                    mods?（常駐修正：核心的 districtStatesAt 讀，格式是核心的 standingModsProblems；M7-engine-E） }
 //   block          { id, district, name, kind: 'block' | 'bridge', map: 地圖 id（special_map）, exits, facilities, mods?（同上，不收 fame_mult） }
 //                  exits       { [標記 id]: { to: 街區 id, arrive: 對面的標記 id } }（版面上的 E）
-//                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] }, map?, staff?, bgm? } }（版面上的 F，核心的 facility 格）
+//                  facilities  { [標記 id]: { type, name, npc?, open?: { time?: [時段], weekday?: [0～6] }, map?, staff?, bgm?, icon? } }（版面上的 F，核心的 facility 格）
 //   facility_type  { id, name, functions?, hours?, map?, staff? }（清單是資料；別的功能多讀的欄位照樣放這裡；0r：hours 是營業時間的預設、map 是小地圖）
 // 一塊街區用的版面是那張地圖的第一張圖（sheets[0]）。
 //
@@ -148,6 +148,8 @@ export interface FacilityDef {
   staff?: string | false
   /** 這一間自己的曲子（音樂的 id）；先留欄位 */
   bgm?: string
+  /** 這一間在地圖與區域地圖上的圖示（0du；圖示庫的 id）；沒寫看種類的圖示（介面的對照表），引擎不讀 */
+  icon?: string
 }
 
 export interface BlockEntry extends ContentEntry {
@@ -257,6 +259,7 @@ function facilityProblems(marker: string, f: unknown): string[] {
   if (f.open !== undefined) p.push(...hoursProblems(f.open, `${at}：open`))
   p.push(...mapStaffProblems(f, `${at}：`))
   if (f.bgm !== undefined && !isId(f.bgm)) p.push(`${at}：bgm 要是曲子的 id（小寫英文、數字、底線）`)
+  if (f.icon !== undefined && !isText(f.icon)) p.push(`${at}：icon 要是圖示的 id（非空字串）`)
   return p
 }
 

@@ -43,6 +43,8 @@ export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACT
 export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, isNetDistrict, stepMinutes, worldOf, worldProblems } from './model'
 export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
 export { descTextOf, facilityTypeHere } from './describe'
+export { OPPOSITE as REGION_OPPOSITE, markerSide, regionView } from './region'
+export type { RegionDir, RegionEdge, RegionNode, RegionOut, RegionView } from './region'
 export { MOVE_PLACES_MAX, MOVE_PLACES_SAID, MOVE_SPOTS_MAX, MOVE_SPOTS_SAID, blockByName, movePlaces, moveSpots, moveTarget, normalizeMove, spotNamesSaid } from './names'
 export type { MoveSpot } from './names'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'

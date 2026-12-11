@@ -198,11 +198,11 @@ describe('丁 7：主畫面行動列有「輿論戰」入口，工具列有「�
     expect(op.text).toBe('輿論戰（進行中）')
     expect(op.tag).toMatch(/class="[^"]*\bpri\b/)
   })
-  it('工具列：有「城市」「技能樹」', async () => {
+  it('工具列：有「地圖」「技能樹」', async () => {
     const { pinia } = opinionGame()
     const h = await render(pinia, MainScreen)
     const names = buttons(h).filter((b) => b.tag.includes('class="tool')).map((b) => b.text)
-    expect(names.some((t) => t.startsWith('城市'))).toBe(true)
+    expect(names.some((t) => t.startsWith('地圖'))).toBe(true)
     expect(names.some((t) => t.startsWith('技能樹'))).toBe(true)
   })
 })

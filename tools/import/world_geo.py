@@ -305,6 +305,11 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
     maps_ids = {e['id'] for e in lay['entries']}
     exits = {e['id']: e for e in read_json('block_exits.json', out)}
     stops = {(s['block'], s.get('at')) for ln in read_json('transit_line.json', out) for s in ln['stops']}
+    # 0du：車站的圖示照線種挑（站停好幾種線時用第一條線的）；其他設施的圖示由介面照 facility_type 對照，這裡不寫
+    stop_icon: dict[tuple, str] = {}
+    for ln in read_json('transit_line.json', out):
+        for s in ln['stops']:
+            stop_icon.setdefault((s['block'], s.get('at')), {'ferry': 'ic-fac_ferry', 'bus': 'ic-fac_bus'}.get(ln.get('kind'), 'ic-fac_metro'))
     names_d = load_dict('facility_names')
     fixer_places = load_dict('fixer_places')['places']
     # AT6：打工的場所（沒有種類可用的格子）改成 workplace；dict/job_places.json（DOWNTIME 4.1 地點欄）
@@ -338,6 +343,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
                 ty = 'workplace'
             # 0ar：名字不帶分類（「主角的單位（一級據點）」→「主角的單位」）；字典照原文查，上面已查完
             item = {'type': ty, 'name': re.sub(r'（[零一二三四五]級據點）\s*$', '', nm)}
+            if ty == 'transit_stop' and (bid, fid) in stop_icon:
+                item['icon'] = stop_icon[(bid, fid)]
             fp = fixer_places.get(f'{bid}/{fid}')
             if fp:
                 item['npc'] = fp['npc']

@@ -89,6 +89,8 @@ import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
+import { regionView as worldRegion } from '@engine/src/features/world'
+import { networkView as transitNetwork, routeBetween as transitRoute } from '@engine/src/features/transit'
 import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
@@ -1844,6 +1846,8 @@ export const useEngine = defineStore('engine', () => {
     view: (): WorldView => { void state.value; return worldView(game.k, game.state) },
     /** 區與街區怎麼連（城市地圖用） */
     graph: (): CityGraph => { void state.value; return cityGraph(game.k) },
+    /** 區域地圖：這一區的街區、設施、要地入口與連接（0dt） */
+    region: (district?: string) => { void state.value; return worldRegion(game.k, game.state, district) },
     /** 內容的原始資料（區、街區的名字與示意包多給的欄位；顯示用，不是規則） */
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
@@ -2130,6 +2134,10 @@ export const useEngine = defineStore('engine', () => {
   }
 
   const transit = {
+    /** 城市地圖的路網：線別、站、步行（0dt） */
+    network: () => { void state.value; return transitNetwork(game.k, game.state) },
+    /** 兩站之間怎麼走（0dt 查路線） */
+    route: (from: string, to: string) => { void state.value; return transitRoute(game.k, game.state, from, to) },
     view: byState((): TransitView => transitView(game.k, game.state)),
     /** 只問「現在在不在車上、路線條長什麼樣」（引擎的 rideView，就是 view().ride；不算計程車每一站的車資）：主畫面每步都問，用這個不必每步把全部站的車資算一遍（0df） */
     ride: byState((): TransitView['ride'] => transitRideView(game.k, game.state)),

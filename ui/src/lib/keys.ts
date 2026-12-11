@@ -25,7 +25,7 @@ export interface KeyContext {
   canMove: boolean
   /** 在遊戲裡的畫面（主畫面、家園、子網、地點）：字母快捷鍵只在這些畫面有用 */
   inGame: boolean
-  /** 在主畫面（城市地圖只從主畫面開） */
+  /** 在主畫面（區域地圖與城市地圖只從主畫面開） */
   onMain: boolean
   /** 主畫面在副本模式（0ew-5）：空白鍵是「等一格」 */
   runMode?: boolean
@@ -85,7 +85,7 @@ export function isTyping(t: EventTarget | null): boolean {
 export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['↑', '↓', '←', '→'], name: '走一格（也可以用 W A S D）' },
   { keys: ['E'], name: '和腳下的東西互動' },
-  { keys: ['M'], name: '城市地圖（主畫面）' },
+  { keys: ['M'], name: '區域地圖（主畫面；可切到城市地圖）' },
   { keys: ['C'], name: '角色與義體' },
   { keys: ['B'], name: '背包' },
   { keys: ['K'], name: '技能樹' },

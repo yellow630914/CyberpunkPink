@@ -111,11 +111,11 @@ describe('主畫面', () => {
     expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true, quest: false } })).toEqual([])
     return { e, pinia }
   }
-  it('主畫面的街區圖掛視窗、跟著主角（center 是引擎的 gridView.at）；城市按鈕還在', async () => {
+  it('主畫面的街區圖掛視窗、跟著主角（center 是引擎的 gridView.at）；地圖按鈕還在', async () => {
     const { e, pinia } = start()
     const [gw, gh] = e.world.grid()!.size
     const h = await render(pinia, MainScreen)
-    expect(h).toContain('title="城市地圖（M）"')
+    expect(h).toContain('title="區域地圖（M）"')
     expect(h).toContain('data-block-map')
     // 視窗是 11 × 8（UI-LOG-1）：街區比視窗小的那一邊整張顯示，比視窗大的那一邊只畫視窗那麼多
     expect(origin(h)).toEqual([0, 0, Math.min(gw, 11), Math.min(gh, 8)])

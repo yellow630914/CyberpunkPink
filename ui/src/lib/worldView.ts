@@ -1,4 +1,5 @@
 import { placeShort } from './displayName'
+import { facilityIcon } from './facilityIcon'
 import type { DistrictStateRow, DistrictStateViewData, GridView } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import type { RideView, TransitView } from '@engine/src/features/transit'
@@ -92,10 +93,13 @@ export function exitList(world: WorldView, lock: string | null = null): WorldVie
   return [...world.exits].map((x) => (lock && !x.blocked ? { ...x, blocked: lock } : x)).sort((a, b) => (a.at?.[1] ?? 99) - (b.at?.[1] ?? 99) || (a.at?.[0] ?? 99) - (b.at?.[0] ?? 99))
 }
 
-/** 設施的圖標：示意包多給的欄位 `icon`（block 資料的 facilities[標記].icon）；沒有就不畫。 */
-export function facilityIcons(block: { facilities?: Record<string, { icon?: string }> } | undefined): Record<string, string> {
+/** 設施的圖標（0du）：設施自己寫的 `icon`（block 資料的 facilities[標記].icon）蓋過種類的圖示（lib/facilityIcon）；種類也沒有圖示就不畫。 */
+export function facilityIcons(block: { facilities?: Record<string, { icon?: string; type?: string }> } | undefined): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const [marker, f] of Object.entries(block?.facilities ?? {})) if (f.icon) out[marker] = f.icon
+  for (const [marker, f] of Object.entries(block?.facilities ?? {})) {
+    const id = facilityIcon(f.type, f.icon)
+    if (id) out[marker] = id
+  }
   return out
 }
 

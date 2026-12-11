@@ -2443,7 +2443,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `bodywork` | M7 已做（第 42、43 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`，資料已寫 `bodywork: {}`）；規則在第 8 節的 `bodywork_rule` |
 
 
-**街區那一間（`block.facilities.<標記>`）**：`{ type, name, npc?, open?, map?, staff?, bgm? }`。`type` 是這一筆的 id，`name` 是店名，`npc` 是店主（顧店的人的第二順位，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節；中間人的店靠它找中間人）。0r 加的（使用者 2026-12-09；[SITES](../world/SITES.md) 16.6 節、第 17 節）：
+**街區那一間（`block.facilities.<標記>`）**：`{ type, name, npc?, open?, map?, staff?, bgm?, icon? }`。`type` 是這一筆的 id，`name` 是店名，`npc` 是店主（顧店的人的第二順位，[NPC_SYSTEM](NPC_SYSTEM.md) 5.2 節；中間人的店靠它找中間人）。0r 加的（使用者 2026-12-09；[SITES](../world/SITES.md) 16.6 節、第 17 節）：
 
 | 欄位 | 意思 |
 |---|---|
@@ -2451,8 +2451,9 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `map` | 這一間的小地圖，蓋掉種類的（字串、`true`、`false` 同上） |
 | `staff` | 這一間的無名店員稱呼，蓋掉種類的；`false` 是沒有人顧 |
 | `bgm` | 這一間自己的曲子 id（小寫英文、數字、底線）：人在這一間裡先放 `bgm_p_<bgm>`（[AUDIO](../art/AUDIO.md) 2.3 節）。現在全部空著 |
+| `icon` | 這一間在街區地圖格子與區域地圖上的圖示（0du；圖示庫的 id，例 `ic-fac_conv`）。不寫就照設施種類的圖示（介面有一張種類對照表，正式包 47 種都有圖），種類也沒有就不畫。引擎不讀，只做格式檢查。匯入的正式包只替交通站點寫（照線種：地鐵與輕軌 `ic-fac_metro`、巴士 `ic-fac_bus`、渡輪 `ic-fac_ferry`） |
 
-- 載入檢查（world）：`open` 同 `hours`；`map` 同種類的 `map`；`staff` 是非空字串或 `false`；`bgm` 是 id 格式的字串。
+- 載入檢查（world）：`open` 同 `hours`；`map` 同種類的 `map`；`staff` 是非空字串或 `false`；`bgm` 是 id 格式的字串；`icon` 是非空字串。
 - **門的 F 的鄰格**（正式包的資料測試列出來，不擋）：有小地圖的設施，街上那一格 F 有兩個以上走得上去的鄰格時，它可能是別條路線必經的一格（尋路會先繞開它，沒有別條路才進店；[SITES](../world/SITES.md) 17.3 節）。資料單看清單決定要不要改版面。
 
 **區 id 以這份為準**（使用者 2026-12-05，import-plan I1）：上面範例 `districts` 那份清單是七區加地下層全文件統一的區 id：`hive` 蜂巢、`kabuki42` 四十二番街、`sakuramachi` 櫻町、`crown` 冠冕區、`oldport` 舊港、`glass_shore` 玻璃岸、`rustbelt` 鏽帶、`under` 地下層（範例的清單只列了六個，沒有冠冕區與地下層，這裡補上）。別的寫法（`sakura`、`42nd`、`street42`、`ave42`、`old_port`、`old_port_corp`、`rust`、`glass`）不再使用；設計書裡同名的 `sakura`（緋櫻映畫的格子 id、出身 id、風格 id）是別種 id，不是區。街區、橋接區、要地的 id 不在這一條裡。

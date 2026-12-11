@@ -227,6 +227,14 @@
               "label": "這一間的曲子",
               "help": "曲子的 id（小寫英文、數字與底線）：人在這一間裡先放它。先留欄位，現在全部空著。"
             }
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "這一間的圖示",
+              "help": "地圖格子與區域地圖上的圖示（圖示庫的 id，例：ic-fac_conv）；不寫就照設施種類的圖示，種類也沒有就不畫。"
+            }
           }
         },
         "required": [
@@ -635,6 +643,7 @@
           "map": "fac_convenience_store",
           "staff": false,
           "bgm": "bgm_p_convenience",
+          "icon": "ic-fac_conv",
           "open": {
             "time": [
               "morning",
@@ -730,6 +739,7 @@
           "map": "fac_convenience_store",
           "staff": false,
           "bgm": "bgm_p_convenience",
+          "icon": "ic-fac_conv",
           "open": {
             "time": [
               "morning",

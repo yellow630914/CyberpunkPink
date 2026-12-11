@@ -6,7 +6,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import CityMap from '../../src/components/CityMap.vue'
 import citySrc from '../../src/components/CityMap.vue?raw'
-import dialogSrc from '../../src/dialogs/CityDialog.vue?raw'
+import dialogSrc from '../../src/components/BlockPanel.vue?raw'  // 0dt：右欄從 CityDialog 拆成 BlockPanel
 import { cityMapView } from '../../src/lib/worldView'
 
 const html = (props: Record<string, unknown>) => renderToString(createSSRApp(CityMap, props))

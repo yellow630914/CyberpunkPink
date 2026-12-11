@@ -4609,3 +4609,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3134 | AI 開著時聊天與誘惑成功，relate 與 reward 都沒給親密度就補規則表的下限；AI 給了非 0 的不改。 | 0i2 | engine/tests/shell/0i2-affinity-floor.test.ts |
 | 3135 | 開著但現在做不了的任務點帶 waiting；缺「在家」又沒寫地點的點，下一步是回家。 | 0i2 | engine/tests/features/0hi-commission-followups.test.ts |
 | 3136 | 戰鬥離開去的頁永遠不是戰鬥頁，套了幾層 from 都拆回原頁（內海重來打贏不會落到空白頁）。 | 0hi | ui/tests/fix/0hi-ui-followups.test.ts |
+| 3137 | 區域地圖排版不丟棄也不報錯：出口配對正確的資料都排得出圖、街區不疊在一起，衝突的節點標 uncertain。 | 0dt | engine/tests/features/0dt-region-network.test.ts |
+| 3138 | 區域地圖裡沒去過的街區不列設施與要地入口的名稱（車站所有人都看得到）。 | 0dt | engine/tests/features/0dt-region-network.test.ts |
