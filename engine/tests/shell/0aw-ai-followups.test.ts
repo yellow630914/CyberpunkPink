@@ -14,6 +14,11 @@ import { arrive } from '../../src/features/world'
 import { CITY_PC, M6_BLOCKS, M6_HEBO, m6World, makeBodyGame, makeGame, makeWorldGame } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
 
+/** 0g8：誘惑要親密度 20 以上（或傾向相合）才會問 scene_gate；這些測試要驗的是 scene_gate 之後的事，先把對象的親密度設到 20。 */
+const warm = (g: Game, id: string = M6_HEBO): void => {
+  g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)
+}
+
 type Rec = Record<string, any>
 
 describe('不變式 2838：打工第一次上班才生的雇主，算關係看得到他（待修 #26）', () => {
@@ -92,6 +97,7 @@ describe('不變式 2839：對還不是角色的人做會進場景的行動，�
     const t = world()
     const g = t.game
     expect(g.state.actors[M6_HEBO]).toBeUndefined()
+    warm(g)
     const input = interactInput(g.k, g.state, 'npc_seduce', M6_HEBO)
     seedSuccess(g, input)
     const r = await g.act(input)
@@ -110,6 +116,7 @@ describe('不變式 2839：對還不是角色的人做會進場景的行動，�
   it('flirt（資料裡的誘惑、搭訕）：一樣，起手先認識他，問得到 scene_gate', async () => {
     const t = world()
     const g = t.game
+    warm(g)
     const input: ActionInput = { kind: 'flirt', target: M6_HEBO, text: '搭訕' }
     seedSuccess(g, input)
     const r = await g.act(input)

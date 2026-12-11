@@ -7,7 +7,7 @@
 // 不變式 2825～2831。全部用假的服務商，不打真的 API。
 
 import { describe, expect, it, vi } from 'vitest'
-import type { ActionKindDef, AiEvent, AiRequest, Feature, Provider, Report, ReportDraft, TokenTally } from '../../src'
+import type { ActionKindDef, AiEvent, AiRequest, Feature, Game, Provider, Report, ReportDraft, TokenTally } from '../../src'
 import { FakeProvider, THINKING_IDLE_MS, createKernel, foldChange, foldedUsageOf, inputOf, logUsage, normalizeReward, peopleLines, prepareAction, quoteFound, rewardOutput, rewardPeople, sectionOf } from '../../src'
 import type { FakeReply } from '../../src/shell/ai/fakeProvider'
 import { fallbackNotice } from '../../src/shell/ai/chain'
@@ -15,6 +15,11 @@ import { interactInput } from '../../src/features/npcs/interact'
 import { M6_BLOCKS, M6_HEBO, METER_CONTENT, m6World, makeActor, makeBodyGame, makeGame, meet, meterFeature, testMeter } from '../../src/testkit'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
 import actions from '../../data/rules/actions.json'
+
+/** 0g8：誘惑要親密度 20 以上（或傾向相合）才會問 scene_gate；這些測試要驗的是 scene_gate 之後的事，先把對象的親密度設到 20。 */
+const warm = (g: Game, id: string = M6_HEBO): void => {
+  g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)
+}
 
 // ---------------------------------------------------------------------------------------------
 // 共用
@@ -280,6 +285,7 @@ describe('不變式 2829：NPC 互動的「誘惑」走 adult_action 這條鏈�
     expect((await g.act(interactInput(g.k, g.state, 'npc_chat', M6_HEBO))).status).toBe('applied')
     await g.textIdle()
     expect(g.state.actors[M6_HEBO]).toBeDefined()
+    warm(g)
     const input = interactInput(g.k, g.state, 'npc_seduce', M6_HEBO)
     let seed = 1
     for (; seed < 2000; seed++) {

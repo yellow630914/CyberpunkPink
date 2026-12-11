@@ -3,7 +3,7 @@
 //
 // 兩條路：
 //  A. 歡場出身的開場任務 org_pleasure → 半夢打工 → 事件「代班接待那位編輯」（adult_scene.gate: fixed、when: always）：AI 關著也開場景，不靠骰運氣的進場（進場只看選了那個選項）。
-//  B. 對附近的人用誘惑：成功之後才問 scene_gate（AI），AI 說進才開場景。AI 關著（或場景 AI 設成 off）誘惑只有親密度變化、不開場景（NPC_SYSTEM 6.5、LEWD_SYSTEM 3.1）。
+//  B. 對附近的人用誘惑：成功之後引擎先判斷可能（親密度 20 以上或傾向相合，0g8），可能才問 scene_gate（AI），AI 說進才開場景。AI 關著（或場景 AI 設成 off）誘惑只有親密度變化、不開場景（NPC_SYSTEM 6.5、LEWD_SYSTEM 3.1）。
 // 全部用假的服務商，不打真的 API。
 
 import { readFileSync } from 'node:fs'
@@ -16,7 +16,7 @@ import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationBlocks, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
-import { interactInput, nearbyPeople } from '../../src/features/npcs'
+import { interactInput, meetNpc, nearbyPeople } from '../../src/features/npcs'
 import { actNode, windowOf } from '../../src/features/quest/run'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { sceneRawOf } from '../../src/features/scene'
@@ -164,6 +164,11 @@ describe('0g4 路 B：對附近的人用誘惑（AI 要開著；AI 說進才開�
     if (cand!.approach!.steps > 0) g.commit(gridWalk(g.k, g.state, cand!.approach!.to).draft)
     return cand!.id
   }
+  /** 0g8：誘惑成功要親密度 20 以上（或傾向相合）才會問 scene_gate；新角色是 0，所以要驗「問 AI」那一段的測試先把他的親密度設到 20（玩家要先把關係養起來）。 */
+  const warmUp = (g: Game, id: string): void => {
+    g.commit(meetNpc(g.k, g.state, id)) // 街上生的人要先認識，量表才有他這個鍵
+    g.commit({ kind: 'action', action: 'test.affinity', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: id, set: 20 }], outcome: { result: 'ok', summary: '（測試）親密度 20' } } as never)
+  }
   /** 誘惑的行動；給一個大加值讓這一次一定成功（真正玩的時候成功率約 15～40%，要多試幾次，見工作紀錄）。 */
   const seduce = (g: Game, id: string) => g.act({ ...interactInput(g.k, g.state, 'npc_seduce', id), situation: [{ label: '測試的加成', value: 40, source: 'situation' }] } as never)
 
@@ -171,6 +176,7 @@ describe('0g4 路 B：對附近的人用誘惑（AI 要開著；AI 說進才開�
     const fake = new FakeProvider() // 預設的 scene_gate 回答是「進、兩情相悅」
     const g = start('hive', fake)
     const id = approachSomeone(g)
+    warmUp(g, id)
     const r = await seduce(g, id)
     expect(r.status, r.reason).toBe('applied')
     expect(r.run!.template.chain).toBe('adult_action')
@@ -186,6 +192,7 @@ describe('0g4 路 B：對附近的人用誘惑（AI 要開著；AI 說進才開�
     const fake = new FakeProvider({ byTask: { scene_gate: [{ json: { enter: false, reason: '這裡人來人往，對方只是笑笑把話題岔開。' } }] } })
     const g = start('hive', fake)
     const id = approachSomeone(g)
+    warmUp(g, id)
     const r = await seduce(g, id)
     expect(r.status, r.reason).toBe('applied')
     expect(sceneRawOf(g.state)).toBeNull()

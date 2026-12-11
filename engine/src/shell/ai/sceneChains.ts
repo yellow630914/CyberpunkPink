@@ -24,6 +24,8 @@ import type { Closing, Goal, Nature, SceneEnv, SceneInput, SceneRaw, SceneSetup,
 import {
   NOTE_LEN, knownSkills, sceneAct, sceneDefOf, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip, startProblems, switchablePositions, tendencyTagIds,
 } from '../../features/scene'
+import { seduceGate } from '../../features/npcs'
+import type { SeduceGate } from '../../features/npcs'
 import { narrateInputOf } from '../narrated'
 import { callsFor } from './people'
 import { gateInput } from './eventGate'
@@ -59,7 +61,10 @@ export interface AdultActionInput {
   scene?: GateFixed
   /** 情境本來就是被迫的（戰敗、契約的抗拒失敗、事件寫明的）：scene_gate 才可以選「被迫」 */
   forced?: boolean
-  /** 引擎判斷「這一次不可能」（對方不在、親密度太低……）：不問 scene_gate，直接當作不進 */
+  /**
+   * 呼叫端直接指定「可能與否」：false 不問 scene_gate、直接當作不進；true 一定問。
+   * 沒寫：誘惑（npc_seduce、flirt）由引擎判斷（features/npcs 的 seduceGate；NPC_SYSTEM 6.5 節，0g8），其餘的行動照舊（只看成功程度與有沒有對象）。
+   */
   maybe?: boolean
   place?: string
 }
@@ -148,6 +153,31 @@ function setupOf(ctx: ChainCtx, gate: GateOutput): SceneSetup {
  * 問了 scene_gate 而沒有進場景時，日誌留一行（0g4）：模型說不進就寫它的理由；說要進而開不起來（startProblems）寫原因。
  * 只有 scene_gate 真的交了答案（那一步 done）才寫；AI 關著、走了退路的（沒有明寫的設定就不進）另有說法（退路那一行見 chain.ts 的 fallbackNotice），不在這裡。照原樣轉述，不改寫。
  */
+/**
+ * 引擎的「可能」判斷（NPC_SYSTEM 6.5 節；0g8）：誘惑成功之後先看有沒有可能（親密度 20 以上，或傾向相合），可能才問 scene_gate。
+ * 判斷本身在 features/npcs（seduceGate，純函式）；這裡只照結果決定問不問。
+ * 回 null：不在這裡判斷（呼叫端指定了 maybe、行動明寫了場景設定 scene、多人 with、不是誘惑、對象不是 npcs 認得的人、npcs 沒有載入），照原本的做法。
+ * 看的是行動開始之前、已經套上起手「認識」的狀態（和 gate 的輸入同一份）。
+ */
+export function seduceGateOf(ctx: ChainCtx): SeduceGate | null {
+  const inp = ctx.input as AdultActionInput
+  if (inp.maybe !== undefined || inp.scene || inp.with || !ctx.k.features.includes('npcs')) return null
+  return seduceGate(ctx.k, sceneStateOf(ctx), inp.action)
+}
+
+/**
+ * 引擎說不可能、所以沒有問 scene_gate 時，日誌留一行原因（0g8）。只有「AI 開著、本來會問」才寫：
+ * 總開關或場景 AI 關著時本來就不問、不進場景，行為和以前一樣，不多寫一句。
+ */
+export function impossibleNotice(ctx: ChainCtx): ClampNote | null {
+  if (!ctx.settings.ai || sceneAiOf(ctx.settings) === 'off') return null
+  const degree = (ctx.draft.judge as JudgeOutput | undefined)?.judgment.degree
+  if ((degree !== 'success' && degree !== 'critical') || castIds(ctx).length === 0) return null
+  const g = seduceGateOf(ctx)
+  if (!g || g.possible || !g.reason) return null
+  return { path: 'chain.gate', from: 'possible', to: 'stay', notice: `這一次沒有進場景：${g.reason}` }
+}
+
 export function stayOutNotice(gate: GateOutput | undefined, setup: SceneSetupResult): ClampNote | null {
   if (!gate) return null
   if (setup.blocked && setup.blocked.length > 0) return { path: 'chain.gate', from: 'enter', to: 'stay', notice: `這一次想進場景，但開不起來：${setup.blocked.join('；')}` }
@@ -177,11 +207,11 @@ export function adultActionChain(): ChainDef {
       },
     },
     whens: {
-      // 引擎判斷「可能」：判定成功（是，而且／是）、有對象、引擎沒有說不可能；內容篩選把性質全關掉（連兩情相悅都沒有）也不問
+      // 引擎判斷「可能」：判定成功（是，而且／是）、有對象、引擎沒有說不可能（呼叫端的 maybe；誘惑另外由 npcs 的 seduceGate 判斷：親密度 20 以上或傾向相合，0g8）
       gate_possible: (ctx) => {
         const inp = ctx.input as AdultActionInput
         const degree = (ctx.draft.judge as JudgeOutput | undefined)?.judgment.degree
-        return inp.maybe !== false && (degree === 'success' || degree === 'critical') && castIds(ctx).length > 0
+        return inp.maybe !== false && (degree === 'success' || degree === 'critical') && castIds(ctx).length > 0 && seduceGateOf(ctx)?.possible !== false
       },
       stays_out: (ctx) => (ctx.draft.setup as SceneSetupResult | undefined)?.enter !== true,
       stays_out_cast: (ctx) => (ctx.draft.setup as SceneSetupResult | undefined)?.enter !== true && ctx.k.features.includes('npcs') && castOf(ctx.state).length > 0,
@@ -204,7 +234,7 @@ export function adultActionChain(): ChainDef {
       const setup = ctx.draft.setup as SceneSetupResult
       if (!setup.enter) {
         const d = free.apply(asFree(ctx))
-        const note = stayOutNotice(ctx.records.gate?.status === 'done' ? (ctx.draft.gate as GateOutput | undefined) : undefined, setup)
+        const note = ctx.records.gate?.status === 'done' ? stayOutNotice(ctx.draft.gate as GateOutput | undefined, setup) : ctx.records.gate?.status === 'skipped' ? impossibleNotice(ctx) : null
         return note ? { ...d, clamps: [...(d.clamps ?? []), note] } : d
       }
       // 進場景：這一次行動自己的結算（時間、判定的轉折）先套，場景由報告帶的 launch 在同一次提交裡開起來；報酬在場景結束的收尾段才算
