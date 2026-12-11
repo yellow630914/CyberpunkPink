@@ -32,6 +32,11 @@ const show = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify
 export const isBodyField = (v: unknown): v is BodyField => typeof v === 'string' && own(BODY_FIELDS, v)
 export const isGradedField = (f: BodyField): boolean => BODY_GRADED.includes(f)
 export const isGender = (v: unknown): v is GenderId => typeof v === 'string' && (GENDER_IDS as readonly string[]).includes(v)
+/** 出身白給的一項（kit_free）給不給這個性別（0hu-2）：沒寫 gender（或空陣列）大家都給；寫了就只給列出的性別。 */
+export const kitGivenTo = (entry: unknown, gender: unknown): boolean => {
+  const g = typeof entry === 'object' && entry !== null ? (entry as { gender?: unknown }).gender : undefined
+  return !Array.isArray(g) || g.length === 0 || (typeof gender === 'string' && g.includes(gender))
+}
 
 /** 值在那一欄的第幾級（不在清單裡是 -1）。 */
 export const bodyIndex = (f: BodyField, v: unknown): number => (typeof v === 'string' ? listOf(f).indexOf(v) : -1)

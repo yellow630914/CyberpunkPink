@@ -19,7 +19,7 @@
 // | sync_rule | 在 core/rules/sync.ts | CORE_RULES 第 5 節；CYBERSPACE 6.4 節。M3 加（規則表） |
 // | blueprint、part、quirk | 在 core/content/product.ts | CRAFTING 第 1～6、14 節；DATA 7.1、7.2 節。M4 從 features/gear 搬進核心（dev/adr/0019 第一節） |
 
-import { ATTR_IDS } from '../types/ids'
+import { ATTR_IDS, GENDER_IDS } from '../types/ids'
 import { isId, isRecord } from '../util/sanitize'
 import type { ContentEntry, ContentRegistry } from './registry'
 import { fillItem } from './provisional'
@@ -121,7 +121,7 @@ export interface OriginEntry extends ContentEntry {
   roster: string[]
   lifepath_extra?: string[]
   /** 出身白給的東西（建角第 9 步照單給、不花點數、不檢查等級與類別；CHARACTER 5.4 節）：物品、設計圖、甲板的 id 與數量（沒寫是 1）；認不得的 id 由各功能略過 */
-  kit_free?: Array<{ id: string; qty?: number }>
+  kit_free?: Array<{ id: string; qty?: number; gender?: string[] }>
   /**
    * 出身的建議組合（M4 收尾修正批；使用者 2026-11-26 裁決 11）：建角第 6、9 步「用建議組合」填進草稿的東西。bridge 是橋的設計圖 id（null 是不要橋）、
    * cyber 是其他義體（部位是左右的要寫 side）、gear 是裝備的 id 與數量。超過點數的由引擎照順序裁到放得下（features/creation 的 suggestedKit）。
@@ -330,6 +330,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
         else e.kit_free.forEach((x, i) => {
           if (!isRecord(x) || !isText(x.id)) p.push(`kit_free[${i}] 要是 { id, qty? }，id 是東西的 id`)
           else if (x.qty !== undefined && !(isInt(x.qty) && x.qty >= 1 && x.qty <= 99)) p.push(`kit_free[${i}].qty 要是 1～99 的整數`)
+          else if (x.gender !== undefined && !(Array.isArray(x.gender) && x.gender.length >= 1 && x.gender.every((g) => typeof g === 'string' && (GENDER_IDS as readonly string[]).includes(g)))) p.push(`kit_free[${i}].gender 要是性別代號的陣列（${GENDER_IDS.join('、')}），至少一個`)
         })
       }
       if (e.suggested !== undefined) {

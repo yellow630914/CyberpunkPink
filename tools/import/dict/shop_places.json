@@ -100,6 +100,10 @@
     "b_hive_atrium/F3": {
       "fixed": ["wear_alley_hoodie", "wear_alley_cargo_pants", "wear_alley_canvas_high_tops"],
       "basis": "店名「糰糧與二手衣攤」（SITES 4.3 天井市場；LAYOUTS 7 節 F3）：糰糧是基本款已有；二手衣補三件 I 級的街頭日常服（巷口連帽T、巷口工裝褲、巷口帆布高筒鞋，ITEMS 5.2，價 50～170）。不改店名、不新增物品（暫定）"
+    },
+    "b_oldport_pier/F3": {
+      "fixed": ["it_grilled_fish_skewer", "it_fresh_fish"],
+      "basis": "店名「魚市」（SITES 碼頭 b_oldport_pier）：市場攤販的基本款沒有魚；補兩樣 I 級便宜魚類食物（烤魚串 C$6、鮮魚 C$10，ITEMS 5.2 日用品；0hu-2，使用者 2026-12-11 裁決）。不改店名（暫定）"
     }
   }
 }

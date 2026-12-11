@@ -273,6 +273,7 @@
 
 每個出身的 `kit_free`（5.4 節「白給的」）與 `suggested`（5.4 節「建議的組合」）寫在這裡，匯入照這張表轉成資料。**暫定**：先讓每個出身一開場就有衣服穿、有東西用，平衡等之後再對。id 都是總包裡存在的（物品見 [ITEMS](../gear/ITEMS.md) 5.2、6、7.1 節，構裝見 11 節，SKIN 見 11.8 節）。
 
+- **依性別給的白給**（0hu-2；使用者 2026-12-11 裁決）：`kit_free` 的項目可以加選填欄位 `gender`（性別代號的陣列，可列多個：`male`、`female`、`femboy`、`trans_f`、`futa`），這一項只給這幾個性別的主角；沒寫 `gender` 的項目大家都給。表裡寫在 id 後面的全形括號（性別名：男、女、男娘、跨女、扶他）。櫻町的水手服上衣就是這樣分：女、跨女、扶他給 I 級的女性剪裁 `wear_girl_sailor_top`；男、男娘給 `wear_otokonoko_sailor_top`；II 級的 `wear_sakuramachi_sailor_top` 留在店裡、不白送。誰都可以穿任何剪裁，穿著不加限制。
 - **日常服裝**一套三件：上身、下身、鞋，各一件；全是 I 級（只有車族的沙漠靴與歡場的發光運動鞋是 II 級、價錢一樣低）、不是成人向、不是護甲，風格取出身那一區常見的穿法。出身的衣服只是衣服，擋不了子彈，也沒有戰鬥數值（有的帶一兩個風格或隱匿的小數字，照 ITEMS 7.1 節）。
 - 每個出身另外有「**板子**」`tool_board` 與「**預設化身**」`skin_default_avatar`（5.4 節白給的那兩樣），再加一兩件合身分的小東西（價錢都在 C$150 以下，沒有武器）。
 - **普通彈藥不給**：照 [ITEMS](../gear/ITEMS.md) 5.1 節，普通彈藥不計數，5.4 節已改成一致（總指揮 2026-12-06）。
@@ -288,7 +289,7 @@
 | 車族 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_longhaul_desert_boots` | `tool_board`、`skin_default_avatar`、`tool_mech_toolkit_1`、`it_honey_elixir_can` | — |
 | 歡場 | `wear_mesh_glow_vest`、`wear_gray_suit_slim_pants`、`wear_air_cushion_glow_sneakers` | `tool_board`、`skin_default_avatar`、`it_coolant_1` ×2 | 扮相 1 級、風格標籤「歡場」、四十二番街的豔名 +10 |
 | 舊港 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_steel_toe_work_boots` | `tool_board`、`skin_default_avatar`、`tool_lockpick_set_1`、`it_smoke_1` | — |
-| 櫻町 | `wear_otokonoko_sailor_top`、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` | 扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5 |
+| 櫻町 | `wear_girl_sailor_top`（女、跨女、扶他）、`wear_otokonoko_sailor_top`（男、男娘）、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` | 扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5 |
 | 地下層 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_alley_canvas_high_tops` | `tool_board`、`skin_default_avatar`、`it_headlamp`、`tool_jumper_cable` | — |
 
 身分附註只是顯示用的一句話（建角出身卡在「起始身分」下另起一行，標題「附註」），引擎不讀；實際的效果是出身特質與開場的資料（第 2 節）。附註的字照第 2 節的表（市民（曾是社員））與歡場、櫻町的傾向與豔名。

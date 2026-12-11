@@ -4577,3 +4577,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3102 | 戰敗頁每種版本都有一句說明；後果行出現「傾向：」「狀態：」時有名詞說明。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
 | 3103 | 沒有中間人委託、任務內嵌副本進行中時，主畫面委託欄寫副本的名字。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
 | 3104 | 任務日誌有下一步就寫「下一步」與說明句。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3105 | 開局物品 kit_free 可依性別給（選填 gender，沒寫大家都給）：櫻町女性、跨女、扶他拿 I 級女性水手服上衣，男性與男娘拿男娘剪裁；II 級櫻町水手服不白送；魚市固定上架烤魚串與鮮魚。 | 0hu-2 | engine/tests/data/0hu-2-sailor-fish.test.ts |

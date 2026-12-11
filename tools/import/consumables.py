@@ -257,7 +257,7 @@ _put('it_bridge_lock', f'{SEC_CONS} 表列 it_bridge_lock；COMBAT_SYSTEM 第 7 
 # 商店的 `catalog` 寫的是貿易類別 id（food、daily、medicine；TRADE 2 的「類別 id」欄），引擎比對的是物品的 `trade_category`／`tags`／`category`（trade/model.ts matches）。
 # 這幾件原本都沒寫 trade_category，於是市場攤販與月台市集的 food、daily、藥局的 medicine 什麼都對不上：只剩家具與雜物上架。
 # 食物 → food（便當、麵、糰糧、汽水、啤酒、咖啡〔0h2〕）；頭燈、拋棄號 → daily（束帶、煙霧彈在上面各自的條目）。真的食物是奢侈品（TRADE 4.1）、營養劑是生體件的維持，這一批不動。
-for _id, _what in (('it_street_noodles', '街邊的麵'), ('it_ration_day', '糰糧'), ('it_peachshop_bento', '桃子屋的便當'), ('it_soda_can', '汽水'), ('it_beer_can', '啤酒'), ('it_coffee_can', '咖啡')):
+for _id, _what in (('it_street_noodles', '街邊的麵'), ('it_ration_day', '糰糧'), ('it_peachshop_bento', '桃子屋的便當'), ('it_soda_can', '汽水'), ('it_beer_can', '啤酒'), ('it_coffee_can', '咖啡'), ('it_grilled_fish_skewer', '烤魚串'), ('it_fresh_fish', '鮮魚')):
     _put(_id, f'{SEC_CONS} 日用品表列 {_id}（{_what}）；TRADE 4.1 貿易類別：食物（0gb，商店 catalog 的 food 才對得上）', trade_category='food')
 for _id, _what in (('it_headlamp', '頭燈'), ('it_burner_phone', '拋棄號')):
     _put(_id, f'{SEC_CONS} 日用品表列 {_id}（{_what}）；TRADE 4.1 貿易類別：日用（0gb，商店 catalog 的 daily 才對得上）', trade_category='daily')

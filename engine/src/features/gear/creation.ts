@@ -9,12 +9,12 @@
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
-import { clone, isRecord, itemIsClothing, productOf, productPrice, styleName } from '../../core'
+import { clone, isRecord, kitGivenTo, itemIsClothing, productOf, productPrice, styleName } from '../../core'
 import { styleSpec } from './look'
 import { noWeaponCreationNote } from './weaponHint'
 import { clothingBlueprint, clothingOnAccessorySlot } from './model'
 
-interface DraftLike { origin?: string; originChoice?: { favor?: string }; gear?: unknown }
+interface DraftLike { origin?: string; gender?: string; originChoice?: { favor?: string }; gear?: unknown }
 interface LimitsLike { gearPointPrice: number; gearGradeMax: number; gearKinds: string[] }
 interface Payload { state: GameState; draft: DraftLike; step: string; picks: unknown[]; limits: LimitsLike }
 interface Owned { id: string; name: string; category: string; slots?: string[]; qty: number; from: 'kit' | 'pick' }
@@ -113,7 +113,7 @@ function kitOf(k: Pick<Kernel, 'content'>, draft: DraftLike): Array<{ id: string
   if (!Array.isArray(raw)) return []
   const out: Array<{ id: string; qty: number }> = []
   for (const e of raw) {
-    if (!isRecord(e) || !isText(e.id)) continue
+    if (!isRecord(e) || !isText(e.id) || !kitGivenTo(e, draft.gender)) continue
     out.push({ id: e.id, qty: Number.isInteger(e.qty) && (e.qty as number) >= 1 ? (e.qty as number) : 1 })
   }
   return out

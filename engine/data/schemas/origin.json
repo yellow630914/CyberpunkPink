@@ -181,6 +181,24 @@
               "label": "數量",
               "help": "1～99；沒寫是 1。"
             }
+          },
+          "gender": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "female",
+                "male",
+                "femboy",
+                "trans_f",
+                "futa"
+              ]
+            },
+            "x-cpp": {
+              "label": "只給這些性別",
+              "help": "性別代號，可列多個；沒寫是大家都給（0hu-2）。"
+            }
           }
         },
         "required": [
@@ -351,7 +369,11 @@
       "kit_free": [
         {
           "id": "it_zip_tie",
-          "qty": 2
+          "qty": 2,
+          "gender": [
+            "female",
+            "male"
+          ]
         }
       ],
       "suggested": {

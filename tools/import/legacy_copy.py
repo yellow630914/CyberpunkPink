@@ -44,7 +44,9 @@ KINDS = list(SOURCES)
 
 CHARACTER_DOC = 'docs/systems/CHARACTER.md'
 KIT_SECTION = 'CHARACTER 第 2 節表；kit_free、suggested 取自 2.2 節（IMP-41）；residence、start_furniture 取自 2.3 節（M7-small-16、FIX-start-bed）'
-_ID = re.compile(r'`([a-z][a-z0-9_]*)`(?:\s*×\s*(\d+))?')
+_ID = re.compile(r'`([a-z][a-z0-9_]*)`(?:\s*×\s*(\d+))?(?:（([^（）]*)）)?')
+# 0hu-2：白給的後面可以接（性別、性別）：只給這幾個性別（kit_free[].gender；CHARACTER 2.2 節）。名字照 CHARACTER 第 2 節的五個性別
+GENDER_NAMES = {'男': 'male', '女': 'female', '男娘': 'femboy', '偽娘': 'femboy', '跨女': 'trans_f', 'TS': 'trans_f', '扶他': 'futa'}
 
 
 def _ids(cell: str) -> list[dict]:
@@ -53,6 +55,12 @@ def _ids(cell: str) -> list[dict]:
         e: dict = {'id': m.group(1)}
         if m.group(2):
             e['qty'] = int(m.group(2))
+        if m.group(3):
+            names = [n.strip() for n in re.split(r'[、,，]', m.group(3)) if n.strip()]
+            bad = [n for n in names if n not in GENDER_NAMES]
+            if bad:
+                raise ValueError(f'白給的性別看不懂：{bad}（{m.group(1)}；CHARACTER 2.2 節）')
+            e['gender'] = [GENDER_NAMES[n] for n in names]
         out.append(e)
     return out
 
