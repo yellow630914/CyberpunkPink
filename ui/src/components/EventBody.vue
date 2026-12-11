@@ -63,7 +63,6 @@ const warn = (why: string) => ui.toast(why, 'warn')
       <div v-if="result.roll" class="roll" data-roll>
         <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）</span>
       </div>
-      <p v-for="(sk, i) in result.skips ?? []" :key="i" class="skip" data-chain-skip :title="sk.reason">{{ sk.text }}</p>
       <ul v-if="result.changes.length" class="chg"><li v-for="(c, i) in result.changes" :key="i" :class="c.kind">{{ c.text }}</li></ul>
       <button v-if="!view" type="button" class="btn pri" data-result-ok @click="ok">好</button>
     </section>
@@ -110,7 +109,6 @@ const warn = (why: string) => ui.toast(why, 'warn')
 .result { margin-bottom: var(--space-4); padding: var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--a); min-width: 0; }
 .roll { border-left: 3px solid var(--a); padding-left: var(--space-3); margin: var(--space-3) 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .chg { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 800; }
-.skip { margin: 0 0 var(--space-3); font-size: var(--fs-fine); font-weight: 700; color: var(--ink-3); overflow-wrap: anywhere; }
 .chg .plus { color: var(--ok); } .chg .minus { color: var(--warn); }
 /* 手機：選項直向排、不超出畫面 */
 @media (max-width: 720px) {

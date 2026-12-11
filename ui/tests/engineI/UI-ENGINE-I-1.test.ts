@@ -18,7 +18,7 @@ import { useEngine } from '../../src/stores/engine'
 import { PACK as CM_PACK, PROVIDER as CM_PROVIDER, setup as cmSetup, html as cmHtml } from '../commission/fixtures'
 import { RunPage as RunTab } from '../commission/runPage'
 import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
-import { chainSkips, logEntryOf } from '../../src/lib/engineView'
+import { LOG_HIDDEN_ACTIONS, chainSkips, logEntryOf } from '../../src/lib/engineView'
 import { markTag } from '../../src/lib/peopleView'
 import { ratingPartRows } from '../../src/lib/commissionView'
 import EventBody from '../../src/components/EventBody.vue'
@@ -76,7 +76,7 @@ function startEvents() {
 const open = (e: Eng, setup: Rec) => expect((e.net.begin as (s: unknown, k: string) => string | null)(setup, 'event')).toBeNull()
 
 describe('1 event.chain_skip：接續的事件被跳過時顯示引擎寫的原因', () => {
-  it('選項帶出的下一件條件不成立：結果卡與紀錄各多一行引擎的句子（原因在 title），事件視窗空了', async () => {
+  it('選項帶出的下一件條件不成立：引擎照樣記 chain_skip（開發紀錄），結果卡與日誌不畫（0hu），事件視窗空了', async () => {
     const { e, pinia } = startEvents()
     open(e, { event: 'ev_one' })
     const r = await e.event.choose('gate')
@@ -93,13 +93,14 @@ describe('1 event.chain_skip：接續的事件被跳過時顯示引擎寫的原�
     // 結果卡
     const card = logEntryOf(close)
     const h = clean(await render(pinia, EventBody, { result: card }))
-    expect(h).toContain('data-chain-skip')
-    expect(text(h)).toContain(beat.text)
-    expect(h).toContain(`title="${reason}"`)
+    expect(h).not.toContain('data-chain-skip')
+    expect(text(h)).not.toContain(beat.text)
     // 紀錄
     const log = clean(await render(pinia, LogView, { entries: [card] }))
-    expect(log).toContain('data-log-skips')
-    expect(text(log)).toContain(beat.text)
+    expect(log).not.toContain('data-log-skips')
+    expect(text(log)).not.toContain(beat.text)
+    // 單獨一份的 chain_skip 報告（M7-small-5）也不進日誌
+    expect(LOG_HIDDEN_ACTIONS.has('event.chain_skip')).toBe(true)
   })
 
   it('沒有跳過的收尾：不帶 skips、畫面沒有這一行', async () => {

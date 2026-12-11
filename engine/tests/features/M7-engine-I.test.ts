@@ -334,6 +334,10 @@ describe('不變式 2576：chain 的下一件照選了之後的狀態驗 require
     expect(skip[0]!.data).toMatchObject({ event: 'ev_eit_one', chain: 'ev_eit_gated' })
     expect(String(skip[0]!.data.reason)).not.toBe('')
     expect(skip[0]!.text).toContain('沒有發生')
+    // 0hu：那一句只在 timeline（開發紀錄），不進報告的摘要與正文（玩家日誌不畫）
+    const close = rs.find((r) => r.action?.startsWith('event.'))!
+    expect(close.outcome.summary).not.toContain('沒有發生')
+    expect(JSON.stringify(close.narration ?? {})).not.toContain('沒有發生')
   })
 
   it('下一件被內容篩選關掉：以前整筆提交失敗，現在不開、寫原因，這件的效果照樣算', () => {

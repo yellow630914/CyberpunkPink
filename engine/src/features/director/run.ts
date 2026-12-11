@@ -671,7 +671,7 @@ function chainSkipDraft(state: GameState, origin: Origin, id: string, name: stri
   return {
     kind: 'event', action: 'event.chain_skip', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', text: line, tag: 'event.chain_skip', data: { event: before, chain: id, reason } }],
-    changes: [], outcome: { result: 'skipped', summary: line }, narration: { results: [line] },
+    changes: [], outcome: { result: 'skipped', summary: line },
   }
 }
 
@@ -851,7 +851,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   // chain 的下一件先照選了之後的狀態驗（M7-engine-I BP13）：requires 不成立、內容篩選開不了的不開，寫一句原因；這件事照樣收尾
   const gated = gateChains(k, state, res.changes, launch)
   launch.splice(0, launch.length, ...gated.launch)
-  for (const sk of gated.skipped) lines.push(sk.line)
+  // 沒開成的那一句（0hu）只寫進 timeline 的 event.chain_skip（開發紀錄），不進報告的摘要與正文，玩家的日誌就不會有「（…沒有發生）」
 
   const who = roller ?? state.pc
   const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: fillNames(o.text, names), tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]

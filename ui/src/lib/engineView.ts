@@ -104,7 +104,7 @@ export interface EngineLogEntry {
   net?: string[]
   changes: Array<{ text: string; kind?: 'plus' | 'minus' }>
   notices: string[]
-  /** 接續的事件沒有開成（timeline 的 event.chain_skip）：text 是引擎寫的整句「（…沒有發生：原因）」，reason 是原因（UI-ENGINE-I-1）。沒有就不帶這個欄位 */
+  /** 接續的事件沒有開成（timeline 的 event.chain_skip；0hu：只留在開發紀錄，玩家的日誌與結果卡不畫）：text 是引擎寫的整句「（…沒有發生：原因）」，reason 是原因（UI-ENGINE-I-1）。沒有就不帶這個欄位 */
   skips?: Array<{ text: string; reason: string }>
   /** 報告的種類（action、combat、event……） */
   kind: string
@@ -132,7 +132,7 @@ export const HOME_STAY_ACTION = 'home.stay'
  * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南、在家待滿 3 小時）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
  * 只是畫面的過濾，不是遊戲規則；這幾種報告照樣在引擎裡。
  */
-export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION])
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip'])
 
 /**
  * 「做之前最新一則」之後的報告（M7-log-ui-2；取代「做之前的報告數」的位置切片：存檔時舊的報告會被封存、位置會變，id 不會）。

@@ -35,6 +35,8 @@ TOOL = 'tools/import/lifepath.py'
 BATCH = {'batch': 'IMP-60', 'tool': TOOL}
 DOC = 'docs/content/LIFEPATH.md'
 KIND = 'lifepath_entry'
+# 0hu：要有橋才列的條目（建角選了「沒有橋」就不列；引擎 features/creation/lifepath.ts 的 needs_bridge）。出處：這一條的名稱與結果寫的是橋出過事（LIFEPATH 那件事表）
+NEEDS_BRIDGE = {'lp_inc_bridge'}
 # 引擎認得的表（features/creation/model.ts 的 LIFEPATH_TABLES）；正式世界寫其中七張，kink 不是表（CHARACTER 第 3 節）
 TABLES = ('family', 'incident', 'friend', 'enemy', 'ex', 'want', 'sex')
 RESULT_HEAD = ['id', '名稱', '預設的說法', '結果', '標籤']
@@ -133,6 +135,8 @@ def convert(doc=None, out: str = OUT) -> dict:
             tags = [] if clean(tag_cell) in ('', '—') else re.findall(r'`([^`]+)`', tag_cell)
             if tags:
                 row['tags'] = tags
+            if eid in NEEDS_BRIDGE:
+                row['needs_bridge'] = True
             row['result'] = result
             entries.append(row)
             src[eid] = {'doc': DOC, 'section': info['sec'].text, 'line': line, 'texts_line': tline}

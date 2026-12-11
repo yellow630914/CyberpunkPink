@@ -113,8 +113,22 @@ def convert_shops(doc, out: str = OUT) -> dict:
                     e['fixed'] = fx
                 if fp:
                     e['fixed_products'] = fp
+            # 店名與貨對上（0hu；舊 0fg W5）：dict 的 extras 逐間寫，接在基本款後面（不重複）；物品不存在或沒有定價的列出來、不上架
+            ex = p.get('extras', {}).get(f'{b["id"]}/{fid}')
+            if ex:
+                have = list(e.get('fixed', []))
+                for i in ex['fixed']:
+                    if i in items and items[i].get('price'):
+                        if i not in have:
+                            have.append(i)
+                    else:
+                        unresolved.append(unres('shop', sid, 'ref', bsrc[b['id']]['line'], i, '店名對應的貨不存在或沒有定價，不上架（dict/shop_places.json extras）', hold=True))
+                if have:
+                    e['fixed'] = have
             entries.append(e)
             s = mk_src('TRADE', SEC, rows[rowname[t]])
+            if ex:
+                s['extras_basis'] = ex['basis']
             if sp and t != 'cash_exchange':
                 s['staples_basis'] = sp['basis']
             s['place'] = {'doc': bsrc[b['id']]['doc'], 'section': bsrc[b['id']]['section'], 'line': bsrc[b['id']]['line'], 'block': b['id'], 'facility': fid}
