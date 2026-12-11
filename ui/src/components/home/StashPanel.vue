@@ -6,6 +6,7 @@ import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { wearerNames } from '../../lib/wearers'
 import DepotPanel from './DepotPanel.vue'
+import { bagEntries, withOtherKinds } from '../../lib/gearView'
 import ItemInfo from '../ItemInfo.vue'
 
 /**
@@ -17,13 +18,14 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const e = useEngine()
 const ui = useUi()
 const view = computed(() => e.home.stash())
-const bag = computed(() => e.gear.inventory().filter((s) => s.qty > 0))
+/** 背包那一欄：名字照背包畫面的（設計圖、零件、構裝都有名字，不露代號；SKIN 收在內海分頁，不能放箱子，不列；0i7） */
+const look = withOtherKinds(e.gear.look, e.contentName)
+const bag = computed(() => bagEntries(look, e.gear.inventory()).map((x) => ({ ...x.stack, label: x.name })))
 const pick = ref<string>('')
 const box = computed(() => view.value?.boxes.find((b) => b.id === pick.value) ?? view.value?.boxes.find((b) => b.reachable) ?? view.value?.boxes[0] ?? null)
 const amount = ref(0)
 const depot = computed(() => e.home.depot())
 const depotOpen = ref(false)
-const nameOf = (id: string): string => e.contentName('item', id) ?? id
 /** 穿著、戴著、帶著這件的人（引擎的穿著紀錄）：存不進去，先脫下來（原因是引擎 stashPutBlock 的） */
 const wearers = computed(() => wearerNames({ roster: e.people.roster, dress: e.gear.dress }))
 /** 主角自己穿著、帶著的東西（引擎的 gear.dress，沒給 actor 是主角）：uid 或物品 id */
@@ -57,7 +59,7 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
         <div class="col" data-stash-bag>
           <p class="k">背包</p>
           <div v-for="(s, i) in bag" :key="s.id + (stackOf(s) ?? '') + i" class="it">
-            <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}<small v-if="wornBy(s).length" class="worn" data-stash-worn>穿著中<template v-if="wornBy(s).some((n) => n !== '你')">（{{ wornBy(s).join('、') }}）</template></small></span>
+            <span class="nm">{{ s.label }} ×{{ s.qty }}<small v-if="wornBy(s).length" class="worn" data-stash-worn>穿著中<template v-if="wornBy(s).some((n) => n !== '你')">（{{ wornBy(s).join('、') }}）</template></small></span>
             <ReasonButton sm :reason="e.home.stashPutBlock({ box: box.id, item: s.id, qty: 1, ...(stackOf(s) ? { stack: stackOf(s) } : {}) })" :data-put="s.id" @go="run(e.home.stashPut(putReq(s, 1)))">放 1</ReasonButton>
             <ReasonButton v-if="s.qty > 1" sm :reason="e.home.stashPutBlock(putReq(s, s.qty))" :data-put-all="s.id" @go="run(e.home.stashPut(putReq(s, s.qty)))">全放</ReasonButton>
             <ItemInfo class="sinfo" :id="s.id" fold data-stash-info />

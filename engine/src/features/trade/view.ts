@@ -9,10 +9,17 @@ import { blackAccess, blackVisible } from './black'
 import type { BlackAccess } from './black'
 import { buyBlock, dealBlock, favorPayBlock, payBlock, sellBlock, sellPrices, shopBlock } from './checkout'
 import { longBlock } from './bargain'
+import { licenseFee } from './license'
 import {
-  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
+  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, isProductId, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
   tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
+
+/** 貨架那一列的 fee_weekly 欄（帶授權鎖的成品才有；0i7，0ie 後續）。 */
+const feeField = (k: Kernel, state: GameState, item: string): { fee_weekly?: number } => {
+  const fee = licenseFee(k, state, item)
+  return fee !== undefined ? { fee_weekly: fee } : {}
+}
 
 /** 主角名下欠你的小、中人情各有幾個（衍生數值 favor_small、favor_mid；沒有人註冊是 0）。 */
 function favorHave(k: Kernel, state: GameState): { have_small: number; have_mid: number } {
@@ -45,6 +52,8 @@ export interface ShelfRow {
   price_cash?: number
   /** 買的時候要選風格（物品的 style_pick：選幾個、從哪幾個選；M7-tuning-core MA13）：購物車的列要帶 styles */
   style_pick?: StylePick
+  /** 帶授權鎖的成品：每週要付的授權費（買下後每週帳單收；只顯示）。沒有授權鎖沒有這一格 */
+  fee_weekly?: number
 }
 
 export interface SellRow {
@@ -154,6 +163,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
       tradeCategory: tradeCategoryOf(k, it), tradeCategoryName: categoryName(k, tradeCategoryOf(k, it)), cargo: isCargo(it),
       ...(type.platform === true ? { price_cash: quote(k, state, entry, row.item, 'buy', { pay: 'cash' }).price } : {}),
       ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}),
+      ...(isProductId(k, row.item) ? feeField(k, state, row.item) : {}),
     })
   }
 

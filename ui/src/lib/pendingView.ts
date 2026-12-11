@@ -5,8 +5,8 @@ import type { DialogName } from '../stores/ui'
  * 待處理清單的畫面端對照（UI 3.3 節）：種類的字與色塊、期限的格式、「處理」要開哪一個畫面。
  * 清單本身（誰要處理、擋不擋路、期限、排序）是引擎的 pendingList，這裡一律不推算。
  */
-export const PENDING_KIND_NAME: Record<string, string> = { bill: '帳單', favor: '人情', roster: '名冊', channel: '頻道', commission: '委託', defeat: '戰敗', contract: '契約', event: '事件' }
-export const PENDING_KIND_COLOR: Record<string, string> = { bill: 'var(--warn)', favor: 'var(--ep)', roster: 'var(--ram)', channel: 'var(--a-hi)', commission: 'var(--ap)', defeat: 'var(--hp)', contract: 'var(--b)', event: 'var(--a-hi)' }
+export const PENDING_KIND_NAME: Record<string, string> = { bill: '帳單', favor: '人情', roster: '名冊', channel: '頻道', commission: '委託', defeat: '戰敗', contract: '契約', event: '事件', relation: '關係' }
+export const PENDING_KIND_COLOR: Record<string, string> = { bill: 'var(--warn)', favor: 'var(--ep)', roster: 'var(--ram)', channel: 'var(--a-hi)', commission: 'var(--ap)', defeat: 'var(--hp)', contract: 'var(--b)', event: 'var(--a-hi)', relation: 'var(--ep)' }
 /** 查不到的種類當「事件」 */
 export const pendingKindName = (kind: string): string => PENDING_KIND_NAME[kind] ?? PENDING_KIND_NAME.event!
 export const pendingKindColor = (kind: string): string => PENDING_KIND_COLOR[kind] ?? PENDING_KIND_COLOR.event!
@@ -27,6 +27,8 @@ export function pendingTarget(p: { owner: string; ref?: string; who?: string }, 
     case 'roster': return { label: '看名冊', dialog: 'roster' }
     case 'fixer': { const f = p.who ?? (p.ref ? jobFixer(p.ref) : null); return { label: '看委託', dialog: 'fixer', ...(f ? { props: { fixerId: f } } : {}) } }
     case 'contract': return { label: '看契約', dialog: 'contract' }
+    // AI 提議的關係標籤：開那個人的關係頁，確認與不要都在那裡（0i7）
+    case 'npcs': return { label: '看提議', dialog: 'relations', ...(p.who ? { props: { npcId: p.who } } : {}) }
     default: return null
   }
 }

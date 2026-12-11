@@ -64,12 +64,13 @@ const tone = (s: string) => (s === 'ok' ? '' : s === 'partial' ? 'warn' : 'bad')
         <li v-for="(w, i) in mineWarnings" :key="i" data-warning><ReasonText :msg="w.msg" keep-head /><span v-if="w.pack" class="k mono"> ・{{ names?.[w.pack] ?? w.pack }}</span></li>
       </ul>
     </template>
-    <template v-if="baseWarnings.length">
-      <p class="setgrp" data-warnings-base>{{ mineWarnings.length ? '內建世界的警告' : '警告' }}<span class="k">（不擋載入，多半不是你要的{{ mineWarnings.length ? '；和你的包無關' : '' }}）</span></p>
+    <!-- 內建世界的提醒是開發用的訊息，玩家看不懂也改不了（0i7）：收起來，要看才展開 -->
+    <details v-if="baseWarnings.length" class="ex base" data-warnings-base>
+      <summary class="setgrp">{{ mineWarnings.length ? '內建世界的提醒' : '內建世界的資料提醒' }}（{{ baseWarnings.length }} 則）<span class="k">・給世界作者看的，不影響你玩；不用處理</span></summary>
       <ul class="warns">
         <li v-for="(w, i) in baseWarnings" :key="i" data-warning><ReasonText :msg="w.msg" keep-head /><span v-if="w.pack" class="k mono"> ・{{ w.pack }}</span></li>
       </ul>
-    </template>
+    </details>
     <p v-if="adult" class="k" data-adult-note>這個世界包含成人內容。這只是提醒，不是限制：內容自己的成人旗標與你的內容篩選照舊，全員成年的底線不變。</p>
     <p class="k" data-rounds>逐筆剔除跑了 {{ report.rounds }} 輪。</p>
   </div>

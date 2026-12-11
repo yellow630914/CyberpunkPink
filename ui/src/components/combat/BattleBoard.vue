@@ -82,7 +82,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
 
     <DefeatPanel v-else-if="!engine.inBattle && engine.pendingDefeat" :note="hint" @leave="leave" @retry="retry" @stage="stage" />
 
-    <SpoilsPanel v-else-if="!engine.inBattle && afterBattle.spoils.value" :spoils="afterBattle.spoils.value" :place="engine.placeName(engine.state.location)" @leave="leave" />
+    <SpoilsPanel v-else-if="!engine.inBattle && afterBattle.spoils.value" :spoils="afterBattle.spoils.value" :place="engine.battlePlace()" @leave="leave" />
 
     <section v-else-if="noBattle" class="panel cut bt-end" data-nobattle>
       <h3>現在沒有進行中的戰鬥</h3>

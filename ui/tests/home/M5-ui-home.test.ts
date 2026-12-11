@@ -613,16 +613,16 @@ describe('0hs 家園畫面（W10、W20）與睡覺選時數（0ht）', () => {
     expect(said).toContain('旁邊')
   })
 
-  it('0ht 床旁邊的「這裡」睡一覺依時數展開：預設 8 小時排第一，其餘 4、6 小時；選 4 小時時間只過 4 小時', async () => {
+  it('0ht 床旁邊的「這裡」睡一覺依時數展開：依 4、6、8 小時排，預設 8 小時；選 4 小時時間只過 4 小時', async () => {
     const { pinia, e } = await setup({ inside: true })
     give(e, 'bed1')
     expect((await e.home.place({ item: 'bed1', x: 1, y: 1, rot: 0 })).status).toBe('applied')
     const { b } = await board(pinia)
     b.onObject(e.home.furniture()[0]!.uid)
     const sleeps = b.hereOpts.filter((o) => o.id.startsWith('use:sleep:'))
-    expect(sleeps.map((o) => o.name)).toEqual(['睡 8 小時', '睡 4 小時', '睡 6 小時'])
+    expect(sleeps.map((o) => o.name)).toEqual(['睡 4 小時', '睡 6 小時', '睡 8 小時'])
     const t0 = e.state.time
-    sleeps[1]!.run()
+    sleeps[0]!.run()
     await new Promise((r) => setTimeout(r, 50))
     const dt = (e.state.time.day - t0.day) * 1440 + (e.state.time.hour - t0.hour) * 60 + (e.state.time.minute - t0.minute)
     expect(dt).toBe(240)
@@ -676,11 +676,12 @@ describe('0hs W19、0fj、0ht W13／W14 的畫面字', () => {
     expect(ev).toContain('data-event-recap')
     expect(work).toContain('上完第一班才認識')
   })
-  it('0ht sleepChoices：預設時數排第一，名字換成「睡 N 小時」並留設施價錢', async () => {
+  it('0ht／0i7 sleepChoices：由短到長排（4、6、8），預設時數標 auto（E 做它），名字換成「睡 N 小時」並留設施價錢', async () => {
     const { sleepChoices } = await import('../../src/lib/lifeView')
     const lens = [{ hours: 4, default: false }, { hours: 6, default: false }, { hours: 8, default: true }]
     const got = sleepChoices({ id: 'rest.sleep', name: '睡一覺（繭，20）' }, lens, () => undefined)
-    expect(got.map((o) => o.name)).toEqual(['睡 8 小時（繭，20）', '睡 4 小時（繭，20）', '睡 6 小時（繭，20）'])
-    expect(got.map((o) => o.id)).toEqual(['rest.sleep:8', 'rest.sleep:4', 'rest.sleep:6'])
+    expect(got.map((o) => o.name)).toEqual(['睡 4 小時（繭，20）', '睡 6 小時（繭，20）', '睡 8 小時（繭，20）'])
+    expect(got.map((o) => o.id)).toEqual(['rest.sleep:4', 'rest.sleep:6', 'rest.sleep:8'])
+    expect(got.map((o) => o.auto === true)).toEqual([false, false, true])
   })
 })

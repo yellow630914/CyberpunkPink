@@ -55,7 +55,10 @@ async function recruit(id: string) {
   const why = failText(r, '現在招募不了。')
   if (why) ui.toast(why, 'warn')
 }
+/** 拿出名冊（0i7）：會失去這個夥伴，先問一次（原本一點就移走，只能回退救） */
+const removing = ref<string | null>(null)
 async function remove(id: string) {
+  removing.value = null
   const r = await e.people.removeMember(id)
   const why = failText(r, '現在拿不掉。')
   if (why) ui.toast(why, 'warn')
@@ -94,11 +97,15 @@ async function remove(id: string) {
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
           <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
           <button type="button" class="btn sm ghost" @click="ui.open('relations', { npcId: m.id })">關係</button>
-          <button type="button" class="btn sm ghost" :data-remove="m.id" @click="remove(m.id)">拿出名冊</button>
+          <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
         </footer>
         <div v-if="recalling === m.id" class="warnbox" :data-recall-confirm="m.id">
           <p>叫回{{ m.name }}：這一週不能再派他，也沒有這一件的收入。</p>
           <div class="acts"><button type="button" class="btn sm" @click="recalling = null">再想想</button><button type="button" class="btn sm pri" :data-recall-yes="m.id" @click="recall(m.id)">叫回來</button></div>
+        </div>
+        <div v-if="removing === m.id" class="warnbox" :data-remove-confirm="m.id">
+          <p>把{{ m.name }}拿出名冊：對方會離開你的隊伍，之後要重新招募才回得來。</p>
+          <div class="acts"><button type="button" class="btn sm" @click="removing = null">再想想</button><button type="button" class="btn sm pri" :data-remove-yes="m.id" @click="remove(m.id)">拿出名冊</button></div>
         </div>
         <PartnerDress v-if="wornFor === m.id" :actor="m.id" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />

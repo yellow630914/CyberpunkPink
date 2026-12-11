@@ -112,11 +112,11 @@ const SPECS: TrackSpec[] = [
   },
 ]
 
-/** 沉溺下限的來源（給提醒用）：「（來自：A 3、B 2）」；每一筆加項帶自己的名字，同名的併起來、最多列三件。查不到來源回空字串。 */
+/** 沉溺下限的來源（給提醒用）：「（來自：A（3）、B（2））」；數字放括號裡，名字本身結尾是數字（蜂巢通用型-100）時才不會黏在一起；每一筆加項帶自己的名字，同名的併起來、最多列三件。查不到來源回空字串。 */
 function floorSources(k: Kernel, ctx: EffectStepCtx): string {
   const sum = new Map<string, number>()
   for (const p of k.stats.statParts(ctx.state, ctx.actor, 'sink_floor')) if (p.source !== 'base' && p.value > 0) sum.set(p.label, (sum.get(p.label) ?? 0) + p.value)
-  const list = [...sum].map(([name, n]) => `${name} ${n}`)
+  const list = [...sum].map(([name, n]) => `${name}（${n}）`)
   if (list.length === 0) return ''
   return `（來自：${list.slice(0, 3).join('、')}${list.length > 3 ? ` 等 ${list.length} 件` : ''}）`
 }

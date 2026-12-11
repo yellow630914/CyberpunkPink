@@ -29,7 +29,7 @@ async function wait() {
 <template>
   <div v-if="v" class="sb" data-run-status>
     <button type="button" class="goal" data-run-goal :aria-disabled="!goal ? 'true' : undefined" :title="goal?.at ? '點了讓地圖上的 ★ 閃一下' : undefined" @click="emit('star')">
-      <b>目標</b>：{{ goal?.text ?? v.brief }}<span v-if="goal?.done" class="tag hot">達成了</span>
+      <span class="gt"><b>目標</b>：{{ goal?.text ?? v.brief }}</span><span v-if="goal?.done" class="tag hot">達成了</span>
     </button>
     <span v-if="v.cover" class="chip" data-run-cover>{{ COVER_TEXT[v.cover] ?? v.cover }}</span>
     <span class="chip" data-run-guards>守衛 {{ guardsLeft }}</span>

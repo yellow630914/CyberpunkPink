@@ -98,6 +98,17 @@ export function mapCell(kind: string | null | undefined): MapCell {
   }
 }
 
+/**
+ * 地圖下面的圖例：這張圖上實際出現的格子記號（T、D、C…）各是什麼（0i7：玩家看不懂字母）。
+ * 純顯示整理；格子種類是引擎給的，記號與名稱用上面兩張表。順序照表、沒出現的不列。
+ */
+export function markLegend(cells: ReadonlyArray<ReadonlyArray<string | null | undefined>> | null | undefined): Array<{ mark: string; name: string }> {
+  if (!cells) return []
+  const seen = new Set<string>()
+  for (const row of cells) for (const k of row) if (k) seen.add(k)
+  return Object.keys(MARK_CHAR).filter((k) => seen.has(k) && MARK_NAME[k]).map((k) => ({ mark: MARK_CHAR[k]!, name: MARK_NAME[k]! }))
+}
+
 /** 身邊（上下左右）上鎖的門：給「撬鎖」「破門」兩個按鈕用（引擎的 unlock 要門的座標） */
 export function lockedNear(grid: GridView | null): Array<[number, number]> {
   if (!grid) return []

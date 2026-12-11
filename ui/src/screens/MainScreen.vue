@@ -55,7 +55,7 @@ import StageDialog from '../components/commission/StageDialog.vue'
 import ContactCard from '../components/commission/ContactCard.vue'
 import { inRunMode } from '../lib/runMode'
 import { buildRunLayers, guardPostAt } from '../lib/runLayers'
-import { mapCell } from '../lib/commissionView'
+import { mapCell, markLegend } from '../lib/commissionView'
 import { useHomeBoard } from '../lib/useHomeBoard'
 
 /**
@@ -94,6 +94,7 @@ const runView = computed(() => (runOn.value ? e.commission.view() : null))
 /** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
 const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
 const runCell = (x: number, y: number) => mapCell(runGrid.value?.cells[y]?.[x])
+const runLegend = computed(() => markLegend(runGrid.value?.cells))
 const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] ? 'visible' as const : 'hidden' as const)
 const runTokens = computed(() => (runGrid.value ? [{ id: 'me', x: runGrid.value.at[0], y: runGrid.value.at[1], label: '你', kind: 'me' as const }] : []))
 /** 每一格的圖層：守衛、視線、巡邏、★、門、監視器，都從引擎的視圖整理（lib/runLayers）；不在畫面算 */
@@ -367,6 +368,13 @@ const hereOpts = computed<HereOption[]>(() => {
  * 人在店裡、這一格沒有項目時右欄要說什麼（0go-2、0gr）：買賣都在顧店的人身上（右欄「附近的人」），不是這一格；
  * 站得夠近就叫玩家去點他，太遠就用引擎的 counter.reason（要站到某某旁邊才行）。不在店裡是 null，照原本的說法。
  */
+/** 人在店裡時門口那一格（引擎的格子種類 entry）：站到店員旁邊之後「回到街上」只在門口那一格，這裡給一顆走過去的鈕（0i7） */
+const roomDoor = computed<[number, number] | null>(() => {
+  const g = e.world.grid()
+  if (!w.value.room || !g) return null
+  for (let y = 0; y < g.cells.length; y++) for (let x = 0; x < (g.cells[y]?.length ?? 0); x++) if (g.cells[y]![x] === 'entry') return [x, y]
+  return null
+})
 const roomNote = computed<string | null>(() => {
   if (!w.value.room) return null
   const c = e.people.counter()
@@ -495,6 +503,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </div>
           <GridMap v-if="runGrid" :w="runGrid.size[0]" :h="runGrid.size[1]" :cell="runCell" :fog="runFog" :tokens="runTokens" :layer="runLayers" :max-cell="MAP_MAX_CELL" :label="`${runGrid.name}的地圖`" data-run-map @cell="onRunCell" @step="onRunStep" @enter="onRunEnter" />
           <div v-else class="empty-note" data-run-nomap><template v-if="runView?.step === 'play'">這一段的地圖已經離開了。<button type="button" class="btn sm" data-replay @click="e.commission.replay()">回到入口再來一次</button></template><template v-else>先在階段對話框選好面與路，出發之後這裡會打開這一段的地圖。</template></div>
+          <p v-if="runGrid && runLegend.length" class="legend t-fine" data-run-legend><span v-for="l in runLegend" :key="l.mark"><b>{{ l.mark }}</b>＝{{ l.name }}</span></p>
           <RunStatusBar @star="flash" />
         </section>
         <section v-else-if="homeOn" class="panel cut map pad" data-home-board>
@@ -590,6 +599,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
               <HereOptions :options="hereOpts" data-here />
               <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? '這個設施沒有可以用的服務。' }}</div>
             </template>
+            <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
             <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked }" :aria-disabled="e.judgeWhy || x.blocked ? 'true' : undefined" :title="x.blocked ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd） --><small v-if="x.blocked" class="exit-why" data-exit-why>{{ x.blocked }}</small></template></div>

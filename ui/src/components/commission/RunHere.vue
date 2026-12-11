@@ -44,7 +44,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
   <div v-if="v" class="rhere" data-run-here>
     <section class="panel cut pad">
       <p class="h">腳下<Hint>走到標記上就列出能做的事，按了才做。★ 是這一段的目標。</Hint></p>
-      <div v-if="grid?.here.marker" class="t-fine" data-here-marker>{{ grid.here.marker.name }}<template v-if="grid.here.zone">・{{ grid.here.zone }}</template></div>
+      <div v-if="grid?.here.marker" class="t-fine" data-here-marker>{{ grid.here.marker.name }}</div>
       <div class="list">
         <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="act(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
         <ReasonButton v-if="goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}（擲一次）</ReasonButton>

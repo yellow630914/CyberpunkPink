@@ -4630,3 +4630,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3155 | 潛入中 `commit:deck.avatar` 放行；改化身的詞條仍只在 `avatar: true` 的設施。 | 0ct | engine/tests/features/0ct-route-hops.test.ts |
 | 3156 | `diveSpots` 照 `route.hops`（現實路網的最少塊數）由近到遠排，網內的街區不列；`route.hops` 只算現實的街區，`from` 不是現實的街區時沒有回答。 | 0ct | engine/tests/features/0ct-route-hops.test.ts |
 | 3157 | 網內的區的 17 塊街區：每塊一筆潛入的去處（`kind: block`、落在 `E1`）；出口只通往網內的街區、兩邊成對；設施種類有營業時間的那一間寫 `open: {}`（網內的店不打烊），`facility_rooms.py` 重跑不拿掉。 | 0ct | tools/import/tests/test_0ct.py |
+| 3158 | 主文標記只放在提示文字與 data-text-marks，不顯示成可見標籤。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3159 | ≡ 選單點外面即關閉。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3160 | 睡眠選項依時數 4/6/8 遞增，預設以 auto 標記。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3161 | ShelfRow.fee_weekly 只在授權品出現，UI 僅顯示。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
+| 3162 | 戰鬥地點用 runPlaceOf（engine.battlePlace）。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
+| 3163 | AI 關係提議列入 pending.list（kind relation）。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
+| 3164 | 名冊拿出須先確認；exitList 的 lock 蓋過各出口自己的理由。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3165 | 委託地圖圖例只列出現的格種。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |

@@ -36,7 +36,7 @@ function done(r: ActOutcome, fallback: string) {
   lastBeats.value = restBeats(lastReport(r))
   ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
-const lengths = computed(() => e.rest.lengths())
+const lengths = computed(() => [...e.rest.lengths()].sort((a, b) => a.hours - b.hours))
 /** 睡幾小時（引擎列的選項；沒選就是引擎的預設時數） */
 const picked = ref<number | null>(null)
 const hours = computed(() => picked.value ?? lengths.value.find((l) => l.default)?.hours ?? lengths.value[0]?.hours ?? 8)

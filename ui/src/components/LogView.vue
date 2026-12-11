@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { TextInfo } from '@engine/src'
 import { placeTail } from '../lib/displayName'
+import { withoutAdultMark } from '../lib/adultMark'
 import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 import { useEngine } from '../stores/engine'
@@ -49,7 +50,7 @@ const coveredSums = computed(() => {
   for (let i = props.entries.length - 1; i >= 0; i--) {
     const e = props.entries[i]!
     const by = coverOf(e)
-    const sum = 'summary' in e ? tidySummary(e.summary ?? '') : ''
+    const sum = 'summary' in e ? withoutAdultMark(tidySummary(e.summary ?? '')) : ''
     if (by === null || sum === '') continue
     m.set(by, [...(m.get(by) ?? []), sum])
   }
@@ -180,6 +181,11 @@ const marksOf = (e: LogEntry | EngineLogEntry): Array<{ text: string; title: str
   if (i.merged) out.push({ text: '併進上一條', title: `這一份沒有算新的一條，併進上一條${chain}。`, key: 'merged' })
   return out
 }
+/** 「不寫正文」「沒有正文」「併進上一條」玩家看不懂（0i7）：不畫成標籤，原因放在那一行的滑鼠提示裡 */
+const marksTitle = (e: LogEntry | EngineLogEntry): string | undefined => {
+  const ms = marksOf(e)
+  return ms.length ? ms.map((m) => `${m.text}：${m.title}`).join('\n') : undefined
+}
 /**
  * 寫正文在背景（M7-live-text）：那一則有即時正文而且已經有字時，用它換掉摘要（或上一版）顯示，寫作中最後一段帶游標。
  * 字是引擎的（store 的 liveOf；結尾的 <covered> 引擎已經拿掉），段落照換行分；只是顯示，不改寫。
@@ -204,7 +210,7 @@ const summaryIsBody = (e: LogEntry | EngineLogEntry): boolean => {
   return sum !== '' && squash((liveParas(e)?.paras ?? e.prose).join('')).includes(sum)
 }
 const showSummary = (e: LogEntry | EngineLogEntry): boolean => 'summary' in e && (settings.s.logSummary || !hasBody(e)) && !summaryIsBody(e)
-const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? tidySummary(e.summary ?? '') : '')
+const summaryOf = (e: LogEntry | EngineLogEntry): string => ('summary' in e ? withoutAdultMark(tidySummary(e.summary ?? '')) : '')
 /** 戰報（FIX-scene-log）：有 digest、沒有正文區（沒有正文、沒有即時正文）時才畫 */
 const digestOf = (e: LogEntry | EngineLogEntry): string[] | null => ('digest' in e && e.digest?.length && !hasBody(e) ? e.digest : null)
 defineEmits<{ (e: 'record', id: string): void }>()
@@ -222,7 +228,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <div v-if="order === 'newTop'" class="latest" data-log-latest><slot name="latest" /></div>
     <article v-for="e in rows" :key="e.id" class="entry" :data-log-id="String(e.id)" :class="{ retracted: 'retracted' in e && e.retracted }">
       <div class="sumbox" data-log-summary-box>
-        <div class="sys">{{ e.time }} · <b class="pl-full">{{ e.place }}</b><b class="pl-short">{{ placeTail(e.place) }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span><span v-for="m in marksOf(e)" :key="m.key" class="tag-text" :title="m.title" :data-text-mark="m.key">{{ m.text }}</span></div>
+        <div class="sys" :title="marksTitle(e)" :data-text-marks="marksOf(e).map((m) => m.key).join(' ') || undefined">{{ e.time }} · <b class="pl-full">{{ e.place }}</b><b class="pl-short">{{ placeTail(e.place) }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span></div>
         <p v-if="showSummary(e) && summaryOf(e)" class="sum" data-log-summary>{{ summaryOf(e) }}</p>
         <template v-if="settings.s.logSummary || !hasBody(e)"><p v-for="(c, i) in coveredOf(e)" :key="'c' + i" class="sum" data-log-covered-summary>{{ c }}</p></template>
         <div v-if="e.roll" class="check">
@@ -239,7 +245,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <span v-for="c in e.changes" :key="c.text" :class="c.kind">{{ c.text }}</span>
         </div>
         <div v-if="digestOf(e)" class="digest" data-log-digest>
-          <p v-for="(d, i) in digestOf(e)!" :key="'d' + i" data-log-digest-line>{{ d }}</p>
+          <p v-for="(d, i) in digestOf(e)!" :key="'d' + i" data-log-digest-line>{{ withoutAdultMark(d) }}</p>
         </div>
       </div>
       <div :class="{ bodybox: hasBody(e) }" :data-log-body="hasBody(e) ? '' : undefined">
@@ -294,7 +300,6 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .entry.retracted { opacity: .55; }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
 .tools > * { min-width: 0; }
-.tag-text { margin-left: var(--space-3); font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); padding: 0 var(--space-2); }
 .tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
 .sumbox { margin: 0 0 var(--space-3); max-width: 720px; }
 .sum { margin: 0 0 var(--space-3); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }

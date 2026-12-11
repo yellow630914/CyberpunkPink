@@ -8,8 +8,8 @@ import { isRecord } from '../../core'
 
 declare module '../../core' {
   interface HookMap {
-    /** 買一件成品（設計圖的 id，原廠組合）時問：買到的那一件要掛什麼鎖。回傳 { lock }（格式由回答的功能定，trade 原樣放進成品資料的 lock）；沒有授權鎖的不回傳。 */
-    'trade.license': [{ state: GameState; item: string }, { lock: Record<string, unknown> } | void]
+    /** 買一件成品（設計圖的 id，原廠組合）時問：買到的那一件要掛什麼鎖。回傳 { lock, fee_weekly? }（lock 的格式由回答的功能定，trade 原樣放進成品資料的 lock；fee_weekly 是每週要付的授權費，貨架上只顯示、不算）；沒有授權鎖的不回傳。 */
+    'trade.license': [{ state: GameState; item: string }, { lock: Record<string, unknown>; fee_weekly?: number } | void]
   }
 }
 
@@ -17,6 +17,14 @@ declare module '../../core' {
 export function licenseLock(k: Kernel, state: GameState, item: string): Record<string, unknown> | undefined {
   for (const { result } of k.hooks.run('trade.license', { state, item })) {
     if (isRecord(result) && isRecord(result.lock)) return JSON.parse(JSON.stringify(result.lock)) as Record<string, unknown>
+  }
+  return undefined
+}
+
+/** 買了這件成品每週要付的授權費（回答的功能給的 fee_weekly；沒有授權鎖、沒寫、不是正數是 undefined）。貨架上顯示用，不參與結帳。 */
+export function licenseFee(k: Kernel, state: GameState, item: string): number | undefined {
+  for (const { result } of k.hooks.run('trade.license', { state, item })) {
+    if (isRecord(result) && isRecord(result.lock) && typeof result.fee_weekly === 'number' && Number.isFinite(result.fee_weekly) && result.fee_weekly > 0) return result.fee_weekly
   }
   return undefined
 }

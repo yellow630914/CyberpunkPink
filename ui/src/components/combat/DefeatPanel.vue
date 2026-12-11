@@ -30,10 +30,10 @@ const story = computed(() => defeatStory(engine.state.reports))
 /** 開頭敘事那一份報告的即時正文（M7-live-text-ui-2）：有字就換掉摘要，停止、重寫、思考在它底下 */
 const storyId = computed(() => defeatStoryId(engine.state.reports))
 const storyLive = computed(() => !!storyId.value && !!engine.liveOf(storyId.value)?.text)
-const glossary = computed(() => (cons.value ? glossaryFor(cons.value.now.lines) : []))
+const glossary = computed(() => (cons.value ? glossaryFor(cons.value.now.lines, engine.contract.conditionText) : []))
 const cons = computed(() => (v.value ? consequences(v.value, engine.defeatFlow.commission()) : null))
 const keptNote = computed(() => (v.value ? commissionKept(v.value, engine.defeatFlow.commission()) : null))
-const place = computed(() => engine.placeName(engine.state.location))
+const place = computed(() => engine.battlePlace())
 /** 內海的戰敗多顯示被定位、被扣線（引擎的 defeatView；現實是空的） */
 const netRows = computed(() => (v.value ? defeatNetRows(v.value) : []))
 const winner = computed(() => {

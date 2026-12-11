@@ -19,7 +19,7 @@ vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面'
 
 const clean = (s: string): string => s.replace(/<!--[\s\S]*?-->/g, '')
 const OPEN_TEXT = '雨下在四號塔的頂樓，你拎著行李站在門口，小麥與雷在身後吵著今天誰煮飯。'
-const MERGED_MARK = 'data-text-mark="merged"'
+const MERGED_MARK = 'data-text-marks="quiet merged"'
 
 type Pinia = ReturnType<typeof createPinia>
 async function render(pinia: Pinia): Promise<string> {

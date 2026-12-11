@@ -1,4 +1,5 @@
 import { CLASS_NAME } from '@engine/src/features/security'
+import { GENDER_NAME } from './engineView'
 
 /**
  * 建角「出身」那一步的說明卡（UI-formal-2）：名稱、說明、起始身分與住處、白給的東西、建議組合，全部讀引擎現在的 origin 內容
@@ -34,7 +35,8 @@ export interface OriginCard {
 }
 /** 東西可能是物品、設計圖、甲板（construct）或外觀（skin）：照這個順序找名字，都沒有就顯示 id */
 export const ITEM_KINDS = ['item', 'blueprint', 'construct', 'skin'] as const
-const GENDER_LABEL: Record<string, string> = { male: '男', female: '女', femboy: '男娘', trans_f: '跨女', futa: '扶他' }
+/** 性別的叫法和建角性別選單同一張表（TS、偽娘（含男娘）；0i7：不再各叫各的） */
+const GENDER_LABEL: Record<string, string> = GENDER_NAME
 /** 依性別給的白給（0hu-2）：名字後面註明給哪幾個性別 */
 const withGender = (text: string, gender?: string[]): string => (gender?.length ? `${text}（${gender.map((g) => GENDER_LABEL[g] ?? g).join('、')}）` : text)
 const withQty = (name: string, qty?: number): string => (qty !== undefined && qty > 1 ? `${name}×${qty}` : name)

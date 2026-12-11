@@ -36,9 +36,10 @@ function settleSink(k: Kernel, state: GameState, pc: string, amount: number): { 
 /**
  * 場景花的時間（分鐘；使用者 2026-12-11、LEWD_SYSTEM 3.4 節）：max(最少, 回合數 × 每回合分鐘)，數字在規則表 scene_rule.time。
  * 委託副本進行中（帶走那一段、階段目標的場景）回 0：副本的時間照階段算（ENEMIES 6.1 節「不花時間」）。
+ * 直播的時段裡（成人時段接單的場景）也回 0：時間照開播時選的時數算，場景包在時段裡，不另外加。
  */
 export function sceneMinutes(k: Kernel, p: Play): number {
-  if (k.activity.active(p.state).some((a) => a.kind === 'commission')) return 0
+  if (k.activity.active(p.state).some((a) => a.kind === 'commission' || a.kind === 'live')) return 0
   const t = p.rules.time
   return Math.max(t.min_minutes, p.s.round * t.round_minutes)
 }

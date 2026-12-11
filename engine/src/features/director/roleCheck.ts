@@ -246,7 +246,9 @@ function check(nodes: Node[]): RoleCheck {
         const hard = mine.filter((u) => !u.text)
         const first = (hard[0] ?? mine[0])!
         const times = (hard.length > 0 ? hard : mine).length
-        const where = `${first.where}${times > 1 ? `（共 ${times} 處）` : ''}`
+        // 不同地方各用到一次（成功裡一處、失敗裡一處）就把每個地方寫出來，不寫「共 2 處」讓人以為都在第一個地方（0i7）
+        const wheres = [...new Set((hard.length > 0 ? hard : mine).map((u) => u.where))]
+        const where = wheres.length > 1 ? `${wheres.slice(0, 3).join('、')}${wheres.length > 3 ? `等 ${wheres.length} 個地方` : ''}` : `${first.where}${times > 1 ? `（共 ${times} 處）` : ''}`
         const detail = `${REASON_DETAIL_OPEN}${first.path}${times > 1 ? ` 等 ${times} 處` : ''}；角色 ${role}${REASON_DETAIL_CLOSE}`
         const fix = `補法：在這件事件${n.named ? '（或這一版）' : ''}的 cast 加一位 { role: '${role}', gen: {} }（也可以指定 npc 或 known）${from.length > 0 ? '，或讓每一件 chain 到它的事件都帶來這個人' : ''}`
         if (hard.length > 0) {

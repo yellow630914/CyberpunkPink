@@ -44,9 +44,15 @@ function wornValues(state: GameState): string[] {
 }
 const wornCountOf = (state: GameState, value: string): number => wornValues(state).filter((v) => v === value).length
 
+/** 背包裡的東西不只物品：設計圖（武器框、護甲）、零件、構裝、SKIN、快駭、甲板都有名字，不露代號（0i7）。 */
+const NAME_KINDS = ['item', 'blueprint', 'part', 'construct', 'skin', 'quickhack', 'deck'] as const
 const itemName = (k: Pick<Kernel, 'content'>, id: string): string => {
-  const n = k.content.hasKind('item') && k.content.has('item', id) ? (k.content.get('item', id) as { name?: unknown }).name : undefined
-  return typeof n === 'string' && n ? n : id
+  for (const kind of NAME_KINDS) {
+    if (!k.content.hasKind(kind) || !k.content.has(kind, id)) continue
+    const n = (k.content.get(kind, id) as { name?: unknown }).name
+    if (typeof n === 'string' && n) return n
+  }
+  return id
 }
 
 /**

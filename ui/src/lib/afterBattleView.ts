@@ -19,10 +19,23 @@ export const TIER_HINT: Record<string, string> = {
   generic: '沒有任何指定時，通用的一版。',
 }
 /** 後果裡的名詞說明：一行一個名詞，只寫出現在這次後果行裡的（傾向、狀態）。純函式：只讀引擎給的後果行 */
-export function glossaryFor(lines: readonly string[]): Array<{ term: string; text: string }> {
+export function glossaryFor(lines: readonly string[], conditionText?: (name: string) => string | undefined): Array<{ term: string; text: string }> {
   const out: Array<{ term: string; text: string }> = []
   if (lines.some((l) => l.includes('傾向：'))) out.push({ term: '傾向', text: '你這個角色喜歡什麼的紀錄（一個一個標籤）；只影響之後的故事往哪邊寫，不影響戰鬥的數字。' })
   if (lines.some((l) => l.includes('狀態：'))) out.push({ term: '狀態', text: '掛在身上的效果，括號裡是會持續多久；時間到就消失。' })
+  // 後果行「狀態：蜜（2 小時）」的每一個狀態各說一句它的效果（0i7；效果原文是引擎狀態表的 text，這裡只認名字、不判斷）
+  if (conditionText) {
+    const seen = new Set<string>()
+    for (const l of lines) {
+      for (const m of l.matchAll(/狀態：([^（(；。\n]+)/g)) {
+        const name = m[1]!.trim()
+        if (name === '' || seen.has(name)) continue
+        seen.add(name)
+        const text = conditionText(name)
+        if (text) out.push({ term: name, text })
+      }
+    }
+  }
   return out
 }
 export const DEFEAT_NAME: Record<string, string> = { lose: '戰敗', surrender: '投降' }

@@ -116,7 +116,7 @@ describe('沉溺兩句（0f3）', () => {
     const r = stop(g)
     expect(g.state.actors.pc!.sink).toBe(5)
     expect(r.narration!.results!.join('')).not.toMatch(/這一場的沉溺/)
-    expect(r.clamps!.map((c) => c.notice)).toContain('沉溺往回拉的這一筆沒有算：你的沉溺下限是 5（來自：朱雀橋 3、抑制劑 2），已經沒有再往下拉的空間。')
+    expect(r.clamps!.map((c) => c.notice)).toContain('沉溺往回拉的這一筆沒有算：你的沉溺下限是 5（來自：朱雀橋（3）、抑制劑（2）），已經沒有再往下拉的空間。')
   })
   it('實際有變動：寫數字與短名（真心、交易、被迫、其他），不用長說明', () => {
     const g = game({ pc: { sink: 10 } })

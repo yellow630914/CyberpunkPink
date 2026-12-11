@@ -155,8 +155,10 @@ export function setLifeSettings(k: Pick<Kernel, 'content'>, state: GameState, pa
   if (next.npcLifeEvery !== undefined && next.npcLifeEvery !== before.npcLifeEvery) parts.push(every(after.npcLifeEvery))
   if (next.npcLifeCatchup !== undefined && next.npcLifeCatchup !== before.npcLifeCatchup) parts.push(`一次最多補擲 ${after.npcLifeCatchup} 次`)
   if (next.npcLifeIntimate !== undefined && next.npcLifeIntimate !== before.npcLifeIntimate) parts.push(after.npcLifeIntimate === null ? '專情的門檻關掉' : `專情的門檻是親密度 ${after.npcLifeIntimate}`)
-  if (seduceAt !== undefined && seduceAt !== sceneAffinityOf(state)) parts.push(`誘惑開成人場景要的親密度是 ${seduceAt}`)
-  const text = parts.length > 0 ? `NPC 的日子：${parts.join('，')}。` : 'NPC 日子的規則沒有改變。'
+  // 誘惑的門檻不是 NPC 的日子的規則：另外一句，不掛在「NPC 的日子」後面（0i7）
+  const seduceText = seduceAt !== undefined && seduceAt !== sceneAffinityOf(state) ? `誘惑開成人場景要的親密度是 ${seduceAt}。` : ''
+  const lifeText = parts.length > 0 ? `NPC 的日子：${parts.join('，')}。` : ''
+  const text = lifeText + seduceText || 'NPC 日子的規則沒有改變。'
   const changes: Change[] = []
   if (Object.keys(next).length > 0) changes.push({ op: 'rules', patch: next } as Change)
   if (seduceAt !== undefined) changes.push({ op: 'npcs.seduce_affinity', value: seduceAt } as Change)

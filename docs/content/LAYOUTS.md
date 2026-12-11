@@ -7096,7 +7096,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7133,7 +7133,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7170,7 +7170,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7207,7 +7207,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7244,7 +7244,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7281,7 +7281,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7318,7 +7318,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7355,7 +7355,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#
@@ -7392,7 +7392,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 ```text
    012345678   012345678
  0 ####E####   ####a####
- 1 #F#F#F#F#   #a#a#a#a#
+ 1 #F#F.F#F#   #a#aaa#a#
  2 #.......#   #aaaaaaa#
  3 E.......#   aaaaaaaa#
  4 #.......#   #aaaaaaa#

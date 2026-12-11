@@ -7,7 +7,7 @@
 // 只對義體（設計圖 kind 是 cyberware）而且不是橋的成品掛鎖：武器、護甲的授權鎖要 gear 讀 lock 才有「功能停止」，橋鎖住會讓能力全停，這兩種還不掛（dev/work/0es-part-traits.md 第三節 5）。
 
 import type { BlueprintEntry, GameState, Kernel } from '../../core'
-import { productOf } from '../../core'
+import { productOf, productPrice } from '../../core'
 import { cyberRules } from './model'
 
 export const LICENSE_TRAIT = 'license_lock'
@@ -19,7 +19,7 @@ export const LOCK_TEXT = '授權鎖：每週付一小部分的授權費；沒付
 export const subscriptionWeekly = (k: Pick<Kernel, 'content'>, price: number): number => Math.max(0, Math.round(price * cyberRules(k).subscription_rate + 1e-9))
 
 /** 掛點 trade.license：買這件成品要掛的鎖（沒有授權鎖、不是義體、是橋的不回答）。 */
-export function licenseAnswer(k: Kernel, _state: GameState, item: string): { lock: Record<string, unknown> } | undefined {
+export function licenseAnswer(k: Kernel, _state: GameState, item: string): { lock: Record<string, unknown>; fee_weekly: number } | undefined {
   const bp = k.content.get<BlueprintEntry>('blueprint', item)
   if (!bp || bp.kind !== 'cyberware' || bp.slot === 'bridge') return undefined
   const info = productOf(k.content, item)
@@ -27,7 +27,8 @@ export function licenseAnswer(k: Kernel, _state: GameState, item: string): { loc
   // 鎖握在誰手上：帶授權鎖的零件的牌子（查得到同名的勢力才寫）；零件都沒有就看設計圖的牌子
   const brands = [...info.parts.filter((p) => p.part.traits?.includes(LICENSE_TRAIT)).map((p) => p.part.brand), bp.brand]
   const holder = k.content.hasKind('faction') ? brands.find((b) => typeof b === 'string' && k.content.has('faction', b)) : undefined
-  return { lock: { kind: 'subscription', owed: 0, ...(holder ? { holder } : {}) } }
+  // fee_weekly：貨架上寫「每週授權費」用，和帳單同一個式子（成品價 × subscription_rate）；結帳不讀它
+  return { lock: { kind: 'subscription', owed: 0, ...(holder ? { holder } : {}) }, fee_weekly: subscriptionWeekly(k, productPrice(k.content, item)) }
 }
 
 type AnyHook = (name: string, owner: string, fn: (payload: never) => unknown) => void

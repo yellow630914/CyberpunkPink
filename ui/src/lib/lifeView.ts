@@ -53,12 +53,12 @@ export function quickRestOf(useId: string): 'sleep' | 'breath' | null {
   return useId === 'rest.sleep' ? 'sleep' : useId === 'rest.breath' ? 'breath' : null
 }
 /**
- * 「睡一覺」的選項依時數展開（0ht：引擎的 sleepLengths，預設 4、6、8 小時）：預設時數排第一（E 做它），其餘由短到長；名字把「睡一覺」換成「睡 N 小時」（設施的價錢照留），原因與說明沿用原本那一項。
+ * 「睡一覺」的選項依時數展開（0ht：引擎的 sleepLengths，預設 4、6、8 小時）：由短到長排（4、6、8；0i7），預設時數標 auto（E 做它）；名字把「睡一覺」換成「睡 N 小時」（設施的價錢照留），原因與說明沿用原本那一項。
  * 只排選項，不判斷規則：能不能睡、回復多少都是引擎的（run 交給呼叫的人送 hours）。
  */
-export function sleepChoices<O extends { id: string; name: string }>(opt: O, lengths: ReadonlyArray<{ hours: number; default: boolean }>, run: (hours: number) => void): Array<O & { run: () => void }> {
-  const order = [...lengths.filter((l) => l.default), ...lengths.filter((l) => !l.default)]
-  return order.map((l) => ({ ...opt, id: `${opt.id}:${l.hours}`, name: opt.name.startsWith('睡一覺') ? opt.name.replace('睡一覺', `睡 ${l.hours} 小時`) : `${opt.name}（${l.hours} 小時）`, run: () => run(l.hours) }))
+export function sleepChoices<O extends { id: string; name: string }>(opt: O, lengths: ReadonlyArray<{ hours: number; default: boolean }>, run: (hours: number) => void): Array<O & { run: () => void; auto?: boolean }> {
+  const order = [...lengths].sort((a, b) => a.hours - b.hours)
+  return order.map((l) => ({ ...opt, ...(l.default ? { auto: true } : {}), id: `${opt.id}:${l.hours}`, name: opt.name.startsWith('睡一覺') ? opt.name.replace('睡一覺', `睡 ${l.hours} 小時`) : `${opt.name}（${l.hours} 小時）`, run: () => run(l.hours) }))
 }
 
 /** 直接睡或喘口氣；做不成顯示引擎的原因。回傳有沒有做成 */
@@ -248,6 +248,9 @@ const CATEGORY_ICON: Record<string, string> = {
 }
 const clampGrade = (n: number): Grade => (n >= 1 && n <= 5 ? (Math.floor(n) as Grade) : 1)
 /** 引擎的貨架列或收購列換成物品格要的樣子 */
-export function slotItemOf(row: { item: string; name: string; grade?: number; category?: string; legal?: string }): SlotItem {
-  return { id: row.item, name: row.name, grade: clampGrade(row.grade ?? 1), l2: CATEGORY_ICON[row.category ?? ''] ?? 'ic-unknown', ...(row.legal ? { legality: legalName(row.legal) } : {}) }
+const ACC_TAG_ICON: Record<string, string> = { 'acc:neck': 'ic-acc_neck', 'acc:leg': 'ic-acc_leg' }
+export function slotItemOf(row: { item: string; name: string; grade?: number; category?: string; legal?: string; tags?: readonly string[] }): SlotItem {
+  // 飾品照標籤分頸、腿（0i7：霓虹網是腿飾，圖不能是項鍊）
+  const accIcon = row.category === 'accessory' ? row.tags?.map((t) => ACC_TAG_ICON[t]).find((x) => x !== undefined) : undefined
+  return { id: row.item, name: row.name, grade: clampGrade(row.grade ?? 1), l2: accIcon ?? CATEGORY_ICON[row.category ?? ''] ?? 'ic-unknown', ...(row.legal ? { legality: legalName(row.legal) } : {}) }
 }

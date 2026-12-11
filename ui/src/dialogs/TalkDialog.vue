@@ -48,7 +48,7 @@ const giftLook = withOtherKinds(e.gear.look, e.contentName)
 const stack = computed(() => bagEntries(giftLook, e.gear.inventory()).map((b) => ({ id: b.stack.id, qty: b.qty, name: b.name })))
 const stages = stageList()
 
-const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big'>('talk')
+const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big' | 'ask'>('talk')
 /** 生成的人的細節與 AI 寫的近況（actor.ext 的 flavor、npc_news；沒有就不顯示） */
 const flavor = computed(() => e.people.flavor(props.npcId))
 const newsText = computed(() => e.people.newsText(props.npcId))
@@ -62,6 +62,24 @@ const bigGoal = ref('')
 const bigAsking = ref(false)
 const big = ref<{ attitude: string; options: BigOption[]; source: 'ai' | 'fallback' } | null>(null)
 const OUTCOME_NAME: Record<string, string> = Object.fromEntries([...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => [o.id, o.name]))
+/**
+ * 小忙、中等的忙（0i7，原 0fn C2）：按「做」之前先讓玩家寫要請對方做什麼（寫一句，不寫也行）；字原樣當這一步的行動文字交給引擎（不篩選），
+ * 不寫就用引擎預設的那一句。擲骰、結果都和直接按「做」一樣，是引擎的。
+ */
+const askRow = ref<InteractRow | null>(null)
+const askNote = ref('')
+const ASK_PLAIN = new Set(['npc_ask_small', 'npc_ask_mid'])
+function openAsk(r: InteractRow) { askRow.value = r; askNote.value = ''; pane.value = 'ask' }
+async function sendAsk() {
+  const r = askRow.value
+  if (!r) return
+  const t = askNote.value.trim()
+  const out = await e.people.interact(r.kind as never, props.npcId, t ? { text: `${r.name}：${t}` } : {})
+  const why = failText(out, '現在做不了。')
+  if (why) { ui.toast(why, 'warn'); return }
+  pane.value = 'talk'
+  askRow.value = null
+}
 async function openBig() {
   pane.value = 'big'
   big.value = null
@@ -112,6 +130,7 @@ function pick(r: InteractRow) {
   if (r.needs === 'category') { pane.value = 'read'; return }
   if (r.handoff) { pane.value = 'consult'; return }
   if (r.kind === 'npc_ask_big') { void openBig(); return }
+  if (ASK_PLAIN.has(r.kind)) { openAsk(r); return }
   void send(r.kind)
 }
 async function talkAbout(quest: string) {
@@ -194,7 +213,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <span class="in"><b>{{ r.name }}</b><small v-if="r.topic && !r.reason" data-topic-title>{{ e.quest.titleOf(r.topic) }}</small><small v-if="r.reason" class="why" data-reason>{{ r.reason }}</small><small v-else-if="r.note" data-again>{{ r.note }}</small></span>
               <span v-if="r.dcText" class="dc mono" :title="r.dcTitle" data-dc>{{ r.dcText }}</span>
               <span v-if="r.chanceText" class="ch mono" data-chance>{{ r.chanceText }}</span>
-              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : r.kind === 'npc_ask_big' ? '談做法' : '做' }}</ReasonButton>
+              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : r.kind === 'npc_ask_big' ? '談做法' : ASK_PLAIN.has(r.kind) ? '請' : '做' }}</ReasonButton>
             </div>
             <div v-for="n in UNOPENED_ACTIONS" :key="n" class="irow off"><span class="in"><b>{{ n }}</b><small class="why">{{ UNOPENED }}</small></span><ReasonButton sm :reason="UNOPENED">做</ReasonButton></div>
           </div>
@@ -209,6 +228,14 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <span v-if="giftRow" class="k"><template v-if="giftRow.dcText">{{ giftRow.dcText }}・</template>{{ giftRow.chanceText }}</span>
               <button type="button" class="btn sm" @click="pane = 'talk'">返回</button>
               <ReasonButton sm pri :reason="giftRow?.reason ?? (gift ? null : '先選一件禮物。')" data-do="gift-send" @go="sendGift">送出</ReasonButton>
+            </div>
+          </div>
+          <div v-else-if="pane === 'ask'" class="gifts" data-ask>
+            <label class="note"><span>想請{{ he }}幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="askNote" rows="2" maxlength="200" data-ask-note /></label>
+            <div class="go">
+              <span v-if="askRow" class="k"><template v-if="askRow.dcText">{{ askRow.dcText }}・</template>{{ askRow.chanceText }}</span>
+              <button type="button" class="btn sm" @click="pane = 'talk'">返回</button>
+              <ReasonButton sm pri :reason="askRow?.reason ?? null" data-do="ask-send" @go="sendAsk">{{ askRow?.name ?? '請' }}</ReasonButton>
             </div>
           </div>
           <div v-else-if="pane === 'big'" class="gifts" data-big>

@@ -134,7 +134,7 @@ describe('沉溺（P43）：AI 關著的退路與 env.closing.sink', () => {
     const fr = stop(floor)
     expect(sinkOf(floor)).toBe(5)
     expect(result(fr)).toMatchObject({ sink: 0 })
-    expect(fr.clamps!.some((c) => /沉溺下限是 5（來自：義體 5）/.test(c.notice))).toBe(true)
+    expect(fr.clamps!.some((c) => /沉溺下限是 5（來自：義體（5））/.test(c.notice))).toBe(true)
   })
 
   it('親密度不到 60、兩情相悅以外：交易、工作、契約、俘虜 0；被迫 +2；單人 0', () => {

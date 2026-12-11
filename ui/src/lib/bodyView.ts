@@ -94,8 +94,9 @@ function amountText(e: { amount?: number; per?: { track: string; every: number; 
   return e.per ? `每 ${e.per.every} 點${TRACK_NAME[e.per.track] ?? e.per.track} ${signed(e.per.amount)}` : signed(e.amount ?? 0)
 }
 
-/** 檢定標籤的中文（引擎的標籤原字不給玩家看；沒列的照原字） */
-const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑' }
+/** 檢定標籤的中文（引擎的標籤原字不給玩家看；0i7：沒有對照又長得像代號的不寫） */
+const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑', resist_control: '抵抗控制', resist_lace: '抵抗粉蕾絲', resist_contract: '抗拒契約', watched: '有人在看', carry: '借槽', mech: '開機甲' }
+const checkTagName = (t: string): string => CHECK_TAG_NAME[t] ?? (/^[a-z][a-z0-9_:]*$/.test(t) ? '' : t)
 /** 感知類檢定在引擎裡是兩個技能加一個標籤（PERCEPTION_CHECK）；畫面合成一個「感知類」 */
 const PERCEPTION_SKILLS = ['investigate', 'streetwise']
 
@@ -107,7 +108,7 @@ export function effectText(e: PassiveEffect, names: EffectNames): string {
     const tags = e.check.tags ?? []
     const perception = tags.includes('perception')
     const skills = (e.check.skills ?? []).filter((s) => !(perception && PERCEPTION_SKILLS.includes(s)))
-    const what = [...skills.map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...tags.map((t) => CHECK_TAG_NAME[t] ?? t)]
+    const what = [...skills.map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...tags.map(checkTagName).filter((t) => t !== '')]
     text = `${what.join('、') || '檢定'}檢定 ${amountText(e)}`
   } else if ('mod' in e) text = `${modName(e.mod)} ${amountText(e)}${e.layer ? `（${e.layer === 'meat' ? '現實' : '內海'}）` : ''}`
   else text = `標籤：${e.unit_tag}`

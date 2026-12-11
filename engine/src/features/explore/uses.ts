@@ -222,13 +222,16 @@ export function unlock(k: GridKernel, state: GameState, at: [number, number], ho
   const ok = passed(r)
   const raise = how === 'hack' ? (ok ? 0 : OPEN_ALERT.hack_fail) : pick ? (ok ? 0 : OPEN_ALERT.pick_fail) : OPEN_ALERT.break
   const changes: Change[] = [rngChange]
-  if (raise) changes.push(alertChange(map, raise))
+  // 變化寫實際加上去的量（警戒在 100 就是 0、不寫），不寫「想加的」：日誌寫（警戒 +0）、小標籤寫「+10」對不起來（0i7）
+  const nowAlert = raise ? meterOf(k, state, 'alert', map) : 0
+  const gainAlert = raise ? clampGain(nowAlert, raise) : 0
+  if (gainAlert !== 0) changes.push(alertChange(map, gainAlert))
   if (ok) changes.push({ op: 'map.sheet', map, sheet: here.at.sheet, cells: { [pointKey(x, y)]: { kind: 'door' } } })
   const name = how === 'hack' ? '駭開' : pick ? '撬鎖' : '破門'
   let summary = `${name}${ok ? '成功，門開了' : '沒成功，門還鎖著'}。`
   if (raise) {
-    const now = meterOf(k, state, 'alert', map)
-    const gain = clampGain(now, raise)
+    const now = nowAlert
+    const gain = gainAlert
     const door = doorName(here.sheet, x, y)
     const body = how === 'hack' ? '駭開沒成，被發現了' : pick ? '撬鎖沒成，鎖頭響了一聲' : ok ? `你一腳踹開${door}` : `你踹了${door}一腳，沒踹開`
     const text = `${body}${alertTail(gain)}`
@@ -339,7 +342,8 @@ export function loopCamera(k: GridKernel, state: GameState, markerId: string): R
     const now = meterOf(k, state, 'alert', map)
     const gain = clampGain(now, SURVEILLANCE_ALERT)
     const text = `駭${cam.name}沒有成功，被拍到了${alertTail(gain)}`
-    changes.push(alertChange(map, SURVEILLANCE_ALERT), extChange(map, withEntry(ext, { why: 'loop_fail', n: gain, text })))
+    if (gain !== 0) changes.push(alertChange(map, gain))
+    changes.push(extChange(map, withEntry(ext, { why: 'loop_fail', n: gain, text })))
     summary = `${text}。${crossLine(now, now + gain)}`
   }
   return {

@@ -100,10 +100,10 @@ describe('0hv C6：潛入中的主畫面', () => {
     expect(away.title).toContain('內海・鯨落')
   })
 
-  it('exitList 的 lock 只補沒有原因的出口；diveExitLock 只在人站在身體的街區時給原因', () => {
+  it('exitList 的 lock 蓋過每個出口自己的原因（0i7：先登出才是根本）；diveExitLock 只在人站在身體的街區時給原因', () => {
     const w = { exits: [{ marker: 'E1', at: [1, 1], to: 'a', toName: 'A', blocked: null }, { marker: 'E2', at: [2, 1], to: 'b', toName: 'B', blocked: '你在店裡，先從門口出去。' }] } as never
     const out = exitList(w, '你的意識在網內。先登出。')
-    expect(out.map((x) => x.blocked)).toEqual(['你的意識在網內。先登出。', '你在店裡，先從門口出去。'])
+    expect(out.map((x) => x.blocked)).toEqual(['你的意識在網內。先登出。', '你的意識在網內。先登出。'])
     expect(exitList(w).map((x) => x.blocked)).toEqual([null, '你在店裡，先從門口出去。'])
     expect(diveExitLock(view(true), 'b1', '先登出')).toBe('先登出')
     expect(diveExitLock(view(true), 'other', '先登出')).toBeNull()

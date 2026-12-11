@@ -68,9 +68,9 @@ const focusQuote = computed(() => {
 const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : null))
 const districtName = (id: string): string => e.world.entry<{ name?: string }>('district', id)?.name ?? id
 
-function slotOf(item: string, name: string) {
+function slotOf(item: string, name: string, tags?: readonly string[]) {
   const d = look.item(item)
-  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}) })
+  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}), ...(tags ? { tags } : {}) })
 }
 /** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
 const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)
@@ -175,10 +175,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-if="tab === 'buy'" class="goods" data-shelf>
           <div v-if="!view.shelf.length" class="empty-note">今天沒有上架的東西。</div>
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
-            <ItemSlot :item="slotOf(r.item, r.name)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
+            <ItemSlot :item="slotOf(r.item, r.name, r.tags)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">
               <b>{{ withoutGradeMark(r.name, r.grade) }}</b>
-              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template></small>
+              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
             </div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
             <ReasonButton sm :reason="r.block ?? lock" :data-add="r.item" @go="addBuy(r.item)">放進車</ReasonButton>

@@ -24,7 +24,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <h3>{{ title }}</h3>
       <div v-if="before" class="before" data-gate-before>
         <p class="b-sum" data-gate-before-summary>{{ before.summary }}</p>
-        <p class="b-roll mono" data-gate-before-roll>{{ before.roll }}　<b :class="{ fail: before.fail }">{{ before.grade }}</b><small>（{{ before.margin }}）</small></p>
+        <p class="b-roll mono" data-gate-before-roll>{{ before.roll }}　<b :class="{ fail: before.fail }">{{ before.grade }}</b><small>（{{ before.margin }}）</small><span v-if="before.rerolls" class="rr" data-gate-before-rerolls>　重擲 ×{{ before.rerolls }}</span></p>
       </div>
       <p>接下來可能是一場成人場景。你可以自己操作，或略過，讓這一段寫成敘事並自動結算。所有參與者都是成年人。</p>
       <div v-if="summary?.kind === 'solo' || view.kind === 'solo'" class="kv"><span>這一場</span><b data-gate-who>獨自一人<template v-if="summary?.audience !== undefined">（{{ summary.audience ? '有人在看' : '沒有人在看' }}）</template></b></div>

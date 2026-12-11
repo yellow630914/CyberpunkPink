@@ -206,6 +206,16 @@ export function installRel(k: Kernel): void {
     describe: (c, ctx) => (typeof c.npc === 'string' ? `${nameOf(k, ctx.state, c.npc)}要是你的戀人` : '你要有一位戀人'),
   })
 
+  // 待處理清單（掛點 pending.list；0i7，0fn C3）：AI 提議的關係標籤等玩家確認，列在待處理，「處理」開關係頁（確認、不要都在那裡）
+  k.hooks.on('pending.list', 'npcs', ({ state }) => relPending(state).map((p) => {
+    const name = nameOf(k, state, p.npc)
+    return {
+      id: `npcs:rel:${p.npc}`, kind: 'relation', who: p.npc, ref: p.npc,
+      title: p.tag === null ? `提議：清掉和${name}的關係標籤` : `提議：和${name}的關係是「${tagName(k, p.tag)}」`,
+      body: '這是 AI 在正文裡提議的，要你確認才算；下一次長休沒確認就丟掉。',
+    }
+  }))
+
   // 下一次長休：丟掉沒確認的標籤提議（W46）
   k.hooks.on('rest.done', 'npcs', ({ state, kind }): Change[] | void => {
     if (kind !== 'sleep' || !readNpcs(state).rel_pending?.length) return

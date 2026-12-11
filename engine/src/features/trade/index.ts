@@ -54,7 +54,7 @@ export { localOffer } from './offer'
 export type { LocalOffer } from './offer'
 export { sellHere, shopView } from './view'
 export type { DealView, SellHere, SellRow, ShelfRow, ShopView } from './view'
-export { licenseLock } from './license'
+export { licenseFee, licenseLock } from './license'
 
 export { brandList, shopProblems, shopsAt } from './model'
 

@@ -547,11 +547,11 @@ describe('M4-core-passive：sink_floor（CORE_RULES 4.3 節「沉溺的下限」
     const at10 = sinkBy(k, makeState({ pc: { sink: 10 } }), -5)
     expect(at10.sink).toBe(8)
     // 只降到一半被下限擋住：提醒一句「只浮到 N」（M4-followups-2 第 1 項）
-    expect(at10.r.clamps.map((c) => c.notice)).toEqual(['沉溺往回拉的這一筆只拉到 8：下限是 8（來自：義體 8）。'])
+    expect(at10.r.clamps.map((c) => c.notice)).toEqual(['沉溺往回拉的這一筆只拉到 8：下限是 8（來自：義體（8））。'])
     const at8 = sinkBy(k, makeState({ pc: { sink: 8 } }), -5)
     expect(at8.sink).toBe(8)
     expect(at8.r.changes).toEqual([])
-    expect(at8.r.clamps.map((c) => c.notice)).toEqual(['沉溺往回拉的這一筆沒有算：你的沉溺下限是 8（來自：義體 8），已經沒有再往下拉的空間。'])
+    expect(at8.r.clamps.map((c) => c.notice)).toEqual(['沉溺往回拉的這一筆沒有算：你的沉溺下限是 8（來自：義體（8）），已經沒有再往下拉的空間。'])
     const at5 = sinkBy(k, makeState({ pc: { sink: 5 } }), -3)
     expect(at5.sink).toBe(5)
     expect(at5.r.clamps).toHaveLength(1)

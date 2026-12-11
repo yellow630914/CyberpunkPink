@@ -5,7 +5,7 @@ import { useEngine } from '../../stores/engine'
 import { comfortRows } from '../../lib/homeView'
 
 /**
- * 三個數字（UI 第 12 節）：舒適度與它到了哪一段（「?」是引擎 comfortView 的拆解與下一段的門檻）、儲物（種，另寫保險箱與裡面的現金）、同住的人（幾位、上限、床位與睡這裡的人數）。
+ * 三個數字（UI 第 12 節）：舒適度與它到了哪一段（「?」是引擎 comfortView 的拆解與下一段的門檻）、儲物（種，另寫保險箱與裡面的現金）、同住的人（幾位、上限、床位與在這裡睡的人數）。
  * 數字與段名都是引擎的；這裡不算。
  */
 const props = defineProps<{ base: string }>()
@@ -35,7 +35,7 @@ const people = computed(() => e.home.people(props.base))
     </div>
     <div v-if="people" class="stat" data-residents>
       <span class="k">同住的人</span><b>{{ people.residents.used }}</b><small>最多 {{ people.residents.cap }} 位・床 {{ people.beds.total }} 張・睡這裡的 {{ people.beds.sleepers }} 位（含你）</small>
-      <Hint title="同住的人">住進來的人要有床。睡這裡的人（你加上住戶）比床位多，舒適度會扣；住不下的人沒有效果。</Hint>
+      <Hint title="同住的人">住進來的人要有床。在這裡睡的人（你加上住戶）比床位多，舒適度會扣；住不下的人沒有效果。</Hint>
     </div>
   </section>
 </template>

@@ -41,6 +41,7 @@ import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProbl
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
+import { runPlaceOf } from '@engine/src/features/commission'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
@@ -126,7 +127,7 @@ import * as medical from '@engine/src/features/medical'
 import * as drugs from '@engine/src/features/drugs'
 import * as sink from '@engine/src/features/sink'
 import * as contractFx from '@engine/src/features/contract'
-import { conditionView, type ConditionViewRow } from '@engine/src/features/condition'
+import { conditionDefs, conditionView, type ConditionViewRow } from '@engine/src/features/condition'
 import * as malwareFx from '@engine/src/features/malware'
 import * as tuningFx from '@engine/src/features/tuning'
 import * as bodyworkFx from '@engine/src/features/bodywork'
@@ -645,6 +646,15 @@ export const useEngine = defineStore('engine', () => {
     const b = loc.block ? game.k.content.get<ContentEntry & { name?: string; facilities?: Record<string, { name?: string }> }>('block', loc.block) : undefined
     const f = loc.facility ? b?.facilities?.[loc.facility]?.name ?? loc.facility : ''
     return [d, loc.block ? b?.name ?? loc.block : '', f].filter(Boolean).join(' · ')
+  }
+  /**
+   * 戰鬥結算與戰敗頁寫的地點（0i7；0go-8）：在委託的現實副本裡，主角的 state.location 還停在進副本前的店（例：阿蓮雜貨），
+   * 要寫副本那一頁的圖名（引擎 features/commission/place.ts 的 runPlaceOf）；不在副本裡就是所在地的名字。
+   */
+  const battlePlace = (): string => {
+    void state.value
+    const run = ask(() => runPlaceOf(game.k, game.state), undefined)
+    return run?.place ?? placeName(game.state.location)
   }
   const STEP_GONE = '這一步已經不在這條任務鏈上。'
   const chainSteps = computed(() => steps.value)
@@ -3270,6 +3280,8 @@ export const useEngine = defineStore('engine', () => {
     nameOf: (id: string): string => { void state.value; return game.state.actors[id]?.name ?? id },
     /** 身上的暫時狀態（引擎的 conditionView；沒給角色是主角）：每一列的名字、剩多久、效果，只對某個人的帶 vs */
     conditions: (actor?: string): ConditionViewRow[] => ask(() => { const id = actor ?? game.state.pc; return id ? conditionView(game.k, game.state, id) : [] }, []),
+    /** 一個狀態（名字）的效果原文（引擎狀態表的 text）；查不到是 undefined。戰敗頁的名詞說明用 */
+    conditionText: (name: string): string | undefined => ask(() => conditionDefs(game.k).find((d) => d.name === name)?.text || undefined, undefined),
     /** 身上被裝了什麼（引擎的 cyberView；可以問任何一個角色） */
     cyberOf: (id: string): cyberware.CyberView | null => ask(() => cyberware.cyberView(game.k, game.state, id), null),
     choose: (order: string, how: 'comply' | 'resist'): string | null => commitMade(() => contractFx.chooseDraft(game.k, game.state, { order, how })),
@@ -4363,5 +4375,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

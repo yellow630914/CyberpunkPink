@@ -99,10 +99,10 @@ describe('WorldReport 畫面', () => {
     expect(html.match(/<li data-warning/g)).toHaveLength(2)
     expect(html.slice(mine, base)).toContain('雨夜來客')
     expect(html.slice(base)).toContain('內建世界的某句警告')
-    expect(html.slice(base)).toContain('內建世界的警告')
+    expect(html.slice(base)).toContain('內建世界的提醒')
   })
 
-  it('沒有玩家的包的警告時，仍是原本的一區「警告」', async () => {
+  it('沒有玩家的包的警告時，內建的提醒收在一個摺起來的區裡', async () => {
     const only = { ...report, warnings: [report.warnings[1]!] } as LoadReport
     const html = await render({ report: only })
     expect(html).not.toContain('data-warnings-mine')

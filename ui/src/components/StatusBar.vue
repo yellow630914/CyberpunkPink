@@ -6,7 +6,7 @@ import { useEngine } from '../stores/engine'
 import { useAudio } from '../stores/audio'
 import { favorTotals } from '../lib/peopleView'
 import { unfinished } from '../lib/imageQueueView'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
@@ -22,7 +22,8 @@ const g = useGame()
 const eng = useEngine()
 /** 鈴鐺的件數：引擎的待處理清單（pendingList） */
 const pendingCount = computed(() => eng.pending.list().length)
-const inGame = computed(() => !props.bare || eng.hasCharacter)
+/** 沒有進行中的局（重新整理後直接停在戰鬥那種頁面）就不顯示局裡的數字：那是別局留下的（0i7） */
+const inGame = computed(() => eng.hasCharacter)
 const dialogs = computed(() => (inGame.value ? MENU_DIALOGS : MENU_DIALOGS.filter(d => d.id === 'settings' || d.id === 'saves')))
 const audio = useAudio()
 const toggleMute = () => audio.setSettings({ volumes: { ...audio.settings.volumes }, muted: !audio.settings.muted })
@@ -30,6 +31,15 @@ const imageActive = computed(() => unfinished(eng.images.jobs()))
 const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
 const router = useRouter()
+/** 點選單外面就關（0i7；原本只有再按 ≡ 或 Esc 才關） */
+const menuWrap = ref<HTMLElement | null>(null)
+function onOutside(ev: Event) {
+  if (!ui.menuOpen) return
+  const t = ev.target as Node | null
+  if (t && menuWrap.value && !menuWrap.value.contains(t)) ui.menuOpen = false
+}
+onMounted(() => document.addEventListener('pointerdown', onOutside, true))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, true))
 /** 回標題：關選單再走（0hq；選單只留玩家用的，沒有全頁清單） */
 function toTitle() { ui.menuOpen = false; router.push('/title') }
 const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
@@ -94,7 +104,7 @@ function undoStep() {
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
       <span v-if="pendingCount" class="badge-n" data-badge>{{ pendingCount }}</span>
     </button>
-    <div class="menu-wrap">
+    <div ref="menuWrap" class="menu-wrap">
       <button type="button" class="ibtn cut-bg" aria-label="選單" title="選單（Esc）" :aria-expanded="ui.menuOpen" @click="ui.menuOpen = !ui.menuOpen">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="10.5" width="16" height="3" rx="1.5" fill="#F3E9FF" /><rect x="4" y="16" width="10" height="3" rx="1.5" fill="#F06AA0" /></svg>
       </button>

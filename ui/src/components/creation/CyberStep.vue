@@ -133,8 +133,8 @@ const capacity = computed(() => summary.value.capacity)
 
         <p class="setgrp">其他義體<Hint>每一件照常算沉溺的下限：開場改得越多，沉溺的起點越高。手臂與腿要選左右。</Hint></p>
         <div class="grid2">
-          <div v-for="c in othersShown" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)) }" :data-cyber="c.id">
-            <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><ItemInfo :id="c.id" fold /></span>
+          <div v-for="c in othersShown" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)), 'is-unavailable': !!c.block }" :data-cyber="c.id">
+            <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="c.block" class="why" data-why>{{ c.block }}</small><ItemInfo :id="c.id" fold /></span>
             <span class="sidebtns">
               <button v-for="s in sides(c)" :key="s ?? 'x'" type="button" class="btn sm" :class="{ pri: cyberOn(c.id, s), 'is-unavailable': !!cyberBlock(c.id, s) }" v-bind="unavailable(cyberBlock(c.id, s))" :data-pick="`${c.id}${s ? ':' + s : ''}`" :aria-pressed="cyberOn(c.id, s)" @click="pickCyber(c.id, s)">{{ cyberOn(c.id, s) ? '拿掉' : '選' }}{{ sideName(s) }}</button>
             </span>
