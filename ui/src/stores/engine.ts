@@ -114,8 +114,8 @@ import { billPreview, setBill } from '@engine/src/features/bills'
 import type { BillPreview, BillSetting } from '@engine/src/features/bills'
 import { jobsHere, shift as workShift, shiftBlock as workShiftBlock } from '@engine/src/features/work'
 import type { JobView } from '@engine/src/features/work'
-import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, sleepOptions } from '@engine/src/features/rest'
-import type { SleepOption, SleepSpotId } from '@engine/src/features/rest'
+import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, sleepLengths, sleepOptions } from '@engine/src/features/rest'
+import type { SleepLength, SleepOption, SleepSpotId } from '@engine/src/features/rest'
 import { depositOf, homeOf, homeRules, leaveBlock, leaveDraft, rentBlock, rentDraft, residencePools } from '@engine/src/features/home'
 import type { Level, ResidenceEntry } from '@engine/src/features/home'
 import * as homeFx from '@engine/src/features/home'
@@ -2455,7 +2455,11 @@ export const useEngine = defineStore('engine', () => {
     breathBlock: (): string | null => { void state.value; return breathBlock(game.k, game.state) },
     /** 兩次睡一覺之間喘口氣會回生命值的次數：已經用了幾次、一共幾次 */
     breaths: (): { used: number; heals: number } => { void state.value; return { used: readRest(game.state).breaths, heals: restRules(game.k).breath_heals } },
-    sleep: (spot?: SleepSpotId, pay?: 'cred' | 'cash') => commitDrafts(() => sleepDraft(game.k, game.state, { ...(spot ? { spot } : {}), ...(pay ? { pay } : {}) }), '睡一覺'),
+    /** 睡一覺可以選的時數（0ht：預設 4、6、8 小時；default 是預設選的；ratio 是回復量占睡滿的幾成） */
+    lengths: (): SleepLength[] => { void state.value; return sleepLengths(game.k) },
+    /** 再睡的間隔（上次睡醒後幾小時；0ht） */
+    gapHours: (): number => { void state.value; return restRules(game.k).sleep_gap_hours },
+    sleep: (spot?: SleepSpotId, pay?: 'cred' | 'cash', hours?: number) => commitDrafts(() => sleepDraft(game.k, game.state, { ...(spot ? { spot } : {}), ...(pay ? { pay } : {}), ...(hours !== undefined ? { hours } : {}) }), '睡一覺'),
     breath: () => commitDrafts(() => breathDraft(game.k, game.state), '喘口氣'),
     home: (): HomeView | null => {
       void state.value

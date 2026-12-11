@@ -9,12 +9,14 @@
 import type { Kernel } from '../core/kernel'
 import type { GameState, ReportDraft } from '../core/types'
 import { clone } from '../core/util/clone'
+import { fromMinutes, toMinutes } from '../core/util/time'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { bystandersPart, nextPart, proseFields, relateCastAnswers, storyPart } from './ai/freeAction'
 import { draftNetOf, netReportPart } from './ai/net'
 import { avatarTextFor, bystandersFor, callsFor, narrateFrame, peopleFor } from './ai/people'
+import { hereTimeRow } from './ai/promptData'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
@@ -57,6 +59,17 @@ export interface NarratedInput {
 }
 
 /**
+ * 睡一覺的報告多一個鍵 wake（0ht；中午睡也寫「醒來天亮了」）：醒來的時刻與時段「第 3 天 15:00，下午」（睡之前的時間加上草稿的 time 變更；
+ * 請求的 here 是睡之前的時刻）。定案的結果（睡覺那一句）也帶「醒來時是下午」。只有睡一覺的報告有；別的報告請求不變。
+ */
+function wakePart(state: GameState, draft: ReportDraft): { wake?: string } {
+  if (draft.action !== 'rest.sleep' || !state.time) return {}
+  const slept = draft.changes.reduce((sum, c) => (c.op === 'time' && typeof c.minutes === 'number' ? sum + c.minutes : sum), 0)
+  const row = hereTimeRow({ ...state, time: fromMinutes(toMinutes(state.time) + slept) })
+  return row ? { wake: row.replace(/^時間：/, '') } : {}
+}
+
+/**
  * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
  * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，再接掛點 relate.cast 的回答（這一份的對象：
  * 事件登場的人、任務的對象……；0cn，dev/adr/0091），每人只有 id、名字與關係標籤；外觀與描述在場景層（寫正文的 build 照 people 填 who）。
@@ -91,6 +104,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
       outcome: draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline: clipBeats(draft.timeline.map((b) => b.text)),
       ...(draft.adult ? { adult: true } : {}),
       ...narrateFrame(state),
+      ...wakePart(state, draft),
       ...(calls.length > 0 ? { calls } : {}), ...(avatar !== undefined ? { avatar } : {}),
       ...(people.length > 0 ? { people } : {}),
       ...nextPart(draft.narration?.next),

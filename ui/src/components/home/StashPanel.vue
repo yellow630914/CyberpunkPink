@@ -4,6 +4,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
+import { wearerNames } from '../../lib/wearers'
 import DepotPanel from './DepotPanel.vue'
 import ItemInfo from '../ItemInfo.vue'
 
@@ -23,6 +24,9 @@ const amount = ref(0)
 const depot = computed(() => e.home.depot())
 const depotOpen = ref(false)
 const nameOf = (id: string): string => e.contentName('item', id) ?? id
+/** 穿著、戴著、帶著這件的人（引擎的穿著紀錄）：存不進去，先脫下來（原因是引擎 stashPutBlock 的） */
+const wearers = computed(() => wearerNames({ roster: e.people.roster, dress: e.gear.dress }))
+const wornBy = (s: { id: string; data?: Record<string, unknown> }): string[] => wearers.value.get(typeof s.data?.uid === 'string' ? s.data.uid : s.id) ?? []
 const stackOf = (s: { data?: Record<string, unknown> }): string | undefined => (typeof s.data?.uid === 'string' ? s.data.uid : undefined)
 async function run(p: Promise<{ status: string; reason?: string }>) {
   const r = await p
@@ -44,7 +48,7 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
         <div class="col" data-stash-bag>
           <p class="k">背包</p>
           <div v-for="(s, i) in bag" :key="s.id + (stackOf(s) ?? '') + i" class="it">
-            <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}</span>
+            <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}<small v-if="wornBy(s).length" class="worn" data-stash-worn>穿著中（{{ wornBy(s).join('、') }}）</small></span>
             <ReasonButton sm :reason="e.home.stashPutBlock({ box: box.id, item: s.id, qty: 1, ...(stackOf(s) ? { stack: stackOf(s) } : {}) })" :data-put="s.id" @go="run(e.home.stashPut(putReq(s, 1)))">放 1</ReasonButton>
             <ReasonButton v-if="s.qty > 1" sm :reason="e.home.stashPutBlock(putReq(s, s.qty))" :data-put-all="s.id" @go="run(e.home.stashPut(putReq(s, s.qty)))">全放</ReasonButton>
             <ItemInfo class="sinfo" :id="s.id" fold data-stash-info />
@@ -83,12 +87,12 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
 .bx { border: 0; padding: var(--space-2) var(--space-4); background: var(--bg-2); color: var(--ink-2); font-weight: 800; font-size: var(--fs-sm); cursor: pointer; }
 .bx.on { background: var(--a); color: var(--on-a); }
 .bx small { font-size: var(--fs-fine); }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); }
 .col { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .it { display: flex; gap: var(--space-2); align-items: center; background: var(--bg-2); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); flex-wrap: wrap; }
 .it .sinfo { flex-basis: 100%; }
-.it .nm { flex: 1; min-width: 80px; }
+.it .nm { flex: 1; min-width: 80px; overflow-wrap: anywhere; }
+.worn { display: block; color: var(--warn); font-size: var(--fs-fine); }
 .cash { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-3); flex-wrap: wrap; }
 .num { width: 90px; font: 800 var(--fs-sm) var(--mono); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); color: var(--ink); }
-@media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
 </style>

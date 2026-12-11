@@ -157,7 +157,7 @@ function onKey(e: KeyboardEvent) {
     case 'interact': ui.mover?.interact(); break
     case 'city': ui.openRoot('city'); break
     case 'wait': void eng.commission.wait().then((r) => { if (r.status !== 'applied') ui.toast(r.reason ?? '現在不能等。', 'warn') }); break
-    case 'home': ui.homeOpen = true; if (route.path !== '/') router.push('/'); break
+    case 'home': ui.homeOpen = true; ui.homeKick++; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': ui.toast(useSaves().quickSave()); break
     case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回了快速存檔。', err ? 'warn' : 'info'); break }

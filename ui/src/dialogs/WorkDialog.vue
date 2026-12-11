@@ -61,6 +61,8 @@ async function shift(j: JobV, hours: number) {
   if (why) { ui.toast(why, 'warn'); return }
   const rep = lastReport(r)
   done.value = { job, lines: (rep?.timeline ?? []).map((b) => b.text).filter(Boolean) }
+  // 做完馬上跳出事件（打工後的事件、升階的詢問）：事件視窗會蓋住這裡與日誌，結果先寫在事件視窗最上面（0ht W13）
+  if (e.event.view() !== null) ui.recap = { title: '剛才的打工', lines: done.value.lines }
   ui.toast(rep?.outcome.summary ?? '這一班做完了。')
 }
 </script>
@@ -75,7 +77,7 @@ async function shift(j: JobV, hours: number) {
       <header class="jh">
         <b class="jn">{{ j.name }}</b>
         <span v-if="j.employer" class="tag" data-employer>雇主：<template v-if="j.employer_role">{{ j.employer_role }} </template>{{ j.employer.name }}・親密度 {{ j.employer.affinity }}</span>
-        <span v-else-if="j.employer_role" class="tag" data-employer>雇主：{{ j.employer_role }}（還沒見過）</span>
+        <span v-else-if="j.employer_role" class="tag" data-employer>雇主：{{ j.employer_role }}（還沒見過；上完第一班才認識，名字會寫在結果裡）</span>
         <span class="tag">付<MoneyTag :kind="moneyKind(j.pay)" icon-only :size="12" /></span>
         <span class="tag">累計 {{ j.hours }} 小時（{{ j.shifts }} 班）</span>
         <span v-if="checkOf(j)" class="tag" data-check>檢定：{{ nm('attribute', checkOf(j)!.attr) }}<template v-if="checkOf(j)!.skill">・{{ nm('skill', checkOf(j)!.skill!) }}</template> DC {{ checkOf(j)!.dc }}（加值 {{ checkOf(j)!.bonus >= 0 ? '+' : '' }}{{ checkOf(j)!.bonus }}）</span>

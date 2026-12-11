@@ -36,7 +36,11 @@ function done(r: ActOutcome, fallback: string) {
   lastBeats.value = restBeats(lastReport(r))
   ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
-const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sleep(spot), '現在睡不了。')
+const lengths = computed(() => e.rest.lengths())
+/** 睡幾小時（引擎列的選項；沒選就是引擎的預設時數） */
+const picked = ref<number | null>(null)
+const hours = computed(() => picked.value ?? lengths.value.find((l) => l.default)?.hours ?? lengths.value[0]?.hours ?? 8)
+const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sleep(spot, undefined, hours.value), '現在睡不了。')
 const breath = async () => done(await e.rest.breath(), '現在喘不了口氣。')
 const rent = async (id: string) => done(await e.rest.rent(id), '現在租不了。')
 const leave = async () => done(await e.rest.leave(), '現在退不了租。')
@@ -53,7 +57,7 @@ async function openHome() {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="休息與住處" :sub="home?.name ?? '沒有住處'" size="lg">
-    <template #header><Hint title="休息">睡一覺花 8 小時，感載與餘韻都退，生命回上限的幾成（看睡在哪）；兩次睡一覺之間要隔一段時間。喘口氣花 1 小時，感載與餘韻都退，前幾次還會回一點生命。傷口沒處理過，睡一覺最多只回到一半。</Hint></template>
+    <template #header><Hint title="休息">睡一覺可以選 4、6、8 小時，感載與餘韻都退，生命回上限的幾成（看睡在哪；睡得短回得少，4 小時只回八小時的一半）；上次睡醒要過 {{ e.rest.gapHours() }} 小時才能再睡。喘口氣花 1 小時，感載與餘韻都退，前幾次還會回一點生命。傷口沒處理過，睡一覺最多只回到一半。</Hint></template>
     <section class="panel cut pad" data-home>
       <p class="h">住處</p>
       <template v-if="home">
@@ -75,6 +79,11 @@ async function openHome() {
     <section class="panel cut pad mt" data-sleep>
       <p class="h">睡一覺</p>
       <div v-if="sleepWhy" class="blocking" data-sleep-why>{{ sleepWhy }}</div>
+      <div class="lens" role="group" aria-label="睡幾小時" data-sleep-hours>
+        <span class="k">睡幾小時</span>
+        <button v-for="l in lengths" :key="l.hours" type="button" class="btn sm" :class="{ pri: hours === l.hours }" :aria-pressed="hours === l.hours" :data-hours="l.hours" @click="picked = l.hours">{{ l.hours }} 小時</button>
+        <small class="t-fine" data-sleep-ratio>回復量是睡滿 {{ lengths.find((l) => l.default)?.hours ?? 8 }} 小時的 {{ ratePct(lengths.find((l) => l.hours === hours)?.ratio ?? 1) }}</small>
+      </div>
       <div class="opts">
         <div v-for="o in options" :key="o.id" class="opt" :class="{ cur: o.current, 'is-unavailable': !!o.block }" :data-spot="o.id">
           <b>{{ o.name }}</b><span v-if="o.current" class="tag hot">你在這裡</span><span v-if="o.treated" class="tag" data-treated>算傷口處理過</span>
@@ -110,6 +119,7 @@ async function openHome() {
 .beat { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 .beat.warn { color: var(--warn); font-weight: 700; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
+.lens { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
 .opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .opt.cur { box-shadow: inset 0 0 0 2px var(--a); }

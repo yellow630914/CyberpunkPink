@@ -4578,3 +4578,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3103 | 沒有中間人委託、任務內嵌副本進行中時，主畫面委託欄寫副本的名字。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
 | 3104 | 任務日誌有下一步就寫「下一步」與說明句。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
 | 3105 | 開局物品 kit_free 可依性別給（選填 gender，沒寫大家都給）：櫻町女性、跨女、扶他拿 I 級女性水手服上衣，男性與男娘拿男娘剪裁；II 級櫻町水手服不白送；魚市固定上架烤魚串與鮮魚。 | 0hu-2 | engine/tests/data/0hu-2-sailor-fish.test.ts |
+| 3106 | 自己的家進門與升級後，家的地圖每一格都是看過的（不必重新探索，擺設時看得到整個房間）。 | 0hs | engine/tests/features/M5-home-furnish.test.ts |
+| 3107 | 睡一覺的時數只能是 sleep_choices（預設 4、6、8 小時）；回復量按時數比例；再睡的間隔是上次睡醒後 6 小時，擋下時寫還要多久。 | 0ht | engine/tests/features/0ht-sleep-length.test.ts |
+| 3108 | 睡一覺的結果句與寫正文的請求（wake）帶醒來的時刻與時段，中午睡不寫天亮。 | 0ht | engine/tests/features/0ht-sleep-length.test.ts |
+| 3109 | 穿著、戴著、帶著的東西不能存進置物箱，擋下時寫先脫下來。 | 0hs | engine/tests/features/M5-home-furnish.test.ts |
+| 3110 | 生成雇主的打工，每班結果寫出雇主的稱呼與名字；打工後跳事件時，打工結果先寫在事件視窗最上面。 | 0ht | ui/tests/home/M5-ui-home.test.ts |

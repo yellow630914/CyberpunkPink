@@ -51,6 +51,15 @@ export function lifeDialogOf(useId: string): LifeDialog | null {
 export function quickRestOf(useId: string): 'sleep' | 'breath' | null {
   return useId === 'rest.sleep' ? 'sleep' : useId === 'rest.breath' ? 'breath' : null
 }
+/**
+ * 「睡一覺」的選項依時數展開（0ht：引擎的 sleepLengths，預設 4、6、8 小時）：預設時數排第一（E 做它），其餘由短到長；名字把「睡一覺」換成「睡 N 小時」（設施的價錢照留），原因與說明沿用原本那一項。
+ * 只排選項，不判斷規則：能不能睡、回復多少都是引擎的（run 交給呼叫的人送 hours）。
+ */
+export function sleepChoices<O extends { id: string; name: string }>(opt: O, lengths: ReadonlyArray<{ hours: number; default: boolean }>, run: (hours: number) => void): Array<O & { run: () => void }> {
+  const order = [...lengths.filter((l) => l.default), ...lengths.filter((l) => !l.default)]
+  return order.map((l) => ({ ...opt, id: `${opt.id}:${l.hours}`, name: opt.name.startsWith('睡一覺') ? opt.name.replace('睡一覺', `睡 ${l.hours} 小時`) : `${opt.name}（${l.hours} 小時）`, run: () => run(l.hours) }))
+}
+
 /** 直接睡或喘口氣；做不成顯示引擎的原因。回傳有沒有做成 */
 export async function runQuickRest<R extends { status: string; reason?: string }>(
   kind: 'sleep' | 'breath',

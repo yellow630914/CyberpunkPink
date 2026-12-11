@@ -1,6 +1,6 @@
 // L6 功能：休息（DOWNTIME 第 1、2 節；EVENTS 3.1 節；CORE_RULES 4.1、4.2 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md）。
 //
-// 喘口氣（60 分鐘）、睡一覺（480 分鐘）、睡在哪裡的差別（露宿、有床位的設施、自己的住處）。
+// 喘口氣（60 分鐘）、睡一覺（可選 4、6、8 小時，預設 8 小時＝480 分鐘；回復率按時數比例；上次睡醒要過 6 小時才能再睡；0ht）、睡在哪裡的差別（露宿、有床位的設施、自己的住處）。
 // 住處（租、退、房租、欠繳與換鎖、買斷、安全屋、升級、進出家門）在 M5-home-base 搬到 features/home：這裡問它註冊的條件 at_home（站在自己的住處）、has_home、home_level、home_locked 決定「睡在自己的住處」。
 // 家具、舒適度、儲物、住戶不在這裡；治療、沉溺的消退、成癮是 M4。
 //
@@ -26,8 +26,8 @@ import { ContentError, isHomeMapKind, toMinutes } from '../../core'
 import { breathBlock, sleepBlock, sleepGapBlock, sleepOptions, sleptChanges } from './ops'
 import { FACILITY_TYPE_KIND, OWNER, REST_HEAL_PCT, REST_LOAD_AWAY_PCT, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, ruleWarnings, sleepProblems } from './model'
 
-export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepGapBlock, sleepOptions } from './ops'
-export type { SleepOption, SleepOpts, SleepSpotId } from './ops'
+export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepGapBlock, sleepLengths, sleepOptions } from './ops'
+export type { SleepLength, SleepOption, SleepOpts, SleepSpotId } from './ops'
 export { DEFAULT_REST_RULES, blankRest, readRest, restRules, sleepFacilityAt } from './model'
 export type { Level, RestRules, RestState, SleepDef } from './model'
 

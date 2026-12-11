@@ -241,6 +241,7 @@ export function actorExtOwners(files: Record<string, string>): Record<string, st
 export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string; why: string }> = [
   { feature: 'trade', key: 'gear', why: '身上穿著、戴著、帶著的不能賣：讀每個隊員 actor.ext.gear 的 worn／acc／carry（M4 定的共用慣例，只認格式；trade/model.ts）' },
   { feature: 'craft', key: 'gear', why: '拆、改之前看這一件是不是正穿著：讀 actor.ext.gear 的 worn／acc／carry（和 trade 同一個慣例；craft/parts.ts）' },
+  { feature: 'home', key: 'gear', why: '身上穿著、戴著、帶著的不能存進置物箱：讀每個隊員 actor.ext.gear 的 worn／acc／carry（和 trade、craft 同一個慣例，只認格式；home/stash.ts；0hs）' },
   { feature: 'scene', key: 'deck', why: '內海的性別看化身：actor.ext.deck.avatar.gender（M4 定的共用格式，只認格式；scene/model.ts）' },
   { feature: 'enemies', key: 'deck', why: '內海的戰場讀化身的性別：actor.ext.deck.avatar.gender（和 scene 同一個慣例；enemies/forms.ts）' },
   { feature: 'nightclass', key: 'deck', why: '條件 avatar 讀化身的部位：actor.ext.deck.avatar（deck 寫，只認格式；M4-night-resonance）' },

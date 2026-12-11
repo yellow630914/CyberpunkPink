@@ -8,8 +8,8 @@
 //   rest_rule   { id: 'default', ... }：蓋掉下面 DEFAULT_REST_RULES 的數字（deposit_weeks、lock_weeks、rent_order 三個鍵已經搬到 home_rule：這裡不再有、舊資料還寫著時 ruleWarnings 給一句警告，不擋載入）
 //   facility_type 多讀的欄位（種類本身是 world 的）：sleep: { rate: 0～1 的回復率, cost: 一晚的價錢 }
 
-import type { ContentEntry, GameState, Kernel } from '../../core'
-import { isRecord, isSafeInt, toMinutes } from '../../core'
+import type { ContentEntry, GameState, GameTime, Kernel, SegmentId, TimeRules } from '../../core'
+import { isRecord, isSafeInt, segmentOf, toMinutes } from '../../core'
 
 export const OWNER = 'rest'
 /** state.ext 的鍵 */
@@ -47,9 +47,11 @@ export interface RestRules {
   breath_hp_min: number
   /** 兩次睡一覺之間，前幾次喘口氣回生命值 */
   breath_heals: number
-  /** 睡一覺花幾分鐘（8 小時） */
+  /** 預設睡一覺花幾分鐘（8 小時）；也是「睡滿」的基準：睡得比它短，回復率按時數比例少回（4 小時回一半） */
   sleep_minutes: number
-  /** 距上次睡一覺至少幾小時（存檔規則可改；先放在規則裡） */
+  /** 睡一覺可以選的時數（小時；0hs／0ht，使用者 2026-12-11：4、6、8）。預設的 sleep_minutes 不在裡面時自動算進去 */
+  sleep_choices: number[]
+  /** 上次睡醒之後要過幾小時才能再睡（使用者 2026-12-11：6 小時；存檔規則可改；先放在規則裡） */
   sleep_gap_hours: number
   /** 露宿的回復率 */
   wild_rate: number
@@ -61,7 +63,7 @@ export interface RestRules {
 
 export const DEFAULT_REST_RULES: RestRules = {
   breath_minutes: 60, breath_hp: 2, breath_hp_min: 1, breath_heals: 2,
-  sleep_minutes: 480, sleep_gap_hours: 16,
+  sleep_minutes: 480, sleep_choices: [4, 6, 8], sleep_gap_hours: 6,
   wild_rate: 0.1, home_rates: { 0: 0.25, 1: 0.55, 2: 0.6, 3: 0.6 }, hurt_ratio: 0.5,
 }
 
@@ -69,6 +71,8 @@ const INT_FIELDS: Array<[keyof RestRules, number, number]> = [
   ['breath_minutes', 1, 1440], ['breath_hp', 0, 1000], ['breath_hp_min', 0, 1000], ['breath_heals', 0, 1000],
   ['sleep_minutes', 1, 1440], ['sleep_gap_hours', 0, 1000],
 ]
+/** 睡一覺可選的時數：每個是 1～24 的整數小時 */
+const isChoices = (v: unknown): v is number[] => Array.isArray(v) && v.length > 0 && v.every((h) => isSafeInt(h) && h >= 1 && h <= 24)
 const RATIO_FIELDS: Array<keyof RestRules> = ['wild_rate', 'hurt_ratio']
 
 const isRatio = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
@@ -86,6 +90,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   for (const [key, lo, hi] of INT_FIELDS) if (e[key] !== undefined && !(isSafeInt(e[key]) && e[key] >= lo && e[key] <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
   for (const key of RATIO_FIELDS) if (e[key] !== undefined && !isRatio(e[key])) p.push(`${key} 要是 0～1 的數字`)
+  if (e.sleep_choices !== undefined && !isChoices(e.sleep_choices)) p.push('sleep_choices 要是 1～24 的整數小時組成的清單（至少一個）')
   if (e.home_rates !== undefined) {
     if (!isRecord(e.home_rates)) p.push('home_rates 要是 { 等級: 回復率 }（等級 0～3）')
     else {
@@ -101,12 +106,13 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
 /** 現在生效的規則：資料 rest_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
 export function restRules(k: Pick<Kernel, 'content'>): RestRules {
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
-  const out: RestRules = { ...DEFAULT_REST_RULES, home_rates: { ...DEFAULT_REST_RULES.home_rates } }
+  const out: RestRules = { ...DEFAULT_REST_RULES, sleep_choices: [...DEFAULT_REST_RULES.sleep_choices], home_rates: { ...DEFAULT_REST_RULES.home_rates } }
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   for (const key of Object.keys(out) as Array<keyof RestRules>) {
     if (e[key] === undefined || bad.has(key)) continue
-    if (key === 'home_rates') {
+    if (key === 'sleep_choices') out.sleep_choices = [...new Set(e.sleep_choices as number[])].sort((a, b) => a - b)
+    else if (key === 'home_rates') {
       for (const [lv, v] of Object.entries(e.home_rates as Record<string, unknown>)) if ((LEVELS as readonly number[]).includes(Number(lv)) && isRatio(v)) out.home_rates[lv] = v
     } else (out[key] as unknown) = e[key]
   }
@@ -184,4 +190,15 @@ export function spanText(minutes: number): string {
   const r = m % 60
   if (h === 0) return `${r} 分`
   return r === 0 ? `${h} 小時` : `${h} 小時 ${r} 分`
+}
+
+/** 睡一覺可選的時數（小時，由短到長）：規則的 sleep_choices，再把預設的 sleep_minutes 對應的時數算進去（預設不在清單裡也選得到）。 */
+export function sleepHours(rules: Pick<RestRules, 'sleep_choices' | 'sleep_minutes'>): number[] {
+  return [...new Set([...rules.sleep_choices, rules.sleep_minutes / 60])].filter((h) => Number.isFinite(h) && h > 0).sort((a, b) => a - b)
+}
+
+/** 睡醒時是一天的哪一段，寫成一句給玩家與正文看的話（不帶鐘點；清晨、上午、中午、下午、晚上、深夜）。 */
+const WAKE_SLOT: Record<SegmentId, string> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '晚上', late: '深夜' }
+export function wakeText(wake: GameTime, rules?: TimeRules): string {
+  return `醒來時是${WAKE_SLOT[segmentOf(wake, rules)]}。`
 }

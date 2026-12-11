@@ -67,7 +67,7 @@ const VISIT_ROWS = computed(() => {
   <div class="ppl" data-people-panel>
     <div v-if="!pv" class="empty-note">安全屋沒有住戶，只能睡、存東西、躲。</div>
     <template v-else>
-      <p class="sub k" data-people-count>住戶 {{ pv.residents.used }}／{{ pv.residents.cap }}・家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・訪客 {{ pv.visitors.now }}／{{ pv.visitors.cap }}・床 {{ pv.beds.total }}</p>
+      <p class="sub k" data-people-count>同住 {{ pv.residents.used }} 位（最多 {{ pv.residents.cap }}）・家務 {{ pv.chores.used }} 項（最多 {{ pv.chores.cap }}）・訪客 {{ pv.visitors.now }} 位（最多 {{ pv.visitors.cap }}）・床 {{ pv.beds.total }} 張</p>
       <div class="pp me"><span class="dot me" /><b>你</b><small>主角</small></div>
       <div v-for="(p, i) in pv.people" :key="(p.npc ?? p.job_id ?? p.job ?? '') + p.kind + i" class="pp row" :class="{ 'is-unavailable': p.fits === false }" :data-person="p.npc ?? p.job"  :data-job-id="p.job_id" :data-kind="p.kind">
         <span class="dot" :class="p.kind" />

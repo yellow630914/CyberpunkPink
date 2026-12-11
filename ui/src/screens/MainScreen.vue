@@ -19,7 +19,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
 import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
-import { bodyRepairUse, lifeDialogOf, quickRestOf, runQuickRest } from '../lib/lifeView'
+import { bodyRepairUse, lifeDialogOf, quickRestOf, runQuickRest, sleepChoices } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import { latestLogLine } from '../lib/logStrip'
 import type { Point, Facility } from '../data/types'
@@ -306,7 +306,11 @@ const hereOpts = computed<HereOption[]>(() => {
   // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
   const items = hereItems(grid.value)
   const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
-  const mine: HereOption[] = items.map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
+  const mine0: HereOption[] = items.map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
+  // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設的排第一）：直接睡，睡在哪與能不能睡是引擎的
+  const mine: HereOption[] = mine0.flatMap(o => o.id === 'rest.sleep'
+    ? sleepChoices(o, e.rest.lengths(), (h) => { void runQuickRest('sleep', { sleep: () => e.rest.sleep(undefined, undefined, h), breath: () => e.rest.breath() }, (t, k) => ui.toast(t, k), r => lastReport(r)?.outcome.summary) })
+    : [o])
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
   if (here.value?.open) extra.push(...optionsOf(g.facility))
@@ -416,7 +420,7 @@ const tools = computed(() => [
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
 ] as Array<{ id: string; name: string; icon: string; badge?: number; dot?: boolean }>)
 function tool(id: string) {
-  if (id === 'home') { ui.homeOpen = true; mobileTab.value = 'map' }
+  if (id === 'home') { ui.homeOpen = true; ui.homeKick++; mobileTab.value = 'map' }
   else if (id === 'city') ui.openRoot('city')
   else ui.openRoot(id as DialogName)
 }

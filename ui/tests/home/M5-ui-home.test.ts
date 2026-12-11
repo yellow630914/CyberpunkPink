@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { createSSRApp } from 'vue'
+import { createSSRApp, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { ContentPack } from '@engine/src'
 import { FakeProvider, Game } from '@engine/src'
@@ -23,6 +23,8 @@ import DiveDialog from '../../src/dialogs/DiveDialog.vue'
 import PartList from '../../src/dialogs/craft/PartList.vue'
 import assembleSrc from '../../src/dialogs/craft/AssemblePane.vue?raw'
 import { useUi } from '../../src/stores/ui'
+import { useHomeBoard } from '../../src/lib/useHomeBoard'
+import { mountHeadless } from '../helpers/headlessMount'
 import statsSrc from '../../src/components/home/HomeStats.vue?raw'
 import { demoPack } from '../../src/data/demo'
 import { HOME_FURNITURE } from '../../src/data/demo/home'
@@ -578,5 +580,100 @@ describe('0az 家園在主畫面裡（不變式 2841）', () => {
     void real
     const src = (await import('../../src/router.ts?raw')).default as string
     expect(src).toMatch(/path: '\/home', redirect/)
+  })
+})
+
+// ---- 0hs／0ht：家園畫面與睡覺 ----
+
+describe('0hs 家園畫面（W10、W20）與睡覺選時數（0ht）', () => {
+  /** 掛載一個只用 useHomeBoard 的元件，回傳那份狀態與動作（等於畫面上按鈕的處理函式） */
+  async function board(pinia: ReturnType<typeof createPinia>) {
+    const r = router()
+    await r.push('/home')
+    await r.isReady()
+    const h = mountHeadless({ setup() { return { b: useHomeBoard() } }, render: () => null } as never, {}, [pinia, r])
+    return { b: h.setup().b as ReturnType<typeof useHomeBoard>, ui: useUi(pinia) }
+  }
+
+  it('W10 走路模式點床：走到床旁邊，不再只說「切到擺設才能動它」；到了說右欄「這裡」能做什麼', async () => {
+    const { pinia, e } = await setup({ inside: true })
+    give(e, 'bed1')
+    expect((await e.home.place({ item: 'bed1', x: 1, y: 1, rot: 0 })).status).toBe('applied')
+    const bed = e.home.furniture()[0]!
+    const { b, ui } = await board(pinia)
+    expect(b.mode).toBe('walk')
+    b.onObject(bed.uid)
+    const at = e.home.grid()!.at
+    // 床佔 (1,1)(1,2)：站的格子要在它的四個邊上
+    const touching = [[1, 0], [1, 3], [0, 1], [0, 2], [2, 1], [2, 2]].some(([x, y]) => x === at[0] && y === at[1])
+    expect(touching, `站在 ${at}`).toBe(true)
+    const said = ui.toasts.map((t) => t.text).join('｜')
+    expect(said).not.toContain('切到「擺設」才能動它')
+    expect(said).toContain('折疊床墊')
+    expect(said).toContain('旁邊')
+  })
+
+  it('0ht 床旁邊的「這裡」睡一覺依時數展開：預設 8 小時排第一，其餘 4、6 小時；選 4 小時時間只過 4 小時', async () => {
+    const { pinia, e } = await setup({ inside: true })
+    give(e, 'bed1')
+    expect((await e.home.place({ item: 'bed1', x: 1, y: 1, rot: 0 })).status).toBe('applied')
+    const { b } = await board(pinia)
+    b.onObject(e.home.furniture()[0]!.uid)
+    const sleeps = b.hereOpts.filter((o) => o.id.startsWith('use:sleep:'))
+    expect(sleeps.map((o) => o.name)).toEqual(['睡 8 小時', '睡 4 小時', '睡 6 小時'])
+    const t0 = e.state.time
+    sleeps[1]!.run()
+    await new Promise((r) => setTimeout(r, 50))
+    const dt = (e.state.time.day - t0.day) * 1440 + (e.state.time.hour - t0.hour) * 60 + (e.state.time.minute - t0.minute)
+    expect(dt).toBe(240)
+  })
+
+  it('W20 在家裡按「家園」（H 或工具列）：走路與擺設來回切並說一聲；不在家裡時只開擺設', async () => {
+    const { pinia, e } = await setup({ inside: true })
+    const { b, ui } = await board(pinia)
+    expect(b.mode).toBe('walk')
+    ui.homeKick++
+    await nextTick()
+    expect(b.mode).toBe('build')
+    expect(ui.toasts.at(-1)!.text).toContain('擺設')
+    ui.homeKick++
+    await nextTick()
+    expect(b.mode).toBe('walk')
+    expect(e.home.inside()).not.toBeNull()
+  })
+
+  it('W20 App 與工具列都會加 homeKick（原始碼）', async () => {
+    const app = (await import('../../src/App.vue?raw')).default as string
+    const main = (await import('../../src/screens/MainScreen.vue?raw')).default as string
+    expect(app).toMatch(/case 'home': ui\.homeOpen = true; ui\.homeKick\+\+/)
+    expect(main).toMatch(/ui\.homeOpen = true; ui\.homeKick\+\+/)
+  })
+})
+
+describe('0hs W19、0fj、0ht W13／W14 的畫面字', () => {
+  it('W19 家的數字寫白話：同住的人、床幾張、睡這裡的幾位（含你）', () => {
+    expect(statsSrc).toContain('同住的人')
+    expect(statsSrc).toContain('睡這裡的')
+    expect(statsSrc).not.toMatch(/<span class="k">住戶<\/span>/)
+  })
+  it('0fj 箱子與背包兩欄自動換行、背包列標出穿著中', async () => {
+    const stash = (await import('../../src/components/home/StashPanel.vue?raw')).default as string
+    expect(stash).toMatch(/\.cols \{[^}]*auto-fit/)
+    expect(stash).toContain('data-stash-worn')
+  })
+  // 不變式 3110：生成雇主的打工，每班結果寫出雇主的稱呼與名字；上班前只寫職稱並說明（0ht／W14）
+  it('W13 做完馬上跳事件：結果先寫在事件視窗最上面；W14 上班前雇主只寫職稱並說明', async () => {
+    const work = (await import('../../src/dialogs/WorkDialog.vue?raw')).default as string
+    const ev = (await import('../../src/dialogs/EventDialog.vue?raw')).default as string
+    expect(work).toContain('ui.recap')
+    expect(ev).toContain('data-event-recap')
+    expect(work).toContain('上完第一班才認識')
+  })
+  it('0ht sleepChoices：預設時數排第一，名字換成「睡 N 小時」並留設施價錢', async () => {
+    const { sleepChoices } = await import('../../src/lib/lifeView')
+    const lens = [{ hours: 4, default: false }, { hours: 6, default: false }, { hours: 8, default: true }]
+    const got = sleepChoices({ id: 'rest.sleep', name: '睡一覺（繭，20）' }, lens, () => undefined)
+    expect(got.map((o) => o.name)).toEqual(['睡 8 小時（繭，20）', '睡 4 小時（繭，20）', '睡 6 小時（繭，20）'])
+    expect(got.map((o) => o.id)).toEqual(['rest.sleep:8', 'rest.sleep:4', 'rest.sleep:6'])
   })
 })
