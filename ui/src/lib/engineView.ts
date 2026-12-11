@@ -277,6 +277,21 @@ export function chainSkips(report: Pick<Report, 'timeline'>): Array<{ text: stri
 /** 任務鏈問了 scene_gate 而沒有進場景時留的提醒的 path（shell/ai/sceneChains.ts） */
 const GATE_PATH = 'chain.gate'
 
+/**
+ * 副本還沒開地圖時事件加的警戒（0h4）：加在人所在的那張地圖的量表上，同一份報告把那張量表設回原值、改記進副本的警戒。
+ * 兩筆都在報告裡（對帳用），但玩家看到「警戒 +1　警戒 設為 0」像是加了又抹掉（0i8；batch5 N2）：同一個量表同一份報告先加減、後設值的，
+ * 把後面那筆設值的藏起來（只是把量表還原，不是玩家要看的事）；單獨的設值（開地圖時的起始警戒）照常顯示。
+ */
+export function withoutMeterReset(changes: readonly Change[]): Change[] {
+  const moved = new Set<string>()
+  return changes.filter((c) => {
+    if (c.op !== 'meter' || typeof c.key !== 'string') return true
+    const id = `${String(c.kind)}:${c.key}`
+    if (c.delta !== undefined) { moved.add(id); return true }
+    return !(c.set !== undefined && moved.has(id))
+  })
+}
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   // 標頭的地點用「做完之後在哪」：移動那一則寫抵達的地方，不寫出發地（報告的 location 是做之前的）
@@ -294,7 +309,7 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     summary: tidyTitle(report.outcome.summary),
     prose,
     // 變更列和標題（摘要）同一句的不再畫一次（0gp：裝備頁按「扣上」，標題「外套扣上了。」下面的小標籤又寫一次）
-    changes: legacyOr(report, describe(report.changes)).filter((text) => text.trim() !== report.outcome.summary.trim()).map((text) => {
+    changes: legacyOr(report, describe(withoutMeterReset(report.changes))).filter((text) => text.trim() !== report.outcome.summary.trim()).map((text) => {
       const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined
       return kind ? { text, kind } : { text }
     }),
@@ -305,7 +320,9 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
   const beat = report.timeline.find((b) => b.roll)
   if (beat?.roll) {
     const r = beat.roll
-    const label = (r.parts.find((p) => p.source === 'skill') ?? r.parts.find((p) => p.source === 'attr'))?.label ?? ''
+    // 基本功 0 級時骰值沒有基本功那一項（核心濾掉 0 的加值），退回屬性名會把「機械」寫成「技術」：拍上帶了基本功名（commission.roll 的 data.skill_name；0i8）就用它
+    const named = typeof beat.data?.skill_name === 'string' ? beat.data.skill_name : ''
+    const label = (r.parts.find((p) => p.source === 'skill')?.label ?? named) || (r.parts.find((p) => p.source === 'attr')?.label ?? '')
     entry.roll = {
       skill: label, die: r.natural, mod: r.parts.reduce((s, p) => s + p.value, 0), dc: r.dc,
       result: DEGREE_NAME[r.degree] as '大成功' | '成功' | '失敗' | '大失敗',

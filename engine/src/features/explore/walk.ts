@@ -116,14 +116,21 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
       const gain = addAlert(SURVEILLANCE_ALERT)
       const log = alertLogOf(w.ext)
       const last = log[log.length - 1]
-      const merge = last && last.why === 'camera' && last.sheet === ctx.at.sheet && last.zone === zone
+      // 只合併「一直待在這一區」的（0i8；0ew-8 的問）：中間離開過（cam_in 被清掉）再回來是新的一筆
+      const camKey = `${ctx.at.sheet}:${zone}`
+      const merge = last && last.why === 'camera' && last.sheet === ctx.at.sheet && last.zone === zone && w.ext.cam_in === camKey
       const steps = merge ? (last.steps ?? 1) + 1 : 1
       const n = merge ? last.n + gain : gain
       const text = `在${zoneName(sheet, zone)}的監視器底下走了 ${steps} 格${alertTail(n)}`
       const entry = { why: 'camera' as const, n, text, sheet: ctx.at.sheet, zone, steps }
-      w.ext = { ...w.ext, alert_log: merge ? [...log.slice(0, -1), entry] : [...log, entry] }
+      w.ext = { ...w.ext, cam_in: camKey, alert_log: merge ? [...log.slice(0, -1), entry] : [...log, entry] }
       extDirty = true
       w.camText = text
+    } else if (w.ext.cam_in !== undefined) {
+      // 走出了監視器的區：下一次再走進來是新的一筆
+      const { cam_in: _gone, ...rest } = w.ext
+      w.ext = rest as typeof w.ext
+      extDirty = true
     }
   }
   if (!camera) flushCam()

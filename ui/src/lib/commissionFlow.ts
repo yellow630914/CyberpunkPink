@@ -96,7 +96,15 @@ export function previewLayers(p: Pick<PreviewView, 'entries' | 'guards' | 'goal'
   const at = (x: number, y: number): CellLayer => { const k = `${x},${y}`; let l = map.get(k); if (!l) { l = {}; map.set(k, l) } return l }
   for (const g of p?.guards ?? []) at(g.at[0], g.at[1]).guard = { label: '守', count: g.count, patrol: g.patrol, title: `${g.patrol ? '巡邏' : '站崗'}（踩點看過）` }
   if (p?.goal) at(p.goal.at[0], p.goal.at[1]).star = true
-  for (const en of p?.entries ?? []) at(en.at[0], en.at[1]).entry = { label: labelOf(en.branch), hot: en.branch === hot, title: `入口：${nameOf(en.branch)}${en.scouted ? '（踩點揭開）' : ''}` }
+  // 幾條路共用同一個入口格（押金第 1 段的攻與談都是 E3；0i8）：同一格合成一個標籤（攻談），滑過任何一條都亮，提示寫全部的路
+  const here = new Map<string, Array<(typeof entries)[number]>>()
+  const entries = p?.entries ?? []
+  for (const en of entries) { const k = `${en.at[0]},${en.at[1]}`; here.set(k, [...(here.get(k) ?? []), en]) }
+  for (const list of here.values()) {
+    const first = list[0]!
+    const label = [...new Set(list.map(en => labelOf(en.branch)))].join('')
+    at(first.at[0], first.at[1]).entry = { label, hot: list.some(en => en.branch === hot), title: `入口：${list.map(en => `${nameOf(en.branch)}${en.scouted ? '（踩點揭開）' : ''}`).join('、')}` }
+  }
   return (x, y) => map.get(`${x},${y}`)
 }
 

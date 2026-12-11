@@ -10,6 +10,7 @@ import { useEngine } from '../stores/engine'
 import { waitingOnAi } from '../lib/aiWait'
 import { useUi } from '../stores/ui'
 import type { CheckView } from '@engine/src/features/quest'
+import { payLine } from '../lib/commissionView'
 
 /**
  * 任務視窗（UI 3.1；dev/adr/0021 第四節）：引擎有開著的任務點就自動打開。標題、地名、正文、選項（灰掉的帶原因）、檢定的結果；
@@ -108,6 +109,7 @@ const leave = () => go(() => eng.quest.leave())
           <b>{{ o.label }}</b><span v-if="o.action" class="k">{{ kindName(o.action) }}</span>
           <small v-if="o.text">{{ o.text }}</small>
           <small v-if="o.check" class="chk">{{ checkText(o.check) }}</small>
+          <small v-if="o.pay" class="chk" data-quest-pay>{{ payLine(o.pay) }}</small>
           <small v-if="o.locked" class="why" data-quest-why>{{ o.locked }}</small>
         </button>
       </div>
@@ -117,6 +119,7 @@ const leave = () => go(() => eng.quest.leave())
           <b>{{ kindName(win!.action.kind) }}</b>
           <small v-if="win!.action.check" class="chk">{{ checkText(win!.action.check) }}</small>
           <small v-if="win!.action.retry">{{ win!.action.retry }}</small>
+          <small v-if="win!.action.pay" class="chk" data-quest-pay>{{ payLine(win!.action.pay) }}</small>
           <small v-if="win!.action.locked" class="why" data-quest-why>{{ win!.action.locked }}</small>
           <span class="go" aria-hidden="true" data-quest-verb>{{ verbOf(win!.action.kind) }} ▶</span>
         </button>
@@ -155,10 +158,11 @@ const leave = () => go(() => eng.quest.leave())
 .opt.solo.is-unavailable { box-shadow: none; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .wait { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-section); font-weight: 900; color: var(--ap); }
-.qbadge { pointer-events: none; position: fixed; left: var(--space-5); bottom: var(--space-5); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
+.qbadge { pointer-events: none; position: fixed; right: var(--space-5); bottom: calc(var(--space-5) + var(--stage-bar-h, 44px)); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
 .spin { width: 14px; height: 14px; border: 3px solid var(--line-2); border-top-color: var(--ap); border-radius: 50%; animation: qspin 1s linear infinite; }
+/* 0i8：「任務等待中」原本貼在左下角，蓋住左欄的狀態列，也蓋住縮小後的階段底欄（左半截的字被擋掉）：改到右下角、往上讓出底欄的高度（--stage-bar-h） */
 /* 手機（45rem＝720px，同全站的手機斷點）：底下有一列分頁（主畫面的 --mtabs-h 64px），提示條浮在分頁列上方，不蓋住它（0if；batch6 重驗） */
-@media (max-width: 45rem) { .qbadge { left: var(--space-3); right: var(--space-3); bottom: calc(var(--mtabs-h, 64px) + var(--space-3) + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - var(--space-3) * 2); } }
+@media (max-width: 45rem) { .qbadge { left: var(--space-3); right: var(--space-3); bottom: calc(var(--mtabs-h, 64px) + var(--space-3) + var(--stage-bar-h, 44px) + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - var(--space-3) * 2); } }
 @keyframes qspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 </style>

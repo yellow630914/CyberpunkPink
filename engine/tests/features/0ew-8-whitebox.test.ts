@@ -210,7 +210,7 @@ describe('0ew-8 白箱：警戒明細的夾值與監視器', () => {
     expect(logSum(g)).toBe(alertOf(g))
   })
 
-  it('3029 監視器：走出那一區之後中間沒有別的一筆，再走回來照舊合成同一筆（目前的做法：只看明細的最後一筆）；中間有別的一筆就另起一筆', () => {
+  it('3029 監視器：同一區連續走才合成一筆；走出那一區再走回來是新的一筆（0i8，0ew-8 的問）', () => {
     const g = setup({ ext: {} })
     stand(g, 2, 4) // d 區（監視器 S1 在 (1,4)）
     g.gridMove('east')
@@ -218,14 +218,15 @@ describe('0ew-8 白箱：警戒明細的夾值與監視器', () => {
     expect(logOf(g)).toEqual([expect.objectContaining({ why: 'camera', zone: 'd', steps: 2, n: 4 })])
     g.gridMove([4, 3]) // a 區：沒有監視器，不寫帳
     expect(logOf(g)).toHaveLength(1)
-    g.gridMove([4, 4]) // 回到 d 區：最後一筆還是 d 的監視器，合成一筆
-    expect(logOf(g)).toHaveLength(1)
-    expect(logOf(g)[0]).toMatchObject({ zone: 'd', steps: 3, n: 6 })
-    // 中間有別人加的一筆：再走進 d 區是新的一筆
-    g.gridMove([4, 3])
+    g.gridMove([4, 4]) // 回到 d 區：中間離開過，是新的一筆（不再併進前面那一筆）
+    expect(logOf(g).map((e) => [e.why, e.n, e.steps])).toEqual([['camera', 4, 2], ['camera', 2, 1]])
+    g.gridMove('west') // 在 d 區連續走：照舊合成一筆
+    expect(logOf(g).map((e) => [e.why, e.n, e.steps])).toEqual([['camera', 4, 2], ['camera', 4, 2]])
+    // 中間有別人加的一筆：再走進 d 區也是新的一筆
+    g.gridMove([3, 3])
     commit(g, [{ op: 'meter', kind: 'alert', key: 'm1', delta: 1 }], '有人看了一眼。')
-    g.gridMove([4, 4])
-    expect(logOf(g).map((e) => [e.why, e.n, e.steps])).toEqual([['camera', 6, 3], ['other', 1, undefined], ['camera', 2, 1]])
+    g.gridMove([3, 4])
+    expect(logOf(g).map((e) => [e.why, e.n, e.steps])).toEqual([['camera', 4, 2], ['camera', 4, 2], ['other', 1, undefined], ['camera', 2, 1]])
     expect(logSum(g)).toBe(alertOf(g))
   })
 

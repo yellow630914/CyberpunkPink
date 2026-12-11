@@ -746,6 +746,32 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。${stepLabel(k, state, l, opt)}，這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
 }
 
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 接下內嵌的委託之前：問報酬與預付是多少（0i8：畫面在接案前顯示「報酬 C$X：預付 N%（C$Y），尾款 C$Z」）。
+     * 副本的功能回答（報酬是它的公式）；沒有人回答（沒裝委託功能、算不出來）就不顯示。terms 是 launch 時會帶的條件（預付比例）。
+     */
+    'quest.pay_preview': [{ state: GameState; commission: string; terms?: Record<string, unknown> }, QuestPayPreview | void]
+  }
+}
+
+/** 內嵌的委託的報酬預覽：報酬（C$，基本的；結算時看評價 ±）、預付比例（%）與金額、尾款 */
+export interface QuestPayPreview {
+  reward: number
+  pct: number
+  advance: number
+  balance: number
+}
+
+/** 這一個內嵌的委託的報酬預覽（沒有人回答是 undefined） */
+function payPreview(k: Kernel, state: GameState, raw: Raw): QuestPayPreview | undefined {
+  if (typeof raw.commission !== 'string') return undefined
+  const terms = commissionTerms(k, state, raw.commission).terms
+  const out = k.hooks.run('quest.pay_preview', { state, commission: raw.commission, ...(terms ? { terms } : {}) }).map((h) => h.result).find((r): r is QuestPayPreview => !!r)
+  return out ? { ...out } : undefined
+}
+
 /**
  * 內嵌的委託開出去時帶的條件（0ia）：預付的比例。委託資料寫了 advance（{ pct, flags? }）：flags 裡有旗標成立的取最大的那一個比例，否則用 pct；
  * 沒寫就不帶（委託那邊用預設的三成）。委託的報酬與付錢是 commission 的事，這裡只問旗標。
@@ -836,6 +862,8 @@ export interface WindowOptionView {
   /** 選不了的原因（完整的句子）；選得了是 null */
   locked: string | null
   check?: CheckView
+  /** 這個選項接下的是內嵌的委託時：報酬與預付的預覽 */
+  pay?: QuestPayPreview
 }
 
 export interface WindowView {
@@ -853,7 +881,7 @@ export interface WindowView {
   /** choice 的選項（看不到的不在清單裡）；其餘的任務點是空的 */
   options: WindowOptionView[]
   /** 非 choice 的任務點的動作（choice 的動作在選項上）；story 沒有 */
-  action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string } | null
+  action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string; pay?: QuestPayPreview } | null
   /** 可以先離開 */
   can_leave: boolean
   /** 不能先離開的原因（一句完整的話）；能是 null（和 can_leave 同一件事，畫面照它灰掉「先放著」） */
@@ -877,15 +905,17 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}) }
+    const pay = o.action === 'commission' ? payPreview(k, state, o.raw) : undefined
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
+  const pay = kind === 'commission' ? payPreview(k, state, l.c.raw) : undefined
   const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
-    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
   }
 }
 

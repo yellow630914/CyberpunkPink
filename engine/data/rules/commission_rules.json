@@ -190,6 +190,48 @@
           "street"
         ]
       }
-    ]
+    ],
+    "quest_pay": {
+      "base": {
+        "1": 400,
+        "2": 1200,
+        "3": 4000,
+        "4": 13000,
+        "5": 40000
+      },
+      "scale": {
+        "small": 0.6,
+        "medium": 1,
+        "large": 1.8
+      },
+      "type": {
+        "ct_type_assassinate": 1.2,
+        "ct_type_sabotage": 1.0,
+        "ct_type_seize": 1.0,
+        "ct_type_poach": 1.1,
+        "ct_type_escort": 0.9,
+        "ct_type_rescue": 0.9,
+        "ct_type_collect": 0.8,
+        "ct_type_honeypot": 1.0,
+        "ct_type_entertain": 0.8,
+        "ct_type_hunt_drowned": 1.1,
+        "ct_type_steal_data": 1.0,
+        "ct_type_erase": 1.0,
+        "ct_type_tamper": 1.1,
+        "ct_type_mind": 1.2,
+        "ct_type_salvage": 0.7,
+        "ct_type_smear": 1.0,
+        "ct_type_expose": 0.8,
+        "ct_type_firefight": 1.1,
+        "ct_type_promote": 0.9
+      },
+      "advance_pct": 30,
+      "rating_bonus": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0
+      }
+    }
   }
 ]

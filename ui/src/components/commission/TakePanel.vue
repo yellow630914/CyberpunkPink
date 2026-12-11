@@ -133,7 +133,7 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
           <ReasonButton data-sfx="confirm" pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
         </div>
       </template>
-      <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : '她不肯見你。' }}</div>
+      <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : `現在見不到${board.name}，原因寫在左邊。` }}</div>
     </section>
 
     <aside class="stack">

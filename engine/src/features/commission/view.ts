@@ -47,6 +47,8 @@ export interface LinkRow {
   effect: LinkEffect
   /** 已經用在哪個階段了（生效的那個階段已經開始） */
   used: boolean
+  /** 還在前面等著用這條連動開出來的路的階段（分支寫了 need.link 的、還沒走到或正在選路的階段；效果用掉了路還在，畫面要分開講；0i8） */
+  route_stages: number[]
   /** 大勝才給（M7-engine-followups-5 HE1；連動寫了 major_only 才帶） */
   major_only?: true
 }
@@ -173,8 +175,8 @@ function alertPartsOf(state: GameState, run: Run, alertNow: number): AlertPartsV
   const ext = live ? state.maps.instances[run.map!]!.ext : undefined
   const stage = readAlertLog(isRecord(ext) ? ext.alert_log : undefined)
   if (run.alert_parts) return { start: run.alert_parts.map((p) => ({ ...p })), stage }
-  // 地圖還沒開（選面、選路之前）：警戒是前面留下來的與開始之前事件加減的（0h4）；沒有這兩樣就沒有細目可列
-  if (!live) return { start: run.alert !== 0 && (run.alert_pre?.length ?? 0) > 0 ? heldParts(run) : [], stage }
+  // 地圖還沒開（選面、選路之前）：警戒是前面留下來的與開始之前事件加減的（0h4）；只要警戒不是 0 就列細目（0i8：階段之間的明細合計不可以是 0）
+  if (!live) return { start: run.alert !== 0 ? heldParts(run) : [], stage }
   const was = run.start_alert ?? run.alert
   const gap = alertNow - was - stage.reduce((t, e) => t + e.n, 0)
   return { start: [{ why: 'other', n: was, text: START_OTHER }], stage: gap !== 0 ? [...stage, { why: 'other', n: gap, text: '之前的紀錄沒有細目' }] : stage }
@@ -205,7 +207,8 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
   const links: LinkRow[] = run.links.map((l) => {
     const def = run.def.links[l.id]
     const target = def?.effect?.stage ?? (l.aux ? l.from : l.from + 1)
-    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done), ...(def?.major_only ? { major_only: true as const } : {}) }
+    const route_stages = done ? [] : run.def.stages.flatMap((st, i) => i + 1 >= stage && Object.values(st.faces).some((f) => f?.branches.some((b) => b.need && 'link' in b.need && b.need.link === l.id)) ? [i + 1] : [])
+    return { id: l.id, name: def?.name ?? l.id, type: def?.type ?? 'open', from: l.from, face: l.face, stage: target, effect: def?.effect ? { ...def.effect } : {}, used: target < stage || (target === stage && run.step !== 'face' && !done), route_stages, ...(def?.major_only ? { major_only: true as const } : {}) }
   })
   const breatheWhy = breatheBlock(state, run) ?? k.activity.blockOf(state, 'commit:commission.breathe')
   const retreatWhy = k.activity.blockOf(state, 'commit:commission.retreat')

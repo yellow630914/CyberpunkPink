@@ -157,7 +157,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
 /** 斷線的那幾行（接受的話會怎樣）。 */
 function disconnectLines(d: NonNullable<PendingDefeat['disconnect']>): string[] {
   const sink = Array.isArray(d.sink) ? `${d.sink[0]}～${d.sink[1]}` : d.sink !== undefined ? String(d.sink) : null
-  return ['你被斷線，踢出了內海。', ...(sink ? [`沉溺暴漲（+${sink}）。`] : []), ...(d.deposit ? ['押金被扣下。'] : [])]
+  return ['你被斷線，踢出了內海。', ...(sink ? [`沉溺暴漲（+${sink}）。`] : []), ...(d.deposit ? ['被強制斷線：租來的接入艙，押金不退（用自己的接入艙就沒有這一項）。'] : [])]
 }
 
 /** 斷線的沉溺：範圍照這一場的骰值（同一個狀態同一個數）。 */

@@ -55,7 +55,7 @@ import StageDialog from '../components/commission/StageDialog.vue'
 import ContactCard from '../components/commission/ContactCard.vue'
 import { inRunMode } from '../lib/runMode'
 import { buildRunLayers, guardPostAt } from '../lib/runLayers'
-import { mapCell, markLegend } from '../lib/commissionView'
+import { mapCell, markLegend, runCellKind } from '../lib/commissionView'
 import { useHomeBoard } from '../lib/useHomeBoard'
 
 /**
@@ -93,8 +93,9 @@ function flash() { flashStar.value = false; void nextTick(() => { flashStar.valu
 const runView = computed(() => (runOn.value ? e.commission.view() : null))
 /** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
 const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
-const runCell = (x: number, y: number) => mapCell(runGrid.value?.cells[y]?.[x])
-const runLegend = computed(() => markLegend(runGrid.value?.cells))
+const runStar = computed(() => { const a = runOn.value ? e.commission.goal()?.at : null; return a && runGrid.value && a.sheet === runGrid.value.sheet ? a.at : null })
+const runCell = (x: number, y: number) => mapCell(runCellKind(runGrid.value?.cells[y]?.[x], runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value))
+const runLegend = computed(() => markLegend(runGrid.value?.cells.map((row, y) => row.map((kind, x) => runCellKind(kind, runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value)))))
 const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] ? 'visible' as const : 'hidden' as const)
 const runTokens = computed(() => (runGrid.value ? [{ id: 'me', x: runGrid.value.at[0], y: runGrid.value.at[1], label: '你', kind: 'me' as const }] : []))
 /** 每一格的圖層：守衛、視線、巡邏、★、門、監視器，都從引擎的視圖整理（lib/runLayers）；不在畫面算 */

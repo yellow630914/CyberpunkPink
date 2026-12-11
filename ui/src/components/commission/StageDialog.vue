@@ -101,14 +101,16 @@ const branchKind = (id: string): string => v.value?.branches.find(b => b.id === 
 const layer = computed(() => previewLayers(preview.value, hover.value ?? sel.value, id => branchChar(branchKind(id)), id => v.value?.branches.find(b => b.id === id)?.name ?? id))
 const pvCell = (x: number, y: number) => mapCell(sheet.value?.kinds[y]?.[x])
 const pvFog = () => 'visible' as const
+/** 預覽說明裡列的入口種類：照這一段真的有的路（不再固定寫「攻、潛、談」；0i8） */
+const entryKinds = computed(() => [...new Set((preview.value?.entries ?? []).map(en => branchChar(branchKind(en.branch))))].join('、'))
 const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 </script>
 
 <template>
   <div v-if="v && (v.step === 'face' || v.step === 'branch') && open" class="ov" data-stage-dialog role="dialog" aria-modal="true" :aria-label="`第 ${v.stage} 階段・${v.stageName}`">
     <div v-if="showMap && sheet" class="pv" data-stage-preview aria-label="這一段的地圖預覽">
-      <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="62dvh" />
-      <p class="t-fine pvnote">入口（攻、潛、談）、★ 目標<template v-if="preview?.guards.length">、踩點看過的守衛</template>；滑過一條路會亮出它的入口。</p>
+      <GridMap :w="sheet.w" :h="sheet.h" :cell="pvCell" :fog="pvFog" :layer="layer" :pad="false" :keys="false" :max-cell="40" :label="`${preview?.sheet ?? ''}的預覽`" fit-height="min(62dvh, var(--pv-fit, 62dvh))" />
+      <p class="t-fine pvnote" data-pv-note>入口（{{ entryKinds }}）、★ 目標<template v-if="preview?.guards.length">、踩點看過的守衛</template>；滑過一條路會亮出它的入口。</p>
     </div>
     <section class="panel cut pad card" data-stage-card>
       <div class="hd">
@@ -225,7 +227,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 .tag.mint { background: var(--ram); color: var(--bg); } .tag.gold { background: var(--ap); color: var(--bg); }
 .skip { margin: 0; padding: var(--space-2) var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
-.bar { position: fixed; left: var(--space-4); right: var(--space-4); bottom: var(--mtabs-h, 0px); z-index: var(--z-sheet); padding: var(--space-3) var(--space-5); border: 0; background: var(--a); color: var(--on-a); font: 800 var(--fs-ui, var(--fs-sm)) var(--font); cursor: pointer; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.bar { position: fixed; left: var(--space-4); right: var(--space-4); bottom: calc(var(--mtabs-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-dialog); box-sizing: border-box; min-height: var(--stage-bar-h, 44px); line-height: 1.4; padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--space-2)); border: 0; background: var(--a); color: var(--on-a); font: 800 var(--fs-ui, var(--fs-sm)) var(--font); cursor: pointer; text-align: left; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
 /* 手機：整頁的面板從底下拉上來，按鈕放大，沒開的面不顯示；預覽地圖放在上面 */
 @media (max-width: 960px) {
   .ov { grid-template-columns: minmax(0, 1fr); align-items: end; overflow: auto; }
@@ -235,7 +237,8 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 @media (max-width: 720px) {
   .ov { padding: 0; gap: 0; align-content: end; align-items: stretch; }
   .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: sheet-up var(--dur-fast, .2s) ease-out; }
-  .pv { max-height: 34dvh; overflow: hidden; padding: var(--space-2); }
+  /* 0i8：手機上預覽地圖的高度要小於外框（34dvh）；原本 62dvh 的地圖被 overflow 切掉下半，入口在下半就看不到 */
+  .pv { --pv-fit: 26dvh; max-height: 34dvh; overflow: hidden; padding: var(--space-2); }
   .faces3 { grid-template-columns: minmax(0, 1fr); }
   .facec.closed { display: none; }
   .go .btn { min-height: 44px; flex: 1 1 auto; }

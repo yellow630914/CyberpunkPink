@@ -262,7 +262,7 @@ export function enterDraft(k: Kernel, state: GameState, setup: unknown, origin: 
     data: { id: def.id, grade: gradeOf(def.grade), faction: def.target_faction, stream_goals: [...(def.stream_goals ?? [])] },
   }
   // 任務線開的委託（沒有中間人）：接下就付預付（0ia）；快照在預付之前拍，撤退回到進去之前時預付跟著回去
-  const advance = advanceOf(run)
+  const advance = advanceOf(run, commissionRules(k))
   return [draft(state, 'commission.enter', 'entered', `你進了「${def.name ?? def.id}」，共 ${stagesOf(run)} 個階段。`, [
     { op: 'snapshot.take', kind: 'entry', label: '進入副本前', owner: def.id },
     // 上一趟失敗留下的記號到這裡就沒有用了（回退之後它由 rewind.keep 帶過去，不是從快照來的）
@@ -393,7 +393,8 @@ function rollFor(k: Kernel, state: GameState, skills: string[], dc: number | ((s
 const passedRoll = (r: Rolled): boolean => r.roll.degree === 'critical' || r.roll.degree === 'success'
 
 const rollBeat = (k: Kernel, state: GameState, r: Rolled, text: string): ReportDraft['timeline'][number] => ({
-  layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), tag: 'commission.roll', roll: r.roll, data: { skill: r.skill, dc: r.roll.dc },
+  layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), tag: 'commission.roll', roll: r.roll, // skill_name：基本功是 0 級時核心的骰值不留那一項（值是 0 的加值被濾掉），日誌的「擲骰：○○」會退回屬性名（機械寫成技術）；名字隨拍帶著（0i8）
+  data: { skill: r.skill, skill_name: k.stats.skillName(r.skill), dc: r.roll.dc },
   text: `${text}（${k.stats.skillName(r.skill)}）：${DEGREE_NAME[r.roll.degree]}（骰 ${r.roll.natural}，合計 ${r.roll.total}，對 DC ${r.roll.dc}）`,
 })
 
@@ -469,6 +470,8 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const standAt = direct ? (standNear(sheet, post.at) ?? [post.at[0], post.at[1]]) : undefined
   const ext: Record<string, unknown> = {
     commission: def.id, stage: n, grade: baseGrade, dc_base: dcBaseOf(rules, baseGrade), guards,
+    // 前面的階段拿到的憑證（0i8）：這一段的地圖也認
+    ...((run.keys?.length ?? 0) > 0 ? { keys: [...run.keys!] } : {}),
     ...(controlled.length > 0 ? { controlled } : {}),
     ...(Object.keys(by).length > 0 ? { controlled_by: by } : {}),
     reinforce: Array.from({ length: reinforceN }, (_, i) => foeRef(def, n, grade, 'minion', `r${i + 1}`, undefined, reinforceFaction)),
@@ -697,6 +700,9 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
     if (state.maps.instances[run.map]) changes.push({ op: 'map.close', id: run.map })
   }
   const links = [...run.links]
+  // 這一段拿到的憑證（地圖 ext.keys）帶到下一段（0i8）；地圖在關掉之前讀
+  const inst = run.face === 'meat' && run.map ? state.maps.instances[run.map] : undefined
+  const keys = [...new Set([...(run.keys ?? []), ...(isRecord(inst?.ext) && Array.isArray(inst.ext.keys) ? inst.ext.keys.filter((x): x is string => typeof x === 'string') : [])])]
   const minorOnly = run.face === 'opinion' && run.def.links[face?.gives ?? '']?.major_only === true && run.opinion?.find((o) => o.stage === n)?.outcome === 'minor'
   if (face?.gives && run.no_gives) lines.push(minorOnly ? `這場輿論戰只是小勝，連動「${run.def.links[face.gives]?.name ?? face.gives}」要大勝才拿得到。` : run.face === 'opinion' ? `這場輿論戰沒有贏，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。` : `內海那一段沒有接管任何控制節點，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。`)
   else if (face?.gives && !links.some((l) => l.id === face.gives)) {
@@ -707,7 +713,7 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   // 這一段的帳（0hi）：開始時與做完時的警戒、整趟追蹤度
   const opened = run.open ?? { alert: run.start_alert ?? run.alert, trace: run.trace }
   const logged = [...(run.stage_log ?? []), { stage: n, face: run.face!, ...(run.branch ? { branch: run.branch } : {}), alert_from: opened.alert, alert_to: alert, trace_from: opened.trace, trace_to: run.trace }]
-  const next: Run = { ...run, stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged }
+  const next: Run = { ...run, ...(keys.length > 0 ? { keys } : {}), stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged }
   for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts', 'alert_pre'] as const) delete next[key]
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人

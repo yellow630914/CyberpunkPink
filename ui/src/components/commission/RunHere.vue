@@ -89,7 +89,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
         <div v-for="m in g.members" :key="m.post" class="mem" data-guard-member :data-post="m.post">
           <span>{{ m.patrol ? '巡邏' : '站崗' }}<template v-if="m.count > 1">×{{ m.count }}</template><template v-if="m.gone">・倒下了</template><template v-else-if="m.patrol && m.nextZone">・往{{ m.nextZone }}走</template></span>
           <span v-if="!m.gone && m.seesYou" class="tag warn-t" data-sees-you>看到你了</span>
-          <ReasonButton v-if="!m.gone" sm :reason="null" data-ask-guard @go="act(() => e.commission.askGuard(m.post))">先動手</ReasonButton>
+          <ReasonButton v-if="!m.gone" sm :reason="m.ask" data-ask-guard @go="act(() => e.commission.askGuard(m.post))">先動手</ReasonButton>
         </div>
       </div>
     </section>

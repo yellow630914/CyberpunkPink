@@ -191,8 +191,8 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const fall = fallout(run, rules, nr)
   const xp = xpFor(state, rules, run.def.scale)
   const changes: Change[] = []
-  // 任務線開的委託沒有中間人：報酬照公式、不看評價，也沒有街頭信譽的加減（0if；要不要改成看評價是待決定）
-  const lines: string[] = [`評價 ${rating}。`, ratingPartsLine(parts), ...(run.origin.by === 'quest' ? ['這件委託沒有中間人：報酬與街頭信譽都不看評價。'] : []), ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
+  // 任務線開的委託沒有中間人：報酬照公式、尾款看評價加減（0i8；COMMISSIONS 2.3 節），沒有街頭信譽的加減（0if；要不要加是待決定）
+  const lines: string[] = [`評價 ${rating}。`, ratingPartsLine(parts), ...(run.origin.by === 'quest' ? ['這件委託沒有中間人：報酬看評價加減，街頭信譽不加不減。'] : []), ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
   const ctx = effectCtx(k, state, { source: 'builtin' })
   // 同一個勢力（目標勢力也在管網路的清單裡）只結算一次
   const hostile = new Map<string, number>()
@@ -215,7 +215,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
     }
   }
   // 任務線開的委託（沒有中間人）：做完付尾款，結算頁寫報酬與尾款（0ia）
-  const pay = balanceOf(run)
+  const pay = balanceOf(run, rules, rating)
   if (pay) {
     changes.push(...pay.changes)
     lines.push(...pay.lines)
@@ -228,7 +228,8 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       const res = k.effects.resolve(fx, ctx)
       if (res.errors.length === 0) {
         changes.push(...res.changes)
-        lines.push(...res.lines)
+        // 餘波的來由寫出來（0i8；batch6：「蜂巢：火拼，持續 4 天」看不出和這件委託的關係）
+        lines.push(`這件委託在現實面動了手，留下餘波：${res.lines.join('')}`)
         aftermath.push(...fx.map((e) => (e as unknown as { state: string }).state))
       }
     }

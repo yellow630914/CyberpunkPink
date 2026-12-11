@@ -121,7 +121,8 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
   const purpose = `explore/use/${map}/${marker.id}`
   switch (spec.mark) {
     case 'T':
-      summary = `你在${marker.name}動了手。`
+      // 目標物是這件委託要的「東西」，不進背包（報酬在結算時給）：寫明白，不然玩家以為沒拿到（0i8；batch5 N8）
+      summary = `你在${marker.name}拿到了要拿的東西（目標物算在這件委託上，不進背包）。`
       break
     case 'D':
       summary = `你把自己插上了${marker.name}。`

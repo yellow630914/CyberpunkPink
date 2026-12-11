@@ -47,7 +47,10 @@ export const linkKind = (type: string): { name: string; tone: 'mint' | 'violet' 
 
 /** 一條連動寫給玩家看的來歷：第幾階段、哪一面、對哪個階段 */
 export function linkWhere(l: LinkRow): string {
-  return `第 ${l.from} 階段・${FACE_LABEL[l.face]}面拿到，對第 ${l.stage} 階段${l.used ? '（用掉了）' : ''}`
+  // 效果用掉了、可是後面的階段還有借它開出來的路：分開講，不要讓人以為整條連動沒了（0i8）
+  const later = l.route_stages.filter(n => n > l.stage)
+  const left = l.used && later.length > 0 ? `（效果用掉了；第 ${later.join('、')} 階段還能借它走一條路）` : l.used ? '（用掉了）' : ''
+  return `第 ${l.from} 階段・${FACE_LABEL[l.face]}面拿到，對第 ${l.stage} 階段${left}`
 }
 
 // ---- 輔助結算 ----
@@ -96,6 +99,27 @@ export function mapCell(kind: string | null | undefined): MapCell {
     case 'guard': case 'camera': return { kind: 'trap', mark: MARK_CHAR[kind], title: MARK_NAME[kind] }
     default: return { kind: 'fac', ...(MARK_CHAR[kind] ? { mark: MARK_CHAR[kind] } : {}), ...(MARK_NAME[kind] ? { title: MARK_NAME[kind] } : {}) }
   }
+}
+
+/**
+ * 接下任務線內嵌的委託之前，視窗寫的報酬與預付（0i8；引擎 quest 視窗的 action.pay／option.pay）：
+ * 「報酬 C$190：接下就先付 30%（C$57），尾款 C$133；做完看評價加減。」數字全是引擎算的，這裡只排字。
+ */
+export function payLine(p: { reward: number; pct: number; advance: number; balance: number }): string {
+  const c = (n: number): string => 'C$' + n.toLocaleString('en-US')
+  const tail = '做完看評價加減（S +20%、A +10%、C −10%）。'
+  return p.advance > 0
+    ? '報酬 ' + c(p.reward) + '：接下就先付 ' + p.pct + '%（' + c(p.advance) + '），尾款 ' + c(p.balance) + '；' + tail
+    : '報酬 ' + c(p.reward) + '：沒有預付，做完才入帳；看評價加減（S +20%、A +10%、C −10%）。'
+}
+
+/**
+ * 副本地圖上這一格的種類（0i8）：同一張圖的 T、& 不一定都是這一段的東西——圖上有幾個目標點（T）、有人質格（&），這一趟只用其中一個
+ * （★ 那一個）；其餘的畫成一般的地板，不然玩家以為每個 T 都要去、副本裡沒有人質卻看到「人質」。沒有 ★ 的時候照引擎給的。
+ */
+export function runCellKind(kind: string | null | undefined, isStar: boolean, hasStar: boolean): string | null | undefined {
+  if (hasStar && !isStar && (kind === 'target' || kind === 'hostage')) return 'floor'
+  return kind
 }
 
 /**

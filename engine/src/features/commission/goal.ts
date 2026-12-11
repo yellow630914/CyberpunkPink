@@ -162,7 +162,9 @@ export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuard
   const nameOf = (id: string): string => markerFor(k, run, id)?.marker.name ?? id
   switch (goal.kind) {
     case 'fight': {
-      const place = o.star ? placeName(k, run, o.star) : '遭遇的地方'
+      // 區塊名字不等於 ★ 那一格：入口常在同一個區塊裡（救援的第 2、3 段進場就站在「卸貨口」，目標也寫「走到卸貨口」，★ 卻在別處；0i8），
+      // 所以寫成「某某的 ★」，叫玩家去找地圖上的那顆星
+      const place = o.star ? `${placeName(k, run, o.star)}的 ★` : '遭遇的地方'
       if (!o.hasGuards) return `走到${place}。`
       const name = mainGuardText(k, run.def, face).name
       // 潛行、交涉過了：不必打，走到 ★ 就算（0hf：交涉的句子不再和潛行一樣：談妥了，光明正大走過去）

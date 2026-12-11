@@ -38,12 +38,13 @@
 
 import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ContentError, distance } from '../../core'
-import type { CommissionEntry } from './model'
+import type { CommissionEntry, Run } from './model'
 import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
-import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
+import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, commissionRules, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
 import { achieved, alertRiseChanges, enterDraft, finish, milestone, preMapAlertChanges, pressureDraft } from './run'
+import { questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
@@ -53,7 +54,7 @@ export {
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
-  AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
+  AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, ratingPartsLine, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
@@ -63,6 +64,8 @@ export type { StageLogEntry } from './model'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, TrackNode } from './view'
 export type { PreviewView } from './preview'
+export { advanceOf, balanceOf, previewPayOf, questPayOf } from './pay'
+export type { QuestPay } from './pay'
 export { runPlaceOf } from './place'
 export type { RunPlace } from './place'
 export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'
@@ -165,6 +168,12 @@ export const commissionFeature: Feature = {
       const run = readRun(state)
       const grade = run ? gradeOf(run.def.grade) : undefined
       return run && run.map && state.maps.at?.map === run.map && grade !== undefined ? { grade } : undefined
+    }) as never)
+
+    // 任務線掛點 quest.pay_preview（0i8）：接下內嵌的委託之前，畫面要顯示報酬與預付；只認名字，不 import quest
+    onHook('quest.pay_preview', OWNER, (({ commission, terms }: { commission: string; terms?: Record<string, unknown> }) => {
+      const def = k.content.get<Run['def']>(KIND, commission)
+      return def ? questPayOf({ def, origin: { by: 'quest' }, setup: { def: commission, ...(terms ? { terms } : {}) } } as never, commissionRules(k)) ?? undefined : undefined
     }) as never)
 
     // 回到快照：還沒發的失敗記號帶到回去之後的狀態（紀錄由核心留；其餘的都回去）

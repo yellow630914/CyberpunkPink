@@ -4638,3 +4638,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3163 | AI 關係提議列入 pending.list（kind relation）。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts、engine/tests/features/0i7-ui-flow.test.ts |
 | 3164 | 名冊拿出須先確認；exitList 的 lock 蓋過各出口自己的理由。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
 | 3165 | 委託地圖圖例只列出現的格種。 | 0i7 | ui/tests/fix/0i7-ui-flow.test.ts |
+| 3166 | 副本、內海戰鬥的任務線委託：報酬基底、規模與種類係數、預付比例、評價加減都在 `commission_rule/default.quest_pay`，程式只有預設值。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3167 | 任務線委託的尾款預設不看評價（`rating_bonus` 四級都是 0，使用者 2026-12-11），資料寫了加減才照寫的算、不低於預付；街頭信譽另見 0ig。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3168 | 接案前的報酬與預付由 `quest.pay_preview` 掛點取得，quest 不 import commission。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3169 | 副本的憑證（`keys`）跨階段保留：換段開新地圖時帶進新地圖。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3170 | 階段間的警戒明細合計等於 `run.alert`。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3171 | `LinkRow.route_stages` 只列後面還在等該連動的階段，連動用完後仍可借它走路時要寫出來。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
+| 3172 | 日誌：同一份報告同一個量表先加減後設值，設值不顯示；監視器日誌只合併一直待在同區的連續步。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
+| 3173 | 內海戰敗的斷線句子不寫「押金被扣下」；內海戰鬥結算區分「處理掉了」與「逃走了」。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
+| 3174 | `MemberView.ask`：守衛卡「先動手」被擋時有原因文字。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |

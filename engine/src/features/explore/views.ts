@@ -4,7 +4,7 @@
 import type { GameState, GridKernel, MarkerDef, SheetDef, SpecialMapEntry } from '../../core'
 import { Sheet, checkPassChance, gridHere, guardDark, guardSight, isHomeMapKind, isNetMapKind, isRideMapKind, sees, sightCells } from '../../core'
 import type { Ext } from './ext'
-import { extOf, groupsOf, hasKey, isControlled, isRec, strList } from './ext'
+import { CONTACT_PENDING, contactOf, extOf, groupsOf, hasKey, isControlled, isRec, strList } from './ext'
 import { groupName, moverOf, sheetOfPost } from './guards'
 import { patrolOf, patrolPlan } from './sight'
 import type { Pt } from './sight'
@@ -29,6 +29,8 @@ export interface MemberView {
   seesYou: boolean
   waved: boolean
   gone: boolean
+  /** 「先動手」現在做不了的原因（一句完整的話）；做得了是 null。畫面的按鈕照它灰掉並寫原因（0i8：按了沒反應也沒提示） */
+  ask: string | null
 }
 export interface GroupView {
   id: string
@@ -81,6 +83,8 @@ export function guardView(k: GridKernel, state: GameState): GroupView[] {
         nextZone: plan?.zone != null ? zoneName(sheet, plan.zone) : null,
         seesYou: here_ && !gone && sees(sheet, at, me, range),
         waved: waved.includes(m.post), gone,
+        ask: gone ? '他已經倒下了。' : !here_ ? '他不在你站的這一張圖頁上。' : contactOf(ext) ? CONTACT_PENDING
+          : Math.abs(at[0] - me[0]) + Math.abs(at[1] - me[1]) !== 1 ? `要站在${groupName(group, found.marker)}旁邊（上下左右）才能找他。` : null,
       })
     }
     if (!members.length) continue

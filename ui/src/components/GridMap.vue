@@ -191,6 +191,8 @@ function over(e: MouseEvent) {
           </template>
           <span v-if="c.v.quest" class="qm" :class="['q-' + c.v.quest.icon, { urgent: c.v.quest.urgent }]" data-quest-mark :data-quest-icon="c.v.quest.icon" :data-quest-count="c.v.quest.count"><i aria-hidden="true">{{ c.v.quest.icon === 'start' ? '!' : '?' }}</i><b v-if="c.v.quest.count > 1" class="qn">{{ c.v.quest.count }}</b></span>
         </template>
+        <!-- 目標在霧裡也要看得到（0i8：★ 在還沒看過的格子上，玩家不知道往哪走）；霧底下只畫 ★，其餘的層還是不畫 -->
+        <span v-else-if="c.l?.star" class="ly-star in-fog" :class="{ flash: c.l.flash }" data-layer="star" title="目標（還沒看過的地方）">★</span>
       </div>
       </div>
       <div class="ov">

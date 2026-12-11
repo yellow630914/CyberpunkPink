@@ -323,6 +323,17 @@ export interface CommissionRules {
   rating_peak: number
   /** 委託的餘波（DOWNTIME 6.1 節、COMMISSIONS 第 8 節）：做完時照路線與目標勢力，在委託的那一區加區域狀態；依序看每一條 */
   aftermath: AftermathRule[]
+  /** 任務線內嵌的委託（沒有中間人）的報酬公式（0ia、0i8：從 pay.ts 的常數搬進資料） */
+  quest_pay: QuestPayRules
+}
+
+/** 任務線內嵌的委託的報酬：報酬 = base[等級] × scale[規模] × type[類型]（四捨五入到十位）；預付 advance_pct %；評價照 rating_bonus 加減尾款（COMMISSIONS 2.3 節） */
+export interface QuestPayRules {
+  base: Record<string, number>
+  scale: Record<string, number>
+  type: Record<string, number>
+  advance_pct: number
+  rating_bonus: Record<'S' | 'A' | 'B' | 'C', number>
 }
 
 /**
@@ -385,6 +396,17 @@ export const DEFAULT_COMMISSION_RULES: CommissionRules = {
   aux_bonus: { strong: 4, mid: 2, weak: 0, none: 0 },
   // 暫定：COMMISSIONS 第 8 節「有階段走了現實：目擊者、監視畫面」＋ DOWNTIME 6.1 節的例子（在舊港殺了胭脂堂的人 → 舊港「火拼」）
   aftermath: [{ state: 'gang_war', faces: ['meat'], target_class: ['street'] }],
+  quest_pay: {
+    base: { 1: 400, 2: 1200, 3: 4000, 4: 13000, 5: 40000 },
+    scale: { small: 0.6, medium: 1, large: 1.8 },
+    type: {
+      ct_type_assassinate: 1.2, ct_type_sabotage: 1.0, ct_type_seize: 1.0, ct_type_poach: 1.1, ct_type_escort: 0.9, ct_type_rescue: 0.9, ct_type_collect: 0.8,
+      ct_type_honeypot: 1.0, ct_type_entertain: 0.8, ct_type_hunt_drowned: 1.1, ct_type_steal_data: 1.0, ct_type_erase: 1.0, ct_type_tamper: 1.1, ct_type_mind: 1.2,
+      ct_type_salvage: 0.7, ct_type_smear: 1.0, ct_type_expose: 0.8, ct_type_firefight: 1.1, ct_type_promote: 0.9,
+    },
+    advance_pct: 30,
+    rating_bonus: { S: 0, A: 0, B: 0, C: 0 }, // 使用者 2026-12-11：任務線委託的報酬不看評價
+  },
 }
 
 type NumericRule = 'stage_minutes' | 'stealth_fail_alert' | 'leak_alert' | 'check_fail_alert' | 'dc_base' | 'dc_per_grade' | 'reinforce_count' | 'hard_alert' | 'hard_grade_up' | 'pressure_at' | 'aux_pressure' | 'aux_rest' | 'aux_injured_days'
@@ -410,6 +432,28 @@ function aftermathProblems(a: unknown, no: number): string[] {
   return p
 }
 
+const QUEST_PAY_MAPS = ['base', 'scale', 'type'] as const
+const RATING_KEYS = ['S', 'A', 'B', 'C'] as const
+const isNum = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+
+/** 任務線委託報酬那一欄的格式問題；訊息都以 `quest_pay ` 開頭 */
+function questPayProblems(q: unknown): string[] {
+  if (!isRecord(q)) return ['quest_pay 要是物件']
+  const p: string[] = []
+  for (const key of Object.keys(q)) if (![...QUEST_PAY_MAPS, 'advance_pct', 'rating_bonus'].includes(key)) p.push(`quest_pay 的 ${key} 不是認得的欄位`)
+  for (const m of QUEST_PAY_MAPS) {
+    const v = q[m]
+    if (v === undefined) continue
+    if (!isRecord(v) || Object.values(v).some((x) => !isNum(x, 0, 1_000_000))) p.push(`quest_pay 的 ${m} 要是 { 名稱: 0～1000000 的數字 }`)
+  }
+  if (q.advance_pct !== undefined && !(isSafeInt(q.advance_pct) && q.advance_pct >= 0 && q.advance_pct <= 100)) p.push('quest_pay 的 advance_pct 要是 0～100 的整數')
+  if (q.rating_bonus !== undefined) {
+    const b = q.rating_bonus
+    if (!isRecord(b) || Object.keys(b).some((x) => !(RATING_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !isNum(v, -1, 5))) p.push('quest_pay 的 rating_bonus 要是 { S?, A?, B?, C? }，每一項是 −1～5 的數字（加成的比例）')
+  }
+  return p
+}
+
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   for (const [key, lo, hi] of [...RULE_FIELDS, ...NET_RULE_FIELDS, ...OPINION_RULE_FIELDS]) if (e[key] !== undefined && !(isSafeInt(e[key]) && e[key] >= lo && e[key] <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
@@ -422,6 +466,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!isRecord(b) || Object.keys(b).some((x) => !(AUX_BONUS_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !(isSafeInt(v) && v >= 0 && v <= 20))) p.push('aux_bonus 要是 { strong?, mid?, weak?, none? }，每一項是 0～20 的整數')
   }
   if (e.net_watchers !== undefined && !isTextList(e.net_watchers)) p.push('net_watchers 要是勢力 id 的陣列')
+  if (e.quest_pay !== undefined) p.push(...questPayProblems(e.quest_pay))
   if (e.aftermath !== undefined) {
     if (!Array.isArray(e.aftermath)) p.push('aftermath 要是陣列')
     else e.aftermath.forEach((a, i) => p.push(...aftermathProblems(a, i + 1)))
@@ -444,6 +489,14 @@ export function commissionRules(k: Pick<Kernel, 'content'>): CommissionRules {
   out.aux_bonus = { ...DEFAULT_COMMISSION_RULES.aux_bonus }
   if (e.aux_skills !== undefined && !bad.has('aux_skills')) for (const [f, v] of Object.entries(e.aux_skills as Record<string, string[]>)) out.aux_skills[f as 'meat'] = [...v]
   if (e.aux_bonus !== undefined && !bad.has('aux_bonus')) Object.assign(out.aux_bonus, e.aux_bonus)
+  // 任務線委託的報酬：寫了的項目蓋掉預設（格式不對整欄忽略）
+  out.quest_pay = clone(DEFAULT_COMMISSION_RULES.quest_pay)
+  if (e.quest_pay !== undefined && !bad.has('quest_pay')) {
+    const q = e.quest_pay as Partial<QuestPayRules>
+    for (const m of QUEST_PAY_MAPS) if (q[m]) Object.assign(out.quest_pay[m], q[m])
+    if (q.advance_pct !== undefined) out.quest_pay.advance_pct = q.advance_pct
+    if (q.rating_bonus) Object.assign(out.quest_pay.rating_bonus, q.rating_bonus)
+  }
   // 餘波：寫了而且合格就整張換掉，否則用預設
   out.aftermath = clone(DEFAULT_COMMISSION_RULES.aftermath)
   if (e.aftermath !== undefined && !bad.has('aftermath')) out.aftermath = clone(e.aftermath as AftermathRule[])
@@ -963,6 +1016,8 @@ export interface Run {
    * 開地圖時寫進起始明細（stageParts）、開了就刪；沒開地圖的段做完（milestone）也刪（那時它們已是「前面留下來的」）。
    */
   alert_pre?: AlertPart[]
+  /** 前面的階段拿到的憑證（地圖的 ext.keys；0i8）：下一段開地圖時帶進去，同一件委託拿到的憑證每一段都認 */
+  keys?: string[]
   frozen?: boolean
   /** 目標的進度 */
   won?: boolean
