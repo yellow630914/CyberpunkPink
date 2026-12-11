@@ -16,6 +16,7 @@ ROOT = os.path.normpath(os.path.join(IMPORT, '..', '..'))
 sys.path.insert(0, IMPORT)
 
 import sea_fixed  # noqa: E402
+import world_common  # noqa: E402
 from lib import pack  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
@@ -57,6 +58,14 @@ class Convert(unittest.TestCase):
             self.assertEqual(b['district'], 'inner_sea', b['id'])
             self.assertEqual(b['map'], 'map_' + b['id'], b['id'])
             self.assertTrue(b['look'], b['id'])
+
+    def test_atoll_front_desks_carry_their_faction(self):
+        # 0ct 後續 3：SITES 13.8 節最後一欄 → block.faction（前台才有；id 的後半就是那家企業）
+        for bid, b in self.blocks.items():
+            if b.get('net_zone') == 'atoll':
+                self.assertEqual(b['faction'], bid.replace('b_atoll_', ''), bid)
+            else:
+                self.assertNotIn('faction', b, bid)
 
     def test_exits_stay_in_the_net_and_pair_up(self):
         for b in self.blocks.values():
@@ -136,7 +145,7 @@ class Write(unittest.TestCase):
         cls.tmp = d
         cls.out = os.path.join(d, 'out')
         shutil.copytree(OUT, cls.out, ignore=shutil.ignore_patterns('*.pack.json'))
-        names = ('block.json', 'net_site.json', 'construct.json', 'construct.src.json', 'maze_rule.json', 'shop.json', 'shop.src.json', 'facility_type.json')
+        names = ('block.json', 'net_site.json', 'construct.json', 'construct.src.json', 'maze_rule.json', 'shop.json', 'shop.src.json', 'shop_type.json', 'shop_type.src.json', 'facility_type.json')
         cls.snap = []
         for _ in range(2):
             assert sea_fixed.main(['--out', cls.out]) == 0
@@ -160,7 +169,8 @@ class Write(unittest.TestCase):
             self.assertEqual(c, base, cid)   # 其餘照那一件的 I 級
 
     def test_net_shop_and_open(self):
-        shops = [s for s in pack.read_kind(self.out, 'shop')[0] if s['district'] == 'inner_sea']
+        net = {x['id'] for x in world_common.load_dict('net_shops')['shops']}   # 0ct 後續：網內的店的貨（net_shops.py）另有 test_net_shops.py
+        shops = [s for s in pack.read_kind(self.out, 'shop')[0] if s['district'] == 'inner_sea' and s['id'] not in net]
         self.assertEqual(shops, [{'id': 's_avenue_port_f3', 'type': 'cash_exchange', 'name': '緋櫻銀行網內分行', 'district': 'inner_sea', 'block': 'b_avenue_port', 'facility': 'F3'}])
         bs = {b['id']: b for b in pack.read_kind(self.out, 'block')[0]}
         self.assertEqual(bs['b_avenue_port']['facilities']['F3']['open'], {})   # 網內的店不打烊（cash_exchange 的種類有營業時間）

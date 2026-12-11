@@ -166,6 +166,11 @@ export interface BlockEntry extends ContentEntry {
    * enter_floor { face: 'net', region: <這個值>, district, block }（不發 enter_block、enter_bridge、walk：街頭的事不在網內發生）
    */
   net_zone?: string
+  /**
+   * 前台的企業（0ct 後續；勢力的 id，要同時寫 net_zone）：這一塊是那家企業在內海的前台，走進來與走動的 enter_floor 多帶 faction（事件的 $faction 換成這一家；
+   * EVENTS_CITY「子網與內海」的 nt_atoll_frontdesk）。不帶 fixed：前台是街區，環礁四件（where.fixed）仍然只在固定子網抽
+   */
+  faction?: string
 }
 
 export interface FacilityTypeEntry extends ContentEntry {
@@ -269,6 +274,7 @@ export function blockProblems(e: Record<string, unknown>): string[] {
   if (!isText(e.name)) p.push('要有 name')
   if (e.kind !== 'block' && e.kind !== 'bridge') p.push("kind 只能是 'block' 或 'bridge'")
   if (e.net_zone !== undefined && !(typeof e.net_zone === 'string' && /^[a-z][a-z0-9_]*$/.test(e.net_zone))) p.push('net_zone 要是內海公開區的 id（小寫英數與底線，例 harbor、avenue、paradise）')
+  if (e.faction !== undefined && !(isText(e.faction) && typeof e.net_zone === 'string')) p.push('faction 要是勢力的 id，而且要同時寫 net_zone（只有內海的前台有企業）')
   if (!isText(e.map)) p.push('要有 map（地圖 id）')
   const exits = e.exits === undefined ? {} : e.exits
   if (!isRecord(exits)) p.push('exits 要是 { [標記 id]: { to, arrive } }')

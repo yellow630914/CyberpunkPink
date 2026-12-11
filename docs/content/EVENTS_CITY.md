@@ -2196,13 +2196,14 @@
   - 不管他：`memory { text: '迷宮館深層有個出不去的人，你沒有管他。' }`。
 
 ### 前台的客服認得你（`nt_atoll_frontdesk`）
-- **在哪、條件**：`enter_floor`；`where: { face: net, fixed: true }`（企業環礁的固定子網，某家的前台）；`requires: hostility { key: $faction, min: 20 }`。
+- **在哪、條件**：`enter_floor`；`where: { face: net, region: atoll }`（企業環礁的前台：前台的街區 `b_atoll_*` 走進來與走動時發，`faction` 是那一塊寫的企業，SITES 13.8 節；0ct 後續）；`requires: hostility { key: $faction, min: 20 }`。
 - **類型**：麻煩；權重 3；3 天。
 - **開場**：前台的客服化身笑著向你鞠躬，叫出了你在現實的名字，接著說「您的案件有專人處理，請稍候」。展示廳兩邊的門同時關上了。
 - **選項**：
   - 冒充另一個客戶（表演 DC 16）：成功：門打開，沒事；失敗：`hostility { key: $faction, amount: 3 }`。
   - 投訴系統認錯人（交涉 DC 13）：成功：它道歉，旗標 `atoll:frontdesk_cleared`；失敗：時間 +1 小時。
   - 拔線：`hostility { key: $faction, amount: 2 }`。
+- **備註**：0ct 後續：前台是街區，不是固定子網；`where.fixed` 的環礁四件（下面）不在前台抽，這一件是前台自己的（前台的街區寫 `faction`，SITES 13.8 節）。
 
 ### 被遺忘的員工憑證（`nt_atoll_credential`）⚠ 部分（見下）
 - **在哪、條件**：`enter_floor`（原本是 open，網內沒有人發，AUDIT-events E31 改成 enter_floor）；`where: { face: net, fixed: true }`（企業環礁的固定子網，員工區）。**環礁四件只在網內固定子網出現**（使用者 2026-12-04 裁決；`fixed` 由 netrun 在固定子網的 `enter_floor` 觸發點帶），街上、深海、永晝園與委託的子網擲不到。

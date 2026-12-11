@@ -4665,3 +4665,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3190 | 成人道具括號裡的叫法寫在說明開頭，建角清單搜「眼罩」「跳蛋」找得到。 | 0ig | engine/tests/features/0ig-small.test.ts |
 | 3191 | 建角不因物品的 `adult` 記號擋東西（我們不替玩家審核）；年齡下限 `min_age` 不低於 18 照舊。 | 0ig | engine/tests/features/0ig-small.test.ts |
 | 3192 | 戰鬥畫面（`/combat`、`/netcombat`、`/opinion`）按 F5 或 Ctrl+S 被攔下、提示「戰鬥中不能快速存檔。」、不存檔（不再變成瀏覽器重新整理）；遊戲畫面的快速存檔、其他畫面與 F9 不變。 | 0ig | ui/tests/fix/0ig-small-ui.test.ts |
+| 3193 | 網內的店的貨：`shop.fixed_constructs`、`fixed_skins` 的每個 id 都在包裡且有定價；公開的地方（大街、樂園島、前台）的店不賣違禁的構裝；比賽版（`cs_maze_*`）不賣；聖堂的貨只在牆語者的攤位；備品庫不賣聖堂、同人、駭入程式。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3194 | 構裝與 SKIN 只買不收：買得到（背包多一件、帳戶少錢，登記的要用帳戶）、`shopView` 的 `shelf` 有它們、`sell` 沒有；`fixed_constructs`／`fixed_skins` 指到沒有的構裝或 SKIN 載入時報錯。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3195 | 店的營業時段：`shop.open` 時段外 `shopBlock` 說原因、結帳丟錯；時段內放行；`shopProblems` 擋不認得的時段、星期、鍵與空的 `open`。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3196 | SKIN 照「哪裡拿」：網內店賣的 SKIN 的 ITEMS 11.8「哪裡拿」都在那間店寫的清單裡；成人向的 SKIN 白天的四十二番街不賣、只在夜間櫥窗；賣不到的 SKIN 剛好是 SITES 13.9「沒有做的店」與限定款那幾件。 | 0ct | tools/import/tests/test_net_shops.py |
+| 3197 | 潛入中接牆報貼文：`commit:quest.start` 在 `DIVE_NET_ONLY`、不在 `DIVE_ALLOW`；腳下是網內放行，是現實的街仍擋（先登出）；任務線其他的動作（`commit:quest.settle` 之類）、休息、家園、治療仍擋。 | 0ct | engine/tests/features/0ct-dive-allow.test.ts |
+| 3198 | 前台的企業：九塊前台各寫 `faction`（id 的後半、是資料裡有的勢力），別的街區不寫；前台的 `enter_floor` 的 `where` 多 `faction`、不帶 `fixed`；`nt_atoll_frontdesk` 對那一家的敵對值 20 以上才在前台抽得到、`$faction` 就是那一家；環礁四件在前台抽不到。 | 0ct | engine/tests/features/0ct-atoll-frontdesk.test.ts |
+| 3199 | 驗收（工單）：備品庫有 shop 賣構裝、皮店有 shop 賣 SKIN、網內街區的 shop 都在 `inner_sea`、不洗錢、至少 3 間。 | 0ct | engine/tests/features/0ct-net-shops.test.ts |

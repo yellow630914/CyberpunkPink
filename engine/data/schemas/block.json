@@ -59,6 +59,15 @@
         "help": "寫了就是內海的公開區（港灣 harbor、大街 avenue、樂園島 paradise）：走進來與走動發 enter_floor { face: net, region: 這個值, district, block }，不發街頭的 enter_block、enter_bridge、walk。"
       }
     },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "前台的企業",
+        "help": "勢力的 id。寫了（要同時寫 net_zone）就是那家企業在內海的前台：走進來與走動發的 enter_floor 多帶 faction（事件的 $faction 換成這一家；nt_atoll_frontdesk 抽得到）。不帶 fixed：前台是街區，環礁四件（where.fixed）仍然只在固定子網抽。",
+        "ref": "faction"
+      }
+    },
     "reef": {
       "type": "boolean",
       "x-cpp": {
@@ -824,6 +833,38 @@
       "map": "map_b_reef_whalefall",
       "net_zone": "reef",
       "reef": true
+    },
+    {
+      "id": "b_atoll_demo",
+      "district": "inner_sea",
+      "name": "某企業・前台",
+      "kind": "block",
+      "map": "map_b_atoll_demo",
+      "net_zone": "atoll",
+      "faction": "hizakura",
+      "exits": {
+        "E2": {
+          "to": "b_avenue_port",
+          "arrive": "E4"
+        }
+      },
+      "facilities": {
+        "F1": {
+          "type": "landmark",
+          "name": "客服櫃台"
+        }
+      },
+      "look": "企業在內海的前台：客服、商店與展示廳。",
+      "mods": {
+        "events": [
+          {
+            "categories": [
+              "trouble"
+            ],
+            "mult": 1.5
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,0 +1,508 @@
+{
+  "_meta": {
+    "name": "net_shops",
+    "tool": "手寫（0ct 後續 1）",
+    "purpose": "SITES 13.3～13.6 節網內的店 → shop 與它的 shop_type。貨只有「規則」，轉換器（net_shops.py）照 ITEMS 11.8 的「哪裡拿」與 out/construct.json 展開成 fixed_skins、fixed_constructs。",
+    "sources": "SITES 13.9 節（表）；ITEMS 11.2～11.8；SITES 13.7 節（牌子落在哪裡）",
+    "selectors": "constructs 的每一項是一個選取：brand、class、series、legal、not_legal 是「其中一個」；grade_min、grade_max 是等級範圍；各鍵一起成立；多項取聯集；比賽版（cs_maze_*）與沒有定價的不收"
+  },
+  "types": [
+    {
+      "id": "net_shop",
+      "name": "網內店",
+      "catalog": [],
+      "buys": [],
+      "grade_max": 5,
+      "cash": false,
+      "scan_registered": true,
+      "shop_mult": 1,
+      "basis": "SITES 13.1：公開的地方照表價；登記的貨買的時候掃橋；網內沒有現金晶片，用帳戶。貨全部寫在 shop 的 fixed_constructs／fixed_skins，所以 catalog 空"
+    },
+    {
+      "id": "net_shop_orihime",
+      "name": "網內店（織女專櫃）",
+      "catalog": [],
+      "buys": [],
+      "grade_max": 5,
+      "cash": false,
+      "scan_registered": true,
+      "shop_mult": 0.9,
+      "basis": "SITES 13.3：崑崙的網內商城裡織女的構裝打九折"
+    },
+    {
+      "id": "net_reef_stall",
+      "name": "暗礁的攤位",
+      "catalog": [],
+      "buys": [],
+      "grade_max": 5,
+      "cash": true,
+      "scan_registered": false,
+      "shop_mult": 1,
+      "basis": "SITES 13.5：暗礁沒有貞網局，不掃橋；收現金晶片也收帳戶（暫定）"
+    },
+    {
+      "id": "net_reef_stall_d",
+      "name": "暗礁的攤位（九折）",
+      "catalog": [],
+      "buys": [],
+      "grade_max": 5,
+      "cash": true,
+      "scan_registered": false,
+      "shop_mult": 0.9,
+      "basis": "SITES 13.5：手寫構裝攤表價 × 0.9"
+    },
+    {
+      "id": "net_reef_black",
+      "name": "暗礁的老攤",
+      "catalog": [],
+      "buys": [],
+      "grade_max": 5,
+      "cash": true,
+      "scan_registered": false,
+      "shop_mult": 1.3,
+      "basis": "SITES 13.5：蚌殼市的老攤表價 × 1.3"
+    }
+  ],
+  "shops": [
+    {
+      "id": "s_avenue_shops_f1",
+      "block": "b_avenue_shops",
+      "facility": "F1",
+      "type": "net_shop",
+      "name": "皮店",
+      "skin_sources": [
+        "皮店"
+      ],
+      "basis": "SITES 13.3「皮店」：ITEMS 11.8「哪裡拿」寫皮店的那些（限定款不在內，照 nt_avenue_skin）"
+    },
+    {
+      "id": "s_avenue_shops_f2",
+      "block": "b_avenue_shops",
+      "facility": "F2",
+      "type": "net_shop",
+      "name": "構裝店「備品庫」",
+      "constructs": [
+        {
+          "brand": [
+            "nightingale",
+            "orihime",
+            "blackspring"
+          ],
+          "class": [
+            "weapon"
+          ],
+          "grade_max": 2,
+          "not_legal": [
+            "banned"
+          ]
+        },
+        {
+          "brand": [
+            "nightingale",
+            "orihime",
+            "blackspring"
+          ],
+          "class": [
+            "defense"
+          ],
+          "grade_max": 4,
+          "not_legal": [
+            "banned"
+          ]
+        },
+        {
+          "brand": [
+            "nightingale",
+            "orihime",
+            "blackspring",
+            "kaleido"
+          ],
+          "class": [
+            "tool"
+          ],
+          "legal": [
+            "free",
+            "register"
+          ]
+        },
+        {
+          "series": [
+            "cs_body_gatekeeper"
+          ]
+        }
+      ],
+      "basis": "SITES 13.3「備品庫」：夜鶯、織女與黑泉的武器到 II 級、防護到 IV 級，工具裡標自由與登記的，構裝體「守門人」；不賣聖堂與同人的牌子、不賣駭入程式；違禁的不賣（13.1 節）。工具的牌子：這三家加萬華鏡（鏡像是工具、登記）"
+    },
+    {
+      "id": "s_avenue_shops_f3",
+      "block": "b_avenue_shops",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "崑崙的網內商城",
+      "skin_sources": [
+        "崑崙的網內商城"
+      ],
+      "basis": "SITES 13.3「崑崙的網內商城」：ITEMS 11.8 寫崑崙的網內商城的那些 SKIN"
+    },
+    {
+      "id": "s_avenue_shops_f3_orihime",
+      "block": "b_avenue_shops",
+      "facility": "F3",
+      "type": "net_shop_orihime",
+      "name": "崑崙的網內商城・織女專櫃",
+      "constructs": [
+        {
+          "series": [
+            "cs_starter_pistol",
+            "cs_static",
+            "cs_heat_shroud",
+            "cs_noise_generator",
+            "cs_cooling_fan"
+          ],
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "basis": "SITES 13.3「崑崙的網內商城」：織女的構裝也放在這裡賣（入門手槍、靜電、散熱罩、雜訊產生器、冷卻扇），打九折；公開的地方不賣違禁（13.1 節）"
+    },
+    {
+      "id": "s_avenue_shops_f4",
+      "block": "b_avenue_shops",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "桃子屋的網內店",
+      "skin_sources": [
+        "桃子屋的網內店"
+      ],
+      "basis": "SITES 13.3「桃子屋的網內店」：桃子吉祥物、桃子屋制服、桃子屋工作連身服"
+    },
+    {
+      "id": "s_avenue_shops_f4_night",
+      "block": "b_avenue_shops",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "桃子屋的網內店（深夜櫃）",
+      "open": {
+        "time": [
+          "late"
+        ]
+      },
+      "skin_sources": [
+        "桃子屋的網內店（深夜）"
+      ],
+      "basis": "SITES 13.3「桃子屋的網內店」：深夜櫃 0～4 點開，賣桃子屋裸體圍裙。引擎的時段是 late（23～3 點）；0～4 點用最接近的一段"
+    },
+    {
+      "id": "s_avenue_shops_f7",
+      "block": "b_avenue_shops",
+      "facility": "F7",
+      "type": "net_shop",
+      "name": "攤位巷",
+      "skin_sources": [
+        "大街的攤位"
+      ],
+      "constructs": [
+        {
+          "series": [
+            "cs_net_cable",
+            "cs_barrage",
+            "cs_spam_flooder",
+            "cs_decoy",
+            "cs_stud_remover",
+            "cs_grapple_line"
+          ],
+          "grade_max": 2,
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "basis": "SITES 13.3「攤位巷」：大街的攤位的 SKIN，加同人構裝裡標登記與許可的 I～II 級（網線、彈幕、洗版機、誘餌、拆釘鉗、鉤索）"
+    },
+    {
+      "id": "s_avenue_channel_f3",
+      "block": "b_avenue_channel",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "四十二番街的網內分店",
+      "skin_sources": [
+        "四十二番街的網內分店"
+      ],
+      "skin_adult": false,
+      "basis": "SITES 13.3「四十二番街的網內分店」：白天是乾淨的精品店，成人向的那幾件只在夜晚上架（夜間櫥窗另一筆）"
+    },
+    {
+      "id": "s_avenue_channel_f3_night",
+      "block": "b_avenue_channel",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "四十二番街的網內分店（夜間櫥窗）",
+      "open": {
+        "time": [
+          "prime",
+          "late"
+        ]
+      },
+      "skin_sources": [
+        "四十二番街的網內分店"
+      ],
+      "skin_adult": true,
+      "basis": "SITES 13.3「四十二番街的網內分店」：夜晚把後半間的成人向櫥窗打開。引擎的時段 prime＋late（19～3 點）；SITES 沒有寫幾點，暫定"
+    },
+    {
+      "id": "s_avenue_channel_f4",
+      "block": "b_avenue_channel",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "玻璃岸的網內藝廊",
+      "skin_sources": [
+        "玻璃岸的網內藝廊"
+      ],
+      "basis": "SITES 13.3「玻璃岸的網內藝廊」：ITEMS 11.8 寫玻璃岸的網內藝廊的那些（蜜腺的晚安活絲睡裙寄賣在這裡）。「訪客可以看，買要先預約」沒有做"
+    },
+    {
+      "id": "s_avenue_channel_f5",
+      "block": "b_avenue_channel",
+      "facility": "F5",
+      "type": "net_shop",
+      "name": "女僕公會的網內接待處",
+      "skin_sources": [
+        "女僕公會的網內接待處"
+      ],
+      "basis": "SITES 13.3「女僕公會的網內接待處」：白手套・總管"
+    },
+    {
+      "id": "s_isle_stage_f2",
+      "block": "b_isle_stage",
+      "facility": "F2",
+      "type": "net_shop",
+      "name": "深夜場的小劇場「零時」",
+      "open": {
+        "time": [
+          "late"
+        ]
+      },
+      "skin_sources": [
+        "樂園島的深夜場"
+      ],
+      "basis": "SITES 13.4「零時」：頭版星形打歌服、只有光的全息裙；只在 22～4 點開。引擎的時段 late（23～3 點）"
+    },
+    {
+      "id": "s_reef_whalefall_f2",
+      "block": "b_reef_whalefall",
+      "facility": "F2",
+      "type": "net_reef_black",
+      "name": "蚌殼市的老攤",
+      "constructs": [
+        {
+          "brand": [
+            "nightingale",
+            "orihime",
+            "blackspring"
+          ],
+          "class": [
+            "weapon"
+          ],
+          "legal": [
+            "banned"
+          ],
+          "grade_min": 3
+        },
+        {
+          "series": [
+            "cs_optical_camo",
+            "cs_backdoor_key",
+            "cs_battering_ram",
+            "cs_bricklayer",
+            "cs_circuit_breaker",
+            "cs_throne",
+            "cs_mop",
+            "cs_red_dot"
+          ]
+        }
+      ],
+      "basis": "SITES 13.5「蚌殼市的老攤」：違禁級的武器構裝（III 級以上）、光學迷彩、後門鑰匙、駭入程式（破城槌、泥瓦匠、斷路器、王座、拖把、紅點），表價 × 1.3。武器的牌子照 13.7 節：夜鶯、織女、黑泉（同人與聖堂的武器在各自的攤位）"
+    },
+    {
+      "id": "s_reef_doujin_f2",
+      "block": "b_reef_doujin",
+      "facility": "F2",
+      "type": "net_reef_stall",
+      "name": "午夜印刷的攤位",
+      "skin_sources": [
+        "午夜印刷的攤位"
+      ],
+      "basis": "SITES 13.5「午夜印刷的攤位」：X 字胸帶、薄紗、滿背刺青（同人牌的構裝新作沒有列出是哪幾件，沒有做）"
+    },
+    {
+      "id": "s_reef_doujin_f3",
+      "block": "b_reef_doujin",
+      "facility": "F3",
+      "type": "net_reef_stall",
+      "name": "牆語者的攤位",
+      "skin_sources": [
+        "牆語者的攤位"
+      ],
+      "constructs": [
+        {
+          "brand": [
+            "sanctum"
+          ]
+        }
+      ],
+      "basis": "SITES 13.5「牆語者的攤位」：晚禱修女服、修女・默禱、神父不在乳膠修女服；聖堂牌的全部構裝"
+    },
+    {
+      "id": "s_reef_doujin_f4",
+      "block": "b_reef_doujin",
+      "facility": "F4",
+      "type": "net_reef_stall",
+      "name": "同人社團的委託台",
+      "skin_sources": [
+        "同人社團"
+      ],
+      "basis": "SITES 13.5「同人社團的委託台」：ITEMS 11.8 寫同人社團的那些 SKIN。「訂做要等 3 天」沒有做，直接賣"
+    },
+    {
+      "id": "s_reef_doujin_f5",
+      "block": "b_reef_doujin",
+      "facility": "F5",
+      "type": "net_reef_stall_d",
+      "name": "手寫構裝攤",
+      "constructs": [
+        {
+          "brand": [
+            "doujin"
+          ]
+        }
+      ],
+      "basis": "SITES 13.5「手寫構裝攤」：同人牌的武器、防護與工具到 IV 級，違禁的同人構裝（後門鑰匙、破城槌、拖把），構裝體「巨大少女」＝同人牌的全部；表價 × 0.9"
+    },
+    {
+      "id": "s_atoll_starbelle_f3",
+      "block": "b_atoll_starbelle",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "星旗的網內補給站",
+      "skin_sources": [
+        "星旗的網內補給站"
+      ],
+      "basis": "SITES 13.6 星旗：M42 軍裝、孤星牛仔（ITEMS 11.8 寫星旗的網內補給站的那五件）"
+    },
+    {
+      "id": "s_atoll_kaleido_f3",
+      "block": "b_atoll_kaleido",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "鏡廳的商店",
+      "constructs": [
+        {
+          "series": [
+            "cs_mirror_image"
+          ],
+          "grade_max": 2
+        }
+      ],
+      "basis": "SITES 13.6 萬華鏡：構裝「鏡像」（I～II 級，自由）"
+    },
+    {
+      "id": "s_atoll_nightingale_f3",
+      "block": "b_atoll_nightingale",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "夜鶯原廠構裝的櫃台",
+      "constructs": [
+        {
+          "series": [
+            "cs_light_blade",
+            "cs_support_hotline",
+            "cs_night_patrol"
+          ],
+          "grade_max": 2
+        },
+        {
+          "series": [
+            "cs_support_window",
+            "cs_probe",
+            "cs_backfiller",
+            "cs_body_gatekeeper"
+          ]
+        }
+      ],
+      "basis": "SITES 13.6 夜鶯：光刃、客服專線、夜巡的 I～II 級，客服窗到 IV 級，探針、回填器，構裝體「守門人」。原廠保固（破損第一次免費修）沒有做"
+    },
+    {
+      "id": "s_atoll_kunlun_f3",
+      "block": "b_atoll_kunlun",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "偏殿的織女網內窗口",
+      "skin_sources": [
+        "崑崙的網內商城"
+      ],
+      "constructs": [
+        {
+          "series": [
+            "cs_starter_pistol",
+            "cs_static",
+            "cs_heat_shroud",
+            "cs_noise_generator",
+            "cs_cooling_fan"
+          ],
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "basis": "SITES 13.6 崑崙：崑崙的 SKIN 與織女的構裝，款式和大街的網內商城相同；照表價，織女的構裝不打九折"
+    }
+  ],
+  "skipped": [
+    {
+      "where": "b_atoll_hizakura/F3",
+      "name": "冠冕區的網內接待處",
+      "reason": "只賣給受邀的客人、緋櫻好感 20 以上：商店沒有「好感門檻」「受邀」的條件"
+    },
+    {
+      "where": "b_avenue_channel/F6",
+      "name": "黑泉禮拜亭的後堂",
+      "reason": "後堂只對黑泉好感 10 以上的人開門：沒有好感門檻"
+    },
+    {
+      "where": "b_atoll_*/F4",
+      "name": "員工福利社（9 間）",
+      "reason": "只對員工證開門（13.6 節）：沒有「持有某張證才開門」的條件"
+    },
+    {
+      "where": "b_reef_doujin/F7",
+      "name": "特攻姬的聚會場",
+      "reason": "只在週六的聚會時賣、特攻姬好感 10 以上：好感門檻沒有"
+    },
+    {
+      "where": "b_atoll_blackspring/F3",
+      "name": "白石門的商店",
+      "reason": "13.6 節寫「和禮拜亭的正面櫃台同款」，13.3 節的禮拜亭只寫了後堂的貨，正面櫃台賣什麼沒有寫"
+    },
+    {
+      "where": "b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/*",
+      "name": "蜜腺、伊甸園、貞網局的前台",
+      "reason": "13.6 節寫商店沒有貨（型錄、現實的貨、不賣）"
+    },
+    {
+      "where": "b_avenue_shops/F5、F6",
+      "name": "擺設店「小房間」、織女的甲板展示間",
+      "reason": "擺設與甲板下單送現實地址：沒有對應的功能"
+    },
+    {
+      "where": "b_avenue_port/F6、b_isle_pier/F4、b_isle_stage/F5、b_reef_whalefall/F3",
+      "name": "置物櫃、獎品兌換所、官方周邊攤、洗錢櫃台",
+      "reason": "不是賣貨（寄放、兌換、洗錢）；洗錢櫃台另外：網內的店不開洗錢（net-shops 驗收）"
+    },
+    {
+      "where": "皮店的限定款",
+      "name": "櫻吹雪、街角聯名",
+      "reason": "事件 nt_avenue_skin 才上架"
+    }
+  ]
+}

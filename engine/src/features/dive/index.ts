@@ -46,10 +46,10 @@ export const DIVE_ALLOW: readonly string[] = [
 ]
 
 /**
- * 潛入中「腳下是網內的地方」才放行的 doing 前綴（B024）：走格子、世界的移動、交易與對話。身體躺在接入點不動：腳下是現實的街時這些都擋下（原因是「先登出」）；
+ * 潛入中「腳下是網內的地方」才放行的 doing 前綴（B024）：走格子、世界的移動、交易與對話；接牆報上的貼文（commit:quest.start；CYBERSPACE 2.3 節「能做什麼」，0ct 後續 2。能不能接由 quest 自己擋：要站在牆報板前）。身體躺在接入點不動：腳下是現實的街時這些都擋下（原因是「先登出」）；
  * 站在網內生成的地圖上，或站在 net_site 登記的網內街區裡才放行。
  */
-export const DIVE_NET_ONLY: readonly string[] = ['grid.', 'commit:grid.', 'commit:world.', 'commit:trade.', 'commit:npc.']
+export const DIVE_NET_ONLY: readonly string[] = ['grid.', 'commit:grid.', 'commit:world.', 'commit:trade.', 'commit:npc.', 'commit:quest.start']
 
 /** 腳下是網內的地方嗎：網內生成的地圖（子網、迷宮館、殘骸、深海），或 net_site 登記為 block 的網內街區。 */
 export function inNet(k: Kernel, state: GameState): boolean {

@@ -8,7 +8,7 @@ import { blackBlock, blackVisible, hiddenReason } from './black'
 import { licenseLock } from './license'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -67,6 +67,8 @@ export function shopBlock(k: Kernel, state: GameState, shop: string | ShopEntry)
     id: entry.id, district: entry.district, ...(entry.block ? { block: entry.block } : {}), ...(type ? { type } : {}), ...(entry.backer ? { backer: entry.backer } : {}),
   })
   if (s) return `${s.name}：${entry.name}今天沒開門。`
+  // 店自己的營業時段（shop.open；網內的夜間櫃台之類，0ct 後續）
+  if (!shopOpenNow(k, state, entry)) return `${entry.name}現在沒有開。營業時間：${shopHoursText(entry)}。`
   const rules = tradeRules(k)
   if (hostilityOf(k, state, entry) >= rules.hostility_refuse_at) return refuseReason(k, entry, rules.hostility_refuse_at)
   if (closedToday(state, entry.id)) return `你剛才在${entry.name}施壓失敗，被趕了出來，今天這間店不做你的生意。`

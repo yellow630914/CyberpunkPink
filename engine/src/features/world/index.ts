@@ -421,6 +421,7 @@ export const worldFeature: Feature = {
       kind: BLOCK_KIND, owner: OWNER, validate: blockProblems, fieldProblems: blockFieldProblems,
       refs: (e) => [
         ['district', e.district], ['special_map', e.map],
+        ...(typeof e.faction === 'string' ? [['faction', e.faction] as [string, string]] : []),
         ...Object.values(exitsOf(e)).map((x): [string, string] => ['block', x.to]),
         ...Object.values(facilitiesOf(e)).flatMap((f): Array<[string, string]> => [
           [FACILITY_TYPE_KIND, f.type], ...(f.npc !== undefined ? [['npc', f.npc] as [string, string]] : []), ...(typeof f.map === 'string' ? [['special_map', f.map] as [string, string]] : []),

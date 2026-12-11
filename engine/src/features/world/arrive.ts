@@ -117,7 +117,10 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
  */
 export function blockTrigger(block: BlockEntry, point: string, from?: string): ReportTrigger {
   const where = { district: block.district, block: block.id, ...(from !== undefined && from !== block.id ? { from } : {}) }
-  return typeof block.net_zone === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_zone, ...where } } : { point, where }
+  // 內海的前台（block.faction；0ct 後續）：多帶 faction（事件的 $faction 換成那一家）。不帶 fixed：前台是街區，不是固定子網，
+  // 環礁四件（where.fixed）仍然只在子網裡抽；前台自己的是 nt_atoll_frontdesk（where { face: net, region: atoll }）
+  const front = typeof block.net_zone === 'string' && typeof block.faction === 'string' ? { faction: block.faction } : {}
+  return typeof block.net_zone === 'string' ? { point: 'enter_floor', where: { face: 'net', region: block.net_zone, ...front, ...where } } : { point, where }
 }
 
 /**

@@ -1090,29 +1090,89 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 - **名字、樣子、事件的權重**：照 13.3～13.6 節街區表裡同名的那一列。樣子（`look`）是「是什麼」（前台是「樣子」）那一欄；事件的權重照「事件」與「白天／夜晚」兩欄（前台沒有「白天／夜晚」）。
 - **區**：都在 `inner_sea`（[DISTRICTS](DISTRICTS.md) 第 14 節）。**版面**：`map_<街區 id>`（[LAYOUTS](../content/LAYOUTS.md) 49.2～49.17 節）；設施的種類照版面標記表的括號，出口照版面的入口表（網內的街區只接網內的街區）。
-- **網內的區域**（`net_zone`）：大街 `avenue`、樂園島 `paradise`、同人伺服器 `reef`（和鯨落一樣，`nt_reef_*` 抽得到）、前台 `atoll`（`nt_atoll_*` 寫的是前台後面的固定子網，`where.fixed`，在前台的街區裡不抽）。
+- **網內的區域**（`net_zone`）：大街 `avenue`、樂園島 `paradise`、同人伺服器 `reef`（和鯨落一樣，`nt_reef_*` 抽得到）、前台 `atoll`（前台的街區自己寫那一家企業的 `faction`，走進來與走動時的 `enter_floor` 的 `where` 多帶 `faction`，所以前台自己的 `nt_atoll_frontdesk`（`where { face: net, region: atoll }`）抽得到、`$faction` 有值；環礁四件 `nt_atoll_credential`、`white_lace`、`pink_lace`、`archive` 寫的是前台後面的固定子網，`where.fixed`，在前台的街區裡不抽；見 13.9 節「前台的企業」）。
 - **潛入的去處**：每一塊一筆（`kind: block`），名字照街區、落在版面上入口表「通往」欄寫這個去處的那個 `E`，不設條件（`when`），直接列在潛入的清單上。`need` 照 13.1 節「誰都能進」：公開的地方是 `any`（訪客也能去）；同人伺服器是 `rental`（租用甲板只到夜市攤位街，13.5 節）。
 - **網內的店不打烊**（13.1 節）：設施的種類有營業時間（`facility_type.hours`，例：`cash_exchange`）的，這幾塊街區裡的那一間寫 `open: {}`（全天）。
-- **還沒做的**：店的貨（13.3～13.6 節每塊後面那張店的表，對到 ITEMS 第 11 節的條目）沒有轉成 `shop`；櫃台、場館、攤位這一批都是只有名字的地標（`landmark`），有種類的只有牆報廣場（`notice_board`）、緋櫻銀行網內分行（`cash_exchange`）、皮店（`skin_shop`，能改化身）、構裝店「備品庫」（`construct_store`）。其中銀行網內分行照兌換攤的寫法有一筆 `shop`（`s_avenue_port_f3`，`sea_fixed.py` 補；只換現金晶片，不洗錢）。其他店的貨另開內容單（0ct 回報）。
+- **店的貨**（0ct 後續）：13.3～13.6 節每塊後面那張店的表，能轉的轉成 `shop`，寫在下面 13.9 節。櫃台、場館、攤位剩下的是只有名字的地標（`landmark`），有種類的只有牆報廣場（`notice_board`）、緋櫻銀行網內分行（`cash_exchange`，`shop` 是 `s_avenue_port_f3`，`sea_fixed.py` 補；只換現金晶片，不洗錢）、皮店（`skin_shop`，能改化身）、構裝店「備品庫」（`construct_store`）。
 
-| 街區 | 街區 id | 網內的區域 | 潛入的去處 | `need` | 潛入清單的說明（`desc`） |
+| 街區 | 街區 id | 網內的區域 | 潛入的去處 | `need` | 潛入清單的說明（`desc`） | 前台的企業（`faction`） |
+|---|---|---|---|---|---|---|
+| 入港廣場 | `b_avenue_port` | `avenue` | `ns_avenue_port` | `any` | 大街的入口：登入台、牆報廣場、銀行的網內分行都在這裡，往企業環礁的接駁船也從這裡開。訪客也能來。 | — |
+| 商店街 | `b_avenue_shops` | `avenue` | `ns_avenue_shops` | `any` | 大街中間的長街，兩側都是櫥窗：皮店、構裝店「備品庫」、攤位巷。訪客也能來。 | — |
+| 頻道街 | `b_avenue_channel` | `avenue` | `ns_avenue_channel` | `any` | 萬華鏡與夜鶯的門面、幾家高價品牌的網內店；往樂園島的渡船在街尾。訪客也能來。 | — |
+| 迷宮館碼頭 | `b_isle_pier` | `paradise` | `ns_isle_pier` | `any` | 樂園島的渡船靠岸的地方，正對著迷宮館的大門。訪客也能來。 | — |
+| 舞台區 | `b_isle_stage` | `paradise` | `ns_isle_stage` | `any` | 網內巨蛋與感官擂台・線上，島上最亮、聲音最大的一塊。訪客也能來。 | — |
+| 場館街 | `b_isle_venues` | `paradise` | `ns_isle_venues` | `any` | 競技場、主題館與賭場排成的一條街，街尾是活動廣場。訪客也能來。 | — |
+| 同人伺服器 | `b_reef_doujin` | `reef` | `ns_reef_doujin` | `rental` | 暗礁的老據點，同人夜市的線上版，每天都開。租來的甲板也到得了夜市攤位街。 | — |
+| 緋櫻重工・表玄關 | `b_atoll_hizakura` | `atoll` | `ns_atoll_hizakura` | `any` | 緋櫻重工在企業環礁的前台：貸款、應徵與保全委託的窗口。訪客也能來。 | `hizakura` |
+| 星旗防務・補給站 | `b_atoll_starbelle` | `atoll` | `ns_atoll_starbelle` | `any` | 星旗防務在企業環礁的前台：募兵、傭兵登記與軍事契約。訪客也能來。 | `starbelle` |
+| 蜜腺生技・溫室 | `b_atoll_nectar` | `atoll` | `ns_atoll_nectar` | `any` | 蜜腺生技在企業環礁的前台：臨床試驗、處方續約，天使急救的網內窗口也在這裡。訪客也能來。 | `nectar` |
+| 萬華鏡・鏡廳 | `b_atoll_kaleido` | `atoll` | `ns_atoll_kaleido` | `any` | 萬華鏡在企業環礁的前台：開頻道、申訴與廣告投放。訪客也能來。 | `kaleido` |
+| 夜鶯系統・客服中心 | `b_atoll_nightingale` | `atoll` | `ns_atoll_nightingale` | `any` | 夜鶯系統在企業環礁的前台：甲板的申訴、漏洞回報與執照考試。訪客也能來。 | `nightingale` |
+| 伊甸園・花園門 | `b_atoll_eden` | `atoll` | `ns_atoll_eden` | `any` | 伊甸園在企業環礁的前台：債務諮詢、契約的簽署與轉讓。訪客也能來。 | `eden` |
+| 崑崙智造・雲闕 | `b_atoll_kunlun` | `atoll` | `ns_atoll_kunlun` | `any` | 崑崙智造在企業環礁的前台：槍靈的訂閱與失竊定位，織女的網內窗口在偏殿。訪客也能來。 | `kunlun` |
+| 黑泉能源・白石門 | `b_atoll_blackspring` | `atoll` | `ns_atoll_blackspring` | `any` | 黑泉能源在企業環礁的前台：私兵招募、蜜醇與燃料的合約。訪客也能來。 | `blackspring` |
+| 貞網局・派出所 | `b_atoll_netvigil` | `atoll` | `ns_atoll_netvigil` | `any` | 貞網局在企業環礁的前台：網內的許可、報案、自首與失蹤者協尋。訪客也能來。 | `netvigil` |
+
+
+### 13.9 網內的店的貨（0ct 後續）
+
+13.3～13.6 節每塊街區後面那張店的表，轉成 `shop`。轉換器 `tools/import/net_shops.py`（`sea_fixed.py` 呼叫）讀這一節的表與 `tools/import/dict/net_shops.json`（每一間的「規則」，兩邊的店 id 要一致），貨不是一件一件抄：
+
+- **SKIN**：照 [ITEMS](../gear/ITEMS.md) 11.8 節那張表的「哪裡拿」（字要一模一樣），展開成 `fixed_skins`。價錢是 SKIN 自己的 `price`（表價）。
+- **構裝**：照牌子、類別、系列、等級、合法性選取（13.7 節說牌子落在哪裡），展開成 `fixed_constructs`。比賽版（`cs_maze_*`）與沒有定價的不收。公開的地方（大街、樂園島、前台）不賣違禁的；違禁的只在暗礁（13.1 節）。
+- **營業**：網內的店不打烊（13.1 節）。有時段的店寫 `open`（`time` 是 `dawn`、`morning`、`noon`、`afternoon`、`prime`、`late`；`weekday` 0 是週一）。成人向的櫥窗與深夜櫃另開一間夜間才開的 `shop`，白天的那一間只放非成人向的。時段是整段，所以「0～4 點」「22～4 點」用最接近的 `late`（23～3 點）；四十二番街的夜間櫥窗 SITES 沒寫幾點，暫定 `prime`＋`late`（19～3 點）。
+- **買**：網內的店只買不收（買的那一側查得到構裝與 SKIN，賣回去的那一側查不到）。買到的東西放進背包（`inventory`），和創作構裝的產出同一個放法。
+
+| 店 id | 街區 | 設施 | 種類 | 貨 | 營業 |
 |---|---|---|---|---|---|
-| 入港廣場 | `b_avenue_port` | `avenue` | `ns_avenue_port` | `any` | 大街的入口：登入台、牆報廣場、銀行的網內分行都在這裡，往企業環礁的接駁船也從這裡開。訪客也能來。 |
-| 商店街 | `b_avenue_shops` | `avenue` | `ns_avenue_shops` | `any` | 大街中間的長街，兩側都是櫥窗：皮店、構裝店「備品庫」、攤位巷。訪客也能來。 |
-| 頻道街 | `b_avenue_channel` | `avenue` | `ns_avenue_channel` | `any` | 萬華鏡與夜鶯的門面、幾家高價品牌的網內店；往樂園島的渡船在街尾。訪客也能來。 |
-| 迷宮館碼頭 | `b_isle_pier` | `paradise` | `ns_isle_pier` | `any` | 樂園島的渡船靠岸的地方，正對著迷宮館的大門。訪客也能來。 |
-| 舞台區 | `b_isle_stage` | `paradise` | `ns_isle_stage` | `any` | 網內巨蛋與感官擂台・線上，島上最亮、聲音最大的一塊。訪客也能來。 |
-| 場館街 | `b_isle_venues` | `paradise` | `ns_isle_venues` | `any` | 競技場、主題館與賭場排成的一條街，街尾是活動廣場。訪客也能來。 |
-| 同人伺服器 | `b_reef_doujin` | `reef` | `ns_reef_doujin` | `rental` | 暗礁的老據點，同人夜市的線上版，每天都開。租來的甲板也到得了夜市攤位街。 |
-| 緋櫻重工・表玄關 | `b_atoll_hizakura` | `atoll` | `ns_atoll_hizakura` | `any` | 緋櫻重工在企業環礁的前台：貸款、應徵與保全委託的窗口。訪客也能來。 |
-| 星旗防務・補給站 | `b_atoll_starbelle` | `atoll` | `ns_atoll_starbelle` | `any` | 星旗防務在企業環礁的前台：募兵、傭兵登記與軍事契約。訪客也能來。 |
-| 蜜腺生技・溫室 | `b_atoll_nectar` | `atoll` | `ns_atoll_nectar` | `any` | 蜜腺生技在企業環礁的前台：臨床試驗、處方續約，天使急救的網內窗口也在這裡。訪客也能來。 |
-| 萬華鏡・鏡廳 | `b_atoll_kaleido` | `atoll` | `ns_atoll_kaleido` | `any` | 萬華鏡在企業環礁的前台：開頻道、申訴與廣告投放。訪客也能來。 |
-| 夜鶯系統・客服中心 | `b_atoll_nightingale` | `atoll` | `ns_atoll_nightingale` | `any` | 夜鶯系統在企業環礁的前台：甲板的申訴、漏洞回報與執照考試。訪客也能來。 |
-| 伊甸園・花園門 | `b_atoll_eden` | `atoll` | `ns_atoll_eden` | `any` | 伊甸園在企業環礁的前台：債務諮詢、契約的簽署與轉讓。訪客也能來。 |
-| 崑崙智造・雲闕 | `b_atoll_kunlun` | `atoll` | `ns_atoll_kunlun` | `any` | 崑崙智造在企業環礁的前台：槍靈的訂閱與失竊定位，織女的網內窗口在偏殿。訪客也能來。 |
-| 黑泉能源・白石門 | `b_atoll_blackspring` | `atoll` | `ns_atoll_blackspring` | `any` | 黑泉能源在企業環礁的前台：私兵招募、蜜醇與燃料的合約。訪客也能來。 |
-| 貞網局・派出所 | `b_atoll_netvigil` | `atoll` | `ns_atoll_netvigil` | `any` | 貞網局在企業環礁的前台：網內的許可、報案、自首與失蹤者協尋。訪客也能來。 |
+| `s_avenue_shops_f1` | `b_avenue_shops` | F1 皮店 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「皮店」的 | 全天 |
+| `s_avenue_shops_f2` | `b_avenue_shops` | F2 構裝店「備品庫」 | `net_shop` | 構裝：夜鶯、織女、黑泉的 武器 不含違禁 2 級以下；夜鶯、織女、黑泉的 防護 不含違禁 4 級以下；夜鶯、織女、黑泉、萬華鏡的 工具 合法性只有自由、登記；系列 `cs_body_gatekeeper` | 全天 |
+| `s_avenue_shops_f3` | `b_avenue_shops` | F3 崑崙的網內商城 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「崑崙的網內商城」的 | 全天 |
+| `s_avenue_shops_f3_orihime` | `b_avenue_shops` | F3 崑崙的網內商城・織女專櫃 | `net_shop_orihime` | 構裝：系列 `cs_starter_pistol`、`cs_static`、`cs_heat_shroud`、`cs_noise_generator`、`cs_cooling_fan` 不含違禁 | 全天 |
+| `s_avenue_shops_f4` | `b_avenue_shops` | F4 桃子屋的網內店 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「桃子屋的網內店」的 | 全天 |
+| `s_avenue_shops_f4_night` | `b_avenue_shops` | F4 桃子屋的網內店（深夜櫃） | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「桃子屋的網內店（深夜）」的 | late（23～3 點） |
+| `s_avenue_shops_f7` | `b_avenue_shops` | F7 攤位巷 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「大街的攤位」的。構裝：系列 `cs_net_cable`、`cs_barrage`、`cs_spam_flooder`、`cs_decoy`、`cs_stud_remover`、`cs_grapple_line` 不含違禁 2 級以下 | 全天 |
+| `s_avenue_channel_f3` | `b_avenue_channel` | F3 四十二番街的網內分店 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「四十二番街的網內分店」的；只放非成人向 | 全天 |
+| `s_avenue_channel_f3_night` | `b_avenue_channel` | F3 四十二番街的網內分店（夜間櫥窗） | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「四十二番街的網內分店」的；只放成人向 | prime（19～23 點）、late（23～3 點） |
+| `s_avenue_channel_f4` | `b_avenue_channel` | F4 玻璃岸的網內藝廊 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「玻璃岸的網內藝廊」的 | 全天 |
+| `s_avenue_channel_f5` | `b_avenue_channel` | F5 女僕公會的網內接待處 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「女僕公會的網內接待處」的 | 全天 |
+| `s_isle_stage_f2` | `b_isle_stage` | F2 深夜場的小劇場「零時」 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「樂園島的深夜場」的 | late（23～3 點） |
+| `s_reef_whalefall_f2` | `b_reef_whalefall` | F2 蚌殼市的老攤 | `net_reef_black` | 構裝：夜鶯、織女、黑泉的 武器 合法性只有違禁 3 級以上；系列 `cs_optical_camo`、`cs_backdoor_key`、`cs_battering_ram`、`cs_bricklayer`、`cs_circuit_breaker`、`cs_throne`、`cs_mop`、`cs_red_dot` | 全天 |
+| `s_reef_doujin_f2` | `b_reef_doujin` | F2 午夜印刷的攤位 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「午夜印刷的攤位」的 | 全天 |
+| `s_reef_doujin_f3` | `b_reef_doujin` | F3 牆語者的攤位 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「牆語者的攤位」的。構裝：聖堂的 | 全天 |
+| `s_reef_doujin_f4` | `b_reef_doujin` | F4 同人社團的委託台 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「同人社團」的 | 全天 |
+| `s_reef_doujin_f5` | `b_reef_doujin` | F5 手寫構裝攤 | `net_reef_stall_d` | 構裝：同人的 | 全天 |
+| `s_atoll_starbelle_f3` | `b_atoll_starbelle` | F3 星旗的網內補給站 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「星旗的網內補給站」的 | 全天 |
+| `s_atoll_kaleido_f3` | `b_atoll_kaleido` | F3 鏡廳的商店 | `net_shop` | 構裝：系列 `cs_mirror_image` 2 級以下 | 全天 |
+| `s_atoll_nightingale_f3` | `b_atoll_nightingale` | F3 夜鶯原廠構裝的櫃台 | `net_shop` | 構裝：系列 `cs_light_blade`、`cs_support_hotline`、`cs_night_patrol` 2 級以下；系列 `cs_support_window`、`cs_probe`、`cs_backfiller`、`cs_body_gatekeeper` | 全天 |
+| `s_atoll_kunlun_f3` | `b_atoll_kunlun` | F3 偏殿的織女網內窗口 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「崑崙的網內商城」的。構裝：系列 `cs_starter_pistol`、`cs_static`、`cs_heat_shroud`、`cs_noise_generator`、`cs_cooling_fan` 不含違禁 | 全天 |
+
+**店的種類**（`shop_type`，貨都寫在 `shop` 上，所以 `catalog` 是空的）
+
+| 種類 id | 名字 | 付款 | 掃橋 | 倍率 | 說明 |
+|---|---|---|---|---|---|
+| `net_shop` | 網內店 | 帳戶 | 掃橋 | × 1 | SITES 13.1：公開的地方照表價；登記的貨買的時候掃橋；網內沒有現金晶片，用帳戶。貨全部寫在 shop 的 fixed_constructs／fixed_skins，所以 catalog 空 |
+| `net_shop_orihime` | 網內店（織女專櫃） | 帳戶 | 掃橋 | × 0.9 | SITES 13.3：崑崙的網內商城裡織女的構裝打九折 |
+| `net_reef_stall` | 暗礁的攤位 | 現金晶片或帳戶 | 不掃橋 | × 1 | SITES 13.5：暗礁沒有貞網局，不掃橋；收現金晶片也收帳戶（暫定） |
+| `net_reef_stall_d` | 暗礁的攤位（九折） | 現金晶片或帳戶 | 不掃橋 | × 0.9 | SITES 13.5：手寫構裝攤表價 × 0.9 |
+| `net_reef_black` | 暗礁的老攤 | 現金晶片或帳戶 | 不掃橋 | × 1.3 | SITES 13.5：蚌殼市的老攤表價 × 1.3 |
+
+**沒有做的店**（原因寫在這裡，等有對應的功能或使用者裁決再開）
+
+| 店 | 原因 |
+|---|---|
+| 冠冕區的網內接待處（b_atoll_hizakura/F3） | 只賣給受邀的客人、緋櫻好感 20 以上：商店沒有「好感門檻」「受邀」的條件 |
+| 黑泉禮拜亭的後堂（b_avenue_channel/F6） | 後堂只對黑泉好感 10 以上的人開門：沒有好感門檻 |
+| 員工福利社（9 間）（b_atoll_*/F4） | 只對員工證開門（13.6 節）：沒有「持有某張證才開門」的條件 |
+| 特攻姬的聚會場（b_reef_doujin/F7） | 只在週六的聚會時賣、特攻姬好感 10 以上：好感門檻沒有 |
+| 白石門的商店（b_atoll_blackspring/F3） | 13.6 節寫「和禮拜亭的正面櫃台同款」，13.3 節的禮拜亭只寫了後堂的貨，正面櫃台賣什麼沒有寫 |
+| 蜜腺、伊甸園、貞網局的前台（b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/*） | 13.6 節寫商店沒有貨（型錄、現實的貨、不賣） |
+| 擺設店「小房間」、織女的甲板展示間（b_avenue_shops/F5、F6） | 擺設與甲板下單送現實地址：沒有對應的功能 |
+| 置物櫃、獎品兌換所、官方周邊攤、洗錢櫃台（b_avenue_port/F6、b_isle_pier/F4、b_isle_stage/F5、b_reef_whalefall/F3） | 不是賣貨（寄放、兌換、洗錢）；洗錢櫃台另外：網內的店不開洗錢（net-shops 驗收） |
+| 櫻吹雪、街角聯名（皮店的限定款） | 事件 nt_avenue_skin 才上架 |
+
+**前台的企業**：前台（`net_zone: atoll`）的街區寫 `faction`（上面 13.8 節表的最後一欄）。走進前台時 `enter_floor` 的 `where` 多帶 `faction`：`nt_atoll_frontdesk`（客服認得你）在前台抽得到，`$faction` 就是那一家；它的 `where` 是 `{ face: net, region: atoll }`。前台不是固定子網，不帶 `fixed`，所以環礁四件（`where.fixed`；使用者 2026-12-04 裁決：只在網內固定子網）仍然不在前台抽。
 
 ## 15. 資料的樣子
 

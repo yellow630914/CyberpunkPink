@@ -5,6 +5,8 @@
 // 買到的東西真的進引擎的背包。
 // 區與區的行情、貨物、收購遞減、殺價（TRADE 3.2、4.1～4.3、第 5 節；dev/work/M2-market.md）：行情是區的資料 district.market、貿易類別沒寫的照物品推；
 // 貨物收購 90%；同一間店同一個類別每多收一件 −3%（最多 −50%、每天回復 5 件）；殺價是主動行動 bargain（資料寫 owner: 'trade'）。
+// 構裝與 SKIN 上架（0ct 後續）：shop.fixed_constructs、fixed_skins（內容種類 construct、skin；價錢是它們自己的 price，只買不收，model.ts 的 programItem）；
+// 店的營業時段 shop.open { time?, weekday? }（shopOpenNow；不在時段內 shopBlock 說原因）。
 // 組裝的成品（M4-craft）：背包裡 id 是設計圖、data 是核心 ProductData 的一疊，在這裡當成一個物品看（model.ts 的 productItem）：店買進時照零件的目錄價合計
 // （TRADE 8.3 節：收購成品時只算零件，不算組裝的那兩成與型係數；二手、品質照核心的係數）乘收購比例等一串倍率，賣的時候要指名 uid；全生體的成品不收；
 // 貨架上可以固定放成品（shop.fixed_products：設計圖加它的原廠組合，標價是核心的 productPrice），買到的那一疊帶完整的 ProductData 與自己的 uid（pr<流水號>）。
@@ -32,7 +34,7 @@ import { registerBargainEffect, registerBargainKind } from './bargain'
 import { registerDeals } from './deals'
 import { shopBlock } from './checkout'
 import type { ShopEntry, ShopTypeEntry, TradeItem } from './model'
-import { OWNER, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
+import { CONSTRUCT_KIND, OWNER, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, SKIN_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
 
 export {
   BARGAIN_EFFECT, BARGAIN_KIND, BARGAIN_METHODS, LONG_ACTION, METHOD_IDS, bargainBlock, bargainByFavor, bargainDc, bargainInput, bargainOutcome, bargainView, longBlock, longDc, negotiateLong, routesHint, temperOf,
@@ -47,7 +49,7 @@ export { buyBlock, checkout, dealBlock, favorPayBlock, payBlock, planCheckout, r
 export type { Cart, CartLine, CartPay, CheckoutPlan, PricedLine } from './checkout'
 export {
   DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, dealPrice, dealsToday, decayMult, discountOf, favorDiscount,
-  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, quote, round, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount, wornUid,
+  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, programItem, quote, round, shopHoursText, shopOpenNow, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
 export { localOffer } from './offer'
@@ -74,6 +76,8 @@ export const tradeFeature: Feature = {
         ...(e.backer !== undefined ? [['faction', e.backer] as [string, string]] : []),
         ...(e.fixed ?? []).map((i): [string, string] => ['item', i]),
         ...(e.fixed_products ?? []).map((i): [string, string] => ['blueprint', i]),
+        ...(e.fixed_constructs ?? []).map((i): [string, string] => [CONSTRUCT_KIND, i]),
+        ...(e.fixed_skins ?? []).map((i): [string, string] => [SKIN_KIND, i]),
       ],
     })
 

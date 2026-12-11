@@ -30,6 +30,8 @@
 - out/deck.json（新的種類檔，只有租用甲板一筆）。
 - 0ct：out/construct.json（加比賽版）、out/maze_rule.json（新的種類檔，一筆 default）；網內街區裡種類有營業時間的那一間寫 `open: {}`（SITES 13.1 節：網內的店不打烊）；
   out/shop.json：網內街區裡種類是店的那一間（dict/shop_places.json 的 facility_to_type；現在只有緋櫻銀行網內分行）一筆，寫法和 world_trade.py 一樣。
+- 0ct 後續：SITES 13.8 節表最後一欄「前台的企業」→ 九塊前台的 `block.faction`；out/shop.json、shop_type.json 多網內的店 21 間與 5 種店的種類
+  （net_shops.py 讀 SITES 13.9 節與 dict/net_shops.json、ITEMS 11.8、out/construct.json、out/skin.json；有 hold 時什麼都不寫）。
 - out/sea_fixed.unresolved.json。
 
 要在 build_all 的最後跑（world_geo、facility、facility_rooms、legacy_copy、maps 之後；別的轉換器讀 out/district.json 時不會看到網內的區）。
@@ -49,6 +51,7 @@ sys.path.insert(0, HERE)
 
 import maps  # noqa: E402
 import mods  # noqa: E402
+import net_shops  # noqa: E402
 import world_common  # noqa: E402
 from lib import md, pack, schema  # noqa: E402
 
@@ -146,6 +149,7 @@ def _net_blocks(res: dict, bad, un: list, L: dict, sdoc, shs) -> None:
         name = _clean(r.cells[0])
         bid, zone, sid, need = _tick(r.cells[1]), _tick(r.cells[2]), _tick(r.cells[3]), _tick(r.cells[4])
         desc = _clean(r.cells[5]) if len(r.cells) > 5 else ''
+        fac_of = _tick(r.cells[6]) if len(r.cells) > 6 else None   # 0ct 後續 3：前台的企業（net_zone atoll 才有）
         if not (bid and zone and sid and need in ('deck', 'rental', 'any')):
             bad('block', bid, r.line, '|'.join(r.cells), '街區 id、網內的區域、潛入的去處或 need（deck、rental、any）讀不出來')
             continue
@@ -155,7 +159,13 @@ def _net_blocks(res: dict, bad, un: list, L: dict, sdoc, shs) -> None:
             continue
         row, look_col, bsec = hit
         mid = f'map_{bid}'
-        b: dict = {'id': bid, 'district': NET_DISTRICT, 'name': name, 'kind': 'block', 'net_zone': zone, 'map': mid}
+        b: dict = {'id': bid, 'district': NET_DISTRICT, 'name': name, 'kind': 'block', 'net_zone': zone}
+        if zone == 'atoll':
+            if not fac_of:
+                bad('block', bid, r.line, '|'.join(r.cells), 'net_zone 是 atoll 的街區（前台）要在最後一欄寫那一家企業的 id（`faction`）')
+                continue
+            b['faction'] = fac_of
+        b['map'] = mid
         if bid not in L['facilities'] or bid not in L['raw_exits']:
             bad('block', bid, r.line, mid, f'LAYOUTS 第 49 節沒有 {bid} 的版面')
             continue
@@ -526,6 +536,14 @@ def _merge(out: str, kind: str, add: list[dict], add_src: dict, note: dict) -> i
 
 
 def write(res: dict, out: str = OUT) -> dict:
+    # 0ct 後續 1：網內的店的貨（net_shops.py）。先算：有 hold 就什麼都不寫（和 main 的 hold 一樣）
+    net_types, net_shop_rows, net_ssrc, net_tsrc, net_un = net_shops.build(ROOT, out, res['block'])
+    res['unresolved'].extend(net_un)
+    hold = [u for u in net_un if u.get('hold')]
+    if hold:
+        for u in hold:
+            print(f'[hold] {u["kind"]}/{u["id"]} 行 {u["line"]}：{u["reason"]}（{u["text"]}）')
+        raise SystemExit(1)
     note = {'tool': TOOL, 'ticket': TICKET, 'unresolved': len(res['unresolved'])}
     counts = {}
     # 設施種類先讀：網內街區裡種類有營業時間的那一間寫 open: {}（SITES 13.1 節：網內的店不打烊；0ct）
@@ -549,6 +567,10 @@ def write(res: dict, out: str = OUT) -> dict:
             sid = f's_{b["id"][2:]}_{fid.lower()}'
             shops.append({'id': sid, 'type': t, 'name': f['name'], 'district': b['district'], 'block': b['id'], 'facility': fid})
             ssrc[sid] = res['src']['block'][b['id']]
+    # 0ct 後續 1：網內的店（SITES 13.9 節）。種類先寫，店再寫
+    counts['shop_type'] = _merge(out, 'shop_type', net_types, net_tsrc, note)
+    shops = [e for e in shops if e['id'] not in {x['id'] for x in net_shop_rows}] + net_shop_rows
+    ssrc.update(net_ssrc)
     counts['shop'] = _merge(out, 'shop', shops, ssrc, note)
     # 0ct：比賽版構裝（ITEMS 11.1「比賽版的資料」）：照那一件 I 級照抄，換 id、名字、legal、price、series
     cents, csrc = pack.read_kind(out, 'construct')
