@@ -808,18 +808,19 @@ const fxApply = (g: CG, effects: Rec[]) => {
 }
 const cyWeek = (g: CG, n: number) => g.commit(draft([{ op: 'time', minutes: toMinutes({ day: 7 * n, hour: 7, minute: 0 }) - toMinutes(g.state.time) }], 'test.wait'))
 
-describe('義體：cyber_lock 可以不寫選擇器（帳單與契約的鎖）', () => {
-  it('on: true 鎖照槽順序第一件非橋、還沒停著的；再鎖一次鎖下一件；橋永遠不鎖', () => {
+describe('義體：cyber_lock 可以不寫選擇器（帳單的鎖）', () => {
+  const SUB = { kind: 'subscription', owed: 0 }
+  it('on: true 鎖所有有授權鎖、還沒停著的件（DOWNTIME 5.2「訂閱件全部鎖住」，0ie）；橋與沒有授權鎖的不鎖；再鎖一次沒有東西可以鎖', () => {
     const g = cyGame()
-    putPieces(g, [rawPiece('b1', 'bp_bridge', 'bridge', { parts: { chip: 'pt_chip' } }), rawPiece('e1', 'bp_eye', 'eye', { parts: { sensor: 'pt_lens' } }), rawPiece('a1', 'bp_arm', 'arm_l', { parts: { plate: 'pt_plate', actuator: 'pt_act', neuron: 'pt_neuron' } })])
+    putPieces(g, [
+      rawPiece('b1', 'bp_bridge', 'bridge', { parts: { chip: 'pt_chip' } }), rawPiece('e1', 'bp_eye', 'eye', { parts: { sensor: 'pt_lens' }, lock: SUB }),
+      rawPiece('a1', 'bp_arm', 'arm_l', { parts: { plate: 'pt_plate', actuator: 'pt_act', neuron: 'pt_neuron' }, lock: SUB }),
+      rawPiece('e2', 'bp_eye', 'eye', { parts: { sensor: 'pt_lens' } }),
+    ])
     const first = fxApply(g, [{ kind: 'cyber_lock', on: true, why: 'debt' }])
     expect(first.lines.join('')).toMatch(/被鎖住/)
-    const locked = Object.entries(offOf(g)).filter(([, why]) => why === 'debt').map(([uid]) => uid)
-    expect(locked).toHaveLength(1)
-    expect(locked).not.toContain('b1')
-    fxApply(g, [{ kind: 'cyber_lock', on: true, why: 'debt' }])
-    expect(Object.values(offOf(g)).filter((why) => why === 'debt')).toHaveLength(2)
-    // 只剩橋：沒有東西可以鎖
+    expect(offOf(g)).toEqual({ b1: undefined, e1: 'debt', a1: 'debt', e2: undefined })
+    // 都鎖了：沒有東西可以鎖
     expect(fxApply(g, [{ kind: 'cyber_lock', on: true, why: 'debt' }]).lines).toEqual(['身上沒有符合的義體可以鎖。'])
     expect(offOf(g).b1).toBeUndefined()
   })
@@ -846,9 +847,9 @@ describe('義體：cyber_lock 可以不寫選擇器（帳單與契約的鎖）',
     }
   })
 
-  it('接上帳單（真的 cyberware）：欠繳第 1 週鎖一件、補繳之後解開；兩邊用同一個 why', () => {
+  it('接上帳單（真的 cyberware）：欠繳第 1 週鎖所有有授權鎖的件、補繳之後解開；兩邊用同一個 why', () => {
     const g = cyGame()
-    putPieces(g, [rawPiece('b1', 'bp_bridge', 'bridge', { parts: { chip: 'pt_chip' } }), rawPiece('e1', 'bp_eye', 'eye', { parts: { sensor: 'pt_lens' } })])
+    putPieces(g, [rawPiece('b1', 'bp_bridge', 'bridge', { parts: { chip: 'pt_chip' } }), rawPiece('e1', 'bp_eye', 'eye', { parts: { sensor: 'pt_lens' }, lock: { kind: 'subscription', weekly: 0, owed: 0 } })])
     cyWeek(g, 1)
     expect(offOf(g)).toEqual({ b1: undefined, e1: 'debt' })
     g.commit(draft([{ op: 'cred', delta: 10000 }], 'test.money'))

@@ -4597,8 +4597,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3122 | 同一個 best 的被動效果，正值只算最大的一筆、負值每筆都算、不分來源；零件換成的檢定與先攻一類只算最高的一件，耐受、敏感度等逐件相加。 | 0em | engine/tests/core/0em-part-stats.test.ts |
 | 3123 | 任務線內嵌的委託照報酬公式付錢：接下時付預付（預設三成，資料 advance 可改，例：行規交涉成功四成）、做完付尾款，兩次加起來等於報酬；撤退時預付跟著回到進副本前；結算只有一行歷練點。 | 0ia | engine/tests/features/0ia-quest-commission-pay.test.ts |
 | 3124 | 委託的內海面進行中，子網頁上方放副本抬頭；自己潛進去的、沒有副本或這一段不是內海面時不放。 | 0ew-7 | ui/tests/net/0ew-7-subnet-runhead.test.ts |
-| 3125 | 帶授權鎖的義體成品有三種買法：買斷先付全額、不寫 lock；訂閱與契約先付照規則表 license_upfront（預設 0），成品帶 lock；沒有這種買法的成品選訂閱或契約會被擋。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
-| 3126 | 訂閱的每週費用是成品價 × subscription_rate（3%），進每週帳單；沒付成就鎖、欠款記進 lock.owed；買斷與契約沒有每週費用。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
+| 3125 | 帶授權鎖的義體成品一律照售價買下（沒有買斷、訂閱、契約的選擇）；買到的那一件帶 lock { kind: 'subscription', holder?, owed: 0 }；沒有授權鎖的成品與橋不掛鎖。 | 0es、0ie | engine/tests/features/0es-license-upkeep.test.ts |
+| 3126 | 授權鎖每週在帳單第 2 項收授權費（成品價 × subscription_rate，項目名「授權費」）；沒付成就鎖、欠款記進 lock.owed；欠款時所有有授權鎖的件一起鎖（債務下坡的鎖也是）；付清欠款全部解鎖。 | 0es、0ie | engine/tests/features/0es-license-upkeep.test.ts、engine/tests/features/M4-followups.test.ts |
 | 3127 | 身上有要保養零件（upkeep）的義體，每週帳單收保養費（零件數 × upkeep_weekly 該材質金額）；沒付成只記欠款與次數。 | 0es | engine/tests/features/0es-license-upkeep.test.ts |
 | 3128 | 置物箱擋穿著的東西，範圍是全部角色（夥伴不在身邊也擋），和 gear/stale.ts 一致；畫面寫「穿著中」或「穿著中（誰）」。 | 0id | engine/tests/features/M5-home-furnish.test.ts |
 | 3129 | 成人場景確認框的誘惑結果跳過夾在中間的系統報告（例：餘韻退掉）；場景每回合的句子舊的在上、照發生順序，連續相同的句子合成一行標 ×N。 | 0id | ui/src/lib/scene/sceneBefore.test.ts |

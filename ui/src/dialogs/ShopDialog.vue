@@ -16,7 +16,6 @@ import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { legalName, withoutGradeMark } from '../lib/gearView'
 import { itemName } from '../lib/afterBattleView'
-import type { LicenseKind } from '@engine/src/features/trade'
 import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
@@ -58,7 +57,7 @@ const launderOnly = computed(() => !!launderSite.value && !!view.value && view.v
 /** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
 const gradeOf = (id: string): number => look.item(id)?.grade ?? 1
-const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(',') && (l.license ?? 'buyout') === (r.license ?? 'buyout'))
+const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
 const focusQuote = computed(() => {
   const f = focus.value
@@ -98,22 +97,8 @@ function confirmPick() {
   picking.value = null
 }
 const styleText = (st?: readonly string[]): string => (st ?? []).map((x) => look.styleName?.(x) ?? x).join('、')
-/**
- * 帶授權鎖的義體（引擎的 ShelfRow.license：買斷、訂閱、契約各自的價錢、每週費用與說明，全是引擎算的）：先選買法，再放進車（0es）。
- * 沒有授權鎖的東西不經過這一步。
- */
-const licensing = ref<string | null>(null)
-const licenseChoices = computed(() => view.value?.shelf.find((r) => r.item === licensing.value)?.license ?? [])
-function pickLicense(kind: LicenseKind) {
-  const item = licensing.value
-  if (!item) return
-  rows.value = addRow(rows.value, 'buy', item, 1, undefined, false, undefined, kind)
-  licensing.value = null
-}
-const licenseTag = (kind?: LicenseKind): string => (kind && kind !== 'buyout' ? `（${view.value?.shelf.flatMap((r) => r.license ?? []).find((o) => o.kind === kind)?.name ?? kind}）` : '')
 function addBuy(item: string) {
   if (ask(item, false, view.value?.shelf.find((r) => r.item === item)?.style_pick)) return
-  if (view.value?.shelf.find((r) => r.item === item)?.license?.length) { licensing.value = item; picking.value = null; focus.value = { mode: 'buy', item }; return }
   rows.value = addRow(rows.value, 'buy', item); focus.value = { mode: 'buy', item }
 }
 /** 買今天的優惠：購物車的列寫 deal（只能一個；價錢與能不能買是引擎的） */
@@ -223,21 +208,9 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <button type="button" class="btn sm" data-style-cancel @click="picking = null">取消</button>
           </div>
         </div>
-        <div v-if="licensing" class="pick" data-license-pick>
-          <p class="h">{{ nameOf(licensing) }}・選買法<Hint title="授權鎖的買法">企業出的義體有三種買法：買斷付全額、沒有鎖；訂閱不用先付，每週付全額的一小部分，沒付就鎖；契約免費，但你交出部分橋權。價錢與每週費用是系統算的。</Hint></p>
-          <div class="lics">
-            <button v-for="o in licenseChoices" :key="o.kind" type="button" class="lic" :data-license-opt="o.kind" @click="pickLicense(o.kind)">
-              <b>{{ o.name }}</b>
-              <span class="mono"><MoneyTag :kind="moneyKind(pay)" :amount="o.price" :size="12" /></span>
-              <small v-if="o.weekly > 0" class="warn-t">之後每週 {{ fmt(o.weekly) }}</small>
-              <small class="k">{{ o.text }}</small>
-            </button>
-          </div>
-          <div class="go left"><button type="button" class="btn sm" data-license-cancel @click="licensing = null">取消</button></div>
-        </div>
         <div v-for="r in rows" :key="rowKey(r)" class="ln" data-cart-line>
           <span class="lm">{{ r.mode === 'buy' ? (r.deal ? '優惠' : '買') : '賣' }}</span>
-          <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.styles?.length">（{{ styleText(r.styles) }}）</template>{{ licenseTag(r.license) }}<template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
+          <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.styles?.length">（{{ styleText(r.styles) }}）</template><template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
           <b class="mono" :class="{ plus: r.mode === 'sell' }">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : '—' }}</b>
           <button type="button" class="rm" :aria-label="`拿掉${nameOf(r.item)}`" @click="remove(r)">✕</button>
         </div>
@@ -292,10 +265,6 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 
 <style scoped>
 .pick { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--a); margin-bottom: var(--space-3); }
-.lics { display: grid; gap: var(--space-2); }
-.lic { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-3); background: var(--bg-term); color: var(--ink-2); border: 0; cursor: pointer; font: 600 var(--fs-sm) var(--font); box-shadow: inset 0 0 0 1px var(--line); }
-.lic:hover { box-shadow: inset 0 0 0 1px var(--a); }
-.lic b { color: var(--ink); }
 .opts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .opt { padding: var(--space-2) var(--space-3); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; font: 700 var(--fs-sm) var(--font); }
 .opt.on { background: var(--a); color: var(--on-a); }

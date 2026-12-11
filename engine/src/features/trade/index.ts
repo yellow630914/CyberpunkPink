@@ -8,7 +8,7 @@
 // 組裝的成品（M4-craft）：背包裡 id 是設計圖、data 是核心 ProductData 的一疊，在這裡當成一個物品看（model.ts 的 productItem）：店買進時照零件的目錄價合計
 // （TRADE 8.3 節：收購成品時只算零件，不算組裝的那兩成與型係數；二手、品質照核心的係數）乘收購比例等一串倍率，賣的時候要指名 uid；全生體的成品不收；
 // 貨架上可以固定放成品（shop.fixed_products：設計圖加它的原廠組合，標價是核心的 productPrice），買到的那一疊帶完整的 ProductData 與自己的 uid（pr<流水號>）。
-// 授權鎖的買法（0es；license.ts）：買帶授權鎖的成品時，問掛點 trade.license 有哪幾種買法（買斷、訂閱、契約；cyberware 回答），購物車的列寫 license，結帳照那一種的比例收錢、把鎖的紀錄寫進買到的那一件的 data.lock；貨架的列（ShelfRow.license）列出每一種的價錢與每週費用。
+// 授權鎖（0es、0ie；license.ts）：買帶授權鎖的成品一律照售價買下；問掛點 trade.license（cyberware 回答）買到的那一件要掛什麼鎖，結帳時寫進買到的那一件的 data.lock（沒有買法的選擇）。
 // M7-economy-gaps 接上：黑市（shop_type.black：進出要街頭信譽與後台勢力好感、請中間人帶路 escortDraft、看得到的貨看信譽、每天 ±30% 浮動 black_swing、收贓 fence；black.ts、model.ts）、
 // 洗錢（launderDraft；trade_rule.launder 的據點）、長期折扣（negotiateLong；discountOf 多 long）、月台市集（shop_type.platform：付人情 Cart.pay: 'favor' 與 Cart.favors、現金晶片 ×1.5 的 platform 一步、不收帳戶與東西）。
 // M7-ai-wiring-c 接上：AI 的今天優惠（deals.ts：填表 flavor_shop，候選的挑貨、打折、一句話；ShopView.deals、dealPrice、購物車的 deal: true）。
@@ -53,9 +53,8 @@ export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, Lau
 export { localOffer } from './offer'
 export type { LocalOffer } from './offer'
 export { sellHere, shopView } from './view'
-export type { DealView, LicenseChoice, SellHere, SellRow, ShelfRow, ShopView } from './view'
-export { LICENSE_KINDS, LICENSE_NAME, licenseOptions, licensePick } from './license'
-export type { LicenseKind, LicenseOption } from './license'
+export type { DealView, SellHere, SellRow, ShelfRow, ShopView } from './view'
+export { licenseLock } from './license'
 
 export { brandList, shopProblems, shopsAt } from './model'
 

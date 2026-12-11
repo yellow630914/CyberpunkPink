@@ -4,7 +4,7 @@
  * 這裡不留任何一條算式：看得到的數字都是引擎回的，這裡只換成顯示用的字。
  */
 import type { GameTime, Report } from '@engine/src'
-import type { Cart, CartLine, LicenseKind, QuoteStep } from '@engine/src/features/trade'
+import type { Cart, CartLine, QuoteStep } from '@engine/src/features/trade'
 import { SUBSCRIPTION_PREFIX, UPKEEP_PREFIX } from '@engine/src/features/cyberware'
 import type { BillPreview, PlanLine } from '@engine/src/features/bills'
 import { STEPS, STEP_TEXT } from '@engine/src/features/bills'
@@ -83,12 +83,12 @@ export function bodyRepairUse(useId: string): { how: 'shop' | 'self' | 'factory'
 
 // ---- 購物車（買與賣同一台）----
 
-export interface CartRow { mode: 'buy' | 'sell'; item: string; qty: number; /** 賣帶記號的那一件時指名是哪一件 */ uid?: string; /** 買今天的優惠那一筆（M7-ai-wiring-c；一般的買與買優惠是不同的兩列） */ deal?: boolean; /** 買要選風格的東西（style_pick）選的風格；選不同風格的是不同的列 */ styles?: string[]; /** 買帶授權鎖的義體（引擎的 ShelfRow.license）選的買法；買斷不寫；選不同買法的是不同的列（0es） */ license?: LicenseKind }
-export const rowKey = (r: Pick<CartRow, 'mode' | 'item' | 'uid' | 'deal' | 'styles' | 'license'>): string => `${r.mode}:${r.item}:${r.uid ?? ''}${r.deal ? ':deal' : ''}${r.styles?.length ? `:s=${r.styles.join(',')}` : ''}${r.license && r.license !== 'buyout' ? `:l=${r.license}` : ''}`
+export interface CartRow { mode: 'buy' | 'sell'; item: string; qty: number; /** 賣帶記號的那一件時指名是哪一件 */ uid?: string; /** 買今天的優惠那一筆（M7-ai-wiring-c；一般的買與買優惠是不同的兩列） */ deal?: boolean; /** 買要選風格的東西（style_pick）選的風格；選不同風格的是不同的列 */ styles?: string[] }
+export const rowKey = (r: Pick<CartRow, 'mode' | 'item' | 'uid' | 'deal' | 'styles'>): string => `${r.mode}:${r.item}:${r.uid ?? ''}${r.deal ? ':deal' : ''}${r.styles?.length ? `:s=${r.styles.join(',')}` : ''}`
 
 /** 放一件進車：同一列就加個數（要不要超過今天剩的，由引擎的 buyBlock 在結帳前說） */
-export function addRow(rows: CartRow[], mode: CartRow['mode'], item: string, qty = 1, uid?: string, deal = false, styles?: string[], license?: LicenseKind): CartRow[] {
-  const row: CartRow = { mode, item, qty, ...(uid !== undefined ? { uid } : {}), ...(deal ? { deal: true } : {}), ...(styles?.length ? { styles: [...styles] } : {}), ...(license && license !== 'buyout' ? { license } : {}) }
+export function addRow(rows: CartRow[], mode: CartRow['mode'], item: string, qty = 1, uid?: string, deal = false, styles?: string[]): CartRow[] {
+  const row: CartRow = { mode, item, qty, ...(uid !== undefined ? { uid } : {}), ...(deal ? { deal: true } : {}), ...(styles?.length ? { styles: [...styles] } : {}) }
   const key = rowKey(row)
   const old = rows.find((r) => rowKey(r) === key)
   if (!old) return [...rows, row]
@@ -99,7 +99,7 @@ export const setQty = (rows: CartRow[], key: string, qty: number): CartRow[] => 
 
 /** 車裡的東西換成引擎收的購物車（買與賣各一串，用哪一種錢付） */
 export function toCart(rows: CartRow[], pay: Pool | 'favor', favors?: { small?: number; mid?: number }): Cart {
-  const line = (r: CartRow): CartLine => ({ item: r.item, qty: r.qty, ...(r.uid !== undefined ? { uid: r.uid } : {}), ...(r.deal ? { deal: true } : {}), ...(r.styles?.length ? { styles: [...r.styles] } : {}), ...(r.license && r.license !== 'buyout' ? { license: r.license } : {}) })
+  const line = (r: CartRow): CartLine => ({ item: r.item, qty: r.qty, ...(r.uid !== undefined ? { uid: r.uid } : {}), ...(r.deal ? { deal: true } : {}), ...(r.styles?.length ? { styles: [...r.styles] } : {}) })
   const buy = rows.filter((r) => r.mode === 'buy').map(line)
   const sell = rows.filter((r) => r.mode === 'sell').map(line)
   return { ...(buy.length ? { buy } : {}), ...(sell.length ? { sell } : {}), pay, ...(pay === 'favor' && favors ? { favors: { ...(favors.small ? { small: favors.small } : {}), ...(favors.mid ? { mid: favors.mid } : {}) } } : {}) }
@@ -183,9 +183,9 @@ export function settledRows(r: Pick<Report, 'timeline'> | null): SettledRow[] {
   })
 }
 
-/** 帳單的一項是哪一種（0es）：義體的訂閱（授權鎖）、生體件的保養；其他是 null。看引擎帳單項目 id 的前綴，畫面標一個小標籤用。 */
+/** 帳單的一項是哪一種（0es、0ie）：義體的授權費（授權鎖；id 前綴還是 cyber_sub.）、生體件的保養；其他是 null。看引擎帳單項目 id 的前綴，畫面標一個小標籤用。 */
 export type BillKind = 'subscription' | 'upkeep'
-export const BILL_KIND_NAME: Record<BillKind, string> = { subscription: '訂閱', upkeep: '保養' }
+export const BILL_KIND_NAME: Record<BillKind, string> = { subscription: '授權費', upkeep: '保養' }
 export function billKindOf(id: string): BillKind | null {
   return id.startsWith(SUBSCRIPTION_PREFIX) ? 'subscription' : id.startsWith(UPKEEP_PREFIX) ? 'upkeep' : null
 }

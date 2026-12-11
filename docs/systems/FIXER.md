@@ -169,7 +169,7 @@
 | 項目 | 說明 |
 |---|---|
 | 房租 | 依據點等級 |
-| 義體訂閱 | 每週付售價的 3%；沒付就鎖（[CYBERWARE](../gear/CYBERWARE.md) 第 5 節） |
+| 義體授權費 | 帶授權鎖的義體每週付售價的 3%；沒付就鎖（[CYBERWARE](../gear/CYBERWARE.md) 第 5 節） |
 | 生體件的營養劑 | 每件每週約 40；斷了會萎縮（[CRAFTING](../gear/CRAFTING.md) 第 8 節） |
 | 抑制劑與藥 | 停藥的後果見 [CYBERWARE](../gear/CYBERWARE.md) 第 2 節 |
 | 債的利息 | 胭脂堂與伊甸園的利率不同、催討方式也不同 |

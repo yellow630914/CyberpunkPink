@@ -1,13 +1,14 @@
-// L6 功能 cyberware 的授權鎖與四個效果（CYBERWARE 第 5 節；TRADE 3.4 節；DOWNTIME 第 5 節；dev/adr/0019 第三節「授權鎖」與 P11、P12、P45；dev/work/M4-cyber-lock.md）。
+// L6 功能 cyberware 的授權鎖與四個效果（CYBERWARE 第 5 節；TRADE 3.4 節；DOWNTIME 第 5 節；dev/adr/0019 第三節「授權鎖」與 P11、P12、P45；dev/work/M4-cyber-lock.md；0ie）。
 //
-// 那一件的 lock（成品資料的欄位，核心的 ProductData.lock 是一筆紀錄；這裡讀成 CyberLock）：{ kind: 'subscription' | 'contract', holder?, weekly?, owed? }。
+// 那一件的 lock（成品資料的欄位，核心的 ProductData.lock 是一筆紀錄；這裡讀成 CyberLock）：{ kind: 'subscription', holder?, weekly?, owed? }（買帶授權鎖的成品時掛上，買法只有一種；0ie）。
 // 鎖住是那一件的 off: { why: 'lock' }；有 until 的是有期限的鎖，讀的時候比對時間（model.ts 的 readPieces），到了就當沒有，下一次寫 pieces 時順手清掉。
 //
-//   訂閱  每週帳單（掛點 bill.collect、bill.settled；bills 宣告，這裡只認名字與格式）：主角身上每一件 lock.kind 是 subscription 的各出一行（order 2、帳戶）；
-//         沒付成就鎖住並把欠的加進 owed；付了而且 owed 是 0 的解開。玩家停掉的（skipped、why 是 stopped）鎖住那一件、不算欠；寬限中的（grace）不動它。
-//   效果  cyber_install、cyber_take、cyber_lock、cyber_unlock（內建的來源才收，ai: false）。cyber_lock 可以不寫選擇器（帳單與契約的鎖）：on: true 鎖照槽順序第一件非橋、還沒停著的，on: false 解開所有 off.why 等於 why 的件。掛點 defeat.gear 對前三種回答 true（戰敗時拿走義體的規則關著，它們就從事件裡拿掉）。
+//   授權費  每週帳單（掛點 bill.collect、bill.settled；bills 宣告，這裡只認名字與格式）：主角身上每一件 lock.kind 是 subscription 的各出一行「授權費」（order 2、帳戶；成品價 × subscription_rate）；
+//         沒付成就鎖住並把欠的加進 owed；**有人欠款時所有有授權鎖的件一起鎖**（沒欠的那幾件的 off 帶 group: true）；付清（補繳 crack.ts，或之後的週結算）、沒有人再欠，全部一起解開。
+//         玩家停掉的（skipped、why 是 stopped）鎖住那一件、不算欠、不連累別件；寬限中的（grace）不動它。
+//   效果  cyber_install、cyber_take、cyber_lock、cyber_unlock（內建的來源才收，ai: false）。cyber_lock 可以不寫選擇器（帳單的鎖）：on: true 鎖所有有授權鎖、還沒停著的件（DOWNTIME 5.2「訂閱件全部鎖住」），on: false 解開所有 off.why 等於 why 的件。掛點 defeat.gear 對前三種回答 true（戰敗時拿走義體的規則關著，它們就從事件裡拿掉）。
 //   掃橋  掛點 scan.person（M4-security-m4 宣告）：回答 { cyber: { count, items } }；沒有人問也不會壞。
-// 補繳、破解在 crack.ts；修理在 repair.ts；小手術在 modify.ts。契約（kind: 'contract'）目前只有「帶著它」：掃橋看得到、破解可以拿掉；遠端接管不做。
+// 補繳、破解在 crack.ts；修理在 repair.ts；小手術在 modify.ts。
 
 import type { ActorId, BlueprintEntry, Change, Effect, EffectCtx, GameState, Kernel, ProductData } from '../../core'
 import { LEGALITIES, NO_BREAKER, clone, isRecord, isSafeInt, partOf, partUnscannable, productOf, productPrice, readProduct, slotProblems } from '../../core'
@@ -21,8 +22,10 @@ export const OWNER = 'cyberware'
 export const LOCK_KINDS = ['subscription', 'contract'] as const
 export type LockKind = (typeof LOCK_KINDS)[number]
 export const LOCK_OFF = 'lock'
+/** 帳單的下坡（bills 的 DEBT_LOCK_WHY）鎖義體用的原因；這裡只認字（兩個功能不互相 import）。欠了授權費就換成 lock，補繳才解得開 */
+export const DEBT_OFF = 'debt'
 export const BROKEN_OFF = 'broken'
-/** 帳單項目的順序：DOWNTIME 5.1 節那張表的第 2 項（義體訂閱） */
+/** 帳單項目的順序：DOWNTIME 5.1 節那張表的第 2 項（義體的授權費） */
 export const SUBSCRIPTION_ORDER = 2
 export const SUBSCRIPTION_PREFIX = 'cyber_sub.'
 
@@ -42,7 +45,7 @@ export interface CyberLock {
   kind: LockKind
   /** 勢力或 NPC 的 id */
   holder?: string
-  /** 每週的訂閱費；沒寫照成品價 × 規則表 subscription_rate 四捨五入 */
+  /** 每週的授權費；沒寫照成品價 × 規則表 subscription_rate 四捨五入 */
   weekly?: number
   /** 欠的（沒付成的加總）；補繳付清才解鎖 */
   owed: number
@@ -87,7 +90,7 @@ export function piecePrice(k: Pick<Kernel, 'content'>, piece: CyberPiece): numbe
   return piece.kind_of === 'deck' ? (deckContentOf(k, piece.bp)?.price ?? 0) : productPrice(k.content, piece.bp, piece)
 }
 
-/** 這一件訂閱每週付多少：lock.weekly，沒寫照成品價 × subscription_rate 四捨五入（P11）。 */
+/** 這一件每週的授權費：lock.weekly，沒寫照成品價 × subscription_rate 四捨五入（P11）。 */
 export function weeklyOf(k: Kernel, piece: CyberPiece, lock: CyberLock): number {
   return lock.weekly ?? subscriptionWeekly(k, piecePrice(k, piece))
 }
@@ -98,7 +101,7 @@ export const writePieces = (state: GameState, actor: ActorId, pieces: CyberPiece
 /** 這一件現在是被授權鎖鎖住的。 */
 export const isLocked = (piece: Pick<CyberPiece, 'off'>): boolean => piece.off?.why === LOCK_OFF
 
-// ---- 每週帳單：訂閱 ----
+// ---- 每週帳單：授權費 ----
 
 /** 帳單項目（掛點 bill.collect 的格式；bills 宣告，這裡只認格式）。 */
 interface SubscriptionLine {
@@ -110,7 +113,7 @@ interface SubscriptionLine {
   pay: 'cred'
 }
 
-/** 主角身上的訂閱，每一件一行。金額是 0 的不出。 */
+/** 主角身上的授權費，每一件一行。金額是 0 的不出。 */
 export function subscriptionLines(k: Kernel, state: GameState): Array<SubscriptionLine & { uid: string }> {
   const pc = state.pc
   if (!pc || !state.actors[pc]) return []
@@ -120,7 +123,7 @@ export function subscriptionLines(k: Kernel, state: GameState): Array<Subscripti
     if (lock?.kind !== 'subscription') continue
     const amount = weeklyOf(k, piece, lock)
     if (amount <= 0) continue
-    out.push({ uid: piece.uid, id: `${SUBSCRIPTION_PREFIX}${piece.uid}`, name: `${pieceName(k, piece)}訂閱`, kind: 'due', amount, order: SUBSCRIPTION_ORDER, pay: 'cred' })
+    out.push({ uid: piece.uid, id: `${SUBSCRIPTION_PREFIX}${piece.uid}`, name: `${pieceName(k, piece)}授權費`, kind: 'due', amount, order: SUBSCRIPTION_ORDER, pay: 'cred' })
   }
   return out
 }
@@ -137,8 +140,9 @@ interface SettledLine {
 }
 
 /**
- * 結算完：沒付成的那一件鎖住（off.why 是 lock，已經是壞掉的不蓋它）並把欠的加進 owed；付了而且 owed 是 0 的解開。
- * skipped：寬限中的（why 是 grace）不動它；玩家停掉的（why 是 stopped；不算欠、owed 不加）鎖住那一件，之後恢復付費、付清才解開。回傳要套的變更。
+ * 結算完：沒付成的那一件鎖住（原本是 debt 或「一起鎖」的換成 lock；壞掉的不蓋它）並把欠的加進 owed；
+ * 有人欠款（owed 大於 0）時，所有有授權鎖的件一起鎖（沒欠的那幾件 off.group 是 true）；沒有人欠款了，付了而且 owed 是 0 的與一起鎖的全部解開。
+ * skipped：寬限中的（why 是 grace）不動它；玩家停掉的（why 是 stopped；不算欠、owed 不加）鎖住那一件、不連累別件，之後恢復付費、付清才解開。回傳要套的變更。
  */
 export function subscriptionSettled(state: GameState, lines: readonly SettledLine[]): Change[] {
   const pc = state.pc
@@ -147,26 +151,47 @@ export function subscriptionSettled(state: GameState, lines: readonly SettledLin
   return next ? [writePieces(state, pc, next)] : []
 }
 
+const isSubscription = (piece: Pick<CyberPiece, 'lock'>): boolean => readLock(piece.lock)?.kind === 'subscription'
+/** 因為欠款鎖住、自己沒欠的那幾件（off.group） */
+const isGrouped = (piece: Pick<CyberPiece, 'off'>): boolean => piece.off?.why === LOCK_OFF && piece.off.group === true
+/** 沒停著的、或停著的原因是債務下坡（debt）、一起鎖的：可以換成因為授權費欠款的 lock */
+const replaceable = (piece: Pick<CyberPiece, 'off'>): boolean => !piece.off || piece.off.why === DEBT_OFF || isGrouped(piece)
+
 /** subscriptionSettled 的本體：給身上的義體，回傳改過的（沒有要改的是 null）。保養費（upkeep.ts）接在它後面，兩者一次寫（整份 ext 一起寫，分開寫後面的會蓋掉前面的）。 */
 export function subscriptionPieces(pieces: readonly CyberPiece[], lines: readonly SettledLine[]): CyberPiece[] | null {
   const mine = new Map(lines.filter((l) => l.owner === OWNER && l.kind === 'due').map((l) => [l.id, l]))
   if (mine.size === 0) return null
   let touched = false
+  // 第一輪：每一件照自己這一週的帳單結。付了的先記下「可以解」，等第二輪看有沒有人還欠著
+  const releasable = new Set<string>()
   const next = pieces.map((piece) => {
     const lock = readLock(piece.lock)
     const line = mine.get(`${SUBSCRIPTION_PREFIX}${piece.uid}`)
     if (lock?.kind !== 'subscription' || !line) return piece
-    // 玩家停掉的訂閱：鎖住那一件（不算欠）；寬限中的不動
+    // 玩家停掉的授權費：鎖住那一件（不算欠）；寬限中的不動
     if (line.skipped) {
-      if (line.why !== 'stopped' || piece.off) return piece
-      touched = true
-      return { ...piece, off: { why: LOCK_OFF } }
+      if (line.why !== 'stopped') return piece
+      if (!piece.off) { touched = true; return { ...piece, off: { why: LOCK_OFF } } }
+      if (isGrouped(piece) || piece.off.why === DEBT_OFF) { touched = true; return { ...piece, off: { why: LOCK_OFF } } }
+      return piece
     }
     if (line.unpaid > 0) {
       touched = true
-      return { ...piece, lock: lockWritten(piece.lock, { ...lock, owed: lock.owed + line.unpaid }), off: piece.off ?? { why: LOCK_OFF } }
+      return { ...piece, lock: lockWritten(piece.lock, { ...lock, owed: lock.owed + line.unpaid }), off: replaceable(piece) ? { why: LOCK_OFF } : piece.off }
     }
-    if (lock.owed === 0 && isLocked(piece)) {
+    if (lock.owed === 0 && isLocked(piece)) releasable.add(piece.uid)
+    return piece
+  })
+  // 第二輪：有人欠著，所有有授權鎖的件一起鎖；沒有人欠了，付清的與一起鎖的都解開
+  const owing = next.some((p) => isSubscription(p) && (readLock(p.lock)?.owed ?? 0) > 0)
+  const out = next.map((piece) => {
+    if (!isSubscription(piece)) return piece
+    if (owing) {
+      if (piece.off && piece.off.why !== DEBT_OFF) return piece
+      touched = true
+      return { ...piece, off: { why: LOCK_OFF, group: true as const } }
+    }
+    if (releasable.has(piece.uid) || (isGrouped(piece) && (readLock(piece.lock)?.owed ?? 0) === 0)) {
       touched = true
       const { off: _off, ...rest } = piece
       void _off
@@ -174,7 +199,7 @@ export function subscriptionPieces(pieces: readonly CyberPiece[], lines: readonl
     }
     return piece
   })
-  return touched ? next : null
+  return touched ? out : null
 }
 
 // ---- 四個效果的選擇器 ----
@@ -365,9 +390,9 @@ function planLock(k: Kernel, state: GameState, actor: ActorId, e: LockEffect): L
   const pieces = cyberOf(state, actor)
   const why = e.why ?? LOCK_OFF
   const bare = e.slot === undefined && e.bp === undefined && e.uid === undefined
-  // 不寫選擇器（帳單與契約的鎖）：鎖是照槽順序第一件非橋、還沒停著的；解開是所有因為同一個 why 停著的
+  // 不寫選擇器（帳單的鎖）：鎖是所有有授權鎖、還沒停著的件（DOWNTIME 5.2「訂閱件全部鎖住」；橋不鎖）；解開是所有因為同一個 why 停著的
   const hit = new Set((bare
-    ? e.on ? select(pieces.filter((p) => !isBridge(p) && !p.off), {}).slice(0, 1) : pieces.filter((p) => p.off?.why === why)
+    ? e.on ? pieces.filter((p) => !isBridge(p) && !p.off && isSubscription(p)) : pieces.filter((p) => p.off?.why === why)
     : select(pieces, e)).map((p) => p.uid))
   const names: string[] = []
   const next = pieces.map((p) => {

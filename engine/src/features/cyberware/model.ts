@@ -101,13 +101,8 @@ export interface CyberRules {
    * 好了、沒有 off 時給。設計書只寫了方向（緋櫻：同步回灌 −10%、要害 +；星旗：不卡彈、耐久 +……），沒有逐項的數字，預設是空的，等資料補（M4-data-rules）
    */
   set_bonus: Record<string, PassiveEffect[]>
-  /** 訂閱的每週費用沒寫 weekly 時：成品價的幾成（CYBERWARE 第 5 節「每週付全額的 3%」；P11；M4-cyber-lock） */
+  /** 授權鎖的每週授權費沒寫 weekly 時：成品價的幾成（CYBERWARE 第 5 節「每週付售價的 3%」；P11；M4-cyber-lock；0ie） */
   subscription_rate: number
-  /**
-   * 授權鎖三種買法的買價比例（CYBERWARE 第 5 節的表；0es）：買斷全額（1）、訂閱與契約不用先付（0）。乘在店裡算好的價錢最後一步，
-   * 店家倍率、折扣、區行情照常。訂閱之後每週付全額的 subscription_rate（帳單項目 2）；契約是免費，代價是交出部分橋權。
-   */
-  license_upfront: { buyout: number; subscription: number; contract: number }
   /**
    * 每週的保養費（CRAFTING 8.1「生體件要養」；DOWNTIME 5.1 表第 4 項「生體件營養劑，每件 40」；0es）：每一個帶特性 upkeep 的零件，依材質各收多少。
    * 機械零件的 upkeep 寫的是「每場之後要保養」（戰鬥後的保養，不是每週），預設 0；之後要把機械件也收進每週，改這一格就好。
@@ -159,7 +154,6 @@ export const DEFAULT_CYBER_RULES: CyberRules = {
   pump_doses: 3,
   set_bonus: {},
   subscription_rate: 0.03,
-  license_upfront: { buyout: 1, subscription: 0, contract: 0 },
   upkeep_weekly: { bio: 40, mech: 0 },
   crack_dc_bonus: 3,
   crack_hostility: 5,
@@ -225,13 +219,6 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     else for (const [brand, list] of Object.entries(e.set_bonus)) if (!isText(brand) || !Array.isArray(list) || !list.every(isRecord)) p.push(`set_bonus.${brand} 要是被動效果的陣列`)
   }
   for (const key of ['subscription_rate', 'used_malware', 'repair_fee'] as const) if (e[key] !== undefined && !isRatio(e[key])) p.push(`${key} 要是 0～1 的數字`)
-  if (e.license_upfront !== undefined) {
-    if (!isRecord(e.license_upfront)) p.push('license_upfront 要是 { buyout, subscription, contract }（買價的比例）')
-    else for (const [kind, v] of Object.entries(e.license_upfront)) {
-      if (!['buyout', 'subscription', 'contract'].includes(kind)) p.push(`license_upfront.${kind}：只有 buyout、subscription、contract`)
-      else if (!isMult(v)) p.push(`license_upfront.${kind} 要是 0 以上的數字（買價的比例）`)
-    }
-  }
   if (e.upkeep_weekly !== undefined) {
     if (!isRecord(e.upkeep_weekly)) p.push('upkeep_weekly 要是 { bio, mech }（每個要保養的零件每週多少）')
     else for (const [kind, v] of Object.entries(e.upkeep_weekly)) {
@@ -303,7 +290,6 @@ function buildCyberRules(e: ContentEntry & Record<string, unknown>): CyberRules 
   if (ok('pump_doses')) out.pump_doses = e.pump_doses as number
   if (ok('set_bonus')) out.set_bonus = clone(e.set_bonus as Record<string, PassiveEffect[]>)
   if (ok('home_surgery_max')) out.home_surgery_max = e.home_surgery_max as string
-  if (ok('license_upfront')) for (const [kind, v] of Object.entries(e.license_upfront as Record<string, unknown>)) if (kind in out.license_upfront && isMult(v)) out.license_upfront[kind as keyof CyberRules['license_upfront']] = v
   if (ok('upkeep_weekly')) for (const [kind, v] of Object.entries(e.upkeep_weekly as Record<string, unknown>)) if (kind in out.upkeep_weekly && isSafeInt(v) && v >= 0 && v <= 1_000_000) out.upkeep_weekly[kind as keyof CyberRules['upkeep_weekly']] = v
   for (const key of ['subscription_rate', 'crack_dc_bonus', 'crack_hostility', 'unlock_bonus', 'used_malware', 'repair_fee', 'repair_dc', 'repair_home_level', 'forge_dc_bonus', 'forge_fee'] as const) if (ok(key)) out[key] = e[key] as number
   return out
@@ -316,6 +302,8 @@ export interface CyberOff {
   why: string
   /** 到什麼時候（總分鐘）；沒有就是不會自己好 */
   until?: number
+  /** 授權鎖：因為別件欠了授權費而一起鎖住的（自己沒欠）；欠款付清、沒有人再欠就一起解開（lock.ts；0ie） */
+  group?: true
 }
 
 /** 身上的一件義體（actor.ext.cyber.pieces 的一筆）。 */
@@ -356,7 +344,7 @@ function readPiece(raw: unknown): CyberPiece | null {
     at: isSafeInt(raw.at) ? raw.at : 0,
   }
   if (isSafeInt(raw.ready_at)) piece.ready_at = raw.ready_at
-  if (isRecord(raw.off) && isText(raw.off.why)) piece.off = { why: raw.off.why, ...(isSafeInt(raw.off.until) ? { until: raw.off.until } : {}) }
+  if (isRecord(raw.off) && isText(raw.off.why)) piece.off = { why: raw.off.why, ...(isSafeInt(raw.off.until) ? { until: raw.off.until } : {}), ...(raw.off.group === true ? { group: true as const } : {}) }
   if (typeof raw.registered === 'boolean') piece.registered = raw.registered
   if (isRecord(raw.loaded) && isText(raw.loaded.item) && isSafeInt(raw.loaded.qty) && raw.loaded.qty > 0) piece.loaded = { item: raw.loaded.item, qty: raw.loaded.qty }
   if (isSafeInt(raw.inscribed)) piece.inscribed = raw.inscribed

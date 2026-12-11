@@ -41,7 +41,7 @@ export interface LockViewItem {
   locked: boolean
   /** 有期限的鎖到什麼時候（總分鐘） */
   until?: number
-  /** 這一種鎖的說明（訂閱：沒付就鎖；契約：交出部分橋權）；沒有 lock 紀錄的（被別的原因鎖住的）沒有 */
+  /** 授權鎖的說明（沒付授權費就鎖）；沒有 lock 紀錄的（被別的原因鎖住的）沒有 */
   note?: string
 }
 
@@ -54,7 +54,7 @@ export function lockView(k: Kernel, state: GameState, actor: ActorId): LockViewI
     out.push({
       uid: piece.uid, bp: piece.bp, name: pieceName(k, piece), slot: piece.slot, kind: lock?.kind ?? null, ...(lock?.holder ? { holder: lock.holder } : {}),
       weekly: lock ? (lock.kind === 'subscription' ? weeklyOf(k, piece, lock) : (lock.weekly ?? 0)) : 0, owed: lock?.owed ?? 0, locked: isLocked(piece),
-      ...(isLocked(piece) && piece.off?.until !== undefined ? { until: piece.off.until } : {}), ...(lock ? { note: LOCK_TEXT[lock.kind] } : {}),
+      ...(isLocked(piece) && piece.off?.until !== undefined ? { until: piece.off.until } : {}), ...(lock?.kind === 'subscription' ? { note: LOCK_TEXT } : {}),
     })
   }
   return out
@@ -96,14 +96,27 @@ function planPay(k: Kernel, state: GameState, o: PayLockOpts): PayPlan {
 export const payLockProblems = (k: Kernel, state: GameState, o: PayLockOpts): string[] => planPay(k, state, o).problems
 export const payLockBlock = (k: Kernel, state: GameState, o: PayLockOpts): string | null => planPay(k, state, o).problems[0] ?? null
 
-/** 補繳欠的：付清 owed、鎖解開（被鎖住的才有 off 可拿；壞掉的還是壞的）。報告 cyber.pay。 */
+/**
+ * 補繳欠的：付清 owed、鎖解開（被鎖住的才有 off 可拿；壞掉的還是壞的）。報告 cyber.pay。
+ * 一起鎖的規則（lock.ts）：付完之後沒有任何一件還欠著，因為別件欠款而一起鎖住的（off.group）也一起解開。
+ */
 export function payLockDraft(k: Kernel, state: GameState, o: PayLockOpts): ReportDraft {
   const plan = planPay(k, state, o)
   if (plan.problems.length > 0 || !plan.piece || !plan.lock || !plan.pay) throw new ActionBlocked(plan.problems[0] ?? '現在補繳不了。')
   const piece = plan.piece
   const name = pieceName(k, piece)
-  const pieces = cyberOf(state, o.actor).map((p) => {
-    if (p.uid !== piece.uid) return p
+  const before = cyberOf(state, o.actor)
+  // 付完之後還欠著的件（別件的欠款）：有的話一起鎖住的不解開
+  const stillOwing = before.some((p) => p.uid !== piece.uid && (readLock(p.lock)?.owed ?? 0) > 0)
+  const freed: string[] = []
+  const pieces = before.map((p) => {
+    if (p.uid !== piece.uid) {
+      if (stillOwing || !p.off || p.off.group !== true) return p
+      const { off: _off, ...rest } = p
+      void _off
+      freed.push(pieceName(k, p))
+      return rest as CyberPiece
+    }
     const next: CyberPiece = { ...p, lock: { ...clone(p.lock ?? {}), kind: plan.lock!.kind, owed: 0 } }
     if (isLocked(next)) delete next.off
     return next
@@ -111,11 +124,11 @@ export function payLockDraft(k: Kernel, state: GameState, o: PayLockOpts): Repor
   const changes: Change[] = [{ op: plan.pay, delta: -plan.owed }, writePieces(state, o.actor, pieces)]
   const who = nameOf(state, o.actor)
   const text = `${who}補繳了${name}欠的款，${isLocked(piece) ? '鎖開了' : '帳清了'}。`
-  const lines = [text]
+  const lines = [text, ...(freed.length > 0 ? [`一起鎖住的${freed.join('、')}也解開了。`] : [])]
   return {
     kind: 'action', action: PAY_ACTION, location: clone(state.location), actor: o.actor, party: [],
     timeline: [{ layer: 'meat', actor: o.actor, text, tag: PAY_ACTION, data: { uid: piece.uid, bp: piece.bp, paid: plan.owed, pool: plan.pay } }],
-    changes, outcome: { result: 'paid', summary: text }, narration: { results: lines },
+    changes, outcome: { result: 'paid', summary: lines.join('') }, narration: { results: lines },
   }
 }
 

@@ -73,11 +73,6 @@
     "pump_doses": 3,
     "set_bonus": {},
     "subscription_rate": 0.03,
-    "license_upfront": {
-      "buyout": 1,
-      "subscription": 0,
-      "contract": 0
-    },
     "upkeep_weekly": {
       "bio": 40,
       "mech": 0

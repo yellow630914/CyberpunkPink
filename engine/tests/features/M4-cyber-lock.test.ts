@@ -210,11 +210,11 @@ const NAT1 = 0
 // ---- 訂閱 ----
 
 describe('訂閱：每週帳單與鎖', () => {
-  it('bill.collect 出一行：名字加「訂閱」、30（成品價 1,000 的 3%）、order 2、帳戶；沒有訂閱的件不出', () => {
+  it('bill.collect 出一行：名字加「授權費」、30（成品價 1,000 的 3%）、order 2、帳戶；沒有訂閱的件不出', () => {
     const g = make()
     put(g, [subEye(), piece('e2', 'bp_eye', 'eye', { parts: { sensor: 'pt_lens' } })])
     const lines = hooks(g).run('bill.collect', { state: g.state, week: 1 }).filter((r) => r.owner === 'cyberware').flatMap((r) => r.result)
-    expect(lines).toEqual([{ id: 'cyber_sub.s1', owner: 'cyberware', name: '企業義眼訂閱', kind: 'due', amount: 30, order: 2, pay: 'cred' }])
+    expect(lines).toEqual([{ id: 'cyber_sub.s1', owner: 'cyberware', name: '企業義眼授權費', kind: 'due', amount: 30, order: 2, pay: 'cred' }])
   })
 
   it('lock.weekly 寫了照寫的；沒有訂閱的人（買斷、契約）沒有帳單', () => {
@@ -238,7 +238,7 @@ describe('訂閱：每週帳單與鎖', () => {
     expect(floor(g)).toBe(base)
     expect(removeBlock(g.k, g.state, { actor: 'pc', uid: 's1', via: 'clinic' })).toBe('有授權鎖，要先解鎖。')
     expect(cyberView(g.k, g.state, 'pc').parts.find((p) => p.id === 'eye')!.pieces[0]).toMatchObject({ status: 'off', off: { why: 'lock' }, lock: { kind: 'subscription', owed: 30 } })
-    expect(lockView(g.k, g.state, 'pc')).toEqual([{ uid: 's1', bp: 'bp_subeye', name: '企業義眼', slot: 'eye', kind: 'subscription', holder: 'f1', weekly: 30, owed: 30, locked: true, note: expect.stringContaining('訂閱') }])
+    expect(lockView(g.k, g.state, 'pc')).toEqual([{ uid: 's1', bp: 'bp_subeye', name: '企業義眼', slot: 'eye', kind: 'subscription', holder: 'f1', weekly: 30, owed: 30, locked: true, note: expect.stringContaining('授權') }])
   })
 
   it('payLockDraft 付 30 之後解開、錢扣了、欠款歸零；沒欠款的不能補繳；錢不夠被擋', () => {
