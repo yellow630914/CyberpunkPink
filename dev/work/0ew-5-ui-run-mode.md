@@ -104,10 +104,73 @@
 - `npx vue-tsc --noEmit`（在 `ui/`）0 個錯。
 - 自己用開發伺服器走一遍押金第 1 段（AI 關）：出發 → 主畫面副本模式 → 對話框 → 走 → 遭遇卡 → 戰鬥 → 回主畫面 → 走到 ★ → 第 2 段的對話框。截圖放 scratchpad，不進 repo。
 
-## 三、不變式（待編號）
+## 三、不變式
 
-- (待編號) 進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式；戰鬥、內海、輿論打完都回主畫面，不回委託頁。
+- 不變式 3065 進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式；戰鬥、內海、輿論打完都回主畫面，不回委託頁。
 
 ## 四、完成時回報
 
 改了哪些檔、`engine.ts` 加了哪些綁定（名字與型別，給 0ew-6、0ew-7）、測試與 vue-tsc 結果、瀏覽器走一遍看到的問題、和 UI 7.4 節對不上而先定的（標暫定）。
+
+## 五、工作紀錄（cpp-ui，2026-12-11；同一張單做了 0go-3）
+
+### 改了哪些檔
+
+- `ui/src/stores/engine.ts`（這張是唯一改它的單）：
+  - `commission` 那一組新增 9 個綁定（給 0ew-6、0ew-7，之後不必再改 engine.ts）：
+    | 名字 | 型別 | 說明 |
+    |---|---|---|
+    | `guards()` | `GroupView[]` | explore 的 `guardView`；不在地圖上是 `[]` |
+    | `door(at)` | `DoorView \| null` | explore 的 `doorView`；不是上鎖的門是 null |
+    | `contact()` | `ContactView \| null` | 待選的遭遇卡 |
+    | `contactAct(choice)` | `Promise<ActOutcome>` | 提交；被擋回 `refused` 與引擎的原因 |
+    | `askGuard(member)` | `Promise<ActOutcome>` | 提交；member 是守衛 G 的 id（`GroupView.members[].post`） |
+    | `wait()` | `Promise<ActOutcome>` | 提交；不在副本被擋（refused） |
+    | `goal()` | `GoalView \| null` | `commissionView().goal`（`kind/text/done/at`） |
+    | `alertParts()` | `AlertPartsView \| null` | `{ start, stage }` |
+    | `preview()` | `PreviewView \| null` | 選路預覽 |
+  - `commission.cameras()` 的每一列多了 `at: [x, y]`（監視器的位置；原本沒給，圖層要用）。
+  - `world.blockPlaces(blockId)`（0go-3）：`Array<{ marker, name, type, typeName, hours, open }>`；只讀引擎的 `facilityHours`／`facilityOpen`／`hoursText`（world 的 index 本來就匯出），沒改 engine/。
+  - 走路：`game.gridMove()` 的 `blocked` 本來就是 `status: 'applied'`（報告已提交、日誌已寫原因），`world.walk` 回 `ok: true`，畫面不跳錯誤；`GridBlocked`（第一步就走不了）是 `refused`，照舊 toast 原因。這一條不必改程式。
+- 新檔：`ui/src/lib/runMode.ts`（`inRunMode`、`routeOnRunStart`、`routeOnRunEnd`、`settleRoute`、`lastCommissionAction`、`COVER_TEXT`）、`ui/src/lib/runLayers.ts`（圖層整理與 `guardPostAt`）、`ui/src/components/commission/{RunHeader,RunStatusBar,RunHere,StageDialog,ContactCard,AlertBreakdown}.vue`。
+- 改：`App.vue`（監看委託 id：出發換 `/`、結束換結算頁；空白鍵「等一格」）、`screens/MainScreen.vue`（副本模式：抬頭、左欄委託地圖與狀態列、右欄 `RunHere`、階段對話框、遭遇卡；「委託」那兩處按鈕在副本模式改成打開抬頭的階段軌）、`components/GridMap.vue`（新的選用 prop `layer`；沒給就沒有任何圖層，街區、家園、子網不變）、`lib/keys.ts`（`runMode` 與 `{type:'wait'}`）、`lib/netrunView.ts`（`leaveTo` 一律 `/`、`netBattleLeaveTo` 回 `/`）、`lib/opinionView.ts`（`returnTo` 沒有 from 回 `/`）、`dialogs/CityDialog.vue`（0go-3：右欄「店與設施」）。
+- 測試：`ui/tests/pending/0ew-5-run-mode.test.ts` 搬到 `ui/tests/commission/0ew-5-run-mode.test.ts`；新寫 `ui/tests/commission/0ew-5-run-screen.test.ts`（圖層、空白鍵、副本模式的畫面、階段對話框、`blockPlaces`）。
+- 改了期待的既有測試（只因換頁目的地從 `/commission` 變 `/`）：`tests/net/M3-ui-subnet.test.ts`（`leaveTo('face.net')`、`watchRunEnd` 兩處）、`tests/net/M3-ui-dive.test.ts`（`netBattleLeaveTo` 副本還在）、`tests/opinion/M5-ui-opinion.test.ts`（`returnTo('', true)`）。
+
+### 暫定／和 UI 7.4 節對不上的地方
+
+1. 選面與選路時（`step` 是 `face`、`branch`）副本地圖還沒開、人還在街上：左欄的地圖區只寫一句提示，地圖等「玩」才畫；選路預覽的地圖是 0ew-6。
+2. 「監視器拍得到的區塊（黃色斜紋）」**沒畫區塊**：引擎沒有「每一格屬於哪一區」的純讀（`gridView` 只給 `here.zone`；`cameras()` 只給 `zone` 字元，沒有那一區的格子）。目前只在監視器那一格畫「監」小標（拿掉斜紋、灰掉照迴圈／接管）。**要請 cpp-architect／cpp-feature 在 `cameras` 或 `guardView` 旁補「這一區的格子」**，補了畫面再加斜紋。
+3. 狀態列的「帶著的東西（憑證、文件、人質）」**沒做**：引擎沒有純讀（憑證在 `ext.keys`、人質在 `ext.carry`，沒有視圖）。「光線」暫時寫「光線：看 N 格」（`gridView.sight`）。
+4. 「巡邏減半」的虛線只剩一半：引擎的 `route` 本來就照減半算，畫面照畫，沒另外處理。
+5. 空白鍵「等一格」在 `lib/keys.ts` 只在主畫面副本模式給；戰鬥畫面的空白鍵（結束回合）不變。
+6. `RunHere` 與左欄都有「小隊」（工單兩邊都寫了），桌機會重複一次；要不要拿掉其中一個請總指揮決定。
+7. 門的圖層：對每個看過的 `door`／`door_locked` 格子問一次 `door(at)`（引擎只有這個查法，開過的鎖門格子也要靠它認出來）；每次狀態變動重算一次。地圖很大、門很多時可能要換成引擎給一次整張。
+8. `RunTab.vue`、`CommissionScreen.vue` 沒動（0ew-6）。`RunTab` 裡「打完回 `/commission`」的 `from` 還在，委託頁上開戰仍回委託頁。
+
+### 引擎不變式要請 cpp-architect 看的
+
+- 沒有新的規則進畫面。圖層的視線格子、路線、下一步、門鎖、成功率、原因句一律逐字讀 `guardView`／`doorView`／`cameras`／`goal`。
+
+### 驗證
+
+- `npx vue-tsc --noEmit`（ui）：0 個錯。
+- `python3 tools/docs/check.py`：見交回報告。
+- vitest（只跑相關範圍）：見交回報告。
+- 瀏覽器走一遍押金第 1 段：見交回報告（若沒做會寫原因）。
+
+### 給測試 session 的確切重驗步驟
+
+前提：AI 關閉、固定種子、用正式包（開新局選「基本世界（正式）」）；押金任務線第 1 段（`fx_lian_c_1a`）。
+
+1. 到中間人那裡接「押金」，到召集頁按「出發」：**畫面要換到主畫面**（網址 `#/`），上面多一條副本抬頭（委託名只有一個、地點、等級、類型、主面「現實」、階段軌、第 1／3 段），中欄日誌不變，右欄是「腳下／守衛／拿到的連動／小隊／輔助面的人」，不是「附近的人／地點／出口」。
+2. 階段對話框蓋在上面：先選面（現實／內海／輿論；選不了的面寫引擎的原因），選現實後列出分支；選「強攻」按「出發」。對話框關掉，地圖打開：有入口（E）、★、守衛（紅色「守」；同一格好幾人寫 ×N）、淡紅的視線（強攻比較深）、巡邏的守衛有虛線與箭頭。
+3. 狀態列（地圖下面）：目標一句、「強攻：被看到就開打」、守衛 N、光線；點目標，★ 閃一下；按「等一格」或空白鍵：巡邏的守衛走一格、警戒不加。
+4. 走到被看到或守衛旁邊：跳「遭遇卡」（標題、是誰、為什麼、怎麼發現的、誰先手），選「開戰」：換到戰鬥頁；**打完回主畫面**（不是委託頁）。
+5. 走到 ★（點格子一格一格走）：第 1 段做完，彈出第 2 段的階段對話框。
+6. 抬頭：點警戒條展開「警戒明細」（起始的來源、這一段的每一筆）；撤退會問一次確認；喘口氣只有階段之間亮。
+7. 點守衛那一格：「要先動手嗎」卡；點上鎖的門：走到門邊停下，右欄「身邊上鎖的門」列撬鎖／破門／駭開與成功率。
+8. 選內海面的階段：出發後換到子網頁；登出或打完回主畫面（不是委託頁）。輿論面同理。
+9. 做完全部三段：換到 `#/commission?tab=settle`（結算分頁由 0ew-6 做，這張只送過去）；撤退：留在主畫面。
+10. 手機寬度（<= 720px）：進副本自動切「地圖」分頁，地圖加狀態列，下面一條最新日誌；「這裡」分頁是 `RunHere`；抬頭縮成三行（名字與段數、警戒與按鈕）。
+11. 0go-3：開城市地圖（M），點一個有店的街區：右欄「店與設施」每一列寫名字（種類）與營業時間（帶鐘點，例「黃金時段～深夜（19:00～03:00）」），休息中的標「現在休息」。

@@ -111,19 +111,19 @@ export function goalLine(view: NetrunView): string {
   return '還沒做到。'
 }
 
-/** 這一趟結束了，離開這一頁去哪：委託的那一段回副本頁，其餘（自己潛進去的）回主畫面。kind 是離開前最後看到的行程種類 */
-export const leaveTo = (kind: string | null): string => (kind === 'face.net' ? '/commission' : '/')
+/** 這一趟結束了，離開這一頁去哪：一律回主畫面（委託的那一段回去就是副本模式；0ew-5）。kind 是離開前最後看到的行程種類 */
+export const leaveTo = (_kind: string | null): string => '/'
 
 /**
  * 內海戰鬥結束離開時去哪（P1）：照引擎的狀態，不照戰鬥開始時的 from。
- * 行程還在回 from（子網）；行程沒了但人還在潛入中、離開的結算還在（迷宮館打輸）回 from 看結算；行程沒了而副本還在、或手上還有委託回副本頁；其餘回主畫面。
+ * 行程還在回 from（子網）；行程沒了但人還在潛入中、離開的結算還在（迷宮館打輸）回 from 看結算；行程沒了回主畫面（副本還在時主畫面就是副本模式；0ew-5）。
  */
 export function netBattleLeaveTo(from: string, st: { run: boolean; commission: boolean; jobs: boolean; settle?: boolean }): string {
   if (!from.startsWith('/subnet')) return from
   if (st.run) return from
   // 迷宮館打輸：行程收尾了（netrun.logout、maze.result），人還在潛入中、離開的帳還沒看——回子網頁的結算
   if (st.settle) return from
-  return st.commission || st.jobs ? '/commission' : '/'
+  return '/'
 }
 
 /**

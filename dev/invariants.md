@@ -4537,3 +4537,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3062 | NO_RESULTS 帶「報告簡短時只寫那一刻的畫面、視角是你、不用說明」。 | 0g5 | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
 | 3063 | 事件 ev_st_sleep_coat 的觸發點只有露宿（sleep_out），走路與進街區不再抽它。 | 0gm（使用者裁決） | engine/tests/data/0gm-sleep-coat-trigger.test.ts |
 | 3064 | 提示詞 0.3.24。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
+| 3065 | 進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式（抬頭、委託地圖與圖層、狀態列、這裡）；戰鬥、內海、輿論打完都回主畫面，不回委託頁。 | 0ew-5 | ui/tests/commission/0ew-5-run-mode.test.ts |

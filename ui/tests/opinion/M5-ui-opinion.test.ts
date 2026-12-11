@@ -636,7 +636,7 @@ describe('5 打完：結算卡', () => {
     expect(h).toContain('data-end-leave')
     // 沒有 from 的話回主畫面；在副本裡回副本頁；有 from 回 from
     expect(returnTo('', false)).toBe('/')
-    expect(returnTo('', true)).toBe('/commission')
+    expect(returnTo('', true)).toBe('/')
     expect(returnTo('/commission', false)).toBe('/commission')
     expect(returnTo('/opinion?x=1', false)).toBe('/')
     // 整頁：沒有戰役、有結算卡 → 畫的是結算卡，不是準備

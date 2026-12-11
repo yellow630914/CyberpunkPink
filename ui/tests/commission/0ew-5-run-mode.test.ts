@@ -1,10 +1,8 @@
-// 驗收測試（目前會失敗）：0ew-5 委託副本大修・畫面（一）——引擎綁定、切頁、主畫面的副本模式。
+// 驗收測試：0ew-5 委託副本大修・畫面（一）——引擎綁定、切頁、主畫面的副本模式。
 // 工單：dev/work/0ew-5-ui-run-mode.md；引擎的欄位照 dev/adr/0111 第五節（explore 的 guardView／doorView／contactView，commission 的新欄位）。
-// 不變式（待編號）：進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式；戰鬥、內海、輿論打完都回主畫面，不回委託頁。
-// 新的 lib 檔 ui/src/lib/runMode.ts 還沒有：用 import.meta.glob 取（沒有時那幾條丟「…還沒有（0ew-5）」，不卡住整個檔）。
+// 不變式 3065：進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式；戰鬥、內海、輿論打完都回主畫面，不回委託頁。
+// ui/src/lib/runMode.ts 用 import.meta.glob 取（缺了時丟「…還沒有（0ew-5）」，不卡住整個檔）。
 // 綁定用 Record 讀（ui 的 tsconfig 含 tests/**，pending 的測試也要過 vue-tsc）。
-// 跑法：在 ui/ 跑 npx vitest run --config vitest.pending.config.ts tests/pending/0ew-5-run-mode.test.ts
-// 做完搬到 ui/tests/commission/0ew-5-run-mode.test.ts（import 的相對路徑不變）。
 
 import { describe, expect, it, vi } from 'vitest'
 import { leaveTo, netBattleLeaveTo } from '../../src/lib/netrunView'
@@ -28,7 +26,7 @@ const view = (step: string, chosen: 'meat' | 'net' | 'opinion' | null): Rec => (
   id: 'cm_x', step, faces: (['meat', 'net', 'opinion'] as const).map((face) => ({ face, chosen: face === chosen })),
 })
 
-describe('0ew-5 lib/runMode.ts：(待編號) 什麼時候是主畫面的副本模式', () => {
+describe('0ew-5 lib/runMode.ts：不變式 3065 什麼時候是主畫面的副本模式', () => {
   it('inRunMode(view)：沒有副本、做完了是 false；選面、選路（不管哪一面）是 true；玩的時候只有現實面是 true', async () => {
     const { inRunMode } = await runMode()
     expect(inRunMode!(null)).toBe(false)
@@ -61,7 +59,7 @@ describe('0ew-5 lib/runMode.ts：(待編號) 什麼時候是主畫面的副本�
   })
 })
 
-describe('0ew-5：(待編號) 戰鬥、內海、輿論打完都回主畫面，不回委託頁', () => {
+describe('0ew-5：不變式 3065 戰鬥、內海、輿論打完都回主畫面，不回委託頁', () => {
   it('netrunView.leaveTo：內海面（face.net）也回 "/"', () => {
     expect(leaveTo('face.net')).toBe('/')
     expect(leaveTo(null)).toBe('/')

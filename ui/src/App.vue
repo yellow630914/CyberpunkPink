@@ -17,6 +17,7 @@ import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
+import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
@@ -106,6 +107,16 @@ watch(() => eng.opinion.view().active, (on) => {
   if (on && !BATTLE_ELSEWHERE.has(route.path)) void opinionRouter.push({ path: '/opinion', query: { from: route.fullPath } })
 }, { immediate: true })
 
+// ---- 委託副本的開始與結束（0ew-5）：現實面的副本在主畫面玩（副本模式）；從召集頁出發就換到 /；做完或失敗換到結算分頁，撤退留在主畫面 ----
+// 換頁的判斷在 lib/runMode（routeOnRunStart、routeOnRunEnd）；這裡只監看委託 id 的變化。
+const runRouter = useRouter()
+watch(() => eng.commission.view()?.id ?? null, (id, was) => {
+  const start = routeOnRunStart(was, id, route.fullPath)
+  if (start) { void runRouter.push(start); return }
+  const end = routeOnRunEnd(was, id, lastCommissionAction(eng.state.reports), was ? eng.fixer.settledJob(was)?.id ?? null : null)
+  if (end) void runRouter.push(end)
+})
+
 // ---- 簾後館落幕之後（M4-ui-curtain）：引擎有等著處理的一筆（補演的確認、三條路）就把簾後館的對話框打開；戰鬥、場景、標題那幾頁自己管（回到主畫面時再開） ----
 watch(() => [eng.curtain.fall()?.step ?? null, route.path] as const, ([step, path]) => {
   if (step && !BATTLE_ELSEWHERE.has(path) && !eng.inBattle && !eng.scene.active() && ui.top?.name !== 'curtain') ui.openRoot('curtain')
@@ -131,7 +142,7 @@ function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
     typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
-    inGame: IN_GAME.has(route.path), onMain: route.path === '/',
+    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()),
   })
   if (!a) return
   e.preventDefault()
@@ -145,6 +156,7 @@ function onKey(e: KeyboardEvent) {
     case 'move': ui.mover?.step({ x: a.dx, y: a.dy }); break
     case 'interact': ui.mover?.interact(); break
     case 'city': ui.openRoot('city'); break
+    case 'wait': void eng.commission.wait().then((r) => { if (r.status !== 'applied') ui.toast(r.reason ?? '現在不能等。', 'warn') }); break
     case 'home': ui.homeOpen = true; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': ui.toast(useSaves().quickSave()); break

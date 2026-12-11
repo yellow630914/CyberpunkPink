@@ -42,7 +42,7 @@ import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
-import type { AuxChance, CommissionView } from '@engine/src/features/commission'
+import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
@@ -56,6 +56,8 @@ import type { BodyRepairRow, RepairHow } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
 import * as mechFx from '@engine/src/features/mech'
 import type { MechView } from '@engine/src/features/mech'
+import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactView as exploreContactView, doorView as exploreDoorView, guardView as exploreGuardView, waitTurn as exploreWaitTurn } from '@engine/src/features/explore'
+import type { ContactView, DoorView, GroupView } from '@engine/src/features/explore'
 import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
 import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
@@ -87,10 +89,10 @@ import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
-import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, forceBridge, payBridge, worldView } from '@engine/src/features/world'
+import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
-import type { CityGraph, WorldView } from '@engine/src/features/world'
+import type { CityGraph, FacilityDef, WorldView } from '@engine/src/features/world'
 import { advance as transitAdvance, advanceBlock as transitAdvanceBlock, alight as transitAlight, board as transitBoard, boardBlock as transitBoardBlock, taxi as transitTaxi, taxiArrival as transitTaxiArrival, rideView as transitRideView, transitView, wait as transitWait } from '@engine/src/features/transit'
 import type { BoardInput, TransitView, RideUse } from '@engine/src/features/transit'
 import { destBlock as transitDestBlock, rideUses as transitRideUses, setDest as transitSetDest } from '@engine/src/features/transit'
@@ -1843,6 +1845,18 @@ export const useEngine = defineStore('engine', () => {
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
     grid: gridNow,
+    /** 一塊街區裡的店與設施（城市地圖右欄用；0go-3）：名字、種類名、營業時間的字（帶鐘點）、現在開不開。純讀引擎的 facilityHours／facilityOpen／hoursText；沒有這塊街區或沒有設施是 [] */
+    blockPlaces: (blockId: string): Array<{ marker: string; name: string; type: string; typeName: string; hours: string; open: boolean }> => {
+      void state.value
+      const b = game.k.content.get<{ id: string; facilities?: Record<string, FacilityDef> }>('block', blockId)
+      const list = b && typeof b.facilities === 'object' && b.facilities !== null ? b.facilities : {}
+      return Object.entries(list).map(([marker, f]) => ({
+        marker, name: f.name, type: f.type,
+        typeName: game.k.content.get<{ id: string; name?: string }>('facility_type', f.type)?.name ?? f.type,
+        hours: hoursText(facilityHours(game.k, f), game.k.timeRules),
+        open: facilityOpen(game.k, game.state, f),
+      }))
+    },
     /** 現在站的這一張圖的地圖定義 id 與層（任務標記的 at 用的是地圖定義的 id，gridView.map 是這一局的實例 id，不能直接比）；不在格子上是 null */
     mapKey: (): { map: string; sheet: string } | null => {
       void state.value
@@ -2325,10 +2339,29 @@ export const useEngine = defineStore('engine', () => {
     /** 對身邊這一扇上鎖的門，這個方式現在行不行：不行是引擎的原因（方式不對、不在旁邊、有憑證或已經接管、駭開要有人會主控）；行是 null。引擎的 unlockBlock，不提交 */
     unlockBlock: (at: [number, number], how: 'pick' | 'break' | 'hack'): string | null => ask(() => exploreUnlockBlock(game.k as unknown as GridKernel, game.state, at, how), '現在開不了這扇門。'),
     /** 這張圖上看得到的監視器（引擎的 cameras 每一支都列，這裡只濾掉格子還沒看過的）：每支帶迴圈的原因（loopBlock；可以是 null）、這一區已經迴圈或接管了沒有 */
-    cameras: (): Array<{ id: string; name: string; block: string | null; looped: boolean; controlled: boolean; zoneName?: string }> => ask(() => exploreCameras(game.k as unknown as GridKernel, game.state)
-      .filter((c) => c.seen).map((c) => ({ id: c.id, name: c.name, block: c.block, looped: c.looped, controlled: c.controlled, ...(c.zoneName !== undefined ? { zoneName: c.zoneName } : {}) })), []),
+    cameras: (): Array<{ id: string; name: string; at: [number, number]; block: string | null; looped: boolean; controlled: boolean; zoneName?: string }> => ask(() => exploreCameras(game.k as unknown as GridKernel, game.state)
+      .filter((c) => c.seen).map((c) => ({ id: c.id, name: c.name, at: c.at, block: c.block, looped: c.looped, controlled: c.controlled, ...(c.zoneName !== undefined ? { zoneName: c.zoneName } : {}) })), []),
     /** 把一支監視器駭成迴圈 */
     loop: (id: string) => commitDrafts(() => exploreLoopCamera(game.k as unknown as GridKernel, game.state, id), '迴圈監視器'),
+    // ---- 副本模式（0ew-5）：守衛、門、遭遇卡、目標、警戒明細、選路預覽；全部讀引擎，畫面不算視線、巡邏、成功率 ----
+    /** 玩家所在這張圖上的每一組守衛（站崗或巡邏、看得到的格子 sight、路線 route、下一步 next、看到你沒有、打倒了沒）；不在地圖上是 [] */
+    guards: (): GroupView[] => ask(() => exploreGuardView(game.k as unknown as GridKernel, game.state), []),
+    /** 一扇上鎖的門的每一種開法（成功率、會加的警戒、不能用的原因）與為什麼是開的；不是上鎖的門是 null */
+    door: (at: [number, number]): DoorView | null => ask(() => exploreDoorView(game.k as unknown as GridKernel, game.state, at), null),
+    /** 待選的遭遇卡；沒有是 null */
+    contact: (): ContactView | null => ask(() => exploreContactView(game.k as unknown as GridKernel, game.state), null),
+    /** 遭遇卡選一個動作（choice 是 contact().choices 的 id） */
+    contactAct: (choice: string) => commitDrafts(() => exploreContactAct(game.k as unknown as GridKernel, game.state, choice), '遭遇'),
+    /** 點守衛那一格：主動找他打（member 是守衛 G 的 id） */
+    askGuard: (member: string) => commitDrafts(() => exploreAskGuard(game.k as unknown as GridKernel, game.state, member), '找守衛'),
+    /** 原地等一格（巡邏的人走一格） */
+    wait: () => commitDrafts(() => exploreWaitTurn(game.k as unknown as GridKernel, game.state), '等一格'),
+    /** 這一段的目標（text、done、★ 在哪 at）；不在副本、還沒開始玩是 null */
+    goal: (): GoalView | null => { void state.value; return ask(() => commissionView(game.k, game.state)?.goal ?? null, null) },
+    /** 警戒的明細：起始的每一筆與這一段走路時的每一筆；不在副本是 null */
+    alertParts: (): AlertPartsView | null => ask(() => commissionView(game.k, game.state)?.alert.parts ?? null, null),
+    /** 選路時的地圖預覽（入口、★、踩點看過的守衛）；沒有是 null */
+    preview: (): PreviewView | null => ask(() => commissionView(game.k, game.state)?.preview ?? null, null),
   }
 
   // ---- 過日子（M2-ui-life）：全部轉接 features/trade、bills、work、rest，畫面不算價錢、報酬、回復量，也不判斷能不能做 ----

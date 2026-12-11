@@ -13,6 +13,22 @@ import { useUi } from '../stores/ui'
 /** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的標記視圖整理好交進來，地圖只畫 */
 export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: boolean }
 export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; used?: boolean; dim?: boolean }
+/**
+ * 委託副本地圖的圖層（0ew-5；UI 7.4.5 節）：守衛、視線、巡邏路線與下一步、★、門的鎖、監視器。
+ * 每一項都是畫面從引擎的 guardView／doorView／goalAt／cameras 整理好的，地圖不算（lib/runLayers.ts）。
+ */
+export interface CellLayer {
+  sight?: 'hard' | 'soft'
+  guard?: { label: string; count: number; patrol: boolean; title: string }
+  route?: boolean
+  arrow?: string
+  star?: boolean
+  flash?: boolean
+  lock?: 'locked' | 'open'
+  lockTitle?: string
+  camera?: 'on' | 'off'
+  cameraTitle?: string
+}
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
 /**
@@ -29,6 +45,8 @@ const props = withDefaults(defineProps<{
   h: number
   cell: (x: number, y: number) => CellView
   fog?: (x: number, y: number) => FogState
+  /** 圖層（只有委託地圖給；沒給就沒有任何圖層，街區、家園、子網不受影響） */
+  layer?: (x: number, y: number) => CellLayer | undefined
   objects?: MapObject[]
   tokens?: MapToken[]
   areas?: MapArea[]
@@ -85,9 +103,9 @@ const span = computed(() => {
 })
 const inSpan = (x: number, y: number) => x >= span.value.x0 && x < span.value.x1 && y >= span.value.y0 && y < span.value.y1
 const cells = computed(() => {
-  const out: Array<{ x: number; y: number; v: CellView; f: FogState }> = []
+  const out: Array<{ x: number; y: number; v: CellView; f: FogState; l: CellLayer | undefined }> = []
   const s = span.value
-  for (let y = s.y0; y < s.y1; y++) for (let x = s.x0; x < s.x1; x++) out.push({ x, y, v: props.cell(x, y), f: props.fog ? props.fog(x, y) : 'visible' })
+  for (let y = s.y0; y < s.y1; y++) for (let x = s.x0; x < s.x1; x++) out.push({ x, y, v: props.cell(x, y), f: props.fog ? props.fog(x, y) : 'visible', l: props.layer ? props.layer(x, y) : undefined })
   return out
 })
 const fogAt = (x: number, y: number) => (props.fog ? props.fog(x, y) : 'visible')
@@ -156,6 +174,15 @@ function over(e: MouseEvent) {
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
           <span v-if="c.v.mark && !c.v.quest" class="mk">{{ c.v.mark }}</span>
+          <template v-if="c.l">
+            <i v-if="c.l.sight" class="ly-sight" :class="c.l.sight" data-layer="sight" aria-hidden="true" />
+            <i v-if="c.l.route" class="ly-route" data-layer="route" aria-hidden="true" />
+            <span v-if="c.l.camera" class="ly-cam" :class="c.l.camera" data-layer="camera" :title="c.l.cameraTitle">監</span>
+            <span v-if="c.l.lock" class="ly-lock" :class="c.l.lock" data-layer="lock" :title="c.l.lockTitle">{{ c.l.lock === 'locked' ? '鎖' : '開' }}</span>
+            <span v-if="c.l.arrow" class="ly-arrow" data-layer="arrow" aria-hidden="true">{{ c.l.arrow }}</span>
+            <span v-if="c.l.star" class="ly-star" :class="{ flash: c.l.flash }" data-layer="star" title="目標">★</span>
+            <span v-if="c.l.guard && c.f === 'visible'" class="ly-guard" :class="{ patrol: c.l.guard.patrol }" data-layer="guard" :title="c.l.guard.title">{{ c.l.guard.label }}<b v-if="c.l.guard.count > 1">×{{ c.l.guard.count }}</b></span>
+          </template>
           <span v-if="c.v.quest" class="qm" :class="['q-' + c.v.quest.icon, { urgent: c.v.quest.urgent }]" data-quest-mark :data-quest-icon="c.v.quest.icon" :data-quest-count="c.v.quest.count"><i aria-hidden="true">{{ c.v.quest.icon === 'start' ? '!' : '?' }}</i><b v-if="c.v.quest.count > 1" class="qn">{{ c.v.quest.count }}</b></span>
         </template>
       </div>
@@ -238,6 +265,22 @@ function over(e: MouseEvent) {
 .qm i { font-style: normal; line-height: 1; }
 .qn { position: absolute; right: -2px; top: -2px; min-width: 13px; height: 13px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); }
 .qm.q-start .qn { right: 6%; top: 40%; }
+.ly-sight { position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--danger) 22%, transparent); z-index: 1; }
+.ly-sight.hard { background: color-mix(in srgb, var(--danger) 42%, transparent); }
+.ly-route { position: absolute; inset: 30%; pointer-events: none; z-index: 2; border: 2px dashed var(--warn); border-radius: 50%; }
+.ly-arrow { position: absolute; left: 2px; bottom: 0; z-index: 3; font: 900 var(--fs-micro) var(--mono); color: var(--warn); pointer-events: none; }
+.ly-star { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; font: 900 clamp(12px, 1.8vw, 20px) var(--font); color: var(--ap); text-shadow: 0 0 4px var(--bg-term); pointer-events: none; }
+.ly-star.flash { animation: ly-flash .4s ease-in-out 4; }
+@keyframes ly-flash { 50% { transform: scale(1.7); color: #fff; } }
+@media (prefers-reduced-motion: reduce) { .ly-star.flash { animation: none; transform: scale(1.5); } }
+.ly-lock { position: absolute; left: 1px; top: 0; z-index: 3; font: 900 var(--fs-micro) var(--mono); padding: 0 var(--space-1); border-radius: 2px; pointer-events: none; }
+.ly-lock.locked { background: var(--warn); color: var(--bg-term); }
+.ly-lock.open { background: var(--ram); color: var(--bg-term); }
+.ly-cam { position: absolute; right: 1px; bottom: 0; z-index: 3; font: 900 var(--fs-micro) var(--mono); padding: 0 var(--space-1); border-radius: 2px; background: repeating-linear-gradient(135deg, var(--ap) 0 3px, color-mix(in srgb, var(--ap) 55%, var(--bg-term)) 3px 6px); color: var(--bg-term); pointer-events: none; }
+.ly-cam.off { filter: grayscale(1); opacity: .6; }
+.ly-guard { position: absolute; inset: 12%; z-index: 4; display: grid; place-items: center; border-radius: 4px; background: var(--hp); color: #fff; font: 900 clamp(9px, 1.2vw, 13px) var(--font); box-shadow: 0 0 0 2px var(--bg-term); pointer-events: none; }
+.ly-guard.patrol { border-radius: 50%; }
+.ly-guard b { position: absolute; right: -3px; top: -4px; font: 900 var(--fs-micro) var(--mono); background: var(--bg-term); padding: 0 var(--space-1); border-radius: 6px; }
 .f-hidden { background: var(--fog) !important; box-shadow: none !important; cursor: default; }
 .f-hidden::before { display: none; }
 .f-seen { filter: saturate(.35) brightness(.62); }

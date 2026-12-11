@@ -10,6 +10,7 @@ export type KeyAction =
   | { type: 'dialog'; name: DialogKey }
   | { type: 'city' }
   | { type: 'home' }
+  | { type: 'wait' }
   | { type: 'escape' }
   | { type: 'quicksave' }
   | { type: 'quickload' }
@@ -26,6 +27,8 @@ export interface KeyContext {
   inGame: boolean
   /** 在主畫面（城市地圖只從主畫面開） */
   onMain: boolean
+  /** 主畫面在副本模式（0ew-5）：空白鍵是「等一格」 */
+  runMode?: boolean
 }
 
 const MOVES: Record<string, [number, number]> = {
@@ -47,6 +50,7 @@ export function keyAction(e: KeyLike, ctx: KeyContext): KeyAction | null {
   const mv = MOVES[k]
   if (mv) return ctx.canMove ? { type: 'move', dx: mv[0], dy: mv[1] } : null
   if (k === 'e') return ctx.canMove ? { type: 'interact' } : null
+  if ((k === ' ' || k === 'spacebar') && ctx.runMode && ctx.onMain) return e.repeat ? null : { type: 'wait' }
   if (!ctx.inGame || e.repeat) return null
   if (k === 'm') return ctx.onMain ? { type: 'city' } : null
   if (k === 'h') return { type: 'home' }
@@ -99,7 +103,7 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['F9'], name: '快速讀檔（讀快速存檔格；空的就提示）' },
   { keys: ['Esc'], name: '關掉最上面的對話框；沒有對話框時打開選單' },
   { keys: ['1～9'], name: '戰鬥：行動圓環的第 1～9 格（內環攻擊、中環補充、外環戰術）；輿論戰：第 1～5 張手牌' },
-  { keys: ['Space'], name: '戰鬥：結束回合' },
+  { keys: ['Space'], name: '戰鬥：結束回合；委託副本（主畫面）：原地等一格' },
   { keys: ['Tab', 'Shift+Tab'], name: '戰鬥：換目標（選目標的時候）' },
   { keys: ['Enter'], name: '戰鬥：對選中的目標執行' },
   { keys: ['Esc'], name: '戰鬥：取消選目標' },

@@ -498,7 +498,7 @@ describe('7 樣式', () => {
   it('新的與改過的元件的樣式區塊都編得過（伺服器端渲染不會編樣式，壞了只有建置才發現）', async () => {
     const { parse, compileStyle } = await import('vue/compiler-sfc')
     const files = import.meta.glob(['../../src/components/commission/*.vue', '../../src/components/StageTrack.vue', '../../src/screens/CommissionScreen.vue', '../../src/dialogs/FixerDialog.vue'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    expect(Object.keys(files).length).toBe(7)
+    expect(Object.keys(files).length).toBe(13)
     for (const [f, src] of Object.entries(files)) {
       const { descriptor, errors } = parse(src, { filename: f })
       expect(errors, f).toEqual([])

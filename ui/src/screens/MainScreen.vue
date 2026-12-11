@@ -42,6 +42,14 @@ import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
 import HomeMapPane from '../components/home/HomeMapPane.vue'
 import HomeSidePane from '../components/home/HomeSidePane.vue'
+import RunHeader from '../components/commission/RunHeader.vue'
+import RunStatusBar from '../components/commission/RunStatusBar.vue'
+import RunHere from '../components/commission/RunHere.vue'
+import StageDialog from '../components/commission/StageDialog.vue'
+import ContactCard from '../components/commission/ContactCard.vue'
+import { inRunMode } from '../lib/runMode'
+import { buildRunLayers, guardPostAt } from '../lib/runLayers'
+import { mapCell } from '../lib/commissionView'
 import { useHomeBoard } from '../lib/useHomeBoard'
 
 /**
@@ -67,6 +75,53 @@ const hb = useHomeBoard()
 const homeOn = computed(() => hb.shown)
 const homeBuild = computed(() => hb.shown && hb.mode === 'build')
 watch(homeOn, on => { if (on) mobileTab.value = 'map' })
+/**
+ * 委託副本的副本模式（0ew-5；UI 3.1 節）：現實面的副本在主畫面玩。左欄換成委託地圖（加圖層）與狀態列，右欄換成「這裡」，上面多一條副本抬頭；
+ * 中欄（日誌、工具列、自由行動）不變。階段開頭與遭遇卡蓋一張對話框。判斷在 lib/runMode.ts，規則全是引擎的。
+ */
+const runOn = computed(() => inRunMode(e.commission.view()))
+const railOpen = ref(false)
+const stageOpen = ref(true)
+const flashStar = ref(false)
+function flash() { flashStar.value = false; void nextTick(() => { flashStar.value = true; setTimeout(() => { flashStar.value = false }, 1800) }) }
+const runView = computed(() => (runOn.value ? e.commission.view() : null))
+/** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
+const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
+const runCell = (x: number, y: number) => mapCell(runGrid.value?.cells[y]?.[x])
+const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] ? 'visible' as const : 'hidden' as const)
+const runTokens = computed(() => (runGrid.value ? [{ id: 'me', x: runGrid.value.at[0], y: runGrid.value.at[1], label: '你', kind: 'me' as const }] : []))
+/** 每一格的圖層：守衛、視線、巡邏、★、門、監視器，都從引擎的視圖整理（lib/runLayers）；不在畫面算 */
+const runLayers = computed(() => {
+  const g = runGrid.value
+  if (!g) return () => undefined
+  const goal = e.commission.goal()
+  const doors: NonNullable<ReturnType<typeof e.commission.door>>[] = []
+  g.cells.forEach((row, y) => row.forEach((kind, x) => { if (kind === 'door' || kind === 'door_locked') { const d = e.commission.door([x, y]); if (d) doors.push(d) } }))
+  return buildRunLayers({ sheet: g.sheet, guards: e.commission.guards(), cover: runView.value?.cover ?? null, star: goal?.at ? { sheet: goal.at.sheet, at: goal.at.at } : null, flashStar: flashStar.value, doors, cameras: e.commission.cameras() })
+})
+/** 走：交給引擎（碰到事情它會停，日誌寫原因）；點守衛那一格是「要先動手嗎」（引擎的 askGuard） */
+function runGo(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
+  const r = e.world.walk(to)
+  if (!r.ok) ui.toast(r.reason ?? '現在走不了。', 'warn')
+}
+async function onRunCell(p: Point) {
+  const g = runGrid.value
+  const post = g ? guardPostAt(e.commission.guards(), g.sheet, p.x, p.y) : null
+  if (post) { const r = await e.commission.askGuard(post); if (r.status === 'refused') { ui.toast(r.reason ?? '現在不能找他。', 'warn'); runGo([p.x, p.y]) } return }
+  runGo([p.x, p.y])
+}
+const onRunStep = (d: Point) => runGo(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
+async function onRunEnter() {
+  const u = runGrid.value?.here.uses.find(x => !x.block)
+  if (!u) { ui.toast(runGrid.value?.here.uses[0]?.block ?? '這一格沒有可以做的事。', 'warn'); return }
+  const r = await e.commission.use(u.id)
+  if (r.status === 'refused') ui.toast(r.reason ?? '現在做不了。', 'warn')
+}
+/** 「委託」那一格（主畫面）：副本進行中留在主畫面、打開抬頭的階段軌；沒有副本照舊去委託頁 */
+function openCommission() {
+  if (runOn.value) { railOpen.value = true; mobileTab.value = 'map'; return }
+  void router.push('/commission')
+}
 /** 潛入與子網：在網內的一趟行程裡就回到子網那一頁；其餘打開「潛入與登出」（站在接入點上列費用，潛入中列去處與登出；做不到的原因是引擎的） */
 const netOn = computed(() => e.net.view() !== null)
 const diving = computed(() => e.dive.view().diving)
@@ -74,6 +129,8 @@ const diving = computed(() => e.dive.view().diving)
 const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
 function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
+/** 進副本時自動切到「地圖」分頁（手機） */
+watch(runOn, on => { if (on) mobileTab.value = 'map' }, { immediate: true })
 /** 手機切回「紀錄」分頁（0dy）：整頁是捲動容器，別的分頁捲過的位置會留著，切回來要把最新那一頭帶進畫面 */
 const logView = ref<{ revealLatest: () => void } | null>(null)
 watch(mobileTab, async (t) => {
@@ -368,10 +425,23 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 <template>
   <div class="screen">
     <StatusBar />
+    <RunHeader v-if="runOn" v-model:rail="railOpen" class="runhd" />
     <div class="main" :data-mtab="mobileTab" :data-home="homeOn ? 'on' : undefined" :data-home-build="homeBuild ? 'on' : undefined">
       <!-- 左欄 -->
       <div class="col left">
         <RidePanel v-if="ride" :ride="ride" />
+        <section v-else-if="runOn" class="panel cut map pad" data-run-board>
+          <span class="tick" />
+          <div class="maphd">
+            <p class="h">{{ runView?.name }}<template v-if="runGrid">・{{ runGrid.name }}</template></p>
+            <span class="grow" />
+            <button v-if="runView && (runView.step === 'face' || runView.step === 'branch') && !stageOpen" type="button" class="btn sm pri" data-stage-reopen @click="stageOpen = true">打開階段選擇</button>
+            <Hint title="副本地圖">點格子走過去，路上有事（被看到、走到守衛旁邊、碰到鎖著的門）就停下，日誌寫原因。淡紅是守衛看得到的格子（強攻時深一點），虛線是巡邏路線與下一步，★ 是這一段的目標，「鎖」「開」是門，「監」是監視器。點守衛那一格是「要先動手嗎」。鍵盤：方向鍵或 WASD 走一格，E 做腳下的事，空白鍵等一格。</Hint>
+          </div>
+          <GridMap v-if="runGrid" :w="runGrid.size[0]" :h="runGrid.size[1]" :cell="runCell" :fog="runFog" :tokens="runTokens" :layer="runLayers" :max-cell="MAP_MAX_CELL" :label="`${runGrid.name}的地圖`" data-run-map @cell="onRunCell" @step="onRunStep" @enter="onRunEnter" />
+          <div v-else class="empty-note" data-run-nomap><template v-if="runView?.step === 'play'">這一段的地圖已經離開了。<button type="button" class="btn sm" data-replay @click="e.commission.replay()">回到入口再來一次</button></template><template v-else>先在階段對話框選好面與路，出發之後這裡會打開這一段的地圖。</template></div>
+          <RunStatusBar @star="flash" />
+        </section>
         <section v-else-if="homeOn" class="panel cut map pad" data-home-board>
           <span class="tick" />
           <div class="maphd"><p class="h">家園<template v-if="hb.cur">：{{ hb.cur.name }}</template></p></div>
@@ -401,11 +471,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p class="h">小隊</p>
           <PartyRow v-for="m in e.partyRows()" :key="m.id" :m="m" />
         </section>
-        <section v-if="!homeBuild" class="panel cut pad job">
+        <section v-if="!homeBuild && !runOn" class="panel cut pad job">
           <p class="h">委託<Hint title="委託條">進行中的委託與它的階段。每一格寫階段名與可選的面（灰是現實、薄荷是內海、紫是輿論），現在的那格是粉色。點任一格打開委託頁（接案、踩點、召集、副本）。</Hint></p>
           <template v-if="job"><b>{{ job.title }}</b> <span class="tag">{{ e.fixer.entry(job.fixer)?.name ?? job.fixer }}</span></template><span v-else class="empty-note">手上沒有進行中的委託。</span>
           <div class="stages">
-            <button v-for="(s, i) in stages" :key="i" type="button" class="stage" :class="s.state" @click="router.push('/commission')">
+            <button v-for="(s, i) in stages" :key="i" type="button" class="stage" :class="s.state" @click="openCommission">
               {{ s.name }}<span class="faces"><i v-for="f in s.face" :key="f" :class="f" /></span>
             </button>
           </div>
@@ -439,6 +509,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 
       <!-- 右欄 -->
       <div class="col right">
+        <RunHere v-if="runOn" />
+        <template v-else>
         <NearbyPeople v-if="!homeBuild" />
         <section v-if="questRows.length && !homeOn" class="panel cut pad" data-quest-here>
           <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照系統的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
@@ -465,10 +537,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
           <p class="h">進行中</p>
-          <button type="button" class="ong ongb" @click="router.push('/commission')"><span class="k2" style="background: var(--ap)">委託</span>{{ job?.title ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
+          <button type="button" class="ong ongb" @click="openCommission"><span class="k2" style="background: var(--ap)">委託</span>{{ job?.title ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
           <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn }} 天後收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
         </section>
+        </template>
       </div>
 
       <!-- 手機：工具 -->
@@ -491,6 +564,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
   <LiveLayer />
+  <StageDialog v-if="runOn" v-model:open="stageOpen" />
+  <ContactCard v-if="runOn" />
   <QuestCellPopover v-if="popCell" :title="`${w.block?.name ?? ''}的這一格`" :covered="popCovered" :items="popGroup?.items ?? []" :can-walk="true" @close="popCell = null" @walk="popWalk" @pick="pickMarker">
     <template v-if="popPeople.length" #people><p class="h">這一格的人</p><PersonRow v-for="x in popPeople" :key="x.p.id" :p="x.p" :folded="x.folded" /></template>
   </QuestCellPopover>
@@ -502,6 +577,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr) 330px; gap: var(--space-4); padding: var(--space-4); }
 .col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
 .mtools { display: none; }
+.runhd { margin-top: var(--space-3); flex: none; }
 .maphd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }

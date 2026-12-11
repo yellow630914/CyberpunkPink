@@ -396,8 +396,8 @@ describe('目標與下載', () => {
     expect(text(clean(await render(pinia)))).toContain('現在沒有潛進任何子網。')
   })
 
-  it('這一趟結束之後離開這一頁：委託的那一段回副本頁，其餘回主畫面；一開始就沒有行程不算結束', async () => {
-    expect(leaveTo('face.net')).toBe('/commission')
+  it('這一趟結束之後離開這一頁：一律回主畫面（委託的那一段回去就是副本模式）；一開始就沒有行程不算結束', async () => {
+    expect(leaveTo('face.net')).toBe('/')
     expect(leaveTo('netrun')).toBe('/')
     expect(leaveTo(null)).toBe('/')
     const go: string[] = []
@@ -409,14 +409,14 @@ describe('目標與下載', () => {
     expect(go).toEqual([])
     face.value = null
     await nextTick()
-    expect(go).toEqual(['/commission'])
+    expect(go).toEqual(['/'])
     expect(told).toBe(1)
     stop()
     const mine = ref<{ kind: string } | null>({ kind: 'netrun' })
     watchRunEnd(mine, (p) => go.push(p), () => {})
     mine.value = null
     await nextTick()
-    expect(go).toEqual(['/commission', '/'])
+    expect(go).toEqual(['/', '/'])
     const none = ref<{ kind: string } | null>(null)
     watchRunEnd(none, (p) => go.push(p), () => {})
     await nextTick()
