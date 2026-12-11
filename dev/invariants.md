@@ -4482,3 +4482,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3007 | 任務有開著的 npc 節點時，玩家站在那個人身邊，對話選單一定有「任務：<節點名>」可按；人不在身邊時那一列灰掉並寫原因。 | 測試 session 瀏覽器 A1 | engine/tests/features/0g9-amber-table.test.ts |
 | 3008 | 正式世界的槍店位置與 TRADE 2／SITES 16.1 一致：蜂巢東側 F7（收現金）、夜市碼頭 F6（收現金）；沒有版面格的地方不憑空生店（0gh 補了四十二番街與熔爐，見 3009）。 | 0fu 發現；使用者 2026-12-11 裁決 | tools/import/tests/test_world.py |
 | 3009 | 正式世界有四間槍店，都在走得到的街區設施格上：蜂巢東側 F7、夜市碼頭 F6、倉庫區的熔爐軍火檯 F8（收現金、只開夜晚）、四十二番街下城段的軍火行 F10（只收帳戶）。 | 使用者 2026-12-11 裁決 | tools/import/tests/test_world.py |
+| 3010 | 穿著只照裝備狀態，這一步不會改變它：寫正文（WEAR_RULE）與判定（JUDGE_WEAR_RULE）的 system 都有一句；玩家要穿衣時衣物只寫到拿起、找到、拿在手上；narrate.json／judge.json 與程式一字不差。 | 0ge；使用者 2026-12-11 裁決 | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3011 | 「現在穿著」帶外套現在的樣子：穿著外套時寫「外套敞開，沒有拉上或扣上」或「外套已經扣上」；沒穿外套、全裸時沒有。 | 0ge | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3012 | 判定的 actor 帶 pronoun：建角選的她、他、祂原樣送；沒選或自訂沒有這個鍵；寫正文不帶；system 有 JUDGE_PRONOUN_RULE。 | 0ge | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3013 | here 最前面帶「時間：第 N 天 HH:MM，時段」；人在自己家裡時再帶「在家裡」一行，出門後、網內、沒裝 home 功能時沒有。 | 0ge（0fz 重驗） | engine/tests/shell/0ge-dress-rule.test.ts |
+| 3014 | 提示詞 0.3.22；日誌不畫 home.stay 的固定摘要（它帶出的事件照畫）。 | 0ge | ui/tests/log/0ge-stay-hidden.test.ts |

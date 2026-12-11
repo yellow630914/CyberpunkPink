@@ -63,7 +63,10 @@ const INVENTORY = (): ItemStack[] => [
 const LOOK = { body: { bust_size: '中', thigh_size: '粗' } }
 const OUTFIT = ['sailor', 'pleats', 'jacket', 'vest', 'loafers', 'bra', 'panty']
 /** 使用者那一套看得到的（內衣、內褲穿在上衣與裙子裡面，看不到，不列）。 */
-const OUTFIT_LINE = '現在穿著：男娘水手服上衣（上身）、櫻町百褶裙（下身）、夾克・街（外套）、防彈衣 M1（護甲）、樂福鞋（鞋）'
+// 0ge：穿著外套時，穿著後面接外套現在的樣子（預設是敞開、扣上寫已經扣上）
+const COAT_OPEN = '；外套敞開，沒有拉上或扣上'
+const COAT_CLOSED = '；外套已經扣上'
+const OUTFIT_LINE = `現在穿著：男娘水手服上衣（上身）、櫻町百褶裙（下身）、夾克・街（外套）、防彈衣 M1（護甲）、樂福鞋（鞋）${COAT_OPEN}`
 
 interface Rig { look?: unknown; fake?: boolean; features?: Feature[]; companion?: boolean; contentOff?: string[] }
 function rig(o: Rig = {}) {
@@ -102,7 +105,7 @@ async function freeNarrate(g: G, fake: FakeProvider, text = '喝下試劑'): Pro
 /** pc 描述讀一個人（場景層用的那一份）。 */
 const pcDesc = (g: G, id: string, adult = false) => g.k.prompts.desc.get('pc')!.read(g.state, id, { task: 'narrate', target: 'narrate', adult })
 const descWearFull = (g: G, id: string, adult = false): string | undefined => pcDesc(g, id, adult)?.fields.find(([f]) => f === 'wear')?.[1] as string | undefined
-// 0fz 起「現在穿著」後面可能接「；沒穿…」（沒穿的事實，見 0fz-naked-prose.test.ts）；0ei 的斷言只看前面穿著的那一串
+// 0fz 起「現在穿著」後面可能接「；沒穿…」（沒穿的事實，見 0fz-naked-prose.test.ts）、0ge 起接「；外套敞開…」（見 0ge-dress-rule.test.ts）；0ei 的斷言只看前面穿著的那一串
 const descWear = (g: G, id: string, adult = false): string | undefined => descWearFull(g, id, adult)?.split('；')[0] || undefined
 
 // =================================================================================================================================
@@ -132,12 +135,12 @@ describe('不變式 2957：寫正文的場景層 <person> 帶主角與夥伴看�
     wear(game, 'pc', ...OUTFIT)
     coat(game, 'closed')
     const closed = wearLine(personOf(await freeNarrate(game, fake!), 'pc'))!
-    expect(closed).toBe('現在穿著：櫻町百褶裙（下身）、夾克・街（外套）、樂福鞋（鞋）')
+    expect(closed).toBe(`現在穿著：櫻町百褶裙（下身）、夾克・街（外套）、樂福鞋（鞋）${COAT_CLOSED}`)
     // 通用飾品標了 under_coat：扣上時看不到，打開時看得到
     game.commit(equip(game.k, game.state, 'pc', 'it_badge'))
     expect(descWear(game, 'pc')).toBe('櫻町百褶裙（下身）、夾克・街（外套）、樂福鞋（鞋）')
     coat(game, 'open')
-    expect(wearLine(personOf(await freeNarrate(game, fake!, '再喝一口'), 'pc'))).toBe(`${OUTFIT_LINE}、胸章（通用飾品）`)
+    expect(wearLine(personOf(await freeNarrate(game, fake!, '再喝一口'), 'pc'))).toBe(OUTFIT_LINE.replace(COAT_OPEN, `、胸章（通用飾品）${COAT_OPEN}`))
   })
 
   it('內衣褲只有外面那一格空著時才列：脫掉上衣列出內衣；外套扣上時（上身被蓋住）又不列', () => {
@@ -184,7 +187,7 @@ describe('不變式 2957：寫正文的場景層 <person> 帶主角與夥伴看�
     expect(descWear(game, 'pc')).toBeUndefined()
     expect(pcDesc(game, 'pc')!.fields.map(([f]) => f)).toEqual(['look'])
     inNet = false
-    expect(descWear(game, 'pc')).toBe(OUTFIT_LINE.slice(`${PC_WEAR_FIELD}：`.length))
+    expect(descWearFull(game, 'pc')).toBe(OUTFIT_LINE.slice(`${PC_WEAR_FIELD}：`.length))
   })
 })
 
@@ -319,6 +322,6 @@ describe('不變式 2957：成人場景的開場交代與寫正文的穿著是�
     expect(pcWear).toEqual(['男娘水手服上衣', '櫻町百褶裙', '夾克・街', '防彈衣 M1', '樂福鞋'])
     expect(pcWear).not.toContain('街')
     // 寫正文那一份照同樣的順序，多了格位
-    expect(wearFor(g.k, g.state, 'pc').split('、').slice(0, 6).map((x) => x.replace(/（[^（）]*）$/, ''))).toEqual(pcWear)
+    expect(wearFor(g.k, g.state, 'pc').split('；')[0]!.split('、').slice(0, 6).map((x) => x.replace(/（[^（）]*）$/, ''))).toEqual(pcWear)
   })
 })

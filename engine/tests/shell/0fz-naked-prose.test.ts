@@ -129,14 +129,15 @@ describe('不變式 2991：沒穿的也是事實，請求裡的穿著句正確�
   it('外套敞開、裡面什麼都沒穿：列外套，再接沒穿的（不編裡面的衣服）；扣上時被蓋住的上身不提（看不到）；長外套連下身也不提', () => {
     const { game } = rig()
     wear(game, 'pc', 'jacket', 'loafers')
-    expect(descWear(game, 'pc')).toBe('夾克・街（外套）、樂福鞋（鞋）；沒穿上衣與內衣、下裝與內褲')
+    // 0ge：穿著外套時，穿著後面接外套現在的樣子（敞開、已經扣上）
+    expect(descWear(game, 'pc')).toBe('夾克・街（外套）、樂福鞋（鞋）；外套敞開，沒有拉上或扣上；沒穿上衣與內衣、下裝與內褲')
     coat(game, 'closed')
-    expect(descWear(game, 'pc')).toBe('夾克・街（外套）、樂福鞋（鞋）；沒穿下裝與內褲')
+    expect(descWear(game, 'pc')).toBe('夾克・街（外套）、樂福鞋（鞋）；外套已經扣上；沒穿下裝與內褲')
     off(game, 'pc', 'jacket')
     coat(game, 'open')
     wear(game, 'pc', 'long', 'loafers')
     coat(game, 'closed')
-    expect(descWear(game, 'pc')).toBe('長風衣（外套）、樂福鞋（鞋）')
+    expect(descWear(game, 'pc')).toBe('長風衣（外套）、樂福鞋（鞋）；外套已經扣上')
   })
 
   it('連身類佔著上身與下身：不算沒穿上衣或下裝', () => {

@@ -23,7 +23,7 @@ import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor } from './people'
+import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor, pronounOf } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -54,6 +54,26 @@ export const JUDGE_SCHEMA = objectSchema({
  * 判定在算回報之前，不知道去不去得了：玩家要去那裡時，理由與轉折只寫出發與路上。只是提到（打聽傳聞）照平常判定。
  */
 export const JUDGE_PLACES_RULE = '<input> 的 places（有才有）是玩家的話提到的地方（街區或區的名字，現在站的不算）。玩家要去那裡時，人到不到得了不由你決定：移動由程式在你之後算，可能去不了；理由與轉折只寫出發與路上的事，不寫已經到了那裡、進去之後的事。只是提到、沒有要去時，照平常判定。'
+
+/**
+ * 判定的 system 講場景層 <person> 的「現在穿著」的一句（0ge；dev/work/0ge-dress-rule.md；一直都在：system 不隨請求變；那一欄有才有）。
+ * 0fz 重驗：全裸打「整理一下儀容，準備出門」，判定的理由 3/6 寫成穿戴整齊、穿上衣櫃裡的外套與襯衫，正文再跟著寫。
+ * 判定的 <person>（judge.json 的 person_desc 的 pc 的 wear）和寫正文同一份。只說事實與正面的寫法：穿著只照裝備狀態，這一步不會改變它。
+ */
+export const JUDGE_WEAR_RULE = '<person> 的「現在穿著」（有才有）是主角現在身上看得到的穿著，一件一個「名字（格位）」，後面接「沒穿……」的是看得到的地方沒穿的，「外套敞開」「外套已經扣上」是外套現在的樣子。穿著只照裝備狀態，這一步不會改變它：理由與轉折提到衣物時，只寫到拿起、找到、拿在手上為止，穿上要玩家自己到裝備頁操作；提到主角身上的穿著時照「現在穿著」寫，沒穿的就是沒穿。'
+
+/**
+ * 判定的 system 講 <input> 的 actor 的 pronoun 的一句（0ge；一直都在；那個鍵有才有，pronounOf）。
+ * 0fz 重驗 A1：判定的理由寫「他拍平夾克」，其他理由都寫「她」：判定的請求沒有主角的外觀，AI 只能猜他或她。
+ * 建角時玩家選的人稱代名詞（她、他、祂）原樣當事實送；沒選或選「自訂」時沒有這個鍵，稱呼主角的名字。
+ */
+export const JUDGE_PRONOUN_RULE = '<input> 的 actor 的 pronoun（有才有）是玩家扮演的主角的人稱代名詞：理由與轉折提到主角時用它；沒有這個鍵時稱呼主角的名字。'
+
+/** 判定的 <input> 的 actor 的 pronoun（0ge）：沒有就沒有這個鍵。 */
+const pronounPart = (state: GameState, id: string): { pronoun?: string } => {
+  const p = pronounOf(state, id)
+  return p !== undefined ? { pronoun: p } : {}
+}
 
 /** 判定的 <input> 的 places（0ed）：沒有就沒有這個鍵。 */
 const placesOf = (names: readonly string[]): { places?: string[] } => (names.length > 0 ? { places: [...names] } : {})
@@ -358,8 +378,10 @@ export const FIXER_RULE = '<data> 的 actor 裡「出身的中間人」那一行
  * 寫正文的 system 講場景層 <person> 的「現在穿著」的一句（0ei；dev/adr/0108；一直都在：system 不隨請求變；那一欄有才有）。
  * 待修 0ei（使用者瀏覽器回報）：主角穿著水手服上衣與百褶裙，喝試劑的正文卻寫「工裝褲布料磨過大腿」——寫正文的主角描述只有身體，AI 自己編衣服。
  * 這一句配上外殼內建的 pc 描述的 wear 欄（people.ts 的 wearFor，核心 seenWear 的看得到的穿著）。只說事實與正面的寫法（0bq：反例會被照抄）。
+ * 0ge（使用者 2026-12-11 裁決；0fz 重驗：全裸打「整理一下儀容，準備出門」，正文 3/6 讓主角從衣櫃拿衣服穿上，裝備沒變）：穿著只照裝備狀態，
+ * 這一步的正文不會改變它；玩家要穿衣時，衣物只寫拿起、找到、拿在手上，穿上是玩家之後在裝備頁做的事。外套敞開或扣上在「現在穿著」後面（people.ts 的 WEAR_COAT_OPEN、WEAR_COAT_CLOSED）。
  */
-export const WEAR_RULE = '<person> 的「現在穿著」（有才有）是這個人這一步做完時身上看得到的穿著，一件一個「名字（格位）」，後面接「沒穿……」的是看得到的地方沒穿的；被外套蓋住、穿在裡面看不到的不列。寫到他的衣著時照這一份寫，用這些衣物的名字與樣子；衣著的變化（換上、脫下、扣上或打開外套）只寫 <results>、<story> 與上一段的結尾裡有的。同一個人另有「穿著」之類的描述而和它不一樣時，以「現在穿著」為準。'
+export const WEAR_RULE = '<person> 的「現在穿著」（有才有）是這個人這一步做完時身上看得到的穿著，一件一個「名字（格位）」，後面接「沒穿……」的是看得到的地方沒穿的，「外套敞開」「外套已經扣上」是外套現在的樣子；被外套蓋住、穿在裡面看不到的不列。寫到他的衣著時照這一份寫，用這些衣物的名字與樣子。穿著只照裝備狀態，這一步的正文不會改變它：衣著的變化（換上、脫下、扣上或打開外套）只寫 <results>、<story> 與上一段的結尾裡有的；玩家要主角穿衣、整理衣著時，衣物只寫到拿起、找到、拿在手上為止，穿上要玩家自己到裝備頁操作。同一個人另有「穿著」之類的描述而和它不一樣時，以「現在穿著」為準。'
 /**
  * 寫正文的 framework 講錢與東西進出的一句（0fp；dev/adr/0112；預設資料 narrate 的 framework 第 2 條同一句）。
  * 測試 session C11：「在販賣機買一罐熱咖啡」的正文寫「她付了錢」「把咖啡揣進口袋」，<results> 卻沒有扣錢、沒有咖啡——現金與背包都沒變。
@@ -541,8 +563,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   const judge: TaskDef<JudgeInput, JudgeOutput> = {
     id: 'judge', owner: 'shell', name: '判定', group: 'turn', size: 'M', output: 'json', onExhausted: 'wait',
     prompt: {
-      // places：<input> 的 places 的說明句（0ed；一直都在，那個鍵有才有）
-      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }], style: true, execution: LANGUAGE_RULE }),
+      // places：<input> 的 places 的說明句（0ed；一直都在，那個鍵有才有）；wear：場景層「現在穿著」的說明句、pronoun：<input> 的 actor 的 pronoun 的說明句（0ge）
+      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }, { id: 'wear', text: JUDGE_WEAR_RULE }, { id: 'pronoun', text: JUDGE_PRONOUN_RULE }], style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
     schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
@@ -552,7 +574,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         action: { kind: pending.input.kind, text: pending.input.text ?? '' },
         roll: { natural: pending.roll.natural, total: pending.roll.total, parts: pending.roll.parts, degree: pending.roll.degree, attr: pending.attr, skill: pending.skill ?? null },
         ref_dc: pending.refDc, dc_window: 3, minutes: pending.minutes, max_minutes: pending.maxMinutes,
-        actor: { name: pc.name, attrs: pc.attrs, skills: pc.skills, perks: pc.perks, afterglow: pc.afterglow, ...avatarPart(k, state, pending.actor) },
+        // pronoun（0ge）：建角時選的人稱代名詞，有才有；判定的理由與轉折提到主角時用它
+        actor: { name: pc.name, ...pronounPart(state, pending.actor), attrs: pc.attrs, skills: pc.skills, perks: pc.perks, afterglow: pc.afterglow, ...avatarPart(k, state, pending.actor) },
         // 對象的稱呼（M4-followups-2 第 2 項）：玩家怎麼叫他、他怎麼叫玩家；有對象才給
         ...(pending.input.target && state.actors[pending.input.target] ? { target: personFor(state, pending.input.target) } : {}),
         // 玩家的話提到的街區或區（0ed）：去不去得了由算回報與程式在之後決定，判定不寫已經到了；沒提到就沒有這個鍵（請求和以前相同）

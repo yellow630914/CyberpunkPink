@@ -11,10 +11,27 @@ import type { DescribeDef } from '../../core/action/describe'
 import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
+import { segmentOf } from '../../core/util/time'
+import { insideOf } from '../../features/home'
 import { netFrameOf } from './net'
+import { SLOT_NAME } from './vars'
 import { PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_LOOK_MAX, PERSON_WEAR_MAX, bystandersFor, originFixerName, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
+
+/** `here` 的時間那一行（0ge）：「時間：第 1 天 08:30，上午」。沒有時間（預覽的範例狀態）時沒有。 */
+export function hereTimeRow(s: GameState): string | undefined {
+  if (!s.time) return undefined
+  const t = s.time
+  const slot = SLOT_NAME[segmentOf(t)] ?? ''
+  return `時間：第 ${t.day} 天 ${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}${slot ? `，${slot}` : ''}`
+}
+
+/** 主角現在人在自己家裡（進了家的門、在家的地圖上）時的那一行；功能沒裝或不在家裡沒有（0ge）。 */
+export const HERE_HOME_ROW = '在家裡：人在自己住處的室內，不在街上；下面的區與街區是這間屋子所在的外頭'
+export function hereHomeRow(k: Kernel, s: GameState): string | undefined {
+  return k.features.includes('home') && insideOf(s) ? HERE_HOME_ROW : undefined
+}
 
 /** 一個人的一行：id：名字（關係）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
 function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
@@ -28,7 +45,8 @@ function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
  * 外殼內建的資料種類（Game.prepareKernel 呼叫；PROMPTS 3.2 節的表）：
  *   actor       主角摘要：名字、出身的中間人（有才有；0e5，people.ts 的 originFixerName）、六屬性、基本功（外觀在場景層的 pc 描述）
  *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
- *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）
+ *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）；
+ *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
  *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
  * 已經有人登記同一個種類（功能自己的版本）就不登記內建的。
  */
@@ -60,7 +78,10 @@ export function registerBuiltinData(k: Kernel): void {
       const l = loc(s)
       const where = net.refs.length > 0 ? '' : ['district', 'block', 'facility'].map((f) => (typeof l[f] === 'string' ? l[f] as string : '')).filter((x) => x !== '').join(' / ')
       const near = bystandersFor(k, s, s.pc ? [s.pc] : []).map((b) => (b.role ? `${b.name}（${b.role}）` : b.name))
-      return [...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...near.map((n) => `身邊：${n}`)]
+      // 時間與人在不在家（0ge）：事實放最前面；主角在網內時身體在現實的接入點，不算在家裡（網內的那一行已經說了）
+      const time = hereTimeRow(s)
+      const home = net.places.length > 0 ? undefined : hereHomeRow(k, s)
+      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({

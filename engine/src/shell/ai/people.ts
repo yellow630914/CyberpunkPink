@@ -25,7 +25,7 @@ import type { ActorId, GameState, Kernel } from '../../core'
 import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord, seenWear } from '../../core'
 import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
-import { bareOf, gearFeature } from '../../features/gear'
+import { bareOf, gearFeature, gearOf } from '../../features/gear'
 import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
@@ -64,6 +64,9 @@ export const PC_WEAR_FIELD = '現在穿著'
 export const WEAR_NAKED = '全裸，身上沒有穿任何衣物'
 /** 穿了一些時，看得到的地方沒穿的那一段的開頭（0fz）：「沒穿上衣、下裝、鞋」。 */
 export const WEAR_BARE_HEAD = '沒穿'
+/** 穿著外套時，外套現在的樣子（0ge）：「現在穿著」後面接一段，AI 不用自己猜是敞開還是拉好。 */
+export const WEAR_COAT_OPEN = '外套敞開，沒有拉上或扣上'
+export const WEAR_COAT_CLOSED = '外套已經扣上'
 const GEAR_FEATURE = gearFeature.id
 /** NPC 的描述每一段最多幾個字（暫定；和 npcs 的 DESC_TEXT_MAX 同一個數）。 */
 export const PERSON_DESC_MAX = 600
@@ -104,7 +107,8 @@ function lookOf(k: Kernel, state: GameState, id: ActorId): unknown {
  * 全裸寫「全裸，身上沒有穿任何衣物」（只戴飾品時接在飾品後面、用「；」隔開）；穿了一些時，在穿著後面接「；沒穿上衣、下裝、鞋」（看得到的地方少了哪幾樣）；
  * 穿齊了沒有這一段。這一段的字數先留下，穿著的件數放在剩下的字裡。
  * 只有「知道這個人有沒有穿」才寫沒穿：主角一律算；夥伴要有自己的裝備紀錄（ext.gear；進名冊給的 kit 或玩家穿脫過）。
- * 沒裝裝備功能、夥伴沒有裝備紀錄時，沒有人回答就是空字串（沒有資料不等於沒穿）。純讀。
+ * 沒裝裝備功能、夥伴沒有裝備紀錄時，沒有人回答就是空字串（沒有資料不等於沒穿）。
+ * 穿著外套時（0ge）穿著後面接外套現在的樣子：敞開寫「外套敞開，沒有拉上或扣上」、扣上寫「外套已經扣上」（裝備紀錄的 coat；夾克敞開，正文卻寫「拉鍊拉好」）。純讀。
  */
 export function wearFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: boolean } = {}): string {
   if (!Object.hasOwn(state.actors, id)) return ''
@@ -113,7 +117,11 @@ export function wearFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: b
   const pieces = seenWear(k, state, { kind: id === state.pc ? 'player' : 'npc', id }, { adult: !!o.adult }).map((w) => (w.slot ? `${w.name}（${w.slot}）` : w.name))
   const known = k.features.includes(GEAR_FEATURE) && (id === state.pc || isRecord(actor.ext.gear))
   const view = known ? bareOf(k, state, id) : undefined
-  const note = !view ? '' : view.naked ? WEAR_NAKED : view.bare.length > 0 ? `${WEAR_BARE_HEAD}${view.bare.join('、')}` : ''
+  const bare = !view ? '' : view.naked ? WEAR_NAKED : view.bare.length > 0 ? `${WEAR_BARE_HEAD}${view.bare.join('、')}` : ''
+  // 外套穿著時它現在的樣子（0ge）：只在知道有裝備紀錄、而且外套那一格真的有東西時
+  const gear = known ? gearOf(state, id) : undefined
+  const coat = gear?.worn.outer ? (gear.coat === 'closed' ? WEAR_COAT_CLOSED : WEAR_COAT_OPEN) : ''
+  const note = [coat, bare].filter((x) => x !== '').join('；')
   const room = PERSON_WEAR_MAX - (note ? Array.from(note).length + 1 : 0)
   let out = ''
   for (const p of pieces) {
@@ -219,6 +227,22 @@ export function originFixerName(k: Pick<Kernel, 'hooks' | 'content'>, state: Gam
   const npc = k.content.hasKind('npc') ? k.content.get<{ id: string; name?: unknown }>('npc', id) : undefined
   const name = (Object.hasOwn(state.actors, id) ? state.actors[id]!.name : '') || (typeof npc?.name === 'string' ? npc.name : '')
   return name.trim() !== '' ? name : undefined
+}
+
+// ---- 主角的人稱代名詞（0ge）----
+
+/** 建角選「自訂」時 profile.pronoun 存的字：這個字不是代名詞，不當事實送。 */
+export const PRONOUN_CUSTOM = '自訂'
+
+/**
+ * 玩家扮演的主角建角時選的人稱代名詞（actor.ext.profile.pronoun：她、他、祂）；沒選、選「自訂」、不是主角時是 undefined。
+ * 判定的 <input> 的 actor 用（判定的理由與轉折提到主角時用它；判定請求沒有外觀，AI 只能猜他或她，0fz 重驗 A1「他拍平夾克」）。字原樣，不改寫。純讀。
+ */
+export function pronounOf(state: GameState, id: ActorId): string | undefined {
+  const a = state.actors[id]
+  const prof = a && isRecord(a.ext.profile) ? a.ext.profile : undefined
+  const v = prof && typeof prof.pronoun === 'string' ? prof.pronoun.trim() : ''
+  return v !== '' && v !== PRONOUN_CUSTOM ? v : undefined
 }
 
 // ---- 寫正文的視角與時間（待修 0bi #28）----
