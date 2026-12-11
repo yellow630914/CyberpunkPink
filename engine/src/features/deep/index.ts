@@ -1,7 +1,8 @@
 // L6 功能：深海（M6-deep；CYBERSPACE 8.6 節、8.1 節；NETRUNNING 第 7 節；DATA 第 10 節；dev/adr/0021 第十節、W64～W70；dev/work/M6-deep.md）。
 //
 // 一趟潛水：從牆進來 → 海域 d8 與海況 d8 → 每個海域兩層（第一層外圍、第二層中心；最後一場是首領）→ 海流與浮點 → 三選一（上浮、跟著海流往下、去群落、回渡口）。
-// 每個海域開一次 netrun（區是 deep_rule.region：沉溺區 pressure: sink）。八種地形在 terrain.ts（M6-deep-seas）。不做：更深的地方（沉溺 100 以上的中間人）。
+// 每個海域開一次 netrun（區是 deep_rule.region：沉溺區 pressure: sink）。八種地形在 terrain.ts（M6-deep-seas）。
+// 更深的地方（0ct；SPEC-0cl-sea 決定 9）：三選一的「往更深處」走進無燈海（群落的第三種，colony.deep；全隊沉溺到 colony_rule.deep_sink 才列）。
 //
 // 接上核心的地方：
 //   內容  deep_rule（規則表，overridable，id: default：region、fragment_share、axis_share、float_layer1、calm_at、down_sink、habit_days、colony_sink、dream_foe、bosses、states、sediment、grade_by_depth）、
@@ -34,7 +35,7 @@ import { SEDIMENT_EFFECT } from './model'
 
 export { deepView } from './view'
 export type { DeepView } from './view'
-export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, ferrySite, floatBlock, floatDraft, optionsOf, useDeep } from './trip'
+export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, deeperSink, deeperSite, ferrySite, floatBlock, floatDraft, optionsOf, useDeep } from './trip'
 export type { ChoiceId, ChoiceOption } from './trip'
 export { axisWeights, fragmentPool, foeRefOf, pickBoss, pickFoe } from './foes'
 export { calmCount, rollSediment, sedimentCount } from './sediment'

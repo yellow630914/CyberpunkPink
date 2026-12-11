@@ -1,15 +1,22 @@
 // L6 功能 deck：效果 deck_rental（{ deck: 甲板的 id | null, who? }）：給一副租來的甲板，或收回（deck 寫 null）。
 // 潛艙店附的、迷宮館的比賽甲板用（M3-dive、M3-maze）。租來的蓋過自己的（state.ts 的 rawDeck）；只有內建的來源能給（ai: false）。
+// 效果 deck_kit（{ ids: 構裝 id 的陣列 | null, who? }；0ct 併入的 0i1 ①）：借一套比賽版構裝（槽裡算這幾件，不看背包），或收回（ids 寫 null）。迷宮館報名時借、結算時收；只有內建的來源能給。
 
 import type { Change, Effect, Kernel } from '../../core'
 import { liveProblems } from '../../core'
 
 import type { DeckEntry } from './model'
-import { DECK_KIND, OWNER, extOf, extValue, isText } from './model'
+import { CONSTRUCT_KIND, DECK_KIND, OWNER, extOf, extValue, isText } from './model'
 
 interface RentalEffect extends Effect {
   kind: 'deck_rental'
   deck: string | null
+  who?: string
+}
+
+interface KitEffect extends Effect {
+  kind: 'deck_kit'
+  ids: string[] | null
   who?: string
 }
 
@@ -50,6 +57,28 @@ export function installEffects(k: Kernel): void {
       return [{ op: 'actor.ext', id: actor, key: 'deck', value: extValue(ctx.state, actor, { scripts: scripts.filter((s) => s.qty > 0) }) }]
     },
     describe: (e) => `用掉帶著的腳本：${e.item} ×${e.qty ?? 1}`,
+  })
+
+  k.effects.register<KitEffect>({
+    kind: 'deck_kit', owner: OWNER, ai: false,
+    validate(raw, ctx) {
+      const p: string[] = []
+      if (raw.ids !== null && !(Array.isArray(raw.ids) && raw.ids.length >= 1 && raw.ids.every((id) => isText(id) && ctx.content.has(CONSTRUCT_KIND, id)))) p.push(`ids 要是構裝的 id（查得到的 ${CONSTRUCT_KIND}）的陣列，至少一個；或 null（收回）`)
+      if (raw.who !== undefined && !(isText(raw.who) && (ctx.formatOnly || ctx.state.actors[raw.who]))) p.push('who 要是現有角色的 id')
+      p.push(...liveProblems(ctx, () => (raw.who === undefined && !ctx.state.actors[ctx.actor] ? [`沒有 ${ctx.actor} 這個角色`] : [])))
+      for (const key of Object.keys(raw)) if (!['kind', 'ids', 'who', 'asked'].includes(key)) p.push(`${key} 不是這個效果的欄位`)
+      return p
+    },
+    toChanges(e, ctx): Change[] {
+      const actor = e.who ?? ctx.actor
+      // 沒有借的東西可以收：不做事
+      if (e.ids === null && !extOf(ctx.state, actor).kit) return []
+      return [{ op: 'actor.ext', id: actor, key: 'deck', value: extValue(ctx.state, actor, { kit: e.ids }) }]
+    },
+    describe(e, ctx) {
+      if (e.ids === null) return '收回了借來的比賽版構裝'
+      return `借來比賽版構裝：${e.ids.map((id) => (ctx.content.get<{ id: string; name?: string }>(CONSTRUCT_KIND, id)?.name ?? id)).join('、')}`
+    },
   })
 
   k.effects.register<RentalEffect>({

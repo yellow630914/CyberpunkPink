@@ -809,7 +809,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 ## 13. 內海的固定地點
 
-> 數字等平衡時再調。這一節寫內海裡固定的那幾張圖（[CYBERSPACE](../systems/CYBERSPACE.md) 第 3 節與第 8 節的規模表）：大街 3 塊、樂園島的場館區 3 塊、暗礁的老據點 2 塊、企業環礁的前台 9 塊。港灣只連過去。隨機生成的部分（迷宮館的關卡、簾後館的幕、一般委託的子網、沉船帶、深海、永晝園的遊程）不在這裡，這裡只寫它們的入口：簾後館的入口在 13.5 節，永晝園的入口在牆外四個群落的最深處（[NPCS](NPCS.md) 8.3 節）。預定資料：`data/world/net_blocks.json`。
+> 數字等平衡時再調。這一節寫內海裡固定的那幾張圖（[CYBERSPACE](../systems/CYBERSPACE.md) 第 3 節與第 8 節的規模表）：大街 3 塊、樂園島的場館區 3 塊、暗礁的老據點 2 塊、企業環礁的前台 9 塊。港灣只連過去。隨機生成的部分（迷宮館的關卡、簾後館的幕、一般委託的子網、沉船帶、深海、永晝園的遊程）不在這裡，這裡只寫它們的入口：簾後館的入口在 13.5 節，永晝園的入口在牆外四個群落的最深處（[NPCS](NPCS.md) 8.3 節）。資料在 13.5 節（鯨落）與 13.8 節（其他 16 塊；0ct）。
 
 ### 13.1 怎麼讀
 
@@ -980,7 +980,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 - **沒有追蹤度**：暗礁不屬於任何企業的子網。
 - **可以動手**：沒有貞網局，也沒有館方。打輸的人照 [CYBERSPACE](../systems/CYBERSPACE.md) 6.7 節，由贏的人決定放他斷線或扣線。鯨落的看門狗只管兩件事：閘口前不准動手，窩的房門不准撬。
 - **誰能進**：租用甲板只到同人伺服器的夜市攤位街（[CYBERSPACE](../systems/CYBERSPACE.md) 2.3 節的「暗礁的外圍」）；鯨落與同人伺服器的其他攤位要自己的甲板。
-- **怎麼找到**：**鯨落直接列在潛入的清單上**，要自己的甲板（使用者 2026-12-10 裁決 0cl 決定 4A）：老據點的地址貞網局都知道，潛網者之間也不是祕密，難的是看門狗與裡面的人。同人伺服器還沒畫（0cl 決定 13），畫好時照原本的寫法：第一次去要有人帶（Min、伊萊莎、零，或大街嚮導站的常駐者，帶路費 C$100），或自己打聽（街頭直覺 DC 16，一天一次），知道地址之後記在旗標 `reef:<據點>:known`；同人眾敵對值高時，同人伺服器會換一個入口不讓你進（[FACTIONS](FACTIONS.md)）。
+- **怎麼找到**：**鯨落直接列在潛入的清單上**，要自己的甲板（使用者 2026-12-10 裁決 0cl 決定 4A）：老據點的地址貞網局都知道，潛網者之間也不是祕密，難的是看門狗與裡面的人。**同人伺服器也直接列在潛入的清單上**（0ct；照鯨落的 0cl 決定 4A：老據點的地址不是祕密），租用甲板也到得了（`need: rental`，上面「誰能進」：租用甲板到得了夜市攤位街）；從鯨落走暗道也到得了。原本的寫法（第一次去要有人帶：Min、伊萊莎、零，或大街嚮導站的常駐者，帶路費 C$100；或自己打聽，街頭直覺 DC 16，一天一次；知道地址之後記在旗標 `reef:<據點>:known`；同人眾敵對值高時換一個入口不讓你進，[FACTIONS](FACTIONS.md)）還沒做，⚠ 要不要改回「知道地址才列」待使用者決定（0ct 回報）。
 
 **鯨落的資料**（0cr；使用者 2026-12-10 裁決 0cl 決定 1～4。轉換器 `tools/import/sea_fixed.py` 讀這張表，欄位見 [DATA](../systems/DATA.md) 第 10、12 節）
 
@@ -994,7 +994,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 潛入的去處 | `ns_reef_whalefall` | 潛入的清單上叫「鯨落」；要自己的甲板（`need: deck`），不設條件（`when`），落在 E1（看門狗的門） |
 | 潛入清單的說明（`desc`） | 暗礁的老據點，往沉船帶的水道口在這裡。要自己的甲板，租來的到不了。 | 照原文寫進 `net_site.desc` |
 
-- **離開**：鯨落沒有通往別塊街區的出口（同人伺服器的暗道等它畫好）；離開就是登出，人回到潛入時身體的位置（[CYBERSPACE](../systems/CYBERSPACE.md) 2.2 節）。
+- **離開**：鯨落只有一個出口，是往同人伺服器的暗道（0ct；[LAYOUTS](../content/LAYOUTS.md) 49.1 節的 E2）；網內的街區沒有通往現實的出口，離開就是登出，人回到潛入時身體的位置（[CYBERSPACE](../systems/CYBERSPACE.md) 2.2 節）。
 - **還沒做的**（0cr 第二批）：看門狗咬人與報名字、窩的租房、洗錢櫃台、後門寄放處、暗礁的牆報、酒館「斷線」的酒、簾口的領位員（`curtain_door`）、沉船帶的閘口的記名、老攤水道圖以外的貨。這一批它們都是只有名字的地標（`landmark`）。
 
 ### 13.6 企業環礁的前台
@@ -1084,6 +1084,36 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 專屬構裝 | 不賣，招牌能力升到 1 階時取得（11.7 節） | — |
 | V 級與舊網構裝 | 不賣，從特殊任務、迷宮館的稀有獎品與沉船帶來 | — |
 
+### 13.8 網內街區的資料（0ct）
+
+大街、樂園島、同人伺服器與企業環礁的前台，一共 16 塊（使用者 2026-12-10 裁決 SPEC-0cl 決定 13）；鯨落的資料在 13.5 節。轉換器 `tools/import/sea_fixed.py` 讀這張表，欄位見 [DATA](../systems/DATA.md) 第 10、12 節。
+
+- **名字、樣子、事件的權重**：照 13.3～13.6 節街區表裡同名的那一列。樣子（`look`）是「是什麼」（前台是「樣子」）那一欄；事件的權重照「事件」與「白天／夜晚」兩欄（前台沒有「白天／夜晚」）。
+- **區**：都在 `inner_sea`（[DISTRICTS](DISTRICTS.md) 第 14 節）。**版面**：`map_<街區 id>`（[LAYOUTS](../content/LAYOUTS.md) 49.2～49.17 節）；設施的種類照版面標記表的括號，出口照版面的入口表（網內的街區只接網內的街區）。
+- **網內的區域**（`net_zone`）：大街 `avenue`、樂園島 `paradise`、同人伺服器 `reef`（和鯨落一樣，`nt_reef_*` 抽得到）、前台 `atoll`（`nt_atoll_*` 寫的是前台後面的固定子網，`where.fixed`，在前台的街區裡不抽）。
+- **潛入的去處**：每一塊一筆（`kind: block`），名字照街區、落在版面上入口表「通往」欄寫這個去處的那個 `E`，不設條件（`when`），直接列在潛入的清單上。`need` 照 13.1 節「誰都能進」：公開的地方是 `any`（訪客也能去）；同人伺服器是 `rental`（租用甲板只到夜市攤位街，13.5 節）。
+- **網內的店不打烊**（13.1 節）：設施的種類有營業時間（`facility_type.hours`，例：`cash_exchange`）的，這幾塊街區裡的那一間寫 `open: {}`（全天）。
+- **還沒做的**：店的貨（13.3～13.6 節每塊後面那張店的表，對到 ITEMS 第 11 節的條目）沒有轉成 `shop`；櫃台、場館、攤位這一批都是只有名字的地標（`landmark`），有種類的只有牆報廣場（`notice_board`）、緋櫻銀行網內分行（`cash_exchange`）、皮店（`skin_shop`，能改化身）、構裝店「備品庫」（`construct_store`）。其中銀行網內分行照兌換攤的寫法有一筆 `shop`（`s_avenue_port_f3`，`sea_fixed.py` 補；只換現金晶片，不洗錢）。其他店的貨另開內容單（0ct 回報）。
+
+| 街區 | 街區 id | 網內的區域 | 潛入的去處 | `need` | 潛入清單的說明（`desc`） |
+|---|---|---|---|---|---|
+| 入港廣場 | `b_avenue_port` | `avenue` | `ns_avenue_port` | `any` | 大街的入口：登入台、牆報廣場、銀行的網內分行都在這裡，往企業環礁的接駁船也從這裡開。訪客也能來。 |
+| 商店街 | `b_avenue_shops` | `avenue` | `ns_avenue_shops` | `any` | 大街中間的長街，兩側都是櫥窗：皮店、構裝店「備品庫」、攤位巷。訪客也能來。 |
+| 頻道街 | `b_avenue_channel` | `avenue` | `ns_avenue_channel` | `any` | 萬華鏡與夜鶯的門面、幾家高價品牌的網內店；往樂園島的渡船在街尾。訪客也能來。 |
+| 迷宮館碼頭 | `b_isle_pier` | `paradise` | `ns_isle_pier` | `any` | 樂園島的渡船靠岸的地方，正對著迷宮館的大門。訪客也能來。 |
+| 舞台區 | `b_isle_stage` | `paradise` | `ns_isle_stage` | `any` | 網內巨蛋與感官擂台・線上，島上最亮、聲音最大的一塊。訪客也能來。 |
+| 場館街 | `b_isle_venues` | `paradise` | `ns_isle_venues` | `any` | 競技場、主題館與賭場排成的一條街，街尾是活動廣場。訪客也能來。 |
+| 同人伺服器 | `b_reef_doujin` | `reef` | `ns_reef_doujin` | `rental` | 暗礁的老據點，同人夜市的線上版，每天都開。租來的甲板也到得了夜市攤位街。 |
+| 緋櫻重工・表玄關 | `b_atoll_hizakura` | `atoll` | `ns_atoll_hizakura` | `any` | 緋櫻重工在企業環礁的前台：貸款、應徵與保全委託的窗口。訪客也能來。 |
+| 星旗防務・補給站 | `b_atoll_starbelle` | `atoll` | `ns_atoll_starbelle` | `any` | 星旗防務在企業環礁的前台：募兵、傭兵登記與軍事契約。訪客也能來。 |
+| 蜜腺生技・溫室 | `b_atoll_nectar` | `atoll` | `ns_atoll_nectar` | `any` | 蜜腺生技在企業環礁的前台：臨床試驗、處方續約，天使急救的網內窗口也在這裡。訪客也能來。 |
+| 萬華鏡・鏡廳 | `b_atoll_kaleido` | `atoll` | `ns_atoll_kaleido` | `any` | 萬華鏡在企業環礁的前台：開頻道、申訴與廣告投放。訪客也能來。 |
+| 夜鶯系統・客服中心 | `b_atoll_nightingale` | `atoll` | `ns_atoll_nightingale` | `any` | 夜鶯系統在企業環礁的前台：甲板的申訴、漏洞回報與執照考試。訪客也能來。 |
+| 伊甸園・花園門 | `b_atoll_eden` | `atoll` | `ns_atoll_eden` | `any` | 伊甸園在企業環礁的前台：債務諮詢、契約的簽署與轉讓。訪客也能來。 |
+| 崑崙智造・雲闕 | `b_atoll_kunlun` | `atoll` | `ns_atoll_kunlun` | `any` | 崑崙智造在企業環礁的前台：槍靈的訂閱與失竊定位，織女的網內窗口在偏殿。訪客也能來。 |
+| 黑泉能源・白石門 | `b_atoll_blackspring` | `atoll` | `ns_atoll_blackspring` | `any` | 黑泉能源在企業環礁的前台：私兵招募、蜜醇與燃料的合約。訪客也能來。 |
+| 貞網局・派出所 | `b_atoll_netvigil` | `atoll` | `ns_atoll_netvigil` | `any` | 貞網局在企業環礁的前台：網內的許可、報案、自首與失蹤者協尋。訪客也能來。 |
+
 ## 15. 資料的樣子
 
 ```json
@@ -1156,6 +1186,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | **二手車行**（⚠ 暫定，M7-data-rules） | `used_car_lot` | 買、賣（二手車：同款比新的便宜、跑得慢、車身舊）；賣自己的車 | ⚠ 還沒定放在哪個街區（M7-plan 等使用者） | 白天 | [ITEMS](../gear/ITEMS.md) 14.3 節 |
 | **載具改裝**（⚠ 暫定，M7-data-rules） | `vehicle_mod_shop` | 改造（裝與拆載具的改裝，每台最多 3 個） | 鏽帶薔薇驛 | 全天 | [ITEMS](../gear/ITEMS.md) 14.3 節、[STORY_QUESTS](STORY_QUESTS.md) 野薔薇「一家人」（改裝費 ×0.8） |
 | **構裝店**（大街的「備品庫」；0gw，暫定） | `construct_store` | 買、賣（構裝：武器、防護、工具、構裝體；表價，登記的掃橋、許可的要出示許可）；修構裝體（設施欄位 `construct_shop: true`：送修與自己修，原廠修不必是構裝店） | 內海大街・商店街（13.3 節）的「備品庫」 | 全天（網內的店不打烊，13.1 節） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.2～11.4、11.6 節 |
+| **SKIN 店**（大街的「皮店」；網內，0ct） | `skin_shop` | 改化身（性別、外觀的詞條、加裝；設施欄位 `avatar: true`，[CYBERSPACE](../systems/CYBERSPACE.md) 4.3 節；資料由 `tools/import/sea_fixed.py` 照這一格補）；重設深海的塑形（CYBERSPACE 8.6 節）；SKIN 的貨架還沒接（店的貨另開單） | 內海大街・商店街的「皮店」（13.3 節） | 全天（網內的店不打烊） | 13.3 節、[ITEMS](../gear/ITEMS.md) 11.8 節 |
 | **蚌殼市的老攤**（暗礁，網內） | `clam_stall` | 水道圖（站在老攤上從「暗礁」買，不是「買」的貨架；`reef_chart: { price: 600, reach: wall }`，資料由 `tools/import/sea_fixed.py` 照 13.5 節補）；其他的貨還沒接（0cr 第二批） | 內海的鯨落（13.5 節） | 全天（網內的店不打烊） | 13.5 節、[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節 |
 
 當舖沒有自己的規則：它是只收不賣的二手店，收的東西和收購價照 TRADE 的公式（收購比例預設 40%，二手 ×0.3～0.6），差別是它收現金、不問來源，而且付現金。
@@ -1253,7 +1284,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 訓練的地方 | `training_site` | morning, noon, afternoon, prime | — | 上午～黃金時段 | ⚠ 暫定（設計書寫「照各處」） |
 | 現金晶片兌換攤 | `cash_exchange` | prime, late | — | 黃金時段～深夜 | 自助、沒有小地圖 |
 
-不寫 `hours`（全天）的種類：`convenience_store`（桃子屋二十四小時營業，蜂巢天井市場那一間也是；顧店的桃桃七號是全天班，NPCS 14.2 節，0co）、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`construct_store`（網內的店不打烊，0gw）、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
+不寫 `hours`（全天）的種類：`convenience_store`（桃子屋二十四小時營業，蜂巢天井市場那一間也是；顧店的桃桃七號是全天班，NPCS 14.2 節，0co）、`tape_street`（「白天開一半」表示不了，⚠ 暫定全天）、`platform_market`、`gas_garage`、`vehicle_mod_shop`、`construct_store`（網內的店不打烊，0gw）、`skin_shop`（同上，0ct）、`tuning_clinic`、`clinic`（夜間急診）、`mission`、`aid_clinic`、`pod_shop`、`hotel`、`bathhouse`（清晨到深夜就是六個時段）、`fixer_shop`（店照常開，中間人本人在不在見 17.4 節）、`notice_board`、`police_station`、`transit_stop`（停駛照交通的規則）、`shrine`、`landmark`、`workplace`（營業日寫在工作上）。
 
 **個別的店**（轉換器把 `open` 寫進那一塊街區的 `facilities.<標記>`；`{}` 是全天）：
 
@@ -1398,7 +1429,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 地標：室內 | `map_fac_landmark_in` | 7×5 | 不給種類；有人出沒的室內地標那一間寫 | `staff: false` | 是 |
 | 地標：戶外 | `map_fac_landmark_out` | 7×5 | 不給種類；有人出沒的戶外地標那一間寫 | `staff: false` | 否 |
 
-- 不寫 `map` 的種類：`transit_stop`、`notice_board`、`cash_exchange`、`landmark`、`arena`（現有的一間是出入口）、`clam_stall`（網內的攤子，站在 F 上就開「暗礁」；0cr）。
+- 不寫 `map` 的種類：`transit_stop`、`notice_board`、`cash_exchange`、`landmark`、`arena`（現有的一間是出入口）、`clam_stall`（網內的攤子，站在 F 上就開「暗礁」；0cr）、`skin_shop`（網內的店，站在 F 上就能改化身；0ct）。
 - 範本的版面都要有 `post: host` 的 `N`（地標範本也要，放「設施本身」的那一格，例：獻花台、神龕）。
 - 只有一間的人偶館、女僕咖啡就是名店半夢與白手套（17.6 節），不另做範本：0r-5 先讓種類用內建的通用小房間，0r-6 手畫之後由那一間的 `map` 蓋掉。
 

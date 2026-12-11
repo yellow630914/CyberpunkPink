@@ -68,8 +68,13 @@ class LayoutsTest(unittest.TestCase):
         for e in by['block'] + by['bridge']:
             self.assertEqual([s['id'] for s in e['sheets']], ['main'])
         for k, size in (('block', [13, 9]), ('site', [11, 9]), ('area', [11, 9])):
-            # 樂園 1F 照第二批的 13×9（DRAW-3 BD5），其餘照一種大小
-            self.assertTrue(all(s['size'] == ([13, 9] if (e['id'], s['id']) == ('map_st_paradise', 'f1') else size) for e in by[k] for s in e['sheets']), k)
+            # 樂園 1F 照第二批的 13×9（DRAW-3 BD5），企業環礁的九個前台 9×7（LAYOUTS 49.9～49.17，0ct），其餘照一種大小
+            def want(e, s, size=size):
+                if (e['id'], s['id']) == ('map_st_paradise', 'f1'):
+                    return [13, 9]
+                return [9, 7] if e['id'].startswith('map_b_atoll_') else size
+            self.assertTrue(all(s['size'] == want(e, s) for e in by[k] for s in e['sheets']), k)
+        self.assertEqual(sum(1 for e in by['block'] if e['id'].startswith('map_b_atoll_')), 9)
         # 公路型的橋接區畫長（DRAW-3 BD3 海岸公路 17×5、DRAW-4 外環公路 25×5），其餘 7×3 或 9×5
         long_roads = {'map_br_coast_road': [17, 5], 'map_br_ring_road': [25, 5]}
         self.assertTrue(all(s['size'] == long_roads[e['id']] if e['id'] in long_roads else s['size'] in ([7, 3], [9, 5]) for e in by['bridge'] for s in e['sheets']))
@@ -153,7 +158,12 @@ class LayoutsTest(unittest.TestCase):
                 bid = e['id'].removeprefix('map_')
                 marks = {c['id'] for c in e['sheets'][0]['cells'] if c['mark'] == 'E' and (bid, c['id']) not in landing}
                 self.assertEqual(marks, set(ex[bid]), e['id'])
-        self.assertEqual(sorted(landing), [('b_reef_whalefall', 'E1')])   # 0cr：鯨落的看門狗的門
+        # 0cr：鯨落的看門狗的門；0ct：其他 16 塊網內街區各一個（入港廣場的登入台、九個前台的登入口……）
+        self.assertEqual(len(landing), 17)
+        self.assertIn(('b_reef_whalefall', 'E1'), landing)
+        net = ['b_avenue_port', 'b_avenue_shops', 'b_avenue_channel', 'b_isle_pier', 'b_isle_stage', 'b_isle_venues', 'b_reef_whalefall', 'b_reef_doujin'] + \
+            [f'b_atoll_{f}' for f in ('hizakura', 'starbelle', 'nectar', 'kaleido', 'nightingale', 'eden', 'kunlun', 'blackspring', 'netvigil')]
+        self.assertEqual(sorted(b for b, _ in landing), sorted(net))
 
     def test_placeholders_ay5(self):
         """AY5：通往還沒畫的街區，用佔位補對面的 E，不報「對面沒有出口」。DRAW-4 之後街區都畫好了，佔位是 0 個。
@@ -314,7 +324,7 @@ class LayoutsTest(unittest.TestCase):
         ids = {i: v for i, v in maps.doc_ids().items() if not i.startswith('map_home_')}   # IMP-57：住處版面（HOME_LAYOUTS）另在 test_imp57
         want, _ = doc_counts()
         self.assertEqual(len([i for i in ids if re.match(r'^map_(br?_|st_|ar_)', i)]), sum(v for k, v in want.items() if k != 'quest'))
-        self.assertEqual(len(ids) - 31, sum(want.values()))
+        self.assertEqual(len(ids) - 36, sum(want.values()))   # 0ct：COMMISSION_MAPS 多五張群落的網內地圖（原 31）
         self.assertEqual(set(ids), set(maps.convert()['doc_ids']) | {e['id'] for e in self.v['entries']})
         self.assertIn('special_map', coverage.DOC_SOURCES)
 

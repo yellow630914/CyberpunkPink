@@ -310,7 +310,7 @@ export function terrainBefore(k: Kernel, state: GameState, draft: ReportDraft): 
 
   // 離開海域
   const seaChanged = !after.run || after.run.sea !== before.sea
-  const toColony = draft.action === ACTIONS.choice && draft.outcome.result === 'colony'
+  const toColony = draft.action === ACTIONS.choice && (draft.outcome.result === 'colony' || draft.outcome.result === 'deeper')
   if (seaChanged || toColony) {
     if (before.left !== true && terrainOf(k, before).includes('silent')) {
       for (const id of party) changes.push({ op: 'actor.track', id, track: 'load', delta: t.silent_exit_load })

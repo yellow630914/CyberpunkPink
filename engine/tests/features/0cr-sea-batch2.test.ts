@@ -1,6 +1,6 @@
-// 驗收測試（目前會失敗）：內海缺口第二批（dev/work/0cr-sea-batch1.md 第五節；SPEC-0cl 決定 5、6、7、9、13，使用者 2026-12-10 全部照建議）。
-// 讀正式包（engine/packs/base/pack.json）；重建資料包之前可用環境變數 CPP_0CR_PACK 指到暫存包。工單做完搬到 tests/features/。不變式 (待編號)。
-// 只寫「照建議做了就一定成立」的目標；欄位寫法照 SPEC-0cl 第二節的建議（無燈海 `colony: { deep: true, name, map }`），細節由第二批的 ADR 定，定案和這裡不同時改這份測試。
+// 驗收測試：內海缺口第二批（dev/work/0cr-sea-batch1.md 第五節；SPEC-0cl 決定 5、6、7、9、13，使用者 2026-12-10 全部照建議）。
+// 讀正式包（engine/packs/base/pack.json）；重建資料包之前可用環境變數 CPP_0CR_PACK 指到暫存包。0ct 做完從 tests/pending/ 搬來（dev/work/0ct-sea-batch2.md、dev/adr/0115）。
+// 欄位寫法照 SPEC-0cl 第二節的建議（無燈海 `colony: { deep: true, name, map }`）。
 // 第一批（礁石、渡口搭話、不看標籤、第一點、三個選項、租用甲板）在 tests/features/0cr-sea-batch1.test.ts。
 //   決定 9   無燈海：群落的第三種寫法（不屬於任何一軸），五位中間人的門都在它的地圖上；五條線有開線的路。
 //   決定 5、6 四個群落（門町、湯屋街、標本館、後台）：一軸一個，每位非中間人的居民一扇門；入口不在城裡潛入的清單（寫 when）。
@@ -50,7 +50,10 @@ describe('0cr 第二批 決定 9：無燈海與五位中間人', () => {
   it('無燈海的地圖上有五位中間人的門', () => {
     const s = colonies().find((x) => x.colony.deep === true)
     const doors = doorsOf(s?.colony.map)
-    expect([...MIDDLEMEN_IDS].filter((ai) => !doors.has(ai))).toEqual([])
+    // MIDDLEMEN_IDS 同時列 npc_ 與 ai_ 兩種寫法；門寫的是流竄 AI 的 id，只看包裡有的那五位
+    const middlemen = ROGUES.map((r) => r.id as string).filter((id) => MIDDLEMEN_IDS.includes(id))
+    expect(middlemen).toHaveLength(5)
+    expect(middlemen.filter((ai) => !doors.has(ai))).toEqual([])
   })
 
   for (const q of list('quest').filter((x) => x.start?.kind === 'rogue' && MIDDLEMEN_IDS.includes(x.start.rogue))) {

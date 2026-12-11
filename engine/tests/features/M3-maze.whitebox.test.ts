@@ -187,12 +187,13 @@ describe('白箱 maze：評價、表、規則（CYBERSPACE 8.2 節「時間與�
 
   it('ruleProblems：每一個欄位寫壞各一句', () => {
     expect(ruleProblems({ brackets: {} })).toEqual(['brackets 要是 { 組別的 id: 一個組別 }'])
-    expect(ruleProblems({ brackets: { x: 3 } })).toEqual(['brackets.x 要是 { name, grades, own, max_grade, deck?, kit?, guard? }'])
+    expect(ruleProblems({ brackets: { x: 3 } })).toEqual(['brackets.x 要是 { name, grades, own, max_grade, deck?, kit?, lend?, guard? }'])
     expect(ruleProblems({ brackets: { x: { grades: [] } } })).toEqual(['brackets.x.name 要有名字', 'brackets.x.grades 要是一到五筆 { grade（1～5）, deposit, prize }（0 以上的整數）'])
     expect(ruleProblems({ brackets: { rookie: { own: 1, max_grade: 9, deck: 3, kit: [3], guard: ['god'] } } })).toEqual([
       'brackets.rookie.own 要是布林值', 'brackets.rookie.max_grade 要是 0～5 的整數', 'brackets.rookie.deck 要是甲板的 id', 'brackets.rookie.kit 要是構裝 id 的陣列',
       'brackets.rookie.guard 要是位階（minion、elite、boss）的陣列',
     ])
+    expect(ruleProblems({ brackets: { rookie: { name: 'n', grades: [{ grade: 1, deposit: 0, prize: 0 }], own: false, max_grade: 1, lend: 'yes' } } })).toEqual(['brackets.rookie.lend 要是布林值'])   // 0ct
     expect(ruleProblems({ layers: [{ name: 'a', standard: 0 }] })).toHaveLength(1)
     expect(ruleProblems({ rating: [{ rating: 'S', mult: 1, ratio: 1 }] })).toEqual(['rating 的最後一列不能寫 ratio 或 downs（它是墊底的，什麼都接）'])
     expect(ruleProblems({ rating: [{ rating: 'S', mult: 99 }] })).toHaveLength(1)

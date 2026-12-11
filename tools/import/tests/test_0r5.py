@@ -177,8 +177,11 @@ class Blocks(unittest.TestCase):
             f = self.blocks[b]['facilities'][m]
             self.assertEqual(f['type'], ty, (b, m))
             self.assertEqual(f['open'], op, (b, m))
-        have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f]
+        # 網內的區（inner_sea）的街區另由 sea_fixed.py 寫 open: {}（網內的店不打烊，0ct），不在 16.6 的表裡
+        have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] != 'inner_sea']
         self.assertEqual(len(have), 22)   # 0gh：熔爐的軍火檯 +1
+        net = [(b['id'], m, f['open']) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] == 'inner_sea']
+        self.assertEqual(net, [('b_avenue_port', 'F3', {})])
         self.assertEqual(set(have), {(b, m) for b, m, _, _ in OPEN})
 
     def test_no_map(self):

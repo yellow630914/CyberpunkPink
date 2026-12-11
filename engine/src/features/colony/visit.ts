@@ -7,7 +7,7 @@ import type { Change, ContentEntry, GameState, GridCtx, GridPos, GridUse, Kernel
 import { ActionBlocked, attachActivityEnd, clone, closeMap, endActivity, isRecord, openMap, toMinutes, entryWho } from '../../core'
 import type { Axis, ColonySite, Visit } from './model'
 import {
-  ACTIONS, ACTIVITY, ACT_NETRUN, AXIS_NAME, BUSY, NET_MAP_KIND, OWNER, TRIGGER, USES, axisOf, colonyChange, colonyOfAxis, colonyRules, isText, partyIds, readColony, readVisit,
+  ACTIONS, ACTIVITY, ACT_NETRUN, AXIS_NAME, BUSY, NET_MAP_KIND, OWNER, TRIGGER, USES, axisOf, colonyChange, colonyOfAxis, colonyRules, deepColony, isText, partyIds, readColony, readVisit,
 } from './model'
 import { draftOf, isEntrance, standing } from './common'
 import { mapOfColony } from './doors'
@@ -17,23 +17,36 @@ export { isEntrance }
 
 // ---- 走進群落 ----
 
-export interface ColonySetup {
-  axis: Axis
-  back: 'deep'
-}
+/** 四軸的群落 { axis, back: 'deep' }；無燈海 { deep: true, back: 'deep' }（深海三選一的「往更深處」；0ct）。 */
+export type ColonySetup = { axis: Axis; back: 'deep' } | { deep: true; back: 'deep' }
 
 function parseSetup(raw: unknown): ColonySetup {
-  if (!isRecord(raw)) throw new ActionBlocked("要去哪一個群落？（setup 要寫 { axis, back: 'deep' }）")
+  if (!isRecord(raw)) throw new ActionBlocked("要去哪一個群落？（setup 要寫 { axis, back: 'deep' } 或 { deep: true, back: 'deep' }）")
+  if (raw.deep === true) {
+    if (raw.back !== 'deep') throw new ActionBlocked("無燈海只能從深海走過去（setup.back 要是 'deep'）。")
+    return { deep: true, back: 'deep' }
+  }
   const axis = axisOf(raw.axis)
   if (!axis) throw new ActionBlocked('要去哪一軸的群落？（setup.axis 要是 relation、sense、body、look 其中一個）')
   if (raw.back !== 'deep') throw new ActionBlocked("群落只能從深海走過去（setup.back 要是 'deep'）。")
   return { axis, back: 'deep' }
 }
 
-/** 隊上沉溺不到 enter_sink 的人（W80）。 */
-export function lackingOf(k: Kernel, state: GameState): string[] {
-  const min = colonyRules(k).enter_sink
+/** 隊上沉溺不到 enter_sink 的人（W80）；deep 是無燈海的 deep_sink（0ct）。 */
+export function lackingOf(k: Kernel, state: GameState, deep = false): string[] {
+  const rules = colonyRules(k)
+  const min = deep ? rules.deep_sink : rules.enter_sink
   return partyIds(state).filter((id) => (state.actors[id]?.sink ?? 0) < min)
+}
+
+/** 現在去得了無燈海嗎：擋住的原因（一句完整的話）；去得了是 null（0ct；SPEC-0cl-sea 決定 9）。 */
+export function deepEnterBlock(k: Kernel, state: GameState): string | null {
+  if (readVisit(state)) return '你已經在群落裡了。'
+  if (state.battle) return BUSY
+  if (!deepColony(k)) return '海流再往下沒有路了。'
+  const lacking = lackingOf(k, state, true)
+  if (lacking.length) return `沉溺要到 ${colonyRules(k).deep_sink}：${lacking.map((id) => entryWho(state, id)).join('、')}還不夠。`
+  return null
 }
 
 /** 這一軸現在去得了群落嗎：擋住的原因（一句完整的話）；去得了是 null。 */
@@ -52,10 +65,11 @@ export function enterBlock(k: Kernel, state: GameState, axis: Axis): string | nu
  */
 export function startDraft(k: Kernel, state: GameState, rawSetup: unknown, origin: Origin): ReportDraft {
   if (ferryFrom(rawSetup) !== null) return ferryStart(k, state, rawSetup, origin)
-  const { axis } = parseSetup(rawSetup)
-  const why = enterBlock(k, state, axis)
+  const setup = parseSetup(rawSetup)
+  const axis = 'axis' in setup ? setup.axis : null
+  const why = axis ? enterBlock(k, state, axis) : deepEnterBlock(k, state)
   if (why) throw new ActionBlocked(why)
-  const site = colonyOfAxis(k, axis)!
+  const site = axis ? colonyOfAxis(k, axis)! : deepColony(k)!
   const map = mapOfColony(k, site)
   if (!map) throw new ActionBlocked(`${site.colony.name}的地圖現在打不開。`)
   let opened: ReturnType<typeof openMap>
@@ -67,10 +81,12 @@ export function startDraft(k: Kernel, state: GameState, rawSetup: unknown, origi
   const prev = readColony(state)
   const seq = prev.seq + 1
   const visit: Visit = {
-    id: `c${seq}`, site: site.id, axis, map: opened.id, ...(state.maps.at ? { from: clone(state.maps.at) } : {}), origin: clone(origin), since: toMinutes(state.time),
+    id: `c${seq}`, site: site.id, ...(axis ? { axis } : { deep: true as const }), map: opened.id, ...(state.maps.at ? { from: clone(state.maps.at) } : {}), origin: clone(origin), since: toMinutes(state.time),
   }
-  const summary = `你走進了${site.colony.name}。`
-  return draftOf(state, ACTIONS.enter, 'entered', summary, [...opened.changes, colonyChange({ seq, visit })], { triggers: [{ point: TRIGGER, where: { axis, site: site.id } }] })
+  const summary = axis ? `你走進了${site.colony.name}。` : `你們順著海流一直往下，燈一盞一盞熄掉：這裡是${site.colony.name}。`
+  // 觸發點 colony 的 where：四軸 { axis, site }；無燈海 { site, deep: true }（事件的 where.site 分地點；SPEC-0cl-sea 決定 7）
+  const where = axis ? { axis, site: site.id } : { site: site.id, deep: true }
+  return draftOf(state, ACTIONS.enter, 'entered', summary, [...opened.changes, colonyChange({ seq, visit })], { triggers: [{ point: TRIGGER, where }] })
 }
 
 // ---- 回海流 ----
@@ -92,7 +108,7 @@ export function leaveDraft(k: Kernel, state: GameState): ReportDraft {
   const { visit, site } = standing(k, state)!
   const changes: Change[] = [...closeMap(state, visit.map), colonyChange({ seq: readColony(state).seq })]
   if (visit.from && state.maps.instances[visit.from.map] && visit.from.map !== visit.map) changes.push({ op: 'map.at', to: clone(visit.from) })
-  const end = endActivity(k, { state, kind: ACTIVITY, id: visit.id, origin: visit.origin, outcome: 'left', result: { axis: visit.axis ?? null, site: visit.site, back: 'deep' } })
+  const end = endActivity(k, { state, kind: ACTIVITY, id: visit.id, origin: visit.origin, outcome: 'left', result: { axis: visit.axis ?? null, site: visit.site, back: 'deep', ...(visit.deep ? { deep: true } : {}) } })
   const summary = `你從${site.colony.name}走回海流。${end.lines.join('')}`
   const d = draftOf(state, ACTIONS.leave, 'left', summary, [...changes, ...end.changes])
   return attachActivityEnd(d, end)

@@ -237,6 +237,31 @@ export function cityGraph(k: Pick<Kernel, 'content'>): CityGraph {
   return { districts, blocks: blocks.map((b) => ({ id: b.id, name: b.name, district: b.district, kind: b.kind })), links, districtLinks }
 }
 
+/**
+ * 路網上的遠近（掛點 route.hops；0ct 併入的 0i1 ③）：從 from 到 to 裡每一塊街區要過幾個出口（cityGraph 的走道，雙向、廣度優先、最少塊數）。
+ * 只算現實的街區（網內的區不在 cityGraph 裡）；不看橋現在封不封（和 shell/whereabouts 的帶路同一個做法）。from 不是現實的街區、或一塊都走不到是 undefined。
+ */
+export function routeHops(k: Pick<Kernel, 'content'>, from: string, to: readonly string[]): Record<string, number> | undefined {
+  const g = cityGraph(k)
+  if (!g.blocks.some((b) => b.id === from)) return undefined
+  const adj = new Map<string, string[]>()
+  const link = (a: string, b: string): void => { adj.set(a, [...(adj.get(a) ?? []), b]) }
+  for (const l of g.links) { link(l.a, l.b); link(l.b, l.a) }
+  const dist = new Map<string, number>([[from, 0]])
+  const queue = [from]
+  for (let i = 0; i < queue.length; i++) {
+    const cur = queue[i]!
+    for (const n of adj.get(cur) ?? []) {
+      if (dist.has(n)) continue
+      dist.set(n, dist.get(cur)! + 1)
+      queue.push(n)
+    }
+  }
+  const out: Record<string, number> = {}
+  for (const id of to) if (dist.has(id)) out[id] = dist.get(id)!
+  return Object.keys(out).length ? out : undefined
+}
+
 // ---- 走路 ----
 
 /** 走一格花幾分鐘：區的 step_minutes（沒寫照 G8）乘那一塊街區現在的區域狀態 travel_mult，向上取整。 */
@@ -518,6 +543,8 @@ export const worldFeature: Feature = {
 
     // 讀檔修復（0ft）：人在街區上卻不在任何格子地圖上（舊版委託做完留下的），站回那塊街區的入口
     k.hooks.on('save.loaded', OWNER, ({ state }) => repairStreetPosition(k, state))
+    // 路網上的遠近（0ct 併入的 0i1 ③）：給要「最近的」的功能（dive 的接入點清單）
+    k.hooks.on('route.hops', OWNER, ({ from, to }) => routeHops(k, from, to))
   },
 
   ready(k) {

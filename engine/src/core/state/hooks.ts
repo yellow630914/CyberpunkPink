@@ -315,6 +315,12 @@ export interface HookMap {
    * 處理函式只讀，不可以問衍生數值、檢定修正或被動效果（被動效果的 if 會問到這裡，問回去會繞圈）；只讀自己的狀態與量表。
    */
   'audience': [{ state: GameState; actor: ActorId }, AudienceAnswer | void]
+  /**
+   * 路網上的遠近（0ct 併入的 0i1 ③；dev/adr/0115 第六節）：從街區 from 走到 to 裡的每一塊街區，要過幾個街區之間的出口（最少塊數）。
+   * world 回答（現實的城市路網：cityGraph 的走道，雙向、廣度優先；網內的區不算，不看橋現在封不封）；走不到的、不是現實的街區不列。
+   * 給要「最近的」的功能用（例：dive 的「有接入艙的店」照遠近排）；沒有人回答就照各功能自己的排法。處理函式只讀；第一個回答的算數。
+   */
+  'route.hops': [{ state: GameState; from: string; to: readonly string[] }, Record<string, number> | void]
 }
 
 /** 掛點 audience 的一個回答：觀眾的級距（0～2；AUDIENCE_TIER_MAX）與誰在看（一個字：live、stage、scene、crowd……，給畫面與測試用）。 */

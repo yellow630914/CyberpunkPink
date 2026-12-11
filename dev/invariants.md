@@ -4621,3 +4621,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3146 | 日誌裡 grid.move 帶了「走了 N 格。」以外的字（監視器、警戒、被擋的原因）就畫出來，只有純走路才藏。 | 0if | ui/tests/log/M7-log-ui-2.test.ts |
 | 3147 | 帳單項目名已有「保養」「授權費」就不再標第二次；支出的編號在畫面上連續。 | 0if | ui/tests/life/0es-license-ui.test.ts |
 | 3148 | 正式包有成人用品店（設施種類、店種類、旅館坡 F4）每天固定上架成人道具基本款；服飾店每天固定上架頸飾。 | 0if | engine/tests/features/0if-adult-neck-shops.test.ts |
+| 3149 | 群落有三種寫法：四軸（`colony.axis`，每軸最多一筆）、渡口（`colony.wall`，最多一筆）、無燈海（`colony.deep`，最多一筆，不寫 `axis`／`doors`、地圖不畫 `colony_door`）。`wall` 與 `deep` 只能寫一個。 | 0ct | engine/tests/features/M6-colony.test.ts |
+| 3150 | 深海三選一的「往更深處」只在：活動 `colony` 有人登記、內容有無燈海、全隊每個人的沉溺 ≥ `colony_rule.deep_sink`（預設 100）時列出；不到時不列（不灰掉）。選了交給 `colony`（`setup { deep: true, back: 'deep' }`），回來還在三選一。 | 0ct | engine/tests/features/M6-deep.test.ts |
+| 3151 | 走進群落的觸發點 `colony` 的 `where`：四軸 `{ axis, site }`、渡口 `{ site, wall: true, ais }`、無燈海 `{ site, deep: true }`。寫了 `where.axis`／`where.site` 的群落事件只在那裡抽；`wa_ako_firstsight` 只在無燈海。 | 0ct | engine/tests/features/M6-colony.test.ts |
+| 3152 | 正式包的四個群落：地圖上每位非中間人的居民（37 位）恰好一扇 `rogue_door`、每軸一扇園門（`welcome`、`bath`、`specimen`、`parade`）；無燈海的地圖上五位中間人各一扇門。群落的入口都寫 `when`（不在城裡的潛入清單）。 | 0ct | tools/import/tests/test_0ct.py |
+| 3153 | `maze_rule` 寫了 `lend: true` 的組別：`kit` 不空、每一件查得到（載入檢查）；報名時借給該借的人（效果 `deck_kit`），借著的人槽裡只算 `kit`、自己的 `slots` 不變也不轉借；結算（破關、登出、戰敗）時收回；租甲板與借構裝在同一次 `resolve`。 | 0ct | engine/tests/features/M3-maze.test.ts |
+| 3154 | 正式包的 `maze_rule/default` 等於規則包那一筆蓋上 CYBERSPACE 8.2 表的 `kit` 與 `lend`，其餘欄位一字不差。 | 0ct | tools/import/tests/test_0ct.py |
+| 3155 | 潛入中 `commit:deck.avatar` 放行；改化身的詞條仍只在 `avatar: true` 的設施。 | 0ct | engine/tests/features/0ct-route-hops.test.ts |
+| 3156 | `diveSpots` 照 `route.hops`（現實路網的最少塊數）由近到遠排，網內的街區不列；`route.hops` 只算現實的街區，`from` 不是現實的街區時沒有回答。 | 0ct | engine/tests/features/0ct-route-hops.test.ts |
+| 3157 | 網內的區的 17 塊街區：每塊一筆潛入的去處（`kind: block`、落在 `E1`）；出口只通往網內的街區、兩邊成對；設施種類有營業時間的那一間寫 `open: {}`（網內的店不打烊），`facility_rooms.py` 重跑不拿掉。 | 0ct | tools/import/tests/test_0ct.py |

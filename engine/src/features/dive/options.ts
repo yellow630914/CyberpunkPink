@@ -13,8 +13,8 @@ type BlockLike = ContentEntry & { name?: unknown; district?: unknown; facilities
 const SPOTS_SHOWN = 4
 
 /**
- * 全城有接入點（設施種類的 functions 有 dive）的店，一間一句「<區>・<街區>的「<店名>」」（0hv C5）：和現在站的同一區的排前面，其餘照內容的順序。
- * 只讀內容（街區的設施表與設施種類），不看城市的路網，所以不是「最近的」而是「同一區的優先」。沒有任何一間（沒有城市內容）是空的。
+ * 全城有接入點（設施種類的 functions 有 dive）的店，一間一句「<區>・<街區>的「<店名>」」（0hv C5）：照路網上的遠近排（掛點 route.hops，world 回答；0ct 併入的 0i1 ③），
+ * 一樣遠（或走不到、沒有人回答）的和現在站的同一區的排前面，其餘照內容的順序；走不到的排最後。網內的街區（區有 net）不列：接入艙在現實裡。沒有任何一間（沒有城市內容）是空的。
  */
 export function diveSpots(k: Kernel, state: GameState): string[] {
   const kinds = new Set(
@@ -23,17 +23,22 @@ export function diveSpots(k: Kernel, state: GameState): string[] {
   )
   if (!kinds.size) return []
   const home = state.location.district
-  const rows: Array<{ near: boolean; text: string }> = []
+  const rows: Array<{ near: boolean; block: string; text: string }> = []
   for (const b of k.content.list<BlockLike>(BLOCK_KIND)) {
     if (!isRecord(b.facilities)) continue
-    const dist = isText(b.district) ? k.content.get<ContentEntry & { name?: unknown }>('district', b.district) : undefined
+    const dist = isText(b.district) ? k.content.get<ContentEntry & { name?: unknown; net?: unknown }>('district', b.district) : undefined
+    if (dist?.net === true) continue
     const where = `${isText(dist?.name) ? `${dist.name}・` : ''}${isText(b.name) ? b.name : b.id}`
     for (const f of Object.values(b.facilities)) {
       if (!isRecord(f) || typeof f.type !== 'string' || !kinds.has(f.type)) continue
-      rows.push({ near: !!home && b.district === home, text: `${where}的「${isText(f.name) ? f.name : f.type}」` })
+      rows.push({ near: !!home && b.district === home, block: b.id, text: `${where}的「${isText(f.name) ? f.name : f.type}」` })
     }
   }
-  rows.sort((a, b) => Number(b.near) - Number(a.near))
+  const from = state.location.block
+  const hops = from ? (k.hooks.run('route.hops', { state, from, to: [...new Set(rows.map((r) => r.block))] })[0]?.result ?? null) : null
+  const far = (r: { block: string }): number => (hops ? (hops[r.block] ?? Number.POSITIVE_INFINITY) : 0)
+  // 穩定排序：遠近 → 同一區 → 內容的順序
+  rows.sort((a, b) => (far(a) === far(b) ? Number(b.near) - Number(a.near) : far(a) < far(b) ? -1 : 1))
   return rows.map((r) => r.text)
 }
 

@@ -639,9 +639,12 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
 
     blocks, bsrc = pack.read_kind(out, 'block')
     own_maps = set(LANDMARK_MAPS.values())
+    # 網內的區（district.net；sea_fixed.py 在最後寫）的街區不歸這支管：它的 open（網內的店不打烊，0ct）不拿掉，重跑之後和 build_all 的結果一樣
+    net = {d['id'] for d in pack.read_kind(out, 'district')[0] if d.get('net') is True} if os.path.exists(os.path.join(out, 'district.json')) else set()
     for b in blocks:
         for f in (b.get('facilities') or {}).values():   # 重跑：先把上一次寫的拿掉
-            f.pop('open', None)
+            if b.get('district') not in net:
+                f.pop('open', None)
             mp = f.get('map')
             if mp is False or (isinstance(mp, str) and (mp.startswith('map_fac_p_') or mp in own_maps)):
                 f.pop('map')

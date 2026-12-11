@@ -9,6 +9,7 @@
       "bath"
     ],
     "wall_ais": 3,
-    "rest_minutes": 480
+    "rest_minutes": 480,
+    "deep_sink": 100
   }
 ]

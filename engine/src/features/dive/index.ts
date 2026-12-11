@@ -36,11 +36,13 @@ export type { DeckSource, DiveDef, DiveState, NetSiteEntry, Need, OverKind, Site
 
 /**
  * 潛入中一律放行的 doing 前綴（工單 M3-dive 的驗收條件守著這張清單）：這個功能自己的報告、開一趟網內的行程與它的報告、迷宮館的報告、戰鬥與戰鬥結束的結算、重來、
- * 事件、戰敗的選擇、成人場景（M3 修正批：網內放行所有成人場景，戰敗事件與流竄 AI 的場景都開得起來）、換 SKIN、染色（0hv：使用者 2026-12-10 裁決網內可以染 SKIN 的顏色；染一般衣物的店家與住處條件在網內本來就不成立，由 gear/dye 自己擋）、自由行動。其餘（休息、車、委託的接案……）一律擋下。
+ * 事件、戰敗的選擇、成人場景（M3 修正批：網內放行所有成人場景，戰敗事件與流竄 AI 的場景都開得起來）、換 SKIN、染色（0hv：使用者 2026-12-10 裁決網內可以染 SKIN 的顏色；染一般衣物的店家與住處條件在網內本來就不成立，由 gear/dye 自己擋）、
+ * 改化身（0ct 併入的 0i1 ②：CYBERSPACE 4.3 節「外觀描述隨時可改；性別、體型、部位在網內的 SKIN 店改」——化身的文字與存檔隨時可改，改外觀的詞條要站在 avatar: true 的設施，由 deck/avatar 自己擋）、自由行動。
+ * 其餘（休息、車、委託的接案……）一律擋下。
  */
 export const DIVE_ALLOW: readonly string[] = [
   'commit:dive.', 'netrun.start', 'commit:netrun.', 'commit:maze.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry',
-  'event.start', 'commit:event.', 'commit:defeat.', 'scene.start', 'commit:scene.', 'commit:deck.skin', 'commit:gear.dye', 'commit:deck.scripts', 'chain:free_action',
+  'event.start', 'commit:event.', 'commit:defeat.', 'scene.start', 'commit:scene.', 'commit:deck.skin', 'commit:gear.dye', 'commit:deck.scripts', 'commit:deck.avatar', 'chain:free_action',
 ]
 
 /**

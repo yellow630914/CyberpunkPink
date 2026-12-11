@@ -71,7 +71,10 @@ describe('0cr 決定 1～4：礁石到得了（資料）', () => {
     expect(b, WHALEFALL).toBeDefined()
     expect(b).toMatchObject({ district: SEA, reef: true, net_zone: 'reef', map: `map_${WHALEFALL}` })
     expect(b!.facilities.F2).toMatchObject({ type: 'clam_stall' })
-    expect(b!.exits ?? {}).toEqual({}) // 網內的街區不用出口和現實相連
+    // 網內的街區不用出口和現實相連：鯨落只有往同人伺服器的暗道（0ct，LAYOUTS 49.1），通往的都是網內的區的街區
+    const B = byId('block')
+    for (const [eid, x] of Object.entries((b!.exits ?? {}) as Record<string, Rec>)) expect(B.get(x.to)?.district, `${WHALEFALL} ${eid}`).toBe(SEA)
+    expect(b!.exits).toEqual({ E2: { to: 'b_reef_doujin', arrive: 'E2' } })
     const m = byId('special_map').get(b!.map)
     expect(m, b!.map).toBeDefined()
     const cells = m!.sheets.flatMap((s: Rec) => s.cells) as Rec[]

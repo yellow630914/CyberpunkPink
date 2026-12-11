@@ -17,7 +17,9 @@
 //   （setup { from: 'wall' | 'deep' }）。進來抽 colony_rule.wall_ais 位流竄 AI（居民，排除中間人）站在 rogue_spot；colony_rest 睡一覺、colony_stall 看看攤子；入口 E 潛入深海（launch deep { from: 'colony' }）與拔線。
 //   規則表多 wall_ais、rest_minutes；ferry.ts。流竄 AI 是站在格子上的人（k.grid.peopleOn；dev/adr/0023 P13）：搭話收 at（標記 id），相鄰就能搭話；站在 rogue_spot 上不再從格子動作列。
 // 報告（kind netrun）：colony.enter、colony.leave、colony.go、colony.back、colony.rest、colony.talk、colony.stall、colony.dive、colony.unplug；
-//   觸發點 colony（範圍 rogue_ai）：where { axis, site }（渡口是 { site, wall: true, ais }）、colony_ai { site, rogue }、colony_stall { site }。
+//   觸發點 colony（範圍 rogue_ai）：where { axis, site }（渡口是 { site, wall: true, ais }；無燈海是 { site, deep: true }）、colony_ai { site, rogue }、colony_stall { site }。
+// 無燈海（0ct；SPEC-0cl-sea 決定 9）：colony.deep: true 的 net_site（最多一筆、不寫 axis／doors；residents 寫中間人的門）。從深海三選一的「往更深處」走進來
+//   （setup { deep: true, back: 'deep' }；全隊沉溺到 colony_rule.deep_sink，預設 100）；回到入口「回到海流」交回給 deep（還在三選一）。
 // 不碰別的功能：deep 只經由活動名字 colony 與 launch；netrun 經由活動名字、setup 的格式與掛點；永晝園只問有沒有人定義它的內容種類。
 // 對外：colonyView、startDraft／enterBlock、leaveDraft／leaveBlock、routeDraft／routesOf、doorStatus、readColony、colonyRules。
 
@@ -35,7 +37,7 @@ import { afterReport, beforeReport, entranceUses, leaveDraft, routeDraft, startD
 
 export { colonyView } from './view'
 export type { ColonyView, DoorView, ResidentView } from './view'
-export { enterBlock, entranceUses, isEntrance, leaveBlock, leaveDraft, lackingOf, routeDraft, routesOf, startDraft } from './visit'
+export { deepEnterBlock, enterBlock, entranceUses, isEntrance, leaveBlock, leaveDraft, lackingOf, routeDraft, routesOf, startDraft } from './visit'
 export type { ColonySetup, RouteRow } from './visit'
 export {
   NO_LEAVE, NO_SEA, NO_STALL, NO_WALL, SLEPT, UNPLUG_SPENT, diveBlock, diveDraft, drawAis, ferryBlock, ferryPeople, ferryStart, ferryUses, isMiddleman, residentPool, restBlock, restDraft, spotsOf,
@@ -46,7 +48,7 @@ export type { DoorStatus } from './doors'
 export {
   ACTIONS as COLONY_ACTIONS, ACTIVITY as COLONY_ACTIVITY, AXES as COLONY_AXES, AXIS_NAME as COLONY_AXIS_NAME, CLOSED_TODAY, COLONY_ALLOW, DEFAULT_COLONY_RULES, EXT as COLONY_EXT, MIDDLEMEN_IDS, MIDDLEMEN_NAMES, NOT_YET, NO_ROAD,
   RULE_KIND as COLONY_RULE_KIND, TRIGGER as COLONY_TRIGGER, USES as COLONY_USES, ZONES as COLONY_ZONES, ZONE_AXIS, ZONE_NAME,
-  colonyById, colonyChange, colonyDefProblems, colonyOfAxis, colonyRules, colonySites, readColony, readVisit, ruleProblems as colonyRuleProblems, wallColony,
+  colonyById, colonyChange, colonyDefProblems, colonyOfAxis, colonyRules, colonySites, deepColony, readColony, readVisit, ruleProblems as colonyRuleProblems, wallColony,
 } from './model'
 export type { Axis as ColonyAxis, ColonyDef, ColonyRules, ColonySite, ColonyState, Visit as ColonyVisit, Zone as ColonyZone } from './model'
 
@@ -80,6 +82,7 @@ function readyProblems(k: Kernel): string[] {
   if (!k.content.hasKind(SITE_KIND)) return p
   const byAxis = new Map<string, string[]>()
   const walls: string[] = []
+  const deeps: string[] = []
   for (const s of k.content.list<ContentEntry & { colony?: unknown }>(SITE_KIND)) {
     if (s.colony === undefined) continue
     const at = `${SITE_KIND}/${s.id}`
@@ -90,11 +93,13 @@ function readyProblems(k: Kernel): string[] {
     }
     const def = s.colony as unknown as ColonyDef
     if (def.wall === true) walls.push(s.id)
+    else if (def.deep === true) deeps.push(s.id)
     else byAxis.set(def.axis!, [...(byAxis.get(def.axis!) ?? []), s.id])
     p.push(...mapProblems(k, s.id, at, def))
   }
   for (const [axis, ids] of byAxis) if (ids.length > 1) p.push(`${SITE_KIND}：${axis} 這一軸有 ${ids.length} 個群落（${ids.join('、')}），深海分不出要走哪一個`)
   if (walls.length > 1) p.push(`${SITE_KIND}：渡口（colony.wall）有 ${walls.length} 個（${walls.join('、')}），整份內容最多一個`)
+  if (deeps.length > 1) p.push(`${SITE_KIND}：無燈海（colony.deep）有 ${deeps.length} 個（${deeps.join('、')}），整份內容最多一個`)
   return p
 }
 
@@ -127,6 +132,8 @@ function mapProblems(k: Kernel, id: string, at: string, def: ColonyDef): string[
     if (!markers.some((m) => markFlag(m.marker, MARK_REST))) p.push(`${at}：渡口的地圖要畫至少一個長休格（${MARK_REST}）`)
     return p
   }
+  // 無燈海（0ct）：園門是四軸的事，不畫
+  if (def.deep === true) for (const m of markers) if ((m.marker as unknown as { colony_door?: unknown }).colony_door !== undefined) p.push(`${at}：無燈海的地圖不能畫園門（${m.sheet} 的標記 ${m.marker.id} 有 colony_door）`)
   const doorMarkers = markers.filter((m) => doorZoneOf(m.marker))
   const residentMarkers = markers.filter((m) => rogueDoorOf(m.marker))
   for (const d of def.doors ?? []) {

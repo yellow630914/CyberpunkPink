@@ -78,6 +78,13 @@
                 "help": "比賽版構裝的 id：任何組別都能用"
               }
             },
+            "lend": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "館方借比賽版",
+                "help": "報名時把 kit 借給隊上的人（槽裡算借的那幾件，結算時收回；0ct）：own 是 false 的組別借給每一個人，其餘的組別只借給自己裝的構裝不合這一組、或沒有能用的武器構裝的人。沒寫是不借"
+              }
+            },
             "guard": {
               "type": "array",
               "items": {
@@ -146,6 +153,13 @@
                 "help": "比賽版構裝的 id：任何組別都能用"
               }
             },
+            "lend": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "館方借比賽版",
+                "help": "報名時把 kit 借給隊上的人（槽裡算借的那幾件，結算時收回；0ct）：own 是 false 的組別借給每一個人，其餘的組別只借給自己裝的構裝不合這一組、或沒有能用的武器構裝的人。沒寫是不借"
+              }
+            },
             "guard": {
               "type": "array",
               "items": {
@@ -212,6 +226,13 @@
               "x-cpp": {
                 "label": "比賽版構裝的 id",
                 "help": "比賽版構裝的 id：任何組別都能用"
+              }
+            },
+            "lend": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "館方借比賽版",
+                "help": "報名時把 kit 借給隊上的人（槽裡算借的那幾件，結算時收回；0ct）：own 是 false 的組別借給每一個人，其餘的組別只借給自己裝的構裝不合這一組、或沒有能用的武器構裝的人。沒寫是不借"
               }
             }
           },
@@ -478,7 +499,11 @@
           ],
           "own": false,
           "max_grade": 1,
-          "kit": [],
+          "kit": [
+            "cs_maze_starter_pistol",
+            "cs_maze_heat_shroud"
+          ],
+          "lend": true,
           "guard": [
             "elite",
             "elite",
@@ -496,7 +521,11 @@
           ],
           "own": true,
           "max_grade": 2,
-          "kit": [],
+          "kit": [
+            "cs_maze_starter_pistol",
+            "cs_maze_heat_shroud"
+          ],
+          "lend": true,
           "guard": [
             "elite",
             "elite",
@@ -519,7 +548,8 @@
           ],
           "own": true,
           "max_grade": 5,
-          "kit": []
+          "kit": [],
+          "lend": false
         }
       },
       "layers": [

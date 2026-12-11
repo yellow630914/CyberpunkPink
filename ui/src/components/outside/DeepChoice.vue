@@ -7,7 +7,7 @@ import { useUi } from '../../stores/ui'
 import { CHOICE_HINT, deepHead } from '../../lib/outsideView'
 
 /**
- * 海域最後的三選一（CYBERSPACE 8.6 節）：上浮、跟著海流往下、去群落（有群落才列）、回渡口（有渡口才列）。
+ * 海域最後的三選一（CYBERSPACE 8.6 節）：上浮、跟著海流往下、去群落（有群落才列）、回渡口（有渡口才列）、往更深處（無燈海；全隊沉溺夠深才列，0ct）。
  * 列哪幾個、灰不灰與原因都是引擎的 deepView.options；做的是 store 的 deep.use。這裡沒有規則。
  */
 const e = useEngine()

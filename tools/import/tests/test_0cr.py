@@ -33,29 +33,31 @@ class Convert(unittest.TestCase):
         self.assertEqual(self.r['unresolved'], [])
 
     def test_district(self):
-        self.assertEqual(self.r['district'], [{
-            'id': 'inner_sea', 'name': '內海', 'grade': 3, 'step_minutes': 2, 'blocks': ['b_reef_whalefall'], 'net': True,
+        [d] = self.r['district']
+        self.assertIn('b_reef_whalefall', d.pop('blocks'))   # 0ct 之後還有其他 16 塊（test_0ct）
+        self.assertEqual(d, {
+            'id': 'inner_sea', 'name': '內海', 'grade': 3, 'step_minutes': 2, 'net': True,
             'summary': '牆內的那一半網路：港灣、大街、樂園島、企業環礁與暗礁，人用化身在這裡生活。',
-        }])
+        })
         self.assertEqual(self.r['src']['district']['inner_sea']['doc'], 'docs/world/DISTRICTS.md')
 
     def test_block(self):
-        [b] = self.r['block']
+        b = next(x for x in self.r['block'] if x['id'] == 'b_reef_whalefall')
         self.assertEqual({k: b[k] for k in ('id', 'district', 'name', 'kind', 'net_zone', 'reef', 'map')}, {
             'id': 'b_reef_whalefall', 'district': 'inner_sea', 'name': '鯨落', 'kind': 'block', 'net_zone': 'reef', 'reef': True, 'map': 'map_b_reef_whalefall',
         })
         self.assertEqual(sorted(b['facilities']), [f'F{i}' for i in range(1, 10)])
         self.assertEqual(b['facilities']['F2'], {'type': 'clam_stall', 'name': '蚌殼市的老攤'})
         self.assertEqual({f['type'] for m, f in b['facilities'].items() if m != 'F2'}, {'landmark'})
-        self.assertNotIn('exits', b)
+        self.assertEqual(b['exits'], {'E2': {'to': 'b_reef_doujin', 'arrive': 'E2'}})   # 0ct：往同人伺服器的暗道（LAYOUTS 49.1）
         self.assertTrue(b['look'])
         self.assertIn('events', b['mods'])
 
     def test_net_site(self):
-        self.assertEqual(self.r['net_site'], [{
+        self.assertEqual(next(x for x in self.r['net_site'] if x['id'] == 'ns_reef_whalefall'), {
             'id': 'ns_reef_whalefall', 'name': '鯨落', 'kind': 'block', 'need': 'deck',
             'desc': '暗礁的老據點，往沉船帶的水道口在這裡。要自己的甲板，租來的到不了。', 'block': 'b_reef_whalefall', 'marker': 'E1',
-        }])
+        })
 
     def test_facility_fields(self):
         f = self.r['facility']

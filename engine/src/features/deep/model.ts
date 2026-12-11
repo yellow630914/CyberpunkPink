@@ -39,7 +39,11 @@ export const DAY_MINUTES = 1440
 
 export const ACTIONS = { sea: 'deep.sea', choice: 'deep.choice', surface: 'deep.surface', end: 'deep.end' } as const
 /** 站在格子上能做、與畫面三個入口的 id。 */
-export const USES = { surface: 'deep.surface', current: 'deep.current', colony: 'deep.colony', ferry: 'deep.ferry' } as const
+export const USES = { surface: 'deep.surface', current: 'deep.current', colony: 'deep.colony', ferry: 'deep.ferry', deeper: 'deep.deeper' } as const
+/** 群落的規則表（只讀 default 的 deep_sink：「往更深處」要全隊沉溺到這個數字；0ct）。 */
+export const COLONY_RULE_KIND = 'colony_rule'
+/** 「往更深處」的預設門檻（colony_rule 的 deep_sink 沒寫或格式不對時；SPEC-0cl-sea 決定 9、NPCS 8.3 節的沉溺 100）。 */
+export const DEFAULT_DEEPER_SINK = 100
 
 /** 一個海域走兩層：外圍與中心（層的名字）。 */
 export const LAYER_NAMES: readonly string[] = ['海域的外圍', '海域的中心']

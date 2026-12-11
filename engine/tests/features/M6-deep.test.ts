@@ -14,8 +14,8 @@ import { acceptDefeat, defeatFeature, defeatOf } from '../../src/features/defeat
 import { directorFeature, eventRunFeature } from '../../src/features/director'
 import { descend, netrunFeature, readRun, useNode } from '../../src/features/netrun'
 import {
-  DEEP_ACTIONS, DEEP_ATTACKED, DEEP_DEFEAT_EVENT, DEEP_EXT, DEEP_SEDIMENT_EFFECT, DEFAULT_DEEP, axisWeights, calmCount, choiceDraft, colonySite, deepAxisOf, deepFeature, deepGradeAt, deepRuleProblems,
-  deepRules, deepSeaProblems, deepSeas, deepView, floatBlock, floatDraft, foeRefOf, optionsOf, pickFoe, readDeep, rollSea, rollSediment, seaOpen, seasLeft, useDeep,
+  DEEP_ACTIONS, DEEP_ATTACKED, DEEP_DEFEAT_EVENT, DEEP_EXT, DEEP_SEDIMENT_EFFECT, DEEP_USES, DEFAULT_DEEP, axisWeights, calmCount, choiceDraft, colonySite, deepAxisOf, deepFeature, deepGradeAt, deepRuleProblems,
+  deepRules, deepSeaProblems, deepSeas, deepView, deeperSink, deeperSite, floatBlock, floatDraft, foeRefOf, optionsOf, pickFoe, readDeep, rollSea, rollSediment, seaOpen, seasLeft, useDeep,
 } from '../../src/features/deep'
 import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut } from '../../src/testkit'
 
@@ -1097,6 +1097,70 @@ describe('海域的最後：去群落', () => {
     expect(deepView(g.k, g.state).pending).toBe(true)
     const other = g.k.hooks.run('activity.end', { state: g.state, kind: 'colony', id: 'c', origin: { by: 'other', ref: 'd1' }, outcome: 'left', result: {} } as never) as unknown
     expect(JSON.stringify(other ?? '')).not.toContain('回到了海流')
+  })
+})
+
+// 0ct（SPEC-0cl-sea 決定 9）：往更深處＝無燈海（net_site 的 colony.deep）；全隊沉溺到 colony_rule.deep_sink（預設 100）才列，不到不列也不灰掉
+const ABYSS: ContentPack = { id: 'abyss', content: { net_site: [{ id: 'site_abyss', name: '無燈海', kind: 'netrun', need: 'any', colony: { deep: true, name: '無燈海', map: 'm' } }] } as unknown as ContentPack['content'] }
+
+/** 替身：活動 colony 之外，再定義規則表 colony_rule 這個內容種類（真的在 features/colony；這裡只要讀 deep_sink）。 */
+const colonyRuleStub = (log: Rec[]): Feature => {
+  const base = colonyStub(log)
+  return { ...base, install(k) { base.install(k); k.content.defineKind({ kind: 'colony_rule', owner: COLONY_ACT, overridable: true, validate: () => [] }) } }
+}
+
+describe('海域的最後：往更深處（0ct）', () => {
+  it('沒有人登記活動 colony、或內容沒有無燈海：不列；有了但全隊沒到 100：還是不列（不灰掉）', async () => {
+    const g = into({ content: [ABYSS] })
+    await finishSea(g)
+    addSink(g, 100)
+    addSink(g, 100, 'c1')
+    expect(optionsOf(g.k, g.state).map((o) => o.id)).toEqual(['surface', 'current'])
+    expect(() => choiceDraft(g.k, g.state, 'deeper' as never)).toThrow(/海流底下沒有你們走得進去的路/)
+    const { game: h } = setup({ content: [rule(only('calm'))], features: [...FEATURES, colonyStub([])] })
+    start(h)
+    endSea(h)
+    addSink(h, 100)
+    addSink(h, 100, 'c1')
+    expect(optionsOf(h.k, h.state).map((o) => o.id)).not.toContain('deeper')   // 內容沒有無燈海
+    const { game: x } = setup({ content: [ABYSS, rule(only('calm'))], features: [...FEATURES, colonyStub([])] })
+    start(x)
+    endSea(x)
+    addSink(x, 100)
+    addSink(x, 99, 'c1')
+    expect(optionsOf(x.k, x.state).map((o) => o.id)).not.toContain('deeper')   // 同伴 99
+  })
+
+  it('全隊 ≥ 100：列「往更深處」；選了交給 colony（setup { deep: true, back: deep }），報告的 result 是 deeper，這一趟還在等著選', async () => {
+    const log: Rec[] = []
+    const { game: g } = setup({ content: [ABYSS, rule(only('calm'))], features: [...FEATURES, colonyStub(log)] })
+    start(g)
+    endSea(g)
+    addSink(g, 100)
+    addSink(g, 120, 'c1')
+    const o = optionsOf(g.k, g.state).find((x) => x.id === 'deeper')
+    expect(o).toMatchObject({ use: DEEP_USES.deeper, name: '往更深處', block: null })
+    g.commit(useDeep(g.k, g.state, DEEP_USES.deeper))
+    expect(log).toEqual([{ setup: { deep: true, back: 'deep' }, origin: { by: 'deep', ref: 'd1' } }])
+    expect(reports(g, DEEP_ACTIONS.choice).at(-1)!.outcome.result).toBe('deeper')
+    expect(d(g).run).toMatchObject({ pending: 'current' })
+  })
+
+  it('門檻是 colony_rule/default 的 deep_sink（蓋成 80 就 80 能去）；格式不對照 100；沒有無燈海是 null', async () => {
+    const r80: ContentPack = { id: 'r80', content: { colony_rule: [{ id: 'default', deep_sink: 80 }] } as unknown as ContentPack['content'] }
+    const { game: g } = setup({ content: [ABYSS, r80, rule(only('calm'))], features: [...FEATURES, colonyRuleStub([])] })
+    expect(deeperSink(g.k)).toBe(80)
+    expect(deeperSite(g.k)).toBe('site_abyss')
+    start(g)
+    endSea(g)
+    addSink(g, 80)
+    addSink(g, 80, 'c1')
+    expect(optionsOf(g.k, g.state).map((o) => o.id)).toContain('deeper')
+    const bad: ContentPack = { id: 'bad', content: { colony_rule: [{ id: 'default', deep_sink: 101 }] } as unknown as ContentPack['content'] }
+    const { game: h } = setup({ content: [bad], features: [...FEATURES, colonyRuleStub([])] })
+    expect(deeperSink(h.k)).toBe(100)
+    const { game: n } = setup({ features: [...FEATURES, colonyStub([])] })
+    expect(deeperSite(n.k)).toBeNull()
   })
 })
 

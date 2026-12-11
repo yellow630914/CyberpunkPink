@@ -12,10 +12,16 @@ describe('colonyDefProblems（DATA net_site 的 colony：四軸的群落或渡�
   it('對照：群落與渡口寫對的沒有問題', () => {
     expect(colonyDefProblems({ axis: 'relation', name: '門町', map: 'sm_col', doors: [{ cell: 'D1', zone: 'welcome' }], residents: [{ cell: 'R1', rogue: 'rg_a' }] })).toEqual([])
     expect(colonyDefProblems({ wall: true, name: '渡口', map: 'sm_ferry' })).toEqual([])
+    expect(colonyDefProblems({ deep: true, name: '無燈海', map: 'sm_abyss', residents: [{ cell: 'R1', rogue: 'rg_a' }] })).toEqual([])   // 0ct
   })
 
   const cases: Array<[string, unknown, string]> = [
-    ['不是物件', 'x', 'colony 要是 { axis, name, map, doors?, residents? } 或渡口的 { wall: true, name, map }'],
+    ['不是物件', 'x', 'colony 要是 { axis, name, map, doors?, residents? }、渡口的 { wall: true, name, map } 或無燈海的 { deep: true, name, map, residents? }'],
+    // 0ct：無燈海（deep: true）
+    ['deep 寫 false（也沒寫 axis）', { deep: false, name: 'n', map: 'm' }, 'colony.deep 只能寫 true（無燈海）|colony.axis 要是'],
+    ['wall 與 deep 都寫', { wall: true, deep: true, name: 'n', map: 'm' }, 'colony.wall 與 colony.deep 只能寫一個'],
+    ['無燈海寫了 axis、doors', { deep: true, name: 'n', map: 'm', axis: 'relation', doors: [] }, '無燈海（colony.deep）不寫 axis|無燈海（colony.deep）不寫 doors'],
+    ['無燈海不認得的欄位', { deep: true, name: 'n', map: 'm', size: 3 }, 'colony.size 不是這個欄位（deep、name、map、residents）'],
     ['wall 寫 false（也沒寫 axis）', { wall: false, name: 'n', map: 'm' }, 'colony.wall 只能寫 true（渡口）|colony.axis 要是'],
     ['渡口寫了 axis、doors、residents', { wall: true, name: 'n', map: 'm', axis: 'relation', doors: [], residents: [] }, '渡口（colony.wall）不寫 axis|渡口（colony.wall）不寫 doors|渡口（colony.wall）不寫 residents'],
     ['沒有名字與地圖', { axis: 'relation' }, 'colony.name 要是群落的名字|colony.map 要是地圖的 id（special_map）'],

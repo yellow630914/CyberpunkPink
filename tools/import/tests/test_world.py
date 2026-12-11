@@ -24,8 +24,8 @@ import world_trade  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
-# 0if：shop_type 25、shop 56（成人用品店 adult_shop 與旅館坡 F4 那一間；原 24、55）
-COUNTS = {'district': 9, 'block': 70, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 25, 'shop': 56, 'fixer': 8, 'npc': 146}  # shop_type 24（0gb：convenience_store_cash、pharmacy_cash；原 22）；shop 55（0gh：四十二番街下城段的軍火行與倉庫區的熔爐軍火檯，原 53）；shop_type 22、shop 53（0f9：兌換攤種類 cash_exchange 與夜市碼頭的現金晶片兌換；原 21、52）；district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
+# 0if：shop_type 25、shop 57（成人用品店 adult_shop 與旅館坡 F4 那一間）
+COUNTS = {'district': 9, 'block': 86, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 25, 'shop': 57, 'fixer': 8, 'npc': 146}  # block 86、shop 56（0ct：sea_fixed.py 補其他 16 塊網內街區與緋櫻銀行網內分行；原 70、55）；shop_type 24（0gb：convenience_store_cash、pharmacy_cash；原 22）；shop 55（0gh：四十二番街下城段的軍火行與倉庫區的熔爐軍火檯，原 53）；shop_type 22、shop 53（0f9：兌換攤種類 cash_exchange 與夜市碼頭的現金晶片兌換；原 21、52）；district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
 
 
 def _j(name):
@@ -80,7 +80,7 @@ class Geo(unittest.TestCase):
             self.assertEqual(set(d['blocks']), have, did)
 
     def test_block_and_bridge_counts(self):
-        self.assertEqual(sum(1 for b in self.b.values() if b['kind'] == 'block'), 40)   # 0cr：多鯨落（網內的街區）
+        self.assertEqual(sum(1 for b in self.b.values() if b['kind'] == 'block'), 56)   # 0cr：多鯨落（網內的街區）；0ct：再多 16 塊網內街區
         br = [b for b in self.b.values() if b['kind'] == 'bridge']
         self.assertEqual(len(br), 30)
         for b in br:
@@ -396,7 +396,7 @@ class People(unittest.TestCase):
 
 
 # 0cr：sea_fixed.py 在 build_all 的最後補的筆（切片 C 的中間包在它之前合成，不含這幾筆）
-SEA_FIXED = {'district': 1, 'block': 1}
+SEA_FIXED = {'district': 1, 'block': 17, 'shop': 1}   # 0cr：網內的區與鯨落；0ct：再多 16 塊網內街區與緋櫻銀行網內分行的 shop
 
 
 class Packs(unittest.TestCase):
