@@ -238,7 +238,7 @@ describe('訂閱：每週帳單與鎖', () => {
     expect(floor(g)).toBe(base)
     expect(removeBlock(g.k, g.state, { actor: 'pc', uid: 's1', via: 'clinic' })).toBe('有授權鎖，要先解鎖。')
     expect(cyberView(g.k, g.state, 'pc').parts.find((p) => p.id === 'eye')!.pieces[0]).toMatchObject({ status: 'off', off: { why: 'lock' }, lock: { kind: 'subscription', owed: 30 } })
-    expect(lockView(g.k, g.state, 'pc')).toEqual([{ uid: 's1', bp: 'bp_subeye', name: '企業義眼', slot: 'eye', kind: 'subscription', holder: 'f1', weekly: 30, owed: 30, locked: true }])
+    expect(lockView(g.k, g.state, 'pc')).toEqual([{ uid: 's1', bp: 'bp_subeye', name: '企業義眼', slot: 'eye', kind: 'subscription', holder: 'f1', weekly: 30, owed: 30, locked: true, note: expect.stringContaining('訂閱') }])
   })
 
   it('payLockDraft 付 30 之後解開、錢扣了、欠款歸零；沒欠款的不能補繳；錢不夠被擋', () => {

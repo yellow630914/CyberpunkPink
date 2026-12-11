@@ -5,6 +5,8 @@ import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../..
 import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData, styleIds } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
+import type { LicenseKind, LicenseOption } from './license'
+import { LICENSE_KINDS, LICENSE_NAME, licenseOptions, licensePick } from './license'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
   PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
@@ -23,6 +25,11 @@ export interface CartLine {
    * 結帳時寫進買到的那一疊的 data.style／data.styles（features/gear 的 has_outfit 讀）。同一樣東西選不同風格的是不同的列。只對買有意義
    */
   styles?: string[]
+  /**
+   * 買帶授權鎖的成品（義體；0es）時選的買法：buyout 買斷（沒寫就是它）、subscription 訂閱、contract 契約。
+   * 哪些成品有選擇由 ShelfRow.license 說；沒有選擇的成品不用寫（寫 buyout 以外的會被擋下）。同一樣東西選不同買法的是不同的列。只對買有意義
+   */
+  license?: LicenseKind
 }
 /** 付款方式：帳戶、現金晶片，或（只有月台市）人情。 */
 export type CartPay = Pay | 'favor'
@@ -207,6 +214,10 @@ export interface PricedLine {
   deal?: true
   /** 買要選風格的東西時選的風格（CartLine.styles） */
   styles?: string[]
+  /** 買帶授權鎖的成品時選的買法（CartLine.license）：選了訂閱或契約才有；結帳時照 lock 寫進買到的那一件 */
+  license?: LicenseKind
+  /** 那一種買法的鎖紀錄（訂閱、契約；買斷沒有） */
+  lock?: Record<string, unknown>
 }
 
 export interface CheckoutPlan {
@@ -230,12 +241,13 @@ function merge(lines: CartLine[] | undefined, problems: string[], sell = false):
     if (l.uid !== undefined && (typeof l.uid !== 'string' || !l.uid || !sell)) { problems.push(`${l.item} 的 uid 只有賣帶記號的那一件時才寫，要是非空的字串。`); continue }
     if (l.deal !== undefined && (typeof l.deal !== 'boolean' || sell)) { problems.push(`${l.item} 的 deal 只有買的時候才寫，要是 true 或 false。`); continue }
     if (l.styles !== undefined && (sell || !Array.isArray(l.styles) || !l.styles.every((x) => typeof x === 'string'))) { problems.push(`${l.item} 的 styles 只有買要選風格的東西時才寫，要是風格的陣列。`); continue }
+    if (l.license !== undefined && (sell || !(LICENSE_KINDS as readonly unknown[]).includes(l.license))) { problems.push(`${l.item} 的 license 只有買的時候才寫，要是 ${LICENSE_KINDS.join('、')} 其中一個。`); continue }
     const deal = l.deal === true
-    // 一般的買與買優惠是不同的兩列（同一樣貨可以一列一般、一列優惠）；選了不同風格的也是不同的列
-    const key = `${l.item}\u0000${l.uid ?? ''}\u0000${deal ? 'deal' : ''}\u0000${l.styles?.join('\u0001') ?? ''}`
+    // 一般的買與買優惠是不同的兩列（同一樣貨可以一列一般、一列優惠）；選了不同風格、不同買法的也是不同的列
+    const key = `${l.item}\u0000${l.uid ?? ''}\u0000${deal ? 'deal' : ''}\u0000${l.styles?.join('\u0001') ?? ''}\u0000${l.license ?? ''}`
     const old = by.get(key)
     if (old) old.qty += l.qty
-    else by.set(key, { item: l.item, qty: l.qty, ...(l.uid !== undefined ? { uid: l.uid } : {}), ...(deal ? { deal: true } : {}), ...(l.styles !== undefined ? { styles: [...l.styles] } : {}) })
+    else by.set(key, { item: l.item, qty: l.qty, ...(l.uid !== undefined ? { uid: l.uid } : {}), ...(deal ? { deal: true } : {}), ...(l.styles !== undefined ? { styles: [...l.styles] } : {}), ...(l.license !== undefined ? { license: l.license } : {}) })
   }
   return [...by.values()]
 }
@@ -317,8 +329,16 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
       const bad = chosenStyleProblems(pick, l.styles, itemName(k, l.item), styleIds(k.content))
       if (bad.length) { plan.problems.push(...bad); continue }
     }
+    // 授權鎖的買法（0es）：有選擇的成品照選的那一種；沒有選擇的成品只能寫買斷（或不寫）
+    const opts = l.deal === true || !isProductId(k, l.item) ? [] : licenseOptions(k, state, l.item)
+    const lic: LicenseOption | null | undefined = l.deal === true ? (l.license === undefined || l.license === 'buyout' ? null : undefined) : licensePick(opts, l.license)
+    if (lic === undefined) {
+      plan.problems.push(l.deal === true ? `今天的優惠「${itemName(k, l.item)}」只能買斷。` : `${itemName(k, l.item)}沒有「${LICENSE_NAME[l.license!]}」這種買法。`)
+      continue
+    }
     if (!priceable) continue
     const styled = l.styles !== undefined ? { styles: [...l.styles] } : {}
+    const licensed = lic && lic.kind !== 'buyout' ? { license: lic.kind, ...(lic.lock ? { lock: lic.lock } : {}) } : {}
     if (l.deal === true) {
       // 買優惠：價錢用 dealPrice（一般買價已經含殺價等，不再乘），只能 1 個
       const price = dealPrice(k, state, entry, l.item, pay ?? 'favor')
@@ -326,8 +346,8 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
       plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: price, total: price * l.qty, prices: Array<number>(l.qty).fill(price), quote: quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' }), deal: true, ...styled })
       continue
     }
-    const q = quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' })
-    plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q, ...styled })
+    const q = quote(k, state, entry, l.item, 'buy', { ...(pay ? { pay } : { pay: 'favor' as const }), ...(lic ? { license: { name: LICENSE_NAME[lic.kind], mult: lic.mult } } : {}) })
+    plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q, ...styled, ...licensed })
   }
   // 賣：同一個貿易類別照購物車的順序一件一件遞減（TRADE 3.2），先前累計收的件數（含每天回復）也算進去
   const taken: Record<string, number> = {}
@@ -373,7 +393,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
       continue
     }
     for (let i = 0; i < l.qty; i++) {
-      const data: ProductData = { uid: `pr${state.seq.uid + 1 + minted++}`, parts: clone(bp.stock ?? {}), quality: 'standard', state: 'new' }
+      const data: ProductData = { uid: `pr${state.seq.uid + 1 + minted++}`, parts: clone(bp.stock ?? {}), quality: 'standard', state: 'new', ...(l.lock ? { lock: clone(l.lock) } : {}) }
       changes.push({ op: 'item', id: l.item, qty: 1, data: data as unknown as Record<string, unknown> })
     }
   }
@@ -411,8 +431,9 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   const text: string[] = []
   const lines: string[] = []
   if (plan.buy.length > 0) {
-    text.push(`買了${plan.buy.map((l) => `${l.name} ×${l.qty}${l.deal === true ? '（今天的優惠）' : ''}`).join('、')}`)
-    for (const l of plan.buy) lines.push(`買 ${l.name}${l.deal === true ? '（今天的優惠）' : ''} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
+    const how = (l: PricedLine): string => (l.deal === true ? '（今天的優惠）' : l.license ? `（${LICENSE_NAME[l.license]}）` : '')
+    text.push(`買了${plan.buy.map((l) => `${l.name} ×${l.qty}${how(l)}`).join('、')}`)
+    for (const l of plan.buy) lines.push(`買 ${l.name}${how(l)} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
   }
   if (plan.sell.length > 0) {
     text.push(`賣了${plan.sell.map((l) => `${l.name} ×${l.qty}`).join('、')}`)
@@ -435,7 +456,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     layer: 'meat' as const, ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: 'trade.checkout',
     data: {
       shop: entry.id, pay, net: plan.net, ...(plan.favor ? { favors: { small: plan.favor.small, mid: plan.favor.mid } } : {}),
-      buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.deal === true ? { deal: true } : {}), ...(l.styles ? { styles: [...l.styles] } : {}) })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
+      buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.deal === true ? { deal: true } : {}), ...(l.styles ? { styles: [...l.styles] } : {}), ...(l.license ? { license: l.license } : {}) })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
     },
   })
   return {

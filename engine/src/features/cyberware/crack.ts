@@ -17,6 +17,7 @@ import { cyberOf, cyberRules } from './model'
 import type { Pool } from './surgery'
 import { SELF_ATTR, moneyProblem, nameOf, payPool } from './surgery'
 import { deckContentOf, pieceBlueprint } from './deck'
+import { LOCK_TEXT } from './license'
 
 export const PAY_ACTION = 'cyber.pay'
 export const CRACK_ACTION = 'cyber.crack'
@@ -40,6 +41,8 @@ export interface LockViewItem {
   locked: boolean
   /** 有期限的鎖到什麼時候（總分鐘） */
   until?: number
+  /** 這一種鎖的說明（訂閱：沒付就鎖；契約：交出部分橋權）；沒有 lock 紀錄的（被別的原因鎖住的）沒有 */
+  note?: string
 }
 
 /** 這個人身上有授權鎖的（有 lock 紀錄，或被鎖住的）每一件。 */
@@ -51,7 +54,7 @@ export function lockView(k: Kernel, state: GameState, actor: ActorId): LockViewI
     out.push({
       uid: piece.uid, bp: piece.bp, name: pieceName(k, piece), slot: piece.slot, kind: lock?.kind ?? null, ...(lock?.holder ? { holder: lock.holder } : {}),
       weekly: lock ? (lock.kind === 'subscription' ? weeklyOf(k, piece, lock) : (lock.weekly ?? 0)) : 0, owed: lock?.owed ?? 0, locked: isLocked(piece),
-      ...(isLocked(piece) && piece.off?.until !== undefined ? { until: piece.off.until } : {}),
+      ...(isLocked(piece) && piece.off?.until !== undefined ? { until: piece.off.until } : {}), ...(lock ? { note: LOCK_TEXT[lock.kind] } : {}),
     })
   }
   return out

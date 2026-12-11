@@ -693,7 +693,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
 // ---- 價格與拆解（TRADE 3.2、9） ----
 
 export interface QuoteStep {
-  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain' | 'black_swing' | 'fence' | 'platform' | 'income'
+  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain' | 'black_swing' | 'fence' | 'platform' | 'income' | 'license'
   name: string
   /** 這一步乘多少（目錄價那一步是 1） */
   mult: number
@@ -868,6 +868,8 @@ export interface QuoteOpts {
   taken?: number
   /** 收購：賣的是背包裡帶記號的那一件（成品；data.uid）時指名，價錢才看得到它的零件 */
   uid?: string
+  /** 買：授權鎖的買法（0es；features/trade/license.ts）：最後多一步「授權」，價錢乘 mult（買斷 1 不加這一步）。name 是買法的名字 */
+  license?: { name: string; mult: number }
 }
 
 /**
@@ -926,6 +928,7 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
     push('discount', '折扣', 1 - discount.total)
     push('hostility', '敵對值的加價', hostilityMarkup(rules, hostilityOf(k, state, entry)))
     if (bargain) push('bargain', '殺價', bargain.mult)
+    if (opts.license && opts.license.mult !== 1) push('license', `授權：${opts.license.name}`, opts.license.mult)
   } else if (fenced) {
     push('fence', '收贓', rules.black.fence_ratio)
     pushSwing()

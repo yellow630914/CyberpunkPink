@@ -7,10 +7,12 @@ import type { BargainView } from './bargain'
 import { bargainView, temperOf } from './bargain'
 import { blackAccess, blackVisible } from './black'
 import type { BlackAccess } from './black'
+import type { LicenseKind } from './license'
+import { LICENSE_NAME, licenseOptions } from './license'
 import { buyBlock, dealBlock, favorPayBlock, payBlock, sellBlock, sellPrices, shopBlock } from './checkout'
 import { longBlock } from './bargain'
 import {
-  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
+  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, isProductId, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
   tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
 
@@ -45,6 +47,21 @@ export interface ShelfRow {
   price_cash?: number
   /** 買的時候要選風格（物品的 style_pick：選幾個、從哪幾個選；M7-tuning-core MA13）：購物車的列要帶 styles */
   style_pick?: StylePick
+  /**
+   * 帶授權鎖的成品（義體）有幾種買法（0es；CYBERWARE 第 5 節）：每一種的名字、買價（店裡算好的，含這一種的比例）、每週要付多少、一句說明。
+   * 沒有授權鎖的成品沒有這一格；購物車的列要帶 license（沒寫是買斷）
+   */
+  license?: LicenseChoice[]
+}
+
+export interface LicenseChoice {
+  kind: LicenseKind
+  name: string
+  /** 這一種買法現在要付的價錢（買斷是 ShelfRow.price） */
+  price: number
+  /** 買了之後每週的訂閱費（只有訂閱有；其餘 0） */
+  weekly: number
+  text: string
 }
 
 export interface SellRow {
@@ -148,12 +165,21 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     const q = quote(k, state, entry, row.item, 'buy', type.platform === true ? { pay: 'favor' } : {})
     const block = buyBlock(k, state, entry, row.item, 1)
     const pay = Object.fromEntries(PAYS.map((p) => [p, block ?? buyBlock(k, state, entry, row.item, 1, p)])) as Record<Pay, string | null>
+    const lic = isProductId(k, row.item) ? licenseOptions(k, state, row.item) : []
     shelf.push({
       item: row.item, name: it.name, grade: it.grade, category: it.category, legal: it.legal, tags: it.tags ?? [],
       price: q.price, quote: q, total: row.total, left: row.left, block, pay,
       tradeCategory: tradeCategoryOf(k, it), tradeCategoryName: categoryName(k, tradeCategoryOf(k, it)), cargo: isCargo(it),
       ...(type.platform === true ? { price_cash: quote(k, state, entry, row.item, 'buy', { pay: 'cash' }).price } : {}),
       ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}),
+      ...(lic.length > 0
+        ? {
+            license: lic.map((o): LicenseChoice => ({
+              kind: o.kind, name: LICENSE_NAME[o.kind], weekly: o.weekly, text: o.text,
+              price: quote(k, state, entry, row.item, 'buy', { ...(type.platform === true ? { pay: 'favor' as const } : {}), license: { name: LICENSE_NAME[o.kind], mult: o.mult } }).price,
+            })),
+          }
+        : {}),
     })
   }
 

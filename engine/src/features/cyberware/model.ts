@@ -103,6 +103,16 @@ export interface CyberRules {
   set_bonus: Record<string, PassiveEffect[]>
   /** 訂閱的每週費用沒寫 weekly 時：成品價的幾成（CYBERWARE 第 5 節「每週付全額的 3%」；P11；M4-cyber-lock） */
   subscription_rate: number
+  /**
+   * 授權鎖三種買法的買價比例（CYBERWARE 第 5 節的表；0es）：買斷全額（1）、訂閱與契約不用先付（0）。乘在店裡算好的價錢最後一步，
+   * 店家倍率、折扣、區行情照常。訂閱之後每週付全額的 subscription_rate（帳單項目 2）；契約是免費，代價是交出部分橋權。
+   */
+  license_upfront: { buyout: number; subscription: number; contract: number }
+  /**
+   * 每週的保養費（CRAFTING 8.1「生體件要養」；DOWNTIME 5.1 表第 4 項「生體件營養劑，每件 40」；0es）：每一個帶特性 upkeep 的零件，依材質各收多少。
+   * 機械零件的 upkeep 寫的是「每場之後要保養」（戰鬥後的保養，不是每週），預設 0；之後要把機械件也收進每週，改這一格就好。
+   */
+  upkeep_weekly: { bio: number; mech: number }
   /** 破解授權鎖的 DC 比設計圖等級的標準 DC 高多少 */
   crack_dc_bonus: number
   /** 破解失敗而且鎖是勢力的：那個勢力的敵對值加多少 */
@@ -149,6 +159,8 @@ export const DEFAULT_CYBER_RULES: CyberRules = {
   pump_doses: 3,
   set_bonus: {},
   subscription_rate: 0.03,
+  license_upfront: { buyout: 1, subscription: 0, contract: 0 },
+  upkeep_weekly: { bio: 40, mech: 0 },
   crack_dc_bonus: 3,
   crack_hostility: 5,
   unlock_bonus: 2,
@@ -213,6 +225,20 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     else for (const [brand, list] of Object.entries(e.set_bonus)) if (!isText(brand) || !Array.isArray(list) || !list.every(isRecord)) p.push(`set_bonus.${brand} 要是被動效果的陣列`)
   }
   for (const key of ['subscription_rate', 'used_malware', 'repair_fee'] as const) if (e[key] !== undefined && !isRatio(e[key])) p.push(`${key} 要是 0～1 的數字`)
+  if (e.license_upfront !== undefined) {
+    if (!isRecord(e.license_upfront)) p.push('license_upfront 要是 { buyout, subscription, contract }（買價的比例）')
+    else for (const [kind, v] of Object.entries(e.license_upfront)) {
+      if (!['buyout', 'subscription', 'contract'].includes(kind)) p.push(`license_upfront.${kind}：只有 buyout、subscription、contract`)
+      else if (!isMult(v)) p.push(`license_upfront.${kind} 要是 0 以上的數字（買價的比例）`)
+    }
+  }
+  if (e.upkeep_weekly !== undefined) {
+    if (!isRecord(e.upkeep_weekly)) p.push('upkeep_weekly 要是 { bio, mech }（每個要保養的零件每週多少）')
+    else for (const [kind, v] of Object.entries(e.upkeep_weekly)) {
+      if (kind !== 'bio' && kind !== 'mech') p.push(`upkeep_weekly.${kind}：只有 bio、mech`)
+      else if (!(isSafeInt(v) && v >= 0 && v <= 1_000_000)) p.push(`upkeep_weekly.${kind} 要是 0 以上的整數`)
+    }
+  }
   if (e.crack_dc_bonus !== undefined && !(isSafeInt(e.crack_dc_bonus) && e.crack_dc_bonus >= 0 && e.crack_dc_bonus <= 20)) p.push('crack_dc_bonus 要是 0～20 的整數')
   if (e.crack_hostility !== undefined && !(isSafeInt(e.crack_hostility) && e.crack_hostility >= 0 && e.crack_hostility <= 100)) p.push('crack_hostility 要是 0～100 的整數')
   if (e.unlock_bonus !== undefined && !(isSafeInt(e.unlock_bonus) && e.unlock_bonus >= 0 && e.unlock_bonus <= 10)) p.push('unlock_bonus 要是 0～10 的整數')
@@ -277,6 +303,8 @@ function buildCyberRules(e: ContentEntry & Record<string, unknown>): CyberRules 
   if (ok('pump_doses')) out.pump_doses = e.pump_doses as number
   if (ok('set_bonus')) out.set_bonus = clone(e.set_bonus as Record<string, PassiveEffect[]>)
   if (ok('home_surgery_max')) out.home_surgery_max = e.home_surgery_max as string
+  if (ok('license_upfront')) for (const [kind, v] of Object.entries(e.license_upfront as Record<string, unknown>)) if (kind in out.license_upfront && isMult(v)) out.license_upfront[kind as keyof CyberRules['license_upfront']] = v
+  if (ok('upkeep_weekly')) for (const [kind, v] of Object.entries(e.upkeep_weekly as Record<string, unknown>)) if (kind in out.upkeep_weekly && isSafeInt(v) && v >= 0 && v <= 1_000_000) out.upkeep_weekly[kind as keyof CyberRules['upkeep_weekly']] = v
   for (const key of ['subscription_rate', 'crack_dc_bonus', 'crack_hostility', 'unlock_bonus', 'used_malware', 'repair_fee', 'repair_dc', 'repair_home_level', 'forge_dc_bonus', 'forge_fee'] as const) if (ok(key)) out[key] = e[key] as number
   return out
 }
@@ -314,6 +342,8 @@ export interface CyberPiece extends ProductData {
   loaded?: { item: string; qty: number }
   /** 橋：最後一次回去重刻的時間（總分鐘；設計圖 bridge.recall；沒寫是 at；M4-followups-2 第 3 項） */
   inscribed?: number
+  /** 保養沒付成的紀錄（0es；upkeep.ts）：owed 是沒付成的金額合計、missed 是連續幾週沒養；付清歸零（這個鍵就沒有）。後果（萎縮、降級）還沒做，現在只記 */
+  upkeep?: { owed: number; missed: number }
 }
 
 /** 把存檔裡的一件讀成合格的（壞掉回 null）。 */
@@ -330,6 +360,11 @@ function readPiece(raw: unknown): CyberPiece | null {
   if (typeof raw.registered === 'boolean') piece.registered = raw.registered
   if (isRecord(raw.loaded) && isText(raw.loaded.item) && isSafeInt(raw.loaded.qty) && raw.loaded.qty > 0) piece.loaded = { item: raw.loaded.item, qty: raw.loaded.qty }
   if (isSafeInt(raw.inscribed)) piece.inscribed = raw.inscribed
+  if (isRecord(raw.upkeep)) {
+    const owed = isSafeInt(raw.upkeep.owed) && raw.upkeep.owed > 0 ? raw.upkeep.owed : 0
+    const missed = isSafeInt(raw.upkeep.missed) && raw.upkeep.missed > 0 ? raw.upkeep.missed : 0
+    if (owed > 0 || missed > 0) piece.upkeep = { owed, missed }
+  }
   return piece
 }
 

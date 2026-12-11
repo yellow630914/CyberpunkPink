@@ -15,6 +15,7 @@ import { DECK_FULL, brainDeck, deckContentOf, pieceBlueprint } from './deck'
 import type { CyberPiece, PartId } from './model'
 import { EXT, PART_IDS, PART_NAME, baseSlot, cyberExtValue, cyberOf, cyberRules, isPartId, isBridge, nowOf, partIdOf } from './model'
 import { floorWith, keptParts, pieceSink, usedProduct } from './surgery'
+import { subscriptionWeekly } from './license'
 
 export const OWNER = 'cyberware'
 export const LOCK_KINDS = ['subscription', 'contract'] as const
@@ -88,7 +89,7 @@ export function piecePrice(k: Pick<Kernel, 'content'>, piece: CyberPiece): numbe
 
 /** 這一件訂閱每週付多少：lock.weekly，沒寫照成品價 × subscription_rate 四捨五入（P11）。 */
 export function weeklyOf(k: Kernel, piece: CyberPiece, lock: CyberLock): number {
-  return lock.weekly ?? Math.max(0, Math.round(piecePrice(k, piece) * cyberRules(k).subscription_rate + 1e-9))
+  return lock.weekly ?? subscriptionWeekly(k, piecePrice(k, piece))
 }
 
 /** 把身上的義體寫回去的變更（整理過：過期的 off 已經清掉）。 */
@@ -142,10 +143,16 @@ interface SettledLine {
 export function subscriptionSettled(state: GameState, lines: readonly SettledLine[]): Change[] {
   const pc = state.pc
   if (!pc || !state.actors[pc]) return []
+  const next = subscriptionPieces(cyberOf(state, pc), lines)
+  return next ? [writePieces(state, pc, next)] : []
+}
+
+/** subscriptionSettled 的本體：給身上的義體，回傳改過的（沒有要改的是 null）。保養費（upkeep.ts）接在它後面，兩者一次寫（整份 ext 一起寫，分開寫後面的會蓋掉前面的）。 */
+export function subscriptionPieces(pieces: readonly CyberPiece[], lines: readonly SettledLine[]): CyberPiece[] | null {
   const mine = new Map(lines.filter((l) => l.owner === OWNER && l.kind === 'due').map((l) => [l.id, l]))
-  if (mine.size === 0) return []
+  if (mine.size === 0) return null
   let touched = false
-  const pieces = cyberOf(state, pc).map((piece) => {
+  const next = pieces.map((piece) => {
     const lock = readLock(piece.lock)
     const line = mine.get(`${SUBSCRIPTION_PREFIX}${piece.uid}`)
     if (lock?.kind !== 'subscription' || !line) return piece
@@ -167,7 +174,7 @@ export function subscriptionSettled(state: GameState, lines: readonly SettledLin
     }
     return piece
   })
-  return touched ? [writePieces(state, pc, pieces)] : []
+  return touched ? next : null
 }
 
 // ---- 四個效果的選擇器 ----
@@ -473,10 +480,6 @@ export function installLockHooks(k: Kernel): void {
   on('bill.collect', OWNER, (({ state }: { state: GameState }) => {
     const lines = subscriptionLines(k, state).map(({ uid: _uid, ...line }) => ({ ...line, owner: OWNER }))
     return lines.length > 0 ? lines : undefined
-  }) as never)
-  on('bill.settled', OWNER, (({ state, lines }: { state: GameState; lines: SettledLine[] }) => {
-    const changes = subscriptionSettled(state, lines)
-    return changes.length > 0 ? changes : undefined
   }) as never)
   on('defeat.gear', OWNER, (({ effect }: { effect: Effect }) => (GEAR_EFFECTS.includes(effect.kind) ? true : undefined)) as never)
   on('scan.person', OWNER, (({ state, actor }: { state: GameState; actor: ActorId }) => scanAnswer(k, state, actor)) as never)

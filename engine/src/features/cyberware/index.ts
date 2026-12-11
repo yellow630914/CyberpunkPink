@@ -23,6 +23,8 @@
 //         掛點 bill.collect／bill.settled（訂閱的每週費用；沒付成就鎖、欠的記進 owed）、defeat.gear（三個效果回答 true）、scan.person（掃橋讀到的義體）；
 //         效果 cyber_install、cyber_take、cyber_lock、cyber_unlock（內建的來源才收，ai: false）；二手的義體裝上時加殘響、可能種下惡意韌體（效果 malware，有人註冊才）；
 //         規則表多 subscription_rate、crack_dc_bonus、crack_hostility、unlock_bonus、used_malware、repair_fee、repair_dc、repair_home_level；條件 cyber 多 tattoo、faction（光紋刺青）
+//   授權鎖買法（0es；license.ts）  掛點 trade.license（features/trade 宣告）：買帶授權鎖的義體成品時回答買斷／訂閱／契約三種的買價比例、每週費用與鎖的紀錄；規則表多 license_upfront；契約目前只做標記與說明
+//   保養費（0es；upkeep.ts）  掛點 bill.collect／bill.settled：身上每件有要保養的零件（特性 upkeep）的義體每週一行（帳單項目 4）；規則表多 upkeep_weekly；沒付成只記 piece.upkeep { owed, missed }
 // 報告（kind action）：cyber.install、cyber.remove、cyber.bridge、cyber.pump（戰鬥外替藥泵裝藥）、cyber.pay（補繳）、cyber.crack（破解）、cyber.repair、cyber.modify（小手術）。
 // 對外：cyberOf、pieceSink、surgeons、swapBridgeBlock／swapBridgeProblems／swapBridgeDraft／bridgeQuote／bridgeCapacityOf／isBridge、installBlock／installProblems／installDraft／installQuote、removeBlock／removeProblems／removeDraft／removeQuote、cyberView、deckSourceOf／brainDeck／isDeckPiece、loadPumpDraft／pumpView／pumpProblems、battleImplants／cyberLive／defOf、
 // lockView／payLockBlock／payLockDraft、crackBlock／crackQuote／crackDraft、repairBlock／repairQuote／repairDraft、modifyBlock／modifyQuote／modifyDraft、readLock／scanAnswer。
@@ -43,6 +45,8 @@ import { SUBJECT_FROM, answerSubject } from './subject'
 import { SURGERY_STAT } from './surgery'
 import { installBattle, readyBattle } from './battle'
 import { installEffects, installLockHooks } from './lock'
+import { installLicenseHooks } from './license'
+import { installUpkeepHooks } from './upkeep'
 import { hackTraceAnswer, hackedAnswer, netTraceAnswer, traceProblems } from './trace'
 
 export { cyberOf, cyberRules, DEFAULT_CYBER_RULES, hasBridge, isBridge, partIdOf, PART_IDS, PART_NAME, SURGEON_KINDS, SURGEON_NAME, isReady, isActive } from './model'
@@ -70,6 +74,9 @@ export {
   BROKEN_OFF, GEAR_EFFECTS, INSTALL_EFFECT, LOCK_EFFECT, LOCK_KINDS, LOCK_OFF, SUBSCRIPTION_ORDER, SUBSCRIPTION_PREFIX, TAKE_EFFECT, UNLOCK_EFFECT, isLocked, readLock, scanAnswer, subscriptionLines, weeklyOf,
 } from './lock'
 export type { CyberLock, LockKind } from './lock'
+export { BUYOUT_TEXT, LICENSE_TRAIT, LOCK_TEXT, licenseAnswer, lockText, subscriptionWeekly } from './license'
+export { UPKEEP_ORDER, UPKEEP_PREFIX, UPKEEP_TRAIT, upkeepCost, upkeepLines, upkeepPieces } from './upkeep'
+export type { UpkeepCost } from './upkeep'
 export { CRACK_ACTION, PAY_ACTION, crackBlock, crackDraft, crackProblems, crackQuote, lockView, payLockBlock, payLockDraft, payLockProblems } from './crack'
 export type { CrackOpts, CrackQuote, LockViewItem, PayLockOpts } from './crack'
 export { FORGE_ACTION, forgeBlock, forgeDraft, forgeProblems, forgeQuote, isForgeVia } from './forge'
@@ -213,6 +220,8 @@ export const cyberwareFeature: Feature = {
     // 授權鎖（M4-cyber-lock）：四個效果（cyber_install、cyber_take、cyber_lock、cyber_unlock）、每週帳單的訂閱、defeat.gear、scan.person
     installEffects(k)
     installLockHooks(k)
+    installLicenseHooks(k)
+    installUpkeepHooks(k)
   },
 
   // 資料檢查的警告（不擋載入）：怪癖寫了 effects、卻是會掛在武器或護甲上的（applies 沒寫或含 weapon、armor）。
