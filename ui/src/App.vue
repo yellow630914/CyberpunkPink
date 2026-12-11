@@ -67,8 +67,9 @@ watch(() => (eng.hasCharacter ? eng.pending.list() : []), (list) => {
 // ---- 引擎開了戰鬥（事件選項的 fight、戰敗劫囚、副本走到敵人那一格……）或有等著選的戰敗：全域換到戰鬥畫面（M2-ui-world 的 S1） ----
 const BATTLE_ELSEWHERE = new Set(['/combat', '/netcombat', '/opinion', '/scene', '/title', '/newgame', '/editor', '/workshop'])
 const battleRouter = useRouter()
-watch(() => eng.inBattle || !!eng.pendingDefeat, (on) => {
-  if (on && !BATTLE_ELSEWHERE.has(route.path)) void battleRouter.push({ path: '/combat', query: { from: route.fullPath } })
+// 也看網址：從標題「繼續」讀到打到一半的局（0fv），讀檔時人還在標題、之後才換到主畫面，戰鬥的開關沒變，單看開關不會換頁
+watch(() => [eng.inBattle || !!eng.pendingDefeat, route.path] as const, ([on, path]) => {
+  if (on && !BATTLE_ELSEWHERE.has(path)) void battleRouter.push({ path: '/combat', query: { from: route.fullPath } })
 }, { immediate: true })
 // 現實戰鬥與內海戰鬥是兩個網址、同一組元件：看引擎開的戰場在哪一層（battle.mode 對到的戰場 layer），不看網址參數；打到一半（讀檔、事件接戰鬥）也照這個換
 const BATTLE_PAGES = { net: '/netcombat', meat: '/combat' } as const
