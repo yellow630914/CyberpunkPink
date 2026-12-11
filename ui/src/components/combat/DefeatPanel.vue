@@ -5,7 +5,7 @@ import EventBody from '../EventBody.vue'
 import LogLiveText from '../LogLiveText.vue'
 import SceneGate from './SceneGate.vue'
 import DirectionField from '../scene/DirectionField.vue'
-import { DEFEAT_NAME, TIER_NAME, asking, choiceGroups, consequences, defeatStory, defeatStoryId } from '../../lib/afterBattleView'
+import { DEFEAT_NAME, TIER_NAME, asking, choiceGroups, commissionKept, consequences, defeatStory, defeatStoryId } from '../../lib/afterBattleView'
 import type { EngineLogEntry } from '../../lib/engineView'
 import { defeatNetRows } from '../../lib/netView'
 import { useEngine } from '../../stores/engine'
@@ -31,6 +31,7 @@ const story = computed(() => defeatStory(engine.state.reports))
 const storyId = computed(() => defeatStoryId(engine.state.reports))
 const storyLive = computed(() => !!storyId.value && !!engine.liveOf(storyId.value)?.text)
 const cons = computed(() => (v.value ? consequences(v.value, engine.defeatFlow.commission()) : null))
+const keptNote = computed(() => (v.value ? commissionKept(v.value, engine.defeatFlow.commission()) : null))
 const place = computed(() => engine.placeName(engine.state.location))
 /** 內海的戰敗多顯示被定位、被扣線（引擎的 defeatView；現實是空的） */
 const netRows = computed(() => (v.value ? defeatNetRows(v.value) : []))
@@ -68,6 +69,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 
     <div class="da-main">
       <div class="da-left">
+        <p v-if="keptNote" class="kept" role="status" data-defeat-kept>{{ keptNote }}</p>
         <p v-if="showStory && !storyLive" class="story" data-defeat-story>{{ story }}</p>
         <LogLiveText v-if="storyId && v?.step !== 'playing'" :report-id="storyId" show-text class="story" data-defeat-live />
 
@@ -132,6 +134,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
 .da-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .da-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .da-left, .da-right { display: grid; gap: var(--space-4); min-width: 0; }
+.kept { margin: 0; font-weight: 700; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--ok); background: var(--bg-1); color: var(--ok); overflow-wrap: anywhere; }
 .story { margin: 0; white-space: pre-wrap; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--warn); background: var(--bg-1); }
 .da-ask, .da-extra { display: grid; gap: var(--space-3); }
 .da-event { padding: var(--space-4); background: var(--bg-1); box-shadow: inset 3px 0 0 var(--warn); min-width: 0; }

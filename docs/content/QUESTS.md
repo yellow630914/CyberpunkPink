@@ -313,8 +313,8 @@
    戰敗：`exposed`（不算失敗）。
    成功：設 `org_pleasure_got`。
 3c. **代班**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_pick_shift`｜kind：`story`
-   🔞 客人由程式生成，性別照篩選；你可以選擇戴上半夢的晶片（加 `puppet_amnesia`，醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）或不戴。場景由玩家結束；結束時他把記憶卡的位置說了出來。（AUDIT-quests Q19：任務沒有登場角色，客人由程式生成寫不出來；新開一件成人事件 `ev_q_org_pleasure_editor`：`cast: { a: { gen: { kind: citizen } } }`，帶原本的 `adult_scene`。）
-   成功：`event_seed { id: ev_q_org_pleasure_editor }`，設 `org_pleasure_editor_seeded`、`org_pleasure_shift`、`org_pleasure_got`。
+   夢露把今晚的指名排給你：客人就是那位編輯，他訂了半夢的包廂，晚一點才到。她要你先到櫃台找她，接一班人偶館的班，把位子頂起來；編輯會在你下班前進來。要不要戴半夢的晶片，到時候你自己決定。（工單 0gi 設計備註：🔞 客人由程式生成，性別照篩選，選擇戴晶片時加 `puppet_amnesia`，醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你，場景由玩家結束，結束時他把記憶卡的位置說了出來，AUDIT-quests Q19 新開一件成人事件 `ev_q_org_pleasure_editor` 帶原本的 `adult_scene`，這一點的文字原本整段是設計說明，玩家讀到的是設計備註，改成敘事，設計說明收進括號）
+   成功：`event_seed { id: ev_q_org_pleasure_editor }`，設 `org_pleasure_editor_seeded`、`org_pleasure_shift`、`org_pleasure_got`；到櫃台找夢露，接一班「半夢・人偶館」的打工（黃金時段或深夜，編輯才會來）。
 3d. **陪酒**｜at：`block` 四十二番街・中城段・北（半夢）｜條件：`org_pleasure_pick_drink`｜kind：`check`
    成人題材關掉時，代班改成這一條陪酒（開著時也可以選），成功時一樣問到記憶卡的位置。
    檢定：表演 DC 13。

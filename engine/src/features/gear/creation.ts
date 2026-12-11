@@ -9,7 +9,7 @@
 // 出身的 kit_free（內容 origin 多讀 kit_free: [{ id, qty? }]）也由這裡給：不花點數，不檢查等級與類別；認不得的 id（構裝、SKIN……）留給別人。
 
 import type { BlueprintEntry, Change, FactionEntry, GameState, ItemEntry, Kernel, OriginEntry } from '../../core'
-import { clone, isRecord, itemIsClothing, productOf, productPrice } from '../../core'
+import { clone, isRecord, itemIsClothing, productOf, productPrice, styleName } from '../../core'
 import { styleSpec } from './look'
 import { noWeaponCreationNote } from './weaponHint'
 import { clothingBlueprint, clothingOnAccessorySlot } from './model'
@@ -249,6 +249,7 @@ function styleOf(entry: unknown): { tag: string; value: number } | null {
 /**
  * 掛點 creation.look 的回答：穿著的風格與一句穿著的描寫。風格是出身白給的衣服（kit_free）加上這一次選的衣服、護甲、飾品各自風格的合計；
  * 句子：「<他>今天穿著出身那一區的<白給那一套的風格>日常服裝，外面加上<選的那幾件>。」
+ * 風格給玩家看的是名字（風格表 style_tag 的 name，例：workwear → 工裝），查不到才退回 id（0gp：建角第 1 步露出「workwear 1」「workwear日常服裝」）。
  */
 export function lookAnswer(k: Kernel, p: LookPayloadLike): { style: { tags: Array<[string, number]>; line: string } } | void {
   const he = p.he
@@ -281,6 +282,7 @@ export function lookAnswer(k: Kernel, p: LookPayloadLike): { style: { tags: Arra
   }
   const kitMain = [...kitTags.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
   if (tags.size === 0 && worn.length === 0 && !kitMain) return
-  const line = `${he}今天穿著${kitMain ? `出身那一區的${kitMain}` : ''}日常服裝${worn.length ? `，外面加上${worn.join('、')}` : ''}。`
-  return { style: { tags: [...tags.entries()], line } }
+  const shown = (id: string): string => styleName(k.content, id) ?? id
+  const line = `${he}今天穿著${kitMain ? `出身那一區的${shown(kitMain)}` : ''}日常服裝${worn.length ? `，外面加上${worn.join('、')}` : ''}。`
+  return { style: { tags: [...tags.entries()].map(([id, n]): [string, number] => [shown(id), n]), line } }
 }

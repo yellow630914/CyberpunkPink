@@ -35,7 +35,7 @@ import { stChatOf } from './stchat'
 import { goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, spotLines } from './rewardFormat'
 import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
-import { cleanBreakTags, cleanRequestTags } from './proseTags'
+import { cleanBreakTags, cleanRequestTags, cleanStrayTail } from './proseTags'
 
 const STR = { type: 'string' } as const
 
@@ -392,7 +392,7 @@ export const GOODS_FLOW_RULE = '錢與東西的進出只照 <results> 寫：主�
 export const DIRECTION_RULE = '<direction>（有才有）是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。'
 
 /** 寫正文與潤色的輸出格式那一句（引擎接在 system 的最後；PROMPTS 5.2 節的第 21 條）。 */
-export const COVERED_RULE = '正文的最後一行寫 <covered>，列出寫到的 <results> 編號，用逗號隔開。'
+export const COVERED_RULE = '輸出只有兩部分：正文，和正文後面的最後一行 <covered>，列出寫到的 <results> 編號，用逗號隔開；<results> 沒有編號可列時，那一行寫成 <covered></covered>；這一行之後就結束。'
 /** 寫正文與潤色的輸出格式（0e3）：<net> 怎麼包（NET_WRAP_RULE）接著 <covered>（COVERED_RULE）。 */
 export const PROSE_OUTPUT = `${NET_WRAP_RULE}${COVERED_RULE}`
 
@@ -468,12 +468,28 @@ function inputJson<T extends { results: string[] }>(input: T): Omit<T, 'results'
   return rest
 }
 
-/** 取出正文結尾的 <covered>，拿掉它，回傳正文與寫到的編號。沒有交就是 null。 */
+/**
+ * 取出正文結尾的 <covered>，拿掉它，回傳正文與寫到的編號。沒有交就是 null。
+ * <covered> 在整段的最尾端時照舊（閉合的、或沒閉合到行尾；開頭就有標籤、結尾還有一個時從第一個標籤切起）。
+ * 0gp：<covered> 後面還有字（約定的格式到那一行就結束，後面多出來的不是正文）時，原本整個不認、連編號都取不到；現在取最後一個 <covered>
+ * （閉合到 </covered>、沒閉合就到那一行的結尾），後面的字接在正文後面，交給 cleanStrayTail 看形狀。前面沒有正文而後面有字（模型把 <covered> 寫在最前面）時照舊：只拿掉標籤、字都留著。
+ */
 export function splitCovered(raw: string): { text: string; covered: number[] | null } {
   const m = /<covered>([\s\S]*?)<\/covered>\s*$/.exec(raw) ?? /<covered>([^\n<]*)\s*$/.exec(raw)
-  if (!m) return { text: raw.replace(/<\/?covered>/g, '').trim(), covered: null }
-  const covered = (m[1]!.match(/\d+/g) ?? []).map(Number)
-  return { text: raw.slice(0, m.index).replace(/<\/?covered>/g, '').trim(), covered }
+  if (m) {
+    const covered = (m[1]!.match(/\d+/g) ?? []).map(Number)
+    return { text: raw.slice(0, m.index).replace(/<\/?covered>/g, '').trim(), covered }
+  }
+  const open = raw.lastIndexOf('<covered>')
+  if (open < 0) return { text: raw.replace(/<\/?covered>/g, '').trim(), covered: null }
+  const before = raw.slice(0, open)
+  const rest = raw.slice(open + '<covered>'.length)
+  const close = rest.indexOf('</covered>')
+  const stop = close >= 0 ? close : Math.min(...[rest.indexOf('\n'), rest.indexOf('<')].filter((n) => n >= 0), rest.length)
+  const after = rest.slice(stop + (close >= 0 ? '</covered>'.length : 0))
+  if (before.trim() === '') return { text: raw.replace(/<\/?covered>/g, '').trim(), covered: null }
+  const covered = (rest.slice(0, stop).match(/\d+/g) ?? []).map(Number)
+  return { text: `${before.trimEnd()}\n${after.trim()}`.replace(/<\/?covered>/g, '').trim(), covered }
 }
 
 /**
@@ -511,8 +527,10 @@ function checkProse(raw: unknown, results: string[], max?: number): { ok: true; 
   if (typeof raw !== 'string') return { ok: false, errors: ['正文要是文字'] }
   const split = splitCovered(raw)
   const { covered } = split
+  // 正文結尾不是正文語言的行（0gp：模型在正文後面多寫的英文自言自語）：只看字的種類與行數，不看內容
+  const stray = cleanStrayTail(split.text)
   // 請求用過的標籤（0bo）：殘留的拿掉；整段在講請求的格式（提到 <results> 之類）不是正文，這一次算失敗，走重試或退路，不寫進日誌
-  const tags = cleanRequestTags(split.text)
+  const tags = cleanRequestTags(stray.text)
   if (tags.meta) return { ok: false, errors: [META_ERROR] }
   // HTML 的換行標籤（<br>、</br>）換成換行（0br；只看標籤的形狀）
   const text = cleanBreakTags(tags.text).text

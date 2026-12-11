@@ -7,7 +7,7 @@
 //   人在家裡，正文寫在商店街被圍觀：請求的場景層只有區與街區的描述，沒有人在室內的事實 → 注入資料 here 最前面多「在家裡：…」。
 //   08:15 寫成「傍晚的風」：請求只有第幾天、沒有時刻 → here 多「時間：第 N 天 HH:MM，時段」。
 //   日誌最上面多「你在家待了好一陣子。」：在家待滿 3 小時的報告（home.stay）接在行動結果後面提交 → 畫面不畫它（ui/tests/log/0ge-stay-hidden.test.ts）。
-// 不變式 (待編號)：①穿著只照裝備狀態，寫正文與判定的 system 都有一句；②「現在穿著」帶外套的樣子；③判定的 actor 帶 pronoun；④here 帶時間與人在不在家；⑤提示詞 0.3.22。
+// 不變式 3010～3014：①穿著只照裝備狀態，寫正文與判定的 system 都有一句；②「現在穿著」帶外套的樣子；③判定的 actor 帶 pronoun；④here 帶時間與人在不在家；⑤提示詞 0.3.22。
 // 內容一律用測試自帶的最小假資料（人在家裡那一組用正式包）；真的裝備功能，假的服務商。
 
 import { readFileSync } from 'node:fs'
@@ -73,7 +73,7 @@ const hereBlock = (req: AiRequest): string[] => {
 const askFree = async (g: G, text: string): Promise<void> => { await g.act({ kind: 'free', text }); await g.textIdle() }
 
 // =================================================================================================================================
-describe('不變式 (待編號)：穿著只照裝備狀態，這一步不會改變它（寫正文與判定都有這一句）', () => {
+describe('不變式 3010：穿著只照裝備狀態，這一步不會改變它（寫正文與判定都有這一句）', () => {
   it('寫正文的 WEAR_RULE：穿著只照裝備狀態、這一步的正文不會改變它；玩家要穿衣時只寫拿起、找到、拿在手上，穿上要到裝備頁；變化只寫 <results>／<story>／上一段結尾裡有的', () => {
     expect(WEAR_RULE).toContain('穿著只照裝備狀態')
     expect(WEAR_RULE).toContain('這一步的正文不會改變它')
@@ -88,12 +88,12 @@ describe('不變式 (待編號)：穿著只照裝備狀態，這一步不會改�
     expect(JUDGE_WEAR_RULE).toContain('照「現在穿著」寫，沒穿的就是沒穿')
   })
 
-  it('預設資料：narrate.json 的 wear 和程式的 WEAR_RULE 一字不差；judge.json 的 wear、pronoun 和程式一字不差；版本 0.3.22', () => {
+  it('預設資料：narrate.json 的 wear 和程式的 WEAR_RULE 一字不差；judge.json 的 wear、pronoun 和程式一字不差；版本 0.3.23', () => {
     expect(NARRATE_JSON.sections.wear).toBe(WEAR_RULE)
     expect(JUDGE_JSON.sections.wear).toBe(JUDGE_WEAR_RULE)
     expect(JUDGE_JSON.sections.pronoun).toBe(JUDGE_PRONOUN_RULE)
-    expect(VERSION).toBe('0.3.22')
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.22')
+    expect(VERSION).toBe('0.3.23')
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.23')
   })
 
   it('全裸打「整理一下儀容，準備出門」：寫正文與判定的 system 都帶這一句，請求裡主角那一塊寫「全裸」（事實與規則同時在）', async () => {
@@ -110,7 +110,7 @@ describe('不變式 (待編號)：穿著只照裝備狀態，這一步不會改�
   })
 })
 
-describe('不變式 (待編號)：「現在穿著」帶外套現在的樣子（夾克敞開，正文不再寫「拉鍊拉好」）', () => {
+describe('不變式 3011：「現在穿著」帶外套現在的樣子（夾克敞開，正文不再寫「拉鍊拉好」）', () => {
   it('穿著外套：敞開寫「外套敞開，沒有拉上或扣上」、扣上寫「外套已經扣上」，接在穿著後面、沒穿那一段前面', () => {
     const { game } = rig()
     wear(game, 'jacket', 'loafers')
@@ -147,7 +147,7 @@ describe('不變式 (待編號)：「現在穿著」帶外套現在的樣子（�
   })
 })
 
-describe('不變式 (待編號)：判定的 <input> 的 actor 帶 pronoun（建角選的人稱代名詞）', () => {
+describe('不變式 3012：判定的 <input> 的 actor 帶 pronoun（建角選的人稱代名詞）', () => {
   it('pronounOf：她、他、祂照原樣；沒選、選「自訂」、空字串、不是角色是 undefined', () => {
     for (const p of ['她', '他', '祂']) expect(pronounOf(rig({ profile: { pronoun: p } }).game.state, 'pc')).toBe(p)
     expect(pronounOf(rig().game.state, 'pc')).toBeUndefined()
@@ -171,7 +171,7 @@ describe('不變式 (待編號)：判定的 <input> 的 actor 帶 pronoun（建�
   })
 })
 
-describe('不變式 (待編號)：注入資料 here 最前面帶時間；人在自己家裡時再帶「在家裡」', () => {
+describe('不變式 3013：注入資料 here 最前面帶時間；人在自己家裡時再帶「在家裡」', () => {
   it('hereTimeRow：第 N 天 HH:MM，時段；沒有時間（預覽的範例狀態）沒有這一行', () => {
     const { game } = rig()
     expect(hereTimeRow(game.state)).toBe('時間：第 3 天 10:15，上午')

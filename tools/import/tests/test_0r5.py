@@ -18,6 +18,7 @@ OUT = os.path.join(ROOT, 'tools', 'import', 'out')
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'import'))
 
 import facility_rooms  # noqa: E402
+import facility_carry  # noqa: E402
 import sea_fixed  # noqa: E402
 
 M = ['morning', 'noon', 'afternoon']
@@ -203,7 +204,8 @@ class Rerun(unittest.TestCase):
         snap = []
         for _ in range(2):
             self.assertEqual(facility_rooms.main(['--out', out]), 0)
-            # build_all 在最後跑 sea_fixed.py（0cr）：它補 facility_type 的 dive、reef_chart 與網內的街區，這裡照同一個順序
+            # build_all 在 facility_rooms 之後跑 facility_carry.py（0gs：規則包的功能欄），最後跑 sea_fixed.py（0cr）：它補 facility_type 的 dive、reef_chart 與網內的街區，這裡照同一個順序
+            self.assertEqual(facility_carry.main(['--out', out]), 0)
             self.assertEqual(sea_fixed.main(['--out', out]), 0)
             snap.append({n: open(os.path.join(out, n), 'rb').read() for n in ('special_map.json', 'special_map.src.json', 'facility_type.json', 'block.json', 'facility_rooms.unresolved.json')})
         self.assertEqual(snap[0], snap[1])

@@ -273,7 +273,8 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
     place,
     summary: tidyTitle(report.outcome.summary),
     prose,
-    changes: legacyOr(report, describe(report.changes)).map((text) => {
+    // 變更列和標題（摘要）同一句的不再畫一次（0gp：裝備頁按「扣上」，標題「外套扣上了。」下面的小標籤又寫一次）
+    changes: legacyOr(report, describe(report.changes)).filter((text) => text.trim() !== report.outcome.summary.trim()).map((text) => {
       const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined
       return kind ? { text, kind } : { text }
     }),

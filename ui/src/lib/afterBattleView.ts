@@ -70,6 +70,15 @@ export function consequences(v: DefeatViewInfo, inCommission: { name: string } |
   return { now: { title: '這一次的後果', rows, lines: a.lines }, kept }
 }
 
+/**
+ * 戰敗面板最上面的一句「委託還在」（工單 0gt）：人在副本裡、而且引擎說這一次接受不會讓委託失敗時才有；其他情況是 null（算失敗時照舊，只看後果格）。
+ * 只讀引擎 defeatView 的 accept.fails_commission，不自己判斷。
+ */
+export const COMMISSION_KEPT_NOTE = '這一趟沒有失敗，委託還在，可以重來或先去準備。'
+export function commissionKept(v: DefeatViewInfo, inCommission: { name: string } | null): string | null {
+  return inCommission && !v.accept.fails_commission ? COMMISSION_KEPT_NOTE : null
+}
+
 // ---- 打贏：戰利品 ----
 
 export interface Spoils {

@@ -79,8 +79,11 @@ describe('不變式 2723：每一種 walk:false 的格子，每個地圖的畫�
         }
       }
     }
-    // 這一包真的用到會被畫成街的那幾種（修之前它們都退成 street）
-    for (const k of ['half_cover', 'cover', 'water', 'door_locked']) expect(seen[k], `正式包有 ${k}`).toBeGreaterThan(0)
+    // 這一包真的用到會被畫成街的那幾種（修之前它們都退成 street）。
+    // door_locked 不在清單：0ff 起街區與橋接區的 % 用圖例當 door（不變式 2987），街區圖上本來就沒有鎖著的門；
+    // 鎖著的門的畫法由上面「每一種 walk:false」的逐種測試與 BLOCKED_CELL 樣式表那條守著。
+    for (const k of ['wall', 'half_cover', 'cover', 'water']) expect(seen[k], `正式包有 ${k}`).toBeGreaterThan(0)
+    expect(seen.door_locked ?? 0, '街區圖沒有鎖著的門（2987）').toBe(0)
   })
   it('GridMap 畫出來：水與掩體的格子有自己的 class（k-water、k-cover），不是 k-street', async () => {
     const app = createSSRApp(GridMap, { w: 3, h: 1, cell: (x: number) => cellInfo(x, 0, { cells: [['floor', 'water', 'half_cover']] } as never, WORLD), label: '測', pad: false })

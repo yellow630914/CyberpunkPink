@@ -4507,3 +4507,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3032 | 委託目標是動手檢定的最後一段，不放主遭遇。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
 | 3033 | 一件委託接案之後只有一個名字：委託台、委託頁、副本抬頭、日誌、結算讀到的都一樣。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
 | 3034 | special_map 的入口在守衛視線裡時載入出警告，一個入口一句。 | 0ew-3 | engine/tests/features/FIX-reach.test.ts |
+| 3035 | 歡場開場任務的「代班」照玩家路徑走得到成人場景：3c 的玩家文字是敘事、指向櫃台打工；有 modes 的打工，畫面一定讓玩家選做法並把 mode 送進引擎。 | 0gi | engine/tests/features/0gi-daiban.test.ts |
+| 3036 | 正式包每一種設施種類的功能欄至少包含規則包同 id 的功能欄（hours、map、staff、reef_chart、dive、id、name、functions 除外）；在旅館與潛艙店能睡一晚，在服飾店能代染。 | 0gs | engine/tests/features/0gs-facility-fields.test.ts |
+| 3037 | 人在委託副本裡、引擎說這一次戰敗不會讓委託失敗時，戰敗面板在按下任何按鈕之前就寫出委託還在；算失敗或不在副本裡時沒有這一句。 | 0gt | ui/tests/fix/0gt-defeat-kept.test.ts |
+| 3038 | 正文結尾不是正文語言的整行拿掉，其餘不動（中間段落、短口頭禪、有中日韓字的行、整段英文正文都不動）。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3039 | 輸出格式講沒有編號時的寫法：COVERED_RULE 說明輸出只有兩部分、沒有編號寫成空的 covered、之後就結束；寫正文與潤色的 system 都帶。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3040 | 在家時 here 說明出門是玩家自己在家的畫面上做的事，這一步結束時人還在屋裡；沒有禁止詞。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3041 | 建角的風格顯示名字：creationLook 的 style.tags 與 line 用風格表的名字，查不到才退回 id。 | 0gp | engine/tests/features/0gp-creation-style-name.test.ts |
+| 3042 | 日誌的變更列不重複標題：變更描述與摘要同一句的不畫，其餘照畫。 | 0gp | ui/tests/log/0gp-coat-dup.test.ts |
+| 3043 | 提示詞 0.3.23。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |

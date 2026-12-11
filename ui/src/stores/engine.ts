@@ -1499,7 +1499,7 @@ export const useEngine = defineStore('engine', () => {
     }
   }
   const gearDraft = (action: string, summary: string, changes: Change[]) => ({
-    kind: 'system' as const, action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary },
+    kind: 'system' as const, action, location: structuredClone(game.state.location), party: [], timeline: [], changes, outcome: { result: 'ok', summary },
   })
   const gear = {
     look: gearLook,
@@ -2393,9 +2393,9 @@ export const useEngine = defineStore('engine', () => {
     here: (): JobView[] => { void state.value; return jobsHere(game.k, game.state) },
     lock: (): string | null => { void state.value; return game.blockOf('commit:work.shift') },
     /** 上一班：升階的詢問是事件，做完之後事件視窗自己打開 */
-    shift: (job: string, hours: number, withId?: string) => commitDrafts(() => workShift(game.k, game.state, job, hours, undefined, withId), '打工'),
+    shift: (job: string, hours: number, withId?: string, mode?: string) => commitDrafts(() => workShift(game.k, game.state, job, hours, mode, withId), '打工'),
     /** 帶這個人一起上這一班現在不行的原因（引擎的 shiftBlock；可以是 null） */
-    shiftBlock: (job: string, hours: number, withId: string): string | null => { void state.value; return workShiftBlock(game.k, game.state, job, hours, undefined, withId) },
+    shiftBlock: (job: string, hours: number, withId?: string, mode?: string): string | null => { void state.value; return workShiftBlock(game.k, game.state, job, hours, mode, withId) },
   }
 
   const rest = {
