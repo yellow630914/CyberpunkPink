@@ -1212,7 +1212,7 @@
 
 沉溺 50 以上、過過牆（旗標 `story:wall_crossed`，DATA 14.7 節的世界旗標存在 `story:` 底下；0cl）的主角在群落裡走動時的事：居民的日常、居民之間的摩擦、任務線的入口。這些不是戰鬥，也不是蠱惑；居民面對面和主角說話；流竄 AI 沒有好感數值（AUDIT-quests Q4／AJ2：親密度量表只收 npc 內容與場上的角色），關係的結果記在計數器 `rogue_<id>`（由 QUESTS 的線推；LURE 的事件可重複，不能帶 `counters`），人形的居民（如傳聞裡的人）照固定 NPC 記親密度。
 
-- **觸發**：觸發點寫 `colony`（走進一個群落；原本寫的 `wall_crossed` 不是觸發點，沒有人發，AUDIT-events E14 改成 `colony` 加 `requires: flag wall_crossed`；0cl：旗標的鍵要寫 `story:wall_crossed`，過牆立的就是這個，少了前綴條件永遠不成立）。群落裡的 `enter_block` 12%、`walk` 6%（近似的機率，待平衡），冷卻 2 小時，一天最多 3 件；不吃蠱惑那 24 小時的冷卻。
+- **觸發**：觸發點寫 `colony`（走進一個群落；原本寫的 `wall_crossed` 不是觸發點，沒有人發，AUDIT-events E14 改成 `colony` 加 `requires: flag wall_crossed`；0cl：旗標的鍵要寫 `story:wall_crossed`，過牆立的就是這個，少了前綴條件永遠不成立）。群落事件範圍（`engine/data/rules/event_scopes.json` 的 `rogue_ai`，0im ③ 以資料為準）：`colony`（走進群落）0.5、`enter_block` 0.06、`walk` 0.03（近似的機率，待平衡），冷卻 24 小時，一天最多 1 件，抽不到的延後（`lost: defer`）；不吃蠱惑那 24 小時的冷卻。
 - **分地點**（0ct；使用者 2026-12-10 裁決 SPEC-0cl 決定 7）：寫在哪一個群落的事件多一段 `where: { axis: <軸> }`（門町 `relation`、湯屋街 `sense`、標本館 `body`、後台 `look`），只在那一軸的群落裡抽（觸發點 `colony` 的 `where` 帶 `axis`）；渡口與無燈海的 `where` 沒有 `axis`，不抽這幾件。「任何群落」的（`wa_col_stay`）不寫。無燈海的第一次見面（`wa_ako_firstsight`）寫 `where: { site: ns_colony_abyss }`。
 - **牆外的沉溺**：待在牆外本來就慢慢上升（NETRUNNING 第 7 節），所以這裡的事件給的沉溺小，多半是 +1。
 - **給的東西**：牆外沒有區的等級，物品與零件不超過主角去過的區裡最高的那一級。
@@ -1532,7 +1532,7 @@
 
 - **在哪、條件**：`colony`（任何群落，走進群落）；`requires: flag { key: story:wall_crossed }`（原本另要「這一趟在牆外待超過 8 小時」，條件寫不出這一趟待了多久，先拿掉，靠重複間隔與權重壓低頻率，見 BQ15）。
 - **類型**：麻煩；權重 4；重複間隔 1 天。
-- **開場**：你發現自己已經在群落裡走了很久，回去的出口就在坡道下面，可是腳不太想往那邊走。路過的居民對你點頭，好像你本來就住在這裡。
+- **開場**：出口就在身後的坡道上，可是腳已經不太想往那邊走了。路過的居民對你點頭，好像你本來就住在這裡。
 - **選項**：
   - 往出口走：`chain { event: wa_col_stay_leave }`（定力的難度照沉溺分三級，拆到後續事件）。
   - 找一個熟的居民送你到出口：`time +1`（照常離開）。
