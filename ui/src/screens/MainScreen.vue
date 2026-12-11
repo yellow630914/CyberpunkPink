@@ -41,6 +41,7 @@ import { auctionOption, stageOf } from '../lib/auctionView'
 import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
 import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
+import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
 import { HERE_USE, favorTotals } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
@@ -146,7 +147,14 @@ const netOn = computed(() => e.net.view() !== null)
 const diving = computed(() => e.dive.view().diving)
 /** 暗礁的入口（M6-ui-outside）：潛入中、站在賣水道圖的攤位或水道口、或手上有水道圖時才放（引擎的 reefView 說了算） */
 const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
-function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
+/**
+ * 人在牆外（沉船帶、深海、暗礁的通路、群落與渡口；0il）：引擎記的所在還是走進網內之前的接入點，主畫面不拿它的街區圖與設施當腳下的東西。
+ * 地圖與「這裡」的項目都是子網頁或牆外那一頁的事（那兩頁接了這些動作），主畫面只說人在哪、給一顆回去的鈕。
+ */
+const netPlace = computed(() => g.netPlace)
+const netNote = computed(() => (netPlace.value ? netPlaceNote(netPlace.value) : null))
+function toNet() { if (netPlace.value) void router.push(netPlace.value.page); else if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
+const netBackLabel = computed(() => (netPlace.value?.page === '/outside' ? '回到牆外' : '回到子網'))
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
 /** 進副本時自動切到「地圖」分頁（手機） */
 watch(runOn, on => { if (on) mobileTab.value = 'map' }, { immediate: true })
@@ -317,9 +325,10 @@ async function runUse(id: string) {
     else ui.toast(lastReport(r)?.outcome.summary ?? '做完了。')
   } else ui.toast('這一項的畫面還沒有接上系統。')
 }
-const districtRows = computed(() => e.world.districtStates().rows)
+// 人在牆外時，引擎記的所在區（走進網內之前的接入點）的區域狀態與規矩不套在這裡（0il ②）
+const districtRows = computed(() => (netPlace.value ? [] : e.world.districtStates().rows))
 /** 這一區的規矩（district 的 customs；M7-engine-E GE4） */
-const customs = computed(() => (w.value.district ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
+const customs = computed(() => (w.value.district && !netPlace.value ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
 async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
@@ -348,6 +357,8 @@ function optionsOf(f: Facility | null): HereOption[] {
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
   // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
+  // 人在牆外時引擎的格子是網內的地圖（閘門、節點、入口），那些動作在子網頁與牆外的頁面上做；主畫面不列，免得按了沒接上（0il ①）
+  if (netPlace.value) return []
   const items = hereItems(grid.value)
   const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
   const mine0: HereOption[] = items.map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
@@ -554,7 +565,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section v-else class="panel cut map pad">
           <span class="tick" />
           <div class="maphd">
-            <p v-if="w.room" class="h">{{ placeTitle(w).title }}</p>
+            <p v-if="netPlace" class="h" data-net-place>{{ netPlace.district }}・{{ netPlace.block }}</p>
+            <p v-else-if="w.room" class="h">{{ placeTitle(w).title }}</p>
             <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
             <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ placeTitle(w).hours }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
@@ -565,8 +577,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </div>
           <div v-if="customs" class="customs t-fine" :class="{ open: customsOpen }" data-customs><button type="button" class="customs-toggle btn sm" :aria-expanded="customsOpen" data-customs-toggle @click="customsOpen = !customsOpen">這一區的規矩（{{ customsOpen ? '收起' : '展開' }}）</button><p class="customs-body">規矩：{{ customs }}</p></div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
-          <NetBanner v-if="diving && !netOn" />
-          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <NetBanner v-if="diving && !netOn && !netPlace" />
+          <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <!-- 人在牆外：街區圖是現實的（引擎記的所在是走進網內之前的接入點），不畫；說人在哪、怎麼回去（0il） -->
+          <div v-else-if="netPlace" class="empty-note" data-in-net :data-net-page="netPlace.page">{{ netNote }}<button type="button" class="btn sm pri" data-to-net-place @click="toNet">{{ netBackLabel }}</button></div>
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
           <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
           <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
@@ -603,7 +617,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p v-if="e.judgeWhy" class="judge-why" role="status" data-judge-why>{{ e.judgeWhy }}</p>
           <div class="ctx">
             <button type="button" class="btn" data-rest :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('rest')">休息</button>
-            <button type="button" class="btn" :class="{ pri: diving }" data-dive :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && toNet()">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
+            <button type="button" class="btn" :class="{ pri: diving }" data-dive :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && toNet()">{{ netPlace || netOn ? netBackLabel : diving ? '去處與登出' : '潛入' }}</button>
             <button v-if="reefOn" type="button" class="btn" data-reef-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? '暗礁：水道圖與過礁'" @click="!e.judgeWhy && ui.openRoot('reef')">暗礁</button>
             <button type="button" class="btn" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('live')">直播</button>
             <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? (e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力')" @click="!e.judgeWhy && router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
@@ -630,6 +644,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <template v-if="ride">
             <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是系統列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
             <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
+          </template>
+          <template v-else-if="netPlace">
+            <p class="h">地點：{{ netPlace.district }}・{{ netPlace.block }}</p>
+            <div class="empty-note" data-here-net>{{ netNote }}</div>
+            <button type="button" class="btn sm pri" data-here-to-net @click="toNet">{{ netBackLabel }}</button>
           </template>
           <template v-else>
             <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>到了就列出能做的事，不會自動做。黃框、帶 E 的是預設：按 E 做它；點任何一個也可以。灰掉的點了會說原因。</Hint></p>

@@ -72,7 +72,7 @@ function undoStep() {
       <div class="sep hide-m" />
       <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
       <div class="sep hide-m" />
-      <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span>{{ g.loc.block }}<template v-if="g.facility">・{{ placeShort(g.facility.name) }}</template></div>
+      <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span>{{ g.blockName }}<template v-if="g.facility">・{{ placeShort(g.facility.name) }}</template></div>
       <div class="sep hide-t" />
       <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
       <div class="st hide-m">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>

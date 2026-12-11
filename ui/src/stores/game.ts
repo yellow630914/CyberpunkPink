@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, reactive } from 'vue'
 import type { DistrictId } from '../data/types'
 import { placeShort } from '../lib/displayName'
+import { netPlaceOf } from '../lib/netPlace'
 import { PROTAGONIST, PARTY } from '../data/character'
 import { DISTRICTS } from '../data/districts'
 import { legacyFacilityAt } from '../data/demo'
@@ -104,16 +105,23 @@ export const useGame = defineStore('game', () => {
   // 所在地的真相在引擎（features/world 的 worldView）：這裡是投影。區的資料（治安、風格）還是舊的示意資料，由區的 id 對上。
   const where = computed(() => eng.world.view())
   const district = computed(() => DISTRICTS.find(d => d.id === where.value.district?.id) ?? DISTRICTS[0])
-  /** 狀態列的區名：引擎說在哪一區就是哪一區（內海不在舊的示意區表裡，退回第一區會寫成蜂巢；0ik ⑨） */
-  const districtName = computed(() => where.value.district?.name ?? district.value.name)
-  /** 站的這間設施：舊的示意資料（商店、診所、住處的服務與在場的人）；還沒搬進引擎的部分用它，找不到是 null */
-  const facility = computed(() => legacyFacilityAt(where.value.block?.id ?? '', where.value.facility?.marker))
+  /**
+   * 人在牆外的哪個地方（沉船帶、深海、暗礁的通路、群落與渡口；0il ②）：這幾件事開著時引擎記的所在還是走進網內之前的接入點（例：鯨落的老攤），
+   * 狀態列、日誌地點、主畫面抬頭改寫這裡。不在牆外是 null，照引擎說的所在。
+   */
+  const netPlace = computed(() => netPlaceOf({ net: eng.net.view(), outside: eng.outside.where(), deep: eng.deep.view(), wreck: eng.wreck.view(), reef: eng.reef.view(), colony: eng.colony.view() }))
+  /** 狀態列的區名：引擎說在哪一區就是哪一區（內海不在舊的示意區表裡，退回第一區會寫成蜂巢；0ik ⑨）；在牆外寫牆外那件事的區（0il ②） */
+  const districtName = computed(() => netPlace.value?.district ?? where.value.district?.name ?? district.value.name)
+  /** 站的這間設施：舊的示意資料（商店、診所、住處的服務與在場的人）；還沒搬進引擎的部分用它，找不到是 null；在牆外時沒有（人不在那間店裡） */
+  const facility = computed(() => (netPlace.value ? null : legacyFacilityAt(where.value.block?.id ?? '', where.value.facility?.marker)))
+  /** 狀態列與日誌的街區名：在牆外寫海域、船、群落的名字（0il ②） */
+  const blockName = computed(() => netPlace.value?.block ?? where.value.block?.name ?? '')
   const loc = reactive({
     get district(): DistrictId { return district.value.id },
     get block(): string { return where.value.block?.name ?? '' },
     get facility(): string | null { return facility.value?.id ?? null },
   })
-  const placeLabel = computed(() => [where.value.district?.name, where.value.block?.name, where.value.facility?.name].filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
+  const placeLabel = computed(() => (netPlace.value ? [netPlace.value.district, netPlace.value.block] : [where.value.district?.name, where.value.block?.name, where.value.facility?.name]).filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
   /** 狀態列的敵對值：引擎的量表（舊的 hostility 只剩舊系統自己讀寫） */
   const topHostility = computed(() => eng.hostilityTop(2))
 
@@ -185,7 +193,7 @@ export const useGame = defineStore('game', () => {
 
   return {
     day, minutes, money, hostility, character, party, loc, log,
-    timeLabel, weekday, billIn, district, districtName, facility, placeLabel, topHostility,
+    timeLabel, weekday, billIn, district, districtName, facility, blockName, netPlace, placeLabel, topHostility,
     advance, addLog,
     basics, learned, lastBattle, snapshots,
     serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,

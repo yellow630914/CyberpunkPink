@@ -69,7 +69,7 @@ function onEnter() {
   const msg = pressE(opts.value)
   if (msg) ui.toast(msg, 'warn')
 }
-const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back ? '暗礁的回程' : '暗礁的通路') : where.value === 'deep' ? `深海・${deep.value.sea?.name ?? ''}` : colony.value ? `${colony.value.wall ? '渡口' : '群落'}：${colony.value.name}` : '牆外'))
+const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back ? '暗礁的回程' : '暗礁的通路') : where.value === 'deep' ? `深海・${deep.value.sea?.name ?? ''}` : colony.value ? `${colony.value.wall ? '渡口' : colony.value.deep ? '更深處' : '群落'}：${colony.value.name}` : '牆外'))
 </script>
 
 <template>
@@ -97,7 +97,9 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
         <div class="mh">
           <b data-colony-name>{{ colony.name }}</b>
           <span v-if="colony.axisName" class="tag" data-colony-axis>{{ colony.axisName }}</span>
-          <span v-else class="tag hot" data-colony-wall>牆邊的渡口</span>
+          <!-- 標籤看這一處是哪一種（0il ④）：渡口（牆邊）、無燈海（更深的地方）；以前沒有軸的都寫「牆邊的渡口」 -->
+          <span v-else-if="colony.wall" class="tag hot" data-colony-wall>牆邊的渡口</span>
+          <span v-else-if="colony.deep" class="tag hot" data-colony-deep>更深的地方</span>
           <Hint title="群落">手畫的地圖，流竄 AI 住在這裡，不戰鬥。點看得到或看過的格子走過去，站在上面右欄列出能做的事，按了才做。</Hint>
         </div>
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />

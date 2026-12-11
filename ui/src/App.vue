@@ -18,6 +18,7 @@ import { pendingTarget } from './lib/pendingView'
 import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
+import { landingPage } from './lib/landingPage'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
@@ -128,6 +129,12 @@ watch(() => eng.scene.active(), (on) => {
 sceneRouter.beforeEach((to, from) => {
   if (!eng.scene.active() || to.path === '/scene' || to.path === '/title' || to.path === '/newgame') return true
   return { path: '/scene', query: { from: from.path === '/scene' ? (from.query.from as string | undefined) ?? '/' : from.fullPath } }
+})
+
+// ---- 從標題讀檔（或「繼續」）回到遊戲：人在網內、牆外或地點裡就直接落在那一頁，不是主畫面（0il ①；規則在 lib/landingPage） ----
+sceneRouter.beforeEach((to, from) => {
+  const p = landingPage(to.path, from.path, { net: eng.net.view() !== null, outside: eng.outside.where() !== null, site: !!(eng.sites.site() || eng.sites.area()) })
+  return p ? { path: p } : true
 })
 
 // ---- 全域快捷鍵（UI.md 1.1 節、lib/keys.ts）：不必先點地圖；打字時與對話框開著時不走 ----
