@@ -34,6 +34,7 @@ const PARTS = [
   part('pt_chip_lock', 'chip', { price: 1000, traits: ['license_lock'] }),
   part('pt_skin_up', 'skin', { price: 200, material: 'bio', traits: ['upkeep'] }),
   part('pt_skin_plain', 'skin', { price: 200, material: 'bio' }),
+  part('pt_plate_plain', 'plate', { price: 300, material: 'bio' }),
   part('pt_plate_up', 'plate', { price: 300, traits: ['upkeep'] }),
   part('pt_lens_both', 'sensor', { price: 500, material: 'bio', traits: ['license_lock', 'upkeep'] }),
 ]
@@ -49,6 +50,9 @@ const BLUEPRINTS = [
   bp('bp_bio_ears', { name: '生體獸耳', slot: 'ear_throat', require: [{ type: 'skin', material: 'bio' }], stock: { skin: 'pt_skin_up' } }),
   bp('bp_bio_plain', { name: '免保養獸耳', slot: 'ear_throat', require: [{ type: 'skin', material: 'bio' }], stock: { skin: 'pt_skin_plain' } }),
   bp('bp_bio_double', { name: '雙層活皮', slot: 'skin', require: [{ type: 'skin', material: 'bio', count: 2 }], stock: { skin: ['pt_skin_up', 'pt_skin_up'] } }),
+  // 設計圖寫了每週營養劑（甲殼背甲：零件沒有 upkeep 特性、金額寫在設計圖上；0if）
+  bp('bp_shell_back', { name: '甲殼背甲', slot: 'torso', require: [{ type: 'plate' }], stock: { plate: 'pt_plate_plain' }, upkeep_weekly: 40 }),
+  bp('bp_bio_written', { name: '寫了金額的獸耳', slot: 'ear_throat', require: [{ type: 'skin', material: 'bio' }], stock: { skin: 'pt_skin_up' }, upkeep_weekly: 80 }),
   bp('bp_mech_up', { name: '要保養的板', slot: 'torso', require: [{ type: 'plate' }], stock: { plate: 'pt_plate_up' } }),
   bp('bp_both_eye', { name: '又鎖又養', slot: 'eye', require: [{ type: 'sensor', material: 'bio' }], stock: { sensor: 'pt_lens_both' } }),
   bp('bp_corp_bridge', { name: '企業橋', slot: 'bridge', invasiveness: 'invasive', bridge: { tuning_slots: 2 }, require: [{ type: 'chip' }], stock: { chip: 'pt_chip_lock' }, needs_bridge: false }),
@@ -321,6 +325,18 @@ describe('保養費：生體件裝著每週進帳單', () => {
     const h = make()
     install(h, buy(h, 'bp_bio_plain').uid)
     expect(dueLines(h)).toEqual([])
+  })
+
+  it('設計圖寫了每週營養劑：那就是整件的金額（甲殼背甲的零件沒有 upkeep 特性也收 40）；寫的取代零件合計、不雙算（0if 項 4a）', () => {
+    const g = make()
+    const a = buy(g, 'bp_shell_back')
+    install(g, a.uid)
+    expect(dueLines(g).map((l) => [l.id, l.name, l.amount, l.order])).toEqual([[`cyber_upkeep.${a.uid}`, '甲殼背甲保養', 40, 4]])
+    expect(upkeepCost(g.k, pieceOf(g, a.uid))).toMatchObject({ amount: 40, bio: 0, mech: 0, fixed: 40 })
+    // 零件本身帶 upkeep（40）、設計圖又寫 80：只收 80
+    const h = make()
+    install(h, buy(h, 'bp_bio_written').uid)
+    expect(dueLines(h).map((l) => l.amount)).toEqual([80])
   })
 
   it('每個要保養的零件各收一份（兩個零件 80）；機械零件的 upkeep 預設不進每週（每場之後要保養是另一回事）', () => {

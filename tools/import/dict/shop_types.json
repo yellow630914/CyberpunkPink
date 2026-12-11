@@ -50,6 +50,8 @@
      "notes": ["賣『感官帶、素材』、收『素材』→ material（貿易類別：素材與帶子）", "等級『—』→ 5（不限）", "『黑帶在簾子後』：簾子後是黑市（SITES 16.1），不另寫"]},
     {"id": "gacha_hall", "row": "扭蛋會館", "name": "扭蛋會館", "catalog": ["misc"], "buys": [], "grade_max": 2, "cash": false, "scan_registered": false, "shop_mult": 1,
      "notes": ["賣『扭蛋：隨機小物；頂樓是義體扭蛋』：扭蛋的抽法不在 shop_type（沒有欄位），近似為 misc", "等級『I～II』取上限 2"]},
+    {"id": "adult_shop", "row": "成人用品店", "name": "成人用品店", "catalog": ["toy"], "buys": [], "grade_max": 3, "cash": true, "scan_registered": false, "shop_mult": 1,
+     "notes": ["0if（暫定）：SITES 4.x 旅館坡寫有成人用品店、LAYOUTS 旅館坡 F4 有這一間，但 TRADE 2 的表原本沒有這一列，店面沒有 shop_type、成人道具（ITEMS 7.3 節，109 件，category toy）沒有任何店賣。新加一列：賣『成人道具』→ toy（物品類別）", "等級 I～III 取上限 3：IV 級的三件（兩件違禁）不在正規店賣，和 TRADE 2 的『正規的店只賣到許可』一致", "收：不收（成人用品店是賣的，二手的不收）", "收現金：收（暫定：匿名的小店；開局全是現金晶片的人也買得到）；掃橋：不掃（暫定；商品池不看合法性，這一格現在也沒有東西要掃）", "店家倍率 1：沒有規格寫別的"]},
     {"id": "furniture_store", "row": "家具行", "name": "家具行", "catalog": ["furniture"], "buys": ["furniture"], "grade_max": 5, "cash": false, "scan_registered": false, "shop_mult": 1,
      "notes": ["賣、收『家具』→ furniture（貿易類別）；等級『—』→ 5（不限）", "收現金『天井市場收』：天井市場的用 furniture_store_cash，其餘 false"]},
     {"id": "furniture_store_cash", "row": "家具行", "name": "家具行（收現金）", "catalog": ["furniture"], "buys": ["furniture"], "grade_max": 5, "cash": true, "scan_registered": false, "shop_mult": 1,

@@ -16,6 +16,7 @@ import ItemInfo from '../../src/components/ItemInfo.vue'
 import { effectText } from '../../src/lib/bodyView'
 import * as itemInfoLib from '../../src/lib/itemInfo'
 import type { ItemInfo as Info } from '../../src/lib/itemInfo'
+import itemSrc from '../../src/lib/itemInfo.ts?raw'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -116,5 +117,12 @@ describe('ItemInfo：建角、商店的設計圖說明列出零件數值換成�
   it('背包裡組好的成品（crafted）不套原廠組合的零件', async () => {
     const { pinia } = await start()
     expect(await render(pinia, ItemInfo, { id: 'bp_strong_arm', crafted: true })).not.toContain('檢定 +2')
+  })
+})
+
+describe('0if 項 3 的順手：物品標籤不給玩家看引擎的原字', () => {
+  it('頸、腿的飾品標籤寫成「頸部飾品」「腿部飾品」', () => {
+    expect(itemSrc).toContain("'acc:leg': '腿部飾品'")
+    expect(itemSrc).toContain("'acc:neck': '頸部飾品'")
   })
 })

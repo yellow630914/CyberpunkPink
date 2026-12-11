@@ -136,6 +136,21 @@ export const HOME_STAY_ACTION = 'home.stay'
  */
 export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip'])
 
+/** 走路報告摘要裡「走了 N 格。」那一句（核心的 gridWalk 寫的） */
+const WALK_HEAD = /^走了 \d+ 格。/
+
+/**
+ * 這份報告日誌不畫嗎（0if）：LOG_HIDDEN_ACTIONS 的那幾種不畫，**但走路（grid.move）摘要裡除了「走了 N 格。」之外還有話時要畫**——
+ * 走進監視器底下、被守衛看到、警戒到 60 或 100、被門擋住的原因都是寫在走路那一份報告的摘要裡（SITES 12.5「日誌寫原因」），整份藏起來玩家就看不到。
+ * 只有「走了 N 格。」的走路照舊不畫。完整的日誌（engine store 的 log）與封存的紀錄（archiveRows）都問這一個函式。
+ */
+export function logHidden(r: { action?: string; outcome?: { summary?: string }; summary?: string }): boolean {
+  if (r.action === undefined || !LOG_HIDDEN_ACTIONS.has(r.action)) return false
+  if (r.action !== 'grid.move') return true
+  const text = (r.outcome?.summary ?? r.summary ?? '').trim()
+  return text.replace(WALK_HEAD, '').trim() === ''
+}
+
 /**
  * 「做之前最新一則」之後的報告（M7-log-ui-2；取代「做之前的報告數」的位置切片：存檔時舊的報告會被封存、位置會變，id 不會）。
  * before 是做之前最新一則的 id（沒有報告是 null，這一步的全算）；找不到那一則（不該發生）回空的，不猜。
@@ -190,7 +205,7 @@ export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i]!
     if (coveredBy.has(e.id)) continue
-    if (e.action !== undefined && LOG_HIDDEN_ACTIONS.has(e.action)) continue
+    if (logHidden(e)) continue
     // 報告的 location 是動身前的位置（DATA 任務點「走進」的定義）；封存的紀錄沒有變更列表，「做完之後在哪」看下一則動身前的位置（最後一則看 after：下一份完整報告的 location，沒給就用自己的）
     const loc = i + 1 < entries.length ? entries[i + 1]!.location : (after ?? e.location)
     const paras = e.text ? e.text.split(/\n+/).filter((x) => x.trim() !== '') : []

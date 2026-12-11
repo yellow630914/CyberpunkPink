@@ -17,6 +17,9 @@ const BRIDGE_CAT_ORDER = ['meat', 'net', 'social', 'media'] as const
 const BRIDGE_CAT_NAME: Record<(typeof BRIDGE_CAT_ORDER)[number], string> = { meat: '肉身', net: '內海', social: '社交', media: '媒體' }
 
 /** 一件東西的內容來源（store 的 gear.info 回的；不管是設計圖、物品還是零件，只會有一個） */
+/** 物品標籤給玩家看的字（引擎的格位標籤不給玩家看原字；沒列的照原字；0if：商店裡霓虹網寫「acc:leg」） */
+const ITEM_TAG_NAME: Record<string, string> = { 'acc:leg': '腿部飾品', 'acc:neck': '頸部飾品' }
+
 export interface InfoSource {
   blueprint?: BlueprintEntry
   item?: ItemEntry
@@ -156,14 +159,15 @@ export function withTraitEffects(info: ItemInfo, traits: ReadonlyArray<{ stat: s
 }
 
 /**
- * 設計圖原廠零件的數值鍵換成的效果（引擎的 partStatEffects：檢定、先攻、耐受、親和……；0em）接在「一直生效」的後面：
- * 義臂、義眼、外皮的設計圖自己的 effects 大多是空的，建角與商店的說明才看不出零件給了什麼。和 withTraitEffects 同一個做法：
+ * 設計圖原廠組合的零件數值鍵換成的效果（0em；引擎的 partStatEffects）接在「一直生效」的後面：
+ * 義臂、義眼、外皮的數值寫在零件上（check_body、check_perception、skill_*、tolerance……），設計圖自己的 effects 是空的，建角與商店的說明才讀不到。
  * 沒有效果時原樣交回（同一個物件）；已經有一樣的一行不重複。
  */
 export function withPartStatEffects(info: ItemInfo, effects: readonly PassiveEffect[], names: EffectNames): ItemInfo {
   if (effects.length === 0) return info
   const lines = effects.map((e) => effectText(e, names))
-  return { ...info, effects: [...info.effects, ...lines.filter((l, i) => !info.effects.includes(l) && lines.indexOf(l) === i)], plain: false }
+  const fresh = lines.filter((l, i) => !info.effects.includes(l) && lines.indexOf(l) === i)
+  return { ...info, effects: [...info.effects, ...fresh], plain: false }
 }
 
 /** 一件東西整理成畫面要的資料；內容查不到是 null */
@@ -248,7 +252,7 @@ function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
     if (what) uses.push(`效果：${what}`)
   }
   if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
-  const tags = [...(it.tags ?? [])]
+  const tags = (it.tags ?? []).map((t) => ITEM_TAG_NAME[t] ?? t)
   return {
     kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
     plain: effects.length === 0 && uses.length === 0 && !(isNum(styleVal) && styleVal !== 0),

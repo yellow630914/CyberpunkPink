@@ -473,6 +473,12 @@ describe('0ew-3 第三節：每一段的 ★（goalAt）與完成條件', () => 
     face(c)
     pick(c, 'assault')
     expect((view(c).goal as Rec).text).toContain('帳本櫃')
+    // 0if 項 2b：站在目標點上的 ★ 按鈕字是動手的基本功名字（check），不是整句目標
+    const btn = (view(c).goal as Rec).button as string
+    expect(btn).toBe(c.k.stats.skillName('intimidate'))
+    expect(btn).not.toBe((view(c).goal as Rec).text)
+    // 沒有 button 的種類（fight）不寫這一欄
+    expect('button' in (view(g).goal as Rec)).toBe(false)
   })
 })
 
@@ -732,5 +738,14 @@ describe('0ew-3 第七節：不變式 3030：委託地圖上的入口，進圖�
     expect(lines.filter((w) => w.includes('cm_ware_roof') && w.includes('第 1 段') && /\bE1\b/.test(w) && w.includes('G1'))).toHaveLength(1)
     // E2、E3 不在視線裡：倉庫的另外幾件不警告
     expect(lines.filter((w) => /cm_ware(_x|_alt)?\b/.test(w) && !w.includes('cm_ware_roof'))).toEqual([])
+  })
+})
+
+describe('0if 項 2c：評價每一項的加減一句話（ratingPartsLine）', () => {
+  const parts = (over: Rec = {}) => ({ stealth: 0, links: 0, alert: 0, peak: 0, score: 0, ...over }) as never
+  it('有加減的逐項寫出（正負號、名字），沒有的不寫；全是 0 寫沒有加減', () => {
+    expect(commission.ratingPartsLine(parts({ stealth: 1, alert: -1, score: 0 }))).toBe('評價從 B 起算：潛行或交涉成功的階段 +1、警戒最後偏高 −1。')
+    expect(commission.ratingPartsLine(parts({ links: 2, peak: -1, client: -1 }))).toBe('評價從 B 起算：拿到的連動 +2、警戒到過上限 −1、雇主不滿 −1。')
+    expect(commission.ratingPartsLine(parts())).toBe('評價從 B 起算，沒有加減。')
   })
 })

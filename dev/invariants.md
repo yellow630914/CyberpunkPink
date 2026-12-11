@@ -4614,3 +4614,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3139 | 背包裡寫了 effects 的工具給隊上每個人（背包整隊共用、不必戴）；同一個 best 的只算最高一件。 | 0ic | engine/tests/features/0ic-items-engine.test.ts |
 | 3140 | 攝影臂戴在通用格才有 arm_rec，放背包不算；跟拍蜂（camera: drone）放背包就有 drone_rec，幾台只算最高。 | 0ic | engine/tests/features/0ic-items-engine.test.ts |
 | 3141 | 寫了 uses 的消耗品一瓶用幾次，用滿才從背包拿掉；沒寫 uses 的照舊用一次就消耗。 | 0ic | engine/tests/features/0ic-items-engine.test.ts |
+| 3142 | 內海階段進行中，委託畫面的追蹤度讀網上量表的當下值（主角站的地圖），和子網頁右欄一致。 | 0if | engine/tests/features/M3-commission-net.test.ts |
+| 3143 | 設計圖寫了 upkeep_weekly 就是這一件義體每週的保養費，取代零件特性的合計；正式包寫了的設計圖（甲殼背甲等）都進帳單。 | 0if | engine/tests/features/0es-license-upkeep.test.ts |
+| 3144 | 建角帶授權鎖的義體和店裡買的一樣掛鎖，每週帳單收授權費。 | 0if | engine/tests/features/0if-creation-license.test.ts |
+| 3145 | 委託結算的評價一定附上每一項的加減；站在目標點上的 ★ 按鈕寫基本功的名字。 | 0if | engine/tests/features/0ew-3-commission.test.ts |
+| 3146 | 日誌裡 grid.move 帶了「走了 N 格。」以外的字（監視器、警戒、被擋的原因）就畫出來，只有純走路才藏。 | 0if | ui/tests/log/M7-log-ui-2.test.ts |
+| 3147 | 帳單項目名已有「保養」「授權費」就不再標第二次；支出的編號在畫面上連續。 | 0if | ui/tests/life/0es-license-ui.test.ts |
+| 3148 | 正式包有成人用品店（設施種類、店種類、旅館坡 F4）每天固定上架成人道具基本款；服飾店每天固定上架頸飾。 | 0if | engine/tests/features/0if-adult-neck-shops.test.ts |

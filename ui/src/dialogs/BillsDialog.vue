@@ -8,7 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { weeklyRows } from '../lib/channelView'
-import { BILL_KIND_NAME, POOL_NAME, billKindOf, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
+import { POOL_NAME, billKindLabel, billKindOf, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
 
 /**
  * 每週帳單（UI.md 3.10 節、DOWNTIME 第 5 節）：下一次要付的每一項、帳戶與現金夠不夠、會停在哪一項、下坡路現在在哪一格。
@@ -63,7 +63,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     <section v-if="lastRows.length" class="panel cut pad last" data-last>
       <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>系統記下的：每一項付了多少、沒付成的欠了多少。</Hint></p>
       <div v-for="r in lastRows" :key="r.id" class="bill sm" :class="{ short: r.unpaid > 0, skipped: r.skipped, inc: r.kind === 'income' }" :data-settled="r.id">
-        <span class="grow"><b>{{ r.name }}</b><span v-if="billKindOf(r.id)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ BILL_KIND_NAME[billKindOf(r.id)!] }}</span></span>
+        <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span></span>
         <span class="mono">{{ r.skipped ? '停掉' : r.kind === 'income' ? `+${fmt(r.paid)}` : `付 ${fmt(r.paid)}` }}</span>
         <b v-if="r.unpaid > 0" class="warn-t">欠 {{ fmt(r.unpaid) }}</b>
       </div>
@@ -72,9 +72,9 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
       <section class="panel cut pad">
         <p class="h">支出・照結算的順序</p>
         <div v-if="!rows.dues.length" class="empty-note">這一週沒有要付的項目。</div>
-        <div v-for="r in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
-          <span class="ord mono">{{ r.order }}</span>
-          <span class="grow"><b>{{ r.name }}</b><span v-if="billKindOf(r.id)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ BILL_KIND_NAME[billKindOf(r.id)!] }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
+        <div v-for="(r, i) in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
+          <span class="ord mono" :title="`帳單的優先順序 ${r.order}`">{{ i + 1 }}</span>
+          <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
           <span class="from">
             <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="r.cashOk ? '按一下換成另一種錢付' : '這一項不收現金'" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast('這一項不收現金，只能用原本的錢付。', 'warn')">
               <MoneyTag :kind="moneyKind(r.pool)" icon-only :size="14" />{{ POOL_NAME[r.pool] }}

@@ -156,7 +156,7 @@ import type { RouteView, WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
-import { LOG_HIDDEN_ACTIONS, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
+import { logHidden, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
@@ -619,7 +619,7 @@ export const useEngine = defineStore('engine', () => {
   const log = computed<EngineLogEntry[]>(() => {
     const describe = (c: Change[]): string[] => describeChanges(state.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
-    return state.value.reports.filter((r) => r.action === undefined || !LOG_HIDDEN_ACTIONS.has(r.action)).map((r) => logEntryOf(r, describe, placeName)).reverse()
+    return state.value.reports.filter((r) => !logHidden(r)).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
   /**
    * 封存的紀錄（M7-log-ui-2；引擎的 logArchive，舊到新）：存檔時比「完整保留最近幾則」更舊的紀錄整理成只有文字的精簡紀錄。

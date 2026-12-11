@@ -23,6 +23,11 @@ export interface GoalView {
   kind: GoalDef['kind'] | 'face'
   /** 給玩家看的一句話（狀態列、日誌第一則與進這一段那份報告的摘要都寫它） */
   text: string
+  /**
+   * 站在目標點上時 ★ 按鈕的字（0if；check、scene 才有）：不再照抄 text（人已經站在那裡還寫「走到」）。
+   * check 是動手用的基本功名字（例：「機械」，按鈕寫成「★ 機械（擲一次）」；基本功是目標寫的 basic）；scene 是「進行場景」或失敗後的「再來一次」。
+   */
+  button?: string
   done: boolean
   /** ★（現實面、地圖開著才有；其餘是 null） */
   at: GoalAt | null
@@ -202,7 +207,8 @@ export function goalView(k: Kernel, state: GameState, run: Run): GoalView {
   const mark = goal.kind === 'take' || goal.kind === 'reach' || goal.kind === 'check' ? markerFor(k, run, goal.at) : undefined
   const taken = goal.kind === 'take' && live && !!mark && usedAt(state, map!, mark.sheet, mark.marker)
   const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && hasGuards(k, state, run), taken })
-  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, done, at: star })
+  const button = goal.kind === 'check' ? k.stats.skillName(goal.basic) : goal.kind === 'scene' ? (run.scene === 'failed' ? '再來一次' : '進行場景') : undefined
+  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, ...(button !== undefined ? { button } : {}), done, at: star })
   switch (goal.kind) {
     case 'fight': {
       if (!live) return view(false)

@@ -9,7 +9,7 @@
     "convenience_store": "convenience_store", "market_stall": "market_stall", "pharmacy": "pharmacy", "gun_shop": "gun_shop",
     "cyber_shop": "cyber_shop", "electronics_row": "electronics_row", "apparel_shop": "apparel_shop", "maker_direct": "maker_direct",
     "fan_stall": "fan_stall", "black_market": "black_market", "cash_exchange": "cash_exchange", "bone_yard": "bone_yard", "cold_storage": "cold_storage",
-    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "furniture_store": "furniture_store", "platform_market": "platform_market"
+    "tape_street": "tape_street", "gacha_hall": "gacha_hall", "adult_shop": "adult_shop", "furniture_store": "furniture_store", "platform_market": "platform_market"
   },
   "not_shop": {
     "pawn_shop": "當舖：SITES 16.1『沒有自己的規則』，TRADE 第 2 節的表沒有這一列，沒有 shop_type 可指",
@@ -53,6 +53,27 @@
         "it_burner_phone"
       ],
       "basis": "TRADE 2 超商『食物、自由的藥、消耗品、拋棄號』；ITEMS 5.2 的 I 級、自由、便宜的幾樣；咖啡（0h2，待修 0gk D1：自由行動買咖啡要有標價；食物類，價 5）"
+    },
+    "apparel_shop": {
+      "fixed": [
+        "acc_leather_collar",
+        "acc_neckerchief",
+        "acc_bell_choker",
+        "acc_lace_choker",
+        "acc_dog_tag"
+      ],
+      "basis": "0if（暫定，0ep 返工）：服飾店賣飾品（TRADE 2『服裝成品、外皮、纖維、內衣、鞋、飾品』），但每天只從約 290 件服裝與飾品裡隨機抽 6～10 種，22 件頸飾幾乎碰不到（測試 session 批六在精品店找不到頸飾）。固定上架五件 I 級自由的頸飾（皮項圈、領巾、叮叮、夜宴、認識牌；ITEMS 7.2 節，價 60～120，風格各異：歌特、櫻町、偶像、圖鑑），三間服飾店都有；其他的頸飾照舊從商品池抽"
+    },
+    "adult_shop": {
+      "fixed": [
+        "it_toy_eye_mask",
+        "it_toy_vibrating_egg",
+        "it_toy_hemp_rope",
+        "it_toy_ball_gag",
+        "it_toy_massage_oil",
+        "it_toy_butt_plug"
+      ],
+      "basis": "0if（暫定）：成人用品店固定上架 I 級自由的基本款（眼罩 晚安、跳蛋 小蜜蜂、繩 千代結、口塞 咬咬、按摩油 暖流、塞 寶石；ITEMS 7.3 節，價 50～220）。每天的一般商品照 TRADE 1 從 toy 類別抽，抽不到就買不到最基本的幾樣，成人場景的『道具』行動就灰掉"
     },
     "pharmacy": {
       "fixed": [

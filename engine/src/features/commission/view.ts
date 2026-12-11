@@ -153,6 +153,20 @@ function auxViews(k: Kernel, state: GameState, run: NonNullable<ReturnType<typeo
 
 const START_OTHER = '進來時的警戒'
 
+/**
+ * 整趟的追蹤度「現在」的值（0if 項 1）：內海的階段進行中，追蹤度在那一趟網的量表上走（Run.trace 是這一段開始前的值，做完才收回來），
+ * 抬頭、預估都要讀量表的當下值，和子網頁右欄對得起來。主角站的那張地圖（核心的 state.maps.at）就是網的那一張（不是這件委託的現實地圖 run.map），
+ * 量表照地圖實例記；這一段沒開網、站的不是網上、量表不在就用 Run.trace。這一段中途的最高值要等做完才從 netrun 的結果收進 net_peak，這裡只看現在的值。
+ */
+function traceNow(k: Kernel, state: GameState, run: Run): { value: number; peak: number } {
+  const base = { value: run.trace, peak: Math.max(run.net_peak, run.trace) }
+  if (run.step !== 'play' || run.face !== 'net' || !k.meters.has('trace')) return base
+  const at = state.maps.at?.map
+  if (at === undefined || at === run.map || !state.maps.instances[at]) return base
+  const value = Math.round(meterOf(k, state, 'trace', at))
+  return { value, peak: Math.max(base.peak, value) }
+}
+
 /** 警戒的明細：起始的每一筆（舊存檔沒有就補一筆 other）與這張地圖上走路時的每一筆（舊存檔對不上的差額補一筆 other，不存）。 */
 function alertPartsOf(state: GameState, run: Run, alertNow: number): AlertPartsView {
   const live = run.step === 'play' && run.face === 'meat' && !!run.map && !!state.maps.instances[run.map]
@@ -187,6 +201,7 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     }
   })
   const alertNow = run.step === 'play' && run.face === 'meat' && run.map && state.maps.instances[run.map] ? meterOf(k, state, 'alert', run.map) : run.alert
+  const live = traceNow(k, state, run)
   const links: LinkRow[] = run.links.map((l) => {
     const def = run.def.links[l.id]
     const target = def?.effect?.stage ?? (l.aux ? l.from : l.from + 1)
@@ -212,10 +227,10 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
     alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow), parts: alertPartsOf(state, run, alertNow) },
     preview: done ? null : previewOf(k, state, run),
     cover: routed && !done ? (routed.stealth ? (routed.kind === 'talk' ? 'talk' : 'stealth') : 'assault') : null,
-    trace: { value: run.trace, marks: [...TRACE_MARKS], peak: Math.max(run.net_peak, run.trace) },
+    trace: { value: live.value, marks: [...TRACE_MARKS], peak: live.peak },
     breathe: { can: breatheWhy === null, reason: breatheWhy },
     retreat: { can: retreatWhy === null, reason: retreatWhy },
-    close: forecast(state, run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k)),
+    close: forecast(state, live.value !== run.trace ? { ...run, trace: live.value, net_peak: Math.max(run.net_peak, live.peak) } : run, rules, alertNow, Math.max(run.peak, alertNow), netRules(k)),
   }
 }
 

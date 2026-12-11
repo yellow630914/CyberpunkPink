@@ -69,6 +69,20 @@ export function rate(run: Run, rules: CommissionRules, alert: number, peak: numb
   return { rating: RATINGS[clamp(BASE_RATING + score, 0, RATINGS.length - 1)]!, parts: { stealth, links, alert: high, peak: top, ...(client !== 0 ? { client } : {}), score } }
 }
 
+/** 評價每一項的名字（結算那一行與畫面共用的講法；順序就是列的順序） */
+const RATING_PART_NAME: ReadonlyArray<[key: Exclude<keyof RatingParts, 'score'>, name: string]> = [
+  ['stealth', '潛行或交涉成功的階段'], ['links', '拿到的連動'], ['alert', '警戒最後偏高'], ['peak', '警戒到過上限'], ['client', '雇主不滿'],
+]
+
+/** 評價每一項的加減，一句話（0if：結算只寫字母，玩家看不出加減）：「評價從 B 起算：潛行或交涉成功的階段 +1、警戒最後偏高 −1。」；一項都沒有就寫沒有加減。 */
+export function ratingPartsLine(parts: RatingParts): string {
+  const rows = RATING_PART_NAME.flatMap(([key, name]) => {
+    const n = parts[key]
+    return typeof n === 'number' && n !== 0 ? [`${name} ${n > 0 ? '+' : '−'}${Math.abs(n)}`] : []
+  })
+  return rows.length > 0 ? `評價從 ${RATINGS[BASE_RATING]} 起算：${rows.join('、')}。` : `評價從 ${RATINGS[BASE_RATING]} 起算，沒有加減。`
+}
+
 // ---- 路線的後果 ----
 
 export interface Fallout {
@@ -177,7 +191,8 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const fall = fallout(run, rules, nr)
   const xp = xpFor(state, rules, run.def.scale)
   const changes: Change[] = []
-  const lines: string[] = [`評價 ${rating}。`, ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
+  // 任務線開的委託沒有中間人：報酬照公式、不看評價，也沒有街頭信譽的加減（0if；要不要改成看評價是待決定）
+  const lines: string[] = [`評價 ${rating}。`, ratingPartsLine(parts), ...(run.origin.by === 'quest' ? ['這件委託沒有中間人：報酬與街頭信譽都不看評價。'] : []), ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
   const ctx = effectCtx(k, state, { source: 'builtin' })
   // 同一個勢力（目標勢力也在管網路的清單裡）只結算一次
   const hostile = new Map<string, number>()

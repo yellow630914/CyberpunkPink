@@ -1,7 +1,8 @@
 // L6 功能 cyberware 的保養費（CRAFTING 8.1「生體件要養」；DOWNTIME 5.1 表第 4 項「生體件營養劑（每件 40）」；FIXER 第 4 節；dev/work/0es-part-traits.md）。
 //
 //   bill.collect  主角身上每一件有要保養的零件（特性 upkeep）的義體各一行（id cyber_upkeep.<uid>、order 4、扣帳戶）：<義體名>保養。
-//                 金額 ＝ 每個要保養的零件按材質各收規則表 upkeep_weekly（生體 40、機械 0）的合計，加設計圖自己寫的 upkeep_weekly（沒寫是 0）。金額是 0 的不出。
+//                 金額：設計圖自己寫了 upkeep_weekly（ITEMS 3.1 表「每週營養劑 N」；CRAFTING 14 節的資料樣子）就是整件的金額；沒寫的才數零件：
+//                 每個要保養的零件按材質各收規則表 upkeep_weekly（生體 40、機械 0）的合計（0if：設計圖寫的取代零件合計，不是再加上去，免得雙算）。金額是 0 的不出。
 //                 休養中、被鎖住的照收（養著它才長得好、才能撐到解鎖）。
 //   bill.settled  （和訂閱的結算接在一起、一次寫）沒付成的：那一件的 upkeep 紀錄 { owed 加沒付的、missed 加 1 }；玩家停掉的不算欠、只記 missed +1；寬限中的不動；付清的把紀錄清掉。
 //                 DOWNTIME 5.1 寫「沒付：成熟度 −1，連兩週降一級」、CRAFTING 8.1 寫「斷了會萎縮」：引擎還沒有生體件的成熟度，後果現在只記欠款與連續幾週（dev/work/0es-part-traits.md）。
@@ -19,12 +20,12 @@ export const UPKEEP_PREFIX = 'cyber_upkeep.'
 /** 帳單項目的順序：DOWNTIME 5.1 節那張表的第 4 項（生體件營養劑） */
 export const UPKEEP_ORDER = 4
 
-/** 一件義體每週的保養費與組成（要保養的零件有幾個、每個多少）。 */
+/** 一件義體每週的保養費與組成（要保養的零件有幾個、每個多少；設計圖寫了金額時 fixed 是整件的金額、零件數是 0）。 */
 export interface UpkeepCost {
   amount: number
   bio: number
   mech: number
-  /** 設計圖自己寫的 upkeep_weekly */
+  /** 設計圖自己寫的 upkeep_weekly（寫了就是整件的金額，bio、mech 都是 0；沒寫是 0） */
   fixed: number
 }
 
@@ -33,6 +34,9 @@ export function upkeepCost(k: Kernel, piece: CyberPiece): UpkeepCost {
   if (piece.kind_of === 'deck') return none
   const info = productOf(k.content, piece.bp, piece)
   if (!info) return none
+  // 設計圖寫了每週的保養費：那就是整件的金額（甲殼背甲的甲殼零件沒有 upkeep 特性，數零件會是 0）
+  const written = (info.bp as BlueprintEntry).upkeep_weekly
+  if (typeof written === 'number') return { amount: written, bio: 0, mech: 0, fixed: written }
   const rates = cyberRules(k).upkeep_weekly
   let bio = 0
   let mech = 0
@@ -41,8 +45,7 @@ export function upkeepCost(k: Kernel, piece: CyberPiece): UpkeepCost {
     if (part.material === 'bio') bio++
     else mech++
   }
-  const fixed = typeof (info.bp as BlueprintEntry).upkeep_weekly === 'number' ? (info.bp as BlueprintEntry).upkeep_weekly! : 0
-  return { amount: bio * rates.bio + mech * rates.mech + fixed, bio, mech, fixed }
+  return { amount: bio * rates.bio + mech * rates.mech, bio, mech, fixed: 0 }
 }
 
 interface UpkeepLine {
@@ -61,7 +64,7 @@ function detailOf(k: Kernel, c: UpkeepCost): string {
   const parts: string[] = []
   if (c.bio > 0 && rates.bio > 0) parts.push(`生體零件 ${c.bio} 個 × ${rates.bio}`)
   if (c.mech > 0 && rates.mech > 0) parts.push(`機械零件 ${c.mech} 個 × ${rates.mech}`)
-  if (c.fixed > 0) parts.push(`設計圖的保養 ${c.fixed}`)
+  if (c.fixed > 0) parts.push(`這件的營養劑與保養 ${c.fixed}`)
   return `每週的營養劑與保養：${parts.join(' ＋ ')}`
 }
 

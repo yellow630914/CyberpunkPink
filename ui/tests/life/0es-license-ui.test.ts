@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SUBSCRIPTION_PREFIX, UPKEEP_PREFIX } from '@engine/src/features/cyberware'
 import shopSrc from '../../src/dialogs/ShopDialog.vue?raw'
 import billsSrc from '../../src/dialogs/BillsDialog.vue?raw'
-import { BILL_KIND_NAME, addRow, billKindOf, rowKey, toCart } from '../../src/lib/lifeView'
+import { BILL_KIND_NAME, addRow, billKindLabel, billKindOf, rowKey, toCart } from '../../src/lib/lifeView'
 
 describe('購物車', () => {
   it('同一件義體放兩次是同一列、加個數；列上沒有買法', () => {
@@ -37,5 +37,22 @@ describe('帳單項目的種類', () => {
 
   it('帳單視窗：下一週的每一項與剛結算的每一項都標種類', () => {
     expect(billsSrc.match(/data-bill-kind/g)?.length).toBe(2)
+  })
+})
+
+describe('0if 項 4b、4c：標籤不重複、編號連續', () => {
+  it('項目名裡已經有「保養」「授權費」就不再標一次；名字沒寫才標；不是這兩種不標', () => {
+    expect(billKindLabel(`${UPKEEP_PREFIX}pr12`, '生體爪・芽保養')).toBeNull()
+    expect(billKindLabel(`${SUBSCRIPTION_PREFIX}pr12`, '緋櫻義臂授權費')).toBeNull()
+    expect(billKindLabel(`${UPKEEP_PREFIX}pr12`, '甲殼背甲')).toBe('保養')
+    expect(billKindLabel(`${SUBSCRIPTION_PREFIX}pr12`, '緋櫻義臂')).toBe('授權費')
+    expect(billKindLabel('rent', '房租')).toBeNull()
+  })
+
+  it('帳單視窗：支出的編號用畫面上的第幾項（1、2、3……）、不用帳單的優先順序（會跳 1、4）；優先順序放在提示', () => {
+    expect(billsSrc).toContain('v-for="(r, i) in rows.dues"')
+    expect(billsSrc).toContain('{{ i + 1 }}')
+    expect(billsSrc).toContain('帳單的優先順序 ${r.order}')
+    expect(billsSrc).not.toContain('{{ r.order }}')
   })
 })

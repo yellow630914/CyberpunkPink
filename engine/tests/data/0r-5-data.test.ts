@@ -26,7 +26,7 @@ const facOf = (block: string, marker: string): Rec | undefined => blocks.get(blo
 
 /** [範本 id, 大小, 室內, 種類 → 稱呼] */
 const TEMPLATES: Array<[string, [number, number], boolean, Record<string, string>]> = [
-  ['map_fac_shop', [9, 6], true, Object.fromEntries(['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store'].map((t) => [t, '店員']))],
+  ['map_fac_shop', [9, 6], true, Object.fromEntries(['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store', 'adult_shop'].map((t) => [t, '店員']))],
   ['map_fac_stall', [7, 5], false, Object.fromEntries(['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard'].map((t) => [t, '攤主']))],
   ['map_fac_diner', [9, 6], true, { diner: '老闆' }],
   ['map_fac_bar', [11, 7], true, { club_bar: '調酒師' }],
@@ -63,7 +63,8 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
   arena: { time: ['prime', 'late'] }, training_site: { time: [...M, 'prime'] }, cash_exchange: { time: ['prime', 'late'] },
 }
 /** 第一張表沒列的種類（不寫 hours，就是全天）；clam_stall 是 0cr 新加的網內攤子，網內的店不打烊（SITES 16.1 節） */
-const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall']
+// 0if：adult_shop（成人用品店）設計書沒寫營業時段，不寫 hours（全天）
+const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall', 'adult_shop']
 
 // ---- SITES 16.6 節：第二張表 ----
 

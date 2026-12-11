@@ -55,7 +55,7 @@ export {
 export type {
   AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
-export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
+export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, ratingPartsLine, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
 export { AIRGAP_TEXT, CONTACT_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkBlock, checkGoal, chooseBranch, chooseFace, contactPending, enterDraft, faceViews, finish, goalAt, goalText, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
 export type { BranchInput, BranchView, FaceView, GoalAt, GoalView } from './run'

@@ -23,7 +23,7 @@ import sea_fixed  # noqa: E402
 
 M = ['morning', 'noon', 'afternoon']
 TEMPLATES = {
-    'map_fac_shop': ([9, 6], True, {t: '店員' for t in ['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store']}),
+    'map_fac_shop': ([9, 6], True, {t: '店員' for t in ['convenience_store', 'pharmacy', 'gun_shop', 'cyber_shop', 'apparel_shop', 'maker_direct', 'pawn_shop', 'electronics_row', 'gacha_hall', 'tape_street', 'furniture_store', 'adult_shop']}),
     'map_fac_stall': ([7, 5], False, {t: '攤主' for t in ['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard']}),
     'map_fac_diner': ([9, 6], True, {'diner': '老闆'}),
     'map_fac_bar': ([11, 7], True, {'club_bar': '調酒師'}),
@@ -152,11 +152,11 @@ class Types(unittest.TestCase):
             n += 1
             self.assertIs(self.types[t].get('map'), True, t)
             self.assertEqual(self.types[t].get('staff'), staff, t)
-        self.assertEqual(n, 40)
+        self.assertEqual(n, 41)   # 0if：多 adult_shop（成人用品店）
         for t in NO_MAP:
             self.assertNotIn('map', self.types[t], t)
             self.assertNotIn('staff', self.types[t], t)
-        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 40)
+        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 41)
 
     def test_hours(self):
         got = {k: t['hours'] for k, t in self.types.items() if 'hours' in t}

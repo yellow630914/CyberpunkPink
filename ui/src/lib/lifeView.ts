@@ -190,6 +190,14 @@ export function billKindOf(id: string): BillKind | null {
   return id.startsWith(SUBSCRIPTION_PREFIX) ? 'subscription' : id.startsWith(UPKEEP_PREFIX) ? 'upkeep' : null
 }
 
+/** 帳單項目名旁的小標籤字：項目名裡已經有那個詞（「生體爪・芽保養」「緋櫻義臂授權費」）就不再標一次（0if：「保養 保養」重複）；不是這兩種是 null */
+export function billKindLabel(id: string, name: string): string | null {
+  const kind = billKindOf(id)
+  if (!kind) return null
+  const label = BILL_KIND_NAME[kind]
+  return name.includes(label) ? null : label
+}
+
 export const timeText = (t: GameTime): string => `第 ${t.day} 天 ${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`
 
 // ---- 打工 ----

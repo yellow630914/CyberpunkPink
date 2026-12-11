@@ -23,7 +23,7 @@ const info = computed(() => {
   if (!i || i.kind !== 'blueprint' || props.crafted) return i
   const product = eng.craft.detail({ id: props.id, qty: 1 } as ItemStack)?.info
   if (!product) return i
-  // 零件的數值鍵（check_body、initiative、親和……）換成的效果（0em）：橋的親和是技能容量，不換成檢定
+  // 原廠零件的數值鍵（體格類、感知類、隱藏、耐受……）換成的效果（0em；橋不算親和）：沒有這一層，義臂、義眼寫成「沒有額外的效果」
   return withPartStatEffects(withTraitEffects(i, traitEffects(product), eng.body.names), partStatEffects(product, { affinity: !i.isBridge }), eng.body.names)
 })
 const LEAN_HIDE = new Set(['legal', 'size', 'price', 'weight', 'type', 'brand', 'cells'])

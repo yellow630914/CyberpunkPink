@@ -8,7 +8,7 @@ export const FACILITY_ICON: Readonly<Record<string, string>> = {
   convenience_store: 'ic-fac_conv', market_stall: 'ic-fac_market', pharmacy: 'ic-fac_pharmacy', gun_shop: 'ic-fac_gunshop', cyber_shop: 'ic-fac_cybershop',
   electronics_row: 'ic-fac_electro', apparel_shop: 'ic-fac_clothes', maker_direct: 'ic-fac_flagship', fan_stall: 'ic-fac_doujin', black_market: 'ic-fac_blackmarket',
   bone_yard: 'ic-fac_scrapyard', cold_storage: 'ic-fac_coldstore', tape_street: 'ic-fac_tapes', gacha_hall: 'ic-fac_gacha', furniture_store: 'ic-fac_furniture',
-  platform_market: 'ic-fac_barter', pawn_shop: 'ic-fac_pawn',
+  platform_market: 'ic-fac_barter', adult_shop: 'ic-fac_doll', pawn_shop: 'ic-fac_pawn',
   gas_garage: 'ic-fac_gas', used_car_lot: 'ic-fac_usedcar', vehicle_mod_shop: 'ic-fac_modshop', construct_store: 'ic-fac_construct', clam_stall: 'ic-fac_clam',
   clinic: 'ic-fac_clinic', tuning_clinic: 'ic-fac_clinic', sanatorium: 'ic-fac_clinic', aid_clinic: 'ic-fac_clinic', mission: 'ic-fac_shrine',
   pod_shop: 'ic-fac_netcafe', hotel: 'ic-fac_hotel', bathhouse: 'ic-fac_bath', diner: 'ic-fac_food', club_bar: 'ic-fac_bar', doll_house: 'ic-fac_doll', maid_cafe: 'ic-fac_maid',

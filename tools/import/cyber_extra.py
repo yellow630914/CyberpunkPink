@@ -94,6 +94,9 @@ INHERIT_SCENE = {
     'cyb_flower_core_bloom': 'cyb_flower_core_sprout', 'cyb_secret_base_v2': 'cyb_secret_base_v1', 'cyb_gilded_cage_fullsugar': 'cyb_gilded_cage_halfsugar',
 }
 
+# 每週的營養劑、維持劑：「每週營養劑 40」「維持劑（80）」「維持劑每週 160」
+UPKEEP_RE = re.compile(r'每週營養劑\s*(\d+)|維持劑（(\d+)）|維持劑每週\s*(\d+)')
+
 _SCENE_RE = re.compile(r'scene_parts[`\s]*[：:][`\s]*(?=\{)')
 
 
@@ -148,7 +151,6 @@ TENTATIVE = {
 # ---- 帳本：每一張義體設計圖的功能去哪了 ----
 # 每一筆 (ids, [(功能句, how, 為什麼寫不出來／出處)])；how：field:<欄位>、parts、plain、gap
 _GAP_LOCK = '授權鎖（設計圖的 lock 欄）不在這一張單的範圍（盤點第 16 項；購買時掛鎖是引擎的事）'
-_GAP_UPKEEP = '每週營養劑／維持劑（設計圖的 upkeep_weekly 欄）不在這一張單的範圍（盤點第 17 項；0es 帳單）'
 LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
     (('cyb_hive_generic_100', 'cyb_hive_generic_200', 'cyb_orihime_standard_300', 'cyb_orihime_standard_400'),
      [('橋：容量與機能由零件決定（沒有機能、混搭的基底）', 'parts', '')]),
@@ -164,13 +166,13 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
     (('cyb_kaleido_spotlight_take_3', 'cyb_kaleido_spotlight_final_take'),
      [('內建錄影是設計圖的一部分', 'field:traits', '0ej 已寫（traits: recording）'), ('編輯點 +1、被注視時感載消退', 'parts', '零件（軟體）')]),
     (('cyb_nectar_prototype_bloom', 'cyb_nectar_prototype_fruit'),
-     [('每週要一份維持劑（80／160）', 'gap', _GAP_UPKEEP), ('混裝：沉溺成本最低、要用藥', 'parts', '沉溺成本是設計圖的數字、藥在神經元')]),
+     [('每週要一份維持劑（80／160）', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）'), ('混裝：沉溺成本最低、要用藥', 'parts', '沉溺成本是設計圖的數字、藥在神經元')]),
     (('cyb_sanctum_homemade_hope', 'cyb_sanctum_homemade_love', 'cyb_sanctum_homemade_grace'),
      [('沒有出廠的熔斷器，接不接看自己', 'gap', '沒有「熔斷器」的欄位與機制（同步的深檔以上沒有保護）'), ('同步檔位上限 +1', 'parts', '零件（神經元）的 sync_cap')]),
     (('cyb_jury_bridge_v1', 'cyb_jury_bridge_v2', 'cyb_jury_bridge_v3'),
      [('一個隨機的怪癖（增補版擲兩次、挑一個）；可能有後門與殘響', 'gap', '怪癖的內容在 quirk 種類（0ib 已寫 pool 含 doujin 的怪癖）；拼裝橋買下時抽一個、增補版擲兩次的接線沒有（0ic）')]),
     (('cyb_seedbed_bloom', 'cyb_seedbed_fruit'),
-     [('全生體，每週營養劑 80／120', 'gap', _GAP_UPKEEP), ('沒有熔斷器可以裝', 'gap', '同聖堂橋：沒有「熔斷器」的欄位')]),
+     [('全生體，每週營養劑 80／120', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）'), ('沒有熔斷器可以裝', 'gap', '同聖堂橋：沒有「熔斷器」的欄位')]),
     (('cyb_starter_deck_100', 'cyb_starter_deck_200', 'cyb_starter_deck_300', 'cyb_deepwater_deck_goodnight', 'cyb_deepwater_deck_midnight', 'cyb_deepwater_deck_silent_night',
       'cyb_sanctum_deck_hope', 'cyb_sanctum_deck_love', 'cyb_sanctum_deck_grace'),
      [('甲板：構裝槽、防火牆、散熱', 'field:deck', 'IMP-45 已寫；深檔構裝槽、相容、保護、RAM 數字的缺口已在 blueprint.unresolved.json')]),
@@ -190,7 +192,7 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
     (('cyb_lens_take_2', 'cyb_lens_take_3', 'cyb_lens_final_take'),
      [('內建錄影，看到的都是素材', 'parts', '零件的 recording 特性（0ej）'), ('Final Take：直播時觀眾看得到你的視野', 'gap', '沒有「觀眾共看視野」的欄位')]),
     (('cyb_obsidian_sprout', 'cyb_obsidian_bloom'),
-     [('全生體的眼，掃描不到，瞳孔照基因譜長', 'parts', '零件 scan_immune；外觀在基因譜'), ('每週營養劑 40／80', 'gap', _GAP_UPKEEP)]),
+     [('全生體的眼，掃描不到，瞳孔照基因譜長', 'parts', '零件 scan_immune；外觀在基因譜'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (('cyb_directional_ear_100', 'cyb_directional_ear_200'), [('聽得見隔一道牆的說話', 'gap', '沒有「隔牆聽」的探索機制')]),
     (BEAST_EARS,
      [('情緒外洩：誘惑與表演 +1、交涉 −1', 'field:effects', 'ITEMS 3.1「基礎」欄'),
@@ -205,17 +207,17 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('護甲 +1（再加兩塊板材的值）；不會被特殊效果打壞；敏感度 −15；誘惑 −1', 'field:effects', 'ITEMS 3.1「基礎」欄；implant_hardened:subdermal 單位標籤（core/battle/rules.ts）'),
       ('M4：重創的「護甲失效」對它無效', 'gap', '「重創的護甲失效」是重創表的結果，沒有對應的免疫寫法（implant_hardened 只管 off 狀態）')]),
     (('cyb_shell_backplate_sprout', 'cyb_shell_backplate_bloom'),
-     [('護甲 +1（再加兩塊甲殼）', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('自己會好', 'gap', '零件特性 self_heal 沒有人讀（盤點第 23 項）'), ('每週營養劑 40／80', 'gap', _GAP_UPKEEP)]),
+     [('護甲 +1（再加兩塊甲殼）', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('自己會好', 'gap', '零件特性 self_heal 沒有人讀（盤點第 23 項）'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (('cyb_drug_pump_100', 'cyb_drug_pump_200', 'cyb_drug_pump_300', 'cyb_gland_sac_sprout', 'cyb_gland_sac_bloom'),
      [('藥泵格（100、200、腺囊 1 格；300 2 格）：放一劑藥，不占快取格，從藥泵用藥不花行動點', 'field:battle', 'battle.pump.doses；ITEMS 3.1「基礎」欄'),
       ('裝了電源多一格', 'gap', 'pump.doses 是固定數字，沒有「選配零件加一格」的寫法'),
       ('腺囊：每週自己分泌一份抑制劑、每週營養劑 40／80', 'gap', '沒有每週自動給藥的機制；營養劑見 upkeep')]),
     (('cyb_filter_core_200', 'cyb_filter_core_300'), [('毒與藥的負面狀態持續時間減半', 'gap', '沒有「縮短負面狀態持續時間」的被動效果')]),
     (('cyb_second_heart_bloom', 'cyb_second_heart_fruit'),
-     [('生命上限 +5', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('每週營養劑 80／120', 'gap', _GAP_UPKEEP)]),
+     [('生命上限 +5', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('每週營養劑 80／120', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (HAPTIC,
      [('感知類 +2、誘惑 +1；反：受到的感載 ×1.25（蜜肌另 +10%）', 'field:effects', 'ITEMS 3.1「基礎」欄；CRAFTING 5.4（全生體）'), ('每個部位敏感度 +10（蜜肌 +15）', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'),
-      ('感覺得到隔牆的震動', 'gap', '沒有欄位'), ('蜜肌：每週營養劑', 'gap', _GAP_UPKEEP)]),
+      ('感覺得到隔牆的震動', 'gap', '沒有欄位'), ('蜜肌：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
     (('cyb_sensitive_skin_v1', 'cyb_sensitive_skin_v2'),
      [('誘惑 +1；受到的感載 ×1.25', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('只做一個部位：敏感度 +15 加在玩家選的那個部位', 'gap', 'scene_parts 的部位寫死在資料裡，沒有「玩家選一個部位」的寫法（原文是 <選的部位>）')]),
     (CAMO,
@@ -227,7 +229,7 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
     (('cyb_m1_prosthetic_arm', 'cyb_m2_prosthetic_arm', 'cyb_m3_prosthetic_arm', 'cyb_m4_prosthetic_arm'),
      [('風格 −1', 'gap', '義體沒有風格的欄位（styleOf 只算穿著與飾品）'), ('重創的重級對它只算輕級', 'gap', 'wound_grade 是整個人的修正，不是「對這一件」；沒有寫'), ('退伍要歸還', 'gap', '沒有歸還的機制')]),
     (('cyb_living_skin_arm_sprout', 'cyb_living_skin_arm_bloom', 'cyb_living_skin_arm_fruit'),
-     [('機械接生體的接面組裝難度 +1', 'parts', '組裝規則（CRAFTING 第 4 節，craft 讀）'), ('每週營養劑 40', 'gap', _GAP_UPKEEP)]),
+     [('機械接生體的接面組裝難度 +1', 'parts', '組裝規則（CRAFTING 第 4 節，craft 讀）'), ('每週營養劑 40', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
     (('cyb_m1_prosthetic_leg', 'cyb_m2_prosthetic_leg', 'cyb_m3_prosthetic_leg'),
      [('負重 +1 級', 'parts', '零件的 carry 鍵已由 0em 轉成 carry_level（dev/adr/0114）；設計圖不重複寫，否則加兩次'),
       ('裝了電源時，每花 1 點電量，這回合一次換位可以多移一格', 'gap', '沒有電量，也沒有「多移一格」的修正'), ('風格 −1', 'gap', '義體沒有風格的欄位'), ('退伍要歸還', 'gap', '沒有歸還的機制')]),
@@ -235,19 +237,19 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('靜音足墊：移動時隱匿不扣', 'gap', '沒有「移動時隱匿」的被動效果情境'), ('授權鎖', 'gap', _GAP_LOCK)]),
     (('cyb_rabbit_foot_v1', 'cyb_rabbit_foot_v2'), [('跳躍增壓（同 M2 義腿）', 'gap', '同 M2 義腿：沒有電量與「多移一格」'), ('腳踝上有一圈絨毛', 'plain', '外觀；獸化的外觀只收耳與尾（look.beast.part）')]),
     (('cyb_hound_leg_sprout', 'cyb_hound_leg_bloom'),
-     [('追逐的運動 +1', 'field:effects', 'ITEMS 3.1「基礎」欄；標籤 flee（盤點第 24 項）'), ('這回合一次換位可以多移一格（每場兩次）', 'gap', '沒有「多移一格」的行動或修正'), ('每週營養劑 40／80', 'gap', _GAP_UPKEEP)]),
+     [('追逐的運動 +1', 'field:effects', 'ITEMS 3.1「基礎」欄；標籤 flee（盤點第 24 項）'), ('這回合一次換位可以多移一格（每場兩次）', 'gap', '沒有「多移一格」的行動或修正'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (('cyb_generic_tail_v1', 'cyb_generic_tail_v2', 'cyb_bio_tail_sprout', 'cyb_bio_tail_bloom', 'cyb_nine_tails_s5', 'cyb_nine_tails_full'),
      [('尾：加一個部位，尾與後庭的敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'),
       ('平衡：落地與平衡的運動檢定 +1', 'gap', '沒有「落地與平衡」的檢定標籤；寫成運動 +1 會放寬成無條件'), ('情緒外洩（尾沒有寫數字）；可以裝抑制器', 'gap', '尾的情緒外洩規格沒有寫數字，不補；抑制器同獸耳'),
-      ('生體尾：每週營養劑', 'gap', _GAP_UPKEEP)]),
+      ('生體尾：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
     (CLAWS,
      [('近戰 3d6＋體格、物理；伸出與收回不花行動點；掃描不到（貓之手掃描得到）', 'gap', '義體的 battle.actions 只對自己（target none）、沒有「用內藏武器打一個敵人」；設計圖不是武器，gear 沒有內藏武器'),
-      ('貓之手：每場一次，一次近戰多一顆傷害骰，自己感載 +4', 'gap', '同上，且沒有「下一次近戰多一顆骰」的修正'), ('生體爪：每週營養劑', 'gap', _GAP_UPKEEP)]),
+      ('貓之手：每場一次，一次近戰多一顆傷害骰，自己感載 +4', 'gap', '同上，且沒有「下一次近戰多一顆骰」的修正'), ('生體爪：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
     (('cyb_honeymoon_halfsugar', 'cyb_honeymoon_fullsugar', 'cyb_honeymoon_honey'),
      [('私處與後庭的敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'), ('藏匿量 +1（近似）', 'gap', '義體的藏匿量沒有人讀（gear 的 concealment 只讀穿著與飾品）'),
       ('這個部位受到與給出的感載 +10%；多半綁契約', 'gap', '沒有「某個部位的感載倍率」；契約見 lock')]),
     (('cyb_flower_core_sprout', 'cyb_flower_core_bloom'),
-     [('加裝一個器官，掃描不到；敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`（adds: extra）'), ('每週營養劑 40／80', 'gap', _GAP_UPKEEP)]),
+     [('加裝一個器官，掃描不到；敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`（adds: extra）'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (('cyb_secret_base_v1', 'cyb_secret_base_v2'),
      [('前的敏感度 +5', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'), ('藏匿量 +1，搜身找不到', 'gap', '義體的藏匿量沒有人讀；沒有搜身機制')]),
     (('cyb_gilded_cage_halfsugar', 'cyb_gilded_cage_fullsugar'),
@@ -299,6 +301,10 @@ def fields_of(eid: str, bp: dict, text: str, scene_by_id: dict) -> dict:
     if isinstance(sp, dict):
         fields['scene_parts'] = json.loads(json.dumps(sp))
         scene_by_id[eid] = sp
+    up = UPKEEP_RE.search(text or '')
+    if up:   # 0if：「每週營養劑 N」「維持劑（N）」「維持劑每週 N」：設計圖寫了每週的保養費（引擎的保養費以它為準，不再數零件）
+        fields['upkeep_weekly'] = int(next(g for g in up.groups() if g))
+        basis['upkeep_weekly'] = f'{DOC} {SEC} 表「基礎」欄「每週營養劑」；CRAFTING 14 節（blueprint.upkeep_weekly）'
     look = _look(eid, bp)
     if look:
         fields['look'] = look

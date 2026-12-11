@@ -1148,6 +1148,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | **冷庫** | `cold_storage` | 買、賣二手義體（不問來源） | 舊港倉庫區，位置常換 | 深夜 | [TRADE](../systems/TRADE.md) 第 2 節、8.4 節 |
 | **帶子街** | `tape_street` | 買、賣素材與感官帶 | 四十二番街中城段・南 | 白天開一半；夜晚全開 | [TRADE](../systems/TRADE.md) 第 2 節、[MEDIA](../systems/MEDIA.md) 第 2 節 |
 | **扭蛋會館**（含扭蛋攤） | `gacha_hall` | 買（扭蛋） | 櫻町電器街；蜂巢天井市場的義體扭蛋攤 | 上午到深夜 | [TRADE](../systems/TRADE.md) 第 2 節 |
+| **成人用品店**（0if，暫定） | `adult_shop` | 買（成人道具，[ITEMS](../gear/ITEMS.md) 7.3 節） | 四十二番街旅館坡（F4） | 全天（設計書沒寫時段：旅館坡白天沒人，店照開） | [TRADE](../systems/TRADE.md) 第 2 節、[ITEMS](../gear/ITEMS.md) 7.3 節 |
 | **家具行** | `furniture_store` | 買、賣家具 | 蜂巢天井市場的天井家具行（收現金）、櫻町電器街的櫻町家具行（0r-7，正式世界現有這兩間）；千本通、玻璃岸的展示間還沒開 | 白天 | [TRADE](../systems/TRADE.md) 第 2 節、[DOWNTIME](../systems/DOWNTIME.md) 7.5 節 |
 | **月台市** | `platform_market` | 月台市集（付人情或現金晶片；暫定（使用者 2026-12-04：取消以物易物，改人情＋現金晶片））；打工（帶路）；休息（不問身分的住處；防空室，`rs_under_bunker`） | 地下層 | 全天；地面的深夜最熱鬧 | [TRADE](../systems/TRADE.md) 4.4 節 |
 | **當舖** | `pawn_shop` | 賣（雜物、二手小物、I～II 級的裝備；照二手的收購價）；收現金 | 四十二番街下城段、蜂巢西棟的二手店 | 上午到深夜 | [TRADE](../systems/TRADE.md) 3.2 節、8.1 節 |
@@ -1377,7 +1378,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 | 範本 | `map` id | 大小 | 給哪些種類 | 顧店的稱呼 `staff` | 室內 |
 |---|---|---|---|---|---|
-| 店面 | `map_fac_shop` | 9×6 | `convenience_store`、`pharmacy`、`gun_shop`、`cyber_shop`、`apparel_shop`、`maker_direct`、`pawn_shop`、`electronics_row`、`gacha_hall`、`tape_street`、`furniture_store` | 店員 | 是 |
+| 店面 | `map_fac_shop` | 9×6 | `convenience_store`、`pharmacy`、`gun_shop`、`cyber_shop`、`apparel_shop`、`maker_direct`、`pawn_shop`、`electronics_row`、`gacha_hall`、`tape_street`、`furniture_store`、`adult_shop` | 店員 | 是 |
 | 攤位 | `map_fac_stall` | 7×5 | `market_stall`、`fan_stall`、`black_market`、`cold_storage`、`platform_market`、`bone_yard` | 攤主 | 否 |
 | 餐館 | `map_fac_diner` | 9×6 | `diner` | 老闆 | 是 |
 | 夜店與酒吧 | `map_fac_bar` | 11×7 | `club_bar` | 調酒師 | 是 |
