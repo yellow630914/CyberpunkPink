@@ -22,7 +22,7 @@ import { exitsOfNode } from '../lib/mapView'
  * 區與街區怎麼連、你在哪裡是引擎的（cityGraph、worldView）。從這裡直接過去只有浮空計程車（只載你去車站）與自己開車；
  * 地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車（DISTRICTS 1.2.1 節）。
  */
-/** block：直接選好一塊街區（連結 #/?dialog=city&block=b_x、測試與截圖用）；tab：直接開哪一頁（region、city） */
+/** block：直接選好一塊街區（ui.open 帶的參數）；tab：直接開哪一頁（region、city） */
 const props = defineProps<{ entryId: number; stacked?: boolean; block?: string; tab?: string }>()
 const e = useEngine()
 const ui = useUi()

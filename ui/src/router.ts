@@ -23,11 +23,6 @@ export const router = createRouter({
     { path: '/netcombat', component: () => import('./screens/NetCombatScreen.vue') },
     { path: '/opinion', component: () => import('./screens/OpinionScreen.vue') },
     { path: '/scene', component: () => import('./screens/AdultSceneScreen.vue') },
-    // 第三版把三個戰場、第四版把成人場景重做成元件；舊的 iframe 路由轉到新的畫面（public/legacy/ 的檔案還在，只是不再連過去）
-    { path: '/demo/combat', redirect: '/combat' },
-    { path: '/demo/net', redirect: '/netcombat' },
-    { path: '/demo/opinion', redirect: '/opinion' },
-    { path: '/demo/adult', redirect: '/scene' },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
   scrollBehavior: () => ({ top: 0 }),

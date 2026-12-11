@@ -16,13 +16,11 @@ import PerkList from '../../src/components/creation/PerkList.vue'
 import RetreatPanel from '../../src/components/body/RetreatPanel.vue'
 import { useEngine } from '../../src/stores/engine'
 import { FILTER_ROWS, rulesFromUi } from '../../src/lib/engineView'
-import { demoDefault, demoDefaultOf } from '../../src/lib/demoDefault'
 import { hiddenLine, nightEntries } from '../../src/lib/nightView'
 import { chanceText } from '../../src/lib/bodyView'
 import { BEA, CAT, TRIO, html, setup, text } from '../scene/fixtures'
 import newGameSrc from '../../src/screens/NewGameScreen.vue?raw'
 import boardSrc from '../../src/components/combat/BattleBoard.vue?raw'
-import pkgSrc from '../../package.json?raw'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 afterEach(() => { vi.unstubAllEnvs() })
@@ -154,23 +152,6 @@ describe('建角特質：被內容篩選關掉的照樣列出、灰掉、寫原�
   it('NewGameScreen 用 PerkList，且擋的順序先看篩選', () => {
     expect(newGameSrc).toContain('<PerkList')
     expect(newGameSrc).toContain('perkFilterWhy(id) ??')
-  })
-})
-
-describe('示意模式的預設', () => {
-  it('正式遊戲預設關；VITE_DEMO_DEFAULT=on（介面示意版建置）預設開', () => {
-    expect(demoDefault()).toBe(false)
-    vi.stubEnv('VITE_DEMO_DEFAULT', 'on')
-    expect(demoDefault()).toBe(true)
-    vi.stubEnv('VITE_DEMO_DEFAULT', 'off')
-    expect(demoDefault()).toBe(false)
-    expect(demoDefaultOf(undefined)).toBe(false)
-    expect(demoDefaultOf('')).toBe(false)
-    for (const v of ['on', 'ON', '1', 'true']) expect(demoDefaultOf(v)).toBe(true)
-  })
-  it('開新局的示意開關從 demoDefault() 起算；build:preview 用 preview 模式、.env.preview 設成 on', () => {
-    expect(newGameSrc).toContain('ref(demoDefault())')
-    expect(JSON.parse(pkgSrc).scripts['build:preview']).toContain('--mode preview')
   })
 })
 

@@ -11,8 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit",
-    "content": "node scripts/build-content.mjs",
-    "build:preview": "node scripts/build-content.mjs && node scripts/build-icons.mjs && vue-tsc --noEmit && vite build --mode preview --outDir dist-preview"
+    "content": "node scripts/build-content.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

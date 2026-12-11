@@ -36,7 +36,6 @@ import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import StartMoney from '../components/creation/StartMoney.vue'
 import { clearDraft, readDraft, writeDraft, type CreationSnapshot } from '../lib/creationDraft'
-import { demoDefault } from '../lib/demoDefault'
 import { worldDefault } from '../lib/worldDefault'
 import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
 import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
@@ -83,10 +82,10 @@ const rows = computed(() => {
   return [...on, ...all.filter(p => !chosen.value.includes(p.id))]
 })
 const chosenPacks = computed(() => chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p))
-/** 這一局載哪個世界（預設正式基本世界；示意世界是介面自帶的那一份，示意模式的捷徑只在它上面）。選了就先換引擎：建角的選項讀的是現在的引擎 */
-const worldKind = ref<WorldKind>(restored?.world ?? worldDefault())
+/** 這一局載哪個世界（0cy：玩家只有正式基本世界，開新局沒有示意世界的選項；草稿裡記的示意世界不還原）。選了就先換引擎：建角的選項讀的是現在的引擎 */
+const worldKind = ref<WorldKind>(restored?.world === 'formal' ? 'formal' : worldDefault())
 // 還原草稿時先把引擎換成草稿當時的世界：出身、技能這些清單讀的是現在的引擎，id 才對得上
-if (restored && restored.world !== e.worldKind) e.pickWorld(restored.world)
+if (restored && worldKind.value !== e.worldKind) e.pickWorld(worldKind.value)
 function pickWorld(k: WorldKind): void {
   worldKind.value = k
   e.pickWorld(k)
@@ -401,7 +400,7 @@ const START_KINDS: Array<{ id: StartKind; name: string; line: string }> = [
 ]
 const startKind = ref<StartKind>('normal')
 /** 示意模式：開著才有上面的契約開局、簾後館邀請函與拍賣行常客的交情；關著時都不出現、也不給（正式遊戲預設關；介面示意版的建置 npm run build:preview 預設開，見 lib/demoDefault.ts） */
-const demoOn = ref(demoDefault())
+const demoOn = ref(false)
 const demoInvite = ref(false)
 const demoAuction = ref(false)
 const demoMedia = ref(false)
@@ -479,10 +478,6 @@ const startRows = computed(() => {
                 <small v-if="worldKind === 'formal' && !builtinOk" data-builtin-report class="why">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
               </span>
               <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'formal'" :class="{ on: worldKind === 'formal' }" data-world="formal" @click="pickWorld('formal')">{{ worldKind === 'formal' ? '已選' : '選這個' }}</button>
-            </div>
-            <div class="prow" :class="{ on: worldKind === 'demo' }" data-pack-row="builtin">
-              <span class="pinfo"><b>示意世界</b><small>緋夜城 2069・規則加上示意用的內容（街區、商店、打工、住處都是示意）・示意模式的捷徑只在這個世界上</small></span>
-              <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'demo'" :class="{ on: worldKind === 'demo' }" data-world="demo" @click="pickWorld('demo')">{{ worldKind === 'demo' ? '已選' : '選這個' }}</button>
             </div>
             <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
               <span class="pinfo">

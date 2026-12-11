@@ -7,7 +7,7 @@ import AiWaitBar from './components/AiWaitBar.vue'
 import { useGame } from './stores/game'
 import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
-import { useUi, DIALOG_TITLES, type DialogName } from './stores/ui'
+import { useUi } from './stores/ui'
 import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
 import { useAudio } from './stores/audio'
@@ -29,14 +29,6 @@ const settings = useSettings()
 const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁
 watch(() => route.path, () => ui.closeAll())
-// 直接連到對話框：#/?dialog=shop&shopId=alian（測試與截圖用，也方便引擎開發時直接打開某個對話框）
-watch(() => route.query.dialog, d => {
-  if (typeof d === 'string' && d in DIALOG_TITLES) {
-    const { dialog: _omit, ...rest } = route.query
-    void _omit
-    ui.openRoot(d as DialogName, rest as Record<string, unknown>)
-  }
-}, { immediate: true })
 settings.apply()
 
 // ---- 每週帳單（M2-ui-life）：引擎出了 bill.settle（跨過週一）就把帳單打開，bill.notice（週日晚上的提醒）顯示成通知 ----

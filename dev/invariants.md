@@ -4653,3 +4653,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3178 | 自由行動判定失敗、沒有任何得到時，買東西的付款不扣錢，由引擎決定，不由報酬 AI 決定。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
 | 3179 | 收尾結果的「真心／被迫」與變化量正負必須一致，不一致時引擎改標「其他」並留備註，不丟掉玩家的結果。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
 | 3180 | 匯入說的「沒問題」只指形狀；逐筆對不對由編輯器檢查說，任何一筆壞不擋存檔。 | 0i8 | ui/tests/fix/0i8-b-ui.test.ts |
+| 3181 | 沒有開發跳轉頁：全頁清單沒有 `dev` 標記，路由沒有 `/demo/*`，`public/legacy/`、`.env.preview`、`build:preview` 不存在，`App.vue` 沒有 `?dialog=` 深連結。 | 0cy | ui/tests/flow/0ap-ui-flow.test.ts |
+| 3182 | 開新局的世界頁只有正式基本世界一列，沒有示意世界的選項。 | 0cy | ui/tests/flow/0ap-ui-flow.test.ts |
+| 3183 | 沒有進行中的局時，帶查詢參數的網址一樣導回標題，沒有深連結後門。 | 0cy | ui/tests/creation/M7-fix-creation-start.test.ts |

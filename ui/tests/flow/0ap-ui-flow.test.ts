@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { DRAFT_KEY, DRAFT_VERSION, clearDraft, parseSnapshot, readDraft, writeDraft, type CreationSnapshot } from '../../src/lib/creationDraft'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { FULL_PAGES } from '../../src/lib/fullPages'
 import { quickRestOf, runQuickRest } from '../../src/lib/lifeView'
 import { KNOBS } from '../../src/lib/creationKnobs'
@@ -253,12 +253,26 @@ describe('U20／0hq 右上選單只留玩家用的（3093：選單不列開發�
     const ids = [...bar.matchAll(/\{ id: '(\w+)', name: '([^']+)' \}/g)].map(m => m[1])
     expect(ids).toEqual(['settings', 'saves', 'bills', 'memo'])
   })
-  it('開發頁的路由還在（0cy 示意世界退役前不刪），只是不從選單露出', () => {
+  // 不變式 3181
+  it('0cy：沒有開發跳轉頁：全頁清單沒有 dev 標記、路由沒有 /demo/*、public 沒有 legacy 頁、沒有 ?dialog= 深連結', () => {
     const paths = FULL_PAGES.map(p => p.path)
     for (const p of ['/combat', '/netcombat', '/opinion', '/scene', '/subnet', '/site', '/outside', '/commission']) {
       expect(paths).toContain(p)
-      expect(FULL_PAGES.find(x => x.path === p)?.dev).toBe(true)
+      expect(Object.keys(FULL_PAGES.find(x => x.path === p)!)).not.toContain('dev')
     }
+    const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8')
+    expect(read('../../src/router.ts')).not.toContain('/demo/')
+    expect(read('../../src/App.vue')).not.toContain('route.query.dialog')
+    expect(existsSync(new URL('../../public/legacy', import.meta.url))).toBe(false)
+    expect(existsSync(new URL('../../.env.preview', import.meta.url))).toBe(false)
+    expect(read('../../package.json')).not.toContain('build:preview')
+  })
+  // 不變式 3182
+  it('0cy：開新局的世界頁只有正式基本世界一列，沒有示意世界的選項', () => {
+    const src = readFileSync(new URL('../../src/screens/NewGameScreen.vue', import.meta.url), 'utf8')
+    expect(src).toContain('data-world="formal"')
+    expect(src).not.toContain('data-world="demo"')
+    expect(src).not.toContain("pickWorld('demo')")
   })
   it('世界編輯器與 AI 工坊在標題畫面', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
