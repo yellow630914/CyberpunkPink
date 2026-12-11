@@ -307,6 +307,20 @@ def _entry_plan(sheet: dict, entries: list, enc_n: int, kinds: list, named: dict
     return plan, False
 
 
+def _hand_basic(text: str) -> Optional[str]:
+    """「動手：機械（標準 DC）」→ 基本功 id（0hz：決定性的動手檢定可以不用類型預設的基本功；沒有人可威嚇的段改成對東西動手：機械、介面）。
+    名字要在 engine/data/rules/skills.json 裡；寫了但對不上的當沒寫。"""
+    m = re.search(r'動手\s*[：:]\s*(?P<n>[^\s（(，,。；;]+)', text)
+    if not m:
+        return None
+    p = os.path.join(ROOT, 'engine', 'data', 'rules', 'skills.json')
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding='utf-8') as f:
+        ids = {x['name']: x['id'] for x in json.load(f)}
+    return ids.get(m.group('n'))
+
+
 def _reach_goal(text: str, cells: list) -> Optional[dict]:
     """「目標：走到「<標記的名字>」」→ { kind: reach, at: <標記 id> }（0ew-4；COMMISSIONS 2.3 節：每一段一個 ★）。標記的名字對不上就沒有。"""
     m = re.search(r'目標\s*[：:]\s*走到\s*「?(?P<n>[^」。；，,]+?)」?\s*(?:[。；，,]|$)', text)
@@ -705,6 +719,11 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                         g['with'] = cid + '_target'
                     if g and g.get('kind') == 'fight' and not enc:
                         g = None
+                    if g and g.get('kind') == 'check':
+                        hb = _hand_basic(txt)   # 0hz②：文件在這一段寫了「動手：<基本功>」就用它，不用類型預設的
+                        if hb and hb != g.get('basic'):
+                            notes.append(f'第 {si + 1} 階段動手的檢定改用文件寫的基本功 {hb}（類型預設 {g.get("basic")}）')
+                            g['basic'] = hb
                     if g and g.get('kind') == 'check' and enc:
                         enc = []   # 0ew-4：決定性的一步是動手的檢定，不放主遭遇（COMMISSIONS 2.3 節）
                         notes.append(f'第 {si + 1} 階段決定性的一步是動手的檢定，不放遭遇（0ew）')
@@ -747,6 +766,10 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     fo['branches'].append({'id': 'stealth', 'kind': 'stealth'})
                 if re.search(r'交涉', txt):
                     fo['branches'].append({'id': 'talk', 'kind': 'talk'})
+                # 0hz①：內海面自己指定的戰敗事件（ADR 0113）：「戰敗事件：`df_x`」用那一件、「戰敗事件：不帶…」不帶委託共用的那一件（null）；沒寫照委託的 defeat_event
+                dm = re.search(r'戰敗事件\s*[：:]\s*(?:`(?P<id>df_[a-z0-9_]+)`|(?P<none>不帶))', txt)
+                if dm:
+                    fo['defeat_event'] = dm.group('id') if dm.group('id') else None
             else:
                 fo = {'branches': [{'id': 'assault', 'kind': 'assault'}]}
                 if re.search(r'交涉', txt):

@@ -54,7 +54,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
     </section>
 
     <section v-if="doors.length" class="panel cut pad" data-run-doors>
-      <p class="h">身邊上鎖的門<Hint>撬鎖、破門（只有強攻）、駭開要擲骰，成功率與失敗加的警戒是引擎算的；有憑證或接管了那一區，門會直接放行。</Hint></p>
+      <p class="h">身邊上鎖的門<Hint>撬鎖、破門（只有強攻）、駭開要擲骰，成功率與失敗加的警戒是系統算的；有憑證或接管了那一區，門會直接放行。</Hint></p>
       <p v-if="master" class="t-fine" data-hacker>快駭由{{ master.name }}出手。</p>
       <div v-for="d in doors" :key="d.at.join(',')" class="door" data-door>
         <b>{{ d.name }}<template v-if="!d.locked">・{{ d.opened ?? '開著' }}</template></b>

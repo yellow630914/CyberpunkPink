@@ -73,7 +73,8 @@ export function exposureChoices(cards: readonly Pick<PickCard, 'exposure'>[]): n
 /** 這張卡選了之後會把誰換下來（同類同部位已經有的）：引擎的 owned 列（出身白給的在前、這一次選的依序在後）裡，同類而且部位重疊的 */
 export interface OwnedLike { id: string; name: string; category: string; slots?: string[]; from: 'kit' | 'pick' }
 export function replacedBy(c: { id: string; category: string; slots: string[] }, owned: readonly OwnedLike[], wearable: ReadonlySet<string>): OwnedLike[] {
-  return owned.filter((o) => o.id !== c.id && (c.slots.length && o.slots?.length ? o.category === c.category && c.slots.some((s) => o.slots!.includes(s)) : wearable.has(c.category) && o.category === c.category))
+  // 兩邊都有部位就看部位重疊；有一邊沒有部位時，同類（甲板、護甲）才算同一格。服裝沒有部位的是配件（襪子、手環：配件格不是穿著格），不佔別件衣服的格，不寫「會換下」（0hd：襪子寫會換掉上衣）
+  return owned.filter((o) => o.id !== c.id && (c.slots.length && o.slots?.length ? o.category === c.category && c.slots.some((s) => o.slots!.includes(s)) : c.category !== 'clothing' && wearable.has(c.category) && o.category === c.category))
 }
 
 /** 篩選用的分類選單：這一批卡裡出現過的分類，照第一次出現的順序（引擎目錄的順序）；名字由呼叫的人給 */

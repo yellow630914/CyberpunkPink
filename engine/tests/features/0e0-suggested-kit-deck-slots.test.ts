@@ -185,7 +185,8 @@ describe('0e0：一把武器構裝破損之後，有第二把就能換著打', (
     u.ext.net = { ...(u.ext.net ?? {}), broken: [w.id] }
     const attack = ((g.battleOptions()?.actions ?? []) as unknown as Opt[]).find((a) => a.id === 'net_attack')
     const line = (attack?.blocks ?? []).find((b) => b.includes('破損'))
-    expect(line).toBe(`${w.name}破損了，戰鬥結束前用不了。`)
+    // 0ho③：身上還有沒破損的別把武器構裝，同一句帶「可以換構裝」
+    expect(line).toBe(`${w.name}破損了，戰鬥結束前用不了；身上還有別的武器構裝，可以用「換構裝」換一把。`)
     expect(line).not.toMatch(/「[^」]*「/)
   })
 

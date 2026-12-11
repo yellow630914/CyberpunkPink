@@ -39,6 +39,14 @@ const lock = computed(() => eng.gear.lock())
 const list = computed(() => bagEntries(look, inventory.value, filter.value))
 /** 共幾件：背包裡看得到的（SKIN 在內海分頁的收藏裡，不算） */
 const total = computed(() => bagEntries(look, inventory.value).reduce((n, e) => n + e.qty, 0))
+/**
+ * 夥伴身上的（0hd）：名冊上的人穿著、帶著的東西也在這個背包裡，混在自己的東西中間會以為是自己的。
+ * 整疊都在夥伴身上（件數不超過穿著的人數）的分到下面一區，標「夥伴身上的」；同名的衣服背包裡還有多的，留在上面。
+ */
+const wearers = computed(() => wearerNames({ roster: eng.people.roster, dress: eng.gear.dress }))
+const onPartner = (e: { what: string | null; qty: number }): boolean => e.what !== null && e.qty <= (wearers.value.get(e.what)?.length ?? 0)
+const mine = computed(() => list.value.filter((e) => !onPartner(e)))
+const theirs = computed(() => list.value.filter(onPartner))
 const sel = computed(() => list.value.find((e) => e.key === selKey.value) ?? list.value[0] ?? null)
 const weapon = computed(() => (sel.value?.category === 'weapon' && sel.value.what ? eng.gear.weapon(sel.value.what) : null))
 /** 組好的成品：設計圖、每個槽的零件、品質、怪癖、狀態、數值與目錄價（引擎的 productOf 與 productPrice） */
@@ -121,8 +129,14 @@ function doQuick() {
         </div>
         <div v-if="!list.length" class="empty-note" data-empty>{{ emptyNote }}</div>
         <div class="items">
-          <ItemSlot v-for="e in list" :key="e.key" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.key === e.key" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.key" />
+          <ItemSlot v-for="e in mine" :key="e.key" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.key === e.key" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.key" />
         </div>
+        <template v-if="theirs.length">
+          <p class="by-h" data-partner-items>夥伴身上的<Hint title="夥伴身上的">名冊上的人穿著、帶著的東西也記在你的背包裡。要換掉或拿回來，到名冊請她們脫下；點一件看是誰穿著。</Hint></p>
+          <div class="items" data-partner-list>
+            <ItemSlot v-for="e in theirs" :key="e.key" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.key === e.key" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.key" />
+          </div>
+        </template>
         <div class="legendg">
           <span v-for="n in [1, 2, 3, 4, 5] as const" :key="n"><i :style="{ borderColor: `var(--g${n})` }" />{{ GRADE_LABEL[n] }}</span>
           <Hint title="等級色">物品的邊框、名字與等級標用等級的顏色：I {{ GRADE_COLOR_NAME[1] }}、II {{ GRADE_COLOR_NAME[2] }}、III {{ GRADE_COLOR_NAME[3] }}、IV {{ GRADE_COLOR_NAME[4] }}、V {{ GRADE_COLOR_NAME[5] }}。等級色只用在物品上，金色的 IV 級不代表錢。</Hint>
@@ -196,6 +210,7 @@ function doQuick() {
 
 <style scoped>
 .bag { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); min-height: 0; }
+.by-h { margin: var(--space-4) 0 var(--space-3); font-size: var(--fs-label); font-weight: 800; color: var(--ink-3); }
 .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-3); }
 .legendg { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-3); }
 .legendg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: var(--space-2); vertical-align: -1px; border: 2px solid; }

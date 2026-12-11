@@ -79,7 +79,8 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
   // 這一份的對象（掛點 relate.cast；0cn）：照套過草稿的狀態問（和算關係的 draftCast 同一份），人也照它查
   const at = castStateOf(k, state, draft)
   const cast = relateCastAnswers(k, { state: at, action: draft.action ?? '', draft: clone(draft) })
-  const found = peopleFor(k, at, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast], { adult: !!draft.adult })
+  // 隊伍（0hm）：很多報告的 party 是空的（休息、事件、打工、副本……），隊友在請求裡就沒有任何一處；現在的隊伍（state.party）也列進來
+  const found = peopleFor(k, at, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id), ...cast, ...state.party], { adult: !!draft.adult })
   // 網內的地點與存在（掛點 ai.net；0cv）：結束時在網內照結束時，否則照開始時（draftNetOf）；這一份的對象是網內的存在（例：搭話的流竄 AI）時也列進 people
   const net = draftNetOf(k, state, draft, [...found.map((p) => p.id), ...cast])
   const people = [...found, ...net.beings.filter((b) => cast.includes(b.id) && !found.some((p) => p.id === b.id)).map((b) => ({ id: b.id, name: b.name }))]

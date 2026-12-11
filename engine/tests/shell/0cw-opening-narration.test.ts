@@ -101,7 +101,7 @@ describe('0cw 正式包：開局的幾則日誌合成一份開場白', () => {
     const { g, fake } = formalGame(3, { ai: { ai: 0 } })
     await g.textIdle()
     expect(fake.requests).toEqual([])
-    expect(g.state.reports.map((r) => r.action)).toEqual(['game.new', 'creation.commit', 'roster.join', 'gear.kit', 'roster.join', 'gear.kit', 'home.enter'])
+    expect(g.state.reports.map((r) => r.action)).toEqual(['game.new', 'creation.commit', 'roster.join', 'gear.kit', 'roster.join', 'gear.kit', 'roster.fixer_known', 'home.enter'])
     for (const r of g.state.reports) {
       expect(r.narration?.text, r.action).toBeUndefined()
       expect(r.narration?.covers, r.action).toBeUndefined()
@@ -294,7 +294,7 @@ describe('0cw 正式包：功能的回答', () => {
   it('openingReports：開新遊戲那一份、被收回的、自己有散文槽的不算', () => {
     const { g } = formalGame(3, { ai: { ai: 0 } })
     const rs = g.state.reports
-    expect(openingReports(rs).map((r) => r.action)).toEqual(['creation.commit', 'roster.join', 'gear.kit', 'roster.join', 'gear.kit', 'home.enter'])
+    expect(openingReports(rs).map((r) => r.action)).toEqual(['creation.commit', 'roster.join', 'gear.kit', 'roster.join', 'gear.kit', 'roster.fixer_known', 'home.enter'])
     const slot = { ...rs[2]!, texts: [{ slot: 'event_open', ref: rs[2]!.id }] }
     const gone = { ...rs[3]!, retracted: true }
     expect(openingReports([rs[0]!, rs[1]!, slot, gone, rs[6]!]).map((r) => r.id)).toEqual([rs[1]!.id, rs[6]!.id])

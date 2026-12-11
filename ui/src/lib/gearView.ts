@@ -149,6 +149,8 @@ function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (kind === 'construct' || kind === 'quickhack') return 'ic-net_tool'
   if (kind === 'deck') return 'ic-cw_brain'
   if (kind === 'cargo') return 'ic-cargo'
+  // 吃的喝的（汽水、咖啡、便當；貿易類別 food）用餐點圖，不用急救箱的消耗品圖（0hd）
+  if (kind === 'consumable' && (item as { trade_category?: unknown } | undefined)?.trade_category === 'food') return 'ic-fac_food'
   if (kind === 'consumable' || kind === 'ammo') return 'ic-consumable'
   return 'ic-unknown'
 }

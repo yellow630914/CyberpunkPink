@@ -13,7 +13,8 @@ import { netrunRules } from './rules'
 import { battleEnd, battleUnplug, runSinkRule } from './sink'
 import { layerLabel, partyOf, setupOf } from './start'
 
-/** 帶進戰鬥的、發起這一趟的人給的鍵：副本靠 commission 與 stage 認出「這一場是我的」，戰敗的流程讀 defeat_event 與 located_event。 */
+/** 帶進戰鬥的、發起這一趟的人給的鍵：副本靠 commission 與 stage 認出「這一場是我的」，戰敗的流程讀 defeat_event 與 located_event。
+ *  委託副本的內海面：這一面自己寫的 defeat_event 才帶，沒有就用委託的，null 是不帶（dev/adr/0113）。 */
 const GIVEN_KEYS = ['commission', 'stage', 'face', 'defeat_event', 'located_event', 'employer'] as const
 
 /** 增援（戰鬥裡追蹤度到 30、60 時叫人）：30 是一隻白蕾絲、60 是一個精英，都用 enemy_pick；挑不到的不給。 */

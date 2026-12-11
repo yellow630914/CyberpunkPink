@@ -49,7 +49,7 @@ import { registerModEffect } from './mod'
 import { commissionWarnings } from './warn'
 
 export {
-  ACTIVITY, BRANCH_KINDS, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
+  ACTIVITY, BRANCH_KINDS, BRANCH_KIND_NAME, branchName, DEFAULT_COMMISSION_RULES, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, EXT, FACES, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, GOAL_KINDS, KIND, LINK_TYPES, NET_LACES, NET_LAYERS, NET_OBJECTIVES, OPINION_BRANCH_KINDS, OPINION_LINKS, OPINION_OUTCOMES, OWNER, RANK_POINTS, RULE_KIND, SCALE_STAGES, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, SUPPRESS_FACTION, TRACE_MIN,
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
@@ -62,6 +62,8 @@ export type { BranchInput, BranchView, FaceView, GoalAt, GoalView } from './run'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'
 export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, TrackNode } from './view'
 export type { PreviewView } from './preview'
+export { runPlaceOf } from './place'
+export type { RunPlace } from './place'
 export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'
 export type { AlertLogEntry, AlertPart } from './model'
 

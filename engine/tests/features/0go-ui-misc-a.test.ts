@@ -35,7 +35,7 @@ describe('0gq④ 夥伴手上的槍，主角帶不了', () => {
     g.state.actors.mate = { ...structuredClone(g.state.actors[pc]!), id: 'mate', name: '小麥', role: 'companion', ext: { gear: { carry: { side: 'g1' } } } } as never
     g.state.party.push('mate')
     expect(gearOf(g.state, 'mate').carry.side).toBe('g1')
-    expect(equipBlock(g.k, g.state, pc, 'g1')).toBe('手槍框現在在小麥身上，要先請他卸下。')
+    expect(equipBlock(g.k, g.state, pc, 'g1')).toBe('手槍框現在在小麥身上，要先請她卸下。')
     expect(() => equip(g.k, g.state, pc, 'g1')).toThrow('小麥身上')
     expect(equipBlock(g.k, g.state, pc, 'g2')).toBeNull()
     expect(equipBlock(g.k, g.state, 'mate', 'g1')).toBeNull()

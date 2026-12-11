@@ -57,6 +57,11 @@ const curtainLine = computed(() => {
   if (m.member && !m.member.suspended) return `${m.member.name}會員・今晚還能報 ${m.runsLeft} 場`
   return m.invite ? `有邀請函（還有 ${m.invite.daysLeft} 天），還沒有會員證` : '沒有會員證'
 })
+// 沒有有效的會員證：面談與口味單是現實的事，在網內打開簾後館每一項都只會說「先登出」，所以先在按鈕上說清楚（0hv C7）
+const curtainWhy = computed(() => {
+  const m = curtainMember.value
+  return m?.member && !m.member.suspended ? null : '還沒有有效的會員證：入會的面談與口味單要在現實辦，先登出再去簾後館。'
+})
 async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze.enter(b.id, b.grade), '現在報不了名。') }
 </script>
 
@@ -99,7 +104,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
       </section>
 
       <section class="panel cut pad mt" data-maze>
-        <p class="h">迷宮館<Hint title="迷宮館">合法的地下城：報名付押金，三層、機關與寶箱，照回合數與倒下的人數評價。破關拿獎金並退押金；沒闖過押金沒收。新手組一律用館方發的比賽甲板與比賽版構裝。</Hint></p>
+        <p class="h">迷宮館<Hint title="迷宮館">合法的地下城：報名付押金，三層、機關與寶箱，照回合數與倒下的人數評價。破關拿獎金並退押金；沒闖過押金沒收。新手組用館方租的比賽甲板，構裝只能用比賽版：構裝是裝在甲板槽裡的武器，潛入中不能換，要先登出、裝好再報名。</Hint></p>
         <div class="grid2">
           <div v-for="b in brackets" :key="bracketKey(b)" class="site" :class="{ 'is-unavailable': !!b.block }" :data-bracket="bracketKey(b)">
             <span class="grow"><b>{{ b.name }}（{{ roman(b.grade) }}）</b>
@@ -116,7 +121,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
         <div class="kv"><span>你</span><b data-curtain-line>{{ curtainLine }}</b></div>
         <div v-if="curtainFall" class="blocking" data-curtain-fall>落幕之後還有事要處理：補演與設備費、違約金。</div>
         <div v-if="curtainDoor" class="note" data-curtain-door>{{ curtainDoor }}</div>
-        <div class="go left"><button type="button" class="btn sm pri" data-curtain-open @click="ui.open('curtain')">簾後館</button></div>
+        <div class="go left"><ReasonButton sm :pri="!curtainWhy" :reason="curtainWhy" data-curtain-open @go="ui.open('curtain')">簾後館</ReasonButton></div>
       </section>
 
       <section class="panel cut pad mt" data-exit>

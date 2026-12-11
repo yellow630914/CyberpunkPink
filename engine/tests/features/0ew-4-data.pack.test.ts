@@ -144,7 +144,7 @@ describe('0ew-4：押金（fx_lian_c_1a；設計稿 3.10 節）', () => {
     const meat = stage(1).meat
     expect(routes(meat)).toEqual(expect.arrayContaining([['assault', 'E3'], ['stealth', 'E2'], ['talk', 'E3']]))
     expect(meat.encounter).toHaveLength(2)
-    expect(meat.encounter_name).toBe('欠租人找來的兩個打手')
+    expect(meat.encounter_name).toBe('欠租人找來的打手')
     expect(meat.encounter_why).toContain('欠租的人找了街上的打手看門')
     expect(meat.goal === undefined || meat.goal.kind === 'fight').toBe(true)
     // 一個站在主管室門口（G1）、一個在接待區巡邏（G2 的巡邏路線在這一頁上）
@@ -165,9 +165,9 @@ describe('0ew-4：押金（fx_lian_c_1a；設計稿 3.10 節）', () => {
     expect((c.links as Rec).door_code).toEqual({ type: 'open', name: '門禁密碼', effect: { stage: 2, controls: ['office:c'] } })
   })
 
-  it('第 3 段（收走）：沒有主遭遇；★ 在牆上的保險櫃 T1，站上去威嚇一次', () => {
+  it('第 3 段（收走）：沒有主遭遇；★ 在牆上的保險櫃 T1，站上去撬開它（機械；0hz：沒有人在場，不用威嚇）', () => {
     const meat = stage(3).meat
-    expect(meat.goal).toEqual({ kind: 'check', at: 'T1', basic: 'intimidate' })
+    expect(meat.goal).toEqual({ kind: 'check', at: 'T1', basic: 'mechanics' })
     expect(meat.encounter ?? []).toEqual([])
   })
 })

@@ -160,8 +160,10 @@ export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuard
       const place = o.star ? placeName(k, run, o.star) : '遭遇的地方'
       if (!o.hasGuards) return `走到${place}。`
       const name = mainGuardText(k, run.def, face).name
-      // 潛行、交涉過了：不必打，走到 ★ 就算
-      return run.route.at(-1)?.stealth === true ? `悄悄走到${place}，避開${name}（要打也行）。` : `打倒${name}，走到${place}。`
+      // 潛行、交涉過了：不必打，走到 ★ 就算（0hf：交涉的句子不再和潛行一樣：談妥了，光明正大走過去）
+      const last = run.route.at(-1)
+      if (last?.stealth === true) return last.kind === 'talk' ? `和${name}談妥了，大大方方走到${place}（要打也行）。` : `悄悄走到${place}，避開${name}（要打也行）。`
+      return `打倒${name}，走到${place}。`
     }
     case 'reach':
       return `走到${nameOf(goal.at)}。`

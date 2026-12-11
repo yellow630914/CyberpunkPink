@@ -25,10 +25,12 @@ import type { ActorId, GameState, Kernel } from '../../core'
 import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord, seenWear } from '../../core'
 import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
-import { bareOf, gearFeature, gearOf } from '../../features/gear'
+import { bareOf, gearFeature, gearOf, heldOf } from '../../features/gear'
 import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
 import { NET_ACTIVITIES } from '../../features/scene'
 import { netFrameOf } from './net'
+import { SLOT_NAME } from './vars'
+import { segmentOf } from '../../core/util/time'
 
 /** 稱呼：寫了才有這一欄。call_them 是主角怎麼叫他，call_me 是他怎麼叫主角（只有 NPC 有）。 */
 export interface CallNames {
@@ -62,6 +64,12 @@ export const hasGearRecord = (a: { ext: Record<string, unknown> }): boolean => i
 /** 外觀與現在穿著兩欄在場景層的欄名（外殼內建的 pc 描述，promptData.ts；profileFor 算外觀讓出的位子用同一個名字）。 */
 export const PC_LOOK_FIELD = '外觀'
 export const PC_WEAR_FIELD = '現在穿著'
+/** 隨身武器在場景層的欄名（外殼內建的 pc 描述；0hm）。 */
+export const PC_HOLD_FIELD = '隨身武器'
+/** 給 AI 的隨身武器一段最多幾個字（0hm；一個人最多三格，放得下）。 */
+export const PERSON_HOLD_MAX = 100
+/** 一把武器都沒帶時的字（0hm；戰鬥裡是空手）。 */
+export const HOLD_NONE = '沒有帶武器，空手'
 /** 全裸時「現在穿著」的字（0fz）。 */
 export const WEAR_NAKED = '全裸，身上沒有穿任何衣物'
 /** 穿了一些時，看得到的地方沒穿的那一段的開頭（0fz）：「沒穿上衣、下裝、鞋」。 */
@@ -81,6 +89,8 @@ export interface PersonProfile {
   look?: string
   /** 主角與夥伴現在看得到的穿著（0ei；wearFor）：「名字（格位）」用「、」接 */
   wear?: string
+  /** 主角與夥伴身上帶的武器（0hm；holdFor）：「名字（攜帶格）」用「、」接，一把都沒有是 HOLD_NONE */
+  hold?: string
   /** 固定 NPC 的三段描述（外觀、穿著、性格；空的那一段不出現） */
   desc?: { appearance?: string; outfit?: string; personality?: string }
   /** 主角和他的關係標籤（名字） */
@@ -137,6 +147,29 @@ export function wearFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: b
   return out && note ? `${out}；${note}` : out || note
 }
 
+/**
+ * 主角、夥伴身上帶的武器給 AI 的一段（待修 0hm；0fw K21、0gc P10：主角空手，正文寫「槍還在掌心裡」「槍還在腰側」；雷沒有盾，正文寫「雷把盾往前壓」）：
+ * 攜帶格（主武器、副武器、近戰）裡的武器，一把一個「名字（攜帶格）」，用「、」接，最多 PERSON_HOLD_MAX 字（整把整把地放）；一把都沒有寫 HOLD_NONE
+ * （戰鬥裡沒帶武器的人就是空手，核心的 unarmed；沒有裝備紀錄的夥伴也一樣，戰鬥照這個算）。主角在網內時是空字串（網內拿的是構裝，不是這些武器）。
+ * 沒裝裝備功能（讀不到攜帶格）是空字串（沒有資料不等於空手）。純讀。
+ */
+export function holdFor(k: Kernel, state: GameState, id: ActorId): string {
+  if (!Object.hasOwn(state.actors, id) || !k.features.includes(GEAR_FEATURE)) return ''
+  if (netFrameOf(k, state).places.length > 0) return ''
+  const list = heldOf(k, state, id).map((w) => `${w.name}（${w.slotName}）`)
+  if (list.length === 0) return HOLD_NONE
+  let out = ''
+  for (const p of list) {
+    const next = out === '' ? p : `${out}、${p}`
+    if (Array.from(next).length > PERSON_HOLD_MAX) {
+      if (out === '') out = clip(p, PERSON_HOLD_MAX)
+      break
+    }
+    out = next
+  }
+  return out
+}
+
 /** 場景層一欄一行「欄名：內容」的字數（scene.ts 的 lineOf 與 clipLines 照這樣算）。 */
 const lineChars = (field: string, text: string): number => Array.from(`${field}：${text}`).length
 
@@ -155,13 +188,20 @@ export function profileFor(k: Kernel, state: GameState, id: ActorId, o: { adult?
     const wear = wearFor(k, state, id, o)
     if (wear) out.wear = wear
   }
+  // 身上帶的武器（0hm）：和穿著同一批人；一把都沒有也是事實（HOLD_NONE）
+  if (a.role === 'pc' || a.role === 'companion' || hasGearRecord(a)) {
+    const hold = holdFor(k, state, id)
+    if (hold) out.hold = hold
+  }
   if (a.role === 'pc' || a.role === 'companion') {
     const wear = out.wear ?? ''
+    const hold = out.hold ?? ''
     const look = lookOf(k, state, id)
     const intimate = !!o.adult && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)
     const text = look === undefined ? '' : intimate ? adultLookText(look, a.gender) : bodyText(look)
-    // 有穿著：外觀最多 PERSON_LOOK_MAX −「現在穿著：…」一行 − 換行 −「外觀：」（兩行合起來不超過 PERSON_LOOK_MAX）
-    const room = wear ? PERSON_LOOK_MAX - lineChars(PC_WEAR_FIELD, wear) - 1 - lineChars(PC_LOOK_FIELD, '') : PERSON_LOOK_MAX
+    // 有穿著、有武器：外觀最多 PERSON_LOOK_MAX −「現在穿著：…」一行 −「隨身武器：…」一行 − 換行 −「外觀：」（各行合起來不超過 PERSON_LOOK_MAX）
+    const others = (wear ? lineChars(PC_WEAR_FIELD, wear) + 1 : 0) + (hold ? lineChars(PC_HOLD_FIELD, hold) + 1 : 0)
+    const room = PERSON_LOOK_MAX - others - (others > 0 ? lineChars(PC_LOOK_FIELD, '') : 0)
     if (text.trim()) out.look = clip(text, Math.max(0, room))
     if (out.look === '') delete out.look
   }
@@ -279,6 +319,18 @@ export function narrateFrame(state: Pick<GameState, 'pc' | 'actors' | 'time'> | 
   const name = state?.pc ? state.actors?.[state.pc]?.name : undefined
   if (!state || !name) return {}
   return { protagonist: name, pov: 'second', ...(state.time ? { day: state.time.day } : {}) }
+}
+
+/**
+ * 算關係的報告多的一個鍵（待修 0hm；batch1-pleasure 問題 7：第 1 天的互動，AI 記下的共同記憶寫「第 2 天上午在蜜糖會的街口和緋聊天」）：
+ * time 是這一次發生的時刻「第 1 天 11:26，上午」。算關係的請求原本沒有任何一處講現在是第幾天（配方只有人物、關係、記憶），一句話的共同記憶裡的天數是 AI 自己猜的；
+ * 記憶的清單（資料 memories）自己會在每一則前面加「第 N 天：」，所以引擎給錯的不是天數，是沒給。沒有時間（預覽的範例狀態）時沒有這個鍵。
+ */
+export function relateFrame(state: Pick<GameState, 'time'> | undefined): { time?: string } {
+  const t = state?.time
+  if (!t) return {}
+  const slot = SLOT_NAME[segmentOf(t)] ?? ''
+  return { time: `第 ${t.day} 天 ${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}${slot ? `，${slot}` : ''}` }
 }
 
 // ---- 身邊的人（M6-people-core）----

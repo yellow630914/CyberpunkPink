@@ -213,7 +213,8 @@ describe('6 算回報只照規則（ActionKindDef.rewardByRules）：AI 不被�
     const { game } = makeGame({ features: [withKind(def)], fake: { byTask: { judge: [{ json: { degree: 'critical', dc: 25, reason: '運氣很好。', twist: '', minutes: 10 } }] } } })
     const r = await game.act({ kind: 'probe_act' })
     expect(r.status).toBe('applied')
-    expect(seen).toEqual([r.reports[0]!.outcome.result])
+    // 0hn：判定請求先列出每一級的結果（settledOutcomes 會各問一次退路），最後一次才是真的套用
+    expect(seen.at(-1)).toBe(r.reports[0]!.outcome.result)
     expect(r.reports[0]!.outcome.result).not.toBe('critical')
   })
 

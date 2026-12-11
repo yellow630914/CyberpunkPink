@@ -15,7 +15,7 @@ import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
 import { proseFields, relateCast, relateEnabled } from './ai/freeAction'
 import { narrateNetOf, netReportPart } from './ai/net'
-import { narrateFrame } from './ai/people'
+import { narrateFrame, peopleFor, relateFrame } from './ai/people'
 
 export const BATTLE_END_TEMPLATE: ChainTemplate = {
   chain: 'battle_end',
@@ -58,6 +58,39 @@ export function battleFoeOf(state: Pick<GameState, 'battle'> | undefined): { nam
   return { name: foe.name, ...(typeof foe.why === 'string' && foe.why.trim() ? { why: foe.why } : {}) }
 }
 
+/**
+ * 這一場誰上場、誰沒上場（待修 0hm；0ea、0dk：內海戰鬥只有雷接得進去，正文卻寫「霜已經進去了」；0fw K21：主角空手，正文寫「槍還在掌心」，雷沒有盾，正文寫「雷把盾往前壓」）：
+ * 報告原本的 party 是全隊（戰鬥結算那一刻的整個隊伍），沒有哪幾位真的打了這一場、各人手上拿著什麼、對面是誰。
+ *   fighters  我方上場的單位，照單位的順序：{ name, hold? }；hold 是這個單位手上那一把（現實沒帶武器是「空手」；內海的是構裝名，沒有構裝就沒有這個鍵）。開戰時就留在場外的不算（absent）
+ *   foes      敵方的單位名字（同名的合併成「名字 ×N」）
+ *   sitting_out  隊伍裡沒有打這一場的人的名字（沒有上場的單位、或開戰時留在場外）
+ * 讀的是任務鏈開始時的狀態（戰鬥還在，單位的 weapons 與 wield 是這一刻的）。沒有戰鬥是 undefined。純讀。
+ */
+export interface BattleLineup {
+  fighters: Array<{ name: string; hold?: string }>
+  foes: string[]
+  sitting_out: string[]
+  /** 單位對到的角色（我方、敵方；寫正文的場景層用） */
+  actors: string[]
+}
+export function battleLineup(state: Pick<GameState, 'battle' | 'party' | 'actors' | 'pc'> | undefined): BattleLineup | undefined {
+  const b = state?.battle
+  if (!b?.units) return undefined
+  const units = Object.values(b.units)
+  const took = (u: (typeof units)[number]): boolean => u.out !== 'absent'
+  const fighters = units.filter((u) => u.side === 'ally' && took(u)).map((u) => {
+    const w = u.weapons[u.wield]
+    return { name: u.name, ...(w?.name ? { hold: w.name } : {}) }
+  })
+  const counts = new Map<string, number>()
+  for (const u of units) if (u.side !== 'ally' && took(u)) counts.set(u.name, (counts.get(u.name) ?? 0) + 1)
+  const foes = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name))
+  const played = new Set(units.filter((u) => u.side === 'ally' && took(u) && u.actor).map((u) => u.actor as string))
+  const sitting_out = [...new Set(state!.party)].filter((id) => id !== state!.pc && !played.has(id) && state!.actors[id]).map((id) => state!.actors[id]!.name)
+  const actors = [...new Set(units.filter((u) => took(u) && u.actor).map((u) => u.actor as string))]
+  return { fighters, foes, sitting_out, actors }
+}
+
 /** 算關係交出的（走了退路或略過是沒有）。 */
 const relateOf = (ctx: ChainCtx): RelateOutput | undefined => ctx.draft.relate as RelateOutput | undefined
 
@@ -80,7 +113,7 @@ export function battleEndChain(): ChainDef {
         const draft = ctx.draft.settle as ReportDraft
         return {
           cast: fighters(ctx),
-          report: { action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, timeline: clipBeats(draft.timeline.map((b) => b.text)) },
+          report: { action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, timeline: clipBeats(draft.timeline.map((b) => b.text)), ...relateFrame(ctx.state) },
           state: ctx.state,
         } satisfies RelateInput
       }
@@ -89,6 +122,9 @@ export function battleEndChain(): ChainDef {
       const draft = ctx.draft.settle as ReportDraft
       const timeline = clipBeats(draft.timeline.map((b) => b.text))
       const foe = battleFoeOf(ctx.state)
+      // 誰上場、對面是誰（0hm）：戰鬥還在的狀態裡才讀得到（結算那一步還沒套用）；上場的人也列進 people，場景層才有他們的外觀、穿著與身上的武器
+      const lineup = battleLineup(ctx.state)
+      const people = ctx.state ? peopleFor(ctx.k, ctx.state, [...(ctx.state.pc ? [ctx.state.pc] : []), ...(lineup?.actors ?? []), ...(ctx.state.party ?? [])], { adult: !!draft.adult }) : []
       return {
         mode: step.mode ?? 'combat',
         // result 是結果給人看的名字（勝利、戰敗、脫離、投降）；outcome 是它的 id
@@ -97,6 +133,8 @@ export function battleEndChain(): ChainDef {
         report: {
           kind: draft.kind, action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline, ...narrateFrame(ctx.state),
           ...(foe ? { foe } : {}),
+          ...(lineup ? { fighters: lineup.fighters, ...(lineup.foes.length > 0 ? { foes: lineup.foes } : {}), ...(lineup.sitting_out.length > 0 ? { sitting_out: lineup.sitting_out } : {}) } : {}),
+          ...(people.length > 0 ? { people } : {}),
           ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [] })),
         },
         // 定案的結果：戰鬥的結算，接著算關係交的（和報告的結果同一個順序）
@@ -200,7 +238,15 @@ export function battleRoundProse(): TextSlotDef {
       // 僵持：連著超過 ROUND_PROSE_QUIET_MAX 個回合沒有進展就不寫、不叫 AI（0dk；有進展的回合照寫）
       if (quietRounds(state, report) > ROUND_PROSE_QUIET_MAX) return null
       const r = roundBeats(state, report)
-      return r ? { 回合: r.round, 經過: r.beats } : null
+      if (!r) return null
+      // 誰上場、對面是誰、誰沒上場（0hm；0ea 的「霜已經進去了」是這種每回合的小段）：有才有
+      const l = battleLineup(state)
+      return {
+        回合: r.round, 經過: r.beats,
+        ...(l && l.fighters.length > 0 ? { 我方: l.fighters.map((f) => (f.hold ? `${f.name}（手上：${f.hold}）` : f.name)) } : {}),
+        ...(l && l.foes.length > 0 ? { 對面: l.foes } : {}),
+        ...(l && l.sitting_out.length > 0 ? { 沒上場: l.sitting_out } : {}),
+      }
     },
   })
 }

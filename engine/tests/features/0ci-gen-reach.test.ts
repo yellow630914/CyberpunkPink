@@ -174,7 +174,21 @@ describe('委託生成只挑走得通的入口、崗、目標', () => {
       const [map, post, entries, goal] = st.split('|') as [string, string, string, string]
       return [map, post, unseenCycle(entries.split(',')), goal].join('|')
     }).join(' / '))
-    expect(snap).toEqual(expected)
+    // 0hf-0hk：同一張圖連著用兩段時，後一段的崗與第一個入口要和前一段不同（不再「沿用」前一段）。
+    // 所以不能逐字比對：第一段、各段目標照舊一模一樣（亂數用法沒變），後面的段只要求「和前一段的崗不同、第一個入口不同」
+    const cut = (row: string): string[][] => row.split(' / ').map((st) => st.split('|'))
+    snap.forEach((row, n) => {
+      const got = cut(row)
+      const want = cut(expected[n]!)
+      expect(got[0]).toEqual(want[0]) // 第一段完全不變
+      got.forEach((st, i) => {
+        expect(st[3]).toBe(want[i]![3]) // 目標不變
+        if (i > 0) {
+          expect(st[1]).not.toBe(got[i - 1]![1]) // 崗和前一段不同
+          expect(st[2]!.split(',')[0]).not.toBe(got[i - 1]![2]!.split(',')[0]) // 第一個入口和前一段不同
+        }
+      })
+    })
     // 沒有任何一個階段的入口是被看到的 E1
     for (const row of snap) expect(row).not.toMatch(/\bE1\b/)
   })

@@ -188,7 +188,16 @@ const origin = computed(() => {
 const ov = computed(() => e.creation.originView(originId.value) ?? { favor: [], favorValue: 0, roster: [] })
 /** 好感給哪個勢力：勢力的 id */
 const favor = ref<string>(restored?.favor || (e.creation.originView(originId.value)?.favor[0]?.id ?? ''))
-function pickOrigin(id: string) { originId.value = id; favor.value = e.creation.originView(id)?.favor[0]?.id ?? '' }
+function pickOrigin(id: string) {
+  // 換出身時，前一個出身的建議組合（按「出身的建議組合」放進來的橋、義體、裝備）拿掉，不帶著別的出身的東西開局（0hj）
+  const prev = id !== originId.value ? eOrigins.value.find(o => o.id === originId.value)?.suggested : undefined
+  if (prev) {
+    gear.value = gear.value.filter(g => !(prev.gear ?? []).some(s => s.id === g.id))
+    cyber.value = cyber.value.filter(c => !(prev.cyber ?? []).some(s => s.blueprint === c.blueprint && s.side === c.side))
+    if (prev.bridge !== undefined && bridge.value === prev.bridge) bridge.value = undefined
+  }
+  originId.value = id; favor.value = e.creation.originView(id)?.favor[0]?.id ?? ''
+}
 const genderName = computed(() => GENDER_OPTIONS.find(o => o.id === basic.gender)?.name ?? basic.gender)
 
 // ---- 3 屬性 ----
@@ -268,6 +277,8 @@ const moreOpen = reactive<Record<string, boolean>>({})
 const toggleMore = (k: string) => { moreOpen[k] = !moreOpen[k] }
 // ---- 私處（成人；選項與性別對應都是引擎的 creationLook.private）----
 const privPick = reactive<Record<string, string>>(restored ? { ...restored.privPick } : {})
+/** 下拉選單的值沒有（換出身、換性別後清掉了）時顯示「（不選）」，不留一格空白（0hd） */
+const setPriv = (key: string, ev: Event) => { privPick[key] = (ev.target as HTMLSelectElement).value }
 // 私處的組只看性別：不能走 derived（derived 要整份草稿，草稿又要私處的選擇，會繞成一圈，第一次算的時候草稿是 undefined）
 const privGroups = computed(() => e.creation.look({ gender: basic.gender } as CreationDraft).private.groups)
 // 換性別時清掉不屬於新性別的那一組
@@ -599,16 +610,16 @@ const startRows = computed(() => {
                 <div v-for="pg in privGroups" :key="pg.key" class="brow" :data-private-group="pg.key">
                   <b class="bp">{{ pg.name }}</b>
                   <label class="bfld"><span>{{ pg.sizeName }}</span>
-                    <select v-model="privPick[`${pg.key}_size`]" class="inp" :data-private-field="`${pg.key}_size`"><option value="">（不選）</option><option v-for="o in pg.size" :key="o" :value="o">{{ o }}</option></select>
+                    <select :value="privPick[`${pg.key}_size`] ?? ''" class="inp" @change="setPriv(`${pg.key}_size`, $event)" :data-private-field="`${pg.key}_size`"><option value="">（不選）</option><option v-for="o in pg.size" :key="o" :value="o">{{ o }}</option></select>
                   </label>
                   <label class="bfld"><span>{{ pg.shapeName }}</span>
-                    <select v-model="privPick[`${pg.key}_shape`]" class="inp" :data-private-field="`${pg.key}_shape`"><option value="">（不選）</option><option v-for="o in pg.shape" :key="o" :value="o">{{ o }}</option></select>
+                    <select :value="privPick[`${pg.key}_shape`] ?? ''" class="inp" @change="setPriv(`${pg.key}_shape`, $event)" :data-private-field="`${pg.key}_shape`"><option value="">（不選）</option><option v-for="o in pg.shape" :key="o" :value="o">{{ o }}</option></select>
                   </label>
                 </div>
                 <div class="brow" data-private>
                   <b class="bp">私處<Hint>成人內容。依性別顯示陰莖或陰部（扶他兩組）。所有角色都是成年人。</Hint></b>
                   <label class="bfld"><span>細節</span>
-                    <select v-model="privPick.detail" class="inp" data-private-detail><option value="">{{ DETAIL_NONE }}</option><option v-for="o in derived.private.detail" :key="o" :value="o">{{ o }}</option></select>
+                    <select :value="privPick.detail ?? ''" class="inp" @change="setPriv('detail', $event)" data-private-detail><option value="">{{ DETAIL_NONE }}</option><option v-for="o in derived.private.detail" :key="o" :value="o">{{ o }}</option></select>
                   </label>
                   <button type="button" class="btn sm bmorebtn" :aria-expanded="!!moreOpen.private" data-body-more="private" @click="toggleMore('private')">補充</button>
                   <div v-if="moreOpen.private" class="bmore">
@@ -624,7 +635,7 @@ const startRows = computed(() => {
               <div class="dl"><span class="k">獸化</span>
                 <p v-for="(t, i) in derived.beast" :key="i">{{ t }}</p><p v-if="!derived.beast.length" class="empty-note">沒有：沒有裝獸耳或尾巴。</p></div>
               <div class="dl"><span class="k">風格</span>
-                <p><span v-for="[t, n] in derived.style.tags" :key="t" class="tag" :class="{ hot: t === derived.style.main }">{{ t }} {{ n }}</span></p><p>{{ derived.style.line }}</p></div>
+                <p><span v-for="[t, n] in derived.style.tags.filter(([, n]) => n > 0)" :key="t" class="tag" :class="{ hot: t === derived.style.main }">{{ t }} {{ n }}</span></p><p>{{ derived.style.line }}</p></div>
               <div class="go left"><button type="button" class="btn sm" @click="go(stepOf(6))">改義體與獸化（第 6 步）</button><button type="button" class="btn sm" @click="go(stepOf(9))">改穿著（第 9 步）</button></div>
             </section>
           </div>

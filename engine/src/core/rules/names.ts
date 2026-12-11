@@ -27,6 +27,8 @@ export const STAT_NAMES: Readonly<Record<string, string>> = {
   // 成品與零件的數值鍵
   damage: '傷害', hit: '命中', range_far: '遠射程', range_near: '近射程', sink: '沉溺', style: '風格', exposure: '曝露度', weight: '重量',
   mag: '彈匣', pierce: '穿透', conceal: '藏匿', evade: '迴避', capacity: '容量', suppress_dc: '壓制 DC',
+  // 武器零件與防護零件的數值鍵（0hd：背包的詞條露出 cover_mult、scan_block 這種程式用的鍵）
+  cover_mult: '遮蔽倍率', scan_block: '防掃描', accuracy: '命中', damage_dice: '傷害骰', firewall: '防火牆', initiative: '先攻',
 }
 
 /** 戰鬥修正的名字（沒有的用鍵本身）。 */

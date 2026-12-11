@@ -2,7 +2,7 @@
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit。
 // 規格：NPC_SYSTEM 10.0（隊伍與同行）、10.4（忠誠）、10.6（離隊）、10.7（候選人）；COMMISSIONS 6.1 節；dev/work/M2-roster.md。
 
-import type { Change, GameState, GameTime, Kernel, ReportDraft } from '../../core'
+import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, attrMod, clone, countCrossings, deriveRng, effectCtx, isRecord, joinSentences, makeCheck, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { CandidateSource, Member, PayKind } from './model'
 import {
@@ -94,6 +94,15 @@ export function originRosterDrafts(k: Kernel, state: GameState): ReportDraft[] {
     k.changes.applyAll(sim, join)
     const name = nameOf(sim, id)
     out.push(draftOf(sim, 'social', 'roster.join', [...meet, ...join], 'joined', `${name}是你出身帶來的夥伴，進了你的名冊。`))
+  }
+  // 出身的中間人（ext.origin.fixer 的 npc）：從開場就認識，不是「還不認識」的生人（0hc）。已經是角色的略過；沒人登記 meet、查不到那位人的資料就略過
+  const fixerId = origin && typeof origin.fixer === 'string' && k.content.hasKind('fixer') ? (k.content.get<ContentEntry & { npc?: unknown }>('fixer', origin.fixer)?.npc) : undefined
+  if (typeof fixerId === 'string' && fixerId !== sim.pc && !own(sim.actors, fixerId) && k.effects.has('meet')) {
+    const res = k.effects.resolve([{ kind: 'meet', npc: fixerId }], effectCtx(k, sim, { source: 'builtin' }))
+    if (res.errors.length === 0 && res.changes.some((c) => c.op === 'actor.add')) {
+      k.changes.applyAll(sim, res.changes)
+      out.push(draftOf(sim, 'social', 'roster.fixer_known', res.changes, 'known', `${nameOf(sim, fixerId)}是你出身的中間人，你們早就認識。`))
+    }
   }
   return out
 }

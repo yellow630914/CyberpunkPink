@@ -505,6 +505,7 @@ def clean_pack_content(content: dict, devnotes: list | None = None, records: lis
     notes = devnotes if devnotes is not None else []
     stat: dict[str, dict[str, int]] = {}
     _quest_work_note_pass(content, stat, records)   # 0gu：先把「工單 … 設計備註」括號搬走（clean_text 會拿掉半句）
+    _quest_ending_note_pass(content, notes, stat)   # 0i0：結局的括號搬進走到它的任務點的 design_note
     _enemy_signature_pass(content, notes, stat)
     _placeholder_ticks_pass(content, notes, stat)
     for kind, paths in FIELDS.items():
@@ -832,6 +833,48 @@ def _quest_work_note_pass(content: dict, stat: dict, records: list | None = None
                                     'moved': [{'kind': 'work_note', 'text': t} for t in found], 'branches': [], 'emptied': emptied})
             if parts:
                 n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + parts)
+
+
+def _completing_nodes(q: dict, ending: str) -> list[dict]:
+    """走到這個結局的任務點（任一個結果、選項結果、替代結果寫了 complete: <結局 id>）。"""
+    out: list[dict] = []
+
+    def has(o) -> bool:
+        if isinstance(o, dict):
+            return o.get('complete') == ending or any(has(v) for v in o.values())
+        if isinstance(o, list):
+            return any(has(v) for v in o)
+        return False
+    for n in q.get('nodes', []):
+        if has({k: v for k, v in n.items() if k != 'design_note'}):
+            out.append(n)
+    return out
+
+
+def _quest_ending_note_pass(content: dict, notes: list, stat: dict) -> None:
+    """0i0：結局的 reward.text 沒有 design_note 欄位（不加核心欄位）。「（工單 NNN 設計備註：…）」括號從結局的字拿掉，
+    搬進走到這個結局的任務點的 design_note（前綴〔結局「標題」〕；「設計備註：寫法：」的指示也就跟著那個任務點的 <story> 走）；
+    找不到走到它的任務點時只記在 devnotes。"""
+    for q in content.get('quest', []):
+        for end in q.get('endings', []) or []:
+            rw = end.get('reward') if isinstance(end, dict) else None
+            old = rw.get('text') if isinstance(rw, dict) else None
+            if not isinstance(old, str) or not _RE_WORK_NOTE.search(old):
+                continue
+            found = [m.group(0).strip() for m in _RE_WORK_NOTE.finditer(old)]
+            new = _tidy_keep_end(_RE_WORK_NOTE.sub('', old)).strip()
+            if new:
+                rw['text'] = new
+            else:
+                del rw['text']
+            part = f'〔結局「{end.get("title") or end.get("id")}」〕 ' + ' '.join(found)
+            hosts = _completing_nodes(q, end.get('id'))
+            for n in hosts:
+                n['design_note'] = '\n'.join(([n['design_note']] if n.get('design_note') else []) + [part])
+            if not hosts:
+                notes.append({'kind': 'quest', 'id': q['id'], 'path': f'endings/{end.get("id")}/reward/text', 'original': old, 'cleaned': new})
+            stat.setdefault('quest', {}).setdefault('design_note：結局的設計備註括號', 0)
+            stat['quest']['design_note：結局的設計備註括號'] += len(found)
 
 
 def _quest_design_note_pass(content: dict, notes: list, stat: dict, records: list | None = None) -> None:

@@ -87,8 +87,9 @@ export function atCounter<T extends { reason?: string | null }>(items: T[], coun
 export const fogOf = (x: number, y: number, grid: GridView): 'hidden' | 'visible' => (grid.cells[y]?.[x] ? 'visible' : 'hidden')
 
 /** 這一塊的出口，照位置由上到下、由左到右排（右欄「出口」列表）。 */
-export function exitList(world: WorldView): WorldView['exits'] {
-  return [...world.exits].sort((a, b) => (a.at?.[1] ?? 99) - (b.at?.[1] ?? 99) || (a.at?.[0] ?? 99) - (b.at?.[0] ?? 99))
+export function exitList(world: WorldView, lock: string | null = null): WorldView['exits'] {
+  // lock：整塊街區的出口都走不了的原因（例：潛入中人還在身體躺的街區，引擎的活動擋下走動；0hv C6）；出口自己有原因（店裡、上鎖的門）的留著它的
+  return [...world.exits].map((x) => (lock && !x.blocked ? { ...x, blocked: lock } : x)).sort((a, b) => (a.at?.[1] ?? 99) - (b.at?.[1] ?? 99) || (a.at?.[0] ?? 99) - (b.at?.[0] ?? 99))
 }
 
 /** 設施的圖標：示意包多給的欄位 `icon`（block 資料的 facilities[標記].icon）；沒有就不畫。 */

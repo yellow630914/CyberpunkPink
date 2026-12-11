@@ -17,6 +17,8 @@ const HOUSE = { id: 'maze', viewers_mult: 1, tips_mult: 1, to_channel: true, cut
 const NOT_OPEN = '迷宮館現在沒有開放。'
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const roman = (g: number): string => ROMAN[g] ?? String(g)
+/** 構裝在給玩家看的句子裡的名字：資料裡的名字已經帶「構裝「…」」這種框的照原樣，沒有框的才包「構裝「…」」（0ho；和 netcombat 的 constructLabel 同一個規則，功能之間不能互相 import 所以各寫一份）。 */
+const constructLabel = (name: string): string => (/^[^「」]{1,6}「.*」$/.test(name) ? name : `構裝「${name}」`)
 
 /** 隊上的人（還在名冊裡的）。 */
 export const partyOf = (state: GameState): ActorId[] => state.party.filter((id) => !!state.actors[id])
@@ -105,7 +107,7 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
     if (party.length && k.activity.active(state).some((a) => a.kind === ACT_DIVE) && k.content.hasKind('construct')) {
       const usable = (c: { id: string; grade: number; weapon: boolean }): boolean => c.weapon && (b.kit.includes(c.id) || (b.own && c.grade <= b.max_grade))
       if (!party.some((id) => constructsOf(k, state, id).some(usable))) {
-        p.push(`${b.name}要有能用的武器構裝（${b.own ? `館方的比賽版，或 ${roman(b.max_grade)} 級以下` : '館方的比賽版'}）：隊上沒有人裝著，而潛入中不能換構裝，要先登出、裝好再來。`)
+        p.push(`${b.name}要有能用的武器構裝（${b.own ? `比賽版，或 ${roman(b.max_grade)} 級以下` : '比賽版'}）：隊上沒有人裝著。構裝是裝在甲板槽裡的武器、防護與工具，潛入中不能換，要先登出、把它裝好再來。`)
       }
     }
   }
@@ -120,8 +122,8 @@ export function enterBlocks(k: Kernel, state: GameState, bracketId: string, grad
     const bad = constructsOf(k, state, id).filter((c) => !kit.has(c.id) && (!b.own || c.grade > b.max_grade))
     if (!bad.length) continue
     p.push(b.own
-      ? `${b.name}只能帶比賽版或 ${roman(b.max_grade)} 級以下的構裝：${entryWho(state, id)}裝著${bad.map((c) => `「${c.name}」（${roman(c.grade)} 級）`).join('、')}，不行。`
-      : `${b.name}只能用館方發的比賽版構裝：${entryWho(state, id)}裝著${bad.map((c) => `「${c.name}」`).join('、')}，不行。`)
+      ? `${b.name}只能帶比賽版或 ${roman(b.max_grade)} 級以下的構裝：${entryWho(state, id)}裝著${bad.map((c) => `${constructLabel(c.name)}（${roman(c.grade)} 級）`).join('、')}，不行。`
+      : `${b.name}只能用比賽版構裝：${entryWho(state, id)}裝著${bad.map((c) => constructLabel(c.name)).join('、')}，不行。`)
   }
   // 甲板：沒有館方發的甲板（這一組一律租）就要自己有
   if (!b.deck && party.length && k.stats.hasStat('deck_grade') && party.every((id) => k.stats.stat(state, id, 'deck_grade') <= 0)) p.push('隊上沒有人有甲板：這一組要用自己的甲板。')

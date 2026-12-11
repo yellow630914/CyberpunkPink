@@ -10,6 +10,9 @@ import { BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, distance, otherSi
 import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, constructLabel, isJamSlot, isJammed, netcombatRules } from './model'
 import { traceOf } from './out'
 
+/** 換構裝那個行動的名字（武器構裝破損的原因句也要叫得出它） */
+const SWAP_NAME = '換構裝'
+
 const isMelee = (w: { traits: string[] } | undefined): boolean => !!w?.traits.includes('melee')
 
 /** 手上那一把武器構裝現在用不了的原因（沒有武器、被干擾停用、破損）：攻擊、近戰、打牆共用，一條一個條件。 */
@@ -18,7 +21,11 @@ function weaponBlocks(u: BattleUnit): string[] {
   if (!w) return ['手上沒有武器構裝。']
   const out: string[] = []
   if (isJammed(u, 'weapon')) out.push('武器構裝被干擾停用了，這個回合不能攻擊。')
-  if (brokenOf(u).includes(w.id)) out.push(`${constructLabel(w.name)}破損了，戰鬥結束前用不了。`)
+  if (brokenOf(u).includes(w.id)) {
+    // 身上還有沒破損的別把武器構裝：同一句裡告訴玩家可以換（0ho③；圓環灰掉的格子只看得到原因，不知道有路可走）
+    const spare = u.weapons.some((o, i) => i !== u.wield && !brokenOf(u).includes(o.id))
+    out.push(`${constructLabel(w.name)}破損了，戰鬥結束前用不了${spare ? `；身上還有別的武器構裝，可以用「${SWAP_NAME}」換一把` : ''}。`)
+  }
   return out
 }
 
@@ -143,7 +150,7 @@ const refill: BattleActionDef = {
 }
 
 const swap: BattleActionDef = {
-  id: 'net_swap', owner: OWNER, name: '換構裝', desc: '把手上拿的武器構裝換成另一個；不指定的話換到下一個沒有破損的。',
+  id: 'net_swap', owner: OWNER, name: SWAP_NAME, desc: '把手上拿的武器構裝換成另一個；不指定的話換到下一個沒有破損的。',
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
   cost: (view) => ({ ap: netcombatRules(view.k).ap.swap }),
   blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? ['其他的武器構裝都破損了。'] : []),
@@ -170,7 +177,7 @@ const swap: BattleActionDef = {
     }
     if (to === undefined) throw new BattleBlocked(['其他的武器構裝都破損了。'])
     u.wield = to
-    run.say(`${u.name} 換上構裝「${u.weapons[to]!.name}」。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
+    run.say(`${u.name} 換上${constructLabel(u.weapons[to]!.name)}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
   },
   // 手上的武器構裝破損了、身上還有沒破損的別的構裝：先換（B023；分數比攻擊 2 高，破損的攻擊本來就灰掉，不換就整場不再出手）
   aiScore: (_view, u) => {

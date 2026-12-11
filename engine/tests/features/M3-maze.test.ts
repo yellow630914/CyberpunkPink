@@ -279,7 +279,7 @@ describe('報名：組別、押金、能用的構裝', () => {
 
   it('新手組一律用館方的比賽版：自己的構裝（不是比賽版）被擋；比賽版可以', () => {
     const g = setup({ slots: ['cs_g1'] })
-    expect(enterBlocks(g.k, g.state, 'rookie').join('')).toMatch(/新手組只能用館方發的比賽版構裝.*「構裝cs_g1」/)
+    expect(enterBlocks(g.k, g.state, 'rookie').join('')).toMatch(/新手組只能用比賽版構裝.*「構裝cs_g1」/)
     expect(enterBlocks(setup({ slots: ['cs_kit'] }).k, setup({ slots: ['cs_kit'] }).state, 'rookie')).toEqual([])
   })
 

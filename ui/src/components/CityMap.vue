@@ -29,13 +29,28 @@ function pickDistrict(id: string) {
   emit('go', id, (here ?? d.blocks[0]!).id)
 }
 const base = import.meta.env.BASE_URL
+/**
+ * 圓點的位置微調（0hd）：底圖上斜寫的區名（四十二番街）會被正上方的圓點蓋住前兩個字，這一區的圓點挪到字的右上方。
+ * 單位是圓點直徑的倍數（x 向右、y 向下），所以地圖縮小時跟著縮；只是版面，與規則無關。
+ */
+const SPOT_NUDGE: Record<string, [number, number]> = { kabuki42: [1.2, -0.7] }
+function spotStyle(d: CityDistrictView) {
+  const [dx, dy] = SPOT_NUDGE[d.id] ?? [0, 0]
+  const top = ((d.y ?? 0) / 1000) * 100 + '%'
+  return {
+    left: ((d.x ?? 0) / 1600) * 100 + '%',
+    top,
+    '--ty': top, // 樣式表用它把頂端夾在「至少留一個圓點高」（見 .spot）
+    translate: `calc(var(--sp) * ${dx}) calc(var(--sp) * ${dy})`,
+  }
+}
 </script>
 
 <template>
   <div class="city">
     <div class="mapbox">
       <img :src="base + 'city-map.svg'" alt="緋夜城的地圖" draggable="false">
-      <button v-for="d in placed" :key="d.id" type="button" class="spot" data-spot :title="d.name" :class="{ on: d.id === picked, here: d.id === current }" :style="{ left: ((d.x ?? 0) / 1600) * 100 + '%', top: ((d.y ?? 0) / 1000) * 100 + '%' }" :aria-label="d.name" @click="pickDistrict(d.id)">
+      <button v-for="d in placed" :key="d.id" type="button" class="spot" data-spot :title="d.name" :class="{ on: d.id === picked, here: d.id === current }" :style="spotStyle(d)" :aria-label="d.name" @click="pickDistrict(d.id)">
         <span>{{ d.id === current ? '你' : '' }}</span>
       </button>
     </div>
@@ -60,10 +75,10 @@ const base = import.meta.env.BASE_URL
 </template>
 
 <style scoped>
-.mapbox { position: relative; aspect-ratio: 1600 / 1000; width: 100%; overflow: hidden; border-radius: 6px; background: var(--bg-term); }
+.mapbox { container-type: inline-size; --sp: clamp(18px, 2.2cqw, 26px); position: relative; aspect-ratio: 1600 / 1000; width: 100%; overflow: hidden; border-radius: 6px; background: var(--bg-term); }
 .mapbox img { width: 100%; height: 100%; display: block; user-select: none; }
 /* 圓點放在區名的上方（區名畫在底圖的熱點座標下面一點），不蓋住字（0gr-5） */
-.spot { position: absolute; width: 26px; height: 26px; margin: -36px 0 0 -13px; border-radius: 50%; border: 2px solid var(--ink); background: color-mix(in srgb, var(--bg-term) 80%, transparent); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.spot { top: max(var(--ty), calc(var(--sp) * 1.5)) !important; /* 最上面的區（玻璃岸）在手機上圓點不被地圖頂端切掉（0hd） */ position: absolute; width: var(--sp); height: var(--sp); margin: calc(var(--sp) * -1.4) 0 0 calc(var(--sp) * -0.5); border-radius: 50%; border: 2px solid var(--ink); background: color-mix(in srgb, var(--bg-term) 80%, transparent); cursor: pointer; display: grid; place-items: center; padding: 0; }
 .spot span { font: 900 var(--fs-tiny) var(--font); color: var(--on-a); }
 .spot.on { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 35%, transparent); }
 .spot.here { background: var(--a); }

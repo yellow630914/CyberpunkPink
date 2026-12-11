@@ -1037,6 +1037,8 @@ function build(c: Ctx): Offer | string {
   const opScoutBase = new Set<number>([...scoutStages, ...scoutNet])
   const opScout = new Set<number>([...opIdx.filter((i) => opScoutBase.has(i)), ...shuffle(deriveRng(state.rng, `commission_gen/${c.label}/opinion/scout`), opIdx.filter((i) => !opScoutBase.has(i))).slice(0, Math.max(0, SCOUT_BRANCH_MAX - opScoutBase.size))])
 
+  /** 這一件已經用過的圖頁：上一次的崗與第一個入口（同一張圖頁再用時換掉；0hf） */
+  const sameSheet = new Map<string, { post: string; entry: string }>()
   stages.forEach((st, i) => {
     const n = i + 1
     const last = n === total
@@ -1049,7 +1051,10 @@ function build(c: Ctx): Offer | string {
     const unseenFirst = (ids: string[]): string[] => [...ids.filter((id) => !sighted.has(id)), ...ids.filter((id) => sighted.has(id))]
     const unseenOnly = (ids: string[]): string[] => { const free = ids.filter((id) => !sighted.has(id)); return free.length > 0 ? free : ids }
     const reach: ReachPick | null = plan && plan.entries.length > 0 ? ((r) => ({ ...r, entries: unseenOnly(r.entries) }))(compatible(plan, unseenFirst(shuffle(rng, plan.entries)))) : null
-    const entries = reach ? reach.entries : sheet ? unseenOnly(shuffle(rng, marksOf(sheet, 'E'))) : []
+    const entries0 = reach ? reach.entries : sheet ? unseenOnly(shuffle(rng, marksOf(sheet, 'E'))) : []
+    // 圖頁和上一個現實面的階段一樣（單張圖的地圖會這樣）：第一個入口換掉，不讓這一段看起來和上一段一模一樣（0hf）
+    const again = sheet ? sameSheet.get(sheet.id) : undefined
+    const entries = again && entries0.length > 1 && entries0[0] === again.entry ? [...entries0.slice(1), entries0[0]!] : entries0
     let entryAt = 0
     const nextEntry = (): string => entries[entryAt++ % entries.length]!
     for (const face of st.faces) {
@@ -1103,7 +1108,11 @@ function build(c: Ctx): Offer | string {
         f.map = map.id
         f.sheet = sheet.id
         const guards = reach ? reach.posts : marksOf(sheet, 'G')
-        f.post = rng.pick(guards)
+        // 同一張圖頁再用一次時，崗換一個（有得換的話）：★ 與守衛的位置跟上一段不同（0hf；亂數照舊抽一次）
+        const prior = sameSheet.get(sheet.id)
+        const posts = prior && guards.length > 1 && guards.includes(prior.post) ? guards.filter((g) => g !== prior.post) : guards
+        f.post = rng.pick(posts)
+        if (face === 'meat') sameSheet.set(sheet.id, { post: f.post as string, entry: (branches[0] as { entry?: string }).entry ?? '' })
         if (last && type.main === 'meat') {
           const goal: Record<string, unknown> = { kind: decisive.kind }
           if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(reach && reach.goals.length > 0 ? reach.goals : marksOf(sheet, decisive.at!))

@@ -18,14 +18,14 @@ import LogViewSrc from '../../src/components/LogView.vue?raw'
 import EventBodySrc from '../../src/components/EventBody.vue?raw'
 
 describe('0gz⑧：骰出來差幾點', () => {
-  it('合計 11 對 DC 16：大失敗，寫「差 5 點（差 5 點以上算大失敗）」', () => {
-    expect(rollMargin({ die: 7, mod: 4, dc: 16, result: '大失敗' })).toBe('差 5 點（差 5 點以上算大失敗）')
+  it('合計 11 對 DC 16：大失敗，寫「差 5 點，5 點以上算大失敗」（0hj：不再括號套括號）', () => {
+    expect(rollMargin({ die: 7, mod: 4, dc: 16, result: '大失敗' })).toBe('差 5 點，5 點以上算大失敗')
   })
   it('失敗、剛好達到、成功、大成功、自然 1／20', () => {
     expect(rollMargin({ die: 8, mod: 4, dc: 16, result: '失敗' })).toBe('差 4 點')
     expect(rollMargin({ die: 12, mod: 4, dc: 16, result: '成功' })).toBe('剛好達到')
     expect(rollMargin({ die: 14, mod: 4, dc: 16, result: '成功' })).toBe('超過 2 點')
-    expect(rollMargin({ die: 18, mod: 4, dc: 16, result: '大成功' })).toBe('超過 6 點（超過 5 點以上算大成功）')
+    expect(rollMargin({ die: 18, mod: 4, dc: 16, result: '大成功' })).toBe('超過 6 點，5 點以上算大成功')
     expect(rollMargin({ die: 1, mod: 10, dc: 12, result: '大失敗' })).toBe('擲出 1 一定大失敗')
     expect(rollMargin({ die: 20, mod: 0, dc: 25, result: '大成功' })).toBe('擲出 20 一定大成功')
   })
@@ -49,8 +49,10 @@ describe('0gz④：誰穿著什麼', () => {
   })
   it('背包的詳情標出夥伴；夥伴的「從背包換上」不列別人身上的', () => {
     expect(BagSrc).toContain('data-worn-by')
-    expect(PartnerDressSrc).toContain('takenBy')
-    expect(PartnerDressSrc).toContain('wearerNames')
+    // 0hj：同名衣服按實例算，不再看「別人穿什麼」，改問引擎的 equipBlock（份數夠不夠）＋排除自己已穿的
+    expect(PartnerDressSrc).not.toContain('wearerNames')
+    expect(PartnerDressSrc).toContain('equipBlock')
+    expect(PartnerDressSrc).toContain('ownHeld')
   })
 })
 

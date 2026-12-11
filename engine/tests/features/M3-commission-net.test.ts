@@ -82,6 +82,10 @@ const DEF: Rec = {
     airgap_open: { type: 'open', name: '資料埠', effect: { stage: 4, gate_open: true, near_core: true } },
   },
 }
+/** 內海面自己寫了 defeat_event：字串是指定給內海的那一件、null 是不帶委託共用的那一件（dev/adr/0113）。 */
+const withNetDefeat = (id: string, v: string | null): Rec => ({ ...DEF, id, stages: (DEF.stages as Rec[]).map((st, i) => (i === 0 ? { ...st, faces: { ...(st.faces as Rec), net: { ...((st.faces as Rec).net as Rec), defeat_event: v } } } : st)) })
+const DEF_NET_OWN = withNetDefeat('cm_net_own', 'df_net_own')
+const DEF_NET_NONE = withNetDefeat('cm_net_none', null)
 /** 連動的 controls 寫 true（那張地圖全部的控制區）。 */
 const DEF_ALL = { ...DEF, id: 'cm_net_all', links: { ...(DEF.links as Rec), tap: { type: 'ease', name: '接管全部', effect: { stage: 3, controls: true } } } }
 /** 兩階段（小規模三階段）只為了看路線的後果：全走內海。 */
@@ -94,7 +98,7 @@ const DEF_NET3: Rec = {
 const PACK: ContentPack = {
   id: 'm3_commission_net',
   content: {
-    skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never, DEF_ALL as never, DEF_NET3 as never],
+    skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never, DEF_ALL as never, DEF_NET3 as never, DEF_NET_OWN as never, DEF_NET_NONE as never],
     defeat_event: [{ id: 'df_custom', name: '副本自訂的戰敗', kind: 'custom', factions: [], fails_commission: true, versions: { default: { text: '你被帶走了。', effects: [] } } }],
   },
 }
@@ -690,5 +694,24 @@ describe('共用的規則：現有的行為不變', () => {
     const reports = g.commit(retreat(g.k, g.state))
     expect(reports.some((r) => r.action === 'rewind' || r.rewind)).toBe(true)
     expect(readRun(g.state)).toBeNull()
+  })
+})
+
+describe('內海面的戰敗事件（0hz①，dev/adr/0113）', () => {
+  const netSetup = (def: string): Rec => {
+    const { game: g } = setup()
+    enter(g, {}, def)
+    face(g, 'net')
+    pick(g)
+    return netOpen(g).setup
+  }
+  it('這一面沒寫：用委託的 defeat_event（自訂了不算失敗事件的委託，內海打輸照它走）', () => {
+    expect(netSetup('cm_net')).toMatchObject({ defeat_event: 'df_custom' })
+  })
+  it('這一面自己指定了一件：用那一件，不是委託共用的', () => {
+    expect(netSetup('cm_net_own')).toMatchObject({ defeat_event: 'df_net_own' })
+  })
+  it('這一面寫 null：不帶委託共用的那一件（setup 的 defeat_event 是 null，netrun 的 GIVEN_KEYS 略過 null）', () => {
+    expect(netSetup('cm_net_none').defeat_event ?? null).toBeNull()
   })
 })

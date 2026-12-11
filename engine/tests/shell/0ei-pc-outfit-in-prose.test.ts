@@ -167,7 +167,7 @@ describe('不變式 2957：寫正文的場景層 <person> 帶主角與夥伴看�
     // 只有穿著、沒有外觀：那一塊只有穿著一行
     const onlyWear = rig({ fake: true, look: null })
     wear(onlyWear.game, 'pc', 'sailor', 'pleats', 'loafers')
-    expect(personOf(await freeNarrate(onlyWear.game, onlyWear.fake!), 'pc')).toEqual(['現在穿著：男娘水手服上衣（上身）、櫻町百褶裙（下身）、樂福鞋（鞋）'])
+    expect(personOf(await freeNarrate(onlyWear.game, onlyWear.fake!), 'pc')).toEqual(['現在穿著：男娘水手服上衣（上身）、櫻町百褶裙（下身）、樂福鞋（鞋）', '隨身武器：沒有帶武器，空手'])
   })
 
   it('飾品也算（頸）；夥伴有自己的一套（裝備功能用 npc 這一種回答）', () => {
@@ -176,7 +176,7 @@ describe('不變式 2957：寫正文的場景層 <person> 帶主角與夥伴看�
     wear(game, 'cp_mio', 'sailor2', 'pleats2')
     expect(descWear(game, 'pc')).toBe('男娘水手服上衣（上身）、項圈（頸）')
     expect(descWear(game, 'cp_mio')).toBe('男娘水手服上衣（上身）、櫻町百褶裙（下身）')
-    expect(pcDesc(game, 'cp_mio')!.fields.map(([f]) => f)).toEqual(['look', 'wear'])
+    expect(pcDesc(game, 'cp_mio')!.fields.map(([f]) => f)).toEqual(['look', 'wear', 'hold'])
   })
 
   it('主角在網內（掛點 ai.net 回了地點）：沒有穿著那一欄（網內看到的是化身），外觀照舊；回到現實又有', () => {
@@ -214,14 +214,15 @@ describe('不變式 2958：穿著的字數上限、外觀讓位、成人的過�
     const { game, fake } = rig({ fake: true, look: long })
     wear(game, 'pc', ...OUTFIT)
     const p = profileFor(game.k, game.state, 'pc')
-    expect(Array.from(`外觀：${p.look}\n現在穿著：${p.wear}`).length).toBeLessThanOrEqual(PERSON_LOOK_MAX)
+    expect(Array.from(`外觀：${p.look}\n現在穿著：${p.wear}\n隨身武器：${p.hold}`).length).toBeLessThanOrEqual(PERSON_LOOK_MAX)
     const lines = personOf(await freeNarrate(game, fake!), 'pc')!
-    expect(lines).toHaveLength(2)
+    // 0hm 起多一行「隨身武器」：三行合起來在上限以內
+    expect(lines).toHaveLength(3)
     expect(lines[1]).toBe(OUTFIT_LINE)
     // 全裸（0fz）：「全裸」那一行也算在內，兩行合起來照樣在 PERSON_LOOK_MAX 以內
     const bare = rig({ look: long })
     const b = profileFor(bare.game.k, bare.game.state, 'pc')
-    expect(Array.from(`外觀：${b.look}\n現在穿著：${b.wear}`).length).toBe(PERSON_LOOK_MAX)
+    expect(Array.from(`外觀：${b.look}\n現在穿著：${b.wear}\n隨身武器：${b.hold}`).length).toBe(PERSON_LOOK_MAX)
   })
 
   it('內衣、內褲是穿著，不是成人的事實：看得到時一般路由、成人路由、關掉「身體的私密描寫」都照樣列；穿在裡面時都不列', () => {
@@ -273,7 +274,7 @@ describe('不變式 2959：寫正文的 system 一直有 wear 那一段（提示
     expect(NARRATE_JSON.sections.wear).toBe(WEAR_RULE)
     expect(NARRATE_PROMPT.sections.some((s) => (s as { id?: string }).id === 'wear')).toBe(true)
     expect(WEAR_RULE).toContain('現在穿著')
-    expect(NARRATE_JSON.recipe.find((r) => r.kind === 'person_desc')!.fields.pc).toEqual(['look', 'wear'])
+    expect(NARRATE_JSON.recipe.find((r) => r.kind === 'person_desc')!.fields.pc).toEqual(['look', 'wear', 'hold'])
   })
 
   it('有沒有穿著，寫正文的 system 都一樣（system 不隨請求變），而且帶這一句；穿著不在 system 裡', async () => {

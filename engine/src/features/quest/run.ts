@@ -28,7 +28,7 @@ import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneSetupOf, settlePcTokens } from './roles'
-import { forStory } from './prose'
+import { forStory, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -423,6 +423,8 @@ function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, 
   const head = `任務「${titleOfEntry(l.entry)}」的任務點「${titleNamed(k, state, l.c.title)}」`
   const body = nodeOwnText(k, state, l)
   const out = [body !== undefined ? `${head}：${body}` : head]
+  // 設計備註裡給 AI 的寫法指示（0hk）：玩家的視窗讀不到，寫正文的 <story> 帶
+  for (const h of writeHints(l.c.raw.design_note)) out.push(`這一段的寫法：${h}`)
   if (opt) {
     const t = optionText(k, state, opt)
     out.push(`你選了「${causeOfOption(state, opt.label, k) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)

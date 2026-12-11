@@ -38,6 +38,8 @@ export function useCells(uses: number, max: number): boolean[] {
 
 /** 紀錄是哪一天（引擎記的是總分鐘） */
 export const dayOf = (at: number): number => fromMinutes(at).day
+/** 紀錄的時間「第 N 天 HH:MM」（0hj：原本只寫天，後面空著） */
+export const atText = (at: number): string => { const t = fromMinutes(at); return `第 ${t.day} 天 ${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}` }
 
 /** 次數是 0 的排在最後，其餘照引擎給的順序（穩定排序） */
 export function spentLast<T extends { spent: boolean }>(list: readonly T[]): T[] {

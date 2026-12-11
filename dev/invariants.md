@@ -4557,3 +4557,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3082 | 正式包裡用了 `{他}` 的事件都是單一生成角色、沒寫 gender；事件名沒有代號。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
 | 3083 | 開場白的 people 裡，出身夥伴不在主角這一處時有 where、在這一處的沒有；whereNowView 純讀，約見面的人照約好的那一塊。 | 0h9 | engine/tests/shell/0h9-partner-whereabouts.test.ts |
 | 3084 | 點跟著人走的任務列照她現在的位置說話與走；街區沒有標記時右欄仍列下一步；城市地圖點區與右欄選擇同步。 | 0h9 | ui/tests/fix/0h9-quest-next.test.ts |
+| 3085 | 同名的純衣服與飾品按份數算：背包份數扣掉別人拿的還有剩就能穿，只有一份才擋；事件選項照上一班打工選的做法出現（shift_mode）。 | 0hj、0hb、0hc | engine/tests/features/0hj-0hb-0hc.test.ts |
+| 3086 | 做不到的按鈕灰掉的原因直接寫在畫面上；🔞 只標在選項，結果彈窗與任務日誌不帶；背包把整疊在夥伴身上的分一區；沒有穿著部位的配件不寫「會換下」。 | 0hd、0hg | ui/tests/fix/0hd-misc-ui.test.ts |
+| 3087 | 遭遇卡與開戰挑到的是同一批（stable）；警戒滿格時最後一段檢定難一級；分支沒寫名字用中文種類名；委託台連用同一圖頁時崗與第一個入口換過；玩家文字的寫作指示只進給 AI 的 story。 | 0hf、0hk | engine/tests/features/0hf-0hk.test.ts |
+| 3088 | 內海戰鬥與修理的句子構裝名只包一層；潛入中可以染 SKIN；沒有接入點時列出有接入艙的店；行動圓環每格寫短名。 | 0ho、0hv | engine/tests/features/0ho-0hv-net-display.test.ts |
+| 3089 | 自由行動的價錢照所在地（店裡等於貨架價並帶剩餘，其餘目錄價乘區行情）；付款件數不超過玩家寫的數量；規則表定結果的行動判定帶 outcomes、轉折不收；here 有物價一行。 | 0hn | engine/tests/shell/0hn-money-items.test.ts |
+| 3090 | 寫正文與判定的請求帶隊伍、主角與隊友的隨身武器、副本現場、戰鬥上場與沒上場的人、continuity 的對象；算關係的請求帶時刻。 | 0hm | engine/tests/shell/0hm-ai-facts.test.ts |
+| 3091 | 內海面的 defeat_event 這一面自己寫的優先（null 不帶），沒寫才用委託的；最後一段沒人在場時動手檢定不用威嚇；玩家看得到的任務點、結局、事件字不含寫作指示括號。 | 0hz、0i0 | engine/tests/features/0hz-0i0.test.ts |

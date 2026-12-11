@@ -188,14 +188,14 @@ describe('不變式 2992：判定（理由與轉折）的請求帶同一份穿�
   it('判定的主角那一塊只有穿著（沒有外觀）；NPC 的欄位照舊', async () => {
     const { game, fake } = rig({ fake: true })
     await askFree(game, fake!)
-    expect(personOf(fake!.requestsFor('judge').at(-1)!, 'pc')).toEqual([`${PC_WEAR_FIELD}：${WEAR_NAKED}`])
+    expect(personOf(fake!.requestsFor('judge').at(-1)!, 'pc')).toEqual([`${PC_WEAR_FIELD}：${WEAR_NAKED}`, '隨身武器：沒有帶武器，空手'])
   })
 
   it('判定的配方資料：person_desc 的 pc 是 wear；提示詞 0.3.20 以上', async () => {
     const { readFileSync } = await import('node:fs')
     const { fileURLToPath } = await import('node:url')
     const judge = JSON.parse(readFileSync(fileURLToPath(new URL('../../data/prompts/tasks/judge.json', import.meta.url)), 'utf8')) as { recipe: Rec[] }
-    expect(judge.recipe.find((r) => r.kind === 'person_desc')!.fields.pc).toEqual(['wear'])
+    expect(judge.recipe.find((r) => r.kind === 'person_desc')!.fields.pc).toEqual(['wear', 'hold'])
     const [a, b, c] = PROMPT_DEFAULTS.version.split('.').map(Number) as [number, number, number]
     expect(a * 1_000_000 + b * 1_000 + c).toBeGreaterThanOrEqual(3_020)
   })

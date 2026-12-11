@@ -568,7 +568,7 @@ describe('0az 家園在主畫面裡（不變式 2841）', () => {
   it('擺設模式收起小隊、委託條、附近的人與進行中（主畫面原始碼）；日誌與行動列不收', async () => {
     const main = (await import('../../src/screens/MainScreen.vue?raw')).default as string
     for (const k of ['class="panel cut pad party"', 'class="panel cut pad job"', '<NearbyPeople', '<p class="h">進行中</p>']) expect(main.split('\n').find((l) => l.includes(k) || main.includes(k)) !== undefined, k).toBe(true)
-    expect(main).toMatch(/<section v-if="!homeBuild" class="panel cut pad party"/)
+    expect(main).toMatch(/<section v-if="!homeBuild(?: && !runOn)?" class="panel cut pad party"/) // 0ew-6：副本模式小隊只在 RunHere
     expect(main).toMatch(/<section v-if="!homeBuild(?: && !runOn)?" class="panel cut pad job"/) // 0ew-5：副本模式也收起委託條
     expect(main).toMatch(/<NearbyPeople v-if="!homeBuild"/)
     expect(main).not.toMatch(/<section[^>]*homeBuild[^>]*class="panel cut logp"/)

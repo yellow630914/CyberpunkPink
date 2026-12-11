@@ -7,7 +7,43 @@ import type { DeckSource, DiveDef } from './model'
 import { BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, diveDefProblems, isText, readDive } from './model'
 
 type FacilityTypeEntry = ContentEntry & { name?: unknown; functions?: unknown; dive?: unknown }
-type BlockLike = ContentEntry & { facilities?: Record<string, { name?: unknown }> }
+type BlockLike = ContentEntry & { name?: unknown; district?: unknown; facilities?: Record<string, { name?: unknown; type?: unknown }> }
+
+/** 擋下原因最多列幾處潛艙店（多的寫「等 N 處」） */
+const SPOTS_SHOWN = 4
+
+/**
+ * 全城有接入點（設施種類的 functions 有 dive）的店，一間一句「<區>・<街區>的「<店名>」」（0hv C5）：和現在站的同一區的排前面，其餘照內容的順序。
+ * 只讀內容（街區的設施表與設施種類），不看城市的路網，所以不是「最近的」而是「同一區的優先」。沒有任何一間（沒有城市內容）是空的。
+ */
+export function diveSpots(k: Kernel, state: GameState): string[] {
+  const kinds = new Set(
+    k.content.list<FacilityTypeEntry>(FACILITY_TYPE_KIND)
+      .filter((t) => Array.isArray(t.functions) && t.functions.includes('dive') && diveDefProblems(t.dive ?? {}).length === 0).map((t) => t.id),
+  )
+  if (!kinds.size) return []
+  const home = state.location.district
+  const rows: Array<{ near: boolean; text: string }> = []
+  for (const b of k.content.list<BlockLike>(BLOCK_KIND)) {
+    if (!isRecord(b.facilities)) continue
+    const dist = isText(b.district) ? k.content.get<ContentEntry & { name?: unknown }>('district', b.district) : undefined
+    const where = `${isText(dist?.name) ? `${dist.name}・` : ''}${isText(b.name) ? b.name : b.id}`
+    for (const f of Object.values(b.facilities)) {
+      if (!isRecord(f) || typeof f.type !== 'string' || !kinds.has(f.type)) continue
+      rows.push({ near: !!home && b.district === home, text: `${where}的「${isText(f.name) ? f.name : f.type}」` })
+    }
+  }
+  rows.sort((a, b) => Number(b.near) - Number(a.near))
+  return rows.map((r) => r.text)
+}
+
+/** 潛艙店的去處一句話（沒有可列的是空字串）。 */
+function spotsLine(k: Kernel, state: GameState): string {
+  const all = diveSpots(k, state)
+  if (!all.length) return ''
+  const shown = all.slice(0, SPOTS_SHOWN).join('、')
+  return `有接入艙的店：${shown}${all.length > SPOTS_SHOWN ? `，等 ${all.length} 處` : ''}。`
+}
 
 /** 現在站的這種接入點（設施的種類帶 dive）：費用、租用的甲板、押金、安全程度。 */
 export interface DiveHere {
@@ -101,7 +137,7 @@ export function diveOptions(k: Kernel, state: GameState): DiveOptions {
   if (diving) blocks.push('你已經潛入了：要換個接入點，先登出。')
   else {
     if (!pc) blocks.push('還沒有主角。')
-    if (!here) blocks.push('這裡沒有接入點：要在潛艙店這類有接入艙的設施上才能潛入。')
+    if (!here) blocks.push(`這裡沒有接入點：要在潛艙店這類有接入艙的設施上才能潛入。${spotsLine(k, state)}`)
     if (pc && !hasBridge(state, pc)) blocks.push('你沒有橋：沒有橋的人進不了內海。')
     if (pc && burning(state, pc)) blocks.push('你剛在網內倒下，還在燒傷中：一個小時內不能再潛入。')
     if (pc && here && state.money.cash < cost) {

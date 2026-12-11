@@ -10,6 +10,12 @@ export const OWNER = 'deck'
 export const EXT = 'deck'
 
 export const DECK_KIND = 'deck'
+/**
+ * 構裝體在給玩家看的句子裡的名字（0ho）：資料裡的名字已經帶「構裝體「…」」這種框的照原樣，沒有框的才包「構裝體「…」」。
+ * 和 netcombat 的 constructLabel 同一個規則；功能之間不能互相 import，所以各寫一份。
+ */
+export const bodyLabel = (name: string): string => (/^[^「」]{1,6}「.*」$/.test(name) ? name : `構裝體「${name}」`)
+
 export const CONSTRUCT_KIND = 'construct'
 export const SKIN_KIND = 'skin'
 export const RULE_KIND = 'deck_rule'

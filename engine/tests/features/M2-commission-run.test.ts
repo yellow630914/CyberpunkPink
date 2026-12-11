@@ -631,8 +631,8 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
       grade: 3, dc_base: 16, origin: { by: 'commission', commission: 'cm_t1', stage: 1, face: 'meat', defeat_event: 'df_custom', employer: 'nora', links: [] },
     })
     expect(extOf(game).reinforce).toEqual([
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r1' },
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r2' },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r1', stable: true },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r2', stable: true },
     ])
     expect(runOf(game)).toMatchObject({ step: 'play', branch: 'assault', map: inst.id, start_alert: 0 })
   })
@@ -643,9 +643,9 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
     face(game)
     pick(game, 'assault')
     expect(guardFoes(game)).toEqual([
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/1' },
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/2' },
-      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'elite', seed: 'cm_t1/1/3' },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/1', stable: true },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/2', stable: true },
+      { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'elite', seed: 'cm_t1/1/3', stable: true },
     ])
     expect(((extOf(game).guards as Rec).main as Rec).faction).toBe('hizakura')
     expect(Object.keys(extOf(game).guards as Rec)).toEqual(['main'])
@@ -936,6 +936,23 @@ describe('一段的目標（goal）', () => {
     face(d)
     pick(d, 'assault')
     expect(() => checkGoal(d.k, d.state)).toThrow(/不是動手的檢定/)
+  })
+
+  it('check：警戒滿格（100）時最後一段的檢定難一級（DC +2），摘要說明（0hf-0hk，不變式 3087）', () => {
+    const def = JSON.parse(JSON.stringify(DEF)) as typeof DEF
+    def.grade = 3
+    ;(def.stages[2]!.faces.meat as Rec).goal = { kind: 'check', at: 'T3', basic: 'mechanics' }
+    const content = [{ ...PACK, content: { ...PACK.content, commission: [] } }]
+    const g = setup({ content }).game
+    enter(g, {}, def)
+    commit(g, [{ op: 'ext', key: 'commission', value: { ...runOf(g), stage: 3 } }])
+    face(g)
+    pick(g, 'assault')
+    g.gridMove([1, 5])
+    const dcOf = (): number => checkGoal(g.k, g.state).timeline.find((b) => b.roll)!.roll!.dc as number
+    expect(dcOf()).toBe(16)
+    commit(g, [{ op: 'meter', kind: 'alert', key: runOf(g).map!, set: 100 }])
+    expect(dcOf()).toBe(18)
   })
 
   it('scene：沒有人登記 scene 就做不了（有原因）；登記了開那場場景，做完看 goal_done 才算', () => {

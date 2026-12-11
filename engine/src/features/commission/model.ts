@@ -486,7 +486,11 @@ export const dcBaseOf = (rules: CommissionRules, grade: number): number => rules
 /** 這個階段的名字：寫了用寫的，沒寫是「第 N 階段」。 */
 export const stageName = (def: CommissionEntry, n: number): string => def.stages[n - 1]?.name ?? `第 ${n} 階段`
 
-export const branchName = (b: BranchDef): string => b.name ?? b.id
+/** 分支沒寫名字時的中文名（0hf：押金的路線沒寫 name，選路與日誌露出 assault／stealth／talk）；生成的委託（fixer/gen.ts）用的是同一組字。 */
+export const BRANCH_KIND_NAME: Record<BranchKind, string> = { assault: '正面強攻', stealth: '潛進去', talk: '交涉', linked: '借助連動開出來的路', scouted: '踩點才知道的路' }
+
+/** 分支的名字：寫了用寫的，沒寫照種類給中文名（不露 id）。 */
+export const branchName = (b: BranchDef): string => (isText(b.name) ? b.name : BRANCH_KIND_NAME[b.kind] ?? b.id)
 
 // ---- 檢查 ----
 

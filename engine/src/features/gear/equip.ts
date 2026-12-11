@@ -43,6 +43,34 @@ function heldByOther(state: GameState, actor: string, uid: string): string | nul
   return null
 }
 
+/**
+ * 同一個物品 id、沒有 uid 的東西（服裝、飾品）在別人身上各有幾件（0hj：兩件窄管褲，一件在夥伴身上，另一件還是主角的）。
+ * 是物品實例的份數，不是 id：每個人穿著、帶著算一件（連身類佔好幾格也只算一件），飾品每戴一格算一件。回 [誰, …]（一件一筆，可重複）。
+ */
+export function plainHoldersOther(state: GameState, actor: string, id: string): string[] {
+  const out: string[] = []
+  for (const other of Object.keys(state.actors)) {
+    if (other === actor) continue
+    const g = gearOf(state, other)
+    if ([...Object.values(g.carry), ...Object.values(g.worn)].includes(id)) out.push(other)
+    for (const v of Object.values(g.acc)) if (v === id) out.push(other)
+  }
+  return out
+}
+
+/** 他／她（請___卸下）：看角色的性別；不知道用他。 */
+const pronounOfActor = (state: GameState, id: string): string => {
+  const g = state.actors[id]?.gender as string | undefined
+  return g === 'female' || g === 'trans_f' || g === 'futa' ? '她' : '他'
+}
+
+/** 擋下的句子：現在在誰身上、要先請誰卸下。多個人一起帶著時全部寫出來。 */
+function heldText(state: GameState, name: string, holders: string[]): string {
+  const uniq = [...new Set(holders)]
+  const names = uniq.map((h) => state.actors[h]?.name ?? h).join('、')
+  return `${name}現在在${names}身上，要先請${uniq.length === 1 ? pronounOfActor(state, uniq[0]!) : '對方'}卸下。`
+}
+
 function planEquip(k: Kernel, state: GameState, actor: string, what: string, slot?: string): Plan {
   if (!state.actors[actor]) return blocked(`沒有 ${actor} 這個角色。`)
   const gear = gearOf(state, actor)
@@ -55,8 +83,14 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
     const bp = blueprintOf(k, stack)
     if (!bp) return blocked('這一件不能穿戴。')
     // 夥伴已經帶著、穿著的這一件：不能再拿（0gq④：空手開局時夥伴的槍在共用的背包裡，主角不能裝上）
-    const holder = heldByOther(state, actor, what)
-    if (holder) return blocked(`${bp.name}現在在${state.actors[holder]?.name ?? holder}身上，要先請他卸下。`)
+    // 同名的服裝是份數：背包裡有 N 件，別人身上占掉幾件，剩下的才輪得到這個人（0hj）；有 uid 的成品一件就是一件
+    if (stack.data?.uid === undefined) {
+      const others = plainHoldersOther(state, actor, what)
+      if (others.length > 0 && stack.qty - others.length < 1) return blocked(heldText(state, bp.name, others))
+    } else {
+      const holder = heldByOther(state, actor, what)
+      if (holder) return blocked(heldText(state, bp.name, [holder]))
+    }
     if (bp.kind === 'weapon') {
       const carry = bp.carry!
       if (slot !== undefined && slot !== carry) {
@@ -99,7 +133,8 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
     // 頸與腿原本的那個會換下來，所以不算在已經戴著的數量裡；收進收納的那幾個（M6-dress）也不能用
     const worn = ACCESSORY_SLOTS.filter((s) => s !== target && gear.acc[s] === what).length
     const stashed = (gear.stash ?? []).filter((e) => e.item === what && !(e.slot === target)).length
-    if (worn >= countItem(state.inventory, what) - stashed) return blocked('背包裡的這個飾品都已經戴上了。')
+    const others = plainHoldersOther(state, actor, what)
+    if (worn + others.length >= countItem(state.inventory, what) - stashed) return blocked(others.length > 0 && worn === 0 ? heldText(state, item.name, others) : '背包裡的這個飾品都已經戴上了。')
     changes = [slotChange(actor, 'acc', target, what)]
     summary = `戴上${item.name}。`
   }
@@ -113,8 +148,11 @@ export function equipBlock(k: Kernel, state: GameState, actor: string, what: str
   return planEquip(k, state, actor, what, slot).block
 }
 
+/** 替夥伴換（actor 不是主角）時，日誌那一句前面寫是誰（0hj：「脫下灰西裝白襯衫。」看不出是誰脫的）；主角自己照舊。 */
+const summaryFor = (state: GameState, actor: string, summary: string): string => (actor !== state.pc && state.actors[actor] ? `${state.actors[actor]!.name}：${summary}` : summary)
+
 const draft = (state: GameState, actor: string, action: 'gear.equip' | 'gear.unequip', plan: Pick<Plan, 'changes' | 'summary' | 'timeline'>): ReportDraft => ({
-  kind: 'action', action, location: clone(state.location), actor, party: [], timeline: plan.timeline, changes: plan.changes, outcome: { result: 'ok', summary: plan.summary },
+  kind: 'action', action, location: clone(state.location), actor, party: [], timeline: plan.timeline, changes: plan.changes, outcome: { result: 'ok', summary: summaryFor(state, actor, plan.summary) },
 })
 
 /** 穿上、帶上、戴上。不能穿就丟錯（訊息是 equipBlock 回傳的原因）。what 給成品的 uid，或飾品的物品 id。 */

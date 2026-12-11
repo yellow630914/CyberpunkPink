@@ -207,7 +207,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         <div v-if="!life" class="empty-note" data-seduce-none>開始一局之後才能調。</div>
         <div v-else class="grid2" data-seduce>
           <div class="srow" :class="{ chg: seduceAt !== SCENE_AFFINITY }" data-seduce-affinity>
-            <span class="nm2">誘惑開成人場景要的親密度<Hint>誘惑成功之後，引擎先看「有沒有可能」才去問 AI 要不要進成人場景：對方對你的親密度到這個數字以上，或你們的傾向對得上，才問；都沒有就不問、不進場景，日誌寫沒進的原因。看的是這一次行動開始之前的親密度。數字越小越容易進，0 是不看親密度。這只決定要不要去問：進不進、怎麼進還是 AI 判斷，你也可以在場景開始前略過。範圍 {{ SCENE_AFFINITY_RANGE[0] }}～{{ SCENE_AFFINITY_RANGE[1] }}，每次 {{ SCENE_AFFINITY_STEP }}，預設 {{ SCENE_AFFINITY }}。</Hint></span>
+            <span class="nm2">誘惑開成人場景要的親密度<Hint>誘惑成功之後，遊戲先看「有沒有可能」才去問 AI 要不要進成人場景：對方對你的親密度到這個數字以上，或你們的傾向對得上，才問；都沒有就不問、不進場景，日誌寫沒進的原因。看的是這一次行動開始之前的親密度。數字越小越容易進，0 是不看親密度。這只決定要不要去問：進不進、怎麼進還是 AI 判斷，你也可以在場景開始前略過。範圍 {{ SCENE_AFFINITY_RANGE[0] }}～{{ SCENE_AFFINITY_RANGE[1] }}，每次 {{ SCENE_AFFINITY_STEP }}，預設 {{ SCENE_AFFINITY }}。</Hint></span>
             <input type="number" class="inp num" :min="SCENE_AFFINITY_RANGE[0]" :max="SCENE_AFFINITY_RANGE[1]" :step="SCENE_AFFINITY_STEP" :value="seduceAt" aria-label="誘惑開成人場景要的親密度" data-seduce-affinity-input @change="onSeduce">
             <span class="df">預設 <b>{{ SCENE_AFFINITY }}</b></span>
           </div>

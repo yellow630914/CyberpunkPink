@@ -33,7 +33,7 @@ async function wait() {
     </button>
     <span v-if="v.cover" class="chip" data-run-cover>{{ COVER_TEXT[v.cover] ?? v.cover }}</span>
     <span class="chip" data-run-guards>守衛 {{ guardsLeft }}</span>
-    <span v-if="sight !== null" class="chip" data-run-light title="目前看得到幾格遠（引擎的視野）">光線：看 {{ sight }} 格</span>
+    <span v-if="sight !== null" class="chip" data-run-light title="目前看得到幾格遠（系統的視野）">光線：看 {{ sight }} 格</span>
     <span v-for="(c, i) in carried" :key="i" class="chip carry" data-run-carry>{{ c }}</span>
     <span class="grow" />
     <ReasonButton sm :reason="null" data-run-wait title="原地等一格（空白鍵）" @go="wait">等一格<kbd>空白</kbd></ReasonButton>

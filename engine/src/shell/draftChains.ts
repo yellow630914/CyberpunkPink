@@ -26,6 +26,7 @@ import type { EventGateResult } from './ai/eventGate'
 import { applyGate, castStateOf, eventGateInput, hasAiGate } from './ai/eventGate'
 import type { NarratedInput } from './narrated'
 import { narrateInputOf } from './narrated'
+import { relateFrame } from './ai/people'
 
 /** 一條草稿鏈的寫法。 */
 export interface DraftChainSpec {
@@ -180,6 +181,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
           report: {
             ...(draft.action ? { action: draft.action } : {}), outcome: draft.outcome.result, summary: draft.outcome.summary,
             ...(draft.narration?.results?.length ? { results: draft.narration.results } : {}), timeline: clipBeats(draft.timeline.map((b) => b.text)),
+            ...relateFrame(ctx.state),
           },
           state: castStateOf(ctx.k, ctx.state, draft),
           ...(spec.relateYieldsAffinity ? { settled: settledAffinity(draft) } : {}),

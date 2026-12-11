@@ -242,9 +242,9 @@ describe('不變式 2777：顧店的人', () => {
     expect(e.people.counter()).toBeNull()
     enterShop(e)
     const far = { host: { id: 'npcs:clerk:b_a:F3:host', name: '店員', kind: 'staff' }, near: false, reason: '要站到店員旁邊才行。' }
-    expect(e.people.counter()).toEqual(far)
+    expect(e.people.counter()).toEqual({ ...far, reason: expect.stringMatching(/要站到店員旁邊才行。$/) })  // 0hk：原因句前面多寫人在哪、離幾格
     const o = oracle(e)
-    expect(counterOf(o.k, o.state)).toEqual(far)
+    expect(counterOf(o.k, o.state)).toEqual(e.people.counter())
     expect(e.world.walk([4, 2]).ok).toBe(true)
     expect(e.people.counter()).toEqual({ ...far, near: true, reason: null })
   })

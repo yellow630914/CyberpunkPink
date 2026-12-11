@@ -75,14 +75,14 @@ describe('白箱 maze：報名的擋法（CYBERSPACE 8.2 節「報名」）', ()
     expect(enterBlocks(game.k, st, 'rookie').join('')).not.toContain('燒傷')
   })
 
-  it('公開組（own）：裝著超過 II 級的構裝寫「比賽版或 II 級以下」；沒有武器構裝的原因寫「館方的比賽版，或 II 級以下」', () => {
+  it('公開組（own）：裝著超過 II 級的構裝寫「比賽版或 II 級以下」；沒有武器構裝的原因寫「比賽版，或 II 級以下」', () => {
     const game = ready({ content: [rulePack({ brackets: { open: { kit: ['cs_tw_gun_rent'] } } })] as never })
     // 假世界的構裝都是 I 級：把一件改成 III 級的複本內容不方便，改看沒有武器構裝的那一句
     const st = clone(game.state)
     const deck = st.actors[st.pc!]!.ext.deck as { slots: string[] }
     deck.slots = deck.slots.filter((s) => s !== 'cs_tw_gun_rent' && s !== 'cs_tw_blade_rent')
     const why = enterBlocks(game.k, st, 'open').join('')
-    expect(why).toContain('公開組要有能用的武器構裝（館方的比賽版，或 II 級以下）')
+    expect(why).toContain('公開組要有能用的武器構裝（比賽版，或 II 級以下）')
   })
 
   it('沒有館方甲板的組別：隊上沒有人有甲板就擋「這一組要用自己的甲板」', () => {

@@ -126,12 +126,12 @@ describe('0gk 整條鏈：扣款照標價、請求帶價錢的來源', () => {
 })
 
 describe('0gk 預設資料與規則的字', () => {
-  it('judge.json 的 goods、reward.json 的第 6 點、narrate.json 的第 2 條和程式一字不差；版本 0.3.25', () => {
+  it('judge.json 的 goods、reward.json 的第 6 點、narrate.json 的第 2 條和程式一字不差；版本 0.3.26', () => {
     expect(readJson('tasks/judge.json').sections.goods).toBe(JUDGE_GOODS_RULE)
     expect((readJson('tasks/reward.json').sections.framework as string[]).find((l) => l.startsWith('6.'))).toBe(`6. ${REWARD_SPEND_RULE}`)
     expect((readJson('tasks/narrate.json').sections.framework as string[]).some((l) => l.includes(GOODS_FLOW_RULE))).toBe(true)
-    expect(readJson('version.json').version).toBe('0.3.25')
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.25')
+    expect(readJson('version.json').version).toBe('0.3.26')
+    expect(PROMPT_DEFAULTS.version).toBe('0.3.26')
   })
   it('規則的內容：標價就是金額、沒有標價照 <prices>、金額只照 <results>', () => {
     expect(REWARD_SPEND_RULE).toContain('<goods> 有標價的東西，金額就是標價')

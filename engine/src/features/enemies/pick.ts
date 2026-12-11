@@ -5,6 +5,7 @@
 // - 候選：這個勢力、這個位階、等級範圍含這一級的制式兵種（不含具名、不含掛在格上的一台、不含蕾絲／程式／機甲）。
 //   沒有任何一個範圍含這一級時，照最近的一級（ENEMIES 1.6 節、dev/adr/0013 D5）：範圍離這一級最近的那幾個兵種。
 // - 亂數是 deriveRng(state.rng, 'enemy_pick/<seed>')：同一個狀態、同一個 seed 永遠挑到同一個（候選照 id 排好再抽）。
+//   stable: true（0hf，委託的守衛用）：亂數不看游標，同一個種子永遠同一個，遭遇卡預先看得到的人就是開戰時的人。
 //   沒寫 seed 時是空字串；同一場要挑好幾個時每一個給不同的 seed（委託的副本用「委託、階段、第幾個」）。
 // - culture（選填；簾後館每場遭遇擲到的文化，M4-curtain-fall）：只挑資料裡 culture 是這個值的兵種，勢力不看（館方的敵人 faction 寫 none，文化才是出身）；其餘規則一樣。
 // - 挑到之後的單位就是 enemy 來源做出來的（數值、站位、附屬單位 attached 都一樣）；等級夾在這個兵種的範圍裡（照最近的那一級算數值）。
@@ -113,10 +114,11 @@ export function pickProblems(k: Cx, spec: PickSpec): string[] {
 }
 
 /** 挑一個兵種的 id。同一個狀態、同一個 seed 永遠同一個；挑不到丟錯（訊息寫出勢力、等級、位階）。 */
-export function pickEnemy(k: Cx, state: GameState, spec: PickSpec, seed = ''): string {
+export function pickEnemy(k: Cx, state: GameState, spec: PickSpec, seed = '', stable = false): string {
   const ids = pickCandidates(k, spec)
   if (!ids.length) throw new Error(pickProblems(k, spec)[0])
-  return deriveRng(state.rng, `enemy_pick/${seed}`).pick(ids)
+  // stable（0hf）：游標不算進去，同一個種子在這一局裡永遠挑到同一個——遭遇卡先看到的人，和之後開戰的人是同一個
+  return deriveRng(stable ? { seed: state.rng.seed, cursor: 0 } : state.rng, `enemy_pick/${seed}`).pick(ids)
 }
 
 /** 「誰上場」的 enemy_pick 來源：先挑兵種，再交給 enemy 來源做出單位（strength、name、attached 照 enemy 的寫法）。 */
@@ -125,10 +127,10 @@ export function enemyPickUnit(k: Cx, state: GameState, ref: Record<string, unkno
   if (seed === undefined) throw new Error('enemy_pick 的 seed 要是字串或數字')
   const field = ctx.mode !== undefined && modeOf(k.content, ctx.mode)?.layer === 'net' ? 'net' : 'meat'
   const spec = { faction: ref.faction, grade: ref.grade ?? ctx.grade, rank: ref.rank, field, ...(ref.color !== undefined ? { color: ref.color } : {}), ...(ref.culture !== undefined ? { culture: ref.culture } : {}) } as PickSpec
-  const id = pickEnemy(k, state, spec, seed)
+  const id = pickEnemy(k, state, spec, seed, ref.stable === true)
   const e = resolveEnemy(k.content, id)
   // 等級夾在這個兵種的範圍裡：範圍以外照最近的那一級算數值（D5）
   const grade = Math.min(e.grades[1], Math.max(e.grades[0], spec.grade))
-  const { faction: _f, rank: _r, seed: _s, from: _from, culture: _c, ...rest } = ref
+  const { faction: _f, rank: _r, seed: _s, from: _from, culture: _c, stable: _st, ...rest } = ref
   return enemyUnit(k, state, { ...rest, id, grade }, ctx)
 }

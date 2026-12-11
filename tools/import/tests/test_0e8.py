@@ -43,8 +43,9 @@ def scenes(e: dict):
 
 
 def needs_target_unwilling(opt: dict) -> bool:
-    n = opt.get('need') or {}
-    return n.get('kind') == 'content_on' and n.get('tag') == 'target_unwilling'
+    need = opt.get('need') or {}
+    ns = need if isinstance(need, list) else [need]  # need 可以是一串條件（0hb：content_on 加 shift_mode）
+    return any(n.get('kind') == 'content_on' and n.get('tag') == 'target_unwilling' for n in ns)
 
 
 class TestCaptiveLead(unittest.TestCase):

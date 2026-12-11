@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import Hint from '../Hint.vue'
 import LensPanel from './LensPanel.vue'
-import { MARK_NAME, SELF_TEXT, TYPE_COLOR, dayOf, shownMarks, sourceName } from '../../lib/mediaView'
+import { MARK_NAME, SELF_TEXT, TYPE_COLOR, atText, shownMarks, sourceName } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -36,7 +36,7 @@ void props
         <b data-label>{{ r.label }}</b>
         <small>
           <span class="tc" :style="{ '--c': TYPE_COLOR[r.type] }">{{ r.type_name }}</span>
-          第 {{ dayOf(r.at) }} 天・<span data-pov>{{ r.pov_text }}</span>
+          <span data-at>{{ atText(r.at) }}</span>・<span data-pov>{{ r.pov_text }}</span>
           <span class="tag" data-source :data-source-kind="r.source.kind">來源：{{ sourceName(r.source.kind) }}</span>
           <span v-if="r.by !== null">・{{ r.by_name }}拍的</span>
           <span v-if="r.marks.includes('self')" class="tag hot" data-self>{{ SELF_TEXT }}</span>

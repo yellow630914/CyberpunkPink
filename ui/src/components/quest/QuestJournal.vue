@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount } from 'vue'
 import type { QuestLogEntry } from '@engine/src/features/quest'
 import { useEngine } from '../../stores/engine'
 import { journalSections } from '../../lib/questView'
+import { withoutAdultMark } from '../../lib/adultMark'
 
 /**
  * 任務日誌（備忘錄的「任務」頁籤；UI 3.1、SERIES 第 8 節）：依線分組，每組分進行中、已完成、已停住三段。
@@ -51,7 +52,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
           <ul v-if="q.done.length" class="nodes done">
             <li v-for="n in q.done" :key="n.node" data-journal-done>
               <span class="ck" aria-hidden="true">✓</span><span>{{ n.title }}</span>
-              <small v-if="n.branch" data-journal-branch>選了：{{ n.branch }}</small>
+              <small v-if="n.branch" data-journal-branch>選了：{{ withoutAdultMark(n.branch) }}</small>
             </li>
           </ul>
           <ul v-if="q.missed.length" class="nodes missed">

@@ -49,10 +49,29 @@ function foeOf(ref: UnitRef): { name: string; grade: number | null } {
   return { name, grade: g !== null && Number.isFinite(g) ? g : null }
 }
 
-export function foeSummary(foes: readonly UnitRef[]): ContactFoe[] {
+/**
+ * 卡上的敵人：enemy_pick 的人（委託的守衛）預先照開戰時一樣的挑法問出真正的兵種名字（0hf：卡上寫「嘍囉」，打的是「屋頂的信差」）；
+ * 挑法由 stable 的種子決定、不看亂數游標，所以和之後開戰的是同一個。問不到（沒有來源、挑不到）退回位階的說法。
+ */
+function realName(k: GridKernel, state: GameState, ref: UnitRef): string | undefined {
+  if (ref.from !== 'enemy_pick' || ref.stable !== true) return undefined
+  try {
+    const source = (k as unknown as { battle?: { getUnitSource(kind: string): ((r: Record<string, unknown>, c: Record<string, unknown>) => { name?: unknown }) | undefined } }).battle?.getUnitSource('enemy_pick')
+    if (!source) return undefined
+    const grade = typeof ref.grade === 'number' ? ref.grade : 1
+    const init = source(ref as unknown as Record<string, unknown>, { k, state, side: 'foe', mode: 'lethal', grade, allyCount: Math.max(1, state.party.length + 1) })
+    return typeof init.name === 'string' && init.name ? init.name : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function foeSummary(foes: readonly UnitRef[], resolve?: (ref: UnitRef) => string | undefined): ContactFoe[] {
   const out: ContactFoe[] = []
   for (const f of foes) {
-    const { name, grade } = foeOf(f)
+    const base = foeOf(f)
+    const name = resolve?.(f) ?? base.name
+    const grade = base.grade
     const hit = out.find((x) => x.name === name && x.grade === grade)
     if (hit) hit.count += 1
     else out.push({ name, grade, count: 1 })
@@ -97,7 +116,7 @@ export function contactView(k: GridKernel, state: GameState): ContactView | null
     name,
     why: group.why ?? null,
     faction: group.faction ?? null,
-    foes: foeSummary(group.foes),
+    foes: foeSummary(group.foes, (ref) => realName(k, state, ref)),
     by: contact.by,
     zone,
     found: foundText(contact.how, asked, name, zone),

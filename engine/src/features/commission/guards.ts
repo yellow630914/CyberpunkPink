@@ -40,7 +40,7 @@ export function squadOf(state: Pick<GameState, 'pc' | 'party' | 'actors'>): numb
  * attached 是這一場遭遇的附屬單位（面的 attached 欄位，詞條「獵犬」那類）：只寫在第一個敵人的 UnitRef 上（enemy_pick 會照 UnitRef.attached 蓋掉兵種自己的）。
  */
 export const foeRef = (def: CommissionEntry, n: number, grade: number, rank: Rank, i: number | string, attached?: unknown[], faction = def.target_faction): UnitRef => ({
-  from: 'enemy_pick', faction, grade, rank, seed: `${def.id}/${n}/${i}`,
+  from: 'enemy_pick', faction, grade, rank, seed: `${def.id}/${n}/${i}`, stable: true,
   ...(attached && attached.length > 0 ? { attached: attached.map((a) => ({ ...(a as object) })) } : {}),
 })
 

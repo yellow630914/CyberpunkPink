@@ -138,7 +138,8 @@ function weaponRows(w: BattleWeapon, names: InfoNames, withHit: boolean): InfoRo
   const out: InfoRow[] = []
   const cls = names.content('weapon_class', w.class)
   if (cls) out.push(row('class', '類型', cls))
-  for (const l of weaponLines(w)) if (withHit || l.label !== '命中') out.push(row(`w.${l.label}`, l.label, l.value))
+  // 目錄與商店的命中只含零件給的，不含持有人的屬性與技能（背包裡的是含的）：標明（0hd）
+  for (const l of weaponLines(w)) if (withHit || l.label !== '命中') out.push(row(`w.${l.label}`, withHit && l.label === '命中' ? '命中（零件給的）' : l.label, l.value))
   if (w.far) out.push(row('w.far', '遠處', `距離 ${w.far.beyond} 以上 ${w.far.dice}d6`))
   return out
 }
@@ -170,8 +171,10 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   if (bp.brand) rows.push(row('brand', '牌子', names.brand(bp.brand)))
   rows.push(row('legal', '合法性', legalName(bp.legal)))
   if (isNum(bp.size)) rows.push(row('size', '大小', String(bp.size)))
-  if (isNum(bp.weight) && bp.weight > 0) rows.push(row('weight', '重量', String(bp.weight)))
-  if (isNum(bp.price)) rows.push(row('price', '價錢', fmt(bp.price)))
+  // 武器與護甲的設計圖數字是「設計圖本身」的底重與底價，裝上零件的成品（背包裡看到的）會不一樣；標明，不讓人以為是同一個數字（0hd）
+  const baseNote = bp.kind === 'weapon' || bp.kind === 'armor' ? '（設計圖底）' : ''
+  if (isNum(bp.weight) && bp.weight > 0) rows.push(row('weight', `重量${baseNote}`, String(bp.weight)))
+  if (isNum(bp.price)) rows.push(row('price', `價錢${baseNote}`, fmt(bp.price)))
   if (bp.kind === 'weapon') {
     if (bp.carry) rows.push(row('carry', '帶在', slotName(bp.carry)))
     if (src.facts?.weapon) rows.push(...weaponRows(src.facts.weapon, names, true))
@@ -187,7 +190,8 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   if (bp.kind === 'cyberware') {
     if (bp.slot) rows.push(row('part', '部位', slotName(bp.slot)))
     if (bp.invasiveness) rows.push(row('invasiveness', '侵入度', INVASIVENESS_NAME[bp.invasiveness] ?? bp.invasiveness))
-    if (isNum(bp.sink_cost)) rows.push(row('sink', '沉溺成本', String(bp.sink_cost)))
+    // 設計圖的基礎值；實際裝上的成本還要加零件、怪癖給的（身體分頁與建角寫的是算好的那個），所以標明是設計圖的（0hj：橋標題 5、詳細 6）
+    if (isNum(bp.sink_cost)) rows.push(row('sink', '設計圖的沉溺成本', String(bp.sink_cost)))
     rows.push(row('needs_bridge', '需要橋', bp.needs_bridge === false ? '不需要' : '需要'))
     if (bp.lock) rows.push(row('lock', '授權鎖', LOCK_NAME[bp.lock] ?? bp.lock))
     if (isNum(bp.upkeep_weekly) && bp.upkeep_weekly > 0) rows.push(row('upkeep', '每週維護', fmt(bp.upkeep_weekly)))
@@ -218,6 +222,9 @@ function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
   if (isNum(it.price)) rows.push(row('price', '價錢', fmt(it.price)))
   if (it.covers?.length) rows.push(row('covers', '佔格', it.covers.map(slotName).join('、')))
   if (isNum(it.exposure)) rows.push(row('exposure', '曝露度', String(it.exposure)))
+  // 衣服的風格值是真的會算進外觀的效果：列出來，說明寫了風格 +N 就不會又說沒有額外的效果（0hj）
+  const styleVal = (it as { style?: { value?: unknown } }).style?.value
+  if (isNum(styleVal) && styleVal !== 0) rows.push(row('style', '風格', signed(styleVal)))
   if (it.long) rows.push(row('long', '長外套', '是'))
   if (isNum((it as { conceal?: number }).conceal) && (it as { conceal?: number }).conceal! > 0) rows.push(row('conceal', '藏匿量', `+${(it as { conceal?: number }).conceal}`))
   if (it.use) rows.push(row('consumable', '用法', it.consumable === false ? '可重複使用' : '用掉就沒了'))
@@ -233,7 +240,7 @@ function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
   const tags = [...(it.tags ?? [])]
   return {
     kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
-    plain: effects.length === 0 && uses.length === 0,
+    plain: effects.length === 0 && uses.length === 0 && !(isNum(styleVal) && styleVal !== 0),
   }
 }
 

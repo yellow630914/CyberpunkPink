@@ -22,6 +22,8 @@ const eng = useEngine()
 const ui = useUi()
 
 const lock = computed(() => eng.deck.lock())
+/** 潛入中（0hv C9）：甲板、構裝與腳本唯讀，SKIN 可以換、顏色可以染（使用者 2026-12-10 裁決；DIVE_ALLOW 放行 gear.dye） */
+const diving = computed(() => eng.dive.view().diving)
 const view = computed(() => eng.deck.view())
 const nums = computed(() => eng.deck.numbers())
 const sync = computed(() => eng.deck.sync())
@@ -98,7 +100,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
   <section class="net">
     <div class="netcol">
     <div class="panel cut pad">
-      <p v-if="lock" class="blocking" data-testid="deck-lock">{{ lock }}甲板、構裝與腳本唯讀。</p>
+      <p v-if="lock" class="blocking" data-testid="deck-lock">{{ lock }}甲板、構裝與腳本唯讀。<template v-if="diving">SKIN 可以換，顏色也可以染。</template></p>
       <p class="h">甲板<Hint>有甲板才有 RAM。甲板決定構裝槽幾格與防火牆；構裝體佔兩格。換甲板時裝不下的構裝退回背包。</Hint></p>
       <div v-if="deck?.has" class="dh">
         <ItemSlot :item="deckSlot({ item: deck.deck!, name: deck.name!, grade: deck.grade })" size="md" inert />

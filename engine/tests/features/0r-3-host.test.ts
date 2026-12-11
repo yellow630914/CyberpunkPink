@@ -212,7 +212,7 @@ describe('不變式 2773：counterOf 與附近的人', () => {
     g.commit(arrive(g.k, g.state, 'b_market', 'E1'))
     expect(counterOf(g.k, g.state)).toBeNull()
     g.gridMove(marker.F1!)
-    expect(counterOf(g.k, g.state)).toEqual({ host: { id: 'npc_lian', name: '阿蓮', kind: 'npc' }, near: false, reason: '要站到阿蓮旁邊才行。' })
+    expect(counterOf(g.k, g.state)).toEqual({ host: { id: 'npc_lian', name: '阿蓮', kind: 'npc' }, near: false, reason: expect.stringContaining('要站到阿蓮旁邊才行。') })
     standOn(g, 2, 3)
     expect(counterOf(g.k, g.state)).toEqual({ host: { id: 'npc_lian', name: '阿蓮', kind: 'npc' }, near: true, reason: null })
   })

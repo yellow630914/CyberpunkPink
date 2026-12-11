@@ -39,3 +39,14 @@ export function forStory(text: string): string {
     .replace(SPACES, ' ')
   return out === text ? text : out.replace(/\s+([，。；、）)」])/g, '$1').trim()
 }
+
+/**
+ * 任務點的 design_note 裡寫給 AI 的「寫法」指示（0hk）：作者用「（工單 NNN 設計備註：寫法：…）」圈起來的那一句。
+ * 以前這種指示夾在玩家看的 text 裡（琥珀的桌子：「在哪裡碰面就照哪裡寫…」），玩家讀得到；現在放在 design_note（玩家畫面不顯示），
+ * 寫正文的請求（<story>）才帶。只認「設計備註：寫法：」開頭的括號，其餘的設計說明（旗標、算式）不外送。
+ */
+const HINT = /[（(]\s*工單\s*[0-9a-z]+\s*設計備註\s*[：:]\s*寫法\s*[：:]\s*([^（）()]*?)\s*[）)]/g
+export function writeHints(note: unknown): string[] {
+  if (typeof note !== 'string' || !note.includes('寫法')) return []
+  return [...note.matchAll(HINT)].map((m) => m[1]!.trim()).filter((t) => t !== '')
+}

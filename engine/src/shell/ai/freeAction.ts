@@ -23,7 +23,7 @@ import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import { narrateNetOf, netReportPart, netWrapOf } from './net'
 import type { CallNames } from './people'
-import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor, pronounOf } from './people'
+import { avatarTextFor, bystandersFor, inNetNow, narrateFrame, peopleFor, personFor, pronounOf, relateFrame } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { SCENE_RELATE_RULE, SCENE_REWARD_RULE, isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskPromptSpec } from './compose'
@@ -74,7 +74,14 @@ export const JUDGE_PRONOUN_RULE = '<input> 的 actor 的 pronoun（有才有）�
  * 待修 0gk（0fp 重驗 N3）：買熱咖啡 6 次，扣的錢 2、15、3 不一，3 次正文寫付了錢、現金沒少。算回報的金額依據「照抄判定的一段字」，判定的理由與轉折卻是 AI 自己編的價錢，
  * 沒有任何一個價錢的來源。判定也看得到玩家的話提到的物品與店家標價；寫到付錢時照標價，沒有標價的不寫金額（金額由算回報照 <prices> 定）。
  */
-export const JUDGE_GOODS_RULE = '<goods>（有才有）是玩家的話提到名字的物品與店家的標價。理由與轉折寫到付錢時，金額照標價寫；<goods> 沒有的東西，只寫付了錢，不自己編金額。'
+export const JUDGE_GOODS_RULE = '<goods>（有才有）是玩家的話提到名字的物品與店家的標價；站在店裡的，標價後面接這間店今天上架的剩餘件數（貨架上的事實）。理由與轉折寫到付錢時，金額照標價寫；<goods> 沒有的東西，只寫付了錢，不自己編金額。'
+
+/**
+ * 判定的 system 講 <outcomes> 的一句（0hn；一直都在：system 不隨請求變；那一段有才有）。
+ * 待修 0hn（0fl，測試 session W16）：殺價失敗，結果是「今天的價錢不變」，轉折卻寫「價錢比剛才高了一截」。有些行動的結果完全由規則表照成功程度查出來（算回報不問 AI），
+ * 判定不知道表怎麼寫。請求帶 <outcomes>：每一種成功程度程式已經定好的結果，理由與轉折在那個結果之內寫。
+ */
+export const JUDGE_OUTCOMES_RULE = '<outcomes>（有才有）是這種行動每一種成功程度程式已經定好的結果，不由你決定。你選定成功程度之後，理由與轉折照那一級的結果寫，它沒有提的後果不另外編。'
 
 /** 判定的 <input> 的 actor 的 pronoun（0ge）：沒有就沒有這個鍵。 */
 const pronounPart = (state: GameState, id: string): { pronoun?: string } => {
@@ -590,7 +597,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     id: 'judge', owner: 'shell', name: '判定', group: 'turn', size: 'M', output: 'json', onExhausted: 'wait',
     prompt: {
       // places：<input> 的 places 的說明句（0ed；一直都在，那個鍵有才有）；wear：場景層「現在穿著」的說明句、pronoun：<input> 的 actor 的 pronoun 的說明句（0ge）
-      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }, { id: 'wear', text: JUDGE_WEAR_RULE }, { id: 'pronoun', text: JUDGE_PRONOUN_RULE }, { id: 'goods', text: JUDGE_GOODS_RULE }], style: true, execution: LANGUAGE_RULE }),
+      sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', extra: [{ id: 'places', text: JUDGE_PLACES_RULE }, { id: 'wear', text: JUDGE_WEAR_RULE }, { id: 'pronoun', text: JUDGE_PRONOUN_RULE }, { id: 'goods', text: JUDGE_GOODS_RULE }, { id: 'outcomes', text: JUDGE_OUTCOMES_RULE }], style: true, execution: LANGUAGE_RULE }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
     schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
@@ -609,14 +616,16 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       }
       return {
         // goods（0gk）：玩家的話提到名字的物品與標價（rewardGoods 同一份）；沒有就不帶這一段
-        sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ...goodsSection(rewardGoods(k, [pending.input.text])), ['input', json(data)]],
+        sections: [['action', pending.input.text ?? ''], ['degrees', Object.entries(DEGREE_NAME).map(([id, n]) => `${id}：${n}`).join('\n')], ...goodsSection(rewardGoods(k, [pending.input.text], state)), ...outcomesSection(settledOutcomes(k, state, pending)), ['input', json(data)]],
         // 場景層的人（M7-context-core 第 8 項）：對象、做的人（不是主角時）
         who: actionWho(state, pending),
       }
     },
     check: (raw, { state, pending }, ctx) => {
       const r = sanitizeJudgment(k, state, pending, raw, { clampAsked: ctx.settings.clamp_asked })
-      return r.judgment ? { ok: true, value: { judgment: r.judgment, clamps: r.clamps }, clamps: r.clamps } : { ok: false, errors: r.errors }
+      // 結果完全由規則表定的行動（殺價）：轉折是 AI 在不知道表的情況下編的後果（0hn：「價錢高了一截」，表是不變），不收；結果的那一行由程式寫
+      const judgment = r.judgment && rewardByRules(k, pending.input.kind) ? { ...r.judgment, twist: '' } : r.judgment
+      return judgment ? { ok: true, value: { judgment, clamps: r.clamps }, clamps: r.clamps } : { ok: false, errors: r.errors }
     },
     fallback: ({ pending }) => ({ judgment: fallbackJudgment(pending), clamps: [] }),
   }
@@ -649,7 +658,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         // 話裡提到名字的物品（0fp）：玩家的原話、判定的理由與轉折，一行「id：名字（標價 N 元）」；沒有就不帶這一段
         ...goodsSection(goodsOfReward(k, input)),
         // 沒有標價的東西的價位參考（0gk）：<goods> 裡沒有任何一件有標價時，列內容裡最便宜的幾樣日常食物的標價；有才帶
-        ...pricesSection(goodsOfReward(k, input), rewardStaples(k)),
+        ...pricesSection(goodsOfReward(k, input), rewardStaples(k, input.state)),
         // minutes：判定花的分鐘（0fp：時間已經算進去，time 只給另外多花的）
         ['input', json({ degree: input.judgment.degree, reason: input.judgment.reason, twist: input.judgment.twist, minutes: input.judgment.minutes, hint: input.hint, grade: input.pending.grade, kinds: k.effects.aiKinds(), player_text: input.pending.input.text ?? '' })],
       ],
@@ -665,7 +674,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const norm = normalizeReward(k, raw, { form: 'general', judgment: judgmentText, player: playerText, people: rewardPeopleOf(k, input) })
       if (!isRecord(norm) || !Array.isArray(norm.items)) return { ok: false, errors: ['reward.items：要是一個陣列，交 { "items": [ … ] }'] }
       // 付的錢照標價（0gk）：交了標價的東西又交了一筆付款時，付款的金額換成標價 × 件數
-      const items = reconcileSpend(norm.items, goodsOfReward(k, input))
+      const items = reconcileSpend(norm.items, goodsOfReward(k, input), playerText)
       const errors: string[] = []
       const effects: unknown[] = []
       items.forEach((it, i) => {
@@ -790,8 +799,31 @@ const spotsSection = (spots: Parameters<typeof spotLines>[0]): Array<[string, st
 /** 算回報的 <goods>（0fp）：有才帶。 */
 const goodsSection = (goods: Parameters<typeof goodsLines>[0]): Array<[string, string]> => (goods.length > 0 ? [['goods', goodsLines(goods)]] : [])
 
+/** 判定的 <outcomes>（0hn）：有才帶。 */
+const outcomesSection = (lines: readonly string[]): Array<[string, string]> => (lines.length > 0 ? [['outcomes', lines.join('\n')]] : [])
+
+/**
+ * 結果完全由規則表定的行動（ActionKindDef.rewardByRules，例：殺價）每一種成功程度的結果（0hn）：一行「大成功：……」。
+ * 照行動種類自己給的退路（kindFallback）與內建的來源驗，寫成白話（和算回報定案後的 <results> 同一套字）；不是這種行動、查不到、驗不過是空的。純函式，不改狀態。
+ */
+export function settledOutcomes(k: Kernel, state: GameState, pending: ActionPending): string[] {
+  try {
+    if (!rewardByRules(k, pending.input.kind)) return []
+    const out: string[] = []
+    for (const degree of Object.keys(DEGREE_NAME) as Array<keyof typeof DEGREE_NAME>) {
+      const effects = kindFallback(k, state, pending, { ...fallbackJudgment(pending), degree }, [])
+      if (!effects) continue
+      const r = k.effects.resolve(effects, makeEffectCtx(k, state, { source: 'builtin', actor: pending.actor, grade: pending.grade }), 'reward.items')
+      if (r.errors.length === 0 && r.lines.length > 0) out.push(`${DEGREE_NAME[degree]}：${r.lines.join('；')}`)
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
 /** 算回報這一次的 <goods>（0fp）：玩家的原話、判定的理由與轉折提到名字的物品。請求的組裝與驗證（付的錢照標價）用同一份。 */
-const goodsOfReward = (k: Kernel, input: RewardInput): ReturnType<typeof rewardGoods> => rewardGoods(k, [input.pending?.input?.text, input.judgment?.reason, input.judgment?.twist])
+const goodsOfReward = (k: Kernel, input: RewardInput): ReturnType<typeof rewardGoods> => rewardGoods(k, [input.pending?.input?.text, input.judgment?.reason, input.judgment?.twist], input.state)
 /** 算回報的 <prices>（0gk）：<goods> 裡沒有任何一件有標價時才帶；一行一筆，格式和 <goods> 一樣。 */
 const pricesSection = (goods: ReturnType<typeof rewardGoods>, staples: ReturnType<typeof rewardStaples>): Array<[string, string]> =>
   (goods.some((g) => g.price !== undefined) || staples.length === 0 ? [] : [['prices', goodsLines(staples)]])
@@ -1032,7 +1064,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       // minutes：這一次總共花的分鐘（0fp：判定的加上結算的 time，和結果的「時間：一共過了」與時鐘一樣）
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: actionMinutes(ctx.k, ctx.state, judgment, reward),
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
-      ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
+      // 隊伍（0hm）：跟著主角的隊友也列進來（場景層才有他們的外觀、穿著與身上的武器；原本只有做的人與對象，隊友在請求裡沒有任何一處）
+      ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...ctx.state.party]),
       // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵
       ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [pending.actor, ...(pending.input.target ? [pending.input.target] : [])] })),
       // 玩家的話提到了某個地方、這一步的位置沒有變（0ds）：沒有到就是沒有到，不寫成走過去
@@ -1117,6 +1150,8 @@ function relateInputOf(ctx: ChainCtx): RelateInput {
       action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '',
       degree: DEGREE_NAME[judgment.degree], reason: judgment.reason, ...(judgment.twist ? { twist: judgment.twist } : {}),
       ...(reward?.lines.length ? { results: reward.lines } : {}),
+      // 這一次發生的時刻（0hm）：共同記憶裡的天數照它寫，不讓 AI 猜
+      ...relateFrame(ctx.state),
     },
     state: ctx.state,
   }

@@ -181,13 +181,13 @@ export const DEGREE_NAME: Record<Degree, string> = { critical: '大成功', succ
 export const pctText = (p: number): string => `${Math.round(p * 100)}%`
 
 /**
- * 一次擲骰差多少（0gz⑧：合計 11 對 DC 16 標「大失敗」要讓人看得懂）：成功程度的界線是引擎的 CRIT_MARGIN（差或超過 5 點分大、小）。
+ * 一次擲骰差多少（0gz⑧：合計 11 對 DC 16 標「大失敗」要讓人看得懂；呼叫端會再包一層括號，這裡不再放括號，0hj）：成功程度的界線是引擎的 CRIT_MARGIN（差或超過 5 點分大、小）。
  * 自然 20 一定大成功、自然 1 一定大失敗；其他照合計對 DC 的差寫。
  */
 export function rollMargin(r: { die: number; mod: number; dc: number; result: string }): string {
   const diff = r.die + r.mod - r.dc
-  if (r.result === '大成功') return r.die === 20 && diff < CRIT_MARGIN ? '擲出 20 一定大成功' : `超過 ${diff} 點（超過 ${CRIT_MARGIN} 點以上算大成功）`
-  if (r.result === '大失敗') return r.die === 1 && -diff < CRIT_MARGIN ? '擲出 1 一定大失敗' : `差 ${-diff} 點（差 ${CRIT_MARGIN} 點以上算大失敗）`
+  if (r.result === '大成功') return r.die === 20 && diff < CRIT_MARGIN ? '擲出 20 一定大成功' : `超過 ${diff} 點，${CRIT_MARGIN} 點以上算大成功`
+  if (r.result === '大失敗') return r.die === 1 && -diff < CRIT_MARGIN ? '擲出 1 一定大失敗' : `差 ${-diff} 點，${CRIT_MARGIN} 點以上算大失敗`
   if (r.result === '失敗') return `差 ${-diff} 點`
   return diff === 0 ? '剛好達到' : `超過 ${diff} 點`
 }

@@ -59,7 +59,7 @@ function toolAction(e: ConstructInfo, order: number): BattleActionDef {
       const why = toolBlocks(u, e)
       if (why.length) throw new BattleBlocked(why)
       const t = kind === 'self' ? ({ unit: u.id } as BattleTarget) : target
-      run.say(`${u.name} 使用構裝「${e.name}」。`, 'skill', { unit: u.id, construct: e.id }, u)
+      run.say(`${u.name} 使用${constructLabel(e.name)}。`, 'skill', { unit: u.id, construct: e.id }, u)
       run.effects(toolEffects(e, u), { user: u, target: t, source: { kind: 'hack', id: e.id, name: e.name }, pick: input.pick ?? {} })
     },
   }

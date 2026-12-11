@@ -509,6 +509,15 @@ describe('遭遇節點（N6）', () => {
     expect(() => useNode(g.k, g.state, 'fight', 'zz9')).toThrow(/沒有「zz9」/)
   })
 
+  it('開戰：setup 的 defeat_event 是 null（內海面指定不帶，0hz①）時，戰鬥的 origin.ext 沒有這個鍵', () => {
+    const { game: g } = setup({ commission: true, party: 4 })
+    launch(g, ACT_FACE, { ...SETUP, defeat_event: null, employer: 'f_a', encounter: ['minion'] })
+    const { foe } = standByFoe(g)
+    g.commit(draftOf(g, 'fight', foe.id))
+    expect(g.battle!.origin.ext).not.toHaveProperty('defeat_event')
+    expect(g.battle!.origin.ext).toMatchObject({ commission: 'c1', employer: 'f_a' })
+  })
+
   it('開戰：origin.ext 有 commission、stage、face 與 net（run、map、node、dc、reinforce），field.trace 等於量表；打贏之後節點是地板、量表等於戰鬥結束時的數字', async () => {
     // 四個人：兩個雜兵原樣（0ci 之後內海的遭遇照進網的人數縮減，兩個人只剩一個）
     const { game: g } = setup({ commission: true, party: 4 })

@@ -7,7 +7,6 @@ import { useUi } from '../../stores/ui'
 import { slotName } from '../../lib/gearView'
 import { infoIdOf } from '../../lib/itemInfo'
 import ItemInfo from '../../components/ItemInfo.vue'
-import { wearerNames } from '../../lib/wearers'
 
 /**
  * 夥伴的換、脫、染（M6-fix-ui 己 12；UI.md 3.9 節關係詳情的穿著區）：這個人身上每一格穿著什麼，脫下、從背包換上、染色。
@@ -25,14 +24,16 @@ const rows = computed(() => (view.value?.slots ?? []).filter((s) => s.item !== n
 /** 她／他：關係面板的空話用對方的性別（0gz⑦）；查不到用「對方」 */
 const PRONOUN: Record<string, string> = { female: '她', male: '他', femboy: '他', trans_f: '她', futa: '她' }
 const who = computed(() => PRONOUN[eng.people.npc(props.actor)?.gender ?? ''] ?? '對方')
+/** 這個人自己身上已經穿著、帶著的（物品 id 或 uid）：不列在「從背包換上」（0hj：列出來是他自己正穿著的） */
+const ownHeld = computed(() => new Set([...(view.value?.slots ?? []).map((s) => s.item), ...(view.value?.carry ?? []).map((c) => c.item)].filter((x): x is string => !!x)))
+/**
+ * 別人（主角、別的夥伴）穿著的不列：同一件成品只有一件；同名的衣服是份數，剩下的還能給他穿（引擎的 equipBlock 看份數，0hj）。
+ * 所以這裡不再自己用名字去擋，全交給引擎。
+ */
 /** 背包裡現在能給對方穿上的（引擎說可以：equipBlock 是 null）；名字是引擎的內容名 */
-/** 別的夥伴正穿著、帶著的不列（0gz④；列出來換上去會把別人身上的拿走） */
-const takenBy = computed(() => wearerNames({ roster: eng.people.roster, dress: eng.gear.dress }))
 const bag = computed(() => eng.gear.inventory().filter((st) => st.qty > 0 && eng.gear.equipBlock(typeof st.data?.uid === 'string' ? st.data.uid : st.id, undefined, props.actor) === null)
   .map((st) => { const what = typeof st.data?.uid === 'string' ? st.data.uid : st.id; return { what, name: eng.contentName('item', st.id) ?? eng.contentName('blueprint', st.id) ?? st.id } })
-  .filter((b) => !(takenBy.value.get(b.what) ?? []).some((n) => n !== ownName.value)))
-/** 這個人自己的名字（名冊上的名字）：自己穿著的不算被別人拿走 */
-const ownName = computed(() => eng.people.roster().members.find((m) => m.id === props.actor)?.name ?? '')
+  .filter((b) => !ownHeld.value.has(b.what)))
 const carry = computed(() => view.value?.carry ?? [])
 const pick = ref('')
 

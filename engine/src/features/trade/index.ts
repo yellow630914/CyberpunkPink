@@ -49,6 +49,8 @@ export {
   fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, quote, round, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
 export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
+export { localOffer } from './offer'
+export type { LocalOffer } from './offer'
 export { sellHere, shopView } from './view'
 export type { DealView, SellHere, SellRow, ShelfRow, ShopView } from './view'
 

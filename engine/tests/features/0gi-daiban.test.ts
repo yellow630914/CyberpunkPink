@@ -111,7 +111,7 @@ describe('0gi：代班（org_pleasure 3c）玩家路徑', () => {
     expect((monroe.uses ?? []).find((u) => u.id === 'work.shift')!.block).toBeNull()
   })
 
-  it('按「任務：代班」：這個點是 story，馬上做完（不花時間、不開事件、不開場景）；下一步 3e 立刻開著；事件只是排進去', () => {
+  it('按「任務：代班」：這個點是 story，馬上做完（不花時間、不開事件、不開場景）；3e 還沒開（0hb：要等打工遇到編輯、接待成功才開）；事件只是排進去', () => {
     const g = toDaiban()
     walkNextTo(g, 'npc_monroe')
     const np = nearbyPeople(g.k, g.state)
@@ -123,7 +123,7 @@ describe('0gi：代班（org_pleasure 3c）玩家路徑', () => {
     expect(eventView(g.k, g.state)).toBeNull()
     expect(sceneRawOf(g.state)).toBeNull()
     const q = questLog(g.k, g.state).flatMap((x: any) => x.quests).find((x: any) => x.id === 'org_pleasure')
-    expect(JSON.stringify(q)).toContain('3e')
+    expect(JSON.stringify(q)).not.toContain('3e')
   })
 
   it('接著要打工才會等到編輯：jobsHere 列得出「半夢・人偶館」，有兩種做法；沒選做法上不了班（原因寫得清楚），選清醒模式就能上', () => {
@@ -148,7 +148,8 @@ describe('0gi：代班（org_pleasure 3c）玩家路徑', () => {
     g.commit(shift(g.k, g.state, JOB, 2, 'awake'))
     const ev = eventView(g.k, g.state)
     expect(ev, '下班前編輯進來').not.toBeNull()
-    expect(ev!.options.map((o) => o.id)).toEqual(expect.arrayContaining(['o1', 'o2']))
+    // 0hb：選項照打工選的做法出現（清醒模式只有 o2；戴晶片的 o1 要選晶片模式）
+    expect(ev!.options.map((o) => o.id)).toEqual(['o2'])
     g.commit(chooseOption(g.k, g.state, 'o2'))
     expect(sceneRawOf(g.state)).toMatchObject({ nature: 'work', role: 'worker' })
   })

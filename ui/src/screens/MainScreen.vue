@@ -37,6 +37,8 @@ import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
 import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
+import NetBanner from '../components/NetBanner.vue'
+import { diveExitLock } from '../lib/diveView'
 import { isSiteUse } from '../lib/siteView'
 import { HERE_USE, favorTotals } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
@@ -356,7 +358,7 @@ function onEnter() {
   if (msg) ui.toast(msg, 'warn')
 }
 /** 這一塊街區的出口（右欄「出口」）：點了走過去，走上出口那一格引擎就換街區 */
-const exits = computed(() => exitList(w.value))
+const exits = computed(() => exitList(w.value, diveExitLock(e.dive.view(), w.value.block?.id, e.blockOf('grid.move'))))
 async function goExit(x: { at: [number, number] | null; blocked?: string | null }) {
   if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return }
   // 引擎說從這裡走不到這個出口（店裡、上鎖的門）：原因直接給，不去走
@@ -486,6 +488,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </div>
           <div v-if="customs" class="customs t-fine" :class="{ open: customsOpen }" data-customs><button type="button" class="customs-toggle btn sm" :aria-expanded="customsOpen" data-customs-toggle @click="customsOpen = !customsOpen">這一區的規矩（{{ customsOpen ? '收起' : '展開' }}）</button><p class="customs-body">規矩：{{ customs }}</p></div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
+          <NetBanner v-if="diving && !netOn" />
           <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
           <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
@@ -561,7 +564,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             </template>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
-            <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked }" :aria-disabled="e.judgeWhy || x.blocked ? 'true' : undefined" :title="x.blocked ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
+            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked }" :aria-disabled="e.judgeWhy || x.blocked ? 'true' : undefined" :title="x.blocked ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd） --><small v-if="x.blocked" class="exit-why" data-exit-why>{{ x.blocked }}</small></template></div>
           </template>
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
@@ -634,7 +637,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
 .judge-why { margin: var(--space-2) 0 0; font-size: var(--fs-fine); font-weight: 800; color: var(--a); }
 /* 輸入框至少 280px、按鈕列太長就換行（潛入後多了「去處與登出」「暗礁」，輸入框被擠到只剩幾個字；0fd S2） */
-.act { padding: var(--space-4); display: grid; grid-template-columns: minmax(220px, 1fr) auto; gap: var(--space-4); align-items: center; flex: none; }
+.act { padding: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; flex: none; }
+.act > .input { flex: 1 1 340px; }
 .input { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
 .input input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }
 .input input::placeholder { color: var(--ink-3); }
@@ -644,6 +648,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
 .svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
 .svc:hover { background: var(--bg-3); }
+.exit-why { display: block; margin: calc(var(--space-2) * -1) 0 var(--space-3); padding: 0 var(--space-4); color: var(--warn); font-size: var(--fs-fine); font-weight: 700; line-height: 1.5; }
 .ong { padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-size: var(--fs-ui); }
 .ong small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-1); }
 .k2 { font-size: var(--fs-tiny); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; margin-right: var(--space-3); color: #17111F; }
@@ -653,7 +658,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .tgrid .tool { flex-direction: column; padding: var(--space-4) var(--space-3); justify-content: center; }
 
 /* 擺設時地圖放大：收起小隊、委託與進行中，左欄加寬（日誌與行動列還是在中欄） */
-.main[data-home-build] .act { grid-template-columns: minmax(0, 1fr); } /* 擺設時中欄變窄：行動列換到輸入框下面，輸入框保有整列寬（0bc） */
+/* 擺設時中欄變窄：行動列換到輸入框下面，輸入框保有整列寬（0bc；現在 .act 本來就會換行，不必再特別指定） */
 .main[data-home-build] { grid-template-columns: minmax(380px, 1.25fr) minmax(0, 1fr) 330px; }
 @media (max-width: 1380px) { .main { grid-template-columns: 320px minmax(0, 1fr) 300px; } }
 @media (max-width: 1180px) and (min-width: 721px) {
@@ -668,7 +673,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .main[data-mtab="map"] .left, .main[data-mtab="log"] .center, .main[data-mtab="here"] .right, .main[data-mtab="tools"] .mtools { display: flex; }
   .center .tools { display: none; }
   .logp { overflow: visible; }
-  .act { grid-template-columns: 1fr; }
+  .act > .input { flex-basis: 100%; }
+  .ctx { flex: 1 1 100%; }
   .ctx .btn { flex: 1; justify-content: center; }
   .logstrip { position: relative; z-index: 1; display: flex; align-items: baseline; gap: var(--space-3); flex: none; width: 100%; padding: var(--space-3) var(--space-4); border: 0; border-top: 2px solid var(--line); background: var(--bg-term); color: var(--ink-2); text-align: left; cursor: pointer; font: inherit; font-size: var(--fs-fine); min-width: 0; }
   .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }

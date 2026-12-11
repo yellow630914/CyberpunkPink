@@ -452,7 +452,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
 
 /**
  * 別的面的玩法（活動 face.net、face.opinion）的開法：setup 帶這一段的條件，origin 是這件委託。
- * 內海面多給（dev/adr/0018 第九節）：fx（連動對這一段的效果，副本算好了給）、trace（整趟到目前為止的追蹤度）、decisive、where、defeat_event、employer；
+ * 內海面多給（dev/adr/0018 第九節；defeat_event 這一面自己寫的優先，null 是不帶，沒寫才用委託的，dev/adr/0113）：fx（連動對這一段的效果，副本算好了給）、trace（整趟到目前為止的追蹤度）、decisive、where、employer；
  * 面的資料（layer、encounter、lace、facility、objective、controls）原樣帶過去。
  */
 /**
@@ -505,7 +505,8 @@ function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], b
         ...(run.route.some((r) => r.face === 'net') ? { prep_done: true } : {}),
         // 進網內的人：有橋、有甲板的；沒有的留在現實當輔助（M3 審查應修 5）。沒有甲板功能的世界不給（整隊）
         ...(team ? { party: team } : {}),
-        ...(run.def.defeat_event !== undefined ? { defeat_event: run.def.defeat_event } : {}),
+        // 戰敗事件（使用者 2026-12-11、dev/adr/0113）：這一面自己寫了 defeat_event（上面的 rest 已帶；字串用那一件、null 是不帶）就照它；沒寫才用委託共用的那一件
+        ...(run.def.defeat_event !== undefined && !Object.prototype.hasOwnProperty.call(rest, 'defeat_event') ? { defeat_event: run.def.defeat_event } : {}),
         ...(employer !== undefined ? { employer } : {}),
       } : {}),
       // 輿論面（dev/adr/0020 第六節）：副本的 opinion_setup 蓋上這一面的設定、前面階段走過的路、是不是決定性的一步、導演篩事件用的 where、委託人、分支的開場加減、編輯台與帶的料
@@ -690,7 +691,16 @@ export function contactPending(state: GameState, run: Run): boolean {
   return isRecord(ext) && isRecord(ext.contact)
 }
 
-/** 目標是 check：站在標記上擲 basic 對 DC 基準；過了就達成，沒過警戒 +check_fail_alert 可以再試。 */
+/**
+ * 警戒滿了（到 hard_alert）的最後一段：動手的檢定變難一級（DC 照等級 + hard_grade_up 算；SITES 12.5 節「100：最後一段變難一級」）。
+ * 0hf：以前只在進段那一刻看警戒，段內走到、加到 100 沒有任何後果，檢定失敗又每次 +5，可以無限重試。檢定的段沒有遭遇可以變強，所以變的是難度。
+ */
+export function checkAtFull(k: Kernel, state: GameState, run: Run): boolean {
+  if (!isLast(run) || !run.map || !state.maps.instances[run.map] || !k.meters.get('alert')) return false
+  return meterOf(k, state, 'alert', run.map) >= commissionRules(k).hard_alert
+}
+
+/** 目標是 check：站在標記上擲 basic 對 DC 基準；過了就達成，沒過警戒 +check_fail_alert 可以再試（警戒滿了的最後一段更難，見 checkAtFull）。 */
 export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const block = checkBlock(k, state)
   if (block !== null) throw new ActionBlocked(block)
@@ -699,14 +709,17 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   const m = markerFor(k, run, goal.at)!
   const rules = commissionRules(k)
   const checks = effectsFor(run, run.stage).checks
-  const r = rollFor(k, state, [goal.basic], checkDc(dcBaseOf(rules, gradeOf(run.def.grade)!), checks, goal.basic, run.face ?? 'meat'), `commission/${run.def.id}/${run.stage}/check`, ['commission', 'check'])
+  const full = checkAtFull(k, state, run)
+  const grade = full ? Math.min(5, gradeOf(run.def.grade)! + rules.hard_grade_up) : gradeOf(run.def.grade)!
+  const r = rollFor(k, state, [goal.basic], checkDc(dcBaseOf(rules, grade), checks, goal.basic, run.face ?? 'meat'), `commission/${run.def.id}/${run.stage}/check`, ['commission', 'check'])
   const ok = passedRoll(r)
   const changes: Change[] = [{ op: 'rng', advance: 1 }]
   if (ok) {
     changes.push({ op: 'map.sheet', map: run.map, sheet: m.sheet, cells: { [pointKey(m.marker.at[0], m.marker.at[1])]: { used: true } } })
     changes.push(runChange({ ...run, checked: true }))
   } else if (rules.check_fail_alert > 0 && k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: run.map, delta: rules.check_fail_alert })
-  const summary = ok ? `在${m.marker.name}動手成功了。` : `在${m.marker.name}動手沒有成功${rules.check_fail_alert > 0 ? `，警戒 +${rules.check_fail_alert}` : ''}，可以再試。`
+  const tail = full ? '警戒已經滿了，這一次比平常難' : ''
+  const summary = ok ? `在${m.marker.name}動手成功了。${full ? `（${tail}。）` : ''}` : `在${m.marker.name}動手沒有成功${rules.check_fail_alert > 0 ? `，警戒 +${rules.check_fail_alert}` : ''}，可以再試${full ? `（${tail}，再試也還是更難）` : ''}。`
   return draft(state, 'commission.check', ok ? 'done' : 'failed', summary, changes, { timeline: [rollBeat(k, state, r, `在${m.marker.name}動手`)] })
 }
 

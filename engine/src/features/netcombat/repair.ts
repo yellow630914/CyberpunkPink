@@ -9,7 +9,7 @@
 import type { ContentEntry, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, formatAmount, isNetMapKind } from '../../core'
 import type { ConstructInfo } from './model'
-import { BROKEN_CONDITION, BROKEN_EXT, OWNER, carriedOf, constructEntry, netcombatRules } from './model'
+import { BROKEN_CONDITION, BROKEN_EXT, OWNER, carriedOf, constructEntry, constructLabel, netcombatRules } from './model'
 
 const ACTION = 'netcombat.repair'
 /** 設施種類的 functions 裡寫這個字，那一種設施就提供修理構裝的服務。 */
@@ -83,7 +83,7 @@ export function repairDraft(k: Kernel, state: GameState, actor: string, id?: str
       : [{ op: 'actor.condition', id: actor, condition: BROKEN_CONDITION, remove: true }, { op: 'actor.ext', id: actor, key: BROKEN_EXT, value: null }]),
   ]
   const name = state.actors[actor]!.name
-  const what = chosen.map((r) => `「${r.name}」`).join('、')
+  const what = chosen.map((r) => (r.id === 'unknown' || r.id === 'dice' ? `「${r.name}」` : constructLabel(r.name))).join('、')
   const summary = `${name}付了 ${formatAmount(cost)}，把${what}修好了。`
   return {
     kind: 'action', action: ACTION, location: clone(state.location), actor, party: [],
