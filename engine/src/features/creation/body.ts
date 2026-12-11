@@ -182,6 +182,16 @@ export function cyberStepBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: Game
   return reason ? { step: 'cyber', reason, ...(over > 0 ? { over } : {}) } : null
 }
 
+/**
+ * 第 6、9 步「點數超過」的那一句（0i8）：不管別的原因有沒有先擋（cyberStepBlock 只說第一個原因）。
+ * 畫面問「加了這一件之後多了什麼原因」時要看得到超過：以前橋還沒選（或別的原因先擋）時，點數不夠的件也選得上，剩餘變成負的。沒超過是 null。
+ */
+export function pointsOverBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, draft: CreationDraft, step: 'cyber' | 'gear'): string | null {
+  const r = askStep(k, state, draft, step)
+  if (step === 'cyber') return r.points !== undefined ? overBlock('義體', r.points, state.rules.startCyberPoints) : spentBlock(draft.cyberSpent, state.rules.startCyberPoints, '義體')
+  return r.points !== undefined ? overBlock('裝備', r.points, creationLimits(k, state).gearPoints) : spentBlock(draft.gearSpent, creationLimits(k, state).gearPoints, '裝備')
+}
+
 /** 第 8 步選的技能一共要的歷練點超出幾點（沒有功能給 asked 時照 points；沒超過是 0）。 */
 export function xpOver(r: Pick<StepResult, 'asked' | 'points'>, total: number): number {
   return Math.max(0, (r.asked ?? r.points ?? 0) - total)
@@ -211,6 +221,9 @@ export function gearStepBlock(k: Pick<Kernel, 'hooks' | 'content'>, state: GameS
 
 // ---- 錢 ----
 
+/** 開局的錢：base 起始的錢，cyber、gear 沒花完的點數換的，total 合計；cash 放進現金晶片、cred 放進帳戶（cash + cred = total）。 */
+export interface StartMoney { base: number; cyber: number; gear: number; total: number; cash: number; cred: number }
+
 /** 花了幾點：選的東西算出來的優先，沒有就用草稿上寫的（舊的給法）；兩邊都沒有是 undefined（不換錢）。 */
 export function pointsSpent(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState, draft: CreationDraft): { cyber: number | undefined; gear: number | undefined } {
   return {
@@ -219,13 +232,18 @@ export function pointsSpent(k: Pick<Kernel, 'hooks' | 'content'>, state: GameSta
   }
 }
 
-/** 沒花完的點數換多少現金：沒有花了幾點的那一項不換。 */
-export function leftoverCash(limits: CreationLimits, state: GameState, spent: { cyber: number | undefined; gear: number | undefined }): { base: number; cyber: number; gear: number; total: number } {
+/**
+ * 沒花完的點數換多少錢：沒有花了幾點的那一項不換。total 是開局的錢一共多少，cash 是放進現金晶片的（total × startCashShare，四捨五入），
+ * cred 是其餘放進帳戶的（CHARACTER 5.4 節）。
+ */
+export function leftoverCash(limits: CreationLimits, state: GameState, spent: { cyber: number | undefined; gear: number | undefined }): StartMoney {
   const left = (n: number | undefined, total: number) => (n !== undefined && isInt(n) ? Math.max(0, total - Math.max(0, n)) : 0)
   const base = state.rules.startMoney
   const cyber = left(spent.cyber, state.rules.startCyberPoints) * limits.cyberPointCash
   const gear = left(spent.gear, limits.gearPoints) * limits.gearPointCash
-  return { base, cyber, gear, total: base + cyber + gear }
+  const total = base + cyber + gear
+  const cash = Math.round(total * limits.startCashShare)
+  return { base, cyber, gear, total, cash, cred: total - cash }
 }
 
 // ---- 總覽 ----
@@ -247,7 +265,7 @@ export interface CreationSummary {
   gear: PointSummary
   /** 歷練點（第 8 步）：沒有點數換現金。asked 是選的技能一共要幾點（含學不起的），over 是它超出幾點（沒超過是 0；畫面的「超出 N」） */
   xp: { spent: number; left: number; total: number; asked: number; over: number }
-  money: { base: number; cyber: number; gear: number; total: number }
+  money: StartMoney
   /** 沉溺的起點（選的義體的沉溺成本合計；下限也是這個數字） */
   sink: number
   /** 橋的四類容量（沒有橋或還沒選是 0） */

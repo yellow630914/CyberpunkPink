@@ -309,6 +309,13 @@ describe('那一班他在忙、親密度每天第一班 +1', () => {
     expect(blocks).toContain('喬已經在一起打工忙了。')
   })
 
+  it('0i8（不變式 3176）：設施打烊了不能開新的一班（已經在做的可以做完）；開著時照常', () => {
+    const closed = make({ noEvents: true, patch: (c) => { (c.facility_type![0] as Rec).hours = { time: ['late'] } } })
+    expect(shiftBlock(closed.k, closed.state, 'j_cafe', 2)).toContain('打烊')
+    const open = make({ noEvents: true, patch: (c) => { (c.facility_type![0] as Rec).hours = { time: ['dawn', 'morning', 'noon', 'afternoon', 'prime', 'late'] } } })
+    expect(shiftBlock(open.k, open.state, 'j_cafe', 2)).toBeNull()
+  })
+
   it('連著上兩班：第一班下班的那一刻他不忙，第二班可以接著帶', () => {
     const g = make({ noEvents: true })
     work(g, 'j_cafe', 4, 'npc_joe')

@@ -165,9 +165,9 @@ describe('只裝 creation：沒有功能認得選的東西；舊的草稿行為�
       expect(reasons(g, draft({ cyberSpent: 10, gearSpent: 12 }))).toEqual([])
       expect(reasons(g, draft({ cyberSpent: 11 }))).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。', over: 1 }])
       expect(reasons(g, draft({ gearSpent: 13 }))).toEqual([{ step: 'gear', reason: '裝備點數只有 12 點。', over: 1 }])
-      expect(startMoney(g.k, g.state, draft({ cyberSpent: 7, gearSpent: 11 }))).toEqual({ base: 1500, cyber: 1500, gear: 250, total: 3250 })
+      expect(startMoney(g.k, g.state, draft({ cyberSpent: 7, gearSpent: 11 }))).toEqual({ base: 1500, cyber: 1500, gear: 250, total: 3250, cash: 1625, cred: 1625 })
       const report = buildCreationReport(g.k, g.state, draft({ cyberSpent: 9 }))
-      expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash'])
+      expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash', 'cred'])
     }
   })
 })
@@ -337,27 +337,27 @@ describe('提交：身上有選的義體、沉溺到下限、技能與裝備', (
   it('點數換現金：沒花完的義體點數每點 500、裝備點數每點 250；花完不換', () => {
     // FULL：義體 4 ＋ 2 ＋ 4 ＝ 10、裝備 1 ＋ 4 ＋ 5 ＋ 2 ＝ 12，都花完
     const full = setup()
-    expect(creationSummary(full.k, full.state, FULL())).toMatchObject({ cyber: { spent: 10, left: 0, cash: 0 }, gear: { spent: 12, left: 0, cash: 0 }, money: { base: 1500, cyber: 0, gear: 0, total: 1500 } })
+    expect(creationSummary(full.k, full.state, FULL())).toMatchObject({ cyber: { spent: 10, left: 0, cash: 0 }, gear: { spent: 12, left: 0, cash: 0 }, money: { base: 1500, cyber: 0, gear: 0, total: 1500, cash: 750, cred: 750 } })
     create(full, FULL())
-    expect(full.state.money).toEqual({ cred: 0, cash: 1500 })
+    expect(full.state.money).toEqual({ cred: 750, cash: 750 })
     // 只選一座 3 點的橋與一把槍（1 點）：剩 7 點義體、11 點裝備
     const g = setup()
     const small = draft({ bridge: 'bp_bridge_a', cyber: [], abilities: [], gear: [{ id: 'bp_pistol' }] })
     expect(creationSummary(g.k, g.state, small)).toMatchObject({ cyber: { spent: 3, left: 7, cash: 3500 }, gear: { spent: 1, left: 11, cash: 2750 } })
     expect(startMoney(g.k, g.state, small).total).toBe(1500 + 3500 + 2750)
     create(g, small)
-    expect(g.state.money).toEqual({ cred: 0, cash: 7750 })
+    expect(g.state.money).toEqual({ cred: 3875, cash: 3875 })
     // 草稿只給了橋、沒給 gear：裝備的點數不算（沒給花了幾點就不換）
     const g2 = setup()
     create(g2, draft({ bridge: 'bp_bridge_a', cyber: [] }))
-    expect(g2.state.money.cash).toBe(1500 + 3500)
+    expect(g2.state.money.cash + g2.state.money.cred).toBe(1500 + 3500)
   })
 
   it('creation.commit 的報告：actor.add、pc 接著是各功能的變更，最後是現金', () => {
     const g = setup()
     const ops = buildCreationReport(g.k, g.state, FULL()).changes.map((c) => c.op)
     expect(ops.slice(0, 2)).toEqual(['actor.add', 'pc'])
-    expect(ops.at(-1)).toBe('cash')
+    expect(ops.slice(-2)).toEqual(['cash', 'cred'])
     expect(ops.filter((o) => o === 'actor.ext').length).toBe(2) // abilities 與 cyber（第 6 步與第 9 步各寫一份身上的義體，合併成最後那一份）
   })
 })
@@ -473,7 +473,7 @@ describe('出身白給的（P55）與 owned', () => {
     expect(inv).toMatchObject({ it_gel: 2, cs_cheap: 1, bp_pistol: 1, it_ammo: 1, it_coat: 1 })
     expect(g.state.inventory.find((st) => st.id === 'bp_pistol')!.data).toMatchObject({ parts: { barrel: 'pt_barrel' } })
     // 白給的不算進花了幾點：12 點裡只花了 it_ammo 的 1 點，剩 11 點換現金
-    expect(g.state.money.cash).toBe(1500 + 5 * 500 + 11 * 250)
+    expect(g.state.money.cash + g.state.money.cred).toBe(1500 + 5 * 500 + 11 * 250)
   })
 
   it('身上已經有的：義體寫部位、武器與護甲寫穿戴的位置', () => {
@@ -533,7 +533,7 @@ describe('性質：點數與現金', () => {
           continue
         }
         create(g, d)
-        expect(g.state.money.cash).toBe(1500 + s.cyber.left * 500 + s.gear.left * 250)
+        expect(g.state.money.cash + g.state.money.cred).toBe(1500 + s.cyber.left * 500 + s.gear.left * 250)
       }
     }
   })

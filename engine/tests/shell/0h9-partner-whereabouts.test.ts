@@ -105,7 +105,7 @@ describe('0h9 whereNowView：某人此刻在哪', () => {
 })
 
 describe('0h9 開場白：夥伴照實際位置寫', () => {
-  it('七個出身：進名冊的夥伴不在屋裡時 people 有 where（不在主角屋裡，現在在…），主角沒有；每位夥伴的 where 和 whereNowView 的 text 一致', async () => {
+  it('七個出身：進名冊的夥伴不在屋裡時 people 有 where（現在在…；0i8 起不再寫「不在主角屋裡」，免得 AI 照抄成交代規則的句子），主角沒有；每位夥伴的 where 和 whereNowView 的 text 一致', async () => {
     for (const origin of ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under']) {
       const { g, fake } = start(3, origin)
       await g.textIdle()
@@ -120,7 +120,8 @@ describe('0h9 開場白：夥伴照實際位置寫', () => {
         const note = awayNote(g.k, g.state, id)
         expect(p!.where, `${origin} ${id}`).toBe(note)
         if (note !== undefined) {
-          expect(note.startsWith('不在主角屋裡'), origin).toBe(true)
+          expect(note.startsWith('現在在') || note === '現在不在附近', origin).toBe(true)
+          expect(note, origin).not.toContain('不在主角')
           const w = whereNowView(g.k, g.state, id)
           if (w) expect(note).toContain(w.text)
         }
@@ -133,7 +134,7 @@ describe('0h9 開場白：夥伴照實際位置寫', () => {
     await g.textIdle()
     for (const p of openingPeople(fake)) if (p.id === 'npc_lian') expect(p.where, '門口的人不寫 where').toBeUndefined()
     // 在屋裡：她不在屋裡 → 有一句
-    expect(awayNote(g.k, g.state, 'npc_xiaomai')).toContain('不在主角屋裡')
+    expect(awayNote(g.k, g.state, 'npc_xiaomai')).toMatch(/^現在在/)
     // 出門、約見面：她就站在這一塊街上（同一處）→ 不寫
     leaveHome(g)
     meet(g, g.state.location.block!)
@@ -150,7 +151,7 @@ describe('0h9 開場白：夥伴照實際位置寫', () => {
     meet(g, block)
     const after = read()!
     expect(after.where).toBeDefined()
-    expect(after.where).toContain('不在主角屋裡')
+    expect(after.where).toMatch(/^現在在/)
     expect(after.where).toContain(whereNowView(g.k, g.state, 'npc_xiaomai')!.block.name)
   })
 

@@ -96,7 +96,9 @@ describe('0hd 建角', () => {
 describe('0hd 背包', () => {
   it('夥伴身上的東西分到「夥伴身上的」一區（整疊都在夥伴身上才算）', () => {
     expect(bagSrc).toContain('data-partner-items')
-    expect(bagSrc).toMatch(/e\.qty <= \(wearers\.value\.get\(e\.what\)\?\.length \?\? 0\)/)
+    // 0i8：整疊都在夥伴身上放「夥伴身上的」，只有一部分在夥伴身上就拆成兩格（主角那格不再把夥伴穿的也算進去）
+    expect(bagSrc).toMatch(/else if \(e\.qty <= n\) theirs\.push/)
+    expect(bagSrc).toMatch(/mine\.push\(\{ \.\.\.e, qty: e\.qty - n/)
   })
   it('汽水、咖啡、便當（貿易類別 food）用餐點圖，不用急救箱的消耗品圖', () => {
     const food = { id: 'it_soda_can', name: '汽水', category: 'consumable', grade: 1, size: 0, legal: 'free', trade_category: 'food' }

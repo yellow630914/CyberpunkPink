@@ -76,6 +76,8 @@ export function tripToPerson(i: TripInput): Trip {
   if (w.here) {
     if (i.approach) return { say: `${name}現在在這一塊：${w.text}。走過去。`, go: { kind: 'cell', at: i.approach }, warn: false }
     if (i.facilityAt) return { say: `${name}現在在${w.facility?.name ?? w.text}。走過去。`, go: { kind: 'cell', at: i.facilityAt }, warn: false }
+    // 她在這一塊的圖上、只是在視野外（0i8）：往她那一格走，走近就看得到
+    if (w.cell) return { say: `${name}現在在這一塊：${w.text}，不過從這裡還看不到她。往她那邊走過去找。`, go: { kind: 'cell', at: w.cell }, warn: false }
     return { say: `${name}現在在這一塊：${w.text}，但從這裡看不到她。`, go: null, warn: false }
   }
   if (!w.next) return { say: `${name}現在在${w.text}。從這裡走不過去。`, go: null, warn: true }

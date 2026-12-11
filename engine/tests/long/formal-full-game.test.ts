@@ -459,7 +459,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         })
         if (!movedOk) {
           await step('繞過：開局沒錢，補 500 付車資', () => {
-            g.commit(systemDraft('test.bypass_fare', [{ op: 'cred', delta: 500 }], '（繞過）開局帳戶是 0，測試補 500 付車資。') as never)
+            g.commit(systemDraft('test.bypass_fare', [{ op: 'cred', delta: 500 }], '（繞過）測試補 500 付車資。') as never)
             mark('繞過：付車資')
           })
           await step('移動（沿出口或地鐵，到委託的街區；沒有委託就到最近的站）', () => {

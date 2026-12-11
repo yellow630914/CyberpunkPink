@@ -25,7 +25,7 @@ export interface InfoSource {
   item?: ItemEntry
   part?: PartEntry
   /** 引擎算的原廠組合數字（武器、護甲） */
-  facts?: { weapon?: BattleWeapon; armor?: number }
+  facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } }
   /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
   battle?: BattleDef
   /** 不是設計圖、物品、零件的內容（甲板、構裝、SKIN）：只有名字與說明這幾欄 */
@@ -187,9 +187,13 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   rows.push(row('legal', '合法性', legalName(bp.legal)))
   if (isNum(bp.size)) rows.push(row('size', '大小', String(bp.size)))
   // 武器與護甲的設計圖數字是「設計圖本身」的底重與底價，裝上零件的成品（背包裡看到的）會不一樣；標明，不讓人以為是同一個數字（0hd）
-  const baseNote = bp.kind === 'weapon' || bp.kind === 'armor' ? '（設計圖底）' : ''
-  if (isNum(bp.weight) && bp.weight > 0) rows.push(row('weight', `重量${baseNote}`, String(bp.weight)))
-  if (isNum(bp.price)) rows.push(row('price', `價錢${baseNote}`, fmt(bp.price)))
+  // 引擎給了原廠成品的重量與參考價（stockFacts.product；0i3 A）就直接寫成品的，和買回去背包裡看到的一樣，不再標「設計圖底」
+  const prod = src.facts?.product
+  const baseNote = (bp.kind === 'weapon' || bp.kind === 'armor') && !prod ? '（設計圖底）' : ''
+  const weight = prod ? prod.weight : bp.weight
+  if (isNum(weight) && weight > 0) rows.push(row('weight', `重量${baseNote}`, String(weight)))
+  if (prod && prod.price > 0) rows.push(row('price', `參考價${baseNote}`, fmt(prod.price)))
+  else if (isNum(bp.price)) rows.push(row('price', `價錢${baseNote}`, fmt(bp.price)))
   if (bp.kind === 'weapon') {
     if (bp.carry) rows.push(row('carry', '帶在', slotName(bp.carry)))
     if (src.facts?.weapon) rows.push(...weaponRows(src.facts.weapon, names, true))

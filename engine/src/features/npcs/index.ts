@@ -45,7 +45,7 @@ import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
   AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
-  affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
+  affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, placeWhereMet, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
 export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, genderWeights, isStructured, npcLookText, npcOutfit, planRoster } from './generate'
@@ -178,6 +178,8 @@ export function meetChanges(k: Kernel, state: GameState, id: string): Change[] {
   if (!rec) {
     rec = adoptNpc(k, state, state.actors[id]!)
     out.push({ op: 'npcs.gen', npc: rec })
+    // 新生成的人遇見的當下放在主角這一塊，直到下一個時段（0i8；使用者 2026-12-11）
+    out.push(...placeWhereMet(k, state, id))
   }
   if (!own(state.actors, id)) out.push({ op: 'actor.add', actor: buildActor(k, rec) })
   out.push({ op: 'npcs.meet', npc: id, time: clone(state.time), at: placeOf(state) })

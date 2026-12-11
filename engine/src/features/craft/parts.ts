@@ -55,7 +55,7 @@ export function productStack(k: Pick<Kernel, 'content'>, state: Pick<GameState, 
 
 /** 這一件（背包裡 data.uid）正穿著、戴著或帶著嗎：讀每個隊員 actor.ext.gear 的 worn／acc／carry（gear 的資料格式，共用的慣例，只認格式、不 import；trade 一樣）。 */
 export function wornUid(state: GameState, uid: string): boolean {
-  for (const id of new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : [])])) {
+  for (const id of new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : []), ...Object.keys(state.actors)])) {
     const gear = state.actors[id]?.ext.gear
     if (!isRecord(gear)) continue
     for (const group of ['worn', 'acc', 'carry'] as const) {

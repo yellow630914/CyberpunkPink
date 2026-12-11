@@ -64,8 +64,9 @@ describe('正式世界的第一個週一帳單（0f9）', () => {
     it(`出身 ${origin}：第一次扣款在開局的第一個週一 06:00，付得出來`, () => {
       const g = newFormal()
       g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
-      // 開局：錢全是現金晶片（CHARACTER 5.4），帳戶 0
-      expect(g.state.money.cred).toBe(0)
+      // 開局：錢一半現金晶片、一半帳戶（CHARACTER 5.4；0i8）
+      expect(g.state.money.cred).toBeGreaterThan(0)
+      expect(g.state.money.cred).toBe(g.state.money.cash)
       expect(g.state.money.cash).toBeGreaterThan(0)
       // 第一次扣款：開局之後的第一個週一 06:00（第 7 天），不是開局當天
       const p = billPreview(g.k, g.state)
@@ -91,6 +92,8 @@ describe('正式世界的第一個週一帳單（0f9）', () => {
     const g = newFormal(credOnlyContent())
     g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
     expect(readBills(g.state).cash).toEqual([])
+    // 開局帳戶有一半付得出房租；這一條驗的是帳戶沒錢的路，所以先清掉
+    g.state.money.cred = 0
     const p = billPreview(g.k, g.state)
     expect(p.stopsAt).toBe('rent')
     expect(p.hints.length).toBeGreaterThan(0)
@@ -131,6 +134,8 @@ describe('正式世界的第一個週一帳單（0f9）', () => {
     const b = readBills(g.state)
     b.cash = []
     g.state.ext.bills = b as never
+    // 開局的錢現在一半在帳戶（0i8）：把帳戶清掉，才是「改回帳戶、帳戶付不出來」
+    g.state.money.cred = 0
     const p = billPreview(g.k, g.state)
     expect(p.stopsAt).toBe('rent')
     expect(p.hints.join('')).toContain('收現金')

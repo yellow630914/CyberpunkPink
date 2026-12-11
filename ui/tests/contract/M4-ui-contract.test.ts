@@ -630,6 +630,8 @@ describe('請教與上課', () => {
     expect(h).toMatch(/data-progress[^>]*>0／2 個時段/)
     for (const p of o.pays) if (p.reason) expect(h).toContain(esc(p.reason))
     // 付學費上一個時段（親密度不夠、沒做過事）：進度 +1，時間 +240 分鐘
+    // 0i8 起開局的錢一半現金一半帳戶，兩份各自都不夠付 1,500 的學費；這裡把現金補到夠，只驗上課本身
+    e.ledger([{ op: 'cash', delta: 1500 }] as never)
     const t0 = e.state.time
     expect(e.training.lesson({ skill: 'firearms', from: { npc: DEMO_TEACHER_NPC }, pay: 'tuition' })).toBeNull()
     expect(e.training.options({ npc: DEMO_TEACHER_NPC })[0]!.done).toBe(1)

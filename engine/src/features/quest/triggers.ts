@@ -234,6 +234,44 @@ export function introView(k: Kernel, state: GameState): IntroView | null {
   }
 }
 
+/** 先放著的開頭（0i8）：選過「現在不管」、還沒開頭的線。 */
+export interface SkippedIntro {
+  quest: string
+  title: string
+  /** 開頭那一幕當初彈出的總分鐘 */
+  at: number
+  /** 現在能不能開：能是 null，不能是一句原因（條件變了、題材關掉、已經在進行…） */
+  block: string | null
+}
+
+/**
+ * 「現在不管」之後找得回來：列出放著的開頭，每一條現在開不開得了。只讀。
+ * 已經開頭、走完、錯過、查不到的不列（放著之後從別的路開了的線，不用再問）；等著回答的那一條（intro）也不列。
+ */
+export function skippedIntros(k: Kernel, state: GameState): SkippedIntro[] {
+  const store = readStore(state)
+  const out: SkippedIntro[] = []
+  for (const [id, at] of Object.entries(store.skipped)) {
+    const entry = questEntry(k, id)
+    if (!entry || typeof at !== 'number' || !unstarted(state, entry) || store.intro?.quest === id || store.intro?.queue.includes(id)) continue
+    out.push({ quest: id, title: titleOfEntry(entry), at, block: startBlock(k, state, id) })
+  }
+  return out.sort((a, b) => b.at - a.at)
+}
+
+/**
+ * 把放著的開頭再拿出來（0i8）：和走進來那一刻一樣彈出開頭那一幕，答「接下來」才開頭、答「現在不管」又放回去。
+ * 不能的丟 ActionBlocked（原因一句話）：不是放著的、現在開不了、已經有一件等著你回答的。
+ */
+export function reopenIntro(k: Kernel, state: GameState, quest: string): ReportDraft {
+  const store = readStore(state)
+  if (store.skipped[quest] === undefined) throw new ActionBlocked('這件事沒有先放著。')
+  if (store.intro) throw new ActionBlocked('現在有一件事等著你回答，先答它。')
+  const why = startBlock(k, state, quest)
+  if (why !== null) throw new ActionBlocked(why)
+  return introDraft(k, state, [quest])
+}
+
 /** 答完之後排下一條（queue 裡還能開頭的第一條）；沒有就把 intro 拿掉。 */
 function advanceIntro(k: Kernel, state: GameState, store: QuestStore, answered: string): void {
   const i = store.intro
@@ -266,6 +304,21 @@ export function skipIntro(k: Kernel, state: GameState): ReportDraft {
   const text = `${INTRO_SKIP}。你先把「${titleOfEntry(entry)}」放著。`
   const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: SKIP_TAG, data: { quest: i.quest } }
   return draftOf(state, 'event', SKIP_ACTION, 'skipped', text, [storeChange(store)], [beat])
+}
+
+/**
+ * 「談那件事」被前一件事擋住、而那件事是自己選了「現在不管」放著的：原因多說一句「是你先放著的」和哪裡可以再開（0i8；
+ * 以前只寫「要先完成……」，玩家想不起來它是什麼、也不知道可以拿回來）。擋的原因沒有提到放著的那幾條，照原句。
+ */
+function skippedWhy(k: Kernel, state: GameState, why: string | null): string | null {
+  if (why === null) return null
+  // 原因句裡的名字可能是那一條線的名字，也可能是線上某個任務點的名字（「要先完成『…』」）
+  const hit = skippedIntros(k, state).find((x) => {
+    const entry = questEntry(k, x.quest)
+    const titles = [x.title, ...(entry ? nodeList(entry).map((raw) => compiledNode(k, raw).title) : [])].filter((t) => isText(t))
+    return titles.some((t) => why.includes(t))
+  })
+  return hit ? `${why}（你先把「${hit.title}」放著了，到手機的任務頁「先放著的」可以現在開它。）` : why
 }
 
 // ---- 三、npc：對話選單的話題 ----
@@ -306,7 +359,7 @@ export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] 
     const s = startOf(e)
     if (s && s.kind === 'npc' && s.npc === npc && unstarted(state, e) && tagsAllowed(state.rules, e.tags)) {
       if (s.where !== undefined && !hereMatches(k, state, s.where, mapKind)) continue
-      const block = startRequiresWhy(k, state, e)
+      const block = skippedWhy(k, state, startRequiresWhy(k, state, e))
       out.push({ id: `${TOPIC_PREFIX}${e.id}`, label: TALK_LABEL, act: TALK_ACT, ...(block !== null ? { block } : {}) })
       continue
     }

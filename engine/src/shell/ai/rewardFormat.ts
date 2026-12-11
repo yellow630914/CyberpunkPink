@@ -266,6 +266,24 @@ export function reconcileSpend(items: readonly unknown[], goods: readonly Reward
   return items.map((e) => (e === pays[0] ? { ...pays[0], amount: -total } : e))
 }
 
+/** 玩家話裡像是在買東西的字（只是字串比對，不猜意圖）。 */
+const BUY_WORDS = /買|購|結帳|付錢|付款|刷卡|投幣|掏錢|點一|來一/
+
+/**
+ * 買東西失敗就是沒買成，錢不動（待修 0i8，使用者 2026-12-11；由引擎定、不靠 reward AI）：
+ * 成功程度是失敗或大失敗、玩家的話像在買東西（BUY_WORDS）、而且這次什麼東西都沒拿到（沒有 item 的正數）時，
+ * AI 交的付款（cash、cred 的負數）全部拿掉，並回報拿掉了幾筆（呼叫的人寫一行「沒買成，錢沒有動」）。
+ * 拿到了東西（例：買兩罐只拿到一罐）的照舊，付款已由 reconcileSpend 對成標價。回傳新的陣列（不改 items）。
+ */
+export function dropFailedPayments(items: readonly unknown[], degree: string, playerText: string | undefined): { items: unknown[]; dropped: number } {
+  if ((degree !== 'fail' && degree !== 'fumble') || !playerText || !BUY_WORDS.test(playerText)) return { items: [...items], dropped: 0 }
+  const got = items.some((e) => isRecord(e) && e.kind === 'item' && typeof e.qty === 'number' && e.qty > 0)
+  if (got) return { items: [...items], dropped: 0 }
+  const isPay = (e: unknown): boolean => isRecord(e) && (e.kind === 'cash' || e.kind === 'cred') && typeof e.amount === 'number' && e.amount < 0
+  const kept = items.filter((e) => !isPay(e))
+  return { items: kept, dropped: items.length - kept.length }
+}
+
 /** 正規化收到的：這一次的依據去哪裡找、可以寫到的人與勢力。 */
 export interface RewardNormalizeCtx {
   form: RewardForm

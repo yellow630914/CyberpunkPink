@@ -13,7 +13,7 @@ import CityDialogSrc from '../../src/dialogs/CityDialog.vue?raw'
 
 const where = (over: Partial<WhereNowView> = {}): WhereNowView => ({
   id: 'npc_amber', name: '琥珀', district: { id: 'd_k', name: '四十二番街' }, block: { id: 'b_flat', name: '下城段' },
-  text: '下城的臨街公寓（四十二番街・下城段）', here: false, next: { block: 'b_mid', name: '中城段・北' }, hops: 2, ...over,
+  text: '下城的臨街公寓（四十二番街・下城段）', here: false, cell: null, next: { block: 'b_mid', name: '中城段・北' }, hops: 2, ...over,
 })
 
 describe('0h9④：沒有標記時的下一步', () => {

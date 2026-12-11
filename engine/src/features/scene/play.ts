@@ -339,13 +339,19 @@ export class Play {
   sensAt(id: ActorId, part?: string): number { return this.sens[id]! + this.partMod(id, part) }
 
   /** 記一句進整場紀錄與這一步的拍子。said 是主角說話的原文（saidText 收下的；FIX-scene-said）：有才寫進那一句與那一拍的 data.said。 */
+  /** 這個 Play 寫過的每一句（拍子的位置、有沒有進整場的每回合一句、tag）：perform 做完把行動的主句排在後果前面用（mainFirst） */
+  private trace: Array<{ beat: number; inLines: boolean; tag?: string }> = []
+
   line(w: ActorId, text: string, tag?: string, data?: Record<string, unknown>, said?: string): void {
     // 「等著」沒有內容：這一步的紀錄（beats）照寫，整場的每回合一句（s.lines）不列（0id）
-    if (tag !== 'end_turn') {
-      this.s.lines.push({ round: this.s.round, who: w, text, ...(said !== undefined ? { said } : {}) })
+    // 0i8：這個人這一回合什麼都沒做就交出去的，列一句「這一回合沒有動作」，不然列表上他的那一回合不見了、回合數像是跳號
+    const idle = tag === 'end_turn' && !this.s.lines.some((l) => l.round === this.s.round && l.who === w)
+    if (tag !== 'end_turn' || idle) {
+      this.s.lines.push({ round: this.s.round, who: w, text: idle ? `${this.isPc(w) ? '你' : this.name(w)}這一回合沒有動作。` : text, ...(said !== undefined ? { said } : {}) })
       if (this.s.lines.length > MAX_LINES) this.s.lines.splice(0, this.s.lines.length - MAX_LINES)
     }
     this.beats.push(beat(w, text, tag, said !== undefined ? { ...(data ?? {}), said } : data))
+    this.trace.push({ beat: this.beats.length - 1, inLines: tag !== 'end_turn' || idle, ...(tag !== undefined ? { tag } : {}) })
   }
 
   // ---- 夜課的六種用法（M7-night-skills；skills.ts；dev/adr/0050） ----
@@ -1850,6 +1856,47 @@ export class Play {
 
   /** 做一個行動（blocks 已經看過）。stop 與 end_turn 只改狀態。 */
   perform(w: ActorId, input: SceneInput): void {
+    const t0 = this.trace.length
+    this.performInner(w, input)
+    this.mainFirst(t0)
+  }
+
+  /**
+   * 這個行動自己的那一句排在它引出的後果前面（0i8）：用出去的那一下先結算感載，「達到了頂點」「失神了」是在算的時候寫下的，
+   * 行動本身的句子（「你用…做了…」）最後才寫，從上往下讀就像頂點發生在動作之前。把主句挪到第一個後果的位置；兩邊（整場每回合一句、這一步的拍子）都挪。
+   */
+  private mainFirst(from: number): void {
+    const effect = (tag: string | undefined): boolean => tag === 'climax' || tag === 'out'
+    const t = this.trace.slice(from)
+    const first = t.findIndex((x) => effect(x.tag))
+    if (first < 0) return
+    let main = -1
+    for (let i = t.length - 1; i > first; i--) {
+      const x = t[i]!
+      if (x.inLines && !effect(x.tag) && x.tag !== 'night.reaction' && x.tag !== 'night.take_switch') { main = i; break }
+    }
+    if (main < 0) return
+    // 拍子：主句挪到第一個後果那一拍的位置
+    const bFirst = t[first]!.beat
+    const bMain = t[main]!.beat
+    const [mb] = this.beats.splice(bMain, 1)
+    this.beats.splice(bFirst, 0, mb!)
+    // 整場的每一句：尾端一一對應（後來才寫的句子在後面），數「在它後面還有幾句」找位置
+    const after = (i: number): number => t.slice(i + 1).filter((x) => x.inLines).length
+    const lines = this.s.lines
+    const lMain = lines.length - 1 - after(main)
+    let lFirst = first
+    while (lFirst < main && !t[lFirst]!.inLines) lFirst++
+    const lf = lines.length - 1 - after(lFirst)
+    if (lf >= 0 && lMain > lf) {
+      const [ml] = lines.splice(lMain, 1)
+      lines.splice(lf, 0, ml!)
+    }
+    // 這一步整理過了：後果的記號拿掉，外層的 perform（巢狀呼叫）不再挪第二次
+    for (const x of this.trace.slice(from)) if (effect(x.tag)) delete x.tag
+  }
+
+  private performInner(w: ActorId, input: SceneInput): void {
     switch (input.kind) {
       case 'dominate': case 'yield': case 'tease': {
         // 結算要看主導與迎合各用了幾次（橋參數落在哪一項）

@@ -957,13 +957,18 @@ export function plainCount(state: GameState, item: string): number {
   return state.inventory.reduce((n: number, s: ItemStack) => (s.id === item && !s.data ? n + s.qty : n), 0)
 }
 
+/** 有穿著格的人：隊員、主角，與所有留在名冊上的角色（夥伴不在隊上、留在別處時，身上的東西一樣不能賣；0i8，和 home 的 stash 一致） */
+function wearers(state: GameState): Set<ActorId> {
+  return new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : []), ...Object.keys(state.actors)])
+}
+
 /**
  * 身上穿著、戴著、帶著的這個物品有幾件：讀每個隊員 actor.ext.gear 的 worn／acc／carry（gear 功能的資料格式，和 actor.ext.identity 一樣是共用的慣例，
  * 這裡只認格式、不 import）。
  */
 export function wornCount(state: GameState, item: string): number {
   let n = 0
-  for (const id of new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : [])])) {
+  for (const id of wearers(state)) {
     const gear = state.actors[id]?.ext.gear
     if (!isRecord(gear)) continue
     for (const group of ['worn', 'acc', 'carry'] as const) {
@@ -976,7 +981,7 @@ export function wornCount(state: GameState, item: string): number {
 
 /** 這一件（帶實例資料的成品或零件，背包裡 data.uid）正穿著、戴著或帶著嗎：同樣讀每個隊員 actor.ext.gear 的 worn／acc／carry，值是 uid。 */
 export function wornUid(state: GameState, uid: string): boolean {
-  for (const id of new Set<ActorId>([...state.party, ...(state.pc ? [state.pc] : [])])) {
+  for (const id of wearers(state)) {
     const gear = state.actors[id]?.ext.gear
     if (!isRecord(gear)) continue
     for (const group of ['worn', 'acc', 'carry'] as const) {

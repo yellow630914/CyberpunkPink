@@ -110,10 +110,17 @@ export const DEFAULT_GEAR_KINDS = ['weapon', 'armor', 'clothing', 'tool', 'consu
 export const DEFAULT_RULE = {
   attr_array: [15, 14, 13, 12, 10, 8], attr_free: 2, attr_max: 18, attr_min: 4, perk_max: 8, flaw_max: 2, gear_points: 12,
   cyber_point_cash: 500, gear_point_cash: 250,
+  /** 開局的錢放進現金晶片的比例，其餘放進帳戶（CHARACTER 5.4 節；使用者 2026-12-11：一半一半） */
+  start_cash_share: 0.5,
   /** 一件義體沒寫 creation_points 時：（成品價 × cyber_install_mult）÷ cyber_point_price 進位，最少 1 點 */
   cyber_point_price: 500, cyber_install_mult: 1.5,
   /** 一件裝備：目錄價 ÷ gear_point_price 進位，最少 1 點；只收到 gear_grade_max 級；類別要在 gear_kinds 裡 */
   gear_point_price: 250, gear_grade_max: 2, gear_kinds: [...DEFAULT_GEAR_KINDS] as string[],
+}
+
+/** 現金比例：0～1 的數字，其他（沒寫、不是數字）用預設。 */
+function cashShareOf(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : DEFAULT_RULE.start_cash_share
 }
 
 export function rule(k: Pick<Kernel, 'content'>) {
@@ -128,6 +135,7 @@ export function rule(k: Pick<Kernel, 'content'>) {
     gear_points: r?.gear_points ?? DEFAULT_RULE.gear_points,
     cyber_point_cash: r?.cyber_point_cash ?? DEFAULT_RULE.cyber_point_cash,
     gear_point_cash: r?.gear_point_cash ?? DEFAULT_RULE.gear_point_cash,
+    start_cash_share: cashShareOf((r as { start_cash_share?: unknown } | undefined)?.start_cash_share),
     cyber_point_price: r?.cyber_point_price ?? DEFAULT_RULE.cyber_point_price,
     cyber_install_mult: r?.cyber_install_mult ?? DEFAULT_RULE.cyber_install_mult,
     gear_point_price: r?.gear_point_price ?? DEFAULT_RULE.gear_point_price,
@@ -147,8 +155,10 @@ export interface CreationLimits {
   perkPoints: number
   perkMax: number
   flawMax: number
-  /** 起始的錢（全部是現金，每個出身一樣） */
+  /** 起始的錢（每個出身一樣；一半放現金晶片、一半放帳戶，比例見 startCashShare） */
   startMoney: number
+  /** 開局的錢放進現金晶片的比例（0～1），其餘放進帳戶 */
+  startCashShare: number
   cyberPoints: number
   gearPoints: number
   /** 沒花完的義體點數、裝備點數每點換多少現金 */
@@ -171,7 +181,7 @@ export function creationLimits(k: Pick<Kernel, 'content'>, state: GameState): Cr
     attrArray: [...r.attr_array], attrFree: r.attr_free, attrMax: r.attr_max, attrMin: r.attr_min,
     skillPoints: state.rules.startSkillPoints, skillMax: state.rules.startSkillMax,
     perkPoints: state.rules.startPerkPoints, perkMax: r.perk_max, flawMax: r.flaw_max,
-    startMoney: state.rules.startMoney, cyberPoints: state.rules.startCyberPoints, gearPoints: r.gear_points,
+    startMoney: state.rules.startMoney, startCashShare: r.start_cash_share, cyberPoints: state.rules.startCyberPoints, gearPoints: r.gear_points,
     cyberPointCash: r.cyber_point_cash, gearPointCash: r.gear_point_cash,
     cyberPointPrice: r.cyber_point_price, cyberInstallMult: r.cyber_install_mult,
     gearPointPrice: r.gear_point_price, gearGradeMax: r.gear_grade_max, gearKinds: [...r.gear_kinds],

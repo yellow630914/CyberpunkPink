@@ -131,10 +131,13 @@ export interface EngineLogEntry {
 export const HOME_STAY_ACTION = 'home.stay'
 
 /**
- * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南、在家待滿 3 小時）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
+ * 日誌不畫的報告（走路每一步一份、記帳、時間、背景補字、指南、在家待滿 3 小時、設定頁改 NPC 日子的規則）：完整的報告與封存的紀錄用同一份名單（M7-log-ui-2）。
  * 只是畫面的過濾，不是遊戲規則；這幾種報告照樣在引擎裡。
  */
-export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip'])
+/** 設定頁改 NPC 日子的規則（含誘惑的門檻）那一份報告：設定頁自己已經標出改過的值，日誌不再每改一次多一行（0i8；0i3 B） */
+export const LIFE_RULES_ACTION = 'npc.life_rules'
+
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip', LIFE_RULES_ACTION])
 
 /** 走路報告摘要裡「走了 N 格。」那一句（核心的 gridWalk 寫的） */
 const WALK_HEAD = /^走了 \d+ 格。/

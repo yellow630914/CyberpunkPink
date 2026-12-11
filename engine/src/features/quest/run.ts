@@ -28,7 +28,7 @@ import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
 import { causeOfOption, fillPcNames, sceneSetupOf, settlePcTokens } from './roles'
-import { forStory, writeHints } from './prose'
+import { forStory, noAdultMark, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
@@ -263,7 +263,7 @@ function targetNames(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
 
 /** 這一步是什麼（給摘要用）：選了的選項的 label（$pc 換成主角的名字），非 choice 的任務點用任務點的名稱；後面接對象（有就接）。 */
 function stepLabel(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): string {
-  const what = opt ? causeOfOption(state, opt.label, k) ?? opt.label : l.c.title
+  const what = opt ? noAdultMark(causeOfOption(state, opt.label, k) ?? opt.label) : l.c.title
   const who = targetNames(k, state, l, opt)
   return `選了「${what}」${who.length > 0 ? `（對象：${who.join('、')}）` : ''}`
 }
@@ -338,7 +338,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   })
   // 結果沒寫字時程式組的一句：選了選項的寫「選了哪一個」（0e1：任務點的名字常常是接下來那件事，例：第一週 ④「第一場內海的仗」選「下去打」只是決定下去、
   // 開出 ④a 去打，寫成「第一場內海的仗：做完了」會讓摘要與寫正文以為仗打完了）；沒有選項的照舊「做完了」，失敗「沒有成功」
-  const chose = chosen && opt ? causeOfOption(run.work, opt.label, k) ?? opt.label : null
+  const chose = chosen && opt ? noAdultMark(causeOfOption(run.work, opt.label, k) ?? opt.label) : null
   const line = outText ?? (branch === 'fail' ? `${l.c.title}：沒有成功。` : chose !== null ? `${l.c.title}：選了「${chose}」。` : `${l.c.title}：做完了。`)
   // 寫正文的 <story>（0cn）：資料寫的結果那一句（含成立的 text_if）；沒寫 text 時是程式組的一句，不算玩家讀的敘事、不放
   if (outText !== undefined) run.story.push(endSentence(forStory(`結果：${outText}`)))
@@ -429,7 +429,7 @@ function nodeStory(k: Kernel, state: GameState, l: Pick<Loaded, 'entry' | 'c'>, 
   for (const h of writeHints(l.c.raw.design_note)) out.push(`這一段的寫法：${h}`)
   if (opt) {
     const t = optionText(k, state, opt)
-    out.push(`你選了「${causeOfOption(state, opt.label, k) ?? opt.label}」${t !== undefined ? `：${t}` : ''}`)
+    out.push(`你選了「${noAdultMark(causeOfOption(state, opt.label, k) ?? opt.label)}」${t !== undefined ? `：${t}` : ''}`)
   }
   return out.map((t) => endSentence(forStory(t)))
 }

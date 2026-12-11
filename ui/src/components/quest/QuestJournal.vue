@@ -8,6 +8,8 @@ import { useUi } from '../../stores/ui'
 import { markerOfOpen } from '../../lib/questNext'
 import { journalSections } from '../../lib/questView'
 import { withoutAdultMark } from '../../lib/adultMark'
+import Hint from '../Hint.vue'
+import ReasonButton from '../ReasonButton.vue'
 
 /**
  * 任務日誌（備忘錄的「任務」頁籤；UI 3.1、SERIES 第 8 節）：依線分組，每組分進行中、已完成、已停住三段。
@@ -19,6 +21,12 @@ const ui = useUi()
 const router = useRouter()
 const groups = computed(() => eng.quest.log())
 const orphans = computed(() => eng.quest.orphans())
+/** 「現在不管」放著的開頭（引擎的 skippedIntros）：隨時可以再拿出來（0i8；以前選了之後就找不回來） */
+const skipped = computed(() => eng.quest.skipped())
+async function reopen(id: string): Promise<void> {
+  const r = await eng.quest.reopen(id)
+  if (r.status === 'refused') ui.toast(r.reason ?? '現在開不了。', 'warn')
+}
 /** 紅點與「看過」都是引擎的（new、動作 quest.seen；存進存檔，讀檔後還在） */
 const isNew = (q: QuestLogEntry): boolean => q.new
 const see = (q: QuestLogEntry): void => { if (q.new) void eng.quest.see(q.id) }
@@ -40,7 +48,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
 
 <template>
   <section class="journal" data-quest-journal>
-    <p v-if="!groups.length && !orphans.length" class="empty-note" data-journal-empty>還沒有任務。和人談談、走進街區、看看牆報板。</p>
+    <p v-if="!groups.length && !orphans.length && !skipped.length" class="empty-note" data-journal-empty>還沒有任務。和人談談、走進街區、看看牆報板。</p>
     <template v-for="g in groups" :key="g.line">
       <p class="h gh" data-journal-line>{{ g.name }}</p>
       <template v-for="sec in journalSections(g)" :key="sec.section">
@@ -78,6 +86,13 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
           </ul>
         </article>
       </template>
+    </template>
+    <template v-if="skipped.length">
+      <p class="h gh" data-journal-skipped>先放著的<Hint>你選過「現在不管」的事。想開的時候按「現在開」，會跳出和當初一樣的開頭。</Hint></p>
+      <article v-for="s in skipped" :key="s.quest" class="qcard skipped" data-journal-skip :data-quest="s.quest">
+        <header><b>{{ tidyTitle(s.title) }}</b><span v-if="s.block" class="tag warn" data-skip-why>{{ s.block }}</span></header>
+        <div><ReasonButton sm :reason="s.block" data-skip-reopen @go="reopen(s.quest)">現在開</ReasonButton></div>
+      </article>
     </template>
     <template v-if="orphans.length">
       <p class="h gh">已失效</p>

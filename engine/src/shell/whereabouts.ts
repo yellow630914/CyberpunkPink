@@ -6,6 +6,7 @@
 //   - next：不在這一塊時，沿街區之間的出口（cityGraph 的走道）到她那一塊的路上，下一塊街區（廣度優先，最少塊數；不看橋現在封不封，封了走的時候引擎會說原因）；找不到路是 null。
 // 這個檔案放在外殼是因為它同時用到 npcs（人）與 world（街區怎麼連）兩個功能，功能之間不能互相 import（分層檢查）。字都是內容資料的名字，原樣照用。
 
+import { gridPeople } from '../core'
 import type { Kernel } from '../core/kernel'
 import type { GameState } from '../core/types'
 import { isRecord } from '../core/util/sanitize'
@@ -24,6 +25,8 @@ export interface WhereNowView {
   text: string
   /** 她在主角現在這塊街區（街上、設施裡都算） */
   here: boolean
+  /** 她在主角這塊街區的格子圖上的那一格（視野外也有；0i8：「在這一塊卻看不到」時畫面走過去找她）；不在這一塊、不在圖上是 null */
+  cell: [number, number] | null
   /** 不在這一塊：走過去的下一塊街區（沿出口）；在這一塊、或找不到路是 null */
   next: { block: string; name: string } | null
   /** 到她那一塊街區要過幾個出口（在這一塊是 0；找不到路是 null） */
@@ -123,23 +126,26 @@ export function whereNowView(k: Kernel, state: GameState, id: string): WhereNowV
   const place = `${district.name}・${block.name}`
   const route = routeToBlock(k, state, at.block)
   const here = route?.here ?? state.location.block === at.block
+  const onGrid = here ? gridPeople(k, state).find((p) => p.id === id) : undefined
   return {
     id, name: npcOf(k, state, id)?.name ?? state.actors[id]?.name ?? id,
     district, block, ...(facility ? { facility } : {}),
     text: facility ? `${facility.name}（${place}）` : place,
     here,
+    cell: onGrid ? [onGrid.at[0], onGrid.at[1]] : null,
     next: route?.next ?? null,
     hops: route?.hops ?? null,
   }
 }
 
 /**
- * 開場白用：一位夥伴現在不在主角這一處（屋裡）時的一句話「不在主角屋裡，現在在 …」；她就在這一處（npcsHere，例：家裡的訪客）、
- * 或管人的功能沒裝，回 undefined（不寫，當作在場）。查不到她在哪（缺席、這個時段不在任何地方）只寫「不在主角屋裡」。
+ * 開場白用：一位夥伴現在不在主角這一處（屋裡）時的一句話，寫成自然的位置描述「現在在 …」（0i8：舊寫法「不在主角屋裡，現在在 …」會被 AI 照抄成
+ * 「這兩個人都在名冊上，也都不在這間屋子裡」這種交代規則的句子）；她就在這一處（npcsHere，例：家裡的訪客）、或管人的功能沒裝，回 undefined（不寫，當作在場）。
+ * 查不到她在哪（缺席、這個時段不在任何地方）寫「現在不在附近」。
  */
 export function awayNote(k: Kernel, state: GameState, id: string): string | undefined {
   if (!k.features.includes('npcs')) return undefined
   if (npcsHere(k, state).some((n) => n.id === id)) return undefined
   const w = whereNowView(k, state, id)
-  return w ? `不在主角屋裡，現在在${w.text}` : '不在主角屋裡'
+  return w ? `現在在${w.text}` : '現在不在附近'
 }

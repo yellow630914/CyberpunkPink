@@ -4,8 +4,8 @@
 // 三種 NPC：固定的（內容 npc，存檔只記變動）、生成的（存檔 state.ext.npcs.gen 整筆）、臨時的（戰鬥的敵人、事件的路人；有了關係條目就升格）。
 // npcOf 讀出來都是同一個形狀（Npc）。
 
-import type { Actor, AttrId, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import type { Actor, AttrId, Change, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
+import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, minutesToNextSegment, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 import type { BeastAttitude, BeastSchool, CyberRules, LookRules, NameRules } from './genRules'
 import { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
 
@@ -1074,6 +1074,16 @@ function meetBlockOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' | 
   if (best === null) return null
   const district = k.content.hasKind('block') ? k.content.get<ContentEntry & { district?: unknown }>('block', best.block)?.district : undefined
   return typeof district === 'string' && district ? { district, block: best.block } : null
+}
+
+/**
+ * 新生成的人遇見的當下先放在主角所在的街區，直到下一個時段（待修 0i8；使用者 2026-12-11：正文說「坐在一起」，畫面就看得到她），之後照她的出沒表走。
+ * 用約見面同一套標記（npc_state「約見面:<街區>」，whereIs 讀它）：站在街上、視野外也列在附近的人。主角不在任何一塊街區時沒有變更。
+ */
+export function placeWhereMet(k: Pick<Kernel, 'timeRules'>, state: Pick<GameState, 'time' | 'location'>, id: string): Change[] {
+  const block = state.location.block
+  if (!block) return []
+  return [{ op: 'npcs.life.state', npc: id, name: `${MEET_STATE}${block}`, until: toMinutes(state.time) + minutesToNextSegment(state.time, k.timeRules) } as Change]
 }
 
 /** 他和主角有一個還沒到期的約見面，而且約的就是主角現在站的這一塊街區（0gz②：約好了就不用在霧裡找）。 */

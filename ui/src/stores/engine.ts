@@ -146,7 +146,7 @@ import type { PartyMember } from '../data/types'
 import { FORMAL_CONTENT } from '../data/formal'
 import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges, demoVehicleChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft, LookPrivate } from '@engine/src/features/creation'
-import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, kinkRoll, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
+import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, pointsOverBlock, kinkChoices, kinkRoll, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/creation'
 /** 還沒有建角草稿時的外觀（不問引擎）：沒有外露的義體、獸化、風格，也沒有下拉 */
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
@@ -837,7 +837,10 @@ export const useEngine = defineStore('engine', () => {
   const stepBlocksOf = (draft: CreationDraft, step: BodyStep): string[] => {
     const blocks = askStep(game.k, cstate(), draft, step).blocks
     const top = (step === 'cyber' ? cyberStepBlock : step === 'abilities' ? abilitiesStepBlock : gearStepBlock)(game.k, cstate(), draft)
-    return top && !blocks.includes(top.reason) ? [...blocks, top.reason] : blocks
+    const out = top && !blocks.includes(top.reason) ? [...blocks, top.reason] : blocks
+    // 點數超過另外列（0i8）：別的原因先擋時 top 只是那一個，超過的那一句不見了，點數不夠的件也選得上
+    const over = step === 'cyber' || step === 'gear' ? pointsOverBlock(game.k, cstate(), draft, step) : null
+    return over && !out.includes(over) ? [...out, over] : out
   }
 
   const creation = {
@@ -1558,7 +1561,15 @@ export const useEngine = defineStore('engine', () => {
     setQuick: (items: Array<{ item: string; qty: number }>): string | null => commitGear((pc) => gearDraft('gear.quick', '整理快取格。', [{ op: 'gear.quick', id: pc, items }])),
     setCoat: (coat: 'open' | 'closed'): string | null => commitGear((pc) => gearDraft('gear.coat', coat === 'closed' ? '外套扣上了。' : '外套敞開了。', [{ op: 'gear.coat', id: pc, coat }])),
     quickCapacity: (): number => { void state.value; return quickCapacity(game.k, game.state, gearOf(game.state, game.state.pc ?? '')) },
-    armor: (): number => { void state.value; return game.state.pc === null ? 0 : armorOf(game.k, game.state, game.state.pc) },
+    /** 全身的護甲：戰鬥讀的那一個衍生數值（衣物加義體等被動效果；0i8：以前只算衣物，義腿的護甲 +1 沒進來） */
+    armor: (): number => { void state.value; return game.state.pc === null ? 0 : game.k.stats.stat(game.state, game.state.pc, 'armor') },
+    /** 護甲的來源：衣物自己的（引擎的 armorOf）與義體等額外給的（總數減衣物） */
+    armorSplit: (): { worn: number; extra: number } => {
+      void state.value
+      if (game.state.pc === null) return { worn: 0, extra: 0 }
+      const worn = armorOf(game.k, game.state, game.state.pc)
+      return { worn, extra: Math.max(0, game.k.stats.stat(game.state, game.state.pc, 'armor') - worn) }
+    },
     /** 別人看到的樣子：曝露度、風格（主要的標籤、是不是一致）、風格值、威脅感，與身上的重量和上限（全是引擎的 styleOf 與衍生數值）；沒有主角是 null */
     style: () => {
       void state.value
@@ -4197,6 +4208,10 @@ export const useEngine = defineStore('engine', () => {
     /** 任務視窗與開頭那一幕 */
     window: (): questFx.WindowView | null => { void state.value; return questFx.windowView(game.k, game.state) },
     intro: (): questFx.IntroView | null => { void state.value; return questFx.introView(game.k, game.state) },
+    /** 「現在不管」放著的開頭（引擎的 skippedIntros；0i8）：每一條現在開不開得了、原因 */
+    skipped: (): questFx.SkippedIntro[] => { void state.value; return questFx.skippedIntros(game.k, game.state) },
+    /** 把放著的開頭再拿出來（引擎的 reopenIntro）：彈出和走進來那一刻一樣的開頭那一幕 */
+    reopen: (quest: string): Promise<ActOutcome> => commitDrafts(() => questFx.reopenIntro(game.k, game.state, quest), '現在開'),
     result: () => questResult.value,
     clearResult: (): void => { questResult.value = null },
     roll: () => questRoll.value,

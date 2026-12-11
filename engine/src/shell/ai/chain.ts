@@ -87,6 +87,11 @@ export interface ChainCtx {
   draft: Record<string, unknown>
   /** 每一顆骰重擲過幾次 */
   rerolls: Record<string, number>
+  /**
+   * 重擲那一刻、清掉之前的草稿（0i8：重擲只換骰面；判定用的屬性、基本功與 DC 照上一次的，不再讓 AI 重選一次）。
+   * 只在重擲之後有；之後的步驟自己決定要不要看。
+   */
+  prior?: Record<string, unknown>
   chainId: string
   /** 判定被夾的紀錄等，步驟之間要傳的雜項 */
   records: Record<string, StepRecord>
@@ -840,6 +845,7 @@ export class ChainRun {
   reroll(id: string): Promise<ChainStatus> {
     const block = this.requestBlock('reroll', id)
     if (block) throw new Error(block)
+    this.ctx.prior = { ...this.ctx.draft }
     this.invalidate(id)
     this.ctx.rerolls[id] = (this.ctx.rerolls[id] ?? 0) + 1
     return this.run()

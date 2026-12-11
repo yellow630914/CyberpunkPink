@@ -33,7 +33,7 @@ import { ruleSections } from './compose'
 import { LANGUAGE_RULE } from './vars'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 import { stChatOf } from './stchat'
-import { goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
+import { dropFailedPayments, goodsLines, normalizeReward, peopleLines, placeLines, quoteFound, reconcileSpend, rewardGoods, rewardOutput, rewardPeople, rewardPlaces, rewardSpots, rewardStaples, spotLines } from './rewardFormat'
 import { moveTarget, spotNamesSaid } from '../../features/world/names'
 import { objectSchema } from './outputSchema'
 import { cleanBreakTags, cleanRequestTags, cleanStrayTail } from './proseTags'
@@ -112,6 +112,8 @@ export const REWARD_OUTPUT = '用 submit_reward 的格式交出。只回一個 J
  * 算回報講花費的一句（0fp；dev/adr/0112；預設資料 reward 的 framework 第 6 點是「6. 」接這一句）：判定寫了付錢、交出東西時，那幾筆也要交（負數）。
  * 測試 session C11：買了熱咖啡，現金一直是 8,500，背包裡沒有咖啡——role 只說「交出拿到的東西」，付出去的錢沒人交。
  */
+/** 買東西失敗時結果裡的那一行（0i8）。 */
+export const NOT_BOUGHT_LINE = '沒買成：這次的錢沒有動。'
 export const REWARD_SPEND_RULE = '判定或玩家的話寫了主角付錢、交出東西時，那幾筆也要交：付出去的錢交 cash 或 cred 的負數，交出去的東西交 item 的負數；依據照抄判定或玩家原話裡的那一段字。買到、收下的東西用 <goods> 或參考範圍裡的 id。付的錢照價錢寫：<goods> 有標價的東西，金額就是標價（買幾件乘幾件）；沒有標價的東西（<goods> 裡沒有它），金額照 <prices>（有才有）裡同類東西的標價；同一樣東西每次付的錢一樣。'
 /**
  * 算回報講時間的一句（0fp；預設資料 reward 的 framework 第 7 點是「7. 」接這一句）：判定的 minutes 已經算進時間，time 只給另外多花的（EVENTS 2.4 節：時間是判定加上 time）。
@@ -144,6 +146,11 @@ export const FREE_ACTION_TEMPLATE: ChainTemplate = {
 export interface JudgeInput {
   state: GameState
   pending: ActionPending
+  /**
+   * 重擲：這一次判定的屬性、基本功與 DC 照上一次的（0i8；重擲只換骰面，不換考的是什麼、難度多少）。
+   * 判定的結果（成功程度、理由、轉折）照新的骰面重寫。第一次判定沒有。
+   */
+  pinned?: { attr: string; skill?: string; dc: number }
 }
 export interface JudgeOutput {
   judgment: Judgment
@@ -602,12 +609,14 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
     },
     schema: { name: 'submit_judgment', schema: JUDGE_SCHEMA },
-    build: ({ state, pending }) => {
+    build: ({ state, pending, pinned }) => {
       const pc = state.actors[pending.actor]!
       const data = {
         action: { kind: pending.input.kind, text: pending.input.text ?? '' },
         roll: { natural: pending.roll.natural, total: pending.roll.total, parts: pending.roll.parts, degree: pending.roll.degree, attr: pending.attr, skill: pending.skill ?? null },
         ref_dc: pending.refDc, dc_window: 3, minutes: pending.minutes, max_minutes: pending.maxMinutes,
+        // 重擲：考的屬性、基本功與 DC 照上一次的，只換骰面（0i8）；第一次判定沒有這個鍵
+        ...(pinned ? { fixed: { attr: pinned.attr, skill: pinned.skill ?? null, dc: pinned.dc } } : {}),
         // pronoun（0ge）：建角時選的人稱代名詞，有才有；判定的理由與轉折提到主角時用它
         actor: { name: pc.name, ...pronounPart(state, pending.actor), attrs: pc.attrs, skills: pc.skills, perks: pc.perks, afterglow: pc.afterglow, ...avatarPart(k, state, pending.actor) },
         // 對象的稱呼（M4-followups-2 第 2 項）：玩家怎麼叫他、他怎麼叫玩家；有對象才給
@@ -622,7 +631,9 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         who: actionWho(state, pending),
       }
     },
-    check: (raw, { state, pending }, ctx) => {
+    check: (rawIn, { state, pending, pinned }, ctx) => {
+      // 重擲：屬性、基本功與 DC 固定照上一次的（AI 這次給了別的也不收）；成功程度仍照新的骰面
+      const raw = pinned && isRecord(rawIn) ? { ...rawIn, attr: pinned.attr, skill: pinned.skill ?? null, dc: pinned.dc } : rawIn
       const r = sanitizeJudgment(k, state, pending, raw, { clampAsked: ctx.settings.clamp_asked })
       // 結果完全由規則表定的行動（殺價）：轉折是 AI 在不知道表的情況下編的後果（0hn：「價錢高了一截」，表是不變），不收；結果的那一行由程式寫
       const judgment = r.judgment && rewardByRules(k, pending.input.kind) ? { ...r.judgment, twist: '' } : r.judgment
@@ -675,7 +686,9 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const norm = normalizeReward(k, raw, { form: 'general', judgment: judgmentText, player: playerText, people: rewardPeopleOf(k, input) })
       if (!isRecord(norm) || !Array.isArray(norm.items)) return { ok: false, errors: ['reward.items：要是一個陣列，交 { "items": [ … ] }'] }
       // 付的錢照標價（0gk）：交了標價的東西又交了一筆付款時，付款的金額換成標價 × 件數
-      const items = reconcileSpend(norm.items, goodsOfReward(k, input), playerText)
+      const spent = reconcileSpend(norm.items, goodsOfReward(k, input), playerText)
+      // 買東西失敗就是沒買成：AI 交的付款拿掉，錢不動（0i8；使用者 2026-12-11）
+      const { items, dropped } = dropFailedPayments(spent, input.judgment.degree, playerText)
       const errors: string[] = []
       const effects: unknown[] = []
       items.forEach((it, i) => {
@@ -695,7 +708,10 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const { kept, stuck, unreached } = splitStuckMoves(k, withoutRefusedMeters(k, input.state, effects), effectCtx(input, ctx.settings.clamp_asked, 'player'))
       // 前往被擋下時，判定與這一批都是照「到得了」寫的（轉折「抵達鯨落時……」）：交的記憶不收，這一步的記憶改由報告的摘要記（摘要不帶轉折；0ed）
       const resolved = k.effects.resolve(unreached.length ? withoutMemories(kept) : kept, effectCtx(input, ctx.settings.clamp_asked, 'player'), 'reward.items')
-      return resolved.errors.length ? { ok: false, errors: resolved.errors } : { ok: true, value: stuck.length ? { ...resolved, lines: [...stuck, ...resolved.lines], unreached } : resolved, clamps: resolved.clamps }
+      if (resolved.errors.length) return { ok: false, errors: resolved.errors }
+      // 沒買成的那一行放在結果最前面，正文照它寫（錢沒有動）
+      const notBought = dropped > 0 ? [NOT_BOUGHT_LINE] : []
+      return { ok: true, value: stuck.length || notBought.length ? { ...resolved, lines: [...notBought, ...stuck, ...resolved.lines], ...(stuck.length ? { unreached } : {}) } : resolved, clamps: resolved.clamps }
     },
     // 退路：行動種類自己給的（ActionKindDef.fallback：規則表，照內建的來源驗，不受 AI 的上限管）；沒有就照參考範圍的一半，物品給模板的標準品（當成 AI 的來源夾）。
     // 參考範圍與規則表都是資料與程式寫的，照理一定合格；萬一套不上去（例：付不出來），退成什麼都不給
@@ -1148,7 +1164,11 @@ export function freeActionChain(): ChainDef {
     },
     aiInput: (step, ctx) => {
       const pending = ctx.draft.roll as ActionPending
-      if (step.task === 'judge') return { state: ctx.state, pending } satisfies JudgeInput
+      if (step.task === 'judge') {
+        const before = (ctx.prior?.judge as JudgeOutput | undefined)?.judgment
+        const pinned = (ctx.rerolls.roll ?? 0) > 0 && before ? { attr: before.attr, ...(before.skill ? { skill: before.skill } : {}), dc: before.dc } : undefined
+        return { state: ctx.state, pending, ...(pinned ? { pinned } : {}) } satisfies JudgeInput
+      }
       if (step.task === 'relate') return relateInputOf(ctx)
       const { judgment } = ctx.draft.judge as JudgeOutput
       // 算回報驗證用的狀態先套上行動的起手變更（ActionKindDef.prelude）

@@ -4647,3 +4647,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3172 | 日誌：同一份報告同一個量表先加減後設值，設值不顯示；監視器日誌只合併一直待在同區的連續步。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
 | 3173 | 內海戰敗的斷線句子不寫「押金被扣下」；內海戰鬥結算區分「處理掉了」與「逃走了」。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts |
 | 3174 | `MemberView.ask`：守衛卡「先動手」被擋時有原因文字。 | 0i8 | engine/tests/features/0i8-a-commission.test.ts、ui/tests/commission/0i8-a-ui.test.ts |
+| 3175 | 開局的錢分成現金與帳戶兩份，比例讀規則表 `start_cash_share`，兩份相加等於總額，現金 = round(總額 × 比例)。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3176 | 設施打烊時不能開新的一班；已經在做的一班可以做完。 | 0i8 | engine/tests/features/M6-partner-work.test.ts |
+| 3177 | 自由行動重擲只換骰子，技能、屬性、DC 沿用上一次的判定。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3178 | 自由行動判定失敗、沒有任何得到時，買東西的付款不扣錢，由引擎決定，不由報酬 AI 決定。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3179 | 收尾結果的「真心／被迫」與變化量正負必須一致，不一致時引擎改標「其他」並留備註，不丟掉玩家的結果。 | 0i8 | engine/tests/features/0i8-b-engine.test.ts |
+| 3180 | 匯入說的「沒問題」只指形狀；逐筆對不對由編輯器檢查說，任何一筆壞不擋存檔。 | 0i8 | ui/tests/fix/0i8-b-ui.test.ts |

@@ -365,9 +365,10 @@ describe('走完整個建角按開始', () => {
     expect(have('it_wear_hive')).toBe(1)
     expect(have('it_d2d2de')).toBeGreaterThanOrEqual(1)
     expect(have('it_ammo_std')).toBe(4) // 買 2 加白給 2
-    // 錢：1,500 加沒花完的點數換的（義體每點 500、裝備每點 250）
-    expect(e.money.cash).toBe(1500 + s.cyber.left * 500 + s.gear.left * 250)
-    expect(e.money.cash).toBe(s.money.total)
+    // 錢：1,500 加沒花完的點數換的（義體每點 500、裝備每點 250）；0i8 起一半現金一半帳戶（start_cash_share）
+    expect(e.money.cash + e.money.cred).toBe(1500 + s.cyber.left * 500 + s.gear.left * 250)
+    expect(e.money.cash + e.money.cred).toBe(s.money.total)
+    expect(e.money.cash).toBe(Math.round(s.money.total * 0.5))
     // 沒有示意包的整包送禮：沒選的義體與甲板不會憑空出現
     expect(have('bp_pistol')).toBe(0)
   })

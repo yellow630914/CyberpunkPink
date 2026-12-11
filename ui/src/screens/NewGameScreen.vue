@@ -265,7 +265,7 @@ function togglePerk(id: string) {
 const beastLine = ref(restored?.beastLine || '貓')
 const stepOf = (n: number) => STEPS.findIndex(x => x.id === n)
 const summary = computed(() => e.creation.summary(draft.value))
-const money = computed(() => summary.value.money.total)
+const money = computed(() => summary.value.money)
 /** 外觀裡推出來的三樣：引擎的 creationLook（各功能回答：義體的 look、獸化、穿著的風格）；介面只顯示 */
 const derived = computed(() => e.creation.look(draft.value))
 const hasBeast = computed(() => derived.value.beast.length > 0)
@@ -793,7 +793,8 @@ const startRows = computed(() => {
         <div class="kv"><span>特質點</span><b>剩 {{ tr.left }}</b></div>
         <div class="kv"><span>歷練點</span><b>剩 {{ summary.xp.left }}</b></div>
         <div class="kv"><span>裝備點數</span><b>剩 {{ summary.gear.left }}</b></div>
-        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換的；進遊戲時手上就是這個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money" /></b></div>
+        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換的，一半放現金晶片、一半放帳戶；進遊戲時手上就是這兩個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money.cash" /></b></div>
+        <div class="kv" data-sum-cred><span>開局的帳戶</span><b><MoneyTag kind="acc" :amount="money.cred" /></b></div>
       </aside>
     </div>
     <footer class="nav">

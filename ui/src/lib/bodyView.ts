@@ -134,7 +134,17 @@ export function groupPassives(list: readonly PassiveEntry[], sourceName: (s: str
     g.set(e.label, rows)
     groups.set(e.source, g)
   }
-  return [...groups].map(([source, g]) => ({ source, name: sourceName(source), rows: [...g].map(([label, lines]) => ({ label, lines })) }))
+  return [...groups].map(([source, g]) => ({ source, name: sourceName(source), rows: [...g].map(([label, lines]) => ({ label, lines: collapseSame(lines) })) }))
+}
+
+/**
+ * 同一個名字的兩件（兩條 M2 義腿）效果寫在同一行時，一模一樣的句子只寫一次（0i8；以前「護甲 +1；耐受 +15…」連寫兩遍，看不出是兩件各算還是只算一件）：
+ * 寫了「同類只算最高的一件」的本來就只算一件，留一句；其餘每件都算，後面標「×件數」。
+ */
+export function collapseSame(lines: readonly string[]): string[] {
+  const count = new Map<string, number>()
+  for (const l of lines) count.set(l, (count.get(l) ?? 0) + 1)
+  return [...count].map(([text, n]) => (n > 1 && !text.includes('同類只算最高') ? `${text}（${n} 件，每件都算）` : text))
 }
 
 /** 一件義體自己的效果（設計圖、零件、板材護甲的合計）寫成幾行。 */

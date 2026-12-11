@@ -11,7 +11,7 @@ import { directorFeature, directorOf } from '../../src/features/director'
 import { TOPIC_KIND, interactions, npcsFeature } from '../../src/features/npcs'
 import {
   BOARD_USE, INTRO_ACTION, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, START_ACTION, START_TAG, TALK_ACT, TOPIC_PREFIX,
-  acceptIntro, acceptPost, bondPool, boardPosts, introOf, introView, knockDoor, parseKnockId, questFeature, questLog, questMarkers, questOf, questUses, skipIntro, startBlock, storyFlag, talkQuest, topicRows, windowOf,
+  acceptIntro, acceptPost, bondPool, boardPosts, introOf, introView, knockDoor, parseKnockId, questFeature, questLog, questMarkers, questOf, questUses, reopenIntro, skippedIntros, skipIntro, startBlock, storyFlag, talkQuest, topicRows, windowOf,
 } from '../../src/features/quest'
 import { makeGame, stateHash } from '../../src/testkit'
 
@@ -341,6 +341,58 @@ describe('block：走進街區彈出開頭那一幕（W31）', () => {
     g.state.location = { district: 'd_old', block: 'blk_home' } as never
     commit(g, 'event.move', [{ op: 'location', to: { district: 'd_old', block: 'blk_pier' } as never }])
     expect(store(g)!.intro).toBeUndefined()
+  })
+})
+
+// ===================================================================================================================
+describe('0i8：「現在不管」放著的開頭找得回來', () => {
+  const B = mk('fx_blk', { kind: 'block', block: 'blk_pier', text: '碼頭上有人在喊你。' })
+
+  it('放著之後列得出來；「現在開」彈出和當初一樣的開頭，答「接下來」才開頭', () => {
+    const g = rig({ quests: [B] })
+    walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
+    expect(skippedIntros(g.k, g.state)).toEqual([])
+    g.commit(skipIntro(g.k, g.state))
+    const list = skippedIntros(g.k, g.state)
+    expect(list).toHaveLength(1)
+    expect(list[0]).toMatchObject({ quest: 'fx_blk', title: '線 fx_blk', block: null })
+    // 離開碼頭之後也還在、拿得出來
+    walkTo(g, { district: 'd_old', block: 'blk_home' }, { district: 'd_old', block: 'blk_pier' })
+    const rs = g.commit(reopenIntro(g.k, g.state, 'fx_blk'))
+    expect(rs[0]!.action).toBe(INTRO_ACTION)
+    expect(introView(g.k, g.state)).toMatchObject({ quest: 'fx_blk', text: '碼頭上有人在喊你。' })
+    expect(skippedIntros(g.k, g.state)).toEqual([])
+    g.commit(acceptIntro(g.k, g.state))
+    expect(status(g, 'fx_blk')).toBe('active')
+  })
+
+  it('再答「現在不管」又放回去；已經開了的不列', () => {
+    const g = rig({ quests: [B] })
+    walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
+    g.commit(skipIntro(g.k, g.state))
+    g.commit(reopenIntro(g.k, g.state, 'fx_blk'))
+    g.commit(skipIntro(g.k, g.state))
+    expect(skippedIntros(g.k, g.state).map((x) => x.quest)).toEqual(['fx_blk'])
+    g.commit(reopenIntro(g.k, g.state, 'fx_blk'))
+    g.commit(acceptIntro(g.k, g.state))
+    expect(skippedIntros(g.k, g.state)).toEqual([])
+  })
+
+  it('不能的丟 ActionBlocked：沒放著、有一件等著回答、現在開不了', () => {
+    const g = rig({ quests: [mk('fx_cond', { kind: 'block', block: 'blk_pier', requires: { flags: ['fx_ok'] } }), B] })
+    expect(() => reopenIntro(g.k, g.state, 'fx_blk')).toThrow('這件事沒有先放著。')
+    flag(g, 'fx_ok')
+    walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
+    g.commit(skipIntro(g.k, g.state))
+    g.commit(skipIntro(g.k, g.state))
+    expect(skippedIntros(g.k, g.state)).toHaveLength(2)
+    // 條件又不成立了：列得出來，帶原因；拿不出來
+    g.state.flags[storyFlag('fx_ok')] = false as never
+    expect(skippedIntros(g.k, g.state).find((x) => x.quest === 'fx_cond')!.block).toBe(NOT_YET)
+    expect(() => reopenIntro(g.k, g.state, 'fx_cond')).toThrow(NOT_YET)
+    // 有一件等著回答時，先答它
+    g.commit(reopenIntro(g.k, g.state, 'fx_blk'))
+    expect(() => reopenIntro(g.k, g.state, 'fx_cond')).toThrow('現在有一件事等著你回答，先答它。')
   })
 })
 

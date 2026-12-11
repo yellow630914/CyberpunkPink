@@ -311,9 +311,9 @@ describe('提交：全部功能都裝', () => {
     ])
     // 車族限定的那一條給錢：落在主角身上
     const g2 = setup()
-    const before = g2.state.money.cash
+    const before = g2.state.money.cash + g2.state.money.cred
     create(g2, draft({ lifepath: { incident: 'inc_biker' } }))
-    expect(g2.state.money.cash).toBe(before + 1500 + 100)
+    expect(g2.state.money.cash + g2.state.money.cred).toBe(before + 1500 + 100)
   })
 
   it('goal：旗標 goal:<id>；沒選的不留', () => {
@@ -364,7 +364,7 @@ describe('提交：全部功能都裝', () => {
   it('一條都不選：沒有生命軌跡的變更、沒有提醒、行為和以前一樣', () => {
     const g = setup()
     const report = buildCreationReport(g.k, g.state, draft())
-    expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash'])
+    expect(report.changes.map((c) => c.op)).toEqual(['actor.add', 'pc', 'cash', 'cred'])
     expect(report.clamps).toBeUndefined()
     const extKeys = Object.keys((report.changes[0] as Rec).actor.ext).sort()
     expect(extKeys).toEqual(['origin', 'profile'])

@@ -90,6 +90,7 @@ function clearQuick() {
 
 // ---- 右欄：外套、護甲、藏匿、掃描 ----
 const armor = computed(() => eng.gear.armor())
+const armorParts = computed(() => eng.gear.armorSplit())
 /** 別人看到的樣子與負重：曝露度、風格、重量與上限、超重（全是引擎的 styleOf 與衍生數值） */
 const look2 = computed(() => eng.gear.style())
 const EXPOSURE_NAME = ['包得很緊', '稍微露', '很露', '幾乎沒穿']
@@ -190,6 +191,7 @@ function setCoat(coat: 'open' | 'closed') {
         <button type="button" :class="{ on: gear.coat === 'closed' }" data-coat="closed" @click="setCoat('closed')">扣上</button>
       </div>
       <div class="kv"><span>護甲</span><b data-armor>{{ armor }}</b></div>
+      <div v-if="armorParts.extra > 0" class="kv" data-protect-split><span>其中</span><b>衣物 {{ armorParts.worn }}・義體等 +{{ armorParts.extra }}</b></div>
       <template v-if="look2">
         <div class="kv"><span>曝露度<Hint title="曝露度">別人看到的露出程度，0～3：看得到的那幾件衣服決定，外套扣上時上身算 0。</Hint></span><b data-exposure>{{ look2.exposure }}／3・{{ EXPOSURE_NAME[look2.exposure] ?? '' }}</b></div>
         <div class="kv"><span>風格<Hint title="風格">看得到的每一件的風格值合計；看得到的有風格的衣物 {{ look2.unifiedMin }} 件以上都是同一種，風格值再 +{{ look2.unifiedBonus }}。</Hint></span><b data-style><template v-if="look2.main">{{ look2.mainName }}{{ look2.unified ? '・一致' : '・不一致' }}・風格值 {{ look2.styleValue }}</template><template v-else>沒有主要的風格・風格值 {{ look2.styleValue }}</template></b></div>

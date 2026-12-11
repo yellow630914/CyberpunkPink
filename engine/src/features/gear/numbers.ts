@@ -1,7 +1,7 @@
 // L6 裝備：算出來的數字。全身的護甲（COMBAT_SYSTEM 第 4 節）、一把組好的武器（第 5 節）、藏匿量與掃描（EQUIPMENT 6.1、6.3 節）。
 
 import type { BattleWeapon, GameState, ItemEntry, ItemStack, Kernel, WeaponClassEntry } from '../../core'
-import { attrMod, clone, gradeDice, mergeWeaponFx, partUnscannable, partsFx, weaponFromClass } from '../../core'
+import { attrMod, clone, gradeDice, mergeWeaponFx, partUnscannable, partsFx, productOf, productPrice, weaponFromClass } from '../../core'
 
 /** 半顆骰換成固定傷害的倍數：一顆 d6 平均 3.5，半顆照 CORE_RULES 7.4 節算 +2（0.5 × 4） */
 const DICE_FLAT = 4
@@ -135,13 +135,16 @@ export function weaponOf(k: Kernel, state: GameState, actor: string, uid: string
  * 一件設計圖的原廠組合（零件用 stock）的數字，目錄與商店的詳情用（0bb）：武器是戰鬥裡的數字（命中只含零件給的，不含這個人的屬性與技能）、護甲是這一件的護甲值。
  * 不是武器、不是護甲、或查不到是空的。
  */
-export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?: BattleWeapon; armor?: number } {
+export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } } {
   const bp = k.content.get<BlueprintEntry>('blueprint', bpId)
   if (!bp) return {}
   const stack: ItemStack = { id: bpId, qty: 1 }
   try {
-    if (bp.kind === 'weapon') return { weapon: buildWeapon(k, state, null, stack, bp) }
-    if (bp.kind === 'armor') return { armor: pieceArmor(k, stack, bp) }
+    // 武器與護甲另帶原廠成品的重量與參考價（待修 0i3 A）：商店的設計圖詳情和買回去的成品是同一組數字
+    const product = productOf(k.content, bpId)
+    const prod = product ? { product: { weight: product.weight, price: productPrice(k.content, bpId) } } : {}
+    if (bp.kind === 'weapon') return { weapon: buildWeapon(k, state, null, stack, bp), ...prod }
+    if (bp.kind === 'armor') return { armor: pieceArmor(k, stack, bp), ...prod }
   } catch {
     return {}
   }

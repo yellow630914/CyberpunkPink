@@ -160,8 +160,8 @@ export function creationStartChanges(k: Kernel, state: GameState, draft: Pick<Re
   if (replace || (home && furn.length > spill.length)) out.push(writeHome(home!))
   for (const id of spill) out.push({ op: 'item', id, qty: 1 })
   if (!r) return out
-  // 付法（0f9）：開局的錢全是現金晶片（CHARACTER 5.4 節），帳戶是 0。房東收現金的家（pay: either），房租預設用現金付，不然第一個週一就付不成；
-  // 玩家在帳單視窗可以改回扣帳戶。只收帳戶的家（pay: cred）不動：那種家要先洗錢（FIXER 4、TRADE 7）。
+  // 付法（0f9；使用者 2026-12-11 改）：開局的錢一半現金晶片、一半帳戶（CHARACTER 5.4 節）。房東收現金的家（pay: either），房租預設仍用現金付，
+  // 帳戶的那一半留給只收帳戶的保養費與授權費（CYBERWARE 第 5 節）；玩家在帳單視窗可以改回扣帳戶。只收帳戶的家（pay: cred）不動，由開局的帳戶付。
   const homeAt = replace ? r : currentHomeResidence(k, state) ?? r
   const startCash = draft.changes.reduce((n, c) => (c.op === 'cash' && typeof c.delta === 'number' ? n + c.delta : n), 0)
   if (payKindOf(homeAt) === 'either' && startCash > 0 && state.money.cred === 0 && k.changes.ops().includes('bills.cash')) out.push({ op: 'bills.cash', item: 'rent', on: true } as Change)

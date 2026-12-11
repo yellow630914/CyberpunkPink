@@ -28,6 +28,12 @@ const filter = ref<(typeof FILTERS)[number]>('全部')
 
 const view = computed(() => e.people.roster())
 const members = computed(() => memberRows(view.value.members, e.people.npc, e.people.look))
+/** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」，不在寫地點；查不到就不畫 */
+function whereLine(id: string): string | null {
+  const w = e.people.whereNow(id)
+  if (!w) return null
+  return w.here ? `現在在這一塊（${w.text}）` : `現在在${w.text}`
+}
 /** 派工（引擎的 awayView）：每個人的派出去狀況、這一週派出去幾人 */
 const awayRows = computed(() => new Map(e.away.view().rows.map((r) => [r.who, r])))
 const outCount = computed(() => e.away.view().rows.filter((r) => r.out).length)
@@ -84,6 +90,7 @@ async function remove(id: string) {
           <span class="status" :class="{ busy: m.busy.length || awayRows.get(m.id)?.out }" data-status>{{ awayStatusText(awayRows.get(m.id)!) ?? m.status }}</span>
         </header>
         <div class="paths"><span v-for="p in m.paths" :key="p" class="tag">{{ p }}</span><span v-if="m.inParty" class="tag hot">在隊上</span></div>
+        <div v-if="whereLine(m.id)" class="note" data-where-now>{{ whereLine(m.id) }}</div>
         <div v-if="awayRows.get(m.id)?.out" class="note" data-away-out>在派工：{{ withoutGradeMark(awayRows.get(m.id)!.out!.name, awayRows.get(m.id)!.out!.grade) }}（{{ awayRows.get(m.id)!.out!.grade }} 級），週一回來。</div>
         <template v-else><div v-for="b in m.busy" :key="b" class="note" data-busy>{{ b }}</div></template>
         <div class="kv"><span>{{ m.payText }}</span><b data-pay><MoneyTag v-if="m.payAmount !== null" kind="cash" :amount="m.payAmount" :size="13" /><template v-else>一份</template><template v-if="m.weekly"> ＋ 週薪 <MoneyTag kind="cash" :amount="m.weekly" :size="13" /></template></b></div>

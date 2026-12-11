@@ -44,10 +44,28 @@ const total = computed(() => bagEntries(look, inventory.value).reduce((n, e) => 
  * 整疊都在夥伴身上（件數不超過穿著的人數）的分到下面一區，標「夥伴身上的」；同名的衣服背包裡還有多的，留在上面。
  */
 const wearers = computed(() => wearerNames({ roster: eng.people.roster, dress: eng.gear.dress }))
-const onPartner = (e: { what: string | null; qty: number }): boolean => e.what !== null && e.qty <= (wearers.value.get(e.what)?.length ?? 0)
-const mine = computed(() => list.value.filter((e) => !onPartner(e)))
-const theirs = computed(() => list.value.filter(onPartner))
-const sel = computed(() => list.value.find((e) => e.key === selKey.value) ?? list.value[0] ?? null)
+/** 一格背包：同一疊有幾件在夥伴身上就拆成兩格（0i8：雷穿著的一條窄管褲不再算進主角背包的「×2」）；rowId 是選取用的鍵，partner 是夥伴身上的那一格 */
+type BagRow = (typeof list.value)[number] & { rowId: string; partner: boolean }
+const rows = computed<{ mine: BagRow[]; theirs: BagRow[] }>(() => {
+  const mine: BagRow[] = []
+  const theirs: BagRow[] = []
+  for (const e of list.value) {
+    const n = e.what !== null ? (wearers.value.get(e.what)?.length ?? 0) : 0
+    if (n === 0) mine.push({ ...e, rowId: e.key, partner: false })
+    else if (e.qty <= n) theirs.push({ ...e, rowId: `${e.key}@p`, partner: true })
+    else {
+      mine.push({ ...e, qty: e.qty - n, rowId: e.key, partner: false })
+      theirs.push({ ...e, qty: n, rowId: `${e.key}@p`, partner: true })
+    }
+  }
+  return { mine, theirs }
+})
+const mine = computed(() => rows.value.mine)
+const theirs = computed(() => rows.value.theirs)
+const sel = computed(() => {
+  const all = [...rows.value.mine, ...rows.value.theirs]
+  return all.find((e) => e.rowId === selKey.value) ?? all.find((e) => e.key === selKey.value) ?? rows.value.mine[0] ?? rows.value.theirs[0] ?? null
+})
 const weapon = computed(() => (sel.value?.category === 'weapon' && sel.value.what ? eng.gear.weapon(sel.value.what) : null))
 /** 組好的成品：設計圖、每個槽的零件、品質、怪癖、狀態、數值與目錄價（引擎的 productOf 與 productPrice） */
 const product = computed(() => (sel.value?.crafted ? eng.craft.detail(sel.value.stack) : null))
@@ -85,7 +103,7 @@ const wornAt = computed(() => {
 })
 const worn = computed(() => wornAt.value.length > 0)
 /** 這一件現在是哪幾個夥伴穿著、帶著（0gz④：名冊上的人；背包裡看得出來不是空的） */
-const wornBy = computed(() => (sel.value?.what ? wearerNames({ roster: eng.people.roster, dress: eng.gear.dress }).get(sel.value.what) ?? [] : []))
+const wornBy = computed(() => (sel.value?.what && sel.value.partner ? wearers.value.get(sel.value.what) ?? [] : []))
 const equipLabel = computed(() => (worn.value ? `卸下（${[...new Set(wornAt.value.map(slotName))].join('、')}）` : slots.value.length ? `裝上（${[...new Set(slots.value.map(slotName))].join('、')}）` : '裝上'))
 const equipWhy = computed(() => (worn.value ? eng.gear.unequipBlock(wornAt.value[0]!) : equipReason.value))
 const emptyNote = computed(() => (EMPTY_FILTERS.includes(filter.value) ? '這一類還沒有開放。' : '背包裡沒有這一類的東西。'))
@@ -129,12 +147,12 @@ function doQuick() {
         </div>
         <div v-if="!list.length" class="empty-note" data-empty>{{ emptyNote }}</div>
         <div class="items">
-          <ItemSlot v-for="e in mine" :key="e.key" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.key === e.key" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.key" />
+          <ItemSlot v-for="e in mine" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.rowId" />
         </div>
         <template v-if="theirs.length">
           <p class="by-h" data-partner-items>夥伴身上的<Hint title="夥伴身上的">名冊上的人穿著、帶著的東西也記在你的背包裡。要換掉或拿回來，到名冊請她們脫下；點一件看是誰穿著。</Hint></p>
           <div class="items" data-partner-list>
-            <ItemSlot v-for="e in theirs" :key="e.key" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.key === e.key" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.key" />
+            <ItemSlot v-for="e in theirs" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.rowId" />
           </div>
         </template>
         <div class="legendg">

@@ -26,6 +26,14 @@ const SPACES = /[ \t]{2,}/g
 /** 括號開頭被拿掉東西後剩下的逗號：（，兩層）→（兩層） */
 const LEAD_COMMA = /([（(])\s*[，、]\s*/g
 
+/**
+ * 選項名字寫進摘要、日誌與給 AI 的字時拿掉 🔞（連帶後面的空白）：🔞 只標在選項本身（使用者 2026-12-11 裁決，0hg），結果與日誌不標（0i8；0i3 C）。
+ * 只改顯示用的字串，選項比對仍用原來的 label。
+ */
+export function noAdultMark(label: string): string {
+  return label.includes('\u{1F51E}') ? label.replace(/\u{1F51E}\uFE0F?\s*/gu, '').trim() : label
+}
+
 /** 給 AI 的 <story> 用：拿掉 DC、級別、倍率；沒有這些記號時原樣回傳（逐字相同）。 */
 export function forStory(text: string): string {
   if (!/DC|級|×/.test(text)) return text

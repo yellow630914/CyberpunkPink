@@ -38,11 +38,11 @@ function draftFor(g: Game, origin: string): CreationDraft {
   return { name: '露', gender: 'female', age: 24, origin, ...(favor ? { originChoice: { favor } } : {}), attrPick, attrBonus, skills: {}, perks: [] } as CreationDraft
 }
 
-/** 開局：一個新角色，錢全是現金晶片。 */
+/** 開局：一個新角色，錢一半現金晶片、一半帳戶（0i8；CHARACTER 5.4 節）。 */
 function start(origin: string): Game {
   const g = new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)
   g.newGame({ seed: 20261211, setup: (state, k) => buildCreationReport(k, state, draftFor(g, origin)) })
-  expect(g.state.money.cred).toBe(0)
+  expect(g.state.money.cred, '開局帳戶有一半').toBeGreaterThan(0)
   expect(g.state.money.cash).toBeGreaterThan(0)
   return g
 }
@@ -64,11 +64,12 @@ const shelf = (g: Game, shop: string): string[] => stockOf(g.k, g.state, shop).m
 function buyCash(g: Game, shop: string, item: string): void {
   expect(buyBlock(g.k, g.state, shop, item, 1, 'cash'), `${shop} 的 ${item} 現金買不到`).toBeNull()
   const cash0 = g.state.money.cash
+  const cred0 = g.state.money.cred
   const cart = { buy: [{ item, qty: 1 }], pay: 'cash' as const }
   expect(planCheckout(g.k, g.state, shop, cart).problems).toEqual([])
   g.commit(checkout(g.k, g.state, shop, cart))
   expect(g.state.money.cash).toBeLessThan(cash0)
-  expect(g.state.money.cred).toBe(0)
+  expect(g.state.money.cred, '現金買東西不動帳戶').toBe(cred0)
   expect(has(g, item)).toBeGreaterThanOrEqual(1)
 }
 
@@ -115,7 +116,7 @@ describe('0gb 2：槍店有特殊彈與平價的入門貨', () => {
     buyCash(g, shop, 'ammo_neural_round')
     buyCash(g, shop, 'wpn_pump_shotgun_street')
     buyCash(g, shop, 'wpn_baton_m1')
-    // 登記類（空尖彈、M1 制式手槍）一定要用帳戶（TRADE 7；開局帳戶 0 買不了，規格如此）
+    // 登記類（空尖彈、M1 制式手槍）一定要用帳戶（TRADE 7；用現金付就是擋下）
     expect(buyBlock(g.k, g.state, shop, 'ammo_hollow_point', 1, 'cash') ?? '').toContain('帳戶')
     expect(buyBlock(g.k, g.state, shop, 'wpn_m1_issue_pistol', 1, 'cash') ?? '').toContain('帳戶')
     // 貨架上標價 600 以內的槍至少兩把：新角色買得起平價的
@@ -144,7 +145,7 @@ describe('0gb 3：超商與藥局（四十二番街、舊港收現金；暫定�
     buyCash(g, pharm, 'tool_medkit_1')
   })
 
-  it('蜂巢的桃子屋照規格不收現金（開局帳戶 0 買不了，原因寫出來）；現金去市場攤販', () => {
+  it('蜂巢的桃子屋照規格不收現金（現金付會擋下，原因寫出來）；現金去市場攤販', () => {
     const g = start('hive')
     const conv = walkIn(g, 's_hive_atrium_f2')
     expect(shopView(g.k, g.state, conv).cash).toBe('no')

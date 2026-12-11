@@ -12,6 +12,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { bagEntries, withOtherKinds } from '../lib/gearView'
+import { giftEntries } from '../lib/wearers'
 import ItemInfo from '../components/ItemInfo.vue'
 import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
@@ -45,7 +46,8 @@ const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(
 const news = computed(() => newsRows(e.people.news(props.npcId)))
 // 送禮清單的名字照背包的寫法（0gm：成品武器、SKIN 的代號露在清單上）：背包放得下、背包頁會列的才列，名字用背包的名字
 const giftLook = withOtherKinds(e.gear.look, e.contentName)
-const stack = computed(() => bagEntries(giftLook, e.gear.inventory()).map((b) => ({ id: b.stack.id, qty: b.qty, name: b.name })))
+// 身上穿著、手上帶著的（主角與夥伴）不列；同一個物品只列一行（0i8）
+const stack = computed(() => giftEntries(bagEntries(giftLook, e.gear.inventory()), [e.gear.dress(), ...e.people.roster().members.map((m) => e.gear.dress(m.id))]))
 const stages = stageList()
 
 const pane = ref<'talk' | 'gift' | 'read' | 'consult' | 'big' | 'ask'>('talk')

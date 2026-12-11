@@ -64,9 +64,9 @@ describe('M0-fix-ui：沒有正文的帳併進最新一樓（AI_TASKS 5.5 節；
     const e = started()
     await e.act({ kind: 'free', text: '我看看四周' })
     for (let i = 0; i < 5; i++) e.ledger([{ op: 'cash', delta: -10 }])
-    expect(e.money.cash).toBe(1450)
+    expect(e.money.cash).toBe(700)
     expect(e.undo()).toBe(true)
-    expect(e.money.cash).toBe(1500)
+    expect(e.money.cash).toBe(750)
     expect(e.state.time).toEqual({ day: 1, hour: 8, minute: 0 })
     expect(e.canUndo).toBe(false)
   })
@@ -77,7 +77,7 @@ describe('M0-fix-ui：沒有正文的帳併進最新一樓（AI_TASKS 5.5 節；
     expect(e.canUndo).toBe(true)
     e.commit({ summary: '順手買了一瓶水', changes: [{ op: 'cash', delta: -5 }] }, { attach: true })
     expect(e.undo()).toBe(true)
-    expect(e.money.cash).toBe(1500)
+    expect(e.money.cash).toBe(750)
     expect(e.state.time).toEqual({ day: 1, hour: 8, minute: 0 })
     expect(e.canUndo).toBe(false)
   })
@@ -89,7 +89,7 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
   it('newGame 帶 draft：成功時開局加建角一起進去、不留回退；被擋下時回傳是哪一步，原本那一局完全不動', async () => {
     const e = started()
     // 出身的名冊（小麥、雷）由引擎在建角之後各放一份 roster.join
-    expect(e.state.reports.map((r) => r.action)).toEqual(['game.new', 'creation.commit', 'roster.join', 'roster.join'])
+    expect(e.state.reports.map((r) => r.action)).toEqual(['game.new', 'creation.commit', 'roster.join', 'roster.join', 'roster.fixer_known'])
     expect(e.canUndo).toBe(false)
     await e.act({ kind: 'free', text: '我看看四周' })
     const before = JSON.stringify(e.state)
@@ -121,7 +121,7 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
     expect(e.creation.attrStepBlock(PICK, {}, 'reflex', 1)).toBeNull()
     expect(e.creation.limits).toEqual({
       attrArray: [15, 14, 13, 12, 10, 8], attrFree: 2, attrMax: 18, attrMin: 4, skillPoints: 10, skillMax: 3, perkPoints: 4, perkMax: 8, flawMax: 2,
-      startMoney: 1500, cyberPoints: 10, gearPoints: 12, cyberPointCash: 500, gearPointCash: 250,
+      startMoney: 1500, startCashShare: 0.5, cyberPoints: 10, gearPoints: 12, cyberPointCash: 500, gearPointCash: 250,
       cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2, gearKinds: ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck'],
     })
   })
@@ -152,13 +152,13 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
     expect((off.pc!.ext.profile as { look: unknown }).look).toEqual({ hair: '黑色短髮' })
   })
 
-  it('起始的錢由引擎算（CHARACTER 5.4 節）：沒花完的義體點數每點 500、裝備點數每點 250，全部是現金', () => {
+  it('起始的錢由引擎算（CHARACTER 5.4 節）：沒花完的義體點數每點 500、裝備點數每點 250，一半現金一半帳戶（0i8）', () => {
     const e = useEngine()
     e.newGame({ seed: 7 })
-    expect(e.creation.startMoney({ cyberSpent: 8, gearSpent: 10 })).toEqual({ base: 1500, cyber: 1000, gear: 500, total: 3000 })
-    expect(e.creation.startMoney({})).toEqual({ base: 1500, cyber: 0, gear: 0, total: 1500 })
+    expect(e.creation.startMoney({ cyberSpent: 8, gearSpent: 10 })).toEqual({ base: 1500, cyber: 1000, gear: 500, total: 3000, cash: 1500, cred: 1500 })
+    expect(e.creation.startMoney({})).toEqual({ base: 1500, cyber: 0, gear: 0, total: 1500, cash: 750, cred: 750 })
     setActivePinia(createPinia())
-    expect(started({ cyberSpent: 8, gearSpent: 10 }).money).toEqual({ cred: 0, cash: 3000 })
+    expect(started({ cyberSpent: 8, gearSpent: 10 }).money).toEqual({ cred: 1500, cash: 1500 })
     setActivePinia(createPinia())
     // 擋下第 6、7、9 步時帶超出幾點（M7-engine-followups-4 第 5 項：畫面的「超出 N」；M7-engine-followups-6 補上這一條的期望）
     expect(useEngine().newGame({ seed: 7, draft: { ...DRAFT, cyberSpent: 11 } as never })).toEqual([{ step: 'cyber', reason: '義體點數只有 10 點。', over: 1 }])
@@ -192,7 +192,7 @@ describe('M0-fix-ui：撤退回到快照，但紀錄留著（SERIES 第 6 節）
     e.ledger([{ op: 'cash', delta: -100 }, { op: 'time', minutes: 120 }])
     expect(e.rewind(snap, '你退了出來。這一段經歷被收回了。')).toBeNull()
     expect(e.state.time).toEqual({ day: 1, hour: 8, minute: 0 })
-    expect(e.money.cash).toBe(1500)
+    expect(e.money.cash).toBe(750)
     expect(e.canUndo).toBe(false)
     // 紀錄最新的排最前面：交代撤退的那一則、被收回的自由行動（帳不顯示）
     expect(e.log[0]!.prose).toEqual(['你退了出來。這一段經歷被收回了。'])

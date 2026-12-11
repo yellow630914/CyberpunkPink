@@ -3,7 +3,7 @@
 // 開局（Game.newGame 的 setup）提交的幾份報告——建角、出身帶來的夥伴進名冊、進門……——合成一份寫正文的請求（模式 opening）：
 //   <report>   摘要是那幾份的摘要照順序接起來（joinSentences），timeline 是它們的拍照順序接起來；kind、outcome 是第一份（錨）的，action 是 opening；
 //              people 是主角、每一份的 actor 與隊伍、每一份的對象（掛點 relate.cast）、掛點 narrate.opening 回的人（例：出身帶來的夥伴、出身線開頭差人來找你的那一位）；
-//              出身帶來的夥伴不在主角這一處（屋裡）時多一欄 where：「不在主角屋裡，現在在 …」（0h9；whereabouts.ts 的 awayNote，照出沒表算，不改出沒規則）；
+//              出身帶來的夥伴不在主角這一處（屋裡）時多一欄 where：「現在在 …」（0i8 改成自然的位置描述）（0h9；whereabouts.ts 的 awayNote，照出沒表算，不改出沒規則）；
 //              next 是 narrate.opening 回的「下一步才會遇到、還沒發生的事」（有才有；例：出門時會彈出的出身線開頭那一幕）。
 //   <story>    narrate.opening 回的「玩家在畫面上讀過、或自己寫的內容文字」（例：建角畫面的出身一句話、玩家寫的背景；原樣照抄）。
 //   <results>  那幾份的定案結果照順序接起來。

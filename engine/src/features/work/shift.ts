@@ -158,7 +158,16 @@ export function jobBlock(k: Kernel, state: GameState, job: JobEntry): string | n
   if (!jobAtFacility(k, state, job) || (job.district !== undefined && job.district !== state.location.district)) {
     return `${job.name}要到${facilityLabel(k, job.facility)}才能做，你現在不在那裡。`
   }
-  return daysBlock(k, state, job) ?? uniformBlock(k, state, job)
+  return daysBlock(k, state, job) ?? closedBlock(k, state, job) ?? uniformBlock(k, state, job)
+}
+
+/**
+ * 打烊了不能開始新的一班（0i8；DOWNTIME 4.1a「營業時間」：只能在營業時間開始一班，一班做到打烊之後照常做完）。
+ * 問 world 的條件 at_facility（open: false 是這一間現在沒開；沒寫營業時間的店一直開）；不問 world 的內部、不 import。
+ */
+function closedBlock(k: Kernel, state: GameState, job: JobEntry): string | null {
+  if (!k.conditions.test({ kind: 'at_facility', open: false } as Condition, condCtx(k, state))) return null
+  return `${facilityLabel(k, job.facility)}現在打烊了，要等開門才能開始一班（已經在做的一班可以做完）。`
 }
 
 /** 這一班現在能不能做；能是 null。有 modes 的工作要給 mode；帶夥伴（with）時他也要帶得了（partnerBlocks 的第一個原因）。 */
