@@ -1377,8 +1377,9 @@ export class Play {
       if (!this.ended) sum(this.applyFx(w, rest, null, pick))
     }
     const names = to.map((x) => (this.isPc(x) ? '你' : this.name(x))).join('、')
-    const verb = ud.use === 'item' ? '用上' : '施展'
-    this.line(w, `${this.isPc(w) ? '你' : this.name(w)}${verb}「${info.name}」${to.length > 0 ? `，對${names}` : ''}。`, `night.${ud.use}`, { id: input.id, ...out, ...(input.tag !== undefined ? { tag: input.tag } : {}) })
+    // 敘述句（0fr C15）：「你對安做了「說悄悄話」。」「你對安用上了「繩」。」；沒有對象就只寫做了什麼
+    const verb = ud.use === 'item' ? '用上了' : '做了'
+    this.line(w, `${this.isPc(w) ? '你' : this.name(w)}${to.length > 0 ? `對${names}` : ''}${verb}「${info.name}」。`, `night.${ud.use}`, { id: input.id, ...out, ...(input.tag !== undefined ? { tag: input.tag } : {}) })
   }
 
   /** 姿態：開或關（開著的再用一次就是關；關不花行動點）；放在對象身上時 by 是自己。 */
@@ -1469,10 +1470,11 @@ export class Play {
       this.addInit(def.on_use.init, w, c)
       if (!this.ended && this.inCircle(second.id)) this.addLink(w, second.id, kind, id, info.name, second.pair, spec, def.double)
     }
-    const verb = kind === 'skill' ? '施展' : '用上'
+    // 敘述句（0fr C15）：用哪個部位、對誰的哪個部位、做了什麼；不用「施展…接上…」的系統句型
+    const deed = kind === 'skill' ? `做了「${info.name}」` : `用上了「${info.name}」`
     const text = linked && keep
-      ? `${this.name(w)}用${partName(linked.mine)}${verb}「${info.name}」，接上${this.name(t)}的${partName(linked.theirs)}${second ? `，另一手接上${this.name(second.id)}的${partName(second.pair.theirs)}` : ''}${pair2 ? `，另一條用${partName(pair2.mine)}接上${partName(pair2.theirs)}` : ''}。`
-      : `${this.name(w)}${verb}「${info.name}」。`
+      ? `${this.name(w)}用${partName(linked.mine)}對${this.name(t)}的${partName(linked.theirs)}${deed}${second ? `，另一手也對${this.name(second.id)}的${partName(second.pair.theirs)}動作` : ''}${pair2 ? `，同時用${partName(pair2.mine)}對${partName(pair2.theirs)}也做了一次` : ''}。`
+      : `${this.name(w)}${deed}。`
     this.line(w, text, kind, { id, target_load: a, my_load: b, fit: f, init: def.on_use.init, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(match ? { match: info.tag } : {}), ...more })
   }
 
@@ -1502,8 +1504,8 @@ export class Play {
     const spec = def.link ? { my_load: 0, their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
     if (linked && keep) this.addLink(w, w, kind, id, info.name, linked, spec, def.double)
     if (pair2 && keep) this.addLink(w, w, kind, id, info.name, pair2, spec, def.second?.same_part === true).second = true
-    const verb = kind === 'skill' ? '施展' : '用上'
-    const text = linked && keep ? `你用${partName(linked.mine)}${verb}「${info.name}」，接上自己的${partName(linked.theirs)}${pair2 ? `，另一條用${partName(pair2.mine)}接上${partName(pair2.theirs)}` : ''}。` : `你${verb}「${info.name}」。`
+    const deed = kind === 'skill' ? `做了「${info.name}」` : `用上了「${info.name}」`
+    const text = linked && keep ? `你用${partName(linked.mine)}對自己的${partName(linked.theirs)}${deed}${pair2 ? `，同時用${partName(pair2.mine)}對${partName(pair2.theirs)}也做了一次` : ''}。` : `你${deed}。`
     this.line(w, text, kind, { id, my_load: a + b, pace, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(pair2 && keep ? { second_pair: { my_part: pair2.mine, their_part: pair2.theirs } } : {}) })
   }
 

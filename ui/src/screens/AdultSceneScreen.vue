@@ -21,6 +21,7 @@ import LiveLayer from '../components/live/LiveLayer.vue'
 import { defaultAction, hidesIntimate, isGroup, isSolo, needsPick, othersOf, intimateParts, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
 import { choiceOfInput, withTargetInput } from '../lib/scene/sceneInput'
 import { createSceneFlow } from '../lib/scene/sceneFlow'
+import { resultBeforeScene } from '../lib/scene/sceneBefore'
 import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
@@ -60,6 +61,8 @@ const net = computed(() => v.value?.layer === 'net')
 // ---- 確認框：引擎說這一場還能略過（還沒有任何行動）而且玩家還沒按「進入」才出來 ----
 const entered = ref<string | null>(null)
 const gate = computed(() => e.scene.gate())
+/** 進場景之前那一次互動的擲骰結果（0fr C13）：確認框最上面先交代 */
+const before = computed(() => resultBeforeScene(e.state.reports))
 const showGate = computed(() => !!v.value && !debrief.value && e.scene.skipBlock() === null && entered.value !== v.value.id && route.query.gate !== '0')
 const gateTitle = computed(() => {
   const d = typeof route.query.scene === 'string' ? e.scene.demoOpening(route.query.scene) : null
@@ -259,7 +262,7 @@ function onKey(ev: KeyboardEvent): void {
   <div class="scene-screen" :data-layer="v?.layer ?? 'meat'" :data-kind="v?.kind ?? ''">
     <StatusBar :back="!v" title="成人場景" />
 
-    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" @enter="entered = v.id" @skip="skip" />
+    <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing || !!e.judgeWhy" :ai-live="aiLive" :before="before" @enter="entered = v.id" @skip="skip" />
     <LiveLayer />
 
     <div v-if="v && opts && pc" class="sc" data-scene>

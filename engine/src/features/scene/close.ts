@@ -13,7 +13,8 @@ export type Fx = Record<string, unknown>
 /** 沉溺那一份的種類（AI_TASKS 4.2 節 sink：錨、交易、被迫、其他）。 */
 export const SINK_KINDS = ['anchor', 'trade', 'forced', 'other'] as const
 export type SinkKind = (typeof SINK_KINDS)[number]
-export const SINK_KIND_NAME: Record<SinkKind, string> = { anchor: '兩個人之間真的東西', trade: '交易', forced: '被迫', other: '其他' }
+/** 結算那一行用的短名（0f3：長說明留給 AI 與說明文字，結算一行只要幾個字） */
+export const SINK_KIND_SHORT: Record<SinkKind, string> = { anchor: '真心', trade: '交易', forced: '被迫', other: '其他' }
 const isSinkKind = (v: unknown): v is SinkKind => (SINK_KINDS as readonly unknown[]).includes(v)
 
 /**

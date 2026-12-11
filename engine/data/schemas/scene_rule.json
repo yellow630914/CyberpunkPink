@@ -1190,6 +1190,29 @@
       "x-cpp": {
         "label": "relate_range"
       }
+    },
+    "time": {
+      "type": "object",
+      "properties": {
+        "round_minutes": {
+          "type": "number",
+          "x-cpp": {
+            "label": "每回合分鐘",
+            "readonly": true
+          }
+        },
+        "min_minutes": {
+          "type": "number",
+          "x-cpp": {
+            "label": "最少分鐘",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "場景花的時間",
+        "help": "場景結束時一次加上：分鐘 = max(最少分鐘, 回合數 × 每回合分鐘)；略過也算；委託副本裡的場景不另外加"
+      }
     }
   },
   "required": [
@@ -1432,6 +1455,10 @@
           6,
           10
         ]
+      },
+      "time": {
+        "round_minutes": 5,
+        "min_minutes": 15
       }
     }
   ]

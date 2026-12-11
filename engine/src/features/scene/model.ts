@@ -327,6 +327,11 @@ export interface SceneRules {
   skip: { base: number; per_tag: number; sens_div: number; spread: number }
   /** 略過時目的的進度：min(cap, base ＋ 契合 ÷ 2) */
   skip_goal: { base: number; cap: number }
+  /**
+   * 場景花的時間（使用者 2026-12-11；LEWD_SYSTEM 3.4 節）：結束時一次加上，分鐘 ＝ max(min_minutes, 回合數 × round_minutes)；略過也算（回合數 0，等於最少）。
+   * 委託副本裡的場景（帶走那一段、階段目標的場景）不另外加：副本的時間由階段自己算（ENEMIES 6.1 節）。
+   */
+  time: { round_minutes: number; min_minutes: number }
 }
 
 
@@ -398,6 +403,7 @@ export const DEFAULT_SCENE_RULES: SceneRules = {
   goal_please_per_climax: 20,
   skip: { base: 35, per_tag: 15, sens_div: 2, spread: 21 },
   skip_goal: { base: 20, cap: 70 },
+  time: { round_minutes: 5, min_minutes: 15 },
 }
 
 /** 評價表：每一段要有 min、id、name、affinity、insight、bridge，而且有一段從 0 起。 */

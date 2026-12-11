@@ -3,8 +3,8 @@
 // 整場的正文是結束之後 AI 的事：這份報告帶 adult: true，由外殼用 commitNarrated 寫（成人路由）。
 
 import type { Change, ClampNote, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, foldBeats, foldChange, foldKey, meterOf } from '../../core'
-import { SINK_KIND_NAME, favoritesOf, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
+import { attachActivityEnd, clone, contentAllowed, effectCtx, endActivity, foldBeats, foldChange, foldKey, meterOf, toMinutes } from '../../core'
+import { SINK_KIND_SHORT, favoritesOf, planGrowth, planSink, readClosing, relateAmount, relateStrays, sexNotes } from './close'
 import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
 import { ACTIVITY, END_NAME, EXT, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sceneSaid, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
@@ -31,6 +31,30 @@ function settleSink(k: Kernel, state: GameState, pc: string, amount: number): { 
   const r = settleEffects(k, state, pc, [{ kind: 'sink', amount }])
   const actual = r.changes.reduce((a, c) => a + (c.op === 'actor.track' && c.id === pc && c.track === 'sink' ? (c.delta as number) : 0), 0)
   return { changes: r.changes, actual, clamps: r.clamps }
+}
+
+/**
+ * 場景花的時間（分鐘；使用者 2026-12-11、LEWD_SYSTEM 3.4 節）：max(最少, 回合數 × 每回合分鐘)，數字在規則表 scene_rule.time。
+ * 委託副本進行中（帶走那一段、階段目標的場景）回 0：副本的時間照階段算（ENEMIES 6.1 節「不花時間」）。
+ */
+export function sceneMinutes(k: Kernel, p: Play): number {
+  if (k.activity.active(p.state).some((a) => a.kind === 'commission')) return 0
+  const t = p.rules.time
+  return Math.max(t.min_minutes, p.s.round * t.round_minutes)
+}
+
+/** character 功能記餘韻消退計時的 actor.ext 鍵（features/character/afterglow.ts 的 GLOW_KEY；功能之間不互相 import，這裡照字抄，測試對照）。 */
+export const GLOW_TIMER_KEY = 'glow_at'
+
+/**
+ * 場景花了時間之後，餘韻（「帶著走」）要從場景結束的那一刻起算每十分鐘消一層，不能在場景裡就消掉：
+ * 每一步報告已經替有餘韻的人記過計時起點（在那一步），結束這份報告又推了 minutes 分鐘，不重設的話一結束就掉層。
+ * 只在真的花了時間時才寫（沒花時間的場景和以前一樣）。
+ */
+function glowTimers(p: Play, minutes: number): Change[] {
+  if (minutes <= 0) return []
+  const at = toMinutes(p.state.time) + minutes
+  return p.everyone.filter((id) => (p.glow[id] ?? 0) > 0).map((id): Change => ({ op: 'actor.ext', id, key: GLOW_TIMER_KEY, value: at }))
 }
 
 /** 一份報告共用的欄位。不是 scene.end 的都帶 fold（這一場的鍵）：結束時收掉，經過接進 scene.end（FIX-scene-log；dev/adr/0082）。 */
@@ -176,7 +200,8 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     if (seat.id !== s.pc) sinkChanges.push({ op: 'actor.track', id: seat.id, track: 'sink', delta: n })
     sinkLines.push(`${seat.id === s.pc ? '你' : state.actors[seat.id]!.name}在${p.sync.gears.full.name}檔過載：沉溺 +${n}。`)
   }
-  if (!amnesia && (sink.total !== 0 || sinkSet.actual !== 0)) sinkLines.push(`這一場的沉溺：${SINK_KIND_NAME[sink.kind]}，${signed(sinkSet.actual)}。`)
+  // 實際變動是 0（被下限擋掉、沒有變）就不寫這一句；被擋的原因在 clamps 的提醒裡（0f3）
+  if (!amnesia && sinkSet.actual !== 0) sinkLines.push(`這一場的沉溺：${signed(sinkSet.actual)}（${SINK_KIND_SHORT[sink.kind]}）。`)
 
   // 性經歷：每個人各記一筆（次數 +1、每個一起的人都記進對象；對象的人數照實加）。主角和每個對象；同一圈的人彼此；別的圈的人彼此
   const service = s.nature === 'trade' || s.nature === 'work'
@@ -240,8 +265,11 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
   const end = endActivity(k, { state, kind: ACTIVITY, id: s.id, origin: s.origin, outcome: reason, result })
   if (end.rewind) end.launch = []
 
+  const minutes = sceneMinutes(k, p)
   const changes: Change[] = [
     { op: 'ext', key: EXT, value: null },
+    ...(minutes > 0 ? [{ op: 'time', minutes } as Change] : []),
+    ...glowTimers(p, minutes),
     ...trackChanges(p, true),
     ...(p.consumed ? [{ op: 'item', id: p.consumed, qty: -1 } as Change] : []),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
@@ -254,7 +282,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     ...circlesResult.filter((c) => c.people.length > 1).map((c) => `${c.people.map((id) => state.actors[id]?.name ?? id).join('、')}那一邊：契合 ${c.fit}，${c.rating}。`),
     `體悟 +${insight}${insightNotes.length > 0 ? `（${insightNotes.join('、')}）` : ''}。`, ...fx.lines, ...sinkLines,
     ...(s.goal ? [`目的「${GOAL_NAME[s.goal]}」：${goalDone ? '達成了' : '沒有達成'}。`] : []),
-    `餘韻：${glowText}。`, ...end.lines,
+    `餘韻：${glowText}。`, ...(minutes > 0 ? [`這一場過了 ${minutes} 分鐘。`] : []), ...end.lines,
   ]
   const finalBeat = beat(s.pc, `場景結束：${END_NAME[reason]}。契合 ${fit}，${band.name}。`, 'scene.end', { reason, fit, rating: band.id, insight, max_gear: maxGear, ...(multi ? { pairs: pairResult } : {}) })
   // 收掉這一場開場與每一步的報告，開場那一句接在最前面（FIX-scene-log；dev/adr/0082）
@@ -328,7 +356,8 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const sinkLines: string[] = []
   const sinkChanges: Change[] = [...sinkSet.changes]
   if (!amnesia && sink.gain > 0) sinkLines.push(`你在${p.sync.gears.full.name}檔過載：沉溺 +${sink.gain}。`)
-  if (!amnesia && (sink.total !== 0 || sinkSet.actual !== 0)) sinkLines.push(`這一場的沉溺：${SINK_KIND_NAME[sink.kind]}，${signed(sinkSet.actual)}。`)
+  // 實際變動是 0（被下限擋掉、沒有變）就不寫這一句；被擋的原因在 clamps 的提醒裡（0f3）
+  if (!amnesia && sinkSet.actual !== 0) sinkLines.push(`這一場的沉溺：${signed(sinkSet.actual)}（${SINK_KIND_SHORT[sink.kind]}）。`)
   const maxGear = { pc: p.seat(s.pc).max_gear }
   const result = {
     solo: true, pace, rating: band.name, goal: s.goal, goal_done: goalDone, reason, ...(s.layer === 'net' ? { layer: s.layer } : {}), max_gear: maxGear, audience: watchedNow(k, state, s),
@@ -338,8 +367,11 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const end = endActivity(k, { state, kind: ACTIVITY, id: s.id, origin: s.origin, outcome: reason, result })
   if (end.rewind) end.launch = []
 
+  const minutes = sceneMinutes(k, p)
   const changes: Change[] = [
     { op: 'ext', key: EXT, value: null },
+    ...(minutes > 0 ? [{ op: 'time', minutes } as Change] : []),
+    ...glowTimers(p, minutes),
     ...trackChanges(p, true),
     ...(p.consumed ? [{ op: 'item', id: p.consumed, qty: -1 } as Change] : []),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
@@ -349,7 +381,7 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const results = amnesia ? [`${END_NAME[reason]}。`, AMNESIA_RESIDUE, ...end.lines] : [
     `${END_NAME[reason]}。`, `節奏 ${pace}：${band.name}。`, `體悟 +${insight}（${insightNotes.join('、')}）。`, ...fx.lines, ...sinkLines,
     ...(s.goal ? [`目的「${GOAL_NAME[s.goal]}」：${goalDone ? '達成了' : '沒有達成'}。`] : []),
-    `餘韻：${glowText}。`, ...end.lines,
+    `餘韻：${glowText}。`, ...(minutes > 0 ? [`這一場過了 ${minutes} 分鐘。`] : []), ...end.lines,
   ]
   const finalBeat = beat(s.pc, `場景結束：${END_NAME[reason]}。節奏 ${pace}，${band.name}。`, 'scene.end', { reason, solo: true, pace, rating: band.id, insight, max_gear: maxGear })
   // 收掉這一場開場與每一步的報告，開場那一句接在最前面（FIX-scene-log；dev/adr/0082）

@@ -63,9 +63,9 @@ import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
 import { sceneWindow } from './window'
 import { watchedNow } from './watch'
 import { installSceneAudience } from './audience'
-import { introOf } from './intro'
+import { goalSourceOf, introOf } from './intro'
 export type { SceneIntro } from './intro'
-export { INTRO_WEAR_MAX, causeText, introOf } from './intro'
+export { INTRO_WEAR_MAX, causeText, goalSourceOf, introOf } from './intro'
 
 export * from './model'
 export type { SceneWindow, SceneWindowAnswer } from './window'
@@ -206,6 +206,8 @@ export interface StartSummary {
   role: Role
   role_name: string
   goal: { id: Goal; name: string } | null
+  /** 目的是誰定的（0fr C13；只在開場確認框的 sceneGateSummary 補上，沒有目的沒有這個鍵） */
+  goal_source?: string
   place?: string
   /** 這一場一開始就碰到的傾向標籤（內容篩選之後還在的） */
   tags: Array<{ id: string; name: string }>
@@ -616,7 +618,9 @@ export function sceneGateSummary(k: Kernel, state: GameState): StartSummary | nu
   if (!raw) return null
   const probe = clone(state)
   delete probe.ext[EXT]
-  return startProblems(k, probe, sceneSetupOf(raw)).summary ?? null
+  const summary = startProblems(k, probe, sceneSetupOf(raw)).summary
+  if (!summary) return null
+  return summary.goal ? { ...summary, goal_source: goalSourceOf(k, raw.origin) } : summary
 }
 
 /** 略過（LEWD_SYSTEM 3.1 節）：還沒做任何行動時，照雙方的數值直接算出契合，體悟打七折。回傳 scene.end。 */

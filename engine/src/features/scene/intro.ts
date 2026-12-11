@@ -6,7 +6,7 @@
 // 地點問核心的描述登錄表 k.prompts.desc（role place 的 here）；穿著問核心的 seenWear（掛點 image.subject，裝備功能回答；「看得到的穿著」的規則在核心，
 // 寫正文的主角與夥伴的描述用同一份，0ei、dev/adr/0108）。不 import 別的功能。
 
-import type { ActorId, Kernel } from '../../core'
+import type { ActorId, Kernel, Origin } from '../../core'
 import { isRecord, seenWear } from '../../core'
 import { NATURE_NAME, NOTE_LEN, ROLE_NAME } from './model'
 import type { Nature } from './model'
@@ -91,6 +91,27 @@ function causeOf(k: Kernel, p: Play): string {
     mutual: '起因是雙方都願意', trade: '起因是一筆交易', work: '起因是一份工作', contract: '起因是契約的要求', forced: '起因是你被迫走到這一步', captive: '起因是你俘虜了對方',
   }
   return byNature[p.s.nature] ?? `起因是這一場的${NATURE_NAME[p.s.nature]}`
+}
+
+/**
+ * 目的是誰定的（0fr C13；開場確認框在「目的」旁邊寫出來）：看發起的人（origin.by）。誘惑、交易這類行動帶出來的場景，目的是 scene_gate 依情境判的（AI 關著照行動寫好的設定）；
+ * 事件、任務、委託、直播等是它們自己寫的。不是已知的發起人就寫「這一場的開場設定」。
+ */
+export function goalSourceOf(k: Pick<Kernel, 'content'>, origin: Origin): string {
+  const ext = isRecord(origin.ext) ? origin.ext : {}
+  const named = (kind: string, id: unknown): string | undefined => {
+    const e = typeof id === 'string' ? k.content.get<{ id: string; name?: unknown; title?: unknown }>(kind, id) : undefined
+    const n = typeof e?.name === 'string' && e.name.trim() !== '' ? e.name : e?.title
+    return typeof n === 'string' && n.trim() !== '' ? n : undefined
+  }
+  switch (origin.by) {
+    case 'adult_action': return '這次互動的判定（AI 開著時由 AI 依情境定；關著時照行動寫好的設定）'
+    case 'director': { const n = named('event', origin.ref); return n ? `事件「${n}」寫好的` : '事件寫好的' }
+    case 'quest': { const n = named('quest', ext.quest); return n ? `任務「${n}」寫好的` : '任務寫好的' }
+    case 'commission': return '委託這一階段的目標'
+    case 'live': return '直播的時段設定'
+    default: return '這一場的開場設定'
+  }
 }
 
 /** 這一場的開場交代（單人沒有，回傳 null）。 */

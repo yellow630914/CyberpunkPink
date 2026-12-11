@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { SceneView, StartSummary } from '@engine/src/features/scene'
 import DirectionField from './DirectionField.vue'
 import LiveGo from '../live/LiveGo.vue'
+import type { BeforeScene } from '../../lib/scene/sceneBefore'
 
 /**
  * 成人場景開始前的確認框（scene_gate，LEWD_SYSTEM 3.1 節；UI 第 10 節）：誰、性質、身分、目的、會碰到的標籤、是不是單人、在哪一層、不展開的別的圈——
@@ -10,7 +11,7 @@ import LiveGo from '../live/LiveGo.vue'
  * 所有參與者都是成年人。略過的結果（契合與體悟）是引擎直接算的，這裡只說明。
  * summary 問不出來（引擎擋下）時退回場景畫面資料裡有的名字。
  */
-const props = defineProps<{ view: SceneView; summary: StartSummary | null; title: string; busy: boolean; aiLive: boolean }>()
+const props = defineProps<{ view: SceneView; summary: StartSummary | null; title: string; busy: boolean; aiLive: boolean; before?: BeforeScene | null }>()
 const emit = defineEmits<{ (e: 'enter'): void; (e: 'skip', direction: string): void }>()
 const direction = ref('')
 const withNames = (): string => (props.summary ? props.summary.with.map((x) => x.name).join('、') : props.view.seats.slice(1).map((x) => x.name).join('、'))
@@ -21,6 +22,10 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
   <div class="gate" role="dialog" aria-modal="true" aria-label="成人場景的確認" data-gate>
     <div class="box panel cut pad">
       <h3>{{ title }}</h3>
+      <div v-if="before" class="before" data-gate-before>
+        <p class="b-sum" data-gate-before-summary>{{ before.summary }}</p>
+        <p class="b-roll mono" data-gate-before-roll>{{ before.roll }}　<b :class="{ fail: before.fail }">{{ before.grade }}</b><small>（{{ before.margin }}）</small></p>
+      </div>
       <p>接下來可能是一場成人場景。你可以自己操作，或略過，讓這一段寫成敘事並自動結算。所有參與者都是成年人。</p>
       <div v-if="summary?.kind === 'solo' || view.kind === 'solo'" class="kv"><span>這一場</span><b data-gate-who>獨自一人<template v-if="summary?.audience !== undefined">（{{ summary.audience ? '有人在看' : '沒有人在看' }}）</template></b></div>
       <div v-else class="kv"><span>和誰</span><b data-gate-who>{{ withNames() }}</b></div>
@@ -29,6 +34,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <div v-if="view.place" class="kv"><span>在哪裡</span><b>{{ view.place }}</b></div>
       <div class="kv"><span>性質</span><b data-gate-nature>{{ summary?.nature_name ?? view.nature_name }}<template v-if="(summary?.role ?? view.role) !== 'none'">（{{ summary?.role_name ?? view.role_name }}）</template></b></div>
       <div class="kv"><span>目的</span><b data-gate-goal>{{ (summary?.goal ?? view.goal)?.name ?? '沒有' }}</b></div>
+      <div v-if="summary?.goal_source" class="kv" data-gate-goal-source><span>目的的來源</span><b>{{ summary.goal_source }}</b></div>
       <div v-if="summary?.tags.length" class="kv" data-gate-tags><span>會碰到</span><b class="chips"><span v-for="t in summary.tags" :key="t.id" class="tag">{{ t.name }}</span></b></div>
       <div v-if="summary?.filters.length" class="kv" data-gate-filters><span>內容篩選</span><b class="chips"><span v-for="f in summary.filters" :key="f.tag" class="tag">{{ f.name }}</span></b></div>
       <div v-if="summary?.reveal?.length" class="kv" data-gate-reveal><span>一眼看出</span><b><template v-for="(r, i) in summary.reveal" :key="r.id">{{ i ? '；' : '' }}{{ r.name }}：{{ r.axis ? `${r.axis.name} ${r.axis.level} 級` : '' }}{{ r.tag ? r.tag.name : '' }}</template></b></div>
@@ -47,6 +53,11 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
 .gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); overflow-y: auto; }
 .box { width: min(520px, 100%); display: grid; gap: var(--space-2); background: var(--bg-1); max-height: 100%; overflow-y: auto; }
 h3 { margin: 0; }
+.before { border-left: 3px solid var(--a); padding-left: var(--space-3); display: grid; gap: var(--space-1); }
+.before p { margin: 0; color: var(--ink); }
+.b-roll { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.b-roll .fail { color: var(--danger); }
+.b-roll small { color: var(--ink-3); }
 p { margin: var(--space-2) 0; color: var(--ink-2); line-height: 1.7; }
 .chips { display: inline-flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

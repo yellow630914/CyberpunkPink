@@ -119,7 +119,7 @@ describe('沉溺（P43）：AI 關著的退路與 env.closing.sink', () => {
     const r = stop(g)
     expect(sinkOf(g)).toBe(8)
     expect(result(r)).toMatchObject({ sink: -2, sink_kind: 'anchor' })
-    expect(r.narration!.results!.join('')).toMatch(/沉溺：兩個人之間真的東西，-2/)
+    expect(r.narration!.results!.join('')).toMatch(/這一場的沉溺：-2（真心）/)
 
     const low = game({ pc: { sink: 1 } })
     begin(low)
@@ -134,7 +134,7 @@ describe('沉溺（P43）：AI 關著的退路與 env.closing.sink', () => {
     const fr = stop(floor)
     expect(sinkOf(floor)).toBe(5)
     expect(result(fr)).toMatchObject({ sink: 0 })
-    expect(fr.clamps!.some((c) => /浮不上來/.test(c.notice))).toBe(true)
+    expect(fr.clamps!.some((c) => /沉溺下限是 5（來自：義體 5）/.test(c.notice))).toBe(true)
   })
 
   it('親密度不到 60、兩情相悅以外：交易、工作、契約、俘虜 0；被迫 +2；單人 0', () => {

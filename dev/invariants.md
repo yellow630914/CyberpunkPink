@@ -4583,3 +4583,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3108 | 睡一覺的結果句與寫正文的請求（wake）帶醒來的時刻與時段，中午睡不寫天亮。 | 0ht | engine/tests/features/0ht-sleep-length.test.ts |
 | 3109 | 穿著、戴著、帶著的東西不能存進置物箱，擋下時寫先脫下來。 | 0hs | engine/tests/features/M5-home-furnish.test.ts |
 | 3110 | 生成雇主的打工，每班結果寫出雇主的稱呼與名字；打工後跳事件時，打工結果先寫在事件視窗最上面。 | 0ht | ui/tests/home/M5-ui-home.test.ts |
+| 3111 | 成人場景結束的報告帶一筆時間變更：分鐘數＝max(最少分鐘, 回合數×每回合分鐘)（scene_rule.time，預設 5 與 15）；委託進行中的場景不花時間；結束時還有餘韻的人，餘韻計時從結束那一刻起算。 | 0hr | engine/tests/features/0hr-scene.test.ts |
+| 3112 | 「這一場的沉溺」那一行只在實際變動不是 0 時出現，類別用短名；沉溺被下限擋住時寫出下限與來源。 | 0hr | engine/tests/features/0hr-scene.test.ts |

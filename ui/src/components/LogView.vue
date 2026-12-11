@@ -263,6 +263,9 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <MoreTextBar :report-id="String(e.id)" />
         </div>
       </div>
+      <div v-if="'stays' in e && e.stays?.length" class="stays" data-log-stays>
+        <p v-for="(n, i) in e.stays" :key="i">{{ n }}</p>
+      </div>
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
       </div>
@@ -325,6 +328,8 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .rec { display: inline-flex; align-items: center; gap: var(--space-3); border: 0; cursor: pointer; font: 800 var(--fs-sm) var(--font); padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
 .rec i { font-style: normal; color: var(--hp); }
 .rec.missed { opacity: .55; } .rec.missed i { color: var(--ink-3); }
+.stays { margin-top: var(--space-3); }
+.stays p { margin: var(--space-1) 0 0; font-size: var(--fs-body); line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
 .notices { margin-top: var(--space-3); }
 .notices p { margin: var(--space-1) 0 0; font-size: var(--fs-fine); font-weight: 700; color: var(--ink-3); }
 </style>

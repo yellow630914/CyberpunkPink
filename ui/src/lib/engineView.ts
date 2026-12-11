@@ -104,6 +104,8 @@ export interface EngineLogEntry {
   net?: string[]
   changes: Array<{ text: string; kind?: 'plus' | 'minus' }>
   notices: string[]
+  /** 問了 scene_gate 而沒有進場景的那一句（clamps 的 chain.gate；0h3 N4）：和一般提醒分開，畫成一般字級；沒有就不帶這個欄位 */
+  stays?: string[]
   /** 接續的事件沒有開成（timeline 的 event.chain_skip；0hu：只留在開發紀錄，玩家的日誌與結果卡不畫）：text 是引擎寫的整句「（…沒有發生：原因）」，reason 是原因（UI-ENGINE-I-1）。沒有就不帶這個欄位 */
   skips?: Array<{ text: string; reason: string }>
   /** 報告的種類（action、combat、event……） */
@@ -257,6 +259,9 @@ export function chainSkips(report: Pick<Report, 'timeline'>): Array<{ text: stri
   return report.timeline.filter((b) => b.tag === 'event.chain_skip').map((b) => ({ text: b.text, reason: String((b.data as { reason?: unknown } | undefined)?.reason ?? '') }))
 }
 
+/** 任務鏈問了 scene_gate 而沒有進場景時留的提醒的 path（shell/ai/sceneChains.ts） */
+const GATE_PATH = 'chain.gate'
+
 /** 一份報告轉成紀錄的一則（LogView 吃的樣子）。describe 沒給時用一個只有核心變更的核心來描述。 */
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   // 標頭的地點用「做完之後在哪」：移動那一則寫抵達的地方，不寫出發地（報告的 location 是做之前的）
@@ -278,8 +283,10 @@ export function logEntryOf(report: Report, describe: (changes: Change[]) => stri
       const kind = text.includes('+') ? 'plus' : text.includes('−') ? 'minus' : undefined
       return kind ? { text, kind } : { text }
     }),
-    notices: (report.clamps ?? []).map((c) => c.notice),
+    notices: (report.clamps ?? []).filter((c) => c.path !== GATE_PATH).map((c) => c.notice),
   }
+  const stays = (report.clamps ?? []).filter((c) => c.path === GATE_PATH).map((c) => c.notice)
+  if (stays.length > 0) entry.stays = stays
   const beat = report.timeline.find((b) => b.roll)
   if (beat?.roll) {
     const r = beat.roll

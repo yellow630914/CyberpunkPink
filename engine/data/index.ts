@@ -236,7 +236,7 @@ export const SOURCES: Record<string, string> = {
   bill_rule: 'DOWNTIME 5.1 節（利息第 5 項：胭脂堂收現金、伊甸園扣帳戶；新項目第 7 項）、5.2 節（第 3 週併成債、伊甸園敵對值 +10）；EVENTS 2.4 節（寬限 7 天、一半）；週利率 5% 設計書沒寫（暫定）',
   rest_rule: 'DOWNTIME 2.1 節（回 2 ＋ 體格、最少 1、前兩次）、2.2 節（16 小時、一半）、2.3 節（露宿 10%、自己的據點一級 55%、二三級 60%）、7.2 節（押金、鎖）、5.1 節（房租第 1 項）',
   work_rule: 'DOWNTIME 4.1、4.2 節（2、4、6、8 小時；升階看累計時數 30、72，在每份工作的 stages[].need.hours）、4.2 節（成功程度 1.5、1、0.5、0；大失敗 −3）；階段的倍率 1、1.5、2.5 是每份工作的 stages[].mult（4.1a 節），不在這張規則表',
-  scene_rule: 'LEWD_SYSTEM 3.5 節（主動權、行動表、契合、評價表、體悟）；數字沒寫死的照 dev/adr/0016 G6、G11（暫定）',
+  scene_rule: 'LEWD_SYSTEM 3.5 節（主動權、行動表、契合、評價表、體悟）；數字沒寫死的照 dev/adr/0016 G6、G11（暫定）；time（場景花的時間：每回合 5 分鐘、最少 15 分鐘）是使用者 2026-12-11 定的（LEWD_SYSTEM 3.4 節）',
   lewd_rule: 'CORE_RULES 4.2 節（耐受每 40 點）、LEWD_SYSTEM 第 1 節（慾求 60）；dev/adr/0016 G10、G14（暫定）；band_size、gear_cap、over_scale、axis_* 取自 ElondiaRPG 的做法與 M2-lewd 工單（暫定）',
   npc_interact_rule: 'NPC_SYSTEM 6.1 節（選單）、6.2 節（基準 DC 與修正）、6.3 節（送禮與偷竊）、6.4 節（讀橋：防護階街坊 0、行者 1、職員 2、帶旗標 manager 或 guard 的企業主管與保全 3）；設計書沒寫的數字（財富倍率中間的值、偷到的錢、大成功的親密度）暫定',
   roster_rule: 'NPC_SYSTEM 10.0（隊伍 4、同行 2）、10.2 節（招募 DC 16）、10.4 節（忠誠）、10.5 節（出場費）、10.7 節（起始忠誠）；FIXER 第 6 節（名冊容量）',
