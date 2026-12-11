@@ -20,7 +20,7 @@ import { QUEST_ACTIVITY, acceptIntro, actNode, placeOfState, questMarkers } from
 import { arrive, currentRoom, leaveFacility } from '../../src/features/world'
 import { clone } from '../../src/core'
 import type { GridKernel } from '../../src/core'
-import { CURTAIN_NIGHTS, curtainEnter, curtainPrelude, fightOut, makeCurtainGame, playCurtainRun, sceneCast, walkTo } from '../../src/testkit'
+import { CURTAIN_NIGHTS, curtainEnter, curtainPrelude, fightOut, makeCurtainGame, playCurtainRun, reachStar, sceneCast, walkTo } from '../../src/testkit'
 
 type Rec = Record<string, any>
 vi.setConfig({ testTimeout: 180_000 })
@@ -80,14 +80,26 @@ async function doDeposit(g: Game): Promise<unknown> {
   for (let stage = 1; stage <= 3; stage++) {
     if (readRun(g.state)!.step === 'face') g.commit(chooseFace(g.k, g.state, 'meat'))
     g.commit(chooseBranch(g.k, g.state, 'assault'))
-    expect((await fightOut(g))?.outcome).toBe('win')
+    // 0ew-2：守衛從遠處就看得到人，走到保全崗的路上先跳遭遇卡（fightOut 會選開戰）；打贏之後再走到 ★
+    const run = readRun(g.state)!
+    const post = (run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string }).post
+    const ext0 = g.state.maps.instances[g.state.maps.at!.map]?.ext as { guards?: Record<string, unknown> } | undefined
+    const guarded = Object.keys(ext0?.guards ?? {}).length > 0 // 最後一段是動手的檢定時主遭遇不放守衛（0ew-3）
+    let won = (await fightOut(g))?.outcome
+    for (let i = 0; i < 4 && won !== 'win' && post && guarded; i++) {
+      walkTo(g, post)
+      won = (await fightOut(g))?.outcome
+    }
+    if (guarded) expect(won).toBe('win')
+    clearEvents(g)
+    await reachStar(g)
     clearEvents(g)
   }
   walkTo(g, 'K1'); clearEvents(g)
-  if (g.battle) await fightOut(g)
+  await fightOut(g)
   g.commit(exploreFeature.useHere(g.k as unknown as GridKernel, g.state, 'key'))
   walkTo(g, 'T1'); clearEvents(g)
-  if (g.battle) await fightOut(g)
+  await fightOut(g)
   for (let i = 0; i < 12 && readRun(g.state)?.step === 'play'; i++) {
     g.commit(checkGoal(g.k, g.state)); clearEvents(g); if (g.battle) await fightOut(g)
   }

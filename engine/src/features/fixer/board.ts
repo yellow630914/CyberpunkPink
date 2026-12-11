@@ -405,8 +405,17 @@ export function accept(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
   const o = row.offer
   const g = genOf(k, state, row, opts.gen)
   const commission = clone(o.commission)
-  if (g) commission.stages.forEach((st, i) => { st.name = g.stages[i]!.name })
   const title = g ? g.title : o.title
+  // 一件委託只有一個名字（0f2）：AI 寫的標題與階段的名字、一句說明都寫回手上的委託，副本裡看到的和委託單上的是同一個
+  commission.name = title
+  if (g) {
+    commission.stages.forEach((st, i) => {
+      const row = g.stages[i]
+      if (!row) return
+      st.name = row.name
+      ;(st as { line?: string }).line = row.line
+    })
+  }
   // 事件開出的指名委託帶的 on_done（M7-small-5；dev/adr/0060 第五節）：跟著抄進手上的委託，做完入帳時跑
   const now = toMinutes(state.time)
   const pushed = (readFixer(state).pushed ?? []).find((p) => p.fixer === row.fixer && p.offer.id === o.id && p.until > now)

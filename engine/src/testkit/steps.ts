@@ -3,9 +3,9 @@
 // 種子重播用 { type: 'm2', do: <名字>, ...參數 } 呼叫（見 repro.ts）；冒煙測試直接 import 這裡的函式。
 
 import type { Report, ReportDraft } from '../core/types'
-import { readRun, chooseBranch, chooseFace, retreat } from '../features/commission'
+import { goalAt, readRun, chooseBranch, chooseFace, retreat } from '../features/commission'
 import { acceptDefeat } from '../features/defeat'
-import { exploreFeature } from '../features/explore'
+import { askGuard, contactView as exploreContactView, exploreFeature, guardView } from '../features/explore'
 import { accept, board, go, latestJob, scout } from '../features/fixer'
 import { join, muster } from '../features/roster'
 import { rentDraft } from '../features/home'
@@ -26,7 +26,7 @@ import { learnDraft as nightLearnDraft } from '../features/nightclass'
 import { sceneAct } from '../features/scene'
 import type { SceneInput } from '../features/scene'
 import type { Game } from '../shell/game'
-import { FIXER, RUNNER, fightOut, passTime, passUntil, untilIdle, walkAcross, walkTo } from './scenarios'
+import { FIXER, RUNNER, engageContact, fightOut, markerAt, passTime, passUntil, untilIdle, walkAcross, walkTo } from './scenarios'
 import { diveIn, mazeSignUp, netUse, netWalkTo, playMaze, playNetStage, refitForRookie } from './scenariosNet'
 import { meet } from './people'
 import { applyEffects, giveItem, giveMoney, giveProduct, standAt } from './scenariosBody'
@@ -42,48 +42,199 @@ export function markerByMark(game: Game, mark: string): string | null {
   return def?.sheets?.find((s) => s.id === at.sheet)?.cells?.find((c) => c.mark === mark)?.id ?? null
 }
 
+/** 這一段的 ★ 在現在站的這張圖頁上的哪一格（goalAt）；階段已經過了、地圖沒開、或 ★ 在別的圖頁是 null。 */
+export function starCell(game: Game): Cell | null {
+  const run = readRun(game.state)
+  const at = game.state.maps.at
+  if (!run || run.step !== 'play' || !at) return null
+  const star = goalAt(game.k, game.state, run)
+  return star && star.sheet === at.sheet ? [star.at[0], star.at[1]] : null
+}
+
+/** 副本地圖上的一段路（walkThrough、clearStage）：between 是每走一趟、每打完一場之後先做的事（例：把眼前的事件走完；預設不做）。 */
+export interface StageWalkOptions {
+  between?: () => void
+}
+/** reports 是每一份報告；lost 是打輸的那一場的結果（戰敗等著，由呼叫的人處理），沒有輸是 null。 */
+export interface StageWalkResult {
+  reports: Report[]
+  lost: string | null
+}
+
+/** 眼前的遭遇卡都選開戰（engageContact）、每一場都打完（最多六場）；打輸就停。 */
+async function fightAll(game: Game, o: StageWalkOptions): Promise<StageWalkResult> {
+  const reports: Report[] = []
+  for (let i = 0; i < 6; i++) {
+    reports.push(...engageContact(game))
+    if (!game.battle) break
+    const r = (await fightOut(game))!
+    reports.push(...r.reports)
+    o.between?.()
+    if (r.outcome !== 'win') return { reports, lost: r.outcome }
+  }
+  return { reports, lost: null }
+}
+
 /**
- * 玩一個副本的階段（強攻一路打到底）：選現實面、選分支、入口就被看到時先打、走到保全崗打贏；
- * 有「拿東西」的目標就走到目標、拿了、再走到撤離點。每一場戰鬥都打贏並結算。回傳這一階段的每一份報告。
+ * 在副本的地圖上走到一個地方（標記 id 或座標）。0ew-2 之後守衛從遠處就看得到人、走到守衛旁邊也跳遭遇卡，路會走到一半被截住：
+ * 卡一律選開戰、打完再接著走，直到走到、或沒有新的卡與戰鬥為止（最多八趟）。
+ * 路線上有守衛站的格子時，核心照出發那一刻的位置擋下（停在他前面一格）；巡邏的人路上走開了，所以沒有跳卡也再走一次。
+ * 同一個地方被同一個原因擋兩次（鎖著的門、不走開的守衛）丟錯，寫法和 walkTo 一樣。
+ * 第一趟走不過去丟錯；mayStay 時第一趟走不過去（多半是已經站在那裡）就算了；之後的趟數走不過去（已經到了）就停。打輸就停（不丟錯）。
+ */
+export async function walkThrough(game: Game, to: string | Cell, o: StageWalkOptions & { mayStay?: boolean } = {}): Promise<StageWalkResult> {
+  const reports: Report[] = []
+  const map = game.state.maps.at?.map
+  let lastBlock: string | null = null
+  for (let i = 0; i < 8; i++) {
+    // 打完那一場這一段就做完了（地圖收起來或換了一張）：不用再走
+    if (i > 0 && game.state.maps.at?.map !== map) break
+    const target = typeof to === 'string' ? markerAt(game, to) : to
+    const r = game.gridMove(target)
+    if (r.status !== 'applied') {
+      if (i === 0 && !o.mayStay) throw new Error(`walkTo：走不過去（${r.reason ?? '沒有原因'}）`)
+      break
+    }
+    reports.push(...r.reports)
+    o.between?.()
+    const stopped = !!game.battle || !!exploreContactView(game.k, game.state)
+    if (r.blocked && !stopped) {
+      const key = `${r.blocked.at.join(',')}：${r.blocked.reason}`
+      if (key === lastBlock) throw new Error(`walkTo：走到 ${r.blocked.at.join(',')} 前面被擋下（${r.blocked.reason}）`)
+      lastBlock = key
+      continue
+    }
+    const f = await fightAll(game, o)
+    reports.push(...f.reports)
+    if (f.lost) return { reports, lost: f.lost }
+    if (!stopped && !r.blocked) break
+  }
+  return { reports, lost: null }
+}
+
+/**
+ * 這張圖頁上還沒打倒的守衛，走過去找他打（強攻：被看到就開打；沒有跳卡、人已經在他旁邊就點他「先動手」，askGuard）。
+ * 打了一場以上回傳 true；找不到人、或走過去都沒碰上回傳 false。打輸就停（lost）。
+ */
+async function hunt(game: Game, o: StageWalkOptions): Promise<StageWalkResult & { fought: boolean }> {
+  const reports: Report[] = []
+  for (let round = 0; round < 4; round++) {
+    const here = game.state.maps.at
+    if (!here || readRun(game.state)?.step !== 'play') break
+    const me: Cell = [here.x, here.y]
+    const dist = (a: Cell): number => Math.abs(a[0] - me[0]) + Math.abs(a[1] - me[1])
+    const left = guardView(game.k, game.state).flatMap((g) => g.members).filter((m) => !m.gone && m.sheet === here.sheet)
+    const m = left.sort((a, b) => dist(a.at) - dist(b.at))[0]
+    if (!m) break
+    if (dist(m.at) > 1) {
+      let w: StageWalkResult
+      try { w = await walkThrough(game, m.at, { ...o, mayStay: true }) } catch { break }
+      reports.push(...w.reports)
+      if (w.lost) return { reports, lost: w.lost, fought: true }
+      if (w.reports.some((x) => x.action === 'grid.contact')) return { reports, lost: null, fought: true }
+    }
+    const again = guardView(game.k, game.state).flatMap((g) => g.members).find((x) => x.post === m.post && !x.gone)
+    const now = game.state.maps.at
+    if (again && now && Math.abs(again.at[0] - now.x) + Math.abs(again.at[1] - now.y) === 1 && !exploreContactView(game.k, game.state)) {
+      reports.push(...game.commit(askGuard(game.k, game.state, again.post)))
+      const f = await fightAll(game, o)
+      reports.push(...f.reports)
+      return { ...f, reports, fought: true }
+    }
+  }
+  return { reports, lost: null, fought: false }
+}
+
+/**
+ * 現實面這一段選好分支之後，強攻一路打到底：入口就被看到時先打、走到保全崗（路上的遭遇卡選開戰、打完）；
+ * 目標是打倒守衛的段，打完再走到 ★（0ew-3：打贏而且站在 ★ 上或旁邊才算完成），還沒完成而且這張圖頁上還有守衛（巡邏的人沒碰上）就去找他打，再回 ★；
+ * 有「拿東西」之類的目標就走到目標（★；scene 沒寫 at 是第一個 T）、拿了、再走到撤離點。
+ * 打輸就停（lost）；走不過去丟錯（walkThrough）。
+ */
+export async function clearStage(game: Game, o: StageWalkOptions = {}): Promise<StageWalkResult> {
+  const reports: Report[] = []
+  const playing = (): boolean => readRun(game.state)?.step === 'play'
+  const first = await fightAll(game, o)
+  reports.push(...first.reports)
+  if (first.lost) return { reports, lost: first.lost }
+  const run = readRun(game.state)
+  if (!run || run.step !== 'play') return { reports, lost: null }
+  const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { kind: string; at?: string } }
+  let lost: string | null = null
+  const step = async (p: Promise<StageWalkResult>): Promise<boolean> => {
+    const r = await p
+    reports.push(...r.reports)
+    lost = r.lost
+    return r.lost === null
+  }
+  if (face.post && !(await step(walkThrough(game, face.post, o)))) return { reports, lost }
+  if (playing() && !face.goal) {
+    for (let i = 0; i < 4 && playing(); i++) {
+      const star = starCell(game)
+      if (star && !(await step(walkThrough(game, star, { ...o, mayStay: true })))) return { reports, lost }
+      if (!playing()) break
+      const h = await hunt(game, o)
+      reports.push(...h.reports)
+      if (h.lost) return { reports, lost: h.lost }
+      if (!h.fought) break
+    }
+  }
+  if (playing() && face.goal) {
+    const target = starCell(game) ?? face.goal.at
+    if (target && !(await step(walkThrough(game, target, o)))) return { reports, lost }
+    if (face.goal.kind === 'take') {
+      reports.push(...game.commit(exploreFeature.useHere(game.k, game.state, 'take')))
+      o.between?.()
+    }
+    const exit = markerByMark(game, 'X')
+    if (exit && !(await step(walkThrough(game, exit, o)))) return { reports, lost }
+  }
+  return { reports, lost: null }
+}
+
+/**
+ * 玩一個副本的階段（強攻一路打到底）：選現實面、選分支，接著照 clearStage 打到底（遭遇卡一律選開戰、打完走到 ★、
+ * 拿東西的目標走到目標、拿了、再走到撤離點）。每一場戰鬥都要打贏，打輸丟錯。回傳這一階段的每一份報告。
  */
 export async function playStage(game: Game, branchId = 'assault'): Promise<Report[]> {
   const out: Report[] = []
-  const settle = async (): Promise<void> => {
-    for (let i = 0; i < 6 && game.battle; i++) {
-      const r = await fightOut(game)
-      if (r!.outcome !== 'win') throw new Error(`playStage：戰鬥沒有打贏（${r!.outcome}）`)
-      out.push(...r!.reports)
-    }
-  }
   out.push(...game.commit(chooseFace(game.k, game.state, 'meat')))
   out.push(...game.commit(chooseBranch(game.k, game.state, branchId)))
-  await settle()
-  const run = readRun(game.state)
-  if (!run || run.step !== 'play') return out
-  const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } }
-  if (face.post) {
-    out.push(...walkTo(game, face.post))
-    await settle()
-  }
-  if (readRun(game.state)?.step === 'play' && face.goal) {
-    out.push(...walkTo(game, face.goal.at))
-    await settle()
-    if (face.goal.kind === 'take') out.push(...game.commit(exploreFeature.useHere(game.k, game.state, 'take')))
-    const exit = markerByMark(game, 'X')
-    if (exit) out.push(...walkTo(game, exit))
-    await settle()
-  }
+  const r = await clearStage(game)
+  out.push(...r.reports)
+  if (r.lost) throw new Error(`playStage：戰鬥沒有打贏（${r.lost}）`)
   return out
 }
 
-/** 這個階段的保全還沒打：站著不動就走到保全崗（入口就被看到時已經開打了，什麼都不做）。回傳走路的報告。 */
+/**
+ * 打完守衛之後，「打倒守衛、走到 ★」的階段走到 ★（0ew-2：遠處就被攔下開打，打完人不一定在 ★ 旁邊）；路上又跳遭遇卡就選開戰、打完再走。
+ * 階段已經過了、目標不是打倒守衛（有 goal）、或已經站在那裡，就什麼都不做。回傳走路與戰鬥的報告。
+ */
+export async function reachStar(game: Game): Promise<Report[]> {
+  const run = readRun(game.state)
+  if (!run || run.step !== 'play') return []
+  const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { goal?: unknown }
+  if (face.goal) return []
+  const star = starCell(game)
+  if (!star) return []
+  return (await walkThrough(game, star, { mayStay: true })).reports
+}
+
+/**
+ * 這個階段的保全還沒打：入口就被看到（遭遇卡已經在了）就選開戰；否則走到保全崗，路上跳的遭遇卡選開戰（0ew-2：選了開戰才開打）。
+ * 已經在戰鬥就什麼都不做。回傳走路與開戰的報告。
+ */
 export function engage(game: Game): Report[] {
   if (game.battle) return []
+  const early = engageContact(game)
+  if (early.length > 0) return early
   const run = readRun(game.state)
   if (!run || run.step !== 'play') throw new Error('engage：現在沒有在副本的某個階段裡')
   const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string }
   if (!face.post) throw new Error('engage：這個階段沒有保全崗')
-  return walkTo(game, face.post)
+  const out = walkTo(game, face.post)
+  out.push(...engageContact(game))
+  return out
 }
 
 /** 搭一趟車：在車站上車、等車、一站一站坐到目的地、下車。回傳每一份報告。 */

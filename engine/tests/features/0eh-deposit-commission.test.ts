@@ -14,7 +14,7 @@ import { checkBlock, checkGoal, chooseBranch, chooseFace, commissionView, readRu
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
-import { exploreFeature, unlock, unlockBlock } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature, unlock, unlockBlock } from '../../src/features/explore'
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, placeOfState, questMarkers, waitingOn, windowOf, windowView } from '../../src/features/quest'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { arrive } from '../../src/features/world'
@@ -92,7 +92,24 @@ function takeDeposit(g: Game): Report[] {
   return g.commit(actNode(g.k, g.state))
 }
 
-/** 這一個階段：選現實面、走強攻進圖；回傳進圖那一步的報告（進圖就被保全看到的話，裡面有 grid.arrive spotted）。 */
+/** 遭遇卡待選時選「開戰」（0ew-2：被看到只跳卡、不直接開打）；回傳那份報告，沒有待選的卡是空的。 */
+function engageCard(g: Game): Report[] {
+  const card = contactView(g.k as unknown as GridKernel, g.state)
+  return card ? g.commit(contactAct(g.k as unknown as GridKernel, g.state, 'engage')) : []
+}
+
+/** 打完之後走到 ★（0ew-3：目標是「打倒他們，走到那裡」，打完還要走過去才算做完這一段）。 */
+async function reachStar(g: Game): Promise<void> {
+  const goal = commissionView(g.k, g.state)?.goal
+  if (readRun(g.state)?.step !== 'play' || !goal?.at || goal.done) return
+  walkTo(g, goal.at.at)
+  clearEvents(g)
+  engageCard(g)
+  if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')
+  clearEvents(g)
+}
+
+/** 這一個階段：選現實面、走強攻進圖；回傳進圖那一步的報告（進圖就被保全看到的話，裡面有 grid.arrive contact，先跳遭遇卡）。 */
 function enterStage(g: Game): Report[] {
   if (readRun(g.state)!.step === 'face') g.commit(chooseFace(g.k, g.state, 'meat'))
   return g.commit(chooseBranch(g.k, g.state, 'assault'))
@@ -111,13 +128,17 @@ describe('0eh 押金（fx_lian_c_1a）：照玩家的路走完三個階段，第
     for (const stage of [1, 2, 3]) {
       expect(readRun(g.state)!.stage).toBe(stage)
       const reports = enterStage(g)
-      // 莫名的戰鬥（設計，見工作紀錄）：強攻從 E1（二樓的窗）進圖，主管室門口（G1）的保全在同一個區塊、中間沒有牆，進圖那一刻就看到你、開打
-      const spotted = reports.find((r) => r.action === 'grid.arrive')
-      expect(spotted?.outcome.result, `第 ${stage} 階段進圖就被看到`).toBe('spotted')
-      expect(spotted!.outcome.summary).toContain('主管室門口的保全發現了你')
-      expect(g.battle, `第 ${stage} 階段進圖就開打`).toBeTruthy()
-      const fought = await fightOut(g)
-      expect(fought?.outcome, `第 ${stage} 階段的遭遇打贏`).toBe('win')
+      // 進圖看到保全（0ew-3：入口在視線裡的舊資料還在，0ew-4 才會改入口）：不再直接開打，先跳遭遇卡，選「開戰」才打
+      const seen = reports.find((r) => r.action === 'grid.arrive')
+      if (stage < 3) {
+        expect(seen?.outcome.result, `第 ${stage} 階段進圖先跳遭遇卡`).toBe('contact')
+        expect(g.battle, `第 ${stage} 階段進圖還沒開打`).toBeFalsy()
+        expect(contactView(g.k as unknown as GridKernel, g.state), `第 ${stage} 階段有待選的遭遇卡`).toMatchObject({ how: 'seen' })
+      }
+      engageCard(g)
+      if (stage < 3) expect(g.battle, `第 ${stage} 階段選了開戰就開打`).toBeTruthy()
+      if (g.battle) expect((await fightOut(g))?.outcome, `第 ${stage} 階段的遭遇打贏`).toBe('win')
+      if (stage < 3) await reachStar(g)
       clearEvents(g)
     }
 
@@ -187,6 +208,7 @@ describe('0eh 任務開出去的委託裡放行什麼：和副本自己的白名
     const g = formalGame(7)
     takeDeposit(g)
     enterStage(g)
+    engageCard(g)
     if (g.battle) await fightOut(g)
     clearEvents(g)
     g.commit(retreat(g.k, g.state))
@@ -204,6 +226,7 @@ describe('0eh 任務開出去的委託裡放行什麼：和副本自己的白名
     const g = formalGame(7)
     takeDeposit(g)
     enterStage(g)
+    engageCard(g)
     expect(g.battle).toBeTruthy()
     expect(kinds(g)).toEqual(['battle', 'commission', 'quest'])
     // 視窗等的是委託（不是這一場戰鬥）：委託放行戰鬥的事，任務照委託
@@ -221,9 +244,11 @@ describe('0eh 第 3 階段主管室的門（唯一的入口 (4,2) 上鎖）：�
     takeDeposit(g)
     for (const stage of [1, 2, 3]) {
       enterStage(g)
-      expect(g.battle, `第 ${stage} 階段進圖就開打`).toBeTruthy()
-      expect((await fightOut(g))?.outcome).toBe('win')
+      engageCard(g)
+      if (stage < 3) expect(g.battle, `第 ${stage} 階段選了開戰就開打`).toBeTruthy()
+      if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')
       clearEvents(g)
+      if (stage < 3) await reachStar(g)
     }
     expect(readRun(g.state)).toMatchObject({ stage: 3, step: 'play' })
     walkTo(g, 'G1')
@@ -254,7 +279,7 @@ describe('0eh 第 3 階段主管室的門（唯一的入口 (4,2) 上鎖）：�
 })
 
 describe('0eh 測試 session 的重現（engine/tests/repro/fx-lian-stuck.test.ts，claude/0s-real-ai）：標 BUG 的幾條反過來', () => {
-  it('接任務 → 行規 → 押金 → 進委託：任務活動放行格子移動、開鎖、用標記、離開、內海面、輿論面；委託自己的步驟照舊放行；一進圖就開戰', () => {
+  it('接任務 → 行規 → 押金 → 進委託：任務活動放行格子移動、開鎖、用標記、離開、內海面、輿論面；委託自己的步驟照舊放行；進圖先跳遭遇卡', () => {
     const g = formalGame(20261210)
     takeDeposit(g)
     const w = windowOf(g.state)
@@ -274,7 +299,11 @@ describe('0eh 測試 session 的重現（engine/tests/repro/fx-lian-stuck.test.t
     g.commit(chooseFace(g.k, g.state, 'meat'))
     clearEvents(g)
     g.commit(chooseBranch(g.k, g.state, 'assault'))
-    expect(g.state.battle, '一進圖就開戰').toBeTruthy()
+    // 0ew-3：進圖不直接開戰，先跳遭遇卡；選「開戰」才開打
+    expect(contactView(g.k as unknown as GridKernel, g.state), '一進圖先跳遭遇卡').toMatchObject({ how: 'seen' })
+    expect(g.state.battle).toBeFalsy()
+    engageCard(g)
+    expect(g.state.battle, '選了開戰就開打').toBeTruthy()
   })
 })
 
@@ -354,8 +383,8 @@ describe('0eh 同類：正式世界裡任務線開出去的委託副本，都走
           seen[f.face]++
           if (f.face === 'net') expect(kinds(g), `${tag} 內海面`).toContain('face.net')
           else if (f.face === 'opinion') expect(kinds(g), `${tag} 輿論面`).toContain('face.opinion')
-          else if (!g.battle) {
-            // 進圖沒被看到：往四個方向試一步，總有一格走得動（被任務擋就是錯）
+          else if (!g.battle && !contactView(g.k as unknown as GridKernel, g.state)) {
+            // 進圖沒被看到（被看到是先跳遭遇卡，地圖暫停到選完：那一條由上面的主線測試驗）：往四個方向試一步，總有一格走得動（被任務擋就是錯）
             const tries = (['north', 'south', 'east', 'west'] as const).map((d) => g.gridMove(d))
             const blocked = tries.find((r) => r.reason?.includes('正在進行，先把這一步做完'))
             if (blocked) problems.push(`${tag}：現實面走不動（${blocked.reason}）`)

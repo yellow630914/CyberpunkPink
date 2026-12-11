@@ -1332,6 +1332,7 @@
 | NPC 的日子：幾天擲一次（`npcLifeEvery`） | 3 天 | 1～14 天，`0` 是關（NPC 的日子停住，不補擲） | [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 第 9 節 |
 | NPC 的日子：最多補擲幾次（`npcLifeCatchup`） | 10 次 | 0～30 次 | 同上 |
 | NPC 的日子：專情的門檻（`npcLifeIntimate`） | 親密度 60 | 0～100，或 `null` 關掉；只管定期從池子裡擲的日子列：標了 `intimate` 的列（包括任務與事件旗標解鎖的列）在對主角的親密度到門檻時不擲。事件或任務直接排出的延遲世界結果（`later`）不受這一列管，幾天擲一次與補擲上限也一樣 | 同上 9.1 節 |
+| 成人相關：誘惑開成人場景要的親密度（`seduceAffinity`） | 10 | 0～100，每次 5；誘惑成功之後，對方對主角的親密度（行動開始之前的值）到這個數字，或雙方傾向相合，引擎才去問 `scene_gate`；沒到就不問、不進場景，日誌寫原因。只決定「問不問」，不是內容篩選。存在這一局（`ext.npcs.seduceAt`，不在存檔規則）；沒設過的舊存檔是 10。設定頁「遊戲」分頁 | [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 6.5 節 |
 
 - **存檔規則**（M6 收尾）：「NPC 的日子」三格（`npcLifeEvery`、`npcLifeCatchup`、`npcLifeIntimate`）與**穿著鎖**（`dressLock`，預設開；關掉之後事件、任務、打工與契約只換衣服不鎖，[EQUIPMENT](../gear/EQUIPMENT.md) 第 10 節）都存在這一局的存檔規則（`state.rules`）裡，讀寫走一般的規則變更（`{ op: 'rules', patch }`），存讀之後還在；舊存檔裡 `ext` 的舊位置由核心遷移。三格的預設（3 天、補 10 次、專情 60）就是存檔規則的預設，規則表 `npc_life_rule` 不再有間隔與補擲的欄位。
 

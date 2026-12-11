@@ -221,7 +221,7 @@ describe('0ff：走不到的出口要說原因（worldView 的 exits[].blocked�
     lockGate(g)
     const exits = worldView(g.k, g.state).exits
     const toPlaza = exits.find((x) => x.marker === 'E1')!
-    expect(toPlaza.blocked).toMatch(/^往中央廣場的路上有一道過不去的門：門鎖著。/)
+    expect(toPlaza.blocked).toMatch(/^往中央廣場的路上有一道過不去的門：[^。]*門鎖著。/)
     expect(exits.find((x) => x.marker === 'E2')!.blocked).toBeNull() // 站在 E2 上，自己這個出口不算
     // 點走不到的格子：走到擋路那道門前面停下、回傳 blocked（dev/adr/0111 第一節）；人不會穿過鎖著的閘門
     const moved = g.gridMove([0, 2] as never)

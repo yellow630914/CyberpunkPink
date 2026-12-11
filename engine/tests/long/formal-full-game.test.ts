@@ -31,15 +31,13 @@ import { startBlock, startPlan } from '../../src/features/quest/start'
 import { dressDraft } from '../../src/features/gear/dress'
 import { meterOf } from '../../src/core/state/meters'
 import { chooseBranch, chooseFace, readRun, retreat } from '../../src/features/commission'
-import { exploreFeature } from '../../src/features/explore'
-import { markerByMark } from '../../src/testkit/steps'
 import type { Report } from '../../src/core/types'
 import { pcOriginMarks } from '../../src/features/creation/origin'
 import { currentMapKind } from '../../src/features/quest/run'
 import { stationHere, stationsOf, transitOf } from '../../src/features/transit/model'
 import { taxi } from '../../src/features/transit/trip'
 import { advance, alight, board as boardRide, wait } from '../../src/features/transit'
-import { engage, flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender, walkTo } from '../../src/testkit'
+import { clearStage, engage, flow, partyUnit, passTime, passUntil, playStage, stateHash, surrender, walkTo } from '../../src/testkit'
 import { fightOut } from '../../src/testkit/scenarios'
 import { leaveHome } from '../helpers/leaveHome'
 
@@ -187,17 +185,6 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
     for (const gd of Object.values(guards)) gd.foes = gd.foes.slice(0, trim)
     notes.push(`繞過：保全崗守備砍成 ${trim} 個（${Object.keys(guards).length} 個崗）`)
   }
-  // 回傳 false：輸了（戰敗等著，由呼叫的人處理）
-  const settle = async (): Promise<boolean> => {
-    for (let i = 0; i < 6 && g.battle; i++) {
-      const r = await fightOut(g)
-      if (!r) throw new Error('階段的戰鬥沒有開起來')
-      out.push(...r.reports)
-      if (r.outcome !== 'win') { notes.push(`階段的戰鬥輸了（${r.outcome}）：走戰敗`); return false }
-      cp()
-    }
-    return true
-  }
   cp()
   // 委託的階段：若已經在分支（不需要選面，例如 fails_commission 為 false 接著走的那一段）直接選分支
   if (readRun(g.state)?.step !== 'branch') out.push(...g.commit(chooseFace(g.k, g.state, 'meat')))
@@ -205,24 +192,11 @@ async function playStageSafe(g: Game, notes: string[], trim: number | null = nul
   out.push(...g.commit(chooseBranch(g.k, g.state, 'assault')))
   cp()
   trimGuards()
-  if (!(await settle())) return out
-  const run = readRun(g.state)
-  if (!run || run.step !== 'play') return out
-  const face = run.def.stages[run.stage - 1]!.faces.meat as unknown as { post?: string; goal?: { kind: string; at: string } }
-  if (face.post) {
-    out.push(...walkTo(g, face.post))
-    cp()
-    if (!(await settle())) return out
-  }
-  if (readRun(g.state)?.step === 'play' && face.goal) {
-    out.push(...walkTo(g, face.goal.at))
-    cp()
-    if (!(await settle())) return out
-    if (face.goal.kind === 'take') { out.push(...g.commit(exploreFeature.useHere(g.k, g.state, 'take'))); cp() }
-    const exit = markerByMark(g, 'X')
-    if (exit) { out.push(...walkTo(g, exit)); cp() }
-    if (!(await settle())) return out
-  }
+  // 接著和 playStage 同一套（testkit 的 clearStage）：遭遇卡一律選開戰、打完走到 ★（0ew-2、0ew-3）；每走一趟、每打完一場先把眼前的事走完
+  const r = await clearStage(g, { between: cp })
+  out.push(...r.reports)
+  // 輸了：戰敗等著，由呼叫的人處理
+  if (r.lost) notes.push(`階段的戰鬥輸了（${r.lost}）：走戰敗`)
   return out
 }
 

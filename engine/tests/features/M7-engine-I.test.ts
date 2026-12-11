@@ -9,7 +9,7 @@ import { Rng, effectCtx, meterOf, toMinutes } from '../../src'
 import { allFeatures } from '../../src/features'
 import { characterFeature } from '../../src/features/character'
 import type { Run as CommissionRun } from '../../src/features/commission'
-import { MOD_EFFECT, chooseBranch, chooseFace, effectsFor, modProblems, planMod, readRun } from '../../src/features/commission'
+import { MOD_EFFECT, chooseBranch, chooseFace, effectsFor, goalAt, modProblems, planMod, readRun } from '../../src/features/commission'
 import { rate } from '../../src/features/commission/close'
 import { DEFAULT_COMMISSION_RULES } from '../../src/features/commission/model'
 import { playScene } from '../../src/features/commission/run'
@@ -675,13 +675,14 @@ describe('不變式 2583：commission_mod 改後面一個階段（預設最後�
     grant(g, [{ kind: MOD_EFFECT, extra_elite: 1, suppress_elites: 1, harder: true }])
     toStage(g, 3)
     enterMeat(g)
-    const foes = mapExt(g).guards.G1.foes as Rec[]
+    // 0ew-3：ext.guards 的鍵是組名（main 是主遭遇那一組；以前是崗位的 G 的 id）
+    const foes = mapExt(g).guards.main.foes as Rec[]
     expect(foes).toHaveLength(5)
     expect(foes.slice(3).map((f) => [f.rank, f.faction])).toEqual([['elite', foes[0]!.faction], ['elite', 'suppress']])
     const base = officeGame()
     toStage(base, 3)
     enterMeat(base)
-    const plain = mapExt(base).guards.G1.foes as Rec[]
+    const plain = mapExt(base).guards.main.foes as Rec[]
     expect(foes[0]!.grade).toBe(Math.min(5, plain[0]!.grade + DEFAULT_COMMISSION_RULES.hard_grade_up))
   })
 
@@ -710,6 +711,9 @@ describe('不變式 2583：commission_mod 改後面一個階段（預設最後�
     grant(s, [{ kind: MOD_EFFECT, fit_start: 10, goal_start: 20 }, { kind: MOD_EFFECT, fit_start: -4 }])
     toStage(s, 3)
     enterMeat(s)
+    // 0ew-3：要先站到 ★（scene 沒寫 at 是第一個 T）才能開場景；這裡測的是 setup，直接站上去（map.at，不走路、不觸發遭遇卡）
+    const star = goalAt(s.k, s.state, runOf(s))!
+    s.commit({ kind: 'system', action: 'commission.test', location: {}, party: [], timeline: [], changes: [{ op: 'map.at', to: { map: runOf(s).map!, sheet: star.sheet, x: star.at[0], y: star.at[1] } }], outcome: { result: 'ok', summary: '測試' } } as never)
     const d = playScene(s.k, s.state)
     expect(d.launch![0]!.setup).toMatchObject({ with: ['npc_tw_friend'], goal: 'info', fit_plus: 6, goal_start: 20 })
   })

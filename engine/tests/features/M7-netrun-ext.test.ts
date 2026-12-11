@@ -190,7 +190,7 @@ describe('二、戰鬥外對裝置快駭（不變式 1733～1735）', () => {
     // 走進那一區：迴圈過的不再拍到你；同一個種子沒有迴圈的照樣拍到
     const seen = (g: MG): boolean => {
       expect(g.gridMove('west').status).toBe('applied')
-      return JSON.stringify(g.state.reports[g.state.reports.length - 1]).includes('監視器拍到你了')
+      return JSON.stringify(g.state.reports[g.state.reports.length - 1]).includes('的監視器底下走了')
     }
     expect(seen(ok)).toBe(false)
     const plain = mapGame({ dc: 5, seed: win })

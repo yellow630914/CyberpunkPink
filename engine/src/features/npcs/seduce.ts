@@ -1,10 +1,11 @@
 // L6 功能 npcs：誘惑成功之後，引擎先判斷「有沒有可能」進成人場景（0g8；NPC_SYSTEM 6.5 節、LEWD_SYSTEM 3.1 節、AI_TASKS 3.5 節）。
 //
-// 規格（6.5 節）：誘惑成功時，引擎判斷「可能」——雙方都在可以發生的地方、對方的親密度 20 以上或對方的傾向與情境相合、內容篩選允許——才送 scene_gate。
+// 規格（6.5 節）：誘惑成功時，引擎判斷「可能」——雙方都在可以發生的地方、對方的親密度到門檻（設定項，預設 10）或對方的傾向與情境相合、內容篩選允許——才送 scene_gate。
 // 可能與否只由這裡決定（純函式、不改狀態）；外殼（shell/ai/sceneChains.ts）只照結果決定問不問 AI、不可能時日誌寫哪一句。
 //
 // 這一份實作的讀法（暫定，規格只寫了條件的名字）：
-//   親密度   對方對主角的親密度 ≥ SCENE_AFFINITY（20）。看這一次行動開始之前的值（這一次誘惑自己加的 +3 不算進來）。
+//   親密度   對方對主角的親密度 ≥ 門檻（sceneAffinityOf：玩家在設定頁調，存在這一局的 ext.npcs.seduceAt；沒調過、舊存檔沒有這個欄位時是預設 SCENE_AFFINITY = 10；0gl）。
+//            看這一次行動開始之前的值（這一次誘惑自己加的 +3 不算進來）。
 //   傾向相合 對方「有」或「深」的傾向標籤（心底的「潛在」本人還沒察覺，不算）當中，至少有一個也是主角的：
 //              ① 主角的傾向標籤（有或深；條件 tendency_tag）——和場景契合同一個讀法（scene 的 fit 數的就是雙方共有的標籤）；
 //              ② 主角現在看得到的穿著風格（條件 style；扮相軸的標籤直接用服裝風格，LEWD_SYSTEM 1.1 節）。
@@ -15,14 +16,23 @@
 // 不 import 別的功能：別人的資料只經由條件（tendency_tag、style）讀。
 
 import type { ActionInput, Condition, GameState, Kernel } from '../../core'
-import { meterOf } from '../../core'
-import { AFFINITY, npcOf } from './model'
+import { isSafeInt, meterOf } from '../../core'
+import { AFFINITY, npcOf, readNpcs } from './model'
 
 /** 誘惑的種類（NPC 互動的 npc_seduce，與資料裡通用的 flirt）。 */
 export const SEDUCE_KINDS: readonly string[] = ['npc_seduce', 'flirt']
 
-/** 親密度到幾點以上就算有可能（NPC_SYSTEM 6.5 節：20）。 */
-export const SCENE_AFFINITY = 20
+/** 親密度到幾點以上就算有可能的「預設值」（NPC_SYSTEM 6.5 節：設定項，預設 10；0gl 之前寫死 20）。玩家在設定頁改的值見 sceneAffinityOf。 */
+export const SCENE_AFFINITY = 10
+/** 門檻的範圍與設定頁的步進（和專情的門檻同一個慣例：0～100；步進 5） */
+export const SCENE_AFFINITY_RANGE: readonly [number, number] = [0, 100]
+export const SCENE_AFFINITY_STEP = 5
+
+/** 這一局誘惑開成人場景前要的親密度：存檔裡有（ext.npcs.seduceAt）而且在範圍內就用它，沒有（舊存檔、沒調過）或壞掉的值用預設 SCENE_AFFINITY。 */
+export function sceneAffinityOf(state: Pick<GameState, 'ext'>): number {
+  const v = readNpcs(state).seduceAt
+  return isSafeInt(v) && v >= SCENE_AFFINITY_RANGE[0] && v <= SCENE_AFFINITY_RANGE[1] ? v : SCENE_AFFINITY
+}
 
 export interface SeduceGate {
   possible: boolean
@@ -58,10 +68,11 @@ export function seduceGate(k: Kernel, state: GameState, input: ActionInput): Sed
   const n = npcOf(k, state, input.target)
   if (!n) return null
   const affinity = meterOf(k, state, AFFINITY, n.id)
-  if (affinity >= SCENE_AFFINITY) return { possible: true, via: 'affinity', npc: n.id, affinity }
+  const need = sceneAffinityOf(state)
+  if (affinity >= need) return { possible: true, via: 'affinity', npc: n.id, affinity }
   if (sharedTendency(k, state, n.id).length > 0) return { possible: true, via: 'tendency', npc: n.id, affinity }
   return {
     possible: false, npc: n.id, affinity,
-    reason: `${n.name}和你還不夠熟（親密度 ${affinity}，要到 ${SCENE_AFFINITY} 以上），你們也沒有對得上的傾向。`,
+    reason: `${n.name}和你還不夠熟（親密度 ${affinity}，要到 ${need} 以上），你們也沒有對得上的傾向。`,
   }
 }

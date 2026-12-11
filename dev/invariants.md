@@ -4499,3 +4499,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3024 | 正式包的 clinic 設施種類帶 clinic.grade 與 sleep；站在診所裡 clinicHere 認得出診所。 | 0gb | engine/tests/features/0gb-consumables.test.ts、tools/import/tests/test_0gb.py |
 | 3025 | 讀檔時的位置修復（world 的 save.loaded）查不到存檔所站的地圖時略過、不擋讀檔；maps.at 是 null 的舊壞存檔仍修回街區入口。 | 0gn（0ft 的漏洞） | engine/tests/features/0gn-sample-load-repair.test.ts |
 | 3026 | 讀檔讀到打到一半的戰鬥，離開標題一定換到戰鬥畫面；打完回哪一頁由引擎狀態決定（委託還在回委託頁，否則回主畫面），不採用 /title、建角、編輯器等頁當返回處。 | 0fv（K14） | ui/tests/fix/0fv-battle-return.test.ts |
+| 3027 | 強攻走在委託地圖上，被看到或走到守衛旁邊時一定先有 contact 遭遇卡，沒有任何一步直接開戰；contact 待選時走路被擋、巡邏不動。 | 0ew-2 | engine/tests/features/0ew-2-explore.test.ts |
+| 3028 | 一段只有一組主守衛：組裡任何一人觸發，開的是同一場遭遇，打完整組都不在地圖上。 | 0ew-2 | engine/tests/features/0ew-2-explore.test.ts |
+| 3029 | 現實面的警戒每一次變化都有一筆原因（alert_log），加總等於警戒的變化。 | 0ew-2 | engine/tests/features/0ew-2-explore.test.ts |
+| 3030 | 委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（生成的委託，能挑的時候）。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3031 | 委託每一段都有 ★（goal.at），從那一段選得到的每一個入口都走得到（鎖著的門算走得到）。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3032 | 委託目標是動手檢定的最後一段，不放主遭遇。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3033 | 一件委託接案之後只有一個名字：委託台、委託頁、副本抬頭、日誌、結算讀到的都一樣。 | 0ew-3 | engine/tests/features/0ew-3-commission.test.ts |
+| 3034 | special_map 的入口在守衛視線裡時載入出警告，一個入口一句。 | 0ew-3 | engine/tests/features/FIX-reach.test.ts |

@@ -89,7 +89,8 @@ export type GoalDef =
   | { kind: 'fight' }
   | { kind: 'reach' | 'take'; at: string }
   | { kind: 'check'; at: string; basic: string }
-  | { kind: 'scene'; with: string; goal: string; nature?: string }
+  /** at：場景要走到哪個標記才開（0ew-3，暫定）；沒寫是這張圖頁第一個 T */
+  | { kind: 'scene'; with: string; goal: string; nature?: string; at?: string }
 
 export interface FaceDef {
   /** 現實面：地圖（內容種類 special_map）與其中的哪一張圖 */
@@ -100,6 +101,9 @@ export interface FaceDef {
   encounter?: Rank[]
   /** 遭遇放在哪個保全崗（G 標記的 id）；沒寫是版面上第一個 G */
   post?: string
+  /** 現實面：這一組守衛的名字與一句交代（0ew，DATA 9.5 節；選填，沒寫用「<目標勢力的名字>的人」與「<名字>派來看守這裡的人。」） */
+  encounter_name?: string
+  encounter_why?: string
   goal?: GoalDef
   /** 做完給哪個連動（links 的鍵）；輿論面：小勝以上才給 */
   gives?: string
@@ -127,6 +131,8 @@ export interface FaceDef {
 
 export interface StageDef {
   name?: string
+  /** 這一段的一句說明（AI 寫的，接案時由中間人抄進來；沒有就沒有；commissionView().brief 用它，0ew-3） */
+  line?: string
   faces: Partial<Record<Face, FaceDef>>
 }
 
@@ -168,7 +174,12 @@ export interface LinkDef {
 }
 
 export interface CommissionEntry extends ContentEntry {
+  /** 這件委託唯一的名字（0f2：接案時 AI 的標題驗過就寫回這裡；沒有就是生成的「類型・地點」） */
   name?: string
+  /** 地點名（生成時的地點；畫面要寫地點時讀它，不從名字拆；0ew-3） */
+  place?: string
+  /** 整件開始時的警戒加減（詞條帶的；生成的委託才有；中間人出發時併進 setup.alert_start） */
+  alert_start?: number
   kind: string
   main: Face
   scale: string
@@ -507,6 +518,7 @@ function goalProblems(g: unknown, at: string, face: FaceDef): string[] {
     if (!isText(g.with)) p.push(`${at}.with 要是角色的 id`)
     if (!isText(g.goal)) p.push(`${at}.goal 要是場景的目的（info、please、obey、stall、footage）`)
     if (g.nature !== undefined && !isText(g.nature)) p.push(`${at}.nature 要是場景的性質`)
+    if (g.at !== undefined && !isText(g.at)) p.push(`${at}.at 要是版面上標記的 id（走到那裡才開場景）`)
   }
   return p
 }
@@ -579,6 +591,8 @@ function faceProblems(f: unknown, at: string, face: Face, links: Record<string, 
     if (!isText(f.map)) p.push(`${at}.map 要是地圖的 id（現實面一定要有）`)
     if (f.sheet !== undefined && !isText(f.sheet)) p.push(`${at}.sheet 要是圖的 id`)
     if (f.post !== undefined && !isText(f.post)) p.push(`${at}.post 要是保全崗（G 標記）的 id`)
+    // 0ew：這一組守衛的名字與一句交代（選填；只有現實面讀，內海與輿論面寫了不讀、不算錯）
+    for (const key of ['encounter_name', 'encounter_why'] as const) if (f[key] !== undefined && !isText(f[key])) p.push(`${at}.${key} 要是文字`)
   }
   if (f.encounter !== undefined && !(Array.isArray(f.encounter) && f.encounter.every(isRank))) p.push(`${at}.encounter 要是位階的陣列（${UNIT_RANKS.join('、')}）`)
   if (meat && f.encounter === undefined) p.push(`${at}.encounter 要寫（位階的陣列；沒有守備就寫空陣列）`)
@@ -649,6 +663,7 @@ export const opinionSetupRequired = (k: Pick<Kernel, 'content'>): boolean => k.c
 export function commissionProblems(e: Record<string, unknown>, requireOpinionSetup = true): string[] {
   const p: string[] = []
   if (e.name !== undefined && !isText(e.name)) p.push('name 要是文字')
+  if (e.place !== undefined && !isText(e.place)) p.push('place 要是文字（地點名）')
   if (!isText(e.kind)) p.push('kind 要是類型的 id（暗殺、竊密……）')
   if (!(FACES as readonly unknown[]).includes(e.main)) p.push(`main 只能是 ${FACES.join('、')}`)
   const stagesWanted = typeof e.scale === 'string' && own(SCALE_STAGES, e.scale) ? SCALE_STAGES[e.scale] : undefined
@@ -698,6 +713,7 @@ export function commissionProblems(e: Record<string, unknown>, requireOpinionSet
       const at = `stages[${i}]`
       if (!isRecord(s)) return void p.push(`${at} 要是 { name?, faces }`)
       if (s.name !== undefined && !isText(s.name)) p.push(`${at}.name 要是文字`)
+      if (s.line !== undefined && !isText(s.line)) p.push(`${at}.line 要是文字`)
       if (!isRecord(s.faces) || Object.keys(s.faces).length === 0) return void p.push(`${at}.faces 要有至少一個面`)
       for (const [face, f] of Object.entries(s.faces)) {
         if (!(FACES as readonly string[]).includes(face)) p.push(`${at}.faces 的鍵只能是 ${FACES.join('、')}（拿到 ${face}）`)
@@ -739,6 +755,7 @@ export function commissionMapProblems(k: Pick<Kernel, 'content'>, def: Commissio
     if (Array.isArray(f.encounter) && f.encounter.length > 0 && f.post === undefined && !cells.some((c) => c.mark === 'G')) p.push(`${at}：有遭遇卻沒有保全崗（G 標記）可以放`)
     const g = f.goal
     if (g && (g.kind === 'reach' || g.kind === 'take' || g.kind === 'check') && !has(g.at)) p.push(`${at}.goal.at：標記 ${g.at} 在地圖 ${f.map} 上找不到`)
+    if (g && g.kind === 'scene' && isText(g.at) && !has(g.at)) p.push(`${at}.goal.at：標記 ${g.at} 在地圖 ${f.map} 上找不到`)
   })
   return p
 }
@@ -821,8 +838,56 @@ export interface RunPick {
   outsource?: string
 }
 
+/** 起始警戒的一筆明細（dev/adr/0111 第四節；SITES 12.5 節「警戒從哪來」） */
+export const ALERT_WHYS = ['scout', 'modifier', 'leak', 'route_fail', 'carry', 'link', 'other'] as const
+export interface AlertPart {
+  why: (typeof ALERT_WHYS)[number]
+  n: number
+  text: string
+}
+
+/** 這張地圖上警戒的每一筆變化（explore 寫在地圖實例的 ext.alert_log；commission 只讀來給畫面看；dev/adr/0111 第四節） */
+export interface AlertLogEntry {
+  why: string
+  n: number
+  text: string
+  sheet?: string
+  zone?: string
+  steps?: number
+}
+
+/** 讀 ext.alert_log：不是陣列就是空的，壞掉的筆（沒有文字或數字）丟掉。 */
+export function readAlertLog(v: unknown): AlertLogEntry[] {
+  if (!Array.isArray(v)) return []
+  const out: AlertLogEntry[] = []
+  for (const x of v) {
+    if (!isRecord(x) || typeof x.why !== 'string' || typeof x.n !== 'number' || !Number.isFinite(x.n) || typeof x.text !== 'string') continue
+    out.push({
+      why: x.why, n: x.n, text: x.text,
+      ...(typeof x.sheet === 'string' ? { sheet: x.sheet } : {}), ...(typeof x.zone === 'string' ? { zone: x.zone } : {}), ...(isSafeInt(x.steps) ? { steps: x.steps } : {}),
+    })
+  }
+  return out
+}
+
+/** 明細的格式：每一筆要有表上的原因、整數 n、文字。壞掉的整份丟掉（回傳 undefined）。 */
+export function readAlertParts(v: unknown): AlertPart[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const out: AlertPart[] = []
+  for (const x of v) {
+    if (!isRecord(x) || !(ALERT_WHYS as readonly unknown[]).includes(x.why) || !isSafeInt(x.n) || !isText(x.text)) return undefined
+    out.push({ why: x.why as AlertPart['why'], n: x.n, text: x.text })
+  }
+  return out
+}
+
 export interface RunSetup {
   scouted?: { stages?: number[]; branches?: string[]; guards?: number[] }
+  /**
+   * 出發時 alert_start 的明細（選填；中間人的 go 拆得開時給：踩點 scout、詞條 modifier……）。加總要等於 alert_start 才用，
+   * 沒給（或對不上）時 commission 自己拆：詞條帶的 def.alert_start 算 modifier，其餘算 scout（0ew-3，暫定）。
+   */
+  alert_parts?: AlertPart[]
   aux?: unknown
   terms?: unknown
   /** 每個現實面的守備多幾個雜兵（遭遇預算 +N 點，一個雜兵 1 點；FACTIONS 6.1 節：目標勢力的敵對值到「找麻煩」）。沒有守備的階段不加 */
@@ -865,6 +930,13 @@ export interface Run {
   back?: { map: string; sheet: string; x: number; y: number }
   /** 這一段開始時的警戒（連動「警戒不漲」要回到它） */
   start_alert?: number
+  /**
+   * 這一段開始時的警戒由哪幾筆組成（0ew-3；dev/adr/0111 第四節）：每次開這一段的地圖時重寫，加總等於開圖那一刻的警戒（夾值之後）。
+   * 舊存檔沒有：commissionView 補一筆 { why: 'other' }。
+   */
+  alert_parts?: AlertPart[]
+  /** 進副本那一刻的起始警戒的明細（第 1 段開地圖時當 alert_parts 的底；加總等於 Run.alert 的起始值） */
+  alert_from?: AlertPart[]
   frozen?: boolean
   /** 目標的進度 */
   won?: boolean
@@ -969,6 +1041,9 @@ export function normalSetup(raw: unknown): { def: unknown; setup: RunSetup; aler
   }
   const a = raw.alert_start
   if (a !== undefined && !(isSafeInt(a) && a >= 0 && a <= 100)) return 'alert_start 要是 0～100 的整數。'
+  // 起始警戒的明細：寫壞了或加總對不上 alert_start 就當沒給（commission 自己拆）
+  const parts = readAlertParts(raw.alert_parts)
+  if (parts && parts.length > 0 && parts.reduce((t, x) => t + x.n, 0) === ((a as number | undefined) ?? 0)) setup.alert_parts = parts
   const t = raw.trace_start
   if (t !== undefined && !(isSafeInt(t) && t >= TRACE_MIN && t <= 100)) return `trace_start 要是 ${TRACE_MIN}～100 的整數。`
   return { def: raw.def, setup, alert_start: (a as number | undefined) ?? 0, trace_start: (t as number | undefined) ?? 0 }

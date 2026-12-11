@@ -2,15 +2,19 @@
 // 純函式、唯讀。
 
 import type { GameState, Kernel } from '../../core'
-import { meterOf } from '../../core'
+import { isRecord, meterOf } from '../../core'
 import type { AuxChance } from './assist'
 import type { CloseForecast } from './close'
 import { forecast } from './close'
 import { auxChance, auxPeople, openFaces, peopleAt, resting } from './assist'
-import type { AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Step } from './model'
-import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readRun, stageName, stagesOf } from './model'
-import type { BranchView, FaceView, GoalView } from './run'
-import { branchViews, breatheBlock, faceViews, goalView } from './run'
+import type { GoalView } from './goal'
+import { goalView } from './goal'
+import type { AlertLogEntry, AlertPart, AuxResult, Face, LinkEffect, OpinionRecord, RouteEntry, Run, Step } from './model'
+import { FACES, FACE_NAME, commissionRules, effectsFor, gradeOf, netRules, readAlertLog, readRun, stageName, stagesOf } from './model'
+import type { PreviewView } from './preview'
+import { previewOf } from './preview'
+import type { BranchView, FaceView } from './run'
+import { branchViews, breatheBlock, faceViews } from './run'
 
 /** 警戒到這麼多增援加進下一場遭遇（COMMISSIONS 2.3 節；畫面的刻度）。 */
 export const REINFORCE_MARK = 60
@@ -66,9 +70,21 @@ export interface AuxFaceView {
   result?: AuxResult
 }
 
+/** 這一段的走法（狀態列：「強攻：被看到就開打」「潛行：被看到只加警戒」「交涉：他們當你是收帳的」）。 */
+export type CoverKind = 'assault' | 'stealth' | 'talk'
+
+/** 警戒的明細（抬頭的警戒條點開）：start 是這一段開始時的每一個來源，stage 是這一段走路時的每一筆變化。 */
+export interface AlertPartsView {
+  start: AlertPart[]
+  stage: AlertLogEntry[]
+}
+
 export interface CommissionView {
   id: string
+  /** 這件委託唯一的名字（接案時 AI 的標題驗過就寫回；沒有是生成的「類型・地點」） */
   name: string
+  /** 地點名（def.place；沒有就沒有這個鍵） */
+  place?: string
   kind: string
   main: Face
   scale: string
@@ -80,6 +96,8 @@ export interface CommissionView {
   /** 現在第幾階段（1 起算）；全部做完的那一刻是階段數 + 1 */
   stage: number
   stageName: string
+  /** 這一段的介紹：AI 寫的一句說明（接案時 stage_lines）有就用它，沒有用階段的名字 */
+  brief: string
   step: Step
   /** 這一段開始以來城裡過了多久不在這裡算；每個階段 120 分鐘 */
   stageMinutes: number
@@ -96,7 +114,11 @@ export interface CommissionView {
   route: RouteEntry[]
   /** 每一場輿論戰的結果（階段、major／minor／draw／lost、你與對手的分數；交回之後才有） */
   opinion: OpinionRecord[]
-  alert: { value: number; reinforce: number; hard: number; peak: number }
+  alert: { value: number; reinforce: number; hard: number; peak: number; parts: AlertPartsView }
+  /** 選路時的地圖預覽：選了現實面之後才有；還沒選面、這一段選的不是現實面是 null */
+  preview: PreviewView | null
+  /** 這一段的走法；還沒選路是 null */
+  cover: CoverKind | null
   /** 整趟的追蹤度（內海）：到目前為止的值（內海的階段做完才收回來）、畫面的刻度、到過的最高值 */
   trace: { value: number; marks: number[]; peak: number }
   breathe: { can: boolean; reason: string | null }
@@ -122,6 +144,20 @@ function auxViews(k: Kernel, state: GameState, run: NonNullable<ReturnType<typeo
       ...(chance ? { chance } : {}), ...(result ? { result } : {}),
     }
   })
+}
+
+const START_OTHER = '進來時的警戒'
+
+/** 警戒的明細：起始的每一筆（舊存檔沒有就補一筆 other）與這張地圖上走路時的每一筆（舊存檔對不上的差額補一筆 other，不存）。 */
+function alertPartsOf(state: GameState, run: Run, alertNow: number): AlertPartsView {
+  const live = run.step === 'play' && run.face === 'meat' && !!run.map && !!state.maps.instances[run.map]
+  const ext = live ? state.maps.instances[run.map!]!.ext : undefined
+  const stage = readAlertLog(isRecord(ext) ? ext.alert_log : undefined)
+  if (run.alert_parts) return { start: run.alert_parts.map((p) => ({ ...p })), stage }
+  if (!live) return { start: [], stage }
+  const was = run.start_alert ?? run.alert
+  const gap = alertNow - was - stage.reduce((t, e) => t + e.n, 0)
+  return { start: [{ why: 'other', n: was, text: START_OTHER }], stage: gap !== 0 ? [...stage, { why: 'other', n: gap, text: '之前的紀錄沒有細目' }] : stage }
 }
 
 /** 現在這件副本的樣子；沒有在副本裡回傳 null。 */
@@ -153,16 +189,21 @@ export function commissionView(k: Kernel, state: GameState): CommissionView | nu
   const breatheWhy = breatheBlock(state, run) ?? k.activity.blockOf(state, 'commit:commission.breathe')
   const retreatWhy = k.activity.blockOf(state, 'commit:commission.retreat')
   const play = run.step === 'play'
+  const routed = run.route.find((r) => r.stage === stage)
+  const line = run.def.stages[stage - 1]?.line
   return {
-    id: run.def.id, name: run.def.name ?? run.def.id, kind: run.def.kind, main: run.def.main, scale: run.def.scale, grade: gradeOf(run.def.grade) ?? 1,
+    id: run.def.id, name: run.def.name ?? run.def.id, ...(typeof run.def.place === 'string' && run.def.place.trim() ? { place: run.def.place } : {}), kind: run.def.kind, main: run.def.main, scale: run.def.scale, grade: gradeOf(run.def.grade) ?? 1,
     target_faction: run.def.target_faction, district: run.def.district, conditions: run.def.conditions ? [...run.def.conditions] : [],
-    stages: total, stage, stageName: done ? '全部做完了' : stageName(run.def, stage), step: run.step, stageMinutes: rules.stage_minutes,
+    stages: total, stage, stageName: done ? '全部做完了' : stageName(run.def, stage),
+    brief: done ? '全部做完了' : typeof line === 'string' && line.trim() ? line : stageName(run.def, stage), step: run.step, stageMinutes: rules.stage_minutes,
     track,
     faces: done ? [] : faceViews(k, run, false, state),
     branches: run.step === 'branch' || play ? branchViews(k, state, run) : [],
     ...(play ? { goal: goalView(k, state, run) } : {}),
     links, aux: done ? [] : auxViews(k, state, run, alertNow), route: run.route.map((r) => ({ ...r })), opinion: (run.opinion ?? []).map((o) => ({ ...o })),
-    alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow) },
+    alert: { value: alertNow, reinforce: REINFORCE_MARK, hard: rules.hard_alert, peak: Math.max(run.peak, alertNow), parts: alertPartsOf(state, run, alertNow) },
+    preview: done ? null : previewOf(k, state, run),
+    cover: routed && !done ? (routed.stealth ? (routed.kind === 'talk' ? 'talk' : 'stealth') : 'assault') : null,
     trace: { value: run.trace, marks: [...TRACE_MARKS], peak: Math.max(run.net_peak, run.trace) },
     breathe: { can: breatheWhy === null, reason: breatheWhy },
     retreat: { can: retreatWhy === null, reason: retreatWhy },

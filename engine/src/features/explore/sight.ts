@@ -1,4 +1,5 @@
-// L6 功能：探索的幾何（視線與巡邏的走法；SITES 12.5 節「被看到」「巡邏」）。純函式，只讀 Sheet。
+// L6 功能：探索的幾何（巡邏的走法；SITES 12.5 節「巡邏」）。純函式，只讀 Sheet。
+// 視線（sees、sightCells、lineBetween）與遭遇點（pickSpot）在核心的 core/grid/sight.ts（dev/adr/0111 第二節），這裡不再有。
 
 import type { Sheet } from '../../core'
 import { pointKey } from '../../core'
@@ -7,38 +8,6 @@ export type Pt = [number, number]
 export interface Mover { at: Pt; leg: number; gone?: boolean }
 
 export const samePt = (a: Pt, b: Pt): boolean => a[0] === b[0] && a[1] === b[1]
-
-/** 兩格之間的直線（Bresenham）經過的格子，不含兩端。 */
-function between(a: Pt, b: Pt): Pt[] {
-  const out: Pt[] = []
-  let [x, y] = a
-  const dx = Math.abs(b[0] - x)
-  const dy = Math.abs(b[1] - y)
-  const sx = x < b[0] ? 1 : -1
-  const sy = y < b[1] ? 1 : -1
-  let err = dx - dy
-  for (;;) {
-    if (x === b[0] && y === b[1]) break
-    const e2 = 2 * err
-    if (e2 > -dy) { err -= dy; x += sx }
-    if (e2 < dx) { err += dx; y += sy }
-    if (x === b[0] && y === b[1]) break
-    out.push([x, y])
-  }
-  return out
-}
-
-const clear = (sheet: Sheet, a: Pt, b: Pt): boolean => between(a, b).every(([x, y]) => sheet.traitsAt(x, y).see)
-
-/**
- * a 看得到 b：同一個區塊、中間沒有擋視線的格子（牆、關著的門、擺設）。
- * 直線從哪一頭畫過去結果可能不同（格子的角），兩頭任何一條畫得通就算看得到，這樣看得到不看誰先。
- */
-export function sees(sheet: Sheet, a: Pt, b: Pt): boolean {
-  const za = sheet.zoneAt(a[0], a[1])
-  if (za === undefined || za !== sheet.zoneAt(b[0], b[1])) return false
-  return clear(sheet, a, b) || clear(sheet, b, a)
-}
 
 /** 保全自己走的路：地板，加上上鎖的門（他們有鑰匙）。 */
 const guardPass = (sheet: Sheet) => (x: number, y: number): boolean => sheet.walkable(x, y) || !!sheet.traitsAt(x, y).locked
@@ -121,4 +90,30 @@ export function stepMover(sheet: Sheet, patrol: Patrol, mover: Mover): Mover {
   const next: Pt = [path[1]!.x, path[1]!.y]
   if (samePt(next, target)) leg = (leg + 1) % n
   return { at: next, leg }
+}
+
+/** 巡邏的人現在要去的是路線的第幾個區塊（人已經站在落點上就算下一個）。 */
+function legOf(patrol: Patrol, mover: Mover): number {
+  const n = patrol.anchors.length
+  let leg = ((Math.trunc(mover.leg) % n) + n) % n
+  let guard = 0
+  while (samePt(mover.at, patrol.anchors[leg]!) && guard++ < n) leg = (leg + 1) % n
+  return leg
+}
+
+/**
+ * 給畫面的巡邏預告：接下來要走的格子（一格一格，走完一圈回到現在的狀態為止；最多 limit 格）、下一步、正要去的區塊（路線上的字母）。
+ * 不改狀態；每一格就是 stepMover 會走的那一格。
+ */
+export function patrolPlan(sheet: Sheet, patrol: Patrol, mover: Mover, limit = 400): { route: Pt[]; next: Pt | null; zone: string | null } {
+  const route: Pt[] = []
+  let cur = mover
+  for (let i = 0; i < limit; i++) {
+    const nxt = stepMover(sheet, patrol, cur)
+    if (samePt(nxt.at, cur.at)) break
+    route.push([nxt.at[0], nxt.at[1]])
+    cur = nxt
+    if (samePt(cur.at, mover.at) && ((Math.trunc(cur.leg) % patrol.anchors.length) + patrol.anchors.length) % patrol.anchors.length === ((Math.trunc(mover.leg) % patrol.anchors.length) + patrol.anchors.length) % patrol.anchors.length) break
+  }
+  return { route, next: route[0] ?? null, zone: patrol.route[legOf(patrol, mover)] ?? null }
 }

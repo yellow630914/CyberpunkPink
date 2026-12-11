@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, SpecialMapEntry } from '../../src'
-import { exploreFeature, placeGuards } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature, placeGuards } from '../../src/features/explore'
 import { TEST_COMBAT, enemyUnit, makeGame, playOut, testWeapon } from '../../src/testkit'
 
 // 主角要有武器：空手只打得到第 1 格，第 1 格倒了但遮蔽還在時後排不補位（COMBAT_SYSTEM 2.4），會打不完
@@ -31,12 +31,18 @@ const setup = () => {
   return game
 }
 
-describe('走到敵人那一格就開打', () => {
+/** 遭遇卡選開戰（0ew-2：被看到、走到旁邊都先跳卡，選了開戰才開打）；回傳那一步的報告。 */
+const engageCard = (game: ReturnType<typeof setup>) => game.commit(contactAct(game.k, game.state, 'engage'))
+
+describe('走到敵人旁邊先跳遭遇卡，選開戰才開打', () => {
   it('走進保全崗：這一步之後接著開戰；我方是隊伍裡的人；用保全崗所在區塊的遭遇點（遮蔽的配置與場地效果）', () => {
     const game = setup()
     const r = game.gridMove([7, 1])
     expect(r.status).toBe('applied')
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(game.battle).toBeNull()
+    expect(contactView(game.k, game.state)).toMatchObject({ group: 'G1' })
+    expect(engageCard(game).map((x) => x.action)).toEqual(['grid.contact', 'battle.start'])
     const b = game.battle!
     expect(Object.values(b.units).filter((u) => u.side === 'ally').map((u) => u.actor)).toEqual(['pc'])
     expect(Object.values(b.units).filter((u) => u.side === 'foe')).toHaveLength(2)
@@ -49,6 +55,7 @@ describe('走到敵人那一格就開打', () => {
   it('打贏了：那個保全崗清掉，可以走過去；沒放人的保全崗只是一格地板', async () => {
     const game = setup()
     game.gridMove([7, 1])
+    engageCard(game)
     expect(playOut(game).outcome).toBe('win')
     await game.finishBattle()
     expect(game.state.maps.instances.m1!.sheets.floor!.cells['7,1']).toEqual({ used: true })
@@ -60,7 +67,8 @@ describe('走到敵人那一格就開打', () => {
   it('另一個保全崗（在區塊 c，沒有遭遇點）：用整張圖走路最近的遭遇點', () => {
     const game = setup()
     const r = game.gridMove([1, 3])
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'battle.start'])
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move'])
+    expect(engageCard(game).map((x) => x.action)).toEqual(['grid.contact', 'battle.start'])
     expect(game.battle!.cover.foe.map((c) => c.level)).toEqual([0, 0, 0, 1]) // 區塊 a 的 !1：稀
     expect(game.battle!.origin.ext).toMatchObject({ guard: 'G2', spot: '!1' })
     expect(game.battle!.field.dark).toBeUndefined()

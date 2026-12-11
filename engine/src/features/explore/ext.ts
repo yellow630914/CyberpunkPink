@@ -1,8 +1,10 @@
 // L6 功能：探索的資料慣例（地圖實例的 ext；dev/work/M2-explore.md「新的格式與鍵」）。
 //
-// 開地圖的人填、這個功能讀：guards、reinforce、origin、stealth、dc_base、grade、spot、edge、patrol_half。
+// 開地圖的人填、這個功能讀：guards（一組一組的守衛，形狀見 GuardGroup；舊寫法鍵是 G 的 id）、direct、cover、controlled_by、
+// reinforce、origin、stealth、dc_base、grade、spot、edge、patrol_half（dev/adr/0111 第四節）。
 // 這個功能自己寫：keys（拿到的憑證點 id）、controlled（接管的區，寫成 "<圖的 id>:<區塊>"）、carry（帶著的人，& 的 id）、
-// seen_by（已經看到你的保全崗 id，潛行時只算一次）、reinforced（增援已經加過了）、looped（迴圈了的監視器那一區，寫法同 controlled）。
+// seen_by（已經看到你的守衛 id，潛行時只算一次）、reinforced（增援已經加過了）、looped（迴圈了的監視器那一區，寫法同 controlled）、
+// contact（待選的遭遇卡）、waved（選了繞過去的守衛）、slipped（潛行繞過成功的組）、alert_log（每一筆警戒的原因）。
 // 讀的時候一律當作不可信的資料：壞掉的就當沒寫。
 
 import type { Change, GameState, UnitRef } from '../../core'
@@ -12,10 +14,16 @@ export type Ext = Record<string, unknown>
 
 export const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/** 一組守衛（ext.guards 的一筆；dev/adr/0111 第四節）。舊寫法（鍵是 G 的 id、沒有 members）讀成一組一個成員，見 groupsOf。 */
 export interface GuardPost {
   foes: UnitRef[]
   /** 贏的那一方的勢力（戰敗事件用） */
   faction?: string
+  /** 這一組的名字與一句交代（commission 填好預設才寫） */
+  name?: string
+  why?: string
+  /** 分站的成員：post 是 G 的標記 id，count 是站在那裡的人數（只給畫面） */
+  members?: Array<{ post: string; count: number }>
 }
 
 /** 把每個保全崗放誰寫在這份地圖的實例上。回傳變更（呼叫的人放進自己的報告）。鍵是標記的 id（G1、G2）。 */
@@ -34,6 +42,78 @@ export function guardOf(ext: Ext | undefined, id: string): GuardPost | undefined
   const g = isRec(ext?.guards) ? ext.guards[id] : undefined
   return isRec(g) && Array.isArray(g.foes) ? (g as unknown as GuardPost) : undefined
 }
+
+/** 一組守衛的成員（讀過、整理過的）。 */
+export interface GroupMember { post: string; count: number }
+/** 一組守衛（讀過、整理過的）：id 是 ext.guards 的鍵。 */
+export interface Group {
+  id: string
+  foes: UnitRef[]
+  faction?: string
+  name?: string
+  why?: string
+  members: GroupMember[]
+}
+
+const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v : undefined)
+
+/**
+ * ext.guards 讀成一組一組（照鍵的順序）：每一組要有 foes 陣列；members 是陣列、而且過濾完（post 是字串、同一個 G 只算前面那一組）不是空的才用，
+ * 否則是舊寫法：鍵就是 G 的 id，一個成員 { post: 鍵, count: foes 的人數（至少 1）}。count 壞掉當 1。壞掉的欄位當沒寫。
+ */
+export function groupsOf(ext: Ext | undefined): Group[] {
+  const raw = ext?.guards
+  if (!isRec(raw)) return []
+  const out: Group[] = []
+  const taken = new Set<string>()
+  for (const [id, g] of Object.entries(raw)) {
+    if (!isRec(g) || !Array.isArray(g.foes)) continue
+    let members: GroupMember[] = []
+    if (Array.isArray(g.members)) {
+      for (const m of g.members) {
+        if (!isRec(m) || typeof m.post !== 'string' || m.post === '' || taken.has(m.post) || members.some((x) => x.post === m.post)) continue
+        members.push({ post: m.post, count: typeof m.count === 'number' && Number.isInteger(m.count) && m.count >= 1 ? m.count : 1 })
+      }
+    }
+    if (members.length === 0) members = taken.has(id) ? [] : [{ post: id, count: Math.max(1, g.foes.length) }]
+    if (members.length === 0) continue
+    for (const m of members) taken.add(m.post)
+    out.push({
+      id, foes: g.foes as UnitRef[], members,
+      ...(typeof g.faction === 'string' ? { faction: g.faction } : {}),
+      ...(text(g.name) !== undefined ? { name: g.name as string } : {}),
+      ...(text(g.why) !== undefined ? { why: g.why as string } : {}),
+    })
+  }
+  return out
+}
+
+/** 待選的遭遇卡（ext.contact；dev/adr/0111 第四節）。 */
+export interface Contact {
+  group: string
+  by: string
+  how: 'seen' | 'near' | 'ask' | 'direct'
+  at: [number, number]
+  back?: [number, number]
+  asked?: true
+}
+
+const HOWS = ['seen', 'near', 'ask', 'direct'] as const
+const isPt = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n))
+
+/** 讀 ext.contact；壞掉的當沒有。 */
+export function contactOf(ext: Ext | undefined): Contact | undefined {
+  const c = ext?.contact
+  if (!isRec(c) || typeof c.group !== 'string' || typeof c.by !== 'string' || !(HOWS as readonly unknown[]).includes(c.how) || !isPt(c.at)) return undefined
+  return {
+    group: c.group, by: c.by, how: c.how as Contact['how'], at: [c.at[0], c.at[1]],
+    ...(isPt(c.back) ? { back: [c.back[0], c.back[1]] as [number, number] } : {}),
+    ...(c.asked === true ? { asked: true as const } : {}),
+  }
+}
+
+/** 先決定要不要動手（遭遇卡待選時，走路、等一拍、找守衛、撬鎖、駭開、迴圈、用標記都擋的那一句）。 */
+export const CONTACT_PENDING = '先決定要不要動手。'
 
 /** 字串的清單：不是陣列就是空的，裡面不是字串的丟掉。 */
 export function strList(v: unknown): string[] {

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, SpecialMapEntry } from '../../src'
-import { exploreFeature, placeGuards } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature, placeGuards } from '../../src/features/explore'
 import { TEST_COMBAT, enemyUnit, makeGame, playOut, stateHash, testWeapon } from '../../src/testkit'
 
 const sheet = (o: Record<string, unknown> = {}) => ({
@@ -24,6 +24,14 @@ const setup = (s: unknown = sheet(), guards: unknown = { G1: { foes: [foe()] } }
   if (guards) t.game.commit({ kind: 'system', action: 'test.guards', location: {}, party: [], timeline: [], changes: placeGuards(t.game.state, id, guards as never), outcome: { result: 'ok', summary: '放保全。' } })
   if (party) t.game.state.party = party
   return { ...t, id }
+}
+type G = ReturnType<typeof setup>['game']
+/** 走過去；0ew-2 之後被看到先跳遭遇卡，這裡要測的是開戰之後的事，卡出現就選開戰。 */
+const engageCard = (g: G) => g.commit(contactAct(g.k, g.state, 'engage'))
+const walkIn = (g: G, to: [number, number] | 'east' | 'west' | 'south' | 'north') => {
+  const r = g.gridMove(to)
+  if (contactView(g.k, g.state)) engageCard(g)
+  return r
 }
 const commit = (g: ReturnType<typeof setup>['game'], changes: Change[]) => g.commit({ kind: 'system', action: 'test', location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: 't' } })
 
@@ -56,18 +64,18 @@ describe('白箱 用哪個遭遇點（SITES 12.5 節；COMMISSION_MAPS 1.3 節�
   it('遭遇點在上鎖的門後面（走路走不到）：距離是無限大，排在走得到的後面；都走不到時取 spots 裡前面的那一個', () => {
     const locked = (spots: Array<Record<string, unknown>>) => sheet({ layout: ['#########', 'E.1.%.2G#', '#...#...#', '#G..#..X#', '#########'].map((r) => r.replace('+', '%')), spots })
     const reach = setup(locked([{ id: '!1', at: [2, 1], cover: 'sparse' }, { id: '!2', at: [6, 1], cover: 'dense' }]))
-    reach.game.state.maps.at = { map: 'm1', sheet: 'floor', x: 6, y: 1 }
-    reach.game.gridMove('east')
+    reach.game.state.maps.at = { map: 'm1', sheet: 'floor', x: 5, y: 1 }
+    walkIn(reach.game, 'east') // (6,1)：保全在隔壁，先跳遭遇卡，選開戰
     expect(reach.game.battle!.origin.ext).toMatchObject({ spot: '!2' })
     const none = setup(sheet({ layout: ['#########', 'E.1.2.%G#', '#...#.#.#', '#G..#.#X#', '#########'], zones: undefined, spots: [{ id: '!1', at: [2, 1], cover: 'sparse' }, { id: '!2', at: [4, 1], cover: 'dense' }] }))
-    none.game.state.maps.at = { map: 'm1', sheet: 'floor', x: 6, y: 1 }
-    none.game.gridMove('east')
+    none.game.state.maps.at = { map: 'm1', sheet: 'floor', x: 7, y: 3 }
+    walkIn(none.game, 'north') // (7,2)：保全在正上方
     expect(none.game.battle!.origin.ext).toMatchObject({ guard: 'G1', spot: '!1' })
   })
 
   it('遭遇點的場地效果（field 的名字）變成 { 名字: true }；沒有寫就是空的', () => {
     const { game } = setup()
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     expect(game.battle!.field).toEqual({ dark: true })
     expect(game.battle!.origin.ext).toMatchObject({ map: 'm1', sheet: 'floor', guard: 'G1', spot: '!2', at: [7, 1] })
     expect(game.battle!.origin).toMatchObject({ escapable: true, place: '後倉的崗哨' })
@@ -77,22 +85,22 @@ describe('白箱 用哪個遭遇點（SITES 12.5 節；COMMISSION_MAPS 1.3 節�
 describe('白箱 隊伍與開不起來的戰（不變式第 3、61 條）', () => {
   it('我方是隊伍裡的每一個人；隊伍是空的：整步不成立、人沒有站過去、沒有留下報告', () => {
     const empty = setup(sheet(), { G1: { foes: [foe()] } }, [])
+    empty.game.gridMove([7, 1]) // 遭遇卡停下來；選開戰的那一步才開不起來
+    expect(contactView(empty.game.k, empty.game.state)).not.toBeNull()
     const before = stateHash(empty.game.state)
-    const r = empty.game.gridMove([7, 1])
-    expect(r.status).toBe('refused')
-    expect(r.reason).toMatch(/這裡的戰鬥開不起來（雙方都要有人上場/)
+    expect(() => engageCard(empty.game)).toThrow(/戰鬥開不起來（雙方都要有人上場/)
     expect(stateHash(empty.game.state)).toBe(before)
     const two = setup(sheet(), { G1: { foes: [foe()] } }, ['pc', 'pc'])
-    two.game.gridMove([7, 1])
+    walkIn(two.game, [7, 1])
     expect(Object.values(two.game.battle!.units).filter((u) => u.side === 'ally').length).toBe(2)
   })
 
   it('保全崗放了空的 foes：同樣整步不成立', () => {
     const { game } = setup(sheet(), { G1: { foes: [] } })
-    const r = game.gridMove([7, 1])
-    expect(r.status).toBe('refused')
-    expect(r.reason).toMatch(/雙方都要有人上場/)
-    expect(game.state.maps.at).toMatchObject({ x: 0, y: 1 })
+    game.gridMove([7, 1])
+    const before = stateHash(game.state)
+    expect(() => engageCard(game)).toThrow(/雙方都要有人上場/)
+    expect(stateHash(game.state)).toBe(before)
   })
 })
 
@@ -105,12 +113,12 @@ describe('白箱 戰鬥結束之後清掉保全崗（COMBAT_SYSTEM 第 10 節）
 
   it('打贏：那一格記成 used；結束時 origin.ext 壞掉（不是字串的 guard、map 不見了、at 不是陣列、實例不在了）不清也不丟錯', async () => {
     const { game } = setup()
-    game.gridMove([7, 1])
+    walkIn(game, [7, 1])
     await finish(game)
     expect(game.state.maps.instances.m1!.sheets.floor!.cells['7,1']).toMatchObject({ used: true })
     for (const bad of [{ guard: 5 }, { guard: 'G1', map: 5 }, { guard: 'G1', map: 'm1', sheet: 5 }, { guard: 'G1', map: 'm1', sheet: 'floor', at: 'x' }, { guard: 'G1', map: 'm9', sheet: 'floor', at: [7, 1] }]) {
       const t = setup()
-      t.game.gridMove([7, 1])
+      walkIn(t.game, [7, 1])
       t.game.state.battle!.origin.ext = bad
       const r = await finish(t.game)
       expect(r.status, JSON.stringify(bad)).toBe('applied')
@@ -120,7 +128,7 @@ describe('白箱 戰鬥結束之後清掉保全崗（COMBAT_SYSTEM 第 10 節）
 
   it('沒有 origin.ext（不是從保全崗開打的戰鬥）：打贏也不動地圖', async () => {
     const t = setup()
-    t.game.gridMove([7, 1])
+    walkIn(t.game, [7, 1])
     delete t.game.state.battle!.origin.ext
     const before = JSON.stringify(t.game.state.maps)
     await finish(t.game)
@@ -129,7 +137,7 @@ describe('白箱 戰鬥結束之後清掉保全崗（COMBAT_SYSTEM 第 10 節）
 
   it('脫離（不是勝利）：保全還在那一格，之後再走進去還會開打', async () => {
     const t = setup()
-    t.game.gridMove([7, 1])
+    walkIn(t.game, [7, 1])
     await finish(t.game, 'fled')
     expect(t.game.state.maps.instances.m1!.sheets.floor?.cells['7,1']?.used).toBeUndefined()
   })

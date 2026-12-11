@@ -11,7 +11,7 @@ import type { Change, ContentPack, Feature, GameState, GridUse, Report, ReportDr
 import { ActionBlocked, ContentError, effectCtx, gridView, markersInLayout, placeOf, placeProblems, validateState } from '../../src'
 import { chooseOption, directorFeature, eventRunFeature } from '../../src/features/director'
 import { acceptDefeat, defeatFeature, defeatOf } from '../../src/features/defeat'
-import { exploreFeature } from '../../src/features/explore'
+import { contactAct, contactView, exploreFeature } from '../../src/features/explore'
 import { questFeature, questMarkers, questUses, whereOf } from '../../src/features/quest'
 import { ENTER_FLOOR, readRun, siteEntries, siteView, sitesFeature } from '../../src/features/sites'
 import { arrive, worldFeature } from '../../src/features/world'
@@ -28,13 +28,13 @@ function withCells(def: Omit<SheetDef, 'cells'>): SheetDef {
 const sheet = (id: string, name: string, layout: string[], links: SheetDef['links'] = []): SheetDef =>
   withCells({ id, name, size: [layout[0]!.length, layout.length], layout, links })
 
-// 灰塔：lobby 的 E1 在 (0,1)、G1 在 (1,2)、E2 在 (3,2)、樓梯在 (6,1)；mid 的樓梯在 (0,1) 與 (6,1)、E1 在 (2,1)、T1 在 (4,1)、G1 在 (1,2)；top 的樓梯在 (0,1)、G1 在 (1,2)
-const LOBBY = sheet('lobby', '一樓大廳', ['#######', 'E.....<', '#G#E###', '#######'], [{ at: [[6, 1]], to: 'mid' }])
-const MID = sheet('mid', '二樓', ['#######', '>.E.T.<', '#G#####', '#######'], [{ at: [[0, 1]], to: 'lobby' }, { at: [[6, 1]], to: 'top' }])
-const TOP = sheet('top', '頂樓', ['#######', '>......', '#G#####', '#######'], [{ at: [[0, 1]], to: 'mid' }])
+// 灰塔：lobby 的 E1 在 (0,1)、G1 在 (1,3)、E2 在 (3,2)、樓梯在 (6,1)；mid 的樓梯在 (0,1) 與 (6,1)、E1 在 (2,1)、T1 在 (4,1)、G1 在 (1,3)；top 的樓梯在 (0,1)、G1 在 (1,3)
+const LOBBY = sheet('lobby', '一樓大廳', ['#######', 'E.....<', '#.#E###', '#G#####', '#######'], [{ at: [[6, 1]], to: 'mid' }])
+const MID = sheet('mid', '二樓', ['#######', '>.E.T.<', '#.#####', '#G#####', '#######'], [{ at: [[0, 1]], to: 'lobby' }, { at: [[6, 1]], to: 'top' }])
+const TOP = sheet('top', '頂樓', ['#######', '>......', '#.#####', '#G#####', '#######'], [{ at: [[0, 1]], to: 'mid' }])
 const MAP_S1: SpecialMapEntry = { id: 'map_s1', kind: 'site', size: [7, 4], sheets: [LOBBY, MID, TOP] }
-const CELLAR = sheet('cellar', '地下室', ['#######', 'E.....<', '#G#####', '#######'], [{ at: [[6, 1]], to: 'vault' }])
-const VAULT = sheet('vault', '金庫', ['#######', '>......', '#G#####', '#######'], [{ at: [[0, 1]], to: 'cellar' }])
+const CELLAR = sheet('cellar', '地下室', ['#######', 'E.....<', '#.#####', '#G#####', '#######'], [{ at: [[6, 1]], to: 'vault' }])
+const VAULT = sheet('vault', '金庫', ['#######', '>......', '#.#####', '#G#####', '#######'], [{ at: [[0, 1]], to: 'cellar' }])
 const MAP_S2: SpecialMapEntry = { id: 'map_s2', kind: 'site', size: [7, 4], sheets: [CELLAR, VAULT] }
 
 const street = (id: string, name: string): SpecialMapEntry => ({
@@ -157,6 +157,12 @@ const pos = (g: G): [number, number] => [g.state.maps.at!.x, g.state.maps.at!.y]
 const at = (g: G) => g.state.maps.at
 const run = (g: G) => readRun(g.state)
 const instances = (g: G): string[] => Object.values(g.state.maps.instances).map((i) => i.def)
+/** 走向守衛站的那一格：先跳遭遇卡（0ew-2），這個檔要測的是開戰之後的事，所以選開戰。 */
+function stepIn(g: G, to: [number, number]) {
+  const r = g.gridMove(to)
+  if (!g.battle && contactView(g.k, g.state)) g.commit(contactAct(g.k, g.state, 'engage'))
+  return r
+}
 const foes = (g: G): string[] => Object.values(g.state.battle!.units).filter((u) => u.side === 'foe').map((u) => u.name)
 const loc = (g: G): GameState['location'] => g.state.location
 
@@ -334,12 +340,12 @@ describe('換層：走樓梯', () => {
   it('裝了探索：第 2 層的 G1 照第 2 層的敵人開打；第 1 層的 G1 是第 1 層的敵人', async () => {
     const g = rig()
     enterByVent(g)
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     expect(foes(g)).toEqual(['一層保全'])
     await winFight(g)
     g.gridMove([6, 1])
     expect(at(g)!.sheet).toBe('mid')
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     expect(foes(g)).toEqual(['二層保全'])
     expect(g.state.battle!.origin.ext).toMatchObject({ sheet: 'mid', guard: 'G1', sites: { site: 's1' } })
   })
@@ -392,11 +398,11 @@ describe('離開：站在入口列「離開」，回到街上那一格', () => {
   it('每次進去都重開一份：上次打倒的守衛回來了、看過的格子不留', async () => {
     const g = rig()
     enterByVent(g)
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     expect(foes(g)).toEqual(['一層保全'])
     await winFight(g)
     const first = at(g)!.map
-    expect(g.state.maps.instances[first]!.sheets.lobby!.cells['1,2']).toMatchObject({ used: true })
+    expect(g.state.maps.instances[first]!.sheets.lobby!.cells['1,3']).toMatchObject({ used: true })
     g.gridMove([3, 2])
     use(g, 'sites.leave:vent')
     use(g, 'sites.enter:s1:vent')
@@ -404,8 +410,8 @@ describe('離開：站在入口列「離開」，回到街上那一格', () => {
     expect(second).not.toBe(first)
     expect(g.state.maps.instances[first]).toBeUndefined()
     expect(g.state.ext.sites).toMatchObject({ seq: 2 })
-    expect(g.state.maps.instances[second]!.sheets.lobby!.cells['1,2']).toBeUndefined()
-    g.gridMove([1, 2])
+    expect(g.state.maps.instances[second]!.sheets.lobby!.cells['1,3']).toBeUndefined()
+    stepIn(g, [1, 3])
     expect(foes(g)).toEqual(['一層保全'])
   })
 })
@@ -471,7 +477,7 @@ describe('戰敗（W103）', () => {
     enterByVent(g)
     climb(g, 2)
     expect(placeOf(g.state)).toMatchObject({ floor: 3 })
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     expect(foes(g)).toEqual(['頂樓保全'])
     const before = JSON.stringify(loc(g))
     const rs = await loseAndAccept(g)
@@ -493,7 +499,7 @@ describe('戰敗（W103）', () => {
     // 這一場戰敗用 df_move（選項把人帶去 b_other）
     const id = at(g)!.map
     commit(g, [{ op: 'map.ext', map: id, value: { ...(g.state.maps.instances[id]!.ext as Rec), origin: { sites: { site: 's1' }, defeat_event: 'df_move' } } }])
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     g.state.battle!.result = { outcome: 'lose', text: '輸了。' }
     await g.finishBattle()
     const chosen = g.commit(chooseOption(g.k, g.state, 'o1'))
@@ -516,7 +522,7 @@ describe('戰敗（W103）', () => {
     climb(g, 1)
     g.gridMove([2, 1])
     use(g, 'sites.cross:s2:tunnel')
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     expect(foes(g)).toEqual(['賭場打手'])
     await loseAndAccept(g)
     expect(at(g)).toMatchObject({ sheet: 'street', x: 1, y: 1 })
@@ -587,7 +593,7 @@ describe('事件的 move { site, floor?, at? }', () => {
     const log: Heard[] = []
     const g = rig({ log, content: { event: [ev('ev_up', { kind: 'move', site: 's1', floor: 2 }), ev('ev_down', { kind: 'move', site: 's1', floor: 1 })] } })
     enterByVent(g)
-    g.gridMove([1, 2])
+    stepIn(g, [1, 3])
     await winFight(g)
     const id = at(g)!.map
     open(g, 'ev_up')
@@ -600,7 +606,7 @@ describe('事件的 move { site, floor?, at? }', () => {
     open(g, 'ev_down')
     const back = pick(g)
     expect(actions(back).filter((a) => a.startsWith('sites.'))).toEqual(['sites.floor'])
-    expect(g.state.maps.instances[id]!.sheets.lobby!.cells['1,2']).toMatchObject({ used: true })
+    expect(g.state.maps.instances[id]!.sheets.lobby!.cells['1,3']).toMatchObject({ used: true })
     expect(at(g)).toMatchObject({ map: id, sheet: 'lobby', x: 0, y: 1 })
     expect(instances(g)).toEqual(['m_street', 'map_s1'])
     expect(log).toEqual([])

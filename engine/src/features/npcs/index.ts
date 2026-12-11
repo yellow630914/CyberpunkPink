@@ -80,7 +80,7 @@ export {
   DEAL_COLD, DEAL_DC_SPAN, DEAL_FAIL, DEAL_SUCCESS, dealInput, dealOf, dealRefDc,
 } from './interact'
 export type { Deal } from './interact'
-export { SCENE_AFFINITY, SEDUCE_KINDS, seduceGate, sharedTendency } from './seduce'
+export { SCENE_AFFINITY, SCENE_AFFINITY_RANGE, SCENE_AFFINITY_STEP, SEDUCE_KINDS, sceneAffinityOf, seduceGate, sharedTendency } from './seduce'
 export type { SeduceGate } from './seduce'
 export { ACT_FORM, FLAVOR_FORM, NEWS_FORM, untoldNews } from './ai'
 export { CONSULT_KIND, CONSULT_NAME, GIFT_NOTE_MAX } from './interact'

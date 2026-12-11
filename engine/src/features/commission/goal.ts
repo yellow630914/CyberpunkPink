@@ -1,0 +1,229 @@
+// L6 功能 commission：現實面每一段的目標與 ★（SITES 12.5 節「每一段的目標」；COMMISSIONS 2.3 節；dev/adr/0111 第五節）。
+//
+// ★ 是執行時算的，不存：goalAt 看這一段的目標種類、版面與地圖實例上的狀態（拿到了沒有），回傳 ★ 在哪一張圖的哪一格。
+// 打倒守衛的段，★ 放在核心的 pickSpot 選出的遭遇點（和探索開戰用同一份）；選路時還沒開地圖，用 starOf 照同一個算法算。
+
+import type { GameState, Kernel, MarkerDef, SheetDef } from '../../core'
+import { Sheet, gridHere, mapDef, pickSpot, pointKey } from '../../core'
+import type { GoalDef, Run } from './model'
+import { FACE_NAME, faceOf, gradeOf } from './model'
+import { mainGuardText, planGuards, standNear } from './guards'
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 這一段的 ★：哪一張圖的哪一格；marker 是標記（或遭遇點）的 id；moved 只有「拿到了，★ 移到撤離點」時是 true。 */
+export interface GoalAt {
+  sheet: string
+  at: [number, number]
+  marker?: string
+  moved?: boolean
+}
+
+export interface GoalView {
+  kind: GoalDef['kind'] | 'face'
+  /** 給玩家看的一句話（狀態列、日誌第一則與進這一段那份報告的摘要都寫它） */
+  text: string
+  done: boolean
+  /** ★（現實面、地圖開著才有；其餘是 null） */
+  at: GoalAt | null
+}
+
+export function markerFor(k: Kernel, run: Run, id: string): { sheet: string; marker: MarkerDef } | undefined {
+  const face = faceOf(run, run.stage, 'meat')
+  if (!face || !isText(face.map)) return undefined
+  const map = mapDef(k, face.map)
+  const first = face.sheet ?? map.sheets[0]!.id
+  for (const sh of [map.sheets.find((s) => s.id === first), ...map.sheets.filter((s) => s.id !== first)]) {
+    const m = sh?.cells?.find((c) => c.id === id)
+    if (sh && m) return { sheet: sh.id, marker: m }
+  }
+  return undefined
+}
+
+/** 遭遇放的保全崗（G 標記）：寫了 post 用寫的，沒寫是版面上第一個 G。 */
+export function postOf(k: Kernel, run: Run): { sheet: string; marker: MarkerDef } | undefined {
+  const face = faceOf(run, run.stage, 'meat')
+  if (!face || !isText(face.map)) return undefined
+  if (face.post !== undefined) return markerFor(k, run, face.post)
+  const map = mapDef(k, face.map)
+  const sh = map.sheets.find((x) => x.id === (face.sheet ?? map.sheets[0]!.id))
+  const m = sh?.cells?.find((c) => c.mark === 'G')
+  return sh && m ? { sheet: sh.id, marker: m } : undefined
+}
+
+const usedAt = (state: GameState, map: string, sheet: string, m: MarkerDef): boolean => !!state.maps.instances[map]?.sheets[sheet]?.cells[pointKey(m.at[0], m.at[1])]?.used
+export const standingAt = (state: GameState, map: string, sheet: string, at: readonly [number, number]): boolean => {
+  const here = state.maps.at
+  return !!here && here.map === map && here.sheet === sheet && here.x === at[0] && here.y === at[1]
+}
+/** 站在 ★ 上下左右相鄰的一格（斜角不算）。 */
+const nextTo = (state: GameState, map: string, star: GoalAt): boolean => {
+  const here = state.maps.at
+  return !!here && here.map === map && here.sheet === star.sheet && Math.abs(here.x - star.at[0]) + Math.abs(here.y - star.at[1]) === 1
+}
+
+/**
+ * ★ 照目標算（不看地圖實例，選路時也能問）：taken 是「這一段的東西已經拿到了」（take 用）、spot 是地圖實例的 ext.spot（指定的遭遇點）。
+ * fight：核心 pickSpot 選的遭遇點；那張圖沒有遭遇點時是崗位上下左右相鄰站得上去的一格；版面沒有崗位時是第一個遭遇點。
+ * reach、check：goal.at。take：先是 goal.at，拿到之後移到第一個 X。scene：goal.at，沒寫是這張圖頁第一個 T。
+ * 這一段不是現實面、或標記找不到是 null。
+ */
+export function starOf(k: Kernel, run: Run, o: { taken?: boolean; spot?: string } = {}): GoalAt | null {
+  const face = faceOf(run, run.stage, 'meat')
+  if (!face || !isText(face.map)) return null
+  const map = mapDef(k, face.map)
+  const first = face.sheet ?? map.sheets[0]!.id
+  const firstDef = map.sheets.find((s) => s.id === first) ?? map.sheets[0]!
+  const goal: GoalDef = face.goal ?? { kind: 'fight' }
+  const at = (sheet: SheetDef, m: MarkerDef, moved?: boolean): GoalAt => ({ sheet: sheet.id, at: [m.at[0], m.at[1]], marker: m.id, ...(moved ? { moved: true } : {}) })
+  const found = (id: string): { def: SheetDef; marker: MarkerDef } | undefined => {
+    const m = markerFor(k, run, id)
+    const def = m ? map.sheets.find((s) => s.id === m.sheet) : undefined
+    return m && def ? { def, marker: m.marker } : undefined
+  }
+  switch (goal.kind) {
+    case 'reach':
+    case 'check': {
+      const m = found(goal.at)
+      return m ? at(m.def, m.marker) : null
+    }
+    case 'take': {
+      const m = found(goal.at)
+      if (!m) return null
+      if (o.taken) {
+        const exit = [m.def, ...map.sheets.filter((s) => s !== m.def)].flatMap((def) => (def.cells ?? []).filter((c) => c.mark === 'X').map((c) => ({ def, marker: c }))).at(0)
+        if (exit) return at(exit.def, exit.marker, true)
+      }
+      return at(m.def, m.marker)
+    }
+    case 'scene': {
+      if (isText(goal.at)) {
+        const m = found(goal.at)
+        if (m) return at(m.def, m.marker)
+      }
+      const t = [firstDef, ...map.sheets.filter((s) => s !== firstDef)].flatMap((def) => (def.cells ?? []).filter((c) => c.mark === 'T').map((c) => ({ def, marker: c }))).at(0)
+      return t ? at(t.def, t.marker) : null
+    }
+    case 'fight': {
+      const post = postOf(k, run)
+      if (!post) {
+        const spot = (firstDef.spots ?? [])[0]
+        return spot ? { sheet: firstDef.id, at: [spot.at[0], spot.at[1]], marker: spot.id } : null
+      }
+      const def = map.sheets.find((s) => s.id === post.sheet)!
+      const sheet = new Sheet(def)
+      const spot = pickSpot(map.sheets, sheet, post.marker.at, o.spot)
+      if (spot) {
+        const home = map.sheets.find((s) => (s.spots ?? []).some((x) => x === spot || x.id === spot.id)) ?? def
+        return { sheet: home.id, at: [spot.at[0], spot.at[1]], marker: spot.id }
+      }
+      const near = standNear(sheet, post.marker.at)
+      return { sheet: def.id, at: near ?? [post.marker.at[0], post.marker.at[1]] }
+    }
+  }
+}
+
+/** 地圖開著時的 ★（看地圖實例：拿到了沒有、ext.spot）。這一段不是現實面、或地圖還沒開（選面、選路時）是 null。 */
+export function goalAt(k: Kernel, state: GameState, run: Run): GoalAt | null {
+  if (run.face !== 'meat' || !run.map) return null
+  const instance = state.maps.instances[run.map]
+  if (!instance) return null
+  const goal = faceOf(run)?.goal
+  let taken = false
+  if (goal?.kind === 'take') {
+    const m = markerFor(k, run, goal.at)
+    taken = !!m && usedAt(state, run.map, m.sheet, m.marker)
+  }
+  const spot = (instance.ext as Record<string, unknown> | undefined)?.spot
+  return starOf(k, run, { taken, ...(typeof spot === 'string' ? { spot } : {}) })
+}
+
+/** ★ 所在的地方叫什麼：那一格所在區塊的名字（zone_names）；沒有名字是「遭遇的地方」。 */
+function placeName(k: Kernel, run: Run, star: GoalAt): string {
+  const face = faceOf(run, run.stage, 'meat')
+  const def = face && isText(face.map) ? mapDef(k, face.map).sheets.find((s) => s.id === star.sheet) : undefined
+  const zone = def ? new Sheet(def).zoneAt(star.at[0], star.at[1]) : undefined
+  const name = zone !== undefined ? def?.zone_names?.[zone] : undefined
+  return isText(name) ? name : '遭遇的地方'
+}
+
+/**
+ * 這一段的目標一句話（給狀態列與日誌的第一則用；進這一段那份報告的摘要第一句也是它）：
+ * hasGuards 是這一段有沒有守衛（打倒守衛的段才用得到）、taken 是東西拿到了沒有（take 用）。
+ */
+export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean }): string {
+  const face = faceOf(run, run.stage, 'meat')
+  const goal: GoalDef = face?.goal ?? { kind: 'fight' }
+  const nameOf = (id: string): string => markerFor(k, run, id)?.marker.name ?? id
+  switch (goal.kind) {
+    case 'fight': {
+      const place = o.star ? placeName(k, run, o.star) : '遭遇的地方'
+      if (!o.hasGuards) return `走到${place}。`
+      const name = mainGuardText(k, run.def, face).name
+      // 潛行、交涉過了：不必打，走到 ★ 就算
+      return run.route.at(-1)?.stealth === true ? `悄悄走到${place}，避開${name}（要打也行）。` : `打倒${name}，走到${place}。`
+    }
+    case 'reach':
+      return `走到${nameOf(goal.at)}。`
+    case 'take':
+      return o.taken ? '東西拿到了，帶著它走到撤離點。' : `拿到${nameOf(goal.at)}的東西，再走到撤離點。`
+    case 'check':
+      return `走到${nameOf(goal.at)}，動手一次（${k.stats.skillName(goal.basic)}）。`
+    case 'scene': {
+      const where = o.star?.marker ? nameOf(o.star.marker) : '目標的地方'
+      return run.scene === 'failed' ? `場景沒有達到目的，在${where}可以再來一次。` : `走到${where}，進行一場有目的的場景。`
+    }
+  }
+}
+
+/** 這一段有沒有守衛：地圖開著看實例的 ext.guards，還沒開照分站算。 */
+function hasGuards(k: Kernel, state: GameState, run: Run): boolean {
+  const face = faceOf(run, run.stage, 'meat')
+  if (!face || !isText(face.map)) return false
+  const ext = run.map ? state.maps.instances[run.map]?.ext : undefined
+  const g = (ext as Record<string, unknown> | undefined)?.guards
+  if (g !== undefined && typeof g === 'object' && g !== null) return Object.keys(g).length > 0
+  const map = mapDef(k, face.map)
+  const def = map.sheets.find((s) => s.id === (face.sheet ?? map.sheets[0]!.id)) ?? map.sheets[0]!
+  const grade = gradeOf(run.def.grade) ?? 1
+  return Object.keys(planGuards(k, state, run, face, new Sheet(def), grade).guards).length > 0
+}
+
+/** 這一段的目標現在做到哪：現實面看標記與位置，別的面看它的玩法交回的結果。 */
+export function goalView(k: Kernel, state: GameState, run: Run): GoalView {
+  if (run.face !== 'meat') return { kind: 'face', text: `完成${run.face ? FACE_NAME[run.face] : ''}面這一段。`, done: run.done === true, at: null }
+  const face = faceOf(run)
+  const goal: GoalDef = face?.goal ?? { kind: 'fight' }
+  const map = run.map
+  const live = !!map && !!state.maps.instances[map]
+  const star = live ? goalAt(k, state, run) : starOf(k, run)
+  const mark = goal.kind === 'take' || goal.kind === 'reach' || goal.kind === 'check' ? markerFor(k, run, goal.at) : undefined
+  const taken = goal.kind === 'take' && live && !!mark && usedAt(state, map!, mark.sheet, mark.marker)
+  const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && hasGuards(k, state, run), taken })
+  const view = (done: boolean): GoalView => ({ kind: goal.kind, text, done, at: star })
+  switch (goal.kind) {
+    case 'fight': {
+      if (!live) return view(false)
+      const onStar = !!star && standingAt(state, map!, star.sheet, star.at)
+      // 潛行、交涉過了：走到 ★ 站上去就算，不必打；強攻（或沒過）：打贏而且人在 ★ 上或上下左右相鄰
+      if (run.route.at(-1)?.stealth === true) return view(onStar)
+      // 這一段沒有守衛（沒有東西可打）就當作已經贏了
+      const won = run.won === true || !hasGuards(k, state, run)
+      return view(won && (onStar || (!!star && nextTo(state, map!, star))))
+    }
+    case 'reach':
+      return view(live && !!star && standingAt(state, map!, star.sheet, star.at))
+    case 'take': {
+      const here = live ? gridHere(k, state) : null
+      const onExit = !!here && here.at.map === map && here.sheet.markerAt(here.at.x, here.at.y)?.mark === 'X'
+      return view(taken && onExit)
+    }
+    case 'check':
+      return view(run.checked === true)
+    case 'scene':
+      return view(run.scene === 'done')
+  }
+}
+
+/** 一段做完了嗎（里程碑的條件）。 */
+export const achieved = (k: Kernel, state: GameState, run: Run): boolean => run.step === 'play' && goalView(k, state, run).done

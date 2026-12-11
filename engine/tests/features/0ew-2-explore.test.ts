@@ -1,10 +1,9 @@
-// 驗收測試（目前會失敗）：0ew-2 委託副本大修・探索（守衛的視線距離、遭遇卡與它的動作、一組守衛、每一筆警戒的原因、給畫面的守衛與門）。
+// 驗收測試：0ew-2 委託副本大修・探索（守衛的視線距離、遭遇卡與它的動作、一組守衛、每一筆警戒的原因、給畫面的守衛與門）。
 // 工單：dev/work/0ew-2-explore.md；ext 的鍵與形狀、視圖的欄位、對帳的算法照 dev/adr/0111（第四～六節）。
 // 規格：SITES 12.5 節（「守衛」「被看到」「走到守衛旁邊」「什麼時候開戰」「一次走好幾格」「警戒從哪來」「黑暗」）；DATA 9.5 節（explore_rule）。
-// 不變式（待編號）：寫在下面三條的標題裡（強攻一定先有遭遇卡；一組守衛一場；alert_log 加總等於警戒的變化）。
-// 做完搬到 engine/tests/features/0ew-2-explore.test.ts。
+// 不變式 3027～3029：寫在下面三條的標題裡（強攻一定先有遭遇卡；一組守衛一場；alert_log 加總等於警戒的變化）。
+// 已從 engine/tests/pending/ 搬過來（0ew-2 完成）。call() 是當初 explore 還沒匯出時的防護，現在函式都在，留著不改測試的寫法。
 //
-// explore 還沒有的函式用 call() 取：還沒匯出時那一條丟「explore 還沒有匯出 …（0ew-2）」，不會卡住整個檔。
 // 內容一律用測試自帶的假資料：三張小圖（nook、hall、hall_dark）加 DATA 9.3 節那張小辦公室（office）。
 // 擲骰的測試不假設骰面：先算純函式的草稿看結果，挑到要的那個種子再提交（M2-explore 的做法）。
 
@@ -221,7 +220,7 @@ describe('0ew-2 探索：守衛看多遠（SITES 12.5 節「被看到」「黑�
 })
 
 describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；dev/adr/0111 第四節）', () => {
-  it('(待編號) 強攻被看到：停在被看到的那一格、ext.contact.how 是 seen，這一步沒有戰鬥；contact 待選時走路被擋、巡邏不動', () => {
+  it('不變式 3027：強攻被看到：停在被看到的那一格、ext.contact.how 是 seen，這一步沒有戰鬥；contact 待選時走路被擋、巡邏不動', () => {
     const g = setup({ sheet: 'hall', ext: { guards: { main: group([['G1', 1]]) } } })
     const r = g.gridMove([9, 2])
     expect(actions(r)).toEqual(['grid.move'])
@@ -396,7 +395,7 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
 })
 
 describe('0ew-2 探索：一組守衛（SITES 12.5 節「守衛」；dev/adr/0111 第四節）', () => {
-  it('(待編號) 一組兩個人：崗位的那一個觸發與巡邏的那一個觸發都是同一場（兩個人都在）；打完兩個人都不在地圖上', async () => {
+  it('不變式 3028：一組兩個人：崗位的那一個觸發與巡邏的那一個觸發都是同一場（兩個人都在）；打完兩個人都不在地圖上', async () => {
     const byPost = setup({ ext: { guards: { main: group([['G1', 1], ['G2', 1]]) } } })
     sneakUp(byPost)
     byPost.commit(contactAct(byPost, 'engage'))
@@ -463,7 +462,7 @@ describe('0ew-2 探索：等一格（SITES 12.5 節「巡邏」）', () => {
 })
 
 describe('0ew-2 探索：每一筆警戒的原因（SITES 12.5 節「警戒從哪來」；dev/adr/0111 第六節）', () => {
-  it('(待編號) alert_log 每一筆的 n 加總等於警戒的變化：監視器同一區連續合成一筆、別人加的寫 other、夾值之後的實際量', () => {
+  it('不變式 3029：alert_log 每一筆的 n 加總等於警戒的變化：監視器同一區連續合成一筆、別人加的寫 other、夾值之後的實際量', () => {
     const g = setup({ ext: { guards: { main: group([['G1', 1]]) } } })
     stand(g, 2, 4)
     g.gridMove('east')
@@ -537,5 +536,68 @@ describe('0ew-2 探索：按鈕的名字（待修 0ew 第 ⑥ 點）', () => {
     const names = g.gridView()!.here.uses.map((u) => u.name)
     expect(names).toContain('拿取')
     expect(names).not.toContain('拿取／動手')
+  })
+})
+
+describe('0ew-2 探索：補充（實作時多出來的邊角）', () => {
+  it('門被接管：doorView 的 locked 是 false、opened 寫為什麼（有連動名字時寫連動）；破門在潛行的路上不能用', () => {
+    const g = setup({ sheet: 'office', ext: { controlled: ['office:d'], controlled_by: { 'office:d': '關掉警報' }, stealth: true } })
+    g.gridMove([5, 6])
+    const v = doorView(g, [4, 6])!
+    expect(v.locked).toBe(false)
+    expect(v.opened).toContain('關掉警報')
+    expect(v.ways.find((w) => w.how === 'control')!.block).toBeTruthy()
+    const s = setup({ sheet: 'office', ext: { stealth: true } })
+    s.gridMove([5, 6])
+    expect(doorView(s, [4, 6])!.ways.find((w) => w.how === 'break')!.block).toContain('強攻')
+    expect(() => explore.unlock(s.k, s.state, [4, 6], 'break')).toThrow(ActionBlocked)
+  })
+
+  it('撬鎖失敗、破門的警戒夾在 100：n 是實際加上去的量，摘要與日誌結尾也寫實際的量', () => {
+    const g = setup({ sheet: 'office', ext: { controlled: ['office:a', 'office:b'] } })
+    g.gridMove([5, 6])
+    setAlert(g, 95)
+    g.commit(explore.unlock(g.k, g.state, [4, 6], 'break'))
+    expect(alertOf(g)).toBe(100)
+    expect(logOf(g).at(-1)).toMatchObject({ why: 'break', n: 5 })
+    expect(logOf(g).at(-1)!.text).toMatch(/（警戒 \+5）$/)
+    expect(logSum(g)).toBe(alertOf(g))
+  })
+
+  it('舊存檔：沒有 alert_log、警戒已經有值時，新的變化只記新的那一筆（加總是警戒的變化，不補舊帳）', () => {
+    const g = setup({ ext: { guards: { main: group([['G1', 1]]) } } })
+    setAlert(g, 30, '舊的事。')
+    expect(logOf(g)).toEqual([{ why: 'other', n: 30, text: '舊的事。' }])
+    expect(logSum(g)).toBe(alertOf(g))
+  })
+
+  it('explore_rule 三欄逐欄讀：壞掉的那一欄用預設，其他欄照用（載入時擋的是範圍外的整數與不是整數）', () => {
+    for (const bad of [{ sight_post: 0 }, { sight_patrol: 10 }, { sight_dark: -1 }, { sight_post: 2.5 }, { sight_dark: '1' }]) {
+      const pack: ContentPack = { id: 'bad_rule', content: { explore_rule: [{ id: 'default', name: '探索規則', ...bad }] } }
+      expect(() => setup({ content: [pack] }), JSON.stringify(bad)).toThrow()
+    }
+    const ok: ContentPack = { id: 'ok_rule', content: { explore_rule: [{ id: 'default', name: '探索規則', sight_post: 1, sight_dark: 0 }] } }
+    const g = setup({ sheet: 'hall_dark', content: [ok], ext: { guards: { main: group([['G1', 1]]) } } })
+    expect(guardView(g)[0]!.members[0]!.range).toBe(1) // 站崗 1、黑暗再減 0
+  })
+
+  it('退開那一步照一般走路結算：退回去的那一格有監視器就加警戒、巡邏的人走一格', () => {
+    const g = setup({ ext: { guards: { main: group([['G1', 1], ['G2', 1]]) } } })
+    sneakUp(g)
+    const before = JSON.stringify(moversOf(g))
+    const d = contactAct(g, 'back')
+    expect(d.action).toBe('grid.contact')
+    g.commit(d)
+    expect(at(g)).toEqual([4, 1])
+    expect(JSON.stringify(moversOf(g))).not.toBe(before)
+    expect(logSum(g)).toBe(alertOf(g))
+  })
+
+  it('遭遇卡待選時迴圈也擋（原因同一句）', () => {
+    const g = setup({ ext: { guards: { main: group([['G1', 1]]) } } })
+    stand(g, 1, 4) // S1 的那一格旁邊（後面的區塊）
+    commit(g, [{ op: 'map.ext', map: 'm1', value: { guards: { main: group([['G1', 1]]) }, contact: { group: 'main', by: 'G1', how: 'near', at: [6, 1] } } }])
+    expect(explore.loopBlock(g.k, g.state, 'S1')).toBe('先決定要不要動手。')
+    expect(contactView(g)).not.toBeNull()
   })
 })

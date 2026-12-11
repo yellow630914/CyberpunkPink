@@ -11,7 +11,7 @@ import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { useSaves } from '../stores/saves'
 import { useEngine, type WorldKind } from '../stores/engine'
-import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE } from '@engine/src/features/npcs'
+import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE, SCENE_AFFINITY, SCENE_AFFINITY_RANGE, SCENE_AFFINITY_STEP } from '@engine/src/features/npcs'
 import type { LifeSettings } from '@engine/src/features/npcs'
 import { failText } from '../lib/lifeView'
 import { useRouter } from 'vue-router'
@@ -89,6 +89,14 @@ function numIn(ev: Event): number | null { const v = (ev.target as HTMLInputElem
 function onEvery(ev: Event) { const n = numIn(ev); if (n !== null) { if (n > 0) lastEvery.value = n; void setLife({ npcLifeEvery: n }) } }
 function onCatchup(ev: Event) { const n = numIn(ev); if (n !== null) void setLife({ npcLifeCatchup: n }) }
 function onIntimate(ev: Event) { const n = numIn(ev); if (n !== null) { lastIntimate.value = n; void setLife({ npcLifeIntimate: n }) } }
+/** 誘惑開成人場景前要的親密度（0gl）：存在這局的 ext.npcs，經 setLifeSettings 送；沒調過（舊存檔）時是預設。夾值是引擎的，輸入框照引擎回來的值重畫 */
+const seduceAt = computed(() => life.value?.seduceAffinity ?? SCENE_AFFINITY)
+async function onSeduce(ev: Event) {
+  const el = ev.target as HTMLInputElement
+  const n = numIn(ev)
+  if (n !== null) await setLife({ seduceAffinity: n })
+  el.value = String(seduceAt.value)
+}
 function toggleEvery() { if (!life.value) return; if (life.value.npcLifeEvery === 0) void setLife({ npcLifeEvery: lastEvery.value }); else { lastEvery.value = life.value.npcLifeEvery; void setLife({ npcLifeEvery: 0 }) } }
 function toggleIntimate() { if (!life.value) return; if (life.value.npcLifeIntimate === null) void setLife({ npcLifeIntimate: lastIntimate.value }); else { lastIntimate.value = life.value.npcLifeIntimate; void setLife({ npcLifeIntimate: null }) } }
 /** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
@@ -193,6 +201,15 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
             <span class="nm2">穿著鎖<Hint>事件、任務、打工要求的穿著，換上之後會鎖住、不能自己脫，到期才解。關掉時那些要求只換衣服，不鎖。存在這一局裡。</Hint></span>
             <span class="val" data-dress-lock-val>{{ dressLock ? '開' : '關' }}</span>
             <button type="button" class="sw" role="switch" :aria-checked="dressLock" aria-label="穿著鎖" :class="{ on: dressLock }" data-dress-lock-switch @click="toggleDressLock" />
+          </div>
+        </div>
+        <p class="sgrp" data-seduce-group>成人相關：誘惑進場景的門檻<Hint>存在這一局裡；舊存檔沒設過就是預設值。AI 關著時本來就不進場景，不受這個數字影響。</Hint></p>
+        <div v-if="!life" class="empty-note" data-seduce-none>開始一局之後才能調。</div>
+        <div v-else class="grid2" data-seduce>
+          <div class="srow" :class="{ chg: seduceAt !== SCENE_AFFINITY }" data-seduce-affinity>
+            <span class="nm2">誘惑開成人場景要的親密度<Hint>誘惑成功之後，引擎先看「有沒有可能」才去問 AI 要不要進成人場景：對方對你的親密度到這個數字以上，或你們的傾向對得上，才問；都沒有就不問、不進場景，日誌寫沒進的原因。看的是這一次行動開始之前的親密度。數字越小越容易進，0 是不看親密度。這只決定要不要去問：進不進、怎麼進還是 AI 判斷，你也可以在場景開始前略過。範圍 {{ SCENE_AFFINITY_RANGE[0] }}～{{ SCENE_AFFINITY_RANGE[1] }}，每次 {{ SCENE_AFFINITY_STEP }}，預設 {{ SCENE_AFFINITY }}。</Hint></span>
+            <input type="number" class="inp num" :min="SCENE_AFFINITY_RANGE[0]" :max="SCENE_AFFINITY_RANGE[1]" :step="SCENE_AFFINITY_STEP" :value="seduceAt" aria-label="誘惑開成人場景要的親密度" data-seduce-affinity-input @change="onSeduce">
+            <span class="df">預設 <b>{{ SCENE_AFFINITY }}</b></span>
           </div>
         </div>
       </template>

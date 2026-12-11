@@ -3,7 +3,7 @@
 // 工單：dev/work/0ew-3-commission.md；ext 的鍵與 run.alert_parts 的形狀、commissionView 新欄位的形狀照 dev/adr/0111（第四、五節）。
 // 規格：COMMISSIONS 2.3、第 4、9 節；SITES 12.5 節（「守衛」「每一段的目標」「警戒從哪來」「踩點看過的守衛」）；DATA 9.5 節（encounter_name、encounter_why）；
 // AI_TASKS 3.17 節（一件委託只有一個名字）。
-// 不變式（待編號）：寫在四條的標題裡（入口不在視線裡；每一段都有 ★ 而且走得到；動手檢定的最後一段不放主遭遇；一件委託一個名字）。
+// 不變式 3030～3033：寫在四條的標題裡（入口不在視線裡；每一段都有 ★ 而且走得到；動手檢定的最後一段不放主遭遇；一件委託一個名字）。
 // 做完搬到 engine/tests/features/0ew-3-commission.test.ts。
 //
 // 這一張可以和 0ew-2（探索）同時做：這裡不靠探索的新行為——打贏用 activity.end（和 M2-commission-run 的替身活動同一個做法）、
@@ -286,7 +286,7 @@ describe('0ew-3 第一節：一組守衛分站（ext.guards.main 的 members）'
 // 二、最後一段是動手的檢定
 // =================================================================================================================================
 
-describe('0ew-3 第二節：(待編號) 目標是動手檢定的最後一段，不放主遭遇', () => {
+describe('0ew-3 第二節：不變式 3032：目標是動手檢定的最後一段，不放主遭遇', () => {
   it('寫了遭遇也不放：ext.guards 沒有 main、沒有任何一組時也不另外生增援', () => {
     const g = setup()
     enter(g)
@@ -368,7 +368,7 @@ describe('0ew-3 第三節：每一段的 ★（goalAt）與完成條件', () => 
     expect(goalAt(g)).toBeNull()
   })
 
-  it('(待編號) 每一段都有 ★，而且從那一段選得到的每一個入口都走得到（鎖著的門算走得到）', () => {
+  it('不變式 3031：每一段都有 ★，而且從那一段選得到的每一個入口都走得到（鎖著的門算走得到）', () => {
     for (const def of [DEF, DEF_X, DEF_ALT]) {
       def.stages.forEach((st, i) => {
         const g = setup()
@@ -621,7 +621,7 @@ describe('0ew-3 第五節：commissionView 的新欄位（place、brief、goal.a
 // 六、一件委託只有一個名字（0f2）；七、生成避開視線
 // =================================================================================================================================
 
-describe('0ew-3 第六節：(待編號) 一件委託接案之後只有一個名字', () => {
+describe('0ew-3 第六節：不變式 3033：一件委託接案之後只有一個名字', () => {
   const worldGame = () => {
     const t = makeWorldGame({ seed: 6, pc: STRONG_PC, patch: { time: { day: 3, hour: 10, minute: 0 }, money: { cred: 500, cash: 1000 } } })
     t.game.commit(arrive(t.game.k, t.game.state, 'tw_market', 'E1'))
@@ -659,7 +659,7 @@ describe('0ew-3 第六節：(待編號) 一件委託接案之後只有一個名�
   })
 })
 
-describe('0ew-3 第七節：(待編號) 委託地圖上的入口，進圖那一格不在任何守衛的視線裡（生成的委託，能挑的時候）', () => {
+describe('0ew-3 第七節：不變式 3030：委託地圖上的入口，進圖那一格不在任何守衛的視線裡（生成的委託，能挑的時候）', () => {
   /** 示意世界改完再開局（FIX-fits 的做法） */
   const worldWith = (edit: (c: Record<string, Rec[]>) => void) => {
     const pack = testWorld()

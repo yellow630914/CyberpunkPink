@@ -11,7 +11,7 @@
 // 這個檔不 import 別的功能；只讀核心的 Sheet（版面的模型）。
 
 import type { SheetDef } from '../../core'
-import { Sheet } from '../../core'
+import { Sheet, guardSight, sees } from '../../core'
 
 type Pt = readonly [number, number]
 const DIRS: readonly Pt[] = [[0, -1], [1, 0], [0, 1], [-1, 0]]
@@ -100,6 +100,42 @@ export function reachWarnings(map: ReachMap, goalMarks: readonly string[]): stri
       }
       if (parts.length) out.push(`special_map/${map.id}：圖頁 ${def.id} 的入口 ${show(e)} 連憑證、撬鎖、接管都走不到：${parts.join('；')}（版面把入口封在口袋裡；生成委託時不會挑這個入口）`)
     }
+  }
+  return out
+}
+
+// ---- 視線（0ew-3；SITES 12.5 節「被看到」）：入口那一格在守衛的視線裡，進圖就先碰上人 ----
+
+type SightContentArg = Parameters<typeof guardSight>[0]
+
+/**
+ * 一張圖頁每個入口被哪些守衛看到（id → 看到它的 G 的 id；沒人看到的入口不列）。
+ * 守衛站在 G 上，有 patrols 路線的 G 用巡邏的視線距離（走動的人看得近），其餘用站崗的；生成與載入警告都照白天、不黑暗。
+ * 只看版面、不看這一段到底放了幾個人：寫得寬鬆（每個 G 都算）是為了讓入口不論誰站哪個崗都不被一眼看到。
+ */
+export function sightOfEntries(def: SheetDef, content: SightContentArg): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  const cells = Array.isArray(def.cells) ? def.cells : []
+  const entries = cells.filter((c) => c.mark === 'E')
+  const posts = cells.filter((c) => c.mark === 'G')
+  if (!entries.length || !posts.length) return out
+  let sheet: Sheet
+  try { sheet = new Sheet(def) } catch { return out }
+  const patrols = new Set((def.patrols ?? []).map((p) => p.guard))
+  for (const e of entries) {
+    const seen = posts.filter((g) => sees(sheet, g.at, e.at, guardSight(content, { patrol: patrols.has(g.id), dark: false }))).map((g) => g.id)
+    if (seen.length) out.set(e.id, seen)
+  }
+  return out
+}
+
+/** 載入警告：fits 非空的地圖，入口那一格在守衛的視線裡的，一個入口一句（生成委託時會先挑看不到的入口；挑不出來才照舊）。 */
+export function sightWarnings(map: ReachMap, content: SightContentArg): string[] {
+  const out: string[] = []
+  if (!Array.isArray(map.sheets)) return out
+  for (const def of map.sheets) {
+    if (typeof def !== 'object' || def === null || typeof def.id !== 'string' || !Array.isArray(def.layout) || !Array.isArray(def.size)) continue
+    for (const [entry, guards] of sightOfEntries(def, content)) out.push(`special_map/${map.id}：圖頁 ${def.id} 的入口 ${entry} 在 ${guards.join('、')} 的視線裡`)
   }
   return out
 }

@@ -275,6 +275,7 @@
 | `bills` | — | `bill_rule` |
 | `home` | `residence` | `home_rule`、`home_mod`、`staff_job`、`shop_kind` |
 | `rest` | — | `rest_rule` |
+| `explore` | — | `explore_rule`（現實面探索：守衛看多遠，9.5 節；0ew-2） |
 | `vehicles` | `vehicle`（`vh_`）、`vehicle_mod`（`vm_`）、`vehicle_shop` | `vehicle_rule` |
 | `trade` | `shop` | `trade_rule`、`shop_type` |
 | `commission` | `commission` | `commission_rule` |
@@ -2145,7 +2146,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 ### 9.5 委託副本的探索：守衛的名字、規則表（0ew）
 
-使用者 2026-12-10（0ew）；規則在 [SITES](../world/SITES.md) 12.5 節與 [COMMISSIONS](COMMISSIONS.md) 2.3、9 節；欄位名、規則表與欄位表定案在 dev/adr/0111（第四、八節）。⚠ 待實作（工單 0ew-2～0ew-4）：視線的算法與預設數字已經在核心（`engine/src/core/grid/sight.ts` 的 `GUARD_SIGHT`、範圍 `GUARD_SIGHT_LIMITS`；0ew-1），種類 `explore_rule` 由 0ew-2 登記並同時提交欄位表、資料檔由 0ew-4 寫，委託的兩個欄位由 0ew-3 的 `validate` 收。
+使用者 2026-12-10（0ew）；規則在 [SITES](../world/SITES.md) 12.5 節與 [COMMISSIONS](COMMISSIONS.md) 2.3、9 節；欄位名、規則表與欄位表定案在 dev/adr/0111（第四、八節）。⚠ 部分待實作（工單 0ew-3、0ew-4）：視線的算法與預設數字已經在核心（`engine/src/core/grid/sight.ts` 的 `GUARD_SIGHT`、範圍 `GUARD_SIGHT_LIMITS`；0ew-1），種類 `explore_rule` 已由 explore 登記並附欄位表（`engine/data/schemas/explore_rule.json`；0ew-2），資料檔由 0ew-4 寫，委託的兩個欄位由 0ew-3 的 `validate` 收。
 
 **委託的現實面多兩個選填欄位**（`stages[].faces.meat`，和 `encounter` 同一層）：
 
@@ -2158,7 +2159,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 - **目標是 `check` 的最後一段不放 `encounter`**（COMMISSIONS 2.3 節）：資料寫了照收、執行時不放，載入時列一句警告（「<委託>第 N 段的目標是動手的檢定，寫了的遭遇不會放」）。詞條的 `extra_encounter` 與事件加的人照放。
 - 執行時才算、不存的：每一段的 ★（SITES 12.5 節「每一段的目標」）、守衛分站的位置（巡邏的人走到哪照舊存在地圖實例的 `movers`）。
 
-**現實面探索的規則表**（`explore_rule`，id `default`，可蓋；登記者 explore；沒有這一筆時用核心的預設；1.2 節的總表那一列由 0ew-2 登記種類時補）：
+**現實面探索的規則表**（`explore_rule`，id `default`，可蓋；登記者 explore；沒有這一筆時用核心的預設；1.2 節的總表已有這一列）：
 
 | 欄位 | 預設 | 範圍 | 說明 |
 |---|---|---|---|

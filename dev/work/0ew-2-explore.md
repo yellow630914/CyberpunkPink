@@ -105,12 +105,31 @@
 - explore 原有的測試：期待被看到就開戰的那幾條改成「先有 contact、選了 engage 才開戰」，其他照舊過。
 - `npx tsc --noEmit` 對 `src` 與你改的測試沒有新的錯；`npm run layers` 綠。
 
-## 三、不變式（待編號）
+## 三、不變式
 
-- (待編號) 強攻走在委託地圖上，被看到或走到守衛旁邊時一定先有 `contact`，沒有任何一步直接開戰；`contact` 待選時走路被擋、巡邏不動。
-- (待編號) 一段只有一組主守衛：組裡任何一人觸發，開的是同一場遭遇，打完整組都不在地圖上。
-- (待編號) 現實面的警戒每一次變化都有一筆原因（`alert_log`），加總等於警戒的變化。
+- 3027：強攻走在委託地圖上，被看到或走到守衛旁邊時一定先有 `contact`，沒有任何一步直接開戰；`contact` 待選時走路被擋、巡邏不動。
+- 3028：一段只有一組主守衛：組裡任何一人觸發，開的是同一場遭遇，打完整組都不在地圖上。
+- 3029：現實面的警戒每一次變化都有一筆原因（`alert_log`），加總等於警戒的變化。
 
 ## 四、完成時回報
 
 改了哪些檔、測試結果（含改掉的舊測試與原因）、`contactView` 與 `guardView`、`doorView` 的實際欄位（給 0ew-5 綁定）、和規格對不上而先定的（標暫定）。
+
+## 五、工作紀錄（cpp-feature，2026-12-11）
+
+**改了什麼**
+- `engine/src/features/explore/`：`ext.ts`（`groupsOf`、`contactOf`、新舊兩種 `ext.guards` 的讀法）、`guards.ts`（新：每組每個成員一個位置）、`walk.ts`（重寫：被看到與走到旁邊只跳卡、潛行只加警戒、`stepRule`、`map.arrive`）、`contact.ts`（新：`contactView`、`contactAct`、`askGuard`、`waitTurn`）、`views.ts`（新：`guardView`、`doorView`）、`alert.ts`（新：`alert_log` 與 `report.before` 對帳）、`words.ts`（新：卡片與日誌的短句）、`sight.ts`（拿掉自己的 `between`／`sees`，加 `patrolPlan`）、`uses.ts`（警戒原因、T 改名「拿取」、`doorRoll`／`seizeRoll`、遭遇卡待選時擋）、`index.ts`（登記 `explore_rule`、`report.before` 排 1000、`onEnd` 清整組）。
+- `engine/data/schemas/explore_rule.json`（照 ADR 第八節）與 `index.ts` 的 `FIELD_TABLES`；`docs/systems/DATA.md` 1.2 節加一列、9.5 節的待實作句子更新。
+- 測試：`engine/tests/pending/0ew-2-explore.test.ts` 搬到 `engine/tests/features/0ew-2-explore.test.ts`（後面多了一組「補充」）；`M2-explore.test.ts` 與（若有）其他被看到就開打的舊測試改成先有 contact、選了 engage 才開戰。
+
+**暫定／和規格不一致的地方**
+- `門鎖著` 的原因句：`passRule('door_locked')` 只回「<門>鎖著。」（門名是「<區塊名>的門」，沒有區塊名是「門」）；以前那一長句辦法拿掉，M2 的對應期待改成只看「鎖著。」。
+- 破門在潛行或交涉的路上不能用：放在 `unlockBlock`（`doorView` 的 `block` 同一句），不只畫面灰掉；規格只說「只有強攻」。
+- 成員在哪一張圖頁：地圖實例有好幾張圖頁用同一個 G 的 id 時，優先用人現在站的那一張，否則是實例圖頁清單裡第一張有它的。
+- 到 60、到 100 的那一拍日誌（ADR 第六節第 3 點）：走路與 `unlock`／`loopCamera` 的摘要多一句，不進 `alert_log`。
+- ⚠ 核心的 `report.before` 是所有處理函式都用同一份草稿跑完、才把各自的回傳接上去：explore 排 1000 也看不到 commission 的 `alertRiseChanges`（詞條 `alert_rise`，排 0）補的那一筆差額。所以有 `alert_rise` 的詞條在現實面加警戒時，加總會比 `alert_log` 多出那一筆。要修要動核心（每個處理函式的回傳先併進草稿再跑下一個），沒有動；回報給總指揮。
+
+### 補記（遭遇卡讓別處的測試跟著改）
+- 改了期待的既有測試（只因「被看到、走到旁邊先跳卡」與門的原因句、監視器那句換了）：tests/features/M1-explore.test.ts、M1-explore-unit.test.ts、tests/whitebox/explore.whitebox.test.ts、tests/features/M6-sites.test.ts（守衛移到走道下面一格，不擋走道）、tests/features/0ff-crown-gate.test.ts（門的原因句）、tests/features/0ft-load-stuck.test.ts、tests/shell/0bz-commission-fail-ai.test.ts、tests/features/M7-netrun-ext.test.ts（監視器那句）、tests/smoke/m6-sites.test.ts。
+- testkit（steps.ts 的 playStage／engage／reachStar、scenarios.ts 的 fightOut）加了「遭遇卡選開戰」與「打完走到 ★」；之後由 0ew-3t 接手。
+- explore/index.ts 的 clearGroup：舊寫法的 origin.ext（沒有 group／members）at 不是陣列就不清，和以前一樣。

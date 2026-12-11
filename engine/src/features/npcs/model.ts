@@ -305,6 +305,8 @@ export interface NpcsState {
   desc?: Record<string, Partial<Record<DescField, DescPart>>>
   /** AI 提議、等玩家確認的關係標籤（W46）；同一個人只留最新一筆，下一次長休丟掉沒確認的 */
   rel_pending?: RelPending[]
+  /** 誘惑開成人場景前要的親密度（0gl，設定頁調；沒調過就沒有這個欄位，讀的時候用預設 SCENE_AFFINITY）。範圍與夾值見 seduce.ts */
+  seduceAt?: number
 }
 
 export const DESC_FIELDS = ['appearance', 'outfit', 'personality'] as const
@@ -344,6 +346,7 @@ export function readNpcs(state: Pick<GameState, 'ext'>): NpcsState {
     ...(isRecord(raw.states) ? { states: raw.states as unknown as NpcsState['states'] } : {}),
     ...(isRecord(raw.desc) ? { desc: raw.desc as unknown as NpcsState['desc'] } : {}),
     ...(Array.isArray(raw.rel_pending) ? { rel_pending: raw.rel_pending as RelPending[] } : {}),
+    ...(isSafeInt(raw.seduceAt) ? { seduceAt: raw.seduceAt } : {}),
   } as NpcsState
 }
 

@@ -20,6 +20,13 @@ type Rec = Record<string, unknown>
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const ENGINE = fileURLToPath(new URL('../../', import.meta.url))
 const PACK_PATH = `${ROOT}tools/import/out/night-skill.pack.json`
+/**
+ * 0ew-3 起載入時多兩句「入口在守衛視線裡」（fixer/reach.ts 的 sightWarnings；SITES 12.5 節、COMMISSIONS 第 9 節）：
+ * 暫定世界（engine/data 的 BASE_PACK，--fill-legacy 補進來的就是它）有兩張圖的入口進圖那一格真的在守衛看得到的地方——
+ * map_office_small 的二樓窗（E1）落地那一格就在主管室門口（G1）旁邊、map_club 的正門（E4）裡面就站著正門的守衛（G2）。
+ * 改資料屬於 0ew-4；改完之後這兩句會消失，這裡跟著改回 0 個警告。
+ */
+const SIGHT_WARNINGS_0EW4 = ['special_map/map_office_small：圖頁 office 的入口 E1 在 G1 的視線裡', 'special_map/map_club：圖頁 dance 的入口 E4 在 G2 的視線裡']
 const DICT_PATH = `${ROOT}tools/import/dict/night_skill_scenes.json`
 
 const pack = (): { content: { night_skill: Rec[] } } => JSON.parse(readFileSync(PACK_PATH, 'utf8'))
@@ -115,10 +122,11 @@ describe('M7-skill-mech-a（轉換器）：寫出來的引擎收得下', () => {
     expect(problems).toEqual([])
   })
 
-  it('check-pack（--fill-legacy）0 錯 0 警告：outside 的 meat、net 照技能的寫法查（checkAbilities）', () => {
+  it('check-pack（--fill-legacy）0 錯；警告只有暫定世界入口在守衛視線裡那兩句（0ew-4 改資料後是 0）：outside 的 meat、net 照技能的寫法查（checkAbilities）', () => {
     const r = runCli(['--fill-legacy', '--compact', PACK_PATH], ENGINE)
-    const report = JSON.parse(r.stdout) as { errorCount: number; warningCount: number; errors: Array<{ msg: string }> }
+    const report = JSON.parse(r.stdout) as { errorCount: number; warningCount: number; errors: Array<{ msg: string }>; warnings: Array<{ msg: string }> }
     expect(report.errors.map((e) => e.msg)).toEqual([])
-    expect([report.errorCount, report.warningCount, r.code]).toEqual([0, 0, 0])
+    expect(report.warnings.map((w) => w.msg)).toEqual(SIGHT_WARNINGS_0EW4)
+    expect([report.errorCount, report.warningCount, r.code]).toEqual([0, SIGHT_WARNINGS_0EW4.length, 0])
   })
 })
