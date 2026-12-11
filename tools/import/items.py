@@ -984,6 +984,8 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['consumable'] = cf['consumable']
             if cf.get('tags'):
                 e['tags'] = list(dict.fromkeys([*e.get('tags', []), *cf['tags']]))
+            if cf.get('trade_category'):   # 0gb：貿易類別（食物、日用、藥）；商店 catalog 的 food／daily／medicine 比對這一欄
+                e['trade_category'] = cf['trade_category']
             for cls, text, why in cf['gaps']:
                 c.u('item', ids[i], cls, row.line, text, why)
         sp = style_pick_of(c, row, ids[i], row.line) if cat == 'toy' else None

@@ -7,6 +7,7 @@
 - name：粗體的設施名（括號裡的店名不進 name）。
 - functions：「功能」欄的詞照 dict/facility.json 的 functions 對到 DATA 12 的代碼（買 buy、賣 sell、打工 work、休息 rest、治療 heal、
   改造 modify、學 train、情報 info、委託 job_board、交通 travel、潛入內海 dive）；沒有代碼的詞（修護甲、代工、娛樂、戰鬥、下注……）不轉，逐一列進 unresolved。
+- `clinic`、`sleep`（0gb）：功能欄寫了「`clinic: { grade: 'clinic' }`」「`sleep: { rate: 0.6, cost: 50, treated: true }`」的那一種多這兩個欄位（診所；規則包 facility_types.json 的 clinic 也是這個值）。
 - `arena`（0di）：功能欄寫了「`arena: { grades: [1, 2, 3] }`」的那一種多一個 `arena` 欄位（感官擂台；規則包 facility_types.json 的 arena 也是這個值）。
 - 不轉：出現在哪些區（`districts`）、`shop`、`jobs`、`train` 課程（SITES 16 是文字敘述；引擎暫定資料同樣沒轉）。
   營業時段（`hours`）、小地圖（`map`）、顧店的稱呼（`staff`）改由 facility_rooms.py 讀 SITES 16.6、17.5 節的表寫（0r-5）。
@@ -33,6 +34,8 @@ DOC = 'docs/world/SITES.md'
 TOOL = 'tools/import/facility.py'
 BATCH = 3
 ARENA_RE = re.compile(r'`arena:\s*\{\s*grades:\s*\[([0-9,\s]+)\]\s*\}`')
+CLINIC_RE = re.compile(r"`clinic:\s*\{\s*grade:\s*'(clinic|unlicensed|black)'\s*\}`")   # 0gb：診所的等級（引擎 clinicHere 讀 facility_type.clinic.grade）
+SLEEP_RE = re.compile(r"`sleep:\s*\{\s*rate:\s*([0-9.]+),\s*cost:\s*(\d+),\s*treated:\s*(true|false)\s*\}`")   # 0gb：睡一晚（引擎 rest 讀 facility_type.sleep）
 
 
 def load_dict() -> dict:
@@ -109,6 +112,12 @@ def convert(doc_path: str | None = None) -> dict:
             am = ARENA_RE.search(r.by['功能'])   # 0di：功能欄的「`arena: { grades: [1, 2, 3] }`」→ 欄位 arena（感官擂台報名要讀）
             if am:
                 e['arena'] = {'grades': [int(x) for x in re.findall(r'\d+', am.group(1))]}
+            cm = CLINIC_RE.search(r.by['功能'])   # 0gb：正式包的 clinic 整筆蓋掉規則包那一筆，少了 clinic.grade → 站在診所裡沒有任何服務
+            if cm:
+                e['clinic'] = {'grade': cm.group(1)}
+            sm = SLEEP_RE.search(r.by['功能'])
+            if sm:
+                e['sleep'] = {'rate': float(sm.group(1)), 'cost': int(sm.group(2)), 'treated': sm.group(3) == 'true'}
             entries.append(e)
             src[fid] = {'doc': DOC, 'section': f'16. 設施總表 / {sub} / {name}', 'line': r.line}
     unresolved.append({'kind': 'facility_type', 'id': '*', 'class': 'field-skipped', 'hold': False, 'line': sec.line,

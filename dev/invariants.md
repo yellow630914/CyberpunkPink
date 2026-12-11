@@ -4494,3 +4494,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3019 | 夥伴的 kit 第一件是槍，其餘是現有的服裝物品，沒有外套與內衣褲（暫定，NPCS 4）。 | 0g1 | engine/tests/features/0g1-partner-wear.test.ts、tools/import/tests/test_0dc.py |
 | 3020 | 舊存檔載入（save.loaded）：給過 kit、沒有 kit_wear、穿著格全空且沒被鎖的夥伴補穿一次；其餘不動。 | 0g1 | engine/tests/features/0g1-partner-wear.test.ts |
 | 3021 | 事件選項「留著外套走」讓背包多一件外套（wear_alley_tech_jacket），不自動穿上；另兩個選項不給。 | 0g0；使用者 2026-12-10 裁決 | engine/tests/features/0g0-coat-event.test.ts |
+| 3022 | 正式包每一種商店種類的 catalog 都對得上至少一件有定價的物品；超商、藥局、市場攤販、槍店每間都有固定上架的基本款（醫療包、凝膠、束帶、煙霧、特殊彈；槍店另有 I 級入門貨）。 | 0gb | tools/import/tests/test_0gb.py |
+| 3023 | 開局（現金晶片、帳戶 0）在天井市場攤販現金買得到醫療包與束帶；蜂巢東側槍店現金買得到特殊彈與入門槍；四十二番街的超商、藥局收現金（暫定）；蜂巢的超商不收現金。 | 0gb | engine/tests/features/0gb-consumables.test.ts |
+| 3024 | 正式包的 clinic 設施種類帶 clinic.grade 與 sleep；站在診所裡 clinicHere 認得出診所。 | 0gb | engine/tests/features/0gb-consumables.test.ts、tools/import/tests/test_0gb.py |

@@ -20,7 +20,9 @@
     {"type": "furniture_store", "to": "furniture_store_cash", "blocks": ["b_hive_atrium"], "basis": "TRADE 2 資料的寫法：天井市場的用 furniture_store_cash"},
     {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_warehouse"], "basis": "TRADE 2 資料的寫法：熔爐的那間用 gun_shop_cash（0gh：熔爐的軍火檯開在倉庫區街區 F8；原本指的 b_oldport_forge 世界包沒有這個街區；倉庫區的槍店只有這一間）"},
     {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_hive_east"], "basis": "使用者裁決（2026-12-11，0gd）：蜂巢東側的軍品店（星旗零件）收現金，開局全是現金晶片的人在蜂巢就買得到第一把槍"},
-    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_night_market"], "basis": "暫定（0f9）：夜市碼頭是每晚的黑市（TRADE 2「黑市」例），裡面的二手武器攤收現金，不然開局全是現金晶片的人一把槍都買不了；TRADE 2 的槍店只明寫熔爐收，使用者裁決"}
+    {"type": "gun_shop", "to": "gun_shop_cash", "blocks": ["b_oldport_night_market"], "basis": "暫定（0f9）：夜市碼頭是每晚的黑市（TRADE 2「黑市」例），裡面的二手武器攤收現金，不然開局全是現金晶片的人一把槍都買不了；TRADE 2 的槍店只明寫熔爐收，使用者裁決"},
+    {"type": "convenience_store", "to": "convenience_store_cash", "districts": ["kabuki42", "oldport"], "basis": "暫定（0gb）：TRADE 2 超商『不收現金』；LIFE 1.1 現金晶片『誰收：四十二番街、舊港、地下層』。開局全是現金晶片、帳戶是 0，歌舞伎 42 番與舊港的超商收現金（蜂巢、鏽帶的超商照表不收，那兩區的市場攤販收現金、賣日用品）"},
+    {"type": "pharmacy", "to": "pharmacy_cash", "districts": ["kabuki42", "oldport"], "basis": "暫定（0gb）：同上，藥局在四十二番街、舊港收現金；登記類的藥仍要用帳戶（引擎的掃橋）"}
   ],
   "type_overrides": {
     "b_oldport_night_market/F4": {"to": "cash_exchange", "basis": "0f9：設施「洗錢攤」的種類是 black_market（設施種類的對照），但它做的是洗錢、不賣違禁品；黑市要街頭信譽與後台好感才進得去，洗錢攤進不去就洗不了錢。改成兌換攤種類"}
@@ -37,5 +39,59 @@
     "b_crown_plaza/F6": {"brand": ["hizakura", "starbelle", "kaleido"], "provisional": true, "basis": "設施名「企業大廳（一）」沒寫是哪家；暫照 SITES 中央廣場的設施列：星旗領事樓、萬華鏡球體的基座、緋櫻塔的正門，三家企業的牌子（hizakura、starbelle、kaleido）"},
     "b_crown_plaza/F7": {"brand": ["hizakura", "starbelle", "kaleido"], "provisional": true, "basis": "同 F6（企業大廳（二））"},
     "b_crown_plaza/F8": {"brand": ["hizakura", "starbelle", "kaleido"], "provisional": true, "basis": "同 F6（企業大廳（三））"}
+  },
+  "staples": {
+    "_note": "0gb（暫定）：每間店固定上架的基本款（shop.fixed／fixed_products；DATA 7.8『貨架上固定放的東西』）。鍵是設施種類（SITES 16.1 的 id，含收現金的變體）。每天的一般商品照 TRADE 1 從商品池抽，抽不到就買不到最基本的東西（醫療包、束帶、特殊彈），所以基本款固定放；其餘照抽。",
+    "convenience_store": {
+      "fixed": [
+        "it_peachshop_bento",
+        "it_ration_day",
+        "it_medgel_1",
+        "it_zip_tie",
+        "it_smoke_1",
+        "it_burner_phone"
+      ],
+      "basis": "TRADE 2 超商『食物、自由的藥、消耗品、拋棄號』；ITEMS 5.2 的 I 級、自由、便宜的幾樣"
+    },
+    "pharmacy": {
+      "fixed": [
+        "tool_medkit_1",
+        "tool_medkit_2",
+        "it_medgel_1",
+        "it_medgel_2",
+        "drug_cotton",
+        "drug_calm"
+      ],
+      "basis": "TRADE 2 藥局『自由與許可的藥、抑制劑、醫療包』；醫療包 I～II（自由）、凝膠 I～II、止痛劑、鎮靜劑（自由）；抑制劑 it_suppressant 沒有定價，不上"
+    },
+    "market_stall": {
+      "fixed": [
+        "it_ration_day",
+        "it_street_noodles",
+        "tool_medkit_1",
+        "it_medgel_1",
+        "it_zip_tie",
+        "it_smoke_1"
+      ],
+      "basis": "TRADE 2 市場攤販『食物、日用』；收現金，是開局全是現金晶片的人最近的日用品來源（沒有超商收現金的區：蜂巢、櫻町、鏽帶、地下層）"
+    },
+    "gun_shop": {
+      "fixed": [
+        "ammo_ap_round",
+        "ammo_hollow_point",
+        "ammo_neural_round",
+        "ammo_em_round",
+        "ammo_incendiary_round"
+      ],
+      "fixed_products": [
+        "wpn_m1_issue_pistol",
+        "wpn_pump_shotgun_street",
+        "wpn_homemade_neural_gun_v1",
+        "wpn_baton_m1",
+        "wpn_willow_saber_novice",
+        "arm_body_armor_1"
+      ],
+      "basis": "TRADE 2 槍店『武器、彈藥、武器零件、護甲』，等級 I～III：特殊彈（ITEMS 5.1，蜜彈違禁不上）與 I 級的入門貨（M1 制式手槍〔登記類，只收帳戶〕、泵動霰彈槍・街〔許可〕、自製感官彈槍、甩棍、柳葉刀、防彈衣 M1〔自由，現金買得到〕）固定放；II、III 級的貴貨照抽（等級上限是規格，不動）"
+    }
   }
 }

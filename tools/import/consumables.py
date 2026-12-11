@@ -27,8 +27,10 @@ SEC_TOOL = '6 節 工具'
 ENTRIES: dict[str, dict] = {}
 
 
-def _put(item_id: str, basis: str, *, use=None, tags=None, consumable=None, ammo=None, drug=None, gaps=None) -> None:
+def _put(item_id: str, basis: str, *, use=None, tags=None, consumable=None, ammo=None, drug=None, gaps=None, trade_category=None) -> None:
     e: dict = {'basis': basis, 'gaps': list(gaps or [])}
+    if trade_category is not None:
+        e['trade_category'] = trade_category   # 0gb：貿易類別（TRADE 4.1）；商店的 catalog 寫 food／daily／medicine，比對的是這一欄（trade/model.ts matches）
     if use is not None:
         e['use'] = use
     if tags:
@@ -66,7 +68,7 @@ _MEDGEL_GAP = ('engine-gap', '止血，傷口算處理過（DOWNTIME 2.2 節：�
 for g in _grades(4):
     _put(f'it_medgel_{g}', f'{SEC_CONS} 表列 it_medgel（I～IV）；示意世界 engine/data/rules/items.json 的 it_medgel_{g}',
          use=_use(1, 'ally', [{'op': 'heal', 'amount': MEDGEL_HP[g - 1]}, {'op': 'cleanse', 'by': 'first_aid'}], MEAT, ap_other=2),
-         tags=['medical'], gaps=[_MEDGEL_GAP])
+         tags=['medical'], trade_category='medicine', gaps=[_MEDGEL_GAP])
 
 COOLANT_LAYERS = [-1, -1, -1, -2]
 COOLANT_VENT = [4, 8, 12, 12]
@@ -80,14 +82,14 @@ COOLANT_DRUG = {
 for g in _grades(4):
     _put(f'it_coolant_{g}', f'{SEC_CONS} 表列 it_coolant（I～IV）；副作用（敏感度 −20、成癮 2、戒斷）寫成 drug 欄（features/drugs）；示意世界 items.json 的 it_coolant_{g}',
          use=_use(1, 'self', [{'op': 'afterglow', 'layers': COOLANT_LAYERS[g - 1]}, {'op': 'vent', 'amount': COOLANT_VENT[g - 1]}, {'op': 'drug'}], MEAT),
-         tags=['medical'], drug=copy.deepcopy(COOLANT_DRUG),
+         tags=['medical'], trade_category='medicine', drug=copy.deepcopy(COOLANT_DRUG),
          gaps=[('engine-gap', '之後一小時……深檔與全檔可能開不了', '沒有「這一小時開不了某個同步檔位」的機制；只寫了敏感度 −20（drug.side）')])
 
 _put('it_stop_bleed', f'{SEC_CONS} 表列 it_stop_bleed；示意世界 items.json 的 it_stop_bleed；行動點照 COMBAT_SYSTEM 第 4 節戰鬥中用藥',
-     use=_use(1, 'ally', [{'op': 'cleanse', 'status': 'bleeding'}], MEAT, ap_other=2), tags=['medical'],
+     use=_use(1, 'ally', [{'op': 'cleanse', 'status': 'bleeding'}], MEAT, ap_other=2), tags=['medical'], trade_category='medicine',
      gaps=[('ambiguous', '解除流血；不回生命值', '表上沒寫行動點；照 COMBAT_SYSTEM 第 4 節與示意世界的寫法（ap 1、ap_other 2、可對隊友）；暫定')])
 _put('it_wake_up', f'{SEC_CONS} 表列 it_wake_up；示意世界 items.json 的 it_wake_up；行動點照 COMBAT_SYSTEM 第 4 節戰鬥中用藥',
-     use=_use(1, 'ally', [{'op': 'cleanse', 'status': 'dazed'}], MEAT, ap_other=2), tags=['medical'],
+     use=_use(1, 'ally', [{'op': 'cleanse', 'status': 'dazed'}], MEAT, ap_other=2), tags=['medical'], trade_category='medicine',
      gaps=[('ambiguous', '解除暈眩', '表上沒寫行動點；照 COMBAT_SYSTEM 第 4 節與示意世界的寫法（ap 1、ap_other 2、可對隊友）；暫定')])
 
 # ---- 投擲物（5.2 節「投擲物的型」：2 點行動點；適用距離 1～4；打目標那一格與相鄰的一格；遮蔽倍率爆裂的 ×2、霧與閃光 0）----
@@ -138,7 +140,7 @@ _put('it_dynamite_bundle', f'{SEC_CONS} 表列 it_dynamite_bundle：熱能 3d6�
 # 煙霧彈：我方或敵方的一格變成打不破的半掩體：I 一格兩回合、II 一格三回合、III 兩格兩回合。行動點表上沒寫，照示意世界的寫法 1 點。
 for _g, (_rounds, _also) in enumerate([(2, False), (3, False), (2, True)], start=1):
     _put(f'it_smoke_{_g}', f'{SEC_CONS} 表列 it_smoke：{"兩格" if _also else "一格"}{_rounds} 回合；示意世界 items.json 的 it_smoke_1／2（行動點 1）',
-         use=_use(1, 'slot', [{'op': 'soft_cover', 'kind': 'smoke', 'rounds': _rounds, **({'also': True} if _also else {})}], MEAT),
+         use=_use(1, 'slot', [{'op': 'soft_cover', 'kind': 'smoke', 'rounds': _rounds, **({'also': True} if _also else {})}], MEAT), trade_category='daily',
          gaps=[('ambiguous', '煙霧彈的行動點', '「投擲物的型」寫 2 點行動點，但那一段講的是會擲命中、打人的投擲物；煙霧彈不擲命中、可以放在我方的格上，照示意世界寫 1 點；暫定')])
 
 # ---- 紙鶴、立牌、雜訊包 ----
@@ -246,15 +248,24 @@ for _g in _grades(2):
 
 # ---- 制伏用具（5.2 節日用品表；COMBAT_SYSTEM 第 7 節「有束帶的先用束帶，鎖橋器不會用掉」）----
 _put('it_zip_tie', f'{SEC_CONS} 日用品表列 it_zip_tie；COMBAT_SYSTEM 第 7 節（制伏）；combat/tactics.ts 認標籤 restraint',
-     tags=['restraint'])
+     tags=['restraint'], trade_category='daily')
 _put('it_bridge_lock', f'{SEC_CONS} 表列 it_bridge_lock；COMBAT_SYSTEM 第 7 節「鎖橋器不會用掉」（consumable: false）；combat/tactics.ts 認標籤 restraint',
      tags=['restraint'], consumable=False,
      gaps=[('engine-gap', '並關掉對方的橋：不能快駭、不能耳語、不能潛入，持約人也不能遠端叫醒他', '制伏成功時沒有「關掉對方的橋」的效果（只有 restraint 標籤與制伏本身）')])
 
+# ---- 日用品的貿易類別（0gb；5.2 節「日用品」表、TRADE 4.1）----
+# 商店的 `catalog` 寫的是貿易類別 id（food、daily、medicine；TRADE 2 的「類別 id」欄），引擎比對的是物品的 `trade_category`／`tags`／`category`（trade/model.ts matches）。
+# 這幾件原本都沒寫 trade_category，於是市場攤販與月台市集的 food、daily、藥局的 medicine 什麼都對不上：只剩家具與雜物上架。
+# 食物 → food（便當、麵、糰糧、汽水、啤酒）；頭燈、拋棄號 → daily（束帶、煙霧彈在上面各自的條目）。真的食物是奢侈品（TRADE 4.1）、營養劑是生體件的維持，這一批不動。
+for _id, _what in (('it_street_noodles', '街邊的麵'), ('it_ration_day', '糰糧'), ('it_peachshop_bento', '桃子屋的便當'), ('it_soda_can', '汽水'), ('it_beer_can', '啤酒')):
+    _put(_id, f'{SEC_CONS} 日用品表列 {_id}（{_what}）；TRADE 4.1 貿易類別：食物（0gb，商店 catalog 的 food 才對得上）', trade_category='food')
+for _id, _what in (('it_headlamp', '頭燈'), ('it_burner_phone', '拋棄號')):
+    _put(_id, f'{SEC_CONS} 日用品表列 {_id}（{_what}）；TRADE 4.1 貿易類別：日用（0gb，商店 catalog 的 daily 才對得上）', trade_category='daily')
+
 # ---- 醫療包（6 節工具表）----
 for _g in _grades(3):
     _put(f'tool_medkit_{_g}', f'{SEC_TOOL} 表列 tool_medkit；medical/aid.ts 認標籤 medkit（rules.aid.kit_tag）',
-         tags=['medkit'],
+         tags=['medkit'], trade_category='medicine',
          gaps=[('engine-gap', f'急救的醫療檢定 +{_g}；一包用 5 次，補充是價錢的三分之一；戰鬥中急救花 2 點行動點（手術刀 1 點）',
                 '引擎對有 medkit 標籤的人只給固定的急救加值（規則表 aid），不看等級、也沒有「用幾次」與補充；只補了標籤')])
 
@@ -280,6 +291,6 @@ _put('ammo_honey_round', f'{SEC_AMMO} 表列 ammo_honey_round：改成快感傷�
 
 
 def fields_of(item_id: str) -> dict | None:
-    """這個物品的 use／tags／consumable／ammo／drug（深拷貝，呼叫的人可以改）；沒有的回 None。"""
+    """這個物品的 use／tags／trade_category／consumable／ammo／drug（深拷貝，呼叫的人可以改）；沒有的回 None。"""
     e = ENTRIES.get(item_id)
     return copy.deepcopy(e) if e else None
