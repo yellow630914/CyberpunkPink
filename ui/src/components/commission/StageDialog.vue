@@ -79,7 +79,8 @@ const needText = (b: Branch): string => {
   return '踩點揭開的路'
 }
 /** 這條路要擲什麼與成功率、沒成功的代價（0hi）：全是引擎 branchViews 給的，這裡只排字 */
-const rollOf = (b: Branch) => rollLine(b, skillName)
+// 0ih：選不了的路（要幾級、沒有帶人…）整列灰掉，原因寫在下面一行；不再寫成功率與失敗代價，免得玩家以為可以選
+const rollOf = (b: Branch) => (b.block ? { how: '', fail: '' } : rollLine(b, skillName))
 const rollText = (b: Branch): string => rollOf(b).how
 const hiddenNote = computed(() => (v.value ? hiddenText(v.value.hidden) : ''))
 /** 上一段做完那一筆的警戒與追蹤度變化（stage_log 最後一筆；第 2 段起才有） */

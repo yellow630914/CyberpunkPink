@@ -69,6 +69,8 @@ def convert(doc_path: str | None = None) -> dict:
                 e['category'] = code
             else:
                 unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'dict-miss', 'hold': False, 'line': h.line, 'reason': f'類型「{word}」不是 category 的值（人情、麻煩、機會、傳聞、買賣、慾望），category 不寫'})
+        if tb is not None and '同一件委託不重複' in tb.body:
+            e['repeat_days'] = 3   # 0ih：兩件委託連著抽到同一件事件要靠冷卻（同 events.py COMMISSION_REPEAT_DAYS）
         probs = schema.check_entry(schema.load_schema('event'), e)
         if probs:
             unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'schema', 'hold': True, 'line': h.line, 'reason': '；'.join(f'{p["path"]}：{p["msg"]}' for p in probs)})

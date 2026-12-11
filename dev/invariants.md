@@ -4675,3 +4675,16 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3200 | 轉換器讀 SITES 16.4「牆報板與牆報亭」，`notice_board` 寫 `board: true`、別的設施種類不寫，出處記在 `extra.board`。 | 0ii | tools/import/tests/test_0ii.py |
 | 3201 | 正式包至少一種設施種類有 `board: true`，`notice_board` 是。 | 0ii | engine/tests/features/0ii-board-formal.test.ts |
 | 3202 | 站在正式包的牆報板上，格子的「這裡」列得出「看牆報」，沒有貼文時灰掉並說原因；站在別的設施不列。 | 0ii | engine/tests/features/0ii-board-formal.test.ts |
+| 3203 | 任務日誌的 `next`：下一點缺的是「在自己的住處」又沒寫在哪時，`where` 是回家；畫面右欄與日誌都列成一列。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3204 | 路網的步行估算（每塊步數、一步分鐘、最多走幾塊、月台分鐘）在 `transit_rule`；換車次數只數搭車的段；同街區同名的站合成一筆。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3205 | 路網的「去過」：搭過或那一塊街區看過。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3206 | 深夜因停駛沒路時，原因寫停駛的線與幾點恢復。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3207 | 醫療包一包可以用 `aid.kit_uses` 次，用滿才拿掉一包；摘要與說明寫剩幾次；規則表 0 是不限。 | 0ih | engine/tests/features/0ih-batch7.test.ts |
+| 3208 | 斷線的戰敗不拿現金與裝備，戰敗頁的後果列寫 `money_max` 0、`gear_taken` false。 | 0ih | engine/tests/features/M7-engine-followups-5.test.ts |
+| 3209 | 隊上共用的跟拍蜂只算一個鏡頭。 | 0ih | engine/tests/features/M5-media-pov.test.ts |
+| 3210 | 委託里程碑那一拍帶委託的名字，錄影的階段標題用它。 | 0ih | engine/tests/features/M2-commission-run.test.ts |
+| 3211 | explore 的擲骰那一拍帶 `skill`、`skill_name`；駭開與接管帶 `crack` 標籤（破解器的加值認它）。 | 0ih | engine/tests/features/M7-netrun-ext.test.ts |
+| 3212 | 站在目標那一格上時，目標句不寫「走到」。 | 0ih | engine/tests/features/0ew-3-commission.test.ts |
+| 3213 | 阿蓮雜貨的營業時間跟著阿蓮的日程（`b_hive_atrium` F1 的 `open.time`）；cm_ 事件都有 `repeat_days`。 | 0ih | engine/tests/data/0r-5-data.test.ts |
+| 3214 | 區域圖：任何一個現實區，出口的字不壓到圓、不壓到別的出口字，也不超出圖。 | 0ih | ui/tests/fix/0ih-batch7.test.ts |
+| 3215 | 攝影臂算飾品通用格；建角的義體部位（左右手臂、腿）有中文名；灰掉的路不寫成功率；說話視窗新的在前。 | 0ih | ui/tests/fix/0ih-batch7.test.ts |

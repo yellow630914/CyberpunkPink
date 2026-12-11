@@ -162,7 +162,13 @@ export interface OpenNodeView {
   deadline?: DeadlineView
 }
 /** 下一步（0hw，0ga P5）：進行中、手上沒有開著的任務點時，還沒開的那一點只差時間、親密度這類條件（前面的任務點都做完了）；why 是引擎的說明句。 */
-export interface NextNodeView { node: string; title: string; why: string }
+export interface NextNodeView {
+  node: string
+  title: string
+  why: string
+  /** 這一點寫在哪（有 at）；缺的是「在自己的住處」而沒寫在哪的是回家（0ih：下一步也要有「回家」可以帶路）；都沒有就沒這個欄位 */
+  where?: QuestWhere
+}
 /** 錯過的任務點（只標「已錯過」，不給內容）。 */
 export interface MissedNodeView { node: string; title: string; why: string }
 export interface DoneNodeView { node: string; title: string; day: number; branch: string | null }
@@ -216,7 +222,9 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
     if (failing.length === 0 || failing.some((x) => needsFlag(x as { kind?: unknown; of?: unknown }))) continue
     const why = failing.map((x) => k.conditions.explain(x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
-    out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join('') })
+    const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
+    const where = whereOf(k, n.at) ?? (homeFail ? HOME_WHERE : null)
+    out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join(''), ...(where ? { where } : {}) })
     if (out.length >= 2) break
   }
   return out

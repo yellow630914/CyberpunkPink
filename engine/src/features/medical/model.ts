@@ -41,6 +41,8 @@ export interface AidRule {
   /** 背包裡有帶 kit_tag 標籤的物品時檢定 + 多少（不消耗） */
   kit_bonus: number
   kit_tag: string
+  /** 一包醫療包可以急救幾次（用滿才從背包拿掉；0 是不限次數；0ih：以前沒有次數、背包裡看不到剩幾次） */
+  kit_uses: number
 }
 
 export interface MedicalRules {
@@ -74,7 +76,7 @@ export interface MedicalRules {
 const physical = (amount: number, label: string): PassiveEffect => ({ check: { attrs: [...PHYSICAL_ATTRS] }, amount, label })
 
 export const DEFAULT_MEDICAL_RULES: MedicalRules = {
-  aid: { minutes: 10, dc: 13, kit_bonus: 2, kit_tag: 'medkit' },
+  aid: { minutes: 10, dc: 13, kit_bonus: 2, kit_tag: 'medkit', kit_uses: 5 },
   heal_price: { clinic: 8, unlicensed: 4, black: 5 },
   district_price: true,
   own_clinic_mult: 0.7,
@@ -102,12 +104,13 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.aid !== undefined) {
     const a = e.aid
-    if (!isRecord(a)) p.push('aid 要是 { minutes, dc, kit_bonus, kit_tag }')
+    if (!isRecord(a)) p.push('aid 要是 { minutes, dc, kit_bonus, kit_tag, kit_uses }')
     else {
       if (a.minutes !== undefined && !(isSafeInt(a.minutes) && a.minutes >= 0 && a.minutes <= 1440)) p.push('aid.minutes 要是 0～1440 的整數')
       if (a.dc !== undefined && !(isSafeInt(a.dc) && a.dc >= 1 && a.dc <= 40)) p.push('aid.dc 要是 1～40 的整數')
       if (a.kit_bonus !== undefined && !(isSafeInt(a.kit_bonus) && a.kit_bonus >= 0 && a.kit_bonus <= 20)) p.push('aid.kit_bonus 要是 0～20 的整數')
       if (a.kit_tag !== undefined && !isText(a.kit_tag)) p.push('aid.kit_tag 要是物品標籤')
+      if (a.kit_uses !== undefined && !(isSafeInt(a.kit_uses) && a.kit_uses >= 0 && a.kit_uses <= 99)) p.push('aid.kit_uses 要是 0～99 的整數（一包醫療包可以急救幾次；0 是不限）')
     }
   }
   if (e.heal_price !== undefined) {
@@ -168,6 +171,7 @@ function buildMedicalRules(e: ContentEntry & Record<string, unknown>): MedicalRu
     if (a.dc !== undefined) out.aid.dc = a.dc as number
     if (a.kit_bonus !== undefined) out.aid.kit_bonus = a.kit_bonus as number
     if (a.kit_tag !== undefined) out.aid.kit_tag = a.kit_tag as string
+    if (a.kit_uses !== undefined) out.aid.kit_uses = a.kit_uses as number
   }
   if (ok('heal_price')) for (const [g, n] of Object.entries(e.heal_price as Record<string, unknown>)) out.heal_price[g as ClinicGrade] = n as number
   if (ok('district_price')) out.district_price = e.district_price as boolean

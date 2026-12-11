@@ -18,7 +18,7 @@ const BRIDGE_CAT_NAME: Record<(typeof BRIDGE_CAT_ORDER)[number], string> = { mea
 
 /** 一件東西的內容來源（store 的 gear.info 回的；不管是設計圖、物品還是零件，只會有一個） */
 /** 物品標籤給玩家看的字（引擎的格位標籤不給玩家看原字；沒列的照原字；0if：商店裡霓虹網寫「acc:leg」） */
-const ITEM_TAG_NAME: Record<string, string> = { 'acc:leg': '腿部飾品', 'acc:neck': '頸部飾品' }
+const ITEM_TAG_NAME: Record<string, string> = { 'acc:leg': '腿部飾品', 'acc:neck': '頸部飾品', medkit: '醫療包' }
 
 export interface InfoSource {
   blueprint?: BlueprintEntry
@@ -26,6 +26,8 @@ export interface InfoSource {
   part?: PartEntry
   /** 引擎算的原廠組合數字（武器、護甲） */
   facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } }
+  /** 一包用幾次的東西（醫療包）：這一包還剩幾次（引擎的 kitUses；沒有次數限制是沒有這個欄位；0ih） */
+  usesLeft?: { left: number; total: number }
   /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
   battle?: BattleDef
   /** 不是設計圖、物品、零件的內容（甲板、構裝、SKIN）：只有名字與說明這幾欄 */
@@ -173,7 +175,7 @@ export function withPartStatEffects(info: ItemInfo, effects: readonly PassiveEff
 /** 一件東西整理成畫面要的資料；內容查不到是 null */
 export function itemInfoOf(src: InfoSource, names: InfoNames): ItemInfo | null {
   if (src.blueprint) return blueprintInfo(src, src.blueprint, names)
-  if (src.item) return itemInfo(src.item, names)
+  if (src.item) return itemInfo(src.item, names, src.usesLeft)
   if (src.part) return partInfo(src.part, names)
   if (src.other) return otherInfo(src.other, names)
   return null
@@ -233,8 +235,9 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   }
 }
 
-function itemInfo(it: ItemEntry, names: InfoNames): ItemInfo {
+function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; total: number }): ItemInfo {
   const rows: InfoRow[] = []
+  if (usesLeft) rows.push(row('uses_left', '剩下的次數', `${usesLeft.left}／${usesLeft.total} 次`))
   rows.push(row('legal', '合法性', legalName(it.legal)))
   rows.push(row('size', '大小', String(it.size)))
   if (isNum(it.weight) && it.weight > 0) rows.push(row('weight', '重量', String(it.weight)))

@@ -92,6 +92,7 @@ const OPEN: Array<[string, string, string, Rec]> = [
   ['b_under_bookstreet', 'F2', 'black_market', {}],
   ['b_kabuki42_mid_south', 'F3', 'arena', {}],
   ['b_kabuki42_upper', 'F3', 'theater', {}],
+  ['b_hive_atrium', 'F1', 'fixer_shop', { time: ['dawn', 'morning', 'noon', 'prime', 'late'] }],   // 0ih：阿蓮雜貨跟著阿蓮的日程（下午她不在店裡；SITES 16.6）
 ]
 /** 出入口兼店的三間（17.1 節）：map: false */
 const ENTRANCE_SHOPS: Array<[string, string]> = [['b_kabuki42_mid_south', 'F3'], ['b_oldport_warehouse', 'F7'], ['b_kabuki42_upper', 'F3']]

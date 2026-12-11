@@ -66,6 +66,7 @@ OPEN = [
     ('b_sakuramachi_denki', 'F7', 'fan_stall', {'time': [*M, 'prime']}), ('b_oldport_night_market', 'F7', 'fan_stall', {'time': PL}),
     ('b_under_drain_hall', 'F1', 'black_market', {}), ('b_under_bookstreet', 'F2', 'black_market', {}),
     ('b_kabuki42_mid_south', 'F3', 'arena', {}), ('b_kabuki42_upper', 'F3', 'theater', {}),
+    ('b_hive_atrium', 'F1', 'fixer_shop', {'time': ['dawn', 'morning', 'noon', 'prime', 'late']}),   # 0ih：阿蓮雜貨跟著阿蓮的日程
 ]
 ENTRANCE_SHOPS = [('b_kabuki42_mid_south', 'F3'), ('b_oldport_warehouse', 'F7'), ('b_kabuki42_upper', 'F3')]
 
@@ -179,7 +180,7 @@ class Blocks(unittest.TestCase):
             self.assertEqual(f['open'], op, (b, m))
         # 網內的區（inner_sea）的街區另由 sea_fixed.py 寫 open: {}（網內的店不打烊，0ct），不在 16.6 的表裡
         have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] != 'inner_sea']
-        self.assertEqual(len(have), 22)   # 0gh：熔爐的軍火檯 +1
+        self.assertEqual(len(have), 23)   # 0gh：熔爐的軍火檯 +1；0ih：阿蓮雜貨 +1
         net = [(b['id'], m, f['open']) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f and b['district'] == 'inner_sea']
         self.assertEqual(net, [('b_avenue_port', 'F3', {})])
         self.assertEqual(set(have), {(b, m) for b, m, _, _ in OPEN})

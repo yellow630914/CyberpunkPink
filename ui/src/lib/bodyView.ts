@@ -95,7 +95,7 @@ function amountText(e: { amount?: number; per?: { track: string; every: number; 
 }
 
 /** 檢定標籤的中文（引擎的標籤原字不給玩家看；0i7：沒有對照又長得像代號的不寫） */
-const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑', resist_control: '抵抗控制', resist_lace: '抵抗粉蕾絲', resist_contract: '抗拒契約', watched: '有人在看', carry: '借槽', mech: '開機甲' }
+const CHECK_TAG_NAME: Record<string, string> = { perception: '感知類', resist_lure: '抵抗誘惑', resist_control: '抵抗控制', resist_lace: '抵抗粉蕾絲', resist_contract: '抗拒契約', watched: '有人在看', carry: '借槽', mech: '開機甲', first_aid: '急救', crack: '解鎖類', inspect: '鑑定' }
 const checkTagName = (t: string): string => CHECK_TAG_NAME[t] ?? (/^[a-z][a-z0-9_:]*$/.test(t) ? '' : t)
 /** 感知類檢定在引擎裡是兩個技能加一個標籤（PERCEPTION_CHECK）；畫面合成一個「感知類」 */
 const PERCEPTION_SKILLS = ['investigate', 'streetwise']

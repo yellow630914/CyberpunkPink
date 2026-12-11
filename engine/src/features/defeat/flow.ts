@@ -546,7 +546,8 @@ export function defeatView(k: Kernel, state: GameState): DefeatViewInfo | null {
     net: pending.net === true, tethered: pending.tethered === true, located: pending.located === true,
     inner, choices,
     accept: {
-      fails_commission: pending.fails_commission, money_max: moneyLimit(state), gear_taken: state.rules.defeatTakeGear,
+      // 斷線（acceptDisconnect）不拿現金、不拿裝備：後果列照實寫「不會被拿」（0ih）
+      fails_commission: pending.fails_commission, money_max: pending.disconnect ? 0 : moneyLimit(state), gear_taken: pending.disconnect ? false : state.rules.defeatTakeGear,
       lines: played ? [] : pending.lines, companions: companionNames(k, state, pending),
     },
     played: pending.played ?? null,

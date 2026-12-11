@@ -43,14 +43,42 @@ interface AidPlan {
   quote: AidQuote | null
 }
 
-/** 背包裡第一件帶急救包標籤的物品（不消耗）。 */
+/** 背包裡帶急救包標籤的物品裡等級最高的一件（同級取背包裡排前面的；加值也是同類只算最高那件，用的就是它）。 */
 function kitIn(k: Kernel, state: GameState, tag: string): string | null {
+  let best: { id: string; grade: number } | null = null
   for (const s of state.inventory) {
     if (s.qty <= 0) continue
-    const tags = k.content.get<ContentEntry & { tags?: unknown }>('item', s.id)?.tags
-    if (Array.isArray(tags) && tags.includes(tag)) return s.id
+    const e = k.content.get<ContentEntry & { tags?: unknown; grade?: unknown }>('item', s.id)
+    if (!(Array.isArray(e?.tags) && e.tags.includes(tag))) continue
+    const grade = typeof e?.grade === 'number' ? e.grade : 0
+    if (!best || grade > best.grade) best = { id: s.id, grade }
   }
-  return null
+  return best?.id ?? null
+}
+
+/** 醫療包已經用掉幾次的計數器（key；一件醫療包用滿 kit_uses 次才從背包拿掉）。 */
+export const kitCounterKey = (id: string): string => `kit_use:${id}`
+
+/**
+ * 一種醫療包現在還能急救幾次（0ih：背包的說明寫「剩 N 次」）。規則表 aid.kit_uses 是 0（不限）時沒有次數，回 null。
+ * left 是目前這一包剩下的次數（背包裡有好幾包時，這一包用完了才換下一包；沒用過的是整包 total）。
+ */
+export function kitUses(k: Kernel, state: Pick<GameState, 'counters'>, id: string): { total: number; left: number } | null {
+  const total = medicalRules(k).aid.kit_uses
+  if (total < 1) return null
+  const e = k.content.get<ContentEntry & { tags?: unknown }>('item', id)
+  if (!(Array.isArray(e?.tags) && e.tags.includes(medicalRules(k).aid.kit_tag))) return null
+  return { total, left: Math.max(0, total - (state.counters[kitCounterKey(id)] ?? 0)) }
+}
+
+/** 這一次急救用掉一次醫療包：第 kit_uses 次用滿才拿掉一包（計數歸零），其餘只記一次。規則表不限次數或沒有醫療包是空的。 */
+function kitUseChanges(k: Kernel, state: GameState, kit: string | null): Change[] {
+  const total = medicalRules(k).aid.kit_uses
+  if (!kit || total < 1) return []
+  const key = kitCounterKey(kit)
+  const done = state.counters[key] ?? 0
+  if (done + 1 < total) return [{ op: 'counter', key, delta: 1 }]
+  return [{ op: 'item', id: kit, qty: -1 }, ...(done > 0 ? [{ op: 'counter', key, delta: -done } as Change] : [])]
 }
 
 /**
@@ -134,9 +162,11 @@ export function aidDraft(k: Kernel, state: GameState, o: AidOpts): ReportDraft {
   }
   if (delta !== 0) changes.push({ op: 'actor.track', id: o.target, track: 'hp', delta })
   if (treated) changes.push({ op: 'actor.condition', id: o.target, condition: TREATED, until: nowOf(state) + q.minutes + rules.treated_minutes })
-  changes.push({ op: 'actor.condition', id: o.target, condition: AIDED }, { op: 'rng', advance: 1 })
+  changes.push({ op: 'actor.condition', id: o.target, condition: AIDED }, { op: 'rng', advance: 1 }, ...kitUseChanges(k, state, q.kit))
   if (treated) lines.push('傷口算處理過了。')
   lines.push('這一次受的傷只能急救一次。')
+  const left = q.kit ? kitUses(k, state, q.kit) : null
+  if (q.kit && left) lines.push(left.left <= 1 ? `這一包${KIT_LABEL}用完了。` : `這一包${KIT_LABEL}還剩 ${left.left - 1} 次。`)
 
   const data = { by: o.by, target: o.target, degree: check.degree, hp: delta, minutes: q.minutes, kit: q.kit }
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: o.by, text: `${DEGREE_NAME[check.degree]}（骰 ${check.natural}，合計 ${check.total}，對 DC ${check.dc}）`, roll: check, tag: 'medical.roll', data: { degree: check.degree } }]

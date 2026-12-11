@@ -73,8 +73,12 @@ export function rollFor(k: GridKernel, state: GameState, skills: string[], dc: n
   return best!
 }
 
-export const rollBeat = (r: Rolled, text: string, data: Record<string, unknown>): TimelineBeat => ({
-  layer: 'meat', actor: r.roller, tag: 'grid.roll', roll: r.roll, data,
+/**
+ * 擲骰的那一拍。skill_name 是這次用的基本功名：基本功 0 級時核心的骰值沒有那一項（值是 0 的加值被濾掉），日誌的「擲骰：○○」會退回屬性名或只寫「+ 0」；名字隨拍帶著（0ih，和 commission.roll 同一個做法）。
+ * 傳了 k 才有名字（查不到就不寫）。
+ */
+export const rollBeat = (r: Rolled, text: string, data: Record<string, unknown>, k?: GridKernel): TimelineBeat => ({
+  layer: 'meat', actor: r.roller, tag: 'grid.roll', roll: r.roll, data: k ? { ...data, skill: r.skill, skill_name: k.stats.skillName(r.skill) } : data,
   text: `${text}：${DEGREE_NAME[r.roll.degree]}（骰 ${r.roll.natural}，合計 ${r.roll.total}，對 DC ${r.roll.dc}）`,
 })
 export const passed = (r: Rolled): boolean => r.roll.degree === 'critical' || r.roll.degree === 'success'
@@ -87,7 +91,7 @@ export function seizeRoll(k: GridKernel, state: GameState, markerId: string): { 
   if (!here) throw new ActionBlocked('現在不在格子地圖上。')
   const map = here.at.map
   const dc = dcBase(extOf(state, map))
-  return { r: rollFor(k, state, ['mechanics', 'interface'], dc, `explore/use/${map}/${markerId}`, ['explore', 'seize']), dc }
+  return { r: rollFor(k, state, ['mechanics', 'interface'], dc, `explore/use/${map}/${markerId}`, ['explore', 'seize', 'crack']), dc }
 }
 
 /** 做這一格能做的事。不成立丟 ActionBlocked 或錯（原因寫成給玩家看的句子）。 */
@@ -137,7 +141,7 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
       break
     case 'C': {
       const r = seizeRoll(k, state, marker.id).r
-      timeline.push(rollBeat(r, `接管${marker.name}`, { marker: marker.id, dc }))
+      timeline.push(rollBeat(r, `接管${marker.name}`, { marker: marker.id, dc }, k))
       changes.push(rngChange)
       ok = passed(r)
       if (ok) {
@@ -152,7 +156,7 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
     default: {
       // $：打開（機械對 DC 基準 ＋ 2）
       const r = rollFor(k, state, ['mechanics'], dc + 2, purpose, ['explore', 'open', 'unlock'])
-      timeline.push(rollBeat(r, `打開${marker.name}`, { marker: marker.id, dc: dc + 2 }))
+      timeline.push(rollBeat(r, `打開${marker.name}`, { marker: marker.id, dc: dc + 2 }, k))
       changes.push(rngChange)
       ok = passed(r)
       summary = ok ? `你打開了${marker.name}。` : `${marker.name}沒打開。`
@@ -201,7 +205,8 @@ export function doorRoll(k: GridKernel, state: GameState, at: [number, number], 
     const hacker = masterOf(k, state)
     if (!hacker) throw new ActionBlocked(NO_MASTER)
     // 駭開（M7-netrun-ext 第二節）：隊上要有人會「主控」，那一位擲智識＋介面；不加追蹤度，被發現就是失敗，加警戒
-    return { r: rollFor(k, state, ['interface'], dc, `explore/unlock/${map}/${x},${y}/hack`, ['explore', 'hack'], hacker), dc }
+    // 帶 crack 標籤：背包裡的破解器（電子鎖的介面 +N；tool_cracker 的被動效果認這個標籤）才加得上（0ih：以前沒帶，擲出來 1d20 ＋ 0）
+    return { r: rollFor(k, state, ['interface'], dc, `explore/unlock/${map}/${x},${y}/hack`, ['explore', 'hack', 'crack'], hacker), dc }
   }
   return { r: rollFor(k, state, [how === 'pick' ? 'mechanics' : 'athletics'], dc, `explore/unlock/${map}/${x},${y}/${how}`, ['explore', how]), dc }
 }
@@ -242,7 +247,7 @@ export function unlock(k: GridKernel, state: GameState, at: [number, number], ho
   }
   return {
     kind: 'action', action: 'grid.unlock', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
-    timeline: [rollBeat(r, name, { at: [x, y], how, dc, ok }), { layer: 'meat', actor: r.roller, text: summary, tag: ok ? 'unlock' : 'unlock_fail', data: { at: [x, y], how, alert: raise } }],
+    timeline: [rollBeat(r, name, { at: [x, y], how, dc, ok }, k), { layer: 'meat', actor: r.roller, text: summary, tag: ok ? 'unlock' : 'unlock_fail', data: { at: [x, y], how, alert: raise } }],
     changes, outcome: { result: ok ? 'unlocked' : 'failed', summary },
   }
 }
@@ -349,7 +354,7 @@ export function loopCamera(k: GridKernel, state: GameState, markerId: string): R
   }
   return {
     kind: 'action', action: 'explore.loop', location: clone(state.location), actor: r.roller, party: [],
-    timeline: [rollBeat(r, `迴圈${cam.name}`, { marker: markerId, dc, ok }), { layer: 'meat', actor: r.roller, text: summary, tag: ok ? 'loop' : 'loop_fail', data: { marker: markerId, zone, alert: ok ? 0 : SURVEILLANCE_ALERT } }],
+    timeline: [rollBeat(r, `迴圈${cam.name}`, { marker: markerId, dc, ok }, k), { layer: 'meat', actor: r.roller, text: summary, tag: ok ? 'loop' : 'loop_fail', data: { marker: markerId, zone, alert: ok ? 0 : SURVEILLANCE_ALERT } }],
     changes, outcome: { result: ok ? 'looped' : 'failed', summary },
   }
 }

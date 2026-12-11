@@ -161,6 +161,10 @@ describe('二、戰鬥外對裝置快駭（不變式 1733～1735）', () => {
     const draft = unlock(ok.k, ok.state, [4, 6], 'hack' as never)
     expect(draft.action).toBe('grid.unlock')
     expect(draft.timeline.find((b) => b.roll)!.roll).toMatchObject({ dc: 5, skill: 'interface', attr: 'intellect' })
+    // 0ih：擲骰那一拍帶基本功名（核心的骰值把 0 級的加值濾掉，日誌才不會缺「擲骰：介面」）
+    const rollBeat = draft.timeline.find((b) => b.roll)!
+    expect(rollBeat.data).toMatchObject({ skill: 'interface' })
+    expect(typeof (rollBeat.data as { skill_name?: unknown }).skill_name).toBe('string')
     ok.commit(draft)
     expect(alertOf(ok)).toBe(0)
     expect(cellsOf(ok)['4,6']).toEqual({ kind: 'door' })

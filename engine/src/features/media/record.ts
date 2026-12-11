@@ -261,7 +261,7 @@ export function onMilestone(k: Kernel, state: GameState, draft: Pick<ReportDraft
   const n = typeof d.stage === 'number' && Number.isFinite(d.stage) ? d.stage : 1
   const net = d.face === 'net'
   const input: RecordInput = {
-    source: { kind: 'stage', ref: id }, label: `「${nameOf(k, 'commission', id)}」第 ${n} 階段`, typeKey: net ? 'stage:net' : 'stage',
+    source: { kind: 'stage', ref: id }, label: `「${isText(d.name) && d.name !== '' ? d.name : nameOf(k, 'commission', id)}」第 ${n} 階段`, typeKey: net ? 'stage:net' : 'stage',
     marks: stage?.marks ?? [], involves: { factions: union(faction, stage?.factions ?? []), people: stage?.people ?? [] }, hint, event: `stage:${id}#${n}`,
   }
   return [...addRecords(recordInits(k, state, input, { cut: stage?.cut ?? [] })), clear]

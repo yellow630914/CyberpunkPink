@@ -17,6 +17,10 @@
       "late"
     ],
     "anywhere": false,
+    "walk_steps_per_block": 10,
+    "walk_step_minutes": 1,
+    "walk_max_blocks": 3,
+    "platform_minutes": 4,
     "passengers": {
       "peak": 4,
       "day": 2,

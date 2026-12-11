@@ -57,7 +57,9 @@ describe('0hi 2：內海重來打贏後不落到空白頁', () => {
   it('netBattleLeaveTo 也先拆；不會把戰鬥頁當離開的頁', () => {
     const st = { run: true, commission: false, jobs: false }
     expect(netBattleLeaveTo('/netcombat?from=/subnet', st)).toBe('/subnet')
-    expect(netBattleLeaveTo('/netcombat?from=/netcombat', st)).toBe('/')
+    // 0ih：拆不出一頁真的畫面時，行程還在就回子網（以前回主畫面，從標題繼續的內海戰鬥重來後落到主畫面）；行程沒了才是主畫面
+    expect(netBattleLeaveTo('/netcombat?from=/netcombat', st)).toBe('/subnet')
+    expect(netBattleLeaveTo('/netcombat?from=/netcombat', { ...st, run: false })).toBe('/')
   })
   it('App：已經在戰鬥頁時，待處理的戰敗入口不再把戰鬥頁的網址當 from 推 /combat', () => {
     expect(AppSrc).toContain("route.path === '/combat' || route.path === '/netcombat'")

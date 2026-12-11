@@ -108,7 +108,9 @@ async function callTaxi(key: string) {
 .why { color: var(--warn); font-size: var(--fs-sm); font-weight: 700; margin: var(--space-2) 0 0; }
 .go { margin-top: var(--space-3); }
 .places, .exits { margin-top: var(--space-2); }
-.pn { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* 店名一列、營業時間在下面一列：右欄窄的時候名字欄只剩一兩個字寬，名字被擠成一字一行（0ih） */
+.places .kv { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.pn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
 .shut { color: var(--warn); }
 .mine { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .mine .h { margin: 0; }

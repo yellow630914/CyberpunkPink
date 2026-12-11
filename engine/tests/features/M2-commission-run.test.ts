@@ -349,6 +349,10 @@ describe('每個階段：選面 → 選分支 → 玩這一段 → 里程碑', (
     expect(reports.map((r) => r.action)).toEqual(['grid.move', 'commission.milestone', 'commission.finish'])
     expect(minutes(game)).toBe(t0 + 360)
     expect(reports[1]!.time.end).toEqual(game.state.time)
+    // 0ih：里程碑那一拍帶委託的名字（錄影的階段標題才不會露 cm_xxx__2__2 這種代號）
+    const ms = reports[1]!.timeline.find((b) => b.tag === 'commission.milestone')!.data as { name?: unknown }
+    expect(typeof ms.name).toBe('string')
+    expect((ms.name as string).length).toBeGreaterThan(0)
     // 做完：狀態與入口、階段的快照都清掉；放行回到平常
     expect(readRun(game.state)).toBeNull()
     expect(game.state.snapshots).toEqual([])

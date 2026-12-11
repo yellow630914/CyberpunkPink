@@ -91,7 +91,7 @@ function placedLens(k: Kernel, state: GameState, p: Placed): Lens | null {
 
 /**
  * 現在在場的每一個鏡頭（錄影的開關與「不准錄」不在這裡看，由 record.ts 看）：義體、攝影臂、無人機、夾著的攝影臂與針孔，照這個順序。
- * 同一個人的義體、攝影臂與無人機各是一個鏡頭。
+ * 同一個人的義體、攝影臂各是一個鏡頭；跟拍蜂（背包工具、全隊共用）只算一台。
  */
 export function lensesOf(k: Kernel, state: GameState, adj: LensAdjust = {}): Lens[] {
   const out: Lens[] = []
@@ -104,9 +104,12 @@ export function lensesOf(k: Kernel, state: GameState, adj: LensAdjust = {}): Len
     const g = statOf(k, state, id, ARM_REC_STAT)
     if (g > 0 && !(adj.folded ?? []).includes(id)) out.push({ id: `arm:${id}`, kind: 'arm', label: `${nameOf(state, id)}的攝影臂`, pov: { kind: 'worn', who: id }, by: id, grade: Math.min(ARM_MAX, g), live: true })
   }
-  for (const id of party) {
-    const g = statOf(k, state, id, DRONE_REC_STAT)
-    if (g > 0) out.push({ id: `drone:${id}`, kind: 'drone', label: `${nameOf(state, id)}的錄影無人機`, pov: { kind: 'drone' }, by: id, grade: Math.min(5, g), live: true })
+  // 跟拍蜂是背包裡的工具，全隊共用同一個 drone_rec（gear/passive.ts toolPassives：「隊上每個人都一樣」）：一台就只算一個鏡頭，
+  // 給隊伍裡第一個有等級的人（主角優先），不然每個隊友各冒出一台，每件事錄好幾則（0ih：潘妮進隊後變兩台）
+  const droneBy = party.find((id) => statOf(k, state, id, DRONE_REC_STAT) > 0)
+  if (droneBy !== undefined) {
+    const g = statOf(k, state, droneBy, DRONE_REC_STAT)
+    out.push({ id: `drone:${droneBy}`, kind: 'drone', label: `${nameOf(state, droneBy)}的錄影無人機`, pov: { kind: 'drone' }, by: droneBy, grade: Math.min(5, g), live: true })
   }
   for (const p of readMedia(state).placed) {
     if ((adj.unclamped ?? []).includes(p.id)) continue

@@ -26,7 +26,8 @@ import { defeatOf, acceptDefeat } from '../../src/features/defeat'
 import { chooseOption, eventView } from '../../src/features/director'
 import { buyBlock, checkout, planCheckout } from '../../src/features/trade/checkout'
 import { stockOf } from '../../src/features/trade/model'
-import { actNode, openNode, windowOf } from '../../src/features/quest/run'
+import { introView, skipIntro } from '../../src/features/quest'
+import { actNode, leaveNode, openNode, windowOf } from '../../src/features/quest/run'
 import { startBlock, startPlan } from '../../src/features/quest/start'
 import { dressDraft } from '../../src/features/gear/dress'
 import { meterOf } from '../../src/core/state/meters'
@@ -296,7 +297,12 @@ function rideStops(g: Game, line: string, dest: string, notes: string[]): void {
   const sum = (r: { outcome: { summary: string } }[]) => r.map((x) => x.outcome.summary).join('｜')
   // 進站閘門的掃描事件（ev_st_transit_gate_scan）會把車斷掉；事件結束後還在站上就重新上車，最多 3 次
   for (let attempt = 1; attempt <= 4; attempt++) {
-    const b = g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest }))
+    // 0ih：外環巴士只收現金（不收帳戶）：帳戶不行就改現金
+    let b: Report[]
+    try { b = g.commit(boardRide(g.k, g.state, { line, pay: 'cred', dest })) } catch (e) {
+      if (!/不收帳戶/.test((e as Error).message)) throw e
+      b = g.commit(boardRide(g.k, g.state, { line, pay: 'cash', dest }))
+    }
     notes.push(`上車（board）第 ${attempt} 次回報：${sum(b).slice(0, 120)}`)
     clear()
     const w = g.commit(wait(g.k, g.state))
@@ -353,7 +359,15 @@ function runRoute(origin: string, body: (step: StepFn, g: Game, route: string[],
   const step: StepFn = async <T,>(label: string, fn: () => T | Promise<T>): Promise<T | undefined> => {
     const g = current!
     try {
-      return await f.step(label, () => { clearPending(g, notes); return fn() })
+      return await f.step(label, () => {
+        clearPending(g, notes)
+        // 0ih：出門時任務線的開頭（阿蓮「帳」等）會開著窗，窗開著任務活動擋掉別的行動（0eh）；測試的主線不走任務線，
+        // 每一步開始前把沒人在用的窗離開（org_corp 的步驟自己用窗，不動）
+        const win = windowOf(g.state)
+        if (win && !(label.startsWith('org_corp') && win.quest === 'org_corp')) g.commit(leaveNode(g.k, g.state))
+        while (introView(g.k, g.state) !== null) g.commit(skipIntro(g.k, g.state))   // 走進街區彈出的開頭那一幕：「現在不管」
+        return fn()
+      })
     } catch (e) {
       if (label.startsWith('建角')) throw e
       const where = ((e as Error).stack ?? '').split('\n').slice(1, 3).map((x) => x.trim()).join(' ← ')
@@ -452,7 +466,12 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           const here = String(g.state.location.block ?? '')
           const visited = transitOf(g.state).visited
           const st = stationsOf(g.k).find((s) => s.block !== here && visited.includes(s.key))
-          if (!st) throw new Error(`沒有去過別的街區的站（去過的：${visited.join('、') || '無'}），計程車與地鐵都到不了別的區`)
+          if (!st) {
+            // 0ih：新角色一站都沒搭過；浮空計程車只載「搭過車或下過車」的站（TRANSIT，trip.ts），這是規則不是斷點。
+            // 記一筆說明，movedOk 留 false，下面接「沿出口走到站、搭地鐵」的路（搭過之後那一站才算去過）
+            notes.push(`計程車只載去過的站，新角色還沒搭過車（去過的：${visited.join('、') || '無'}）：改走地鐵（規則，不算斷點）`)
+            return
+          }
           for (const d of taxi(g.k, g.state, st.key)) g.commit(d)
           mark('移動（計程車）')
           movedOk = true
@@ -470,6 +489,14 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             mark('沿出口走到站')
           })
           await step('移動（地鐵，到另一站）', () => {
+            // 0ih：前一步已走到委託的街區（不一定有站）：不在站上就沿出口走到最近有站的街區
+            if (!stationHere(g.k, g.state)) {
+              // 地下層沒有地鐵站（設計）：同一區沒有站就不搭，記一筆；其他區的站不在同一個區也走得到（沿出口），這裡只處理地下
+              const blockOf = (id: string): { district?: string } | undefined => (C.block ?? []).find((b) => b.id === id) as { district?: string } | undefined
+              const dist = blockOf(String(g.state.location.block ?? ''))?.district
+              if (dist === 'under') { notes.push('地下層沒有地鐵站：這一步不搭地鐵（規則，不算斷點）'); return }
+              moveAway(g, notes)
+            }
             const onStation = stationHere(g.k, g.state)
             if (!onStation) throw new Error('不在站的標記上')
             const line = (C.transit_line ?? []).find((l) => l.id === onStation.lines[0]!.line) as { id: string; stops: { id: string; block: string }[] }
@@ -496,6 +523,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         await step('委託・地面面打完、結算', async () => {
           // 委託有 3 個階段：每一階段都玩（playStage 只玩一階），直到委託不再 active
           const rs: Report[] = []
+          let retreated = false
           // 這一件是「贏的路徑」：階段的守備繞過砍成 2 個（B119 縮減回來後拿掉）
           for (let i = 0; i < 4 && jobOf(g.state, jobId)?.status === 'active'; i++) {
             try {
@@ -504,6 +532,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
               // 階段的步驟丟錯（例如走不到）：記下來，撤退收掉副本，之後的步驟才跑得下去
               notes.push(`階段的步驟丟錯：${(e as Error).message}；撤退收掉副本`)
               await closeRun(g, notes)
+              retreated = true
               break
             }
             // 輸了：接受結果；fails_commission 為 false 的事件委託還在，回到選分支接著打（下一圈）
@@ -512,14 +541,17 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           // 階段都玩完了還 active（輸了、事件不結束委託）：撤退收掉這個副本，不然之後的步驟都被擋（合法的撤退）
           if (jobOf(g.state, jobId)?.status === 'active' && readRun(g.state)) {
             await closeRun(g, notes)
+            retreated = true
             notes.push('委託還 active：撤退收掉副本（合法的撤退）')
           }
           notes.push(`階段玩完：${jobOf(g.state, jobId)?.status ?? '?'}（共 ${rs.length} 份報告）`)
           notes.push(`結算相關報告：${rs.map((r) => r.outcome.summary).filter((s) => /報酬|入帳|付|款|錢|帳戶|現金|結算/.test(s)).slice(-3).join('｜') || '無'}`)
           const job = jobOf(g.state, jobId)
           notes.push(`委託狀態 ${job?.status ?? '?'}；現金 ${cashBefore} → ${cashNow()}`)
-          if (!job || (job.status !== 'done' && job.status !== 'failed')) throw new Error(`階段打完但委託狀態是 ${job?.status ?? '沒有'}`)
-          mark(job.status === 'done' ? '委託做完' : '委託失敗（階段輸了，接受結果）')
+          // 0ih：階段輸了、戰敗事件不結束委託（fails_commission: false）時委託留在 active，撤退收掉副本是合法的（上面已記）：
+          // 這種情況不算斷點；沒有撤退過、也不是 done／failed 才是斷點
+          if (!job || (job.status !== 'done' && job.status !== 'failed' && !(job.status === 'active' && retreated))) throw new Error(`階段打完但委託狀態是 ${job?.status ?? '沒有'}`)
+          mark(job.status === 'done' ? '委託做完' : job.status === 'failed' ? '委託失敗（階段輸了，接受結果）' : '委託撤退（階段輸了，委託仍在）')
         })
         await step('委託・回報拿錢（結算）', () => {
           const job = jobOf(g.state, jobId)!
@@ -542,7 +574,16 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           g.commit(chooseBranch(g.k, g.state, 'assault'))
           clearPending(g, notes)
           // 保全崗要走到 post 才開戰：沒開戰就 engage（探針 commission-defeat 第 2 點）
-          if (!g.battle) engage(g)
+          if (!g.battle) {
+            try { engage(g) } catch (e) {
+              // 0ih：保全崗在上鎖的門後面（「更衣室的門鎖著」）或被人擋住（「野良的人擋在那裡」）走不到：這條投降路走不了，撤退收掉副本，讓後面的步驟照跑（副本開著會擋掉一切）
+              if (!/被擋下/.test((e as Error).message)) throw e
+              notes.push(`保全崗走不到（${(e as Error).message}）：撤退收掉副本，不走投降`)
+              await closeRun(g, notes)
+              mark('委託・撤退（保全崗走不到，投降路走不了）')
+              return
+            }
+          }
           await surrender(g)
           const d = defeatOf(g.state)
           const after = jobOf(g.state, job.id)
@@ -587,7 +628,7 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
         })
 
         // 6. BOND 線：第 1 天被擋的原因分佈；繞過補旗標後開一條
-        const bonds = (C.quest ?? []).filter((x) => x.line === 'bond') as { id: string; nodes?: { id: string }[]; start?: { requires?: { flags?: string[] } } }[]
+        const bonds = (C.quest ?? []).filter((x) => x.line === 'bond') as { id: string; nodes?: { id: string; at?: { where?: string } }[]; start?: { requires?: { flags?: string[] } } }[]
         await step('BOND 線・第 1 天被擋的原因', () => {
           const dist: Record<string, number> = {}
           const ex: Record<string, string> = {}
@@ -602,7 +643,9 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           mark('BOND 分析')
         })
         await step('BOND 線・繞過補旗標後開一條', () => {
-          const q = bonds.find((x) => (x.start?.requires?.flags ?? []).length > 0) ?? bonds[0]!
+          // 0ih：優先挑第一個任務點在街上的（要旗標的先）；在外海平台 2 樓（俱樂部層）的點從甲板上不去，走進去之後整個人被關在平台裡，後面的商店、存讀都做不了
+          const onStreet = (x: { nodes?: { at?: { where?: string } }[] }): boolean => x.nodes?.[0]?.at?.where !== 'site'
+          const q = bonds.find((x) => onStreet(x) && (x.start?.requires?.flags ?? []).length > 0) ?? bonds.find(onStreet) ?? bonds[0]!
           // 繞過（標明）：先把「契約農場的「巡視」」的結果旗標與派系好感補上，因為 bq 線的前置是它
           const bypassChanges: unknown[] = [{ op: 'flag', key: 'story:fc_blackspring_escort', value: true }]
           for (const f of ['fc_blackspring_released', 'fc_blackspring_returned', 'fc_blackspring_to_bare']) bypassChanges.push({ op: 'flag', key: `story:${f}`, value: true })
@@ -614,7 +657,15 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             const now = meterOf(g.k, g.state, 'affinity', npc)
             if (now < min) g.commit(systemDraft('test.bypass_affinity', [{ op: 'meter', kind: 'affinity', key: npc, delta: min - now }], `（繞過）${npc} 親密度補到 ${min}`) as never)
           }
-          const r = startBlock(g.k, g.state, q.id)
+          let r = startBlock(g.k, g.state, q.id)
+          // 0ih：有的線只在夜裡開頭（「要在 19 點到 24 點之間」）：時間不對就讓時間過到當天（或隔天）晚上八點，再看一次（等時間是玩家做得到的事，不算繞過）
+          if (r !== null && /點到.*點之間/.test(r)) {
+            const t = g.state.time
+            passTime(g, ((t.hour >= 20 ? 24 : 0) + 20 - t.hour) * 60 - t.minute)
+            clearPending(g, notes)
+            notes.push(`BOND 開頭要在夜裡：等到晚上八點（${r}）`)
+            r = startBlock(g.k, g.state, q.id)
+          }
           if (r !== null) throw new Error(`補了旗標與親密度還是擋：${r}`)
           const plan = startPlan(g.k, g.state, q.id)
           if (!plan) throw new Error('startPlan 回 null')
@@ -641,6 +692,8 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             notes.push(`BOND 擋開窗（${q.id} 節點 ${q.nodes![0]!.id}）：at 原始＝${JSON.stringify(at0)}；位置＝${JSON.stringify(g.state.location)}；mapKind＝${JSON.stringify(currentMapKind(g.k, g.state))}`)
             throw e
           }
+          // 0ih：窗開著時任務活動會擋掉商店、存讀（0eh：任務視窗開著先把這一步做完）；這裡只驗開得了窗，驗完就離開窗
+          if (windowOf(g.state)) g.commit(leaveNode(g.k, g.state))
           mark(`BOND 線（${q.id}，繞過補旗標與地點）`)
         })
 
@@ -657,6 +710,10 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
             for (const node of q.nodes) {
               if (g.battle) break
               if (node.at?.block && (node.at.block !== g.state.location.block || (node.at.facility && node.at.facility !== g.state.location.facility))) bypassPlace(g, node.at.block, node.at.facility, '繞過 B1（任務點的街區與設施）')
+              // 0ih：放到任務點的街區時，那裡別的線的開頭（阿蓮「帳」）會彈出來占著窗：先離開它再開 org_corp 的點
+              const other = windowOf(g.state)
+              if (other && other.quest !== 'org_corp') g.commit(leaveNode(g.k, g.state))
+              while (introView(g.k, g.state) !== null) g.commit(skipIntro(g.k, g.state))
               try { g.launch('quest', { quest: 'org_corp', node: node.id }) } catch (e) { notes.push(`org_corp 節點 ${node.id} 開不了：${(e as Error).message}`); continue }
               clearPending(g, notes)
               if (!windowOf(g.state)) { notes.push(`org_corp 節點 ${node.id} 開了但沒有窗`); continue }

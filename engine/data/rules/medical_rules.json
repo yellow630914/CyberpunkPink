@@ -6,7 +6,8 @@
       "minutes": 10,
       "dc": 13,
       "kit_bonus": 2,
-      "kit_tag": "medkit"
+      "kit_tag": "medkit",
+      "kit_uses": 5
     },
     "heal_price": {
       "clinic": 8,

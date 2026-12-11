@@ -194,7 +194,7 @@ function pickMarker(m: QuestMarker) {
   if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
   const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
   if (cell) go([cell.x, cell.y])
-  else if (m.where.kind === 'npc' && whereNowFn) goToPerson(m)
+  else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)
   else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') goToPlace(m)
   else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
 }
@@ -204,11 +204,18 @@ function pickMarker(m: QuestMarker) {
  */
 const whereNowFn = (e.people as unknown as { whereNow?: (id: string) => WhereNowView | null }).whereNow
 /** 點跟著人走的任務列：說她現在在哪，在這一塊就走到她旁邊（或她那間設施），在別的街區就走向通往她那邊的出口（lib/questNext 的 tripToPerson） */
-function goToPerson(m: QuestMarker) {
+async function goToPerson(m: QuestMarker): Promise<void> {
   const id = m.where.id
   const folded = e.people.nearby().folded.find(p => p.id === id)
   const where = whereNowFn?.(id) ?? null
   const marker = where?.facility?.marker
+  // 人在店裡（小地圖）時，街上的設施與格子在這張圖上不存在，走過去會「那一格站不上去」（0ih）：她就在這間店裡就說附近沒看到；
+  // 她在這一塊別的地方就先走到門口出店，再照街上的路帶
+  if (w.value.room && where?.here) {
+    if (marker && marker === w.value.facility?.marker) { ui.toast(`${m.where.name.replace(/^跟著\s*/, '')}現在在這間店裡，但你附近沒看到她。`, 'warn'); return }
+    if (!(await leaveShop())) return
+    return goToPerson(m)
+  }
   const fac = marker ? w.value.facilities.find(f => f.marker === marker) : undefined
   const trip = tripToPerson({
     name: m.where.name.replace(/^跟著\s*/, ''), hint: m.where.hint, where,
@@ -239,6 +246,8 @@ function goToPlace(m: QuestMarker) {
 /** 任務日誌點了開著的任務點（0hi）：備忘錄已經關了，這裡照右欄任務列同一套帶路；人不在主畫面時，進來才讀到 */
 watch(() => ui.guideReq, (m) => { if (m) { ui.guideReq = null; pickMarker(m) } }, { immediate: true })
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
+/** 右欄「任務」只列畫在地圖格子上的：沒有固定格子的已經列在左欄地圖上方的「這一塊的任務」，不再各列一次（0ih） */
+const placedRows = computed<QuestMarker[]>(() => Object.values(qLayout.value.cells).flatMap(g => g.items))
 /** 這塊街區沒有任務標記時仍列進行中任務的下一步（日誌裡開著、有寫在哪的任務點）；回到街上不用開備忘錄也看得到下一步（0h9） */
 const nextRows = computed<QuestMarker[]>(() => nextStepMarkers(e.quest.log(), NEXT_STEPS_MAX, new Set(questRows.value.map(r => `${r.quest}/${r.node}`))))
 /** 鍵盤：方向鍵或 WASD 走一格（App.vue 的全域快捷鍵，不必先點地圖） */
@@ -394,9 +403,27 @@ function onEnter() {
 }
 /** 這一塊街區的出口（右欄「出口」）：點了走過去，走上出口那一格引擎就換街區 */
 const exits = computed(() => exitList(w.value, diveExitLock(e.dive.view(), w.value.block?.id, e.blockOf('grid.move'))))
-async function goExit(x: { at: [number, number] | null; blocked?: string | null }) {
+/** 人在店裡：走到門口、出店（引擎的 world.leave）；回傳出得了店（出不去就把原因放提示列；0ih） */
+async function leaveShop(): Promise<boolean> {
+  const door = roomDoor.value
+  if (!w.value.room || !door) return false
+  if (!walk(door)) return false
+  const out = await e.world.leave()
+  if (out.status !== 'applied') { ui.toast(out.reason ?? '現在出不去。', 'warn'); return false }
+  await nextTick()
+  return true
+}
+async function goExit(x: { at: [number, number] | null; blocked?: string | null; to?: string }) {
   if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return }
-  // 引擎說從這裡走不到這個出口（店裡、上鎖的門）：原因直接給，不去走
+  // 人在店裡：街上的出口要先從門口出去。帶路（跟著某人、回報點在別的街區）不能只丟一句原因就停，自己走到門口、出店，再接著往出口走（0ih）
+  if (x.blocked && x.to && w.value.room && roomDoor.value) {
+    if (!(await leaveShop())) return
+    const again = w.value.exits.find(v => v.to === x.to)
+    if (again && !again.blocked) await goExit(again)
+    else if (again?.blocked) ui.toast(again.blocked, 'warn')
+    return
+  }
+  // 引擎說從這裡走不到這個出口（上鎖的門…）：原因直接給，不去走
   if (x.blocked) { ui.toast(x.blocked, 'warn'); return }
   if (!x.at) return
   // 人就站在這個出口上（剛從對面過來）：走過去是零格，什麼都不會發生；這時按它等於「前往」（引擎的 world.go）
@@ -578,9 +605,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <RunHere v-if="runOn" />
         <template v-else>
         <NearbyPeople v-if="!homeBuild" />
-        <section v-if="questRows.length && !homeOn" class="panel cut pad" data-quest-here>
+        <section v-if="placedRows.length && !homeOn" class="panel cut pad" data-quest-here>
           <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照系統的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
-          <QuestMarkerList :items="questRows" @pick="pickMarker" />
+          <QuestMarkerList :items="placedRows" @pick="pickMarker" />
         </section>
         <section v-if="nextRows.length && !homeOn" class="panel cut pad" data-quest-next>
           <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的不重複）。點一列：在別的街區就走向通往那邊的出口，每過一個出口再點一次接著走；跟著人走的，說她現在在哪並走向她；「回家」走向家。</Hint></p>

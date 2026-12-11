@@ -18,7 +18,7 @@
 //     face.opinion 交回照 V38：非最後一個階段不論輸贏都過（major 給 op_major、minor 給 op_minor、draw 什麼都沒有、lost 給 op_lost 並警戒 +10、目標勢力敵對值 +3；小勝以上才給這一面的 gives）；
 //     最後一個階段（V37）小勝以上做完、其餘（opinion 的三選一已經選了接受）失敗回到入口；被收買、被帶走不論哪個階段都失敗；每一場記在 Run.opinion；贏了的輿論階段評價 +1、走了輿論留下「公開的敵人」；
 //     重來這一場：回去之後副本停在「選完分支、這一段還沒開」，用 replay 再開一次（Run.pick 記著 desk、bring、outsource）。
-//   資料慣例的兩拍：commission.enter（data: id、grade、faction、stream_goals）、commission.milestone（data: id、stage、face、faction、grade、record?）；
+//   資料慣例的兩拍：commission.enter（data: id、grade、faction、stream_goals）、commission.milestone（data: id、stage、face、faction、grade、name?、record?）；
 //     直播中（條件 live_on 成立）潛行的分支選不了。
 // 詞條（M7-engine-followups-5 GP10）：副本的 mod_fx 和連動一起算進那一段的效果（effectsFor；from 記 mod:<id>）：遭遇少幾個、多一場遭遇（第二個保全崗）、增援換勢力或人數、
 //   警戒與追蹤度的起始與每次上漲（警戒的上漲由 report.before 補差額；追蹤度交給 netrun 的 fx.trace_rise）、副本自己擲的檢定改 DC、戰鬥裡我方的命中（battle 的修正）。

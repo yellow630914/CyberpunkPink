@@ -117,11 +117,13 @@ export const leaveTo = (_kind: string | null): string => '/'
 
 /**
  * 內海戰鬥結束離開時去哪（P1）：照引擎的狀態，不照戰鬥開始時的 from。
- * 行程還在回 from（子網）；行程沒了但人還在潛入中、離開的結算還在（迷宮館打輸）回 from 看結算；行程沒了回主畫面（副本還在時主畫面就是副本模式；0ew-5）。
+ * from 沒有用（從標題「繼續」進來）時，行程或結算還在就回子網；行程還在回 from（子網）；行程沒了但人還在潛入中、離開的結算還在（迷宮館打輸）回 from 看結算；行程沒了回主畫面（副本還在時主畫面就是副本模式；0ew-5）。
  */
 export function netBattleLeaveTo(from: string, st: { run: boolean; commission: boolean; jobs: boolean; settle?: boolean }): string {
   // from 本身是戰鬥頁的網址（待處理的戰敗入口把整個網址當 from 套了一層）：拆回最裡面能用的那一頁，不然打完回到沒有戰鬥的空白戰鬥頁（0hi）
   const back = unwrapFrom(from)
+  // from 沒有用（從標題「繼續」讀到打到一半的內海戰鬥，網址是 from=/title，拆不出一頁真的畫面；0ih）：行程還在、或離開的結算還在，回子網頁，不丟到主畫面
+  if (back === '/' && (st.run || st.settle)) return '/subnet'
   if (!back.startsWith('/subnet')) return back
   if (st.run) return back
   // 迷宮館打輸：行程收尾了（netrun.logout、maze.result），人還在潛入中、離開的帳還沒看——回子網頁的結算

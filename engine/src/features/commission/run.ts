@@ -723,6 +723,8 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), tag: 'commission.milestone', text: `${stageName(run.def, n)}完成。`,
     data: {
       id: run.def.id, stage: n, face: run.face, faction: run.def.target_faction, grade: gradeOf(run.def.grade),
+      // 0ih：委託的名字（接下來的實例 id 像 cm_fx_alian__2__2，不是內容 id，媒體查不到名字會把代號寫進紀錄標題）
+      ...(typeof run.def.name === 'string' && run.def.name !== '' ? { name: run.def.name } : {}),
       ...(isRecord(face?.record) ? { record: clone(face.record) } : {}),
       last, gained: links.filter((l) => l.from === n && !(OPINION_LINKS as readonly string[]).includes(l.id) && run.def.links[l.id]?.type !== 'trouble').map((l) => l.id), fought: run.won === true,
       ...(face?.goal ? { goal: face.goal.kind } : {}), alert,

@@ -9,7 +9,7 @@ import { ContentError, effectCtx, meterOf, preferOf } from '../../src'
 import { chooseBranch, chooseFace, commissionView, readRun, stageEffects, targetCast } from '../../src/features/commission'
 import { attackParts } from '../../src/features/commission/model'
 import { directorFeature, eventRunFeature } from '../../src/features/director'
-import { acceptDefeat, defeatFeature, defeatOf, winnersOf } from '../../src/features/defeat'
+import { acceptDefeat, defeatFeature, defeatOf, defeatView, winnersOf } from '../../src/features/defeat'
 import { enemyMode, unitMode } from '../../src/features/enemies'
 import { enemyUnit } from '../../src/features/enemies/stats'
 import type { FixerEntry, Offer } from '../../src/features/fixer'
@@ -199,6 +199,8 @@ describe('不變式 2158：斷線：沒有事件視窗；接受時交回 disconn
     await lose(a)
     const p = defeatOf(a.g.state)!
     expect(p).toMatchObject({ disconnect: { sink: 5, deposit: true }, skipped: true, stage: 'played' })
+    // 0ih：斷線不拿現金也不拿裝備，戰敗頁的後果列照實寫
+    expect(defeatView(a.g.k, a.g.state)!.accept).toMatchObject({ money_max: 0, gear_taken: false })
     const [rep] = a.g.commit(acceptDefeat(a.g.k, a.g.state))
     expect(a.log).toHaveLength(1)
     expect(a.log[0]!.result).toMatchObject({ disconnect: true, deposit: true, kind: 'disconnect' })

@@ -191,7 +191,7 @@ function teamSlip(k: GridKernel, state: GameState, map: string, group: string, d
   for (const id of ids) {
     const r = rollFor(k, state, ['stealth'], dc, `explore/slip/${map}/${group}/${id}`, ['explore', 'sneak', 'infiltrate'], id)
     if (r.roll.degree !== 'critical' && r.roll.degree !== 'success') ok = false
-    beats.push(rollBeat(r, `${state.actors[id]?.name ?? id}潛行`, { group, dc }))
+    beats.push(rollBeat(r, `${state.actors[id]?.name ?? id}潛行`, { group, dc }, k))
   }
   return { ok, beats }
 }

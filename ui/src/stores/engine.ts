@@ -90,7 +90,7 @@ import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
-import { regionView as worldRegion } from '@engine/src/features/world'
+import { regionView as worldRegion, worldOf as worldStateOf } from '@engine/src/features/world'
 import { networkView as transitNetwork, routeBetween as transitRoute } from '@engine/src/features/transit'
 import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
@@ -1628,7 +1628,7 @@ export const useEngine = defineStore('engine', () => {
           return itemInfoOf({ blueprint: bp, facts: stockFacts(game.k, game.state, id), ...(cyberware.readBattle(bp.battle) ? { battle: cyberware.readBattle(bp.battle)! } : {}), ...(isBridgeBp ? { bridge: cyberware.capacityOfProduct(game.k, id, undefined, cyberware.cyberRules(game.k).cap_min) } : {}) }, infoNames)
         }
         const it = c.get<ItemEntry>('item', id)
-        if (it) return itemInfoOf({ item: it }, infoNames)
+        if (it) { const ku = medical.kitUses(game.k, game.state, id); return itemInfoOf({ item: it, ...(ku ? { usesLeft: ku } : {}) }, infoNames) }
         const pt = part ?? c.get<PartEntry>('part', id)
         if (pt) return itemInfoOf({ part: pt }, infoNames)
         for (const kind of ['deck', 'construct', 'skin'] as const) {
@@ -2156,7 +2156,7 @@ export const useEngine = defineStore('engine', () => {
 
   const transit = {
     /** 城市地圖的路網：線別、站、步行（0dt） */
-    network: () => { void state.value; return transitNetwork(game.k, game.state) },
+    network: () => { void state.value; return transitNetwork(game.k, game.state, worldStateOf(game.state).visited) },
     /** 兩站之間怎麼走（0dt 查路線） */
     route: (from: string, to: string) => { void state.value; return transitRoute(game.k, game.state, from, to) },
     view: byState((): TransitView => transitView(game.k, game.state)),
@@ -2817,10 +2817,10 @@ export const useEngine = defineStore('engine', () => {
         return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在做不了。', reports: [] })
       }
     },
-    /** 和這個人的互動紀錄（引擎的報告，照時間，最新的在最下面） */
+    /** 和這個人的互動紀錄（引擎的報告）：最近 limit 則，新的在前（LogView 收的順序；以前給舊的在前，打開視窗停在最舊的一則，0ih） */
     talkLog: (id: string, limit = 12): EngineLogEntry[] => {
       void state.value
-      return game.state.reports.filter((r) => r.args?.target === id && r.action !== 'ui.legacy' && r.action !== TEXT_FILL).slice(-limit)
+      return game.state.reports.filter((r) => r.args?.target === id && r.action !== 'ui.legacy' && r.action !== TEXT_FILL).slice(-limit).reverse()
         .map((r) => logEntryOf(r, (c: Change[]) => describeChanges(game.state, c), placeName))
     },
     /** 名冊：容量、成員（出場費、忠誠、有空沒有）、候選人、同行 */

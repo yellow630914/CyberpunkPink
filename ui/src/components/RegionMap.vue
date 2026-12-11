@@ -44,8 +44,8 @@ watch(() => props.view.district.id, centerOnMe)
         </g>
         <g class="outs">
           <g v-for="o in lay.outs" :key="o.from + o.marker" class="out" data-out role="button" tabindex="0" :aria-label="`${o.fromName}通往${o.toDistrictName}`" @click="emit('district', o.toDistrict)" @keydown.enter="emit('district', o.toDistrict)">
-            <line :x1="o.ax" :y1="o.ay" :x2="o.x - 1" :y2="o.y + 4" class="outline" :class="{ closed: !!o.closed }" />
-            <text :x="o.x + 2" :y="o.y + 4" :text-anchor="o.anchor" class="outtext">→ {{ o.label }}</text>
+            <line :x1="o.ax" :y1="o.ay" :x2="o.lx" :y2="o.ly" class="outline" :class="{ closed: !!o.closed }" />
+            <text :x="o.tx" :y="o.ty" :text-anchor="o.anchor" class="outtext">{{ o.anchor === 'end' ? `${o.label} ←` : `→ ${o.label}` }}</text>
           </g>
         </g>
         <g v-for="n in lay.nodes" :key="n.id" class="node" data-node :data-id="n.id" :class="{ here: n.here, sel: n.id === pickedBlock, seen: n.visited, bridge: n.kind === 'bridge', unsure: n.uncertain }" role="button" tabindex="0" :aria-pressed="n.id === pickedBlock" :aria-label="n.name" @click="emit('go', view.district.id, n.id)" @keydown.enter="emit('go', view.district.id, n.id)">

@@ -411,7 +411,7 @@ export function planWeek(k: Pick<Kernel, 'hooks' | 'content' | 'meters' | 'timeR
 /** 欠繳週數對到下坡路的哪一格（FIXER 第 4 節的四步）：1 鎖義體、2 討債人上門、3 債權賣給伊甸園、4 以後要求簽契約。 */
 export const STEPS = ['lock', 'collector', 'debt', 'contract'] as const
 export const STEP_TEXT: Record<(typeof STEPS)[number], string> = {
-  lock: '鎖義體：訂閱的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '被要求簽契約',
+  lock: '鎖義體：帶授權鎖的件都鎖住，房東寄來警告', collector: '討債人上門', debt: '債權賣給債主，所有欠款變成一筆債', contract: '被要求簽契約',
 }
 
 // ---- 預覽 ----

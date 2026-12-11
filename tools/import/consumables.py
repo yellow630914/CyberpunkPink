@@ -293,9 +293,9 @@ for _g in (2, 3):
          effects=[_tool_check('義體工具組', 'cyber_toolkit', 1, skills=['cyberware'])] if _g == 3 else None,
          gaps=[('engine-gap', '不用工作台就能拆戰利品上的義體' if _g == 2 else '不用工作台就能拆戰利品上的義體（III 另外義體學 +1 已寫成被動效果）',
                 '拆戰利品義體要不要工作台是 cyberware 的拆件規則，沒有「有這件工具就免工作台」的掛點')])
-    _put(f'tool_cracker_{_g}', f'{SEC_TOOL} 表列 tool_cracker：解授權鎖的義體學 +{_g}（cyberware/crack.ts 的檢定帶 crack 標籤）',
+    _put(f'tool_cracker_{_g}', f'{SEC_TOOL} 表列 tool_cracker：解授權鎖的義體學 +{_g}（cyberware/crack.ts 的檢定帶 crack 標籤）；電子鎖的介面 +{_g}（explore 的駭開與接管控制面板、內海破解閘門都帶 crack 標籤；0ih）',
          effects=[_tool_check('破解器', 'cracker', _g, tags=['crack'])],
-         gaps=[('engine-gap', f'電子鎖的介面 +{_g}；要走到鎖的旁邊開；每次失敗留下同人社團的標誌', '電子鎖（介面檢定）的檢定沒有標籤、也沒有「走到鎖旁邊」與失敗留記號的掛點')])
+         gaps=[('engine-gap', '要走到鎖的旁邊開；每次失敗留下同人社團的標誌', '沒有「走到鎖旁邊」與失敗留記號的掛點（電子鎖的介面 +N 已經接上：駭開帶 crack 標籤，0ih）')])
     _put(f'tool_appraiser_{_g}', f'{SEC_TOOL} 表列 tool_appraiser：鑑定的檢定 +{_g}（auction/inspect.ts 的檢定帶 inspect 標籤）',
          effects=[_tool_check('鑑定儀', 'appraiser', _g, tags=['inspect'])],
          gaps=[('engine-gap', '看出後門與追蹤器；鑑定過的東西崑崙也知道', 'TRADE 6.3、8.1 節的鑑定結果與回報後門不是檢定加值')])

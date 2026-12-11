@@ -61,7 +61,7 @@ describe('0dt 區域地圖的畫面整理', () => {
     expect(wrapName('四十二番街中城南')).toHaveLength(2)
     expect(wrapName('一二三四五六七八九十十一十二').every((l) => [...l].length <= 6)).toBe(true)
   })
-  it('regionLayout：座標照格子、連線從圓邊到圓邊、橋接區的名字只取括號前、通往別區的出口在圓的右上角', () => {
+  it('regionLayout：座標照格子、連線從圓邊到圓邊、橋接區的名字只取括號前、通往別區的出口在圓的斜上角', () => {
     const l = regionLayout(view())
     const a = l.nodes.find((n) => n.id === 'a')!
     const b = l.nodes.find((n) => n.id === 'b')!
@@ -71,7 +71,8 @@ describe('0dt 區域地圖的畫面整理', () => {
     expect(l.edges[0]!.x2).toBeLessThan(b.cx)
     expect(l.nodes.find((n) => n.id === 'c')!.label).toEqual(['豎井'])
     expect(b.badge).toBe('◆1')
-    expect(l.outs[0]!.x).toBeGreaterThan(a.cx)
+    // 0ih：出口從圓的斜角伸出去，右上被隔壁圓的◆數字佔了就改左上（不壓到別的字）；不論哪一邊都在圓的外面、圓的上方
+    expect(Math.abs(l.outs[0]!.x - a.cx)).toBeGreaterThan(a.r * 0.5)
     expect(l.outs[0]!.y).toBeLessThan(a.cy)
     expect(l.width).toBeGreaterThan(0)
   })

@@ -83,7 +83,7 @@ describe('0h9③：點跟著人走的任務列', () => {
     expect(noPath.warn).toBe(true)
   })
   it('MainScreen：跟著人走又沒有格子的標記走 goToPerson；store 的 people.whereNow 沒接上時退回舊的 toast', () => {
-    expect(MainSrc).toContain("else if (m.where.kind === 'npc' && whereNowFn) goToPerson(m)")
+    expect(MainSrc).toContain("else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)")
     expect(MainSrc).toContain('tripToPerson({')
     expect(MainSrc).toContain('void goExit(x)')
     expect(MainSrc).toContain('到${m.where.name}去。')

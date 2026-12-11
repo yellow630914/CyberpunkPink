@@ -156,7 +156,7 @@ function placeName(k: Kernel, run: Run, star: GoalAt): string {
  * 這一段的目標一句話（給狀態列與日誌的第一則用；進這一段那份報告的摘要第一句也是它）：
  * hasGuards 是這一段有沒有守衛（打倒守衛的段才用得到）、taken 是東西拿到了沒有（take 用）。
  */
-export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean }): string {
+export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean; /** 人已經站在目標那一格上（check、reach 才用；站著了就不寫「走到」；0ih） */ here?: boolean }): string {
   const face = faceOf(run, run.stage, 'meat')
   const goal: GoalDef = face?.goal ?? { kind: 'fight' }
   const nameOf = (id: string): string => markerFor(k, run, id)?.marker.name ?? id
@@ -173,11 +173,12 @@ export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuard
       return `打倒${name}，走到${place}。`
     }
     case 'reach':
-      return `走到${nameOf(goal.at)}。`
+      return o.here ? `你在${nameOf(goal.at)}了。` : `走到${nameOf(goal.at)}。`
     case 'take':
       return o.taken ? '東西拿到了，帶著它走到撤離點。' : `拿到${nameOf(goal.at)}的東西，再走到撤離點。`
     case 'check':
-      return `走到${nameOf(goal.at)}，動手一次（${k.stats.skillName(goal.basic)}）。`
+      // 站在保險櫃上還寫「走到保險櫃」會叫人以為還沒到（0ih）
+      return o.here ? `你在${nameOf(goal.at)}：動手一次（${k.stats.skillName(goal.basic)}）。` : `走到${nameOf(goal.at)}，動手一次（${k.stats.skillName(goal.basic)}）。`
     case 'scene': {
       const where = o.star?.marker ? nameOf(o.star.marker) : '目標的地方'
       return run.scene === 'failed' ? `場景沒有達到目的，在${where}可以再來一次。` : `走到${where}，進行一場有目的的場景。`
@@ -208,7 +209,8 @@ export function goalView(k: Kernel, state: GameState, run: Run): GoalView {
   const star = live ? goalAt(k, state, run) : starOf(k, run)
   const mark = goal.kind === 'take' || goal.kind === 'reach' || goal.kind === 'check' ? markerFor(k, run, goal.at) : undefined
   const taken = goal.kind === 'take' && live && !!mark && usedAt(state, map!, mark.sheet, mark.marker)
-  const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && hasGuards(k, state, run), taken })
+  const here = (goal.kind === 'check' || goal.kind === 'reach') && live && !!mark && standingAt(state, map!, mark.sheet, mark.marker.at)
+  const text = goalText(k, run, { star, hasGuards: goal.kind === 'fight' && hasGuards(k, state, run), taken, here })
   const button = goal.kind === 'check' ? k.stats.skillName(goal.basic) : goal.kind === 'scene' ? (run.scene === 'failed' ? '再來一次' : '進行場景') : undefined
   const view = (done: boolean): GoalView => ({ kind: goal.kind, text, ...(button !== undefined ? { button } : {}), done, at: star })
   switch (goal.kind) {

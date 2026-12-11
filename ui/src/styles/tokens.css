@@ -19,6 +19,8 @@
   --lh-ui: 1.45; --lh-prose: 1.9;
   --dur-fast: 120ms; --dur: 240ms;
   --z-sheet: 20; --z-dialog: 30; --z-hint: 50; --z-toast: 60;
+  /* 階段底欄（StageDialog .bar）的最小高度；「任務等待中」徽章（QuestDialog .qbadge）靠它往上讓（0ih：原本沒定義，只靠 var() 的備用值） */
+  --stage-bar-h: 44px;
   /* 物品的等級色（ART_STYLE 4.1 節）：只用在物品上 */
   --g1: #F3E9FF; --g2: #6FD08C; --g3: #5FA8FF; --g4: #F2C14E; --g5: #FF8A3D; --uq: #A77BFF;
   /* 錢（ART_STYLE 第 4 節） */

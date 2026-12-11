@@ -71,6 +71,8 @@ const inBag = (look: GearLookup, stack: ItemStack): boolean => look.other?.(stac
 export function wearGroupOf(item: ItemEntry | undefined): 'worn' | 'acc' | null {
   if (!item) return null
   if (item.category === 'accessory') return 'acc'
+  // 攝影臂（工具、camera: 'arm'）戴在飾品的通用格（引擎的 wearsOnAccessorySlot；0ih：以前這裡沒算它，通用格選不到、背包也沒有「穿上」）
+  if ((item as { camera?: unknown }).camera === 'arm') return 'acc'
   if (item.category !== 'clothing') return null
   if (Array.isArray(item.covers) && item.covers.length > 0) return 'worn'
   return (item.tags ?? []).some((t) => t === 'acc:leg' || t === 'acc:neck') ? 'acc' : null
@@ -111,7 +113,9 @@ export const SLOT_META: Record<string, SlotMeta> = {
   main: { name: '主武器', icon: 'ic-carry_main' }, side: { name: '副武器', icon: 'ic-carry_side' }, melee: { name: '近戰', icon: 'ic-carry_melee' },
 }
 /** 義體的部位（blueprint.slot） */
-const BODY_SLOT_NAMES: Record<string, string> = { bridge: '橋', brain: '腦', eye: '眼', ear_throat: '耳喉', torso: '軀幹', skin: '外皮', arm: '手臂', leg: '腿', intimate: '私處' }
+const BODY_SLOT_NAMES: Record<string, string> = { bridge: '橋', brain: '腦', eye: '眼', ear_throat: '耳喉', torso: '軀幹', skin: '外皮', arm: '手臂', leg: '腿', intimate: '私處',
+  // 建角「身上已經有的」列的是義體裝在哪個部位（cyberware 的 PartId：左右分開），不是設計圖的槽（0ih：寫成「義體・未命名」）
+  arm_l: '左臂', arm_r: '右臂', leg_l: '左腿', leg_r: '右腿' }
 export const slotName = (slot: string): string => SLOT_META[slot]?.name ?? plainName(slot, BODY_SLOT_NAMES)
 
 export const GROUP_TITLES: Record<GearGroupId, string> = { worn: '穿著', acc: '飾品', carry: '攜帶' }

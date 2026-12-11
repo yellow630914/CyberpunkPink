@@ -122,7 +122,7 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
     expect(e.creation.limits).toEqual({
       attrArray: [15, 14, 13, 12, 10, 8], attrFree: 2, attrMax: 18, attrMin: 4, skillPoints: 10, skillMax: 3, perkPoints: 4, perkMax: 8, flawMax: 2,
       startMoney: 1500, startCashShare: 0.5, cyberPoints: 10, gearPoints: 12, cyberPointCash: 500, gearPointCash: 250,
-      cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2, gearKinds: ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck'],
+      cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2, gearKinds: ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck', 'toy'],
     })
   })
 

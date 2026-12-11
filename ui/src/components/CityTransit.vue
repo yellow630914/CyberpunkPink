@@ -8,7 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { useMapApi } from '../lib/mapApi'
 import { LINE_KIND_ICON } from '../lib/facilityIcon'
-import { legText, lineColors, lineFacts } from '../lib/mapView'
+import { legText, lineColors, lineFacts, stationLabel, stopLabel } from '../lib/mapView'
 
 /**
  * 城市地圖的「城市」頁（0dt；UI.md 3.13 節）：不畫地理，把交通一次講清楚。
@@ -51,13 +51,16 @@ function walksFor(stop: { key: string; block: string; name: string }) {
     return true
   })
 }
-function pickStop(key: string) {
+/** 同一個站的兩個月台（同街區同名）在選單裡是一筆（0ih）：線卡上點到哪一個標記都換成那一筆的 key */
+const canon = (key: string): string => net.value?.stations.find(s => s.keys.includes(key))?.key ?? key
+function pickStop(raw: string) {
+  const key = canon(raw)
   if (!from.value || (from.value && to.value)) { from.value = key; to.value = ''; return }
   if (key === from.value) return
   to.value = key
 }
 const stationName = (key: string) => net.value?.stations.find(s => s.key === key)?.name ?? ''
-const hot = (key: string) => key === from.value || key === to.value
+const hot = (key: string) => canon(key) === from.value || canon(key) === to.value
 const kindIcon = (kind: string) => LINE_KIND_ICON[kind] ?? 'ic-fac_stop'
 
 async function callTaxi(key: string) {
@@ -75,8 +78,8 @@ const taxiOpen = ref(false)
       <section class="panel cut pad route" data-route>
         <p class="h">查路線<Hint title="查路線">選起點與終點，或直接點下面線別卡上的站（第一下是起點，第二下是終點）。搭哪幾條線、換車、走路、幾分鐘、車資都是引擎算的最快走法；停駛的線不搭。</Hint></p>
         <div class="pick">
-          <label>從<select v-model="from" data-route-from><option value="">選起點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ s.districtName ? `${s.districtName}・` : '' }}{{ s.name }}</option></select></label>
-          <label>到<select v-model="to" data-route-to><option value="">選終點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ s.districtName ? `${s.districtName}・` : '' }}{{ s.name }}</option></select></label>
+          <label>從<select v-model="from" data-route-from><option value="">選起點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>
+          <label>到<select v-model="to" data-route-to><option value="">選終點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>
         </div>
         <div v-if="answer && answer.plan" class="plan" data-route-plan>
           <p class="sum"><b>約 {{ answer.plan.minutes }} 分</b><span>車資 <MoneyTag kind="acc" :amount="answer.plan.fare" :size="13" /></span><span>換車 {{ answer.plan.transfers }} 次</span></p>
@@ -103,7 +106,7 @@ const taxiOpen = ref(false)
             <li v-for="s in l.stops" :key="s.key + s.id" class="stop" :class="{ seen: s.visited, hot: hot(s.key), xfer: s.transfers.length > 0 }" data-stop>
               <button type="button" class="sb" :aria-pressed="hot(s.key)" @click="pickStop(s.key)">
                 <i class="pt" />
-                <span class="nm">{{ s.name }}</span>
+                <span class="nm">{{ stopLabel(s) }}</span>
                 <small class="t-fine">{{ s.districtName ?? '' }}<template v-if="!s.visited">・沒去過</template></small>
                 <small class="mn t-fine">{{ s.minutes }} 分</small>
               </button>

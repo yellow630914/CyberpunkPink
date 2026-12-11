@@ -65,6 +65,15 @@
           "x-cpp": {
             "label": "kit_tag"
           }
+        },
+        "kit_uses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99,
+          "x-cpp": {
+            "label": "一包可以急救幾次",
+            "help": "一包醫療包（帶 kit_tag 標籤的物品）可以急救幾次，用滿才從背包拿掉一包；背包的說明寫剩幾次。0 是不限次數（醫療包不消耗）。"
+          }
         }
       },
       "x-cpp": {
@@ -346,7 +355,8 @@
         "minutes": 10,
         "dc": 13,
         "kit_bonus": 2,
-        "kit_tag": "medkit"
+        "kit_tag": "medkit",
+        "kit_uses": 5
       },
       "heal_price": {
         "clinic": 8,

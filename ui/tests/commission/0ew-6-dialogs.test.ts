@@ -47,9 +47,11 @@ describe('0ew-6 階段對話框：三步', () => {
     expect(h).toContain('data-layer="entry"')
     expect(h).toContain('data-branch-entry')
     expect(text(h)).toContain('在地圖上：強攻：被看到就開打')
-    expect(text(h)).toContain('出發時擲隱匿')
-    expect(text(h)).toMatch(/成功率約 \d+%/) // 0hi：成功率是引擎 branchViews 的 roll.chance
-    expect(h).toContain('data-branch-fail')
+    // 0ih：選不了的路（這個假資料裡潛行要 5 級、你 2 級）灰掉、只寫原因，不再寫「出發時擲…・成功率約 N%」與失敗代價
+    // （擲什麼與成功率的整理是 rollLine，由 0hi-ui-followups 驗；成功率本身是引擎 branchViews 的 roll.chance）
+    expect(text(h)).not.toContain('出發時擲隱匿')
+    expect(text(h)).not.toMatch(/成功率約 \d+%/)
+    expect(h).not.toContain('data-branch-fail')
     expect(h).toContain('data-guard-note')
     const v = e.commission.view()!
     for (const b of v.branches.filter(x => x.block)) expect(text(h)).toContain(b.block!)

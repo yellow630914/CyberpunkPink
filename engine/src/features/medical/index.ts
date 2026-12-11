@@ -25,7 +25,7 @@ import {
 } from './model'
 import type { WoundPart } from './model'
 
-export { AID_ACTION, aidBlock, aidDraft, aidProblems, aidQuote } from './aid'
+export { AID_ACTION, aidBlock, aidDraft, aidProblems, aidQuote, kitUses } from './aid'
 export type { AidOpts, AidQuote } from './aid'
 export { HEAL_ACTION, clinicBlock, clinicHealDraft, clinicProblems, clinicQuote } from './clinic'
 export type { ClinicOpts, ClinicQuote } from './clinic'

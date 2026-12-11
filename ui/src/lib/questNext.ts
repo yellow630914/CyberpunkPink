@@ -13,7 +13,7 @@ import type { WhereNowView } from '@engine/src'
 export const NEXT_STEPS_MAX = 4
 
 /** 日誌裡一個開著的任務點，轉成和地圖標記同一個形狀（回報點）；沒寫在哪的不能轉。 */
-export function markerOfOpen(q: Pick<QuestLogEntry, 'id' | 'title'>, n: QuestLogEntry['open'][number]): QuestMarker | null {
+export function markerOfOpen(q: Pick<QuestLogEntry, 'id' | 'title'>, n: Pick<QuestLogEntry['open'][number], 'node' | 'title' | 'where'> & { waiting?: string | undefined; deadline?: QuestLogEntry['open'][number]['deadline'] }): QuestMarker | null {
   if (!n.where) return null
   return {
     quest: q.id, node: n.node, role: 'report', where: n.where, status: n.deadline?.urgent ? 'urgent' : 'active', priority: 'quest',
@@ -34,6 +34,15 @@ export function nextStepMarkers(groups: readonly QuestLogGroup[], max: number = 
         const m = markerOfOpen(q, n)
         if (m) out.push(m)
         if (out.length >= max) return out
+      }
+      // 還沒開、只差在家（或時間）的下一步（引擎的 next，有 where 才列；0ih：「隔間」要在自己的住處，右欄要有「回家」可以點）
+      if (q.open.length === 0) {
+        for (const n of q.next ?? []) {
+          if (!n.where || shown.has(`${q.id}/${n.node}`)) continue
+          const m = markerOfOpen(q, { node: n.node, title: n.title, where: n.where, waiting: n.why })
+          if (m) out.push(m)
+          if (out.length >= max) return out
+        }
       }
     }
   }
