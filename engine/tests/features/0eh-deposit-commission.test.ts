@@ -367,11 +367,6 @@ function launchFromQuest(g: Game, n: { quest: string; node: string; commission: 
   clearEvents(g)
 }
 
-/** 這件委託的內容問題（和任務擋路無關，另外開單；見工作紀錄）：這一面一開就丟這一句。修好之後這裡可以拿掉。 */
-const KNOWN_CONTENT: Record<string, string> = {
-  'pth_streamer_c_throttle:opinion': '找不到對手「en_pth_homepage_shift」。',
-}
-
 describe('0eh 同類：正式世界裡任務線開出去的委託副本，都走同一條路（活動 quest 的 waitingOn）', () => {
   it('每一個 kind commission 的任務點（含傳奇終幕的版本）引用的委託都存在', () => {
     const nodes = questCommissions()
@@ -401,7 +396,6 @@ describe('0eh 同類：正式世界裡任務線開出去的委託副本，都走
       const entered = g.save()
       for (const f of v.faces.filter((x) => x.open)) {
         g.load(entered)
-        const known = KNOWN_CONTENT[`${n.commission}:${f.face}`]
         try {
           if (f.block) { problems.push(`${tag}：${f.face} 面選不了（${f.block}）`); continue }
           g.commit(chooseFace(g.k, g.state, f.face))
@@ -422,7 +416,7 @@ describe('0eh 同類：正式世界裡任務線開出去的委託副本，都走
           }
         } catch (e) {
           const msg = (e as Error).message
-          if (known !== msg) problems.push(`${tag}：${f.face} 面丟出「${msg}」`)
+          problems.push(`${tag}：${f.face} 面丟出「${msg}」`)
         }
       }
     }

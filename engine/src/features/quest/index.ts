@@ -47,7 +47,7 @@ export {
 } from './triggers'
 export type { IntroView, TopicRow } from './triggers'
 export { applyPosted, boardPosts, isBoardType, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'
-export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
+export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, NextNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,
   actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, seeQuest, tick, useId, waitingOn, windowOf, windowView,

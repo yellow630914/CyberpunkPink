@@ -10,6 +10,21 @@ import { fmt } from './price'
 
 /** 事件是怎麼選到的（引擎的 tier）：抬頭的標籤 */
 export const TIER_NAME: Record<string, string> = { angel: '天使急救', origin: '這一場指定的', enemy: '敵人自己的', faction: '勢力的預設', generic: '通用' }
+/** 抬頭標籤的說明（0hw，0fy K18）：玩家不知道「勢力的預設」「這一場指定的」是什麼；滑鼠停上去與讀螢幕的人都看得到 */
+export const TIER_HINT: Record<string, string> = {
+  angel: '天使急救隊趕到，把你救走的那一版。',
+  origin: '這件事（委託或任務）自己指定了要演的戰敗事件。',
+  enemy: '打敗你的那個敵人自己寫好的戰敗事件。',
+  faction: '打敗你的勢力平常對輸家做的事（沒有更具體的指定時用這一版）。',
+  generic: '沒有任何指定時，通用的一版。',
+}
+/** 後果裡的名詞說明：一行一個名詞，只寫出現在這次後果行裡的（傾向、狀態）。純函式：只讀引擎給的後果行 */
+export function glossaryFor(lines: readonly string[]): Array<{ term: string; text: string }> {
+  const out: Array<{ term: string; text: string }> = []
+  if (lines.some((l) => l.includes('傾向：'))) out.push({ term: '傾向', text: '你這個角色喜歡什麼的紀錄（一個一個標籤）；只影響之後的故事往哪邊寫，不影響戰鬥的數字。' })
+  if (lines.some((l) => l.includes('狀態：'))) out.push({ term: '狀態', text: '掛在身上的效果，括號裡是會持續多久；時間到就消失。' })
+  return out
+}
 export const DEFEAT_NAME: Record<string, string> = { lose: '戰敗', surrender: '投降' }
 
 /** 開頭的敘事：最後一份 defeat.pending 報告的正文（AI 寫的 narration.text，原樣）；沒有就是摘要（引擎放的是選到那一版的開頭）；都沒有是空字串 */

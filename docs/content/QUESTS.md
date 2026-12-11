@@ -1182,7 +1182,7 @@
        "topic": { "id": "tp_pth_streamer_scoop", "kind": "ignite", "rounds": 6,
                   "involves": { "factions": ["kaleido", "suppress"], "people": ["<pc>"], "types": ["event", "street"] },
                   "scores": { "kaleido": 2, "sakura": 2, "nightingale": 2, "tape": 2, "doujin": 2, "fanclub": 2, "wall": 2, "whisper": 2, "relay": 2 } },
-       "opponent": { "id": "en_pth_homepage_shift", "base": "pr_kaleido", "strength": 2 },
+       "opponent": { "id": "pr_kaleido", "strength": 2 },
        "base": { "voice": 2, "wind": 0, "cells": ["whisper"] },
        "from_links": [
          { "link": "good_footage",    "add_card": "card_hero_clip" },
@@ -1237,7 +1237,7 @@
 
 **具名敵人**
 
-- **首頁值班**：`base: pr_kaleido`；`grade: II`，精英（輿論的對手，強度 2，每回合 4 點公關點）；`faction: kaleido`。樣子：他是萬華鏡推薦組的夜班編輯，頭像永遠是一杯咖啡，貼文的語氣客氣得像客服。招牌行動：降權（他相鄰的一格，你的聲量 −2，花 2 點公關點，2 格）；熱門取代（每場一次：在你剛佔的格子放一則更熱的別人的新聞，那一格的風向 +3，花 4 點公關點，3 格）。AI：照萬華鏡公關的優先順序，先守正中央。戰敗：不適用（輿論戰沒有戰敗事件；輸了就是降流照舊）。
+- **首頁值班**：（引擎的輿論對手只認 `pr_opponent` 裡的 id；第 4 階段的 `opinion_setup.opponent` 直接寫 `pr_kaleido`、強度 2，下面的招牌行動不另外做成內容，0hw）`base: pr_kaleido`；`grade: II`，精英（輿論的對手，強度 2，每回合 4 點公關點）；`faction: kaleido`。樣子：他是萬華鏡推薦組的夜班編輯，頭像永遠是一杯咖啡，貼文的語氣客氣得像客服。招牌行動：降權（他相鄰的一格，你的聲量 −2，花 2 點公關點，2 格）；熱門取代（每場一次：在你剛佔的格子放一則更熱的別人的新聞，那一格的風向 +3，花 4 點公關點，3 格）。AI：照萬華鏡公關的優先順序，先守正中央。戰敗：不適用（輿論戰沒有戰敗事件；輸了就是降流照舊）。
 
 ### 偶像「讓歌被聽到」（pth_idol_）
 
@@ -6730,7 +6730,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
        "topic": { "kind": "ignite", "rounds": 4,
                   "involves": { "factions": ["eden"], "people": ["<pc>"], "types": ["gossip", "beauty"] },
                   "scores": { "kaleido": 1, "sakura": 1, "nightingale": 1, "tape": 2, "doujin": 0, "fanclub": 2, "wall": 0, "whisper": 2, "relay": 1 } },
-       "opponent": { "id": "pr_rival_talent", "strength": 2 },
+       "opponent": { "id": "pr_eden", "strength": 2 },
        "base": { "voice": 2, "wind": 1, "cells": ["fanclub"] },
        "from_links": [
          { "link": "taste_known", "add_card": "card_lookbook" },

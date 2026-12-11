@@ -4568,3 +4568,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3093 | 右上選單任何模式都不列整頁跳轉；世界編輯器與 AI 工坊從標題進。 | 0hq | ui/tests/flow/0ap-ui-flow.test.ts |
 | 3094 | 玩家的包被剔除時原因句看得懂：事件名、哪一段哪個選項、缺什麼、怎麼補；資料路徑收進技術細節；不改任何剔除條件。 | 0hx | ui/tests/editor/0hx-pack-reasons.test.ts |
 | 3095 | 下藥三件事件只在酒吧、夜店類設施（club_bar）觸發；chain 沒開成那一句只留在開發紀錄、不進報告與玩家日誌；二手衣攤有衣服；貨櫃城雜貨有店員；地下層住處各處同名「月台市的防空室」；沒有橋的角色抽不到「橋出過事」。 | 0hu | engine/tests/features/0hu-events-shops.test.ts |
+| 3096 | 背包裡未登錄零件那一疊的名字寫「未登錄零件」，不露 unreg_part。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3097 | 正式包每件委託的輿論對手（含各階段輿論面）都在 pr_opponent、是通用公關或整筆內嵌。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3098 | 正式包每個分支的顯示名含中文（沒寫 name 也一樣），不露英文 id。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3099 | 任務日誌的下一步：進行中、沒有開著的任務點、只差時間或親密度這類條件的下一點才列（最多 2 點），說明句由引擎給。 | 0hw | engine/tests/features/0hw-commission-leftovers.test.ts |
+| 3100 | 買情報付得起時按鈕不灰；灰掉時寫引擎的原因。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3101 | 委託「沒有附帶條件」時不用橘色。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3102 | 戰敗頁每種版本都有一句說明；後果行出現「傾向：」「狀態：」時有名詞說明。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3103 | 沒有中間人委託、任務內嵌副本進行中時，主畫面委託欄寫副本的名字。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |
+| 3104 | 任務日誌有下一步就寫「下一步」與說明句。 | 0hw | ui/tests/fix/0hw-commission-leftovers.test.ts |

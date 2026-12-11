@@ -440,6 +440,8 @@ const showChain = computed(() => e.chainSteps.length > 0 && (st.s.chainRow === '
 // ---- 進行中的委託（引擎的 fixer.jobs 與 commission.view） ----
 const job = computed(() => e.fixer.jobs()[0] ?? null)
 const run = computed(() => e.commission.view())
+/** 委託欄的名字：中間人給的委託用它的標題；任務線內嵌的委託（押金這類）沒有中間人的委託，副本開著就用副本自己的名字（0hw：0ga P9） */
+const jobTitle = computed(() => job.value?.title ?? run.value?.name ?? null)
 /** 委託條的每一格：副本開著照引擎的階段軌（沒揭開的寫「？」），還沒出發只有接案、踩點、召集、出發四拍 */
 const stages = computed(() => {
   if (run.value) return run.value.track.map(n => ({ name: n.known ? n.name : '？', face: (n.faces ?? []).map(f => ({ meat: 'm', net: 'n', opinion: 'o' }[f])), state: n.state === 'done' ? 'done' : n.state === 'current' ? 'now' : '' }))
@@ -502,7 +504,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
         <section v-if="!homeBuild && !runOn" class="panel cut pad job">
           <p class="h">委託<Hint title="委託條">進行中的委託與它的階段。每一格寫階段名與可選的面（灰是現實、薄荷是內海、紫是輿論），現在的那格是粉色。點任一格打開委託頁（接案、踩點、召集、副本）。</Hint></p>
-          <template v-if="job"><b>{{ job.title }}</b> <span class="tag">{{ e.fixer.entry(job.fixer)?.name ?? job.fixer }}</span></template><span v-else class="empty-note">手上沒有進行中的委託。</span>
+          <template v-if="job"><b>{{ job.title }}</b> <span class="tag">{{ e.fixer.entry(job.fixer)?.name ?? job.fixer }}</span></template><template v-else-if="run"><b data-run-job-title>{{ run.name }}</b> <span v-if="run.place" class="tag">{{ run.place }}</span></template><span v-else class="empty-note">手上沒有進行中的委託。</span>
           <div class="stages">
             <button v-for="(s, i) in stages" :key="i" type="button" class="stage" :class="s.state" @click="openCommission">
               {{ s.name }}<span class="faces"><i v-for="f in s.face" :key="f" :class="f" /></span>
@@ -570,7 +572,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
           <p class="h">進行中</p>
-          <button type="button" class="ong ongb" @click="openCommission"><span class="k2" style="background: var(--ap)">委託</span>{{ job?.title ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
+          <button type="button" class="ong ongb" @click="openCommission"><span class="k2" style="background: var(--ap)">委託</span>{{ jobTitle ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
           <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn }} 天後收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
         </section>

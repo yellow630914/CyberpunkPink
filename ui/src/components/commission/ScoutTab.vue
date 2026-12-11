@@ -36,7 +36,9 @@ const DEGREE: Record<string, string> = { critical: '大成功', success: '成功
 const gate = computed(() => e.blockOf('commit:fixer.scout'))
 const scoutReason = computed(() => gate.value ?? method.value?.block ?? null)
 const intel = computed(() => sv.value.intel.find(i => i.id === buyWith.value) ?? null)
-const buyReason = computed(() => e.blockOf('commit:fixer.buy_intel') ?? (hidden.value.length === 0 ? '未知清單都揭開了。' : intel.value?.block ?? '買情報現在不能用。'))
+/** 買情報灰掉的原因（0hw，0fy K13）：引擎擋住的原因先寫；沒有可買的、沒選付法、選的付法不能用（引擎寫了原因）；都沒有就是能買（null）。以前選的付法沒有擋時也退回一句「現在不能用」，鈕永遠是灰的。 */
+const buyReason = computed(() => e.blockOf('commit:fixer.buy_intel')
+  ?? (hidden.value.length === 0 ? '未知清單都揭開了。' : !intel.value ? '先選一種付法。' : intel.value.block))
 /** 一個時段「從幾點到幾點」：只是把引擎給的分鐘數接在現在的時間後面 */
 const span = computed(() => {
   const [h, m] = e.timeLabel.split(':').map(Number)

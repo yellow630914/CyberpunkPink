@@ -94,7 +94,7 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
           <div class="kv"><span>目標</span><b>{{ row.brief.target_name ?? '沒有特定的勢力' }}</b></div>
           <div class="kv"><span>地點</span><b>{{ placeName(row.brief.district) }}</b></div>
           <div class="kv"><span>主面</span><b>{{ row.brief.main_name ?? '？' }}</b></div>
-          <div class="kv"><span>條件</span><b class="warn-t">{{ row.brief.conditions.length ? row.brief.conditions.join('、') : '沒有附帶條件' }}</b></div>
+          <div class="kv"><span>條件</span><b :class="{ 'warn-t': row.brief.conditions.length > 0 }" data-brief-conditions>{{ row.brief.conditions.length ? row.brief.conditions.join('、') : '沒有附帶條件' }}</b></div>
         </div>
         <p v-if="genOf === 'loading'" class="t-fine" data-gen-loading>AI 正在替這件案子寫簡報……</p>
         <p v-else-if="gen" class="gen-title" data-gen-title>{{ gen.title }}<small class="tag">AI 寫的</small></p>

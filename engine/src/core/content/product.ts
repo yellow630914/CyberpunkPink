@@ -54,6 +54,8 @@ export const QUIRK_POOLS = ['used', 'doujin', 'flaw', 'complication'] as const
 export const PRODUCT_QUALITIES = ['fine', 'standard', 'flawed'] as const
 /** 背包裡單獨一件內嵌零件的那一疊用的物品 id（stack.data = { uid, part }）。 */
 export const UNREG_STACK_ID = 'unreg_part'
+/** 那一疊給玩家看的名字（ContentRegistry.stackName 查不到內容時用；單件零件的名字在 stack.data.part 裡） */
+export const UNREG_STACK_NAME = '未登錄零件'
 
 /** 十二種零件的名字（CRAFTING 2.1 節；給玩家看的句子用）。類型的 id 不限於這十二個，沒有名字的就寫 id。 */
 export const PART_TYPE_NAMES: Readonly<Record<string, string>> = {

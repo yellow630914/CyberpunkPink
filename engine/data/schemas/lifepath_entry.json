@@ -465,7 +465,8 @@
           "role": "enemy"
         },
         "hostility": 30
-      }
+      },
+      "needs_bridge": true
     }
   ]
 }

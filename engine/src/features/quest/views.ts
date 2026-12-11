@@ -7,7 +7,7 @@ import type { SheetDef } from '../../core'
 import { compareText, isRecord, markersInLayout, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
-import { blockedFlags } from './exclusive'
+import { blockedFlags, nodeBlocked } from './exclusive'
 import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { facilityHint, npcHint } from './hint'
@@ -156,6 +156,8 @@ export interface OpenNodeView {
   /** 期限（有 deadline、計時開始了才有）：days 是 remaining_days（到期前 urgent_days 天起 urgent），city_event 是大事的名字 */
   deadline?: DeadlineView
 }
+/** 下一步（0hw，0ga P5）：進行中、手上沒有開著的任務點時，還沒開的那一點只差時間、親密度這類條件（前面的任務點都做完了）；why 是引擎的說明句。 */
+export interface NextNodeView { node: string; title: string; why: string }
 /** 錯過的任務點（只標「已錯過」，不給內容）。 */
 export interface MissedNodeView { node: string; title: string; why: string }
 export interface DoneNodeView { node: string; title: string; day: number; branch: string | null }
@@ -180,6 +182,8 @@ export interface QuestLogEntry {
   why?: string
   /** 開著的任務點（只有 active 給） */
   open: OpenNodeView[]
+  /** 手上沒有開著的任務點時：接下來可能開的（最多 2 點）；有開著的、或沒有可寫的就沒有這個欄位（只有 active 給） */
+  next?: NextNodeView[]
   /** 做完的任務點（active 與 done 給；closed 只標已錯過，不給內容） */
   done: DoneNodeView[]
   /** 錯過的任務點（active 與 done 給；日誌標「已錯過」） */
@@ -192,6 +196,26 @@ const WHY: Record<ClosedWhy, string> = { missed: '已錯過', expired: '期限�
 
 const titleOf = (e: QuestEntry): string => (typeof e.title === 'string' && e.title.trim() ? e.title : e.id)
 const nodeOf = (e: QuestEntry, id: string): Raw | undefined => (Array.isArray(e.nodes) ? e.nodes.find((n) => isRecord(n) && n.id === id) : undefined)
+
+/** 條件裡有沒有看任務旗標（前面的任務點還沒做完才不成立的那種）。 */
+const needsFlag = (c: { kind?: unknown; of?: unknown }): boolean => c.kind === 'flag' || (Array.isArray(c.of) ? c.of.some((x) => isRecord(x) && needsFlag(x)) : isRecord(c.of) && needsFlag(c.of))
+
+/** 還沒開的任務點裡，前面的都做完了、只差別的條件（時間、親密度、信譽……）的：給日誌寫「下一步」。照任務點的順序，最多 2 點。 */
+function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Record<string, string> }, blocked: ReadonlySet<string>): NextNodeView[] {
+  const out: NextNodeView[] = []
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  for (const n of nodeList(e)) {
+    const c = compiledNode(k, n)
+    if (a.nodes[c.id] !== undefined || nodeBlocked(e, c, state, blocked)) continue
+    const failing = c.requires.filter((x) => !k.conditions.test(x, ctx))
+    if (failing.length === 0 || failing.some((x) => needsFlag(x as { kind?: unknown; of?: unknown }))) continue
+    const why = failing.map((x) => k.conditions.explain(x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+    if (why.length === 0) continue
+    out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join('') })
+    if (out.length >= 2) break
+  }
+  return out
+}
 
 function alliesLeft(k: Kernel, state: GameState, raw: unknown): Array<{ id: string; name: string }> {
   if (!Array.isArray(raw)) return []
@@ -251,7 +275,8 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         const dl = c.deadline ? deadlineView(k, state, a, nid, c.deadline) : null
         open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where: whereOf(k, n.at), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
       }
-      put(e, { ...base(e), status: 'active', since: a.since, day: null, open, done: doneNodes(e), missed: missedNodes(e, a.nodes) })
+      const next = open.length === 0 ? nextNodes(k, state, e, a, blocked) : []
+      put(e, { ...base(e), status: 'active', since: a.since, day: null, open, ...(next.length > 0 ? { next } : {}), done: doneNodes(e), missed: missedNodes(e, a.nodes) })
       continue
     }
     const d = Object.prototype.hasOwnProperty.call(store.done, id) ? store.done[id] : undefined

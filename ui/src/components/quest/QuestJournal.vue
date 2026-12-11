@@ -49,6 +49,9 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
               <small v-if="n.deadline" class="dl" :class="{ urgent: n.deadline.urgent }" data-journal-deadline :data-urgent="n.deadline.urgent">{{ deadlineText(n.deadline) }}</small>
             </li>
           </ul>
+          <ul v-if="q.next?.length" class="nodes next" data-journal-next-list>
+            <li v-for="n in q.next" :key="n.node" data-journal-next><span class="nx">下一步</span><b>{{ n.title }}</b><small>{{ n.why }}</small></li>
+          </ul>
           <ul v-if="q.done.length" class="nodes done">
             <li v-for="n in q.done" :key="n.node" data-journal-done>
               <span class="ck" aria-hidden="true">✓</span><span>{{ n.title }}</span>
@@ -89,6 +92,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
 .nodes small { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .nodes .dl.urgent { color: var(--danger); font-weight: 900; }
 .nodes.done li { color: var(--ink-2); }
+.nodes.next .nx { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); }
 .ck { color: var(--ok); font-weight: 900; }
 .nodes.missed li { color: var(--ink-3); text-decoration: line-through; }
 .nodes.missed small { text-decoration: none; }
