@@ -16,7 +16,7 @@ import type { PromptSlot, TaskPromptSpec } from '../ai/compose'
 import { HARD_SLOT } from '../ai/compose'
 import { hardList } from '../ai/promptset'
 import { objectSchema } from '../ai/outputSchema'
-import { joinPrompt, positionCenter } from './compose'
+import { dedupeTags, joinPrompt, positionCenter } from './compose'
 import type { ImagePrompts, ImageTaskId } from './prompts'
 import { DEFAULT_IMAGE_RULES, IMAGE_PROMPT_TASK, STORYBOARD_TASK } from './prompts'
 import type { CastEntry } from './report'
@@ -108,7 +108,9 @@ const sheetForAi = (s: SubjectSheet): Record<string, unknown> => ({
  * 畫風不在這裡接，由組提示詞接。AI 開著時任何失敗都不用它（停下寫原因，0ek-1）。
  */
 export function imagePromptFallback(input: Pick<ImagePromptInput, 'excerpt' | 'hint' | 'mode'>): ImagePromptOutput {
-  return { positive: joinPrompt(input.mode, [...input.excerpt.map((e) => e.tags), input.hint]) }
+  const positive = joinPrompt(input.mode, [...input.excerpt.map((e) => e.tags), input.hint])
+  // 標籤模式：同一個標籤只留一個（0g3 J4：身上三件衣服，每件的通用標籤各接一次）
+  return { positive: input.mode === 'tags' ? dedupeTags(positive) : positive }
 }
 
 /** 拿掉程式碼框（```json、```）。 */

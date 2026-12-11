@@ -8,7 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
-import WornInfo from '../components/WornInfo.vue'
+import PartnerDress from './character/PartnerDress.vue'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -100,7 +100,7 @@ async function remove(id: string) {
           <p>叫回{{ m.name }}：這一週不能再派他，也沒有這一件的收入。</p>
           <div class="acts"><button type="button" class="btn sm" @click="recalling = null">再想想</button><button type="button" class="btn sm pri" :data-recall-yes="m.id" @click="recall(m.id)">叫回來</button></div>
         </div>
-        <WornInfo v-if="wornFor === m.id" :actor="m.id" />
+        <PartnerDress v-if="wornFor === m.id" :actor="m.id" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>

@@ -10,6 +10,7 @@ import { anchorShift, revealShift, tidySummary, archiveLabel, archiveMoreLabel, 
 import type { Band, LogOrder } from '../lib/logWindow'
 import { groupAfter } from '../lib/imageView'
 import { liveParagraphs } from '../lib/engineView'
+import { rollMargin } from '../lib/lifeView'
 import IllustrateBar from './image/IllustrateBar.vue'
 import SceneFigure from './image/SceneFigure.vue'
 import MoreTextBar from './MoreTextBar.vue'
@@ -229,6 +230,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <div class="info">
             <b>{{ e.roll.skill }}</b> 1d20(<b>{{ e.roll.die }}</b>) {{ e.roll.mod < 0 ? '−' : '+' }} {{ Math.abs(e.roll.mod) }} = {{ e.roll.die + e.roll.mod }} 對 DC {{ e.roll.dc }}
             <span class="grade" :class="{ fail: e.roll.result.includes('失敗') }">{{ e.roll.result }}</span>
+            <small class="margin" data-roll-margin>（{{ rollMargin(e.roll) }}）</small>
             <span v-if="e.roll.rerolls" class="twist">重擲 ×{{ e.roll.rerolls }}</span>
             <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
           </div>
@@ -315,6 +317,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: var(--space-2); }
 .grade.fail { background: var(--hp); color: #fff; }
 .twist { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
+.margin { color: var(--ink-3); margin-left: var(--space-2); font-size: var(--fs-xs); }
 .digest { margin-top: var(--space-2); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .digest p { margin: 0; }
 .chg { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }

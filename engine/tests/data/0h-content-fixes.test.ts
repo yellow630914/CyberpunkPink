@@ -23,12 +23,12 @@ describe('0h0：成人選項的標籤只標選項', () => {
   it('fc_hizakura ⑤「誘惑他」與 fc_eden 2a「試用的接待」', () => {
     expect(quest('fc_hizakura').tags).toBeUndefined()
     const o5 = quest('fc_hizakura').nodes.find((n: Rec) => n.id === '5').options as Rec[]
-    expect(o5.find((o) => o.label === '誘惑他').tags).toEqual(['tendency:女僕'])
+    expect(o5.find((o) => o.label === '誘惑他')!.tags).toEqual(['tendency:女僕'])
     expect(o5.filter((o) => o.tags).length).toBe(1)
     expect(quest('fc_eden').tags).toBeUndefined()
     const o2a = quest('fc_eden').nodes.find((n: Rec) => n.id === '2a').options as Rec[]
-    expect(o2a.find((o) => o.label === '試用的接待').tags).toEqual(['contract_dom'])
-    expect(o2a.find((o) => o.label === '面談後的一杯酒').tags).toBeUndefined()
+    expect(o2a.find((o) => o.label === '試用的接待')!.tags).toEqual(['contract_dom'])
+    expect(o2a.find((o) => o.label === '面談後的一杯酒')!.tags).toBeUndefined()
   })
 
   it('歡場代班與 nectar／nightingale／blackspring 維持原樣', () => {

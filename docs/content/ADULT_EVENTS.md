@@ -842,7 +842,7 @@
 - **選項**：
   1. 試用（定力 10）。成功：`bridge { param: sensitivity, amount: 1 }`、現金 +100（受試的補貼）；失敗：同上，`bridge { param: sensitivity, amount: 1 }`、現金 +100、狀態「蜜」。
   2. 只讓他量，不喝（交涉 13）。成功：一份你的病歷影本（旗標 `own_chart`）；失敗：他說不喝就不量。
-  3. 搶一瓶回去給澄或縫縫分析（隱匿 13）。成功：搶到試用品一瓶，旗標 `nectar_sample`、蜜腺敵對值 +1；失敗：蜜腺敵對值 +3。
+  3. 搶一瓶回去找懂藥的人分析（隱匿 13）。成功：搶到試用品一瓶，旗標 `nectar_sample`、蜜腺敵對值 +1；失敗：蜜腺敵對值 +3。
   4. 試用，然後和另一位試用者一起留下來觀察（誘惑 10）。成功：`bridge { param: sensitivity, amount: 1 }`、現金 +300、蜜腺好感 +2。`adult_scene`：`{ when: success, gate: ai, nature: work, role: worker, goal: none, circles: [[$pc, $a, $b]], place_kind: 'private' }`
 - **版本**：選項 4：男性主角（masc）：$b 是扶他。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 4，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$b: { gen: { gender: futa } }`。
 - **篩選**：選項 1 的定力是看你撐不撐得住副作用。`femboy_partner` 關掉時 $a 改成女性推廣員。選項 4 帶 `tendency:藥` 與 `tendency:變形`（試用品是生體的），任一被關掉時選項 4 不出現。

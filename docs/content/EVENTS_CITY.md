@@ -2470,7 +2470,7 @@
   - 偷偷錄音（隱匿 DC 13）：成功：素材一段（醜聞，之後可以拿去輿論戰）；失敗：他看到了，`hostility { key: $visit, amount: 5 }`。
 
 ### 刺客（`hm_door_assassin`）
-- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: hostility { key: any, min: 80 }`（某勢力的敵對值 80 以上）。
+- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, hostility { key: any, min: 80 } ]`（人在自己的據點；某勢力的敵對值 80 以上）。
 - **類型**：麻煩；權重 4；7 天。
 - **開場**：你在半夜醒來，不知道是因為聲音還是因為安靜。窗簾的下緣被風吹起來一角，可是你記得睡前關了窗。
 - **選項**：
@@ -2498,7 +2498,7 @@
   - 回她一包零件攤買的好茶（`need: any [ has_item { id: it_street_noodles }, has_item { id: it_ration_day }, has_item { id: it_peachshop_bento }, has_item { id: it_real_food }, has_item { id: it_honey_elixir_can }, has_item { id: drug_gummy }, has_item { id: drug_caramel }, has_item { id: drug_sugar_cube } ]`）：鄰里 +2（任一食物或嗜好品；沒有食物與嗜好品的標籤，列出食物與糖果類的 id，暫定）。
 
 ### 樓上漏水漏的不是水（`hm_nb_leak`）
-- **在哪、條件**：蜂巢四號塔的單位；`home`、`rest`（進家門、睡一覺醒來）。
+- **在哪、條件**：蜂巢四號塔的單位；`home`、`rest`（進家門、睡一覺醒來）；`requires: at_home`（人在自己的據點；睡在外面醒來不會遇到）。
 - **類型**：傳聞；權重 3；7 天。
 - **開場**：天花板角落的水漬又大了一圈，今天滴下來的是帶著機油味的粉紅色液體。樓上那一戶已經兩個月沒人應門了。
 - **選項**：
@@ -2581,7 +2581,7 @@
   - 說你吃過了：$a 的親密度 −1。
 
 ### 半夜的談話（`hm_res_night_talk`）
-- **在哪、條件**：`rest`（自己的據點，睡下去之前；近似）；`requires: home_resident { type: cohabit }`（有同居的人）。
+- **在哪、條件**：`rest`（自己的據點，睡下去之前；近似）；`requires: all [ at_home, home_resident { type: cohabit } ]`（人在自己的據點；有同居的人）。
 - **類型**：慾望；權重 3；7 天。
 - **開場**：你在半夜醒來，旁邊的 $a 也還睜著眼睛，盯著天花板上投影窗的光。他小聲問你睡著了沒，說他有件事想了很久。
 - **選項**：
@@ -2611,7 +2611,7 @@
   - 說你現在很累：$a 的親密度 −1。
 
 ### 帶傷來躲的人（`hm_res_hiding`）
-- **在哪、條件**：`npc_life`（自己的據點）；`where: { what: [injured, arrested] }`（名冊上有人受傷，或被捕逃出來；AUDIT-events E18）。
+- **在哪、條件**：`npc_life`（自己的據點）；`where: { what: [injured, arrested] }`；`requires: at_home`（名冊上有人受傷，或被捕逃出來；人要在自己的據點，在外面露宿醒來不會有人按門鈴；AUDIT-events E18、0gz⑥）。
 - **類型**：人情；權重 3；7 天。
 - **開場**：門外的人一直按著門鈴不放，你開門時 $a 整個人倒進來，夾克的袖子是濕的。他說後面有人在追，只要躲一晚就好。
 - **選項**：
@@ -2650,7 +2650,7 @@
   - 打電話去白手套換人：女僕公會好感 −1。
 
 ### 家用機娘更新完韌體之後怪怪的（`hm_res_droid`）
-- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: home_staff { firmware: maker }`（家裡有家用機娘，付著原廠韌體的訂閱；`home_staff { firmware: maker }` 是在職、沒換成同人韌體的家用機娘，被駭或沒有充電座也還在付訂閱；換成同人韌體之後是 `firmware: doujin`）。
+- **在哪、條件**：`rest`（自己的據點睡一覺醒來）；`requires: all [ at_home, home_staff { firmware: maker } ]`（人在自己的據點；家裡有家用機娘，付著原廠韌體的訂閱；`home_staff { firmware: maker }` 是在職、沒換成同人韌體的家用機娘，被駭或沒有充電座也還在付訂閱；換成同人韌體之後是 `firmware: doujin`）。
 - **類型**：麻煩；權重 2；7 天。
 - **開場**：你醒來時，家用機娘站在床邊看著你，手裡拿著一杯已經涼掉的咖啡。她說她從凌晨三點就站在這裡了，因為新的韌體要她「確認使用者的作息」。
 - **選項**：
@@ -2689,7 +2689,7 @@
 - **篩選**：住在蜂巢以外時，來的是那一區的中間人。
 
 ### 監視器半夜響了（`hm_sleep_alarm`）
-- **在哪、條件**：`rest`（自己的據點，睡下去之前；近似）；`requires: home_has_item { item: camera }`（有監視器的改裝；camera 是 home_mods 的改裝 id，條件收不收改裝見 BM9）。
+- **在哪、條件**：`rest`（自己的據點，睡下去之前；近似）；`requires: all [ at_home, home_has_item { item: camera } ]`（人在自己的據點；有監視器的改裝；camera 是 home_mods 的改裝 id，條件收不收改裝見 BM9）。
 - **類型**：麻煩；權重 2；7 天。
 - **開場**：手腕上的耳語把你震醒，監視器的畫面裡有一個戴兜帽的人蹲在你門前，正在拿一張卡片試門鎖的讀卡口。走廊的燈照不到他的臉。
 - **選項**：

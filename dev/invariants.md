@@ -4539,3 +4539,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3064 | 提示詞 0.3.24。 | 0gk | engine/tests/shell/0gk-0gm-0g5-0gx.test.ts |
 | 3065 | 進行中的活動是委託而且這一段在現實面時，畫面在主畫面的副本模式（抬頭、委託地圖與圖層、狀態列、這裡）；戰鬥、內海、輿論打完都回主畫面，不回委託頁。 | 0ew-5 | ui/tests/commission/0ew-5-run-mode.test.ts |
 | 3066 | 成人選項的內容篩選標籤只標選項（fc_hizakura/5、fc_eden/2a），整條線不帶；任務的玩家文字不含「旗標／線讀／沒有成人場景／AI 寫…／教：／玩家」這類設計字；性別未定的生成角色事件，選項裡的他／她寫「對方」；咖啡（食物、價 5）在超商固定上架；ev_st_sleep_broadcast 只在露宿觸發。 | 0h0、0h1、0h2 | engine/tests/data/0h-content-fixes.test.ts |
+| 3067 | 任何一張義體說明卡不會同時寫出效果又寫「沒有額外的效果」；宿主已列效果時說明不寫那一句。 | 0g2 | ui/tests/fix/0g2-lens-info.test.ts |
+| 3068 | 設計圖的說明（建角、商店）把原廠組合的內建錄影寫成「錄影等級 +N」（引擎的 traitEffects）；組好的成品不套。 | 0g2 | ui/tests/fix/0g2-lens-info.test.ts |
+| 3069 | AI 全關的立繪（規則組）標籤模式的正向沒有重複的標籤；每一件看得到的衣服寫自己的名字；被外套蓋住的不寫。 | 0g3 | engine/tests/shell/0g3-image-tags.test.ts |
+| 3070 | 生圖佇列的標題不露內部 id；分鏡的工作沒有「重新預處理」。 | 0g3 | ui/tests/image/M7-ui-image-a.test.ts |
+| 3071 | 任務點做完（玩家在視窗做完一步、或故事點自己結算，沒開出別的活動）記一則任務來源的日常類素材；開出場景、戰鬥交回的結算不記。 | 0g2（使用者裁決） | engine/tests/features/0g2-quest-record.test.ts |
+| 3072 | 有裝備紀錄的名冊夥伴脫掉上衣後，請求裡的穿著句寫「沒穿上衣」，不再有上衣；沒有裝備紀錄的人不寫穿著。 | 0gz | engine/tests/shell/0gz-roster-wear-prose.test.ts |
+| 3073 | 和主角約好在現在這塊街區見面的人，視野外也列在附近的人，說話不說「看不到」。 | 0gz | engine/tests/features/0gz-meet-visible.test.ts |
+| 3074 | 每個出身的建議組合都有橋；草稿選了沒有橋時建議組合不放要橋的裝備；家裡範圍在睡覺／NPC 生活觸發的事件都要人在自己的據點。 | 0gz | engine/tests/features/0gz-kit-bridge-home-events.test.ts |
+| 3075 | 個人目標總覽有名字、不露代號；標籤模式的生圖場景沒有中日韓字；dressView.carry 列出手上帶的。 | 0gg、0gj | engine/tests/features/0gg-labels-and-prompt.test.ts |
+| 3076 | 擲骰紀錄寫差幾點；背包標出夥伴穿著的；名冊裝備可脫可換；沒有橋排第一個；折寫「打 N 折」；結算卡不露 tmp_ 代號。 | 0gz、0gg、0gj | ui/tests/fix/0gz-0gj-0gg-ui.test.ts |

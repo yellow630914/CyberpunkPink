@@ -506,6 +506,12 @@ export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraf
 
 // ---- 給總覽頁：每一條會變成什麼 ----
 
+/** 個人目標的名字（LIFEPATH 第 3 節的表）：畫面不露 id（0gg：get_known、find_family）；表上沒有的目標照 id */
+export const GOAL_NAME: Record<string, string> = {
+  find_family: '找家人', get_known: '出名', get_rich: '賺到錢', find_someone: '找到那個人', find_truth: '查出真相',
+  leave_city: '離開這座城', be_remembered: '被記住', find_missing: '找出失蹤的人', find_ex: '找回對方',
+}
+
 export interface LifepathOutcome {
   kind: 'effect' | 'npc' | 'goal' | 'tendency' | 'axis' | 'sex_record' | 'bridge' | 'clue' | 'partner'
   /** 給玩家看的一句話（不含欄位名） */
@@ -547,7 +553,7 @@ export function lifepathSummary(k: Kernel, draft: CreationDraft, previewState: G
       if (n.roster) parts.push('開場就在名冊上')
       outcomes.push({ kind: 'npc', text: parts.join('，') })
     }
-    if (r.goal !== undefined) outcomes.push({ kind: 'goal', text: `一個個人目標：${r.goal}` })
+    if (r.goal !== undefined) outcomes.push({ kind: 'goal', text: `一個個人目標：${GOAL_NAME[r.goal] ?? r.goal}` })
     for (const t of r.tendency ?? []) outcomes.push({ kind: 'tendency', text: `傾向「${tagName(k, t.tag)}」：${t.state === 'latent' ? '潛在（還沒被本人察覺）' : '有'}` })
     for (const [axis, n] of Object.entries(r.axis ?? {})) outcomes.push({ kind: 'axis', text: `${AXIS_LABEL[axis] ?? axis}這一軸 +${n} 級` })
     if (r.sex_record) {

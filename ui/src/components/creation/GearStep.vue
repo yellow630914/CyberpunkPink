@@ -80,7 +80,7 @@ function remove(id: string) { emit('update:gear', nextGear(id, -1)) }
 
 /** 出身的建議組合：引擎的 suggestedKit（照點數裁過）；超過點數而裁掉的引擎說是哪幾件 */
 const kit = computed(() => eng.creation.suggested(props.draft))
-const trimmedNote = computed(() => (kit.value.trimmed.length ? `點數放不下，沒有放進去的：${kit.value.trimmed.map((id) => groups.value.flatMap((g) => g.cards).find((c) => c.id === id)?.name ?? id).join('、')}。` : ''))
+const trimmedNote = computed(() => (kit.value.trimmed.length ? `點數放不下、或和你選的橋合不起來，沒有放進去的：${kit.value.trimmed.map((id) => groups.value.flatMap((g) => g.cards).find((c) => c.id === id)?.name ?? id).join('、')}。` : ''))
 function suggest() { emit('update:gear', kit.value.gear.map((g) => ({ ...g }))) }
 const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id) })).filter((g) => g.card))
 </script>

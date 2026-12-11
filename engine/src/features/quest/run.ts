@@ -296,8 +296,10 @@ export function nextStory(k: Kernel, before: GameState, after: GameState, entry:
 /**
  * 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。own：結果有資料寫的字（沒有時那一拍是程式組的一句）。
  * chosen：玩家這一步在視窗裡按了選項（settleDraft；戰鬥、委託交回的結算不是，那一句照舊「做完了」）。
+ * record：這一步做完請 media 記一則素材（0g2；預設跟著 chosen）：玩家在視窗裡做完的、和沒有動作自己結算的故事點才記；戰鬥、輿論戰、委託交回的結算
+ * 那一段活動自己記過了，不再記。這一步開出別的活動（成人場景）時也不記（那一段活動自己記）。
  */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false): { ending: string | null; own: boolean } {
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false, record = chosen): { ending: string | null; own: boolean } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
@@ -359,7 +361,16 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   }
   // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
   if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
+  if (record && run.launch.length === 0) run.apply(recordNode(k, run.work, `${qid}.${l.c.id}`, `${titleOfEntry(l.entry)}：${titleNamed(k, run.work, l.c.title)}`))
   return { ending, own: outText !== undefined }
+}
+
+/** 任務點做完請 media 記一則（0g2）：掛點 media.record（字串名字問，沒裝 media 就沒有；來源種類 quest，類型照規則表 source_type.quest，預設日常）。 */
+function recordNode(k: Kernel, state: GameState, ref: string, label: string): Change[] {
+  const out: Change[] = []
+  const ask = k.hooks.run as unknown as (name: string, payload: unknown) => Array<{ owner: string; result: unknown }>
+  for (const a of ask.call(k.hooks, 'media.record', { state, source: { kind: 'quest', ref }, label })) if (Array.isArray(a.result)) out.push(...clone(a.result as Change[]))
+  return out
 }
 
 function draft(state: GameState, action: string, result: string, summary: string, run: Run | null, extra: Partial<ReportDraft> = {}): ReportDraft {
@@ -518,7 +529,7 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
   run.story.push(...nodeStory(k, run.work, l, null))
   if (story) {
     const done = new Run(k, run.work, true)
-    const { ending } = settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success')
+    const { ending } = settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success', false, true)
     run.changes.push(...done.changes)
     run.lines.push(...done.lines)
     run.clamps.push(...done.clamps)

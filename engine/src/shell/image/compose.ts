@@ -6,6 +6,7 @@
 
 import type { GameState } from '../../core/types'
 import { contentAllowed } from '../../core/state/saveRules'
+import { WEAR_FACT_PREFIX, seenWearOf } from '../../core/action/wear'
 import type { ImagePrompts, ImageTagRule } from './prompts'
 import { ADULT_AGE, styleText } from './prompts'
 import type { SubjectSheet } from './subject'
@@ -14,6 +15,22 @@ import type { ImageCaps, ImageParams, ImageRequest } from './types'
 /** 一段一段接起來：標籤用半形逗號，句子用換行。每一段只去頭尾的空白，內容不動。 */
 export function joinPrompt(mode: ImageCaps['promptMode'], parts: ReadonlyArray<string | undefined>): string {
   return parts.map((p) => (p ?? '').trim()).filter((p) => p !== '').join(mode === 'tags' ? ', ' : '\n')
+}
+
+/**
+ * 標籤去重（只用在規則組的退路：AI 全關的立繪，0g3 J4）：照半形逗號切開、去頭尾空白、不分大小寫去掉重複，用「, 」接回去。
+ * 只去掉一模一樣的標籤，順序、寫法與內容不動（不是 cleanTags：不拿引號、字頭、程式碼框）。
+ */
+export function dedupeTags(text: string): string {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of text.split(',')) {
+    const t = raw.trim()
+    if (!t || seen.has(t.toLowerCase())) continue
+    seen.add(t.toLowerCase())
+    out.push(t)
+  }
+  return out.join(', ')
 }
 
 /** 標籤對照找一條事實的規則：先找整個 key，再一段一段往前縮（look.body.bust_size → look.body → look）。 */
@@ -32,7 +49,14 @@ export function tagExcerpt(sheet: SubjectSheet, prompts: ImagePrompts, rules: Ga
   for (const f of sheet.facts) {
     const rule = tagRuleFor(prompts, f.key)
     if (!rule || (rule.topic && !contentAllowed(rules, rule.topic))) continue
-    const tags = rule.values?.[f.value] ?? (rule.any !== undefined ? rule.any.split('{v}').join(f.value) : undefined)
+    // 穿著的事實（gear.*）：值是「格位・名字」，{v} 換成名字（0g3 J4：衣服照實際穿的寫）；被外套蓋住的看不到，不寫（核心的 seenWearOf 的讀法，和寫正文共用）
+    let value = f.value
+    if (f.key.startsWith(WEAR_FACT_PREFIX)) {
+      const seen = seenWearOf([f], { adultFacts: true })[0]
+      if (!seen) continue
+      value = seen.name
+    }
+    const tags = rule.values?.[f.value] ?? (rule.any !== undefined ? rule.any.split('{v}').join(value) : undefined)
     if (tags && tags.trim()) out.push({ key: f.key, value: f.value, tags: tags.trim() })
   }
   return out
@@ -82,6 +106,16 @@ export interface ComposeInput {
   params?: Partial<ImageParams>
 }
 
+/**
+ * 標籤模式只接英文標籤（0gj：成人圖的提示詞後半是中文句子）：分鏡的場景若寫成中文，那幾段不送，沒剩下的用預設的場所標籤。
+ * 句子模式（sentence）照原樣。只看有沒有中日韓的字；不做內容上的篩選。
+ */
+export function sceneForMode(mode: ImageCaps['promptMode'], scene: string | undefined, fallbackPlace: string): string | undefined {
+  if (mode !== 'tags' || scene === undefined) return scene
+  const kept = scene.split(/[,，、。；;]/).map((x) => x.trim()).filter((x) => x !== '' && !/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(x))
+  return kept.length > 0 ? kept.join(', ') : fallbackPlace
+}
+
 /** 組一張的請求，再照能力夾。notes 是夾值的提醒（給玩家看的句子）。 */
 export function composeRequest(i: ComposeInput): { request: ImageRequest; notes: string[] } {
   const mode = i.caps.promptMode
@@ -89,7 +123,8 @@ export function composeRequest(i: ComposeInput): { request: ImageRequest; notes:
   const pov = i.pov === 'first' ? i.prompts.tags.pov : ''
   const chars = i.chars.map((c) => ({ text: joinPrompt(mode, [c.prompt, c.fixed]), center: c.center }))
   const split = i.kind === 'scene' && i.caps.multiChar && chars.length > 0
-  const positive = split ? joinPrompt(mode, [style, pov, i.scene]) : joinPrompt(mode, [style, pov, i.scene, ...chars.map((c) => c.text)])
+  const scene = sceneForMode(mode, i.scene, i.prompts.tags.place)
+  const positive = split ? joinPrompt(mode, [style, pov, scene]) : joinPrompt(mode, [style, pov, scene, ...chars.map((c) => c.text)])
   const negative = joinPrompt('tags', [i.adult ? i.prompts.negative.adult : i.prompts.negative.general, i.negative])
   const size = i.kind === 'portrait' ? i.prompts.sizes.portrait : i.prompts.sizes.scene
   const params: ImageParams = { w: size.w, h: size.h }

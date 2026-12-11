@@ -127,6 +127,14 @@ export function suggestedKit(k: Pick<Kernel, 'hooks' | 'content'>, state: GameSt
     if (gear.length > 0) trimmed.push(gear.pop()!.id)
     else trimmed.push(cyber.pop()!.blueprint)
   }
+  // 草稿已經自己決定了橋（選了別座、或選「沒有橋」）而且和建議的不一樣：建議裡接在橋上的裝備（入門甲板）要照草稿現在的橋判斷，
+  // 不然選了沒有橋之後第 9 步的建議組合放進要橋的甲板，下一步過不去（0ey F2、0gz⑤）。第 6 步按建議時橋會換成建議的，那邊的裝備不動，所以只在裝備步用得到
+  if (draft.bridge !== undefined && draft.bridge !== sg.bridge) {
+    const own = (g: typeof gear): CreationDraft => ({ ...draft, cyber: [], gear: g })
+    const ownBase = gearStepBlock(k, state, own([]))?.reason ?? null
+    const okOwn = (): boolean => { const r = gearStepBlock(k, state, own(gear))?.reason ?? null; return r === null || r === ownBase }
+    while (!okOwn() && gear.length > 0) trimmed.push(gear.pop()!.id)
+  }
   return { has: true, bridge: sg.bridge, cyber, gear, trimmed }
 }
 

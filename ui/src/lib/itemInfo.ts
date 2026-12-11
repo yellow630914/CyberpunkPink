@@ -143,6 +143,17 @@ function weaponRows(w: BattleWeapon, names: InfoNames, withHit: boolean): InfoRo
   return out
 }
 
+/**
+ * 設計圖的成品特性給的效果（引擎的 traitEffects：內建錄影 → 錄影等級 +N）接在「一直生效」的後面（0g2）：
+ * 錄影寫在零件與設計圖的特性上（0ej），設計圖自己的 effects 是空的，建角與商店的說明才看不出會錄影。
+ * 沒有特性效果時原樣交回（不複製）。
+ */
+export function withTraitEffects(info: ItemInfo, traits: ReadonlyArray<{ stat: string; amount: number }>, names: EffectNames): ItemInfo {
+  if (traits.length === 0) return info
+  const lines = traits.map((t) => effectText({ stat: t.stat, amount: t.amount } as PassiveEffect, names))
+  return { ...info, effects: [...info.effects, ...lines.filter((l) => !info.effects.includes(l))], plain: false }
+}
+
 /** 一件東西整理成畫面要的資料；內容查不到是 null */
 export function itemInfoOf(src: InfoSource, names: InfoNames): ItemInfo | null {
   if (src.blueprint) return blueprintInfo(src, src.blueprint, names)

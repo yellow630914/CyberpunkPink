@@ -6,6 +6,7 @@ import LogLiveText from './LogLiveText.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { EngineLogEntry } from '../lib/engineView'
+import { rollMargin } from '../lib/lifeView'
 
 /**
  * 事件視窗的內容（UI.md 3.1 節；EVENTS 3.6 節）：正文、登場的人、選項（選不了的灰掉並寫引擎的原因；有檢定的寫基本功、難度、成功率、誰擲）、
@@ -44,7 +45,7 @@ async function choose(id: string) {
 async function freeAction() {
   if (why.value) { warn(why.value); return }
   const text = freeText.value.trim()
-  if (!text) { ui.toast('先寫下想做什麼。', 'warn'); return }
+  if (!text) { ui.toast('先寫下想做什麼。事件要回應才會結束（這個視窗沒有關閉鈕）：選一個選項，或寫下你要做的別的事。', 'warn'); return }
   const r = await e.event.free(text)
   if (r.status === 'refused') { ui.toast(r.reason ?? '現在做不了這件事。', 'warn'); return }
   freeText.value = ''
@@ -60,7 +61,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
       <template v-if="!resultHasLive"><p v-for="(p, i) in result.prose" :key="i" class="prose">{{ p }}</p></template>
       <LogLiveText :report-id="result.id" :thinking="result.thinking" show-text />
       <div v-if="result.roll" class="roll" data-roll>
-        <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}</span>
+        <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）</span>
       </div>
       <p v-for="(sk, i) in result.skips ?? []" :key="i" class="skip" data-chain-skip :title="sk.reason">{{ sk.text }}</p>
       <ul v-if="result.changes.length" class="chg"><li v-for="(c, i) in result.changes" :key="i" :class="c.kind">{{ c.text }}</li></ul>

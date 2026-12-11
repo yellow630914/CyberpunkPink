@@ -1076,6 +1076,12 @@ function meetBlockOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' | 
   return typeof district === 'string' && district ? { district, block: best.block } : null
 }
 
+/** 他和主角有一個還沒到期的約見面，而且約的就是主角現在站的這一塊街區（0gz②：約好了就不用在霧裡找）。 */
+export function meetsHere(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' | 'time' | 'location'>, id: string): boolean {
+  const m = meetBlockOf(k, state, id)
+  return m !== null && m.block !== undefined && m.block === state.location.block
+}
+
 /** 他在忙別的事（被捕、躲風頭、在忙）或外出（npc_state）：不照出沒表。 */
 export function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: string): boolean {
   const a = own(state.actors, id) ? state.actors[id] : undefined

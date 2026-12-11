@@ -29,6 +29,8 @@ const look = e.gear.look
 
 const view = computed(() => e.trade.view(props.shopId))
 const lock = computed(() => e.trade.lock())
+/** 優惠的折數：便宜 off%（0～20）就是打（100−off）÷10 折，例：15 → 8.5 折（0gg：以前寫成「打 85 折」）；off 是 0 的優惠不寫折數 */
+const dealFold = (off: number): string => String((100 - off) / 10)
 /** 引擎給的折扣（小數）的顯示：整數百分比 */
 const discountPct = computed(() => Math.round((view.value?.discount.total ?? 0) * 100))
 const tab = ref('buy')
@@ -165,7 +167,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份、買不了的原因都是系統的。</Hint></p>
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
             <ItemSlot :item="slotOf(d.item, d.name)" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
-            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}・打 {{ 100 - d.off }} 折<template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
+            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
             <ReasonButton sm :reason="d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">放進車</ReasonButton>
           </div>
@@ -214,7 +216,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         </div>
         <template v-if="focus">
           <p class="h mt" data-shop-info-h>{{ nameOf(focus.item) }}・性能與功用</p>
-          <ItemInfo :id="focus.item" :crafted="focus.uid !== undefined" data-shop-info />
+          <ItemInfo :id="focus.item" :crafted="focus.uid !== undefined" no-price data-shop-info />
         </template>
         <template v-if="focusQuote">
           <p class="h mt">{{ focusQuote.name }}・{{ focusQuote.mode === 'buy' ? '價格' : '收購價' }}拆解<Hint>每一步照系統算的：名字、乘多少、▲ 變貴 ▼ 變便宜，到這一步為止的數字。</Hint></p>

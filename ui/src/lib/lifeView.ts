@@ -9,6 +9,7 @@ import type { BillPreview, PlanLine } from '@engine/src/features/bills'
 import { STEPS, STEP_TEXT } from '@engine/src/features/bills'
 import type { NeedProgress } from '@engine/src/features/work'
 import type { Degree } from '@engine/src'
+import { CRIT_MARGIN } from '@engine/src/core/rules/check'
 import type { Grade } from '../data/types'
 import type { SlotItem } from './gearView'
 import { legalName } from './gearView'
@@ -178,6 +179,18 @@ export const timeText = (t: GameTime): string => `第 ${t.day} 天 ${String(t.ho
 
 export const DEGREE_NAME: Record<Degree, string> = { critical: '大成功', success: '成功', fail: '失敗', fumble: '大失敗' }
 export const pctText = (p: number): string => `${Math.round(p * 100)}%`
+
+/**
+ * 一次擲骰差多少（0gz⑧：合計 11 對 DC 16 標「大失敗」要讓人看得懂）：成功程度的界線是引擎的 CRIT_MARGIN（差或超過 5 點分大、小）。
+ * 自然 20 一定大成功、自然 1 一定大失敗；其他照合計對 DC 的差寫。
+ */
+export function rollMargin(r: { die: number; mod: number; dc: number; result: string }): string {
+  const diff = r.die + r.mod - r.dc
+  if (r.result === '大成功') return r.die === 20 && diff < CRIT_MARGIN ? '擲出 20 一定大成功' : `超過 ${diff} 點（超過 ${CRIT_MARGIN} 點以上算大成功）`
+  if (r.result === '大失敗') return r.die === 1 && -diff < CRIT_MARGIN ? '擲出 1 一定大失敗' : `差 ${-diff} 點（差 ${CRIT_MARGIN} 點以上算大失敗）`
+  if (r.result === '失敗') return `差 ${-diff} 點`
+  return diff === 0 ? '剛好達到' : `超過 ${diff} 點`
+}
 
 export interface NeedRow { label: string; have: number; need: number; ok: boolean }
 /** 升階的條件（累計做滿幾小時、雇主的親密度、另外的條件）每一項的進度；達到了標 ok（不看班數：DOWNTIME 4.1a） */

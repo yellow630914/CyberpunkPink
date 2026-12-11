@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { ACTION_TEXT, actionsOf, draggable, isFinished, jobTitle, toDiscard, unfinished, type QueueAction } from '../../lib/imageQueueView'
+import { ACTION_TEXT, actionsOf, draggable, isFinished, jobTitle, reportLabel, toDiscard, unfinished, type QueueAction } from '../../lib/imageQueueView'
 
 /**
  * 生圖佇列面板（PROMPTS 10.5、UI 15.4）：每一件工作的狀態、進度、取消、重試、拖曳調順序、暫停與繼續（單張或全部）、確認、清掉已完成的。
@@ -15,14 +15,19 @@ const jobs = computed(() => eng.images.jobs())
 const active = computed(() => unfinished(jobs.value))
 const restored = computed(() => eng.images.restored())
 const nameOf = (kind: string, id: string): string | undefined => (kind === 'player' || kind === 'npc' ? (eng.state.actors as Record<string, { name?: string }>)[id]?.name : undefined)
-const title = (j: (typeof jobs.value)[number]): string => jobTitle(j, nameOf)
+/** 紀錄的樣子（時間、地點、摘要的開頭）：查報告；已經沒有了（讀檔之後被收回）是 undefined，標題寫「一則紀錄」，不露內部的 id */
+const reportOf = (id: string): string | undefined => {
+  const r = eng.state.reports.find((x) => x.id === id)
+  return r ? reportLabel(eng.logEntry(r)) : undefined
+}
+const title = (j: (typeof jobs.value)[number]): string => jobTitle(j, nameOf, reportOf)
 
 function say(ok: boolean, text: string): void { ui.toast(ok ? text : '現在做不到。', ok ? 'info' : 'warn') }
 function act(id: string, a: QueueAction): void {
   if (a === 'cancel') say(eng.images.cancel(id), '取消了。')
   else if (a === 'pause') say(eng.images.pause(id), '暫停了。')
   else if (a === 'resume') say(eng.images.resume(id), '繼續了。')
-  else if (a === 'retry') say(eng.images.retry(id), '重新排進佇列了（預處理的結果留著）。')
+  else if (a === 'retry') say(eng.images.retry(id), jobs.value.find((j) => j.id === id)?.kind === 'scenes' ? '重新排進佇列了（會重新整理分鏡）。' : '重新排進佇列了（預處理的結果留著）。')
   else if (a === 'retryFresh') say(eng.images.retry(id, { fresh: true }), '重新排進佇列了（重新預處理）。')
   else openReview(id)
 }
@@ -108,7 +113,7 @@ const pct = (p: number | null): string => (p === null ? '' : `${Math.round(p * 1
       <div class="iq-acts">
         <button v-if="draggable(j.status)" type="button" class="btn sm ico" :aria-label="`${title(j)}往前`" :class="{ 'is-unavailable': i === 0 }" data-up @click="nudge(j.id, -1)">▲</button>
         <button v-if="draggable(j.status)" type="button" class="btn sm ico" :aria-label="`${title(j)}往後`" :class="{ 'is-unavailable': i === jobs.length - 1 }" data-down @click="nudge(j.id, 1)">▼</button>
-        <button v-for="a in actionsOf(j.status)" :key="a" type="button" class="btn sm" :class="{ pri: a === 'confirm' || a === 'resume' }" :data-act="a" @click="act(j.id, a)">{{ ACTION_TEXT[a] }}</button>
+        <button v-for="a in actionsOf(j.status, j.kind)" :key="a" type="button" class="btn sm" :class="{ pri: a === 'confirm' || a === 'resume' }" :data-act="a" @click="act(j.id, a)">{{ ACTION_TEXT[a] }}</button>
       </div>
     </li>
   </ol>

@@ -15,6 +15,17 @@ const picked = ref<string | null>(props.pickedDistrict ?? props.current ?? props
 watch(() => props.districts.length, () => { if (!picked.value) picked.value = props.current ?? props.districts[0]?.id ?? null })
 const pickedDistrict = computed(() => props.districts.find(d => d.id === picked.value) ?? null)
 const placed = computed(() => props.districts.filter(d => d.x !== null && d.y !== null))
+/**
+ * 點區（熱點或下面的區按鈕）：右欄跟著換（0gg：在舊港選了夜市碼頭之後按回蜂巢，右欄還停在舊港）。
+ * 外面的 target 是「選了哪一塊街區」；換區時替它選這一區的一塊：你在這一區就選你站的那一塊，不然選這一區的第一塊（沒有街區的區不動）。
+ */
+function pickDistrict(id: string) {
+  picked.value = id
+  const d = props.districts.find(x => x.id === id)
+  if (!d || d.blocks.length === 0) return
+  const here = id === props.current ? d.blocks.find(b => b.id === props.currentBlock) : undefined
+  emit('go', id, (here ?? d.blocks[0]!).id)
+}
 const base = import.meta.env.BASE_URL
 </script>
 
@@ -22,13 +33,13 @@ const base = import.meta.env.BASE_URL
   <div class="city">
     <div class="mapbox">
       <img :src="base + 'city-map.svg'" alt="緋夜城的地圖" draggable="false">
-      <button v-for="d in placed" :key="d.id" type="button" class="spot" data-spot :title="d.name" :class="{ on: d.id === picked, here: d.id === current }" :style="{ left: ((d.x ?? 0) / 1600) * 100 + '%', top: ((d.y ?? 0) / 1000) * 100 + '%' }" :aria-label="d.name" @click="picked = d.id">
+      <button v-for="d in placed" :key="d.id" type="button" class="spot" data-spot :title="d.name" :class="{ on: d.id === picked, here: d.id === current }" :style="{ left: ((d.x ?? 0) / 1600) * 100 + '%', top: ((d.y ?? 0) / 1000) * 100 + '%' }" :aria-label="d.name" @click="pickDistrict(d.id)">
         <span>{{ d.id === current ? '你' : '' }}</span>
       </button>
     </div>
     <!-- 每一區一顆按鈕：地圖上的熱點位置是資料的（map_x、map_y），沒寫位置的區沒有熱點，這一排保證每一區都選得到、手機上也好點 -->
     <div class="dists" role="group" aria-label="區">
-      <button v-for="d in districts" :key="d.id" type="button" class="dbtn" data-district :data-id="d.id" :class="{ on: d.id === picked, here: d.id === current }" :aria-pressed="d.id === picked" @click="picked = d.id">{{ d.name }}<template v-if="d.id === current">（你在這）</template></button>
+      <button v-for="d in districts" :key="d.id" type="button" class="dbtn" data-district :data-id="d.id" :class="{ on: d.id === picked, here: d.id === current }" :aria-pressed="d.id === picked" @click="pickDistrict(d.id)">{{ d.name }}<template v-if="d.id === current">（你在這）</template></button>
     </div>
     <div v-if="pickedDistrict" class="blocks">
       <div class="dh">

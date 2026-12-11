@@ -15,7 +15,7 @@ import { memoryUsage } from '../../src/lib/usageStore'
 import { IMAGE_PROVIDERS } from '../../src/ai/image'
 import { IMAGE_QUEUE_KEY } from '../../src/ai/image/persist'
 import { CELLS, changedCells, hasCell, patchCell, resetCells } from '../../src/lib/imagePromptEdit'
-import { actionsOf, draggable, jobTitle, toDiscard, unfinished } from '../../src/lib/imageQueueView'
+import { actionsOf, draggable, jobTitle, reportLabel, toDiscard, unfinished } from '../../src/lib/imageQueueView'
 import { DRAFT, PACK } from '../commission/fixtures'
 import ImagePane from '../../src/components/workshop/ImagePane.vue'
 import ImageQueuePanel from '../../src/components/image/ImageQueuePanel.vue'
@@ -134,7 +134,20 @@ describe('2 佇列面板的整理（lib/imageQueueView）', () => {
     expect(unfinished(jobs)).toBe(2)
     expect(toDiscard(jobs)).toEqual(['j1', 'j3'])
     expect(jobTitle({ kind: 'portrait', subject: { kind: 'player', id: 'a1' } }, () => '小麥')).toBe('立繪・小麥')
-    expect(jobTitle({ kind: 'scene', report: 'r3' }, () => undefined)).toBe('插圖・紀錄 r3')
+    // 0g3 J5：不露內部的紀錄 id；查得到就寫時間、地點與摘要的開頭，查不到寫「一則紀錄」
+    expect(jobTitle({ kind: 'scene', report: 'r3' }, () => undefined)).toBe('插圖・一則紀錄')
+    expect(jobTitle({ kind: 'scene', report: 'r35' }, () => undefined, () => '第 2 天 14:20 天井市場「阿蓮雜貨：做完了。」')).toBe('插圖・第 2 天 14:20 天井市場「阿蓮雜貨：做完了。」')
+    expect(jobTitle({ kind: 'portrait', subject: { kind: 'npc', id: 'n7' } }, () => undefined)).toBe('立繪・這個人物')
+    expect(reportLabel({ time: '第 2 天 14:20', place: '天井市場', summary: '阿蓮雜貨：做完了。拿到：現金 72，還有很長很長很長的一句話' })).toBe('第 2 天 14:20 天井市場「阿蓮雜貨：做完了。拿到：現金 7…」')
+    expect(reportLabel({ time: '第 2 天 14:20', place: '' })).toBe('第 2 天 14:20')
+  })
+
+  it('0g3 J6：分鏡（scenes）失敗或取消時沒有「重新預處理」，其他種類照舊', () => {
+    expect(actionsOf('failed', 'scenes')).toEqual(['retry'])
+    expect(actionsOf('canceled', 'scenes')).toEqual(['retry'])
+    expect(actionsOf('failed', 'scene')).toEqual(['retry', 'retryFresh'])
+    expect(actionsOf('failed', 'portrait')).toEqual(['retry', 'retryFresh'])
+    expect(actionsOf('queued', 'scenes')).toEqual(['pause', 'cancel'])
   })
 })
 

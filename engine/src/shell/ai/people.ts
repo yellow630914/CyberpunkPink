@@ -57,6 +57,8 @@ export const personFor = (state: GameState, id: ActorId): { id: ActorId; name: s
 export const PERSON_LOOK_MAX = 600
 /** 給 AI 的現在穿著一段最多幾個字（暫定；0ei）：整件整件地放，放不下的那一件與之後的不放。 */
 export const PERSON_WEAR_MAX = 200
+/** 有自己的裝備紀錄的人（ext.gear：進名冊給的衣物、玩家穿脫過）：穿著是真的，看得到的穿著照它寫（0gz①）。 */
+export const hasGearRecord = (a: { ext: Record<string, unknown> }): boolean => isRecord(a.ext.gear)
 /** 外觀與現在穿著兩欄在場景層的欄名（外殼內建的 pc 描述，promptData.ts；profileFor 算外觀讓出的位子用同一個名字）。 */
 export const PC_LOOK_FIELD = '外觀'
 export const PC_WEAR_FIELD = '現在穿著'
@@ -148,9 +150,13 @@ export function profileFor(k: Kernel, state: GameState, id: ActorId, o: { adult?
   const a = state.actors[id]
   if (!a) return {}
   const out: PersonProfile = {}
-  if (a.role === 'pc' || a.role === 'companion') {
+  // 現在穿著：主角、夥伴，以及有自己的裝備紀錄的名冊成員（0gz①；名冊成員的 role 是 npc，進名冊給的 kit 與玩家穿脫都寫 ext.gear）
+  if (a.role === 'pc' || a.role === 'companion' || hasGearRecord(a)) {
     const wear = wearFor(k, state, id, o)
     if (wear) out.wear = wear
+  }
+  if (a.role === 'pc' || a.role === 'companion') {
+    const wear = out.wear ?? ''
     const look = lookOf(k, state, id)
     const intimate = !!o.adult && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)
     const text = look === undefined ? '' : intimate ? adultLookText(look, a.gender) : bodyText(look)
@@ -227,6 +233,22 @@ export function originFixerName(k: Pick<Kernel, 'hooks' | 'content'>, state: Gam
   const npc = k.content.hasKind('npc') ? k.content.get<{ id: string; name?: unknown }>('npc', id) : undefined
   const name = (Object.hasOwn(state.actors, id) ? state.actors[id]!.name : '') || (typeof npc?.name === 'string' ? npc.name : '')
   return name.trim() !== '' ? name : undefined
+}
+
+/**
+ * 主角出身的中間人的身分一句（0gg；測試 session 0f9 重驗：車族開場白寫「是瑪拉的筆跡」，玩家不知道瑪拉是誰）：NPC 資料的 occupation（例：鏽帶的中間人）。
+ * 「出身的中間人」那一行寫成「瑪拉（鏽帶的中間人）」，寫正文第一次提到他時有身分可以帶一句。沒有出身的中間人、資料沒寫 occupation 是 undefined（那一行照舊只有名字）。字原樣，不篩選、不改寫。純讀。
+ */
+export function originFixerRole(k: Pick<Kernel, 'hooks' | 'content'>, state: GameState): string | undefined {
+  const pc = state.pc
+  if (!pc || !Object.hasOwn(state.actors, pc) || !k.content.hasKind('npc')) return undefined
+  for (const { result } of k.hooks.run('director.role', { state, actor: pc })) {
+    if (isRecord(result) && typeof result.fixer_npc === 'string' && result.fixer_npc !== '') {
+      const role = k.content.get<{ id: string; occupation?: unknown }>('npc', result.fixer_npc)?.occupation
+      return typeof role === 'string' && role.trim() !== '' ? role.trim() : undefined
+    }
+  }
+  return undefined
 }
 
 // ---- 主角的人稱代名詞（0ge）----

@@ -15,7 +15,7 @@ import { segmentOf } from '../../core/util/time'
 import { insideOf } from '../../features/home'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
-import { PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_LOOK_MAX, PERSON_WEAR_MAX, bystandersFor, originFixerName, peopleFor, profileFor } from './people'
+import { PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_LOOK_MAX, PERSON_WEAR_MAX, bystandersFor, hasGearRecord, originFixerName, originFixerRole, peopleFor, profileFor } from './people'
 
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
@@ -67,7 +67,8 @@ export function registerBuiltinData(k: Kernel): void {
       const skills = Object.entries(a.skills ?? {}).filter(([, v]) => typeof v === 'number' && v > 0).map(([key, v]) => `${key} ${v}`).join('、')
       // 出身的中間人（0e5；dev/adr/0105）：有才有，排在名字後面（配方照字數截時先截後面的屬性與基本功，不先截它）
       const fixer = originFixerName(k, s)
-      return [`名字：${a.name}`, ...(fixer ? [`出身的中間人：${fixer}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
+      const fixerRole = fixer ? originFixerRole(k, s) : undefined
+      return [`名字：${a.name}`, ...(fixer ? [`出身的中間人：${fixer}${fixerRole && fixerRole !== fixer ? `（${fixerRole}）` : ''}`] : []), ...(attrs ? [`屬性：${attrs}`] : []), ...(skills ? [`基本功：${skills}`] : [])]
     },
   })
   define({
@@ -118,7 +119,8 @@ export function registerBuiltinDescribers(k: Kernel): void {
     fields: [{ id: 'look', name: PC_LOOK_FIELD, suggest: 300, max: PERSON_LOOK_MAX }, { id: 'wear', name: PC_WEAR_FIELD, suggest: 120, max: PERSON_WEAR_MAX }],
     read: (s, id, q) => {
       const a = s.actors[id]
-      if (!a || (a.role !== 'pc' && a.role !== 'companion')) return null
+      // 主角、夥伴，以及有自己的裝備紀錄的名冊成員（role 是 npc；進名冊給的衣物與玩家的穿脫寫在 ext.gear）：後者只有「現在穿著」，外觀與描述照舊由 npcs 的人物描述回答（0gz①）
+      if (!a || (a.role !== 'pc' && a.role !== 'companion' && !hasGearRecord(a))) return null
       const p = profileFor(k, s, id, { adult: q.adult })
       const fields: Array<[string, string]> = [...(p.look ? [['look', p.look] as [string, string]] : []), ...(p.wear ? [['wear', p.wear] as [string, string]] : [])]
       return fields.length > 0 ? { name: a.name, fields } : null

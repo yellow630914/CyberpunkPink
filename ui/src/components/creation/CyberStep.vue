@@ -67,7 +67,7 @@ function useKit() {
   if (!k.has) return
   if (k.bridge !== undefined) emit('update:bridge', k.bridge)
   emit('update:cyber', k.cyber.map((c) => ({ ...c })))
-  trimmedNote.value = k.trimmed.length ? `點數放不下，沒有放進去的：${k.trimmed.map((id) => eng.creation.blueprint(id)?.name ?? id).join('、')}。` : ''
+  trimmedNote.value = k.trimmed.length ? `點數放不下、或和你選的橋合不起來，沒有放進去的：${k.trimmed.map((id) => eng.creation.blueprint(id)?.name ?? id).join('、')}。` : ''
 }
 const beastLines = computed(() => eng.creation.beastLines())
 
@@ -113,6 +113,10 @@ const capacity = computed(() => summary.value.capacity)
         <p v-if="!bridgesShown.length && !othersShown.length" class="empty-note" data-pick-empty>沒有符合的東西。<button type="button" class="btn sm ghost" @click="resetPick">清除篩選</button></p>
         <p class="setgrp">橋・選一座<Hint>橋決定四類技能的容量（現實／內海／社交／媒體）。企業出身才選得到那家企業的橋；也可以不要橋，但要先看過後果。</Hint></p>
         <div class="grid2">
+          <!-- 「沒有橋」排第一個：長清單後面找不到（0ey） -->
+          <button type="button" class="lrow pick" :class="{ on: props.bridge === null }" data-bridge="none" :aria-pressed="props.bridge === null" @click="askNoBridge">
+            <span class="grow"><b>沒有橋</b><small>不裝橋：選之前會先說明後果。</small></span><b class="pt mono">0</b>
+          </button>
           <div v-for="c in bridgesShown" :key="c.id" class="pickwrap">
             <button type="button" class="lrow pick" :class="{ on: bridgeOn(c.id), 'is-unavailable': !!bridgeBlock(c.id) }" :title="bridgeBlock(c.id) ?? undefined" :data-bridge="c.id" :aria-pressed="bridgeOn(c.id)" @click="pickBridge(c.id)">
               <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="bridgeBlock(c.id)" class="why" data-why>{{ bridgeBlock(c.id) }}</small></span>
@@ -120,9 +124,6 @@ const capacity = computed(() => summary.value.capacity)
             </button>
             <ItemInfo :id="c.id" fold />
           </div>
-          <button type="button" class="lrow pick" :class="{ on: props.bridge === null }" data-bridge="none" :aria-pressed="props.bridge === null" @click="askNoBridge">
-            <span class="grow"><b>沒有橋</b><small>不裝橋：選之前會先說明後果。</small></span><b class="pt mono">0</b>
-          </button>
         </div>
         <div v-if="confirming" class="confirm blocking" role="alertdialog" data-confirm-nobridge>
           <p v-for="(n, i) in noBridgeNotes" :key="i">{{ n }}</p>

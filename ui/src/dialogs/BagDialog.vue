@@ -18,6 +18,7 @@ import { GRADE_COLOR_NAME, GRADE_LABEL } from '../lib/grade'
 import { BAG_FILTERS, EMPTY_FILTERS, bagEntries, legalName, withoutGradeMark, quickCells, quickPut, slotName, weaponLines, withOtherKinds } from '../lib/gearView'
 import { MATERIAL_NAME, QUALITY_NAME, STATE_NAME, dyeOfColors, gradeOf, statLines, weightText } from '../lib/craftView'
 import type { BagFilterId } from '../lib/gearView'
+import { wearerNames } from '../lib/wearers'
 import { partStatRows, partTags, quirkLine } from '../lib/partsView'
 
 /**
@@ -75,6 +76,8 @@ const wornAt = computed(() => {
   return Object.entries({ ...g.worn, ...g.carry, ...g.acc }).filter(([, v]) => v === what).map(([slot]) => slot)
 })
 const worn = computed(() => wornAt.value.length > 0)
+/** 這一件現在是哪幾個夥伴穿著、帶著（0gz④：名冊上的人；背包裡看得出來不是空的） */
+const wornBy = computed(() => (sel.value?.what ? wearerNames({ roster: eng.people.roster, dress: eng.gear.dress }).get(sel.value.what) ?? [] : []))
 const equipLabel = computed(() => (worn.value ? `卸下（${[...new Set(wornAt.value.map(slotName))].join('、')}）` : slots.value.length ? `裝上（${[...new Set(slots.value.map(slotName))].join('、')}）` : '裝上'))
 const equipWhy = computed(() => (worn.value ? eng.gear.unequipBlock(wornAt.value[0]!) : equipReason.value))
 const emptyNote = computed(() => (EMPTY_FILTERS.includes(filter.value) ? '這一類還沒有開放。' : '背包裡沒有這一類的東西。'))
@@ -137,6 +140,7 @@ function doQuick() {
               <GradeBadge :grade="sel.grade" />
               <span v-if="sel.legal !== '自由'" class="tag warn">{{ sel.legal }}</span>
               <span v-if="sel.qty > 1" class="tag">×{{ sel.qty }}</span>
+              <span v-if="wornBy.length" class="tag hot" data-worn-by>{{ wornBy.join('、') }}身上的</span>
             </div>
           </div>
         </div>

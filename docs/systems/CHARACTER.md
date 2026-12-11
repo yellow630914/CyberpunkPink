@@ -298,9 +298,9 @@
 | 出身 | `suggested.gear` | `suggested.bridge`（暫定） | 5.4 節的武器、護甲指到哪一張（IMP-43 定的 id） |
 |---|---|---|---|
 | 蜂巢 | `cs_support_hotline_1`、`cs_starter_pistol_1`、`it_medgel_1` ×2、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | I 級手槍＝通用手槍框 初版（同人）；I 級輕護甲＝防彈衣 M1（星旗，I 級裡唯一帶基礎護甲 1 的；重量級是中，沒有 I 級「輕」的）；I 級入門甲板＝入門甲板-100（織女） |
-| 企業 | `it_medgel_1`、`wpn_generic_pistol_frame_200`、`arm_corp_suit_2` | — | 那家企業的 II 級手槍＝通用手槍框-200（織女；企業套裝-200 也是織女的牌子，「那家企業」取織女）；企業套裝＝企業套裝-200 |
-| 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1`、`wpn_pump_shotgun_alley` | — | II 級霰彈槍的框＝泵動霰彈槍・巷（無牌；總包沒有同人的霰彈槍框，取最接近的無牌 II 級） |
-| 歡場 | `wear_champagne_sequin_gown`、`it_pheromone_smoke_peach_1`、`wpn_generic_pistol_frame_v1`、`wpn_shock_whip_200` | — | I 級手槍＝通用手槍框 初版；電擊器＝電擊鞭-200（織女 II 級，近戰格）。原先選的晚安・微糖是伊甸園的牌子，伊甸園的貨只有選伊甸園的企業出身買得到（IMP-45），歡場選不到，改選織女（全出身買得到）的電擊鞭 |
+| 企業 | `it_medgel_1`、`wpn_generic_pistol_frame_200`、`arm_corp_suit_2` | `cyb_hive_generic_100` | 那家企業的 II 級手槍＝通用手槍框-200（織女；企業套裝-200 也是織女的牌子，「那家企業」取織女）；企業套裝＝企業套裝-200 |
+| 車族 | `wear_longhaul_sand_cloak`、`tool_mech_toolkit_1`、`wpn_pump_shotgun_alley` | `cyb_hive_generic_100` | II 級霰彈槍的框＝泵動霰彈槍・巷（無牌；總包沒有同人的霰彈槍框，取最接近的無牌 II 級） |
+| 歡場 | `wear_champagne_sequin_gown`、`it_pheromone_smoke_peach_1`、`wpn_generic_pistol_frame_v1`、`wpn_shock_whip_200` | `cyb_hive_generic_100` | I 級手槍＝通用手槍框 初版；電擊器＝電擊鞭-200（織女 II 級，近戰格）。原先選的晚安・微糖是伊甸園的牌子，伊甸園的貨只有選伊甸園的企業出身買得到（IMP-45），歡場選不到，改選織女（全出身買得到）的電擊鞭 |
 | 舊港 | `cs_support_hotline_1`、`cs_starter_pistol_1`、`it_script_backfill_1`、`it_coolant_1`、`wpn_generic_pistol_frame_v1`、`arm_body_armor_1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | 同蜂巢：I 級手槍、I 級輕護甲、I 級入門甲板；構裝「客服專線」I 是 0e0 補的（暫定）：有甲板卻沒有任何武器構裝，第一週 ④a 的內海戰鬥就沒有攻擊可用 |
 | 櫻町 | `wear_scarlet_night_festival_yukata`、`cs_starter_pistol_1`、`cs_net_cable_1`、`wpn_willow_saber_novice`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | 摺疊刀＝柳葉刀・入門作（胭脂堂的師傅 I 級刃，總包沒有摺疊刀，取 I 級最便宜的刀） |
 | 地下層 | `cs_support_hotline_1`、`cs_starter_pistol_1`、`cs_heat_shroud_1`、`it_script_eraser_1`、`wpn_generic_pistol_frame_v1`、`cyb_starter_deck_100` | `cyb_hive_generic_100` | I 級手槍；I 級入門甲板 |
@@ -309,6 +309,7 @@
 - **入門甲板**（IMP-45）：5.4 節蜂巢、舊港、櫻町、地下層的「I 級入門甲板」是 `cyb_starter_deck_100`，補在清單最後（甲板設計圖現在有 `deck` 欄：構裝槽、防火牆、散熱，建角目錄把它列在甲板）。甲板要接在橋上，建議組合沒有橋的話引擎會把甲板裁掉，所以這四個出身的建議多寫一座橋：`suggested.bridge` ＝ 蜂巢通用型-100（`cyb_hive_generic_100`，ITEMS 3.1 節「起始的橋」，I 級；暫定，設計書的 5.4 節沒有寫建議的橋）。
 - **買得到的牌子**（IMP-45）：十二家企業裡，織女與星旗的設計圖所有出身買得到；其他十家（緋櫻、崑崙、蜜腺、夜鶯、萬華鏡、伊甸園、黑泉、天使、貞網局、甜心）的設計圖寫 `available: { origins: ["corp"], faction: <那家企業> }`，只有選那家企業的企業出身選得到。街頭牌子（胭脂堂、無宿眾、聖堂等，沒有「企業出身選它」這回事）不寫限制。建議組合裡的貨都要選得到。
 - 點數都在 12 點以內（價錢 ÷ 250 進位；設計圖用原廠組合的成品價）；超過 12 點的由引擎照順序裁掉最後一件。
+- **每個出身的建議都有橋**（0gz⑤、0ey）：企業、車族、歡場原本寫「—」，玩家按「出身的建議組合」之後第 6 步仍停在「要選一座橋，或選『沒有橋』」。三個出身補上同一座蜂巢通用型-100（所有出身都買得到、I 級；和蜂巢、舊港、櫻町、地下層一樣），建議組合按下去第 6 步就完整。想要「沒有橋」的玩家照樣可以自己選（「沒有橋」排在橋的清單最前面）；選了沒有橋之後，第 9 步的建議組合不放需要橋的東西（入門甲板-100），由引擎照建角草稿現在的橋判斷。
 
 ### 2.3 開局的住處（M7-small-16；dev/adr/0072）
 

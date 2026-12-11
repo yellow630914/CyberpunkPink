@@ -8,7 +8,7 @@
 
 import type { ContentEntry, GameState, GridCtx, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
 import { facilityRoomDef, gridHere, gridPeople, hash32, inFacilityRoom, isBlockMapHere, isFacilityMapKind, standCells, segmentDayOf, segmentOf } from '../../core'
-import { cityIds, hauntHere, npcOf, placeOf, resolveHaunt, whereIs } from './model'
+import { cityIds, hauntHere, meetsHere, npcOf, placeOf, resolveHaunt, whereIs } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
 import { roomPeople } from './room'
@@ -117,7 +117,8 @@ export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>):
   if (gridHere(k, state) === null) return hauntHere(k, state).some((x) => x.id === n.id) ? null : `${n.name}不在這裡。`
   const p = gridPeople(k, state).find((x) => x.id === n.id)
   if (!p) return `${n.name}不在這裡。`
-  if (!p.seen) return `${n.name}不在你看得到的地方。`
+  // 約好在這一塊見面的人：看不到也算在這裡，只是還沒走到旁邊
+  if (!p.seen && !meetsHere(k, state, n.id)) return `${n.name}不在你看得到的地方。`
   if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到他旁邊才行。`
   return null
 }

@@ -683,6 +683,8 @@ export interface DressSlotView {
 export interface DressView {
   actor: ActorId
   slots: DressSlotView[]
+  /** 手上帶著的（主手、副手、近戰；0gz③：名冊要看得到夥伴的槍）。不受穿著鎖管 */
+  carry: Array<{ slot: string; item: string; name: string }>
   locks: Array<{ id: string; by: string; by_name: string; slots: string[]; until: string; reason: string; after: 'return' | 'keep'; since: number; seq: number; lent: string[] }>
   stash: Array<{ slot: string; item: string; name: string; lock: string }>
 }
@@ -704,6 +706,7 @@ export function dressView(k: Kernel, state: GameState, actor: ActorId): DressVie
   })
   return {
     actor, slots,
+    carry: Object.entries(g.carry ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string').map(([slot, item]) => ({ slot, item, name: pieceName(k, state, item) })),
     locks: (g.locks ?? []).map((l) => ({ id: l.id, by: l.by, by_name: byName(k, state, l.by, actor), slots: [...l.slots], until: untilPhrase(l.until), reason: lockReason(k, state, actor, l), after: l.after, since: l.since, seq: l.seq, lent: [...l.lent] })),
     stash: (g.stash ?? []).map((e) => ({ slot: e.slot, item: e.item, name: pieceName(k, state, e.item), lock: e.lock })),
   }

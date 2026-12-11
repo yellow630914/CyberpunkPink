@@ -48,7 +48,7 @@ export function spentLast<T extends { spent: boolean }>(list: readonly T[]): T[]
 export const textCount = (s: string): number => Array.from(s).length
 
 /** 紀錄的來源種類（引擎 RecordRow.source.kind）的顯示名字；沒有登記的種類原樣顯示 */
-export const SOURCE_NAME: Record<string, string> = { battle: '戰鬥', scene: '場景', event: '事件', stage: '階段', 'stage:net': '內海階段', live: '直播' }
+export const SOURCE_NAME: Record<string, string> = { battle: '戰鬥', scene: '場景', event: '事件', stage: '階段', 'stage:net': '內海階段', live: '直播', quest: '任務' }
 export const sourceName = (kind: string): string => SOURCE_NAME[kind] ?? kind
 
 /** 預覽裡的加成項：多機位是引擎給的那一項的名字 */

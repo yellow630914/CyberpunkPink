@@ -29,7 +29,7 @@ void props
 <template>
   <div class="stack" data-records-tab>
     <LensPanel />
-    <p v-if="rows.length === 0" class="empty-note" data-no-record>還沒有任何紀錄。一件事（戰鬥、場景、事件）結束時，在場的鏡頭會各記一則。</p>
+    <p v-if="rows.length === 0" class="empty-note" data-no-record>還沒有任何紀錄。戰鬥、場景、事件結束時，任務點做完時，或委託副本走完一個階段時，在場的鏡頭會各記一則。自由行動不記。</p>
     <div v-for="r in rows" :key="r.id" class="lrow rec" :class="{ missed: r.by === null, focus: focus === r.id }" data-record :data-record-id="r.id" :data-made="r.made || undefined" :data-missed="r.by === null || undefined">
       <span class="dot" :class="{ on: r.by !== null }" :aria-label="r.by !== null ? '錄到' : '沒錄到'" data-dot>●</span>
       <span class="grow">

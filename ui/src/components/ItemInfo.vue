@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { ItemStack } from '@engine/src'
 import type { PartEntry } from '@engine/src/features/gear'
+import { traitEffects } from '@engine/src/features/cyberware'
 import { useEngine } from '../stores/engine'
-import { bridgeCapRows } from '../lib/itemInfo'
+import { bridgeCapRows, withTraitEffects } from '../lib/itemInfo'
 
 /**
  * 義體與裝備的詳細性能與功用（0bb）：建角、背包、裝備、商店、診所共用的一塊。
@@ -11,13 +13,20 @@ import { bridgeCapRows } from '../lib/itemInfo'
  * fold：收在一個「詳細性能」的摺疊裡（清單的卡片用，手機也好按）；沒給就直接展開（詳情欄用）。
  * lean：宿主已經寫了價錢、大小、合法性這幾列（背包的詳情），這裡不重複。
  */
-const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; label?: string }>()
+const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; /** 宿主有自己的價錢（商店的報價）：不列設計圖的原價，免得和報價對不上（0gg） */ noPrice?: boolean; label?: string }>()
 const eng = useEngine()
-const info = computed(() => eng.gear.info(props.id, props.part))
+// 設計圖原廠組合的特性給的效果（內建錄影 → 錄影等級 +N；0g2）：數字是引擎的 traitEffects（成品＝設計圖加零件，productOf）。
+// 背包裡組好的成品（crafted）零件可能換過，原廠組合的特性不適用；零件、物品本身沒有這一層
+const info = computed(() => {
+  const i = eng.gear.info(props.id, props.part)
+  if (!i || i.kind !== 'blueprint' || props.crafted) return i
+  const product = eng.craft.detail({ id: props.id, qty: 1 } as ItemStack)?.info
+  return product ? withTraitEffects(i, traitEffects(product), eng.body.names) : i
+})
 const LEAN_HIDE = new Set(['legal', 'size', 'price', 'weight', 'type', 'brand', 'cells'])
 const PREFIX_HIDE = ['stat.', 'drawback.']
 const CRAFTED_HIDE = ['w.', 'class', 'armor']
-const hidden = (key: string): boolean => (props.lean && (LEAN_HIDE.has(key) || PREFIX_HIDE.some((p) => key.startsWith(p)))) || (!!props.crafted && CRAFTED_HIDE.some((p) => key === p || key.startsWith(p)))
+const hidden = (key: string): boolean => (!!props.noPrice && key === 'price') || (props.lean && (LEAN_HIDE.has(key) || PREFIX_HIDE.some((p) => key.startsWith(p)))) || (!!props.crafted && CRAFTED_HIDE.some((p) => key === p || key.startsWith(p)))
 /** 橋的容量：gear.info 帶的是設計圖原廠組合的；身上現在裝著的那一座改用引擎的 bridgeCapacityOf（eng.body.capacity，含實際零件與親和） */
 const isCapRow = (key: string): boolean => key.startsWith('bridge.') && key !== 'bridge.capacity' && key !== 'bridge.split'
 const installedCap = computed(() => (info.value?.isBridge && eng.body.bridge()?.bp === props.id ? eng.body.capacity() : null))
@@ -41,7 +50,7 @@ const rows = computed(() => {
       <template v-if="info.actions.length"><p class="h">戰鬥裡的行動</p><ul class="list" data-iinfo-actions><li v-for="a in info.actions" :key="a.key"><b>{{ a.name }}</b><small>{{ a.cost }}</small><span v-if="a.text">{{ a.text }}</span></li></ul></template>
       <template v-if="info.extras.length"><p class="h">戰鬥裡的修正</p><ul class="list" data-iinfo-extras><li v-for="(e, i) in info.extras" :key="i">{{ e }}</li></ul></template>
       <template v-if="info.uses.length"><p class="h">怎麼用</p><ul class="list" data-iinfo-uses><li v-for="(e, i) in info.uses" :key="i">{{ e }}</li></ul></template>
-      <p v-if="info.plain && !info.effects.length" class="plain" data-iinfo-plain>沒有額外的效果。</p>
+      <p v-if="info.plain && !info.effects.length && !noEffects" class="plain" data-iinfo-plain>沒有額外的效果。</p>
     </div>
   </component>
 </template>
