@@ -352,7 +352,7 @@ class QuestTextIf(unittest.TestCase):
             quests = {q['id']: q for q in json.load(f)['content']['quest']}
         rosa = [n for n in quests['bq_rosa']['nodes'] if n['id'] == 'bq_rosa_1'][0]
         self.assertEqual([c['requires'] for c in rosa['text_if']], [{'flags': ['fc_honey_end_elders']}, {'flags': ['fc_honey_end_sister']}])
-        self.assertNotIn('design_note', rosa)
+        self.assertEqual(rosa.get('design_note'), '〔額外 1〕 沒有成人場景')   # 0h1：「沒有成人場景」備註搬進 design_note，其餘沒有設計說明
         # cp_shiori 4a（0da）：DC 的加減進選項的 check.dc_if，節點本身的 DC 句與開場風向留在 design_note，台詞分支在「談條件」的失敗結果
         shiori = [n for n in quests['cp_shiori']['nodes'] if n['id'] == '4a'][0]
         self.assertNotIn('text_if', shiori)

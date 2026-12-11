@@ -110,7 +110,7 @@ class RinOne(unittest.TestCase):
             {'requires': {'flags': ['fc_tokko_end_rin']}, 'text': '她說自己續任以後第一次有人願意坐後座。'},
             {'requires': {'flags_any': ['fc_tokko_end_eighth_kasumi', 'fc_tokko_end_eighth_yours']}, 'text': '她說她把總長的外套交出去之後，一個人巡了兩個月。'},
         ])
-        self.assertNotIn('design_note', n)
+        self.assertEqual(n.get('design_note'), '〔額外 1〕 沒有成人場景')   # 0h1：隊友反應的「沒有成人場景」備註搬進 design_note，其餘沒有設計說明
         self.assertNotIn('有 `', n['text'])
         self.assertTrue(n['text'].startswith('凜把另一頂安全帽丟給主角'))
 

@@ -99,8 +99,8 @@ describe('0g0 引擎：事件選項 → 背包有外套（玩家路徑）', () =
     })
   }
 
-  it('另外兩個選項不給外套（還外套、問他）', () => {
-    for (const text of ['還外套並道謝', '問他為什麼幫你']) {
+  it('另外兩個選項不給外套（還外套、問對方）', () => {
+    for (const text of ['還外套並道謝', '問對方為什麼幫你']) {
       const g = started('hive')
       const before = have(g, COAT)
       g.launch('event', { event: EVENT })

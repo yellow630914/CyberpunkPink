@@ -46,12 +46,13 @@
       "fixed": [
         "it_peachshop_bento",
         "it_ration_day",
+        "it_coffee_can",
         "it_medgel_1",
         "it_zip_tie",
         "it_smoke_1",
         "it_burner_phone"
       ],
-      "basis": "TRADE 2 超商『食物、自由的藥、消耗品、拋棄號』；ITEMS 5.2 的 I 級、自由、便宜的幾樣"
+      "basis": "TRADE 2 超商『食物、自由的藥、消耗品、拋棄號』；ITEMS 5.2 的 I 級、自由、便宜的幾樣；咖啡（0h2，待修 0gk D1：自由行動買咖啡要有標價；食物類，價 5）"
     },
     "pharmacy": {
       "fixed": [
