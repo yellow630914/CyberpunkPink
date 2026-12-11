@@ -4490,3 +4490,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3015 | 計程車的「去過」是在那一站搭車上過或下過，或搭計程車到過；只在站上走過不算，畫面的原因要寫清楚。 | 0gf；DISTRICTS 1.2.1 | engine/tests/features/M2-transit.test.ts |
 | 3016 | 帳單「補上差額」與城市地圖不列沒有店面可去的洗錢據點；列出的據點帶區名與營業時間。 | 0gf | engine/tests/features/M7-economy-gaps.test.ts |
 | 3017 | 正式包中在城市地圖上的七個區都有 map_x、map_y（來自匯入器 MAP_XY，照 docs/art/city-map.svg）；地下層、內海沒有。 | 0gf | tools/import/tests/test_world.py |
+| 3018 | 夥伴進名冊時，kit 裡穿得上的衣物穿在身上（上身、下身、鞋；連身服佔兩格）；格子已有東西的不蓋掉；離開再回來不再給、不把玩家脫下的穿回去；立旗標 kit_wear:<npc>。 | 0g1；使用者 2026-12-10 裁決 | engine/tests/features/0g1-partner-wear.test.ts |
+| 3019 | 夥伴的 kit 第一件是槍，其餘是現有的服裝物品，沒有外套與內衣褲（暫定，NPCS 4）。 | 0g1 | engine/tests/features/0g1-partner-wear.test.ts、tools/import/tests/test_0dc.py |
+| 3020 | 舊存檔載入（save.loaded）：給過 kit、沒有 kit_wear、穿著格全空且沒被鎖的夥伴補穿一次；其餘不動。 | 0g1 | engine/tests/features/0g1-partner-wear.test.ts |
+| 3021 | 事件選項「留著外套走」讓背包多一件外套（wear_alley_tech_jacket），不自動穿上；另兩個選項不給。 | 0g0；使用者 2026-12-10 裁決 | engine/tests/features/0g0-coat-event.test.ts |

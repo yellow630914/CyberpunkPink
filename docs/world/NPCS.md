@@ -657,25 +657,25 @@
 
 ### 夥伴的起始裝備（匯入用）
 
-夥伴進名冊的時候，身上要有一把自己的槍：不然她們空手（一顆骰、傷害 1d），打不穿護甲 1 的對手，帶著她們上場的戰鬥會一直打不完（B120）。這一批只給武器；護甲與戰鬥的 `ai` 不另寫（夥伴由玩家操控，自動戰鬥用預設的 AI）。
+夥伴進名冊的時候，身上要有一把自己的槍：不然她們空手（一顆骰、傷害 1d），打不穿護甲 1 的對手，帶著她們上場的戰鬥會一直打不完（B120）。武器之外，**每人再給一套基本衣物**（0g1，暫定；使用者 2026-12-10 裁決：夥伴的裝備畫面不能是「身上沒有穿著什麼」，正文替她寫衣服才有依據）：上身、下身、鞋，有的加襪或帽，照各人「穿著」一段的大意從現有的服裝物品挑最接近的（只是起點，玩家之後自己換）；沒有外套、內衣褲與飾品。護甲與戰鬥的 `ai` 不另寫（夥伴由玩家操控，自動戰鬥用預設的 AI）。
 
 | 夥伴 | `id` | 起始裝備（`kit`） | 理由 |
 |---|---|---|---|
-| 小麥 | `npc_xiaomai` | `wpn_generic_pistol_frame_v1` | 信差，不靠打架吃飯；一把最便宜的通用手槍，防身用 |
-| 喬 | `npc_jo` | `wpn_m2_issue_pistol` | 主職槍手；二級的制式手槍，比別人的好一檔 |
-| 零 | `npc_zero` | `wpn_generic_pistol_frame_v1` | 潛網者，現實裡只防身 |
-| 澄 | `npc_cheng` | `wpn_generic_pistol_frame_v1` | 改造師，現實裡只防身 |
-| 潘妮 | `npc_penny` | `wpn_generic_pistol_frame_v1` | 主播，隨身的防身槍 |
-| 奈奈 | `npc_nana` | `wpn_m1_issue_pistol` | 第三職是槍手；一級的制式手槍 |
-| 琥珀 | `npc_amber` | `wpn_generic_pistol_frame_v1` | 名媛，場面上的防身槍 |
-| 燈 | `npc_akari` | `wpn_generic_pistol_frame_v1` | 偶像，後台防身用 |
-| 真白 | `npc_mashiro` | `wpn_m1_issue_pistol` | 第三職是槍手；一級的制式手槍 |
-| 雷 | `npc_ray` | `wpn_m1_issue_pistol` | 副職槍手；一級的制式手槍 |
-| 柚 | `npc_yuzu` | `wpn_generic_pistol_frame_v1` | 名媛，防身用 |
-| 詩織 | `npc_shiori` | `wpn_generic_pistol_frame_v1` | 主播，防身用 |
+| 小麥 | `npc_xiaomai` | `wpn_generic_pistol_frame_v1`、`wear_alley_hoodie`、`wear_lonestar_denim_shorts`、`wear_alley_canvas_high_tops` | 信差，不靠打架吃飯；一把最便宜的通用手槍，防身用；衣物（暫定，0g1）：連帽上衣、短褲、滑板鞋 |
+| 喬 | `npc_jo` | `wpn_m2_issue_pistol`、`wear_m42_uniform_shirt`、`wear_alley_cargo_pants`、`wear_longhaul_desert_boots` | 主職槍手；二級的制式手槍，比別人的好一檔；衣物（暫定，0g1）：軍裝襯衫、工作褲、軍靴 |
+| 零 | `npc_zero` | `wpn_generic_pistol_frame_v1`、`wear_alley_hoodie`、`wear_lonestar_denim_shorts`、`wear_alley_canvas_high_tops`、`wear_neon_stripe_long_socks` | 潛網者，現實裡只防身；衣物（暫定，0g1）：連帽上衣、短褲、條紋過膝襪 |
+| 澄 | `npc_cheng` | `wpn_generic_pistol_frame_v1`、`wear_angel_white_nurse_scrubs`、`wear_angel_soft_sole_shoes` | 改造師，現實裡只防身；衣物（暫定，0g1）：診所的護理褲裝與護士鞋（上下一套） |
+| 潘妮 | `npc_penny` | `wpn_generic_pistol_frame_v1`、`wear_gray_suit_white_shirt`、`wear_lonestar_denim_shorts`、`wear_twenty_denier_black_tights`、`wear_rivet_boots` | 主播，隨身的防身槍；衣物（暫定，0g1）：襯衫、牛仔短褲、黑褲襪、短靴 |
+| 奈奈 | `npc_nana` | `wpn_m1_issue_pistol`、`wear_dragon_embroidered_cardigan`、`wear_gray_suit_slim_pants`、`wear_champagne_stilettos` | 第三職是槍手；一級的制式手槍；衣物（暫定，0g1）：花色上衣、白長褲、細跟鞋 |
+| 琥珀 | `npc_amber` | `wpn_generic_pistol_frame_v1`、`wear_gray_suit_white_shirt`、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | 名媛，場面上的防身槍；衣物（暫定，0g1）：白襯衫、長裙、平底樂福鞋 |
+| 燈 | `npc_akari` | `wpn_generic_pistol_frame_v1`、`wear_alley_hoodie`、`wear_lonestar_denim_shorts`、`wear_rivet_boots` | 偶像，後台防身用；衣物（暫定，0g1）：寬版上衣、牛仔短褲、馬靴 |
+| 真白 | `npc_mashiro` | `wpn_m1_issue_pistol`、`wear_peachshop_work_coverall`、`wear_steel_toe_work_boots`、`wear_alley_baseball_cap` | 第三職是槍手；一級的制式手槍；衣物（暫定，0g1）：連身工作服（上下一套）、工作靴、鴨舌帽 |
+| 雷 | `npc_ray` | `wpn_m1_issue_pistol`、`wear_gray_suit_white_shirt`、`wear_gray_suit_slim_pants`、`wear_gray_pointed_flats` | 副職槍手；一級的制式手槍；衣物（暫定，0g1）：襯衫、長褲、尖頭皮鞋 |
+| 柚 | `npc_yuzu` | `wpn_generic_pistol_frame_v1`、`wear_ruffle_puff_sleeve_blouse`、`wear_sakuramachi_pleated_skirt`、`wear_zettai_thigh_highs`、`wear_guild_mary_janes` | 名媛，防身用；衣物（暫定，0g1）：荷葉領襯衫、百褶裙、過膝襪、瑪莉珍鞋 |
+| 詩織 | `npc_shiori` | `wpn_generic_pistol_frame_v1`、`wear_gray_suit_white_shirt`、`wear_sakuramachi_pleated_skirt`、`wear_gray_pointed_flats` | 主播，防身用；衣物（暫定，0g1）：襯衫、裙子、包鞋 |
 
-- 都是手槍（射程從 1 起，近身也能打），一級或二級、市面上買得到的成品：武器設計圖與原廠組合照 [EQUIPMENT](../gear/EQUIPMENT.md)；一級手槍用「通用手槍框 初版」和主角出身白給的一樣（[CHARACTER](../systems/CHARACTER.md) 2.2 節）。
-- 夥伴進名冊（開場帶來的、之後招募的）時給一次，放進她的攜帶格（副武器）；離開再回來不再給。她自己的格子已經有東西就不蓋掉。
+- 武器都是手槍（射程從 1 起，近身也能打），一級或二級、市面上買得到的成品：武器設計圖與原廠組合照 [EQUIPMENT](../gear/EQUIPMENT.md)；一級手槍用「通用手槍框 初版」和主角出身白給的一樣（[CHARACTER](../systems/CHARACTER.md) 2.2 節）。
+- 夥伴進名冊（開場帶來的、之後招募的）時給一次：槍放進她的攜帶格（副武器），衣物穿在她身上（放進共用的背包、穿著格記物品 id；賣掉或丟掉就自動脫下）；離開再回來不再給。她自己的格子已經有東西就不蓋掉。舊存檔載入時，給過起始裝備卻身上沒穿任何東西的夥伴補穿一次（`save.loaded`；只補一次，玩家之後脫掉不會再補）。
 - 不是夥伴的人（街坊、職員、傳奇行者）不寫這一欄。
 
 ### 小麥（22）——蜂巢的信差｜掮客／名媛
