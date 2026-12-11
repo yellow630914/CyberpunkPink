@@ -396,7 +396,7 @@ const demoSink = ref(false)
 const demoIs = computed(() => worldKind.value === 'demo' && demoOn.value)
 const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value, channel: demoOn.value && demoChannel.value, home: demoOn.value && demoHome.value, mech: demoOn.value && demoMech.value, mechOwn: demoOn.value && demoMechOwn.value, quest: demoOn.value && demoQuest.value, sink: demoOn.value && demoSink.value }))
 /** 快速開始的預設角色還沒有做（使用者 2026-11-25）：按鈕留著、灰掉，點了說明。 */
-const QUICK_REASON = '快速開始的預設角色還沒有做：這一版請從「基本資料」自己建角。'
+const QUICK_REASON = '預設角色之後才會提供：現在請按「基本資料」，自己建一個角色。'
 function quick() { ui.toast(QUICK_REASON, 'warn') }
 
 /** 開始：引擎開新局並建角（規則都在引擎）；成功之後把引擎還沒有的假資料照原本的方式寫進 useGame。存檔格不受影響。 */
@@ -456,7 +456,8 @@ const startRows = computed(() => {
               <span class="pinfo">
                 <b>基本世界（正式）</b>
                 <small>緋夜城 2069・規則包加上正式基本世界（街區、商店、打工、住處、事件、NPC 都是正式內容）</small>
-                <small v-if="worldKind === 'formal'" data-builtin-report :class="{ why: !builtinOk }">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
+                <!-- 載入報告只在有問題時才給玩家看（「規則包 548 筆・0 錯」對玩家沒有意義；0fd） -->
+                <small v-if="worldKind === 'formal' && !builtinOk" data-builtin-report class="why">載入報告：<template v-for="(p, i) in builtinRows" :key="p.id"><template v-if="i">・</template>{{ p.name }} {{ p.applied }} 筆</template>・{{ builtinOk ? '0 錯' : '有問題，看世界編輯器的檢查' }}</small>
               </span>
               <button type="button" class="btn sm" role="radio" :aria-checked="worldKind === 'formal'" :class="{ on: worldKind === 'formal' }" data-world="formal" @click="pickWorld('formal')">{{ worldKind === 'formal' ? '已選' : '選這個' }}</button>
             </div>
@@ -871,14 +872,14 @@ const startRows = computed(() => {
 .pick.flaw b:first-child { color: var(--warn); }
 .custom { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
 .go.left { justify-content: flex-start; margin: 0 0 var(--space-3); }
-.body.wide { grid-template-columns: minmax(0, 1fr); max-width: 1600px; }
-.body.wide .sum { display: none; }
+/* 寬的幾步（橋與義體、技能、錢與裝備）右欄「目前的角色」縮窄留著，不再整個藏起來（0fd）；窄螢幕一欄、右欄收到下面 */
+.body.wide { grid-template-columns: minmax(0, 1fr) 260px; max-width: 1600px; }
 .lifeov { margin-top: var(--space-4); display: grid; gap: var(--space-2); }
 .lifeov .lo { margin: 0; display: grid; gap: var(--space-1); font-size: var(--fs-sm); }
 .lifeov .lo span { color: var(--ram); }
 .blockedrows { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
 .linkrow { text-align: left; border: 0; cursor: pointer; font: inherit; color: var(--ink); width: 100%; }
 .warnb { margin-top: var(--space-3); box-shadow: inset 3px 0 0 var(--warn); }
-@media (max-width: 1000px) { .body { grid-template-columns: minmax(0, 1fr); } .sum { order: 2; } }
+@media (max-width: 1000px) { .body, .body.wide { grid-template-columns: minmax(0, 1fr); } .sum { order: 2; } }
 @media (max-width: 720px) { .body { padding: var(--space-3); } .sum { display: none; } }
 </style>

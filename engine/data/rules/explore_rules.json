@@ -1,0 +1,9 @@
+[
+  {
+    "id": "default",
+    "name": "探索規則",
+    "sight_post": 3,
+    "sight_patrol": 2,
+    "sight_dark": 1
+  }
+]

@@ -20,8 +20,9 @@ const eng = useEngine()
 const sv = useSaves()
 const st = useSettings()
 const ui = useUi()
-const nSaves = () => sv.slots.filter(Boolean).length
-const nAuto = () => sv.autos.filter(Boolean).length + (sv.quick ? 1 : 0) + (sv.current ? 1 : 0)
+/** 存檔數：手動的格子加快速存檔（玩家自己按下去存的）；自動存檔是自動格與「最近一局」（0fd K25：快速存檔原本算在自動裡） */
+const nSaves = () => sv.slots.filter(Boolean).length + (sv.quick ? 1 : 0)
+const nAuto = () => sv.autos.filter(Boolean).length + (sv.current ? 1 : 0)
 /** 有進行中的局（主角存在）才讀得到 g 與引擎裡這一局的資料 */
 const playing = computed(() => eng.hasCharacter)
 /**

@@ -82,11 +82,60 @@
 - `engine/tests/data/schemas.test.ts` 綠（欄位表和 `validate` 一致；`validate` 要等 0ew-2、0ew-3）。
 - check-pack 0 個錯誤；`python3 tools/docs/check.py` 0 個問題。
 
-## 三、不變式（待編號）
+## 三、不變式
 
-- (待編號) 委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（正式包；換不掉的列在已知清單並在資料裡註明）。
-- (待編號) 目標是動手檢定的最後一段，資料不寫主遭遇（正式包）。
+- 3044：委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（正式包；換不掉的列在已知清單並在資料裡註明）。
+- 3045：目標是動手檢定的最後一段，資料不寫主遭遇（正式包）。
 
 ## 四、完成時回報
 
 改了哪些檔、第 6 節的統計、押金每一段的實際資料、引擎寫不出來而用近似的地方、check-pack 與測試的結果。
+
+---
+
+## 五、完成紀錄（cpp-data，0ew-4）
+
+### 改了哪些檔
+- 新：`engine/data/rules/explore_rules.json`（DATA 9.5：sight_post 3 / sight_patrol 2 / sight_dark 1）；`tools/import/lib/sight.py`（核心 sight 的 Python 版）。
+- `engine/data/index.ts`（explore_rule 進 CORE_CONTENT、SOURCES_0EW）；`engine/data/schemas/commission.json`（place、encounter_name、encounter_why 與範例）。
+- `tools/import/lib/q_embed.py`：守衛交代、入口挑選（避開被看到的入口）、reach 目標、最後一段檢定拿掉遭遇、門禁密碼連動。
+- `docs/content/QUESTS.md`（1a 押金）、`docs/content/COMMISSION_MAPS.md`（26 頁加巡邏、4 張圖移守衛）。
+- `engine/data/world/maps.json`（暫用世界：office_small G1 (5,2)->(7,2)；club 第二張 G2 (6,7)->(2,7) 衣帽間）。
+- 測試：三個 `SIGHT_WARNINGS_0EW4` 改為 `[]`（IMP-1-cli、M7-tuning-engine-import、M7-skill-mech-a-import）；`tests/pending/0ew-4-data.pack.test.ts` 搬到 `tests/features/0ew-4-data.pack.test.ts`（加已知清單 2 條、「走得到 ★」、門禁密碼連動）；`0eh-deposit-commission.test.ts` 跟新流程；`tests/data/M1-data-rules.test.ts` 的 office 版面跟 G1 的新位置。
+
+### 統計（在 scratchpad 副本重轉後；正式 pack.json 由總指揮重轉）
+- 入口在視線裡：29 個委託階段（29 個入口）-> 2（已知清單）。
+- 最後一段是動手檢定而拿掉遭遇：4 件（遭遇 4 -> 0）。
+- 加巡邏的頁數：26（新增 20、補第二個 G 的路線 2 + 原有）。
+- 抽到守衛交代（encounter_why）的階段：15，其中 encounter_name 2（都是押金）。
+- 分支總數 208 -> 391；有 119 個階段的入口分派改變。
+- check-pack 地圖層的入口視線警告仍有 29 條（圖照收，規格 1.5；產生器已避開）。
+
+### 押金（fx_lian_c_1a）
+- 階段 1、2：強攻 E3、潛行 E2、交涉 E3；遭遇 打手 x2，名「欠租人找來的兩個打手」，why「欠租的人找了街上的打手看門」。階段 2 目標 reach 到 T2（主管室辦公桌）。階段 1 網內面給 `door_code`。
+- 階段 3：沒有主遭遇，目標 check（T1、intimidate）；分支 E1/E2/E3。
+- `links.door_code = {type:'open', name:'門禁密碼', effect:{stage:2, controls:['office:c']}}`。
+
+### 近似與要看的決定
+1. 門禁密碼用 `controls`（區域視為已拿下、門開）近似「開主管室門」；引擎若有更貼的欄位再換。
+2. 階段 3 文件沒點名入口，取預設前三個未被看到的；強攻落在 E1（只有夜間的窗），請設計確認。
+3. 移守衛四處（office_small、cold_store、convenience、club 舞池），名稱照舊（club 的 G2 改名衣帽間）；理由是原位擋住唯一接門格或入口，沒有只為消警告而動。
+4. 已知清單兩條：`fc_chrome_c_photo 第 5 段 E1`（map_st_forge f1）、`fc_starbelle_c_ledger 第 3 段 E1`（map_parking b2）；單入口的 LAYOUTS 場地圖，不歸本單動。
+5. 「★ 被守衛擋住」的檢查只在測試（站崗守衛格當牆，從潛行/交涉入口找路到 ★）；引擎端警告要 reach/commission 的負責人做。引擎觀察：巡邏的人起點格不能當永久牆，只有站崗者擋。
+6. `place` 欄位 schema 已有，資料還沒填。
+
+### 不變式
+- 3044：委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（正式包；已知清單兩條）。
+- 3045：目標是動手檢定的最後一段，資料不寫主遭遇。
+- 3046：潛行與交涉的入口走得到 ★（站崗守衛擋路時）。
+
+### 驗證
+- `0ew-4-data.pack`（副本）11/11；`0eh-deposit-commission` 8/8；0ew-2、0ew-3、FIX-reach、FIX-fits、M2 委託、M7 兩個匯入、tests/studio、tests/data 共 1190 項中 4 項失敗：0r-7-furniture 兩項（別的 session 的未提交工作）、M1-data-rules（已修，9/9）、IMP-1-cli 自證（單獨重跑通過，是 85 秒的逾時）。
+- `npm run -s layers` 30/30；`python3 tools/docs/check.py` 0 個問題；`npx tsc --noEmit` src 0 錯；Python 單元測試 59 項 OK。
+
+### 給測試 session 的確切步驟
+1. 總指揮在主工作區跑 `python3 tools/import/build_all.py`（約 15 秒，會一併吃進別人未提交的改動）。
+2. 在 `engine/` 跑 `npm run check-pack -- --mode base packs/base/pack.json`：0 個錯誤；入口視線警告只剩地圖層的 29 條。
+3. `npx vitest run tests/features/0ew-4-data.pack.test.ts tests/features/0eh-deposit-commission.test.ts tests/features/0ew-3-commission.test.ts tests/features/FIX-reach.test.ts tests/data/M1-data-rules.test.ts tests/data/schemas.test.ts`。
+4. 三個匯入測試：`tests/studio/IMP-1-cli.test.ts`、`tests/features/M7-tuning-engine-import.test.ts`、`tests/features/M7-skill-mech-a-import.test.ts`（警告常數為 `[]`）。
+5. 編號：向總指揮取三個不變式的號碼後，補進 `docs/design` 的不變式表與 `tests/smoke/invariants-doc.test.ts`。

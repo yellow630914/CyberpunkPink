@@ -115,7 +115,7 @@ function roomView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, bl
   if (!block || !marker || !currentRoom(state)) return null
   const f = facilitiesOf(block)[marker]
   if (!f) return null
-  return { marker, name: f.name, type: f.type, typeName: typeName(k, f.type), hours: hoursText(facilityHours(k, f)), open: facilityOpen(k, state, f) }
+  return { marker, name: f.name, type: f.type, typeName: typeName(k, f.type), hours: hoursText(facilityHours(k, f), k.timeRules), open: facilityOpen(k, state, f) }
 }
 
 /**
@@ -178,7 +178,7 @@ export function worldView(k: GridKernel, state: GameState): WorldView {
     }) : [],
     facilities: block ? Object.entries(facilitiesOf(block)).map(([marker, f]) => {
       const open = facilityOpen(k, state, f)
-      const hours = hoursText(facilityHours(k, f))
+      const hours = hoursText(facilityHours(k, f), k.timeRules)
       return {
         marker, at: at(marker), name: f.name, type: f.type, typeName: typeName(k, f.type), functions: facilityFunctions(k, f.type), ...(f.npc !== undefined ? { npc: f.npc } : {}),
         open, reason: open ? null : closedReason(hours), room: facilityRoomDef(k, block.id, marker) !== null, hours,
@@ -280,7 +280,7 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   }
   if (fac && marker && room) {
     if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)] }
-    return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac)))}` }
+    return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}` }
   }
   if (fac && onFacility) {
     // 設施不擋路：路過的設施照走，只有停在最後一格才算到了（帶 enter_facility、設 location.facility）
@@ -316,10 +316,10 @@ function hereUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
   // 有小地圖的 F 是門：列一項「進去：<店名>」（打烊灰掉、帶營業時間）。人已經在店裡時，核心轉過來問的這一格（顧店的人用）不再列「進去」
   if (facilityRoomDef(ctx.k, block.id, marker.id) !== null) {
     if (inFacilityRoom(ctx.k, ctx.state)) return []
-    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? null : closedReason(hoursText(facilityHours(ctx.k, fac))) }]
+    return [{ id: ENTER_USE, name: `進去：${fac.name}`, block: open ? null : closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
   }
   // 一格的設施：開著不列任何事（各功能自己列），沒開列一項灰掉的
-  return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac))) }]
+  return open ? [] : [{ id: 'closed', name: '進去', block: closedReason(hoursText(facilityHours(ctx.k, fac), ctx.k.timeRules)) }]
 }
 
 /**
@@ -461,7 +461,7 @@ export const worldFeature: Feature = {
         if (!sheet || !markerOf(sheet, raw.at)) return [`${raw.block} 的版面上沒有 ${raw.at} 這個標記`]
         // 進一間現在沒開的店（0fp）：AI 與玩家要的擋下（原因寫營業時間；在這一間打工的人照樣進得去，和打烊請出去同一條）。內建的照寫的做
         const fac = facilitiesOf(b)[raw.at]
-        if (live && fac && !facilityOpen(k, live, fac) && !worksHere(k, live, b, raw.at, fac)) return [bareReason(`${fac.name}${closedReason(hoursText(facilityHours(k, fac)))}`)]
+        if (live && fac && !facilityOpen(k, live, fac) && !worksHere(k, live, b, raw.at, fac)) return [bareReason(`${fac.name}${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}`)]
         return []
       },
       // AI 與玩家要「前往」現在站的地方（這一塊沒寫 at，或 at 是現在站著的那一間）：整筆拿掉，不改位置、不寫一行（0ec、0fp）。內建的照寫的做（事件可能就是要把人帶回入口）

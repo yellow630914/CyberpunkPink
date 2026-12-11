@@ -38,12 +38,11 @@ function save(i: number, confirmed = false) {
   clash.value = null
   const e = sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info')
 }
-/** 讀檔成功：在標題畫面讀的，關掉對話框、導到遊戲畫面；在遊戲中讀的維持原處（待修清單 0l） */
+/** 讀檔成功：對話框一律關掉；在標題畫面讀的再導到遊戲畫面，在遊戲中讀的留在原頁（使用者 2026-12-11 裁決，取代待修清單 0l 的舊做法）。失敗不會走到這裡，視窗留著顯示原因 */
 function landed() {
   const to = afterLoadTarget(router?.currentRoute.value.path ?? '')
-  if (to === null) return
   ui.closeAll()
-  void router?.push(to)
+  if (to !== null) void router?.push(to)
 }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function load(list: 'slots' | 'autos' | 'current', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }

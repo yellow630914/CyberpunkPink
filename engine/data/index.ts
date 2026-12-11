@@ -20,6 +20,7 @@ import eventRules from './rules/event_rules.json'
 import eventScopes from './rules/event_scopes.json'
 import securityRules from './rules/security_rules.json'
 import commissionRules from './rules/commission_rules.json'
+import exploreRules from './rules/explore_rules.json'
 import fixerRules from './rules/fixer_rules.json'
 import tradeRules from './rules/trade_rules.json'
 import shopTypes from './rules/shop_types.json'
@@ -173,6 +174,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   condition_def: conditionDefs,
   // M7-small-7 風格表（dev/work/M7-small-7.md、dev/adr/0063）：LEWD_SYSTEM 第 2 節的 23 個風格；出處見 SOURCES_M7_STYLE
   style_tag: styleTags,
+  // 0ew-4：守衛的視線（DATA 9.5 節；數字等於核心的 GUARD_SIGHT；規則表由 features/explore 登記種類）
+  explore_rule: exploreRules,
 }
 
 /**
@@ -619,6 +622,11 @@ export const SOURCES_DATA1: Record<string, string> = {
 /** M7-small-7 風格表（dev/work/M7-small-7.md；dev/adr/0063）。 */
 export const SOURCES_M7_STYLE: Record<string, string> = {
   style_tag: 'LEWD_SYSTEM 第 2 節的風格表（23 列；id 與名字照表，括號裡的子款寫進 desc；ronin 的名字照表寫「半機娘」）；tendency 照 1.1 節「扮相直接用服裝的風格標籤」與第 2 節「帶流竄 AI 的風格可以成為傾向」：有自己扮相流竄 AI 的 14 個（女僕長……Ａ子）寫 true，ronin 的「鏘！」是身體軸半機娘（tg_cyborg）那一隻，不算。desc 是我們補的一句（原文沒有），只寫個大概',
+}
+
+/** 0ew-4：探索規則表（守衛的視線）。 */
+export const SOURCES_0EW: Record<string, string> = {
+  explore_rule: 'DATA 9.5 節（explore_rule：站崗 3、巡邏 2、黑暗減 1）、SITES 12.5 節「守衛」「被看到」；dev/adr/0111；使用者 2026-12-10（0ew）。數字等於核心 GUARD_SIGHT',
 }
 
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {

@@ -750,7 +750,11 @@ export function registerOps(k: Kernel): void {
   op('load', loadOp, schema({ amount: F, type: oneOf(['neural', 'pleasure']), exact: B }, ['amount']))
   op('heal', (ctx, e) => {
     const u = who(ctx)
-    if (u) ctx.run.heal(u, qty(ctx, e.amount, 0), ctx.user, healTags(ctx))
+    if (!u) return
+    const want = qty(ctx, e.amount, 0)
+    const got = ctx.run.heal(u, want, ctx.user, healTags(ctx))
+    // 一點也沒回（生命本來就滿了）：說出來，不讓玩家以為道具沒用（0go-9；回了多少 run.heal 自己寫「生命 +N」）
+    if (got === 0 && want > 0 && u.hp && !u.out) ctx.run.say(`${unitTag(u)} 生命已經是滿的，沒有回復。`, 'heal', { target: u.id, amount: 0, full: true, ...(ctx.user ? { by: ctx.user.id } : {}) }, ctx.user)
   }, schema({ amount: F }, ['amount']))
   op('vent', (ctx, e) => {
     const u = who(ctx)

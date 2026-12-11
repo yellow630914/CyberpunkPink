@@ -84,6 +84,18 @@ describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用�
 })
 
 describe('醫療：急救凝膠、冷卻劑、止血針、醒腦針', () => {
+  it('0go：生命本來就滿的時候用急救凝膠：紀錄說「生命已經是滿的」，道具照樣用掉；有受傷時照寫「生命 +N」', () => {
+    const a = meat([one({ weapon: 'pistol', ap: AP, quick: quick(['it_medgel_2', 2]) })], [foe()])
+    const me = a.ally(1)
+    const full = act(a, me, 'item', { unit: me.id }, { item: 'it_medgel_2' })
+    expect(full.beats.map((b) => b.text).some((t) => t.includes('生命已經是滿的，沒有回復'))).toBe(true)
+    expect(me.quick[0]!.qty).toBe(1)
+    me.hp!.now = me.hp!.max - 3
+    const hurt = act(a, me, 'item', { unit: me.id }, { item: 'it_medgel_2' })
+    expect(hurt.beats.map((b) => b.text).some((t) => t.includes('生命 +3'))).toBe(true)
+    expect(hurt.beats.map((b) => b.text).some((t) => t.includes('已經是滿的'))).toBe(false)
+  })
+
   it('急救凝膠 II：回 12 點、解除流血；對相鄰隊友用花 2 點，自己用 1 點；用掉一件', () => {
     const a = meat([one({ weapon: 'pistol', ap: AP, quick: quick(['it_medgel_2', 2]) }), one({ weapon: 'smg' }, 2)], [foe()])
     const me = a.ally(1)

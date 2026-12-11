@@ -92,9 +92,9 @@
 
 | 交通 | 路線 | 時間（每站） | 特性 |
 |---|---|---|---|
-| **地鐵紅線** | 冠冕中央 — 番街上城 — 番街中城 — 番街下城 — 蜂巢天井 — 東門 | 5 分鐘 | 便宜；進站掃橋（敵對值高時有風險）；深夜停駛 |
+| **地鐵紅線** | 冠冕中央 — 四十二番街上城 — 四十二番街中城 — 四十二番街下城 — 蜂巢天井 — 東門 | 5 分鐘 | 便宜；進站掃橋（敵對值高時有風險）；深夜停駛 |
 | **地鐵櫻線** | 冠冕中央 — 櫻町劇場前 — 千本通 — 舊港碼頭 | 5 分鐘 | 同上；舊港碼頭站入夜後沒有站務員 |
-| **輕軌環線** | 蜂巢 — 櫻町 — 番街中城 — 蜂巢（高架，繞一圈） | 8 分鐘 | 不掃橋；擠；扒手多；看得到街景 |
+| **輕軌環線** | 蜂巢 — 櫻町 — 四十二番街中城 — 蜂巢（高架，繞一圈） | 8 分鐘 | 不掃橋；擠；扒手多；看得到街景 |
 | **外環巴士** | 東門 — 鏽帶各站（精煉廠、薔薇驛、骨場）— 玻璃岸 | 20 分鐘 | 班次少；鏽帶區內唯一的大眾運輸 |
 | **渡輪** | 舊港碼頭 — 冠冕區濱海 — 玻璃岸遊艇碼頭 | 15 分鐘 | 胭脂堂經營；不問身分；可以帶貨 |
 | **浮空計程車** | 任意兩個地面站點 | 10 分鐘 | 貴；不進舊港與鏽帶深處；乘客紀錄會留下 |
@@ -120,9 +120,9 @@
 
 | 線 | 站（照行車順序：站 id「站名」＠`block`；`at` 由轉換器照 LAYOUTS 找） |
 |---|---|
-| `tl_metro_red` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `k42_upper`「番街上城」＠`b_kabuki42_upper` — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` — `k42_lower`「番街下城」＠`b_kabuki42_lower` — `hive_atrium`「蜂巢天井」＠`b_hive_atrium` — `east_gate`「東門」＠`b_rustbelt_east_gate`（東門外；與外環巴士同站換乘，DRAW-4 BF7） |
+| `tl_metro_red` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `k42_upper`「四十二番街上城」＠`b_kabuki42_upper` — `k42_mid`「四十二番街中城」＠`b_kabuki42_mid_north` — `k42_lower`「四十二番街下城」＠`b_kabuki42_lower` — `hive_atrium`「蜂巢天井」＠`b_hive_atrium` — `east_gate`「東門」＠`b_rustbelt_east_gate`（東門外；與外環巴士同站換乘，DRAW-4 BF7） |
 | `tl_metro_sakura` | `crown_central`「冠冕中央」＠`b_crown_plaza` — `theatre`「櫻町劇場前」＠`b_sakuramachi_theater` — `senbon`「千本通」＠`b_sakuramachi_senbon` — `oldport_pier`「舊港碼頭」＠`b_oldport_pier`（入夜後沒有站務員） |
-| `tl_light_rail_loop` | `hive`「蜂巢」＠`b_hive_west` — `sakuramachi`「櫻町」＠`b_sakuramachi_denki`（電器街，輕軌高架的下面） — `k42_mid`「番街中城」＠`b_kabuki42_mid_north` —（回到蜂巢） |
+| `tl_light_rail_loop` | `hive`「蜂巢」＠`b_hive_west` — `sakuramachi`「櫻町」＠`b_sakuramachi_denki`（電器街，輕軌高架的下面） — `k42_mid`「四十二番街中城」＠`b_kabuki42_mid_north` —（回到蜂巢） |
 | `tl_bus_outer` | `east_gate`「東門」＠`b_rustbelt_east_gate` — `refinery`「精煉廠」＠`b_rustbelt_factory_town` — `rose_station`「薔薇驛」＠`b_rustbelt_rose_station` — `boneyard`「骨場」＠`b_rustbelt_boneyard` — `glass_shore`「玻璃岸」＠`b_glass_shore_villas`（別墅區）（原文寫「鏽帶各站（精煉廠、薔薇驛、骨場）」；四站的街區與設施是 DRAW-4 BF7 補的，SITES 設施欄已寫） |
 | `tl_ferry` | `oldport_pier`「舊港碼頭」＠`b_oldport_pier` — `crown_shore`「冠冕區濱海」＠`b_crown_shore` — `marina`「玻璃岸遊艇碼頭」＠`b_glass_shore_marina` |
 

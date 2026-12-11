@@ -442,7 +442,7 @@ describe('開新局的畫面', () => {
     const { pinia } = setup()
     const html = clean(await render(pinia, NewGameScreen))
     expect((html.match(/data-quick/g) ?? []).length).toBeGreaterThanOrEqual(4)
-    expect(html).toContain('快速開始的預設角色還沒有做')
+    expect(html).toContain('預設角色之後才會提供')
     expect(html).toContain('is-unavailable')
   })
 })

@@ -50,5 +50,5 @@ export function weaponShopLine(k: Pick<Kernel, 'content'>): string {
  */
 export function noWeaponCreationNote(k: Pick<Kernel, 'content'>, pointPrice: number): string {
   const shops = weaponShopLine(k)
-  return `目前沒有武器：開局會空手，戰鬥裡只能打近身、傷害很低。可以在這一步挑一把；不挑的話沒花完的點數會換成現金（每點 C$${pointPrice}），之後到槍店買也行（買好到角色的「裝備」頁拿到攜帶格）。${shops}`
+  return `目前沒有武器：開局會空手，戰鬥裡只能打近身、傷害很低。要挑的話在第 9 步（錢與裝備）選一把；不挑的話沒花完的點數會換成現金（每點 C$${pointPrice}），之後到槍店買也行（買好到角色的「裝備」頁拿到攜帶格）。${shops}`
 }

@@ -1,15 +1,15 @@
-// 驗收測試（目前會失敗）：0ew-4 委託副本大修・資料（視線的規則表、委託的新欄位、入口換到視線外、最後一段不寫遭遇、押金、補巡邏）。
+// 驗收測試：0ew-4 委託副本大修・資料（視線的規則表、委託的新欄位、入口換到視線外、最後一段不寫遭遇、押金、補巡邏）。
 // 工單：dev/work/0ew-4-data.md；視線用核心的算法（engine/src/core/grid/sight.ts 的 sees、guardSight；dev/adr/0111 第二節）。
 // 讀正式包 engine/packs/base/pack.json（靜態讀，不開局）；規則表讀 engine/data（CORE_PACK）。
-// 不變式（待編號）：寫在下面兩條的標題裡（正式包的入口不在視線裡；動手檢定的最後一段不寫主遭遇）。
+// 不變式 3044～3046：寫在下面兩條的標題裡（正式包的入口不在視線裡；動手檢定的最後一段不寫主遭遇）。
 // 重建正式包之後才會過（排在 0ew-3 之後：commission 的 validate 要先收 encounter_name、encounter_why、place）。
-// 做完搬到 engine/tests/data/0ew-4-data.pack.test.ts（import 的相對路徑不變）。
+// 0ew-4 完成：已從 tests/pending 搬到 engine/tests/features/0ew-4-data.pack.test.ts（import 的相對路徑不變）。
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import type { SheetDef } from '../../src'
-import { GUARD_SIGHT, Sheet, guardSight, sees } from '../../src'
+import { GUARD_SIGHT, Sheet, guardSight, pickSpot, sees } from '../../src'
 import { CORE_PACK } from '../../data'
 import { FIELD_TABLES } from '../../data/schemas'
 import { runCli } from '../../scripts/check-pack'
@@ -27,7 +27,13 @@ const COMMISSIONS = FORMAL.content.commission ?? []
  * 換不掉的入口（0ew-4 第 2 節：全部入口都在視線裡、照舊用第一個的那幾組）。0ew-4 填：一組一行「<委託 id> 第 N 段 <入口>」，
  * 而且和轉換器記的 approx「第 N 階段 <圖> 的入口都在守衛的視線裡（換不掉）」一條對一條（回報裡列出）。
  */
-const KNOWN: string[] = []
+const KNOWN: string[] = [
+  // 整張圖只有一個入口、入口一進來就在 G1 的視線裡（map_st_forge 的 f1：大門 E1 (5,8)，G1 (2,5)，斜 3 格，LAYOUTS 的要地圖頁，不是 COMMISSION_MAPS 的）：
+  // 轉換器記 approx「第 5 階段 map_st_forge 的入口都在守衛的視線裡（換不掉）」。圖頁在 LAYOUTS.md（0ez 的範圍）。
+  'fc_chrome_c_photo 第 5 段 E1',
+  // map_parking 的 b2：只有電梯 E1 (12,7)，G1 電梯口 (10,6) 就在兩格外；轉換器記 approx「第 3 階段 map_parking 的入口都在守衛的視線裡（換不掉）」。
+  'fc_starbelle_c_ledger 第 3 段 E1',
+]
 
 /**
  * 有兩個以上 G、卻暫時不補巡邏的頁（0ew-4 第 5 節：docs/content/LAYOUTS.md 的正式版面等 0ez 提交後再改）。0ew-4 填：「<地圖 id>/<圖頁 id>」，回報裡列出原因。
@@ -77,7 +83,7 @@ describe('0ew-4：視線的規則表與欄位表', () => {
 })
 
 describe('0ew-4：正式包的委託', () => {
-  it('(待編號) 委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（換不掉的在已知清單裡）', () => {
+  it('不變式 3044：委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡（換不掉的在已知清單裡）', () => {
     const seen: string[] = []
     for (const c of COMMISSIONS) {
       for (const { n, meat } of meatStages(c)) {
@@ -99,7 +105,7 @@ describe('0ew-4：正式包的委託', () => {
     expect(KNOWN.filter((s) => !seen.includes(s))).toEqual([])
   })
 
-  it('(待編號) 目標是動手檢定的最後一段，資料不寫主遭遇（encounter 是空陣列）', () => {
+  it('不變式 3045：目標是動手檢定的最後一段，資料不寫主遭遇（encounter 是空陣列）', () => {
     const bad: string[] = []
     let count = 0
     for (const c of COMMISSIONS) {
@@ -154,10 +160,66 @@ describe('0ew-4：押金（fx_lian_c_1a；設計稿 3.10 節）', () => {
     expect(faces.meat.goal?.at).toBe('T2')
   })
 
+  it('「門禁密碼」：第 1 段內海面給、開路型，效果是第 2 段接管主管室（office 圖的 c 區）——引擎沒有「開某一扇門」，用最接近的 controls', () => {
+    expect((stage(1).net as Rec).gives).toBe('door_code')
+    expect((c.links as Rec).door_code).toEqual({ type: 'open', name: '門禁密碼', effect: { stage: 2, controls: ['office:c'] } })
+  })
+
   it('第 3 段（收走）：沒有主遭遇；★ 在牆上的保險櫃 T1，站上去威嚇一次', () => {
     const meat = stage(3).meat
     expect(meat.goal).toEqual({ kind: 'check', at: 'T1', basic: 'intimidate' })
     expect(meat.encounter ?? []).toEqual([])
+  })
+})
+
+describe('0ew-4：不變式 3046：潛行與交涉的路走得到 ★（守衛站著擋路）', () => {
+  /**
+   * 0ew-3 第五節第 6 點：潛行、交涉過了不必打，但核心的走格規則不讓人走進守衛站的格子；★ 在守衛擋路那一格的後面時，潛行的人走不到。
+   * reach.ts 只算「入口走得到崗」，沒算「守衛擋路時走不走得到 ★」，所以資料檢查補在這裡：這一段每一條潛行、交涉的入口，
+   * 把這一段站崗的守衛站的那一格當成牆（巡邏的人會走開，不算；上鎖的門算過得去）還走得到 ★（同一張圖頁上的 ★；★ 在別張圖頁的不查）。
+   * ★ 的算法照 commission/goal.ts 的 starOf：reach、check 是 goal.at；take 先是 goal.at；scene 是 goal.at 或第一個 T；其餘（打倒守衛）是核心 pickSpot 選的遭遇點。
+   */
+  const starOn = (map: Rec, def: SheetDef, meat: Rec, guards: Array<{ at: Pt }>): Pt | undefined => {
+    const goal = (meat.goal ?? { kind: 'fight' }) as Rec
+    const cell = (id: string) => (def.cells ?? []).find((c) => c.id === id)?.at as Pt | undefined
+    switch (goal.kind) {
+      case 'reach': case 'check': case 'take': return typeof goal.at === 'string' ? cell(goal.at) : undefined
+      case 'scene': return typeof goal.at === 'string' ? cell(goal.at) : ((def.cells ?? []).find((c) => c.mark === 'T')?.at as Pt | undefined)
+      default: {
+        const post = guards[0]
+        if (!post) return undefined
+        const spot = pickSpot(map.sheets as SheetDef[], new Sheet(def), post.at)
+        return spot && (def.spots ?? []).some((s) => s.id === spot.id) ? (spot.at as Pt) : undefined
+      }
+    }
+  }
+
+  it('每一段的潛行、交涉：把守衛站的格子擋住，從入口還走得到 ★', () => {
+    const bad: string[] = []
+    let checked = 0
+    for (const c of COMMISSIONS) {
+      for (const { n, meat } of meatStages(c)) {
+        const def = sheetOf(meat)
+        if (!def) continue
+        const guards = guardsOf(def, meat)
+        if (guards.length === 0) continue
+        const star = starOn(MAPS.get(meat.map)!, def, meat, guards)
+        if (!star) continue
+        const sheet = new Sheet(def)
+        // 站崗的人一直擋在那一格；巡邏的人（第二個）會走開，不算擋路
+        const blocked = new Set([guards[0]!].map((g) => `${g.at[0]},${g.at[1]}`))
+        const pass = (x: number, y: number) => !blocked.has(`${x},${y}`) && (sheet.walkable(x, y) || !!sheet.traitsAt(x, y).locked)
+        for (const b of meat.branches as Rec[]) {
+          if (b.kind !== 'stealth' && b.kind !== 'talk') continue
+          const e = (def.cells ?? []).find((x) => x.id === b.entry)
+          if (!e) continue
+          checked++
+          if (!sheet.findPath({ x: e.at[0], y: e.at[1] }, { x: star[0], y: star[1] }, pass)) bad.push(`${c.id} 第 ${n} 段 ${b.kind} 入口 ${b.entry} → ★ (${star.join(',')})`)
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+    expect(bad).toEqual([])
   })
 })
 

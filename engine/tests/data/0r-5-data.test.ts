@@ -200,7 +200,7 @@ describe('不變式 2779：營業時間', () => {
   it('worldView 的營業時間字：診所「上午～下午」、刀巷的灰色診所「黃金時段～深夜」', () => {
     g.commit(arrive(g.k, g.state, 'b_kabuki42_knife_alley'))
     const v = worldView(g.k, g.state)
-    expect(v.facilities.find((f) => f.marker === 'F2')!.hours).toBe('黃金時段～深夜')
+    expect(v.facilities.find((f) => f.marker === 'F2')!.hours).toBe('黃金時段～深夜（19:00～03:00）')
   })
 })
 

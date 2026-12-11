@@ -4516,3 +4516,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3041 | 建角的風格顯示名字：creationLook 的 style.tags 與 line 用風格表的名字，查不到才退回 id。 | 0gp | engine/tests/features/0gp-creation-style-name.test.ts |
 | 3042 | 日誌的變更列不重複標題：變更描述與摘要同一句的不畫，其餘照畫。 | 0gp | ui/tests/log/0gp-coat-dup.test.ts |
 | 3043 | 提示詞 0.3.23。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
+| 3044 | 正式包委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡；換不掉的列在已知清單（目前兩條）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3045 | 正式包裡目標是動手檢定的最後一段，資料不寫主遭遇（encounter 是空陣列）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3046 | 正式包每一段的潛行、交涉入口，把站崗守衛的格子當牆，仍走得到 ★。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3047 | 夥伴帶著或穿著的成品，主角裝不了，擋下的原因說出在誰身上；其他武器照常能帶。 | 畫面雜項批 A（0gq④） | engine/tests/features/0go-ui-misc-a.test.ts |
+| 3048 | 技能名結尾已經有標點時不再補句號（withStop）。 | 畫面雜項批 A（0gq⑦） | engine/tests/features/0go-ui-misc-a.test.ts |
+| 3049 | 營業時間給了時間規則就在時段名後面括號寫鐘點；不給規則是原本的字。 | 畫面雜項批 A（0gr） | engine/tests/features/0go-ui-misc-a.test.ts |
+| 3050 | 背包裡已裝上的物品，按鈕變「卸下」；價錢欄寫參考價。 | 畫面雜項批 A（0go-6） | ui/tests/fix/0go-ui-misc-a.test.ts |
+| 3051 | 灰掉的「這裡」選項與區域狀態把引擎給的原因直接寫在畫面上。 | 畫面雜項批 A（0go-10／0gr-7） | ui/tests/fix/0go-ui-misc-a.test.ts |
+| 3052 | 委託路線與階段只寫查得到的分支名，查不到時只寫面，不露內部代號。 | 畫面雜項批 A（0fd K11） | ui/tests/fix/0go-ui-misc-a.test.ts |

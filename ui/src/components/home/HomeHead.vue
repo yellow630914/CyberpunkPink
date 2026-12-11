@@ -41,10 +41,12 @@ async function upgrade() {
     <p v-if="base.construction" class="note" data-construction>施工中：{{ base.construction.label }}，還剩 {{ leftText(base.construction.left_minutes) }}。</p>
     <div class="go left">
       <ReasonButton v-if="base.upgrade" sm pri :reason="e.home.upgradeBlock(base.id)" data-upgrade @go="upgrade">
-        升級（{{ base.upgrade.to }} 級）<span class="either" title="先扣帳戶，帳戶不夠才扣現金晶片"><MoneyTag kind="acc" icon-only :size="12" /><MoneyTag kind="cash" icon-only :size="12" />{{ fmt(base.upgrade.cost) }}</span><span class="days">・{{ base.upgrade.days }} 天</span>
+        升級（{{ base.upgrade.to }} 級）・{{ fmt(base.upgrade.cost) }}<span class="days">・{{ base.upgrade.days }} 天</span>
       </ReasonButton>
       <button type="button" class="btn sm" data-to-place @click="emit('tab', 'place')">搬家與住處</button>
     </div>
+    <!-- 升級費用從哪個錢包扣：直接寫在按鈕旁邊（按鈕是粉紅底，圖示放進去看不見；手機也沒有滑鼠停上去的提示；0gr-3） -->
+    <p v-if="base.upgrade" class="pay t-fine" data-upgrade-pay>升級費 {{ fmt(base.upgrade.cost) }}：先扣帳戶<MoneyTag kind="acc" icon-only :size="16" />，帳戶不夠才扣現金晶片<MoneyTag kind="cash" icon-only :size="16" />。</p>
   </section>
 </template>
 
@@ -54,5 +56,5 @@ h2 { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-section); }
 .go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
 .note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--warn); }
 .days { margin-left: var(--space-1); }
-.either { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); font: 800 var(--fs-sm) var(--mono); }
+.pay { margin: var(--space-3) 0 0; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 </style>

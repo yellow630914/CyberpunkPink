@@ -69,8 +69,9 @@ describe('0fu 買得到武器的店（資料驅動）', () => {
     expect(shops.length).toBeGreaterThan(0)
     expect(shops.map((s) => s.name)).toContain('二手武器攤')
     expect(shops.find((s) => s.name === '二手武器攤')).toMatchObject({ place: '舊港夜市碼頭', cash: true })
-    // 0gd：蜂巢東側的「星旗零件的黑市」照規格是槍店（名字照 LAYOUTS 2.4，改名記在 0go），所以名字裡有「黑市」也算
-    expect(shops.filter((s) => /黑市|原廠|企業大廳|交易台/.test(s.name)).map((s) => s.name)).toEqual(['星旗零件的黑市'])
+    // 0gd／0go：蜂巢東側的「星旗零件」照規格是槍店（0go 把店名從「星旗零件的黑市」改成「星旗零件」，pack.json 要重建才生效），名字裡不再有「黑市」
+    expect(shops.map((s) => s.name)).toContain('星旗零件')
+    expect(shops.filter((s) => /黑市|原廠|企業大廳|交易台/.test(s.name)).map((s) => s.name)).toEqual([])
     expect(weaponShopLine(g.k)).toContain('舊港夜市碼頭的二手武器攤（收現金）')
   })
 

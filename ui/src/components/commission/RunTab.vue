@@ -45,8 +45,11 @@ watch(() => [v.value?.stage, sel.value], () => { opPick.bring = []; opPick.outso
 const typeName = computed(() => (v.value ? e.contentName('commission_type', v.value.kind) ?? v.value.kind : ''))
 const nameOf = (id: string): string => e.fixer.actorName(id)
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
-const linkName = (id: string): string => v.value?.links.find(l => l.id === id)?.name ?? id
-const branchName = (id: string): string => v.value?.branches.find(b => b.id === id)?.name ?? id
+const linkName = (id: string): string => v.value?.links.find(l => l.id === id)?.name ?? e.contentName('commission_link', id) ?? id
+/** 分支的名字：現在這一階段的清單查得到就用，查得到的也記下來（做完的階段不在現在的清單裡，軌道上還要寫）；都沒有是空字串，不露代號（0fd K11） */
+const seenBranch = reactive<Record<string, string>>({})
+watch(() => v.value?.branches, (bs) => { for (const b of bs ?? []) seenBranch[`${v.value?.id}:${b.id}`] = b.name }, { immediate: true })
+const branchName = (id: string): string => v.value?.branches.find(b => b.id === id)?.name ?? seenBranch[`${v.value?.id}:${id}`] ?? ''
 const pips = computed(() => (v.value ? stepPips(v.value.step) : []))
 const auxLines = computed(() => (v.value?.aux ?? []).filter(a => a.result).map(a => auxLine(a.result!, nameOf, linkName, skillName)))
 /** 追蹤度條：這件委託有內海的階段才顯示；值與刻度是引擎的 commissionView().trace */

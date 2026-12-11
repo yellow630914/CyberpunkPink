@@ -267,7 +267,7 @@ describe('不變式 2765：營業時間', () => {
     const g = world({ time: { day: 3, hour: 21, minute: 0 } })
     go(g, 'b_market', 'F2')
     expect(g.state.location.facility).toBe('F2')
-    expect(uses(g)).toEqual([{ id: 'closed', name: '進去', block: '現在沒有開。營業時間：上午～下午。' }])
+    expect(uses(g)).toEqual([{ id: 'closed', name: '進去', block: '現在沒有開。營業時間：上午～下午（07:00～19:00）。' }])
     expect(g.k.conditions.test({ kind: 'at_facility', open: false } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules } as never)).toBe(true)
   })
 
@@ -276,11 +276,11 @@ describe('不變式 2765：營業時間', () => {
     go(g, 'b_market', 'E2')
     const rs = g.gridMove([12, 1]).reports
     expect(byAction(rs, 'world.enter')).toBeUndefined()
-    expect(byAction(rs, 'grid.move')!.outcome.summary).toBe('走了 2 格。到了霓虹酒吧。現在沒有開。營業時間：黃金時段～深夜。')
+    expect(byAction(rs, 'grid.move')!.outcome.summary).toBe('走了 2 格。到了霓虹酒吧。現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。')
     expect(g.state.location).toEqual({ district: 'd_hive', block: 'b_market' })
     expect(here(g).at).toMatchObject({ x: 12, y: 1 })
-    expect(uses(g)).toEqual([{ id: 'world.enter', name: '進去：霓虹酒吧', block: '現在沒有開。營業時間：黃金時段～深夜。' }])
-    expect(() => enterFacility(g.k, g.state)).toThrow('現在沒有開。營業時間：黃金時段～深夜。')
+    expect(uses(g)).toEqual([{ id: 'world.enter', name: '進去：霓虹酒吧', block: '現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。' }])
+    expect(() => enterFacility(g.k, g.state)).toThrow('現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。')
   })
 })
 
@@ -425,10 +425,10 @@ describe('不變式 2768：worldView', () => {
     const v = worldView(g.k, g.state)
     expect(v.room).toBeNull()
     expect(v.facilities).toEqual([
-      { marker: 'F1', at: [1, 1], name: '阿蓮雜貨', type: 'fac_shop', typeName: '雜貨店', functions: [], open: true, reason: null, room: true, hours: '上午～下午' },
-      { marker: 'F2', at: [6, 1], name: '小攤', type: 'fac_stall', typeName: '攤販', functions: [], open: true, reason: null, room: false, hours: '上午～下午' },
-      { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', functions: [], open: false, reason: '現在沒有開。營業時間：黃金時段～深夜。', room: true, hours: '黃金時段～深夜' },
-      { marker: 'F4', at: [1, 3], name: '倉庫門口', type: 'fac_shop', typeName: '雜貨店', functions: [], open: true, reason: null, room: false, hours: '上午～下午' },
+      { marker: 'F1', at: [1, 1], name: '阿蓮雜貨', type: 'fac_shop', typeName: '雜貨店', functions: [], open: true, reason: null, room: true, hours: '上午～下午（07:00～19:00）' },
+      { marker: 'F2', at: [6, 1], name: '小攤', type: 'fac_stall', typeName: '攤販', functions: [], open: true, reason: null, room: false, hours: '上午～下午（07:00～19:00）' },
+      { marker: 'F3', at: [12, 1], name: '霓虹酒吧', type: 'fac_bar', typeName: '酒吧', functions: [], open: false, reason: '現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。', room: true, hours: '黃金時段～深夜（19:00～03:00）' },
+      { marker: 'F4', at: [1, 3], name: '倉庫門口', type: 'fac_shop', typeName: '雜貨店', functions: [], open: true, reason: null, room: false, hours: '上午～下午（07:00～19:00）' },
     ])
   })
 
@@ -436,7 +436,7 @@ describe('不變式 2768：worldView', () => {
     const g = world()
     enterShop(g)
     const v = worldView(g.k, g.state)
-    expect(v.room).toEqual({ marker: 'F1', name: '阿蓮雜貨', type: 'fac_shop', typeName: '雜貨店', hours: '上午～下午', open: true })
+    expect(v.room).toEqual({ marker: 'F1', name: '阿蓮雜貨', type: 'fac_shop', typeName: '雜貨店', hours: '上午～下午（07:00～19:00）', open: true })
     expect(v.facility).toMatchObject({ marker: 'F1', name: '阿蓮雜貨', type: 'fac_shop' })
     expect(v.block).toEqual({ id: 'b_market', name: '市場', kind: 'block' })
   })

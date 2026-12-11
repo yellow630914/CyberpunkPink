@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { brandName } from '../lib/displayName'
+import { fmt } from '../lib/price'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import GradeBadge from '../components/GradeBadge.vue'
@@ -66,11 +67,26 @@ const openCraft = (tab: 'swap' | 'salvage') => ui.open('craft', { tab, uid: sel.
 /** 裝上會佔哪幾格（問引擎的報告草稿） */
 const slots = computed(() => (sel.value?.what ? eng.gear.equipSlots(sel.value.what) : []))
 const equipReason = computed(() => (sel.value?.what ? eng.gear.equipBlock(sel.value.what) : '這一件不能穿戴。'))
-const equipLabel = computed(() => (slots.value.length ? `裝上（${[...new Set(slots.value.map(slotName))].join('、')}）` : '裝上'))
+/** 這一件現在帶在哪幾格（引擎的 gearOf：worn、carry、acc 的格子對到的就是它）；沒帶是空的。帶著的按鈕改成「卸下」（0go-6） */
+const wornAt = computed(() => {
+  const what = sel.value?.what
+  if (!what) return []
+  const g = eng.gear.of()
+  return Object.entries({ ...g.worn, ...g.carry, ...g.acc }).filter(([, v]) => v === what).map(([slot]) => slot)
+})
+const worn = computed(() => wornAt.value.length > 0)
+const equipLabel = computed(() => (worn.value ? `卸下（${[...new Set(wornAt.value.map(slotName))].join('、')}）` : slots.value.length ? `裝上（${[...new Set(slots.value.map(slotName))].join('、')}）` : '裝上'))
+const equipWhy = computed(() => (worn.value ? eng.gear.unequipBlock(wornAt.value[0]!) : equipReason.value))
 const emptyNote = computed(() => (EMPTY_FILTERS.includes(filter.value) ? '這一類還沒有開放。' : '背包裡沒有這一類的東西。'))
 
 function doEquip() {
   if (!sel.value?.what) return
+  if (worn.value) {
+    const off = eng.gear.unequip(sel.value.what)
+    if (off) ui.toast(off, 'warn')
+    else ui.toast(`${sel.value.name}卸下了。`)
+    return
+  }
   const why = eng.gear.equip(sel.value.what)
   if (why) ui.toast(why, 'warn')
   else ui.toast(`${sel.value.name}裝上了。`)
@@ -131,7 +147,7 @@ function doQuick() {
           <div class="kv" data-product-bp><span>設計圖</span><b>{{ product.info.bp.name }}・{{ brandName(product.info.bp.brand) }}</b></div>
           <div class="kv"><span>品質</span><b data-quality>{{ QUALITY_NAME[String(sel.stack.data?.quality ?? 'standard')] ?? '標準' }}</b></div>
           <div class="kv"><span>狀態</span><b data-state>{{ STATE_NAME[String(sel.stack.data?.state ?? 'new')] ?? '全新' }}</b></div>
-          <div class="kv"><span>價錢<Hint>系統的目錄價；賣給店家時照店家的收購比例。</Hint></span><b data-price><MoneyTag kind="acc" :amount="product.price" /></b></div>
+          <div class="kv"><span>參考價<Hint>系統的目錄價，不是哪一個錢包的錢：買的時候照店家的價與今天的優惠，賣給店家時照店家的收購比例，所以和實付的數字不一定一樣。</Hint></span><b data-price class="mono">{{ fmt(product.price) }}</b></div>
           <div class="kv"><span>重量</span><b>{{ weightText(product.info.weight) }}</b></div>
           <div class="kv"><span>合法性</span><b>{{ legalName(product.info.legal) }}</b></div>
           <div v-if="statLines(product.info.stats).length" class="chips mt"><span v-for="l in statLines(product.info.stats)" :key="l.key" class="tag" :data-stat="l.key">{{ l.name }} {{ l.text }}</span></div>
@@ -156,8 +172,9 @@ function doQuick() {
           <p class="h mt">賣給這裡</p>
           <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag kind="acc" :amount="r.price" /><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>
         </template>
+        <p v-if="sel.what && equipWhy && !lock" class="why" data-equip-why>{{ equipWhy }}</p>
         <div class="go">
-          <ReasonButton v-if="sel.what" sm pri :reason="equipReason" data-act="equip" @go="doEquip">{{ equipLabel }}</ReasonButton>
+          <ReasonButton v-if="sel.what" sm pri :reason="equipWhy" data-act="equip" :data-worn="worn ? 'on' : undefined" @go="doEquip">{{ equipLabel }}</ReasonButton>
           <ReasonButton v-if="sel.quickable" sm :reason="quickReason" data-act="quick" @go="doQuick">放進快取格</ReasonButton>
           <ReasonButton v-if="drugRow" sm pri :reason="drugRow.block" data-act="use" @go="doUse">使用</ReasonButton>
           <ReasonButton v-if="licence" sm pri :reason="learnReason" data-act="learn" @go="doLearn">學會</ReasonButton>
@@ -182,6 +199,7 @@ function doQuick() {
 .head { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-4); align-items: center; }
 .mt { margin-top: var(--space-4); }
 .desc { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
+.why { margin: var(--space-3) 0 0; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
 .sub { color: var(--ink-3); font-weight: 400; font-size: var(--fs-fine); }
 @media (max-width: 860px) { .bag { grid-template-columns: 1fr; } .items { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } }
 </style>

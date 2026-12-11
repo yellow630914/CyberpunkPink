@@ -15,6 +15,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { legalName, withoutGradeMark } from '../lib/gearView'
+import { itemName } from '../lib/afterBattleView'
 import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
@@ -49,7 +50,10 @@ const plan = computed(() => (view.value && rows.value.length ? e.trade.plan(prop
 /** 進店背景填一次今天的優惠（AI 的；不等它，填好之後 view.deals 自己出現） */
 watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: true })
 const launderSite = computed(() => e.trade.launderSite(props.shopId))
-const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? e.contentName('item', id) ?? id
+/** 洗錢攤沒貨可買、也沒有玩家能賣給它的東西時，只剩洗錢（上面不放一間空商店；0gr-6）。貨、優惠、能賣的東西是引擎的 shopView 說了算 */
+const launderOnly = computed(() => !!launderSite.value && !!view.value && view.value.shelf.length === 0 && view.value.deals.length === 0 && view.value.sell.length === 0)
+/** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
+const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
 const gradeOf = (id: string): number => look.item(id)?.grade ?? 1
 const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
@@ -141,6 +145,9 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
       <Hint title="這間店">每天一張清單，買完了等明天。價錢是一步一步算出來的，選中一件就看得到每一步。用帳戶買違禁品，後台勢力的敵對值會加。登記類的東西一定要用帳戶買（買的時候掃你的橋）。</Hint>
     </template>
     <div v-if="!view" class="empty-note">這間店還沒有開放。</div>
+    <div v-else-if="launderOnly" class="shop launder-only" data-launder-only>
+      <section class="panel cut pad"><ShopLaunder :site="launderSite!" /></section>
+    </div>
     <div v-else class="shop">
       <section class="panel cut pad">
         <ShopBlack :shop-id="shopId" :view="view" :lock="lock" />
@@ -267,6 +274,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .meta { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .waysel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
 .shop { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+.shop.launder-only { grid-template-columns: minmax(0, 1fr); }
 .goods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, calc(50% - 6px))), 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
 .gd { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-left: 3px solid var(--gc); }
 .gd.sel { box-shadow: inset 0 0 0 1px var(--a); }

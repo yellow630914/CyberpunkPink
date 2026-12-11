@@ -49,7 +49,8 @@ const base = import.meta.env.BASE_URL
 <style scoped>
 .mapbox { position: relative; aspect-ratio: 1600 / 1000; width: 100%; overflow: hidden; border-radius: 6px; background: var(--bg-term); }
 .mapbox img { width: 100%; height: 100%; display: block; user-select: none; }
-.spot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid var(--ink); background: color-mix(in srgb, var(--bg-term) 80%, transparent); cursor: pointer; display: grid; place-items: center; padding: 0; }
+/* 圓點放在區名的上方（區名畫在底圖的熱點座標下面一點），不蓋住字（0gr-5） */
+.spot { position: absolute; width: 26px; height: 26px; margin: -36px 0 0 -13px; border-radius: 50%; border: 2px solid var(--ink); background: color-mix(in srgb, var(--bg-term) 80%, transparent); cursor: pointer; display: grid; place-items: center; padding: 0; }
 .spot span { font: 900 var(--fs-tiny) var(--font); color: var(--on-a); }
 .spot.on { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 35%, transparent); }
 .spot.here { background: var(--a); }

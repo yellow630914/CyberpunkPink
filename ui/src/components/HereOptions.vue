@@ -38,6 +38,8 @@ function yes() {
       :aria-disabled="whyOf(o) ? 'true' : undefined" :title="whyOf(o) || undefined" :data-opt="o.id" :aria-keyshortcuts="def && o.id === def.id ? 'E' : undefined" @click="click(o)">
       <kbd v-if="def && o.id === def.id" class="ekey" aria-hidden="true">E</kbd>
       <span class="nm">{{ o.name }}</span><small v-if="o.sub" class="sub">{{ o.sub }}</small>
+      <!-- 灰掉的原因直接寫出來（手機沒有滑鼠停上去的提示；0go-10）：只寫選項自己的原因，判定中的暫時原因在行動列上 -->
+      <small v-if="o.reason" class="why" data-opt-why>{{ o.reason }}</small>
     </button>
     <div v-if="asking" class="ask" role="alertdialog" aria-label="確認" data-here-confirm>
       <p>{{ asking.confirm }}</p>
@@ -52,6 +54,8 @@ function yes() {
 .hopt { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; border-radius: 10px; font-weight: 700; font-size: var(--fs-ui); color: var(--ink); cursor: pointer; text-align: left; max-width: 880px; }
 .hopt:hover { background: var(--bg-3); }
 .hopt.auto { box-shadow: inset 0 0 0 2px var(--ap); background: color-mix(in srgb, var(--ap) 16%, var(--bg-2)); }
+.hopt { flex-wrap: wrap; }
+.hopt .why { flex-basis: 100%; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; line-height: 1.5; }
 .hopt .sub { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .ekey { flex: none; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; background: var(--ap); color: #17111F; font: 900 var(--fs-label) var(--mono); box-shadow: 0 2px 0 #9b7a26; }
 .ask { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: color-mix(in srgb, var(--warn) 16%, var(--bg-2)); box-shadow: inset 3px 0 0 var(--warn); max-width: 880px; flex-basis: 100%; }

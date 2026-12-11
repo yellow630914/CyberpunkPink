@@ -253,6 +253,16 @@ const hereOpts = computed<HereOption[]>(() => {
   }
   return [...mine, ...(w.value.room ? atCounter(extra, e.people.counter()) : extra)]
 })
+/**
+ * 人在店裡、這一格沒有項目時右欄要說什麼（0go-2、0gr）：買賣都在顧店的人身上（右欄「附近的人」），不是這一格；
+ * 站得夠近就叫玩家去點他，太遠就用引擎的 counter.reason（要站到某某旁邊才行）。不在店裡是 null，照原本的說法。
+ */
+const roomNote = computed<string | null>(() => {
+  if (!w.value.room) return null
+  const c = e.people.counter()
+  if (!c) return null
+  return c.near ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點他。` : `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
+})
 /** 戰後可以解剖的對象（引擎的 dissectOptions：打贏之後一小時內、一場一次）：不必站在設施上，所以另外列 */
 const dissectOpts = computed<HereOption[]>(() => {
   const list = e.craft.dissectOptions()
@@ -382,7 +392,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <div v-if="customs" class="customs t-fine" :class="{ open: customsOpen }" data-customs><button type="button" class="customs-toggle btn sm" :aria-expanded="customsOpen" data-customs-toggle @click="customsOpen = !customsOpen">這一區的規矩（{{ customsOpen ? '收起' : '展開' }}）</button><p class="customs-body">規矩：{{ customs }}</p></div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
-          <div v-else class="empty-note">現在不在街區上。</div>
+          <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
+          <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
+          <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
           <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
         <section v-if="!homeBuild" class="panel cut pad party">
@@ -441,10 +453,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <template v-else>
             <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>到了就列出能做的事，不會自動做。黃框、帶 E 的是預設：按 E 做它；點任何一個也可以。灰掉的點了會說原因。</Hint></p>
             <!-- 站在出口上（封住的橋：付錢過、硬闖）沒有設施也有項目：有項目就列，沒有才寫這一句 -->
-            <div v-if="!w.facility && !hereOpts.length" class="empty-note">在街區圖上點一個設施走過去。</div>
+            <div v-if="!w.facility && !hereOpts.length" class="empty-note" data-here-empty>{{ roomNote ?? '在街區圖上點一個設施走過去。' }}</div>
             <template v-else>
               <HereOptions :options="hereOpts" data-here />
-              <div v-if="!hereOpts.length && w.facility" class="empty-note">這個設施沒有可以用的服務。</div>
+              <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? '這個設施沒有可以用的服務。' }}</div>
             </template>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
@@ -516,6 +528,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .ongb:hover { background: var(--bg-3); }
 .logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
 .judge-why { margin: var(--space-2) 0 0; font-size: var(--fs-fine); font-weight: 800; color: var(--a); }
+/* 輸入框至少 280px、按鈕列太長就換行（潛入後多了「去處與登出」「暗礁」，輸入框被擠到只剩幾個字；0fd S2） */
 .act { padding: var(--space-4); display: grid; grid-template-columns: minmax(220px, 1fr) auto; gap: var(--space-4); align-items: center; flex: none; }
 .input { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
 .input input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }

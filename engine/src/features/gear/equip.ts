@@ -33,6 +33,16 @@ export function withQuickTrim(k: Kernel, state: GameState, actor: string, gear: 
   }
 }
 
+/** 這一件成品（uid）現在別人帶著、穿著嗎（夥伴的裝備也記在共用的背包裡；同一件不能兩個人同時拿）。是誰的 id；沒有人是 null。 */
+function heldByOther(state: GameState, actor: string, uid: string): string | null {
+  for (const id of Object.keys(state.actors)) {
+    if (id === actor) continue
+    const g = gearOf(state, id)
+    if ([...Object.values(g.carry), ...Object.values(g.worn)].includes(uid)) return id
+  }
+  return null
+}
+
 function planEquip(k: Kernel, state: GameState, actor: string, what: string, slot?: string): Plan {
   if (!state.actors[actor]) return blocked(`沒有 ${actor} 這個角色。`)
   const gear = gearOf(state, actor)
@@ -44,6 +54,9 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
   if (stack) {
     const bp = blueprintOf(k, stack)
     if (!bp) return blocked('這一件不能穿戴。')
+    // 夥伴已經帶著、穿著的這一件：不能再拿（0gq④：空手開局時夥伴的槍在共用的背包裡，主角不能裝上）
+    const holder = heldByOther(state, actor, what)
+    if (holder) return blocked(`${bp.name}現在在${state.actors[holder]?.name ?? holder}身上，要先請他卸下。`)
     if (bp.kind === 'weapon') {
       const carry = bp.carry!
       if (slot !== undefined && slot !== carry) {

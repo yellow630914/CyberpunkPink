@@ -34,7 +34,7 @@ const groups = computed(() => gearGroups(look, inventory.value, gear.value))
 const cap = computed(() => eng.gear.quickCapacity())
 const quick = computed(() => quickCells(look, gear.value, cap.value))
 /** 攜帶格沒有武器的提醒（0fu） */
-const noWeapon = computed(() => weaponHint(look, inventory.value, gear.value))
+const noWeapon = computed(() => weaponHint(look, inventory.value, gear.value, (what) => eng.gear.equipBlock(what) === null))
 const quickUsed = computed(() => quick.value.filter((c) => c.item).length)
 
 function say(why: string | null, ok?: string) {

@@ -6,6 +6,7 @@
 import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, Kernel } from '../../core'
 import { amount, FLASH, LOSE_TURN, isWounded, onField, unitsOf } from '../../core'
 import { colIn, layerOf } from './column'
+import { withStop } from './format'
 import { heldGun, needsBlocks, rangeBlock, whenBlocks } from './conditions'
 import { requestMove } from './social'
 import { adminNeed, bumpUses, costOf, usageBlocks } from './use'
@@ -227,7 +228,7 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       syncWallet(run)
       bumpUses(holder, ab, layerOf(run), run)
       if (adminNeed(ab, layerOf(run)) > 0) run.effects([{ op: 'net.admin_spend', who: 'self', n: adminNeed(ab, layerOf(run)), amount: adminNeed(ab, layerOf(run)) }], { user: holder, target: { unit: holder.id }, source: { kind: 'ability', id: ab.id, name: ab.name }, n: { tier: tierIn(holder, ab.path) } })
-      run.say(`${holder.name}：${ab.name}。`, 'skill', { unit: holder.id, ability: ab.id, ally: e.subject.id }, holder)
+      run.say(`${holder.name}：${withStop(ab.name)}`, 'skill', { unit: holder.id, ability: ab.id, ally: e.subject.id }, holder)
       applyReact(run, holder, ab, on, m.react, e, reach)
       if (m.do?.length) {
         const standIn = run.isStandIn(e.subject)
@@ -282,7 +283,7 @@ function legacy(run: BattleRun, attacker: BattleUnit, target: BattleUnit, opts: 
       run.spend(mate, cost)
       syncWallet(run)
       bumpUses(mate, ab, layerOf(run), run)
-      run.say(`${mate.name}：${ab.name}。`, 'skill', { unit: mate.id, ability: ab.id, ally: target.id }, mate)
+      run.say(`${mate.name}：${withStop(ab.name)}`, 'skill', { unit: mate.id, ability: ab.id, ally: target.id }, mate)
       if (m.evade) opts.evade = (opts.evade ?? 0) + m.evade
       if (m.attack) {
         const r = run.attack(mate, attacker, { label: ab.name, tags: ['reaction'] })

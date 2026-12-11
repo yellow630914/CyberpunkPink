@@ -69,7 +69,9 @@ export function auxLine(r: AuxResult, nameOf: (id: string) => string, linkName: 
 /** 節點下面寫「你：現實・潛行」：選了什麼（做完的與現在的） */
 export function trackChose(n: TrackNode, branchName: (id: string) => string): string {
   if (!n.chose) return ''
-  return `你：${FACE_LABEL[n.chose.face]}${n.chose.branch ? `・${branchName(n.chose.branch)}` : ''}`
+  // 分支名查不到（過去階段的分支不在現在的清單裡）就只寫面，不露內部代號（0fd K11：「你：現實・back_s1」）
+  const b = n.chose.branch ? branchName(n.chose.branch) : ''
+  return `你：${FACE_LABEL[n.chose.face]}${b && b !== n.chose.branch ? `・${b}` : ''}`
 }
 
 // ---- 地圖 ----

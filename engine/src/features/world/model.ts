@@ -14,7 +14,7 @@
 // 狀態 state.ext.world：{ instances: { [街區 id]: 地圖實例 id }, visited: [街區 id], steps: 走了幾格 }。
 
 import type { ContentEntry, DescField, GameState, Kernel, SegmentId, Weekday } from '../../core'
-import { SEGMENT_IDS, isFacilityMapKind, isId, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
+import { SEGMENT_HOURS, SEGMENT_IDS, isFacilityMapKind, isId, isRecord, isSafeInt, segmentOf, segmentWeekdayOf, standingModsProblems } from '../../core'
 import type { MarkerDef, SheetDef, SpecialMapEntry, StandingMods } from '../../core'
 
 export const OWNER = 'world'
@@ -64,16 +64,32 @@ function ringText(has: boolean[], names: readonly string[]): string {
   return parts.join('、')
 }
 
+/** 每一段的鐘點（「19:00～03:00」）：連續的段合成一個，段之間用「、」；起點是 dawnHour 加每段幾小時（核心的時間規則）。 */
+function clockText(has: boolean[], rules: Pick<Kernel['timeRules'], 'dawnHour'>): string {
+  const n = has.length
+  const hh = (i: number): string => `${String((((rules.dawnHour + SEGMENT_HOURS * i) % 24) + 24) % 24).padStart(2, '0')}:00`
+  const parts: string[] = []
+  for (let i = 0; i < n; i++) {
+    if (!has[i] || has[(i + n - 1) % n]) continue
+    let end = i
+    while (has[(end + 1) % n]) end += 1
+    parts.push(`${hh(i)}～${hh(end + 1)}`)
+  }
+  return parts.join('、')
+}
+
 /**
  * 營業時段的字（SITES 16.6 節；畫面與原因句共用）：時段沒寫或六個都有是「全天」，連續的寫「上午～下午」（深夜之後接清晨），不連續用「、」接；
  * 星期沒寫或七天都有就不寫，有就寫在前面（「週六的黃金時段～深夜」；只有星期寫「週六全天」）。
+ * 給 rules（k.timeRules）時，時段名後面括號寫鐘點（「黃金時段～深夜（19:00～03:00）」）；不給是原本的字。
  */
-export function hoursText(h: OpenDef | undefined): string {
+export function hoursText(h: OpenDef | undefined, rules?: Pick<Kernel['timeRules'], 'dawnHour'>): string {
   const times: unknown[] = Array.isArray(h?.time) ? h.time : []
   const days: unknown[] = Array.isArray(h?.weekday) ? h.weekday : []
   const timeHas = SEGMENT_IDS.map((s) => times.includes(s))
   const timeAll = timeHas.every(Boolean) || !timeHas.some(Boolean)
-  const timeText = timeAll ? '全天' : ringText(timeHas, SEGMENT_IDS.map((s) => SEGMENT_TEXT[s]))
+  // 給了時間規則就在時段名後面括號寫鐘點（0gr：「黃金時段」玩家不知道是幾點）
+  const timeText = timeAll ? '全天' : `${ringText(timeHas, SEGMENT_IDS.map((s) => SEGMENT_TEXT[s]))}${rules ? `（${clockText(timeHas, rules)}）` : ''}`
   const dayHas = WEEKDAY_TEXT.map((_, i) => days.includes(i))
   if (dayHas.every(Boolean) || !dayHas.some(Boolean)) return timeText
   const dayText = ringText(dayHas, WEEKDAY_TEXT)

@@ -10,6 +10,8 @@ import { FEATURE_MOD_KINDS, TRIGGER_ON } from './types'
 export const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+/** 句尾補句號；技能名本身已經以標點結尾（小心後面！）的不再補，不然會寫成「小心後面！。」。 */
+export const withStop = (s: string): string => (/[。！？!?]$/.test(s) ? s : `${s}。`)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 /** 一個物件只能用清單裡的鍵；多出來的每一個鍵各一條訊息（訊息裡有鍵的名字）。 */
