@@ -859,11 +859,57 @@
             "help": "尾款照評價加減的比例（COMMISSIONS 2.3 節：S +20%、A +10%、B 不變、C −10%）",
             "readonly": true
           }
+        },
+        "rating_rep": {
+          "type": "object",
+          "properties": {
+            "S": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "S",
+                "readonly": true
+              }
+            },
+            "A": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "A",
+                "readonly": true
+              }
+            },
+            "B": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "B",
+                "readonly": true
+              }
+            },
+            "C": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "C",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "評價的街頭信譽",
+            "help": "做完時依評價給的街頭信譽，整數（預設 S +1、其他 0；使用者 2026-12-11，0ig）；沒有中間人，不走中間人的同級／高一級那一套",
+            "readonly": true
+          }
         }
       },
       "x-cpp": {
         "label": "任務線委託的報酬",
-        "help": "任務線內嵌的委託（沒有中間人）的報酬公式：基準[等級] × 規模係數 × 類型係數；預付比例；評價加成（0ia、0i8）"
+        "help": "任務線內嵌的委託（沒有中間人）的報酬公式：基準[等級] × 規模係數 × 類型係數；預付比例；評價加成；評價的街頭信譽（0ia、0i8、0ig）"
       }
     }
   },
@@ -1105,6 +1151,12 @@
           "A": 0.1,
           "B": 0,
           "C": -0.1
+        },
+        "rating_rep": {
+          "S": 1,
+          "A": 0,
+          "B": 0,
+          "C": 0
         }
       }
     }

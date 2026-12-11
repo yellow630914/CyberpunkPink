@@ -19,7 +19,7 @@ import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf }
 import type { OpinionRecord, RouteEntry, Run } from './model'
 import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, faceOf, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
-import { balanceOf } from './pay'
+import { balanceOf, questNoteOf, questRepOf } from './pay'
 
 /** 評價的四級，由低到高 */
 export const RATINGS = ['C', 'B', 'A', 'S'] as const
@@ -191,8 +191,9 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const fall = fallout(run, rules, nr)
   const xp = xpFor(state, rules, run.def.scale)
   const changes: Change[] = []
-  // 任務線開的委託沒有中間人：報酬照公式、尾款看評價加減（0i8；COMMISSIONS 2.3 節），沒有街頭信譽的加減（0if；要不要加是待決定）
-  const lines: string[] = [`評價 ${rating}。`, ratingPartsLine(parts), ...(run.origin.by === 'quest' ? ['這件委託沒有中間人：報酬看評價加減，街頭信譽不加不減。'] : []), ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
+  // 任務線開的委託沒有中間人：報酬照公式（預設不看評價；0i8、COMMISSIONS 2.3 節），評價照 quest_pay.rating_rep 給街頭信譽（預設 S +1；0ig）
+  const note = questNoteOf(run, rules)
+  const lines: string[] = [`評價 ${rating}。`, ratingPartsLine(parts), ...(note !== null ? [note] : []), ...(run.client_upset ? ['雇主對這一趟不太滿意。'] : [])]
   const ctx = effectCtx(k, state, { source: 'builtin' })
   // 同一個勢力（目標勢力也在管網路的清單裡）只結算一次
   const hostile = new Map<string, number>()
@@ -220,6 +221,17 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
     changes.push(...pay.changes)
     lines.push(...pay.lines)
   }
+  // 任務線開的委託：評價給的街頭信譽（量是算好的，final 不被非委託來源的夾值管；沒有人定義信譽就略過），結算句寫出來（0ig）
+  let repGiven: number | undefined
+  const repWant = questRepOf(run, rules, rating)
+  if (repWant !== 0 && k.effects.has('rep')) {
+    const res = k.effects.resolve([{ kind: 'rep', amount: repWant, final: true }], ctx)
+    if (res.errors.length === 0) {
+      repGiven = res.changes.reduce((n, c) => n + (c.op === 'meter' && typeof c.delta === 'number' ? c.delta : 0), 0)
+      changes.push(...res.changes)
+      lines.push(repGiven !== 0 ? `評價 ${rating}：街頭信譽 ${repGiven > 0 ? '+' : '−'}${Math.abs(repGiven)}。` : `評價 ${rating}：街頭信譽已經到頭，沒有再變。`)
+    }
+  }
   // 委託的餘波：委託的那一區加區域狀態（內建的來源；DOWNTIME 6.1 節）
   const aftermath: string[] = []
   if (k.effects.has(DISTRICT_STATE_EFFECT) && run.def.district) {
@@ -241,7 +253,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, ...(pay ? { quest_pay: pay.info } : {}), ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(pay ? { quest_pay: pay.info } : {}), ...(repGiven !== undefined ? { quest_rep: repGiven } : {}), ...(run.client_upset ? { client_upset: true } : {}), ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
   }
 }
 

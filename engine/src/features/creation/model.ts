@@ -104,7 +104,7 @@ export interface CreationDraft {
 }
 
 /** 可以用裝備點數買的類別（物品的 category，加上設計圖的 weapon、armor 與 construct、skin、deck 三種）。 */
-export const DEFAULT_GEAR_KINDS = ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck'] as const
+export const DEFAULT_GEAR_KINDS = ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck', 'toy'] as const
 
 /** creation_rule/default 沒有載入（或沒寫那一欄）時的預設值（CHARACTER 2.1、5.1、5.3、5.4 節）。 */
 export const DEFAULT_RULE = {

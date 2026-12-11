@@ -327,13 +327,15 @@ export interface CommissionRules {
   quest_pay: QuestPayRules
 }
 
-/** 任務線內嵌的委託的報酬：報酬 = base[等級] × scale[規模] × type[類型]（四捨五入到十位）；預付 advance_pct %；評價照 rating_bonus 加減尾款（COMMISSIONS 2.3 節） */
+/** 任務線內嵌的委託的報酬：報酬 = base[等級] × scale[規模] × type[類型]（四捨五入到十位）；預付 advance_pct %；評價照 rating_bonus 加減尾款（COMMISSIONS 2.3 節）；評價照 rating_rep 加減街頭信譽（0ig；沒有中間人，不走 fixer 的 rep_same 那一套） */
 export interface QuestPayRules {
   base: Record<string, number>
   scale: Record<string, number>
   type: Record<string, number>
   advance_pct: number
   rating_bonus: Record<'S' | 'A' | 'B' | 'C', number>
+  /** 做完時依評價給的街頭信譽（整數；預設 S +1、其他 0；0ig，使用者 2026-12-11） */
+  rating_rep: Record<'S' | 'A' | 'B' | 'C', number>
 }
 
 /**
@@ -406,6 +408,7 @@ export const DEFAULT_COMMISSION_RULES: CommissionRules = {
     },
     advance_pct: 30,
     rating_bonus: { S: 0, A: 0, B: 0, C: 0 }, // 使用者 2026-12-11：任務線委託的報酬不看評價
+    rating_rep: { S: 1, A: 0, B: 0, C: 0 }, // 使用者 2026-12-11（0ig）：評價 S 給一點街頭信譽，其餘不加不減
   },
 }
 
@@ -440,7 +443,7 @@ const isNum = (v: unknown, lo: number, hi: number): v is number => typeof v === 
 function questPayProblems(q: unknown): string[] {
   if (!isRecord(q)) return ['quest_pay 要是物件']
   const p: string[] = []
-  for (const key of Object.keys(q)) if (![...QUEST_PAY_MAPS, 'advance_pct', 'rating_bonus'].includes(key)) p.push(`quest_pay 的 ${key} 不是認得的欄位`)
+  for (const key of Object.keys(q)) if (![...QUEST_PAY_MAPS, 'advance_pct', 'rating_bonus', 'rating_rep'].includes(key)) p.push(`quest_pay 的 ${key} 不是認得的欄位`)
   for (const m of QUEST_PAY_MAPS) {
     const v = q[m]
     if (v === undefined) continue
@@ -450,6 +453,10 @@ function questPayProblems(q: unknown): string[] {
   if (q.rating_bonus !== undefined) {
     const b = q.rating_bonus
     if (!isRecord(b) || Object.keys(b).some((x) => !(RATING_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !isNum(v, -1, 5))) p.push('quest_pay 的 rating_bonus 要是 { S?, A?, B?, C? }，每一項是 −1～5 的數字（加成的比例）')
+  }
+  if (q.rating_rep !== undefined) {
+    const b = q.rating_rep
+    if (!isRecord(b) || Object.keys(b).some((x) => !(RATING_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !(isSafeInt(v) && v >= -100 && v <= 100))) p.push('quest_pay 的 rating_rep 要是 { S?, A?, B?, C? }，每一項是 −100～100 的整數（街頭信譽的加減）')
   }
   return p
 }
@@ -496,6 +503,7 @@ export function commissionRules(k: Pick<Kernel, 'content'>): CommissionRules {
     for (const m of QUEST_PAY_MAPS) if (q[m]) Object.assign(out.quest_pay[m], q[m])
     if (q.advance_pct !== undefined) out.quest_pay.advance_pct = q.advance_pct
     if (q.rating_bonus) Object.assign(out.quest_pay.rating_bonus, q.rating_bonus)
+    if (q.rating_rep) Object.assign(out.quest_pay.rating_rep, q.rating_rep)
   }
   // 餘波：寫了而且合格就整張換掉，否則用預設
   out.aftermath = clone(DEFAULT_COMMISSION_RULES.aftermath)

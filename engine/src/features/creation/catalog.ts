@@ -3,7 +3,7 @@
 // creation 不 import 別的功能：義體、裝備各自回答屬於自己的那一部分，經兩個掛點（和 creation.step 同一個做法）：
 //   creation.catalog  第 6、9 步「買得到什麼」：每一件的名字、等級、價錢、點數、這個出身買得到嗎（block 寫原因）。cyberware 回答橋、其他義體與甲板，gear 回答物品與武器、護甲的設計圖。
 //   creation.look     外觀裡推出來的三樣：外露的義體（cyberware：設計圖的 look.at）、獸化（設計圖的 look.beast）、風格與穿著（gear：出身白給的加上選的衣服、護甲、飾品）。
-// creationCatalog：合起來、依等級與價錢排好、裝備照類別分四組。suggestedKit：出身的建議組合（origin.suggested），超過點數的照順序裁掉。creationLook：三樣的句子。
+// creationCatalog：合起來、依等級與價錢排好、裝備照類別分組（武器、護甲與服裝、工具與消耗品、甲板構裝與 SKIN、成人道具）。suggestedKit：出身的建議組合（origin.suggested），超過點數的照順序裁掉。creationLook：三樣的句子。
 // 畫面不再自己留一份「買得到什麼的清單」、「建議組合」與外觀的推導規則。
 
 import type { CreationRuleEntry, GameState, Kernel, OriginEntry } from '../../core'
@@ -51,12 +51,14 @@ export interface CatalogAnswer {
   gear?: CatalogRow[]
 }
 
-/** 裝備目錄的四組（畫面照這個順序列）。 */
+/** 裝備目錄的分組（畫面照這個順序列）。 */
 export const GEAR_GROUPS: ReadonlyArray<{ group: string; categories: readonly string[] }> = [
   { group: '武器', categories: ['weapon'] },
   { group: '護甲與服裝', categories: ['armor', 'clothing', 'accessory'] },
   { group: '工具與消耗品', categories: ['tool', 'consumable', 'ammo', 'misc'] },
   { group: '甲板、構裝與 SKIN', categories: ['deck', 'construct', 'skin'] },
+  // 成人道具（toy）也買得到（使用者 2026-12-11，0ig；取代 CHARACTER 5.4 節原本的「不能買成人道具」）：和別的裝備一樣照等級、點數、牌子算，沒有另外的限制
+  { group: '成人道具', categories: ['toy'] },
 ]
 
 export interface CreationCatalog {
@@ -64,7 +66,7 @@ export interface CreationCatalog {
   bridges: CatalogRow[]
   /** 第 6 步的其他義體 */
   cyber: CatalogRow[]
-  /** 第 9 步的裝備，照四組 */
+  /** 第 9 步的裝備，照 GEAR_GROUPS 分組 */
   gear: Array<{ group: string; rows: CatalogRow[] }>
 }
 

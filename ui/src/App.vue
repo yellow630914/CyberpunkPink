@@ -11,7 +11,7 @@ import { useUi } from './stores/ui'
 import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
 import { useAudio } from './stores/audio'
-import { keyAction, isTyping } from './lib/keys'
+import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, keyAction, isTyping } from './lib/keys'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
@@ -137,7 +137,7 @@ function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
     typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
-    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()),
+    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: COMBAT_ROUTES.has(route.path),
   })
   if (!a) return
   e.preventDefault()
@@ -155,6 +155,7 @@ function onKey(e: KeyboardEvent) {
     case 'home': ui.homeOpen = true; ui.homeKick++; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': ui.toast(useSaves().quickSave()); break
+    case 'quicksave_blocked': ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); break // 戰鬥中：攔下 F5（不然變成瀏覽器重新整理）、不存檔（0ig）
     case 'quickload': { const err = useSaves().quickLoad(); ui.toast(err ?? '快速讀檔：讀回了快速存檔。', err ? 'warn' : 'info'); break }
   }
 }

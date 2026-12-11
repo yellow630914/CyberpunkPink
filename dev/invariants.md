@@ -4656,3 +4656,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3181 | 沒有開發跳轉頁：全頁清單沒有 `dev` 標記，路由沒有 `/demo/*`，`public/legacy/`、`.env.preview`、`build:preview` 不存在，`App.vue` 沒有 `?dialog=` 深連結。 | 0cy | ui/tests/flow/0ap-ui-flow.test.ts |
 | 3182 | 開新局的世界頁只有正式基本世界一列，沒有示意世界的選項。 | 0cy | ui/tests/flow/0ap-ui-flow.test.ts |
 | 3183 | 沒有進行中的局時，帶查詢參數的網址一樣導回標題，沒有深連結後門。 | 0cy | ui/tests/creation/M7-fix-creation-start.test.ts |
+| 3184 | `quest_pay.rating_rep` 預設 S +1、其他 0；資料檔與內建一致；格式不對（非整數、不是 S／A／B／C、超出 ±100）被擋且整欄忽略。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3185 | `questRepOf`：只有任務線開的委託有量，中間人開的是 0；量照規則（預設只有 S）。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3186 | 結算頁寫一句沒有中間人的說明，照規則：報酬看不看評價、街頭信譽哪幾級才給；中間人的委託沒有這一句。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3187 | 任務線的委託評價 S 做完：街頭信譽 +1、結算句「評價 S：街頭信譽 +1。」、尾款不因評價改變；評價 A、B 沒有信譽變動也沒有那一句。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3188 | 評價給信譽不經過報酬公式：`balanceOf` 的變更只有 `cash`。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3189 | 建角第 9 步收 `toy` 類別（規則預設與資料檔）；目錄有「成人道具」一組，列 I～II 級的成人道具，點數與一般裝備同算；藥、義體照舊不收。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3190 | 成人道具括號裡的叫法寫在說明開頭，建角清單搜「眼罩」「跳蛋」找得到。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3191 | 建角不因物品的 `adult` 記號擋東西（我們不替玩家審核）；年齡下限 `min_age` 不低於 18 照舊。 | 0ig | engine/tests/features/0ig-small.test.ts |
+| 3192 | 戰鬥畫面（`/combat`、`/netcombat`、`/opinion`）按 F5 或 Ctrl+S 被攔下、提示「戰鬥中不能快速存檔。」、不存檔（不再變成瀏覽器重新整理）；遊戲畫面的快速存檔、其他畫面與 F9 不變。 | 0ig | ui/tests/fix/0ig-small-ui.test.ts |

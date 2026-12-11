@@ -67,7 +67,7 @@ const ITEMS = [
   { id: 'it_gel', name: '急救凝膠', desc: '一份急救凝膠。', category: 'consumable', grade: 1, size: 0, legal: 'free', price: 250 },
   { id: 'it_ammo', name: '彈匣', desc: '一個彈匣。', category: 'ammo', grade: 1, size: 0, legal: 'register', price: 100 },
   { id: 'it_stim', name: '興奮劑', desc: '一劑藥。', category: 'drug', grade: 1, size: 0, legal: 'permit', price: 250 },
-  { id: 'it_toy', name: '成人玩具', desc: '一件成人道具。', category: 'tool', adult: true, grade: 1, size: 1, legal: 'free', price: 250 },
+  { id: 'it_toy', name: '成人玩具', desc: '一件成人道具。', category: 'toy', grade: 1, size: 1, legal: 'free', price: 250 },
   { id: 'it_cargo', name: '貨箱', desc: '一個貨箱。', category: 'cargo', grade: 1, size: 3, legal: 'free', price: 250 },
   { id: 'it_corp_suit', name: '企業套裝', desc: '一套企業套裝。', category: 'clothing', grade: 2, size: 2, legal: 'free', price: 750, available: { origins: ['corp'], faction: 'hz' } },
   { id: 'it_coat', name: '舊外套', desc: '一件舊外套。', category: 'clothing', grade: 1, size: 2, legal: 'free', price: 0, style: { tag: '荒地', value: 1 } },
@@ -402,12 +402,12 @@ describe('第 9 步：裝備點數與限制', () => {
     expect(gearStepBlock(g.k, g.state, gear({ id: 'bp_rifle2' }, { id: 'bp_vest' }, { id: 'it_gel' }))).toEqual({ step: 'gear', reason: '裝備點數超過了 1 點（選了 13 點，只有 12 點）。', over: 1 })
   })
 
-  it('III 級的槍、藥、帶 adult 的物品、不在類別裡的東西被擋，原因各一句', () => {
+  it('III 級的槍、藥、不在類別裡的東西被擋，原因各一句；成人道具（toy）不擋（0ig，使用者 2026-12-11）', () => {
     const g = setup()
     const why = (id: string) => gearStepBlock(g.k, g.state, gear({ id }))?.reason
     expect(why('bp_pistol3')).toBe('軍用手槍是 III 級，起始的裝備只能買 I～II 級。')
     expect(why('it_stim')).toBe('興奮劑是藥，不能用裝備點數買。')
-    expect(why('it_toy')).toBe('成人玩具是成人道具，不能用裝備點數買。')
+    expect(why('it_toy')).toBeUndefined()
     expect(why('it_cargo')).toBe('貨箱這一類不能用裝備點數買。')
     expect(why('cs_grade3')).toBe('大盾是 III 級，起始的裝備只能買 I～II 級。')
     expect(why('bp_eye')).toBe('義眼是義體，要用義體點數在第 6 步選，不能用裝備點數買。')
@@ -494,7 +494,7 @@ describe('規則的數字（creation_rule）', () => {
       cyberPoints: 10, gearPoints: 12, cyberPointCash: 500, gearPointCash: 250,
       cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2,
     })
-    expect(creationLimits(g.k, g.state).gearKinds).toEqual(['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck'])
+    expect(creationLimits(g.k, g.state).gearKinds).toEqual(['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck', 'toy'])
   })
 
   it('cyber_point_price 與 cyber_install_mult 是規則：1,200 的橋照 ×1 ÷ 400 ＝ 3 點', () => {
@@ -567,13 +567,13 @@ describe('建角的目錄（creationCatalog；掛點 creation.catalog）', () =>
     expect(corp.bridges.find((r) => r.id === 'bp_bridge_corp')!.block).toBeNull()
   })
 
-  it('第 9 步的裝備照四組（武器、護甲與服裝、工具與消耗品、甲板構裝與 SKIN）；藥、成人道具、creation: false、超過等級上限的不列；點數是價錢 ÷ 250 進位', () => {
+  it('第 9 步的裝備照五組（武器、護甲與服裝、工具與消耗品、甲板構裝與 SKIN、成人道具）；藥、creation: false、超過等級上限的不列，成人道具列得到（0ig）；點數是價錢 ÷ 250 進位', () => {
     const g = setup()
     const c = creationCatalog(g.k, g.state, draft({ origin: 'nomad', originChoice: { favor: 'lonestar' } }))
-    expect(c.gear.map((x) => x.group)).toEqual(['武器', '護甲與服裝', '工具與消耗品', '甲板、構裝與 SKIN'])
+    expect(c.gear.map((x) => x.group)).toEqual(['武器', '護甲與服裝', '工具與消耗品', '甲板、構裝與 SKIN', '成人道具'])
     const all = c.gear.flatMap((x) => x.rows)
     expect(all.map((r) => r.id)).not.toContain('it_stim')
-    expect(all.map((r) => r.id)).not.toContain('it_toy')
+    expect(c.gear.find((x) => x.group === '成人道具')!.rows.map((r) => r.id)).toEqual(['it_toy'])
     expect(all.map((r) => r.id)).not.toContain('it_hidden')
     expect(all.map((r) => r.id)).not.toContain('bp_pistol3')
     expect(all.map((r) => r.id)).not.toContain('cs_grade3')

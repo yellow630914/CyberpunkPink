@@ -167,7 +167,7 @@ describe('0i8 報酬公式在資料裡（commission_rule/default.quest_pay）', 
   it('questPayOf 讀得進規則：基準、規模、類型、預付比例都能換；沒給規則用預設', () => {
     const run = { def: DEF(), origin: { by: 'quest' }, setup: {} } as never
     expect(questPayOf(run)).toEqual({ reward: 190, pct: 30, advance: 57, balance: 133 })
-    const custom = { base: { 1: 1000 }, scale: { small: 1 }, type: { ct_type_collect: 2 }, advance_pct: 50, rating_bonus: { S: 0.2, A: 0.1, B: 0, C: -0.1 } }
+    const custom = { base: { 1: 1000 }, scale: { small: 1 }, type: { ct_type_collect: 2 }, advance_pct: 50, rating_bonus: { S: 0.2, A: 0.1, B: 0, C: -0.1 }, rating_rep: { S: 1, A: 0, B: 0, C: 0 } }
     expect(questPayOf(run, custom)).toEqual({ reward: 2000, pct: 50, advance: 1000, balance: 1000 })
   })
 
@@ -180,7 +180,7 @@ describe('0i8 報酬公式在資料裡（commission_rule/default.quest_pay）', 
     expect(total('A', bonus).total!).toBeGreaterThan(total('C', bonus).total!)
     expect(balanceOf(run, bonus as never, 'C')!.lines[0]).toContain('評價 C −10%')
     // 預付比評價後的報酬還高也不會倒扣
-    const heavy = { base: { 1: 1000 }, scale: { small: 1 }, type: {}, advance_pct: 100, rating_bonus: { S: 0, A: 0, B: 0, C: -0.5 } }
+    const heavy = { base: { 1: 1000 }, scale: { small: 1 }, type: {}, advance_pct: 100, rating_bonus: { S: 0, A: 0, B: 0, C: -0.5 }, rating_rep: { S: 1, A: 0, B: 0, C: 0 } }
     expect(balanceOf(run, heavy, 'C')!.info.balance).toBe(0)
     expect(balanceOf({ def: DEF(), origin: { by: 'fixer' }, setup: {} } as never, undefined, 'A')).toBeNull()
   })

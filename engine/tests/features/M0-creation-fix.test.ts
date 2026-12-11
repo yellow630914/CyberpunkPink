@@ -77,7 +77,7 @@ describe('建角：給畫面的數字與出身的摘要', () => {
     expect(creationLimits(game.k, game.state)).toEqual({
       attrArray: [15, 14, 13, 12, 10, 8], attrFree: 2, attrMax: 18, attrMin: 4, skillPoints: 10, skillMax: 3, perkPoints: 6, perkMax: 8, flawMax: 2,
       startMoney: 900, startCashShare: 0.5, cyberPoints: 10, gearPoints: 12, cyberPointCash: 500, gearPointCash: 250,
-      cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2, gearKinds: ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck'],
+      cyberPointPrice: 500, cyberInstallMult: 1.5, gearPointPrice: 250, gearGradeMax: 2, gearKinds: ['weapon', 'armor', 'clothing', 'tool', 'consumable', 'ammo', 'construct', 'skin', 'deck', 'toy'],
     })
     const bare = makeGame({ scenario: 'beforeCreation', features: [creationFeature] }).game
     expect(creationLimits(bare.k, bare.state)).toMatchObject({ attrArray: [15, 14, 13, 12, 10, 8], attrFree: 2, attrMax: 18, attrMin: 4, perkMax: 8, flawMax: 2, gearPoints: 12 })

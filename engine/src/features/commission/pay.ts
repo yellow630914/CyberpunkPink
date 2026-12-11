@@ -6,6 +6,7 @@
 //   評價（COMMISSIONS 2.3 節）：S +20%、A +10%、B 不變、C −10%，加減在尾款上（預付照基本的報酬算，已經付出去了；0i8）。
 //   預付 = 報酬 × 預付比例（預設三成；任務線開委託時在 setup.terms.advance_pct 帶，例如談判成功的四成），四捨五入到整數；尾款 = 報酬（含評價）− 預付。
 //   接下那一刻就付預付（進副本那一份報告），不退：撤退回到進副本之前會連預付一起回去（回到快照），做完付尾款；失敗不補尾款、預付也不收回（LIFE 第 9 節「不退」）。
+// 街頭信譽（0ig、使用者 2026-12-11）：沒有中間人，就沒有 fixer 的 rep_same／rep_higher 那一套；評價照 quest_pay.rating_rep 給（預設 S +1，其餘 0），報酬照舊不看評價。
 // 基準、係數、預付比例與評價加成都在資料 commission_rule/default 的 quest_pay（0i8）；下面的常數是內建的預設（測試與沒有資料時用）。
 
 import type { Change } from '../../core'
@@ -90,4 +91,20 @@ export function balanceOf(run: PayRun, rules?: PayRules, rating?: string): { cha
     ? `報酬 ${formatMoney(total)}${how}：預付 ${formatMoney(pay.advance)} 接下時已付，尾款 ${formatMoney(balance)} 入帳。`
     : `報酬 ${formatMoney(total)}${how} 入帳。`
   return { changes: cashOf(balance), lines: [line], info }
+}
+
+/** 任務線的委託做完，這個評價給的街頭信譽（整數；不是任務線的、沒有評價的是 0）。預設 S +1。 */
+export function questRepOf(run: PayRun, rules: PayRules, rating: string): number {
+  if (run.origin.by !== 'quest') return 0
+  const n = (rulesOf(rules).rating_rep as Record<string, number>)[rating]
+  return typeof n === 'number' && Number.isSafeInteger(n) ? n : 0
+}
+
+/** 結算頁寫的一句：沒有中間人，報酬看不看評價、街頭信譽只有哪幾級評價才給（照規則，不寫死 S）。不是任務線的是 null。 */
+export function questNoteOf(run: PayRun, rules?: PayRules): string | null {
+  if (run.origin.by !== 'quest') return null
+  const q = rulesOf(rules)
+  const pays = (Object.values(q.rating_bonus) as number[]).every((v) => v === 0) ? '報酬不看評價' : '報酬照評價加減'
+  const reps = (['S', 'A', 'B', 'C'] as const).filter((r) => q.rating_rep[r] !== 0)
+  return `這件委託沒有中間人：${pays}，${reps.length > 0 ? `街頭信譽只有評價 ${reps.join('、')} 才給` : '也沒有街頭信譽的加減'}。`
 }

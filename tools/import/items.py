@@ -101,6 +101,12 @@ def head(s: str) -> str:
     return re.sub(r'\s*[（(].*$', '', txt(s)).strip()
 
 
+def paren_of(s: str) -> str:
+    """括號（全形與半形）裡的字：ITEMS 7.3 成人道具「小蜜蜂（跳蛋）」括號裡是東西本身的叫法（ITEMS 1.6）。沒有括號回空字串。"""
+    m = re.search(r'[（(]([^（()）]*)[）)]\s*$', txt(s))
+    return m.group(1).strip() if m else ''
+
+
 def num(s: str):
     """'2,520,000'→int、'0.5'→float、'—'、'不賣'、空→None。只認整格是數字（前後可有「+」「×」之外的雜訊就不認）。"""
     t = txt(s).replace(',', '').replace('−', '-').replace('＋', '+')
@@ -986,6 +992,11 @@ def do_item(c: Ctx, row: Row) -> None:
         effect = txt(row.get('效果', '外觀'))
         if row.get('效果'):
             e['desc'] = strip_dev_refs(effect)
+            # 0ig：成人道具的名字是暱稱（晚安、小蜜蜂），東西本身的叫法在括號裡（眼罩、跳蛋）；括號不進 name，
+            # 說明開頭寫出來，建角清單與商店的搜尋才找得到，玩家也看得出是什麼（使用者 2026-12-11：搜「眼罩」「跳蛋」要找得到）
+            generic = paren_of(name_cell) if cat == 'toy' else ''
+            if generic and generic not in e['desc']:
+                e['desc'] = f'{generic}。{e["desc"]}'
         if gs:
             e['grade'] = gs[i]
         if prices and prices[i] is not None:
