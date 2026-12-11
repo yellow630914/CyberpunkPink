@@ -55,7 +55,7 @@ HOURS = {
 }
 PL = ['prime', 'late']
 OPEN = [
-    ('b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}), ('b_oldport_night_market', 'F6', 'gun_shop', {'time': PL}),
+    ('b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}), ('b_oldport_night_market', 'F6', 'gun_shop', {'time': PL}), ('b_oldport_warehouse', 'F8', 'gun_shop', {'time': PL}),
     ('b_kabuki42_knife_alley', 'F9', 'cyber_shop', {'time': PL}), ('b_kabuki42_knife_alley', 'F10', 'cyber_shop', {'time': PL}),
     ('b_sakuramachi_denki', 'F2', 'electronics_row', {'time': [*M, 'prime', 'late']}),
     ('b_kabuki42_knife_alley', 'F2', 'clinic', {'time': PL}), ('b_kabuki42_knife_alley', 'F3', 'clinic', {'time': PL}),
@@ -177,7 +177,7 @@ class Blocks(unittest.TestCase):
             self.assertEqual(f['type'], ty, (b, m))
             self.assertEqual(f['open'], op, (b, m))
         have = [(b['id'], m) for b in self.blocks.values() for m, f in b.get('facilities', {}).items() if 'open' in f]
-        self.assertEqual(len(have), 21)
+        self.assertEqual(len(have), 22)   # 0gh：熔爐的軍火檯 +1
         self.assertEqual(set(have), {(b, m) for b, m, _, _ in OPEN})
 
     def test_no_map(self):

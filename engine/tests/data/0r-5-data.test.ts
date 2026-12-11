@@ -71,6 +71,7 @@ const PL = ['prime', 'late']
 const OPEN: Array<[string, string, string, Rec]> = [
   ['b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}],
   ['b_oldport_night_market', 'F6', 'gun_shop', { time: PL }],
+  ['b_oldport_warehouse', 'F8', 'gun_shop', { time: PL }],   // 0gh：熔爐的軍火檯，只開夜晚（SITES 16.1）
   ['b_kabuki42_knife_alley', 'F9', 'cyber_shop', { time: PL }],
   ['b_kabuki42_knife_alley', 'F10', 'cyber_shop', { time: PL }],
   ['b_sakuramachi_denki', 'F2', 'electronics_row', { time: [...M, 'prime', 'late'] }],
