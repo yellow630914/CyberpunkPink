@@ -466,21 +466,35 @@ export function questUses(k: Kernel, state: GameState, mapKind: string | null, m
 
 // ---- 開視窗 ----
 
-/** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
-export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
-  const l = load(k, state, quest, nodeId)
-  if (introOf(k, state)) throw new ActionBlocked(INTRO_BUSY)
+/**
+ * 這個任務點現在開不開得了：先回第一個擋住的原因（一句完整的話），開得了是 null。openNode 的前置檢查（順序、字句都和它一樣），唯讀；
+ * 話題列（對話選單的「任務：…」，triggers.ts 的 topicRows）用它寫灰掉的原因，不必真的組一份報告。線不在進行中、沒有這個任務點也是原因。
+ */
+export function nodeOpenBlock(k: Kernel, state: GameState, quest: string, nodeId: string): string | null {
+  let l: Loaded
+  try { l = load(k, state, quest, nodeId) } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e }
+  return openBlockOf(k, state, l)
+}
+
+function openBlockOf(k: Kernel, state: GameState, l: Loaded): string | null {
+  if (introOf(k, state)) return INTRO_BUSY
   const w = windowOf(state)
   if (w) {
-    if (w.quest === quest && w.node === nodeId) throw new ActionBlocked('這一步已經開著了。')
+    if (w.quest === l.entry.id && w.node === String(l.c.id)) return '這一步已經開著了。'
     const cur = questEntry(k, w.quest)
-    throw new ActionBlocked(`「${cur ? titleOfEntry(cur) : w.quest}」正在進行，先把這一步做完。`)
+    return `「${cur ? titleOfEntry(cur) : w.quest}」正在進行，先把這一步做完。`
   }
   const blocked = blockedFlags(l.entry, state)
   const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
-  if (!av.open) throw new ActionBlocked(av.reason)
-  if (!hereMatches(k, state, l.c.raw.at, currentMapKind(k, state))) throw new ActionBlocked('你不在這個任務點的地方。')
-  const why = actionReason(k, state, l, blocked)
+  if (!av.open) return av.reason
+  if (!hereMatches(k, state, l.c.raw.at, currentMapKind(k, state))) return '你不在這個任務點的地方。'
+  return actionReason(k, state, l, blocked)
+}
+
+/** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
+export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
+  const l = load(k, state, quest, nodeId)
+  const why = openBlockOf(k, state, l)
   if (why) throw new ActionBlocked(why)
 
   const run = new Run(k, state, true)

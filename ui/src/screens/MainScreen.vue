@@ -126,9 +126,11 @@ function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p
 /** 右欄「任務」或清單裡點一個標記：有格子的走過去，沒有格子的（人、整個街區）說在哪 */
 function pickMarker(m: QuestMarker) {
   popCell.value = null
+  // 蓋在人身上的標記，人就在旁邊：直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9）
+  if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
   const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
   if (cell) go([cell.x, cell.y])
-  else ui.toast(m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`)
+  else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
 }
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
 /** 鍵盤：方向鍵或 WASD 走一格（App.vue 的全域快捷鍵，不必先點地圖） */

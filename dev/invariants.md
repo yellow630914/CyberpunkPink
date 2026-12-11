@@ -4479,3 +4479,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3004 | 點走不到的格子，回傳的原因不是空的；擋路的是鎖著的門時，人停在那扇門旁邊（`blocked.at` 是那扇門）。 | 0ew 設計（使用者 2026-12-10） | engine/tests/features/0ew-1-core.test.ts |
 | 3005 | `sees` 給了距離時，看得到的格子和守衛的 Chebyshev 距離不超過那個距離；不同區塊一定看不到。 | 0ew 設計（使用者 2026-12-10） | engine/tests/features/0ew-1-core.test.ts |
 | 3006 | 誘惑成功之後，對象對主角的親密度（行動前）不到 20、雙方也沒有相合的傾向時，不問 scene_gate、不進場景，日誌寫一句原因；兩者有一成立才問 AI。AI 關著時行為不變。 | 使用者 2026-12-10 裁決（照規格補上） | engine/tests/features/0g8-seduce-gate.test.ts |
+| 3007 | 任務有開著的 npc 節點時，玩家站在那個人身邊，對話選單一定有「任務：<節點名>」可按；人不在身邊時那一列灰掉並寫原因。 | 測試 session 瀏覽器 A1 | engine/tests/features/0g9-amber-table.test.ts |

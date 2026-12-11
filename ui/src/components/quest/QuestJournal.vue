@@ -43,6 +43,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
             <li v-for="n in q.open" :key="n.node" data-journal-open>
               <b>{{ n.title }}</b>
               <small v-if="n.where">{{ n.where.name }}</small>
+              <small v-if="n.where?.hint" data-journal-hint>{{ n.where.hint }}</small>
               <small v-if="n.allies?.length">要帶：{{ n.allies.map(a => a.name).join('、') }}</small>
               <small v-if="n.deadline" class="dl" :class="{ urgent: n.deadline.urgent }" data-journal-deadline :data-urgent="n.deadline.urgent">{{ deadlineText(n.deadline) }}</small>
             </li>

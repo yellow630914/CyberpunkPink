@@ -10,6 +10,7 @@ import type { DeadlineView } from './deadline'
 import { blockedFlags } from './exclusive'
 import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
+import { facilityHint, npcHint } from './hint'
 import { availability, compiledNode, nodeList } from './nodes'
 import { startBlock } from './start'
 
@@ -38,6 +39,11 @@ export interface QuestWhere {
   floor?: string
   /** site、area、net 的任務點寫了 marker：那一格的標記 id（畫面標在那一格；沒寫標在這一層掃描順序第一個 E） */
   marker?: string
+  /**
+   * 在哪、幾點的提示（0g9；hint.ts）：跟著人走的是那個人的出沒表（「平常：19:00～03:00 在半夢（中城段・北）」），
+   * 街區裡的一間營業時間有限的設施是「營業 19:00～07:00」（有小地圖的店後面接「；沒開的時候進不去，這一步要進店才做得了」）。查不到資料、一直開的沒有這個欄位。畫面接在 name 後面一行小字。
+   */
+  hint?: string
 }
 
 export const nameOf = (k: Kernel, kind: string, id: string): string => {
@@ -46,6 +52,12 @@ export const nameOf = (k: Kernel, kind: string, id: string): string => {
 }
 
 const asRec = (v: unknown): Raw | null => (isRecord(v) ? v : null)
+
+/** 標記蓋在人身上時的 where：{ kind: 'npc', id, name }（name 是人名，不加「跟著」；日誌的 whereOf 才加）；有出沒表多一行 hint（0g9）。 */
+function npcWhere(k: Kernel, npc: string): QuestWhere {
+  const hint = npcHint(k, npc)
+  return { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc), ...(hint ? { hint } : {}) }
+}
 
 /** 固定子網（net_map）與群落（net_site）的內容；都不是就是 null（網內的街區）。 */
 function netEntry(k: Kernel, id: string): { kind: string; e: Raw } | null {
@@ -116,11 +128,17 @@ export function whereOf(k: Kernel, at: unknown): QuestWhere | null {
       const id = pick('block')
       if (!id) return null
       const fac = pick('facility')
-      return { kind: 'block', id, name: nameOf(k, 'block', id), ...(fac ? { facility: fac } : {}) }
+      const hint = fac ? facilityHint(k, id, fac) : undefined
+      return { kind: 'block', id, name: nameOf(k, 'block', id), ...(fac ? { facility: fac } : {}), ...(hint ? { hint } : {}) }
     }
     case 'bridge': { const id = pick('bridge'); return id ? { kind: 'bridge', id, name: nameOf(k, 'block', id) } : null }
     case 'net': { const id = pick('net'); return id ? { kind: 'net', id, name: netName(k, id), ...floorExtras(k, 'net', id, at) } : null }
-    case 'npc': { const id = pick('npc'); return id ? { kind: 'npc', id, name: `跟著 ${nameOf(k, 'npc', id)}` } : null }
+    case 'npc': {
+      const id = pick('npc')
+      if (!id) return null
+      const hint = npcHint(k, id)
+      return { kind: 'npc', id, name: `跟著 ${nameOf(k, 'npc', id)}`, ...(hint ? { hint } : {}) }
+    }
     case 'site': { const id = pick('site'); return id ? { kind: 'site', id, name: nameOf(k, 'site', id), ...floorExtras(k, 'site', id, at) } : null }
     case 'area': { const id = pick('area'); return id ? { kind: 'area', id, name: nameOf(k, 'area', id), ...floorExtras(k, 'area', id, at) } : null }
     default: return null
@@ -437,7 +455,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
-          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
+          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
         }
         break
       }
@@ -473,7 +491,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
       if (at?.where === 'npc') {
         const npc = typeof at.npc === 'string' ? at.npc : ''
         const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
-        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
+        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
       } else {
         const w = whereOf(k, at)
         if (w && (w.kind !== 'net' || isNetPlace(k, w.id)) && placeIs(k, place, w, at)) where = w

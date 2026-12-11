@@ -18,11 +18,11 @@
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
-import { START_ACTION, introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
+import { START_ACTION, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
 import { blockedFlags } from './exclusive'
 import { convertRequires } from './convert'
-import { QUEST_ACTIVITY, currentMapKind, nodeStoryOf, openNode, tick } from './run'
+import { QUEST_ACTIVITY, currentMapKind, nodeOpenBlock, nodeStoryOf, openNode, tick } from './run'
 import { startBlock, startPlan, startRequiresWhy } from './start'
 import type { StartPlan } from './start'
 import type { QuestPlace } from './views'
@@ -42,6 +42,14 @@ export const SKIP_TAG = 'quest.skip'
 /** 對話選單的話題：topic.act 是 TALK_ACT，topic.id 是 `quest:<線>`（入口 talkQuest 收線的 id） */
 export const TALK_ACT = 'quest.talk'
 export const TALK_LABEL = '談那件事'
+/**
+ * 進行中的線上，開著的任務點掛在這個人身上（at.where 是 npc；回報與交件要當面）：對話選單的話題 act 是 NODE_ACT，id 照舊是 `quest:<線>`（介面照 id 呼叫 talkQuest）。
+ * 沒有這個話題，掛在非顧店的人身上的任務點就沒有任何入口：格子上的項目只在標記格才列，這個人又不是設施的主人（0g9）。
+ */
+export const NODE_ACT = 'quest.node'
+export const NODE_TALK_ACTION = 'quest.talk_node'
+export const NODE_TALK_TAG = 'quest.talk_node'
+const FACE_TO_FACE = '這要當面說。'
 export const TOPIC_PREFIX = 'quest:'
 /** 格子的「這裡」：看牆報（id）、敲門（id 是 `quest.knock:<線>`） */
 export const BOARD_USE = 'quest.board'
@@ -269,16 +277,40 @@ const unstarted = (state: GameState, e: QuestEntry): boolean => {
   return rec === null || (rec.status === 'done' && e.repeatable === true)
 }
 
-/** 掛點 npcs.topics 的回答：這個人身上的 npc 線（沒開頭、題材沒關、where 對得上）；條件不成立的灰掉帶原因。 */
+/**
+ * 這條進行中的線上，at 是這個人、現在開著的任務點（照任務點的順序）：id、名字、現在開不開得了（原因是一句話；可以開是 null）。
+ * 開得了的排在前面（同一條線上有兩點都掛在他身上時，先給做得了的）。
+ */
+function nodesAt(k: Kernel, state: GameState, entry: QuestEntry, npc: string | null): Array<{ id: string; npc: string; title: string; block: string | null }> {
+  const a = peekStore(state).active[entry.id]
+  if (!a || !tagsAllowed(state.rules, entry.tags)) return []
+  const blocked = blockedFlags(entry, state)
+  const out: Array<{ id: string; npc: string; title: string; block: string | null }> = []
+  for (const raw of nodeList(entry)) {
+    const c = compiledNode(k, raw)
+    const at = isRecord(c.raw.at) ? c.raw.at : null
+    if (at?.where !== 'npc' || !isText(at.npc) || (npc !== null && at.npc !== npc)) continue
+    if (!availability(k, state, entry, a, raw, blocked).open) continue
+    // 不在旁邊的原因先照人說（「要站到他旁邊」「那個人現在不在這裡」），再問任務點自己的擋（開著別的視窗、玩法沒裝……）
+    out.push({ id: c.id, npc: at.npc, title: c.title, block: npcAbsent(k, state, at.npc) ?? nodeOpenBlock(k, state, entry.id, c.id) })
+  }
+  return [...out.filter((x) => x.block === null), ...out.filter((x) => x.block !== null)]
+}
+
+/** 掛點 npcs.topics 的回答：這個人身上的 npc 線（沒開頭、題材沒關、where 對得上）；條件不成立的灰掉帶原因。進行中的線上掛在他身上的任務點多一列「任務：<任務點>」（NODE_ACT）。 */
 export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] {
   const out: TopicRow[] = []
   const mapKind = currentMapKind(k, state)
   for (const e of questEntries(k)) {
     const s = startOf(e)
-    if (!s || s.kind !== 'npc' || s.npc !== npc || !unstarted(state, e) || !tagsAllowed(state.rules, e.tags)) continue
-    if (s.where !== undefined && !hereMatches(k, state, s.where, mapKind)) continue
-    const block = startRequiresWhy(k, state, e)
-    out.push({ id: `${TOPIC_PREFIX}${e.id}`, label: TALK_LABEL, act: TALK_ACT, ...(block !== null ? { block } : {}) })
+    if (s && s.kind === 'npc' && s.npc === npc && unstarted(state, e) && tagsAllowed(state.rules, e.tags)) {
+      if (s.where !== undefined && !hereMatches(k, state, s.where, mapKind)) continue
+      const block = startRequiresWhy(k, state, e)
+      out.push({ id: `${TOPIC_PREFIX}${e.id}`, label: TALK_LABEL, act: TALK_ACT, ...(block !== null ? { block } : {}) })
+      continue
+    }
+    const hit = nodesAt(k, state, e, npc)[0]
+    if (hit) out.push({ id: `${TOPIC_PREFIX}${e.id}`, label: `任務：${hit.title}`, act: NODE_ACT, ...(hit.block !== null ? { block: hit.block } : {}) })
   }
   return out
 }
@@ -322,6 +354,8 @@ function firstNodeWith(k: Kernel, after: GameState, entry: QuestEntry, npc: stri
 export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remote?: boolean } = {}): ReportDraft {
   const entry = questEntry(k, quest)
   if (!entry) throw new ActionBlocked('找不到這條任務線。')
+  // 已經開頭、進行中的線：談的是掛在這個人身上的任務點（NODE_ACT 的話題），不是開頭
+  if (peekStore(state).active[quest]) return talkNode(k, state, entry, o)
   const s = startOf(entry)
   if (!s || s.kind !== 'npc' || !isText(s.npc)) throw new ActionBlocked('這件事不是找人談就能開始的。')
   const busy = k.activity.blockOf(state, `commit:${TALK_ACT}`)
@@ -344,6 +378,26 @@ export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remot
   // 寫正文的 <story>（0cn）：線的開頭，加上接著開的第一個任務點（視窗和這一段正文同時出現，正文不要和它對不上）
   const story = [...startStory(entry), ...(node ? nodeStoryOf(k, after, quest, node) : [])]
   return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'npc', plan.title)], { ...(launch.length > 0 ? { launch } : {}), ...storyPart(story) })
+}
+
+/**
+ * 進行中的線，談掛在人身上的任務點（話題 NODE_ACT）：第一個現在開得了的任務點，同一份報告接著開那一點的視窗（launch 活動 quest）。
+ * 沒有一點掛在人身上、或都開不了丟 ActionBlocked，原因照第一點的（要站到他旁邊、那個人現在不在這裡、別的視窗開著……）。回報與交件要當面：傳訊（o.remote）談不了。
+ */
+function talkNode(k: Kernel, state: GameState, entry: QuestEntry, o: { remote?: boolean }): ReportDraft {
+  if (o.remote) throw new ActionBlocked(FACE_TO_FACE)
+  const busy = k.activity.blockOf(state, `commit:${TALK_ACT}`)
+  if (busy) throw new ActionBlocked(busy)
+  const nodes = nodesAt(k, state, entry, null)
+  if (nodes.length === 0) throw new ActionBlocked('這條任務線現在沒有要當面談的任務點。')
+  const hit = nodes[0]!
+  if (hit.block !== null) throw new ActionBlocked(hit.block)
+  const name = k.content.hasKind('npc') ? (k.content.get('npc', hit.npc) as { name?: unknown } | undefined)?.name : undefined
+  const who = isText(name) ? name : hit.npc
+  const text = `你找${who}談「${titleOfEntry(entry)}」的事：${hit.title}。`
+  const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: NODE_TALK_TAG, data: { quest: entry.id, node: hit.id, npc: hit.npc } }
+  const launch: Launch[] = [{ kind: QUEST_ACTIVITY, setup: { quest: entry.id, node: hit.id }, origin: { by: OWNER, ref: entry.id } }]
+  return draftOf(state, 'event', NODE_TALK_ACTION, 'talk', text, [], [beat], { launch })
 }
 
 // ---- 四、board：牆報 ----

@@ -91,6 +91,7 @@ const leave = () => go(() => eng.quest.leave())
     <!-- 任務點 -->
     <div v-else class="q" data-quest-window>
       <p v-if="win!.where" class="where">{{ win!.where.name }}</p>
+      <p v-if="win!.where?.hint" class="hint" data-quest-where-hint>{{ win!.where.hint }}</p>
       <p class="text" data-quest-text>{{ win!.text }}</p>
       <p v-if="win!.hint" class="hint" data-quest-hint>{{ win!.hint }}</p>
       <p v-if="missing.length" class="note">還要帶：{{ missing.join('、') }}</p>
