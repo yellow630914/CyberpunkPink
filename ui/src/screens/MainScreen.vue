@@ -33,6 +33,7 @@ import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import UndoButton from '../components/live/UndoButton.vue'
+import RerollButton from '../components/live/RerollButton.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
@@ -513,9 +514,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <!-- 中欄 -->
       <div class="col center">
         <LiveBar />
-        <ToolRow :tools="tools" @pick="tool"><UndoButton /></ToolRow>
+        <ToolRow :tools="tools" @pick="tool"><UndoButton /><RerollButton /></ToolRow>
         <RetreatPanel />
-        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" illustrate archive ref="logView" :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })"><template #latest><JudgingCard /></template></LogView></section>
+        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" :name="e.stepName" @retry="e.retryStep" @rules="e.useRules" @reroll="id => e.reroll(id)" /><LogView :entries="g.log" illustrate archive ref="logView" :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })"><template #latest><JudgingCard /></template></LogView></section>
         <section class="panel cut act">
           <form class="input" @submit.prevent="freeAction">
             <span class="die" aria-hidden="true" />

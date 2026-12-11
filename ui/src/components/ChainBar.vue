@@ -8,7 +8,7 @@ import type { StepActions, StepRecord, StepStatus } from '@engine/src'
  */
 /** name：每一步的白話名字（引擎的 stepName；M7-live-text，和判定卡同一份）。沒給用下面的舊表 */
 const props = defineProps<{ steps: StepRecord[]; busy: boolean; actions: (stepId: string) => StepActions; name?: (stepId: string) => string }>()
-const emit = defineEmits<{ (e: 'retry', id: string): void; (e: 'rules', id: string): void; (e: 'reroll'): void }>()
+const emit = defineEmits<{ (e: 'retry', id: string): void; (e: 'rules', id: string): void; (e: 'reroll', id: string): void }>()
 const NAME: Record<string, string> = { roll: '擲骰', judge: '判定', hint: '提示', person: '人物', reward: '獎勵', relate: '關係', text: '正文', apply: '套用', frame: '框架', design: '寫零件', deliver: '交貨' }
 const STATUS: Record<StepStatus, string> = { waiting: '等待', running: '進行中', done: '完成', failed: '出錯', fallback: '改用規則', skipped: '略過' }
 /** 名字：引擎查不到（回的就是 id）或沒給，退回自己的小表，再不行才寫 id（0as U28：不再為了名字丟例外） */
@@ -40,7 +40,7 @@ const anyAct = (id: string): boolean => { const a = props.actions(id); return a.
       <span v-if="anyAct(now.id)" class="acts">
         <button v-if="actions(now.id).retry === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('retry', now.id)">重試</button>
         <button v-if="actions(now.id).useRules === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('rules', now.id)">用規則</button>
-        <button v-if="actions(now.id).reroll === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('reroll')">重擲</button>
+        <button v-if="actions(now.id).reroll === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('reroll', now.id)">重擲</button>
       </span>
     </div>
     <details v-if="others.length" class="olds" data-chain-olds>
@@ -52,7 +52,7 @@ const anyAct = (id: string): boolean => { const a = props.actions(id); return a.
           <span v-if="anyAct(s.id)" class="acts">
             <button v-if="actions(s.id).retry === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('retry', s.id)">重試</button>
             <button v-if="actions(s.id).useRules === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('rules', s.id)">用規則</button>
-            <button v-if="actions(s.id).reroll === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('reroll')">重擲</button>
+            <button v-if="actions(s.id).reroll === null" type="button" class="btn sm" :aria-disabled="busy ? 'true' : undefined" @click="!busy && emit('reroll', s.id)">重擲</button>
           </span>
         </div>
       </div>

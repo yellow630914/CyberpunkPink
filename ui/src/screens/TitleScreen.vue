@@ -82,6 +82,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button type="button" class="mi" @click="ui.openRoot('saves')"><b>讀檔</b><small>{{ nSaves() }} 個存檔、{{ nAuto() }} 個自動存檔</small></button>
           <button type="button" class="mi" @click="ui.openRoot('saves', { tab: 'io' })"><b>匯入存檔</b><small>讀一個從別台機器匯出的檔案</small></button>
           <button type="button" class="mi" @click="router.push('/editor')"><b>世界編輯器</b><small>做自己的世界包</small></button>
+          <button type="button" class="mi" data-workshop @click="router.push('/workshop')"><b>AI 工坊</b><small>任務、模型與路由、提示詞組</small></button>
           <button type="button" class="mi" @click="ui.openRoot('settings')"><b>設定</b><small>AI 來源、內容篩選與顯示</small></button>
         </nav>
         <p class="notice">本作含成人內容，只供年滿 18 歲的玩家遊玩。<b>遊戲裡所有的角色都是成年人。</b></p>

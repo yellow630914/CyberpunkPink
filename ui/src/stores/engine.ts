@@ -998,7 +998,8 @@ export const useEngine = defineStore('engine', () => {
   }
   const retryStep = (id: string) => run(() => game.retryStep(id))
   const useRules = (id: string) => run(() => game.useRules(id))
-  const reroll = () => run(() => game.reroll())
+  /** 重擲：沒給 id 是引擎預設的擲骰那一步；給了就重擲那一步（引擎的 stepActions 說能重擲的那一步，0hp） */
+  const reroll = (id?: string) => run(() => game.reroll(id))
 
   /** 這一步現在能按哪些鈕。畫面拿到的步驟清單可能比引擎的鏈舊一拍：引擎找不到那一步會丟例外，渲染中不可以丟，當作都不能按。 */
   const stepActions = (stepId: string): StepActions => {

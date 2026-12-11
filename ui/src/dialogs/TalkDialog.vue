@@ -13,7 +13,7 @@ import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { bagEntries, withOtherKinds } from '../lib/gearView'
 import ItemInfo from '../components/ItemInfo.vue'
-import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageList } from '../lib/peopleView'
+import { CATEGORY_NAME, markTag, READ_CATEGORIES, UNOPENED, UNOPENED_ACTIONS, affinityBar, descRows, factionOf, heOf, identityOf, interactRows, kindName, knownRows, memoryRows, newsRows, stageFull, stageList } from '../lib/peopleView'
 import type { InteractRow, ReadCategory } from '../lib/peopleView'
 
 /**
@@ -26,6 +26,8 @@ const e = useEngine()
 const ui = useUi()
 
 const npc = computed(() => e.people.npc(props.npcId))
+/** 他／她／對方：照這個人的性別（heOf） */
+const he = computed(() => heOf(npc.value))
 const rel = computed(() => e.people.rel(props.npcId))
 const affinity = computed(() => e.people.affinity(props.npcId))
 const stage = computed(() => e.people.stage(props.npcId))
@@ -139,7 +141,7 @@ async function freeSay() {
 }
 async function meet() {
   const r = await e.people.meet(props.npcId)
-  const why = failText(r, '現在認識不了他。')
+  const why = failText(r, `現在認識不了${he.value}。`)
   if (why) ui.toast(why, 'warn')
 }
 const alsoTutor = computed(() => rows.value.some((r) => r.handoff && r.alsoTutor))
@@ -168,15 +170,15 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
           <ReasonButton sm :reason="callBlock ?? (callSame ? '稱呼沒有改。' : null)" data-call-save @go="saveCalls">存稱呼</ReasonButton>
         </div>
         <div v-if="known" class="mtr">
-          <div class="top"><span>親密度<Hint title="親密度">−100～100，0 是中線。階段：{{ stages.map((s) => `${s.name}（${s.min}）`).join('、') }}。</Hint></span><b data-affinity>{{ affinity }}<small data-stage>{{ stage.name }}</small></b></div>
+          <div class="top"><span>親密度<Hint title="親密度">−100～100，0 是中線。階段：{{ stages.map((s) => `${s.name}＝${stageFull(s)}（${s.min} 起）`).join('、') }}。</Hint></span><b data-affinity>{{ affinity }}<small data-stage :title="`${stageFull(stage)}（${stage.min} 起）`">{{ stage.name }}（{{ stageFull(stage) }}）</small></b></div>
           <div class="cbar"><b :class="bar.side" :style="bar.side === 'pos' ? { left: '50%', width: bar.pct + '%' } : { right: '50%', width: bar.pct + '%' }" /></div>
         </div>
-        <div v-else class="empty-note mt" data-stranger>還不認識他。<button type="button" class="btn sm" @click="meet">認識他</button></div>
+        <div v-else class="empty-note mt" data-stranger>還不認識{{ he }}。<button type="button" class="btn sm" @click="meet">認識{{ he }}</button></div>
         <div v-if="loyalty !== null" class="mtr" data-loyalty>
           <TrackBar label="忠誠" :value="loyalty" :max="100" color="var(--ram)" :height="8" />
         </div>
         <div v-if="flavor" class="flv" data-flavor>
-          <p class="h mt">他的模樣</p>
+          <p class="h mt">{{ he }}的模樣</p>
           <div v-for="f in flavor" :key="f.key" class="kn" :data-flavor-key="f.key"><span>{{ f.label }}</span><b>{{ f.text }}</b></div>
         </div>
         <p class="h mt">已知的事</p>
@@ -210,7 +212,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
             </div>
           </div>
           <div v-else-if="pane === 'big'" class="gifts" data-big>
-            <label class="note"><span>想請他幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="bigGoal" rows="2" maxlength="200" data-big-goal /></label>
+            <label class="note"><span>想請{{ he }}幫什麼（寫一句，不寫也行；原樣交給 AI，不篩選）</span><textarea v-model="bigGoal" rows="2" maxlength="200" data-big-goal /></label>
             <div class="go left"><button type="button" class="btn sm" :aria-disabled="bigAsking ? 'true' : undefined" data-big-ask @click="askBig">{{ big ? '重新問做法' : '問做法' }}</button></div>
             <p v-if="bigAsking" class="k" data-big-loading>正在想有哪些做法……</p>
             <template v-else-if="big">
@@ -249,7 +251,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div v-for="m in memories" :key="m.id" class="memo"><small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・釘選</template><span class="imp"><i v-for="n in 3" :key="n" :class="{ on: n <= m.weight }" /></span></small>{{ m.text }}</div>
         <div v-if="!memories.length" class="empty-note">還沒有共同記憶。</div>
         <template v-if="newsText">
-          <p class="h mt">他最近</p>
+          <p class="h mt">{{ he }}最近</p>
           <div class="memo" data-news-text>{{ newsText }}</div>
         </template>
         <template v-if="news.length">

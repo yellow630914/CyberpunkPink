@@ -13,6 +13,7 @@ import CyberStep from '../components/creation/CyberStep.vue'
 import AbilitiesStep from '../components/creation/AbilitiesStep.vue'
 import GearStep from '../components/creation/GearStep.vue'
 import WorldReport from '../components/WorldReport.vue'
+import ReasonText from '../components/ReasonText.vue'
 import { useEditor } from '../stores/editor'
 import { readPrefs, writePrefs } from '../lib/packStore'
 import { ITEM_KINDS, originCard } from '../lib/originCard'
@@ -30,6 +31,7 @@ import {
 import { fmtMod } from '../lib/creation'
 import { pruneBodyPicks, randomBodyPicks, type BodyOptionsFor } from '../lib/bodyPick'
 import { FILTER_ROWS, GENDER_OPTIONS, rulesFromUi } from '../lib/engineView'
+import { PRONOUN_OF_GENDER } from '@engine/src/features/director'
 import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import StartMoney from '../components/creation/StartMoney.vue'
@@ -321,6 +323,12 @@ const draft = computed<CreationDraft>(() => {
     ...(bridge.value !== undefined ? { bridge: bridge.value } : {}), cyber: cyber.value.map(c => ({ ...c })), abilities: [...abilities.value], gear: gear.value.map(x => ({ ...x })),
   } as CreationDraft
 })
+/** 稱呼：玩家自己動過就不再跟著性別換（0hp；他／她不限死，「祂」「自訂」照玩家選的）；沒動過，換性別時照引擎的性別對照表跟著換 */
+const pronounTouched = ref(false)
+watch(() => basic.gender, (g) => {
+  const w = PRONOUN_OF_GENDER[g]
+  if (!pronounTouched.value && w !== undefined) basic.pronoun = w
+})
 // 換性別，或改了胸而臉的清單變窄：不在引擎清單裡的選擇拿掉並提醒（選項與預設都跟著引擎走；提示的字不說是哪一個改的，兩種都會走到這裡）
 watch(() => [basic.gender, bodyPick.bust_size, bodyPick.face_gender, ...derived.value.body.map(o => o.options.join('|'))], () => {
   const { dropped } = pruneBodyPicks(bodyPick, bodyOptionsFor)
@@ -480,7 +488,7 @@ const startRows = computed(() => {
               <span class="pinfo">
                 <b>{{ p.name }}<span v-if="p.adult" class="tag" data-adult>成人</span></b>
                 <small>{{ p.id }}・v{{ p.version }}・{{ entriesOf(p) }} 筆<template v-if="p.author">・{{ p.author }}</template><template v-if="chosen.includes(p.id) && chosen.indexOf(p.id) > 0">・疊在「{{ bag.get(chosen[chosen.indexOf(p.id) - 1]!)?.name }}」之後</template></small>
-                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why>{{ rowOf(p.id)!.problems[0] }}</small>
+                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why><ReasonText :msg="rowOf(p.id)!.problems[0]!" keep-head /></small>
               </span>
               <span class="rowacts">
                 <template v-if="chosen.includes(p.id)">
@@ -498,7 +506,7 @@ const startRows = computed(() => {
             <span v-if="skippedNote" class="tag warn" data-skipped-note>{{ skippedNote }} 筆沒套用</span>
           </div>
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
-          <WorldReport v-else-if="preview.report" :report="preview.report" />
+          <WorldReport v-else-if="preview.report" :report="preview.report" :packs="chosenPacks" />
           <template v-if="worldKind === 'demo'">
           <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由系統照它的規則建立。</Hint></p>
           <div class="setrow" data-demo-switch>
@@ -557,7 +565,7 @@ const startRows = computed(() => {
                 </label>
                 <label v-for="[k, n] in ([['pronoun', '稱呼'], ['view', '敘事視角']] as const)" :key="k" class="fld">
                   <span>{{ n }}</span>
-                  <select v-model="basic[k]" class="inp"><option v-for="o in LOOKS[k]" :key="o">{{ o }}</option></select>
+                  <select v-model="basic[k]" class="inp" @change="k === 'pronoun' && (pronounTouched = true)"><option v-for="o in LOOKS[k]" :key="o">{{ o }}</option></select>
                 </label>
               </div>
             </section>

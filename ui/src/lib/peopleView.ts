@@ -10,6 +10,7 @@ import { formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
 import { SIZE_NAME } from '@engine/src/features/favors'
 import type { InteractionView, MessageView, Memory, NearbyPerson, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
+import { NEUTRAL_PRONOUN, PRONOUN_OF_GENDER } from '@engine/src/features/director'
 import { BRIDGE_PARAMS,CATEGORY_NAME, KIND_NAME, READ_CATEGORIES, STAGES, knowFactText, parseFact } from '@engine/src/features/npcs'
 import type { ReadCategory } from '@engine/src/features/npcs'
 import type { Candidate, RosterRow } from '@engine/src/features/roster'
@@ -51,6 +52,11 @@ export function affinityBar(value: number): { side: 'pos' | 'neg'; pct: number }
   return { side: value >= 0 ? 'pos' : 'neg', pct: Math.min(50, Math.abs(value) / 2) }
 }
 /** 階段的說明（提示框用）：階段名與下限，照引擎的表 */
+/** 對這個人的第三人稱：照性別（引擎固定的對照表 PRONOUN_OF_GENDER）；沒有性別是中性的「對方」，不寫死「他」 */
+export const heOf = (npc: { gender?: string } | null | undefined): string => (npc?.gender !== undefined ? PRONOUN_OF_GENDER[npc.gender] : undefined) ?? NEUTRAL_PRONOUN
+/** 親密度階段的全名（欄位上只有一個字，「生」不知道是什麼；0hp） */
+const STAGE_FULL: Record<string, string> = { foe: '仇人', wary: '嫌惡', stranger: '陌生', familiar: '熟識', close: '交心', dear: '親近', bond: '羈絆' }
+export const stageFull = (s: { id: string; name: string }): string => STAGE_FULL[s.id] ?? s.name
 export const stageList = (): Array<{ id: string; name: string; min: number }> => STAGES.map((s) => ({ id: s.id, name: s.name, min: s.min }))
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 

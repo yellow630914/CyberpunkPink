@@ -4564,3 +4564,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3089 | 自由行動的價錢照所在地（店裡等於貨架價並帶剩餘，其餘目錄價乘區行情）；付款件數不超過玩家寫的數量；規則表定結果的行動判定帶 outcomes、轉折不收；here 有物價一行。 | 0hn | engine/tests/shell/0hn-money-items.test.ts |
 | 3090 | 寫正文與判定的請求帶隊伍、主角與隊友的隨身武器、副本現場、戰鬥上場與沒上場的人、continuity 的對象；算關係的請求帶時刻。 | 0hm | engine/tests/shell/0hm-ai-facts.test.ts |
 | 3091 | 內海面的 defeat_event 這一面自己寫的優先（null 不帶），沒寫才用委託的；最後一段沒人在場時動手檢定不用威嚇；玩家看得到的任務點、結局、事件字不含寫作指示括號。 | 0hz、0i0 | engine/tests/features/0hz-0i0.test.ts |
+| 3092 | 說話視窗與人物面板的固定字照角色性別寫他或她（不明寫「對方」）；建角沒動過稱呼時換性別稱呼跟著換；主畫面回退旁有重擲鈕，不能按時寫原因。 | 0hp | ui/tests/fix/0hp-talk-reroll.test.ts |
+| 3093 | 右上選單任何模式都不列整頁跳轉；世界編輯器與 AI 工坊從標題進。 | 0hq | ui/tests/flow/0ap-ui-flow.test.ts |
+| 3094 | 玩家的包被剔除時原因句看得懂：事件名、哪一段哪個選項、缺什麼、怎麼補；資料路徑收進技術細節；不改任何剔除條件。 | 0hx | ui/tests/editor/0hx-pack-reasons.test.ts |
