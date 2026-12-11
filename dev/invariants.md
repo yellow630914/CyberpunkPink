@@ -4727,3 +4727,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3252 | 委託的現實副本裡，報告帶那一段的圖名 `[圖名]`（和 `battlePlaceOf` 同一個）；選面之前、撤退之後不帶 | 0im | engine/tests/features/0im-2-report-where.test.ts |
 | 3253 | 一般的現實、潛入點、一般子網裡的報告沒有 `label` | 0im | engine/tests/features/0im-2-report-where.test.ts |
 | 3254 | 日誌（含封存的紀錄）的地點：報告有 `label` 只寫 `label.join(' · ')`，在牆外時等於這一步之前狀態列的地點；沒有 `label` 照舊把區、街區、設施的 id 換成名字 | 0im | ui/tests/deep/0im-2-log-place.test.ts |
+| 3255 | 任務日誌的玩家文字（quest 節點與選項、結果、text_if 的 text）不含「擇一」「三選一」「兩個選項」「同樣的三個選項」「這個選項（關閉）」「新手期」「好感決定」「見本節」「第 N 步多一個選項」「任務點的場景」「這一點觸發」「照原本／原文寫」；搬走的說明在該節點的 design_note；視窗與開點的字不帶 design_note。DC、「檢定」、I 級照規格留在玩家文字（DECISIONS 2026-12-11），不在禁字清單。 | 0in | tools/import/tests/test_0in_c.py |
