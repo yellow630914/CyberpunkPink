@@ -171,4 +171,4 @@ const leave = () => go(() => eng.quest.leave())
    0ik ⑩：後來放右下角，桌機蓋住右欄最下面的卡片（登出的說明、輔助面的人）；改放畫面下方正中（中欄，等任務判定時中欄的行動本來就是灰的） */
 /* 手機（45rem＝720px，同全站的手機斷點）：底下有一列分頁（主畫面的 --mtabs-h 64px），提示條浮在分頁列上方，不蓋住它（0if；batch6 重驗） */
 @media (max-width: 45rem) { .qbadge { left: var(--space-3); right: var(--space-3); transform: none; bottom: calc(var(--mtabs-h, 64px) + var(--space-3) + var(--stage-bar-h, 44px) + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - var(--space-3) * 2); } }
-@media (prefers-reduced-motion: reduce) { </style>
+</style>

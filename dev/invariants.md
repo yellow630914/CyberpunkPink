@@ -4810,3 +4810,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3335 | 鯨落沒有叫「洗錢櫃台」的地標（網內的店不開洗錢）；網內店型都 `buys` 構裝（同上）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
 | 3336 | 交通站表的目的地不列現在這一站（環線也不列）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
 | 3337 | 畫面：兌換窗口的字；背包構裝的等級與合法性照內容、詳情欄寫說明；單位標籤寫中文名、沒名字的不列；形狀類寫「沒特別改過」；路人句不接出「。。」；網內串流的 `<net>`；不在隊上的夥伴標註；拘束類道具有用法；視窗模式的地圖不能被捲動。 | 0ip-B | ui/tests/fix/0ip-b.test.ts |
+| 3338 | 每個 ui/src 的 .vue 單檔都解析得過、樣式區塊都編得過（vite 開得起來；vue-tsc 與 SSR 測試抓不到樣式語法錯）。 | 0ip 擋住（QuestDialog 少一個 }） | ui/tests/fix/sfc-styles.test.ts |
