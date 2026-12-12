@@ -14,6 +14,8 @@ import { failText } from '../lib/lifeView'
 import { FILTERS, markTag, UNOPENED, affinityBar, descRows, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
+import PortraitAvatar from '../components/image/PortraitAvatar.vue'
+import { avatarSubject } from '../lib/avatarView'
 
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
@@ -100,7 +102,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
     <div class="rel">
       <aside class="panel cut list" data-list>
         <button v-for="n in list" :key="n.id" type="button" class="person" :class="{ on: sel?.id === n.id }" :data-person="n.id" @click="selId = n.id; editing = null; msgOpen = false">
-          <span class="ava" aria-hidden="true">{{ n.name.slice(0, 1) }}</span>
+          <PortraitAvatar :subject="avatarSubject(n.id)" :name="n.name" size="md" />
           <span class="grow">
             <b>{{ n.name }}<i v-if="n.watch" class="star" aria-label="關注">★</i></b>
             <small class="ellipsis">{{ n.identity }}</small>
@@ -117,7 +119,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 
       <section v-if="sel && npc" class="panel cut pad det" data-detail>
         <div class="dh">
-          <div class="ava lg" aria-hidden="true">{{ sel.name.slice(0, 1) }}</div>
+          <PortraitAvatar :subject="avatarSubject(sel.id)" :name="sel.name" size="lg" />
           <div class="grow">
             <h3>{{ sel.name }} <small>{{ npc.age }} 歲・{{ kindName(npc) }}</small></h3>
             <div class="k">{{ identityOf(npc) }}</div>
@@ -232,11 +234,9 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .grow { flex: 1; min-width: 0; }
 .warn-t { color: var(--warn); } .ok-t { color: var(--ok); }
 .list { padding: var(--space-3); display: grid; gap: var(--space-2); max-height: calc(100vh - 260px); overflow: auto; }
-.person { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); text-align: left; cursor: pointer; }
+.person { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); text-align: left; cursor: pointer; }
 .person.on { box-shadow: inset 0 0 0 2px var(--a); }
 .person small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
-.ava { width: 36px; height: 36px; border-radius: 9px; background: var(--bg-1); display: grid; place-items: center; font-weight: 900; color: var(--b); flex: none; }
-.ava.lg { width: 56px; height: 56px; font-size: var(--fs-xl); border-radius: 12px; }
 .star { color: var(--ap); font-style: normal; margin-left: var(--space-2); font-size: var(--fs-fine); }
 .aff { position: relative; display: block; height: 5px; margin-top: var(--space-2); background: var(--bg-term); border-radius: 3px; }
 .aff::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--ink-3); }

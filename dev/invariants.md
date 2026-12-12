@@ -4741,3 +4741,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3266 | 用在對方身上的道具（沒部位）算碰到彼此。 | 0in | engine/tests/features/SC-contact.test.ts |
 | 3267 | 代勞而且潛行或交涉已過，進圖不硬開打，有「繞過去」。 | 0in | engine/tests/features/0ew-2-explore.test.ts |
 | 3268 | passersHere 列出看得到的路人與他們的 doing。 | 0in | engine/tests/features/0w-names.test.ts |
+| 3269 | 設定組的前綴、開著的 LoRA 的觸發詞、負面原樣接進送出的提示詞：正向是前綴、觸發詞、遊戲的提示詞，負面是這一組的接在遊戲的前面；MOSS 的前綴進版面的描述不進 JSON 前面；不檢查內容。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3270 | 設定組設了寬高，能力表的尺寸就只有這一個（自訂流程要有 `%width%`、`%height%`）；沒設照原本的範圍；寬高缺一個算沒設。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3271 | 自訂流程指定了輸出節點且那個節點有圖就拿它；沒指定拿有存檔的輸出裡最後一個，不是第一個。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3272 | 匯入轉成設定組帶進負面與尺寸、不帶正向提示詞；存成自訂流程時負面留在設定組的負面欄。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3273 | 小頭像只讀圖庫、不生圖：沒有立繪顯示名字第一個字；隊伍、人物、關係、名冊清單都用它。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |

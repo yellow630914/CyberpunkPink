@@ -149,7 +149,7 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
                   const msg = (Array.isArray(status.messages) ? status.messages : []).find((m) => Array.isArray(m) && m[0] === 'execution_error') as unknown[] | undefined
                   throw new AiError('bad_request', explainExecutionError(msg?.[1]))
                 }
-                file = pickOutput(entry.outputs)
+                file = pickOutput(entry.outputs, profile.mode === 'custom' ? profile.outputNode : '')
                 if (!file && status.completed === true) throw new AiError('bad_request', 'ComfyUI 畫完了，但工作流程沒有輸出圖片（要有 SaveImage 或 PreviewImage）。')
               }
               if (file) break
@@ -175,18 +175,23 @@ export function makeComfy(deps: ImageDeps = {}): ImageProviderFactory {
   }
 }
 
-/** history 的 outputs 裡挑一張圖：有存到 output 的優先，沒有就用暫存（PreviewImage）的。 */
-function pickOutput(outputs: unknown): { filename: string; subfolder: string; type: string } | null {
+/**
+ * history 的 outputs 裡挑一張圖：指定的節點（只有自訂流程；節點有圖才算）→ 有存到 output 的節點裡最後一個 → 最後一個有圖的節點（PreviewImage 的暫存）。
+ * 只拿第一個會拿到「第一次採樣」或「修復前」的圖（J4）。
+ */
+export function pickOutput(outputs: unknown, outputNode = ''): { filename: string; subfolder: string; type: string } | null {
   if (!isRec(outputs)) return null
-  let temp: { filename: string; subfolder: string; type: string } | null = null
-  for (const node of Object.values(outputs)) {
-    if (!isRec(node) || !Array.isArray(node.images)) continue
-    for (const im of node.images) {
-      if (!isRec(im) || typeof im.filename !== 'string') continue
-      const f = { filename: im.filename, subfolder: typeof im.subfolder === 'string' ? im.subfolder : '', type: typeof im.type === 'string' ? im.type : 'output' }
-      if (f.type === 'output') return f
-      temp ??= f
-    }
+  type F = { filename: string; subfolder: string; type: string }
+  const imagesOf = (node: unknown): F[] => {
+    if (!isRec(node) || !Array.isArray(node.images)) return []
+    const out: F[] = []
+    for (const im of node.images) if (isRec(im) && typeof im.filename === 'string') out.push({ filename: im.filename, subfolder: typeof im.subfolder === 'string' ? im.subfolder : '', type: typeof im.type === 'string' ? im.type : 'output' })
+    return out
   }
-  return temp
+  const chosen = outputNode ? imagesOf(outputs[outputNode]) : []
+  if (chosen.length) return chosen.find((f) => f.type === 'output') ?? chosen[0]!
+  const nodes = Object.values(outputs).map(imagesOf).filter((l) => l.length > 0)
+  const saved = nodes.filter((l) => l.some((f) => f.type === 'output'))
+  const pick = (saved.length ? saved : nodes).at(-1)
+  return pick ? (pick.find((f) => f.type === 'output') ?? pick[0]!) : null
 }

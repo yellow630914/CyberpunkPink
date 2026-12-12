@@ -2,7 +2,7 @@
 // 讀出步數、cfg、取樣器、排程；讀不進設定組的節點列在「略過」裡。也可以原樣存成自訂流程（自動換上佔位）。
 // H5：工作流程原樣收，不看內容；提示詞文字不帶進設定組（提示詞是遊戲組的）。
 
-import { defaultComfyProfile, parseWorkflow } from './comfyProfile'
+import { defaultComfyProfile, MAX_COMFY_TEXT, parseWorkflow, sanitizeComfyProfile } from './comfyProfile'
 import type { ComfyGraph, ComfyLora, ComfyProfile, ComfySlg } from './comfyProfile'
 import { AiError } from '@engine/src'
 
@@ -32,6 +32,16 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
   let g: ComfyGraph
   try { g = parseWorkflow(text) } catch (e) { out.error = e instanceof AiError ? e.message : String(e); return out }
   const node = (l: unknown): ComfyGraph[string] | undefined => (isLink(l) ? g[l[0]] : undefined)
+  /** 負面（或正向）的 CLIPTextEncode 裡寫死的文字；文字是從別的節點接過來時，讀那個節點常見的文字欄。 */
+  const literalTextOf = (l: unknown): string => {
+    const n = node(l)
+    if (!n) return ''
+    const t = n.inputs.text
+    if (typeof t === 'string') return /^%[a-z]+%$/.test(t.trim()) ? '' : t.trim()
+    const src = node(t)
+    const v = src && ['text', 'negative', 'positive', 'prompt', 'string', 'value', 'string_a'].map((k) => src.inputs[k]).find((x) => typeof x === 'string' && x.trim())
+    return typeof v === 'string' ? v.trim() : ''
+  }
   const samplers = Object.entries(g).filter(([, n]) => SAMPLERS.has(n.class_type))
   const used = new Set<string>()
 
@@ -61,6 +71,14 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
     if (typeof s.cfg === 'number') p.defaults.cfg = s.cfg
     if (typeof s.sampler_name === 'string') p.defaults.sampler = s.sampler_name
     if (typeof s.scheduler === 'string') p.defaults.scheduler = s.scheduler
+    // 負面提示詞與尺寸（有讀到才帶進來；MOSS 的正向是版面，不讀）
+    const negText = literalTextOf(s.negative)
+    if (negText) p.negative = negText.slice(0, MAX_COMFY_TEXT)
+    const lat = node(s.latent_image)
+    if (lat && typeof lat.inputs.width === 'number' && typeof lat.inputs.height === 'number') {
+      const fit = sanitizeComfyProfile({ name: 'x', mode: 'checkpoint', width: lat.inputs.width, height: lat.inputs.height })
+      if (fit && fit.width) { p.width = fit.width; p.height = fit.height }
+    }
     // 模型：沿著 model 一路往上，LoRA 一條一條收
     const loras: ComfyLora[] = []
     let m: unknown = s.model
@@ -150,7 +168,7 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
       }
     }
     for (const [id, n] of Object.entries(g)) if (OWN.has(n.class_type)) used.add(id)
-    out.notes.push('提示詞、尺寸與種子不帶進設定組：每一張的提示詞與尺寸由遊戲決定。')
+    out.notes.push('提示詞與種子不帶進設定組：每一張的提示詞由遊戲決定。負面提示詞與空白潛空間的尺寸有讀到就帶進來（尺寸填了以後，這個來源的所有圖都用這個尺寸；不要的話在設定組裡清掉）。')
   }
 
   for (const [id, n] of Object.entries(g)) {
@@ -158,7 +176,7 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
     const title = typeof (n._meta as Rec | undefined)?.title === 'string' ? ((n._meta as Rec).title as string) : undefined
     out.skipped.push({ id, type: n.class_type, ...(title ? { title } : {}) })
   }
-  out.custom = { ...defaultComfyProfile(`${name}（自訂）`), mode: 'custom', model: out.profile?.checkpoint ?? '', workflow: placeholderize(g, first ? [first[0], ...(second ? [second[0]] : [])] : []) }
+  out.custom = { ...defaultComfyProfile(`${name}（自訂）`), mode: 'custom', model: out.profile?.checkpoint ?? '', negative: first ? literalTextOf(first[1].inputs.negative).slice(0, MAX_COMFY_TEXT) : '', workflow: placeholderize(g, first ? [first[0], ...(second ? [second[0]] : [])] : []) }
   return out
 }
 

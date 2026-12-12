@@ -384,7 +384,9 @@ describe('從工作流程匯入', () => {
     expect(p.hires).toEqual({ on: true, scale: 1.6, steps: 14, denoise: 0.4, method: 'bicubic' })
     expect(r.skipped.map((s) => s.type).sort()).toEqual(['CLIPSetLastLayer', 'ControlNetLoader'])
     expect(r.skipped.find((s) => s.type === 'ControlNetLoader')).toMatchObject({ id: '11', title: '控制網' })
-    expect(JSON.stringify(r.profile)).not.toContain('寫死的')
+    // 0ek-12（J4）：負面提示詞與尺寸帶進設定組的負面欄與寬高；正向的文字不帶
+    expect(p).toMatchObject({ negative: '寫死的負向', width: 1024, height: 1024 })
+    expect(JSON.stringify(r.profile)).not.toContain('寫死的正向')
   })
 
   it('同時給一份自訂流程：寫死的值換成佔位，連線不動，之後照佔位組圖', () => {
@@ -395,7 +397,9 @@ describe('從工作流程匯入', () => {
     for (const k of ['prompt', 'negative', 'width', 'height', 'seed', 'steps', 'scale', 'sampler', 'scheduler', 'model']) expect(ph.has(k as any)).toBe(true)
     const g = buildComfyGraph(c, input({ positive: 'P', negative: 'N' }))
     expect(g['3']!.inputs.text).toBe('P')
-    expect(g['4']!.inputs.text).toBe('N')
+    // 0ek-12（J4）：原本寫死的負面留在設定組的負面欄，接在遊戲的負面前面
+    expect(c.negative).toBe('寫死的負向')
+    expect(g['4']!.inputs.text).toBe('寫死的負向, N')
     expect(g['5']!.inputs).toMatchObject({ width: 512, height: 768 })
     expect(g['6']!.inputs.model).toEqual(['2', 0])
     expect(g['1']!.inputs.ckpt_name).toBe('xl.safetensors') // %model% 預設是原本的 checkpoint

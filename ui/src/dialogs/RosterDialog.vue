@@ -9,6 +9,9 @@ import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
 import PartnerDress from './character/PartnerDress.vue'
+import PortraitFrame from '../components/image/PortraitFrame.vue'
+import PortraitAvatar from '../components/image/PortraitAvatar.vue'
+import { avatarSubject } from '../lib/avatarView'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -41,6 +44,8 @@ const shown = computed(() => members.value.filter((m) => filter.value === '全�
 const menuFor = ref<string | null>(null)
 /** 展開「身上的穿著」的成員（詳情才去問引擎） */
 const wornFor = ref<string | null>(null)
+/** 展開立繪框的成員（隊員的角色卡也有立繪；只有展開才畫立繪框） */
+const portraitFor = ref<string | null>(null)
 const recalling = ref<string | null>(null)
 async function recall(id: string) {
   const r = await e.away.recall(id)
@@ -80,9 +85,9 @@ async function remove(id: string) {
     <AwayLast />
     <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}<span data-out-count>・這一週派出去 {{ outCount }} 人</span></p>
     <div class="grid" data-members>
-      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id }" :data-member="m.id">
+      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id || wornFor === m.id || portraitFor === m.id }" :data-member="m.id">
         <header class="ch">
-          <div class="ava" aria-hidden="true">{{ m.name.slice(0, 1) }}</div>
+          <PortraitAvatar :subject="avatarSubject(m.id)" :name="m.name" size="md" />
           <div class="who">
             <b>{{ m.name }}</b>
             <small>{{ e.people.npc(m.id) ? identityOf(e.people.npc(m.id)!) : '' }}<template v-if="e.people.npc(m.id)?.faction">・{{ factionOf(e.people.npc(m.id)!, e.people.look) }}</template></small>
@@ -102,6 +107,7 @@ async function remove(id: string) {
           <ReasonButton v-else sm :reason="awayRows.get(m.id)?.can === false ? awayRows.get(m.id)!.blocks[0] : null" :data-away="m.id" @go="menuFor = menuFor === m.id ? null : m.id">派工</ReasonButton>
           <button type="button" class="btn sm" @click="ui.open('talk', { npcId: m.id })">說話</button>
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
+          <button type="button" class="btn sm ghost" :aria-expanded="portraitFor === m.id" :data-portrait="m.id" @click="portraitFor = portraitFor === m.id ? null : m.id">立繪</button>
           <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
           <button type="button" class="btn sm ghost" @click="ui.open('relations', { npcId: m.id })">關係</button>
           <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
@@ -114,6 +120,7 @@ async function remove(id: string) {
           <p>把{{ m.name }}拿出名冊：對方會離開你的隊伍，之後要重新招募才回得來。</p>
           <div class="acts"><button type="button" class="btn sm" @click="removing = null">再想想</button><button type="button" class="btn sm pri" :data-remove-yes="m.id" @click="remove(m.id)">拿出名冊</button></div>
         </div>
+        <PortraitFrame v-if="portraitFor === m.id" :subject="avatarSubject(m.id)" :name="m.name" small class="ro-por" :data-member-portrait="m.id" />
         <PartnerDress v-if="wornFor === m.id" :actor="m.id" />
         <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
@@ -124,7 +131,7 @@ async function remove(id: string) {
     <div class="grid" data-recruits>
       <article v-for="r in recruits" :key="r.id" class="card panel cut" :data-recruit="r.id">
         <header class="ch">
-          <div class="ava" aria-hidden="true">{{ r.npc!.name.slice(0, 1) }}</div>
+          <PortraitAvatar :subject="avatarSubject(r.id)" :name="r.npc!.name" size="md" />
           <div class="who"><b>{{ r.npc!.name }}</b><small>{{ identityOf(r.npc!) }}<template v-if="r.source">・{{ SOURCE_NAME[r.source] }}</template></small></div>
           <span class="mono dcn" :title="r.info.mods.map((m) => `${m.label} ${m.value > 0 ? '+' : ''}${m.value}`).join('；')" data-dc>DC {{ r.info.dc }}<template v-if="r.info.chance !== null">・{{ chancePct(r.info.chance) }}</template></span>
         </header>
@@ -151,7 +158,6 @@ async function remove(id: string) {
 .card.empty { background: transparent; box-shadow: inset 0 0 0 2px var(--line); border: 0; color: var(--ink-3); place-content: center; text-align: center; min-height: 120px; }
 .card.empty small { display: block; margin-top: var(--space-2); font-size: var(--fs-xs); }
 .ch { display: flex; align-items: center; gap: var(--space-4); }
-.ava { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-2); display: grid; place-items: center; font-weight: 900; color: var(--b); flex: none; }
 .who { flex: 1; min-width: 0; }
 .who small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
 .status { font-size: var(--fs-fine); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 6px; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); white-space: nowrap; }
@@ -161,4 +167,5 @@ async function remove(id: string) {
 .note { font-size: var(--fs-xs); color: var(--warn); font-weight: 700; }
 .mt { margin-top: var(--space-1); }
 .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.ro-por { width: min(100%, 220px); }
 </style>
