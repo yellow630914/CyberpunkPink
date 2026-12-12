@@ -20,6 +20,7 @@ import { MATERIAL_NAME, QUALITY_NAME, STATE_NAME, dyeOfColors, gradeOf, statLine
 import type { BagFilterId } from '../lib/gearView'
 import { wearerNames } from '../lib/wearers'
 import { partStatRows, partTags, quirkLine } from '../lib/partsView'
+import { constructLines } from '../lib/deckView'
 
 /**
  * 背包（UI.md 3.7 節）：篩選、物品格（等級色＋圖標）、右邊是詳情與操作。內容全部來自引擎的 state.inventory。
@@ -28,7 +29,7 @@ import { partStatRows, partTags, quirkLine } from '../lib/partsView'
 const props = defineProps<{ entryId: number; stacked?: boolean; select?: string }>()
 const eng = useEngine()
 const ui = useUi()
-const look = withOtherKinds(eng.gear.look, eng.contentName)
+const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.construct)
 const NOT_YET = '還沒有開放。'
 
 const filter = ref<BagFilterId>('all')
@@ -72,6 +73,8 @@ const product = computed(() => (sel.value?.crafted ? eng.craft.detail(sel.value.
 const dye = computed(() => (sel.value?.crafted ? dyeOfColors(eng.dye.colorsOf(sel.value.key)) : null))
 /** 授權書：用掉就學會它教的設計圖 */
 const licence = computed(() => (sel.value && !sel.value.crafted ? eng.craft.licence(sel.value.stack.id) : null))
+/** 構裝（內海的程式）那一疊：內容上的說明與數字（0ip-B：背包裡只寫「構裝」「I」，沒有效果） */
+const construct = computed(() => (sel.value?.category === 'construct' ? eng.deck.construct(sel.value.stack.id) : undefined))
 const uidOf = computed(() => (typeof sel.value?.stack.data?.uid === 'string' ? sel.value.stack.data.uid : undefined))
 /** 賣給腳下的店：每一間收這一類的店各一列（引擎的 sellHere：價錢與擋住的原因） */
 const sellRows = computed(() => (sel.value ? eng.trade.sellHere(sel.value.stack.id, uidOf.value) : []))
@@ -200,6 +203,11 @@ function doQuick() {
           <div v-if="sel.part.from" class="kv" data-part-from><span>來源</span><b>{{ sel.part.from }}</b></div>
           <div v-for="l in partStatRows(sel.part)" :key="l.key" class="kv" data-part-stat :data-stat-key="l.key"><span>{{ l.name }}</span><b>{{ l.text }}</b></div>
           <div v-if="sel.part.quirk" class="kv" data-part-quirk><span>怪癖</span><b>{{ quirkLine(eng.contentName('quirk', sel.part.quirk) ?? sel.part.quirk, sel.part.quirk_text) }}</b></div>
+        </template>
+        <template v-else-if="construct">
+          <p v-if="construct.desc" class="desc" data-construct-desc>{{ construct.desc }}</p>
+          <div v-for="l in constructLines(construct)" :key="l[0]" class="kv" data-construct-row><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
+          <div v-if="(construct.slots ?? 1) > 1" class="kv" data-construct-slots><span>佔用</span><b>{{ construct.slots }} 個構裝槽</b></div>
         </template>
         <div v-else-if="licence" class="kv" data-licence><span>授權書</span><b>教：{{ licence.name }}{{ licence.known ? '（已經會了）' : '' }}</b></div>
         <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（系統算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>

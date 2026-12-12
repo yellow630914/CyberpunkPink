@@ -1,7 +1,7 @@
 """NPC-GEN-1：NPC_SYSTEM 第 13 節 → 名字池、每區的名單、npc_rule 的文字表（tools/import/npc_gen.py）。
 
 - 轉換不猜：讀不懂的列是 0；標了個數的清單和數到的一樣（labeled 會丟錯）。
-- 進版本控制的兩份（engine/data/rules/npc_rules.json 的文字表、ui/src/data/demo/people.gen.json）和現在的設計書轉出來的一樣：改了設計書要重跑 --write。
+- 進版本控制的 engine/data/rules/npc_rules.json 的文字表和現在的設計書轉出來的一樣（示意包的 people.gen.json 隨 0cy 刪掉）：改了設計書要重跑 --write。
 - 結構：名字池分女名、男名、中性名；每區的職業列帶類、義體列、身分；部位的句子十個部位各三種身材、各 8 句，胸是 5 句〔乳〕＋3 句〔平〕。
 """
 import json
@@ -14,7 +14,6 @@ from tests.helpers import ROOT  # noqa: E402
 import npc_gen  # noqa: E402
 
 RULES = os.path.join(ROOT, 'engine', 'data', 'rules', 'npc_rules.json')
-DEMO = os.path.join(ROOT, 'ui', 'src', 'data', 'demo', 'people.gen.json')
 
 
 class NpcGen(unittest.TestCase):
@@ -76,10 +75,6 @@ class NpcGen(unittest.TestCase):
         self.assertEqual(r['looks']['beard']['lines'], self.m['beard'])
         self.assertEqual(r['looks']['cyber']['used'], self.m['brands']['二手'])
         self.assertEqual(r['looks']['cyber']['brands'], {k: v for k, v in self.m['brands'].items() if k != '二手'})
-        with open(DEMO, encoding='utf-8') as f:
-            demo = json.load(f)
-        self.assertEqual(demo['name_pool'], self.m['pools'])
-        self.assertEqual(demo['districts'], self.m['districts'])
 
 
 if __name__ == '__main__':

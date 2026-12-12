@@ -657,7 +657,7 @@ describe('對外：transitView', () => {
     const loop = v.station!.lines[1]!
     expect(loop.directions).toHaveLength(1)
     expect(loop.directions[0]).toMatchObject({ dir: 1, toward: null })
-    expect(loop.directions[0]!.stops.map((s) => [s.id, s.count, s.fare, s.minutes])).toEqual([['r_x', 1, 3, 8], ['r_a', 2, 3, 16], ['r_c', 3, 3, 24]])
+    expect(loop.directions[0]!.stops.map((s) => [s.id, s.count, s.fare, s.minutes])).toEqual([['r_x', 1, 3, 8], ['r_a', 2, 3, 16]]) // 0ip-B：環線繞一圈回原站不列（以前還有 ['r_c', 3, 3, 24]）
   })
 
   it('終點站：只列得出去的方向；深夜：線不開並寫原因；錢不夠：affordable 少那一種', () => {

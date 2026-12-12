@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { BODY_FIELD_LABELS, BODY_PARTS } from '@engine/src'
 import Hint from '../Hint.vue'
+import { SHAPE_UNSET } from '../../lib/bodyView'
 import { useEngine } from '../../stores/engine'
 
 /**
@@ -16,13 +17,13 @@ const grown = computed(() => view.value?.course?.grown ?? 0)
 
 <template>
   <section v-if="view" class="panel cut pad shape" data-body-shape>
-    <p class="h">體態<Hint title="體態">身體十四格現在的樣子，沒存的照預設。做身體療程會一格一格改變，到蜜腺療養院申請。</Hint></p>
+    <p class="h">體態<Hint title="體態">身體十四格現在的樣子，沒改過的照預設。做身體療程會一格一格改變，到蜜腺療養院申請。</Hint></p>
     <div class="grid">
       <div v-for="g in BODY_PARTS" :key="g.part" class="grp">
         <b class="k">{{ g.part }}</b>
         <div v-for="f in g.fields" :key="f" class="kv" :data-shape-field="f">
           <span>{{ BODY_FIELD_LABELS[f] }}</span>
-          <b>{{ eng.bodywork.current(f) ?? '（沒存）' }}<small v-if="cells.has(f)" class="grow" :data-grow="f"> 長合中 第 {{ Math.min(grown, cells.get(f)!) }}／{{ cells.get(f) }} 次</small></b>
+          <b>{{ eng.bodywork.current(f) ?? SHAPE_UNSET }}<small v-if="cells.has(f)" class="grow" :data-grow="f"> 長合中 第 {{ Math.min(grown, cells.get(f)!) }}／{{ cells.get(f) }} 次</small></b>
         </div>
       </div>
     </div>

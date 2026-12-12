@@ -10,7 +10,7 @@ import { Game } from '../../src'
 import type { GameState } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
-import { checkout, sellBlock, shopBlock, shopProblems, shopOpenNow, shopView, shopsAt, stockOf } from '../../src/features/trade'
+import { checkout, sellBlock, shopBlock, shopProblems, shopOpenNow, shopView, shopsAt, stockOf, wornCount } from '../../src/features/trade'
 
 type Rec = Record<string, any>
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 })
@@ -125,7 +125,7 @@ describe('網內的店的貨（引擎）', () => {
     expect(g.state.money.cred).toBeGreaterThanOrEqual(before - 900 * 3)
   })
 
-  it('備品庫買得到構裝（登記的要用帳戶）；買了不能賣回去（構裝與 SKIN 只買不收）', () => {
+  it('備品庫買得到構裝（登記的要用帳戶）；0ip-B：備用的構裝收得回去、裝在甲板槽上的不收、SKIN 照舊只買不收', () => {
     const st = at('b_avenue_shops')
     const shelf = stockOf(g.k, st, 's_avenue_shops_f2').map((r) => r.item)
     expect(shelf).toContain('cs_cooling_fan_1')
@@ -136,8 +136,20 @@ describe('網內的店的貨（引擎）', () => {
     g.state.time = st.time
     g.commit(checkout(g.k, g.state, 's_avenue_shops_f2', { buy: [{ item: 'cs_cooling_fan_1', qty: 1 }], pay: 'cred' }))
     expect(g.state.inventory.some((s) => s.id === 'cs_cooling_fan_1')).toBe(true)
-    expect(sellBlock(g.k, g.state, 's_avenue_shops_f2', 'cs_cooling_fan_1', 1)).not.toBeNull()
-    expect(() => checkout(g.k, g.state, 's_avenue_shops_f2', { sell: [{ item: 'cs_cooling_fan_1', qty: 1 }], pay: 'cred' })).toThrow()
+    // 背包裡備用的構裝：賣得出去，收購價比買價低
+    expect(sellBlock(g.k, g.state, 's_avenue_shops_f2', 'cs_cooling_fan_1', 1)).toBeNull()
+    const row = shopView(g.k, g.state, 's_avenue_shops_f2').sell.find((r) => r.item === 'cs_cooling_fan_1')
+    expect(row?.qty).toBe(1)
+    expect(row!.price).toBeGreaterThan(0)
+    expect(row!.price).toBeLessThan(shopView(g.k, g.state, 's_avenue_shops_f2').shelf.find((r) => r.item === 'cs_cooling_fan_1')!.price)
+    // 裝在甲板的槽上就不是備用的：先卸下才能賣（只認 actor.ext.deck.slots 的格式）
+    const armed = { ...g.state, actors: { ...g.state.actors, t_runner: { ext: { deck: { slots: ['cs_cooling_fan_1'] } } } } } as unknown as GameState
+    expect(wornCount(armed, 'cs_cooling_fan_1')).toBe(1)
+    expect(sellBlock(g.k, armed, 's_avenue_shops_f2', 'cs_cooling_fan_1', 1)).toContain('卸下')
+    const cred0 = g.state.money.cred
+    g.commit(checkout(g.k, g.state, 's_avenue_shops_f2', { sell: [{ item: 'cs_cooling_fan_1', qty: 1 }], pay: 'cred' }))
+    expect(g.state.inventory.some((s) => s.id === 'cs_cooling_fan_1')).toBe(false)
+    expect(g.state.money.cred).toBeGreaterThan(cred0)
   })
 
   it('shopView 畫得出構裝與 SKIN 的貨架（名字、價錢、類別）；營業時段外的店 view 說明原因', () => {
@@ -149,8 +161,8 @@ describe('網內的店的貨（引擎）', () => {
     const s2 = shopView(g.k, st, 's_avenue_shops_f1')
     expect(s2.shelf.length).toBe(shop('s_avenue_shops_f1').fixed_skins.length)
     expect(s2.shelf.every((r) => r.category === 'skin' && r.tradeCategory === 'apparel')).toBe(true)
-    // 背包裡的構裝與 SKIN 不出現在收購那一側
-    expect(s2.sell.map((r) => r.item).filter((id) => id.startsWith('skin_') || id.startsWith('cs_'))).toEqual([])
+    // 背包裡的 SKIN 不出現在收購那一側（構裝收備用的：0ip-B）
+    expect(s2.sell.map((r) => r.item).filter((id) => id.startsWith('skin_'))).toEqual([])
     const closed = shopView(g.k, at('b_avenue_shops', 12), 's_avenue_shops_f4_night')
     expect(closed.closed).toContain('現在沒有開')
   })

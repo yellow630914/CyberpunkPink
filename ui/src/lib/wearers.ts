@@ -4,21 +4,22 @@
  * 只讀名冊上的人（夥伴）；主角自己的穿著背包的按鈕已經標了（「卸下」）。
  */
 export interface WearerLook {
-  roster: () => { members: Array<{ id: string; name: string }> }
+  roster: () => { members: Array<{ id: string; name: string; in_party?: boolean }> }
   dress: (actor: string) => { slots: Array<{ item: string | null }>; carry?: Array<{ item: string }> } | null
 }
 
-/** 物品（uid 或物品 id）→ 穿著或帶著它的夥伴名字 */
+/** 物品（uid 或物品 id）→ 穿著或帶著它的夥伴名字（名冊上的人；現在不在隊上的名字後面標「（不在隊上）」，0ip-B：不然像是她跟著你） */
 export function wearerNames(look: WearerLook): Map<string, string[]> {
   const out = new Map<string, string[]>()
   for (const m of look.roster().members) {
     const d = look.dress(m.id)
     if (!d) continue
     const refs = [...d.slots.map((s) => s.item), ...(d.carry ?? []).map((c) => c.item)]
+    const who = m.in_party === false ? `${m.name}（不在隊上）` : m.name
     for (const ref of refs) {
       if (!ref) continue
       const list = out.get(ref) ?? []
-      if (!list.includes(m.name)) list.push(m.name)
+      if (!list.includes(who)) list.push(who)
       out.set(ref, list)
     }
   }

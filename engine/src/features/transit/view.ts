@@ -108,7 +108,8 @@ function directions(line: LineEntry, index: number): DirectionView[] {
   return dirs.map((dir) => {
     const stops = line.stops.flatMap((s, i) => {
       const count = stopsBetween(line, index, dir, i)
-      return count === null || (line.loop !== true && i === index) ? [] : [{ id: s.id, name: s.name, count, fare: fareFor(line, count), minutes: count * line.minutes_per_stop }]
+      // 自己這一站不列成目的地（0ip-B：環線繞一圈回原站，表上寫「蜂巢 3 站」玩家看不懂）；上車不選目的地照樣能坐
+      return count === null || i === index ? [] : [{ id: s.id, name: s.name, count, fare: fareFor(line, count), minutes: count * line.minutes_per_stop }]
     }).sort((a, b) => a.count - b.count)
     const terminal = terminalOf(line, dir)
     return { dir, toward: terminal?.name ?? null, stops, reason: nextIndex(line, index, dir) === null ? `${line.stops[index]!.name}站是${line.name}往${terminal?.name ?? ''}站的終點站，沒有車從這裡往那個方向開。` : null }

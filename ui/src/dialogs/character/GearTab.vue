@@ -26,7 +26,7 @@ const sel = ref<Sel>(
   props.select ? ('quick' in props.select ? { kind: 'quick', index: props.select.quick } : { kind: 'slot', group: props.select.group, slot: props.select.slot }) : null,
 )
 
-const look = withOtherKinds(eng.gear.look, eng.contentName)
+const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.construct)
 const gear = computed(() => eng.gear.of())
 const inventory = computed(() => eng.gear.inventory())
 const lock = computed(() => eng.gear.lock())

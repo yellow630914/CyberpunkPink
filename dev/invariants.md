@@ -4666,7 +4666,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3191 | 建角不因物品的 `adult` 記號擋東西（我們不替玩家審核）；年齡下限 `min_age` 不低於 18 照舊。 | 0ig | engine/tests/features/0ig-small.test.ts |
 | 3192 | 戰鬥畫面（`/combat`、`/netcombat`、`/opinion`）按 F5 或 Ctrl+S 被攔下、提示「戰鬥中不能快速存檔。」、不存檔（不再變成瀏覽器重新整理）；遊戲畫面的快速存檔、其他畫面與 F9 不變。 | 0ig | ui/tests/fix/0ig-small-ui.test.ts |
 | 3193 | 網內的店的貨：`shop.fixed_constructs`、`fixed_skins` 的每個 id 都在包裡且有定價；公開的地方（大街、樂園島、前台）的店不賣違禁的構裝；比賽版（`cs_maze_*`）不賣；聖堂的貨只在牆語者的攤位；備品庫不賣聖堂、同人、駭入程式。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
-| 3194 | 構裝與 SKIN 只買不收：買得到（背包多一件、帳戶少錢，登記的要用帳戶）、`shopView` 的 `shelf` 有它們、`sell` 沒有；`fixed_constructs`／`fixed_skins` 指到沒有的構裝或 SKIN 載入時報錯。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3194 | 構裝與 SKIN 只買不收：買得到（背包多一件、帳戶少錢，登記的要用帳戶）、`shopView` 的 `shelf` 有它們、`sell` 沒有；`fixed_constructs`／`fixed_skins` 指到沒有的構裝或 SKIN 載入時報錯。（0ip-B 起改為：SKIN 只買不收；構裝收背包裡備用的，裝在甲板槽上的賣不掉，見 3333） | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
 | 3195 | 店的營業時段：`shop.open` 時段外 `shopBlock` 說原因、結帳丟錯；時段內放行；`shopProblems` 擋不認得的時段、星期、鍵與空的 `open`。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
 | 3196 | SKIN 照「哪裡拿」：網內店賣的 SKIN 的 ITEMS 11.8「哪裡拿」都在那間店寫的清單裡；成人向的 SKIN 白天的四十二番街不賣、只在夜間櫥窗；賣不到的 SKIN 剛好是 SITES 13.9「沒有做的店」與限定款那幾件。 | 0ct | tools/import/tests/test_net_shops.py |
 | 3197 | 潛入中接牆報貼文：`commit:quest.start` 在 `DIVE_NET_ONLY`、不在 `DIVE_ALLOW`；腳下是網內放行，是現實的街仍擋（先登出）；任務線其他的動作（`commit:quest.settle` 之類）、休息、家園、治療仍擋。 | 0ct | engine/tests/features/0ct-dive-allow.test.ts |
@@ -4804,3 +4804,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3329 | 副本進行中副本抬頭有「委託頁」入口；「任務進行中」小卡不轉圈，副本模式的主畫面不放 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
 | 3330 | 標題畫面有可接的存檔時右邊不寫「還沒有進行中的局」；存檔、設定視窗在沒有讀進來的局時寫「還沒有讀進來的局」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
 | 3331 | 快速開始的說明不說「選了直接填好」卻全灰：寫明預設角色還沒做好 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3332 | 兌換窗口（`exchange: true`）的原因句寫「換」不寫「洗」；洗錢據點照舊。 | 0ip-B | engine/tests/features/M7-economy-gaps.test.ts「0ip-B：兌換窗口」 |
+| 3333 | 網內五種店型收背包裡備用的構裝：賣得出去、收購價低於賣價；裝在甲板槽上的（actor.ext.deck.slots）賣不了、原因寫「先卸下來」；SKIN 照舊只買不收。**改寫不變式 3194**（原文「構裝與 SKIN 只買不收」；engine/tests/features/0ct-net-shop-goods.test.ts 同名那一條已照新規則改）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3334 | 居民之門的灰掉原因說出是哪一件事：夜后的門「要先做完『牆薄一點』的委託」、沒過牆「要先越過牆」；全部 rogue 開頭的線的原因都沒有「需要的那件事」；事件 `wa_mm_queen_thin` 的委託做完立 `story:queen_wall_1`。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3335 | 鯨落沒有叫「洗錢櫃台」的地標（網內的店不開洗錢）；網內店型都 `buys` 構裝（同上）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3336 | 交通站表的目的地不列現在這一站（環線也不列）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3337 | 畫面：兌換窗口的字；背包構裝的等級與合法性照內容、詳情欄寫說明；單位標籤寫中文名、沒名字的不列；形狀類寫「沒特別改過」；路人句不接出「。。」；網內串流的 `<net>`；不在隊上的夥伴標註；拘束類道具有用法；視窗模式的地圖不能被捲動。 | 0ip-B | ui/tests/fix/0ip-b.test.ts |

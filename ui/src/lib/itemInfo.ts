@@ -147,7 +147,7 @@ export function opText(e: Record<string, unknown>, names: Pick<InfoNames, 'statu
 }
 const opsText = (ops: readonly Record<string, unknown>[] | undefined, names: Pick<InfoNames, 'status'>): string => (ops ?? []).map((o) => opText(o, names)).join('；')
 
-const effectsOf = (list: unknown, names: EffectNames): string[] => (Array.isArray(list) ? (list as PassiveEffect[]).map((e) => effectText(e, names)) : [])
+const effectsOf = (list: unknown, names: EffectNames): string[] => (Array.isArray(list) ? (list as PassiveEffect[]).map((e) => effectText(e, names)).filter((t) => t !== '') : [])
 
 /**
  * 一件成品的一直生效：設計圖自己的效果（base）加零件、特性換來的效果（extra）。引擎是兩邊都算的（cyberPassives），
@@ -355,6 +355,9 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
     const what = opsText(u.effects, names)
     if (what) uses.push(`效果：${what}`)
   }
+  // 拘束類（束帶、鎖橋器；內容的 tags 有 restraint）：戰鬥的「制伏」會用到它，這是引擎的做法（features/combat/tactics 的 restraints），資料上沒有 effects 可列；
+  // 以前說明寫了效果、下面卻又寫「沒有額外的效果」（0ip-B）
+  if ((it.tags ?? []).includes('restraint')) uses.push(`放進快取格：戰鬥中的「制伏」用它代替束帶，${it.consumable === false ? '可重複使用，不會用掉' : '用一次就沒了'}`)
   if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
   const tags = (it.tags ?? []).map((t) => itemTagName(t, (id) => names.content('tendency_tag', id))).filter((t): t is string => t !== null)
   const toy = (it as { scene?: unknown }).scene !== undefined
