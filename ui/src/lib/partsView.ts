@@ -1,5 +1,5 @@
 import type { PartEntry } from '@engine/src'
-import { AFFINITY_NAME, STATE_NAME, MATERIAL_NAME, signed, statName } from './craftView'
+import { AFFINITY_NAME, HIDDEN_STAT_KEYS, STATE_NAME, MATERIAL_NAME, signed, statName } from './craftView'
 import type { HereOption } from './here'
 
 /**
@@ -11,7 +11,7 @@ export interface PartStatRow { key: string; name: string; text: string }
 
 /** 一件零件的每一條屬性（stats 與 affinity；0 的不列）。數字原樣是引擎那一筆零件的 */
 export function partStatRows(part: Pick<PartEntry, 'stats' | 'affinity'>): PartStatRow[] {
-  const stats = Object.entries(part.stats ?? {}).filter(([, v]) => v !== 0).map(([key, v]) => ({ key, name: statName(key), text: signed(v) }))
+  const stats = Object.entries(part.stats ?? {}).filter(([key, v]) => v !== 0 && !HIDDEN_STAT_KEYS.includes(key)).map(([key, v]) => ({ key, name: statName(key), text: signed(v) }))
   const affinity = Object.entries(part.affinity ?? {}).filter(([, v]) => typeof v === 'number' && v !== 0).map(([key, v]) => ({ key: `affinity.${key}`, name: `${AFFINITY_NAME[key] ?? key}親和`, text: signed(v as number) }))
   return [...stats, ...affinity]
 }

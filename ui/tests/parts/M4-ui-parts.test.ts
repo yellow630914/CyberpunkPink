@@ -28,6 +28,7 @@ import TeachPanel from '../../src/components/TeachPanel.vue'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
 import { aiSettingsFromUi, uiFromAiSettings } from '../../src/lib/engineView'
 import { deskOption, moveWant, partStatRows, toggleWant } from '../../src/lib/partsView'
+import { HIDDEN_STAT_KEYS } from '../../src/lib/craftView'
 import { fmt } from '../../src/lib/price'
 import { standBeside } from '../helpers/near'
 
@@ -185,7 +186,7 @@ describe('2 背包與組裝', () => {
       expect(rows.length).toBeGreaterThan(0)
       const shown = [...h.matchAll(/data-stat-key="([^"]+)"[^>]*><span[^>]*>([^<]*)<\/span><b[^>]*>([^<]*)<\/b>/g)].map((m) => [m[1], m[3]])
       expect(shown).toEqual(rows.map((r) => [r.key, r.text]))
-      for (const [k, v] of Object.entries(part.stats)) if (v !== 0) expect(rows.find((r) => r.key === k)!.text).toBe(v > 0 ? `+${v}` : String(v))
+      for (const [k, v] of Object.entries(part.stats)) if (v !== 0 && !HIDDEN_STAT_KEYS.includes(k)) expect(rows.find((r) => r.key === k)!.text) // 0ip-M：weight 是引擎不讀的記帳鍵，不列.toBe(v > 0 ? `+${v}` : String(v))
       for (const [k, v] of Object.entries(part.affinity ?? {})) expect(rows.find((r) => r.key === `affinity.${k}`)!.text).toBe(`+${v}`)
       if (part.quirk) {
         expect(h).toContain('data-part-quirk')

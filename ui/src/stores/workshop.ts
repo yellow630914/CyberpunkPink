@@ -405,6 +405,11 @@ export const useWorkshop = defineStore('workshop', () => {
     }
     addUsage(fresh)
   }
+  // 生圖的預處理與分鏡不走任務鏈：它們每跑一次也記進用量帳（立繪的預處理、紀錄插圖的分鏡都算；0ip-I）
+  eng.images.onUsage((u) => {
+    if (!u.outcome || u.outcome.attempts.length === 0) return
+    addUsage(usageRecordsOf(u.task, u.outcome, { save: eng.prompts.saveId(), source: sourceNameOf, at: Date.now() }))
+  })
   // 每條任務鏈跑完（busy 放開）就收一次；店內的 store 在 App 啟動時就建好，所以工坊沒打開也在收
   watch(() => eng.busy, (b) => { if (!b) collectRun() })
   const usageSummary = computed(() => summarizeUsage(usage.value, {

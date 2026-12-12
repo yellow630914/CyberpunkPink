@@ -53,7 +53,37 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
  */
 function flagText(k: Kernel, name: string): string | undefined {
   const title = allWriters(k).get(name)
-  return title !== undefined ? `要先完成『${title}』` : undefined
+  if (title !== undefined) return `要先完成『${title}』`
+  // 0ip-B：旗標是事件發的委託做完時才立的（start_commission 的 on_done 寫 flag story:<名字>）：寫「做完『<事件名>』的委託」；不是任務點、也不是委託，才用核心的通用句
+  const ev = commissionWriters(k).get(name)
+  if (ev !== undefined) return `要先做完『${ev}』的委託`
+  return WORLD_FLAG_TEXT[name]
+}
+
+/** 世界旗標（不是任務點、也不是委託寫的：引擎立的）的說明句；旗標名不含 story: 前綴。 */
+const WORLD_FLAG_TEXT: Record<string, string> = { wall_crossed: '要先越過牆' }
+
+/** 事件裡 start_commission 的 on_done 立的旗標 → 事件的名字；照事件那一串內容的身分快取。 */
+const COMMISSION_FLAGS = new WeakMap<Kernel, { events: readonly unknown[]; map: Map<string, string> }>()
+function commissionWriters(k: Kernel): Map<string, string> {
+  if (!k.content.hasKind('event')) return new Map()
+  const list = k.content.list<{ id: string; name?: unknown }>('event')
+  const hit = COMMISSION_FLAGS.get(k)
+  if (hit && hit.events.length === list.length && hit.events.every((e, i) => e === list[i])) return hit.map
+  const map = new Map<string, string>()
+  const prefix = storyFlag('')
+  const walk = (v: unknown, title: string, inDone: boolean): void => {
+    if (Array.isArray(v)) { for (const x of v) walk(x, title, inDone); return }
+    if (!isRecord(v)) return
+    if (inDone && v.kind === 'flag' && typeof v.key === 'string' && v.key.startsWith(prefix) && v.value !== false) {
+      const name = v.key.slice(prefix.length)
+      if (!map.has(name)) map.set(name, title)
+    }
+    for (const [key, x] of Object.entries(v)) walk(x, title, inDone || (key === 'on_done' && v.kind === 'start_commission'))
+  }
+  for (const e of list) if (isText(e.name)) walk(e, e.name, false)
+  COMMISSION_FLAGS.set(k, { events: [...list], map })
+  return map
 }
 
 /**

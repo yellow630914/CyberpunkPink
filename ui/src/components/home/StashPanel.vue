@@ -19,7 +19,7 @@ const e = useEngine()
 const ui = useUi()
 const view = computed(() => e.home.stash())
 /** 背包那一欄：名字照背包畫面的（設計圖、零件、構裝都有名字，不露代號；SKIN 收在內海分頁，不能放箱子，不列；0i7） */
-const look = withOtherKinds(e.gear.look, e.contentName)
+const look = withOtherKinds(e.gear.look, e.contentName, e.deck.construct)
 const bag = computed(() => bagEntries(look, e.gear.inventory()).map((x) => ({ ...x.stack, label: x.name })))
 const pick = ref<string>('')
 const box = computed(() => view.value?.boxes.find((b) => b.id === pick.value) ?? view.value?.boxes.find((b) => b.reachable) ?? view.value?.boxes[0] ?? null)

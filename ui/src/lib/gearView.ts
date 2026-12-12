@@ -37,7 +37,7 @@ export interface GearLookup {
   /** 風格標籤的名字（引擎內容的傾向標籤；沒給就顯示標籤 id） */
   styleName?(id: string): string
   /** 背包裡不是物品、設計圖、零件的疊（SKIN、構裝、快駭、甲板）：是哪一種與名字；沒給或不是就是 undefined（FIX-wear 0f） */
-  other?(id: string): { kind: OtherKind; name: string } | undefined
+  other?(id: string): { kind: OtherKind; name: string; grade?: Grade; legal?: string } | undefined
 }
 
 /** 引擎裡「背包種類」但不是物品的幾種：各有自己的畫面（內海分頁的 SKIN 與構裝、甲板）。 */
@@ -48,14 +48,17 @@ const OTHER_KINDS: readonly OtherKind[] = ['skin', 'construct', 'quickhack', 'de
  * 給查內容的介面補上「其他背包種類」的名字（SKIN、構裝、快駭、甲板；用 store 的 contentName 查，不寫規則）。
  * 背包與裝備分頁用它：SKIN 不列在背包裡（它是內海分頁的 SKIN 收藏），構裝等顯示成名字，不再是代碼。
  */
-export function withOtherKinds(look: GearLookup, nameOf: (kind: string, id: string) => string | undefined): GearLookup {
+export function withOtherKinds(look: GearLookup, nameOf: (kind: string, id: string) => string | undefined, constructOf?: (id: string) => { grade?: number; legal?: string } | undefined): GearLookup {
   return {
     ...look,
     other: (id) => {
       for (const kind of OTHER_KINDS) {
         let name: string | undefined
         try { name = nameOf(kind, id) } catch { name = undefined }
-        if (name) return { kind, name }
+        if (!name) continue
+        // 構裝的等級與合法性是內容上寫的（0ip-B：背包裡不再一律 I 級、自由）；其他種類沒有
+        const c = kind === 'construct' ? constructOf?.(id) : undefined
+        return { kind, name, ...(c?.grade !== undefined ? { grade: clampGrade(c.grade) } : {}), ...(c?.legal !== undefined ? { legal: c.legal } : {}) }
       }
       return undefined
     },
@@ -253,8 +256,8 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
   const other = look.other?.(stack.id)
   if (other) {
     return {
-      key: stack.id, what: null, stack, qty: stack.qty, category: other.kind, filter: 'misc', type: CATEGORY_NAMES[other.kind] ?? categoryName(other.kind), name: other.name, grade: 1, legal: '自由', crafted: false, ...quick(look, stack),
-      slotItem: { id: stack.id, name: other.name, grade: 1, icon: iconOf(other.kind) },
+      key: stack.id, what: null, stack, qty: stack.qty, category: other.kind, filter: 'misc', type: CATEGORY_NAMES[other.kind] ?? categoryName(other.kind), name: other.name, grade: other.grade ?? 1, legal: legalName(other.legal), crafted: false, ...quick(look, stack),
+      slotItem: { id: stack.id, name: other.name, grade: other.grade ?? 1, icon: iconOf(other.kind), legality: legalName(other.legal) },
     }
   }
   return { key: stack.id, what: null, stack, qty: stack.qty, category: 'misc', filter: 'misc', type: '雜物', name: stack.id, grade: 1, legal: '自由', crafted: false, ...quick(look, stack), slotItem: { id: stack.id, name: stack.id, grade: 1, icon: 'ic-unknown' } }

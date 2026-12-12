@@ -238,7 +238,7 @@ const toTask = (key: string): void => ws.selectTask(key)
   <div v-for="(tag, k) in cur.tags.places" :key="k" class="setrow"><span class="nm mono">{{ k }}</span><input :value="tag" class="inp" :aria-label="`${k}的標籤`" @change="setPlace(k as string, ($event.target as HTMLInputElement).value)"><button type="button" class="btn sm" @click="removePlace(k as string)">刪</button></div>
   <div class="go"><input v-model="newPlace" class="inp" placeholder="新增一個地點 id" aria-label="新增地點" @keydown.enter="addPlace"><button type="button" class="btn sm" @click="addPlace">加</button></div>
 
-  <p class="setgrp" data-sec="negative">負面提示詞<Hint>一般與成人各一組，預設只有畫質類的詞。這一張自己加的負面可以在進階模式加減。這裡不檢查、不鎖任何詞。</Hint></p>
+  <p class="setgrp" data-sec="negative">負面提示詞<Hint>一般與成人各一組，預設只有畫質類的詞。這一張自己加的負面可以在圖的「進階」加減。這裡不檢查、不鎖任何詞。</Hint></p>
   <label class="fld"><span>一般<span v-if="mark('negative.general')" class="tag">改過</span></span><textarea :value="cur.negative.general" class="inp" rows="2" data-negative-general @change="set('negative.general', ($event.target as HTMLTextAreaElement).value)" /></label>
   <label class="fld"><span>成人<span v-if="mark('negative.adult')" class="tag">改過</span></span><textarea :value="cur.negative.adult" class="inp" rows="2" data-negative-adult @change="set('negative.adult', ($event.target as HTMLTextAreaElement).value)" /></label>
 

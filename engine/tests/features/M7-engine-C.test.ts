@@ -66,14 +66,17 @@ function officeGame(links: Rec = OFFICE_LINKS): G {
 describe('不變式 2410：stage 觸發點的 where 帶 stage（第幾階段）與 last（是不是最後一個）', () => {
   it('第一階段 stage 1、last false；跳到最後一個階段 stage 3、last true；導演照它篩', () => {
     const g = officeGame()
-    const w1 = triggersOf(g.commit(chooseFace(g.k, g.state, 'meat'))).find((t) => t.point === 'stage')!.where
+    // 0ip-M：stage 觸發點在選好路（chooseBranch）那一份，不在選面那一份
+    g.commit(chooseFace(g.k, g.state, 'meat'))
+    const w1 = triggersOf(g.commit(chooseBranch(g.k, g.state, 'assault', {}))).find((t) => t.point === 'stage')!.where
     expect(w1).toMatchObject({ stage: 1, last: false, face: 'meat' })
     expect(matchesWhere({ stage: [2, 3] }, w1, {})).toBe(false)
     expect(matchesWhere({ stage: 1 }, w1, {})).toBe(true)
     expect(matchesWhere({ last: true }, w1, {})).toBe(false)
     const h = officeGame()
     ;(h.state.ext.commission as Rec).stage = 3
-    const w3 = triggersOf(h.commit(chooseFace(h.k, h.state, 'meat'))).find((t) => t.point === 'stage')!.where
+    h.commit(chooseFace(h.k, h.state, 'meat'))
+    const w3 = triggersOf(h.commit(chooseBranch(h.k, h.state, 'assault', {}))).find((t) => t.point === 'stage')!.where
     expect(w3).toMatchObject({ stage: 3, last: true })
     expect(matchesWhere({ stage: [2, 3] }, w3, {})).toBe(true)
     expect(matchesWhere({ last: true }, w3, {})).toBe(true)

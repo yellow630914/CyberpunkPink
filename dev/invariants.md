@@ -4666,7 +4666,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3191 | 建角不因物品的 `adult` 記號擋東西（我們不替玩家審核）；年齡下限 `min_age` 不低於 18 照舊。 | 0ig | engine/tests/features/0ig-small.test.ts |
 | 3192 | 戰鬥畫面（`/combat`、`/netcombat`、`/opinion`）按 F5 或 Ctrl+S 被攔下、提示「戰鬥中不能快速存檔。」、不存檔（不再變成瀏覽器重新整理）；遊戲畫面的快速存檔、其他畫面與 F9 不變。 | 0ig | ui/tests/fix/0ig-small-ui.test.ts |
 | 3193 | 網內的店的貨：`shop.fixed_constructs`、`fixed_skins` 的每個 id 都在包裡且有定價；公開的地方（大街、樂園島、前台）的店不賣違禁的構裝；比賽版（`cs_maze_*`）不賣；聖堂的貨只在牆語者的攤位；備品庫不賣聖堂、同人、駭入程式。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
-| 3194 | 構裝與 SKIN 只買不收：買得到（背包多一件、帳戶少錢，登記的要用帳戶）、`shopView` 的 `shelf` 有它們、`sell` 沒有；`fixed_constructs`／`fixed_skins` 指到沒有的構裝或 SKIN 載入時報錯。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
+| 3194 | 構裝與 SKIN 只買不收：買得到（背包多一件、帳戶少錢，登記的要用帳戶）、`shopView` 的 `shelf` 有它們、`sell` 沒有；`fixed_constructs`／`fixed_skins` 指到沒有的構裝或 SKIN 載入時報錯。（0ip-B 起改為：SKIN 只買不收；構裝收背包裡備用的，裝在甲板槽上的賣不掉，見 3333） | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
 | 3195 | 店的營業時段：`shop.open` 時段外 `shopBlock` 說原因、結帳丟錯；時段內放行；`shopProblems` 擋不認得的時段、星期、鍵與空的 `open`。 | 0ct | engine/tests/features/0ct-net-shop-goods.test.ts |
 | 3196 | SKIN 照「哪裡拿」：網內店賣的 SKIN 的 ITEMS 11.8「哪裡拿」都在那間店寫的清單裡；成人向的 SKIN 白天的四十二番街不賣、只在夜間櫥窗；賣不到的 SKIN 剛好是 SITES 13.9「沒有做的店」與限定款那幾件。 | 0ct | tools/import/tests/test_net_shops.py |
 | 3197 | 潛入中接牆報貼文：`commit:quest.start` 在 `DIVE_NET_ONLY`、不在 `DIVE_ALLOW`；腳下是網內放行，是現實的街仍擋（先登出）；任務線其他的動作（`commit:quest.settle` 之類）、休息、家園、治療仍擋。 | 0ct | engine/tests/features/0ct-dive-allow.test.ts |
@@ -4783,3 +4783,30 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3308 | 存檔帶圖：匯出預設不帶、勾了帶這一局每張目前的那一版；匯入帶著圖時問「還原 N 張」、勾了才還原；圖與 data URL 只看形狀，不看內容。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
 | 3309 | 清掉沒用到的圖：不屬於任何存檔、也不是現在這一局的才刪；刪存檔與啟動時做；讀不出來的存檔略過。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
 | 3310 | 立繪預處理的 token（沒有紀錄可記）記到「其他」；分鏡的有紀錄，引擎已經記進那一則，介面不重複記。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3311 | 重新分段（自動或手動）換掉舊插圖時，舊圖在新圖第一次存好之後才刪；生圖失敗或取消時舊圖還在，重試畫好才換掉；手動分段沒有要重畫的位置時，沒勾的舊圖直接刪。 | 0ip-I | engine/tests/shell/0ip-i-image-replace.test.ts |
+| 3312 | 放大的圖與進階工作台都放在最上層（Teleport 到 body），放大比自由行動列與 toast 還高；放大開著時 Esc 只關放大、不開遊戲選單；工作台開著時 Esc 只收工作台。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3313 | 版本的「›」在最後一版、「‹」在第一版是真的 disabled。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3314 | 只預處理的結果可以「用這個送出」或帶進正向欄；重新分鏡與只預處理進行中，按鈕寫進行中並灰掉。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3315 | 不能微調時留一個灰掉的「微調」並寫原因；紀錄插圖的微調照插圖那一條路由判斷。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3316 | 用途與服務一列只說「已填，未測連線」，不打勾、不說接得上；連不到本機服務時先說服務有沒有開、網址與埠，再說 CORS；圖存放的說明不寫 IndexedDB、不說圖一定不進存檔、不提「進階模式」。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3317 | 失敗句在一組多張時前面寫第幾張；沒有來源的原因句指向「設定 → 生圖來源」；佇列的微調、進階列由鍵認出是誰的圖。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3318 | 日誌最後與佇列面板的失敗、提示都有「知道了」，引擎只清已結束的工作。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3319 | 給立繪預處理讀的 Required tags 不含中日韓字元（物品名留在 gear 欄）；AI 全關的規則組退路照舊寫名字。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3320 | 下載的圖檔名是「名字-立繪（或插圖）-版本.副檔名」，存檔是「cyberpunkpink-第 N 天.json」；`<a>` 放進頁面再點、網址留 30 秒。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3321 | 自訂流程不接 LoRA 觸發詞（只剩固定前綴），畫面上寫明；內建模式照舊。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3322 | 立繪預處理與紀錄插圖分鏡的每次請求記進 AI 工坊用量帳（任務名 image_prompt、storyboard），「其他」的合計與記到那一則紀錄照舊。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3323 | 委託副本的 `stage` 觸發點在選好路（`chooseBranch`）那一份報告，選面（`chooseFace`）那一份不帶；where 的 `stage`、`last`、`face`、`map` 不變 | 0ip-M；EVENTS 3.1（`stage`） | engine/tests/features/0ip-m.test.ts |
+| 3324 | 守衛組的名字（`encounter_name`）與交代（`encounter_why`）不指名這一組裡不可能出現的種類：寫了「打手、保鑣、保全、守衛……」，目標勢力、該位階的敵人裡要有人的名字帶這個詞（交代只查「打手、保鑣、槍手、殺手、刀手」，保全、守衛在交代裡常是主角自己的偽裝身分） | 0ip-M；DATA 9.5 | engine/tests/features/0ip-m.test.ts |
+| 3325 | 一件成品的「一直生效」，同一件事（同一個檢定、戰鬥修正、條件）在設計圖與零件各寫一筆時只列一行，寫總數與組成；總數照引擎：沒有 best 的相加、同一個 best 的正值只留最大、負值每筆都算、總數 0 不列 | 0ip-M；core/rules/passive.ts 的 best | ui/tests/fix/0ip-m.test.ts |
+| 3326 | 引擎不讀的記帳鍵 `weight` 不當數值列給玩家看（成品標籤、零件屬性列、換零件對照）；實際重量照寫 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3327 | 商店價差一行：差價 > 0 寫最便宜與賣最好；= 0 寫沒有價差；< 0 寫搬去賣是虧的；不把一樣的兩個數字寫成「最便宜」與「賣最好」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3328 | 成人場景已經碰到彼此、還沒有持續效果（連接）時，說法不再叫玩家「碰到對方」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3329 | 副本進行中副本抬頭有「委託頁」入口；「任務進行中」小卡不轉圈，副本模式的主畫面不放 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3330 | 標題畫面有可接的存檔時右邊不寫「還沒有進行中的局」；存檔、設定視窗在沒有讀進來的局時寫「還沒有讀進來的局」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3331 | 快速開始的說明不說「選了直接填好」卻全灰：寫明預設角色還沒做好 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3332 | 兌換窗口（`exchange: true`）的原因句寫「換」不寫「洗」；洗錢據點照舊。 | 0ip-B | engine/tests/features/M7-economy-gaps.test.ts「0ip-B：兌換窗口」 |
+| 3333 | 網內五種店型收背包裡備用的構裝：賣得出去、收購價低於賣價；裝在甲板槽上的（actor.ext.deck.slots）賣不了、原因寫「先卸下來」；SKIN 照舊只買不收。**改寫不變式 3194**（原文「構裝與 SKIN 只買不收」；engine/tests/features/0ct-net-shop-goods.test.ts 同名那一條已照新規則改）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3334 | 居民之門的灰掉原因說出是哪一件事：夜后的門「要先做完『牆薄一點』的委託」、沒過牆「要先越過牆」；全部 rogue 開頭的線的原因都沒有「需要的那件事」；事件 `wa_mm_queen_thin` 的委託做完立 `story:queen_wall_1`。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3335 | 鯨落沒有叫「洗錢櫃台」的地標（網內的店不開洗錢）；網內店型都 `buys` 構裝（同上）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3336 | 交通站表的目的地不列現在這一站（環線也不列）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
+| 3337 | 畫面：兌換窗口的字；背包構裝的等級與合法性照內容、詳情欄寫說明；單位標籤寫中文名、沒名字的不列；形狀類寫「沒特別改過」；路人句不接出「。。」；網內串流的 `<net>`；不在隊上的夥伴標註；拘束類道具有用法；視窗模式的地圖不能被捲動。 | 0ip-B | ui/tests/fix/0ip-b.test.ts |

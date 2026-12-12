@@ -98,6 +98,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <div class="kv"><span>難度</span><b>{{ st.s.difficulty }}</b></div>
           <div class="go"><button type="button" class="btn pri" @click="goOn">繼續</button></div>
         </template>
+        <!-- 還沒讀進來，但有存檔可以接（「繼續」會讀它）：不寫「還沒有進行中的局」（0ip-M：左邊寫「繼續：接上次玩的」，右邊卻說沒有） -->
+        <template v-else-if="newest">
+          <p class="h" data-last-save>{{ newest.last ? '上次玩的那一局' : '最新的存檔' }}<Hint>還沒讀進來；按「繼續」會讀這一份，接著玩。</Hint></p>
+          <p class="place">緋夜城</p>
+          <h2>{{ newest.s.label }}</h2>
+          <div v-if="newest.s.savedAt" class="kv"><span>存檔時間</span><b>{{ new Date(newest.s.savedAt).toLocaleString('zh-TW', { hour12: false }) }}</b></div>
+          <div class="go"><button type="button" class="btn pri" data-last-continue @click="goOn">繼續</button></div>
+        </template>
         <template v-else>
           <p class="h">還沒有進行中的局<Hint>開新遊戲建一個角色，或從存檔繼續。</Hint></p>
           <p class="place">緋夜城</p>

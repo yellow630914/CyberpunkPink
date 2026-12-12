@@ -334,7 +334,7 @@ describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
     expect(e.quest.window()!.leaveBlock).toBeTruthy()
     const wait = await render(pinia, QuestDialog)
     expect(clean(wait)).toContain('data-quest-wait-badge')
-    expect(text(wait)).toContain('等待中')
+    expect(text(wait)).toContain('任務進行中')
     // 等待中不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：只有角落的小卡
     expect(clean(wait)).not.toContain('data-quest-window')
     expect(clean(wait)).not.toContain('role="dialog"')

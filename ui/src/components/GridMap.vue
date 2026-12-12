@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Point } from '../data/types'
 import Icon from './Icon.vue'
 import { useUi } from '../stores/ui'
@@ -146,6 +146,17 @@ const wrapMax = computed(() => {
   return props.fitHeight ? `min(${px}, calc((${props.fitHeight}) * ${vp.value.vw} / ${vp.value.vh}))` : px
 })
 
+/**
+ * 視窗模式下 .gm 是 overflow: hidden，但瀏覽器照樣會為了讓聚焦（Tab 到視窗外一圈的棋子）、點擊、搜尋的東西「看得到」而把它捲動；
+ * 捲了之後視窗的第一列、第一欄被推出去（頂端的化身被裁、左邊的格子點不到；0ip-B）。視窗位置只由 center 決定（原點 ox, oy），這裡一發現被捲就捲回 0，
+ * 樣式另外用 overflow: clip（不能被程式或聚焦捲動；不支援的瀏覽器退回 hidden 加這個處理）。
+ */
+const gm = ref<HTMLElement | null>(null)
+function resetScroll() {
+  const el = gm.value
+  if (el && vp.value.on && (el.scrollTop !== 0 || el.scrollLeft !== 0)) { el.scrollTop = 0; el.scrollLeft = 0 }
+}
+
 function pick(e: MouseEvent) {
   const t = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null
   if (!t) return
@@ -172,7 +183,7 @@ function over(e: MouseEvent) {
 
 <template>
   <div class="gm-wrap" data-judge-free :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
-    <div class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
+    <div ref="gm" class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @scroll="resetScroll" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
       <div class="pan" :class="{ flat: !vp.on }" :style="panStyle">
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
@@ -225,7 +236,7 @@ function over(e: MouseEvent) {
 .pb.u { grid-area: 1 / 2; } .pb.l { grid-area: 2 / 1; } .pb.mid { grid-area: 2 / 2; background: var(--a); color: var(--on-a); font-size: var(--fs-sm); } .pb.r { grid-area: 2 / 3; } .pb.dn { grid-area: 3 / 2; }
 [data-skin="net"] .pb { box-shadow: inset 0 0 0 2px var(--o); }
 @media (max-width: 720px) { .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); } }
-.gm.vp { overflow: hidden; display: block; }
+.gm.vp { overflow: hidden; overflow: clip; display: block; }
 .gm.vp .pan { position: absolute; left: 0; top: 0; transition: transform var(--dur-fast) linear; will-change: transform; }
 .pan.flat { display: contents; }
 .gm.vp .c { position: absolute; }

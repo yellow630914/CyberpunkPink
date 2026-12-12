@@ -11,7 +11,7 @@ import CourseProgress from './CourseProgress.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { fmt } from '../../lib/price'
-import { spanText } from '../../lib/bodyView'
+import { SHAPE_UNSET, spanText } from '../../lib/bodyView'
 import { parseCells } from '../../lib/bodyworkView'
 
 /**
@@ -69,7 +69,7 @@ const setPick = (f: BodyField, v: string) => { if (v) pick[f] = v; else delete p
           <div class="k">{{ g.part }}</div>
           <label v-for="f in g.fields" :key="f" class="row" :class="{ on: !!pick[f] }" :data-field="f" :data-current="eng.bodywork.current(f) ?? ''">
             <span class="nm">{{ BODY_FIELD_LABELS[f] }}</span>
-            <span class="cur tag">{{ eng.bodywork.current(f) ?? '（沒存）' }}</span>
+            <span class="cur tag">{{ eng.bodywork.current(f) ?? SHAPE_UNSET }}</span>
             <select class="inp" :aria-label="`${BODY_FIELD_LABELS[f]}的目標`" :value="pick[f] ?? ''" @change="setPick(f, ($event.target as HTMLSelectElement).value)">
               <option value="">（不改）</option>
               <option v-for="o in BODY_FIELDS[f]" :key="o" :value="o" :disabled="o === eng.bodywork.current(f)">{{ o }}</option>

@@ -186,7 +186,7 @@ export function sellBlock(k: Kernel, state: GameState, shop: string | ShopEntry,
   const have = plain - worn
   if (total === 0) return `背包裡沒有${it.name}。`
   if (plain === 0) return `${it.name}是有記號的那一件（組裝的成品或零件），賣的時候要指名是哪一件。`
-  if (have <= 0) return `${it.name}正穿戴在身上，先脫下來才能賣。`
+  if (have <= 0) return (it.category as string) === 'construct' ? `${it.name}現在裝在甲板上，先卸下來才能賣。` : `${it.name}正穿戴在身上，先脫下來才能賣。`
   if (qty > have) return `背包裡能賣的${it.name}只有 ${have} 個。`
   return null
 }

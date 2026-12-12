@@ -300,7 +300,7 @@ export function chooseFace(k: Kernel, state: GameState, face: Face): ReportDraft
   ], {
     ...(aux && aux.timeline.length > 0 ? { timeline: aux.timeline } : {}),
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
-    triggers: [{ point: 'stage', where: stageWhere(run, face) }],
+    // 0ip-M：stage 觸發點不在這裡放（選完面、還沒選路時跳出事件，玩家不知道是哪裡的事）；改到 chooseBranch：按「出發」、這一段開起來之後才觸發
   })
 }
 
@@ -679,6 +679,8 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
   const out = draft(state, 'commission.branch', roll ?? 'chosen', `${goalLine}第 ${n} 階段・${FACE_NAME[run.face]}面：走「${branchName(b)}」。${how}`, changes, {
     timeline, narration: { results: lines },
     ...(launch.length ? { launch } : {}),
+    // 0ip-M：這一段的 stage 觸發點在選好路、這一段開起來之後才放（以前在選面那一份；玩家還在選路，就跳出沒交代地點與人物的事件）
+    triggers: [{ point: 'stage', where: stageWhere(run, run.face!) }],
   })
   return out
 }

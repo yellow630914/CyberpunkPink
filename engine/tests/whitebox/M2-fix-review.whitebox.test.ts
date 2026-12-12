@@ -90,6 +90,7 @@ describe('應修 3（EVENTS 3.3 節「同一件委託不重複」、3.1 節壓�
     g.commit(arrive(g.k, g.state, 'tw_market', 'E1'))
     g.launch('commission', { def: 'cm_tw_office' }, { by: 'wb', ref: 'cm_tw_office' })
     g.commit(chooseFace(g.k, g.state, 'meat'))
+    g.commit(chooseBranch(g.k, g.state, 'assault')) // 0ip-M：stage 觸發點在選好路之後才放
     expect(directorOf(g.state).in_commission).toEqual({ id: 'cm_tw_office', events: ['ev_a'] })
     const sc = scopeOf(g.k, 'commission')!
     // 同一件：stage 與 pressure（events_as 對到 stage）都不再給 ev_a

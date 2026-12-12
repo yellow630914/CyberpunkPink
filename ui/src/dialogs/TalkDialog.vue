@@ -45,7 +45,7 @@ const mark = computed(() => markTag(e.people.npc(props.npcId)))
 const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches))
 const news = computed(() => newsRows(e.people.news(props.npcId)))
 // 送禮清單的名字照背包的寫法（0gm：成品武器、SKIN 的代號露在清單上）：背包放得下、背包頁會列的才列，名字用背包的名字
-const giftLook = withOtherKinds(e.gear.look, e.contentName)
+const giftLook = withOtherKinds(e.gear.look, e.contentName, e.deck.construct)
 // 身上穿著、手上帶著的（主角與夥伴）不列；同一個物品只列一行（0i8）
 const stack = computed(() => giftEntries(bagEntries(giftLook, e.gear.inventory()), [e.gear.dress(), ...e.people.roster().members.map((m) => e.gear.dress(m.id))]))
 const stages = stageList()

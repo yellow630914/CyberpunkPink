@@ -8,7 +8,6 @@
   out/npc_gen.unresolved.json 讀不懂的列（不猜）
 加 --write 時另外寫回兩個進版本控制的地方：
   engine/data/rules/npc_rules.json 的 names.nick 詞、names.reserved、looks（只換這幾格，其餘的數字不動）
-  ui/src/data/demo/people.gen.json  示意包用的名字池與 13.8 的表（介面的 people.ts 讀它，再補出沒表）
 
 最高準則：只做格式轉換，不掃詞、不改寫。規格沒寫的對照（綽號與職業怎麼算「對得上」、風格的單品）不在這裡猜，
 寫在 engine/data/rules/npc_rules.json 由人維護（dev/work/NPC-GEN-1.md 的問題清單）。
@@ -386,7 +385,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='NPC_SYSTEM 第 13 節 → 名字池、名單規則、npc_rule 的素材')
     ap.add_argument('--doc', default=DOC)
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
-    ap.add_argument('--write', action='store_true', help='也寫回 engine/data/rules/npc_rules.json 的文字表與 ui/src/data/demo/people.gen.json')
+    ap.add_argument('--write', action='store_true', help='也寫回 engine/data/rules/npc_rules.json 的文字表（示意包 0cy 已刪）')
     a = ap.parse_args(argv)
     m = convert(a.doc)
     os.makedirs(a.out, exist_ok=True)
@@ -397,7 +396,6 @@ def main(argv=None) -> int:
     dump('npc_gen.unresolved.json', m['unresolved'])
     if a.write:
         write_rules(m, os.path.join(ROOT, 'engine', 'data', 'rules', 'npc_rules.json'))
-        write_demo(m, os.path.join(ROOT, 'ui', 'src', 'data', 'demo', 'people.gen.json'))
     sizes = {p['id']: {k: len(p[k]) for k in ('family', 'given_f', 'given_m', 'given') if k in p} for p in m['pools']}
     print(json.dumps({'pools': sizes, 'districts': {d: len(e.get('occupations', [])) for d, e in m['districts'].items()},
                       'parts': {p: [len(v[f]) for f in FIGURES] for p, v in m['parts'].items()}, 'unresolved': len(m['unresolved'])}, ensure_ascii=False))

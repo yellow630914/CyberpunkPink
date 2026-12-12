@@ -98,14 +98,14 @@ const COUNT_NAME: Record<string, string> = { '1': '1 張', '2': '最多 2 張', 
 
 // ---- 每個用途一列：選服務加上狀態（J3）；紀錄插圖可以另外指定（R3） ----
 const ROUTE_ROWS = [
-  { k: 'general', name: '立繪、一般的圖', hint: '立繪與一般的紀錄插圖走這裡（紀錄插圖另外指定時，只有立繪走這裡）。沒設定時用第一個接得上的來源。' },
+  { k: 'general', name: '立繪、一般的圖', hint: '立繪與一般的紀錄插圖走這裡（紀錄插圖另外指定時，只有立繪走這裡）。沒設定時用第一個設定好的來源。' },
   { k: 'scene', name: '紀錄插圖', hint: '一般的紀錄插圖用的服務；沒指定就和立繪一樣。' },
   { k: 'adult', name: '成人場景', hint: '成人的紀錄整則走這裡（包括一般評級的那幾張），選了成人的立繪也是。要選一個收成人內容的服務（OpenAI 圖片不收）。' },
 ] as const
 function routeState(k: 'general' | 'scene' | 'adult'): { ok: boolean; text: string } {
   const r = k === 'adult' ? eng.images.route('adult') : eng.images.route('general', k === 'scene' ? 'scene' : 'portrait')
   if (!r.ok) return { ok: false, text: r.reason }
-  return { ok: true, text: `接得上：${r.name}（${r.caps.adult ? '收成人' : '不收成人'}・${r.caps.promptMode === 'tags' ? '用標籤' : '用英文句子'}）` }
+  return { ok: true, text: `已填，未測連線：${r.name}（${r.caps.adult ? '收成人' : '不收成人'}・${r.caps.promptMode === 'tags' ? '用標籤' : '用英文句子'}）` }
 }
 /** 一般的路由選到不收成人的服務時提醒一句（ChatGPT 不畫成人場景） */
 const noAdultNote = (k: 'general' | 'scene'): boolean => { const r = eng.images.route('general', k === 'scene' ? 'scene' : 'portrait'); return r.ok && !r.caps.adult }
@@ -193,7 +193,7 @@ const customized = (s: ImageSource): boolean => !!s.negative || !!s.sizes || !!s
         <input :id="`im-${s.name}`" class="inp" type="text" :value="s.model ?? ''" :placeholder="defaultModel(s.provider)" autocomplete="off" spellcheck="false" data-f="model" @change="patch(s.name, { model: val($event).trim() })">
       </div>
       <div class="f">
-        <label :for="`ik-${s.name}`">{{ s.provider === 'comfyui' ? '金鑰（沒加驗證就留空）' : '金鑰' }}<Hint>只存在這台機器。</Hint></label>
+        <label :for="`ik-${s.name}`">{{ s.provider === 'comfyui' ? '金鑰（沒加驗證就留空）' : '金鑰' }}<Hint>{{ s.provider === 'comfyui' ? 'ComfyUI 是你自己機器上的服務，一般不用金鑰；只有前面加了需要驗證的代理才填。金鑰只存在這台機器，不進存檔、不進匯出。' : '只存在這台機器，不進存檔、不進匯出。' }}</Hint></label>
         <input :id="`ik-${s.name}`" class="inp" type="password" :value="s.apiKey ?? ''" autocomplete="off" spellcheck="false" data-f="key" @change="patch(s.name, { apiKey: val($event).trim() })">
       </div>
       <div class="f wide">
@@ -253,7 +253,7 @@ const customized = (s: ImageSource): boolean => !!s.negative || !!s.sizes || !!s
       <ReasonButton free sm :reason="full ? `最多 ${MAX_IMAGE_SOURCES} 個生圖來源。` : null" @go="add"><span data-add-image-source>新增生圖來源</span></ReasonButton>
     </div>
 
-    <p class="sgrp">用途與服務<Hint>每個用途各選一個生圖來源，後面寫現在接不接得上。生圖沒有備用服務，服務失敗就是失敗。成人的紀錄整則走「成人場景」那一個（包括一般評級的幾張）；成人場景沒有設定好時，那一則整則不畫並說明原因。</Hint></p>
+    <p class="sgrp">用途與服務<Hint>每個用途各選一個生圖來源，後面只寫設定有沒有填好（「已填，未測連線」）；金鑰對不對、服務有沒有開，要真的畫一張才知道。生圖沒有備用服務，服務失敗就是失敗。成人的紀錄整則走「成人場景」那一個（包括一般評級的幾張）；成人場景沒有設定好時，那一則整則不畫並說明原因。</Hint></p>
     <div class="routes" data-image-routes>
       <div v-for="r in ROUTE_ROWS" :key="r.k" class="route" :data-route="r.k">
         <span class="nm">{{ r.name }}<Hint>{{ r.hint }}</Hint></span>
@@ -267,10 +267,10 @@ const customized = (s: ImageSource): boolean => !!s.negative || !!s.sizes || !!s
             <option v-for="n in withCurrent(generalChoices, set.route.scene)" :key="n" :value="n">{{ n }}</option>
           </select>
           <select v-else class="inp" :value="set.route.general ?? ''" aria-label="一般的生圖來源" data-route-general @change="setRoute('general', val($event))">
-            <option value="">第一個接得上的</option>
+            <option value="">第一個設定好的</option>
             <option v-for="n in withCurrent(generalChoices, set.route.general)" :key="n" :value="n">{{ n }}</option>
           </select>
-          <span class="route-st" :class="{ bad: !routeState(r.k).ok }" :data-route-state="r.k">{{ routeState(r.k).ok ? '✓ ' : '✗ ' }}{{ routeState(r.k).text }}</span>
+          <span class="route-st" :class="{ bad: !routeState(r.k).ok }" :data-route-state="r.k">{{ routeState(r.k).ok ? '○ ' : '✗ ' }}{{ routeState(r.k).text }}</span>
           <span v-if="r.k !== 'adult' && noAdultNote(r.k)" class="img-note" data-no-adult-note>這個服務不收成人內容；成人的紀錄不走這裡，要在「成人場景」另外選。</span>
         </div>
       </div>
@@ -304,7 +304,7 @@ const customized = (s: ImageSource): boolean => !!s.negative || !!s.sizes || !!s
         <button type="button" class="switch" role="switch" :aria-checked="set.review" aria-label="預處理完先等我確認" :class="{ on: set.review }" data-review @click="setSettings({ review: !set.review })" /></div>
     </div>
 
-    <p class="sgrp">版本與存放<Hint>圖存在這個瀏覽器（IndexedDB），不進存檔。超過總量上限時從最舊的、不是目前那一版的開始刪。</Hint></p>
+    <p class="sgrp">版本與存放<Hint>圖存在這個瀏覽器裡，預設不進存檔；匯出存檔時可以勾「帶圖」，匯入時再選要不要還原。超過總量上限時從最舊的、不是目前那一版的開始刪。</Hint></p>
     <div class="grid2">
       <div class="srow"><span class="nm2">一張圖最多留幾版<Hint>{{ MAX_VERSIONS_RANGE[0] }}～{{ MAX_VERSIONS_RANGE[1] }}；目前那一版不會被刪。</Hint></span>
         <input type="number" class="inp num" :min="MAX_VERSIONS_RANGE[0]" :max="MAX_VERSIONS_RANGE[1]" step="1" :value="set.maxVersions" aria-label="最多留幾版" data-max-versions @change="setSettings({ maxVersions: numOf($event) ?? set.maxVersions })"></div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { saveFile } from '../lib/fileDownload'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
@@ -61,11 +62,7 @@ async function exportFile() {
   try { images = withImages.value ? await eng.images.saveImages() : undefined } catch { images = undefined; ui.toast('圖取不出來，這一份先不帶圖。', 'warn') }
   exporting.value = false
   const blob = new Blob([sv.pack('手動', images).raw], { type: 'application/json' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `cyberpunkpink-第${g.day}天.json`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  saveFile(`cyberpunkpink-第${g.day}天.json`, blob)
 }
 /** 選了檔案、而且存檔帶著圖：先問要不要還原（M2），預設勾 */
 const pendingImport = ref<{ raw: string; name: string; n: number } | null>(null)
@@ -110,7 +107,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="讀檔與存檔" :sub="eng.hasCharacter ? `${g.character.name}・第 ${g.day} 天 ${g.timeLabel}` : '還沒有進行中的局'" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="讀檔與存檔" :sub="eng.hasCharacter ? `${g.character.name}・第 ${g.day} 天 ${g.timeLabel}` : '還沒有讀進來的局'" size="lg">
     <template #header><Tabs v-model="tab" :tabs="TABS" /></template>
     <section class="panel cut pad">
       <template v-if="tab === 'slots'">
@@ -155,7 +152,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 
       <template v-else-if="tab === 'io'">
         <p class="setgrp">匯出<Hint>匯出的檔案是一份 JSON：存檔的格式標記、版本、摘要與整份狀態。不含這台機器的設定（顯示、AI 來源與金鑰）。</Hint></p>
-        <div class="setrow" data-export-row><span class="nm">這一局</span><span class="val">{{ eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有進行中的局' }}</span><ReasonButton sm pri :reason="eng.hasCharacter ? null : '還沒有進行中的局可以匯出。'" free data-export-file @go="exportFile()">匯出成檔案</ReasonButton></div>
+        <div class="setrow" data-export-row><span class="nm">這一局</span><span class="val">{{ eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有讀進來的局' }}</span><ReasonButton sm pri :reason="eng.hasCharacter ? null : '還沒有讀進來的局可以匯出：先讀檔，或在標題畫面按「繼續」。'" free data-export-file @go="exportFile()">匯出成檔案</ReasonButton></div>
         <label class="setrow io-img" data-export-images><span class="nm">帶圖<Hint>勾了，匯出的檔案多帶這一局每張立繪與插圖<b>目前的那一版</b>（不含舊版與記住的描述）。圖會讓檔案變很大，所以預設不勾；沒帶圖的檔案照樣讀得進來，只是沒有圖。</Hint></span><span class="val"><input v-model="withImages" type="checkbox" :disabled="imageCount === 0" data-export-with-images>匯出時帶圖（這一局有 {{ imageCount }} 張）</span><span /></label>
         <p class="setgrp">匯入<Hint>匯入走同一套檢查：格式不對、版本比這個新、或有任何低於 18 的年齡，整筆不讀，不自動改成 18。</Hint></p>
         <div class="setrow"><span class="nm">從別台機器來的檔案</span><label class="btn sm file">選一個檔案<input type="file" accept="application/json,.json" @change="importFile"></label><span /></div>

@@ -6,6 +6,7 @@
 import type { CyberView, PartId, PieceStatus, ViewPart, ViewPiece } from '@engine/src/features/cyberware'
 import type { PassiveEffect, PassiveEntry } from '@engine/src'
 import { formatDuration } from '@engine/src'
+import { TUNING_FLAG_NAME } from '@engine/src/features/tuning'
 import type { SlotItem } from './gearView'
 import type { Grade } from '../data/types'
 
@@ -100,6 +101,15 @@ const checkTagName = (t: string): string => CHECK_TAG_NAME[t] ?? (/^[a-z][a-z0-9
 /** 感知類檢定在引擎裡是兩個技能加一個標籤（PERCEPTION_CHECK）；畫面合成一個「感知類」 */
 const PERCEPTION_SKILLS = ['investigate', 'streetwise']
 
+/**
+ * 單位標籤（unit_tag）的中文：調校的開關有名字（引擎的 FLAG_NAME，如餘韻的正面效果加倍）；沒有名字又長得像代號的不寫（回空字串，列的人要濾掉；0ip-B：不露 afterglow_double）。
+ */
+const unitTagName = (tag: string): string => (TUNING_FLAG_NAME as Record<string, string>)[tag] ?? (/^[a-z][a-z0-9_:]*$/.test(tag) ? '' : tag)
+/** 形狀類的格子（胸、腰、臀、臉型）沒改過、也沒有預設值時顯示的字（0ip-B：以前寫「（沒存）」，玩家看不懂） */
+export const SHAPE_UNSET = '沒特別改過'
+/** 一串效果寫成字：空字串（沒有名字的標籤）濾掉 */
+export const effectTexts = (list: readonly PassiveEffect[], names: EffectNames): string[] => list.map((e) => effectText(e, names)).filter((t) => t !== '')
+
 export function effectText(e: PassiveEffect, names: EffectNames): string {
   let text: string
   if ('attr' in e) text = `${names.attr(e.attr)} ${amountText(e)}`
@@ -111,7 +121,7 @@ export function effectText(e: PassiveEffect, names: EffectNames): string {
     const what = [...skills.map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...tags.map(checkTagName).filter((t) => t !== '')]
     text = `${what.join('、') || '檢定'}檢定 ${amountText(e)}`
   } else if ('mod' in e) text = `${modName(e.mod)} ${amountText(e)}${e.layer ? `（${e.layer === 'meat' ? '現實' : '內海'}）` : ''}`
-  else text = `標籤：${e.unit_tag}`
+  else text = unitTagName(e.unit_tag)
   // 一類一件（0em：best）：正值同類只算最高的一件；代價（負值）每一筆都算，不註
   if ('best' in e && e.best !== undefined && 'amount' in e && typeof e.amount === 'number' && e.amount > 0) text += '（同類只算最高的一件）'
   return e.if && e.if.length > 0 ? `${text}（有條件）` : text
@@ -130,7 +140,9 @@ export function groupPassives(list: readonly PassiveEntry[], sourceName: (s: str
     if ('stat' in e && e.stat === 'sink_floor') continue
     const g = groups.get(e.source) ?? new Map<string, string[]>()
     const rows = g.get(e.label) ?? []
-    rows.push(effectText(e, names))
+    const text = effectText(e, names)
+    if (text === '') continue
+    rows.push(text)
     g.set(e.label, rows)
     groups.set(e.source, g)
   }
@@ -148,7 +160,7 @@ export function collapseSame(lines: readonly string[]): string[] {
 }
 
 /** 一件義體自己的效果（設計圖、零件、板材護甲的合計）寫成幾行。 */
-export const pieceEffectLines = (p: ViewPiece, names: EffectNames): string[] => p.effects.map((e) => effectText(e, names))
+export const pieceEffectLines = (p: ViewPiece, names: EffectNames): string[] => effectTexts(p.effects, names)
 
 // ---- 沉溺 ----
 

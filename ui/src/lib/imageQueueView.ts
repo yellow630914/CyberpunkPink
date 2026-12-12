@@ -1,3 +1,4 @@
+import { parseImageKey } from '@engine/src'
 import type { ImageJobKind, ImageJobStatus, ImageJobView } from '@engine/src'
 
 /**
@@ -44,11 +45,15 @@ export function reportLabel(e: { time: string; place: string; summary?: string }
  * 查不到時不寫內部的 id：人物寫「這個人物」，紀錄寫「一則紀錄」（0g3 J5）。
  */
 export function jobTitle(
-  j: Pick<ImageJobView, 'kind' | 'subject' | 'report'>,
+  j: Pick<ImageJobView, 'kind' | 'subject' | 'report'> & { key?: string },
   nameOf: (kind: string, id: string) => string | undefined,
   reportOf?: (id: string) => string | undefined,
 ): string {
-  const who = j.subject ? nameOf(j.subject.kind, j.subject.id) ?? '這個人物' : j.report ? reportOf?.(j.report) ?? '一則紀錄' : ''
+  // 微調、進階沒有 subject 與 report，只有目標的鍵：照鍵認是誰的圖
+  const k = j.key ? parseImageKey(j.key) : null
+  const subject = j.subject ?? (k?.type === 'p' ? { kind: k.kind, id: k.id } : undefined)
+  const report = j.report ?? (k?.type === 'r' ? k.report : undefined)
+  const who = subject ? nameOf(subject.kind, subject.id) ?? '這個人物' : report ? reportOf?.(report) ?? '一則紀錄' : ''
   return who ? `${KIND_TEXT[j.kind]}・${who}` : KIND_TEXT[j.kind]
 }
 

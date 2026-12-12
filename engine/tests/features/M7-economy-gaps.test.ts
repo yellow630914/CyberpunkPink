@@ -1134,6 +1134,14 @@ describe('M7-economy-gaps 七：洗錢（1676、1677）', () => {
     expect(rows.every((r) => r.block !== null)).toBe(true)
   })
 
+  it('0ip-B：兌換窗口（exchange: true）的原因句寫「換」、不寫「洗」；洗錢據點照舊寫「洗」', () => {
+    const { game } = makeGame({ features: [meterFeature(...T_METERS), characterFeature, worldFeature, tradeFeature], content: [METER_CONTENT, T_PACK()], seed: 7, patch: { money: { cred: 1000, cash: 1000 } } })
+    const ex = launderBlock(game.k, game.state, { site: 'avenue_bank', to: 'cred', amount: 10 }) ?? ''
+    expect(ex).not.toMatch(/洗/)
+    const wash = launderBlock(game.k, game.state, { site: 'pier_stall', to: 'cred', amount: 10 }) ?? ''
+    expect(wash).toMatch(/洗|你不在/)
+  })
+
   it('0gf：launderRows 列出營業時間與是不是自己的店面；沒有這個世界的目前沒有的字樣（畫面據此不列去不了的據點）', () => {
     const { game } = makeGame({ features: [meterFeature(...T_METERS), characterFeature, worldFeature, tradeFeature], content: [METER_CONTENT, T_PACK()], seed: 7, patch: { money: { cred: 1000, cash: 1000 } } })
     const rows = launderRows(game.k, game.state)

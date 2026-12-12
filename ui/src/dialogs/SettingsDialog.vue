@@ -112,7 +112,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="設定" :sub="eng.hasCharacter ? `${g.character.name}・第 ${g.day} 天` : '還沒有進行中的局'" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="設定" :sub="eng.hasCharacter ? `${g.character.name}・第 ${g.day} 天` : '還沒有讀進來的局'" size="lg">
     <template #header><Tabs v-model="tab" :tabs="TABS" /></template>
     <section class="panel cut pad">
       <template v-if="tab === 'src'">

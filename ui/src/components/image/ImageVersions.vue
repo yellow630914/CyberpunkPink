@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { failedOf, figureCaption, isCustomTweak, jobText, runningOf, stepVersion, tweakChoices, versionLabel } from '../../lib/imageView'
+import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, jobText, runningOf, stepVersion, tweakChoices, versionLabel } from '../../lib/imageView'
+import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
 
@@ -72,8 +73,10 @@ async function redraw(): Promise<void> {
 }
 
 // 微調：服務要支援圖生圖才顯示（不支援就不顯示，PROMPTS 10.6）
-const route = computed(() => eng.images.route(meta.value?.adult ? 'adult' : 'general'))
+const route = computed(() => eng.images.route(meta.value?.adult ? 'adult' : 'general', kind.value === 'scene' ? 'scene' : 'portrait'))
 const canTweak = computed(() => route.value.ok && route.value.caps.img2img)
+/** 不能微調的原因（引擎的路由回答）：沒有服務、或這個服務不支援圖生圖；能微調是 null */
+const tweakWhy = computed(() => (route.value.ok ? (route.value.caps.img2img ? null : `「${route.value.name}」不支援圖生圖，微調用不了；可以用「重畫」或「進階」。`) : route.value.reason))
 const tweakOpen = ref(false)
 const preset = ref('')
 const text = ref('')
@@ -110,15 +113,29 @@ async function download(): Promise<void> {
   if (!meta.value) return
   const f = await eng.images.fileOf(meta.value.version)
   if (!f) { ui.toast('這一版沒有可以下載的圖。', 'warn'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(f.blob)
-  a.download = `${kind.value === 'portrait' ? '立繪' : '插圖'}-${meta.value.version.slice(meta.value.version.indexOf('~') + 1)}.${f.mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png'}`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  const who = subjectName(meta.value.subject)
+  saveFile(imageFileName({ kind: kind.value, version: meta.value.version, mime: f.mime, ...(who ? { name: who } : {}) }), f.blob)
+}
+/** 立繪的主人（subject 是「npc:id」或「player:pc」）；插圖用入鏡的人的名字（沒有就不寫） */
+function subjectName(subject: string | undefined): string {
+  if (kind.value === 'scene') return (meta.value?.plan?.characters ?? []).map((c) => nameOf(c.ref) ?? '').filter((n) => n !== '').slice(0, 2).join('、')
+  const id = subject?.slice(subject.indexOf(':') + 1) ?? ''
+  return nameOf(id === 'pc' ? 'player' : id) ?? ''
 }
 
-// 點圖放大（D9）
+// 點圖放大（D9）：放到最上層（Teleport 到 body，不被正文欄裁掉、不被自由行動列蓋住）；Esc 只關放大，不開遊戲選單
 const zoomed = ref(false)
+function onZoomKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape') return
+  e.preventDefault()
+  e.stopPropagation()
+  zoomed.value = false
+}
+watch(zoomed, (on) => {
+  if (on) window.addEventListener('keydown', onZoomKey, true)
+  else window.removeEventListener('keydown', onZoomKey, true)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 </script>
 
 <template>
@@ -128,8 +145,8 @@ const zoomed = ref(false)
     <div v-else-if="meta" class="iv-none" data-no-preview>圖（無法預覽）<small>{{ meta.w }}×{{ meta.h }}</small></div>
     <div v-else class="iv-empty"><slot name="empty" /></div>
     <template v-if="view.versions.length > 1">
-      <button type="button" class="iv-nav l" aria-label="上一版" :class="{ off: idx <= 0 }" data-prev @click="step(-1)">‹</button>
-      <button type="button" class="iv-nav r" aria-label="下一版" :class="{ off: idx >= view.versions.length - 1 }" data-next @click="step(1)">›</button>
+      <button type="button" class="iv-nav l" aria-label="上一版" :class="{ off: idx <= 0 }" :disabled="idx <= 0" data-prev @click="step(-1)">‹</button>
+      <button type="button" class="iv-nav r" aria-label="下一版" :class="{ off: idx >= view.versions.length - 1 }" :disabled="idx >= view.versions.length - 1" data-next @click="step(1)">›</button>
     </template>
   </figure>
   <p v-if="caption" class="iv-cap" data-caption>{{ caption }}</p>
@@ -141,6 +158,7 @@ const zoomed = ref(false)
       <button v-if="!meta.current" type="button" class="btn sm" data-make-current @click="eng.images.setCurrent(imgKey, meta!.version)">設成目前</button>
       <button type="button" class="btn sm" data-redraw @click="redraw">重畫</button>
       <button v-if="canTweak" type="button" class="btn sm" :aria-expanded="tweakOpen" data-tweak-toggle @click="tweakOpen = !tweakOpen">微調</button>
+      <button v-else type="button" class="btn sm is-unavailable" aria-disabled="true" :title="tweakWhy ?? undefined" data-tweak-off @click="ui.toast(tweakWhy ?? '現在不能微調。', 'warn')">微調</button>
       <button type="button" class="btn sm" :aria-expanded="studioOpen" data-studio-toggle @click="studioOpen = !studioOpen">進階</button>
       <label v-if="kind === 'portrait'" class="btn sm iv-up" data-upload-label>上傳<input ref="fileEl" type="file" accept="image/*" data-upload @change="upload"></label>
       <button type="button" class="btn sm" data-download @click="download">下載</button>
@@ -157,7 +175,10 @@ const zoomed = ref(false)
       <label v-if="isCustomTweak(usePreset)" class="img-fld grow"><span>自己寫一句</span><input v-model="text" class="img-inp" data-tweak-text></label>
       <button type="button" class="btn sm pri" data-tweak-go @click="tweak">套用</button>
     </div>
-    <ImageStudio v-if="studioOpen" :img-key="imgKey" :meta="meta" @close="studioOpen = false" />
+    <!-- 進階工作台放在最上層的視窗裡（不擠在窄欄、不被正文欄裁掉） -->
+    <Teleport to="body"><div v-if="studioOpen" class="iv-st-ov" data-studio-overlay @click.self="studioOpen = false">
+      <ImageStudio :img-key="imgKey" :meta="meta" @close="studioOpen = false" />
+    </div></Teleport>
   </template>
 
   <div v-for="j in running" :key="j.id" class="iv-job" :data-job-status="j.status" data-job>
@@ -170,13 +191,16 @@ const zoomed = ref(false)
   <div v-if="failed" class="iv-job" data-job-failed>
     <p class="img-err" data-error>{{ failed.error ?? failed.text }}</p>
     <p v-for="(n, i) in failed.notes" :key="i" class="img-note">{{ n }}</p>
-    <div class="img-row"><button type="button" class="btn sm" data-job-retry @click="retry(failed.id)">重試</button></div>
+    <div class="img-row"><button type="button" class="btn sm" data-job-retry @click="retry(failed.id)">重試</button>
+      <button v-if="failed.errorKind && SETTINGS_ERROR_KINDS.has(failed.errorKind)" type="button" class="btn sm ghost" data-open-settings @click="ui.open('settings', { tab: 'img' })">去設定</button></div>
   </div>
 
-  <div v-if="zoomed && url" class="iv-zoom" role="dialog" aria-label="放大看" data-zoom @click="zoomed = false">
-    <img :src="url" :alt="label || '生成的圖'" data-zoom-image>
-    <button type="button" class="btn sm" data-zoom-close @click.stop="zoomed = false">關閉</button>
-  </div>
+  <Teleport to="body">
+    <div v-if="zoomed && url" class="iv-zoom" role="dialog" aria-label="放大看" data-zoom @click="zoomed = false">
+      <img :src="url" :alt="label || '生成的圖'" data-zoom-image>
+      <button type="button" class="btn sm pri iv-zoom-close" data-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
+    </div>
+  </Teleport>
 </div>
 </template>
 
@@ -191,7 +215,7 @@ const zoomed = ref(false)
 .iv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 56px; border: 0; cursor: pointer; background: var(--bg-1); color: var(--ink); font: 900 var(--fs-xl) var(--font); opacity: .85; }
 .iv-nav:hover { opacity: 1; background: var(--bg-2); }
 .iv-nav.l { left: 0; } .iv-nav.r { right: 0; }
-.iv-nav.off { opacity: .3; cursor: default; }
+.iv-nav.off, .iv-nav:disabled { opacity: .25; cursor: default; color: var(--ink-3); background: var(--bg-2); }
 .iv-bar { justify-content: flex-start; flex-wrap: wrap; }
 .iv-label { font-size: var(--fs-fine); font-weight: 800; color: var(--ink-2); }
 .iv-up { position: relative; overflow: hidden; cursor: pointer; }
@@ -203,6 +227,9 @@ const zoomed = ref(false)
 .iv-job { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-2); min-width: 0; }
 .iv-bar-p { height: 6px; background: var(--bg-term); position: relative; }
 .iv-bar-p i { position: absolute; inset: 0 auto 0 0; background: var(--a); }
-.iv-zoom { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
-.iv-zoom img { position: static; max-width: 100%; max-height: calc(100dvh - 96px); object-fit: contain; }
+.iv-st-ov { position: fixed; inset: 0; z-index: calc(var(--z-dialog) + 2); display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--scrim) 72%, transparent); }
+@media (max-width: 720px) { .iv-st-ov { padding: 0; } }
+.iv-zoom { position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
+.iv-zoom img { position: static; max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
+.iv-zoom-close { cursor: pointer; }
 </style>

@@ -2,7 +2,7 @@
 
 export const HINT_BAD_URL = '網址的格式不對。'
 export const HINT_MIXED = '網頁是 https，瀏覽器不讓它連 http 的服務。'
-export const HINT_LOCAL = '本機的服務要允許跨來源請求（CORS），並允許從公開網頁連到私人網路。'
+export const HINT_LOCAL = '先確認服務有沒有開、網址與埠有沒有打對。服務有開的話，本機的服務要允許跨來源請求（CORS），並允許從公開網頁連到私人網路。'
 export const HINT_OTHER = '連不到這個服務。它可能不接受瀏覽器直接連線。'
 
 /** 本機或區域網路的位址（localhost、127.x、10.x、172.16～31.x、192.168.x、.local、::1）。 */

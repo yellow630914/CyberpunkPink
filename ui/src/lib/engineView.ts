@@ -1,6 +1,6 @@
 import type { Change, LogArchiveEntry, Report, ReportThinking, TokenTally } from '@engine/src'
 import type { ContentTag, GenderId } from '@engine/src'
-import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest, THEMES, themeOffTags } from '@engine/src'
+import { NET_BEAT_MARK, CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs, GUIDE_ACTION, foldDigest, THEMES, themeOffTags } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
 import { placeShort, tidyTitle } from './displayName'
 
@@ -261,7 +261,15 @@ function legacyOr(report: Report, lines: string[]): string[] {
  * 紀錄、戰鬥、成人場景、事件視窗共用；只是顯示，不改寫字。
  */
 export function liveParagraphs(text: string): string[] {
-  return text.split(/\n+/).filter((x) => x.trim() !== '')
+  return netMarked(text).split(/\n+/).filter((x) => x.trim() !== '')
+}
+
+/**
+ * 寫作中的網內標記（0ip-B）：模型寫正文時用 <net>…</net> 包網內的段落，存檔時引擎把它換成〔網〕記號；串流到一半還沒換，玩家看到字面的 <net>。
+ * 顯示時先照同一套換：<net> 換成〔網〕、</net> 拿掉，句尾剛寫到一半的標記（「<」「<ne」「</n」）先不顯示，等寫完整再處理。只是顯示，原文不改。
+ */
+export function netMarked(text: string): string {
+  return text.replace(/<net>/g, NET_BEAT_MARK).replace(/<\/net>/g, '').replace(/<\/?(?:n(?:e(?:t)?)?)?$/, '')
 }
 
 /**

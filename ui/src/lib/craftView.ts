@@ -26,14 +26,19 @@ export function minutesText(m: number): string {
 }
 /** 重量（一位小數；整數不寫小數） */
 export const weightText = (w: number): string => (Number.isInteger(w) ? String(w) : w.toFixed(1))
-/** 數值整理成 [名字, 值] 的列：合計是 0 的不列 */
+/**
+ * 不當數值列給玩家看的鍵（0ip-M）：weight 是設計書裡「加重量／減重量」的記帳，引擎沒有任何地方讀它；零件實際的重量是另一個欄位（成品的「重量 1.7」），
+ * 兩個都叫「重量」又一個寫 +1、一個寫 1.7，玩家看不懂「重量 +1」是什麼（M2 義腿在背包多一個「重量 +1」）。實際的重量照常寫，這個鍵不列。
+ */
+export const HIDDEN_STAT_KEYS: readonly string[] = ['weight']
+/** 數值整理成 [名字, 值] 的列：合計是 0 的不列，記帳用的鍵（HIDDEN_STAT_KEYS）不列 */
 export function statLines(stats: Record<string, number>): Array<{ key: string; name: string; value: number; text: string }> {
-  return Object.entries(stats).filter(([, v]) => v !== 0).map(([key, value]) => ({ key, name: statName(key), value, text: signed(value) }))
+  return Object.entries(stats).filter(([key, v]) => v !== 0 && !HIDDEN_STAT_KEYS.includes(key)).map(([key, value]) => ({ key, name: statName(key), value, text: signed(value) }))
 }
 /** 兩邊的數值對起來（換零件的前後）：每一個鍵一列，標出變多或變少 */
 export function statDiff(before: Record<string, number>, after: Record<string, number>): Array<{ key: string; name: string; before: number; after: number; delta: number }> {
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])]
-  return keys.map((key) => ({ key, name: statName(key), before: before[key] ?? 0, after: after[key] ?? 0, delta: (after[key] ?? 0) - (before[key] ?? 0) })).filter((r) => r.before !== 0 || r.after !== 0)
+  return keys.filter((key) => !HIDDEN_STAT_KEYS.includes(key)).map((key) => ({ key, name: statName(key), before: before[key] ?? 0, after: after[key] ?? 0, delta: (after[key] ?? 0) - (before[key] ?? 0) })).filter((r) => r.before !== 0 || r.after !== 0)
 }
 
 // ---- 背包裡的零件與成品 ----

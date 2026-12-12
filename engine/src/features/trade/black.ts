@@ -170,7 +170,7 @@ function placeBlock(k: Kernel, state: GameState, id: string, site: LaunderSite):
   const here = facility ? shopsAt(k, block, facility).some((s) => s.launder === id) : false
   if (here) return null
   const at = launderPlaces(k, id)
-  return at.length > 0 ? `你不在${site.name}：要到${at.join('、')}。` : `${site.name}現在沒有開張的店面，洗不了。`
+  return at.length > 0 ? `你不在${site.name}：要到${at.join('、')}。` : `${site.name}現在沒有開張的店面，${site.exchange === true ? '換' : '洗'}不了。`
 }
 
 const hereShop = (k: Kernel, state: GameState, id: string): string | null => {
@@ -227,8 +227,8 @@ export function launderBlock(k: Kernel, state: GameState, o: LaunderOpts): strin
   if (why) return why
   const from = o.to === 'cred' ? 'cash' : 'cred'
   const left = site.cap - launderedThisWeek(k, state, o.site)
-  if (o.amount > left) return `${site.name}這一週還能洗 ${formatAmount(Math.max(0, left))}（上限 ${formatAmount(site.cap)}）。`
-  if (state.money[from] < o.amount) return `${from === 'cash' ? '現金晶片' : '帳戶'}不夠：要洗 ${formatAmount(o.amount)}，你只有 ${formatAmount(state.money[from])}。`
+  if (o.amount > left) return `${site.name}這一週還能${site.exchange === true ? '換' : '洗'} ${formatAmount(Math.max(0, left))}（上限 ${formatAmount(site.cap)}）。`
+  if (state.money[from] < o.amount) return `${from === 'cash' ? '現金晶片' : '帳戶'}不夠：要${site.exchange === true ? '換' : '洗'} ${formatAmount(o.amount)}，你只有 ${formatAmount(state.money[from])}。`
   return null
 }
 

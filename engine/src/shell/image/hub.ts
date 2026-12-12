@@ -6,8 +6,8 @@ import type { ImageSettings } from './settings'
 import { normalizeCaps } from './settings'
 import type { ImageCaps, ImageProvider, ImageProviderFactory, ImageSource } from './types'
 
-export const NO_IMAGE_SERVICE = '還沒有設定生圖服務。'
-export const NO_ADULT_SERVICE = '成人場景沒有設定生圖服務。'
+export const NO_IMAGE_SERVICE = '還沒有設定生圖服務。到「設定 → 生圖來源」加一個、並在「用途與服務」選它。'
+export const NO_ADULT_SERVICE = '成人場景沒有設定生圖服務。到「設定 → 生圖來源」的「用途與服務」，替「成人場景」選一個收成人內容的服務。'
 
 /** 一張圖走哪條路：一般，或成人（要設一個 caps.adult 是 true 的服務）。 */
 export type ImageRoute = 'general' | 'adult'

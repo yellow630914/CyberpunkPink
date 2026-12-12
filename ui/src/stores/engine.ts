@@ -251,6 +251,8 @@ export const useEngine = defineStore('engine', () => {
   interface SceneRef { key: string; after: number; stale: boolean }
   const imageScenes = shallowRef<Record<string, SceneRef[]>>({})
   /** 立繪的預處理用掉的 token（沒有紀錄可記，照 ElondiaRPG 記到「其他」；這一次開啟之後的合計，不進存檔） */
+  /** 預處理、分鏡每跑一次任務就叫一次（AI 工坊的用量帳聽這個） */
+  const imageUsageFns = new Set<(u: ImageUsage) => void>()
   const imageOther = ref({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 })
   const imageTick = ref(0)
   const imageUrlMap = new Map<string, string>()
@@ -349,7 +351,9 @@ export const useEngine = defineStore('engine', () => {
     })
     // 預處理、分鏡用掉的 token：有紀錄的引擎已經記進那一則（narration.usage）；立繪的預處理沒有紀錄，記到「其他」
     g.images.onUsage((u: ImageUsage) => {
-      if (g !== game || u.report !== undefined) return
+      if (g !== game) return
+      for (const fn of [...imageUsageFns]) { try { fn(u) } catch { /* 聽的人出錯不影響生圖 */ } }
+      if (u.report !== undefined) return
       const o = imageOther.value
       imageOther.value = { input: o.input + (u.usage.input ?? 0), output: o.output + (u.usage.output ?? 0), cacheRead: o.cacheRead + (u.usage.cacheRead ?? 0), cacheWrite: o.cacheWrite + (u.usage.cacheWrite ?? 0), count: o.count + 1 }
     })
@@ -4248,6 +4252,8 @@ export const useEngine = defineStore('engine', () => {
     move: (id: string, index: number): boolean => game.images.move(id, index),
     confirm: (id: string, edits: Parameters<typeof game.images.confirm>[1] = {}): boolean => game.images.confirm(id, edits),
     clearFinished: (): number => game.images.clearFinished(),
+    /** 清掉一張已結束的工作（「知道了」）：回有沒有清掉 */
+    clearJob: (id: string): boolean => game.images.clearJob(id),
     /** 佇列的快照（測試與除錯用） */
     snapshot: (): ImageQueueSnapshot => game.images.snapshot(),
 
@@ -4351,6 +4357,8 @@ export const useEngine = defineStore('engine', () => {
     replan: (key: string, note: string, o: { version?: string; signal?: AbortSignal } = {}) => game.images.replan(key, note, o),
     /** 立繪預處理用掉的 token（沒有紀錄可記的那一份；這一次開啟之後的合計） */
     otherUsage: () => ({ ...imageOther.value }),
+    /** 預處理、分鏡每次請求的紀錄（含 token；用量帳記帳用）；回取消的函式 */
+    onUsage: (fn: (u: ImageUsage) => void): (() => void) => { imageUsageFns.add(fn); return () => { imageUsageFns.delete(fn) } },
     /** 這一局的圖庫現在的局（run）：清理沒用到的圖時留著它 */
     run: (): string => runOf(game.state),
     /** 這一局每一張目前那一版的圖，換成存檔裡的樣子（data URL）；勾了「帶圖」才叫 */

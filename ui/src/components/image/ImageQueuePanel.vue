@@ -118,6 +118,7 @@ const pct = (p: number | null): string => (p === null ? '' : `${Math.round(p * 1
         <button v-if="draggable(j.status)" type="button" class="btn sm ico" :aria-label="`${title(j)}往前`" :class="{ 'is-unavailable': i === 0 }" data-up @click="nudge(j.id, -1)">▲</button>
         <button v-if="draggable(j.status)" type="button" class="btn sm ico" :aria-label="`${title(j)}往後`" :class="{ 'is-unavailable': i === jobs.length - 1 }" data-down @click="nudge(j.id, 1)">▼</button>
         <button v-for="a in actionsOf(j.status, j.kind)" :key="a" type="button" class="btn sm" :class="{ pri: a === 'confirm' || a === 'resume' }" :data-act="a" @click="act(j.id, a)">{{ ACTION_TEXT[a] }}</button>
+        <button v-if="isFinished(j.status) && (j.error || j.notes.length)" type="button" class="btn sm ghost" data-ack @click="say(eng.images.clearJob(j.id), '收掉了。')">知道了</button>
       </div>
     </li>
   </ol>

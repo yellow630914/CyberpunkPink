@@ -492,11 +492,12 @@ const LEGALS: readonly string[] = ['free', 'register', 'permit', 'banned']
 
 /**
  * 一件構裝或一套 SKIN（內容種類 construct、skin）當成一個物品看（0ct 後續；網內的店賣它們）：類別 construct 或 skin、名字、等級、合法性（SKIN 一律自由）、標籤（類、牌子；成人向的 SKIN 多一個 adult）。
- * 只有買的那一側看得到（背包裡的構裝與 SKIN 不收：TRADE 沒有收這一類）。沒有定價（price 是 null 或沒寫：預設化身、獎品與活動送的）時沒有 price 這一欄，priced 會擋掉。
+ * 買的那一側構裝與 SKIN 都看得到；賣的那一側只有構裝（0ip-B：背包裡備用的構裝，網內的店收；SKIN 照舊只買不收）。沒有定價（price 是 null 或沒寫：預設化身、獎品與活動送的）時沒有 price 這一欄，priced 會擋掉。
  * 買到的就是背包裡 id 是構裝或 SKIN 的那一疊（和建角買的一樣；features/deck 的裝上與穿上照舊）。
  */
-export function programItem(k: Pick<Kernel, 'content'>, id: string): TradeItem | undefined {
+export function programItem(k: Pick<Kernel, 'content'>, id: string, side: 'buy' | 'sell' = 'buy'): TradeItem | undefined {
   for (const kind of [CONSTRUCT_KIND, SKIN_KIND] as const) {
+    if (side === 'sell' && kind === SKIN_KIND) continue
     if (!k.content.hasKind(kind)) continue
     const e = k.content.get<ProgramLike>(kind, id)
     if (!e) continue
@@ -514,7 +515,7 @@ export function programItem(k: Pick<Kernel, 'content'>, id: string): TradeItem |
 
 /** 物品；組裝的成品（id 是設計圖）、單獨一件零件（帶實例資料）當成一個物品看（side 與 data 決定價錢，見 productItem、partItem）。 */
 export const itemOf = (k: Pick<Kernel, 'content'>, id: string, data?: unknown, side: 'buy' | 'sell' = 'buy'): TradeItem | undefined =>
-  k.content.get<TradeItem>('item', id) ?? productItem(k, id, data, side) ?? partItem(k, id, data) ?? (side === 'buy' ? programItem(k, id) : undefined)
+  k.content.get<TradeItem>('item', id) ?? productItem(k, id, data, side) ?? partItem(k, id, data) ?? programItem(k, id, side)
 
 /** 同上，賣的時候背包裡那一件（uid）的資料也一起看。 */
 export function goodsOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'inventory'>, id: string, side: 'buy' | 'sell', uid?: string): TradeItem | undefined {
@@ -1064,6 +1065,11 @@ export function wornCount(state: GameState, item: string): number {
       const slots = gear[group]
       if (isRecord(slots)) for (const v of Object.values(slots)) if (v === item) n++
     }
+  }
+  // 構裝裝在甲板的槽上時還是背包裡的那一疊（deck 功能的 actor.ext.deck.slots；同樣只認格式）：裝著的不算備用，賣不掉（0ip-B）
+  for (const id of wearers(state)) {
+    const deck = state.actors[id]?.ext.deck
+    if (isRecord(deck) && Array.isArray(deck.slots)) for (const v of deck.slots) if (v === item) n++
   }
   return n
 }

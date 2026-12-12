@@ -476,7 +476,7 @@ const startRows = computed(() => {
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
           <WorldReport v-else-if="preview.report" :report="preview.report" :packs="chosenPacks" />
           <p class="k" data-formal-note>開局照出身來：出身給的衣物與建議的組合就是你一開始會有的。</p>
-          <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
+          <p class="setgrp">快速開始<Hint>預設角色還沒做好，下面四張現在都是灰的、不能選。做好之後，每個出身會有兩個預設角色（一個偏戰鬥、一個偏非戰鬥），選了直接填好，最後一頁還能回頭改。現在請按「基本資料」自己建一個角色。</Hint></p>
           <p class="k" data-quick-why>{{ QUICK_REASON }}</p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ eOrigins.find(o => o.id === q.origin)?.name ?? q.origin }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>
         </template>

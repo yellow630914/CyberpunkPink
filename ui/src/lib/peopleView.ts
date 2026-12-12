@@ -6,7 +6,7 @@ import { TOPIC_PREFIX } from '@engine/src/features/quest'
  */
 import type { InjectionKey } from 'vue'
 import type { GameTime } from '@engine/src'
-import { formatTime } from '@engine/src'
+import { endSentence, formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
 import { SIZE_NAME } from '@engine/src/features/favors'
 import type { InteractionView, MessageView, Memory, NearbyPerson, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
@@ -393,5 +393,6 @@ export function passerLine(members: ReadonlyArray<{ id: string; name: string }>,
   if (members.length === 0 || !members.every((m) => m.id.startsWith('passerby:'))) return null
   const m = members[0]!
   const doing = passers.find((x) => x.id === m.id)?.doing
-  return `${m.name}${doing ? `：${doing}` : ''}。路過的人，不會停下來和你說話。`
+  // doing 本身常帶句號（「…關掉。」）：用引擎的 endSentence 收尾，不再接出「。。」（0ip-B）
+  return `${endSentence(`${m.name}${doing ? `：${doing}` : ''}`)}路過的人，不會停下來和你說話。`
 }
