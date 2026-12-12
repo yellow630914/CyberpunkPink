@@ -41,7 +41,7 @@ export const clampNote = (path: string, from: unknown, to: unknown, notice: stri
 function sinkConsistent(sink: { kind: SinkKind; amount: number }, notes: ClampNote[]): { kind: SinkKind; amount: number } {
   const { kind, amount } = sink
   if ((kind === 'anchor' && amount > 0) || (kind === 'forced' && amount < 0)) {
-    notes.push(clampNote('closing.sink', kind, 'other', `「${SINK_KIND_SHORT[kind]}」是${kind === 'anchor' ? '往回拉' : '往下推'}的，方向和給的 ${amount > 0 ? '+' : ''}${amount} 對不上，這一筆記成「其他」。`))
+    notes.push(clampNote('closing.sink', kind, 'other', `這一場的沉溺原本標成「${SINK_KIND_SHORT[kind]}」（${kind === 'anchor' ? '把人往回拉，只會減、不會加' : '把人往下推，只會加、不會減'}），可是給的是 ${amount > 0 ? '+' : ''}${amount}，兩邊對不上，所以改記在「其他」；數字照原樣。`))
     return { kind: 'other', amount }
   }
   if (kind === 'trade' && amount !== 0) {

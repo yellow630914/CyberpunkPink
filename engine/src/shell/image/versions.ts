@@ -27,8 +27,14 @@ export type ParsedImageKey =
   | { run: string; type: 'bg'; district: string; block: string; slot: string }
   | { run: string; type: 'x' }
 
-/** 拆一個鍵（版本的鍵先去掉 `~<毫秒>`）；認不得是 null。 */
+/** 記住的描述（0ek-E，D4；照 ElondiaRPG 的 `<id>!desc`）存在存放裡的鍵：`<立繪的鍵>!desc`。不是版本，parseImageKey 認不得它。 */
+export const descKey = (key: string): string => `${key}!desc`
+/** 這一筆是一張圖的版本嗎（鍵是 `<key>~<毫秒>`）：記住的描述這類存放裡的別的東西不是。 */
+export const isVersionMeta = (m: Pick<ImageVersionMeta, 'version'>): boolean => m.version.includes('~') && !m.version.includes('!')
+
+/** 拆一個鍵（版本的鍵先去掉 `~<毫秒>`）；認不得是 null（帶 `!` 的記住的描述也是 null）。 */
 export function parseImageKey(raw: string): ParsedImageKey | null {
+  if (raw.includes('!')) return null
   const key = raw.includes('~') ? raw.slice(0, raw.indexOf('~')) : raw
   const i = key.indexOf(':')
   if (i <= 0) return null
@@ -135,18 +141,44 @@ export async function setCurrentVersion(store: ImageStore, key: string, version:
   return true
 }
 
-/** 刪一版：刪的是目前的那一版時，剩下最新的那一版變成目前。回 false 是那一版不在。 */
+/**
+ * 刪一版（0ek-E，照 ElondiaRPG 的 removeVersion：目前的那一版不能單獨刪，先換成別張）。回 false 是那一版不在、或它是目前的那一版。
+ */
 export async function removeVersion(store: ImageStore, key: string, version: string): Promise<boolean> {
   const list = await store.list(`${key}~`)
   const target = list.find((m) => m.version === version)
-  if (!target) return false
+  if (!target || target.current) return false
   await store.remove(version)
-  if (target.current) {
-    const rest = list.filter((m) => m.version !== version).sort(byTime)
-    const next = rest[rest.length - 1]
-    if (next) await updateMeta(store, { ...next, current: true })
-  }
   return true
+}
+
+/**
+ * 刪目前的那一版（0ek-E，照 ElondiaRPG 立繪的「刪除」）：前一版（時間比它早的最新那一版）變成目前；沒有前一版時換後一版；都沒有就沒有圖了。
+ * 回 false 是這一張沒有目前的那一版。回傳新的目前那一版的鍵（沒有是 null）。
+ */
+export async function removeCurrentVersion(store: ImageStore, key: string): Promise<{ removed: boolean; current: string | null }> {
+  const list = [...(await store.list(`${key}~`))].sort(byTime)
+  const i = list.findIndex((m) => m.current)
+  if (i < 0) return { removed: false, current: null }
+  await store.remove(list[i]!.version)
+  const next = list[i - 1] ?? list[i + 1]
+  if (next) await updateMeta(store, { ...next, current: true })
+  return { removed: true, current: next?.version ?? null }
+}
+
+/** 這一張不再有目前的那一版（0ek-E，R2：性別變了時目前的圖退成舊版）。回 false 是本來就沒有。 */
+export async function clearCurrent(store: ImageStore, key: string): Promise<boolean> {
+  const list = await store.list(`${key}~`)
+  let any = false
+  for (const m of list) if (m.current) { any = true; await updateMeta(store, { ...m, current: false }) }
+  return any
+}
+
+/** 刪一張圖的全部版本（0ek-E，插圖的「刪除」刪整張；自動分段換掉整則）。回刪了幾版。 */
+export async function removeImage(store: ImageStore, key: string): Promise<number> {
+  const list = await store.list(`${key}~`)
+  for (const m of list) await store.remove(m.version)
+  return list.length
 }
 
 /** 記憶體裡的存放（測試與沒有注入時用；關掉頁面就沒了）。 */

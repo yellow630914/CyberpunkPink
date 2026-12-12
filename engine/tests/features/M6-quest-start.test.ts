@@ -461,9 +461,9 @@ describe('rogue：敲門與 start_quest（W33）', () => {
   const uses = (g: G, m: MarkerDef): GridUse[] => g.k.grid.listUses({ k: g.k, state: g.state, map: { kind: 'subnet' }, at: { x: 1, y: 1 }, step: 0, last: true } as never, m)
   const knocks = (g: G, m: MarkerDef): GridUse[] => uses(g, m).filter((u) => u.id.startsWith(KNOCK_USE))
 
-  it('門的格子（標記 rogue_door 對得上、條件成立、沒開頭）列「敲門」；其他的格子、別的流竄 AI 的門不列', () => {
+  it('門的格子（標記 rogue_door 對得上、條件成立、沒開頭）列「敲門」；條件還沒成立列灰掉的一項帶原因（0in）；其他的格子、別的流竄 AI 的門不列', () => {
     const g = rig({ quests: [R] })
-    expect(knocks(g, door('g1', 'rg_ai'))).toEqual([])
+    expect(knocks(g, door('g1', 'rg_ai'))).toEqual([{ id: `${KNOCK_USE}:fx_rogue`, name: '敲門', block: '小零還不打算對你開口：還沒有發生過需要的那件事。' }])
     flag(g, 'fx_ok')
     expect(knocks(g, door('g1', 'rg_ai'))).toEqual([{ id: `${KNOCK_USE}:fx_rogue`, name: '敲門', block: null }])
     expect(knocks(g, door('g2', 'npc_other'))).toEqual([])

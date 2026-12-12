@@ -5,6 +5,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { EXIT_A, exitsPack } from '../helpers/cy2b1-exits'
 import { useEngine } from '../../src/stores/engine'
 import TakePanel from '../../src/components/commission/TakePanel.vue'
 import ScoutTab from '../../src/components/commission/ScoutTab.vue'
@@ -459,27 +460,24 @@ describe('5 舊系統', () => {
 
 describe('6 出口的 world.go', () => {
   it('站在出口那一格上：這一格能做的事有 world.go，world.go() 用出口的 to 與 arrive 走回隔壁那一塊', async () => {
-    // 用示意世界包（走上出口那一格引擎就換街區；人站在新街區的出口上，這時可以再走回去）
-    let done = false
-    for (let seed = 1; seed <= 30 && !done; seed++) {
-      setActivePinia(createPinia())
-      const e = useEngine()
-      e.newGame({ seed })
-      expect(e.createCharacter(DRAFT)).toEqual([])
-      const from = e.world.view()
-      const exit = from.exits[0]!
-      expect(exit.at).not.toBeNull()
-      if (!e.world.walk(exit.at!).ok || e.event.view() !== null) continue
-      const there = e.world.view()
-      if (there.block?.id !== exit.to) continue
-      const uses = e.world.grid()!.here.uses
-      expect(uses.map((u) => u.id)).toContain('world.go')
-      const r = await e.world.go()
-      expect(r.status).toBe('applied')
-      expect(e.world.view().block?.id).toBe(from.block?.id)
-      done = true
-    }
-    expect(done).toBe(true)
+    // 兩個相鄰街區的小包（走上出口那一格引擎就換街區；人站在新街區的出口上，這時可以再走回去）
+    setActivePinia(createPinia())
+    const e = useEngine()
+    e.newGame({ seed: 1, testContent: [exitsPack()] })
+    expect(e.createCharacter(DRAFT)).toEqual([])
+    expect((await e.world.arrive(EXIT_A, 'E1')).status).toBe('applied')
+    const from = e.world.view()
+    expect(from.block?.id).toBe(EXIT_A)
+    const exit = from.exits[0]!
+    expect(exit.at).not.toBeNull()
+    expect(e.world.walk(exit.at!).ok).toBe(true)
+    expect(e.event.view()).toBeNull()
+    expect(e.world.view().block?.id).toBe(exit.to)
+    const uses = e.world.grid()!.here.uses
+    expect(uses.map((u) => u.id)).toContain('world.go')
+    const r = await e.world.go()
+    expect(r.status).toBe('applied')
+    expect(e.world.view().block?.id).toBe(from.block?.id)
   })
 
   it('不在出口上：world.go() 不做事、回傳原因', async () => {

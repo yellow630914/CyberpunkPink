@@ -1,6 +1,6 @@
 // 驗收：dev/work/UI-NPC-LOOK-1.md。生成 NPC 的外貌上畫面（名冊詳情的三段描述、說話視窗的可折疊外觀）、
 // 共同記憶只列這個人參與過的（新到舊）、外觀送進 AI 的人物描述與立繪的描述。
-// 引擎用真的（示意世界包）；畫面用 Vue 的伺服器端渲染轉成 HTML；生成的人由引擎的 generateNpc 抽，用 npcs.roster 放進存檔。
+// 引擎用真的（正式世界）；畫面用 Vue 的伺服器端渲染轉成 HTML；生成的人由引擎的 generateNpc 抽，用 npcs.roster 放進存檔。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -10,14 +10,13 @@ import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { Change } from '@engine/src'
 import { Game, FakeProvider } from '@engine/src'
-import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { generateNpc, memoriesWith, npcLookText, npcView } from '@engine/src/features/npcs'
 import { answerSubject } from '@engine/src/features/npcs/subject'
 import type { Npc } from '@engine/src/features/npcs'
 import { profileFor } from '@engine/src/shell/ai/people'
 import { useEngine } from '../../src/stores/engine'
-import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
+import { FORMAL_CONTENT } from '../../src/data/formal'
 import { descRows } from '../../src/lib/peopleView'
 import TalkDialog from '../../src/dialogs/TalkDialog.vue'
 
@@ -46,12 +45,12 @@ function start() {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
+  expect(e.newGame({ seed: 5, draft: DRAFT })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
 function oracle(e: ReturnType<typeof useEngine>): Game {
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: allFeatures(), content: FORMAL_CONTENT, fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
@@ -111,11 +110,12 @@ describe('共同記憶只列這個人參與過的，新到舊', () => {
   it('memoriesOf 不含別人的記憶；說話視窗與名冊詳情都用它', async () => {
     const { e, pinia } = start()
     const add = (who: string[], text: string) => expect(e.commit({ summary: text, changes: [{ op: 'npcs.memory.add', where: { district: 'd_t' }, who, text, weight: 2 } as unknown as Change] })).toBeNull()
+    const old = e.people.memoriesOf('npc_xiaomai').map((m) => m.text) // 正式世界的小麥開局就有自己的記憶
     add(['npc_xiaomai'], '何伯的事甲。')
     add(['npc_ray'], '別人的事乙。')
     add(['npc_xiaomai', 'npc_ray'], '兩個人的事丙。')
     const mine = e.people.memoriesOf('npc_xiaomai')
-    expect(mine.map((m) => m.text)).toEqual(['兩個人的事丙。', '何伯的事甲。'])
+    expect(mine.map((m) => m.text)).toEqual(['兩個人的事丙。', '何伯的事甲。', ...old])
     expect(e.people.memoriesOf('npc_nobody')).toEqual([])
     const g = oracle(e)
     expect(mine).toEqual(memoriesWith(g.state, 'npc_xiaomai'))

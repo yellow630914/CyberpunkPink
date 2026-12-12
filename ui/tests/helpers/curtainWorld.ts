@@ -8,6 +8,7 @@ import { useEngine } from '../../src/stores/engine'
 import { BRIDGE_PACK, giveBridge } from './giveBridge'
 import { wearDeck } from './wearDeck'
 import { LIVE_PACK, giveLive } from './giveLive'
+import { giveInvite } from './cy2b1-invite'
 
 export type Rec = Record<string, unknown>
 export type Eng = ReturnType<typeof useEngine>
@@ -109,7 +110,7 @@ export async function start(o: Opts = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  e.newGame({ seed: o.seed ?? 7, testContent: [pack(!!o.door), BRIDGE_PACK, ...(o.live ? [LIVE_PACK] : [])], testFeatures: [HELPER, CAST], demo: { on: true } })
+  e.newGame({ seed: o.seed ?? 7, testContent: [pack(!!o.door), BRIDGE_PACK, ...(o.live ? [LIVE_PACK] : [])], testFeatures: [HELPER, CAST] })
   expect(e.createCharacter(DRAFT)).toEqual([])
   expect(e.commit({ summary: '給甲板', changes: [give('dk_own', 1, { uid: 'D1' })] })).toBeNull()
   expect(wearDeck(e, 'D1')).toBeNull()
@@ -130,7 +131,7 @@ export async function start(o: Opts = {}) {
 export async function joined(o: Opts = {}) {
   for (let seed = 1; seed <= 60; seed++) {
     const g = await start({ ...o, seed })
-    expect(g.e.curtain.invite()).toBeNull()
+    expect(giveInvite(g.e, [pack(!!o.door), BRIDGE_PACK, ...(o.live ? [LIVE_PACK] : [])], [HELPER, CAST])).toBeNull()
     await g.e.curtain.interview({ tier: 'floor', skill: 'negotiate' })
     if (g.e.curtain.member()?.member) {
       expect((await g.e.curtain.taste(TASTE3)).status).toBe('applied')

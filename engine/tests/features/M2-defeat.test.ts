@@ -433,10 +433,13 @@ describe('存檔規則：扣現金的上限、拿走裝備', () => {
 
   it('事件寫扣現金 5,000、身上 1,000、比例 0.5、金額上限 300 → 只扣 300（演的時候）', async () => {
     const { g } = await play({ faction: 'hizakura', events, cash: 1000, rules })
-    expect(asked(g).accept).toMatchObject({ money_max: 300, gear_taken: true })
+    // 0ik⑩：事件沒有拿裝備的結果，戰敗頁就不寫「會被拿走」
+    expect(asked(g).accept).toMatchObject({ money_max: 300, gear_taken: false })
     pickOpt(g, 'o1')
     expect(g.state.money.cash).toBe(700)
     expect(g.state.flags.signed).toBe(true)
+    // 0in：事件演完、錢已經拿走了，右欄不再寫「最多拿」（接受不會再拿）
+    expect(asked(g).accept).toMatchObject({ money_max: 0, gear_taken: false })
   })
 
   it('不演的時候同樣是 300', async () => {
@@ -715,7 +718,7 @@ describe('事件演不起來：不讓打輸的這一步整個回滾', () => {
     const reports = await lose(g)
     expect(actions(reports)).toEqual(['battle.end', 'defeat.pending'])
     expect(defeatOf(g.state)).toMatchObject({ stage: 'played', skipped: true })
-    expect((reports[1]!.narration?.results ?? []).join('')).toMatch(/戰敗事件開不起來/)
+    expect((reports[1]!.narration?.results ?? []).join('')).toMatch(/戰敗事件演不起來/)
     g.commit(acceptDefeat(g.k, g.state))
     expect(g.state.money.cash).toBe(1900)
   })

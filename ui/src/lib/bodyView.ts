@@ -189,7 +189,7 @@ const money = (n: number, pay: string | null): string => (n > 0 ? `${n.toLocaleS
 const selfRow = (self: { skill: string; dc: number; bonus: number; chance?: number } | undefined, skillName: (id: string) => string): Row[] =>
   self ? [{ label: '自己動刀', value: `${skillName(self.skill)}對 DC ${self.dc}${chanceText(self)}`, note: `加值 ${signed(self.bonus)}` }] : []
 
-type InstallQ = { price: number; fee: number; pay: string | null; sink: number; minutes: number; recovery_minutes: number; complication: number; registered: boolean; via: string; self?: { skill: string; dc: number; bonus: number } }
+type InstallQ = { price: number; fee: number; pay: string | null; sink: number; minutes: number; recovery_minutes: number; complication: number; registered: boolean; via: string; weekly_license?: number; weekly_upkeep?: number; self?: { skill: string; dc: number; bonus: number } }
 /** 安裝（也給換橋用）的報價列。 */
 export function installRows(q: InstallQ, skillName: (id: string) => string): Row[] {
   return [
@@ -200,6 +200,9 @@ export function installRows(q: InstallQ, skillName: (id: string) => string): Row
     { label: '休養', value: spanText(q.recovery_minutes) },
     ...(q.via === 'self' ? [] : [{ label: '併發症', value: pctText(q.complication), tone: q.complication > 0 ? 'warn' as const : 'plain' as const }]),
     { label: '登記', value: q.registered ? '登記在橋 ID 上' : '不登記' },
+    // 裝上之後每週帳單多收的（0ik⑦；引擎的 weekly_license、weekly_upkeep）：玩家裝之前就看得到，不是裝完才在帳單發現
+    ...((q.weekly_license ?? 0) > 0 ? [{ label: '每週授權費', value: (q.weekly_license ?? 0).toLocaleString('en-US') + '（帳單從帳戶扣；沒付就鎖）', tone: 'warn' as const }] : []),
+    ...((q.weekly_upkeep ?? 0) > 0 ? [{ label: '每週保養費', value: (q.weekly_upkeep ?? 0).toLocaleString('en-US') + '（帳單從帳戶扣）', tone: 'warn' as const }] : []),
     ...selfRow(q.self, skillName),
   ]
 }

@@ -75,7 +75,9 @@ describe('0i8 連動：效果用掉了、後面還有路', () => {
 
 describe('0i8 接案前的報酬與預付', () => {
   it('payLine 寫報酬、預付比例與金額、尾款、評價加減；沒有預付寫沒有預付', () => {
-    expect(payLine({ reward: 190, pct: 30, advance: 57, balance: 133 })).toBe('報酬 C$190：接下就先付 30%（C$57），尾款 C$133；做完看評價加減（S +20%、A +10%、C −10%）。')
+    // 0ik①：預設任務線的委託不看評價，畫面不寫「看評價加減」；規則有加減（rating_bonus）才寫
+    expect(payLine({ reward: 190, pct: 30, advance: 57, balance: 133 })).toBe('報酬 C$190：接下就先付 30%（C$57），尾款 C$133；做完照這個數字入帳，不看評價。')
+    expect(payLine({ reward: 190, pct: 30, advance: 57, balance: 133, rating_bonus: { S: 0.2, A: 0.1, C: -0.1 } })).toBe('報酬 C$190：接下就先付 30%（C$57），尾款 C$133；做完看評價加減（S +20%、A +10%、C −10%）。')
     expect(payLine({ reward: 1440, pct: 0, advance: 0, balance: 1440 })).toContain('沒有預付')
     expect(payLine({ reward: 12000, pct: 30, advance: 3600, balance: 8400 })).toContain('C$12,000')
   })
@@ -132,7 +134,7 @@ describe('0i8 其他畫面句子', () => {
   })
 
   it('內海的戰敗頁標題寫「內海戰鬥」，不寫「現實戰鬥」', () => {
-    expect(combatSrc).toContain("defeatNet ? '內海戰鬥' : '現實戰鬥'")
+    expect(combatSrc).toContain("defeatNet.value ? '內海戰鬥' : '現實戰鬥'")
   })
 
   it('守衛卡的「先動手」用引擎給的原因（不再寫死 null）', () => {
@@ -140,7 +142,7 @@ describe('0i8 其他畫面句子', () => {
   })
 
   it('「任務等待中」不再貼在左下角（蓋住狀態列與縮小後的階段底欄）', () => {
-    expect(questSrc).toMatch(/\.qbadge \{[^}]*right: var\(--space-5\); bottom: calc\(var\(--space-5\) \+ var\(--stage-bar-h, 44px\)\)/)
+        expect(questSrc).toMatch(/\.qbadge \{[^}]*left: 50%; transform: translateX\(-50%\);[^}]*bottom: calc\(var\(--space-5\) \+ var\(--stage-bar-h, 44px\)\)/) // 0ik：改放正中，不蓋右欄
     expect(stageSrc).toContain('min-height: var(--stage-bar-h, 44px)')
   })
 })

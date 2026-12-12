@@ -141,6 +141,8 @@ export interface LaunderRow {
   places: string[]
   /** 營業時間 [開, 關]（整點，跨午夜時開比關大）；全天營業是 null */
   hours: [number, number] | null
+  /** 銀行的兌換窗口（不是洗錢；畫面寫「兌換」） */
+  exchange: boolean
   /** 站在自己的店面裡才洗得了的據點（沒有固定的店，places 是空的，但不是「沒地方」） */
   ownShop: boolean
   /** 人現在站著的設施上就是這個據點的店時，那間店的 id（畫面可以直接打開它）；不是是 null */
@@ -210,13 +212,13 @@ function siteBlock(k: Kernel, state: GameState, id: string, site: LaunderSite): 
 export function launderRows(k: Kernel, state: GameState): LaunderRow[] {
   return Object.entries(tradeRules(k).launder).map(([id, site]) => {
     const used = launderedThisWeek(k, state, id)
-    return { id, name: site.name, fee: site.fee, cap: site.cap, used, left: Math.max(0, site.cap - used), block: siteBlock(k, state, id, site), places: launderPlaces(k, id), ownShop: site.own_shop === true, hours: site.hours ? [site.hours[0], site.hours[1]] : null, here: hereShop(k, state, id) }
+    return { id, name: site.name, fee: site.fee, cap: site.cap, used, left: Math.max(0, site.cap - used), block: siteBlock(k, state, id, site), places: launderPlaces(k, id), ownShop: site.own_shop === true, exchange: site.exchange === true, hours: site.hours ? [site.hours[0], site.hours[1]] : null, here: hereShop(k, state, id) }
   })
 }
 
 /** 洗得了嗎：回傳原因（一句）；洗得了是 null。 */
 export function launderBlock(k: Kernel, state: GameState, o: LaunderOpts): string | null {
-  if (state.battle) return '戰鬥中不能洗錢。'
+  if (state.battle) return '戰鬥中不能洗錢或兌換。'
   const site = tradeRules(k).launder[o.site]
   if (!site) return `沒有「${String(o.site)}」這個洗錢據點。`
   if (o.to !== 'cred' && o.to !== 'cash') return '要選洗成什麼：帳上的錢（cred）或現金晶片（cash）。'
@@ -246,7 +248,7 @@ export function launderDraft(k: Kernel, state: GameState, o: LaunderOpts): Repor
   trade.laundered[o.site] = { week: weekOf(k, state), amount: launderedThisWeek(k, state, o.site) + o.amount }
   const changes: Change[] = [{ op: from, delta: -o.amount }, { op: o.to, delta: got }, tradeChange(state, trade, rules.decay_recover)]
   const name = { cash: '現金晶片', cred: '帳戶' }
-  const summary = `在${site.name}洗錢：${name[from]} ${formatAmount(o.amount)} 換成${name[o.to]} ${formatAmount(got)}（抽成 ${formatAmount(cut)}）。`
+  const summary = `在${site.name}${site.exchange === true ? '兌換' : '洗錢'}：${name[from]} ${formatAmount(o.amount)} 換成${name[o.to]} ${formatAmount(got)}（抽成 ${formatAmount(cut)}）。`
   return {
     kind: 'deal', action: LAUNDER_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: LAUNDER_ACTION, data: { site: o.site, to: o.to, amount: o.amount, got, cut } }],

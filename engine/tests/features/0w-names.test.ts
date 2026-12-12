@@ -103,6 +103,16 @@ describe('不變式 2782：附近的人不列無名路人（待修 0w）', () =>
     expect(npcs.nearbyPeople(g.k, g.state).folded.concat(npcs.nearbyPeople(g.k, g.state).near).some((p) => p.id === target.id)).toBe(false)
   })
 
+  it('0in：passersHere 列出看得到的路人與他們現在在做什麼（只讀、沒有互動），沒有的人不在裡面', () => {
+    const g = lane({ passers: { count: EVERY([3, 3]), pool: [{ id: 'p1', name: '路人甲', doing: ['在等人。'] }] } })
+    const target = passers(g)[0]!
+    meet(g, target.id)
+    const list = npcs.passersHere(g.k, g.state)
+    expect(list.length).toBe(passers(g).filter((p) => p.seen).length)
+    expect(list.find((p) => p.id === target.id)).toMatchObject({ name: '路人甲', near: true, dist: 1, doing: '在等人。' })
+    expect(list.every((p) => p.id.startsWith('passerby:'))).toBe(true)
+  })
+
   it('具名的人照列：站到何伯旁邊，他在附近的人裡（路人在旁邊也一樣）', () => {
     const g = lane({ passers: { count: EVERY([3, 3]), pool: [{ id: 'p1', name: '路人甲' }] } })
     meet(g, M6_HEBO)

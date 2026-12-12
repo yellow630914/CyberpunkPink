@@ -32,7 +32,7 @@ import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
 import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
 import { outsideOptions, outsideUses, sinkBarsOf } from '../lib/outsideView'
-import { gridTokens, personCells } from '../lib/peopleView'
+import { gridTokens, passerLine, personCells } from '../lib/peopleView'
 import { endLineOf, evergleamOptions, evergleamUses, withTollGate } from '../lib/evergleamView'
 import type { Point } from '../data/types'
 
@@ -103,7 +103,12 @@ function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   const r = e.net.walk(to)
   if (!r.ok) ui.toast(r.reason ?? '現在走不了。', 'warn')
 }
-const onCell = (p: Point) => go([p.x, p.y])
+function onCell(p: Point) {
+  // 網內的無名路人：點了說一句他在做什麼（引擎的 passersHere），不是沒反應（0io）
+  const line = passerLine(pAt.value[`${p.x},${p.y}`]?.members ?? [], e.people.passers())
+  if (line) { ui.toast(line); return }
+  go([p.x, p.y])
+}
 const onStep = (d: Point) => go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
 
 // ---- 節點上的事 ----

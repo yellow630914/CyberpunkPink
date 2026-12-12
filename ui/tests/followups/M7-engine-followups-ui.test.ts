@@ -1,6 +1,6 @@
 // 驗收：dev/work/M7-engine-followups-ui.md（cpp-ui）。把引擎補的查詢接到畫面上：指南的紀錄、待處理清單、搭車（改目的地、車上能做的事）、
 // 中間人的店、機甲整備、角色卡的屬性來源、夥伴的好感數字、借來的甲板與開門、監視器清單、插圖的場景清單、AI 工坊預覽的狀態。
-// 引擎用真的（AI 關著）；內容是示意世界包（搭車、中間人）或測試自帶的假功能（待處理清單）。
+// 引擎用真的（AI 關著）；內容是正式世界（搭車、中間人）或測試自帶的假功能（待處理清單）。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -14,8 +14,6 @@ import { useGame } from '../../src/stores/game'
 import { useGuides } from '../../src/lib/useGuides'
 import { pendingDue, pendingKindColor, pendingKindName, pendingTarget } from '../../src/lib/pendingView'
 import { rideEntry } from '../../src/lib/rideUses'
-import { blockIdOf } from '../../src/data/demo'
-import { markerOfFacility } from '../../src/data/demo/world'
 import { DRAFT } from '../commission/fixtures'
 import PendingDialog from '../../src/dialogs/PendingDialog.vue'
 import MemoDialog from '../../src/dialogs/MemoDialog.vue'
@@ -172,8 +170,7 @@ describe('2 待處理清單（引擎的 pendingList）', () => {
 describe('3 搭車：改目的地、車上能做的事（引擎的 rideUses、destBlock、setDest）', () => {
   async function ride(): Promise<{ e: Eng; pinia: ReturnType<typeof createPinia> }> {
     const s = start()
-    const b = blockIdOf('hive', '天井市場')
-    expect((await s.e.world.arrive(b, 'F3')).status).toBe('applied')
+    expect((await s.e.world.arrive('b_hive_atrium', 'F9')).status).toBe('applied')
     const line = s.e.transit.view().station!.lines.find((l) => l.open)!
     // 掃描強度的閘門會開一個事件：照引擎的流程走到上車
     const r = await s.e.transit.board({ line: line.id, dir: 1, pay: 'cash' })
@@ -233,12 +230,12 @@ describe('4 中間人的店（引擎的 fixersHere）、5 機甲整備（引擎�
   it('站在阿蓮雜貨：店主是哪幾位、肯不肯見你都是引擎的；不在店裡是空的', async () => {
     const { e } = start()
     expect(e.fixer.here()).toEqual([])
-    const b = blockIdOf('hive', '天井市場')
-    expect((await e.world.arrive(b, markerOfFacility(b, 'alian')!)).status).toBe('applied')
-    expect(e.fixer.here()).toEqual([{ id: 'fx_alian', name: '阿蓮雜貨的後間', npc: 'npc_lian', open: true, reason: null }])
+    expect((await e.world.arrive('b_hive_atrium', 'F1')).status).toBe('applied')
+    expect(e.fixer.here()).toEqual([{ id: 'fx_alian', name: '阿蓮', npc: 'npc_lian', open: true, reason: null }])
     expect(mainSrc).toContain('e.fixer.here()')
     expect(mainSrc).toContain('e.garage.here()')
-    expect(mainSrc).toMatch(/ENGINE_SERVICES = \[[^\]]*'fixer'[^\]]*'mech'/)
+    // 0cy 2D：舊的示意服務表 ENGINE_SERVICES 已刪，入口只剩引擎的 here()
+    expect(mainSrc).not.toContain('ENGINE_SERVICES')
   })
   it('機甲整備的地方問引擎：街上沒有就是空的', () => {
     const { e } = start()

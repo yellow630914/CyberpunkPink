@@ -21,7 +21,6 @@ import { baseEntry, keysOfText, loreRows, lorePartsOf, withLoreEdit, withNewLore
 import { jumpOfBlock, secId, prePostId } from '../../src/lib/workshopView'
 import { fmtMs, fmtPct, showValue } from '../../src/lib/workshopFormat'
 import { samplesOf } from '../../src/data/prompts/samples'
-import { demoPack } from '../../src/data/demo'
 import { DRAFT, PACK } from '../commission/fixtures'
 import AiWorkshopScreen from '../../src/screens/AiWorkshopScreen.vue'
 import TaskPage from '../../src/components/workshop/TaskPage.vue'
@@ -85,14 +84,11 @@ beforeEach(() => {
 
 // =============================================================================================
 describe('0 假資料拿掉、不寫規則', () => {
-  it('LORE_DEFAULTS 與世界書的預算假算法不在 ui/src；世界書的條目搬到示意世界包的 lore_entry', () => {
+  it('LORE_DEFAULTS 與世界書的預算假算法不在 ui/src', () => {
     for (const [f, src] of Object.entries(ALL)) {
       if (f.endsWith('.test.ts')) continue
       expect(src, f).not.toMatch(/LORE_DEFAULTS|BUDGET_DEFAULTS|budgetUse|loreChanges/)
     }
-    const lore = (demoPack().content as Record<string, unknown[]>).lore_entry as Array<{ id: string }>
-    expect(lore.length).toBeGreaterThanOrEqual(7)
-    expect(lore.map((x) => x.id)).toContain('lore_city')
   })
   it('新的元件不寫死色碼、不寫命中價格 DC 這類規則', () => {
     expect(MINE.length).toBe(5)

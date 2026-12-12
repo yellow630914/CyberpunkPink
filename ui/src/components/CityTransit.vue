@@ -23,6 +23,16 @@ const e = useEngine()
 const ui = useUi()
 const api = useMapApi()
 const net = computed(() => api.network?.() ?? null)
+/** 全程車資用哪種錢的圖示：每一段搭的線收什麼（線的 pay 是引擎的）；全都只收現金寫現金，全都收帳戶寫帳戶，混著的不畫圖示、寫 C$（0in） */
+const planPay = computed<'acc' | 'cash' | null>(() => {
+  const plan = answer.value?.plan
+  if (!plan || !net.value) return null
+  const pays = plan.legs.filter(l => l.kind === 'ride').map(l => net.value!.lines.find(x => x.id === (l as { line: string }).line)?.pay ?? [])
+  if (!pays.length) return null
+  if (pays.every(p => p.length > 0 && !p.includes('cred'))) return 'cash'
+  if (pays.every(p => p.includes('cred'))) return 'acc'
+  return null
+})
 const colors = computed(() => lineColors(net.value?.lines ?? []))
 const taxi = computed(() => e.transit.view().taxi)
 const from = ref<string>('')
@@ -82,7 +92,7 @@ const taxiOpen = ref(false)
           <label>到<select v-model="to" data-route-to><option value="">選終點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>
         </div>
         <div v-if="answer && answer.plan" class="plan" data-route-plan>
-          <p class="sum"><b>約 {{ answer.plan.minutes }} 分</b><span>車資 <MoneyTag kind="acc" :amount="answer.plan.fare" :size="13" /></span><span>換車 {{ answer.plan.transfers }} 次</span></p>
+          <p class="sum"><b>約 {{ answer.plan.minutes }} 分</b><span>車資 <MoneyTag v-if="planPay" :kind="planPay" :amount="answer.plan.fare" :size="13" /><template v-else>C${{ answer.plan.fare }}（各段收的錢不同）</template></span><span>換車 {{ answer.plan.transfers }} 次</span></p>
           <ol class="legs">
             <li v-for="(l, i) in answer.plan.legs" :key="i" class="leg" :class="l.kind" :style="l.kind === 'ride' ? { '--lc': colors[l.line] } : undefined" data-leg>
               <i class="bar" />{{ legText(l) }}

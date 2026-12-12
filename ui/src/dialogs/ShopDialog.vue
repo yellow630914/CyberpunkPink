@@ -15,6 +15,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { legalName, withoutGradeMark } from '../lib/gearView'
+import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
 import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
@@ -56,7 +57,9 @@ const launderSite = computed(() => e.trade.launderSite(props.shopId))
 const launderOnly = computed(() => !!launderSite.value && !!view.value && view.value.shelf.length === 0 && view.value.deals.length === 0 && view.value.sell.length === 0)
 /** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
-const gradeOf = (id: string): number => look.item(id)?.grade ?? 1
+const gradeOf = (id: string): number => look.item(id)?.grade ?? view.value?.shelf.find((r) => r.item === id)?.grade ?? 1
+/** 貨架上那一列的分類：成人道具寫「成人道具」（引擎的貿易分類把它們歸在日用，玩家看不出是什麼；0ik ⑥） */
+const catName = (r: { item: string; tradeCategoryName: string }): string => (look.item(r.item)?.category === 'toy' ? '成人道具' : r.tradeCategoryName)
 const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
 const focusQuote = computed(() => {
@@ -68,9 +71,10 @@ const focusQuote = computed(() => {
 const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : null))
 const districtName = (id: string): string => e.world.entry<{ name?: string }>('district', id)?.name ?? id
 
-function slotOf(item: string, name: string, tags?: readonly string[]) {
+function slotOf(item: string, name: string, tags?: readonly string[], grade?: number) {
   const d = look.item(item)
-  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : {}), ...(tags ? { tags } : {}) })
+  // 構裝與 SKIN（網內的店賣）不在物品表裡：等級用貨架那一列引擎給的 grade，不退成 I（0io）
+  return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : grade !== undefined ? { grade } : {}), ...(tags ? { tags } : {}) })
 }
 /** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
 const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)
@@ -166,7 +170,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-if="tab === 'buy' && view.deals.length" class="deals" data-deals>
           <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份、買不了的原因都是系統的。</Hint></p>
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
-            <ItemSlot :item="slotOf(d.item, d.name)" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
+            <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
             <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
             <ReasonButton sm :reason="d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">放進車</ReasonButton>
@@ -175,10 +179,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-if="tab === 'buy'" class="goods" data-shelf>
           <div v-if="!view.shelf.length" class="empty-note">今天沒有上架的東西。</div>
           <div v-for="r in view.shelf" :key="r.item" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock), sel: focus?.mode === 'buy' && focus.item === r.item }" :style="{ '--gc': `var(--g${r.grade})` }" :data-item="r.item">
-            <ItemSlot :item="slotOf(r.item, r.name, r.tags)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
+            <ItemSlot :item="slotOf(r.item, r.name, r.tags, r.grade)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">
-              <b>{{ withoutGradeMark(r.name, r.grade) }}</b>
-              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ r.tradeCategoryName }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
+              <b>{{ nameWithAlias(withoutGradeMark(r.name, r.grade), look.item(r.item)) }}</b>
+              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ catName(r) }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
             </div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
             <ReasonButton sm :reason="r.block ?? lock" :data-add="r.item" @go="addBuy(r.item)">放進車</ReasonButton>
@@ -188,7 +192,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <div v-if="!view.sell.length" class="empty-note">背包裡沒有這間店收的東西。</div>
           <div v-for="r in view.sell" :key="`${r.item}:${r.uid ?? ''}`" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(r.item)})` }" :data-sell-item="r.item">
             <ItemSlot :item="slotOf(r.item, r.name)" :qty="r.qty" size="sm" @select="focus = { mode: 'sell', item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }" />
-            <div class="gi"><b>{{ withoutGradeMark(r.name, gradeOf(r.item)) }}</b><small>{{ r.tradeCategoryName }}<template v-if="r.cargo">・貨物</template><template v-if="r.decay < 1">・收購 ×{{ r.decay.toFixed(2) }}</template></small></div>
+            <div class="gi"><b>{{ nameWithAlias(withoutGradeMark(r.name, gradeOf(r.item)), look.item(r.item)) }}</b><small>{{ catName(r) }}<template v-if="r.cargo">・貨物</template><template v-if="r.decay < 1">・收購 ×{{ r.decay.toFixed(2) }}</template></small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price" :size="13" /><small>×{{ r.qty }}</small></div>
             <ReasonButton sm :reason="r.block ?? lock" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
           </div>

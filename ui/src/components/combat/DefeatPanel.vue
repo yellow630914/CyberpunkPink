@@ -36,9 +36,11 @@ const keptNote = computed(() => (v.value ? commissionKept(v.value, engine.defeat
 const place = computed(() => engine.battlePlace())
 /** 內海的戰敗多顯示被定位、被扣線（引擎的 defeatView；現實是空的） */
 const netRows = computed(() => (v.value ? defeatNetRows(v.value) : []))
+/** 誰得勝：沒有勢力（faction 是 'none' 或空）就不寫這一格，不露程式字（0in） */
 const winner = computed(() => {
   const f = engine.defeat?.faction
-  return f ? engine.contentName('faction', f) ?? f : '對方'
+  if (!f || f === 'none') return ''
+  return engine.contentName('faction', f) ?? ''
 })
 const accept = computed(() => groups.value?.final.find((c) => c.id === 'accept'))
 const retryBtn = computed(() => groups.value?.final.find((c) => c.id === 'retry'))
@@ -62,12 +64,12 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
     <header class="da-head">
       <h3>{{ DEFEAT_NAME[v.outcome] ?? v.outcome }}</h3>
       <span v-if="place" class="tag" data-defeat-place>{{ place }}</span>
-      <span class="tag" data-defeat-winner>{{ winner }}得勝</span>
+      <span v-if="winner" class="tag" data-defeat-winner>{{ winner }}得勝</span>
       <span class="tag hot" data-defeat-event>{{ v.event.name }}</span>
       <span v-if="v.event.tier" class="tag" data-defeat-tier :title="TIER_HINT[v.event.tier]">{{ TIER_NAME[v.event.tier] ?? v.event.tier }}</span>
       <span v-if="v.event.adult" class="tag warn">成人向</span>
     </header>
-    <p v-if="v.event.tier && TIER_HINT[v.event.tier]" class="t-fine tier-note" data-defeat-tier-hint>這一版戰敗事件是「{{ TIER_NAME[v.event.tier] ?? v.event.tier }}」：{{ TIER_HINT[v.event.tier] }}</p>
+    <p v-if="v.event.tier && v.event.tier !== 'generic' && TIER_HINT[v.event.tier]" class="t-fine tier-note" data-defeat-tier-hint>這一版戰敗事件是「{{ TIER_NAME[v.event.tier] ?? v.event.tier }}」：{{ TIER_HINT[v.event.tier] }}</p>
 
     <div class="da-main">
       <div class="da-left">
@@ -107,6 +109,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
         <section class="cell" data-cell="now">
           <b class="h">{{ cons.now.title }}</b>
           <dl class="rows"><template v-for="r in [...cons.now.rows, ...netRows]" :key="r.k + r.v"><dt>{{ r.k }}</dt><dd :class="r.tone">{{ r.v }}</dd></template></dl>
+          <small v-if="cons.now.note" class="t-fine" data-defeat-phase-note>{{ cons.now.note }}</small>
           <template v-if="cons.now.lines.length">
             <small class="t-fine">接受的話會發生</small>
             <ul class="lines" data-defeat-lines><li v-for="(l, i) in cons.now.lines" :key="i">{{ l }}</li></ul>

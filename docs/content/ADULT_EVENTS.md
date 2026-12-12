@@ -542,7 +542,7 @@
 
 ### 鄰居把你拖進門（`ev_ad_downed_hive`）
 
-- **在哪、條件**：成人事件；蜂巢各塔的走廊，任何時段；`enter_block`；`walk`；`requires: all [ wounded {}, neighborhood { min: −4 } ]`（帶著重傷走在街上，原 `downed`，AUDIT-events E31；鄰里不差）。
+- **在哪、條件**：成人事件；蜂巢四號塔、西棟、東側的走廊，任何時段；`enter_block`；`walk`；`requires: all [ wounded {}, neighborhood { min: −4 } ]`（帶著重傷走在街上，原 `downed`，AUDIT-events E31；鄰里不差）。
 - **類型**：人情；權重 4；重複間隔 5 天。
 - **登場**：$a 生成的鄰居（男娘或女性，照鄰里的名單），或佐伯遙（親密度 20 以上時 ×2，限深夜）。
 - **開場**：你倒在自己家門前三公尺的地方，鑰匙掉在排水溝蓋上。隔壁的門開了一條縫，一隻手伸出來抓住你的衣領，把你一路拖進了一間堆滿紙箱的房間。

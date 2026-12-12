@@ -1,4 +1,5 @@
-import type { ImageCaps, ImageFrom, ImageJobView, ImageRequest, ImageVersionMeta } from '@engine/src'
+import { capsFor, kindOfKey, queueAheadText, sceneProgressText } from '@engine/src'
+import type { ImageCaps, ImageFrom, ImageJobView, ImageRating, ImageRequest, ImageTweak, ImageVersionMeta } from '@engine/src'
 
 /**
  * 立繪框、正文插圖、進階模式的整理（PROMPTS 10.6、UI 15.4）：只決定畫哪些欄位、灰不灰、怎麼排；
@@ -25,9 +26,13 @@ export function fieldWhy(caps: ImageCaps | null, f: StudioField): string | null 
   return ok[f] ? null : NOT_SUPPORTED
 }
 
-/** 尺寸能填的範圍（自由尺寸）或固定的幾種；介面只用來提示，夾值是引擎的。 */
-export function sizeChoices(caps: ImageCaps | null): Array<{ w: number; h: number }> | null {
-  return caps && 'fixed' in caps.sizes ? caps.sizes.fixed : null
+/**
+ * 尺寸能填的範圍（自由尺寸）或固定的幾種；介面只用來提示，夾值是引擎的。
+ * key 是這張圖的鍵（立繪與插圖的尺寸可以不同：能力表的 kindSizes，引擎的 capsFor）；沒給照 caps.sizes。
+ */
+export function sizeChoices(caps: ImageCaps | null, key?: string): Array<{ w: number; h: number }> | null {
+  const c = caps && key !== undefined ? capsFor(caps, kindOfKey(key)) : caps
+  return c && 'fixed' in c.sizes ? c.sizes.fixed : null
 }
 
 /** 目前在第幾版（0 起算）；找不到是 -1。 */
@@ -52,11 +57,15 @@ export function versionLabel(versions: readonly ImageVersionMeta[], version: str
 /** 圖要插在第幾段之後：超過段數的放在最後一段之後；沒有段落的放 0（最前面）。 */
 export const placeAfter = (after: number, paragraphs: number): number => (paragraphs <= 0 ? 0 : Math.max(1, Math.min(paragraphs, after)))
 
-/** 把這則紀錄的圖與工作分到各段之後：回 段落序號（1 起算）→ 鍵的清單。 */
-export function groupAfter<T extends { after: number }>(items: readonly T[], paragraphs: number): Map<number, T[]> {
+/**
+ * 把這則紀錄的圖分到各段之後：回 段落序號（1 起算）→ 圖的清單。
+ * 舊的（stale：正文重寫之後對不上，H2）一律放在最後一段之後，排在對得上的後面（引擎的 scenesOf 已經照這個排好）。
+ */
+export function groupAfter<T extends { after: number; stale?: boolean }>(items: readonly T[], paragraphs: number): Map<number, T[]> {
   const out = new Map<number, T[]>()
-  for (const it of items) {
-    const at = placeAfter(it.after, paragraphs)
+  const ordered = [...items.filter((x) => x.stale !== true), ...items.filter((x) => x.stale === true)]
+  for (const it of ordered) {
+    const at = it.stale === true ? Math.max(0, paragraphs) : placeAfter(it.after, paragraphs)
     out.set(at, [...(out.get(at) ?? []), it])
   }
   return out
@@ -131,3 +140,44 @@ export function requestOfForm(f: StudioForm, o: { adult: boolean; size: { w: num
 
 /** 遮罩畫布的筆刷：一筆是一串點與粗細；白的是要重畫（暫定的遮罩約定）。 */
 export interface MaskStroke { size: number; erase: boolean; points: Array<[number, number]> }
+
+
+// ---- 0ek-U：工作的字、圖下的字、微調的預設、分鏡的位置 ----
+
+/** 評級的中文（圖下的「人物名・一般／暗示／成人」，H10） */
+export const RATING_TEXT: Record<ImageRating, string> = { general: '一般', suggestive: '暗示', explicit: '成人' }
+
+/**
+ * 一件工作現在要寫的字（E2，照 ElondiaRPG）：排隊的寫「排隊中（前面還有 N 張）…」；一則紀錄的插圖寫「生成插圖中（k／N）…」；
+ * 展開的那一張後面加「第 n／共 m 張」；AI 全關、規則組組好的立繪停在等你確認時另外說一句。其餘照引擎的狀態字。數字全是引擎給的。
+ */
+export function jobText(j: Pick<ImageJobView, 'kind' | 'status' | 'text' | 'ahead' | 'batch' | 'part' | 'prep'>): string {
+  if (j.status === 'queued') return queueAheadText(j.ahead ?? 0)
+  if (j.status === 'waiting' && (j.ahead ?? 0) > 0) return queueAheadText(j.ahead!)
+  if (j.kind === 'scenes' && j.batch && (j.status === 'render' || j.status === 'waiting' || j.status === 'preprocess')) return sceneProgressText(j.batch.done, j.batch.total)
+  if (j.status === 'review' && j.prep === 'rules') return '用規則組組好了（AI 全關），等你確認'
+  if (j.part && j.part.of > 1 && j.status !== 'done' && j.status !== 'failed' && j.status !== 'canceled') return `${j.text}（第 ${j.part.n}／${j.part.of} 張）`
+  return j.text
+}
+
+/** 預處理好了之後那一句：AI 全關時立繪是照規則組組的，不是 AI 寫的。 */
+export const reviewLead = (prep: ImageJobView['prep'] | undefined): string => (prep === 'rules' ? '用規則組組好了（AI 全關），等你確認。' : prep === 'none' ? '這個服務選了不預處理，描述原樣送出，等你確認。' : '預處理好了，等你確認。')
+
+/** 圖下的字：「人物名・人物名・成人」。人物與評級是分鏡記在版本上的；沒有分鏡（舊的、上傳的）只寫評級，立繪沒有。 */
+export function figureCaption(m: Pick<ImageVersionMeta, 'plan' | 'rating'> | null, nameOf: (ref: string) => string | undefined): string {
+  if (!m?.plan) return ''
+  const names = m.plan.characters.map((c) => nameOf(c.ref) ?? '').filter((n) => n !== '')
+  return [...names, RATING_TEXT[m.rating] ?? RATING_TEXT.general].join('・')
+}
+
+/** 微調的預設：立繪全給，插圖只給標了 scene 的（小幅變化、修正崩壞、自己寫一句；0ek-E）。 */
+export const tweakChoices = (all: readonly ImageTweak[], key: string): ImageTweak[] => (kindOfKey(key) === 'portrait' ? [...all] : all.filter((t) => t.scene === true))
+/** 「自己寫一句」才要打字：只看 id（小幅變化的句子也是空的，但它不用打字）。 */
+export const isCustomTweak = (t: Pick<ImageTweak, 'id'> | null | undefined): boolean => t?.id === 'custom'
+
+/** 手動分段的選項：最多勾幾個、每個位置的方向最多幾個字都是引擎的常數；這裡只把已有的位置預先勾好（對得上的、不是舊的）。 */
+export function presetSpots(scenes: ReadonlyArray<{ after: number; stale: boolean }>, paragraphs: number, max: number): number[] {
+  const out = scenes.filter((s) => !s.stale && s.after >= 1 && s.after <= paragraphs).map((s) => s.after)
+  return [...new Set(out)].sort((a, b) => a - b).slice(0, max)
+}
+

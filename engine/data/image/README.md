@@ -43,7 +43,7 @@ engine/data/image/*.json  →  engine/data/image/index.ts 組成 IMAGE_DEFAULTS
 | `tags/wear.json` | `tags.facts` 的一部分 | 穿著、飾品、化身 |
 | `tags/scene.json` | `tags.pov`、`tags.place`、`tags.places` | 第一人稱鏡頭、場景 |
 | `negative.json` | `negative` | 負面提示詞：一般、成人 |
-| `tweaks.json` | `tweaks` | 微調的四個預設 |
+| `tweaks.json` | `tweaks` | 微調的七個預設（照 ElondiaRPG） |
 | `sizes.json` | `sizes` | 立繪、插圖的尺寸 |
 | `index.ts` | 全部 | 組成 `IMAGE_DEFAULTS`（照下面抄） |
 
@@ -54,7 +54,7 @@ engine/data/image/*.json  →  engine/data/image/index.ts 組成 IMAGE_DEFAULTS
   "styles": [ { "id": "neon", "name": "賽博龐克・霓虹", "text": "cyberpunk, neon lights, …" }, … ] }
 ```
 
-- 三到四種；`id` 不重複、只用英數與底線；`name` 是給玩家看的中文；`text` 是接在正向提示詞最前面的畫風標籤，不是空的。
+- 三到四種；`id` 不重複、只用英數與底線；`name` 是給玩家看的中文；`text` 是畫風標籤，不是空的：立繪寫在描述模板的 Art style 那一行（預處理照寫法寫進去，不預處理的服務原樣送）；AI 全關的立繪（規則組）與紀錄插圖由引擎接在正向提示詞的最後（0ek-E，照 ElondiaRPG）。
 - `style` 是預設用的那一種，**一定是 `neon`**（玩家存過的提示詞組寫的就是這個 id），內容是「賽博龐克、霓虹、深紫黑」。
 
 ### tags/*.json：標籤對照（`tags.facts`）
@@ -102,14 +102,18 @@ engine/data/image/*.json  →  engine/data/image/index.ts 組成 IMAGE_DEFAULTS
 ### tweaks.json
 
 ```json
-[ { "id": "subtle", "name": "小幅變化", "text": "…", "strength": 0.35 },
-  { "id": "expression", "name": "換表情", "text": "…", "strength": 0.5 },
-  { "id": "fix", "name": "修正崩壞", "text": "…", "strength": 0.45 },
-  { "id": "custom", "name": "自己寫一句", "text": "", "strength": 0.5 } ]
+[ { "id": "variation", "name": "小幅變化", "text": "", "strength": 0.35, "scene": true },
+  { "id": "smile", "name": "微笑", "text": "smile, happy", "strength": 0.5 },
+  { "id": "shy", "name": "害羞", "text": "…", "strength": 0.5 },
+  { "id": "angry", "name": "生氣", "text": "…", "strength": 0.5 },
+  { "id": "sad", "name": "難過", "text": "…", "strength": 0.5 },
+  { "id": "fix", "name": "修正崩壞", "text": "…", "strength": 0.3, "negative": "bad hands, …", "scene": true },
+  { "id": "custom", "name": "自己寫一句", "text": "", "strength": 0.55, "scene": true } ]
 ```
 
-- 剛好這四個，`id`、`name` 照上面（介面與玩家存的提示詞組認這幾個 id）。
-- `text` 接在原本那一版的正向後面（`custom` 一定是空字串：玩家自己寫）；`strength` 是圖生圖的強度，大於 0、不超過 1。
+- 照 ElondiaRPG 的 TWEAKS（0ek-E）：小幅變化、四種表情、修正崩壞、自己寫一句；`id`、`name` 照上面（介面與玩家存的提示詞組認這幾個 id）。
+- `text` 接在原本那一版的正向後面（`variation` 與 `custom` 是空字串：小幅變化只換種子、自己寫一句由玩家寫）；`strength` 是圖生圖的強度，大於 0、不超過 1。
+- `negative` 是這一個微調另外加的負面（只寫畫質類）；`scene: true` 的插圖也給（照 Elondia 插圖只有小幅變化、修正崩壞與自己寫一句）。
 
 ### sizes.json
 

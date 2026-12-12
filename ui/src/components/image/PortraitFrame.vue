@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { useImageMode } from '../../lib/useImageMode'
 import ReasonButton from '../ReasonButton.vue'
 import ImageVersions from './ImageVersions.vue'
 import PortraitSilhouette from './PortraitSilhouette.vue'
@@ -11,12 +10,12 @@ import PortraitSilhouette from './PortraitSilhouette.vue'
  * 立繪框（主角的角色卡、人物的關係詳情與談話框；PROMPTS 10.8、UI 15.4）。
  * 沒有圖：顯示預設立繪（隨遊戲附的剪影，不在遊戲裡生）與「生成」。有圖：版本、重畫、微調（ImageVersions）。
  * **身體、性別、器官、義體、穿著變了（引擎的 Game.images.stale）：框上寫「身體變了，要重畫嗎？」，只提醒，不自動重畫。**
+ * 唯一的例外（R2，引擎做的）：自動畫立繪開著、而登場的人的性別變了時，引擎自己排一張新的（舊的退成舊版）。
  * 能不能畫、走哪條路、人物資料夠不夠都是引擎的答案（工作失敗時原因就在工作上）；這裡不判斷。
  */
 const props = defineProps<{ subject: { kind: string; id: string }; name?: string; small?: boolean }>()
 const eng = useEngine()
 const ui = useUi()
-const { advanced } = useImageMode()
 
 const key = computed(() => eng.images.portraitKey(props.subject))
 const view = computed(() => { void eng.images.tick(); return eng.images.view(key.value) })
@@ -27,7 +26,7 @@ const adultRoute = computed(() => eng.images.route('adult'))
 const asAdult = ref(false)
 const why = computed(() => (general.value.ok ? null : general.value.reason))
 const settings = computed(() => eng.imageSettings)
-const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開（第一次出現、還沒有立繪的人）' : '自動畫立繪：關'))
+const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開（第一次和他產生關係時畫；性別變了會自己重畫一張）' : '自動畫立繪：關'))
 
 onMounted(() => { void eng.images.load(key.value) })
 watch(key, (k) => { void eng.images.load(k) })
@@ -39,11 +38,10 @@ async function snooze(): Promise<void> {
 }
 
 function generate(opts: { current?: boolean } = {}): void {
-  const adult = advanced.value && asAdult.value
-  const id = eng.images.portrait(props.subject, { ...(adult ? { adult: true } : {}), ...(advanced.value ? { review: true } : {}), ...opts })
+  const id = eng.images.portrait(props.subject, { ...(asAdult.value ? { adult: true } : {}), ...opts })
   const j = eng.images.job(id)
   if (j?.status === 'failed') ui.toast(j.error ?? '現在畫不了。', 'warn')
-  else ui.toast(advanced.value ? '預處理完會先停下來等你確認。' : '排進佇列了。')
+  else ui.toast(eng.imageSettings.review ? '預處理完會先停下來等你確認。' : '排進佇列了。')
 }
 </script>
 
@@ -63,8 +61,8 @@ function generate(opts: { current?: boolean } = {}): void {
       <div class="pf-empty">
         <div class="pf-sil"><PortraitSilhouette /></div>
         <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
-        <label v-if="advanced" class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
-        <small v-if="advanced && !adultRoute.ok" class="img-note">{{ adultRoute.reason }}</small>
+        <label class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
+        <small v-if="!adultRoute.ok" class="img-note">{{ adultRoute.reason }}</small>
         <small v-if="why && !busy" class="img-note" data-why>{{ why }}</small>
       </div>
     </template>

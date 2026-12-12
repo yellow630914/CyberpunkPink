@@ -5,7 +5,8 @@ import { partStatEffects } from '@engine/src'
 import type { PartEntry } from '@engine/src/features/gear'
 import { traitEffects } from '@engine/src/features/cyberware'
 import { useEngine } from '../stores/engine'
-import { bridgeCapRows, withPartStatEffects, withTraitEffects } from '../lib/itemInfo'
+import { bridgeCapRows, modelSuffixNote, withPartStatEffects, withTraitEffects } from '../lib/itemInfo'
+import { toyUses } from '../lib/toyView'
 
 /**
  * 義體與裝備的詳細性能與功用（0bb）：建角、背包、裝備、商店、診所共用的一塊。
@@ -14,18 +15,19 @@ import { bridgeCapRows, withPartStatEffects, withTraitEffects } from '../lib/ite
  * fold：收在一個「詳細性能」的摺疊裡（清單的卡片用，手機也好按）；沒給就直接展開（詳情欄用）。
  * lean：宿主已經寫了價錢、大小、合法性這幾列（背包的詳情），這裡不重複。
  */
-const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; /** 宿主有自己的價錢（商店的報價）：不列設計圖的原價，免得和報價對不上（0gg） */ noPrice?: boolean; label?: string }>()
+const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 組好的成品那一疊（帶 uid 與現在的零件）：效果用它現在的零件算，不用原廠組合（0io） */ stack?: ItemStack; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; /** 宿主有自己的價錢（商店的報價）：不列設計圖的原價，免得和報價對不上（0gg） */ noPrice?: boolean; label?: string }>()
 const eng = useEngine()
 // 設計圖原廠組合的特性給的效果（內建錄影 → 錄影等級 +N；0g2）：數字是引擎的 traitEffects（成品＝設計圖加零件，productOf）。
-// 背包裡組好的成品（crafted）零件可能換過，原廠組合的特性與零件數值不適用；零件、物品本身沒有這一層
+// 背包裡組好的成品（crafted）零件可能換過：給了 stack 就用那一件現在的零件算（eng.craft.detail）；沒給的成品（商店的報價）不列這一層。零件、物品本身沒有這一層
 const info = computed(() => {
   const i = eng.gear.info(props.id, props.part)
-  if (!i || i.kind !== 'blueprint' || props.crafted) return i
-  const product = eng.craft.detail({ id: props.id, qty: 1 } as ItemStack)?.info
+  if (!i || i.kind !== 'blueprint' || (props.crafted && !props.stack)) return i
+  const product = eng.craft.detail(props.crafted && props.stack ? props.stack : ({ id: props.id, qty: 1 } as ItemStack))?.info
   if (!product) return i
   // 原廠零件的數值鍵（體格類、感知類、隱藏、耐受……）換成的效果（0em；橋不算親和）：沒有這一層，義臂、義眼寫成「沒有額外的效果」
   return withPartStatEffects(withTraitEffects(i, traitEffects(product), eng.body.names), partStatEffects(product, { affinity: !i.isBridge }), eng.body.names)
 })
+const modelNote = computed(() => (info.value ? modelSuffixNote(info.value.name, info.value.grade) : null))
 const LEAN_HIDE = new Set(['legal', 'size', 'price', 'weight', 'type', 'brand', 'cells'])
 const PREFIX_HIDE = ['stat.', 'drawback.']
 const CRAFTED_HIDE = ['w.', 'class', 'armor']
@@ -38,7 +40,10 @@ const rows = computed(() => {
   if (!i) return []
   const cap = installedCap.value
   const base = cap ? i.rows.filter((r) => !isCapRow(r.key)) : i.rows
-  return [...base, ...(cap ? bridgeCapRows(cap) : [])].filter((r) => !hidden(r.key))
+  // 成人道具一份可以用幾次、還剩幾次（引擎記的用過次數；gear.info 只帶醫療包的）
+  const left = i.kind === 'item' && !i.rows.some((r) => r.key === 'uses_left') ? toyUses(eng.gear.look.item(props.id), eng.state.counters) : null
+  const leftRow = left && left.total > 1 ? [{ key: 'uses_left', label: '剩下的次數', value: `${left.left}／${left.total} 次` }] : []
+  return [...leftRow, ...base, ...(cap ? bridgeCapRows(cap) : [])].filter((r) => !hidden(r.key))
 })
 </script>
 
@@ -46,6 +51,8 @@ const rows = computed(() => {
   <component :is="fold ? 'details' : 'div'" v-if="info" class="iinfo" :class="{ fold }" :data-iinfo="id">
     <summary v-if="fold">{{ label ?? '詳細性能與功用' }}</summary>
     <div :class="{ body: fold }">
+      <p v-if="modelNote" class="plain" data-iinfo-model>{{ modelNote }}</p>
+      <p v-if="info.alias" class="alias" data-iinfo-alias>是：{{ info.alias }}</p>
       <p v-if="info.desc" class="desc" data-iinfo-desc>{{ info.desc }}</p>
       <div v-if="fold || info.tags.length" class="chips"><span v-if="fold" class="tag" data-iinfo-type>{{ info.typeName }}</span><span v-for="t in info.tags" :key="t" class="tag">{{ t }}</span></div>
       <div v-if="rows.length" class="rows"><div v-for="r in rows" :key="r.key" class="kv" data-iinfo-row :data-key="r.key"><span>{{ r.label }}</span><b>{{ r.value }}</b></div></div>
@@ -66,6 +73,7 @@ const rows = computed(() => {
 .fold > summary::before { content: '▸ '; }
 .fold[open] > summary::before { content: '▾ '; }
 .body { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); background: var(--bg-2); min-width: 0; }
+.alias { margin: 0; font-weight: 800; font-size: var(--fs-sm); color: var(--ink); }
 .desc { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: var(--space-5); }

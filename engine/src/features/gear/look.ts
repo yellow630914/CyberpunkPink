@@ -155,6 +155,25 @@ export function slotSeen(k: Kernel, state: GameState, actor: ActorId): (slot: st
   }
 }
 
+/** 真空的一側（VACUUM_SIDES）。 */
+export type VacuumSide = 'top' | 'bottom'
+
+/**
+ * 這個人真空的那幾側（0ek-8，照 ElondiaRPG 的 vacuumSides；生圖的人物資料寫「沒穿內衣（no bra）」「沒穿內褲（no panties）」）：
+ * 那一側有外面那件（上身沒有時看護甲；下身看下身格，連身類佔著下身也算）、底下沒穿內衣或內褲、而且外面那件會走光（曝露度 ≥ 1）。
+ * 和曝露度的「真空多 1 點」同一條件；男性（gender 'male'，只能是平胸）不算上身真空。
+ */
+export function vacuumSides(k: Kernel, state: GameState, actor: ActorId): VacuumSide[] {
+  const gear = gearOf(state, actor)
+  const layers = layersOf(wornPieces(k, state, gear), gear.worn)
+  const flashes = (outer: WornPiece | undefined, under: WornPiece | undefined): boolean =>
+    !!outer && !under && pieceLook(k, outer.stack, outer.bp).exposure >= 1
+  const out: VacuumSide[] = []
+  if (state.actors[actor]?.gender !== 'male' && flashes(layers.top, layers.uwTop)) out.push('top')
+  if (flashes(layers.bottom, layers.uwBottom)) out.push('bottom')
+  return out
+}
+
 /** 腿格上的襪的曝露度（服裝物品的 exposure，0～3；沒寫、不是服裝是 0）。 */
 function legExposure(k: Kernel, id: string | undefined): number {
   const e = id ? itemEntry(k, id)?.exposure : undefined

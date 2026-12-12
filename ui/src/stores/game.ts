@@ -2,9 +2,9 @@ import { defineStore } from 'pinia'
 import { ref, computed, reactive } from 'vue'
 import type { DistrictId } from '../data/types'
 import { placeShort } from '../lib/displayName'
+import { netPlaceOf } from '../lib/netPlace'
 import { PROTAGONIST, PARTY } from '../data/character'
 import { DISTRICTS } from '../data/districts'
-import { legacyFacilityAt } from '../data/demo'
 import { START_BASICS, START_LEARNED } from '../data/profile'
 import { useEngine } from './engine'
 import { useUi } from './ui'
@@ -50,11 +50,11 @@ const WEEKDAYS = ['週一', '週二', '週三', '週四', '週五', '週六', '�
 export const useGame = defineStore('game', () => {
   // 時間、兩種錢、紀錄的真相在引擎（stores/engine.ts）；這裡是投影，舊畫面照舊讀寫 g.day、g.money.acc、g.advance()、g.addLog()。
   const eng = useEngine()
-  // 還沒開過新局（引擎是空的）時，照原本假存檔的樣子放一個示範的局：第 14 天週一 17:20、帳戶 4620、現金 3700。開新局與讀檔會整個換掉它。
+  // 還沒開過新局（引擎是空的）時，放一個墊底的正式空局：第 14 天週一 17:20、帳戶 4320、現金 3700（0cy：不再放示意名冊）。開新局與讀檔會整個換掉它。
   if (eng.state.reports.length === 0) {
     eng.newGame({ seed: 1 })
-    // 示意名冊（小麥、雷）放進同一筆帳。推進十三天，引擎會補那幾天的人事（名單的變動、名冊上的人的日子）：開局的紀錄多一則「近況」（kind: downtime）
-    eng.ledger([{ op: 'cred', delta: 4620 }, { op: 'cash', delta: 3700 }, { op: 'time', minutes: 13 * 24 * 60 + 9 * 60 + 20 }, ...eng.people.demoChanges()])
+    // 推進十三天，引擎會補那幾天的人事：開局的紀錄多一則「近況」（kind: downtime）
+    eng.ledger([{ op: 'cred', delta: 4620 }, { op: 'cash', delta: 3700 }, { op: 'time', minutes: 13 * 24 * 60 + 9 * 60 + 20 }])
   }
   const day = computed(() => eng.state.time.day)
   const minutes = computed(() => eng.state.time.hour * 60 + eng.state.time.minute)
@@ -94,19 +94,32 @@ export const useGame = defineStore('game', () => {
   // 星期與離收租日（週一）幾天：問引擎的時鐘（CORE_RULES 7.4 節）
   const clock = computed(() => eng.clock)
   const weekday = computed(() => WEEKDAYS[clock.value.weekday])
-  /** 到下一個週一收租日還有幾天（今天就是週一時，顯示成 7 天後：收租日是今天已經過的那一次） */
-  const billIn = computed(() => clock.value.daysToMonday === 0 ? 7 : clock.value.daysToMonday)
+  /**
+   * 到下一次收租還有幾天：看引擎的帳單預覽說下一次結算是哪一天（週一 06:00；0ik ⑩）。
+   * 週一 06:00 之前還沒結過，是 0 天（今天收租）；結過之後才是 7 天後。以前只看星期，週一凌晨就寫成 7 天，錢卻還沒扣。
+   */
+  const billIn = computed(() => {
+    try { return Math.max(0, eng.bills.preview().at.day - eng.state.time.day) } catch { return clock.value.daysToMonday === 0 ? 7 : clock.value.daysToMonday }
+  })
   // 所在地的真相在引擎（features/world 的 worldView）：這裡是投影。區的資料（治安、風格）還是舊的示意資料，由區的 id 對上。
   const where = computed(() => eng.world.view())
   const district = computed(() => DISTRICTS.find(d => d.id === where.value.district?.id) ?? DISTRICTS[0])
-  /** 站的這間設施：舊的示意資料（商店、診所、住處的服務與在場的人）；還沒搬進引擎的部分用它，找不到是 null */
-  const facility = computed(() => legacyFacilityAt(where.value.block?.id ?? '', where.value.facility?.marker))
+  /**
+   * 人在牆外的哪個地方（沉船帶、深海、暗礁的通路、群落與渡口；0il ②）：這幾件事開著時引擎記的所在還是走進網內之前的接入點（例：鯨落的老攤），
+   * 狀態列、日誌地點、主畫面抬頭改寫這裡。不在牆外是 null，照引擎說的所在。
+   */
+  const netPlace = computed(() => netPlaceOf({ net: eng.net.view(), outside: eng.outside.where(), deep: eng.deep.view(), wreck: eng.wreck.view(), reef: eng.reef.view(), colony: eng.colony.view() }))
+  /** 狀態列的區名：引擎說在哪一區就是哪一區（內海不在舊的示意區表裡，退回第一區會寫成蜂巢；0ik ⑨）；在牆外寫牆外那件事的區（0il ②） */
+  const districtName = computed(() => netPlace.value?.district ?? where.value.district?.name ?? district.value.name)
+  /** 狀態列與日誌的街區名：在牆外寫海域、船、群落的名字（0il ②） */
+  const blockName = computed(() => netPlace.value?.block ?? where.value.block?.name ?? '')
   const loc = reactive({
     get district(): DistrictId { return district.value.id },
     get block(): string { return where.value.block?.name ?? '' },
-    get facility(): string | null { return facility.value?.id ?? null },
+    /** 舊存檔的欄位（設施在引擎的 world.view().facility；這裡不再有舊的設施資料） */
+    get facility(): string | null { return null },
   })
-  const placeLabel = computed(() => [where.value.district?.name, where.value.block?.name, where.value.facility?.name].filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
+  const placeLabel = computed(() => (netPlace.value ? [netPlace.value.district, netPlace.value.block] : [where.value.district?.name, where.value.block?.name, where.value.facility?.name]).filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
   /** 狀態列的敵對值：引擎的量表（舊的 hostility 只剩舊系統自己讀寫） */
   const topHostility = computed(() => eng.hostilityTop(2))
 
@@ -178,7 +191,7 @@ export const useGame = defineStore('game', () => {
 
   return {
     day, minutes, money, hostility, character, party, loc, log,
-    timeLabel, weekday, billIn, district, facility, placeLabel, topHostility,
+    timeLabel, weekday, billIn, district, districtName, blockName, netPlace, placeLabel, topHostility,
     advance, addLog,
     basics, learned, lastBattle, snapshots,
     serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,

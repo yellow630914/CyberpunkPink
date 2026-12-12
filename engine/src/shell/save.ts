@@ -17,6 +17,7 @@ import { clone } from '../core/util/clone'
 import { logArchiveProblems } from '../core/state/archive'
 import { isRecord } from '../core/util/sanitize'
 import { formatTime, isValidTime } from '../core/util/time'
+import type { ImageVersionMeta } from './image/types'
 
 /** 引擎的存檔格式。和介面第四版的假存檔（cyberpunkpink-save，版本 1～4）分開，兩邊不會互相誤讀（dev/adr/0005）。 */
 export const SAVE_FORMAT = 'cyberpunkpink-engine-save'
@@ -39,6 +40,26 @@ export interface SaveFile {
   version: number
   meta: SaveMeta
   state: GameState
+  /**
+   * 帶著的圖（選填，不升版；0ek-E，M1：玩家匯出時勾「帶圖」，預設不帶）：這一局每一張立繪與插圖目前的那一版。
+   * data 是介面換好的文字（data URL）；引擎只看形狀，不看內容（最高準則：不審核玩家匯入的東西）。還原用 GameImages.importImages。
+   */
+  images?: SaveImage[]
+}
+
+/** 存檔裡的一張圖：版本的 meta 與圖的文字（介面換好的 data URL）。 */
+export interface SaveImage {
+  meta: ImageVersionMeta
+  data: string
+}
+
+/** 存檔裡的圖只留形狀對的：meta 是物件、key 與 version 是文字、data 是文字。壞的那幾筆丟掉，不擋讀檔。 */
+export function sanitizeSaveImages(raw: unknown): SaveImage[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((x): SaveImage[] => {
+    if (!isRecord(x) || !isRecord(x.meta) || typeof x.data !== 'string' || typeof x.meta.key !== 'string' || typeof x.meta.version !== 'string') return []
+    return [{ meta: clone(x.meta) as unknown as ImageVersionMeta, data: x.data }]
+  })
 }
 
 /** 一步遷移：把 from 版的狀態升到 from + 1 版。 */
@@ -133,8 +154,9 @@ export function saveMeta(state: GameState, kind: SaveMeta['kind'], savedAt: stri
   }
 }
 
-export function packSave(state: GameState, meta: SaveMeta): string {
-  return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, meta, state } satisfies SaveFile)
+/** 存成文字。images 是要帶著的圖（0ek-E，M1；沒給或是空的就不帶）。 */
+export function packSave(state: GameState, meta: SaveMeta, images?: readonly SaveImage[]): string {
+  return JSON.stringify({ format: SAVE_FORMAT, version: SAVE_VERSION, meta, state, ...(images?.length ? { images: [...images] } : {}) } satisfies SaveFile)
 }
 
 /**
@@ -254,5 +276,7 @@ export function unpackSave(raw: string, opts: UnpackOpts = {}): Unpacked {
   const young = underageAt(state)
   if (young.length) return { ok: false, error: `存檔裡有低於 18 的年齡（${young.slice(0, 3).join('、')}）：所有角色都是成年人，整筆不讀。` }
   const meta = isRecord(d.meta) ? (d.meta as unknown as SaveMeta) : saveMeta(state as unknown as GameState, 'manual', '')
-  return { ok: true, fromVersion, file: { format: SAVE_FORMAT, version: current, meta, state: state as unknown as GameState } }
+  // 帶著的圖（0ek-E，M2）：只看形狀，壞的筆丟掉、一筆都不剩就沒有這個欄位
+  const images = sanitizeSaveImages(d.images)
+  return { ok: true, fromVersion, file: { format: SAVE_FORMAT, version: current, meta, state: state as unknown as GameState, ...(images.length ? { images } : {}) } }
 }

@@ -1,6 +1,6 @@
 // B030（dev/bugs/B030-curtain-enter-blocked-in-dive.md）：在暗礁的簾口（潛入之後選去處 ns_tw_curtain，人站在 net_site 登記的網內街區）報名簾後館，
 // 被潛入的活動擋下：「你的意識在網內，身體躺在潛艙店。先登出。」。簾後館只往活動 netrun 的放行清單加了 commit:curtain.（features/curtain/index.ts），
-// 沒有往 dive 加；而簾口要站在潛入的網內街區才報名得到（示意包與測試的假世界都是這樣放簾口的）。
+// 沒有往 dive 加；而簾口要站在潛入的網內街區才報名得到（正式世界與測試的假世界都是這樣放簾口的）。
 // 預期：站在簾口、潛入進行中，enterBlocks 是空的、enterDraft 成立。M4 收尾修正批修好，從 tests/pending 搬進來（冒煙 tests/smoke/m4-curtain.test.ts 另有潛入的走法）。
 
 import { describe, expect, it } from 'vitest'

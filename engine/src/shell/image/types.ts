@@ -15,6 +15,14 @@ export interface ImageSource {
   model?: string
   /** 各家自己的設定（ComfyUI 的設定組：模式、模型、LoRA、高解析修復、自訂流程；NovelAI 的取樣器……），引擎不解讀 */
   options?: Record<string, unknown>
+  /**
+   * 這個服務自己的負面提示詞（0ek-E，照 ElondiaRPG 每個服務一組；I4）：接在提示詞組的一般或成人那一組後面。沒寫就只有提示詞組的。
+   */
+  negative?: string
+  /** 這個服務自己的尺寸（0ek-E；I6）：立繪、插圖各一組，沒寫的照提示詞組的 sizes。照能力表夾 */
+  sizes?: { portrait?: { w: number; h: number }; scene?: { w: number; h: number } }
+  /** 這個服務預設的步數、CFG、取樣器、排程器（0ek-E；I7）：組提示詞時帶上，照能力表夾；工作台改單張的照舊 */
+  params?: Pick<ImageParams, 'steps' | 'cfg' | 'sampler' | 'scheduler'>
 }
 
 /** 尺寸：固定幾種，或一個範圍（步進）。 */
@@ -29,6 +37,11 @@ export interface ImageCaps {
   samplers?: string[]
   schedulers?: string[]
   sizes: ImageSizes
+  /**
+   * 立繪、插圖各自的尺寸（選填；0ek-U：ComfyUI 設定組的寬高分立繪、插圖兩組）：有的那一種蓋過 sizes。
+   * 引擎組請求、送出前夾值時照圖的種類取（capsFor）；沒有的種類照 sizes。
+   */
+  kindSizes?: { portrait?: ImageSizes; scene?: ImageSizes }
   img2img: boolean
   inpaint: boolean
   /** 參考圖最多幾張；0 是不支援 */
@@ -113,6 +126,43 @@ export type ImageRating = (typeof IMAGE_RATINGS)[number]
 export const IMAGE_FROMS = ['generate', 'tweak', 'studio', 'img2img', 'inpaint', 'upload'] as const
 export type ImageFrom = (typeof IMAGE_FROMS)[number]
 
+/** 分鏡裡一張插圖的一個人（StoryboardImage.characters）。x、y 是 MOSS 版面寫法的框（百分比 [起, 迄]；其他寫法沒有）。 */
+export interface StoryboardChar {
+  /** 候選人物的 ref（主角 player，其他人是 actor id） */
+  ref: string
+  /** left、center、right */
+  position?: string
+  prompt: string
+  x?: [number, number]
+  y?: [number, number]
+}
+
+/** MOSS 版面寫法的一個框（人以外的：臉、手、道具；照 ElondiaRPG 的 items）。 */
+export interface StoryboardItem {
+  label: 'object' | 'text'
+  caption: string
+  x: [number, number]
+  y: [number, number]
+  text?: string
+}
+
+/** 分鏡的一張（0ek-E 照 ElondiaRPG 的 ScenePlan：一次寫完每個人的提示詞，H5）。 */
+export interface StoryboardImage {
+  /** 插在第幾段之後（從 1 起） */
+  after: number
+  rating: ImageRating
+  /** 整張圖的畫面（照服務的寫法；畫風由程式接在最後） */
+  scene: string
+  characters: StoryboardChar[]
+  /** MOSS 版面寫法：臉、手、道具的框 */
+  items?: StoryboardItem[]
+  /** 這一張專屬的負面（MOSS 版面寫法） */
+  negative?: string
+}
+
+/** 預處理怎麼做的：ai 照寫法問過 AI；rules 是 AI 全關時照標籤對照組（R1）；none 是這個服務選了「不預處理」，描述原樣送出。 */
+export type ImagePrep = 'ai' | 'rules' | 'none'
+
 /** 一版的資料（存放的 meta；介面的版本列與進階模式讀它）。 */
 export interface ImageVersionMeta {
   /** 這一張圖的鍵（立繪 `<run>:p:<kind>:<id>`、插圖 `<run>:r:<reportId>@<stamp>#<n>`） */
@@ -148,6 +198,20 @@ export interface ImageVersionMeta {
    * 現在的指紋還等於它時 stale 回 false；身體再變、指紋又不同就照舊提醒。和 sheet 一樣跟著這一版走，不進存檔。
    */
   snoozed?: string
+  /** 立繪：預處理之前的描述（模板組好的，或玩家記住、改過的；0ek-E，F5）。重畫照現在的資料重組，不讀它；工作台的「描述」讀它 */
+  semantic?: string
+  /** 預處理怎麼做的（0ek-E）；上傳、進階送出的沒有 */
+  prep?: ImagePrep
+  /** 預處理用的寫法 id（none 是不預處理；0ek-E） */
+  writing?: string
+  /** 插圖：這一張的分鏡（0ek-E，F5；重畫照它重組、重新分鏡照它改寫） */
+  plan?: StoryboardImage
+  /** 插圖：插在第幾段之後（從 1 起；0ek-E。位置以它為準，鍵的 #n 只是編號） */
+  after?: number
+  /** 插圖：那一段的錨點（開頭 24 個不是空白的字；正文重寫後對不上就是舊的，H2） */
+  anchor?: string
+  /** 立繪：畫的時候的性別（sex 與 look.gender 的值；0ek-E，R2：自動立繪開著而性別變了時自動重畫） */
+  gender?: string
 }
 
 /** 存圖的地方：介面用 IndexedDB 實作；測試用 MemoryImageStore。key 都是版本的鍵。 */

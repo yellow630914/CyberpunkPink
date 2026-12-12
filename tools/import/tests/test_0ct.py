@@ -171,7 +171,7 @@ class Write(unittest.TestCase):
     def test_net_shop_and_open(self):
         net = {x['id'] for x in world_common.load_dict('net_shops')['shops']}   # 0ct 後續：網內的店的貨（net_shops.py）另有 test_net_shops.py
         shops = [s for s in pack.read_kind(self.out, 'shop')[0] if s['district'] == 'inner_sea' and s['id'] not in net]
-        self.assertEqual(shops, [{'id': 's_avenue_port_f3', 'type': 'cash_exchange', 'name': '緋櫻銀行網內分行', 'district': 'inner_sea', 'block': 'b_avenue_port', 'facility': 'F3'}])
+        self.assertEqual(shops, [{'id': 's_avenue_port_f3', 'type': 'cash_exchange', 'name': '緋櫻銀行網內分行', 'district': 'inner_sea', 'block': 'b_avenue_port', 'facility': 'F3', 'launder': 'avenue_bank'}])   # 0ik④：兌換窗口（exchange 據點，不算洗錢）
         bs = {b['id']: b for b in pack.read_kind(self.out, 'block')[0]}
         self.assertEqual(bs['b_avenue_port']['facilities']['F3']['open'], {})   # 網內的店不打烊（cash_exchange 的種類有營業時間）
         self.assertNotIn('open', bs['b_avenue_port']['facilities']['F1'])

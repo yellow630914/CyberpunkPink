@@ -7,7 +7,7 @@ import type { Feature, FakeReply, FakeImageScript, ImageCaps, ImageJobView, Imag
 import {
   AiError, DEFAULT_IMAGE_PROMPTS, DEFAULT_IMAGE_SETTINGS, DEFAULT_NEGATIVE, FakeProvider, Game, IMAGE_H16_SECTION, IMAGE_H5_RULE, MemoryImageStore,
   ADULT_SCENES_NO_SERVICE, NO_ADULT_SERVICE, NO_IMAGE_SERVICE, REWOUND_REASON, RUN_ID_PATTERN, SCENES_NEED_AI, SEX_FACT_KEY, SUBJECT_NONE, SUBJECT_UNDERAGE, askSubject, clampRequest, fakeImageFactory,
-  imageRuleSections, imageSystem, inputOf, mergeSubject, newRunId, normalizeCaps, planStorage, portraitKey, pruneVersions, reportStamp, runOf,
+  imageRuleSections, imageSystem, inputOf, mergeSubject, sectionOf, newRunId, normalizeCaps, planStorage, portraitKey, pruneVersions, reportStamp, runOf,
   sanitizeImageDefaults, sanitizeImagePrompts, subjectPrint,
 } from '../../src'
 import { clone } from '../../src/core/util/clone'
@@ -69,6 +69,24 @@ interface Setup {
   /** AI 開著，接這個假的文字服務 */
   ai?: FakeProvider
   store?: MemoryImageStore
+  /** 另外裝的功能（0ek-E：回答 image.newcomers 的假功能） */
+  extra?: Feature[]
+}
+
+/** 回答 image.newcomers 的假功能（0ek-E）：紀錄的 args.meet 列的人當成「第一次出現在人際關係裡」。 */
+/** 測試的掛點從 report.args.meet 讀「第一次見面的人」（ActionInput 沒有這一欄，轉型）。 */
+const meetArgs = (ids: string[]): ReportDraft['args'] => ({ kind: 'test.scene', meet: ids }) as unknown as ReportDraft['args']
+
+function meetFeature(): Feature {
+  return {
+    id: 'feat_meet',
+    install(k) {
+      k.hooks.on('image.newcomers', 'feat_meet', ({ state, report }) => {
+        const meet = (report.args as { meet?: unknown } | undefined)?.meet
+        return Array.isArray(meet) ? meet.filter((id): id is string => typeof id === 'string').map((id) => ({ kind: id === state.pc ? 'player' : 'npc', id })) : undefined
+      })
+    },
+  }
 }
 
 function setup(o: Setup = {}) {
@@ -84,7 +102,7 @@ function setup(o: Setup = {}) {
   const factory = fakeImageFactory({ ...(o.caps ? { caps: o.caps } : {}), ...(o.script ? { script: o.script } : {}), now })
   const store = o.store ?? new MemoryImageStore()
   const game = new Game({
-    features: Object.entries(answers).map(([id, table]) => subjectFeature(id, table)), strict: true,
+    features: [...Object.entries(answers).map(([id, table]) => subjectFeature(id, table)), ...(o.extra ?? [])], strict: true,
     ai: o.ai ? { ai: 1 } : { ai: 0 }, fakeProvider: o.ai ?? null, now, sleep, idleTimeoutMs: 200,
     ...(o.inject === false ? {} : { imageProviders: { fake: factory }, imageSources: o.sources ?? { main: MAIN, nsfw: NSFW } }),
     imageStore: store, imageSettings: { route: { general: 'main', adult: 'nsfw' }, ...o.settings },
@@ -195,8 +213,9 @@ describe('人物（image.subject）', () => {
 })
 
 describe('成人的事實與指紋', () => {
+  // 0ek-E（照 ElondiaRPG）：預處理的 <input> 是模板組好的角色形象描述（文字），私處那一條在 Appearance 那一行（「private mark: P」）
   const privateIn = (fake: FakeProvider): boolean[] =>
-    fake.requestsFor('image_prompt').map((r) => (inputOf(r).sheet as { facts: Array<{ key: string }> }).facts.some((f) => f.key === 'look.private.mark'))
+    fake.requestsFor('image_prompt').map((r) => (sectionOf(r, 'input') ?? '').includes('private mark: P'))
 
   it('adult 的事實只在成人路由而且 intimate_body 開著時進預處理的輸入', async () => {
     const fake = new FakeProvider()
@@ -209,8 +228,8 @@ describe('成人的事實與指紋', () => {
     g.img.portrait(PC, { adult: true })
     await g.img.idle()
     expect(privateIn(fake)).toEqual([false, true, false])
-    // 標籤對照的摘錄也一樣
-    const excerpts = fake.requestsFor('image_prompt').map((r) => JSON.stringify(inputOf(r).excerpt))
+    // 標籤對照的摘錄（描述的 Required tags 那一行）也一樣
+    const excerpts = fake.requestsFor('image_prompt').map((r) => sectionOf(r, 'input') ?? '')
     expect(excerpts.map((e) => e.includes('private_P'))).toEqual([false, true, false])
   })
 
@@ -285,7 +304,8 @@ describe('兩個任務', () => {
     const scenes = await g.img.preview({ kind: 'scenes', report: r.id })
     expect(scenes).toEqual({ ok: false, reason: SCENES_NEED_AI })
     const portrait = await g.img.preview({ kind: 'portrait', subject: PC })
-    expect(portrait.ok && portrait.items[0]!.request.positive).toBe(`${STYLE}, hair_pink, BAND_A, BODY_FIXED`)
+    // 0ek-E（H6）：畫風接在最後
+    expect(portrait.ok && portrait.items[0]!.request.positive).toBe(`hair_pink, BAND_A, BODY_FIXED, ${STYLE}`)
   })
 })
 
@@ -300,10 +320,11 @@ describe('組提示詞', () => {
     g.img.portrait(NPC_C)
     await g.img.idle()
     const pos = g.provider('main')!.requests.map((r) => r.req.positive)
-    expect(pos[0]).toBe(`${STYLE}, ONLY_THIS, BAND_A, BODY_FIXED`)
-    expect(pos[1]).toBe(`${STYLE}, ONLY_THIS, BAND_B, BODY_FIXED`)
+    // 0ek-E（照 ElondiaRPG）：AI 預處理時畫風在描述模板裡、由預處理寫，程式不另外接
+    expect(pos[0]).toBe('ONLY_THIS, BAND_A, BODY_FIXED')
+    expect(pos[1]).toBe('ONLY_THIS, BAND_B, BODY_FIXED')
     // 沒有年齡資料：照最低的成年段
-    expect(pos[2]).toBe(`${STYLE}, ONLY_THIS, BAND_A, BODY_FIXED`)
+    expect(pos[2]).toBe('ONLY_THIS, BAND_A, BODY_FIXED')
   })
 
   it('負面提示詞：只有提示詞組的那一段加上這一張自己加的；預設只有畫質類', async () => {
@@ -388,9 +409,10 @@ describe('組提示詞', () => {
     g.img.illustrate(r.id, { pov: 'first' })
     await g.img.idle()
     const pos = g.provider('main')!.requests[0]!.req.positive
-    expect(pos).toBe(`${STYLE}, ${DEFAULT_IMAGE_PROMPTS.tags.pov}, SCENE_X, NPCB_POSE, BAND_A, BODY_FIXED`)
+    // 0ek-E：分鏡一次寫完每個人（H5，不再每人問預處理）、畫風接在最後（H6）
+    expect(pos).toBe(`${DEFAULT_IMAGE_PROMPTS.tags.pov}, SCENE_X, NPCB_POSE, BAND_A, BODY_FIXED, ${STYLE}`)
     expect(pos).not.toContain('PLAYER_POSE')
-    expect(fake.requestsFor('image_prompt')).toHaveLength(1)
+    expect(fake.requestsFor('image_prompt')).toHaveLength(0)
   })
 })
 
@@ -419,9 +441,9 @@ describe('路由', () => {
     await g.img.idle()
     expect(g.provider('nsfw')!.requests.map((x) => [x.req.adult, x.req.positive.includes('S1'), x.req.positive.includes('S2')])).toEqual([[true, true, false], [true, false, true]])
     expect(g.provider('main')?.requests ?? []).toHaveLength(0)
-    // 分鏡與每一張的預處理都走成人的文字路由
+    // 分鏡走成人的文字路由（0ek-E：插圖不再問預處理）
     expect(fake.requestsFor('storyboard')[0]!.adult).toBe(true)
-    expect(fake.requestsFor('image_prompt').map((x) => x.adult === true)).toEqual([true, true])
+    expect(fake.requestsFor('image_prompt')).toHaveLength(0)
     expect((await g.store.list('')).map((m) => [m.adult, m.rating]).sort()).toEqual([[true, 'explicit'], [true, 'general']])
   })
 
@@ -609,7 +631,8 @@ describe('佇列', () => {
 })
 
 describe('版本', () => {
-  it('第一版自動成為目前；第 9 版進來時刪最舊的不是目前的；setCurrent 換目前', async () => {
+  // 0ek-E（F4，照 ElondiaRPG）：新畫的立繪預設設成目前；目前那一版不能用 removeVersion 刪（要用 removeCurrent，目前換成前一版）
+  it('新的一版預設成為目前；第 9 版進來時刪最舊的不是目前的；setCurrent 換目前；刪目前的那一版換成前一版', async () => {
     const g = setup()
     const key = g.img.portraitKey(PC)
     for (let i = 0; i < 9; i++) {
@@ -619,18 +642,19 @@ describe('版本', () => {
     }
     const vs = await g.img.versions(key)
     expect(vs).toHaveLength(8)
-    expect(vs[0]!.current).toBe(true)
+    expect(vs[7]!.current).toBe(true)
     expect(vs.filter((m) => m.current)).toHaveLength(1)
-    expect(vs.map((m) => m.time)).toEqual([1000, 1010, 1015, 1020, 1025, 1030, 1035, 1040])
+    expect(vs.map((m) => m.time)).toEqual([1005, 1010, 1015, 1020, 1025, 1030, 1035, 1040])
     expect(await g.img.setCurrent(key, vs[3]!.version)).toBe(true)
     const after = await g.img.versions(key)
     expect(after.filter((m) => m.current).map((m) => m.version)).toEqual([vs[3]!.version])
-    expect(await g.img.removeVersion(key, vs[3]!.version)).toBe(true)
-    expect((await g.img.current(key))!.version).toBe(vs[7]!.version)
-    // 指定設成目前
-    g.img.portrait(PC, { current: true })
+    expect(await g.img.removeVersion(key, vs[3]!.version)).toBe(false)
+    expect(await g.img.removeCurrent(key)).toBe(true)
+    expect((await g.img.current(key))!.version).toBe(vs[2]!.version)
+    // 指定不設成目前
+    g.img.portrait(PC, { current: false })
     await g.img.idle()
-    expect((await g.img.current(key))!.time).toBe(g.clock.t)
+    expect((await g.img.current(key))!.version).toBe(vs[2]!.version)
   })
 
   it('pruneVersions 與 planStorage：不刪任何一張目前的那一版', () => {
@@ -668,14 +692,15 @@ describe('版本', () => {
     await g.img.idle()
     const key = g.img.portraitKey(PC)
     const [first] = await g.img.versions(key)
-    g.img.tweak(key, first!.version, { preset: 'expression' })
+    g.img.tweak(key, first!.version, { preset: 'smile' })
     await g.img.idle()
     const req = g.provider('main')!.requests[1]!.req
     expect(req.init).toEqual({ key: first!.version })
     expect(req.params.strength).toBe(0.5)
-    expect(req.positive.endsWith('different facial expression')).toBe(true)
+    expect(req.positive.endsWith('smile, happy')).toBe(true)
     const vs = await g.img.versions(key)
-    expect(vs[1]).toMatchObject({ from: 'tweak', parent: first!.version, current: false })
+    // 0ek-E（照 ElondiaRPG）：微調的那一版預設設成目前
+    expect(vs[1]).toMatchObject({ from: 'tweak', parent: first!.version, current: true })
   })
 })
 
@@ -699,8 +724,11 @@ describe('自動觸發', () => {
     expect(all.img.jobs().filter((j) => j.kind === 'scene')).toHaveLength(2)
     const adult = setup({ settings: { auto: { scenes: 'adult' } }, ai: new FakeProvider() })
     commit(adult.game)
+    await adult.img.idle()
     expect(count(adult)).toBe(0)
+    // 0ek-E：自動排插圖之前先看這一則有沒有插圖（非同步），等一下才排
     commit(adult.game, { adult: true })
+    await adult.img.idle()
     expect(count(adult)).toBe(1)
     // 沒有設定生圖服務：不排
     const none = setup({ inject: false, settings: { auto: { scenes: 'all', portrait: true } } })
@@ -709,29 +737,36 @@ describe('自動觸發', () => {
     expect(none.img.jobs()).toEqual([])
   })
 
-  it('auto.portrait：還沒有立繪的人各排一張，同一個人不重複排；不能畫的人不排', async () => {
+  // 0ek-E 改了這一則（A4，照 ElondiaRPG）：自動立繪只畫「這份紀錄裡第一次出現在人際關係裡的人」（掛點 image.newcomers 回答），主角不畫
+  it('auto.portrait：只畫 image.newcomers 回答的人，同一個人不重複排；主角、不能畫的人、已經有立繪的人不排', async () => {
     const answers = baseAnswers()
     answers.feat_look!['npc:npc_c']!.age = 17
-    const g = setup({ answers, settings: { auto: { portrait: true } } })
-    commit(g.game, { args: { kind: 'talk', target: 'npc_c' } })
+    const g = setup({ answers, settings: { auto: { portrait: true } }, extra: [meetFeature()] })
+    commit(g.game, { args: meetArgs(['pc', 'npc_b', 'npc_c']) })
     await g.img.idle()
-    commit(g.game)
+    commit(g.game, { args: meetArgs(['npc_b']) })
     await g.img.idle()
     const portraits = g.img.jobs().filter((j) => j.kind === 'portrait')
-    expect(portraits.map((j) => j.subject)).toEqual([PC, NPC_B])
+    expect(portraits.map((j) => j.subject)).toEqual([NPC_B])
     expect(portraits.every((j) => j.status === 'done')).toBe(true)
+    // 沒有人回答：不排
+    const none = setup({ settings: { auto: { portrait: true } } })
+    commit(none.game, { args: meetArgs(['npc_b']) })
+    await none.img.idle()
+    expect(none.img.jobs()).toEqual([])
     // 已經有立繪的人不排
-    const h = setup({ settings: { auto: { portrait: true } } })
-    h.img.portrait(PC)
+    const h = setup({ settings: { auto: { portrait: true } }, extra: [meetFeature()] })
+    h.img.portrait(NPC_B)
     await h.img.idle()
-    commit(h.game)
+    commit(h.game, { args: meetArgs(['npc_b']) })
     await h.img.idle()
-    expect(h.img.jobs().filter((j) => j.kind === 'portrait').map((j) => j.subject)).toEqual([PC, NPC_B])
+    expect(h.img.jobs().filter((j) => j.kind === 'portrait').map((j) => j.subject)).toEqual([NPC_B])
   })
 })
 
 describe('不改遊戲狀態', () => {
-  it('整串生圖前後 GameState 深度相等（嚴格模式照開）', async () => {
+  // 0ek-E（L1，照 ElondiaRPG）：分鏡用掉的 token 記進那一則紀錄的 narration.usage（只經由 narration 變更往上加）；除了這一欄，狀態深度相等
+  it('整串生圖前後 GameState 深度相等（嚴格模式照開；紀錄的 usage 只會變多）', async () => {
     const fake = new FakeProvider()
     const g = setup({ ai: fake, settings: { auto: { scenes: 'all', portrait: true } } })
     const r = commit(g.game, { adult: true, args: { kind: 'talk', target: 'npc_c' } })
@@ -742,14 +777,21 @@ describe('不改遊戲狀態', () => {
     await g.img.idle()
     const key = g.img.portraitKey(PC)
     const [v] = await g.img.versions(key)
-    g.img.tweak(key, v!.version, { preset: 'subtle' })
+    g.img.tweak(key, v!.version, { preset: 'variation' })
     await g.img.preview({ kind: 'scenes', report: r.id, count: 2 })
     await g.img.stale(key)
     await g.img.idle()
     const up = await g.img.upload(key, {}, { w: 1, h: 1, mime: 'image/png', bytes: 1 })
     expect(await g.img.setCurrent(key, up)).toBe(true)
-    expect(await g.img.removeVersion(key, up)).toBe(true)
-    expect(g.game.state).toEqual(before)
+    expect(await g.img.removeCurrent(key)).toBe(true)
+    const withoutUsage = (st: typeof before): typeof before => {
+      const c = clone(st)
+      for (const x of c.reports) if (x.narration) delete x.narration.usage
+      return c
+    }
+    expect(withoutUsage(g.game.state)).toEqual(withoutUsage(before))
+    const tokens = (st: typeof before): number => st.reports.reduce((n, x) => n + (x.narration?.usage?.input ?? 0) + (x.narration?.usage?.output ?? 0), 0)
+    expect(tokens(g.game.state)).toBeGreaterThan(tokens(before))
     expect(g.img.jobs().filter((j) => j.status === 'failed')).toEqual([])
     expect(DEFAULT_IMAGE_SETTINGS).toMatchObject({ auto: { portrait: false, scenes: 'off', count: 1 }, review: false, maxVersions: 8, concurrency: 2 })
   })
@@ -789,9 +831,9 @@ describe('M7-image-fix：性別是成人的事實', () => {
     g.game.state.rules.contentOff = ['intimate_body']
     g.img.portrait(PC, { adult: true })
     await g.img.idle()
-    const inputs = fake.requestsFor('image_prompt').map((r) => JSON.stringify(inputOf(r)))
+    // 0ek-E：<input> 是模板組好的描述（文字）；性別接在 Character 那一行的性別後面
+    const inputs = fake.requestsFor('image_prompt').map((r) => sectionOf(r, 'input') ?? '')
     expect(inputs.map((x) => x.includes('SEX_F'))).toEqual([false, true, false])
-    expect(inputs.every((x) => !x.includes('"sex":"'))).toBe(true)
   })
 
   it('標籤對照的性別（AI 關著的退路）：一般路由的正向沒有，成人路由有；關掉 intimate_body 也沒有', async () => {
@@ -817,7 +859,8 @@ describe('M7-image-fix：性別是成人的事實', () => {
     const adult = commit(g.game, { adult: true, action: 'test.adult' })
     g.img.illustrate(adult.id)
     await g.img.idle()
-    const casts = fake.requestsFor('storyboard').map((r) => JSON.stringify(inputOf(r).cast))
+    // 0ek-E：<input> 是文字，「可以登場的人：」之後一人一行
+    const casts = fake.requestsFor('storyboard').map((r) => (sectionOf(r, 'input') ?? '').split('可以登場的人：')[1] ?? '')
     expect(casts).toHaveLength(2)
     expect(casts[0]).toContain('pink')
     for (const word of ['SEX_F', 'SEX_M', 'PRIV_MARK']) expect(casts[0]).not.toContain(word)
@@ -850,7 +893,8 @@ describe('M7-image-fix：預設從資料讀（GameOptions.imageDefaults）', () 
     g.img.portrait(PC)
     await g.img.idle()
     const req = g.provider('main')!.requests[0]!.req
-    expect(req.positive).toBe('DATA_STYLE_2, datahair_pink')
+    // 0ek-E（H6）：畫風接在最後
+    expect(req.positive).toBe('datahair_pink, DATA_STYLE_2')
     expect(req.negative).toBe('DATA_NEG')
     expect(req.params).toMatchObject({ w: 768, h: 1152 })
     expect(g.img.prompts).toEqual(g.img.defaults)

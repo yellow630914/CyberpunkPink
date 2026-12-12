@@ -48,7 +48,9 @@ class Convert(unittest.TestCase):
         })
         self.assertEqual(sorted(b['facilities']), [f'F{i}' for i in range(1, 10)])
         self.assertEqual(b['facilities']['F2'], {'type': 'clam_stall', 'name': '蚌殼市的老攤'})
-        self.assertEqual({f['type'] for m, f in b['facilities'].items() if m != 'F2'}, {'landmark'})
+        # 0in：暗礁的牆報（F5）照 SITES 13.4 是牆報板種類 notice_board，其餘還是只有名字的地標
+        self.assertEqual(b['facilities']['F5'], {'type': 'notice_board', 'name': '暗礁的牆報'})
+        self.assertEqual({f['type'] for m, f in b['facilities'].items() if m not in ('F2', 'F5')}, {'landmark'})
         self.assertEqual(b['exits'], {'E2': {'to': 'b_reef_doujin', 'arrive': 'E2'}})   # 0ct：往同人伺服器的暗道（LAYOUTS 49.1）
         self.assertTrue(b['look'])
         self.assertIn('events', b['mods'])

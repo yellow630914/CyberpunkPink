@@ -9,6 +9,13 @@ export const COMFY_DEFAULT_URL = 'http://127.0.0.1:8188'
 export const MAX_COMFY_PROFILES = 12
 export const MAX_COMFY_LORAS = 16
 export const MAX_WORKFLOW_CHARS = 200_000
+/** 固定前綴、負面、LoRA 觸發詞的長度上限（字元）；輸出節點編號的上限 */
+export const MAX_COMFY_TEXT = 2000
+export const MAX_COMFY_TRIGGER = 300
+export const MAX_COMFY_OUTPUT_NODE = 64
+/** 設定組自己的尺寸（寬高）的範圍；0 是沒設，照遊戲的尺寸 */
+export const COMFY_SIZE_MIN = 64
+export const COMFY_SIZE_MAX = 4096
 
 export const COMFY_MODES = ['checkpoint', 'unet', 'moss', 'custom'] as const
 export type ComfyMode = (typeof COMFY_MODES)[number]
@@ -29,7 +36,8 @@ export const COMFY_SAMPLERS = ['euler', 'euler_cfg_pp', 'euler_ancestral', 'eule
 export const COMFY_SCHEDULERS = ['simple', 'sgm_uniform', 'karras', 'exponential', 'ddim_uniform', 'beta', 'normal', 'linear_quadratic', 'kl_optimal']
 export const COMFY_UPSCALE_METHODS = ['nearest-exact', 'bilinear', 'area', 'bicubic', 'bislerp']
 
-export interface ComfyLora { name: string; strength: number; on: boolean }
+/** trigger：觸發詞，開著的 LoRA 的觸發詞接在固定前綴後面（J4）。 */
+export interface ComfyLora { name: string; strength: number; on: boolean; trigger?: string }
 export interface ComfyHires { on: boolean; scale: number; steps: number; denoise: number; method: string }
 export interface ComfyDefaults { steps: number; cfg: number; sampler: string; scheduler: string }
 /** MOSS 的 Skip Layer Guidance（SkipLayerGuidanceDiTSimple） */
@@ -58,6 +66,21 @@ export interface ComfyProfile {
   shift: number
   /** MOSS：Skip Layer Guidance */
   slg: ComfySlg
+  /** 固定前綴（品質、畫風標籤）：接在遊戲組出來的提示詞前面，後面接開著的 LoRA 的觸發詞（J4） */
+  prefix: string
+  /** 這組自己的負面提示詞：接在遊戲組出來的負面前面 */
+  negative: string
+  /**
+   * 這組固定的尺寸，立繪（width、height）與插圖（sceneWidth、sceneHeight）各一組（0ek-U，使用者 2026-12-12）；0 是沒設（照遊戲的尺寸）。
+   * 兩個都有值才算。設了的那一種，能力表的尺寸就只有這一個（ImageCaps.kindSizes）；沒設的那一種照服務那一層、再照提示詞組的。
+   * 舊的設定組只有一組（width、height），兩種共用：讀進來時插圖那一組照它補（sanitizeComfyProfile）
+   */
+  width: number
+  height: number
+  sceneWidth: number
+  sceneHeight: number
+  /** 自訂流程：從哪個節點拿成品圖（節點編號；空白時自動挑） */
+  outputNode: string
 }
 
 /** MOSS 的兩套參數：一般（30 步、CFG 4、shift 5）與 8 步蒸餾 LoRA（DMD2 之類，CFG 1～1.5） */
@@ -75,6 +98,7 @@ export const defaultComfyProfile = (name = '設定組 1', mode: ComfyMode = 'che
     loras: [], hires: { on: false, scale: 1.5, steps: 15, denoise: 0.5, method: 'nearest-exact' },
     defaults: { steps: 28, cfg: 6, sampler: 'euler_ancestral', scheduler: 'normal' }, workflow: '', model: '',
     shift: 0, slg: { on: false, layers: '22', start: 0, end: 0.5 },
+    prefix: '', negative: '', width: 0, height: 0, sceneWidth: 0, sceneHeight: 0, outputNode: '',
   }
   return mode === 'moss' ? { ...p, ...mossFields(p) } : p
 }
@@ -112,6 +136,15 @@ const isRec = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.i
 const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v.trim() : d)
 const num = (v: unknown, d: number, lo: number, hi: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d)
 
+/** 寬高：兩個都是數字才收，夾進範圍、取 8（MOSS 取 16）的倍數；缺一個或不合理就是沒設（0）。 */
+function sizeOf(w: unknown, h: unknown, mode: ComfyMode): { width: number; height: number } {
+  const step = mode === 'moss' ? 16 : 8
+  const fit = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(COMFY_SIZE_MAX, Math.max(COMFY_SIZE_MIN, Math.round(v / step) * step)) : 0)
+  const width = fit(w)
+  const height = fit(h)
+  return width && height ? { width, height } : { width: 0, height: 0 }
+}
+
 /** 清一組設定組：缺的欄位補預設、數字夾進範圍、字串去頭尾空白。名字空的回 null。 */
 export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
   if (!isRec(raw)) return null
@@ -119,6 +152,10 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
   if (!name) return null
   const mode: ComfyMode = (COMFY_MODES as readonly unknown[]).includes(raw.mode) ? (raw.mode as ComfyMode) : 'checkpoint'
   const d = defaultComfyProfile(name, mode)
+  // 尺寸：立繪一組、插圖一組；舊的（只有 width、height）兩種共用，插圖那一組照它補
+  const portrait = sizeOf(raw.width, raw.height, mode)
+  const scene = 'sceneWidth' in raw || 'sceneHeight' in raw ? sizeOf(raw.sceneWidth, raw.sceneHeight, mode) : portrait
+  const sizes = { width: portrait.width, height: portrait.height, sceneWidth: scene.width, sceneHeight: scene.height }
   const sl = isRec(raw.slg) ? raw.slg : {}
   const h = isRec(raw.hires) ? raw.hires : {}
   const df = isRec(raw.defaults) ? raw.defaults : {}
@@ -126,7 +163,8 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
   for (const l of Array.isArray(raw.loras) ? raw.loras : []) {
     if (loras.length >= MAX_COMFY_LORAS) break
     if (!isRec(l) || !str(l.name)) continue
-    loras.push({ name: str(l.name), strength: num(l.strength, 1, -4, 4), on: l.on !== false })
+    const trigger = str(l.trigger).slice(0, MAX_COMFY_TRIGGER)
+    loras.push({ name: str(l.name), strength: num(l.strength, 1, -4, 4), on: l.on !== false, ...(trigger ? { trigger } : {}) })
   }
   return {
     name,
@@ -139,6 +177,9 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
     workflow: typeof raw.workflow === 'string' && raw.workflow.length <= MAX_WORKFLOW_CHARS ? raw.workflow : '',
     model: str(raw.model),
     shift: num(raw.shift, d.shift, 0, 20),
+    prefix: str(raw.prefix).slice(0, MAX_COMFY_TEXT), negative: str(raw.negative).slice(0, MAX_COMFY_TEXT),
+    ...sizes,
+    outputNode: str(raw.outputNode).slice(0, MAX_COMFY_OUTPUT_NODE),
     slg: { on: typeof sl.on === 'boolean' ? sl.on : d.slg.on, layers: str(sl.layers, d.slg.layers) || d.slg.layers, start: num(sl.start, d.slg.start, 0, 1), end: num(sl.end, d.slg.end, 0, 1) },
   }
 }
@@ -202,6 +243,38 @@ export function patchComfyProfile(o: ComfyOptions, name: string, change: Partial
 }
 
 export const selectComfyProfile = (o: ComfyOptions, name: string): ComfyOptions => (o.profiles.some((p) => p.name === name) ? { ...o, active: name } : o)
+
+// ---- 固定前綴、負面、觸發詞（J4）----
+
+const tidyTags = (s: string): string => s.trim().replace(/^[,，\s]+|[,，\s]+$/g, '')
+
+/** 固定前綴加上開著的 LoRA 的觸發詞（逗號接起來；空的略過）。 */
+export function promptPrefix(p: ComfyProfile): string {
+  return [tidyTags(p.prefix), ...p.loras.filter((l) => l.on && l.name.trim() && l.trigger?.trim()).map((l) => tidyTags(l.trigger!))].filter(Boolean).join(', ')
+}
+
+/** 送出的正向提示詞：前綴＋遊戲組的（原樣，不改寫內容）。 */
+export function fullPrompt(p: ComfyProfile, prompt: string): string {
+  const prefix = promptPrefix(p)
+  return prefix ? `${prefix}, ${prompt}` : prompt
+}
+
+/** 送出的負面：這組的負面在前、遊戲的在後；兩段一樣的只留一段。 */
+export function fullNegative(p: ComfyProfile, negative: string | undefined): string {
+  const parts = [tidyTags(p.negative), tidyTags(negative ?? '')].filter(Boolean)
+  return parts.length === 2 && parts[0] === parts[1] ? parts[0]! : parts.join(', ')
+}
+
+/** 這組自己的尺寸（沒設是 null）：立繪或插圖。 */
+export const profileSize = (p: ComfyProfile, kind: 'portrait' | 'scene' = 'portrait'): { w: number; h: number } | null => {
+  const w = kind === 'portrait' ? p.width : p.sceneWidth, h = kind === 'portrait' ? p.height : p.sceneHeight
+  return w > 0 && h > 0 ? { w, h } : null
+}
+/** 設定組有的尺寸換成能力表的 kindSizes（立繪、插圖各自固定一個）；兩種都沒設是 undefined。 */
+function kindSizesOf(p: ComfyProfile): ImageCaps['kindSizes'] | undefined {
+  const portrait = profileSize(p, 'portrait'), scene = profileSize(p, 'scene')
+  return portrait || scene ? { ...(portrait ? { portrait: { fixed: [portrait] } } : {}), ...(scene ? { scene: { fixed: [scene] } } : {}) } : undefined
+}
 
 // ---- 佔位 ----
 
@@ -310,19 +383,20 @@ export function literalSize(text: string): { w: number; h: number } | null {
 /** 能力表照設定組算（PROMPTS 10.4）。 */
 export function comfyCaps(p: ComfyProfile): ImageCaps {
   const base = { references: 0, multiChar: false, adult: true, promptMode: 'tags' as 'tags' | 'sentence', maxConcurrent: 1, minIntervalMs: 0 }
+  const own = kindSizesOf(p)
   if (p.mode === 'moss') {
     // 預處理寫英文句子（版面的描述）；一張多人分開描述：每人一個框；尺寸是 16 的倍數（flux2 的 VAE）
     return {
       ...base, promptMode: 'sentence', multiChar: true, negative: true, seed: true, steps: { min: 1, max: 150 }, cfg: { min: 0, max: 30 },
       samplers: withDefault(COMFY_SAMPLERS, p.defaults.sampler), schedulers: withDefault(COMFY_SCHEDULERS, p.defaults.scheduler),
-      sizes: { min: 64, max: 4096, step: 16 }, img2img: true, inpaint: true,
+      sizes: { min: 64, max: 4096, step: 16 }, ...(own ? { kindSizes: own } : {}), img2img: true, inpaint: true,
     }
   }
   if (p.mode !== 'custom') {
     return {
       ...base, negative: true, seed: true, steps: { min: 1, max: 150 }, cfg: { min: 0, max: 30 },
       samplers: withDefault(COMFY_SAMPLERS, p.defaults.sampler), schedulers: withDefault(COMFY_SCHEDULERS, p.defaults.scheduler),
-      sizes: { min: 64, max: 4096, step: 8 }, img2img: true, inpaint: true,
+      sizes: { min: 64, max: 4096, step: 8 }, ...(own ? { kindSizes: own } : {}), img2img: true, inpaint: true,
     }
   }
   const has = placeholdersIn(p.workflow)
@@ -333,7 +407,9 @@ export function comfyCaps(p: ComfyProfile): ImageCaps {
   if (has.has('scale')) caps.cfg = { min: 0, max: 30 }
   if (has.has('sampler')) caps.samplers = withDefault(COMFY_SAMPLERS, p.defaults.sampler)
   if (has.has('scheduler')) caps.schedulers = withDefault(COMFY_SCHEDULERS, p.defaults.scheduler)
-  if (!(has.has('width') && has.has('height'))) {
+  if (has.has('width') && has.has('height')) {
+    if (own) caps.kindSizes = own
+  } else {
     const lit = literalSize(p.workflow)
     if (lit) caps.sizes = { fixed: [lit] }
   }
@@ -369,7 +445,10 @@ function imageLatent(add: Add, input: ComfyInput, vae: Link): Link | null {
 }
 
 /** Checkpoint、UNet 分開載入、MOSS。圖生圖與局部重繪看有沒有 image、mask；高解析修復只用在文生圖。 */
-export function buildComfyGraph(p: ComfyProfile, input: ComfyInput): ComfyGraph {
+export function buildComfyGraph(p: ComfyProfile, given: ComfyInput): ComfyGraph {
+  const negative = fullNegative(p, given.negative)
+  // MOSS 的正向是版面 JSON：前綴接在描述前面（buildMoss 做），不接在 JSON 前面
+  const input: ComfyInput = p.mode === 'moss' ? { ...given, negative } : { ...given, positive: fullPrompt(p, given.positive), negative }
   if (p.mode === 'custom') return fillWorkflow(p, input)
   if (p.mode === 'moss') return buildMoss(p, input)
   const { g, add } = graphBuilder()
@@ -429,7 +508,8 @@ function buildMoss(p: ComfyProfile, input: ComfyInput): ComfyGraph {
   }
   if (p.shift > 0) model = [add('ModelSamplingAuraFlow', { shift: p.shift, model }), 0]
   if (p.slg.on) model = [add('SkipLayerGuidanceDiTSimple', { double_layers: '', single_layers: p.slg.layers, start_percent: p.slg.start, end_percent: p.slg.end, model }, 'SLG'), 0]
-  const encode = (w: number, h: number, title: string): Link => [add('CLIPTextEncode', { text: mossLayoutJson(layout, w, h), clip }, title), 0]
+  const prefix = promptPrefix(p)
+  const encode = (w: number, h: number, title: string): Link => [add('CLIPTextEncode', { text: mossLayoutJson(layout, w, h, prefix), clip }, title), 0]
   const positive = encode(input.w, input.h, '正向（版面 JSON）')
   const neg: Link = [add('CLIPTextEncode', { text: joinTags(input.negative, layout.negative), clip }, '反向'), 0]
   const fromImage = imageLatent(add, input, vae)
@@ -459,7 +539,12 @@ export function profileProblems(p: ComfyProfile): string[] {
   }
   if (p.mode === 'custom') {
     if (!p.workflow.trim()) out.push('還沒貼上工作流程。')
-    else { try { parseWorkflow(p.workflow) } catch (e) { out.push((e as Error).message) } }
+    else {
+      try {
+        const g = parseWorkflow(p.workflow)
+        if (p.outputNode && !(p.outputNode in g)) out.push(`成品圖的節點編號「${p.outputNode}」不在這份工作流程裡。`)
+      } catch (e) { out.push((e as Error).message) }
+    }
   }
   return out
 }

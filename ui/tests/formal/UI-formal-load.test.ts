@@ -1,12 +1,10 @@
 // 驗收測試：dev/work/UI-formal-load.md（cpp-ui）。介面改載正式基本世界（engine/packs/base/pack.json）：
-// 世界可以選（預設正式世界）、載入報告 0 錯、示意世界仍可用且互不干擾、存檔記著世界；用正式世界開一局：建角、穿建議組合、進商店、走一件事件。
-// 測試的建置參數預設把世界設成示意（vite.config 的 VITE_WORLD_DEFAULT=demo；舊的畫面測試都在示意世界上寫的），預設值本身用 worldDefaultOf 驗。
+// 世界預設正式、載入報告 0 錯、存檔記著世界；用正式世界開一局：建角、穿建議組合、進商店、走一件事件。
+// （0cy 2B-2：示意世界與示意存檔的段落已刪；示意舊存檔拒絕載入的新測試隨 2D。）
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { writeFileSync } from 'node:fs'
 import { FORMAL_BASE, FORMAL_CONTENT } from '../../src/data/formal'
-import { demoPack } from '../../src/data/demo'
-import { worldDefault, worldDefaultOf } from '../../src/lib/worldDefault'
 import { unpackBundle } from '../../src/lib/engineSave'
 import { useEngine } from '../../src/stores/engine'
 import { useGame } from '../../src/stores/game'
@@ -29,25 +27,11 @@ const formalDraft = (e: ReturnType<typeof useEngine>): CreationDraft => {
   return { ...DRAFT, ...(sg.bridge !== undefined ? { bridge: sg.bridge } : {}), cyber: sg.cyber, gear: sg.gear } as CreationDraft
 }
 
-describe('開新局預設的世界', () => {
-  it('沒設建置參數就是正式世界；只有 VITE_WORLD_DEFAULT=demo（測試的建置設定）是示意世界；沒有介面示意版的建置了（0cy）', () => {
-    expect(worldDefaultOf(undefined)).toBe('formal')
-    expect(worldDefaultOf('demo')).toBe('demo')
-    expect(worldDefaultOf('formal')).toBe('formal')
-  })
-  it('測試的建置設定是示意世界（舊的畫面測試寫在示意世界上）', () => {
-    expect(worldDefault()).toBe('demo')
-    vi.stubEnv('VITE_WORLD_DEFAULT', 'formal')
-    expect(worldDefault()).toBe('formal')
-    vi.unstubAllEnvs()
-  })
-})
-
 describe('正式世界的載入', () => {
   beforeEach(() => setActivePinia(createPinia()))
   it('選正式世界：引擎換成規則包加正式基本世界，載入報告 0 錯、沒有被剔除的、沒有示意包', () => {
     const e = useEngine()
-    expect(e.worldKind).toBe('demo')
+    expect(e.worldKind).toBe('formal')
     e.pickWorld('formal')
     expect(e.worldKind).toBe('formal')
     expect(e.report.packs.map(p => [p.id, p.status])).toEqual([['rules', 'ok'], ['base', 'ok']])
@@ -55,33 +39,10 @@ describe('正式世界的載入', () => {
     const total = Object.values(FORMAL_BASE.content as Rec).reduce((n, l) => n + l.length, 0)
     expect(e.report.packs[1]!.applied).toBe(total)
     expect(e.report.packs.some(p => p.id === 'demo_world')).toBe(false)
-    // 試載入（開新局「世界」頁的報告）兩個世界都 0 錯
-    expect(e.previewPacks([], 'formal').error).toBeUndefined()
-    expect(e.previewPacks([], 'demo').error).toBeUndefined()
+    // 試載入（開新局「世界」頁的報告）0 錯
+    expect(e.previewPacks([]).error).toBeUndefined()
   })
-  it('選了又換回來：沒有開局就離開，原本那一局（這裡是示意世界）換回來', () => {
-    const e = useEngine()
-    e.pickWorld('formal')
-    e.releaseWorld()
-    expect(e.worldKind).toBe('demo')
-    expect(e.report.packs.some(p => p.id === 'demo_world')).toBe(true)
-    e.pickWorld('formal'); e.pickWorld('demo')
-    expect(e.worldKind).toBe('demo')
-  })
-  it('示意世界不變：還是核心包加示意包，載入 0 錯；示意模式的捷徑只在這個世界上', () => {
-    const e = useEngine()
-    e.pickWorld('formal')
-    const blocks = e.newGame({ seed: 3, run: 'd', draft: DRAFT, world: 'demo', start: 'normal', demo: { on: true } })
-    expect(blocks).toEqual([])
-    expect(e.worldKind).toBe('demo')
-    expect(e.demoMode).toBe(true)
-    expect(e.report.packs.some(p => p.id === 'demo_world')).toBe(true)
-  })
-  it('示範包與正式包同 id 的筆是兩個世界各自的版本：兩個世界從不疊在一起（引擎會擋同 id）；各自載入都 0 錯', () => {
-    const d = demoPack().content as Rec
-    const f = FORMAL_BASE.content as Rec
-    const same = Object.entries(d).flatMap(([k, l]) => (l as Rec[]).filter(x => (f[k] ?? []).some((y: Rec) => y.id === x.id)).map(x => `${k}/${x.id}`))
-    expect(same.length).toBeGreaterThan(0) // 已知：和正式世界同 id 的示意筆（街區、NPC、名字池……）；見工單「問題」
+  it('載入的世界包裡沒有示意包', () => {
     expect(FORMAL_CONTENT.some(p => p.id === 'demo_world')).toBe(false)
   })
 })
@@ -93,9 +54,8 @@ describe('用正式世界開一局：建角、建議組合、商店、事件', (
     e.pickWorld('formal')
     const draft = formalDraft(e)
     expect(e.creation.suggested(DRAFT).has).toBe(true)
-    expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal', demo: { on: false } })).toEqual([])
+    expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal' })).toEqual([])
     expect(e.worldKind).toBe('formal')
-    expect(e.demoMode).toBe(false)
     const st = e.state as Rec
     expect(st.location).toMatchObject({ district: 'hive', block: 'b_hive_tower4' })
     const have = (id: string): number => (st.inventory as Rec[]).filter(x => x.id === id).reduce((n, x) => n + x.qty, 0)
@@ -165,28 +125,17 @@ describe('用正式世界開一局：建角、建議組合、商店、事件', (
     writeFileSync(LOG, JSON.stringify(log, null, 1))
   })
 
-  it('存檔記著世界：正式世界的局存了讀回來還是正式世界；讀示意世界的存檔會換回示意世界；讀失敗原本那一局不動', () => {
+  it('存檔記著世界：正式世界的局存了讀回來還是正式世界；讀失敗原本那一局不動', () => {
     const e = useEngine()
     const g = useGame()
     const saves = useSaves()
     e.pickWorld('formal')
-    e.newGame({ seed: 9, run: 'r', draft: formalDraft(e), world: 'formal', demo: { on: false } })
+    e.newGame({ seed: 9, run: 'r', draft: formalDraft(e), world: 'formal' })
     const formalSave = saves.pack('手動')
     expect(unpackBundle(formalSave.raw)).toMatchObject({ ok: true, bundle: { meta: { world: 'formal' } } })
-    e.newGame({ seed: 10, run: 'd', draft: DRAFT, world: 'demo', demo: { on: false } })
-    expect(e.worldKind).toBe('demo')
-    const demoSave = saves.pack('手動')
-    expect(unpackBundle(demoSave.raw)).toMatchObject({ ok: true, bundle: { meta: { world: 'demo' } } })
     expect(saves.loadRaw(formalSave.raw)).toBeNull()
     expect(e.worldKind).toBe('formal')
     expect((e.state as Rec).location).toMatchObject({ block: 'b_hive_tower4' })
-    expect(saves.loadRaw(demoSave.raw)).toBeNull()
-    expect(e.worldKind).toBe('demo')
-    // 舊存檔沒有 world 欄：當示意世界
-    const old = JSON.parse(demoSave.raw); delete old.meta.world
-    expect(saves.loadRaw(formalSave.raw)).toBeNull()
-    expect(saves.loadRaw(JSON.stringify(old))).toBeNull()
-    expect(e.worldKind).toBe('demo')
     // 壞的存檔：回傳原因，目前的世界與局不動
     const before = e.worldKind
     const bad = JSON.parse(formalSave.raw); bad.engine = '{}'

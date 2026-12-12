@@ -1,18 +1,21 @@
 {
   "task": "storyboard",
-  "source": "role、framework、hard.H16 搬自 engine/src/shell/image/prompts.ts 的 DEFAULT_IMAGE_RULES.storyboard 改寫（H16 寫成不畫血、傷口與屍體）；execution、negative 是暫定：PROMPTS 10.3 節的描述",
+  "source": "role、framework、execution、hard.H16 照 engine/src/shell/image/prompts.ts 的 DEFAULT_IMAGE_RULES.storyboard（0ek-E 照 ElondiaRPG 的 scenePrompt 改寫；第 5、6、8 條由程式照服務與路由接在 <rules>；H16 寫成不畫血、傷口與屍體）；negative 是暫定：PROMPTS 10.3 節",
   "sections": {
-    "role": "你是分鏡：從一段正文挑出要畫的畫面。",
+    "role": "你是遊戲插圖的分鏡師：依 <input> 的紀錄設計插圖，交給 AI 生圖。",
     "framework": [
-      "挑最能代表這一段的畫面；一個畫面寫一句場景，每個入鏡的人寫一段描述，不寫數字。",
-      "after 是插在第幾段之後，從 1 算起，不超過段數；同一段之後只放一張。",
-      "每張最多 4 人，ref 只能用 cast 裡的；pov 是 first 時主角不入鏡；rating 不超過 cap。"
+      "1. characters 只放畫面上看得清楚的人，最多 4 人，從「可以登場的人」裡選，id 照寫；主角通常要在。其他人（路人、敵人）寫在 scene 裡。",
+      "2. scene：人數（例如 2girls, 1boy）、地點與背景、時段與光線、氣氛、鏡頭與構圖。畫風、畫師與畫質詞由程式另外接在最後，不要寫；不要寫各角色的外貌細節。",
+      "3. 每個角色的 prompt：照提供的外貌描述畫（髮色、眼睛、體型、義體不要改），加上服裝、表情、動作與姿勢；要和其他人的位置與互動對得上。",
+      "4. position 是角色在畫面上的位置（left、center、right）；兩個人時通常一左一右。",
+      "7. 不要寫出角色名字、地名或作品名稱。",
+      "同一個角色在每一張的外貌寫法（髮色、眼睛、體型、義體）要一字不差（飾品這類細節照每一張的鏡頭決定畫不畫），服裝、表情、動作照那一刻寫。"
     ],
     "execution": [
-      "張數不超過 count。每個人物的描述照那一段正文裡他的動作與表情寫；場景用地點的標籤或一句短的描述。"
+      "張數與 after 照 <task> 的規定；每個人的 prompt 照那一段正文裡他的動作與表情寫。"
     ],
     "negative": [
-      "不選正文沒有寫到的畫面，不用 cast 以外的人，不把評級寫得比 cap 高。"
+      "不選正文沒有寫到的畫面，不用「可以登場的人」以外的 id，rating 不超過 <rules> 允許的。"
     ]
   },
   "hard": {

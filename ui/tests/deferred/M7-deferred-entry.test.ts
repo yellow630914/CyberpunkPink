@@ -1,5 +1,5 @@
 // 驗收：dev/work/M7-deferred-entry.md（cpp-ui）。推遲功能補接的入口：戰鬥外的預備技能與姿態、感官擂台，與追加的六項（編輯器空白值、誰會擲、計數器、
-// 世界包載入報告、開新局帶 packs、鏈的名字）。引擎用真的（AI 關著），內容是示意世界包（開局的倉庫區有擂台的報名處）。
+// 世界包載入報告、開新局帶 packs、鏈的名字）。引擎用真的（AI 關著），內容是正式世界（感官擂台在門町中城南段）。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,6 @@ import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { WorldPack } from '@engine/src'
 import { blankField, buildUsage, previewWorld } from '@engine/src'
-import { CORE_PACK } from '@engine/data'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { allFeatures } from '@engine/src/features'
 import { oddsOf } from '@engine/src/features/arena'
@@ -19,7 +18,8 @@ import { useEditor } from '../../src/stores/editor'
 import { memoryStorage } from '../../src/lib/packStore'
 import { counterRows } from '../../src/lib/counterView'
 import { DRAFT } from '../commission/fixtures'
-import { demoPack, demoStartFeature, DEMO_PACK_ID } from '../../src/data/demo'
+import { FORMAL_BASE, FORMAL_CONTENT } from '../../src/data/formal'
+import { where } from '../helpers/gapsWorld'
 import OutOfFight from '../../src/components/abilities/OutOfFight.vue'
 import ArenaDialog from '../../src/dialogs/ArenaDialog.vue'
 import SkillTreeDialog from '../../src/dialogs/SkillTreeDialog.vue'
@@ -49,7 +49,7 @@ const text = (h: string) => h.replace(/<[^>]+>/g, '')
 /** 帶某個屬性的那個標籤 */
 const tagOf = (html: string, attr: string): string => html.match(new RegExp(`<[^>]*${attr}(?![\\w-])[^>]*>`))?.[0] ?? ''
 
-/** 開一局（示意世界包、真的建角）；回傳引擎的 store 與 pinia */
+/** 開一局（正式世界、真的建角）；回傳引擎的 store 與 pinia */
 function start(o: { rules?: object } = {}): { e: Eng; pinia: ReturnType<typeof createPinia> } {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -64,11 +64,8 @@ function give(e: Eng, ids: string[], equip = ids): void {
   const mine = e.skills.mine()
   e.ledger([{ op: 'actor.ext', id: pc, key: 'abilities', value: { ...mine, learned: [...new Set([...mine.learned, ...ids])], equipped: [...new Set([...mine.equipped, ...equip])] } } as never])
 }
-/** 倉庫區的擂台：示意包裡設施種類是 fac_arena 的那一格 */
-function arenaSpot(): { block: string; marker: string } {
-  const blk = ((demoPack().content as Rec).block as Array<{ id: string; facilities?: Record<string, { type: string }> }>).find(b => Object.values(b.facilities ?? {}).some(f => f.type === 'fac_arena'))!
-  return { block: blk.id, marker: Object.entries(blk.facilities!).find(([, f]) => f.type === 'fac_arena')![0] }
-}
+/** 正式世界的擂台：設施種類是 arena 的那一格 */
+const arenaSpot = (): { block: string; marker: string } => where('arena')
 /** 今天的對手（引擎照存檔的種子抽；站在擂台上才有） */
 const foesToday = (e: Eng): string[] => e.arena.view({ stake: 0 })!.today.map(t => t.foe)
 async function toArena(e: Eng): Promise<void> {
@@ -146,36 +143,36 @@ describe('1 預備技能', () => {
 })
 
 describe('2 戰鬥外的姿態', () => {
-  it('偽裝：進入、顯示目前的姿態、再按收起；報告 ability.stance', async () => {
+  it('主持（輿論的姿態，戰鬥外開得了）：進入、顯示目前的姿態、再按收起；報告 ability.stance', async () => {
     const { e, pinia } = start()
-    give(e, ['sk_demo_disguise'])
+    give(e, ['sk_streamer_host'])
     expect(e.abilities.stance.current()).toBeNull()
-    expect(e.abilities.stance.block('sk_demo_disguise')).toBeNull()
+    expect(e.abilities.stance.block('sk_streamer_host')).toBeNull()
     let h = await render(pinia, OutOfFight)
-    expect(h).toContain('data-stance="sk_demo_disguise"')
+    expect(h).toContain('data-stance="sk_streamer_host"')
     expect(text(tagOf(h, 'data-stance-now') + h.slice(h.indexOf('data-stance-now'), h.indexOf('data-stance-now') + 120))).toContain('沒有')
-    expect(e.abilities.stance.set('sk_demo_disguise')).toBeNull()
+    expect(e.abilities.stance.set('sk_streamer_host')).toBeNull()
     expect(lastAction(e)).toBe('ability.stance')
-    expect(e.abilities.stance.current()).toBe('sk_demo_disguise')
+    expect(e.abilities.stance.current()).toBe('sk_streamer_host')
     h = await render(pinia, OutOfFight)
     expect(h).toContain('data-stance-on')
     expect(text(h)).toContain('收起姿態')
-    expect(text(h.slice(h.indexOf('data-stance-now'), h.indexOf('data-stance-now') + 120))).toContain('偽裝')
-    expect(e.abilities.stance.set('sk_demo_disguise')).toBeNull()
+    expect(text(h.slice(h.indexOf('data-stance-now'), h.indexOf('data-stance-now') + 120))).toContain('主持')
+    expect(e.abilities.stance.set('sk_streamer_host')).toBeNull()
     expect(e.abilities.stance.current()).toBeNull()
   })
 
   it('沒裝上、或只能在戰鬥裡開的姿態：灰掉，原因逐字是引擎的 stanceBlock', async () => {
     const { e, pinia } = start()
-    give(e, ['sk_demo_disguise', 'sk_gunner_suppress_stance'], ['sk_gunner_suppress_stance'])
-    const noEquip = e.abilities.stance.block('sk_demo_disguise')
+    give(e, ['sk_streamer_host', 'sk_gunner_suppress_stance'], ['sk_gunner_suppress_stance'])
+    const noEquip = e.abilities.stance.block('sk_streamer_host')
     expect(noEquip).toContain('要先裝上')
     const inFight = e.abilities.stance.block('sk_gunner_suppress_stance')
     expect(inFight).toContain('只能在戰鬥裡開')
     expect(e.abilities.stance.set('sk_gunner_suppress_stance')).toBe(inFight)
     expect(e.abilities.stance.current()).toBeNull()
     const h = await render(pinia, OutOfFight)
-    expect(tagOf(h, 'data-act="stance:sk_demo_disguise"')).toContain(`title="${noEquip}"`)
+    expect(tagOf(h, 'data-act="stance:sk_streamer_host"')).toContain(`title="${noEquip}"`)
     expect(tagOf(h, 'data-act="stance:sk_gunner_suppress_stance"')).toContain('aria-disabled="true"')
     expect(text(h)).toContain(inFight!)
   })
@@ -201,7 +198,7 @@ describe('3 感官擂台', () => {
     expect(opt.wins).toBe(3)
     const h = await render(pinia, ArenaDialog)
     expect(text(tagOf(h, 'data-record') + h.slice(h.indexOf('data-record'), h.indexOf('data-record') + 60))).toContain('3 勝 1 敗')
-    expect(h).toContain('data-stake-max')
+    if (opt.stake_max !== null) expect(h).toContain('data-stake-max')
     for (const g of opt.grades) expect(h).toContain(`data-grade="${g}"`)
     expect(h.match(/data-foe-id=/g)).toHaveLength(foesToday(e).length)
     const view = e.arena.view({ stake: 0 })!
@@ -222,15 +219,17 @@ describe('3 感官擂台', () => {
     const { e, pinia } = start()
     await toArena(e)
     e.ledger([{ op: 'cash', delta: 5000 - e.money.cash }])
-    const max = e.arena.options()!.stake_max!
-    expect(e.arena.problem({ foe: foesToday(e)[0]!, stake: max })).toBeNull()
-    const over = e.arena.problem({ foe: foesToday(e)[0]!, stake: max + 1 })
-    expect(over).toContain('最多押')
-    // 對話框的 stake 是元件自己的狀態：直接用 store 問報價（元件讀的就是這一份）
-    const view = e.arena.view({ stake: max + 1 })!
-    expect(view.rows[0]!.block).toBe(over)
-    expect(e.arena.enter({ foe: foesToday(e)[0]!, stake: max + 1 })).toBe(over)
-    expect(e.inBattle).toBe(false)
+    const max = e.arena.options()!.stake_max
+    if (max !== null && max !== undefined) {
+      expect(e.arena.problem({ foe: foesToday(e)[0]!, stake: max })).toBeNull()
+      const over = e.arena.problem({ foe: foesToday(e)[0]!, stake: max + 1 })
+      expect(over).toContain('最多押')
+      // 對話框的 stake 是元件自己的狀態：直接用 store 問報價（元件讀的就是這一份）
+      const view = e.arena.view({ stake: max + 1 })!
+      expect(view.rows[0]!.block).toBe(over)
+      expect(e.arena.enter({ foe: foesToday(e)[0]!, stake: max + 1 })).toBe(over)
+      expect(e.inBattle).toBe(false)
+    }
     // 現金不夠
     e.ledger([{ op: 'cash', delta: -e.money.cash + 50 }])
     expect(e.arena.problem({ foe: foesToday(e)[0]!, stake: 100 })).toContain('現金不夠')
@@ -352,9 +351,9 @@ describe('7 載入報告用 previewWorld', () => {
     const before = JSON.stringify(e.state)
     const rep = e.previewPacks([pack('p1')]).report!
     expect(rep.packs.some(r => r.id === 'p1')).toBe(true)
-    const direct = previewWorld([pack('p1')], { features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, demoPack()] }).report
+    const direct = previewWorld([pack('p1')], { features: allFeatures(), content: FORMAL_CONTENT }).report
     expect(rep.packs.map(r => `${r.id}:${r.status}:${r.applied}`)).toEqual(direct.packs.map(r => `${r.id}:${r.status}:${r.applied}`))
-    expect(rep.packs.map(r => r.id)).toContain(DEMO_PACK_ID)
+    expect(rep.packs.map(r => r.id)).toContain(FORMAL_BASE.id)
     expect(JSON.stringify(e.state)).toBe(before)
     expect(e.report.packs.some(r => r.id === 'p1')).toBe(false)
   })

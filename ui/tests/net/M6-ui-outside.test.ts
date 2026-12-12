@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M6-ui-outside.md（cpp-ui）。牆外的畫面：買水道圖、暗礁的通路、沉船帶與深海的地圖與抬頭、沉溺條放在畫面正中、海域最後的三選一、群落與渡口。
-// 引擎用真的（示意世界包的蚌殼市、暗礁的水道口、沉船帶、深海八個海域、門町與渡口）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；
+// 引擎用真的（核心包加 testkit 的 M6 世界：暗礁的水道口與水道圖攤、沉船帶、深海八個海域、門町與渡口；0cy 2C-b 之後不再用示意包）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；
 // 「點按鈕」就是呼叫 store 的 reef／wreck／deep／colony／net 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,8 +9,8 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
-import { DIVE_SHOP } from '../../src/data/demo/net'
-import { CLAM_SITE, REEF_SITE } from '../../src/data/demo'
+import { M6_REEF_SITE } from '@engine/src/testkit'
+import { CY2C_POD, cy2cStart } from '../helpers/cy2c-m6'
 import SubnetScreen from '../../src/screens/SubnetScreen.vue'
 import OutsideScreen from '../../src/screens/OutsideScreen.vue'
 import ReefDialog from '../../src/dialogs/ReefDialog.vue'
@@ -21,13 +21,6 @@ vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面'
 type Eng = ReturnType<typeof useEngine>
 type Pinia = ReturnType<typeof createPinia>
 
-const DRAFT = {
-  name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
-  attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 },
-  attrBonus: { tech: -4, reflex: 3, resolve: 3 },
-  skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 },
-  perks: ['smooth_talker', 'tough'],
-}
 const clean = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '')
 const text = (s: string) => clean(s).replace(/<[^>]+>/g, '')
 const router = () => createRouter({ history: createMemoryHistory(), routes: ['/', '/subnet', '/outside'].map((path) => ({ path, component: { render: () => null } })) })
@@ -41,17 +34,12 @@ async function render(pinia: Pinia, comp: Component, props: Record<string, unkno
   return renderToString(app)
 }
 
-async function setup(demo: { sink?: boolean } = { sink: true }, seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, demo: { on: true, ...demo } })).toEqual([])
-  e.setAi({ useAi: false })
-  return { pinia, e }
+/** 開局：核心包加 M6 世界、主角有甲板、沉溺 65（過牆 50、永晝園的園門 65 都過得去） */
+async function setup(o: { sink?: number } = {}, seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
+  return cy2cStart({ seed, sink: o.sink ?? 65 })
 }
 async function diveIn(e: Eng): Promise<void> {
-  const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-  expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
+  expect((await e.world.arrive(CY2C_POD.block, CY2C_POD.facility)).status).toBe('applied')
   const r = await e.dive.enter()
   expect(r.status, r.reason).toBe('applied')
 }
@@ -63,12 +51,11 @@ async function clearEvents(e: Eng): Promise<void> {
   expect(e.event.view()).toBeNull()
 }
 
-/** 買圖 → 過三段（固定種子 5）→ 進沉船帶；回傳換了頁面的渲染與結果 */
+/** 買圖（暗礁的水道口的攤位）→ 過三段（固定種子 5）→ 進沉船帶；回傳換了頁面的渲染與結果 */
 async function toWreck(e: Eng): Promise<void> {
   await diveIn(e)
-  expect((await e.dive.go(CLAM_SITE)).status).toBe('applied')
+  expect((await e.dive.go(M6_REEF_SITE)).status).toBe('applied')
   expect((await e.reef.buy()).status).toBe('applied')
-  expect((await e.dive.go(REEF_SITE)).status).toBe('applied')
   expect(e.reef.start()).toBeNull()
   for (let i = 0; i < 12 && e.reef.view().passage; i++) {
     const p = e.reef.view().passage!
@@ -94,7 +81,7 @@ describe('暗礁', () => {
   it('蚌殼市的水道圖：地點、價錢、幾天失效；買了之後圖的狀態與引擎一樣', async () => {
     const { e, pinia } = await setup()
     await diveIn(e)
-    expect((await e.dive.go(CLAM_SITE)).status).toBe('applied')
+    expect((await e.dive.go(M6_REEF_SITE)).status).toBe('applied')
     const v = e.reef.view()
     expect(v.buy).toMatchObject({ price: 600, block: null })
     const h = clean(await render(pinia, ReefDialog, { entryId: 1 }, '/'))
@@ -112,9 +99,8 @@ describe('暗礁', () => {
   it('過礁的頁面：這一段、DC、每個人三種擲法與成功率、協助的人都照引擎的 reefView', async () => {
     const { e, pinia } = await setup()
     await diveIn(e)
-    expect((await e.dive.go(CLAM_SITE)).status).toBe('applied')
+    expect((await e.dive.go(M6_REEF_SITE)).status).toBe('applied')
     expect((await e.reef.buy()).status).toBe('applied')
-    expect((await e.dive.go(REEF_SITE)).status).toBe('applied')
     expect(e.reef.view().start.block).toBeNull()
     expect(e.reef.start()).toBeNull()
     expect(e.outside.where()).toBe('reef')
@@ -166,7 +152,7 @@ describe('沉船帶到深海', () => {
     expect(uses.find((u) => u.id === 'wreck.seam')).toMatchObject({ name: '穿過接縫', block: null })
     h = clean(await render(pinia, SubnetScreen, {}, '/subnet'))
     expect(h).toContain('data-opt="wreck.seam"')
-    // 穿過接縫（示意的沉溺 65，過牆要 50）：先到牆邊的渡口
+    // 穿過接縫（開局補的沉溺 65，過牆要 50）：先到牆邊的渡口
     const r = await e.wreck.use('wreck.seam')
     expect(r.status, r.reason).toBe('applied')
     expect(e.outside.where()).toBe('colony')
@@ -255,14 +241,14 @@ describe('深海的地形', () => {
 })
 
 /** 把一趟深海直接放在「海域走完、等著三選一」（引擎的 ext.deep；走完兩層要打首領，畫面測試不重打一次） */
-function pendingDeep(e: Eng, sea = 'sea_1') {
+function pendingDeep(e: Eng, sea = 'sea_tw6_1') {
   const run = { id: 'd1', since: 0, depth: 1, seas: [sea], sea, state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
   expect(e.commit({ summary: '海域走完', action: 'deep.test', changes: [{ op: 'ext', key: 'deep', value: { seq: 1, run } }] as never })).toBeNull()
 }
 
 describe('海域最後的三選一與群落', () => {
   it('三選一照引擎的 options：灰掉的原因一樣；去群落 → 群落地圖 → 回到海流 → 三選一還在', async () => {
-    const { e, pinia } = await setup({ sink: true })
+    const { e, pinia } = await setup()
     await diveIn(e)
     pendingDeep(e)
     expect(e.outside.where()).toBe('deep')
@@ -301,26 +287,6 @@ describe('海域最後的三選一與群落', () => {
     expect(e.deep.view().options.map((o) => o.id)).toEqual(opts.map((o) => o.id))
     h = clean(await render(pinia, OutsideScreen))
     expect(h).toContain('data-deep-choice')
-  })
-})
-
-describe('示意模式', () => {
-  it('「示意：沉溺 65」只在示意模式開著才出現；開了，主角開局的沉溺是 65（M6-ui-evergleam 從 50 改成 65）', async () => {
-    const src = (await import('../../src/screens/NewGameScreen.vue?raw')).default as string
-    expect(src.indexOf('data-demo-sink')).toBeGreaterThan(src.indexOf('<template v-if="demoOn">'))
-    expect(src).toContain('sink: demoOn.value && demoSink.value')
-    const off = await setup({ sink: false })
-    expect(off.e.state.actors[off.e.state.pc!]!.sink).toBeLessThan(65)
-    const on = await setup({ sink: true })
-    expect(on.e.state.actors[on.e.state.pc!]!.sink).toBe(65)
-  })
-
-  it('示意包有蚌殼市與暗礁的水道口兩個去處（潛入之後選），群落不在清單裡直接去（渡口 ns_wall_ferry 是 engine/data 的，目前沒有 when，會列在清單裡，已回報）', async () => {
-    const { e } = await setup()
-    await diveIn(e)
-    const ids = e.dive.view().sites.map((s) => s.id)
-    expect(ids).toEqual(expect.arrayContaining([CLAM_SITE, REEF_SITE]))
-    expect(ids).not.toContain('site_col_rel')
   })
 })
 

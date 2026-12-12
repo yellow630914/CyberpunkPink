@@ -110,9 +110,9 @@ describe('0ig 一：任務線委託評價 S 給街頭信譽（待編號 A）', (
 
   it('A3 結算頁的那一句照規則寫：報酬不看評價、街頭信譽只有 S 才給；規則改了句子跟著改；中間人的委託沒有這一句', () => {
     const run = { def: { kind: 'ct_type_collect', scale: 'small', grade: 1 }, origin: { by: 'quest' }, setup: {} } as never
-    expect(questNoteOf(run)).toBe('這件委託沒有中間人：報酬不看評價，街頭信譽只有評價 S 才給。')
+    expect(questNoteOf(run)).toBe('這件是任務線的委託：報酬不看評價，街頭信譽只有評價 S 才給。')
     const all = { base: {}, scale: {}, type: {}, advance_pct: 30, rating_bonus: { S: 0.2, A: 0, B: 0, C: 0 }, rating_rep: { S: 1, A: 1, B: 0, C: 0 } }
-    expect(questNoteOf(run, all)).toBe('這件委託沒有中間人：報酬照評價加減，街頭信譽只有評價 S、A 才給。')
+    expect(questNoteOf(run, all)).toBe('這件是任務線的委託：報酬照評價加減，街頭信譽只有評價 S、A 才給。')
     expect(questNoteOf(run, { ...all, rating_rep: { S: 0, A: 0, B: 0, C: 0 } })).toContain('也沒有街頭信譽的加減')
     expect(questNoteOf({ ...(run as object), origin: { by: 'fixer' } } as never)).toBeNull()
   })

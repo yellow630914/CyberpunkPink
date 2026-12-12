@@ -92,7 +92,8 @@
       "fuel": "燃料",
       "luxury": "奢侈品",
       "material": "素材與帶子",
-      "furniture": "家具"
+      "furniture": "家具",
+      "adult": "成人道具"
     },
     "category_by_tag": {
       "food": "food",
@@ -113,7 +114,8 @@
       "part": "mech",
       "blueprint": "material",
       "cargo": "daily",
-      "misc": "daily"
+      "misc": "daily",
+      "toy": "adult"
     },
     "category_default": "daily",
     "market_scale": 1,
@@ -204,6 +206,12 @@
         "fee": 0.1,
         "cap": 10000,
         "own_shop": true
+      },
+      "avenue_bank": {
+        "name": "緋櫻銀行網內分行",
+        "fee": 0.05,
+        "cap": 20000,
+        "exchange": true
       }
     }
   }

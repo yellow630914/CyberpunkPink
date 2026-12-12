@@ -1883,9 +1883,9 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1406 | **兩個 AI 任務**：`image_prompt`（S 級，回 `submit_image_prompt`，用盡照退路）與 `storyboard`（M 級，回 `submit_storyboard`）登錄在每一個 kernel 的任務表；成人的紀錄或成人路由時文字服務走 `ADULT_SOURCE_KEY` 的 `image_adult`；分鏡的檢查：`after` 在 1～段落數之間、不重複，`ref` 在名單裡、不重複、一張最多 4 人，正向不是空的，張數不超過要求；評級超過紀錄的上限夾下來並記一筆（不失敗）；AI 關著兩個退路的結果固定 | work/M7-image-core「兩個任務」；PROMPTS 10.5、10.7 | `tests/shell/M7-image-core.test.ts`「兩個任務」 |
 | 1407 | **照服務的能力夾值、路由**：`clampRequest` 固定尺寸取最接近的、範圍尺寸照 step、步數與 cfg 夾範圍，不支援的種子、取樣器、負面、圖生圖、局部重繪、參考圖、分人物描述拿掉並各記一句「這個服務不支援…」；一般路由沒設時用第一個能用的來源；成人路由要設了而且那個服務的 `caps.adult` 是 true，否則那幾張失敗（「成人場景沒有設定生圖服務。」）、其餘照常；不是成人的紀錄評級全部夾到 general、全走一般路由 | work/M7-image-core「路由」「夾值」；PROMPTS 10.4 | `tests/shell/M7-image-core.test.ts`「組提示詞」「路由」 |
 | 1408 | **佇列**：每個來源照 `caps.maxConcurrent` 與 `minIntervalMs` 放行（先來先放）；`rate_limit` 照 `retryAfterMs`、沒有就等 5、10、20 秒，最多 3 次；連線類（network、timeout、overloaded）等 2、8 秒；其餘（auth 等）不重試；取消生成中的會中斷服務的請求；`review` 開著時停在「等你確認」，`confirm` 帶著改過的請求送出（重新夾值，版本記成 studio）；狀態每一次改變發探針 `shell/image/queue` 的 `job.status` | work/M7-image-core「佇列」；PROMPTS 10.9；UI 15.4 | `tests/shell/M7-image-core.test.ts`「佇列」 |
-| 1409 | **佇列與版本不進 GameState、不進存檔、不改遊戲狀態**：整串生圖（立繪、插圖、微調、上傳、換目前、刪版本）前後 GameState 深度相等（嚴格模式照開）；`snapshot()` 是可 JSON 化的工作表，裡面沒有金鑰、沒有圖；`restore` 丟掉別的局（run 不同）的、這一局沒做完的全部暫停（不自動續跑）、做完的只留最近 50 筆；回退把被收回的紀錄的插圖工作取消（「這段紀錄被回退了。」），同一個報告 id 的新紀錄 stamp 不同 | work/M7-image-core「不可以做的事」「快照」；DATA 16 | `tests/shell/M7-image-core.test.ts`「佇列」「不改遊戲狀態」 |
+| 1409 | **佇列與版本不進 GameState、不進存檔、不改遊戲狀態**：整串生圖（立繪、插圖、微調、上傳、換目前、刪版本）前後 GameState 深度相等（嚴格模式照開）；`snapshot()` 是可 JSON 化的工作表，裡面沒有金鑰、沒有圖；`restore` 丟掉別的局（run 不同）的、這一局沒做完的全部暫停（不自動續跑）、做完的只留最近 50 筆；回退把被收回的紀錄的插圖工作取消（「這段紀錄被回退了。」），同一個報告 id 的新紀錄 stamp 不同（0ek-E 起改為：除了分鏡用掉的 token 記進那一則紀錄的 `narration.usage`，GameState 深度相等（測試已改成比對時拿掉用量，另驗用量增加；刪版本改用 `removeCurrent`）） | work/M7-image-core「不可以做的事」「快照」；DATA 16 | `tests/shell/M7-image-core.test.ts`「佇列」「不改遊戲狀態」 |
 | 1410 | **版本與存放的上限**：鍵是 `<run>:p:<kind>:<id>`、`<run>:r:<reportId>@<stamp>#<n>`，每一版 `<鍵>~<毫秒>`；一張圖的第一版自動成為目前；每張最多 `maxVersions` 版，超過刪最舊的、不是目前的；總量超過 `storageMB` 時照時間從舊的刪（生成與上傳都算），任何一張目前的那一版都不刪，刪完還超過 `storageOver` 是 true；刪目前的那一版時剩下最新的變成目前 | work/M7-image-core「版本與鍵」；PROMPTS 10.6、10.9 | `tests/shell/M7-image-core.test.ts`「版本」 |
-| 1411 | **自動觸發**：每次狀態改變（`Game.notify`）之後檢查；`auto.scenes` 是 off 不排、all 每一則有正文的新紀錄排、adult 只排成人的紀錄（張數照 `auto.count`，最多 4 張）；`auto.portrait` 開著時還沒有立繪的人各排一張、同一個人不重複排、不能畫的人不排；沒有注入生圖服務時什麼都不排 | work/M7-image-core「自動」；UI 15.4 | `tests/shell/M7-image-core.test.ts`「自動觸發」 |
+| 1411 | **自動觸發**：每次狀態改變（`Game.notify`）之後檢查；`auto.scenes` 是 off 不排、all 每一則有正文的新紀錄排、adult 只排成人的紀錄（張數照 `auto.count`，最多 4 張）；`auto.portrait` 開著時還沒有立繪的人各排一張、同一個人不重複排、不能畫的人不排；沒有注入生圖服務時什麼都不排（0ek-E 起改為：只排 `image.newcomers` 回答的人（第一次產生關係）；性別變了照 R2 重畫；`auto.count` 可以是 `length`） | work/M7-image-core「自動」；UI 15.4 | `tests/shell/M7-image-core.test.ts`「自動觸發」 |
 
 ## M7-image-subjects（dev/work/M7-image-subjects.md，cpp-feature；PROMPTS 10.8 節、dev/work/M7-image-core.md「人物」）
 
@@ -2460,7 +2460,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1833 | **共用的睡一覺**：`sleepGate` 照登記的順序回 `rest.sleep_gate` 的第一句（空白、不回答的略過），都沒擋是 null；`sleepChanges` 是這一週睡了幾次的計數加一（睡下去那一刻所在的週），加上 `rest.done`（sleep，帶 spot 與 minutes）的回答；格式不對丟錯 | DOWNTIME 第 2 節；M7-plan §9.12 AS；dev/adr/0030 第三節 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1833」 |
 | 1834 | **營地睡也算睡**：在營地睡過，rest 記上次睡醒的時間、喘口氣次數歸零，之後在別處睡被間隔擋住；在別處睡過，營地的 campBlock 也被同一個間隔擋住；營地自己的 `camp_gap_hours` 照舊 | SITES 第 15 節；dev/adr/0030 第三節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1834」 |
 | 1835 | **地圖生成的出口可以是樓梯**：出口種類不是標記（`exitIsMarker` 為 false）時只照種類找，版面上剛好一個、在最遠的節點；標記的出口照舊照名字找；`genSpecProblems` 擋「不是標記的出口種類同時寫在 places」 | SITES 第 11 節；dev/adr/0030 第七節 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1835」 |
-| 1836 | **`Game.images.scenesOf(reportId)`**：列出那一則紀錄的每一張插圖（鍵、n、目前那一版、版數），照 n 排；別的紀錄的不算；報告不在是空陣列 | M7-plan §9.11；dev/work/M7-engine-followups.md 第 12 項 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1836」 |
+| 1836 | **`Game.images.scenesOf(reportId)`**：列出那一則紀錄的每一張插圖（鍵、n、目前那一版、版數），照 n 排；別的紀錄的不算；報告不在是空陣列（0ek-E 起改為：另給 `after`、`anchor`、`stale`；照 `after` 排，`stale` 在最後） | M7-plan §9.11；dev/work/M7-engine-followups.md 第 12 項 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1836」 |
 | 1837 | **填表的窄版放行**：`FormDef.numbers` 可以是路徑樣式的清單（`*` 剛好一段、結尾 `**` 是那一段之下全部、`{ref}` 換成那一格）；`define` 擋壞的樣式；寫回時放行範圍裡的數字可以變，範圍外的一變整份丟掉（`form.reject` 的 reason 是 numbers，列出路徑） | dev/adr/0027；dev/adr/0030 第四節 | `engine/tests/core/M7-engine-followups-r2.test.ts`「不變式 1837」 |
 | 1838 | **npc_news 只放行這個人的 npc_news 那一格**：表的 numbers 是 `['actors.{ref}.ext.npc_news.**']`，不是 true | AI_TASKS 3.19；dev/adr/0030 第四節 | `engine/tests/features/M7-engine-followups-r2.test.ts`「不變式 1838」 |
 | 1839 | **試跑用那一步開始時的狀態**：最近的輸入帶著那一步開始時的狀態（還沒有這一次的報告；同一條鏈的步驟共用一份）；`preview`、`runAs` 給了 state 就讀它；`runTrial` 對最近的輸入自動用 `stepStateOf`，和原本那次的提示詞一樣 | PROMPTS 2.8；dev/adr/0030 第五節 | `engine/tests/shell/M7-engine-followups-r2.test.ts`「不變式 1839」；`engine/tests/studio/M7-studio-trial.test.ts` |
@@ -4445,12 +4445,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 2970 | 副本裡「動手（擲一次）」的原因是引擎的（`blockOf('commit:commission.check')` 加 `checkBlock`）；`checkGoal` 擲骰之前照 `checkBlock` 擋，兩邊的句子一樣。 | 使用者實玩押金；ADR 0107 | engine/tests/features/0eh-deposit-commission.test.ts；ui/tests/commission/0eh-check-reason.test.ts |
 | 2971 | AI 開著時，分鏡或預處理沒有結果（被拒、回覆是空的、讀不出來、截斷而一張都沒寫完、連線錯誤）→ 那張工作停在 `failed`，`error` 是給玩家看的原因（含來源的名字），`errorKind` 是錯誤的分類；不展開分鏡、不送任何生圖請求、不用規則組；`retry` 回到排隊、重新跑。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2972 | AI 開著而預處理或分鏡的文字來源用不上（`hub.resolve` 是 null）→ 工作失敗、`errorKind` 是 `no_source`，文字與生圖的請求都不送。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
-| 2973 | AI 全關時：立繪照規則組，`prep` 是 `rules`、正向等於畫風＋`imagePromptFallback`＋固定標籤，不送文字請求；`illustrateBlock` 回 `SCENES_NEED_AI`（`ai_off`），`illustrate` 直接失敗、不送任何請求；自動插圖不排；分鏡之後才關 AI 的那幾張也失敗（同一句）。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2973 | AI 全關時：立繪照規則組，`prep` 是 `rules`、正向等於畫風＋`imagePromptFallback`＋固定標籤，不送文字請求；`illustrateBlock` 回 `SCENES_NEED_AI`（`ai_off`），`illustrate` 直接失敗、不送任何請求；自動插圖不排；分鏡之後才關 AI 的那幾張也失敗（同一句）。（0ek-E 起改為：`imagePromptFallback`＋固定標籤＋畫風（畫風在最後）） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2974 | 成人的紀錄（`report.adult`）整則走成人：scenes 與每一張 scene 的 `route` 都是 `adult`，分鏡與每一張的 `image_prompt` 請求都帶 `adult`，生圖只送成人路由的服務。成人路由沒設定好（沒設、接不上、不收成人）→ `illustrateBlock` 回 `ADULT_SCENES_NO_SERVICE`，整則失敗，不送分鏡、不送生圖。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
-| 2975 | `checkStoryboard` 過了的結果：每張 `after` 在 1～段數、不重複、照順序；張數 1～`count`；`scene` 不空；評級不超過上限；人物最多 4 個、`ref` 在候選名單裡、不重複、`position` 是 left、center、right 之一、`prompt` 不空。（性質測試） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2975 | `checkStoryboard` 過了的結果：每張 `after` 在 1～段數、不重複、照順序；張數 1～`count`；`scene` 不空；評級不超過上限；人物最多 4 個、`ref` 在候選名單裡、不重複、`position` 是 left、center、right 之一、`prompt` 不空。（性質測試）（0ek-E 起改為：人物的 `id`（也收 `ref` 與名字）照候選名單認；手動時 `after` 只收勾的位置；MOSS 的框夾在 0～100） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2976 | `cleanTags` 冪等，結果沒有空的標籤、沒有不分大小寫重複的標籤；`extractStoryboardJson` 對任何文字都不丟錯。（性質測試） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2977 | 檢視的 `ahead`：`queued` 的等於佔著名額的（預處理、等空位、生成中）加排在它前面的 `queued`；`waiting` 而有 `source` 的等於同一個服務 `render` 的加排在它前面、同一個服務 `waiting` 的。scenes 展開的 `part.n` 從 1 連到 `part.of`；母工作的 `batch.done + batch.failed ≤ batch.total`。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
-| 2978 | `prep`：AI 預處理過的立繪與插圖是 `ai`；AI 全關時的立繪是 `rules`；微調、進階（studio）沒有；`retry({ fresh: true })` 清掉。 | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
+| 2978 | `prep`：AI 預處理過的立繪與插圖是 `ai`；AI 全關時的立繪是 `rules`；微調、進階（studio）沒有；`retry({ fresh: true })` 清掉。（0ek-E 起改為：多 `none`（服務選了不預處理）；插圖是 `ai`；自己寫一句重新預處理的微調是 `ai`） | 使用者 2026-12-10（生圖照 Elondia）；ADR 0110 | engine/tests/shell/0ek-1-image-failures.test.ts |
 | 2979 | 標題的「繼續」讀的是上次在玩的那一局（最近一局），不是存檔時間最新的格子；有主角的局每個動作之後最晚 800 ms 內、離開頁面時立刻寫進最近一局；沒有主角時不寫。 | 測試 session 瀏覽器 F3；Elondia `stores/game.ts` 的 resume | ui/src/stores/saves.test.ts |
 | 2980 | 報告給玩家的結果句與給 AI 的結果（`summary`、`timeline`、`narration.results`）裡，主角是「你」：不出現主角自己的名字，也不把主角稱成「主角」；夥伴與別人照名字寫。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
 | 2981 | 正式世界的區、街區、設施與住處的名字，與街區的 look，不帶「主角」二字（地點名在地點列、日誌標頭與給 AI 的場景層裡都會原樣出現）。 | 測試 session 瀏覽器 P5 | engine/tests/features/0ez-pc-as-other.test.ts |
@@ -4688,3 +4688,98 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3213 | 阿蓮雜貨的營業時間跟著阿蓮的日程（`b_hive_atrium` F1 的 `open.time`）；cm_ 事件都有 `repeat_days`。 | 0ih | engine/tests/data/0r-5-data.test.ts |
 | 3214 | 區域圖：任何一個現實區，出口的字不壓到圓、不壓到別的出口字，也不超出圖。 | 0ih | ui/tests/fix/0ih-batch7.test.ts |
 | 3215 | 攝影臂算飾品通用格；建角的義體部位（左右手臂、腿）有中文名；灰掉的路不寫成功率；說話視窗新的在前。 | 0ih | ui/tests/fix/0ih-batch7.test.ts |
+| 3216 | 成人道具的叫法取自說明開頭那一句：晚安→眼罩、暖流→按摩油、小蜜蜂→跳蛋；開頭寫效果（「用出：」）的不當叫法；背包、商店、場景的道具清單在名字旁寫「（叫法）」；詳細說明拿掉那一句不重複。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3217 | 成人道具的詳細說明不露程式代號：整包成人道具的每一件，標籤沒有 `bondage_gear`、`collar`、`tg_bind` 這類字；傾向標籤查內容的名字、查不到又像代號的不顯示；有場景效果的不寫「沒有額外的效果」。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3218 | 可以用幾次的成人道具，詳細說明與場景清單寫「剩下的次數」，用的是內容的 `uses` 減引擎記的計數器 `use:<id>`；道具清單空了寫原因（引擎的原因、判定中、或一句說明）。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3219 | 人在網內時，區域地圖頁不畫現實的區：列網內的去處與「去處與登出」；狀態列的區名是引擎說的區名（內海），不退回第一區。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3220 | 迷宮館新手組的說明寫「館方借比賽版構裝，不用先裝」，不再寫「要先裝好」。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3221 | 戰敗事件演到一半或演完時，後果格不再列開演前的預告行，改說一句；只列結果的（不演）版本照列。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3222 | 場景結算的沉溺方向修正提醒換成玩家看得懂的說法（原標籤、實際方向與數字、改標成其他、數字沒有變）；其他提醒原樣。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3223 | 說話視窗互動留下的提醒（例如誘惑成功卻沒進場景的原因）用提示列再說一次。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3224 | 每週帳單倒數看引擎說的下一次結算日：週一 06:00 之前是 0 天（顯示「今天」），不是 7 天。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3225 | 「（警戒 +0）」顯示成「（警戒已到上限，沒有再增加）」；「警戒 +2」「警戒 +10」不動。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3226 | 名字尾巴是「-三位數」的物品，詳細說明說明那是牌子的型號叫法、不是價錢。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3227 | 選路預覽的地圖與主畫面的副本地圖同一套規則（不是 ★ 的 T、& 畫成地板），底下有圖例；右欄看得到的守衛所在的格子不被迷霧蓋住；「任務等待中」徽章放畫面下方正中、不貼右邊。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3228 | 建角第 6 步，帶授權鎖的義體那一件寫「每週帳單要付授權費」，右欄列已選的帶鎖件。 | 0ik | ui/tests/fix/0ik-b.test.ts |
+| 3229 | 人在牆外時，狀態列與主畫面的地點（日誌每則的地點是引擎報告記的，未改）寫牆外那件事的地名，不寫走進網內之前的接入點：深海「深海・海域・層」、沉船帶「沉船帶・船・層」、暗礁「暗礁・通路／回程」、群落「牆外／深海・群落名」；一般子網、迷宮館、簾後館、委託的內海面不改。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
+| 3230 | 人在牆外時，主畫面不畫現實的街區圖、不列網內格子的動作（通過出口、往下一層……），只說人在哪並給「回到子網／回到牆外」鈕；網內的動作只在子網頁與牆外的頁面上做。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
+| 3231 | 從標題、開新局、編輯器、工坊進主畫面時，人在網內的一趟落在子網頁、在牆外的事落在牆外頁、在要地或區域落在地點頁；從子網頁等遊戲內的頁自己回主畫面不彈回去。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
+| 3232 | 群落的標籤看種類：渡口寫「牆邊的渡口」、無燈海寫「更深的地方」，不再把沒有軸的群落都寫成渡口。 | 0il | ui/tests/deep/0il-deep-sea.test.ts |
+| 3233 | 「往更深處」要全隊（`state.party`）每個人的沉溺都 ≥ `deep_sink`；一個人不到就不列、直接用被擋；不在隊上的人不算。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
+| 3234 | 群落裡的「不想走了」（`wa_col_stay`）不會自己把人帶出群落：選「往出口走」或「找居民送你到出口」之後人仍在群落，要走到入口按「回到海流」。 | 0il | engine/tests/features/0il-deep-sea.test.ts |
+| 3235 | 任務線委託的報酬預覽，規則沒有評價加減時不帶 rating_bonus；有加減時帶非 0 的項。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3236 | 正式包每一件戰敗事件的每一個版本，內嵌後格式檢查沒有「沒有 check 的選項」；patch 的 add 沿用繼承來的 check。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3237 | 戰敗頁的「最多被拿」「會被拿走」只看事件真的有的結果，再以規則上限為頂。 | 0ik | engine/tests/features/M5-defeat-entry.test.ts |
+| 3238 | 世界包一筆有 N 個欄位錯就是 N 個錯，不重複算。 | 0ik | engine/tests/studio/0ik-world-errors.test.ts |
+| 3239 | 網內只有 net: true 的路人樣式，現實的街上沒有。 | 0ik | engine/tests/features/M7-npc-gaps.test.ts |
+| 3240 | 大街到企業環礁的出口寫搭接駁船，同區出口照舊。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3241 | netrun 結算有人逃走、有人被打倒時兩種都寫。 | 0ik | engine/tests/features/0ik-a.test.ts |
+| 3242 | 戰鬥結算頁的地點在階段結算之後仍寫剛打完那一段的圖名。 | 0ik | engine/tests/shell/0hm-ai-facts.test.ts |
+| 3243 | taxi km 表由區的相鄰關係補成，相鄰 5 公里。 | 0ik | tools/import/tests/test_0ik.py |
+| 3244 | 牆報線 pth_streamer、fc_nectar 的 start 是 district，沒有 block。 | 0ik | tools/import/tests/test_0ik.py |
+| 3245 | 戰鬥命中擲骰的日誌標籤寫「命中」。 | 0ik | ui/src/lib/engineView.test.ts |
+| 3246 | 銀行網內分行是兌換窗口，launder 據點 exchange: true。 | 0ik | engine/tests/features/0ct-net-shops.test.ts |
+| 3247 | 沒有人回答 `report.where` 時，報告的 `location` 和草稿從 `state.location` 複製的一樣（沒有 `label` 這個鍵）；草稿自己寫的 `label` 不算，拿掉 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3248 | 有回答時，`label` 是 rank 最大的那一個（同 rank 取先安裝的；去頭尾空白、拿掉空格子，全空當沒回答），用這一份**開始時**的狀態問；`district`、`block`、`facility`、`subnet` 原樣；接著提交的報告各自問；`report.before` 讀到的草稿已經有 `label`；封存的紀錄照抄 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3249 | `label` 只在報告上：`location` 變更的去處帶 `label`，套用之後 `state.location` 沒有；`labeledLocation` 不改傳進來的物件 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3250 | `report.where` 的處理函式只讀、格式要對：格式不對丟錯點名是誰、整串不套；嚴格模式下改了狀態被抓到（提交與 `reportLabelOf` 都抓），狀態完全不變；處理函式拿到開始時的狀態與這一份草稿 | 0im | engine/tests/core/0im-2-report-where.test.ts |
+| 3251 | 牆外的報告帶牆外地名，寫法和畫面的狀態列一樣：深海 `[深海, 海域名・層]`／等三選一 `[深海, 海域名]`；無燈海 `[深海, 無燈海]`；渡口 `[牆外, 名字]`；暗礁 `[暗礁, 通路／回程]`；沉船帶 `[沉船帶, 船名・層]`（兩個都有時寫沉船帶）；從渡口潛入深海時，潛入那一則寫渡口、開一趟那一則與之後寫深海的第一個海域（中間沒有一則寫潛入點）；區、街區、設施照舊是潛入點 | 0im | engine/tests/features/0im-2-report-where.test.ts |
+| 3252 | 委託的現實副本裡，報告帶那一段的圖名 `[圖名]`（和 `battlePlaceOf` 同一個）；選面之前、撤退之後不帶 | 0im | engine/tests/features/0im-2-report-where.test.ts |
+| 3253 | 一般的現實、潛入點、一般子網裡的報告沒有 `label` | 0im | engine/tests/features/0im-2-report-where.test.ts |
+| 3254 | 日誌（含封存的紀錄）的地點：報告有 `label` 只寫 `label.join(' · ')`，在牆外時等於這一步之前狀態列的地點；沒有 `label` 照舊把區、街區、設施的 id 換成名字 | 0im | ui/tests/deep/0im-2-log-place.test.ts |
+| 3255 | 任務日誌的玩家文字（quest 節點與選項、結果、text_if 的 text）不含「擇一」「三選一」「兩個選項」「同樣的三個選項」「這個選項（關閉）」「新手期」「好感決定」「見本節」「第 N 步多一個選項」「任務點的場景」「這一點觸發」「照原本／原文寫」；搬走的說明在該節點的 design_note；視窗與開點的字不帶 design_note。DC、「檢定」、I 級照規格留在玩家文字（DECISIONS 2026-12-11），不在禁字清單。 | 0in | tools/import/tests/test_0in_c.py |
+| 3256 | 從接駁船口走去往商店街，路上踩過的接駁船口不上船。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3257 | 中間人的店不開的時段，fixersHere 與 board 都不開，原因寫店名與營業時間。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3258 | 連著 3 輪戰場沒有變化，戰鬥紀錄寫一行出路提示，不替玩家結束戰鬥。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3259 | 暗礁的牆報與入港廣場的牆報廣場都是 notice_board。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3260 | 計程車表同街區同名的車站只列一次。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3261 | 玩具有自己的貿易類別「成人道具」。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3262 | 原廠成品的重量沒有浮點誤差。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3263 | 敲不開的門列灰掉的「敲門」並寫原因。 | 0in | engine/tests/features/M6-quest-start.test.ts |
+| 3264 | 戰敗事件演完、錢已經扣了，右欄不再寫最多拿。 | 0in | engine/tests/features/M2-defeat.test.ts |
+| 3265 | 處理過的遭遇節點站上去不列任何動作。 | 0in | engine/tests/features/M3-netrun.test.ts |
+| 3266 | 用在對方身上的道具（沒部位）算碰到彼此。 | 0in | engine/tests/features/SC-contact.test.ts |
+| 3267 | 代勞而且潛行或交涉已過，進圖不硬開打，有「繞過去」。 | 0in | engine/tests/features/0ew-2-explore.test.ts |
+| 3268 | passersHere 列出看得到的路人與他們的 doing。 | 0in | engine/tests/features/0w-names.test.ts |
+| 3269 | 設定組的前綴、開著的 LoRA 的觸發詞、負面原樣接進送出的提示詞：正向是前綴、觸發詞、遊戲的提示詞，負面是這一組的接在遊戲的前面；MOSS 的前綴進版面的描述不進 JSON 前面；不檢查內容。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3270 | 設定組設了寬高，能力表的尺寸就只有這一個（自訂流程要有 `%width%`、`%height%`）；沒設照原本的範圍；寬高缺一個算沒設。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3271 | 自訂流程指定了輸出節點且那個節點有圖就拿它；沒指定拿有存檔的輸出裡最後一個，不是第一個。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3272 | 匯入轉成設定組帶進負面與尺寸、不帶正向提示詞；存成自訂流程時負面留在設定組的負面欄。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3273 | 小頭像只讀圖庫、不生圖：沒有立繪顯示名字第一個字；隊伍、人物、關係、名冊清單都用它。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3274 | 走路摘要的監視器格數只算這一趟：下一趟接著走同一區，摘要寫 1 格，警戒記錄仍合成一筆。 | 0io | engine/tests/features/0ew-8-whitebox.test.ts |
+| 3275 | 居民之門名單可點並寫敲門原因；成品效果用 stack；品質中文名；passers 與 passerLine；戰鬥僵持行樣式；戰鬥頁標題不重複；網內店構裝角標照 grade；兌換窗口寫兌換；地標寫「這裡只是地標」。 | 0io | ui/tests/fix/0io.test.ts |
+| 3276 | 示意世界的存檔（meta.world 不是 formal，含沒有這欄的）拒絕載入並寫原因，現在的局不動；只看世界欄，不看內容。 | 0cy | ui/tests/formal/UI-formal-2.test.ts |
+| 3277 | 示意世界的程式碼與入口都沒有了：沒有 data/demo、worldDefault、示意模式、領邀請函、?scene=；WorldKind 只有 formal。 | 0cy | ui/tests/formal/0cy-no-demo-world.test.ts |
+| 3278 | 立繪的描述照提示詞組的模板組（一行的代號全空就拿掉）。穿在裡面的事實標「（穿在裡面）」、身體背面的標「（身體背面）」。構圖照看得到的事實：有 `full_body` 是 full body，有 `cowboy_shot` 是 cowboy shot，否則 upper body；穿在裡面、背面的不算。記住的描述優先於重組的，`remember(null)` 清掉。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3279 | 預處理的請求是寫法的指示（`<writing>`）加「角色形象描述：」接描述（`<input>`），H5 照舊是 system 的最後一句。每個來源的寫法照 `ImageSettings.writing`，沒寫照服務的預設：OpenAI 圖片 `none`、`sentence` 是 english、其餘 danbooru。寫法是 `none` 時不送文字請求，正向就是描述。新的一版記 `semantic`、`writing`、`prep`、`gender`，而且是目前的。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3280 | 紀錄插圖只送一次分鏡請求、不送 `image_prompt`。每個人的正向是分鏡寫的提示詞接固定標籤，畫風在正向的最後。展開的每一張記 `plan`、`after`、`anchor` 而且是目前的。手動分段只畫勾的位置：沒勾的舊圖刪掉，對得上而沒寫方向的留著。錨點對不上的 `stale` 排在最後。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3281 | `route.scene` 有設時，一般的紀錄插圖用它、立繪照 `route.general`。OpenAI 圖片的插圖帶入鏡的人目前的立繪當參考圖，照位置說明順序。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3282 | 插圖的重畫照那一版的 `plan` 重組：不送文字請求、不帶種子、新的一版是目前的，AI 全關也照畫。沒有 `plan` 的失敗，原因是 `SCENE_NO_PLAN`。`replan` 送一次分鏡（改一張），位置不變；`studio` 帶 `plan` 之後新的一版記新的分鏡。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3283 | 微調以那一版為底圖、不帶種子。預設的一句接在正向後面、另加它的負面；強度：給的優先，自己寫一句 0.55，否則照預設。結果是目前的一版。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3284 | `removeVersion` 對目前的那一版回 false、什麼都不刪。`removeCurrent` 刪目前的、前一版（沒有就後一版）變成目前。`removeScene` 刪那一張全部的版本。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3285 | 自動立繪只排 `image.newcomers` 回答的人：主角不排、同一個人只排一次、已經有立繪的不排。自動立繪開著而登場的人的性別和目前那一版記的不同時，目前的退成舊版、記住的描述清掉、排一張新的。npcs 的回答只算這一則裡新建了關係條目的 `npcs.meet`（`first` 等於那一條的時間），不重複。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3286 | `continued(reportId, since)` 只在自動插圖能畫時排。手動分段的位置是對得上的舊插圖加最後一段，分鏡的 `<task>` 寫「第 since 段起是這次續寫的段落」，原本的插圖留著。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3287 | 分鏡用掉的 token 加進那一則紀錄的 `narration.usage`，並通知 `onUsage`（帶 `report`）；立繪的預處理只通知、沒有 `report`。除了紀錄的用量，生圖不改遊戲狀態。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3288 | `exportImages` 只給這一局每張立繪與插圖目前的那一版。`importImages` 只收形狀對的、這一局的、還沒有的；那一張沒有目前的那一版時設成目前；不看內容。`pruneRuns` 刪掉不屬於給的局與現在這一局的所有筆。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3289 | `packSave` 帶 `images` 時存檔有這個欄位，沒給或空的就沒有。`unpackSave` 照形狀清 `images`：壞的筆丟掉、一筆都不剩就沒有欄位，不擋讀檔。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3290 | 設定的清理：`writing` 只收非空的文字；`perSource` 只收 1～8 的整數（其餘用預設 1）；`route.scene` 是非空的文字；`auto.count` 是 1～4 或 `length`。 | 0ek-E；ADR 0117 | engine/tests/shell/0ek-e-image.test.ts |
+| 3291 | 真空：有外衣、那一側沒穿內衣褲、外衣曝露度 ≥ 1 時寫 `vacuum.top`／`vacuum.bottom`（標成人）。什麼都沒穿不算；男性沒有上半身的；外套扣上蓋住那一側不寫；不算看得到的穿著；一般路由看不到。 | 0ek-E；ADR 0117 | engine/tests/features/0ek-e-image-facts.test.ts |
+| 3292 | 構圖：看得到的內褲標 `cowboy_shot`（穿在裡面的是 `hidden`、沒有構圖）；看得到的腿部飾品與腿上的義體標 `full_body`，其他沒有。 | 0ek-E；ADR 0117 | engine/tests/features/0ek-e-image-facts.test.ts |
+| 3293 | 氣質：主角在這一區的豔名到 40、60、80 時，人物資料的 `allure` 是那一段的句子。不是事實、指紋不變；NPC 沒有。 | 0ek-E；ADR 0117 | engine/tests/features/0ek-e-image-facts.test.ts |
+| 3294 | 正文裡只畫「現在有版本的鍵」；還沒有圖的工作（排隊、預處理、等確認、失敗）不佔格子，狀態寫在那則紀錄的最後（`jobsOf`）；已經有圖的單張重畫的狀態寫在那張圖底下。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3295 | 插圖的「刪除」是 `removeScene`：整張消失、清單與快取重讀，不留空框；立繪的「刪除」是 `removeCurrent`；元件不用 `removeVersion` 刪目前的那一版。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3296 | 工作的字照引擎給的數字組：排隊寫前面還有幾張、一則寫第幾張、展開的寫第 n／共 m 張、AI 全關的立繪等確認時說是規則組組的。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3297 | 圖下面寫「人物名・評級」，人物與評級是分鏡記在版本上的；沒有分鏡的（立繪、舊圖、上傳的）不寫。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3298 | 「插圖」按鈕能不能畫是引擎的 `illustrateBlock`，介面不自己看路由；張數照設定、不另外問；已有兩張以上重新分段先確認。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3299 | 「進階」一直顯示；上傳只有立繪；每一版有「下載」；翻版本即設成目前；刪除先確認；介面不再有「進階模式」的開關。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3300 | 立繪的重畫走 `portrait()`、插圖的重畫照記下的分鏡；沒有分鏡的舊插圖在工作上寫原因，不偷偷重送舊的字；新的一版是目前。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3301 | 微調的預設照圖的種類給（立繪全給、插圖只給標了 `scene` 的），只有 `custom` 要打字，一般的微調不給強度，結果是目前的一版。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3302 | 上傳的立繪是目前的那一版；下載讀這一版的位元組，不是位元組的（假服務）說沒有。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3303 | 手動分段：已有圖的位置預先勾好、舊的（stale）不算；位置與方向原樣交給引擎；舊的圖放在最後一段之後。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3304 | 進階工作台：立繪有「描述」（只預處理不送生圖、記住、依資料重組），插圖有「重新分鏡」（沒有分鏡回引擎的原因、有的帶 `plan` 送出）；每一版目前的那一版刪不了；尺寸選項照這種圖的尺寸。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3305 | 設定頁：每個用途（立繪、紀錄插圖、成人場景）一列寫接不接得上；文字來源的狀態；每個來源自己的寫法、負面、尺寸、步數等、額外參數；額外參數只看形狀、原樣併進請求；ComfyUI 的卡片寫出兩層的關係。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3306 | 能力表照圖的種類給尺寸（`kindSizes`、`capsFor`）：設了的那一種只有設定的尺寸，沒設的照 `sizes`；組請求與送出前夾值都照種類。 | 0ek-U | engine/tests/shell/0ek-u-image-sizes.test.ts |
+| 3307 | ComfyUI 設定組的寬高立繪、插圖各一組；舊的一組讀進來兩組都補；缺一邊算沒設；匯入的尺寸兩組都帶。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3308 | 存檔帶圖：匯出預設不帶、勾了帶這一局每張目前的那一版；匯入帶著圖時問「還原 N 張」、勾了才還原；圖與 data URL 只看形狀，不看內容。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3309 | 清掉沒用到的圖：不屬於任何存檔、也不是現在這一局的才刪；刪存檔與啟動時做；讀不出來的存檔略過。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3310 | 立繪預處理的 token（沒有紀錄可記）記到「其他」；分鏡的有紀錄，引擎已經記進那一則，介面不重複記。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |

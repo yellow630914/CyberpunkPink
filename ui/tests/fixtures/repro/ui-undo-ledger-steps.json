@@ -80,7 +80,7 @@
     }
   ],
   "expect": {
-    "logCount": 4,
+    "logCount": 7,
     "time": {
       "day": 1,
       "hour": 8,

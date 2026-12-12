@@ -379,6 +379,8 @@ describe('PROBE-stage-walk', () => {
       const fixerRow = FORMAL.content.fixer!.find((x) => x.id === fixerId) as { npc: string }
       type Row = { id: string; fixer: string; block?: string | null; offer: { commission: { stages?: { faces?: Record<string, unknown> }[] } } }
       const acceptMeat = (): void => {
+        // 0in：中間人的店不開的時段接案頁會擋下（營業時間）；挑一個開著的鐘點再接
+        for (let h = 0; h < 24 && !board(g.k, g.state, fixerId).open; h++) g.state.time = { ...g.state.time, hour: h, minute: 0 }
         const view = board(g.k, g.state, fixerId)
         const row = (view.offers as unknown as Row[]).find((r) => !r.block && !!r.offer.commission?.stages?.[0]?.faces?.meat)!
         const opts = payOptions(g.k, row.offer as never, fixerRow.npc)

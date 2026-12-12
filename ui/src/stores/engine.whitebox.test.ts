@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { ChangeError } from '@engine/src'
+import { ChangeError, FakeProvider } from '@engine/src'
 import { useEngine } from './engine'
 
 const DRAFT = {
@@ -17,10 +17,11 @@ const DRAFT = {
 
 const json = (v: unknown) => JSON.stringify(v)
 
-function ready(ai: boolean) {
+function ready(ai: boolean, fake = false) {
   const e = useEngine()
   e.setAi({ useAi: ai })
-  e.newGame({ seed: 7 })
+  // fake：正式世界沒有假服務商（0cy），要 AI 回應的測試改傳核心包加假服務商
+  e.newGame({ seed: 7, ...(fake ? { testContent: [], testProvider: new FakeProvider() } : {}) })
   expect(e.createCharacter(DRAFT)).toEqual([])
   return e
 }
@@ -107,7 +108,7 @@ describe('動作：act、retryStep、useRules、reroll', () => {
   })
 
   it('AI_TASKS 2.4 節「已經套用」：最新一樓可以在套用之後重試，重試之後紀錄還是同一樓（不多一則）', async () => {
-    const e = ready(true)
+    const e = ready(true, true)
     await e.act({ kind: 'free', text: '我看看四周' })
     const n = e.log.length
     expect(await e.retryStep('judge')).toMatchObject({ status: 'applied' })

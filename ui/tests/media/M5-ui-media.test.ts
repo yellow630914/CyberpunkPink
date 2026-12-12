@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M5-ui-media.md（cpp-ui）。素材與剪片的介面：紀錄、做成素材、素材庫、剪片（七種角度、三個數字、多機位）、發布（上架、賣斷、談判、留著）、錄影的開關、
-// 玩家寫的標題與簡介、視角與鏡頭（攝影臂、針孔、戰鬥的 media_arm）、示意模式的開局選項。
+// 玩家寫的標題與簡介、視角與鏡頭（攝影臂、針孔、戰鬥的 media_arm）。
 // 引擎用真的（allFeatures 的 media、gear、world、rest、channel……）；內容是測試自帶的最小假資料：一塊街區（F1 有剪輯設備的轉播站、F2 普通的店）、兩個勢力、一件內建錄影的義眼設計圖、一件攝影臂、一件針孔。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 media 動作或剪片草稿（lib/useCutDraft.ts；元件的 onclick 只是接上它們）。
 
@@ -610,50 +610,6 @@ describe('6 視角與鏡頭', () => {
     expect(COMBAT_ICONS.camera).toBeUndefined()
     // 退路：沒有圖的鍵用 skill 的圖（行為測試在 fixui/M5-fix-ui.test.ts：掛載 ActionRing 與 useBattle 的 iconOf）
     expect(COMBAT_ICONS.skill).toBeTruthy()
-  })
-})
-
-describe('7 示意模式的開局選項', () => {
-  const demoStart = (demo: Rec) => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 11, draft: DRAFT as never, demo: demo as never })).toEqual([])
-    return e
-  }
-  it('一般的新局（示意模式關著）身上沒有錄影的義眼、素材庫是空的；勾了才有', () => {
-    const plain = demoStart({ on: false, media: true })
-    expect(plain.media.view().lenses).toHaveLength(0)
-    expect(plain.media.view().footage).toHaveLength(0)
-    const off = demoStart({ on: true })
-    expect(off.media.view().lenses).toHaveLength(0)
-    expect(off.media.view().footage).toHaveLength(0)
-    const on = demoStart({ on: true, media: true })
-    const v = on.media.view()
-    expect(v.lenses.map((l) => l.pov.kind)).toContain('self_pov')
-    expect(v.lenses.find((l) => l.pov.kind === 'self_pov')!.grade).toBe(2)
-    expect(v.footage).toHaveLength(1)
-    expect(v.footage[0]!.uses).toBe(3)
-    // 義眼是直接裝在身上的（不經手術），沉溺跟著算
-    expect(on.state.actors[on.state.pc!]!.ext.cyber).toBeTruthy()
-  })
-  it('示意包的小戰鬥：打完一場，裝著義眼的主角留下一則主角的 POV 紀錄', async () => {
-    const e = demoStart({ on: true, media: true })
-    const n = e.media.view().records.length
-    expect(e.encounters().map((x) => x.id)).toContain('enc_demo_rec')
-    e.startEncounter('enc_demo_rec')
-    expect(e.inBattle).toBe(true)
-    for (let i = 0; i < 300 && e.battleOptions()?.waiting !== 'over'; i++) {
-      const r = e.battleNext({ anyone: true })
-      if (r.status !== 'applied') break
-    }
-    expect(e.battleOptions()?.waiting).toBe('over')
-    await e.finishBattle()
-    const recs = e.media.view().records
-    expect(recs.length).toBeGreaterThan(n)
-    expect(recs[0]!.pov.kind).toBe('self_pov')
-    expect(recs[0]!.type).toBe('battle')
-    expect(recs[0]!.by).toBe(e.state.pc)
   })
 })
 

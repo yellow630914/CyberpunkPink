@@ -28,7 +28,7 @@ import { DRAFT as UI_DRAFT } from '../commission/fixtures'
 import { giveBridge } from '../helpers/giveBridge'
 import { joined, markersOf, reveal, standNear, plainFoe, HELPER, CAST, pack as curtainPack } from '../helpers/curtainWorld'
 import { BRIDGE_PACK } from '../helpers/giveBridge'
-import { LIVE_PACK } from '../helpers/giveLive'
+import { LIVE_PACK, giveLive } from '../helpers/giveLive'
 import { startMaze } from '../helpers/mazeWorld'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -296,9 +296,10 @@ describe('成人時段直播接單人場景：開播 → 開始表演 → 場景
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 11, draft: UI_DRAFT as never, demo: { on: true, channel: true, media: true } as never })).toEqual([])
+    expect(e.newGame({ seed: 11, draft: UI_DRAFT as never, testContent: [BRIDGE_PACK, LIVE_PACK] })).toEqual([])
     e.setAi({ useAi: false })
     expect(giveBridge(e)).toBeNull()
+    expect(giveLive(e)).toBeNull() // 開好的頻道（400 訂閱）與錄影義眼
     return { e, pinia }
   }
 

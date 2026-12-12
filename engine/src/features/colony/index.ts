@@ -12,6 +12,7 @@
 //   格子  usesOf（入口：回到海流、前往<固定子網>；園門：灰掉的「推門」）；peopleOn（渡口的流竄 AI：站 rogue_spot，role rogue，uses 搭話；M6-people 寅）
 //   掛鉤  report.before（netrun.enter 時人還站在群落：記下站在哪一格）、report.after（網內的一趟收掉了：放回那一格）
 //         ai.net（所在的群落，給 AI 請求）、relate.cast（搭話的對象是那一位流竄 AI；0cv，net.ts）
+//         report.where（報告的地名：人在群落的地圖上時寫群落的名字；0im ②，dev/adr/0116，where.ts）
 //   條件  只用別人登記的：tendency_tag（有才問）、net_map 的 requires（任何已登記的種類）
 // 渡口（牆邊的群落，M6-wall-colony）：colony.wall: true 的 net_site（最多一筆、不寫 axis／doors／residents）；過牆（wreck）與深海三選一的「回渡口」（deep）走進來，都不查 enter_sink
 //   （setup { from: 'wall' | 'deep' }）。進來抽 colony_rule.wall_ais 位流竄 AI（居民，排除中間人）站在 rogue_spot；colony_rest 睡一覺、colony_stall 看看攤子；入口 E 潛入深海（launch deep { from: 'colony' }）與拔線。
@@ -29,6 +30,7 @@ import { markFlag } from './common'
 import { doorStatus, doorZoneOf, hasEvergleam, mapOfColony, markersOf, rogueDoorOf, doorUses } from './doors'
 import { diveDraft, ferryPeople, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
 import { netPlace, talkCast } from './net'
+import { reportWhere } from './where'
 import type { ColonyDef } from './model'
 import {
   ACTIVITY, ACT_DEEP, ACT_DIVE, COLONY_ALLOW, MARK_REST, MARK_SPOT, MARK_STALL, OWNER, RULE_KIND, ROGUE_KIND, SITE_KIND, USES, ZONE_AXIS, colonyDefProblems, colonyRules, isText, isZone, ruleProblems, readVisit,
@@ -36,6 +38,7 @@ import {
 import { afterReport, beforeReport, entranceUses, leaveDraft, routeDraft, startDraft } from './visit'
 
 export { colonyView } from './view'
+export { reportWhere as colonyWhere } from './where'
 export type { ColonyView, DoorView, ResidentView } from './view'
 export { deepEnterBlock, enterBlock, entranceUses, isEntrance, leaveBlock, leaveDraft, lackingOf, routeDraft, routesOf, startDraft } from './visit'
 export type { ColonySetup, RouteRow } from './visit'
@@ -192,6 +195,8 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
     // 給 AI 請求（0cv；net.ts）：所在的群落（掛點 ai.net）、搭話的對象（掛點 relate.cast：寫正文把牠列進 people）
     k.hooks.on('ai.net', OWNER, ({ state }) => netPlace(k, state))
+    // 報告的地名（掛點 report.where；0im ②；where.ts）：人在群落的地圖上時日誌寫群落的名字，不寫走進網內之前的接入點
+    k.hooks.on('report.where', OWNER, ({ state }) => reportWhere(k, state))
     k.hooks.on('relate.cast', OWNER, (q) => talkCast(q))
   },
 

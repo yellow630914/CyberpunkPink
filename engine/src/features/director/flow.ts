@@ -77,6 +77,14 @@ const minutesOf = (t: GameTime): number => toMinutes(t)
 /** 問活動「導演現在能不能開一件事件」用的那一次開活動（origin 只有導演自己，沒有發起它的功能）。 */
 const DIRECTOR_LAUNCH: Launch = { kind: 'event', setup: {}, origin: { by: 'director' } }
 
+/**
+ * 網內行程的觸發點（netrun 的追蹤度門檻 trace、警戒 pressure）：只有行程還開著（netrun 或委託）才算數（0ik⑨）。
+ * 追蹤度在戰鬥裡跨過 60 時事件排進佇列，打完拔線登出之後才放行：玩家已經不在網內，事件的「拔線」選項回「不在網內的行程裡」。
+ * 行程收掉之後這兩個觸發點排著的事件作廢（不放行、也不重排）。
+ */
+const NET_POINTS: readonly string[] = ['trace', 'pressure']
+const netGone = (run: Run, point: string): boolean => NET_POINTS.includes(point) && !run.k.activity.active(run.state).some((a) => a.kind === 'netrun' || a.kind === 'commission')
+
 /** 副本進行中只放 in_commission 的範圍（EVENTS 3.4 節）。 */
 const allowedHere = (run: Run, scope: Scope | undefined): scope is Scope => !!scope && (!run.commission || scope.in_commission)
 
@@ -211,7 +219,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
   const queued = new Set([...d.deferred, ...d.notices].map((q) => q.event))
   for (const trigger of pass.triggers) {
     const key = dedupeKey(trigger)
-    if (seen.has(key)) continue
+    if (seen.has(key) || netGone(run, trigger.point)) continue
     seen.add(key)
     const where = trigger.where ? { where: trigger.where } : {}
     // 代號：觸發點 where 的，加上 director.bind 替這一件綁的（M7-engine-H BN14；eligibleEvents 記在 bound）
@@ -320,7 +328,7 @@ function releaseNotices(run: Run, fresh: Candidate[], at: GameTime): void {
     const scope = scopeOf(k, q.scope)
     // 合成的候選（掛點 director.pool）不在資料裡：再問一次，那個功能現在還要給才放（id 的格式是「功能:…」）
     const event = k.content.get<EventEntry>(EVENT_KIND, q.event) ?? (scope && q.event.includes(':') ? pooled(run, scope, q.trigger).find((x) => x.id === q.event) : undefined)
-    if (!event || !scope || !eventOpenable(run.state.rules, event)) { run.changed = true; continue }
+    if (!event || !scope || !eventOpenable(run.state.rules, event) || netGone(run, q.trigger)) { run.changed = true; continue }
     if (!allowedHere(run, scope)) { kept.push(q); continue }
     if (d.turn.notices + mine.length < limit) { mine.push({ scope, event, trigger: q.trigger, ...tokenField(q.tokens) }); run.changed = true } else kept.push(q)
   }
@@ -384,7 +392,7 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
   for (const q of [...d.deferred]) {
     const event = k.content.get<EventEntry>(EVENT_KIND, q.event)
     const scope = scopeOf(k, q.scope)
-    if (!event || !scope || !eventOpenable(run.state.rules, event)) {
+    if (!event || !scope || !eventOpenable(run.state.rules, event) || netGone(run, q.trigger)) {
       d.deferred = d.deferred.filter((x) => x !== q && x.event !== q.event)
       run.changed = true
       continue

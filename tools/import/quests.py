@@ -66,6 +66,19 @@ def _src(p: dict, where: str) -> dict:
 
 # ---------- 開頭 ----------
 
+_BOARDS: dict | None = None
+
+
+def _quest_boards() -> dict:
+    """dict/quest_boards.json 的 district 表（牆報線貼整區：0ik⑪）。"""
+    global _BOARDS
+    if _BOARDS is None:
+        import json as _json
+        from pathlib import Path as _Path
+        _BOARDS = _json.loads((_Path(__file__).resolve().parent / 'dict' / 'quest_boards.json').read_text(encoding='utf-8')).get('district', {})
+    return _BOARDS
+
+
 def parse_start(text: str, cx: Cx, probs: list, notes: list) -> dict:
     """「**開頭**」欄。第一個 `kind` 字樣決定種類；其餘的段落依序讀成：時段（封閉寫法，parse_hours）、地點（Places，只給 npc 開頭的 where）、條件（parse_requires）。
     種類後面緊接的括號是說明（人物與場所），場所照地點規則讀；括號裡其他的字不讀。
@@ -986,6 +999,11 @@ def convert_line(sec: Sec, doc_key: str, names: Names, rules: list, stat: collec
     st = sec.fields.get('開頭')
     if st:
         e['start'] = parse_start(st[1], cx, probs, [])
+        board_district = _quest_boards().get(qid)
+        if board_district and e['start'].get('kind') == 'board' and 'block' in e['start']:
+            # 0ik⑪：整區的牆報（start.block 換成 start.district；那一區每塊牆報板都看得到）
+            e['start'].pop('block')
+            e['start']['district'] = board_district
     else:
         probs.append(prob('missing', qid, '沒有「**開頭**」'))
         e['start'] = {'kind': 'auto'}

@@ -22,7 +22,7 @@ import { useGuides } from '../lib/useGuides'
 import { bodyRepairUse, lifeDialogOf, quickRestOf, runQuickRest, sleepChoices } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import { latestLogLine } from '../lib/logStrip'
-import type { Point, Facility } from '../data/types'
+import type { Point } from '../data/types'
 import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
@@ -41,8 +41,9 @@ import { auctionOption, stageOf } from '../lib/auctionView'
 import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
 import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
+import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
-import { HERE_USE, favorTotals } from '../lib/peopleView'
+import { HERE_USE, favorTotals, passerLine } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
@@ -94,9 +95,21 @@ const runView = computed(() => (runOn.value ? e.commission.view() : null))
 /** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
 const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
 const runStar = computed(() => { const a = runOn.value ? e.commission.goal()?.at : null; return a && runGrid.value && a.sheet === runGrid.value.sheet ? a.at : null })
-const runCell = (x: number, y: number) => mapCell(runCellKind(runGrid.value?.cells[y]?.[x], runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value))
 const runLegend = computed(() => markLegend(runGrid.value?.cells.map((row, y) => row.map((kind, x) => runCellKind(kind, runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value)))))
-const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] ? 'visible' as const : 'hidden' as const)
+/** 右欄「看得到的守衛」列的人，所在的那一格一定要露出來（0ik ⑩：守衛站在沒走過的格子上，右欄說看得到、地圖卻被霧蓋住沒標） */
+const guardCells = computed(() => {
+  const g = runGrid.value
+  const out = new Set<string>()
+  if (!g) return out
+  for (const grp of e.commission.guards()) for (const m of grp.members) {
+    if (m.gone || m.sheet !== g.sheet) continue
+    const [x, y] = Array.isArray(m.at) ? m.at : [(m.at as { x: number }).x, (m.at as { y: number }).y]
+    out.add(`${x},${y}`)
+  }
+  return out
+})
+const runCell = (x: number, y: number) => mapCell(runCellKind(runGrid.value?.cells[y]?.[x] ?? (guardCells.value.has(`${x},${y}`) ? 'floor' : null), runStar.value?.[0] === x && runStar.value?.[1] === y, !!runStar.value))
+const runFog = (x: number, y: number) => (runGrid.value?.cells[y]?.[x] || guardCells.value.has(`${x},${y}`) ? 'visible' as const : 'hidden' as const)
 const runTokens = computed(() => (runGrid.value ? [{ id: 'me', x: runGrid.value.at[0], y: runGrid.value.at[1], label: '你', kind: 'me' as const }] : []))
 /** 每一格的圖層：守衛、視線、巡邏、★、門、監視器，都從引擎的視圖整理（lib/runLayers）；不在畫面算 */
 const runLayers = computed(() => {
@@ -134,7 +147,14 @@ const netOn = computed(() => e.net.view() !== null)
 const diving = computed(() => e.dive.view().diving)
 /** 暗礁的入口（M6-ui-outside）：潛入中、站在賣水道圖的攤位或水道口、或手上有水道圖時才放（引擎的 reefView 說了算） */
 const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
-function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
+/**
+ * 人在牆外（沉船帶、深海、暗礁的通路、群落與渡口；0il）：引擎記的所在還是走進網內之前的接入點，主畫面不拿它的街區圖與設施當腳下的東西。
+ * 地圖與「這裡」的項目都是子網頁或牆外那一頁的事（那兩頁接了這些動作），主畫面只說人在哪、給一顆回去的鈕。
+ */
+const netPlace = computed(() => g.netPlace)
+const netNote = computed(() => (netPlace.value ? netPlaceNote(netPlace.value) : null))
+function toNet() { if (netPlace.value) void router.push(netPlace.value.page); else if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
+const netBackLabel = computed(() => (netPlace.value?.page === '/outside' ? '回到牆外' : '回到子網'))
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
 /** 進副本時自動切到「地圖」分頁（手機） */
 watch(runOn, on => { if (on) mobileTab.value = 'map' }, { immediate: true })
@@ -183,6 +203,10 @@ const popPeople = computed(() => {
 function onCell(p: Point) {
   const key = `${p.x},${p.y}`
   if ((qLayout.value.cells[key]?.count ?? 0) > 1 || (pAt.value[key]?.count ?? 0) > 1) { popCell.value = p; return }
+  // 無名路人（引擎的 passerby:…）只是街景，不列在「附近的人」、不能搭話：點了說一句，不是沒反應（0in）
+  const crowd = pAt.value[key]?.members ?? []
+  const line = (qLayout.value.cells[key]?.count ?? 0) === 0 ? passerLine(crowd, e.people.passers()) : null
+  if (line) { ui.toast(line); return }
   go([p.x, p.y])
 }
 function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
@@ -305,37 +329,38 @@ async function runUse(id: string) {
     else ui.toast(lastReport(r)?.outcome.summary ?? '做完了。')
   } else ui.toast('這一項的畫面還沒有接上系統。')
 }
-const districtRows = computed(() => e.world.districtStates().rows)
+// 人在牆外時，引擎記的所在區（走進網內之前的接入點）的區域狀態與規矩不套在這裡（0il ②）
+const districtRows = computed(() => (netPlace.value ? [] : e.world.districtStates().rows))
 /** 這一區的規矩（district 的 customs；M7-engine-E GE4） */
-const customs = computed(() => (w.value.district ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
+const customs = computed(() => (w.value.district && !netPlace.value ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
 async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
 }
-/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；中間人的店是引擎的 fixersHere、機甲整備是引擎的 servicesHere；示意資料裡只剩不動作的小服務。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
-const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home', 'clinic', 'garage', 'dye', 'fixer', 'mech']
+/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；中間人的店是引擎的 fixersHere、機甲整備是引擎的 servicesHere。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
 const SERVICE_UI = {
   clinic: { name: '裝義體與調校', open: 'clinic' },
   bodywork: { name: '身體療程與手術', open: 'clinic', props: { tab: 'course' } },
   garage: { name: '買車、改裝與修理', open: 'garage' },
   dye: { name: '烤漆與染色', open: 'dye', props: { where: 'shop' } },
 } as const
-function optionsOf(f: Facility | null): HereOption[] {
+function serviceOptions(): HereOption[] {
   const fromEngine: HereOption[] = e.placeServices.list().map((s) => {
     const u = SERVICE_UI[s.id]
-    const props = { ...('props' in u ? u.props : {}), ...(s.id === 'garage' || s.id === 'dye' ? { place: here.value?.name ?? f?.name } : {}) }
+    const props = { ...('props' in u ? u.props : {}), ...(s.id === 'garage' || s.id === 'dye' ? { place: here.value?.name } : {}) }
     return { id: `svc:${s.id}`, name: u.name, ...(s.block ? { reason: s.block } : {}), run: () => { if (s.block) ui.toast(s.block, 'warn'); else ui.openRoot(u.open as DialogName, props) } }
   })
   // 中間人的店：店主是哪幾位、肯不肯見你都是引擎的（fixersHere）；機甲整備的地方是引擎的（servicesHere）
   const fixers: HereOption[] = e.fixer.here().map((x) => ({ id: `fixer:${x.id}`, name: `中間人的店・${x.name}`, ...(x.reason ? { reason: x.reason } : {}), run: () => { if (x.reason) ui.toast(x.reason, 'warn'); else ui.openRoot('fixer', { fixerId: x.id }) } }))
   const mechs = e.garage.here()
   const mech: HereOption[] = mechs.length ? [{ id: 'svc:mech', name: '機甲整備', sub: mechs.map(m => m.name).join('、'), run: () => ui.openRoot('mech') }] : []
-  const svcs = (f?.services ?? []).filter(s => !ENGINE_SERVICES.includes(s.action ?? '')).map((s, i) => ({ id: `svc${i}`, name: s.name, sub: s.price ? `現金 ${fmt(s.price)}` : undefined, run: () => service(s) }))
-  return [...fromEngine, ...fixers, ...mech, ...svcs]
+  return [...fromEngine, ...fixers, ...mech]
 }
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
   // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
+  // 人在牆外時引擎的格子是網內的地圖（閘門、節點、入口），那些動作在子網頁與牆外的頁面上做；主畫面不列，免得按了沒接上（0il ①）
+  if (netPlace.value) return []
   const items = hereItems(grid.value)
   const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
   const mine0: HereOption[] = items.map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
@@ -345,7 +370,7 @@ const hereOpts = computed<HereOption[]>(() => {
     : [o])
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
-  if (here.value?.open) extra.push(...optionsOf(g.facility))
+  if (here.value?.open) extra.push(...serviceOptions())
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
   for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, confirm: `要租「${l.name}」嗎？週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}，租下就會付錢。`, run: () => { void rentHere(l.id) } })
   // 洗錢：站在洗錢據點的店裡（引擎的 launderRows.here）就直接列「洗錢」，不必再找攤主按進店；抽成、每週還能洗多少、現在洗不洗得了與原因是引擎的
@@ -390,6 +415,16 @@ const roomNote = computed<string | null>(() => {
   const c = e.people.counter()
   if (!c) return null
   return c.near ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點他。` : `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
+})
+/**
+ * 站在設施上卻沒有項目時寫什麼：引擎給的設施說明（w.facility.desc）優先；只是地標（沒有功能）寫「這裡只是地標：名字」，不寫成壞了；其餘照舊（0io）。
+ * 只是顯示的字，有沒有服務是引擎列的項目決定。
+ */
+const noService = computed<string | null>(() => {
+  const f = w.value.facility
+  if (!f) return null
+  if (f.desc) return f.desc
+  return f.type === 'landmark' ? `這裡只是地標：${f.name}。` : null
 })
 /** 戰後可以解剖的對象（引擎的 dissectOptions：打贏之後一小時內、一場一次）：不必站在設施上，所以另外列 */
 const dissectOpts = computed<HereOption[]>(() => {
@@ -440,19 +475,6 @@ watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 
 // ---- 這裡 ----
 const favorTotal = computed(() => favorTotals(e.people.favors()))
-function service(s: NonNullable<Facility['services']>[number]) {
-  switch (s.action) {
-    case 'clinic': {
-      const why = e.body.clinicGate()
-      if (why) ui.toast(why, 'warn')
-      else ui.openRoot('clinic', s.props ?? {})
-      break
-    }
-    case 'garage': case 'mech': case 'fixer': case 'cut': case 'dye': ui.openRoot(s.action, s.props ?? {}); break
-    default: ui.toast(`「${s.name}」的畫面在第四版做。`)
-  }
-}
-
 // ---- 工具列 ----
 const guides = useGuides()
 /** 契約鈕：主角身上有管理級的契約（boundView）或持有別人的契約（heldPeople）才出現 */
@@ -542,7 +564,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section v-else class="panel cut map pad">
           <span class="tick" />
           <div class="maphd">
-            <p v-if="w.room" class="h">{{ placeTitle(w).title }}</p>
+            <p v-if="netPlace" class="h" data-net-place>{{ netPlace.district }}・{{ netPlace.block }}</p>
+            <p v-else-if="w.room" class="h">{{ placeTitle(w).title }}</p>
             <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
             <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ placeTitle(w).hours }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
@@ -553,8 +576,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </div>
           <div v-if="customs" class="customs t-fine" :class="{ open: customsOpen }" data-customs><button type="button" class="customs-toggle btn sm" :aria-expanded="customsOpen" data-customs-toggle @click="customsOpen = !customsOpen">這一區的規矩（{{ customsOpen ? '收起' : '展開' }}）</button><p class="customs-body">規矩：{{ customs }}</p></div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
-          <NetBanner v-if="diving && !netOn" />
-          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <NetBanner v-if="diving && !netOn && !netPlace" />
+          <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <!-- 人在牆外：街區圖是現實的（引擎記的所在是走進網內之前的接入點），不畫；說人在哪、怎麼回去（0il） -->
+          <div v-else-if="netPlace" class="empty-note" data-in-net :data-net-page="netPlace.page">{{ netNote }}<button type="button" class="btn sm pri" data-to-net-place @click="toNet">{{ netBackLabel }}</button></div>
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
           <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
           <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
@@ -591,7 +616,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p v-if="e.judgeWhy" class="judge-why" role="status" data-judge-why>{{ e.judgeWhy }}</p>
           <div class="ctx">
             <button type="button" class="btn" data-rest :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('rest')">休息</button>
-            <button type="button" class="btn" :class="{ pri: diving }" data-dive :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && toNet()">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
+            <button type="button" class="btn" :class="{ pri: diving }" data-dive :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && toNet()">{{ netPlace || netOn ? netBackLabel : diving ? '去處與登出' : '潛入' }}</button>
             <button v-if="reefOn" type="button" class="btn" data-reef-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? '暗礁：水道圖與過礁'" @click="!e.judgeWhy && ui.openRoot('reef')">暗礁</button>
             <button type="button" class="btn" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? ''" @click="!e.judgeWhy && ui.openRoot('live')">直播</button>
             <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? (e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力')" @click="!e.judgeWhy && router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
@@ -619,13 +644,18 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是系統列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
             <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
           </template>
+          <template v-else-if="netPlace">
+            <p class="h">地點：{{ netPlace.district }}・{{ netPlace.block }}</p>
+            <div class="empty-note" data-here-net>{{ netNote }}</div>
+            <button type="button" class="btn sm pri" data-here-to-net @click="toNet">{{ netBackLabel }}</button>
+          </template>
           <template v-else>
             <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>到了就列出能做的事，不會自動做。黃框、帶 E 的是預設：按 E 做它；點任何一個也可以。灰掉的點了會說原因。</Hint></p>
             <!-- 站在出口上（封住的橋：付錢過、硬闖）沒有設施也有項目：有項目就列，沒有才寫這一句 -->
             <div v-if="!w.facility && !hereOpts.length" class="empty-note" data-here-empty>{{ roomNote ?? '在街區圖上點一個設施走過去。' }}</div>
             <template v-else>
               <HereOptions :options="hereOpts" data-here />
-              <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? '這個設施沒有可以用的服務。' }}</div>
+              <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? noService ?? '這個設施沒有可以用的服務。' }}</div>
             </template>
             <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
@@ -637,7 +667,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <p class="h">進行中</p>
           <button type="button" class="ong ongb" @click="openCommission"><span class="k2" style="background: var(--ap)">委託</span>{{ jobTitle ?? '沒有進行中的委託' }}<small>{{ jobLine }}</small></button>
           <button type="button" class="ong ongb" data-favor-row @click="ui.openRoot('relations')"><span class="k2" style="background: var(--ep)">人情</span>欠你 {{ favorTotal.owedToYou }}<template v-if="favorTotal.youOwe">・<span class="warn-t">你欠 {{ favorTotal.youOwe }}</span></template><small>點開看是誰、多大</small></button>
-          <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn }} 天後收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
+          <button type="button" class="ong ongb" @click="ui.openRoot('bills')"><span class="k2" style="background: var(--warn)">帳單</span>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天後` }}收租<small>{{ billDue.money.cash.due > 0 ? `帳戶要付 ${fmt(billDue.money.cred.due)}・現金要付 ${fmt(billDue.money.cash.due)}` : `帳戶要付 ${fmt(billDue.money.cred.due)}` }}{{ billDue.stopsAt ? '・付不清，點開看怎麼辦' : '' }}</small></button>
         </section>
         </template>
       </div>

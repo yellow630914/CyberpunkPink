@@ -8,6 +8,8 @@ import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
 import { useGame } from '../../src/stores/game'
 import { DRAFT } from '../commission/fixtures'
+import { makeActor } from '@engine/src/testkit'
+import { startHomeGame } from '../helpers/cy2b2-home'
 import MainScreen from '../../src/screens/MainScreen.vue'
 import ChannelDialog from '../../src/dialogs/ChannelDialog.vue'
 
@@ -362,25 +364,18 @@ import DepotPanel from '../../src/components/home/DepotPanel.vue'
 import FurniturePanel from '../../src/components/home/FurniturePanel.vue'
 
 describe('丁 14：寄放處的畫面', () => {
-  function homeGame() {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, home: true } })
-    e.setAi({ useAi: false })
-    return { e, pinia }
-  }
+  const homeGame = () => startHomeGame()
   it('寄放處是空的：面板說空的，家具分頁沒有「寄放處」那一條', async () => {
-    const { e, pinia } = homeGame()
+    const { e, pinia } = await homeGame()
     expect(e.home.depot().empty).toBe(true)
     expect(await render(pinia, DepotPanel)).toContain('data-depot-empty')
     const h = await render(pinia, FurniturePanel, { base: e.home.bases()[0]!.id, pending: [] })
     expect(h).not.toContain('data-depot-open')
   })
   it('退租、沒有家：寄放處有東西，面板全灰、原因逐字是引擎的；家具分頁出現「寄放處：家具 N 件、東西 N 種」', async () => {
-    const { e, pinia } = homeGame()
+    const { e, pinia } = await homeGame()
     const r = await e.home.leave()
-    expect(r.status).toBe('applied')
+    expect(r.status, JSON.stringify(r)).toBe('applied')
     expect(e.home.bases().find((b) => b.home)).toBeUndefined()
     const v = e.home.depot()
     expect(v.empty).toBe(false)
@@ -402,13 +397,12 @@ describe('丁 14：寄放處的畫面', () => {
 // ---- 丁 16：編制、店長、派工互斥的原因讀引擎 ----
 describe('丁 16：同一個人先坐進頻道編制，店長與派工兩處的原因是引擎的 busy 句子', () => {
   it('頻道編制的人：派工的 blocks 與店長的 managerBlock 都有「已經在…忙了」，頻道請人清單說不出的人也有引擎的原因', async () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, channel: true, home: true } })
-    e.setAi({ useAi: false })
+    const { e } = await startHomeGame()
+    expect((await e.channel.open('測試頻道')).status).toBe('applied')
+    const mate = makeActor({ id: 'cy_mate', name: '小夥伴', role: 'npc', gender: 'female', ext: { paths: [{ path: 'streamer', slot: 'main', tier: 1 }] } })
+    expect(e.commit({ summary: '夥伴', changes: [{ op: 'actor.add', actor: mate }, { op: 'party', id: 'cy_mate' }] as never })).toBeNull()
     const view = e.channel.view()
-    if (!view.open) throw new Error('示意包要有頻道')
+    if (!view.open) throw new Error('頻道要開得起來')
     // 用引擎的請人入口把一個名冊上的人坐進空位（真的走 seatStaff，busy 才會記在他身上）
     const role = (['source', 'pr', 'producer'] as const).find((r) => e.channel.hireOptions(r).some((o) => o.can))
     expect(role, '要有一個空位和一個請得動的人').toBeTruthy()

@@ -183,6 +183,8 @@ export interface FacilityTypeEntry extends ContentEntry {
   map?: string | boolean
   /** 無名店員的稱呼；false 是沒有店員 */
   staff?: string | false
+  /** 這一種設施是做什麼的（給畫面在沒有可以用的服務時寫一句；0ik⑨：老攤的水道圖在「暗礁」那一欄買） */
+  desc?: string
 }
 
 export interface WorldState {

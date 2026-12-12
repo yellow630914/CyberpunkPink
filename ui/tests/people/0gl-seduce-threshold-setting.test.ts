@@ -15,7 +15,6 @@ import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { SCENE_AFFINITY, sceneAffinityOf, seduceGate } from '@engine/src/features/npcs'
 import { useEngine } from '../../src/stores/engine'
-import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
 import SettingsDialog from '../../src/dialogs/SettingsDialog.vue'
 import settingsSrc from '../../src/dialogs/SettingsDialog.vue?raw'
 
@@ -47,14 +46,14 @@ function start(seed = 5) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, demo: { on: true } })).toEqual([])
+  // 核心包加假服務商（0cy：只傳 testProvider 就是這個世界）；小麥是核心出身名冊上的人
+  expect(e.newGame({ seed, draft: DRAFT, testProvider: new FakeProvider() })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
 /** 另一個獨立的引擎讀同一份存檔（可以先改存檔的內容，模擬舊存檔） */
 function oracle(e: Eng, edit?: (raw: { state: { ext: { npcs: Record<string, unknown> } } }) => void): Game {
-  const pack = withDemoOrigins(demoPack())
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, pack], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: allFeatures(), content: [CORE_PACK], fakeProvider: new FakeProvider() })
   let raw = e.save()
   if (edit) { const o = JSON.parse(raw); edit(o); raw = JSON.stringify(o) }
   expect(g.load(raw)).toBeNull()

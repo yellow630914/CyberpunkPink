@@ -159,6 +159,8 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
               <div class="go"><ReasonButton :reason="dropReason ?? (view ? '副本進行中，要先做完或撤退。' : null)" data-drop @go="confirmDrop = true">放棄這件委託</ReasonButton><button type="button" class="btn" @click="ui.openRoot('fixer', { fixerId: job.fixer })">中間人的店</button><button type="button" class="btn pri" @click="tab = 'scout'">去踩點</button></div>
             </section>
           </div>
+          <!-- 副本進行中、手上又沒有中間人的案子（任務線內嵌的委託）：不顯示接案清單，不然會替別的案子寫簡報、又寫「進行中 0 件」（0in） -->
+          <div v-else-if="view" class="panel cut pad" data-take-in-run><p class="empty-note">「{{ view.name }}」正在副本裡，這時不接新的案子。做完或撤退之後再來看中間人的清單。</p></div>
           <TakePanel v-else-if="fixerId" :fixer-id="fixerId" @accepted="accepted" @leave="router.push('/')" />
         </div>
         <ScoutTab v-else-if="tab === 'scout' && job" :job-id="job.id" @next="tab = 'call'" />

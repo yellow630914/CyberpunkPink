@@ -1,6 +1,6 @@
 /**
  * 建角的資料（docs/systems/CHARACTER.md 第 1～5 節、CORE_RULES 第 1、2 節、CYBERWARE 第 7 節）。
- * 點數、數字、特質、生命軌跡、橋與義體、裝備、出身的清單都是引擎的（正式世界是正式包；示意世界是 data/demo/creation.ts）：這裡只有顯示用的名字與外觀的詞條。
+ * 點數、數字、特質、生命軌跡、橋與義體、裝備、出身的清單都是引擎的（正式世界是正式包）：這裡只有顯示用的名字與外觀的詞條。
  */
 export const ATTRS = ['體格', '反應', '技術', '智識', '意志', '魅力'] as const
 export type AttrName = typeof ATTRS[number]

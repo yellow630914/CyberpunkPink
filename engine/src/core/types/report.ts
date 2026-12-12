@@ -120,6 +120,13 @@ export interface ReportLocation {
   scene?: string
   /** 竄網時：子網 id 與層 */
   subnet?: { id: string; layer: number }
+  /**
+   * 給玩家看的地名，外到內一格一個（0im ②；dev/adr/0116）：例 ['深海', '鏡潮・海域的中心']、['二樓的辦公室']。**只在報告上有**（state.location 沒有：location 變更套用時拿掉）。
+   * 核心提交報告時問掛點 report.where（core/state/where.ts；用這一份開始時的狀態），人在 state.location 記不到的地方（牆外的暗礁、沉船帶、深海、群落；委託的現實副本）時
+   * 回答的功能寫它；沒有人回答就沒有這個鍵，草稿自己寫的不算（核心一律重算）。district、block、facility、subnet 照舊是 state.location（任務、契約、記憶照它們比）；
+   * 畫面的地點有它就只寫它
+   */
+  label?: string[]
 }
 
 /** 隊伍快照：hp、load、sink 各一組 [前, 後, 上限]。 */

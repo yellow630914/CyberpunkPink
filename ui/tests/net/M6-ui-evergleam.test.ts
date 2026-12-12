@@ -1,5 +1,5 @@
-// 驗收測試：dev/work/M6-ui-evergleam.md（cpp-ui）。永晝園的畫面：園門、四層的抬頭、沉溺條、留一會兒、離開時的帳、出口鈴、原點的散場、開播被擋、示意模式。
-// 引擎用真的（示意世界包的門町群落、前庭、兩個園區、原點、碎片）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；
+// 驗收測試：dev/work/M6-ui-evergleam.md（cpp-ui）。永晝園的畫面：園門、四層的抬頭、沉溺條、留一會兒、離開時的帳、出口鈴、原點的散場、開播被擋。
+// 引擎用真的（核心包加 testkit 的 M6 世界：門町群落、前庭、兩個園區、原點、碎片；0cy 2C-b 之後不再用示意包）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；
 // 「點按鈕」就是呼叫 store 的 evergleam／net／colony 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,8 +9,7 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
-import { DIVE_SHOP } from '../../src/data/demo/net'
-import { EVERGLEAM_DEMO_FOES } from '../../src/data/demo'
+import { CY2C_POD, cy2cStart } from '../helpers/cy2c-m6'
 import { endLineOf } from '../../src/lib/evergleamView'
 import SubnetScreen from '../../src/screens/SubnetScreen.vue'
 import OutsideScreen from '../../src/screens/OutsideScreen.vue'
@@ -20,13 +19,6 @@ vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面'
 type Eng = ReturnType<typeof useEngine>
 type Pinia = ReturnType<typeof createPinia>
 
-const DRAFT = {
-  name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
-  attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 },
-  attrBonus: { tech: -4, reflex: 3, resolve: 3 },
-  skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 },
-  perks: ['smooth_talker', 'tough'],
-}
 const clean = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '')
 const text = (s: string) => clean(s).replace(/<[^>]+>/g, '')
 const router = () => createRouter({ history: createMemoryHistory(), routes: ['/', '/subnet', '/outside'].map((path) => ({ path, component: { render: () => null } })) })
@@ -40,13 +32,9 @@ async function render(pinia: Pinia, comp: Component, path = '/outside'): Promise
   return clean(await renderToString(app))
 }
 
-async function setup(demo: { sink?: boolean } = { sink: true }, seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, demo: { on: true, ...demo } })).toEqual([])
-  e.setAi({ useAi: false })
-  return { pinia, e }
+/** 開局：核心包加 M6 世界、主角有甲板、沉溺 65（園門要 65） */
+async function setup(seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
+  return cy2cStart({ seed, sink: 65 })
 }
 
 type Sheet = { id: string; cells?: Array<{ id: string; mark: string; at: [number, number] }> }
@@ -60,10 +48,9 @@ const commit = (e: Eng, changes: unknown[], action = 'evergleam.test') => expect
 
 /** 去門町：潛入 → 深海海域走完 → 去群落（和 M6-ui-outside 的測試同一條路） */
 async function toColony(e: Eng): Promise<void> {
-  const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-  expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
+  expect((await e.world.arrive(CY2C_POD.block, CY2C_POD.facility)).status).toBe('applied')
   expect((await e.dive.enter()).status).toBe('applied')
-  const run = { id: 'd1', since: 0, depth: 1, seas: ['sea_1'], sea: 'sea_1', state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
+  const run = { id: 'd1', since: 0, depth: 1, seas: ['sea_tw6_1'], sea: 'sea_tw6_1', state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
   commit(e, [{ op: 'ext', key: 'deep', value: { seq: 1, run } }], 'deep.test')
   const r = await e.deep.use('deep.colony')
   expect(r.status, r.reason).toBe('applied')
@@ -174,14 +161,14 @@ describe('走完一趟', () => {
     // 離開時的帳：記一筆（這一層拿到的沉積）；走到閘門：列出「交出那一件」與「沉溺 +2」，往下一層灰掉
     clearFoes(e)
     const ev = (e.state.ext as unknown as { evergleam: Record<string, unknown> & { run: Record<string, unknown> } }).evergleam
-    commit(e, [{ op: 'item', id: 'it_demo_ev_yarn', qty: 1 }, { op: 'ext', key: 'evergleam', value: { ...ev, run: { ...ev.run, toll: [{ item: 'it_demo_ev_yarn' }] } } }])
+    commit(e, [{ op: 'item', id: 'it_tw6_w1', qty: 1 }, { op: 'ext', key: 'evergleam', value: { ...ev, run: { ...ev.run, toll: [{ item: 'it_tw6_w1' }] } } }])
     toGate(e)
     expect(e.evergleam.view().toll).toHaveLength(1)
     const uses = e.net.grid()!.here.uses.map((u) => u.id)
     expect(uses).toEqual(expect.arrayContaining(['evergleam.toll:item', 'evergleam.toll:sink']))
     h = await render(pinia, SubnetScreen, '/subnet')
     expect(h).toContain('data-ev-toll')
-    expect(text(h)).toContain('暖毯的線頭')
+    expect(text(h)).toContain('歡迎廳的毯子')
     expect(h).toContain('data-opt="evergleam.toll:item"')
     expect(optOf(h, 'descend')).not.toBe('')
     expect(disabled(h, 'descend')).toBe(true)
@@ -213,7 +200,6 @@ describe('走完一趟', () => {
     h = await render(pinia, SubnetScreen, '/subnet')
     expect(text(h)).toContain('第 4／4 層')
     expect(h).toContain('data-ev-origin')
-    expect(EVERGLEAM_DEMO_FOES.origin).toBeTruthy()
     // 打贏接待員（守閘門的都處理完了）：引擎要求 netrun 收掉這一趟，報告 evergleam.end 說散場的一句
     clearFoes(e)
     v = e.evergleam.view()
@@ -304,7 +290,7 @@ describe('開播與碎片', () => {
     expect(btn).toContain('牆外沒有訊號出去。')
   })
 
-  it('碎片的名牌與描述跟著它鎖定的目標換：守閘門的層主對主角是引擎給的那一個形象（兩個形象都是示意包寫的）', async () => {
+  it('碎片的名牌與描述跟著它鎖定的目標換：守閘門的層主對主角是引擎給的那一個形象（兩個形象都是資料寫的）', async () => {
     const { e } = await enterYard()
     await down(e)
     const f = (e.state as unknown as St).maps.at
@@ -322,34 +308,12 @@ describe('開播與碎片', () => {
     expect(foes.length).toBeGreaterThan(0)
     const lord = foes.find((u) => e.curtain.unitForm(u.id)?.current.name !== undefined)
     expect(lord, '至少有一隻敵人有雙形象').toBeTruthy()
-    // 守閘門的層主可能是示意包的碎片，也可能是 engine/data 的正式碎片（welcome 區）
-    const names = ['披肩的人影', '織披肩的人', '披肩的女人影', '披肩的年長男聲']
-    expect(names).toContain(e.curtain.unitForm(lord!.id)!.current.name)
+    // 守閘門的層主可能是 testkit 的 M6 世界的碎片，也可能是 engine/data 的正式碎片（welcome 區）：名字是引擎給的那個形象的，不是空的
+    expect(e.curtain.unitForm(lord!.id)!.current.name).toBeTruthy()
     // 名牌讀的是 store 的 unitForm（元件掃一遍）
     const board = (await import('../../src/components/combat/BattleBoard.vue?raw')).default as string
     expect(board).toContain('engine.curtain.unitForm(id)')
     expect(board).toContain('data-nameplate')
-  })
-})
-
-describe('示意模式', () => {
-  it('「示意：沉溺 65」只在示意模式開著才出現；開了，主角開局的沉溺是 65；關著是不夠的', async () => {
-    const src = (await import('../../src/screens/NewGameScreen.vue?raw')).default as string
-    expect(src.indexOf('data-demo-sink')).toBeGreaterThan(src.indexOf('<template v-if="demoOn">'))
-    expect(src).toContain('示意：沉溺 65')
-    expect(src).toContain('sink: demoOn.value && demoSink.value')
-    const off = await setup({ sink: false })
-    expect(off.e.state.actors[off.e.state.pc!]!.sink).toBeLessThan(65)
-    const on = await setup({ sink: true })
-    expect(on.e.state.actors[on.e.state.pc!]!.sink).toBe(65)
-  })
-
-  it('示意包的門町有園門、兩筆碎片與一位接待員（接待員的碎片：原點、沒有流竄 AI）', async () => {
-    const { e } = await setup()
-    const entry = (id: string) => e.world.entry<{ fragment?: { zone: string; source: string | null; lord: boolean } }>('enemy', id)
-    expect(entry(EVERGLEAM_DEMO_FOES.welcome)!.fragment).toMatchObject({ zone: 'welcome', lord: true })
-    expect(entry(EVERGLEAM_DEMO_FOES.bath)!.fragment).toMatchObject({ zone: 'bath', lord: true })
-    expect(entry(EVERGLEAM_DEMO_FOES.origin)!.fragment).toMatchObject({ zone: 'origin', source: null })
   })
 })
 

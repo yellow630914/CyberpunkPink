@@ -21,6 +21,8 @@ export interface PasserKind {
   doing?: string[]
   /** 只在這幾個時段出現；沒寫是任何時段 */
   segments?: SegmentId[]
+  /** true：只在網內（district.net 的區）的街區出現；沒寫或 false：只在現實的街上出現（0ik⑨：網內不該有送貨的外送員） */
+  net?: boolean
 }
 
 export interface ActivityRow {
@@ -109,8 +111,9 @@ export function streetRuleProblems(e: Record<string, unknown>): string[] {
           const seen = new Set<string>()
           pa.pool.forEach((x, i) => {
             const at = `passers.pool[${i}]`
-            if (!isRecord(x)) return void p.push(`${at}：要是 { id, name, weight?, doing?, segments? }`)
-            for (const key of Object.keys(x)) if (!['id', 'name', 'weight', 'doing', 'segments'].includes(key)) p.push(`${at}.${key}：只有 id、name、weight、doing、segments`)
+            if (!isRecord(x)) return void p.push(`${at}：要是 { id, name, weight?, doing?, segments?, net? }`)
+            for (const key of Object.keys(x)) if (!['id', 'name', 'weight', 'doing', 'segments', 'net'].includes(key)) p.push(`${at}.${key}：只有 id、name、weight、doing、segments、net`)
+            if (x.net !== undefined && typeof x.net !== 'boolean') p.push(`${at}.net 要是 true 或 false（true 是只在網內出現）`)
             if (!isText(x.id)) p.push(`${at}.id 要是文字`)
             else if (seen.has(x.id)) p.push(`${at}.id「${x.id}」重複`)
             else seen.add(x.id)
@@ -196,7 +199,9 @@ export function passerPeople(ctx: GridSheetCtx): Presence[] {
   const segment = segmentOf(state.time, k.timeRules)
   const range = rules.passers.count[segment]
   if (!range || range[1] <= 0) return []
-  const kinds = rules.passers.pool.filter((x) => !x.segments || x.segments.includes(segment))
+  // 網內（district.net）只有網內的路人樣式，現實的街上只有現實的（0ik⑨）
+  const inNet = state.location.district !== undefined && k.content.get<{ id: string; net?: unknown }>('district', state.location.district)?.net === true
+  const kinds = rules.passers.pool.filter((x) => (!x.segments || x.segments.includes(segment)) && (x.net === true) === inNet)
   if (kinds.length === 0) return []
   const day = segmentDayOf(state.time, k.timeRules)
   const block = state.location.block ?? ''

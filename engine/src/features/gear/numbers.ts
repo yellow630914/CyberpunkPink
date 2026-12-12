@@ -133,22 +133,23 @@ export function weaponOf(k: Kernel, state: GameState, actor: string, uid: string
 
 /**
  * 一件設計圖的原廠組合（零件用 stock）的數字，目錄與商店的詳情用（0bb）：武器是戰鬥裡的數字（命中只含零件給的，不含這個人的屬性與技能）、護甲是這一件的護甲值。
- * 不是武器、不是護甲、或查不到是空的。
+ * 武器與護甲另帶戰鬥數字；其他種類（義體……）只有 product；查不到設計圖是空的。
  */
-export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } } {
+export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number; legal: string } } {
   const bp = k.content.get<BlueprintEntry>('blueprint', bpId)
   if (!bp) return {}
   const stack: ItemStack = { id: bpId, qty: 1 }
   try {
-    // 武器與護甲另帶原廠成品的重量與參考價（待修 0i3 A）：商店的設計圖詳情和買回去的成品是同一組數字
+    // 原廠成品的重量、參考價與合法性（待修 0i3 A；0ik⑬ 加合法性並擴到所有種類）：商店的設計圖詳情、診所的說明和買回去的成品是同一組數字——
+    // 設計圖自己寫的 price、legal 是設計時的底，零件湊起來的成品才是實際（蜜月三處不一：自由對登記、1,300 對 2,424），以組好的成品為準
     const product = productOf(k.content, bpId)
-    const prod = product ? { product: { weight: product.weight, price: productPrice(k.content, bpId) } } : {}
+    const prod = product ? { product: { weight: Math.round(product.weight * 100) / 100, price: productPrice(k.content, bpId), legal: product.legal } } : {}
     if (bp.kind === 'weapon') return { weapon: buildWeapon(k, state, null, stack, bp), ...prod }
     if (bp.kind === 'armor') return { armor: pieceArmor(k, stack, bp), ...prod }
+    return prod
   } catch {
     return {}
   }
-  return {}
 }
 
 /** 攜帶格裡的武器：主武器、副武器、近戰的順序（背包裡已經不在的略過）。 */

@@ -37,7 +37,8 @@ export const bracketKey = (r: Pick<BracketRow, 'id' | 'grade'>): string => `${r.
 
 /** 這一組的構裝規則（給畫面的字樣：數字來自引擎的 own、maxGrade、deck） */
 export function bracketRule(r: BracketRow): string {
-  if (!r.own) return '只能用比賽版構裝（要先裝好）與館方租的比賽甲板。'
+  // 新手組（0ik ⑨）：構裝是館方借的比賽版（報名時發、打完收回），不用先裝；有 deck 的組別連甲板也是館方租的，沒有就用自己的甲板
+  if (!r.own) return r.deck ? '構裝與甲板都由館方借（比賽版，打完收回），不用先裝。' : '構裝由館方借比賽版（打完收回），不用先裝；甲板用自己的。'
   return `比賽版，或自己 ${roman(r.maxGrade)} 級以下的構裝。`
 }
 

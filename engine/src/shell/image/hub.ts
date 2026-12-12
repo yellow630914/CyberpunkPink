@@ -11,6 +11,8 @@ export const NO_ADULT_SERVICE = '成人場景沒有設定生圖服務。'
 
 /** 一張圖走哪條路：一般，或成人（要設一個 caps.adult 是 true 的服務）。 */
 export type ImageRoute = 'general' | 'adult'
+/** 一張圖的用途（R3，0ek-E）：立繪，或紀錄插圖（一般的紀錄插圖可以另外指定服務 route.scene，沒指定就和立繪一樣）。 */
+export type ImagePurpose = 'portrait' | 'scene'
 
 export type ImageResolve = { ok: true; name: string; provider: ImageProvider; caps: ImageCaps } | { ok: false; reason: string }
 
@@ -61,21 +63,22 @@ export class ImageHub {
 
   /** 有沒有任何接得上的服務（自動觸發：沒有就不排）。 */
   any(settings: ImageSettings): boolean {
-    return this.resolve(settings, 'general').ok || this.resolve(settings, 'adult').ok
+    return this.resolve(settings, 'general').ok || this.resolve(settings, 'general', 'scene').ok || this.resolve(settings, 'adult').ok
   }
 
   /**
    * 照路由拿服務。一般：settings.route.general（沒設用第一個接得上的）；接不上 → 「還沒有設定生圖服務。」
    * 成人：settings.route.adult，而且那個服務的 caps.adult 是 true；沒設、接不上、不收成人 → 「成人場景沒有設定生圖服務。」
+   * purpose 是 scene（紀錄插圖）而且走一般路由時，先看 settings.route.scene（R3，0ek-E），沒指定照立繪的（general）。
    */
-  resolve(settings: ImageSettings, route: ImageRoute): ImageResolve {
+  resolve(settings: ImageSettings, route: ImageRoute, purpose: ImagePurpose = 'portrait'): ImageResolve {
     if (route === 'adult') {
       const name = settings.route.adult
       const got = name ? this.get(name) : null
       if (!name || !got || !got.caps.adult) return { ok: false, reason: NO_ADULT_SERVICE }
       return { ok: true, name, ...got }
     }
-    const name = settings.route.general ?? this.firstUsable()
+    const name = (purpose === 'scene' ? settings.route.scene : undefined) ?? settings.route.general ?? this.firstUsable()
     const got = name ? this.get(name) : null
     if (!name || !got) return { ok: false, reason: NO_IMAGE_SERVICE }
     return { ok: true, name, ...got }

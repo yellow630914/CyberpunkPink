@@ -12,21 +12,32 @@ import { CATEGORY_NAMES, legalName, slotName, weaponLines } from './gearView'
 import { partStatRows, partTags } from './partsView'
 import { fmt } from './price'
 import { categoryName } from './displayName'
+import { descWithoutAlias, toyAlias } from './toyView'
 
 const BRIDGE_CAT_ORDER = ['meat', 'net', 'social', 'media'] as const
 const BRIDGE_CAT_NAME: Record<(typeof BRIDGE_CAT_ORDER)[number], string> = { meat: '肉身', net: '內海', social: '社交', media: '媒體' }
 
 /** 一件東西的內容來源（store 的 gear.info 回的；不管是設計圖、物品還是零件，只會有一個） */
 /** 物品標籤給玩家看的字（引擎的格位標籤不給玩家看原字；沒列的照原字；0if：商店裡霓虹網寫「acc:leg」） */
-const ITEM_TAG_NAME: Record<string, string> = { 'acc:leg': '腿部飾品', 'acc:neck': '頸部飾品', medkit: '醫療包' }
+const ITEM_TAG_NAME: Record<string, string> = {
+  'acc:leg': '腿部飾品', 'acc:neck': '頸部飾品', medkit: '醫療包', medical: '醫療', throwable: '可投擲', furniture: '家具', script: '腳本',
+  // 成人道具的格位標籤（0ik ⑥：背包、商店不露 bondage_gear、collar 這類代號）
+  bondage_gear: '束具', collar: '項圈', chastity: '貞操具', remote: '遙控', restraint: '拘束', cosplay: '角色扮演', magical_girl: '魔法少女', maid: '女僕', nurse: '護理師', vtuber: '虛擬主播',
+}
+/** 標籤給玩家看的字：先查上面的表，再查內容的傾向標籤（tg_bind → 綁縛），都沒有而且長得像程式代號（小寫英文加底線）就不顯示 */
+export function itemTagName(tag: string, tendency?: (id: string) => string | undefined): string | null {
+  const n = ITEM_TAG_NAME[tag] ?? (tag.startsWith('tg_') ? tendency?.(tag) : undefined)
+  if (n) return n
+  return /^[a-z0-9_:]+$/i.test(tag) ? null : tag
+}
 
 export interface InfoSource {
   blueprint?: BlueprintEntry
   item?: ItemEntry
   part?: PartEntry
   /** 引擎算的原廠組合數字（武器、護甲） */
-  facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number } }
-  /** 一包用幾次的東西（醫療包）：這一包還剩幾次（引擎的 kitUses；沒有次數限制是沒有這個欄位；0ih） */
+  facts?: { weapon?: BattleWeapon; armor?: number; product?: { weight: number; price: number; legal?: string } }
+  /** 一包用幾次的東西（醫療包、成人道具）：這一包還剩幾次（醫療包是引擎的 kitUses；沒有次數限制是沒有這個欄位；0ih；成人道具是引擎的 toyUses 或 lib/toyView，0ik ⑥） */
   usesLeft?: { left: number; total: number }
   /** 義體的戰鬥欄位（引擎的 readBattle 讀過的） */
   battle?: BattleDef
@@ -71,6 +82,8 @@ export interface ItemInfo {
   isBridge: boolean
   /** 都沒有功用可寫（只是穿著或材料）時，畫面說一句 */
   plain: boolean
+  /** 成人道具的叫法（晚安 → 眼罩；說明開頭那一句，0ik ⑥）；desc 已拿掉那一句。沒有是 undefined */
+  alias?: string
 }
 
 export const INVASIVENESS_NAME: Record<string, string> = { surface: '表層', light: '輕度', invasive: '侵入', heavy: '重度', extreme: '極端' }
@@ -84,6 +97,16 @@ const OP_NAME: Record<string, string> = {
   steal: '偷走狀態', flip: '翻轉狀態', detonate: '引爆', soft_cover: '丟出煙霧或軟掩護', check: '檢定', shift: '推拉位置', move: '移動', swap: '換位', cover: '掩護', ap: '行動點',
   mag: '彈匣', mag_cap: '彈匣上限', layers_max: '餘韻層數上限', pool: '資源池', implant: '義體開關', revive: '救起', wound: '處理傷勢', out: '退出戰鬥', field: '改變場地', reveal: '揭露',
   order: '下令', sink: '沉溺', throw: '投擲', subdue: '制伏', bind: '束縛', decoy: '誘餌', tease: '挑逗', buff: '增益', branch: '分支', one_of: '擇一', drug: '用藥',
+}
+
+/**
+ * 名字尾巴的「-200」（0ik ⑩）：牌子自己的型號等級叫法（織女 -100～-400），不是價錢也不是數量；玩家看到「通用手槍框-200」會猜是什麼。
+ * 只在名字尾巴是「-」加三位數時說一句，等級是物品自己的 grade。
+ */
+export function modelSuffixNote(name: string, grade: number): string | null {
+  const m = /-(\d{3})$/.exec(name)
+  const roman = ['', 'I', 'II', 'III', 'IV', 'V'][grade]
+  return m && roman ? `名字尾巴的「-${m[1]}」是牌子自己的型號叫法（不是價錢），這一件是 ${roman} 級。` : null
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -186,7 +209,8 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   const isBridge = bp.kind === 'cyberware' && bp.slot === 'bridge'
   const typeName = isBridge ? '橋' : bp.kind === 'cyberware' ? (bp.deck ? '甲板' : '義體') : CATEGORY_NAMES[bp.kind] ?? categoryName(bp.kind)
   if (bp.brand) rows.push(row('brand', '牌子', names.brand(bp.brand)))
-  rows.push(row('legal', '合法性', legalName(bp.legal)))
+  // 合法性也以組好的成品為準（0ik⑬）：設計圖寫的是設計時的底，零件裡有登記的件成品就是登記
+  rows.push(row('legal', '合法性', legalName(src.facts?.product?.legal ?? bp.legal)))
   if (isNum(bp.size)) rows.push(row('size', '大小', String(bp.size)))
   // 武器與護甲的設計圖數字是「設計圖本身」的底重與底價，裝上零件的成品（背包裡看到的）會不一樣；標明，不讓人以為是同一個數字（0hd）
   // 引擎給了原廠成品的重量與參考價（stockFacts.product；0i3 A）就直接寫成品的，和買回去背包裡看到的一樣，不再標「設計圖底」
@@ -237,7 +261,7 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
 
 function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; total: number }): ItemInfo {
   const rows: InfoRow[] = []
-  if (usesLeft) rows.push(row('uses_left', '剩下的次數', `${usesLeft.left}／${usesLeft.total} 次`))
+  if (usesLeft) rows.push(row('uses_left', '剩下的次數', usesLeft.total > 1 ? `${usesLeft.left}／${usesLeft.total} 次` : '1 次（用完就沒了）'))
   rows.push(row('legal', '合法性', legalName(it.legal)))
   rows.push(row('size', '大小', String(it.size)))
   if (isNum(it.weight) && it.weight > 0) rows.push(row('weight', '重量', String(it.weight)))
@@ -250,6 +274,7 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   if (it.long) rows.push(row('long', '長外套', '是'))
   if (isNum((it as { conceal?: number }).conceal) && (it as { conceal?: number }).conceal! > 0) rows.push(row('conceal', '藏匿量', `+${(it as { conceal?: number }).conceal}`))
   if (it.use) rows.push(row('consumable', '用法', it.consumable === false ? '可重複使用' : '用掉就沒了'))
+  else if ((it as { scene?: unknown }).scene !== undefined && !usesLeft && !(it.consumable === true && ((it as { uses?: number }).uses ?? 1) > 1)) rows.push(row('consumable', '用法', it.consumable === true ? '用一次就沒了' : '可重複使用'))
   const effects = effectsOf(it.effects, names)
   const uses: string[] = []
   if (it.use) {
@@ -259,10 +284,12 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
     if (what) uses.push(`效果：${what}`)
   }
   if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
-  const tags = (it.tags ?? []).map((t) => ITEM_TAG_NAME[t] ?? t)
+  const tags = (it.tags ?? []).map((t) => itemTagName(t, (id) => names.content('tendency_tag', id))).filter((t): t is string => t !== null)
+  const toy = (it as { scene?: unknown }).scene !== undefined
+  const alias = toyAlias(it)
   return {
-    kind: 'item', name: it.name, desc: it.desc ?? '', typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
-    plain: effects.length === 0 && uses.length === 0 && !(isNum(styleVal) && styleVal !== 0),
+    kind: 'item', name: it.name, desc: toy ? descWithoutAlias(it) : it.desc ?? '', ...(alias ? { alias } : {}), typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
+    plain: effects.length === 0 && uses.length === 0 && !toy && !(isNum(styleVal) && styleVal !== 0),
   }
 }
 

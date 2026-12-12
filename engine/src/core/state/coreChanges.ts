@@ -254,7 +254,12 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
   reg.register<Change & { to: ReportLocation }>({
     op: 'location', owner: 'core',
     validate: (_s, c) => (isRecord(c.to) ? [] : ['to 要是地點']),
-    apply: (s, c) => { s.location = clone(c.to) },
+    // label（給玩家看的地名）只在報告上（dev/adr/0116）：拿報告的 location 當去處時不帶進 state.location，免得之後每一份草稿都複製到舊的地名
+    apply: (s, c) => {
+      const { label: _label, ...to } = c.to
+      void _label
+      s.location = clone(to)
+    },
   })
 
   reg.register<Change & { advance: number }>({

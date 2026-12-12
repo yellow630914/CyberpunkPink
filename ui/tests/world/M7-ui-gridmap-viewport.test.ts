@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M7-ui-gridmap-viewport.md（cpp-ui）。主畫面的街區圖是固定視窗、跟著主角捲動；完整地圖（放大）已取消（FIX-ui-3 0j）。
-// GridMap 用 Vue 的伺服器端渲染轉成 HTML 數格子（沒有瀏覽器）；引擎用真的（示意模式）；沒給 viewport 的地圖行為不變。
+// GridMap 用 Vue 的伺服器端渲染轉成 HTML 數格子（沒有瀏覽器）；引擎用真的（正式世界）；沒給 viewport 的地圖行為不變。
 
 import { existsSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -108,11 +108,13 @@ describe('主畫面', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true, quest: false } })).toEqual([])
+    expect(e.newGame({ seed: 5, draft: DRAFT })).toEqual([])
     return { e, pinia }
   }
   it('主畫面的街區圖掛視窗、跟著主角（center 是引擎的 gridView.at）；地圖按鈕還在', async () => {
     const { e, pinia } = start()
+    // 正式世界開局在自己的家裡（室內沒有街區圖的按鈕）：先出門走到街上
+    expect((await e.home.exit()).status).toBe('applied')
     const [gw, gh] = e.world.grid()!.size
     const h = await render(pinia, MainScreen)
     expect(h).toContain('title="區域地圖（M）"')

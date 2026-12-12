@@ -215,15 +215,17 @@ describe('預處理失敗：停下、寫原因、可以重試，不用規則組'
     expect(h.renders()).toBe(0)
   })
 
-  it('一張插圖裡人物的預處理被拒：那一張失敗，其餘照畫；第幾張／共幾張、整則的進度', async () => {
+  // 0ek-E（H5，照 ElondiaRPG）：分鏡一次寫完每個人的提示詞，插圖不再每人問一次預處理；預處理被拒不影響插圖
+  it('插圖不問預處理：預處理會被拒也照畫；第幾張／共幾張、整則的進度', async () => {
     const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan(2) }], image_prompt: [{ refusal: true }] } })
     const g = setup({ ai: fake, settings: { concurrency: 1 } })
     const sid = g.img.illustrate(commit(g.game).id, { count: 2 })
     await g.img.idle()
     const scenes = g.img.jobs().filter((j) => j.kind === 'scene')
-    expect(scenes.map((j) => [j.status, j.part, j.errorKind ?? null])).toEqual([['failed', { n: 1, of: 2 }, 'refusal'], ['done', { n: 2, of: 2 }, null]])
-    expect(job(g.img, sid).batch).toEqual({ done: 1, failed: 1, total: 2 })
-    expect(g.renders()).toBe(1)
+    expect(scenes.map((j) => [j.status, j.part, j.errorKind ?? null])).toEqual([['done', { n: 1, of: 2 }, null], ['done', { n: 2, of: 2 }, null]])
+    expect(job(g.img, sid).batch).toEqual({ done: 2, failed: 0, total: 2 })
+    expect(fake.requestsFor('image_prompt')).toHaveLength(0)
+    expect(g.renders()).toBe(2)
   })
 })
 
@@ -233,7 +235,8 @@ describe('AI 全關（R1）', () => {
     const id = g.img.portrait(PC, { review: true })
     await until(() => job(g.img, id).status === 'review')
     expect(job(g.img, id).prep).toBe('rules')
-    expect(g.img.job(id)!.request!.positive).toBe(`${STYLE}, hair_pink, BAND_A, BODY_FIXED`)
+    // 0ek-E（H6）：畫風接在最後
+    expect(g.img.job(id)!.request!.positive).toBe(`hair_pink, BAND_A, BODY_FIXED, ${STYLE}`)
     const on = setup({ ai: new FakeProvider() })
     const oid = on.img.portrait(PC, { review: true })
     await until(() => job(on.img, oid).status === 'review')
@@ -291,7 +294,8 @@ describe('分鏡寬鬆地讀、標籤去重（B7，照 Elondia）', () => {
     const g = setup({ ai: new FakeProvider({ byTask: { image_prompt: [{ text: '```\ntags: a, b, A, c\nb, d\n```' }] } }) })
     g.img.portrait(PC)
     await g.img.idle()
-    expect(g.provider('main')!.requests[0]!.req.positive).toBe(`${STYLE}, a, b, c, d, BAND_A, BODY_FIXED`)
+    // 0ek-E（照 ElondiaRPG）：AI 預處理時畫風在描述模板的 Art style 那一行，由預處理寫進去，程式不另外接；固定標籤照接
+    expect(g.provider('main')!.requests[0]!.req.positive).toBe('a, b, c, d, BAND_A, BODY_FIXED')
   })
 
   it('純函式：cleanTags、readImagePrompt、extractStoryboardJson', () => {

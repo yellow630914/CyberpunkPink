@@ -6,7 +6,7 @@ import { partStatEffects, productOf } from '../../core'
 import type { CyberOff, PartId } from './model'
 import { deckContentOf, isDeckPiece, pieceBlueprint } from './deck'
 import type { CyberLock } from './lock'
-import { readLock } from './lock'
+import { holderNameOf, readLock } from './lock'
 import { PART_IDS, PART_NAME, cyberLive, cyberRules, isBridge, isReady, nowOf } from './model'
 import { quirkIdsOf, traitEffects } from './passive'
 
@@ -34,7 +34,7 @@ export interface ViewPiece {
   /** 帶著的怪癖（併發症、殘響……） */
   quirks: Array<{ id: string; name: string }>
   /** 授權鎖（沒有鎖的買斷件沒有這一欄） */
-  lock?: CyberLock
+  lock?: CyberLock & { holder_name?: string }
   /** 光紋刺青（設計圖帶 tattoo 的；P45）：deco 裝飾、gang 幫派標記 */
   tattoo?: { kind: string; faction?: string }
   /**
@@ -98,7 +98,7 @@ export function viewPiece(k: Kernel, state: GameState, actor: ActorId, uid: stri
     uid: piece.uid, bp: piece.bp, name: bp?.name ?? dk?.name ?? piece.bp, grade: bp?.grade ?? dk?.grade ?? 1, slot: piece.slot, sink: piece.sink,
     status: piece.off ? 'off' : ready ? 'ready' : 'recovering',
     ...(piece.ready_at !== undefined && !ready ? { ready_at: piece.ready_at } : {}), ...(piece.off ? { off: { ...piece.off } } : {}),
-    registered: piece.registered === true, ...(readLock(piece.lock) ? { lock: readLock(piece.lock)! } : {}), ...(tattooOf(bp) ? { tattoo: tattooOf(bp)! } : {}), ...(isDeckPiece(k, piece) ? { deck: true } : {}), bio: info?.allBio === true, ...(piece.quality ? { quality: piece.quality } : {}), quirks, effects,
+    registered: piece.registered === true, ...(readLock(piece.lock) ? { lock: { ...readLock(piece.lock)!, ...(holderNameOf(k, readLock(piece.lock)!.holder) ? { holder_name: holderNameOf(k, readLock(piece.lock)!.holder)! } : {}) } } : {}), ...(tattooOf(bp) ? { tattoo: tattooOf(bp)! } : {}), ...(isDeckPiece(k, piece) ? { deck: true } : {}), bio: info?.allBio === true, ...(piece.quality ? { quality: piece.quality } : {}), quirks, effects,
   }
 }
 

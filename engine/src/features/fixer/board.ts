@@ -8,6 +8,7 @@ import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, inFacilit
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
+import { shopClosedReason } from './shop'
 
 declare module '../../core' {
   interface HookMap {
@@ -295,7 +296,7 @@ export function fixersHere(k: Kernel, state: GameState): FixerHere[] {
   const npc = isRecord(facilities) && isRecord(facilities[marker]) ? (facilities[marker] as Record<string, unknown>).npc : undefined
   if (typeof npc !== 'string' || !npc) return []
   return k.content.list<FixerEntry>(KIND).filter((f) => f.npc === npc && (f.block === undefined || f.block === blockId)).map((f) => {
-    const reason = fixerAway(k, state, f) ?? fixerGate(k, state, f)
+    const reason = fixerAway(k, state, f) ?? shopClosedReason(k, state, f) ?? fixerGate(k, state, f)
     return { id: f.id, name: f.name ?? f.id, npc, open: reason === null, reason }
   })
 }
@@ -308,7 +309,7 @@ export function board(k: Kernel, state: GameState, fixerId: string): BoardView {
   const rep = meterOf(k, state, 'rep')
   const name = fixer.name ?? fixer.id
   // 肯不肯見你（信譽、後台勢力的懸賞）
-  const gate = fixerAway(k, state, fixer) ?? fixerGate(k, state, fixer)
+  const gate = fixerAway(k, state, fixer) ?? shopClosedReason(k, state, fixer) ?? fixerGate(k, state, fixer)
   if (gate) return { fixer: fixer.id, name, open: false, reason: gate, rep, offers: [], problems: [] }
   const { offers, problems } = rawOffers(k, state, fixer)
   const table = tableOf(state, fixer.id)

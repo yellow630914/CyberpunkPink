@@ -139,12 +139,14 @@ export interface LaunderSite {
   favor?: { faction: string; min: number }
   /** 站在自己的店面裡就能洗（不用有店在腳下） */
   own_shop?: boolean
+  /** 銀行的兌換窗口（0ik④；使用者 2026-12-11：網內銀行分行只換現金晶片）：同一套帳戶與現金晶片互換、照抽成與上限，但不算洗錢——報告與畫面寫「兌換」 */
+  exchange?: boolean
 }
 
 /** 貿易類別（TRADE 4.1）的預設清單。 */
 export const DEFAULT_TRADE_CATEGORIES: Record<string, string> = {
   food: '食物', daily: '日用', medicine: '藥', ammo: '彈藥', weapon: '武器', apparel: '護甲與服裝', mech: '機械義體與零件', bio: '生體件',
-  electronics: '電子', fuel: '燃料', luxury: '奢侈品', material: '素材與帶子', furniture: '家具',
+  electronics: '電子', fuel: '燃料', luxury: '奢侈品', material: '素材與帶子', furniture: '家具', adult: '成人道具',
 }
 
 export const DEFAULT_TRADE_RULES: TradeRules = {
@@ -160,7 +162,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   category_by_tag: { food: 'food', medical: 'medicine', luxury: 'luxury', electronics: 'electronics', fuel: 'fuel', furniture: 'furniture' },
   category_by_category: {
     weapon: 'weapon', armor: 'apparel', clothing: 'apparel', accessory: 'apparel', ammo: 'ammo', consumable: 'daily', tool: 'daily', part: 'mech',
-    blueprint: 'material', cargo: 'daily', misc: 'daily',
+    blueprint: 'material', cargo: 'daily', misc: 'daily', toy: 'adult',
   },
   category_default: 'daily',
   market_scale: 1, market_min: 0.5, market_max: 2.5,
@@ -179,6 +181,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
     pier_stall: { name: '夜市碼頭的洗錢攤', fee: 0.15, cap: 5000, hours: [20, 5] },
     doujin_market: { name: '同人夜市', fee: 0.2, cap: 2000, weekdays: [5] },
     own_shop: { name: '自己的店面', fee: 0.1, cap: 10000, own_shop: true },
+    avenue_bank: { name: '緋櫻銀行網內分行', fee: 0.05, cap: 20000, exchange: true },
   },
 }
 
@@ -272,7 +275,7 @@ function tradeExtraProblems(e: Record<string, unknown>): string[] {
     else {
       for (const [id, v] of Object.entries(e.launder)) {
         const at = `launder.${id}`
-        if (!keysOf(at, v, ['name', 'fee', 'cap', 'hours', 'weekdays', 'favor', 'own_shop'])) continue
+        if (!keysOf(at, v, ['name', 'fee', 'cap', 'hours', 'weekdays', 'favor', 'own_shop', 'exchange'])) continue
         if (!isText(v.name)) p.push(`${at}.name 要有名字`)
         if (!unit(v.fee)) p.push(`${at}.fee 要是 0～1 的數字（抽成）`)
         if (!int(v.cap, 1)) p.push(`${at}.cap 要是 1 以上的整數（每週上限）`)
@@ -280,6 +283,7 @@ function tradeExtraProblems(e: Record<string, unknown>): string[] {
         if (v.weekdays !== undefined && !(Array.isArray(v.weekdays) && v.weekdays.length > 0 && v.weekdays.every((d) => int(d, 0) && (d as number) <= 6))) p.push(`${at}.weekdays 要是 0～6 的整數陣列（0 是週一）`)
         if (v.favor !== undefined && !(isRecord(v.favor) && isText(v.favor.faction) && int(v.favor.min, 0) && Object.keys(v.favor).every((x) => x === 'faction' || x === 'min'))) p.push(`${at}.favor 要是 { faction, min }`)
         if (v.own_shop !== undefined && typeof v.own_shop !== 'boolean') p.push(`${at}.own_shop 要是 true 或 false`)
+        if (v.exchange !== undefined && typeof v.exchange !== 'boolean') p.push(`${at}.exchange 要是 true 或 false`)
       }
     }
   }

@@ -96,3 +96,24 @@ export function nearbyPeople(k: Kernel, state: GameState, o: PeopleOpt = {}): { 
   }
   return { near, folded }
 }
+
+/** 看得到的無名路人（0in：附近的人清單不列他們，畫面點到路人時要有字可寫）：id、名字、格子與現在在做什麼（doing，來自路人樣式的字句）。 */
+export interface PasserView {
+  id: string
+  name: string
+  at: [number, number]
+  dist: number
+  near: boolean
+  /** 現在在做什麼（一句小字；沒有符合的規則就沒有） */
+  doing?: string
+}
+
+/**
+ * 這一張圖上看得到的路人（只讀；沒有互動：路人沒有 uses，也不是附近的人）。排序照距離，同距離照 gridPeople 的順序。
+ * 為什麼不放進 gridView.people：它的欄位是核心的型別（只有 id、name、at、role、by、dist、near）；要放要由核心加 doing 欄位。
+ */
+export function passersHere(k: Kernel, state: GameState, o: PeopleOpt = {}): PasserView[] {
+  if (gridHere(k, state) === null) return []
+  return peopleIn(k, state, o).filter((p) => p.seen && p.role === PASSER_ROLE).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
+    .map(({ p }) => ({ id: p.id, name: p.name, at: [p.at[0], p.at[1]] as [number, number], dist: p.dist, near: p.near, ...doingPart(k, state, p) }))
+}

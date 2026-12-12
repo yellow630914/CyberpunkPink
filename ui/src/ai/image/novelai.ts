@@ -7,6 +7,7 @@ import type { ImageCaps, ImageProvider, ImageProviderFactory, ImageRenderOpts, I
 import { bytesOf, guarded, isPng, loaded, send, toBase64 } from './http'
 import type { CallCtx, ImageDeps } from './http'
 import { firstFileOfZip } from './zip'
+import { extraParamsOf } from './sources'
 
 export const NOVELAI_DEFAULT_URL = 'https://image.novelai.net'
 export const NOVELAI_DEFAULT_MODEL = 'nai-diffusion-4-5-full'
@@ -56,6 +57,9 @@ export function buildNovelAiBody(source: ImageSource, req: ImageRequest, seed: n
     parameters.extra_noise_seed = seed
     if (img.mask) parameters.mask = img.mask
   }
+  // 額外參數（I7）：設定頁填的 JSON 物件原樣併進 parameters
+  const extra = extraParamsOf(source)
+  if (extra) Object.assign(parameters, extra)
   const model = action === 'infill' && !base.endsWith('-inpainting') ? `${base}-inpainting` : base
   return { input: req.positive, model, action, parameters }
 }

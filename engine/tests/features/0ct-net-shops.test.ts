@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_TRADE_RULES as rules } from '../../src/features/trade'
 
 type Rec = Record<string, any>
 const PACK_PATH = process.env.CPP_0CR_PACK ?? fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url))
@@ -51,7 +52,8 @@ describe('0ct 後續：網內的店的貨', () => {
     expect(here.length).toBeGreaterThanOrEqual(3)
     for (const s of here) {
       expect(s.district, s.id).toBe('inner_sea')
-      expect(s.launder, s.id).toBeUndefined()
+      // 0ik④：網內不洗錢；銀行分行是兌換窗口（trade_rule.launder 的 exchange 據點），不算
+      if (s.launder !== undefined) expect(rules.launder[s.launder]?.exchange, s.id).toBe(true)
     }
   })
 })

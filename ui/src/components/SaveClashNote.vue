@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { WorldKind } from '../stores/engine'
-import { WORLD_NAME } from '../lib/worldDefault'
+import { WORLD_NAME, type SavedWorld } from '../lib/engineSave'
 
 /**
  * 存到一格已經有存檔、而且存的是另一個世界時的提醒（UI-formal-2）。
  * 只負責顯示與回報按了哪個；世界對不對得上是 saves.worldClash 問引擎的存檔記錄，覆蓋照舊走 saves.saveTo。
  */
-defineProps<{ slot: number; saved: WorldKind; now: WorldKind }>()
+defineProps<{ slot: number; saved: SavedWorld; now: WorldKind }>()
 defineEmits<{ yes: []; no: [] }>()
 </script>
 

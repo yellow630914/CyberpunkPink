@@ -2,6 +2,8 @@
 import { computed, inject } from 'vue'
 import type { NearbyPerson } from '@engine/src/features/npcs'
 import ReasonButton from '../ReasonButton.vue'
+import PortraitAvatar from '../image/PortraitAvatar.vue'
+import { avatarSubject } from '../../lib/avatarView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, personTag, usePerson, walkToApproach } from '../../lib/peopleView'
@@ -37,7 +39,8 @@ async function doUse(id: string) {
 
 <template>
   <div v-if="!folded" class="person" :data-here-person="p.id" data-nearby-near>
-    <div class="ava" aria-hidden="true" />
+    <PortraitAvatar v-if="p.npc" :subject="avatarSubject(p.id)" :name="p.name" size="md" />
+    <div v-else class="ava" aria-hidden="true" />
     <div class="bd">
       <b data-person-name>{{ p.name }}</b>
       <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
@@ -66,11 +69,11 @@ async function doUse(id: string) {
 </template>
 
 <style scoped>
-.person { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--space-4); align-items: start; padding: var(--space-3); background: var(--bg-2); border-radius: 12px; margin-bottom: var(--space-3); }
+.person { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-4); align-items: start; padding: var(--space-3); background: var(--bg-2); border-radius: 12px; margin-bottom: var(--space-3); }
 .person.fold { grid-template-columns: minmax(0, 1fr); background: var(--bg-1); box-shadow: inset 0 0 0 1px var(--line-2); }
-.ava { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
-.ava::before { content: ""; position: absolute; left: 12px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }
-.ava::after { content: ""; position: absolute; left: 5px; top: 28px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }
+.ava { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
+.ava::before { content: ""; position: absolute; left: 11px; top: 7px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }
+.ava::after { content: ""; position: absolute; left: 4px; top: 26px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }
 .bd { min-width: 0; overflow-wrap: anywhere; }
 .r { font-size: var(--fs-fine); color: var(--ink-3); }
 .doing { font-size: var(--fs-fine); color: var(--ink-3); font-style: italic; }

@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M6-ui-garage.md（cpp-ui）。機甲整備的對話框從假資料換成引擎：機庫、全身圖與耐久條、三種槽（換裝預覽）、修理估價、大修、
-// 升級、備援路線、帳單的整備費、出發前的摘要；開新局的示意選項「開局給一具機甲」。
+// 升級、備援路線、帳單的整備費、出發前的摘要。
 // 引擎用真的（allFeatures 的 mech、world、bills……）；內容是測試自帶的最小假資料（野馬兩級、板材與零件、整備坑與修車廠的設施種類、一張規則表）。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 garage 動作（元件的 onclick 只是接上它們）。
 // 數字拿另一個獨立的引擎（讀同一份存檔）直接呼叫引擎函式來比。
@@ -23,7 +23,6 @@ import BillsDialog from '../../src/dialogs/BillsDialog.vue'
 import StartSummary from '../../src/components/garage/StartSummary.vue'
 import RoutesPanel from '../../src/components/garage/RoutesPanel.vue'
 import { billRows } from '../../src/lib/lifeView'
-import { DEMO_OWN_FRAME } from '../../src/data/demo'
 import mechDialogSrc from '../../src/dialogs/MechDialog.vue?raw'
 import garageDialogSrc from '../../src/dialogs/GarageDialog.vue?raw'
 
@@ -131,33 +130,6 @@ const minutes = (e: Eng) => toMinutes(e.state.time)
 const unitOf = (e: Eng, id = 'm1'): MechUnit => mechOf(e.state, id)!
 
 beforeEach(() => setActivePinia(createPinia()))
-
-describe('示意模式開局給一具機甲（9）', () => {
-  it('開著選項：機庫有一列，數字和引擎的 garageView、ownView 一樣；沒開就沒有', () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true, mechOwn: true } })).toEqual([])
-    const rows = e.garage.list()
-    expect(rows).toHaveLength(1)
-    expect(rows[0]!.frame.id).toBe(DEMO_OWN_FRAME)
-    expect(rows[0]!.where).toBe('carried')
-    expect(rows[0]!.ready).toBe(false) // 還沒學編隊技能：灰掉的原因是引擎的
-    expect(e.garage.view(rows[0]!.id)!.hull.max).toBe(rows[0]!.durability.max)
-    expect(e.garage.view(rows[0]!.id)!.slots.weapons[0]!.item).not.toBeNull()
-
-    const pinia2 = createPinia()
-    setActivePinia(pinia2)
-    const e2 = useEngine()
-    expect(e2.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
-    expect(e2.garage.list()).toEqual([])
-    const pinia3 = createPinia()
-    setActivePinia(pinia3)
-    const e3 = useEngine()
-    expect(e3.newGame({ seed: 5, draft: DRAFT, demo: { on: false, mechOwn: true } })).toEqual([])
-    expect(e3.garage.list()).toEqual([])
-  })
-})
 
 describe('機庫與整備視圖', () => {
   it('每一列、全身圖、耐久條、槽位都是引擎的數字；渲染出來有該有的記號', async () => {

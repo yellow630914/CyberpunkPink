@@ -19,6 +19,7 @@ import BodyShape from '../../components/body/BodyShape.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { figureMarks, groupPassives, partRows, pieceEffectLines, slotItemOf, spanText, statusText } from '../../lib/bodyView'
+import { QUALITY_NAME } from '../../lib/craftView'
 
 /**
  * 角色的「身體」分頁（UI.md 8.2 節）：人形圖上十一個部位，點部位列出它的每一槽；每一件點開看組成、成本、效果、狀態；右邊／下面是沉溺、藥與傷勢。
@@ -75,7 +76,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
               <div>
                 <div class="k">{{ row?.part.name }}<template v-if="compose">・{{ brandNames(compose.brand).join('、') }}</template></div>
                 <h3 :style="{ color: `var(--g${sel.grade})` }" data-piece-name>{{ withoutGradeMark(sel.name, sel.grade) }}</h3>
-                <div class="chips"><GradeBadge :grade="Math.min(5, Math.max(1, sel.grade)) as 1 | 2 | 3 | 4 | 5" /><span class="tag" data-status>{{ statusText(sel) }}</span><span v-if="sel.registered" class="tag">登記</span><span v-if="sel.bio" class="tag">全生體</span><span v-if="sel.deck" class="tag">甲板</span><span v-if="sel.tattoo" class="tag">刺青</span><span v-if="sel.quality" class="tag">{{ sel.quality }}</span></div>
+                <div class="chips"><GradeBadge :grade="Math.min(5, Math.max(1, sel.grade)) as 1 | 2 | 3 | 4 | 5" /><span class="tag" data-status>{{ statusText(sel) }}</span><span v-if="sel.registered" class="tag">登記</span><span v-if="sel.bio" class="tag">全生體</span><span v-if="sel.deck" class="tag">甲板</span><span v-if="sel.tattoo" class="tag">刺青</span><span v-if="sel.quality" class="tag" data-quality>{{ QUALITY_NAME[sel.quality] ?? sel.quality }}</span></div>
               </div>
             </div>
             <div v-if="sel.status === 'recovering' && sel.ready_at !== undefined" class="blocking" data-recovering>休養中，還要 {{ spanText(sel.ready_at - now) }}才生效；沉溺成本照算。</div>
@@ -84,7 +85,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
             <div v-if="compose" class="kv"><span>組成</span><b class="chips"><span v-for="(c, i) in compose.parts" :key="i" class="tag" data-compose>{{ c.typeName }}：{{ c.name }}</span><span v-if="!compose.parts.length" class="k">沒有零件</span></b></div>
             <div v-if="sel.effects.length" class="kv" data-piece-effects><span>效果</span><b class="chips"><span v-for="(t, i) in pieceEffectLines(sel, eng.body.names)" :key="i" class="tag" :class="{ dim: sel.status !== 'ready' }">{{ t }}</span></b></div>
             <div v-if="sel.quirks.length" class="kv"><span>怪癖</span><b class="chips"><span v-for="q in sel.quirks" :key="q.id" class="tag warn">{{ q.name }}</span></b></div>
-            <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付就鎖住，沉溺成本照算；契約的鎖要解開或付清才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder">・{{ sel.lock.holder }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
+            <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付就鎖住，沉溺成本照算；契約的鎖要解開或付清才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder_name">・{{ sel.lock.holder_name }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
             <ItemInfo :id="sel.bp" lean no-effects data-piece-info />
             <div class="go"><ReasonButton sm :reason="gate" data-act="remove" @go="toClinic('remove', { uid: sel.uid })">拆下</ReasonButton><ReasonButton sm :reason="gate" data-act="repair" @go="toClinic('repair', { uid: sel.uid })">送修與解鎖</ReasonButton></div>
           </template>

@@ -1,6 +1,6 @@
 // 驗收測試：dev/work/M6-ui-sites.md（cpp-ui）。要地與任務區域共用的地點畫面：標頭（地點名、層名、第幾層／共幾層、光線與刷新）、格子的圖示與淡掉、
 // 「這裡」（進入、離開、翻找、短休）、陷阱的結果照報告顯示、換層、離開後重擺；固定子網的標頭、沉溺與拔線；任務標記標在 marker 那一格；舊的地下城拿乾淨。
-// 引擎用真的（示意世界包的垃圾滑道、設備層、舊機房）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 sites／net 動作。
+// 引擎用真的（核心包加 testkit 的 M6 世界：垃圾滑道、灰塔；舊機房是這個檔自己帶的一張兩層固定子網；0cy 2C-b 之後不再用示意包）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的 sites／net 動作。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -14,9 +14,10 @@ import type { QuestMarker } from '@engine/src/features/quest'
 import { useEngine } from '../../src/stores/engine'
 import { SITE_KINDS, areaFacts, floorTabs, kindsOn, siteCellOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../../src/lib/siteView'
 import { fixedHeadOf, sinkRows, sinkText, unplugLine } from '../../src/lib/netrunView'
-import { blockIdOf, markerOfFacility } from '../../src/data/demo/world'
-import { CHUTE_AREA, PLANT_SITE, VAULT_NET } from '../../src/data/demo'
-import { sitesContent } from '../../src/data/demo/sites'
+import { NET_LEGEND, markersInLayout } from '@engine/src'
+import type { SheetDef } from '@engine/src'
+import { M6_BLOCKS, M6_CHUTE, M6_LAMP, M6_SITE, m6World } from '@engine/src/testkit'
+import { cy2cStart } from '../helpers/cy2c-m6'
 import { legacyProblem } from '../../src/lib/engineSave'
 import SiteScreen from '../../src/screens/SiteScreen.vue'
 import SubnetScreen from '../../src/screens/SubnetScreen.vue'
@@ -31,16 +32,22 @@ vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面'
 type Eng = ReturnType<typeof useEngine>
 type Pinia = ReturnType<typeof createPinia>
 
-const DRAFT = {
-  name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' },
-  attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 },
-  attrBonus: { tech: -4, reflex: 3, resolve: 3 },
-  skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 },
-  perks: ['smooth_talker', 'tough'],
+/** testkit 的 M6 世界：後巷（灰塔的入口在 F1：正門與通風口；垃圾滑道的投口在 F2） */
+const TOWER = M6_BLOCKS.alley
+const CHUTE = 'F2'
+const ELEVATOR = 'F1'
+const CHUTE_AREA = M6_CHUTE
+const PLANT_SITE = M6_SITE
+/** 這個檔自己帶的固定子網：兩張（前庭、舊機房）；區與勢力用 M6 世界的 */
+const VAULT_NET = 'nm_cy2c_vault'
+const netSheet = (id: string, name: string, layout: string[]): SheetDef => {
+  const def = { id, name, size: [layout[0]!.length, layout.length], layout, legend: { ...NET_LEGEND } } as SheetDef
+  return { ...def, cells: markersInLayout(def).filter((m) => m.mark !== '!').map((m) => ({ id: m.id, at: m.at, mark: m.mark, name: `節點 ${m.id}` })) } as SheetDef
 }
-const TOWER = blockIdOf('hive', '四號塔')
-const CHUTE = markerOfFacility(TOWER, 'chute')!
-const ELEVATOR = markerOfFacility(TOWER, 'elevator')!
+const VAULT_PACK = {
+  special_map: [{ id: 'm_cy2c_vault', kind: 'subnet', size: [9, 4], sheets: [netSheet('fa', '前庭', ['#######', '#E...g#', '#w#f###', '#######']), netSheet('fb', '舊機房', ['#########', '#E.a...g#', '##f###f##', '#########'])] }],
+  net_map: [{ id: VAULT_NET, name: '藍鯨的舊機房', region: 'fx_tw6_sub', grade: 1, faction: 'f_gang', map: 'm_cy2c_vault' }],
+}
 
 const clean = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '')
 const text = (s: string) => clean(s).replace(/<[^>]+>/g, '')
@@ -55,22 +62,27 @@ async function render(pinia: Pinia, comp: Component, path = '/site'): Promise<st
   return renderToString(app)
 }
 
-/** 開示意局（有主角、示意包），站在四號塔的指定設施上 */
-async function setup(at: string): Promise<{ pinia: Pinia; e: Eng }> {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
-  e.setAi({ useAi: false })
+/** 開一局（核心包加 M6 世界），站在後巷的指定設施上；主角沒有甲板 */
+async function setup(at: string, seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
+  const { pinia, e } = cy2cStart({ seed, arm: false })
   expect((await e.world.arrive(TOWER, at)).status).toBe('applied')
   return { pinia, e }
 }
+/** 垃圾滑道裡的怪與藏貨是引擎照種子擺的：種子 6 擺在避開主走道的位置（stroll 要走得通） */
+const CHUTE_SEED = 6
+/** 進灰塔的正門：門口有一場遭遇（一擊就倒），打贏、結算之後人在一樓大廳 */
+async function enterGate(e: Eng): Promise<void> {
+  const r = await e.sites.use(`sites.enter:${PLANT_SITE}:gate`)
+  expect(r.status, r.reason).toBe('applied')
+  for (let i = 0; i < 3000 && e.inBattle && e.battleOptions()?.waiting !== 'over'; i++) if (e.battleNext({ anyone: true }).status !== 'applied') break
+  if (e.inBattle) expect((await e.finishBattle()).status).toBe('applied')
+  expect(e.sites.site()).not.toBeNull()
+}
 const useOf = (e: Eng, id: string) => e.world.grid()!.here.uses.find((u) => u.id === id)
 const hereUse = (e: Eng, id: string) => e.sites.grid()!.here.uses.find((u) => u.id === id)
-const walk = (e: Eng, to: [number, number]) => { const r = e.sites.walk(to); expect(r.ok, r.reason).toBe(true) }
 const at = (e: Eng): [number, number] => e.sites.grid()!.at
-/** 垃圾滑道的版面（示意包的資料）；M、L 會被引擎重擺，位置看 e.sites.sheet().scan，牆與走道不變 */
-const CHUTE_LAYOUT = (): string[][] => (sitesContent().special_map as unknown as Array<{ id: string; sheets: Array<{ layout: string[] }> }>).find((m) => m.id === 'm_site_chute')!.sheets.map((sh) => sh.layout)
+/** 垃圾滑道的版面（M6 世界的資料）；M、L 會被引擎重擺，位置看 e.sites.sheet().scan，牆與走道不變 */
+const CHUTE_LAYOUT = (): string[][] => (m6World().content.special_map as unknown as Array<{ id: string; sheets: Array<{ layout: string[] }> }>).find((m) => m.id === 'map_tw6_chute')!.sheets.map((sh) => sh.layout)
 /** 繞開遭遇與陷阱走到 to（一格一格走；測試自己算路，引擎的最短路會直接穿過遭遇開打） */
 function stroll(e: Eng, floor: number, to: [number, number], stair = false): void {
   const layout = CHUTE_LAYOUT()[floor - 1]!
@@ -110,7 +122,7 @@ beforeEach(() => setActivePinia(createPinia()))
 
 describe('進去', () => {
   it('街上的投口列「進入垃圾滑道」（引擎的 usesOf）；進去之後 App 看得到任務區域', async () => {
-    const { e } = await setup(CHUTE)
+    const { e } = await setup(CHUTE, CHUTE_SEED)
     const u = useOf(e, `sites.area:${CHUTE_AREA}`)!
     expect(u.name).toBe('進入垃圾滑道')
     expect(u.block).toBeNull()
@@ -121,17 +133,17 @@ describe('進去', () => {
     expect(placeOf(e.state)).toMatchObject({ where: 'area', id: CHUTE_AREA, floor: 1 })
   })
 
-  it('設備層：電梯井要旗標所以灰掉、原因是引擎的句子；維修口進得去', async () => {
+  it('灰塔：通風口要旗標所以灰掉、原因是引擎的句子；正門進得去', async () => {
     const { e } = await setup(ELEVATOR)
-    const lift = useOf(e, `sites.enter:${PLANT_SITE}:lift`)!
-    const hatch = useOf(e, `sites.enter:${PLANT_SITE}:hatch`)!
-    expect(lift.name).toBe('進入四號塔的設備層：電梯井')
-    expect(lift.block).toBeTruthy()
-    expect(hatch.block).toBeNull()
-    expect(e.sites.entries().find((r) => r.entry === 'lift')?.block).toBe(lift.block)
-    const r = await e.sites.use(lift.id)
+    const vent = useOf(e, `sites.enter:${PLANT_SITE}:vent`)!
+    const gate = useOf(e, `sites.enter:${PLANT_SITE}:gate`)!
+    expect(vent.name).toBe('進入灰塔：通風口')
+    expect(vent.block).toBeTruthy()
+    expect(gate.block).toBeNull()
+    expect(e.sites.entries().find((r) => r.entry === 'vent')?.block).toBe(vent.block)
+    const r = await e.sites.use(vent.id)
     expect(r.status).toBe('refused')
-    expect(r.reason).toBe(lift.block)
+    expect(r.reason).toBe(vent.block)
     expect(e.sites.site()).toBeNull()
   })
 })
@@ -140,15 +152,14 @@ describe('進去', () => {
 
 describe('任務區域的地點畫面', () => {
   it('標頭：地點名、層名、第幾層／共幾層、光線（黑、沒有光）與刷新（離開之後重擺）；格子數等於地圖', async () => {
-    const { pinia, e } = await setup(CHUTE)
+    const { pinia, e } = await setup(CHUTE, CHUTE_SEED)
     await e.sites.use(`sites.area:${CHUTE_AREA}`)
     const a = e.sites.area()!
     const h = clean(await render(pinia, SiteScreen))
     const t = text(h)
     expect(t).toContain('垃圾滑道')
     expect(t).toContain(`第 ${a.floor.index} 層／共 ${a.floor.count} 層`)
-    expect(a.floor).toMatchObject({ index: 1, count: 3, name: '第 1 層・投口下' })
-    expect(t).toContain('第 1 層・投口下')
+    expect(a.floor).toMatchObject({ index: 1, count: 3, name: '第 1 層' })
     expect(a.dark).toBe(true)
     expect(a.hasLight).toBe(false)
     expect(t).toContain('光線：暗，你沒有光')
@@ -159,18 +170,18 @@ describe('任務區域的地點畫面', () => {
     expect(t).not.toContain('開燈')
     expect(t).not.toContain('關燈')
     // 這裡：站在入口，離開
-    expect(h).toContain('data-opt="sites.exit:ar_chute"')
+    expect(h).toContain(`data-opt="sites.exit:${CHUTE_AREA}"`)
     expect(text(h)).toContain('離開垃圾滑道')
   })
 
   it('有頭燈就有光：看得到的格子數是引擎給的 sight（不是畫面算的）', async () => {
-    // 頭燈是示意包補了 light 標籤的物品（在街上給；進去之後引擎不收別的報告）
-    const dark0 = await setup(CHUTE)
+    // 頭燈是 M6 世界的物品（標籤 light；在街上給，進去之後引擎不收別的報告）
+    const dark0 = await setup(CHUTE, CHUTE_SEED)
     await dark0.e.sites.use(`sites.area:${CHUTE_AREA}`)
     const dark = dark0.e.sites.area()!.sight
     expect(dark0.e.sites.area()!.hasLight).toBe(false)
-    const { e } = await setup(CHUTE)
-    expect(e.commit({ summary: '給頭燈', changes: [{ op: 'item', id: 'it_5e3de4', qty: 1 }] as never })).toBeNull()
+    const { e } = await setup(CHUTE, CHUTE_SEED)
+    expect(e.commit({ summary: '給頭燈', changes: [{ op: 'item', id: M6_LAMP, qty: 1 }] as never })).toBeNull()
     await e.sites.use(`sites.area:${CHUTE_AREA}`)
     const lit = e.sites.area()!
     expect(lit.hasLight).toBe(true)
@@ -180,7 +191,7 @@ describe('任務區域的地點畫面', () => {
   })
 
   it('走三層：陷阱的結果照報告顯示（檢定那一拍的字）、翻找、短休、換層時標頭跟著換', async () => {
-    const { pinia, e } = await setup(CHUTE)
+    const { pinia, e } = await setup(CHUTE, CHUTE_SEED)
     await e.sites.use(`sites.area:${CHUTE_AREA}`)
     // 第 1 層的陷阱：站上去先擲察覺，成不成功是引擎擲的；報告是 sites.trap，檢定那一拍的字畫在紀錄裡
     const p1 = spot(e, 'P')
@@ -215,14 +226,13 @@ describe('任務區域的地點畫面', () => {
     // 往下的滑道：換到第 2 層，標頭跟著換
     stroll(e, 1, [5, 8], true)
     const a = e.sites.area()!
-    expect(a.floor).toMatchObject({ index: 2, count: 3, name: '第 2 層・積水層' })
+    expect(a.floor).toMatchObject({ index: 2, count: 3, name: '第 2 層' })
     t = text(clean(await render(pinia, SiteScreen)))
     expect(t).toContain('第 2 層／共 3 層')
-    expect(t).toContain('第 2 層・積水層')
   })
 
   it('離開之後重擺：再進去 M、L 的位置換了（引擎的 refreshSheet），畫面讀的是新的', async () => {
-    const { e } = await setup(CHUTE)
+    const { e } = await setup(CHUTE, CHUTE_SEED)
     await e.sites.use(`sites.area:${CHUTE_AREA}`)
     const layout = () => e.sites.sheet()!.scan.filter((m) => m.mark === 'M' || m.mark === 'L').map((m) => `${m.mark}${m.at}`)
     const first = layout()
@@ -243,32 +253,37 @@ describe('任務區域的地點畫面', () => {
 describe('要地的地點畫面', () => {
   it('進去之後標頭寫地點名與層名；走樓梯換層、標頭跟著換；入口在這一層的清單；從入口離開回到街上', async () => {
     const { pinia, e } = await setup(ELEVATOR)
-    expect((await e.sites.use(`sites.enter:${PLANT_SITE}:hatch`)).status).toBe('applied')
+    await enterGate(e)
     const s = e.sites.site()!
-    expect(s.site.name).toBe('四號塔的設備層')
-    expect(s.floor).toMatchObject({ index: 1, count: 2, name: '設備層・管線間' })
+    expect(s.site.name).toBe('灰塔')
+    expect(s.floor).toMatchObject({ index: 1, count: 3, name: '一樓大廳' })
     expect(e.sites.area()).toBeNull()
     let h = clean(await render(pinia, SiteScreen))
-    expect(text(h)).toContain('四號塔的設備層')
-    expect(text(h)).toContain('第 1 層／共 2 層')
-    expect(text(h)).toContain('設備層・管線間')
+    expect(text(h)).toContain('灰塔')
+    expect(text(h)).toContain('第 1 層／共 3 層')
+    expect(text(h)).toContain('一樓大廳')
     expect(text(h)).not.toContain('光線：')
     expect(h).toContain('data-entries')
-    expect(h).toContain('data-opt="sites.leave:hatch"')
-    expect(siteHeadOf(s, null)).toMatchObject({ kind: 'site', name: '四號塔的設備層' })
-    walk(e, [9, 1])
-    expect(e.sites.site()!.floor).toMatchObject({ index: 2, name: '設備層・中控室' })
+    expect(h).toContain('data-opt="sites.leave:gate"')
+    expect(siteHeadOf(s, null)).toMatchObject({ kind: 'site', name: '灰塔' })
+    // 路過一層保全旁邊：引擎擺出遭遇卡（選項是引擎的）；潛行繞過，再走
+    for (let i = 0; i < 4 && e.sites.site()!.floor.index === 1; i++) {
+      const r = e.sites.walk([6, 1])
+      if (e.commission.contact()) expect((await e.commission.contactAct('slip')).status).toBe('applied')
+      else expect(r.ok, r.reason).toBe(true)
+    }
+    expect(e.sites.site()!.floor).toMatchObject({ index: 2, name: '二樓辦公室' })
     h = clean(await render(pinia, SiteScreen))
-    expect(text(h)).toContain('第 2 層／共 2 層')
-    expect(text(h)).toContain('設備層・中控室')
-    expect(floorTabs(siteHeadOf(e.sites.site(), null)).map((x) => x.disabled)).toEqual([true, false])
+    expect(text(h)).toContain('第 2 層／共 3 層')
+    expect(text(h)).toContain('二樓辦公室')
+    expect(floorTabs(siteHeadOf(e.sites.site(), null)).map((x) => x.disabled)).toEqual([true, false, true])
   })
 
   it('站在入口離開：回到街上那一格、地圖與紀錄都清掉', async () => {
     const { e } = await setup(ELEVATOR)
-    await e.sites.use(`sites.enter:${PLANT_SITE}:hatch`)
-    expect(hereUse(e, 'sites.leave:hatch')?.name).toBe('離開：維修口')
-    expect((await e.sites.use('sites.leave:hatch')).status).toBe('applied')
+    await enterGate(e)
+    expect(hereUse(e, 'sites.leave:gate')?.name).toBe('離開：正門')
+    expect((await e.sites.use('sites.leave:gate')).status).toBe('applied')
     expect(e.sites.site()).toBeNull()
     expect(e.sites.grid()).toBeNull()
     expect(e.world.grid()!.here.marker?.id).toBe(ELEVATOR)
@@ -343,22 +358,22 @@ describe('任務標記', () => {
 
   it('畫面把引擎給的標記畫在 marker 那一格（資料屬性）、右欄列出它們', async () => {
     const { pinia, e } = await setup(ELEVATOR)
-    await e.sites.use(`sites.enter:${PLANT_SITE}:hatch`)
+    await enterGate(e)
     const scan = e.sites.sheet()!.scan
-    const e2 = scan.find((m) => m.id === 'E2')!
+    const e2 = scan.find((m) => m.id === 'E1')!
     const g0 = e.world.mapKey()!
-    const e1 = scan.find((m) => m.id === 'E1')!
+    const e1 = { at: [6, 1] as [number, number] }
     const onMap = (x: number, y: number) => ({ at: { map: g0.map, sheet: g0.sheet, x, y } })
-    const fake = [mk({ title: '站在維修口', where: { marker: 'E2' }, ...onMap(e2.at[0], e2.at[1]) }), mk({ title: '沒寫格子的', quest: 'q2', ...onMap(e1.at[0], e1.at[1]) })]
+    const fake = [mk({ title: '站在正門', where: { marker: 'E1' }, ...onMap(e2.at[0], e2.at[1]) }), mk({ title: '沒寫格子的', quest: 'q2', ...onMap(e1.at[0], e1.at[1]) })]
     ;(e.sites as { markers: () => QuestMarker[] }).markers = () => fake
     const h = clean(await render(pinia, SiteScreen))
-    // 兩條都在這一層（引擎給的 at）：E2 一條（看得到，畫圖示）、E1 離這裡太遠、在迷霧裡，不畫；右欄兩條都列
+    // 兩條都在這一層（引擎給的 at）：E1（站著的這一格）一條（看得到，畫圖示）、(6,1) 離這裡太遠、在迷霧裡，不畫；右欄兩條都列
     expect(h.match(/data-quest-mark/g)).toHaveLength(1)
     const g = e.sites.grid()!
     const first = scan.find((m) => m.mark === 'E')!
     expect(first.id).toBe('E1')
     expect(h).toContain('data-quests')
-    expect(text(h)).toContain('站在維修口')
+    expect(text(h)).toContain('站在正門')
     expect(text(h)).toContain('沒寫格子的')
     void e2
     void g
@@ -369,11 +384,7 @@ describe('任務標記', () => {
 
 describe('固定子網', () => {
   async function dive(): Promise<{ pinia: Pinia; e: Eng }> {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
-    e.setAi({ useAi: false })
+    const { pinia, e } = cy2cStart({ seed: 5, pack: { extra: VAULT_PACK } })
     expect(e.net.begin({ fixed: VAULT_NET })).toBeNull()
     return { pinia, e }
   }

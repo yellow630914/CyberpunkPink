@@ -241,6 +241,39 @@ export function flatStages(entry: DefeatEventEntry, version: string): FlatStage[
   return out
 }
 
+/**
+ * 這個版本最多會拿走多少現金、會不會拿走身上的裝備與義體（0ik⑩：戰敗頁不能寫「會被拿」而事件根本沒有拿）。
+ * 每一段取「最壞的那個選項的最壞的那一種結果」，各段加起來；扣現金的數字不是整數、或事件接了另一件事（chain）時看不準，回傳 null（呼叫的人照規則上限寫）。
+ * 現金扣的是哪一類（kind cash、amount 負的）與改寫用的一樣；isGear 是 defeat.gear 掛點的回答。
+ */
+export function possibleTakes(entry: DefeatEventEntry, version: string, isGear: (e: Effect) => boolean): { money: number; gear: boolean } | null {
+  const stages = flatStages(entry, version)
+  if (typeof stages === 'string') return null
+  let money = 0
+  let gear = false
+  for (const stage of stages) {
+    let worst = 0
+    for (const option of stage.options) {
+      const table = isRec(option.outcomes) ? (option.outcomes as Record<string, unknown>) : {}
+      for (const list of Object.values(table)) {
+        if (!Array.isArray(list)) continue
+        let loss = 0
+        for (const raw of list) {
+          if (!isRec(raw)) continue
+          const e = raw as unknown as Effect
+          if (e.kind === 'chain') return null
+          if (e.kind === 'cash' && typeof e.amount === 'number' && e.amount < 0) loss += -e.amount
+          else if (e.kind === 'cash' && e.amount !== undefined && typeof e.amount !== 'number') return null
+          if (e.kind !== 'fight' && isGear(e)) gear = true
+        }
+        worst = Math.max(worst, loss)
+      }
+    }
+    money += worst
+  }
+  return { money, gear }
+}
+
 const isTier = (v: unknown): v is keyof typeof DC_TIERS => typeof v === 'string' && Object.prototype.hasOwnProperty.call(DC_TIERS, v)
 
 /** [基本功, 屬性?, 難度] 整理成物件；格式不對回傳 null。 */

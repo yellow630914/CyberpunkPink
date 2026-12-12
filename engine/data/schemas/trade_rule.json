@@ -856,6 +856,13 @@
               "label": "自己的店面",
               "help": "站在自己的店面裡就能洗（不用有店在腳下）"
             }
+          },
+          "exchange": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "只兌換",
+              "help": "true 是銀行的兌換窗口：帳戶與現金晶片互換、照抽成，不算洗錢（報告與畫面寫「兌換」，不寫「洗錢」；0ik④）"
+            }
           }
         },
         "required": [
@@ -1079,6 +1086,12 @@
           "fee": 0.1,
           "cap": 10000,
           "own_shop": true
+        },
+        "avenue_bank": {
+          "name": "緋櫻銀行網內分行",
+          "fee": 0.05,
+          "cap": 20000,
+          "exchange": true
         }
       }
     }

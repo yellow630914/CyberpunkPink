@@ -15,12 +15,12 @@ beforeEach(() => setActivePinia(createPinia()))
 const quiet = <T extends object>(log: T[]): T[] => log.filter((x) => (x as { kind?: string }).kind !== 'downtime')
 
 describe('時間與錢是引擎的投影', () => {
-  it('還沒開過新局時放一個示範的局：第 14 天週一 17:20、帳戶 4620、現金 3700；紀錄是空的', () => {
+  it('還沒開過新局時放一個示範的局：第 14 天週一 17:20、帳戶 4320、現金 3700；紀錄是空的', () => {
     const g = useGame()
     const e = useEngine()
     expect([g.day, g.timeLabel, g.weekday, g.billIn]).toEqual([14, '17:20', '週一', 7])
-    expect({ ...g.money }).toEqual({ acc: 4620, cash: 3700, fav: 2 })
-    expect(e.money).toEqual({ cred: 4620, cash: 3700 })
+    expect({ ...g.money }).toEqual({ acc: 4320, cash: 3700, fav: 2 })
+    expect(e.money).toEqual({ cred: 4320, cash: 3700 })
     expect(quiet(g.log)).toEqual([])
   })
 
@@ -60,7 +60,7 @@ describe('時間與錢是引擎的投影', () => {
     const e = useEngine()
     g.money.acc -= 620
     g.money.cash += 300
-    expect(e.money).toEqual({ cred: 4000, cash: 4000 })
+    expect(e.money).toEqual({ cred: 3700, cash: 4000 })
     expect(e.state.reports.slice(-2).map((r) => [r.action, r.changes])).toEqual([
       ['ui.money', [{ op: 'cred', delta: -620 }]],
       ['ui.money', [{ op: 'cash', delta: 300 }]],

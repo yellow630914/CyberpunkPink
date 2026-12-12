@@ -11,7 +11,8 @@ import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
-import { placeShort } from '../lib/displayName'
+import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT } from '../lib/keys'
+import { useRoute } from 'vue-router'
 
 /**
  * 狀態列（UI.md 3.1 節）：時間、所在、錢、帳單倒數、敵對值最高的兩個、鈴鐺、選單。全頁共用。
@@ -31,6 +32,9 @@ const imageActive = computed(() => unfinished(eng.images.jobs()))
 const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
 const router = useRouter()
+const route = useRoute()
+/** 戰鬥畫面裡快速存檔鈕與 F5／Ctrl+S 同一句提示、不存檔（0in） */
+const inCombat = computed(() => COMBAT_ROUTES.has(route.path))
 /** 點選單外面就關（0i7；原本只有再按 ≡ 或 Esc 才關） */
 const menuWrap = ref<HTMLElement | null>(null)
 function onOutside(ev: Event) {
@@ -49,7 +53,7 @@ const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
 const saves = useSaves()
 /** 存檔、讀檔、快速存讀（0bc：放在右上角，不藏在選單裡）。沒有存檔規則會擋存讀；判定中引擎不收，原因是引擎的 judgeWhy；快速讀檔沒有自動格時說原因 */
 const quickLoadWhy = computed(() => eng.judgeWhy ?? (saves.quick ? null : '還沒有快速存檔：先按一次快速存檔。'))
-function quickSaveBtn() { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.toast(saves.quickSave()) }
+function quickSaveBtn() { if (inCombat.value) { ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); return } if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.toast(saves.quickSave()) }
 function quickLoadBtn() {
   if (quickLoadWhy.value) { ui.toast(quickLoadWhy.value, 'warn'); return }
   const err = saves.quickLoad()
@@ -72,10 +76,10 @@ function undoStep() {
       <div class="sep hide-m" />
       <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
       <div class="sep hide-m" />
-      <div class="st hide-t"><span class="pill hot">{{ g.district.name }}</span>{{ g.loc.block }}<template v-if="g.facility">・{{ placeShort(g.facility.name) }}</template></div>
+      <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span>{{ g.blockName }}</div>
       <div class="sep hide-t" />
       <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
-      <div class="st hide-m">帳單 <b>{{ g.billIn }} 天</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
+      <div class="st hide-m">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
       <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
     </template>
     <div class="grow" />
@@ -90,7 +94,7 @@ function undoStep() {
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="讀檔" :title="eng.judgeWhy || '讀檔（選一格）'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-load-btn @click="openSaves('slots')">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M12 18v-6m-3 3l3-3 3 3" fill="none" stroke="#F06AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!eng.judgeWhy }" aria-label="快速存檔" :title="eng.judgeWhy || '快速存檔（F5）：存進固定的快速存檔格'" :aria-disabled="eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
+      <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!(inCombat || eng.judgeWhy) }" aria-label="快速存檔" :title="inCombat ? QUICKSAVE_IN_COMBAT : eng.judgeWhy || '快速存檔（F5）：存進固定的快速存檔格'" :aria-disabled="inCombat || eng.judgeWhy ? 'true' : undefined" data-quicksave-btn @click="quickSaveBtn()">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="#F3E9FF"/><path d="M13 7l-4 6h3l-1 5 4-6h-3z" fill="#F06AA0"/></svg>
       </button>
       <button type="button" class="ibtn cut-bg" :class="{ 'is-unavailable': !!quickLoadWhy }" aria-label="快速讀檔" :title="quickLoadWhy || '快速讀檔（F9）：讀回快速存檔格'" :aria-disabled="quickLoadWhy ? 'true' : undefined" data-quickload-btn @click="quickLoadBtn()">

@@ -12,9 +12,7 @@ import type { ContentPack } from '@engine/src'
 import { FakeProvider, Game, weekdayOf } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { auctionView, bidDraft, bidOptions, catalogView } from '@engine/src/features/auction'
-import { actorOf as npcActorOf } from '@engine/src/features/npcs'
-import { buildCreationReport } from '@engine/src/features/creation'
+import { auctionView, bidDraft, bidOptions } from '@engine/src/features/auction'
 import { formatTime, toMinutes } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
 import { DRAFT } from '../commission/fixtures'
@@ -27,7 +25,6 @@ import { SESSION_STAGE_NAME } from '@engine/src/features/auction'
 import { settlementOf, stageOf } from '../../src/lib/auctionView'
 import { fmt } from '../../src/lib/price'
 import { createAutoBid } from '../../src/lib/autoBid'
-import { demoPack } from '../../src/data/demo'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -548,37 +545,5 @@ describe('6 進行中主畫面別的入口', () => {
     expect(mainSrc).toContain('auctionOption(')
     await e.auction.leave()
     expect(e.blockOf('commit:craft.assemble')).toBeNull()
-  })
-
-  it('示意包的拍賣行載得進引擎：十件拍品、五位競標者、設施、寫推薦的 NPC；目錄的資料沒有問題', () => {
-    const g = new Game({ features: allFeatures(), content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    const c = g.k.content
-    expect(c.list('auction_lot')).toHaveLength(10)
-    const kinds = c.list('auction_lot').map((l) => (l as Rec).kind as string)
-    for (const k of ['part', 'cyberware', 'art', 'secret']) expect(kinds.filter((x) => x === k)).toHaveLength(2)
-    expect(kinds.filter((x) => x === 'contract')).toHaveLength(2)
-    expect(c.list('auction_bidder')).toHaveLength(5)
-    expect((c.get('auction_house', 'ah_white_hammer') as Rec).weekday).toBe(4)
-    expect(c.list('facility_type').some((t) => (t as Rec).auction !== undefined)).toBe(true)
-    expect(c.list('npc').some((n) => (n as Rec).auction_ref !== undefined)).toBe(true)
-    expect(g.contentWarnings().filter((w) => /auction|拍賣/.test(w))).toEqual([])
-    // 預展那一天（週四中午）目錄公布：六件、至少一件契約
-    // 契約拍品只抽得到現在交得出去的（要有主角、債務人要是場上的角色；M4 收尾修正批，使用者 2026-11-26 裁決 5）：建一個主角，再讓兩位債務人在場上
-    g.newGame({ seed: 5, setup: (state) => buildCreationReport(g.k, state, DRAFT as never) })
-    g.commit({ kind: 'system', action: 'test.npcs', location: {}, party: [], timeline: [], changes: [...npcActorOf(g.k, g.state, 'npc_nana'), ...npcActorOf(g.k, g.state, 'npc_jo')], outcome: { result: 'ok', summary: '兩位債務人在場上。' } })
-    const now = toMinutes(g.state.time)
-    let target = now
-    for (let d = g.state.time.day; d <= g.state.time.day + 8; d++) {
-      const t = (d - 1) * 1440 + 12 * 60
-      if (t >= now && weekdayOf({ day: d, hour: 12, minute: 0 }) === 3) { target = t; break }
-    }
-    g.commit({ kind: 'system', action: 'test.time', location: {}, party: [], timeline: [], changes: [{ op: 'time', minutes: target - now }], outcome: { result: 'ok', summary: '時間過去。' } })
-    const cv = catalogView(g.k, g.state, 'ah_white_hammer')!
-    expect(cv.open).toBe(true)
-    if (cv.open) {
-      expect(cv.lots).toHaveLength(6)
-      expect(cv.lots.some((l) => l.kind === 'contract')).toBe(true)
-      expect(cv.bidders.count).toBeGreaterThanOrEqual(4)
-    }
   })
 })

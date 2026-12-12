@@ -443,6 +443,8 @@ describe('正式世界整局冒煙（SMOKE-formal-full）', () => {
           return !!c?.stages?.[0]?.faces?.meat
         }
         const acceptMeat = (): void => {
+          // 0in：中間人的店不開的時段接案頁會擋下（營業時間）；挑一個開著的鐘點再接
+          for (let h = 0; h < 24 && !board(g.k, g.state, fixerId).open; h++) g.state.time = { ...g.state.time, hour: h, minute: 0 }
           const view = board(g.k, g.state, fixerId)
           const row = (view.offers as unknown as BoardRow[]).find((r) => !r.block && hasMeat(r))
           if (!row) throw new Error(`看板沒有接得了、有地面面的委託（${view.offers.length} 件，${view.open ? '開著' : view.reason ?? '關著'}）`)

@@ -9,16 +9,29 @@ export const AUTO_SCENES = ['off', 'adult', 'all'] as const
 export type AutoScenes = (typeof AUTO_SCENES)[number]
 
 export interface ImageSettings {
-  /** 路由：一般與成人的服務（來源的名字）。一般的沒設時用第一個接得上的來源（暫定）；成人的沒設，成人的那幾張失敗 */
-  route: { general?: string; adult?: string }
+  /**
+   * 路由：一般與成人的服務（來源的名字）。一般的沒設時用第一個接得上的來源（暫定）；成人的沒設，成人的那幾張失敗。
+   * scene 是紀錄插圖的一般服務（R3，0ek-E）：沒指定就和立繪一樣（general）；成人的紀錄照舊整則走 adult
+   */
+  route: { general?: string; scene?: string; adult?: string }
   auto: {
     /** 第一次在紀錄裡出現、還沒有立繪的人，自動排一張立繪 */
     portrait: boolean
     /** 紀錄的插圖：off、adult（只有成人場景）、all */
     scenes: AutoScenes
-    /** 自動插圖一次幾張：1～4，或 length（照正文長度：每 600 字一張，最多 4） */
+    /**
+     * 自動插圖與日誌的插圖按鈕一次最多幾張（0ek-E，照 ElondiaRPG 的 SCENE_COUNTS：AI 在上限內挑）：1～4，
+     * 或 length（照正文長度：約每 400 字一張，最多 4、不超過段數）
+     */
     count: number | 'length'
   }
+  /**
+   * 每個生圖來源用哪一種預處理寫法（0ek-E，B3）：來源的名字 → 寫法 id（內建的 danbooru、english、json、moss，提示詞組裡自訂的，或 none 不預處理）。
+   * 沒寫的照服務的預設：OpenAI 圖片不預處理，標籤模式的 Danbooru，句子模式的英文句子（照 ElondiaRPG）
+   */
+  writing: Record<string, string>
+  /** 每個服務同時最多幾張（0ek-E，E1：照 ElondiaRPG 預設 1；再受服務自己的 maxConcurrent 限制） */
+  perSource: number
   /** 進階：預處理完先停下來等玩家確認再送出 */
   review: boolean
   /** 一張圖最多留幾版（目前那一版不算在被刪的裡面） */
@@ -32,6 +45,8 @@ export interface ImageSettings {
 export const DEFAULT_IMAGE_SETTINGS: ImageSettings = {
   route: {},
   auto: { portrait: false, scenes: 'off', count: 1 },
+  writing: {},
+  perSource: 1,
   review: false,
   maxVersions: 8,
   concurrency: 2,
@@ -41,6 +56,7 @@ export const DEFAULT_IMAGE_SETTINGS: ImageSettings = {
 export const AUTO_COUNT_RANGE = [1, 4] as const
 export const MAX_VERSIONS_RANGE = [1, 50] as const
 export const CONCURRENCY_RANGE = [1, 8] as const
+export const PER_SOURCE_RANGE = [1, 8] as const
 export const STORAGE_MB_RANGE = [50, 100_000] as const
 
 const intIn = (v: unknown, [lo, hi]: readonly [number, number]): number | undefined =>
@@ -53,15 +69,19 @@ export function sanitizeImageSettings(raw: unknown): ImageSettings {
   const r = isRecord(raw) ? raw : {}
   const route = isRecord(r.route) ? r.route : {}
   const auto = isRecord(r.auto) ? r.auto : {}
-  const general = name(route.general), adult = name(route.adult)
+  const general = name(route.general), scene = name(route.scene), adult = name(route.adult)
   const count = auto.count === 'length' ? 'length' : intIn(auto.count, AUTO_COUNT_RANGE) ?? d.auto.count
+  const writing: Record<string, string> = {}
+  if (isRecord(r.writing)) for (const [k, v] of Object.entries(r.writing)) { const id = name(v); if (k.trim() && id) writing[k.trim()] = id }
   return {
-    route: { ...(general ? { general } : {}), ...(adult ? { adult } : {}) },
+    route: { ...(general ? { general } : {}), ...(scene ? { scene } : {}), ...(adult ? { adult } : {}) },
     auto: {
       portrait: typeof auto.portrait === 'boolean' ? auto.portrait : d.auto.portrait,
       scenes: (AUTO_SCENES as readonly unknown[]).includes(auto.scenes) ? (auto.scenes as AutoScenes) : d.auto.scenes,
       count,
     },
+    writing,
+    perSource: intIn(r.perSource, PER_SOURCE_RANGE) ?? d.perSource,
     review: typeof r.review === 'boolean' ? r.review : d.review,
     maxVersions: intIn(r.maxVersions, MAX_VERSIONS_RANGE) ?? d.maxVersions,
     concurrency: intIn(r.concurrency, CONCURRENCY_RANGE) ?? d.concurrency,
@@ -100,7 +120,7 @@ function plainOptions(raw: unknown): Record<string, unknown> | undefined {
 /**
  * 把外面來的生圖來源清乾淨（同 sanitizeSources 的規矩）：收陣列或「名字 → 來源」，回「名字 → 來源」。
  * 整筆丟掉：名字是空的或重複、provider 不認得、已經有 8 個。只丟那一欄：baseUrl 不是 http／https、apiKey 不是非空字串、model 是空的、
- * options 不是普通物件或超過 256 KB。不認得的欄位丟掉。
+ * options 不是普通物件或超過 256 KB、negative 是空的、sizes 的寬高不是正整數、params 的數字不是正數或名字是空的。不認得的欄位丟掉。
  */
 export function sanitizeImageSources(raw: unknown): Record<string, ImageSource> {
   const list: unknown[] = Array.isArray(raw) ? raw : isRecord(raw) ? Object.entries(raw).map(([k, v]) => (isRecord(v) && v.name === undefined ? { ...v, name: k } : v)) : []
@@ -118,6 +138,18 @@ export function sanitizeImageSources(raw: unknown): Record<string, ImageSource> 
     if (model) src.model = model
     const options = plainOptions(x.options)
     if (options) src.options = options
+    if (typeof x.negative === 'string' && x.negative.trim()) src.negative = x.negative.trim()
+    const sizes = isRecord(x.sizes) ? x.sizes : {}
+    const portrait = whOf(sizes.portrait), scene = whOf(sizes.scene)
+    if (portrait || scene) src.sizes = { ...(portrait ? { portrait } : {}), ...(scene ? { scene } : {}) }
+    const params = isRecord(x.params) ? x.params : {}
+    const p: NonNullable<ImageSource['params']> = {}
+    if (finite(params.steps) && params.steps > 0) p.steps = Math.round(params.steps)
+    if (finite(params.cfg) && params.cfg > 0) p.cfg = params.cfg
+    const sampler = name(params.sampler), scheduler = name(params.scheduler)
+    if (sampler) p.sampler = sampler
+    if (scheduler) p.scheduler = scheduler
+    if (Object.keys(p).length) src.params = p
     out[n] = src
     count++
   }
@@ -125,6 +157,8 @@ export function sanitizeImageSources(raw: unknown): Record<string, ImageSource> 
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const whOf = (v: unknown): { w: number; h: number } | undefined =>
+  isRecord(v) && Number.isSafeInteger(v.w) && Number.isSafeInteger(v.h) && (v.w as number) > 0 && (v.h as number) > 0 ? { w: v.w as number, h: v.h as number } : undefined
 const range = (v: unknown): { min: number; max: number } | undefined =>
   isRecord(v) && finite(v.min) && finite(v.max) && v.min <= v.max ? { min: v.min, max: v.max } : undefined
 const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : undefined)
@@ -135,14 +169,18 @@ const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filt
  */
 export function normalizeCaps(raw: Partial<ImageCaps> | undefined): ImageCaps {
   const r = (raw ?? {}) as Record<string, unknown>
-  let sizes: ImageCaps['sizes'] = { min: 512, max: 2048, step: 8 }
-  if (isRecord(r.sizes)) {
-    const s = r.sizes
-    if (Array.isArray(s.fixed)) {
-      const fixed = s.fixed.filter((x): x is { w: number; h: number } => isRecord(x) && finite(x.w) && finite(x.h) && x.w > 0 && x.h > 0).map((x) => ({ w: x.w, h: x.h }))
-      if (fixed.length) sizes = { fixed }
-    } else if (finite(s.min) && finite(s.max) && finite(s.step) && s.min > 0 && s.min <= s.max && s.step > 0) sizes = { min: s.min, max: s.max, step: s.step }
+  const sizeOf = (raw: unknown): ImageCaps['sizes'] | undefined => {
+    if (!isRecord(raw)) return undefined
+    if (Array.isArray(raw.fixed)) {
+      const fixed = raw.fixed.filter((x): x is { w: number; h: number } => isRecord(x) && finite(x.w) && finite(x.h) && x.w > 0 && x.h > 0).map((x) => ({ w: x.w, h: x.h }))
+      return fixed.length ? { fixed } : undefined
+    }
+    return finite(raw.min) && finite(raw.max) && finite(raw.step) && raw.min > 0 && raw.min <= raw.max && raw.step > 0 ? { min: raw.min, max: raw.max, step: raw.step } : undefined
   }
+  const sizes: ImageCaps['sizes'] = sizeOf(r.sizes) ?? { min: 512, max: 2048, step: 8 }
+  // 立繪、插圖各自的尺寸（0ek-U）：兩種都沒有合格的就不留這一欄
+  const kind = isRecord(r.kindSizes) ? r.kindSizes : {}
+  const portraitSizes = sizeOf(kind.portrait), sceneSizes = sizeOf(kind.scene)
   const caps: ImageCaps = {
     negative: r.negative === true,
     seed: r.seed === true,
@@ -157,6 +195,7 @@ export function normalizeCaps(raw: Partial<ImageCaps> | undefined): ImageCaps {
     minIntervalMs: finite(r.minIntervalMs) && r.minIntervalMs > 0 ? r.minIntervalMs : 0,
   }
   const steps = range(r.steps), cfg = range(r.cfg), samplers = strings(r.samplers), schedulers = strings(r.schedulers)
+  if (portraitSizes || sceneSizes) caps.kindSizes = { ...(portraitSizes ? { portrait: portraitSizes } : {}), ...(sceneSizes ? { scene: sceneSizes } : {}) }
   if (steps) caps.steps = steps
   if (cfg) caps.cfg = cfg
   if (samplers?.length) caps.samplers = samplers

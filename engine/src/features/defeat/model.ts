@@ -135,6 +135,8 @@ export interface PendingDefeat {
   disconnect?: { sink?: number | [number, number]; deposit?: boolean }
   /** 兩段的第二段（事件或種類的 id）：接受之後開戰敗入口演它 */
   then?: string
+  /** 輸掉那一刻身上的現金（事件演的時候選項立刻生效，已經被拿走的要從「最多拿」扣掉；舊存檔沒有就照現在的現金算） */
+  cash0?: number
 }
 
 /** 斷線那一種等待中的戰敗的 event（沒有這一件事件）。 */

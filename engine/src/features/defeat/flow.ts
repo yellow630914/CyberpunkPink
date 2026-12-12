@@ -17,7 +17,7 @@ import type { ActivityEndReturn, Change, Effect, GameState, Kernel, Launch, Orig
 import { ActionBlocked, REPORT_SELF, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle, resolveFiltered, sinkUpChanges } from '../../core'
 import type { BattleState } from '../../core'
 import { CLIFFHANGER_SLOT } from './ai'
-import { inlineEvent, playSkipped, rewriteEffects } from './body'
+import { inlineEvent, playSkipped, possibleTakes, rewriteEffects } from './body'
 import type { Rewrite } from './body'
 import { locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
 import type { DefeatEventEntry, DefeatOption, DefeatStage, PendingDefeat, PlayedResult } from './model'
@@ -149,7 +149,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
     event: r.entry.id, version: r.version, ...(faction !== undefined ? { faction } : {}), outcome,
     fails_commission: r.entry.fails_commission, lines: s.errors.length > 0 ? [] : [...s.lines, ...s.notes], choices: ['accept', 'retry', 'stage'],
     view, skipped, battle: battle.id, stage: skipped ? 'played' : 'ask', tier: r.tier, origin: originOfBattle(battle.origin.ext),
-    ...(net ? { net: true, tethered, located } : {}), ...(then !== undefined ? { then } : {}),
+    ...(net ? { net: true, tethered, located } : {}), ...(then !== undefined ? { then } : {}), cash0: state.money.cash,
   }
   return { changes: [extChange(value)] }
 }
@@ -191,6 +191,9 @@ function tryLaunch(k: Kernel, state: GameState, pending: PendingDefeat): Launche
   return { launch: { kind: EVENT_ACTIVITY, setup, origin } }
 }
 
+/** 戰敗事件開不起來時寫給玩家的一行（0ik③；原因是資料或內部的事，不露出來）：這一次只列出結果，後面的三選一照常。 */
+export const NOT_PLAYABLE_LINE = '這一次戰敗事件演不起來，只列出結果；下面的選項照常可以選。'
+
 const draft = (state: GameState, action: string, summary: string, result: string, changes: Change[], more: Partial<ReportDraft> = {}): ReportDraft => ({
   kind: 'event', action, location: clone(state.location), party: [], timeline: [], changes, outcome: { result, summary }, ...more,
 })
@@ -215,7 +218,8 @@ export function openPending(k: Kernel, state: GameState, pending: PendingDefeat)
       next = { ...pending, stage: 'playing' }
       out.launch = [t.launch]
     } else {
-      lines = [...lines, `戰敗事件開不起來（${t.why}），這一次只列出結果。`]
+      // 技術原因（t.why）是給開發者看的，不寫進玩家看的結果行（0ik③）；玩家看到的只有「演不起來、只列結果」，結果照樣可以接受
+      lines = [...lines, NOT_PLAYABLE_LINE]
       next = { ...pending, skipped: true, stage: 'played', lines }
       out.narration = { results: lines }
     }
@@ -242,7 +246,11 @@ export function watchDefeat(k: Kernel, state: GameState): ReportDraft {
   if (pending.skipped) throw new ActionBlocked('這一次不演戰敗事件（存檔規則設成不看，或事件演不了），只列出結果。')
   if (stageOf(pending) !== 'ask') throw new ActionBlocked(stageOf(pending) === 'playing' ? '戰敗事件已經在演了。' : '戰敗事件已經看過了。')
   const t = tryLaunch(k, state, pending)
-  if (!('launch' in t)) throw new ActionBlocked(`戰敗事件開不起來：${t.why}。`)
+  // 開不起來不卡住玩家：改成只列出結果（和 openPending 一樣），三選一照常
+  if (!('launch' in t)) {
+    const lines = [...pending.lines, NOT_PLAYABLE_LINE]
+    return draft(state, 'defeat.skip', '戰敗事件演不起來，直接看結果。', 'skip', [extChange({ ...pending, skipped: true, stage: 'played', lines })], { narration: { results: lines } })
+  }
   return draft(state, 'defeat.view', '你選擇看完戰敗事件。', 'view', [extChange({ ...pending, stage: 'playing' })], { launch: [t.launch] })
 }
 
@@ -512,6 +520,24 @@ export interface DefeatViewInfo {
   played: PlayedResult | null
 }
 
+/**
+ * 接受之後最多會被拿多少錢、會不會拿走裝備：規則上限（moneyLimit、defeatTakeGear）與這一次的事件版本「真的有寫會拿」取小的（0ik⑩）。
+ * 事件沒有扣現金的結果就是 0；沒有拿裝備與義體的結果就是不會。看不準（事件接另一件、數字不是整數）才照規則上限寫。
+ */
+function takesOf(k: Kernel, state: GameState, pending: PendingDefeat, entry: DefeatEventEntry | undefined): { money_max: number; gear_taken: boolean } {
+  if (pending.disconnect) return { money_max: 0, gear_taken: false }
+  // 事件演過之後（選項已經立刻生效）接受不會再拿：不能還寫「最多拿」；演的途中已經被拿走的從上限扣掉（2026-12 0in）
+  if (pending.cash0 !== undefined && stageOf(pending) === 'played' && !pending.skipped) return { money_max: 0, gear_taken: false }
+  const base = pending.cash0 !== undefined ? moneyLimit({ money: { ...state.money, cash: pending.cash0 }, rules: state.rules }) : moneyLimit(state)
+  const taken = pending.cash0 !== undefined ? Math.max(0, pending.cash0 - state.money.cash) : 0
+  const limit = Math.max(0, base - taken)
+  const rules = { money_max: limit, gear_taken: state.rules.defeatTakeGear }
+  if (!entry) return rules
+  const t = possibleTakes(entry, pending.version, (effect) => k.hooks.run('defeat.gear', { effect }).some((r) => r.result === true))
+  if (!t) return rules
+  return { money_max: Math.max(0, Math.min(limit, t.money - taken)), gear_taken: state.rules.defeatTakeGear && t.gear }
+}
+
 /** 現在在哪一步、哪一件事件與版本、能做的選擇與原因、接受的話會怎樣。沒有等待中的戰敗是 null。 */
 export function defeatView(k: Kernel, state: GameState): DefeatViewInfo | null {
   const pending = defeatOf(state)
@@ -547,7 +573,7 @@ export function defeatView(k: Kernel, state: GameState): DefeatViewInfo | null {
     inner, choices,
     accept: {
       // 斷線（acceptDisconnect）不拿現金、不拿裝備：後果列照實寫「不會被拿」（0ih）
-      fails_commission: pending.fails_commission, money_max: pending.disconnect ? 0 : moneyLimit(state), gear_taken: pending.disconnect ? false : state.rules.defeatTakeGear,
+      fails_commission: pending.fails_commission, ...takesOf(k, state, pending, entry),
       lines: played ? [] : pending.lines, companions: companionNames(k, state, pending),
     },
     played: pending.played ?? null,

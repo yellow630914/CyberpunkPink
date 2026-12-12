@@ -86,13 +86,19 @@ describe('M7-image-data：畫風、微調、尺寸', () => {
     expect(CLEAN.style).toBe('neon')
   })
 
-  it('微調剛好四個：小幅變化、換表情、修正崩壞、自己寫一句；自己寫一句是空的；強度在 0～1', () => {
-    expect(CLEAN.tweaks.map((t) => [t.id, t.name])).toEqual([['subtle', '小幅變化'], ['expression', '換表情'], ['fix', '修正崩壞'], ['custom', '自己寫一句']])
+  // 0ek-E（D1、D2）：照 ElondiaRPG 的七個預設；小幅變化與自己寫一句的文字是空的，修正崩壞帶負面；插圖只給小幅變化、修正崩壞、自己寫一句
+  it('微調照 ElondiaRPG 的七個：小幅變化、四種表情、修正崩壞、自己寫一句；強度在 0～1；插圖能用的三個標 scene', () => {
+    expect(CLEAN.tweaks.map((t) => [t.id, t.name])).toEqual([
+      ['variation', '小幅變化'], ['smile', '微笑'], ['shy', '害羞'], ['angry', '生氣'], ['sad', '難過'], ['fix', '修正崩壞'], ['custom', '自己寫一句'],
+    ])
     expect(CLEAN.tweaks.find((t) => t.id === 'custom')!.text).toBe('')
+    expect(CLEAN.tweaks.find((t) => t.id === 'variation')!.text).toBe('')
+    expect(CLEAN.tweaks.find((t) => t.id === 'fix')!.negative).toContain('bad hands')
+    expect(CLEAN.tweaks.filter((t) => t.scene === true).map((t) => t.id)).toEqual(['variation', 'fix', 'custom'])
     for (const t of CLEAN.tweaks) {
       expect(t.strength).toBeGreaterThan(0)
       expect(t.strength).toBeLessThanOrEqual(1)
-      if (t.id !== 'custom') expect(t.text.trim()).not.toBe('')
+      if (!['custom', 'variation'].includes(t.id)) expect(t.text.trim()).not.toBe('')
     }
   })
 
@@ -174,7 +180,7 @@ describe('M7-image-data：標籤對照', () => {
 })
 
 describe('M7-image-data：Game 照它當預設', () => {
-  it('沒有提示詞組時，立繪的正向以預設畫風開頭、負面是一般那一組、尺寸照預設', async () => {
+  it('沒有提示詞組時，立繪的正向以預設畫風結尾（0ek-E：畫風在最後）、負面是一般那一組、尺寸照預設', async () => {
     const answer: Feature = {
       id: 'look_t',
       install(k) {
@@ -192,7 +198,8 @@ describe('M7-image-data：Game 照它當預設', () => {
     await game.images.idle()
     const req = factory.made[0]!.requests[0]!.req
     const style = CLEAN.styles.find((s) => s.id === CLEAN.style)!.text
-    expect(req.positive.startsWith(style)).toBe(true)
+    // 0ek-E（H6，照 ElondiaRPG）：畫風接在最後（AI 全關的規則組才由程式接畫風；AI 開著時畫風在描述模板的 Art style 那一行）
+    expect(req.positive.endsWith(style)).toBe(true)
     expect(req.negative).toBe(CLEAN.negative.general)
   })
 })

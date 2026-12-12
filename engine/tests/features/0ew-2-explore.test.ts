@@ -336,6 +336,15 @@ describe('0ew-2 探索：遭遇卡（SITES 12.5 節「什麼時候開戰」；de
     expect((g.battle!.origin.ext as Rec).pre).toBeUndefined()
   })
 
+  it('0in：代勞而且潛行或交涉已經過了（ext.stealth）——進圖那一步不硬開打：問「要先動手嗎」，有「先動手」與「繞過去」兩個選項', () => {
+    const g = setup({ at: [5, 1], ext: { direct: true, stealth: true, guards: { main: group([['G1', 1]]) } } })
+    const d = explore.arrive(g.k, g.state)
+    expect(d).not.toBeNull()
+    g.commit(d!)
+    expect(contactOf(g)).toMatchObject({ how: 'ask', by: 'G1' })
+    expect(contactView(g)!.choices.map((c) => c.id)).toEqual(['engage', 'pass'])
+  })
+
   it('退開：回到走進來之前那一格、卡片清掉', () => {
     const g = setup({ ext: { guards: { main: group([['G1', 1]]) } } })
     sneakUp(g)

@@ -469,6 +469,24 @@ describe('M7-npc-gaps 七：無名路人（1686、1687）', () => {
     expect(npcs.DEFAULT_STREET_RULES).toEqual({ passers: { count: {}, pool: [] }, activities: [], walk: { step_minutes: 0, range: 2, passers: true } })
   })
 
+  it('0ik⑨ 網內只有網內的路人樣式（net: true），現實的街上只有現實的：同一份資料，區標了 net 才換', () => {
+    const pool = [{ id: 'real_1', name: '送貨的外送員', weight: 1 }, { id: 'net_1', name: '掛著化身的閒逛者', weight: 1, net: true }]
+    const rule = { passers: { count: EVERY([6, 6]), pool } }
+    const real = passers(lane(rule))
+    expect(real).toHaveLength(6)
+    expect(new Set(real.map((p) => p.ref))).toEqual(new Set(['real_1']))
+    const gNet = lane(rule)
+    ;(gNet.k.content.get('district', gNet.state.location.district!) as Rec).net = true // 到了網內的街區（直接標區；進網的路另有測試）
+    const inNet = passers(gNet)
+    expect(inNet).toHaveLength(6)
+    expect(new Set(inNet.map((p) => p.ref))).toEqual(new Set(['net_1']))
+    // 內建資料：每一個網內樣式都不是現實的人（成年人的稱呼，沒有「外送員」「上班族」），現實的樣式都沒有 net
+    const builtin = (streetData as Rec[])[0]!.passers.pool as Rec[]
+    expect(builtin.filter((x) => x.net === true).length).toBeGreaterThanOrEqual(2)
+    for (const x of builtin.filter((x) => x.net === true)) expect(x.name).not.toMatch(/外送|上班族|住戶|店員|保全/)
+    expect(builtin.some((x) => x.net !== true)).toBe(true)
+  })
+
   it('1686 路人站在街上：人數照時段的範圍、role passerby、by npcs、ref 是樣式 id、uses 是空的、id 帶街區與序號；格子在街上的候選格裡；同一刻問兩次一樣、不動狀態', () => {
     const g = lane({ passers: { count: EVERY([3, 3]), pool: POOL } })
     const before = stateHash(g.state)

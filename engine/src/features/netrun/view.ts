@@ -57,6 +57,8 @@ export interface NetrunView {
   /** 探索回合數 */
   round: number
   goal: { kind: string; text: string; done: boolean; progress: number | null; turns: number | null; got: boolean; at: { sheet: string; id: string; pos: [number, number] } | null }
+  /** 這一趟進網的隊員（id）：委託的內海面只帶選去的人，不等於 state.party（0in：右欄不能列沒進網的人） */
+  party: string[]
   /** 這一層所有的標記（由上到下、由左到右）；還沒看過的格子只給 mark: 'unknown'（M6 收尾修正批・丁 21） */
   markers: MarkerView[]
   /** 站的這一格：標記與能做的事（遭遇節點站不上去，在 near） */
@@ -141,7 +143,7 @@ export function netrunView(k: Kernel, state: GameState): NetrunView | null {
   const sinkRule = sinkRuleOf(region)
   return {
     id: run.id, kind: run.kind, region: { id: run.region, name: region.name }, grade: run.grade,
-    pressure: region.pressure,
+    pressure: region.pressure, party: partyOf(state),
     sink: sinkRule ? partyOf(state).map((id) => {
       const value = state.actors[id]!.sink
       return { id, name: state.actors[id]!.name, value, over100: Math.max(0, value - 100), dc: unplugDc(sinkRule, value) }

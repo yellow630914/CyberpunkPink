@@ -233,11 +233,22 @@ export class Play {
       const o = l.by === id ? l.to : l.to === id ? l.by : null
       if (o !== null && this.inCircle(o) && !out.includes(o)) out.push(o)
     }
+    // 道具直接碰過對方（沒有接部位、沒建連接的那種；0in）
+    for (const [x, rec] of Object.entries(this.s.pairs)) {
+      if (rec.hand !== true || !this.inCircle(x) || !this.inCircle(this.s.pc)) continue
+      const o = id === this.s.pc ? x : id === x ? this.s.pc : null
+      if (o !== null && !out.includes(o)) out.push(o)
+    }
     return out
   }
   /** a、b 之間有沒有接觸的連接（誰建立的都算；兩個人都要還在這一圈）。 */
   hasContact(a: ActorId, b: ActorId): boolean {
-    return this.inCircle(a) && this.inCircle(b) && this.s.links.some((l) => l.kind !== 'talk' && ((l.by === a && l.to === b) || (l.by === b && l.to === a)))
+    return this.inCircle(a) && this.inCircle(b) && (this.s.links.some((l) => l.kind !== 'talk' && ((l.by === a && l.to === b) || (l.by === b && l.to === a))) || this.handBetween(a, b))
+  }
+  /** a、b 之間有沒有「道具直接碰過」的記號（PairRec.hand；只有主角與別人這一對才記）。 */
+  private handBetween(a: ActorId, b: ActorId): boolean {
+    const x = this.isPc(a) ? b : this.isPc(b) ? a : null
+    return x !== null && this.s.pairs[x]?.hand === true
   }
   /** 這一步在算的「主角的那一對」：另一端是誰（P33：只有主角對每個人記契合與主動權；NPC 對 NPC 沒有）。 */
   ctx: ActorId | null = null
@@ -1511,6 +1522,8 @@ export class Play {
       seat.fx = [...(seat.fx ?? []).filter((x) => !(x.kind === 'restrain_mult' && x.by === w)), { kind: 'restrain_mult', by: w, value: def.their_next_restrain, uses: 1 }]
     }
     if (info.tag && !this.s.touched.includes(info.tag)) this.s.touched.push(info.tag)
+    // 道具直接用在對方身上（不接部位、不建連接）也是碰到了（0in）
+    if (kind === 'item' && t !== w && linked === null) { const x = this.pairIdOf(w, t); if (x !== null) this.s.pairs[x] = { ...this.s.pairs[x]!, hand: true } }
     if (kind === 'item' && info.consumable) this.consumed = id
     if (kind === 'item') this.toyExtras(w, t, def, id)
     // 用出去的這一下讓對方（或自己）失神退出了：接不上，連接不建立

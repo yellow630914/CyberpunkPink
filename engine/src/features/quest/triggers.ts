@@ -24,7 +24,7 @@ import { blockedFlags } from './exclusive'
 import { forStory } from './prose'
 import { convertRequires } from './convert'
 import { QUEST_ACTIVITY, currentMapKind, nodeOpenBlock, nodeStoryOf, openNode, tick } from './run'
-import { startBlock, startPlan, startRequiresWhy } from './start'
+import { notYetLine, startBlock, startPlan, startRequiresWhy } from './start'
 import type { StartPlan } from './start'
 import type { QuestPlace } from './views'
 import { boardPosts, isBoardType } from './views'
@@ -506,17 +506,28 @@ export const rogueDoorOf = (marker: MarkerDef | null | undefined): string | null
   return isText(v) ? v : null
 }
 
-/** 站在居民的門前的「這裡」：每一條 rogue 線（start.rogue 對得上、沒開頭、條件成立）列一項「敲門」。條件不成立的不列。 */
+/**
+ * 站在居民的門前的「這裡」：每一條 rogue 線（start.rogue 對得上、沒開頭、條件成立）列一項「敲門」。
+ * 0in：這一位的線都還只差開頭的條件（街頭信譽、沉溺……）時，列一項灰掉的「敲門」，原因是「<名字>還不打算對你開口：<原因>。」（和渡口搭話同一句；notYetLine）：
+ * 以前整筆不列，玩家站在門上右欄只寫「站在路上」，看不出這是一扇要等條件的門。進行中、走完、錯過、題材關掉的線照舊不列。
+ */
 export function knockUses(k: Kernel, state: GameState, marker: MarkerDef): GridUse[] {
   const door = rogueDoorOf(marker)
   if (!door) return []
   const busy = k.activity.blockOf(state, `commit:${START_ACTION}`)
   const out: GridUse[] = []
+  let notYet: GridUse | null = null
   for (const e of questEntries(k)) {
     const s = startOf(e)
-    if (!s || s.kind !== 'rogue' || s.rogue !== door || startBlock(k, state, e.id) !== null) continue
+    if (!s || s.kind !== 'rogue' || s.rogue !== door) continue
+    if (startBlock(k, state, e.id) !== null) {
+      const line: string | null = notYet ? null : notYetLine(k, state, e.id)
+      if (line !== null) notYet = { id: `${KNOCK_USE}:${e.id}`, name: KNOCK_NAME, block: line }
+      continue
+    }
     out.push({ id: `${KNOCK_USE}:${e.id}`, name: KNOCK_NAME, block: busy })
   }
+  if (out.length === 0 && notYet) out.push(notYet)
   return out
 }
 

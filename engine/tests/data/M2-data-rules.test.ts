@@ -198,7 +198,7 @@ describe('M2-data-rules：抽查設計書的數字', () => {
       hostility_markups: [[20, 1.1], [40, 1.2]], hostility_refuse_at: 60,
       bargain_results: { critical: { mult: 0.8, affinity: 2 }, success: { mult: 0.9, affinity: 0 }, fail: { mult: 1, affinity: 0 }, fumble: { mult: 1.1, affinity: -3 } },
     })
-    expect(Object.keys(t.categories as Rec)).toHaveLength(13)
+    expect(Object.keys(t.categories as Rec)).toHaveLength(14)
   })
 
   it('睡處的回復率六列（DOWNTIME 2.3）：露宿 10%、潛艙 20%、旅館 25%、一級 55%、二三級 60%、病床 60%', () => {

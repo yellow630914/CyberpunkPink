@@ -1,0 +1,12 @@
+{
+  "_meta": {
+    "name": "quest_boards",
+    "tool": "手寫（0ik⑪；使用者裁決 2026-12-11，docs/log/DECISIONS.md 0ii）",
+    "purpose": "牆報線的貼法：列在這裡的任務 id，開頭 `kind: board` 改成貼在整個區（`start.district`），那一區每塊牆報板都看得到；不另加牆報板。沒列的牆報線照舊貼在文件寫的那個街區。",
+    "sources": "QUESTS 該線的「開頭」欄寫的街區所在的區。"
+  },
+  "district": {
+    "pth_streamer": "kabuki42",
+    "fc_nectar": "rustbelt"
+  }
+}

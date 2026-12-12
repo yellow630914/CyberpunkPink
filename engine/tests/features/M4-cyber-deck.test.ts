@@ -2,7 +2,7 @@
 // 規格：CYBERWARE 第 1 節（腦：甲板）、第 2 節（侵入：甲板）；CRAFTING 3.1 節；CYBERSPACE 4.2 節；dev/adr/0018 第三節；dev/adr/0019 第三節「甲板是腦部的義體」與 P50、P51。
 // 內容一律用測試自帶的最小假資料：兩副 M3 格式的成品甲板、一張帶 deck 欄位的腦部設計圖與兩顆晶片、三個構裝；站上設施用真的 world（正規診所、無照診所）。
 //
-// 使用者裁決（2026-11-25）：不做舊存檔的甲板搬移（工單第 5 條與它的驗收條件）；示意世界包開局直接裝著入門甲板（ui/src/data/demo/net.ts）。所以沒有 save.loaded 的測試。
+// 使用者裁決（2026-11-25）：不做舊存檔的甲板搬移（工單第 5 條與它的驗收條件）；（示意世界已退役，0cy）。所以沒有 save.loaded 的測試。
 // 時間：測試從第 3 天 10:00 開始。成品甲板 dk_ii 的價錢 2500：正規診所手術費 1250、無照診所 750；沉溺成本預設 6（正規診所 −10% 四捨五入是 5，無照診所照 6）；
 // 侵入度沒寫是 invasive，休養 1440 分鐘（規則表 cyber_rule.recovery_minutes）。
 
@@ -250,7 +250,7 @@ describe('經診所裝進腦部：數字等於資料、沉溺的下限、休養'
   it('正規診所：成本照規則的 −10%（6 → 5）、費用五成；休養中 deckOf().has 是 false，好了之後是 true', () => {
     const g = make()
     stand(g, 'F1')
-    expect(installQuote(g.k, g.state, { actor: 'pc', uid: 'D1', via: 'clinic' })).toMatchObject({ fee: 1250, sink: 5, registered: true })
+    expect(installQuote(g.k, g.state, { actor: 'pc', uid: 'D1', via: 'clinic' })).toMatchObject({ fee: 1250, sink: 5, registered: true, weekly_license: 0, weekly_upkeep: 0 })
     surgery(g, 'D1', 'clinic')
     expect(stat(g, 'sink_floor')).toBe(5)
     expect(info(g).has).toBe(false)

@@ -5,7 +5,7 @@ import type { ImageSource } from '@engine/src'
 import Hint from '../Hint.vue'
 import { useUi } from '../../stores/ui'
 import {
-  COMFY_MODES, COMFY_MODE_NAME, COMFY_MODE_NOTE, COMFY_PLACEHOLDERS, COMFY_SAMPLERS, COMFY_SCHEDULERS, COMFY_UPSCALE_METHODS, MAX_COMFY_LORAS, MAX_COMFY_PROFILES, MOSS_LAYOUT_INSTRUCTIONS, MOSS_PROFILES,
+  COMFY_MODES, COMFY_MODE_NAME, COMFY_MODE_NOTE, COMFY_PLACEHOLDERS, COMFY_SAMPLERS, COMFY_SCHEDULERS, COMFY_SIZE_MAX, COMFY_SIZE_MIN, COMFY_UPSCALE_METHODS, MAX_COMFY_LORAS, MAX_COMFY_PROFILES, MAX_COMFY_OUTPUT_NODE, MAX_COMFY_TEXT, MAX_COMFY_TRIGGER, MOSS_LAYOUT_INSTRUCTIONS, MOSS_PROFILES,
   activeComfyProfile, addComfyProfile, buildComfyGraph, checkGraph, comfyOptionsOf, describeCheck, duplicateComfyProfile, importComfyWorkflow, loadComfyInfo,
   mossProfileChange, patchComfyProfile, placeholdersIn, profileProblems, removeComfyProfile, renameComfyProfile, selectComfyProfile, switchComfyMode,
 } from '../../ai/image'
@@ -86,6 +86,26 @@ const list = (k: keyof Pick<ComfyInfo, 'checkpoints' | 'unets' | 'weightDtypes' 
   return l.length ? l : fallback
 }
 const uid = (s: string): string => `cf-${props.source.name}-${s}`
+
+// ---- 固定前綴、負面、尺寸（J4）----
+// 立繪、插圖各一組（使用者 2026-12-12）：設了的那一種，這個來源那一種圖就固定這個尺寸；沒設的照服務那一層、再照提示詞組的
+type SizeKind = 'portrait' | 'scene'
+const SIZE_KINDS: Array<{ k: SizeKind; name: string; w: 'width' | 'sceneWidth'; h: 'height' | 'sceneHeight'; presets: Array<[number, number, string]> }> = [
+  { k: 'portrait', name: '立繪', w: 'width', h: 'height', presets: [[832, 1216, '直 2:3'], [1024, 1536, '直 2:3（大）'], [1024, 1024, '方']] },
+  { k: 'scene', name: '插圖', w: 'sceneWidth', h: 'sceneHeight', presets: [[1216, 832, '橫 3:2'], [1536, 1024, '橫 3:2（大）'], [1024, 1024, '方']] },
+]
+const hasSize = (z: (typeof SIZE_KINDS)[number]): boolean => prof.value[z.w] > 0 && prof.value[z.h] > 0
+const setSize = (z: (typeof SIZE_KINDS)[number], w: number, h: number): void => patch({ [z.w]: w, [z.h]: h })
+const clearSize = (z: (typeof SIZE_KINDS)[number]): void => patch({ [z.w]: 0, [z.h]: 0 })
+/** 只填了一邊不算；兩邊都填才存，清成 0 是沒設 */
+function sizeInput(z: (typeof SIZE_KINDS)[number], which: 'w' | 'h', ev: Event): void {
+  const v = numOf(ev, 0)
+  const p = prof.value
+  const other = which === 'w' ? p[z.h] : p[z.w]
+  if (v <= 0) { clearSize(z); return }
+  patch(which === 'w' ? { [z.w]: v, [z.h]: other || v } : { [z.h]: v, [z.w]: other || v })
+}
+const sizeAttr = (z: (typeof SIZE_KINDS)[number], which: 'w' | 'h'): string => (z.k === 'portrait' ? `data-comfy-${which === 'w' ? 'width' : 'height'}` : `data-comfy-scene-${which === 'w' ? 'width' : 'height'}`)
 
 // ---- LoRA ----
 function setLora(i: number, change: Partial<ComfyProfile['loras'][number]>): void {
@@ -220,6 +240,39 @@ async function copyRules(): Promise<void> {
       </div>
     </div>
 
+    <!-- 自訂流程：成品圖的節點 -->
+    <div v-if="prof.mode === 'custom'" class="grid" data-comfy-output>
+      <div class="f">
+        <label :for="uid('outn')">成品圖的節點編號（選填）<Hint>工作流程裡有好幾個輸出（修復前、修復後各存一張）時，指定拿哪一個節點的圖。空白時自動挑：有存檔的輸出裡最後一個；沒有就用最後一個預覽。</Hint></label>
+        <input :id="uid('outn')" class="inp" type="text" :value="prof.outputNode" :maxlength="MAX_COMFY_OUTPUT_NODE" placeholder="空白時自動挑" autocomplete="off" spellcheck="false" data-comfy-output-node @change="patch({ outputNode: val($event) })">
+      </div>
+    </div>
+
+    <!-- 固定前綴、負面、尺寸 -->
+    <p class="sgrp sub">固定前綴、負面、尺寸<Hint>前綴接在遊戲組出來的提示詞前面，後面是開著的 LoRA 的觸發詞；負面接在遊戲的負面前面。兩個都原樣送出，不檢查內容。尺寸立繪、插圖各一組：填了的那一種就固定這個尺寸；空白的那一種先照服務那一層（來源上的尺寸），再照提示詞組的尺寸。</Hint></p>
+    <div class="grid" data-comfy-text>
+      <div class="f wide">
+        <label :for="uid('prefix')">固定前綴<Hint>品質、畫風標籤這類每張都要加的字。自訂流程要有 %prompt% 才會用到。</Hint></label>
+        <textarea :id="uid('prefix')" class="inp" rows="2" :maxlength="MAX_COMFY_TEXT" :value="prof.prefix" placeholder="例如 masterpiece, best quality" spellcheck="false" data-comfy-prefix @change="patch({ prefix: val($event) })" />
+      </div>
+      <div class="f wide">
+        <label :for="uid('neg')">負面提示詞<Hint>這一組自己的負面。自訂流程要有 %negative% 才會用到。</Hint></label>
+        <textarea :id="uid('neg')" class="inp" rows="2" :maxlength="MAX_COMFY_TEXT" :value="prof.negative" placeholder="例如 worst quality, blurry" spellcheck="false" data-comfy-negative @change="patch({ negative: val($event) })" />
+      </div>
+      <div v-for="z in SIZE_KINDS" :key="z.k" class="f wide size-kind" :data-comfy-size-kind="z.k">
+        <label>{{ z.name }}的尺寸<Hint v-if="z.k === 'portrait'">立繪與插圖各一組寬高。填了的那一種，這個設定組畫那一種圖就固定這個尺寸；沒填的照服務那一層的尺寸、再照提示詞組的。自訂流程要有 %width%、%height% 才會用到。</Hint></label>
+        <div class="row">
+          <input :id="uid(`${z.k}w`)" class="inp num" type="number" :min="COMFY_SIZE_MIN" :max="COMFY_SIZE_MAX" :step="prof.mode === 'moss' ? 16 : 8" :value="prof[z.w] || ''" placeholder="寬・照遊戲" :aria-label="`${z.name}的寬`" v-bind="{ [sizeAttr(z, 'w')]: '' }" @change="sizeInput(z, 'w', $event)">
+          <span>×</span>
+          <input :id="uid(`${z.k}h`)" class="inp num" type="number" :min="COMFY_SIZE_MIN" :max="COMFY_SIZE_MAX" :step="prof.mode === 'moss' ? 16 : 8" :value="prof[z.h] || ''" placeholder="高・照遊戲" :aria-label="`${z.name}的高`" v-bind="{ [sizeAttr(z, 'h')]: '' }" @change="sizeInput(z, 'h', $event)">
+        </div>
+        <div class="row" :data-comfy-sizes="z.k">
+          <button v-for="[w, h, n] in z.presets" :key="`${w}x${h}`" type="button" class="btn sm ghost" :class="{ on: prof[z.w] === w && prof[z.h] === h }" :aria-pressed="prof[z.w] === w && prof[z.h] === h" @click="setSize(z, w, h)">{{ n }} {{ w }}×{{ h }}</button>
+          <button type="button" class="btn sm ghost" :aria-disabled="!hasSize(z) ? 'true' : undefined" :data-comfy-size-clear="z.k" @click="hasSize(z) && clearSize(z)">照遊戲</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MOSS 專用：兩套參數、shift、Skip Layer Guidance、給 AI 的版面寫法 -->
     <template v-if="prof.mode === 'moss'">
       <p class="sgrp sub">MOSS 參數<Hint>一鍵套用步數、cfg、取樣器、排程與 shift（下面「預設的取樣」會跟著變）。一般是 30 步、cfg 4、euler / simple、shift 5；8 步蒸餾 LoRA（DMD2 之類，LoRA 權重 1）是 12 步、cfg 1.5、euler / beta、不加 shift。shift 設 0 就不加 ModelSamplingAuraFlow 節點。</Hint></p>
@@ -249,10 +302,11 @@ async function copyRules(): Promise<void> {
 
     <!-- LoRA 與高解析修復：只有內建的三種模式 -->
     <template v-if="prof.mode !== 'custom'">
-      <p class="sgrp sub">LoRA<Hint>最多 {{ MAX_COMFY_LORAS }} 條；關掉的不會串進去。</Hint></p>
+      <p class="sgrp sub">LoRA<Hint>最多 {{ MAX_COMFY_LORAS }} 條；關掉的不會串進去。觸發詞（選填）會接在固定前綴後面，關掉的 LoRA 不加。</Hint></p>
       <div v-for="(l, i) in prof.loras" :key="i" class="lora" data-comfy-lora>
         <input class="inp grow" type="text" :list="uid('loras')" :value="l.name" :aria-label="`LoRA ${i + 1} 的檔名`" autocomplete="off" spellcheck="false" @change="setLora(i, { name: val($event) })">
         <input class="inp num" type="number" min="-4" max="4" step="0.05" :value="l.strength" :aria-label="`LoRA ${i + 1} 的強度`" @change="setLora(i, { strength: numOf($event, l.strength) })">
+        <input class="inp grow trigger" type="text" :value="l.trigger ?? ''" :maxlength="MAX_COMFY_TRIGGER" :aria-label="`LoRA ${i + 1} 的觸發詞`" placeholder="觸發詞（選填）" autocomplete="off" spellcheck="false" data-comfy-trigger @change="setLora(i, { trigger: val($event) })">
         <button type="button" class="switch" role="switch" :aria-checked="l.on" :aria-label="`LoRA ${i + 1} 開關`" :class="{ on: l.on }" @click="setLora(i, { on: !l.on })" />
         <button type="button" class="btn sm ghost" :aria-label="`拿掉 LoRA ${i + 1}`" @click="removeLora(i)">拿掉</button>
       </div>
@@ -347,6 +401,7 @@ async function copyRules(): Promise<void> {
 .lora { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .srow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); }
 .nm2 { font-size: var(--fs-sm); font-weight: 800; }
+.btn.on { background: var(--a); color: var(--on-a); }
 .switch { width: 42px; height: 22px; border-radius: 11px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); position: relative; cursor: pointer; border: 0; padding: 0; flex: none; }
 .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); transition: left var(--dur-fast); }
 .switch.on { background: var(--a); box-shadow: none; }
@@ -359,5 +414,6 @@ async function copyRules(): Promise<void> {
 code { font-size: .92em; }
 @media (max-width: 720px) {
   .lora .grow { flex-basis: 100%; }
+  .lora .inp.num { width: 5em; }
 }
 </style>

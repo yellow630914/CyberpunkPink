@@ -17,10 +17,10 @@ npm run preview   # 在本機看建置結果
 ```
 
 - `vite.config.ts` 設了 `base: './'`，路由用 hash，所以 `dist/` 放在任何路徑底下、用任何靜態伺服器打開都能用。瀏覽器不讓 `file://` 跑模組腳本，直接雙擊 `index.html` 打不開，要經過伺服器（`npm run preview` 或 `python3 -m http.server`）。
-- **啟動流程**（M7-fix-creation-start）：打開遊戲落在標題畫面（`#/title`），不再自動進入一局示範的存檔。沒有進行中的局（主角還不存在）時，主畫面、家園、子網、地點、委託、戰鬥這些要有一局的頁面一律導回 `#/title`（`src/lib/entry.ts` 的 `entryRedirect`，`main.ts` 註冊成進場守衛）；標題、開新局（`#/newgame`）、世界編輯器、AI 工坊不需要局。標題的「繼續」有局時回主畫面，沒有就讀最新的存檔，沒有存檔就灰掉；開新局的世界那一步只有「基本世界（正式）」（`engine/packs/base/pack.json`；0cy：示意世界已不在玩家的畫面，`src/data/demo` 與 store 裡的示意路徑暫留給測試夾具，換完就整包刪）。`stores/game.ts` 仍會替 store 墊一局沒有主角的引擎（測試與下面的深連結用），畫面上不會看到它：狀態列在沒有局的開新局、編輯器、工坊頁不顯示時間、所在、錢。
+- **啟動流程**（M7-fix-creation-start）：打開遊戲落在標題畫面（`#/title`），不再自動進入一局示範的存檔。沒有進行中的局（主角還不存在）時，主畫面、家園、子網、地點、委託、戰鬥這些要有一局的頁面一律導回 `#/title`（`src/lib/entry.ts` 的 `entryRedirect`，`main.ts` 註冊成進場守衛）；標題、開新局（`#/newgame`）、世界編輯器、AI 工坊不需要局。標題的「繼續」有局時回主畫面，沒有就讀最新的存檔，沒有存檔就灰掉；開新局的世界那一步只有「基本世界（正式）」（`engine/packs/base/pack.json`；0cy：示意世界已整個拿掉，`src/data/demo` 與 store 裡的示意路徑都刪了，舊的示意世界存檔拒絕載入）。`stores/game.ts` 仍會替 store 墊一局沒有主角的引擎（測試與下面的深連結用），畫面上不會看到它：狀態列在沒有局的開新局、編輯器、工坊頁不顯示時間、所在、錢。
 - 下面這些帶查詢參數的深連結不被導回標題（測試與截圖用，直接看墊底的那一局）。
 - 直接打開某個對話框：`#/?dialog=shop&shopId=gunshop`、`#/?dialog=character&tab=bridge`、`#/?dialog=skills&tree=night`、`#/?dialog=saves&tab=snap`、`#/?dialog=mech`、`#/?dialog=clinic`（測試與截圖用；對話框的名字見 `src/stores/ui.ts` 的 `DialogName`）。
-- 戰鬥畫面：`#/combat?enc=warehouse|chute|capture|mech`、`#/netcombat`（內海戰鬥：開哪一場由引擎決定，網址只是深連結與內海皮；沒有進行中的戰鬥就只寫一句話）、`#/opinion`（輿論戰：接 `features/opinion`；進行中的戰役由引擎決定，沒有進行中的就是自己發起的準備；`?bring=<素材編號>` 或 `?scoop=<素材編號>` 把那件料先勾進牌庫；`from=` 是打完回哪一頁）；成人場景 `#/scene?scene=amber|rin|trio`（示範的場景，`solo=1` 在住處獨處（單人）；只有這個網址入口：要先有主角，技能、體位、道具由示範入口放好，用完不補；遊戲裡沒有任何選單會連到它；`gate=0` 跳過確認框；`fast=1` 對方的回合不等；引擎開了場景時 App 會自動換到這一頁，`from=` 是結束後回哪一頁）；`from=` 是打完回哪一頁，`seed=` 固定亂數，`fast=1` 讓敵人的回合不等（自動測試用）；委託帶過來的 `minus=`（少幾個敵人）、`va=`、`cells=`、`inside=`、`pr=`、`rounds=`（輿論戰的開場）、`goal0=`（場景目的的起始）。
+- 戰鬥畫面：`#/combat?enc=warehouse|chute|capture|mech`、`#/netcombat`（內海戰鬥：開哪一場由引擎決定，網址只是深連結與內海皮；沒有進行中的戰鬥就只寫一句話）、`#/opinion`（輿論戰：接 `features/opinion`；進行中的戰役由引擎決定，沒有進行中的就是自己發起的準備；`?bring=<素材編號>` 或 `?scoop=<素材編號>` 把那件料先勾進牌庫；`from=` 是打完回哪一頁）；成人場景 `#/scene`（`solo=1` 在住處獨處（單人）；0cy：`?scene=amber|rin|trio` 的示範場景入口已刪，沒有示範用的技能、體位、道具捷徑；`gate=0` 跳過確認框；`fast=1` 對方的回合不等；引擎開了場景時 App 會自動換到這一頁，`from=` 是結束後回哪一頁）；`from=` 是打完回哪一頁，`seed=` 固定亂數，`fast=1` 讓敵人的回合不等（自動測試用）；委託帶過來的 `minus=`（少幾個敵人）、`va=`、`cells=`、`inside=`、`pr=`、`rounds=`（輿論戰的開場）、`goal0=`（場景目的的起始）。
 - `npm run build` 先跑 `scripts/build-content.mjs`：從 `docs/content/SKILL_TREES.md`、`NIGHT_LESSONS.md`、`GUIDES.md`、`docs/art/UI.md` 3.6 節與 `docs/art/icons/skills.csv` 抽出技能樹、夜課、指南，寫成 `src/data/content.generated.ts`（不要手改）。表格的格式對不上的那一列印出警告並略過，建置照樣成功；找不到文件時保留現有的輸出。
 - `npm run build` 會先跑 `scripts/build-icons.mjs`：從 `docs/art/style/icons-l3-sprite.svg` 抽出資料用到的第 3 層圖標，攤平成 `public/icons-items.svg`（外部 sprite 裡巢狀的 `<use>` 瀏覽器不畫，原檔也有幾個重複的屬性，當成外部 SVG 讀時是 XML 錯誤）。資料加了新的物品，重新建置就會帶進來。
 
@@ -32,7 +32,6 @@ npm run preview   # 在本機看建置結果
 | `src/screens/` | 全頁（家園不是全頁：0az 起放在主畫面的地圖區，`#/home` 轉到主畫面；狀態在 `lib/useHomeBoard.ts`，元件是 `components/home/HomeMapPane`、`HomeSidePane`）：標題、主畫面、委託、現實戰鬥、內海戰鬥、輿論戰、成人場景（`AdultSceneScreen`）、開新局與建角、世界編輯器、AI 工坊、子網地圖、地下城 |
 | `src/dialogs/` | 對話框：背包、角色與義體（`character/` 是內海、橋、成人三個分頁）、和 NPC 說話、商店、設定、名冊、關係、技能樹、組裝、頻道、契約、每週帳單、指南、備忘錄、待處理、讀檔與存檔、城市地圖、搭車、中間人的店、直播、素材與剪片、機甲整備、診所、修車廠、自訂難度、染色 |
 | `src/stores/` | Pinia：`game`（假存檔；`serialize()`／`hydrate()` 是存檔的進出口，第 3 版的存檔裡有 `home` 欄位，家園搬進引擎之後讀到就略過、不再存出去；另有進行中的委託 `job`、機甲 `mech`；媒體不在這裡：紀錄、素材、片在引擎，`engine` store 的 `media` 轉接 `features/media`）、`saves`（存檔的格子）、`ui`（對話框堆疊、提示訊息）、`home`、`settings`（設定與 AI 工坊共用） |
-| `src/data/demo/` | **示意世界包**（引擎不再匯入內容，畫面自己帶一份，開新局時由 `stores/engine.ts` 載入；不放進 `engine/data`）：`world.ts`（八個區、街區的版面與設施、設施種類，由 `districts.ts` 轉成引擎的 district、block、special_map、facility_type）、`transit.ts`（五條線與計程車的規則）、`events.ts`（街頭與交通的事件範圍與幾件事件）、`commission.ts`（中間人與委託的類型）、`life.ts`（三間店與貨、三份打工〔含露露餐館的示意打工：issue 制服，上班時換上圍裙、下班換回〕、三處住處，由舊資料 `shops.ts`、`items.ts` 轉成引擎的 item、shop_type、shop、job、residence）、`market.ts`（區的行情）、`scene.ts`（成人場景的五個體位、夜課技能、兩件道具、傾向標籤與琥珀、小麥兩場示範）、`outside.ts`（牆外：海域、暗礁與渡口用 engine/data 的正式資料，這裡只補示意物品、正式規則表點名但 engine/data 還沒有的 13 隻敵人〔`en_ghost_*`、`en_lace_wild_*`、`en_whisper_*`〕、門町群落與四位示意流竄 AI；`wreck_rule`／`deep_rule` 從核心的 `default` 複製後只填空的物品清單；開局選項「示意：沉溺 65」）、`evergleam.ts`（永晝園：前庭的看門人、歡迎回來廳與湯屋的層主碎片、原點的接待員、沉積的物品、戰敗事件；門町的園門在 outside.ts）、`index.ts`（`demoPack()`、`demoStartFeature()` 開局站在四號塔）。之後的介面工單往這裡加自己的檔；正式內容匯入時整包換掉 |
 | `src/data/` | 有型別的假資料：物品（ITEMS；`items2.ts` 是零件、設計圖、構裝、SKIN）、主角與部位、主角第二版的資料（`profile.ts`）、NPC 與名冊、區與街區、商店、建角、組裝、頻道、契約、帳單與待處理、世界編輯器、AI 工坊；`content.generated.ts` 由文件產生 |
 | `src/lib/` | 純邏輯，有測試：`scene/sceneView.ts`（成人場景只整理引擎給的：部位標籤與內容篩選、預覽的字、選部位的點選狀態、戰報卡的欄位；規則在 `engine/src/features/scene`）、`here`（到達的選單與 E）、`dye`（染色的顏色、價錢、外觀的一句）、`shopEvents`（殺價、特別交易、店內事件）、`combat/`（`field` 兩排四格的共用部分、`opinion` 輿論戰、`rng` 有種子的擲骰；現實與內海戰鬥的舊 Demo 規則已拿掉）、`useBattle`（現實與內海戰鬥共用的畫面驅動：選行動與目標、敵人的回合節奏、按鍵、結算，全讀引擎）、`netView`（內海三塊：同步檔位、追蹤度條、管理行動，與卡片上的標記；只整理引擎給的）、`commission`（怎麼付、分帳、踩點、輔助面、連動的效果 `linkMods`、直播目標）、`clinic`（手術費、沉溺成本、休養）、`difficulty`（難度的係數表）、`lorebook`（世界書的預算、逐行差異）、`keys`（全域快捷鍵）、`transit`（搭車與計程車的車資）、`grid`（尋路、視野）、`home`（佔地、轉向、擺放的檢查、用途、舒適度、儲物）、`grade`、`price`、`gearPickView`（建角清單的搜尋、分類、部位、排序）、`itemInfo`（義體與裝備的詳細性能與功用的整理，0bb）、`creation`（調整值的正負號、外觀推出來的三樣 `derivedLooks`；點數、原因、換多少現金全是引擎的）、`crafting`（槽、難度、成功率）、`bills`（帳單的結算與下坡路）、`save`（存檔的格式、回退、快照）、`siteView`（地點畫面的整理：格子的圖示、迷霧、標頭、任務標記放在哪一格）、`useWalk`、`useGuides` |
 | `src/styles/` | `tokens.css`（顏色、兩套皮、等級色、間距、字級）、`base.css`（斜切角、面板、按鈕、標籤） |
@@ -82,7 +81,7 @@ npm run preview   # 在本機看建置結果
 
 **人接引擎**（M2-ui-people）：「這裡的人」、說話與互動、關係、名冊與招募、人情、橋分頁的換配置只編排（`TalkDialog`、`RelationsDialog`、`RosterDialog`、`components/StatusBar` 與 `MoneyTag` 的人情、`character/BridgeTab`），`stores/engine.ts` 的 `people` 只轉接 `features/npcs`、`roster`、`favors`、`abilities`；`lib/peopleView.ts` 只整理（已知的事沒揭開的寫問號、互動列的 DC 與成功率字樣、記憶與近況的列、名單的篩選、人情的列），沒有 DC、成功率、親密度階段、容量的算式。主畫面右欄是「附近的人」（M6-people-ui，見下）；站在設施上時，只有出沒表寫了那一種設施的人才在。互動送出去走主動行動（送禮選背包裡的東西、讀橋選類別、「我要做別的」帶著對象）；威嚇中間人、沒有甲板讀橋、名冊滿了的原因都是引擎的；關係線、傳訊息、邀約、採訪、請教、派工還沒有開放。人情欠你的可以用掉、你欠的可以答應或回絕（引擎的 `favors.call`），錢包旁列出兩種數字（你欠的橘字）。橋分頁最下面一行寫現在能不能換（引擎的原因）與要花幾分鐘（衍生數值 `loadout_minutes`）。示意世界包多了 `data/demo/people.ts`：固定 NPC 用 `engine/data` 已有的 id（那邊只有 id 與名字；`npc` 可覆寫，示意包整筆取代同 id 的）、八區的生成規則與三份名字池、候選人（奈奈、喬）在開局那份報告裡由引擎自己的 `meetChanges` 放進去；名冊的成員（小麥、雷）是建角時照出身的名冊由引擎放進去（沒有主角的示意局才由 `demoPeopleChanges` 給）。
 
-- 示意（M6-ui-people）：`data/demo/people.ts` 的小麥是「朋友」（關係標籤，內建來源直接寫）、雷有好感度門檻（親密度 80 要一件關係事件才能再往上，詳情顯示一句說明）；`data/demo/life.ts` 多一份露露餐館的示意打工（issue 制服：店裡發圍裙）。
+- （0cy 已刪）示意（M6-ui-people）：小麥的「朋友」標籤、雷的好感度門檻與露露餐館的示意打工都在示意包裡，示意包已整個刪掉；正式世界的人與餐館是正式包的內容。
 
 **NPC 站在格子上的介面**（M6-people-ui；dev/adr/0023 P4、P5、P8、P9、P11～P13）：人站哪一格、誰在旁邊、能不能互動、為什麼不能、怎麼走過去全是引擎的，畫面不挑格子、不判相鄰（不變式 1355～1357）。`stores/engine.ts` 的 `people.nearby()` 轉接 npcs 的 `nearbyPeople`（`{ near, folded }`）、`people.messageOptions`／`people.message` 轉接遠端傳訊、`world.approach` 轉接核心的 `approachOf`、`colony.use` 多收 `at`、`quest.talk` 多收 `{ remote }`。**`components/people/NearbyPeople.vue`**（主畫面右欄與手機的「這裡」分頁、家園側欄、車廂、子網、渡口共用）：`near` 每人一列（`PersonRow`：名字、身分小字、親密度與關係標籤；具名的人有「談」「關係」，其他人列 `uses`，有 `block` 的灰掉）；`folded` 預設收起，一行「還有 N 位在附近（現在不能互動）」，展開寫引擎的 `why` 與「走過去」（`grid` 的走路走 `approach.to`）；展開與否記在 localStorage；都空是「附近沒有人。」。人的格子動作走 `lib/peopleView.ts` 的 `PERSON_USE_ROUTES`（`netrun` → `net.use(id, ref)`、`colony` → `colony.use(id, ref)`；其他 `by` 按了說「這件事還沒有畫面。」）。**地圖畫人**：只讀 `gridView().people`，`lib/peopleView.ts` 的 `gridTokens` 把同一格的人合成一個棋子加數字角標、相鄰的加細框（`GridMap` 的 `MapToken.person／count／near`），主角畫在最上面、角標照樣是那一格的人數；點有兩人以上的那一格（或長按）列出那一格的人。`lib/questView.ts` 的 `markerLayout` 多收 `people`，npc 標記蓋在人的格子上；`markersOf` 照 role、quest、node 去重。**家**：人的格子是引擎的 `gridView().people`（`spotIn`、`stepToward` 與換位置的 ticker 拿掉）；**車廂**：`RidePanel` 在 `gridView().kind` 是 `ride` 時畫車廂的格子圖（`worldView.rideCellOf`），可以走；**網內與渡口**：人節點與流竄 AI 畫成人、從「附近的人」交涉快駭與搭話。**關係頁**的「傳訊」（`components/people/MessagePanel.vue`）：傳訊聊天、問近況、約見面與任務話題（`quest.talk` 帶 `remote`），能不能做與原因是引擎的 `messageOptions`。**機庫頁**多一列崑崙器靈訂閱（`components/garage/SpiritSub.vue`，讀 `ownView`／`garageView` 的 `spirit_sub`；欠著或停掉寫「器靈不說話」）。測試：`tests/people/M6-people-ui.test.ts`；`tests/helpers/near.ts` 是舊測試在互動之前站到那個人旁邊的小工具。
 
@@ -155,9 +154,9 @@ npm run preview   # 在本機看建置結果
 
 依據 dev/work/M4-fix-ui.md、dev/reviews/2026-11-26-M4-ui.md、dev/work/M4-closing-notes.md。元件只編排；規則一律問引擎。
 
-- **世界：正式與示意**（UI-formal-load）：開新局預設載正式基本世界（`src/data/formal.ts`：規則包加 `engine/packs/base/pack.json`，約 3.5 MB、4700 筆，打包成單獨一塊 `formal-world`）；「示意世界」是原本的核心包加 `src/data/demo`。兩個世界各是一個引擎，從不疊在一起（示意包有 37 筆和正式世界同 id，疊了引擎會擋）。`stores/engine.ts` 的 `worldKind`／`pickWorld(kind)`／`releaseWorld()`：開新局畫面選了世界就先換引擎（建角的選項讀現在的引擎），離開畫面沒開局就換回原本那一局；`newGame({ world })` 失敗時原樣換回。存檔記著世界（`BundleMeta.world`，舊存檔沒有這欄、當示意世界），讀檔先換成存檔的世界。正式世界的開局住哪、站在哪由引擎決定（M7-small-16：建角提交時 home 照出身的 `residence` 換家、放到那一處的街區；介面原本接的 `formalStartFeature` 拿掉了）；出身的白給（`kit_free`）與建議組合（`suggested`）是正式 origin 自己的，不再補示意的 `withDemoOrigins`（只在示意世界）。預設世界由 `lib/worldDefault.ts` 決定（`VITE_WORLD_DEFAULT`，介面示意版預設示意世界；測試的 `vite.config.ts` 設成 demo，舊的畫面測試寫在示意世界上）。編輯器的「內建」是規則包加正式基本世界。
+- **世界：只有正式（0cy 之後）**（UI-formal-load）：開新局預設載正式基本世界（`src/data/formal.ts`：規則包加 `engine/packs/base/pack.json`，約 3.5 MB、4700 筆，打包成單獨一塊 `formal-world`）；原本的「示意世界」（核心包加 `src/data/demo`）已整個刪掉（0cy）。`stores/engine.ts` 的 `worldKind`／`pickWorld(kind)`／`releaseWorld()`：開新局畫面選了世界就先換引擎（建角的選項讀現在的引擎），離開畫面沒開局就換回原本那一局；`newGame({ world })` 失敗時原樣換回。存檔記著世界（`BundleMeta.world`）；沒有這欄的舊存檔與記著示意世界的存檔一律拒絕載入（`lib/engineSave.ts` 的 `worldRetiredWhy`，由 `stores/saves.ts` 的 `loadRaw` 擋下，原因寫「示意世界已經退役」；只看世界欄，不看存檔內容），現在的局不動。正式世界的開局住哪、站在哪由引擎決定（M7-small-16：建角提交時 home 照出身的 `residence` 換家、放到那一處的街區；介面原本接的 `formalStartFeature` 拿掉了）；出身的白給（`kit_free`）與建議組合（`suggested`）是正式 origin 自己的。`WorldKind` 只有 `formal`；`lib/worldDefault.ts` 與 `VITE_WORLD_DEFAULT` 已刪；`newGame({ testContent })` 的引擎是「核心包加測試自帶內容」，只給測試用。編輯器的「內建」是規則包加正式基本世界。
 - **存檔跨世界、建角的出身讀引擎、B043**（UI-formal-2）：存到已有存檔、而且 `meta.world` 不同的手動格，先出現 `components/SaveClashNote.vue`（寫兩邊的世界、「再想想」「覆蓋」），確認了才 `saveTo`；兩邊比不比得出來問 `stores/saves.ts` 的 `worldClash(i)`（空格、讀不出來的格子不提醒），存檔對話框與設定的存檔分頁共用。建角「出身」那一步的名稱、說明、身分、住處、白給、建議組合都讀引擎現在的 origin（`lib/originCard.ts`，只排版），`src/data/creation.ts` 不再有 `ORIGINS`；`NewGameScreen` 的屬性、基本功、出身、特質清單改成跟著 `e.worldKind` 重讀（原本在 setup 只讀一次，換世界不會跟著換）。`engine/tests/smoke/m5-layers.test.ts` 的 B043 允許清單多了 `@engine/packs/base/pack.json`，只給 `src/data/formal.ts`。正式包已能整包載入，測試直接讀 `src/data/formal.ts`（原本的 `tests/helpers/formalPatched.ts` 已刪）。
-- **示意模式**（開新局的開關，預設關；只在示意世界上有）：契約開局（契約人／持約人）、簾後館的邀請函、拍賣行常客的交情都只在開著時出現；關著時沒有任何示意捷徑。`stores/engine.ts` 的 `newGame({ demo: { on, invite, auction }, start })`、`demoMode`；簾後館對話框的「領一張邀請函」只在示意模式開著時顯示。示意包不再放規則表（`unreg_rule` 用正式表只蓋報酬機率一格，`curtain_rule`、事件範圍 `contract`／`rogue_ai` 用正式表）。
+- **示意模式**（0cy 已刪）：開新局的示意模式開關、契約開局、簾後館的邀請函、拍賣行常客的交情、開好的家、機甲示範戰鬥等示意捷徑與 store 的 `DemoOpts`／`demoMode`／`startDemo` 都拿掉了，不在正式世界重做（使用者 2026-12-11）。測試要這些情境時用 `ui/tests/helpers` 的自足夾具。
 - **斷線靜修**是進行中的活動：`components/body/RetreatPanel.vue`（待下去、提早離開；主畫面中欄與沉溺面板都有）。
 - **角色的成人分頁與角色卡**：橋參數、傾向、性經歷、豔名、體悟全讀引擎（`adult`、`night`、`bridgeParams`、`partyRows`）；沒有介面自己的公式。
 - **建角**：第 6、9 步買得到什麼、出身的建議組合、外觀裡推出來的三樣都是引擎的 `creationCatalog`、`suggestedKit`、`creationLook`（示意包把 `look`、`style`、`suggested` 寫在設計圖、物品與出身自己的欄位上）。
@@ -172,7 +171,7 @@ npm run preview   # 在本機看建置結果
 家園頁（`screens/HomeScreen.vue`，加 `components/home/` 的 `HomeHead`、`HomeStats`、`RoomsPanel`、`FurniturePanel`、`PeoplePanel`、`BasesPanel`、`StashPanel`）只編排：`stores/engine.ts` 的 `home` 轉接 `features/home`（`homeView`、`listings`、住處的買賣升改、`placeCheck`／`place`／`move`／`rotate`／`pickUp`、`roomsView`／`setRoomUse`、`comfortView`、`stashView`／`stashPut`／`stashTake`／`stashCash`、`hereUses`、`peopleView`、請人與家務與訪客的機率與動作、`visitChance`、`enter`／`exit`）與核心的 `gridView`／`gridMove`；舊的 `stores/home.ts`、`data/home.ts` 與 `lib/home.ts` 裡的規則（擺放檢查、用途、舒適度、儲物、價格、路徑相對檢查）都拿掉了。
 - `lib/home.ts` 只有幾何小函式（房間的格子、房名的位置、人的標記站哪一格與怎麼走過去：是動畫，不寫回引擎）；`lib/homeView.ts` 是整理（格子種類換樣式、入口 id 換畫面、舒適度拆解與一段的效果寫成字、機率寫成百分比）。
 - 地圖：走進家的地圖（`home.enter`，主畫面「這裡」的「回家」）之後畫引擎的 gridView；不在家裡時畫版面的原樣（`home.layout`），擺設不用站在家裡。擺設時游標下的預覽每移一格問一次 `placeCheck`：綠的放得下，紅的直接寫引擎的原因。
-- 示意包（`data/demo/home.ts`）：四號塔的單位一級與二級兩張版面（special_map，kind home）、十八件家具物品；開新局的示意選項「開好的家」（`demoHomeChanges`）：租好、升到二級、擺好床與一張工作台。
+- （0cy 已刪）示意包的家園夾具與開新局選項「開好的家」；家園畫面測試用 `ui/tests/helpers/cy2b2-home.ts`。
 - 測試：`tests/home/M5-ui-home.test.ts`。
 
 
@@ -193,7 +192,7 @@ npm run preview   # 在本機看建置結果
 - 換裝的預覽：`garage.refitPreview` 把引擎做好的換裝報告套在一份存檔複本上，再問 `garageView`，所以耐久上限、持續、回灌、輔助效果都是引擎算的；換不上去的零件灰掉，原因是引擎的 `refitBlock`。
 - 帳單：`BillsDialog` 的 `mech_upkeep:<id>` 那一行多「欠了 N 週」（`garage.owedOf`）；一行的名字（夥伴寫人名）與式子是引擎 `BillLine` 的。
 - 載具（`GarageDialog` 與 `data/vehicles.ts`）還沒有搬進引擎：買車與被打爛的修理維持介面自己的舊算法（見工單 M6-ui-garage 的回報）；舊的 `data/garage.ts`（機甲假資料）與 `game.mech` 已拿掉。
-- 示意模式：開新局的選項「開局給一具機甲」（`DemoOpts.mechOwn`、`demoMechOwnChanges`）；示意包 `data/demo/mech.ts` 多野馬系列與零件，修車廠、真白的車廠與舊港的整備坑帶設施種類 `mech_service`。
+- （0cy 已刪）示意模式的開局選項「開局給一具機甲」與示意包 `data/demo/mech.ts`。
 - 測試：`tests/garage/M6-ui-garage.test.ts`。
 
 ## 任務線的畫面（M6-ui-quest，2026-12-03）
@@ -206,7 +205,7 @@ npm run preview   # 在本機看建置結果
 - **日誌**（備忘錄的「任務」頁籤，`components/quest/QuestJournal.vue`）：依線分組、進行中／已完成／已停住三段；紅點是引擎的 `new` 加畫面端的「看過」（引擎沒有把日誌條目標成看過的入口，`seen` 只能在畫面端記：以進度簽名存在 store 裡，不隨存檔走）；失效的進度（`state.ext.quest.orphans`，引擎沒有視圖，用 `readStore` 讀）放最下面標「已失效」。
 - **牆報板**（`dialogs/BoardDialog.vue`，對話框名 `board`）：任務、委託兩欄合在一張（線索欄 2026-12-04 拿掉，裁決 14）。任務的「接」是 `acceptPost`；委託是這一區中間人的案子（引擎的 `board`），「接」打開中間人的店（接案要選付法）。
 - **對話選單**：`TalkDialog` 的互動清單裡 `npc_topic` 的列（話題 id `quest:<線>`）顯示引擎的名字「談那件事」，灰掉的帶引擎的原因，按「談」呼叫 `quest.talk`。
-- **示意線**：`data/demo/quest.ts` 三條線（何伯的鑰匙：npc 開頭、story、check、choice 接 combat、互斥、counters、feed、later、任務點 dress、5 天期限、結局 `mech_grant`；阿蓮的訂貨：block 開頭；牆報的零工：board 開頭）；開頭的條件是旗標 `oth_demo_on`，開新局的選項「示意任務線」（`DemoOpts.quest`、`demoQuestChanges`，只有示意模式開著才出現）寫它；內容載入檢查要求被讀的旗標有地方寫得出來，所以另放一件機率 0 的開關事件。何伯的出沒表改成在自己的樓長室（`people.ts`）。
+- （0cy 已刪）**示意線**：`data/demo/quest.ts` 的三條示意任務線與開新局的選項「示意任務線」；任務畫面測試用 `ui/tests/helpers/cy2d-quest-lane.ts` 的小任務線。
 - 測試：`tests/quest/M6-ui-quest.test.ts`。
 
 ## 要地、任務區域與固定子網接引擎（M6-ui-sites，2026-12-03）
@@ -218,15 +217,15 @@ npm run preview   # 在本機看建置結果
 - **右欄**：「這裡」是引擎在這一格列的項目（離開、前往、翻找、短休、任務），E 做預設的那一個；紀錄列進出、換層、陷阱、藏貨、短休的報告，陷阱的檢定那一拍（`grid.roll`）的字接在後面。
 - **任務標記**：地點畫面與固定子網的子網頁照 `questMarkers`（`place` 帶 `site`／`area`／`net` 與 `floor`）標：有 `where.marker` 標在那一格，沒有標在這一層掃描順序第一個 `E`；任務圖示蓋過格子原本的圖示（UI 3.1 節）。
 - **固定子網**：子網頁標頭讀 `netrunView.fixed`（名字、第幾張／共幾張，在路線上寫「路上（還剩幾層）」）；沉溺區（`pressure: 'sink'`）換成每個人一條沉溺條（超過 100 寫「100＋N」）與拔線 DC；登出區多寫拔線要過的 DC 與擋住的原因（`unplug`）。
-- **示意包**（`data/demo/sites.ts`）：垃圾滑道（三層、黑、離開後重擺：三種遭遇、兩種陷阱、兩種藏貨，用示意包已有的敵人與物品）、四號塔的設備層（兩層的要地，兩個入口：電梯井要旗標、維修口不用）、舊機房（兩層的固定子網與它的潛網點）。頭燈 `it_5e3de4` 在 `data/demo/life.ts` 補了 `light` 標籤。測試：`tests/sites/M6-ui-sites.test.ts`。
+- **示意包**（`data/demo/sites.ts`）（0cy：示意包已刪，以下是當時的紀錄）：垃圾滑道（三層、黑、離開後重擺：三種遭遇、兩種陷阱、兩種藏貨，用示意包已有的敵人與物品）、四號塔的設備層（兩層的要地，兩個入口：電梯井要旗標、維修口不用）、舊機房（兩層的固定子網與它的潛網點）。頭燈 `it_5e3de4` 在 `data/demo/life.ts` 補了 `light` 標籤。測試：`tests/sites/M6-ui-sites.test.ts`。
 
 ## M6 收尾修正批・己【先】（2026-12-04）
 
 只動 `ui/`；規則仍在引擎，下面是這一批改了什麼、留下什麼。測試：`tests/fixui/M6-fix-ui-first.test.ts`（示意包去重、被打爛的街車、小麥的「朋友」、關係標籤下拉、夥伴穿著），其餘跟著各自元件（`tests/quest`、`tests/battle`、`tests/people`）。
 - **M6-ui-people 的 8 條紅（審查 M2）**：根因確認是引擎的 npc_life 補推多天時重複 `roster.leave`（審查 M1），不是畫面。確認方法：把 `engine/src/features/npcs/life.ts` 換回修正前（5c9abb4 之前）的版本、其餘不動，同一份 `M6-ui-people.test.ts` 重跑，剛好 8 條紅（1 條 `npc_ray 不在名冊上`，7 條 SSR 看到空畫面）；`useGame()` 與引擎在一次推進跨過兩個以上的 NPC 日子時整份報告被拒（`ChangeError`），元件的 setup 丟錯、狀態停在半套，畫面就是空的。修正之後 28 條全綠。斷言改強：打工要看得到引擎 `work.here()` 的那份工與夥伴的名字、穿著要看得到鎖的原因句；並加「驗收會紅」兩條（鎖解開、離開餐館之後同一個斷言要翻過來）。
-- **示意包不整筆蓋掉**（`data/demo/core.ts` 的 `coreRow`／`patchCore`）：`mech_rule`（只改 `routes`）、`transit_rule`（`taxi_same_km`、`km`、`no_taxi`）、`event_scope` 的 street／transit（機率、冷卻、擲骰的人）、`net_region` subnet（名字）、`maze_rule`（兩組比賽版與兩張表）、8 位核心 NPC（只加欄位，核心有的鍵一個不蓋）都複製 engine/data 再改要改的鍵；掃描測試把每一筆與核心同 id 的示意資料列出「可以改的鍵」，沒列的鍵要等於核心。`outside.ts` 補的 11 隻敵人拿掉（戊已搬進 `engine/data/world/enemies.json`）；永晝園示意碎片改名（「示意・…」）避免和正式碎片同名。
-- **載具暫留（裁決 12）**：被打爛的街車只在示意模式（`stores/game.ts` 的 `wrecked`，開新局看 `engine.newGameSeq` 重設，讀檔照存檔）；載具的買賣、修理、擲骰仍在介面，`GarageDialog.vue` 與 `data/vehicles.ts` 檔頭寫明「M7 載具工單前的暫留」，`Math.random` 的掃描明列這兩個檔為已知例外。
-- **小麥的「朋友」只在示意模式（裁決 13）**：`demoPeopleChanges(…, { demo })`，只有 `demo.on` 的新局才加。
+- **示意包不整筆蓋掉**（0cy：示意包已刪，以下是當時的紀錄）（`data/demo/core.ts` 的 `coreRow`／`patchCore`）：`mech_rule`（只改 `routes`）、`transit_rule`（`taxi_same_km`、`km`、`no_taxi`）、`event_scope` 的 street／transit（機率、冷卻、擲骰的人）、`net_region` subnet（名字）、`maze_rule`（兩組比賽版與兩張表）、8 位核心 NPC（只加欄位，核心有的鍵一個不蓋）都複製 engine/data 再改要改的鍵；掃描測試把每一筆與核心同 id 的示意資料列出「可以改的鍵」，沒列的鍵要等於核心。`outside.ts` 補的 11 隻敵人拿掉（戊已搬進 `engine/data/world/enemies.json`）；永晝園示意碎片改名（「示意・…」）避免和正式碎片同名。
+- **載具暫留（裁決 12）**（0cy：示意包已刪，以下是當時的紀錄）：被打爛的街車只在示意模式（`stores/game.ts` 的 `wrecked`，開新局看 `engine.newGameSeq` 重設，讀檔照存檔）；載具的買賣、修理、擲骰仍在介面，`GarageDialog.vue` 與 `data/vehicles.ts` 檔頭寫明「M7 載具工單前的暫留」，`Math.random` 的掃描明列這兩個檔為已知例外。
+- （0cy 已刪）小麥的「朋友」只在示意模式（裁決 13）。
 - **牆報板沒有線索欄（裁決 14）**：「任務日誌」本身沒有線索欄，空的線索欄在牆報板（`BoardDialog`），拿掉了；等引擎有線索視圖再加。
 - **無障礙**：日誌的任務是 `role="button" tabindex="0"`（Enter／Space）、紅點 `role="img"`；`QuestCellPopover` 有 `aria-modal`、Esc 關閉、打開時焦點移入、關掉時還給原本的元素；戰鬥單位卡的 aria-label 有機體耐久。
 - **其他**：關係標籤下拉被引擎拒絕時整個重畫成引擎的值（`selectKey`）；「等待中」的任務不再是蓋住畫面的視窗，只留角落一張不吃點擊的小卡；委託召集頁掛出發前的機甲檢查（`StartSummary`）；關係詳情的穿著區多夥伴的換上、脫下、染色（`PartnerDress`，`gear.equip／unequip` 多 `actor`、`DyeDialog` 多 `actor`）；斷點 1100px 在 Outside／Site／Subnet／Home 改 1180（UI.md 2.3）。
@@ -255,7 +254,7 @@ npm run preview   # 在本機看建置結果
 - **分層（20，B043）**：`LookPrivate` 從 creation 索引引入，ui 與 tests 沒有深引。
 - **意見與敵意（21）**：`need`／`out`、`foe.steps`、`foeDesc`、`staffCandidates`、`floor_days`、預覽 `events`。
 - **存檔設定（22）**：戰鬥用 `game.battleView()`；設定頁的「穿著鎖」讀寫 `state.rules.dressLock`；NPC 日子三項早就在存檔規則。
-- **示意包（23）**：渡口用引擎 `ns_wall_ferry`，示意只留自己的門町（`when` 永不成立，只能走路進）；規則表點名的敵人都查得到。
+- **示意包（23）**（0cy：示意包已刪，以下是當時的紀錄）：渡口用引擎 `ns_wall_ferry`，示意只留自己的門町（`when` 永不成立，只能走路進）；規則表點名的敵人都查得到。
 - **留下的事**：`MarkerView` 沒有名字、`used`、種類，介面還讀 Sheet 定義；`GridUse` 沒有自動動作欄位；`questMarkers` 要 `place.facility`，街上仍 1+N 次查詢；引擎戰鬥的 `hullPartPick` 沒有 `hint.desc`；永晝園的結束報告只有一行（走到第幾層），沒有層、取得、沉溺內容，所以沒有結算頁；大修畫面列部位清單、靈魂訂閱顯示在車庫（乙的兩條裁決）還沒做；暫留的 `GarageDialog.vue`、`data/vehicles.ts` 等 M7；`lib/difficulty.ts`、`carRepairQuote` 仍是介面裡的規則。
 
 ## 世界包存在瀏覽器、匯入匯出、開新局選包（M7-ui-editor-io，2026-12-04）
@@ -268,7 +267,7 @@ npm run preview   # 在本機看建置結果
 - **失效的項目與讀檔提醒**：`dialogs/PackReportDialog.vue`（對話框 `packs`，讀檔與存檔的對話框裡有入口）顯示引擎現在的載入報告；讀檔之後存檔記的包不見或版本變了，`stores/saves.ts` 提醒一次並打開它。失效的任務線仍在備忘錄的任務日誌。
 - **其他**：建 Game 時帶 `imageDefaults: IMAGE_DEFAULTS`（`stores/engine.ts` 的 `imageDefaults()` 讀引擎的預設）。
 - 測試：`tests/editor/M7-ui-editor-io.test.ts`。
-- **編輯器的內建世界（M7-ui-editor-io-fix）**：`stores/editor.ts` 的 `WorldContext.builtin` 是 `[RULES_PACK, BASE_PACK, demoPack()]`，示意包用 `ui/src/data/demo` 的同一份，和遊戲實際疊的一致：清單、檢查、「用在哪」看得到示意包的筆，清單標成「內建」，玩家的包只能覆寫。`demo_world` 與 `core`、規則包、基本世界一樣是保留的 id（存檔換 id、匯入撞到換 id）。開新局的「內建世界」仍是一列。
+- **編輯器的內建世界（M7-ui-editor-io-fix；0cy 之後）**：`stores/editor.ts` 的 `WorldContext.builtin` 是 `[RULES_PACK, FORMAL_BASE]`，和遊戲實際疊的一致：清單、檢查、「用在哪」看得到基本世界的筆，清單標成「內建」，玩家的包只能覆寫。`core`、規則包、基本世界是保留的 id（存檔換 id、匯入撞到換 id）；示意包已刪，`demo_world` 不再保留。開新局的「內建世界」仍是一列。
 
 ## 推遲功能補接的入口（M7-deferred-entry，2026-12-04）
 
@@ -290,7 +289,7 @@ AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components
 
 - 元件在 `components/body/`：`CoursePanel`（選格、付款、報價卡、先驗受體）、`CourseProgress`（進度）、`CourseStop`（停止與確認，角色卡共用）、`SurgeryPanel`、`BodyShape`（身體分頁的「體態」與「第 N／M 次」）、`BodyworkStatus`（角色卡的「長合中」「術後休養」）。`lib/bodyworkView.ts` 只有深連結參數與名字（`#/?dialog=clinic&tab=course&cells=bust_size:爆,hip_shape:心形`、`tab=surgery&organs=vulva&priv=vulva:小:花瓣狀`）。
 - 成人分頁的私處照器官（核心的 `organsOf`）；內容篩選多 `filterFluid`（`tendency:性別流動`）。
-- 示意世界：刀巷的「蜜腺療養院」（`fac_sanatorium`）。
+- （0cy 已刪）示意世界：刀巷的「蜜腺療養院」（`fac_sanatorium`）。
 - 留下的事：`bodyworkView` 沒給「共幾次」（介面取 `readBodywork` 的各格 `steps` 最大值）；`privateOptions` 不吃器官（介面用 `privateOptions('futa')` 的兩組再照器官挑）；引擎的 `sanitizeRules` 會丟掉中文的篩選標籤 id（`tendency:性別流動`），所以關掉「性別流動」現在不會讓手術消失（`tests/body/M7-ts-ui.test.ts` 的 `it.fails` 記著，引擎改了就拿掉 `.fails`）。
 - 測試：`tests/body/M7-ts-ui.test.ts`。
 

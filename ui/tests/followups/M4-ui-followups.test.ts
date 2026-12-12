@@ -27,7 +27,6 @@ import AvatarEditor from '../../src/components/scene/AvatarEditor.vue'
 import DissectPane from '../../src/dialogs/craft/DissectPane.vue'
 import CrewPicker from '../../src/dialogs/craft/CrewPicker.vue'
 import BridgePanel from '../../src/components/body/BridgePanel.vue'
-import mainSrc from '../../src/screens/MainScreen.vue?raw'
 import homeBoardSrc from '../../src/lib/useHomeBoard.ts?raw'
 import homeMapSrc from '../../src/components/home/HomeMapPane.vue?raw'
 import homeSideSrc from '../../src/components/home/HomeSidePane.vue?raw'
@@ -200,9 +199,7 @@ describe('開診所前先問 clinicGate', () => {
     const { e } = await setup({ at: 'F1' })
     const why = e.body.clinicGate()
     expect(why).toBeTruthy()
-    // 主畫面：診所的服務灰掉並帶原因，點了不開
-    expect(mainSrc).toContain('e.body.clinicGate()')
-    expect(mainSrc).toMatch(/case 'clinic': \{\s*const why = e\.body\.clinicGate\(\)/)
+    // 主畫面的舊示意服務（case 'clinic'）在 0cy 2D 刪掉了；診所入口走引擎的格子動作
     // 家園：手術椅旁邊的「自己動刀」帶原因（M5-ui-home：入口是引擎 hereUses 的 surgery，原因照樣問 clinicGate）
     expect(homeSrc).toContain('e.body.clinicGate()')
     expect(homeSrc).toMatch(/case 'surgery': return e\.body\.clinicGate\(\)/)

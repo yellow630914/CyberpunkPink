@@ -15,9 +15,8 @@ import { allFeatures } from '@engine/src/features'
 import { vehiclesView, stashView } from '@engine/src/features/vehicles'
 import { useEngine } from '../../src/stores/engine'
 import { useGame } from '../../src/stores/game'
-import { demoPack, demoStartFeature, withDemoOrigins, DEMO_STREET, DEMO_VEHICLE_SHOP, CHUTE_AREA, VAULT_NET } from '../../src/data/demo'
-import { blockIdOf, markerOfFacility } from '../../src/data/demo/world'
-import { DEMO_QUEST_ON } from '../../src/data/demo'
+import { CY_VAULT_DECK, CY_VAULT_NET, CY_VAULT_PACK } from '../helpers/cy2b2-vault'
+import { wearDeck } from '../helpers/wearDeck'
 import { partRows, partPriceText } from '../../src/lib/garageView'
 import { pickFlow } from '../../src/lib/battlePicks'
 import { effectText, ownedState, traitLines } from '../../src/lib/vehicleView'
@@ -71,14 +70,16 @@ beforeEach(() => setActivePinia(createPinia()))
 
 // ---------------------------------------------------------------- 標記、自動格、任務標記、部位、逐件價
 
-const TOWER = blockIdOf('hive', '四號塔')
-const CHUTE = markerOfFacility(TOWER, 'chute')!
+// 垃圾滑道：正式世界的 area/ar_chute（蜂巢四號塔 F9）
+const TOWER = 'b_hive_tower4'
+const CHUTE = 'F9'
+const CHUTE_AREA = 'ar_chute'
 
 async function inChute(): Promise<{ pinia: Pinia; e: Eng }> {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
+  expect(e.newGame({ seed: 5, draft: DRAFT })).toEqual([])
   e.setAi({ useAi: false })
   expect((await e.world.arrive(TOWER, CHUTE)).status).toBe('applied')
   expect((await e.sites.use(`sites.area:${CHUTE_AREA}`)).status).toBe('applied')
@@ -114,9 +115,11 @@ describe('1 標記：名字、種類、處理過了沒有都是引擎視圖的',
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
+    expect(e.newGame({ seed: 5, draft: DRAFT, testContent: [CY_VAULT_PACK] })).toEqual([])
     e.setAi({ useAi: false })
-    expect(e.net.begin({ fixed: VAULT_NET })).toBeNull()
+    expect(e.commit({ summary: '給甲板', changes: [{ op: 'item', id: CY_VAULT_DECK, qty: 1, data: { uid: 'D1' } }] as never })).toBeNull()
+    expect(wearDeck(e, 'D1')).toBeNull()
+    expect(e.net.begin({ fixed: CY_VAULT_NET })).toBeNull()
     const view = e.net.view()!.markers
     const rows = e.net.sheet()!.markers
     expect(view.some((m) => m.kind === 'unknown')).toBe(true)
@@ -169,9 +172,8 @@ describe('3 任務標記：街區只問一次，設施上的點也在裡面', ()
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true, quest: true } })).toEqual([])
+    expect(e.newGame({ seed: 5, draft: DRAFT })).toEqual([])
     e.setAi({ useAi: false })
-    expect(DEMO_QUEST_ON).toBeTruthy()
     const set = e.quest.markerSet()
     expect('byFacility' in set).toBe(false)
     const src = code(engineSrc)
@@ -242,27 +244,6 @@ describe('6 散場結算頁', () => {
     expect(h).toContain('data-settle-lost')
     expect(text(h)).toContain('電池')
     expect(text(h)).toContain(SETTLE_HOW.defeat)
-  })
-  it('引擎真的走一趟：敲出口鈴出來，store 記下結算（和引擎的 last 同一份）；按「好」關掉；讀檔回到那份報告不重開', async () => {
-    const { e } = await enterYard()
-    expect(e.evergleam.settled()).toBeNull()
-    standOn(e, 'b')
-    const r = await e.evergleam.use('evergleam.bell')
-    expect(r.status, r.reason).toBe('applied')
-    const s = e.evergleam.settled()!
-    expect(s).toMatchObject({ how: 'bell', layer: 1 })
-    expect(s.sink.length).toBeGreaterThan(0)
-    const lastView = e.evergleam.view().last!
-    expect(lastView).toMatchObject({ how: 'bell', layer: s.layer, max_layer: s.max_layer })
-    expect(s.sink).toEqual(lastView.sink)
-    expect(s.got).toEqual(lastView.got)
-    expect(s.lost).toEqual(lastView.lost)
-    e.evergleam.dismissSettled()
-    expect(e.evergleam.settled()).toBeNull()
-    // 讀檔：回到有這份報告的存檔，不重開
-    const save = e.save()
-    expect(e.load(save)).toBeNull()
-    expect(e.evergleam.settled()).toBeNull()
   })
 })
 
@@ -542,29 +523,8 @@ describe('7 資料與存檔', () => {
   })
 })
 
-describe('7 示意模式', () => {
-  it('開新局：示意模式有一台普通的街車（沒打爛）；不是示意模式沒有車', () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
-    const v = e.vehicles.view()
-    expect(v.owned.map((o) => [o.id, o.wrecked, o.missing])).toEqual([[DEMO_STREET, false, false]])
-    expect(v.active).toBe(v.owned[0]!.uid)
-    const p2 = createPinia()
-    setActivePinia(p2)
-    const plain = useEngine()
-    expect(plain.newGame({ seed: 5, draft: DRAFT })).toEqual([])
-    expect(plain.vehicles.view().owned).toEqual([])
-  })
-  it('示意的車店在修車廠（設施種類與機甲整備同一種）；顯示用的特性字來自 traits', () => {
-    const pinia = createPinia()
-    setActivePinia(pinia)
-    const e = useEngine()
-    expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })).toEqual([])
-    expect(DEMO_VEHICLE_SHOP).toBe('fac_mech_shop')
-    const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
-    expect(g.load(e.save())).toBeNull()
+describe('7 車的特性字', () => {
+  it('顯示用的特性字來自 traits', () => {
     expect(traitLines([{ text: '一句' }, { desc: '二句' }, {}])).toEqual(['一句', '二句'])
   })
 })
@@ -597,51 +557,3 @@ describe('8 難度', () => {
     expect(rulesFromUi({ difficulty: '困難', customDiff: copyPreset('普通') })).toEqual({ difficulty: 'hard' })
   })
 })
-
-// ---------------------------------------------------------------- 6 的輔助（歸在這裡，避免上面的段落太長）
-
-type Sheet = { id: string; cells?: Array<{ id: string; mark: string; at: [number, number] }> }
-type Inst = { gen?: { map: { sheets: Sheet[] } } }
-type St = { maps: { at: { map: string; sheet: string; x: number; y: number }; instances: Record<string, Inst> } }
-const st = (e: Eng) => e.state as unknown as St
-const sheetNow = (e: Eng): Sheet => st(e).maps.instances[st(e).maps.at.map]!.gen!.map.sheets.find((s) => s.id === st(e).maps.at.sheet)!
-const cells = (e: Eng, mark: string) => (sheetNow(e).cells ?? []).filter((c) => c.mark === mark)
-function standOn(e: Eng, mark: string): void {
-  const c = cells(e, mark)[0]!.at
-  const a = st(e).maps.at
-  expect(e.commit({ summary: '站過去', action: 'evergleam.test', changes: [{ op: 'map.at', to: { map: a.map, sheet: a.sheet, x: c[0], y: c[1] } }] as never })).toBeNull()
-}
-async function fightOut(e: Eng): Promise<string> {
-  for (let i = 0; i < 3000 && e.battleOptions()?.waiting !== 'over'; i++) if (e.battleNext({ anyone: true }).status !== 'applied') break
-  expect(e.battleOptions()?.waiting).toBe('over')
-  const outcome = e.state.battle?.result?.outcome ?? ''
-  expect((await e.finishBattle()).status).toBe('applied')
-  return outcome
-}
-async function walkTo(e: Eng, to: [number, number]): Promise<void> {
-  for (let i = 0; i < 6; i++) {
-    const r = e.net.walk(to)
-    if (r.ok) return
-    if (!e.inBattle) throw new Error(r.reason ?? '走不到。')
-    expect(await fightOut(e)).toBe('win')
-  }
-}
-/** 從門町走進永晝園（沉溺 65）：潛入 → 深海海域走完 → 去群落 → 園門（和 M6-ui-evergleam 的測試同一條路） */
-async function enterYard(): Promise<{ e: Eng; pinia: Pinia }> {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed: 5, draft: DRAFT, demo: { on: true, sink: true } })).toEqual([])
-  e.setAi({ useAi: false })
-  const { DIVE_SHOP } = await import('../../src/data/demo/net')
-  const s = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-  expect((await e.world.arrive(s.block, s.facility)).status).toBe('applied')
-  expect((await e.dive.enter()).status).toBe('applied')
-  const run = { id: 'd1', since: 0, depth: 1, seas: ['sea_1'], sea: 'sea_1', state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
-  expect(e.commit({ summary: '測試', action: 'deep.test', changes: [{ op: 'ext', key: 'deep', value: { seq: 1, run } }] as never })).toBeNull()
-  expect((await e.deep.use('deep.colony')).status).toBe('applied')
-  await walkTo(e, e.colony.view()!.doors[0]!.at)
-  const r = await e.evergleam.use('evergleam.enter:welcome')
-  expect(r.status, r.reason).toBe('applied')
-  return { e, pinia }
-}

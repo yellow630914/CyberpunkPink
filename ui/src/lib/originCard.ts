@@ -3,7 +3,7 @@ import { GENDER_NAME } from './engineView'
 
 /**
  * 建角「出身」那一步的說明卡（UI-formal-2）：名稱、說明、起始身分與住處、白給的東西、建議組合，全部讀引擎現在的 origin 內容
- * （正式世界是正式包的 origin；示意世界是示意包補了 kit_free、suggested 的 origin），介面不再另寫一份出身的字。
+ * （正式包的 origin），介面不再另寫一份出身的字。
  * 只是把引擎給的資料排成字；不判斷能不能選、價格、點數（那些是引擎的）。
  */
 export interface OriginSource {

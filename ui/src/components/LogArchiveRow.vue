@@ -16,7 +16,7 @@ const eng = useEngine()
 const settings = useSettings()
 /** 摘要與正文兩段式（UI-LOG-1）：有正文時看設定「日誌顯示摘要」；沒有正文的簡述是它唯一的內容，一定畫 */
 const showSummary = computed(() => settings.s.logSummary || !props.row.hasText)
-const figures = computed(() => (props.illustrate ? groupAfter(eng.images.figuresOf(props.row.id), props.row.prose.length) : new Map<number, Array<{ key: string; after: number }>>()))
+const figures = computed(() => (props.illustrate ? groupAfter(eng.images.figuresOf(props.row.id), props.row.prose.length) : new Map<number, Array<{ key: string; after: number; stale: boolean }>>()))
 const usageText = computed(() => {
   const u = props.row.usage
   return u ? `用量：輸入 ${u.input}、輸出 ${u.output}、快取讀 ${u.cacheRead}、快取寫 ${u.cacheWrite}` : ''
@@ -33,7 +33,7 @@ const usageText = computed(() => {
       <div class="prose">
         <template v-for="(p, i) in row.prose" :key="i">
           <p>{{ p }}</p>
-          <SceneFigure v-for="f in figures.get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+          <SceneFigure v-for="f in figures.get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" :stale="f.stale" />
         </template>
       </div>
       <div v-if="row.unchecked.length" class="un" data-judge-free data-archive-unchecked>

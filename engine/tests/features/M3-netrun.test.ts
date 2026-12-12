@@ -554,6 +554,8 @@ describe('遭遇節點（N6）', () => {
     const rounds = run(g).round
     go(g, foe.at)
     expect(run(g).round).toBe(rounds + 1)
+    // 0in：站在處理過的節點上什麼都不列（不再列灰掉的開戰、潛行繞過寫「沒有東西守著」）
+    expect(netrunView(g.k, g.state)!.here.uses).toEqual([])
   })
 
   it('潛行繞過：全隊都過時不開戰、節點變地板；有人沒過就開戰而且對方有先攻的優勢（edge: foe）', () => {

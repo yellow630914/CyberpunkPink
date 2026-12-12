@@ -5,7 +5,7 @@
 //       只要「在不在車上」不再把每一站的計程車車資算一遍（transit.ride）、住處的規則表照內容快取（homeRules）、
 //       聲音清單只看內容（audio.manifest）、住處的房間／儲藏／住戶同一份狀態同一處只算一次。
 //   (3) 音效解鎖只做一次：按很多次鍵、點很多次，後端只解鎖一次。
-// 不變式：2891。內容用示意局。
+// 不變式：2891。內容用正式世界的新局。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -83,7 +83,7 @@ describe('0df 主畫面每步都問的查詢：只在依賴變了才算', () => 
   function start(seed = 5) {
     setActivePinia(createPinia())
     const e = useEngine()
-    expect(e.newGame({ seed, draft: DRAFT, demo: { on: true } })).toEqual([])
+    expect(e.newGame({ seed, draft: DRAFT })).toEqual([])
     e.setAi({ useAi: false })
     return e
   }
@@ -186,7 +186,7 @@ describe('0df 音效解鎖只做一次', () => {
       const { useAudio } = await import('../../src/stores/audio')
       const { useEngine: useEng } = await import('../../src/stores/engine')
       const eng = useEng()
-      eng.newGame({ seed: 5, draft: DRAFT, demo: { on: true } })
+      eng.newGame({ seed: 5, draft: DRAFT })
       const a = useAudio()
       expect(a.unlocked).toBe(false)
       for (let i = 0; i < 12; i++) { win.dispatchEvent(new Event('keydown')); win.dispatchEvent(new Event('pointerdown')) }

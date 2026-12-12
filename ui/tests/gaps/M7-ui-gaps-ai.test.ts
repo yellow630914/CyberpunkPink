@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M7-ui-gaps.md 的 A 組第一段（B3 AI 接線的六項畫面）。
-// 引擎用真的（allFeatures、示意世界包）；AI 服務商是假的（自動模式：每一欄一份合格的回應）；畫面用 Vue 的伺服器端渲染看 HTML，「按按鈕」就是呼叫 store 的動作。
+// 引擎用真的（allFeatures、正式世界內容）；AI 服務商是假的（自動模式：每一欄一份合格的回應）；畫面用 Vue 的伺服器端渲染看 HTML，「按按鈕」就是呼叫 store 的動作。
 // 最高準則：AI 交的字原樣顯示，介面不審核。
 
 import { describe, expect, it, vi } from 'vitest'
@@ -9,8 +9,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useEngine } from '../../src/stores/engine'
 import { PACK } from '../commission/fixtures'
 import { mountHeadless } from '../helpers/headlessMount'
-import { DRAFT, has, oracle, render, startGame, text, wait } from '../helpers/gapsWorld'
-import { standBeside } from '../helpers/near'
+import { DRAFT, has, render, shopAt, startGame, text, wait, where } from '../helpers/gapsWorld'
 import { defeatStory } from '../../src/lib/afterBattleView'
 import { addRow, rowKey, toCart } from '../../src/lib/lifeView'
 import ShopDialog from '../../src/dialogs/ShopDialog.vue'
@@ -133,7 +132,7 @@ async function renderTab(pinia: ReturnType<typeof startGame>['pinia'], job: stri
 }
 
 describe('2 進店：fillForms(flavor_shop)、顯示今天的優惠、購物車 deal 列', () => {
-  const SHOP = 'gunshop'
+  const SHOP = shopAt(where('gun_shop'))
   it('進店的畫面請外殼背景填一次；填好之後 shopView().deals 有東西，ShopDialog 的優惠區畫它（價錢、剩幾份）', async () => {
     const { e, pinia } = startGame({ ai: { useAi: true } })
     expect(e.trade.view(SHOP)!.deals).toEqual([])
@@ -178,32 +177,31 @@ describe('2 進店：fillForms(flavor_shop)、顯示今天的優惠、購物車 
 })
 
 describe('3 「請他幫一個大忙」：readForm(npc_act) 列做法，選一個用 dealInput 送出', () => {
-  async function withXiaomai() {
-    const s = startGame({ ai: { useAi: true } })
-    expect((await s.e.fixer.muster(['npc_xiaomai'], [])).status).toBe('applied')
-    standBeside(s.e, 'npc_xiaomai', oracle)
-    return s
+  // 小麥是蜂巢出身的名冊成員，開局就在名冊上；站位用替身放在主角同一格
+  const HOST = 'npc_xiaomai'
+  async function withXiaomai(o: { ai?: boolean } = {}) {
+    return startGame({ ai: { useAi: o.ai !== false }, near: [HOST] })
   }
   it('askBigOptions：AI 開著回 AI 的做法（2～5 列，每列基本功、難度、成功與失敗的結果）；AI 關著回引擎的三條退路', async () => {
     const on = await withXiaomai()
-    const r = await on.e.people.askBigOptions('npc_xiaomai', '借我一台車')
+    const r = await on.e.people.askBigOptions(HOST, '借我一台車')
     expect(r.source).toBe('ai')
     const v = r.value as { attitude: string; options: Array<Record<string, unknown>> }
     expect(v.options.length).toBeGreaterThanOrEqual(2)
     expect(v.options[0]).toMatchObject({ skill: expect.any(Array), dc: expect.any(Number), success: expect.any(Array), fail: expect.any(Array) })
-    const off = startGame()
-    const r2 = await off.e.people.askBigOptions('npc_xiaomai')
+    const off = await withXiaomai({ ai: false })
+    const r2 = await off.e.people.askBigOptions(HOST)
     expect(r2.source).toBe('fallback')
     expect((r2.value as { options: unknown[] }).options).toHaveLength(3)
   })
   it('askBig：把選的那一列交給引擎（dealInput），主動行動先擲骰；報告的 args 帶 deal 與基本功', async () => {
     const { e } = await withXiaomai()
-    const r = await e.people.askBigOptions('npc_xiaomai')
+    const r = await e.people.askBigOptions(HOST)
     const row = (r.value as { options: Array<Record<string, unknown>> }).options[0]!
-    const out = await e.people.askBig('npc_xiaomai', row)
+    const out = await e.people.askBig(HOST, row)
     expect(out.reason ?? out.status).toBe('applied')
     const rep = e.state.reports.filter((x) => x.args?.kind === 'npc_ask_big').at(-1)!
-    expect(rep.args).toMatchObject({ target: 'npc_xiaomai', deal: row, skill: (row.skill as string[])[0] })
+    expect(rep.args).toMatchObject({ target: HOST, deal: row, skill: (row.skill as string[])[0] })
   })
   it('TalkDialog 的「請他幫一個大忙」那一列是「談做法」：開一個做法的面板；原始碼的目標那一句是玩家寫的、原樣送出', () => {
     const src = code(talkSrc)
@@ -213,7 +211,7 @@ describe('3 「請他幫一個大忙」：readForm(npc_act) 列做法，選一�
   })
   it('做法面板掛載：打開之後有做法列（每列有「照這個做」），也可以直接開口', async () => {
     const { e, pinia } = await withXiaomai()
-    const h = mountHeadless(TalkDialog, { entryId: 1, npcId: 'npc_xiaomai' }, [pinia])
+    const h = mountHeadless(TalkDialog, { entryId: 1, npcId: HOST }, [pinia])
     const b = h.setup()
     await b.openBig()
     await wait(60)

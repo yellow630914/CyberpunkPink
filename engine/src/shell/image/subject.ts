@@ -4,7 +4,8 @@
 // 性別是成人的事實（PROMPTS 10.8；M7-image-fix 第 1 項）：回答的 sex 合併成一條 `{ key: 'sex', value, adult: true }`（排在最前面），
 // 和私處、器官走同一條過濾；SubjectSheet 沒有頂層的 sex。功能直接寫 key 是 sex 的事實也一律當成人的。
 
-import type { GameState, ImageSubjectFact, ImageSubjectPart, ImageSubjectRef } from '../../core/types'
+import type { GameState, ImageFrame, ImageSubjectFact, ImageSubjectPart, ImageSubjectRef } from '../../core/types'
+import { IMAGE_FRAMES } from '../../core/types'
 import type { HookBus } from '../../core/state/hooks'
 import { CONTENT_TAG_INTIMATE_BODY, contentAllowed } from '../../core/state/saveRules'
 import { readGuard } from '../../core/util/clone'
@@ -27,6 +28,8 @@ export interface SubjectSheet {
   facts: ImageSubjectFact[]
   /** 每個回答的 text 照順序接起來 */
   text?: string
+  /** 每個回答的 allure 照順序用頓號接起來（0ek-E） */
+  allure?: string
   /** 回答的功能（排過序） */
   from: string[]
 }
@@ -40,13 +43,18 @@ function cleanPart(raw: unknown): ImageSubjectPart | null {
   if (!isRecord(raw) || typeof raw.from !== 'string') return null
   const facts = Array.isArray(raw.facts)
     ? raw.facts.flatMap((f): ImageSubjectFact[] => (isRecord(f) && typeof f.key === 'string' && f.key.trim() && typeof f.value === 'string' && f.value.trim()
-      ? [{ key: f.key.trim(), value: f.value.trim(), ...(f.adult === true || f.key.trim() === SEX_FACT_KEY ? { adult: true } : {}) }] : []))
+      ? [{
+        key: f.key.trim(), value: f.value.trim(), ...(f.adult === true || f.key.trim() === SEX_FACT_KEY ? { adult: true } : {}),
+        // 0ek-E：穿在裡面、身體背面、構圖留著（給預處理標記與選構圖；指紋不看）
+        ...(f.hidden === true ? { hidden: true } : {}), ...(f.back === true ? { back: true } : {}), ...((IMAGE_FRAMES as readonly unknown[]).includes(f.frame) ? { frame: f.frame as ImageFrame } : {}),
+      }] : []))
     : []
   const part: ImageSubjectPart = { from: raw.from, facts }
   if (typeof raw.name === 'string' && raw.name.trim()) part.name = raw.name.trim()
   if (typeof raw.sex === 'string' && raw.sex.trim()) part.sex = raw.sex.trim()
   if (typeof raw.age === 'number' && Number.isFinite(raw.age)) part.age = raw.age
   if (typeof raw.text === 'string' && raw.text.trim()) part.text = raw.text.trim()
+  if (typeof raw.allure === 'string' && raw.allure.trim()) part.allure = raw.allure.trim()
   return part
 }
 
@@ -72,11 +80,13 @@ export function mergeSubject(subject: ImageSubjectRef, parts: readonly ImageSubj
   }
   const name = sorted.find((p) => p.name)?.name
   const texts = sorted.map((p) => p.text).filter((t): t is string => !!t)
+  const allures = sorted.map((p) => p.allure).filter((t): t is string => !!t)
   if (!facts.length && !texts.length && !name) return { ok: false, reason: SUBJECT_NONE }
   const sheet: SubjectSheet = { subject: { kind: subject.kind, id: subject.id }, facts, from: [...new Set(sorted.map((p) => p.from))] }
   if (name) sheet.name = name
   if (age !== undefined) sheet.age = age
   if (texts.length) sheet.text = texts.join('\n')
+  if (allures.length) sheet.allure = allures.join('、')
   return { ok: true, sheet }
 }
 

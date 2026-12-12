@@ -230,6 +230,18 @@ describe('0ew-8 白箱：警戒明細的夾值與監視器', () => {
     expect(logSum(g)).toBe(alertOf(g))
   })
 
+  it('不變式（待編號，0io）走路摘要的監視器格數只算這一趟：下一趟接著走同一區，摘要寫 1 格，警戒記錄仍合成一筆', () => {
+    const g = setup({ ext: {} })
+    stand(g, 2, 4)
+    const r1 = g.gridMove([4, 4]) // 一趟走兩格
+    expect(r1.reports.at(-1)!.outcome.summary).toContain('的監視器底下走了 2 格')
+    const r2 = g.gridMove('west') // 下一趟：接著在同一區走一格
+    const text = r2.reports.at(-1)!.outcome.summary
+    expect(text).toContain('的監視器底下走了 1 格')
+    expect(text).not.toContain('走了 3 格')
+    expect(logOf(g).map((e) => [e.why, e.n, e.steps])).toEqual([['camera', 6, 3]])
+  })
+
   it('3029 沒有監視器的區（a、b、c）走再多格也不寫帳；c 區沒有 S（S1 只在 d）', () => {
     const g = setup({ ext: {} })
     g.gridMove([4, 2])

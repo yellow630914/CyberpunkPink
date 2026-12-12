@@ -41,15 +41,15 @@ import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProbl
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
-import { runPlaceOf } from '@engine/src/features/commission'
+import { battlePlaceOf } from '@engine/src/features/commission'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
-import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, PasserView, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
 import { bodyRepairBlock, bodyRepairDraft, bodyRepairRows, lendBlock, lendDraft, lentTo, wornSkin } from '@engine/src/features/deck'
@@ -61,7 +61,7 @@ import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactVi
 import type { CarryView, ContactView, DoorView, GroupView } from '@engine/src/features/explore'
 import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras, carryView as exploreCarryView, doorsView as exploreDoorsView } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
-import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
+import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
 import { learnBlock as nightLearnBlock, learnDraft as nightLearnDraft, nightList } from '@engine/src/features/nightclass'
 import type { NightListView } from '@engine/src/features/nightclass'
@@ -144,7 +144,6 @@ import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
 import { FORMAL_CONTENT } from '../data/formal'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges, demoVehicleChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft, LookPrivate } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, pointsOverBlock, kinkChoices, kinkRoll, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/creation'
@@ -161,20 +160,17 @@ import { logHidden, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEnt
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
-import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak } from '@engine/src'
-import { parseImageKey, reportParagraphs } from '@engine/src'
+import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak, ImageBlock, ImageUsage, ImageWriting, SaveImage } from '@engine/src'
+import { parseImageKey, reportParagraphs, runOf, writingsOf } from '@engine/src'
+import { restoreItemsOf, saveImagesOf } from '../lib/imageData'
 import { sanitizeImageSources, sanitizeImagePrompts } from '@engine/src'
 
 /**
  * 包住引擎的 store：呼叫引擎的動作、拿回報告、把狀態交給畫面。不寫規則。
  * 引擎的 state 是普通物件、會被整份換掉內容，所以每次變化後把一份複製放進 shallowRef。
  */
-/** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
-export type StartKind = 'normal' | 'bound' | 'holder'
-/** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-/** 這一局載哪個世界：formal 是正式基本世界（engine/packs/base/pack.json，預設）；demo 是介面自帶的示意世界（核心包加 ui/src/data/demo，示意模式用） */
-export type WorldKind = 'formal' | 'demo'
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean; /** 示意：沉溺 65（過牆與永晝園的園門才過得去；牆外的示意） */ sink?: boolean }
+/** 這一局載哪個世界：只有正式基本世界（engine/packs/base/pack.json；0cy：示意世界已退役，舊存檔的 world 欄不是 formal 的拒絕載入，見 lib/engineSave） */
+export type WorldKind = 'formal'
 export interface ActOutcome {
   status: ActStatus | 'busy'
   reason?: string
@@ -233,9 +229,6 @@ export interface ResidenceView { id: string; name: string; rent: number; level: 
 
 const EFFECT_PARAMS = paramIndex(PARAM_TABLE_LIST)
 export const useEngine = defineStore('engine', () => {
-  // 示意世界包（ui/src/data/demo；dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，所以畫面自己帶一份，開新局時載入。
-  // 測試自帶最小假資料（testContent）時不載入它。
-  // 開局站在哪（示意包的起點）是 game.new 掛點給的變更（demoStartFeature），不另開一份報告，所以紀錄一開始是空的。
   // 正式世界不用介面接：建角提交時引擎的 home 照出身的 residence 換家、放人（M7-small-16）。
   // 成人場景的模式（設定 scene_mode，預設精簡；下一場生效）：每個新建的引擎都套上現在的設定
   let sceneModeNow: SceneMode = 'simple'
@@ -254,8 +247,11 @@ export const useEngine = defineStore('engine', () => {
   // ---- 圖的快取（M7-ui-image-b）：元件同步讀；每一版的 meta、圖的網址、立繪的 stale 都是引擎與存放給的，這裡只存結果 ----
   interface ImageEntry { versions: ImageVersionMeta[]; stale: boolean; urls: Record<string, string | null> }
   const imageCache = shallowRef<Record<string, ImageEntry>>({})
-  /** 一則紀錄現在有圖的鍵（照段落排） */
-  const imageScenes = shallowRef<Record<string, string[]>>({})
+  /** 一則紀錄現在有圖的鍵、插在第幾段之後、是不是舊的（正文重寫之後對不上，H2）（引擎的 scenesOf 排好的：照位置，舊的在最後） */
+  interface SceneRef { key: string; after: number; stale: boolean }
+  const imageScenes = shallowRef<Record<string, SceneRef[]>>({})
+  /** 立繪的預處理用掉的 token（沒有紀錄可記，照 ElondiaRPG 記到「其他」；這一次開啟之後的合計，不進存檔） */
+  const imageOther = ref({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 })
   const imageTick = ref(0)
   const imageUrlMap = new Map<string, string>()
   const imageDoneSeen = new Set<string>()
@@ -293,7 +289,6 @@ export const useEngine = defineStore('engine', () => {
     const cur = imageCache.value[key]
     if (cur && version in cur.urls) imageCache.value = { ...imageCache.value, [key]: { ...cur, urls: { ...cur.urls, [version]: u } } }
   }
-  const sceneAfter = (k: string): number => { const p = parseImageKey(k); return p?.type === 'r' ? p.n : 0 }
   /**
    * 把要顯示的幾則紀錄的插圖鍵列出來：逐則問引擎的 scenesOf（照插在第幾段之後排好的），不掃整個圖庫、也不自己切鍵的前綴；每張圖的版本也進快取。
    * 已經問過的（imageScenes 裡有）略過，除非 force（工作做完、換局時用）。沒給 ids 就是這一局所有紀錄。
@@ -306,13 +301,18 @@ export const useEngine = defineStore('engine', () => {
     if (g !== game) return
     for (const [, list] of found) for (const sc of list) await loadImageKey(sc.key)
     if (g !== game) return
-    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(found.map(([id, list]) => [id, list.map((sc) => sc.key)])) }
+    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(found.map(([id, list]) => [id, list.map((sc): SceneRef => ({ key: sc.key, after: sc.after, stale: sc.stale }))])) }
   }
   const loadImageScenes = (reportId: string): Promise<void> => loadImageScenesFor([reportId], true)
   /** 工作做完了：重讀那張圖與那則紀錄的插圖清單（每一件只讀一次） */
   function imageDone(jobs: ImageJobView[]): void {
     imageTick.value++
     for (const j of jobs) {
+      // 一則紀錄的分鏡出來、展開成幾張的那一刻：舊的圖（自動分段換掉整則）可能已經刪了，清單先重讀一次
+      if (j.kind === 'scenes' && j.report && (j.batch || j.status === 'failed' || j.status === 'canceled')) {
+        const mark = `scenes:${j.id}:${j.batch ? 'x' : j.status}`
+        if (!imageDoneSeen.has(mark)) { imageDoneSeen.add(mark); const r = j.report; void loadImageScenes(r).then(() => { imageTick.value++ }) }
+      }
       if (j.status !== 'done' || !j.key) continue
       const mark = `${j.id}:${j.version ?? ''}`
       if (imageDoneSeen.has(mark)) continue
@@ -338,6 +338,7 @@ export const useEngine = defineStore('engine', () => {
     imageDoneSeen.clear()
     imageCache.value = {}
     imageScenes.value = {}
+    imageOther.value = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 }
   }
   /** 佇列每次變動就存快照（有過工作之後才存，免得新開的局把上一局沒畫完的快照蓋成空的） */
   const watchImageQueue = (g: Game): Game => {
@@ -346,16 +347,24 @@ export const useEngine = defineStore('engine', () => {
       if (g === game) { imageJobs.value = jobs; imageDone(jobs) }
       if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) }
     })
+    // 預處理、分鏡用掉的 token：有紀錄的引擎已經記進那一則（narration.usage）；立繪的預處理沒有紀錄，記到「其他」
+    g.images.onUsage((u: ImageUsage) => {
+      if (g !== game || u.report !== undefined) return
+      const o = imageOther.value
+      imageOther.value = { input: o.input + (u.usage.input ?? 0), output: o.output + (u.usage.output ?? 0), cacheRead: o.cacheRead + (u.usage.cacheRead ?? 0), cacheWrite: o.cacheWrite + (u.usage.cacheWrite ?? 0), count: o.count + 1 }
+    })
     return g
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = false): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(!formal && demo ? [demoStartFeature()] : []), ...features], content: [...(formal ? FORMAL_CONTENT : demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  const build = (extra: ContentPack[] = [], features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = true): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...features], content: [...(formal ? FORMAL_CONTENT : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
   // 最後一次交給引擎的 AI 設定（引擎的形狀；setAi 時存）：換世界、開新局重建 Game 時一併補上，任務指到哪個來源、AI 總開關才不會退回預設（待修清單 0a）
   let aiNow: Record<string, unknown> | null = null
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); if (aiNow !== null) g.setAiSettings(JSON.parse(JSON.stringify(aiNow))); return g }
-  /** 現在這個引擎載的世界（開新局可以換；讀檔照存檔記的換）。一開始是示意世界：沒有主角的墊底引擎與測試用它，畫面開新局時預設換成正式世界 */
-  const worldKind = ref<WorldKind>('demo')
+  /** 現在這個引擎載的世界（只有正式基本世界；讀檔不是正式世界的存檔拒絕載入，見 saves.loadRaw） */
+  const worldKind = ref<WorldKind>('formal')
+  /** 現在的引擎是測試自帶內容的（核心包加 testContent，不是正式世界）：開新局、讀檔要換成正式世界時照舊換（只給測試用，畫面與正式流程不會是 true） */
+  let testWorld = false
   let game = build()
   // ---- 世界包（M7-ui-editor-io；UI 15.3）：疊哪些包、載入報告都是引擎的（Game.setPacks、loadReport）；這裡只轉接與記「現在疊的是哪一組」 ----
   /** 載入報告（開新局、換包、讀檔之後換成引擎現在的那一份；元件讀這個，不直接拿 game） */
@@ -383,12 +392,10 @@ export const useEngine = defineStore('engine', () => {
    * 不動現在的這一局、不建 Game，照這一組包試載入，回傳載入報告（開新局的「世界」頁在選包時用；引擎的 previewWorld）。
    * 內建的包出錯會丟錯：回傳 error。
    */
-  function previewPacks(list: readonly unknown[], kind: WorldKind = worldKind.value): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
-    try { return { report: previewWorld(list, kind === 'formal' ? { features: allFeatures(), content: FORMAL_CONTENT } : { features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()] }).report } } catch (e) { return { error: (e as Error).message } }
+  function previewPacks(list: readonly unknown[]): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
+    try { return { report: previewWorld(list, { features: allFeatures(), content: FORMAL_CONTENT }).report } } catch (e) { return { error: (e as Error).message } }
   }
-  /** 這一局是用「示意模式」開的（開新局的開關；關著沒有任何示意捷徑）。讀檔、測試自帶內容時是 false */
-  const demoMode = ref(false)
-  /** 開過幾次新局（開新局時加一；讀檔不加）：畫面的 store 看它在新局重設只屬於示意開局的東西（例：被打爛的街車，M6-fix-ui 己 4） */
+  /** 開過幾次新局（開新局時加一；讀檔不加）：畫面的 store 看它在新局重設只屬於上一局的東西（例：被打爛的街車，M6-fix-ui 己 4） */
   const newGameSeq = ref(0)
   /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
   const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean; /** 結算那一份報告的 id（結果卡串流顯示它的正文；M7-live-text-ui-2） */ report: string } | null>(null)
@@ -409,8 +416,6 @@ export const useEngine = defineStore('engine', () => {
       if (node) { questRoll.value = null; questResult.value = { seq: ++questSeq, quest: node.quest, node: node.node || null, texts, ended, report: r.id } }
     }
   }
-  /** 這一局載的是示意世界包（測試自帶內容時不是）：開新局之後附上示意的名冊 */
-  let demoOn = true
 
   /** 畫面拿的狀態快照：和 structuredClone 語意相同、便宜的複製（核心的 structuredCopy；0cc） */
   const snapshot = (): GameState => structuredCopy(game.state)
@@ -640,8 +645,9 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 做之前最新一則報告的 id（沒有報告是 null）；做完用 reportsAfter 取這一步新增的報告（位置會因封存改變，id 不會） */
   const latestReportId = (): string | null => game.state.reports.at(-1)?.id ?? null
-  /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣 */
-  const placeName = (loc: { district?: string; block?: string; facility?: string }): string => {
+  /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣。報告帶 label（牆外、委託副本裡的地名；引擎的 report.where，0im ②）就只寫它 */
+  const placeName = (loc: { district?: string; block?: string; facility?: string; label?: string[] }): string => {
+    if (loc.label?.length) return loc.label.join(' · ')
     const d = loc.district ? game.k.content.get<ContentEntry & { name?: string }>('district', loc.district)?.name ?? loc.district : ''
     const b = loc.block ? game.k.content.get<ContentEntry & { name?: string; facilities?: Record<string, { name?: string }> }>('block', loc.block) : undefined
     const f = loc.facility ? b?.facilities?.[loc.facility]?.name ?? loc.facility : ''
@@ -649,11 +655,11 @@ export const useEngine = defineStore('engine', () => {
   }
   /**
    * 戰鬥結算與戰敗頁寫的地點（0i7；0go-8）：在委託的現實副本裡，主角的 state.location 還停在進副本前的店（例：阿蓮雜貨），
-   * 要寫副本那一頁的圖名（引擎 features/commission/place.ts 的 runPlaceOf）；不在副本裡就是所在地的名字。
+   * 要寫副本那一頁的圖名（引擎 features/commission/place.ts 的 runPlaceOf、battlePlaceOf（剛打贏的那一段已經結算掉時退回那一段的圖名，0ik⑩））；不在副本裡就是所在地的名字。
    */
   const battlePlace = (): string => {
     void state.value
-    const run = ask(() => runPlaceOf(game.k, game.state), undefined)
+    const run = ask(() => battlePlaceOf(game.k, game.state), undefined)
     return run?.place ?? placeName(game.state.location)
   }
   const STEP_GONE = '這一步已經不在這條任務鏈上。'
@@ -678,8 +684,6 @@ export const useEngine = defineStore('engine', () => {
 
   /** 建角被擋下：newGame 的 setup 丟它，讓引擎把原本那一局原樣留著 */
   class CreationBlocked extends Error {}
-  /** 示意世界包的開局名冊（小麥、雷在名冊上，奈奈、喬是候選人）的變更：併進建角那份報告（開局不多一份紀錄） */
-  const seedChanges = (): Change[] => (demoOn ? demoPeopleChanges(game.k, game.state) : [])
   /** 建角畫面還沒開始時預覽用的規則（難度、特質點）：有設定時，建角的檢查拿一份只有這些規則的空狀態去問引擎，不動現在這一局。 */
   const previewRules = shallowRef<object | null>(null)
   const cstate = (): GameState => {
@@ -690,16 +694,16 @@ export const useEngine = defineStore('engine', () => {
   }
 
   /**
-   * 換成另一個世界的引擎（開新局與讀檔用）：回傳「換回去」的函式。新的引擎沒有局、沒有玩家的包（packsKey '[]'）；
-   * 正式世界沒有示意的開局名冊與捷徑（出身的白給與建議組合是正式 origin 自己的 kit_free、suggested）。
+   * 換成正式世界的引擎（開新局與讀檔用；現在的引擎是測試自帶內容的時候才會真的換）：回傳「換回去」的函式。新的引擎沒有局、沒有玩家的包（packsKey '[]'）；
+   * 出身的白給與建議組合是正式 origin 自己的 kit_free、suggested。
    */
   function swapWorld(kind: WorldKind): () => void {
-    const prev = { game, packsKey, demoOn, kind: worldKind.value }
+    const prev = { game, packsKey, testWorld, kind: worldKind.value }
     clearQueued()
-    game = build([], kind === 'demo', [], undefined, [], kind === 'formal')
+    game = build()
     worldKind.value = kind
     packsKey = '[]'
-    demoOn = kind === 'demo'
+    testWorld = false
     imageJobs.value = []
     imageRestored.value = 0
     resetImageCache()
@@ -712,7 +716,7 @@ export const useEngine = defineStore('engine', () => {
       // 換走的這段時間設定可能改過：換回來的那一個引擎也補上最後一次的 AI 設定
       withSceneMode(game)
       packsKey = prev.packsKey
-      demoOn = prev.demoOn
+      testWorld = prev.testWorld
       worldKind.value = prev.kind
       report.value = { ...game.loadReport }
       refresh()
@@ -724,8 +728,7 @@ export const useEngine = defineStore('engine', () => {
    */
   let hold: { back: () => void; kind: WorldKind } | null = null
   function pickWorld(kind: WorldKind): void {
-    if (kind === worldKind.value) return
-    if (hold && hold.kind === kind) { const h = hold; hold = null; h.back(); return }
+    if (kind === worldKind.value && !testWorld) return
     const from = worldKind.value
     const back = swapWorld(kind)
     hold = hold ?? { back, kind: from }
@@ -739,7 +742,7 @@ export const useEngine = defineStore('engine', () => {
     h.back()
   }
   /** 讀檔前換世界（存檔記著它是哪個世界的）：換不換都回傳「換回去」的函式，沒換就是 null */
-  const setWorldKind = (kind: WorldKind): (() => void) | null => (kind === worldKind.value ? null : swapWorld(kind))
+  const setWorldKind = (kind: WorldKind): (() => void) | null => (kind === worldKind.value && !testWorld ? null : swapWorld(kind))
 
   /**
    * 開新局；有 draft 時開局與建角一起提交（被擋下就原樣回傳是哪一步，原本那一局完全不動）。
@@ -747,27 +750,26 @@ export const useEngine = defineStore('engine', () => {
    * 整件事成功才換上新的世界；任何一步失敗（含內建的包出錯）進行中的局完全不動，錯誤丟出去（訊息是引擎的原因）。
    * 換了世界（kernel）之後，綁在 kernel 上的設定（成人場景的模式）重新套一次。
    */
-  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts; packs?: readonly unknown[]; /** 這一局載哪個世界；沒給就沿用現在的 */ world?: WorldKind }): CreationBlock[] {
-    const { draft, testContent, testFeatures, testProvider, people, start, demo, packs, world: wantWorld, ...rest } = opts
+  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; packs?: readonly unknown[]; /** 這一局載哪個世界（只有正式世界；現在是測試自帶內容的引擎時換回正式世界） */ world?: WorldKind }): CreationBlock[] {
+    const { draft, testContent, testFeatures, testProvider, packs, world: wantWorld, ...rest } = opts
     // 只給測試用：把測試自帶的最小內容接在核心的內容後面，換一個新的引擎（畫面與正式的流程不傳這個參數）
-    if (testContent) {
+    // 傳了假服務商（testProvider）也算：正式世界沒有假服務商（0cy），要假服務商就是「核心包加測試自帶內容（可以是空的）」
+    if (testContent || testProvider) {
       clearQueued()
-      game = build(testContent, false, testFeatures, testProvider)
+      game = build(testContent ?? [], testFeatures, testProvider, [], false)
       imageJobs.value = []
       imageRestored.value = 0
       resetImageCache()
       packsKey = '[]'
-      demoOn = false
-      worldKind.value = 'demo'
+      testWorld = true
       game.subscribe(onCommit)
       game.onLive(onLive)
     }
-    // 換世界（正式世界與示意世界各是一個引擎）：新的引擎建好才開局；開局被擋下或出錯就把原本那一個換回來，原本那一局完全不動
-    const back = !testContent && wantWorld !== undefined && wantWorld !== worldKind.value ? swapWorld(wantWorld) : null
-    /** 成功之後才動的介面狀態：示意模式、開局次數、任務的字、世界包的記錄、載入報告、kernel 上的設定 */
+    // 換世界（現在是測試自帶內容的引擎、要開正式世界的局時）：新的引擎建好才開局；開局被擋下或出錯就把原本那一個換回來，原本那一局完全不動
+    const back = !testContent && !testProvider && wantWorld !== undefined && (wantWorld !== worldKind.value || testWorld) ? swapWorld(wantWorld) : null
+    /** 成功之後才動的介面狀態：開局次數、任務的字、世界包的記錄、載入報告、kernel 上的設定 */
     const landed = (): void => {
       hold = null
-      demoMode.value = demo?.on === true
       newGameSeq.value++
       questResult.value = null; questRoll.value = null
       previewRules.value = null
@@ -785,7 +787,7 @@ export const useEngine = defineStore('engine', () => {
             // 建角的檢查在這一局要用的世界上做（有換包時 k 是新的）；被擋下就丟出去，引擎讓原本那一局完全不動
             const found = creationBlocks(k, state, draft)
             if (found.length > 0) { blocks = found; throw new CreationBlocked() }
-            return withPeople(buildCreationReport(k, state, draft), state, people !== false, draft, demo?.on ? start ?? 'normal' : 'normal', demo?.on ? demo : undefined)
+            return buildCreationReport(k, state, draft)
           },
         })
       } catch (e) {
@@ -801,31 +803,6 @@ export const useEngine = defineStore('engine', () => {
     return []
   }
 
-  /**
-   * 建角的開新局：名冊的成員是引擎照出身的名冊放的，示意包只補候選人。
-   * 草稿自己選了橋、義體或裝備（第 6、9 步）時，身上有什麼完全是引擎照選的給的：示意包不再送那一副橋、甲板、義眼與整包構裝（只補組裝的零件與候選人）。
-   */
-  const withPeople = (r: ReportDraft, state: GameState, on: boolean, draft: CreationDraft, start: StartKind = 'normal', demo?: DemoOpts): ReportDraft => {
-    if (!(on && demoOn)) return r
-    const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
-    const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
-    const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...(demo?.on ? demoVehicleChanges(game.k, state) : []), ...demoPeopleChanges(game.k, state, { ...roster, demo: demo?.on === true })] }
-    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn && !demo?.quest && !demo?.sink) return base
-    // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
-    const sim = structuredClone(state)
-    game.k.changes.applyAll(sim, base.changes)
-    const extra: Change[] = [
-      ...(start === 'holder' ? demoHolderChanges(game.k, sim) : start === 'bound' ? demoBoundChanges(game.k, sim) : []),
-      ...(demo?.invite ? demoCurtainChanges(game.k, sim) : []),
-      ...(demo?.media ? demoMediaChanges(game.k, sim) : []),
-      ...(demo?.channel ? demoChannelChanges(game.k, sim) : []),
-      ...(demo?.home ? demoHomeChanges(game.k, sim) : []),
-      ...(demo?.mechOwn ? demoMechOwnChanges(game.k, sim) : []),
-      ...(demo?.quest ? demoQuestChanges() : []),
-      ...(demo?.sink ? demoSinkChanges(sim) : []),
-    ]
-    return { ...base, changes: [...base.changes, ...extra] }
-  }
   /** 先問引擎每一步行不行；有問題原樣回傳、狀態不動；沒問題才提交。 */
   function createCharacter(draft: CreationDraft): CreationBlock[] {
     const blocks = creationBlocks(game.k, game.state, draft)
@@ -863,6 +840,8 @@ export const useEngine = defineStore('engine', () => {
     attrStepBlock: (pick: Parameters<typeof attrTotals>[0], bonus: Parameters<typeof attrTotals>[1], a: string, delta: 1 | -1): string | null => attrStepBlock(game.k, pick, bonus, a as never, delta),
     /** 建角買得到什麼（第 6 步的橋與義體、第 9 步的裝備，分四組）：引擎的 creationCatalog（各功能回答、出身買不買得到的原因在每一列的 block） */
     catalog: (draft: CreationDraft) => creationCatalog(game.k, cstate(), draft),
+    /** 這件義體的每週授權費（引擎的 licenseAnswer().fee_weekly，和帳單同一個式子；沒有授權鎖、不是義體、查不到是 0；0ik） */
+    licenseFee: (id: string): number => ask(() => cyberware.licenseAnswer(game.k, game.state, id)?.fee_weekly ?? 0, 0),
     /** 出身的建議組合（引擎的 suggestedKit：照點數裁過）；出身沒寫是 has: false */
     suggested: (draft: CreationDraft) => suggestedKit(game.k, cstate(), draft),
     /** 外觀裡推出來的三樣（外露的義體、獸化、風格與穿著）：引擎的 creationLook */
@@ -1082,8 +1061,9 @@ export const useEngine = defineStore('engine', () => {
     imageRestored.value = game.images.jobs().filter((j) => j.status === 'paused').length
     return r
   }
-  function save(): string {
-    return game.save('manual', new Date().toISOString())
+  /** 打包成存檔的文字；images 是要帶的圖（玩家勾「帶圖」時，images.saveImages() 取出的；預設不帶） */
+  function save(images?: readonly SaveImage[]): string {
+    return game.save('manual', new Date().toISOString(), undefined, images)
   }
   /** 只驗證、不套用：引擎的存檔讀得進來嗎（錯誤訊息；null 是可以）。 */
   function checkSave(raw: string): string | null {
@@ -1311,8 +1291,6 @@ export const useEngine = defineStore('engine', () => {
     modeOfEngine: (): SceneMode => sceneModeOf(game.k),
     ended: sceneEnded,
     notices: sceneNotices,
-    /** 示範的場景開場的那一句（確認框的標題）；不是示範的場景是 null */
-    demoOpening: (id: string): string | null => DEMO_SCENES.find((x) => x.id === id)?.opening ?? null,
     /** 戰報卡的欄位（評價、體悟、關係、餘韻、AI 的正文、每個對象各一列）；還沒有結束是 null */
     debrief: (): Debrief | null => {
       // 結束那一刻存的是副本，背景寫好的正文是之後才寫進狀態裡的同一份報告：讀現在的那一份（找不到才用副本），正文寫完才不會從戰報卡上消失（待修 0q）
@@ -1354,18 +1332,6 @@ export const useEngine = defineStore('engine', () => {
       sceneNotices.value = []
       const r = await run(() => game.sceneBegin(setup as never, { origin: origin as never }))
       return r.status === 'applied' ? null : r.reason ?? '開不起來。'
-    },
-    /** 示範的場景（#/scene?scene=amber|rin）：先把對象與主角的招式放好，再開場。回傳引擎的原因或 null。 */
-    async startDemo(id: string, extra: { focus?: string } = {}): Promise<string | null> {
-      const d = DEMO_SCENES.find((x) => x.id === id) ?? DEMO_SCENES[0]!
-      const pcId = game.state.pc
-      if (pcId === null) return '還沒有主角：先去建角。'
-      const pcActor = game.state.actors[pcId]!
-      const changes = demoSceneChanges(d, { actor: !!game.state.actors[d.partner.id], pc: pcId, ext: pcActor.ext, items: game.state.inventory.map((x) => x.id), known: Object.keys(game.state.actors) })
-      const why = commit({ summary: '準備示範的場景', action: 'ui.demo_scene', changes }, { attach: true })
-      // 開場給 focus（被動「只看這裡」指著對象的哪個部位）：{ 對象: 部位 }；不是他的部位時引擎改挑他最敏感的
-      const focus = extra.focus ? { focus: { [d.partner.id]: extra.focus } } : {}
-      return why ?? scene.begin({ ...(d.setup as Record<string, unknown>), ...focus }, { by: 'ui', ref: d.id })
     },
     /** 在住處獨處（單人）：開一場單人的場景。引擎擋下（沒有橋、被內容篩選擋下……）回傳原因 */
     soloAtHome: (): Promise<string | null> => scene.begin({ solo: true, place: '住處' }, { by: 'ui', ref: 'solo_home' }),
@@ -1628,7 +1594,7 @@ export const useEngine = defineStore('engine', () => {
           return itemInfoOf({ blueprint: bp, facts: stockFacts(game.k, game.state, id), ...(cyberware.readBattle(bp.battle) ? { battle: cyberware.readBattle(bp.battle)! } : {}), ...(isBridgeBp ? { bridge: cyberware.capacityOfProduct(game.k, id, undefined, cyberware.cyberRules(game.k).cap_min) } : {}) }, infoNames)
         }
         const it = c.get<ItemEntry>('item', id)
-        if (it) { const ku = medical.kitUses(game.k, game.state, id); return itemInfoOf({ item: it, ...(ku ? { usesLeft: ku } : {}) }, infoNames) }
+        if (it) { const ku = medical.kitUses(game.k, game.state, id) ?? toyUses(game.k, game.state, id); return itemInfoOf({ item: it, ...(ku ? { usesLeft: ku } : {}) }, infoNames) }
         const pt = part ?? c.get<PartEntry>('part', id)
         if (pt) return itemInfoOf({ part: pt }, infoNames)
         for (const kind of ['deck', 'construct', 'skin'] as const) {
@@ -1869,7 +1835,7 @@ export const useEngine = defineStore('engine', () => {
     graph: (): CityGraph => { void state.value; return cityGraph(game.k) },
     /** 區域地圖：這一區的街區、設施、要地入口與連接（0dt） */
     region: (district?: string) => { void state.value; return worldRegion(game.k, game.state, district) },
-    /** 內容的原始資料（區、街區的名字與示意包多給的欄位；顯示用，不是規則） */
+    /** 內容的原始資料（區、街區的名字與內容多給的欄位；顯示用，不是規則） */
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
     grid: gridNow,
@@ -1979,7 +1945,8 @@ export const useEngine = defineStore('engine', () => {
     party: (): Array<{ id: string; name: string; load: [number, number]; afterglow: number; syncCap: string; me: boolean }> => {
       void state.value
       const rule = syncRuleOf(game.k.content)
-      return game.state.party.flatMap((id) => {
+      // 進網的隊員（引擎的 netrunView.party）：委託的內海面只帶選去的人，不是整個 state.party（0in）
+      return (netrunView(game.k, game.state)?.party ?? game.state.party).flatMap((id) => {
         const a = game.state.actors[id]
         if (!a) return []
         const cap = rule.gears[syncCapOf(game.k, game.state, id)]
@@ -2734,14 +2701,14 @@ export const useEngine = defineStore('engine', () => {
   }
   const people = {
     look: peopleLook,
-    /** 示意局（第 14 天）用：示意名冊的變更，放進推到第 14 天那一筆帳裡（沒有載示意包是空的） */
-    demoChanges: (): Change[] => seedChanges(),
     /** 這個位置、時段與星期對得上出沒表的人（引擎的 npcsHere） */
     here: (): Npc[] => { void state.value; return npcsHere(game.k, game.state) },
     /** 這間店誰在顧、站得夠不夠近（引擎的 counterOf）；不在店裡是 null */
     counter: byState((): Counter | null => counterOf(game.k, game.state, { people: peopleNow() })),
     /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
     nearby: byState((): { near: NearbyPerson[]; folded: NearbyPerson[] } => nearbyPeople(game.k, game.state, { people: peopleNow() })),
+    /** 這張圖上看得到的無名路人（引擎的 passersHere；只讀）：名字、格子與現在在做什麼（doing）；點路人的畫面用它寫一句（0io） */
+    passers: byState((): PasserView[] => passersHere(game.k, game.state, { people: peopleNow() })),
     /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */
     messageOptions: (id: string): MessageView[] => { void state.value; return messageOptions(game.k, game.state, id) },
     /** 送出一則傳訊（傳訊聊天、問近況、約見面；約見面的 where 是街區 id，不給就是現在站的街區）：被擋下的原因是引擎的 */
@@ -3728,12 +3695,6 @@ export const useEngine = defineStore('engine', () => {
     }, null),
     /** 內容裡的名字（夜、勢力、傾向標籤） */
     nameOf: (kind: string, id: string): string => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name ?? id,
-    /** 示意模式才有（開新局的開關）：再給一張邀請函（引擎的效果 curtain_invite；誰給邀請函是內容）。關著或被擋下回傳原因 */
-    invite: (days?: number): string | null => demoMode.value ? commitMade(() => {
-      const changes = demoCurtainChanges(game.k, game.state, days)
-      if (changes.length === 0) throw new ActionBlocked('現在給不了邀請函。')
-      return { kind: 'system', action: 'curtain.invite_demo', location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '你拿到一張簾後館的邀請函。' } }
-    }) : '示意模式沒有開（開新局時的選項）。',
   }
 
   // ---- 素材與剪片（M5-ui-media；features/media）：全部轉接引擎的匯出；品質、三個數字、次數、價錢、風險、能不能剪都是引擎的答案，畫面不算 ----
@@ -4272,7 +4233,7 @@ export const useEngine = defineStore('engine', () => {
     /** 提示詞組草稿的生圖那一塊清成 ImagePrompts（缺的格子用預設）：給畫面顯示草稿的樣子用 */
     cleaned: (raw: unknown): ImagePrompts => sanitizeImagePrompts(raw, game.images.defaults),
     /** 路由唯讀：一般與成人各指到哪個來源、接不接得上、能力（引擎的 hub 照設定回答） */
-    route: (kind: 'general' | 'adult') => { void aiTick.value; return game.images.hub.resolve(game.images.settings, kind) },
+    route: (kind: 'general' | 'adult', purpose: 'portrait' | 'scene' = 'portrait') => { void aiTick.value; return game.images.hub.resolve(game.images.settings, kind, purpose) },
     /** 試跑：只預處理（或分鏡）、組好提示詞、不送生圖 */
     preview: (spec: ImagePreviewSpec, signal?: AbortSignal): Promise<ImagePreview> => game.images.preview(spec, signal),
     /** 排一張立繪（生成；介面的立繪框與測試用）、排紀錄的插圖：回工作的 id */
@@ -4313,18 +4274,18 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 一版的圖的網址；沒有（假服務、還沒載入）是 null */
     urlOf: (key: string, version: string): string | null => imageCache.value[key]?.urls[version] ?? null,
-    /** 這則紀錄現在有圖的 [鍵, 第幾段之後]，照段落排 */
-    scenesOf: (reportId: string): Array<{ key: string; after: number }> => (imageScenes.value[reportId] ?? []).map((key) => {
-      const p = parseImageKey(key)
-      return { key, after: p?.type === 'r' ? p.n : 0 }
-    }),
-    /** 這則紀錄要畫出來的圖：已經有版本的，加上還在排隊、預處理、等你確認、生成、暫停、失敗的那幾張（做完的已經在前一類，取消的不留格子） */
-    figuresOf: (reportId: string): Array<{ key: string; after: number }> => {
-      const out = new Map<string, number>()
-      for (const k of imageScenes.value[reportId] ?? []) out.set(k, sceneAfter(k))
-      for (const j of imageJobs.value) if (j.report === reportId && j.kind === 'scene' && j.key && j.status !== 'done' && j.status !== 'canceled') out.set(j.key, sceneAfter(j.key))
-      return [...out].map(([key, after]) => ({ key, after })).sort((a, b) => a.after - b.after)
-    },
+    /** 這則紀錄現在有圖的 [鍵, 第幾段之後, 是不是舊的]（引擎的 scenesOf 排好的：照位置，舊的在最後） */
+    scenesOf: (reportId: string): Array<{ key: string; after: number; stale: boolean }> => (imageScenes.value[reportId] ?? []).map((x) => ({ ...x })),
+    /**
+     * 這則紀錄要畫在正文裡的圖（H11，照 ElondiaRPG：有圖才畫）：只有「這個鍵現在有版本」的。還在排隊、預處理、等你確認、生成、失敗的工作不佔格子，
+     * 它們的狀態、錯誤、確認寫在這則紀錄的最後（jobsOf、SceneStatus）；單張重畫、微調的狀態寫在那張圖底下。
+     */
+    figuresOf: (reportId: string): Array<{ key: string; after: number; stale: boolean }> =>
+      (imageScenes.value[reportId] ?? []).filter((x) => (imageCache.value[x.key]?.versions.length ?? 0) > 0).map((x) => ({ ...x })),
+    /** 這則紀錄的工作狀態（寫在日誌的最後）：整則的分鏡工作，加上展開之後還沒有圖的那幾張（已經有圖的單張重畫，狀態寫在那張圖底下） */
+    jobsOf: (reportId: string): ImageJobView[] => imageJobs.value.filter((j) => j.report === reportId && (j.kind === 'scenes' || (j.kind === 'scene' && (!j.key || (imageCache.value[j.key]?.versions.length ?? 0) === 0)))),
+    /** 這一則現在有沒有還沒結束的插圖工作（整則在畫時不能重畫其中一張；SCENE_BUSY 是引擎的答案，這裡只用來灰掉按鈕） */
+    sceneBusy: (reportId: string): boolean => imageJobs.value.some((j) => j.report === reportId && (j.kind === 'scenes' || j.kind === 'scene') && !['done', 'failed', 'canceled'].includes(j.status)),
     /** 這張圖或這則紀錄的工作（含做完的） */
     jobsFor: (q: { key?: string; report?: string }): ImageJobView[] => imageJobs.value.filter((j) => (q.key !== undefined ? j.key === q.key : true) && (q.report !== undefined ? j.report === q.report : true)),
     /** 插圖的 after 數的是引擎怎麼分段的：這裡直接問引擎（報告不在是 []） */
@@ -4337,9 +4298,31 @@ export const useEngine = defineStore('engine', () => {
     /** 立繪或插圖的設定（尺寸的預設） */
     sizes: (): ImagePrompts['sizes'] => { void aiTick.value; return game.images.prompts.sizes },
     setCurrent: async (key: string, version: string): Promise<boolean> => { const ok = await game.images.setCurrent(key, version); await loadImageKey(key); return ok },
+    /** 刪一版（只刪不是目前的；目前的那一版回 false，原因是引擎的 REMOVE_CURRENT_BLOCK）：進階工作台用 */
     removeVersion: async (key: string, version: string): Promise<boolean> => { const ok = await game.images.removeVersion(key, version); await loadImageKey(key); return ok },
-    /** 重畫（新種子）：用那一版的提示詞與參數；回工作的 id */
-    redraw: (key: string, version: string, o: { current?: boolean } = {}): Promise<string> => game.images.redraw(key, version, o),
+    /** 立繪的「刪除」：刪目前的那一版，前一版變成目前（引擎的 removeCurrent） */
+    removeCurrent: async (key: string): Promise<boolean> => { const ok = await game.images.removeCurrent(key); await loadImageKey(key); return ok },
+    /** 插圖的「刪除」：刪整張（全部的版本），回刪了幾版；清單與快取跟著重讀，整格消失 */
+    removeScene: async (key: string): Promise<number> => {
+      const n = await game.images.removeScene(key)
+      await loadImageKey(key)
+      const p = parseImageKey(key)
+      if (p?.type === 'r') await loadImageScenes(p.report)
+      imageTick.value++
+      return n
+    },
+    /** 這一版的圖（下載用）：位元組換成 Blob，沒有或換不出來是 null */
+    fileOf: async (version: string): Promise<{ blob: Blob; mime: string } | null> => {
+      const got = await game.images.image(version)
+      if (!got) return null
+      const d = got.data
+      const mime = got.meta.mime ?? 'image/png'
+      if (typeof Blob !== 'undefined' && d instanceof Blob) return { blob: d, mime }
+      if (d instanceof Uint8Array || d instanceof ArrayBuffer) return { blob: new Blob([d as BlobPart], { type: mime }), mime }
+      return null
+    },
+    /** 重畫（引擎照種類做：立繪重新取資料預處理、插圖照記下的分鏡重組；新的一版設成目前）；回工作的 id */
+    redraw: (key: string, version?: string, o: { current?: boolean } = {}): Promise<string> => game.images.redraw(key, version, o),
     tweak: (key: string, version: string, o: Parameters<typeof game.images.tweak>[2] = {}): string => game.images.tweak(key, version, o),
     studio: (key: string, request: ImageRequest, o: Parameters<typeof game.images.studio>[2] = {}): string => game.images.studio(key, request, o),
     upload: async (key: string, data: unknown, info: Parameters<typeof game.images.upload>[2]): Promise<string> => { const v = await game.images.upload(key, data, info); await loadImageKey(key); return v },
@@ -4350,6 +4333,42 @@ export const useEngine = defineStore('engine', () => {
     snooze: async (key: string): Promise<boolean> => { const ok = await game.images.snooze(key); await loadImageKey(key); return ok },
     /** 重讀這張圖（外面改了 meta 之後） */
     refresh: (key: string): Promise<void> => loadImageKey(key),
+
+    // ---- 0ek-U：照 ElondiaRPG 的工作台、設定、存檔帶圖。全是轉呼叫引擎 ----
+    /** 現在能不能畫紀錄插圖（不能是 { reason, kind }）：灰掉按鈕、寫原因；沒給 reportId 只看一般的服務與 AI */
+    illustrateBlock: (reportId?: string): ImageBlock | null => { void aiTick.value; void state.value; void imageJobs.value; return game.images.illustrateBlock(reportId) },
+    /** 這個來源用的預處理寫法 id（none 是不預處理） */
+    writingOf: (source: string): string => { void aiTick.value; return game.images.writingOf(source) },
+    /** 可選的預處理寫法：內建四種加上提示詞組裡自訂的（引擎的 writingsOf） */
+    writings: (): ImageWriting[] => { void aiTick.value; return writingsOf(game.images.prompts) },
+    /** 預處理與分鏡的文字模型來源現在用不用得上（設定頁的狀態；adult 是成人路由那一組） */
+    textSources: (adult = false) => { void aiTick.value; return game.images.textSources(adult) },
+    /** 立繪的描述（工作台的第一步）：記住的，沒有就照資料與模板重組；人物答不出來是原因 */
+    describe: (subject: { kind: string; id: string }, o: { adult?: boolean } = {}) => game.images.describe(subject, o),
+    /** 記住這個人的描述；null 或空的是清掉（依角色資料重組） */
+    remember: (subject: { kind: string; id: string }, text: string | null): Promise<void> => game.images.remember(subject, text),
+    /** 重新分鏡（插圖的工作台）：回新的分鏡與照它組好的請求，不送出；要送出用 studio(key, request, { plan }) */
+    replan: (key: string, note: string, o: { version?: string; signal?: AbortSignal } = {}) => game.images.replan(key, note, o),
+    /** 立繪預處理用掉的 token（沒有紀錄可記的那一份；這一次開啟之後的合計） */
+    otherUsage: () => ({ ...imageOther.value }),
+    /** 這一局的圖庫現在的局（run）：清理沒用到的圖時留著它 */
+    run: (): string => runOf(game.state),
+    /** 這一局每一張目前那一版的圖，換成存檔裡的樣子（data URL）；勾了「帶圖」才叫 */
+    saveImages: async (): Promise<SaveImage[]> => saveImagesOf(await game.images.exportImages()),
+    /** 這一局有幾張可以帶（存檔對話框的「N 張」） */
+    countImages: (): Promise<number> => game.images.countImages(),
+    /** 還原存檔帶的圖（形狀不對的略過；已經有的略過）：回加了幾張、略過幾張；加完把清單與立繪重讀 */
+    importSaved: async (images: readonly SaveImage[]): Promise<{ added: number; skipped: number }> => {
+      const r = await game.images.importImages(restoreItemsOf(images), { run: runOf(game.state) })
+      const g = game
+      for (const k of Object.keys(imageCache.value)) await loadImageKey(k)
+      if (g === game) { await loadImageScenesFor(undefined, true); imageTick.value++ }
+      return r
+    },
+    /** 一份引擎存檔的文字帶著的圖（引擎的 unpackSave 只看形狀清過；讀不出來是空的）：匯入時問「還原 N 張」 */
+    inSave: (engineText: string): SaveImage[] => { const r = unpackSave(engineText); return r.ok ? [...(r.file.images ?? [])] : [] },
+    /** 清掉不屬於任何存檔、也不是現在這一局的圖（刪存檔、啟動時）；keep 是還在的每一局的 run。回刪了幾筆，出錯是 0 */
+    pruneRuns: async (keep: readonly string[]): Promise<number> => { try { return await game.images.pruneRuns(keep) } catch { return 0 } },
   }
 
   // ---- 指南的紀錄與待處理清單（M7-engine-followups-ui；ADR 0030）：全部是轉接，紀錄寫進存檔、清單是引擎排好的 ----
@@ -4390,5 +4409,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

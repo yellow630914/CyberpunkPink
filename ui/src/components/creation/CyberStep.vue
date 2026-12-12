@@ -16,6 +16,8 @@ import type { Category } from '../../lib/skillView'
 import { unavailable } from '../../lib/unavailable'
 import type { CreationDraft } from '@engine/src/features/creation'
 import type { CatalogRow } from '@engine/src/features/creation'
+import { LICENSE_TRAIT } from '@engine/src/features/cyberware'
+import type { ItemStack } from '@engine/src'
 
 /**
  * 建角第 6 步：橋與義體（CHARACTER 2.1 節）。列出買得到的橋（含「沒有橋」，選它之前先跳一個說明後果的確認）與義體，
@@ -70,6 +72,19 @@ function useKit() {
   trimmedNote.value = k.trimmed.length ? `點數放不下、或和你選的橋合不起來，沒有放進去的：${k.trimmed.map((id) => eng.creation.blueprint(id)?.name ?? id).join('、')}。` : ''
 }
 const beastLines = computed(() => eng.creation.beastLines())
+
+/**
+ * 授權鎖（0ik ⑫，使用者 2026-12-11：開局選的授權構裝照收每週授權費，建角畫面寫清楚）：這一件的成品帶授權鎖（特性 license_lock，引擎的 productOf 說了算）。
+ * 一律照售價買下，之後每週帳單收授權費；沒付就鎖住、功能停止。每週多少錢問引擎（store 的 creation.licenseFee，照成品價算，和帳單同一個式子）。
+ */
+const licensedIds = computed(() => new Set([...bridges.value, ...others.value].filter((c) => c.category !== 'bridge' && eng.craft.detail({ id: c.id, qty: 1 } as ItemStack)?.info.traits.includes(LICENSE_TRAIT)).map((c) => c.id)))
+const licensed = (id: string): boolean => licensedIds.value.has(id)
+/** 已經選了的帶授權鎖的義體（名字）：右欄提醒每週要付 */
+const pickedLicensed = computed(() => [...new Set(props.cyber.filter((c) => licensed(c.blueprint)).map((c) => eng.creation.blueprint(c.blueprint)?.name ?? c.blueprint))])
+const licenseNote = (id: string): string => {
+  const fee = eng.creation.licenseFee(id)
+  return `授權鎖：一律照售價買下，之後每週帳單要付授權費${fee > 0 ? ` C$ ${fee}` : '（售價的一小部分）'}；沒付就鎖住、功能停止。`
+}
 
 const bridgeOn = (id: string) => props.bridge === id
 const sides = (c: Card): Array<'l' | 'r' | undefined> => (c.needsSide ? ['l', 'r'] : [undefined])
@@ -134,7 +149,7 @@ const capacity = computed(() => summary.value.capacity)
         <p class="setgrp">其他義體<Hint>每一件照常算沉溺的下限：開場改得越多，沉溺的起點越高。手臂與腿要選左右。</Hint></p>
         <div class="grid2">
           <div v-for="c in othersShown" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)), 'is-unavailable': !!c.block }" :data-cyber="c.id">
-            <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="c.block" class="why" data-why>{{ c.block }}</small><ItemInfo :id="c.id" fold /></span>
+            <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="licensed(c.id)" class="lic" data-license-note>{{ licenseNote(c.id) }}</small><small v-if="c.block" class="why" data-why>{{ c.block }}</small><ItemInfo :id="c.id" fold /></span>
             <span class="sidebtns">
               <button v-for="s in sides(c)" :key="s ?? 'x'" type="button" class="btn sm" :class="{ pri: cyberOn(c.id, s), 'is-unavailable': !!cyberBlock(c.id, s) }" v-bind="unavailable(cyberBlock(c.id, s))" :data-pick="`${c.id}${s ? ':' + s : ''}`" :aria-pressed="cyberOn(c.id, s)" @click="pickCyber(c.id, s)">{{ cyberOn(c.id, s) ? '拿掉' : '選' }}{{ sideName(s) }}</button>
             </span>
@@ -153,6 +168,7 @@ const capacity = computed(() => summary.value.capacity)
         <div class="kv" v-for="c in CATS" :key="c"><span :style="{ color: CAT_COLOR[c] }">{{ CATEGORY_NAME[c] }}</span><b class="mono" :data-cap="c">{{ capacity[c] }}</b></div>
         <p v-if="props.bridge === undefined" class="empty-note">選了橋就看得到四類的容量。</p>
         <p v-for="(n, i) in summary.notes.cyber" :key="i" class="note-line" data-note>{{ n }}</p>
+        <p v-if="pickedLicensed.length" class="note-line" data-license-picked>{{ pickedLicensed.join('、') }}帶授權鎖：開局之後每週帳單要付授權費，沒付就鎖住、功能停止。</p>
         <OwnedList :owned="owned" />
       </aside>
     </div>
@@ -166,6 +182,7 @@ const capacity = computed(() => summary.value.capacity)
 .pickwrap > .pick { width: 100%; margin-bottom: 0; }
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick .why { color: var(--warn); }
+.pick .lic { color: var(--warn); }
 .pt { font-size: var(--fs-md); color: var(--ap); min-width: 26px; text-align: right; }
 .sidebtns { display: inline-flex; gap: var(--space-2); flex: none; }
 .confirm { margin: var(--space-4) 0; display: grid; gap: var(--space-3); }

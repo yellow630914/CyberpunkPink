@@ -11,7 +11,7 @@
 - `arena`（0di）：功能欄寫了「`arena: { grades: [1, 2, 3] }`」的那一種多一個 `arena` 欄位（感官擂台；規則包 facility_types.json 的 arena 也是這個值）。
 - `board`（0ii）：SITES 16.4 的「牆報板與牆報亭」（設施名以「牆報板」開頭的那一列，id `notice_board`）寫 `board: true`——quest 的「看牆報」（W32，dev/adr/0021）
   與 CYBERSPACE 2.3 節都是站在設施種類 `board: true` 的格子上才列；內海入港廣場的牆報廣場（SITES 13.3 節）用同一個種類，所以一起有。
-  「暗礁的牆報」（SITES 13.4 節）現在是只有名字的地標（`landmark`），不是牆報板種類，不寫（回報給使用者決定）。
+  暗礁的牆報（SITES 13.4 節）照規格也是牆報（0in：LAYOUTS 49 的鯨落 F5 改成 `notice_board`），所以同一個種類；貼文要貼在它那個街區（`start.block`）或整區才看得到。
 - 不轉：出現在哪些區（`districts`）、`shop`、`jobs`、`train` 課程（SITES 16 是文字敘述；引擎暫定資料同樣沒轉）。
   營業時段（`hours`）、小地圖（`map`）、顧店的稱呼（`staff`）改由 facility_rooms.py 讀 SITES 16.6、17.5 節的表寫（0r-5）。
   這幾欄一次記一行 unresolved（field-skipped），不逐筆列。

@@ -129,6 +129,14 @@ export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): 
 /** 試載入的訊息裡年齡那一句（registry.validateEntries）：欄位表那邊的年齡檢查已經報了，不重複。 */
 const AGE_DUP = `不能低於 ${MIN_AGE}`
 
+/** 試載入的訊息「種類/id：欄位 說明」指的欄位，欄位表（schema）是不是已經對這一筆同一個欄位報過錯。 */
+function alreadyReported(mine: readonly WorldProblem[] | undefined, msg: string): boolean {
+  const m = /^[^：]*：\s*([A-Za-z0-9_.[\]]+)/.exec(msg)
+  if (!m || !mine) return false
+  const field = m[1]!
+  return mine.some((p) => p.source === 'schema' && p.level === 'error' && p.path !== '' && p.path === field)
+}
+
 function pushTo(byEntry: Record<string, WorldProblem[]>, all: WorldProblem[], p: WorldProblem): void {
   all.push(p)
   if (p.pack !== undefined && p.kind !== undefined && p.id !== undefined) (byEntry[entryKey(p.pack, p.kind, p.id)] ??= []).push(p)
@@ -188,6 +196,8 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
         for (const x of row.excluded) {
           for (const msg of x.problems) {
             if (msg.includes(AGE_DUP) && wanted(row.id) && x.op === 'set') continue
+            // 欄位表已經報過同一個欄位的錯（試載入的訊息開頭是「種類/id：欄位 …」）：不再報第二次（0ik⑩：一筆 3 個錯不能算成 6 個）
+            if (x.op === 'set' && wanted(row.id) && alreadyReported(byEntry[entryKey(row.id, x.kind, x.id)], msg)) continue
             pushTo(byEntry, problems, errorOf({ source: 'load', path: '', msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
           }
         }
@@ -198,7 +208,7 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
           const src = ctx.packs.find((x) => x.id === row.id)
           for (const kind of src ? kindsOfPack(src) : []) {
             for (const e of entriesOf(src!, kind)) {
-              if ((byEntry[entryKey(row.id, kind, e.id)] ?? []).some((p) => p.source === 'load' || p.source === 'age')) continue
+              if ((byEntry[entryKey(row.id, kind, e.id)] ?? []).some((p) => p.source === 'load' || p.source === 'age' || (p.source === 'schema' && p.level === 'error' && p.op !== 'remove'))) continue
               pushTo(byEntry, problems, errorOf({ source: 'pack', path: '', msg: `這個世界包整個沒有套上，所以這一筆不會出現在遊戲裡：${why}`, kind, id: e.id, pack: row.id, op: 'set' }))
             }
           }

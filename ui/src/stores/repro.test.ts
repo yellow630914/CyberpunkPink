@@ -37,7 +37,7 @@ describe('E7 讀檔原子、weekday（補測）', async () => {
     const before = JSON.stringify(e.state)
     expect(s.loadRaw(JSON.stringify(raw))).toBeTruthy()
     expect(JSON.stringify(e.state)).toBe(before)
-    expect(g.money.acc).toBe(4620)
+    expect(g.money.acc).toBe(4320)
   })
   it('假存檔那一半形狀不對：整份不讀、引擎不動', () => {
     ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }

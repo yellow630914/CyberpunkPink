@@ -2,7 +2,7 @@
 // 任務標記蓋在人身上、人的格子動作路由表、車廂與家與網內都讀引擎給的人、改名、機庫的器靈訂閱列。
 // 不變式（介面）：1347 畫面不挑人的格子、1348「附近的人」只照引擎的分組、1349 人的格子動作走同一張路由表。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫它接上的函式（lib/peopleView 的 walkToApproach、usePerson）。
-// 附近的人用一個假的 people.nearby（引擎的 nearbyPeople 的形狀）；引擎的真資料用示意世界包比對另一個引擎。
+// 附近的人用一個假的 people.nearby（引擎的 nearbyPeople 的形狀）；引擎的真資料用正式世界比對另一個引擎。
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -11,13 +11,12 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { Game, FakeProvider } from '@engine/src'
-import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { nearbyPeople } from '@engine/src/features/npcs'
 import type { NearbyPerson } from '@engine/src/features/npcs'
 import type { QuestMarker } from '@engine/src/features/quest'
 import { useEngine } from '../../src/stores/engine'
-import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
+import { FORMAL_CONTENT } from '../../src/data/formal'
 import NearbyPeople from '../../src/components/people/NearbyPeople.vue'
 import GridMap from '../../src/components/GridMap.vue'
 import SpiritSub from '../../src/components/garage/SpiritSub.vue'
@@ -67,12 +66,12 @@ function start(seed = 5) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, demo: { on: true } })).toEqual([])
+  expect(e.newGame({ seed, draft: DRAFT })).toEqual([])
   e.setAi({ useAi: false })
   return { e, pinia }
 }
 function oracle(e: Eng): Game {
-  const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, withDemoOrigins(demoPack())], fakeProvider: new FakeProvider() })
+  const g = new Game({ features: allFeatures(), content: FORMAL_CONTENT, fakeProvider: new FakeProvider() })
   expect(g.load(e.save())).toBeNull()
   return g
 }
@@ -177,7 +176,7 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     expect(nearbySrc).toContain('v-for="p in list.folded"')
   })
 
-  it('真引擎：people.nearby() 就是引擎的 nearbyPeople（示意世界、另一個引擎讀同一份存檔）', () => {
+  it('真引擎：people.nearby() 就是引擎的 nearbyPeople（正式世界、另一個引擎讀同一份存檔）', () => {
     const { e } = start()
     const g = oracle(e)
     // 待修 0w（不變式 2784）：引擎的 nearbyPeople 本身就不回路人，store 的再過濾不改任何東西
@@ -313,9 +312,9 @@ describe('家、車廂、網內與主畫面', () => {
     expect(mainSrc).not.toContain('e.people.here()')
   })
 
-  it('改名：ui/src 沒有「這裡的人」（data/demo/lore.ts 是世界書的正文，不是介面文字，不改）', () => {
+  it('改名：ui/src 沒有「這裡的人」', () => {
     const files = import.meta.glob('../../src/**/*.{vue,ts}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    const hits = Object.entries(files).filter(([f, s]) => !f.endsWith('data/demo/lore.ts') && !f.endsWith('content.generated.ts') && s.includes('這裡的人')).map(([f]) => f)
+    const hits = Object.entries(files).filter(([f, s]) => !f.endsWith('content.generated.ts') && s.includes('這裡的人')).map(([f]) => f)
     expect(hits).toEqual([])
   })
 

@@ -12,13 +12,14 @@ import type { GameState, ImageSubjectRef } from '../../core/types'
 import { isRecord } from '../../core/util/sanitize'
 import type { AiErrorKind } from '../ai/provider'
 import { AiError, aiErrorText } from '../ai/provider'
-import { clampRequest } from './compose'
+import { capsFor, clampRequest, kindOfKey } from './compose'
 import type { ImageHub, ImageRoute } from './hub'
 import { NO_ADULT_SERVICE, NO_IMAGE_SERVICE } from './hub'
 import { findReport, reportStamp } from './report'
 import type { ImageSettings } from './settings'
 import { subjectId } from './subject'
-import type { StoryboardImage } from './tasks'
+import type { ImagePurpose } from './hub'
+import type { ImagePrep, StoryboardImage } from './types'
 import type { ImageCaps, ImageFrom, ImageRating, ImageRequest, ImageResult, ImageStore } from './types'
 import { addVersion, parseImageKey, runOf } from './versions'
 
@@ -81,6 +82,24 @@ export interface ImageJob {
   pov?: 'first' | 'third'
   /** scene：分鏡的那一張 */
   plan?: StoryboardImage
+  /**
+   * scenes（0ek-E，照 ElondiaRPG 的手動分段，A8）：玩家勾的位置（段落編號，從 1 起）、已經有而且留著的位置、續寫從第幾段起、每個位置的方向。
+   * 沒有 spots 是自動分段：分鏡成功之後換掉這則全部的插圖（A9）
+   */
+  spots?: number[]
+  kept?: number[]
+  since?: number
+  directions?: Record<string, string>
+  /** scene：插在那一段的錨點（0ek-E，H2） */
+  anchor?: string
+  /** 立繪：指定的描述（工作台改過、或記住的；0ek-E，D4）。沒有就照模板重組 */
+  description?: string
+  /** 立繪：預處理之前的描述（完成時記進版本，F5） */
+  semantic?: string
+  /** 預處理用的寫法 id（none 是不預處理） */
+  writing?: string
+  /** 立繪：畫的時候的性別（R2） */
+  gender?: string
   /** 微調、圖生圖：從哪一版改（版本的鍵） */
   base?: string
   preset?: string
@@ -116,10 +135,10 @@ export interface ImageJob {
   /** scene：這一則的第幾張、共幾張（展開時填） */
   part?: { n: number; of: number }
   /**
-   * 預處理是怎麼做的：ai 是 AI 預處理過；rules 是照規則組組的（只有 AI 全關時的立繪，R1，等於 ElondiaRPG 的「不預處理」）。
+   * 預處理是怎麼做的：ai 是 AI 預處理過；rules 是照規則組組的（只有 AI 全關時的立繪，R1）；none 是這個服務選了「不預處理」（0ek-E，描述原樣送出）。
    * 微調、進階送出的沒有（不預處理）。介面「等你確認」照它寫「預處理好了」或「用規則組組好了」
    */
-  prep?: 'ai' | 'rules'
+  prep?: ImagePrep
   /** 完成的那一版 */
   version?: string
   finished?: number
@@ -148,8 +167,8 @@ export interface ImageJobView {
   tries: number
   /** 失敗的分類（errorKind） */
   errorKind?: ImageErrorKind
-  /** 預處理是 AI 還是規則組（ImageJob.prep） */
-  prep?: 'ai' | 'rules'
+  /** 預處理是 AI、規則組還是不預處理（ImageJob.prep） */
+  prep?: ImagePrep
   /** scene：第幾張、共幾張 */
   part?: { n: number; of: number }
   /**
@@ -171,8 +190,15 @@ export interface ImagePrepared {
   notes: string[]
   rating: ImageRating
   sheet?: string
-  /** AI 預處理過（ai），或照規則組組的（rules）；不預處理的（微調、進階）沒有 */
-  prep?: 'ai' | 'rules'
+  /** AI 預處理過（ai）、照規則組組的（rules）或服務選了不預處理（none）；微調、進階沒有 */
+  prep?: ImagePrep
+  /** 立繪：預處理之前的描述；寫法 id（0ek-E） */
+  semantic?: string
+  writing?: string
+  /** 插圖：那一段的錨點 */
+  anchor?: string
+  /** 立繪：性別（R2） */
+  gender?: string
 }
 
 export type ImagePrepareResult =
@@ -209,10 +235,10 @@ class SourceGate {
 
   constructor(private host: Pick<ImageQueueHost, 'now' | 'sleep'>) {}
 
-  async acquire(caps: ImageCaps, signal: AbortSignal): Promise<void> {
+  async acquire(caps: ImageCaps, signal: AbortSignal, perSource = caps.maxConcurrent): Promise<void> {
     for (;;) {
       if (signal.aborted) throw cancelError()
-      if (this.active < caps.maxConcurrent) {
+      if (this.active < Math.max(1, Math.min(caps.maxConcurrent, perSource))) {
         const wait = this.last + caps.minIntervalMs - this.host.now()
         if (wait <= 0) {
           this.active++
@@ -242,6 +268,12 @@ export function retryDelay(err: AiError, tries: number): number | null {
   if (err.kind === 'rate_limit') return tries < RATE_LIMIT_WAITS.length ? err.retryAfterMs ?? RATE_LIMIT_WAITS[tries]! : null
   if (err.kind === 'network' || err.kind === 'timeout' || err.kind === 'overloaded') return tries < CONNECTION_WAITS.length ? CONNECTION_WAITS[tries]! : null
   return null
+}
+
+/** 一張工作的用途（R3，0ek-E）：插圖（scenes、scene、插圖的鍵）走 scene，其餘（立繪）走 portrait。 */
+export function purposeOf(job: Pick<ImageJob, 'kind' | 'key'>): ImagePurpose {
+  if (job.kind === 'scenes' || job.kind === 'scene') return 'scene'
+  return job.key && parseImageKey(job.key)?.type === 'r' ? 'scene' : 'portrait'
 }
 
 /** 版本 meta 的 subject：立繪 `<kind>:<id>`，插圖 `r:<reportId>`。 */
@@ -394,6 +426,8 @@ export class ImageQueue {
       delete job.confirmed
       delete job.edited
       delete job.prep
+      delete job.semantic
+      delete job.writing
       job.notes = []
     }
     delete job.error
@@ -441,9 +475,9 @@ export class ImageQueue {
       else (req.params as unknown as Record<string, unknown>)[k] = v
       edited = true
     }
-    const r = this.host.hub.resolve(this.host.settings(), job.route)
+    const r = this.host.hub.resolve(this.host.settings(), job.route, purposeOf(job))
     if (r.ok) {
-      const c = clampRequest(req, r.caps)
+      const c = clampRequest(req, capsFor(r.caps, kindOfKey(job.key)))
       job.request = c.request
       job.notes = [...new Set([...job.notes, ...c.notes])]
     } else job.request = req
@@ -650,6 +684,10 @@ export class ImageQueue {
         if (p.model) job.model = p.model
         if (p.sheet) job.sheet = p.sheet
         if (p.prep) job.prep = p.prep
+        if (p.semantic !== undefined) job.semantic = p.semantic
+        if (p.writing) job.writing = p.writing
+        if (p.anchor !== undefined) job.anchor = p.anchor
+        if (p.gender !== undefined) job.gender = p.gender
       }
       if (this.needsReview(job) && !job.confirmed) {
         this.tokens.delete(job.id)
@@ -678,16 +716,16 @@ export class ImageQueue {
       if (!this.live(job, token)) return
       this.set(job, 'waiting')
       // 服務照路由再拿一次（來源可能在等的時候換了）：請求照它的能力再夾一次
-      const r = this.host.hub.resolve(this.host.settings(), job.route)
+      const r = this.host.hub.resolve(this.host.settings(), job.route, purposeOf(job))
       if (!r.ok) return this.fail(job, r.reason || (job.route === 'adult' ? NO_ADULT_SERVICE : NO_IMAGE_SERVICE), 'service')
-      const clamped = clampRequest(job.request!, r.caps)
+      const clamped = clampRequest(job.request!, capsFor(r.caps, kindOfKey(job.key)))
       job.request = clamped.request
       job.notes = [...new Set([...job.notes, ...clamped.notes])]
       job.source = r.name
       if (r.provider.source.model) job.model = r.provider.source.model
       const gate = this.gate(r.name)
       try {
-        await gate.acquire(r.caps, ac.signal)
+        await gate.acquire(r.caps, ac.signal, this.host.settings().perSource)
       } catch {
         return
       }
@@ -754,6 +792,10 @@ export class ImageQueue {
         params: { ...req.params }, ...(result.seed !== undefined ? { seed: result.seed } : {}), adult: req.adult, rating: job.rating ?? (req.adult ? 'explicit' : 'general'),
         ...(job.base ? { parent: job.base } : {}), ...(job.note ? { note: job.note } : {}),
         bytes: result.bytes, w: result.w, h: result.h, mime: result.mime, ...(job.sheet ? { sheet: job.sheet } : {}),
+        // 0ek-E（F5）：描述、預處理的方式與寫法、插圖的分鏡與位置
+        ...(job.semantic !== undefined && !job.edited ? { semantic: job.semantic } : {}), ...(job.prep ? { prep: job.prep } : {}), ...(job.writing ? { writing: job.writing } : {}),
+        ...(job.kind !== 'scenes' && job.plan ? { plan: JSON.parse(JSON.stringify(job.plan)) as StoryboardImage, after: job.plan.after } : {}),
+        ...(job.anchor !== undefined ? { anchor: job.anchor } : {}), ...(job.gender !== undefined ? { gender: job.gender } : {}),
       },
     })
     job.version = saved.meta.version
@@ -783,7 +825,7 @@ function sanitizeJob(x: unknown): ImageJob | null {
   job.tries = typeof job.tries === 'number' && Number.isSafeInteger(job.tries) ? job.tries : 0
   job.progress = null
   job.created = typeof job.created === 'number' ? job.created : 0
-  if (job.prep !== undefined && job.prep !== 'ai' && job.prep !== 'rules') delete job.prep
+  if (job.prep !== undefined && job.prep !== 'ai' && job.prep !== 'rules' && job.prep !== 'none') delete job.prep
   if (job.part !== undefined && !(isRecord(job.part) && Number.isSafeInteger(job.part.n) && Number.isSafeInteger(job.part.of))) delete job.part
   return job
 }

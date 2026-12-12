@@ -502,7 +502,7 @@ export function planAssembly(k: Kernel, state: GameState, o: PreviewOpts): Plan 
   if (info) {
     const priceData = { ...data, quality: quality ?? ('standard' as const) }
     result = {
-      grade: info.grade, legal: info.legal, price: productPrice(k.content, bp.id, priceData), weight: info.weight, stats: { ...info.stats }, affinity: { ...info.affinity },
+      grade: info.grade, legal: info.legal, price: productPrice(k.content, bp.id, priceData), weight: Math.round(info.weight * 100) / 100, stats: { ...info.stats }, affinity: { ...info.affinity },
       brands: [...brands], fullSet: brands.length === 1, seams: info.seams, allBio: info.allBio, overspec: overspec.length, quality, polishable,
       ...(bp.kind === 'cyberware' ? { sink: { base: bp.sink_cost ?? 0, parts: info.stats.sink ?? 0, total: (bp.sink_cost ?? 0) + (info.stats.sink ?? 0) } } : {}),
     }

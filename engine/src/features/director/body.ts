@@ -488,13 +488,18 @@ function seamCtx(k: Cx, phase: BodyPhase, state: GameState | undefined): Paramet
   return state ? effectCtx(k as Kernel, state, { source: 'builtin' }) : fakeCtx(k)
 }
 
-function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, state: GameState | undefined): string[] {
+/**
+ * inherited：這一個是 patch 的探測（0ik③）。patch 是改繼承來的選項，check 在原本那一個選項上：
+ * 這裡只看到要改的欄位，沒有 check 不代表原本沒有（add 補一組 success 是合法的），所以不查「沒有 check 只寫 any」；
+ * 解開之後的完整選項（everyOption、resolveBody 之後）照舊查。
+ */
+function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, state: GameState | undefined, inherited = false): string[] {
   const p: string[] = []
   const table = o.outcomes
   if (table === undefined) return p
   if (!isRecord(table)) return [`${path}.outcomes：要是 { critical?, success?, fail?, fumble?, any? }`]
   for (const key of Object.keys(table)) if (!(OUTCOME_KEYS as readonly string[]).includes(key)) p.push(`${path}.outcomes.${key}：只有 ${OUTCOME_KEYS.join('、')}`)
-  if (o.check === undefined && Object.keys(table).some((key) => key !== 'any')) p.push(`${path}：沒有 check 的選項只寫 any（結果只有一組）`)
+  if (!inherited && o.check === undefined && Object.keys(table).some((key) => key !== 'any')) p.push(`${path}：沒有 check 的選項只寫 any（結果只有一組）`)
   const ctx = state ? effectCtx(k as Kernel, state, { source: 'builtin' }) : fakeCtx(k)
   // chain 以外的指示（fight、start、move 到要地）：和 adult_scene 不能同時寫。chain 可以：場景做完再接續（M7-small-5；dev/adr/0060 第二節）
   let directives = 0
@@ -523,7 +528,7 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
   return p
 }
 
-function optionProblems(k: Cx, o: unknown, path: string, phase: BodyPhase, state: GameState | undefined): string[] {
+function optionProblems(k: Cx, o: unknown, path: string, phase: BodyPhase, state: GameState | undefined, inherited = false): string[] {
   if (!isRecord(o)) return [`${path}：要是選項（物件）`]
   const p: string[] = []
   if (!isText(o.text)) p.push(`${path}.text 要是選項的一句話`)
@@ -539,7 +544,7 @@ function optionProblems(k: Cx, o: unknown, path: string, phase: BodyPhase, state
       if (phase !== 'load' && c.attr === undefined && k.content.list('skill').length > 0 && !isText(k.content.get('skill', c.skill)?.attr)) p.push(`${path}.check：${c.skill} 沒有預設的屬性，要寫 [基本功, 屬性, 難度]`)
     }
   }
-  p.push(...outcomesProblems(k, o as unknown as OptionDef, path, phase, state))
+  p.push(...outcomesProblems(k, o as unknown as OptionDef, path, phase, state, inherited))
   p.push(...seamProblems(k, o, path, seamCtx(k, phase, state)))
   if (o.adult_scene !== undefined) p.push(...sceneProblems(o.adult_scene, `${path}.adult_scene`))
   if (o.flags !== undefined && !isTextList(o.flags)) p.push(`${path}.flags 要是字串的陣列`)
@@ -603,7 +608,7 @@ function patchProblems(k: Cx, raw: unknown, path: string, phase: BodyPhase, stat
     const outcomes = { ...(isRecord(fields.outcomes) ? fields.outcomes : {}), ...(isRecord(add) ? add : {}) }
     if (add !== undefined && !isRecord(add)) p.push(`${at}.add 要是 { 成功程度: [效果] }（接在那一格後面）`)
     const probe = { ...fields, text: fields.text ?? '（繼承的選項）', ...(Object.keys(outcomes).length > 0 ? { outcomes } : {}) }
-    p.push(...optionProblems(k, probe, at, phase, state))
+    p.push(...optionProblems(k, probe, at, phase, state, true))
   }
   return p
 }

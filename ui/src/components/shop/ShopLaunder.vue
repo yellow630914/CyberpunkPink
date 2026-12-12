@@ -16,34 +16,36 @@ const props = defineProps<{ site: string }>()
 const e = useEngine()
 const ui = useUi()
 const row = computed(() => e.trade.launderRows().find((r) => r.id === props.site) ?? null)
+/** 兌換窗口（網內銀行分行，引擎的 exchange: true）只換錢、不洗錢：標題與按鈕寫「兌換」；真正的洗錢據點照舊（0io） */
+const verb = computed(() => (row.value?.exchange ? '兌換' : '洗錢'))
 const to = ref<'cred' | 'cash'>('cred')
 const amount = ref<number | null>(null)
 const opts = computed(() => ({ site: props.site, to: to.value, amount: Math.floor(Number(amount.value ?? 0)) }))
-const reason = computed(() => (amount.value === null || amount.value === undefined || Number(amount.value) < 1 ? '先寫要洗多少。' : e.trade.launderBlock(opts.value)))
+const reason = computed(() => (amount.value === null || amount.value === undefined || Number(amount.value) < 1 ? `先寫要${row.value?.exchange ? '兌換' : '洗'}多少。` : e.trade.launderBlock(opts.value)))
 async function go() {
   const r = await e.trade.launder(opts.value)
-  const why = failText(r, '現在洗不了。')
+  const why = failText(r, `現在${row.value?.exchange ? '兌換' : '洗'}不了。`)
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '洗好了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? (row.value?.exchange ? '兌換好了。' : '洗好了。'))
   amount.value = null
 }
 </script>
 
 <template>
   <section v-if="row" class="launder" data-launder>
-    <p class="h">洗錢：{{ row.name }}<Hint title="洗錢">現金晶片換成帳上的錢（或反過來），店家抽一成；每週有上限。能不能洗、為什麼不能，是系統說的。</Hint></p>
+    <p class="h" data-launder-title>{{ verb }}：{{ row.name }}<Hint :title="verb">現金晶片換成帳上的錢（或反過來），店家抽{{ Math.round(row.fee * 100) }}%；每週有上限。能不能{{ row.exchange ? '換' : '洗' }}、為什麼不能，是系統說的。</Hint></p>
     <div class="kv"><span>抽成</span><b data-launder-fee>{{ Math.round(row.fee * 100) }}%</b></div>
     <div class="kv"><span>這一週</span><b class="mono" data-launder-left>已洗 <MoneyTag kind="cash" :amount="row.used" :size="12" />，還能洗 <MoneyTag kind="cash" :amount="row.left" :size="12" />（上限 {{ fmt(row.cap) }}）</b></div>
     <p v-if="row.block" class="blocking" data-launder-block>{{ row.block }}</p>
     <div class="go left">
-      <label class="sr-only" for="launder-to">洗成什麼</label>
+      <label class="sr-only" for="launder-to">{{ row.exchange ? '換成什麼' : '洗成什麼' }}</label>
       <select id="launder-to" v-model="to" class="sel" data-launder-to>
         <option value="cred">現金晶片 → 帳戶</option>
         <option value="cash">帳戶 → 現金晶片</option>
       </select>
       <label class="sr-only" for="launder-amount">金額</label>
       <input id="launder-amount" v-model.number="amount" class="inp" type="number" min="1" step="1" placeholder="金額（抽成之前）" data-launder-amount>
-      <ReasonButton sm pri :reason="reason" data-launder-go @go="go">洗</ReasonButton>
+      <ReasonButton sm pri :reason="reason" data-launder-go @go="go">{{ row.exchange ? '兌換' : '洗' }}</ReasonButton>
     </div>
   </section>
 </template>

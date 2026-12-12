@@ -27,7 +27,6 @@ import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
 import RosterDialog from '../../src/dialogs/RosterDialog.vue'
 import BridgeTab from '../../src/dialogs/character/BridgeTab.vue'
 import { favorTotals, knownRows, personRows, filterPersons, recruitIds } from '../../src/lib/peopleView'
-import { demoPack, demoStartFeature } from '../../src/data/demo'
 
 // ---- 假資料 ----
 
@@ -455,30 +454,5 @@ describe('畫面沒有規則', () => {
     }
     // 階段的名字與下限只從引擎的 STAGES 來，不自己寫 20、40、60、80
     expect(viewSrc).not.toMatch(/>=\s*(20|40|60|80)\b/)
-  })
-})
-
-// ---- 示意世界包 ----
-
-describe('示意世界包的人', () => {
-  it('載得進去：固定 NPC 用 engine/data 已有的 id；名冊有小麥與雷，候選人有奈奈與喬；每區有生成規則', () => {
-    const g = new Game({ features: [...allFeatures(), demoStartFeature()], content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    expect(g.k.content.has('npc', 'npc_xiaomai')).toBe(true)
-    expect(g.k.content.list('npc_gen')).toHaveLength(8)
-    expect(g.k.content.get<{ id: string; paths?: unknown[] }>('npc', 'npc_xiaomai')?.paths).toBeTruthy()
-    // 核心包的簡表被換成完整的，不重複
-    expect(g.k.content.list('npc').filter((n) => n.id === 'npc_xiaomai')).toHaveLength(1)
-  })
-  it('開新局建角之後名冊裡有小麥與雷（引擎的角色、帶路數、忠誠）；候選人是奈奈與喬', () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    e.newGame({ seed: 3, draft: DRAFT as never })
-    const view = e.people.roster()
-    expect(view.members.map((m) => m.id).sort()).toEqual(['npc_ray', 'npc_xiaomai'])
-    expect(e.people.candidates().map((c) => c.who).sort()).toEqual(['npc_jo', 'npc_nana'])
-    expect(e.state.actors.npc_xiaomai!.ext.paths).toBeTruthy()
-    expect(e.people.loyalty('npc_xiaomai')).not.toBeNull()
-    expect(e.people.affinity('npc_xiaomai')).toBeGreaterThan(0)
-    expect(e.people.stage('npc_xiaomai').name).toBeTruthy()
   })
 })

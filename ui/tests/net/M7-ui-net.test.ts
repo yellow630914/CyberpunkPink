@@ -10,10 +10,7 @@ import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { BattleSetup, ContentPack } from '@engine/src'
 import { laceUnit, netAvatar } from '@engine/src/testkit'
-import { readRun } from '@engine/src/features/netrun'
 import { useEngine } from '../../src/stores/engine'
-import { DIVE_SHOP } from '../../src/data/demo/net'
-import { CLAM_SITE, REEF_SITE } from '../../src/data/demo'
 import BodyRepairDialog from '../../src/dialogs/BodyRepairDialog.vue'
 import NetTab from '../../src/dialogs/character/NetTab.vue'
 import NetCombatScreen from '../../src/screens/NetCombatScreen.vue'
@@ -52,59 +49,8 @@ const sys = (e: Eng, changes: unknown[]) => expect(e.commit({ summary: '測試�
 // 一、千衣迴廊的「換回」要帶 kernel：按了才扣探索回合
 // ===================================================================================================================
 
-async function setupDemo(seed = 5): Promise<{ pinia: Pinia; e: Eng }> {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const e = useEngine()
-  expect(e.newGame({ seed, draft: DRAFT, demo: { on: true, sink: true } })).toEqual([])
-  e.setAi({ useAi: false })
-  return { pinia, e }
-}
-/** 0eg：0cu（20a7760）之後 launch 開出來的報告也交給導演，進沉船帶那一步會開出「網內被追蹤」的事件（cm_net_trace30）擋住後面的提交；
- *  這裡的測試要看的是牆外的畫面，不是那個事件，所以先照引擎的選項把它答掉 */
-async function clearEvents(e: Eng): Promise<void> {
-  for (let i = 0; i < 10 && e.event.view(); i++) await e.event.choose(e.event.view()!.options.find((x) => !x.locked)!.id)
-  expect(e.event.view()).toBeNull()
-}
-async function toDeep(e: Eng): Promise<void> {
-  const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
-  expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
-  expect((await e.dive.enter()).status).toBe('applied')
-  expect((await e.dive.go(CLAM_SITE)).status).toBe('applied')
-  expect((await e.reef.buy()).status).toBe('applied')
-  expect((await e.dive.go(REEF_SITE)).status).toBe('applied')
-  expect(e.reef.start()).toBeNull()
-  for (let i = 0; i < 12 && e.reef.view().passage; i++) {
-    const p = e.reef.view().passage!
-    const best = p.rollers[0]!.options.slice().sort((a, b) => b.chance - a.chance)[0]!
-    const r = await e.reef.leg({ actor: p.rollers[0]!.id, attr: best.attr })
-    expect(r.status, String(r.reason)).toBe('applied')
-  }
-  await clearEvents(e)
-  const st = e.state as unknown as { maps: { at: { map: string }; instances: Record<string, { gen?: { map: { sheets: Array<{ id: string; cells?: Array<{ mark: string; at: [number, number] }> }> } } }> } }
-  const sheets = st.maps.instances[st.maps.at.map]!.gen!.map.sheets
-  const last = sheets[sheets.length - 1]!
-  const seam = last.cells!.find((c) => c.mark === 'p')!
-  sys(e, [{ op: 'map.at', to: { map: st.maps.at.map, sheet: last.id, x: seam.at[0], y: seam.at[1] } }])
-  expect((await e.wreck.use('wreck.seam')).status).toBe('applied')
-  expect((await e.colony.use('colony.dive')).status).toBe('applied')
-}
-
+// 0cy 2B-2：換回「真的花一個探索回合」的行為測試靠示意包的沉船到千衣迴廊那一條路，已刪；引擎端有（engine/tests/features/M6-deep-seas.test.ts），這裡只留 store 傳 game.k 的檢查。
 describe('一、千衣迴廊的換回要花一個探索回合（M7-net-gaps 第 10 節）', () => {
-  it('換回：臨時外觀沒了，網內行程的探索回合多一個，報告說花了回合', async () => {
-    const { e } = await setupDemo()
-    await toDeep(e)
-    const pc = e.state.pc!
-    const ext = (e.state.ext as unknown as { deep: { run: Rec } & Rec }).deep
-    sys(e, [{ op: 'ext', key: 'deep', value: { ...ext, run: { ...ext.run, costume: { [pc]: { style: '舞衣', value: 4 } } } } }])
-    expect(e.deep.changeBackBlock()).toBeNull()
-    const round0 = readRun(e.state)!.round
-    const r = await e.deep.changeBack()
-    expect(r.status, r.reason).toBe('applied')
-    expect(readRun(e.state)!.round).toBe(round0 + 1)
-    expect(e.state.reports.at(-1)!.outcome.summary + (e.state.reports.at(-1)!.narration?.results ?? []).join('')).toContain('探索回合')
-  })
-
   it('原始碼：兩個入口都傳 game.k', async () => {
     const src = (await import('../../src/stores/engine.ts?raw')).default as string
     expect(src).toContain('deepChangeBackBlock(game.state, game.k)')

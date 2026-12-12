@@ -130,6 +130,14 @@ describe('logEntryOf（M0-ui-engine 第二節；UI 第 3.2 節）', () => {
     expect(e.roll).toMatchObject({ skill: '', mod: 3 })
   })
 
+  it('0ik⑩ roll：戰鬥命中的擲骰沒有基本功與屬性那一項時寫「命中」，不是空字串', () => {
+    const e = logEntryOf(rep({ timeline: [{ layer: 'meat', actor: 'pc', text: '', tag: 'hit', roll: roll({ parts: [{ label: '通用手槍框', value: 4, source: 'weapon' }, { label: '距離', value: 1, source: 'range' }] as Roll['parts'] }) }] }))
+    expect(e.roll).toMatchObject({ skill: '命中', mod: 5 })
+    // 不是命中拍的照舊
+    const f = logEntryOf(rep({ timeline: [{ layer: 'meat', actor: 'pc', text: '', tag: 'other', roll: roll({ parts: [{ label: '通用手槍框', value: 4, source: 'weapon' }] as Roll['parts'] }) }] }))
+    expect(f.roll).toMatchObject({ skill: '' })
+  })
+
   it('M0-ui-engine 第二節 roll：取第一個有 roll 的節拍，前面沒有 roll 的節拍跳過、後面的不看', () => {
     const e = logEntryOf(rep({
       timeline: [

@@ -2,7 +2,7 @@
 //   (1) 小隊列（partyRows）的衍生數值包在引擎的 k.passives.reuseAll 裡：每一列和不包一樣（走幾步、受傷之後也一樣），被動效果真的少算。
 //   (2) GridMap 的棋子：left／top 固定在左上角，位置用 transform 平移自己寬高的幾倍；視窗捲動時同一個棋子只有 transform 變；
 //       transition 只動 transform（合成器做，不必每一幀重算樣式、重新排版）；停下來的位置和以前的 left／top 一樣；prefers-reduced-motion 照舊不動畫。
-// 不變式 2910～2911：畫面包 reuseAll 的查詢，結果和不包完全一樣。內容用示意局。
+// 不變式 2910～2911：畫面包 reuseAll 的查詢，結果和不包完全一樣。內容用正式世界的新局。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -35,7 +35,7 @@ describe('0dj 小隊列：衍生數值包在 reuseAll 裡，結果和不包一�
   function start(seed = 5) {
     setActivePinia(createPinia())
     const e = useEngine()
-    expect(e.newGame({ seed, draft: DRAFT, demo: { on: true } })).toEqual([])
+    expect(e.newGame({ seed, draft: DRAFT })).toEqual([])
     e.setAi({ useAi: false })
     return e
   }

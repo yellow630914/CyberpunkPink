@@ -2,7 +2,7 @@
 import { computed, reactive, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { fieldWhy, NOT_SUPPORTED } from '../../lib/imageView'
+import { fieldWhy, NOT_SUPPORTED, reviewLead } from '../../lib/imageView'
 
 /**
  * 進階：預處理完先停下來等你確認（PROMPTS 10.5、10.6）。把引擎預處理好的請求（正向、負向、尺寸、種子、步數、cfg、取樣器、排程）
@@ -42,7 +42,7 @@ const why = (k: Parameters<typeof fieldWhy>[1]): string | null => fieldWhy(caps.
 
 <template>
 <div v-if="job && job.request" class="rv" data-review>
-  <p class="img-note"><b>預處理好了，等你確認。</b>下面的字你可以改；送出之前不會花任何算力。</p>
+  <p class="img-note" data-review-lead><b>{{ reviewLead(job.prep) }}</b>下面的字你可以改；送出之前不會花任何算力。</p>
   <label class="img-fld wide"><span>正向（{{ caps?.promptMode === 'sentence' ? '英文句子' : '標籤' }}）</span>
     <textarea v-model="f.positive" class="img-inp" rows="5" data-rv-positive /></label>
   <label class="img-fld wide" :class="{ off: why('negative') }"><span>負向</span>

@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import type { ImageVersionMeta } from '@engine/src'
+import { REMOVE_CURRENT_BLOCK, SCENE_NOTE_MAX, parseImageKey } from '@engine/src'
+import type { ImagePreview, ImageVersionMeta, StoryboardImage } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, versionLabel } from '../../lib/imageView'
 import MaskPainter from './MaskPainter.vue'
 
 /**
- * 進階：生成之後把一版的提示詞與參數帶進來改（PROMPTS 10.6）。種子沿用或指定；模式：重畫、圖生圖（強度）、局部重繪（塗遮罩）；
- * 指定立繪當參考（服務支援時）；上傳一張當起點。送出 → images.studio。不檢查任何文字、不鎖負面提示詞；服務不支援的欄位灰掉，夾值是引擎的。
+ * 進階工作台（PROMPTS 10.6；照 ElondiaRPG 的 PortraitStudio）：
+ * - 立繪的第一步是「描述」（D4）：改描述、只預處理看結果、預處理並生圖、記住描述、依角色資料重組（清掉記住的）。
+ * - 插圖有「重新分鏡」（D11）：寫一句想改的，AI 照原本的分鏡改寫，看過再送出。
+ * - 每一版：設成目前、下載、刪除（只能刪不是目前的）。
+ * - 生成之後把一版的提示詞與參數帶進來改。種子沿用或指定；模式：重畫、圖生圖（強度）、局部重繪（塗遮罩）；指定立繪當參考（服務支援時）；上傳一張當起點。
+ * 送出 → images.studio（新的一版設成目前）。不檢查任何文字、不鎖負面提示詞；服務不支援的欄位灰掉，夾值是引擎的。
  */
 const props = defineProps<{ imgKey: string; meta: ImageVersionMeta }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'pick', version: string): void }>()
@@ -19,7 +24,7 @@ const caps = computed(() => { const r = eng.images.route(props.meta.adult ? 'adu
 const f = reactive(formOf(props.meta))
 watch(() => props.meta.version, () => { const keep = f.mode; Object.assign(f, formOf(props.meta), { mode: keep }); baseVersion.value = props.meta.version })
 const why = (k: Parameters<typeof fieldWhy>[1]): string | null => fieldWhy(caps.value, k)
-const fixed = computed(() => sizeChoices(caps.value))
+const fixed = computed(() => sizeChoices(caps.value, props.imgKey))
 function setFixed(ev: Event): void {
   const [w, h] = (ev.target as HTMLSelectElement).value.split('x')
   f.w = w ?? f.w
@@ -75,6 +80,80 @@ async function upload(ev: Event): Promise<void> {
   if (fileEl.value) fileEl.value.value = ''
 }
 
+// ---- 立繪：描述這一步（D4） ----
+const parsedKey = computed(() => parseImageKey(props.imgKey))
+const subject = computed(() => (parsedKey.value?.type === 'p' ? { kind: parsedKey.value.kind, id: parsedKey.value.id } : null))
+const desc = reactive({ text: '', base: '', remembered: false, reason: '' as string, busy: false, result: null as ImagePreview | null })
+async function loadDesc(): Promise<void> {
+  if (!subject.value) return
+  const d = await eng.images.describe(subject.value, { adult: props.meta.adult })
+  if (d.ok) { desc.text = d.text; desc.base = d.base; desc.remembered = d.remembered; desc.reason = '' } else desc.reason = d.reason
+}
+async function preprocessOnly(): Promise<void> {
+  if (!subject.value || desc.busy) return
+  desc.busy = true
+  desc.result = null
+  try { desc.result = await eng.images.preview({ kind: 'portrait', subject: subject.value, adult: props.meta.adult, description: desc.text }) }
+  catch (e) { desc.result = { ok: false, reason: (e as Error).message } }
+  finally { desc.busy = false }
+}
+function preprocessAndDraw(): void {
+  if (!subject.value) return
+  const id = eng.images.portrait(subject.value, { description: desc.text, ...(props.meta.adult ? { adult: true } : {}), current: true })
+  const j = eng.images.job(id)
+  if (j?.status === 'failed') ui.toast(j.error ?? '現在畫不了。', 'warn')
+  else { ui.toast(eng.imageSettings.review ? '預處理完會先停下來等你確認。' : '排進佇列了。'); emit('close') }
+}
+async function rememberDesc(): Promise<void> {
+  if (!subject.value) return
+  await eng.images.remember(subject.value, desc.text)
+  desc.remembered = desc.text.trim() !== ''
+  ui.toast('記住了：之後這個人的生成與重畫都照這份描述。')
+}
+async function rebuildDesc(): Promise<void> {
+  if (!subject.value) return
+  await eng.images.remember(subject.value, null)
+  await loadDesc()
+  desc.result = null
+  ui.toast('清掉記住的描述，照角色資料重組了。')
+}
+onMounted(() => { void loadDesc() })
+
+// ---- 插圖：重新分鏡（D11） ----
+const redo = reactive({ note: '', busy: false, reason: '', plan: null as StoryboardImage | null, positive: '', request: null as Parameters<typeof eng.images.studio>[1] | null, notes: [] as string[] })
+async function replan(): Promise<void> {
+  if (redo.busy) return
+  redo.busy = true
+  redo.reason = ''
+  redo.plan = null
+  try {
+    const r = await eng.images.replan(props.imgKey, redo.note, { version: props.meta.version })
+    if (r.ok) { redo.plan = r.plan; redo.request = r.request; redo.positive = r.request.positive; redo.notes = r.notes } else redo.reason = r.reason
+  } catch (e) { redo.reason = (e as Error).message }
+  finally { redo.busy = false }
+}
+function sendPlan(): void {
+  if (!redo.plan || !redo.request) return
+  const id = eng.images.studio(props.imgKey, { ...redo.request, positive: redo.positive }, { plan: redo.plan, from: 'studio', rating: redo.plan.rating, current: true })
+  const j = eng.images.job(id)
+  if (j?.status === 'failed') { ui.toast(j.error ?? '現在畫不了。', 'warn'); return }
+  ui.toast('排進佇列了（新的分鏡）。')
+  emit('close')
+}
+
+// ---- 每一版：設成目前、下載、刪除（不是目前的才能刪） ----
+async function makeCurrent(v: string): Promise<void> { if (!(await eng.images.setCurrent(props.imgKey, v))) ui.toast('找不到這一版。', 'warn') }
+async function dropVersion(v: string): Promise<void> { if (!(await eng.images.removeVersion(props.imgKey, v))) ui.toast('找不到這一版。', 'warn') }
+async function downloadVersion(v: string): Promise<void> {
+  const f = await eng.images.fileOf(v)
+  if (!f) { ui.toast('這一版沒有可以下載的圖。', 'warn'); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(f.blob)
+  a.download = `${subject.value ? '立繪' : '插圖'}-${v.slice(v.indexOf('~') + 1)}.${f.mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png'}`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
 const painter = ref<InstanceType<typeof MaskPainter> | null>(null)
 const busy = ref(false)
 async function send(): Promise<void> {
@@ -89,7 +168,7 @@ async function send(): Promise<void> {
     }
     const req = requestOfForm(f, { adult: props.meta.adult, size: { w: props.meta.w, h: props.meta.h }, base: baseVersion.value, ...(mask ? { mask } : {}), refs: refs.value })
     const from = f.mode === 'inpaint' ? 'inpaint' : f.mode === 'img2img' ? 'img2img' : 'studio'
-    eng.images.studio(props.imgKey, req, { from, ...(f.mode !== 'redraw' ? { base: baseVersion.value } : {}), rating: props.meta.rating, current: false })
+    eng.images.studio(props.imgKey, req, { from, ...(f.mode !== 'redraw' ? { base: baseVersion.value } : {}), rating: props.meta.rating, current: true })
     ui.toast('排進佇列了。')
     emit('close')
   } finally {
@@ -103,6 +182,52 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
 <div class="st" data-studio>
   <div class="img-row"><b>進階：改提示詞與參數</b><span class="grow" /><button type="button" class="btn sm ghost" data-st-close @click="emit('close')">收起來</button></div>
   <p class="img-note">已帶入{{ label(meta) }}的提示詞與參數；來源「{{ meta.source || '（上傳）' }}」，{{ FROM_TEXT[meta.from] }}。</p>
+
+  <section v-if="subject" class="st-sec" data-st-describe>
+    <b>描述<small v-if="desc.remembered" class="img-note" data-desc-remembered>（記住的）</small></b>
+    <p v-if="desc.reason" class="img-err" data-desc-reason>{{ desc.reason }}</p>
+    <label v-else class="img-fld wide"><span>送給預處理的角色形象描述（改了再「預處理並生圖」；記住之後重畫、自動畫也照這份）</span><textarea v-model="desc.text" class="img-inp" rows="8" data-st-desc /></label>
+    <div class="img-row">
+      <button type="button" class="btn sm" :aria-busy="desc.busy" data-desc-preview @click="preprocessOnly">只預處理</button>
+      <button type="button" class="btn sm pri" data-desc-draw @click="preprocessAndDraw">預處理並生圖</button>
+      <button type="button" class="btn sm" data-desc-remember @click="rememberDesc">記住描述</button>
+      <button type="button" class="btn sm ghost" data-desc-rebuild @click="rebuildDesc">依角色資料重組</button>
+    </div>
+    <div v-if="desc.result" class="st-result" data-desc-result>
+      <p v-if="!desc.result.ok" class="img-err" data-desc-result-reason>{{ desc.result.reason }}</p>
+      <template v-else>
+        <p v-for="(n, i) in desc.result.notes" :key="`n${i}`" class="img-note">{{ n }}</p>
+        <div v-for="it in desc.result.items" :key="it.key">
+          <p class="img-note">預處理：{{ it.prep === 'ai' ? 'AI' : it.prep === 'rules' ? '規則組（AI 全關）' : '不預處理' }}<template v-if="it.writing">・寫法 {{ it.writing }}</template></p>
+          <pre class="st-pre" data-desc-positive>{{ it.request.positive }}</pre>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <section v-else class="st-sec" data-st-replan>
+    <b>重新分鏡</b>
+    <label class="img-fld wide"><span>想怎麼改（一句，選填）</span><input v-model="redo.note" class="img-inp" type="text" :maxlength="SCENE_NOTE_MAX" data-replan-note></label>
+    <div class="img-row"><button type="button" class="btn sm" :aria-busy="redo.busy" data-replan-go @click="replan">重新分鏡</button></div>
+    <p v-if="redo.reason" class="img-err" data-replan-reason>{{ redo.reason }}</p>
+    <div v-if="redo.plan" class="st-result" data-replan-result>
+      <p class="img-note" data-replan-scene>第 {{ redo.plan.after }} 段之後：{{ redo.plan.scene }}</p>
+      <p v-for="(n, i) in redo.notes" :key="i" class="img-note">{{ n }}</p>
+      <label class="img-fld wide"><span>組好的正向（可以再改）</span><textarea v-model="redo.positive" class="img-inp" rows="5" data-replan-positive /></label>
+      <div class="img-row"><button type="button" class="btn sm pri" data-replan-send @click="sendPlan">用這個分鏡送出</button></div>
+    </div>
+  </section>
+
+  <section class="st-sec" data-st-versions>
+    <b>每一版</b>
+    <div v-for="m in versions" :key="m.version" class="img-row st-ver" :data-st-version="m.version">
+      <span class="st-vl">{{ label(m) }}</span><span class="grow" />
+      <button v-if="!m.current" type="button" class="btn sm" data-st-ver-current @click="makeCurrent(m.version)">設成目前</button>
+      <button type="button" class="btn sm" data-st-ver-download @click="downloadVersion(m.version)">下載</button>
+      <button type="button" class="btn sm ghost" :class="{ 'is-unavailable': m.current }" :aria-disabled="m.current || undefined" :title="m.current ? REMOVE_CURRENT_BLOCK : undefined" data-st-ver-drop @click="!m.current && dropVersion(m.version)">刪除</button>
+    </div>
+    <p class="img-note">目前那一版不能單獨刪（{{ REMOVE_CURRENT_BLOCK }}）；立繪要刪目前的在立繪框按「刪除」，插圖的「刪除」是整張。</p>
+  </section>
 
   <fieldset class="st-modes" aria-label="怎麼畫">
     <label><input v-model="f.mode" type="radio" value="redraw" data-mode="redraw">重畫</label>
@@ -154,6 +279,11 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
 
 <style scoped>
 .st { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg-1); min-width: 0; }
+.st-sec { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-2); min-width: 0; }
+.st-result { display: grid; gap: var(--space-2); }
+.st-pre { margin: 0; padding: var(--space-3); background: var(--bg-term); font: 500 var(--fs-sm)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.st-ver { justify-content: flex-start; flex-wrap: wrap; }
+.st-vl { font-size: var(--fs-fine); font-weight: 800; color: var(--ink-2); }
 .st-modes { display: flex; gap: var(--space-5); flex-wrap: wrap; border: 0; margin: 0; padding: 0; font-size: var(--fs-sm); font-weight: 800; }
 .st-modes label { display: inline-flex; gap: var(--space-2); align-items: center; }
 .st-modes label.off { opacity: .55; }

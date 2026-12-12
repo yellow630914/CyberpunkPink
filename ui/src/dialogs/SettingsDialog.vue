@@ -11,6 +11,7 @@ import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { useSaves } from '../stores/saves'
 import { useEngine, type WorldKind } from '../stores/engine'
+import type { SavedWorld } from '../lib/engineSave'
 import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE, SCENE_AFFINITY, SCENE_AFFINITY_RANGE, SCENE_AFFINITY_STEP } from '@engine/src/features/npcs'
 import type { LifeSettings } from '@engine/src/features/npcs'
 import { failText } from '../lib/lifeView'
@@ -100,7 +101,7 @@ async function onSeduce(ev: Event) {
 function toggleEvery() { if (!life.value) return; if (life.value.npcLifeEvery === 0) void setLife({ npcLifeEvery: lastEvery.value }); else { lastEvery.value = life.value.npcLifeEvery; void setLife({ npcLifeEvery: 0 }) } }
 function toggleIntimate() { if (!life.value) return; if (life.value.npcLifeIntimate === null) void setLife({ npcLifeIntimate: lastIntimate.value }); else { lastIntimate.value = life.value.npcLifeIntimate; void setLife({ npcLifeIntimate: null }) } }
 /** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
-const clash = ref<{ slot: number; saved: WorldKind; now: WorldKind } | null>(null)
+const clash = ref<{ slot: number; saved: SavedWorld; now: WorldKind } | null>(null)
 function save(i: number, confirmed = false) {
   const c = confirmed ? null : sv.worldClash(i)
   if (c) { clash.value = { slot: i, ...c }; return }

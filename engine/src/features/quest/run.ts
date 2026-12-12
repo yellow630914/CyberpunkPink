@@ -756,12 +756,14 @@ declare module '../../core' {
   }
 }
 
-/** 內嵌的委託的報酬預覽：報酬（C$，基本的；結算時看評價 ±）、預付比例（%）與金額、尾款 */
+/** 內嵌的委託的報酬預覽：報酬（C$，基本的；規則有加減時結算看評價 ±，見 rating_bonus）、預付比例（%）與金額、尾款 */
 export interface QuestPayPreview {
   reward: number
   pct: number
   advance: number
   balance: number
+  /** 報酬看評價加減時才有（{ S: 0.2, … }，不為 0 的）；沒有就是不看評價（0ik①） */
+  rating_bonus?: Record<string, number>
 }
 
 /** 這一個內嵌的委託的報酬預覽（沒有人回答是 undefined） */

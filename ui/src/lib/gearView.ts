@@ -10,6 +10,7 @@ import type { BlueprintEntry, Gear, PartEntry } from '@engine/src/features/gear'
 import { ACCESSORY_SLOTS, CARRY_SLOTS, WEAR_SLOTS } from '@engine/src/features/gear'
 import type { Grade } from '../data/types'
 import { brandName, categoryName, plainName } from './displayName'
+import { nameWithAlias } from './toyView'
 
 /** 物品格要的最小資料（ItemSlot 讀這幾個欄位）。 */
 export interface SlotItem {
@@ -225,7 +226,7 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
   const item = look.item(stack.id)
   if (item) {
     const legal = legalName(item.legal)
-    const nm = styledName(look, withoutGradeMark(item.name, item.grade), stack)
+    const nm = nameWithAlias(styledName(look, withoutGradeMark(item.name, item.grade), stack), item)
     return {
       key: stack.id, what: wearGroupOf(item) !== null ? stack.id : null, stack, qty: stack.qty, category: item.category, filter: CATEGORY_FILTER[item.category] ?? 'misc', type: CATEGORY_NAMES[item.category] ?? categoryName(item.category),
       name: nm, grade: clampGrade(item.grade), legal, size: item.size, crafted: false, ...quick(look, stack),

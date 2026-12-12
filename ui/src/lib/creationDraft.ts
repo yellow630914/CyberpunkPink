@@ -13,7 +13,7 @@ export interface CreationSnapshot {
   v: typeof DRAFT_VERSION
   /** 目前在第幾個分頁（STEPS 的索引） */
   stepIdx: number
-  world: 'formal' | 'demo'
+  world: 'formal'
   basic: Record<string, string>
   originId: string
   favor: string
@@ -52,7 +52,7 @@ export function parseSnapshot(raw: unknown): CreationSnapshot | null {
   const out: CreationSnapshot = {
     v: DRAFT_VERSION,
     stepIdx: typeof raw.stepIdx === 'number' && Number.isInteger(raw.stepIdx) && raw.stepIdx >= 0 ? raw.stepIdx : 0,
-    world: raw.world === 'demo' ? 'demo' : 'formal',
+    world: 'formal',
     basic: strMap(raw.basic),
     originId: typeof raw.originId === 'string' ? raw.originId : '',
     favor: typeof raw.favor === 'string' ? raw.favor : '',

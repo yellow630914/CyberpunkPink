@@ -85,7 +85,10 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
       return [{ id: 'rest', name: '短休', block: state.battle ? BUSY : net.rested.includes(sheetId) ? '這一層的休息點已經用過了。' : null }]
     case 'f': {
       const node = foeNodeOf(net, sheetId, marker.id)
-      const block = state.battle ? BUSY : !node || node.done ? '這個節點上已經沒有東西守著了。' : null
+      // 處理過的遭遇節點（打贏、繞過之後那一格改成地板，標記還在）：站上去什麼都不列。以前列灰掉的「開戰」「潛行繞過」寫「已經沒有東西守著了」，
+      // 旁邊另一個還沒處理的遭遇節點的「開戰：遭遇 N」又同時亮著，同一格的說法互相打架（0in）
+      if (!node || node.done) return []
+      const block = state.battle ? BUSY : null
       return [{ id: 'fight', name: '開戰', block }, { id: 'sneak', name: '潛行繞過', block }]
     }
     default:
