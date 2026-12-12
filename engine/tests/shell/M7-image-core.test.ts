@@ -165,7 +165,7 @@ describe('注入', () => {
     const b = g.img.illustrate(r.id)
     expect(job(g.img, a)).toMatchObject({ status: 'failed', error: NO_IMAGE_SERVICE })
     expect(job(g.img, b)).toMatchObject({ status: 'failed', error: NO_IMAGE_SERVICE })
-    expect(NO_IMAGE_SERVICE).toBe('還沒有設定生圖服務。')
+    expect(NO_IMAGE_SERVICE).toContain('還沒有設定生圖服務。')
   })
 })
 
@@ -461,7 +461,7 @@ describe('路由', () => {
       expect(fake.requestsFor('storyboard')).toHaveLength(0)
       expect(g.provider('main')?.requests ?? []).toHaveLength(0)
     }
-    expect(NO_ADULT_SERVICE).toBe('成人場景沒有設定生圖服務。')
+    expect(NO_ADULT_SERVICE).toContain('成人場景沒有設定生圖服務。')
     expect(ADULT_SCENES_NO_SERVICE).toContain(NO_ADULT_SERVICE)
   })
 })

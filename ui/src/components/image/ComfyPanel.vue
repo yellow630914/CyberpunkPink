@@ -249,7 +249,7 @@ async function copyRules(): Promise<void> {
     </div>
 
     <!-- 固定前綴、負面、尺寸 -->
-    <p class="sgrp sub">固定前綴、負面、尺寸<Hint>前綴接在遊戲組出來的提示詞前面，後面是開著的 LoRA 的觸發詞；負面接在遊戲的負面前面。兩個都原樣送出，不檢查內容。尺寸立繪、插圖各一組：填了的那一種就固定這個尺寸；空白的那一種先照服務那一層（來源上的尺寸），再照提示詞組的尺寸。</Hint></p>
+    <p class="sgrp sub">固定前綴、負面、尺寸<Hint>前綴接在遊戲組出來的提示詞前面，後面是開著的 LoRA 的觸發詞（自訂流程沒有 LoRA 這一塊，只接前綴）；負面接在遊戲的負面前面。兩個都原樣送出，不檢查內容。尺寸立繪、插圖各一組：填了的那一種就固定這個尺寸；空白的那一種先照服務那一層（來源上的尺寸），再照提示詞組的尺寸。</Hint></p>
     <div class="grid" data-comfy-text>
       <div class="f wide">
         <label :for="uid('prefix')">固定前綴<Hint>品質、畫風標籤這類每張都要加的字。自訂流程要有 %prompt% 才會用到。</Hint></label>
@@ -300,6 +300,7 @@ async function copyRules(): Promise<void> {
       </details>
     </template>
 
+    <p v-if="prof.mode === 'custom'" class="note" data-comfy-custom-lora>自訂流程沒有 LoRA 與高解析修復這幾塊：要用的 LoRA 直接串在你的工作流程裡，觸發詞寫進上面的「固定前綴」。設定組裡之前填過的 LoRA 與觸發詞會留著，換回內建的模式才會用。</p>
     <!-- LoRA 與高解析修復：只有內建的三種模式 -->
     <template v-if="prof.mode !== 'custom'">
       <p class="sgrp sub">LoRA<Hint>最多 {{ MAX_COMFY_LORAS }} 條；關掉的不會串進去。觸發詞（選填）會接在固定前綴後面，關掉的 LoRA 不加。</Hint></p>
@@ -330,7 +331,7 @@ async function copyRules(): Promise<void> {
       </div>
     </template>
 
-    <p class="sgrp sub">預設的取樣<Hint>遊戲沒有指定時用這些。遊戲有指定（進階模式改過、畫風預設）時以遊戲的為準，並夾進能力表的範圍。</Hint></p>
+    <p class="sgrp sub">預設的取樣<Hint>遊戲沒有指定時用這些。遊戲有指定（圖的「進階」改過、畫風預設）時以遊戲的為準，並夾進能力表的範圍。</Hint></p>
     <div class="grid" data-comfy-defaults>
       <div class="f"><label :for="uid('ds')">步數</label><input :id="uid('ds')" class="inp" type="number" min="1" max="150" step="1" :value="prof.defaults.steps" @change="patch({ defaults: { ...prof.defaults, steps: numOf($event, prof.defaults.steps) } })"></div>
       <div class="f"><label :for="uid('dc')">cfg</label><input :id="uid('dc')" class="inp" type="number" min="0" max="30" step="0.5" :value="prof.defaults.cfg" @change="patch({ defaults: { ...prof.defaults, cfg: numOf($event, prof.defaults.cfg) } })"></div>

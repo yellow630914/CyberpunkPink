@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { saveFile } from '../lib/fileDownload'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
@@ -61,11 +62,7 @@ async function exportFile() {
   try { images = withImages.value ? await eng.images.saveImages() : undefined } catch { images = undefined; ui.toast('圖取不出來，這一份先不帶圖。', 'warn') }
   exporting.value = false
   const blob = new Blob([sv.pack('手動', images).raw], { type: 'application/json' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `cyberpunkpink-第${g.day}天.json`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  saveFile(`cyberpunkpink-第${g.day}天.json`, blob)
 }
 /** 選了檔案、而且存檔帶著圖：先問要不要還原（M2），預設勾 */
 const pendingImport = ref<{ raw: string; name: string; n: number } | null>(null)

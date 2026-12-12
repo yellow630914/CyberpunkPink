@@ -223,7 +223,7 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
   it('沒有設定生圖服務：按鈕照樣在、點了說引擎的原因；原因句寫在框上', async () => {
     const { e, pinia, subject } = await setup({ sources: false })
     const why = (e.images.route('general') as { reason: string }).reason
-    expect(why).toBe('還沒有設定生圖服務。')
+    expect(why).toContain('還沒有設定生圖服務。')
     const h = await render(pinia, PortraitFrame, { subject })
     expect(h).toContain('aria-disabled="true"')
     expect(text(h)).toContain(why)
@@ -393,7 +393,7 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
     const id = report(e)
     const jid = e.images.illustrate(id)
     expect(e.images.job(jid)!.status).toBe('failed')
-    expect(e.images.job(jid)!.error).toBe('還沒有設定生圖服務。')
+    expect(e.images.job(jid)!.error).toContain('還沒有設定生圖服務。')
     expect(e.images.figuresOf(id)).toEqual([]) // scenes 母工作沒有鍵，不佔格子
   })
   it('插圖面板：失敗的原因照引擎的句子；沒有服務時按鈕灰掉', async () => {

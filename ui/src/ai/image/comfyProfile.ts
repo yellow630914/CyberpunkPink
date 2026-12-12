@@ -248,9 +248,12 @@ export const selectComfyProfile = (o: ComfyOptions, name: string): ComfyOptions 
 
 const tidyTags = (s: string): string => s.trim().replace(/^[,，\s]+|[,，\s]+$/g, '')
 
-/** 固定前綴加上開著的 LoRA 的觸發詞（逗號接起來；空的略過）。 */
+/**
+ * 固定前綴加上開著的 LoRA 的觸發詞（逗號接起來；空的略過）。
+ * 自訂流程沒有 LoRA 這一塊（畫面上不顯示、遊戲也不串 LoRA 節點，LoRA 寫在玩家自己的工作流程裡），觸發詞跟著不接：看得到的才送出（0ip-I）。
+ */
 export function promptPrefix(p: ComfyProfile): string {
-  return [tidyTags(p.prefix), ...p.loras.filter((l) => l.on && l.name.trim() && l.trigger?.trim()).map((l) => tidyTags(l.trigger!))].filter(Boolean).join(', ')
+  return [tidyTags(p.prefix), ...(p.mode === 'custom' ? [] : p.loras).filter((l) => l.on && l.name.trim() && l.trigger?.trim()).map((l) => tidyTags(l.trigger!))].filter(Boolean).join(', ')
 }
 
 /** 送出的正向提示詞：前綴＋遊戲組的（原樣，不改寫內容）。 */

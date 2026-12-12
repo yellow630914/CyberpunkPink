@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { REMOVE_CURRENT_BLOCK, SCENE_NOTE_MAX, parseImageKey } from '@engine/src'
 import type { ImagePreview, ImageVersionMeta, StoryboardImage } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, versionLabel } from '../../lib/imageView'
+import { imageFileName, saveFile } from '../../lib/fileDownload'
 import MaskPainter from './MaskPainter.vue'
 
 /**
@@ -104,6 +105,21 @@ function preprocessAndDraw(): void {
   if (j?.status === 'failed') ui.toast(j.error ?? '現在畫不了。', 'warn')
   else { ui.toast(eng.imageSettings.review ? '預處理完會先停下來等你確認。' : '排進佇列了。'); emit('close') }
 }
+type PreparedItem = Extract<ImagePreview, { ok: true }>['items'][number]
+/** 只預處理的結果直接送出（不再問一次預處理）：新的一版設成目前 */
+function sendPrepared(it: PreparedItem): void {
+  const id = eng.images.studio(props.imgKey, it.request, { from: 'studio', rating: it.rating, current: true })
+  const j = eng.images.job(id)
+  if (j?.status === 'failed') { ui.toast(j.error ?? '現在畫不了。', 'warn'); return }
+  ui.toast('排進佇列了（用預處理好的提示詞）。')
+  emit('close')
+}
+/** 把預處理的正向與負向帶進下面的欄位，可以再改；改好用最下面的「送出」 */
+function bringPrepared(it: PreparedItem): void {
+  f.positive = it.request.positive
+  f.negative = it.request.negative ?? ''
+  ui.toast('帶進正向欄了。往下看，可以再改，改好按「送出」。')
+}
 async function rememberDesc(): Promise<void> {
   if (!subject.value) return
   await eng.images.remember(subject.value, desc.text)
@@ -118,6 +134,15 @@ async function rebuildDesc(): Promise<void> {
   ui.toast('清掉記住的描述，照角色資料重組了。')
 }
 onMounted(() => { void loadDesc() })
+// Esc 收起工作台（放大的圖開著時，放大先吃掉 Esc）
+function onKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape' || e.defaultPrevented) return
+  e.preventDefault()
+  e.stopPropagation() // 不讓 App 的 Esc 也開遊戲選單、關底下的視窗
+  emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKey, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 
 // ---- 插圖：重新分鏡（D11） ----
 const redo = reactive({ note: '', busy: false, reason: '', plan: null as StoryboardImage | null, positive: '', request: null as Parameters<typeof eng.images.studio>[1] | null, notes: [] as string[] })
@@ -147,11 +172,8 @@ async function dropVersion(v: string): Promise<void> { if (!(await eng.images.re
 async function downloadVersion(v: string): Promise<void> {
   const f = await eng.images.fileOf(v)
   if (!f) { ui.toast('這一版沒有可以下載的圖。', 'warn'); return }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(f.blob)
-  a.download = `${subject.value ? '立繪' : '插圖'}-${v.slice(v.indexOf('~') + 1)}.${f.mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png'}`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  const who = subject.value ? (eng.state.actors as Record<string, { name?: string }>)[subject.value.id === 'pc' && eng.state.pc ? eng.state.pc : subject.value.id]?.name : undefined
+  saveFile(imageFileName({ kind: subject.value ? 'portrait' : 'scene', version: v, mime: f.mime, ...(who ? { name: who } : {}) }), f.blob)
 }
 
 const painter = ref<InstanceType<typeof MaskPainter> | null>(null)
@@ -179,7 +201,7 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
 </script>
 
 <template>
-<div class="st" data-studio>
+<div class="st" role="dialog" aria-label="進階：改提示詞與參數" data-studio>
   <div class="img-row"><b>進階：改提示詞與參數</b><span class="grow" /><button type="button" class="btn sm ghost" data-st-close @click="emit('close')">收起來</button></div>
   <p class="img-note">已帶入{{ label(meta) }}的提示詞與參數；來源「{{ meta.source || '（上傳）' }}」，{{ FROM_TEXT[meta.from] }}。</p>
 
@@ -188,7 +210,7 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
     <p v-if="desc.reason" class="img-err" data-desc-reason>{{ desc.reason }}</p>
     <label v-else class="img-fld wide"><span>送給預處理的角色形象描述（改了再「預處理並生圖」；記住之後重畫、自動畫也照這份）</span><textarea v-model="desc.text" class="img-inp" rows="8" data-st-desc /></label>
     <div class="img-row">
-      <button type="button" class="btn sm" :aria-busy="desc.busy" data-desc-preview @click="preprocessOnly">只預處理</button>
+      <button type="button" class="btn sm" :aria-busy="desc.busy" :aria-disabled="desc.busy || undefined" :class="{ 'is-unavailable': desc.busy }" data-desc-preview @click="preprocessOnly">{{ desc.busy ? '預處理中…' : '只預處理' }}</button>
       <button type="button" class="btn sm pri" data-desc-draw @click="preprocessAndDraw">預處理並生圖</button>
       <button type="button" class="btn sm" data-desc-remember @click="rememberDesc">記住描述</button>
       <button type="button" class="btn sm ghost" data-desc-rebuild @click="rebuildDesc">依角色資料重組</button>
@@ -200,6 +222,10 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
         <div v-for="it in desc.result.items" :key="it.key">
           <p class="img-note">預處理：{{ it.prep === 'ai' ? 'AI' : it.prep === 'rules' ? '規則組（AI 全關）' : '不預處理' }}<template v-if="it.writing">・寫法 {{ it.writing }}</template></p>
           <pre class="st-pre" data-desc-positive>{{ it.request.positive }}</pre>
+          <div class="img-row">
+            <button type="button" class="btn sm pri" data-desc-send @click="sendPrepared(it)">用這個送出</button>
+            <button type="button" class="btn sm" data-desc-bring @click="bringPrepared(it)">帶進下面的正向欄再改</button>
+          </div>
         </div>
       </template>
     </div>
@@ -208,7 +234,8 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
   <section v-else class="st-sec" data-st-replan>
     <b>重新分鏡</b>
     <label class="img-fld wide"><span>想怎麼改（一句，選填）</span><input v-model="redo.note" class="img-inp" type="text" :maxlength="SCENE_NOTE_MAX" data-replan-note></label>
-    <div class="img-row"><button type="button" class="btn sm" :aria-busy="redo.busy" data-replan-go @click="replan">重新分鏡</button></div>
+    <div class="img-row"><button type="button" class="btn sm" :aria-busy="redo.busy" :aria-disabled="redo.busy || undefined" :class="{ 'is-unavailable': redo.busy }" data-replan-go @click="replan">{{ redo.busy ? '整理中…' : '重新分鏡' }}</button>
+      <span v-if="redo.busy" class="img-note" role="status" data-replan-busy>AI 在照原本的分鏡改寫，通常要幾秒；好了會列在下面。</span></div>
     <p v-if="redo.reason" class="img-err" data-replan-reason>{{ redo.reason }}</p>
     <div v-if="redo.plan" class="st-result" data-replan-result>
       <p class="img-note" data-replan-scene>第 {{ redo.plan.after }} 段之後：{{ redo.plan.scene }}</p>
@@ -278,7 +305,8 @@ const label = (m: ImageVersionMeta): string => versionLabel(versions.value, m.ve
 </template>
 
 <style scoped>
-.st { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg-1); min-width: 0; }
+.st { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); background: var(--bg-1); min-width: 0; width: min(880px, 100%); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; box-shadow: inset 0 0 0 2px var(--line), var(--shadow); }
+@media (max-width: 720px) { .st { max-height: 100dvh; height: 100%; } }
 .st-sec { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-2); min-width: 0; }
 .st-result { display: grid; gap: var(--space-2); }
 .st-pre { margin: 0; padding: var(--space-3); background: var(--bg-term); font: 500 var(--fs-sm)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }

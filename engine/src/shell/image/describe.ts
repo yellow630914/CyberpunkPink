@@ -187,7 +187,7 @@ export function portraitValues(sheet: SubjectSheet, prompts: ImagePrompts, rules
   }
   if (sex) v.gender.push(`(${sex})`)
   const seen = { ...sheet, facts: sheet.facts.filter((f) => f.hidden !== true && f.back !== true) }
-  const tags = tagExcerpt(seen, prompts, rules).map((e) => e.tags)
+  const tags = tagExcerpt(seen, prompts, rules, { latinOnly: true }).map((e) => e.tags)
   return {
     name: sheet.name ?? '', gender: v.gender.join(' '), race: v.race.join('、'), role: v.role.join('、'), level: v.level.join('、'),
     appearance: v.appearance.join('; '), text: (sheet.text ?? '').replace(/\s*\n\s*/g, ' ').trim(), cyberware: v.cyberware.join('、'), gear: v.gear.join('、'),

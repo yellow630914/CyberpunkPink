@@ -4783,3 +4783,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3308 | 存檔帶圖：匯出預設不帶、勾了帶這一局每張目前的那一版；匯入帶著圖時問「還原 N 張」、勾了才還原；圖與 data URL 只看形狀，不看內容。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
 | 3309 | 清掉沒用到的圖：不屬於任何存檔、也不是現在這一局的才刪；刪存檔與啟動時做；讀不出來的存檔略過。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
 | 3310 | 立繪預處理的 token（沒有紀錄可記）記到「其他」；分鏡的有紀錄，引擎已經記進那一則，介面不重複記。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3311 | 重新分段（自動或手動）換掉舊插圖時，舊圖在新圖第一次存好之後才刪；生圖失敗或取消時舊圖還在，重試畫好才換掉；手動分段沒有要重畫的位置時，沒勾的舊圖直接刪。 | 0ip-I | engine/tests/shell/0ip-i-image-replace.test.ts |
+| 3312 | 放大的圖與進階工作台都放在最上層（Teleport 到 body），放大比自由行動列與 toast 還高；放大開著時 Esc 只關放大、不開遊戲選單；工作台開著時 Esc 只收工作台。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3313 | 版本的「›」在最後一版、「‹」在第一版是真的 disabled。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3314 | 只預處理的結果可以「用這個送出」或帶進正向欄；重新分鏡與只預處理進行中，按鈕寫進行中並灰掉。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3315 | 不能微調時留一個灰掉的「微調」並寫原因；紀錄插圖的微調照插圖那一條路由判斷。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3316 | 用途與服務一列只說「已填，未測連線」，不打勾、不說接得上；連不到本機服務時先說服務有沒有開、網址與埠，再說 CORS；圖存放的說明不寫 IndexedDB、不說圖一定不進存檔、不提「進階模式」。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3317 | 失敗句在一組多張時前面寫第幾張；沒有來源的原因句指向「設定 → 生圖來源」；佇列的微調、進階列由鍵認出是誰的圖。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3318 | 日誌最後與佇列面板的失敗、提示都有「知道了」，引擎只清已結束的工作。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3319 | 給立繪預處理讀的 Required tags 不含中日韓字元（物品名留在 gear 欄）；AI 全關的規則組退路照舊寫名字。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3320 | 下載的圖檔名是「名字-立繪（或插圖）-版本.副檔名」，存檔是「cyberpunkpink-第 N 天.json」；`<a>` 放進頁面再點、網址留 30 秒。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3321 | 自訂流程不接 LoRA 觸發詞（只剩固定前綴），畫面上寫明；內建模式照舊。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3322 | 立繪預處理與紀錄插圖分鏡的每次請求記進 AI 工坊用量帳（任務名 image_prompt、storyboard），「其他」的合計與記到那一則紀錄照舊。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |

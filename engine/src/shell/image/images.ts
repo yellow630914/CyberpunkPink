@@ -234,6 +234,8 @@ export interface ImageUsage {
   task: string
   usage: TokenTally
   report?: string
+  /** 這個任務每一次請求的紀錄（用量帳逐次記；介面用 usageRecordsOf 轉成一筆一筆） */
+  outcome?: Pick<TaskOutcome<unknown>, 'status' | 'attempts' | 'clamps'>
 }
 
 const realSleep = (ms: number, signal?: AbortSignal): Promise<void> =>
@@ -573,6 +575,8 @@ export class GameImages {
   move(id: string, index: number): boolean { return this.queue.move(id, index) }
   confirm(id: string, edits: Parameters<ImageQueue['confirm']>[1] = {}): boolean { return this.queue.confirm(id, edits) }
   clearFinished(): number { return this.queue.clearFinished() }
+  /** 清掉一張已結束的工作（介面的「知道了」）；沒結束或沒有回 false */
+  clearJob(id: string): boolean { return this.queue.clearJob(id) }
   jobs(): ImageJobView[] { return this.queue.views() }
   job(id: string): ImageJob | null { return this.queue.get(id) }
   on(fn: (jobs: ImageJobView[]) => void): () => void { return this.queue.on(fn) }
@@ -953,7 +957,10 @@ export class GameImages {
     if (report) this.host.spent?.(report, usage)
     for (const fn of [...this.usageFns]) {
       try {
-        fn({ task, usage: { ...usage }, ...(report ? { report } : {}) })
+        fn({
+          task, usage: { ...usage }, ...(report ? { report } : {}),
+          outcome: JSON.parse(JSON.stringify({ status: out.status, attempts: out.attempts, clamps: out.clamps })) as NonNullable<ImageUsage['outcome']>,
+        })
       } catch {
         // 聽眾的錯不影響生圖
       }
@@ -1035,7 +1042,7 @@ export class GameImages {
       prep = 'rules'
       style = true
     } else {
-      const got = await this.imagePrompt({ purpose: 'portrait', description: semantic, writing, mode, excerpt: tagExcerpt(view, this._prompts, rules), prompts: this._prompts }, adult, signal)
+      const got = await this.imagePrompt({ purpose: 'portrait', description: semantic, writing, mode, excerpt: tagExcerpt(view, this._prompts, rules, { latinOnly: true }), prompts: this._prompts }, adult, signal)
       if (!got.ok) return got
       positive = got.positive
       prep = 'ai'
@@ -1113,6 +1120,8 @@ export class GameImages {
     let segments: StoryboardSegments = { kind: 'auto' }
     let count: number
     let draw: number[] = []
+    // 要換掉的舊圖：新圖第一次存好才刪（失敗、取消時舊的留著）
+    const retire: string[] = []
     if (job.spots) {
       const spots = job.spots.filter((a) => a <= paragraphs.length)
       const notes = job.directions ?? {}
@@ -1120,8 +1129,12 @@ export class GameImages {
       draw = spots.filter((a) => !kept.includes(a))
       segments = { kind: 'manual', after: draw, kept, ...(job.since ? { since: job.since } : {}), notes }
       count = draw.length
-      if (!dry) for (const [after, x] of valid) if (!spots.includes(after)) await removeImage(this.store, x.key)
-      if (!draw.length) return { ok: true, expand: [], notes: [] }
+      for (const [after, x] of valid) if (!spots.includes(after)) retire.push(x.key)
+      // 沒有要重畫的：不會有新圖，沒勾的現在直接刪（玩家就是要這樣）
+      if (!draw.length) {
+        if (!dry) for (const k of retire) await removeImage(this.store, k)
+        return { ok: true, expand: [], notes: [] }
+      }
     } else {
       const max = job.manual === false ? AUTO_SCENES_MAX : MANUAL_SCENES_MAX
       count = Math.max(1, Math.min(job.count ?? 1, max, paragraphs.length))
@@ -1134,8 +1147,8 @@ export class GameImages {
       const missed = draw.filter((a) => !images.some((img) => img.after === a))
       if (missed.length) notes.push(missedSpots(missed))
     } else if (!dry) {
-      // 自動分段換掉這則全部的插圖（A9；照 Elondia 在分鏡成功之後）
-      for (const x of existing) await removeImage(this.store, x.key)
+      // 自動分段換掉這則全部的插圖（A9）：不在這裡刪，等新圖畫好（0ip-I）
+      for (const x of existing) retire.push(x.key)
     }
     const taken = new Set<string>(dry ? [] : (await this.scenesOf(r.id)).map((x) => x.key))
     let next = Math.max(paragraphs.length, ...existing.map((x) => x.n)) + 1
@@ -1151,6 +1164,7 @@ export class GameImages {
         kind: 'scene', report: r.id, stamp: job.stamp!, pov: job.pov ?? 'third', plan: img, manual: job.manual !== false,
         key, route, rating: img.rating, from: 'generate', current: true, ...(p !== undefined ? { anchor: paragraphAnchor(p) } : {}),
         ...(job.review !== undefined ? { review: job.review } : {}),
+        ...(!dry && retire.length ? { retire: retire.filter((k) => k !== key) } : {}),
       }
     })
     return { ok: true, expand, notes }
@@ -1233,7 +1247,7 @@ export class GameImages {
       const parsed = parseImageKey(meta.key)
       const ask = parsed?.type === 'p' ? this.ask({ kind: parsed.kind, id: parsed.id }) : null
       const view = ask?.ok ? sheetView(ask.sheet, { adult: meta.adult, rules: this.host.state.rules }) : null
-      const out = await this.imagePrompt({ purpose: 'portrait', description: semantic, writing, mode, excerpt: view ? tagExcerpt(view, this._prompts, this.host.state.rules) : [], prompts: this._prompts }, meta.adult, signal)
+      const out = await this.imagePrompt({ purpose: 'portrait', description: semantic, writing, mode, excerpt: view ? tagExcerpt(view, this._prompts, this.host.state.rules, { latinOnly: true }) : [], prompts: this._prompts }, meta.adult, signal)
       if (!out.ok) return out
       req.positive = joinPrompt(mode, [out.positive, add, ask?.ok ? fixedTags(ask.sheet, this._prompts, mode) : ''])
       prep = 'ai'

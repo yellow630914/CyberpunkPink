@@ -54,8 +54,10 @@ export function tagRuleFor(prompts: ImagePrompts, key: string): ImageTagRule | u
   return undefined
 }
 
+const CJK = /[\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]/
+
 /** 標籤對照的摘錄：每一條對得到的事實一筆（關掉的題材不接）。給預處理讀，也是退路的來源。 */
-export function tagExcerpt(sheet: SubjectSheet, prompts: ImagePrompts, rules: GameState['rules']): Array<{ key: string; value: string; tags: string }> {
+export function tagExcerpt(sheet: SubjectSheet, prompts: ImagePrompts, rules: GameState['rules'], o: { latinOnly?: boolean } = {}): Array<{ key: string; value: string; tags: string }> {
   const out: Array<{ key: string; value: string; tags: string }> = []
   for (const f of sheet.facts) {
     const rule = tagRuleFor(prompts, f.key)
@@ -67,7 +69,9 @@ export function tagExcerpt(sheet: SubjectSheet, prompts: ImagePrompts, rules: Ga
       if (!seen) continue
       value = seen.name
     }
-    const tags = rule.values?.[f.value] ?? (rule.any !== undefined ? rule.any.split('{v}').join(value) : undefined)
+    let tags = rule.values?.[f.value] ?? (rule.any !== undefined ? rule.any.split('{v}').join(value) : undefined)
+    // latinOnly（給預處理讀的「Required tags」）：標籤是給用標籤的模型看的，中文的物品名不混進來（名字在描述的 gear 欄裡，AI 會寫成英文標籤；0ip-I）
+    if (tags && o.latinOnly) tags = tags.split(',').map((t) => t.trim()).filter((t) => t !== '' && !CJK.test(t)).join(', ')
     if (tags && tags.trim()) out.push({ key: f.key, value: f.value, tags: tags.trim() })
   }
   return out

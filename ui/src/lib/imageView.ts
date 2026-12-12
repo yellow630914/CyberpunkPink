@@ -160,6 +160,12 @@ export function jobText(j: Pick<ImageJobView, 'kind' | 'status' | 'text' | 'ahea
   return j.text
 }
 
+/** 失敗的那一句前面寫是哪一張：「第 2／3 張：」；不是一組裡的一張就不寫。 */
+export const failLead = (j: Pick<ImageJobView, 'part'>): string => (j.part && j.part.of > 1 ? `第 ${j.part.n}／${j.part.of} 張：` : '')
+
+/** 失敗的分類裡，要去設定改的那幾種（沒有來源、服務、被拒、AI 全關）。 */
+export const SETTINGS_ERROR_KINDS: ReadonlySet<string> = new Set(['no_source', 'service', 'refusal', 'ai_off'])
+
 /** 預處理好了之後那一句：AI 全關時立繪是照規則組組的，不是 AI 寫的。 */
 export const reviewLead = (prep: ImageJobView['prep'] | undefined): string => (prep === 'rules' ? '用規則組組好了（AI 全關），等你確認。' : prep === 'none' ? '這個服務選了不預處理，描述原樣送出，等你確認。' : '預處理好了，等你確認。')
 

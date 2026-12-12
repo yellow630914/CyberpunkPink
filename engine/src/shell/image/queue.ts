@@ -21,7 +21,7 @@ import { subjectId } from './subject'
 import type { ImagePurpose } from './hub'
 import type { ImagePrep, StoryboardImage } from './types'
 import type { ImageCaps, ImageFrom, ImageRating, ImageRequest, ImageResult, ImageStore } from './types'
-import { addVersion, parseImageKey, runOf } from './versions'
+import { addVersion, parseImageKey, removeImage, runOf } from './versions'
 
 export const IMAGE_JOB_KINDS = ['portrait', 'scenes', 'scene', 'tweak', 'studio'] as const
 export type ImageJobKind = (typeof IMAGE_JOB_KINDS)[number]
@@ -142,6 +142,8 @@ export interface ImageJob {
   /** 完成的那一版 */
   version?: string
   finished?: number
+  /** 插圖（重新分段換掉舊圖）：新圖第一次存好之後才刪的舊圖的鍵；失敗、取消時舊圖留著（0ip-I） */
+  retire?: string[]
 }
 
 /** 給介面的一列。 */
@@ -501,6 +503,15 @@ export class ImageQueue {
     return before - this.jobs.length
   }
 
+  /** 清掉一張已結束的（「知道了」把那則提示收掉）；還沒結束或沒有這張回 false。 */
+  clearJob(id: string): boolean {
+    const job = this.jobs.find((j) => j.id === id)
+    if (!job || !FINISHED_STATUSES.has(job.status)) return false
+    this.jobs = this.jobs.filter((j) => j !== job)
+    this.changed()
+    return true
+  }
+
   // ---- 快照、還原、對帳 ----
 
   /** 可以 JSON 化的佇列：不含圖的位元組（請求裡只有存放的鍵）、不含金鑰（只有來源的名字）。 */
@@ -769,6 +780,7 @@ export class ImageQueue {
       if (!this.live(job, token)) return
       try {
         await this.finish(job, result)
+        await this.retireOld(job)
       } catch (e) {
         if (this.live(job, token)) this.fail(job, `存圖失敗：${e instanceof Error ? e.message : String(e)}`, 'service')
         return
@@ -778,6 +790,20 @@ export class ImageQueue {
         this.set(job, 'done')
       }
       return
+    }
+  }
+
+  /** 新圖存好了：這一批要換掉的舊圖現在才刪（只刪一次；刪失敗不影響這張新圖）。 */
+  private async retireOld(job: ImageJob): Promise<void> {
+    const keys = job.retire
+    if (!keys?.length) return
+    // 同一批的其他張共用這份名單：先清掉，免得重複刪
+    const mine = new Set(keys)
+    for (const j of this.jobs) if (job.parent && j.parent === job.parent && j.retire) j.retire = j.retire.filter((k) => !mine.has(k))
+    job.retire = []
+    for (const k of keys) {
+      if (k === job.key) continue
+      try { await removeImage(this.host.store, k) } catch { /* 舊圖刪不掉就留著 */ }
     }
   }
 

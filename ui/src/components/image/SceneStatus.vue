@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { jobText } from '../../lib/imageView'
+import { SETTINGS_ERROR_KINDS, failLead, jobText } from '../../lib/imageView'
 import ImageReview from './ImageReview.vue'
 
 /**
@@ -19,8 +19,9 @@ const live = computed(() => all.value.filter((j) => !['done', 'failed', 'cancele
 // 失敗的：整則的分鏡失敗，或展開之後沒畫出來的那一張；已經重試成功（同一張後面有新的工作）的不再顯示
 const failed = computed(() => (live.value.length === 0 ? all.value.filter((j) => j.status === 'failed') : all.value.filter((j) => j.status === 'failed' && j.kind === 'scene')))
 // 做完的整則工作留下來的提示（例如手動分段 AI 漏掉的位置）
-const doneNotes = computed(() => all.value.filter((j) => j.kind === 'scenes' && j.status === 'done').flatMap((j) => j.notes))
-const SETTINGS_KINDS = new Set(['no_source', 'service', 'refusal', 'ai_off'])
+const doneNotes = computed(() => all.value.filter((j) => j.kind === 'scenes' && j.status === 'done' && j.notes.length > 0))
+/** 「知道了」：把這一張已結束的工作的提示收掉（引擎清掉那一筆；沒清成就說一聲） */
+const ack = (id: string): void => { if (!eng.images.clearJob(id)) ui.toast('現在做不到。', 'warn') }
 const retry = (id: string): void => { if (!eng.images.retry(id)) ui.toast('現在做不到。', 'warn') }
 const pct = (p: number | null): string => (p === null ? '' : `${Math.round(p * 100)}%`)
 </script>
@@ -39,14 +40,18 @@ const pct = (p: number | null): string => (p === null ? '' : `${Math.round(p * 1
     <ImageReview v-if="j.status === 'review'" :job-id="j.id" />
   </div>
   <div v-for="j in failed" :key="j.id" class="ss-row" data-scenes-failed>
-    <p class="img-err" data-error>{{ j.error ?? j.text }}</p>
+    <p class="img-err" data-error>{{ failLead(j) }}{{ j.error ?? j.text }}</p>
     <p v-for="(n, i) in j.notes" :key="i" class="img-note">{{ n }}</p>
     <div class="img-row">
       <button type="button" class="btn sm" data-scenes-retry @click="retry(j.id)">重試</button>
-      <button v-if="j.errorKind && SETTINGS_KINDS.has(j.errorKind)" type="button" class="btn sm ghost" data-open-settings @click="ui.open('settings', { tab: 'img' })">去設定</button>
+      <button type="button" class="btn sm ghost" data-scenes-ack @click="ack(j.id)">知道了</button>
+      <button v-if="j.errorKind && SETTINGS_ERROR_KINDS.has(j.errorKind)" type="button" class="btn sm ghost" data-open-settings @click="ui.open('settings', { tab: 'img' })">去設定</button>
     </div>
   </div>
-  <p v-for="(n, i) in doneNotes" :key="`n${i}`" class="img-note" data-scenes-note>{{ n }}</p>
+  <div v-for="j in doneNotes" :key="`d${j.id}`" class="ss-row" data-scenes-done>
+    <p v-for="(n, i) in j.notes" :key="i" class="img-note" data-scenes-note>{{ n }}</p>
+    <div class="img-row"><button type="button" class="btn sm ghost" data-scenes-ack @click="ack(j.id)">知道了</button></div>
+  </div>
 </div>
 </template>
 

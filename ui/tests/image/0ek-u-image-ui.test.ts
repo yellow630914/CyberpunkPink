@@ -475,7 +475,7 @@ describe('0ek-11：設定頁（每個用途的服務與狀態、每個服務自�
       expect(h).toContain(`data-route-state="${k}"`)
     }
     for (const k of ['data-route-general', 'data-route-scene', 'data-route-adult', 'data-per-source', 'data-text-source="image_prompt"', 'data-text-source="storyboard"']) expect(h, k).toContain(k)
-    expect(h).toContain('✓ 接得上：假的')
+    expect(h).toContain('○ 已填，未測連線：假的')
     expect(h).toMatch(/data-per-source[^>]*>|value="1"/)
     // 沒有服務：寫原因
     e.setImageSources([])
@@ -488,8 +488,8 @@ describe('0ek-11：設定頁（每個用途的服務與狀態、每個服務自�
     b.e.setImageSources([{ name: 'A', provider: 'fake' }, { name: 'B', provider: 'fake' }])
     b.e.setImageSettings({ ...b.e.imageSettings, route: { general: 'A', scene: 'B' } })
     const rs = text(await render(b.pinia, ImageSourceEditor))
-    expect(rs).toMatch(/接得上：A/)
-    expect(rs).toMatch(/接得上：B/)
+    expect(rs).toMatch(/已填，未測連線：A/)
+    expect(rs).toMatch(/已填，未測連線：B/)
     expect(b.e.images.route('general', 'scene')).toMatchObject({ ok: true, name: 'B' })
     expect(b.e.images.route('general', 'portrait')).toMatchObject({ ok: true, name: 'A' })
   })

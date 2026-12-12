@@ -104,6 +104,6 @@ describe('0gj：結算卡不露代號、成人場景用詞一致', () => {
     expect(d2.rows[0]!.name).toBe('潔西卡·懷特')
   })
   it('設定頁生圖路由那一列叫「成人場景」，和失敗訊息「成人場景沒有設定生圖服務」同一個詞', () => {
-    expect(ImageSrc).toContain('<span class="nm">成人場景</span>')
+    expect(ImageSrc).toContain("name: '成人場景'")
   })
 })
