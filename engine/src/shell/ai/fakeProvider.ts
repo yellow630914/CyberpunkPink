@@ -55,10 +55,38 @@ export function sectionOf(req: AiRequest, tag: string): string | null {
   return m ? m[1]! : null
 }
 
-/** 請求裡機器讀的那一段 <input>。 */
+/** 請求裡機器讀的那一段 <input>（JSON）。不是 JSON 的（生圖的兩個任務：0ek-E 起照 ElondiaRPG 送文字）是空的物件。 */
 export function inputOf<T = Record<string, unknown>>(req: AiRequest): T {
   const raw = sectionOf(req, 'input')
-  return (raw ? JSON.parse(raw) : {}) as T
+  if (!raw) return {} as T
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return {} as T
+  }
+}
+
+/**
+ * 分鏡的自動回應（0ek-E：請求是文字）：<input> 的「[n] 」數出段數、「- id: …｜…｜主角／其他人」取可以登場的人（<rules> 有第一人稱鏡頭時不放主角，最多兩個）；
+ * 重新分鏡（<task> 以「玩家要改一張」開頭）交一張不帶 after 的；玩家指定位置的照那幾個位置各一張；自動的照「1～N 個」（沒有寫是一張）畫最後那幾段。
+ */
+function fakeStoryboard(req: AiRequest): FakeReply {
+  const head = sectionOf(req, 'task') ?? ''
+  const rules = sectionOf(req, 'rules') ?? ''
+  const text = sectionOf(req, 'input') ?? ''
+  const n = Math.max(1, [...text.matchAll(/^\[(\d+)\] /gm)].length)
+  const firstPerson = rules.includes('第一人稱鏡頭')
+  const ids = [...text.matchAll(/^- id: ([^｜\n]+)｜[^｜\n]*｜(主角|其他人)/gm)].filter((m) => !(firstPerson && m[2] === '主角')).map((m) => m[1]!.trim()).slice(0, 2)
+  const one = { rating: 'general', scene: 'fake scene', characters: ids.map((id) => ({ id, prompt: 'fake pose' })) }
+  if (head.startsWith('玩家要改一張')) return { text: JSON.stringify({ ...one, scene: 'fake scene (revised)' }) }
+  const picked = /玩家指定了 \d+ 個位置：([^。]*)。/.exec(head)
+  const afters = picked
+    ? [...picked[1]!.matchAll(/第 (\d+) 段之後/g)].map((m) => Number(m[1]))
+    : (() => {
+      const count = Math.max(1, Math.min(Number(/挑出 1～(\d+) 個/.exec(head)?.[1] ?? 1), n))
+      return Array.from({ length: count }, (_, i) => n - count + 1 + i)
+    })()
+  return { text: JSON.stringify({ images: afters.map((after) => ({ after, ...one })) }) }
 }
 
 /**
@@ -134,14 +162,11 @@ export function goodReply(req: AiRequest): FakeReply {
     case 'relate':
       return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : { items: [] } }
     // 生圖的預處理與分鏡（M7-image-core）
+    // 0ek-E：預處理照寫法交（MOSS 版面的寫法交一份最小的版面 JSON）；分鏡讀文字的請求（fakeStoryboard）
     case 'image_prompt':
-      return { json: { positive: input.purpose === 'scene' ? 'fake character' : 'fake portrait' } }
-    case 'storyboard': {
-      const n = Math.max(1, Number(input.paragraphs) || 1)
-      const count = Math.max(1, Math.min(Number(input.count) || 1, n))
-      const cast = ((input.cast ?? []) as Array<{ ref: string }>).filter((c) => !(input.pov === 'first' && c.ref === 'player')).slice(0, 2)
-      return { json: { images: Array.from({ length: count }, (_, i) => ({ after: n - count + 1 + i, rating: 'general', scene: 'fake scene', characters: cast.map((c) => ({ ref: c.ref, prompt: 'fake pose' })) })) } }
-    }
+      return { text: (sectionOf(req, 'writing') ?? '').includes('"caption"') ? JSON.stringify({ caption: 'fake portrait', items: [] }) : 'fake portrait' }
+    case 'storyboard':
+      return fakeStoryboard(req)
     // 請 AI 看一下（M7-engine-followups 第 1 項；工具類任務）：<input> 的 blocks 是送去看的塊的 id；有塊就對第一塊交一條「模糊」的建議（整塊的問題，excerpt 留空），沒有就交空的清單
     case 'prompt_review': {
       const first = ((input.blocks ?? []) as unknown[]).find((b): b is string => typeof b === 'string')

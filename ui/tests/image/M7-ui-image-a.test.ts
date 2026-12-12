@@ -203,14 +203,17 @@ describe('3 生圖分頁（引擎的預設、路由唯讀、試預處理不送�
     expect(e.images.prompts().negative.general).toBe(base.negative.general)
   })
 
-  it('用主角試預處理：回組好的提示詞（畫風接在最前面），不送生圖；沒有主角的畫面不會壞', async () => {
+  it('用主角試預處理：回組好的提示詞（畫風在描述的 Art style 那一行），不送生圖；沒有主角的畫面不會壞', async () => {
     const { e, pc } = await setup()
     const r = await e.images.preview({ kind: 'portrait', subject: { kind: 'player', id: pc } })
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.items).toHaveLength(1)
     const it = r.items[0]!
-    expect(it.request.positive.startsWith(e.images.prompts().styles.find((s) => s.id === e.images.prompts().style)!.text)).toBe(true)
+    // 0ek-E（照 ElondiaRPG）：畫風在描述模板的 Art style 那一行（semantic），預處理照寫法改寫（假的服務商交 fake portrait），程式不另外接
+    const style = e.images.prompts().styles.find((s) => s.id === e.images.prompts().style)!.text
+    expect((it as { semantic?: string }).semantic).toContain(`Art style: ${style}`)
+    expect(it.request.positive).toBe('fake portrait')
     expect(it.request.negative).toBe(e.images.prompts().negative.general)
     expect(it.route).toBe('general')
     expect(provider()?.requests ?? []).toHaveLength(0)

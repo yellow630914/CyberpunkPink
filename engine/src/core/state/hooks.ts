@@ -289,6 +289,12 @@ export interface HookMap {
    */
   'image.subject': [{ state: GameState; subject: ImageSubjectRef }, ImageSubjectPart | ImageSubjectPart[] | void]
   /**
+   * 生圖的自動立繪問「這份紀錄裡，誰第一次出現在主角的人際關係裡」（0ek-E；照 ElondiaRPG：第一次和 NPC 產生關係時自動畫他的形象圖；dev/adr/0117）。
+   * 管人際關係的功能（features/npcs：這份紀錄的 npcs.meet 建了新的關係條目的人）回答；外殼（shell/image/images.ts 的 observe）只在「自動立繪」開著時問，
+   * 照回答排立繪（已經有圖、正在畫的不排；主角不排）。處理函式只讀，不改狀態；同一份輸入要得到同一個答案。沒有人回答就是沒有人第一次出現。
+   */
+  'image.newcomers': [{ state: GameState; report: Report }, ImageSubjectRef[] | void]
+  /**
    * 組一份 AI 請求時問「這一次要帶哪些世界書條目」（PROMPTS 第 9 節、3.1 節第 4、6、10 項；dev/work/M7-core-prompts.md）。
    * 世界書的功能（features/lore，M7-lore）回答：每一筆是一個條目在這一份請求裡的狀態。外殼（shell/ai/compose.ts）只送狀態是
    * constant（常駐：system 第 4 項；adult 的放第 6 項，只在成人路由）與 triggered（觸發：場景層一條一塊 <lore name>；M7-context-core，原本是 <worldbook>）的，其餘只給 AI 工坊的預覽看。

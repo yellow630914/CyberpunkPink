@@ -811,7 +811,7 @@ AI 寫的彈幕與標題只是文字，改不了熱度、品質或任何數字�
 
 | 任務 | 什麼時候 | 說明 |
 |---|---|---|
-| **image_prompt**、**storyboard** | 生成立繪、紀錄插圖 | 照搬；分鏡改用 `submit_storyboard`，照 ElondiaRPG 寬鬆地讀（0ek-1：程式碼框、`after` 寫成文字、多餘的逗號、被截斷時留下寫完的幾張；不合的那一張或那個人略過）。**M7 預定**（[PROMPTS](../systems/PROMPTS.md) 第 10 節）：`image_prompt` 輸入人物資料、用途、畫風、服務的 `promptMode`、標籤對照摘錄，輸出 `{ positive }`（標籤去重）；`storyboard` 輸入分段的正文、候選人物（最多 4 人入鏡）、張數（手動最多 6、自動最多 4）、視角與評級上限，輸出 `{ images: [{ after, rating, scene, characters }] }`。**失敗不走退路**（0ek-1）：沒有來源、被拒、空的、讀不出來時工作停下寫原因、可以重試（PROMPTS 10.3 節的表）。**AI 全關**：立繪照規則組（標籤對照把人物資料換成標籤）；紀錄插圖不畫。H5 那一句由引擎接在規則最後 |
+| **image_prompt**、**storyboard** | 生成立繪、紀錄插圖 | 照搬；分鏡改用 `submit_storyboard`，照 ElondiaRPG 寬鬆地讀（0ek-1：程式碼框、`after` 寫成文字、多餘的逗號、被截斷時留下寫完的幾張；不合的那一張或那個人略過）。**已做**（[PROMPTS](../systems/PROMPTS.md) 第 10 節；0ek-E 照 ElondiaRPG 改寫，dev/adr/0117）：`image_prompt` 只給立繪，輸入這個服務選的寫法（`<writing>`）與模板組好的角色形象描述，輸出照寫法整理的文字（標籤去重、原樣，或 MOSS 版面）；服務選了不預處理時不問；`storyboard` 輸入地點、時間、經過、玩家的做法、分段編號的正文（最多 6000 字）、可以登場的人（最多 4 人入鏡）、張數（手動最多 6、自動最多 4）、自動／手動分段或重新分鏡、視角與評級上限，一次寫完每個人的提示詞，輸出 `{ images: [{ after, rating, scene, characters: [{ id, position, prompt }] }] }`（MOSS 版面另有框）。**失敗不走退路**（0ek-1）：沒有來源、被拒、空的、讀不出來時工作停下寫原因、可以重試（PROMPTS 10.3 節的表）。**AI 全關**：立繪照規則組（標籤對照把人物資料換成標籤）；紀錄插圖不畫。H5 那一句由引擎接在規則最後 |
 | **quest_designer**（特殊任務生成） | 世界編輯器 | 照搬，改用 `search_catalog` 查目錄、`validate_quest` 取代「把錯誤交回去再送一次」 |
 | **connection_test** | 設定頁 | 加兩項：結構化輸出的測試、工具調用的測試（共三項，連同一般文字；M7-ai-core 已實作，不進任務鏈、不算用量、不重試、不換備用） |
 

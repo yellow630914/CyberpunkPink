@@ -281,18 +281,20 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
     await e.images.load(key)
     let v = e.images.view(key)
     expect(v.versions).toHaveLength(2)
-    expect(v.current?.version).toBe(first.version) // 重畫不改目前（要設成目前才換）
+    // 0ek-E（照 ElondiaRPG）：重畫走 portrait()，新的一版設成目前
+    expect(v.current?.version).toBe(v.versions[1]!.version)
     expect('seed' in fake.made[0]!.requests.at(-1)!.req.params).toBe(false) // 重畫不帶種子
     const h = await render(pinia, ImageVersions, { imgKey: key })
     expect(h).toContain('data-prev')
     expect(h).toContain('data-next')
     expect(h).not.toContain('data-make-current') // 顯示的就是目前那一版，不用「設成目前」
+    expect(text(h)).toContain('第 2／2 版・生成・目前')
     // 設成目前
-    expect(await e.images.setCurrent(key, v.versions[1]!.version)).toBe(true)
+    expect(await e.images.setCurrent(key, first.version)).toBe(true)
     v = e.images.view(key)
-    expect(v.current?.version).toBe(v.versions[1]!.version)
-    expect(text(await render(pinia, ImageVersions, { imgKey: key }))).toContain('第 2／2 版・生成・目前')
-    // 刪目前那一版：剩下的變成目前
+    expect(v.current?.version).toBe(first.version)
+    // 0ek-E（F4，照 ElondiaRPG）：removeVersion 只刪不是目前的那一版（刪目前的那一版走 removeCurrent，介面單照接）
+    expect(await e.images.removeVersion(key, first.version)).toBe(false)
     expect(await e.images.removeVersion(key, v.versions[1]!.version)).toBe(true)
     v = e.images.view(key)
     expect(v.versions).toHaveLength(1)
@@ -302,10 +304,10 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
   it('微調：服務支援圖生圖才顯示；套用之後多一版來源是「微調」', async () => {
     const { e, pinia, subject } = await setup()
     const key = await portrait(e, subject)
-    expect(e.images.tweaks().map((t) => t.id)).toContain('subtle')
+    expect(e.images.tweaks().map((t) => t.id)).toContain('variation')
     expect(await render(pinia, ImageVersions, { imgKey: key })).toContain('data-tweak-toggle')
     const base = e.images.view(key).current!
-    e.images.tweak(key, base.version, { preset: 'subtle' })
+    e.images.tweak(key, base.version, { preset: 'variation' })
     await allSettled(e)
     await e.images.load(key)
     const last = e.images.view(key).versions[1]!
@@ -385,7 +387,8 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
     const h = await render(pinia, LogView, { entries: e.log.filter((x) => x.id === id), illustrate: true })
     expect(h).toContain('data-prev')
     expect(h).toContain('data-next')
-    expect(text(h)).toContain('第 1／2 版・生成・目前')
+    // 0ek-E（照 ElondiaRPG）：重畫的那一版設成目前
+    expect(text(h)).toContain('第 2／2 版・生成・目前')
   })
   it('回退（報告的戳記變了）：舊的鍵不再對得上，不顯示；沒有服務時按鈕說原因', async () => {
     const { e } = await setup({ sources: false })

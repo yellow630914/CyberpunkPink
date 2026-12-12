@@ -12,7 +12,8 @@
 //   條件  knows（{ npc? }）、affinity_stage（{ npc?, min?, max? }，段寫 id 或第幾段）
 //   變更  npcs.roster、npcs.gen、npcs.drop、npcs.promote、npcs.sweep、npcs.meet、npcs.known、npcs.watch、npcs.relation、npcs.patch、npcs.did（今天做過的互動；形狀見各自的註解）
 //   掛鉤  creation.step（建角第 5 步：生命軌跡帶 npc 的結果，生成一個人、認識、進名單、設關係；creation.ts）、report.before（報告的位置換到還沒有名單的一區，就建那一區的名單）、director.cast（指定的固定 NPC、主角認識的人、照當下的區新生成的人；生成的可以由發起的人指定 id）、
-//         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）、npc.spawn（生成一位留下來的人：資料、角色、名單，不掛臨時記號；M7-small-6）
+//         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）、npc.spawn（生成一位留下來的人：資料、角色、名單，不掛臨時記號；M7-small-6）、
+//         image.newcomers（自動立繪：這份紀錄的 npcs.meet 新建了關係條目的人；subject.ts，0ek-E、dev/adr/0117）
 //   狀態  state.ext.npcs：{ gen, rosters, seq, rel, over }（形狀見 model.ts）
 // 行動種類  資料裡 owner 是 npcs 的 npc_chat、npc_gift、npc_seduce、npc_ask_small／mid／big、npc_intimidate、npc_steal、npc_read_bridge（ready 時註冊；interact.ts）
 // 報告：npc.meet、npc.watch、各種互動（kind 都是 social）。
@@ -38,7 +39,7 @@ import { installCheckTags } from './checkTags'
 import { installLife, lifeProblems } from './life'
 import { installMessages, registerMessages } from './msg'
 import type { Npc, NpcKind, PathRow } from './model'
-import { answerSubject } from './subject'
+import { answerNewcomers, answerSubject } from './subject'
 import { installDesc } from './desc'
 import { installDescribe } from './describe'
 import { installRel } from './rel'
@@ -760,6 +761,8 @@ export const npcsFeature: Feature = {
     // ---- 登場角色：指定的固定 NPC、主角認識的人（照條件挑）、照當下的區新生成的人 ----
     // 生圖的人物資料（M7-image-subjects）：NPC 與隊伍成員的名字、年齡、性別、look.body
     k.hooks.on('image.subject', OWNER, ({ state, subject }) => answerSubject(k, state, subject))
+    // 自動立繪（0ek-E；dev/adr/0117）：這份紀錄裡第一次出現在人際關係裡的人
+    k.hooks.on('image.newcomers', OWNER, ({ state, report }) => answerNewcomers(state, report))
     k.hooks.on('director.cast', OWNER, ({ state, event, role, spec }) => {
       if (typeof spec.npc === 'string') return npcOf(k, state, spec.npc) && spec.npc !== state.pc ? castOf(k, state, spec.npc) : undefined
       // 挑人的規則（M7-engine-I；和 known 一起寫的 known 的篩選照算）

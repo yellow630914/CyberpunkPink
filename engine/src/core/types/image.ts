@@ -16,10 +16,24 @@ export interface ImageSubjectFact {
   adult?: boolean
   /**
    * 別人看不到（0ei；dev/adr/0108；EQUIPMENT 第 5 節的看得到的規則）：被外套蓋住的、穿在裡面的內衣褲、外套扣上時標了 under_coat 的通用飾品。
-   * 看得到的穿著（核心的 seenWear：成人場景的開場交代、寫正文的「現在穿著」）不算它。生圖照舊收（合併時不留這一鍵，值與指紋不看它）。
+   * 看得到的穿著（核心的 seenWear：成人場景的開場交代、寫正文的「現在穿著」）不算它。生圖照舊收：合併時留著（0ek-E：交給預處理時標「穿在裡面」，
+   * 照 ElondiaRPG 的鏡頭優先規則不寫），指紋不看它。
    */
   hidden?: boolean
+  /**
+   * 在身體背面（背、臀；0ek-E，照 ElondiaRPG 的 BACK_PLACES）：交給預處理時標「身體背面」，正面的鏡頭不畫；不影響構圖。指紋不看它。
+   */
+  back?: boolean
+  /**
+   * 這條事實看得到時立繪要拉遠到哪裡（0ek-E，照 ElondiaRPG 的 portraitComposition）：full_body（腿上的東西）、cowboy_shot（小腹、露出的內褲）。
+   * hidden 或 back 的不算；都沒有是 upper body。指紋不看它。
+   */
+  frame?: ImageFrame
 }
+
+/** 立繪的構圖（ImageSubjectFact.frame）：full_body 從頭到腳、cowboy_shot 到大腿中段（照 ElondiaRPG）。 */
+export const IMAGE_FRAMES = ['full_body', 'cowboy_shot'] as const
+export type ImageFrame = (typeof IMAGE_FRAMES)[number]
 
 /** 一個功能對 image.subject 的回答。 */
 export interface ImageSubjectPart {
@@ -33,4 +47,9 @@ export interface ImageSubjectPart {
   facts: ImageSubjectFact[]
   /** 給預處理讀的一段描述 */
   text?: string
+  /**
+   * 氣質（0ek-E，照 ElondiaRPG 的 Allure 一行）：給預處理讀的一句（英文或中文都可以），好幾個功能都給時照 from 的順序用頓號接起來。
+   * 不是成人的事實（Elondia 一般的描述也帶）；寫的功能自己決定寫不寫。指紋不看它。
+   */
+  allure?: string
 }

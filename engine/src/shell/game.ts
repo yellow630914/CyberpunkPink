@@ -76,6 +76,7 @@ import { registerFormTasks, formTaskInput } from './ai/formTask'
 import { registerBuiltinData, registerBuiltinDescribers } from './ai/promptData'
 import { GameImages } from './image/images'
 import { registerImageTasks } from './image/tasks'
+import { textParagraphs } from './image/report'
 import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
 import { deliverBlock, deliverDraft } from '../features/unreg'
 import type { Provider, ProviderFactory, ProviderId, ProviderSource } from './ai/provider'
@@ -88,6 +89,7 @@ import { GamePrompts, RECENT_FLOORS, RECENT_RUNS_MAX } from './ai/promptRuntime'
 import { registerBuiltinVars } from './ai/vars'
 import type { SaveMeta } from './save'
 import { SAVE_VERSION, packSave, saveMeta, snapshotText, unpackSave } from './save'
+import type { SaveImage } from './save'
 import { UndoStack } from './undo'
 import { WorkSet } from './work'
 import type { LoadReport } from './packs'
@@ -525,6 +527,8 @@ export class Game {
       get tasks() { return game.tasks },
       aiSettings: () => this.settings, taskEnv: this.taskEnv, probe: this.probe, now: this.taskEnv.now,
       ...(opts.sleep ? { sleep: opts.sleep } : {}),
+      // 分鏡用掉的 token 記到那一則紀錄（0ek-E，L1；照 ElondiaRPG）
+      spent: (report: string, usage: TokenTally) => this.spendUsage(report, undefined, usage),
     }, {
       ...(opts.imageProviders ? { providers: opts.imageProviders } : {}), ...(opts.imageStore ? { store: opts.imageStore } : {}),
       ...(opts.imageSources ? { sources: opts.imageSources } : {}), ...(opts.imageSettings !== undefined ? { settings: opts.imageSettings } : {}),
@@ -1379,6 +1383,8 @@ export class Game {
       })
       if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
       this.notifyListeners(reports)
+      // 續寫之後自動補一張（0ek-E，A6；照 ElondiaRPG 的 autoContinued）：只畫續寫的段落，原本的插圖留著
+      if (o.mode === 'continue') void this.images.continued(reportId, textParagraphs(old ?? '').length + 1).catch(() => null)
       return { status: 'applied', report: reports[0]! }
     } catch (e) {
       return spent({ status: 'failed', problems: [(e as Error)?.message ?? String(e)] })
@@ -2357,12 +2363,15 @@ export class Game {
     return draft
   }
 
-  /** 打包成一份存檔的文字。savedAt 由外面給（引擎不看時鐘）。 */
-  save(kind: SaveMeta['kind'] = 'manual', savedAt = '', label?: string): string {
+  /**
+   * 打包成一份存檔的文字。savedAt 由外面給（引擎不看時鐘）。images 是要帶著的圖（0ek-E，M1：玩家勾「帶圖」時，介面用 images.exportImages 取出、
+   * 把圖換成 data URL 傳進來；預設不帶）。
+   */
+  save(kind: SaveMeta['kind'] = 'manual', savedAt = '', label?: string, images?: readonly SaveImage[]): string {
     const originName = (id: string) => this.k.content.get('origin', id)?.name as string | undefined
     // 存檔瘦身（ES；dev/adr/0034 第一節）：寫進存檔的是日誌整理過的那一份；現在的狀態不動（玩的當中報告的位置不會變）
     const state = this.savedState()
-    return packSave(state, saveMeta(state, kind, savedAt, label, originName))
+    return packSave(state, saveMeta(state, kind, savedAt, label, originName), images)
   }
 
   /**

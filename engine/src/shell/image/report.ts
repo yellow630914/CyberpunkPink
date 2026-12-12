@@ -12,8 +12,12 @@ export const SCENE_CHARS_MAX = 4
 /** 一次的插圖最多幾張：手動 6、自動 4。 */
 export const MANUAL_SCENES_MAX = 6
 export const AUTO_SCENES_MAX = 4
-/** auto.count 是 length 時：每 600 字一張。 */
-export const CHARS_PER_SCENE = 600
+/** auto.count 是 length 時：約每 400 字一張（0ek-E，照 ElondiaRPG 的 autoSceneCount）。 */
+export const CHARS_PER_SCENE = 400
+/** 交給分鏡的正文最多幾個字（照 ElondiaRPG：每段最多 max(200, 6000 ÷ 段數) 字，多的截短）。 */
+export const STORYBOARD_TEXT_MAX = 6000
+/** 段落的錨點長度：開頭幾個不是空白的字（照 ElondiaRPG 的 paragraphAnchor）。 */
+export const ANCHOR_LENGTH = 24
 
 /** 主角在分鏡裡的 ref。 */
 export const PLAYER_REF = 'player'
@@ -27,11 +31,35 @@ export interface CastEntry {
 
 const splitLines = (text: string): string[] => text.split(/\n+/).map((s) => s.trim()).filter((s) => s !== '')
 
-/** 正文分段：narration.text 照換行分（空行與只有空白的行略過）；沒有正文時用摘要當一段（手動插圖：AI 關著的戰報）。 */
+/**
+ * 一段文字分段（0ek-E 抽出來共用：分鏡的編號、錨點、續寫從哪段起、日誌顯示都用這一份）：照換行分，一行一段、空行略過、每段去頭尾空白。
+ * ElondiaRPG 以空行分段，是因為它的畫面照空行分段；我們的日誌一行畫一段（LogView 的 prose），插圖的 after 要和玩家看到的段落對得上，
+ * 所以照我們的顯示分（dev/adr/0117）。
+ */
+export function textParagraphs(text: string): string[] {
+  return splitLines(text)
+}
+
+/** 正文分段（textParagraphs）；沒有正文時用摘要當一段（手動插圖：AI 關著的戰報）。日誌顯示與分鏡用同一份。 */
 export function reportParagraphs(r: Report): string[] {
-  const text = splitLines(r.narration?.text ?? '')
+  const text = textParagraphs(r.narration?.text ?? '')
   if (text.length) return text
-  return splitLines(r.outcome.summary ?? '')
+  return textParagraphs(r.outcome.summary ?? '')
+}
+
+/** 段落的錨點（照 ElondiaRPG 的 paragraphAnchor）：開頭 24 個不是空白的字。插圖記著它，正文改過、段落對不上時就知道那張是舊的。 */
+export const paragraphAnchor = (p: string): string => [...p.replace(/\s+/g, '')].slice(0, ANCHOR_LENGTH).join('')
+
+/** 插在第 after 段之後（從 1 起）的插圖，現在的段落還對得上嗎（照 ElondiaRPG 的 anchorMatches）。 */
+export function anchorMatches(paragraphs: readonly string[], after: number, anchor: string): boolean {
+  const p = paragraphs[after - 1]
+  return p !== undefined && paragraphAnchor(p) === anchor
+}
+
+/** 交給分鏡的正文：每段標上編號（從 1 起），太長的段截短（照 ElondiaRPG 的 numberedParagraphs）。 */
+export function numberedParagraphs(paragraphs: readonly string[]): string {
+  const per = Math.max(200, Math.floor(STORYBOARD_TEXT_MAX / Math.max(1, paragraphs.length)))
+  return paragraphs.map((p, i) => `[${i + 1}] ${p.length > per ? `${p.slice(0, per)}……` : p}`).join('\n')
 }
 
 /** 這份報告有沒有正文（自動插圖只看有正文的報告）。 */
@@ -60,11 +88,15 @@ export const ratingCap = (r: Report): ImageRating => (r.adult === true ? 'explic
 export const reportRoute = (r: Pick<Report, 'adult'>): ImageRoute => (r.adult === true ? 'adult' : 'general')
 export const ratingRank = (r: ImageRating): number => IMAGE_RATINGS.indexOf(r)
 
-/** 自動插圖一次幾張：1～4，或照正文長度（每 600 字一張，最多 4）。 */
+/**
+ * 一則插圖最多幾張（0ek-E，照 ElondiaRPG 的 SCENE_COUNTS 與 autoSceneCount）：設定的 1～4 是上限（AI 在上限內挑）；
+ * length 是約每 400 字一張（四捨五入），夾在 1～4、不超過段數。
+ */
 export function autoCount(settings: ImageSettings, r: Report): number {
+  const paragraphs = reportParagraphs(r)
   if (settings.auto.count !== 'length') return Math.max(1, Math.min(AUTO_SCENES_MAX, settings.auto.count))
-  const len = splitLines(r.narration?.text ?? '').join('').length
-  return Math.max(1, Math.min(AUTO_SCENES_MAX, Math.ceil(len / CHARS_PER_SCENE)))
+  const len = paragraphs.join('').length
+  return Math.max(1, Math.min(AUTO_SCENES_MAX, Math.max(1, paragraphs.length), Math.round(len / CHARS_PER_SCENE)))
 }
 
 /**

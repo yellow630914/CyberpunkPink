@@ -10,7 +10,7 @@ import { WEAR_FACT_PREFIX, seenWearOf } from '../../core/action/wear'
 import type { ImagePrompts, ImageTagRule } from './prompts'
 import { ADULT_AGE, styleText } from './prompts'
 import type { SubjectSheet } from './subject'
-import type { ImageCaps, ImageParams, ImageRequest } from './types'
+import type { ImageCaps, ImageParams, ImageRef, ImageRequest, ImageSource, StoryboardItem } from './types'
 
 /** 一段一段接起來：標籤用半形逗號，句子用換行。每一段只去頭尾的空白，內容不動。 */
 export function joinPrompt(mode: ImageCaps['promptMode'], parts: ReadonlyArray<string | undefined>): string {
@@ -89,6 +89,8 @@ export interface ComposeChar {
   /** 照人物資料固定接上的標籤（fixedTags） */
   fixed: string
   center?: { x: number; y: number }
+  /** MOSS 版面寫法：這個人佔畫面的範圍（百分比） */
+  box?: { x: [number, number]; y: [number, number] }
 }
 
 export interface ComposeInput {
@@ -104,6 +106,18 @@ export interface ComposeInput {
   negative?: string
   /** 這一張指定的參數（沒寫的用尺寸的預設） */
   params?: Partial<ImageParams>
+  /**
+   * 畫風接不接（0ek-E，H6：照 ElondiaRPG 原樣接在最後）。立繪的描述模板自己有 {style}、預處理照它寫，所以 AI 預處理與不預處理的立繪不再接（false）；
+   * 規則組的立繪與插圖接在最後（預設 true）
+   */
+  style?: boolean
+  /** 生圖來源（0ek-E：服務自己的負面接在提示詞組的後面、尺寸與步數等參數照它的；I4、I6、I7） */
+  source?: Pick<ImageSource, 'negative' | 'sizes' | 'params'>
+  /** 參考圖（0ek-E，D10：ChatGPT 插圖自動帶登場角色的立繪）與接在最後的一句（照參考圖的順序） */
+  refs?: ImageRef[]
+  refNote?: string
+  /** MOSS 版面寫法（插圖）：正向寫成版面 JSON（caption 是場景與畫風；每個人一個 character 框；items、negative 照分鏡） */
+  layout?: { items?: StoryboardItem[]; negative?: string }
 }
 
 /**
@@ -116,25 +130,50 @@ export function sceneForMode(mode: ImageCaps['promptMode'], scene: string | unde
   return kept.length > 0 ? kept.join(', ') : fallbackPlace
 }
 
-/** 組一張的請求，再照能力夾。notes 是夾值的提醒（給玩家看的句子）。 */
+/**
+ * 組一張的請求，再照能力夾。notes 是夾值的提醒（給玩家看的句子）。0ek-E 照 ElondiaRPG 的 composeScene：
+ * - 順序：第一人稱鏡頭、場景、每個人（預處理的結果＋固定的成年標籤），**畫風接在最後**（H6；style 是 false 時不接）。
+ * - 一張多人分開描述（caps.multiChar 的插圖）：正向只有鏡頭、場景與畫風，每個人另外給（照位置的中心點）。
+ * - MOSS 版面（layout）：正向寫成版面 JSON（caption 是鏡頭、場景與畫風；每個人一個 character 框，沒有框的照位置排；items、negative 照分鏡）。
+ * - 負面：提示詞組的一般或成人那一組，接服務自己的（source.negative），再接這一張的。尺寸與參數：服務自己的優先，再來是提示詞組的。
+ * - 參考圖（refs）照給的帶上，refNote 接在正向最後。
+ */
 export function composeRequest(i: ComposeInput): { request: ImageRequest; notes: string[] } {
   const mode = i.caps.promptMode
-  const style = styleText(i.prompts)
+  const style = i.style === false ? '' : styleText(i.prompts)
   const pov = i.pov === 'first' ? i.prompts.tags.pov : ''
-  const chars = i.chars.map((c) => ({ text: joinPrompt(mode, [c.prompt, c.fixed]), center: c.center }))
-  const split = i.kind === 'scene' && i.caps.multiChar && chars.length > 0
-  const scene = sceneForMode(mode, i.scene, i.prompts.tags.place)
-  const positive = split ? joinPrompt(mode, [style, pov, scene]) : joinPrompt(mode, [style, pov, scene, ...chars.map((c) => c.text)])
-  const negative = joinPrompt('tags', [i.adult ? i.prompts.negative.adult : i.prompts.negative.general, i.negative])
-  const size = i.kind === 'portrait' ? i.prompts.sizes.portrait : i.prompts.sizes.scene
+  const chars = i.chars.map((c) => ({ text: joinPrompt(mode, [c.prompt, c.fixed]), center: c.center, box: c.box }))
+  const split = i.kind === 'scene' && i.caps.multiChar && chars.length > 0 && !i.layout
+  const scene = i.layout ? i.scene : sceneForMode(mode, i.scene, i.prompts.tags.place)
+  let positive: string
+  if (i.layout) {
+    const n = chars.length
+    const items = [
+      ...chars.map((c, k) => ({ label: 'character', caption: c.text, ...(c.box ?? boxOf(k, n, c.center)) })),
+      ...(i.layout.items ?? []).map((it) => ({ ...it })),
+    ]
+    positive = JSON.stringify({ caption: joinPrompt(mode, [pov, scene, style]), items, ...(i.layout.negative ? { negative: i.layout.negative } : {}) })
+  } else positive = split ? joinPrompt(mode, [pov, scene, style]) : joinPrompt(mode, [pov, scene, ...chars.map((c) => c.text), style])
+  if (i.refNote && !i.layout) positive = joinPrompt(mode, [positive, i.refNote])
+  const negative = joinPrompt('tags', [i.adult ? i.prompts.negative.adult : i.prompts.negative.general, i.source?.negative, i.negative])
+  const size = (i.kind === 'portrait' ? i.source?.sizes?.portrait : i.source?.sizes?.scene) ?? (i.kind === 'portrait' ? i.prompts.sizes.portrait : i.prompts.sizes.scene)
   const params: ImageParams = { w: size.w, h: size.h }
-  for (const [k, v] of Object.entries(i.params ?? {})) if (v !== undefined) (params as unknown as Record<string, unknown>)[k] = v
+  for (const [k, v] of Object.entries({ ...(i.source?.params ?? {}), ...(i.params ?? {}) })) if (v !== undefined) (params as unknown as Record<string, unknown>)[k] = v
   const request: ImageRequest = {
     positive, params, adult: i.adult,
     ...(negative ? { negative } : {}),
     ...(split ? { chars: chars.map((c) => ({ prompt: c.text, ...(c.center ? { center: { ...c.center } } : {}) })) } : {}),
+    ...(i.refs?.length ? { refs: i.refs.map((r) => ({ key: r.key })) } : {}),
   }
   return clampRequest(request, i.caps)
+}
+
+/** MOSS 版面裡第 k 個、共 n 個人沒有框時的預設框（照位置的中心點；沒有時從左到右平均分；照介面 mossLayout.ts 的 characterBox）。 */
+function boxOf(k: number, n: number, center?: { x: number; y: number }): { x: [number, number]; y: [number, number] } {
+  const half = n <= 1 ? 25 : n === 2 ? 24 : n === 3 ? 17 : 12
+  const cx = center ? Math.min(1, Math.max(0, center.x)) * 100 : ((k + 0.5) / Math.max(1, n)) * 100
+  const lo = Math.min(100 - 2 * half, Math.max(0, cx - half))
+  return { x: [Math.round(lo * 10) / 10, Math.round((lo + 2 * half) * 10) / 10], y: n >= 3 ? [15, 98] : [8, 100] }
 }
 
 /** 「這個服務不支援 <參數>」。 */

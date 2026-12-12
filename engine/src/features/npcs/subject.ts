@@ -10,7 +10,7 @@ import type { GameState, ImageSubjectFact, ImageSubjectPart, ImageSubjectRef, Ke
 import { npcDescOf } from './desc'
 import { npcLookText } from './generate'
 import { NPC_BODY_FIELDS } from './generate'
-import { npcOf } from './model'
+import { npcOf, readNpcs } from './model'
 import type { Npc } from './model'
 
 export const SUBJECT_FROM = 'npcs'
@@ -65,4 +65,21 @@ export function answerSubject(k: Kernel, state: GameState, subject: ImageSubject
   const text = desc ? [desc.appearance, desc.outfit].filter(isText).join('\n') : gen ? [gen.body, gen.outfit].filter(isText).join('\n') : ''
   if (text) part.text = text
   return part
+}
+
+/**
+ * 掛點 image.newcomers 的回答（0ek-E；dev/adr/0117；照 ElondiaRPG：第一次和 NPC 產生關係時自動畫他的形象圖）：
+ * 這份紀錄的 npcs.meet 建了新的關係條目的人（關係條目的 first 和那一條變更的 time 一樣；後來被拿掉的、主角不算），照變更的順序、不重複。只讀狀態。
+ */
+export function answerNewcomers(state: GameState, report: { changes: readonly unknown[] }): ImageSubjectRef[] {
+  const rel = readNpcs(state).rel
+  const out: ImageSubjectRef[] = []
+  for (const c of report.changes) {
+    const m = c as { op?: unknown; npc?: unknown; time?: GameState['time'] }
+    if (m.op !== 'npcs.meet' || typeof m.npc !== 'string' || m.npc === state.pc || out.some((r) => r.id === m.npc)) continue
+    const first = Object.hasOwn(rel, m.npc) ? rel[m.npc]!.first : undefined
+    if (!first || !m.time || first.day !== m.time.day || first.hour !== m.time.hour || first.minute !== m.time.minute) continue
+    out.push({ kind: 'npc', id: m.npc })
+  }
+  return out
 }

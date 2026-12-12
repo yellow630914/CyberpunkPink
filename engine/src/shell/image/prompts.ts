@@ -28,28 +28,77 @@ export const IMAGE_H16_SECTION = 'hard.H16'
 /** H16 的生圖那一側（抽象地寫，不舉血腥的例子）。 */
 const H16_TEXT = '不畫血腥的畫面：受傷與倒下用姿勢與神情帶過，不畫出傷口的細節。'
 
+/**
+ * 兩個任務的預設規則（0ek-E 照 ElondiaRPG 改寫）：
+ * - image_prompt（預處理）：照 <writing>（這個服務選的寫法：內建的 Danbooru 標籤、英文句子、JSON、MOSS 版面或自訂的）把 <input> 的角色形象描述改寫成提示詞，
+ *   等於 Elondia 的 preprocessPrompt（system 是寫法的指示，user 是「角色形象描述：…」）。
+ * - storyboard（分鏡）：Elondia scenePrompt 的固定規則（1～4、7 與「外貌一字不差」）；會變的部分（這次要畫幾張、手動的位置、重新分鏡、
+ *   不能分開描述每個人時的第 5 條、成人場景的第 6 條、鏡頭優先的第 8 條與服務的寫法）由任務照 <input> 接在 <task>、<rules>、<writing>。
+ */
 export const DEFAULT_IMAGE_RULES: Record<ImageTaskId, Record<ImageSectionId, string>> = {
   image_prompt: {
-    role: '你把一個人物的資料換成生圖用的提示詞。',
+    role: '你是生圖提示詞的改寫器：照 <writing> 的寫法，把 <input> 的角色形象描述改寫成給生圖模型用的提示詞。',
     framework: [
-      '照 <input> 的 mode 寫：tags 是英文標籤、用半形逗號分開；sentence 是一兩句英文的描述。',
-      '只寫這個人物本身：外表、身材、穿著、義體、表情與姿勢。畫風、鏡頭、場景、畫質由程式另外接，不要寫。',
-      'excerpt 是標籤對照的摘錄，照它寫；hint 是分鏡給這個人物的描述，照它的動作與表情寫。',
+      '描述裡標「穿在裡面」「身體背面」的東西照 <writing> 的鏡頭優先規則決定寫不寫（通常不寫）；「沒穿內衣」「沒穿內褲」照實畫。',
+      'Required tags 那一行是標籤對照給的標籤，入鏡的照原樣保留。',
     ].join('\n'),
     'hard.H16': H16_TEXT,
-    execution: '交 { "positive": "…" }，只交這一欄。',
+    execution: '只交改寫後的結果本身（照 <writing> 要的格式），不要任何說明。',
   },
   storyboard: {
-    role: '你是分鏡：從一段正文挑出要畫的畫面。',
+    role: '你是遊戲插圖的分鏡師：依 <input> 的紀錄設計插圖，交給 AI 生圖。',
     framework: [
-      '挑最能代表這一段的畫面；一個畫面一句場景、每個入鏡的人一段描述；不寫數字。',
-      'after 是插在第幾段之後（從 1 起，不超過段數；同一段之後只放一張）。',
-      '每張最多 4 人，ref 只能用 cast 裡的；pov 是 first 時主角不入鏡。rating 不超過 cap。',
+      '1. characters 只放畫面上看得清楚的人，最多 4 人，從「可以登場的人」裡選，id 照寫；主角通常要在。其他人（路人、敵人）寫在 scene 裡。',
+      '2. scene：人數（例如 2girls, 1boy）、地點與背景、時段與光線、氣氛、鏡頭與構圖。畫風、畫師與畫質詞由程式另外接在最後，不要寫；不要寫各角色的外貌細節。',
+      '3. 每個角色的 prompt：照提供的外貌描述畫（髮色、眼睛、體型、義體不要改），加上服裝、表情、動作與姿勢；要和其他人的位置與互動對得上。',
+      '4. position 是角色在畫面上的位置（left、center、right）；兩個人時通常一左一右。',
+      '7. 不要寫出角色名字、地名或作品名稱。',
+      '同一個角色在每一張的外貌寫法（髮色、眼睛、體型、義體）要一字不差（飾品這類細節照每一張的鏡頭決定畫不畫），服裝、表情、動作照那一刻寫。',
     ].join('\n'),
     'hard.H16': H16_TEXT,
-    execution: '用 submit_storyboard 交 { "images": [ { "after", "rating", "scene", "characters": [ { "ref", "position", "prompt" } ] } ] }，張數不超過 count。',
+    execution: '只輸出一個 JSON 物件（格式見 <task>），不要任何說明或程式碼框。',
   },
 }
+
+/** 不預處理（0ek-E，照 ElondiaRPG：模板組好的描述原樣送出）。 */
+export const WRITING_NONE = 'none'
+/** 內建的寫法（照 ElondiaRPG 的 BUILTIN_PREPROCESSORS；指示的全文在 describe.ts）。自訂的寫法不能用這幾個 id 與 none。 */
+export const BUILTIN_WRITING_IDS = ['danbooru', 'english', 'json', 'moss'] as const
+/** 寫法的回覆怎麼整理：tags 去重的標籤；text 拿掉程式碼框原樣送出（句子、JSON）；layout 是 MOSS 版面（要是有 caption 或 items 的 JSON）。 */
+export const WRITING_OUTPUTS = ['tags', 'text', 'layout'] as const
+export type WritingOutput = (typeof WRITING_OUTPUTS)[number]
+
+/** 一種預處理的寫法（0ek-E，B3、I8；照 ElondiaRPG 的 ImagePreprocessor）。 */
+export interface ImageWriting {
+  id: string
+  name: string
+  /** 交給文字模型的指示（<writing>） */
+  instructions: string
+  output: WritingOutput
+  /** 內建的（不能改，可以複製成自訂的；不存進提示詞組） */
+  builtin?: boolean
+}
+
+/**
+ * 立繪的描述模板（0ek-E，B2、I2；照 ElondiaRPG 的 DEFAULT_PORTRAIT_TEMPLATE，內容從我們的人物資料填）。代號見 describe.ts 的 TEMPLATE_CODES；
+ * 一行的代號全是空的整行拿掉。自訂的模板沒有 {composition} 時，寫死的 upper body 換成需要的構圖。
+ */
+export const DEFAULT_PORTRAIT_TEMPLATE = [
+  'A single-character portrait illustration for a cyberpunk role-playing game.',
+  'Character: {name}, {gender} {race}, {role}.',
+  'Appearance: {appearance}',
+  'Description: {text}',
+  'Cyberware and body modifications: {cyberware}',
+  'Outfit and equipment: {gear}',
+  'Tattoos and marks: {tattoos}',
+  'Personality, shown through expression and pose: {personality}',
+  'Allure: {allure}',
+  'Background story hints: {background}',
+  'Other details: {other}',
+  'Required tags: {tags}',
+  'Composition: {composition}, facing the viewer, simple softly lit background, only one person, no text, no watermark.',
+  'Art style: {style}',
+].join('\n')
 
 export interface ImageStyle {
   id: string
@@ -96,6 +145,10 @@ export interface ImageTweak {
   text: string
   /** 圖生圖的強度（0～1） */
   strength: number
+  /** 這一個微調另外加的負面（0ek-E，照 ElondiaRPG 的修正崩壞） */
+  negative?: string
+  /** 插圖也給（0ek-E：照 Elondia 插圖只有小幅變化、修正崩壞與自己寫一句；沒寫的只給立繪） */
+  scene?: boolean
 }
 
 export interface ImagePrompts {
@@ -107,6 +160,10 @@ export interface ImagePrompts {
   negative: { general: string; adult: string }
   tweaks: ImageTweak[]
   sizes: { portrait: { w: number; h: number }; scene: { w: number; h: number } }
+  /** 立繪的描述模板（0ek-E；DEFAULT_PORTRAIT_TEMPLATE） */
+  template: string
+  /** 自訂的預處理寫法（0ek-E；內建的四種不存在這裡） */
+  writings: ImageWriting[]
   /** 任務規則的覆寫：任務 → 段落 id → 文字。hard.* 的段落不收 */
   rules: Partial<Record<ImageTaskId, Partial<Record<string, string>>>>
 }
@@ -124,12 +181,17 @@ export const DEFAULT_IMAGE_PROMPTS: ImagePrompts = {
   tags: { facts: {}, age: [], body: '', pov: 'pov, first-person view', places: {}, place: 'cyberpunk city street, night, neon signs' },
   negative: { general: DEFAULT_NEGATIVE, adult: DEFAULT_NEGATIVE },
   tweaks: [
-    { id: 'subtle', name: '小幅變化', text: 'same composition, slight variation', strength: 0.35 },
-    { id: 'expression', name: '換表情', text: 'different facial expression', strength: 0.5 },
-    { id: 'fix', name: '修正崩壞', text: 'clean details, correct anatomy', strength: 0.45 },
-    { id: 'custom', name: '自己寫一句', text: '', strength: 0.5 },
+    { id: 'variation', name: '小幅變化', text: '', strength: 0.35, scene: true },
+    { id: 'smile', name: '微笑', text: 'smile, happy', strength: 0.5 },
+    { id: 'shy', name: '害羞', text: 'blush, shy, embarrassed', strength: 0.5 },
+    { id: 'angry', name: '生氣', text: 'angry, frown', strength: 0.5 },
+    { id: 'sad', name: '難過', text: 'sad, teary eyes', strength: 0.5 },
+    { id: 'fix', name: '修正崩壞', text: 'detailed face, detailed hands', strength: 0.3, negative: 'bad hands, bad anatomy, deformed, extra fingers', scene: true },
+    { id: 'custom', name: '自己寫一句', text: '', strength: 0.55, scene: true },
   ],
   sizes: { portrait: { w: 832, h: 1216 }, scene: { w: 1216, h: 832 } },
+  template: DEFAULT_PORTRAIT_TEMPLATE,
+  writings: [],
   rules: {},
 }
 
@@ -152,7 +214,8 @@ function tagRule(v: unknown): ImageTagRule | undefined {
 
 /**
  * 把外面來的生圖提示詞清乾淨，缺的欄位用 base（預設：程式裡的 DEFAULT_IMAGE_PROMPTS；Game 傳資料的預設）。
- * 缺不缺照這幾格整格算：style、styles、tags 的 facts、age、body、pov、places、place，negative 的 general、adult，tweaks，sizes 的 portrait、scene，rules；
+ * 缺不缺照這幾格整格算：style、styles、tags 的 facts、age、body、pov、places、place，negative 的 general、adult，tweaks，sizes 的 portrait、scene，
+ * template（0ek-E：空的當沒給）、writings（0ek-E：自訂的寫法；id 不能是 none 或內建的、不能重複，output 要是 tags、text、layout），rules；
  * 給了的那一格整格用給的（標籤對照 facts 不和預設逐條合併）。base 要是清過的（sanitizeImagePrompts 或 sanitizeImageDefaults 的結果）。
  * 年齡段只收 min ≥ 18 的（H5，沒有開關）；rules 的 hard.* 與不認得的段落丟掉。回傳的是新的物件，不和 base 共用。
  * 不檢查文字的內容（不做詞表檢查：第二批裁決第 5 條）。
@@ -172,8 +235,17 @@ export function sanitizeImagePrompts(raw: unknown, base: ImagePrompts = DEFAULT_
   const n = isRecord(r.negative) ? r.negative : {}
   const tweaks = Array.isArray(r.tweaks)
     ? r.tweaks.flatMap((x): ImageTweak[] => (isRecord(x) && nonEmpty(x.id) && typeof x.text === 'string' && typeof x.strength === 'number' && x.strength >= 0 && x.strength <= 1
-      ? [{ id: nonEmpty(x.id)!, name: nonEmpty(x.name) ?? nonEmpty(x.id)!, text: x.text, strength: x.strength }] : []))
+      ? [{ id: nonEmpty(x.id)!, name: nonEmpty(x.name) ?? nonEmpty(x.id)!, text: x.text, strength: x.strength, ...(nonEmpty(x.negative) ? { negative: nonEmpty(x.negative)! } : {}), ...(x.scene === true ? { scene: true } : {}) }] : []))
     : d.tweaks
+  const taken = new Set<string>([WRITING_NONE, ...BUILTIN_WRITING_IDS])
+  const writings = Array.isArray(r.writings)
+    ? r.writings.flatMap((x): ImageWriting[] => {
+      const id = isRecord(x) ? nonEmpty(x.id) : undefined
+      if (!isRecord(x) || !id || taken.has(id) || typeof x.instructions !== 'string' || !(WRITING_OUTPUTS as readonly unknown[]).includes(x.output)) return []
+      taken.add(id)
+      return [{ id, name: nonEmpty(x.name) ?? id, instructions: x.instructions, output: x.output as WritingOutput }]
+    })
+    : d.writings
   const sz = isRecord(r.sizes) ? r.sizes : {}
   let rules: ImagePrompts['rules'] = d.rules
   if (isRecord(r.rules)) {
@@ -202,6 +274,8 @@ export function sanitizeImagePrompts(raw: unknown, base: ImagePrompts = DEFAULT_
     negative: { general: str(n.general) ?? d.negative.general, adult: str(n.adult) ?? d.negative.adult },
     tweaks,
     sizes: { portrait: size(sz.portrait, d.sizes.portrait), scene: size(sz.scene, d.sizes.scene) },
+    template: nonEmpty(r.template) !== undefined ? (r.template as string) : d.template,
+    writings,
     rules,
   }
 }

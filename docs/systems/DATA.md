@@ -3239,26 +3239,27 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 ## 16. 生圖的資料
 
-> 引擎那一半已經做完（M7-image-core）；三種服務的介接與存圖在介面，已做完（M7-image-providers、M7-image-comfy）。玩法與畫面見 [PROMPTS](PROMPTS.md) 第 10 節與 [UI](../art/UI.md) 15.4 節。
+> 引擎那一半已經做完（M7-image-core；0ek 照 ElondiaRPG 改寫：0ek-1、0ek-E，dev/adr/0110、dev/adr/0117）；三種服務的介接與存圖在介面，已做完（M7-image-providers、M7-image-comfy、0ek-C）。玩法與畫面見 [PROMPTS](PROMPTS.md) 第 10 節與 [UI](../art/UI.md) 15.4 節。
 
 | 東西 | 放哪 | 說明 |
 |---|---|---|
 | 三種服務的能力表 | 介面（`ui/src/ai/image`） | ComfyUI、NovelAI、OpenAI 圖片各一張能力表，由各家的服務自己回報；引擎照它夾參數，介面照它灰掉欄位 |
-| 提示詞的預設 | `engine/data/image/`，經 `GameOptions.imageDefaults` 傳進引擎 | 畫風（四種）、標籤對照、負面提示詞、微調與尺寸的預設（M7-image-data）；引擎不 import `engine/data`，介面建 `Game` 時傳 `imageDefaults`，經 `sanitizeImageDefaults` 清過，當提示詞組缺欄位時的預設。`engine/src/shell/image/prompts.ts` 的 `DEFAULT_IMAGE_PROMPTS` 是沒傳資料時的退路，也是資料缺欄位時補的值；預處理與分鏡的規則（`rules`）還在程式裡。玩家改的是設定裡的副本。格式見 `engine/data/image/README.md` |
-| 生圖設定（`ImageSettings`） | 設定（跟著瀏覽器） | 一般與成人的路由、自動的開關、進階的「預處理完先等我確認」、每張圖最多幾版（預設 8）、佇列同時幾張（預設 2）、圖的總量上限 `storageMB`（預設 500）；**不在存檔裡** |
-| 生圖來源（`ImageSource`） | 設定（跟著瀏覽器） | 每個來源的名字、服務種類、網址、**金鑰**、模型與各家自己的選項（ComfyUI：`options = { profiles, active }`，每組設定組有名字、模式〔checkpoint／unet／custom〕、模型檔、LoRA、高解析修復、預設取樣、自訂流程的 JSON 文字；格式與清理見 PROMPTS 10.4 的實作補記，`ui/src/ai/image/comfyProfile.ts`）；**只存在本機，不在存檔裡，也不在匯出與佇列的快照裡** |
-| 提示詞組（生圖的那一塊） | 設定（跟著瀏覽器） | 畫風、標籤對照、**負面提示詞**、微調與尺寸的預設、任務規則的覆寫；格式是 `ImagePrompts`，缺的欄位用預設；**不在存檔裡** |
-| 圖與版本 | 瀏覽器的 IndexedDB | 總量預設 500 MB；每張圖最多 8 版；超過先刪最舊且不是目前的那一版；「目前是哪一版」記在每一版的 meta 裡 |
-| 佇列快照 | 瀏覽器（不含圖、不含金鑰） | 還原時沒做完的全部變成暫停。每張工作另帶 `prep`（`ai` 或 `rules`）、`part`（第幾張、共幾張）、失敗的 `errorKind`（0ek-1；形狀不對的丟掉）；`ahead`、`batch` 只在檢視裡算，不存 |
+| 提示詞的預設 | `engine/data/image/`，經 `GameOptions.imageDefaults` 傳進引擎 | 畫風（四種）、標籤對照、負面提示詞、微調（照 ElondiaRPG 七種，0ek-E）與尺寸的預設（M7-image-data）；引擎不 import `engine/data`，介面建 `Game` 時傳 `imageDefaults`，經 `sanitizeImageDefaults` 清過，當提示詞組缺欄位時的預設。`engine/src/shell/image/prompts.ts` 的 `DEFAULT_IMAGE_PROMPTS` 是沒傳資料時的退路，也是資料缺欄位時補的值；預處理與分鏡的規則段落在 `engine/data/prompts/tasks/image_prompt.json`、`storyboard.json`；立繪的描述模板（`DEFAULT_PORTRAIT_TEMPLATE`）與內建的四種寫法（`BUILTIN_WRITINGS`：danbooru、english、json、moss）在程式裡（`prompts.ts`、`describe.ts`）。玩家改的是設定裡的副本。格式見 `engine/data/image/README.md` |
+| 生圖設定（`ImageSettings`） | 設定（跟著瀏覽器） | 路由 `route`（`general` 立繪、`scene` 一般的紀錄插圖〔沒設照 `general`〕、`adult` 成人）、自動 `auto`（`portrait`、`scenes`、`count`：1～4 或 `length`）、每個來源的寫法 `writing`（來源的名字 → 寫法 id，`none` 是不預處理；沒寫照服務的預設）、進階的「預處理完先等我確認」、每張圖最多幾版（預設 8）、佇列同時幾張（預設 2）、每個服務同時幾張 `perSource`（預設 1，1～8）、圖的總量上限 `storageMB`（預設 500）；不合格的欄位用預設；**不在存檔裡** |
+| 生圖來源（`ImageSource`） | 設定（跟著瀏覽器） | 每個來源的名字、服務種類、網址、**金鑰**、模型與各家自己的選項（ComfyUI：`options = { profiles, active }`，每組設定組有名字、模式〔checkpoint／unet／custom〕、模型檔、LoRA、高解析修復、預設取樣、自訂流程的 JSON 文字；0ek-C 起每組另有固定前綴、負面、寬高、LoRA 觸發詞、自訂流程的輸出節點；格式與清理見 PROMPTS 10.4 的實作補記，`ui/src/ai/image/comfyProfile.ts`）；0ek-E 起每個來源另有自己的負面 `negative`、尺寸 `sizes`（`portrait`、`scene` 各一組）、參數 `params`（`steps`、`cfg`、`sampler`、`scheduler`），都照能力表夾；**只存在本機，不在存檔裡，也不在匯出與佇列的快照裡** |
+| 提示詞組（生圖的那一塊） | 設定（跟著瀏覽器） | 畫風、標籤對照、**負面提示詞**、微調（`tweaks`：id、名字、一句、強度，可帶 `negative` 與 `scene`）與尺寸的預設、立繪的描述模板 `template`（空的當沒給）、自訂的寫法 `writings`（id、名字、指示、`output` 是 `tags`、`text` 或 `layout`；id 不能是 `none` 或內建的、不能重複）、任務規則的覆寫；格式是 `ImagePrompts`，缺的欄位用預設；**不在存檔裡** |
+| 圖與版本 | 瀏覽器的 IndexedDB | 總量預設 500 MB；每張圖最多 8 版；超過先刪最舊且不是目前的那一版；「目前是哪一版」記在每一版的 meta 裡。0ek-E 起 meta 另記：立繪的描述 `semantic`、寫法 `writing`、預處理的方式 `prep`（`ai`、`rules`、`none`）、畫的時候的性別 `gender`；插圖的分鏡 `plan`、位置 `after`、錨點 `anchor`。記住的描述存在 `<鍵>!desc`（不是版本，匯出不帶） |
+| 佇列快照 | 瀏覽器（不含圖、不含金鑰） | 還原時沒做完的全部變成暫停。每張工作另帶 `prep`（`ai`、`rules` 或 `none`）、`part`（第幾張、共幾張）、失敗的 `errorKind`（0ek-1；形狀不對的丟掉）；`ahead`、`batch` 只在檢視裡算，不存 |
 | 隨遊戲附的圖 | repo | 背景與預設立繪；不在遊戲裡生成 |
 
-- **存檔不記圖**：存檔裡沒有圖，也沒有「這張圖指向哪個鍵」的欄位。圖的鍵是 `<run>:<subject>`，從遊戲狀態就推得出來：立繪是 `<run>:p:<種類>:<人物 id>`，紀錄的插圖是 `<run>:r:<報告 id>@<戳記>#<第幾張>`（戳記是報告的時間、動作、輸入與連鎖的雜湊，回退之後報告的 id 會重用，靠戳記分辨），背景是 `<run>:bg:<行政區>:<街區>:<位置>`（留著位置，M7 先不做）。每一版的鍵是 `<鍵>~<毫秒>`。
+- **存檔的狀態不記圖**：`state` 裡沒有圖，也沒有「這張圖指向哪個鍵」的欄位（帶圖的存檔把圖放在 `state` 外面的 `images`，見下）。圖的鍵是 `<run>:<subject>`，從遊戲狀態就推得出來：立繪是 `<run>:p:<種類>:<人物 id>`，紀錄的插圖是 `<run>:r:<報告 id>@<戳記>#<編號>`（戳記是報告的時間、動作、輸入與連鎖的雜湊，回退之後報告的 id 會重用，靠戳記分辨；0ek-E 起編號只是編號，插在第幾段之後看那一版的 `after`），背景是 `<run>:bg:<行政區>:<街區>:<位置>`（留著位置，M7 先不做）。每一版的鍵是 `<鍵>~<毫秒>`。
 - **`run` 是 `GameState.run`**（M7-image-fix；選填，不升存檔版本，照 `packs` 的先例）：開局時產生，存進存檔。介面可以傳 run（英數、底線、連字號，1～64 字）；沒給或不合格，從種子推出 `g` 開頭的 id（衍生的亂數，不推進 `state.rng`，**不用時鐘**，所以同一組開局參數一定得到同一個 id）。舊存檔沒有 `run`，讀的人（`runOf`）退回 `String(state.rng.seed)`，舊圖照舊找得到。**同一個種子、都沒給 run 的兩局 id 相同，會共用圖**；要分開，由介面開局時自己產生 run 傳進來（介面還沒接：`ui/src/stores/engine.ts` 的 `newGame`）。存檔因此多一個選填的 `GameState.run`；讀檔時寫法不合格的拿掉，不擋讀檔。
 - **設定拆成三份**：生圖設定、生圖來源、提示詞組各自存、各自清理（不合格的欄位用預設，不認得的欄位丟掉）。金鑰只在生圖來源裡。
 - **年齡段與體型的固定標籤**：標籤對照有「年齡段」（人物的年齡在哪一段就接哪一段，只收 18 歲以上的段）與「成年的體型」兩格，組提示詞時一定接在每個人物的正向提示詞後面。**我們寫的預設裡這兩格是空的**（使用者裁決：預設的提示詞組不寫年齡類的詞，這是寫資料的規則）；資料與玩家的提示詞組走同一套清理，年齡段只收 18 以上的段。引擎與測試都不做詞表檢查（使用者 2026-12-04）。人數標籤（`1girl`、`2girls`、`1boy`、`multiple girls`）可以用，單獨的 `girl`、`boy` 不寫在預設裡。
 - **H5 寫在系統提示的最後**：「所有人物都是成年人，寫成年的體型。」是引擎常數，接在預處理與分鏡兩個任務的系統提示最後，不在任何段落底下，提示詞組蓋不到，也沒有開關。提示詞組能覆寫的段落只有 `role`、`framework`、`execution`；`hard.H16` 與不認得的段落 id 會被丟掉。
 - 預設的負面提示詞只有畫質類的詞，不放年齡類，也不放血腥類（H5 由引擎固定處理）。
-- 匯出存檔時連圖一起匯出，**引擎還沒做**（排在生圖之後）；現在匯出的存檔不帶圖。
+- **存檔可以帶圖**（0ek-E，M1、M2；介面的勾選是 0ek-14）：存檔多一個選填的 `images`（不升存檔版本）：每一筆是 `{ meta, data }`，`meta` 是那一版的 `ImageVersionMeta`、`data` 是介面換好的 data URL；只有這一局每一張立繪與插圖目前的那一版（`GameImages.exportImages`）。讀檔時形狀不對的那幾筆丟掉、不擋讀檔（`sanitizeSaveImages`），還原用 `GameImages.importImages`（形狀對的才收、已經有的略過）。引擎不看圖與文字的內容（最高準則）。預設不帶。
+- **清掉沒用到的圖**（0ek-E，F6）：`GameImages.pruneRuns(還在的局)` 刪掉不屬於這些局的版本、記住的描述與附件；現在這一局一定留著。
 
 
 ## 17. 聲音的資料

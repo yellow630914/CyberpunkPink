@@ -18,15 +18,18 @@
 //   戰鬥  unit.ready：有橋的人慾求高於 60，開戰帶著（慾求 − 60）÷ 4 點感載，最多到感載上限的一半（ADR G14）
 //   建角  creation.step 的 lifepath（第 5 步）：出身資料多讀 tendency?（軸與標籤）、fame?（區 → 豔名），回答生命軌跡的傾向、軸、橋參數與自己挑的潛在性癖（creation.ts）
 //   掛鉤  report.before：報告裡新增主角而沒有 bridge 這一欄，補預設值；save.loaded：讀進來的主角沒有 bridge 這一欄也補（有欄位而是 null 的是沒有橋，不動）
+//         image.subject：主角在這一區的豔名到門檻時給生圖的氣質（allure；subject.ts，0ek-8）
 
 import type { Change, Condition, Effect, Feature, Kernel } from '../../core'
 import { ContentError, clone, contentAllowed, districtMods, hasHabit, isRecord, isSafeInt, meterOf } from '../../core'
 import { answerCreation, originProblems } from './creation'
+import { answerSubject } from './subject'
 import type { Axis, BridgeParam, TagEntry, TagState } from './model'
 
 /** 豔名的上升多幾 %（主角身上的衍生數值；調校的 fame_double 給 +100）。名字是約定：tuning 照字串給，不 import 這裡。 */
 export const FAME_GAIN_STAT = 'fame_gain_pct'
 export const FAME_GAIN_MAX = 300
+export { ALLURE_ROWS, allureOf } from './subject'
 import {
   AXES, AXIS_NAME, BRIDGE_EFFECTIVE_MAX, BRIDGE_PARAMS, INFILTRATE_TAG, MASKED, OWNER, PARAM_NAME, RULE_KIND, TAG_KIND, TOLERANCE_POWER_STAT, baseBridge, bridgeOf, bridgePowerOf, hasCondition, isAxis, isParam, lewdRules,
   paramStatId, readBridge, ruleProblems, stepTendency, tagProblems, tagStateOf, tendencyOf,
@@ -234,6 +237,9 @@ export const lewdFeature: Feature = {
       const pc = state.pc ? state.actors[state.pc] : undefined
       return pc && pc.ext.bridge === undefined ? [{ op: 'actor.ext', id: pc.id, key: 'bridge', value: defaultBridge() }] : undefined
     })
+
+    // ---- 生圖的人物資料（0ek-8）：主角在這一區的豔名換成氣質（allure；subject.ts） ----
+    k.hooks.on('image.subject', OWNER, ({ state, subject }) => answerSubject(k, state, subject))
 
     // ---- 建角的第 5 步（M4-creation-lifepath）：出身的固定傾向與豔名、生命軌跡的傾向與橋參數、自己挑的潛在性癖（掛點 creation.step 由 features/creation 宣告，這裡只認名字；creation.ts） ----
     ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('creation.step', OWNER, ((p: Parameters<typeof answerCreation>[1]) => answerCreation(k, p)) as never)
