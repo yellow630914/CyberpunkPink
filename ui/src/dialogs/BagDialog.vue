@@ -203,7 +203,7 @@ function doQuick() {
         </template>
         <div v-else-if="licence" class="kv" data-licence><span>授權書</span><b>教：{{ licence.name }}{{ licence.known ? '（已經會了）' : '' }}</b></div>
         <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（系統算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
-        <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :crafted="sel.crafted" data-bag-info />
+        <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :crafted="sel.crafted" :stack="sel.stack" data-bag-info />
         <template v-if="sellRows.length">
           <p class="h mt">賣給這裡</p>
           <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag kind="acc" :amount="r.price" /><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>

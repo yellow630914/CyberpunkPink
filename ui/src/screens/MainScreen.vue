@@ -43,7 +43,7 @@ import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
-import { HERE_USE, favorTotals } from '../lib/peopleView'
+import { HERE_USE, favorTotals, passerLine } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
@@ -205,7 +205,8 @@ function onCell(p: Point) {
   if ((qLayout.value.cells[key]?.count ?? 0) > 1 || (pAt.value[key]?.count ?? 0) > 1) { popCell.value = p; return }
   // 無名路人（引擎的 passerby:…）只是街景，不列在「附近的人」、不能搭話：點了說一句，不是沒反應（0in）
   const crowd = pAt.value[key]?.members ?? []
-  if (crowd.length > 0 && crowd.every(m => m.id.startsWith('passerby:')) && (qLayout.value.cells[key]?.count ?? 0) === 0) { ui.toast(`${crowd[0]!.name}：路過的人，不會停下來和你說話。`); return }
+  const line = (qLayout.value.cells[key]?.count ?? 0) === 0 ? passerLine(crowd, e.people.passers()) : null
+  if (line) { ui.toast(line); return }
   go([p.x, p.y])
 }
 function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
@@ -416,6 +417,16 @@ const roomNote = computed<string | null>(() => {
   const c = e.people.counter()
   if (!c) return null
   return c.near ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點他。` : `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
+})
+/**
+ * 站在設施上卻沒有項目時寫什麼：引擎給的設施說明（w.facility.desc）優先；只是地標（沒有功能）寫「這裡只是地標：名字」，不寫成壞了；其餘照舊（0io）。
+ * 只是顯示的字，有沒有服務是引擎列的項目決定。
+ */
+const noService = computed<string | null>(() => {
+  const f = w.value.facility
+  if (!f) return null
+  if (f.desc) return f.desc
+  return f.type === 'landmark' ? `這裡只是地標：${f.name}。` : null
 })
 /** 戰後可以解剖的對象（引擎的 dissectOptions：打贏之後一小時內、一場一次）：不必站在設施上，所以另外列 */
 const dissectOpts = computed<HereOption[]>(() => {
@@ -659,7 +670,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <div v-if="!w.facility && !hereOpts.length" class="empty-note" data-here-empty>{{ roomNote ?? '在街區圖上點一個設施走過去。' }}</div>
             <template v-else>
               <HereOptions :options="hereOpts" data-here />
-              <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? '這個設施沒有可以用的服務。' }}</div>
+              <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? noService ?? '這個設施沒有可以用的服務。' }}</div>
             </template>
             <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>

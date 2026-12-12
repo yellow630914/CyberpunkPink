@@ -80,6 +80,7 @@
 .bt-log p.tb-detonate { color: var(--hp); }
 .bt-log p.tb-unreachable { color: var(--ink-3); }
 /* 護衛擋下與解除（UI-BATTLE-TOKEN-2）：擋下是替人挨打，用警示色；解除不是自然到期，不變淡 */
+.bt-log p.stall { color: var(--warn); font-weight: 800; padding: var(--space-2) var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--warn); }
 .bt-log p.tb-guard { color: var(--ok); }
 .bt-log p.tb-broken { color: var(--warn); }
 .bt-log p.g { color: var(--ok); }

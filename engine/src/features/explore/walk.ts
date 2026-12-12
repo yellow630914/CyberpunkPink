@@ -38,6 +38,8 @@ export interface Walk {
   prev: Pt | null
   /** 還沒寫進這一步的報告摘要的監視器那一句（連續走在同一區的，走完才寫一次） */
   camText: string | null
+  /** 這一趟（這一段路）在現在這一區的監視器底下走了幾格、警戒加了多少：摘要那一句只算這一趟（0io；警戒原因記錄 alert_log 的合併不變） */
+  camTrip: { steps: number; n: number } | null
 }
 
 const alertKey = (map: string) => ({ kind: 'alert', key: map })
@@ -48,7 +50,7 @@ export function newWalk(k: GridKernel, ctx: GridCtx, prev: Pt | null = null): Wa
     const m = moverOf(raw)
     if (m) movers[id] = m
   }
-  return { state: ctx.state, map: ctx.at.map, sheet: ctx.at.sheet, ext: clone(extOf(ctx.state, ctx.at.map)), movers, base: meterOf(k, ctx.state, 'alert', ctx.at.map), gained: 0, prev, camText: null }
+  return { state: ctx.state, map: ctx.at.map, sheet: ctx.at.sheet, ext: clone(extOf(ctx.state, ctx.at.map)), movers, base: meterOf(k, ctx.state, 'alert', ctx.at.map), gained: 0, prev, camText: null, camTrip: null }
 }
 
 /** 這一張圖上放了人、還在的守衛成員（位置照這一段路累積的巡邏狀態）。 */
@@ -98,6 +100,7 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
   const flushCam = (): void => {
     if (w.camText) lines.push(`${w.camText}。`)
     w.camText = null
+    w.camTrip = null
   }
   const done = (): GridEffect | void => {
     const changes = flush()
@@ -122,10 +125,13 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
       const steps = merge ? (last.steps ?? 1) + 1 : 1
       const n = merge ? last.n + gain : gain
       const text = `在${zoneName(sheet, zone)}的監視器底下走了 ${steps} 格${alertTail(n)}`
+      // 摘要那一句只算這一趟：記錄裡的合併（上面的 steps、n）可能接著上一趟，摘要不接
+      const trip = { steps: (w.camTrip?.steps ?? 0) + 1, n: (w.camTrip?.n ?? 0) + gain }
+      w.camTrip = trip
       const entry = { why: 'camera' as const, n, text, sheet: ctx.at.sheet, zone, steps }
       w.ext = { ...w.ext, cam_in: camKey, alert_log: merge ? [...log.slice(0, -1), entry] : [...log, entry] }
       extDirty = true
-      w.camText = text
+      w.camText = `在${zoneName(sheet, zone)}的監視器底下走了 ${trip.steps} 格${alertTail(trip.n)}`
     } else if (w.ext.cam_in !== undefined) {
       // 走出了監視器的區：下一次再走進來是新的一筆
       const { cam_in: _gone, ...rest } = w.ext

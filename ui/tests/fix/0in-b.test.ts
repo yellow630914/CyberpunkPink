@@ -65,6 +65,6 @@ describe('0in 巴士車資與網內路人', () => {
     expect(transitSrc).not.toMatch(/車資 <MoneyTag kind="acc" :amount="answer\.plan\.fare"/)
   })
   it('點到只有無名路人的格子會說一句，不是沒反應', () => {
-    expect(mainSrc).toContain("startsWith('passerby:')")
+    expect(mainSrc).toContain('passerLine(')
   })
 })

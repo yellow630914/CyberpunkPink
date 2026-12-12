@@ -147,7 +147,7 @@ export function useBattle(opts: BattleOpts) {
         const good = b.tag === 'crit' || b.tag === 'down' || b.tag === 'subdue' || b.tag === 'overload' || hull === 'mount'
         const bad = b.tag === 'wound' || hull === 'break'
         // 代幣操作（偷取、反轉、引爆、打不到）各一個樣式與標籤；回合開始的發作縮排在新回合的「輪到」底下
-        const c = [good ? 'h' : bad ? 'r' : '', b.status ? `st-${b.status}` : '', b.token ? `tb-${b.token}` : '', b.turnStart ? 'ts' : ''].filter(Boolean).join(' ')
+        const c = [good ? 'h' : bad ? 'r' : '', b.status ? `st-${b.status}` : '', b.token ? `tb-${b.token}` : '', b.turnStart ? 'ts' : '', b.tag === 'stall' ? 'stall' : ''].filter(Boolean).join(' ')
         lines.value.push({ t: b.text, c, ...(hull ? { i: 'mech' } : {}), ...(b.token ? { k: b.token, kn: b.tokenName ?? TOKEN_BEAT_NAME[b.token] } : {}), ...(b.turnStart ? { ts: b.turnStart } : {}), ...(b.guard ? { gd: b.guard } : {}) })
       }
     }

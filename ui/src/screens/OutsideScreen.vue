@@ -65,6 +65,17 @@ async function doUse(id: string) {
   else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)
 }
 const opts = computed(() => colonyOptions(grid.value, doUse))
+/** 居民的門：走到門邊（同一張圖用引擎的最短路；不同張圖引擎會說走不到） */
+function goResident(r: { at: [number, number]; sheet: string }) {
+  if (grid.value && grid.value.sheet !== r.sheet) { ui.toast('那扇門在別張圖上，先走到那一張。', 'warn'); return }
+  go(r.at)
+}
+/** 站在這扇門前時，引擎列的灰掉的「敲門」的原因（不在門前不顯示） */
+function knockWhy(r: { at: [number, number]; sheet: string }): string | null {
+  const g = grid.value
+  if (!g || g.sheet !== r.sheet || g.at[0] !== r.at[0] || g.at[1] !== r.at[1]) return null
+  return g.here.uses.find(u => u.id.startsWith('quest.knock') && u.block)?.block ?? null
+}
 function onEnter() {
   const msg = pressE(opts.value)
   if (msg) ui.toast(msg, 'warn')
@@ -129,7 +140,11 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
         </section>
         <section v-if="colony.residents.length" class="panel cut pad" data-residents>
           <p class="h">居民的門</p>
-          <p v-for="r in colony.residents" :key="r.cell" class="ln" data-resident>{{ r.name }}</p>
+          <div v-for="r in colony.residents" :key="r.cell" class="res" data-resident>
+            <button type="button" class="btn" data-resident-go @click="goResident(r)">{{ r.name }}的門</button>
+            <span v-if="knockWhy(r)" class="why" data-resident-why>{{ knockWhy(r) }}</span>
+          </div>
+          <p class="note">點名字走到門邊；站在門前才能敲門，敲不開的原因寫在這裡。</p>
         </section>
         <section v-if="!colony.wall" class="panel cut pad" data-colony-leave>
           <ReasonButton :reason="colony.leave.block" data-leave @go="doUse('colony.leave')">回到海流</ReasonButton>
@@ -152,6 +167,7 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
 .h { margin: 0 0 var(--space-3); font-weight: 900; }
 .ln { margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
 .why { display: block; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
+.res { display: grid; gap: var(--space-1); justify-items: start; margin-bottom: var(--space-2); }
 .door { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
 @media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .sub, .one { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }

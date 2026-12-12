@@ -134,7 +134,7 @@ describe('0i8 其他畫面句子', () => {
   })
 
   it('內海的戰敗頁標題寫「內海戰鬥」，不寫「現實戰鬥」', () => {
-    expect(combatSrc).toContain("defeatNet ? '內海戰鬥' : '現實戰鬥'")
+    expect(combatSrc).toContain("defeatNet.value ? '內海戰鬥' : '現實戰鬥'")
   })
 
   it('守衛卡的「先動手」用引擎給的原因（不再寫死 null）', () => {

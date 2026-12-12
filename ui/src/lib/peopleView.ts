@@ -384,3 +384,14 @@ export function messageRows(list: MessageView[]): MessageRow[] {
     chanceText: pct(v.chance),
   }))
 }
+
+/**
+ * 點到一格只有無名路人（引擎的 passerby:…）時寫的一句：名字、現在在做什麼（引擎 passersHere 的 doing）。
+ * 這一格有別的人（不全是路人）回 null，照原本的走法。路人沒有互動，所以只是說一句，不是沒反應（0io）。
+ */
+export function passerLine(members: ReadonlyArray<{ id: string; name: string }>, passers: ReadonlyArray<{ id: string; doing?: string }>): string | null {
+  if (members.length === 0 || !members.every((m) => m.id.startsWith('passerby:'))) return null
+  const m = members[0]!
+  const doing = passers.find((x) => x.id === m.id)?.doing
+  return `${m.name}${doing ? `：${doing}` : ''}。路過的人，不會停下來和你說話。`
+}

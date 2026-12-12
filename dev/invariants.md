@@ -4746,3 +4746,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3271 | 自訂流程指定了輸出節點且那個節點有圖就拿它；沒指定拿有存檔的輸出裡最後一個，不是第一個。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
 | 3272 | 匯入轉成設定組帶進負面與尺寸、不帶正向提示詞；存成自訂流程時負面留在設定組的負面欄。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
 | 3273 | 小頭像只讀圖庫、不生圖：沒有立繪顯示名字第一個字；隊伍、人物、關係、名冊清單都用它。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
+| 3274 | 走路摘要的監視器格數只算這一趟：下一趟接著走同一區，摘要寫 1 格，警戒記錄仍合成一筆。 | 0io | engine/tests/features/0ew-8-whitebox.test.ts |
+| 3275 | 居民之門名單可點並寫敲門原因；成品效果用 stack；品質中文名；passers 與 passerLine；戰鬥僵持行樣式；戰鬥頁標題不重複；網內店構裝角標照 grade；兌換窗口寫兌換；地標寫「這裡只是地標」。 | 0io | ui/tests/fix/0io.test.ts |
