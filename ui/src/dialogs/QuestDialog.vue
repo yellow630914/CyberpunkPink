@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { tidyTitle } from '../lib/displayName'
 import { withoutAdultMark } from '../lib/adultMark'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
+import { routeLocationKey } from 'vue-router'
+import { inRunMode } from '../lib/runMode'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -48,6 +50,12 @@ const mode = computed<'intro' | 'window' | 'result' | null>(() => {
 })
 /** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
 const badge = computed(() => (win.value?.step === 'wait' ? win.value : null))
+/**
+ * 副本模式的主畫面（0ip-M）：上面的副本抬頭已經寫著這件委託在進行，小卡再浮在畫面下方正中，就蓋住中欄的自由行動框，還一直轉圈像卡在等 AI；那裡不放。
+ * 沒有路由（單元測試）當不在主畫面。
+ */
+const route = inject(routeLocationKey, null)
+const onRunBoard = computed(() => route?.path === '/' && inRunMode(eng.commission.view()))
 const sub = computed(() => (mode.value === 'intro' ? undefined : win.value?.quest_title ?? (result.value ? eng.quest.titleOf(result.value.quest) : undefined)))
 
 const KIND_NAME: Record<string, string> = { check: '檢定', combat: '戰鬥', netfight: '網內戰鬥', opinion: '輿論戰', commission: '委託' }
@@ -68,7 +76,7 @@ const leave = () => go(() => eng.quest.leave())
 </script>
 
 <template>
-  <aside v-if="badge" class="qbadge" data-quest-wait-badge aria-live="polite"><i class="spin" aria-hidden="true" /><span>任務等待中：{{ tidyTitle(badge.title) }}</span></aside>
+  <aside v-if="badge && !onRunBoard" class="qbadge" data-quest-wait-badge aria-live="polite"><span>任務進行中：{{ tidyTitle(badge.title) }}（等這一步做完，才會接下去）</span></aside>
   <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
     @close="closedResult = result!.seq">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
@@ -159,11 +167,8 @@ const leave = () => go(() => eng.quest.leave())
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .wait { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-section); font-weight: 900; color: var(--ap); }
 .qbadge { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100vw - var(--space-5) * 2); bottom: calc(var(--space-5) + var(--stage-bar-h, 44px)); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
-.spin { width: 14px; height: 14px; border: 3px solid var(--line-2); border-top-color: var(--ap); border-radius: 50%; animation: qspin 1s linear infinite; }
 /* 0i8：「任務等待中」原本貼在左下角，蓋住左欄的狀態列，也蓋住縮小後的階段底欄（左半截的字被擋掉）：往上讓出底欄的高度（--stage-bar-h）。
    0ik ⑩：後來放右下角，桌機蓋住右欄最下面的卡片（登出的說明、輔助面的人）；改放畫面下方正中（中欄，等任務判定時中欄的行動本來就是灰的） */
 /* 手機（45rem＝720px，同全站的手機斷點）：底下有一列分頁（主畫面的 --mtabs-h 64px），提示條浮在分頁列上方，不蓋住它（0if；batch6 重驗） */
 @media (max-width: 45rem) { .qbadge { left: var(--space-3); right: var(--space-3); transform: none; bottom: calc(var(--mtabs-h, 64px) + var(--space-3) + var(--stage-bar-h, 44px) + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - var(--space-3) * 2); } }
-@keyframes qspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
-</style>
+@media (prefers-reduced-motion: reduce) { </style>

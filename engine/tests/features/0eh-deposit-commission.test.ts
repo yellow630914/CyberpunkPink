@@ -326,6 +326,7 @@ describe('0eh 測試 session 的重現（engine/tests/repro/fx-lian-stuck.test.t
     g.commit(chooseFace(g.k, g.state, 'meat'))
     clearEvents(g)
     g.commit(chooseBranch(g.k, g.state, 'assault'))
+    clearEvents(g) // 0ip-M：stage 觸發點的事件改在選好路之後才放
     // 0ew-4：入口換到守衛的視線外，進圖不跳卡、不開戰；往 ★ 走碰到守衛才跳卡，選「開戰」才開打
     expect(contactView(g.k as unknown as GridKernel, g.state), '進圖沒被看到').toBeFalsy()
     expect(g.state.battle).toBeFalsy()

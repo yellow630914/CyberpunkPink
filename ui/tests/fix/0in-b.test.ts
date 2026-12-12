@@ -43,7 +43,7 @@ describe('0in 戰敗頁與玩家文字', () => {
 
 describe('0in 匯入框、預覽圖例、接案頁、開新局頁', () => {
   it('沒有進行中的局時匯出那一列不列上一局', () => {
-    expect(saveSrc).toContain("eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有進行中的局'")
+    expect(saveSrc).toContain("eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有讀進來的局'")
   })
   it('預覽圖例：上鎖的門「鎖」與橘框的掩體有說明；沒出現的不列', () => {
     expect(markLegend([['door_locked', 'floor']]).map(l => l.mark)).toEqual(['鎖'])

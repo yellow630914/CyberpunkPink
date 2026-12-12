@@ -13,7 +13,7 @@ import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { fmt } from '../lib/price'
+import { fmt, routesLine } from '../lib/price'
 import { legalName, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
@@ -69,6 +69,7 @@ const focusQuote = computed(() => {
   return row ? { name: row.name, quote: row.quote, mode: f.mode } : null
 })
 const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : null))
+const routesText = computed(() => (routes.value ? routesLine(routes.value, districtName) : null))
 const districtName = (id: string): string => e.world.entry<{ name?: string }>('district', id)?.name ?? id
 
 function slotOf(item: string, name: string, tags?: readonly string[], grade?: number) {
@@ -228,7 +229,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <div v-for="s in focusQuote.quote.steps" :key="s.id" :class="s.mult > 1 ? 'u' : s.mult < 1 ? 'd' : ''">{{ stepLine(s) }}</div>
             <div>＝ {{ fmt(focusQuote.quote.price) }}</div>
           </div>
-          <div v-if="routes && routes.best" class="k note" data-routes>價差：{{ routes.categoryName }}在{{ districtName(routes.best.buy.district) }}最便宜（{{ fmt(routes.best.buy.price) }}），{{ districtName(routes.best.sell.district) }}賣最好（{{ fmt(routes.best.sell.price) }}）<Hint>{{ routes.best.margin < 0 ? '搬過去賣是虧的。' : '搬過去賣有賺。' }}不含店家倍率、折扣與收購遞減。</Hint></div>
+          <div v-if="routesText" class="k note" data-routes>{{ routesText }}<Hint>{{ routes!.best!.margin < 0 ? '搬過去賣是虧的。' : routes!.best!.margin === 0 ? '買進與賣出一樣高，沒有價差。' : '搬過去賣有賺。' }}不含店家倍率、折扣與收購遞減。</Hint></div>
         </template>
         <div class="bg">
           <p class="h mt">殺價<Hint>整車一起，每間店每天一次。DC、成功率與每一種殺法能不能用都是系統算的。</Hint></p>

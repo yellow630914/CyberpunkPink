@@ -4795,3 +4795,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3320 | 下載的圖檔名是「名字-立繪（或插圖）-版本.副檔名」，存檔是「cyberpunkpink-第 N 天.json」；`<a>` 放進頁面再點、網址留 30 秒。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
 | 3321 | 自訂流程不接 LoRA 觸發詞（只剩固定前綴），畫面上寫明；內建模式照舊。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
 | 3322 | 立繪預處理與紀錄插圖分鏡的每次請求記進 AI 工坊用量帳（任務名 image_prompt、storyboard），「其他」的合計與記到那一則紀錄照舊。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3323 | 委託副本的 `stage` 觸發點在選好路（`chooseBranch`）那一份報告，選面（`chooseFace`）那一份不帶；where 的 `stage`、`last`、`face`、`map` 不變 | 0ip-M；EVENTS 3.1（`stage`） | engine/tests/features/0ip-m.test.ts |
+| 3324 | 守衛組的名字（`encounter_name`）與交代（`encounter_why`）不指名這一組裡不可能出現的種類：寫了「打手、保鑣、保全、守衛……」，目標勢力、該位階的敵人裡要有人的名字帶這個詞（交代只查「打手、保鑣、槍手、殺手、刀手」，保全、守衛在交代裡常是主角自己的偽裝身分） | 0ip-M；DATA 9.5 | engine/tests/features/0ip-m.test.ts |
+| 3325 | 一件成品的「一直生效」，同一件事（同一個檢定、戰鬥修正、條件）在設計圖與零件各寫一筆時只列一行，寫總數與組成；總數照引擎：沒有 best 的相加、同一個 best 的正值只留最大、負值每筆都算、總數 0 不列 | 0ip-M；core/rules/passive.ts 的 best | ui/tests/fix/0ip-m.test.ts |
+| 3326 | 引擎不讀的記帳鍵 `weight` 不當數值列給玩家看（成品標籤、零件屬性列、換零件對照）；實際重量照寫 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3327 | 商店價差一行：差價 > 0 寫最便宜與賣最好；= 0 寫沒有價差；< 0 寫搬去賣是虧的；不把一樣的兩個數字寫成「最便宜」與「賣最好」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3328 | 成人場景已經碰到彼此、還沒有持續效果（連接）時，說法不再叫玩家「碰到對方」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3329 | 副本進行中副本抬頭有「委託頁」入口；「任務進行中」小卡不轉圈，副本模式的主畫面不放 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3330 | 標題畫面有可接的存檔時右邊不寫「還沒有進行中的局」；存檔、設定視窗在沒有讀進來的局時寫「還沒有讀進來的局」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3331 | 快速開始的說明不說「選了直接填好」卻全灰：寫明預設角色還沒做好 | 0ip-M | ui/tests/fix/0ip-m.test.ts |

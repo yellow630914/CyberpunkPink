@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ReasonButton from '../ReasonButton.vue'
 import StageTrack from '../StageTrack.vue'
 import TrackBar from '../TrackBar.vue'
@@ -16,6 +17,7 @@ import { FACE_LABEL, gradeRoman, hasNetStage, linkKind, scaleName, traceText } f
  */
 const e = useEngine()
 const ui = useUi()
+const router = useRouter()
 const v = computed(() => e.commission.view())
 /** 階段軌展開（主畫面「委託」那一格點了也開；這一段的名字與介紹） */
 const railOpen = defineModel<boolean>('rail', { default: false })
@@ -64,6 +66,8 @@ async function retreat() {
       </span>
       <span class="grow" />
       <LiveGo />
+      <!-- 副本進行中，委託的入口（左欄的委託條換成副本地圖了）：委託頁會寫「回到副本」與為什麼這時不接新的案子（0ip-M） -->
+      <button type="button" class="btn sm" data-run-to-commission title="看這件委託的狀況與中間人的清單" @click="router.push('/commission')">委託頁</button>
       <ReasonButton sm :reason="v.breathe.reason" data-breathe @go="breathe">喘口氣</ReasonButton>
       <ReasonButton sm :reason="v.retreat.reason" data-retreat @go="confirmRetreat = true">撤退</ReasonButton>
     </div>

@@ -56,7 +56,7 @@ const rows = computed(() => {
       <p v-if="info.desc" class="desc" data-iinfo-desc>{{ info.desc }}</p>
       <div v-if="fold || info.tags.length" class="chips"><span v-if="fold" class="tag" data-iinfo-type>{{ info.typeName }}</span><span v-for="t in info.tags" :key="t" class="tag">{{ t }}</span></div>
       <div v-if="rows.length" class="rows"><div v-for="r in rows" :key="r.key" class="kv" data-iinfo-row :data-key="r.key"><span>{{ r.label }}</span><b>{{ r.value }}</b></div></div>
-      <template v-if="info.effects.length && !noEffects"><p class="h">一直生效</p><ul class="list" data-iinfo-effects><li v-for="(e, i) in info.effects" :key="i">{{ e }}</li></ul></template>
+      <template v-if="info.effects.length && !noEffects"><p class="h">一直生效</p><ul class="list" data-iinfo-effects><li v-for="(e, i) in info.effects" :key="i">{{ e }}</li></ul><p v-if="info.effects.some(l => l.includes('設計圖') || l.includes('零件'))" class="plain" data-iinfo-stack>設計圖與零件的效果各算各的、會相加；寫了「同類只算最高的一件」的，身上同類的零件只算最高的那一件。</p></template>
       <template v-if="info.actions.length"><p class="h">戰鬥裡的行動</p><ul class="list" data-iinfo-actions><li v-for="a in info.actions" :key="a.key"><b>{{ a.name }}</b><small>{{ a.cost }}</small><span v-if="a.text">{{ a.text }}</span></li></ul></template>
       <template v-if="info.extras.length"><p class="h">戰鬥裡的修正</p><ul class="list" data-iinfo-extras><li v-for="(e, i) in info.extras" :key="i">{{ e }}</li></ul></template>
       <template v-if="info.uses.length"><p class="h">怎麼用</p><ul class="list" data-iinfo-uses><li v-for="(e, i) in info.uses" :key="i">{{ e }}</li></ul></template>

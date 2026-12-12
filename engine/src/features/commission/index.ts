@@ -25,7 +25,7 @@
 //   警戒與追蹤度的起始與每次上漲（警戒的上漲由 report.before 補差額；追蹤度交給 netrun 的 fx.trace_rise）、副本自己擲的檢定改 DC、戰鬥裡我方的命中（battle 的修正）。
 // 目標（X4）：副本有 target 而場景的對象是它時，playScene 先問 director.cast 生出那個人（targetCast）。
 // 事件（M7-engine-C；link.ts）：效果 commission_link 給連動（種類先挑現成的、沒有就做一個近似的；指定 id；輿論的一列綁在一場）；
-//   觸發點 stage、pressure 與兩個面的 setup.where 帶 stage（第幾階段）、last（最後一個）；詞條的 opinion 交給輿論面的 setup.opinion.mods。
+//   觸發點 stage（選好路、這一段開起來之後才放，0ip-M）、pressure 與兩個面的 setup.where 帶 stage（第幾階段）、last（最後一個）；詞條的 opinion 交給輿論面的 setup.opinion.mods。
 //   效果 commission_mod（M7-engine-I GH-11；mod.ts）：後面一個階段（預設最後一個）的主遭遇多精英、雜兵、鎮溺隊的精英，變難一級，場景的開場契合與目的進度起始，
 //   雇主不滿（評價 −1）。記在 run.event_mods、run.client_upset；effectsFor 的 plus、harder、fitStart、goalStart 讀它（不記進 from）。
 // 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、checkBlock、playScene、replay、milestone、finish、targetCast。

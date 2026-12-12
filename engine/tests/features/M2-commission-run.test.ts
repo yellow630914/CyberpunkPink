@@ -397,16 +397,19 @@ describe('每個階段：選面 → 選分支 → 玩這一段 → 里程碑', (
     expect(SEEN.ends.find((e) => e.kind === 'commission')!.result.terms).toEqual({ pay: 1200, split: [1, 1] })
   })
 
-  it('選面那一份：第一筆是 stage 快照（replace）、帶觸發點 stage（where 有類型、面、目標勢力、詞條）；選了就不能再選面', () => {
+  it('選面那一份：第一筆是 stage 快照（replace）、不帶觸發點（0ip-M）；選了就不能再選面；選好路那一份才帶觸發點 stage（where 有類型、面、目標勢力、詞條）', () => {
     const { game } = setup()
     enter(game)
     const [r] = face(game)
     expect(r!.changes[0]).toMatchObject({ op: 'snapshot.take', kind: 'stage', owner: 'cm_t1', replace: true })
-    // M7-engine-C（AUD-E9）：where 另帶第幾階段（stage）與是不是最後一個（last）；M7-engine-H BN1：委託的區（district）與這一段這一面的地圖（map）
-    expect(r!.triggers).toEqual([{ point: 'stage', where: { kind: 'steal_item', face: 'meat', faction: 'hizakura', stage: 1, last: false, tags: ['shift_change'], district: 'glass_shore', map: 'map_office_small' } }])
+    // 0ip-M：選完面、還沒選路時不放事件的觸發點（玩家還不知道要去哪裡、遇到誰）；選好路、這一段開起來之後才放
+    expect(r!.triggers ?? []).toEqual([])
     expect(runOf(game)).toMatchObject({ step: 'branch', face: 'meat' })
     expect(() => chooseFace(game.k, game.state, 'meat')).toThrow(/選分支/)
     expect(() => chooseBranch(game.k, game.state, 'nope')).toThrow(/沒有這條路/)
+    // M7-engine-C（AUD-E9）：where 另帶第幾階段（stage）與是不是最後一個（last）；M7-engine-H BN1：委託的區（district）與這一段這一面的地圖（map）
+    const [b] = pick(game, 'assault')
+    expect(b!.triggers).toEqual([{ point: 'stage', where: { kind: 'steal_item', face: 'meat', faction: 'hizakura', stage: 1, last: false, tags: ['shift_change'], district: 'glass_shore', map: 'map_office_small' } }])
   })
 
   it('每個階段開始有一份 stage 快照，而且只有最新的一份；入口那一份一直留著', async () => {

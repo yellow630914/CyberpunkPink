@@ -72,6 +72,11 @@ export interface ItemInfo {
   tags: string[]
   /** 一直生效的效果（被動）：每條一行 */
   effects: string[]
+  /** 設計圖自己寫的效果（結構的；零件、特性換來的效果接上去時要和它合成一行，0ip-M）；只有設計圖有 */
+  fx?: PassiveEffect[]
+  /** 零件數值鍵換成的效果與特性給的行（withPartStatEffects、withTraitEffects 接上去的；有 fx 時 effects 由三者重排） */
+  extraFx?: PassiveEffect[]
+  traitLines?: string[]
   /** 戰鬥裡多出來的行動：名字、花費、做什麼 */
   actions: InfoAction[]
   /** 戰鬥裡的開關、隨感載的修正、對特定對手的修正、藥泵 */
@@ -144,6 +149,65 @@ const opsText = (ops: readonly Record<string, unknown>[] | undefined, names: Pic
 
 const effectsOf = (list: unknown, names: EffectNames): string[] => (Array.isArray(list) ? (list as PassiveEffect[]).map((e) => effectText(e, names)) : [])
 
+/**
+ * 一件成品的一直生效：設計圖自己的效果（base）加零件、特性換來的效果（extra）。引擎是兩邊都算的（cyberPassives），
+ * 所以同一件事（同一個檢定、同一個戰鬥修正、同一個條件）出現兩次就合成一行，寫總數與組成，玩家不用自己猜疊不疊加、一共多少（0ip-M：觸覺皮膚「感知類檢定 +2」與「+2（同類只算最高的一件）」連著列）。
+ * 總數的算法照引擎：沒有 best 的相加；帶 best 的正值，同一個 best 只留最大的一筆，負值每筆都算（core/rules/passive.ts 檔頭）。
+ * 兩邊都有效果時，沒有合到一起的行前面標「設計圖：」「零件：」，看得出來源。總數是 0 的不列。
+ */
+export function mergedEffectLines(base: readonly PassiveEffect[], extra: readonly PassiveEffect[], names: EffectNames): string[] {
+  type Row = { e: PassiveEffect; from: 'base' | 'extra' }
+  const rows: Row[] = [...base.map((e): Row => ({ e, from: 'base' })), ...extra.map((e): Row => ({ e, from: 'extra' }))]
+  const both = base.length > 0 && extra.length > 0
+  const keyOf = (e: PassiveEffect): string | null => {
+    if ('unit_tag' in e || ('per' in e && e.per !== undefined) || typeof (e as { amount?: unknown }).amount !== 'number') return null
+    return effectText({ ...e, amount: 0, best: undefined } as PassiveEffect, names)
+  }
+  const groups = new Map<string, Row[]>()
+  const order: Array<string | Row> = []
+  for (const r of rows) {
+    const k = keyOf(r.e)
+    if (k === null) { order.push(r); continue }
+    const g = groups.get(k)
+    if (g) g.push(r)
+    else { groups.set(k, [r]); order.push(k) }
+  }
+  const isBest = (e: PassiveEffect): boolean => typeof e.best === 'string' && (e as { amount: number }).amount > 0
+  /** 一組（同一件事）的總數：沒有 best 的相加；同一個 best 的正值只留最大的 */
+  const sum = (g: Row[]): number => {
+    const bestMax = new Map<string, number>()
+    let n = 0
+    for (const { e } of g) {
+      const a = (e as { amount: number }).amount
+      if (isBest(e)) bestMax.set(e.best!, Math.max(bestMax.get(e.best!) ?? 0, a))
+      else n += a
+    }
+    for (const v of bestMax.values()) n += v
+    return n
+  }
+  const out: string[] = []
+  for (const it of order) {
+    if (typeof it !== 'string') { const t = effectText(it.e, names); out.push(both ? `${it.from === 'base' ? '設計圖' : '零件'}：${t}` : t); continue }
+    const g = groups.get(it)!
+    if (g.length === 1) {
+      const t = effectText(g[0]!.e, names)
+      out.push(both ? `${g[0]!.from === 'base' ? '設計圖' : '零件'}：${t}` : t)
+      continue
+    }
+    const total = sum(g)
+    if (total === 0) continue
+    const text = effectText({ ...g[0]!.e, amount: total, best: undefined } as PassiveEffect, names)
+    const part = (from: 'base' | 'extra'): string => {
+      const mine = g.filter((r) => r.from === from)
+      return mine.length === 0 ? '' : `${from === 'base' ? '設計圖' : '零件'} ${signed(sum(mine))}`
+    }
+    const note = both ? [part('base'), part('extra')].filter(Boolean).join('、') : ''
+    const bestNote = g.some((r) => isBest(r.e)) ? `${note ? '，' : ''}零件的部分同類只算最高的一件` : ''
+    out.push(note || bestNote ? `${text}（${note}${bestNote}）` : text)
+  }
+  return out
+}
+
 function battleLines(b: BattleDef, names: InfoNames): { actions: InfoAction[]; extras: string[] } {
   const actions: InfoAction[] = b.actions.map((a) => ({
     key: a.id, name: a.name,
@@ -180,6 +244,7 @@ function weaponRows(w: BattleWeapon, names: InfoNames, withHit: boolean): InfoRo
 export function withTraitEffects(info: ItemInfo, traits: ReadonlyArray<{ stat: string; amount: number }>, names: EffectNames): ItemInfo {
   if (traits.length === 0) return info
   const lines = traits.map((t) => effectText({ stat: t.stat, amount: t.amount } as PassiveEffect, names))
+  if (info.fx !== undefined) return rebuilt({ ...info, traitLines: [...new Set([...(info.traitLines ?? []), ...lines])] }, names)
   return { ...info, effects: [...info.effects, ...lines.filter((l) => !info.effects.includes(l))], plain: false }
 }
 
@@ -187,13 +252,19 @@ export function withTraitEffects(info: ItemInfo, traits: ReadonlyArray<{ stat: s
  * 設計圖原廠組合的零件數值鍵換成的效果（0em；引擎的 partStatEffects）接在「一直生效」的後面：
  * 義臂、義眼、外皮的數值寫在零件上（check_body、check_perception、skill_*、tolerance……），設計圖自己的 effects 是空的，建角與商店的說明才讀不到。
  * 沒有效果時原樣交回（同一個物件）；已經有一樣的一行不重複。
+ * 設計圖自己也寫了效果（info.fx）時，和零件的效果一起照 mergedEffectLines 重排：同一件事合成一行（0ip-M）；特性換來的行（錄影等級）留在後面。
  */
 export function withPartStatEffects(info: ItemInfo, effects: readonly PassiveEffect[], names: EffectNames): ItemInfo {
   if (effects.length === 0) return info
+  if (info.fx !== undefined) return rebuilt({ ...info, extraFx: [...effects] }, names)
   const lines = effects.map((e) => effectText(e, names))
   const fresh = lines.filter((l, i) => !info.effects.includes(l) && lines.indexOf(l) === i)
   return { ...info, effects: [...info.effects, ...fresh], plain: false }
 }
+/** 設計圖效果（fx）、零件換來的效果（extraFx）合成的行，再接特性的行（traitLines） */
+const rebuilt = (info: ItemInfo, names: EffectNames): ItemInfo => ({
+  ...info, effects: [...mergedEffectLines(info.fx ?? [], info.extraFx ?? [], names), ...(info.traitLines ?? [])], plain: false,
+})
 
 /** 一件東西整理成畫面要的資料；內容查不到是 null */
 export function itemInfoOf(src: InfoSource, names: InfoNames): ItemInfo | null {
@@ -250,11 +321,12 @@ function blueprintInfo(src: InfoSource, bp: BlueprintEntry, names: InfoNames): I
   }
   const b = src.battle ? battleLines(src.battle, names) : { actions: [], extras: [] }
   const effects = effectsOf(bp.effects, names)
+  const fx = Array.isArray(bp.effects) ? (bp.effects as unknown as PassiveEffect[]) : []
   const need = [...(bp.require ?? []), ...(bp.optional ?? [])]
   const tags: string[] = []
   if (need.length) tags.push(...new Set(need.map((n) => names.partType(n.type))))
   return {
-    kind: 'blueprint', name: bp.name, desc: bp.desc ?? '', typeName, grade: bp.grade, rows, tags, effects, actions: b.actions, extras: b.extras, uses: [], isBridge,
+    kind: 'blueprint', name: bp.name, desc: bp.desc ?? '', typeName, grade: bp.grade, rows, tags, effects, fx, actions: b.actions, extras: b.extras, uses: [], isBridge,
     plain: effects.length === 0 && b.actions.length === 0 && b.extras.length === 0 && bp.kind !== 'weapon' && bp.kind !== 'armor' && !bp.deck && !bp.bridge,
   }
 }
