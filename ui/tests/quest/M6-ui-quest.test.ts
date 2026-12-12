@@ -1,6 +1,6 @@
 // 驗收測試：dev/work/M6-ui-quest.md（cpp-ui）。任務線的畫面：地圖標記（開啟點、回報點、疊在同一格）、日誌（備忘錄的「任務」頁籤）、牆報板、任務視窗
-// （選項、檢定、等待中、開頭那一幕、穿著被鎖）、對話選單的「談那件事」、開新局的選項「示意任務線」。
-// 引擎用真的（示意世界包裡的三條示意線：何伯的鑰匙、阿蓮的訂貨、牆報的零工）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；
+// （選項、檢定、等待中、開頭那一幕、穿著被鎖）、對話選單的「談那件事」。
+// 引擎用真的（測試自帶的小任務線：tests/helpers/cy2d-quest-lane.ts，樓長的鑰匙、雜貨店的訂貨、牆報的零工；不載示意世界）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；
 // 「點按鈕」就是呼叫 store 的 quest 動作（元件的 onclick 只是接上它們）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,8 +12,6 @@ import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
 import { markerLayout, markersOf } from '../../src/lib/questView'
 import { interactRows } from '../../src/lib/peopleView'
-import { blockIdOf, markerOfFacility } from '../../src/data/demo/world'
-import { DEMO_QUEST_BOARD, DEMO_QUEST_HEBO, DEMO_QUEST_LIAN, DEMO_OWN_FRAME } from '../../src/data/demo'
 import MainScreen from '../../src/screens/MainScreen.vue'
 import MemoDialog from '../../src/dialogs/MemoDialog.vue'
 import QuestDialog from '../../src/dialogs/QuestDialog.vue'
@@ -31,9 +29,9 @@ import boardDialogSrc from '../../src/dialogs/BoardDialog.vue?raw'
 import journalSrc from '../../src/components/quest/QuestJournal.vue?raw'
 import markerListSrc from '../../src/components/quest/QuestMarkerList.vue?raw'
 import popoverSrc from '../../src/components/quest/QuestCellPopover.vue?raw'
-import newGameSrc from '../../src/screens/NewGameScreen.vue?raw'
 import { END_TURN } from '@engine/src'
 import { mountHeadless } from '../helpers/headlessMount'
+import { LANE_BLOCK, LANE_NPC, MARK_BOARD, MARK_GROCER, MARK_OFFICE, MARK_ROOF, Q_BOARD, Q_KEYS, Q_ORDER, lanePack } from '../helpers/cy2d-quest-lane'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -47,12 +45,10 @@ const DRAFT = {
   skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 },
   perks: ['smooth_talker', 'tough'],
 }
-const TOWER = blockIdOf('hive', '四號塔')
-const MARKET = blockIdOf('hive', '天井市場')
-const HEBO = markerOfFacility(TOWER, 'hebo')!
-const ROOF = markerOfFacility(TOWER, 'rooftop')!
-const ALIAN = markerOfFacility(MARKET, 'alian')!
-const BOARD = markerOfFacility(MARKET, 'board')!
+const HEBO = MARK_OFFICE
+const ROOF = MARK_ROOF
+const ALIAN = MARK_GROCER
+const BOARD = MARK_BOARD
 
 const clean = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '')
 const text = (s: string) => clean(s).replace(/<[^>]+>/g, '')
@@ -67,15 +63,15 @@ async function render(pinia: Pinia, comp: Component, props: Record<string, unkno
   return renderToString(app)
 }
 
-/** 開一局：示意模式＋示意任務線（或關著）。seed 影響擲骰。 */
-function start(o: { quest?: boolean; demo?: boolean; seed?: number } = {}) {
+/** 開一局：測試自帶的小任務線（核心內容加 lanePack，不載示意世界）。seed 影響擲骰。 */
+function start(o: { seed?: number } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  expect(e.newGame({ seed: o.seed ?? 5, draft: DRAFT, demo: { on: o.demo !== false, quest: o.quest !== false } })).toEqual([])
+  expect(e.newGame({ seed: o.seed ?? 5, draft: DRAFT, testContent: [lanePack()] })).toEqual([])
   return { e, pinia }
 }
-const stand = async (e: Eng, block: string, at: string): Promise<void> => { expect((await e.world.arrive(block, at)).status).toBe('applied') }
+const stand = async (e: Eng, at: string): Promise<void> => { expect((await e.world.arrive(LANE_BLOCK, at)).status).toBe('applied') }
 /** 這一塊街區的標記裡、標在某個設施（標記 id）上的：引擎只問街區一次，設施上的點也在裡面（M7-gaps-ui） */
 const atFac = (e: Eng, facility: string) => e.quest.markerSet().block.filter(m => m.where.facility === facility)
 const cellOf = (e: Eng, marker: string): { x: number; y: number } => { const at = e.world.view().facilities.find(f => f.marker === marker)!.at!; return { x: at[0], y: at[1] } }
@@ -90,14 +86,14 @@ function cellHtml(h: string, x: number, y: number): string {
   return j > 0 ? rest.slice(0, j) : rest
 }
 const logOf = (e: Eng) => e.quest.log().flatMap(g => g.quests)
-const entry = (e: Eng, id = DEMO_QUEST_HEBO) => logOf(e).find(q => q.id === id)
+const entry = (e: Eng, id = Q_KEYS) => logOf(e).find(q => q.id === id)
 
 /** 談那件事 → 領鑰匙（story 直接結算）→ 走到阿蓮雜貨，回報點在那裡；先把開頭那一幕答「現在不管」 */
 async function toLock(e: Eng): Promise<void> {
-  await stand(e, TOWER, HEBO)
-  expect((await e.quest.talk(DEMO_QUEST_HEBO)).status).toBe('applied')
-  expect((await e.quest.open(DEMO_QUEST_HEBO, 'key')).status).toBe('applied')
-  await stand(e, MARKET, ALIAN)
+  await stand(e, HEBO)
+  expect((await e.quest.talk(Q_KEYS)).status).toBe('applied')
+  expect((await e.quest.open(Q_KEYS, 'key')).status).toBe('applied')
+  await stand(e, ALIAN)
   if (e.quest.intro()) expect((await e.quest.skipIntro()).status).toBe('applied')
 }
 /** 檢定一路做到成功（失敗了再試，每次花一小時）；回傳做了幾次 */
@@ -122,12 +118,13 @@ async function fightOut(e: Eng): Promise<void> {
 beforeEach(() => setActivePinia(createPinia()))
 
 describe('開局與地圖標記（1）', () => {
-  it('開著選項：何伯所在的設施有開啟點，圖示蓋過設施，長按的說明裡還有設施名；沒開選項（或不是示意模式）什麼標記都沒有', async () => {
+  it('開啟點：樓長所在的設施有開啟點，圖示蓋過設施，長按的說明裡還有設施名', async () => {
     const { e, pinia } = start()
+    await stand(e, HEBO)
     const key = cellKey(e, HEBO)
     const g = layout(e).cells[key]!
     expect(g).toMatchObject({ icon: 'start', count: 1, urgent: false })
-    expect(g.items[0]).toMatchObject({ quest: DEMO_QUEST_HEBO, role: 'start', status: 'available' })
+    expect(g.items[0]).toMatchObject({ quest: Q_KEYS, role: 'start', status: 'available' })
     // 地圖：這一格畫任務圖示（開啟點），沒有設施的圖標
     const h = await render(pinia, MainScreen)
     const c = cellOf(e, HEBO)
@@ -135,28 +132,22 @@ describe('開局與地圖標記（1）', () => {
     expect(cell).toContain('data-quest-icon="start"')
     expect(cell).not.toContain('<svg')
     // 長按的格子說明：任務名在前、被蓋住的設施名在後（title 與彈出的說明）
-    expect(cell).toContain('開頭：何伯的鑰匙')
-    expect(cell).toContain('何伯的樓長室')
-    const pop = await render(pinia, QuestCellPopover, { title: '這一格', covered: ['何伯的樓長室'], items: g.items, canWalk: true })
-    expect(text(pop)).toContain('開頭：何伯的鑰匙')
-    expect(text(pop)).toContain('何伯的樓長室')
+    expect(cell).toContain('開頭：樓長的鑰匙')
+    expect(cell).toContain('樓長室')
+    const pop = await render(pinia, QuestCellPopover, { title: '這一格', covered: ['樓長室'], items: g.items, canWalk: true })
+    expect(text(pop)).toContain('開頭：樓長的鑰匙')
+    expect(text(pop)).toContain('樓長室')
     // 右欄「任務」也列得到（仍然點得到）
     expect(clean(h)).toContain('data-quest-here')
-
-    for (const [q, d] of [[false, true], [true, false], [false, false]] as const) {
-      const s = start({ quest: q, demo: d })
-      expect(s.e.quest.markerSet()).toEqual({ block: [], boards: expect.any(Array) })
-      expect(layout(s.e).unplaced).toEqual([])
-      expect(Object.keys(layout(s.e).cells)).toEqual([])
-    }
   })
 
   it('長按（press）打開那一格的說明：列出被蓋住的設施；走過去走的是引擎的走路', async () => {
     const { e, pinia } = start()
+    await stand(e, HEBO)
     // 沒有 DOM：直接用 GridMap 的 press 事件處理函式的資料來源——MainScreen 的 popCovered 讀 cellInfo 的 title
     const c = cellOf(e, HEBO)
     const info = e.world.view().facilities.find(f => f.marker === HEBO)!
-    expect(info.name).toBe('何伯的樓長室')
+    expect(info.name).toBe('樓長室')
     expect(gridMapSrc).toContain("emit('press'")
     // 真的掛載主畫面：長按那一格 → 說明開著，裡面有被圖示蓋住的設施名與任務；右欄與清單的點擊走過去
     const r0 = router()
@@ -166,8 +157,8 @@ describe('開局與地圖標記（1）', () => {
     const b = m.setup()
     b.onPress({ x: c.x, y: c.y })
     expect(b.popCell).toEqual({ x: c.x, y: c.y })
-    expect(b.popCovered).toContain('何伯的樓長室')
-    expect(b.popGroup.items[0].quest).toBe(DEMO_QUEST_HEBO)
+    expect(b.popCovered).toContain('樓長室')
+    expect(b.popGroup.items[0].quest).toBe(Q_KEYS)
     b.popCell = null
     // 一格只有一條線：點一下就走（不彈說明）；走過去走的是引擎的走路。（M6-people-ui：設施那一格站著好幾個人時點一下改列出那一格的人，裡面有「走過去」）
     b.onCell({ x: c.x, y: c.y })
@@ -175,7 +166,7 @@ describe('開局與地圖標記（1）', () => {
     if (crowd) expect(b.popCell).toEqual({ x: c.x, y: c.y })
     else expect(b.popCell).toBeNull()
     m.unmount()
-    // 走：同一塊街區裡走到何伯的樓長室（引擎的走路；碰到事情會停，換個 seed 不會是這份測試要驗的）
+    // 走：同一塊街區裡走到樓長室（引擎的走路；碰到事情會停，換個 seed 不會是這份測試要驗的）
     const r = e.world.walk([c.x, c.y])
     expect(r.ok).toBe(true)
   })
@@ -186,7 +177,7 @@ describe('開局與地圖標記（1）', () => {
     // 阿蓮的開頭那一幕剛答「現在不管」：開頭點還在（可以再接），和何伯線的回報點疊在同一格
     const g = layout(e).cells[cellKey(e, ALIAN)]!
     expect(g.count).toBe(2)
-    expect(g.items.map(m => [m.role, m.quest])).toEqual([['start', DEMO_QUEST_LIAN], ['report', DEMO_QUEST_HEBO]])
+    expect(g.items.map(m => [m.role, m.quest])).toEqual([['start', Q_ORDER], ['report', Q_KEYS]])
     const h = await render(pinia, MainScreen)
     const c = cellOf(e, ALIAN)
     const cell = cellHtml(h, c.x, c.y)
@@ -205,31 +196,31 @@ describe('開局與地圖標記（1）', () => {
     expect([...clean(list).matchAll(/data-quest-role="(\w+)"/g)].map(m => m[1])).toEqual(['start', 'report'])
     // 接下阿蓮的線：兩個回報點，後接的（新的）在上
     expect(e.commit({ summary: '過了一小時', changes: [{ op: 'time', minutes: 60 }] as never })).toBeNull()
-    await stand(e, MARKET, BOARD)
-    await stand(e, MARKET, ALIAN)
+    await stand(e, BOARD)
+    await stand(e, ALIAN)
     // 離開再進來又問一次（引擎的規則）：這次接下來，兩個回報點照 since 新的在上（阿蓮的線後開，在上面）
-    expect(e.quest.intro()?.quest).toBe(DEMO_QUEST_LIAN)
+    expect(e.quest.intro()?.quest).toBe(Q_ORDER)
     expect((await e.quest.acceptIntro()).status).toBe('applied')
-    expect(layout(e).cells[cellKey(e, ALIAN)]!.items.map(m => [m.role, m.quest])).toEqual([['report', DEMO_QUEST_LIAN], ['report', DEMO_QUEST_HEBO]])
+    expect(layout(e).cells[cellKey(e, ALIAN)]!.items.map(m => [m.role, m.quest])).toEqual([['report', Q_ORDER], ['report', Q_KEYS]])
   })
 })
 
 describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5）', () => {
   it('對話選單列出「談那件事」，選了開頭、日誌多一條、回報點出現在第一個任務點的地方；走過去「任務：…」結算', async () => {
     const { e, pinia } = start()
-    await stand(e, TOWER, HEBO)
+    await stand(e, HEBO)
     expect(logOf(e)).toEqual([])
     // 話題列在清單最後，帶引擎的名字；畫面的「談」鈕送出的就是 quest.talk
-    const rows = interactRows(e.people.interactions('npc_hebo'))
+    const rows = interactRows(e.people.interactions(LANE_NPC))
     const topic = rows.find(r => r.topic)!
-    expect(topic).toMatchObject({ topic: DEMO_QUEST_HEBO, name: '談那件事', ok: true, reason: null })
-    const html = await render(pinia, TalkDialog, { entryId: 1, npcId: 'npc_hebo' })
-    expect(clean(html)).toContain(`data-topic="${DEMO_QUEST_HEBO}"`)
+    expect(topic).toMatchObject({ topic: Q_KEYS, name: '談那件事', ok: true, reason: null })
+    const html = await render(pinia, TalkDialog, { entryId: 1, npcId: LANE_NPC })
+    expect(clean(html)).toContain(`data-topic="${Q_KEYS}"`)
     expect(text(html)).toContain('談那件事')
-    expect(text(html)).toContain('何伯的鑰匙')
+    expect(text(html)).toContain('樓長的鑰匙')
     expect(talkSrc()).toContain('e.quest.talk')
 
-    expect((await e.quest.talk(DEMO_QUEST_HEBO)).status).toBe('applied')
+    expect((await e.quest.talk(Q_KEYS)).status).toBe('applied')
     expect(atFac(e, HEBO).map(m => [m.role, m.node])).toEqual([['report', 'key']])
     expect(layout(e).cells[cellKey(e, HEBO)]).toMatchObject({ icon: 'report', count: 1 })
     expect(entry(e)).toMatchObject({ status: 'active', open: [{ node: 'key', title: '領備用鑰匙' }] })
@@ -237,8 +228,8 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
     const uses = e.world.grid()!.here.uses
     const use = uses.find(u => u.id.startsWith('quest.open:'))!
     expect(use.name).toBe('任務：領備用鑰匙')
-    expect(e.quest.useOf(use.id)).toEqual({ kind: 'open', quest: DEMO_QUEST_HEBO, node: 'key' })
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'key')).status).toBe('applied')
+    expect(e.quest.useOf(use.id)).toEqual({ kind: 'open', quest: Q_KEYS, node: 'key' })
+    expect((await e.quest.open(Q_KEYS, 'key')).status).toBe('applied')
     // story 直接結算：結果卡有引擎的那句，標記搬到下一個任務點
     expect(e.quest.window()).toBeNull()
     expect(e.quest.result()?.texts).toEqual(['鑰匙很沉，上面貼著三個褪色的樓層標籤。'])
@@ -246,20 +237,20 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
     expect(clean(dlg)).toContain('data-quest-result')
     expect(entry(e)!.done.map(n => n.title)).toEqual(['領備用鑰匙'])
     expect(atFac(e, HEBO)).toEqual([])
-    await stand(e, MARKET, ALIAN)
+    await stand(e, ALIAN)
     expect(atFac(e, ALIAN).map(m => m.node)).toContain('lock')
   })
 
   it('檢定：視窗有標題、地名、正文、基本功與難度、成功率；失敗再試（花時間、視窗還在）；成功之後結果卡', async () => {
     const { e, pinia } = start()
     await toLock(e)
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'lock')).status).toBe('applied')
+    expect((await e.quest.open(Q_KEYS, 'lock')).status).toBe('applied')
     const w = e.quest.window()!
     expect(w).toMatchObject({ title: '把價錢談妥', step: 'open', action: { kind: 'check' } })
     const h = await render(pinia, QuestDialog)
     expect(clean(h)).toContain('data-quest-window')
     expect(text(h)).toContain('把價錢談妥')
-    expect(text(h)).toContain('阿蓮雜貨的老闆娘不肯鬆口')
+    expect(text(h)).toContain('雜貨店的老闆娘不肯鬆口')
     expect(text(h)).toContain(`難度 ${w.action!.check!.dc}`)
     expect(text(h)).toContain(`成功率 ${w.action!.check!.chance}%`)
     expect(text(h)).toContain(w.action!.retry!)
@@ -278,7 +269,7 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
     for (let seed = 1; seed <= 30 && !seen; seed++) {
       const { e, pinia } = start({ seed })
       await toLock(e)
-      await e.quest.open(DEMO_QUEST_HEBO, 'lock')
+      await e.quest.open(Q_KEYS, 'lock')
       await e.quest.act()
       if (e.quest.window() === null) continue
       seen = true
@@ -293,30 +284,30 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
 
   it('開頭那一幕：走進阿蓮雜貨彈出，「接下來／現在不管」；現在不管之後不再問、接下來日誌多一條', async () => {
     const { e, pinia } = start()
-    await stand(e, MARKET, ALIAN)
+    await stand(e, ALIAN)
     const i = e.quest.intro()!
-    expect(i).toMatchObject({ quest: DEMO_QUEST_LIAN, title: '阿蓮的訂貨' })
+    expect(i).toMatchObject({ quest: Q_ORDER, title: '雜貨店的訂貨' })
     const h = await render(pinia, QuestDialog)
     expect(clean(h)).toContain('data-quest-intro')
     expect(text(h)).toContain('接下來')
     expect(text(h)).toContain('現在不管')
-    expect(text(h)).toContain('阿蓮探出頭')
+    expect(text(h)).toContain('老闆娘探出頭')
     expect((await e.quest.acceptIntro()).status).toBe('applied')
     expect(e.quest.intro()).toBeNull()
-    expect(entry(e, DEMO_QUEST_LIAN)).toMatchObject({ status: 'active' })
+    expect(entry(e, Q_ORDER)).toMatchObject({ status: 'active' })
   })
 })
 
 describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
-  /** 一路做到「穿過市場後門」的視窗 */
+  /** 一路做到「穿過巷子後門」的視窗 */
   async function toGate(seed = 5) {
     const s = start({ seed })
     const { e } = s
     await toLock(e)
-    await e.quest.open(DEMO_QUEST_HEBO, 'lock')
+    await e.quest.open(Q_KEYS, 'lock')
     await passCheck(e)
     e.quest.clearResult()
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'gate')).status).toBe('applied')
+    expect((await e.quest.open(Q_KEYS, 'gate')).status).toBe('applied')
     return s
   }
 
@@ -331,7 +322,7 @@ describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
     expect(text(h)).toContain('戰鬥')
     expect(text(h)).toContain('硬闖過去')
     // 引擎說這一點鎖著的穿著（dressView）：id 是 quest:<線>:<點>
-    expect(e.quest.dressLocks(DEMO_QUEST_HEBO, 'gate')).toHaveLength(1)
+    expect(e.quest.dressLocks(Q_KEYS, 'gate')).toHaveLength(1)
   })
 
   it('選項灰掉時帶引擎的原因（開別的玩法時），視窗退到「等待中」', async () => {
@@ -361,29 +352,27 @@ describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
     expect(entry(e)!.done.find(n => n.node === 'gate')!.branch).toBe('硬闖過去')
   })
 
-  it('互斥：選了「當眾宣布」之後「悄悄交代」不再出現（日誌標已錯過），結局把日誌搬到已完成並顯示選的那一項，這條線的標記全部消失、機甲到手', async () => {
+  it('互斥：選了「當眾宣布」之後「悄悄交代」不再出現（日誌標已錯過），結局把日誌搬到已完成並顯示選的那一項，這條線的標記全部消失', async () => {
     const { e, pinia } = await toGate()
     await e.quest.act('從後巷繞')
     expect(e.quest.window()).toBeNull()
     // 兩條路都開著：回報點在屋頂，兩個
-    await stand(e, TOWER, ROOF)
+    await stand(e, ROOF)
     expect(atFac(e, ROOF).map(m => m.node).sort()).toEqual(['loud', 'quiet'])
     expect(layout(e).cells[cellKey(e, ROOF)]!.count).toBe(2)
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'loud')).status).toBe('applied')
+    expect((await e.quest.open(Q_KEYS, 'loud')).status).toBe('applied')
     expect(entry(e)!.open.map(n => n.node)).toEqual(['finale'])
     expect(entry(e)!.missed.map(n => n.title)).toEqual(['悄悄交代'])
     expect(atFac(e, ROOF).map(m => m.node)).toEqual(['finale'])
     const mid = text(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))
     expect(mid).toContain('已錯過')
     // 結局
-    expect(e.garage.list()).toEqual([])
-    expect((await e.quest.open(DEMO_QUEST_HEBO, 'finale')).status).toBe('applied')
+    expect((await e.quest.open(Q_KEYS, 'finale')).status).toBe('applied')
     expect(e.quest.result()!.ended).toBe(true)
     expect(entry(e)).toMatchObject({ status: 'done', ending: { title: '樓長的謝禮' } })
     expect(entry(e)!.done.find(n => n.node === 'gate')!.branch).toBe('從後巷繞')
     const ms = e.quest.markerSet()
-    expect(JSON.stringify(ms)).not.toContain(DEMO_QUEST_HEBO)
-    expect(e.garage.list().map(m => m.frame.id)).toEqual([DEMO_OWN_FRAME])
+    expect(JSON.stringify(ms)).not.toContain(Q_KEYS)
     const j = clean(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))
     expect(j).toContain('data-journal-section="done"')
     expect(text(j)).toContain('樓長的謝禮')
@@ -401,15 +390,15 @@ describe('日誌（2）', () => {
     const h = clean(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))
     expect(h).toContain('data-journal-line')
     expect(h).toContain('data-journal-section="active"')
-    expect(text(h)).toContain('何伯的鑰匙')
+    expect(text(h)).toContain('樓長的鑰匙')
     expect(text(h)).toContain('把價錢談妥')
-    expect(text(h)).toContain('四號塔'.length ? '天井市場' : '')
+    expect(text(h)).toContain('樓下的巷子')
     expect(h).toContain('data-journal-done')
     expect(h).toContain('data-journal-new')
     expect(h).toContain('data-journal-deadline')
     expect(h).toMatch(/data-journal-deadline data-urgent="false"/)
     // 不劇透：沒有旗標、計數器的名字，也看不到還沒開著的任務點
-    for (const bad of ['oth_', 'story:', 'truth', 'wall', 'hizakura', '真相', '穿過市場後門', '當眾宣布', '把鑰匙還回去', '樓長的謝禮']) expect(text(h)).not.toContain(bad)
+    for (const bad of ['oth_', 'story:', 'truth', 'wall', 'hizakura', '真相', '穿過巷子後門', '當眾宣布', '把鑰匙還回去', '樓長的謝禮']) expect(text(h)).not.toContain(bad)
     // 看過就消：看過是引擎的動作 quest.seen（存進存檔），紅點跟著 new 消失
     const q = entry(e)!
     expect(q.new).toBe(true)
@@ -482,7 +471,7 @@ describe('牆報板（3）', () => {
     const { e, pinia } = start()
     // 不在牆報板前
     expect(clean(await render(pinia, BoardDialog, { entryId: 1 }))).toContain('data-board-away')
-    await stand(e, MARKET, BOARD)
+    await stand(e, BOARD)
     const uses = e.world.grid()!.here.uses
     expect(uses.find(u => u.id === 'quest.board')).toMatchObject({ name: '看牆報', block: null })
     expect(e.quest.useOf('quest.board')).toEqual({ kind: 'board' })
@@ -496,11 +485,7 @@ describe('牆報板（3）', () => {
     expect(text(h)).toContain('徵人：搬貨一晚')
     expect(h).not.toContain('data-board-empty="clue"')
     expect(text(h)).not.toContain('線索')
-    // 委託那一欄是這一區中間人的案子（引擎的 board）
-    const offers = e.quest.commissionPosts()
-    expect(offers.length).toBeGreaterThan(0)
-    expect(h).toContain('data-board-post="commission"')
-    expect(text(h)).toContain(offers[0]!.title)
+    // （委託那一欄要有中間人才有貼文，小任務線沒有中間人，這裡不測；任務貼文自成一欄）
     // 「接」照貼文的 block 灰掉（引擎的 BoardPost.block：接不了的原因；舊的「貼在哪塊街區」改叫 pinned）：能接的不灰，不能接的灰、原因是引擎那一句
     expect(e.quest.posts()[0]!.block).toBeNull()
     expect(optOf(h, 'data-board-take')).not.toContain('aria-disabled')
@@ -512,33 +497,17 @@ describe('牆報板（3）', () => {
     expect(text(optOf(gray, 'data-board-take')) + gray).toContain(why)
     ;(e.quest as { posts: typeof real }).posts = real
     // 接了：貼文撤下、日誌多一條
-    expect((await e.quest.accept(DEMO_QUEST_BOARD)).status).toBe('applied')
+    expect((await e.quest.accept(Q_BOARD)).status).toBe('applied')
     expect(e.quest.posts()).toEqual([])
     expect(clean(await render(pinia, BoardDialog, { entryId: 1 }))).not.toContain('data-board-post="quest"')
-    expect(entry(e, DEMO_QUEST_BOARD)).toMatchObject({ status: 'active' })
+    expect(entry(e, Q_BOARD)).toMatchObject({ status: 'active' })
     // 不在牆報板前接：引擎擋下
-    await stand(e, MARKET, ALIAN)
-    expect((await e.quest.accept(DEMO_QUEST_LIAN)).status).toBe('refused')
+    await stand(e, ALIAN)
+    expect((await e.quest.accept(Q_ORDER)).status).toBe('refused')
   })
 })
 
-describe('不劇透、示意模式與規則不進元件（1、7）', () => {
-  it('沒有成立的線沒有開啟點；沒開示意任務線的選項時三條線都不開頭', async () => {
-    const off = start({ quest: false })
-    await stand(off.e, TOWER, HEBO)
-    expect(off.e.quest.markerSet().block).toEqual([])
-    // 條件不成立的話題照樣列、灰掉、原因是引擎的那一句（畫面不改寫）；沒有開啟點
-    const grey = interactRows(off.e.people.interactions('npc_hebo')).filter(r => r.topic)
-    expect(grey.map(r => [r.ok, r.reason !== null])).toEqual([[false, true]])
-    expect((await off.e.quest.talk(DEMO_QUEST_HEBO)).status).toBe('refused')
-    expect(clean(await render(off.pinia, TalkDialog, { entryId: 1, npcId: 'npc_hebo' }))).toMatch(/data-topic="oth_demo_hebo"[\s\S]*is-unavailable|data-topic="oth_demo_hebo"[\s\S]*aria-disabled="true"/)
-    await stand(off.e, MARKET, BOARD)
-    expect(off.e.quest.posts()).toEqual([])
-    expect(off.e.quest.intro()).toBeNull()
-    expect(newGameSrc).toMatch(/data-demo-quest/)
-    expect(newGameSrc).toMatch(/quest: demoOn\.value && demoQuest\.value/)
-  })
-
+describe('規則不進元件（1、7）', () => {
   it('掃原始碼：地圖元件不自己算任務標記的位置，只讀 questMarkers（經 store）；元件裡沒有規則與寫死的色碼', () => {
     // 地圖元件只畫 cell() 交進來的東西：不碰引擎、不懂設施與格子的對應
     expect(gridMapSrc).not.toMatch(/questMarkers|@engine|facilit|\.where\b/)
