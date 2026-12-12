@@ -4766,3 +4766,20 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3291 | 真空：有外衣、那一側沒穿內衣褲、外衣曝露度 ≥ 1 時寫 `vacuum.top`／`vacuum.bottom`（標成人）。什麼都沒穿不算；男性沒有上半身的；外套扣上蓋住那一側不寫；不算看得到的穿著；一般路由看不到。 | 0ek-E；ADR 0117 | engine/tests/features/0ek-e-image-facts.test.ts |
 | 3292 | 構圖：看得到的內褲標 `cowboy_shot`（穿在裡面的是 `hidden`、沒有構圖）；看得到的腿部飾品與腿上的義體標 `full_body`，其他沒有。 | 0ek-E；ADR 0117 | engine/tests/features/0ek-e-image-facts.test.ts |
 | 3293 | 氣質：主角在這一區的豔名到 40、60、80 時，人物資料的 `allure` 是那一段的句子。不是事實、指紋不變；NPC 沒有。 | 0ek-E；ADR 0117 | engine/tests/features/0ek-e-image-facts.test.ts |
+| 3294 | 正文裡只畫「現在有版本的鍵」；還沒有圖的工作（排隊、預處理、等確認、失敗）不佔格子，狀態寫在那則紀錄的最後（`jobsOf`）；已經有圖的單張重畫的狀態寫在那張圖底下。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3295 | 插圖的「刪除」是 `removeScene`：整張消失、清單與快取重讀，不留空框；立繪的「刪除」是 `removeCurrent`；元件不用 `removeVersion` 刪目前的那一版。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3296 | 工作的字照引擎給的數字組：排隊寫前面還有幾張、一則寫第幾張、展開的寫第 n／共 m 張、AI 全關的立繪等確認時說是規則組組的。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3297 | 圖下面寫「人物名・評級」，人物與評級是分鏡記在版本上的；沒有分鏡的（立繪、舊圖、上傳的）不寫。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3298 | 「插圖」按鈕能不能畫是引擎的 `illustrateBlock`，介面不自己看路由；張數照設定、不另外問；已有兩張以上重新分段先確認。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3299 | 「進階」一直顯示；上傳只有立繪；每一版有「下載」；翻版本即設成目前；刪除先確認；介面不再有「進階模式」的開關。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3300 | 立繪的重畫走 `portrait()`、插圖的重畫照記下的分鏡；沒有分鏡的舊插圖在工作上寫原因，不偷偷重送舊的字；新的一版是目前。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3301 | 微調的預設照圖的種類給（立繪全給、插圖只給標了 `scene` 的），只有 `custom` 要打字，一般的微調不給強度，結果是目前的一版。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3302 | 上傳的立繪是目前的那一版；下載讀這一版的位元組，不是位元組的（假服務）說沒有。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3303 | 手動分段：已有圖的位置預先勾好、舊的（stale）不算；位置與方向原樣交給引擎；舊的圖放在最後一段之後。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3304 | 進階工作台：立繪有「描述」（只預處理不送生圖、記住、依資料重組），插圖有「重新分鏡」（沒有分鏡回引擎的原因、有的帶 `plan` 送出）；每一版目前的那一版刪不了；尺寸選項照這種圖的尺寸。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3305 | 設定頁：每個用途（立繪、紀錄插圖、成人場景）一列寫接不接得上；文字來源的狀態；每個來源自己的寫法、負面、尺寸、步數等、額外參數；額外參數只看形狀、原樣併進請求；ComfyUI 的卡片寫出兩層的關係。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3306 | 能力表照圖的種類給尺寸（`kindSizes`、`capsFor`）：設了的那一種只有設定的尺寸，沒設的照 `sizes`；組請求與送出前夾值都照種類。 | 0ek-U | engine/tests/shell/0ek-u-image-sizes.test.ts |
+| 3307 | ComfyUI 設定組的寬高立繪、插圖各一組；舊的一組讀進來兩組都補；缺一邊算沒設；匯入的尺寸兩組都帶。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3308 | 存檔帶圖：匯出預設不帶、勾了帶這一局每張目前的那一版；匯入帶著圖時問「還原 N 張」、勾了才還原；圖與 data URL 只看形狀，不看內容。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3309 | 清掉沒用到的圖：不屬於任何存檔、也不是現在這一局的才刪；刪存檔與啟動時做；讀不出來的存檔略過。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
+| 3310 | 立繪預處理的 token（沒有紀錄可記）記到「其他」；分鏡的有紀錄，引擎已經記進那一則，介面不重複記。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |

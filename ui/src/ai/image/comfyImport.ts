@@ -77,7 +77,8 @@ export function importComfyWorkflow(text: string, name = '匯入的設定組'): 
     const lat = node(s.latent_image)
     if (lat && typeof lat.inputs.width === 'number' && typeof lat.inputs.height === 'number') {
       const fit = sanitizeComfyProfile({ name: 'x', mode: 'checkpoint', width: lat.inputs.width, height: lat.inputs.height })
-      if (fit && fit.width) { p.width = fit.width; p.height = fit.height }
+      // 流程裡只有一個尺寸：立繪與插圖都先用它（和以前一樣），要分開再到設定組改
+      if (fit && fit.width) { p.width = fit.width; p.height = fit.height; p.sceneWidth = fit.width; p.sceneHeight = fit.height }
     }
     // 模型：沿著 model 一路往上，LoRA 一條一條收
     const loras: ComfyLora[] = []

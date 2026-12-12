@@ -169,14 +169,18 @@ const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.filt
  */
 export function normalizeCaps(raw: Partial<ImageCaps> | undefined): ImageCaps {
   const r = (raw ?? {}) as Record<string, unknown>
-  let sizes: ImageCaps['sizes'] = { min: 512, max: 2048, step: 8 }
-  if (isRecord(r.sizes)) {
-    const s = r.sizes
-    if (Array.isArray(s.fixed)) {
-      const fixed = s.fixed.filter((x): x is { w: number; h: number } => isRecord(x) && finite(x.w) && finite(x.h) && x.w > 0 && x.h > 0).map((x) => ({ w: x.w, h: x.h }))
-      if (fixed.length) sizes = { fixed }
-    } else if (finite(s.min) && finite(s.max) && finite(s.step) && s.min > 0 && s.min <= s.max && s.step > 0) sizes = { min: s.min, max: s.max, step: s.step }
+  const sizeOf = (raw: unknown): ImageCaps['sizes'] | undefined => {
+    if (!isRecord(raw)) return undefined
+    if (Array.isArray(raw.fixed)) {
+      const fixed = raw.fixed.filter((x): x is { w: number; h: number } => isRecord(x) && finite(x.w) && finite(x.h) && x.w > 0 && x.h > 0).map((x) => ({ w: x.w, h: x.h }))
+      return fixed.length ? { fixed } : undefined
+    }
+    return finite(raw.min) && finite(raw.max) && finite(raw.step) && raw.min > 0 && raw.min <= raw.max && raw.step > 0 ? { min: raw.min, max: raw.max, step: raw.step } : undefined
   }
+  const sizes: ImageCaps['sizes'] = sizeOf(r.sizes) ?? { min: 512, max: 2048, step: 8 }
+  // 立繪、插圖各自的尺寸（0ek-U）：兩種都沒有合格的就不留這一欄
+  const kind = isRecord(r.kindSizes) ? r.kindSizes : {}
+  const portraitSizes = sizeOf(kind.portrait), sceneSizes = sizeOf(kind.scene)
   const caps: ImageCaps = {
     negative: r.negative === true,
     seed: r.seed === true,
@@ -191,6 +195,7 @@ export function normalizeCaps(raw: Partial<ImageCaps> | undefined): ImageCaps {
     minIntervalMs: finite(r.minIntervalMs) && r.minIntervalMs > 0 ? r.minIntervalMs : 0,
   }
   const steps = range(r.steps), cfg = range(r.cfg), samplers = strings(r.samplers), schedulers = strings(r.schedulers)
+  if (portraitSizes || sceneSizes) caps.kindSizes = { ...(portraitSizes ? { portrait: portraitSizes } : {}), ...(sceneSizes ? { scene: sceneSizes } : {}) }
   if (steps) caps.steps = steps
   if (cfg) caps.cfg = cfg
   if (samplers?.length) caps.samplers = samplers

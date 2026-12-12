@@ -629,7 +629,7 @@ describe('不變式 2024：哪些按鈕免鎖是明說的（data-judge-free）�
     expect(using).toEqual([
       'components/ImageSourceEditor.vue', 'components/ModelSourceEditor.vue', 'components/editor/EntryList.vue', 'components/editor/PackIoPanel.vue',
       'components/image/IllustrateBar.vue', 'components/image/PortraitFrame.vue', 'components/workshop/CheckPane.vue', 'components/workshop/ComparePage.vue',
-      'components/workshop/SetsPage.vue', 'components/workshop/TrialPanel.vue', 'dialogs/GuideDialog.vue', 'screens/NewGameScreen.vue', 'screens/WorldEditorScreen.vue',
+      'components/workshop/SetsPage.vue', 'components/workshop/TrialPanel.vue', 'dialogs/GuideDialog.vue', 'dialogs/SceneSplitDialog.vue', 'screens/NewGameScreen.vue', 'screens/WorldEditorScreen.vue',
     ])
   })
 

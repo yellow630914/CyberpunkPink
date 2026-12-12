@@ -36,7 +36,7 @@ describe('J4：設定組的新欄位（清理）', () => {
     expect(p.loras[0]!.trigger!.startsWith('@sky')).toBe(true)
     expect('trigger' in p.loras[1]!).toBe(false)
     const old = sanitizeComfyProfile({ name: 'old', checkpoint: 'x' })!
-    expect([old.prefix, old.negative, old.width, old.height, old.outputNode]).toEqual(['', '', 0, 0, ''])
+    expect([old.prefix, old.negative, old.width, old.height, old.sceneWidth, old.sceneHeight, old.outputNode]).toEqual(['', '', 0, 0, 0, 0, ''])
   })
 
   it('寬高：兩個都有才收、夾進 64～4096、取 8 的倍數（MOSS 取 16）；缺一邊或亂填是沒設', () => {
@@ -96,20 +96,31 @@ describe('J4：負面提示詞', () => {
   })
 })
 
-describe('J4：寬高變成能力表的固定尺寸', () => {
-  it('設了寬高：Checkpoint、UNet、MOSS 都是只有這一個尺寸；沒設照原本的範圍', () => {
+// 0ek-U（使用者 2026-12-12）：設定組的寬高分立繪（width、height）與插圖（sceneWidth、sceneHeight）兩組；能力表照圖的種類給尺寸（kindSizes）
+describe('J4：寬高變成能力表的固定尺寸（立繪、插圖各一組）', () => {
+  it('設了寬高：Checkpoint、UNet、MOSS 設了的那一種只有這一個尺寸；沒設照原本的範圍', () => {
     expect(comfyCaps(prof()).sizes).toEqual({ min: 64, max: 4096, step: 8 })
-    expect(comfyCaps(prof({ width: 832, height: 1216 })).sizes).toEqual({ fixed: [{ w: 832, h: 1216 }] })
-    expect(comfyCaps(prof({ mode: 'moss', width: 1024, height: 1536 })).sizes).toEqual({ fixed: [{ w: 1024, h: 1536 }] })
+    expect(comfyCaps(prof()).kindSizes).toBeUndefined()
+    const both = comfyCaps(prof({ width: 832, height: 1216, sceneWidth: 1216, sceneHeight: 832 }))
+    expect(both.sizes).toEqual({ min: 64, max: 4096, step: 8 })
+    expect(both.kindSizes).toEqual({ portrait: { fixed: [{ w: 832, h: 1216 }] }, scene: { fixed: [{ w: 1216, h: 832 }] } })
+    // 只設立繪：插圖那一種沒有 kindSizes（照範圍）
+    expect(comfyCaps(prof({ width: 832, height: 1216 })).kindSizes).toEqual({ portrait: { fixed: [{ w: 832, h: 1216 }] } })
+    expect(comfyCaps(prof({ sceneWidth: 1216, sceneHeight: 832 })).kindSizes).toEqual({ scene: { fixed: [{ w: 1216, h: 832 }] } })
+    expect(comfyCaps(prof({ mode: 'moss', width: 1024, height: 1536 })).kindSizes).toEqual({ portrait: { fixed: [{ w: 1024, h: 1536 }] } })
     expect(comfyCaps(prof({ mode: 'moss' })).sizes).toEqual({ min: 64, max: 4096, step: 16 })
   })
 
   it('自訂流程：有 %width% 與 %height% 才用設定組的尺寸；寫死尺寸的流程照它的；兩邊都沒有就是範圍', () => {
     const ph = JSON.stringify({ 1: { class_type: 'EmptyLatentImage', inputs: { width: '%width%', height: '%height%', batch_size: 1 } } })
     const lit = JSON.stringify({ 1: { class_type: 'EmptyLatentImage', inputs: { width: 640, height: 960, batch_size: 1 } } })
-    expect(comfyCaps(prof({ mode: 'custom', workflow: ph, width: 832, height: 1216 })).sizes).toEqual({ fixed: [{ w: 832, h: 1216 }] })
+    expect(comfyCaps(prof({ mode: 'custom', workflow: ph, width: 832, height: 1216, sceneWidth: 1216, sceneHeight: 832 })).kindSizes).toEqual({ portrait: { fixed: [{ w: 832, h: 1216 }] }, scene: { fixed: [{ w: 1216, h: 832 }] } })
     expect(comfyCaps(prof({ mode: 'custom', workflow: ph })).sizes).toEqual({ min: 64, max: 4096, step: 8 })
-    expect(comfyCaps(prof({ mode: 'custom', workflow: lit, width: 832, height: 1216 })).sizes).toEqual({ fixed: [{ w: 640, h: 960 }] })
+    expect(comfyCaps(prof({ mode: 'custom', workflow: ph })).kindSizes).toBeUndefined()
+    // 寫死尺寸的流程：兩種圖都照它（不分立繪、插圖）
+    const fixed = comfyCaps(prof({ mode: 'custom', workflow: lit, width: 832, height: 1216 }))
+    expect(fixed.sizes).toEqual({ fixed: [{ w: 640, h: 960 }] })
+    expect(fixed.kindSizes).toBeUndefined()
   })
 })
 
@@ -183,6 +194,15 @@ describe('J4：匯入帶進負面與尺寸', () => {
 })
 
 describe('J4：設定頁', () => {
+  it('舊的設定組只有一組寬高（兩種圖共用）：讀進來插圖那一組照它補；新的有自己的欄位就照它的（0 是沒設）', () => {
+    expect(sanitizeComfyProfile({ name: 'a', width: 832, height: 1216 })).toMatchObject({ width: 832, height: 1216, sceneWidth: 832, sceneHeight: 1216 })
+    expect(sanitizeComfyProfile({ name: 'a', width: 832, height: 1216, sceneWidth: 0, sceneHeight: 0 })).toMatchObject({ width: 832, height: 1216, sceneWidth: 0, sceneHeight: 0 })
+    expect(sanitizeComfyProfile({ name: 'a', width: 832, height: 1216, sceneWidth: 1210, sceneHeight: 830 })).toMatchObject({ sceneWidth: 1208, sceneHeight: 832 })
+    expect(sanitizeComfyProfile({ name: 'a', mode: 'moss', sceneWidth: 1000, sceneHeight: 1530 })).toMatchObject({ width: 0, sceneWidth: 1008, sceneHeight: 1536 })
+    // 缺一邊算沒設
+    expect(sanitizeComfyProfile({ name: 'a', sceneWidth: 800 })).toMatchObject({ sceneWidth: 0, sceneHeight: 0 })
+  })
+
   it('畫出前綴、負面、寬高、尺寸預設、LoRA 的觸發詞；自訂流程才有輸出節點', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
@@ -193,7 +213,9 @@ describe('J4：設定頁', () => {
       return renderToString(app)
     }
     const h = await html({})
-    for (const k of ['data-comfy-prefix', 'data-comfy-negative', 'data-comfy-width', 'data-comfy-height', 'data-comfy-sizes', 'data-comfy-trigger']) expect(h).toContain(k)
+    for (const k of ['data-comfy-prefix', 'data-comfy-negative', 'data-comfy-width', 'data-comfy-height', 'data-comfy-scene-width', 'data-comfy-scene-height', 'data-comfy-sizes', 'data-comfy-trigger']) expect(h).toContain(k)
+    expect(h).toContain('data-comfy-size-kind="portrait"')
+    expect(h).toContain('data-comfy-size-kind="scene"')
     for (const v of ['PFX', 'NEG', 'TRG', 'value="832"', 'value="1216"']) expect(h).toContain(v)
     expect(h).not.toContain('data-comfy-output-node')
     expect(await html({ mode: 'custom', workflow: '{}', outputNode: '57', loras: [] })).toContain('data-comfy-output-node')

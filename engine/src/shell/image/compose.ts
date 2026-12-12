@@ -11,6 +11,17 @@ import type { ImagePrompts, ImageTagRule } from './prompts'
 import { ADULT_AGE, styleText } from './prompts'
 import type { SubjectSheet } from './subject'
 import type { ImageCaps, ImageParams, ImageRef, ImageRequest, ImageSource, StoryboardItem } from './types'
+import { parseImageKey } from './versions'
+
+/** 圖的種類（尺寸分立繪與插圖）：立繪的鍵是 portrait，其餘（紀錄插圖、附件）是 scene。 */
+export type ImageKind = 'portrait' | 'scene'
+export const kindOfKey = (key: string | undefined): ImageKind => (key !== undefined && parseImageKey(key)?.type === 'p' ? 'portrait' : 'scene')
+
+/** 這種圖的能力表（0ek-U）：caps.kindSizes 有這一種的尺寸就換上，其餘照 caps.sizes。回新的物件，不改傳進來的。 */
+export function capsFor(caps: ImageCaps, kind: ImageKind): ImageCaps {
+  const s = caps.kindSizes?.[kind]
+  return s ? { ...caps, sizes: s } : caps
+}
 
 /** 一段一段接起來：標籤用半形逗號，句子用換行。每一段只去頭尾的空白，內容不動。 */
 export function joinPrompt(mode: ImageCaps['promptMode'], parts: ReadonlyArray<string | undefined>): string {
@@ -165,7 +176,7 @@ export function composeRequest(i: ComposeInput): { request: ImageRequest; notes:
     ...(split ? { chars: chars.map((c) => ({ prompt: c.text, ...(c.center ? { center: { ...c.center } } : {}) })) } : {}),
     ...(i.refs?.length ? { refs: i.refs.map((r) => ({ key: r.key })) } : {}),
   }
-  return clampRequest(request, i.caps)
+  return clampRequest(request, capsFor(i.caps, i.kind))
 }
 
 /** MOSS 版面裡第 k 個、共 n 個人沒有框時的預設框（照位置的中心點；沒有時從左到右平均分；照介面 mossLayout.ts 的 characterBox）。 */

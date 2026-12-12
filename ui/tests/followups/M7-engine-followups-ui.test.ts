@@ -234,7 +234,8 @@ describe('4 中間人的店（引擎的 fixersHere）、5 機甲整備（引擎�
     expect(e.fixer.here()).toEqual([{ id: 'fx_alian', name: '阿蓮', npc: 'npc_lian', open: true, reason: null }])
     expect(mainSrc).toContain('e.fixer.here()')
     expect(mainSrc).toContain('e.garage.here()')
-    expect(mainSrc).toMatch(/ENGINE_SERVICES = \[[^\]]*'fixer'[^\]]*'mech'/)
+    // 0cy 2D：舊的示意服務表 ENGINE_SERVICES 已刪，入口只剩引擎的 here()
+    expect(mainSrc).not.toContain('ENGINE_SERVICES')
   })
   it('機甲整備的地方問引擎：街上沒有就是空的', () => {
     const { e } = start()

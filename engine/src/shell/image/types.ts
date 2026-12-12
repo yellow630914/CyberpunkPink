@@ -37,6 +37,11 @@ export interface ImageCaps {
   samplers?: string[]
   schedulers?: string[]
   sizes: ImageSizes
+  /**
+   * 立繪、插圖各自的尺寸（選填；0ek-U：ComfyUI 設定組的寬高分立繪、插圖兩組）：有的那一種蓋過 sizes。
+   * 引擎組請求、送出前夾值時照圖的種類取（capsFor）；沒有的種類照 sizes。
+   */
+  kindSizes?: { portrait?: ImageSizes; scene?: ImageSizes }
   img2img: boolean
   inpaint: boolean
   /** 參考圖最多幾張；0 是不支援 */

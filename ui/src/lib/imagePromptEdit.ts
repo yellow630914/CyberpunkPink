@@ -5,7 +5,7 @@
  */
 export type ImageCell =
   | 'style' | 'styles' | 'tags.facts' | 'tags.age' | 'tags.body' | 'tags.pov' | 'tags.places' | 'tags.place'
-  | 'negative.general' | 'negative.adult' | 'tweaks' | 'sizes.portrait' | 'sizes.scene'
+  | 'negative.general' | 'negative.adult' | 'tweaks' | 'sizes.portrait' | 'sizes.scene' | 'template' | 'writings'
 
 type Rec = Record<string, unknown>
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -51,5 +51,5 @@ export function resetCells(raw: unknown): Rec | undefined {
 }
 
 /** 改過的格子有哪些（頁面上標「改過」） */
-export const CELLS: ImageCell[] = ['style', 'styles', 'tags.facts', 'tags.age', 'tags.body', 'tags.pov', 'tags.places', 'tags.place', 'negative.general', 'negative.adult', 'tweaks', 'sizes.portrait', 'sizes.scene']
+export const CELLS: ImageCell[] = ['style', 'styles', 'tags.facts', 'tags.age', 'tags.body', 'tags.pov', 'tags.places', 'tags.place', 'negative.general', 'negative.adult', 'tweaks', 'sizes.portrait', 'sizes.scene', 'template', 'writings']
 export const changedCells = (raw: unknown): ImageCell[] => CELLS.filter((c) => hasCell(raw, c))

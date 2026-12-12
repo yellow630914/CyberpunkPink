@@ -88,17 +88,24 @@ const list = (k: keyof Pick<ComfyInfo, 'checkpoints' | 'unets' | 'weightDtypes' 
 const uid = (s: string): string => `cf-${props.source.name}-${s}`
 
 // ---- 固定前綴、負面、尺寸（J4）----
-const SIZE_PRESETS: Array<[number, number, string]> = [[832, 1216, '直 2:3'], [1024, 1536, '直 2:3（大）'], [1216, 832, '橫 3:2'], [1024, 1024, '方']]
-const hasSize = computed(() => prof.value.width > 0 && prof.value.height > 0)
-const setSize = (w: number, h: number): void => patch({ width: w, height: h })
+// 立繪、插圖各一組（使用者 2026-12-12）：設了的那一種，這個來源那一種圖就固定這個尺寸；沒設的照服務那一層、再照提示詞組的
+type SizeKind = 'portrait' | 'scene'
+const SIZE_KINDS: Array<{ k: SizeKind; name: string; w: 'width' | 'sceneWidth'; h: 'height' | 'sceneHeight'; presets: Array<[number, number, string]> }> = [
+  { k: 'portrait', name: '立繪', w: 'width', h: 'height', presets: [[832, 1216, '直 2:3'], [1024, 1536, '直 2:3（大）'], [1024, 1024, '方']] },
+  { k: 'scene', name: '插圖', w: 'sceneWidth', h: 'sceneHeight', presets: [[1216, 832, '橫 3:2'], [1536, 1024, '橫 3:2（大）'], [1024, 1024, '方']] },
+]
+const hasSize = (z: (typeof SIZE_KINDS)[number]): boolean => prof.value[z.w] > 0 && prof.value[z.h] > 0
+const setSize = (z: (typeof SIZE_KINDS)[number], w: number, h: number): void => patch({ [z.w]: w, [z.h]: h })
+const clearSize = (z: (typeof SIZE_KINDS)[number]): void => patch({ [z.w]: 0, [z.h]: 0 })
 /** 只填了一邊不算；兩邊都填才存，清成 0 是沒設 */
-function sizeInput(which: 'width' | 'height', ev: Event): void {
+function sizeInput(z: (typeof SIZE_KINDS)[number], which: 'w' | 'h', ev: Event): void {
   const v = numOf(ev, 0)
   const p = prof.value
-  const other = which === 'width' ? p.height : p.width
-  if (v <= 0) { patch({ width: 0, height: 0 }); return }
-  patch(which === 'width' ? { width: v, height: other || v } : { height: v, width: other || v })
+  const other = which === 'w' ? p[z.h] : p[z.w]
+  if (v <= 0) { clearSize(z); return }
+  patch(which === 'w' ? { [z.w]: v, [z.h]: other || v } : { [z.h]: v, [z.w]: other || v })
 }
+const sizeAttr = (z: (typeof SIZE_KINDS)[number], which: 'w' | 'h'): string => (z.k === 'portrait' ? `data-comfy-${which === 'w' ? 'width' : 'height'}` : `data-comfy-scene-${which === 'w' ? 'width' : 'height'}`)
 
 // ---- LoRA ----
 function setLora(i: number, change: Partial<ComfyProfile['loras'][number]>): void {
@@ -242,7 +249,7 @@ async function copyRules(): Promise<void> {
     </div>
 
     <!-- 固定前綴、負面、尺寸 -->
-    <p class="sgrp sub">固定前綴、負面、尺寸<Hint>前綴接在遊戲組出來的提示詞前面，後面是開著的 LoRA 的觸發詞；負面接在遊戲的負面前面。兩個都原樣送出，不檢查內容。尺寸填了以後這個來源的所有圖（立繪與插圖）都用這個尺寸；空白就照遊戲設定的尺寸。</Hint></p>
+    <p class="sgrp sub">固定前綴、負面、尺寸<Hint>前綴接在遊戲組出來的提示詞前面，後面是開著的 LoRA 的觸發詞；負面接在遊戲的負面前面。兩個都原樣送出，不檢查內容。尺寸立繪、插圖各一組：填了的那一種就固定這個尺寸；空白的那一種先照服務那一層（來源上的尺寸），再照提示詞組的尺寸。</Hint></p>
     <div class="grid" data-comfy-text>
       <div class="f wide">
         <label :for="uid('prefix')">固定前綴<Hint>品質、畫風標籤這類每張都要加的字。自訂流程要有 %prompt% 才會用到。</Hint></label>
@@ -252,17 +259,17 @@ async function copyRules(): Promise<void> {
         <label :for="uid('neg')">負面提示詞<Hint>這一組自己的負面。自訂流程要有 %negative% 才會用到。</Hint></label>
         <textarea :id="uid('neg')" class="inp" rows="2" :maxlength="MAX_COMFY_TEXT" :value="prof.negative" placeholder="例如 worst quality, blurry" spellcheck="false" data-comfy-negative @change="patch({ negative: val($event) })" />
       </div>
-      <div class="f">
-        <label :for="uid('w')">寬</label>
-        <input :id="uid('w')" class="inp" type="number" :min="COMFY_SIZE_MIN" :max="COMFY_SIZE_MAX" :step="prof.mode === 'moss' ? 16 : 8" :value="prof.width || ''" placeholder="照遊戲" data-comfy-width @change="sizeInput('width', $event)">
-      </div>
-      <div class="f">
-        <label :for="uid('h')">高</label>
-        <input :id="uid('h')" class="inp" type="number" :min="COMFY_SIZE_MIN" :max="COMFY_SIZE_MAX" :step="prof.mode === 'moss' ? 16 : 8" :value="prof.height || ''" placeholder="照遊戲" data-comfy-height @change="sizeInput('height', $event)">
-      </div>
-      <div class="row wide" data-comfy-sizes>
-        <button v-for="[w, h, n] in SIZE_PRESETS" :key="`${w}x${h}`" type="button" class="btn sm ghost" :class="{ on: prof.width === w && prof.height === h }" :aria-pressed="prof.width === w && prof.height === h" @click="setSize(w, h)">{{ n }} {{ w }}×{{ h }}</button>
-        <button type="button" class="btn sm ghost" :aria-disabled="!hasSize ? 'true' : undefined" data-comfy-size-clear @click="hasSize && patch({ width: 0, height: 0 })">照遊戲</button>
+      <div v-for="z in SIZE_KINDS" :key="z.k" class="f wide size-kind" :data-comfy-size-kind="z.k">
+        <label>{{ z.name }}的尺寸<Hint v-if="z.k === 'portrait'">立繪與插圖各一組寬高。填了的那一種，這個設定組畫那一種圖就固定這個尺寸；沒填的照服務那一層的尺寸、再照提示詞組的。自訂流程要有 %width%、%height% 才會用到。</Hint></label>
+        <div class="row">
+          <input :id="uid(`${z.k}w`)" class="inp num" type="number" :min="COMFY_SIZE_MIN" :max="COMFY_SIZE_MAX" :step="prof.mode === 'moss' ? 16 : 8" :value="prof[z.w] || ''" placeholder="寬・照遊戲" :aria-label="`${z.name}的寬`" v-bind="{ [sizeAttr(z, 'w')]: '' }" @change="sizeInput(z, 'w', $event)">
+          <span>×</span>
+          <input :id="uid(`${z.k}h`)" class="inp num" type="number" :min="COMFY_SIZE_MIN" :max="COMFY_SIZE_MAX" :step="prof.mode === 'moss' ? 16 : 8" :value="prof[z.h] || ''" placeholder="高・照遊戲" :aria-label="`${z.name}的高`" v-bind="{ [sizeAttr(z, 'h')]: '' }" @change="sizeInput(z, 'h', $event)">
+        </div>
+        <div class="row" :data-comfy-sizes="z.k">
+          <button v-for="[w, h, n] in z.presets" :key="`${w}x${h}`" type="button" class="btn sm ghost" :class="{ on: prof[z.w] === w && prof[z.h] === h }" :aria-pressed="prof[z.w] === w && prof[z.h] === h" @click="setSize(z, w, h)">{{ n }} {{ w }}×{{ h }}</button>
+          <button type="button" class="btn sm ghost" :aria-disabled="!hasSize(z) ? 'true' : undefined" :data-comfy-size-clear="z.k" @click="hasSize(z) && clearSize(z)">照遊戲</button>
+        </div>
       </div>
     </div>
 

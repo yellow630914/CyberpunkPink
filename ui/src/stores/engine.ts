@@ -160,8 +160,9 @@ import { logHidden, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEnt
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
-import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak } from '@engine/src'
-import { parseImageKey, reportParagraphs } from '@engine/src'
+import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak, ImageBlock, ImageUsage, ImageWriting, SaveImage } from '@engine/src'
+import { parseImageKey, reportParagraphs, runOf, writingsOf } from '@engine/src'
+import { restoreItemsOf, saveImagesOf } from '../lib/imageData'
 import { sanitizeImageSources, sanitizeImagePrompts } from '@engine/src'
 
 /**
@@ -246,8 +247,11 @@ export const useEngine = defineStore('engine', () => {
   // ---- 圖的快取（M7-ui-image-b）：元件同步讀；每一版的 meta、圖的網址、立繪的 stale 都是引擎與存放給的，這裡只存結果 ----
   interface ImageEntry { versions: ImageVersionMeta[]; stale: boolean; urls: Record<string, string | null> }
   const imageCache = shallowRef<Record<string, ImageEntry>>({})
-  /** 一則紀錄現在有圖的鍵（照段落排） */
-  const imageScenes = shallowRef<Record<string, string[]>>({})
+  /** 一則紀錄現在有圖的鍵、插在第幾段之後、是不是舊的（正文重寫之後對不上，H2）（引擎的 scenesOf 排好的：照位置，舊的在最後） */
+  interface SceneRef { key: string; after: number; stale: boolean }
+  const imageScenes = shallowRef<Record<string, SceneRef[]>>({})
+  /** 立繪的預處理用掉的 token（沒有紀錄可記，照 ElondiaRPG 記到「其他」；這一次開啟之後的合計，不進存檔） */
+  const imageOther = ref({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 })
   const imageTick = ref(0)
   const imageUrlMap = new Map<string, string>()
   const imageDoneSeen = new Set<string>()
@@ -285,7 +289,6 @@ export const useEngine = defineStore('engine', () => {
     const cur = imageCache.value[key]
     if (cur && version in cur.urls) imageCache.value = { ...imageCache.value, [key]: { ...cur, urls: { ...cur.urls, [version]: u } } }
   }
-  const sceneAfter = (k: string): number => { const p = parseImageKey(k); return p?.type === 'r' ? p.n : 0 }
   /**
    * 把要顯示的幾則紀錄的插圖鍵列出來：逐則問引擎的 scenesOf（照插在第幾段之後排好的），不掃整個圖庫、也不自己切鍵的前綴；每張圖的版本也進快取。
    * 已經問過的（imageScenes 裡有）略過，除非 force（工作做完、換局時用）。沒給 ids 就是這一局所有紀錄。
@@ -298,13 +301,18 @@ export const useEngine = defineStore('engine', () => {
     if (g !== game) return
     for (const [, list] of found) for (const sc of list) await loadImageKey(sc.key)
     if (g !== game) return
-    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(found.map(([id, list]) => [id, list.map((sc) => sc.key)])) }
+    imageScenes.value = { ...imageScenes.value, ...Object.fromEntries(found.map(([id, list]) => [id, list.map((sc): SceneRef => ({ key: sc.key, after: sc.after, stale: sc.stale }))])) }
   }
   const loadImageScenes = (reportId: string): Promise<void> => loadImageScenesFor([reportId], true)
   /** 工作做完了：重讀那張圖與那則紀錄的插圖清單（每一件只讀一次） */
   function imageDone(jobs: ImageJobView[]): void {
     imageTick.value++
     for (const j of jobs) {
+      // 一則紀錄的分鏡出來、展開成幾張的那一刻：舊的圖（自動分段換掉整則）可能已經刪了，清單先重讀一次
+      if (j.kind === 'scenes' && j.report && (j.batch || j.status === 'failed' || j.status === 'canceled')) {
+        const mark = `scenes:${j.id}:${j.batch ? 'x' : j.status}`
+        if (!imageDoneSeen.has(mark)) { imageDoneSeen.add(mark); const r = j.report; void loadImageScenes(r).then(() => { imageTick.value++ }) }
+      }
       if (j.status !== 'done' || !j.key) continue
       const mark = `${j.id}:${j.version ?? ''}`
       if (imageDoneSeen.has(mark)) continue
@@ -330,6 +338,7 @@ export const useEngine = defineStore('engine', () => {
     imageDoneSeen.clear()
     imageCache.value = {}
     imageScenes.value = {}
+    imageOther.value = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, count: 0 }
   }
   /** 佇列每次變動就存快照（有過工作之後才存，免得新開的局把上一局沒畫完的快照蓋成空的） */
   const watchImageQueue = (g: Game): Game => {
@@ -337,6 +346,12 @@ export const useEngine = defineStore('engine', () => {
     g.images.on((jobs) => {
       if (g === game) { imageJobs.value = jobs; imageDone(jobs) }
       if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) }
+    })
+    // 預處理、分鏡用掉的 token：有紀錄的引擎已經記進那一則（narration.usage）；立繪的預處理沒有紀錄，記到「其他」
+    g.images.onUsage((u: ImageUsage) => {
+      if (g !== game || u.report !== undefined) return
+      const o = imageOther.value
+      imageOther.value = { input: o.input + (u.usage.input ?? 0), output: o.output + (u.usage.output ?? 0), cacheRead: o.cacheRead + (u.usage.cacheRead ?? 0), cacheWrite: o.cacheWrite + (u.usage.cacheWrite ?? 0), count: o.count + 1 }
     })
     return g
   }
@@ -1046,8 +1061,9 @@ export const useEngine = defineStore('engine', () => {
     imageRestored.value = game.images.jobs().filter((j) => j.status === 'paused').length
     return r
   }
-  function save(): string {
-    return game.save('manual', new Date().toISOString())
+  /** 打包成存檔的文字；images 是要帶的圖（玩家勾「帶圖」時，images.saveImages() 取出的；預設不帶） */
+  function save(images?: readonly SaveImage[]): string {
+    return game.save('manual', new Date().toISOString(), undefined, images)
   }
   /** 只驗證、不套用：引擎的存檔讀得進來嗎（錯誤訊息；null 是可以）。 */
   function checkSave(raw: string): string | null {
@@ -4217,7 +4233,7 @@ export const useEngine = defineStore('engine', () => {
     /** 提示詞組草稿的生圖那一塊清成 ImagePrompts（缺的格子用預設）：給畫面顯示草稿的樣子用 */
     cleaned: (raw: unknown): ImagePrompts => sanitizeImagePrompts(raw, game.images.defaults),
     /** 路由唯讀：一般與成人各指到哪個來源、接不接得上、能力（引擎的 hub 照設定回答） */
-    route: (kind: 'general' | 'adult') => { void aiTick.value; return game.images.hub.resolve(game.images.settings, kind) },
+    route: (kind: 'general' | 'adult', purpose: 'portrait' | 'scene' = 'portrait') => { void aiTick.value; return game.images.hub.resolve(game.images.settings, kind, purpose) },
     /** 試跑：只預處理（或分鏡）、組好提示詞、不送生圖 */
     preview: (spec: ImagePreviewSpec, signal?: AbortSignal): Promise<ImagePreview> => game.images.preview(spec, signal),
     /** 排一張立繪（生成；介面的立繪框與測試用）、排紀錄的插圖：回工作的 id */
@@ -4258,18 +4274,18 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 一版的圖的網址；沒有（假服務、還沒載入）是 null */
     urlOf: (key: string, version: string): string | null => imageCache.value[key]?.urls[version] ?? null,
-    /** 這則紀錄現在有圖的 [鍵, 第幾段之後]，照段落排 */
-    scenesOf: (reportId: string): Array<{ key: string; after: number }> => (imageScenes.value[reportId] ?? []).map((key) => {
-      const p = parseImageKey(key)
-      return { key, after: p?.type === 'r' ? p.n : 0 }
-    }),
-    /** 這則紀錄要畫出來的圖：已經有版本的，加上還在排隊、預處理、等你確認、生成、暫停、失敗的那幾張（做完的已經在前一類，取消的不留格子） */
-    figuresOf: (reportId: string): Array<{ key: string; after: number }> => {
-      const out = new Map<string, number>()
-      for (const k of imageScenes.value[reportId] ?? []) out.set(k, sceneAfter(k))
-      for (const j of imageJobs.value) if (j.report === reportId && j.kind === 'scene' && j.key && j.status !== 'done' && j.status !== 'canceled') out.set(j.key, sceneAfter(j.key))
-      return [...out].map(([key, after]) => ({ key, after })).sort((a, b) => a.after - b.after)
-    },
+    /** 這則紀錄現在有圖的 [鍵, 第幾段之後, 是不是舊的]（引擎的 scenesOf 排好的：照位置，舊的在最後） */
+    scenesOf: (reportId: string): Array<{ key: string; after: number; stale: boolean }> => (imageScenes.value[reportId] ?? []).map((x) => ({ ...x })),
+    /**
+     * 這則紀錄要畫在正文裡的圖（H11，照 ElondiaRPG：有圖才畫）：只有「這個鍵現在有版本」的。還在排隊、預處理、等你確認、生成、失敗的工作不佔格子，
+     * 它們的狀態、錯誤、確認寫在這則紀錄的最後（jobsOf、SceneStatus）；單張重畫、微調的狀態寫在那張圖底下。
+     */
+    figuresOf: (reportId: string): Array<{ key: string; after: number; stale: boolean }> =>
+      (imageScenes.value[reportId] ?? []).filter((x) => (imageCache.value[x.key]?.versions.length ?? 0) > 0).map((x) => ({ ...x })),
+    /** 這則紀錄的工作狀態（寫在日誌的最後）：整則的分鏡工作，加上展開之後還沒有圖的那幾張（已經有圖的單張重畫，狀態寫在那張圖底下） */
+    jobsOf: (reportId: string): ImageJobView[] => imageJobs.value.filter((j) => j.report === reportId && (j.kind === 'scenes' || (j.kind === 'scene' && (!j.key || (imageCache.value[j.key]?.versions.length ?? 0) === 0)))),
+    /** 這一則現在有沒有還沒結束的插圖工作（整則在畫時不能重畫其中一張；SCENE_BUSY 是引擎的答案，這裡只用來灰掉按鈕） */
+    sceneBusy: (reportId: string): boolean => imageJobs.value.some((j) => j.report === reportId && (j.kind === 'scenes' || j.kind === 'scene') && !['done', 'failed', 'canceled'].includes(j.status)),
     /** 這張圖或這則紀錄的工作（含做完的） */
     jobsFor: (q: { key?: string; report?: string }): ImageJobView[] => imageJobs.value.filter((j) => (q.key !== undefined ? j.key === q.key : true) && (q.report !== undefined ? j.report === q.report : true)),
     /** 插圖的 after 數的是引擎怎麼分段的：這裡直接問引擎（報告不在是 []） */
@@ -4282,9 +4298,31 @@ export const useEngine = defineStore('engine', () => {
     /** 立繪或插圖的設定（尺寸的預設） */
     sizes: (): ImagePrompts['sizes'] => { void aiTick.value; return game.images.prompts.sizes },
     setCurrent: async (key: string, version: string): Promise<boolean> => { const ok = await game.images.setCurrent(key, version); await loadImageKey(key); return ok },
+    /** 刪一版（只刪不是目前的；目前的那一版回 false，原因是引擎的 REMOVE_CURRENT_BLOCK）：進階工作台用 */
     removeVersion: async (key: string, version: string): Promise<boolean> => { const ok = await game.images.removeVersion(key, version); await loadImageKey(key); return ok },
-    /** 重畫（新種子）：用那一版的提示詞與參數；回工作的 id */
-    redraw: (key: string, version: string, o: { current?: boolean } = {}): Promise<string> => game.images.redraw(key, version, o),
+    /** 立繪的「刪除」：刪目前的那一版，前一版變成目前（引擎的 removeCurrent） */
+    removeCurrent: async (key: string): Promise<boolean> => { const ok = await game.images.removeCurrent(key); await loadImageKey(key); return ok },
+    /** 插圖的「刪除」：刪整張（全部的版本），回刪了幾版；清單與快取跟著重讀，整格消失 */
+    removeScene: async (key: string): Promise<number> => {
+      const n = await game.images.removeScene(key)
+      await loadImageKey(key)
+      const p = parseImageKey(key)
+      if (p?.type === 'r') await loadImageScenes(p.report)
+      imageTick.value++
+      return n
+    },
+    /** 這一版的圖（下載用）：位元組換成 Blob，沒有或換不出來是 null */
+    fileOf: async (version: string): Promise<{ blob: Blob; mime: string } | null> => {
+      const got = await game.images.image(version)
+      if (!got) return null
+      const d = got.data
+      const mime = got.meta.mime ?? 'image/png'
+      if (typeof Blob !== 'undefined' && d instanceof Blob) return { blob: d, mime }
+      if (d instanceof Uint8Array || d instanceof ArrayBuffer) return { blob: new Blob([d as BlobPart], { type: mime }), mime }
+      return null
+    },
+    /** 重畫（引擎照種類做：立繪重新取資料預處理、插圖照記下的分鏡重組；新的一版設成目前）；回工作的 id */
+    redraw: (key: string, version?: string, o: { current?: boolean } = {}): Promise<string> => game.images.redraw(key, version, o),
     tweak: (key: string, version: string, o: Parameters<typeof game.images.tweak>[2] = {}): string => game.images.tweak(key, version, o),
     studio: (key: string, request: ImageRequest, o: Parameters<typeof game.images.studio>[2] = {}): string => game.images.studio(key, request, o),
     upload: async (key: string, data: unknown, info: Parameters<typeof game.images.upload>[2]): Promise<string> => { const v = await game.images.upload(key, data, info); await loadImageKey(key); return v },
@@ -4295,6 +4333,42 @@ export const useEngine = defineStore('engine', () => {
     snooze: async (key: string): Promise<boolean> => { const ok = await game.images.snooze(key); await loadImageKey(key); return ok },
     /** 重讀這張圖（外面改了 meta 之後） */
     refresh: (key: string): Promise<void> => loadImageKey(key),
+
+    // ---- 0ek-U：照 ElondiaRPG 的工作台、設定、存檔帶圖。全是轉呼叫引擎 ----
+    /** 現在能不能畫紀錄插圖（不能是 { reason, kind }）：灰掉按鈕、寫原因；沒給 reportId 只看一般的服務與 AI */
+    illustrateBlock: (reportId?: string): ImageBlock | null => { void aiTick.value; void state.value; void imageJobs.value; return game.images.illustrateBlock(reportId) },
+    /** 這個來源用的預處理寫法 id（none 是不預處理） */
+    writingOf: (source: string): string => { void aiTick.value; return game.images.writingOf(source) },
+    /** 可選的預處理寫法：內建四種加上提示詞組裡自訂的（引擎的 writingsOf） */
+    writings: (): ImageWriting[] => { void aiTick.value; return writingsOf(game.images.prompts) },
+    /** 預處理與分鏡的文字模型來源現在用不用得上（設定頁的狀態；adult 是成人路由那一組） */
+    textSources: (adult = false) => { void aiTick.value; return game.images.textSources(adult) },
+    /** 立繪的描述（工作台的第一步）：記住的，沒有就照資料與模板重組；人物答不出來是原因 */
+    describe: (subject: { kind: string; id: string }, o: { adult?: boolean } = {}) => game.images.describe(subject, o),
+    /** 記住這個人的描述；null 或空的是清掉（依角色資料重組） */
+    remember: (subject: { kind: string; id: string }, text: string | null): Promise<void> => game.images.remember(subject, text),
+    /** 重新分鏡（插圖的工作台）：回新的分鏡與照它組好的請求，不送出；要送出用 studio(key, request, { plan }) */
+    replan: (key: string, note: string, o: { version?: string; signal?: AbortSignal } = {}) => game.images.replan(key, note, o),
+    /** 立繪預處理用掉的 token（沒有紀錄可記的那一份；這一次開啟之後的合計） */
+    otherUsage: () => ({ ...imageOther.value }),
+    /** 這一局的圖庫現在的局（run）：清理沒用到的圖時留著它 */
+    run: (): string => runOf(game.state),
+    /** 這一局每一張目前那一版的圖，換成存檔裡的樣子（data URL）；勾了「帶圖」才叫 */
+    saveImages: async (): Promise<SaveImage[]> => saveImagesOf(await game.images.exportImages()),
+    /** 這一局有幾張可以帶（存檔對話框的「N 張」） */
+    countImages: (): Promise<number> => game.images.countImages(),
+    /** 還原存檔帶的圖（形狀不對的略過；已經有的略過）：回加了幾張、略過幾張；加完把清單與立繪重讀 */
+    importSaved: async (images: readonly SaveImage[]): Promise<{ added: number; skipped: number }> => {
+      const r = await game.images.importImages(restoreItemsOf(images), { run: runOf(game.state) })
+      const g = game
+      for (const k of Object.keys(imageCache.value)) await loadImageKey(k)
+      if (g === game) { await loadImageScenesFor(undefined, true); imageTick.value++ }
+      return r
+    },
+    /** 一份引擎存檔的文字帶著的圖（引擎的 unpackSave 只看形狀清過；讀不出來是空的）：匯入時問「還原 N 張」 */
+    inSave: (engineText: string): SaveImage[] => { const r = unpackSave(engineText); return r.ok ? [...(r.file.images ?? [])] : [] },
+    /** 清掉不屬於任何存檔、也不是現在這一局的圖（刪存檔、啟動時）；keep 是還在的每一局的 run。回刪了幾筆，出錯是 0 */
+    pruneRuns: async (keep: readonly string[]): Promise<number> => { try { return await game.images.pruneRuns(keep) } catch { return 0 } },
   }
 
   // ---- 指南的紀錄與待處理清單（M7-engine-followups-ui；ADR 0030）：全部是轉接，紀錄寫進存檔、清單是引擎排好的 ----

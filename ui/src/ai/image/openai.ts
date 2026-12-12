@@ -7,6 +7,7 @@ import type { ImageCaps, ImageProvider, ImageProviderFactory, ImageRenderOpts, I
 import { fromBase64, guarded, loaded, send } from './http'
 import type { CallCtx, ImageDeps } from './http'
 import { canvasMaskConverter } from './mask'
+import { extraParamsOf } from './sources'
 
 export const OPENAI_IMAGE_DEFAULT_URL = 'https://api.openai.com/v1'
 export const OPENAI_IMAGE_DEFAULT_MODEL = 'gpt-image-1'
@@ -43,7 +44,7 @@ export function makeOpenAiImage(deps: ImageDeps = {}): ImageProviderFactory {
         if (inputs.length === 0) {
           res = await send(`${base}/images/generations`, {
             method: 'POST', headers: { 'content-type': 'application/json', ...auth },
-            body: JSON.stringify({ model, prompt: req.positive, size, n: 1, ...(dalle ? { response_format: 'b64_json' } : {}) }),
+            body: JSON.stringify({ model, prompt: req.positive, size, n: 1, ...(dalle ? { response_format: 'b64_json' } : {}), ...(extraParamsOf(source) ?? {}) }),
           }, c)
         } else {
           const form = new FormData()
@@ -51,6 +52,7 @@ export function makeOpenAiImage(deps: ImageDeps = {}): ImageProviderFactory {
           form.append('prompt', req.positive)
           form.append('size', size)
           form.append('n', '1')
+          for (const [k, v] of Object.entries(extraParamsOf(source) ?? {})) if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') form.append(k, String(v))
           let i = 0
           for (const ref of inputs) {
             const img = await loaded(o, ref)

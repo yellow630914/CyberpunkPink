@@ -19,7 +19,7 @@ import type { AiSettings } from '../ai/settings'
 import type { TaskDef, TaskEnv, TaskOutcome, TaskRegistry } from '../ai/tasks'
 import { runTask, usageOfAttempts } from '../ai/tasks'
 import type { ComposeChar } from './compose'
-import { clampRequest, composeRequest, fixedTags, joinPrompt, positionCenter, tagExcerpt } from './compose'
+import { capsFor, clampRequest, composeRequest, fixedTags, joinPrompt, kindOfKey, positionCenter, tagExcerpt } from './compose'
 import { castDescription, portraitDescription, writingById, writingIdFor } from './describe'
 import type { ImagePurpose, ImageResolve, ImageRoute } from './hub'
 import { ImageHub, NO_ADULT_SERVICE } from './hub'
@@ -351,6 +351,14 @@ export class GameImages {
   writingOf(sourceName: string): string {
     const got = this.hub.get(sourceName)
     return writingIdFor(this._settings, this._prompts, sourceName, this.hub.sources[sourceName]?.provider, got?.caps ?? { promptMode: 'tags' })
+  }
+
+  /**
+   * 預處理與分鏡要用的文字模型來源現在用不用得上（0ek-U，J3：設定頁寫出文字來源的狀態；照 ElondiaRPG 的「還沒設定好」）。
+   * adult 是成人路由那一組（成人的紀錄整則走成人路由的文字來源）。AI 全關時 ok 都是 false。唯讀。
+   */
+  textSources(adult = false): Array<{ task: 'image_prompt' | 'storyboard'; ok: boolean; name: string; where: string }> {
+    return ([IMAGE_PROMPT_TASK, STORYBOARD_TASK] as const).map((task) => ({ task, ...this.textSource(task, adult) }))
   }
 
   /** 總量刪完之後還超過上限（介面提醒玩家）。 */
@@ -1236,7 +1244,7 @@ export class GameImages {
     delete req.params.seed
     req.params.strength = job.strength ?? (change ? TWEAK_TEXT_STRENGTH : preset?.strength ?? 0.5)
     if (meta.plan) job.plan = meta.plan
-    const c = clampRequest(req, res.caps)
+    const c = clampRequest(req, capsFor(res.caps, kindOfKey(meta.key)))
     return this.prepared(res, c.request, c.notes, meta.rating, {
       ...(meta.sheet ? { sheet: meta.sheet } : {}), ...(prep ? { prep } : {}), ...(semantic !== undefined ? { semantic } : {}), ...(meta.writing ? { writing: meta.writing } : {}),
       ...(meta.anchor !== undefined ? { anchor: meta.anchor } : {}), ...(meta.gender !== undefined ? { gender: meta.gender } : {}),
@@ -1246,7 +1254,7 @@ export class GameImages {
   private prepareStudio(job: ImageJob): ImagePrepareResult {
     const res = this.hub.resolve(this._settings, job.route, purposeOf(job))
     if (!res.ok) return res
-    const c = clampRequest(job.request!, res.caps)
+    const c = clampRequest(job.request!, capsFor(res.caps, kindOfKey(job.key)))
     return this.prepared(res, c.request, c.notes, job.rating ?? (job.route === 'adult' ? 'explicit' : 'general'), job.sheet ? { sheet: job.sheet } : {})
   }
 }

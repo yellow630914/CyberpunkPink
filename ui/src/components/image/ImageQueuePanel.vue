@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
+import { jobText } from '../../lib/imageView'
 import { ACTION_TEXT, actionsOf, draggable, isFinished, jobTitle, reportLabel, toDiscard, unfinished, type QueueAction } from '../../lib/imageQueueView'
 
 /**
@@ -14,6 +15,8 @@ const ui = useUi()
 const jobs = computed(() => eng.images.jobs())
 const active = computed(() => unfinished(jobs.value))
 const restored = computed(() => eng.images.restored())
+/** 立繪預處理用掉的 token（沒有紀錄可記，記到「其他」；這一次開啟之後的合計） */
+const other = computed(() => { void eng.images.tick(); return eng.images.otherUsage() })
 const nameOf = (kind: string, id: string): string | undefined => (kind === 'player' || kind === 'npc' ? (eng.state.actors as Record<string, { name?: string }>)[id]?.name : undefined)
 /** 紀錄的樣子（時間、地點、摘要的開頭）：查報告；已經沒有了（讀檔之後被收回）是 undefined，標題寫「一則紀錄」，不露內部的 id */
 const reportOf = (id: string): string | undefined => {
@@ -94,13 +97,14 @@ const pct = (p: number | null): string => (p === null ? '' : `${Math.round(p * 1
     <button type="button" class="btn sm" data-clear @click="clearDone">清掉已結束的</button>
   </div>
 
+  <p v-if="other.count > 0" class="k" data-iq-other>其他的用量（立繪的預處理，不在任何一則紀錄裡）：{{ other.count }} 次，輸入 {{ other.input }}、輸出 {{ other.output }}。紀錄插圖的分鏡用量記在那一則紀錄上。</p>
   <p v-if="jobs.length === 0" class="empty-note" data-iq-empty>佇列是空的。在立繪或紀錄上按「生成」會排進這裡。</p>
   <ol class="iq-list">
     <li v-for="(j, i) in jobs" :key="j.id" class="iq-row" :class="[`st-${j.status}`, { fin: isFinished(j.status), over: overId === j.id && dragId !== j.id }]" :data-job="j.id" :data-status="j.status"
       :draggable="draggable(j.status)" @dragstart="dragId = j.id" @dragend="dragId = overId = null" @dragover.prevent="overId = j.id" @drop.prevent="drop(j.id)">
       <span class="iq-grip" :class="{ off: !draggable(j.status) }" aria-hidden="true" title="拖曳調順序">⋮⋮</span>
       <div class="iq-main">
-        <div class="iq-title"><b>{{ title(j) }}</b><span class="pill" :class="{ hot: j.status === 'render' || j.status === 'review', warn: j.status === 'failed' }" data-status-text>{{ j.text }}</span><span v-if="j.adult" class="tag" data-adult>成人路由</span><small v-if="j.tries" class="k">已重試 {{ j.tries }} 次</small></div>
+        <div class="iq-title"><b>{{ title(j) }}</b><span class="pill" :class="{ hot: j.status === 'render' || j.status === 'review', warn: j.status === 'failed' }" data-status-text>{{ jobText(j) }}</span><span v-if="j.adult" class="tag" data-adult>成人路由</span><small v-if="j.tries" class="k">已重試 {{ j.tries }} 次</small></div>
         <div v-if="j.progress !== null && j.status === 'render'" class="iq-bar" role="progressbar" :aria-valuenow="Math.round(j.progress * 100)" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: pct(j.progress) }" /></div>
         <p v-if="j.error" class="iq-err" data-error>{{ j.error }}</p>
         <p v-for="(n, k) in j.notes" :key="k" class="iq-note" data-note>{{ n }}</p>

@@ -12,7 +12,7 @@ import type { GameState, ImageSubjectRef } from '../../core/types'
 import { isRecord } from '../../core/util/sanitize'
 import type { AiErrorKind } from '../ai/provider'
 import { AiError, aiErrorText } from '../ai/provider'
-import { clampRequest } from './compose'
+import { capsFor, clampRequest, kindOfKey } from './compose'
 import type { ImageHub, ImageRoute } from './hub'
 import { NO_ADULT_SERVICE, NO_IMAGE_SERVICE } from './hub'
 import { findReport, reportStamp } from './report'
@@ -477,7 +477,7 @@ export class ImageQueue {
     }
     const r = this.host.hub.resolve(this.host.settings(), job.route, purposeOf(job))
     if (r.ok) {
-      const c = clampRequest(req, r.caps)
+      const c = clampRequest(req, capsFor(r.caps, kindOfKey(job.key)))
       job.request = c.request
       job.notes = [...new Set([...job.notes, ...c.notes])]
     } else job.request = req
@@ -718,7 +718,7 @@ export class ImageQueue {
       // 服務照路由再拿一次（來源可能在等的時候換了）：請求照它的能力再夾一次
       const r = this.host.hub.resolve(this.host.settings(), job.route, purposeOf(job))
       if (!r.ok) return this.fail(job, r.reason || (job.route === 'adult' ? NO_ADULT_SERVICE : NO_IMAGE_SERVICE), 'service')
-      const clamped = clampRequest(job.request!, r.caps)
+      const clamped = clampRequest(job.request!, capsFor(r.caps, kindOfKey(job.key)))
       job.request = clamped.request
       job.notes = [...new Set([...job.notes, ...clamped.notes])]
       job.source = r.name

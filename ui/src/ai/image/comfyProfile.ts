@@ -70,9 +70,15 @@ export interface ComfyProfile {
   prefix: string
   /** 這組自己的負面提示詞：接在遊戲組出來的負面前面 */
   negative: string
-  /** 這組固定的尺寸；0 是沒設（照遊戲的尺寸）。兩個都有值才算；設了以後這個來源的所有圖都用這個尺寸 */
+  /**
+   * 這組固定的尺寸，立繪（width、height）與插圖（sceneWidth、sceneHeight）各一組（0ek-U，使用者 2026-12-12）；0 是沒設（照遊戲的尺寸）。
+   * 兩個都有值才算。設了的那一種，能力表的尺寸就只有這一個（ImageCaps.kindSizes）；沒設的那一種照服務那一層、再照提示詞組的。
+   * 舊的設定組只有一組（width、height），兩種共用：讀進來時插圖那一組照它補（sanitizeComfyProfile）
+   */
   width: number
   height: number
+  sceneWidth: number
+  sceneHeight: number
   /** 自訂流程：從哪個節點拿成品圖（節點編號；空白時自動挑） */
   outputNode: string
 }
@@ -92,7 +98,7 @@ export const defaultComfyProfile = (name = '設定組 1', mode: ComfyMode = 'che
     loras: [], hires: { on: false, scale: 1.5, steps: 15, denoise: 0.5, method: 'nearest-exact' },
     defaults: { steps: 28, cfg: 6, sampler: 'euler_ancestral', scheduler: 'normal' }, workflow: '', model: '',
     shift: 0, slg: { on: false, layers: '22', start: 0, end: 0.5 },
-    prefix: '', negative: '', width: 0, height: 0, outputNode: '',
+    prefix: '', negative: '', width: 0, height: 0, sceneWidth: 0, sceneHeight: 0, outputNode: '',
   }
   return mode === 'moss' ? { ...p, ...mossFields(p) } : p
 }
@@ -146,6 +152,10 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
   if (!name) return null
   const mode: ComfyMode = (COMFY_MODES as readonly unknown[]).includes(raw.mode) ? (raw.mode as ComfyMode) : 'checkpoint'
   const d = defaultComfyProfile(name, mode)
+  // 尺寸：立繪一組、插圖一組；舊的（只有 width、height）兩種共用，插圖那一組照它補
+  const portrait = sizeOf(raw.width, raw.height, mode)
+  const scene = 'sceneWidth' in raw || 'sceneHeight' in raw ? sizeOf(raw.sceneWidth, raw.sceneHeight, mode) : portrait
+  const sizes = { width: portrait.width, height: portrait.height, sceneWidth: scene.width, sceneHeight: scene.height }
   const sl = isRec(raw.slg) ? raw.slg : {}
   const h = isRec(raw.hires) ? raw.hires : {}
   const df = isRec(raw.defaults) ? raw.defaults : {}
@@ -168,7 +178,7 @@ export function sanitizeComfyProfile(raw: unknown): ComfyProfile | null {
     model: str(raw.model),
     shift: num(raw.shift, d.shift, 0, 20),
     prefix: str(raw.prefix).slice(0, MAX_COMFY_TEXT), negative: str(raw.negative).slice(0, MAX_COMFY_TEXT),
-    ...sizeOf(raw.width, raw.height, mode),
+    ...sizes,
     outputNode: str(raw.outputNode).slice(0, MAX_COMFY_OUTPUT_NODE),
     slg: { on: typeof sl.on === 'boolean' ? sl.on : d.slg.on, layers: str(sl.layers, d.slg.layers) || d.slg.layers, start: num(sl.start, d.slg.start, 0, 1), end: num(sl.end, d.slg.end, 0, 1) },
   }
@@ -255,8 +265,16 @@ export function fullNegative(p: ComfyProfile, negative: string | undefined): str
   return parts.length === 2 && parts[0] === parts[1] ? parts[0]! : parts.join(', ')
 }
 
-/** 這組自己的尺寸（沒設是 null）。 */
-export const profileSize = (p: ComfyProfile): { w: number; h: number } | null => (p.width > 0 && p.height > 0 ? { w: p.width, h: p.height } : null)
+/** 這組自己的尺寸（沒設是 null）：立繪或插圖。 */
+export const profileSize = (p: ComfyProfile, kind: 'portrait' | 'scene' = 'portrait'): { w: number; h: number } | null => {
+  const w = kind === 'portrait' ? p.width : p.sceneWidth, h = kind === 'portrait' ? p.height : p.sceneHeight
+  return w > 0 && h > 0 ? { w, h } : null
+}
+/** 設定組有的尺寸換成能力表的 kindSizes（立繪、插圖各自固定一個）；兩種都沒設是 undefined。 */
+function kindSizesOf(p: ComfyProfile): ImageCaps['kindSizes'] | undefined {
+  const portrait = profileSize(p, 'portrait'), scene = profileSize(p, 'scene')
+  return portrait || scene ? { ...(portrait ? { portrait: { fixed: [portrait] } } : {}), ...(scene ? { scene: { fixed: [scene] } } : {}) } : undefined
+}
 
 // ---- 佔位 ----
 
@@ -365,20 +383,20 @@ export function literalSize(text: string): { w: number; h: number } | null {
 /** 能力表照設定組算（PROMPTS 10.4）。 */
 export function comfyCaps(p: ComfyProfile): ImageCaps {
   const base = { references: 0, multiChar: false, adult: true, promptMode: 'tags' as 'tags' | 'sentence', maxConcurrent: 1, minIntervalMs: 0 }
-  const own = profileSize(p)
+  const own = kindSizesOf(p)
   if (p.mode === 'moss') {
     // 預處理寫英文句子（版面的描述）；一張多人分開描述：每人一個框；尺寸是 16 的倍數（flux2 的 VAE）
     return {
       ...base, promptMode: 'sentence', multiChar: true, negative: true, seed: true, steps: { min: 1, max: 150 }, cfg: { min: 0, max: 30 },
       samplers: withDefault(COMFY_SAMPLERS, p.defaults.sampler), schedulers: withDefault(COMFY_SCHEDULERS, p.defaults.scheduler),
-      sizes: own ? { fixed: [own] } : { min: 64, max: 4096, step: 16 }, img2img: true, inpaint: true,
+      sizes: { min: 64, max: 4096, step: 16 }, ...(own ? { kindSizes: own } : {}), img2img: true, inpaint: true,
     }
   }
   if (p.mode !== 'custom') {
     return {
       ...base, negative: true, seed: true, steps: { min: 1, max: 150 }, cfg: { min: 0, max: 30 },
       samplers: withDefault(COMFY_SAMPLERS, p.defaults.sampler), schedulers: withDefault(COMFY_SCHEDULERS, p.defaults.scheduler),
-      sizes: own ? { fixed: [own] } : { min: 64, max: 4096, step: 8 }, img2img: true, inpaint: true,
+      sizes: { min: 64, max: 4096, step: 8 }, ...(own ? { kindSizes: own } : {}), img2img: true, inpaint: true,
     }
   }
   const has = placeholdersIn(p.workflow)
@@ -390,7 +408,7 @@ export function comfyCaps(p: ComfyProfile): ImageCaps {
   if (has.has('sampler')) caps.samplers = withDefault(COMFY_SAMPLERS, p.defaults.sampler)
   if (has.has('scheduler')) caps.schedulers = withDefault(COMFY_SCHEDULERS, p.defaults.scheduler)
   if (has.has('width') && has.has('height')) {
-    if (own) caps.sizes = { fixed: [own] }
+    if (own) caps.kindSizes = own
   } else {
     const lit = literalSize(p.workflow)
     if (lit) caps.sizes = { fixed: [lit] }

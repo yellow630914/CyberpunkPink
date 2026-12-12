@@ -7,6 +7,8 @@ import { useEditor } from './editor'
 import { saveNotes } from '../lib/packView'
 import { legacyProblem, packBundle, savedWorldOf, unpackBundle, worldRetiredWhy, type SavedWorld } from '../lib/engineSave'
 import type { WorldKind } from './engine'
+import type { SaveImage } from '@engine/src'
+import { runOfSaveText } from '../lib/imageSave'
 
 /**
  * 存檔的格子（localStorage）。設定的「存檔」分頁與「讀檔與存檔」對話框共用這一份，所以兩邊看到的是同一組格子。
@@ -47,9 +49,9 @@ export const useSaves = defineStore('saves', () => {
   const g = useGame()
   const e = useEngine()
   /** 這一局打包成一份存檔的文字 */
-  const pack = (kind: '手動' | '自動'): { raw: string; label: string; savedAt: string } => {
+  const pack = (kind: '手動' | '自動', images?: readonly SaveImage[]): { raw: string; label: string; savedAt: string } => {
     const meta = { ...g.saveMeta(kind), world: e.worldKind }
-    return { raw: packBundle(e.save(), g.serialize() as unknown as Record<string, unknown>, meta), label: meta.label, savedAt: meta.savedAt }
+    return { raw: packBundle(e.save(images), g.serialize() as unknown as Record<string, unknown>, meta), label: meta.label, savedAt: meta.savedAt }
   }
   const slots = ref<Array<SlotEntry | null>>(read(SAVE_KEY, 3))
   const autos = ref<Array<SlotEntry | null>>(read(AUTO_KEY, 2))
@@ -102,8 +104,16 @@ export const useSaves = defineStore('saves', () => {
     ui.toast(notes[0]!, 'warn')
     ui.open('packs')
   }
-  /** 讀一份存檔的文字（格子裡的或匯入的檔案）。回傳錯誤訊息，成功回傳 null。 */
-  function loadRaw(raw: string): string | null {
+  /** 這份存檔的文字帶著幾張圖（匯入時的「還原形象圖與插圖（N 張）」）；不是存檔或沒帶是 0 */
+  function imageCountOf(raw: string): number {
+    const r = unpackBundle(raw)
+    return r.ok ? e.images.inSave(r.bundle.engine).length : 0
+  }
+  /**
+   * 讀一份存檔的文字（格子裡的或匯入的檔案）。回傳錯誤訊息，成功回傳 null。
+   * restoreImages：存檔帶著圖時一併還原（匯入的勾選，預設不還原；格子裡的存檔不帶圖）。圖只看形狀、不看內容，還原是背景做的，做完說一聲。
+   */
+  function loadRaw(raw: string, o: { restoreImages?: boolean } = {}): string | null {
     const r = unpackBundle(raw)
     if (!r.ok) return r.error
     // 原子：兩半都先驗證（不動現在的狀態），都過了才套用；套用到一半出事就退回原本的樣子
@@ -121,6 +131,10 @@ export const useSaves = defineStore('saves', () => {
       if (err) { undoWorld?.(); return err }
       g.hydrate(r.bundle.legacy as unknown as Parameters<typeof g.hydrate>[0])
       remindPacks()
+      if (o.restoreImages === true) {
+        const pics = e.images.inSave(r.bundle.engine)
+        if (pics.length > 0) void e.images.importSaved(pics).then((x) => useUi().toast(x.added > 0 ? `還原了 ${x.added} 張圖。` : '圖都已經在這個瀏覽器裡了。')).catch(() => useUi().toast('圖沒有還原成功。', 'warn'))
+      }
       return null
     } catch {
       restore()
@@ -141,8 +155,21 @@ export const useSaves = defineStore('saves', () => {
   }
   /** 快速讀檔（F9、狀態列的閃電讀檔鈕）：只讀快速格，空的就說沒有，不退去讀自動格；回傳錯誤，成功是 null */
   function quickLoad(): string | null { return quick.value ? loadRaw(quick.value.data) : '還沒有快速存檔。' }
-  function removeQuick() { quick.value = null; try { localStorage.removeItem(QUICK_KEY) } catch { /* 沒有就沒有 */ } }
-  function remove(i: number) { slots.value[i] = null; persist(SAVE_KEY, slots.value) }
+  function removeQuick() { quick.value = null; try { localStorage.removeItem(QUICK_KEY) } catch { /* 沒有就沒有 */ }; void pruneImages() }
+  function remove(i: number) { slots.value[i] = null; persist(SAVE_KEY, slots.value); void pruneImages() }
+  /**
+   * 清掉沒用到的圖（F6，照 ElondiaRPG：刪存檔、啟動時清掉不屬於任何存檔的圖）：還在的每一個存檔（手動、自動、快速、最近一局）各是哪一局，
+   * 交給引擎的 pruneRuns（現在這一局它自己留著）。回刪了幾筆。
+   */
+  async function pruneImages(): Promise<number> {
+    const runs = new Set<string>()
+    for (const sl of [...slots.value, ...autos.value, quick.value, current.value]) {
+      const r = sl ? unpackBundle(sl.data) : null
+      const run = r?.ok ? runOfSaveText(r.bundle.engine) : null
+      if (run) runs.add(run)
+    }
+    return e.images.pruneRuns([...runs])
+  }
   // ---- 自動：最近一局＋自動存檔格 ----
   // 引擎的狀態每換一份（每個動作、讀檔、回退）就排一次寫入；離開頁面前立刻寫
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -175,5 +202,5 @@ export const useSaves = defineStore('saves', () => {
     window.addEventListener('pagehide', flushCurrent)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCurrent() })
   }
-  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, loadFrom, remove }
+  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, imageCountOf, pruneImages, loadFrom, remove }
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
@@ -18,6 +18,8 @@ import { useRouter } from 'vue-router'
 /**
  * 讀檔與存檔（UI 第 15 節、樣稿 docs/mockups/title.html 的「讀檔」「回退與快照」）。
  * 存檔：三個手動格、兩個自動格。匯出與匯入：一份 JSON 檔，匯入時有低於 18 的年齡整筆拒絕。
+ * 帶圖（0ek-U，M1、M2，照 ElondiaRPG）：匯出可以勾「帶圖」（預設不勾）：這一局每張立繪與插圖目前的那一版；匯入時存檔帶著圖就問「還原形象圖與插圖（N 張）」（預設勾）。
+ * 哪些圖要帶、還原哪些是引擎的（exportImages、importImages）；圖只看形狀，不看內容。存檔格子（瀏覽器）不帶圖。
  * 委託副本的快照（SERIES 第 6 節）：每個階段開始時與每場戰鬥開打前各存一個；重來與回退一律可以。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string }>()
@@ -47,22 +49,41 @@ function landed() {
 }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function load(list: 'slots' | 'autos' | 'current', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
-function exportFile() {
-  const blob = new Blob([sv.pack('手動').raw], { type: 'application/json' })
+// 帶圖（M1）：勾了才取圖、換成存檔裡的文字；預設不勾（圖會讓檔案變很大）
+const withImages = ref(false)
+const imageCount = ref(0)
+const exporting = ref(false)
+onMounted(() => { void eng.images.countImages().then((n) => { imageCount.value = n }).catch(() => { imageCount.value = 0 }) })
+async function exportFile() {
+  if (exporting.value) return
+  exporting.value = true
+  let images
+  try { images = withImages.value ? await eng.images.saveImages() : undefined } catch { images = undefined; ui.toast('圖取不出來，這一份先不帶圖。', 'warn') }
+  exporting.value = false
+  const blob = new Blob([sv.pack('手動', images).raw], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = `cyberpunkpink-第${g.day}天.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
+/** 選了檔案、而且存檔帶著圖：先問要不要還原（M2），預設勾 */
+const pendingImport = ref<{ raw: string; name: string; n: number } | null>(null)
+const restoreImages = ref(true)
+function readIn(raw: string, name: string, restore: boolean) {
+  const err = sv.loadRaw(raw, { restoreImages: restore })
+  importError.value = err
+  pendingImport.value = null
+  if (!err) { ui.toast(`讀了「${name}」。`); landed() }
+}
 async function importFile(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0]
   if (!f) return
-  const err = sv.loadRaw(await f.text())
-  importError.value = err
-  if (!err) ui.toast(`讀了「${f.name}」。`)
+  const raw = await f.text()
   ;(e.target as HTMLInputElement).value = ''
-  if (!err) landed()
+  const n = sv.imageCountOf(raw)
+  if (n > 0) { importError.value = null; restoreImages.value = true; pendingImport.value = { raw, name: f.name, n }; return }
+  readIn(raw, f.name, false)
 }
 const snaps = computed(() => [...g.snapshots].reverse())
 function useSnap(id: string) {
@@ -135,8 +156,14 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
       <template v-else-if="tab === 'io'">
         <p class="setgrp">匯出<Hint>匯出的檔案是一份 JSON：存檔的格式標記、版本、摘要與整份狀態。不含這台機器的設定（顯示、AI 來源與金鑰）。</Hint></p>
         <div class="setrow" data-export-row><span class="nm">這一局</span><span class="val">{{ eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有進行中的局' }}</span><ReasonButton sm pri :reason="eng.hasCharacter ? null : '還沒有進行中的局可以匯出。'" free data-export-file @go="exportFile()">匯出成檔案</ReasonButton></div>
+        <label class="setrow io-img" data-export-images><span class="nm">帶圖<Hint>勾了，匯出的檔案多帶這一局每張立繪與插圖<b>目前的那一版</b>（不含舊版與記住的描述）。圖會讓檔案變很大，所以預設不勾；沒帶圖的檔案照樣讀得進來，只是沒有圖。</Hint></span><span class="val"><input v-model="withImages" type="checkbox" :disabled="imageCount === 0" data-export-with-images>匯出時帶圖（這一局有 {{ imageCount }} 張）</span><span /></label>
         <p class="setgrp">匯入<Hint>匯入走同一套檢查：格式不對、版本比這個新、或有任何低於 18 的年齡，整筆不讀，不自動改成 18。</Hint></p>
         <div class="setrow"><span class="nm">從別台機器來的檔案</span><label class="btn sm file">選一個檔案<input type="file" accept="application/json,.json" @change="importFile"></label><span /></div>
+        <div v-if="pendingImport" class="setrow io-img" data-import-images>
+          <span class="nm">「{{ pendingImport.name }}」帶著圖</span>
+          <label class="val"><input v-model="restoreImages" type="checkbox" data-restore-images>還原形象圖與插圖（{{ pendingImport.n }} 張）</label>
+          <span class="segs"><button type="button" class="btn sm pri" data-import-go @click="readIn(pendingImport.raw, pendingImport.name, restoreImages)">讀入</button><button type="button" class="btn sm" data-import-cancel @click="pendingImport = null">取消</button></span>
+        </div>
         <div v-if="importError" class="blocking">{{ importError }}</div>
       </template>
 
@@ -174,5 +201,6 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 .file { position: relative; overflow: hidden; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .lockline { margin-top: var(--space-4); }
+.io-img .val { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .acts { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 </style>

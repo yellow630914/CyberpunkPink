@@ -31,7 +31,7 @@ export const CLOSE_RULES: Record<DialogName, CloseRule> = {
   roster: { keep: /^(away\.|roster\.muster|gear\.)/ },
   // 視窗本身接正文或結果，或只是整理、設定、瀏覽
   auction: 'keep', craft: 'keep', curtain: 'keep', live: 'keep', cut: 'keep', talk: 'keep', relations: 'keep', character: 'keep', skills: 'keep',
-  channel: 'keep', bills: 'keep', settings: 'keep', saves: 'keep', memo: 'keep', guide: 'keep', difficulty: 'keep', packs: 'keep', imagequeue: 'keep',
+  channel: 'keep', bills: 'keep', settings: 'keep', saves: 'keep', memo: 'keep', guide: 'keep', difficulty: 'keep', packs: 'keep', imagequeue: 'keep', scenesplit: 'keep',
 }
 
 /** 日誌看得到的報告（排除隱藏的與順帶的） */

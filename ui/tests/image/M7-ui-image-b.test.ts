@@ -12,7 +12,6 @@ import { fakeImageFactory } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
 import { IMAGE_PROVIDERS, defaultImageStore, makeOpenAiImage, whiteToAlpha } from '../../src/ai/image'
 import { NOT_SUPPORTED, failedOf, fieldWhy, formOf, groupAfter, placeAfter, requestOfForm, runningOf, sizeChoices, stepVersion, versionLabel } from '../../src/lib/imageView'
-import { useImageMode } from '../../src/lib/useImageMode'
 import { logEntryOf } from '../../src/lib/engineView'
 import { DRAFT, PACK } from '../commission/fixtures'
 import PortraitFrame from '../../src/components/image/PortraitFrame.vue'
@@ -63,7 +62,6 @@ async function setup(o: { caps?: Rec; sources?: boolean; ai?: boolean } = {}) {
   e.newGame({ seed: seedNo++, testContent: [PACK] })
   e.setAi({ useAi: o.ai === true })
   expect(e.createCharacter(DRAFT)).toEqual([])
-  useImageMode().set(false)
   const pc = e.state.pc as string
   return { e, pinia, pc, subject: { kind: 'player', id: pc } }
 }
@@ -84,9 +82,9 @@ beforeEach(() => { vi.unstubAllGlobals() })
 
 // =============================================================================================
 describe('0 不寫規則、沒有審核、不寫死色碼', () => {
-  const mine = () => Object.entries(ALL).filter(([f]) => /components\/image\/(PortraitFrame|ImageVersions|ImageStudio|ImageReview|IllustrateBar|SceneFigure|MaskPainter|PortraitSilhouette)|lib\/imageView|lib\/useImageMode|ai\/image\/mask/.test(f))
+  const mine = () => Object.entries(ALL).filter(([f]) => /components\/image\/(PortraitFrame|ImageVersions|ImageStudio|ImageReview|IllustrateBar|SceneFigure|SceneStatus|MaskPainter|PortraitSilhouette)|lib\/imageView|lib\/imageData|lib\/imageSave|ai\/image\/mask/.test(f))
   it('新的檔案都在；沒有色碼、沒有 v-html、沒有詞表或年齡檢查', () => {
-    expect(mine().length).toBe(11)
+    expect(mine().length).toBe(13)
     for (const [f, src] of mine()) {
       expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
       expect(src, f).not.toMatch(/v-html/)
@@ -366,7 +364,7 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
     const k = e.images.sceneKey(id, 1)!
     await e.images.upload(k, { fake: true }, { w: 100, h: 100, mime: 'image/png', bytes: 10 })
     await e.images.loadAllScenes()
-    expect(e.images.scenesOf(id)).toEqual([{ key: k, after: 1 }])
+    expect(e.images.scenesOf(id)).toEqual([{ key: k, after: 1, stale: false }])
     const html = await render(pinia, LogView, { entries: e.log.filter((x) => x.id === id), illustrate: true })
     const i = html.indexOf('data-figure=')
     expect(i).toBeGreaterThan(html.indexOf('第一段。'))
@@ -411,15 +409,10 @@ describe('4 正文插圖：每則紀錄一顆「插圖」、圖插在分鏡指�
 
 // =============================================================================================
 describe('5 進階模式：生成前等確認、生成後改提示詞與參數再送', () => {
-  it('一般模式沒有「進階」按鈕；進階模式有，而且共用一個開關', async () => {
+  it('「進階」一直顯示（D3）：立繪框與插圖都有，不用先打開什麼模式', async () => {
     const { e, pinia, subject } = await setup()
     const key = await portrait(e, subject)
-    expect(await render(pinia, ImageVersions, { imgKey: key })).not.toContain('data-studio-toggle')
-    useImageMode().set(true)
     expect(await render(pinia, ImageVersions, { imgKey: key })).toContain('data-studio-toggle')
-    expect(localStorage.getItem('cpp.image.advanced')).toBe('1')
-    useImageMode().set(false)
-    expect(localStorage.getItem('cpp.image.advanced')).toBe('0')
   })
   it('預處理完先等確認：工作停在「等你確認」，改了正向再送，送出的就是改過的字（不檢查內容）', async () => {
     const { e, pinia } = await setup({ ai: true })
@@ -428,10 +421,10 @@ describe('5 進階模式：生成前等確認、生成後改提示詞與參數�
     await waitFor(() => e.images.jobs().some((j) => j.status === 'review'))
     const j = e.images.jobs().find((x) => x.status === 'review')!
     expect(j.kind).toBe('scene')
-    const key = e.images.figuresOf(id)[0]!.key
-    expect(key).toBe(j.key)
-    // 這張還沒有版本也看得到格子，而且格子裡有審稿
-    const h = await render(pinia, ImageVersions, { imgKey: key })
+    const key = j.key!
+    // 這張還沒有版本：不佔格子（H11），審稿寫在這則紀錄的最後（SceneStatus）
+    expect(e.images.figuresOf(id)).toEqual([])
+    const h = await render(pinia, IllustrateBar, { reportId: id, paragraphs: 3 })
     expect(h).toContain('data-review')
     expect(h).toContain('data-rv-positive')
     expect((await render(pinia, ImageReview, { jobId: j.id }))).toContain('預處理好了，等你確認')
@@ -469,7 +462,6 @@ describe('5 進階模式：生成前等確認、生成後改提示詞與參數�
     const { e, pinia, subject } = await setup()
     const key = await portrait(e, subject)
     const meta = e.images.view(key).current!
-    useImageMode().set(true)
     const html = await render(pinia, ImageStudio, { imgKey: key, meta })
     for (const k of ['data-st-positive', 'data-st-negative', 'data-st-seed', 'data-st-steps', 'data-st-cfg', 'data-mode="img2img"', 'data-mode="inpaint"', 'data-st-upload', 'data-st-refs']) expect(html, k).toContain(k)
     expect(html).not.toContain('這個服務不支援')

@@ -74,7 +74,7 @@ const loadOlder = (): void => { shown.value = shownAfterLoad(listed.value.length
 watch(() => eng.state.run, () => { shown.value = settings.s.logPage; archShown.value = 0 })
 watch(() => settings.s.logPage, (n) => { shown.value = n })
 /** 這則紀錄的圖：段落序號（1 起算）→ 圖的鍵 */
-const figuresOf = (e: LogEntry | EngineLogEntry): Map<number, Array<{ key: string; after: number }>> => (props.illustrate ? groupAfter(eng.images.figuresOf(String(e.id)), e.prose.length) : new Map())
+const figuresOf = (e: LogEntry | EngineLogEntry): Map<number, Array<{ key: string; after: number; stale: boolean }>> => (props.illustrate ? groupAfter(eng.images.figuresOf(String(e.id)), e.prose.length) : new Map())
 // 打開時、新的紀錄進來時、換局讀檔之後：對畫面上畫出來的每一則問引擎有沒有插圖（問過的不再問）
 const loadScenes = (force = false): void => { if (props.illustrate) void eng.images.loadScenesFor([...rows.value.map((e) => String(e.id)), ...archRows.value.map((e) => e.id)], force) }
 watch(() => [...rows.value.map((e) => String(e.id)), ...archRows.value.map((e) => e.id)].join('|'), () => loadScenes())
@@ -256,7 +256,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <template v-else>
             <template v-for="(p, i) in e.prose" :key="'p' + i">
               <p>{{ p }}</p>
-              <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+              <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" :stale="f.stale" />
             </template>
           </template>
           <p v-for="(q, i) in e.quotes ?? []" :key="'q' + i" class="say">{{ q }}</p>
