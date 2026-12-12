@@ -4728,3 +4728,16 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3253 | 一般的現實、潛入點、一般子網裡的報告沒有 `label` | 0im | engine/tests/features/0im-2-report-where.test.ts |
 | 3254 | 日誌（含封存的紀錄）的地點：報告有 `label` 只寫 `label.join(' · ')`，在牆外時等於這一步之前狀態列的地點；沒有 `label` 照舊把區、街區、設施的 id 換成名字 | 0im | ui/tests/deep/0im-2-log-place.test.ts |
 | 3255 | 任務日誌的玩家文字（quest 節點與選項、結果、text_if 的 text）不含「擇一」「三選一」「兩個選項」「同樣的三個選項」「這個選項（關閉）」「新手期」「好感決定」「見本節」「第 N 步多一個選項」「任務點的場景」「這一點觸發」「照原本／原文寫」；搬走的說明在該節點的 design_note；視窗與開點的字不帶 design_note。DC、「檢定」、I 級照規格留在玩家文字（DECISIONS 2026-12-11），不在禁字清單。 | 0in | tools/import/tests/test_0in_c.py |
+| 3256 | 從接駁船口走去往商店街，路上踩過的接駁船口不上船。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3257 | 中間人的店不開的時段，fixersHere 與 board 都不開，原因寫店名與營業時間。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3258 | 連著 3 輪戰場沒有變化，戰鬥紀錄寫一行出路提示，不替玩家結束戰鬥。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3259 | 暗礁的牆報與入港廣場的牆報廣場都是 notice_board。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3260 | 計程車表同街區同名的車站只列一次。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3261 | 玩具有自己的貿易類別「成人道具」。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3262 | 原廠成品的重量沒有浮點誤差。 | 0in | engine/tests/features/0in-a.test.ts |
+| 3263 | 敲不開的門列灰掉的「敲門」並寫原因。 | 0in | engine/tests/features/M6-quest-start.test.ts |
+| 3264 | 戰敗事件演完、錢已經扣了，右欄不再寫最多拿。 | 0in | engine/tests/features/M2-defeat.test.ts |
+| 3265 | 處理過的遭遇節點站上去不列任何動作。 | 0in | engine/tests/features/M3-netrun.test.ts |
+| 3266 | 用在對方身上的道具（沒部位）算碰到彼此。 | 0in | engine/tests/features/SC-contact.test.ts |
+| 3267 | 代勞而且潛行或交涉已過，進圖不硬開打，有「繞過去」。 | 0in | engine/tests/features/0ew-2-explore.test.ts |
+| 3268 | passersHere 列出看得到的路人與他們的 doing。 | 0in | engine/tests/features/0w-names.test.ts |

@@ -74,7 +74,7 @@ interface Opts {
 /** 主角（有「支配」，預設會牽著走、一起去）與安；bea 再多一個貝。體位預設只有面對面（對方換不了體位，結果不受換體位影響）。 */
 function game(o: Opts = {}) {
   const content: ContentPack[] = [
-    { id: 'sc_contact', content: { night_skill: [...SKILLS, ...(o.extraSkills ?? [])], position: o.positions ?? [POS.face], tendency_tag: [{ id: 'tg_dom', name: '支配', axis: 'relation' }] } } as unknown as ContentPack,
+    { id: 'sc_contact', content: { item: [{ id: 'it_oil', name: '暖流', desc: '按摩油。', category: 'consumable', grade: 1, size: 0, legal: 'free', consumable: true, scene: { ap: 1, on_use: { their_load: '1d6', fit: 4 } } }], night_skill: [...SKILLS, ...(o.extraSkills ?? [])], position: o.positions ?? [POS.face], tendency_tag: [{ id: 'tg_dom', name: '支配', axis: 'relation' }] } } as unknown as ContentPack,
     METER_CONTENT,
   ]
   if (o.rules) content.push({ id: 'scene_rules', content: { scene_rule: [{ id: 'default', ...o.rules }] } } as unknown as ContentPack)
@@ -150,6 +150,18 @@ describe('不變式 2737：接觸＝不是說話的連接', () => {
     const v = sceneView(g.k, g.state)!
     expect(v.contact).toBe(false)
     expect(v.pairs[ANN]).toMatchObject({ contact: false })
+  })
+
+  it('0in：用在對方身上的道具（沒有部位、不建連接，例：按摩油）也算碰到了：主導、迎合不再被「還沒有碰到彼此」擋下', () => {
+    const g = game()
+    begin(g)
+    g.state.inventory.push({ id: 'it_oil', qty: 2 })
+    expect(blocked(() => sceneAct(g.k, g.state, { kind: 'dominate' }))).toBe(NO_CONTACT)
+    act(g, { kind: 'item', id: 'it_oil', target: ANN }, dice(3))
+    expect(S(g).links).toEqual([])
+    expect(S(g).pairs[ANN]).toMatchObject({ hand: true })
+    expect(sceneView(g.k, g.state)!.contact).toBe(true)
+    expect(() => sceneAct(g.k, g.state, { kind: 'dominate' })).not.toThrow()
   })
 
   it('說了話之後仍然未接觸（說話的連接還在、還佔著口）；撫摸之後已接觸', () => {

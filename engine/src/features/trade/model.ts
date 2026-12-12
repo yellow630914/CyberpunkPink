@@ -146,7 +146,7 @@ export interface LaunderSite {
 /** 貿易類別（TRADE 4.1）的預設清單。 */
 export const DEFAULT_TRADE_CATEGORIES: Record<string, string> = {
   food: '食物', daily: '日用', medicine: '藥', ammo: '彈藥', weapon: '武器', apparel: '護甲與服裝', mech: '機械義體與零件', bio: '生體件',
-  electronics: '電子', fuel: '燃料', luxury: '奢侈品', material: '素材與帶子', furniture: '家具',
+  electronics: '電子', fuel: '燃料', luxury: '奢侈品', material: '素材與帶子', furniture: '家具', adult: '成人道具',
 }
 
 export const DEFAULT_TRADE_RULES: TradeRules = {
@@ -162,7 +162,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   category_by_tag: { food: 'food', medical: 'medicine', luxury: 'luxury', electronics: 'electronics', fuel: 'fuel', furniture: 'furniture' },
   category_by_category: {
     weapon: 'weapon', armor: 'apparel', clothing: 'apparel', accessory: 'apparel', ammo: 'ammo', consumable: 'daily', tool: 'daily', part: 'mech',
-    blueprint: 'material', cargo: 'daily', misc: 'daily',
+    blueprint: 'material', cargo: 'daily', misc: 'daily', toy: 'adult',
   },
   category_default: 'daily',
   market_scale: 1, market_min: 0.5, market_max: 2.5,

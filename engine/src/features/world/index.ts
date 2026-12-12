@@ -301,7 +301,9 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push(blockTrigger(block, 'walk'))
 
   const marker = ctx.sheet.markerAt(ctx.at.x, ctx.at.y)
-  const exit = marker ? exitsOf(block)[marker.id] : undefined
+  // 出口只在這一段路的最後一格才算（0in②：入港廣場的接駁船碼頭整排都是出口，從碼頭出發走去商店街，最短路會先踩到隔壁的接駁船出口，
+  // 以前一踩上去就搭船走了；路過的出口和路過的設施一樣只是地板）
+  const exit = marker && ctx.last ? exitsOf(block)[marker.id] : undefined
   const fac = marker ? facilitiesOf(block)[marker.id] : undefined
   // 有小地圖的 F 是連接格（0r；dev/adr/0081 D4）：走上去（路上任何一步）這一段路停在那一格；location 照沒有設施寫，開著就接著進店（world.enter），關著留一句原因
   const room = fac && marker ? facilityRoomDef(k, block.id, marker.id) : null

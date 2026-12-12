@@ -1074,7 +1074,11 @@ export interface Seat {
 export interface SeatFx { kind: TimedKind; by: ActorId; value?: number; tag?: string; until?: number; uses?: number }
 
 /** 主角對這一圈某個人的：契合 0～100、主動權 0～100（50 以上在主角手上）、第一次的記號（開始時主角的性經歷裡沒有這個人）。 */
-export interface PairRec { fit: number; init: number; first: boolean }
+export interface PairRec {
+  fit: number; init: number; first: boolean
+  /** 用道具碰過對方了（道具沒有接部位、不建連接時也算接觸；0in：用了暖流還寫「還沒碰到彼此」）。舊存檔沒有 = 沒有 */
+  hand?: true
+}
 
 /**
  * 別的圈（不展開；P35）：圈裡的人、一個契合、每個人的高潮次數、這一回合的一行字。

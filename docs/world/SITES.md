@@ -995,7 +995,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 潛入清單的說明（`desc`） | 暗礁的老據點，往沉船帶的水道口在這裡。要自己的甲板，租來的到不了。 | 照原文寫進 `net_site.desc` |
 
 - **離開**：鯨落只有一個出口，是往同人伺服器的暗道（0ct；[LAYOUTS](../content/LAYOUTS.md) 49.1 節的 E2）；網內的街區沒有通往現實的出口，離開就是登出，人回到潛入時身體的位置（[CYBERSPACE](../systems/CYBERSPACE.md) 2.2 節）。
-- **還沒做的**（0cr 第二批）：看門狗咬人與報名字、窩的租房、洗錢櫃台、後門寄放處、暗礁的牆報、酒館「斷線」的酒、簾口的領位員（`curtain_door`）、沉船帶的閘口的記名、老攤水道圖以外的貨。這一批它們都是只有名字的地標（`landmark`）。
+- **還沒做的**（0cr 第二批）：看門狗咬人與報名字、窩的租房、洗錢櫃台、後門寄放處、酒館「斷線」的酒、簾口的領位員（`curtain_door`）、沉船帶的閘口的記名、老攤水道圖以外的貨。這一批它們都是只有名字的地標（`landmark`）。
 
 ### 13.6 企業環礁的前台
 
@@ -1093,7 +1093,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 - **網內的區域**（`net_zone`）：大街 `avenue`、樂園島 `paradise`、同人伺服器 `reef`（和鯨落一樣，`nt_reef_*` 抽得到）、前台 `atoll`（前台的街區自己寫那一家企業的 `faction`，走進來與走動時的 `enter_floor` 的 `where` 多帶 `faction`，所以前台自己的 `nt_atoll_frontdesk`（`where { face: net, region: atoll }`）抽得到、`$faction` 有值；環礁四件 `nt_atoll_credential`、`white_lace`、`pink_lace`、`archive` 寫的是前台後面的固定子網，`where.fixed`，在前台的街區裡不抽；見 13.9 節「前台的企業」）。
 - **潛入的去處**：每一塊一筆（`kind: block`），名字照街區、落在版面上入口表「通往」欄寫這個去處的那個 `E`，不設條件（`when`），直接列在潛入的清單上。`need` 照 13.1 節「誰都能進」：公開的地方是 `any`（訪客也能去）；同人伺服器是 `rental`（租用甲板只到夜市攤位街，13.5 節）。
 - **網內的店不打烊**（13.1 節）：設施的種類有營業時間（`facility_type.hours`，例：`cash_exchange`）的，這幾塊街區裡的那一間寫 `open: {}`（全天）。
-- **店的貨**（0ct 後續）：13.3～13.6 節每塊後面那張店的表，能轉的轉成 `shop`，寫在下面 13.9 節。櫃台、場館、攤位剩下的是只有名字的地標（`landmark`），有種類的只有牆報廣場（`notice_board`）、緋櫻銀行網內分行（`cash_exchange`，`shop` 是 `s_avenue_port_f3`，`sea_fixed.py` 補；只換現金晶片，不洗錢）、皮店（`skin_shop`，能改化身）、構裝店「備品庫」（`construct_store`）。
+- **店的貨**（0ct 後續）：13.3～13.6 節每塊後面那張店的表，能轉的轉成 `shop`，寫在下面 13.9 節。櫃台、場館、攤位剩下的是只有名字的地標（`landmark`），有種類的只有牆報廣場與暗礁的牆報（`notice_board`；暗礁的牆報 0in 補上）、緋櫻銀行網內分行（`cash_exchange`，`shop` 是 `s_avenue_port_f3`，`sea_fixed.py` 補；只換現金晶片，不洗錢）、皮店（`skin_shop`，能改化身）、構裝店「備品庫」（`construct_store`）。
 
 | 街區 | 街區 id | 網內的區域 | 潛入的去處 | `need` | 潛入清單的說明（`desc`） | 前台的企業（`faction`） |
 |---|---|---|---|---|---|---|

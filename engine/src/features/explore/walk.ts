@@ -186,7 +186,8 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
   }
 
   // 代勞：出發就站在守衛旁邊，進圖那一步跳「要先動手嗎」
-  if (mode === 'arrival' && w.ext.direct === true) {
+  // 潛行或交涉已經過了（stealth）就不用硬開打：落到下面「走到旁邊：要先動手嗎」那張有「繞過去」的卡（0in：交涉成功後只剩「先動手」一個選項）
+  if (mode === 'arrival' && w.ext.direct === true && !stealth) {
     const near = active.find((u) => manhattan(u.at, me) <= 1)
     if (near) return card(near, 'direct')
   }

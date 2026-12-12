@@ -143,7 +143,7 @@ export function stockFacts(k: Kernel, state: GameState, bpId: string): { weapon?
     // 原廠成品的重量、參考價與合法性（待修 0i3 A；0ik⑬ 加合法性並擴到所有種類）：商店的設計圖詳情、診所的說明和買回去的成品是同一組數字——
     // 設計圖自己寫的 price、legal 是設計時的底，零件湊起來的成品才是實際（蜜月三處不一：自由對登記、1,300 對 2,424），以組好的成品為準
     const product = productOf(k.content, bpId)
-    const prod = product ? { product: { weight: product.weight, price: productPrice(k.content, bpId), legal: product.legal } } : {}
+    const prod = product ? { product: { weight: Math.round(product.weight * 100) / 100, price: productPrice(k.content, bpId), legal: product.legal } } : {}
     if (bp.kind === 'weapon') return { weapon: buildWeapon(k, state, null, stack, bp), ...prod }
     if (bp.kind === 'armor') return { armor: pieceArmor(k, stack, bp), ...prod }
     return prod

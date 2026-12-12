@@ -111,7 +111,7 @@ function findPartStack(state: GameState, key: string, stock: readonly StockStack
 }
 
 const resultOf = (k: Kernel, bp: BlueprintEntry, data: ProductData, info: ProductInfo, overspec: number): SwapResult => ({
-  grade: info.grade, legal: info.legal, price: productPrice(k.content, bp.id, data), weight: info.weight, stats: { ...info.stats }, affinity: { ...info.affinity },
+  grade: info.grade, legal: info.legal, price: productPrice(k.content, bp.id, data), weight: Math.round(info.weight * 100) / 100, stats: { ...info.stats }, affinity: { ...info.affinity },
   brands: [...info.brands], seams: info.seams, allBio: info.allBio, overspec,
 })
 

@@ -149,7 +149,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
     event: r.entry.id, version: r.version, ...(faction !== undefined ? { faction } : {}), outcome,
     fails_commission: r.entry.fails_commission, lines: s.errors.length > 0 ? [] : [...s.lines, ...s.notes], choices: ['accept', 'retry', 'stage'],
     view, skipped, battle: battle.id, stage: skipped ? 'played' : 'ask', tier: r.tier, origin: originOfBattle(battle.origin.ext),
-    ...(net ? { net: true, tethered, located } : {}), ...(then !== undefined ? { then } : {}),
+    ...(net ? { net: true, tethered, located } : {}), ...(then !== undefined ? { then } : {}), cash0: state.money.cash,
   }
   return { changes: [extChange(value)] }
 }
@@ -526,12 +526,16 @@ export interface DefeatViewInfo {
  */
 function takesOf(k: Kernel, state: GameState, pending: PendingDefeat, entry: DefeatEventEntry | undefined): { money_max: number; gear_taken: boolean } {
   if (pending.disconnect) return { money_max: 0, gear_taken: false }
-  const limit = moneyLimit(state)
+  // 事件演過之後（選項已經立刻生效）接受不會再拿：不能還寫「最多拿」；演的途中已經被拿走的從上限扣掉（2026-12 0in）
+  if (pending.cash0 !== undefined && stageOf(pending) === 'played' && !pending.skipped) return { money_max: 0, gear_taken: false }
+  const base = pending.cash0 !== undefined ? moneyLimit({ money: { ...state.money, cash: pending.cash0 }, rules: state.rules }) : moneyLimit(state)
+  const taken = pending.cash0 !== undefined ? Math.max(0, pending.cash0 - state.money.cash) : 0
+  const limit = Math.max(0, base - taken)
   const rules = { money_max: limit, gear_taken: state.rules.defeatTakeGear }
   if (!entry) return rules
   const t = possibleTakes(entry, pending.version, (effect) => k.hooks.run('defeat.gear', { effect }).some((r) => r.result === true))
   if (!t) return rules
-  return { money_max: Math.min(limit, t.money), gear_taken: state.rules.defeatTakeGear && t.gear }
+  return { money_max: Math.max(0, Math.min(limit, t.money - taken)), gear_taken: state.rules.defeatTakeGear && t.gear }
 }
 
 /** 現在在哪一步、哪一件事件與版本、能做的選擇與原因、接受的話會怎樣。沒有等待中的戰敗是 null。 */

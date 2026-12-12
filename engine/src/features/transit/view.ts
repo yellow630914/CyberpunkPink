@@ -164,11 +164,19 @@ export function transitView(k: Kernel, state: GameState): TransitView {
   const ride = rideView(k, state)
   const here = ride ? undefined : stationHere(k, state)
   const rules = transitRules(k)
-  const destinations: TaxiDestinationView[] = stationsOf(k).map((st) => {
+  // 同一塊街區裡同名的站（轉乘站的兩個月台，例：冠冕中央 F10、F11）是同一站：計程車只列一次（0in），種類合併，去過任何一個月台就算去過（key 用去過的那個，否則第一個）
+  const merged = new Map<string, Station[]>()
+  for (const st of stationsOf(k)) {
+    const id = `${st.block}|${st.name}`
+    merged.set(id, [...(merged.get(id) ?? []), st])
+  }
+  const destinations: TaxiDestinationView[] = [...merged.values()].map((group) => {
+    const st = group.find((x) => w.visited.includes(x.key)) ?? group[0]!
     const q = taxiQuote(k, state, st.key)!
     const b = blockInfo(k, st.block)
     const d = districtInfo(k, q.districtId)
-    return { key: st.key, name: st.name, block: st.block, blockName: b?.name ?? st.block, district: q.districtId ?? null, districtName: d?.name ?? null, visited: w.visited.includes(st.key), kinds: kindsOf(k, st), km: q.km, fare: q.fare, reason: taxiBlock(k, state, st.key) }
+    const kinds = [...new Set(group.flatMap((x) => kindsOf(k, x)))]
+    return { key: st.key, name: st.name, block: st.block, blockName: b?.name ?? st.block, district: q.districtId ?? null, districtName: d?.name ?? null, visited: group.some((x) => w.visited.includes(x.key)), kinds, km: q.km, fare: q.fare, reason: taxiBlock(k, state, st.key) }
   })
   const reason = ride ? '你在車上，要先下車才能叫計程車。' : !state.rules.fastTravel ? '存檔規則關掉了快速移動，浮空計程車叫不到。' : null
   return { ride, station: here ? stationView(k, state, here) : null, taxi: { reason, minutes: rules.taxi_minutes, destinations }, visited: [...w.visited] }

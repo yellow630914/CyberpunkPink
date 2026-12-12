@@ -6,6 +6,7 @@
 import type { Feature } from '../../core'
 import { ATTACK_ACTIONS } from './attack'
 import { registerFx } from './fx'
+import { registerStall } from './stall'
 import { ITEM_ACTIONS, checkItems } from './items'
 import { registerOps } from './ops'
 import { registerThrow } from './throw'
@@ -21,6 +22,7 @@ export const combatFeature: Feature = {
     registerFx(k)
     registerThrow(k)
     registerWounds(k)
+    registerStall(k)
   },
   ready(k) {
     checkItems(k)

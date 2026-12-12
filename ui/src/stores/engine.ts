@@ -1983,7 +1983,8 @@ export const useEngine = defineStore('engine', () => {
     party: (): Array<{ id: string; name: string; load: [number, number]; afterglow: number; syncCap: string; me: boolean }> => {
       void state.value
       const rule = syncRuleOf(game.k.content)
-      return game.state.party.flatMap((id) => {
+      // 進網的隊員（引擎的 netrunView.party）：委託的內海面只帶選去的人，不是整個 state.party（0in）
+      return (netrunView(game.k, game.state)?.party ?? game.state.party).flatMap((id) => {
         const a = game.state.actors[id]
         if (!a) return []
         const cap = rule.gears[syncCapOf(game.k, game.state, id)]

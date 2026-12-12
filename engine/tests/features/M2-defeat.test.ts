@@ -438,6 +438,8 @@ describe('存檔規則：扣現金的上限、拿走裝備', () => {
     pickOpt(g, 'o1')
     expect(g.state.money.cash).toBe(700)
     expect(g.state.flags.signed).toBe(true)
+    // 0in：事件演完、錢已經拿走了，右欄不再寫「最多拿」（接受不會再拿）
+    expect(asked(g).accept).toMatchObject({ money_max: 0, gear_taken: false })
   })
 
   it('不演的時候同樣是 300', async () => {

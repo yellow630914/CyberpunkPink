@@ -354,6 +354,10 @@
         {
           "id": "furniture",
           "name": "家具"
+        },
+        {
+          "id": "adult",
+          "name": "成人道具"
         }
       ]
     },
@@ -424,6 +428,10 @@
         {
           "id": "furniture",
           "name": "家具"
+        },
+        {
+          "id": "adult",
+          "name": "成人道具"
         }
       ]
     },
