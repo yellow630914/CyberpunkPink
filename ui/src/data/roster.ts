@@ -2,7 +2,7 @@ import type { Npc } from './types'
 
 /**
  * 舊的假人物（NPC_SYSTEM 第 7、10 節、UI 第 13 節）：只剩舊的假存檔的 `npcs`（契約、頻道、中間人的店還在用）。
- * 名冊、關係、人情已經是引擎的（M2-ui-people）；示意世界包的人在 data/demo/people.ts。所有人都是成年人。
+ * 名冊、關係、人情已經是引擎的（M2-ui-people）。所有人都是成年人。
  */
 const base = (n: Partial<Npc> & Pick<Npc, 'id' | 'name' | 'district' | 'age' | 'identity'>): Npc => ({
   tags: [], relation: '', affinity: 0, stage: '生', loyalty: 0, lineStage: 1, known: [], memories: [], mood: '平常', ...n,

@@ -4748,3 +4748,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3273 | 小頭像只讀圖庫、不生圖：沒有立繪顯示名字第一個字；隊伍、人物、關係、名冊清單都用它。 | 0ek-C | ui/tests/image/0ek-c-comfy-avatar.test.ts |
 | 3274 | 走路摘要的監視器格數只算這一趟：下一趟接著走同一區，摘要寫 1 格，警戒記錄仍合成一筆。 | 0io | engine/tests/features/0ew-8-whitebox.test.ts |
 | 3275 | 居民之門名單可點並寫敲門原因；成品效果用 stack；品質中文名；passers 與 passerLine；戰鬥僵持行樣式；戰鬥頁標題不重複；網內店構裝角標照 grade；兌換窗口寫兌換；地標寫「這裡只是地標」。 | 0io | ui/tests/fix/0io.test.ts |
+| 3276 | 示意世界的存檔（meta.world 不是 formal，含沒有這欄的）拒絕載入並寫原因，現在的局不動；只看世界欄，不看內容。 | 0cy | ui/tests/formal/UI-formal-2.test.ts |
+| 3277 | 示意世界的程式碼與入口都沒有了：沒有 data/demo、worldDefault、示意模式、領邀請函、?scene=；WorldKind 只有 formal。 | 0cy | ui/tests/formal/0cy-no-demo-world.test.ts |

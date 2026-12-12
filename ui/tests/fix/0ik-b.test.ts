@@ -180,7 +180,7 @@ describe('⑩ 畫面雜項', () => {
     setActivePinia(createPinia())
     const e = useEngine()
     e.pickWorld('formal')
-    e.newGame({ seed: 11, run: 'r', draft: { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] } as unknown as CreationDraft, world: 'formal', demo: { on: false } })
+    e.newGame({ seed: 11, run: 'r', draft: { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] } as unknown as CreationDraft, world: 'formal' })
     const g = useGame()
     const toMin = (t: { day: number; hour: number; minute: number }): number => (t.day - 1) * 1440 + t.hour * 60 + t.minute
     const at = (): number => toMin(e.bills.preview().at)

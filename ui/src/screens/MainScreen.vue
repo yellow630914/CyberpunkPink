@@ -22,7 +22,7 @@ import { useGuides } from '../lib/useGuides'
 import { bodyRepairUse, lifeDialogOf, quickRestOf, runQuickRest, sleepChoices } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import { latestLogLine } from '../lib/logStrip'
-import type { Point, Facility } from '../data/types'
+import type { Point } from '../data/types'
 import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
@@ -337,26 +337,24 @@ async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
 }
-/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；中間人的店是引擎的 fixersHere、機甲整備是引擎的 servicesHere；示意資料裡只剩不動作的小服務。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
-const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home', 'clinic', 'garage', 'dye', 'fixer', 'mech']
+/** 設施上的服務：診所、修車廠、機甲整備、染色是引擎問設施種類的欄位（e.placeServices）；中間人的店是引擎的 fixersHere、機甲整備是引擎的 servicesHere。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
 const SERVICE_UI = {
   clinic: { name: '裝義體與調校', open: 'clinic' },
   bodywork: { name: '身體療程與手術', open: 'clinic', props: { tab: 'course' } },
   garage: { name: '買車、改裝與修理', open: 'garage' },
   dye: { name: '烤漆與染色', open: 'dye', props: { where: 'shop' } },
 } as const
-function optionsOf(f: Facility | null): HereOption[] {
+function serviceOptions(): HereOption[] {
   const fromEngine: HereOption[] = e.placeServices.list().map((s) => {
     const u = SERVICE_UI[s.id]
-    const props = { ...('props' in u ? u.props : {}), ...(s.id === 'garage' || s.id === 'dye' ? { place: here.value?.name ?? f?.name } : {}) }
+    const props = { ...('props' in u ? u.props : {}), ...(s.id === 'garage' || s.id === 'dye' ? { place: here.value?.name } : {}) }
     return { id: `svc:${s.id}`, name: u.name, ...(s.block ? { reason: s.block } : {}), run: () => { if (s.block) ui.toast(s.block, 'warn'); else ui.openRoot(u.open as DialogName, props) } }
   })
   // 中間人的店：店主是哪幾位、肯不肯見你都是引擎的（fixersHere）；機甲整備的地方是引擎的（servicesHere）
   const fixers: HereOption[] = e.fixer.here().map((x) => ({ id: `fixer:${x.id}`, name: `中間人的店・${x.name}`, ...(x.reason ? { reason: x.reason } : {}), run: () => { if (x.reason) ui.toast(x.reason, 'warn'); else ui.openRoot('fixer', { fixerId: x.id }) } }))
   const mechs = e.garage.here()
   const mech: HereOption[] = mechs.length ? [{ id: 'svc:mech', name: '機甲整備', sub: mechs.map(m => m.name).join('、'), run: () => ui.openRoot('mech') }] : []
-  const svcs = (f?.services ?? []).filter(s => !ENGINE_SERVICES.includes(s.action ?? '')).map((s, i) => ({ id: `svc${i}`, name: s.name, sub: s.price ? `現金 ${fmt(s.price)}` : undefined, run: () => service(s) }))
-  return [...fromEngine, ...fixers, ...mech, ...svcs]
+  return [...fromEngine, ...fixers, ...mech]
 }
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
@@ -372,7 +370,7 @@ const hereOpts = computed<HereOption[]>(() => {
     : [o])
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
-  if (here.value?.open) extra.push(...optionsOf(g.facility))
+  if (here.value?.open) extra.push(...serviceOptions())
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
   for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, confirm: `要租「${l.name}」嗎？週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}，租下就會付錢。`, run: () => { void rentHere(l.id) } })
   // 洗錢：站在洗錢據點的店裡（引擎的 launderRows.here）就直接列「洗錢」，不必再找攤主按進店；抽成、每週還能洗多少、現在洗不洗得了與原因是引擎的
@@ -477,19 +475,6 @@ watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 
 // ---- 這裡 ----
 const favorTotal = computed(() => favorTotals(e.people.favors()))
-function service(s: NonNullable<Facility['services']>[number]) {
-  switch (s.action) {
-    case 'clinic': {
-      const why = e.body.clinicGate()
-      if (why) ui.toast(why, 'warn')
-      else ui.openRoot('clinic', s.props ?? {})
-      break
-    }
-    case 'garage': case 'mech': case 'fixer': case 'cut': case 'dye': ui.openRoot(s.action, s.props ?? {}); break
-    default: ui.toast(`「${s.name}」的畫面在第四版做。`)
-  }
-}
-
 // ---- 工具列 ----
 const guides = useGuides()
 /** 契約鈕：主角身上有管理級的契約（boundView）或持有別人的契約（heldPeople）才出現 */

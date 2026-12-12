@@ -1,7 +1,7 @@
 // 驗收測試：dev/work/UI-formal-2.md（cpp-ui）。
 // 一、存到已有存檔、而且存的是另一個世界的格子：先提醒、確認才覆蓋（空格、同世界、舊存檔的算法）；
 // 二、建角的出身說明（名稱、說明、身分、住處、白給、建議組合）讀引擎現在的 origin：正式世界是正式包的，介面不再自己寫一份；
-// （0cy 2B-2：示意世界已退役，沒有第二個世界可以選；「另一個世界的存檔」用改過 meta.world 的存檔格模擬，worldClash 本身隨 2D 縮成只剩舊存檔的判斷）
+// （0cy 2B-2：示意世界已退役，沒有第二個世界可以選；「另一個世界的存檔」用改過 meta.world 的存檔格模擬，worldClash 在 2D 縮成只剩舊存檔的判斷；示意世界的存檔 2D 起拒絕載入，見下面那一組）
 // 三、m5-layers 的 B043 允許清單只放正式包給 data/formal.ts。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -9,7 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { readFileSync } from 'node:fs'
 import { FORMAL_BASE } from '../../src/data/formal'
 import { originCard, ITEM_KINDS } from '../../src/lib/originCard'
-import { packBundle } from '../../src/lib/engineSave'
+import { packBundle, worldRetiredWhy } from '../../src/lib/engineSave'
 import { useEngine } from '../../src/stores/engine'
 import { useSaves } from '../../src/stores/saves'
 import { mountHeadless } from '../helpers/headlessMount'
@@ -112,6 +112,52 @@ describe('存檔格被另一個世界的存檔覆蓋', () => {
     e.pickWorld('formal')
     expect(JSON.parse(sv.pack('手動').raw).meta.world).toBe('formal')
     expect(typeof packBundle).toBe('function')
+  })
+})
+
+describe('示意世界的存檔拒絕載入（0cy）', () => {
+  /** 把一份存檔的 meta.world 改掉（null＝拿掉，當沒有世界欄的舊存檔） */
+  const withWorld = (raw: string, world: string | null): string => {
+    const o = JSON.parse(raw)
+    if (world === null) delete o.meta.world
+    else o.meta.world = world
+    return JSON.stringify(o)
+  }
+
+  it('meta.world 是 demo、沒有這一欄、或是別的字的存檔：loadRaw 回傳原因（寫明示意世界已退役），現在的局完全不動', () => {
+    setActivePinia(createPinia())
+    const e = useEngine(); const sv = useSaves()
+    const raw = sv.pack('手動').raw
+    const stateOf = (): string => JSON.stringify(JSON.parse(e.save()).state)
+    const before = stateOf()
+    for (const w of ['demo', null, 'xx']) {
+      const why = sv.loadRaw(withWorld(raw, w))
+      expect(why, String(w)).toMatch(/示意世界/)
+      expect(why, String(w)).toMatch(/退役/)
+      expect(stateOf() === before, String(w)).toBe(true)
+      expect(e.worldKind).toBe('formal')
+    }
+  })
+
+  it('格子、快速存檔格、最近一局三條路都一樣被擋；正式世界的存檔照常讀得進來', () => {
+    setActivePinia(createPinia())
+    const e = useEngine(); const sv = useSaves()
+    const raw = sv.pack('手動').raw
+    const bad = withWorld(raw, 'demo')
+    sv.slots[0] = { slot: 0, label: '舊的', data: bad }
+    sv.quick = { slot: 0, label: '舊的', data: bad }
+    sv.current = { slot: 0, label: '舊的', data: bad }
+    expect(sv.loadFrom('slots', 0)).toMatch(/示意世界/)
+    expect(sv.quickLoad()).toMatch(/示意世界/)
+    expect(sv.loadFrom('current', 0)).toMatch(/示意世界/)
+    expect(sv.loadRaw(raw)).toBeNull()
+    expect(e.worldKind).toBe('formal')
+  })
+
+  it('原因只看存檔記的世界欄，不看存檔裡的任何內容（不是內容審核）', () => {
+    expect(worldRetiredWhy({ world: 'formal' })).toBeNull()
+    expect(worldRetiredWhy({ world: 'demo' })).toMatch(/示意世界/)
+    expect(worldRetiredWhy({})).toMatch(/示意世界/)
   })
 })
 

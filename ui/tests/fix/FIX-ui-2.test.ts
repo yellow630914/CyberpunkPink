@@ -117,7 +117,7 @@ describe('不變式 2712：正式世界沒有金鑰時不接假的服務商，�
     const e = useEngine()
     e.setAi({ useAi: true })
     e.pickWorld('formal')
-    expect(e.newGame({ seed: 7, run: 'r', draft: formalDraft(e), world: 'formal', demo: { on: false } })).toEqual([])
+    expect(e.newGame({ seed: 7, run: 'r', draft: formalDraft(e), world: 'formal' })).toEqual([])
     await e.act({ kind: 'free', text: '我看看四周' })
     await e.textIdle()
     const all = e.log.flatMap((x) => x.prose).join('\n')

@@ -30,7 +30,7 @@ const formHtml = (): Promise<string> => html({
 })
 
 /** 世界裡有至少 minCount 筆的第一個種類 */
-const bigKind = () => ed.allTabs.flatMap(t => t.kinds).find(k => k.edit === 'form' && (ed.view.kinds[k.kind] ?? []).filter(e => e.layers.every(l => l.pack !== 'demo_world')).length > PAGE_SIZE)!
+const bigKind = () => ed.allTabs.flatMap(t => t.kinds).find(k => k.edit === 'form' && (ed.view.kinds[k.kind] ?? []).length > PAGE_SIZE)!
 /** 找一筆有「頂層欄位引用別的內容」的（用引擎的 usageOf 找）；回它與那個欄位 */
 function findRef(): { kind: string; id: string; field: string } {
   for (const t of ed.allTabs) for (const k of t.kinds) {
@@ -43,8 +43,8 @@ function findRef(): { kind: string; id: string; field: string } {
   }
   throw new Error('世界裡找不到有引用的一筆')
 }
-/** 這一種裡第一筆只在基本世界的（內建世界現在多了示意包，示意包的筆另外測） */
-const firstOf = (kind: string) => (ed.view.kinds[kind]!.find(e => e.layers.every(l => l.pack !== 'demo_world')) ?? ed.view.kinds[kind]![0]!).id
+/** 這一種裡的第一筆 */
+const firstOf = (kind: string) => ed.view.kinds[kind]![0]!.id
 
 describe('頁簽筆數', () => {
   it('二級大類的筆數是底下各種類的總和，種類的筆數就是世界裡生效的筆數', () => {

@@ -44,8 +44,10 @@ const formalDraft = (e: ReturnType<typeof useEngine>): CreationDraft => {
 }
 
 describe('0a 換世界之後 AI 設定還在', () => {
+  // 0cy：只有正式世界；「換世界」剩測試自帶內容的引擎（核心包加 testContent）與正式世界之間換
   it('pickWorld：總開關與任務指到的來源帶到新的引擎；之後再改也跟著', () => {
     const e = useEngine()
+    e.newGame({ seed: 3, testContent: [] })
     e.setAi({ useAi: true, taskSource: { narrate: '來源甲', judge_free: '來源乙' }, taskFallback: { narrate: '來源乙' } })
     expect(e.ai.taskSources()).toMatchObject({ narrate: '來源甲', judge_free: '來源乙' })
     e.pickWorld('formal')
@@ -54,21 +56,21 @@ describe('0a 換世界之後 AI 設定還在', () => {
     expect(e.ai.taskSources()).toMatchObject({ narrate: '來源甲', judge_free: '來源乙' })
     // 再改（關掉總開關、換來源）：之後換世界帶的是最後一次的
     e.setAi({ useAi: false, taskSource: { narrate: '來源丙' } })
-    e.pickWorld('demo')
+    e.newGame({ seed: 4, testContent: [] })
     expect(e.ai.enabled()).toBe(false)
     expect(e.ai.taskSources().narrate).toBe('來源丙')
   })
 
-  it('newGame 指定另一個世界：開局之後任務仍指到原本的來源', () => {
+  it('newGame 指定正式世界（現在是測試自帶內容的引擎）：開局之後任務仍指到原本的來源', () => {
     const e = useEngine()
+    e.newGame({ seed: 3, testContent: [] })
     e.setAi({ useAi: true, taskSource: { narrate: '來源甲' } })
     e.pickWorld('formal')
-    expect(e.newGame({ seed: 7, run: 'r', draft: formalDraft(e), world: 'formal', demo: { on: false } })).toEqual([])
+    expect(e.newGame({ seed: 7, run: 'r', draft: formalDraft(e), world: 'formal' })).toEqual([])
     expect(e.ai.enabled()).toBe(true)
     expect(e.ai.taskSources().narrate).toBe('來源甲')
-    // 再開一局換回示意世界
-    e.newGame({ seed: 8, run: 'r2', world: 'demo' })
-    expect(e.worldKind).toBe('demo')
+    // 再開一局測試自帶內容的引擎：設定照樣帶著
+    e.newGame({ seed: 8, run: 'r2', testContent: [] })
     expect(e.ai.taskSources().narrate).toBe('來源甲')
   })
 })
@@ -94,7 +96,7 @@ describe('0n 變動標籤用名稱', () => {
   it('正式世界建角之後：日誌與事件結果卡的變動標籤裡沒有 id 形式的字', () => {
     const e = useEngine()
     e.pickWorld('formal')
-    expect(e.newGame({ seed: 7, run: 'r', draft: formalDraft(e), world: 'formal', demo: { on: false } })).toEqual([])
+    expect(e.newGame({ seed: 7, run: 'r', draft: formalDraft(e), world: 'formal' })).toEqual([])
     const texts = e.log.flatMap((x) => x.changes.map((c) => c.text))
     const gains = texts.filter((t) => t.startsWith('得到'))
     expect(gains.length).toBeGreaterThan(0)

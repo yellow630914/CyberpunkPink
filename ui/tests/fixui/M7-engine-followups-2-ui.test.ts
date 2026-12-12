@@ -18,7 +18,6 @@ import { samplesOf } from '../../src/data/prompts/samples'
 import OutOfFight from '../../src/components/abilities/OutOfFight.vue'
 import ArenaDialog from '../../src/dialogs/ArenaDialog.vue'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
-import arenaSrc from '../../src/dialogs/ArenaDialog.vue?raw'
 import chainSrc from '../../src/lib/chainView.ts?raw'
 import taskPageSrc from '../../src/components/workshop/TaskPage.vue?raw'
 import routePageSrc from '../../src/components/workshop/RoutePage.vue?raw'
@@ -78,7 +77,6 @@ describe('2 擂台今天的對手與格子上的報名', () => {
     expect(v.rows.map(r => r.foe)).toEqual(v.today.map(t => t.foe))
     const h = await render(pinia, ArenaDialog)
     expect(h.match(/data-foe-id=/g)).toHaveLength(v.today.length)
-    expect(arenaSrc).not.toContain('data/demo/arena')
   })
   it('主畫面：擂台的入口是引擎的格子項目 arena.enter（不再自己 push 一項）', async () => {
     const { e } = start()

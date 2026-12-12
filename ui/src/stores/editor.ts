@@ -9,7 +9,6 @@ import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
-import { DEMO_PACK_ID } from '../data/demo'
 import { FORMAL_BASE } from '../data/formal'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
@@ -28,14 +27,14 @@ export type TabCategory = Category | typeof LATER
 export type ScopeId = 'all' | 'pack' | 'errors'
 export interface Sel { kind: string; id: string }
 
-/** 內建的包的 id（編輯器疊的規則包與基本世界、遊戲疊的核心與示意包）：玩家的包不能用，撞到的存的時候換 id */
-const RESERVED = new Set<string>([RULES_PACK.id, BASE_PACK.id, CORE_PACK.id, DEMO_PACK_ID])
+/** 內建的包的 id（編輯器疊的規則包與基本世界、遊戲疊的核心包）：玩家的包不能用，撞到的存的時候換 id */
+const RESERVED = new Set<string>([RULES_PACK.id, BASE_PACK.id, CORE_PACK.id])
 /** 清單上的一列（瀏覽器裡存的包） */
 export interface PackRowInfo { id: string; name: string; version: number; entries: number; savedAt: string }
 const countOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) + Object.values(p.remove ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
 const rowOf = (s: StoredPack): PackRowInfo => ({ id: s.id, name: s.pack.name, version: s.pack.version, entries: countOf(s.pack), savedAt: s.savedAt })
 
-/** 編輯器的內建世界：規則包與正式基本世界（和開新局預設載的一樣：engine/packs/base/pack.json）；清單上這兩包的筆是「內建」，玩家的包只能覆寫。示意世界（ui/src/data/demo）是另一個獨立的世界，不疊在這裡 */
+/** 編輯器的內建世界：規則包與正式基本世界（和開新局預設載的一樣：engine/packs/base/pack.json）；清單上這兩包的筆是「內建」，玩家的包只能覆寫。 */
 const BUILTIN: WorldPack[] = [RULES_PACK, FORMAL_BASE]
 
 export const useEditor = defineStore('editor', () => {

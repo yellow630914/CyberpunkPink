@@ -23,7 +23,7 @@ function start(origin: string, suggested = true) {
   const sg = e.creation.suggested(base)
   // 沒有建議的橋就選「沒有橋」（建角要先選橋）
   const draft = suggested ? ({ ...base, bridge: sg.bridge ?? null, cyber: sg.cyber, gear: sg.gear } as CreationDraft) : ({ ...base, bridge: null } as CreationDraft)
-  expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal', demo: { on: false } })).toEqual([])
+  expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal' })).toEqual([])
   return { e, look: withOtherKinds(e.gear.look, e.contentName) }
 }
 

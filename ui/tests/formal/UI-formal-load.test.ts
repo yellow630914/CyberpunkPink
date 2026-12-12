@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { writeFileSync } from 'node:fs'
 import { FORMAL_BASE, FORMAL_CONTENT } from '../../src/data/formal'
-import { worldDefault, worldDefaultOf } from '../../src/lib/worldDefault'
 import { unpackBundle } from '../../src/lib/engineSave'
 import { useEngine } from '../../src/stores/engine'
 import { useGame } from '../../src/stores/game'
@@ -28,17 +27,6 @@ const formalDraft = (e: ReturnType<typeof useEngine>): CreationDraft => {
   return { ...DRAFT, ...(sg.bridge !== undefined ? { bridge: sg.bridge } : {}), cyber: sg.cyber, gear: sg.gear } as CreationDraft
 }
 
-describe('開新局預設的世界', () => {
-  it('沒設建置參數就是正式世界；沒有介面示意版的建置了（0cy）', () => {
-    expect(worldDefaultOf(undefined)).toBe('formal')
-    expect(worldDefaultOf('demo')).toBe('demo')
-    expect(worldDefaultOf('formal')).toBe('formal')
-  })
-  it('測試的建置設定也是正式世界（0cy 2A：不再設 VITE_WORLD_DEFAULT）', () => {
-    expect(worldDefault()).toBe('formal')
-  })
-})
-
 describe('正式世界的載入', () => {
   beforeEach(() => setActivePinia(createPinia()))
   it('選正式世界：引擎換成規則包加正式基本世界，載入報告 0 錯、沒有被剔除的、沒有示意包', () => {
@@ -52,7 +40,7 @@ describe('正式世界的載入', () => {
     expect(e.report.packs[1]!.applied).toBe(total)
     expect(e.report.packs.some(p => p.id === 'demo_world')).toBe(false)
     // 試載入（開新局「世界」頁的報告）0 錯
-    expect(e.previewPacks([], 'formal').error).toBeUndefined()
+    expect(e.previewPacks([]).error).toBeUndefined()
   })
   it('載入的世界包裡沒有示意包', () => {
     expect(FORMAL_CONTENT.some(p => p.id === 'demo_world')).toBe(false)

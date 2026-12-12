@@ -1,6 +1,6 @@
 import type { Npc } from './types'
 
-/** 舊的假人物（契約、頻道、中間人的店還在用）。人與關係的畫面已經是引擎的（M2-ui-people），示意世界包的人在 data/demo/people.ts。 */
+/** 舊的假人物（契約、頻道、中間人的店還在用）。人與關係的畫面已經是引擎的（M2-ui-people）。 */
 export const NPCS: Record<string, Npc> = {
   npc_xiaomai: {
     id: 'npc_xiaomai',

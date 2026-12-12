@@ -5,7 +5,6 @@ import { placeShort } from '../lib/displayName'
 import { netPlaceOf } from '../lib/netPlace'
 import { PROTAGONIST, PARTY } from '../data/character'
 import { DISTRICTS } from '../data/districts'
-import { legacyFacilityAt } from '../data/demo'
 import { START_BASICS, START_LEARNED } from '../data/profile'
 import { useEngine } from './engine'
 import { useUi } from './ui'
@@ -112,14 +111,13 @@ export const useGame = defineStore('game', () => {
   const netPlace = computed(() => netPlaceOf({ net: eng.net.view(), outside: eng.outside.where(), deep: eng.deep.view(), wreck: eng.wreck.view(), reef: eng.reef.view(), colony: eng.colony.view() }))
   /** 狀態列的區名：引擎說在哪一區就是哪一區（內海不在舊的示意區表裡，退回第一區會寫成蜂巢；0ik ⑨）；在牆外寫牆外那件事的區（0il ②） */
   const districtName = computed(() => netPlace.value?.district ?? where.value.district?.name ?? district.value.name)
-  /** 站的這間設施：舊的示意資料（商店、診所、住處的服務與在場的人）；還沒搬進引擎的部分用它，找不到是 null；在牆外時沒有（人不在那間店裡） */
-  const facility = computed(() => (netPlace.value ? null : legacyFacilityAt(where.value.block?.id ?? '', where.value.facility?.marker)))
   /** 狀態列與日誌的街區名：在牆外寫海域、船、群落的名字（0il ②） */
   const blockName = computed(() => netPlace.value?.block ?? where.value.block?.name ?? '')
   const loc = reactive({
     get district(): DistrictId { return district.value.id },
     get block(): string { return where.value.block?.name ?? '' },
-    get facility(): string | null { return facility.value?.id ?? null },
+    /** 舊存檔的欄位（設施在引擎的 world.view().facility；這裡不再有舊的設施資料） */
+    get facility(): string | null { return null },
   })
   const placeLabel = computed(() => (netPlace.value ? [netPlace.value.district, netPlace.value.block] : [where.value.district?.name, where.value.block?.name, where.value.facility?.name]).filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
   /** 狀態列的敵對值：引擎的量表（舊的 hostility 只剩舊系統自己讀寫） */
@@ -193,7 +191,7 @@ export const useGame = defineStore('game', () => {
 
   return {
     day, minutes, money, hostility, character, party, loc, log,
-    timeLabel, weekday, billIn, district, districtName, facility, blockName, netPlace, placeLabel, topHostility,
+    timeLabel, weekday, billIn, district, districtName, blockName, netPlace, placeLabel, topHostility,
     advance, addLog,
     basics, learned, lastBattle, snapshots,
     serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,

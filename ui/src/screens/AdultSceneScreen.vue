@@ -33,7 +33,7 @@ import { useUi } from '../stores/ui'
  * 感載、契合、主動權、預覽、能不能做與原因、輪到誰、誰有主動權、確認框要不要出來全是引擎給的；玩家做完一步之後呼叫對方的一步。
  * 精簡版（設定 scene_mode）不顯示部位與連接，只顯示持續效果的條數與大概數值；完整版自己選部位。內海的場景（layer 是 net）套內海皮、卡片上的部位來自化身。
  * 所有參與者都是成年人。不畫露骨的圖與字：部位是文字標籤，「身體的私密描寫」關掉時那幾個部位的名字收起來。
- * #/scene?scene=amber|rin|trio（示範的場景）&from=/ ；focus=<部位 id> 開場指定對象的部位（被動「只看這裡」；沒給或不是他的部位由引擎挑最敏感的）；solo=1 在住處獨處（單人）；gate=0 跳過確認框；fast=1 讓對方的回合不等（自動測試用）。
+ * #/scene?from=/ ；solo=1 在住處獨處（單人；沒有 ?scene= 的示範場景入口了，0cy）；gate=0 跳過確認框；fast=1 讓對方的回合不等（自動測試用）。
  */
 const e = useEngine()
 const st = useSettings()
@@ -65,8 +65,7 @@ const gate = computed(() => e.scene.gate())
 const before = computed(() => resultBeforeScene(e.state.reports))
 const showGate = computed(() => !!v.value && !debrief.value && e.scene.skipBlock() === null && entered.value !== v.value.id && route.query.gate !== '0')
 const gateTitle = computed(() => {
-  const d = typeof route.query.scene === 'string' ? e.scene.demoOpening(route.query.scene) : null
-  return d ?? (solo.value ? '你想一個人待一會' : `${theirName.value}就在眼前`)
+  return solo.value ? '你想一個人待一會' : `${theirName.value}就在眼前`
 })
 
 // ---- 進行中 ----
@@ -241,8 +240,8 @@ const multText = computed(() => {
 const startWhy = ref('')
 onMounted(async () => {
   window.addEventListener('keydown', onKey, true)
-  if (!e.scene.active() && !e.scene.ended && (route.query.scene !== undefined || route.query.solo !== undefined)) {
-    const why = route.query.solo !== undefined ? await e.scene.soloAtHome() : await e.scene.startDemo(String(route.query.scene), typeof route.query.focus === 'string' && route.query.focus ? { focus: route.query.focus } : {})
+  if (!e.scene.active() && !e.scene.ended && route.query.solo !== undefined) {
+    const why = await e.scene.soloAtHome()
     if (why) startWhy.value = why
   }
   flow.startTimer()

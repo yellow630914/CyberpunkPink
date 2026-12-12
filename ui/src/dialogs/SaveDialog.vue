@@ -7,6 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import SaveClashNote from '../components/SaveClashNote.vue'
 import { useGame } from '../stores/game'
 import { useEngine, type WorldKind } from '../stores/engine'
+import type { SavedWorld } from '../lib/engineSave'
 import { useSaves } from '../stores/saves'
 import { useUi } from '../stores/ui'
 import { snapshotUse } from '../lib/save'
@@ -31,7 +32,7 @@ const TABS = [{ id: 'slots', label: '存檔' }, { id: 'io', label: '匯出與匯
 const importError = ref<string | null>(null)
 
 /** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
-const clash = ref<{ slot: number; saved: WorldKind; now: WorldKind } | null>(null)
+const clash = ref<{ slot: number; saved: SavedWorld; now: WorldKind } | null>(null)
 function save(i: number, confirmed = false) {
   const c = confirmed ? null : sv.worldClash(i)
   if (c) { clash.value = { slot: i, ...c }; return }

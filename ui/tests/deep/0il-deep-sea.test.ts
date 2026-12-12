@@ -95,7 +95,6 @@ describe('讀深海存檔（強角色・沉溺 100，站在閘門上）', () => 
     expect(g.netPlace).toEqual({ district: '深海', block: '鏡潮・海域的中心', page: '/subnet' })
     expect(g.districtName).toBe('深海')
     expect(g.blockName).toBe('鏡潮・海域的中心')
-    expect(g.facility).toBeNull()
     expect(g.placeLabel).toBe('深海 · 鏡潮・海域的中心')
     expect(g.placeLabel).not.toMatch(/鯨落|老攤|內海/)
   })

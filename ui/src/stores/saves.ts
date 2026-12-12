@@ -5,7 +5,7 @@ import { useEngine } from './engine'
 import { useUi } from './ui'
 import { useEditor } from './editor'
 import { saveNotes } from '../lib/packView'
-import { legacyProblem, packBundle, unpackBundle } from '../lib/engineSave'
+import { legacyProblem, packBundle, savedWorldOf, unpackBundle, worldRetiredWhy, type SavedWorld } from '../lib/engineSave'
 import type { WorldKind } from './engine'
 
 /**
@@ -68,15 +68,15 @@ export const useSaves = defineStore('saves', () => {
     return persist(SAVE_KEY, slots.value) ? null : '這個瀏覽器存不了（私密視窗或空間不夠）。'
   }
   /**
-   * 手動格 i 要被這一局覆蓋時，兩邊的世界不同就回傳 { saved, now }（格子裡存的、這一局的），否則 null。
+   * 手動格 i 要被這一局覆蓋時，兩邊的世界不同就回傳 { saved, now }（格子裡存的、這一局的），否則 null。現在只有正式世界，所以只剩示意世界的舊存檔（讀不了）會不同。
    * 空格、讀不出來的格子沒有可以比的世界，回傳 null；舊存檔沒有世界這一欄，當示意世界。只問不改：要不要覆蓋由畫面確認後再呼叫 saveTo。
    */
-  function worldClash(i: number): { saved: WorldKind; now: WorldKind } | null {
+  function worldClash(i: number): { saved: SavedWorld; now: WorldKind } | null {
     const sv = slots.value[i]
     if (!sv) return null
     const r = unpackBundle(sv.data)
     if (!r.ok) return null
-    const saved: WorldKind = r.bundle.meta.world ?? 'demo'
+    const saved = savedWorldOf(r.bundle.meta)
     return saved === e.worldKind ? null : { saved, now: e.worldKind }
   }
   /** 把這一局寫進「最近一局」。沒有主角（還在建角、標題畫面）就不寫，免得蓋掉上一局。回傳有沒有寫成功 */
@@ -107,10 +107,12 @@ export const useSaves = defineStore('saves', () => {
     const r = unpackBundle(raw)
     if (!r.ok) return r.error
     // 原子：兩半都先驗證（不動現在的狀態），都過了才套用；套用到一半出事就退回原本的樣子
-    // 存檔記著它是哪個世界的（正式世界／示意世界各是一個引擎；舊存檔沒有這一欄，當示意世界）：先換成那個世界的引擎再驗證，失敗就換回來
+    // 示意世界的存檔（沒有世界欄的舊存檔也算）拒絕載入，不動現在的局；只有正式世界讀得進來：先換成正式世界的引擎（現在是測試自帶內容的引擎時才會真的換）再驗證，失敗就換回來
+    const retired = worldRetiredWhy(r.bundle.meta)
+    if (retired) return retired
     const prevEngine = e.save()
     const prevLegacy = g.serialize()
-    const undoWorld = e.setWorldKind(r.bundle.meta.world ?? 'demo')
+    const undoWorld = e.setWorldKind('formal')
     const restore = (): void => { if (undoWorld) { undoWorld() } else e.load(prevEngine) }
     const bad = e.checkSave(r.bundle.engine) ?? legacyProblem(r.bundle.legacy)
     if (bad) { undoWorld?.(); return bad }

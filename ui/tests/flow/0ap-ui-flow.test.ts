@@ -43,7 +43,7 @@ afterEach(() => {
 })
 
 const SNAP: CreationSnapshot = {
-  v: DRAFT_VERSION, stepIdx: 4, world: 'demo', basic: { name: '露', age: '27', gender: 'female' }, originId: 'hive', favor: '',
+  v: DRAFT_VERSION, stepIdx: 4, world: 'formal', basic: { name: '露', age: '27', gender: 'female' }, originId: 'hive', favor: '',
   attrs: { body: 12 }, attrBonus: { resolve: 1 }, basics: { firearms: 3 }, lifepath: { a: 'b' }, kinks: [{ tag: 'x', latent: true }],
   bridge: null, cyber: [{ blueprint: 'bp', side: 'l' }], abilities: ['ab'], gear: [{ id: 'g', qty: 2 }], perks: ['p'], beastLine: '狐', bodyPick: { bust: '大' }, privPick: { detail: 'd' },
 }
@@ -207,7 +207,7 @@ describe('U8 開局的現金：每個地方同一套，進遊戲的數字和最�
     const m = e.creation.summary(draft).money
     expect(m.base + m.cyber + m.gear).toBe(m.total)
     expect(m.cyber + m.gear).toBeGreaterThan(0)
-    expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal', demo: { on: false } })).toEqual([])
+    expect(e.newGame({ seed: 7, run: 'r', draft, world: 'formal' })).toEqual([])
     expect(m.cash + m.cred).toBe(m.total)
     expect(useGame().money.cash).toBe(m.cash)
     expect(useGame().money.acc).toBe(m.cred)
@@ -309,7 +309,7 @@ describe('U18 側欄的睡一覺與喘口氣直接做', () => {
     setActivePinia(createPinia())
     const e = useEngine()
     e.pickWorld('formal')
-    e.newGame({ seed: 11, run: 'r', draft: { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] } as unknown as CreationDraft, world: 'formal', demo: { on: false } })
+    e.newGame({ seed: 11, run: 'r', draft: { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] } as unknown as CreationDraft, world: 'formal' })
     const g = useGame()
     const before = g.timeLabel
     const said: string[] = []

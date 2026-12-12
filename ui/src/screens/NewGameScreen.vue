@@ -21,7 +21,7 @@ import { excludedTotal, moveId, playerRows } from '../lib/packView'
 import { makeRunId } from '../lib/runId'
 import type { WorldPack, LoadReport } from '@engine/src'
 import { useGame } from '../stores/game'
-import { useEngine, type StartKind, type WorldKind } from '../stores/engine'
+import { useEngine, type WorldKind } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import type { AttrId } from '@engine/src'
@@ -36,8 +36,6 @@ import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import StartMoney from '../components/creation/StartMoney.vue'
 import { clearDraft, readDraft, writeDraft, type CreationSnapshot } from '../lib/creationDraft'
-import { worldDefault } from '../lib/worldDefault'
-import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
 import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
 
 /**
@@ -82,10 +80,8 @@ const rows = computed(() => {
   return [...on, ...all.filter(p => !chosen.value.includes(p.id))]
 })
 const chosenPacks = computed(() => chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p))
-/** 這一局載哪個世界（0cy：玩家只有正式基本世界，開新局沒有示意世界的選項；草稿裡記的示意世界不還原）。選了就先換引擎：建角的選項讀的是現在的引擎 */
-const worldKind = ref<WorldKind>(restored?.world === 'formal' ? 'formal' : worldDefault())
-// 還原草稿時先把引擎換成草稿當時的世界：出身、技能這些清單讀的是現在的引擎，id 才對得上
-if (restored && worldKind.value !== e.worldKind) e.pickWorld(worldKind.value)
+/** 這一局載哪個世界（0cy：玩家只有正式基本世界）。選了就先換引擎：建角的選項讀的是現在的引擎 */
+const worldKind = ref<WorldKind>('formal')
 function pickWorld(k: WorldKind): void {
   worldKind.value = k
   e.pickWorld(k)
@@ -106,7 +102,7 @@ async function loadBag(): Promise<void> {
 }
 /** 載入報告：選完（或按「檢查」）之後自動跑 */
 function check(): void {
-  preview.value = chosenPacks.value.length ? e.previewPacks(chosenPacks.value, worldKind.value) : {}
+  preview.value = chosenPacks.value.length ? e.previewPacks(chosenPacks.value) : {}
 }
 function toggle(id: string): void {
   chosen.value = chosen.value.includes(id) ? chosen.value.filter(x => x !== id) : [...chosen.value, id]
@@ -392,27 +388,6 @@ function go(i: number) {
   if (i > stepIdx.value && firstBlocked.value && firstBlocked.value[0] < i) { stepIdx.value = firstBlocked.value[0]; ui.toast(firstBlocked.value[1]!, 'warn'); return }
   stepIdx.value = i
 }
-/** 開局的契約（示意世界包的選項）：一般、主角是契約人（欠伊甸園一筆債，佇列三條）、主角是持約人（買下了一位欠債的歌手的債）。契約怎麼建、佇列怎麼排全是引擎的 */
-const START_KINDS: Array<{ id: StartKind; name: string; line: string }> = [
-  { id: 'normal', name: '一般開局', line: '身上沒有契約。' },
-  { id: 'bound', name: '契約人開局', line: '你欠了伊甸園一筆債，簽了債務契約；佇列裡已經有三條指令。' },
-  { id: 'holder', name: '持約人開局', line: '你在拍賣會上買下了歌手阿音的債，成了她的持約人；她在你的名冊上。' },
-]
-const startKind = ref<StartKind>('normal')
-/** 示意模式：開著才有上面的契約開局、簾後館邀請函與拍賣行常客的交情；關著時都不出現、也不給（正式遊戲預設關；介面示意版的建置 npm run build:preview 預設開，見 lib/demoDefault.ts） */
-const demoOn = ref(false)
-const demoInvite = ref(false)
-const demoAuction = ref(false)
-const demoMedia = ref(false)
-const demoChannel = ref(false)
-const demoHome = ref(false)
-const demoMech = ref(false)
-const demoMechOwn = ref(false)
-const demoQuest = ref(false)
-const demoSink = ref(false)
-/** 示意模式真的開著：要在示意世界上、而且開關開著 */
-const demoIs = computed(() => worldKind.value === 'demo' && demoOn.value)
-const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value, channel: demoOn.value && demoChannel.value, home: demoOn.value && demoHome.value, mech: demoOn.value && demoMech.value, mechOwn: demoOn.value && demoMechOwn.value, quest: demoOn.value && demoQuest.value, sink: demoOn.value && demoSink.value }))
 /** 快速開始的預設角色還沒有做（使用者 2026-11-25）：按鈕留著、灰掉，點了說明。 */
 const QUICK_REASON = '預設角色之後才會提供：現在請按「基本資料」，自己建一個角色。'
 function quick() { ui.toast(QUICK_REASON, 'warn') }
@@ -423,7 +398,7 @@ function start() {
   // 選的包跟著開新局一起交給引擎（newGame 的 packs）：整件事成功才換世界，失敗時進行中的那一局完全不動
   let blocked: ReturnType<typeof e.newGame>
   try {
-    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoIs.value ? demoOpts.value : { on: false }, packs: chosenPacks.value, world: worldKind.value })
+    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, packs: chosenPacks.value, world: worldKind.value })
   } catch (err) { ui.toast(`世界包沒有套上：${(err as Error).message}`, 'warn'); stepIdx.value = 0; return }
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
@@ -438,9 +413,7 @@ function start() {
   ui.toast('角色建好了。')
   draftClosed = true
   clearDraft()
-  // 機甲的示範戰鬥（示意模式的開局選項）：建好角直接進那一場遭遇
-  if (demoIs.value && demoOpts.value.mech) router.push({ path: '/combat', query: { enc: DEMO_MECH_ENCOUNTER, from: '/' } })
-  else router.push('/')
+  router.push('/')
 }
 const bridgeName = computed(() => bridge.value === null ? '沒有橋' : typeof bridge.value === 'string' ? e.creation.blueprint(bridge.value)?.name ?? bridge.value : '（還沒選）')
 /** 生命軌跡每一條會變成什麼（引擎的 lifepathResults） */
@@ -502,30 +475,7 @@ const startRows = computed(() => {
           </div>
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
           <WorldReport v-else-if="preview.report" :report="preview.report" :packs="chosenPacks" />
-          <template v-if="worldKind === 'demo'">
-          <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由系統照它的規則建立。</Hint></p>
-          <div class="setrow" data-demo-switch>
-            <span class="nm">示意模式</span><span class="val">{{ demoOn ? '開著：下面的示意捷徑可以選' : '關著：沒有任何示意捷徑' }}</span>
-            <button type="button" class="switch" role="switch" aria-label="示意模式" :aria-checked="demoOn" :class="{ on: demoOn }" data-demo-on @click="demoOn = !demoOn" />
-          </div>
-          <template v-if="demoOn">
-            <p class="setgrp">開局的契約<Hint>一開局就帶著一份契約，方便直接看契約面板的兩面。契約的內容與指令都由系統建立。</Hint></p>
-            <div class="segs startkind" role="radiogroup" aria-label="開局的契約" data-start-kind>
-              <button v-for="k in START_KINDS" :key="k.id" type="button" role="radio" :aria-checked="startKind === k.id" :class="{ on: startKind === k.id }" :data-start="k.id" :title="k.line" @click="startKind = k.id">{{ k.name }}</button>
-            </div>
-            <p class="k" data-start-line>{{ START_KINDS.find(k => k.id === startKind)!.line }}</p>
-            <div class="setrow"><span class="nm">簾後館的邀請函</span><span class="val">開局就有一張，可以直接去面談</span><button type="button" class="switch" role="switch" aria-label="簾後館的邀請函" :aria-checked="demoInvite" :class="{ on: demoInvite }" data-demo-invite @click="demoInvite = !demoInvite" /></div>
-            <div class="setrow"><span class="nm">拍賣行常客的交情</span><span class="val">交情夠寫推薦函（不是會員）</span><button type="button" class="switch" role="switch" aria-label="拍賣行常客的交情" :aria-checked="demoAuction" :class="{ on: demoAuction }" data-demo-auction @click="demoAuction = !demoAuction" /></div>
-            <div class="setrow"><span class="nm">錄影的義眼與一段素材</span><span class="val">開局就裝著內建錄影的義眼，素材庫裡有一段現成的素材</span><button type="button" class="switch" role="switch" aria-label="錄影的義眼與一段素材" :aria-checked="demoMedia" :class="{ on: demoMedia }" data-demo-media @click="demoMedia = !demoMedia" /></div>
-            <div class="setrow"><span class="nm">開好的頻道</span><span class="val">開局就有一個幾百訂閱的頻道：設備裝著、一位夥伴坐製作、一份贊助</span><button type="button" class="switch" role="switch" aria-label="開好的頻道" :aria-checked="demoChannel" :class="{ on: demoChannel }" data-demo-channel @click="demoChannel = !demoChannel" /></div>
-            <div class="setrow"><span class="nm">機甲的示範戰鬥</span><span class="val">建好角直接進一場「徒步小隊對女武神」：敵方機甲會啟動、換檔、主砲充能；打停機再開艙，或瞄準部位</span><button type="button" class="switch" role="switch" aria-label="機甲的示範戰鬥" :aria-checked="demoMech" :class="{ on: demoMech }" data-demo-mech @click="demoMech = !demoMech" /></div>
-            <div class="setrow"><span class="nm">開局給一具機甲</span><span class="val">主角拿到一具 II 級的野馬（背在身上、大修過），背包裡帶板材與零件；到修車廠或整備架就能整備</span><button type="button" class="switch" role="switch" aria-label="開局給一具機甲" :aria-checked="demoMechOwn" :class="{ on: demoMechOwn }" data-demo-mech-own @click="demoMechOwn = !demoMechOwn" /></div>
-            <div class="setrow"><span class="nm">示意任務線</span><span class="val">打開三條示意任務線的開頭：和何伯談、走進阿蓮雜貨、看天井市場的牆報板；日誌、地圖標記與任務視窗都看得到</span><button type="button" class="switch" role="switch" aria-label="示意任務線" :aria-checked="demoQuest" :class="{ on: demoQuest }" data-demo-quest @click="demoQuest = !demoQuest" /></div>
-            <div class="setrow"><span class="nm">示意：沉溺 65</span><span class="val">開局的沉溺補到 65：過得了牆（沉船帶的接縫要全隊沉溺 50），門町的園門也會開（永晝園）；潛入之後去「暗礁的水道口」與「蚌殼市」</span><button type="button" class="switch" role="switch" aria-label="示意：沉溺 65" :aria-checked="demoSink" :class="{ on: demoSink }" data-demo-sink @click="demoSink = !demoSink" /></div>
-            <div class="setrow"><span class="nm">開好的家</span><span class="val">開局就租好四號塔的單位、升到二級，擺好床、衣櫃、保險箱與一張工作台（在家睡覺、組裝）</span><button type="button" class="switch" role="switch" aria-label="開好的家" :aria-checked="demoHome" :class="{ on: demoHome }" data-demo-home @click="demoHome = !demoHome" /></div>
-          </template>
-          </template>
-          <p v-else class="k" data-formal-note>開局照出身來：出身給的衣物與建議的組合就是你一開始會有的。</p>
+          <p class="k" data-formal-note>開局照出身來：出身給的衣物與建議的組合就是你一開始會有的。</p>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
           <p class="k" data-quick-why>{{ QUICK_REASON }}</p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ eOrigins.find(o => o.id === q.origin)?.name ?? q.origin }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>

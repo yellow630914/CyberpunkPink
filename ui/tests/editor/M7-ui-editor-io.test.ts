@@ -188,12 +188,6 @@ describe('匯入', () => {
     const reserved = ed.importText('x.json', JSON.stringify(pack('core')))
     expect(reserved.pack).toBeUndefined()
     expect(reserved.problems[0]!.stage).toBe('manifest')
-    // 示意世界包的 id 引擎不保留，但疊的時候會因為重複被整包擋下：存的時候就換 id
-    ed.importText('x.json', JSON.stringify(pack('demo_world')))
-    expect(ed.importClash).toBe('builtin')
-    const other = await ed.commitImport('replace')
-    expect(other).not.toBe('demo_world')
-    expect(ed.imported).toBeNull()
   })
   it('沒有可以存的包時什麼都不做', async () => {
     ed.importText('x.json', 'nope')

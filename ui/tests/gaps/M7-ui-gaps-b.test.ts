@@ -50,7 +50,7 @@ describe('主畫面「這裡」：設施的服務問引擎', () => {
   it('MainScreen 不再靠示意資料的 clinic／garage／dye 服務；改用 e.placeServices', () => {
     const c = code(mainSrc)
     expect(c).toMatch(/e\.placeServices\.list\(\)/)
-    expect(c).toMatch(/ENGINE_SERVICES = \[[^\]]*'clinic'[^\]]*'garage'[^\]]*'dye'/)
+    expect(c).not.toMatch(/ENGINE_SERVICES|f\?\.services|g\.facility/) // 0cy：舊示意設施資料的服務清單整個刪了
     expect(c).not.toMatch(/s\.action === 'clinic'/)
   })
 })

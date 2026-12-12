@@ -9,7 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import type { ContentEntry, ContentPack } from '@engine/src'
+import type { ContentPack } from '@engine/src'
 import { FakeProvider, Game, slotProblems, toMinutes } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
@@ -31,7 +31,6 @@ import swapSrc from '../../src/dialogs/craft/SwapPane.vue?raw'
 import salvageSrc from '../../src/dialogs/craft/SalvagePane.vue?raw'
 import gearViewSrc from '../../src/lib/gearView.ts?raw'
 import { fmt } from '../../src/lib/price'
-import { demoPack } from '../../src/data/demo'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -459,16 +458,6 @@ describe('不自己算規則、舊的檔案拿掉（M4-ui-craft）', () => {
     for (const s of [craftDialogSrc, assembleSrc, swapSrc, salvageSrc]) {
       expect(s).not.toMatch(/checkSlot|checkAssembly|successChance|crafterBlock|dcParts|overspec_step|brand_step|dc\s*\+|\+\s*3\b/)
     }
-  })
-
-  it('示意世界包：三張設計圖、授權書、三種做的地方；內容載得進引擎', () => {
-    const g = new Game({ features: allFeatures(), content: [CORE_PACK, demoPack()], fakeProvider: new FakeProvider() })
-    for (const id of ['bp_pistol', 'bp_vest', 'bp_arm']) expect(g.k.content.has('blueprint', id)).toBe(true)
-    expect(g.k.content.get<ContentEntry & { teaches: string }>('item', 'it_lic_vest')!.teaches).toBe('bp_vest')
-    // 引擎的核心包（M4-data-rules）也帶了幾種做的地方（槍店、義體店、衣店、同人攤位）：這裡只數示意包自己的（id 以 fac_ 開頭）
-    const by = g.k.content.list<ContentEntry & { craft?: { by: string } }>('facility_type').filter((t) => t.craft && t.id.startsWith('fac_')).map((t) => t.craft!.by).sort()
-    expect(by).toEqual(['doujin', 'factory', 'shop'])
-    expect(g.k.content.list<ContentEntry & { pool?: string[] }>('quirk').filter((q) => q.pool?.includes('flaw') || q.pool?.includes('doujin')).length).toBeGreaterThanOrEqual(3)
   })
 
   it('組裝對話框接得起來（分頁、打開時指定的分頁與成品）', async () => {

@@ -286,7 +286,7 @@ describe('GH-3：契約面板的「談判」', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never, start: 'normal' })).toEqual([])
+    expect(e.newGame({ seed: 7, rules: {}, draft: DRAFT as never })).toEqual([])
     const why = e.contract.negotiateBlock()
     expect(typeof why).toBe('string')
     expect(e.contract.negotiate()).toBe(why)

@@ -312,9 +312,9 @@ describe('家、車廂、網內與主畫面', () => {
     expect(mainSrc).not.toContain('e.people.here()')
   })
 
-  it('改名：ui/src 沒有「這裡的人」（data/demo/lore.ts 是世界書的正文，不是介面文字，不改）', () => {
+  it('改名：ui/src 沒有「這裡的人」', () => {
     const files = import.meta.glob('../../src/**/*.{vue,ts}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    const hits = Object.entries(files).filter(([f, s]) => !f.endsWith('data/demo/lore.ts') && !f.endsWith('content.generated.ts') && s.includes('這裡的人')).map(([f]) => f)
+    const hits = Object.entries(files).filter(([f, s]) => !f.endsWith('content.generated.ts') && s.includes('這裡的人')).map(([f]) => f)
     expect(hits).toEqual([])
   })
 
