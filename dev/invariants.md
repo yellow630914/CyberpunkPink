@@ -4976,4 +4976,23 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3501 | 0dp-5 庚：⑦ 三個選項各立一個備份旗標，沒有檢定與條件，燒掉的選項是緋櫻重工好感 +30、另外兩個沒有效果；燒掉備份時 ⑧ 只剩「全城都看到」可選；①④⑤⑦⑧ 的正文分支各讀別條線或本線的旗標。 | 0dp-5 | tests/features/0dp-5.test.ts |
 | 3502 | 0dp-5 辛：路線可達：靠任何一個入口旗標，本線所有旗標與三個結局旗標都立得起來；拿掉 ①～⑦ 的任何一點結局都到不了；走一次主路（燈的合約 → 給備份 → 還回來）、另兩條路（阿徹 → 燒掉 → 全城都看到；真白 → 拿走 → 交易）。 | 0dp-5 | tests/features/0dp-5.test.ts |
 | 3503 | 0dp-5 壬：去重：正文沒有碼頭的相遇、替她擋、帶她跑、家政課來找人；`cp_mashiro`、`cp_akari`、`fc_guard` 原本的點不變（阿徹的 3d 仍立 `fc_guard_che_secret`）；沒有讀千早與橘靜的旗標、沒有他們的點；這條線沒有任何點寫 `fc_guard_che_secret`，只讀。 | 0dp-5 | tests/features/0dp-5.test.ts |
-| 3504 | 0dp-5 癸：秘密：阿徹（`lore_secret_060`）的揭露條目仍是 keyword、gate 讀 `story:fc_guard_che_secret`，`reveal_gates.json` 的 `NPCS:1557` 仍指到 `fc_guard`；沒有任何 gate 指到 `oth_graduation`；還是 off 的只剩嵐、宵、諾瓦（075、077、079）；光與冬華（039、040）仍讀一夜情完成旗標（待使用者決定，第三節決定 1）。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3504 | 0dp-5 癸：秘密：阿徹（`lore_secret_060`）的揭露條目仍是 keyword、gate 讀 `story:fc_guard_che_secret`，`reveal_gates.json` 的 `NPCS:1557` 仍指到 `fc_guard`；沒有任何 gate 指到 `oth_graduation`；還是 off 的只剩嵐（075；宵、諾瓦由 0dp-4 接上）；光與冬華（039、040）仍讀一夜情完成旗標（待使用者決定，第三節決定 1）。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3505 | 0dp-4：`end_wall` 在正式包裡：line 是 legend、十二點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-4 | 「end_wall 在包裡…」 |
+| 3506 | 0dp-4：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-4 | 「傳奇線不寫…」 |
+| 3507 | 0dp-4：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-4 | 「流程固定…」 |
+| 3508 | 0dp-4：載入檢查與全包任務檢查沒有問題 | 0dp-4 | 「載入檢查…」 |
+| 3509 | 0dp-4：宵的秘密旗標立在 ⑤、諾瓦的立在 ⑩，兩點都沒有分支 | 0dp-4 | 「宵的秘密旗標…」 |
+| 3510 | 0dp-4：`lg_yoi_firstlace`、`lg_nova_met`、`lg_nova_heartbeat` 有寫入者 | 0dp-4 | 「補上 0dp-0 留下的缺口…」 |
+| 3511 | 0dp-4：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-4 | 「這條線讀的旗標…」 |
+| 3512 | 0dp-4：結局旗標由結局自己的 `reward.set_flags` 立 | 0dp-4 | 「結局旗標…」 |
+| 3513 | 0dp-4：只有 ⑥、⑪ 動 `wall`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-4 | 「只有 ⑥、⑪ 動 wall…」 |
+| 3514 | 0dp-4：`wall` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-4 | 「wall 的範圍…」 |
+| 3515 | 0dp-4：⑫ 不寫 `commission`、寫 `variants`（封 ≤4、開 ≥5），各有委託與結局 | 0dp-4 | 「⑫ 是 commission 點…」 |
+| 3516 | 0dp-4：兩份委託：竄改、大型五階段、V 級、目標勢力與戰敗事件照規格 | 0dp-4 | 「兩份委託…」 |
+| 3517 | 0dp-4：五階段用到三個面，最後一階段只有內海、目標是打倒 | 0dp-4 | 「五個階段用到三個面…」 |
+| 3518 | 0dp-4：五個連動都在，現實面的地圖照規格 | 0dp-4 | 「五個連動都在…」 |
+| 3519 | 0dp-4：兩個結局的 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-4 | 「兩個結局…」 |
+| 3520 | 0dp-4：宵與諾瓦的具名替身敵人與戰敗事件在包裡 | 0dp-4 | 「具名敵人…」 |
+| 3521 | 0dp-4：檢定與地點照規格（暫定 DC 19、⑨ 是內海戰鬥） | 0dp-4 | 「檢定…」「地點…」 |
+| 3522 | 0dp-4：世界書 `lore_secret_077`、`079` 讀各自的旗標，只剩嵐 off；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-4 | 「lore_secret_077…」「reveal_gates.json…」 |
+| 3523 | 0dp-4：筆數：quest 195、commission 69、lore_entry 328、event 812 | 0dp-4 | 「筆數」 |

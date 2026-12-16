@@ -1016,7 +1016,7 @@
    "flag_source": {
     "doc": "docs/content/QUESTS.md",
     "section": "九號塔（`oth_tower9_`）",
-    "line": 8821
+    "line": 8948
    },
    "note": "0dp-3：oth_tower9 ⑧「鐵櫃裡的簽名」，何伯在樓長室攤開舊施工圖，講出參與封閉工程與管線；⑧ 在三個結局之前、⑪ 之前，每條走到結局的路都經過它"
   },
@@ -1113,20 +1113,32 @@
    "note": "嵐：「緋夜祭」傳奇線還沒寫（STORY_QUESTS 2 節），沒有旗標"
   },
   "NPCS:2479": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "end_wall_yoi_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "宵：「牆的另一邊」傳奇線還沒寫，沒有旗標"
+   "quest": "end_wall",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "傳奇的線 / 牆的另一邊（`end_wall_`）",
+    "line": 8412
+   },
+   "note": "0dp-4：end_wall ⑤「第一版」，宵講出第一版黑蕾絲的原始碼與諾瓦是她的妹妹；任務一，在 ⑥ 與終幕之前，每條走到結局的路都經過它，不分支（使用者 2026-12-16）"
   },
   "NPCS:2526": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "end_wall_nova_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "諾瓦：「牆的另一邊」傳奇線還沒寫，沒有旗標"
+   "quest": "end_wall",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "傳奇的線 / 牆的另一邊（`end_wall_`）",
+    "line": 8433
+   },
+   "note": "0dp-4：end_wall ⑩「心跳紀錄」，諾瓦交出 2046 年 4011 座橋的名單來源；任務二，在 ⑪ 與終幕之前，每條走到結局的路都經過它，不分支（使用者 2026-12-16）"
   }
  }
 }

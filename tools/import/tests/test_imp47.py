@@ -131,6 +131,7 @@ class TestLines(Base):
     def test_every_quest_line_has_a_complete(self):
         for e in self.r['entries']:
             has = any((x.get('complete') for n in e['nodes'] for x in [n.get('success') or {}, n.get('fail') or {}] + [(o.get('success') or {}) for o in n.get('options', [])] + [(o.get('fail') or {}) for o in n.get('options', [])] + (n.get('extra') or [])) )
+            has = has or any(n.get('variants') for n in e['nodes'])   # 0dp-4：傳奇終幕的版本走完以結局結算（DATA 14.9）
             self.assertTrue(has, e['id'])
 
     def test_endings_have_complete_ids(self):

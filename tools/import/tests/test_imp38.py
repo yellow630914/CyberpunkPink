@@ -85,6 +85,8 @@ class TestConvert(unittest.TestCase):
             self.assertIn(e['id'], self.r['src'])
             self.assertTrue(self.r['src'][e['id']]['doc'].startswith('docs/content/'))
             joined = str(e['nodes']) + str(e.get('endings', ''))
+            if 'variants' in joined:   # 0dp-4：傳奇終幕的版本走完以結局結算（DATA 14.9）
+                continue
             self.assertIn('complete', joined)
 
     def test_q8_wait_flag_chain(self):

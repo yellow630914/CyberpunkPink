@@ -1290,6 +1290,67 @@ EMBED_VARIANTS = {
 }
 
 
+_VARIANT_HEAD = re.compile(r'委託副本「[^」]+」\*{0,2}（`(?P<cid>[a-z][a-z0-9_]+)`）[^\n]*?｜版本：`(?P<vid>[a-z][a-z0-9_]*)`｜條件：(?P<when>[^｜]*)｜結局：`(?P<end>[a-z][a-z0-9_]*)`')
+
+
+def _variant_blocks(lines: list) -> list:
+    """DATA 14.9：傳奇終幕。一個任務點裡有兩個以上「委託副本「名」（`id`）｜版本：`v`｜條件：…｜結局：`e`」→ 每一版一段原文行。"""
+    starts = [(i, _VARIANT_HEAD.search(l)) for i, l in enumerate(lines)]
+    starts = [(i, m) for i, m in starts if m]
+    if len(starts) < 2:
+        return []
+    out = []
+    for k, (i, m) in enumerate(starts):
+        j = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
+        out.append({'m': m, 'lines': [lines[0]] + lines[i:j]})
+    return out
+
+
+def _embed_variants(n, em, blocks, cx, probs, stat, qid, rel, commission_sch, line_district, line_at, where) -> None:
+    """每一版各轉成一份 commission，任務點寫 `variants`（不寫 `commission`，DATA 14.9）。任何一版轉不出來就整點維持 story。"""
+    built = []
+    errs_all = []
+    for b in blocks:
+        m = b['m']
+        cid = m.group('cid')
+        n['_line'] = em['line']
+        ent, notes, errs = q_embed.build_commission(cid, qid, b['lines'], n, cx, line_district, line_at, em['num'], None)
+        n.pop('_line', None)
+        if ent is not None:
+            bad = schema.check_entry(commission_sch, ent)
+            if bad:
+                errs = [f'{x["path"]}：{x["msg"]}' for x in bad]
+                ent = None
+        if ent is None:
+            errs_all.extend(errs)
+            continue
+        when, wps = parse_requires(m.group('when'), cx)
+        probs.extend(_src(p, where + ' 版本條件') for p in wps)
+        built.append((b, ent, notes, when))
+    if len(built) != len(blocks):
+        stat['embed_fallback_story'] += 1
+        probs.append(prob('approx', where, f'終幕的委託副本轉不成內容（{"；".join(errs_all)[:120]}）：維持 story，本文留在 text（暫定）', hold=False))
+        probs.append(prob('engine-gap', where, '終幕沒有轉成內容，任務點照 story 走', hold=False))
+        return
+    vs = []
+    for b, ent, notes, when in built:
+        m = b['m']
+        cid = m.group('cid')
+        q_embed.REG['commission'][cid] = ent
+        q_embed.REG['src'][('commission', cid)] = {'doc': rel, 'section': f'{qid} 點 {em["num"]}（版本 {m.group("vid")}）', 'line': em['line']}
+        stat['embedded_commission'] += 1
+        v = {'id': m.group('vid'), 'commission': cid, 'ending': m.group('end')}
+        if when:
+            v['when'] = when
+        vs.append(v)
+        for t in notes:
+            probs.append(prob('approx', where, t, hold=False))
+    n['kind'] = 'commission'
+    n['variants'] = vs
+    stat['variants_node'] += 1
+
+
+
 def _embed_pass(nodes: list, cx, probs: list, stat: collections.Counter, qid: str, eflags: dict, rel: str) -> None:
     """kind 是委託副本、opinion 的任務點 → commission／topic 內容與任務點的 `commission`／`opinion`；做不出來的維持 story 並記 approx（不擋）。"""
     marks = [n for n in nodes if n.get('_embed')]
@@ -1311,6 +1372,10 @@ def _embed_pass(nodes: list, cx, probs: list, stat: collections.Counter, qid: st
         if em['kind'] == 'commission':
             cid = _cid_of(em, qid)
             lines_ = em['lines']
+            vblocks = _variant_blocks(lines_)
+            if vblocks:
+                _embed_variants(n, em, vblocks, cx, probs, stat, qid, rel, commission_sch, line_district, line_at, where)
+                continue
             var = EMBED_VARIANTS.get((qid, em['num']))
             if var:
                 cid = f'{cid}_{var["suffix"]}'
@@ -1371,7 +1436,7 @@ def _embed_pass(nodes: list, cx, probs: list, stat: collections.Counter, qid: st
     reach = {f for x in nodes for y in [x] + list(x.get('options', [])) for br in ('success', 'fail') for f in (y.get(br) or {}).get('set_flags', [])}
     for n in marks:
         em = n.pop('_embed', None)
-        if em is None or n.get('kind') not in ('commission', 'opinion'):
+        if em is None or n.get('kind') not in ('commission', 'opinion') or n.get('variants'):
             continue
         where = f'{qid} 點 {em["num"]}（行 {em["line"]}）'
         cl = q_embed.result_clause(em['lines'])
@@ -1435,7 +1500,11 @@ def _quest_finish(nodes: list, endings: list, eflags: dict, probs: list, stat: c
                 if f in eflags and 'complete' not in n[br]:
                     n[br]['complete'] = eflags[f]
                     hit += 1
-    missing = [f for f in eflags if not any(f in (x.get(br) or {}).get('set_flags', []) for n in nodes for x in [n] + list(n.get('options', [])) for br in ('success', 'fail'))]
+    vend = {v.get('ending') for n in nodes for v in n.get('variants', [])}   # DATA 14.9：終幕的版本走完以結局結算（結局自己的 reward.set_flags 立旗標）
+    for f, eid in eflags.items():
+        if eid in vend:
+            hit += 1
+    missing = [f for f in eflags if eflags[f] not in vend and not any(f in (x.get(br) or {}).get('set_flags', []) for n in nodes for x in [n] + list(n.get('options', [])) for br in ('success', 'fail'))]
     for f in missing:
         # IMP-47：旗標只在副本／輿論戰的內文（階段之間的結算）才立、任務層看不到：這個結局暫時走不到（不擋；結局照寫，暫定）
         probs.append(prob('approx', qid, f'結局旗標 `{f}` 沒有任何一個選項或任務點立它（多半寫在委託副本或輿論戰的內文裡）：結局照寫，暫時沒有任務點能接到它（暫定）', hold=False))

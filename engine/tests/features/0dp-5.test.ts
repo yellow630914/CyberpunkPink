@@ -131,8 +131,8 @@ describe('不變式 3495 甲：畢業小線進包——oth_graduation、line oth
     expect(q.tags).toBeUndefined()
   })
 
-  it('不變式 3495 甲：筆數——quest 196（0dp-5 加了畢業）、lore_entry 328、event 812 不變', () => {
-    expect(FORMAL.content.quest!.length).toBe(196)
+  it('不變式 3495 甲：筆數——quest 197（0dp-5 加了畢業、0dp-4 加了牆的另一邊）、lore_entry 328、event 812 不變', () => {
+    expect(FORMAL.content.quest!.length).toBe(197)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })
@@ -369,9 +369,9 @@ describe('不變式 3504 癸：秘密——阿徹那條仍掛 fc_guard，沒有�
     for (const e2 of FORMAL.content.lore_entry!) expect(JSON.stringify(e2.extensions?.cpp?.gate ?? {}), e2.id).not.toContain('oth_graduation')
   })
 
-  it('不變式 3504 癸：還是 off 的世界書秘密只剩嵐、宵、諾瓦', () => {
+  it('不變式 3504 癸：還是 off 的世界書秘密只剩嵐（宵、諾瓦由 0dp-4 接上）', () => {
     const off = FORMAL.content.lore_entry!.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off')
-    expect(off.map((e) => e.id).sort()).toEqual(['lore_secret_075', 'lore_secret_077', 'lore_secret_079'])
+    expect(off.map((e) => e.id).sort()).toEqual(['lore_secret_075'])
   })
 
   it('不變式 3504 癸：光與冬華的秘密（lore_secret_039、040）沒有動，仍讀一夜情線的完成旗標（待使用者決定要不要改掛畢業線）', () => {

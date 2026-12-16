@@ -199,7 +199,7 @@ describe('0dp-1 fc_guard 3d、fc_bare 2c、cp_shiori 1d', () => {
 })
 
 describe('0dp-1 世界書的揭露條目接上旗標', () => {
-  it('五條秘密的 gate 讀各自的旗標（story: 加在前面），mode keyword；剩下三條仍 off（0dp-3 之後；何伯在 0dp-3 接上） 沒有 gate', () => {
+  it('五條秘密的 gate 讀各自的旗標（story: 加在前面），mode keyword；剩下一條仍 off（0dp-4 之後；何伯在 0dp-3、宵與諾瓦在 0dp-4 接上） 沒有 gate', () => {
     const want: Record<string, string> = {
       lore_secret_034: 'story:fc_hizakura_house_rules',
       lore_secret_035: 'story:fc_hizakura_masatsugu_secret',
@@ -214,11 +214,11 @@ describe('0dp-1 世界書的揭露條目接上旗標', () => {
       expect(cpp.gate, id).toEqual({ flags: [flag] })
     }
     const off = lore.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off').map((e) => e.id).sort()
-    expect(off).toEqual(['lore_secret_075', 'lore_secret_077', 'lore_secret_079'])  // 0dp-3：何伯（009）接上 oth_tower9_hebo_secret
+    expect(off).toEqual(['lore_secret_075'])  // 0dp-3：何伯（009）接上 oth_tower9_hebo_secret；0dp-4：宵（077）、諾瓦（079）接上 end_wall
   })
 
-  it('正式包的數量不變：quest 196（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業）、lore_entry 328', () => {
-    expect(FORMAL.content.quest!.length).toBe(196)
+  it('正式包的數量不變：quest 197（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊）、lore_entry 328', () => {
+    expect(FORMAL.content.quest!.length).toBe(197)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
   })
 })

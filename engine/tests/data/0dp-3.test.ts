@@ -280,9 +280,9 @@ describe('0dp-3：何伯的秘密（世界書）', () => {
     expect(e.content).toContain('九號塔中繼')
   })
 
-  it('剩下三條（嵐、宵、諾瓦）仍 off、沒有 gate', () => {
+  it('剩下一條（嵐）仍 off、沒有 gate（0dp-4 接上宵與諾瓦）', () => {
     const off = FORMAL.content.lore_entry!.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off')
-    expect(off.map((e) => e.id).sort()).toEqual(['lore_secret_075', 'lore_secret_077', 'lore_secret_079'])
+    expect(off.map((e) => e.id).sort()).toEqual(['lore_secret_075'])
     for (const e of off) expect(e.extensions.cpp.gate).toBeUndefined()
   })
 
@@ -300,8 +300,8 @@ describe('0dp-3：何伯的秘密（世界書）', () => {
 })
 
 describe('0dp-3：筆數', () => {
-  it('quest 196（0dp-7 加了多莉的夾層、0dp-5 加了畢業）、lore_entry 328、event 812 不變', () => {
-    expect(FORMAL.content.quest!.length).toBe(196)
+  it('quest 197（0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊）、lore_entry 328、event 812 不變', () => {
+    expect(FORMAL.content.quest!.length).toBe(197)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

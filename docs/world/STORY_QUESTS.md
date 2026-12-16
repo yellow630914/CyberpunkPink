@@ -40,7 +40,7 @@
 | `bq_<名>_`、`nb_<名>_` | 親密任務線與它前面的鄰居小任務線（[BOND_QUESTS](../content/BOND_QUESTS.md) 第 2～6 節）：旗標只給 `npc_desc`、日子與動態讀，不推計數器 | `os_<名>_`、`ex_<名>_`、`vl_<名>_` | 一夜情、利益交換、反派的非自願線（BOND_QUESTS 第 7～9 節）：旗標只用來避免重複與讀結果，不推計數器 |
 | `lg_<傳奇人物>_` | 傳奇人物的伏筆（[NPCS](NPCS.md) 第 10 節）：只記玩家見過、聽過、知道了什麼，不推計數器；保留給之後的傳奇讀 | `fd_<中間人>_` | 中間人的日常（[QUESTS](../content/QUESTS.md)「中間人的日常」，六位各三件）：好感度門檻用的生活小事（[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 7.4 節）；旗標 `fd_<名>_1`～`_3` 給門檻的 `need` 讀，不推計數器（暫定，使用者 2026-12-03） |
 
-`lg_` 的名字是 `arashi`（嵐）、`hale`（黑爾）、`yoi`（宵）、`akatobi`（赤鳶）、`nova`（諾瓦）、`carmen`（卡門）。每位有三個旗標：`_seen`、`_met` 與鉤子的那一個（`lg_arashi_tsubaki`、`lg_hale_keys`、`lg_yoi_firstlace`、`lg_akatobi_twelfth`、`lg_nova_heartbeat`、`lg_carmen_clause`）。和 `end_` 一樣，現在沒有任何內容讀它們。`_seen` 與 `_met` 由 [EVENTS_CITY](../content/EVENTS_CITY.md)「傳奇人物的目擊」那十二件事件寫（NPCS 10.8 節的表格；工單 0dp-0）。（工單 0dp 設計備註：諾瓦的 `_met` 表格沒有寫說上話的情形，所以暫時沒有寫入者，其他五位都有；雷鳥的旗標只有鉤子那一個。）
+`lg_` 的名字是 `arashi`（嵐）、`hale`（黑爾）、`yoi`（宵）、`akatobi`（赤鳶）、`nova`（諾瓦）、`carmen`（卡門）。每位有三個旗標：`_seen`、`_met` 與鉤子的那一個（`lg_arashi_tsubaki`、`lg_hale_keys`、`lg_yoi_firstlace`、`lg_akatobi_twelfth`、`lg_nova_heartbeat`、`lg_carmen_clause`）。和 `end_` 一樣，現在沒有任何內容讀它們。`_seen` 與 `_met` 由 [EVENTS_CITY](../content/EVENTS_CITY.md)「傳奇人物的目擊」那十二件事件寫（NPCS 10.8 節的表格；工單 0dp-0）。（工單 0dp 設計備註：諾瓦的 `_met` 表格沒有寫說上話的情形，原本沒有寫入者，其他五位都有，工單 0dp-4 由「牆的另一邊」第 7 點補上；`lg_yoi_firstlace` 與 `lg_nova_heartbeat` 也由那一條線的第 1、10 點寫；雷鳥的旗標只有鉤子那一個。）
 
 **其他的小線與事件給任務讀的旗標**（工單 0dp-0，使用者 2026-12-16 照建議）：
 

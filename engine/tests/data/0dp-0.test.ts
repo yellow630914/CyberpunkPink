@@ -90,10 +90,10 @@ describe('0dp-0 ② 傳奇的目擊事件（NPCS 10.8）', () => {
     }
   })
 
-  it('旗標有人寫（任務索引的寫入者看得到）：五位有 _met，諾瓦的 _met 還沒有寫入者（表格沒寫，回報給總指揮）', () => {
+  it('旗標有人寫（任務索引的寫入者看得到）：五位有 _met，諾瓦的 _met 在 0dp-4 由 end_wall ⑦ 補上寫入者', () => {
     for (const n of ['arashi', 'hale', 'yoi', 'akatobi', 'nova', 'carmen']) expect(idx.writers.has(`lg_${n}_seen`), `lg_${n}_seen`).toBe(true)
     for (const n of ['arashi', 'hale', 'yoi', 'akatobi', 'carmen']) expect(idx.writers.has(`lg_${n}_met`), `lg_${n}_met`).toBe(true)
-    expect(idx.writers.has('lg_nova_met')).toBe(false)
+    expect(idx.writers.has('lg_nova_met')).toBe(true)   // 0dp-4：end_wall ⑦「最後五分鐘」
   })
 
   it('照表格寫的條件：一成的機會取權重 1、每月一次 30 天、每週一次 7 天、地點與時段', () => {
@@ -113,9 +113,9 @@ describe('0dp-0 ② 傳奇的目擊事件（NPCS 10.8）', () => {
     for (const o of ev('cm_net_lg_nova_bird').options as Rec[]) expect(o.outcomes.any, o.id).toContainEqual({ kind: 'trace', amount: -10 })
   })
 
-  it('世界書條目數不變（328）、任務數 196（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業）', () => {
+  it('世界書條目數不變（328）、任務數 197（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊）', () => {
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.quest!.length).toBe(196)
+    expect(FORMAL.content.quest!.length).toBe(197)
   })
 })
 
