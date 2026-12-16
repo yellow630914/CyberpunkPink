@@ -605,7 +605,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
           <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
           <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
-          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
+          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span><span v-if="e.leads.markers().length" data-lead-legend><b class="lgd">◆</b>線索（走到那一格就會碰到；停在格子上看內容）</span></div>
         </section>
         <section v-if="!homeBuild && !runOn" class="panel cut pad party">
           <p class="h">小隊</p>
@@ -736,6 +736,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
 .customs-body { margin: 0; }
 .customs-toggle { display: none; }
+.legend .lgd { color: var(--warn); margin-right: var(--space-1); }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
 .lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }

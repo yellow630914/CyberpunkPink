@@ -117,8 +117,8 @@ function cancel(): void {
 
     <ol class="steps" data-judging-steps>
       <li v-for="s in view.steps" :key="s.id" :class="[s.status, { after: s.after }]" :data-judging-step="s.id">
-        <span class="nm">{{ s.name }}</span>
-        <span class="stt">{{ s.after ? '套用之後寫' : STATUS[s.status] }}</span>
+        <span class="nm">{{ s.id === 'apply' ? '寫入結果' : s.name }}</span>
+        <span class="stt">{{ s.after ? '結果寫入後再寫' : STATUS[s.status] }}</span>
       </li>
     </ol>
 

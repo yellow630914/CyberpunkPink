@@ -19,7 +19,7 @@ const posts = computed(() => eng.quest.posts())
 const commissions = computed(() => eng.quest.commissionPosts())
 const cityEvents = computed(() => eng.world.cityEvents())
 const leadPosts = computed(() => eng.leads.board())
-const total = computed(() => posts.value.length + commissions.value.length + leadPosts.value.length)
+const total = computed(() => cityEvents.value.length + posts.value.length + commissions.value.length + leadPosts.value.length)
 const gone = computed(() => !eng.quest.onBoard())
 
 async function take(id: string) {

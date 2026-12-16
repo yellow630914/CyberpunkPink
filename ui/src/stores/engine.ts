@@ -41,7 +41,7 @@ import { abilitiesOf, prepView, prep as abilityPrep, prepBlock as abilityPrepBlo
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
-import { seriesLog } from '@engine/src/features/series'
+import { readSeries, seriesLog } from '@engine/src/features/series'
 import { buyLeadDraft, leadBoard, leadLog, leadMarkers, readLeadDraft } from '@engine/src/features/leads'
 import type { BoardRow as LeadBoardRow, LeadLog, LeadMarker } from '@engine/src/features/leads'
 import type { SeriesRow } from '@engine/src/features/series'
@@ -162,6 +162,7 @@ import type { RouteView, WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
+import { hoursShown } from '../lib/hoursShown'
 import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
@@ -878,6 +879,8 @@ export const useEngine = defineStore('engine', () => {
       kinkRoll: (taken: readonly string[], reroll = 0): string | null => kinkRoll(game.k, cstate(), taken, reroll),
       /** 全部的問題（第一條也是擋住下一步的原因） */
       problems: (draft: CreationDraft): string[] => lifepathProblems(game.k, cstate(), draft),
+      /** 這個選項（生命軌跡條目）的內容有寫生活系列時，那個系列的名字；沒有是 null（只讀內容資料） */
+      seriesOf: (id: string): string | null => ask((): string | null => { const sid = game.k.content.get<{ id: string; result?: { series?: unknown } }>('lifepath_entry', id)?.result?.series; return typeof sid === 'string' ? (game.k.content.get<{ id: string; name?: string }>('series', sid)?.name ?? sid) : null }, null),
       kinkMax: MAX_KINKS,
       tableName: (t: LifepathTable): string => TABLE_NAME[t],
     },
@@ -1877,7 +1880,7 @@ export const useEngine = defineStore('engine', () => {
       return Object.entries(list).map(([marker, f]) => ({
         marker, name: f.name, type: f.type,
         typeName: game.k.content.get<{ id: string; name?: string }>('facility_type', f.type)?.name ?? f.type,
-        hours: hoursText(facilityHours(game.k, f), game.k.timeRules),
+        hours: hoursShown(hoursText(facilityHours(game.k, f), game.k.timeRules)),
         open: facilityOpen(game.k, game.state, f),
       }))
     },
@@ -3496,6 +3499,8 @@ export const useEngine = defineStore('engine', () => {
   // ---- 系列（0cs-3D；features/series）：備忘錄「任務」頁的系列分組；哪些可見、成員什麼狀態都是引擎的，這裡只轉接 ----
   const series = {
     /** 照種類分組（story／legend／commission_series／life／contract；沒有的種類沒有鍵）；還沒可見的不列、還沒開始的成員不列 */
+    /** 這個系列綁的人的名字（引擎的 readSeries.bound → 人名）；沒綁人是 null */
+    boundName: (id: string): string | null => ask((): string | null => { void state.value; const who = readSeries(game.state).bound[id]; return who === undefined ? null : (game.state.actors[who]?.name ?? who) }, null),
     log: byState((): Partial<Record<string, SeriesRow[]>> => ask((): Partial<Record<string, SeriesRow[]>> => seriesLog(game.k, game.state), {})),
   }
 
@@ -3503,6 +3508,8 @@ export const useEngine = defineStore('engine', () => {
   const leads = {
     /** 備忘錄的線索頁：已知（還沒做）、做完、過期（引擎的 leadLog） */
     log: byState((): LeadLog => ask((): LeadLog => leadLog(game.k, game.state), { known: [], done: [], gone: [] })),
+    /** 這條線索的內容資料有寫的街區（where.block）；沒寫是 null（只顯示資料，不推算） */
+    blockOf: (id: string): string | null => ask((): string | null => { const w = game.k.content.get<{ id: string; where?: { block?: unknown } }>('lead', id)?.where; return typeof w?.block === 'string' && w.block !== '' ? w.block : null }, null),
     /** 這一塊街區上已知、還沒做的線索標記（引擎的 leadMarkers；位置是它的 cell）；不在街區上、人在店裡（畫的是店內地圖）是空的 */
     markers: byState((): LeadMarker[] => ask((): LeadMarker[] => {
       const block = game.state.location.block
