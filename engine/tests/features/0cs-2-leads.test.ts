@@ -48,11 +48,11 @@ const SCOPE = { id: 'street', triggers: { walk: 1, enter_block: 1, enter_bridge:
 /** 市場的商行當「賣情報的地方」（設施種類 functions 有 info 才開 lead.buy）。 */
 const SHOP_INFO = { id: 'fac_shop', name: '商店', functions: ['buy', 'info'] }
 
-const pack = (o: { leads?: Rec[]; rule?: Rec } = {}): ContentPack => ({
+const pack = (o: { leads?: Rec[]; rule?: Rec; events?: Rec[] } = {}): ContentPack => ({
   id: 'cs_leads',
-  content: { lead: o.leads ?? LEADS, lead_rule: [{ ...RULE, ...o.rule }], event: [EV_LEAD], event_scope: [SCOPE], facility_type: [SHOP_INFO] },
+  content: { lead: o.leads ?? LEADS, lead_rule: [{ ...RULE, ...o.rule }], event: o.events ?? [EV_LEAD], event_scope: [SCOPE], facility_type: [SHOP_INFO] },
 } as unknown as ContentPack)
-const world = (o: { seed?: number; leads?: Rec[]; rule?: Rec } = {}): Game =>
+const world = (o: { seed?: number; leads?: Rec[]; rule?: Rec; events?: Rec[] } = {}): Game =>
   makeWorldGame({ seed: o.seed ?? 7, content: [pack(o)], pc: CITY_PC, patch: { money: { cred: 500, cash: 300 } } }).game
 
 const commit = (g: Game, changes: Change[], action = 'test.setup', extra: Rec = {}): Report[] =>
@@ -160,6 +160,36 @@ describe('2. 走進線索那一格', () => {
     walkTo(g, stash.place!.cell)
     expect(money(g)).toBe(before + 10)
     expect(readLeads(g.state).done[stash.lead!]).toBeDefined()
+  })
+})
+
+describe('2b. 事件開不起來時不記 done', () => {
+  // 不變式 3680：事件現在開不起來（when、where、requires 不合）時，走到線索那一格不記 done，線索留著。
+  // 事件的 when（時段）不合：走到那一格不開事件、不記 done、標記還在；時段對了再走過去才開
+  it('時段不合：線索留著（done 沒記、標記在、事件沒開）；時段對了走過去才開起來並記 done', () => {
+    const NIGHT = ['prime', 'late']
+    const inNight = (g: Game): boolean => g.k.conditions.test({ kind: 'time', segment: NIGHT } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules } as never)
+    const only = LEADS.filter((l) => l.id === 'l_cs_ev1' || l.id === 'l_cs_in1').map((l) => (l.id === 'l_cs_ev1' ? { ...l, event: 'ev_cs_night' } : l))
+    const g = world({ leads: only, events: [{ ...EV_LEAD, id: 'ev_cs_night', when: { time: NIGHT } }] })
+    toWeek(g, weekWith(g, ['event']))
+    const pass = (want: boolean): void => {
+      for (let i = 0; i < 48 && inNight(g) !== want; i++) passTime(g, 60)
+      expect(inNight(g)).toBe(want)
+    }
+    standAt(g, 'tw_market', 'E1')
+    const ev = poolOf(g.k, g.state, 'tw_hive').find((c) => c.lead === 'l_cs_ev1')!
+    apply(g, [{ kind: 'clue', lead: ev.lead } as Effect])
+    pass(false)
+    walkTo(g, ev.place!.cell)
+    expect(openEventOf(g.state)).toBeFalsy()
+    expect(readLeads(g.state).done[ev.lead!]).toBeUndefined()
+    expect(cond(g, { id: ev.lead!, status: 'active' })).toBe(true)
+    expect(leadMarkers(g.k, g.state, 'tw_market').map((m) => m.lead)).toContain(ev.lead)
+    pass(true)
+    standAt(g, 'tw_market', 'E1')
+    walkTo(g, ev.place!.cell)
+    expect(openEventOf(g.state)?.event).toBe('ev_cs_night')
+    expect(readLeads(g.state).done[ev.lead!]).toBeDefined()
   })
 })
 
