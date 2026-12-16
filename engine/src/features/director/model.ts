@@ -385,6 +385,8 @@ export interface Seeded {
   id: string
   /** 什麼時候長出來的（總分鐘） */
   since: number
+  /** 放行時帶著的代號（0js-A：同一條線再來的還是同一位，例 { a: <那位編輯的 id> }）；沒寫沒有這個欄位 */
+  tokens?: Record<string, string>
 }
 
 export const emptyDirector = (): DirectorState => ({ scopes: {}, seen: {}, recent: [], deferred: [], notices: [], city: { day: 0, blocking: 0 }, turn: { key: '', blocking: 0, notices: 0 } })
@@ -417,7 +419,10 @@ export function directorOf(state: Pick<GameState, 'ext'>): DirectorState {
   if (isRecord(r.turn) && typeof r.turn.key === 'string' && isSafeInt(r.turn.blocking) && isSafeInt(r.turn.notices)) out.turn = { key: r.turn.key, blocking: r.turn.blocking, notices: r.turn.notices }
   if (isRecord(r.open)) out.open = clone(r.open)
   if (Array.isArray(r.seeded)) {
-    const rows = r.seeded.filter((x): x is Seeded => isRecord(x) && isText(x.id) && isSafeInt(x.since)).map((x) => ({ id: x.id, since: x.since }))
+    const rows = r.seeded.filter((x): x is Seeded => isRecord(x) && isText(x.id) && isSafeInt(x.since)).map((x) => {
+      const tokens = isRecord(x.tokens) ? Object.fromEntries(Object.entries(x.tokens).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length > 0)) : {}
+      return { id: x.id, since: x.since, ...(Object.keys(tokens).length > 0 ? { tokens } : {}) }
+    })
     if (rows.length > 0) out.seeded = rows
   }
   if (Array.isArray(r.guaranteed)) {

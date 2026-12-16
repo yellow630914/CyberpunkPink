@@ -46,6 +46,9 @@ interface Candidate {
 }
 
 /** 候選的代號欄位（沒有就是空的，展開進物件用）。 */
+/** 觸發點的代號加上長出來那一筆記的代號（後者蓋前者；event_seed 的 tokens，0js-A）。 */
+const mergeTokens = (base: Tokens | undefined, extra: Tokens | undefined): Tokens | undefined => (extra ? { ...(base ?? {}), ...extra } : base)
+
 const tokenField = (tokens: Tokens | undefined): { tokens?: Tokens } => (tokens ? { tokens: clone(tokens) } : {})
 
 interface Run {
@@ -238,7 +241,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       if (!event || !allowedHere(run, scope)) continue
       const bound = new Map<string, Tokens>()
       if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued, seeded: true, bound }).some((e) => e.id === row.id)) {
-        out.push({ scope, event, trigger: trigger.point, forced: true, ...(bound.has(row.id) ? tokenField(bound.get(row.id)) : tokens) })
+        out.push({ scope, event, trigger: trigger.point, forced: true, ...tokenField(mergeTokens(bound.has(row.id) ? bound.get(row.id) : tokens.tokens, row.tokens)) })
       }
     }
     // 保底一次（guarantee_once；0it）：條件第一次全部成立的這個觸發點就放行，不擲範圍的機率與冷卻；放行過的（recordRelease 記）不再保底。

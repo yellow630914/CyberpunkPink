@@ -143,9 +143,9 @@ const formalSeeds = (): Array<{ path: string; e: Rec }> => {
 
 /** 工單第 2 節：寫了 text 的失敗支（路徑 → 那一句）。 */
 const WANT: Record<string, string> = {
-  'event/ev_q_org_pleasure_editor/options/0/outcomes/fail/0': LINE,
-  'event/ev_q_org_pleasure_editor/options/1/outcomes/fail/0': LINE,
-  'event/ev_q_org_pleasure_editor/options/2/outcomes/fail/0': LINE,
+  'event/ev_q_org_pleasure_editor/options/0/outcomes/fail/1': LINE, // 0js-A：fail/0 是 meet（讓編輯留下來）
+  'event/ev_q_org_pleasure_editor/options/1/outcomes/fail/1': LINE, // 0js-A：fail/0 是 meet（讓編輯留下來）
+  'event/ev_q_org_pleasure_editor/options/2/outcomes/fail/1': LINE, // 0js-A：fail/0 是 meet（讓編輯留下來）
   'event/ev_ad_recog_eden_scout/options/2/outcomes/fail/0': '試工的條件被改成戴晶片；之後戴著晶片上班時，它可能會在半途醒過來。',
   'event/ev_ad_venue_ruri_regular/versions/default/options/0/outcomes/fail/0': '晶片沒有完全接上；之後戴著晶片上班時，它可能會在半途醒過來。',
   'event/nt_reef_ring/options/0/outcomes/fail/2': '你輸了。照擂台的規矩，贏的人會來決定你今晚怎麼過。',

@@ -5,7 +5,9 @@
 // ai: false：AI 與玩家要的結果不能用（封閉清單，B022）。
 //
 // 欄位：id（資料裡的事件 id，要查得到）、p（0～1，選填）、seq（選填的整數，給同一件事件同一份報告裡擲好幾次的人錯開亂數；沒寫用報告的序號）、
-// text（選填，給玩家看的一句話，200 字以內；0iw-A，使用者 2026-12-16）。
+// text（選填，給玩家看的一句話，200 字以內；0iw-A，使用者 2026-12-16）、
+// tokens（選填；0js-A）：{ 代號: 值 }（例 { a: $a }，登場角色換成 id）記在那一筆上，放行時當觸發點的代號帶過去，
+// cast 寫 gen 的那一位就是同一個人（代號綁到的人還在場、性別對得上；run.ts 的 boundActor）：歡場代班「那位編輯」每一班是同一位。要讓他留得下來，那個選項要讓他升格（meet）。
 // 已經在 seeded 裡的同一件不重複記；沒擲中的整筆拿掉。沒寫 text 時沒有白話、沒有提醒（看不見的機制）；
 // 寫了 text，這一筆成立時（擲中，或那件本來就已經排著）它就是這一筆的白話（describe），進報告的結果（narration.results）與摘要，
 // 介面照一般的結果行顯示（例：歡場代班談不成「這一班沒談出結果，下一班那位編輯還會再來。」）。沒擲中的不寫（事情不會發生）。
@@ -35,13 +37,13 @@ function registerOps(k: Kernel): void {
     else delete d.seeded
     s.ext[EXT] = clone(d)
   }
-  k.changes.register<Change & { id: string; since: number }>({
+  k.changes.register<Change & { id: string; since: number; tokens?: Record<string, string> }>({
     op: SEED_OP, owner: OWNER,
     validate: (_s, c) => [...(typeof c.id === 'string' && c.id ? [] : ['id 要是事件的 id']), ...(isSafeInt(c.since) ? [] : ['since 要是總分鐘（整數）'])],
     apply: (s, c) => {
       const cur = directorOf(s).seeded ?? []
       if (cur.some((x) => x.id === c.id)) return
-      writeSeeded(s, [...cur, { id: c.id, since: c.since }])
+      writeSeeded(s, [...cur, { id: c.id, since: c.since, ...(c.tokens && Object.keys(c.tokens).length > 0 ? { tokens: { ...c.tokens } } : {}) }])
     },
     describe: () => null,
   })
@@ -74,6 +76,8 @@ interface SeedEffect extends Effect {
   seq?: number
   /** 給玩家看的一句話（選填；0iw-A）：這一筆成立時當白話 */
   text?: string
+  /** 放行時帶著的代號（選填；0js-A）：{ 代號: 值 }，例 { a: '$a' }（登場角色換成 id）；放行時當那件事件的觸發點代號，$a 就是同一位 */
+  tokens?: Record<string, string>
 }
 
 /** text 的長度上限（同 npc_news、memory 的一則）。 */
@@ -94,6 +98,12 @@ export function registerEventSeed(k: Kernel): void {
       if (raw.text !== undefined && !(typeof raw.text === 'string' && raw.text.trim().length > 0 && [...raw.text].length <= SEED_TEXT_MAX)) {
         p.push(`text 要是給玩家看的一句話（不能是空白，${SEED_TEXT_MAX} 字以內）`)
       }
+      if (raw.tokens !== undefined) {
+        const t = raw.tokens
+        if (!(isRecord(t) && Object.keys(t).length > 0 && Object.keys(t).length <= 4 && Object.entries(t).every(([key, v]) => /^[a-z][a-z0-9_]*$/.test(key) && typeof v === 'string' && v.length > 0))) {
+          p.push('tokens 要是 { 代號: 字串 }（1～4 個；代號是小寫英數與底線；例：{ a: $a }）')
+        }
+      }
       return p
     },
     // 擲 p（固定亂數）；已經長出來的同一件不重複。寫了 text 的照樣留著這一筆，好讓那一句寫得出來（那件事本來就排著，句子仍然成立）：
@@ -106,7 +116,9 @@ export function registerEventSeed(k: Kernel): void {
       return deriveRng(ctx.state.rng, `director/event_seed/${e.id}/${e.seq ?? ctx.state.seq.report}`).chance(p) ? { effect: e } : { effect: null }
     },
     toChanges(e, ctx): Change[] {
-      return [{ op: SEED_OP, id: e.id, since: toMinutes(ctx.state.time) }]
+      // 代號的值還是沒換到的（$a 找不到人）整個拿掉，當沒寫
+      const tokens = e.tokens ? Object.fromEntries(Object.entries(e.tokens).filter(([, v]) => !v.startsWith('$'))) : {}
+      return [{ op: SEED_OP, id: e.id, since: toMinutes(ctx.state.time), ...(Object.keys(tokens).length > 0 ? { tokens } : {}) }]
     },
     // 沒寫 text：看不見的機制，沒有白話（呼叫的人略過空字串）；寫了就是那一句
     describe: (e) => (typeof e.text === 'string' ? e.text.trim() : ''),

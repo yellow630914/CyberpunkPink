@@ -41,7 +41,8 @@
       "ev_st_bridge_crown_gate": {"from": ["b_kabuki42_upper", "b_sakuramachi_theater"]},
       "ev_ad_drug_spiked": {"facility": "club_bar"},
       "ev_ad_drug_spiked_point": {"facility": "club_bar"},
-      "ev_ad_drug_spiked_honey": {"facility": "club_bar"}
+      "ev_ad_drug_spiked_honey": {"facility": "club_bar"},
+      "ev_st_sakura_new_year_prayer": {"facility": "shrine"}
     },
     "block_alias": {},
     "skill_alias": {}

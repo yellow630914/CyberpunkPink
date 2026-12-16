@@ -453,6 +453,16 @@
   - 接下單挑：`fight { faction: tokko, ranks: [elite], on_win: [{ kind: hostility, key: tokko, amount: −10 }, { kind: favor, key: tokko, amount: 2 }] }`（特攻姬一名精英，其他人不出手；打贏才給；輸了照特攻姬的戰敗事件）。
   - 騎車衝出去（操縱 16，`need: vehicle_owned {}`）：成功，甩掉；失敗，`fight { faction: tokko }`。
 
+### 新年參拜（`ev_st_sakura_new_year_prayer`）
+
+- **在哪、條件**：街頭；櫻町神社坡；白天與夜晚；`enter_facility`；`requires: flag { key: city_event:new_year }`（城市的大事「新年參拜」進行中；0js-A：站到稻荷神社那一格才出，`where.facility` 是設施種類 `shrine`）。
+- **類型**：人情；權重 5（只在新年參拜出現）；間隔 1 天。
+- **開場**：稻荷神社的參道排滿了人，特攻姬站在隊伍兩側維持秩序。賽錢箱旁邊，一位神職遞給你一個籤筒，說今年第一支籤，誰都能抽。
+- **選項**：
+  - 投香油錢，抽一支籤（付現金 20）：特攻姬好感 +1、感載 −10。
+  - 排隊雙手合十，安靜地參拜：感載 −10。
+  - 擠過人群離開：沒事。
+
 ### 稻荷神社的後座（`ev_st_sakura_shrine_ride`）
 
 - **在哪、條件**：街頭；櫻町神社坡；夜晚；特攻姬好感 20 以上。
