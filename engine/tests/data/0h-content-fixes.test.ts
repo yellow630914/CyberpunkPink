@@ -22,9 +22,14 @@ const quest = (id: string) => C.quest!.find((q) => q.id === id)!
 describe('0h0：成人選項的標籤只標選項', () => {
   it('fc_hizakura ⑤「誘惑他」與 fc_eden 2a「試用的接待」', () => {
     expect(quest('fc_hizakura').tags).toBeUndefined()
-    const o5 = quest('fc_hizakura').nodes.find((n: Rec) => n.id === '5').options as Rec[]
-    expect(o5.find((o) => o.label === '誘惑他')!.tags).toEqual(['tendency:女僕'])
-    expect(o5.filter((o) => o.tags).length).toBe(1)
+    // 0dp-1：⑤ 拆成 5（挑人）與 5b／5c／5d（每人一組），標籤在三個「誘惑」選項上
+    const hz = quest('fc_hizakura').nodes as Rec[]
+    expect((hz.find((n) => n.id === '5')!.options as Rec[]).filter((o) => o.tags).length).toBe(0)
+    for (const [nid, label] of [['5b', '誘惑她'], ['5c', '誘惑他'], ['5d', '誘惑他']]) {
+      const o = hz.find((n) => n.id === nid)!.options as Rec[]
+      expect(o.find((x) => x.label === label)!.tags, nid).toEqual(['tendency:女僕'])
+      expect(o.filter((x) => x.tags).length, nid).toBe(1)
+    }
     expect(quest('fc_eden').tags).toBeUndefined()
     const o2a = quest('fc_eden').nodes.find((n: Rec) => n.id === '2a').options as Rec[]
     expect(o2a.find((o) => o.label === '試用的接待')!.tags).toEqual(['contract_dom'])

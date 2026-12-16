@@ -1,5 +1,5 @@
 // 不變式（待編號）：0is（dev/work/0is.md 第三節；dev/adr/0119）。資料要重建 pack.json 才會綠（python3 -I tools/import/quests.py && python3 -I tools/import/build_all.py）。
-//  正式包原本有 58 個任務點的成人場景只留在 design_note（轉換器沒認得寫法或名字）。接上之後：54 個任務點、60 處帶 adult_scene；
+//  正式包原本有 58 個任務點的成人場景只留在 design_note（轉換器沒認得寫法或名字）。接上之後：54 個任務點、60 處帶 adult_scene（0dp-1：fc_hizakura ⑤ 拆成三組，56 個、62 處）；
 //  例外 4 個（ntr_club 3 設計寫明不開；rg_ako 2、rg_lounge 2、fc_eden 2 是委託副本，場景是委託內容的目標）。
 //  這一場的臨時對象（$a～$d）寫在同一處的 cast；整包載入沒有錯誤，questWarnings 沒有「全關掉之後，結局走不到」。
 import { readFileSync } from 'node:fs'
@@ -17,7 +17,7 @@ const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/p
 const quest = (id: string) => FORMAL.content.quest!.find((q) => q.id === id)!
 const node = (qid: string, nid: string) => quest(qid).nodes.find((n: Rec) => n.id === nid)!
 
-/** 接上的 54 個任務點：'node' 是任務點自己帶，其餘是帶場景的選項的 label（一條路徑上最多一個）。 */
+/** 接上的 56 個任務點：'node' 是任務點自己帶，其餘是帶場景的選項的 label（一條路徑上最多一個）。 */
 const CONNECTED: Record<string, string[]> = {
   'pth_performer/1': ['戴晶片上班'],
   'pth_performer/3b': ['留下接待'],
@@ -64,7 +64,10 @@ const CONNECTED: Record<string, string[]> = {
   'rg_justice/3b': ['node'],
   'rg_atelier/3a': ['node'],
   'rg_queen/3a': ['node'],
-  'fc_hizakura/5': ['誘惑他'],
+  // 0dp-1：⑤ 拆成每人一組，場景對象是被試的那一位（固定 NPC，沒有 cast）
+  'fc_hizakura/5b': ['誘惑她'],
+  'fc_hizakura/5c': ['誘惑他'],
+  'fc_hizakura/5d': ['誘惑他'],
   'fc_nectar/2': ['接受流動體驗'],
   'fc_nightingale/2a': ['讓它留客'],
   'fc_eden/2a': ['試用的接待'],
@@ -88,7 +91,6 @@ const CASTS: Record<string, unknown> = {
   'pth_performer/1 戴晶片上班': [{ role: 'a' }],
   'pth_performer/3b 留下接待': [{ role: 'a', gen: { occupation: '主管' } }],
   'rg_everyone/6 讓牠唱完': [{ role: 'a' }, { role: 'b' }, { role: 'c' }, { role: 'd' }],
-  'fc_hizakura/5 誘惑他': [{ role: 'a' }],
   'fc_nectar/2 接受流動體驗': [{ role: 'a', gen: { gender: 'trans_f' } }],
   'fc_nightingale/2a 讓它留客': [{ role: 'a', gen: { gender: 'female' } }],
   'fc_eden/2a 試用的接待': [{ role: 'b' }],
@@ -116,9 +118,9 @@ function holders(): Array<{ key: string; label: string | null; scene: Rec; cast?
 }
 
 describe('0is：任務的成人場景接上（資料）', () => {
-  it('54 個任務點、60 處帶 adult_scene（任務點自己帶的與帶場景的選項照上表）', () => {
-    expect(Object.keys(CONNECTED)).toHaveLength(54)
-    expect(Object.values(CONNECTED).flat()).toHaveLength(60)
+  it('56 個任務點、62 處帶 adult_scene（任務點自己帶的與帶場景的選項照上表）', () => {
+    expect(Object.keys(CONNECTED)).toHaveLength(56)
+    expect(Object.values(CONNECTED).flat()).toHaveLength(62)
     for (const [key, labels] of Object.entries(CONNECTED)) {
       const [qid, nid] = key.split('/') as [string, string]
       const n = node(qid, nid)

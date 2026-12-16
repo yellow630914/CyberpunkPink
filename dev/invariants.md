@@ -4902,3 +4902,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3427 | 九號塔事件的門檻：何伯：在場、親密度 30 以上、還沒有旗標；野良：野良好感 20 以上或小麥在隊、深夜、間隔 7 天、還沒有旗標 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「何伯的圖：……」） |
 | 3428 | `quest_hook:*` 任務可直接讀：五個旗標各有一件事件寫（不帶 `story:`）；任務以 `requires.flag.key` 讀它時載入檢查沒有問題、也不被算成要補前綴的名字；包裡任何任務讀 `quest_hook:*` 都要有事件寫它 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「五個旗標各有事件寫它」「任務線讀 quest_hook」「現在包裡沒有任何任務線讀……」） |
 | 3429 | 筆數不變：lore_entry 328、quest 188 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「世界書條目數不變」） |
+| 3430 | `fc_hizakura` ⑤ 只挑人：三個選項各立一個互斥旗標（`fc_hizakura_pick_shizuka`、`_kuga`、`_masatsugu`），不帶檢定、標籤與場景 | 0dp-1 | engine/tests/data/0dp-1.test.ts（緋櫻線 ⑤） |
+| 3431 | 5b、5c、5d 每人一組調查／威嚇／誘惑（DC 19）；誘惑帶 `tendency:女僕`、場景 `when: success`、對象是被試的那一位（`npc_shizuka`、`npc_kuga`、`npc_masatsugu`，固定 NPC、沒有 cast）、沒寫 fail；標籤只在三個誘惑選項上 | 0dp-1 | engine/tests/data/0dp-1.test.ts（5b／5c／5d）；`0h-content-fixes`、`0iq-c-quest-gaps`、`0is-quest-scenes` |
+| 3432 | 5e 立 `fc_hizakura_masatsugu_secret` 與 `fc_hizakura_pick_tested`，只有挑了正嗣的路走得到；5f 立 `fc_hizakura_house_rules`；5a 讀 `fc_hizakura_house_rules`；每條走到結局的路都經過 5f；挑了正嗣的路都經過 5e；三個人只會挑一個；原本的 `fc_hizakura_pick_tested` 每條路都立 | 0dp-1 | engine/tests/data/0dp-1.test.ts（5e／5f、每條路） |
+| 3433 | `fc_guard` 3d 在 3b 之後、3c 之前，立 `fc_guard_che_secret`，3c 讀它；三個結局都經過 3d | 0dp-1 | engine/tests/data/0dp-1.test.ts（fc_guard） |
+| 3434 | `fc_bare` 2c 在兩次拔橋之後、金主之前，立 `fc_bare_jonah_secret`，3 讀它；兩個結局都經過 2c；`fx_monroe` 不動 | 0dp-1 | engine/tests/data/0dp-1.test.ts（fc_bare） |
+| 3435 | `cp_shiori` 1d 在停播一週之後、② 之前，立 `cp_shiori_theo_secret`，② 讀它；三個結局都經過 1d；不在 ntr_club | 0dp-1 | engine/tests/data/0dp-1.test.ts（cp_shiori） |
+| 3436 | 新節點（5e、5f、3d、2c、1d）有正文、不帶成人場景；世界書 034、035、060、064、068 的揭露條目 mode keyword、gate 讀上面的旗標（`story:` 加在前面），何伯、嵐、宵、諾瓦四條仍 off；quest 188、lore_entry 328 | 0dp-1 | engine/tests/data/0dp-1.test.ts（新節點、世界書）；`tools/import/tests/test_imp51.py`、`test_0db.py` |

@@ -189,9 +189,11 @@ describe('0iq-C 伊莉莎的貓：③ 排 later，④ 用 flag { key } 讀', () 
 
 describe('0iq-C 0is 兩處：成功才開場景', () => {
   it('fc_hizakura 5「誘惑他」與 rg_lock 4「請牠讓你進門」的場景是 when: success；前者沒寫 fail（可再試），後者的 fail 照舊', () => {
-    const seduce = option('fc_hizakura', '5', '誘惑他')
-    expect(seduce.adult_scene.when).toBe('success')
-    expect(seduce.fail).toBeUndefined()
+    for (const [nid, label] of [['5b', '誘惑她'], ['5c', '誘惑他'], ['5d', '誘惑他']]) {   // 0dp-1：⑤ 拆成每人一組
+      const seduce = option('fc_hizakura', nid, label)
+      expect(seduce.adult_scene.when, nid).toBe('success')
+      expect(seduce.fail, nid).toBeUndefined()
+    }
     const lock = option('rg_lock', '4', '請牠讓你進門')
     expect(lock.adult_scene.when).toBe('success')
     expect(flagsOf(lock.fail)).toEqual(['rg_lock_end_silent', 'rg_lock_is_wall'])
