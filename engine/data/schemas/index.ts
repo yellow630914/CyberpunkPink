@@ -69,6 +69,7 @@ import exploreRule from './explore_rule.json'
 import facilityType from './facility_type.json'
 import faction from './faction.json'
 import favorRule from './favor_rule.json'
+import feedTemplate from './feed_template.json'
 import fixer from './fixer.json'
 import fixerRule from './fixer_rule.json'
 import footageAngle from './footage_angle.json'
@@ -244,6 +245,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   facility_type: table(facilityType),
   faction: table(faction),
   favor_rule: table(favorRule),
+  feed_template: table(feedTemplate),
   fixer: table(fixer),
   fixer_rule: table(fixerRule),
   footage_angle: table(footageAngle),

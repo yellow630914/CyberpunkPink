@@ -5141,3 +5141,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3665 | 0cs-2A：線索池是純函式，只看種子、區與週；同一個狀態同一份池。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
 | 3666 | 0cs-2A：做完（done）或過期（gone）的線索不會再出現在池裡。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
 | 3667 | 0cs-2A：沒寫 random 的線索（含系列的線索）不佔池裡的格。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
+| 3668 | 0cs-7A：`feedView` 是純函式：呼叫前後 `stateHash` 與 `rng.cursor` 都不變。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |
+| 3669 | 0cs-7A：同一份報告每次看（過時間、存讀之後）都是同一個模板、同一個路人。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |
+| 3670 | 0cs-7A：沒有模板對得上的報告，動態牆的字和改之前逐字相同。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |

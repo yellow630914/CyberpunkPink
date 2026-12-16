@@ -554,6 +554,20 @@
           "x-cpp": {
             "label": "adult_text"
           }
+        },
+        "passerby": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "路人的名字表",
+            "help": "路人模板（feed_template）的 {who} 從這裡抽（照存檔種子與報告 id，同一份報告每次都是同一個名字）；1～100 個名字，沒寫用預設的 8 個。",
+            "widget": "tags"
+          }
         }
       },
       "x-cpp": {
@@ -1123,7 +1137,17 @@
             "text": "當事人說：{summary}"
           }
         ],
-        "adult_text": "發了一則不方便細說的貼文。"
+        "adult_text": "發了一則不方便細說的貼文。",
+        "passerby": [
+          "阿誠",
+          "小琪",
+          "老何",
+          "Mia",
+          "阿豪",
+          "小凜",
+          "夜班的店員",
+          "路過的人"
+        ]
       },
       "texts": {
         "footage": "{title}",
