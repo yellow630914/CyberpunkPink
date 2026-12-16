@@ -910,7 +910,7 @@
 - **factions**：`blackspring`（見習騎士、禮拜衛隊、獵犬操作員、隨軍修女；機械獵犬贏了由獵犬操作員來收）。
 - **在哪**：鏽帶，廠前鎮旁邊的契約農場；等級 II～IV。
 - **登場**：default：`$a` 隨軍修女（女）、`$b` 農場的工頭（男，契約人，生成）、`$c` 被你帶走的工人（只在「晚上逃」大成功出現，生成）；masc：`$a` 隨軍修女、`$b` 禮拜衛隊（女）；yuri：`$a` 隨軍修女。黑泉的人沒有橋，所以這一筆的成人場景裡她們不吃感載（[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 1 節的「沒有橋的人」）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：禮拜衛隊（女）；yuri：`$b` 不用。
-- **tags**：`pc_unwilling`、`tendency:禁慾`、`tendency:痛`、`tendency:束縛`、`male_partner`（default 的工頭）、`female_partner`。`male_partner` 關掉時 default 的工頭換成第二位修女。
+- **tags**：`pc_unwilling`、`tendency:禁慾`、`tendency:痛`、`tendency:束縛`、`tendency:修女`（三個版本的 `$a` 都是隨軍修女，整件事是懺悔室裡的修女題材；使用者 2026-12-16，0iu-B 加「修女」開關）、`male_partner`（default 的工頭）、`female_partner`。`male_partner` 關掉時 default 的工頭換成第二位修女。
 - **fails_commission**：true。
 - **說明**：逃出農場時仍然算失敗，第三段的調查結果照樣帶得出去。
 - **fallback**：`df_farm_fields_plain`：你被換上工作服在田裡做了三天工，工錢抵成罰金；可以逃，也可以趁機查。

@@ -2,11 +2,13 @@
 // 一個題材在內容裡有好幾種寫法：傾向標籤的 id（tg_sub）、中文名（體位、夜課的 tag：服從）、任務與事件的題材標籤（tendency:服從）、
 // 流竄 AI 的 filter（ai:您的）與任務線的 rogue:您的。contentOff 是逐字比對，所以玩家的一個開關要一次寫進全部的寫法。
 // 這份表只是「開關對到哪些字」；比對還是各處原本的 contentOff.includes，不改。測試對正式包（傾向標籤與流竄 AI）核對，內容新增題材時會對不上。
+// 扮相軸的題材（0iu-B：修女）：傾向標籤就是服裝風格（LEWD_SYSTEM 第 2 節），id 用風格的 id（`nun`，engine/data/rules/style_tags.json 的 tendency 風格），
+// 不在傾向標籤表（tendency_tag）裡；其餘的寫法（中文名、`tendency:修女`、`ai:神父不在`）和別的題材一樣。
 
 export interface Theme {
   id: string
   name: string
-  axis: 'relation' | 'sense' | 'body'
+  axis: 'relation' | 'sense' | 'body' | 'costume'
   /** 掛在這個題材上的流竄 AI 的自稱 */
   ai: readonly string[]
   /** 這個題材關掉時，場景地點（scene 的 place_kind）是這些的成人場景選項也不出現（0ch）；沒寫就只看標籤 */
@@ -45,6 +47,7 @@ export const THEMES = [
   { id: 'tg_curvy', name: '豐滿', axis: 'body', ai: ['Miss 七月'] },
   { id: 'tg_doll', name: '人偶', axis: 'body', ai: ['零七'] },
   { id: 'tg_cyborg', name: '半機娘', axis: 'body', ai: ['鏘！'] },
+  { id: 'nun', name: '修女', axis: 'costume', ai: ['神父不在'] },
 ] as const satisfies readonly Theme[]
 
 /** 關掉一個題材時要寫進 contentOff 的全部寫法（id、中文名、`tendency:` 名、各流竄 AI 的 `ai:`／`rogue:` 自稱）。 */

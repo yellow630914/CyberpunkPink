@@ -451,7 +451,7 @@ export type UiFilterFlags = { [K in FilterKey]?: boolean }
  * 開關關著＝那一組標籤有任何一個在 contentOff 裡；轉換只是標籤的增減，不判斷內容能不能出現（那是引擎的 contentOff 比對）。
  */
 export const filterIsOn = (contentOff: readonly string[], k: FilterKey): boolean => !FILTER_TAGS[k].some((t) => contentOff.includes(t))
-/** 把一列開關打開（拿掉那一組標籤）或關掉（加上那一組標籤）之後的 contentOff；其他標籤（不屬於任何一列的）原樣留著。排序、去重和引擎的 sanitizeRules 一樣（引擎的 rules 變更要求送出的值已經是清過的形狀）。 */
+/** 把一列開關打開（拿掉那一組標籤）或關掉（加上那一組標籤）之後的 contentOff；其他標籤（不屬於任何一列的）原樣留著。輸出排序、去重（和引擎的 sanitizeRules 存的樣子一樣；引擎的 rules 變更自己也會先正規化再比，0iu-B，這裡排好只是讓畫面的值穩定）。 */
 export function contentOffWith(contentOff: readonly string[], k: FilterKey, on: boolean): string[] {
   const tags = FILTER_TAGS[k]
   const rest = contentOff.filter((t) => !tags.includes(t))

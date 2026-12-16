@@ -7,6 +7,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { EngineLogEntry } from '../lib/engineView'
 import { rollMargin } from '../lib/lifeView'
+import { withAdultMark } from '../lib/adultMark'
 
 /**
  * 事件視窗的內容（UI.md 3.1 節；EVENTS 3.6 節）：正文、登場的人、選項（選不了的灰掉並寫引擎的原因；有檢定的寫基本功、難度、成功率、誰擲）、
@@ -75,7 +76,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
         <LogLiveText v-if="openId" :report-id="openId" />
         <div class="opts" role="group" aria-label="選項">
           <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why ?? o.locked ?? undefined" :data-opt="o.id" @click="why ? warn(why) : o.locked ? warn(o.locked) : choose(o.id)">
-            <span class="ot">{{ o.text }}</span>
+            <span class="ot" :data-adult="o.scene ? '' : undefined">{{ withAdultMark(o.text, o.scene) }}</span>
             <small v-if="o.check" class="chk">{{ o.check.skill_name }}（{{ o.check.attr_name }}）對 DC {{ o.check.dc }}・成功率 {{ o.check.chance }}%・{{ o.check.roller_name }}擲<template v-if="o.check.assist">・隊友協力 +2</template></small>
             <small v-if="o.locked" class="why">{{ o.locked }}</small>
           </button>

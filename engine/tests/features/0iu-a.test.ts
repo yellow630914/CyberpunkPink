@@ -1,4 +1,4 @@
-// 0iu-A（引擎一側）：遊戲進行中用核心的 rules 變更改 contentOff：立刻生效、存讀之後還在；送出的值要是清過的形狀（排序、去重）。
+// 0iu-A（引擎一側）：遊戲進行中用核心的 rules 變更改 contentOff：立刻生效、存讀之後還在；送出的值沒排序、有重複也收（0iu-B 起先正規化再比）。
 // 新不變式（待編號）見 dev/work/0iu-a.md。
 import { describe, expect, it, vi } from 'vitest'
 import { Game } from '../../src'
@@ -36,11 +36,14 @@ describe('0iu-A 引擎：遊戲中改 contentOff', () => {
     expect(h.state.rules.contentOff).toEqual(['contract', 'puppet_amnesia'])
     expect(eventOpenable(h.state.rules, { tags: ['contract'] })).toBe(false)
   })
-  it('0iu-A 不變式 7：送出的 contentOff 要是清過的形狀（排序、去重）；沒排序的丟 ChangeError、狀態不變（介面的 contentOffWith 負責送清過的）', () => {
+  it('0iu-A 不變式 7（0iu-B 改）：送出的 contentOff 沒排序、有重複也收，先正規化再比；存進去的是排序去重後的值（介面的 contentOffWith 照舊送清過的）', () => {
     const g = mk()
-    expect(() => g.commit(rulesDraft(['public', 'contract']))).toThrow(ChangeError)
-    expect(g.state.rules.contentOff).toEqual([])
+    g.commit(rulesDraft(['public', 'contract', 'public']))
+    expect(g.state.rules.contentOff).toEqual(['contract', 'public'])
     g.commit(rulesDraft(['contract', 'public']))
+    expect(g.state.rules.contentOff).toEqual(['contract', 'public'])
+    // 不合格式的標籤照舊被拒、狀態不變（0iu-B 只放寬順序與重複）
+    expect(() => g.commit(rulesDraft(['public', '']))).toThrow(ChangeError)
     expect(g.state.rules.contentOff).toEqual(['contract', 'public'])
   })
 })

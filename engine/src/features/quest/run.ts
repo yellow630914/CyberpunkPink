@@ -874,6 +874,8 @@ export interface WindowOptionView {
   check?: CheckView
   /** 這個選項接下的是內嵌的委託時：報酬與預付的預覽 */
   pay?: QuestPayPreview
+  /** 選了這個選項會開成人場景（選項或任務點帶 adult_scene、標籤沒被關、臨時對象開得了；0iu-B）：畫面在選項前加 🔞。沒有就不寫 */
+  adult?: true
 }
 
 export interface WindowView {
@@ -916,7 +918,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
     const pay = o.action === 'commission' ? payPreview(k, state, o.raw) : undefined
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}) }
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}), ...(openableScene(k, state, l, o) ? { adult: true as const } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined

@@ -663,7 +663,8 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict |
         label, paren, rest = t, '', ''
     flag_label = re.match(r'^有\s*`([a-z0-9_]+)`$', label)
     rest = rest.replace('**', '')   # 粗體標記不是內容（IMP-46）
-    label = re.sub(r'^✕\s*|\s*◌$', '', label).strip()   # ✕＝互斥（選項本來就互斥）、◌＝可錯過的標記，不是選項名的一部分
+    # ✕＝互斥（選項本來就互斥）、◌＝可錯過的標記，不是選項名的一部分；🔞 是設計書給作者看的記號（0iu-B：遊戲裡的 🔞 由引擎依「選了會不會開成人場景」給，不寫在名字上）
+    label = re.sub(r'^(?:[✕🔞]️?\s*)+|\s*◌$', '', label).strip()
     if not label:
         probs.append(prob('field-mismatch', where, f'選項「{it.text[:40]}」讀不出名字'))
         return None

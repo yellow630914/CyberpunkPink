@@ -271,11 +271,16 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
   reg.register<Change & { patch: Partial<SaveRules> }>({
     op: 'rules', owner: 'core',
     // 你要改的那幾個值，存進去的就要是那幾個值（清過之後不一樣＝超出範圍，不合法）；沒寫到的欄位可以跟著調整
+    // contentOff 先正規化再比（0iu-B）：標籤是一個集合，排序與重複不算「超出範圍」；套用時 sanitizeRules 本來就排序去重。標籤本身不合格式的照舊被拒
     validate: (s, c) => {
       // 認得的欄位：存檔規則的每一個鍵（DEFAULT_RULES；M6 收尾多了 npcLife* 與 dressLock），舊的狀態沒有那一鍵也收（套用時 sanitizeRules 補齊）
       if (!isRecord(c.patch) || !Object.keys(c.patch).every((k) => Object.hasOwn(DEFAULT_RULES, k) || k in s.rules)) return ['patch 只能改存檔規則裡有的欄位']
       const next = sanitizeRules({ ...s.rules, ...c.patch }) as unknown as Record<string, unknown>
-      const bad = Object.keys(c.patch).filter((k) => !deepEqual(next[k], (c.patch as Record<string, unknown>)[k]))
+      const asked = (k: string): unknown => {
+        const v = (c.patch as Record<string, unknown>)[k]
+        return k === 'contentOff' && Array.isArray(v) && v.every((t) => typeof t === 'string') ? [...new Set(v as string[])].sort() : v
+      }
+      const bad = Object.keys(c.patch).filter((k) => !deepEqual(next[k], asked(k)))
       return bad.length ? [`存檔規則的值超出範圍或格式不對：${bad.join('、')}`] : []
     },
     apply: (s, c) => { s.rules = sanitizeRules({ ...s.rules, ...clone(c.patch) }) },

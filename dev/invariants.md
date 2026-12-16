@@ -4871,7 +4871,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3396 | 沒有進行中的局時，設定頁的篩選改的是下一局建角的預設，store 的 `contentFilter.set` 回「還沒有主角。」；說明文字與實際行為一致。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
 | 3397 | 設定頁一列對到引擎 contentOff 的一組標籤，轉換只增減那一組、不動別的。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
 | 3398 | 預約是引擎的 `trade.reserve` 報告、結果記在這一週、貨架擋依 `buy_block` 更新、這一週不能再約、按鈕不用 `disabled`。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
-| 3399 | 送給引擎 `rules` 變更的 `contentOff` 要是清過的形狀（排序、去重），否則被拒且狀態不變。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3399 | 送給引擎 `rules` 變更的 `contentOff` 沒排序、有重複也收：先正規化（排序、去重）再和清過的值比，存進去的是正規化後的值；標籤本身不合格式的（空字串、前後有空白）照舊被拒且狀態不變。（0iu-B 由「要送清過的形狀、否則被拒」改成「正規化後收下」） | 0iu-A、0iu-B | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts、engine/tests/features/0iu-b.test.ts |
 | 3400 | 員工福利社 9 間與 4 間自家構裝店的進門條件是那家企業的好感 20 以上；好感 19 擋下、原因句寫好感且不寫員工證；舊的員工證旗標立了也進不去；好感 20 買得到。 | 0iv | `engine/tests/features/0ij-a.test.ts`「員工福利社 9 間（0iv）」；`tools/import/tests/test_net_shops.py`（13 間 `requires` 都是 `favor` 20） |
 | 3401 | 環礁員工區九張固定子網的進入條件是那家企業的好感 20 以上（`net_map.requires`）；19 時 `fixedBlock` 擋下、原因寫好感，20 放行；潛網點不設 `when`、說明不寫員工證。 | 0iv | `engine/tests/features/0ij-b-places.test.ts`「進入條件是那家企業的好感 20 以上」；`tools/import/tests/test_0ij_b.py::test_net_map_requires_corp_favor` |
 | 3402 | 保固與老攤只寫在店的說明（`perks.notes`）：「售價已含一次原廠維修」「貨來路不明，可能藏著後門或追蹤器」；沒有新增免費修的邏輯或掛點（既有的記錄測試維持）。 | 0iv | `engine/tests/features/0ij-a.test.ts`「0iv：保固與老攤的效果寫在店的說明」 |
@@ -4890,3 +4890,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3415 | 阿蓮與陸伯的「借」各加一筆帳單（阿蓮的帳 75×8、胭脂堂的借款 263×8，`pay: either`，實際結算得到 `bills.extra`）；「還清」那一點（阿蓮 2c、陸伯 1b）只讀還清旗標，結果是對方親密度 +8，原本的 2b／② 不加 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（借款） |
 | 3416 | 伊莉莎 ③ 的結果排 `later`（72 小時、`fx_eliza_cat_late`），到時間才立；④ 用 `flag { key }` 讀 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（伊莉莎的貓） |
 | 3417 | fc_hizakura 5「誘惑他」與 rg_lock 4「請牠讓你進門」的 `adult_scene.when` 是 `success`；fc_hizakura 5 沒寫 `fail`、rg_lock 4 的失敗支照舊；正式包裡 `when: always` 且帶檢定的任務選項，不含這兩條線 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（0is 兩處）；`0bs-quest-option-fail.test.ts` 的 always 盤點（65／4） |
+| 3418 | 遊戲內的 🔞 只出現在「選了會進成人場景」的選項上，由引擎旗標（事件 `scene`、任務 `adult`）決定，不寫在選項名稱裡；pack 裡沒有 label 含 🔞。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（任務視窗 `adult` 旗標、事件 `scene` 旗標、pack label 無 🔞）、`ui/tests/fixui/0iu-b.test.ts`（`withAdultMark`、EventBody／QuestDialog 轉譯）、`tools/import/tests/test_0iu.py`（label 去 🔞、pack 無 🔞、`org_pleasure/3` 是普通選項） |
+| 3419 | 「修女」題材在 `THEMES` 是扮相軸、對到風格 id `nun` 與 AI「神父不在」；關掉會寫入五種拼法。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（題材表對 `style_tags.json`／`rogue_ai`）、`ui/tests/fixui/0iu-b.test.ts`（`FILTER_ROWS`／`FILTER_TAGS`／預設／`rulesFromUi`／`contentOffWith`） |
+| 3420 | 修女關掉時：`ai_absolve`、`rg_absolve`、`df_farm_fields`、夜間技能「不可以喔」、`fc_blackspring/2b`「走進格窗的另一邊」不出現；打開回來。 | 0iu-B | `engine/tests/features/0iu-b.test.ts` |
+| 3421 | 設定頁（遊戲中）與建角畫面都有「修女」列，遊戲中切換寫進當局的 `contentOff`。 | 0iu-B | `ui/tests/fixui/0iu-b.test.ts`（設定頁切換、NewGameScreen 用 `FILTER_ROWS`） |
