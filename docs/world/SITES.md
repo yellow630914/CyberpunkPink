@@ -880,7 +880,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | **四十二番街的網內分店** | 番街幾家精品店與俱樂部合開的網內分店，伊甸園經營。白天是乾淨的精品店，夜晚把後半間的成人向櫥窗打開 | 伊甸園牌的全部：下午茶女僕、心形開胸女僕、下一位改造護士服、迷你緋袴、愛與正義改造魔法少女服、香檳亮片晚禮服、敞胸牛郎西裝、半糖兔女郎、微糖兔男郎、今晚幾位皮帶裝、請入座乳膠束衣、乳牛比基尼、本台 PVC、放學後短水手服 | 表價。成人向的那幾件只在夜晚上架；內容篩選關掉時不出現 |
 | **玻璃岸的網內藝廊** | 玻璃岸幾家工坊聯合的網內藝廊。白牆，展品每件一個房間，要預約 | 黑薔薇・夜宴、午夜藍斜肩禮服、黑絲絨晚禮服；蜜腺的晚安活絲睡裙也寄賣在這裡 | 表價。訪客可以看，買要先預約（交涉 DC 13，失敗就等下週） |
 | **女僕公會的網內接待處** | 白手套在網內的分號。一間安靜的會客室，接待的人是公會的會員，替人安排現實的女僕派遣，也賣公會的 SKIN | 白手套・總管 | 表價。派遣的委託照白手套（[DISTRICTS](DISTRICTS.md)）的規矩，這裡只收件 |
-| 黑泉禮拜亭 | 黑泉在大街唯一的據點，一間白石小禮拜堂，門口是募兵與捐款的櫃台。後堂是黑泉子網的訪客層裡固定的一個房間 | 後堂賣黑泉牌的 SKIN（聖銀儀仗、騎士・聖銀全甲）與構裝（聖歌、聖盾、貞潔鎖，到許可為止）。正面櫃台賣什麼，照 13.6 節白石門的商店（使用者 2026-12-11：以 13.6 節的店表為準）；後堂的那幾件不在正面櫃台賣 | 表價。後堂只對黑泉好感 10 以上的人開門。從後堂再往裡走就是黑泉的一般子網（13.6 節的員工門規則照用） |
+| 黑泉禮拜亭 | 黑泉在大街唯一的據點，一間白石小禮拜堂，門口是募兵與捐款的櫃台。後堂是黑泉子網的訪客層裡固定的一個房間 | 後堂賣黑泉牌的 SKIN（聖銀儀仗、騎士・聖銀全甲）、構裝（聖歌、聖盾、貞潔鎖，到許可為止、不含違禁）與構裝體鐵處女（許可）。門口沒有另一間店：正面櫃台照 13.6 節白石門的商店（使用者 2026-12-11：以 13.6 節的店表為準），只賣那 6 件合法構裝，沒有 SKIN、沒有鐵處女，這三樣只在後堂（使用者 2026-12-16：照現狀） | 表價。後堂只對黑泉好感 10 以上的人開門。從後堂再往裡走就是黑泉的一般子網（13.6 節的員工門規則照用） |
 | 茶館「靜聽」 | 一排可以上鎖的包廂。包廂裡的對話不留紀錄，中間人常約在這裡 | — | 包廂每小時 C$50。在包廂裡也不能動手 |
 
 **大街的規則**
@@ -950,7 +950,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 |---|---|---|---|
 | 看門狗的門 | 鯨落唯一的入口。看門狗是一支老程式，會先咬人再問名字：第一次來的人要報出帶你來的人的名字，或過一次介面 DC 16 | — | 咬人是感載 +10。報對名字就不咬 |
 | **窩** | 一排出租的房間，潛網者團體的據點。房間可以上鎖，可以存放程式 | — | 每週 C$80。[QUESTS](../content/QUESTS.md) 裡 Min 給的那間空房在這裡 |
-| **蚌殼市的老攤** | 蚌殼市唯一不搬家的一攤，賣違禁的構裝、憑證、假身分、別人的帳號，也兼賣**水道圖**（只有貼牆一種，[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節） | 違禁級的武器構裝（III 級以上）、光學迷彩、後門鑰匙、駭入程式（破城槌、泥瓦匠、斷路器、王座、拖把、紅點） | 表價 × 1.3。每件擲 1d6，擲到 1 的貨帶著回報後門或追蹤器（[CRAFTING](../gear/CRAFTING.md) 第 9 節的黑市）。水道圖 C$600，站在老攤上從「暗礁」買（設施種類 `clam_stall`，`reef_chart: { price: 600, reach: wall }`；0cl 決定 3A）。⚠ 水道圖以外的貨還沒接上（0cr 第二批） |
+| **蚌殼市的老攤** | 蚌殼市唯一不搬家的一攤，賣違禁的構裝、憑證、假身分、別人的帳號，也兼賣**水道圖**（只有貼牆一種，[CYBERSPACE](../systems/CYBERSPACE.md) 8.4 節） | 違禁級的武器構裝（III 級以上）、光學迷彩、後門鑰匙、駭入程式（破城槌、泥瓦匠、斷路器、王座、拖把、紅點） | 表價 × 1.3。貨來路不明，每件有 1/6 藏著回報後門或追蹤器（寫在店的說明，不另外發作；使用者 2026-12-16；[CRAFTING](../gear/CRAFTING.md) 第 9 節的黑市）。水道圖 C$600，站在老攤上從「暗礁」買（設施種類 `clam_stall`，`reef_chart: { price: 600, reach: wall }`；0cl 決定 3A）。⚠ 水道圖以外的貨還沒接上（0cr 第二批） |
 | 舊帳櫃台 | 老一輩潛網者洗帳的舊窗口，現在只剩招牌。網內的店不開洗錢（13.9 節），這裡只是地標，沒有服務（0ip-B：原名「洗錢櫃台」，玩家會以為能洗錢，改名） | — | 不辦事 |
 | 後門寄放處 | 寄放踩點時從子網帶出來的後門與憑證，下次直接拿 | — | 每件每週 C$20 |
 | 暗礁的牆報 | 違法的委託與懸賞，大街的牆報不會貼的那些 | — | 跟大街的牆報一樣不用錢 |
@@ -1001,21 +1001,22 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 企業環礁的每座島，最外面一層是**前台**：客服、商店、展示廳。前台是公開的，誰都能從大街一的接駁船過來；它也是那家企業的一般子網從內海正面進去的入口。固定的前台有 9 塊：主要的八家（緋櫻、星旗、蜜腺、萬華鏡、夜鶯、伊甸園、崑崙、黑泉）加上貞網局。天使急救與織女在上家的前台裡有窗口，沒有自己的前台。甜心食品的小島只有生成的前台，它在大街開桃子屋的網內店。崑崙與黑泉除了前台，也在大街開店（崑崙的網內商城、黑泉禮拜亭）。
 
-**每塊前台的版面**（9 × 7）：入口與接駁船、展示廳、兩三個櫃台、一間商店、員工福利社（要員工證）、**員工門**。
+**每塊前台的版面**（9 × 7）：入口與接駁船、展示廳、兩三個櫃台、一間商店、員工福利社（要那家企業的好感 20 以上）、**員工門**。
 
 **合法能做的事**（每塊都有）：
 
 | 櫃台 | 做什麼 |
 |---|---|
 | 客服 | 投訴、查帳、申訴。`nt_atoll_frontdesk` 在這裡發生 |
-| 人事 | 應徵。錄用之後拿到員工證與一套灰色工作 SKIN（入職送的），可以合法走進員工區；代價照那家企業怎麼拴人（[CORPORATIONS](CORPORATIONS.md) 第 7 節）。離職時員工證收回 |
+| 人事 | 應徵的窗口，只是地標（使用者 2026-12-16：不做員工、錄用、員工證；福利社與員工區都改看那家企業的好感）。企業怎麼拴人見 [CORPORATIONS](CORPORATIONS.md) 第 7 節 |
 | 商店 | 賣自家的 SKIN 與構裝，表價 |
-| 員工福利社 | 只對員工證開門。賣灰西裝三件式、灰西裝窄裙套裝（企業的網內福利社），以及自家 I～II 級的構裝打八折 |
+| 員工福利社 | 只對那家企業好感 20 以上的人開門（`shop.requires`：`favor`；擋下時原因句寫好感）。賣灰西裝三件式、灰西裝窄裙套裝（企業的網內福利社），以及自家 I～II 級的構裝打八折 |
 
 **員工門**：展示廳最裡面的一扇門，後面就是那家企業的一般子網（[NETRUNNING](../systems/NETRUNNING.md) 第 4 節），從員工區開始。子網本身依企業與設施類型生成（[CYBERSPACE](../systems/CYBERSPACE.md) 第 8 節），不在這裡。
 
-- 有員工證、穿著灰色工作 SKIN 的人可以合法走進去，只到員工區。往下一層照樣要破閘門。
-- 沒有員工證就是入侵：破門那一刻開始算追蹤度，起始值照 [NETRUNNING](../systems/NETRUNNING.md) 第 5 節。
+- 那家企業的好感 20 以上才進得去（固定子網 `net_map.requires`：`favor`，13.10 節；使用者 2026-12-16：沒有員工證，一律看好感）。只到員工區，往下一層照樣要破閘門。
+- 好感不夠就進不去（擋下，原因句寫好感），不是入侵；固定子網沒有追蹤度（13.10 節）。
+- 員工門在前台版面上是地標（F5）；進去的路是潛入清單上那一家的「員工門」（`ns_atoll_<企業>_staff`，13.10 節）。前台沒有別的接法，不另外新增。
 - 從前台正面進去的人要一層一層打穿；從現實設施的資料埠進去的人直接到核心附近（[CYBERSPACE](../systems/CYBERSPACE.md) 3.4 節）。前台是最慢、最吵、但不必先跑一趟現實的那條路。
 
 | 前台 | 樣子 | 櫃台（合法能做的事） | 商店賣什麼（[ITEMS](../gear/ITEMS.md) 第 11 節） | 人 | 事件 |
@@ -1024,10 +1025,10 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | **星旗防務・補給站** | 半圓形的機庫，裡面是一間五〇年代風格的餐館。募兵海報上的女郎會對路過的人眨眼。補給站就是它的商店，大家叫它**星旗的網內補給站** | 募兵與傭兵登記、軍事契約的投標、退伍兵的撫卹查詢（孤星連的人常來） | M42 軍裝、孤星牛仔 | 募兵官、傭兵、孤星連的退伍兵 | 勢力² 交易² 衝突¹ |
 | **蜜腺生技・溫室** | 一座白色的玻璃溫室，植物的葉子會跟著人轉。櫃台的人穿白袍。天使急救的網內窗口也在這裡 | 臨床試驗的報名（一次 C$300～1,500，有副作用的風險）、抑制劑的處方續約、天使急救的會費與呼叫（潛入時付錢請急救隊去顧現實的身體，[CYBERSPACE](../systems/CYBERSPACE.md) 2.4 節） | 生體改造的型錄（現實的貨，在這裡下單）；SKIN 不在這裡賣，晚安活絲睡裙寄賣在玻璃岸的網內藝廊 | 研究員、受試者、天使急救的接線員 | 交易² 生活² 怪談¹ |
 | **萬華鏡・鏡廳** | 一條全是鏡子的迴廊，每面鏡子是一個頻道。人走過去，鏡子裡的自己會換成別的 SKIN | 開頻道（主播的登記）、下架與版權的申訴、廣告投放、樂園島的季票 | 構裝「鏡像」（I～II 級，自由） | 公關、律師的化身、等著開頻道的新人 | 媒體³ 勢力¹ |
-| **夜鶯系統・客服中心** | 一百個一模一樣的窗口，每個窗口後面都是客服姐姐的 SKIN。叫號的聲音是夜鶯的系統語音 | 甲板的申訴、漏洞回報（合法的賞金：回報夜鶯子網的漏洞，每件 C$200～2,000）、甲板執照的考試 | 夜鶯原廠的構裝，有保固（破損第一次免費修）：光刃、客服專線、夜巡的 I～II 級，客服窗到 IV 級，探針、回填器，構裝體「守門人」（許可） | 客服的 AI、來申訴的人、企業的潛網者下班路過 | 盤查² 交易² 網路¹ |
+| **夜鶯系統・客服中心** | 一百個一模一樣的窗口，每個窗口後面都是客服姐姐的 SKIN。叫號的聲音是夜鶯的系統語音 | 甲板的申訴、漏洞回報（合法的賞金：回報夜鶯子網的漏洞，每件 C$200～2,000）、甲板執照的考試 | 夜鶯原廠的構裝，售價已含一次原廠維修（寫在店的說明，不另外記帳；使用者 2026-12-16）：光刃、客服專線、夜巡的 I～II 級，客服窗到 IV 級，探針、回填器，構裝體「守門人」（許可） | 客服的 AI、來申訴的人、企業的潛網者下班路過 | 盤查² 交易² 網路¹ |
 | **伊甸園・花園門** | 一座開滿花的拱門，後面是明亮的大廳，契約人的待遇寫在牆上 | 債務諮詢、契約的簽署與轉讓（[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 7 節）、人偶派遣的型錄、樂園的拍賣公告 | 商店只放型錄；伊甸園的 SKIN 在大街的四十二番街的網內分店 | 回收員的化身、來談債的人、契約人 | 誘惑² 勢力² 交易¹ |
 | **崑崙智造・雲闕** | 一座浮在雲上的青白色樓閣，石階通到山門，山門兩旁站著劍靈人設的守門機娘。正殿的牆上掛著一排槍，客人走近時，槍裡的槍靈會自己開口介紹。偏殿是**織女的網內窗口** | 槍靈的訂閱（續約、換人格、把舊槍靈的記憶搬到新槍上）、失竊的槍的定位（崑崙查得到每一把槍在哪裡，一次 C$200）、織女的無人機與機娘的保固 | 崑崙的 SKIN 與織女的構裝，款式和大街的網內商城相同；這裡照表價，織女的構裝不打九折 | 劍靈人設的接待、來續訂的槍手、織女的工程師 | 交易² 網路² 勢力¹ |
-| **黑泉能源・白石門** | 一道白石的城門，門後是一條長迴廊與一座小禮拜堂。披著全甲的騎士化身在迴廊兩側站崗，牆上掛著反對橋文化的標語，看標語的人全都是接著橋進來的 | 私兵的招募（黑泉的私兵都沒有橋，網內只收報名，面試在現實，[CORPORATIONS](CORPORATIONS.md) 第 5 節）、蜜醇與燃料的買賣合約、鏽帶農地的契約工登記 | 黑泉牌的構裝（武器與防護，到許可為止，不含違禁：聖歌 II、聖盾 II～IV、貞潔鎖 III～IV），和大街黑泉禮拜亭的正面櫃台同款（13.3 節指向這裡）；禮拜亭後堂的那幾件（SKIN 聖銀儀仗、騎士・聖銀全甲，構裝體鐵處女）不在這裡賣，所以這裡沒有 SKIN（黑泉牌的 SKIN 只有後堂那兩套）。暫定，見 13.9 節 | 修女樣子的接待、募兵的騎士、來簽契約工的人、蜜醇商 | 勢力² 交易² 衝突¹ |
+| **黑泉能源・白石門** | 一道白石的城門，門後是一條長迴廊與一座小禮拜堂。披著全甲的騎士化身在迴廊兩側站崗，牆上掛著反對橋文化的標語，看標語的人全都是接著橋進來的 | 私兵的招募（黑泉的私兵都沒有橋，網內只收報名，面試在現實，[CORPORATIONS](CORPORATIONS.md) 第 5 節）、蜜醇與燃料的買賣合約、鏽帶農地的契約工登記 | 黑泉牌的構裝（武器與防護，到許可為止，不含違禁：聖歌 II、聖盾 II～IV、貞潔鎖 III～IV），共 6 件，和大街黑泉禮拜亭的正面櫃台同款（13.3 節指向這裡）；禮拜亭後堂的那幾件（SKIN 聖銀儀仗、騎士・聖銀全甲，構裝體鐵處女）只在後堂賣，所以這裡沒有 SKIN、沒有鐵處女（黑泉牌的 SKIN 只有後堂那兩套）。使用者 2026-12-16：照現狀，不再改 | 修女樣子的接待、募兵的騎士、來簽契約工的人、蜜醇商 | 勢力² 交易² 衝突¹ |
 | **貞網局・派出所** | 灰色、方正，沒有任何裝飾。椅子是固定在地上的，叫號機旁邊貼著「未經許可不得」 | 網內的許可申請（武器構裝 II 級、防護 IV 級、構裝體要的那張；考試加 C$300）、報案與檢舉、自首（罰金換貞網局敵對值 −5）、失蹤者協尋（迷宮館出不去的人）、**鎮溺隊的聯絡處** | 商店沒有。鎮溺隊制式在鎮溺隊的子網裡發，不賣，要走鎮溺隊的委託 | 探員、來報案的家屬、自首的人；霜 | 盤查³ 生活¹ |
 
 - 前台沒有追蹤度，不能動手（13.1 節）。對某家的敵對值到 20 以上時，那家的前台會認出你（`nt_atoll_frontdesk`）。
@@ -1075,7 +1076,7 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | 夜鶯 | 夜鶯的前台（原廠，有保固）；大街的構裝店「備品庫」 | 蚌殼市的老攤 |
 | 織女 | 崑崙的網內商城（九折）；崑崙的前台；備品庫 | 蚌殼市的老攤 |
 | 萬華鏡 | 萬華鏡的前台（鏡像）；備品庫 | 光學迷彩：蚌殼市的老攤 |
-| 黑泉 | 黑泉禮拜亭的後堂；黑泉的前台；備品庫 | 蚌殼市的老攤 |
+| 黑泉 | 黑泉禮拜亭的後堂（含鐵處女）；黑泉的前台（白石門的商店，只有 6 件合法的）；備品庫 | 蚌殼市的老攤 |
 | 同人 | 大街的攤位巷（I～II 級）；同人伺服器的手寫構裝攤 | 同人伺服器的手寫構裝攤；午夜印刷的攤位 |
 | 聖堂 | 牆語者的攤位（聖堂的貨只在這裡） | 牆語者的攤位 |
 | 駭入程式（一律違禁） | — | 蚌殼市的老攤；同人與聖堂的程式在各自的攤位 |
@@ -1123,9 +1124,9 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 - **構裝**：照牌子、類別、系列、等級、合法性選取（13.7 節說牌子落在哪裡），展開成 `fixed_constructs`。比賽版（`cs_maze_*`）與沒有定價的不收。公開的地方（大街、樂園島、前台）不賣違禁的；違禁的只在暗礁（13.1 節）。
 - **營業**：網內的店不打烊（13.1 節）。有時段的店寫 `open`（`time` 是 `dawn`、`morning`、`noon`、`afternoon`、`prime`、`late`；`weekday` 0 是週一）。成人向的櫥窗與深夜櫃另開一間夜間才開的 `shop`，白天的那一間只放非成人向的。時段是整段，所以「0～4 點」「22～4 點」用最接近的 `late`（23～3 點）；四十二番街的夜間櫥窗 SITES 沒寫幾點，暫定 `prime`＋`late`（19～3 點）。
 - **買**：網內的店買得到、也收背包裡備用的構裝（見表後面的「收購」）。買到的東西放進背包（`inventory`），和創作構裝的產出同一個放法。
-- **條件店**（0ij）：`shop.requires` 寫核心的條件（好感、旗標、時間……，一個或一個陣列，全部成立才進得去）。不成立整間店不做生意，原因句寫缺什麼（「員工福利社只對緋櫻的員工證開門，你沒有」）。
+- **條件店**（0ij）：`shop.requires` 寫核心的條件（好感、旗標、時間……，一個或一個陣列，全部成立才進得去）。不成立整間店不做生意，原因句寫缺什麼（例：員工福利社的原因句寫緋櫻好感不到 20）。
 - **許可類的貨**（0ij）：種類 `scan_permit: true` 的店，買許可類（`legal: permit`）的構裝要出示執照：背包裡有帶 `license` 標籤的東西（網內許可證 `it_net_permit`，貞網局的許可申請窗口辦；也認帶 `license:<構裝 id>` 標籤的）。沒有就買不了，原因句指到貞網局。暗礁沒有貞網局，不查。
-- **店內的機制**（0ij；每一項都是 `shop` 上的一個欄位，沒寫就沒有）：`order_days` 訂做（買了不進背包，記一筆訂單，幾天後自動送進背包）；`reserve_dc` 預約（買要先預約：魅力＋交涉檢定 DC，成功這一週買得了、失敗要等下週，週一 06:00 換週）；`warranty` 原廠保固（買到的構裝記一次免費修；只記下來，修的那一邊要問）；`bug_die` 老攤（每件買的擲 1d(bug_die)，擲到 1 記成帶著後門或追蹤器；只記下來，不發作）；`showcase` 換櫥窗（每 `days` 天一期，每期從限定款輪流上架一件）。
+- **店內的機制**（0ij；每一項都是 `shop` 上的一個欄位，沒寫就沒有）：`order_days` 訂做（買了不進背包，記一筆訂單，幾天後自動送進背包）；`reserve_dc` 預約（買要先預約：魅力＋交涉檢定 DC，成功這一週買得了、失敗要等下週，週一 06:00 換週）；`warranty` 原廠保固（店的說明寫「售價已含一次原廠維修」；使用者 2026-12-16：不加免費修的邏輯，買的時候照舊記一筆 `ext.trade.warranty`，只是記錄，沒有人讀）；`bug_die` 老攤（店的說明寫「貨來路不明，可能藏著後門或追蹤器」；買的時候照舊擲 1d(bug_die)、擲到 1 記進 `ext.trade.bugs`，只是記錄，不發作、不加掛點）；`showcase` 換櫥窗（每 `days` 天一期，每期從限定款輪流上架一件）。
 
 | 店 id | 街區 | 設施 | 種類 | 貨 | 營業 |
 |---|---|---|---|---|---|
@@ -1141,32 +1142,32 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | `s_avenue_channel_f4` | `b_avenue_channel` | F4 玻璃岸的網內藝廊 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「玻璃岸的網內藝廊」的。預約：`reserve_dc` 13（訪客可以看，買要先預約，失敗就等下週） | 全天 |
 | `s_avenue_channel_f5` | `b_avenue_channel` | F5 女僕公會的網內接待處 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「女僕公會的網內接待處」的 | 全天 |
 | `s_isle_stage_f2` | `b_isle_stage` | F2 深夜場的小劇場「零時」 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「樂園島的深夜場」的 | late（23～3 點） |
-| `s_reef_whalefall_f2` | `b_reef_whalefall` | F2 蚌殼市的老攤 | `net_reef_black` | 構裝：夜鶯、織女、黑泉的 武器 合法性只有違禁 3 級以上；系列 `cs_optical_camo`、`cs_backdoor_key`、`cs_battering_ram`、`cs_bricklayer`、`cs_circuit_breaker`、`cs_throne`、`cs_mop`、`cs_red_dot`。老攤：`bug_die` 6（每件擲 1d6，1 帶後門或追蹤器） | 全天 |
+| `s_reef_whalefall_f2` | `b_reef_whalefall` | F2 蚌殼市的老攤 | `net_reef_black` | 構裝：夜鶯、織女、黑泉的 武器 合法性只有違禁 3 級以上；系列 `cs_optical_camo`、`cs_backdoor_key`、`cs_battering_ram`、`cs_bricklayer`、`cs_circuit_breaker`、`cs_throne`、`cs_mop`、`cs_red_dot`。老攤：`bug_die` 6（說明寫每件 1/6 藏後門或追蹤器；只記錄、不發作） | 全天 |
 | `s_reef_doujin_f2` | `b_reef_doujin` | F2 午夜印刷的攤位 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「午夜印刷的攤位」的 | 全天 |
 | `s_reef_doujin_f3` | `b_reef_doujin` | F3 牆語者的攤位 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「牆語者的攤位」的。構裝：聖堂的 | 全天 |
 | `s_reef_doujin_f4` | `b_reef_doujin` | F4 同人社團的委託台 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「同人社團」的。訂做：`order_days` 3（買了要等 3 天，到了自動進背包） | 全天 |
 | `s_reef_doujin_f5` | `b_reef_doujin` | F5 手寫構裝攤 | `net_reef_stall_d` | 構裝：同人的 | 全天 |
 | `s_atoll_starbelle_f3` | `b_atoll_starbelle` | F3 星旗的網內補給站 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「星旗的網內補給站」的 | 全天 |
 | `s_atoll_kaleido_f3` | `b_atoll_kaleido` | F3 鏡廳的商店 | `net_shop` | 構裝：系列 `cs_mirror_image` 2 級以下 | 全天 |
-| `s_atoll_nightingale_f3` | `b_atoll_nightingale` | F3 夜鶯原廠構裝的櫃台 | `net_shop` | 構裝：系列 `cs_light_blade`、`cs_support_hotline`、`cs_night_patrol` 2 級以下；系列 `cs_support_showcase`、`cs_probe`、`cs_backfiller`、`cs_body_gatekeeper`。原廠保固：`warranty`（買到的構裝記一次免費修） | 全天 |
+| `s_atoll_nightingale_f3` | `b_atoll_nightingale` | F3 夜鶯原廠構裝的櫃台 | `net_shop` | 構裝：系列 `cs_light_blade`、`cs_support_hotline`、`cs_night_patrol` 2 級以下；系列 `cs_support_showcase`、`cs_probe`、`cs_backfiller`、`cs_body_gatekeeper`。原廠保固：`warranty`（說明寫售價已含一次原廠維修；只記錄） | 全天 |
 | `s_atoll_kunlun_f3` | `b_atoll_kunlun` | F3 偏殿的織女網內窗口 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「崑崙的網內商城」的。構裝：系列 `cs_starter_pistol`、`cs_static`、`cs_heat_shroud`、`cs_noise_generator`、`cs_cooling_fan` 不含違禁 | 全天 |
-| `s_atoll_blackspring_f3` | `b_atoll_blackspring` | F3 白石門的商店 | `net_shop` | 構裝：黑泉的 武器、防護 不含違禁（聖歌 II、聖盾 II～IV、貞潔鎖 III～IV；構裝體鐵處女是後堂的、不收）。沒有 SKIN（ITEMS 11.8 黑泉牌的兩套「哪裡拿」都是禮拜亭後堂）。使用者 2026-12-11：以 13.6 節的店表為準，13.3 節指向 13.6 節 | 全天 |
+| `s_atoll_blackspring_f3` | `b_atoll_blackspring` | F3 白石門的商店 | `net_shop` | 構裝：黑泉的 武器、防護 不含違禁（聖歌 II、聖盾 II～IV、貞潔鎖 III～IV；構裝體鐵處女是後堂的、不收）。沒有 SKIN（ITEMS 11.8 黑泉牌的兩套「哪裡拿」都是禮拜亭後堂）。使用者 2026-12-11：以 13.6 節的店表為準，13.3 節指向 13.6 節；2026-12-16：照現狀（6 件、沒有 SKIN、鐵處女在後堂）| 全天 |
 | `s_atoll_hizakura_f3` | `b_atoll_hizakura` | F3 冠冕區的網內接待處 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「冠冕區的網內接待處」的。`requires`：緋櫻好感 20 以上、旗標 `site:tower:invited`（受邀；暫用緋櫻塔「被邀請」的那一個旗標） | 全天 |
 | `s_avenue_channel_f6` | `b_avenue_channel` | F6 黑泉禮拜亭的後堂 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「黑泉的子網（禮拜亭後堂）」的。構裝：黑泉的 不含違禁。`requires`：黑泉好感 10 以上 | 全天 |
 | `s_reef_doujin_f7` | `b_reef_doujin` | F7 特攻姬的聚會場 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「特攻姬的網內聚會」的。`requires`：特攻姬好感 10 以上；`open.weekday` 5（只在週六的聚會時賣） | 週六（weekday 5） |
-| `s_atoll_hizakura_f4` | `b_atoll_hizakura` | F4 緋櫻的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `story:fc_hizakura_member`（社員證，緋櫻線 ④） | 全天 |
-| `s_atoll_starbelle_f4` | `b_atoll_starbelle` | F4 星旗的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:starbelle:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
-| `s_atoll_kunlun_f4` | `b_atoll_kunlun` | F4 崑崙的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:kunlun:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_hizakura_f4` | `b_atoll_hizakura` | F4 緋櫻的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
+| `s_atoll_starbelle_f4` | `b_atoll_starbelle` | F4 星旗的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
+| `s_atoll_kunlun_f4` | `b_atoll_kunlun` | F4 崑崙的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
 | `s_atoll_kunlun_f4_c` | `b_atoll_kunlun` | F4 崑崙的員工福利社・自家構裝 | `net_shop_staff` | 構裝：織女的 2 級以下 不含違禁。`requires` 同上 | 全天 |
-| `s_atoll_nectar_f4` | `b_atoll_nectar` | F4 蜜腺的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:nectar:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
-| `s_atoll_nightingale_f4` | `b_atoll_nightingale` | F4 夜鶯的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:nightingale:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_nectar_f4` | `b_atoll_nectar` | F4 蜜腺的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
+| `s_atoll_nightingale_f4` | `b_atoll_nightingale` | F4 夜鶯的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
 | `s_atoll_nightingale_f4_c` | `b_atoll_nightingale` | F4 夜鶯的員工福利社・自家構裝 | `net_shop_staff` | 構裝：夜鶯的 2 級以下 不含違禁。`requires` 同上 | 全天 |
-| `s_atoll_kaleido_f4` | `b_atoll_kaleido` | F4 萬華鏡的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:kaleido:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_kaleido_f4` | `b_atoll_kaleido` | F4 萬華鏡的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
 | `s_atoll_kaleido_f4_c` | `b_atoll_kaleido` | F4 萬華鏡的員工福利社・自家構裝 | `net_shop_staff` | 構裝：萬華鏡的 2 級以下 不含違禁。`requires` 同上 | 全天 |
-| `s_atoll_eden_f4` | `b_atoll_eden` | F4 伊甸園的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:eden:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
-| `s_atoll_blackspring_f4` | `b_atoll_blackspring` | F4 黑泉的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:blackspring:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_eden_f4` | `b_atoll_eden` | F4 伊甸園的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
+| `s_atoll_blackspring_f4` | `b_atoll_blackspring` | F4 黑泉的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
 | `s_atoll_blackspring_f4_c` | `b_atoll_blackspring` | F4 黑泉的員工福利社・自家構裝 | `net_shop_staff` | 構裝：黑泉的 2 級以下 不含違禁。`requires` 同上 | 全天 |
-| `s_atoll_netvigil_f4` | `b_atoll_netvigil` | F4 貞網局的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:netvigil:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_netvigil_f4` | `b_atoll_netvigil` | F4 貞網局的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：那家企業的好感 20 以上（`favor`，使用者 2026-12-16；不做員工證） | 全天 |
 | `s_atoll_netvigil_f2` | `b_atoll_netvigil` | F2 貞網局的許可申請窗口 | `net_office` | 物品：網內許可證 `it_net_permit`（ITEMS 5.2 節；C$500＝申請 C$200＋考試 C$300） | 全天 |
 
 **店的種類**（`shop_type`，貨都寫在 `shop` 上，所以 `catalog` 是空的）
@@ -1201,22 +1202,23 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 
 - **地圖**：九家共用同一張圖 `map_atoll_staff`（[COMMISSION_MAPS](../content/COMMISSION_MAPS.md) 第 39 節）：員工區與管理區兩層，各有一場遭遇、一個檔案庫，閘門接下一層。設計書沒有畫各家的子網，所以先用同一張（暫定，等使用者決定要不要各畫各的）。
 - **等級與區**：`region` 是 `subnet`（一般子網），`grade` 暫定 3（設計書沒寫這九家的等級）；`faction` 是那家企業（事件的 `$faction` 換成它）。固定子網沒有追蹤度（NETRUNNING 第 5 節）。
-- **怎麼進**：從前台的員工門走進來（有員工證合法、沒有就是入侵，13.6 節）**還沒接**（員工門還是地標，LAYOUTS 第 49 節）。暫時的入口是每家一筆潛入的去處（`net_site`，`kind: netrun`，`setup { fixed }`，`need: deck`，不設 `when`），列在潛入的清單上。員工門接上之後，這九筆去處要不要拿掉由使用者決定。
+- **進入條件**（使用者 2026-12-16：用企業好感，不做員工、錄用、員工證）：每筆 `net_map` 寫 `requires`：`favor { key: <企業>, min: 進入好感 }`（表的「進入好感」欄，九家都是 20）。開子網時查（`fixedBlock`）；不成立不開、原因句寫好感。沒有員工證，也沒有「沒證就是入侵」這一條（13.6 節）。
+- **怎麼進**：前台版面上的員工門（F5）是地標，沒有別的接法；進去的路是每家一筆潛入的去處（`net_site`，`kind: netrun`，`setup { fixed }`，`need: deck`，不設 `when`），列在潛入的清單上，好感不夠時由上面的 `requires` 擋下。
 - **四件事件**：進固定子網的每一張圖時發的 `enter_floor` 帶 `fixed: true`，所以四件在這裡抽得到（不變式 1311 不動：街上、前台、深海、永晝園、委託的子網仍然抽不到）。
 
-| net_map id | 名字 | 前台街區 | 企業（`faction`） | `region` | `grade` | 潛入的去處 | `need` |
-|---|---|---|---|---|---|---|---|
-| `nm_atoll_hizakura` | 緋櫻重工的員工區 | `b_atoll_hizakura` | `hizakura` | `subnet` | 3 | `ns_atoll_hizakura_staff` | `deck` |
-| `nm_atoll_starbelle` | 星旗防務的員工區 | `b_atoll_starbelle` | `starbelle` | `subnet` | 3 | `ns_atoll_starbelle_staff` | `deck` |
-| `nm_atoll_nectar` | 蜜腺生技的員工區 | `b_atoll_nectar` | `nectar` | `subnet` | 3 | `ns_atoll_nectar_staff` | `deck` |
-| `nm_atoll_kaleido` | 萬華鏡的員工區 | `b_atoll_kaleido` | `kaleido` | `subnet` | 3 | `ns_atoll_kaleido_staff` | `deck` |
-| `nm_atoll_nightingale` | 夜鶯系統的員工區 | `b_atoll_nightingale` | `nightingale` | `subnet` | 3 | `ns_atoll_nightingale_staff` | `deck` |
-| `nm_atoll_eden` | 伊甸園的員工區 | `b_atoll_eden` | `eden` | `subnet` | 3 | `ns_atoll_eden_staff` | `deck` |
-| `nm_atoll_kunlun` | 崑崙智造的員工區 | `b_atoll_kunlun` | `kunlun` | `subnet` | 3 | `ns_atoll_kunlun_staff` | `deck` |
-| `nm_atoll_blackspring` | 黑泉能源的員工區 | `b_atoll_blackspring` | `blackspring` | `subnet` | 3 | `ns_atoll_blackspring_staff` | `deck` |
-| `nm_atoll_netvigil` | 貞網局的員工區 | `b_atoll_netvigil` | `netvigil` | `subnet` | 3 | `ns_atoll_netvigil_staff` | `deck` |
+| net_map id | 名字 | 前台街區 | 企業（`faction`） | `region` | `grade` | 進入好感 | 潛入的去處 | `need` |
+|---|---|---|---|---|---|---|---|---|
+| `nm_atoll_hizakura` | 緋櫻重工的員工區 | `b_atoll_hizakura` | `hizakura` | `subnet` | 3 | 20 | `ns_atoll_hizakura_staff` | `deck` |
+| `nm_atoll_starbelle` | 星旗防務的員工區 | `b_atoll_starbelle` | `starbelle` | `subnet` | 3 | 20 | `ns_atoll_starbelle_staff` | `deck` |
+| `nm_atoll_nectar` | 蜜腺生技的員工區 | `b_atoll_nectar` | `nectar` | `subnet` | 3 | 20 | `ns_atoll_nectar_staff` | `deck` |
+| `nm_atoll_kaleido` | 萬華鏡的員工區 | `b_atoll_kaleido` | `kaleido` | `subnet` | 3 | 20 | `ns_atoll_kaleido_staff` | `deck` |
+| `nm_atoll_nightingale` | 夜鶯系統的員工區 | `b_atoll_nightingale` | `nightingale` | `subnet` | 3 | 20 | `ns_atoll_nightingale_staff` | `deck` |
+| `nm_atoll_eden` | 伊甸園的員工區 | `b_atoll_eden` | `eden` | `subnet` | 3 | 20 | `ns_atoll_eden_staff` | `deck` |
+| `nm_atoll_kunlun` | 崑崙智造的員工區 | `b_atoll_kunlun` | `kunlun` | `subnet` | 3 | 20 | `ns_atoll_kunlun_staff` | `deck` |
+| `nm_atoll_blackspring` | 黑泉能源的員工區 | `b_atoll_blackspring` | `blackspring` | `subnet` | 3 | 20 | `ns_atoll_blackspring_staff` | `deck` |
+| `nm_atoll_netvigil` | 貞網局的員工區 | `b_atoll_netvigil` | `netvigil` | `subnet` | 3 | 20 | `ns_atoll_netvigil_staff` | `deck` |
 
-潛入清單的說明（`desc`）：「<企業>前台員工門後面的子網（員工區、管理區兩層）。沒有員工證就是入侵，要自己的甲板。」
+潛入清單的說明（`desc`）：「<企業>前台員工門後面的子網（員工區、管理區兩層）。要那家企業的好感 20 以上、自己的甲板。」
 
 ## 15. 資料的樣子
 

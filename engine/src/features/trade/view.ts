@@ -167,8 +167,8 @@ function perksOf(k: Kernel, state: GameState, entry: ShopEntry): ShopPerks {
     dc: dcFor(entry.reserve_dc, state.rules), state: reserveState(k, state, entry), ask_block: reserveAskBlock(k, state, entry), buy_block: reserveBlock(k, state, entry),
   }
   if (reserve) notes.push(`要先預約才能買（交涉 DC ${reserve.dc}，一週約一次；約失敗要等下週）。`)
-  if (entry.warranty === true) notes.push('原廠保固：在這裡買的構裝有一次免費原廠修。')
-  if (entry.bug_die !== undefined) notes.push(`老攤的貨來路不明：每件有 1/${entry.bug_die} 機率藏著後門或追蹤器。`)
+  if (entry.warranty === true) notes.push('原廠保固：售價已含一次原廠維修（只是說明，不另外記帳）。')
+  if (entry.bug_die !== undefined) notes.push(`老攤的貨來路不明：每件有 1/${entry.bug_die} 機率藏著後門或追蹤器（只是說明，不另外發作）。`)
   const left = windowDaysLeft(state, entry)
   const lim = windowLimited(state, entry)
   const showcase: ShopPerks['showcase'] = left === null ? null : { days: entry.showcase!.days, days_left: left, limited: lim ? { item: lim, name: itemOf(k, lim)?.name ?? lim } : null }

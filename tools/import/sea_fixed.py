@@ -294,7 +294,8 @@ def _atoll_staff(res: dict, bad, sdoc, shs) -> None:
         nid, name, block = _tick(col.get('net_map id', '')), _clean(col.get('名字', '')), _tick(col.get('前台街區', ''))
         faction, region, grade = _tick(col.get('企業', '')), _tick(col.get('region', '')), _int(col.get('grade', ''))
         site, need = _tick(col.get('潛入的去處', '')), _tick(col.get('need', ''))
-        if not (nid and name and block and faction and region and grade and site and need):
+        favor = _int(col.get('進入好感', ''))   # 0iv：進入條件是那家企業的好感（不做員工證）
+        if not (nid and name and block and faction and region and grade and site and need and favor):
             bad('net_map', nid, r.line, '|'.join(r.cells), '欄位讀不出來')
             continue
         mid = 'map_atoll_staff'
@@ -302,7 +303,8 @@ def _atoll_staff(res: dict, bad, sdoc, shs) -> None:
             bad('net_map', nid, r.line, mid, f'COMMISSION_MAPS 沒有轉出 {mid}（地圖沒進包，固定子網進不去）')
             continue
         src = _src(SITES, sec.text, r.line)
-        res['net_map'].append({'id': nid, 'name': name, 'region': region, 'grade': grade, 'faction': faction, 'map': mid})
+        res['net_map'].append({'id': nid, 'name': name, 'region': region, 'grade': grade, 'faction': faction, 'map': mid,
+                                  'requires': [{'kind': 'favor', 'key': faction, 'min': favor}]})
         res['src']['net_map'][nid] = src
         corp = name[:-len('的員工區')] if name.endswith('的員工區') else name
         res['net_site'].append({'id': site, 'name': f'{corp}的員工門', 'kind': 'netrun', 'need': need,

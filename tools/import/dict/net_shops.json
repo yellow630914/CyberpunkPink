@@ -590,12 +590,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "story:fc_hizakura_member",
-          "text": "福利社只對緋櫻的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "hizakura",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 fc_hizakura_member（緋櫻線④ 的社員證，QUESTS 已有）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；緋櫻好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_starbelle_f4",
@@ -608,12 +608,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:starbelle:staff",
-          "text": "福利社只對星旗的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "starbelle",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:starbelle:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；星旗好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_kunlun_f4",
@@ -626,12 +626,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:kunlun:staff",
-          "text": "福利社只對崑崙的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "kunlun",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:kunlun:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；崑崙好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_kunlun_f4_c",
@@ -652,12 +652,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:kunlun:staff",
-          "text": "福利社只對崑崙的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "kunlun",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；崑崙的自家牌子是 orihime（13.7 節）；公開的地方不賣違禁"
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；崑崙的自家牌子是 orihime（13.7 節）；公開的地方不賣違禁；進門要崑崙好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_nectar_f4",
@@ -670,12 +670,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:nectar:staff",
-          "text": "福利社只對蜜腺的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "nectar",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:nectar:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；蜜腺好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_nightingale_f4",
@@ -688,12 +688,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:nightingale:staff",
-          "text": "福利社只對夜鶯的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "nightingale",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:nightingale:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；夜鶯好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_nightingale_f4_c",
@@ -714,12 +714,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:nightingale:staff",
-          "text": "福利社只對夜鶯的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "nightingale",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；夜鶯的自家牌子是 nightingale（13.7 節）；公開的地方不賣違禁"
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；夜鶯的自家牌子是 nightingale（13.7 節）；公開的地方不賣違禁；進門要夜鶯好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_kaleido_f4",
@@ -732,12 +732,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:kaleido:staff",
-          "text": "福利社只對萬華鏡的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "kaleido",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:kaleido:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；萬華鏡好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_kaleido_f4_c",
@@ -758,12 +758,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:kaleido:staff",
-          "text": "福利社只對萬華鏡的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "kaleido",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；萬華鏡的自家牌子是 kaleido（13.7 節）；公開的地方不賣違禁"
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；萬華鏡的自家牌子是 kaleido（13.7 節）；公開的地方不賣違禁；進門要萬華鏡好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_eden_f4",
@@ -776,12 +776,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:eden:staff",
-          "text": "福利社只對伊甸園的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "eden",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:eden:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；伊甸園好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_blackspring_f4",
@@ -794,12 +794,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:blackspring:staff",
-          "text": "福利社只對黑泉的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "blackspring",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:blackspring:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；黑泉好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_blackspring_f4_c",
@@ -820,12 +820,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:blackspring:staff",
-          "text": "福利社只對黑泉的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "blackspring",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；黑泉的自家牌子是 blackspring（13.7 節）；公開的地方不賣違禁"
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；黑泉的自家牌子是 blackspring（13.7 節）；公開的地方不賣違禁；進門要黑泉好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_netvigil_f4",
@@ -838,12 +838,12 @@
       ],
       "requires": [
         {
-          "kind": "flag",
-          "key": "atoll:netvigil:staff",
-          "text": "福利社只對貞網局的員工證開門，你沒有"
+          "kind": "favor",
+          "key": "netvigil",
+          "min": 20
         }
       ],
-      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；只對員工證開門（0ij 條件店）。員工證暫用旗標 atoll:netvigil:staff（人事錄用還沒有做，所以現在進不去）"
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；貞網局好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
     },
     {
       "id": "s_atoll_netvigil_f2",

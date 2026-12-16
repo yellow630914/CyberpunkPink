@@ -4848,7 +4848,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3373 | 場景結束（`activity.end` 的 scene）時 `npcs.sweep` 把這一場的臨時對象一律丟掉：角色、生成資料、關係條目都不留，即使有關係條目也不升格、不進名冊 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
 | 3374 | 寫正文的登場角色（`questCast`）含這一步開出去的任務場景裡生成的臨時對象 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
 | 3375 | 正式包每一處 `$a`～`$d` 都有同一處的 `cast`，`cast` 照設計書的登場（13 處，照表）；整包 strict 載入，任務的載入檢查 0 個錯誤，`questWarnings` 沒有這些線的「全關掉之後，結局走不到」 | 0is | engine/tests/data/0is-quest-scenes.test.ts |
-| 3376 | 條件店：`shop.requires` 全部成立才進得去；不成立 `shopBlock`、`checkout` 都擋，原因句說缺什麼（好感、受邀、員工證、星期）；冠冕區接待處要緋櫻好感 20＋受邀、黑泉後堂要黑泉好感 10、特攻姬聚會場要特攻姬好感 10 且只在週六、員工福利社 9 間都要員工證（「員工證」寫在原因裡）；13 間福利社的 `requires` 都過核心條件的格式檢查（測試：「0ij-A ① 條件店」五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3376 | 條件店：`shop.requires` 全部成立才進得去；不成立 `shopBlock`、`checkout` 都擋，原因句說缺什麼（好感、受邀、星期）；冠冕區接待處要緋櫻好感 20＋受邀、黑泉後堂要黑泉好感 10、特攻姬聚會場要特攻姬好感 10 且只在週六、員工福利社 9 間都要那家企業好感 20（0iv 改；原本是員工證）；13 間福利社的 `requires` 都過核心條件的格式檢查（測試：「0ij-A ① 條件店」五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
 | 3377 | 員工福利社的構裝：自家牌子（崑崙＝織女牌、夜鶯、萬華鏡、黑泉）I～II 級、不含違禁，店型 `net_shop_staff` × 0.8，貨架價是表價的八折（同上第五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
 | 3378 | 許可的構裝買的時候查執照：`scan_permit` 的店買 `permit` 的構裝，背包沒有帶 `license` 標籤的東西就擋、原因指到貞網局；登記與自由的不查；暗礁的三種攤位不查；網內許可證 C$500，買到手就是執照（「0ij-A ③」前三條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
 | 3379 | 二手收購（0ip-B 的補測試）：備用的構裝收得回去、收購價低於買價、照遞減；六種收貨的網內店型都收構裝、辦證窗口不收（同上第四條；改寫 0ip-b.test.ts 的「網內的店種都收構裝」：`net_office` 例外；這一條是 3335 的修改）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
@@ -4872,3 +4872,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3397 | 設定頁一列對到引擎 contentOff 的一組標籤，轉換只增減那一組、不動別的。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
 | 3398 | 預約是引擎的 `trade.reserve` 報告、結果記在這一週、貨架擋依 `buy_block` 更新、這一週不能再約、按鈕不用 `disabled`。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
 | 3399 | 送給引擎 `rules` 變更的 `contentOff` 要是清過的形狀（排序、去重），否則被拒且狀態不變。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3400 | 員工福利社 9 間與 4 間自家構裝店的進門條件是那家企業的好感 20 以上；好感 19 擋下、原因句寫好感且不寫員工證；舊的員工證旗標立了也進不去；好感 20 買得到。 | 0iv | `engine/tests/features/0ij-a.test.ts`「員工福利社 9 間（0iv）」；`tools/import/tests/test_net_shops.py`（13 間 `requires` 都是 `favor` 20） |
+| 3401 | 環礁員工區九張固定子網的進入條件是那家企業的好感 20 以上（`net_map.requires`）；19 時 `fixedBlock` 擋下、原因寫好感，20 放行；潛網點不設 `when`、說明不寫員工證。 | 0iv | `engine/tests/features/0ij-b-places.test.ts`「進入條件是那家企業的好感 20 以上」；`tools/import/tests/test_0ij_b.py::test_net_map_requires_corp_favor` |
+| 3402 | 保固與老攤只寫在店的說明（`perks.notes`）：「售價已含一次原廠維修」「貨來路不明，可能藏著後門或追蹤器」；沒有新增免費修的邏輯或掛點（既有的記錄測試維持）。 | 0iv | `engine/tests/features/0ij-a.test.ts`「0iv：保固與老攤的效果寫在店的說明」 |
+| 3403 | 白石門一致：商店 6 件黑泉合法構裝、沒有 SKIN（既有，`test_0ij_b.py::test_blackspring_gate_shop`、`0ij-b-places.test.ts`「白石門的店」）；本單只改設計書句子，docs 檢查 0 個問題。 | 0iv | engine/tests/features/0ij-a.test.ts |

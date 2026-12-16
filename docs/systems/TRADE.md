@@ -46,8 +46,8 @@
   - 許可：店型 `scan_permit: true`（網內的 `net_shop`、`net_shop_orihime`、`net_shop_staff`）買合法性 `permit` 的構裝要有執照：背包裡有帶 `license` 標籤、或 `license:<構裝 id>` 標籤的東西（網內許可證 `it_net_permit`，貞網局的許可申請窗口賣 C$500；SECURITY 的 `hasLicense` 同一個約定）；沒有就買不了，原因句指到貞網局。暗礁的攤位與現實的店不查。
   - `order_days`（1～60）訂做：買的貨不進背包，記一筆訂單（`ext.trade.orders`），到了交貨時間由 `time.passed`（順序 19）自動送進背包，一份報告 `trade.deliver`（`downtime`）。錢結帳時就付。
   - `reserve_dc`（1～40）預約：買要先預約。預約是主動行動 `trade.reserve`：魅力＋交涉，DC 照 `reserve_dc` 再經難度；成功（含大成功）這一週買得了，失敗要等下週再約（週一 06:00 換週，和洗錢的上限同一個算法）。沒預約只能看貨架。紀錄在 `ext.trade.reserve`。
-  - `warranty`：原廠保固。在這間店買到的構裝，每一件記一次免費修（`ext.trade.warranty[構裝 id]`）。**只記下來**；「破損第一次免費修」要修的那一邊（deck 的原廠修）問它，還沒接（見 dev/work/0ij-a.md 的「需要的介面」）。
-  - `bug_die`（2～100）老攤：每件買的擲 1d(`bug_die`)，擲到 1 記成帶著回報後門或追蹤器（`ext.trade.bugs`；亂數只看存檔種子、店、件）。**只記下來**，不發作（同上）。
+  - `warranty`：原廠保固。在這間店買到的構裝，每一件記一次免費修（`ext.trade.warranty[構裝 id]`）。**只是記錄**，沒有人讀（使用者 2026-12-16：不加免費修的邏輯、不加掛點）；效果寫在店的說明（「售價已含一次原廠維修」，`shopView` 的 `perks.notes`）。
+  - `bug_die`（2～100）老攤：每件買的擲 1d(`bug_die`)，擲到 1 記成帶著回報後門或追蹤器（`ext.trade.bugs`；亂數只看存檔種子、店、件）。**只是記錄**，不發作（同上）；效果寫在店的說明（「貨來路不明，可能藏著後門或追蹤器」）。
   - `showcase`（`{ days, limited }`）換櫥窗：每 `days` 天一期，每期從 `limited`（SKIN 的 id）輪一件限定款上架（亂數只看存檔種子、店、第幾期），貨架上標 `limited`，價錢照 SKIN 的 `price`；一般款照 `fixed_skins` 常駐。
   - 畫面：`shopView` 的 `perks`（`order`、`reserve`、`warranty`、`showcase`、`notes`）給畫面寫每間店的說明與狀態；預約的按鈕要 store 呼叫 `reserveDraft`。
 - 營業時間跟著區的日夜（[DISTRICTS](../world/DISTRICTS.md) 1.4 節）與星期（[LIFE](../world/LIFE.md) 8.1 節）。

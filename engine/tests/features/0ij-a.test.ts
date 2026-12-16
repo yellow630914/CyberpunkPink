@@ -104,15 +104,20 @@ describe('0ij-A ① 條件店 shop.requires', () => {
     expect(g.state.inventory.some((s) => s.id === 'skin_dragon_embroidered_cardigan')).toBe(true)
   })
 
-  it('員工福利社 9 間：沒有員工證進不去（原因寫「員工證」）；有員工證買得到灰西裝；4 間有自家構裝（八折）', () => {
+  it('員工福利社 9 間（0iv）：那家企業的好感不到 20 進不去（原因寫好感、不寫員工證）；好感 20 買得到灰西裝；沒有員工證旗標', () => {
     const corps = ['hizakura', 'starbelle', 'kunlun', 'nectar', 'nightingale', 'kaleido', 'eden', 'blackspring', 'netvigil']
     for (const c of corps) {
       const id = `s_atoll_${c}_f4`
-      const flag = c === 'hizakura' ? 'story:fc_hizakura_member' : `atoll:${c}:staff`
-      prep({ block: `b_atoll_${c}` })
+      expect(shop(id).requires, id).toEqual([{ kind: 'favor', key: c, min: 20 }])
+      prep({ block: `b_atoll_${c}`, favor: { [c]: 19 } })
       const why = shopBlock(g.k, g.state, id)
-      expect(why, id).toContain('員工證')
-      prep({ block: `b_atoll_${c}`, flags: [flag] })
+      expect(why, id).toContain('不接待你')
+      expect(why, id).toContain('好感')
+      expect(why, id).not.toContain('員工證')
+      // 舊的員工證旗標立了也沒用
+      prep({ block: `b_atoll_${c}`, favor: { [c]: 0 }, flags: [c === 'hizakura' ? 'story:fc_hizakura_member' : `atoll:${c}:staff`] })
+      expect(shopBlock(g.k, g.state, id), id).toContain('不接待你')
+      prep({ block: `b_atoll_${c}`, favor: { [c]: 20 } })
       expect(shopBlock(g.k, g.state, id), id).toBeNull()
       const shelf = stockOf(g.k, g.state, id).map((r) => r.item)
       expect(shelf.sort(), id).toEqual(['skin_gray_skirt_suit', 'skin_gray_three_piece_suit'])
@@ -130,8 +135,8 @@ describe('0ij-A ① 條件店 shop.requires', () => {
         expect(cs.get(id)?.legal, id).not.toBe('banned')
       }
     }
-    // 福利社的構裝比表價便宜兩成（員工證＋許可證都有才買得到許可類）
-    prep({ block: 'b_atoll_kaleido', flags: ['atoll:kaleido:staff'] })
+    // 福利社的構裝比表價便宜兩成（好感 20 才進得去）
+    prep({ block: 'b_atoll_kaleido', favor: { kaleido: 20 } })
     const sid = 's_atoll_kaleido_f4_c'
     const first = stockOf(g.k, g.state, sid)[0]!
     const row = shopView(g.k, g.state, sid).shelf.find((r) => r.item === first.item)!
@@ -286,6 +291,13 @@ describe('0ij-A ④ 藝廊預約（玻璃岸的網內藝廊）', () => {
 })
 
 describe('0ij-A ④ 夜鶯的原廠保固', () => {
+  it('0iv：保固與老攤的效果寫在店的說明（售價已含一次原廠維修／貨來路不明可能藏後門或追蹤器），沒有加免費修的邏輯', () => {
+    prep({ block: 'b_atoll_nightingale' })
+    expect(shopView(g.k, g.state, 's_atoll_nightingale_f3').perks.notes.join('')).toContain('售價已含一次原廠維修')
+    prep({ block: 'b_reef_whalefall' })
+    expect(shopView(g.k, g.state, 's_reef_whalefall_f2').perks.notes.join('')).toContain('藏著後門或追蹤器')
+  })
+
   it('在夜鶯原廠櫃台買的構裝記一次免費修；別的店買的不記；同一件買兩件記兩次', () => {
     prep({ block: 'b_atoll_nightingale', inv: ['it_net_permit'] })
     expect(shop('s_atoll_nightingale_f3').warranty).toBe(true)

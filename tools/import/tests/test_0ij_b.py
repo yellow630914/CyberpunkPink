@@ -34,6 +34,14 @@ class Ij(unittest.TestCase):
             m = maps[f'nm_atoll_{x}']
             self.assertEqual((m['region'], m['faction'], m['map']), ('subnet', x, 'map_atoll_staff'))
 
+    def test_net_map_requires_corp_favor(self):
+        # 0iv（使用者 2026-12-16）：進員工區看那家企業的好感 20 以上，沒有員工證
+        for x in CORPS:
+            m = self.by('net_map', f'nm_atoll_{x}')
+            self.assertEqual(m['requires'], [{'kind': 'favor', 'key': x, 'min': 20}])
+            self.assertNotIn('員工證', self.by('net_site', f'ns_atoll_{x}_staff')['desc'])
+            self.assertNotIn('when', self.by('net_site', f'ns_atoll_{x}_staff'))
+
     def test_net_site_points_to_map(self):
         for x in CORPS:
             s = self.by('net_site', f'ns_atoll_{x}_staff')

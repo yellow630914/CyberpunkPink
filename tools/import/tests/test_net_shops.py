@@ -158,7 +158,7 @@ class Build(unittest.TestCase):
             self.assertEqual(self.by[sid]['block'], f'b_atoll_{c}')
             self.assertEqual(set(self.by[sid]['fixed_skins']), {'skin_gray_three_piece_suit', 'skin_gray_skirt_suit'})
             self.assertEqual(len(self.by[sid]['requires']), 1)
-            self.assertEqual(self.by[sid]['requires'][0]['kind'], 'flag')
+            self.assertEqual(self.by[sid]['requires'], [{'kind': 'favor', 'key': c, 'min': 20}])   # 0iv：企業好感 20（不做員工證）
         own = {'kunlun': 'orihime', 'nightingale': 'nightingale', 'kaleido': 'kaleido', 'blackspring': 'blackspring'}
         for c, brand in own.items():
             s = self.by[f's_atoll_{c}_f4_c']

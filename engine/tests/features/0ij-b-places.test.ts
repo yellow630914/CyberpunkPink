@@ -11,6 +11,7 @@ import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { bodyworkHere } from '../../src/features/bodywork'
 import { eligibleEvents, scopeOf } from '../../src/features/director'
+import { fixedBlock } from '../../src/features/netrun'
 import { buyBlock, shopHere } from '../../src/features/vehicles'
 
 type Rec = Record<string, any>
@@ -122,6 +123,23 @@ describe('環礁員工區的固定子網（SITES 13.10；COMMISSION_MAPS 39）',
       const sites = list('net_site').filter((s) => s.setup?.fixed === m.id)
       expect(sites, m.id).toHaveLength(1)
       expect(sites[0]!.kind).toBe('netrun')
+    }
+  })
+
+  it('進入條件是那家企業的好感 20 以上（0iv）：不到不開、原因寫好感；沒有員工證；員工門的潛網點不設 when', () => {
+    for (const m of NM) {
+      expect(m.requires, m.id).toEqual([{ kind: 'favor', key: m.faction, min: 20 }])
+      const st = clone(g.state)
+      st.meters = { ...st.meters, favor: { [m.faction]: 19 } } as GameState['meters']
+      const why = fixedBlock(g.k, st, m as never)
+      expect(why, m.id).toHaveLength(1)
+      expect(why[0], m.id).toContain('好感')
+      expect(why[0], m.id).not.toContain('員工證')
+      st.meters = { ...st.meters, favor: { [m.faction]: 20 } } as GameState['meters']
+      expect(fixedBlock(g.k, st, m as never), m.id).toEqual([])
+      const site = list('net_site').find((x) => x.setup?.fixed === m.id)!
+      expect(site.when, m.id).toBeUndefined()
+      expect(site.desc, m.id).not.toContain('員工證')
     }
   })
 
