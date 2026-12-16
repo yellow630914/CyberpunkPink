@@ -15,7 +15,7 @@
   - `restoreFrom`（撤退、回到快照）讓 `next.packs` 跟著現在的走，不退回快照那一刻（快照之後換過包時，記錄原本會寫著已經拿掉的包、漏掉新換上的；同一類的錯，順手用最小改法處理，見 ADR 第三節）。
   - `Game.packs`、`load`、`setPacks`、`rewind`、`appliedPacks` 的說明照新的行為改。
 - `engine/src/core/types/state.ts`：`GameState.packs` 的說明寫明讀檔後它不等於「現在套上的包」，要問現在套上哪些包看 `Game.packs` 或載入報告。
-- 文件：DATA 15.5（「讀檔之後」那一條改寫、`setPacks` 那一條補一句、`rejected` 那一句補「開局、換包時」）；UI 15.3「讀檔時包不見了或版本變了」那一條補一句；dev/adr/0024 第 721 行加註被 0121 改掉；dev/invariants.md 第 1390、1391 條照新的行為改句子，檔尾加三條（待編號）。
+- 文件：DATA 15.5（「讀檔之後」那一條改寫、`setPacks` 那一條補一句、`rejected` 那一句補「開局、換包時」）；UI 15.3「讀檔時包不見了或版本變了」那一條補一句；dev/adr/0024 第 721 行加註被 0121 改掉；dev/invariants.md 第 1390、1391 條照新的行為改句子，加三條 3641～3643。
 
 ## 查過、不用改的（把 `state.packs` 當「現在套上的包」的地方）
 - 引擎：`Game.packs`、`newGame` 沒給 `packs` 時用的、載入報告都看 `appliedPacks`／`loadWorld`，不讀 `state.packs`；功能、AI 提示、存檔的 meta（存檔清單）都沒用到。
