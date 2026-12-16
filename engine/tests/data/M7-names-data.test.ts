@@ -15,7 +15,7 @@ const TABLES = FIELD_TABLES as Record<string, FieldTable>
 const TITLE_KINDS: Record<string, string> = { quest: 'title' }
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-describe('M7-names：每一張欄位表都有名稱欄位', () => {
+describe('M7-names：每一張欄位表都有名稱欄位', { tags: ['code'] }, () => {
   it('名稱欄位：quest 是 title，其餘是 name；列在 required、有 x-cpp.label、是文字（type: string 或 cpp:text）', () => {
     const bad: string[] = []
     for (const [kind, t] of Object.entries(TABLES)) {

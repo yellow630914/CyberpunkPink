@@ -421,7 +421,7 @@ describe('不變式 2424：寫 opinion：ev_op_<n> 綁在一場輿論戰', () =>
   })
 })
 
-describe('不變式 2425：參數表與欄位表', () => {
+describe('不變式 2425：參數表與欄位表', { tags: ['code'] }, () => {
   const read = (rel: string): Rec => JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/schemas/${rel}`, import.meta.url)), 'utf8')) as Rec
   it('effect/commission_link.json 的例子過得了格式檢查', () => {
     const table = read('params/effect/commission_link.json')

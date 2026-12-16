@@ -1,0 +1,150 @@
+# 測試的三層（0do；dev/test-harness.md 第 8 節）的 GitHub Actions 範本。
+# 先不啟用：放在 dev/ci/，要用時複製到 .github/workflows/test.yml（由總指揮決定，啟用前先和使用者確認）。
+#
+#   每次推送（push）：engine 的冒煙、分層、資料、不變式編號＋engine／ui 和這次推送直接相關的測試（tools/tests/related.mjs）。
+#   每晚（schedule）：全部——engine 主套件、ui 全部、tools/import 的 python。
+#   手動（workflow_dispatch）：選一項——長時間（tests/long）、效能（tests/bench）、待完成（pending）、真 AI（tests/real-ai）、轉換器的待完成；
+#                              也可以手動跑一次每晚的那一層（nightly）。
+# 記憶體：vitest 用 3 GB（NODE_OPTIONS）；這裡不跑 tsc／vue-tsc（型別檢查照舊由各工單自己跑）。
+name: tests
+
+on:
+  push:
+    branches: ['**']
+  schedule:
+    - cron: '23 18 * * *' # 每晚 UTC 18:23（台北 02:23）
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 手動跑哪一項
+        type: choice
+        default: long
+        options: [long, bench, pending, real-ai, python-pending, nightly]
+
+concurrency:
+  group: tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  NODE_OPTIONS: --max-old-space-size=3072
+
+jobs:
+  push:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 要比對推送之前的那一版
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            engine/package-lock.json
+            ui/package-lock.json
+      - run: npm ci
+        working-directory: engine
+      - run: npm ci
+        working-directory: ui
+      - name: 和哪一版比
+        id: since
+        run: |
+          before='${{ github.event.before }}'
+          # 新分支（全 0）或推送之前的那一版不在歷史裡（強推）：退回上一個提交
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then before=HEAD~1; fi
+          echo "ref=$before" >> "$GITHUB_OUTPUT"
+      - name: 測試分類清單
+        run: node tools/tests/kinds.mjs --check
+      - name: engine（冒煙、分層、資料、不變式編號＋直接相關）
+        run: npm run test:push -- --since ${{ steps.since.outputs.ref }}
+        working-directory: engine
+      - name: ui（直接相關）
+        if: always()
+        run: npm run test:push -- --since ${{ steps.since.outputs.ref }}
+        working-directory: ui
+
+  nightly:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.part == 'nightly')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            engine/package-lock.json
+            ui/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci
+        working-directory: engine
+      - run: npm ci
+        working-directory: ui
+      - name: engine 主套件
+        run: npm run test:nightly
+        working-directory: engine
+      - name: ui 全部
+        if: always()
+        run: npm run test:nightly
+        working-directory: ui
+      - name: tools/import 的 python（轉換器）
+        if: always()
+        run: python3 -I -m unittest discover -s tools/import/tests -t tools/import
+
+  manual:
+    if: github.event_name == 'workflow_dispatch' && inputs.part != 'nightly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: inputs.part != 'python-pending'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            engine/package-lock.json
+            ui/package-lock.json
+      - uses: actions/setup-python@v5
+        if: inputs.part == 'python-pending'
+        with:
+          python-version: '3.13'
+      - run: npm ci
+        if: inputs.part != 'python-pending'
+        working-directory: engine
+      - run: npm ci
+        if: inputs.part == 'pending'
+        working-directory: ui
+      - name: 長時間（engine/tests/long）
+        if: inputs.part == 'long'
+        run: npm run test:long
+        working-directory: engine
+      - name: 效能（engine/tests/bench）
+        if: inputs.part == 'bench'
+        run: npm run test:bench
+        working-directory: engine
+      - name: 待完成（engine/tests/pending；工單做完之前照預期失敗）
+        if: inputs.part == 'pending'
+        continue-on-error: true
+        run: npm run test:pending
+        working-directory: engine
+      - name: 待完成（ui/tests/pending）
+        if: inputs.part == 'pending'
+        continue-on-error: true
+        run: npm run test:pending
+        working-directory: ui
+      - name: 真 AI（engine/tests/real-ai；npm run test:real-ai 隨 0s 的分支合回來；沒有金鑰整批略過）
+        if: inputs.part == 'real-ai'
+        env:
+          CPP_API_KEY: ${{ secrets.CPP_API_KEY }} # 只放在 repo 的 secrets；不印、不寫檔
+        run: npm run test:real-ai
+        working-directory: engine
+      - name: 轉換器的待完成（tools/import/pending）
+        if: inputs.part == 'python-pending'
+        continue-on-error: true
+        run: cd tools/import && for f in pending/test_*.py; do python3 -I "$f" || exit 1; done

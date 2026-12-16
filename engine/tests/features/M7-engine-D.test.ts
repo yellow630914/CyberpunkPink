@@ -360,7 +360,7 @@ describe('2283 效果 item 給零件（AUDIT-quests AUD-Q1）', () => {
 
 // ---- 2284 ----
 
-describe('2284 欄位表', () => {
+describe('2284 欄位表', { tags: ['code'] }, () => {
   const table = (kind: string): Rec => JSON.parse(readFileSync(new URL(`../../data/schemas/${kind}.json`, import.meta.url), 'utf8'))
   it('part.json 有 fx（物件，寬鬆）與 style_tag（字串）', () => {
     const p = table('part').properties

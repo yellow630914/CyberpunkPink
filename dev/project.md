@@ -60,11 +60,12 @@ L0 型別 → L1 純工具 → L2 內容 → L3 狀態核心 → L4 規則核心
 - 資料夾與層的對照：`.claude/cpp/project.json` 的 `layers`。功能寫在 `engine/src/features/<功能>/`，做完在 `engine/src/features/index.ts` 的 `FEATURES` 加一行。
 - 功能只從 `engine/src/core`（寫成 `'../../core'`）import；測試可以另外 import `engine/src/testkit`（狀態工廠 `makeState`、`makeGame`，不變式檢查 `observed`）。
 - 介面的驗收測試在 `ui/tests/pending/`，跑法：在 `ui/` 跑 `npx vitest run --config vitest.pending.config.ts`。
+- **三層**（0do；細節見 dev/test-harness.md 第 8 節）：每次推送 `npm run test:push`（冒煙、分層、資料＋改到的檔直接相關的測試；`-- --since <ref>` 指定和哪一版比）、每晚 `npm run test:nightly`（＝`npm test`）、手動 `npm run test:manual`（`tests/long`＋`tests/bench`；單項 `test:long`、`test:bench`）。ui/ 有同名的三個。測試分「業務」「程式」兩類，清單在 `dev/tests-index.json`，在 repo 根 `node tools/tests/kinds.mjs` 查。
 
 ## 測試準則（使用者 2026-11-27）
 
 - **步驟之間不跑全套把關**：總指揮不在步驟之間跑全套測試，下一步不必等上一步全綠。
-- **每張工單**：做的代理照舊跑自己工單的測試與 `npx tsc --noEmit`（介面的跑自己的測試與 `vue-tsc`）。回報的紅燈只記下來、不擋進度。
+- **每張工單**：做的代理照舊跑自己工單的測試與 `npx tsc --noEmit`（介面的跑自己的測試與 `vue-tsc`）；推送前要確認的跑 `npm run test:push`（不是整套）。回報的紅燈只記下來、不擋進度。
 - **記紅燈**：每張工單提交時，在提交訊息或 dev/status.md 記一句代理回報的紅燈（例：「紅 2：xxx 測試，疑似 yyy 造成」；沒有就寫「紅 0」）。不為此花額外的測試時間，收尾時好回頭找。
 - **全套集中在每個 M 級的收尾**（engine 的 `npm test`、`npm run test:smoke`，ui 的 `npm test`），順序：冒煙 → 審查 → 修正批 → 白箱、邊界、探針。
 

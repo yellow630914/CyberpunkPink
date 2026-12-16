@@ -469,7 +469,7 @@ describe('2403 戰敗抽版本避開開不了的（GA1）', () => {
 
 // ---- 2404 ----
 
-describe('2404 欄位表與參數表', () => {
+describe('2404 欄位表與參數表', { tags: ['code'] }, () => {
   const read = (p: string): Rec => JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/schemas/${p}`, import.meta.url)), 'utf8'))
   it('「2404」until 的 enum 有 next_hit_taken；buff 的 mods 有兩個生命百分比；battle_mode 的 numbers 有 hpPct', () => {
     for (const f of ['battle_status.json', 'ability.json', 'params/battle/buff.json', 'params/battle/status.json', 'params/battle/implant.json']) {

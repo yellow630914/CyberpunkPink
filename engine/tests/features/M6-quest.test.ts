@@ -1108,7 +1108,7 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
 })
 
 // ===================================================================================================================
-describe('拿掉 quest、整套照常；分層', () => {
+describe('拿掉 quest、整套照常；分層', { tags: ['code'] }, () => {
   it('沒裝 quest：事件與委託的內容沒有寫 start_quest／counters 時整套照常（效果與條件不存在、不影響別的）', () => {
     const g = makeGame({ features: [STUBS], content: [SUPPORT] }).game
     expect(g.k.effects.has('counters')).toBe(false)

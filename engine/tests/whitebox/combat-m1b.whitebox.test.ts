@@ -53,7 +53,7 @@ const tagsOf = (run: { beats: Array<{ tag?: string }> }): string[] => run.beats.
 // schema.ts：格式檢查的小工具與數量
 // =====================================================================================================================
 
-describe('白箱 schema（features/combat/schema.ts；dev/adr/0015 第一節的格式檢查）', () => {
+describe('白箱 schema（features/combat/schema.ts；dev/adr/0015 第一節的格式檢查）', { tags: ['code'] }, () => {
   it('每一個檢查函式合格回傳 null，不合格回傳一句寫出原因的話', () => {
     expect(F(3)).toBeNull()
     expect(F('2d6+1')).toBeNull()

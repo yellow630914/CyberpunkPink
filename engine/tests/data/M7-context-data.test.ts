@@ -24,7 +24,7 @@ const descProps = (kind: string): Array<[string, Rec]> => Object.entries((FIELD_
 // 這張單裡有欄位表的描述（pc 是外殼內建、沒有欄位表）
 const TABLE_KINDS = ['npc', 'faction', 'district', 'block', 'site', 'facility_type', 'net_region']
 
-describe('2230：欄位表與登記的描述一致', () => {
+describe('2230：欄位表與登記的描述一致', { tags: ['code'] }, () => {
   it('每一個登記的描述（不含 pc）都有欄位表；標 desc 的欄位 id 集合等於登記的欄位 id', () => {
     const { game: g } = game()
     const defs = g.k.prompts.desc.list().filter((d) => d.kind !== 'pc')

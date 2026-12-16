@@ -225,7 +225,7 @@ describe('不變式 2159：兩段 { event, then }：先演 event；接受之後�
   })
 })
 
-describe('不變式 2160：defeat 的格式（敵人的檢查與欄位表）', () => {
+describe('不變式 2160：defeat 的格式（敵人的檢查與欄位表）', { tags: ['code'] }, () => {
   it('收：事件或種類、陣列、inherit、none、disconnect、{ disconnect }、{ event, then }；不收：別的', () => {
     for (const d of ['lab', ['lab', 'fed'], 'inherit', 'none', 'disconnect', { disconnect: true }, { disconnect: true, sink: [5, 10], deposit: true }, { event: 'pinned', then: 'lab' }, { event: ['pinned'] }]) {
       expect(problems((netFoe('en_t_df', { defeat: d }))), JSON.stringify(d)).toBe('')
