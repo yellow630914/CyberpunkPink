@@ -1438,7 +1438,17 @@ export const useEngine = defineStore('engine', () => {
   const contentName = (kind: string, id: string): string | undefined => game.k.content.get<{ id: string; name?: string }>(kind, id)?.name
   /** 報告變更的每一行：引擎的 k.changes.describe（item 的名稱引擎已寫，待修 0w；介面不再特別處理）。 */
   function describeChanges(s: GameState, changes: readonly Change[]): string[] {
-    return game.k.changes.describe(withLeftNames(s), changes)
+    return game.k.changes.describe(withLeftNames(s), changes).map(factionFullName)
+  }
+  /**
+   * 變更晶片上的勢力簡稱換成全名（0ju-B：「好感（特攻）+1」不易懂，寫成「好感（特攻姬）+1」）：引擎描述量表的對象時優先用勢力的 short，
+   * 這裡只在第一組括號正好是某個勢力的簡稱（而且全名不一樣）時換成內容裡的全名；只改顯示的字，不碰數字與規則。
+   */
+  function factionFullName(line: string): string {
+    const m = /^([^（]*)（([^）]+)）/.exec(line)
+    if (!m) return line
+    const hit = game.k.content.list<{ id: string; name?: string; short?: string }>('faction').find((f) => f.short === m[2] && typeof f.name === 'string' && f.name !== f.short)
+    return hit ? `${m[1]}（${hit.name}）${line.slice(m[0].length)}` : line
   }
   /**
    * 已經不在 state.actors 的人的名字（0dy）：事件臨時生成的人（tmp_*）、借來的人離場後角色被拿掉，引擎描述變更時查不到就露出 id（「親密度（tmp_1_a） +1」）。

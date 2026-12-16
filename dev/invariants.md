@@ -5171,3 +5171,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3695 | 0ju-A：歡場任務點 3 掛在夢露身上；走過去進神社帶 enter_facility，新年參拜第一次一定出（guarantee_once）；玩家看得到的字沒有工單號開頭的括號備註。 | 0ju | engine/tests/features/0ju-a.test.ts |
 | 3696 | 高-3：一個人的身體只歸一個功能管（主角歸 creation、其餘歸 npcs）；夥伴做療程或手術要在名冊上、親密度到 companion.affinity 門檻，錢與時間由主角出，療程與休養記在他身上，夥伴的長不出主角用的 body_change 與每日事件。 | 高-3 | engine/tests/features/high-3-companion-body.test.ts |
 | 3697 | 高-4：車庫生技的療程不驗受體、不看蜜腺好感、不做手術；變異開始時就擲好，只在做完那次多長或縮一級，候選不含胸與臉，停掉就沒有。 | 高-4 | engine/tests/features/high-4-garage-bio.test.ts |
+| 3698 | 0ju-B：店內點任務步驟會走到店主旁；路上事件結束跳結果小窗；開場小窗開著時出口灰掉並寫原因（介面只編排，不寫規則）。 | 0ju | ui/tests/fixui/0ju-b.test.ts |

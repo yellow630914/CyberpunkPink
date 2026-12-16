@@ -41,9 +41,11 @@ function cardOf(reports: Report[] | undefined): EngineLogEntry | null {
 async function choose(id: string) {
   const r = await e.event.choose(id)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在選不了這個。', 'warn'); return }
-  result.value = cardOf(r.reports)
-  // 視窗在選完那一刻可能已經卸載（事件收掉了、結果還沒寫上）：同時交給 ui，讓事件視窗接回去；嵌在戰敗與戰鬥之後面板裡的不用
-  if (e.eventInline === 0) ui.eventResult = result.value
+  const card = cardOf(r.reports)
+  result.value = card
+  // 視窗在選完那一刻可能已經卸載（事件收掉了、結果還沒寫上）：同時交給 ui，讓事件視窗接回去；嵌在戰敗與戰鬥之後面板裡的不用。
+  // 這裡要用 card 不能讀 result.value：v-model 由外面持有時，讀回來的還是舊值（0ju-B：0js-B 寫成 result.value，永遠是 null，結果小窗沒開）
+  if (e.eventInline === 0) ui.eventResult = card
 }
 async function freeAction() {
   if (why.value) { warn(why.value); return }

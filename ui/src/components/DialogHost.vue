@@ -86,13 +86,15 @@ watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(eng.waitingActi
   <LiveSettle v-if="eng.live.settled() && ui.top?.name !== 'live'" :card="eng.live.settled()!" floating @close="eng.live.dismissSettled()" />
   <!-- 永晝園的散場結算頁（evergleam.end、evergleam.close）：散場時畫面會換頁，所以不放在對話框的堆疊裡；按「好」關掉 -->
   <EvergleamSettle v-if="eng.evergleam.settled()" :data="eng.evergleam.settled()!" @close="eng.evergleam.dismissSettled()" />
-  <div class="toasts" aria-live="polite">
+  <!-- 開場小窗（右下、縮小）開著時，提示放到左上，不疊在小窗的字上（0ju-B） -->
+  <div class="toasts" :class="{ 'with-intro': eng.quest.intro() !== null }" aria-live="polite">
     <div v-for="t in ui.toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div>
   </div>
 </template>
 
 <style scoped>
 .toasts { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: var(--z-toast); display: grid; gap: var(--space-3); width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+.toasts.with-intro { left: var(--space-5); top: 64px; transform: none; width: min(420px, 45vw); }
 .toast { background: #120D19; color: #F3E9FF; box-shadow: inset 3px 0 0 #45D6C5, 4px 4px 0 #0E0A14; padding: var(--space-4) var(--space-5); font-size: var(--fs-ui); font-weight: 700; }
 .toast.warn { box-shadow: inset 3px 0 0 #FF8A5C, 4px 4px 0 #0E0A14; }
 </style>

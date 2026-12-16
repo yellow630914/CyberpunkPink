@@ -32,6 +32,8 @@ const working = ref(false)
 const refusal = ref('')
 /** 開場小窗還開著：只多寫一句是它擋著（規則是引擎的，這裡只提示；0js-B） */
 const introOpen = computed(() => e.quest.intro() !== null)
+// 小窗關掉（接下來、現在不管）之後，先前被它擋下的紅字原因就不再成立，拿掉（0ju-B）
+watch(introOpen, (o) => { if (!o) refusal.value = '' })
 
 /**
  * AI 寫的委託內容（M7-ai-wiring-a）：簡報打開時問一次引擎的讀表 commission_gen（標題、簡報、各階段一句）。
