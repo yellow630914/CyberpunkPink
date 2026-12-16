@@ -3,7 +3,7 @@
 //   ① event_seed 的 tokens（{ 代號: 值 }）記在長出來的那一筆上，放行時當觸發點的代號帶過去，cast 寫 gen 的那一位就是同一個人。
 //      歡場代班（ev_q_org_pleasure_editor）失敗再排一次時帶 tokens { a: $a } 並先 meet，下一班的編輯是同一位（0jo）。
 //   ② 戴晶片那一班的殘留句寫「只記得開頭和結尾」，接著的編輯事件不矛盾（0jo；選項 3 照 0jl 不限打工做法）。
-//   ③ 歡場任務點 3「狗仔，或者代班」寫了 at（半夢），左欄與備忘錄有地點可以帶路（0jr）。
+//   ③ 歡場任務點 3「狗仔，或者代班」寫了 at，左欄與備忘錄有地點可以帶路（0jr；0ju 把 at 改成掛在夢露身上）。
 //   ④ 新年參拜進行中，稻荷神社那一格有參拜事件（0jq）。
 //   ⑤ 主畫面指南寫「更多」裡的按鈕（0jr）。
 
@@ -138,12 +138,10 @@ describe('0js-A ②：晶片那一班', () => {
 })
 
 describe('0js-A ③：「狗仔，或者代班」有地點', () => {
-  it('任務點 3 寫了 at：半夢的街區（和 3c、3d、3e 同一處）', () => {
+  it('任務點 3 寫了 at（0ju 改成掛在夢露身上，照任務點 2 琥珀的寫法；詳見 0ju-a.test.ts）', () => {
     const q = byId('quest', 'org_pleasure')
     const node = (id: string): Rec => q.nodes.find((n: Rec) => n.id === id)
-    expect(node('3').at).toEqual(node('3c').at)
-    expect(node('3').at.where).toBe('block')
-    expect(node('3').at.block).toBe('b_kabuki42_mid_north')
+    expect(node('3').at).toEqual({ where: 'npc', npc: 'npc_monroe' })
   })
 })
 

@@ -5168,3 +5168,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3692 | 高優先第 2 項：直播目標的事件列表、欄位表（`stream_goal` 的 event 列舉與 key／stage／value_min／value_max 的 onlyWhen）與 `KEY_EVENTS`、`STAGE_EVENTS`、`NUMBER_EVENTS` 一致；`target_out`、`target_down_before_others` 只讀報告裡現有的拍子與戰鬥的單位，不加掛點、不 import 別的功能。 | 高優先第 2 項（PLAN 3.1；DATA 9.2；dev/adr/0122） | engine/tests/features/high-2-stream-goals.test.ts |
 | 3693 | 高優先第 2 項：「目標」是這一場位階最高的敵人（精英以上；開戰時就在場外的不算）；全是雜兵的戰鬥不出這兩種事件；目標每退出戰鬥一次記一次 `target_out`，key 是退出的方式（how）、value 是那時的回合。 | 高優先第 2 項（DATA 9.2） | engine/tests/features/high-2-stream-goals.test.ts |
 | 3694 | 高優先第 2 項：`target_down_before_others` 只在這一場第一個被打倒（down、burnout、subdued、surrendered、pinned）的敵人就是目標時記一次；逃走、拔線、被帶走的不算打倒；同一步裡雜兵先倒、或之前已有敵人倒下都不記。 | 高優先第 2 項（DATA 9.2） | engine/tests/features/high-2-stream-goals.test.ts |
+| 3695 | 0ju-A：歡場任務點 3 掛在夢露身上；走過去進神社帶 enter_facility，新年參拜第一次一定出（guarantee_once）；玩家看得到的字沒有工單號開頭的括號備註。 | 0ju | engine/tests/features/0ju-a.test.ts |

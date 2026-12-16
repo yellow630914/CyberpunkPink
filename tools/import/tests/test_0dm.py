@@ -117,6 +117,20 @@ class CleanText(unittest.TestCase):
         new, _ = dev_text.clean_text('兩天的粥與床鋪就是 `吃飽了` 的來源。', 'sentence')
         self.assertEqual(new, '兩天的粥與床鋪就是吃飽了的來源。')
 
+    def test_ticket_paren_removed(self):
+        # 0ju：工單號開頭的括號備註整個拿掉（0js-A、0iu-B、0jn 這幾種寫法），括號外的句子原樣
+        for note in ('（0js-A：本來不寫 at，左欄與備忘錄沒有地點、點了不帶路；補上半夢）', '(0iu-B：成人記號標在選項上)', '（0jn：事件在選的當下就排進去）', '（0cs-3C：加上家人）'):
+            new, moved = dev_text.clean_text('回半夢找夢露，由你決定怎麼拿。' + note, 'sentence')
+            self.assertEqual(new, '回半夢找夢露，由你決定怎麼拿。', note)
+            self.assertEqual(moved, [note])
+        # 括號開頭不是「工單號：」的不算（日期、一般括號、0 開頭的別的字）
+        for ok in ('他說（0 號門）在北邊。', '（0cs-3）是舊的編號。', '（第 0js 天）。'):
+            self.assertEqual(dev_text.clean_text(ok, 'sentence'), (ok, []))
+        # 樣式清單也擋得住
+        import re as _re
+        hit = [n for n, p in dev_text.DEV_PATTERNS if _re.search(p, '本文（0js-A：備註）')]
+        self.assertIn('開發評語或工單號', hit)
+
     def test_clean_text_unchanged(self):
         s = '引擎蓋打開，司機一直回頭看後面的路。@all_eyes 的聲音說，那三分鐘她想看。骨架是機械的。'
         self.assertEqual(dev_text.clean_text(s, 'sentence'), (s, []))

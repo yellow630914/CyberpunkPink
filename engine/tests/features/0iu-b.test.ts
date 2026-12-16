@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { Game, toMinutes } from '../../src'
 import { RULES_PACK } from '../../data'
-import { ChangeError, tagsAllowed } from '../../src/core'
+import { ChangeError, gridPeople, segmentOf, tagsAllowed } from '../../src/core'
 import { allFeatures } from '../../src/features'
 import { THEMES, themeIsOff, themeOffTags } from '../../src/features/lure/themes'
 import { allowed } from '../../src/features/lure/model'
@@ -63,14 +63,30 @@ function newGame(): Game {
   return g
 }
 
+/** 0ju：任務點掛在人身上（歡場 3 在夢露）時，先去那個人的店、站到她旁邊（她晚上在半夢櫃台） */
+function walkNextTo(g: Game, npc: string): void {
+  g.commit(arrive(g.k, g.state, 'b_kabuki42_mid_north', 'F1'))
+  clearEvents(g)
+  for (let i = 0; i < 96 && segmentOf(g.state.time, g.k.timeRules) !== 'prime'; i++) g.commit({ kind: 'system', action: 't', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 30 } as never], outcome: { result: 'ok', summary: 't' } }), clearEvents(g)
+  g.commit(arrive(g.k, g.state, 'b_kabuki42_mid_north', 'F1'))
+  clearEvents(g)
+  const at = gridPeople(g.k, g.state).find((p) => p.id === npc)!.at as [number, number]
+  for (const to of [[at[0] - 1, at[1]], [at[0], at[1] + 1], [at[0], at[1] - 1], [at[0] + 1, at[1]]] as Array<[number, number]>) {
+    if (g.gridMove(to).status !== 'applied') continue
+    if (gridPeople(g.k, g.state).find((p) => p.id === npc)?.near) return
+  }
+  throw new Error(`走不到 ${npc} 旁邊`)
+}
+
 /** 把任務線寫成進行中、開一個任務點的視窗（繞過開頭的條件與走到標記），回傳視窗的畫面資料。 */
-function openWindow(g: Game, qid: string, node: string, flags: string[] = []) {
+function openWindow(g: Game, qid: string, node: string, flags: string[] = [], nextTo?: string) {
   for (const f of flags) { g.state.flags[`story:${f}`] = true; g.state.flags[f] = true }
   const store = readStore(g.state)
   store.active[qid] = { since: toMinutes(g.state.time), via: 'test', nodes: {}, picks: {}, clocks: {}, picked: {} } as never
   g.commit({ kind: 'system', action: 'test.quest', location: { ...g.state.location }, party: [], timeline: [], changes: [storeChange(store) as never], outcome: { result: 'ok', summary: '（繞過）任務線寫成進行中。' } })
   g.commit({ kind: 'system', action: 'test.favor', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'meter', kind: 'favor', key: 'blackspring', set: 90 } as never, { op: 'meter', kind: 'rep', key: '_', set: 100 } as never], outcome: { result: 'ok', summary: '（繞過）好感。' } })
-  g.commit(arrive(g.k, g.state, 'b_rustbelt_factory_town'))   // 沒寫 at 的任務點要站在街區上
+  if (nextTo) walkNextTo(g, nextTo)
+  else g.commit(arrive(g.k, g.state, 'b_rustbelt_factory_town'))   // 沒寫 at 的任務點要站在街區上
   clearEvents(g)
   g.launch(QUEST_ACTIVITY, { quest: qid, node })
   return windowView(g.k, g.state)
@@ -135,7 +151,7 @@ describe('0iu-B 選項的成人標記：依「選了會不會開成人場景」'
     const win = openWindow(g, 'fc_blackspring', '2b', ['fc_blackspring_returned'])!
     expect(win.options.map((o) => [o.label, o.adult ?? false])).toEqual([['走進格窗的另一邊', true], ['只隔著格窗說話', false]])
     const g2 = newGame()
-    const shift = openWindow(g2, 'org_pleasure', '3', ['org_pleasure_amber'])!
+    const shift = openWindow(g2, 'org_pleasure', '3', ['org_pleasure_amber'], 'npc_monroe')!
     expect(shift.options.map((o) => o.label)).toEqual(['去帶子街', '在半夢代班接待那位編輯，要打一班人偶館的班', '在半夢陪那位編輯喝酒，坐下來聊一次，不用打工'])
     expect(shift.options.every((o) => o.adult === undefined)).toBe(true)
     for (const o of shift.options) expect(o.label).not.toContain('🔞')

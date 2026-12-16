@@ -48,8 +48,8 @@ class GuaranteeOnly(unittest.TestCase):
         self.assertIs(e.get('guarantee_once'), True)
         self.assertEqual(e['repeat_days'], 14)
         self.assertEqual(e['triggers'], ['daily'])
-        # 只有這一件寫保底
-        self.assertEqual([x for x, v in got.items() if v.get('guarantee_once')], ['wa_mm_queen_thin'])
+        # 寫保底的：夜后的牆（0it）與新年參拜（0ju）
+        self.assertEqual(sorted(x for x, v in got.items() if v.get('guarantee_once')), sorted(['wa_mm_queen_thin', 'ev_st_sakura_new_year_prayer']))
 
 
 if __name__ == '__main__':
