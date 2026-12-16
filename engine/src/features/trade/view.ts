@@ -1,9 +1,11 @@
 // L6 功能 trade 給畫面看的商店（UI 3.8 節：抬頭、貨架、背包裡這間店收的東西）。唯讀；改狀態走 checkout.ts。
 
 import type { ContentEntry, DistrictStateRow, GameState, Kernel, StylePick } from '../../core'
-import { clone, districtStateView, meterOf } from '../../core'
+import { MINUTES_PER_DAY, clone, dcFor, districtStateView, meterOf, toMinutes } from '../../core'
 import type { Pay, Quote, ShopEntry } from './model'
 import type { BargainView } from './bargain'
+import type { ReserveState } from './extras'
+import { pendingOrders, requiresBlock, reserveAskBlock, reserveBlock, reserveState } from './extras'
 import { bargainView, temperOf } from './bargain'
 import { blackAccess, blackVisible } from './black'
 import type { BlackAccess } from './black'
@@ -11,7 +13,7 @@ import { buyBlock, dealBlock, favorPayBlock, payBlock, sellBlock, sellPrices, sh
 import { longBlock } from './bargain'
 import { licenseFee } from './license'
 import {
-  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, isProductId, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
+  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, isProductId, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf, windowDaysLeft, windowLimited,
   tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
 
@@ -54,6 +56,21 @@ export interface ShelfRow {
   style_pick?: StylePick
   /** 帶授權鎖的成品：每週要付的授權費（買下後每週帳單收；只顯示）。沒有授權鎖沒有這一格 */
   fee_weekly?: number
+  /** 換櫥窗的限定款（這一期輪到的那一件；0ij）；不是限定款沒有這一格 */
+  limited?: true
+}
+
+/** 店內機制（0ij）：訂做、預約、保固、換櫥窗。沒有的欄位是 null／false；notes 是畫面直接列的說明（一條一句）。 */
+export interface ShopPerks {
+  /** 訂做：幾天交貨；這間店還沒交貨的單（還有幾天） */
+  order: { days: number; pending: Array<{ item: string; name: string; qty: number; days_left: number }> } | null
+  /** 預約：DC（含難度）、這一週的狀態、現在能不能去約（原因；能約是 null）、買被擋的原因（約上了是 null） */
+  reserve: { dc: number; state: ReserveState; ask_block: string | null; buy_block: string | null } | null
+  /** 原廠保固：買到的構裝有一次免費修 */
+  warranty: boolean
+  /** 換櫥窗：幾天換一次、還有幾天換、這一期的限定款 */
+  showcase: { days: number; days_left: number; limited: { item: string; name: string } | null } | null
+  notes: string[]
 }
 
 export interface SellRow {
@@ -125,6 +142,8 @@ export interface ShopView {
   discount: { favor: number; keeper: number; total: number }
   markup: number
   shelf: ShelfRow[]
+  /** 店內機制：訂做、預約、保固、換櫥窗（0ij） */
+  perks: ShopPerks
   /** 今天的優惠（AI 填的；沒有是空陣列；M7-ai-wiring-c） */
   deals: DealView[]
   sell: SellRow[]
@@ -133,6 +152,30 @@ export interface ShopView {
 const nameOf = (k: Pick<Kernel, 'content'>, kind: string, id: string): string => {
   const e = k.content.get<ContentEntry & { name?: string; short?: string }>(kind, id)
   return (kind === 'faction' ? e?.short : undefined) ?? e?.name ?? id
+}
+
+/** 店內機制（訂做、預約、保固、換櫥窗）：沒有這些欄位的店 order／reserve／showcase 是 null、warranty 是 false、notes 是空的。 */
+function perksOf(k: Kernel, state: GameState, entry: ShopEntry): ShopPerks {
+  const notes: string[] = []
+  const days = entry.order_days
+  const order: ShopPerks['order'] = days === undefined ? null : {
+    days,
+    pending: pendingOrders(state, entry.id).map((o) => ({ item: o.item, name: itemOf(k, o.item)?.name ?? o.item, qty: o.qty, days_left: Math.max(0, Math.ceil((o.due - toMinutes(state.time)) / MINUTES_PER_DAY)) })),
+  }
+  if (order) notes.push(`這裡的貨是訂做的：買了要等 ${order.days} 天，到了會自己送進背包。`)
+  const reserve: ShopPerks['reserve'] = entry.reserve_dc === undefined ? null : {
+    dc: dcFor(entry.reserve_dc, state.rules), state: reserveState(k, state, entry), ask_block: reserveAskBlock(k, state, entry), buy_block: reserveBlock(k, state, entry),
+  }
+  if (reserve) notes.push(`要先預約才能買（交涉 DC ${reserve.dc}，一週約一次；約失敗要等下週）。`)
+  if (entry.warranty === true) notes.push('原廠保固：在這裡買的構裝有一次免費原廠修。')
+  if (entry.bug_die !== undefined) notes.push(`老攤的貨來路不明：每件有 1/${entry.bug_die} 機率藏著後門或追蹤器。`)
+  const left = windowDaysLeft(state, entry)
+  const lim = windowLimited(state, entry)
+  const showcase: ShopPerks['showcase'] = left === null ? null : { days: entry.showcase!.days, days_left: left, limited: lim ? { item: lim, name: itemOf(k, lim)?.name ?? lim } : null }
+  if (showcase) notes.push(`櫥窗每 ${showcase.days} 天換一次（還有 ${showcase.days_left} 天），限定款${showcase.limited ? `這一期是「${showcase.limited.name}」` : '這一期沒有'}。`)
+  const req = entry.requires !== undefined ? requiresBlock(k, state, entry) : null
+  if (req) notes.push(req)
+  return { order, reserve, warranty: entry.warranty === true, showcase, notes }
 }
 
 /**
@@ -149,6 +192,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
   const discount = discountOf(k, state, entry)
   const hostility = hostilityOf(k, state, entry)
 
+  const limitedNow = windowLimited(state, entry)
   const shelf: ShelfRow[] = []
   for (const row of stockOf(k, state, entry)) {
     const it = itemOf(k, row.item)
@@ -164,6 +208,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
       ...(type.platform === true ? { price_cash: quote(k, state, entry, row.item, 'buy', { pay: 'cash' }).price } : {}),
       ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}),
       ...(isProductId(k, row.item) ? feeField(k, state, row.item) : {}),
+      ...(row.item === limitedNow ? { limited: true as const } : {}),
     })
   }
 
@@ -215,7 +260,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     closed,
     discount: { favor: discount.favor, keeper: discount.keeper, total: discount.total },
     markup: hostilityMarkup(rules, hostility),
-    shelf, deals, sell,
+    shelf, perks: perksOf(k, state, entry), deals, sell,
   }
 }
 

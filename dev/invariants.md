@@ -4848,3 +4848,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3373 | 場景結束（`activity.end` 的 scene）時 `npcs.sweep` 把這一場的臨時對象一律丟掉：角色、生成資料、關係條目都不留，即使有關係條目也不升格、不進名冊 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
 | 3374 | 寫正文的登場角色（`questCast`）含這一步開出去的任務場景裡生成的臨時對象 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
 | 3375 | 正式包每一處 `$a`～`$d` 都有同一處的 `cast`，`cast` 照設計書的登場（13 處，照表）；整包 strict 載入，任務的載入檢查 0 個錯誤，`questWarnings` 沒有這些線的「全關掉之後，結局走不到」 | 0is | engine/tests/data/0is-quest-scenes.test.ts |
+| 3376 | 條件店：`shop.requires` 全部成立才進得去；不成立 `shopBlock`、`checkout` 都擋，原因句說缺什麼（好感、受邀、員工證、星期）；冠冕區接待處要緋櫻好感 20＋受邀、黑泉後堂要黑泉好感 10、特攻姬聚會場要特攻姬好感 10 且只在週六、員工福利社 9 間都要員工證（「員工證」寫在原因裡）；13 間福利社的 `requires` 都過核心條件的格式檢查（測試：「0ij-A ① 條件店」五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3377 | 員工福利社的構裝：自家牌子（崑崙＝織女牌、夜鶯、萬華鏡、黑泉）I～II 級、不含違禁，店型 `net_shop_staff` × 0.8，貨架價是表價的八折（同上第五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3378 | 許可的構裝買的時候查執照：`scan_permit` 的店買 `permit` 的構裝，背包沒有帶 `license` 標籤的東西就擋、原因指到貞網局；登記與自由的不查；暗礁的三種攤位不查；網內許可證 C$500，買到手就是執照（「0ij-A ③」前三條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3379 | 二手收購（0ip-B 的補測試）：備用的構裝收得回去、收購價低於買價、照遞減；六種收貨的網內店型都收構裝、辦證窗口不收（同上第四條；改寫 0ip-b.test.ts 的「網內的店種都收構裝」：`net_office` 例外；這一條是 3335 的修改）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3380 | 訂做：`order_days` 的店買了不進背包、記一筆訂單、錢當場付；沒到期不送；到期由 `time.passed` 送進背包（報告 `trade.deliver`）、只送一次；不是訂做的店照舊當場拿到。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3381 | 預約：`reserve_dc` 的店沒預約買不了（原因寫預約與 DC）；預約是交涉檢定（報告 `trade.reserve`），成功這一週買得了、失敗要等下週；這一週已經約過不能再約；換週（週一 06:00）要重約；不用預約的店不能約。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3382 | 保固：`warranty` 的店買到的構裝每一件記一次免費修（`ext.trade.warranty`）；別的店買的不記。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3383 | 老攤：`bug_die` 的店每件買的擲 1d(bug_die)，擲到 1 記後門或追蹤器（`ext.trade.bugs`）；同一個存檔同一件結果固定；約 1/6；結帳推進游標；沒有 `bug_die` 的店不擲。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3384 | 換櫥窗：`showcase` 的店每期輪一件限定款上架（標 `limited`），同一期看幾次都一樣、兩種限定款都會輪到、限定款不在常駐的 `fixed_skins`；換期倒數正確。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3385 | 轉換器（tools/import/tests/test_net_shops.py）：條件店與機制欄位只掛在 SITES 寫了的店上；福利社 9 間各有 `requires`、有自家構裝的 4 間多一間；`scan_permit` 只在三種網內店型；SKIN 不賣清單照新資料（限定款算賣出）。 | 0ij-A | tools/import/tests/test_net_shops.py |

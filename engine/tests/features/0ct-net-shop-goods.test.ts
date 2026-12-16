@@ -111,7 +111,8 @@ describe('網內的店的貨（引擎）', () => {
   it('皮店的貨架上有 SKIN、買得到：背包多一件、帳戶少錢', () => {
     const st = at('b_avenue_shops')
     const rows = stockOf(g.k, st, 's_avenue_shops_f1')
-    expect(rows.length).toBe(shop('s_avenue_shops_f1').fixed_skins.length)
+    // 皮店有換櫥窗（0ij）：一般款常駐、限定款每期輪一件，所以多一件
+    expect(rows.length).toBe(shop('s_avenue_shops_f1').fixed_skins.length + 1)
     const id = 'skin_housekeeping_maid_dress'
     expect(rows.find((r) => r.item === id)?.left).toBeGreaterThan(0)
     const before = st.money.cred
@@ -159,7 +160,7 @@ describe('網內的店的貨（引擎）', () => {
     expect(v.shelf.length).toBe(shop('s_avenue_shops_f2').fixed_constructs.length)
     expect(v.shelf.every((r) => r.name.length > 0 && r.price > 0 && r.category === 'construct' && r.tradeCategory === 'electronics')).toBe(true)
     const s2 = shopView(g.k, st, 's_avenue_shops_f1')
-    expect(s2.shelf.length).toBe(shop('s_avenue_shops_f1').fixed_skins.length)
+    expect(s2.shelf.length).toBe(shop('s_avenue_shops_f1').fixed_skins.length + 1)
     expect(s2.shelf.every((r) => r.category === 'skin' && r.tradeCategory === 'apparel')).toBe(true)
     // 背包裡的 SKIN 不出現在收購那一側（構裝收備用的：0ip-B）
     expect(s2.sell.map((r) => r.item).filter((id) => id.startsWith('skin_'))).toEqual([])

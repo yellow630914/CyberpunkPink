@@ -70,6 +70,12 @@
         "label": "scan_registered"
       }
     },
+    "scan_permit": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "scan_permit"
+      }
+    },
     "shop_mult": {
       "type": "number",
       "minimum": 0,
@@ -144,6 +150,7 @@
       "grade_max": 1,
       "cash": true,
       "scan_registered": false,
+      "scan_permit": true,
       "shop_mult": 0.9,
       "temper": -1
     },

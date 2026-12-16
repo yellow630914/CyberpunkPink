@@ -264,6 +264,10 @@ for _id, _what in (('it_street_noodles', '街邊的麵'), ('it_ration_day', '糰
 for _id, _what in (('it_headlamp', '頭燈'), ('it_burner_phone', '拋棄號')):
     _put(_id, f'{SEC_CONS} 日用品表列 {_id}（{_what}）；TRADE 4.1 貿易類別：日用（0gb，商店 catalog 的 daily 才對得上）', trade_category='daily')
 
+# ---- 許可證（0ij；5.2 節日用品表「網內許可證」）----
+# 背包裡有帶 `license` 標籤的東西，security 的 hasLicense 與 trade 的許可類買賣（shop_type.scan_permit）都認；沒有新機制。
+_put('it_net_permit', f'{SEC_CONS} 日用品表列 it_net_permit（網內許可證）；SITES 13.6 貞網局的許可申請窗口；標籤 license（security hasLicense 的約定；0ij）', tags=['license'], trade_category='daily')
+
 # ---- 工具（6 節工具表；0ic）----
 # 工具放在背包裡就算（ITEMS 6「工具放在背包，用的時候自動算」）：寫成 item.effects，由 gear/passive.ts 的 toolPassives 給隊上每個人（背包是整隊共用的）。
 # 為什麼用 effects 而不是另開機制：和 0em／0ep 的被動效果同一套（五種、best 同類只算最高），不新增效果種類、不動檢定本身。

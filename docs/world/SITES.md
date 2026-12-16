@@ -1122,11 +1122,14 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 - **SKIN**：照 [ITEMS](../gear/ITEMS.md) 11.8 節那張表的「哪裡拿」（字要一模一樣），展開成 `fixed_skins`。價錢是 SKIN 自己的 `price`（表價）。
 - **構裝**：照牌子、類別、系列、等級、合法性選取（13.7 節說牌子落在哪裡），展開成 `fixed_constructs`。比賽版（`cs_maze_*`）與沒有定價的不收。公開的地方（大街、樂園島、前台）不賣違禁的；違禁的只在暗礁（13.1 節）。
 - **營業**：網內的店不打烊（13.1 節）。有時段的店寫 `open`（`time` 是 `dawn`、`morning`、`noon`、`afternoon`、`prime`、`late`；`weekday` 0 是週一）。成人向的櫥窗與深夜櫃另開一間夜間才開的 `shop`，白天的那一間只放非成人向的。時段是整段，所以「0～4 點」「22～4 點」用最接近的 `late`（23～3 點）；四十二番街的夜間櫥窗 SITES 沒寫幾點，暫定 `prime`＋`late`（19～3 點）。
-- **買**：網內的店只買不收（買的那一側查得到構裝與 SKIN，賣回去的那一側查不到）。買到的東西放進背包（`inventory`），和創作構裝的產出同一個放法。
+- **買**：網內的店買得到、也收背包裡備用的構裝（見表後面的「收購」）。買到的東西放進背包（`inventory`），和創作構裝的產出同一個放法。
+- **條件店**（0ij）：`shop.requires` 寫核心的條件（好感、旗標、時間……，一個或一個陣列，全部成立才進得去）。不成立整間店不做生意，原因句寫缺什麼（「員工福利社只對緋櫻的員工證開門，你沒有」）。
+- **許可類的貨**（0ij）：種類 `scan_permit: true` 的店，買許可類（`legal: permit`）的構裝要出示執照：背包裡有帶 `license` 標籤的東西（網內許可證 `it_net_permit`，貞網局的許可申請窗口辦；也認帶 `license:<構裝 id>` 標籤的）。沒有就買不了，原因句指到貞網局。暗礁沒有貞網局，不查。
+- **店內的機制**（0ij；每一項都是 `shop` 上的一個欄位，沒寫就沒有）：`order_days` 訂做（買了不進背包，記一筆訂單，幾天後自動送進背包）；`reserve_dc` 預約（買要先預約：魅力＋交涉檢定 DC，成功這一週買得了、失敗要等下週，週一 06:00 換週）；`warranty` 原廠保固（買到的構裝記一次免費修；只記下來，修的那一邊要問）；`bug_die` 老攤（每件買的擲 1d(bug_die)，擲到 1 記成帶著後門或追蹤器；只記下來，不發作）；`showcase` 換櫥窗（每 `days` 天一期，每期從限定款輪流上架一件）。
 
 | 店 id | 街區 | 設施 | 種類 | 貨 | 營業 |
 |---|---|---|---|---|---|
-| `s_avenue_shops_f1` | `b_avenue_shops` | F1 皮店 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「皮店」的 | 全天 |
+| `s_avenue_shops_f1` | `b_avenue_shops` | F1 皮店 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「皮店」的（一般款常駐）。換櫥窗：每 3 天一期，ITEMS 11.8「皮店的限定款」的 SKIN（櫻吹雪聯名、櫻便服・街角聯名）每期輪一件上架（暫定：「每隔幾天」寫幾天沒有定） | 全天 |
 | `s_avenue_shops_f2` | `b_avenue_shops` | F2 構裝店「備品庫」 | `net_shop` | 構裝：夜鶯、織女、黑泉的 武器 不含違禁 2 級以下；夜鶯、織女、黑泉的 防護 不含違禁 4 級以下；夜鶯、織女、黑泉、萬華鏡的 工具 合法性只有自由、登記；系列 `cs_body_gatekeeper` | 全天 |
 | `s_avenue_shops_f3` | `b_avenue_shops` | F3 崑崙的網內商城 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「崑崙的網內商城」的 | 全天 |
 | `s_avenue_shops_f3_orihime` | `b_avenue_shops` | F3 崑崙的網內商城・織女專櫃 | `net_shop_orihime` | 構裝：系列 `cs_starter_pistol`、`cs_static`、`cs_heat_shroud`、`cs_noise_generator`、`cs_cooling_fan` 不含違禁 | 全天 |
@@ -1135,19 +1138,36 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | `s_avenue_shops_f7` | `b_avenue_shops` | F7 攤位巷 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「大街的攤位」的。構裝：系列 `cs_net_cable`、`cs_barrage`、`cs_spam_flooder`、`cs_decoy`、`cs_stud_remover`、`cs_grapple_line` 不含違禁 2 級以下 | 全天 |
 | `s_avenue_channel_f3` | `b_avenue_channel` | F3 四十二番街的網內分店 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「四十二番街的網內分店」的；只放非成人向 | 全天 |
 | `s_avenue_channel_f3_night` | `b_avenue_channel` | F3 四十二番街的網內分店（夜間櫥窗） | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「四十二番街的網內分店」的；只放成人向 | prime（19～23 點）、late（23～3 點） |
-| `s_avenue_channel_f4` | `b_avenue_channel` | F4 玻璃岸的網內藝廊 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「玻璃岸的網內藝廊」的 | 全天 |
+| `s_avenue_channel_f4` | `b_avenue_channel` | F4 玻璃岸的網內藝廊 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「玻璃岸的網內藝廊」的。預約：`reserve_dc` 13（訪客可以看，買要先預約，失敗就等下週） | 全天 |
 | `s_avenue_channel_f5` | `b_avenue_channel` | F5 女僕公會的網內接待處 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「女僕公會的網內接待處」的 | 全天 |
 | `s_isle_stage_f2` | `b_isle_stage` | F2 深夜場的小劇場「零時」 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「樂園島的深夜場」的 | late（23～3 點） |
-| `s_reef_whalefall_f2` | `b_reef_whalefall` | F2 蚌殼市的老攤 | `net_reef_black` | 構裝：夜鶯、織女、黑泉的 武器 合法性只有違禁 3 級以上；系列 `cs_optical_camo`、`cs_backdoor_key`、`cs_battering_ram`、`cs_bricklayer`、`cs_circuit_breaker`、`cs_throne`、`cs_mop`、`cs_red_dot` | 全天 |
+| `s_reef_whalefall_f2` | `b_reef_whalefall` | F2 蚌殼市的老攤 | `net_reef_black` | 構裝：夜鶯、織女、黑泉的 武器 合法性只有違禁 3 級以上；系列 `cs_optical_camo`、`cs_backdoor_key`、`cs_battering_ram`、`cs_bricklayer`、`cs_circuit_breaker`、`cs_throne`、`cs_mop`、`cs_red_dot`。老攤：`bug_die` 6（每件擲 1d6，1 帶後門或追蹤器） | 全天 |
 | `s_reef_doujin_f2` | `b_reef_doujin` | F2 午夜印刷的攤位 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「午夜印刷的攤位」的 | 全天 |
 | `s_reef_doujin_f3` | `b_reef_doujin` | F3 牆語者的攤位 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「牆語者的攤位」的。構裝：聖堂的 | 全天 |
-| `s_reef_doujin_f4` | `b_reef_doujin` | F4 同人社團的委託台 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「同人社團」的 | 全天 |
+| `s_reef_doujin_f4` | `b_reef_doujin` | F4 同人社團的委託台 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「同人社團」的。訂做：`order_days` 3（買了要等 3 天，到了自動進背包） | 全天 |
 | `s_reef_doujin_f5` | `b_reef_doujin` | F5 手寫構裝攤 | `net_reef_stall_d` | 構裝：同人的 | 全天 |
 | `s_atoll_starbelle_f3` | `b_atoll_starbelle` | F3 星旗的網內補給站 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「星旗的網內補給站」的 | 全天 |
 | `s_atoll_kaleido_f3` | `b_atoll_kaleido` | F3 鏡廳的商店 | `net_shop` | 構裝：系列 `cs_mirror_image` 2 級以下 | 全天 |
-| `s_atoll_nightingale_f3` | `b_atoll_nightingale` | F3 夜鶯原廠構裝的櫃台 | `net_shop` | 構裝：系列 `cs_light_blade`、`cs_support_hotline`、`cs_night_patrol` 2 級以下；系列 `cs_support_window`、`cs_probe`、`cs_backfiller`、`cs_body_gatekeeper` | 全天 |
+| `s_atoll_nightingale_f3` | `b_atoll_nightingale` | F3 夜鶯原廠構裝的櫃台 | `net_shop` | 構裝：系列 `cs_light_blade`、`cs_support_hotline`、`cs_night_patrol` 2 級以下；系列 `cs_support_showcase`、`cs_probe`、`cs_backfiller`、`cs_body_gatekeeper`。原廠保固：`warranty`（買到的構裝記一次免費修） | 全天 |
 | `s_atoll_kunlun_f3` | `b_atoll_kunlun` | F3 偏殿的織女網內窗口 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「崑崙的網內商城」的。構裝：系列 `cs_starter_pistol`、`cs_static`、`cs_heat_shroud`、`cs_noise_generator`、`cs_cooling_fan` 不含違禁 | 全天 |
 | `s_atoll_blackspring_f3` | `b_atoll_blackspring` | F3 白石門的商店 | `net_shop` | 構裝：黑泉的 武器、防護 不含違禁（聖歌 II、聖盾 II～IV、貞潔鎖 III～IV；構裝體鐵處女是後堂的、不收）。沒有 SKIN（ITEMS 11.8 黑泉牌的兩套「哪裡拿」都是禮拜亭後堂）。使用者 2026-12-11：以 13.6 節的店表為準，13.3 節指向 13.6 節 | 全天 |
+| `s_atoll_hizakura_f3` | `b_atoll_hizakura` | F3 冠冕區的網內接待處 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「冠冕區的網內接待處」的。`requires`：緋櫻好感 20 以上、旗標 `site:tower:invited`（受邀；暫用緋櫻塔「被邀請」的那一個旗標） | 全天 |
+| `s_avenue_channel_f6` | `b_avenue_channel` | F6 黑泉禮拜亭的後堂 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「黑泉的子網（禮拜亭後堂）」的。構裝：黑泉的 不含違禁。`requires`：黑泉好感 10 以上 | 全天 |
+| `s_reef_doujin_f7` | `b_reef_doujin` | F7 特攻姬的聚會場 | `net_reef_stall` | SKIN：ITEMS 11.8 「哪裡拿」寫「特攻姬的網內聚會」的。`requires`：特攻姬好感 10 以上；`open.weekday` 5（只在週六的聚會時賣） | 週六（weekday 5） |
+| `s_atoll_hizakura_f4` | `b_atoll_hizakura` | F4 緋櫻的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `story:fc_hizakura_member`（社員證，緋櫻線 ④） | 全天 |
+| `s_atoll_starbelle_f4` | `b_atoll_starbelle` | F4 星旗的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:starbelle:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_kunlun_f4` | `b_atoll_kunlun` | F4 崑崙的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:kunlun:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_kunlun_f4_c` | `b_atoll_kunlun` | F4 崑崙的員工福利社・自家構裝 | `net_shop_staff` | 構裝：織女的 2 級以下 不含違禁。`requires` 同上 | 全天 |
+| `s_atoll_nectar_f4` | `b_atoll_nectar` | F4 蜜腺的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:nectar:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_nightingale_f4` | `b_atoll_nightingale` | F4 夜鶯的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:nightingale:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_nightingale_f4_c` | `b_atoll_nightingale` | F4 夜鶯的員工福利社・自家構裝 | `net_shop_staff` | 構裝：夜鶯的 2 級以下 不含違禁。`requires` 同上 | 全天 |
+| `s_atoll_kaleido_f4` | `b_atoll_kaleido` | F4 萬華鏡的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:kaleido:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_kaleido_f4_c` | `b_atoll_kaleido` | F4 萬華鏡的員工福利社・自家構裝 | `net_shop_staff` | 構裝：萬華鏡的 2 級以下 不含違禁。`requires` 同上 | 全天 |
+| `s_atoll_eden_f4` | `b_atoll_eden` | F4 伊甸園的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:eden:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_blackspring_f4` | `b_atoll_blackspring` | F4 黑泉的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:blackspring:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_blackspring_f4_c` | `b_atoll_blackspring` | F4 黑泉的員工福利社・自家構裝 | `net_shop_staff` | 構裝：黑泉的 2 級以下 不含違禁。`requires` 同上 | 全天 |
+| `s_atoll_netvigil_f4` | `b_atoll_netvigil` | F4 貞網局的員工福利社 | `net_shop` | SKIN：ITEMS 11.8 「哪裡拿」寫「企業的網內福利社」的。`requires`：旗標 `atoll:netvigil:staff`（員工證；人事錄用還沒有做，現在進不去） | 全天 |
+| `s_atoll_netvigil_f2` | `b_atoll_netvigil` | F2 貞網局的許可申請窗口 | `net_office` | 物品：網內許可證 `it_net_permit`（ITEMS 5.2 節；C$500＝申請 C$200＋考試 C$300） | 全天 |
 
 **店的種類**（`shop_type`，貨都寫在 `shop` 上，所以 `catalog` 是空的）
 
@@ -1158,21 +1178,20 @@ id：`st_cathedral`｜旗標前綴：`cathedral`｜聖堂前｜3 層｜主：牆
 | `net_reef_stall` | 暗礁的攤位 | 現金晶片或帳戶 | 不掃橋 | × 1 | SITES 13.5：暗礁沒有貞網局，不掃橋；收現金晶片也收帳戶（暫定） |
 | `net_reef_stall_d` | 暗礁的攤位（九折） | 現金晶片或帳戶 | 不掃橋 | × 0.9 | SITES 13.5：手寫構裝攤表價 × 0.9 |
 | `net_reef_black` | 暗礁的老攤 | 現金晶片或帳戶 | 不掃橋 | × 1.3 | SITES 13.5：蚌殼市的老攤表價 × 1.3 |
+| `net_shop_staff` | 網內店（員工福利社） | 帳戶 | 掃橋 | × 0.8 | SITES 13.6：員工福利社的自家 I～II 級構裝打八折；也收備用的構裝 |
+| `net_office` | 網內窗口（辦證） | 帳戶 | 不掃橋 | × 1 | SITES 13.6 貞網局：許可申請窗口，辦得出來的證照表價賣；不收貨（暫定，0ij） |
 
-收購（0ip-B）：五種網內店都收背包裡**備用的構裝**（沒裝在甲板的槽上的；`buys: ["construct"]`），收購價照一般的賣價規則；SKIN 與快駭程式照舊只買不收。
+收購（0ip-B；0ij ③ 補測試）：`net_shop`、`net_shop_orihime`、`net_shop_staff`、`net_reef_stall`、`net_reef_stall_d`、`net_reef_black` 都收背包裡**備用的構裝**（沒裝在甲板的槽上的；`buys: ["construct"]`），收購價照一般的賣價規則（收購比例、二手折扣、遞減都照 TRADE 第 3 節）；SKIN 與快駭程式照舊只買不收。辦證窗口（`net_office`）不收貨（`buys: []`）。
+
+許可類的貨（0ij ③）：`net_shop`、`net_shop_orihime`、`net_shop_staff` 的 `scan_permit` 是 true，買許可類的構裝要有執照（上面「許可類的貨」）；暗礁的三種攤位不查。
 
 **沒有做的店**（原因寫在這裡，等有對應的功能或使用者裁決再開）
 
 | 店 | 原因 |
 |---|---|
-| 冠冕區的網內接待處（b_atoll_hizakura/F3） | 只賣給受邀的客人、緋櫻好感 20 以上：商店沒有「好感門檻」「受邀」的條件 |
-| 黑泉禮拜亭的後堂（b_avenue_channel/F6） | 後堂只對黑泉好感 10 以上的人開門：沒有好感門檻 |
-| 員工福利社（9 間）（b_atoll_*/F4） | 只對員工證開門（13.6 節）：沒有「持有某張證才開門」的條件 |
-| 特攻姬的聚會場（b_reef_doujin/F7） | 只在週六的聚會時賣、特攻姬好感 10 以上：好感門檻沒有 |
-| 蜜腺、伊甸園、貞網局的前台（b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/*） | 13.6 節寫商店沒有貨（型錄、現實的貨、不賣） |
+| 蜜腺、伊甸園、貞網局的前台（b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/F1、F3） | 13.6 節寫商店沒有貨（型錄、現實的貨、不賣）；貞網局的許可申請窗口（F2）是辦證的窗口（0ij） |
 | 擺設店「小房間」、織女的甲板展示間（b_avenue_shops/F5、F6） | 擺設與甲板下單送現實地址：沒有對應的功能 |
 | 置物櫃、獎品兌換所、官方周邊攤、舊帳櫃台（原洗錢櫃台；b_avenue_port/F6、b_isle_pier/F4、b_isle_stage/F5、b_reef_whalefall/F3） | 不是賣貨（寄放、兌換、洗錢）；洗錢櫃台另外：網內的店不開洗錢（net-shops 驗收；唯一的例外是緋櫻銀行網內分行的兌換窗口，`exchange: true` 的站只換現金晶片，不洗錢；0ik④） |
-| 櫻吹雪、街角聯名（皮店的限定款） | 事件 nt_avenue_skin 才上架 |
 
 **前台的企業**：前台（`net_zone: atoll`）的街區寫 `faction`（上面 13.8 節表的最後一欄）。走進前台時 `enter_floor` 的 `where` 多帶 `faction`：`nt_atoll_frontdesk`（客服認得你）在前台抽得到，`$faction` 就是那一家；它的 `where` 是 `{ face: net, region: atoll }`。前台不是固定子網，不帶 `fixed`，所以環礁四件（`where.fixed`；使用者 2026-12-04 裁決：只在網內固定子網）仍然不在前台抽。
 

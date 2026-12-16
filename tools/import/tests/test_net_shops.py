@@ -22,10 +22,10 @@ ROOT = world_common.ROOT
 
 # SITES 13.9 節「沒有做的店」與限定款、不賣的 SKIN：ITEMS 11.8 的「哪裡拿」寫的地方沒有這一類店（或事件、獎品、不賣）。賣不到的就是這幾件
 UNSOLD = {
-    'skin_default_avatar', 'skin_gray_work', 'skin_dome_stage_outfit', 'skin_ace_pilot', 'skin_holy_silver_ceremonial', 'skin_knight_holy_silver_full_plate',
-    'skin_squire', 'skin_drownwatch_standard', 'skin_violet_lightning_tokkou_uniform', 'skin_dragon_embroidered_cardigan', 'skin_beads_night',
-    'skin_gray_three_piece_suit', 'skin_gray_skirt_suit', 'skin_crown_director', 'skin_nomad_sandstorm', 'skin_scarlet_night_festival_yukata',
-    'skin_sakura_blizzard_collab', 'skin_sakura_casual_corner_collab', 'skin_swimsuit_paradise_island',
+    'skin_default_avatar', 'skin_gray_work', 'skin_dome_stage_outfit', 'skin_ace_pilot',
+    'skin_squire', 'skin_drownwatch_standard', 'skin_beads_night',
+    'skin_nomad_sandstorm', 'skin_scarlet_night_festival_yukata',
+    'skin_swimsuit_paradise_island',
 }
 
 
@@ -81,7 +81,7 @@ class Build(unittest.TestCase):
         doc_shops, doc_types, _ = net_shops._doc_rows(ROOT)
         self.assertEqual(set(doc_shops), {s['id'] for s in self.spec['shops']})
         self.assertEqual(set(doc_types), {t['id'] for t in self.spec['types']})
-        self.assertEqual(len(self.shops), 22)   # 0ij-B：多白石門的商店
+        self.assertEqual(len(self.shops), 39)   # 0ct 後續 21 間＋0ij-B：白石門的商店 1＋0ij-A：條件店 3、員工福利社 13、貞網局的許可申請窗口 1
         for sid, s in self.ssrc.items():
             self.assertTrue(s['doc'].startswith('docs/') and s['line'] > 0, sid)
 
@@ -103,6 +103,7 @@ class Build(unittest.TestCase):
 
     def test_sold_and_unsold_skins(self):
         sold = {sk for s in self.shops for sk in s.get('fixed_skins', [])}
+        sold |= {sk for s in self.shops for sk in s.get('showcase', {}).get('limited', [])}   # 皮店的限定款（0ij 換櫥窗）
         self.assertEqual(set(self.sk) - sold, UNSOLD)
 
     def test_adult_goods_only_in_the_night_window(self):
@@ -140,6 +141,53 @@ class Build(unittest.TestCase):
         self.assertEqual({self.cs[c]['series'] for c in self.by['s_atoll_kaleido_f3']['fixed_constructs']}, {'cs_mirror_image'})
         self.assertEqual(max(self.cs[c]['grade'] for c in self.by['s_atoll_kaleido_f3']['fixed_constructs']), 2)
 
+    def test_0ij_conditional_shops(self):
+        # 條件店（0ij）：冠冕區接待處、黑泉後堂、特攻姬聚會場、員工福利社 9 間（其中 4 間有自家構裝的另一間）
+        def keys(sid):
+            r = self.by[sid]['requires']
+            return [(c['kind'], c['key']) for c in (r if isinstance(r, list) else [r])]
+        self.assertEqual(keys('s_atoll_hizakura_f3'), [('favor', 'hizakura'), ('flag', 'site:tower:invited')])
+        self.assertEqual(self.by['s_atoll_hizakura_f3']['requires'][0]['min'], 20)
+        self.assertEqual(keys('s_avenue_channel_f6'), [('favor', 'blackspring')])
+        self.assertEqual(self.by['s_avenue_channel_f6']['requires'][0]['min'], 10)
+        self.assertEqual(keys('s_reef_doujin_f7'), [('favor', 'tokko')])
+        self.assertEqual(self.by['s_reef_doujin_f7']['open'], {'weekday': [5]})
+        corps = ['hizakura', 'starbelle', 'kunlun', 'nectar', 'nightingale', 'kaleido', 'eden', 'blackspring', 'netvigil']
+        for c in corps:
+            sid = f's_atoll_{c}_f4'
+            self.assertEqual(self.by[sid]['block'], f'b_atoll_{c}')
+            self.assertEqual(set(self.by[sid]['fixed_skins']), {'skin_gray_three_piece_suit', 'skin_gray_skirt_suit'})
+            self.assertEqual(len(self.by[sid]['requires']), 1)
+            self.assertEqual(self.by[sid]['requires'][0]['kind'], 'flag')
+        own = {'kunlun': 'orihime', 'nightingale': 'nightingale', 'kaleido': 'kaleido', 'blackspring': 'blackspring'}
+        for c, brand in own.items():
+            s = self.by[f's_atoll_{c}_f4_c']
+            self.assertEqual(s['type'], 'net_shop_staff')
+            self.assertEqual({self.cs[x]['brand'] for x in s['fixed_constructs']}, {brand})
+            self.assertLessEqual(max(self.cs[x]['grade'] for x in s['fixed_constructs']), 2)
+            self.assertEqual(s['requires'], self.by[f's_atoll_{c}_f4']['requires'])
+        self.assertEqual({t['id']: t['shop_mult'] for t in self.types}['net_shop_staff'], 0.8)
+        for sid, e in self.by.items():   # 條件只有 requires 與 open 兩處；別的店不帶
+            if 'requires' in e:
+                self.assertTrue(sid.endswith(('_f3', '_f4', '_f4_c', '_f6', '_f7')), sid)
+
+    def test_0ij_perks_and_permits(self):
+        # 店內的機制（0ij）與許可的檢查：資料只掛在 SITES 13.3～13.6 寫了的那幾間
+        self.assertEqual(self.by['s_avenue_channel_f4']['reserve_dc'], 13)
+        self.assertEqual(self.by['s_reef_doujin_f4']['order_days'], 3)
+        self.assertIs(self.by['s_atoll_nightingale_f3']['warranty'], True)
+        self.assertEqual(self.by['s_reef_whalefall_f2']['bug_die'], 6)
+        sc = self.by['s_avenue_shops_f1']['showcase']
+        self.assertEqual(sc['days'], 3)
+        self.assertEqual(set(sc['limited']), {'skin_sakura_blizzard_collab', 'skin_sakura_casual_corner_collab'})
+        self.assertFalse(set(sc['limited']) & set(self.by['s_avenue_shops_f1']['fixed_skins']))
+        for key in ('reserve_dc', 'order_days', 'warranty', 'bug_die', 'showcase'):
+            self.assertEqual(sorted(sid for sid, e in self.by.items() if key in e).__len__(), 1, key)
+        t = {x['id']: x for x in self.types}
+        self.assertEqual({k for k, v in t.items() if v.get('scan_permit')}, {'net_shop', 'net_shop_orihime', 'net_shop_staff'})
+        self.assertEqual(self.by['s_atoll_netvigil_f2']['fixed'], ['it_net_permit'])
+        self.assertEqual(self.by['s_atoll_netvigil_f2']['type'], 'net_office')
+
     def test_prices_multipliers(self):
         mult = {t['id']: t['shop_mult'] for t in self.types}
         self.assertEqual((mult['net_shop'], mult['net_shop_orihime'], mult['net_reef_stall_d'], mult['net_reef_black']), (1, 0.9, 0.9, 1.3))
@@ -171,7 +219,7 @@ class Written(unittest.TestCase):
     def test_written(self):
         shops, src = pack.read_kind(self.out, 'shop')
         net = [s for s in shops if s['district'] == 'inner_sea']
-        self.assertEqual(len(net), 23)   # 緋櫻銀行網內分行 + 22（0ij-B：多白石門的商店）
+        self.assertEqual(len(net), 40)   # 緋櫻銀行網內分行 + 39
         self.assertTrue(all(src[s['id']]['line'] > 0 for s in net))
         types = {t['id'] for t in pack.read_kind(self.out, 'shop_type')[0]}
         self.assertTrue({'net_shop', 'net_shop_orihime', 'net_reef_stall', 'net_reef_stall_d', 'net_reef_black'} <= types)

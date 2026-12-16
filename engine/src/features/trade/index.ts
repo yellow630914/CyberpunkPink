@@ -33,6 +33,7 @@ import { ContentError, isRecord } from '../../core'
 import { registerBargainEffect, registerBargainKind } from './bargain'
 import { registerDeals } from './deals'
 import { shopBlock } from './checkout'
+import { deliverDraft } from './extras'
 import type { ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import { CONSTRUCT_KIND, OWNER, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, SKIN_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
 
@@ -49,14 +50,19 @@ export { buyBlock, checkout, dealBlock, favorPayBlock, payBlock, planCheckout, r
 export type { Cart, CartLine, CartPay, CheckoutPlan, PricedLine } from './checkout'
 export {
   DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, dealPrice, dealsToday, decayMult, discountOf, favorDiscount,
-  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, programItem, quote, round, shopHoursText, shopOpenNow, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount, wornUid,
+  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, programItem, quote, round, shopHoursText, shopOpenNow, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, windowDaysLeft, windowLimited, windowPeriod, wornCount, wornUid,
 } from './model'
-export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
+export type { BargainRec, BugRow, OrderRow, ReserveRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
 export { localOffer } from './offer'
 export type { LocalOffer } from './offer'
 export { sellHere, shopView } from './view'
 export type { DealView, SellHere, SellRow, ShelfRow, ShopView } from './view'
 export { licenseFee, licenseLock } from './license'
+export {
+  DELIVER_ACTION, RESERVE_ACTION, bugRolls, deliverDraft, dueOf, hasPermit, pendingOrders, permitBlock, requiresBlock, reserveAskBlock, reserveBlock, reserveState, warrantyOf, weekOf,
+} from './extras'
+export type { ReserveState } from './extras'
+export { reserveBlockNow, reserveDraft } from './reserve'
 
 export { brandList, shopProblems, shopsAt } from './model'
 
@@ -78,6 +84,7 @@ export const tradeFeature: Feature = {
         ...(e.fixed_products ?? []).map((i): [string, string] => ['blueprint', i]),
         ...(e.fixed_constructs ?? []).map((i): [string, string] => [CONSTRUCT_KIND, i]),
         ...(e.fixed_skins ?? []).map((i): [string, string] => [SKIN_KIND, i]),
+        ...(e.showcase?.limited ?? []).map((i): [string, string] => [SKIN_KIND, i]),
       ],
     })
 
@@ -91,6 +98,12 @@ export const tradeFeature: Feature = {
 
     // ---- 今天的優惠（AI 的填表 flavor_shop；M7-ai-wiring-c）----
     registerDeals(k)
+
+    // ---- 訂做的東西到了（shop.order_days；0ij）：到了交貨時間自動進背包，一份 trade.deliver（順序 19：later 18 之後、導演 20 之前）----
+    k.hooks.on('time.passed', OWNER, ({ state, to }) => {
+      const draft = deliverDraft(k, state, to)
+      return draft ? [draft] : undefined
+    }, 19)
   },
 
   ready(k: Kernel) {
@@ -102,6 +115,12 @@ export const tradeFeature: Feature = {
       if (!b) continue
       if (b.district !== undefined && b.district !== s.district) problems.push(`shop/${s.id}：district 是 ${s.district}，可是街區 ${s.block} 在 ${String(b.district)}`)
       if (s.facility !== undefined && !(b.facilities && s.facility in b.facilities)) problems.push(`shop/${s.id}：街區 ${s.block} 沒有 ${s.facility} 這個設施`)
+    }
+    // 進門的條件（shop.requires；0ij）：照核心條件的格式檢查（種類不存在、欄位多寫都算錯）
+    for (const s of k.content.list<ShopEntry>(SHOP_KIND)) {
+      if (s.requires === undefined) continue
+      const list = Array.isArray(s.requires) ? s.requires : [s.requires]
+      list.forEach((c, i) => { for (const m of k.conditions.validate(c, `requires[${i}]`)) problems.push(`shop/${s.id}：${m}`) })
     }
     // 貨架上固定放的成品要有原廠組合（stock），不然定不了價（M4-craft）
     for (const s of k.content.list<ShopEntry>(SHOP_KIND)) {

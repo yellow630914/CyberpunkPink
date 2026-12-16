@@ -167,6 +167,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <ShopBlack :shop-id="shopId" :view="view" :lock="lock" />
         <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
         <div v-else-if="view.closed" class="blocking" data-closed>{{ view.closed }}</div>
+        <!-- 店內的機制（0ij）：訂做、預約、保固、換櫥窗、老攤；寫的是引擎的 shopView.perks.notes -->
+        <div v-if="view.perks?.notes?.length" class="meta" data-perks>
+          <span v-for="n in view.perks.notes" :key="n" class="tag">{{ n }}</span>
+        </div>
         <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length || view.districtStates.length" class="meta">
           <span v-if="discountPct > 0" class="tag">折扣 {{ discountPct }}%<Hint>後台勢力的好感與店主的親密度折的（上限在系統）。</Hint></span>
           <span v-if="view.markup !== 1" class="tag warn">敵對值加價 ×{{ view.markup }}</span>
@@ -190,7 +194,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <ItemSlot :item="slotOf(r.item, r.name, r.tags, r.grade)" size="sm" @select="focus = { mode: 'buy', item: r.item }" />
             <div class="gi">
               <b>{{ nameWithAlias(withoutGradeMark(r.name, r.grade), look.item(r.item)) }}</b>
-              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ catName(r) }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
+              <small><GradeBadge :grade="(r.grade as 1 | 2 | 3 | 4 | 5)" small />・{{ catName(r) }}<template v-if="r.legal !== 'free'">・<span class="warn-t">{{ legalName(r.legal) }}</span></template><template v-if="r.limited">・<span class="warn-t" data-limited>限定款</span></template><template v-if="r.fee_weekly">・每週授權費 <MoneyTag kind="acc" :amount="r.fee_weekly" :size="11" data-fee-weekly /></template></small>
             </div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price_cash !== undefined && !favorOn ? r.price_cash : r.price" :size="13" /><small>剩 {{ r.left }}<template v-if="r.price_cash !== undefined">・{{ favorOn ? '人情面額' : '現金價' }}</template></small></div>
             <ReasonButton sm :reason="r.block ?? lock" :data-add="r.item" @go="addBuy(r.item)">放進車</ReasonButton>
