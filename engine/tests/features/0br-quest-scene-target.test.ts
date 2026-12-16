@@ -144,7 +144,7 @@ describe('0br 一：任務的場景對象（$pc、固定 NPC 還沒到場）', (
     const { g } = rig(SCENE)
     const scene = { with: ['npc_x'], circles: [['$pc', 'npc_x'], ['npc_x']], start_position: '$pc 躺著' }
     const before = clone(scene)
-    const r = sceneSetupOf(g.k, g.state as GameState, scene, 'fx_t')
+    const r = sceneSetupOf(g.k, g.state as GameState, scene, 'fx_t')!
     expect(scene).toEqual(before)
     expect(r.setup.with).toEqual(['npc_x'])
     expect((r.setup.circles as string[][])[0]).toEqual([g.state.pc, 'npc_x'])
@@ -158,13 +158,13 @@ describe('0br 一：任務的場景對象（$pc、固定 NPC 還沒到場）', (
 vi.setConfig({ testTimeout: 180_000 })
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 
-/** 全部任務線裡的成人場景：[線, 任務點, 場景設定]（任務點帶的與每個選項帶的都收）。 */
-function allScenes(): Array<{ quest: string; node: string; scene: Rec }> {
-  const out: Array<{ quest: string; node: string; scene: Rec }> = []
+/** 全部任務線裡的成人場景：[線, 任務點, 場景設定, cast]（任務點帶的與每個選項帶的都收；cast 是同一處寫的這一場的臨時對象，0is）。 */
+function allScenes(): Array<{ quest: string; node: string; scene: Rec; cast: Rec[] }> {
+  const out: Array<{ quest: string; node: string; scene: Rec; cast: Rec[] }> = []
   for (const q of FORMAL.content.quest!) {
     for (const n of (q.nodes ?? []) as Rec[]) {
-      if (n.adult_scene) out.push({ quest: q.id, node: n.id, scene: n.adult_scene })
-      for (const o of (n.options ?? []) as Rec[]) if (o.adult_scene) out.push({ quest: q.id, node: n.id, scene: o.adult_scene })
+      if (n.adult_scene) out.push({ quest: q.id, node: n.id, scene: n.adult_scene, cast: n.cast ?? [] })
+      for (const o of (n.options ?? []) as Rec[]) if (o.adult_scene) out.push({ quest: q.id, node: n.id, scene: o.adult_scene, cast: o.cast ?? [] })
     }
   }
   return out
@@ -173,14 +173,15 @@ function allScenes(): Array<{ quest: string; node: string; scene: Rec }> {
 describe('0br 二：正式世界的任務場景（資料）', () => {
   const NPCS = new Set(FORMAL.content.npc!.map((n) => n.id as string))
 
-  it('每一個任務場景都有對象（circles、with 或 solo），而且對象不是 $pc 就是內容裡查得到的固定 NPC', () => {
+  it('每一個任務場景都有對象（circles、with 或 solo），而且對象不是 $pc、同一處 cast 寫的臨時對象（0is），就是內容裡查得到的固定 NPC', () => {
     const scenes = allScenes()
     expect(scenes.length).toBeGreaterThan(100)
     const bad: string[] = []
-    for (const { quest, node, scene } of scenes) {
+    for (const { quest, node, scene, cast } of scenes) {
       const people = [...((scene.with as string[] | undefined) ?? []), ...((scene.circles as string[][] | undefined) ?? []).flat()]
+      const temps = new Set(cast.map((c) => `$${c.role}`))
       if (!scene.solo && people.length === 0) bad.push(`${quest}.${node}：沒有對象`)
-      for (const p of people) if (p !== '$pc' && !NPCS.has(p)) bad.push(`${quest}.${node}：${p} 不是內容裡的 NPC`)
+      for (const p of people) if (p !== '$pc' && !temps.has(p) && !NPCS.has(p)) bad.push(`${quest}.${node}：${p} 不是內容裡的 NPC`)
       if (!scene.solo && people.length > 0 && !people.some((p) => p !== '$pc')) bad.push(`${quest}.${node}：只有主角自己`)
     }
     expect(bad).toEqual([])
@@ -280,8 +281,9 @@ describe('0br 二：正式世界，全部任務場景的開場條件（掃一遍
   it('每一個任務場景照任務結算的做法換好 $pc、請對象到場之後，場景的開場檢查沒有「對象」「要寫對象」「圈」這類的問題', () => {
     const g = formalGame(7)
     const found: string[] = []
-    for (const { quest, node, scene } of allScenes()) {
-      const r = sceneSetupOf(g.k, g.state as GameState, scene, quest)
+    for (const { quest, node, scene, cast } of allScenes()) {
+      const r = sceneSetupOf(g.k, g.state as GameState, scene, quest, cast as never)
+      if (!r) { found.push(`${quest}.${node}：臨時對象生不出來`); continue }
       const state = clone(g.state) as GameState
       g.k.changes.applyAll(state, r.changes)
       const { problems } = startProblems(g.k, state, r.setup)

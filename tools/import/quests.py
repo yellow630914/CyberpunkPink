@@ -415,15 +415,156 @@ def parse_at(text: str, cx: Cx, probs: list, where: str, prev_at: dict | None) -
     return alts, True
 
 
+# 成人場景的標記（0is）：反引號可有可無。QUESTS 的寫法是 LURE 的簡寫「adult_scene：when／gate／nature／role／goal／circles」（沒有反引號），
+# BOND 的是「`adult_scene`：when=…、…」；兩種都認。「`adult_scene` 同上」是接著沿用前一個選項的場景（只換 start_position）。
+_SCENE_AT = re.compile(r'`?adult_scene`?\s*[：:]\s*')
+_SCENE_SAME = re.compile(r'`?adult_scene`?\s*同上(?:\s*[，,、]\s*`?start_position`?\s*=\s*([^（、。，\s`]+))?')
+# 設計書寫了成人場景的規格（轉換之後要有一處帶 adult_scene；scene-lost 的對帳用）
+SCENE_SPEC = re.compile(r'`?adult_scene`?\s*(?:[：:]|同上)')
+_SHORT_HEAD = re.compile(r'(?:always|success|fail)\s*／')
+
+
+def _bracket_end(text: str, i: int, open_: str = '[', close: str = ']') -> int | None:
+    """text[i:] 之後第一個 open_ 開始的括號整段的結尾（不含）；配不起來回 None。"""
+    j = text.find(open_, i)
+    if j < 0:
+        return None
+    d = 0
+    for k in range(j, len(text)):
+        if text[k] == open_:
+            d += 1
+        elif text[k] == close:
+            d -= 1
+            if d == 0:
+                return k + 1
+    return None
+
+
 def _scene_span(rest: str) -> tuple[int, int] | None:
-    m = re.search(r'`adult_scene`\s*[：:]', rest)
+    m = _SCENE_AT.search(rest)
     if not m:
         return None
+    short = _SHORT_HEAD.match(rest, m.end())
+    obj = rest[m.end():m.end() + 1] == '{'
+    if short or obj:
+        # 簡寫：場景到 circles 的方括號為止；物件寫法「{ when: always, …, amnesia: true }」到大括號為止。
+        # 緊接著的「（登場：…）」是這一場的臨時對象（0is），一起拿走；別的括號（說明）留在敘述
+        end = _bracket_end(rest, m.end()) if short else _bracket_end(rest, m.end(), '{', '}')
+        if end is not None:
+            lm = re.match(r'\s*（登場\s*[：:][^（）]*）', rest[end:])
+            return m.start(), end + (lm.end() if lm else 0)
     sp = re.compile(r'`?start_position`?\s*=\s*[^（、。，\s]+(?:（[^（）]*(?:（[^）]*）[^（）]*)*）)?').search(rest, m.end())
     if sp:
         return m.start(), sp.end()
     e = rest.find('。', m.end())
     return m.start(), (e if e >= 0 else len(rest))
+
+
+def _join_around(pre: str, tail: str) -> str:
+    """場景標記拿走之後，前後的字接起來（0is）：標記前的「🔞」、孤立的「：」「，」「；」與標記後開頭的標點不留。
+    「…做愛。🔞 」＋「，牠是主導的一方。」→「…做愛。牠是主導的一方。」；「…好感 +10；」＋「。敘述：…」→「…好感 +10。敘述：…」；
+    「…做愛，」＋「（她說…）。」→「…做愛（她說…）。」。
+    標記後緊接的「（工單 NNN 設計備註：…）」自成一句（「…好感 +10。（工單…）」），不黏在前面的效果上被當成效果的說明丟掉；
+    player_text 照舊把它搬進 design_note。"""
+    p = re.sub(r'\s*🔞\s*$', '', pre).rstrip()
+    t = tail.strip()
+    if t[:1] in ('。', '，', ',', '、', '；', ';'):
+        t = t[1:].lstrip()
+    if not p:
+        return t
+    if re.search(r'(?:^|[；;。，,\s])(?:成功|失敗|敘述|結果)\s*[：:]$', p):
+        return (p + t).strip()   # 「失敗：`adult_scene`…；設 X」：標記前是分支的標籤，冒號留著（後面的字還是那一支的結果）
+    note = re.match(r'[（(]\s*工單\s*[0-9a-z]+\s*設計備註', t) is not None
+    if p[-1] in '：:，,、；;':
+        p = p[:-1].rstrip()
+        if note or not t.startswith(('（', '(')):
+            p += '。'
+    elif p[-1] not in '。！？」）)』' and (note or not t.startswith(('（', '('))):
+        p += '。'
+    return (p + t).strip()
+
+
+_SCENE_NAMES: dict | None = None
+
+
+def _scene_alias() -> dict:
+    """dict/quest_scene_names.json：circles 裡的短名（設計書用英文寫的人）→ npc id（0is）。"""
+    global _SCENE_NAMES
+    if _SCENE_NAMES is None:
+        with open(os.path.join(HERE, 'dict', 'quest_scene_names.json'), encoding='utf-8') as fh:
+            _SCENE_NAMES = json.load(fh).get('names', {})
+    return _SCENE_NAMES
+
+
+def _scene_npc(x: str, cx: Cx) -> str | None:
+    """circles 的一個名字 → npc id（0is）：NPCS 的名字或 id → 這條線的短名 → npc_<短名> → 字典的短名 → 流竄 AI 的自稱（rogue_ai 的 name，npc 是 npc_<產品>，DATA 1.1）。"""
+    nid = cx.names.npc(x)
+    if nid:
+        return nid
+    if x == cx.short and cx.npc:
+        return cx.npc
+    if f'npc_{x}' in cx.names.npc_ids:
+        return f'npc_{x}'
+    al = _scene_alias().get(x)
+    if al:
+        return al
+    rid = _rogue_id(x)
+    return 'npc_' + rid[3:] if rid and rid.startswith('ai_') else None
+
+
+def _quote_circles(text: str) -> str:
+    """簡寫的 circles「[[$pc, Miss 七月]]」每個名字加上引號（名字裡有空白時 parse_loose 會切開；0is）。"""
+    m = _SCENE_AT.search(text)
+    if not m or not _SHORT_HEAD.match(text, m.end()):
+        return text
+    j = text.find('[', m.end())
+    end = _bracket_end(text, m.end())
+    if j < 0 or end is None:
+        return text
+    inner = text[j:end]
+    q = re.sub(r'(?<=[\[,，、])\s*([^\[\],，、"]+?)\s*(?=[\],，、])', lambda mm: json.dumps(mm.group(1).strip(), ensure_ascii=False), inner)
+    return text[:j] + q + text[end:]
+
+
+def _scene_read(span: str, cx: Cx, probs: list, where: str) -> tuple[dict, list]:
+    """一段場景標記 → (adult_scene, cast)。「（登場：$a 女性）」照事件的登場寫法讀（lib/ev_cast.parse_cast）：
+    生成的人進 cast（任務點或選項的 `cast`，這一場的臨時對象；ADR 0119），寫的是固定 NPC 的直接換進 circles。讀不懂丟 LangError。"""
+    from lib.ev_cast import parse_cast
+    cast_txt = None
+    lm = re.search(r'（登場\s*[：:]\s*([^（）]*)）\s*$', span)
+    if lm:
+        cast_txt = lm.group(1)
+        span = span[:lm.start()]
+    scene = _scene_fix(parse_scene(_quote_circles(span)), cx, probs, where)
+    cast: list = []
+    if cast_txt:
+        r = parse_cast(cast_txt, cx.names)
+        probs.extend(prob(p['class'], where, p['reason'], p.get('hold', True)) for p in r.problems)
+        for c in r.cast:
+            tok = '$' + c['role']
+            if 'npc' in c:
+                for grp in scene.get('circles', []):
+                    for i, x in enumerate(grp):
+                        if x == tok:
+                            grp[i] = c['npc']
+            elif 'gen' in c and set(c) == {'role', 'gen'} and set(c['gen']) <= {'gender', 'occupation', 'wealth_min', 'age'}:
+                cast.append({'role': c['role'], **({'gen': c['gen']} if c['gen'] else {})})
+            else:
+                probs.append(prob('field-mismatch', where, f'任務場景的登場只收生成的人或固定 NPC（{tok} 寫了 {"、".join(k for k in c if k != "role")}）'))
+        used = {x for grp in scene.get('circles', []) for x in grp}
+        for c in cast:
+            if '$' + c['role'] not in used:
+                probs.append(prob('field-mismatch', where, f'登場的 ${c["role"]} 沒有出現在 circles'))
+    # circles 裡沒寫登場的 $a～$d：生成的人、條件不限（性別照內容篩選、這一區的比例）；設計書補「（登場：…）」就照那一句
+    have = {c['role'] for c in cast}
+    for grp in scene.get('circles', []):
+        for x in grp if isinstance(grp, list) else []:
+            m = re.fullmatch(r'\$([a-d])', x) if isinstance(x, str) else None
+            if m and m.group(1) not in have:
+                have.add(m.group(1))
+                cast.append({'role': m.group(1)})
+                probs.append(prob('approx', where, f'場景的 {x} 沒寫登場：這一場的臨時對象，條件不限（性別照內容篩選；工單 0is）', hold=False))
+    return scene, cast
 
 
 def _scene_fix(scene: dict, cx: Cx, probs: list, where: str) -> dict:
@@ -434,7 +575,7 @@ def _scene_fix(scene: dict, cx: Cx, probs: list, where: str) -> dict:
             g2 = []
             for x in grp if isinstance(grp, list) else [grp]:
                 if isinstance(x, str) and not x.startswith('$'):
-                    nid = cx.names.npc(x) or (cx.npc if x == cx.short else None)
+                    nid = _scene_npc(x, cx)
                     if nid is None:
                         probs.append(prob('dict-miss', where, f'adult_scene 的 circles「{x}」查不到是哪一位'))
                         nid = x
@@ -502,7 +643,8 @@ def parse_dc_if(piece: str) -> dict | None:
     return {'requires': req, 'dc': int(m.group('dc'))}
 
 
-def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
+def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict | None = None, prev_cast: list | None = None) -> dict | None:
+    """prev_scene／prev_cast：同一點前一個帶場景的選項的 adult_scene 與 cast（「`adult_scene` 同上」用；0is）。"""
     t = it.text.strip()
     t = re.sub(r'^\*\*|\*\*$', '', t)
     if it.label and it.label != '失敗':
@@ -559,13 +701,26 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
     if cx.line_id[:3] in ('os_', 'ex_', 'vl_'):
         rest = _short_scene(rest, cx.short, check is not None)
     sp = _scene_span(rest)
-    if sp:
+    same = _SCENE_SAME.search(rest) if prev_scene is not None else None
+    if same and (sp is None or same.start() < sp[0]):
+        # 「`adult_scene` 同上，`start_position`=面對面」：沿用前一個選項的場景，只換開場的姿勢（0is；BOND 的 bq_mashiro 2）
+        sc = json.loads(json.dumps(prev_scene))
+        if same.group(1):
+            sc['start_position'] = same.group(1)
+        opt['adult_scene'] = sc
+        if prev_cast:
+            opt['cast'] = json.loads(json.dumps(prev_cast))
+        sp = (same.start(), same.end())
+    elif sp:
         try:
-            scene = parse_scene(rest[sp[0]:sp[1]])
-            opt['adult_scene'] = _scene_fix(scene, cx, probs, where + f' 選項「{label}」')
+            scene, cast = _scene_read(rest[sp[0]:sp[1]], cx, probs, where + f' 選項「{label}」')
+            opt['adult_scene'] = scene
+            if cast:
+                opt['cast'] = cast
         except LangError as ex:
             probs.append(prob('field-mismatch', where + f' 選項「{label}」', f'adult_scene 讀不懂：{ex}'))
-        pre = re.sub(r'^成功\s*[，,：:]\s*', '', rest[:sp[0]].strip()).strip()
+    if sp:
+        pre = re.sub(r'^成功\s*[，,：:]\s*', '', re.sub(r'\s*🔞\s*$', '', rest[:sp[0]].strip())).strip()
         tail = rest[sp[1]:]
         if pre and not re.search(r'`|親密度|C\$|歷練點|\d', pre):
             # 場景標記前的字是這個選項的敘述（IMP-44）。標記拿走之後，標記前的「：」、標記後頭的「，」「。」不留成孤立的標點（0bt）：
@@ -579,7 +734,7 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str) -> dict | None:
             else:
                 rest = ('敘述：' + body + '。 ' + re.sub(r'^[。.]\s*', '', t2)).strip()
         else:
-            rest = (pre + ' ' + tail).strip()
+            rest = _join_around(pre, tail)
     if dc_ifs:
         if check:
             check['dc_if'] = dc_ifs
@@ -666,6 +821,8 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
         node['key'] = True
     items, bprose = body_items(nd)
     prose += bprose
+    if kind not in ('commission', 'opinion'):
+        _node_scene(node, prose, cx, probs, where)
     node['kind'] = kind
     done_it = next((it for it in items if it.bullet and re.match(r'^完成\s*[：:]', it.text if it.label is None else it.label + '：' + it.text)), None)
     done_it = done_it or next((it for it in items if it.label == '完成'), None)
@@ -695,7 +852,8 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
                 if fo:
                     host['fail'] = fo
                 continue
-            o = convert_option(it, cx, probs, where)
+            prev = next((x for x in reversed(os_) if 'adult_scene' in x), None)
+            o = convert_option(it, cx, probs, where, prev['adult_scene'] if prev else None, prev.get('cast') if prev else None)
             if o:
                 os_.append(o)
         if not (2 <= len(os_) <= 4):
@@ -788,8 +946,60 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
     node['text'] = ' '.join(x for x in prose if x).strip()
     if not node['text']:
         del node['text']
+    _scene_lost(nd, node, kind, probs, where)
     stat['nodes_read'] += 1
     return node
+
+
+def _node_scene(node: dict, prose: list, cx: Cx, probs: list, where: str) -> None:
+    """任務點本文自己一行的成人場景（0is）：「adult_scene：always／ai／mutual／none／none／[[$pc, 典藏室]]」寫在任務點的本文裡（不在選項上），
+    讀成任務點的 adult_scene（選了哪一個選項、或沒有選項，走完這一點都開它）。標記從本文拿掉，前後的字照 _join_around 接起來。一點最多一個。"""
+    for i, txt in enumerate(prose):
+        sp = _scene_span(txt)
+        if not sp:
+            continue
+        if 'adult_scene' in node:
+            probs.append(prob('doc-vs-engine', where, '任務點的本文寫了第二個成人場景（一條路徑上最多一個；DATA 14.4）'))
+            return
+        try:
+            scene, cast = _scene_read(txt[sp[0]:sp[1]], cx, probs, where)
+        except LangError as ex:
+            probs.append(prob('field-mismatch', where, f'adult_scene 讀不懂：{ex}'))
+            return
+        node['adult_scene'] = scene
+        if cast:
+            node['cast'] = cast
+        tail = txt[sp[1]:].strip()
+        if not re.sub(r'[\s🔞]', '', txt[:sp[0]]) and re.fullmatch(r'(?:（[^（）]*(?:（[^（）]*）[^（）]*)*）\s*)+[。．.]?', tail):
+            # 自己一行的場景後面只剩括號（rg_majesty ④a「（主動權從主角開始）」）：寫給 AI 與作者的場景說明，
+            # 放進任務點的 design_note（玩家畫面不顯示），不接進玩家文字
+            note = '〔成人場景〕 ' + tail
+            node['design_note'] = '\n'.join(([node['design_note']] if node.get('design_note') else []) + [note])
+            prose[i] = ''
+            continue
+        prose[i] = _join_around(txt[:sp[0]], txt[sp[1]:])
+
+
+def _scene_lost(nd: RawNode, node: dict, kind: str, probs: list, where: str) -> None:
+    """對帳（0is）：設計書這一點寫了幾個成人場景的規格（「adult_scene：…」「`adult_scene`：…」「`adult_scene` 同上」），轉出來的任務點與選項就要有幾處帶 adult_scene。
+    少了就是轉換器沒認得（scene-lost，整條線 hold，見 quest.partial.json）。委託與輿論戰的任務點例外：場景是委託內容的目標（goal.kind scene），不在任務點上（approx）。"""
+    labels = [o['label'] for o in node.get('options', [])]
+    want = 0
+    for line in [nd.head] + [t for _, _, t in nd.body]:
+        for m in SCENE_SPEC.finditer(line):
+            # 「一起進去：`adult_scene`：when always、…」是任務點底下照錄那個選項的場景（ntr_ray ④a 等「體位與之後的親密度（原文照錄）」），不另算一個
+            lm = re.match(r'^\s*(?:-\s*)?([^：:`]{1,20})[：:]\s*$', line[:m.start()])
+            if lm and any(lb.startswith(lm.group(1).strip()) for lb in labels):
+                continue
+            want += 1
+    if want == 0:
+        return
+    if kind in ('commission', 'opinion'):
+        probs.append(prob('approx', where, '委託／輿論戰的任務點：設計書的成人場景是委託內容的目標（goal.kind scene），不在任務點上', hold=False))
+        return
+    have = (1 if 'adult_scene' in node else 0) + sum(1 for o in node.get('options', []) if 'adult_scene' in o)
+    if have < want:
+        probs.append(prob('scene-lost', where, f'設計書寫了 {want} 個成人場景，轉出來只有 {have} 處帶 adult_scene（轉換器沒認得寫法或名字）'))
 
 
 # ---------- 結局、feed、日子（BOND） ----------

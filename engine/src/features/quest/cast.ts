@@ -5,10 +5,11 @@
 // 對象照摘要用的同一份（run.ts 的 targetIds）：任務點掛在人身上的那個人、場景設定列的人（不含主角）、開頭是找人談的那個人或出門找你的人（door 的 start.npc）。
 // 只讀草稿的拍（資料慣例：quest.open、quest.act、quest.roll、quest.node 的 data 帶 { quest, node, option 或 branch }，quest.start 帶 { quest }）
 // 與接著開的任務點視窗（launch quest 的 setup { quest, node }）；不讀進度，所以結算之後（線已經完成）再問也是同一個答案。
+// 這一步開出去的成人場景（launch scene、origin.by quest；0is）：設定裡的人照收，這一場的臨時對象（cast 生成的 $a～$d）只有這裡看得到是誰。
 
 import type { GameState, Kernel, ReportDraft } from '../../core'
 import { isRecord } from '../../core'
-import { questEntry } from './model'
+import { OWNER, questEntry } from './model'
 import { compiledNode, findNode } from './nodes'
 import { QUEST_ACTIVITY, targetIds } from './run'
 
@@ -41,6 +42,12 @@ export function questCast(k: Kernel, state: GameState, draft: ReportDraft | unde
   }
   for (const l of draft.launch ?? []) {
     if (l.kind === QUEST_ACTIVITY && isRecord(l.setup)) node(l.setup.quest, l.setup.node, null)
+    // 這一步開出去的成人場景（0is）：設定裡的人已經換成 id（這一場的臨時對象 $a～$d 只有在這裡才看得到是誰）
+    if (l.kind === 'scene' && l.origin?.by === OWNER && isRecord(l.setup)) {
+      const s = l.setup
+      const people = [...(Array.isArray(s.with) ? s.with : []), ...(Array.isArray(s.circles) ? s.circles.flatMap((c: unknown) => (Array.isArray(c) ? c : [])) : [])]
+      for (const id of people) if (isText(id) && !id.startsWith('$') && id !== state.pc) add(id)
+    }
   }
   return out
 }

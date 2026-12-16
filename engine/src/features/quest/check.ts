@@ -9,13 +9,17 @@
 // 先把一條線「編譯」一次（compileQuest）：轉好每一處的條件與結果，順便收集寫了哪些旗標、讀了哪些旗標與計數器、各任務點的走法；錯誤與警告都從編譯的結果算。
 
 import type { Condition, Kernel } from '../../core'
-import { ATTR_IDS, CONTENT_TAGS, compareText, isRecord, isSafeInt, placeProblems } from '../../core'
+import { ATTR_IDS, CONTENT_TAGS, GENDER_IDS, MIN_AGE, compareText, isGender, isRecord, isSafeInt, placeProblems } from '../../core'
 import type { Outcome } from './convert'
 import type { Variant } from './legend'
 import { variantCoverageProblems } from './legend'
 import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, convertTextIf, emptyOutcome, outcomeFlags, outcomePushes, conditionReads } from './convert'
 import type { QuestEntry, StoryPrefix } from './model'
 import { COUNTER_DELTA_MAX, LINES, STORY_FLAG_PREFIX, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questRules } from './model'
+import { SCENE_GEN_KEYS, SCENE_ROLES } from './roles'
+
+/** 這一場的臨時對象的年齡上限（同事件 cast 的 gen，H5；npc_rule.age.max 的預設）。 */
+const SCENE_AGE_MAX = 75
 
 type Raw = Record<string, unknown>
 export type Phase = 'load' | 'ready'
@@ -27,8 +31,8 @@ const isNodeId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9
 /** 內容篩選的標籤：EVENTS 第 6 節的清單，加上流竄 AI 與傾向題材（ai:、rogue:、tendency: 開頭）。 */
 const knownTag = (t: string): boolean => (CONTENT_TAGS as readonly string[]).includes(t) || /^(ai|rogue|tendency):.+/.test(t)
 
-const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'deadline', 'feed', 'later', 'text', 'text_if', 'design_note', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
-const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'text', 'text_if', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
+const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'cast', 'deadline', 'feed', 'later', 'text', 'text_if', 'design_note', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
+const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'cast', 'text', 'text_if', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
 const START_KEYS = ['kind', 'requires', 'notice', 'npc', 'where', 'block', 'facility', 'text', 'district', 'rogue', 'weight', 'when']
 const ENTRY_KEYS = ['id', 'title', 'summary', 'line', 'tags', 'start', 'nodes', 'endings', 'exclusive', 'missable', 'repeatable']
 const ACTION_BY_KIND: Record<string, string | undefined> = { check: 'check', combat: 'combat', netfight: 'netfight', opinion: 'opinion', commission: 'commission' }
@@ -370,8 +374,67 @@ function optionProblems(x: Ctx, raw: unknown, path: string, nodeTags: string[], 
   if (raw.adult_scene !== undefined && !isRecord(raw.adult_scene)) x.p.push(`${path}.adult_scene：要是成人場景的格式（when、gate、nature、role、goal、circles、start_position）`)
   const adult = raw.adult_scene !== undefined
   if (adult && tags.length === 0 && nodeTags.length === 0 && !(isTextList(x.entry.tags) && x.entry.tags.length > 0)) x.p.push(`${path}.adult_scene：帶成人場景的選項要有對應的標籤（選項、任務點或線的 tags）`)
+  sceneCastProblems(x, raw, path)
   outcomeFields(x, raw, path, tags, refs)
   return { adult }
+}
+
+/** 成人場景的 circles、with 裡的代號（$ 開頭的字串；去重、保留順序）。 */
+function sceneTokens(scene: Raw): string[] {
+  const out: string[] = []
+  const add = (v: unknown): void => { if (typeof v === 'string' && v.startsWith('$') && !out.includes(v)) out.push(v) }
+  if (Array.isArray(scene.with)) scene.with.forEach(add)
+  if (Array.isArray(scene.circles)) for (const c of scene.circles) if (Array.isArray(c)) c.forEach(add)
+  return out
+}
+
+/**
+ * 這一場的臨時對象（0is；dev/adr/0119；DATA 14.4）：任務點或選項的 cast 與同一處的 adult_scene 對得上。
+ * circles、with 的代號只收 $pc 與 $a～$d；用了 $a～$d 的同一處要寫 cast 的那一位；cast 只給同一處的 adult_scene 用，
+ * 每一位 { role: a～d（不重複、場景裡用得到）, gen?: { gender?, occupation?, wealth_min?, age? } }，只收生成的人（固定的 NPC 直接寫進 circles）。
+ */
+function sceneCastProblems(x: Ctx, raw: Raw, path: string): void {
+  const scene = isRecord(raw.adult_scene) ? raw.adult_scene : null
+  const tokens = scene ? sceneTokens(scene) : []
+  const roleTokens = tokens.filter((t) => (SCENE_ROLES as readonly string[]).includes(t.slice(1)))
+  for (const t of tokens) if (t !== '$pc' && !roleTokens.includes(t)) x.p.push(`${path}.adult_scene：${t} 不是對象的代號（只收 $pc 與這一場的臨時對象 ${SCENE_ROLES.map((r) => `$${r}`).join('、')}）`)
+  if (raw.cast === undefined) {
+    for (const t of roleTokens) x.p.push(`${path}.adult_scene：用了 ${t}，同一處要寫 cast（這一場的臨時對象怎麼生成）`)
+    return
+  }
+  if (!scene) { x.p.push(`${path}.cast：同一處沒有 adult_scene（cast 是這一場成人場景的臨時對象）`); return }
+  if (!Array.isArray(raw.cast) || raw.cast.length < 1 || raw.cast.length > SCENE_ROLES.length) { x.p.push(`${path}.cast：要是 1～${SCENE_ROLES.length} 位的陣列`); return }
+  const seen = new Set<string>()
+  raw.cast.forEach((c, i) => {
+    const at = `${path}.cast[${i}]`
+    if (!isRecord(c)) { x.p.push(`${at}：要是 { role, gen? }`); return }
+    for (const key of Object.keys(c)) if (key !== 'role' && key !== 'gen') x.p.push(`${at}.${key}：不認得（這一場的臨時對象只有 role、gen；固定的 NPC 直接寫進 circles）`)
+    if (typeof c.role !== 'string' || !(SCENE_ROLES as readonly string[]).includes(c.role)) x.p.push(`${at}.role：要是 ${SCENE_ROLES.join('、')}`)
+    else if (seen.has(c.role)) x.p.push(`${at}.role：${c.role} 重複`)
+    else {
+      seen.add(c.role)
+      if (!roleTokens.includes(`$${c.role}`)) x.p.push(`${at}.role：adult_scene 的 circles、with 裡沒有 $${c.role}`)
+    }
+    if (c.gen !== undefined) {
+      if (!isRecord(c.gen)) x.p.push(`${at}.gen：要是 { ${SCENE_GEN_KEYS.join('?, ')}? }`)
+      else sceneGenProblems(x, c.gen, `${at}.gen`)
+    }
+  })
+  for (const t of roleTokens) if (!seen.has(t.slice(1))) x.p.push(`${path}.adult_scene：用了 ${t}，cast 沒有寫這一位`)
+}
+
+/** cast 的 gen（和事件 cast 的 gen 同一套寫法的子集）：性別一個或陣列；職業一段文字；財富至少 0～5；年齡 18～75 或 [最少, 最多]。 */
+function sceneGenProblems(x: Ctx, gen: Raw, at: string): void {
+  for (const key of Object.keys(gen)) if (!(SCENE_GEN_KEYS as readonly string[]).includes(key)) x.p.push(`${at}.${key}：不認得（只有 ${SCENE_GEN_KEYS.join('、')}）`)
+  const g = gen.gender
+  if (g !== undefined && !(isGender(g) || (Array.isArray(g) && g.length > 0 && g.every(isGender)))) x.p.push(`${at}.gender：要是性別（${GENDER_IDS.join('、')}）或它們的陣列`)
+  if (gen.occupation !== undefined && !isText(gen.occupation)) x.p.push(`${at}.occupation：要是職業（一段文字）`)
+  if (gen.wealth_min !== undefined && !(isSafeInt(gen.wealth_min) && gen.wealth_min >= 0 && gen.wealth_min <= 5)) x.p.push(`${at}.wealth_min：要是 0～5 的整數`)
+  if (gen.age !== undefined) {
+    const inAge = (n: unknown): n is number => isSafeInt(n) && n >= MIN_AGE && n <= SCENE_AGE_MAX
+    const a = gen.age
+    if (!(inAge(a) || (Array.isArray(a) && a.length === 2 && inAge(a[0]) && inAge(a[1]) && a[0] <= a[1]))) x.p.push(`${at}.age：要是 ${MIN_AGE}～${SCENE_AGE_MAX} 的整數，或 [最少, 最多]（所有登場角色都是成年人）`)
+  }
 }
 
 function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, deadlines: string[]): CompiledNode | null {
@@ -442,6 +505,7 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
     if (!isRecord(raw.adult_scene)) x.p.push(`${path}.adult_scene：要是成人場景的格式（when、gate、nature、role、goal、circles、start_position）`)
     else if (tags.length === 0 && !(isTextList(x.entry.tags) && x.entry.tags.length > 0) && !optionTags.some((t) => t.length > 0)) x.p.push(`${path}.adult_scene：帶成人場景的任務點要有對應的標籤（任務點或線的 tags）`)
   }
+  sceneCastProblems(x, raw, path)
   outcomeFields(x, raw, path, [], refs)
   if (isRecord(raw.check) && raw.check.alt_on !== undefined && raw.alt === undefined) x.p.push(`${path}.check.alt_on：寫了 alt 才導得過去`)
   if ((kind === 'story' || kind === 'check' || kind === 'combat' || kind === 'netfight' || kind === 'opinion' || (kind === 'commission' && raw.variants === undefined)) && raw.success === undefined) x.p.push(`${path}.success：kind 是 ${String(kind)} 的任務點要寫 success`)

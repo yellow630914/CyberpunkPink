@@ -4839,3 +4839,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3364 | 吉祥物線的線索旗標 `mascot_head`、`mascot_route`、`coldstore_lead` 由事件與戰敗事件 `df_taken_balloon` 用 `story:` 寫，oth_balloon 讀得到（同檔「吉祥物」）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
 | 3365 | 任務點本文「期限：`deadline { … }`」轉成 `node.deadline`；寫法不對記 `node-shape`，參數讀不懂記問題（tools/import/tests/test_0iq.py `Deadline`）。 | 0iq | tools/import/tests/test_0iq.py |
 | 3366 | 戰敗挑事件時「主角有天使急救的資格」認正式包寫的 `story:angel_member`（不帶前綴的照舊認）。 | 0iq | engine/tests/features/M2-defeat.test.ts |
+| 3367 | 正式包：54 個任務點、60 處帶 `adult_scene`（任務點與選項照表）；例外 4 個（ntr_club 3、rg_ako 2、rg_lounge 2、fc_eden 2）不帶；除了例外，沒有任務點的 `design_note` 或玩家文字還留著場景規格 | 0is | engine/tests/data/0is-quest-scenes.test.ts |
+| 3368 | 轉換器對帳：設計書一點寫了幾個場景規格（有沒有反引號、簡寫、物件寫法、同上），轉出來的任務點與選項就要有幾處帶 `adult_scene`；少了記 `scene-lost` 並 hold；委託與輿論戰的任務點記 approx；重建後 `scene-lost` 0 條、暫不進包 0 條 | 0is | tools/import/tests/test_0is.py |
+| 3369 | `adult_scene` 的 `circles`、`with` 的代號只收 `$pc` 與 `$a`～`$d`；用了 `$a`～`$d` 的同一處要寫 `cast` 的那一位；`cast` 只跟同一處的 `adult_scene`、1～4 位、`role` 是 a～d 不重複且場景用得到、只有 `role`／`gen`；`gen` 只收 `gender`、`occupation`、`wealth_min`（0～5）、`age`（18～75 或區間）；違反是載入錯誤 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（一） |
+| 3370 | 任務場景開場時，`cast` 每一位依序經 `director.cast` 生成一位新角色：照寫的性別（沒寫的避開被關掉的）、成年、名字不重複、帶 `scene_temp` 與 `event_temp`；`$a`～`$d` 換成他們的 id；uid 推進一次；傳進來的設定不改 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（二） |
+| 3371 | `cast` 寫的性別全被對象篩選關掉（沒寫性別的照五種算）時，這一場不開、不生人，結果與旗標照給，不走 retry（選項本來就不是檢定失敗）；`when: always` 的檢定失敗在這時照舊走 retry | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（二、三） |
+| 3372 | 這一場的臨時對象不能認識（`meetNpc`、效果 `meet`）、不能另外互動，原因「X只在這一場，不會留在你的名單上。」 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
+| 3373 | 場景結束（`activity.end` 的 scene）時 `npcs.sweep` 把這一場的臨時對象一律丟掉：角色、生成資料、關係條目都不留，即使有關係條目也不升格、不進名冊 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
+| 3374 | 寫正文的登場角色（`questCast`）含這一步開出去的任務場景裡生成的臨時對象 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
+| 3375 | 正式包每一處 `$a`～`$d` 都有同一處的 `cast`，`cast` 照設計書的登場（13 處，照表）；整包 strict 載入，任務的載入檢查 0 個錯誤，`questWarnings` 沒有這些線的「全關掉之後，結局走不到」 | 0is | engine/tests/data/0is-quest-scenes.test.ts |

@@ -45,7 +45,7 @@ import { installDescribe } from './describe'
 import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
-  AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
+  AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, SCENE_TEMP, TEMP_FLAG,
   affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, placeWhereMet, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
@@ -102,7 +102,7 @@ export type { LifeRules, MemoryRules } from './lifeRules'
 export { MEMORY_MERGE_QUEUE, MEMORY_MERGE_TEXTS, MERGE_FORM, MERGE_REF, compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, memoriesWith, memoryChanges, memoryMergesOf, participantsOf, pinMemory, recall, remember } from './memory'
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
-  ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
+  ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, SCENE_TEMP, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
   FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, occupationRowOf, parseFact, readNpcs, relationOf, rosterIds, cityIds, inCity, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
 export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryMerge, MemoryWhere, NewsItem, RelPending } from './model'
@@ -167,6 +167,8 @@ export function promote(state: Pick<GameState, 'actors' | 'ext'>, id: string): C
 /** 這個人現在能不能「認識」：查得到資料，或是沒有資料的臨時角色（而且主角站在某一區）。回傳原因，可以就是 null。 */
 function cannotMeet(k: Kernel, state: GameState, id: string): string | null {
   if (id === state.pc) return '主角不用認識自己。'
+  // 這一場的臨時對象（0is；dev/adr/0119）：只為那一場成人場景存在，不進名冊、不留關係
+  if (own(state.actors, id) && state.actors[id]!.ext[SCENE_TEMP] === true) return `${state.actors[id]!.name}只在這一場，不會留在你的名單上。`
   if (npcOf(k, state, id)) return null
   if (isTemp(state, id)) return state.location.district ? null : '你現在不在任何一區，沒辦法把這個路人留在名單上。'
   return `查不到 ${id} 這個人。`
@@ -326,6 +328,7 @@ function registerChanges(k: Kernel): void {
     },
   })
   // 事件結束時整理臨時角色（照套用到這裡的狀態：有條目的升格，沒有的清掉；隊上的不動）
+  // 這一場的臨時對象（SCENE_TEMP；0is）不看條目一律清掉，連關係條目一起（只為那一場存在，不進名冊、不留關係）
   k.changes.register<Change>({
     op: 'npcs.sweep', owner: OWNER,
     validate: () => [],
@@ -333,12 +336,13 @@ function registerChanges(k: Kernel): void {
       const s = ensureNpcs(state)
       for (const a of Object.values(state.actors)) {
         if (a.ext[TEMP_FLAG] !== true || a.id === state.pc || state.party.includes(a.id)) continue
-        if (own(s.rel, a.id)) {
+        if (own(s.rel, a.id) && a.ext[SCENE_TEMP] !== true) {
           delete a.ext[TEMP_FLAG]
           addToRoster(s, a.id, s.gen[a.id]?.home.district)
         } else {
           delete state.actors[a.id]
           delete s.gen[a.id]
+          delete s.rel[a.id]
           for (const r of Object.values(s.rosters)) r.ids = r.ids.filter((x) => x !== a.id)
         }
       }
@@ -550,6 +554,8 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
   if (!n) return undefined
   const a = buildActor(k, n)
   a.ext[TEMP_FLAG] = true
+  // 任務的成人場景要的這一場的臨時對象（gen.scene_only；0is、dev/adr/0119）：不能認識、場景結束一律清掉
+  if (spec.scene_only === true) a.ext[SCENE_TEMP] = true
   return { actor: id, changes: [{ op: 'npcs.gen', npc: n }, { op: 'actor.add', actor: a }] }
 }
 

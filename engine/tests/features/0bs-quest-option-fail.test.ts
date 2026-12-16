@@ -306,10 +306,12 @@ describe('0bs 正式世界的資料：always 的任務選項', () => {
     }
   }
 
-  it('always 的場景共 12 個，其中帶檢定又沒寫 fail 的是 4 個（bq_mugi_3a／3b、bq_cheng_3a／3b）：只有這 4 個受 Q3 影響', () => {
-    expect(rows).toHaveLength(12)
+  // 0is 接上設計書只寫在 design_note 的 58 個任務點之後，always 的場景從 12 個變 67 個；多出來的帶檢定的是 fc_hizakura 5（沒寫 fail）
+  // 與 rg_treat 4 兩個、rg_lock 4（寫了 fail：失敗結算照寫，場景照 always 開）
+  it('always 的場景共 67 個，其中帶檢定又沒寫 fail 的是 5 個（bq_mugi_3a／3b、bq_cheng_3a／3b、fc_hizakura 5）：只有這 5 個受 Q3 影響', () => {
+    expect(rows).toHaveLength(67)
     const hit = rows.filter((r) => r.check && !r.fail)
-    expect(hit.map((r) => `${r.quest}.${r.node}`).sort()).toEqual(['bq_cheng.bq_cheng_3a', 'bq_cheng.bq_cheng_3b', 'bq_mugi.bq_mugi_3a', 'bq_mugi.bq_mugi_3b'])
-    expect(rows.filter((r) => r.check && r.fail)).toHaveLength(0)
+    expect(hit.map((r) => `${r.quest}.${r.node}`).sort()).toEqual(['bq_cheng.bq_cheng_3a', 'bq_cheng.bq_cheng_3b', 'bq_mugi.bq_mugi_3a', 'bq_mugi.bq_mugi_3b', 'fc_hizakura.5'])
+    expect(rows.filter((r) => r.check && r.fail).map((r) => `${r.quest}.${r.node} ${r.label}`).sort()).toEqual(['rg_lock.4 請牠讓你進門', 'rg_treat.4 替牠討最後一筆，好好談', 'rg_treat.4 替牠討最後一筆，施壓'])
   })
 })

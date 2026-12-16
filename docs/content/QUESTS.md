@@ -20,6 +20,7 @@
 - **開頭是 `npc` 的線**：「談那件事」要那位 NPC 站在相鄰一格才能談，但認識的人不在身邊時可以用傳訊談（任務話題可以遠端；交件與回報要當面，灰掉並寫「這要當面說。」）；地圖上的開啟點蓋在那個人站的那一格，不必為了標記寫設施。（STORY_QUESTS 1.1 節、NPC_SYSTEM 6.6 節）
 - **每條線至少一個任務點的結果寫 `complete`**（載入檢查，DATA 14.12 節）；期限 `on_expire` 結果裡的 `complete` 不算。`extra` 在 `success`、`fail` 兩支都套。
 - 旗標前綴與計數器的寫法照 DATA 14.7、14.8 節；`lg_` 只當旗標、沒有任務線。
+- **成人場景的寫法**（0is，DATA 14.4 節的 `adult_scene`、`cast`）：寫在選項或結果裡的 `adult_scene：when／gate／nature／role／goal／[[circles]]` 是那個選項的場景；任務點本文自己一行的是任務點的場景（一條路徑上最多一個）。場景要一個**這一場的臨時對象**時，`circles` 寫 `$a`～`$d`，緊接著寫「（登場：$a 女性）」「（登場：$a、$b 性別照篩選）」「（登場：$a 生成的主管）」：場景開始時放一個生成的人進去，只為這一場存在，不進名冊、不留關係，寫了的性別被對象篩選全關掉時這一場不開。說明這位是誰的話另寫「（工單 NNN 設計備註：…）」，不要寫在登場的括號裡。固定的人直接寫名字。設計書寫了成人場景、轉出來沒帶 `adult_scene` 的，轉換器記 `scene-lost`，整條線不進包。
 
 **寫死的遭遇怎麼算點**（[BALANCE](../systems/BALANCE.md)）：
 
@@ -953,7 +954,7 @@
 1. **半夢打工**｜at：`block` 中城段・北（半夢）｜kind：`choice`
    夢露說想學面具，先在店裡站一晚（打工，兩個階段）。半夢的人偶自己保管晶片，戴不戴由你決定。🔞 戴晶片的話，你醒來時只記得換衣服和下班，中間的事琥珀用鋼筆寫在她的冊子裡給你看（`adult_scene`，對象由程式生成）。關掉 `puppet_amnesia` 時只有不戴的那一個選項。（工單 0gu 設計備註：收入照四十二番街的打工，II 級）
    選項：
-   - 戴晶片上班（`puppet_amnesia`）：成功：設 `pth_performer_shift`；夢露親密度 +3；`bridge { param: docility, amount: 1 }`。敘述：你戴上晶片上班。（工單 0gu 設計備註：打工的收入 ×1.5；夜課的體悟照場景結算）
+   - 戴晶片上班（`puppet_amnesia`）：成功：設 `pth_performer_shift`；夢露親密度 +3；`bridge { param: docility, amount: 1 }`。敘述：你戴上晶片上班。（工單 0gu 設計備註：打工的收入 ×1.5；夜課的體悟照場景結算）adult_scene：{ when: always, gate: fixed, nature: work, role: worker, goal: none, circles: [[$pc, $a]], amnesia: true }（登場：$a 性別照篩選）（工單 0is 設計備註：$a 是那一晚的客人，這一場的臨時對象；amnesia 是人偶晶片的失憶，同半夢・人偶館的晶片班）。
    - 不戴晶片，當接待：成功：設 `pth_performer_pick_host`
 1a. **陪客人聊天**｜同上｜條件：`pth_performer_pick_host`｜kind：`check`
    第一階段，陪客人聊天。
@@ -989,7 +990,7 @@
 3b. **散場**｜同上｜條件：`pth_performer_list`｜kind：`choice`
    主管散場前要你留下。🔞 留下接待的話，結束時他睡著了，你多看到他放在外套口袋裡的分店長室門卡號碼（`adult_scene`；對象性別照那位主管的生成）。用面具婉拒，是讓他覺得是自己改變主意。那一晚的店服留下一塊絲。（工單 0gu 設計備註：留下接待的場景由玩家結束；門卡號碼是線索；關掉成人題材時只有婉拒）
    選項：
-   - 留下接待：成功：設 `pth_performer_palace`；物品「五樓的絲」
+   - 留下接待（`tendency:人偶`）：成功：設 `pth_performer_palace`；物品「五樓的絲」；adult_scene：always／fixed／work／worker／none／[[$pc, $a]]（登場：$a 生成的主管）（工單 0is 設計備註：$a 是那位主管，這一場的臨時對象，性別照篩選；標籤 `tendency:人偶` 是你以人偶的身分接待，關掉時只剩婉拒）
    - 用面具撒嬌婉拒（誘惑 DC 16）：成功：設 `pth_performer_palace`；物品「五樓的絲」；失敗：設 `pth_performer_burned_fight`
    - 用面具說理婉拒（交涉 DC 16）：成功：設 `pth_performer_palace`；物品「五樓的絲」；失敗：設 `pth_performer_burned_fight`
 3c. **被看穿**｜同上｜條件：`pth_performer_burned_fight`｜kind：`combat`
@@ -3020,6 +3021,7 @@
    成功：設 `cp_shiori_fought`；設 `cp_shiori_stair_done`；緋櫻的敵對值 +5。
 3b. **抉擇**（第 4 段）｜at：同上｜條件：`cp_shiori_stair_done`｜kind：`choice`
    （工單 0in 設計備註：三選一。）
+   詩織坐在員工樓梯的最上一階，把影本壓在膝上，等主角先開口。
    選項：
    - 「你自己說」：成功：設 `cp_shiori_voice`。敘述：主角說這件事由她在鏡頭前講最好。詩織說她會想好要說的每一個字。
    - 「我去跟他談」：成功：設 `cp_shiori_talk`。敘述：主角說這件事交給主角，她只要在樓上等。詩織說好，可是她想知道主角會怎麼說。
@@ -3998,7 +4000,7 @@
    地點在門町。
    選項：
    - 拒絕：成功：設 `rg_excuse_end_rival`；`rogue_excuse −2`；設 `rogue_excuse_rival30`。敘述：牠成為死對頭：（工單 0in 設計備註：之後 30 天牠的蠱惑權重 ×2〔蠱惑事件的 `weight_mods` 讀旗標 `rogue_excuse_rival30`，E33；30 天後清掉：later〔after_hours 720，旗標 `rogue_excuse_rival30` 設為 false〕，引擎的 later 要寫 npc，暫定寫成本文；計數器 −2 達到「死對頭」門檻〕，）每一件的「順著牠」改成那位夥伴親密度 −2。
-   - 接受：成功：設 `rg_excuse_end_yield`。敘述：那段關係易主：那位夥伴和第三個人在一起（雷的固定事件照既定的設定接上），主角和那位夥伴的親密度 −20，夥伴留在隊上與否照忠誠；原本立「那個人」的旗標 `rg_excuse_handed`（帶參數的旗標，引擎沒有對應寫法，暫定寫成本文）。🔞 adult_scene：always／ai／mutual／none／none／[[夥伴, 第三個人], [$pc, 借過一下]]（兩圈：主角在第二圈，看著第一圈）。
+   - 接受：成功：設 `rg_excuse_end_yield`。敘述：那段關係易主：那位夥伴和第三個人在一起（雷的固定事件照既定的設定接上），主角和那位夥伴的親密度 −20，夥伴留在隊上與否照忠誠；原本立「那個人」的旗標 `rg_excuse_handed`（帶參數的旗標，引擎沒有對應寫法，暫定寫成本文）。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 借過一下]]（工單 0is 設計備註：原本是兩圈，那位夥伴和第三個人一圈、主角和借過一下一圈看著他們；那位夥伴要看隊伍才知道是誰，場景的 circles 寫不出來，暫定只留主角這一圈，另一圈由敘述交代）。
 
 **結局**
 
@@ -4046,7 +4048,7 @@
 6. **③ 副歌**（`end`）｜不寫 at｜條件：`rg_everyone_want_done`｜kind：`choice`
    地點在演唱會場。一萬個人的呼吸慢慢對齊，大家在你耳邊說還差最後一段。
    選項：
-   - 讓牠唱完：成功：設 `rg_everyone_sang`；沉溺 +2；`wall +1`。敘述：在四對四的化身群裡，和大家輪流做愛。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 大家, 大家, 大家], [澪的歌迷 ×4]]（四對四的上限，分兩圈）。
+   - 讓牠唱完：成功：設 `rg_everyone_sang`；沉溺 +2；`wall +1`。敘述：在四對四的化身群裡，和大家輪流做愛。🔞 adult_scene：always／ai／mutual／none／none／[[$pc, 大家], [$a, $b, $c, $d]]（登場：$a、$b、$c、$d 性別照篩選）（工單 0is 設計備註：$a～$d 是澪的歌迷，這一場的臨時對象。原本是四對四，大家的三個化身與主角一圈、歌迷四位一圈；場景的對象不能重複，大家只寫一次，三個化身由敘述交代）。
    - 在副歌前切斷（同步 DC 19）：成功：設 `rg_everyone_end_cut`；`wall −1`；`rogue_everyone −1`。失敗：設 `rg_everyone_sang`；沉溺 +3。敘述：把主角這一端拔出來，整場的同步跟著散掉；失敗照「唱完」走（成人場景只寫在「讓牠唱完」，一條路徑一個）。
 
 **結局**
@@ -4108,7 +4110,7 @@
    選項：
    - 一筆勾銷：成功：設 `rg_treat_end_clear`。敘述：主角欠別人的人情裡，一個中的或兩個小的被抹掉；她闔上帳本。
    - 替牠討最後一筆，好好談（交涉 DC 16）：成功：設 `rg_treat_end_collect`；胭脂堂欠你一個中人情。失敗：設 `rg_treat_end_collect`；胭脂堂好感 −5。敘述：她指著帳本上胭脂堂元老的名字，去茶樓討；失敗仍算完成（暫定：失敗也立 `rg_treat_end_collect`）。🔞 討完回酒館，她請你喝滿的那一杯：adult_scene：always／ai／mutual／none／none／[[$pc, 這杯我請]]。
-   - 替牠討最後一筆，施壓（威嚇 DC 16）：成功：設 `rg_treat_end_collect`；胭脂堂欠你一個中人情。失敗：設 `rg_treat_end_collect`；胭脂堂好感 −5。敘述：原文「交涉 DC 16（或威嚇 DC 16）」，拆成兩個選項；失敗仍算完成。🔞 討完回酒館，她請你喝滿的那一杯：adult_scene：always／ai／mutual／none／none／[[$pc, 這杯我請]]。
+   - 替牠討最後一筆，施壓（威嚇 DC 16）：成功：設 `rg_treat_end_collect`；胭脂堂欠你一個中人情。失敗：設 `rg_treat_end_collect`；胭脂堂好感 −5。敘述：失敗仍算完成。（工單 0is 設計備註：原文是交涉 DC 16 或威嚇 DC 16，拆成兩個選項）🔞 討完回酒館，她請你喝滿的那一杯：adult_scene：always／ai／mutual／none／none／[[$pc, 這杯我請]]。
 
 **結局**
 
@@ -4986,7 +4988,7 @@
    - 把臉還給三毛（`rg_awoo_face_taken`）：成功：設 `rg_awoo_face_returned`；沉溺 +3。敘述：在屋頂村；和上面兩個不互斥。
 3a. **標本館的中庭**｜at：同上｜條件：`rg_awoo_end_bring`｜kind：`story`
    小鈴在標本館的中庭和嗷做愛到天亮，主角可以加入，三個人一起做愛。
-   adult_scene：always／fixed／mutual／none／none／[[小鈴, 嗷], [$pc]]
+   adult_scene：always／fixed／mutual／none／none／[[$pc, 小鈴, 嗷]]（工單 0is 設計備註：原本寫兩圈 [[小鈴, 嗷], [$pc]]，主角一個人一圈；場景要主角那一圈至少有一位對象，照「主角可以加入，三個人一起做愛」寫成一圈）
    成功：設 `rg_awoo_done`。
 
 **結局**
@@ -6480,7 +6482,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2. **療養院的休養**（`rest`）｜at：`block` 玻璃岸・別墅區（蜜腺療養院 1F～2F；`site` 暫定，見 DOC-Q3 R7）｜條件：`fc_nectar_returned` 或 `fc_nectar_released`；蜜腺好感 50 以上｜kind：`choice`
    蜜腺請你住一週。伊蓮娜・莫雷蒂親自看你的病歷，她說話很溫和。🔞 她提議一週的體型轉換方案，叫「流動體驗」，你可以接受，也可以婉拒、只休養。（「接受流動體驗」帶 `tendency:性別流動`，接受時和主治醫師有一場成人場景，對象：TS；「婉拒，只休養」不掛標籤，沒有場景；`tendency:性別流動` 關掉時只列婉拒，任務照走，0h5）
    選項：
-   - 接受流動體驗（`tendency:性別流動`）：成功：設 `fc_nectar_rest`；沉溺 −5；蜜腺好感 +5。敘述：沉溺不低於下限。adult_scene：always／ai／mutual／none／none／[[$pc, $a]]
+   - 接受流動體驗（`tendency:性別流動`）：成功：設 `fc_nectar_rest`；沉溺 −5；蜜腺好感 +5。敘述：沉溺不低於下限。adult_scene：always／ai／mutual／none／none／[[$pc, $a]]（登場：$a TS）（工單 0is 設計備註：$a 是主治醫師，這一場的臨時對象）
    - 婉拒，只休養：成功：設 `fc_nectar_rest`；沉溺 −5；蜜腺好感 +5。
 2a. **療養院的夜裡**（`rest`）｜at：同上｜條件：`fc_nectar_rest`｜kind：`check`
    夜裡找到往 B2 的路，看見培養槽（要地事件）。
@@ -6567,7 +6569,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2a. **蕾絲的測試員：留客**（`tester`）｜不寫 at（同 ②）｜條件：`fc_nightingale_fought`｜kind：`choice`
    第三波把你釘住，看它怎麼「留客」；這是你簽了同意書的測試。你可以讓它做下去，也可以掙脫，結束測試。（「讓它留客」帶 `tendency:束縛`，有一場成人場景，對象照那位蕾絲的設定；「掙脫，結束測試」不掛標籤，沒有場景；`tendency:束縛` 關掉時只列掙脫，測試在釘住的那一刻結束，0h5）
    選項：
-   - 讓它留客（`tendency:束縛`）：成功：設 `fc_nightingale_tester`；設 `fc_nightingale_profiled`；夜鶯好感 +10。adult_scene：always／ai／mutual／none／none／[[$pc, $a]]。敘述：你的橋的輪廓進了夜鶯的資料庫；測試費給一件獨特軟體「客服腔」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
+   - 讓它留客（`tendency:束縛`）：成功：設 `fc_nightingale_tester`；設 `fc_nightingale_profiled`；夜鶯好感 +10。adult_scene：always／ai／mutual／none／none／[[$pc, $a]]（登場：$a 女性）（工單 0is 設計備註：$a 是那位蕾絲，這一場的臨時對象）。敘述：你的橋的輪廓進了夜鶯的資料庫；測試費給一件獨特軟體「客服腔」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
    - 掙脫，結束測試：成功：設 `fc_nightingale_tester`；設 `fc_nightingale_profiled`；夜鶯好感 +10。敘述：你的橋的輪廓進了夜鶯的資料庫；測試費給一件獨特軟體「客服腔」（II 級；ITEMS 的名字帶種類，暫寫在敘述）。
 3. **核心機房的門禁**（`gate`）｜不寫 at（夜鶯核心機房 B1～B2，`site`；要地沒有對得上的街區，暫定，見 DOC-Q3 R7）｜條件：`fc_nightingale_tester`；夜鶯好感 80 以上；信譽搶手｜kind：委託副本（`fc_nightingale_c_gate`）
    - 你受雇測 B1 的門。守門的是機房主任「夜啼」（具名敵人）。`fc_nightingale_fake` 時夜啼開場就說出那個假節點，這一場她的感載上限 +4，而且不給你和談的選項。
@@ -6844,7 +6846,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2b. **外海平台的告解室：格窗**（`confession`）｜不寫 at（外海平台俱樂部層，`site`；要地沒有對得上的街區，暫定，見 DOC-Q3 R7）｜條件：`fc_blackspring_returned` 或 `fc_blackspring_released` 或 `fc_blackspring_to_bare`；黑泉好感 80 以上；信譽搶手｜kind：`choice`
    🔞 告解室的另一邊不是神父，是一位修女。她隔著格窗等你開口，你可以走進格窗的另一邊，也可以只隔著格窗和她說話。（「走進格窗的另一邊」帶 `tendency:修女`，有一場成人場景，對象：女性；「只隔著格窗說話」不掛標籤，沒有場景；`tendency:修女` 關掉時只列隔著格窗說話，任務照走，0h5）
    選項：
-   - 走進格窗的另一邊（`tendency:修女`）：成功：設 `fc_blackspring_window_done`。adult_scene：always／ai／mutual／none／none／[[$pc, $b]]
+   - 走進格窗的另一邊（`tendency:修女`）：成功：設 `fc_blackspring_window_done`。adult_scene：always／ai／mutual／none／none／[[$pc, $b]]（登場：$b 女性）（工單 0is 設計備註：$b 是那位修女，這一場的臨時對象）
    - 只隔著格窗說話：成功：設 `fc_blackspring_window_done`。
 3. **外海平台的告解室**（`confession`）｜不寫 at（同 2b）｜條件：`fc_blackspring_window_done`｜kind：`choice`
    霍爾請你坐進告解室，要你說出身上裝了什麼。說完換他說：他的身體一年比一年不聽使喚，而他罵過所有能幫他的技術。
@@ -7093,8 +7095,8 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2. **葛蕾塔的「分享」**（`share`）｜at：`block` 舊港・倉庫區（熔爐 4F；`site` 暫定）｜條件：`fc_chrome_ring_won`；無宿眾好感 60 以上｜kind：`choice`
    葛蕾塔一邊哼一首點名用的兒歌，一邊邀你接上她們的同步，把餘韻分一份給你。
    選項：
-   - 接受，加入她們的多人場景（`tendency:群與融合`）：成功：設 `fc_chrome_heard_song`；沉溺 +5；無宿眾好感 +10；adult_scene：always／ai／mutual／none／none／[[$pc, $a, $b]]。敘述：你在同步裡聽見那首兒歌的歌詞，關掉相關細項時，分享只是一場同步，沉溺與好感照給。
-   - 拒絕，不接上她們的同步（定力 DC 19）：成功：設 `fc_chrome_refused`；失敗：設 `fc_chrome_refuse_failed`；adult_scene：fail／ai／forced／none／none／[[$pc, $a, $b]]。敘述：成功時她笑著放你走，然後問你知不知道那首歌；失敗時 `pc_unwilling` 開著就進分享的場景，關掉時她只是笑。
+   - 接受，加入她們的多人場景（`tendency:群與融合`）：成功：設 `fc_chrome_heard_song`；沉溺 +5；無宿眾好感 +10；adult_scene：always／ai／mutual／none／none／[[$pc, $a, $b]]（登場：$a、$b 女性）（工單 0is 設計備註：$a、$b 是無宿眾的她們，這一場的臨時對象）。敘述：你在同步裡聽見那首兒歌的歌詞，關掉相關細項時，分享只是一場同步，沉溺與好感照給。
+   - 拒絕，不接上她們的同步（定力 DC 19）：成功：設 `fc_chrome_refused`；失敗：設 `fc_chrome_refuse_failed`；adult_scene：fail／ai／forced／none／none／[[$pc, $a, $b]]（登場：$a、$b 女性）。敘述：成功時她笑著放你走，然後問你知不知道那首歌；失敗時 `pc_unwilling` 開著就進分享的場景，關掉時她只是笑。
 2a. **葛蕾塔的「分享」：問歌詞**（`share`）｜at：同上｜條件：`fc_chrome_refused`｜kind：`check`
    拒絕的人要從幹部口中問出歌詞。
    檢定：調查 DC 16。
@@ -7406,7 +7408,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 3. **祭司的吻**（`kiss`）｜at：`block` 地下層・聖堂前（聖堂門前室；`site` 暫定）｜條件：`fc_whisper_initiate`；牆語者好感 80 以上；沉溺 60 以上；信譽搶手｜kind：`choice`
    回聲說她可以把妖精的吻分給你：那會讓你一直聽得見牆。
    選項：
-   - 接受（`tendency:藥`）：成功：設 `fc_whisper_end_kissed`；沉溺 +10；adult_scene：always／ai／mutual／none／none／[[$pc, $a]]。敘述：惡意韌體「妖精的吻」進入潛伏期（CYBERWARE 第 5 節，你自願的）；回聲吻你，並和你進行一場成人場景（對象：女性）；關掉時是一場儀式。
+   - 接受（`tendency:藥`）：成功：設 `fc_whisper_end_kissed`；沉溺 +10；adult_scene：always／ai／mutual／none／none／[[$pc, $a]]（登場：$a 女性）（工單 0is 設計備註：$a 是這一場的臨時對象）。敘述：惡意韌體「妖精的吻」進入潛伏期（CYBERWARE 第 5 節，你自願的）；回聲吻你。（工單 0is 設計備註：吻之後和你進行一場成人場景，對象是女性，寫在場景的登場；關掉時是一場儀式）
    - 拒絕，但留下來當朋友（`flags_none: [fc_netvigil_end_informant]`）：成功：設 `fc_whisper_end_friend`。敘述：貞網局的線 `fc_netvigil_end_informant` 時，回聲知道你是誰，這個選項不出現。
    - 把聖堂的位置與入門名冊交給貞網局：成功：設 `fc_whisper_pick_betray`
 3a. **祭司的吻：回聲攔你**（`kiss`）｜at：不寫 at｜條件：`fc_whisper_pick_betray`｜kind：`netfight`

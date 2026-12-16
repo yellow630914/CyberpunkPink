@@ -291,7 +291,23 @@
       "required": ["setup"],
       "x-cpp": { "label": "輿論戰" }
     },
-    "adultScene": { "type": "object", "x-cpp": { "label": "成人場景", "help": "格式照第 4 節（when、gate、nature、role、goal、circles、start_position）；要有對應的標籤（這一點、選項或線的 tags）。一條路徑上最多一個：任務點帶了，它的選項就不能再帶；任務點沒帶時，每個選項可以各帶一個，只開選中的那一個。", "widget": "json" } },
+    "adultScene": { "type": "object", "x-cpp": { "label": "成人場景", "help": "格式照第 4 節（when、gate、nature、role、goal、circles、start_position）；要有對應的標籤（這一點、選項或線的 tags）。一條路徑上最多一個：任務點帶了，它的選項就不能再帶；任務點沒帶時，每個選項可以各帶一個，只開選中的那一個。circles 的代號只收 $pc 與這一場的臨時對象 $a～$d（寫在同一處的 cast）。", "widget": "json" } },
+    "sceneCast": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": { "type": "string", "enum": ["a", "b", "c", "d"], "x-cpp": { "label": "代號", "help": "adult_scene 的 circles（或 with）裡寫 $a～$d；同一處不重複。" } },
+          "gen": { "type": "object", "x-cpp": { "label": "怎麼生成", "help": "例：{ gender, occupation, wealth_min, age }。gender：一個性別或性別的陣列（被內容篩選關掉的拿掉；全被關掉時這一場不開，結果照給）；沒寫照這一區的比例、避開關掉的；occupation：職業文字；wealth_min：財富至少 0～5；age：18～75 或 [最少, 最多]。", "widget": "json" } }
+        },
+        "required": ["role"],
+        "additionalProperties": false,
+        "x-cpp": { "label": "一位臨時對象" }
+      },
+      "x-cpp": { "label": "這一場的臨時對象", "help": "同一處的 adult_scene 開場時依序生成（0is，ADR 0119）：只為這一場存在，不進名冊、不留關係，場景結束就丟。只收生成的人；固定的 NPC 直接寫進 circles。" }
+    },
     "option": {
       "type": "object",
       "properties": {
@@ -302,6 +318,7 @@
         "allies": { "$ref": "#/$defs/allies", "x-cpp": { "order": 3 } },
         "tags": { "$ref": "#/$defs/tags", "x-cpp": { "label": "標籤", "help": "被關掉時這個選項略過。", "order": 4 } },
         "adult_scene": { "$ref": "#/$defs/adultScene", "x-cpp": { "order": 5 } },
+        "cast": { "$ref": "#/$defs/sceneCast", "x-cpp": { "order": 5 } },
         "check": { "$ref": "#/$defs/check", "x-cpp": { "order": 6 } },
         "combat": { "$ref": "#/$defs/combat", "x-cpp": { "order": 7 } },
         "netfight": { "$ref": "#/$defs/netfight", "x-cpp": { "order": 8 } },
@@ -391,6 +408,7 @@
         "tags": { "$ref": "#/$defs/tags", "x-cpp": { "label": "這一點的標籤", "help": "關掉時這一點照樣開著，但不進 adult_scene，帶同一個標籤的選項與 extra 略過。", "order": 9 } },
         "dress": { "type": "object", "x-cpp": { "label": "換上的穿著", "help": "格式同效果 dress（第 4 節）；until 不用寫，固定是這一點結束。", "widget": "json", "order": 10 } },
         "adult_scene": { "$ref": "#/$defs/adultScene", "x-cpp": { "order": 11 } },
+        "cast": { "$ref": "#/$defs/sceneCast", "x-cpp": { "order": 11 } },
         "deadline": { "$ref": "#/$defs/deadline", "x-cpp": { "order": 12 } },
         "check": { "$ref": "#/$defs/check", "x-cpp": { "order": 13 } },
         "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/$defs/option" }, "x-cpp": { "label": "選項", "order": 14 } },
@@ -544,7 +562,7 @@
           "requires": { "weekday": [4, 5] },
           "allies": ["npc_mashiro"], "grade": 2, "key": false, "tags": ["intimate_body"],
           "dress": { "items": [{ "item": "it_dress_black" }], "by": "npc_lian", "reason": "她要你換上這件" },
-          "adult_scene": { "nature": "willing" },
+          "adult_scene": { "nature": "willing", "circles": [["$pc", "$a"]] }, "cast": [{ "role": "a", "gen": { "gender": "female" } }],
           "success": {
             "set_flags": ["oth_demo_met"], "counters": { "wall": 1 }, "effects": [["cash", 50], { "kind": "affinity", "key": "npc_lian", "amount": 3 }],
             "xp": 10, "feed": { "text": "有人看見你和阿蓮在吧檯。" }, "later": [{ "days": 1, "text": "阿蓮傳來一張照片。" }], "text": "你們談妥了。", "text_if": [{ "requires": { "flags": ["oth_demo_ledger_seen"] }, "text": "她把帳本推過來。" }]
@@ -576,7 +594,7 @@
           "options": [
             {
               "label": "照她說的做", "text": "你點頭。", "text_if": [{ "requires": { "flags": ["oth_demo_found"] }, "text": "她鬆了一口氣。" }], "requires": { "flags": ["oth_demo_found"] }, "allies": ["npc_mashiro"], "tags": ["intimate_body"],
-              "adult_scene": { "nature": "willing" }, "check": { "attr": "charm", "skill": "persuade", "dc": 12 },
+              "adult_scene": { "nature": "willing", "circles": [["$pc", "$a"]] }, "cast": [{ "role": "a" }], "check": { "attr": "charm", "skill": "persuade", "dc": 12 },
               "success": { "set_flags": ["oth_demo_sided_corp"], "complete": "good" }, "fail": { "set_flags": ["oth_demo_failed"] }
             },
             {

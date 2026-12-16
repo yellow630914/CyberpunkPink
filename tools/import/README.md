@@ -113,6 +113,7 @@ tools/import/
     facility.json       功能詞→functions 代碼（切片 A；設施 id 改讀 SITES 16 的 id 欄，不在字典裡）
     items_map.json      ITEMS 的中文詞→引擎 enum id（合法、材質、零件類型、武器原型、傷害類型、剪裁、載具類、部位、穿著格；切片 B）
     gen_phrases.json    生成人的說法 → cast.gen（NPC_SYSTEM 4.9；lib/ev_gen.py；IMP-26A）
+    quest_scene_names.json  任務的成人場景 circles 用英文短名寫的人 → npc id（quests.py 的 _scene_npc；工單 0is）
     night_skill_scenes.json  夜課技能：非連接三十筆的 scene（M7-night-skills 第 12 節 AUD-S3）、連接技能多的那一句 `link_extras`（AUD-S7）與 `link_covers`（night_skills.py；IMP-26A、IMP-27）
     commission_types.json  委託中文名→special_map.fits 的代碼（切片 A；maps.py 再用 COMMISSION_TEMPLATES 的類型標題蓋過去）
   tests/                unittest
