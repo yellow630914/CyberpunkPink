@@ -2,7 +2,8 @@
 // （MEDIA 第 10 節、13 節、2.1 節；SERIES 5.3 節；LEWD_SYSTEM 第 5 節；dev/adr/0020 第四節、第十三節、V29、V30、V54；dev/work/M5-social.md）。
 //
 // 接上核心的地方：
-//   內容  social_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_SOCIAL_RULES；動態牆的來源對照表也在裡面）
+//   內容  social_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_SOCIAL_RULES；動態牆的來源對照表與路人的名字表 feed.passerby 也在裡面）
+//         feed_template（動態牆的路人模板，不可蓋；template.ts：on、as、text、where、requires、weight、tags；沒有自己寫 feed 的報告在動態牆上的那一句）
 //   量表  followers（追蹤，0 起、沒有上限；AI 一件事最多現值的 2%、最少 20）：同名的效果與條件自動有
 //   變更  social.post、social.week（ops.ts；social.post 多帶 today：這一天已經算過的人、勢力、人氣、閒話）
 //   判讀  post_take（take.ts；AI 對每個被提到的人與勢力從清單挑數字，AI 關著照素材種類的固定表）
@@ -22,9 +23,11 @@
 // AI（M5-ai-media；ai.ts）：兩個文字槽 post_text（貼文的正文與留言）、feed_text（動態牆的字，快取在 state.ext.social.feed_text）只換字；判讀 post_take 只挑清單裡的數字。
 
 import type { Feature, Kernel, MeterDef } from '../../core'
+import { ContentError } from '../../core'
 import { meterEffectDef, meterOf } from '../../core'
 import { installAi } from './ai'
 import { feedReportIds } from './feed'
+import { TEMPLATE_KIND, templateConditionProblems, templateProblems } from './template'
 import { installOps } from './ops'
 import { weeklyDrafts } from './weekly'
 import { blankSocial, EXT, FOLLOWERS, OWNER, RULE_KIND, ruleProblems, socialRules, socialValue } from './model'
@@ -33,6 +36,8 @@ export { FEED_SLOT as SOCIAL_FEED_SLOT, FEED_TEXT_MAX, POST_SLOT as SOCIAL_POST_
 export { FEED_TEXT_KEEP, REMARK_MAX, REMARK_PER_LIKES, remarkCount } from './model'
 export { feedView } from './feed'
 export type { FeedPost } from './feed'
+export { TEMPLATE_AS as FEED_TEMPLATE_AS, TEMPLATE_KIND as FEED_TEMPLATE_KIND, TEMPLATE_TEXT_MAX as FEED_TEMPLATE_TEXT_MAX } from './template'
+export type { FeedTemplate } from './template'
 export { NO_LIBRARY as SOCIAL_NO_LIBRARY, TAG_OFF as SOCIAL_TAG_OFF, fameGain, post, postBlock, postPreview, postSources, sourceOf } from './post'
 export type { FameGain, PostPreview } from './post'
 export { POST_TAKE_INTENT, fixedTone, postTake, postTakeText } from './take'
@@ -53,6 +58,8 @@ export const socialFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    // 動態牆的路人模板（0cs-7A；template.ts；不可蓋）
+    k.content.defineKind({ kind: TEMPLATE_KIND, owner: OWNER, validate: templateProblems })
 
     // 追蹤：AI 一件事合計最多現值的 ai_followers.pct %（最少 min）。同名的效果自己註冊（上限看現值算）：要在 k.meters.define 之前
     const followers: MeterDef = { kind: FOLLOWERS, owner: OWNER, name: '追蹤', min: 0, max: Infinity, start: 0, keyed: 'none', cap: { down: 20, up: 20 }, ownEffect: true }
@@ -88,5 +95,11 @@ export const socialFeature: Feature = {
       const drafts = weeklyDrafts(k, state, from, to)
       return drafts.length > 0 ? drafts : undefined
     }, 11)
+  },
+
+  // 路人模板的 requires 條件寫得對不對（條件登錄表齊了才查）
+  ready(kernel) {
+    const problems = templateConditionProblems(kernel as Kernel)
+    if (problems.length > 0) throw new ContentError(problems)
   },
 }

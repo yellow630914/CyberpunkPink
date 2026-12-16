@@ -28,6 +28,7 @@ import * as idolFx from '@engine/src/features/idol'
 import * as opinionFx from '@engine/src/features/opinion'
 import * as socialFx from '@engine/src/features/social'
 import * as questFx from '@engine/src/features/quest'
+import { cityEventsView } from '@engine/src/features/cityevent'
 import { dressView as gearDressView } from '@engine/src/features/gear'
 import type { QuestMarkerSet } from '../lib/questView'
 import type { DissectOption } from '@engine/src/features/enemies'
@@ -185,6 +186,8 @@ export const lastReport = (r: Pick<ActOutcome, 'reports'>): Report | undefined =
 /** 直播進行中抄下來的一份（收播之後結算卡要用的字；數字不在這裡，數字是引擎記的那一筆） */
 export interface LiveSessionMemo { id: string; mode: string; name: string; goals: Array<{ text: string; heat: number; tip: number; met: boolean }>; firstPerson: boolean; secret: boolean; hours: number | null }
 /** 一張結算卡：引擎記的那一筆（熱度、達成幾條、訂閱、打賞、有沒有留下紀錄）加直播進行中抄下的目標字 */
+/** 城市大事的一列（畫面用；world.cityEvents） */
+export interface CityEventRow { id: string; name: string; text: string; phase: 'soon' | 'on'; daysLeft: number; leftText: string; districts: string[] }
 export interface LiveSettleCard { seq: number; entry: liveFx.LiveSettled; memo: LiveSessionMemo }
 
 /** 一場輿論戰結束時的結算卡（M5-ui-opinion）：引擎結束那一份報告的結果、句子與變更的每一行，加上結束前最後一眼的棋盤（分數、料、對手）；數字都是引擎的，不算 */
@@ -1898,6 +1901,18 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView）；沒寫區是現在這一區。剩多久的字是引擎寫好的 */
     districtStates: (district?: string): DistrictStateViewData => { void state.value; return districtStateView(game.k, game.state, district) },
+    /**
+     * 城市的大事（預告中、進行中；0cs-1D；引擎的 cityEventsView）：名字、那一句話、階段與剩幾天都是引擎給的，
+     * 這裡只把區的代號換成名字、把天數寫成一句話（「還有 3 天開始」「剩 2 天結束」）。沒有大事是空陣列。
+     */
+    cityEvents: (): CityEventRow[] => {
+      void state.value
+      return cityEventsView(game.k, game.state).map((e) => ({
+        id: e.id, name: e.name, text: e.text, phase: e.phase, daysLeft: e.days_left,
+        leftText: e.phase === 'soon' ? (e.days_left <= 0 ? '今天開始' : `還有 ${e.days_left} 天開始`) : (e.days_left <= 0 ? '今天結束' : `剩 ${e.days_left} 天結束`),
+        districts: e.districts.map((d) => game.k.content.get<{ id: string; name?: string }>('district', d)?.name ?? d),
+      }))
+    },
     /** 每一區現在的區域狀態（城市地圖用；引擎的 cityStateView） */
     cityStates: (): DistrictStateViewData[] => { void state.value; return cityStateView(game.k, game.state) },
     /** 腳下的出口（worldView 的 exits 裡位置等於站的這一格的那一個）；不在出口上是 undefined */

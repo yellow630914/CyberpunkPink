@@ -12,6 +12,7 @@ import JudgingCard from '../components/JudgingCard.vue'
 import PartyRow from '../components/PartyRow.vue'
 import Hint from '../components/Hint.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
+import CityEventTags from '../components/CityEventTags.vue'
 import Icon from '../components/Icon.vue'
 import ToolRow from '../components/ToolRow.vue'
 import { useGame } from '../stores/game'
@@ -221,7 +222,7 @@ function pickMarker(m: QuestMarker) {
   const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
   if (cell) go([cell.x, cell.y])
   else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)
-  else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') goToPlace(m)
+  else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') void goToPlace(m)
   else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
 }
 /**
@@ -260,9 +261,15 @@ function followTrip(trip: Trip) {
  * 點寫在別的街區（或「回家」）的任務列（0hi）：路線是引擎的（store 的 people.routeToBlock、routeToHome：沿街區之間的走道算每一塊），
  * 在這一塊就走到那一間設施，在別的街區就走向通往下一塊的出口。
  */
-function goToPlace(m: QuestMarker) {
+async function goToPlace(m: QuestMarker): Promise<void> {
   const home = m.where.kind === 'home'
   const hr = home ? e.people.routeToHome() : null
+  // 人在店裡（小地圖）時，街上的出口與設施在這張圖上不存在，帶路沒有地方走（0jn：在店裡點「下一步」回家，人不動）：目的地不是這間店就先走到門口出店，再照街上的路帶
+  if (w.value.room) {
+    const want = home ? hr?.facility?.marker : m.where.facility
+    if (want && want === w.value.facility?.marker && (home ? hr?.here : placeBlockOf(m.where, null) === w.value.block?.id)) { ui.toast(`你已經在${m.where.name}了。`); return }
+    if (!(await leaveShop())) return
+  }
   const blockId = placeBlockOf(m.where, hr?.block.id ?? null)
   const route = home ? hr : blockId ? e.people.routeToBlock(blockId) : null
   const facWant = home ? hr?.facility?.marker : m.where.facility
@@ -332,6 +339,8 @@ async function runUse(id: string) {
   } else ui.toast('這一項的畫面還沒有接上系統。')
 }
 // 人在牆外時，引擎記的所在區（走進網內之前的接入點）的區域狀態與規矩不套在這裡（0il ②）
+/** 城市的大事（預告中、進行中；引擎的 cityEventsView） */
+const cityEventRows = computed(() => e.world.cityEvents())
 const districtRows = computed(() => (netPlace.value ? [] : e.world.districtStates().rows))
 /** 這一區的規矩（district 的 customs；M7-engine-E GE4） */
 const customs = computed(() => (w.value.district && !netPlace.value ? customsOf(e.world.entry<Record<string, unknown>>('district', w.value.district.id)) : ''))
@@ -572,6 +581,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ placeTitle(w).hours }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
             <DistrictStateTags :rows="districtRows" />
+            <CityEventTags :rows="cityEventRows" />
             <span class="grow" />
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗，街區比視窗大時視窗跟著你捲動，地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。區域地圖（M）看這一區的街區怎麼連、你在哪裡，切到「城市」看交通路網；從那裡過去只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>

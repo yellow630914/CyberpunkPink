@@ -75,7 +75,7 @@ describe('0as U31：任務鏈列只放現在卡住的那一步', () => {
     expect(head).toContain('data-chain-now')
     expect(head).toContain('名reward')
     expect((head!.match(/<button/g) ?? []).length).toBe(2) // 重試、用規則
-    expect(olds).toContain('其他 5 步')
+    expect(olds).toContain('前面的 5 步')
     expect(olds).toContain('名roll')
   })
 })

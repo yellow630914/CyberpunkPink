@@ -1,7 +1,7 @@
-// 驗收測試（目前會失敗）：0cs-2A 線索、線索池與線索事件的引擎（features/leads 還沒有）。
+// 驗收測試：0cs-2A 線索、線索池與線索事件的引擎（features/leads）。
 // 工單：dev/work/0cs-2-leads.md（「2A 引擎」的驗收 1～8；名稱與語意照該檔「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：做完（done）或過期（gone）的線索不會再出現在池裡；沒寫 random（含系列的線索）的不佔格；池只看「種子＋區＋週」（同一個狀態同一份池）。
-// 2A 做完搬到 engine/tests/features/0cs-2-leads.test.ts。整張的驗收（讀正式包）在 0cs-2-leads.pack.test.ts。
+// 不變式 3665～3667：做完（done）或過期（gone）的線索不會再出現在池裡；沒寫 random（含系列的線索）的不佔格；池只看「種子＋區＋週」（同一個狀態同一份池）。
+// 整張的驗收（讀正式包）在 engine/tests/pending/0cs-2-leads.pack.test.ts（2B）。
 //
 // 世界的部分用 makeWorldGame（全部功能：2A 把 leadsFeature 加進 features/index.ts 之後它就在裡面，這裡不再另外加）。
 // 假資料：蜂巢市場（tw_market）8 條隨機線索（事件 2、藏東西 2、只是知道 4），來源各寫死，免得測試跟著 board_pct 的擲骰跑。
@@ -20,7 +20,7 @@ import { buildCreationReport, creationFeature } from '../../src/features/creatio
 import { lewdFeature } from '../../src/features/lewd'
 import { npcsFeature } from '../../src/features/npcs'
 import { rosterFeature } from '../../src/features/roster'
-import { BATTLE_SETUPS, makeGame, makeWorldGame, meterFeature, passTime, roundTrip, standAt, stateHash, testMeter, walkTo } from '../../src/testkit'
+import { BATTLE_SETUPS, CITY_PC, makeGame, makeWorldGame, meterFeature, passTime, roundTrip, standAt, stateHash, testMeter, walkTo } from '../../src/testkit'
 import { MINI_PACK } from '../helpers/miniContent'
 
 type Rec = Record<string, unknown>
@@ -53,7 +53,7 @@ const pack = (o: { leads?: Rec[]; rule?: Rec } = {}): ContentPack => ({
   content: { lead: o.leads ?? LEADS, lead_rule: [{ ...RULE, ...o.rule }], event: [EV_LEAD], event_scope: [SCOPE], facility_type: [SHOP_INFO] },
 } as unknown as ContentPack)
 const world = (o: { seed?: number; leads?: Rec[]; rule?: Rec } = {}): Game =>
-  makeWorldGame({ seed: o.seed ?? 7, content: [pack(o)], patch: { money: { cred: 500, cash: 300 } } }).game
+  makeWorldGame({ seed: o.seed ?? 7, content: [pack(o)], pc: CITY_PC, patch: { money: { cred: 500, cash: 300 } } }).game
 
 const commit = (g: Game, changes: Change[], action = 'test.setup', extra: Rec = {}): Report[] =>
   g.commit({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試用的提交。' }, ...extra } as never)

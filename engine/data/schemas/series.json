@@ -1,0 +1,436 @@
+{
+  "kind": "series",
+  "description": "系列（SERIES 第 4 節、DATA 第 20 節；features/series/model.ts 的 seriesProblems；dev/work/0cs-3-series.md 二、格式）：只是分組，不是邏輯（不讓內容出現或消失）。管成員的分組、展示順序與分段、旗標命名空間（s:<系列 id>:）、備忘錄那一頁、編輯器資料夾、整組停用與匯出。每條任務線自動是一個故事系列，不必寫資料；資料裡寫了同 id 的系列以資料為準（加分段與簡介）。一個系列一筆，不可蓋。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "系列",
+    "label": "系列",
+    "edit": "form",
+    "order": 32
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "members"
+  ],
+  "examples": [
+    {
+      "id": "sr_example_min",
+      "name": "最小的系列",
+      "kind": "story",
+      "members": [
+        {
+          "type": "quest",
+          "id": "fx_example"
+        }
+      ]
+    },
+    {
+      "id": "sr_example_full",
+      "name": "帳本",
+      "kind": "commission_series",
+      "members": [
+        {
+          "type": "commission",
+          "id": "cm_example_one",
+          "issuer": {
+            "fixer": "fx_example"
+          },
+          "requires": {
+            "kind": "favor",
+            "key": "f_example",
+            "min": 20
+          },
+          "on_done": [
+            {
+              "kind": "flag",
+              "key": "s:sr_example_full:one_done",
+              "value": true
+            }
+          ],
+          "on_fail": [
+            {
+              "kind": "flag",
+              "key": "s:sr_example_full:one_failed",
+              "value": true
+            }
+          ],
+          "ai_hook": "帳本的第一件"
+        },
+        {
+          "type": "commission",
+          "id": "cm_example_two",
+          "issuer": {
+            "npc": "npc_example"
+          }
+        },
+        {
+          "type": "event",
+          "id": "ev_example"
+        },
+        {
+          "type": "lead",
+          "id": "l_example"
+        },
+        {
+          "type": "quest",
+          "id": "fx_example"
+        }
+      ],
+      "sections": [
+        {
+          "title": "第一段",
+          "members": [
+            "cm_example_one",
+            "l_example"
+          ]
+        },
+        {
+          "title": "第二段",
+          "members": [
+            "cm_example_two",
+            "ev_example",
+            "fx_example"
+          ]
+        }
+      ],
+      "journal": {
+        "title": "帳本",
+        "summary": "一本帳引出來的幾件事。",
+        "sections": [
+          "先把第一件做完。",
+          "接著看後面的線索。"
+        ]
+      },
+      "visible_when": {
+        "kind": "flag",
+        "key": "s:sr_example_full:begin"
+      },
+      "done_when": {
+        "kind": "flag",
+        "key": "s:sr_example_full:one_done"
+      },
+      "tags": [
+        "crime"
+      ],
+      "bind": {
+        "role": "a"
+      }
+    }
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線；也是旗標命名空間 s:<id>:",
+      "x-cpp": {
+        "label": "id",
+        "help": "也是旗標命名空間（s:<id>:）。每條任務線自動有一個同 id 的故事系列；寫同 id 的資料就是替它加分段與簡介。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "help": "備忘錄與編輯器資料夾上的名字。",
+        "order": 1,
+        "editorRequired": true
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "story",
+        "legend",
+        "commission_series",
+        "life",
+        "contract"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "備忘錄照種類分組。故事與傳奇由任務線推出來；委託系列是中間人或 NPC 發出的一串委託；生活系列的開頭是建角時的家人、舊情；契約系列跟契約人。",
+        "labels": {
+          "story": "故事",
+          "legend": "傳奇",
+          "commission_series": "委託系列",
+          "life": "生活",
+          "contract": "契約"
+        },
+        "order": 2
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "quest",
+              "commission",
+              "event",
+              "lead"
+            ],
+            "x-cpp": {
+              "label": "種類",
+              "labels": {
+                "quest": "任務線",
+                "commission": "委託",
+                "event": "事件",
+                "lead": "線索"
+              },
+              "help": "成員的內容種類。",
+              "order": 0
+            }
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "成員",
+              "ref": [
+                "quest",
+                "commission",
+                "event",
+                "lead"
+              ],
+              "help": "成員的 id（要和種類對得上）。順序只是展示。",
+              "order": 1
+            }
+          },
+          "issuer": {
+            "type": "object",
+            "properties": {
+              "fixer": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "中間人",
+                  "ref": "fixer",
+                  "help": "這件委託在這位中間人的板子上發出（接得到的條件是 requires）。fixer 與 npc 寫其中一個。",
+                  "order": 0
+                }
+              },
+              "npc": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "NPC",
+                  "ref": "npc",
+                  "help": "這件委託由這位 NPC 發出：互動選單多一項「接下：<委託名>」。fixer 與 npc 寫其中一個。",
+                  "order": 1
+                }
+              }
+            },
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "發出的人",
+              "help": "只給委託成員寫：{ fixer } 或 { npc }。沒寫就不是從這個系列發出的（例：任務線自己開的委託）。",
+              "order": 2
+            }
+          },
+          "requires": {
+            "$ref": "cpp:requires",
+            "x-cpp": {
+              "label": "條件",
+              "dialect": "condition",
+              "help": "選填：核心條件；成立而且還沒做過，這件委託才出現在發出人那裡。",
+              "order": 3
+            }
+          },
+          "on_done": {
+            "$ref": "cpp:effects",
+            "minItems": 1,
+            "x-cpp": {
+              "label": "做完時的效果",
+              "dialect": "event",
+              "help": "選填，只給委託成員：做完時套（通常是 set_flags 立旗標，旗標寫全名 s:<系列>:…）。只套一次。",
+              "order": 4
+            }
+          },
+          "on_fail": {
+            "$ref": "cpp:effects",
+            "minItems": 1,
+            "x-cpp": {
+              "label": "失敗時的效果",
+              "dialect": "event",
+              "help": "選填，只給委託成員：失敗（含戰敗）時套。撤退不算結束，不套。",
+              "order": 5
+            }
+          },
+          "ai_hook": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "AI 指引標記",
+              "widget": "text",
+              "help": "選填：只是標記（Agent 模式是之後的事，這一版不讀）。",
+              "order": 6
+            }
+          }
+        },
+        "required": [
+          "type",
+          "id"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "成員",
+          "help": "{ type, id, issuer?, requires?, on_done?, on_fail?, ai_hook? }"
+        }
+      },
+      "x-cpp": {
+        "label": "成員",
+        "help": "至少一個；順序只是展示。串連靠成員自己的旗標與條件，系列不決定先後。",
+        "order": 3
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "標題",
+              "widget": "text",
+              "help": "這一段在備忘錄上的標題。",
+              "order": 0
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "成員",
+              "widget": "tags",
+              "help": "這一段裡的成員 id，照順序。沒有成員可列（都還沒開始）的那一段不列。",
+              "order": 1
+            }
+          }
+        },
+        "required": [
+          "title",
+          "members"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一段",
+          "help": "{ title, members }"
+        }
+      },
+      "x-cpp": {
+        "label": "分段",
+        "help": "選填：備忘錄上的分段。沒列在任何一段的成員排在最後的「其他」。",
+        "order": 4
+      }
+    },
+    "journal": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "標題",
+            "widget": "text",
+            "help": "備忘錄上的標題。",
+            "order": 0
+          }
+        },
+        "summary": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "簡介",
+            "widget": "longtext",
+            "help": "備忘錄上的一小段簡介（短而清楚）。",
+            "order": 1
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "cpp:text"
+          },
+          "x-cpp": {
+            "label": "每段一句",
+            "help": "選填：對應 sections，一段一句話。",
+            "order": 2
+          }
+        }
+      },
+      "required": [
+        "title",
+        "summary"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "備忘錄",
+        "help": "選填：{ title, summary, sections? }",
+        "order": 5
+      }
+    },
+    "visible_when": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "看得到的條件",
+        "dialect": "condition",
+        "help": "選填：條件成立備忘錄才列這個系列。沒寫：第一個成員開始就列（任務開了、委託接了、事件看過、線索得知）；綁了人（生活系列）也列。",
+        "order": 6
+      }
+    },
+    "done_when": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "完成的條件",
+        "dialect": "condition",
+        "help": "選填：條件成立就收進「已完成」。",
+        "order": 7
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "題材標籤",
+        "widget": "tags",
+        "help": "選填：內容標籤。轉換器把它抄到每個成員；整組關掉時成員都不出現，靠成員自己的標籤，引擎不另外擋。",
+        "order": 8
+      }
+    },
+    "bind": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,15}$",
+          "x-cpp": {
+            "label": "角色代號",
+            "help": "事件裡的角色代號（小寫英數與底線，例：a）。",
+            "order": 0
+          }
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "綁人",
+        "help": "選填，生活系列：{ role }。這組的事件的 $<role> 綁到建角時（series_start）綁的那一位；事件的 requires 寫 series { id, bound: true } 才不會在沒綁人時出現。",
+        "order": 9
+      }
+    }
+  }
+}

@@ -1,14 +1,14 @@
-// 驗收測試（目前會失敗）：0cs-7A 動態牆的路人模板（內容種類 feed_template、規則表 social_rule.feed.passerby 還沒有）。
+// 驗收測試：0cs-7A 動態牆的路人模板（內容種類 feed_template、規則表 social_rule.feed.passerby）。
 // 工單：dev/work/0cs-7-passerby-feed.md（「7A 引擎」的驗收 1～6；做法與名稱照該檔「二、格式」「做法」與「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：feedView 是純函式（呼叫前後 stateHash 相同）；同一份報告每次看都是同一個模板、同一個路人；沒有模板對得上的報告和改之前逐字相同。
-// 7A 做完搬到 engine/tests/features/0cs-7-passerby-feed.test.ts。整張的驗收（讀正式包）在 0cs-7-passerby-feed.pack.test.ts。
+// 不變式 3668～3670：feedView 是純函式（呼叫前後 stateHash 相同）；同一份報告每次看都是同一個模板、同一個路人；沒有模板對得上的報告和改之前逐字相同。
+// 7A 已完成，從 pending 搬進主套件。整張的驗收（讀正式包）在 0cs-7-passerby-feed.pack.test.ts。
 // 報告用測試自己提交的最小報告（action、摘要、地點、觸發點）；動態牆只讀報告，不管是誰寫的。
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Game, Report, ReportDraft } from '../../src'
 import { ContentError } from '../../src'
 import { feedView } from '../../src/features/social'
-import { makeWorldGame, roundTrip, stateHash } from '../../src/testkit'
+import { CITY_PC, makeWorldGame, roundTrip, stateHash } from '../../src/testkit'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Rec = Record<string, any>
@@ -28,7 +28,8 @@ const pack = (list: Rec[] = TEMPLATES): ContentPack => ({
   content: { feed_template: structuredClone(list), social_rule: [{ id: 'default', feed: { passerby: [...PASSERBY] } }] } as unknown as ContentPack['content'],
 })
 const world = (o: { list?: Rec[]; contentOff?: string[]; seed?: number } = {}): Game =>
-  makeWorldGame({ content: [pack(o.list)], seed: o.seed ?? 5, ...(o.contentOff ? { patch: { rules: { contentOff: o.contentOff } as never } } : {}) }).game
+  // pc: CITY_PC：工廠做的主角沒有橋參數，第一次讀檔會被補上（save.repair），roundTrip 前後的狀態才不會不一樣
+  makeWorldGame({ content: [pack(o.list)], seed: o.seed ?? 5, pc: CITY_PC as never, ...(o.contentOff ? { patch: { rules: { contentOff: o.contentOff } as never } } : {}) }).game
 
 /** 提交一份最小的報告；回傳它（state.reports 的最後一份）。 */
 function report(g: Game, action: string, summary: string, o: { where?: Record<string, string>; district?: string | null; adult?: boolean } = {}): Report {
@@ -113,7 +114,7 @@ describe('3. {who}、{place}', () => {
   })
 
   it('social_rule 沒寫 passerby：用預設的那份名字（抄 later_rule.passerby 的 8 個）', () => {
-    const { game: g } = makeWorldGame({ content: [{ id: 'cs_feed', content: { feed_template: [structuredClone(TEMPLATES[0]!)] } as unknown as ContentPack['content'] }] })
+    const { game: g } = makeWorldGame({ content: [{ id: 'cs_feed', content: { feed_template: [structuredClone(TEMPLATES[0]!)] } as unknown as ContentPack['content'] }], pc: CITY_PC as never })
     const p = postOf(g, report(g, 'commission.finish', '收工。'))!
     expect(['阿誠', '小琪', '老何', 'Mia', '阿豪', '小凜', '夜班的店員', '路過的人'].some((w) => p.text.startsWith(w))).toBe(true)
   })
@@ -146,7 +147,7 @@ describe('5. feedReportIds（social 對 log.keep 的回答）算進模板的 on'
   })
 })
 
-describe('6. 不變式（待編號）：feedView 不改狀態', () => {
+describe('6. 不變式 3668：feedView 不改狀態', () => {
   it('呼叫前後 stateHash 相同（套了模板、抽了路人也一樣）；rng.cursor 不動', () => {
     const g = world()
     report(g, 'commission.finish', '收工。')

@@ -447,6 +447,34 @@ AI 只補文字：第一次見到生成 NPC 時 `flavor_roster` 寫背景、口�
 
 - 詳情裡有兩格「你怎麼叫他」「他怎麼叫你」（例：「前輩」「小貓」），玩家自由填，空著就照名字與他的習慣（13 節的稱呼規則）。存在人物資料裡，所有正文與對話都照用；AI 關著時程式寫的句子也照用。不改親密度與任何數值。選填，最多 200 字；玩家寫的指令我們這端不篩選、不改寫、不提示，原樣交給 AI；不合服務商規範的內容由服務商自己擋（使用者 2026-11-25），最多 12 字。
 - 改稱呼本身不花時間；關係很淺（親密度 20 以下）的人被叫得太親，正文會寫他的反應，數字不變。
+- **範例**（`call_example`，0cs-6；格式見 [DATA](DATA.md) 第 8 節末尾）：兩格輸入框下面各有一排可以點的範例（`callExamples`），點了只是把字填進輸入框，**玩家照樣可以改、可以自己寫**。範例不是白名單：玩家寫的稱呼不篩、不改、不提示「不適合」，原樣存、原樣交給 AI。`side` 是 `them`（你怎麼叫他）、`me`（他怎麼叫你）、`both`；`name` 沒寫就用 `text`；沒寫（`—`）的欄不補預設。資料列由 0cs-6C 填（出處：0cs-6 工單「6C 內容」）；帶成人意味的稱呼掛內容篩選的細項標籤 `contract_dom`（契約支配），標籤被關掉的不列。
+
+| `id` | `name` | `side` | `text` | `group` | `order` | `tags` |
+|---|---|---|---|---|---|---|
+| `call_them_senior` | — | `them` | 前輩 | 敬稱 | 1 | — |
+| `call_them_boss` | — | `them` | 老闆 | 敬稱 | 2 | — |
+| `call_them_master` | — | `them` | 師父 | 敬稱 | 3 | — |
+| `call_them_sis` | — | `them` | 大姊 | 敬稱 | 4 | — |
+| `call_them_kitten` | — | `them` | 小貓 | 暱稱 | 1 | — |
+| `call_them_dear` | — | `them` | 親愛的 | 親近 | 1 | — |
+| `call_them_baby` | — | `them` | 寶貝 | 親近 | 2 | — |
+| `call_them_doc` | — | `them` | 醫生 | 職業 | 1 | — |
+| `call_them_streamer` | — | `them` | 主播 | 職業 | 2 | — |
+| `call_them_star` | — | `them` | 大明星 | 玩笑 | 1 | — |
+| `call_them_owner` | — | `them` | 主人 | 成人向 | 1 | `contract_dom` |
+| `call_them_queen` | — | `them` | 女王大人 | 成人向 | 2 | `contract_dom` |
+| `call_me_senior` | — | `me` | 前輩 | 敬稱 | 1 | — |
+| `call_me_boss` | — | `me` | 老闆 | 敬稱 | 2 | — |
+| `call_me_bro` | — | `me` | 大哥 | 敬稱 | 3 | — |
+| `call_me_chief` | — | `me` | 老大 | 敬稱 | 4 | — |
+| `call_me_kitten` | — | `me` | 小貓 | 暱稱 | 1 | — |
+| `call_me_dear` | — | `me` | 親愛的 | 親近 | 1 | — |
+| `call_me_baby` | — | `me` | 寶貝 | 親近 | 2 | — |
+| `call_me_doc` | — | `me` | 醫生 | 職業 | 1 | — |
+| `call_me_partner` | — | `me` | 搭檔 | 職業 | 2 | — |
+| `call_me_busy` | — | `me` | 大忙人 | 玩笑 | 1 | — |
+| `call_me_money` | — | `me` | 小財神 | 玩笑 | 2 | — |
+| `call_me_owner` | — | `me` | 主人 | 成人向 | 1 | `contract_dom` |
 
 ### 7.1 個人的親密度
 

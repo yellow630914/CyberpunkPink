@@ -572,6 +572,23 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
 - **題材標籤**（使用者 2026-12-04）：**擂台本身不掛題材標籤**；常客各自照**對手的性別**掛 `male_partner`、`female_partner`、`femboy_partner`、`trans_partner`、`futa_partner`（內容篩選的慣例，[DATA](DATA.md) 第 1 節）。玩家關掉其中一個，掛著它的常客不會被抽到；其餘照常。敵人沒有性別欄，現在照敵人 `desc` 寫的「他」「她」判斷。
 - **現在的名單（暫定，十二位）**：第 1 級的有狗仔「快門」、蜜糖會的保鑣「平底靴」、酒客「浴衣的酒客」、桃子屋的店員「桃子店員」；第 2 級的有堂口打仔「花牌」、公會執事「銅章執事」、舞廳姐妹「甜香」、特攻隊員「特攻服」；第 3 級的有家政課的女僕、家政課的執事「琴盒執事」、師姐、糖罐的保鑣長（後兩位是招牌人物，權重 0.5）。第 1 級的四位 `grades` 寫 [1, 2]，第 2 級的四位寫 [2, 3]，後四位只在第 3 級；每一級各有四位以上。名字與介紹之後潤色。
 
+- **哪一座擂台（0cs-5C）**：這十二位都是現實的感官擂台的常客，`venues` 寫 `arena`（歌舞伎 42 番的井）。沒寫 `venues` 的常客每一座擂台都抽得到，包括樂園島網內的競技場（化身對化身，[SITES](../world/SITES.md) 13.4 節），所以現有的十二位一定要寫上。轉換器 `tools/import/legacy_copy.py` 讀下表補進總包（`engine/data/world/arena_foes.json` 不動）。
+
+| `id` | `venues` |
+|---|---|
+| `af_paparazzi` | `arena` |
+| `af_honey_bouncer` | `arena` |
+| `af_fest_reveler` | `arena` |
+| `af_sweetheart_clerk` | `arena` |
+| `af_rouge_thug` | `arena` |
+| `af_maid_butler` | `arena` |
+| `af_honey_dancer` | `arena` |
+| `af_tokko_member` | `arena` |
+| `af_hz_maid` | `arena` |
+| `af_hz_butler` | `arena` |
+| `af_kl_senior` | `arena` |
+| `af_honey_head` | `arena` |
+
 ## 7. 契約與橋權
 
 取代 ElondiaRPG 的奴隸契約。這個世界不叫奴隸——叫**契約人**，一切合法。兩個方向都做：主角可以是契約人，也可以是持約人。

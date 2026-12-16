@@ -98,7 +98,7 @@ describe('不變式 2798：線索 result.clue 的格式', () => {
     expect(resultProblems({ clue: { text: '字'.repeat(80) } }, 'incident')).toEqual([])
     expect(resultProblems({ clue: {} }, 'incident')).toEqual(['result.clue.text 要是一句話（最多 80 字）'])
     expect(resultProblems({ clue: { text: long } }, 'incident')).toEqual(['result.clue.text 要是一句話（最多 80 字）'])
-    expect(resultProblems({ clue: { text: '一句', where: 'd_port' } }, 'incident')).toEqual(['result.clue.where：不認得（只收 text、texts）'])
+    expect(resultProblems({ clue: { text: '一句', where: 'd_port' } }, 'incident')).toEqual(['result.clue.where：不認得（只收 text、texts、lead）'])
     expect(resultProblems({ clue: { text: '一句', texts: { hive: '' } } }, 'incident')).toEqual(['result.clue.texts 要是「出身的 id → 一句話（最多 80 字）」'])
     expect(resultProblems({ clue: { text: '一句', texts: { hive: long } } }, 'incident')).toEqual(['result.clue.texts 要是「出身的 id → 一句話（最多 80 字）」'])
     expect(resultProblems({ clue: '一句話' }, 'incident')).toEqual(['result.clue 要是 { text, texts? }'])

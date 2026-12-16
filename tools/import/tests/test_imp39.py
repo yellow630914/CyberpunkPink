@@ -35,6 +35,8 @@ class LegacyCopy(unittest.TestCase):
             # start_furniture（開局擺在家裡的家具；FIX-start-bed，CHARACTER 2.3 節）同 residence：只進總包、不寫回 engine/data（engine/data 的 origin 不動）
             if k == 'origin':
                 got = [{f: v for f, v in e.items() if f not in ('kit_free', 'suggested', 'residence', 'start_furniture')} for e in got]
+            if k == 'arena_foe':   # 0cs-5C 補了 venues（LEWD_SYSTEM 6.3 的 venues 表）：只進總包、不寫回 engine/data
+                got = [{f: v for f, v in e.items() if f != 'venues'} for e in got]
             self.assertEqual(got, raw, k)
             self.assertEqual([e['id'] for e in self.res[k][0]], [e['id'] for e in raw], k)
 
@@ -44,7 +46,7 @@ class LegacyCopy(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)), k)
             self.assertEqual(set(src), set(ids), k)
             for s in src.values():
-                self.assertTrue((s['doc'].startswith('engine/data/') or k == 'origin') and s['section'])
+                self.assertTrue((s['doc'].startswith('engine/data/') or k in ('origin', 'arena_foe')) and s['section'])
 
     def test_origin_filled_by_imp41(self):
         for e in self.res['origin'][0]:

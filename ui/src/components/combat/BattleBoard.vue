@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { END_TURN } from '@engine/src'
 import Hint from '../Hint.vue'
@@ -70,6 +70,9 @@ const nameOf = (u: { id: string; name: string; side: string }): string => (u.sid
 /** 直播開著（引擎的 liveView）：頂列出現、重新開始灰掉 */
 const liveOn = computed(() => engine.live.view().on)
 const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !afterBattle.spoils.value)
+// 戰鬥、戰敗事件進行到一半讀檔（快速讀檔、讀檔）：讀回來的局面沒有這一場了，不停在「現在沒有進行中的戰鬥」要多按一次回去，直接回去（0jn）。
+// 只在「剛才還有戰鬥或戰敗」變成沒有時回去；自己打開這一頁看到的說明照舊。
+watch(noBattle, (now, before) => { if (now && before === false) leave() })
 </script>
 
 <template>

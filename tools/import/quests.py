@@ -44,7 +44,7 @@ LINE_OF = {'org': 'origin', 'pth': 'path', 'fx': 'fixer', 'fd': 'fixer', 'cp': '
 # 0gu：標籤欄裡「選項帶／加某標籤」的句子：標籤屬於那個選項（選項自己的標籤由任務點文字讀），不進整條線的 tags
 _OPTION_SCOPED_TAG = re.compile(r'選項[^`；。]{0,20}?(?:帶|加)\s*`|時加\s*`|」帶\s*`')
 TAG_ENUM = ('pc_unwilling', 'target_unwilling', 'contract_dom', 'ntr', 'puppet_amnesia', 'blacktape', 'intimate_body', 'male_partner', 'female_partner', 'femboy_partner', 'trans_partner', 'futa_partner')
-LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限', '帶潛')
+LABELS = ('檢定', '成功', '失敗', '結果', '戰鬥', '選項', '完成', '接著', '戰敗', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限', '帶潛', '等待')
 
 
 class Held(Exception):
@@ -935,6 +935,13 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             ex_out = dl.get('on_expire')
             if isinstance(ex_out, dict):
                 cx.flags_set.update(f for f in ex_out.get('set_flags') or [] if isinstance(f, str))
+        elif it.label == '等待':
+            # 0jn：任務點的 wait_for（引擎 quest/check.ts）：「等待：`旗標`、`旗標`（等的時候寫的一句話）」；那些旗標都立起來，這一點就算做完，按它沒有用
+            m = re.match(r'^((?:`[a-z][a-z0-9_]*`[、，,\s]*)+)[（(]([^）)]+)[）)]\s*。?\s*$', it.text.strip())
+            if m is None:
+                probs.append(prob('node-shape', where, f'「等待：{it.text[:40]}」要寫成「等待：`旗標`（等的時候寫的一句話）」（DATA 14.4 的 wait_for）'))
+                continue
+            node['wait_for'] = {'flags': re.findall(r'`([a-z][a-z0-9_]*)`', m.group(1)), 'text': m.group(2).strip()}
         elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗'):
             probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
     if done_it is not None:

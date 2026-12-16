@@ -1,0 +1,26 @@
+{
+  "of": "condition",
+  "kind": "shift_not_fumble",
+  "label": "上一班不是大失敗",
+  "help": "某份打工最近一班不是大失敗（沒上過班也算）。靠打工帶出的事件用它：一毛錢都沒領到的那一班不接（0jn）。",
+  "description": "出處：dev/work/0jn.md；欄位照 engine/src/features/work/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "job": {
+      "type": "string",
+      "x-cpp": {
+        "label": "打工",
+        "ref": "job"
+      }
+    }
+  },
+  "required": [
+    "job"
+  ],
+  "examples": [
+    {
+      "kind": "shift_not_fumble",
+      "job": "jb_hanmu_doll"
+    }
+  ]
+}

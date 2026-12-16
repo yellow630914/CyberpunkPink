@@ -38,13 +38,15 @@ const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text
 const closedResult = ref(0)
 
 /** 和戰鬥畫面、成人場景（0jd：結果小窗不疊在開場確認上，場景結束後再出現）、事件視窗、戰敗的畫面搶不到：那些在最上面時讓出來 */
-const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.eventInline > 0 || eng.event.view() !== null)
+// 0jn：場景結束後的結算頁（等玩家按「繼續」）還開著時也讓出來——不然結果小窗疊在結算頁上，沒按繼續就擋住字
+const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.scene.debrief() !== null || eng.eventInline > 0 || eng.event.view() !== null)
 // 「等待中」不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：開出去的玩法（委託編輯台、輿論戰頁、戰鬥……）本身就是眼前的畫面，
 // 視窗蓋在它們上面會擋操作；改成角落一張不吃點擊的小卡（badge）
 const mode = computed<'intro' | 'window' | 'result' | null>(() => {
   if (elsewhere.value) return null
-  // 0ji：開頭小視窗不蓋在中間人的店上面（要先按「現在不管」才點得到店）；店關掉之後再出現
-  if (intro.value) return ui.top?.name === 'fixer' ? null : 'intro'
+  // 0ji：開頭小視窗不蓋在中間人的店上面；0jn（使用者決定）：改成不蓋全畫面遮罩的小窗（Dialog free），店開著也照樣出現、店的選項照樣點得到
+  // 0jn：備忘錄開著時也先不跳（兩個視窗疊在一起，備忘錄被切成兩半露在後面）；關掉備忘錄再出現
+  if (intro.value) return ui.top?.name === 'memo' ? null : 'intro'
   if (win.value) return win.value.step === 'wait' ? null : 'window'
   if (result.value && result.value.seq > closedResult.value) return 'result'
   return null
@@ -78,7 +80,7 @@ const leave = () => go(() => eng.quest.leave())
 
 <template>
   <aside v-if="badge && !onRunBoard" class="qbadge" data-quest-wait-badge aria-live="polite"><span>任務進行中：{{ tidyTitle(badge.title) }}（等這一步做完，才會接下去）</span></aside>
-  <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
+  <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :free="mode === 'intro'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
     @close="closedResult = result!.seq">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
 

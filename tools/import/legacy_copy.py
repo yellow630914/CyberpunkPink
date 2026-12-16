@@ -152,6 +152,50 @@ def parse_start_furniture(doc_path: str | None = None) -> dict[str, dict]:
     return out
 
 
+LEWD_DOC = 'docs/systems/LEWD_SYSTEM.md'
+VENUES_SECTION = 'LEWD_SYSTEM 6.3「現在的名單」下的 venues 表（0cs-5C）'
+
+
+def parse_arena_venues(doc_path: str | None = None) -> dict[str, dict]:
+    """0cs-5C：LEWD_SYSTEM 6.3 節的「| `id` | `venues` |」表 → {arena_foe 的 id: {venues: [設施種類 id], line}}。沒有那張表就是空的。"""
+    path = doc_path or os.path.join(ROOT, LEWD_DOC)
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().split('\n')
+    start = next((i for i, l in enumerate(lines) if l.startswith('### 6.3 ')), None)
+    if start is None:
+        return {}
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('## ') or lines[i].startswith('### ')), len(lines))
+    out: dict[str, dict] = {}
+    on = False
+    for i in range(start, end):
+        l = lines[i]
+        if not l.startswith('|'):
+            on = False
+            continue
+        cells = [c.strip() for c in l.strip().strip('|').split('|')]
+        if cells[0] == '`id`':
+            on = len(cells) > 1 and '`venues`' in cells[1]
+            continue
+        if set(cells[0]) <= set('-: ') or not on or len(cells) < 2:
+            continue
+        fid = cells[0].strip('`')
+        venues = re.findall(r'`([a-z0-9_]+)`', cells[1])
+        if venues:
+            out[fid] = {'venues': venues, 'line': i + 1}
+    return out
+
+
+def apply_arena_venues(foes: list[dict], venues: dict[str, dict]) -> dict[str, dict]:
+    """把 venues（哪幾種擂台）補到表上有的常客（原地改，接在原有的欄位後面），回那幾筆的出處；表上沒有的不寫。"""
+    src = {}
+    for e in foes:
+        v = venues.get(e['id'])
+        if v:
+            e['venues'] = v['venues']
+            src[e['id']] = {'doc': LEWD_DOC, 'section': VENUES_SECTION, 'line': v['line']}
+    return src
+
+
 def apply_residences(origins: list[dict], residences: dict[str, dict]) -> None:
     """把 residence（開局的住處 id）補到表上有的出身（原地改，接在 suggested 後面）；表上沒有的出身不寫（引擎用標了 start 的住處）。"""
     for o in origins:
@@ -193,6 +237,8 @@ def convert(data_dir: str | None = None) -> dict[str, tuple[list[dict], dict]]:
             srcs.update(apply_kits(entries, parse_kits()))
             apply_residences(entries, parse_residences())   # M7-small-16：開局的住處（CHARACTER 2.3 節）
             apply_start_furniture(entries, parse_start_furniture())   # FIX-start-bed：開局擺在家裡的家具（CHARACTER 2.3 節「開局的家具」）
+        if kind == 'arena_foe':
+            srcs.update(apply_arena_venues(entries, parse_arena_venues()))   # 0cs-5C：現實的感官擂台（LEWD_SYSTEM 6.3 的 venues 表）；只進總包、不寫回 engine/data
         res[kind] = (entries, srcs)
     return res
 

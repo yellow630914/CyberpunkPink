@@ -21,6 +21,7 @@ import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
 import effectCityEvent from './effect/city_event.json'
+import effectClue from './effect/clue.json'
 import effectCommissionLink from './effect/commission_link.json'
 import effectCommissionMod from './effect/commission_mod.json'
 import effectCondition from './effect/condition.json'
@@ -115,6 +116,7 @@ import effectRosterAdd from './effect/roster_add.json'
 import effectRumor from './effect/rumor.json'
 import effectSatisfaction from './effect/satisfaction.json'
 import effectScoutReveal from './effect/scout_reveal.json'
+import effectSeriesStart from './effect/series_start.json'
 import effectSink from './effect/sink.json'
 import effectSinkFloor from './effect/sink_floor.json'
 import effectSponsor from './effect/sponsor.json'
@@ -295,6 +297,7 @@ import conditionInRoster from './condition/in_roster.json'
 import conditionInScene from './condition/in_scene.json'
 import conditionInTagalong from './condition/in_tagalong.json'
 import conditionInsight from './condition/insight.json'
+import conditionLead from './condition/lead.json'
 import conditionJobStage from './condition/job_stage.json'
 import conditionKnows from './condition/knows.json'
 import conditionLiveOn from './condition/live_on.json'
@@ -337,6 +340,7 @@ import conditionScenePlace from './condition/scene_place.json'
 import conditionSceneWatched from './condition/scene_watched.json'
 import conditionSceneVsExp from './condition/scene_vs_exp.json'
 import conditionShiftMode from './condition/shift_mode.json'
+import conditionShiftNotFumble from './condition/shift_not_fumble.json'
 import conditionSceneVsTag from './condition/scene_vs_tag.json'
 import conditionSceneStyleMatch from './condition/scene_style_match.json'
 import conditionSceneBody from './condition/scene_body.json'
@@ -345,6 +349,7 @@ import conditionSceneVsFavorite from './condition/scene_vs_favorite.json'
 import conditionSceneVsContracted from './condition/scene_vs_contracted.json'
 import conditionSceneVsLook from './condition/scene_vs_look.json'
 import conditionSceneVsBeast from './condition/scene_vs_beast.json'
+import conditionSeries from './condition/series.json'
 import conditionSkill from './condition/skill.json'
 import conditionSkinExposure from './condition/skin_exposure.json'
 import conditionSkinStyle from './condition/skin_style.json'
@@ -387,6 +392,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCash as ParamTable,
   effectChannelFund as ParamTable,
   effectCityEvent as ParamTable,
+  effectClue as ParamTable,
   effectCommissionLink as ParamTable,
   effectCommissionMod as ParamTable,
   effectCondition as ParamTable,
@@ -481,6 +487,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectRumor as ParamTable,
   effectSatisfaction as ParamTable,
   effectScoutReveal as ParamTable,
+  effectSeriesStart as ParamTable,
   effectSink as ParamTable,
   effectSinkFloor as ParamTable,
   effectSponsor as ParamTable,
@@ -589,6 +596,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionAddicted as ParamTable,
   conditionAffinity as ParamTable,
   conditionShiftMode as ParamTable,
+  conditionShiftNotFumble as ParamTable,
   conditionAffinityStage as ParamTable,
   conditionAlert as ParamTable,
   conditionAllyNear as ParamTable,
@@ -662,6 +670,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionInScene as ParamTable,
   conditionInTagalong as ParamTable,
   conditionInsight as ParamTable,
+  conditionLead as ParamTable,
   conditionJobStage as ParamTable,
   conditionKnows as ParamTable,
   conditionLiveOn as ParamTable,
@@ -711,6 +720,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionSceneVsContracted as ParamTable,
   conditionSceneVsLook as ParamTable,
   conditionSceneVsBeast as ParamTable,
+  conditionSeries as ParamTable,
   conditionSkill as ParamTable,
   conditionSkinExposure as ParamTable,
   conditionSkinStyle as ParamTable,

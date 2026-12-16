@@ -26,6 +26,16 @@ const own = computed(() => { const id = e.shop.hereBase(); const v = id ? e.shop
 /** 內容裡的名字（屬性、基本功；顯示用） */
 const nm = (kind: string, id: string): string => e.contentName(kind, id) ?? id
 const DEGREES: Degree[] = ['critical', 'success', 'fail', 'fumble']
+/**
+ * 這裡正在等的任務步驟（0jn）：任務點寫了「等別處做完」（引擎 OpenNodeView.awaits；例：歡場的代班，等打工那一班遇到編輯）、而且就在這一塊街區時，
+ * 打工視窗寫明「這一班就是那一步」。字是引擎給的（任務點的 wait_for.text），畫面不判斷是哪一個任務。
+ */
+const questWaits = computed(() => {
+  const block = e.world.view().block?.id
+  if (!block) return []
+  return e.quest.log().flatMap((g) => g.quests).filter((q) => q.status === 'active')
+    .flatMap((q) => q.open.filter((n) => n.awaits === true && n.where?.kind === 'block' && n.where.id === block).map((n) => ({ key: `${q.id}/${n.node}`, quest: q.title, node: n.title, text: n.waiting ?? '' })))
+})
 
 /** 每份工作這一班帶誰（引擎的 jobView.partners 的 id；沒有就是一個人） */
 const withOf = ref<Record<string, string | null>>({})
@@ -73,6 +83,7 @@ async function shift(j: JobV, hours: number) {
   <Dialog :entry-id="entryId" :stacked="stacked" title="打工" :sub="jobs[0]?.facility ?? own?.place ?? ''" size="lg">
     <template #header><Hint title="打工">一班 2、4、6 或 8 小時，花的是遊戲裡的時間。有檢定的工作照成功程度領錢：大成功多一半、失敗只有一半、大失敗領不到還會讓雇主不高興。做滿班數、雇主親密度到了就會問你要不要升階。</Hint></template>
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
+    <div v-for="w in questWaits" :key="w.key" class="questwait" data-quest-wait>任務「{{ w.quest }}」：{{ w.node }}。這裡的班就是那一步：{{ w.text }}。</div>
     <div v-if="!jobs.length && !own" class="empty-note">這裡沒有可以打的工。</div>
     <section v-if="own" class="panel cut pad job" data-own-shop><header class="jh"><b class="jn">在自己的店工作：{{ own.name }}</b><span class="tag">{{ own.place }}</span></header><ShiftBox :base="own.id" /></section>
     <section v-for="j in jobs" :key="j.id" class="panel cut pad job" :data-job="j.id">
@@ -142,6 +153,7 @@ async function shift(j: JobV, hours: number) {
 
 <style scoped>
 .job { margin-bottom: var(--space-4); }
+.questwait { margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); box-shadow: inset 3px 0 0 var(--a); }
 .jh { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .jn { font-size: var(--fs-card); }
 .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }

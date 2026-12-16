@@ -1,0 +1,44 @@
+{
+  "of": "effect",
+  "kind": "clue",
+  "label": "得知一條線索",
+  "help": "主角得知一條線索（線索池）。lead 寫了是指定那一條；沒寫是從這一區（或指定區）還沒得知的、公開的那一批裡照種子挑一條；沒有可揭的就退回一則傳聞（沒有就說沒新消息）。打聽（from ask）每天最多一次。",
+  "description": "出處：dev/work/0cs-2-leads.md「2A 引擎」、DATA 1.2.1；欄位照 engine/src/features/leads/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "lead": {
+      "type": "string",
+      "x-cpp": {
+        "label": "線索",
+        "ref": "lead",
+        "help": "線索（lead）的 id；沒寫是挑一條還沒得知的。已經知道、做完、過期的不再給。"
+      }
+    },
+    "district": {
+      "type": "string",
+      "x-cpp": {
+        "label": "區",
+        "ref": "district",
+        "help": "區的 id；沒寫是主角現在這一區（沒寫 lead 時才用得到）。"
+      }
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "x-cpp": {
+        "label": "得知的管道",
+        "help": "選填：board、fixer、ask、informant、bridge、rumor 等（最多 40 字）；ask 一天只算一次，管道也影響挑哪一條（優先挑 source 相同的）。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "clue",
+      "district": "hive",
+      "from": "ask"
+    }
+  ]
+}

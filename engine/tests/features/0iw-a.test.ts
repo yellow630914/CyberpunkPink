@@ -145,6 +145,7 @@ const formalSeeds = (): Array<{ path: string; e: Rec }> => {
 const WANT: Record<string, string> = {
   'event/ev_q_org_pleasure_editor/options/0/outcomes/fail/0': LINE,
   'event/ev_q_org_pleasure_editor/options/1/outcomes/fail/0': LINE,
+  'event/ev_q_org_pleasure_editor/options/2/outcomes/fail/0': LINE,
   'event/ev_ad_recog_eden_scout/options/2/outcomes/fail/0': '試工的條件被改成戴晶片；之後戴著晶片上班時，它可能會在半途醒過來。',
   'event/ev_ad_venue_ruri_regular/versions/default/options/0/outcomes/fail/0': '晶片沒有完全接上；之後戴著晶片上班時，它可能會在半途醒過來。',
   'event/nt_reef_ring/options/0/outcomes/fail/2': '你輸了。照擂台的規矩，贏的人會來決定你今晚怎麼過。',
@@ -163,9 +164,9 @@ describe('0iw-A 正式包', () => {
     expect(got).toEqual(WANT)
   })
 
-  it('沒有帶 text 的 event_seed 只剩工單列為不補的（任務點 3c 第一次排；發情蠕蟲那筆使用者 2026-12-16 要補）', () => {
+  it('沒有帶 text 的 event_seed 只剩工單列為不補的（任務點 3 選「代班」時第一次排；發情蠕蟲那筆使用者 2026-12-16 要補）', () => {
     const plain = formalSeeds().filter((s) => s.e.text === undefined).map((s) => s.path).sort()
-    expect(plain).toEqual(['quest/org_pleasure/nodes/5/success/effects/0'])
+    expect(plain).toEqual(['quest/org_pleasure/nodes/2/options/1/success/effects/0'])
   })
 
   it('正式包每一筆 event_seed 照引擎的檢查都合格（text 不是空白、200 字以內）；載入整包不出錯', () => {

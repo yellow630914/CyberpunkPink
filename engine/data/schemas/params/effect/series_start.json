@@ -1,0 +1,40 @@
+{
+  "of": "effect",
+  "kind": "series_start",
+  "label": "生活系列的開頭",
+  "help": "記下這個生活系列綁的是誰（那條生命軌跡結果生成的人），系列變成可見；那組的事件的角色代號會綁到他。只有內建的能用（建角提交時由生命軌跡結果的 series 自動帶）；AI 與玩家要的不能用。",
+  "description": "出處：dev/work/0cs-3-series.md「二、格式」「生活系列」；欄位照 engine/src/features/series/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "series": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "系列",
+        "ref": "series",
+        "help": "生活系列（series）的 id。"
+      }
+    },
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "人物",
+        "ref": "npc",
+        "help": "綁的那一位的 id（建角時是 gen_lp_<表>）。"
+      }
+    }
+  },
+  "required": [
+    "series",
+    "who"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "series_start",
+      "series": "sr_example",
+      "who": "gen_lp_ex"
+    }
+  ]
+}

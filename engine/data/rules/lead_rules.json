@@ -1,0 +1,14 @@
+[
+  {
+    "id": "default",
+    "name": "線索規則",
+    "cells": 6,
+    "empty_pct": 30,
+    "board_pct": 40,
+    "fixer_price": 150,
+    "ask_per_day": 1,
+    "informant_pct": 30,
+    "bridge_pct": 20,
+    "expire_note": false
+  }
+]

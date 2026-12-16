@@ -1,0 +1,131 @@
+{
+  "kind": "lead_rule",
+  "description": "線索規則表（features/leads 的 ruleProblems；DATA 1.2.1）：線索池的格數、空格、各管道的比例與價錢。一筆（id default）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "線索規則",
+    "edit": "form",
+    "order": 73
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "default",
+      "name": "線索規則"
+    },
+    {
+      "id": "default",
+      "name": "線索規則",
+      "cells": 6,
+      "empty_pct": 30,
+      "board_pct": 40,
+      "fixer_price": 150,
+      "ask_per_day": 1,
+      "informant_pct": 30,
+      "bridge_pct": 20,
+      "expire_note": false
+    }
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "cells": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "x-cpp": {
+        "label": "每一批幾格",
+        "help": "每一區每一批（每週）池的格數，1～12。",
+        "order": 1
+      }
+    },
+    "empty_pct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "空格％",
+        "help": "每一格是空的機率（0～100）。",
+        "order": 2
+      }
+    },
+    "board_pct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "牆報％",
+        "help": "沒寫 source 的線索貼在牆報上（公開）的比例（0～100）；其餘平分給中間人、打聽、線人、讀橋。",
+        "order": 3
+      }
+    },
+    "fixer_price": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "中間人的價錢",
+        "help": "向中間人買一條消息要多少（先扣帳戶、不夠用現金）。",
+        "order": 4
+      }
+    },
+    "ask_per_day": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "打聽每天幾次",
+        "help": "0 是打聽不給線索；1 是一天一次。",
+        "order": 5
+      }
+    },
+    "informant_pct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "線人％",
+        "help": "線人帶素材時，順便給一條的機率（0～100）。",
+        "order": 6
+      }
+    },
+    "bridge_pct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "讀橋％",
+        "help": "現實戰打贏有橋的對手之後，得到一條的機率（0～100）。",
+        "order": 7
+      }
+    },
+    "expire_note": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "過期寫一句",
+        "help": "true 是線索過期時在報告裡寫一句近況；預設不寫。",
+        "order": 8
+      }
+    }
+  }
+}

@@ -31,7 +31,7 @@ const isNodeId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9
 /** 內容篩選的標籤：EVENTS 第 6 節的清單，加上流竄 AI 與傾向題材（ai:、rogue:、tendency: 開頭）。 */
 const knownTag = (t: string): boolean => (CONTENT_TAGS as readonly string[]).includes(t) || /^(ai|rogue|tendency):.+/.test(t)
 
-const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'cast', 'deadline', 'feed', 'later', 'text', 'text_if', 'design_note', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
+const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'cast', 'deadline', 'feed', 'later', 'text', 'text_if', 'design_note', 'wait_for', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
 const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'cast', 'text', 'text_if', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
 const START_KEYS = ['kind', 'requires', 'notice', 'npc', 'where', 'block', 'facility', 'text', 'district', 'rogue', 'weight', 'when']
 const ENTRY_KEYS = ['id', 'title', 'summary', 'line', 'tags', 'start', 'nodes', 'endings', 'exclusive', 'missable', 'repeatable']
@@ -266,13 +266,16 @@ function checkProblems(x: Ctx, raw: unknown, path: string): void {
   for (const key of Object.keys(raw)) if (!['attr', 'skill', 'dc', 'dc_if', 'alt_on'].includes(key)) x.p.push(`${path}.${key}：不認得（check 只有 attr、skill、dc、dc_if、alt_on）`)
 }
 
+/** 委託的 series 是不是系列（0cs-3：series 內容的 id）。沒有系列這個種類（series 功能沒裝）時查不到什麼，不擋：委託的 series 欄照樣載得起來。 */
+const seriesKnown = (k: Kernel, id: unknown): boolean => typeof id === 'string' && (!k.content.hasKind('series') || k.content.has('series', id))
+
 function commissionProblems(x: Ctx, raw: unknown, path: string): void {
   if (!isText(raw)) return void x.p.push(`${path}：要是委託的 id`)
   if (!x.refs) return
   if (!x.k.content.hasKind('commission')) return void x.p.push(`${path}：還沒有委託副本的內容種類（commission），查不到 ${raw}`)
   const e = x.k.content.get('commission', raw)
   if (!e) x.p.push(`${path}：查不到委託 ${raw}`)
-  else if (e.series !== x.id) x.p.push(`${path}：委託 ${raw} 的 series 要是這條線的 id（${x.id}），拿到 ${JSON.stringify(e.series)}`)
+  else if (e.series !== x.id && !seriesKnown(x.k, e.series)) x.p.push(`${path}：委託 ${raw} 的 series 要是這條線的 id（${x.id}）或系列（series）的 id，拿到 ${JSON.stringify(e.series)}`)
 }
 
 /**
@@ -463,6 +466,15 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
   if (raw.text !== undefined && !isText(raw.text)) x.p.push(`${path}.text：要是一句話`)
   takeTextIf(x, raw.text_if, `${path}.text_if`)
   if (raw.design_note !== undefined && typeof raw.design_note !== 'string') x.p.push(`${path}.design_note：要是文字（只給 AI 與編輯器看的設計說明）`)
+  // wait_for（0jn）：這一點不是按一下就做完，而是等別處（例：打工遇到的事件）立起這幾個旗標才算做完；等的時候日誌與左欄寫 text
+  if (raw.wait_for !== undefined) {
+    const w = raw.wait_for
+    if (!isRecord(w) || Object.keys(w).some((key) => key !== 'flags' && key !== 'text')) x.p.push(`${path}.wait_for：要是 { flags: [旗標名…], text: 等的時候寫的一句話 }`)
+    else {
+      if (!(Array.isArray(w.flags) && w.flags.length > 0 && w.flags.every(isFlagName))) x.p.push(`${path}.wait_for.flags：要是一個以上的旗標名（不寫 story:）`)
+      if (!isText(w.text)) x.p.push(`${path}.wait_for.text：要是等的時候寫的一句話`)
+    }
+  }
   if (raw.grade !== undefined && !(isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5)) x.p.push(`${path}.grade：要是 1～5 的整數`)
   for (const f of ['feed', 'later'] as const) x.p.push(...convertFeed(x.k, f, raw[f], { refs: x.refs, path: `${path}.${f}` }).problems)
 

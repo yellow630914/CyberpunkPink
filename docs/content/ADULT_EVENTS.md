@@ -1836,14 +1836,16 @@
 
 ### 代班接待那位編輯（`ev_q_org_pleasure_editor`）
 
-- **在哪、條件**：成人事件；四十二番街中城、半夢，夜晚與深夜；`work`；`chain_only: true`（只由 QUESTS `org_pleasure` 任務點 3c「代班」的 `event_seed { id: ev_q_org_pleasure_editor }` 帶出）。
+- **在哪、條件**：成人事件；四十二番街中城、半夢；`work`；`requires: shift_not_fumble { job: jb_hanmu_doll }`（上一班不是大失敗）；`chain_only: true`（只由 QUESTS `org_pleasure` 任務點 3 的選項「在半夢代班接待那位編輯」的 `event_seed { id: ev_q_org_pleasure_editor }` 帶出）。
 - **類型**：慾望；權重 1；重複間隔 7 天。
 - **登場**：$a 生成的市民（`cast: { a: { gen: { kind: citizen } } }`，編輯；性別照篩選，不寫版本）。
 - **開場**：夢露把今晚的指名交給你，客人就是琥珀那捲記憶卡的編輯。他在半夢的包廂裡把外套掛好，說他今晚只想放鬆。琥珀站在簾子外面，手上的冊子翻開著。
 - **選項**：
-  1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來；`text` 是失敗當下顯示給玩家的那一句，0iw-A）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
-  2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
+  1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來；`text` 是失敗當下顯示給玩家的那一句，0iw-A）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 只陪他喝酒，套他的話（交涉 10）。成功：`$a` 的親密度 +1、`flag story:org_pleasure_got`（他喝到第三杯，自己把記憶卡放在哪裡說了出來；這一班沒有進包廂裡面）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來）。不進成人場景（使用者 2026-12-16：補一個非成人的代班選項）。
+- **0jn 的說明**：不限時段——事件是在下班之後才判，一班做到清晨（03:00 以後）就落在時段外而遇不到，人偶館本來就只在夜裡營業（19:00～07:00）；一毛錢都沒領到的那一班不接，編輯留到下一班。
+- **目的（0jn）**：場景不寫 `goal`（原本寫「套話」）：成功與否由選項的檢定決定，場景只是把那一晚演出來；場景結算寫「目的『套話』沒有達成」會和「任務照常前進」互相矛盾。
 - **篩選**：選項 1 帶 `puppet_amnesia`，關掉時只剩選項 2、3；沒有成人內容的總開關，這件事不因篩選整件消失（0h5，使用者 2026-12-16；不想代班的玩家在任務點 3 選 3d「陪酒」）。事件的選項與場景是原本任務點 3c 的內容（沒有刪情節），暫定。0hb：記憶卡（`org_pleasure_got`）改由這件事的成功設，3c 不再一按就給；兩個選項各自只在「打工選的做法」對得上時出現（`shift_mode` 看人偶館最近一班選的是晶片還是清醒，打工視窗的選擇因此有作用）；失敗再排一次，下一班再來。
 
 ---

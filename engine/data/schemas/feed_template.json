@@ -1,0 +1,183 @@
+{
+  "kind": "feed_template",
+  "description": "動態牆的路人模板（MEDIA 13.2；features/social/template.ts；dev/work/0cs-7-passerby-feed.md）：沒有自己寫 feed 的報告（委託做完、事件結束、戰鬥、擂台……）在動態牆上的那一句。動態牆讀報告時，照報告的 action、觸發點、現在的狀態找對得上的模板，照「存檔種子＋報告 id」的固定亂數抽一個（同一份報告每次看都一樣）；沒有對得上的照舊用規則表 feed.sources 那一列的字。一個模板一筆，不可蓋。",
+  "x-cpp": {
+    "category": "media",
+    "group": "動態牆的路人模板",
+    "label": "動態牆的路人模板",
+    "edit": "form",
+    "prefix": "ft_",
+    "order": 80
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ft_[a-z0-9_.:-]{0,76}$",
+      "description": "id：前綴 ft_，後面是小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "前綴 ft_，例：ft_commission_witness。",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "名稱",
+        "help": "編輯器清單裡看的名字（例：委託收工的路人）；動態牆上顯示的是「底稿」。",
+        "editorRequired": true,
+        "order": 1
+      }
+    },
+    "on": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "報告的 action",
+        "help": "對得上哪一種報告：整串相同，或寫成 `xxx.` 結尾的前綴（例：commission.finish、arena.）。報告的 action 要是引擎真的會出的那一種。",
+        "order": 2
+      }
+    },
+    "as": {
+      "type": "string",
+      "enum": [
+        "witness",
+        "party",
+        "rumor"
+      ],
+      "x-cpp": {
+        "label": "誰說的",
+        "labels": {
+          "witness": "路人目擊",
+          "party": "當事人分享",
+          "rumor": "城市傳聞"
+        },
+        "help": "貼文的來源種類；氛圍數字的基數照它算（路人、熟人、城市傳聞）。",
+        "order": 3
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "x-cpp": {
+        "label": "底稿",
+        "help": "1～60 字，短而清楚。可以用 {summary}（報告摘要的第一句）、{who}（路人的名字，從規則表 feed.passerby 抽）、{place}（報告那一區的名字；報告沒有區時，用了 {place} 的模板不算對得上）。",
+        "widget": "text",
+        "order": 4
+      }
+    },
+    "where": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ],
+            "x-cpp": {
+              "label": "一個值"
+            }
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "幾個值（任一個）"
+            }
+          }
+        ],
+        "x-cpp": {
+          "label": "值"
+        }
+      },
+      "x-cpp": {
+        "label": "觸發點帶的條件",
+        "help": "選填：{ 鍵: 值或值的陣列 }，逐鍵比報告帶的任一個觸發點的 where（值換成字串比；例 { \"won\": \"true\" }）；報告沒有觸發點時，寫了這一欄的模板對不上。",
+        "widget": "json",
+        "order": 5
+      }
+    },
+    "requires": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "用的條件",
+        "help": "選填：核心條件 { kind, … }（旗標、任務、城市大事……；要幾個一起成立用 { kind: all, of: [...] }）；讀現在的狀態，不成立這個模板不用，成立了同一份報告就會出現。",
+        "dialect": "condition",
+        "order": 6
+      }
+    },
+    "weight": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "權重",
+        "help": "選填：同一份報告有好幾個模板對得上時抽的權重（大於 0、最多 1000；預設 1）。",
+        "order": 7
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "選填：內容篩選用；玩家關掉其中一個，這個模板不用（那份報告換用別的模板，或照舊的字）。",
+        "widget": "tags",
+        "order": 8
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "on",
+    "as",
+    "text"
+  ],
+  "examples": [
+    {
+      "id": "ft_demo_min",
+      "name": "委託收工的路人",
+      "on": "commission.finish",
+      "as": "witness",
+      "text": "{who}在{place}拍到：{summary}"
+    },
+    {
+      "id": "ft_demo_full",
+      "name": "擂台贏了（有旗標才說）",
+      "on": "arena.",
+      "as": "party",
+      "text": "擂台那邊有人贏了。",
+      "where": {
+        "won": "true",
+        "district": [
+          "hive",
+          "sakuramachi"
+        ]
+      },
+      "requires": {
+        "kind": "flag",
+        "key": "ft_demo_flag"
+      },
+      "weight": 2,
+      "tags": [
+        "tg_demo"
+      ]
+    }
+  ]
+}

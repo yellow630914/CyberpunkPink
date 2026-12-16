@@ -5119,7 +5119,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3643 | 0jh 丙：換包（`setPacks`）之後 `state.packs` 只記這次實際套上的（等於 `Game.packs`），`report.save` 照舊拿換之前的記錄比；撤退、回到快照（`rewind`、`restoreFrom`）之後 `state.packs` 跟著現在的走，不退回快照那一刻。 | 0jh；dev/adr/0121 | engine/tests/shell/0jh-keep-missing-packs.test.ts |
 | 3644 | 0jl：歡場開場「代班接待那位編輯」（`ev_q_org_pleasure_editor`）有一個不進成人場景、沒有篩選標籤與打工做法限制的選項「只陪對方喝酒，套對方的話」（交涉 10），成功設 `story:org_pleasure_got`（接下一步記憶卡），失敗下一班再排一次。 | 0jl | tests/data/0jl.test.ts |
 | 3645 | 0ji：標題畫面讀檔／「繼續」：換頁完成後才打開世界包報告，已開著不重複開 | 0ji | ui/tests/fix/0ji-small-ui.test.ts |
-| 3646 | 0ji：開頭小視窗不蓋在中間人的店上 | 0ji | ui/tests/quest/M6-ui-quest.test.ts |
+| 3646 | 0ji、0jn：開頭小視窗是 free 視窗（遮罩不吃點擊、縮在右下），店開著時照樣出現，店的選項點得到（0jn 使用者決定拿掉全畫面遮罩，取代原本「讓出中間人的店」的寫法） | 0ji、0jn | ui/tests/quest/M6-ui-quest.test.ts |
 | 3647 | 0ji：中間人本人不在，原因接營業時間 | 0ji | engine/tests/features/0r-3-host.test.ts |
 | 3648 | 0ji：輿論戰結算摘要只留結果句，沒有「後果：」 | 0ji | engine/tests/features/M5-opinion.test.ts |
 | 3649 | 0cs-1B：LIFE 8.2.1 的城市大事兩張表轉出恰好 14 筆（id 照 0cs-1 工單），unresolved 為空，每筆有出處；查不到區、區域狀態或輿論卡的整筆放著不轉。 | 0cs-1B | tools/import/tests/test_0cs1.py |
@@ -5133,3 +5133,23 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3657 | 0jm：這一層有這一趟要打倒、還沒打倒的目標時，閘門被守著的說明只叫你開戰（目標不能繞過），不寫「潛行繞過」；別的情形照舊。 | 0jm | engine/tests/features/M3-netrun-nodes.test.ts |
 | 3658 | 0cs-6A：稱呼範例只是可以點的字，不是白名單：`callNamesBlock` 只看字數；玩家寫的稱呼（含符號、引號、全形空白）原樣存、原樣交給 AI；範例被內容篩選關掉時，玩家自己打同樣的字照樣存得進去。 | 0cs-6A | engine/tests/features/0cs-6-call-examples.test.ts |
 | 3659 | 0cs-5B：競技場場地表轉出的每一筆都過欄位表、有出處；格式不對的整筆放著（hold）；查不到的設施種類只記 unresolved、不擋。 | 0cs-5B | tools/import/tests/test_0cs5b.py |
+| 3660 | 0cs-6B：稱呼範例的轉換器不篩字詞，任意內容的 text 只受 12 字的欄位表限制；格式錯的整筆放著；name 沒寫用 text。 | 0cs-6B | tools/import/tests/test_0cs6b.py |
+| 3661 | 0cs-5C：SITES 16 功能欄的 `arena: { … }` 所有鍵原樣進設施種類；讀不出來記 unresolved、不帶 arena；舊寫法結果不變。 | 0cs-5C | tools/import/tests/test_0cs5c.py |
+| 3662 | 0cs-5C：正式包的每一張 arena_field 引用的設施種類都在、都有 arena 欄位、mode 對得上擂台的 mode。 | 0cs-5C | engine/tests/features/0cs-5-arena-fields.pack.test.ts |
+| 3663 | 0cs-6C：正式包的稱呼範例都是 1～CALL_MAX 字、id 是 call_ 開頭；玩家寫的稱呼只看字數，原樣存、原樣交給 AI。 | 0cs-6C | engine/tests/features/0cs-6-call-examples.pack.test.ts |
+| 3664 | 0cs-2B：線索只照工單格式轉寫，沒寫的欄不補預設；格式錯、引用查不到的整筆放著；轉換器不篩字詞；隨機線索的區看節標題。 | 0cs-2B | tools/import/tests/test_0cs2b.py |
+| 3665 | 0cs-2A：線索池是純函式，只看種子、區與週；同一個狀態同一份池。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
+| 3666 | 0cs-2A：做完（done）或過期（gone）的線索不會再出現在池裡。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
+| 3667 | 0cs-2A：沒寫 random 的線索（含系列的線索）不佔池裡的格。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
+| 3668 | 0cs-7A：`feedView` 是純函式：呼叫前後 `stateHash` 與 `rng.cursor` 都不變。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |
+| 3669 | 0cs-7A：同一份報告每次看（過時間、存讀之後）都是同一個模板、同一個路人。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |
+| 3670 | 0cs-7A：沒有模板對得上的報告，動態牆的字和改之前逐字相同。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |
+| 3671 | 0cs-7B：路人模板的轉換器不篩字詞，任意內容的 text 只受 60 字的限制；沒寫的欄不補預設；格式錯的整筆放著；name 沒寫用 text。 | 0cs-7B | tools/import/tests/test_0cs7b.py |
+| 3672 | 0cs-7C：正式包的每一個 feed_template 的 on 對得上引擎實際會出的報告 action；同一個存檔看兩次動態牆，同一份報告是同一句。 | 0cs-7C | engine/tests/features/0cs-7-passerby-feed.pack.test.ts |
+| 3673 | 0cs-4A：同一張指南的 `got` 只記一次。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |
+| 3674 | 0cs-4A：引擎觸發指南不推進 `rng.cursor`，也不進回退步數。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |
+| 3675 | 0cs-3A：系列只是分組，不改變任何成員能不能出現：同一個狀態，裝與不裝 series，導演的候選相同（委託成員的發派除外）。 | 0cs-3A | engine/tests/features/0cs-3-series.test.ts |
+| 3676 | 0cs-3A：委託成員的 on_done／on_fail 只套用一次：`series.done` 第一次寫入有效，之後的寫入忽略。 | 0cs-3A | engine/tests/features/0cs-3-series.test.ts |
+| 3677 | 0jn：「等」的任務點（wait_for）不能按，旗標立起時自動做完，日誌與左欄寫還缺什麼。 | 0jn | engine/tests/features/0gi-daiban.test.ts |
+| 3678 | 0jn：歡場代班的編輯事件在選「代班接待」時就排進、不限時段、大失敗那一班不接（下一班再來）；別的打工事件成功不會讓步驟消失。 | 0jn | engine/tests/features/0gi-daiban.test.ts |
+| 3679 | 0jn：編輯事件的成人場景不寫 goal，結算頁不寫「目的沒有達成」。 | 0jn | engine/tests/features/0gi-daiban.test.ts |

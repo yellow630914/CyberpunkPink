@@ -48,7 +48,7 @@ class TestOptionLabelMark(unittest.TestCase):
         c = _pack()
         q = next(x for x in c['quest'] if x['id'] == 'org_pleasure')
         n = next(x for x in q['nodes'] if x['id'] == '3')
-        self.assertEqual([o['label'] for o in n['options']], ['去帶子街', '在半夢代班接待那位編輯', '在半夢陪那位編輯喝酒'])
+        self.assertEqual([o['label'] for o in n['options']], ['去帶子街', '在半夢代班接待那位編輯，要打一班人偶館的班', '在半夢陪那位編輯喝酒，坐下來聊一次，不用打工'])
 
 
 class TestNunTag(unittest.TestCase):

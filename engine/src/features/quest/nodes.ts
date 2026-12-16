@@ -68,6 +68,13 @@ const textList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isText) 
 
 export const nodeList = (entry: QuestEntry): Raw[] => (Array.isArray(entry.nodes) ? entry.nodes.filter(isRecord) : [])
 export const findNode = (entry: QuestEntry, id: string): Raw | undefined => nodeList(entry).find((n) => n.id === id)
+/** 這一點的「等」（0jn）：不是按一下就做完，要等別處立起這幾個旗標；沒寫 wait_for 是 null。 */
+export function waitForOf(n: Raw): { flags: string[]; text: string } | null {
+  const w = n.wait_for
+  if (!isRecord(w) || !isText(w.text)) return null
+  const flags = textList(w.flags)
+  return flags.length > 0 ? { flags, text: w.text } : null
+}
 export const titleOfNode = (n: Raw): string => (isText(n.title) ? n.title : String(n.id ?? ''))
 export const titleOfEntry = (e: ContentEntry & { title?: unknown }): string => (isText(e.title) ? e.title : e.id)
 

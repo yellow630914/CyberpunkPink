@@ -11,7 +11,7 @@ const WEEKDAY_TEXT = ['週一', '週二', '週三', '週四', '週五', '週六'
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 interface Open { time?: unknown; weekday?: unknown }
-interface ShopAt { name: string; open: Open | undefined }
+interface ShopAt { name: string; open: Open | undefined; /** 街區 facilities 的標記（F1…）與那一塊街區 */ marker: string; block: string }
 
 /** 這位中間人的店（街區 facilities 裡 npc 是她的那一間；fixer.block 有寫先看那一塊）。找不到是 null。 */
 function shopOf(k: Pick<Kernel, 'content'>, fixer: FixerEntry): ShopAt | null {
@@ -20,11 +20,11 @@ function shopOf(k: Pick<Kernel, 'content'>, fixer: FixerEntry): ShopAt | null {
   for (const b of blocks) {
     const facilities = (b as { facilities?: unknown } | undefined)?.facilities
     const list: Record<string, unknown> = isRecord(facilities) ? facilities : {}
-    for (const f of Object.values(list)) {
+    for (const [marker, f] of Object.entries(list)) {
       if (!isRecord(f) || f.npc !== fixer.npc) continue
       const type = isText(f.type) && k.content.hasKind('facility_type') ? (k.content.get('facility_type', f.type) as { hours?: unknown } | undefined) : undefined
       const open = isRecord(f.open) ? (f.open as Open) : isRecord(type?.hours) ? (type!.hours as Open) : undefined
-      return { name: isText(f.name) ? f.name : (fixer.name ?? fixer.id), open }
+      return { name: isText(f.name) ? f.name : (fixer.name ?? fixer.id), open, marker, block: String((b as { id?: unknown } | undefined)?.id ?? '') }
     }
   }
   return null
@@ -77,4 +77,22 @@ function hoursText(k: Pick<Kernel, 'timeRules'>, o: Open): string {
 export function shopHoursText(k: Pick<Kernel, 'content' | 'timeRules'>, fixer: FixerEntry): string | null {
   const o = shopOf(k, fixer)?.open
   return o ? hoursText(k, o) : null
+}
+
+/**
+ * 店沒寫營業時間（一直開）、可是中間人本人現在不在時，她平常待在這間店的時段（「03:00～15:00、19:00～23:00」；0jn）：讀 npc 的出沒表裡
+ * 這一塊街區、這一間設施的幾列，時段合起來；沒有出沒表、沒有對上這間店的列、或全天都在是 null。接在「現在不在店裡」後面，才不會和地圖寫的「全天」互相矛盾。
+ */
+export function presenceHoursText(k: Pick<Kernel, 'content' | 'timeRules'>, fixer: FixerEntry): string | null {
+  const shop = shopOf(k, fixer)
+  if (!shop || !k.content.hasKind('npc')) return null
+  const npc = k.content.get('npc', fixer.npc) as { haunts?: unknown } | undefined
+  const rows = Array.isArray(npc?.haunts) ? npc!.haunts.filter(isRecord) : []
+  const times = new Set<string>()
+  for (const h of rows) {
+    if (h.block !== shop.block || h.facility !== shop.marker) continue
+    if (!Array.isArray(h.time)) return null
+    for (const t of h.time) if (typeof t === 'string') times.add(t)
+  }
+  return times.size > 0 ? clockOf(k, [...times]) : null
 }

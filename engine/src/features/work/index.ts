@@ -58,6 +58,7 @@ export type { JobView, ModeView, ShiftOptionView, StageView } from './view'
 
 type StageCondition = Condition & { job: string; min?: number; max?: number }
 type ShiftModeCondition = Condition & { job: string; mode: string }
+type ShiftNotFumbleCondition = Condition & { job: string }
 
 type WorksHereCondition = Condition & { block: string; facility: string; type: string }
 
@@ -126,6 +127,13 @@ export const workFeature: Feature = {
       kind: 'shift_mode', owner: OWNER,
       validate: (raw) => [...(isText(raw.job) ? [] : ['job 要是工作的 id']), ...(isText(raw.mode) ? [] : ['mode 要是做法的 id'])],
       test: (c, { state }: ConditionCtx) => jobStateOf(state, c.job).last?.mode === c.mode,
+    })
+
+    // 條件 shift_not_fumble（0jn）：某份打工最近一班不是大失敗（沒上過班也算不是大失敗）。「接待編輯」這類靠打工帶出的事件用它：一毛錢都沒領到的那一班不接。
+    k.conditions.register<ShiftNotFumbleCondition>({
+      kind: 'shift_not_fumble', owner: OWNER,
+      validate: (raw) => (isText(raw.job) ? [] : ['job 要是工作的 id']),
+      test: (c, { state }: ConditionCtx) => jobStateOf(state, c.job).last?.degree !== 'fumble',
     })
 
     // 條件 works_here（world 打烊請出去時問；使用者 2026-12-09：打烊只請客人）：主角現在在班上（上班、加班、被這一班的事件留下），而且那份工作的設施就是這一間。

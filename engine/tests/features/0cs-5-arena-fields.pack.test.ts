@@ -1,14 +1,13 @@
-// 驗收測試（目前會失敗）：0cs-5 整張的驗收，讀正式包（engine/packs/base/pack.json；重建前用環境變數 CPP_0CS_PACK 指到暫存包）。
-// 工單：dev/work/0cs-5-arena-fields.md「整張的驗收」1～3（第 3 項等 0ct，先寫成 it.todo）。
-// 不變式（待編號）：正式包的每一張 arena_field 引用的設施種類都在、都有 arena 欄位、mode 對得上擂台的 mode。
-// 5A～5C 做完、正式包重建之後搬到 engine/tests/features/0cs-5-arena-fields.pack.test.ts（輔助搬到 tests/helpers/0cs-pack.ts）。
-// 第 1 項現在就會失敗在「這裡不是感官擂台」（正式包的設施種類 arena 沒有 arena 欄位：工單「順帶看到」那一項）。
+// 0cs-5 整張的驗收，讀正式包（engine/packs/base/pack.json；重建之前用環境變數 CPP_0CS_PACK 指到暫存包）。
+// 工單：dev/work/0cs-5-arena-fields.md「整張的驗收」1～3（第 3 項等 0ct，it.todo）。
+// 不變式 3662：正式包的每一張 arena_field 引用的設施種類都在、都有 arena 欄位、mode 對得上擂台的 mode。
+// 5C 之後搬進主套件：現在的正式包要重建（tools/import/build_all.py）才有 6 張場地與帶 arena 欄位的 arena 設施種類。
 
 import { describe, expect, it } from 'vitest'
 import { arrive } from '../../src/features/world'
 import { arenaToday, enterBlock, enterDraft } from '../../src/features/arena'
-import { listOf, packGame, pass } from './fixtures/0cs-pack'
-import type { Rec } from './fixtures/0cs-pack'
+import { closeEvents, listOf, packGame, pass } from '../helpers/0cs-pack'
+import type { Rec } from '../helpers/0cs-pack'
 
 describe('0cs-5 整張：正式包', () => {
   it('1. 歌舞伎 42 番 b_kabuki42_mid_south 的感官擂台：有報名的用途、今天有對手、能報名、開得起戰鬥；場地是正式包現實的那兩張之一', () => {
@@ -17,6 +16,7 @@ describe('0cs-5 整張：正式包', () => {
     const block = listOf('block').find((b) => b.id === 'b_kabuki42_mid_south')!
     const cell = Object.entries(block.facilities as Record<string, Rec>).find(([, f]) => f.type === 'arena')![0]
     g.commit(arrive(g.k, g.state, 'b_kabuki42_mid_south', cell))
+    closeEvents(g) // 到站時可能抽到街頭事件（種子 1 是 ev_st_42_eden_chase），先走完才看得到擂台的用途
     const use = g.gridView()!.here.uses.find((u) => u.id === 'arena.enter')
     expect(use).toBeDefined()
     expect(use!.block ?? null).toBeNull()

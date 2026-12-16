@@ -7,17 +7,18 @@ import { announceUi } from '../lib/uiSound'
  * 對話框的外框（UI.md 第 16 節的 AppDialog）：斜切角；手機上是全螢幕頁、左上「← 返回」。
  * 關掉回到打開它的地方；Esc 由 DialogHost 處理（只關最上面那一個）。
  */
-const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean }>(), { size: 'lg' })
+const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean; free?: boolean }>(), { size: 'lg' })
 const emit = defineEmits<{ (e: 'close'): void }>()
 const ui = useUi()
 const box = ref<HTMLElement | null>(null)
 onMounted(() => { box.value?.focus(); announceUi('ui_open') })
+/** free（0jn）：不蓋全畫面的遮罩、不吃遮罩的點擊，視窗縮在右下角；底下的畫面（例：中間人的店）照樣點得到。只有視窗本身吃點擊 */
 /** locked：擋住別的操作的視窗（事件）：沒有關閉鈕、點外面不關；要回應才會消失 */
 function close() { if (props.locked) return; emit('close'); ui.close(props.entryId) }
 </script>
 
 <template>
-  <div class="overlay" :class="{ stacked }" @mousedown.self="close">
+  <div class="overlay" :class="{ stacked, free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="close">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <header class="hd" data-judge-free>
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close">←<span> 返回</span></button>
@@ -33,6 +34,8 @@ function close() { if (props.locked) return; emit('close'); ui.close(props.entry
 
 <style scoped>
 .overlay { position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 72%, transparent); display: grid; place-items: center; padding: var(--space-6); }
+.overlay.free { background: none; pointer-events: none; place-items: end end; padding: var(--space-5); }
+.free .dlg { pointer-events: auto; max-height: 48vh; }
 .overlay.stacked { background: color-mix(in srgb, var(--scrim) 55%, transparent); padding: var(--space-8); }
 .dlg { width: min(1180px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--bg); background-image: var(--grid); box-shadow: inset 0 0 0 2px var(--a); outline: none; min-width: 0; }
 .dlg.md { width: min(760px, 100%); }
@@ -50,6 +53,8 @@ function close() { if (props.locked) return; emit('close'); ui.close(props.entry
 .ft { border-top: 2px solid var(--line); padding: var(--space-4) var(--space-5); display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
 @media (max-width: 720px) {
   .overlay, .overlay.stacked { padding: 0; place-items: stretch; }
+  .overlay.free { place-items: end stretch; }
+  .free .dlg, .free .dlg.md { height: auto; max-height: 48dvh; }
   .dlg, .dlg.md, .dlg.xl { width: 100%; max-height: none; height: 100dvh; clip-path: none; }
   .back { display: inline-flex; }
   .x { display: none; }

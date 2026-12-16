@@ -81,12 +81,16 @@ export interface LifepathResult {
   clue?: LifepathClue
   /** 性經歷的對象裡有這張表給的那一位（0ad；只有性經歷那張表，要搭配 sex_record） */
   partner_from?: (typeof PARTNER_TABLES)[number]
+  /** 生活系列（series 內容）的 id（0cs-3）：這條結果生成的 NPC 是那一組的開頭；要搭配 npc。提交時變成效果 series_start { series, who: 那一位的 id }；沒有系列功能的那一局不生效 */
+  series?: string
 }
 
 export interface LifepathClue {
   text: string
   /** 出身的 id → 一句話 */
   texts?: Record<string, string>
+  /** 線索池的線索 id（lead 內容）：這一局有效果 clue 時得知那一條（text 仍要寫，當退路與預覽）；沒有時退回 text 當傳聞 */
+  lead?: string
 }
 
 export interface LifepathEntry extends ContentEntry {
@@ -104,10 +108,10 @@ export interface LifepathEntry extends ContentEntry {
   result: LifepathResult
 }
 
-const RESULT_KEYS = ['effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from'] as const
+const RESULT_KEYS = ['effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from', 'series'] as const
 const NPC_KEYS = ['role', 'faction_from', 'affinity', 'hostility', 'roster'] as const
 const SEX_KEYS = ['times', 'partners', 'service_times'] as const
-const CLUE_KEYS = ['text', 'texts'] as const
+const CLUE_KEYS = ['text', 'texts', 'lead'] as const
 /** 結果的鍵只有哪幾張表能用（CHARACTER 5.5 節：性經歷記錄與橋參數只有性經歷那張表；傾向與標籤只有性經歷與潛在性癖兩張表；連到那一位跟著性經歷記錄，0ad）。 */
 const ONLY_IN: Partial<Record<(typeof RESULT_KEYS)[number], LifepathTable[]>> = {
   sex_record: ['sex'], bridge: ['sex'], tendency: ['sex', 'kink'], axis: ['sex', 'kink'], partner_from: ['sex'],
@@ -178,6 +182,10 @@ export function resultProblems(raw: unknown, table: unknown): string[] {
     if (!isRecord(b) || Object.keys(b).length === 0 || !Object.values(b).every((v) => isInt(v) && v !== 0 && Math.abs(v) <= BRIDGE_TWEAK_MAX)) p.push(`result.bridge 要是「橋參數 → 加減（不為 0、±${BRIDGE_TWEAK_MAX} 以內）」`)
   }
   if (raw.clue !== undefined) p.push(...clueProblems(raw.clue))
+  if (raw.series !== undefined) {
+    if (!isText(raw.series)) p.push('result.series 要是生活系列（series 內容）的 id')
+    if (!isRecord(raw.npc)) p.push('result.series 要搭配 result.npc（生活系列綁的是那條結果生成的人）')
+  }
   if (raw.partner_from !== undefined) {
     if (!(PARTNER_TABLES as readonly unknown[]).includes(raw.partner_from)) p.push(`result.partner_from 要是 ${PARTNER_TABLES.join('、')} 其中一張表`)
     const s = raw.sex_record
@@ -193,6 +201,7 @@ function clueProblems(c: unknown): string[] {
   const p: string[] = []
   for (const key of Object.keys(c)) if (!(CLUE_KEYS as readonly string[]).includes(key)) p.push(`result.clue.${key}：不認得（只收 ${CLUE_KEYS.join('、')}）`)
   if (!clueLine(c.text)) p.push(`result.clue.text 要是一句話（最多 ${CLUE_MAX} 字）`)
+  if (c.lead !== undefined && !isText(c.lead)) p.push('result.clue.lead 要是線索的 id（lead 內容的 id；沒有線索功能的那一局退回 text 當傳聞）')
   if (c.texts !== undefined && !(isRecord(c.texts) && Object.values(c.texts).every(clueLine))) p.push(`result.clue.texts 要是「出身的 id → 一句話（最多 ${CLUE_MAX} 字）」`)
   return p
 }
@@ -200,8 +209,9 @@ function clueProblems(c: unknown): string[] {
 /** 線索照出身換好的那一句。 */
 export const clueText = (c: LifepathClue, origin: string): string => c.texts?.[origin] ?? c.text
 
-/** 這條線索要變成的效果（照出身換好字）。 */
-export const clueEffect = (c: LifepathClue, origin: string): Record<string, unknown> => ({ kind: CLUE_EFFECT, text: clueText(c, origin) })
+/** 這條線索要變成的效果：寫了 lead 而這一局有效果 clue（線索池）就是 { kind: clue, lead }（得知那一條）；否則照舊是 { kind: rumor, text }（照出身換好字）。 */
+export const clueEffect = (k: Pick<Kernel, 'effects'>, c: LifepathClue, origin: string): Record<string, unknown> =>
+  c.lead !== undefined && k.effects.has('clue') ? { kind: 'clue', lead: c.lead } : { kind: CLUE_EFFECT, text: clueText(c, origin) }
 
 export function entryProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -480,7 +490,7 @@ export interface LifepathClueLine { table: LifepathTable; entry: string; text: s
  */
 export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraft, applied: Change[]): { changes: Change[]; notes: ClampNote[]; clues: LifepathClueLine[] } {
   const out = { changes: [] as Change[], notes: [] as ClampNote[], clues: [] as LifepathClueLine[] }
-  const chosen = chosenOf(k, draft).filter((c) => c.entry.result.effects !== undefined || c.entry.result.clue !== undefined)
+  const chosen = chosenOf(k, draft).filter((c) => c.entry.result.effects !== undefined || c.entry.result.clue !== undefined || c.entry.result.series !== undefined)
   if (chosen.length === 0) return out
   const work = clone(state)
   k.changes.applyAll(work, applied)
@@ -503,9 +513,12 @@ export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraf
   }
   for (const c of chosen) {
     ;(c.entry.result.effects ?? []).forEach((effect, i) => void run(c, effect, `lifepath.${c.table}.effects[${i}]`, '一項結果'))
+    // 生活系列的開頭（0cs-3）：和同一條的 npc 一起，綁到那一位（lifepathPersonId）
+    const series = c.entry.result.series
+    if (series !== undefined && c.entry.result.npc !== undefined) run(c, { kind: 'series_start', series, who: lifepathPersonId(c.table) }, `lifepath.${c.table}.series`, '生活系列')
     const clue = c.entry.result.clue
     if (clue === undefined) continue
-    const lines = run(c, clueEffect(clue, draft.origin), `lifepath.${c.table}.clue`, '線索')
+    const lines = run(c, clueEffect(k, clue, draft.origin), `lifepath.${c.table}.clue`, '線索')
     for (const text of lines ?? []) if (text.length > 0) out.clues.push({ table: c.table, entry: c.entry.id, text })
   }
   return out

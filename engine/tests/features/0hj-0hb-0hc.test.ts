@@ -111,7 +111,8 @@ describe('0hb 代班：資料', () => {
 
   it('3c 不再直接給 org_pleasure_got（還沒打工就不能交）', () => {
     expect(flagsOf(node('3c').success?.effects ?? node('3c').effects)).not.toContain('story:org_pleasure_got')
-    expect(JSON.stringify(node('3c'))).not.toContain('org_pleasure_got')
+    // 0jn：3c 只是「等」旗標（wait_for），它自己不立旗標
+    expect(JSON.stringify({ ...node('3c'), wait_for: undefined, design_note: undefined })).not.toContain('org_pleasure_got')
   })
 
   it('編輯事件：兩個選項各看打工的做法（chip／awake），成功才給 org_pleasure_got，失敗重新排進去', () => {

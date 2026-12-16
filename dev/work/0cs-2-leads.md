@@ -136,7 +136,7 @@
   5. 線人（`channel.weekly` 報告裡 `channel.source` 那一拍）、讀橋（`k.battle.onEnd`，贏）照機率給；中間人用途扣錢、得知一條（見「介面（0cs 第 0 波定）」第 3 點）。
   6. 動態牆：`feedView` 有這一區公開的線索，讀了動態牆之後 `leadLog` 沒有變（不算得知）。
   7. 生命軌跡 `result.clue.lead`：建角提交後那條已知。
-  8. 存檔來回、回退一步一致；不變式（待編號）：`done` 的線索不會再出現在池裡；系列的線索不佔格。
+  8. 存檔來回、回退一步一致；不變式（3665～3667）：`done` 的線索不會再出現在池裡；系列的線索不佔格。
 
 ## 2B 轉換器與設計書（交給 cpp-data）
 
@@ -182,3 +182,10 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、遇到的規格問題；正式包要總指揮重建。不變式寫「(待編號)」。
+
+## 2B 交回：2A 要對齊、3 要決定的
+
+- 2A 的 `lead.json` 欄位表：`name` 必填、`where.cell` 是 `[x, y]` 整數、`random` 布林、`weight` 數字、`expires` 正整數；`source` 七個值、`hint` ≤ 60 字、id `l_` 開頭；`lifepath_entry.json` 的 `clue` 要允許 `lead`；`lead_rule` 預設以 2A 為準。
+- 隨機線索的 `random: true` 與 `where.district` 由 LEADS.md 第 2 節的節標題決定，不是欄。
+- COMMISSION_TEMPLATES 的 8 張系列線索表（`l_*`）沒有 `kind`、`name`，2B 沒轉，歸 0cs-3 決定。
+- 2C 交回：每區 4 條事件線索、2 條 stash，蜂巢與地下層各多 1 條 info（生命軌跡用）；共 50 條。缺口（酒吧／中間人的店室內買不到、事件時段不合照記 done）交 0cs-2A2。生命軌跡「那件事」六條（`lp_inc_*`）與 `pth_performer` 3a 還沒接。

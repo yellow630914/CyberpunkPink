@@ -129,13 +129,18 @@ describe('0g4 路 A：歡場出身 → 開場任務 → 半夢打工 → 代班�
     expect(gridHere(g.k, g.state)).not.toBeNull()
     walkBeside(g, 'npc_amber')
     play('2')
-    play('3', '在半夢代班接待那位編輯')
-    play('3c') // 這一步把事件種下去（event_seed）：下一次在帶子街打工的觸發點直接放行一次
+    play('3', '在半夢代班接待那位編輯，要打一班人偶館的班')
+    // 0jn：事件在選「代班」的當下就種下去（event_seed）；3c 變成等打工那一班的事件，不用按
 
     // 3. 在半夢上一班（清醒模式、兩小時；不用晶片）。黃金時段與深夜才抽得到那件事。
     expect(shiftBlock(g.k, g.state, 'jb_hanmu_doll', 2, 'awake')).toBeNull()
-    g.commit(shift(g.k, g.state, 'jb_hanmu_doll', 2, 'awake'))
-    const ev = eventView(g.k, g.state)
+    // 0jn：打到大失敗的那一班不接編輯（留到下一班）；別的打工事件先選過去
+    let ev = null as ReturnType<typeof eventView>
+    for (let i = 0; i < 6 && ev?.event !== 'ev_q_org_pleasure_editor'; i++) {
+      if (ev) clear(g)
+      g.commit(shift(g.k, g.state, 'jb_hanmu_doll', 2, 'awake'))
+      ev = eventView(g.k, g.state)
+    }
     expect(ev?.event).toBe('ev_q_org_pleasure_editor')
     const pick = ev!.options.find((o) => o.id === 'o2')!
     expect(pick.locked).toBeFalsy()
@@ -148,7 +153,7 @@ describe('0g4 路 A：歡場出身 → 開場任務 → 半夢打工 → 代班�
     } else g.commit(chooseOption(g.k, g.state, 'o2'))
     const scene = sceneRawOf(g.state)
     expect(scene).not.toBeNull()
-    expect(scene).toMatchObject({ nature: 'work', role: 'worker', goal: 'info', layer: 'meat', pc: 'pc' })
+    expect(scene).toMatchObject({ nature: 'work', role: 'worker', goal: null, layer: 'meat', pc: 'pc' })
     expect(scene!.origin).toMatchObject({ by: 'director' })
   })
 })

@@ -1,0 +1,436 @@
+{
+  "kind": "guide",
+  "description": "指南（UI 3.6、GUIDES；features/guides；dev/work/0cs-4-guides.md）：第一次碰到一個系統時收進備忘錄的說明卡，一到四頁、每頁一張示意圖（只寫「圖：」那一行說明）加兩三句。引擎看每一份報告的 trigger 自己收；內容可蓋（世界包可以改內建那一張的文字）。一張一筆。",
+  "x-cpp": {
+    "category": "guides",
+    "group": "指南",
+    "label": "指南",
+    "edit": "form",
+    "prefix": "g_",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^g_[a-z0-9_]{0,61}$",
+      "description": "id：前綴 g_，後面是小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "前綴 g_，例：g_check。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "help": "編輯器清單裡看的名字；通常和標題一樣。",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "character",
+        "commission",
+        "combat",
+        "net",
+        "media",
+        "daily",
+        "adult",
+        "system"
+      ],
+      "x-cpp": {
+        "label": "類",
+        "labels": {
+          "basic": "基礎",
+          "character": "角色",
+          "commission": "委託",
+          "combat": "戰鬥",
+          "net": "內海",
+          "media": "媒體",
+          "daily": "日常",
+          "adult": "成人",
+          "system": "系統"
+        },
+        "help": "備忘錄「指南」分頁的分組（UI 3.6 的九類）。",
+        "order": 1
+      }
+    },
+    "title": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "標題",
+        "widget": "text",
+        "help": "指南的名字（跳出時與備忘錄列表上的字）。",
+        "order": 2
+      }
+    },
+    "summary": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "一句說明",
+        "widget": "text",
+        "help": "備忘錄列表上的一句說明。",
+        "order": 3
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "一個 action 或開頭"
+              }
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x-cpp": {
+                "label": "action 的陣列（任一）"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "報告的 action",
+            "help": "選填：報告的 action 等於它或以它開頭（例：battle.、commission.finish）；寫陣列是任一。",
+            "order": 0
+          }
+        },
+        "check": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "有擲骰",
+            "help": "選填：寫 true，報告裡有擲骰（任何一次檢定）。",
+            "order": 1
+          }
+        },
+        "change": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "一個變更的 op"
+              }
+            },
+            {
+              "type": "object",
+              "x-cpp": {
+                "label": "{ op, 欄位: 值 }（一個變更，每個欄位都要一樣；值寫 null 是沒有這個欄位）",
+                "widget": "json"
+              }
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "變更的 op"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "x-cpp": {
+                      "label": "{ op, 欄位: 值 }（每個欄位都要一樣；值寫 null 是沒有這個欄位）",
+                      "widget": "json"
+                    }
+                  }
+                ]
+              },
+              "x-cpp": {
+                "label": "變更的陣列（任一）",
+                "widget": "json"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "報告裡的變更",
+            "help": "選填：報告裡有這個變更。字串是變更的 op（例：cred）；要看欄位寫 { op, 欄位: 值 }（例：{ op: meter, kind: insight }、{ op: roster.join, fixed: null }）。",
+            "order": 2
+          }
+        },
+        "slot": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "過了時段",
+            "help": "選填：寫 true，報告前後的時段不同。",
+            "order": 3
+          }
+        },
+        "beat": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "一個拍子的 tag"
+              }
+            },
+            {
+              "type": "object",
+              "x-cpp": {
+                "label": "{ tag, 欄位: 值 }（一個拍子，欄位看拍子的 data；值寫 null 是沒有這個欄位）",
+                "widget": "json"
+              }
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "拍子的 tag"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "x-cpp": {
+                      "label": "{ tag, 欄位: 值 }（欄位看拍子的 data；值寫 null 是沒有這個欄位）",
+                      "widget": "json"
+                    }
+                  }
+                ]
+              },
+              "x-cpp": {
+                "label": "拍子的陣列（任一）",
+                "widget": "json"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "時間線的拍子",
+            "help": "選填：報告的時間線有這個 tag 的拍子（戰鬥的過載 overload、無人機 overlay 這類，清單是戰鬥事件 BATTLE_EVENTS）；要看拍子的資料寫 { tag, 欄位: 值 }（例：{ tag: battle.start, mode: net }）。",
+            "order": 4
+          }
+        },
+        "when": {
+          "$ref": "cpp:requires",
+          "x-cpp": {
+            "label": "條件",
+            "help": "選填：核心條件 { kind, … }（旗標、軌、背包……）；每份報告之後檢查，成立就收。注意開局就成立的條件，開局就會收。",
+            "order": 5,
+            "dialect": "condition"
+          }
+        },
+        "ui": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "一個介面的鍵"
+              }
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x-cpp": {
+                "label": "介面的鍵的陣列（任一）"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "介面的鍵",
+            "help": "選填：介面打開某個畫面時呼叫 Game.markGuideUi(鍵)；引擎不判斷畫面（例：gear、bag、tree、bridge）。",
+            "order": 6
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "觸發",
+        "help": "至少寫一種；寫好幾種是「任一」。引擎對每一份報告比一次，第一次符合就收進備忘錄（收過不再記）。",
+        "order": 4,
+        "lenient": "「七個鍵至少寫一個」是跨欄位的「任一」，requiredWhen 只表達得出「某個欄位在另一個欄位缺席時必填」，寫不出來；由 validate 擋（trigger：至少要寫一種觸發）。"
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "圖",
+              "widget": "text",
+              "help": "「圖：」那一行：示意圖的說明（畫面上放什麼圖）。",
+              "order": 0
+            }
+          },
+          "text": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "文字",
+              "help": "兩三句；用「你」，句子完整。",
+              "order": 1
+            }
+          }
+        },
+        "required": [
+          "image",
+          "text"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一頁"
+        }
+      },
+      "x-cpp": {
+        "label": "頁",
+        "help": "1～4 頁；每頁一張示意圖加兩三句。",
+        "order": 5
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "選填：內容篩選用（成人的指南寫成人的細項標籤）；玩家關掉其中一個，這張不觸發、不列。",
+        "widget": "tags",
+        "order": 6
+      }
+    },
+    "order": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "類裡的順序",
+        "help": "選填：同一類裡小的在前；沒寫的排最後，再照 id。",
+        "order": 7
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "category",
+    "title",
+    "summary",
+    "trigger",
+    "pages"
+  ],
+  "examples": [
+    {
+      "id": "g_check",
+      "name": "檢定與擲骰",
+      "category": "basic",
+      "title": "檢定與擲骰",
+      "summary": "擲骰怎麼算成功。",
+      "trigger": {
+        "check": true
+      },
+      "pages": [
+        {
+          "image": "圖：一次檢定的擲骰列。",
+          "text": "骰面加上屬性與基本功，和 DC 比。"
+        }
+      ]
+    },
+    {
+      "id": "g_wrap",
+      "name": "收尾與背刺",
+      "category": "commission",
+      "title": "收尾與背刺",
+      "summary": "委託結算與雇主不滿。",
+      "trigger": {
+        "action": [
+          "commission.finish",
+          "commission.failed"
+        ],
+        "check": true,
+        "change": [
+          "cred",
+          {
+            "op": "meter",
+            "kind": "insight"
+          }
+        ],
+        "slot": true,
+        "beat": {
+          "tag": "battle.start",
+          "mode": "net"
+        },
+        "when": {
+          "kind": "flag",
+          "key": "org_rules_done"
+        },
+        "ui": "wrap"
+      },
+      "pages": [
+        {
+          "image": "圖：結算畫面。",
+          "text": "報酬分給名冊上的人。"
+        },
+        {
+          "image": "圖：雇主的不滿。",
+          "text": "不滿會讓下一件委託變難。"
+        }
+      ],
+      "tags": [
+        "cs_kink"
+      ],
+      "order": 2
+    },
+    {
+      "id": "g_gear",
+      "name": "裝備欄位",
+      "category": "character",
+      "title": "裝備欄位",
+      "summary": "外套與藏匿。",
+      "trigger": {
+        "action": "gear.",
+        "change": "item",
+        "beat": [
+          "overload",
+          "reinforce"
+        ],
+        "ui": [
+          "gear",
+          "bag"
+        ]
+      },
+      "pages": [
+        {
+          "image": "圖：裝備分頁。",
+          "text": "每一格放一件。"
+        }
+      ]
+    }
+  ]
+}

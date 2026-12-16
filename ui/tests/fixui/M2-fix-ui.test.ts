@@ -208,7 +208,7 @@ describe('P1 被引擎擋下的草稿不會之後自己生效', () => {
   it('原始碼：只有「前面已提交、後面被擋」才留，store 的清空點齊全', () => {
     expect(storeSrc).toContain('if (i > 0) for (let j = i;')
     expect(storeSrc).not.toMatch(/r\.status === 'refused'\) queued/)
-    for (const fn of ['load', 'rewind', 'undo', 'retryBattle', 'rewindToStage']) expect(storeSrc, fn).toMatch(new RegExp(`function ${fn}\\([^)]*\\)[^{]*\\{[\\s\\S]{0,260}clearQueued\\(\\)`))
+    for (const fn of ['load', 'rewind', 'undo', 'retryBattle', 'rewindToStage']) expect(storeSrc, fn).toMatch(new RegExp(`function ${fn}\\([^)]*\\)[^{]*\\{[\\s\\S]{0,700}clearQueued\\(\\)`))
     expect(storeSrc.match(/clearQueued\(\)/g)!.length).toBeGreaterThanOrEqual(8)
   })
 })

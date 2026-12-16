@@ -400,6 +400,7 @@
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話", "order": 3 } },
         "text_if": { "$ref": "#/$defs/textIf", "x-cpp": { "order": 3 } },
         "design_note": { "type": "string", "x-cpp": { "label": "設計說明", "help": "只給 AI 與編輯器看：旗標、計數器、算式、評語、委託副本的資料表，以及形狀不固定、沒拆成「條件分支的字」的條件說明等。玩家畫面不顯示，也不會寫進日誌；「一句話」只放玩家看的敘事。", "widget": "longtext", "order": 3 } },
+        "wait_for": { "type": "object", "additionalProperties": false, "required": ["flags", "text"], "properties": { "flags": { "type": "array", "minItems": 1, "items": { "type": "string" }, "x-cpp": { "label": "等哪些旗標" } }, "text": { "type": "string", "x-cpp": { "label": "等的時候寫的一句話" } } }, "x-cpp": { "label": "等別處做完", "help": "這一點不是按一下就做完，而是等別處（例：打工那一班的事件）立起這幾個旗標才算做完；等的時候日誌與左欄寫 text，按它沒有用。", "order": 3 } },
         "at": { "$ref": "#/$defs/place", "x-cpp": { "label": "在哪裡", "order": 4 } },
         "requires": { "$ref": "#/$defs/requires", "x-cpp": { "order": 5 } },
         "allies": { "$ref": "#/$defs/allies", "x-cpp": { "order": 6 } },
@@ -626,6 +627,7 @@
           "opinion": { "setup": { "topic": "tp_ledger" } }, "success": { "set_flags": ["oth_demo_held"] }
         },
         { "id": "job", "title": "跑一趟", "kind": "commission", "commission": "cm_demo_job", "success": { "set_flags": ["oth_demo_job_done"] } },
+        { "id": "wait", "title": "等消息", "kind": "story", "wait_for": { "flags": ["oth_demo_job_done"], "text": "等那一趟跑完" }, "success": { "set_flags": ["oth_demo_waited"] } },
         {
           "id": "finale", "title": "收尾", "kind": "commission",
           "variants": [

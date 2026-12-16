@@ -4,6 +4,7 @@ import Dialog from '../components/Dialog.vue'
 import CityMap from '../components/CityMap.vue'
 import RegionMap from '../components/RegionMap.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
+import CityEventTags from '../components/CityEventTags.vue'
 import CityTransit from '../components/CityTransit.vue'
 import BlockPanel from '../components/BlockPanel.vue'
 import NetPlaces from '../components/NetPlaces.vue'
@@ -71,6 +72,8 @@ const done = () => ui.close(props.entryId)
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
     <template #header><Hint title="區域地圖與城市地圖">「區域」是你所在這一區的街區與橋接區的相對位置：點街區看那一塊，點箭頭切到通往的那一區。「城市」是整個交通路網：查路線、每條線的站與車資。從這裡過去有兩種：浮空計程車（只收帳戶，不收現金晶片，照距離與目的地的物價算；只去你搭車上過或下過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
+    <!-- 城市的大事（預告中、進行中；引擎的 cityEventsView） -->
+    <CityEventTags class="events" :rows="e.world.cityEvents()" />
     <Tabs v-model="tab" :tabs="tabs" class="tabs" />
     <div v-if="tab === 'region' && inNet" class="cd net" data-tab-region data-net-region>
       <NetPlaces />
@@ -89,6 +92,7 @@ const done = () => ui.close(props.entryId)
 </template>
 
 <style scoped>
+.events { margin-bottom: var(--space-3); }
 .tabs { margin-bottom: var(--space-4); }
 .rg { display: grid; gap: var(--space-2); min-width: 0; }
 .cd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }

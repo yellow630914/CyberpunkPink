@@ -85,6 +85,8 @@ export interface SocialRules {
     sources: FeedRow[]
     /** 帶 adult 的只留這一句 */
     adult_text: string
+    /** 路人的名字表（路人模板 feed_template 的 {who} 從這裡抽；0cs-7A；預設抄 later_rule.passerby 的 8 個，social 不 import later） */
+    passerby: string[]
   }
   /** 貼文的字（模板；{title}、{intro} 原樣引用素材或片的標題與簡介，不改寫、不篩選） */
   texts: { footage: string; clip: string; clip_plain: string }
@@ -155,6 +157,7 @@ export const DEFAULT_SOCIAL_RULES: SocialRules = {
     known_affinity: 30,
     sources: DEFAULT_FEED_SOURCES,
     adult_text: '發了一則不方便細說的貼文。',
+    passerby: ['阿誠', '小琪', '老何', 'Mia', '阿豪', '小凜', '夜班的店員', '路過的人'],
   },
   texts: { footage: '{title}', clip: '「{title}」{intro}', clip_plain: '「{title}」' },
   take: {
@@ -195,6 +198,8 @@ const FEED_NUMBERS: Array<[string, number, number]> = [['comments_pct', 0, 1000]
 const FRESH_KEYS = ['new', 'ok', 'old'] as const
 const BASE_KEYS = ['passerby', 'acquaintance', 'celebrity', 'rumor'] as const
 const TEXT_KEYS = ['footage', 'clip', 'clip_plain'] as const
+/** 路人的名字表最多幾個 */
+export const PASSERBY_MAX = 100
 
 export function feedRowProblems(r: unknown, i: number): string[] {
   const p: string[] = []
@@ -248,6 +253,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
         else v.sources.forEach((r, i) => p.push(...feedRowProblems(r, i)))
       }
       if (v.adult_text !== undefined && typeof v.adult_text !== 'string') p.push('feed.adult_text 要是字串')
+      if (v.passerby !== undefined && !(Array.isArray(v.passerby) && v.passerby.length > 0 && v.passerby.length <= PASSERBY_MAX && v.passerby.every(isText))) p.push(`feed.passerby 要是 1～${PASSERBY_MAX} 個非空名字的陣列（路人模板的 {who}）`)
     }
   }
   if (e.texts !== undefined) {
@@ -345,6 +351,9 @@ const cloneTake = (t: TakeRules): TakeRules => ({
 
 const cloneRow = (r: FeedRow): FeedRow => ({ ...r })
 
+/** 報告的 action 對不對得上一個 on／action 的寫法：`xxx.` 結尾的是前綴，其餘整串相同（feed.sources 與路人模板共用）。 */
+export const actionMatches = (want: string, action: string | undefined): boolean => action !== undefined && (want.endsWith('.') ? action.startsWith(want) : action === want)
+
 /** 現在生效的規則：資料 social_rule/default 蓋掉內建的預設（格式不對的欄位忽略，其餘逐欄和預設相同）。 */
 export function socialRules(k: Pick<Kernel, 'content'>): SocialRules {
   const d = DEFAULT_SOCIAL_RULES
@@ -352,7 +361,7 @@ export function socialRules(k: Pick<Kernel, 'content'>): SocialRules {
     minutes: d.minutes, e: { ...d.e, fresh: { ...d.e.fresh } }, fame: { ...d.fame }, channel: { ...d.channel }, reach: { ...d.reach },
     likes_pct: d.likes_pct, comments_pct: d.comments_pct, gain_pct: d.gain_pct, fame_week_cap: d.fame_week_cap, weekly: { ...d.weekly }, ai_followers: { ...d.ai_followers },
     posts_keep: d.posts_keep, max_catch_up: d.max_catch_up,
-    feed: { ...d.feed, base: { ...d.feed.base }, spread: { ...d.feed.spread }, sources: d.feed.sources.map(cloneRow) }, texts: { ...d.texts }, take: cloneTake(d.take),
+    feed: { ...d.feed, base: { ...d.feed.base }, spread: { ...d.feed.spread }, sources: d.feed.sources.map(cloneRow), passerby: [...d.feed.passerby] }, texts: { ...d.texts }, take: cloneTake(d.take),
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
@@ -380,6 +389,7 @@ export function socialRules(k: Pick<Kernel, 'content'>): SocialRules {
       out.feed.sources = (v.sources as FeedRow[]).map((r) => ({ action: r.action, unit: r.unit, ...(r.unit === 'beat' && isText(r.beat) ? { beat: r.beat } : {}), as: r.as, text: r.text }))
     }
     if (typeof v.adult_text === 'string') out.feed.adult_text = v.adult_text
+    if (Array.isArray(v.passerby) && v.passerby.length > 0 && v.passerby.length <= PASSERBY_MAX && v.passerby.every(isText)) out.feed.passerby = [...v.passerby]
   }
   if (isRecord(e.texts)) for (const f of TEXT_KEYS) if (typeof e.texts[f] === 'string') out.texts[f] = e.texts[f]
   mergeTake(out.take, e.take)
