@@ -539,3 +539,10 @@ function talkSrc(): string {
 }
 import talkDialogSrc from '../../src/dialogs/TalkDialog.vue?raw'
 void END_TURN
+
+import questDlgSrc from '../../src/dialogs/QuestDialog.vue?raw'
+describe('結果小窗讓出成人場景（0jd）', () => {
+  it('不變式 3629：引擎開了成人場景時任務視窗（含結果卡）讓出來，不疊在場景開場確認上；場景結束後結果卡再出現', () => {
+    expect(questDlgSrc).toMatch(/const elsewhere = computed\(\(\) => [^\n]*eng\.scene\.active\(\)/)
+  })
+})

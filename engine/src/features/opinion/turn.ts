@@ -4,7 +4,7 @@
 // 認輸與收下收買是玩家自己的決定，直接結算。
 
 import type { GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, attachActivityEnd, endActivity } from '../../core'
+import { ActionBlocked, attachActivityEnd, endActivity, foldBeats, foldKey } from '../../core'
 import { applicableDefMods, cellsOwnedBy, planCapture } from './board'
 import { LOST_CHOICE_TEXT, warBlock } from './cards'
 import { consequences } from './after'
@@ -273,7 +273,13 @@ export function closeDraft(run: Run, action: string, o: { outcome?: Outcome } = 
   if (after.lines.length > 0 || after.effects.length > 0) {
     run.note(`後果：${after.lines.map((l) => l.replace(/。+$/, '')).join('；')}。`, { tag: 'opinion.after', data: { effects: after.effects, ...(after.skipped.length > 0 ? { skipped: after.skipped } : {}) }, plain: '這場輿論戰的餘波傳開了。' })
   }
-  if (action === END_ACTION) run.note(resultText(r, w), { tag: 'opinion.end', data: { outcome }, plain: resultPlain(r) })
-  const d = run.draft(action, outcome, run.beats.map((b) => b.text).join(''), { war: null })
+  let tail = ''
+  if (action === END_ACTION) {
+    // 分出勝負的那一刻已經寫過同一句結果（收進這份報告前面的那幾步，標記是 fold）：不再寫第二次（0jd）；只留給敘事的白話
+    const text = resultText(r, w)
+    if (foldBeats(run.state, foldKey('opinion', w.id)).some((b) => b.text === text)) { run.plain.push(resultPlain(r)); tail = text } // 摘要的最後仍是結果那一句
+    else run.note(text, { tag: 'opinion.end', data: { outcome }, plain: resultPlain(r) })
+  }
+  const d = run.draft(action, outcome, run.beats.map((b) => b.text).join('') + tail, { war: null })
   return attachActivityEnd(d, end)
 }

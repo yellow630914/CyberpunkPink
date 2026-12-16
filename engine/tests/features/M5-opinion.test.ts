@@ -959,6 +959,21 @@ describe('結束與四級結果（OPINION 5.1）', () => {
     expect(g.state.reports.map((r) => r.action).filter((a) => a?.startsWith('opinion.'))).toEqual(['opinion.end']) // 每一步收進結束那一份（FIX-scene-log）
   })
 
+  it('結算的紀錄裡，結果那一句只出現一次（0jd；不變式 3628）', () => {
+    const g = make()
+    begin(g, { foe: 'pr_idle', rounds: 2, grade: 4 })
+    setCells(g, ['kaleido', 'whisper'], ['tape'])
+    turn(g)
+    turn(g)
+    g.commit(settle(g.k, g.state))
+    const end = g.state.reports.filter((r) => r.action === 'opinion.end').at(-1)!
+    const lines = end.timeline.filter((b) => b.text.startsWith('小勝：打完了')).map((b) => b.text)
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatch(/^小勝：打完了，/)
+    // 給敘事的白話照樣有
+    expect(end.narration?.results?.length ?? 0).toBeGreaterThan(0)
+  })
+
   it('認輸：直接結算算敗，活動交回', () => {
     const g = make()
     begin(g)

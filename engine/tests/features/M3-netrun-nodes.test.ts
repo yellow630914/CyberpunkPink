@@ -10,7 +10,7 @@ import { Sheet, clone, deriveRng, endActivity, gridHere, meterOf, pointKey } fro
 import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
 import {
-  ACT_FACE, ACT_NET, DEFAULT_TRAP, descend, freeUses, gateDc, logout, lossOf, masterTier, netExt, netrunFeature, netrunRules, netrunView, nodeUses, pingpong, readRun, regionProblems, ruleProblems, tickRun, useNode, usesOfMarker,
+  ACT_FACE, ACT_NET, DEFAULT_TRAP, descend, freeUses, gateBlock, gateDc, logout, lossOf, masterTier, netExt, netrunFeature, netrunRules, netrunView, nodeUses, pingpong, readRun, regionProblems, ruleProblems, tickRun, useNode, usesOfMarker,
 } from '../../src/features/netrun'
 import type { Patrol } from '../../src/features/netrun'
 import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, netWeapon, peopleOf, playOut } from '../../src/testkit'
@@ -856,17 +856,30 @@ describe('打倒：那一場打贏而且指定的敵人在場', () => {
     expect(ends('netrun')[0]).toMatchObject({ outcome: 'done', result: { goal: true } })
   })
 
-  it('潛行繞過不算打倒：節點處理過了、目標沒完成；沒有指定的敵人在場的贏也不算', async () => {
+  it('0jf 不變式 3634：目標遭遇不給潛行繞過（繞過去目標就做不到、出口一直灰）；開戰照常，原因寫在按鈕上', () => {
     const { game: g } = setup()
     open(g, { ...DEFEAT, stealth: true })
     const foe = marks(g, 'f')[0]!
     const reach = reachable(g)
-    const spot = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [foe.at[0] + dx, foe.at[1] + dy] as [number, number]).find((p) => reach.has(key(p)))!
-    go(g, spot)
-    apply(g, 'sneak', foe.id)
-    expect(ext(g).foes.l1![foe.id]!.done).toBe(true)
-    expect(run(g).goal.done).toBeUndefined()
-    expect(readRun(g.state)).not.toBeNull()
+    go(g, ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [foe.at[0] + dx, foe.at[1] + dy] as [number, number]).find((p) => reach.has(key(p)))!)
+    const list = usesOfMarker(g.k, g.state, run(g), ext(g), g.state.maps.at!.sheet, foe)
+    expect(list.map((u) => u.id)).toEqual(['fight', 'sneak'])
+    expect(list.find((u) => u.id === 'fight')!.block).toBeNull()
+    expect(list.find((u) => u.id === 'sneak')!.block).toMatch(/這一趟的目標/)
+    expect(() => make(g, 'sneak', foe.id)).toThrow(/這一趟的目標/)
+    expect(ext(g).foes.l1![foe.id]!.done).toBeFalsy()
+    expect(() => make(g, 'fight', foe.id)).not.toThrow()
+  })
+
+  it('0jf 不變式 3635：出口的說明不露出目標代號（defeat 等），只寫「打倒指定的敵人」', () => {
+    const { game: g } = setup()
+    open(g, DEFEAT)
+    const last = { ...clone(run(g)), layer: run(g).layers.length - 1 }
+    const why = gateBlock(g.state, last, ext(g), 'l1') ?? ''
+    expect(why).not.toMatch(/defeat|download|seize|find|plant|extract/)
+  })
+
+  it('潛行繞過不算打倒（目標遭遇本身繞不過，上一條；這裡是繞過別的節點或旗標已處理的情形）：沒有指定的敵人在場的贏也不算', async () => {
     // 另一場：目標寫的敵人不在這一場裡（直接改目標的 foe），贏了也不算
     const h = setup().game
     open(h, DEFEAT)

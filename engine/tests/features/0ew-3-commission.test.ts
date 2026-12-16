@@ -479,10 +479,15 @@ describe('0ew-3 第三節：每一段的 ★（goalAt）與完成條件', () => 
     expect(btn).not.toBe((view(c).goal as Rec).text)
     // 0ih：人已經站在目標那一格上，目標句不再寫「走到」（站著還叫人走到會以為還沒到）
     expect((view(c).goal as Rec).text).toMatch(/走到帳本櫃/)
+    expect((view(c).goal as Rec).text).not.toContain('一次')
     const star = goalAt(c)!
     stand(c, star.at[0], star.at[1])
     const here = (view(c).goal as Rec).text as string
-    expect(here).toContain('你在帳本櫃')
+    expect(here).toContain('到了帳本櫃')
+    // 0jf：可以再試，句子不寫「一次」也不寫「你在」
+    expect(here).not.toContain('你在')
+    expect(here).not.toContain('一次')
+    expect(here).toContain('沒過可以再試')
     expect(here).not.toContain('走到帳本櫃')
     // 沒有 button 的種類（fight）不寫這一欄
     expect('button' in (view(g).goal as Rec)).toBe(false)

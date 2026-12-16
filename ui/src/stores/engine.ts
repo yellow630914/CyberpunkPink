@@ -101,7 +101,7 @@ import type { BoardInput, TransitView, RideUse } from '@engine/src/features/tran
 import { destBlock as transitDestBlock, rideUses as transitRideUses, setDest as transitSetDest } from '@engine/src/features/transit'
 import * as vehFx from '@engine/src/features/vehicles'
 import { settleOf, type EvergleamSettleData } from '../lib/outsideView'
-import { callEvent, callEventBlock, chooseOption, directorView, eventView, windowDraft as directorWindowDraft } from '@engine/src/features/director'
+import { callEvent, callEventBlock, chooseOption, directorView, eventView, openEventOf, windowDraft as directorWindowDraft } from '@engine/src/features/director'
 import type { DirectorView, EventView } from '@engine/src/features/director'
 import { signed } from '../lib/format'
 import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
@@ -2211,6 +2211,15 @@ export const useEngine = defineStore('engine', () => {
   const event = {
     /** 開著的事件（正文、選項、檢定的成功率）；沒有是 null */
     view: (): EventView | null => { void state.value; return eventView(game.k, game.state) },
+    /** 開著的事件自己的名字（事件資料的 name，沒有就看 title）；沒寫是 null，視窗標題維持「事件」（0jd） */
+    name: (): string | null => {
+      void state.value
+      const open = openEventOf(game.state)
+      if (!open) return null
+      const entry = (open.inline ?? game.k.content.get('event', open.event)) as { name?: unknown; title?: unknown } | undefined
+      const n = typeof entry?.name === 'string' && entry.name.trim() ? entry.name : typeof entry?.title === 'string' && entry.title.trim() ? entry.title : ''
+      return n || null
+    },
     /** 延後的事件、排隊的通知有幾件 */
     director: (): DirectorView => { void state.value; return directorView(game.state) },
     /** 排隊的擋住型事件現在能不能手動叫出來（引擎的 callEventBlock；null 是可以，字串是原因）。待處理清單的「叫出來」用（M7-ui-wire-3／8d） */

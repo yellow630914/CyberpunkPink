@@ -51,7 +51,7 @@ export function gateBlock(state: GameState, run: NetRun, net: NetExt, sheetId: s
   if (!gateOpen(run, net, sheetId)) return '閘門被守著：守著它的遭遇還沒處理（走到它旁邊，開戰或潛行繞過；有主控可以破解，也可以用憑證或後門鑰匙）。'
   if (isLast(run) && !['pass', 'clear'].includes(run.goal.kind)) {
     if (run.goal.kind === 'extract') return run.goal.got ? null : '這一趟要把東西帶出來，還沒拿到，不能就這樣離開。'
-    return `這一趟的目標是「${GOAL_PHRASE[run.goal.kind] ?? run.goal.kind}」（${run.goal.kind}），還沒做到，不能就這樣離開。`
+    return `這一趟的目標是「${GOAL_PHRASE[run.goal.kind] ?? '指定的事'}」，還沒做到，不能就這樣離開。`
   }
   return null
 }
@@ -89,7 +89,10 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
       // 旁邊另一個還沒處理的遭遇節點的「開戰：遭遇 N」又同時亮著，同一格的說法互相打架（0in）
       if (!node || node.done) return []
       const block = state.battle ? BUSY : null
-      return [{ id: 'fight', name: '開戰', block }, { id: 'sneak', name: '潛行繞過', block }]
+      // 0jf：這一趟的目標就是打倒這個遭遇：繞過去它就變地板、目標再也做不到（出口一直灰、只能撤退）。不給繞過，原因寫在按鈕上
+      const g = run.goal
+      const isTarget = g.kind === 'defeat' && g.done !== true && g.at?.sheet === sheetId && g.at.id === marker.id
+      return [{ id: 'fight', name: '開戰', block }, { id: 'sneak', name: '潛行繞過', block: block ?? (isTarget ? '這一場是這一趟的目標：要打倒它，繞過去就做不到了。' : null) }]
     }
     default:
       return nodeUsesOf(k, state, run, net, sheetId, marker) ?? []

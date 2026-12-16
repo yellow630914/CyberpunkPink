@@ -798,7 +798,7 @@ describe('閘門與結束', () => {
     launch(g, ACT_NET, { region: 'tiny', grade: 1, faction: 'f_a', seed: 21, encounter: [], objective: { kind: 'download', turns: 3 } })
     expect(run(g).goal).toMatchObject({ kind: 'download', turns: 3 })
     go(g, gateCell(g))
-    expect(uses(g)[0]!.block).toMatch(/download/)
+    expect(uses(g)[0]!.block).toMatch(/這一趟的目標是「下載」/)
   })
 })
 

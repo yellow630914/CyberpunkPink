@@ -25,7 +25,7 @@ export interface GoalView {
   text: string
   /**
    * 站在目標點上時 ★ 按鈕的字（0if；check、scene 才有）：不再照抄 text（人已經站在那裡還寫「走到」）。
-   * check 是動手用的基本功名字（例：「機械」，按鈕寫成「★ 機械（擲一次）」；基本功是目標寫的 basic）；scene 是「進行場景」或失敗後的「再來一次」。
+   * check 是動手用的基本功名字（例：「機械」，按鈕寫成「★ 機械」加一行小字；基本功是目標寫的 basic）；scene 是「進行場景」或失敗後的「再來一次」。
    */
   button?: string
   done: boolean
@@ -156,7 +156,7 @@ function placeName(k: Kernel, run: Run, star: GoalAt): string {
  * 這一段的目標一句話（給狀態列與日誌的第一則用；進這一段那份報告的摘要第一句也是它）：
  * hasGuards 是這一段有沒有守衛（打倒守衛的段才用得到）、taken 是東西拿到了沒有（take 用）。
  */
-export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean; /** 人已經站在目標那一格上（check、reach 才用；站著了就不寫「走到」；0ih） */ here?: boolean }): string {
+export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuards: boolean; taken: boolean; /** 人已經站在目標那一格上（check、reach 才用；站著了就不寫「走到」、也不寫「你在」；0ih、0jf） */ here?: boolean }): string {
   const face = faceOf(run, run.stage, 'meat')
   const goal: GoalDef = face?.goal ?? { kind: 'fight' }
   const nameOf = (id: string): string => markerFor(k, run, id)?.marker.name ?? id
@@ -173,12 +173,13 @@ export function goalText(k: Kernel, run: Run, o: { star: GoalAt | null; hasGuard
       return `打倒${name}，走到${place}。`
     }
     case 'reach':
-      return o.here ? `你在${nameOf(goal.at)}了。` : `走到${nameOf(goal.at)}。`
+      return o.here ? `到了${nameOf(goal.at)}。` : `走到${nameOf(goal.at)}。`
     case 'take':
       return o.taken ? '東西拿到了，帶著它走到撤離點。' : `拿到${nameOf(goal.at)}的東西，再走到撤離點。`
     case 'check':
       // 站在保險櫃上還寫「走到保險櫃」會叫人以為還沒到（0ih）
-      return o.here ? `你在${nameOf(goal.at)}：動手一次（${k.stats.skillName(goal.basic)}）。` : `走到${nameOf(goal.at)}，動手一次（${k.stats.skillName(goal.basic)}）。`
+      // 0jf：沒過警戒會上升、可以再試，所以不寫「一次」；站著時也不寫「你在」（目標列讀起來像在說別人）
+      return o.here ? `到了${nameOf(goal.at)}，動手（${k.stats.skillName(goal.basic)}），沒過可以再試。` : `走到${nameOf(goal.at)}，動手（${k.stats.skillName(goal.basic)}），沒過可以再試。`
     case 'scene': {
       const where = o.star?.marker ? nameOf(o.star.marker) : '目標的地方'
       return run.scene === 'failed' ? `場景沒有達到目的，在${where}可以再來一次。` : `走到${where}，進行一場有目的的場景。`

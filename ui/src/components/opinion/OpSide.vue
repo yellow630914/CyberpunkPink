@@ -20,7 +20,9 @@ const rules = computed(() => e.opinion.rules())
 const nameOf = (id: string): string => e.fixer.actorName(id)
 const seatMoves = computed(() => props.v.moves.filter((m) => props.actor === null || m.actor === props.actor))
 const capReason = computed(() => (props.v.can_capture ? null : props.v.cells.find((c) => c.reason && c.owner !== 'you')?.reason ?? '現在沒有可以佔的格子。'))
-const NOT_NOW = '現在不是你可以動的時候。'
+const NOT_NOW_DEFAULT = '現在不是你可以動的時候。'
+/** 不能動的原因：引擎有給（已分出勝負、等著回應）就用它的，沒有才是對手的回合（0jd） */
+const NOT_NOW = computed(() => props.v.end_turn ?? NOT_NOW_DEFAULT)
 /** 手機版：技能收進一個可以展開的區塊（UI 6.1 最後一條；沒有 matchMedia 的環境照桌機展開） */
 const mobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches
 const sheet = ref(!mobile)

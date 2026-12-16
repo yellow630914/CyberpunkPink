@@ -56,7 +56,7 @@ const WORLD = {
 }
 const opt = (id: string, text: string, o: Fx = {}): Fx => ({ id, text, outcomes: { any: [] }, ...o })
 const EVENT = {
-  id: 'ev_a', scope: 'street', triggers: ['enter_block'], where: { block: 'b_b' }, text: '一個人擋住了去路。',
+  id: 'ev_a', name: '擋路的人', scope: 'street', triggers: ['enter_block'], where: { block: 'b_b' }, text: '一個人擋住了去路。',
   options: [
     opt('talk', '試著說服他。', { check: ['negotiate', 'charm', 'easy'], outcomes: { critical: [{ kind: 'cash', amount: 40 }], success: [{ kind: 'cash', amount: 20 }], fail: [], fumble: [{ kind: 'cash', amount: -5 }] } }),
     opt('rich', '遞上一大筆錢。', { need: { kind: 'money', wallet: 'cash', min: 999999 }, show_locked: '你身上的現金不夠。' }),
@@ -233,6 +233,9 @@ describe('事件視窗', () => {
     // 畫面：正文、三個選項（檢定的寫基本功、難度與成功率）、選不了的灰掉並寫引擎的原因
     const out = await html(pinia, EventDialog)
     expect(strip(out)).toContain('一個人擋住了去路。')
+    // 不變式 3626：事件視窗的標題用事件自己的名字（資料有 name 或 title 才用；沒有維持「事件」）
+    expect(e.event.name()).toBe('擋路的人')
+    expect(out).toContain('擋路的人')
     expect(out).toMatch(/data-opt="rich"[^>]*>/)
     expect(out).toMatch(/class="[^"]*is-unavailable[^"]*"[^>]*data-opt="rich"/)
     expect(strip(out)).toContain('你身上的現金不夠。')

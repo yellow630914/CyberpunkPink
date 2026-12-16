@@ -978,6 +978,9 @@ describe('0iu-C 輿論戰：時段名跟時鐘、分出勝負後結束回合灰�
       expect(t, k).not.toMatch(/\sdisabled(=|\s|>)/)
     }
     expect(tagOf(h, 'data-endturn')).toContain('title="')
+    // 不變式 3627：灰掉的原因說已經分出勝負、去結算，不是「現在不是你可以動的時候」
+    expect(tagOf(h, 'data-endturn')).toContain('分出勝負')
+    expect(tagOf(h, 'data-endturn')).not.toContain('不是你可以動')
     expect(tagOf(h, 'data-settle')).not.toContain('aria-disabled')
   })
 

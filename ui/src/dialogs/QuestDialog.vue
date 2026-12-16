@@ -37,8 +37,8 @@ const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text
 // 結果卡能關：記下關掉的是哪一筆
 const closedResult = ref(0)
 
-/** 和戰鬥畫面、事件視窗、戰敗的畫面搶不到：那些在最上面時讓出來 */
-const elsewhere = computed(() => eng.inBattle || eng.eventInline > 0 || eng.event.view() !== null)
+/** 和戰鬥畫面、成人場景（0jd：結果小窗不疊在開場確認上，場景結束後再出現）、事件視窗、戰敗的畫面搶不到：那些在最上面時讓出來 */
+const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.eventInline > 0 || eng.event.view() !== null)
 // 「等待中」不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：開出去的玩法（委託編輯台、輿論戰頁、戰鬥……）本身就是眼前的畫面，
 // 視窗蓋在它們上面會擋操作；改成角落一張不吃點擊的小卡（badge）
 const mode = computed<'intro' | 'window' | 'result' | null>(() => {
