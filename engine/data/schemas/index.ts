@@ -27,6 +27,7 @@ import block from './block.json'
 import blueprint from './blueprint.json'
 import channelRule from './channel_rule.json'
 import cityCard from './city_card.json'
+import cityEvent from './city_event.json'
 import colonyRule from './colony_rule.json'
 import commission from './commission.json'
 import commissionLink from './commission_link.json'
@@ -195,6 +196,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   blueprint: table(blueprint),
   channel_rule: table(channelRule),
   city_card: table(cityCard),
+  city_event: table(cityEvent),
   colony_rule: table(colonyRule),
   commission: table(commission),
   commission_link: table(commissionLink),

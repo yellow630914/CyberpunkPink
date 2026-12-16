@@ -1,6 +1,6 @@
 // 驗收測試（目前會失敗）：0cs-1 城市的大事「整張的驗收」（讀正式包；1A＋1B＋1C 都交回、重建正式包之後才會過）。
 // 工單：dev/work/0cs-1-city-events.md（「整張的驗收」1～7；事件與旗標的對照照正式包實際讀的寫，見工單「介面（0cs 第 0 波定）」第 6 點）。
-// 不變式（待編號）：同 0cs-1-city-events.test.ts（一件大事只在一個階段；旗標與 state.ext.cityevent 一致）。
+// 不變式 3653～3654：同 0cs-1-city-events.test.ts（一件大事只在一個階段；旗標與 state.ext.cityevent 一致）。
 // 重建之前用 CPP_0CS_PACK=<暫存包> 跑。做完搬到 engine/tests/features/0cs-1-city-events.pack.test.ts（輔助 fixtures/0cs-pack.ts 搬到 tests/helpers/）。
 
 import { describe, expect, it, vi } from 'vitest'
@@ -10,8 +10,8 @@ import type { Game } from '../../src/shell/game'
 import { cityEventsView, readCityEvents } from '../../src/features/cityevent'
 import { eligibleEvents, scopeOf } from '../../src/features/director'
 import { feedView } from '../../src/features/social'
-import type { Rec } from './fixtures/0cs-pack'
-import { applyEffects, byId, holds, listOf, nodes, pass, packGame } from './fixtures/0cs-pack'
+import type { Rec } from '../helpers/0cs-pack'
+import { applyEffects, byId, holds, listOf, nodes, pass, packGame } from '../helpers/0cs-pack'
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
@@ -142,7 +142,8 @@ describe('0cs-1 整張：在實際遊戲裡', () => {
     applyEffects(g, [{ kind: 'city_event', id: 'scarlet_night', delay_days: 0 } as Effect])
     pass(g, 1440)
     expect(phase(g, 'scarlet_night')).toBe('on')
-    const answers = g.k.hooks.run('opinion.city' as never, { state: g.state } as never) as Array<{ owner: string; result: unknown }>
+    // 回答多一個 index（處理函式的序號），只比誰回的與回了什麼
+    const answers = (g.k.hooks.run('opinion.city' as never, { state: g.state } as never) as unknown as Array<{ owner: string; result: unknown }>).map(({ owner, result }) => ({ owner, result }))
     expect(answers).toContainEqual({ owner: 'cityevent', result: { card: byId('city_event').get('scarlet_night')!.opinion_card } })
   })
 

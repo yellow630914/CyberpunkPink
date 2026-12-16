@@ -1,0 +1,51 @@
+{
+  "of": "effect",
+  "kind": "city_event",
+  "label": "城市的大事",
+  "help": "開始一件城市大事的預告（之後自己進行、結束），或提早結束它（end）。已經在預告、進行中、冷卻中的什麼都不做。只有內建事件與任務能用，AI 與玩家要的不能用。",
+  "description": "出處：EVENTS 165、DATA 14.5、dev/work/0cs-1-city-events.md；欄位照 engine/src/features/cityevent/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-cpp": {
+        "label": "大事",
+        "ref": "city_event",
+        "help": "城市大事（city_event）的 id。"
+      }
+    },
+    "delay_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 14,
+      "x-cpp": {
+        "label": "幾天後開始",
+        "onlyWhen": {
+          "end": "absent"
+        },
+        "help": "0～14 的整數；沒寫是那件大事的預告天數（announce_days，預設 3）。"
+      }
+    },
+    "end": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "提早結束",
+        "help": "只能寫 true：提早結束進行中的大事（或取消預告），記下結束的日子（之後冷卻）。寫了就不能寫 delay_days。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "city_event",
+      "id": "ce_x",
+      "delay_days": 1
+    }
+  ]
+}

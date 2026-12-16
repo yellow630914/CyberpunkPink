@@ -1,6 +1,6 @@
 // 驗收測試（目前會失敗）：0cs-1A 城市的大事的引擎（features/cityevent 還沒有）。
 // 工單：dev/work/0cs-1-city-events.md（「1A 引擎」的驗收 1～8；名稱與語意照該檔「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：同一件大事同時只在一個階段（預告或進行中）；state.flags 的 city_event:* 與 state.ext.cityevent 一致（預告的旗標加 soon_flags 只在預告中立）。
+// 不變式 3653～3654：同一件大事同時只在一個階段（預告或進行中）；state.flags 的 city_event:* 與 state.ext.cityevent 一致（預告的旗標加 soon_flags 只在預告中立）。
 // 1A 做完搬到 engine/tests/features/0cs-1-city-events.test.ts。整張的驗收（讀正式包）在 0cs-1-city-events.pack.test.ts。
 //
 // 都用 makeWorldGame（全部功能）：1A 把 cityeventFeature 加進 features/index.ts 之後它就在裡面，這裡不再另外加（會重複註冊）。
@@ -15,7 +15,7 @@ import { cityEventsView, readCityEvents } from '../../src/features/cityevent'
 import { deadlineView, questUses } from '../../src/features/quest'
 import { endTurn, readWar } from '../../src/features/opinion'
 import { feedView } from '../../src/features/social'
-import { OPINION_SETUPS, makeWorldGame, passTime, roundTrip, standAt, stateHash } from '../../src/testkit'
+import { CITY_PC, OPINION_SETUPS, makeWorldGame, passTime, roundTrip, standAt, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -38,7 +38,8 @@ const MEET = { id: 'cs_meet', name: '年會', text: '大人物都來了。', ann
 
 const pack = (events: Rec[], more: Rec = {}): ContentPack => ({ id: 'cs_events', content: { district_state: [FEST], city_event: events, ...more } } as unknown as ContentPack)
 const world = (events: Rec[] = [PARADE], o: { seed?: number; more?: Rec } = {}): Game =>
-  makeWorldGame({ ...(o.seed !== undefined ? { seed: o.seed } : {}), content: [pack(events, o.more)] }).game
+  // pc: CITY_PC 帶橋參數：工廠做的主角沒有走建角，第一次讀檔會被補一份 save.repair，roundTrip 前後的狀態就不一樣
+  makeWorldGame({ ...(o.seed !== undefined ? { seed: o.seed } : {}), pc: CITY_PC as never, content: [pack(events, o.more)] }).game
 
 const commit = (g: Game, changes: Change[], action = 'test.setup'): Report[] =>
   g.commit({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試用的提交。' } })
@@ -61,7 +62,7 @@ const cond = (g: Game, c: Rec): boolean => g.k.conditions.test({ kind: 'city_eve
 const on = (g: Game, key: string): boolean => g.state.flags[key] === true
 const actions = (g: Game): string[] => g.state.reports.map((r) => r.action ?? '')
 
-/** 不變式（待編號）：一件大事只在一個階段；旗標與 ext 一致。 */
+/** 不變式 3653～3654：一件大事只在一個階段；旗標與 ext 一致。 */
 function checkInvariant(g: Game): void {
   const s = readCityEvents(g.state)
   const allowed = new Set<string>()
@@ -295,7 +296,9 @@ describe('5. 輿論戰的城市事件卡（掛鉤 opinion.city）', () => {
     apply(g, [{ kind: 'city_event', id: 'cs_a', delay_days: 0 } as Effect, { kind: 'city_event', id: 'cs_b', delay_days: 0 } as Effect])
     passTime(g, 1440)
     expect(cityEventsView(g.k, g.state).map((e) => [e.id, e.phase])).toEqual([['cs_a', 'on'], ['cs_b', 'on']])
-    expect(g.k.hooks.run('opinion.city' as never, { state: g.state } as never)).toContainEqual({ owner: 'cityevent', result: { card: 'city_scandal' } })
+    // 回答多一個 index（處理函式的序號），只比誰回的與回了什麼
+    const answers = (g.k.hooks.run('opinion.city' as never, { state: g.state } as never) as unknown as Array<{ owner: string; result: unknown }>).map(({ owner, result }) => ({ owner, result }))
+    expect(answers).toContainEqual({ owner: 'cityevent', result: { card: 'city_scandal' } })
     g.launch('opinion', t.setup!)
     expect(readWar(g.state)!.city).toBe('city_scandal')
     g.commit(endTurn(g.k, g.state))

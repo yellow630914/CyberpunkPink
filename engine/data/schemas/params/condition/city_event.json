@@ -1,0 +1,68 @@
+{
+  "of": "condition",
+  "kind": "city_event",
+  "label": "城市的大事",
+  "help": "某件（或某幾件中任何一件）城市大事現在在預告中、進行中，或兩者之一。讀大事自己的狀態，不讀旗標。",
+  "description": "出處：LIFE 8.2、DATA 14.5、dev/work/0cs-1-city-events.md；欄位照 engine/src/features/cityevent/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "event": {
+      "oneOf": [
+        {
+          "type": "string",
+          "x-cpp": {
+            "label": "一件大事",
+            "ref": "city_event"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "x-cpp": {
+              "label": "大事",
+              "ref": "city_event"
+            }
+          },
+          "x-cpp": {
+            "label": "幾件大事（任何一件）"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "大事",
+        "help": "城市大事（city_event）的 id，或 id 的陣列（任何一件成立就算）。",
+        "widget": "json"
+      }
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "soon",
+        "on",
+        "any"
+      ],
+      "x-cpp": {
+        "label": "階段",
+        "labels": {
+          "soon": "預告中",
+          "on": "進行中",
+          "any": "預告中或進行中"
+        },
+        "help": "預設 on（進行中）。"
+      }
+    }
+  },
+  "required": [
+    "event"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "city_event",
+      "event": "ce_x",
+      "phase": "on"
+    }
+  ]
+}

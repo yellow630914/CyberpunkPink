@@ -12,6 +12,13 @@ import type { Env } from './mods'
 import { modSum } from './mods'
 import { EP_MAX, firstEditBonus } from './desk'
 
+declare module '../../core' {
+  interface HookMap {
+    /** 輿論戰翻城市事件卡之前問（opinion 宣告並問；cityevent 回答：城市的大事進行中，固定翻它的 opinion_card）。沒有人回答或卡查不到就照舊抽。 */
+    'opinion.city': [{ state: GameState }, { card: string } | void]
+  }
+}
+
 export const credOf = (k: Pick<Kernel, 'meters'>, state: GameState): number => (k.meters.has('credibility') ? meterOf(k, state, 'credibility') : 50)
 
 export class Run {
@@ -136,7 +143,10 @@ export class Run {
     delete this.w.city_fx
     const list = cityCatalog(this.k)
     if (list.length === 0) return
-    const card = this.rng.pick(list)
+    // 先問掛點 opinion.city（城市的大事進行中固定翻它的卡；0cs-1）：回答的卡在目錄裡就用它，沒有亂數；否則照舊抽
+    const asked = this.k.hooks.run('opinion.city', { state: this.state }).map((a) => (a.result as { card?: unknown }).card)
+    const fixed = list.find((c) => asked.includes(c.id))
+    const card = fixed ?? this.rng.pick(list)
     const fx = clone(card.effect) as CityEffect
     this.w.city = card.id
     this.w.city_fx = fx
