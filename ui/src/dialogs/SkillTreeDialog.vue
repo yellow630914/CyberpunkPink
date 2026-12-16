@@ -13,7 +13,7 @@ import { useGuides } from '../lib/useGuides'
  */
 defineProps<{ entryId: number; stacked?: boolean; tree?: string; skill?: string }>()
 const eng = useEngine()
-useGuides().trigger('g_tree')
+useGuides().triggerUi('tree')
 const xp = computed(() => eng.skills.mine().xp)
 </script>
 

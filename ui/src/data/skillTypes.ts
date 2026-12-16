@@ -71,5 +71,3 @@ export interface NightBranchDef {
   skills: NightSkillDef[]
 }
 
-export interface GuideMeta { id: string; category: string; title: string; trigger: string; source: string }
-export interface GuidePage { image: string; text: string }

@@ -29,7 +29,7 @@ const sv = useSaves()
 const eng = useEngine()
 const ui = useUi()
 const router = useRouter()
-useGuides().trigger('g_save')
+useGuides().triggerUi('save')
 const tab = ref(props.tab ?? 'slots')
 const TABS = [{ id: 'slots', label: '存檔' }, { id: 'io', label: '匯出與匯入' }, { id: 'snap', label: '委託副本的快照' }, { id: 'log', label: '紀錄的回退' }]
 const importError = ref<string | null>(null)

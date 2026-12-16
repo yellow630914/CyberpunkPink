@@ -2,6 +2,7 @@
 import { brandName } from '../lib/displayName'
 import { fmt } from '../lib/price'
 import { computed, ref } from 'vue'
+import { useGuides } from '../lib/useGuides'
 import Dialog from '../components/Dialog.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import Hint from '../components/Hint.vue'
@@ -27,6 +28,7 @@ import { constructLines } from '../lib/deckView'
  * 裝上、放進快取格都是問引擎、提交引擎的報告；做不到的灰掉，原因是引擎回的那一句。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; select?: string }>()
+useGuides().triggerUi('bag')
 const eng = useEngine()
 const ui = useUi()
 const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.construct)

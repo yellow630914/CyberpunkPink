@@ -15,7 +15,7 @@ import { useGuides } from '../lib/useGuides'
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; npcId?: string; side?: string; page?: string }>()
 const eng = useEngine()
-useGuides().trigger('g_contract')
+useGuides().triggerUi('contract')
 const bound = computed(() => eng.contract.bound())
 const held = computed(() => eng.contract.held())
 const side = ref<'bound' | 'held'>(props.side === 'held' || props.side === 'bound' ? props.side : props.npcId ? 'held' : bound.value ? 'bound' : held.value.length ? 'held' : 'bound')

@@ -28,6 +28,7 @@ import * as idolFx from '@engine/src/features/idol'
 import * as opinionFx from '@engine/src/features/opinion'
 import * as socialFx from '@engine/src/features/social'
 import * as questFx from '@engine/src/features/quest'
+import * as guidesFx from '@engine/src/features/guides'
 import { cityEventsView } from '@engine/src/features/cityevent'
 import { dressView as gearDressView } from '@engine/src/features/gear'
 import type { QuestMarkerSet } from '../lib/questView'
@@ -4454,6 +4455,16 @@ export const useEngine = defineStore('engine', () => {
     /** 記一張：got 是第一次碰到、seen 是打開看過；回 true 表示這一次才記上（寫進存檔，不算回合、不進回退） */
     mark: (id: string, mark: 'got' | 'seen'): boolean => {
       const changed = game.markGuide(id, mark)
+      if (changed) refresh()
+      return changed
+    },
+    /** 收過的指南照類分組（引擎的 guidesView：內容篩選關掉的不列；類照 UI 3.6 的順序；只列收過的） */
+    list: (): Array<{ category: guidesFx.GuideCategory; guides: guidesFx.GuideView[] }> => { void state.value; return guidesFx.guidesView(game.k, game.state) },
+    /** 一張指南的資料（標題、頁）；查不到是 null */
+    of: (id: string): guidesFx.GuideEntry | null => guidesFx.guideOf(game.k, id),
+    /** 介面打開了某個畫面（鍵照指南資料的 trigger.ui）：引擎記上對應的指南；有新收的回 true */
+    markUi: (key: string): boolean => {
+      const changed = game.markGuideUi(key)
       if (changed) refresh()
       return changed
     },

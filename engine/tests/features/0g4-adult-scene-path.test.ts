@@ -190,7 +190,7 @@ describe('0g4 路 B：對附近的人用誘惑（AI 要開著；AI 說進才開�
     const scene = sceneRawOf(g.state)
     expect(scene).not.toBeNull()
     expect(scene).toMatchObject({ nature: 'mutual', origin: { by: 'adult_action' } })
-    expect(r.reports.map((x) => x.action)).toEqual(['npc_seduce', 'scene.start'])
+    expect(r.reports.map((x) => x.action).filter((a) => a !== 'guide.mark')).toEqual(['npc_seduce', 'scene.start'])
   })
 
   it('AI 開著、scene_gate 說不進：不開場景，日誌留一行 AI 給的理由', async () => {

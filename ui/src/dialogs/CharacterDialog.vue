@@ -45,7 +45,7 @@ const TABS = [
   { id: 'net', label: '內海' }, { id: 'bridge', label: '橋' }, { id: 'adult', label: '成人' },
 ]
 const guides = useGuides()
-if (tab.value === 'gear') guides.trigger('g_gear')
+if (tab.value === 'gear') guides.triggerUi('gear')
 
 // ---- 概要：基本功（CORE_RULES 7.2 節）：級數、花多少歷練點、能不能升、5～6 級要有人教的那一句都是引擎的（stores/engine.ts 的 skills.basic*） ----
 const basicRows = computed(() => eng.creation.skills.map((sk) => {
@@ -70,7 +70,7 @@ const sinkNow = computed(() => eng.body.sink())
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="角色與義體" :sub="[ch.origin, ...openTrees].join('・')" size="xl">
-    <template #header><Tabs v-model="tab" :tabs="TABS" @update:model-value="v => v === 'gear' && guides.trigger('g_gear')" /></template>
+    <template #header><Tabs v-model="tab" :tabs="TABS" @update:model-value="v => v === 'gear' && guides.triggerUi('gear')" /></template>
     <div class="ch">
       <!-- 角色卡 -->
       <aside class="panel cut pad card">

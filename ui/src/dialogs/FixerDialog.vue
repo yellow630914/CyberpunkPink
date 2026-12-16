@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useGuides } from '../lib/useGuides'
 import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
@@ -20,6 +21,7 @@ import { failText } from '../lib/lifeView'
  * 對話框而不是全頁：它是一個設施的服務，看完就回到街區；接案之後才換成委託頁（全頁）。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; fixerId?: string }>()
+useGuides().triggerUi('fixer')
 const g = useGame()
 const ui = useUi()
 const router = useRouter()

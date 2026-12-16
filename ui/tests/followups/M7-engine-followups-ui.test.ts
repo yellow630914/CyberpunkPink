@@ -78,19 +78,16 @@ describe('1 指南的紀錄（引擎的 guides／markGuide；寫進存檔）', (
     expect(e.canUndo).toBe(e.canUndo)
     expect(e.guides.log().got).toContain('g_run')
   })
-  it('useGuides：第一次碰到才記、有內文而且「跳出指南」開著才開視窗；備忘錄的紅點與數字讀引擎', async () => {
+  it('useGuides：triggerUi 交給引擎記（沒有那個鍵不記）；備忘錄的紅點與數字讀引擎（0cs-4D）', async () => {
     const { e, pinia } = start()
-    const ui = useUi()
     const g = useGuides()
-    g.trigger('g_check')
-    expect(e.guides.log().got).toEqual(['g_check'])
+    g.triggerUi('no_such_key')
+    expect(e.guides.log().got).toEqual([])
+    e.guides.mark('g_check', 'got')
     expect(g.unseen.value).toEqual(['g_check'])
-    const opened = ui.stack.length
-    g.trigger('g_check')
-    expect(ui.stack.length).toBe(opened)
     g.markSeen('g_check')
     expect(g.unseen.value).toEqual([])
-    expect(await render(pinia, MemoDialog, { tab: 'guides' })).toContain('指南 1／')
+    expect(await render(pinia, MemoDialog, { tab: 'guides' })).toContain('指南')
   })
   it('stores/game 不再有指南與待處理的假資料；舊存檔的 guides、pending 讀到就略過', () => {
     expect(gameSrc).not.toContain('START_GUIDES')

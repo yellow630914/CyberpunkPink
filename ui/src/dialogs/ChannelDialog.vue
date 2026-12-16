@@ -23,7 +23,7 @@ import { money } from '../lib/channelView'
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
-useGuides().trigger('g_channel')
+useGuides().triggerUi('channel')
 const view = computed(() => e.channel.view())
 const open = computed(() => (view.value.open ? view.value : null))
 const mtab = ref('show')

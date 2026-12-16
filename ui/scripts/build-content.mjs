@@ -2,7 +2,6 @@
 // - docs/content/SKILL_TREES.md：八棵樹的共鳴與 216 個技能
 // - docs/content/NIGHT_LESSONS.md：夜課五個分支的開階條件、共鳴與技能
 // - docs/art/icons/skills.csv：每個技能的第 3 層圖標 id（sk_…）
-// - docs/content/GUIDES.md：已經寫好的指南內文；docs/art/UI.md 3.6 節：五十五張指南的清單
 // 用法：node scripts/build-content.mjs（npm run build 會先跑它；找不到文件時保留現有的輸出）。
 // 解析不了的列印出警告並略過，不讓建置失敗：平衡的工作階段改表格時，介面照樣建得起來。
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -12,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const docs = join(here, '../../docs')
 const out = join(here, '../src/data/content.generated.ts')
-const need = ['content/SKILL_TREES.md', 'content/NIGHT_LESSONS.md', 'art/icons/skills.csv', 'content/GUIDES.md', 'art/UI.md'].map(p => join(docs, p))
+const need = ['content/SKILL_TREES.md', 'content/NIGHT_LESSONS.md', 'art/icons/skills.csv'].map(p => join(docs, p))
 if (need.some(p => !existsSync(p))) {
   console.log('build-content：找不到文件，保留現有的 content.generated.ts')
   process.exit(0)
@@ -132,42 +131,16 @@ const branches = []
   }
 }
 
-// ---- 指南 ----
-const guideList = []
-{
-  const ui = read('art/UI.md')
-  const sec = ui.slice(ui.indexOf('**盤點：五十五張**'), ui.indexOf('### 3.7'))
-  for (const l of sec.split('\n')) {
-    if (!l.startsWith('| ') || l.includes('---') || l.startsWith('| 類')) continue
-    const c = cells(l)
-    if (c.length < 5) continue
-    guideList.push({ id: c[1].replace(/`/g, ''), category: c[0], title: c[2], trigger: c[3], source: strip(c[4]) })
-  }
-}
-const guidePages = {}
-{
-  const g = read('content/GUIDES.md')
-  for (const block of g.split(/\n---\n/)) {
-    const m = block.match(/^## (.+)（`(g_\w+)`）/m)
-    if (!m) continue
-    const pages = []
-    for (const p of block.matchAll(/\*\*(\d)／(\d)\*\*\n圖：(.+)\n\n> (.+)/g)) pages.push({ image: strip(p[3]), text: strip(p[4]) })
-    if (pages.length) guidePages[m[2]] = pages
-  }
-}
-
 const header = `// 由 scripts/build-content.mjs 從 docs/ 產生，不要手改。重新產生：npm run content
-// 來源：docs/content/SKILL_TREES.md、NIGHT_LESSONS.md、GUIDES.md、docs/art/UI.md 3.6 節、docs/art/icons/skills.csv
+// 來源：docs/content/SKILL_TREES.md、NIGHT_LESSONS.md、docs/art/icons/skills.csv
 /* eslint-disable */
-import type { SkillTreeDef, NightBranchDef, GuideMeta, GuidePage } from './skillTypes'
+import type { SkillTreeDef, NightBranchDef } from './skillTypes'
 `
 const body = [
   `export const SKILL_TREES: SkillTreeDef[] = ${JSON.stringify(trees, null, 1)}`,
   `export const NIGHT_BRANCHES: NightBranchDef[] = ${JSON.stringify(branches, null, 1)}`,
-  `export const GUIDE_LIST: GuideMeta[] = ${JSON.stringify(guideList, null, 1)}`,
-  `export const GUIDE_PAGES: Record<string, GuidePage[]> = ${JSON.stringify(guidePages, null, 1)}`,
 ].join('\n\n')
 writeFileSync(out, `${header}\n${body}\n`)
 const nSkills = trees.reduce((s, t) => s + t.skills.length, 0)
 const nNight = branches.reduce((s, b) => s + b.skills.length, 0)
-console.log(`build-content：${trees.length} 棵樹 ${nSkills} 個技能、夜課 ${branches.length} 個分支 ${nNight} 個技能、指南 ${guideList.length} 張（內文 ${Object.keys(guidePages).length} 張）${warnings ? `，警告 ${warnings}` : ''}`)
+console.log(`build-content：${trees.length} 棵樹 ${nSkills} 個技能、夜課 ${branches.length} 個分支 ${nNight} 個技能${warnings ? `，警告 ${warnings}` : ''}`)

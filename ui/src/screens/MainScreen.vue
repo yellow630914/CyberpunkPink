@@ -488,6 +488,8 @@ watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 const favorTotal = computed(() => favorTotals(e.people.favors()))
 // ---- 工具列 ----
 const guides = useGuides()
+guides.watchPopups()
+onMounted(() => guides.triggerUi('main'))
 /** 契約鈕：主角身上有管理級的契約（boundView）或持有別人的契約（heldPeople）才出現 */
 const hasContract = computed(() => e.contract.bound() !== null || e.contract.held().length > 0)
 /** 素材鈕的數字：現在轉得了素材的紀錄幾則（引擎的 can） */
@@ -510,7 +512,7 @@ const tools = computed(() => [
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
 ] as Array<{ id: string; name: string; icon: string; badge?: number; dot?: boolean }>)
 function tool(id: string) {
-  if (id === 'home') { ui.homeOpen = true; ui.homeKick++; mobileTab.value = 'map' }
+  if (id === 'home') { ui.homeOpen = true; ui.homeKick++; mobileTab.value = 'map'; guides.triggerUi('home') }
   else if (id === 'city') ui.openRoot('city')
   else ui.openRoot(id as DialogName)
 }
@@ -526,7 +528,6 @@ async function freeAction() {
   mobileTab.value = 'log'
   const r = await e.act({ kind: 'free', text })
   if (r.status === 'refused') { ui.toast(r.reason ?? '現在做不了這件事。', 'warn'); freeText.value = text; return }
-  guides.trigger('g_check')
 }
 /** 任務鏈列：st.s.chainRow 是顯示偏好（隱藏、一直展開、出錯時展開）。 */
 const showChain = computed(() => e.chainSteps.length > 0 && (st.s.chainRow === '一直展開' || (st.s.chainRow !== '隱藏' && e.chainSteps.some(x => x.status === 'failed'))))

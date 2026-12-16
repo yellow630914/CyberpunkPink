@@ -7,6 +7,7 @@ import PrepPanel from '../opinion/PrepPanel.vue'
 import type { Pick as OpPick } from '../opinion/PrepPanel.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
+import { useGuides } from '../../lib/useGuides'
 import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, hasNetStage, mapCell, markLegend, netStageLine, runCellKind, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 import { hiddenText, prevRouteText, prevStage, previewLayers, rollLine, stageLogText, stageSteps } from '../../lib/commissionFlow'
@@ -21,6 +22,9 @@ import { COVER_TEXT } from '../../lib/runMode'
 const e = useEngine()
 const ui = useUi()
 const v = computed(() => e.commission.view())
+// 指南 g_link：第一次看到可以選兩個面以上的階段
+const guides = useGuides()
+watch(() => (v.value?.faces ?? []).filter(f => f.open).length, (n) => { if (n >= 2) guides.triggerUi('link') }, { immediate: true })
 const open = defineModel<boolean>('open', { default: true })
 const sel = ref<string | null>(null)
 const hover = ref<string | null>(null)
