@@ -266,13 +266,16 @@ function checkProblems(x: Ctx, raw: unknown, path: string): void {
   for (const key of Object.keys(raw)) if (!['attr', 'skill', 'dc', 'dc_if', 'alt_on'].includes(key)) x.p.push(`${path}.${key}：不認得（check 只有 attr、skill、dc、dc_if、alt_on）`)
 }
 
+/** 委託的 series 是不是系列（0cs-3：series 內容的 id）。沒有系列這個種類（series 功能沒裝）時查不到什麼，不擋：委託的 series 欄照樣載得起來。 */
+const seriesKnown = (k: Kernel, id: unknown): boolean => typeof id === 'string' && (!k.content.hasKind('series') || k.content.has('series', id))
+
 function commissionProblems(x: Ctx, raw: unknown, path: string): void {
   if (!isText(raw)) return void x.p.push(`${path}：要是委託的 id`)
   if (!x.refs) return
   if (!x.k.content.hasKind('commission')) return void x.p.push(`${path}：還沒有委託副本的內容種類（commission），查不到 ${raw}`)
   const e = x.k.content.get('commission', raw)
   if (!e) x.p.push(`${path}：查不到委託 ${raw}`)
-  else if (e.series !== x.id) x.p.push(`${path}：委託 ${raw} 的 series 要是這條線的 id（${x.id}），拿到 ${JSON.stringify(e.series)}`)
+  else if (e.series !== x.id && !seriesKnown(x.k, e.series)) x.p.push(`${path}：委託 ${raw} 的 series 要是這條線的 id（${x.id}）或系列（series）的 id，拿到 ${JSON.stringify(e.series)}`)
 }
 
 /**

@@ -1,8 +1,13 @@
-// 驗收測試（目前會失敗）：0cs-3A 系列（含生活系列）的引擎（features/series 還沒有）。
+// 驗收測試：0cs-3A 系列（含生活系列）的引擎（features/series）。
 // 工單：dev/work/0cs-3-series.md（「3A 引擎」的驗收 1～7；名稱與語意照該檔「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：系列不改變任何成員能不能出現——同一個狀態，裝與不裝 series，導演的候選相同（委託成員的發出除外）；
-//                    同一個委託成員的 on_done／on_fail 只套一次。
-// 3A 做完搬到 engine/tests/features/0cs-3-series.test.ts。整張的驗收（讀正式包）與 3E（studio）在 0cs-3-series.pack.test.ts。
+// 不變式 3675～3676：系列不改變任何成員能不能出現——同一個狀態，裝與不裝 series，導演的候選相同（委託成員的發出除外）；
+//                    同一個委託成員的 on_done／on_fail 只套一次（已記過 done／failed 的不再套）。
+// 整張的驗收（讀正式包）與 3E（studio）在 engine/tests/pending/0cs-3-series.pack.test.ts。
+// 搬進主套件時對原本 pending 版的調整（pending 版的寫法在這個引擎跑不起來）：
+//   戰敗要先選面、選分支、engage 才有戰鬥可以 surrender（'stage' 是一路打贏），戰敗事件開在事件視窗裡，選完才能接受結果；
+//   生活系列那一項的功能表沒有導演，所以假資料不放 event 內容（director.bind 的 payload 直接帶事件）；
+//   存讀檔會清掉回退的堆疊，所以「回退一步」和「存讀」分開測；
+//   沒裝 series 的那一局，包裡不能有 series 這個內容種類（載入時不認得這個種類）。
 //
 // 世界的部分用 makeWorldGame（全部功能：3A 把 seriesFeature 加進 features/index.ts 之後它就在裡面，這裡不再另外加）。
 // 委託成員是假世界那件三階段副本（CM_OFFICE）換 id 的複本；跑法照 testkit 的步驟（doStep：muster、go、stage、retreat、surrender、accept_defeat）。
@@ -11,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Effect, Feature, Report } from '../../src'
 import type { Game } from '../../src/shell/game'
 import { readSeries, seriesDefs, seriesLog, takeSeriesDraft } from '../../src/features/series'
+import { chooseBranch, chooseFace } from '../../src/features/commission'
 import { accept, board } from '../../src/features/fixer'
 import { topicsOf } from '../../src/features/npcs'
 import { chooseOption, eligibleEvents, eventView, openEventOf, scopeOf } from '../../src/features/director'
@@ -22,7 +28,7 @@ import { lewdFeature } from '../../src/features/lewd'
 import { npcsFeature } from '../../src/features/npcs'
 import { rosterFeature } from '../../src/features/roster'
 import { seriesFeature } from '../../src/features/series'
-import { CM_OFFICE, FIXER, STRONG_PC, doStep, makeGame, makeRunner, makeWorldGame, meterFeature, roundTrip, standAt, stateHash, testMeter, walkAcross } from '../../src/testkit'
+import { CM_OFFICE, FIXER, STRONG_PC, doStep, engage, makeGame, makeRunner, makeWorldGame, meterFeature, roundTrip, standAt, stateHash, testMeter, walkAcross } from '../../src/testkit'
 import { MINI_PACK } from '../helpers/miniContent'
 
 type Rec = Record<string, unknown>
@@ -60,9 +66,9 @@ const QUEST = {
   endings: [{ id: 'done', title: '完成' }],
 }
 
-const pack = (o: { series?: Rec[] } = {}): ContentPack => ({
+const pack = (o: { series?: Rec[]; without?: string[] } = {}): ContentPack => ({
   id: 'cs_series',
-  content: { commission: COMMISSIONS, event: [EV_LEDGER], lead: [LEAD], quest: [QUEST], series: o.series ?? [LEDGER] },
+  content: { commission: COMMISSIONS, event: [EV_LEDGER], lead: [LEAD], quest: [QUEST], ...(o.without?.includes('series') ? {} : { series: o.series ?? [LEDGER] }) },
 } as unknown as ContentPack)
 /** 委託情境的起點（照 makeCommissionGame：強主角、名冊上一位行者、第 3 天上午、站在市場西口），還沒接案。 */
 function world(o: { series?: Rec[]; without?: string[] } = {}): Game {
@@ -121,7 +127,12 @@ describe('1. 委託系列：中間人發出、做完寫旗標、下一件出現�
     take(g, 'cm_cs_one')
     await doStep(g, 'muster')
     await doStep(g, 'go')
+    g.commit(chooseFace(g.k, g.state, 'meat'))
+    g.commit(chooseBranch(g.k, g.state, 'assault'))
+    engage(g)
     await doStep(g, 'surrender')
+    // 戰敗事件（df_tw_pow）在事件視窗裡開著：選第一個選項走完，才能接受戰敗的結果
+    for (let i = 0; i < 4 && openEventOf(g.state); i++) g.commit(chooseOption(g.k, g.state, eventView(g.k, g.state)!.options[0]!.id))
     await doStep(g, 'accept_defeat')
     expect(flagOn(g, 's:cs_ledger:one_failed')).toBe(true)
     expect(flagOn(g, 's:cs_ledger:one_done')).toBe(false)
@@ -151,6 +162,26 @@ describe('2. issuer.npc：NPC 的互動選單有「接下」', () => {
     expect(topic!.block).toBeUndefined()
     g.commit(takeSeriesDraft(g.k, g.state, topic!.act))
     expect(g.k.activity.active(g.state).some((a) => a.kind === 'commission')).toBe(true)
+  })
+})
+
+describe('2b. issuer.npc 的委託做完：記 done（origin 是 series）；做過的不再列在話題裡', () => {
+  it('接下、打完三個階段 → done；話題不再有它', async () => {
+    const g = world()
+    const topic = topicsOf(g.k, g.state, 'npc_tw_vendor').find((t) => t.label === '接下：攤主託的事')!
+    g.commit(takeSeriesDraft(g.k, g.state, topic.act))
+    expect(members(g)).toMatchObject({ cm_cs_npc: 'active' })
+    for (let i = 0; i < 3; i++) await doStep(g, 'stage')
+    expect(g.state.reports.some((r) => r.action === 'commission.finish')).toBe(true)
+    expect(readSeries(g.state).done.cm_cs_npc).toBe('done')
+    expect(members(g)).toMatchObject({ cm_cs_npc: 'done' })
+    expect(topicsOf(g.k, g.state, 'npc_tw_vendor').some((t) => t.label === '接下：攤主託的事')).toBe(false)
+  })
+
+  it('takeSeriesDraft 對不存在、已做過的丟 ActionBlocked', () => {
+    const g = world()
+    expect(() => takeSeriesDraft(g.k, g.state, 'series.take:cs_ledger:nope')).toThrow()
+    expect(() => takeSeriesDraft(g.k, g.state, 'quest.talk')).toThrow()
   })
 })
 
@@ -208,7 +239,6 @@ describe('5. 生活系列：建角綁人、事件的 $a 綁到他', () => {
       district: [{ id: 'd_port', name: '舊港' }],
       lifepath_entry: [{ id: 'ex_cs', table: 'ex', text: '分了，還有聯絡', result: { npc: { role: 'ex', affinity: 10 }, series: 'cs_ex' } }],
       series: [LIFE],
-      event: [EV_EX],
     },
   } as unknown as ContentPack
   const draft = {
@@ -225,7 +255,7 @@ describe('5. 生活系列：建角綁人、事件的 $a 綁到他', () => {
     expect(readSeries(g.state).bound.cs_ex).toBe(who)
     expect(g.k.conditions.test({ kind: 'series', id: 'cs_ex', bound: true } as never, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules } as never)).toBe(true)
     const answers = g.k.hooks.run('director.bind' as never, { state: g.state, scope: 'street', point: 'walk', event: EV_EX } as never) as Array<{ owner: string; result: unknown }>
-    expect(answers).toContainEqual({ owner: 'series', result: { a: who } })
+    expect(answers).toContainEqual(expect.objectContaining({ owner: 'series', result: { a: who } }))
   })
 
   it('效果 series_start 只給內建；沒綁的系列條件 bound 不成立、director.bind 不答', () => {
@@ -249,19 +279,27 @@ describe('6. 旗標命名空間：只警告、不擋載入', () => {
 })
 
 describe('7. 存檔來回、回退一步、不變式', () => {
-  it('接下之後存讀一致、seriesLog 一樣；回退一步回到接下之前', () => {
+  it('接下之後存讀一致、seriesLog 一樣', () => {
     const g = world()
     favor(g, 30)
-    const before = stateHash(g.state)
     take(g, 'cm_cs_one')
     const log = seriesLog(g.k, g.state)
     roundTrip(g, '接下系列的委託')
     expect(seriesLog(g.k, g.state)).toEqual(log)
-    expect(g.undoSteps(1)).toBe(true)
-    expect(stateHash(g.state)).toBe(before)
   })
 
-  it('不變式（待編號）：同一個狀態，裝與不裝 series，成員事件的候選相同', () => {
+  it('回退一步回到接下之前（讀檔會清掉回退的堆疊，所以和存讀分開測）', () => {
+    const g = world()
+    favor(g, 30)
+    const before = stateHash(g.state)
+    take(g, 'cm_cs_one')
+    expect(members(g)).toEqual({ cm_cs_one: 'active', cm_cs_npc: 'waiting' })
+    expect(g.undoSteps(1)).toBe(true)
+    expect(stateHash(g.state)).toBe(before)
+    expect(row(g)).toBeUndefined()
+  })
+
+  it('不變式 3675：同一個狀態，裝與不裝 series，成員事件的候選相同', () => {
     const ids = (g: Game) => eligibleEvents(g.k, g.state, scopeOf(g.k, 'street')!, 'walk').map((e) => e.id).sort()
     const a = world()
     const b = world({ without: ['series'] })

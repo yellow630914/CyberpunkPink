@@ -385,6 +385,16 @@
               "sex_record": "present"
             }
           }
+        },
+        "series": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "生活系列",
+            "ref": "series",
+            "help": "選填：生活系列（series）的 id，要搭配 npc。建角提交時，這一條生成的人就是那一組的開頭（綁定；那組的事件會用到他）。沒有系列功能的那一局不生效。",
+            "widget": "text"
+          }
         }
       },
       "additionalProperties": false,
@@ -463,7 +473,8 @@
           },
           "lead": "l_example"
         },
-        "partner_from": "ex"
+        "partner_from": "ex",
+        "series": "sr_example"
       }
     },
     {

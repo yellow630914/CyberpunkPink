@@ -81,6 +81,7 @@ import idolRule from './idol_rule.json'
 import item from './item.json'
 import lead from './lead.json'
 import leadRule from './lead_rule.json'
+import series from './series.json'
 import job from './job.json'
 import laterRule from './later_rule.json'
 import lewdRule from './lewd_rule.json'
@@ -243,6 +244,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   explore_rule: table(exploreRule),
   lead: table(lead),
   lead_rule: table(leadRule),
+  series: table(series),
   facility_type: table(facilityType),
   faction: table(faction),
   favor_rule: table(favorRule),

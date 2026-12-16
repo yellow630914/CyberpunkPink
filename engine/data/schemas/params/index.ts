@@ -116,6 +116,7 @@ import effectRosterAdd from './effect/roster_add.json'
 import effectRumor from './effect/rumor.json'
 import effectSatisfaction from './effect/satisfaction.json'
 import effectScoutReveal from './effect/scout_reveal.json'
+import effectSeriesStart from './effect/series_start.json'
 import effectSink from './effect/sink.json'
 import effectSinkFloor from './effect/sink_floor.json'
 import effectSponsor from './effect/sponsor.json'
@@ -347,6 +348,7 @@ import conditionSceneVsFavorite from './condition/scene_vs_favorite.json'
 import conditionSceneVsContracted from './condition/scene_vs_contracted.json'
 import conditionSceneVsLook from './condition/scene_vs_look.json'
 import conditionSceneVsBeast from './condition/scene_vs_beast.json'
+import conditionSeries from './condition/series.json'
 import conditionSkill from './condition/skill.json'
 import conditionSkinExposure from './condition/skin_exposure.json'
 import conditionSkinStyle from './condition/skin_style.json'
@@ -484,6 +486,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectRumor as ParamTable,
   effectSatisfaction as ParamTable,
   effectScoutReveal as ParamTable,
+  effectSeriesStart as ParamTable,
   effectSink as ParamTable,
   effectSinkFloor as ParamTable,
   effectSponsor as ParamTable,
@@ -715,6 +718,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionSceneVsContracted as ParamTable,
   conditionSceneVsLook as ParamTable,
   conditionSceneVsBeast as ParamTable,
+  conditionSeries as ParamTable,
   conditionSkill as ParamTable,
   conditionSkinExposure as ParamTable,
   conditionSkinStyle as ParamTable,

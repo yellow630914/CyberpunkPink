@@ -81,6 +81,8 @@ export interface LifepathResult {
   clue?: LifepathClue
   /** 性經歷的對象裡有這張表給的那一位（0ad；只有性經歷那張表，要搭配 sex_record） */
   partner_from?: (typeof PARTNER_TABLES)[number]
+  /** 生活系列（series 內容）的 id（0cs-3）：這條結果生成的 NPC 是那一組的開頭；要搭配 npc。提交時變成效果 series_start { series, who: 那一位的 id }；沒有系列功能的那一局不生效 */
+  series?: string
 }
 
 export interface LifepathClue {
@@ -106,7 +108,7 @@ export interface LifepathEntry extends ContentEntry {
   result: LifepathResult
 }
 
-const RESULT_KEYS = ['effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from'] as const
+const RESULT_KEYS = ['effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from', 'series'] as const
 const NPC_KEYS = ['role', 'faction_from', 'affinity', 'hostility', 'roster'] as const
 const SEX_KEYS = ['times', 'partners', 'service_times'] as const
 const CLUE_KEYS = ['text', 'texts', 'lead'] as const
@@ -180,6 +182,10 @@ export function resultProblems(raw: unknown, table: unknown): string[] {
     if (!isRecord(b) || Object.keys(b).length === 0 || !Object.values(b).every((v) => isInt(v) && v !== 0 && Math.abs(v) <= BRIDGE_TWEAK_MAX)) p.push(`result.bridge 要是「橋參數 → 加減（不為 0、±${BRIDGE_TWEAK_MAX} 以內）」`)
   }
   if (raw.clue !== undefined) p.push(...clueProblems(raw.clue))
+  if (raw.series !== undefined) {
+    if (!isText(raw.series)) p.push('result.series 要是生活系列（series 內容）的 id')
+    if (!isRecord(raw.npc)) p.push('result.series 要搭配 result.npc（生活系列綁的是那條結果生成的人）')
+  }
   if (raw.partner_from !== undefined) {
     if (!(PARTNER_TABLES as readonly unknown[]).includes(raw.partner_from)) p.push(`result.partner_from 要是 ${PARTNER_TABLES.join('、')} 其中一張表`)
     const s = raw.sex_record
@@ -484,7 +490,7 @@ export interface LifepathClueLine { table: LifepathTable; entry: string; text: s
  */
 export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraft, applied: Change[]): { changes: Change[]; notes: ClampNote[]; clues: LifepathClueLine[] } {
   const out = { changes: [] as Change[], notes: [] as ClampNote[], clues: [] as LifepathClueLine[] }
-  const chosen = chosenOf(k, draft).filter((c) => c.entry.result.effects !== undefined || c.entry.result.clue !== undefined)
+  const chosen = chosenOf(k, draft).filter((c) => c.entry.result.effects !== undefined || c.entry.result.clue !== undefined || c.entry.result.series !== undefined)
   if (chosen.length === 0) return out
   const work = clone(state)
   k.changes.applyAll(work, applied)
@@ -507,6 +513,9 @@ export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraf
   }
   for (const c of chosen) {
     ;(c.entry.result.effects ?? []).forEach((effect, i) => void run(c, effect, `lifepath.${c.table}.effects[${i}]`, '一項結果'))
+    // 生活系列的開頭（0cs-3）：和同一條的 npc 一起，綁到那一位（lifepathPersonId）
+    const series = c.entry.result.series
+    if (series !== undefined && c.entry.result.npc !== undefined) run(c, { kind: 'series_start', series, who: lifepathPersonId(c.table) }, `lifepath.${c.table}.series`, '生活系列')
     const clue = c.entry.result.clue
     if (clue === undefined) continue
     const lines = run(c, clueEffect(k, clue, draft.origin), `lifepath.${c.table}.clue`, '線索')

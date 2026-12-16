@@ -191,7 +191,7 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
 const BASE_KINDS: ReadonlySet<string> = new Set([
   'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
   'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life', 'arena_foe',
-  'vehicle', 'vehicle_mod', 'vehicle_shop', 'lore_entry', 'mech_frame', 'lead',
+  'vehicle', 'vehicle_mod', 'vehicle_shop', 'lore_entry', 'mech_frame', 'lead', 'series',
 ])
 /** 不可蓋、但屬於規則、放規則包的種類（D10）：規則表引用它們，規則包單獨載入才不會有斷掉的引用。 */
 export const RULES_PACK_FIXED: readonly string[] = ['attribute', 'skill']

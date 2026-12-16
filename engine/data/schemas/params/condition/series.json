@@ -1,0 +1,56 @@
+{
+  "of": "condition",
+  "kind": "series",
+  "label": "系列的狀態",
+  "help": "系列現在的狀態：看得到（visible，預設）、收進已完成（done）；bound 寫 true 是已經綁了人（生活系列；事件的 requires 用它，沒綁人就不會出現）、false 是還沒綁。寫了幾個就要全部成立。",
+  "description": "出處：dev/work/0cs-3-series.md「二、格式」「生活系列」；欄位照 engine/src/features/series/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-cpp": {
+        "label": "系列",
+        "ref": "series",
+        "help": "系列（series）的 id（任務線的 id 也是一個故事系列）。"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "visible",
+        "done"
+      ],
+      "x-cpp": {
+        "label": "狀態",
+        "labels": {
+          "visible": "看得到（已經開始）",
+          "done": "已完成"
+        },
+        "help": "沒寫、也沒寫 bound 時是 visible。"
+      }
+    },
+    "bound": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "綁了人",
+        "help": "true：生活系列已經綁了建角時那一位；false：還沒綁。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "series",
+      "id": "sr_example",
+      "bound": true
+    },
+    {
+      "kind": "series",
+      "id": "sr_example",
+      "status": "done"
+    }
+  ]
+}

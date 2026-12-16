@@ -5148,3 +5148,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3672 | 0cs-7C：正式包的每一個 feed_template 的 on 對得上引擎實際會出的報告 action；同一個存檔看兩次動態牆，同一份報告是同一句。 | 0cs-7C | engine/tests/features/0cs-7-passerby-feed.pack.test.ts |
 | 3673 | 0cs-4A：同一張指南的 `got` 只記一次。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |
 | 3674 | 0cs-4A：引擎觸發指南不推進 `rng.cursor`，也不進回退步數。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |
+| 3675 | 0cs-3A：系列只是分組，不改變任何成員能不能出現：同一個狀態，裝與不裝 series，導演的候選相同（委託成員的發派除外）。 | 0cs-3A | engine/tests/features/0cs-3-series.test.ts |
+| 3676 | 0cs-3A：委託成員的 on_done／on_fail 只套用一次：`series.done` 第一次寫入有效，之後的寫入忽略。 | 0cs-3A | engine/tests/features/0cs-3-series.test.ts |

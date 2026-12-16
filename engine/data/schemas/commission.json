@@ -702,6 +702,19 @@
         "help": "這件委託的目標（類型的 scene 寫 with: \"target\" 時生成）；演場景時不在就請 npcs 照這個 id 生一個人。"
       }
     },
+    "series": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "系列",
+        "ref": [
+          "series",
+          "quest"
+        ],
+        "help": "選填：這件委託屬於哪個系列（series 的 id；任務線內嵌的委託寫那條任務線的 id）。系列只是分組，不改變委託能不能出現。",
+        "widget": "text"
+      }
+    },
     "mod_fx": {
       "type": "array",
       "items": {
@@ -2409,6 +2422,7 @@
         "id": "cm_demo_full_target",
         "faction": "nectar"
       },
+      "series": "sr_example",
       "mod_fx": [
         {
           "id": "mod_demo_more",
