@@ -71,10 +71,12 @@ STEPS = [
     ('city_events.py', []),   # 0cs-1B：城市的大事 city_event（LIFE 8.2.1；事件的條件可能檢查大事 id，所以在 events 之前；欄位表由 0cs-1A 交，沒有時正式包不收）
     ('call_examples.py', []),   # 0cs-6B：稱呼範例 call_example（NPC_SYSTEM 7.0 的範例表；沒有依賴；資料列由 0cs-6C 填）
     ('feed_templates.py', []),   # 0cs-7B：動態牆的路人模板 feed_template（docs/content/FEED_TEMPLATES.md；沒有依賴；欄位表由 0cs-7A 交，沒有時正式包不收；資料列由 0cs-7C 填）
+    ('guides.py', []),   # 0cs-4B：指南 guide（docs/content/GUIDES.md；沒有依賴；欄位表由 0cs-4A 交）
     ('events.py', []),
     ('leads.py', []),   # 0cs-2B：線索 lead（docs/content/LEADS.md；要查事件 id 與觸發點 lead，所以在 events 之後；欄位表由 0cs-2A 交，沒有時正式包不收；資料列由 0cs-2C 填）
     ('defeat.py', []),
     ('quests.py', []),
+    ('series.py', []),   # 0cs-3B：系列（委託系列、生活系列的表；docs/content/COMMISSION_TEMPLATES.md「委託系列的範例」、LIFE_SERIES.md）→ series，連同它的委託、事件補進 commission.json、event.json（要在 events、leads、quests 之後、lifepath 之前；欄位表由 0cs-3A 交，沒有時正式包不收；資料列由 0cs-3C 填）
     ('world_haunts_late.py', []),   # IMP-58：任務轉換補進 npc.json 的人（小雛）的出沒表（NPCS 14.2；要在 quests.py 之後）
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）

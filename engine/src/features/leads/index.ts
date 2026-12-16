@@ -10,14 +10,14 @@
 //   得知  牆報（leadBoard、readLeadDraft）、中間人（k.grid.usesOf：設施種類 functions 有 info → lead.buy）、打聽（自由行動 rumor 成功 → clue from ask）、
 //         線人（report.after 看 channel.weekly 裡 tag 是 channel.source 的那一拍）、讀橋（k.battle.onEnd：現實戰贏、對手有橋）、
 //         director.rumor（rumor 沒寫 text 時先問，這裡回答）
-//   走到  k.grid.onEnter：走到線索那一格（路過不算）：event 種類 event_seed 加觸發點 lead，stash 套效果，記 done
+//   走到  k.grid.onEnter：走到線索那一格（路過不算）：event 種類 event_seed 加觸發點 lead，stash 套效果，記 done；event 的 when、where、requires 現在不合就什麼都不做（不記 done，線索留著）
 //   過期  time.passed：隨機池的到下一個週一 06:00、寫了 expires 的照天數，已知而沒做的變 gone
 //   掛點  social.feed（回答：這一區公開的線索各一則城市傳聞，不算得知）
 // 對外：poolOf、leadBoard、readLeadDraft、buyLeadDraft、leadLog、leadMarkers、readLeads。
 // 不碰別的功能：事件只經登錄表的效果 event_seed 與觸發點；rumor 的退路只問登錄表；director.rumor 是 director 宣告的掛點。
 
-import type { Change, ContentEntry, Feature, GameState, GridUse, Kernel, ReportDraft, ReportTrigger } from '../../core'
-import { ContentError, formatAmount, formatCtx, hash32, isRecord, modeOf, toMinutes } from '../../core'
+import type { Change, Condition, ContentEntry, Feature, GameState, GridUse, Kernel, ReportDraft, ReportTrigger } from '../../core'
+import { ContentError, formatAmount, formatCtx, hash32, inFacilityRoom, isRecord, modeOf, toMinutes } from '../../core'
 import { buyBlock, informantDraft, sellsInfo } from './drafts'
 import { registerClue, registerCondition } from './effects'
 import { DONE_OP, expireDrafts, knowPlan, pickUnknown, registerOps, runEffects } from './know'
@@ -36,8 +36,40 @@ export type { LeadEntry, LeadRules, LeadsState } from './model'
 
 const plain = (text: string): string => (/[。！？]$/.test(text) ? text : `${text}。`)
 
+/**
+ * 線索指的事件現在開不開得起來（近似導演的篩選：where、when、requires；seeded 的放行本來就看這三樣）。
+ * 開不起來的，走到那一格時不記 done（線索留著，條件對了再走過去才開）。requires 寫了代號（$）的不替導演判斷，當成開得起來。
+ */
+function eventOpens(k: Kernel, state: GameState, eventId: string, trigger: Record<string, string>): boolean {
+  if (!k.content.hasKind('event')) return true
+  const ev = k.content.get<ContentEntry & { where?: unknown; when?: unknown; requires?: unknown }>('event', eventId)
+  if (!ev) return true
+  const loc = state.location as unknown as Record<string, unknown>
+  const key = (v: unknown): string | null => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : null)
+  if (isRecord(ev.where)) {
+    for (const [name, want] of Object.entries(ev.where)) {
+      const pick = (src: Record<string, unknown>): unknown => src[name] ?? (name.endsWith('s') ? src[name.slice(0, -1)] : undefined)
+      const actual = pick(trigger) ?? pick(loc)
+      if (actual === undefined || actual === null) return false
+      const wants = (Array.isArray(want) ? want : [want]).map(key)
+      if (!(Array.isArray(actual) ? actual : [actual]).map(key).some((a) => a !== null && wants.includes(a))) return false
+    }
+  }
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  if (isRecord(ev.when)) {
+    const cond = { kind: 'time', ...(ev.when.time !== undefined ? { segment: ev.when.time } : {}), ...(ev.when.weekday !== undefined ? { weekday: ev.when.weekday } : {}) } as Condition
+    if (!k.conditions.test(cond, ctx)) return false
+  }
+  if (ev.requires !== undefined && !JSON.stringify(ev.requires).includes('$')) {
+    if (!(Array.isArray(ev.requires) ? ev.requires : [ev.requires]).every((c) => k.conditions.test(c as Condition, ctx))) return false
+  }
+  return true
+}
+
 /** 走到線索那一格找到的：記 done、stash 套效果、event 讓那件事件長出來（event_seed）並帶觸發點 lead。 */
 function found(k: Kernel, state: GameState, lead: LeadEntry, block: { id: string; district?: string }) {
+  const trigger = { lead: lead.id, district: block.district ?? '', block: block.id }
+  if (lead.kind === 'event' && !eventOpens(k, state, lead.event as string, trigger)) return undefined
   const changes: Change[] = [{ op: DONE_OP, id: lead.id, at: toMinutes(state.time) }]
   const triggers: ReportTrigger[] = []
   const lines: string[] = []
@@ -49,7 +81,7 @@ function found(k: Kernel, state: GameState, lead: LeadEntry, block: { id: string
     const seed = runEffects(k, state, [{ kind: 'event_seed', id: lead.event }, ...(lead.on_found ?? [])])
     changes.push(...seed.changes)
     lines.push(...seed.lines.map(plain))
-    triggers.push({ point: POINT, where: { lead: lead.id, district: block.district ?? '', block: block.id } })
+    triggers.push({ point: POINT, where: trigger })
   }
   const head = lead.kind === 'stash' ? '你在這裡找到了東西。' : '你走到了線索指的地方。'
   return { changes, ...(triggers.length > 0 ? { triggers } : {}), stop: true, line: [head, ...lines].join('') }
@@ -78,9 +110,9 @@ export const leadsFeature: Feature = {
     registerClue(k)
     registerCondition(k)
 
-    // 中間人與酒吧：站在設施種類 functions 有 info 的設施上，開 lead.buy（買一條這一區的線索）
+    // 中間人與酒吧：站在設施種類 functions 有 info 的設施上（街上那間的 F 標記，或人在店裡時站的任何標記，例如門口 E1），開 lead.buy（買一條這一區的線索）
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {
-      if (ctx.state.location.facility !== marker.id || !sellsInfo(k, ctx.state)) return []
+      if ((ctx.state.location.facility !== marker.id && !inFacilityRoom(k, ctx.state)) || !sellsInfo(k, ctx.state)) return []
       return [{ id: BUY_USE, name: `向人買一條消息（${formatAmount(leadRules(k).fixer_price)}）`, block: buyBlock(k, ctx.state) }]
     })
 

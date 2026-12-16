@@ -112,7 +112,11 @@
 
 ## 3. 系列的線索
 
-歸 0cs-3（八個委託系列的線索表在 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「委託系列的範例」，那一份的「線索」表沒有 `kind` 與 `hint` 的欄位，轉進來時由 0cs-3 補寫；2B 不轉）。
+歸 0cs-3（總指揮決定：八個委託系列的 `l_*` 線索由 0cs-3C 從 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md)「委託系列的範例」的線索表轉進這一張，`leads.py` 照舊讀；`series.py` 不寫線索，只檢查成員線索的 `series`、`tags`）。**資料列由 0cs-3C 填**，寫法：
+
+- `kind` 一律 `info`；若那條線索指向事件就用 `event`（`event` 欄寫事件 id；注意 `leads.py` 排在 `series.py` 之前，所以不能指到系列自己的事件）。`info` 要 `effects`（得知時套的效果；表上沒寫的由 0cs-3C 補）。
+- `name` 取表內短標籤；沒有就用 `hint` 的前半句；再沒有用 id。`hint` 照表的「提示」欄（最多 60 字）。
+- `series` 欄寫系列 id（有 `series` 的線索不進隨機池）；系列的 `tags` 也寫進這裡的 `tags` 欄；過期寫 `expires`（天）、`on_expire`；`truth` 寫表的「真假」欄。
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `district` | `block` | `cell` | `truth` | `source` | `expires` | `series` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

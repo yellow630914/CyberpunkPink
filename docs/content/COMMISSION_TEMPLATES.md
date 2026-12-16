@@ -2966,6 +2966,32 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 
 ---
 
+### 給轉換器讀的資料表（0cs-3B 寫表頭，資料列由 0cs-3C 填）
+
+> 上面八個系列的成員表、參數表與線索表是設計的寫法（給人看），沒有轉換器讀得懂的欄位；**0cs-3C 把它們改寫進下面四張表（和 [LEADS](LEADS.md) 第 3 節的線索表）**：一個系列一組列。轉換器 `tools/import/series.py` 靠表頭認表（第一欄的名字與幾個關鍵欄），寫法與檢查見 [DATA](../systems/DATA.md) 20.7 節、[SERIES](../systems/SERIES.md) 4.2 節。欄名就是欄位名（反引號）；物件與陣列寫成反引號包起來的 JSON；沒寫（`—`）的欄不補預設；旗標寫全名 `s:<系列>:…`。**出處**：表上方寫這些列抄自上面哪一個系列的哪一張表。
+>
+> 0cs-3C 要補的（上面表裡沒寫的）：每件委託的 `stages`（地圖 id 查得到、報酬欄照 [FIXER](../systems/FIXER.md)）、`links`；事件的 `triggers`、`where`、`text`、`options`（觸發點寫成引擎認得的）；成員的 `issuer`（阿蓮、夢露……對到 `fixer` 內容；`understudy` 的Ａ子見 `dev/work/0cs-3-series.md` 總覽第 5 項）、`requires`、`on_done`、`on_fail`；線索的 `kind` 一律 `info`（指向事件的用 `event`）、`name` 取短標籤。
+
+**系列表**（一個系列一列）
+
+| `id` | `name` | `kind` | `sections` | `journal` | `visible_when` | `done_when` | `tags` | `bind` |
+|---|---|---|---|---|---|---|---|---|
+
+**成員表**（一個成員一列；同一個系列的列的順序就是 `members` 的順序）
+
+| `series` | `type` | `id` | `issuer` | `requires` | `on_done` | `on_fail` | `ai_hook` |
+|---|---|---|---|---|---|---|---|
+
+**委託表**（一件委託一列；`series` 欄可以不寫，轉換器補成成員表說的系列）
+
+| `id` | `name` | `kind` | `main` | `scale` | `grade` | `target_faction` | `district` | `place` | `employer` | `client` | `conditions` | `defeat_event` | `advance` | `stages` | `links` | `modifiers` | `opinion_setup` | `stream_goals` | `target` | `mod_fx` | `series` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+**事件表**（一件事件一列）
+
+| `id` | `name` | `scope` | `triggers` | `where` | `when` | `requires` | `weight` | `weight_mods` | `category` | `blocking` | `chain_only` | `guarantee_once` | `repeat_days` | `tags` | `adult` | `cast` | `fallback` | `text` | `options` | `stages` | `versions` | `effects` | `feed` | `later` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
 ## 特殊任務專用的議題、牌與直播目標
 
 手寫的委託副本（[QUESTS](QUESTS.md)）用到的專屬項目。它們的完整內容寫在那一件委託裡，這裡只登記，讓資料檢查找得到。

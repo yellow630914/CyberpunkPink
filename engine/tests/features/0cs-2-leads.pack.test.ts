@@ -6,7 +6,7 @@ import { weekNumberOf } from '../../src'
 import type { Game } from '../../src/shell/game'
 import { buyLeadDraft, leadBoard, leadLog, leadMarkers, poolOf, readLeadDraft, readLeads } from '../../src/features/leads'
 import { openEventOf } from '../../src/features/director'
-import { arrive } from '../../src/features/world'
+import { arrive, enterFacility } from '../../src/features/world'
 import type { Rec } from '../helpers/0cs-pack'
 import { applyEffects, byId, closeEvents, commitChanges, listOf, pass, packGame } from '../helpers/0cs-pack'
 
@@ -78,15 +78,18 @@ describe('0cs-2 整張：在實際遊戲裡', () => {
     expect(readLeads(g.state).done[pick.id]).toBeDefined()
   })
 
-  it('3a. 在賣情報的設施（functions 有 info：酒吧、中間人的店……）買一條', () => {
+  it('3a. 走進賣情報的設施（functions 有 info：中間人的店、酒吧……）的室內，站在門口 E1 也買得到一條', () => {
     const g = packGame(4)
-    // 注意（0cs-2C 發現，待 2A 修）：走進酒吧、中間人的店等有室內的設施，站的是室內的出口標記（E1），不是設施自己的標記（F*），
-    // 而 leads 的 usesOf 比的是 location.facility === marker.id，所以只有沒有室內的牆報板（notice_board）開得出 lead.buy。這裡先用牆報板驗買線索。
-    const types = new Set(listOf('facility_type').filter((t) => t.id === 'notice_board' && ((t.functions ?? []) as string[]).includes('info')).map((t) => t.id as string))
+    // 中間人的店沒有營業時段限制；室內站的是出口標記 E1（不是街上的 F 標記），usesOf 要看人在哪一間設施，不是腳下的標記
+    const types = new Set(listOf('facility_type').filter((t) => t.id === 'fixer_shop' && ((t.functions ?? []) as string[]).includes('info')).map((t) => t.id as string))
     const spot = listOf('block').flatMap((b) => Object.entries((b.facilities ?? {}) as Record<string, Rec>).filter(([, f]) => types.has(f.type as string)).map(([marker]) => ({ block: b.id as string, district: b.district as string, marker })))
-      .find((s) => s.district === 'kabuki42') ?? null
+      .find((s) => s.district === 'oldport') ?? null
     expect(spot).not.toBeNull()
     goBlock(g, spot!.block, spot!.marker)
+    closeEvents(g)
+    g.commit(enterFacility(g.k, g.state, spot!.marker))
+    expect(g.state.location.facility).toBe(spot!.marker)
+    expect(g.gridView()!.here.marker?.id).toBe('E1')
     commitChanges(g, [{ op: 'cred', delta: 1000 } as Change])
     const use = untilWeek(g, 12, () => g.gridView()!.here.uses.find((u) => u.id === 'lead.buy' && u.block === null))
     expect(use).toBeDefined()

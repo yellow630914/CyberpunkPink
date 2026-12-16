@@ -37,7 +37,7 @@ class CityEventsTest(unittest.TestCase):
         self.assertEqual(b['sandstorm']['days'], [1, 3])
         self.assertEqual(b['scarlet_night']['soon_flags'], ['city_event:hiyasai_eve'])
         self.assertEqual(b['council']['soon_flags'], ['city_event:council'])
-        self.assertEqual(b['new_year']['start'], {'every_days': 120, 'first_day': 1})
+        self.assertEqual(b['new_year']['start'], {'every_days': 120, 'first_day': 2})
         self.assertEqual(b['sandstorm']['cooldown_days'], 30)
         self.assertEqual(b['sandstorm']['states'], [{'state': 'sandstorm'}])
         self.assertNotIn('districts', b['contract_season'])

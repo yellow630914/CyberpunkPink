@@ -297,6 +297,8 @@
 | `arena` | `arena_foe`（`af_`）、`arena_field`（`field_`；競技場的場地，12.2 節） | `arena_rule` |
 | `cityevent` | `city_event` | — |
 | `leads` | `lead`（`l_`；線索，第 19 節） | `lead_rule`（id `default`；第 19 節） |
+| `series` | `series`（系列，第 20 節；0cs-3） | — |
+| `guides` | `guide`（`g_`；指南，第 21 節；可蓋） | — |
 | `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
 | `media` | — | `media_rule`、`footage_angle` |
 | `social` | `feed_template`（`ft_`；動態牆的路人模板，11.1 節） | `social_rule` |
@@ -327,9 +329,9 @@
 | 技能 `skills` | `attribute`、`skill`、`perk`、`path`、`ability` |
 | 敵人 `enemies` | `enemy`、`encounter`、`enemy_trait` |
 | 事件 `events` | `event`、`defeat_event`、`event_scope` |
-| 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link`、`lead`（線索，0cs-2；`lead_rule` 歸規則表） |
+| 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link`、`lead`（線索，0cs-2；`lead_rule` 歸規則表）、`series`（系列，0cs-3；編輯器裡是「任務」底下的資料夾，UI 15.2.2 節） |
 | 媒體 `media` | `show`、`feed_template`（動態牆的路人模板，0cs-7）、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
-| 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
+| 指南 `guides` | `guide`（0cs-4；第 21 節） |
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
@@ -337,7 +339,7 @@
 
 **事件範圍 `event_scope`**（欄位表在 `engine/data/schemas/event_scope.json`，歸「事件」那一組；規則見 [EVENTS](EVENTS.md) 第 3、4 節，樣本見 7 節）：每一種觸發點的範圍一筆，事件的 `scope` 指到它。`id`、`name`、`triggers`（必填：`{ 觸發點: 擲中的機率 }`，機率 0～1）；選填：`cooldown_hours`（冷卻幾小時）、`repeat_days`（同一件幾天內不重複，事件自己的 `repeat_days` 蓋過它）、`daily_cap`（每天最多幾件）、`priority`（小的先）、`lost`（被擋下時 `drop` 丟掉或 `defer` 延後）、`defer_hours`（延後最多幾小時，預設 6）、`in_commission`（副本進行中也擲，不算在城裡每天的上限）、`unique_in_commission`（同一件委託裡不重複）、`events_as`（觸發點改名：`{ 觸發點: 事件寫的觸發點 }`）、`roller`（事件視窗擲檢定的人：`pc` 主角、`best` 隊上最強的）、`dc_plus`（難度加成，整數）。**契約範圍用的三欄**（由契約功能讀，`validate` 不看）：`daily_roll`（`{ 類別: 機率 或 [最少, 最多] }`，例：伊甸 0.4、個人 [0.15, 0.45]）、`satisfaction_mult`（`[[滿意門檻, 倍率], …]`，取最後一個不超過滿意的門檻）、`queue_max`（指令佇列上限，1 以上）。規則表式的資料：載入時多的鍵照收（樣本裡的 `time_mult`、`flags_at` 目前沒有功能讀它）。
 
-**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、指南（線索池與線索事件已有種類 `lead`，見第 19 節；動態牆的路人模板已有種類 `feed_template`，見 11.1 節）。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
+**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：原本的四項現在都有種類了：系列 `series`（第 20 節）、指南 `guide`（第 21 節）、線索池與線索事件 `lead`（第 19 節）、動態牆的路人模板 `feed_template`（11.1 節）；編輯器介面另開工單。
 
 ### 1.3 欄位表的格式
 
@@ -1874,6 +1876,8 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 
 完整的樣本在 [COMMISSIONS](COMMISSIONS.md) 第 11 節，那一筆已經是階段制的。這裡補三樣它引用到、但還沒有格式的東西。
 
+**委託的 `series` 欄**（選填，字串；0cs-3）：這件委託屬於哪個系列，值是任務線的 id（任務線的委託，原本的規則）或 `series` 內容的 id（委託系列，第 20 節）。有 `series` 的委託是系列的成員：任務線的委託由任務點開，委託系列的委託由成員的 `issuer` 發出（20.2 節）。載入時查不到那個系列只警告、不擋（`series` 功能沒裝時照樣載得進來；不變式3675「系列不改變成員能不能出現」）。
+
 ### 9.1 輿論戰的開場表
 
 有輿論階段的副本才有。它把前面的結果換成輿論戰的開場：
@@ -2621,7 +2625,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 | 種類 | 檔案 | 內容 |
 |---|---|---|
-| `quest`（任務線，可蓋） | `data/rules/stories.json`（陣列，一條線一筆；內容多時照線拆檔） | 一條特殊任務線：開頭＋任務點＋結局。**任務線的 `id` 就是它的系列 id**（QUESTS 每一條的「系列 id」）：一條特殊任務線在 [SERIES](SERIES.md) 裡是一個 `quest` 成員，同一個系列還可以有委託副本、事件、線索成員；`members` 寫在系列的檔案裡，任務線不重複寫 |
+| `quest`（任務線，可蓋） | `data/rules/stories.json`（陣列，一條線一筆；內容多時照線拆檔） | 一條特殊任務線：開頭＋任務點＋結局。**任務線的 `id` 就是它的系列 id**（QUESTS 每一條的「系列 id」）：引擎把每條任務線推成一個故事（或傳奇）系列，成員是那條線與 `series` 等於它的委託，**不寫資料**；**資料裡寫了同 id 的 `series` 時以資料為準**（用來加 `sections`、`journal` 與別種成員），`members` 寫在系列的資料裡，任務線不重複寫（第 20.4 節） |
 | `story_rule`（規則表，id `default`） | 同上 | `prefixes`：登記的前綴表（`{ prefix, line, name }`，14.7 節）；`board_text_max` 40（牆報一行的字數上限）；`retry_hours` 1（檢定失敗沒寫 `fail` 時再試要花的時間）；`urgent_days` 3（期限剩幾天起標紅）。世界包可以加前綴 |
 | `counter`（劇情計數器，可蓋） | `data/rules/counters.json` | 14.8 節 |
 | 旗標 | 不用先宣告 | 寫在哪裡就存在；檢查工具從資料裡收集（14.12 節） |
@@ -3104,7 +3108,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 任務點 `id` 線內唯一；選項 `label` 在同一個任務點內唯一；`choice` 的選項 2～4 個 | 錯誤 |
 | `start.kind` 是七種之一，必填的欄位都在（`npc` 的 npc id、`board` 的 `text` 與 `district`／`block`、`rogue` 的流竄 AI id 存在；`text` 不超過 `board_text_max`） | 錯誤 |
 | `at` 的各種 id 查得到（街區、橋接區、要地與樓層、任務區域、固定區、NPC）；`net` 不是隨機生成的地圖；`net` 的 id 在街區、固定子網、群落三者之間不撞名；`floor`、`marker` 解得出來（見下面的問題訊息） | 錯誤 |
-| 動作欄位齊全：`check` 的屬性、基本功是 1.1 節的 id、`dc` 是整數；`combat` 的 `foes` 都存在；`commission` 的委託存在、那份委託的 `series` 是這條線的 id | 錯誤 |
+| 動作欄位齊全：`check` 的屬性、基本功是 1.1 節的 id、`dc` 是整數；`combat` 的 `foes` 都存在；`commission` 的委託存在、那份委託的 `series` 是這條線的 id（0cs-3 之後也可以是 `series` 內容的 id） | 錯誤 |
 | `foes` 沒有帶 `npc` 欄位指向固定 NPC 的敵人（替身規則） | 錯誤 |
 | 條件與效果都在清單內、參數合法（親密度的 npc id、勢力 id、`counters` 的計數器有宣告、`min`／`max`／`eq` 在計數器的範圍內，不可能成立的條件算錯誤） | 錯誤 |
 | `counters` 的 delta 是非 0 整數、delta 的絕對值沒超過 14.8 節的上限；可重複的事件（有 `repeat_days`）帶 `counters` | 錯誤 |
@@ -3462,7 +3466,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 ## 19. 線索（`lead`、`lead_rule`）
 
-> 0cs-2 新增（使用者 2026-12-10 裁決；格式暫定，引擎 2A 與內容 2C 照這一節）。設計在 [SERIES](SERIES.md) 第 5 節；SERIES 的五種隨機格收束成三種（`event`、`stash`、`info`）。隨機線索的資料列在 [LEADS](../content/LEADS.md)（轉換器 `tools/import/leads.py`）；系列的線索表在 [COMMISSION_TEMPLATES](../content/COMMISSION_TEMPLATES.md)（歸 0cs-3）。
+> 0cs-2 新增（使用者 2026-12-10 裁決；格式暫定，引擎 2A 與內容 2C 照這一節）。設計在 [SERIES](SERIES.md) 第 5 節；SERIES 的五種隨機格收束成三種（`event`、`stash`、`info`）。隨機線索的資料列在 [LEADS](../content/LEADS.md)（轉換器 `tools/import/leads.py`）；系列的線索表在 [LEADS](../content/LEADS.md) 第 3 節（0cs-3 定：八個委託系列的 `l_*` 線索由 0cs-3C 轉進那一張表，格式見 20.7 節）。
 
 ### 19.1 欄位
 
@@ -3531,3 +3535,155 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ```
 
 （樣本只示意格式；事件 id 與數字不是正式包的資料。）
+
+## 20. 系列（`series`）
+
+> 0cs-3 新增（使用者 2026-12-10 裁決；格式暫定，引擎 3A、轉換器 3B、內容 3C、介面 3D 照這一節）。設計在 [SERIES](SERIES.md)：系列是分組，不是邏輯，不讓任何內容出現或消失。轉換器 `tools/import/series.py`。工單 `dev/work/0cs-3-series.md`。
+
+### 20.1 欄位
+
+內容種類 `series`（owner `series`，不可蓋）：
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | 小寫英數底線。**也是旗標的命名空間**（20.6 節） |
+| `name` | 是 | 玩家看得到的名字（編輯器標必填） |
+| `kind` | 是 | `story`、`legend`、`commission_series`、`life`、`contract` |
+| `members` | 是 | `[{ type, id, issuer?, requires?, on_done?, on_fail?, ai_hook? }]`；`type` 是 `quest`、`commission`、`event`、`lead`；順序只是展示（20.2 節） |
+| `sections` | | `[{ title, members: [id] }]`：分段，只是展示 |
+| `journal` | | `{ title, summary, sections?: [一句] }`：備忘錄的標題與說明 |
+| `visible_when` | | 條件；預設：第一個成員開始（任務開了、委託接了、事件看過、線索得知） |
+| `done_when` | | 條件；成立就收進「已完成」 |
+| `tags` | | 內容標籤。**轉換器把它抄到每個成員**（委託、事件；線索由 LEADS 第 3 節自己寫）；整組關掉時成員都不出現，靠成員自己的標籤，引擎不另外擋 |
+| `bind` | | 生活系列：`{ role: 'a' }`，這組的事件的 `$a` 綁到 `series_start` 綁的那一位（20.5 節） |
+
+載入錯誤與警告：`kind` 不是五種之一、`members` 引用了不存在的成員（編輯器與檢查工具列出，引擎載入時只警告）、`sections` 引用了不是成員的 id。命名空間警告見 20.6 節。
+
+### 20.2 成員與委託成員的「發出的路」
+
+- `type` 與 `id`：`quest`（任務線）、`commission`（手寫的委託；那件 `commission.series` 等於這個系列的 id，第 9 節）、`event`、`lead`（線索；那條 `lead.series` 等於這個系列的 id，第 19 節）。
+- 委託成員多的欄位：
+  - `issuer`：`{ fixer: <中間人 id> }` 或 `{ npc: <NPC id> }`。沒寫的委託成員不由系列發出（例：任務線的委託）。
+  - `requires`：條件；成立而且還沒做過，就出現在發出人那裡。
+  - `on_done`、`on_fail`：效果陣列（通常是 `flag`；內建來源套）。做完、失敗（戰敗算失敗）時套；**撤退不算結束**，委託還在手上（SERIES 第 6 節）。
+- `ai_hook`（文字，欄位表是 `cpp:text`）：Agent 模式的指引標記（SERIES 第 7 節），寫一句指引的提示；只是標記，沒有引擎行為，Agent 模式是 roadmap。
+- 發出的路（引擎做，不改 fixer、不改 npcs）：`issuer.fixer` 由 series 回答 `fixer.offers`（板子上多一件，`Offer.id` 是 `series:<系列>:<成員>`）；`issuer.npc` 由 series 回答 `npcs.topics`（那位 NPC 的互動選單多一項「接下：<委託名>」）。做完或失敗記進 `state.ext.series.done[成員]`（`done`、`failed`）。
+
+### 20.3 狀態與對外
+
+- **狀態** `state.ext.series`：`{ bound: { [系列]: 人物 id }, done: { [成員]: 'done' | 'failed' }, seen: [事件成員 id] }`。唯讀版 `readSeries(state)`；壞的或沒有的 ext 是 `{ bound: {}, done: {}, seen: [] }`。
+- **條件** `series { id, status?, bound? }`：`status` 是 `visible`、`done`；`bound: true` 是這個生活系列已經綁了人。
+- **效果** `series_start { series, who }`：記 `bound[series] = who`，系列變成可見。內建專用（`ai: false`，不在 `k.effects.aiKinds()` 裡）。
+- **掛點**：series 回答 `director.bind`（成員事件、系列有 `bind`、已經綁了人 → 回 `{ [role]: who }`；沒綁的不答，那件事件的 `requires` 寫 `series { id, bound: true }` 就不會出現）。
+
+### 20.4 故事系列由任務線推出來；視圖
+
+- **故事系列由任務線推出來**：每條 `quest` 自動是一個 `story` 系列（`line` 是 `legend` 的是 `legend`），成員是那條線與 `series` 等於它的委託；**不寫資料**。資料裡寫了同 id 的 `series` 時以資料為準（加 `sections`、`journal`）。
+- `seriesDefs(k)`：全部的系列定義（資料寫的，加上推出來的）。
+- `seriesLog(k, state)`：`Record<kind, Row[]>`；`Row = { id, name, kind, summary, sections: [{ title, line?, members: [{ type, id, name, status }] }], done }`。成員的 `status`：`active`（委託接了、任務進行中）、`waiting`（在發出人那裡等著）、`done`、`failed`、`seen`（事件走過）、`known`（線索已知）、`gone`（線索過期）。**還沒可見的系列不列（不劇透），還沒開始的成員不列**，沒有成員可列的分段不列。
+
+### 20.5 生活系列
+
+- 生命軌跡的結果加選填 `series`（和 `npc` 寫在同一條結果裡；LIFEPATH 第 18 節）：提交時和那條的 `npc` 一起變成效果 `series_start { series, who }`，`who` 是那條結果生成的 NPC（`gen_lp_<表>`）。
+- 該系列寫 `bind: { role: 'a' }`：這組的事件的 `$a` 綁到那位。事件的 `requires` 寫 `series { id, bound: true }`，沒綁的不出現。
+- 生活系列的資料列在 [LIFE_SERIES](../content/LIFE_SERIES.md)（0cs-3C 填）。
+
+### 20.6 旗標的命名空間
+
+- **轉換器寫全名**（`s:iou:collect_done`），**引擎不自動加前綴**（條件與效果的旗標逐字比對）。
+- 引擎在載入時檢查，**只警告、不擋載入**（載入報告 `warnings` 一筆 `{ msg, kind, id, pack }`，`msg` 寫那個旗標）：成員寫了 `s:` 開頭但不是自己系列的旗標，或讀了別的系列的旗標。
+- 任務線（`quest` 成員）不套（SERIES 4.1 節、14.7 節）。
+
+### 20.7 轉換器：表怎麼寫
+
+`tools/import/series.py` 讀 [COMMISSION_TEMPLATES](../content/COMMISSION_TEMPLATES.md)「委託系列的範例」那一節（八個委託系列）與 [LIFE_SERIES](../content/LIFE_SERIES.md)（生活系列）。一份文件裡有四種表，**靠表頭認**（反引號的欄名）：
+
+| 表 | 認法 | 一列是 | 欄 |
+|---|---|---|---|
+| 系列表 | 第一欄 `id`，有 `kind`，沒有 `scale`、`scope` | 一個系列 | 20.1 節的欄（`members` 不在這張，在成員表） |
+| 成員表 | 第一欄 `series`，有 `type`、`id` | 一個成員（列的順序就是 `members` 的順序） | `series`（系列 id）、`type`、`id`、`issuer`、`requires`、`on_done`、`on_fail`、`ai_hook` |
+| 委託表 | 第一欄 `id`，有 `scale`、`stages` | 一件委託 | `commission` 的欄（第 9 節；欄位表）。`series` 欄可以不寫，轉換器補成成員表說的系列 id；寫了要一致 |
+| 事件表 | 第一欄 `id`，有 `scope`、`triggers` | 一件事件 | `event` 的欄（欄位表） |
+
+- **儲存格怎麼讀由欄位表的型別決定**：物件與陣列寫成反引號包起來的 JSON；字串照原文；整數、數字、`true`／`false` 照寫；字串陣列（`tags`）也可以寫「`a`、`b`」。沒寫（`—`）的欄不補預設。表頭有欄位表沒有的欄，整張表不轉。
+- **旗標寫全名** `s:<系列>:…`；`s:` 開頭但不是這個系列的，整個系列放著（比引擎的警告嚴）。
+- **成員的引用要查得到**：委託、事件在表裡或 `out/` 裡；任務線在 `out/quest.json`；線索在 `out/lead.json`（那條線索的 `series` 要等於這個系列）；`issuer` 的中間人與 NPC 在 `out/fixer.json`、`out/npc.json`。查不到整個系列放著，它的委託與事件跟著不轉。
+- **線索不在這裡寫**：八個委託系列的 `l_*` 線索由 [LEADS](../content/LEADS.md) 第 3 節的表轉成 `lead`（0cs-3 總指揮決定，`leads.py` 照舊讀）：`kind` 一律 `info`（指向事件的用 `event`）；`name` 取表內短標籤，沒有就用 `hint` 的前半句，再沒有用 id；要寫 `series`（有 `series` 的線索不進隨機池）；系列的 `tags` 也要抄過去（`series.py` 只檢查、不擋）。注意 `leads.py` 排在 `series.py` 之前，所以線索的 `event` 不能指到系列自己的事件。
+- 委託與事件補進 `out/commission.json`、`out/event.json`（接在 `quests.py`、`events.py` 之後；重跑會先拿掉自己上一次寫的，id 和別的來源撞到的整筆放著）；系列寫 `out/series.json`；出處在各自的 `.src.json`（文件、節、行）；整筆放著的在 `series.unresolved.json`。欄位表有就驗（`series`、`commission`、`event`），沒有時 `series` 不進正式包。
+- 轉換器不篩字詞、不改寫（最高準則）。
+- `tools/import/lifepath.py`：結果的 `series` 要指到 `out/series.json` 裡 `kind: life` 的系列，而且同一條有 `npc`；不然那一條整筆不寫。
+
+### 20.8 樣本
+
+```json
+{ "id": "iou", "name": "欠條", "kind": "commission_series", "tags": ["iou"],
+  "members": [
+    { "type": "commission", "id": "c_collect", "issuer": { "fixer": "fx_lian" }, "requires": { "kind": "favor", "who": "fx_lian", "min": 20 },
+      "on_done": [{ "kind": "flag", "key": "s:iou:collect_done", "value": true }],
+      "on_fail": [{ "kind": "flag", "key": "s:iou:collect_failed", "value": true }] },
+    { "type": "event", "id": "e_hallway" },
+    { "type": "lead", "id": "l_drone_nest" }
+  ],
+  "sections": [{ "title": "收回欠條", "members": ["c_collect", "l_drone_nest", "e_hallway"] }],
+  "done_when": { "kind": "flag", "key": "s:iou:expose_win" } }
+```
+
+（樣本只示意格式；中間人 id、條件與旗標不是正式包的資料。）
+
+## 21. 指南（`guide`）
+
+> 0cs-4 新增（使用者 2026-12-10 裁決；引擎 4A，轉換器 4B，內文 4C）。玩家第一次碰到一個系統時收進備忘錄的說明卡（[UI](../art/UI.md) 3.6）。內文與寫法在 [GUIDES](../content/GUIDES.md)，轉換器 `tools/import/guides.py` 讀它；機制與觸發的查證在 `dev/work/0cs-4-guides.md`。第 20 節留給 0cs-3 的系列。
+
+### 21.1 欄位
+
+內容種類 `guide`（owner `guides`，可蓋：世界包可以改內建那一張的文字；欄位表 `engine/data/schemas/guide.json`，`x-cpp.category: guides`；id `g_` 開頭）：
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | `g_` 開頭，後面小寫英數底線 |
+| `name` | 是 | 編輯器清單裡看的名字；轉換器寫成和 `title` 一樣 |
+| `category` | 是 | `basic`、`character`、`commission`、`combat`、`net`、`media`、`daily`、`adult`、`system`（UI 3.6 的九類；備忘錄「指南」分頁照這個順序分組） |
+| `title`、`summary` | 是 | 指南的名字（跳出時與備忘錄列表上的字）、備忘錄列表上的一句說明 |
+| `trigger` | 是 | 見 21.2 |
+| `pages` | 是 | 1～4 頁，每頁 `{ image, text }`：`image` 是「圖：」那一行（示意圖的說明，連「圖：」兩個字一起存），`text` 是兩三句 |
+| `tags` | | 內容篩選的標籤（成人的指南寫成人的細項標籤，例：`contract_dom`）；玩家關掉其中一個，這張不觸發、不列 |
+| `order` | | 同一類裡的順序；沒寫的排最後，再照 id |
+
+載入錯誤：`id` 不是 `g_` 開頭、`category` 不在九類、`pages` 0 頁或超過 4 頁、`trigger` 是空的、`trigger.when` 是查不到的條件。
+
+### 21.2 觸發
+
+`trigger` 至少寫一種；寫好幾種是「任一」。引擎在每一份報告提交之後（`report.after`），對每一張還沒收過、沒被內容篩選篩掉的指南比一次；符合就收一份 system 報告 `guide.mark`（`{ op: 'guide', id, mark: 'got' }`），不算回合、不進回退步數、不推進亂數；`guide.mark` 自己的報告不再觸發。
+
+| 鍵 | 什麼時候算觸發 |
+|---|---|
+| `action` | 報告的 `action` 等於它或以它開頭（字串或陣列） |
+| `check` | `true`：報告裡有擲骰 |
+| `change` | 報告裡有這個變更：字串是變更的 `op`；物件 `{ op, 欄位: 值 }` 是 `op` 對上、寫了的欄位也都對上（值寫 `null` 是「沒有這個欄位」）；陣列是任一 |
+| `slot` | `true`：報告前後的時段不同 |
+| `beat` | 報告的時間線有這個標籤的拍子：字串是 `tag`；物件 `{ tag, 欄位: 值 }` 還要拍子的 `data` 欄位對上；陣列是任一（戰鬥每一步都是 `battle.step` 報告，開戰、過載、覆蓋層是報告裡的拍子，不是報告的 `action`） |
+| `when` | 核心條件；每份報告之後檢查（開局就成立的條件，開局就會收） |
+| `ui` | 介面的鍵（字串或陣列）：介面打開那個畫面時呼叫 `Game.markGuideUi(鍵)`，引擎不判斷畫面 |
+
+### 21.3 資料列與轉換器
+
+- 資料在 GUIDES.md：每張一節，標題 `## 名字（`g_id`）`；開頭的條列是 `類`、`觸發`、`規則`，選填 `標籤`、`摘要`、`順序`；頁是 `**1／3**`、`圖：…` 那一行、`> 引言`。`觸發` 後面第一段反引號是 21.2 的 JSON；其餘的說明文字轉換器不讀。
+- **轉換器** `tools/import/guides.py`：`name` 同 `title`；`image` 是「圖：」那一行、`text` 是引言（多行接在一起）；沒寫（沒有那一行）的 `tags`、`order` 不補預設；`摘要` 沒寫時用第 1 頁引言的第一句，並在 `guide.src.json` 記 `summary_from: page1`（暫定，等 4C 補摘要行）；頁數不是 1～4 或編號對不上、`類` 不認得、`觸發` 不是 JSON 或沒有任何一種鍵、id 不對、重複，整張放著（hold）記進 unresolved；出處寫在 `guide.src.json`；有欄位表就驗。
+- 轉換器不篩選、不改寫文字（最高準則：不因為審核處理玩家匯入的東西；指南是內建的固定文字，不經過 AI）。
+
+### 21.4 已知限制（4A 查證）
+
+- `g_lock`：沒有「身上有鎖或二手義體」的條件，只能在付授權費、破解、二手回聲時觸發，比規則文件的「背包有」晚。
+- `g_drone`：用戰鬥的覆蓋層拍子 `overlay`；遭遇戰打完沒有覆蓋層，要有無人機進場才會出，沒有實跑過。
+- `g_fame`：用 `{ op: meter, kind: fame }`；出身若在建角時給豔名，開局會誤觸發。現有出身沒有，開了成人出身要再看。
+- `g_netfight`：「第一次在現實用快駭」那一半沒有可比對的點，只剩網內開戰。
+- `g_alert`、`g_money`、`g_grow` 等標「查過」的幾張，動作字串在引擎裡找得到出處，但整套局面太重，沒有實跑（`engine/tests/features/0cs-4-guides.pack.test.ts` 的 `CANNOT` 表寫了原因）。
+
+### 21.5 樣本
+
+```json
+{ "id": "g_check", "name": "檢定與擲骰", "category": "basic", "title": "檢定與擲骰", "summary": "想做一件不一定會成功的事，就要擲骰。", "trigger": { "check": true }, "pages": [{ "image": "圖：紀錄裡的一個擲骰框。", "text": "擲一顆二十面骰，加上屬性與基本功，和難度比。" }] }
+{ "id": "g_bond", "name": "關係：親密度、忠誠與夥伴", "category": "daily", "title": "關係：親密度、忠誠與夥伴", "summary": "第一位夥伴加入。", "trigger": { "change": { "op": "roster.join", "fixed": null } }, "pages": [{ "image": "圖：名冊。", "text": "夥伴有親密度與忠誠。" }] }
+```
+
+（樣本只示意格式；文字不是正式包的資料。）
