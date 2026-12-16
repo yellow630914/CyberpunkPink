@@ -295,6 +295,7 @@
 | `contract` | — | `contract_rule` |
 | `lure` | `rogue_ai` | `lure_rule` |
 | `arena` | `arena_foe`（`af_`） | `arena_rule` |
+| `cityevent` | `city_event` | — |
 | `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
 | `media` | — | `media_rule`、`footage_angle` |
 | `social` | — | `social_rule` |
@@ -318,7 +319,7 @@
 
 | 類（`x-cpp.category`） | 種類 |
 |---|---|
-| 世界 `world` | `district`、`block`、`district_state`（區域狀態，歸「區與街區」）、`site`、`area`、`facility_type`、`faction`、`transit_line`、`transit_rule`、`curtain_night`、`curtain_table`、`auction_house`、`auction_lot`、`auction_bidder`、`residence`、`special_map`（地圖）、`job`（打工） |
+| 世界 `world` | `district`、`block`、`district_state`（區域狀態，歸「區與街區」）、`site`、`area`、`facility_type`、`faction`、`transit_line`、`transit_rule`、`curtain_night`、`curtain_table`、`auction_house`、`auction_lot`、`auction_bidder`、`residence`、`special_map`（地圖）、`job`（打工）、`city_event`（城市的大事） |
 | 內海 `net` | `net_map`、`net_site`、`net_region`、`net_facility`、`net_affix`、`maze_table`、`deep_sea`、`evergleam_zone` |
 | 人物 `people` | `npc`、`npc_gen`、`name_pool`、`npc_life`、`night_skill`、`night_resonance`、`position`、`solo_pose`、`tendency_tag`、`rel_tag`、`affinity_template`、`lifepath_entry`、`origin`、`rogue_ai` |
 | 物品 `items` | `item`、`blueprint`、`part`、`quirk`、`deck`、`construct`、`skin`、`quickhack`、`malware`、`tuning`、`mech_frame`、`mech_weapon`、`unreg_preset`、`shop`、`vehicle`、`vehicle_mod`、`vehicle_shop` |
@@ -331,11 +332,11 @@
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
-**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`style_tag`（服裝的風格，M7-small-7）、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
+**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」、`city_event` 歸「城市的大事」（0cs-1）。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`style_tag`（服裝的風格，M7-small-7）、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
 
 **事件範圍 `event_scope`**（欄位表在 `engine/data/schemas/event_scope.json`，歸「事件」那一組；規則見 [EVENTS](EVENTS.md) 第 3、4 節，樣本見 7 節）：每一種觸發點的範圍一筆，事件的 `scope` 指到它。`id`、`name`、`triggers`（必填：`{ 觸發點: 擲中的機率 }`，機率 0～1）；選填：`cooldown_hours`（冷卻幾小時）、`repeat_days`（同一件幾天內不重複，事件自己的 `repeat_days` 蓋過它）、`daily_cap`（每天最多幾件）、`priority`（小的先）、`lost`（被擋下時 `drop` 丟掉或 `defer` 延後）、`defer_hours`（延後最多幾小時，預設 6）、`in_commission`（副本進行中也擲，不算在城裡每天的上限）、`unique_in_commission`（同一件委託裡不重複）、`events_as`（觸發點改名：`{ 觸發點: 事件寫的觸發點 }`）、`roller`（事件視窗擲檢定的人：`pc` 主角、`best` 隊上最強的）、`dc_plus`（難度加成，整數）。**契約範圍用的三欄**（由契約功能讀，`validate` 不看）：`daily_roll`（`{ 類別: 機率 或 [最少, 最多] }`，例：伊甸 0.4、個人 [0.15, 0.45]）、`satisfaction_mult`（`[[滿意門檻, 倍率], …]`，取最後一個不超過滿意的門檻）、`queue_max`（指令佇列上限，1 以上）。規則表式的資料：載入時多的鍵照收（樣本裡的 `time_mult`、`flags_at` 目前沒有功能讀它）。
 
-**引擎沒有種類、編輯器標「之後」的七項**（UI 15.2.2）：系列、線索池與線索事件、城市的大事、動態牆的路人模板、稱呼範例、競技場的場地、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
+**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、線索池與線索事件、動態牆的路人模板、稱呼範例、競技場的場地、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
@@ -2722,7 +2723,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `affinity` | `{ "<npc id>": { min?, max? } }`，個人的親密度。（STORY_QUESTS 原本叫 `intimacy`，與事件的 `affinity` 同義，統一用 `affinity`；npc id 用 1.1 節的全名，BOND_QUESTS 的簡寫 `mugi`、`cheng` 在資料裡要寫成 `npc_xiaomai`、`npc_cheng`） |
 | `favor`、`hostility` | `{ "<勢力 id>": { min?, max? } }` |
 | `tendency` | `{ "<標籤>": "無" \| "有" \| "深" }`，傾向等級。三級對照：無＝沒有這個傾向（`not tendency_tag`）、有＝有或深（`tendency_tag`）、深＝只有深（`tendency_tag { state: deep }`）；標籤查不到、傾向的功能沒裝是錯誤（暫定，M6-quest） |
-| `city_event` | 城市的大事正在發生：`"<大事 id>"` 或陣列（任一）；`city_event_none` 反過來。轉成條件 `city_event`，欄位名是 `event`（`{ kind: 'city_event', event }`；多個 id 包成 `any`，`_none` 外面加 `not`）；沒有人註冊這個條件種類是錯誤（暫定，M6-quest） |
+| `city_event` | 城市的大事正在發生：`"<大事 id>"` 或陣列（任一）；`city_event_none` 反過來。轉成條件 `city_event`，欄位名是 `event`（`{ kind: 'city_event', event }`；多個 id 包成 `any`，`_none` 外面加 `not`）。**已實作**（0cs-1，見第 18 節）：條件 `city_event` 由城市的大事功能註冊，沒有這個功能時才是錯誤。正式包的任務目前寫的是旗標條件 `city_event:<id>`（兩種寫法等價，旗標和大事的狀態一起立與清） |
 | `weekday`、`hours` | 星期（0 週一～6 週日）、遊戲內的鐘點範圍（`[20, 2]` 可跨午夜）；QUESTS 的「`hours` 退潮（6～10）」寫成鐘點。`weekday` 轉核心的 `time { weekday }`；`hours` 核心的 `time` 條件沒有鐘點，轉成任務線功能註冊的條件 `hour_range { from, to }`（暫定，M6-quest；見下面） |
 | `quest` | 另一條任務線的狀態：`{ quest: "<線 id>", status?, ending? }`。`status` 是 `active`、`done`、`closed`；**沒寫 `status` 的意思是開過就算**（進行中、完成、錯過都算）；`ending` 要求完成而且是那個結局（只有 `status` 是 `done` 或沒寫時有意義）；查不到的線是不成立。事件與委託也可以寫（[EVENTS](EVENTS.md) 2.2 節）（暫定，M6-quest） |
 | `allies` | 隊友在場（同任務點的 `allies`） |
@@ -2748,12 +2749,12 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 
 | 鍵 | 內容 |
 |---|---|
-| `kind` | `city_event`：綁在城市的大事上；`days`：從一個旗標立起算起幾天 |
+| `kind` | `city_event`：綁在城市的大事上（**已實作**，0cs-1；正式包現在也可以用旗標條件 `city_event:<id>` 達到同樣的效果）；`days`：從一個旗標立起算起幾天 |
 | `event` | `city_event` 用：大事的 id（或陣列）。這一點只在那件大事開始之後到結束之前開著；大事結束時還沒做完，照 `on_expire` |
 | `from`、`days` | `days` 用：`from` 是旗標（立起的那一刻引擎記時間，存在 `clocks`），`days` 是天數（遊戲內，從立起那天算滿幾天）。柚 ②：`from: cp_yuzu_secret`、`days: 60`；真白被帶走：`from: cp_mashiro_taken`、`days: 30` |
 | `on_expire` | `"wait"`：這一次作廢，等下一次那件大事（偶像 ⑤；沒有下一次就維持關著）；或一個結果 `{ set_flags?, effects?, counters?, close?: true }`：結算它並（`close`）關掉這一點，之後的走向由旗標接（真白離隊、柚被伊甸園帶走） |
 
-- **何時處理**（暫定，M6-quest-run；W30）：期限由每份報告之後的 tick 處理（`report.after`，取代原本的 `time.passed`，見 14.10 節）。`days` 在旗標第一次被看到時記 `clocks[<from>]`（不論誰立的旗標），記之前沒有壓力；滿 `days` 天到期。`city_event` 的點只在那件大事進行時開著（記 `clocks['city:<點>']`），大事結束時還沒做完就照 `on_expire`：`wait` 清掉記號、等下一次；結果型結算一次。沒有人註冊城市大事的條件時，這種期限當作沒有開始，載入時警告。
+- **何時處理**（暫定，M6-quest-run；W30）：期限由每份報告之後的 tick 處理（`report.after`，取代原本的 `time.passed`，見 14.10 節）。`days` 在旗標第一次被看到時記 `clocks[<from>]`（不論誰立的旗標），記之前沒有壓力；滿 `days` 天到期。`city_event` 的點只在那件大事進行時開著（記 `clocks['city:<點>']`），大事結束時還沒做完就照 `on_expire`：`wait` 清掉記號、等下一次；結果型結算一次。沒有人註冊城市大事的條件時，這種期限當作沒有開始，載入時警告（W30；城市的大事功能載入後不再出現）。
 - **期限到的那一刻視窗開著的那一點先不動**：玩家正在做那一點時不被收掉，之後的 tick 再看。
 - **期限只能「在期限內做完」**：到期之後帶期限的那一點不會再開（`expired`），所以「過一段時間才開」不能用期限寫，改用 `later` 立旗標（14.7 節「`later` 立的旗標給任務線讀」；0iq：回頭路 `oth_return_again` 原本寫成期限，改成 `later`）。QUESTS 的寫法：任務點本文一行「期限：`deadline { … }`」，轉換器原樣收進 `deadline`（0iq；柚 ②）。
 - **整條線因期限停住**：`closed.why` 是 `expired`；其他原因（可錯過的點全關了、互斥關光）一律 `missed`（14.10 節）。
@@ -3331,3 +3332,50 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 | `override_cap_mb` | 200 | 1～2000 | 玩家換的檔合計上限（MB；Q42） |
 
 ⚠ 音量與 200 MB 是裁決的，其餘數字暫定。
+
+## 18. 城市的大事（`city_event`）
+
+> 0cs-1 新增（使用者 2026-12-10；格式暫定，引擎 1A 與內容 1C 照這一節）。大事不照日期，由事件、任務或條件開始（[LIFE](../world/LIFE.md) 8.2）：先預告、再進行、再結束，進行時改變區域的狀態。內容在 LIFE 8.2.1 的兩張表，轉換器 `tools/import/city_events.py` 轉成這個種類。
+
+### 18.1 欄位
+
+內容種類 `city_event`（owner `cityevent`，不可蓋，一件大事一筆）：
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | 小寫英數底線，和旗標一致：`new_year`、`scarlet_night`、`council`、`sakura_fest`、`contract_season`、`flood`、`summer_fest`、`armistice`、`masquerade`、`bead_night`、`miss_coast`、`graduation`、`sandstorm`、`pink_night`。`hiyasai_eve` 不是一件大事，是緋夜祭的預告旗標 |
+| `name` | 是 | 玩家看得到的名字 |
+| `text` | 是 | 一兩句，進行中顯示在主畫面與牆報 |
+| `notice` | | 預告的句子，預設「{name}再過 {days} 天。」 |
+| `announce_days` | | 預告幾天，0～14，預設 3（[EVENTS](EVENTS.md) 效果 `city_event`） |
+| `days` | 是 | 持續幾天：整數 1～14，或 `[最少, 最多]`（開始時用 `hash32(種子, 'city_event', id, 日)` 擲） |
+| `districts` | | 哪幾區（區 id）；沒寫是全城 |
+| `states` | | 進行中加的區域狀態 `[{ state, district?, vars? }]`；引擎用核心效果 `district_state`、`source: 'city'`、天數等於大事的天數。沒寫 `district` 的套到 `districts` 的每一區（沒寫 `districts` 又沒寫 `district` 是載入錯誤） |
+| `soon_flags` | | 預告期間多立的旗標（進行中清掉） |
+| `start` | | 自己開始：`{ when?, chance?, every_days?, first_day?, cooldown_days? }`。`when` 是條件（核心條件或任何註冊的條件，例：`flag`、`favor`、`quest`），每天 08:00 檢查；成立且擲中 `chance`（預設 1）就進入預告。`every_days`：從第 `first_day` 天起每隔幾天預告一次，和 `when` 同時寫時兩個都要成立。沒寫 `start` 的只能由效果開 |
+| `cooldown_days` | | 結束後幾天內不再開，預設 30（`start` 裡的優先） |
+| `opinion_card` | | 進行中輿論戰固定翻這一張城市事件卡（`city_card` 的 id；[OPINION](OPINION.md) 5.3） |
+| `tags` | | 內容篩選的標籤；被玩家關掉的大事不開始 |
+
+載入錯誤：`start.when` 寫錯、`states.state` 查不到、`opinion_card` 查不到、`announce_days` 超出 0～14、`days` 範圍倒過來、沒有 `districts` 又有沒寫 `district` 的 `states`。
+
+### 18.2 旗標、條件與效果
+
+- **旗標**（`state.flags`，不加 `story:` 前綴，正式包讀的就是這個寫法）：預告中 `city_event:<id>:soon`；進行中 `city_event:<id>`；`soon_flags` 在預告期間也立。緋夜祭的 `soon_flags` 是 `city_event:hiyasai_eve`，理事會年會的是 `city_event:council`（預告也立同一個旗標）。結束時都清掉。
+- **條件** `city_event { event, phase? }`：`event` 是 id 或 id 陣列（任一）；`phase` 是 `soon`、`on`（預設）、`any`。讀 `state.ext.cityevent`，不讀旗標（理事會年會的預告旗標和進行中同名）。查不到的大事、`phase` 寫錯是載入錯誤。
+- **效果** `city_event { id, delay_days?, end? }`：開始預告（`delay_days` 預設等於 `announce_days`，0～14）；已在預告、進行中或冷卻中什麼都不做（寫原因）。`end: true` 提早結束。內建專用（`ai: false`）。
+- **狀態** `state.ext.cityevent`：`{ soon: { [id]: { at, starts } }, on: { [id]: { from, until } }, last: { [id]: 結束的日子 } }`。
+
+### 18.3 推進與對外
+
+- **推進**：每天 08:00 一拍（一次跨好幾天最多補 3 天），同一拍先轉換、再檢查開始：預告到期 → 進行中（立旗標、加區域狀態、擲天數）；進行中到期 → 結束（清旗標、記 `last`）；不在預告、進行中、冷卻中而且寫了 `start` 的，檢查 `when`、`every_days`、`chance`（`hash32(種子, 'city_event', id, 日)`）。
+- **報告**：`cityevent.soon`、`cityevent.start`、`cityevent.end`（system），觸發點 `{ point: 'city_event', where: { event, phase: 'soon' | 'on' | 'end' } }`，事件可以接「大事開始那天」。
+- **給別人的**：`cityEventsView(k, state)`（介面與牆報）；動態牆 `social.feed` 預告與開始各一則城市傳聞（`source: 'rumor'`）；輿論戰掛鉤 `opinion.city`（OPINION 5.3）。
+- 正式包的 14 筆在 LIFE 8.2.1；用旗標或條件讀大事的事件與任務見 [EVENTS_CITY](../content/EVENTS_CITY.md) 與 [QUESTS](../content/QUESTS.md)。
+
+### 18.4 樣本
+
+```json
+{ "id": "sandstorm", "name": "沙暴", "text": "鏽帶與荒地的能見度降低，外環公路時常封閉。", "days": [1, 3], "districts": ["rustbelt"], "states": [{ "state": "sandstorm" }], "opinion_card": "city_blackout", "cooldown_days": 30, "start": { "chance": 0.02 } }
+{ "id": "council", "name": "理事會年會", "text": "冠冕區戒嚴，各企業的髒活集中在會前。", "days": 2, "districts": ["crown"], "states": [{ "state": "checkpoint" }], "opinion_card": "city_scandal", "soon_flags": ["city_event:council"], "start": { "every_days": 60 } }
+```

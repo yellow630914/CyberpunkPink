@@ -5122,3 +5122,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3646 | 0ji：開頭小視窗不蓋在中間人的店上 | 0ji | ui/tests/quest/M6-ui-quest.test.ts |
 | 3647 | 0ji：中間人本人不在，原因接營業時間 | 0ji | engine/tests/features/0r-3-host.test.ts |
 | 3648 | 0ji：輿論戰結算摘要只留結果句，沒有「後果：」 | 0ji | engine/tests/features/M5-opinion.test.ts |
+| 3649 | 0cs-1B：LIFE 8.2.1 的城市大事兩張表轉出恰好 14 筆（id 照 0cs-1 工單），unresolved 為空，每筆有出處；查不到區、區域狀態或輿論卡的整筆放著不轉。 | 0cs-1B | tools/import/tests/test_0cs1.py |
