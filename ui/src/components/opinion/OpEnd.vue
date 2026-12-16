@@ -13,6 +13,9 @@ const w = computed(() => props.end.war)
 const scored = computed(() => props.end.action === 'opinion.end' && w.value?.result)
 const outsourced = computed(() => w.value?.result?.outsourced ?? null)
 const brought = computed(() => w.value?.brought ?? [])
+/** 結算的句子：報告的摘要就是每一拍接起來，兩個都寫會同一句出現兩遍；「後果：…」那一拍是下面「後果」清單的同一件事，不重複寫（0iu-C） */
+const beatLines = computed(() => props.end.beats.filter((b) => !b.startsWith('後果：')))
+const showSummary = computed(() => !!props.end.summary && props.end.beats.join('') !== props.end.summary)
 </script>
 
 <template>
@@ -20,8 +23,8 @@ const brought = computed(() => w.value?.brought ?? [])
     <h3 data-end-title>{{ outcomeTitle(end.outcome) }}<small>{{ ENDER_TEXT[end.action] ?? '' }}</small></h3>
     <p v-if="scored" class="score" data-end-score>你 {{ w!.result!.you }} 分　對　對手 {{ w!.result!.foe }} 分</p>
     <p v-else-if="w" class="score" data-end-score-live>結束時：你 {{ w.score.you }} 分　對　對手 {{ w.score.foe }} 分</p>
-    <p v-if="end.summary" class="sum" data-end-summary>{{ end.summary }}</p>
-    <p v-for="(b, i) in end.beats" :key="i" class="ln" data-end-beat>{{ b }}</p>
+    <p v-if="showSummary" class="sum" data-end-summary>{{ end.summary }}</p>
+    <p v-for="(b, i) in beatLines" :key="i" class="ln" data-end-beat>{{ b }}</p>
     <div class="changes" data-end-changes>
       <p class="h">後果</p>
       <p v-for="(c, i) in end.changes" :key="i" class="chg" data-end-change>{{ c }}</p>

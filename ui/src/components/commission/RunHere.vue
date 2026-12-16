@@ -47,7 +47,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
       <div v-if="grid?.here.marker" class="t-fine" data-here-marker>{{ grid.here.marker.name }}</div>
       <div class="list">
         <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="act(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
-        <ReasonButton v-if="goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}（擲一次）</ReasonButton>
+        <ReasonButton v-if="goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}<small class="t-fine" data-check-note>（擲骰；沒過警戒會上升，可以再試）</small></ReasonButton>
         <ReasonButton v-if="goal?.kind === 'scene'" :reason="null" data-scene @go="act(() => e.commission.scene())">★ {{ goal.button ?? goal.text }}</ReasonButton>
         <span v-if="!uses.length && goal?.kind !== 'check' && goal?.kind !== 'scene'" class="empty-note">這一格沒有可以做的事。</span>
       </div>

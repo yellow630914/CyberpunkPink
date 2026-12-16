@@ -14,7 +14,7 @@
 // 狀態 state.ext.opinion.war（形狀見 War）。只經由變更 opinion.war 寫（整份換；一份報告一個戰役，不會疊）。
 
 import type { Change, GameState, Kernel, Origin } from '../../core'
-import { clone, isRecord, isSafeInt } from '../../core'
+import { SEGMENT_IDS, clone, fromMinutes, isRecord, isSafeInt, segmentOf, toMinutes } from '../../core'
 import type { ContentEntry } from '../../core'
 import type { OpEffect, OpPassive } from './hooks'
 import { parseWhen } from './when'
@@ -83,6 +83,16 @@ export const ROWS = ['circle', 'main', 'street'] as const
 export type Row = (typeof ROWS)[number]
 export const ROW_NAME: Record<Row, string> = { circle: '圈子', main: '主流', street: '街頭' }
 export const SLOTS = ['清晨', '上午', '中午', '下午', '黃金時段', '深夜'] as const
+
+/**
+ * 輿論戰一個回合的時段名（0iu-C）：照那一刻的遊戲時間（清晨、上午……深夜），不照回合編號——每回合 120 分鐘、時段 4 小時，
+ * 從上午開戰，第 1、2 回合都是上午，第 3、4 回合是中午。minutesFromNow：離這一刻幾分鐘（這一回合是 0，之後的回合是 回合差 × round_minutes）。
+ * 時間不走的時候（委託副本的輿論面、直播的時段：時間照階段與開播時數算）沒有時段名，回 null；呼叫的人只寫「第 N 回合」。
+ */
+export function slotNameAt(k: Pick<Kernel, 'activity' | 'timeRules'>, state: GameState, minutesFromNow = 0): string | null {
+  if (k.activity.active(state).some((a) => a.kind === 'commission' || a.kind === 'live')) return null
+  return SLOTS[SEGMENT_IDS.indexOf(segmentOf(fromMinutes(toMinutes(state.time) + minutesFromNow), k.timeRules))] ?? null
+}
 export const CENTER: Cell = 'kaleido'
 
 export const isCell = (v: unknown): v is Cell => typeof v === 'string' && (CELLS as readonly string[]).includes(v)

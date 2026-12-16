@@ -4921,3 +4921,16 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3446 | D5：蜜腺 B1 開始，沒有戰鬥 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D5） |
 | 3447 | 五條線沒有成人場景、沒有血腥與懷孕的字眼 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「沒有成人場景」） |
 | 3448 | 筆數：quest 193、lore_entry 328、event 812 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「筆數」）；`0dp-0.test.ts`、`0dp-1.test.ts` |
+| 3449 | 正式包的任務點，只要有選項掛了內容篩選標籤，敘述裡不寫「也可以」「兩條路」等先數出選項的字；蜜腺、夜鶯、黑泉的敘述是「由你決定」且玩家字裡沒有設計備註。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3450 | 歡場「代班」任務點的敘述寫明「這一班沒談出結果，下一班他還會再來」。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3451 | 夜鶯 2a 兩個選項成功時的結果文字相同且不是空的。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3452 | 賣分頁一列的價與拆解取自車裡同一列（引擎的結帳預覽），車裡有同類別的賣時拆解多一步收購遞減，標籤倍率同源。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3453 | 背包構裝的說明只寫一次（`ItemInfo` 的 `noDesc`）；「賣給這裡」的價錢用實際收錢的錢包（`sellPoolOf`）。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3454 | 輿論戰的時段名照開戰時刻加每回合分鐘數算（`slotNameAt`；09:12 起是上午、中午、中午、下午、下午、黃金時段；委託副本與直播裡沒有時段名）；`view.slots` 與回合圓點、結束回合紀錄同源。 | 0iu-C | `engine/tests/features/0iu-c.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`（0iu-C 一節） |
+| 3455 | 輿論戰分出勝負後，結束回合、佔領、認輸是 `aria-disabled`（不用 `disabled` 屬性）；結算的後果同一種數字（公信力、訂閱）只一行（`mergeFlat`），結算卡不重複寫同一句。 | 0iu-C | `engine/tests/features/0iu-c.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts` |
+| 3456 | `cm_body_found` 的名稱、開場、選項不出現「保全」「儲藏室」「綁」「門板」。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3457 | 副本的檢定按鈕不寫「擲一次」，寫失敗可以再試。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3458 | 警戒跨過 100 的句子寫出「最後一個階段」「變難」「評價」。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3459 | 任務日誌下一步缺多個條件時用「；」分開。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3460 | 在格子圖上、視野外的人，原因句寫「在這一塊裡，只是你現在看不到」，不說他不在。 | 0iu-C | `engine/tests/features/M6-npc-people.test.ts`、`0gz-meet-visible.test.ts` |
+| 3461 | 沉溺條對玩家用「你」。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |

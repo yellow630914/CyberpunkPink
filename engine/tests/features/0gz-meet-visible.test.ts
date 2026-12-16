@@ -65,12 +65,12 @@ describe('0gz②：約好在這裡見面的人，視野外也找得到', () => {
     expect([...nearbyPeople(g.k, g.state).near, ...nearbyPeople(g.k, g.state).folded].some((p) => p.id === 'npc_xiaomai' && p.why?.includes('約好'))).toBe(false)
   })
 
-  it('沒有約見面：看不到的人照舊不列、nearBlock 照舊說看不到', () => {
+  it('沒有約見面：看不到的人照舊不列、nearBlock 照舊說看不到（0iu-C：改成「在這一塊裡，只是你現在看不到」）', () => {
     const g = start()
     const she = gridPeople(g.k, g.state).find((p) => p.id === 'npc_xiaomai')
     if (she && !she.seen) {
       expect([...nearbyPeople(g.k, g.state).near, ...nearbyPeople(g.k, g.state).folded].some((p) => p.id === 'npc_xiaomai')).toBe(false)
-      expect(nearBlock(g.k as never, g.state, xiaomai)).toContain('看得到')
+      expect(nearBlock(g.k as never, g.state, xiaomai)).toContain('看不到')
     } else {
       expect(she === undefined || she.seen).toBe(true)
     }

@@ -108,13 +108,13 @@ describe('1329：在格子圖上，npcs 的每一種互動與指定 NPC 為對�
     expect(npcs.interactBlock(g.k, g.state, 'npc_steal', M6_HEBO, null)).toBeNull()
   })
 
-  it('原因句：看不到的人「不在你看得到的地方」；不在這張圖上「不在這裡」；不認識但相鄰可以聊（互動讓人認識他）', async () => {
+  it('原因句：看不到的人「在這一塊裡，只是你現在看不到」；不在這張圖上「不在這裡」；不認識但相鄰可以聊（互動讓人認識他）', async () => {
     const g = lane()
     // 站到街的另一頭：何伯在 (1,1)，視野半徑不到這麼遠的話看不到
     standOn(g, 12, 3)
     const hebo = personOf(g, M6_HEBO)!
     const why = npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)
-    expect(why).toBe(hebo.seen ? `何伯在 ${hebo.dist} 格外：要站到他旁邊才行。` : '何伯不在你看得到的地方。')
+    expect(why).toBe(hebo.seen ? `何伯在 ${hebo.dist} 格外：要站到他旁邊才行。` : '何伯在這一塊裡，只是你現在看不到：走近一點找找。')
     standAt(g, M6_BLOCKS.alley, 'E1')
     expect(npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)).toBe('何伯不在這裡。')
     standAt(g, M6_BLOCKS.lane, 'F1')

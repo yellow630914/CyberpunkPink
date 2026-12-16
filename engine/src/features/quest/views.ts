@@ -224,7 +224,7 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
     const where = whereOf(k, n.at) ?? (homeFail ? HOME_WHERE : null)
-    out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join(''), ...(where ? { where } : {}) })
+    out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join('；'), ...(where ? { where } : {}) })
     if (out.length >= 2) break
   }
   return out

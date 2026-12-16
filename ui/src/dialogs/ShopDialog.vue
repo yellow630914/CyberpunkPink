@@ -11,13 +11,14 @@ import ItemInfo from '../components/ItemInfo.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
+import type { Quote } from '@engine/src/features/trade'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt, routesLine } from '../lib/price'
 import { gradeOfId, legalName, withOtherKinds, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
-import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, sellAmountInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
+import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, sellAmountInCart, sellQuoteInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
  * 商店（UI.md 3.8 節、TRADE 第 3 節）：抬頭、買／賣兩個分頁、右邊是購物車（買賣一起結）、價格拆解、付款方式、殺價。
@@ -69,11 +70,22 @@ const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?
  */
 const sellAmountOf = (r: { item: string; uid?: string; price: number }): number => sellAmountInCart(rows.value, r, r.price, (cart) => e.trade.plan(props.shopId, cart))
 
+/**
+ * 賣分頁每一列的收購價拆解與「收購 ×」標籤：和 sellAmountOf 同一列（引擎的 planCheckout 照車裡的順序算），車裡有同類別的賣時多一步「收購遞減」，
+ * 所以拆解的合計 ＝ 車上寫的價、標籤的倍率 ＝ 拆解那一步（0iu-C：以前拆解與標籤寫的是空車時的數字，車上 +78、拆解 ＝80，標籤也不更新）。
+ */
+const sellQuoteOf = (r: { item: string; uid?: string; quote: Quote }): Quote => sellQuoteInCart(rows.value, r, r.quote, (cart) => e.trade.plan(props.shopId, cart))
+const sellDecayOf = (r: { item: string; uid?: string; quote: Quote }): number => sellQuoteOf(r).steps.find((x) => x.id === 'decay')?.mult ?? 1
+
 const focusQuote = computed(() => {
   const f = focus.value
   if (!f || !view.value) return null
-  const row = f.mode === 'buy' ? view.value.shelf.find((r) => r.item === f.item) : view.value.sell.find((r) => r.item === f.item && (r.uid ?? '') === (f.uid ?? ''))
-  return row ? { name: row.name, quote: row.quote, mode: f.mode } : null
+  if (f.mode === 'buy') {
+    const row = view.value.shelf.find((r) => r.item === f.item)
+    return row ? { name: row.name, quote: row.quote, mode: f.mode } : null
+  }
+  const row = view.value.sell.find((r) => r.item === f.item && (r.uid ?? '') === (f.uid ?? ''))
+  return row ? { name: row.name, quote: sellQuoteOf(row), mode: f.mode } : null
 })
 const routes = computed(() => (focus.value ? e.trade.routes(focus.value.item) : null))
 const routesText = computed(() => (routes.value ? routesLine(routes.value, districtName) : null))
@@ -217,7 +229,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <div v-if="!view.sell.length" class="empty-note">背包裡沒有這間店收的東西。</div>
           <div v-for="r in view.sell" :key="`${r.item}:${r.uid ?? ''}`" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(r.item)})` }" :data-sell-item="r.item">
             <ItemSlot :item="slotOf(r.item, r.name, undefined, gradeOf(r.item))" :qty="r.qty" size="sm" @select="focus = { mode: 'sell', item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }" />
-            <div class="gi"><b>{{ nameWithAlias(withoutGradeMark(r.name, gradeOf(r.item)), look.item(r.item)) }}</b><small>{{ catName(r) }}<template v-if="r.cargo">・貨物</template><template v-if="r.decay < 1">・收購 ×{{ r.decay.toFixed(2) }}</template></small></div>
+            <div class="gi"><b>{{ nameWithAlias(withoutGradeMark(r.name, gradeOf(r.item)), look.item(r.item)) }}</b><small>{{ catName(r) }}<template v-if="r.cargo">・貨物</template><template v-if="sellDecayOf(r) < 1">・收購 ×{{ sellDecayOf(r).toFixed(2) }}</template></small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="sellAmountOf(r)" :size="13" data-sell-price /><small>×{{ r.qty }}</small></div>
             <ReasonButton sm :reason="r.block ?? lock" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
           </div>

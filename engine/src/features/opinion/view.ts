@@ -15,7 +15,7 @@ import type { MoveView } from './moves'
 import { movesView } from './moves'
 import { livePassives } from './mods'
 import type { Cell, Outcome, Row, WarResult } from './model'
-import { CELLS, CELL_NAME, ROW_NAME, SLOTS, cityCatalog, readWar, rowOf, topicKinds } from './model'
+import { CELLS, CELL_NAME, ROW_NAME, cityCatalog, opinionRules, readWar, rowOf, slotNameAt, topicKinds } from './model'
 import { Run, cityText, outcomeName } from './run'
 
 /** 對手的一個步驟：id（行動的 id，或 capture、bribe、visit）與名字 */
@@ -68,7 +68,10 @@ export type OpinionView =
     grade: number
     round: number
     rounds: number
+    /** 這一回合的時段名（照遊戲時間；時間不走的時候是「第 N 回合」） */
     slot: string
+    /** 每一回合的時段名（照遊戲時間推：第 N 回合開始時是哪個時段；時間不走的是 null；0iu-C） */
+    slots: Array<string | null>
     turn: 'you' | 'ended'
     cells: CellView[]
     score: { you: number; foe: number }
@@ -125,6 +128,12 @@ export type OpinionView =
     choice: { retry: string | null; back: string | null; accept: string | null } | null
   }
 
+/** 每一回合的時段名：現在這一回合是這一刻的時段，之後與之前的回合照每回合 round_minutes 推（0iu-C）；時間不走的是 null */
+function slotsOf(k: Kernel, state: GameState, w: { round: number; rounds: number }): Array<string | null> {
+  const step = opinionRules(k).round_minutes
+  return Array.from({ length: w.rounds }, (_, i) => (step <= 0 ? null : slotNameAt(k, state, (i + 1 - w.round) * step)))
+}
+
 export function opinionView(k: Kernel, state: GameState): OpinionView {
   const w = readWar(state)
   if (!w) return { active: false, note: '現在沒有輿論戰。' }
@@ -160,7 +169,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
   return {
     active: true, id: w.id, mode: w.mode,
     topic: { id: w.topic.id, name: w.topic.name, kind: w.topic.kind, kind_name: kind?.name ?? w.topic.kind, side: w.topic.side, target_cell: w.topic.target_cell ?? null, category: w.topic.category ?? null },
-    grade: w.grade, round: w.round, rounds: w.rounds, slot: SLOTS[w.round - 1] ?? `第 ${w.round} 回合`, turn: w.turn, cells,
+    grade: w.grade, round: w.round, rounds: w.rounds, slot: slotsOf(k, state, w)[w.round - 1] ?? `第 ${w.round} 回合`, slots: slotsOf(k, state, w), turn: w.turn, cells,
     score: { you: scoreOf(w, 'you'), foe: scoreOf(w, 'foe') }, voice: { ...w.voice }, wind: w.wind, seats: w.desk.map((s) => ({ ...s })), ep,
     captured: w.captured, captures: w.captures, can_capture: cells.some((c) => c.can), hand, deck: w.deck.length, discard: w.discard.length,
     foe: {

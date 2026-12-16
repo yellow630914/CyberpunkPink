@@ -19,7 +19,7 @@ defineProps<{ bars: SinkBar[] }>()
           <b>{{ s.name }}</b>
           <span class="tag" :class="{ warn: s.over }" data-sink-value>{{ s.text }}</span>
           <span v-if="s.dc !== null" class="tag" data-sink-dc>拔線 DC {{ s.dc }}</span>
-          <span v-if="s.calm" class="tag ok" data-sink-calm>深海對他很溫和</span>
+          <span v-if="s.calm" class="tag ok" data-sink-calm>深海對你很溫和</span>
           <span v-if="s.marks > 0" class="tag" data-sink-marks>塑形 {{ s.marks }} 處</span>
           <span v-if="s.costume" class="tag hot" data-sink-costume>穿著「{{ s.costume }}」</span>
         </div>

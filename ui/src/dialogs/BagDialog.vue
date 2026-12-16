@@ -83,6 +83,11 @@ const decayOf = (r: { quote: { steps: Array<{ id: string; mult: number }> } }): 
   return d ? d.mult.toFixed(2) : null
 }
 const uidOf = computed(() => (typeof sel.value?.stack.data?.uid === 'string' ? sel.value.stack.data.uid : undefined))
+/**
+ * 賣給這間店，錢進哪一種錢包（0iu-C：以前一律寫帳戶，結帳實際收進現金晶片）：商店結帳預設先用現金晶片、不收現金的店用帳戶（和商店畫面的預設同一個規則，
+ * 能不能收是引擎的 view.pay）。結帳時玩家改選付款的錢包，錢就進那一個；這裡寫的是預設。
+ */
+const sellPoolOf = (shop: string): 'cash' | 'acc' => (eng.trade.view(shop)?.pay.cash === null || !eng.trade.view(shop) ? 'cash' : 'acc')
 /** 賣給腳下的店：每一間收這一類的店各一列（引擎的 sellHere：價錢與擋住的原因） */
 const sellRows = computed(() => (sel.value ? eng.trade.sellHere(sel.value.stack.id, uidOf.value) : []))
 const learnReason = computed(() => (sel.value ? eng.craft.learnBlock({ item: sel.value.stack.id, ...(uidOf.value ? { uid: uidOf.value } : {}) }) : null))
@@ -217,10 +222,10 @@ function doQuick() {
         </template>
         <div v-else-if="licence" class="kv" data-licence><span>授權書</span><b>教：{{ licence.name }}{{ licence.known ? '（已經會了）' : '' }}</b></div>
         <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（系統算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
-        <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :crafted="sel.crafted" :stack="sel.stack" data-bag-info />
+        <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :no-desc="!!construct" :crafted="sel.crafted" :stack="sel.stack" data-bag-info />
         <template v-if="sellRows.length">
           <p class="h mt">賣給這裡</p>
-          <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag kind="acc" :amount="r.price" /><small v-if="decayOf(r)" class="sub" data-sell-decay>　收購遞減 ×{{ decayOf(r) }}</small><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>
+          <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag :kind="sellPoolOf(r.shop)" :amount="r.price" /><small v-if="decayOf(r)" class="sub" data-sell-decay>　收購遞減 ×{{ decayOf(r) }}</small><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>
         </template>
         <p v-if="sel.what && equipWhy && !lock" class="why" data-equip-why>{{ equipWhy }}</p>
         <div class="go">
