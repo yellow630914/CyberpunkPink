@@ -4811,3 +4811,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3336 | 交通站表的目的地不列現在這一站（環線也不列）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
 | 3337 | 畫面：兌換窗口的字；背包構裝的等級與合法性照內容、詳情欄寫說明；單位標籤寫中文名、沒名字的不列；形狀類寫「沒特別改過」；路人句不接出「。。」；網內串流的 `<net>`；不在隊上的夥伴標註；拘束類道具有用法；視窗模式的地圖不能被捲動。 | 0ip-B | ui/tests/fix/0ip-b.test.ts |
 | 3338 | 每個 ui/src 的 .vue 單檔都解析得過、樣式區塊都編得過（vite 開得起來；vue-tsc 與 SSR 測試抓不到樣式語法錯）。 | 0ip 擋住（QuestDialog 少一個 }） | ui/tests/fix/sfc-styles.test.ts |
+| 3339 | 歡場 org_pleasure/3、蜜腺 fc_nectar/2、夜鶯 fc_nightingale/2a、黑泉 fc_blackspring/2b 的成人選項只標選項：fc_nectar 的「接受流動體驗」帶 `tendency:性別流動`、fc_nightingale 的「讓它留客」帶 `tendency:束縛`、fc_blackspring 的「走進格窗的另一邊」帶 `tendency:修女`，另一邊的選項不掛標籤；歡場代班選項不掛標籤；四條線整條線都不帶標籤 | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3340 | 性別流動、束縛、修女、人偶晶片的失憶工作（`puppet_amnesia`）個別關掉或四個全關：四條線的結局走得到、這幾個任務點開得了；掛標籤的選項在標籤關掉時被藏、不掛的選項照常列出 | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3341 | 四個選項的標籤與設計書（QUESTS.md）選項行括號裡寫的一致；三條線的標籤欄寫「整條線不帶」；設計書沒有「成人題材全關時，代班改成陪酒」 | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3342 | 夜鶯 netfight 之後接 choice：fc_nightingale/2 只設 `fc_nightingale_fought`，2a 兩個選項都給 `fc_nightingale_tester`／`fc_nightingale_profiled`／夜鶯好感 +10；黑泉 3 在 2b 的 `fc_blackspring_window_done` 之後；蜜腺兩個選項都設 `fc_nectar_rest` | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |

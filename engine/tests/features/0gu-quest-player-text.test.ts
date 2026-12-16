@@ -51,7 +51,7 @@ describe('0gu：任務點的玩家文字沒有設計說明', () => {
   it('原本漏出來的點：敘事還在，說明進了 design_note', () => {
     const q = (id: string) => FORMAL.content.quest!.find((x) => x.id === id)!
     const node = (qid: string, nid: string) => q(qid).nodes.find((x: any) => x.id === nid)
-    for (const [qid, nid] of [['pth_performer', '3b'], ['pth_performer', '1'], ['fc_nectar', '2'], ['fc_eden', '2a'], ['fc_blackspring', '3'], ['pth_netrunner', '3'], ['org_pleasure', '3d'], ['rg_tail', '3'], ['rg_outlaw', '2c'], ['rg_queen', '3a']] as const) {
+    for (const [qid, nid] of [['pth_performer', '3b'], ['pth_performer', '1'], ['fc_nectar', '2'], ['fc_eden', '2a'], ['fc_blackspring', '2b'], ['pth_netrunner', '3'], ['org_pleasure', '3d'], ['rg_tail', '3'], ['rg_outlaw', '2c'], ['rg_queen', '3a']] as const) {
       const n = node(qid, nid)
       expect(n.text, `${qid}/${nid} 還有敘事`).toBeTruthy()
       expect(n.design_note, `${qid}/${nid} 的說明在 design_note`).toBeTruthy()
