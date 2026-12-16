@@ -2,8 +2,8 @@
   "of": "effect",
   "kind": "start_commission",
   "label": "事件開出委託",
-  "help": "照模板生成一件委託，放進一位中間人的「指名的委託」（在他的板子上排第一，七天內有效）。生成不成就整筆拿掉並提醒。on_done 是做完這件委託之後要跑的效果（成功了結才跑）。AI 與玩家要的不能用。",
-  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-engine-followups-2.md 第 13 項、dev/work/M7-small-5.md（on_done）；欄位照 engine/src/features/fixer/push.ts 的檢查函式。",
+  "help": "照模板生成一件委託，放進一位中間人的「指名的委託」（在他的板子上排第一，七天內有效）。生成不成就整筆拿掉並提醒。target、title、brief、pay 是事件寫定的目標勢力、名稱、簡報與現金報酬（有寫就照寫）。on_done 是做完這件委託之後要跑的效果（成功了結才跑）。AI 與玩家要的不能用。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-engine-followups-2.md 第 13 項、dev/work/M7-small-5.md（on_done）、高-1（target、title、brief、pay；docs/plan/PLAN.md 3.1）；欄位照 engine/src/features/fixer/push.ts 的檢查函式。",
   "type": "object",
   "properties": {
     "fixer": {
@@ -22,6 +22,37 @@
         "label": "委託類型",
         "ref": "commission_type",
         "help": "要是那位中間人做的類型；沒寫照他的類型挑。"
+      }
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "目標勢力",
+        "ref": "faction",
+        "help": "事件寫定的目標勢力（代替生成時抽的那一個；要查得到）。沒寫照那一區的勢力抽。"
+      }
+    },
+    "title": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "help": "事件寫定的委託名稱（代替「類型・地點」）；沒寫照平常。AI 開著時當模板，AI 照它的意思改寫。"
+      }
+    },
+    "brief": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "簡報",
+        "help": "事件寫定的簡報：目標、地點、報酬寫在這裡（代替類型的簡報模板）；沒寫照平常。AI 開著時當模板。"
+      }
+    },
+    "pay": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "現金報酬",
+        "help": "事件寫定的現金報酬（0 以上的整數；寫 0 是不給現金，報酬是別的東西）。沒寫照等級與規模抽；之後照常過 fixer.reward。"
       }
     },
     "why": {
@@ -61,6 +92,12 @@
           "amount": 300
         }
       ]
+    },
+    {
+      "kind": "start_commission",
+      "title": "牆薄一點",
+      "brief": "舊網節點上的一段牆：改掉維護紀錄，讓巡檢排到半年後。報酬是一件牆外的構裝。",
+      "pay": 0
     }
   ]
 }

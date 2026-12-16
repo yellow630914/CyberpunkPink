@@ -807,6 +807,8 @@ interface Ctx {
   label: string
   /** 指定的委託類型（不抽；GenOpts.type） */
   type?: string
+  /** 事件寫的目標、名稱、簡報、現金報酬（GenOpts 同名的欄位） */
+  hint: GenHint
 }
 
 /** 這件委託有 count 個內海階段時各用哪一層（照階段的順序）；超過 4 個往前補第一層。 */
@@ -849,7 +851,8 @@ function build(c: Ctx): Offer | string {
   const inDistrict = Array.isArray(district?.factions) ? (district!.factions as unknown[]).filter(isText) : []
   const factions = inDistrict.length > 0 ? inDistrict : k.content.list('faction').map((f) => f.id)
   if (factions.length === 0) return '查不到可以當目標的勢力。'
-  const faction = rng.pick(factions)
+  const drawn = rng.pick(factions)
+  const faction = c.hint.target ?? drawn
   const employer = pickEmployer(c, type, factions, faction)
 
   // 階段照模板
@@ -1174,13 +1177,14 @@ function build(c: Ctx): Offer | string {
   const place = placeSheet?.name ?? map?.name ?? district?.name ?? fixer.district
   const factionText = factionName(k, faction)
   const fill: Record<string, string> = { faction: factionText, district: String(district?.name ?? fixer.district), place: String(place), fixer: String(fixer.name ?? fixer.id) }
-  const brief = type.brief.replace(/\{([^{}]*)\}/g, (m, key: string) => fill[key] ?? m)
-  const title = `${type.name}・${place}`
+  const brief = c.hint.brief ?? type.brief.replace(/\{([^{}]*)\}/g, (m, key: string) => fill[key] ?? m)
+  const title = c.hint.title ?? `${type.name}・${place}`
   const [lo, hi] = rules.reward_range[grade] ?? DEFAULT_GEN_RULES.reward_range[grade]!
   const [t0, t1] = SCALE_POS[scale]
   const from = lo + (hi - lo) * t0
   const to = lo + (hi - lo) * t1
-  const reward = clamp(Math.round(rng.int(Math.round(from), Math.max(Math.round(from), Math.round(to))) / 10) * 10, lo, hi)
+  const rolled = clamp(Math.round(rng.int(Math.round(from), Math.max(Math.round(from), Math.round(to))) / 10) * 10, lo, hi)
+  const reward = c.hint.pay ?? rolled
 
   // 輿論面的設定（M5-fixer-opinion）：有輿論階段才有 opinion_setup；結果連動 op_major／op_minor／op_lost 併進 links
   const opinionBuilt = ((): { setup: Record<string, unknown>; foeName: string; cells: ReturnType<typeof valuableCells>; kindName: string } | null => {
@@ -1286,7 +1290,19 @@ function build(c: Ctx): Offer | string {
   return offer
 }
 
-export interface GenOpts {
+/** 事件寫死的幾樣（start_commission 的 target、title、brief、pay；0 高-1）：有寫就照寫，沒寫照平常生成。 */
+export interface GenHint {
+  /** 目標勢力（faction 的 id）：代替抽的那一個 */
+  target?: string
+  /** 委託的名稱：代替「類型・地點」 */
+  title?: string
+  /** 簡報：代替類型的簡報模板 */
+  brief?: string
+  /** 現金報酬（整數，0 以上）：代替照等級與規模抽的那一個；之後照常過 fixer.reward */
+  pay?: number
+}
+
+export interface GenOpts extends GenHint {
   fixer: FixerEntry
   /** 同一個 seed 永遠生成同一件 */
   seed: string
@@ -1309,7 +1325,7 @@ export function generateTrace(k: Kernel, state: GameState, opts: GenOpts): GenTr
   for (let a = 0; a <= GEN_RETRIES; a++) {
     const label = a === 0 ? opts.seed : `${opts.seed}#r${a}`
     const rng = deriveRng(state.rng, `commission_gen/${label}`)
-    const r = build({ k, state, fixer: opts.fixer, rng, rules: genRules(k), reg: registeredFaces(k), seed: opts.seed, label, ...(opts.type !== undefined ? { type: opts.type } : {}) })
+    const r = build({ k, state, fixer: opts.fixer, rng, rules: genRules(k), reg: registeredFaces(k), seed: opts.seed, label, ...(opts.type !== undefined ? { type: opts.type } : {}), hint: { target: opts.target, title: opts.title, brief: opts.brief, pay: opts.pay } })
     if (typeof r !== 'string') {
       tries.push(null)
       return { offer: r, tries }
@@ -1347,9 +1363,9 @@ export function offersFor(k: Kernel, state: GameState, fixer: FixerEntry, day: n
  * 事件開給主角的一件指名委託（start_commission；M7-event-effects）：亂數的游標固定在 0（同一份存檔同一刻結果一樣），生成之後和每天的三件一樣過 fixer.reward。
  * seed 是呼叫的人給的字串；type 有寫就用它、不抽。生成不成回傳 null。
  */
-export function pushedOffer(k: Kernel, state: GameState, fixer: FixerEntry, seed: string, type?: string): Offer | null {
+export function pushedOffer(k: Kernel, state: GameState, fixer: FixerEntry, seed: string, hint: GenHint & { type?: string } = {}): Offer | null {
   const pinned: GameState = { ...state, rng: { seed: state.rng.seed, cursor: 0 } }
-  const o = generate(k, pinned, { fixer, seed, ...(type !== undefined ? { type } : {}) })
+  const o = generate(k, pinned, { fixer, seed, ...hint })
   return o ? withReward(k, pinned, fixer, o, seed) : null
 }
 

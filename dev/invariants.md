@@ -5164,3 +5164,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3688 | 0js-B：0jo／0jq／0jr 的介面修正只編排引擎給的東西，不寫規則（開場小窗的原因提示、現在不管只關小窗、路上事件跳結果、大事標籤與區域標示）。 | 0js | ui/tests/fixui/0js-b.test.ts |
 | 3689 | 0js-A：event_seed 的 tokens 記在長出來的那一筆、放行時帶回代號（歡場代班失敗再排時同一位編輯）；晶片班殘留句不和場景矛盾；歡場任務點 3 有地點；新年參拜進行中神社有參拜事件；主畫面指南寫「更多」。 | 0js | engine/tests/features/0js-a.test.ts |
 | 3690 | 0jt：匯入存檔選檔後先問、取消不動；營業時間跨夜寫「隔天」；牆報副標含城市公告。 | 0jt | ui/tests/fixui/0jt.test.ts |
+| 3691 | 高-1：事件寫了 target／title／brief／pay 的 start_commission，生成的指名委託 target_faction、title、brief、reward 照寫；沒寫的欄位與以前一樣；AI 關著走得通。 | 高-1 | engine/tests/features/high-1-whisper.test.ts |

@@ -3839,7 +3839,7 @@
 - **選項**：
   - 替她付（`need: money { wallet: cred, min: 2000 }`）：帳戶 −C$2000，$a 的忠誠 +10，$a 的親密度 +5；伊甸園好感 +1。
   - 用一個人情替她付（`need: has_favor { dir: owed_to_pc, size: small }`）：`favor_spend { dir: owed_to_pc, size: small }`，$a 的忠誠 +10，$a 的親密度 +5；伊甸園好感 +1。
-  - 接一件救援委託去救人（不擲）：`start_commission { type: ct_type_rescue }`（小型，目標伊甸園）；$a 的忠誠 +5。
+  - 接一件救援委託去救人（不擲）：`start_commission { type: ct_type_rescue, target: eden }`（小型，目標伊甸園）；$a 的忠誠 +5。
   - 拒絕（交涉 13）：成功：她理解；失敗：$a 的忠誠 −10，`flag { key: ct:may_run, value: true }`。
 - **篩選**：`contract_dom` 關掉時選項不變（這是人情事件）。
 
@@ -4899,7 +4899,7 @@
 - **選項**：
   - 修車，什麼都不看（不擲）：現金晶片 C$60；星旗好感 +1。
   - 修的時候偷偷把貨艙的鎖弄壞（機械 16）：成功：之後那個人在路上逃了，`flag { key: wk:starbelle_captive_freed, value: true }`（之後一件事件的條件），野薔薇好感 +2；失敗：駕駛發現，星旗的敵對值 +5。
-  - 告訴瑪拉（不擲）：野薔薇好感 +1；`start_commission { type: ct_type_rescue }`（救援，小型）。
+  - 告訴瑪拉（不擲）：野薔薇好感 +1；`start_commission { type: ct_type_rescue, target: starbelle }`（救援，小型，目標星旗）。
 
 **月台市・帶路（三階段）**
 
