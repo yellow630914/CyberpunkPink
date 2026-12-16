@@ -1,7 +1,7 @@
 // 驗收測試（目前會失敗）：0cs-1 城市的大事「整張的驗收」（讀正式包；1A＋1B＋1C 都交回、重建正式包之後才會過）。
 // 工單：dev/work/0cs-1-city-events.md（「整張的驗收」1～7；事件與旗標的對照照正式包實際讀的寫，見工單「介面（0cs 第 0 波定）」第 6 點）。
 // 不變式 3653～3654：同 0cs-1-city-events.test.ts（一件大事只在一個階段；旗標與 state.ext.cityevent 一致）。
-// 重建之前用 CPP_0CS_PACK=<暫存包> 跑。做完搬到 engine/tests/features/0cs-1-city-events.pack.test.ts（輔助 fixtures/0cs-pack.ts 搬到 tests/helpers/）。
+// 重建之前用 CPP_0CS_PACK=<暫存包> 跑。做完搬到 engine/tests/features/0cs-1-city-events.pack.test.ts（輔助 helpers/0cs-pack.ts 搬到 tests/helpers/）。
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Effect } from '../../src'

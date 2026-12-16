@@ -23,6 +23,7 @@ interface CommissionLike extends ContentEntry {
   grade?: unknown
   stages?: unknown
   series?: unknown
+  tags?: unknown
 }
 
 function gradeOf(c: CommissionLike): number {
@@ -47,6 +48,13 @@ export function rewardOf(k: Kernel, c: CommissionLike): number {
 
 const commissionOf = (k: Kernel, id: string): CommissionLike | undefined => (k.content.hasKind('commission') ? k.content.get<CommissionLike>('commission', id) : undefined)
 
+/** 系列或這件委託的標籤被內容篩選（contentOff）關掉了：不發出（系列自己不擋內容，但關掉的題材不該從這裡交到玩家手上）。 */
+function tagsOff(state: GameState, def: SeriesEntry, c: CommissionLike): boolean {
+  const off = state.rules.contentOff
+  const tags = [...(def.tags ?? []), ...(Array.isArray(c.tags) ? (c.tags as unknown[]) : [])]
+  return tags.some((t) => typeof t === 'string' && off.includes(t))
+}
+
 /** 這個委託成員現在可以發出（要有發出人在場的人才查；這裡只看成員自己：沒做過、沒在進行、requires 成立）。 */
 function issuable(k: Kernel, state: GameState, def: SeriesEntry, m: Member): boolean {
   if (m.type !== 'commission' || !m.issuer) return false
@@ -64,7 +72,7 @@ export function offersOf(k: Kernel, state: GameState, fixer: string) {
     for (const m of def.members) {
       if (m.issuer?.fixer !== fixer || !issuable(k, state, def, m)) continue
       const c = commissionOf(k, m.id)
-      if (!c || !Array.isArray(c.stages) || c.stages.length === 0) continue
+      if (!c || !Array.isArray(c.stages) || c.stages.length === 0 || tagsOff(state, def, c)) continue
       const title = isText(c.name) ? c.name : m.id
       const brief = isText(c.brief) ? c.brief : isText(def.journal?.summary) ? def.journal!.summary : title
       out.push({ id: offerIdOf(def.id, m.id), commission: clone(c), title, brief, reward: rewardOf(k, c), unknowns: [] })
@@ -82,7 +90,7 @@ export function topicsFor(k: Kernel, state: GameState, npc: string) {
     for (const m of def.members) {
       if (m.issuer?.npc !== npc || !issuable(k, state, def, m)) continue
       const c = commissionOf(k, m.id)
-      if (!c) continue
+      if (!c || tagsOff(state, def, c)) continue
       out.push({ id: offerIdOf(def.id, m.id), label: `接下：${isText(c.name) ? c.name : m.id}`, act: `${TAKE_ACT}:${def.id}:${m.id}` })
     }
   }
@@ -108,6 +116,7 @@ export function takeSeriesDraft(k: Kernel, state: GameState, act: string): Repor
   if (!at || !def || !m || !m.issuer?.npc) throw new ActionBlocked('沒有這件委託。')
   const c = commissionOf(k, m.id)
   if (!c) throw new ActionBlocked('沒有這件委託。')
+  if (tagsOff(state, def, c)) throw new ActionBlocked('這一類內容被你的內容篩選關掉了。')
   if (readSeries(state).done[m.id] !== undefined) throw new ActionBlocked('這件委託你已經做過了。')
   if (commissionActive(k, state, def.id, m.id)) throw new ActionBlocked('這件委託正在進行。')
   if (!testCond(k, state, m.requires)) throw new ActionBlocked(m.requires ? (k.conditions.explain(m.requires, { state, stats: k.stats, timeRules: k.timeRules }) ?? '現在還接不到這件委託。') : '現在還接不到這件委託。')

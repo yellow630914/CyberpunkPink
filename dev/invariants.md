@@ -5157,3 +5157,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3681 | 0cs-4B：指南的轉換器照原樣轉寫；沒寫的 tags、order 不補；格式錯的整張放著；name 同 title；出處記在 src；不篩選、不改寫文字。 | 0cs-4B | tools/import/tests/test_0cs4b.py |
 | 3682 | 0cs-3B：系列轉換器照表轉、不補沒寫的欄；格式錯、引用查不到、旗標不在命名空間的整個系列放著（連同它的委託與事件）；系列的 tags 抄到每個委託與事件成員；不篩字詞、不改寫。 | 0cs-3B | tools/import/tests/test_0cs3b.py |
 | 3683 | 0cs-3E：系列的編輯器工具只讀、只報，不改任何內容（listSeries、seriesMembers、seriesFlags 不改傳進來的世界；exportSeries 回傳複製品）。 | 0cs-3E | engine/tests/studio/0cs-3-series-studio.test.ts |
+| 3684 | 0cs-3A2：被內容篩選關掉的系列或成員不發出（中間人板子、NPC 話題、接下都擋；已接下的照常做完）。 | 0cs-3A2 | engine/tests/features/0cs-3-series.pack.test.ts |
