@@ -5169,3 +5169,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3693 | 高優先第 2 項：「目標」是這一場位階最高的敵人（精英以上；開戰時就在場外的不算）；全是雜兵的戰鬥不出這兩種事件；目標每退出戰鬥一次記一次 `target_out`，key 是退出的方式（how）、value 是那時的回合。 | 高優先第 2 項（DATA 9.2） | engine/tests/features/high-2-stream-goals.test.ts |
 | 3694 | 高優先第 2 項：`target_down_before_others` 只在這一場第一個被打倒（down、burnout、subdued、surrendered、pinned）的敵人就是目標時記一次；逃走、拔線、被帶走的不算打倒；同一步裡雜兵先倒、或之前已有敵人倒下都不記。 | 高優先第 2 項（DATA 9.2） | engine/tests/features/high-2-stream-goals.test.ts |
 | 3695 | 0ju-A：歡場任務點 3 掛在夢露身上；走過去進神社帶 enter_facility，新年參拜第一次一定出（guarantee_once）；玩家看得到的字沒有工單號開頭的括號備註。 | 0ju | engine/tests/features/0ju-a.test.ts |
+| 3696 | 高-3：一個人的身體只歸一個功能管（主角歸 creation、其餘歸 npcs）；夥伴做療程或手術要在名冊上、親密度到 companion.affinity 門檻，錢與時間由主角出，療程與休養記在他身上，夥伴的長不出主角用的 body_change 與每日事件。 | 高-3 | engine/tests/features/high-3-companion-body.test.ts |
+| 3697 | 高-4：車庫生技的療程不驗受體、不看蜜腺好感、不做手術；變異開始時就擲好，只在做完那次多長或縮一級，候選不含胸與臉，停掉就沒有。 | 高-4 | engine/tests/features/high-4-garage-bio.test.ts |

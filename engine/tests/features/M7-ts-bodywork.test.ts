@@ -111,7 +111,7 @@ describe('M7-ts-bodywork：功能與規則表', () => {
     expect(BW.BODY_CHANGE_POINT).toBe('body_change')
     expect(BW.BODYWORK_DAY_POINT).toBe('bodywork_day')
     const g = make()
-    expect(BW.bodyworkHere(g.k, g.state)).toEqual({ type: 'fac_tw_therapy', name: '療養院' })
+    expect(BW.bodyworkHere(g.k, g.state)).toEqual({ type: 'fac_tw_therapy', name: '療養院', source: 'nectar' })
     const away = make({ there: false })
     expect(BW.bodyworkHere(away.k, away.state)).toBeNull()
     expect(BW.courseQuote(away.k, away.state, BUST_HIP)).toBe('這裡沒有做身體療程的地方。')

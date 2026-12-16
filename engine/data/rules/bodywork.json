@@ -47,6 +47,20 @@
       ],
       "price": 300,
       "minutes": 60
+    },
+    "companion": {
+      "affinity": {
+        "course": 40,
+        "surgery": 60
+      }
+    },
+    "garage": {
+      "faction": "doujin",
+      "refuse_hostility": 40,
+      "price_pct": 40,
+      "days_per_step": 3,
+      "minutes": 90,
+      "mutation_pct": 30
     }
   }
 ]

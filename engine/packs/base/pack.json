@@ -2449,7 +2449,7 @@
     {"id":"electronics_row","name":"電器行","functions":["buy","sell","work"],"map":"map_fac_shop","staff":"店員","hours":{"time":["morning","noon","afternoon"]}},
     {"id":"apparel_shop","name":"服飾店","functions":["buy","sell"],"map":"map_fac_shop","staff":"店員","hours":{"time":["morning","noon","afternoon","prime"]},"craft":{"by":"shop"},"dye":true},
     {"id":"maker_direct","name":"原廠直營","functions":["buy"],"map":"map_fac_shop","staff":"店員","hours":{"time":["morning","noon","afternoon"]}},
-    {"id":"fan_stall","name":"同人攤","functions":["buy","sell"],"map":"map_fac_stall","staff":"攤主","hours":{"time":["prime","late"],"weekday":[5]},"craft":{"by":"doujin"},"unreg_desk":{"faction":"doujin"}},
+    {"id":"fan_stall","name":"同人攤","functions":["buy","sell"],"map":"map_fac_stall","staff":"攤主","hours":{"time":["prime","late"],"weekday":[5]},"craft":{"by":"doujin"},"unreg_desk":{"faction":"doujin"},"bodywork":{"garage":true}},
     {"id":"black_market","name":"黑市","functions":["buy","sell","info"],"map":"map_fac_stall","staff":"攤主","hours":{"time":["prime","late"]}},
     {"id":"bone_yard","name":"骨場","functions":["sell"],"map":"map_fac_stall","staff":"攤主","hours":{"time":["morning","noon","afternoon"]}},
     {"id":"cold_storage","name":"冷庫","functions":["buy","sell"],"map":"map_fac_stall","staff":"攤主","hours":{"time":["late"]}},

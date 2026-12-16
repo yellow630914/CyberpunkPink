@@ -265,7 +265,7 @@ describe('不變式 2034：正式基本世界（engine/packs/base/pack.json）',
     expect(r.inputs[0]).toMatchObject({ appliedId: 'chk_base', appliedRole: 'player' })
   })
 
-  it('空殼（只有 manifest）：--fill-legacy 過、補的是暫定基本世界的每個種類；不補是規則包引用的 27 條斷引用（以前鎖著 packs/base/pack.json 的那條，改用記憶體裡的空殼）', () => {
+  it('空殼（只有 manifest）：--fill-legacy 過、補的是暫定基本世界的每個種類；不補是規則包引用的 28 條斷引用（以前鎖著 packs/base/pack.json 的那條，改用記憶體裡的空殼）', () => {
     const shell = { path: SHELL, text: SHELL_TEXT }
     const f = run([shell], 'base', [RULES], true)
     expect(f.errors).toEqual([])
@@ -274,10 +274,10 @@ describe('不變式 2034：正式基本世界（engine/packs/base/pack.json）',
     expect(f.counts.total.entries).toBe(0)
     const r = run([shell], 'base', [RULES], false)
     expect(r.ok).toBe(false)
-    expect(r.errors.length).toBe(27)
+    expect(r.errors.length).toBe(28)
     expect(r.errors.every((e) => e.source === 'load' && e.pack === 'rules' && e.file === '@rules' && /^規則包的 \S+\/\S+.*要(勢力|物品|敵人)（(faction|item|enemy)） \S+，這個基本世界（含前面疊的包）裡沒有它。正式基本世界一定要帶它，或用自己的包蓋掉這條規則。$/.test(e.msg))).toBe(true)
     expect(r.load).toBeNull()
-    expect(r.notes.join('\n')).toMatch(/規則包不自給自足.*共 27 條.*faction 4 個.*item 7 個.*enemy 3 個.*正式基本世界一定要帶這些 id，或用自己的包蓋掉那幾條規則/)
+    expect(r.notes.join('\n')).toMatch(/規則包不自給自足.*共 28 條.*faction 4 個.*item 7 個.*enemy 3 個.*正式基本世界一定要帶這些 id，或用自己的包蓋掉那幾條規則/)
     expect(r.notes.join('\n')).toMatch(/--fill-legacy.*轉換期的權宜做法/)
   })
 

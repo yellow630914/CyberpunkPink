@@ -79,11 +79,12 @@ describe('M7-ts-data：規則表 bodywork_rule', () => {
 })
 
 describe('M7-ts-data：療養院', () => {
-  it('療養院（sanatorium）有 bodywork 欄位（空物件）；其他設施沒有；原本的欄位不動', () => {
+  it('療養院（sanatorium）有 bodywork 欄位（空物件）；車庫生技的同人攤（fan_stall）寫 garage: true（高優先第 4 項）；其他設施沒有；原本的欄位不動', () => {
     const sana = list('facility_type').find((f) => f.id === 'sanatorium')!
     expect(sana.bodywork).toEqual({})
     expect(sana).toMatchObject({ name: '療養院', functions: ['heal', 'train'], therapy: { kind: 'counsel' } })
-    expect(list('facility_type').filter((f) => f.bodywork !== undefined).map((f) => f.id)).toEqual(['sanatorium'])
+    expect(list('facility_type').find((f) => f.id === 'fan_stall')!.bodywork).toEqual({ garage: true })
+    expect(list('facility_type').filter((f) => f.bodywork !== undefined).map((f) => f.id).sort()).toEqual(['fan_stall', 'sanatorium'])
   })
 })
 

@@ -96,7 +96,7 @@ describe('M7-data-packs：規則包與基本世界', () => {
     const msgs = r.errors.map((e) => e.msg)
     expect(msgs.filter((m) => /skill|attribute/.test(m))).toEqual([])
     expect(r.errors.every((e) => e.source === 'load' && /的勢力 \S+ 查不到|的物品 \S+ 不在內容裡|的敵人 \S+ 不在內容裡/.test(e.msg))).toBe(true)
-    expect(r.errors.length).toBe(27)
+    expect(r.errors.length).toBe(28)
     const g = new Game({ features: allFeatures(), content: [RULES_PACK, { ...BASE_PACK, content: { faction: BASE_PACK.content.faction!, item: BASE_PACK.content.item!, enemy: BASE_PACK.content.enemy! } }] })
     for (const kind of RULES_FIXED) for (const e of g.k.content.list(kind)) expect([kind, e.id, g.k.content.originOf(kind, e.id)]).toEqual([kind, e.id, 'rules'])
   })

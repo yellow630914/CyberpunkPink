@@ -85,6 +85,9 @@
     },
     "unreg_desk": {
       "faction": "doujin"
+    },
+    "bodywork": {
+      "garage": true
     }
   },
   {
