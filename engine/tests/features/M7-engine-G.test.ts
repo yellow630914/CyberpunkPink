@@ -45,7 +45,8 @@ describe('不變式 2180：直播目標的事件多十一種、check 多 key、s
       expect(LIVE_EVENTS as readonly string[]).toContain(ev)
       expect(goalProblems({ ...ok, check: { event: ev } })).toEqual([])
     }
-    for (const ev of ['target_down_before_others', 'carrier_hit', 'escortee_hit', 'taste_hit_all', 'lace_alarm', 'link_count', 'branch_taken']) expect(goalProblems({ ...ok, check: { event: ev } }).join()).toContain('check.event')
+    // target_down_before_others 在高優先第 2 項接上了（engine/tests/features/high-2-stream-goals.test.ts）
+    for (const ev of ['carrier_hit', 'escortee_hit', 'taste_hit_all', 'lace_alarm', 'link_count', 'branch_taken']) expect(goalProblems({ ...ok, check: { event: ev } }).join()).toContain('check.event')
   })
 
   it('key 只給帶鍵的事件、stage 只能是 decisive 而且只給帶決定性標記的、value_min／value_max 只給帶一個數字的；value_min 不能大於 value_max', () => {

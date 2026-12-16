@@ -35,6 +35,8 @@ export const EVENTS = [
   // M7-engine-G BL1（dev/adr/0052 第一節）：副本模板的直播目標用到、引擎接得上的十一種
   'stage_without_link', 'link_held', 'decisive_without_combat', 'item_secured', 'decisive_clear', 'ally_overload', 'host_result',
   'opinion_cells_cleared', 'opinion_win_with_fake', 'opinion_cell_held_end', 'opinion_wind_end',
+  // 高優先第 2 項（PLAN 3.1；2026-12-16）：戰鬥裡「目標」（這一場位階最高的敵人，精英以上）的兩種，只讀退出戰鬥那一拍與戰鬥的單位
+  'target_out', 'target_down_before_others',
 ] as const
 export type LiveEvent = (typeof EVENTS)[number]
 export const EVENT_NAME: Record<LiveEvent, string> = {
@@ -44,6 +46,7 @@ export const EVENT_NAME: Record<LiveEvent, string> = {
   stage_without_link: '一個階段沒拿到連動', link_held: '拿到一個連動', decisive_without_combat: '決定性的一步沒有開打', item_secured: '東西拿到手', decisive_clear: '打贏決定性的那一場',
   ally_overload: '隊友過載', host_result: '場景的評價', opinion_cells_cleared: '對手的格子清空', opinion_win_with_fake: '用了假料贏下輿論戰',
   opinion_cell_held_end: '輿論戰結束時佔著的格', opinion_wind_end: '輿論戰結束時的風向',
+  target_out: '目標退出戰鬥', target_down_before_others: '先打倒目標，再打倒其他人',
 }
 /**
  * 帶數值的事件（到過的最高值；Session.peak）：每次升到新高記一次，value 是新的最高值。目標的 check.value 是門檻：到過這個值以上算一次（check 沒寫次數是「至少一次」）。
@@ -54,17 +57,21 @@ export const PEAK_EVENTS: readonly LiveEvent[] = ['alert_reach', 'trace_reach']
 export const RESULT_VALUES: Partial<Record<LiveEvent, readonly string[]>> = { opinion_result: ['major', 'minor', 'draw', 'lost'] }
 /**
  * 帶一個數字的事件（M7-engine-G BL1；不是新高，每一次都帶）：目標用 check.value_min、value_max 篩（不能寫 value）。
- * decisive_clear 是打了幾回合、item_secured 是拿到時的警戒、host_result 是場景的契合（獨角戲是節奏）、opinion_wind_end 是結束時的風向。
+ * decisive_clear 是打了幾回合、item_secured 是拿到時的警戒、host_result 是場景的契合（獨角戲是節奏）、opinion_wind_end 是結束時的風向、
+ * target_out 是目標退出時的回合（高優先第 2 項）。
  */
-export const NUMBER_EVENTS: readonly LiveEvent[] = ['decisive_clear', 'item_secured', 'host_result', 'opinion_wind_end']
-/** 帶一個鍵的事件（M7-engine-G BL1）：目標用 check.key 篩。link_held 是連動的 id、opinion_cell_held_end 是格子的 id、host_result 是場景評價那一級的 id。 */
-export const KEY_EVENTS: readonly LiveEvent[] = ['link_held', 'opinion_cell_held_end', 'host_result']
+export const NUMBER_EVENTS: readonly LiveEvent[] = ['decisive_clear', 'item_secured', 'host_result', 'opinion_wind_end', 'target_out']
+/**
+ * 帶一個鍵的事件（M7-engine-G BL1）：目標用 check.key 篩。link_held 是連動的 id、opinion_cell_held_end 是格子的 id、host_result 是場景評價那一級的 id、
+ * target_out 是怎麼退出的（戰鬥單位的 out：down、burnout、subdued、surrendered、fled、removed、jacked_out、pinned；高優先第 2 項）。
+ */
+export const KEY_EVENTS: readonly LiveEvent[] = ['link_held', 'opinion_cell_held_end', 'host_result', 'target_out']
 /**
  * 帶「決定性的那一步」標記的事件（M7-engine-G BL1）：目標寫 check.stage: 'decisive' 只數決定性那一步裡的。
  * 戰鬥的看開戰的人在 origin.ext 寫的 decisive（委託副本的最後一個階段：現實面與內海面都寫）；輿論戰的看結果那一拍的 decisive；副本的里程碑看 last。
  */
 export const STAGE_EVENTS: readonly LiveEvent[] = [
-  'crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'lethal_down', 'ally_overload', 'stage_done',
+  'crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'lethal_down', 'ally_overload', 'target_out', 'target_down_before_others', 'stage_done',
   'opinion_result', 'opinion_cells_cleared', 'opinion_win_with_fake', 'opinion_cell_held_end', 'opinion_wind_end',
 ]
 export const CHECK_STAGES = ['decisive'] as const
@@ -354,7 +361,7 @@ function checkFilterProblems(c: Record<string, unknown>): string[] {
   const p: string[] = []
   const ev = c.event as LiveEvent
   if (c.key !== undefined) {
-    if (!isText(c.key)) p.push('check.key 要是一個 id（連動、格子或評價那一級）')
+    if (!isText(c.key)) p.push('check.key 要是一個 id（連動、格子、評價那一級，或目標退出的方式）')
     else if (!KEY_EVENTS.includes(ev)) p.push(`check.key 只有帶鍵的事件能寫（${KEY_EVENTS.join('、')}）`)
   }
   if (c.stage !== undefined) {
@@ -391,7 +398,7 @@ export function readGoal(e: ContentEntry): GoalEntry | null {
   }
 }
 
-/** 一次事件帶的東西（events.ts 對出來、live.add 記下）：value 是數字或結果、key 是連動或格子、decisive 是決定性那一步裡的。 */
+/** 一次事件帶的東西（events.ts 對出來、live.add 記下）：value 是數字或結果、key 是連動、格子或退出的方式、decisive 是決定性那一步裡的。 */
 export interface HitFacts { event: string; value?: number | string; key?: string; decisive?: boolean }
 
 /** 有篩選（key、stage、value_min、value_max）的目標另外記次數用的鍵；沒有篩選回 undefined（照原本的鍵數）。同樣的條件得到同一個鍵。 */

@@ -5165,3 +5165,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3689 | 0js-A：event_seed 的 tokens 記在長出來的那一筆、放行時帶回代號（歡場代班失敗再排時同一位編輯）；晶片班殘留句不和場景矛盾；歡場任務點 3 有地點；新年參拜進行中神社有參拜事件；主畫面指南寫「更多」。 | 0js | engine/tests/features/0js-a.test.ts |
 | 3690 | 0jt：匯入存檔選檔後先問、取消不動；營業時間跨夜寫「隔天」；牆報副標含城市公告。 | 0jt | ui/tests/fixui/0jt.test.ts |
 | 3691 | 高-1：事件寫了 target／title／brief／pay 的 start_commission，生成的指名委託 target_faction、title、brief、reward 照寫；沒寫的欄位與以前一樣；AI 關著走得通。 | 高-1 | engine/tests/features/high-1-whisper.test.ts |
+| 3692 | 高優先第 2 項：直播目標的事件列表、欄位表（`stream_goal` 的 event 列舉與 key／stage／value_min／value_max 的 onlyWhen）與 `KEY_EVENTS`、`STAGE_EVENTS`、`NUMBER_EVENTS` 一致；`target_out`、`target_down_before_others` 只讀報告裡現有的拍子與戰鬥的單位，不加掛點、不 import 別的功能。 | 高優先第 2 項（PLAN 3.1；DATA 9.2；dev/adr/0122） | engine/tests/features/high-2-stream-goals.test.ts |
+| 3693 | 高優先第 2 項：「目標」是這一場位階最高的敵人（精英以上；開戰時就在場外的不算）；全是雜兵的戰鬥不出這兩種事件；目標每退出戰鬥一次記一次 `target_out`，key 是退出的方式（how）、value 是那時的回合。 | 高優先第 2 項（DATA 9.2） | engine/tests/features/high-2-stream-goals.test.ts |
+| 3694 | 高優先第 2 項：`target_down_before_others` 只在這一場第一個被打倒（down、burnout、subdued、surrendered、pinned）的敵人就是目標時記一次；逃走、拔線、被帶走的不算打倒；同一步裡雜兵先倒、或之前已有敵人倒下都不記。 | 高優先第 2 項（DATA 9.2） | engine/tests/features/high-2-stream-goals.test.ts |
