@@ -135,7 +135,8 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <div v-if="deck?.has && selCell" class="swap" data-testid="slot-detail">
         <template v-if="selPiece">
           <div class="kv"><span>{{ withoutGradeMark(selPiece.piece.name, selPiece.piece.grade) }}</span><b><GradeBadge :grade="grade(selPiece.piece.grade)" /></b></div>
-          <div v-for="l in constructLines(selEntry)" :key="l[0]" class="kv"><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
+          <p v-if="selEntry?.desc" class="desc" data-construct-desc>{{ selEntry.desc }}</p>
+          <div v-for="l in constructLines(selEntry, (id) => eng.contentName('weapon_class', id))" :key="l[0]" class="kv"><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
           <ItemInfo :id="selPiece.piece.id" fold data-construct-info />
           <p v-if="selPiece.note" class="warn-t note" data-testid="over-note">{{ selPiece.note }}</p>
           <div class="go"><ReasonButton sm :reason="removeWhy(selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
@@ -237,6 +238,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
 .row.two { grid-template-columns: minmax(0, 1fr) auto; }
 .step { display: inline-flex; gap: var(--space-3); }
 .note { font-size: var(--fs-sm); margin: var(--space-3) 0; }
+.desc { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .reserved { opacity: .6; }
 .mates { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .mate { display: grid; text-align: left; padding: var(--space-2) var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); font: 800 var(--fs-sm) var(--font); cursor: pointer; box-shadow: inset 0 0 0 2px var(--g3); }

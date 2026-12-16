@@ -92,6 +92,8 @@ const stageOpen = ref(true)
 const flashStar = ref(false)
 function flash() { flashStar.value = false; void nextTick(() => { flashStar.value = true; setTimeout(() => { flashStar.value = false }, 1800) }) }
 const runView = computed(() => (runOn.value ? e.commission.view() : null))
+/** 階段框縮小成底下那一條（StageDialog 的 .bar，固定在畫面底）：主畫面在下面讓出它的高度，不蓋住下半截的按鈕列（0ir） */
+const stageBar = computed(() => !!runView.value && (runView.value.step === 'face' || runView.value.step === 'branch') && !stageOpen.value)
 /** 委託地圖：選面與選路時人還在街上、副本的地圖還沒開（開了才有），所以只有「玩」的時候才畫 */
 const runGrid = computed(() => (runView.value?.step === 'play' ? e.world.grid() : null))
 const runStar = computed(() => { const a = runOn.value ? e.commission.goal()?.at : null; return a && runGrid.value && a.sheet === runGrid.value.sheet ? a.at : null })
@@ -536,7 +538,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 </script>
 
 <template>
-  <div class="screen">
+  <div class="screen" :data-stage-bar="stageBar ? 'on' : undefined">
     <StatusBar />
     <RunHeader v-if="runOn" v-model:rail="railOpen" class="runhd" />
     <div class="main" :data-mtab="mobileTab" :data-home="homeOn ? 'on' : undefined" :data-home-build="homeBuild ? 'on' : undefined">
@@ -702,6 +704,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 
 <style scoped>
 .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.screen[data-stage-bar] .main { padding-bottom: calc(var(--space-4) + var(--stage-bar-h, 44px) + var(--space-3)); }
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr) 330px; gap: var(--space-4); padding: var(--space-4); }
 .col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
 .mtools { display: none; }

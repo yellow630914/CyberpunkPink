@@ -71,7 +71,7 @@ describe('放大與進階工作台在最上層（0ip-I）', () => {
     // 沒有寫死的色碼
     expect(v + s).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![0-9a-zA-Z-])/)
   })
-  it('版本的「›」在最後一版、「‹」在第一版真的 disabled', async () => {
+  it('版本的「›」在最後一版、「‹」在第一版標 aria-disabled', async () => {
     const { e, pinia, subject } = await setup()
     const key = e.images.portraitKey(subject)
     e.images.portrait(subject, { current: true })
@@ -81,8 +81,8 @@ describe('放大與進階工作台在最上層（0ip-I）', () => {
     await e.images.load(key)
     expect(e.images.view(key).versions.length).toBe(2)
     const h = await render(pinia, ImageVersions, { imgKey: key })
-    expect(h).toMatch(/data-next[^>]*disabled|disabled[^>]*data-next/)
-    expect(h).not.toMatch(/data-prev[^>]*disabled|disabled[^>]*data-prev/)
+    expect(h).toMatch(/data-next[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-next/)
+    expect(h).not.toMatch(/data-prev[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-prev/)
   })
 })
 

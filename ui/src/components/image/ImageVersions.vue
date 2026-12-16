@@ -145,8 +145,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
     <div v-else-if="meta" class="iv-none" data-no-preview>圖（無法預覽）<small>{{ meta.w }}×{{ meta.h }}</small></div>
     <div v-else class="iv-empty"><slot name="empty" /></div>
     <template v-if="view.versions.length > 1">
-      <button type="button" class="iv-nav l" aria-label="上一版" :class="{ off: idx <= 0 }" :disabled="idx <= 0" data-prev @click="step(-1)">‹</button>
-      <button type="button" class="iv-nav r" aria-label="下一版" :class="{ off: idx >= view.versions.length - 1 }" :disabled="idx >= view.versions.length - 1" data-next @click="step(1)">›</button>
+      <button type="button" class="iv-nav l" aria-label="上一版" :class="{ off: idx <= 0 }" :aria-disabled="idx <= 0 ? 'true' : undefined" data-prev @click="step(-1)">‹</button>
+      <button type="button" class="iv-nav r" aria-label="下一版" :class="{ off: idx >= view.versions.length - 1 }" :aria-disabled="idx >= view.versions.length - 1 ? 'true' : undefined" data-next @click="step(1)">›</button>
     </template>
   </figure>
   <p v-if="caption" class="iv-cap" data-caption>{{ caption }}</p>
@@ -215,7 +215,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 .iv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 56px; border: 0; cursor: pointer; background: var(--bg-1); color: var(--ink); font: 900 var(--fs-xl) var(--font); opacity: .85; }
 .iv-nav:hover { opacity: 1; background: var(--bg-2); }
 .iv-nav.l { left: 0; } .iv-nav.r { right: 0; }
-.iv-nav.off, .iv-nav:disabled { opacity: .25; cursor: default; color: var(--ink-3); background: var(--bg-2); }
+.iv-nav.off, .iv-nav[aria-disabled="true"] { opacity: .25; cursor: default; color: var(--ink-3); background: var(--bg-2); }
 .iv-bar { justify-content: flex-start; flex-wrap: wrap; }
 .iv-label { font-size: var(--fs-fine); font-weight: 800; color: var(--ink-2); }
 .iv-up { position: relative; overflow: hidden; cursor: pointer; }

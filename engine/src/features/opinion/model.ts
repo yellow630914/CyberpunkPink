@@ -153,6 +153,11 @@ export interface OpinionRules {
   shift: number
   /** 對手一回合最多掃幾輪行動表（V39） */
   sweeps: number
+  /**
+   * 每回合過幾分鐘（使用者 2026-12-16：輿論戰每回合花時間）：一回合是一天裡的一個時段（OPINION 4.2），一個時段 4 小時（CORE_RULES 時間一節：一天六個時段）＝ 240，
+   * 六回合剛好一天、小的議題四回合 16 小時。每一回合結束（對手做完）加一次；委託副本裡（時間照階段算）與直播的時段裡（時間照開播的時數算）不另外加；認輸、收買不花。
+   */
+  round_minutes: number
   /** 難度對對手公關點的加減（BALANCE 7.2；公關點最少 1） */
   pr_by_difficulty: Record<string, number>
   /** 各路數的編輯點照階數的一半：up 進位、down 捨去（OPINION 4.3b；路數 id 照 actor.ext.paths） */
@@ -194,7 +199,7 @@ export interface AfterRule {
 export const DEFAULT_OPINION_RULES: OpinionRules = {
   rounds: 6, short_rounds: 4, open_hand: 3, draw: 2, hand_max: 5, ep_base: 2, empty_def: 2, foe_def_base: 3, voice_max: 10, wind_max: 5, big_gap: 4,
   grade_fuel: [0, 0, 1, 1, 2], line_cred: { high: 60, low: 30 },
-  army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3,
+  army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3, round_minutes: 240,
   // custom 這一項留著（格式與舊的內容包照讀），但已經不用到：自訂難度讀存檔規則的 rules.prOffset（foe.ts 的 prPoints）
   pr_by_difficulty: { story: -1, easy: -1, normal: 0, hard: 1, legend: 2, custom: 0 },
   ep_paths: { streamer: 'up', idol: 'up', socialite: 'down', fixer: 'down' }, ep_cap_max: 3, desk_max: 2, bring_max: 6,
@@ -218,7 +223,7 @@ export const isText = (v: unknown): v is string => typeof v === 'string' && v.tr
 const intIn = (v: unknown, lo: number, hi: number): v is number => isSafeInt(v) && v >= lo && v <= hi
 const gradeList = (v: unknown): v is number[] => Array.isArray(v) && v.length === 5 && v.every((n) => intIn(n, -20, 20))
 
-const INT_RULES = [['rounds', 1, 12], ['short_rounds', 1, 12], ['open_hand', 0, 10], ['draw', 0, 10], ['hand_max', 1, 10], ['ep_base', 0, 10], ['empty_def', 0, 10], ['foe_def_base', 0, 10], ['voice_max', 1, 30], ['wind_max', 1, 20], ['big_gap', 1, 50], ['mute', 0, 10], ['shift', 0, 10], ['sweeps', 1, 10]] as const
+const INT_RULES = [['rounds', 1, 12], ['short_rounds', 1, 12], ['open_hand', 0, 10], ['draw', 0, 10], ['hand_max', 1, 10], ['ep_base', 0, 10], ['empty_def', 0, 10], ['foe_def_base', 0, 10], ['voice_max', 1, 30], ['wind_max', 1, 20], ['big_gap', 1, 50], ['mute', 0, 10], ['shift', 0, 10], ['sweeps', 1, 10], ['round_minutes', 0, 1440]] as const
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []

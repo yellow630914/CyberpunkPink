@@ -56,32 +56,50 @@ function flagText(k: Kernel, name: string): string | undefined {
   if (title !== undefined) return `要先完成『${title}』`
   // 0ip-B：旗標是事件發的委託做完時才立的（start_commission 的 on_done 寫 flag story:<名字>）：寫「做完『<事件名>』的委託」；不是任務點、也不是委託，才用核心的通用句
   const ev = commissionWriters(k).get(name)
-  if (ev !== undefined) return `要先做完『${ev}』的委託`
+  if (ev !== undefined) return `要先做完『${ev.title}』的委託${commissionSource(k, ev.event)}`
   return WORLD_FLAG_TEXT[name]
 }
 
 /** 世界旗標（不是任務點、也不是委託寫的：引擎立的）的說明句；旗標名不含 story: 前綴。 */
 const WORLD_FLAG_TEXT: Record<string, string> = { wall_crossed: '要先越過牆' }
 
+const TRACK_LABEL: Record<string, string> = { hp: '生命', load: '感載', sink: '沉溺', afterglow: '餘韻' }
+
+/**
+ * 這件委託從哪裡接（0ir：夜后的門只寫「要先做完『牆薄一點』的委託」，玩家不知道去哪接）：事件的條件與觸發寫成一句話，
+ * 例「（沉溺到 100 以上，夜后每天早上有機會用耳語通知把它送來）」。事件的資料沒給可以寫的條件就不寫（回空字串）。
+ */
+function commissionSource(k: Kernel, ev: Record<string, unknown>): string {
+  const reqs = (Array.isArray(ev.requires) ? ev.requires : ev.requires ? [ev.requires] : []).filter(isRecord)
+  const tracks = reqs.filter((r) => r.kind === 'track' && isNum(r.min) && typeof r.track === 'string').map((r) => `${TRACK_LABEL[r.track as string] ?? String(r.track)}到 ${r.min} 以上`)
+  const lure = reqs.find((r) => r.kind === 'lure_open' && isText(r.ai))
+  const who = lure ? (k.content.get<{ id: string; name?: unknown }>('rogue_ai', lure.ai as string)?.name) : undefined
+  const trig = Array.isArray(ev.triggers) ? ev.triggers : []
+  if (!isText(who) && tracks.length === 0) return ''
+  const when = trig.includes('daily') ? '每天早上有機會' : '有機會'
+  return `（${tracks.length ? `${tracks.join('、')}，` : ''}${isText(who) ? who : '對方'}${when}用耳語通知把它送來，收到後打開看就接得到）`
+}
+
 /** 事件裡 start_commission 的 on_done 立的旗標 → 事件的名字；照事件那一串內容的身分快取。 */
-const COMMISSION_FLAGS = new WeakMap<Kernel, { events: readonly unknown[]; map: Map<string, string> }>()
-function commissionWriters(k: Kernel): Map<string, string> {
+const COMMISSION_FLAGS = new WeakMap<Kernel, { events: readonly unknown[]; map: Map<string, { title: string; event: Record<string, unknown> }> }>()
+function commissionWriters(k: Kernel): Map<string, { title: string; event: Record<string, unknown> }> {
   if (!k.content.hasKind('event')) return new Map()
   const list = k.content.list<{ id: string; name?: unknown }>('event')
   const hit = COMMISSION_FLAGS.get(k)
   if (hit && hit.events.length === list.length && hit.events.every((e, i) => e === list[i])) return hit.map
-  const map = new Map<string, string>()
+  const map = new Map<string, { title: string; event: Record<string, unknown> }>()
   const prefix = storyFlag('')
+  let current: Record<string, unknown> = {}
   const walk = (v: unknown, title: string, inDone: boolean): void => {
     if (Array.isArray(v)) { for (const x of v) walk(x, title, inDone); return }
     if (!isRecord(v)) return
     if (inDone && v.kind === 'flag' && typeof v.key === 'string' && v.key.startsWith(prefix) && v.value !== false) {
       const name = v.key.slice(prefix.length)
-      if (!map.has(name)) map.set(name, title)
+      if (!map.has(name)) map.set(name, { title, event: current })
     }
     for (const [key, x] of Object.entries(v)) walk(x, title, inDone || (key === 'on_done' && v.kind === 'start_commission'))
   }
-  for (const e of list) if (isText(e.name)) walk(e, e.name, false)
+  for (const e of list) if (isText(e.name)) { current = e as Record<string, unknown>; walk(e, e.name, false) }
   COMMISSION_FLAGS.set(k, { events: [...list], map })
   return map
 }

@@ -75,6 +75,13 @@ const dye = computed(() => (sel.value?.crafted ? dyeOfColors(eng.dye.colorsOf(se
 const licence = computed(() => (sel.value && !sel.value.crafted ? eng.craft.licence(sel.value.stack.id) : null))
 /** 構裝（內海的程式）那一疊：內容上的說明與數字（0ip-B：背包裡只寫「構裝」「I」，沒有效果） */
 const construct = computed(() => (sel.value?.category === 'construct' ? eng.deck.construct(sel.value.stack.id) : undefined))
+/** 原型的名字（霰彈槍、手槍……）：武器構裝的種類那一行用 */
+const archetypeName = (id: string): string | undefined => eng.contentName('weapon_class', id)
+/** 這間店這一類東西已經收了不少，現在每件收購遞減到幾倍（引擎報價的一步 decay）；沒有遞減不寫（0ir：賣出去之後再看，價錢會比賣前低，要說為什麼） */
+const decayOf = (r: { quote: { steps: Array<{ id: string; mult: number }> } }): string | null => {
+  const d = r.quote.steps.find((x) => x.id === 'decay')
+  return d ? d.mult.toFixed(2) : null
+}
 const uidOf = computed(() => (typeof sel.value?.stack.data?.uid === 'string' ? sel.value.stack.data.uid : undefined))
 /** 賣給腳下的店：每一間收這一類的店各一列（引擎的 sellHere：價錢與擋住的原因） */
 const sellRows = computed(() => (sel.value ? eng.trade.sellHere(sel.value.stack.id, uidOf.value) : []))
@@ -206,15 +213,14 @@ function doQuick() {
         </template>
         <template v-else-if="construct">
           <p v-if="construct.desc" class="desc" data-construct-desc>{{ construct.desc }}</p>
-          <div v-for="l in constructLines(construct)" :key="l[0]" class="kv" data-construct-row><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
-          <div v-if="(construct.slots ?? 1) > 1" class="kv" data-construct-slots><span>佔用</span><b>{{ construct.slots }} 個構裝槽</b></div>
+          <div v-for="l in constructLines(construct, archetypeName)" :key="l[0]" class="kv" data-construct-row><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
         </template>
         <div v-else-if="licence" class="kv" data-licence><span>授權書</span><b>教：{{ licence.name }}{{ licence.known ? '（已經會了）' : '' }}</b></div>
         <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（系統算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
         <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :crafted="sel.crafted" :stack="sel.stack" data-bag-info />
         <template v-if="sellRows.length">
           <p class="h mt">賣給這裡</p>
-          <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag kind="acc" :amount="r.price" /><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>
+          <div v-for="r in sellRows" :key="r.shop" class="kv" :class="{ 'is-unavailable': !!r.block }" :title="r.block ?? undefined" data-sell-here :data-shop="r.shop"><span>{{ r.name }}</span><b><MoneyTag kind="acc" :amount="r.price" /><small v-if="decayOf(r)" class="sub" data-sell-decay>　收購遞減 ×{{ decayOf(r) }}</small><small v-if="r.block" class="sub">　{{ r.block }}</small></b></div>
         </template>
         <p v-if="sel.what && equipWhy && !lock" class="why" data-equip-why>{{ equipWhy }}</p>
         <div class="go">

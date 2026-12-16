@@ -570,6 +570,15 @@
         "lenient": "validate 不查 admin；netcombat 讀的時候把壞的當沒有。",
         "order": 30
       }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "這一件做什麼、有什麼效果，短句。背包與構裝槽點開時顯示。",
+        "widget": "longtext",
+        "order": 31
+      }
     }
   },
   "required": [
@@ -592,6 +601,7 @@
       "id": "cs_pulse_2",
       "class": "weapon",
       "name": "脈衝槍",
+      "desc": "短短一句：這一件做什麼、有什麼效果。",
       "series": "cs_pulse",
       "grade": 2,
       "slots": 1,

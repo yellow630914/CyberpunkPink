@@ -1272,7 +1272,7 @@ describe('進行中的限制（活動 opinion）', () => {
     const g = make()
     const reports = [...begin(g), ...turn(g), ...g.commit(concede(g.k, g.state))]
     for (const r of reports) {
-      expect(r.changes.every((c) => ['uid', 'rng', 'opinion.war', 'snapshot.take', 'report.fold'].includes(c.op)), r.action).toBe(true) // 開戰前的快照（solo 也留，乙 11）
+      expect(r.changes.every((c) => ['uid', 'rng', 'opinion.war', 'snapshot.take', 'report.fold', 'time'].includes(c.op)), r.action).toBe(true) // 開戰前的快照（solo 也留，乙 11）；time：每回合一個時段（0ir）
       expect(tags(r).some((t) => t.startsWith('login') || t.includes('trace'))).toBe(false)
     }
   })
