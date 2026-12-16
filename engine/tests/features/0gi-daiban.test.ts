@@ -148,8 +148,8 @@ describe('0gi：代班（org_pleasure 3c）玩家路徑', () => {
     g.commit(shift(g.k, g.state, JOB, 2, 'awake'))
     const ev = eventView(g.k, g.state)
     expect(ev, '下班前編輯進來').not.toBeNull()
-    // 0hb：選項照打工選的做法出現（清醒模式只有 o2；戴晶片的 o1 要選晶片模式）
-    expect(ev!.options.map((o) => o.id)).toEqual(['o2'])
+    // 0hb：選項照打工選的做法出現（清醒模式有 o2；戴晶片的 o1 要選晶片模式）；0jl：不進場景的 o3 不看做法，都在
+    expect(ev!.options.map((o) => o.id)).toEqual(['o2', 'o3'])
     g.commit(chooseOption(g.k, g.state, 'o2'))
     expect(sceneRawOf(g.state)).toMatchObject({ nature: 'work', role: 'worker' })
   })
