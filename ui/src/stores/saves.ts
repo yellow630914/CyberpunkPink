@@ -123,11 +123,13 @@ export const useSaves = defineStore('saves', () => {
     const prevEngine = e.save()
     const prevLegacy = g.serialize()
     const undoWorld = e.setWorldKind('formal')
-    const restore = (): void => { if (undoWorld) { undoWorld() } else e.load(prevEngine) }
+    const prevPacks = e.packsInUse()
+    const restore = (): void => { if (undoWorld) { undoWorld() } else { e.usePacks(prevPacks); e.load(prevEngine) } }
     const bad = e.checkSave(r.bundle.engine) ?? legacyProblem(r.bundle.legacy)
     if (bad) { undoWorld?.(); return bad }
     try {
-      const err = e.load(r.bundle.engine)
+      // 0jc：先把這一局開局用的玩家世界包（存檔記的）套回來再讀；讀失敗引擎store 會把包換回原樣
+      const err = e.load(r.bundle.engine, id => useEditor().packById(id))
       if (err) { undoWorld?.(); return err }
       g.hydrate(r.bundle.legacy as unknown as Parameters<typeof g.hydrate>[0])
       remindPacks()

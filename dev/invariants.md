@@ -5095,3 +5095,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3619 | 0jb：夜鶯島的切入口讀的 `nightingale_island_open` 有寫入者（夜鶯線 ③ 完成）。 | 0jb | tests/data/0jb.test.ts |
 | 3620 | 0jb：設計書沒有留親衛隊三位隊長關係線的 TODO。 | 0jb | tests/data/0jb.test.ts |
 | 3621 | 0jb：NPCS 鉤子不把畢業、九號塔、那場爆炸寫成主線（「這條線」「任務線」「起點」），統一說小線。 | 0jb | tests/data/0jb.test.ts |
+| 3622 | 0jc：讀檔（`saves.loadRaw` 的所有入口）前先把存檔記的玩家世界包（id、順序）從本機的包套回來；存檔沒記包就換回不疊包。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3623 | 0jc：包找不到或版本不同，照樣讀進來（找不到用原版內容、版本不同用現在存著的），玩家看得到提示並打開載入報告。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3624 | 0jc：讀檔失敗（引擎回傳原因、或丟錯）時，疊著的包換回讀檔前那一組，原本那一局不變。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3625 | 0jc：套回來之後再存，`state.packs` 還是那幾包。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
