@@ -54,7 +54,7 @@ import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as f
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, callExamples, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
 import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, PasserView, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
@@ -2817,6 +2817,8 @@ export const useEngine = defineStore('engine', () => {
     /** 稱呼（NPC_SYSTEM 7.0）：你怎麼叫他、他怎麼叫你；沒填的是空字串。字數上限、能不能改與原因是引擎的 */
     callNames: (id: string): { call_them: string; call_me: string } => { void state.value; const c = callNamesOf(game.state, id); return { call_them: c.call_them ?? '', call_me: c.call_me ?? '' } },
     callMax: CALL_MAX,
+    /** 稱呼範例（引擎的 callExamples；內容篩選與排序是引擎的）：只是可以點的字，點了填進輸入框，玩家照樣自己寫 */
+    callExamples: (side: 'them' | 'me'): Array<{ id: string; text: string; group: string | null }> => { void state.value; return ask(() => callExamples(game.k, game.state, side), []) },
     callNamesBlock: (id: string, names: { call_them: string; call_me: string }): string | null => { void state.value; return callNamesBlock(game.state, id, names) },
     /** 改稱呼：玩家寫的字原樣送出（空字串是清掉） */
     setCallNames: (id: string, names: { call_them: string; call_me: string }) => commitDrafts(() => callNamesDraft(game.k, game.state, id, names), '改稱呼'),
