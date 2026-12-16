@@ -4785,7 +4785,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3310 | 立繪預處理的 token（沒有紀錄可記）記到「其他」；分鏡的有紀錄，引擎已經記進那一則，介面不重複記。 | 0ek-U | ui/tests/image/0ek-u-image-ui.test.ts |
 | 3311 | 重新分段（自動或手動）換掉舊插圖時，舊圖在新圖第一次存好之後才刪；生圖失敗或取消時舊圖還在，重試畫好才換掉；手動分段沒有要重畫的位置時，沒勾的舊圖直接刪。 | 0ip-I | engine/tests/shell/0ip-i-image-replace.test.ts |
 | 3312 | 放大的圖與進階工作台都放在最上層（Teleport 到 body），放大比自由行動列與 toast 還高；放大開著時 Esc 只關放大、不開遊戲選單；工作台開著時 Esc 只收工作台。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
-| 3313 | 版本的「›」在最後一版、「‹」在第一版是真的 disabled。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
+| 3313 | 版本的「›」在最後一版、「‹」在第一版標 aria-disabled（全站規則：按鈕不用 disabled 屬性，UI-FIX-1）、灰掉、按了不動。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
 | 3314 | 只預處理的結果可以「用這個送出」或帶進正向欄；重新分鏡與只預處理進行中，按鈕寫進行中並灰掉。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
 | 3315 | 不能微調時留一個灰掉的「微調」並寫原因；紀錄插圖的微調照插圖那一條路由判斷。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
 | 3316 | 用途與服務一列只說「已填，未測連線」，不打勾、不說接得上；連不到本機服務時先說服務有沒有開、網址與埠，再說 CORS；圖存放的說明不寫 IndexedDB、不說圖一定不進存檔、不提「進階模式」。 | 0ip-I | ui/tests/image/0ip-i-image-ui.test.ts |
@@ -4811,3 +4811,19 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3336 | 交通站表的目的地不列現在這一站（環線也不列）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
 | 3337 | 畫面：兌換窗口的字；背包構裝的等級與合法性照內容、詳情欄寫說明；單位標籤寫中文名、沒名字的不列；形狀類寫「沒特別改過」；路人句不接出「。。」；網內串流的 `<net>`；不在隊上的夥伴標註；拘束類道具有用法；視窗模式的地圖不能被捲動。 | 0ip-B | ui/tests/fix/0ip-b.test.ts |
 | 3338 | 每個 ui/src 的 .vue 單檔都解析得過、樣式區塊都編得過（vite 開得起來；vue-tsc 與 SSR 測試抓不到樣式語法錯）。 | 0ip 擋住（QuestDialog 少一個 }） | ui/tests/fix/sfc-styles.test.ts |
+| 3339 | 歡場 org_pleasure/3、蜜腺 fc_nectar/2、夜鶯 fc_nightingale/2a、黑泉 fc_blackspring/2b 的成人選項只標選項：fc_nectar 的「接受流動體驗」帶 `tendency:性別流動`、fc_nightingale 的「讓它留客」帶 `tendency:束縛`、fc_blackspring 的「走進格窗的另一邊」帶 `tendency:修女`，另一邊的選項不掛標籤；歡場代班選項不掛標籤；四條線整條線都不帶標籤 | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3340 | 性別流動、束縛、修女、人偶晶片的失憶工作（`puppet_amnesia`）個別關掉或四個全關：四條線的結局走得到、這幾個任務點開得了；掛標籤的選項在標籤關掉時被藏、不掛的選項照常列出 | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3341 | 四個選項的標籤與設計書（QUESTS.md）選項行括號裡寫的一致；三條線的標籤欄寫「整條線不帶」；設計書沒有「成人題材全關時，代班改成陪酒」 | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3342 | 夜鶯 netfight 之後接 choice：fc_nightingale/2 只設 `fc_nightingale_fought`，2a 兩個選項都給 `fc_nightingale_tester`／`fc_nightingale_profiled`／夜鶯好感 +10；黑泉 3 在 2b 的 `fc_blackspring_window_done` 之後；蜜腺兩個選項都設 `fc_nectar_rest` | 0h5 | engine/tests/data/0h5-adult-option-tags.test.ts |
+| 3343 | 網內店「賣」分頁（與背包同一個來源 `gradeOfId`）的構裝等級照內容寫的，不一律 I | 0ir-M | ui/tests/fix/0ir-m.test.ts「網內店『賣』分頁的構裝等級」 |
+| 3344 | 正式包每一件構裝都有 `desc`，沒有設計時的開發註記；III 級起接進階、IV 級接終極 | 0ir-M | engine/tests/features/0ir-m.test.ts「構裝都有說明」 |
+| 3345 | 構裝詳情（`constructLines`）寫種類、傷害、射程、佔用幾個構裝槽（1 槽也寫） | 0ir-M | ui/tests/fix/0ir-m.test.ts「背包與構裝槽點開」 |
+| 3346 | 居民之門的原因寫出事件發的委託從哪裡接（條件與觸發照事件的資料）：夜后＝沉溺到 100 以上、每天早上、耳語通知 | 0ir-M | engine/tests/features/0ir-m.test.ts「夜后的門」 |
+| 3347 | 賣分頁每一列的價是「再放進車會拿到的價」（車裡同類別先賣的東西算進收購遞減），與結帳一致；背包「賣給這裡」寫收購遞減 | 0ir-M | ui/tests/fix/0ir-m.test.ts「賣價前後一致」 |
+| 3348 | 地圖只比視窗大 `EDGE_SLACK` 格以內時整邊都畫；更大的地圖捲到盡頭時最右、最下一格一定在視窗裡 | 0ir-M | ui/tests/fix/0ir-m.test.ts「蜂巢西棟小地圖」、ui/tests/world/M7-ui-gridmap-viewport.test.ts |
+| 3349 | 縮小階段框成底下一條時，主畫面底下讓出條的高度 | 0ir-M | ui/tests/fix/0ir-m.test.ts「副本縮小階段框」 |
+| 3350 | 茶水間事件（`cm_civilian_witness`）開場交代年輕社員是委託對象那家公司的員工 | 0ir-M | engine/tests/features/0ir-m.test.ts「茶水間事件」 |
+| 3351 | 自己發起的輿論戰每回合結束過 `opinion_rule.round_minutes`（240）分鐘；委託副本裡、直播時段裡、認輸、收買不花；規則表寫 0 就不花 | 0ir-M | engine/tests/features/0ir-m.test.ts「輿論戰每回合花時間」、engine/tests/features/M5-opinion-face.test.ts「副本裡的輿論戰」 |
+| 3352 | 單張失敗列有「知道了」，清掉那一張已結束的工作；沒設服務的失敗句在路由已接得上時不再顯示（日誌最後與單張圖兩處）。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
+| 3353 | 下載的圖檔名版本寫該版在清單裡的順位 `v{序號}`，不是時間戳。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
+| 3354 | 有工作或面板展開的插圖列在紀錄的工具列獨佔一行。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |

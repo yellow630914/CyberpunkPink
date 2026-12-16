@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, GameState, Kernel, Launch, ReportDraft } from '../../src'
-import { ActionBlocked, meterOf } from '../../src'
+import { ActionBlocked, meterOf, toMinutes } from '../../src'
 import { effectProblems, playSkipped, rewriteEffects } from '../../src/features/defeat/body'
 import { mediaFeature, readMedia } from '../../src/features/media'
 import type { FootageInit } from '../../src/features/media/ops'
@@ -407,6 +407,15 @@ describe('交回：非決定性的一段（V38）', () => {
     g.commit(concede(g.k, g.state))
     expect(readWar(g.state)).toBeNull()
     expect(ends.map((e) => e.outcome)).toEqual(['lost'])
+  })
+
+  it('副本裡的輿論戰結束回合不另外花時間（時間照階段算；0ir：自己發起的才每回合 4 小時）', () => {
+    const g = make()
+    enter(g)
+    const t0 = toMinutes(g.state.time)
+    turn(g)
+    expect(W(g).round).toBe(2)
+    expect(toMinutes(g.state.time)).toBe(t0)
   })
 
   it('face.opinion 進行中活動是它；活動的 opinion（自己發起）不認它', () => {

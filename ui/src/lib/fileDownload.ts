@@ -8,8 +8,8 @@ export function safeFileName(name: string, fallback = 'download'): string {
 }
 
 /** 圖的檔名：「名字-立繪-v3.png」。名字沒有就不寫；副檔名照 mime（不認得是 png）。 */
-export function imageFileName(o: { kind: 'portrait' | 'scene'; name?: string; version: string; mime?: string }): string {
-  const tail = o.version.slice(o.version.indexOf('~') + 1)
+export function imageFileName(o: { kind: 'portrait' | 'scene'; name?: string; seq: number; mime?: string }): string {
+  const tail = `v${o.seq}`
   const ext = o.mime?.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png'
   const parts = [o.name?.trim() || '', o.kind === 'portrait' ? '立繪' : '插圖', tail].filter((x) => x !== '')
   return `${safeFileName(parts.join('-'), '圖')}.${ext}`

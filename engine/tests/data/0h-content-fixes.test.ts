@@ -31,11 +31,8 @@ describe('0h0：成人選項的標籤只標選項', () => {
     expect(o2a.find((o) => o.label === '面談後的一杯酒')!.tags).toBeUndefined()
   })
 
-  it('歡場代班與 nectar／nightingale／blackspring 維持原樣', () => {
-    expect(quest('org_pleasure').tags).toBeUndefined()
-    expect(quest('fc_nectar').tags).toEqual(['tendency:性別流動'])
-    expect(quest('fc_nightingale').tags).toEqual(['tendency:束縛'])
-    expect(quest('fc_blackspring').tags).toEqual(['tendency:修女'])
+  it('歡場、nectar、nightingale、blackspring 整條線不帶標籤（選項的標籤由 0h5 補，見 0h5-adult-option-tags.test.ts）', () => {
+    for (const id of ['org_pleasure', 'fc_nectar', 'fc_nightingale', 'fc_blackspring']) expect(quest(id).tags, id).toBeUndefined()
   })
 
   it('標籤關掉之後這幾條線走得完（questWarnings 沒有「全關掉之後」）', () => {

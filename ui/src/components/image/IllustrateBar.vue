@@ -25,6 +25,8 @@ const set = computed(() => eng.imageSettings)
 const SCENES: Record<string, string> = { off: '關', adult: '只有成人場景', all: '每一則' }
 const countText = computed(() => (set.value.auto.count === 'length' ? '照正文長度（約每 400 字一張，最多 4 張）' : `最多 ${set.value.auto.count} 張`))
 const autoText = computed(() => `自動插圖：${SCENES[set.value.auto.scenes] ?? '關'}${set.value.auto.scenes === 'off' ? '' : `，${countText.value}`}`)
+// 有工作狀態或面板展開時整條變高：LogView 的 .tools 讓它獨佔一行，「續寫／重寫」才不會擠到右邊
+const wide = computed(() => open.value || eng.images.jobsOf(props.reportId).length > 0)
 const busy = computed(() => eng.images.sceneBusy(props.reportId))
 
 function ask(): void {
@@ -42,7 +44,7 @@ function go(): void {
 </script>
 
 <template>
-<div class="ib" :data-illustrate="reportId">
+<div class="ib" :data-illustrate="reportId" :data-wide="wide ? '' : undefined">
   <div class="img-row">
     <button type="button" class="btn sm ghost" :aria-expanded="open" data-illustrate-toggle @click="open = !open">插圖<template v-if="made"> · {{ made }}</template></button>
     <button type="button" class="btn sm ghost" data-split-open @click="ui.open('scenesplit', { reportId })">手動分段</button>

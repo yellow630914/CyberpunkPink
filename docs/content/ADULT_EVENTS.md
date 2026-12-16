@@ -1843,7 +1843,7 @@
 - **選項**：
   1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
   2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
-- **篩選**：選項 1 帶 `puppet_amnesia`，關掉時不出現；成人題材關掉時整件不出現，任務改走 3d「陪酒」。事件的選項與場景是原本任務點 3c 的內容（沒有刪情節），暫定。0hb：記憶卡（`org_pleasure_got`）改由這件事的成功設，3c 不再一按就給；兩個選項各自只在「打工選的做法」對得上時出現（`shift_mode` 看人偶館最近一班選的是晶片還是清醒，打工視窗的選擇因此有作用）；失敗再排一次，下一班再來。
+- **篩選**：選項 1 帶 `puppet_amnesia`，關掉時只剩選項 2；沒有成人內容的總開關，這件事不因篩選整件消失（0h5，使用者 2026-12-16；不想代班的玩家在任務點 3 選 3d「陪酒」）。事件的選項與場景是原本任務點 3c 的內容（沒有刪情節），暫定。0hb：記憶卡（`org_pleasure_got`）改由這件事的成功設，3c 不再一按就給；兩個選項各自只在「打工選的做法」對得上時出現（`shift_mode` 看人偶館最近一班選的是晶片還是清醒，打工視窗的選擇因此有作用）；失敗再排一次，下一班再來。
 
 ---
 

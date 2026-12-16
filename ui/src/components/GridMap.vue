@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Point } from '../data/types'
 import Icon from './Icon.vue'
 import { useUi } from '../stores/ui'
+import { fitSpan } from '../lib/mapViewport'
 
 /**
  * 共用的格子地圖（UI 規則 3、4）：街區、家園、子網、要地與任務區域都用它。
@@ -95,7 +96,7 @@ const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi,
 const vp = computed(() => {
   const v = props.viewport
   if (!v) return { on: false, vw: props.w, vh: props.h, ox: 0, oy: 0 }
-  const vw = Math.min(props.w, Math.max(1, Math.floor(v.w))), vh = Math.min(props.h, Math.max(1, Math.floor(v.h)))
+  const vw = fitSpan(props.w, Math.max(1, Math.floor(v.w))), vh = fitSpan(props.h, Math.max(1, Math.floor(v.h)))
   const c = props.center ?? { x: Math.floor(props.w / 2), y: Math.floor(props.h / 2) }
   return { on: true, vw, vh, ox: clampTo(c.x - Math.floor((vw - 1) / 2), 0, props.w - vw), oy: clampTo(c.y - Math.floor((vh - 1) / 2), 0, props.h - vh) }
 })

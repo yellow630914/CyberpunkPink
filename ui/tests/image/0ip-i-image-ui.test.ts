@@ -71,7 +71,7 @@ describe('放大與進階工作台在最上層（0ip-I）', () => {
     // 沒有寫死的色碼
     expect(v + s).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![0-9a-zA-Z-])/)
   })
-  it('版本的「›」在最後一版、「‹」在第一版真的 disabled', async () => {
+  it('版本的「›」在最後一版、「‹」在第一版標 aria-disabled', async () => {
     const { e, pinia, subject } = await setup()
     const key = e.images.portraitKey(subject)
     e.images.portrait(subject, { current: true })
@@ -81,16 +81,16 @@ describe('放大與進階工作台在最上層（0ip-I）', () => {
     await e.images.load(key)
     expect(e.images.view(key).versions.length).toBe(2)
     const h = await render(pinia, ImageVersions, { imgKey: key })
-    expect(h).toMatch(/data-next[^>]*disabled|disabled[^>]*data-next/)
-    expect(h).not.toMatch(/data-prev[^>]*disabled|disabled[^>]*data-prev/)
+    expect(h).toMatch(/data-next[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-next/)
+    expect(h).not.toMatch(/data-prev[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-prev/)
   })
 })
 
 describe('下載檔名帶名字與副檔名（0ip-I）', () => {
   it('imageFileName：名字、種類、版本、副檔名；不能出現在檔名的字換掉', () => {
-    expect(imageFileName({ kind: 'portrait', name: '露', version: 'img:p~v3', mime: 'image/jpeg' })).toBe('露-立繪-v3.jpeg')
-    expect(imageFileName({ kind: 'scene', version: 'abc~7', mime: 'image/png' })).toBe('插圖-7.png')
-    expect(imageFileName({ kind: 'scene', name: 'a/b:c', version: 'x~1' })).toBe('a-b-c-插圖-1.png')
+    expect(imageFileName({ kind: 'portrait', name: '露', seq: 3, mime: 'image/jpeg' })).toBe('露-立繪-v3.jpeg')
+    expect(imageFileName({ kind: 'scene', seq: 7, mime: 'image/png' })).toBe('插圖-v7.png')
+    expect(imageFileName({ kind: 'scene', name: 'a/b:c', seq: 1 })).toBe('a-b-c-插圖-v1.png')
     expect(safeFileName('  ..  ')).toBe('download')
   })
   it('下載都走 saveFile：<a> 放進頁面再點、網址留 30 秒', () => {

@@ -14,10 +14,10 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt, routesLine } from '../lib/price'
-import { legalName, withoutGradeMark } from '../lib/gearView'
+import { gradeOfId, legalName, withOtherKinds, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
-import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
+import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, sellAmountInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
  * 商店（UI.md 3.8 節、TRADE 第 3 節）：抬頭、買／賣兩個分頁、右邊是購物車（買賣一起結）、價格拆解、付款方式、殺價。
@@ -26,7 +26,7 @@ import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey,
 const props = defineProps<{ entryId: number; stacked?: boolean; shopId: string }>()
 const e = useEngine()
 const ui = useUi()
-const look = e.gear.look
+const look = withOtherKinds(e.gear.look, e.contentName, e.deck.construct)
 
 const view = computed(() => e.trade.view(props.shopId))
 const lock = computed(() => e.trade.lock())
@@ -57,10 +57,17 @@ const launderSite = computed(() => e.trade.launderSite(props.shopId))
 const launderOnly = computed(() => !!launderSite.value && !!view.value && view.value.shelf.length === 0 && view.value.deals.length === 0 && view.value.sell.length === 0)
 /** 東西的名字：貨架、收購、今天的優惠（槍是藍圖，內容的 item 查不到）都先看，最後才查內容（item、part、blueprint）；絕不露 id（0go-4） */
 const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === id)?.name ?? view.value?.sell.find((r) => r.item === id)?.name ?? view.value?.deals.find((d) => d.item === id)?.name ?? itemName(e.contentName, id)
-const gradeOf = (id: string): number => look.item(id)?.grade ?? view.value?.shelf.find((r) => r.item === id)?.grade ?? 1
+/** 等級：照內容上寫的（物品、零件、設計圖、構裝；背包那邊用同一個來源 gradeOfId），貨架那一列有就用貨架的（0ir：賣分頁的構裝不再一律 I） */
+const gradeOf = (id: string): number => gradeOfId(look, id) ?? view.value?.shelf.find((r) => r.item === id)?.grade ?? 1
 /** 貨架上那一列的分類：成人道具寫「成人道具」（引擎的貿易分類把它們歸在日用，玩家看不出是什麼；0ik ⑥） */
 const catName = (r: { item: string; tradeCategoryName: string }): string => (look.item(r.item)?.category === 'toy' ? '成人道具' : r.tradeCategoryName)
 const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
+
+/**
+ * 賣分頁每一列現在賣得到多少：車裡已經有同一個貿易類別的賣，後面的每一件收購遞減（每件 −3%，引擎的 planCheckout 照車裡的順序算），
+ * 所以寫的是「再放進車會拿到的」價錢，不是空車時的價；車裡沒有賣的東西就是引擎給的那一列（0ir：賣分頁 80、實收 78）。
+ */
+const sellAmountOf = (r: { item: string; uid?: string; price: number }): number => sellAmountInCart(rows.value, r, r.price, (cart) => e.trade.plan(props.shopId, cart))
 
 const focusQuote = computed(() => {
   const f = focus.value
@@ -192,9 +199,9 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-else class="goods" data-sell>
           <div v-if="!view.sell.length" class="empty-note">背包裡沒有這間店收的東西。</div>
           <div v-for="r in view.sell" :key="`${r.item}:${r.uid ?? ''}`" class="gd" :class="{ 'is-unavailable': !!(r.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(r.item)})` }" :data-sell-item="r.item">
-            <ItemSlot :item="slotOf(r.item, r.name)" :qty="r.qty" size="sm" @select="focus = { mode: 'sell', item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }" />
+            <ItemSlot :item="slotOf(r.item, r.name, undefined, gradeOf(r.item))" :qty="r.qty" size="sm" @select="focus = { mode: 'sell', item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }" />
             <div class="gi"><b>{{ nameWithAlias(withoutGradeMark(r.name, gradeOf(r.item)), look.item(r.item)) }}</b><small>{{ catName(r) }}<template v-if="r.cargo">・貨物</template><template v-if="r.decay < 1">・收購 ×{{ r.decay.toFixed(2) }}</template></small></div>
-            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="r.price" :size="13" /><small>×{{ r.qty }}</small></div>
+            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="sellAmountOf(r)" :size="13" data-sell-price /><small>×{{ r.qty }}</small></div>
             <ReasonButton sm :reason="r.block ?? lock" @go="addSell(r.item, r.uid)">放進車</ReasonButton>
           </div>
         </div>

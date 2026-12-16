@@ -105,6 +105,21 @@ export function toCart(rows: CartRow[], pay: Pool | 'favor', favors?: { small?: 
   return { ...(buy.length ? { buy } : {}), ...(sell.length ? { sell } : {}), pay, ...(pay === 'favor' && favors ? { favors: { ...(favors.small ? { small: favors.small } : {}), ...(favors.mid ? { mid: favors.mid } : {}) } } : {}) }
 }
 
+/**
+ * 賣分頁一列現在賣得到多少（0ir）：車裡已經有同一個貿易類別的賣，後面的每一件收購遞減（每件 −3%，引擎的 planCheckout 照車裡的順序算）。
+ * 這一列已經在車裡就取車裡那一列的第一個價；不在車裡就假設再放一個進去（排在最後）問引擎。沒有賣的、引擎沒算出那一列，就是引擎給的那一列的價（fallback）。
+ */
+export function sellAmountInCart(
+  rows: readonly CartRow[], r: { item: string; uid?: string }, fallback: number,
+  plan: (cart: Cart) => { sell: ReadonlyArray<{ item: string; uid?: string; prices: readonly number[] }> },
+): number {
+  const sells = rows.filter((x) => x.mode === 'sell')
+  if (!sells.length) return fallback
+  const same = (x: { item: string; uid?: string }): boolean => x.item === r.item && (x.uid ?? '') === (r.uid ?? '')
+  const withRow: CartRow[] = sells.some(same) ? [...sells] : [...sells, { mode: 'sell', item: r.item, qty: 1, ...(r.uid !== undefined ? { uid: r.uid } : {}) }]
+  return plan(toCart(withRow, 'cash')).sell.find(same)?.prices[0] ?? fallback
+}
+
 // ---- 價格拆解 ----
 
 export interface StepText { name: string; mult: string; arrow: '▲' | '▼' | ''; pct: string; value: number }

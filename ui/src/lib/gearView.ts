@@ -65,6 +65,15 @@ export function withOtherKinds(look: GearLookup, nameOf: (kind: string, id: stri
   }
 }
 
+/**
+ * 一個內容 id 的等級（背包與商店同一個來源）：物品、零件、設計圖、構裝（withOtherKinds 補的）照內容寫的；查不到是 undefined。
+ * 0ir：商店「賣」分頁的構裝一律寫 I，是因為只查了物品表。
+ */
+export function gradeOfId(look: GearLookup, id: string): number | undefined {
+  const g = look.item(id)?.grade ?? look.part(id)?.grade ?? look.blueprint(id)?.grade ?? look.other?.(id)?.grade
+  return typeof g === 'number' ? clampGrade(g) : undefined
+}
+
 /** 背包裡看得到的疊：SKIN 另外收在內海分頁的 SKIN 收藏，不列在背包。 */
 const inBag = (look: GearLookup, stack: ItemStack): boolean => look.other?.(stack.id)?.kind !== 'skin'
 

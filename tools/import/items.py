@@ -1147,6 +1147,30 @@ def admin_for_grade(adm: dict, i: int) -> dict:
     return out
 
 
+def construct_clean(s: str) -> str:
+    """說明裡的開發註記拿掉：開頭「近似：…；」（設計時怎麼近似的）、結尾「資料 `id`…」（資料怎麼掛的）。"""
+    v = strip_dev_refs(s)
+    v = re.sub(r'^近似：[^；]*；', '', v)
+    v = re.sub(r'[。.]?\s*資料\s*`.*$', '', v)
+    return v.strip()
+
+
+def construct_desc(raw: dict, grade: int) -> str:
+    """構裝的說明（0ir：背包點開要寫它做什麼）：設計書那一列的「特性」或「效果」，III 級起接上進階、IV 級接上終極。
+    原文就是說明，只去掉出處括號；「—」或空的欄不寫。"""
+    parts: list[str] = []
+    for k in ('特性', '效果'):
+        v = construct_clean(raw.get(k, ''))
+        if v and v != '—':
+            parts.append(v)
+            break
+    for k, need, lab in (('進階', 3, 'III 級起'), ('終極', 4, 'IV 級')):
+        v = construct_clean(raw.get(k, ''))
+        if grade >= need and v and v != '—':
+            parts.append(f'{lab}：{v}')
+    return '。'.join(p.rstrip('。') for p in parts)
+
+
 def do_construct(c: Ctx, row: Row) -> None:
     sec = sec_no(row.h3)
     sid = id_of(row.get('id'))
@@ -1248,6 +1272,9 @@ def do_construct(c: Ctx, row: Row) -> None:
             if tr:
                 e['traits'] = tr
             e['_raw']['特性'] = txt(row.get('特性'))
+        d = construct_desc(e['_raw'], gs[i])
+        if d:
+            e['desc'] = d
         c.add('construct', e, row)
 
 
@@ -1805,6 +1832,9 @@ def do_construct_v(c: Ctx, row: Row) -> None:
             e['admin'] = admin_for_grade(adm, 0)
     else:
         c.u('construct', sid, 'field-mismatch', row.line, txt(row.get('類')), '類欄不是武器構裝、防護構裝、工具構裝、駭入程式')
+    d = construct_clean(e['_raw']['屬性'])   # 0ir：屬性欄三條就是說明
+    if d and d != '—':
+        e['desc'] = d
     c.add('construct', e, row, '沉船帶')
 
 

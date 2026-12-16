@@ -85,9 +85,16 @@ class QuestOptionTags(unittest.TestCase):
         self.assertEqual(opts['試用的接待'].get('tags'), ['contract_dom'])
         self.assertIsNone(opts['面談後的一杯酒'].get('tags'))
 
-    def test_other_three_lines_unchanged(self):
-        for qid, tag in (('fc_nectar', 'tendency:性別流動'), ('fc_nightingale', 'tendency:束縛'), ('fc_blackspring', 'tendency:修女')):
-            self.assertEqual(self._quest(qid).get('tags'), [tag], qid)
+    def test_other_three_lines_option_only(self):
+        # 0h5：整條線不帶，標籤改掛在選項上（規格：QUESTS.md 四段）
+        for qid, nid, label, tag in (('fc_nectar', '2', '接受流動體驗', 'tendency:性別流動'), ('fc_nightingale', '2a', '讓它留客', 'tendency:束縛'),
+                                     ('fc_blackspring', '2b', '走進格窗的另一邊', 'tendency:修女')):
+            q = self._quest(qid)
+            self.assertIsNone(q.get('tags'), qid)
+            opts = {o['label']: o for n in q['nodes'] if n['id'] == nid for o in n['options']}
+            self.assertEqual(opts[label].get('tags'), [tag], qid)
+            self.assertEqual([l for l, o in opts.items() if o.get('tags')], [label], qid)
+        self.assertIsNone(self._quest('org_pleasure').get('tags'))
 
 
 class QuestDesignWords(unittest.TestCase):

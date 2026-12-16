@@ -279,6 +279,16 @@
         "readonly": true
       }
     },
+    "round_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "round_minutes",
+        "help": "每回合過幾分鐘（0 就不花時間）：一回合是一天裡的一個時段，一個時段 4 小時（CORE_RULES 時間一節、OPINION 4.2）。自己發起的戰役每回合結束加一次；委託副本裡與直播時段裡不另外加。",
+        "readonly": true
+      }
+    },
     "pr_by_difficulty": {
       "type": "object",
       "properties": {
@@ -1006,6 +1016,7 @@
       "mute": 2,
       "shift": 2,
       "sweeps": 3,
+      "round_minutes": 240,
       "pr_by_difficulty": {
         "story": -1,
         "easy": -1,

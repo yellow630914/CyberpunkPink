@@ -4,7 +4,7 @@ import { REMOVE_CURRENT_BLOCK, SCENE_NOTE_MAX, parseImageKey } from '@engine/src
 import type { ImagePreview, ImageVersionMeta, StoryboardImage } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, versionLabel } from '../../lib/imageView'
+import { FROM_TEXT, NOT_SUPPORTED, fieldWhy, formOf, requestOfForm, sizeChoices, versionLabel, versionNumber } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import MaskPainter from './MaskPainter.vue'
 
@@ -173,7 +173,7 @@ async function downloadVersion(v: string): Promise<void> {
   const f = await eng.images.fileOf(v)
   if (!f) { ui.toast('這一版沒有可以下載的圖。', 'warn'); return }
   const who = subject.value ? (eng.state.actors as Record<string, { name?: string }>)[subject.value.id === 'pc' && eng.state.pc ? eng.state.pc : subject.value.id]?.name : undefined
-  saveFile(imageFileName({ kind: subject.value ? 'portrait' : 'scene', version: v, mime: f.mime, ...(who ? { name: who } : {}) }), f.blob)
+  saveFile(imageFileName({ kind: subject.value ? 'portrait' : 'scene', seq: versionNumber(versions.value, v), mime: f.mime, ...(who ? { name: who } : {}) }), f.blob)
 }
 
 const painter = ref<InstanceType<typeof MaskPainter> | null>(null)

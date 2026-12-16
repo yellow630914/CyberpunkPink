@@ -300,6 +300,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .entry.retracted { opacity: .55; }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
 .tools > * { min-width: 0; }
+.tools > [data-wide] { flex: 1 1 100%; }
 .tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
 .sumbox { margin: 0 0 var(--space-3); max-width: 720px; }
 .sum { margin: 0 0 var(--space-3); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }

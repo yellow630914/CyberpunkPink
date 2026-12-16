@@ -10,6 +10,7 @@ import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
 import { keyAction, SHORTCUTS, type KeyContext } from '../../src/lib/keys'
+import { fitSpan } from '../../src/lib/mapViewport'
 import GridMap from '../../src/components/GridMap.vue'
 import MainScreen from '../../src/screens/MainScreen.vue'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
@@ -119,8 +120,8 @@ describe('主畫面', () => {
     const h = await render(pinia, MainScreen)
     expect(h).toContain('title="區域地圖（M）"')
     expect(h).toContain('data-block-map')
-    // 視窗是 11 × 8（UI-LOG-1）：街區比視窗小的那一邊整張顯示，比視窗大的那一邊只畫視窗那麼多
-    expect(origin(h)).toEqual([0, 0, Math.min(gw, 11), Math.min(gh, 8)])
+    // 視窗是 11 × 8（UI-LOG-1）：街區比視窗小的那一邊整張顯示，比視窗大的那一邊只畫視窗那麼多；只大一兩格的整張顯示（0ir：不切掉最右、最下一格）
+    expect(origin(h)).toEqual([0, 0, fitSpan(gw, 11), fitSpan(gh, 8)])
     expect(mainSrc).toContain(':viewport="viewport" :center="me"')
   })
   it('不變式 2727：沒有放大地圖的模式（FIX-ui-3 0j）：沒有完整地圖的按鈕、對話框與快捷鍵，Shift+M 還是城市地圖', async () => {

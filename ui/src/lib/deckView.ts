@@ -45,15 +45,33 @@ export function candidateLine(c: DeckCandidate): string {
   return `${c.piece.kind === 'quickhack' ? '快駭' : CLASS_NAME[c.piece.class ?? ''] ?? '構裝'}・${c.piece.grade} 級${c.piece.size > 1 ? `・佔 ${c.piece.size} 槽` : ''}`
 }
 
-/** 構裝本身的數字一行行（資料上寫的，原樣列出；怎麼算不在這裡）：[名稱, 值]。 */
-export function constructLines(e: ConstructEntry | undefined): Array<[string, string]> {
+/**
+ * 構裝本身的數字一行行（資料上寫的，原樣列出；怎麼算不在這裡）：[名稱, 值]。
+ * 0ir：點開要看得到它做什麼——種類（武器要寫原型）、傷害骰與射程、防護值、行動點，最後一定寫佔幾槽（以前只有 2 槽以上才寫）。
+ * `archetypeName` 是原型的名字（store 的 contentName('weapon_class', id)；沒給就不寫原型）。
+ */
+export function constructLines(e: ConstructEntry | undefined, archetypeName?: (id: string) => string | undefined): Array<[string, string]> {
   if (!e) return []
   const out: Array<[string, string]> = []
-  if (e.class === 'weapon') out.push(['每次攻擊 RAM', String(e.ram ?? 0)], ['類型', e.type === 'jam' ? '干擾' : e.type === 'pleasure' ? '快感' : '神經'])
+  const arch = e.class === 'weapon' && e.archetype ? archetypeName?.(e.archetype) : undefined
+  out.push(['種類', `${CLASS_NAME[e.class] ?? '構裝'}構裝${arch ? `・${arch}` : ''}`])
+  if (e.class === 'weapon') {
+    const jam = e.type === 'jam'
+    if (e.dice !== undefined) out.push(['傷害', jam ? '不加感載（干擾）' : `${e.dice}`])
+    if (e.range) out.push(['射程', e.range[0] === e.range[1] ? `${e.range[0]}` : `${e.range[0]}～${e.range[1]}`])
+    out.push(['每次攻擊 RAM', String(e.ram ?? 0)], ['類型', jam ? '干擾' : e.type === 'pleasure' ? '快感' : '神經'])
+    if (e.cover_mult !== undefined) out.push(['遮蔽倍率', `×${e.cover_mult}`])
+  }
   if (e.class === 'defense') out.push(['防護', String(e.guard ?? 0)])
   if (e.class === 'tool') out.push(e.passive ? ['被動', '裝著就有效'] : ['行動點', String(e.ap ?? 0)], ...(e.passive ? [] : [['RAM', String(e.ram ?? 0)] as [string, string]]))
+  if (e.class === 'body') {
+    const dur = Array.isArray(e.durability) ? e.durability[Math.max(0, Math.min(e.durability.length - 1, e.grade - 1))] : e.durability
+    if (dur !== undefined) out.push(['耐久', String(dur)])
+    if (e.guard_bonus) out.push(['機體護甲', `+${e.guard_bonus}`])
+  }
   if (e.brand) out.push(['牌子', brandName(e.brand)])
   out.push(['合法性', LEGAL_NAME[e.legal] ?? e.legal])
+  out.push(['佔用', `${e.slots ?? 1} 個構裝槽`])
   return out
 }
 

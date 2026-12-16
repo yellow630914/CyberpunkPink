@@ -38,6 +38,7 @@
     "mute": 2,
     "shift": 2,
     "sweeps": 3,
+    "round_minutes": 240,
     "pr_by_difficulty": {
       "story": -1,
       "easy": -1,

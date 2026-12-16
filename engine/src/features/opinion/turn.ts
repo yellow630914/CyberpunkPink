@@ -14,7 +14,7 @@ import { checkOnce, foePlanOf, foeTurn } from './foe'
 import type { FoePlan } from './foe'
 import { LINE_SLOT } from './ai'
 import type { Cell, Outcome } from './model'
-import { ACTIVITY, FACE_ACTIVITY, BRIBE_ACTION, CAPTURE_ACTION, CELLS, CELL_NAME, CONCEDE_ACTION, END_ACTION, TURN_ACTION, isCell, opinionRules, readWar } from './model'
+import { ACTIVITY, FACE_ACTIVITY, BRIBE_ACTION, CAPTURE_ACTION, CELLS, CELL_NAME, CONCEDE_ACTION, END_ACTION, SLOTS, TURN_ACTION, isCell, opinionRules, readWar } from './model'
 import { modsOf } from './mods'
 import { Run, credOf, resultPlain, resultText } from './run'
 
@@ -106,10 +106,24 @@ export function endTurnBlock(k: Kernel, state: GameState, input: EndTurnInput = 
   return k.activity.blockOf(state, `commit:${TURN_ACTION}`)
 }
 
-/** 對手的回合做完之後：最後一回合就結算，不然開下一回合。 */
+/**
+ * 這一回合過的時間（分鐘；使用者 2026-12-16、OPINION 4.2：一回合是一天裡的一個時段，4 小時）：規則表 opinion_rule.round_minutes。
+ * 委託副本進行中回 0：副本的時間照階段算（COMMISSIONS 6.2 節）；直播的時段裡也回 0：時間照開播時選的時數算（和成人場景同一個做法，scene 的 sceneMinutes）。
+ */
+export function roundMinutes(run: Run): number {
+  if (run.k.activity.active(run.state).some((a) => a.kind === 'commission' || a.kind === 'live')) return 0
+  return run.rules.round_minutes
+}
+
+/** 對手的回合做完之後：最後一回合就結算，不然開下一回合。這一回合過的時間在這裡一起算（對手做完、這一回合才算結束；中途結束也算打過這一回合）。 */
 export function advance(run: Run, plan: FoePlan | null = null): void {
   const w = run.w
   foeTurn(run, plan)
+  const minutes = roundMinutes(run)
+  if (minutes > 0) {
+    run.changes.push({ op: 'time', minutes })
+    run.note(`${SLOTS[w.round - 1] ?? `第 ${w.round} 回合`}的時段過去了（${minutes} 分鐘）。`, { tag: 'opinion.time', data: { round: w.round, minutes }, plain: `${minutes} 分鐘過去了。` })
+  }
   if (w.turn === 'ended') return
   if (w.round >= w.rounds) run.finish('rounds')
   else {

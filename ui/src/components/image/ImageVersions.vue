@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, jobText, runningOf, stepVersion, tweakChoices, versionLabel } from '../../lib/imageView'
+import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNoService, jobText, runningOf, stepVersion, tweakChoices, versionLabel, versionNumber } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
@@ -24,7 +24,14 @@ const kind = computed(() => (parseImageKey(props.imgKey)?.type === 'p' ? 'portra
 const view = computed(() => eng.images.view(props.imgKey))
 const jobs = computed(() => eng.images.jobsFor({ key: props.imgKey }))
 const running = computed(() => runningOf(jobs.value))
-const failed = computed(() => failedOf(jobs.value))
+// 沒設服務的舊失敗：路由現在接得上了就不再顯示（判斷在 lib/imageView 的 isStaleNoService）
+const failed = computed(() => {
+  const j = failedOf(jobs.value)
+  if (!j) return null
+  const purpose = kind.value === 'scene' ? 'scene' : 'portrait'
+  return isStaleNoService(j, (adult) => eng.images.route(adult ? 'adult' : 'general', purpose).ok) ? null : j
+})
+const ack = (id: string): void => { if (!eng.images.clearJob(id)) ui.toast('現在做不到。', 'warn') }
 const shown = ref<string | null>(null)
 const meta = computed(() => view.value.versions.find((m) => m.version === shown.value) ?? view.value.current ?? view.value.versions[view.value.versions.length - 1] ?? null)
 const url = computed(() => (meta.value ? eng.images.urlOf(props.imgKey, meta.value.version) : null))
@@ -114,7 +121,7 @@ async function download(): Promise<void> {
   const f = await eng.images.fileOf(meta.value.version)
   if (!f) { ui.toast('這一版沒有可以下載的圖。', 'warn'); return }
   const who = subjectName(meta.value.subject)
-  saveFile(imageFileName({ kind: kind.value, version: meta.value.version, mime: f.mime, ...(who ? { name: who } : {}) }), f.blob)
+  saveFile(imageFileName({ kind: kind.value, seq: versionNumber(view.value.versions, meta.value.version), mime: f.mime, ...(who ? { name: who } : {}) }), f.blob)
 }
 /** 立繪的主人（subject 是「npc:id」或「player:pc」）；插圖用入鏡的人的名字（沒有就不寫） */
 function subjectName(subject: string | undefined): string {
@@ -145,8 +152,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
     <div v-else-if="meta" class="iv-none" data-no-preview>圖（無法預覽）<small>{{ meta.w }}×{{ meta.h }}</small></div>
     <div v-else class="iv-empty"><slot name="empty" /></div>
     <template v-if="view.versions.length > 1">
-      <button type="button" class="iv-nav l" aria-label="上一版" :class="{ off: idx <= 0 }" :disabled="idx <= 0" data-prev @click="step(-1)">‹</button>
-      <button type="button" class="iv-nav r" aria-label="下一版" :class="{ off: idx >= view.versions.length - 1 }" :disabled="idx >= view.versions.length - 1" data-next @click="step(1)">›</button>
+      <button type="button" class="iv-nav l" aria-label="上一版" :class="{ off: idx <= 0 }" :aria-disabled="idx <= 0 ? 'true' : undefined" data-prev @click="step(-1)">‹</button>
+      <button type="button" class="iv-nav r" aria-label="下一版" :class="{ off: idx >= view.versions.length - 1 }" :aria-disabled="idx >= view.versions.length - 1 ? 'true' : undefined" data-next @click="step(1)">›</button>
     </template>
   </figure>
   <p v-if="caption" class="iv-cap" data-caption>{{ caption }}</p>
@@ -192,6 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
     <p class="img-err" data-error>{{ failed.error ?? failed.text }}</p>
     <p v-for="(n, i) in failed.notes" :key="i" class="img-note">{{ n }}</p>
     <div class="img-row"><button type="button" class="btn sm" data-job-retry @click="retry(failed.id)">重試</button>
+      <button type="button" class="btn sm ghost" data-job-ack @click="ack(failed.id)">知道了</button>
       <button v-if="failed.errorKind && SETTINGS_ERROR_KINDS.has(failed.errorKind)" type="button" class="btn sm ghost" data-open-settings @click="ui.open('settings', { tab: 'img' })">去設定</button></div>
   </div>
 
@@ -215,7 +223,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 .iv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 56px; border: 0; cursor: pointer; background: var(--bg-1); color: var(--ink); font: 900 var(--fs-xl) var(--font); opacity: .85; }
 .iv-nav:hover { opacity: 1; background: var(--bg-2); }
 .iv-nav.l { left: 0; } .iv-nav.r { right: 0; }
-.iv-nav.off, .iv-nav:disabled { opacity: .25; cursor: default; color: var(--ink-3); background: var(--bg-2); }
+.iv-nav.off, .iv-nav[aria-disabled="true"] { opacity: .25; cursor: default; color: var(--ink-3); background: var(--bg-2); }
 .iv-bar { justify-content: flex-start; flex-wrap: wrap; }
 .iv-label { font-size: var(--fs-fine); font-weight: 800; color: var(--ink-2); }
 .iv-up { position: relative; overflow: hidden; cursor: pointer; }

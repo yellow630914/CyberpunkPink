@@ -15,3 +15,11 @@ export function mapViewport(screenWidth: number): { w: number; h: number } {
   const cols = Math.max(9, Math.min(15, Math.floor((screenWidth - GUTTER) / CELL_PX)))
   return { w: cols, h: Math.max(7, Math.min(11, Math.round(cols * 0.73))) }
 }
+
+/**
+ * 視窗的這一邊要畫幾格：地圖只比視窗大一兩格時整邊都畫（格子小一點點），不為了這一兩格把最右、最下的格子（交通站、出口）切在視窗外面
+ * （0ir：13 × 9 的街區在 11 × 8 的視窗裡，站在 (11,6) 的輕軌站要走到右邊才看得到、點不到）。比這大的地圖照舊捲動：
+ * 捲到盡頭時視窗貼邊（原點最大是 地圖 − 視窗，最右、最下一格一定在裡面）。
+ */
+export const EDGE_SLACK = 2
+export const fitSpan = (mapSize: number, view: number): number => (mapSize <= view + EDGE_SLACK ? mapSize : view)
