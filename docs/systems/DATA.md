@@ -2547,6 +2547,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | `fields` | 限定的場地 id；沒寫照 `arena_field.facilities` 找 |
 | `ladder` | 排名賽 `{ ranks: [{ name, wins }], prize: [第 1 名…] }`：`ranks` **由高到低**寫（`wins` 不增；第一列是第 1 名）；名次 ＝ 1 ＋ 第一個「`wins` ≤ 這座擂台的勝場」那一列的索引，都不夠格是列數 ＋ 1；`prize[名次 − 1]` 是那一名的獎金（現金；沒寫的是 0），非負整數；週一 06:00 結算，同一週只給一次 |
 
+- 資料的來源（0cs-5C）：場地的資料列在 SITES 13.4 節的場地表（`arena_fields.py`）；擂台的 `arena` 欄位寫在 SITES 16 節功能欄的「`arena: { … }`」，`facility.py` 原樣帶過所有鍵（寫法見 SITES 16 節的說明）；現實的感官擂台常客的 `venues` 在 LEWD_SYSTEM 6.3 節的表（`legacy_copy.py`）。
 - 狀態：`state.ext.arena.ladder: { [設施種類]: { wins, rank, paid_week } }`，第一次在有排名賽的擂台打完才有；只算贏的場數。
 - 報告：`arena.result` 的 `where` 在擂台寫了 `rule` 時帶 `rule`、抽到場地時帶 `field`、有排名賽時帶 `rank`；週一結算的報告是 `arena.prize`。
 - `arena_foe` 不另加 `enemy`：化身對手寫 `foe: <網內的敵人 id>`，用 `venues`（設施種類）限定只出現在哪座擂台。

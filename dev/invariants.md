@@ -5134,3 +5134,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3658 | 0cs-6A：稱呼範例只是可以點的字，不是白名單：`callNamesBlock` 只看字數；玩家寫的稱呼（含符號、引號、全形空白）原樣存、原樣交給 AI；範例被內容篩選關掉時，玩家自己打同樣的字照樣存得進去。 | 0cs-6A | engine/tests/features/0cs-6-call-examples.test.ts |
 | 3659 | 0cs-5B：競技場場地表轉出的每一筆都過欄位表、有出處；格式不對的整筆放著（hold）；查不到的設施種類只記 unresolved、不擋。 | 0cs-5B | tools/import/tests/test_0cs5b.py |
 | 3660 | 0cs-6B：稱呼範例的轉換器不篩字詞，任意內容的 text 只受 12 字的欄位表限制；格式錯的整筆放著；name 沒寫用 text。 | 0cs-6B | tools/import/tests/test_0cs6b.py |
+| 3661 | 0cs-5C：SITES 16 功能欄的 `arena: { … }` 所有鍵原樣進設施種類；讀不出來記 unresolved、不帶 arena；舊寫法結果不變。 | 0cs-5C | tools/import/tests/test_0cs5c.py |
+| 3662 | 0cs-5C：正式包的每一張 arena_field 引用的設施種類都在、都有 arena 欄位、mode 對得上擂台的 mode。 | 0cs-5C | engine/tests/features/0cs-5-arena-fields.pack.test.ts |

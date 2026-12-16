@@ -8,7 +8,9 @@
 - functions：「功能」欄的詞照 dict/facility.json 的 functions 對到 DATA 12 的代碼（買 buy、賣 sell、打工 work、休息 rest、治療 heal、
   改造 modify、學 train、情報 info、委託 job_board、交通 travel、潛入內海 dive）；沒有代碼的詞（修護甲、代工、娛樂、戰鬥、下注……）不轉，逐一列進 unresolved。
 - `clinic`、`sleep`（0gb）：功能欄寫了「`clinic: { grade: 'clinic' }`」「`sleep: { rate: 0.6, cost: 50, treated: true }`」的那一種多這兩個欄位（診所；規則包 facility_types.json 的 clinic 也是這個值）。
-- `arena`（0di）：功能欄寫了「`arena: { grades: [1, 2, 3] }`」的那一種多一個 `arena` 欄位（感官擂台；規則包 facility_types.json 的 arena 也是這個值）。
+- `arena`（0di；0cs-5C 擴充）：功能欄寫了「`arena: { grades: [1, 2, 3] }`」的那一種多一個 `arena` 欄位（感官擂台；規則包 facility_types.json 的 arena 也是這個值）。
+  大括號裡的鍵原樣帶過（`grades`、`stake_max`、`tags`、`rule`、`mode`、`fee`、`fields`、`ladder`，DATA 12.2）：寫法是 JS 物件的樣子（鍵不加引號、字串用單引號，
+  例：`arena: { rule: 'ko', mode: 'net', fee: 50, ladder: { ranks: [{ name: '見習', wins: 1 }], prize: [400] } }`）；讀不出來的記一筆 unresolved、這一種不帶 `arena`。
 - `board`（0ii）：SITES 16.4 的「牆報板與牆報亭」（設施名以「牆報板」開頭的那一列，id `notice_board`）寫 `board: true`——quest 的「看牆報」（W32，dev/adr/0021）
   與 CYBERSPACE 2.3 節都是站在設施種類 `board: true` 的格子上才列；內海入港廣場的牆報廣場（SITES 13.3 節）用同一個種類，所以一起有。
   暗礁的牆報（SITES 13.4 節）照規格也是牆報（0in：LAYOUTS 49 的鯨落 F5 改成 `notice_board`），所以同一個種類；貼文要貼在它那個街區（`start.block`）或整區才看得到。
@@ -36,10 +38,26 @@ ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/world/SITES.md'
 TOOL = 'tools/import/facility.py'
 BATCH = 3
-ARENA_RE = re.compile(r'`arena:\s*\{\s*grades:\s*\[([0-9,\s]+)\]\s*\}`')
+ARENA_RE = re.compile(r'`arena:\s*(\{[^`]*\})\s*`')   # 0di、0cs-5C：功能欄的「`arena: { … }`」（大括號裡不含反引號）
+_STR_RE = re.compile(r"'((?:[^'\\]|\\.)*)'|(\"(?:[^\"\\]|\\.)*\")")
+_KEY_RE = re.compile(r'([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)')
 CLINIC_RE = re.compile(r"`clinic:\s*\{\s*grade:\s*'(clinic|unlicensed|black)'\s*\}`")   # 0gb：診所的等級（引擎 clinicHere 讀 facility_type.clinic.grade）
 BOARD_NAME = '牆報板'   # 0ii：設施名以這個詞開頭的那一列是牆報板（SITES 16.4「牆報板與牆報亭」；ADR 0021 W32「SITES『牆報板』」）
 SLEEP_RE = re.compile(r"`sleep:\s*\{\s*rate:\s*([0-9.]+),\s*cost:\s*(\d+),\s*treated:\s*(true|false)\s*\}`")   # 0gb：睡一晚（引擎 rest 讀 facility_type.sleep）
+
+
+def parse_js_object(text: str) -> dict:
+    """JS 物件的寫法（鍵不加引號、字串單引號或雙引號）→ dict。只做這兩件事，值原樣帶過；讀不出來丟 ValueError。"""
+    out, pos = [], 0
+    for m in _STR_RE.finditer(text):
+        out.append(_KEY_RE.sub(r'\1"\2"\3', text[pos:m.start()]))
+        out.append(m.group(2) if m.group(2) else json.dumps(m.group(1), ensure_ascii=False))
+        pos = m.end()
+    out.append(_KEY_RE.sub(r'\1"\2"\3', text[pos:]))
+    v = json.loads(''.join(out))
+    if not isinstance(v, dict):
+        raise ValueError('不是物件')
+    return v
 
 
 def load_dict() -> dict:
@@ -115,7 +133,11 @@ def convert(doc_path: str | None = None) -> dict:
             e = {'id': fid, 'name': name, 'functions': codes}
             am = ARENA_RE.search(r.by['功能'])   # 0di：功能欄的「`arena: { grades: [1, 2, 3] }`」→ 欄位 arena（感官擂台報名要讀）
             if am:
-                e['arena'] = {'grades': [int(x) for x in re.findall(r'\d+', am.group(1))]}
+                try:
+                    e['arena'] = parse_js_object(am.group(1))
+                except ValueError as ex:   # json.JSONDecodeError 也是 ValueError
+                    unresolved.append({'kind': 'facility_type', 'id': fid, 'class': 'invalid', 'hold': False, 'line': r.line, 'text': am.group(1),
+                                       'reason': f'功能欄的 arena 讀不出來（{ex}）；這一種不帶 arena 欄位'})
             cm = CLINIC_RE.search(r.by['功能'])   # 0gb：正式包的 clinic 整筆蓋掉規則包那一筆，少了 clinic.grade → 站在診所裡沒有任何服務
             if cm:
                 e['clinic'] = {'grade': cm.group(1)}
