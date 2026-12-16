@@ -5161,3 +5161,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3685 | 0jr-A：牆報板上沒有任務貼文時，只要有城市公告（預告中、進行中的大事）或線索貼文，「看牆報」就不灰掉；都沒有才灰掉。 | 0jr | engine/tests/features/0jr-board-leads.test.ts |
 | 3686 | 0jr-A：線索事件現在開不起來時，走到線索那一格回一句「這裡現在沒什麼動靜，換個時間再來。」，不記 done、線索留著。 | 0jr | engine/tests/features/0jr-board-leads.test.ts |
 | 3687 | 0cs-6D：稱呼範例只是可以點的字——點了填進輸入框，玩家照樣能改；範例不是白名單，畫面不篩、不提示。 | 0cs-6D | ui/tests/fixui/0cs-6D-call-examples-ui.test.ts |
+| 3688 | 0js-B：0jo／0jq／0jr 的介面修正只編排引擎給的東西，不寫規則（開場小窗的原因提示、現在不管只關小窗、路上事件跳結果、大事標籤與區域標示）。 | 0js | ui/tests/fixui/0js-b.test.ts |
+| 3689 | 0js-A：event_seed 的 tokens 記在長出來的那一筆、放行時帶回代號（歡場代班失敗再排時同一位編輯）；晶片班殘留句不和場景矛盾；歡場任務點 3 有地點；新年參拜進行中神社有參拜事件；主畫面指南寫「更多」。 | 0js | engine/tests/features/0js-a.test.ts |

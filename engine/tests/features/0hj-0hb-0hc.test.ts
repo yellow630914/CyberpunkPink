@@ -123,7 +123,8 @@ describe('0hb 代班：資料', () => {
     for (const o of [o1, o2]) {
       expect(flagsOf(o.outcomes.success)).toContain('story:org_pleasure_got')
       // 0iw-A：失敗那一筆帶給玩家看的一句話（event_seed.text；dev/work/0iw-a.md 第 2 節）
-      expect(o.outcomes.fail).toEqual([{ kind: 'event_seed', id: 'ev_q_org_pleasure_editor', text: '這一班沒談出結果，下一班那位編輯還會再來。' }])
+      // 0js-A：先 meet（編輯留下來），再把自己和 $a 一起排回去（下一班是同一位）
+      expect(o.outcomes.fail).toEqual([{ kind: 'meet', npc: '$a' }, { kind: 'event_seed', id: 'ev_q_org_pleasure_editor', tokens: { a: '$a' }, text: '這一班沒談出結果，下一班那位編輯還會再來。' }])
     }
   })
 

@@ -10,7 +10,8 @@ import { regionLayout } from '../lib/mapView'
  * 圓點裡的圖示是這一塊的車站，或去過才知道的設施裡最多的那一種（和街區圖共用同一套設施圖示）。
  * 你在這一塊是粉色的「你」；沒去過的塊是虛線框；位置不確定的塊畫「？」。
  */
-const props = defineProps<{ view: RegionView; pickedBlock?: string | null }>()
+/** eventLabel：這一區有進行中或預告中的大事時，那幾件的名字（引擎只記到區，所以這一區的街區全標上；0js-B） */
+const props = defineProps<{ view: RegionView; pickedBlock?: string | null; eventLabel?: string }>()
 const emit = defineEmits<{ (e: 'go', d: string, block: string): void; (e: 'district', id: string): void }>()
 const lay = computed(() => regionLayout(props.view))
 const base = import.meta.env.BASE_URL
@@ -50,7 +51,8 @@ watch(() => props.view.district.id, centerOnMe)
         </g>
         <g v-for="n in lay.nodes" :key="n.id" class="node" data-node :data-id="n.id" :class="{ here: n.here, sel: n.id === pickedBlock, seen: n.visited, bridge: n.kind === 'bridge', unsure: n.uncertain }" role="button" tabindex="0" :aria-pressed="n.id === pickedBlock" :aria-label="n.name" @click="emit('go', view.district.id, n.id)" @keydown.enter="emit('go', view.district.id, n.id)">
           <circle v-if="n.id === pickedBlock" :cx="n.cx" :cy="n.cy" :r="n.r + 6" class="ring" />
-          <title>{{ n.name }}{{ n.uncertain ? '（位置不確定）' : '' }}</title>
+          <title>{{ n.name }}{{ n.uncertain ? '（位置不確定）' : '' }}{{ eventLabel && n.kind !== 'bridge' ? `・${eventLabel}` : '' }}</title>
+          <circle v-if="eventLabel && n.kind !== 'bridge'" :cx="n.cx" :cy="n.cy" :r="n.r + 3" class="evring" data-event-ring />
           <circle :cx="n.cx" :cy="n.cy" :r="n.r" class="dot" />
           <use v-if="n.icon && !n.here" :href="href(n.icon)" :x="n.cx - ICON / 2" :y="n.cy - ICON / 2" :width="ICON" :height="ICON" class="ic" />
           <text v-if="n.here" :x="n.cx" :y="n.cy + 5" text-anchor="middle" class="me">你</text>
@@ -61,7 +63,7 @@ watch(() => props.view.district.id, centerOnMe)
       </svg>
     </div>
     <p class="legend t-fine" data-region-legend>
-      <span><i class="k solid" />去過</span><span><i class="k dashed" />沒去過</span><span><i class="k bridge" />橋接區</span><span><i class="k vert" />上下層（樓梯、鐵蓋）</span><span class="site">◆ 要地入口（去過才數）</span><span>箭頭：通往別區，點了切過去</span><span class="swipe">圖比畫面寬時左右滑</span>
+      <span><i class="k solid" />去過</span><span><i class="k dashed" />沒去過</span><span><i class="k bridge" />橋接區</span><span><i class="k vert" />上下層（樓梯、鐵蓋）</span><span v-if="eventLabel" data-event-legend><i class="k ev" />大事：{{ eventLabel }}（影響這一區的街區）</span><span class="site">◆ 要地入口（去過才數）</span><span>箭頭：通往別區，點了切過去</span><span class="swipe">圖比畫面寬時左右滑</span>
     </p>
   </div>
 </template>
@@ -76,6 +78,8 @@ watch(() => props.view.district.id, centerOnMe)
 .box { background: var(--bg-term); border-radius: 6px; padding: var(--space-3); overflow-x: auto; }
 .svg { display: block; width: 100%; height: auto; }
 @media (min-width: 701px) { .svg { max-height: 70vh; } }
+.evring { fill: none; stroke: var(--warn); stroke-width: 3; stroke-dasharray: 2 5; }
+.k.ev { box-shadow: inset 0 0 0 2px var(--warn); border-radius: 50%; }
 .edge { stroke: var(--line-2); stroke-width: 4; stroke-linecap: round; }
 .edge.vertical { stroke: var(--ink-3); stroke-width: 3; stroke-dasharray: 3 7; }
 .edge.closed, .outline.closed { stroke: var(--warn); stroke-dasharray: 4 5; }

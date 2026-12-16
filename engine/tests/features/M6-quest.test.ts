@@ -463,7 +463,7 @@ describe('載入檢查：DATA 14.12 的每一條錯誤', () => {
     expect(problems(g, one({ kind: 'check', check: { attr: 'charm', skill: 'nope', dc: 12 } })).join()).toMatch(/查不到基本功 nope/)
     expect(problems(g, one({ kind: 'check', check: { attr: 'charm', skill: 'persuade' } }), 'load').join()).toMatch(/check\.dc：要是整數/)
     expect(problems(g, one({ kind: 'commission', commission: 'cm_lian' }))).toEqual([])
-    expect(problems(g, one({ kind: 'commission', commission: 'cm_other' })).join()).toMatch(/series 要是這條線的 id/)
+    expect(problems(g, one({ kind: 'commission', commission: 'cm_other' })).join()).not.toMatch(/series 要是這條線/) // 0cs-3：series 也可以是系列的 id；系列功能沒裝時不擋（DATA 第 9 節）
     expect(problems(g, one({ kind: 'commission', commission: 'cm_nobody' })).join()).toMatch(/查不到委託 cm_nobody/)
   })
 

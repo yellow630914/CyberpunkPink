@@ -29,6 +29,8 @@ const dialogs = computed(() => (inGame.value ? MENU_DIALOGS : MENU_DIALOGS.filte
 const audio = useAudio()
 const toggleMute = () => audio.setSettings({ volumes: { ...audio.settings.volumes }, muted: !audio.settings.muted })
 const imageActive = computed(() => unfinished(eng.images.jobs()))
+/** 城市大事（預告中、進行中；引擎的 cityEventsView）：狀態列也放一個標籤，不開地圖也看得到（0js-B） */
+const cityEvents = computed(() => eng.world.cityEvents())
 const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
 const router = useRouter()
@@ -80,6 +82,7 @@ function undoStep() {
       <div class="sep hide-t" />
       <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
       <div class="st hide-m">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
+      <div v-if="cityEvents.length" class="st ce-top" data-status-city-events><span v-for="c in cityEvents" :key="c.id" class="tag" :class="c.phase === 'on' ? 'warn' : ''" :title="`${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`" data-status-city-event>{{ c.phase === 'on' ? '進行中' : '預告' }}・{{ c.name }}（{{ c.leftText }}）</span></div>
       <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
     </template>
     <div class="grow" />
@@ -129,6 +132,8 @@ function undoStep() {
 .ttl { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; }
 .st b { color: var(--ink); font-weight: 800; }
+.ce-top { gap: var(--space-2); min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.ce-top .tag { overflow: hidden; text-overflow: ellipsis; max-width: 22em; }
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
 .hos.none { color: var(--ink-3); }
 .sep { width: 2px; height: 22px; background: var(--line); flex: none; }

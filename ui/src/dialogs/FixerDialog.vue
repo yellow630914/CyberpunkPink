@@ -61,7 +61,7 @@ function accepted(jobId: string) { open(jobId) }
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="中間人的店" :sub="fixerSub" size="xl">
     <template #header><Hint title="中間人">中間人賣的是信任：保證雇主付錢、保證做事的人不亂說。每個中間人有自己的地盤、門路、後台與脾氣。信譽越高，肯見你的中間人越多；信譽不夠的委託變淡並寫門檻。</Hint></template>
-    <div class="fx">
+    <div class="fx" :class="{ 'under-intro': e.quest.intro() !== null }">
       <TakePanel v-if="fixerId" :fixer-id="fixerId" @accepted="accepted" @leave="ui.closeAll()" />
       <div class="fx2">
         <section class="panel cut pad stack" data-jobs>
@@ -99,6 +99,8 @@ function accepted(jobId: string) { open(jobId) }
 
 <style scoped>
 .fx { display: grid; gap: var(--space-4); }
+/* 開場小窗（右下、不蓋遮罩）還開著：底下留一段空白，捲到底就能讓帳單露出來（0js-B） */
+.fx.under-intro { padding-bottom: 48dvh; }
 .fx2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); align-items: start; }
 .fav .grow, .lrow .grow { display: grid; }
 .fav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--money-fav); }

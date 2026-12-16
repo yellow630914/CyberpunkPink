@@ -22,11 +22,16 @@ const board = computed(() => e.fixer.board(props.fixerId))
 const entry = computed(() => e.fixer.entry(props.fixerId))
 const sel = ref<string | null>(null)
 const row = computed(() => board.value.offers.find(o => o.id === sel.value) ?? board.value.offers[0] ?? null)
-watch(() => props.fixerId, () => { sel.value = null })
+watch(() => props.fixerId, () => { sel.value = null; refusal.value = '' })
+watch(sel, () => { refusal.value = '' })
 const pay = ref<PayKind | ''>('')
 const payNow = computed(() => row.value?.pay.find(p => p.id === pay.value) ?? row.value?.pay.find(p => p.block === null) ?? null)
 const note = ref<string[]>([])
 const working = ref(false)
+/** 接案被擋下的原因：toast 一下就沒了，留一行在按鈕旁（0js-B） */
+const refusal = ref('')
+/** 開場小窗還開著：只多寫一句是它擋著（規則是引擎的，這裡只提示；0js-B） */
+const introOpen = computed(() => e.quest.intro() !== null)
 
 /**
  * AI 寫的委託內容（M7-ai-wiring-a）：簡報打開時問一次引擎的讀表 commission_gen（標題、簡報、各階段一句）。
@@ -65,7 +70,8 @@ async function accept() {
   const id = row.value.id
   const r = await e.fixer.accept({ id, fixer: props.fixerId }, payNow.value.id, gen.value ?? undefined)
   working.value = false
-  if (r.status === 'refused') { ui.toast(r.reason ?? '接不了這件委託。', 'warn'); return }
+  if (r.status !== 'applied') { refusal.value = r.reason ?? '接不了這件委託。'; ui.toast(refusal.value, 'warn'); return }
+  refusal.value = ''
   note.value = []
   emit('accepted', id)
 }
@@ -132,6 +138,8 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
           <ReasonButton :reason="row.haggle_block" data-haggle @go="haggle">再談一輪（交涉）</ReasonButton>
           <ReasonButton data-sfx="confirm" pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
         </div>
+        <p v-if="refusal" class="t-fine warn-t" data-accept-why>{{ refusal }}</p>
+        <p v-else-if="introOpen" class="t-fine" data-intro-note>右下的開場小窗還開著；接案沒有反應的話，先按它的「接下來」或「現在不管」。</p>
       </template>
       <div v-else class="empty-note">{{ board.open ? '左邊沒有可以看的簡報。' : `現在見不到${board.name}，原因寫在左邊。` }}</div>
     </section>

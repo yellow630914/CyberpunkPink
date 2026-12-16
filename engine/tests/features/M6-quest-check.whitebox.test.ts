@@ -212,7 +212,8 @@ describe('DATA 14.12「動作欄位齊全」：check、combat／netfight、opini
     ['opinion 沒寫 setup', { kind: 'opinion', opinion: {} }, 'nodes[0].opinion：要是 { setup: {…} }'],
     ['commission 不是 id', { kind: 'commission', commission: 3 }, 'nodes[0].commission：要是委託的 id'],
     ['commission 查不到（ready）', { kind: 'commission', commission: 'cm_none' }, 'nodes[0].commission：查不到委託 cm_none', 'ready'],
-    ['commission 的 series 不是這條線（ready）', { kind: 'commission', commission: 'cm_other' }, 'nodes[0].commission：委託 cm_other 的 series 要是這條線的 id（fx_lian），拿到 "fx_other"', 'ready'],
+    // 0cs-3：series 也可以是系列的 id；系列功能沒裝時不擋（DATA 第 9 節），這一條拿掉
+    //     ['commission 的 series 不是這條線（ready）', { kind: 'commission', commission: 'cm_other' }, 'nodes[0].commission：委託 cm_other 的 series 要是這條線的 id（fx_lian），拿到 "fx_other"', 'ready'],
   ]
   for (const [name, n, needle, phase] of cases) it(`${name}（錯誤）`, () => expectHas(probs(node(n), phase ?? 'load'), needle))
 

@@ -57,7 +57,7 @@ class TestSeedText(unittest.TestCase):
         self.assertEqual(r.effects, [])
         self.assertEqual(len(r.problems), 1)
         self.assertTrue(r.problems[0]['hold'])
-        self.assertIn('只收 id、p、seq、text', r.problems[0]['reason'])
+        self.assertIn('只收 id、p、seq、text、tokens', r.problems[0]['reason'])
 
     def test_blank_or_long_text_is_held(self):
         for bad in ("''", "'   '", '字' * (SEED_TEXT_MAX + 1), '12'):
@@ -88,7 +88,8 @@ class TestPackSeedText(unittest.TestCase):
         e = next(x for x in c['event'] if x['id'] == 'ev_q_org_pleasure_editor')
         for o in e['options']:
             seeds = [x for x in o['outcomes']['fail'] if x.get('kind') == 'event_seed']
-            self.assertEqual(seeds, [{'kind': 'event_seed', 'id': 'ev_q_org_pleasure_editor', 'text': LINE}], o['id'])
+            # 0js-A：同一位編輯（tokens { a: $a }，並先 meet 讓他留下來）
+            self.assertEqual(seeds, [{'kind': 'event_seed', 'id': 'ev_q_org_pleasure_editor', 'tokens': {'a': '$a'}, 'text': LINE}], o['id'])
 
     def test_listed_fail_branches_carry_text(self):
         c = _pack()

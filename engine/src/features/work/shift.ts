@@ -238,8 +238,8 @@ export function promoteEvent(k: Kernel, job: JobEntry, from: number, to: number,
 
 // ---- 一班 ----
 
-/** amnesia 的那一班留下的一句模糊的殘留（不帶機制數字、不寫內文）。 */
-export const AMNESIA_RESIDUE = '這一班的事只剩一段模糊的殘留，怎麼也想不起細節。'
+/** amnesia 的那一班留下的一句模糊的殘留（不帶機制數字、不寫內文）。0js-A：改成「只記得開頭和結尾」，接著有事件（歡場代班）時不矛盾。 */
+export const AMNESIA_RESIDUE = '這一班你只記得開頭和結尾，中間只剩一段模糊的殘留。'
 
 /**
  * 打一班工（hours 要在規則的 hours 裡，預設 2、4、6、8；有 modes 的工作要給 mode）：

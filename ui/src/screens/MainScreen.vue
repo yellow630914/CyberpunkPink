@@ -239,7 +239,11 @@ async function goToPerson(m: QuestMarker): Promise<void> {
   // 人在店裡（小地圖）時，街上的設施與格子在這張圖上不存在，走過去會「那一格站不上去」（0ih）：她就在這間店裡就說附近沒看到；
   // 她在這一塊別的地方就先走到門口出店，再照街上的路帶
   if (w.value.room && where?.here) {
-    if (marker && marker === w.value.facility?.marker) { ui.toast(`${m.where.name.replace(/^跟著\s*/, '')}現在在這間店裡，但你附近沒看到她。`, 'warn'); return }
+    if (marker && marker === w.value.facility?.marker) {
+      // 她就在這間店裡、只是站得遠（引擎的 folded 給了走過去的那一格）：往她旁邊走，不是只說一句看不到（0js-B：店內點代班步驟沒反應）
+      if (folded?.approach) { followTrip({ say: `${m.where.name.replace(/^跟著\s*/, '')}在這間店裡。走過去。`, go: { kind: 'cell', at: folded.approach.to as [number, number] }, warn: false }); return }
+      ui.toast(`${m.where.name.replace(/^跟著\s*/, '')}現在在這間店裡，但你附近沒看到她。`, 'warn'); return
+    }
     if (!(await leaveShop())) return
     return goToPerson(m)
   }
@@ -586,7 +590,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
             <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ placeTitle(w).hours }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
-            <DistrictStateTags :rows="districtRows" />
+            <DistrictStateTags :rows="districtRows" :district="w.district?.id" />
             <CityEventTags :rows="cityEventRows" />
             <span class="grow" />
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>

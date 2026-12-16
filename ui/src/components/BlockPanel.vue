@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import Hint from './Hint.vue'
 import Icon from './Icon.vue'
 import ReasonButton from './ReasonButton.vue'
@@ -24,6 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'done'): void; (e: 'pick', district: string | null, block: string): void }>()
 const e = useEngine()
 const ui = useUi()
+const router = useRouter()
 const w = computed(() => e.world.view())
 const tDistrict = computed(() => props.districts.find(d => d.id === props.target?.district) ?? null)
 const tBlock = computed(() => tDistrict.value?.blocks.find(b => b.id === props.target?.block) ?? null)
@@ -39,6 +41,12 @@ const places = computed(() => (props.target && props.extra?.visited !== false ? 
 const quote = computed(() => (props.target ? e.vehicles.driveQuote(props.target.block) : null))
 const driveWhy = computed(() => (props.target ? e.vehicles.driveBlock(props.target.block) : null))
 
+/** 點店名帶路（0js-B）：和任務日誌的「帶我去」同一套（ui.requestGuide → 主畫面的 goToPlace：在這一塊走到那間設施、在別的街區走向出口）；沒有選到街區就不動 */
+function guideTo(pl: { marker: string; name: string }) {
+  if (!props.target) return
+  ui.requestGuide({ quest: '', role: 'report', status: 'active', priority: 'quest', title: pl.name, where: { kind: 'block', id: props.target.block, name: pl.name, facility: pl.marker } } as never)
+  if (router && router.currentRoute.value.path !== '/') void router.push('/')
+}
 async function driveThere() {
   if (!props.target) return
   const r = await e.vehicles.drive(props.target.block)
@@ -78,7 +86,7 @@ async function callTaxi(key: string) {
       <div v-if="places.length" class="places" data-block-places>
         <p class="t-fine">店與設施</p>
         <div v-for="pl in places" :key="pl.marker" class="kv" data-place>
-          <span class="pn"><Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="18" fit />{{ pl.name }}<small class="t-fine">（{{ pl.typeName }}）</small></span>
+          <span class="pn"><Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="18" fit /><button type="button" class="lnk" data-place-go :title="`走過去：${pl.name}`" @click="guideTo(pl)">{{ pl.name }}</button><small class="t-fine">（{{ pl.typeName }}）</small></span>
           <b :class="{ shut: !pl.open }">{{ pl.hours }}<template v-if="!pl.open">・現在休息</template></b>
         </div>
       </div>

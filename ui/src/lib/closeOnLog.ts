@@ -14,7 +14,7 @@ import { LOG_HIDDEN_ACTIONS } from './engineView'
 export type CloseRule = 'close' | 'keep' | { keep: RegExp }
 
 /** 順帶出現的報告（時間過了、週一結算、事件開窗、NPC 的日子）：不算玩家這一步寫進日誌的那一則 */
-export const AMBIENT = /^(bill\.(settle|notice)|event\.|director\.|later\.|npc\.(life|life_rules)$|security\.decay|contract\.order|character\.afterglow|explore\.loop|defeat\.pending)/
+export const AMBIENT = /^(bill\.(settle|notice)|event\.|director\.|later\.|npc\.(life|life_rules)$|security\.decay|quest\.skip|contract\.order|character\.afterglow|explore\.loop|defeat\.pending)/
 
 export const CLOSE_RULES: Record<DialogName, CloseRule> = {
   // 做完一件事就走的：結果在日誌

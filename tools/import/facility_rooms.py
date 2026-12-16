@@ -223,6 +223,8 @@ def _read_map(doc, h, unresolved):
         sh = _sheet(doc, f, sid, sname, n == 0, nm.group(1), unresolved, mid)
         if sh is None:
             return None
+        if not sh.get('dark') and 'sight' not in sh:
+            sh['sight'] = 9  # 0js：室內小地圖一進門就看得到整間店（預設視野 5 看不到後半間，例：半夢）
         sheets.append(sh)
     return {'id': mid, 'name': name, 'indoor': indoor, 'sheets': sheets, 'head': head}
 

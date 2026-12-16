@@ -192,7 +192,7 @@ export const lastReport = (r: Pick<ActOutcome, 'reports'>): Report | undefined =
 export interface LiveSessionMemo { id: string; mode: string; name: string; goals: Array<{ text: string; heat: number; tip: number; met: boolean }>; firstPerson: boolean; secret: boolean; hours: number | null }
 /** 一張結算卡：引擎記的那一筆（熱度、達成幾條、訂閱、打賞、有沒有留下紀錄）加直播進行中抄下的目標字 */
 /** 城市大事的一列（畫面用；world.cityEvents） */
-export interface CityEventRow { id: string; name: string; text: string; phase: 'soon' | 'on'; daysLeft: number; leftText: string; districts: string[] }
+export interface CityEventRow { id: string; name: string; text: string; phase: 'soon' | 'on'; daysLeft: number; leftText: string; districts: string[]; districtIds: string[]; stateIds: string[] }
 export interface LiveSettleCard { seq: number; entry: liveFx.LiveSettled; memo: LiveSessionMemo }
 
 /** 一場輿論戰結束時的結算卡（M5-ui-opinion）：引擎結束那一份報告的結果、句子與變更的每一行，加上結束前最後一眼的棋盤（分數、料、對手）；數字都是引擎的，不算 */
@@ -1916,7 +1916,19 @@ export const useEngine = defineStore('engine', () => {
         id: e.id, name: e.name, text: e.text, phase: e.phase, daysLeft: e.days_left,
         leftText: e.phase === 'soon' ? (e.days_left <= 0 ? '今天開始' : `還有 ${e.days_left} 天開始`) : (e.days_left <= 0 ? '今天結束' : `剩 ${e.days_left} 天結束`),
         districts: e.districts.map((d) => game.k.content.get<{ id: string; name?: string }>('district', d)?.name ?? d),
+        districtIds: [...e.districts],
+        // 這件大事開出哪幾種區域狀態（內容的 states；顯示「祭典是因為新年參拜」用，只讀不算）
+        stateIds: (game.k.content.get<{ id: string; states?: Array<{ state?: string }> }>('city_event', e.id)?.states ?? []).map((r) => r.state ?? '').filter((x) => x !== ''),
       }))
+    },
+    /**
+     * 這一區的某個區域狀態是哪件進行中的大事帶來的（0js-B）：引擎的狀態列只記 source 'city'，沒有記是哪一件；
+     * 這裡照大事內容的 states 與 districts 對：進行中、同一種狀態、同一區的那一件的名字。對不上（不是大事帶來的）是 null。
+     */
+    stateWhy: (stateId: string, source: string, district: string): string | null => {
+      if (source !== 'city') return null
+      const hit = world.cityEvents().find((c) => c.phase === 'on' && c.stateIds.includes(stateId) && c.districtIds.includes(district))
+      return hit ? `因為「${hit.name}」。` : null
     },
     /** 每一區現在的區域狀態（城市地圖用；引擎的 cityStateView） */
     cityStates: (): DistrictStateViewData[] => { void state.value; return cityStateView(game.k, game.state) },
