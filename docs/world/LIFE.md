@@ -549,22 +549,22 @@
 
 | `id` | 怎麼開始 `start`（一個 JSON；`—` 是沒有，只由效果開） | 另外由效果開（內容 1C 接上） |
 |---|---|---|
-| `new_year` | `{"every_days":120,"first_day":1}` | 特攻姬或櫻町的任務點 |
-| `scarlet_night` | `{"when":{"kind":"favor","key":"doujin","min":30},"chance":0.03}` | `pth_idol` 與 `fc_festival` 的任務點 |
-| `council` | `{"every_days":60}` | `fc_banquet` 的任務點 |
-| `sakura_fest` | `{"when":{"kind":"favor","key":"guard","min":30},"chance":0.03}` | `pth_idol` 的任務點 |
+| `new_year` | `{"every_days":120,"first_day":1}` | `fc_tokko` 的任務點（拆崗哨、談崗哨） |
+| `scarlet_night` | `{"when":{"kind":"favor","key":"doujin","min":30},"chance":0.03}` | `pth_idol`（地下線）與 `fc_doujin` 的任務點 |
+| `council` | `{"every_days":60}` | — |
+| `sakura_fest` | `{"when":{"kind":"favor","key":"guard","min":30},"chance":0.03}` | `pth_idol`（簽約線）的任務點 |
 | `contract_season` | `{"every_days":45}` | — |
-| `flood` | `{"chance":0.02}` | 伊萊莎線的任務點 |
-| `summer_fest` | `{"every_days":120,"first_day":60}` | — |
+| `flood` | `{"chance":0.02}` | 伊萊莎線（`fx_eliza`）的任務點 |
+| `summer_fest` | `{"every_days":120,"first_day":60}` | `fc_festival` 的任務點 |
 | `armistice` | `{"every_days":120,"first_day":40}` | — |
-| `masquerade` | `{"when":{"kind":"favor","key":"banquet","min":30},"chance":0.03}` | `fc_rose` 的任務點 |
-| `bead_night` | `{"every_days":60}` | `fc_doujin` 的任務點 |
-| `miss_coast` | `{"every_days":90}` | `fc_tokko` 的任務點 |
+| `masquerade` | `{"when":{"kind":"favor","key":"banquet","min":30},"chance":0.03}` | `fc_banquet` 的任務點 |
+| `bead_night` | `{"every_days":60}` | — |
+| `miss_coast` | `{"every_days":90}` | — |
 | `graduation` | `{"every_days":120,"first_day":80}` | — |
-| `sandstorm` | `{"chance":0.02}` | — |
+| `sandstorm` | `{"chance":0.02}` | `fc_rose` 的任務點（追蹤標那一點） |
 | `pink_night` | — | `rg_queen` 的任務點 |
 
-勢力的對應（使用者 2026-12-16 裁決）：緋夜祭看同人眾的好感、櫻祭看親衛隊的好感、假面夜看夜宴社的好感，都是好感 ≥ 30 時每天 3%；建議表的「港區」寫成舊港（緋夜祭的場地是舊港貨櫃場）。
+使用者 2026-12-16 裁決：櫻祭看親衛隊（`guard`）好感、假面夜看夜宴社（`banquet`）好感，各自 ≥ 30 時每天 3%（緋夜祭看同人眾 `doujin`，照 8.2 表）。「另外由效果開」那一欄的出處是 [QUESTS](../content/QUESTS.md) 各任務點寫的 `city_event { id }`：建議表（`dev/work/0cs-1-city-events.md` 1C）把 `fc_*` 線配給的大事和 QUESTS 原文不同（原文：`fc_tokko` 新年參拜、`fc_rose` 沙暴、`fc_festival` 夏祭、`fc_doujin` 緋夜祭、`fc_banquet` 假面夜），這一欄照 QUESTS 原文。「粉色的夜」的天數：QUESTS 6060 寫三天、建議表寫一天，這張表照建議表（1 天），待使用者確認。
 
 ## 9. 行規
 

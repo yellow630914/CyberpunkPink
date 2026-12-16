@@ -21,6 +21,15 @@
         "order": 0
       }
     },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "名稱",
+        "help": "編輯器清單裡看的名字（例：前輩（敬稱））；玩家點的是「範例的字」。",
+        "order": 1
+      }
+    },
     "side": {
       "type": "string",
       "enum": [
@@ -36,7 +45,7 @@
           "both": "兩邊都能用"
         },
         "help": "這個範例列在哪一格旁邊；both 兩格都列。",
-        "order": 1
+        "order": 2
       }
     },
     "text": {
@@ -47,7 +56,7 @@
         "label": "範例的字",
         "help": "1～12 個字（和稱呼的上限一樣）；點了就填進輸入框。",
         "widget": "text",
-        "order": 2
+        "order": 3
       }
     },
     "group": {
@@ -56,7 +65,7 @@
       "x-cpp": {
         "label": "分組",
         "help": "選填：例：敬稱、暱稱、親近、職業、玩笑。畫面照組排，組照第一次出現的順序；沒寫的排最後。",
-        "order": 3
+        "order": 4
       }
     },
     "order": {
@@ -64,7 +73,7 @@
       "x-cpp": {
         "label": "組裡的順序",
         "help": "選填：小的在前；沒寫的排組裡最後。",
-        "order": 4
+        "order": 5
       }
     },
     "tags": {
@@ -77,23 +86,26 @@
         "label": "內容標籤",
         "help": "選填：內容篩選用；玩家關掉其中一個，這個範例不列（玩家自己打同樣的字照樣存得進去）。",
         "widget": "tags",
-        "order": 5
+        "order": 6
       }
     }
   },
   "required": [
     "id",
+    "name",
     "side",
     "text"
   ],
   "examples": [
     {
       "id": "call_senpai",
+      "name": "前輩",
       "side": "them",
       "text": "前輩"
     },
     {
       "id": "call_kitty",
+      "name": "小貓",
       "side": "me",
       "text": "小貓",
       "group": "暱稱",

@@ -27,7 +27,8 @@ _SLOT_RE = '|'.join(sorted(SLOTS, key=len, reverse=True))
 ATTR_WORDS = {'身體': 'body', '反射': 'reflex', '技術': 'tech', '智識': 'intellect', '意志': 'resolve', '魅力': 'charm'}
 
 # 城市大事（EVENTS_CITY 的 `flag { key: city_event:<id> }`）；IMP-47 R13
-CITY_EVENTS = {'緋夜祭': 'scarlet_night', '櫻祭與戰姬大公演': 'sakura_fest', '夏祭': 'summer_fest', '串珠夜': 'bead_night', '停戰紀念日': 'armistice'}
+CITY_EVENTS = {'緋夜祭': 'scarlet_night', '櫻祭與戰姬大公演': 'sakura_fest', '夏祭': 'summer_fest', '串珠夜': 'bead_night', '停戰紀念日': 'armistice',
+               '新年參拜': 'new_year', '理事會年會': 'council', '契約季': 'contract_season', '假面夜': 'masquerade', '海岸小姐': 'miss_coast', '畢業季': 'graduation', '沙暴': 'sandstorm'}   # 0cs-1C：LIFE 8.2.1 的 14 件（淹水另外處理）
 
 
 def _bare_kinds() -> set:
@@ -347,9 +348,8 @@ def parse_requires(text: str, cx: Cx, default_open: bool = True) -> tuple[dict, 
         m = re.match(r'^城市的?大事「(?P<e>[^」]+)」(?:正在發生|進行中)?(?P<x>或.*)?$', seg_n)
         if m:   # R13
             ev = m.group('e')
-            if ev == '淹水':
-                add('district_state', {'state': 'flood'})   # EVENTS_CITY ev_st_under_flood 的近似寫法
-                probs.append(prob('approx', seg, '城市大事「淹水」暫定讀成 district_state { state: flood }（EVENTS_CITY 水位開始上升的寫法；「或地下層的雨季事件」併進同一條，暫定）', hold=False))
+            if ev == '淹水':   # 0cs-1C：大事「淹水」（city_event flood）或地下層的雨季事件（區域狀態 flood，EVENTS_CITY ev_st_under_flood）
+                req.setdefault('all', []).append({'kind': 'any', 'of': [{'kind': 'city_event', 'event': 'flood'}, {'kind': 'district_state', 'state': 'flood'}]})
             elif ev in CITY_EVENTS:
                 req.setdefault('all', []).append({'kind': 'flag', 'key': 'city_event:' + CITY_EVENTS[ev]})
             else:

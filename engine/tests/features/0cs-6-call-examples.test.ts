@@ -18,11 +18,11 @@ const NPC = 'npc_tw_friend'
 
 // 三種 side 各至少一筆；分兩組、組裡照 order；一筆帶成人細項的標籤（cs_kink）
 const EXAMPLES: Rec[] = [
-  { id: 'call_cs_senpai', side: 'them', text: '前輩', group: '敬稱', order: 2 },
-  { id: 'call_cs_boss', side: 'them', text: '老闆', group: '敬稱', order: 1 },
-  { id: 'call_cs_kitty', side: 'me', text: '小貓', group: '暱稱', order: 1 },
-  { id: 'call_cs_dear', side: 'both', text: '親愛的', group: '暱稱', order: 2 },
-  { id: 'call_cs_master', side: 'both', text: '主人', group: '暱稱', order: 3, tags: ['cs_kink'] },
+  { id: 'call_cs_senpai', name: '前輩', side: 'them', text: '前輩', group: '敬稱', order: 2 },
+  { id: 'call_cs_boss', name: '老闆', side: 'them', text: '老闆', group: '敬稱', order: 1 },
+  { id: 'call_cs_kitty', name: '小貓', side: 'me', text: '小貓', group: '暱稱', order: 1 },
+  { id: 'call_cs_dear', name: '親愛的', side: 'both', text: '親愛的', group: '暱稱', order: 2 },
+  { id: 'call_cs_master', name: '主人', side: 'both', text: '主人', group: '暱稱', order: 3, tags: ['cs_kink'] },
 ]
 const pack = (list: Rec[] = EXAMPLES): ContentPack => ({ id: 'cs_call', content: { call_example: structuredClone(list) } as unknown as ContentPack['content'] })
 const world = (o: { list?: Rec[]; contentOff?: string[] } = {}): Game =>
@@ -56,7 +56,7 @@ describe('1. callExamples：side、排序', () => {
   })
 
   it('沒寫 group 的排在最後（group 是 null）；沒寫 order 的排在組裡最後、再照 id', () => {
-    const g = world({ list: [...EXAMPLES, { id: 'call_cs_z', side: 'them', text: '阿Z' }, { id: 'call_cs_y', side: 'them', text: '阿Y', group: '敬稱' }] })
+    const g = world({ list: [...EXAMPLES, { id: 'call_cs_z', name: '阿Z', side: 'them', text: '阿Z' }, { id: 'call_cs_y', name: '阿Y', side: 'them', text: '阿Y', group: '敬稱' }] })
     const them = callExamples(g.k, g.state, 'them')
     expect(them.map((e) => e.id)).toEqual(['call_cs_boss', 'call_cs_senpai', 'call_cs_y', 'call_cs_dear', 'call_cs_master', 'call_cs_z'])
     expect(them.at(-1)).toEqual({ id: 'call_cs_z', text: '阿Z', group: null })
@@ -74,12 +74,12 @@ describe('2. 載入錯誤', () => {
       expect(() => world({ list: [e] })).toThrow(ContentError)
       expect(() => world({ list: [e] })).toThrow(field)
     }
-    bad({ id: 'call_cs_long', side: 'them', text: '長'.repeat(CALL_MAX + 1) }, /text/)
-    bad({ id: 'call_cs_empty', side: 'them', text: '' }, /text/)
-    bad({ id: 'call_cs_side', side: 'you', text: '你' }, /side/)
+    bad({ id: 'call_cs_long', name: '長', side: 'them', text: '長'.repeat(CALL_MAX + 1) }, /text/)
+    bad({ id: 'call_cs_empty', name: '', side: 'them', text: '' }, /text/)
+    bad({ id: 'call_cs_side', name: '你', side: 'you', text: '你' }, /side/)
     bad({ id: 'cs_noprefix', side: 'them', text: '你' }, /call_/)
     // 剛好 CALL_MAX 字可以
-    expect(() => world({ list: [{ id: 'call_cs_max', side: 'me', text: '滿'.repeat(CALL_MAX) }] })).not.toThrow()
+    expect(() => world({ list: [{ id: 'call_cs_max', name: '滿', side: 'me', text: '滿'.repeat(CALL_MAX) }] })).not.toThrow()
   })
 })
 

@@ -50,10 +50,18 @@ class TestConditions(unittest.TestCase):
         _, ps = parse_requires('城市大事「不存在的節」正在發生', _cx())
         self.assertTrue(any(p['class'] == 'dict-miss' and p['hold'] for p in ps))
 
-    def test_flood_is_district_state(self):
+    def test_flood_is_city_event_or_district_state(self):
+        # 0cs-1C：大事「淹水」是 city_event flood；「或地下層的雨季事件」仍讀區域狀態
         req, ps = parse_requires('城市的大事「淹水」或地下層的雨季事件', _cx())
-        self.assertEqual(req['district_state'], {'state': 'flood'})
-        self.assertTrue(any(p['class'] == 'approx' and not p['hold'] for p in ps))
+        self.assertEqual(req['all'], [{'kind': 'any', 'of': [{'kind': 'city_event', 'event': 'flood'}, {'kind': 'district_state', 'state': 'flood'}]}])
+        self.assertEqual(ps, [])
+
+    def test_city_event_names_of_life_8_2_1(self):
+        # 0cs-1C：LIFE 8.2.1 的名字都查得到旗標
+        for name, eid in (('新年參拜', 'new_year'), ('沙暴', 'sandstorm'), ('假面夜', 'masquerade'), ('理事會年會', 'council')):
+            req, ps = parse_requires(f'城市大事「{name}」正在發生', _cx())
+            self.assertEqual(req['all'], [{'kind': 'flag', 'key': 'city_event:' + eid}], name)
+            self.assertEqual(ps, [], name)
 
     def test_bare_at_home_is_a_condition(self):
         req, ps = parse_requires('`at_home`', _cx())

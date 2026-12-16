@@ -24,6 +24,7 @@ const sideOk = (v: unknown): v is CallExampleSide => (CALL_EXAMPLE_SIDES as read
 function problems(e: ContentEntry): string[] {
   const p: string[] = []
   if (!e.id.startsWith('call_')) p.push('id 要以 call_ 開頭')
+  if (typeof e.name !== 'string' || e.name.trim() === '') p.push('name 要是不空的字串（編輯器清單裡看的名字）')
   if (!sideOk(e.side)) p.push(`side 要是 ${CALL_EXAMPLE_SIDES.join('、')} 其中一個（them 你怎麼叫他、me 他怎麼叫你、both 兩邊都能用）`)
   if (typeof e.text !== 'string' || e.text.length < 1 || e.text.length > CALL_MAX) p.push(`text 要是 1～${CALL_MAX} 個字的字串（範例的字）`)
   if (e.group !== undefined && (typeof e.group !== 'string' || e.group.trim() === '')) p.push('group 要是不空的字串（分組的名字），或不寫')
