@@ -5054,3 +5054,25 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3578 | 0dp-6b 申：這條線不接新的揭露條目；赤鳶、卡門的 gate 沒變；沒有 off 的（嵐由 0dp6a 接上） | 0dp-6b | tests/data/0dp-6b.test.ts 「申」 |
 | 3579 | 0dp-6b 酉：排在白槌之夜後面的 `reveal_gates.json` 條目（何伯）的行號跟著動 | 0dp-6b | tests/data/0dp-6b.test.ts 「酉」 |
 | 3580 | 0dp-6b 戌：筆數：quest 198、commission 71、lore_entry 328、event 812；npc、counter 不變 | 0dp-6b | tests/data/0dp-6b.test.ts 「戌」 |
+| 3581 | 0dp-6c：`end_tape` 在正式包裡：line 是 legend、十一點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-6c | tests/data/0dp-6c.test.ts 「end_tape 在包裡…」 |
+| 3582 | 0dp-6c：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-6c | tests/data/0dp-6c.test.ts 「傳奇線不寫…」 |
+| 3583 | 0dp-6c：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-6c | tests/data/0dp-6c.test.ts 「流程固定…」 |
+| 3584 | 0dp-6c：載入檢查與全包任務檢查沒有問題 | 0dp-6c | tests/data/0dp-6c.test.ts 「載入檢查…」 |
+| 3585 | 0dp-6c：沒有戰鬥點、沒有成人場景與標籤、沒有血腥與懷孕的字眼 | 0dp-6c | tests/data/0dp-6c.test.ts 「沒有戰鬥點…」 |
+| 3586 | 0dp-6c：設計備註用「工單 0dp6c」、搬進 `design_note`，玩家文字沒有備註括號 | 0dp-6c | tests/data/0dp-6c.test.ts 「設計備註…」 |
+| 3587 | 0dp-6c：`lg_hale_keys` 由 ④ 寫，不分支，每條路都經過 | 0dp-6c | tests/data/0dp-6c.test.ts 「lg_hale_keys 由 ④…」 |
+| 3588 | 0dp-6c：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-6c | tests/data/0dp-6c.test.ts 「這條線讀的旗標…」 |
+| 3589 | 0dp-6c：結局旗標 `end_truth_drown`、`end_truth_seen` 由結局自己的 `reward.set_flags` 立 | 0dp-6c | tests/data/0dp-6c.test.ts 「結局旗標…」 |
+| 3590 | 0dp-6c：入口與選項不要求爆炸線；這條線不寫爆炸線的旗標、只動 `truth` | 0dp-6c | tests/data/0dp-6c.test.ts 「入口與串接旗標都不要求走過爆炸線…」 |
+| 3591 | 0dp-6c：爆炸線旗標只在 `text_if` 裡讀：④ 讀沃克答應與拒絕、⑧ 讀四個結局、⑨ 讀第十二枚；被讀的旗標有寫入者 | 0dp-6c | tests/data/0dp-6c.test.ts 「爆炸線的結局旗標…只在 text_if 裡讀」 |
+| 3592 | 0dp-6c：只有 ⑤、⑩ 動 `truth`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-6c | tests/data/0dp-6c.test.ts 「只有 ⑤、⑩ 動 truth…」 |
+| 3593 | 0dp-6c：`truth` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-6c | tests/data/0dp-6c.test.ts 「truth 的範圍…」 |
+| 3594 | 0dp-6c：⑪ 不寫 `commission`、寫 `variants`（被淹沒 ≤3、被看見 ≥4），各有委託與結局 | 0dp-6c | tests/data/0dp-6c.test.ts 「⑪ 是 commission 點…」 |
+| 3595 | 0dp-6c：兩份委託：爆料、主面輿論、大型五階段、V 級、目標勢力星旗、戰敗 `df_pow_starbelle` | 0dp-6c | tests/data/0dp-6c.test.ts 「兩份委託…」 |
+| 3596 | 0dp-6c：五階段用到三個面，最後一階段只有輿論六回合 | 0dp-6c | tests/data/0dp-6c.test.ts 「五個階段用到三個面…」 |
+| 3597 | 0dp-6c：連動與現實面的地圖照規格 | 0dp-6c | tests/data/0dp-6c.test.ts 「連動與現實面的地圖…」 |
+| 3598 | 0dp-6c：輿論面的議題進包、對手 `pr_starbelle` 強度 3 | 0dp-6c | tests/data/0dp-6c.test.ts 「輿論面的設定…」 |
+| 3599 | 0dp-6c：兩個結局 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-6c | tests/data/0dp-6c.test.ts 「兩個結局…」 |
+| 3600 | 0dp-6c：檢定與地點照規格（暫定 DC 19） | 0dp-6c | tests/data/0dp-6c.test.ts 「檢定…」「地點…」 |
+| 3601 | 0dp-6c：這一單沒有掛任何秘密；`reveal_gates.json` 的 `flag_source.line`（QUESTS 傳奇之後的）都指到立旗標的那一行 | 0dp-6c | tests/data/0dp-6c.test.ts 「這一單沒有掛任何秘密…」「reveal_gates.json 裡指到…」 |
+| 3602 | 0dp-6c：筆數：quest 199、commission 71、lore_entry 328、event 812、counter 42 | 0dp-6c | tests/data/0dp-6c.test.ts 「筆數」 |
