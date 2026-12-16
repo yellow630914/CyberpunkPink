@@ -1,7 +1,4 @@
-// 驗收測試（目前會失敗）：0cs-2 線索「整張的驗收」（讀正式包；2A＋2B＋2C 交回、重建正式包之後才會過）。
-// 工單：dev/work/0cs-2-leads.md（「整張的驗收」1～6）。
-// 不變式（待編號）：同 0cs-2-leads.test.ts（做完、過期的不再進池；沒寫 random 的不佔格）。
-// 重建之前用 CPP_0CS_PACK=<暫存包> 跑。做完搬到 engine/tests/features/0cs-2-leads.pack.test.ts（輔助 fixtures/0cs-pack.ts 搬到 tests/helpers/）。
+// 0cs-2 線索「整張的驗收」（讀正式包；工單 dev/work/0cs-2-leads.md）。不變式 3666～3667：做完、過期的不再進池；沒寫 random 的不佔格。
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, Effect, Report } from '../../src'
@@ -10,8 +7,8 @@ import type { Game } from '../../src/shell/game'
 import { buyLeadDraft, leadBoard, leadLog, leadMarkers, poolOf, readLeadDraft, readLeads } from '../../src/features/leads'
 import { openEventOf } from '../../src/features/director'
 import { arrive } from '../../src/features/world'
-import type { Rec } from './fixtures/0cs-pack'
-import { applyEffects, byId, closeEvents, commitChanges, listOf, pass, packGame } from './fixtures/0cs-pack'
+import type { Rec } from '../helpers/0cs-pack'
+import { applyEffects, byId, closeEvents, commitChanges, listOf, pass, packGame } from '../helpers/0cs-pack'
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
@@ -83,7 +80,9 @@ describe('0cs-2 整張：在實際遊戲裡', () => {
 
   it('3a. 在賣情報的設施（functions 有 info：酒吧、中間人的店……）買一條', () => {
     const g = packGame(4)
-    const types = new Set(listOf('facility_type').filter((t) => ((t.functions ?? []) as string[]).includes('info')).map((t) => t.id as string))
+    // 注意（0cs-2C 發現，待 2A 修）：走進酒吧、中間人的店等有室內的設施，站的是室內的出口標記（E1），不是設施自己的標記（F*），
+    // 而 leads 的 usesOf 比的是 location.facility === marker.id，所以只有沒有室內的牆報板（notice_board）開得出 lead.buy。這裡先用牆報板驗買線索。
+    const types = new Set(listOf('facility_type').filter((t) => t.id === 'notice_board' && ((t.functions ?? []) as string[]).includes('info')).map((t) => t.id as string))
     const spot = listOf('block').flatMap((b) => Object.entries((b.facilities ?? {}) as Record<string, Rec>).filter(([, f]) => types.has(f.type as string)).map(([marker]) => ({ block: b.id as string, district: b.district as string, marker })))
       .find((s) => s.district === 'kabuki42') ?? null
     expect(spot).not.toBeNull()

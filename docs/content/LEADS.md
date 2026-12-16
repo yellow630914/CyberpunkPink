@@ -24,41 +24,91 @@
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_hive_gacha_stall` | 天井的義體扭蛋機 | event | 天井市場角落多了一台手推的扭蛋機，攤主說裡面是真的義體零件。 | `ev_st_hive_gacha_stall` | — | `b_hive_atrium` | — | — | — | — | — | — | — | — | — | — |
+| `l_hive_diner_last` | 露露餐館的最後一個月 | event | 露露餐館收到催繳單，老闆說這個月月底就要收店。 | `ev_st_hive_diner` | — | `b_hive_east` | — | — | — | — | — | — | — | — | — | — |
+| `l_hive_pink_leak` | 四號塔的粉紅色漏水 | event | 四號塔的走廊夜裡滲下粉紅色的水，樓上那戶敲了沒人應。 | `ev_st_hive_pink_leak` | — | `b_hive_tower4` | — | — | — | — | — | — | — | — | — | — |
+| `l_hive_nose_art` | 機鼻上缺一張臉 | event | 孤星連車庫的後門夜裡開著，裡面有一架機頭在等人畫臉。 | `ev_st_hive_nose_art` | — | `b_hive_east` | — | — | — | — | — | — | — | — | — | — |
+| `l_hive_wall_cash` | 牆縫裡的現金 | stash | 四號塔後巷的牆縫裡，有人塞過一張現金晶片。 | — | `[{"kind": "cash", "amount": 60}]` | `b_hive_tower4` | — | — | — | — | — | — | — | — | — | — |
+| `l_hive_market_crate` | 市場角落的小箱子 | stash | 天井市場有個沒人認領的小箱子，裡面是急救用品。 | — | `[{"kind": "item", "id": "it_medgel_1", "qty": 1}]` | `b_hive_atrium` | — | — | — | — | — | — | — | — | — | — |
+| `l_hive_tower_nine` | 九號塔的巡檢 | info | 九號塔的門每隔幾週會在夜裡開一次，有人進去巡檢。 | — | `[{"kind": "memory", "text": "九號塔的門每隔幾週會在夜裡開一次，有人進去巡檢。"}]` | — | — | 出勤紀錄每四週一筆「九號塔巡檢」（NPCS 佐伯遙的秘密）。 | — | — | — | — | — | — | — | — |
 
 ### 四十二番街（`kabuki42`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_k42_tape_booth` | 帶子街的試聽間 | event | 帶子街的攤販說剛剪好一捲新帶，先聽再付。 | `ev_st_42_tape_booth` | — | `b_kabuki42_mid_south` | — | — | — | — | — | — | — | — | — | — |
+| `l_k42_clinic_tout` | 刀巷的拉客 | event | 刀巷的灰色診所門口有人拉客，說義體是退下來的，封條還在。 | `ev_st_42_clinic_tout` | — | `b_kabuki42_knife_alley` | — | — | — | — | — | — | — | — | — | — |
+| `l_k42_eden_chase` | 赤腳的人偶 | event | 夜裡有個手腕扣著伊甸園識別環的人偶，從巷口跑出來。 | `ev_st_42_eden_chase` | — | `b_kabuki42_mid_south` | — | — | — | — | — | — | — | — | — | — |
+| `l_k42_hotel_raid` | 旅館坡的查房 | event | 旅館坡夜裡有市警一間一間敲門查房。 | `ev_st_42_hotel_raid` | — | `b_kabuki42_hotel_slope` | — | — | — | — | — | — | — | — | — | — |
+| `l_k42_vending_cash` | 販賣機底下的現金 | stash | 下城段的販賣機底下，有人掉了一張現金晶片。 | — | `[{"kind": "cash", "amount": 80}]` | `b_kabuki42_lower` | — | — | — | — | — | — | — | — | — | — |
+| `l_k42_alley_lockpick` | 刀巷的工具袋 | stash | 刀巷的垃圾桶旁邊，丟著一袋沒人要的開鎖工具。 | — | `[{"kind": "item", "id": "tool_lockpick_set_1", "qty": 1}]` | `b_kabuki42_knife_alley` | — | — | — | — | — | — | — | — | — | — |
 
 ### 櫻町（`sakuramachi`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_sakura_handshake` | 握手會的隊伍 | event | 劇場通的握手會排到地鐵口，有個人的螢光棒比別人粗一圈。 | `ev_st_sakura_handshake` | — | `b_sakuramachi_theater` | — | — | — | — | — | — | — | — | — | — |
+| `l_sakura_lost_doll` | 跟著人走的機娘 | event | 電器街有具家政機娘跟著路人走，說她的導航壞了。 | `ev_st_sakura_lost_doll` | — | `b_sakuramachi_denki` | — | — | — | — | — | — | — | — | — | — |
+| `l_sakura_guard_brawl` | 散場後的推擠 | event | 劇場通散場後，兩支親衛隊會在巨型螢幕底下推擠。 | `ev_st_sakura_guard_brawl` | — | `b_sakuramachi_theater` | — | — | — | — | — | — | — | — | — | — |
+| `l_sakura_vending` | 販賣機前的社員 | event | 社宅群的販賣機廣場夜裡有社員倒在機器前。 | `ev_st_sakura_vending_overload` | — | `b_sakuramachi_dorms` | — | — | — | — | — | — | — | — | — | — |
+| `l_sakura_taiyaki_cash` | 鯛魚燒店後面的現金 | stash | 千本通的鯛魚燒店後面，有人掉了一張現金晶片。 | — | `[{"kind": "cash", "amount": 70}]` | `b_sakuramachi_senbon` | — | — | — | — | — | — | — | — | — | — |
+| `l_sakura_shrine_pack` | 神社坡的雜訊包 | stash | 神社坡的石階上，放著一包沒拆的雜訊包。 | — | `[{"kind": "item", "id": "it_noise_pack", "qty": 1}]` | `b_sakuramachi_shrine_hill` | — | — | — | — | — | — | — | — | — | — |
 
 ### 冠冕區（`crown`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_crown_scan_gate` | 掃橋閘門的黃燈 | event | 中央廣場的掃橋閘門，輪到的人有時會從綠燈跳成黃燈。 | `ev_st_crown_scan_gate` | — | `b_crown_plaza` | — | — | — | — | — | — | — | — | — | — |
+| `l_crown_service_note` | 清潔工的紙條 | event | 服務層的員工食堂，有清潔工會往人的口袋塞一張折成四折的紙條。 | `ev_st_crown_service_note` | — | `b_crown_service` | — | — | — | — | — | — | — | — | — | — |
+| `l_crown_sphere_face` | 球體上的臉 | event | 夜裡的中央廣場，萬華鏡的球體會閃過路人的臉，不到一秒。 | `ev_st_crown_sphere_face` | — | `b_crown_plaza` | — | — | — | — | — | — | — | — | — | — |
+| `l_crown_angel_night` | 空中花園的救護車 | event | 夜裡空中花園有救護浮空車降下來，擔架要人搭手。 | `ev_st_crown_angel_night` | — | `b_crown_garden` | — | — | — | — | — | — | — | — | — | — |
+| `l_crown_shore_cash` | 長椅縫裡的現金 | stash | 濱海的長椅縫裡卡著一張現金晶片。 | — | `[{"kind": "cash", "amount": 120}]` | `b_crown_shore` | — | — | — | — | — | — | — | — | — | — |
+| `l_crown_garden_meal` | 長椅上的食物 | stash | 空中花園的長椅上，留著一份沒動過的真的食物。 | — | `[{"kind": "item", "id": "it_real_food", "qty": 1}]` | `b_crown_garden` | — | — | — | — | — | — | — | — | — | — |
 
 ### 舊港（`oldport`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_port_salvage` | 彈坑灣撈上來的東西 | event | 魚市盡頭有人把彈坑灣撈上來的東西攤在帆布上，一件一件賣。 | `ev_st_port_salvage` | — | `b_oldport_crater_bay` | — | — | — | — | — | — | — | — | — | — |
+| `l_port_arbitration` | 海棠樓前的吵架 | event | 海棠樓門口有兩個漁工為了一張網吵架，要找外人作證。 | `ev_st_port_arbitration` | — | `b_oldport_pier` | — | — | — | — | — | — | — | — | — | — |
+| `l_port_market_raid` | 夜市的哨聲 | event | 夜市碼頭夜裡有人吹哨，攤販趕著把貨捲進帆布。 | `ev_st_port_market_raid` | — | `b_oldport_night_market` | — | — | — | — | — | — | — | — | — | — |
+| `l_port_knocking` | 貨櫃裡的敲打聲 | event | 貨櫃城最底層有個貨櫃被焊了鐵條，裡面三短三長三短地敲。 | `ev_st_port_knocking` | — | `b_oldport_container_city` | — | — | — | — | — | — | — | — | — | — |
+| `l_port_warehouse_cash` | 貨櫃縫裡的現金 | stash | 倉庫區的貨櫃縫裡，塞著一張現金晶片。 | — | `[{"kind": "cash", "amount": 50}]` | `b_oldport_warehouse` | — | — | — | — | — | — | — | — | — | — |
+| `l_port_pier_coolant` | 纜樁旁的冷卻劑 | stash | 碼頭的纜樁旁，有人忘了一罐冷卻劑。 | — | `[{"kind": "item", "id": "it_coolant_1", "qty": 1}]` | `b_oldport_pier` | — | — | — | — | — | — | — | — | — | — |
 
 ### 玻璃岸（`glass_shore`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_glass_auction_preview` | 白槌的預展 | event | 白槌的預展廳開著門，第三號拍品的年份對不上。 | `ev_st_glass_auction_preview` | — | `b_glass_shore_club_street` | — | — | — | — | — | — | — | — | — | — |
+| `l_glass_polite_guard` | 客氣的保全 | event | 別墅區白天有私人保全客氣地攔人問話。 | `ev_st_glass_polite_guard` | — | `b_glass_shore_villas` | — | — | — | — | — | — | — | — | — | — |
+| `l_glass_black_rose` | 林蔭道的黑玫瑰 | event | 別墅區的林蔭道夜裡放著一朵黑玫瑰，往廢教堂的方向每隔十步一片花瓣。 | `ev_st_glass_black_rose` | — | `b_glass_shore_villas` | — | — | — | — | — | — | — | — | — | — |
+| `l_glass_beach_waker` | 海灘上醒來的人 | event | 遊艇碼頭的海灘夜裡有人赤著腳醒來，不知道自己在哪。 | `ev_st_glass_beach_waker` | — | `b_glass_shore_marina` | — | — | — | — | — | — | — | — | — | — |
+| `l_glass_marina_cash` | 棧板縫裡的現金 | stash | 遊艇碼頭的棧板縫裡，卡著一張現金晶片。 | — | `[{"kind": "cash", "amount": 150}]` | `b_glass_shore_marina` | — | — | — | — | — | — | — | — | — | — |
+| `l_glass_club_smoke` | 俱樂部街的煙霧彈 | stash | 俱樂部街的垃圾桶旁，有人丟了一顆沒用過的煙霧彈。 | — | `[{"kind": "item", "id": "it_smoke_1", "qty": 1}]` | `b_glass_shore_club_street` | — | — | — | — | — | — | — | — | — | — |
 
 ### 鏽帶（`rustbelt`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_rust_preacher` | 傳教所門口的人 | event | 廠前鎮傳教所門口有素體教徒攔路，問人晚上睡得好不好。 | `ev_st_rust_preacher` | — | `b_rustbelt_factory_town` | — | — | — | — | — | — | — | — | — | — |
+| `l_rust_boneyard_scale` | 骨場的磅秤站 | event | 骨場門口的磅秤站有人收零件，挖到的東西照重量算。 | `ev_st_rust_boneyard_scale` | — | `b_rustbelt_boneyard` | — | — | — | — | — | — | — | — | — | — |
+| `l_rust_field_runner` | 田裡亂晃的手電筒 | event | 夜裡燃料作物的田裡有人被巡邏無人機追著跑。 | `ev_st_rust_field_runner` | — | `b_rustbelt_factory_town` | — | — | — | — | — | — | — | — | — | — |
+| `l_rust_mech_lights` | 機甲墳場的同步燈 | event | 夜裡機甲墳場有具機甲的同步燈在閃，會對路過的人發握手請求。 | `ev_st_rust_mech_lights` | — | `b_rustbelt_mech_graveyard` | — | — | — | — | — | — | — | — | — | — |
+| `l_rust_gate_cash` | 路肩上的現金 | stash | 東門外的路肩上，有人掉了一張現金晶片。 | — | `[{"kind": "cash", "amount": 80}]` | `b_rustbelt_east_gate` | — | — | — | — | — | — | — | — | — | — |
+| `l_rust_station_box` | 薔薇驛的零件盒 | stash | 薔薇驛的月台下，塞著一個沒標籤的零件盒。 | — | `[{"kind": "item", "id": "part_standard_actuator_200", "qty": 1}]` | `b_rustbelt_rose_station` | — | — | — | — | — | — | — | — | — | — |
 
 ### 地下層（`under`）
 
 | `id` | `name` | `kind` | `hint` | `event` | `effects` | `block` | `cell` | `truth` | `source` | `expires` | `weight` | `requires` | `on_known` | `on_found` | `on_expire` | `tags` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `l_under_barter` | 月台市的零件 | event | 月台市有修理匠把拆下來的零件擺出來，只收現金晶片或一個人情。 | `ev_st_under_barter` | — | `b_under_platform_market` | — | — | — | — | — | — | — | — | — | — |
+| `l_under_netvigil_hurt` | 書店街轉角的人 | event | 書店街轉角有個貞網局的人受了傷，不想讓人知道。 | `ev_st_under_netvigil_hurt` | — | `b_under_bookstreet` | — | — | — | — | — | — | — | — | — | — |
+| `l_under_wedding` | 月台上的婚禮 | event | 月台市的廢車廂掛滿紙花，有人在找證婚人。 | `ev_st_under_wedding` | — | `b_under_platform_market` | — | — | — | — | — | — | — | — | — | — |
+| `l_under_flood` | 水位標變紅 | event | 排水大廳的水位標跳到紅色時，流民會抱著東西往高處跑。 | `ev_st_under_flood` | — | `b_under_drain_hall` | — | — | — | — | — | `{"kind": "district_state", "state": "flood"}` | — | — | — | — |
+| `l_under_relay_cash` | 電纜槽裡的現金 | stash | 轉播站外的電纜槽裡，塞著一張現金晶片。 | — | `[{"kind": "cash", "amount": 40}]` | `b_under_relay` | — | — | — | — | — | — | — | — | — | — |
+| `l_under_backbone_lamp` | 維修梯下的頭燈 | stash | 骨幹的維修梯下，有人留了一盞頭燈。 | — | `[{"kind": "item", "id": "it_headlamp", "qty": 1}]` | `b_under_backbone` | — | — | — | — | — | — | — | — | — | — |
+| `l_under_radio_names` | 轉播站的深夜節目 | info | 轉播站的深夜節目每晚一個一個唸著失散者的名字。 | — | `[{"kind": "memory", "text": "轉播站的深夜節目每晚一個一個唸著名字，你家人的名字唸過一次。"}]` | — | — | 轉播站的深夜節目唸名字（DISTRICTS 地下層豎井那一列）。 | — | — | — | — | — | — | — | — |
 
 ## 3. 系列的線索
 

@@ -188,3 +188,4 @@
 - 2A 的 `lead.json` 欄位表：`name` 必填、`where.cell` 是 `[x, y]` 整數、`random` 布林、`weight` 數字、`expires` 正整數；`source` 七個值、`hint` ≤ 60 字、id `l_` 開頭；`lifepath_entry.json` 的 `clue` 要允許 `lead`；`lead_rule` 預設以 2A 為準。
 - 隨機線索的 `random: true` 與 `where.district` 由 LEADS.md 第 2 節的節標題決定，不是欄。
 - COMMISSION_TEMPLATES 的 8 張系列線索表（`l_*`）沒有 `kind`、`name`，2B 沒轉，歸 0cs-3 決定。
+- 2C 交回：每區 4 條事件線索、2 條 stash，蜂巢與地下層各多 1 條 info（生命軌跡用）；共 50 條。缺口（酒吧／中間人的店室內買不到、事件時段不合照記 done）交 0cs-2A2。生命軌跡「那件事」六條（`lp_inc_*`）與 `pth_performer` 3a 還沒接。

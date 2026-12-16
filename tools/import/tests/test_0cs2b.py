@@ -38,10 +38,12 @@ ST = dict(id='`l_x2`', name='牆縫的錢', kind='`stash`', hint='牆縫裡塞�
 
 
 class LeadsTest(unittest.TestCase):
-    def test_real_doc_header_only(self):
+    def test_real_doc_rows(self):
+        # 0cs-2C：LEADS.md 第 2 節已填資料列（第 3 節系列的線索歸 0cs-3，還是空的）
         r = leads.convert(refs={'events': None, 'blocks': None})
-        self.assertEqual(r['entries'], [])
         self.assertEqual(r['unresolved'], [])
+        self.assertGreaterEqual(len(r['entries']), 48)
+        self.assertTrue(all(e.get('random') is True and 'series' not in e for e in r['entries']))
 
     def test_fields_as_written(self):
         r = conv(row(COLS, **EV, block='`b_hive_atrium`', cell='`[3, 4]`', truth='真', source='`board`', expires='5', weight='2',
