@@ -997,14 +997,17 @@
   },
   "new:blast_2046": {
    "flags": [
-    "fx_lu_ledger_seen",
-    "cp_jo_secret"
+    "oth_blast_twelfth"
    ],
-   "basis": "near",
+   "basis": "line",
    "tentative": true,
-   "quest": "fx_lu／cp_jo",
-   "flag_source": null,
-   "note": "真相裡的兩條證據，就是陸伯的兩套帳（fx_lu ③）與喬的證詞（cp_jo ②）；「母帶」傳奇線（truth 計數器）還沒寫，所以兩個旗標都要有才開（gate.flags 是全部要有）"
+   "quest": "oth_blast",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "那場爆炸（`oth_blast_`）",
+    "line": 9188
+   },
+   "note": "0dp-5b：oth_blast ⑭「第十二枚」，主角在水下殘骸底層看見沒有炸的那一枚，真相（孤星號、十二枚、陸伯的兩筆錢、喬聽見的命令、沃克要拿它當證據）在這一點湊齊；⑭ 在四個結局之前，每條走到結局的路都經過它。原本暫代的兩個旗標（陸伯的兩套帳、喬的證詞）是這條線的開頭條件之一，不再是這條秘密的門"
   },
   "NPCS:363": {
    "flags": [

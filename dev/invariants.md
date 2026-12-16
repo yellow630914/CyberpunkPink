@@ -4996,3 +4996,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3521 | 0dp-4：檢定與地點照規格（暫定 DC 19、⑨ 是內海戰鬥） | 0dp-4 | 「檢定…」「地點…」 |
 | 3522 | 0dp-4：世界書 `lore_secret_077`、`079` 讀各自的旗標，只剩嵐 off；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-4 | 「lore_secret_077…」「reveal_gates.json…」 |
 | 3523 | 0dp-4：筆數：quest 195、commission 69、lore_entry 328、event 812 | 0dp-4 | 「筆數」 |
+| 3524 | 0dp-5b 甲：`oth_blast` 進包：`line: other`、十六點、每點有正文、沒有標籤；quest 195、lore_entry 328、event 812；包裡只有 `oth_blast` 與 `lore_secret_081` 兩筆有差。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3525 | 0dp-5b 乙：開頭是 `auto`，條件 `flags_any: [fx_lu_ledger_seen, cp_jo_secret]`；兩個旗標與機師線的 `pth_pilot_pod` 各有別的線寫。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3526 | 0dp-5b 丙：旗標：讀的都有人寫（本線或別的線）、任務索引有寫入者；立的有人讀（含 `text_if`）、或是結局、或是 `lg_` 伏筆；全部 `oth_blast_` 開頭（`lg_akatobi_twelfth` 除外），沒有 `blt_` 旗標；載入檢查沒有問題。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3527 | 0dp-5b 丁：地點、檢定與條件照第一節的表（水下殘骸 1／2／3 層、海棠樓 F1、賭船 F2、獻花台 F2、機甲 F1、領事樓 F3、彈殼 F2、廢燈塔 F6、入水點 F7；三個信譽門檻、胭脂堂好感 40、機師線 ① 或假帳進機師艙）。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3528 | 0dp-5b 戊：沒有戰鬥、沒有成人場景、沒有計數器、沒有新物品、沒有血腥與懷孕的字眼；設計備註用「工單 0dp5b」、搬進 `design_note`，玩家文字沒有備註括號與反引號，`design_note` 沒有吞掉玩家的敘事。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3529 | 0dp-5b 己：⑨ 寫 `lg_akatobi_twelfth`（且每條走到結局的路都經過它）；`lg_hale_keys` 這條線不寫。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3530 | 0dp-5b 庚：結局恰好四個，各由 ⑯ 的一個選項走到；「交給沃克」要答應過、「賣給久我課長」要久我課長親密度 40、「拆掉，沉回去」要名冊有改造師或機師、「公開」沒有條件；歷練點 60、不碰計數器，只有「賣給久我課長」有星旗防務敵對值 +20。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3531 | 0dp-5b 辛：路線可達：只靠陸伯的兩套帳走得到四個結局；只靠喬的證詞走得到結局但走不到九姑那一點；機師線 ① 做過的人可以不做假帳；每條走到結局的路都經過 ⑭，它立爆炸真相的旗標；下水前的鏈每一點只讀前一點；⑬ 的在場分支是星旗、孤星連、緋櫻警備局。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3532 | 0dp-5b 壬：爆炸真相的揭露條目 `lore_secret_081` mode keyword、gate 讀 `story:oth_blast_twelfth`；別條線已掛的揭露條目（陸伯、喬、黛比、九姑、黑爾、赤鳶、凱特）沒有重掛；`reveal_gates.json` 的 `new:blast_2046` 是 `basis: line`、暫定、指到這條線，`flag_source.line` 指到立旗標那一行；還是 off 的只剩嵐（宵、諾瓦由 0dp-4 接上）。 | 0dp-5b | tests/features/0dp-5b.test.ts |

@@ -131,8 +131,8 @@ describe('不變式 3495 甲：畢業小線進包——oth_graduation、line oth
     expect(q.tags).toBeUndefined()
   })
 
-  it('不變式 3495 甲：筆數——quest 197（0dp-5 加了畢業、0dp-4 加了牆的另一邊）、lore_entry 328、event 812 不變', () => {
-    expect(FORMAL.content.quest!.length).toBe(197)
+  it('不變式 3495 甲：筆數——quest 198（0dp-5 加了畢業、0dp-4 加了牆的另一邊、0dp-5b 加了那場爆炸）、lore_entry 328、event 812 不變', () => {
+    expect(FORMAL.content.quest!.length).toBe(198)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

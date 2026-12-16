@@ -19,7 +19,7 @@ export function run(): string {
   const cases: Array<[string, string, string[]]> = [
     ['lore_secret_001', '阿蓮', ['bq_lian_3']],          // 阿蓮 → bq_lian_3（暫定，親密線最後一步）
     ['lore_secret_021', '小麥', ['cp_mugi_secret']],     // 設計書旗標
-    ['lore_secret_081', '彈坑灣', ['fx_lu_ledger_seen', 'cp_jo_secret']], // 爆炸真相：兩個旗標都要有
+    ['lore_secret_081', '彈坑灣', ['oth_blast_twelfth']], // 爆炸真相：oth_blast ⑭（0dp-5b；原本是兩個證據旗標都要有）
   ]
   const entries = (content.lore_entry as Rec[])
   out.push(`總包 lore_entry ${entries.length} 筆；lore_secret_ ${entries.filter((e) => e.id.startsWith('lore_secret_')).length} 筆`)

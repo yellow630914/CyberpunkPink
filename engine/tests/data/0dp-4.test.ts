@@ -247,8 +247,8 @@ describe('0dp-4：宵與諾瓦的秘密（世界書）', () => {
 })
 
 describe('0dp-4：筆數', () => {
-  it('quest 197、commission 69、lore_entry 328、event 812；counter 沒有增加', () => {
-    expect(FORMAL.content.quest!.length).toBe(197)
+  it('quest 198、commission 69、lore_entry 328、event 812；counter 沒有增加', () => {
+    expect(FORMAL.content.quest!.length).toBe(198)
     expect(FORMAL.content.commission!.length).toBe(69)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
