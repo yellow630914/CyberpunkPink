@@ -56,7 +56,7 @@ describe('0cs-7 整張：正式包', () => {
       kind: 'gig', action: 'commission.finish', location: { ...g.state.location }, actor: g.state.pc!, party: [], timeline: [], changes: [{ op: 'time', minutes: 30 }],
       outcome: { result: 'done', summary: '「港口的貨」做完了。' },
     } as ReportDraft)
-    const r = g.state.reports.at(-1)!
+    const r = g.state.reports.findLast((x) => x.action === 'commission.finish')! // 之後可能接指南的 guide.mark
     const post = postFor(g, r)!
     expect(post).toBeDefined()
     expect(post.text.startsWith('路過的人拍到一角')).toBe(false)

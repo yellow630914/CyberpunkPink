@@ -26,11 +26,11 @@
 
 | id | 名稱 | 預設的說法 | 結果 | 標籤 | 變成什麼 |
 |---|---|---|---|---|---|
-| `lp_family_near` | 還在，住得近 | 家人還在，住得很近 | `{"npc":{"role":"family","affinity":20}}` | — | 一位家人，親密度 +20 |
-| `lp_family_far` | 還在，很少聯絡 | 家人還在，但很少聯絡 | `{"npc":{"role":"family","affinity":5}}` | — | 一位家人，親密度 +5 |
+| `lp_family_near` | 還在，住得近 | 家人還在，住得很近 | `{"npc":{"role":"family","affinity":20},"series":"life_family"}` | — | 一位家人，親密度 +20 |
+| `lp_family_far` | 還在，很少聯絡 | 家人還在，但很少聯絡 | `{"npc":{"role":"family","affinity":5},"series":"life_family"}` | — | 一位家人，親密度 +5 |
 | `lp_family_lost` | 失散了 | 家人失散了 | `{"goal":"find_family"}` | — | 個人目標：找家人 |
 | `lp_family_gone` | 過世了 | 家人過世了 | `{}` | — | 沒有結果 |
-| `lp_family_faction` | 是某個勢力的人 | 家人是某個勢力的人 | `{"npc":{"role":"family","faction_from":"origin","affinity":5}}` | — | 一位家人，是出身給好感的那個勢力的人，親密度 +5 |
+| `lp_family_faction` | 是某個勢力的人 | 家人是某個勢力的人 | `{"npc":{"role":"family","faction_from":"origin","affinity":5},"series":"life_family"}` | — | 一位家人，是出身給好感的那個勢力的人，親密度 +5 |
 
 照出身換說法：
 
@@ -116,10 +116,10 @@
 
 | id | 名稱 | 預設的說法 | 結果 | 標籤 | 變成什麼 |
 |---|---|---|---|---|---|
-| `lp_ex_split` | 分了 | 和舊情人分了 | `{"npc":{"role":"ex","affinity":10}}` | — | 一位舊情人，親密度 +10 |
-| `lp_ex_apart` | 被拆散 | 和舊情人被拆散 | `{"npc":{"role":"ex","affinity":25},"goal":"find_ex"}` | — | 一位舊情人，親密度 +25；個人目標：找回對方 |
+| `lp_ex_split` | 分了 | 和舊情人分了 | `{"npc":{"role":"ex","affinity":10},"series":"life_ex"}` | — | 一位舊情人，親密度 +10 |
+| `lp_ex_apart` | 被拆散 | 和舊情人被拆散 | `{"npc":{"role":"ex","affinity":25},"goal":"find_ex","series":"life_ex"}` | — | 一位舊情人，親密度 +25；個人目標：找回對方 |
 | `lp_ex_gone` | 對方不見了 | 舊情人不見了 | `{"goal":"find_ex"}` | — | 個人目標：找回對方 |
-| `lp_ex_contact` | 還有聯絡 | 和舊情人還有聯絡 | `{"npc":{"role":"ex","affinity":40}}` | — | 一位舊情人，親密度 +40 |
+| `lp_ex_contact` | 還有聯絡 | 和舊情人還有聯絡 | `{"npc":{"role":"ex","affinity":40},"series":"life_ex"}` | — | 一位舊情人，親密度 +40 |
 | `lp_ex_none` | 沒有這樣的人 | 沒有舊情人 | `{}` | — | 沒有結果 |
 
 照出身換說法：

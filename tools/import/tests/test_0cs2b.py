@@ -43,7 +43,9 @@ class LeadsTest(unittest.TestCase):
         r = leads.convert(refs={'events': None, 'blocks': None})
         self.assertEqual(r['unresolved'], [])
         self.assertGreaterEqual(len(r['entries']), 48)
-        self.assertTrue(all(e.get('random') is True and 'series' not in e for e in r['entries']))
+        # 0cs-3C：第 3 節已填八條系列的線索（有 series、不進隨機池）；其餘是隨機線索
+        self.assertTrue(all(e.get('random') is True for e in r['entries'] if 'series' not in e))
+        self.assertEqual(len([e for e in r['entries'] if 'series' in e]), 8)
 
     def test_fields_as_written(self):
         r = conv(row(COLS, **EV, block='`b_hive_atrium`', cell='`[3, 4]`', truth='真', source='`board`', expires='5', weight='2',
