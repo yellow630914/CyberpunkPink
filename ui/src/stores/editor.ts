@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult } from '@engine/src'
+import type { SeriesListRow, SeriesMembers, SeriesFlags, ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult } from '@engine/src'
 import {
   buildView, buildUsage, checkEntryInPack, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, exportPack, findEntry, formModel, listEntries, newEntry, parsePackJson, pathText, problemsOf, putEntry,
-  revertField, sameJson, searchWorld, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
+  revertField, sameJson, searchWorld, listSeries, seriesMembers, seriesFlags, exportSeries, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
 } from '@engine/src'
 import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
@@ -200,7 +200,7 @@ export const useEditor = defineStore('editor', () => {
   /** 清單已經載入幾批（一批 PAGE_SIZE 筆） */
   const loaded = ref(1)
   const mode = ref<'form' | 'json'>('form')
-  const rightTab = ref<'check' | 'uses' | 'reach' | 'diff'>('check')
+  const rightTab = ref<'check' | 'uses' | 'reach' | 'diff' | 'series'>('check')
   /** 「用在哪」看清單還是看圖 */
   const usesView = ref<'list' | 'graph'>('list')
 
@@ -403,6 +403,24 @@ export const useEditor = defineStore('editor', () => {
   const valueIn = (at: readonly PathKey[]): unknown => (draft.value ? valueAt(draft.value, at) : undefined)
   const pathOf = pathText
 
+  // ---- 系列（0cs-3D；studio/world/series）：任務底下的系列資料夾、成員清單、旗標讀寫、匯出一個系列；全是引擎 studio 的結果，這裡只轉接 ----
+  /** 世界裡所有的系列（資料寫的加上任務線推出來的故事系列） */
+  const seriesRows = computed<SeriesListRow[]>(() => listSeries(ctx.value))
+  /** 選到的是哪個系列：選了系列那一筆，或選了任務線推出來的故事系列的那條任務線；不是系列是 null */
+  const seriesId = computed<string | null>(() => {
+    const s = sel.value
+    if (!s || isNew.value) return null
+    if (s.kind === 'series') return s.id
+    return s.kind === 'quest' && seriesRows.value.some(r => r.derived && r.id === s.id) ? s.id : null
+  })
+  const seriesInfo = computed<SeriesMembers | null>(() => (seriesId.value ? seriesMembers(ctx.value, seriesId.value) : null))
+  const seriesFlagInfo = computed<SeriesFlags | null>(() => (seriesId.value ? seriesFlags(ctx.value, seriesId.value) : null))
+  /** 匯出一個系列成世界包的一部分（JSON 文字；系列不存在是 null） */
+  function exportSeriesJson(id: string): { name: string; json: string } | null {
+    const p = exportSeries(ctx.value, id)
+    return p ? { name: p.id, json: JSON.stringify(p, null, 2) } : null
+  }
+
   // 第一次進來：選一個有東西的種類
   function init(): void {
     if (kindTab.value && kindTab.value.count > 0) return
@@ -413,6 +431,7 @@ export const useEditor = defineStore('editor', () => {
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
     page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
     usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
     setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,

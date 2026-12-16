@@ -8,6 +8,7 @@ import { useEngine } from '../stores/engine'
 import { favorRows } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
 import QuestJournal from '../components/quest/QuestJournal.vue'
+import SeriesJournal from '../components/quest/SeriesJournal.vue'
 
 /**
  * 備忘錄（UI 3.6 節）：角色寫的筆記，加上「指南」分頁。指南只列收進來的（所以也是「你碰過哪些系統」的清單），
@@ -38,7 +39,7 @@ const gotCount = computed(() => groups.value.reduce((n, g) => n + g.items.length
       <p class="h mt">人情</p>
       <div class="grid2"><div v-for="f in favors" :key="f.id" class="lrow"><span class="grow"><b>{{ f.whoName }}</b><small>{{ f.note || f.when }}</small></span><span :class="f.dir === 'owed_by_pc' ? 'warn-t' : 'ok-t'" class="mono">{{ f.dir === 'owed_by_pc' ? '你欠' : '欠你' }}・{{ f.size }}</span></div><div v-if="!favors.length" class="empty-note">沒有人情的往來。</div></div>
     </section>
-    <QuestJournal v-else-if="tab === 'quests'" ref="journal" />
+    <template v-else-if="tab === 'quests'"><QuestJournal ref="journal" /><SeriesJournal /></template>
     <section v-else class="guides">
       <p class="h">還沒碰過的系統不列出來<Hint>紅點是收進來但還沒看的。關掉「跳出指南」之後，新的指南直接收到這裡。</Hint></p>
       <template v-for="grp in groups" :key="grp.cat">
