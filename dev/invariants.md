@@ -4976,7 +4976,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3501 | 0dp-5 庚：⑦ 三個選項各立一個備份旗標，沒有檢定與條件，燒掉的選項是緋櫻重工好感 +30、另外兩個沒有效果；燒掉備份時 ⑧ 只剩「全城都看到」可選；①④⑤⑦⑧ 的正文分支各讀別條線或本線的旗標。 | 0dp-5 | tests/features/0dp-5.test.ts |
 | 3502 | 0dp-5 辛：路線可達：靠任何一個入口旗標，本線所有旗標與三個結局旗標都立得起來；拿掉 ①～⑦ 的任何一點結局都到不了；走一次主路（燈的合約 → 給備份 → 還回來）、另兩條路（阿徹 → 燒掉 → 全城都看到；真白 → 拿走 → 交易）。 | 0dp-5 | tests/features/0dp-5.test.ts |
 | 3503 | 0dp-5 壬：去重：正文沒有碼頭的相遇、替她擋、帶她跑、家政課來找人；`cp_mashiro`、`cp_akari`、`fc_guard` 原本的點不變（阿徹的 3d 仍立 `fc_guard_che_secret`）；沒有讀千早與橘靜的旗標、沒有他們的點；這條線沒有任何點寫 `fc_guard_che_secret`，只讀。 | 0dp-5 | tests/features/0dp-5.test.ts |
-| 3504 | 0dp-5 癸：秘密：阿徹（`lore_secret_060`）的揭露條目仍是 keyword、gate 讀 `story:fc_guard_che_secret`，`reveal_gates.json` 的 `NPCS:1557` 仍指到 `fc_guard`；沒有任何 gate 指到 `oth_graduation`；還是 off 的只剩嵐（075；宵、諾瓦由 0dp-4 接上）；光與冬華（039、040）仍讀一夜情完成旗標（待使用者決定，第三節決定 1）。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3504 | 0dp-5 癸：秘密：阿徹（`lore_secret_060`）的揭露條目仍是 keyword、gate 讀 `story:fc_guard_che_secret`，`reveal_gates.json` 的 `NPCS:1557` 仍指到 `fc_guard`；沒有任何 gate 指到 `oth_graduation`；沒有還是 off 的秘密（宵、諾瓦由 0dp-4、嵐由 0dp6a 接上）；光與冬華（039、040）仍讀一夜情完成旗標（待使用者決定，第三節決定 1）。 | 0dp-5 | tests/features/0dp-5.test.ts |
 | 3505 | 0dp-4：`end_wall` 在正式包裡：line 是 legend、十二點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-4 | 「end_wall 在包裡…」 |
 | 3506 | 0dp-4：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-4 | 「傳奇線不寫…」 |
 | 3507 | 0dp-4：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-4 | 「流程固定…」 |
@@ -4994,7 +4994,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3519 | 0dp-4：兩個結局的 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-4 | 「兩個結局…」 |
 | 3520 | 0dp-4：宵與諾瓦的具名替身敵人與戰敗事件在包裡 | 0dp-4 | 「具名敵人…」 |
 | 3521 | 0dp-4：檢定與地點照規格（暫定 DC 19、⑨ 是內海戰鬥） | 0dp-4 | 「檢定…」「地點…」 |
-| 3522 | 0dp-4：世界書 `lore_secret_077`、`079` 讀各自的旗標，只剩嵐 off；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-4 | 「lore_secret_077…」「reveal_gates.json…」 |
+| 3522 | 0dp-4：世界書 `lore_secret_077`、`079` 讀各自的旗標，沒有 off 的（嵐由 0dp6a 接上）；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-4 | 「lore_secret_077…」「reveal_gates.json…」 |
 | 3523 | 0dp-4：筆數：quest 195、commission 69、lore_entry 328、event 812 | 0dp-4 | 「筆數」 |
 | 3524 | 0dp-5b 甲：`oth_blast` 進包：`line: other`、十六點、每點有正文、沒有標籤；quest 195、lore_entry 328、event 812；包裡只有 `oth_blast` 與 `lore_secret_081` 兩筆有差。 | 0dp-5b | tests/features/0dp-5b.test.ts |
 | 3525 | 0dp-5b 乙：開頭是 `auto`，條件 `flags_any: [fx_lu_ledger_seen, cp_jo_secret]`；兩個旗標與機師線的 `pth_pilot_pod` 各有別的線寫。 | 0dp-5b | tests/features/0dp-5b.test.ts |
@@ -5004,7 +5004,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3529 | 0dp-5b 己：⑨ 寫 `lg_akatobi_twelfth`（且每條走到結局的路都經過它）；`lg_hale_keys` 這條線不寫。 | 0dp-5b | tests/features/0dp-5b.test.ts |
 | 3530 | 0dp-5b 庚：結局恰好四個，各由 ⑯ 的一個選項走到；「交給沃克」要答應過、「賣給久我課長」要久我課長親密度 40、「拆掉，沉回去」要名冊有改造師或機師、「公開」沒有條件；歷練點 60、不碰計數器，只有「賣給久我課長」有星旗防務敵對值 +20。 | 0dp-5b | tests/features/0dp-5b.test.ts |
 | 3531 | 0dp-5b 辛：路線可達：只靠陸伯的兩套帳走得到四個結局；只靠喬的證詞走得到結局但走不到九姑那一點；機師線 ① 做過的人可以不做假帳；每條走到結局的路都經過 ⑭，它立爆炸真相的旗標；下水前的鏈每一點只讀前一點；⑬ 的在場分支是星旗、孤星連、緋櫻警備局。 | 0dp-5b | tests/features/0dp-5b.test.ts |
-| 3532 | 0dp-5b 壬：爆炸真相的揭露條目 `lore_secret_081` mode keyword、gate 讀 `story:oth_blast_twelfth`；別條線已掛的揭露條目（陸伯、喬、黛比、九姑、黑爾、赤鳶、凱特）沒有重掛；`reveal_gates.json` 的 `new:blast_2046` 是 `basis: line`、暫定、指到這條線，`flag_source.line` 指到立旗標那一行；還是 off 的只剩嵐（宵、諾瓦由 0dp-4 接上）。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3532 | 0dp-5b 壬：爆炸真相的揭露條目 `lore_secret_081` mode keyword、gate 讀 `story:oth_blast_twelfth`；別條線已掛的揭露條目（陸伯、喬、黛比、九姑、黑爾、赤鳶、凱特）沒有重掛；`reveal_gates.json` 的 `new:blast_2046` 是 `basis: line`、暫定、指到這條線，`flag_source.line` 指到立旗標那一行；還是 off 的只剩沒有（宵、諾瓦由 0dp-4、嵐由 0dp6a 接上）。 | 0dp-5b | tests/features/0dp-5b.test.ts |
 | 3533 | 0ix：正式包有小任務 `cp_rei_trust_run`：`line: partner`、`start` 是 `npc` 久我玲、要親密度 20 以上與 `flags_none: [cp_rei_trust]`；兩個任務點（1 `story`、2 `check` 條件 `cp_rei_run_go`），沒有戰鬥、計數器、成人場景；第 2 點成功立 `cp_rei_trust` 並結局（結局 id `cp_rei_trust`），沒有 `fail`。 | 0ix | engine/tests/features/0ix.test.ts「0ix 資料：小任務 cp_rei_trust_run」 |
 | 3534 | 0ix：`roster_rule/default.trust.flags` 剩 12 筆、親密度 20，沒有 `npc_kuga_rei`，值裡沒有 `cp_rei_trust`；其他 12 位照舊。 | 0ix | engine/tests/features/0ix.test.ts「名冊規則不再立 cp_rei_trust」、0iq-b.test.ts「預設規則有 trust」 |
 | 3535 | 0ix：任務檢查：`cp_rei_trust` 的寫入者是任務 `cp_rei_trust_run`、不是任何 `roster_rule`；`cp_rei` 讀它；任務線讀的 `cp_*_trust` 是 12 個加 `cp_rei_trust`。 | 0ix | engine/tests/features/0ix.test.ts、0iq-b.test.ts「任務線讀的 cp_*_trust」 |
@@ -5012,3 +5012,23 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3537 | 0ix：規則不再立她：久我玲親密度 30、同行、委託做完，沒有 `cp_rei_trust` 的變更。 | 0ix | engine/tests/features/0ix.test.ts「規則不再立她」 |
 | 3538 | 0ix：0iw-A 的同行也算保留：改用柚（列在 `trust.flags`）的同行、剛好 20、先隊上後同行、實際召集都照舊（invariants 3406、3408、3480～3482）。 | 0ix | engine/tests/features/0iq-b.test.ts「0iw-A 同行也算」 |
 | 3539 | 0ix：設計備註的格式：「（工單 0ix 設計備註：…）」、不巢狀括號、沒有反引號。 | 0ix | engine/tests/features/0ix.test.ts |
+| 3540 | 0dp-6a：`end_fest` 在正式包裡：line 是 legend、十點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-6a | tests/data/0dp-6a.test.ts 「end_fest 在包裡…」 |
+| 3541 | 0dp-6a：不寫日期：沒有任何點讀時間或城市大事旗標 | 0dp-6a | tests/data/0dp-6a.test.ts 「不寫日期…」 |
+| 3542 | 0dp-6a：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-6a | tests/data/0dp-6a.test.ts 「傳奇線不寫…」 |
+| 3543 | 0dp-6a：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-6a | tests/data/0dp-6a.test.ts 「流程固定…」 |
+| 3544 | 0dp-6a：載入檢查與全包任務檢查沒有問題 | 0dp-6a | tests/data/0dp-6a.test.ts 「載入檢查…」 |
+| 3545 | 0dp-6a：嵐的秘密旗標立在 ③，沒有分支 | 0dp-6a | tests/data/0dp-6a.test.ts 「嵐的秘密旗標…」 |
+| 3546 | 0dp-6a：`lg_arashi_tsubaki`、`lg_thunderbird_rematch` 有寫入者 | 0dp-6a | tests/data/0dp-6a.test.ts 「補上 0dp-0 留下的缺口…」 |
+| 3547 | 0dp-6a：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-6a | tests/data/0dp-6a.test.ts 「這條線讀的旗標…」 |
+| 3548 | 0dp-6a：結局旗標由結局自己的 `reward.set_flags` 立 | 0dp-6a | tests/data/0dp-6a.test.ts 「結局旗標…」 |
+| 3549 | 0dp-6a：只有 ④、⑨ 動 `hizakura`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-6a | tests/data/0dp-6a.test.ts 「只有 ④、⑨ 動 hizakura…」 |
+| 3550 | 0dp-6a：`hizakura` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-6a | tests/data/0dp-6a.test.ts 「hizakura 的範圍…」 |
+| 3551 | 0dp-6a：⑩ 不寫 `commission`、寫 `variants`（鬆動 ≤0、鞏固 ≥1），各有委託與結局 | 0dp-6a | tests/data/0dp-6a.test.ts 「⑩ 是 commission 點…」 |
+| 3552 | 0dp-6a：兩份委託：護送、主面現實、大型五階段、V 級、目標勢力與戰敗事件照規格 | 0dp-6a | tests/data/0dp-6a.test.ts 「兩份委託…」 |
+| 3553 | 0dp-6a：五階段用到三個面，最後一階段只有現實、首領戰、走到終點格 | 0dp-6a | tests/data/0dp-6a.test.ts 「五個階段用到三個面…」 |
+| 3554 | 0dp-6a：六個連動都在，現實面的地圖照規格 | 0dp-6a | tests/data/0dp-6a.test.ts 「六個連動都在…」 |
+| 3555 | 0dp-6a：兩個結局的 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-6a | tests/data/0dp-6a.test.ts 「兩個結局…」 |
+| 3556 | 0dp-6a：嵐的替身敵人與戰敗事件在包裡，雷鳥沒有替身 | 0dp-6a | tests/data/0dp-6a.test.ts 「具名敵人…」 |
+| 3557 | 0dp-6a：檢定與地點照規格（暫定 DC 19、⑧ 是戰鬥） | 0dp-6a | tests/data/0dp-6a.test.ts 「檢定…」「地點…」 |
+| 3558 | 0dp-6a：世界書 `lore_secret_075` 讀 `story:end_fest_arashi_secret`，沒有仍 off 的秘密；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-6a | tests/data/0dp-6a.test.ts 「lore_secret_075…」「reveal_gates.json…」 |
+| 3559 | 0dp-6a：筆數：quest 198、commission 71、lore_entry 328、event 812 | 0dp-6a | tests/data/0dp-6a.test.ts 「筆數」 |

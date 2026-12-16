@@ -343,13 +343,13 @@ describe('0dp-5b：爆炸真相的秘密（世界書）', () => {
 
   it('不變式 3532 壬：還是 off 的只剩三條（嵐、宵、諾瓦）', () => {
     const off = FORMAL.content.lore_entry!.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off')
-    expect(off.map((e) => e.id).sort()).toEqual(['lore_secret_075'])
+    expect(off.map((e) => e.id).sort()).toEqual([])
   })
 })
 
 describe('0dp-5b：筆數', () => {
-  it('不變式 3524 甲：quest 199（0dp-5b 加了那場爆炸、0ix 加了久我玲的小任務）、lore_entry 328、event 812 不變', () => {
-    expect(FORMAL.content.quest!.length).toBe(199)
+  it('不變式 3524 甲：quest 200（0dp-5b 加了那場爆炸、0ix 加了久我玲的小任務、0dp6a 加了緋夜祭）、lore_entry 328、event 812 不變', () => {
+    expect(FORMAL.content.quest!.length).toBe(200)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

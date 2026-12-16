@@ -214,11 +214,11 @@ describe('0dp-1 世界書的揭露條目接上旗標', () => {
       expect(cpp.gate, id).toEqual({ flags: [flag] })
     }
     const off = lore.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off').map((e) => e.id).sort()
-    expect(off).toEqual(['lore_secret_075'])  // 0dp-3：何伯（009）接上 oth_tower9_hebo_secret；0dp-4：宵（077）、諾瓦（079）接上 end_wall
+    expect(off).toEqual([])  // 0dp-3：何伯（009）接上 oth_tower9_hebo_secret；0dp-4：宵（077）、諾瓦（079）接上 end_wall；0dp6a：嵐（075）接上 end_fest
   })
 
   it('正式包的數量不變：quest 198（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊、0dp-5b 加了那場爆炸）、lore_entry 328', () => {
-    expect(FORMAL.content.quest!.length).toBe(199)
+    expect(FORMAL.content.quest!.length).toBe(200)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
   })
 })

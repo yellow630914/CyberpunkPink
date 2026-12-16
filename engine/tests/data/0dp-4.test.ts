@@ -223,13 +223,13 @@ describe('0dp-4：任務點照規格', () => {
 })
 
 describe('0dp-4：宵與諾瓦的秘密（世界書）', () => {
-  it('lore_secret_077（宵）、079（諾瓦）mode keyword、gate 讀各自的旗標；只剩嵐（075）仍 off', () => {
+  it('lore_secret_077（宵）、079（諾瓦）mode keyword、gate 讀各自的旗標；嵐（075）由 0dp6a 接上，沒有仍 off 的秘密', () => {
     const lore = FORMAL.content.lore_entry!
     const cpp = (id: string): Rec => lore.find((e) => e.id === id)!.extensions.cpp
     expect(cpp('lore_secret_077')).toEqual({ mode: 'keyword', gate: { flags: ['story:end_wall_yoi_secret'] } })
     expect(cpp('lore_secret_079')).toEqual({ mode: 'keyword', gate: { flags: ['story:end_wall_nova_secret'] } })
     const off = lore.filter((e) => e.id.startsWith('lore_secret_') && e.extensions.cpp.mode === 'off').map((e) => e.id)
-    expect(off).toEqual(['lore_secret_075'])
+    expect(off).toEqual([])
   })
 
   it('reveal_gates.json 兩條 basis 是 line、暫定、指到 end_wall，flag_source.line 指到立旗標的那一行', () => {
@@ -247,9 +247,9 @@ describe('0dp-4：宵與諾瓦的秘密（世界書）', () => {
 })
 
 describe('0dp-4：筆數', () => {
-  it('quest 199、commission 69、lore_entry 328、event 812；counter 沒有增加', () => {
-    expect(FORMAL.content.quest!.length).toBe(199)
-    expect(FORMAL.content.commission!.length).toBe(69)
+  it('quest 200、commission 71、lore_entry 328、event 812；counter 沒有增加', () => {
+    expect(FORMAL.content.quest!.length).toBe(200)
+    expect(FORMAL.content.commission!.length).toBe(71)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })
