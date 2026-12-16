@@ -333,7 +333,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 .talkp { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .talkp .hd { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 2px solid var(--line); }
 .conv { flex: 1; overflow: auto; padding: 0 var(--space-5) var(--space-4); min-height: 160px; max-height: 40vh; }
-.dock { border-top: 2px solid var(--line); padding: var(--space-4) var(--space-4); display: grid; gap: var(--space-3); }
+.dock { flex: none; border-top: 2px solid var(--line); padding: var(--space-4) var(--space-6) var(--space-6) var(--space-4); display: grid; gap: var(--space-3); }
 .menu { display: grid; gap: var(--space-2); }
 .irow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-ui); }
 .irow.off { opacity: .6; }

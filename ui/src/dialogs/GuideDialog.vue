@@ -24,8 +24,8 @@ const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guideP
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" :title="`指南・${meta?.title ?? ''}`" :sub="meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : ''" size="md">
-    <template #header><span class="sys">SYS</span><span v-if="pages.length" class="pg mono">{{ i + 1 }}／{{ pages.length }}</span></template>
+  <Dialog class="guide-top" style="z-index: calc(var(--z-dialog) + 1)" :entry-id="entryId" :stacked="stacked" :title="`指南・${meta?.title ?? ''}`" :sub="meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : ''" size="md">
+    <template #header><span class="sys">{{ meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : '指南' }}</span><span v-if="pages.length" class="pg mono">{{ i + 1 }}／{{ pages.length }}</span></template>
     <div v-if="pages.length" class="gd">
       <figure class="fig cut-sm"><span class="mono">圖</span>{{ pages[i].image }}</figure>
       <p class="txt">{{ pages[i].text }}</p>

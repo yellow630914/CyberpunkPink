@@ -9,10 +9,11 @@ import type { StepActions, StepRecord, StepStatus } from '@engine/src'
 /** name：每一步的白話名字（引擎的 stepName；M7-live-text，和判定卡同一份）。沒給用下面的舊表 */
 const props = defineProps<{ steps: StepRecord[]; busy: boolean; actions: (stepId: string) => StepActions; name?: (stepId: string) => string }>()
 const emit = defineEmits<{ (e: 'retry', id: string): void; (e: 'rules', id: string): void; (e: 'reroll', id: string): void }>()
-const NAME: Record<string, string> = { roll: '擲骰', judge: '判定', hint: '提示', person: '人物', reward: '獎勵', relate: '關係', text: '正文', apply: '套用', frame: '框架', design: '寫零件', deliver: '交貨' }
+const NAME: Record<string, string> = { roll: '擲骰', judge: '判定', hint: '提示', person: '人物', reward: '獎勵', relate: '關係', text: '正文', apply: '寫入結果', frame: '框架', design: '寫零件', deliver: '交貨' }
 const STATUS: Record<StepStatus, string> = { waiting: '等待', running: '進行中', done: '完成', failed: '出錯', fallback: '改用規則', skipped: '略過' }
 /** 名字：引擎查不到（回的就是 id）或沒給，退回自己的小表，再不行才寫 id（0as U28：不再為了名字丟例外） */
 const nameOf = (id: string): string => {
+  if (id === 'apply') return NAME.apply! // 引擎的白話名「套用」玩家看不懂：這一步是把結果寫進遊戲（只改顯示）
   const n = props.name ? props.name(id) : ''
   return n && n !== id ? n : NAME[id] ?? id
 }
