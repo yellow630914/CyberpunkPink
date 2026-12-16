@@ -15,12 +15,20 @@ export const playerRows = (r: LoadReport): PackReportRow[] => r.packs.filter(p =
 /** 開局或換包之後有沒有事要讓玩家看：有被剔除的、整包沒套用的、內容的警告 */
 export const needsLook = (r: LoadReport): boolean => r.packs.some(p => p.status !== 'ok') || r.warnings.length > 0
 
-/** 讀檔之後「存檔用過的包和現在對不上」的提醒句（UI 15.3 開局之後的第二條）；nameOf 查得到名字就用名字，查不到用 id */
+/** 世界包 id → 玩家看得懂的名字：載入報告裡的包名（現在套著的）優先，再用存在瀏覽器裡的名單補；都沒有就不在表裡（呼叫端退回 id） */
+export function packNames(report: LoadReport | undefined, stored: ReadonlyArray<{ id: string; name: string }> = []): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const x of stored) if (x.name.trim()) out[x.id] = x.name
+  for (const p of report?.packs ?? []) if (p.name.trim()) out[p.id] = p.name
+  return out
+}
+
+/** 讀檔之後「存檔用過的包和現在對不上」的提醒句（UI 15.3 開局之後的第二條）；nameOf 查得到名字就用名字，查不到用 id。白話寫結果：找不到的包這次照原版內容讀（0jg） */
 export function saveNotes(save: SaveCompare | undefined, nameOf: (id: string) => string = id => id): string[] {
   if (!save) return []
   return [
-    ...save.missing.map(m => `這份存檔用過的世界包現在沒有：${nameOf(m.id)} v${m.version}`),
-    ...save.changed.map(c => `版本變了：${nameOf(c.id)} v${c.from} → v${c.to}`),
+    ...save.missing.map(m => `這份存檔用過的世界包「${nameOf(m.id)}」現在找不到，這次照原版內容讀進來；已寫在紀錄裡的字不會改。`),
+    ...save.changed.map(c => `這份存檔用過的世界包「${nameOf(c.id)}」版本不一樣了（存檔記的是 v${c.from}，現在是 v${c.to}），這次用現在的版本讀進來；已寫在紀錄裡的字不會改。`),
   ]
 }
 

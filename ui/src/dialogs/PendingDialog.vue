@@ -22,6 +22,12 @@ const router = useRouter()
 const director = computed(() => e.event.director())
 const list = computed(() => e.pending.list())
 const jobFixer = (job: string): string | null => e.fixer.job(job)?.fixer ?? null
+/** 0jg：中間人指名找你的那一列，標題後面寫中間人在哪一區（中間人資料的 district；只讀名字，不判斷） */
+const areaOf = (p: PendingItem): string => {
+  if (p.owner !== 'fixer' || !p.who) return ''
+  const d = e.fixer.entry(p.who)?.district
+  return d ? (e.contentName('district', d) ?? d) : ''
+}
 const targetOf = (p: PendingItem) => pendingTarget(p, jobFixer)
 function act(p: PendingItem) {
   const t = targetOf(p)
@@ -52,7 +58,7 @@ function later(p: PendingItem) {
       <div v-for="p in list" :key="p.id" class="pend" :class="{ block: p.blocking }" :data-pending="p.id">
         <span class="kc" :style="{ '--c': pendingKindColor(p.kind) }">{{ pendingKindName(p.kind) }}</span>
         <div class="grow">
-          <b>{{ tidyTitle(p.title) }}</b>
+          <b>{{ tidyTitle(p.title) }}</b><small v-if="areaOf(p)" class="area" data-pending-area>（{{ areaOf(p) }}）</small>
           <p v-if="p.body">{{ p.body }}</p>
         </div>
         <span v-if="p.due !== null" class="due mono" data-due>{{ pendingDue(p.due) }}</span>
@@ -74,4 +80,5 @@ function later(p: PendingItem) {
 .due { color: var(--warn); font-size: var(--fs-sm); font-weight: 800; }
 .acts { grid-column: 2 / -1; display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
 .grow { min-width: 0; }
+.area { margin-left: var(--space-2); color: var(--ink-2); font-weight: 600; }
 </style>

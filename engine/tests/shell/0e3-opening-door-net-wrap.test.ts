@@ -307,3 +307,14 @@ describe('0e3 正式包：渡口的拔線與潛入深海', () => {
     }
   })
 })
+
+// 0jg（不變式 3638）：網內標記只留一個（模型在 <net> 裡自己寫了〔網〕時，引擎不再多加一個）。不變式（待編號）。
+describe('0jg 網內標記不重複', () => {
+  it('<net> 裡已經有〔網〕開頭的行：只留一個', () => {
+    const out = processProse('岸上。<net>〔網〕他連上線。\n〔網〕〔網〕第二行\n第三行</net>', 'narrate', BUILTIN_REGEX, [])
+    expect(out).not.toContain('〔網〕〔網〕')
+    expect(out).toContain('〔網〕他連上線。')
+    expect(out).toContain('〔網〕第二行')
+    expect(out).toContain('〔網〕第三行')
+  })
+})

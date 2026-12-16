@@ -4,7 +4,7 @@ import { useGame } from './game'
 import { useEngine } from './engine'
 import { useUi } from './ui'
 import { useEditor } from './editor'
-import { saveNotes } from '../lib/packView'
+import { packNames, saveNotes } from '../lib/packView'
 import { legacyProblem, packBundle, savedWorldOf, unpackBundle, worldRetiredWhy, type SavedWorld } from '../lib/engineSave'
 import type { WorldKind } from './engine'
 import type { SaveImage } from '@engine/src'
@@ -98,11 +98,15 @@ export const useSaves = defineStore('saves', () => {
   /** 讀檔之後存檔用過的世界包和現在疊的對不上（不見了、版本變了）：提醒一次並打開載入報告（只提醒，不擋；UI 15.3） */
   function remindPacks(): void {
     if (saveNotes(e.report.save).length === 0) return
-    const names = Object.fromEntries(useEditor().stored.map(x => [x.id, x.name]))
+    const names = packNames(e.report, useEditor().stored)
     const notes = saveNotes(e.report.save, id => names[id] ?? id)
     const ui = useUi()
     ui.toast(notes[0]!, 'warn')
     ui.open('packs')
+  }
+  /** 0jg：讀檔對話框讀完會 closeAll，把 remindPacks 開的報告一起關掉；讀完關窗之後呼叫這個再打開一次（和 F9 一樣看得到報告）。沒有要提醒的什麼都不做 */
+  function reopenPackReport(): void {
+    if (saveNotes(e.report.save).length > 0) useUi().open('packs')
   }
   /** 這份存檔的文字帶著幾張圖（匯入時的「還原形象圖與插圖（N 張）」）；不是存檔或沒帶是 0 */
   function imageCountOf(raw: string): number {
@@ -204,5 +208,5 @@ export const useSaves = defineStore('saves', () => {
     window.addEventListener('pagehide', flushCurrent)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCurrent() })
   }
-  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, imageCountOf, pruneImages, loadFrom, remove }
+  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
 })

@@ -253,6 +253,29 @@ export function compareSavePacks(saved: readonly PackRef[] | undefined, now: rea
   return { missing, changed }
 }
 
+/**
+ * 讀檔之後狀態記的包（0jh；dev/adr/0121）：照存檔記的順序，現在套上的記現在的版本，現在沒套上的（找不到、或整包沒套上）原樣留在原位；
+ * 現在套上、存檔沒記的接在後面（照疊的順序）。同一個 id 只留第一筆。
+ * 玩家刪了包再讀檔、再存，存檔照樣記得它；之後把包匯回來再讀，介面照存檔記的包套得回去（0jc）。每次讀這份存檔，compareSavePacks 都會再列它一次。
+ * 只有讀檔用；開新局與換包（setPacks）是玩家選了這一局的世界，只記現在套上的。
+ */
+export function packsAfterLoad(saved: readonly PackRef[] | undefined, now: readonly PackRef[]): PackRef[] {
+  const out: PackRef[] = []
+  const seen = new Set<string>()
+  for (const s of saved ?? []) {
+    if (seen.has(s.id)) continue
+    seen.add(s.id)
+    const cur = now.find((p) => p.id === s.id)
+    out.push(cur ? { id: cur.id, version: cur.version } : { id: s.id, version: s.version })
+  }
+  for (const p of now) {
+    if (seen.has(p.id)) continue
+    seen.add(p.id)
+    out.push({ id: p.id, version: p.version })
+  }
+  return out
+}
+
 const excludedRow = (o: ExcludedOp): PackReportRow['excluded'][number] => ({ kind: o.kind, id: o.id, op: o.op, problems: [...o.problems] })
 
 const countEntries = (p: ContentPack): number => Object.values(p.content).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0)

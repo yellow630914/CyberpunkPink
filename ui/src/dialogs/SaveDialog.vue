@@ -46,6 +46,7 @@ function save(i: number, confirmed = false) {
 function landed() {
   const to = afterLoadTarget(router?.currentRoute.value.path ?? '')
   ui.closeAll()
+  sv.reopenPackReport() // 0jg：世界包對不上時，從讀檔畫面讀也和 F9 一樣打開載入報告
   if (to !== null) void router?.push(to)
 }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }

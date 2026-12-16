@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { LoadReport } from '@engine/src'
 import ReasonText from './ReasonText.vue'
-import { STATUS_TEXT, entryName, excludedTitle, saveNotes } from '../lib/packView'
+import { STATUS_TEXT, entryName, excludedTitle, packNames, saveNotes } from '../lib/packView'
 
 /**
  * 載入報告（UI 15.3；DATA 15.5）：每包一列（狀態、套了幾筆）、被剔除的每一筆（種類、id、動作、原因）、整包的問題、警告、讀檔的比對。
@@ -14,7 +14,7 @@ const playerIds = computed(() => new Set(props.report.packs.filter(p => p.role =
 const mineWarnings = computed(() => props.report.warnings.filter(w => w.pack !== undefined && playerIds.value.has(w.pack)))
 const baseWarnings = computed(() => props.report.warnings.filter(w => !(w.pack !== undefined && playerIds.value.has(w.pack))))
 const nameOf = (pack: string, e: { kind: string; id: string }) => entryName(props.packs, pack, e.kind, e.id)
-const notes = computed(() => saveNotes(props.report.save, id => props.names?.[id] ?? id))
+const notes = computed(() => { const nm = { ...packNames(props.report), ...props.names }; return saveNotes(props.report.save, id => nm[id] ?? id) })
 const adult = computed(() => props.report.packs.some(p => p.role === 'player' && p.adult && p.status !== 'rejected'))
 const tone = (s: string) => (s === 'ok' ? '' : s === 'partial' ? 'warn' : 'bad')
 </script>
@@ -23,7 +23,7 @@ const tone = (s: string) => (s === 'ok' ? '' : s === 'partial' ? 'warn' : 'bad')
   <div class="wr" data-report>
     <p v-if="notes.length" class="blocking" data-report-save>
       <span v-for="n in notes" :key="n" class="ln">{{ n }}</span>
-      <small>只是提醒，不擋；內容照現在載得到的資料讀。</small>
+      <small>這只是提醒，存檔照常讀得進來。</small>
     </p>
     <ul class="rows">
       <li v-for="p in report.packs" :key="p.id" class="row" :data-pack="p.id" :data-status="p.status">

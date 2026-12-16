@@ -76,14 +76,14 @@ describe('0jc 讀檔套回世界包', () => {
     expect(b.sv.loadRaw(raw)).toBeNull()
     expect(nameNow(b.e)).toBe(baseNpc.name)
     expect(b.e.report.save!.missing).toEqual([{ id: 'mine', version: 1 }])
-    expect(b.ui.toasts.some(t => t.text.includes('現在沒有'))).toBe(true)
+    expect(b.ui.toasts.some(t => t.text.includes('現在找不到'))).toBe(true)
     expect(b.ui.stack.some(d => d.name === 'packs')).toBe(true)
     // 版本不同：套現在存著的新版本，提示版本變了
     const c = await fresh(pack('mine', '新版名字', 2))
     expect(c.sv.loadRaw(raw)).toBeNull()
     expect(nameNow(c.e)).toBe('新版名字')
     expect(c.e.report.save!.changed).toEqual([{ id: 'mine', from: 1, to: 2 }])
-    expect(c.ui.toasts.some(t => t.text.includes('版本變了'))).toBe(true)
+    expect(c.ui.toasts.some(t => t.text.includes('版本不一樣了'))).toBe(true)
   })
 
   it('不變式 3624：讀檔失敗：現在的包換回原樣，那一局不受影響', async () => {

@@ -718,7 +718,7 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 包的 id 照 DATA 15.1 用 `^[a-z0-9][a-z0-9_]*$`，比內容的 `isId` 嚴。工單寫的是 isId。
 - `GameOptions.packs` 裡 `role` 不是 player 的整包不套；id 和內建或前面的包重複的也是。
 - 寫成世界包格式的內建包：manifest 要合格、`role` 是 rules 或 base、不能 `remove`；不合格丟 `ContentError`（「世界包 <id>：…」）。
-- 讀檔之後 `state.packs` 改記現在套上的包。提醒只出一次；之後再存，存的是現在這組。
+- 讀檔之後 `state.packs` 改記現在套上的包。提醒只出一次；之後再存，存的是現在這組。（**2026-12-16 由 dev/adr/0121 改掉**：讀檔保留存檔記的、現在找不到的包，提醒每次讀都會再出；換包照這裡的記法。）
 - `setPacks` 回傳 `string | null`：失敗（戰鬥對不上、修復丟錯）什麼都不換。
 - `readyFeatures` 的收集模式：功能丟的不是 `ContentError` 的，記成「`<功能>`：`<訊息>`」，沒有 kind，所以歸屬不了。
 
