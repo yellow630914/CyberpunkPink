@@ -42,16 +42,6 @@ const ALLOWED: Record<string, { why: 'engine' | 'design' | 'pending'; reason: st
   wall_crossed: { why: 'engine', reason: 'deep（第一次過牆）與 wreck（沉船帶過牆）寫 story:wall_crossed（DATA 14.7 的世界旗標）' },
   fc_eden_end_heir: { why: 'design', reason: 'QUESTS 伊甸園線的結局「園長的候選」：引擎沒有「持有幾份契約」的條件，暫定不設旗標；白薇的一夜情 os_baiwei 另有 fc_eden_end_freed 可開' },
   // 夥伴線的開頭 cp_<夥伴>_trust（13 個）：0iq-B 起由名冊規則 roster_rule.trust 寫（委託做完時隊上親密度 20 以上的夥伴；engine/tests/features/0iq-b.test.ts），不在白名單
-  // 委託副本內部的結果：引擎沒有把委託某一段的選擇匯出成任務旗標的寫法
-  fc_chrome_anchored: { why: 'pending', reason: '委託 fc_chrome_c_photo 第 5 段的結果，匯不出來；4a 開不了，整條線做不完（dev/work/0iq.md 第四節 2）' },
-  fc_chrome_pushed: { why: 'pending', reason: '委託 fc_chrome_c_photo 第 5 段的結果，匯不出來；4b 開不了，整條線做不完（dev/work/0iq.md 第四節 2）' },
-  fc_kaleido_kept_dirt: { why: 'pending', reason: '委託副本內部的結果，匯不出來；只影響一個選項（dev/work/0iq.md 第四節 3）' },
-  fc_kunlun_copy: { why: 'pending', reason: '委託副本內部的結果，匯不出來；只影響一個選項（dev/work/0iq.md 第四節 3）' },
-  fc_rouge_sk_eden_known: { why: 'pending', reason: '委託副本內部的結果，匯不出來；只影響一個選項（dev/work/0iq.md 第四節 3）' },
-  // 設計書寫了寫入的地方，但那件內容還沒有
-  fc_hizakura_exposed_untuned: { why: 'pending', reason: 'QUESTS 緋櫻線寫的要地事件「年度複檢」還沒寫；只在 flags_none 讀，不會卡住（dev/work/0iq.md 第四節 4）' },
-  lg_carmen_clause: { why: 'pending', reason: 'NPCS 卡門的鉤子（站到最後一排、燈或柚放舊錄音）沒有事件；os_carmen 開不了頭（dev/work/0iq.md 第四節 5）' },
-  fx_eliza_cat_late: { why: 'pending', reason: '「淹水結束」寫不成條件，城市大事也還沒有內容；另一條路走得通（dev/work/0iq.md 第四節 6）' },
   fx_lian_late: { why: 'pending', reason: '「有一週沒還」沒有訊號（借款沒有帳單）；只影響選項（dev/work/0iq.md 第四節 7）' },
   // 夥伴「離開」的旗標：寫它的離隊機制還沒有；只在 bq_ 線的 flags_none 讀（守門），不會卡住
   cp_jo_sold: { why: 'pending', reason: '夥伴被賣掉／離開的機制還沒有；只在 bq_jo 的 flags_none 讀（dev/work/0iq.md 第四節 8）' },

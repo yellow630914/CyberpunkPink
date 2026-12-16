@@ -109,9 +109,9 @@ describe('0bv 正式包整包掃描：每一處 start_position 都對得上體�
   const ids = new Set(POSITIONS.map((x) => x.id))
   const scenes = scenesOf(FORMAL.content)
 
-  it('共 251 處（任務 190、事件 61；0e8 鏡廳 both 加了夾在中間），值都是體位 id（轉換器已把體位名換掉）', () => {
-    expect(scenes.length).toBe(251)
-    expect(scenes.filter((s) => s.kind === 'quest').length).toBe(190)
+  it('共 252 處（任務 191，0is 接上任務場景後多一處；事件 61；0e8 鏡廳 both 加了夾在中間），值都是體位 id（轉換器已把體位名換掉）', () => {
+    expect(scenes.length).toBe(252)
+    expect(scenes.filter((s) => s.kind === 'quest').length).toBe(191)
     expect(scenes.filter((s) => s.kind === 'event').length).toBe(61)
     expect(scenes.filter((s) => !ids.has(s.o.start_position)).map((s) => `${s.kind}:${s.rid}:${s.o.start_position}`)).toEqual([])
   })
