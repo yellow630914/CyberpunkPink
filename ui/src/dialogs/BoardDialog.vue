@@ -17,6 +17,7 @@ const eng = useEngine()
 const ui = useUi()
 const posts = computed(() => eng.quest.posts())
 const commissions = computed(() => eng.quest.commissionPosts())
+const cityEvents = computed(() => eng.world.cityEvents())
 const total = computed(() => posts.value.length + commissions.value.length)
 const gone = computed(() => !eng.quest.onBoard())
 
@@ -32,6 +33,14 @@ async function take(id: string) {
     <template #header><Hint title="牆報板">這裡貼著兩種東西：任務、委託（中間人放出來的案子）。任務線的貼文接了就撤下；委託要到中間人那裡選付法。</Hint></template>
     <p v-if="gone" class="empty-note" data-board-away>你不在牆報板前。</p>
     <div v-else class="board" data-board>
+      <!-- 城市公告：預告中、進行中的大事（引擎的 cityEventsView），有就放最上面 -->
+      <section v-if="cityEvents.length" data-board-city>
+        <p class="h">城市公告<span class="n">{{ cityEvents.length }}</span></p>
+        <article v-for="c in cityEvents" :key="c.id" class="post" data-board-post="city" :data-event="c.id" :data-phase="c.phase">
+          <span class="kind e">{{ c.phase === 'on' ? '進行中' : '預告' }}</span>
+          <div class="txt"><b>{{ c.name }}（{{ c.leftText }}）</b><small>{{ c.text }}<template v-if="c.districts.length">　地點：{{ c.districts.join('、') }}</template></small></div>
+        </article>
+      </section>
       <section>
         <p class="h">任務<span class="n">{{ posts.length }}</span></p>
         <p v-if="!posts.length" class="empty-note" data-board-empty="quest">牆報板上現在沒有新的任務貼文。</p>
@@ -63,5 +72,6 @@ async function take(id: string) {
 .kind { font-size: var(--fs-tiny); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; color: var(--on-a); }
 .kind.q { background: var(--ap); }
 .kind.c { background: var(--b); }
+.kind.e { background: var(--warn); }
 @media (max-width: 720px) { .post { grid-template-columns: 1fr auto; } .kind { grid-column: 1 / -1; justify-self: start; } }
 </style>
