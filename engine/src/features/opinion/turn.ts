@@ -107,7 +107,7 @@ export function endTurnBlock(k: Kernel, state: GameState, input: EndTurnInput = 
 }
 
 /**
- * 這一回合過的時間（分鐘；使用者 2026-12-16、OPINION 4.2：一回合是一天裡的一個時段，4 小時）：規則表 opinion_rule.round_minutes。
+ * 這一回合過的時間（分鐘；使用者 2026-12-16：每回合 120 分鐘，六回合半天；原本照一個時段 4 小時定 240，使用者改 120）：規則表 opinion_rule.round_minutes。
  * 委託副本進行中回 0：副本的時間照階段算（COMMISSIONS 6.2 節）；直播的時段裡也回 0：時間照開播時選的時數算（和成人場景同一個做法，scene 的 sceneMinutes）。
  */
 export function roundMinutes(run: Run): number {
@@ -122,7 +122,7 @@ export function advance(run: Run, plan: FoePlan | null = null): void {
   const minutes = roundMinutes(run)
   if (minutes > 0) {
     run.changes.push({ op: 'time', minutes })
-    run.note(`${SLOTS[w.round - 1] ?? `第 ${w.round} 回合`}的時段過去了（${minutes} 分鐘）。`, { tag: 'opinion.time', data: { round: w.round, minutes }, plain: `${minutes} 分鐘過去了。` })
+    run.note(`${SLOTS[w.round - 1] ?? `第 ${w.round} 回合`}這一回合結束，過了 ${minutes} 分鐘。`, { tag: 'opinion.time', data: { round: w.round, minutes }, plain: `${minutes} 分鐘過去了。` })
   }
   if (w.turn === 'ended') return
   if (w.round >= w.rounds) run.finish('rounds')

@@ -4823,7 +4823,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3348 | 地圖只比視窗大 `EDGE_SLACK` 格以內時整邊都畫；更大的地圖捲到盡頭時最右、最下一格一定在視窗裡 | 0ir-M | ui/tests/fix/0ir-m.test.ts「蜂巢西棟小地圖」、ui/tests/world/M7-ui-gridmap-viewport.test.ts |
 | 3349 | 縮小階段框成底下一條時，主畫面底下讓出條的高度 | 0ir-M | ui/tests/fix/0ir-m.test.ts「副本縮小階段框」 |
 | 3350 | 茶水間事件（`cm_civilian_witness`）開場交代年輕社員是委託對象那家公司的員工 | 0ir-M | engine/tests/features/0ir-m.test.ts「茶水間事件」 |
-| 3351 | 自己發起的輿論戰每回合結束過 `opinion_rule.round_minutes`（240）分鐘；委託副本裡、直播時段裡、認輸、收買不花；規則表寫 0 就不花 | 0ir-M | engine/tests/features/0ir-m.test.ts「輿論戰每回合花時間」、engine/tests/features/M5-opinion-face.test.ts「副本裡的輿論戰」 |
+| 3351 | 自己發起的輿論戰每回合結束過 `opinion_rule.round_minutes`（120）分鐘；委託副本裡、直播時段裡、認輸、收買不花；規則表寫 0 就不花 | 0ir-M | engine/tests/features/0ir-m.test.ts「輿論戰每回合花時間」、engine/tests/features/M5-opinion-face.test.ts「副本裡的輿論戰」 |
 | 3352 | 單張失敗列有「知道了」，清掉那一張已結束的工作；沒設服務的失敗句在路由已接得上時不再顯示（日誌最後與單張圖兩處）。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
 | 3353 | 下載的圖檔名版本寫該版在清單裡的順位 `v{序號}`，不是時間戳。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
 | 3354 | 有工作或面板展開的插圖列在紀錄的工具列獨佔一行。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |

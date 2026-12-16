@@ -154,7 +154,7 @@ export interface OpinionRules {
   /** 對手一回合最多掃幾輪行動表（V39） */
   sweeps: number
   /**
-   * 每回合過幾分鐘（使用者 2026-12-16：輿論戰每回合花時間）：一回合是一天裡的一個時段（OPINION 4.2），一個時段 4 小時（CORE_RULES 時間一節：一天六個時段）＝ 240，
+   * 每回合過幾分鐘（使用者 2026-12-16：輿論戰每回合花時間）：每回合 120 分鐘（使用者 2026-12-16 從 240 改 120；原依據：一回合是一天裡的一個時段（OPINION 4.2），一個時段 4 小時（CORE_RULES 時間一節：一天六個時段）＝ 240，
    * 六回合剛好一天、小的議題四回合 16 小時。每一回合結束（對手做完）加一次；委託副本裡（時間照階段算）與直播的時段裡（時間照開播的時數算）不另外加；認輸、收買不花。
    */
   round_minutes: number
@@ -199,7 +199,7 @@ export interface AfterRule {
 export const DEFAULT_OPINION_RULES: OpinionRules = {
   rounds: 6, short_rounds: 4, open_hand: 3, draw: 2, hand_max: 5, ep_base: 2, empty_def: 2, foe_def_base: 3, voice_max: 10, wind_max: 5, big_gap: 4,
   grade_fuel: [0, 0, 1, 1, 2], line_cred: { high: 60, low: 30 },
-  army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3, round_minutes: 240,
+  army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3, round_minutes: 120,
   // custom 這一項留著（格式與舊的內容包照讀），但已經不用到：自訂難度讀存檔規則的 rules.prOffset（foe.ts 的 prPoints）
   pr_by_difficulty: { story: -1, easy: -1, normal: 0, hard: 1, legend: 2, custom: 0 },
   ep_paths: { streamer: 'up', idol: 'up', socialite: 'down', fixer: 'down' }, ep_cap_max: 3, desk_max: 2, bring_max: 6,
