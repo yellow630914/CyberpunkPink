@@ -1,0 +1,106 @@
+{
+  "kind": "call_example",
+  "description": "稱呼範例（NPC_SYSTEM 7.0 節；features/npcs/callExamples.ts）：人物詳情裡「你怎麼叫他」「他怎麼叫你」旁邊可以點的字，點了只是填進輸入框，玩家照樣自由改、自由寫（範例不是白名單，玩家寫的稱呼原樣存、原樣交給 AI）。一個範例一筆。",
+  "x-cpp": {
+    "category": "people",
+    "group": "稱呼與傾向的選項",
+    "label": "稱呼範例",
+    "edit": "form",
+    "prefix": "call_",
+    "order": 170
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^call_[a-z0-9_.:-]{0,75}$",
+      "description": "id：前綴 call_，後面是小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "前綴 call_，例：call_senpai。",
+        "order": 0
+      }
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "them",
+        "me",
+        "both"
+      ],
+      "x-cpp": {
+        "label": "哪一邊",
+        "labels": {
+          "them": "你怎麼叫他",
+          "me": "他怎麼叫你",
+          "both": "兩邊都能用"
+        },
+        "help": "這個範例列在哪一格旁邊；both 兩格都列。",
+        "order": 1
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "x-cpp": {
+        "label": "範例的字",
+        "help": "1～12 個字（和稱呼的上限一樣）；點了就填進輸入框。",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "group": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "分組",
+        "help": "選填：例：敬稱、暱稱、親近、職業、玩笑。畫面照組排，組照第一次出現的順序；沒寫的排最後。",
+        "order": 3
+      }
+    },
+    "order": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "組裡的順序",
+        "help": "選填：小的在前；沒寫的排組裡最後。",
+        "order": 4
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "選填：內容篩選用；玩家關掉其中一個，這個範例不列（玩家自己打同樣的字照樣存得進去）。",
+        "widget": "tags",
+        "order": 5
+      }
+    }
+  },
+  "required": [
+    "id",
+    "side",
+    "text"
+  ],
+  "examples": [
+    {
+      "id": "call_senpai",
+      "side": "them",
+      "text": "前輩"
+    },
+    {
+      "id": "call_kitty",
+      "side": "me",
+      "text": "小貓",
+      "group": "暱稱",
+      "order": 1,
+      "tags": [
+        "cs_kink"
+      ]
+    }
+  ]
+}

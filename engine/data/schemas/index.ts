@@ -27,6 +27,7 @@ import bodyworkRule from './bodywork_rule.json'
 import block from './block.json'
 import blueprint from './blueprint.json'
 import channelRule from './channel_rule.json'
+import callExample from './call_example.json'
 import cityCard from './city_card.json'
 import cityEvent from './city_event.json'
 import colonyRule from './colony_rule.json'
@@ -197,6 +198,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   block: table(block),
   blueprint: table(blueprint),
   channel_rule: table(channelRule),
+  call_example: table(callExample),
   city_card: table(cityCard),
   city_event: table(cityEvent),
   colony_rule: table(colonyRule),

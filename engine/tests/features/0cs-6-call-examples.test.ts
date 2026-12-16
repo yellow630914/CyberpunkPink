@@ -1,15 +1,15 @@
-// 驗收測試（目前會失敗）：0cs-6A 稱呼範例（內容種類 call_example 與視圖 callExamples 還沒有）。
+// 驗收測試：0cs-6A 稱呼範例（內容種類 call_example 與視圖 callExamples）。
 // 工單：dev/work/0cs-6-call-examples.md（「6A 引擎」的驗收 1～4；名稱照該檔「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：範例只是可以點的字，不是白名單——玩家存的稱呼只看字數（≤ CALL_MAX），任意內容原樣存、原樣交給 AI（personFor、注入配方的 relations）；
+// 不變式 3658：範例只是可以點的字，不是白名單——玩家存的稱呼只看字數（≤ CALL_MAX），任意內容原樣存、原樣交給 AI（personFor、注入配方的 relations）；
 //   範例被內容篩選關掉，同樣的字玩家照樣存得進去、照樣原樣用（最高準則的回歸測試）。
-// 6A 做完搬到 engine/tests/features/0cs-6-call-examples.test.ts。整張的驗收（讀正式包）在 0cs-6-call-examples.pack.test.ts。
+// 6A 已完成，從 pending 搬進主套件。整張的驗收（讀正式包）在 0cs-6-call-examples.pack.test.ts。
 
 import { describe, expect, it } from 'vitest'
 import type { ContentPack, Game, ReportDraft } from '../../src'
 import { ContentError } from '../../src'
 import { CALL_MAX, callExamples, callNamesBlock, callNamesDraft, callNamesOf } from '../../src/features/npcs'
 import { personFor } from '../../src/shell/ai/people'
-import { makeWorldGame, roundTrip } from '../../src/testkit'
+import { CITY_PC, makeWorldGame, roundTrip } from '../../src/testkit'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Rec = Record<string, any>
@@ -26,7 +26,8 @@ const EXAMPLES: Rec[] = [
 ]
 const pack = (list: Rec[] = EXAMPLES): ContentPack => ({ id: 'cs_call', content: { call_example: structuredClone(list) } as unknown as ContentPack['content'] })
 const world = (o: { list?: Rec[]; contentOff?: string[] } = {}): Game =>
-  makeWorldGame({ content: [pack(o.list)], ...(o.contentOff ? { patch: { rules: { contentOff: o.contentOff } as never } } : {}) }).game
+  // pc: CITY_PC：工廠做的主角沒有橋參數，第一次讀檔會被補上（save.repair），roundTrip 前後的狀態才不會不一樣
+  makeWorldGame({ content: [pack(o.list)], pc: CITY_PC as never, ...(o.contentOff ? { patch: { rules: { contentOff: o.contentOff } as never } } : {}) }).game
 
 const draft = (changes: ReportDraft['changes'], action = 'test.give'): ReportDraft => ({
   kind: 'action', action, location: { district: 'tw_hive' }, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試' },
@@ -90,7 +91,7 @@ describe('3. 內容篩選', () => {
   })
 })
 
-describe('4. 不變式（待編號）：玩家寫的稱呼原樣存、原樣交給 AI（最高準則）', () => {
+describe('4. 不變式 3658：玩家寫的稱呼原樣存、原樣交給 AI（最高準則）', () => {
   // 不在範例裡、任意內容的字（標點、角括號、引號、符號、空白），長度剛好在 CALL_MAX 以內
   const RAW_THEM = '<主子>&"♡" ！'
   const RAW_ME = '　小狗狗 ~*'
