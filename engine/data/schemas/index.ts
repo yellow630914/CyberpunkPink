@@ -8,6 +8,7 @@ import actionKind from './action_kind.json'
 import affinityTemplate from './affinity_template.json'
 import area from './area.json'
 import areaRule from './area_rule.json'
+import arenaField from './arena_field.json'
 import arenaFoe from './arena_foe.json'
 import arenaRule from './arena_rule.json'
 import attribute from './attribute.json'
@@ -177,6 +178,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   affinity_template: table(affinityTemplate),
   area: table(area),
   area_rule: table(areaRule),
+  arena_field: table(arenaField),
   arena_foe: table(arenaFoe),
   arena_rule: table(arenaRule),
   attribute: table(attribute),
