@@ -70,6 +70,7 @@ STEPS = [
     ('build_slice_c.py', []),
     ('city_events.py', []),   # 0cs-1B：城市的大事 city_event（LIFE 8.2.1；事件的條件可能檢查大事 id，所以在 events 之前；欄位表由 0cs-1A 交，沒有時正式包不收）
     ('call_examples.py', []),   # 0cs-6B：稱呼範例 call_example（NPC_SYSTEM 7.0 的範例表；沒有依賴；資料列由 0cs-6C 填）
+    ('feed_templates.py', []),   # 0cs-7B：動態牆的路人模板 feed_template（docs/content/FEED_TEMPLATES.md；沒有依賴；欄位表由 0cs-7A 交，沒有時正式包不收；資料列由 0cs-7C 填）
     ('events.py', []),
     ('leads.py', []),   # 0cs-2B：線索 lead（docs/content/LEADS.md；要查事件 id 與觸發點 lead，所以在 events 之後；欄位表由 0cs-2A 交，沒有時正式包不收；資料列由 0cs-2C 填）
     ('defeat.py', []),

@@ -299,7 +299,7 @@
 | `leads` | `lead`（`l_`；線索，第 19 節） | `lead_rule`（id `default`；第 19 節） |
 | `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
 | `media` | — | `media_rule`、`footage_angle` |
-| `social` | — | `social_rule` |
+| `social` | `feed_template`（`ft_`；動態牆的路人模板，11.1 節） | `social_rule` |
 | `channel` | — | `channel_rule`、`show` |
 | `opinion` | `topic`、`pr_opponent`（`pr_`） | `opinion_rule`、`topic_kind`、`pr_action`、`opinion_card`（`card_`）、`city_card`（`city_`） |
 | `live` | `stream_goal` | `live_rule`、`stream_template`（`st_`） |
@@ -328,7 +328,7 @@
 | 敵人 `enemies` | `enemy`、`encounter`、`enemy_trait` |
 | 事件 `events` | `event`、`defeat_event`、`event_scope` |
 | 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link`、`lead`（線索，0cs-2；`lead_rule` 歸規則表） |
-| 媒體 `media` | `show`、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
+| 媒體 `media` | `show`、`feed_template`（動態牆的路人模板，0cs-7）、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
 | 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
@@ -337,7 +337,7 @@
 
 **事件範圍 `event_scope`**（欄位表在 `engine/data/schemas/event_scope.json`，歸「事件」那一組；規則見 [EVENTS](EVENTS.md) 第 3、4 節，樣本見 7 節）：每一種觸發點的範圍一筆，事件的 `scope` 指到它。`id`、`name`、`triggers`（必填：`{ 觸發點: 擲中的機率 }`，機率 0～1）；選填：`cooldown_hours`（冷卻幾小時）、`repeat_days`（同一件幾天內不重複，事件自己的 `repeat_days` 蓋過它）、`daily_cap`（每天最多幾件）、`priority`（小的先）、`lost`（被擋下時 `drop` 丟掉或 `defer` 延後）、`defer_hours`（延後最多幾小時，預設 6）、`in_commission`（副本進行中也擲，不算在城裡每天的上限）、`unique_in_commission`（同一件委託裡不重複）、`events_as`（觸發點改名：`{ 觸發點: 事件寫的觸發點 }`）、`roller`（事件視窗擲檢定的人：`pc` 主角、`best` 隊上最強的）、`dc_plus`（難度加成，整數）。**契約範圍用的三欄**（由契約功能讀，`validate` 不看）：`daily_roll`（`{ 類別: 機率 或 [最少, 最多] }`，例：伊甸 0.4、個人 [0.15, 0.45]）、`satisfaction_mult`（`[[滿意門檻, 倍率], …]`，取最後一個不超過滿意的門檻）、`queue_max`（指令佇列上限，1 以上）。規則表式的資料：載入時多的鍵照收（樣本裡的 `time_mult`、`flags_at` 目前沒有功能讀它）。
 
-**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、動態牆的路人模板、指南（線索池與線索事件已有種類 `lead`，見第 19 節）。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
+**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、指南（線索池與線索事件已有種類 `lead`，見第 19 節；動態牆的路人模板已有種類 `feed_template`，見 11.1 節）。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
@@ -2443,6 +2443,27 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 - **M6-fix-carry 的欄位**（暫定）：`channel_rule.overdraw`＝`{ per: 500, favor: -1, hostility: 1 }`（公帳超領的後果，[MEDIA](MEDIA.md) 4.2 節，預設照舊）；媒體狀態 `placed[]`＝`{ id, kind: 'arm' \| 'pinhole', item?, grade, at: { district, block, facility }, since }`（夾著的攝影臂與藏著的針孔，取代舊的夾著欄位，舊存檔讀檔時搬進來，[MEDIA](MEDIA.md) 2.2 節）；設施種類的 `avatar`（第 12 節）。
 - 直播有活動直播與時段直播兩種。`stream_template` 只管**活動直播**（戰鬥、副本、成人）；**時段直播**（閒聊、才藝、逛街、成人）由程式照 [MEDIA](MEDIA.md) 1.3 節的表算種類、時長（1～3 小時）、起始熱度與表演檢定，不用模板，資料裡不存。
 - 片的 `card` 是它進輿論戰牌庫時的樣子：`angle` 有七種（`documentary` 紀實、`daily` 日常、`fun` 娛樂、`hero` 英雄、`expose` 揭弊、`sensational` 煽情、`smear` 抹黑）：紀實、英雄、揭弊是 `line`（說法），數字用 `trust`；煽情、抹黑是 `fuel`（料），數字用 `draw`；日常的 `card` 是 `null`，不能當牌；娛樂的 `card` 是 `{ "kind": "decoy" }`，只能當轉移焦點的燃料。和議題無關的片進不了牌庫（[OPINION](OPINION.md) 4.3a 節）。
+
+### 11.1 動態牆的路人模板（`feed_template`）
+
+0cs-7 新增（使用者 2026-12-10 裁決；格式暫定，引擎 7A 與內容 7C 照這一節）。動態牆上「路人目擊」「當事人分享」「城市傳聞」那幾則貼文的底稿；規則見 [MEDIA](MEDIA.md) 13.2 節。內容在 [FEED_TEMPLATES](../content/FEED_TEMPLATES.md)，一筆一個模板（owner `social`，不可蓋；欄位表 `engine/data/schemas/feed_template.json`，歸「媒體」類的「動態牆的路人模板」；轉換器 `tools/import/feed_templates.py`）。
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | `ft_` 開頭 |
+| `name` | 是 | 編輯器清單看的名字；表上沒寫就用 `text` |
+| `on` | 是 | 報告的 `action`（例 `commission.finish`）；`xxx.` 結尾是前綴（和 `social_rule.feed.sources` 的寫法一樣） |
+| `as` | 是 | `witness`（路人目擊）、`party`（當事人分享）、`rumor`（城市傳聞） |
+| `text` | 是 | 底稿，最多 60 字；可用 `{summary}`（報告摘要的第一句）、`{who}`（路人的名字）、`{place}`（報告所在的區名；報告沒有區時，用了 `{place}` 的模板對不上） |
+| `where` | | 對報告觸發點的 `where` 逐鍵比（字串、數字、布林換成字串比；例 `{ won: 'true' }`）；值可以是標量或陣列 |
+| `requires` | | 一個條件；讀現在的狀態（動態牆是純函式，條件只讀） |
+| `weight` | | 同一份報告有好幾個模板對得上時抽的權重，大於 0、不超過 1000（預設 1） |
+| `tags` | | 內容篩選；被玩家關掉的標籤，模板不用 |
+
+- **規則表**：`social_rule.feed.passerby` 是路人的名字表（1～100 個名字；沒寫時用預設的 8 個，抄 `later_rule.passerby`），`{who}` 從這裡抽。
+- **載入錯誤**：id 不是 `ft_` 開頭、`as` 不是三種之一、`text` 空或超過 60 字、`on` 空。
+- **轉換器**：沒寫（`—`）的欄不補預設；格式錯的整筆放著（hold）記進 unresolved；出處寫在 `feed_template.src.json`；有欄位表就驗。`on` 對不對得上引擎實際的報告，轉換器不判斷（內容批另外驗）。
+- 先寫通用的句子；照委託類型、事件類型、戰鬥勝負分的寫法，要等報告帶得出對應的觸發點或結果欄位（0cs-7 工單「介面」第 8 項，這一輪不做）。
 
 ## 12. 設施的種類
 
