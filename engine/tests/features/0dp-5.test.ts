@@ -360,13 +360,15 @@ describe('不變式 3503 壬：去重——真白、燈、親衛隊、安可、�
 describe('不變式 3504 癸：秘密——阿徹那條仍掛 fc_guard，沒有新增世界書揭露；其餘 off 的三條不變', () => {
   const gates = (): Rec => JSON.parse(readText('../../../tools/import/lore/reveal_gates.json')).gates as Rec
 
-  it('不變式 3504 癸：阿徹（lore_secret_060）的門仍是 story:fc_guard_che_secret、reveal_gates 仍指到 fc_guard；畢業線沒有被當成任何秘密的來源', () => {
+  it('不變式 3504 癸：阿徹（lore_secret_060）的門仍是 story:fc_guard_che_secret、reveal_gates 仍指到 fc_guard；畢業線只當光與冬華兩條秘密的來源（0jb）', () => {
     const e = FORMAL.content.lore_entry!.find((x) => x.id === 'lore_secret_060')!
     expect(e.extensions.cpp.mode).toBe('keyword')
     expect(e.extensions.cpp.gate).toEqual({ flags: ['story:fc_guard_che_secret'] })
     expect(gates()['NPCS:1557']).toMatchObject({ flags: ['fc_guard_che_secret'], basis: 'line', quest: 'fc_guard' })
-    for (const [k, v] of Object.entries(gates())) expect((v as Rec).quest, k).not.toBe('oth_graduation')
-    for (const e2 of FORMAL.content.lore_entry!) expect(JSON.stringify(e2.extensions?.cpp?.gate ?? {}), e2.id).not.toContain('oth_graduation')
+    const fromGrad = Object.entries(gates()).filter(([, v]) => (v as Rec).quest === 'oth_graduation').map(([k]) => k).sort()
+    expect(fromGrad).toEqual(['NPCS:1100', 'NPCS:1122'])   // 0jb：光、冬華
+    const gated = FORMAL.content.lore_entry!.filter((e2) => JSON.stringify(e2.extensions?.cpp?.gate ?? {}).includes('oth_graduation')).map((e2) => e2.id).sort()
+    expect(gated).toEqual(['lore_secret_039', 'lore_secret_040'])
   })
 
   it('不變式 3504 癸：沒有還是 off 的世界書秘密（宵、諾瓦由 0dp-4 接上，嵐由 0dp6a 接上）', () => {
@@ -374,9 +376,9 @@ describe('不變式 3504 癸：秘密——阿徹那條仍掛 fc_guard，沒有�
     expect(off.map((e) => e.id).sort()).toEqual([])
   })
 
-  it('不變式 3504 癸：光與冬華的秘密（lore_secret_039、040）沒有動，仍讀一夜情線的完成旗標（待使用者決定要不要改掛畢業線）', () => {
+  it('不變式 3504 癸：光與冬華的秘密（lore_secret_039、040）0jb 改掛畢業線（光讀 ⑤ 的 oth_graduation_echo、冬華讀 ⑥ 的 oth_graduation_toka），不再讀一夜情線的完成旗標', () => {
     const gate = (id: string): unknown => FORMAL.content.lore_entry!.find((x) => x.id === id)!.extensions.cpp.gate
-    expect(gate('lore_secret_039')).toEqual({ flags: ['story:os_hikaru_done'] })
-    expect(gate('lore_secret_040')).toEqual({ flags: ['story:os_touka_done'] })
+    expect(gate('lore_secret_039')).toEqual({ flags: ['story:oth_graduation_echo'] })
+    expect(gate('lore_secret_040')).toEqual({ flags: ['story:oth_graduation_toka'] })
   })
 })

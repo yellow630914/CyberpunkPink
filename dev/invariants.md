@@ -5090,3 +5090,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3614 | 0ja 件 4-c：緋夜祭 ③ 原樣；⑧ 的玩家文字沒有反引號、設計備註、工單、旗標；design_note 有「工單 0ja 設計備註」；全包任務檢查 0 問題。 | 0ja | tests/data/0ja.test.ts |
 | 3615 | 0ja 件 4「只補沒說的部分」：緋夜祭 ③ 已經講完計畫的全部內容，⑧ 沒有「沒說的」新事實可補，又不能發明內容，所以「有」那一段只寫「看過了、沒有再講一遍、把紙推過來、讓你再看一眼頁首」。要不要補別的由總指揮決定。 | 0ja | tests/data/0ja.test.ts |
 | 3616 | 0ja 件 1：事件 `si_hoko_message`「答應她」立 `story:hoko_message_carried`；畢業小線 ④ 的 text_if 有 `rg_encore_tape`、`hoko_message_carried` 兩段（轉換器的 text_if 只讀 story 旗標，所以改事件立的旗標，不改轉換器）。 | 0ja | tests/data/0ja.test.ts |
+| 3617 | 0jb：光與冬華的世界書秘密只在讀到畢業線 ⑤、⑥ 的旗標時才送給 AI，不再讀一夜情線的完成旗標。 | 0jb | tests/data/0jb.test.ts |
+| 3618 | 0jb：`fc_nora` 兩個結局點在讀得到 `oth_tower9_relay` 時多一段三毛與九號塔的敘述，沒有旗標時正文不變。 | 0jb | tests/data/0jb.test.ts |
+| 3619 | 0jb：夜鶯島的切入口讀的 `nightingale_island_open` 有寫入者（夜鶯線 ③ 完成）。 | 0jb | tests/data/0jb.test.ts |
+| 3620 | 0jb：設計書沒有留親衛隊三位隊長關係線的 TODO。 | 0jb | tests/data/0jb.test.ts |
+| 3621 | 0jb：NPCS 鉤子不把畢業、九號塔、那場爆炸寫成主線（「這條線」「任務線」「起點」），統一說小線。 | 0jb | tests/data/0jb.test.ts |

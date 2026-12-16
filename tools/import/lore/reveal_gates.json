@@ -493,31 +493,31 @@
   },
   "NPCS:1100": {
    "flags": [
-    "os_hikaru_done"
+    "oth_graduation_echo"
    ],
-   "basis": "os",
+   "basis": "line",
    "tentative": true,
-   "quest": "os_hikaru",
+   "quest": "oth_graduation",
    "flag_source": {
-    "doc": "docs/content/BOND_QUESTS.md",
-    "section": "天羽光「十分鐘」（`os_hikaru_`）",
-    "line": 2216
+    "doc": "docs/content/QUESTS.md",
+    "section": "畢業（`oth_graduation_`）",
+    "line": 9514
    },
-   "note": "天羽光「十分鐘」（一夜情）完成"
+   "note": "0jb（使用者 2026-12-16 ④）：畢業 ⑤「機甲裡的人」：核心裡坐著上一任中心位鳴海雫，光怕的就是這件事；由一夜情完成旗標改掛畢業線"
   },
   "NPCS:1122": {
    "flags": [
-    "os_touka_done"
+    "oth_graduation_toka"
    ],
-   "basis": "os",
+   "basis": "line",
    "tentative": true,
-   "quest": "os_touka",
+   "quest": "oth_graduation",
    "flag_source": {
-    "doc": "docs/content/BOND_QUESTS.md",
-    "section": "榊冬華「恢復室的小蛋糕」（`os_touka_`）",
-    "line": 2235
+    "doc": "docs/content/QUESTS.md",
+    "section": "畢業（`oth_graduation_`）",
+    "line": 9517
    },
-   "note": "榊冬華「恢復室的小蛋糕」（一夜情）完成"
+   "note": "0jb（使用者 2026-12-16 ④）：畢業 ⑥「昨晚睡得好嗎」：冬華說出卸載、備份與墓園；由一夜情完成旗標改掛畢業線"
   },
   "NPCS:1144": {
    "flags": [
