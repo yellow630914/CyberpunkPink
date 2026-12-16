@@ -1,5 +1,5 @@
 // studio/world：「用在哪」（UI 15.2.3）。範圍照 UI 15.2.3 的暫定：
-//   旗標：條件的 flags、flags_none、flags_any、{ kind: 'flag' } 是讀；結果的 set_flags、效果的 flag、later 的 flags 是寫（含 story: 旗標；名字不帶 story: 前綴，引擎加）；
+//   旗標：條件（requires；系列的 visible_when、done_when 也是）的 flags、flags_none、flags_any、{ kind: 'flag' } 是讀；結果的 set_flags、效果的 flag、later 的 flags 是寫（含 story: 旗標；名字不帶 story: 前綴，引擎加）；
 //   計數器：條件的 counters、counters_any、{ kind: 'counter' } 是讀；結果的 counters、效果的 counters 是寫；
 //     有人讀寫、世界裡卻沒有 counter 那一筆宣告的，列在 UsageIndex.undeclaredCounters 與 EntryUsage.undeclaredCounters（M7-engine-followups 第 3 項；DATA 14.8）；
 //   引用：欄位表 x-cpp.ref 指到的（讀欄位表走過去），加上 later 的 npc 與 event；反查「誰引用我」；
@@ -162,7 +162,7 @@ function plain(s: Scanner, v: unknown, path: string, depth: number): void {
   if (v.kind === 'feed') return feedRows(s, v, path)
   for (const [key, x] of Object.entries(v)) {
     const at = join(path, key)
-    if (key === 'requires') cond(s, x, at)
+    if (key === 'requires' || key === 'visible_when' || key === 'done_when') cond(s, x, at)
     else if (key === 'set_flags') for (const n of namesOf(x)) s.out.flagsWritten.push({ name: flagName(n), path: at })
     else if (key === 'counters' && isRecord(x)) for (const n of namesOf(x)) s.out.countersWritten.push({ name: flagName(n), path: at })
     else if (key === 'later') laterRows(s, x, at)

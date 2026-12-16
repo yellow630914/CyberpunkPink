@@ -124,7 +124,9 @@ describe('0cs-3 整張：在實際遊戲裡', () => {
   })
 })
 
-describe('0cs-3 3E：編輯器與檢查工具（studio）', () => {
+// 3E（studio）：小的手寫 fixture 的版本已經在 engine/tests/studio/0cs-3-series-studio.test.ts（3E 交回時通過）。
+// 下面這一組讀正式包：等 3C 進包（8 個委託系列與 iou 的成員都在正式包裡）、重建之後才會過；到時候可以搬到那一份的後面。
+describe('0cs-3 3E：編輯器與檢查工具（studio；讀正式包，等 3C 進包）', () => {
   const ctx = () => ({ tables: FIELD_TABLES, features: allFeatures(), builtin: [RULES_PACK, { id: 'base', content: packContent() }] as never, packs: [] as WorldPack[] })
 
   it('iou 系列列出 s:iou:* 的讀寫；沒有孤兒旗標（讀了沒人寫、寫了沒人讀）；沒有引用不存在的成員', () => {
