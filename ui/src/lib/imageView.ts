@@ -166,6 +166,23 @@ export const failLead = (j: Pick<ImageJobView, 'part'>): string => (j.part && j.
 /** 失敗的分類裡，要去設定改的那幾種（沒有來源、服務、被拒、AI 全關）。 */
 export const SETTINGS_ERROR_KINDS: ReadonlySet<string> = new Set(['no_source', 'service', 'refusal', 'ai_off'])
 
+/**
+ * 「沒設服務」的舊失敗：原因句是引擎的 NO_IMAGE_SERVICE／NO_ADULT_SERVICE（引擎把它與 HTTP 500 都標 errorKind 'service'，
+ * 所以先比對原因句；建議引擎另給 kind）。路由現在接得上（routeOk 是引擎 images.route 的答案）就是過期的，列不再顯示。
+ */
+export function isStaleNoService(j: Pick<ImageJobView, 'error' | 'text'>, routeOk: (adult: boolean) => boolean): boolean {
+  const s = j.error ?? j.text ?? ''
+  if (s.includes('成人場景沒有設定生圖服務')) return routeOk(true)
+  if (s.includes('還沒有設定生圖服務')) return routeOk(false)
+  return false
+}
+
+/** 這一版在版本清單裡的順位，下載檔名用「v{序號}」（同 versionLabel 的算法；找不到回 1）。 */
+export function versionNumber(versions: readonly ImageVersionMeta[], version: string): number {
+  const i = indexOfVersion(versions, version)
+  return i < 0 ? 1 : i + 1
+}
+
 /** 預處理好了之後那一句：AI 全關時立繪是照規則組組的，不是 AI 寫的。 */
 export const reviewLead = (prep: ImageJobView['prep'] | undefined): string => (prep === 'rules' ? '用規則組組好了（AI 全關），等你確認。' : prep === 'none' ? '這個服務選了不預處理，描述原樣送出，等你確認。' : '預處理好了，等你確認。')
 
