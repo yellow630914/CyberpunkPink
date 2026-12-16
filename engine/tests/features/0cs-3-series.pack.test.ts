@@ -1,11 +1,9 @@
-// 驗收測試（目前會失敗）：0cs-3 系列「整張的驗收」與 3E（studio）的驗收（讀正式包；3A＋3B＋3C＋3E 交回、重建正式包之後才會過）。
-// 工單：dev/work/0cs-3-series.md（「整張的驗收」1～5、「3E」的驗收）。
-// 不變式（待編號）：同 0cs-3-series.test.ts。
-// 重建之前用 CPP_0CS_PACK=<暫存包> 跑。做完搬到 engine/tests/features/0cs-3-series.pack.test.ts（3E 那一段可搬到 tests/studio/0cs-3-series-studio.test.ts；輔助 fixtures/0cs-pack.ts 搬到 tests/helpers/）。
+// 0cs-3 系列「整張的驗收」與 3E（studio）的驗收（讀正式包；工單 dev/work/0cs-3-series.md）。
+// 不變式 3684：同 0cs-3-series.test.ts——系列不改變任何成員能不能出現；被內容篩選關掉的系列或成員不發出。
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Change, Effect, WorldPack } from '../../src'
-import { checkWorld, exportSeries, seriesFlags } from '../../src'
+import { checkWorld, effectCtx, exportSeries, seriesFlags } from '../../src'
 import { FIELD_TABLES } from '../../data/schemas'
 import { RULES_PACK } from '../../data'
 import type { Game } from '../../src/shell/game'
@@ -15,8 +13,8 @@ import { accept, board } from '../../src/features/fixer'
 import { eligibleEvents, scopeOf } from '../../src/features/director'
 import { lifepathPersonId } from '../../src/features/creation'
 import { roundTrip } from '../../src/testkit'
-import type { Rec } from './fixtures/0cs-pack'
-import { applyEffects, byId, commitChanges, holds, listOf, packContent, packGame } from './fixtures/0cs-pack'
+import type { Rec } from '../helpers/0cs-pack'
+import { byId, commitChanges, holds, listOf, pass, packContent, packGame } from '../helpers/0cs-pack'
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
@@ -24,10 +22,18 @@ const SERIES = () => byId('series')
 const ofKind = (kind: string): Rec[] => listOf('series').filter((s) => s.kind === kind)
 const member = (series: string, id: string): Rec => ((SERIES().get(series)!.members as Rec[]).find((m) => m.id === id))!
 
+/** 用內建的身分套效果（完整的 effectCtx：好感、親密度等要用到 content）。 */
+function applyEffects(g: Game, effects: Effect[]): void {
+  const r = g.k.effects.resolve(effects, effectCtx(g.k, g.state, { source: 'builtin' }))
+  if (r.errors.length) throw new Error(`效果套不上：${r.errors.join('；')}`)
+  commitChanges(g, r.changes, 'test.effects')
+}
+
 /** 把一個條件用效果弄成立（好感、親密度、旗標；整張的驗收不直接改狀態）。 */
 function satisfy(g: Game, cond: Rec | undefined): void {
   if (!cond) return
   if (cond.kind === 'all') { for (const c of cond.of as Rec[]) satisfy(g, c); return }
+  if (cond.kind === 'any') { satisfy(g, (cond.of as Rec[])[0]); return }
   if (cond.kind === 'flag') { commitChanges(g, [{ op: 'flag', key: cond.key as string, value: true } as Change]); return }
   if (cond.kind === 'favor' || cond.kind === 'affinity') { applyEffects(g, [{ kind: cond.kind, key: cond.key, amount: (cond.min as number) ?? 20 } as Effect]); return }
   throw new Error(`satisfy：不會弄成立 ${JSON.stringify(cond)}`)
@@ -80,6 +86,7 @@ describe('0cs-3 整張：在實際遊戲裡', () => {
     // 委託本身的打法由 3A 的驗收用假世界跑完（真的打一場）；這裡驗正式包的接線：做完寫的旗標讓下一件事件開得起來
     expect(JSON.stringify(m.on_done ?? [])).toContain('s:iou:collect_done')
     commitChanges(g, [{ op: 'flag', key: 's:iou:collect_done', value: true } as Change])
+    pass(g, 12 * 60) // e_hallway 只在夜晚（prime、late）
     expect(eligible(g, 'e_hallway')).toBe(true)
     const lead = member('iou', 'l_drone_nest')
     satisfy(g, (byId('lead').get(lead.id as string)!.requires as Rec | undefined))
@@ -97,7 +104,7 @@ describe('0cs-3 整張：在實際遊戲裡', () => {
     const first = (SERIES().get(series)!.members as Rec[]).find((x) => x.type === 'event')!
     const ev = byId('event').get(first.id as string)!
     const answers = g.k.hooks.run('director.bind' as never, { state: g.state, scope: ev.scope, point: (ev.triggers as string[])[0], event: ev } as never) as Array<{ owner: string; result: unknown }>
-    expect(answers).toContainEqual({ owner: 'series', result: { a: who } })
+    expect(answers).toContainEqual(expect.objectContaining({ owner: 'series', result: expect.objectContaining({ a: who }) }))
   })
 
   it('4. 關掉一個系列的標籤：那組的事件不進候選、委託不在板子上', () => {
@@ -109,6 +116,7 @@ describe('0cs-3 整張：在實際遊戲裡', () => {
     satisfy(g, m.requires as Rec | undefined)
     expect(board(g.k, g.state, (m.issuer as Rec).fixer as string).offers.map((o) => o.id)).not.toContain('series:iou:c_collect')
     commitChanges(g, [{ op: 'flag', key: 's:iou:collect_done', value: true } as Change])
+    pass(g, 12 * 60)
     expect(eligible(g, 'e_hallway')).toBe(false)
   })
 

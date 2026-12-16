@@ -14,17 +14,20 @@ const box = ref<HTMLElement | null>(null)
 onMounted(() => { box.value?.focus(); announceUi('ui_open') })
 /** free（0jn）：不蓋全畫面的遮罩、不吃遮罩的點擊，視窗縮在右下角；底下的畫面（例：中間人的店）照樣點得到。只有視窗本身吃點擊 */
 /** locked：擋住別的操作的視窗（事件）：沒有關閉鈕、點外面不關；要回應才會消失 */
-function close() { if (props.locked) return; emit('close'); ui.close(props.entryId) }
+/** 鎖住的視窗（事件、副本選面）的遮罩蓋在狀態列上：玩家按到上面的存檔／讀檔鈕只會點到遮罩，給一句說明（0jr） */
+function close(ev?: MouseEvent) {
+  if (props.locked) { if (ev && ev.clientY < 56) ui.toast('眼前有事要先回應，現在不能存檔或讀檔；回應完就可以了。', 'warn'); return }
+  emit('close'); ui.close(props.entryId) }
 </script>
 
 <template>
-  <div class="overlay" :class="{ stacked, free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="close">
+  <div class="overlay" :class="{ stacked, free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="close($event)">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <header class="hd" data-judge-free>
-        <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close">←<span> 返回</span></button>
+        <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>
         <div class="tt"><b>{{ title }}</b><small v-if="sub">{{ sub }}</small></div>
         <div class="extra"><slot name="header" /></div>
-        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" title="關閉（Esc）" @click="close">✕</button>
+        <button v-if="!locked" type="button" class="x" data-sfx="cancel" aria-label="關閉" title="關閉（Esc）" @click="close()">✕</button>
       </header>
       <div class="body"><slot /></div>
       <footer v-if="$slots.footer" class="ft"><slot name="footer" /></footer>

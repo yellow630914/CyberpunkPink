@@ -266,9 +266,9 @@ describe('0dp6b：秘密（世界書）', () => {
 describe('0dp6b：筆數', () => {
   it('不變式 3580 戌：quest 198、commission 71、lore_entry 328、event 812；npc 146、counter 42 沒有增加', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
-    expect(FORMAL.content.commission!.length).toBe(75)
+    expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(812)
+    expect(FORMAL.content.event!.length).toBe(829) // 0cs-3C 系列加 17 件事件
     expect(FORMAL.content.npc!.length).toBe(146)
     expect(FORMAL.content.counter!.length).toBe(42)
   })

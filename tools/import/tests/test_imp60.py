@@ -23,7 +23,7 @@ TABLES = ['family', 'incident', 'friend', 'enemy', 'ex', 'want', 'sex']
 ORIGINS = ['hive', 'corp', 'nomad', 'pleasure', 'oldport', 'sakura', 'under']
 PARTNER_TAGS = {'female_partner', 'male_partner', 'femboy_partner', 'trans_partner', 'futa_partner'}
 # CHARACTER 5.5 節：只有這幾種結果；sex_record、bridge、partner_from 只有性經歷，tendency、axis 只有性經歷與潛在性癖（clue、partner_from：0ad）
-RESULT_KEYS = {'effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from'}
+RESULT_KEYS = {'effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from', 'series'}
 ONLY_SEX = {'sex_record', 'bridge', 'tendency', 'axis', 'partner_from'}
 
 _PACK = None

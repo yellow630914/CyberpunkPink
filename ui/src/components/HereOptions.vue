@@ -12,7 +12,9 @@ const props = defineProps<{ options: HereOption[]; compact?: boolean }>()
 const ui = useUi()
 const eng = useEngine()
 /** 這個選項現在不能按的原因：判定中是引擎的那一句，其餘是選項自己的 */
-const whyOf = (o: HereOption): string | null => eng.judgeWhy ?? o.reason ?? null
+const whyOf = (o: HereOption): string | null => eng.judgeWhy ?? (o.reason ? shown(o.reason) : null)
+/** 開場小窗（出門彈窗）還沒按「接下來」或「現在不管」時，灰掉的原因多補一句是它擋著（只改字，規則是引擎的） */
+const shown = (r: string): string => (eng.quest.intro() ? `${r}（上面的開場小窗還開著：先按它的「接下來」或「現在不管」。）` : r)
 const def = computed(() => defaultOption(props.options))
 function click(o: HereOption) {
   const why = whyOf(o)
@@ -39,7 +41,7 @@ function yes() {
       <kbd v-if="def && o.id === def.id" class="ekey" aria-hidden="true">E</kbd>
       <span class="nm">{{ o.name }}</span><small v-if="o.sub" class="sub">{{ o.sub }}</small>
       <!-- 灰掉的原因直接寫出來（手機沒有滑鼠停上去的提示；0go-10）：只寫選項自己的原因，判定中的暫時原因在行動列上 -->
-      <small v-if="o.reason" class="why" data-opt-why>{{ o.reason }}</small>
+      <small v-if="o.reason" class="why" data-opt-why>{{ shown(o.reason) }}</small>
     </button>
     <div v-if="asking" class="ask" role="alertdialog" aria-label="確認" data-here-confirm>
       <p>{{ asking.confirm }}</p>

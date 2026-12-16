@@ -6,7 +6,7 @@
 //   條件  city_event { event: id | id[], phase?: soon | on | any }：讀 state.ext.cityevent（不讀旗標：預告也立同名旗標的大事分得出階段）
 //   效果  city_event { id, delay_days?, end? }（ai: false）：開始預告（delay_days 預設等於 announce_days；已經在預告、進行中、冷卻中什麼都不做）、end 提早結束
 //   推進  time.passed 順序 19（導演 20 之前）：每天 08:00 一拍（advance.ts）；報告 cityevent.soon、cityevent.start、cityevent.end 帶觸發點 city_event（where: { event, phase }）
-//   掛點  report.after：效果開的預告補一份 cityevent.soon；social.feed（回答：預告與開始各一則城市傳聞）；opinion.city（回答：進行中大事的 opinion_card）；log.keep
+//   掛點  report.after：效果開的預告補一份 cityevent.soon；quest.board_more（回答：有預告中或進行中的大事，牆報就有城市公告）；social.feed（回答：預告與開始各一則城市傳聞）；opinion.city（回答：進行中大事的 opinion_card）；log.keep
 //   狀態  state.ext.cityevent：{ soon, on, last }（只經由報告裡的 ext 變更寫）；旗標 city_event:<id>:soon（預告）、city_event:<id>（進行中）、soon_flags
 // 對外：cityEventsView、readCityEvents。
 // 不碰別的功能：區域狀態用核心的效果 district_state；quest 的期限自己問條件 city_event；opinion、social 的掛點只用名字。
@@ -17,7 +17,7 @@ import { dayDrafts, endChanges, eventDraft, soonChanges } from './advance'
 import type { CityEventEntry, ConditionPhase } from './model'
 import {
   DEFAULT_ANNOUNCE_DAYS, END_ACTION, KIND, MAX_ANNOUNCE_DAYS, OWNER, SOON_ACTION, START_ACTION, announceDaysOf, cooldownOf, eventProblems, eventRefsOf, fill, isText,
-  noticeText, opinionCardNow, readCityEvents,
+  noticeText, opinionCardNow, readCityEvents, cityEventsView,
 } from './model'
 
 export { cityEventsView, readCityEvents } from './model'
@@ -167,6 +167,9 @@ export const cityeventFeature: Feature = {
       }
       return posts.length > 0 ? posts : undefined
     })
+
+    // 牆報板：有預告中或進行中的大事就有城市公告（quest 的「看牆報」要問；0jr）
+    k.hooks.on('quest.board_more', OWNER, ({ state }) => (cityEventsView(k, state).length > 0 ? true : undefined))
 
     // 輿論戰翻城市事件卡之前問：大事進行中，固定翻它的 opinion_card
     k.hooks.on('opinion.city', OWNER, ({ state }) => {

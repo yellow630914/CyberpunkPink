@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import LogView from '../components/LogView.vue'
+import CallExamples from '../components/CallExamples.vue'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
@@ -110,6 +111,9 @@ const giftNote = ref('')
 /** 稱呼兩格：你怎麼叫他、他怎麼叫你（引擎的 callNamesDraft；字數上限是引擎的 CALL_MAX） */
 const callThem = ref(e.people.callNames(props.npcId).call_them)
 const callMe = ref(e.people.callNames(props.npcId).call_me)
+/** 稱呼範例：只是可以點的字（引擎的 callExamples），點了填進輸入框，之後照樣能改 */
+const exThem = computed(() => e.people.callExamples('them'))
+const exMe = computed(() => e.people.callExamples('me'))
 const callBlock = computed(() => e.people.callNamesBlock(props.npcId, { call_them: callThem.value, call_me: callMe.value }))
 const callSame = computed(() => { const c = e.people.callNames(props.npcId); return c.call_them === callThem.value && c.call_me === callMe.value })
 async function saveCalls() {
@@ -196,7 +200,9 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div class="rel" data-relation>和你的關係：<span>{{ rel?.relation ?? '' }}</span> <Hint>這一句由 AI 提議，沒有時留空；到「關係」可以自己寫。</Hint></div>
         <div v-if="known" class="calls" data-calls>
           <label class="cl"><span>你怎麼叫對方</span><input v-model="callThem" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-them></label>
+          <CallExamples :items="exThem" @pick="callThem = $event" />
           <label class="cl"><span>對方怎麼叫你</span><input v-model="callMe" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-me></label>
+          <CallExamples :items="exMe" @pick="callMe = $event" />
           <ReasonButton sm :reason="callBlock ?? (callSame ? '稱呼沒有改。' : null)" data-call-save @go="saveCalls">存稱呼</ReasonButton>
         </div>
         <div v-if="known" class="mtr">
@@ -333,7 +339,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 .talkp { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .talkp .hd { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 2px solid var(--line); }
 .conv { flex: 1; overflow: auto; padding: 0 var(--space-5) var(--space-4); min-height: 160px; max-height: 40vh; }
-.dock { border-top: 2px solid var(--line); padding: var(--space-4) var(--space-4); display: grid; gap: var(--space-3); }
+.dock { flex: none; border-top: 2px solid var(--line); padding: var(--space-4) var(--space-6) var(--space-6) var(--space-4); display: grid; gap: var(--space-3); }
 .menu { display: grid; gap: var(--space-2); }
 .irow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-ui); }
 .irow.off { opacity: .6; }

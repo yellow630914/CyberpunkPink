@@ -326,6 +326,11 @@ async function runUse(id: string) {
     // 進店、出店（引擎的 world.enter／world.leave）：開不開、能不能進都是引擎的；被擋下顯示引擎的原因
     const r = id === 'world.enter' ? await e.world.enter() : await e.world.leave()
     if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
+  } else if (id === 'lead.buy') {
+    // 向中間人或酒吧買一條消息（引擎的 lead.buy；價錢、買不買得到與原因都是引擎的）
+    const r = await e.leads.buy()
+    if (r.status === 'refused') ui.toast(r.reason ?? '現在買不了。', 'warn')
+    else ui.toast(lastReport(r)?.outcome.summary ?? '買到了。')
   } else if (id === 'world.go') {
     // 站在出口上「前往」：引擎的 arrive(出口的 to, 出口的 arrive)；被擋下顯示引擎的原因
     const r = await e.world.go()

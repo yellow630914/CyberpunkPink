@@ -7,7 +7,7 @@
 // | block | report.after：這一份報告把人帶進那個街區（設施）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（state.ext.quest.intro；活動 quest 進行中）；答 acceptIntro（接下來）開頭，答 skipIntro（現在不管）記 skipped[線] |
 // | door  | report.after：這一份報告是出門（action home.exit；0cg）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（和 block 同一個 intro 流程；開頭的字 start.text，沒寫用線的 summary）；答「接下來」開頭（via: 'door'）、「現在不管」記 skipped（0co：當天不再問，隔天第一次出門才再問；遊戲時間的日）。待在家裡（休息、整理背包）不發這份報告，所以不彈 |
 // | event | 只有效果 start_quest（start.ts）開；這裡不寫觸發 |
-// | board | k.grid.usesOf：站在 board: true 的設施上列「看牆報」；視圖 boardPosts（views.ts）；入口 acceptPost（via: 'board'） |
+// | board | k.grid.usesOf：站在 board: true 的設施上列「看牆報」；視圖 boardPosts（views.ts）；入口 acceptPost（via: 'board'）；板上沒有任務貼文時再問掛點 quest.board_more（城市公告、線索貼文，0jr） |
 // | rogue | 效果 start_quest（LURE 的事件）；或 k.grid.usesOf：站在格子標記 rogue_door: <id> 的那一格、start.rogue 對得上、條件成立 → 列「敲門」；入口 knockDoor |
 // | bond  | 回答掛點 director.pool：point 是 bond 時每條 bond 開頭的線一筆合成候選（id qstart:<線>、權重 start.weight ?? 4、不寫冷卻） |
 //
@@ -479,11 +479,26 @@ export function onBoard(k: Kernel, state: GameState): boolean {
   return !!facility && boardsHere(k, state).includes(facility)
 }
 
-/** 站在牆報板上的「這裡」：看牆報（板上沒有貼文時灰掉）。 */
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 牆報板上還有任務以外的貼文嗎（0jr：城市公告、線索貼文）：問一次，有任何一個回答 true 就算有（「看牆報」不灰掉）。
+     * 城市大事功能（預告中、進行中）與線索功能（這一區這一批公開的線索）回答；沒有人回答就只看任務貼文。
+     */
+    'quest.board_more': [{ state: GameState; place: QuestPlace }, boolean | void]
+  }
+}
+
+/** 牆報板上除了任務貼文，還有別的貼文嗎（只問掛點 quest.board_more；quest 不認識城市大事與線索）。 */
+function boardHasMore(k: Kernel, state: GameState): boolean {
+  return k.hooks.run('quest.board_more', { state, place: placeOfState(state) }).some((a) => a.result === true)
+}
+
+/** 站在牆報板上的「這裡」：看牆報（板上任務貼文、城市公告、線索貼文都沒有時灰掉）。 */
 export function boardUses(k: Kernel, state: GameState, marker: MarkerDef): GridUse[] {
   if (state.location.facility !== marker.id || !onBoard(k, state)) return []
   const busy = k.activity.blockOf(state, `commit:${START_ACTION}`)
-  const none = boardPosts(k, state, placeOfState(state)).length === 0
+  const none = boardPosts(k, state, placeOfState(state)).length === 0 && !boardHasMore(k, state)
   return [{ id: BOARD_USE, name: BOARD_NAME, block: busy ?? (none ? '牆報板上現在沒有新的貼文。' : null) }]
 }
 

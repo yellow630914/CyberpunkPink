@@ -8,6 +8,8 @@ import { useEngine } from '../stores/engine'
 import { favorRows } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
 import QuestJournal from '../components/quest/QuestJournal.vue'
+import SeriesJournal from '../components/quest/SeriesJournal.vue'
+import LeadJournal from '../components/quest/LeadJournal.vue'
 
 /**
  * 備忘錄（UI 3.6 節）：角色寫的筆記，加上「指南」分頁。指南只列收進來的（所以也是「你碰過哪些系統」的清單），
@@ -25,7 +27,7 @@ const questDot = computed(() => eng.quest.log().some(gr => gr.quests.some(q => q
 const tab = ref(props.tab ?? (questDot.value ? 'quests' : unseen.value.length ? 'guides' : 'notes'))
 const journal = ref<InstanceType<typeof QuestJournal> | null>(null)
 watch(tab, (_t, old) => { if (old === 'quests') journal.value?.seeAll() })
-const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'quests', label: '任務', dot: questDot.value }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
+const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'quests', label: '任務', dot: questDot.value }, { id: 'leads', label: '線索' }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
 const groups = computed(() => eng.guides.list().map(g => ({ cat: GUIDE_CATEGORY_NAME[g.category] ?? g.category, items: g.guides })))
 const gotCount = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0))
 </script>
@@ -38,7 +40,8 @@ const gotCount = computed(() => groups.value.reduce((n, g) => n + g.items.length
       <p class="h mt">人情</p>
       <div class="grid2"><div v-for="f in favors" :key="f.id" class="lrow"><span class="grow"><b>{{ f.whoName }}</b><small>{{ f.note || f.when }}</small></span><span :class="f.dir === 'owed_by_pc' ? 'warn-t' : 'ok-t'" class="mono">{{ f.dir === 'owed_by_pc' ? '你欠' : '欠你' }}・{{ f.size }}</span></div><div v-if="!favors.length" class="empty-note">沒有人情的往來。</div></div>
     </section>
-    <QuestJournal v-else-if="tab === 'quests'" ref="journal" />
+    <template v-else-if="tab === 'quests'"><QuestJournal ref="journal" /><SeriesJournal /></template>
+    <LeadJournal v-else-if="tab === 'leads'" />
     <section v-else class="guides">
       <p class="h">還沒碰過的系統不列出來<Hint>紅點是收進來但還沒看的。關掉「跳出指南」之後，新的指南直接收到這裡。</Hint></p>
       <template v-for="grp in groups" :key="grp.cat">

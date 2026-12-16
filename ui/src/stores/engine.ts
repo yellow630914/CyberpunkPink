@@ -41,6 +41,10 @@ import { abilitiesOf, prepView, prep as abilityPrep, prepBlock as abilityPrepBlo
 import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
+import { seriesLog } from '@engine/src/features/series'
+import { buyLeadDraft, leadBoard, leadLog, leadMarkers, readLeadDraft } from '@engine/src/features/leads'
+import type { BoardRow as LeadBoardRow, LeadLog, LeadMarker } from '@engine/src/features/leads'
+import type { SeriesRow } from '@engine/src/features/series'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { battlePlaceOf } from '@engine/src/features/commission'
@@ -50,7 +54,7 @@ import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as f
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, callExamples, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
 import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, PasserView, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
@@ -2813,6 +2817,8 @@ export const useEngine = defineStore('engine', () => {
     /** 稱呼（NPC_SYSTEM 7.0）：你怎麼叫他、他怎麼叫你；沒填的是空字串。字數上限、能不能改與原因是引擎的 */
     callNames: (id: string): { call_them: string; call_me: string } => { void state.value; const c = callNamesOf(game.state, id); return { call_them: c.call_them ?? '', call_me: c.call_me ?? '' } },
     callMax: CALL_MAX,
+    /** 稱呼範例（引擎的 callExamples；內容篩選與排序是引擎的）：只是可以點的字，點了填進輸入框，玩家照樣自己寫 */
+    callExamples: (side: 'them' | 'me'): Array<{ id: string; text: string; group: string | null }> => { void state.value; return ask(() => callExamples(game.k, game.state, side), []) },
     callNamesBlock: (id: string, names: { call_them: string; call_me: string }): string | null => { void state.value; return callNamesBlock(game.state, id, names) },
     /** 改稱呼：玩家寫的字原樣送出（空字串是清掉） */
     setCallNames: (id: string, names: { call_them: string; call_me: string }) => commitDrafts(() => callNamesDraft(game.k, game.state, id, names), '改稱呼'),
@@ -3473,6 +3479,32 @@ export const useEngine = defineStore('engine', () => {
   const prepInput = (target?: string): PrepInput => {
     const commission = abilities.prep.commission()
     return { ...(target !== undefined && target !== '' ? { target } : {}), ...(commission !== undefined ? { commission } : {}) }
+  }
+
+  // ---- 系列（0cs-3D；features/series）：備忘錄「任務」頁的系列分組；哪些可見、成員什麼狀態都是引擎的，這裡只轉接 ----
+  const series = {
+    /** 照種類分組（story／legend／commission_series／life／contract；沒有的種類沒有鍵）；還沒可見的不列、還沒開始的成員不列 */
+    log: byState((): Partial<Record<string, SeriesRow[]>> => ask((): Partial<Record<string, SeriesRow[]>> => seriesLog(game.k, game.state), {})),
+  }
+
+  // ---- 線索（0cs-2D；features/leads）：備忘錄「線索」頁、地圖標記、牆報貼文、向中間人買；哪些已知、過期、公開在牆報、標在哪一格、買不買得到都是引擎的，這裡只轉接 ----
+  const leads = {
+    /** 備忘錄的線索頁：已知（還沒做）、做完、過期（引擎的 leadLog） */
+    log: byState((): LeadLog => ask((): LeadLog => leadLog(game.k, game.state), { known: [], done: [], gone: [] })),
+    /** 這一塊街區上已知、還沒做的線索標記（引擎的 leadMarkers；位置是它的 cell）；不在街區上、人在店裡（畫的是店內地圖）是空的 */
+    markers: byState((): LeadMarker[] => ask((): LeadMarker[] => {
+      const block = game.state.location.block
+      return block && !worldView(game.k, game.state).room ? leadMarkers(game.k, game.state, block) : []
+    }, [])),
+    /** 牆報板上這一區這一批公開、還沒讀的線索（引擎的 leadBoard）；不在牆報板前是空的 */
+    board: byState((): LeadBoardRow[] => ask((): LeadBoardRow[] => {
+      const district = game.state.location.district
+      return questFx.onBoard(game.k, game.state) && district ? leadBoard(game.k, game.state, { district }) : []
+    }, [])),
+    /** 讀牆報上的一條（引擎的 readLeadDraft）；讀了就算得知 */
+    read: (id: string): Promise<ActOutcome> => commitDrafts(() => readLeadDraft(game.k, game.state, id), '讀牆報'),
+    /** 向中間人買一條（引擎的 buyLeadDraft；價錢、買不買得到與原因都是引擎的） */
+    buy: (): Promise<ActOutcome> => commitDrafts(() => buyLeadDraft(game.k, game.state), '買消息'),
   }
 
   // ---- 感官擂台（M7-deferred-entry；features/arena）：今天的對手、賠率、押多少、報名都是引擎的；這裡只轉接 ----
@@ -4496,5 +4528,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

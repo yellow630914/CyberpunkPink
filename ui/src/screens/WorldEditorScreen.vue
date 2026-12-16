@@ -14,6 +14,8 @@ import CounterTab from '../components/editor/CounterTab.vue'
 import NpcLifeForm from '../components/editor/NpcLifeForm.vue'
 import NpcLifeReach from '../components/editor/NpcLifeReach.vue'
 import SearchPalette from '../components/editor/SearchPalette.vue'
+import SeriesFolders from '../components/editor/SeriesFolders.vue'
+import SeriesPanel from '../components/editor/SeriesPanel.vue'
 import PackIoPanel from '../components/editor/PackIoPanel.vue'
 import { useEditor } from '../stores/editor'
 import { useUi } from '../stores/ui'
@@ -34,7 +36,9 @@ const catTabs = computed(() => ed.allTabs.map(t => ({ id: t.id as string, label:
 const kindTabs = computed(() => ed.catTab.kinds.map(k => ({ id: k.kind, label: `${k.label} ${k.count}`, dot: k.errors > 0 })))
 const SCOPES: Array<['all' | 'pack' | 'errors', string]> = [['all', '全部'], ['pack', '只看這個世界包'], ['errors', '只看有錯的']]
 const modeTabs = computed(() => [{ id: 'form', label: '表單', disabled: !ed.model }, { id: 'json', label: 'JSON' }])
-const rightTabs = computed(() => [{ id: 'check', label: '檢查' }, { id: 'uses', label: '用在哪' }, ...(ed.kind === 'npc_life' ? [{ id: 'reach', label: '誰會擲' }] : []), { id: 'diff', label: '差異' }])
+const rightTabs = computed(() => [...(ed.seriesId ? [{ id: 'series', label: '系列' }] : []), { id: 'check', label: '檢查' }, { id: 'uses', label: '用在哪' }, ...(ed.kind === 'npc_life' ? [{ id: 'reach', label: '誰會擲' }] : []), { id: 'diff', label: '差異' }])
+// 選到系列（或任務線推出來的故事系列）就先看「系列」頁，離開就回檢查（0cs-3D）
+watch(() => ed.seriesId, id => { if (id) ed.rightTab = 'series'; else if (ed.rightTab === 'series') ed.rightTab = 'check' })
 // 切到別的種類時，只有 npc_life 才有的「誰會擲」不留著
 watch(() => ed.kind, k => { if (k !== 'npc_life' && (ed.rightTab as string) === 'reach') ed.rightTab = 'check' })
 const title = computed(() => (ed.draft && ed.model ? String(ed.draft[ed.model.title] ?? ed.draft.id) : ed.draft ? String(ed.draft.name ?? ed.draft.id) : ''))
@@ -90,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <template v-else>
         <div class="panes"><Tabs v-model="pane" :tabs="panes" /></div>
         <div class="cols" :data-pane="pane">
-          <div class="c-list" :class="{ show: pane === 'list' }"><EntryList /></div>
+          <div class="c-list" :class="{ show: pane === 'list' }"><SeriesFolders v-if="ed.kind === 'series'" /><EntryList /></div>
           <section class="panel cut pad ed c-edit" :class="{ show: pane === 'edit' }" aria-label="編輯區">
             <template v-if="ed.draft && ed.sel">
               <div class="edh">
@@ -125,7 +129,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </section>
           <aside class="panel cut pad side c-side" :class="{ show: pane === 'side' }" aria-label="檢查與用在哪">
             <Tabs v-model="ed.rightTab" :tabs="rightTabs" />
-            <CheckPanel v-if="ed.rightTab === 'check'" />
+            <SeriesPanel v-if="ed.rightTab === 'series'" />
+            <CheckPanel v-else-if="ed.rightTab === 'check'" />
             <UsagePanel v-else-if="ed.rightTab === 'uses'" />
             <NpcLifeReach v-else-if="(ed.rightTab as string) === 'reach'" />
             <DiffPanel v-else />
@@ -150,6 +155,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .frame { margin: var(--space-3) var(--space-4) 0; }
 .cols { display: grid; grid-template-columns: 280px minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
 .c-list, .c-edit, .c-side { min-width: 0; }
+.c-list > * + * { margin-top: var(--space-3); }
 .panes { display: none; padding: var(--space-3) var(--space-3) 0; }
 .empty-wrap { margin: var(--space-4); }
 .inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); font: 600 var(--fs-ui) var(--font); }
