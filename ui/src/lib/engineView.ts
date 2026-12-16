@@ -446,6 +446,18 @@ export const FILTER_ROWS: ReadonlyArray<{ k: FilterKey; name: string; hint: stri
 })
 export type UiFilterFlags = { [K in FilterKey]?: boolean }
 
+/**
+ * 一局進行中的內容篩選（存檔規則 contentOff）與設定頁那一列開關的對應：一列對到 FILTER_TAGS 的一組標籤。
+ * 開關關著＝那一組標籤有任何一個在 contentOff 裡；轉換只是標籤的增減，不判斷內容能不能出現（那是引擎的 contentOff 比對）。
+ */
+export const filterIsOn = (contentOff: readonly string[], k: FilterKey): boolean => !FILTER_TAGS[k].some((t) => contentOff.includes(t))
+/** 把一列開關打開（拿掉那一組標籤）或關掉（加上那一組標籤）之後的 contentOff；其他標籤（不屬於任何一列的）原樣留著。排序、去重和引擎的 sanitizeRules 一樣（引擎的 rules 變更要求送出的值已經是清過的形狀）。 */
+export function contentOffWith(contentOff: readonly string[], k: FilterKey, on: boolean): string[] {
+  const tags = FILTER_TAGS[k]
+  const rest = contentOff.filter((t) => !tags.includes(t))
+  return [...new Set(on ? rest : [...rest, ...tags])].sort()
+}
+
 export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; startSkillPoints?: number; startSkillMax?: number; startCyberPoints?: number; startXp?: number; startMoney?: number; customDiff?: DiffTable; fastTravel?: boolean; rosterDeath?: boolean } & UiFilterFlags): Record<string, unknown> {
   const D: Record<string, string> = { 故事: 'story', 簡單: 'easy', 普通: 'normal', 困難: 'hard', 傳奇: 'legend', 自訂: 'custom' }
   const out: Record<string, unknown> = {}

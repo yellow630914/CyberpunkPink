@@ -4865,3 +4865,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3390 | `guarantee_once` 要是布林、不能和 `chain_only` 同寫 | 0it | engine/tests/features/0it.test.ts「格式」 |
 | 3391 | 正式包「牆薄一點」（`wa_mm_queen_thin`）寫 `guarantee_once`，整包只有它；沉溺 100 以上且夜后的門開著時第一個 `daily` 一定送出並記保底；沉溺 99、門被 `ai:夜后` 關掉時不送、不記，打開後才送 | 0it | engine/tests/features/0it.test.ts「正式包：夜后『牆薄一點』」四條 |
 | 3392 | 轉換器讀類型一行的 `` `guarantee_once` `` 與 `` `guarantee_once: true/false` ``；「牆薄一點」轉出 `guarantee_once: true`，包裡只有這一件 | 0it | tools/import/tests/test_0it.py |
+| 3393 | 一局進行中改內容篩選，寫進這一局的 `state.rules.contentOff` 並立刻生效（關掉的標籤事件與選項馬上不出現，打開就回來）。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3394 | 當局的篩選跟著存檔：存、開新局、讀回來之後還在。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3395 | 當局的篩選與下一局建角的預設分開：遊戲中改不動設定 store 的值，`rulesFromUi` 的輸出不變；設定頁有局時顯示的是當局的值。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3396 | 沒有進行中的局時，設定頁的篩選改的是下一局建角的預設，store 的 `contentFilter.set` 回「還沒有主角。」；說明文字與實際行為一致。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3397 | 設定頁一列對到引擎 contentOff 的一組標籤，轉換只增減那一組、不動別的。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3398 | 預約是引擎的 `trade.reserve` 報告、結果記在這一週、貨架擋依 `buy_block` 更新、這一週不能再約、按鈕不用 `disabled`。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3399 | 送給引擎 `rules` 變更的 `contentOff` 要是清過的形狀（排序、去重），否則被拒且狀態不變。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |

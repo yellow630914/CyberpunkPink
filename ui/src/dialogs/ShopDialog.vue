@@ -136,6 +136,12 @@ async function checkout() {
   focus.value = null
 }
 
+async function reserve() {
+  const r = await e.trade.reserve(props.shopId)
+  const why = failText(r, '現在約不了。')
+  if (why) { ui.toast(why, 'warn'); return }
+  ui.toast(lastReport(r)?.outcome.summary ?? '預約做完了。')
+}
 const opt = computed(() => view.value?.bargain.options.find((o) => o.method === method.value) ?? null)
 const bargainReason = computed(() => lock.value ?? view.value?.bargain.block ?? opt.value?.block ?? null)
 async function bargain() {
@@ -170,6 +176,13 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <!-- 店內的機制（0ij）：訂做、預約、保固、換櫥窗、老攤；寫的是引擎的 shopView.perks.notes -->
         <div v-if="view.perks?.notes?.length" class="meta" data-perks>
           <span v-for="n in view.perks.notes" :key="n" class="tag">{{ n }}</span>
+        </div>
+        <!-- 預約（0ij；引擎的 reserveDraft）：買要先預約的店。能不能約、DC、為什麼不能都是引擎的 perks.reserve；貨架的「放進車」跟著 buy_block 變 -->
+        <div v-if="view.perks?.reserve" class="meta" data-reserve>
+          <ReasonButton sm :reason="lock ?? view.closed ?? view.perks.reserve.ask_block" data-reserve-btn @go="reserve">預約（魅力＋交涉 DC {{ view.perks.reserve.dc }}）</ReasonButton>
+          <span v-if="view.perks.reserve.state === 'ok'" class="tag" data-reserve-state="ok">這一週約上了</span>
+          <span v-else-if="view.perks.reserve.state === 'failed'" class="tag warn" data-reserve-state="failed">這一週沒約上</span>
+          <small v-if="view.perks.reserve.ask_block" class="warn-t" data-reserve-why>{{ view.perks.reserve.ask_block }}</small>
         </div>
         <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length || view.districtStates.length" class="meta">
           <span v-if="discountPct > 0" class="tag">折扣 {{ discountPct }}%<Hint>後台勢力的好感與店主的親密度折的（上限在系統）。</Hint></span>
