@@ -34,13 +34,15 @@ const TABLE: Record<string, [string, string, string | null, string, number, numb
 }
 
 /** 參考範圍裡引擎現在套得了的部分（錢與生命值）：工單「參考範圍」那張表 */
-const HINTS: Record<string, Record<string, Array<{ kind: string; amount: number }>>> = {
+const HINTS: Record<string, Record<string, Array<{ kind: string; amount?: number; from?: string }>>> = {
   // free 不給現金（2026-11-22 定案，AI_TASKS 3.1 節）：參考範圍是「一則傳聞／沒有／沒有」，AI 關閉時的退路只給時間與敘述
   beg: { success: [{ kind: 'cash', amount: 20 }], narrow: [{ kind: 'cash', amount: 10 }], critical: [{ kind: 'cash', amount: 30 }] },
   pickpocket: { success: [{ kind: 'cash', amount: 30 }], narrow: [{ kind: 'cash', amount: 15 }], critical: [{ kind: 'cash', amount: 45 }] },
   busk: { success: [{ kind: 'cash', amount: 25 }], narrow: [{ kind: 'cash', amount: 10 }], critical: [{ kind: 'cash', amount: 38 }] },
   climb: { narrow: [{ kind: 'hp', amount: -2 }], fail: [{ kind: 'hp', amount: -2 }], fumble: [{ kind: 'hp', amount: -2 }] },
   escape: { narrow: [{ kind: 'hp', amount: -2 }] },
+  // 0cs-2A：打聽成功的退路是揭一條線索（效果 clue、管道 ask；線索池沒有可揭的退回一則傳聞）
+  rumor: { success: [{ kind: 'clue', from: 'ask' }] },
 }
 
 const entries = (): ActionKindEntry[] => (CORE_PACK.content.action_kind ?? []) as ActionKindEntry[]
@@ -117,7 +119,7 @@ describe('M0-fix-data：行動種類的資料（AI_TASKS 3.1 節）', () => {
       const r = await game.act({ kind: id, text: '試一次' })
       expect(r.status, id).toBe('applied')
       const degree = r.reports[0]!.outcome.result
-      const cash = (HINTS[id]?.[degree === 'success' && r.reports[0]!.timeline[0]!.roll!.margin < 3 ? 'narrow' : degree] ?? []).filter((x) => x.kind === 'cash').reduce((n, x) => n + x.amount, 0)
+      const cash = (HINTS[id]?.[degree === 'success' && r.reports[0]!.timeline[0]!.roll!.margin < 3 ? 'narrow' : degree] ?? []).filter((x) => x.kind === 'cash').reduce((n, x) => n + (x.amount ?? 0), 0)
       expect(game.state.money.cash - before, `${id} ${degree}`).toBe(Math.trunc(cash / 2))
       expect(game.state.actors.pc!.hp).toBeGreaterThanOrEqual(1)
     }

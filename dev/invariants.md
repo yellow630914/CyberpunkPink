@@ -5138,3 +5138,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3662 | 0cs-5C：正式包的每一張 arena_field 引用的設施種類都在、都有 arena 欄位、mode 對得上擂台的 mode。 | 0cs-5C | engine/tests/features/0cs-5-arena-fields.pack.test.ts |
 | 3663 | 0cs-6C：正式包的稱呼範例都是 1～CALL_MAX 字、id 是 call_ 開頭；玩家寫的稱呼只看字數，原樣存、原樣交給 AI。 | 0cs-6C | engine/tests/features/0cs-6-call-examples.pack.test.ts |
 | 3664 | 0cs-2B：線索只照工單格式轉寫，沒寫的欄不補預設；格式錯、引用查不到的整筆放著；轉換器不篩字詞；隨機線索的區看節標題。 | 0cs-2B | tools/import/tests/test_0cs2b.py |
+| 3665 | 0cs-2A：線索池是純函式，只看種子、區與週；同一個狀態同一份池。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
+| 3666 | 0cs-2A：做完（done）或過期（gone）的線索不會再出現在池裡。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |
+| 3667 | 0cs-2A：沒寫 random 的線索（含系列的線索）不佔池裡的格。 | 0cs-2A | engine/tests/features/0cs-2-leads.test.ts |

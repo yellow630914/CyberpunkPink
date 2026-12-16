@@ -1,0 +1,48 @@
+{
+  "of": "condition",
+  "kind": "lead",
+  "label": "線索的狀態",
+  "help": "某一條線索現在的狀態：已知還沒做（known）、做完了（done）、過期了（gone）、或已知而且還在（active，含已知）。沒寫 status 是 known。",
+  "description": "出處：dev/work/0cs-2-leads.md「2A 引擎」、DATA 1.2.1；欄位照 engine/src/features/leads/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "x-cpp": {
+        "label": "線索",
+        "ref": "lead",
+        "help": "線索（lead）的 id。"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "known",
+        "done",
+        "gone",
+        "active"
+      ],
+      "x-cpp": {
+        "label": "狀態",
+        "labels": {
+          "known": "已知（還沒做）",
+          "done": "做完了",
+          "gone": "過期了",
+          "active": "還在（已知而沒過期）"
+        },
+        "help": "沒寫是 known。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "lead",
+      "id": "l_example",
+      "status": "done"
+    }
+  ]
+}

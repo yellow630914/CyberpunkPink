@@ -21,6 +21,7 @@ import eventScopes from './rules/event_scopes.json'
 import securityRules from './rules/security_rules.json'
 import commissionRules from './rules/commission_rules.json'
 import exploreRules from './rules/explore_rules.json'
+import leadRules from './rules/lead_rules.json'
 import fixerRules from './rules/fixer_rules.json'
 import tradeRules from './rules/trade_rules.json'
 import shopTypes from './rules/shop_types.json'
@@ -176,6 +177,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   style_tag: styleTags,
   // 0ew-4：守衛的視線（DATA 9.5 節；數字等於核心的 GUARD_SIGHT；規則表由 features/explore 登記種類）
   explore_rule: exploreRules,
+  // 0cs-2：線索池的規則（dev/work/0cs-2-leads.md 2A；features/leads 登記種類；出處見 SOURCES_0CS）
+  lead_rule: leadRules,
 }
 
 /**
@@ -188,7 +191,7 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
 const BASE_KINDS: ReadonlySet<string> = new Set([
   'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
   'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life', 'arena_foe',
-  'vehicle', 'vehicle_mod', 'vehicle_shop', 'lore_entry', 'mech_frame',
+  'vehicle', 'vehicle_mod', 'vehicle_shop', 'lore_entry', 'mech_frame', 'lead',
 ])
 /** 不可蓋、但屬於規則、放規則包的種類（D10）：規則表引用它們，規則包單獨載入才不會有斷掉的引用。 */
 export const RULES_PACK_FIXED: readonly string[] = ['attribute', 'skill']
@@ -627,6 +630,11 @@ export const SOURCES_M7_STYLE: Record<string, string> = {
 /** 0ew-4：探索規則表（守衛的視線）。 */
 export const SOURCES_0EW: Record<string, string> = {
   explore_rule: 'DATA 9.5 節（explore_rule：站崗 3、巡邏 2、黑暗減 1）、SITES 12.5 節「守衛」「被看到」；dev/adr/0111；使用者 2026-12-10（0ew）。數字等於核心 GUARD_SIGHT',
+}
+
+/** 0cs-2：線索規則表（線索池）。 */
+export const SOURCES_0CS: Record<string, string> = {
+  lead_rule: 'dev/work/0cs-2-leads.md「二、格式」「2A 引擎」、SERIES 5 節、DATA 1.2.1；數字（6 格、空 30%、牆報 40%、中間人 150、打聽每天 1、線人 30%、讀橋 20%）都是暫定，等實測調',
 }
 
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {

@@ -21,6 +21,7 @@ import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
 import effectCityEvent from './effect/city_event.json'
+import effectClue from './effect/clue.json'
 import effectCommissionLink from './effect/commission_link.json'
 import effectCommissionMod from './effect/commission_mod.json'
 import effectCondition from './effect/condition.json'
@@ -295,6 +296,7 @@ import conditionInRoster from './condition/in_roster.json'
 import conditionInScene from './condition/in_scene.json'
 import conditionInTagalong from './condition/in_tagalong.json'
 import conditionInsight from './condition/insight.json'
+import conditionLead from './condition/lead.json'
 import conditionJobStage from './condition/job_stage.json'
 import conditionKnows from './condition/knows.json'
 import conditionLiveOn from './condition/live_on.json'
@@ -387,6 +389,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCash as ParamTable,
   effectChannelFund as ParamTable,
   effectCityEvent as ParamTable,
+  effectClue as ParamTable,
   effectCommissionLink as ParamTable,
   effectCommissionMod as ParamTable,
   effectCondition as ParamTable,
@@ -662,6 +665,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionInScene as ParamTable,
   conditionInTagalong as ParamTable,
   conditionInsight as ParamTable,
+  conditionLead as ParamTable,
   conditionJobStage as ParamTable,
   conditionKnows as ParamTable,
   conditionLiveOn as ParamTable,

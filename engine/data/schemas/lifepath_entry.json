@@ -339,6 +339,16 @@
                 "help": "{ 出身 id: 一句話 }；沒有這個出身的用上一格。",
                 "widget": "json"
               }
+            },
+            "lead": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "線索池的線索",
+                "ref": "lead",
+                "help": "選填：線索（lead）的 id。這一局有線索池時，建角時得知那一條；沒有時退回上面的 text 當傳聞。text 仍要寫。",
+                "widget": "text"
+              }
             }
           },
           "required": [
@@ -347,7 +357,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "附一則線索",
-            "help": "{ text, texts? }；每張表都能寫（CHARACTER 第 3 節「那件事」附一則線索；dev/adr/0085）。"
+            "help": "{ text, texts?, lead? }；每張表都能寫（CHARACTER 第 3 節「那件事」附一則線索；dev/adr/0085）。"
           }
         },
         "partner_from": {
@@ -450,7 +460,8 @@
           "text": "示範的一則線索",
           "texts": {
             "hive": "蜂巢的說法"
-          }
+          },
+          "lead": "l_example"
         },
         "partner_from": "ex"
       }

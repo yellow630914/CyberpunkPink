@@ -77,6 +77,8 @@ import homeMod from './home_mod.json'
 import homeRule from './home_rule.json'
 import idolRule from './idol_rule.json'
 import item from './item.json'
+import lead from './lead.json'
+import leadRule from './lead_rule.json'
 import job from './job.json'
 import laterRule from './later_rule.json'
 import lewdRule from './lewd_rule.json'
@@ -237,6 +239,8 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   evergleam_rule: table(evergleamRule),
   evergleam_zone: table(evergleamZone),
   explore_rule: table(exploreRule),
+  lead: table(lead),
+  lead_rule: table(leadRule),
   facility_type: table(facilityType),
   faction: table(faction),
   favor_rule: table(favorRule),

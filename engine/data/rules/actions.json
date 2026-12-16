@@ -60,6 +60,14 @@
     "tags": [
       "rumor"
     ],
+    "hint": {
+      "success": [
+        {
+          "kind": "clue",
+          "from": "ask"
+        }
+      ]
+    },
     "hint_note": {
       "success": "一則情報（程式預取的資料）",
       "narrow": "一則傳聞，真假參半",

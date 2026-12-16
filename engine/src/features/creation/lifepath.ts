@@ -87,6 +87,8 @@ export interface LifepathClue {
   text: string
   /** 出身的 id → 一句話 */
   texts?: Record<string, string>
+  /** 線索池的線索 id（lead 內容）：這一局有效果 clue 時得知那一條（text 仍要寫，當退路與預覽）；沒有時退回 text 當傳聞 */
+  lead?: string
 }
 
 export interface LifepathEntry extends ContentEntry {
@@ -107,7 +109,7 @@ export interface LifepathEntry extends ContentEntry {
 const RESULT_KEYS = ['effects', 'npc', 'hostility', 'goal', 'tendency', 'axis', 'sex_record', 'bridge', 'clue', 'partner_from'] as const
 const NPC_KEYS = ['role', 'faction_from', 'affinity', 'hostility', 'roster'] as const
 const SEX_KEYS = ['times', 'partners', 'service_times'] as const
-const CLUE_KEYS = ['text', 'texts'] as const
+const CLUE_KEYS = ['text', 'texts', 'lead'] as const
 /** 結果的鍵只有哪幾張表能用（CHARACTER 5.5 節：性經歷記錄與橋參數只有性經歷那張表；傾向與標籤只有性經歷與潛在性癖兩張表；連到那一位跟著性經歷記錄，0ad）。 */
 const ONLY_IN: Partial<Record<(typeof RESULT_KEYS)[number], LifepathTable[]>> = {
   sex_record: ['sex'], bridge: ['sex'], tendency: ['sex', 'kink'], axis: ['sex', 'kink'], partner_from: ['sex'],
@@ -193,6 +195,7 @@ function clueProblems(c: unknown): string[] {
   const p: string[] = []
   for (const key of Object.keys(c)) if (!(CLUE_KEYS as readonly string[]).includes(key)) p.push(`result.clue.${key}：不認得（只收 ${CLUE_KEYS.join('、')}）`)
   if (!clueLine(c.text)) p.push(`result.clue.text 要是一句話（最多 ${CLUE_MAX} 字）`)
+  if (c.lead !== undefined && !isText(c.lead)) p.push('result.clue.lead 要是線索的 id（lead 內容的 id；沒有線索功能的那一局退回 text 當傳聞）')
   if (c.texts !== undefined && !(isRecord(c.texts) && Object.values(c.texts).every(clueLine))) p.push(`result.clue.texts 要是「出身的 id → 一句話（最多 ${CLUE_MAX} 字）」`)
   return p
 }
@@ -200,8 +203,9 @@ function clueProblems(c: unknown): string[] {
 /** 線索照出身換好的那一句。 */
 export const clueText = (c: LifepathClue, origin: string): string => c.texts?.[origin] ?? c.text
 
-/** 這條線索要變成的效果（照出身換好字）。 */
-export const clueEffect = (c: LifepathClue, origin: string): Record<string, unknown> => ({ kind: CLUE_EFFECT, text: clueText(c, origin) })
+/** 這條線索要變成的效果：寫了 lead 而這一局有效果 clue（線索池）就是 { kind: clue, lead }（得知那一條）；否則照舊是 { kind: rumor, text }（照出身換好字）。 */
+export const clueEffect = (k: Pick<Kernel, 'effects'>, c: LifepathClue, origin: string): Record<string, unknown> =>
+  c.lead !== undefined && k.effects.has('clue') ? { kind: 'clue', lead: c.lead } : { kind: CLUE_EFFECT, text: clueText(c, origin) }
 
 export function entryProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -505,7 +509,7 @@ export function lifepathEffects(k: Kernel, state: GameState, draft: CreationDraf
     ;(c.entry.result.effects ?? []).forEach((effect, i) => void run(c, effect, `lifepath.${c.table}.effects[${i}]`, '一項結果'))
     const clue = c.entry.result.clue
     if (clue === undefined) continue
-    const lines = run(c, clueEffect(clue, draft.origin), `lifepath.${c.table}.clue`, '線索')
+    const lines = run(c, clueEffect(k, clue, draft.origin), `lifepath.${c.table}.clue`, '線索')
     for (const text of lines ?? []) if (text.length > 0) out.clues.push({ table: c.table, entry: c.entry.id, text })
   }
   return out

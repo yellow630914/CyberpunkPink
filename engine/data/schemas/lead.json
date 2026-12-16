@@ -1,0 +1,351 @@
+{
+  "kind": "lead",
+  "description": "線索（SERIES 5、DATA 1.2.1；features/leads/model.ts 的 leadProblems；dev/work/0cs-2-leads.md 二、格式）：一句話的消息，得知之後指到一件事件、一處藏的東西、或只是知道。可以進每區每週的線索池。一條一筆，不可蓋。",
+  "x-cpp": {
+    "category": "world",
+    "group": "線索",
+    "label": "線索",
+    "edit": "form",
+    "prefix": "l_",
+    "order": 36
+  },
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "hint",
+    "kind"
+  ],
+  "examples": [
+    {
+      "id": "l_example_info",
+      "name": "碼頭的老消息",
+      "hint": "聽說碼頭的老闆在收一種舊晶片。",
+      "kind": "info",
+      "effects": [
+        {
+          "kind": "cash",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "l_example_event",
+      "name": "廢倉的動靜",
+      "hint": "夜裡廢倉那邊有人在搬東西。",
+      "kind": "event",
+      "event": "ev_example",
+      "where": {
+        "district": "hive",
+        "block": "hive_block_1",
+        "cell": [
+          2,
+          3
+        ]
+      },
+      "truth": "搬東西的是一個小幫派，在轉移一批貨。",
+      "source": "board",
+      "expires": 14,
+      "random": true,
+      "weight": 2,
+      "requires": {
+        "kind": "flag",
+        "key": "met_nana"
+      },
+      "on_known": [
+        {
+          "kind": "flag",
+          "key": "heard_dock",
+          "value": true
+        }
+      ],
+      "on_found": [
+        {
+          "kind": "cash",
+          "amount": 10
+        }
+      ],
+      "on_expire": [
+        {
+          "kind": "flag",
+          "key": "missed_dock",
+          "value": true
+        }
+      ],
+      "tags": [
+        "crime"
+      ]
+    },
+    {
+      "id": "l_example_stash",
+      "name": "藏在牆縫的包",
+      "hint": "有人把一包東西塞在舊牆縫裡。",
+      "kind": "stash",
+      "effects": [
+        {
+          "kind": "cash",
+          "amount": 80
+        }
+      ],
+      "series": "sr_example"
+    }
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^l_[a-z0-9_.:-]{0,77}$",
+      "description": "id：l_ 開頭，小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "前綴 l_，例：l_ev_old_dock。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "help": "編輯器裡認得這一條的名字（玩家看不到，玩家看到的是 hint）。",
+        "order": 1,
+        "editorRequired": true
+      }
+    },
+    "hint": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "一句話",
+        "widget": "text",
+        "help": "得知時玩家看到的那一句消息（最多 60 字）；牆報、中間人、打聽、動態牆都是這一句。",
+        "order": 2
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "event",
+        "stash",
+        "info"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "event：走到那一格開一件事件；stash：走到那一格拿到東西；info：只是知道（得知時就套效果）。",
+        "labels": {
+          "event": "事件",
+          "stash": "藏的東西",
+          "info": "只是知道"
+        },
+        "order": 3
+      }
+    },
+    "event": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "事件",
+        "ref": "event",
+        "help": "走到那一格時開的事件（event）的 id；那件事件的 triggers 要有 lead，範圍表也要有 lead 這個觸發點。",
+        "requiredWhen": {
+          "kind": [
+            "event"
+          ]
+        },
+        "onlyWhen": {
+          "kind": [
+            "event"
+          ]
+        },
+        "order": 4
+      }
+    },
+    "effects": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "效果",
+        "dialect": "event",
+        "help": "stash：走到那一格時套；info：得知時套。至少一筆。",
+        "requiredWhen": {
+          "kind": [
+            "stash",
+            "info"
+          ]
+        },
+        "onlyWhen": {
+          "kind": [
+            "stash",
+            "info"
+          ]
+        },
+        "order": 5
+      }
+    },
+    "where": {
+      "type": "object",
+      "properties": {
+        "district": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "區",
+            "ref": "district",
+            "help": "進哪一區的池；random 的線索一定要寫。沒寫 block 時，在這一區挑一個街區。",
+            "order": 0
+          }
+        },
+        "block": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "街區",
+            "ref": "block",
+            "help": "選填：固定在這個街區（kind 是 block 的）。沒寫是在 district 的街區裡照種子挑。",
+            "order": 1
+          }
+        },
+        "cell": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x-cpp": {
+            "label": "格子 [x, y]",
+            "widget": "json",
+            "help": "選填：固定在街區地圖的這一格（要走得到、沒有設施與記號）。沒寫是照種子挑一個空格。",
+            "order": 2
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "位置",
+        "help": "選填：線索指的位置（區、街區、格子）。三個都可以不寫。",
+        "order": 6
+      }
+    },
+    "truth": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "真相",
+        "widget": "longtext",
+        "help": "選填：給系列與檢查工具看的註記，玩家看不到（最多 200 字）。",
+        "order": 7
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "board",
+        "fixer",
+        "ask",
+        "informant",
+        "bridge",
+        "scout",
+        "event"
+      ],
+      "x-cpp": {
+        "label": "得知管道",
+        "help": "選填：這一條主要從哪裡來。沒寫是照規則表（lead_rule）分：牆報 board_pct％，其餘平分給中間人、打聽、線人、讀橋。",
+        "labels": {
+          "board": "牆報",
+          "fixer": "中間人",
+          "ask": "打聽",
+          "informant": "線人",
+          "bridge": "讀橋",
+          "scout": "偵察",
+          "event": "事件"
+        },
+        "order": 8
+      }
+    },
+    "expires": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "x-cpp": {
+        "label": "過期天數",
+        "help": "選填：得知之後幾天過期（1～3650）。沒寫時，隨機池的線索到下一個週一 06:00 過期，其他的不過期。",
+        "order": 9
+      }
+    },
+    "series": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "系列",
+        "help": "選填：這一條屬於哪一條系列線（series 的 id）。有 series 的線索不進隨機池、不佔格子，由系列自己用效果 clue 給。",
+        "order": 10
+      }
+    },
+    "random": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "進隨機池",
+        "help": "選填：true 是進 where.district 這一區的每週池（要寫 where.district；有 series 的線索不進池）。",
+        "order": 11
+      }
+    },
+    "weight": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "權重",
+        "help": "選填：隨機池裡被挑中的相對機率（大於 0、最多 1000，預設 1）。",
+        "order": 12
+      }
+    },
+    "requires": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "條件",
+        "dialect": "condition",
+        "help": "選填：核心條件 { kind, … }；成立才會進池、才能被揭。",
+        "order": 13
+      }
+    },
+    "on_known": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "得知時的效果",
+        "dialect": "event",
+        "help": "選填：得知那一刻套（例如開一條任務、加旗標）。",
+        "order": 14
+      }
+    },
+    "on_found": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "走到時的效果",
+        "dialect": "event",
+        "help": "選填：走到那一格時，在 event 的種子或 stash 的效果之外多套的。",
+        "order": 15
+      }
+    },
+    "on_expire": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "過期時的效果",
+        "dialect": "event",
+        "help": "選填：已知而沒做的線索過期時套一次。",
+        "order": 16
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "題材標籤",
+        "widget": "tags",
+        "help": "選填：題材標籤的 id；玩家把那個題材關掉時這一條不進池。",
+        "order": 17
+      }
+    }
+  }
+}

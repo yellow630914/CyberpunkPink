@@ -79,6 +79,15 @@ export function dataRules(features: Feature[], opts: { districtStates?: boolean 
     if (kind === DISTRICT_STATE_KIND && !opts.districtStates) continue
     if (kind === 'skill' || kernel.content.isOverridable(kind)) content[kind] = entries
   }
+  // 行動的退路獎勵（hint）寫了沒人註冊的效果種類（例：打聽的 clue 要線索功能；拿掉那個功能時）：那一筆效果拿掉，其餘照載
+  if (content.action_kind) {
+    content.action_kind = content.action_kind.map((a) => {
+      const hint = (a as { hint?: Record<string, Array<{ kind?: unknown }>> }).hint
+      if (!hint) return a
+      const next = Object.fromEntries(Object.entries(hint).map(([grade, list]) => [grade, list.filter((e) => typeof e.kind === 'string' && kernel.effects.has(e.kind))]).filter(([, list]) => (list as unknown[]).length > 0))
+      return { ...a, hint: next } as typeof a
+    })
+  }
   return worldFor(features, { id: 'data_rules', content }).pack
 }
 
