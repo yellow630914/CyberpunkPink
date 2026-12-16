@@ -147,7 +147,7 @@
   3. `markGuideUi('gear')` 記 `trigger.ui` 是 `gear` 的那幾張；沒有那個鍵回 false。
   4. 成人的指南：玩家關掉那個標籤時不觸發、`guidesView` 不列。
   5. 回退一步、撤退、戰敗重來：收過的指南保留（沿用 `guideCarryChanges`）；`guide.mark` 不算回合、不進回退步數。
-  6. 不變式（待編號）：同一張指南的 `got` 只記一次；觸發不改變亂數游標。
+  6. 不變式（3673～3674）：同一張指南的 `got` 只記一次；觸發不改變亂數游標。
 
 ## 4B 轉換器與設計書（交給 cpp-data）
 
@@ -209,3 +209,90 @@
   - 開局會誤觸發：`g_bond`（開局名冊就有夥伴）、`g_home`（開局在家）、`g_params`（預設橋）。
   - `g_live` 的 `live.go`／`live.start` 要實跑確認；`g_idol` 要能分辨節目是公演（`idol.sing` 不是公演）；`g_footage` 的 `media.make` 涵蓋各種來源；`g_ai` 的「任務出錯」沒有現成觸發。
   - 照引擎寫、和規則文件不同：豔名是檢定扣分（不是被認出機率）；`g_save` 由存檔對話框呼叫；契約引擎只做還清與談判兩條；編輯器的「指南」類要等 4A、4B 才不灰。
+
+## 4A 查證結果（4A 交回；給 4B 改轉換器、給總指揮重建包）
+
+### 實作了什麼（和「二、格式」不同或多出來的地方，以這一節為準）
+
+- 內容種類 `guide`：`engine/src/features/guides/`（owner `guides`，可蓋）；欄位表 `engine/data/schemas/guide.json`。
+- **`name` 必填**（欄位表；`M7-names-data` 的規則）：4B 的轉換器要寫 `name`，值同 `title`。執行時的驗證 `name` 仍是選填（核心每個內容種類都收 `name`）。
+- `trigger` 多了一個鍵、兩種物件寫法（都是為了抓得到引擎裡真實存在的觸發點）：
+  - `beat`：字串或陣列；報告時間軸上有這個標籤的拍就算（戰鬥每一步都是 `battle.step` 報告，過載、覆蓋層、開戰都是那份報告裡的拍，不是報告的 action）。
+  - `change` 的元素可以寫物件 `{ op, 欄位: 值 }`：變更的 op 對上、欄位也對上才算；值寫 `null` 是「沒有這個欄位」。
+  - `beat` 的元素可以寫物件 `{ tag, 資料欄位: 值 }`：拍的標籤對上、拍的 `data` 欄位也對上才算（例：`{tag: battle.start, mode: net}`）。
+- `Game.markGuideUi(key)`：照 `trigger.ui` 找到那幾張（內容篩選關掉的不記）；`ui` 可寫字串或陣列。
+- 同一個提交裡同一張只發一次 `guide.mark`（用提交時的 `state` 當鑰匙記一張表）；已經收過的、`guideWouldChange` 為否的不發。
+- 沒有新增效果種類、條件、變更，所以沒有新的參數表；欄位表的範例涵蓋所有欄位。
+- 不變式（3673～3674）：同一張指南的 `got` 只記一次；引擎觸發指南不推進 `rng.cursor`、不進回退步數。
+
+### 每一張的觸發（查證後；4B 照這張表改 GUIDES.md 的「觸發」行與轉換器）
+
+「實測」是指在暫存包上用真實操作觸發過（`engine/tests/pending/0cs-4-guides.pack.test.ts` 的 `PLAYS`）；「查過」是指動作字串在 src 裡找到出處、但整套局面太重沒有實跑（`CANNOT` 表寫了原因）。
+
+| id | trigger | 狀態 |
+|---|---|---|
+| g_main | `ui: main` | ui |
+| g_check | `check: true` | 實測 |
+| g_time | `slot: true` | 實測 |
+| g_tracks | `when: any[wounded, {kind: track, track: load, min: 1}]` | 實測（`load` 效果） |
+| g_bill | `action: [bill.notice, bill.settle]`（週日 20:00 的 bill.notice） | 實測（過到第一個週日晚上） |
+| g_money | `action: [trade., fixer.payout]` | 查過。注意：不能用 `change: cash`/`cred`，建角就有 +750，開局會誤觸發 |
+| g_favor | `change: favor.add` | 實測 |
+| g_rep | `change: [{op: meter, kind: hostility}, {op: meter, kind: rep}]` | 實測 |
+| g_rules | `when: {kind: flag, key: org_rules_done}` | 實測 |
+| g_grow | `action: commission.finish` | 查過 |
+| g_bridge、g_tree、g_gear、g_bag | `ui` 同名 | ui |
+| g_cyber | `action: cyber.install` | 查過 |
+| g_lock | `action: [cyber.pay, cyber.crack, cyber.echo]` | 查過；**拿不準**：沒有「身上有鎖或二手義體」的條件，只能在付款、破解、二手回聲時觸發，比規則文件的「背包有」晚 |
+| g_sink | `when: {kind: track, track: sink, min: 20}` | 實測 |
+| g_scan | `action: scan.`（實際是 `scan.pass`、`scan.stop`） | 查過 |
+| g_craft | `ui: craft` 加 `action: craft.` | ui＋查過 |
+| g_fixer | `ui: fixer` 加 `action: fixer.haggle` | ui＋查過 |
+| g_scout | `action: fixer.accept` | 查過 |
+| g_call | `action: roster.muster` | 實測 |
+| g_run | **`action: commission.enter`**（不是 `commission.start`：那只是 launch 的 kind，沒有同名的報告） | 查過 |
+| g_link | `ui: link` | ui |
+| g_defeat | `action: [defeat., commission.retreat]`（`battle.abort` 是「重來這場」的收尾，不要用） | 查過 |
+| g_wrap | `action: [commission.finish, commission.failed]` | 查過 |
+| g_quest | `action: quest.start`（開場任務走 door 種類，不出這個 action，不會誤觸發） | 查過 |
+| g_dispatch | `action: away.assign` | 實測 |
+| g_combat | `beat: {tag: battle.start, mode: meat}` | 實測 |
+| g_overload | `beat: overload` | 實測（`BATTLE_SETUPS.capture()` 打完） |
+| g_alert | `when: {kind: alert, min: 60}` | 查過；警戒是委託地圖專屬的計量，沒有實跑 |
+| g_drone | `beat: overlay` | **拿不準**：遭遇戰打完沒出現覆蓋層，要有無人機進場才會；沒有實跑 |
+| g_dive | `action: dive.enter` | 查過 |
+| g_net | `action: netrun.enter` | 查過 |
+| g_netfight | `beat: {tag: battle.start, mode: net}` | 實測。「真實世界的快駭」那一半沒有可比對的點，丟掉 |
+| g_wall | `change: {op: ext, key: lure}`（蠱惑只記在 `ext.lure`） | 實測 |
+| g_footage | `change: media.make` | 實測 |
+| g_live | `action: [live.go, live.start]` | 查過 |
+| g_opinion | `action: opinion.start` | 查過 |
+| g_channel | `ui: channel` | ui |
+| g_sponsor | `change: channel.sponsor` | 查過 |
+| g_idol | `change: idol.shown`（`idol.sing` 不是變更；`idol.shown` 是公演與節目寫的） | 查過 |
+| g_home | **只用 `ui: home`**（開局就出 `home.enter`，用 action 開局就誤觸發） | ui |
+| g_shop | `action: shop.open` | 查過 |
+| g_job | `action: work.shift` | 查過 |
+| g_bond | `change: {op: roster.join, fixed: null}`（開局的兩位夥伴帶 `fixed: true`，不算） | 實測 |
+| g_scene | `action: scene.start` | 查過 |
+| g_params | `action: scene.end`（`actor.ext` 的傾向、橋建角就寫，用 change 會開局誤觸發） | 查過 |
+| g_night | `change: {op: meter, kind: insight}` | 實測 |
+| g_tune | `action: tuning.install` | 查過 |
+| g_fame | `change: {op: meter, kind: fame}` | 實測；**拿不準**：出身若在建角時給豔名，開局會誤觸發。現有出身（hive）沒有，開了成人出身要再看 |
+| g_contract | `ui: contract` 加 `action: contract.sign` | ui＋查過 |
+| g_ai、g_save、g_editor | `ui` 同名 | ui |
+| g_lead | `action: lead.` | **這個分支還沒有 `lead.*` 報告**（0cs-2 另一位在做），等它進來後確認動作名 |
+| g_city | `action: cityevent.soon` | 實測（過到第一個週日晚上會出） |
+
+成人的六張（g_scene、g_params、g_night、g_tune、g_fame、g_contract）要寫成人的細項標籤 `tags`（暫存包用 `cs_kink`；正式用哪個標籤 4B 對照 `contentOff` 的清單決定）。
+
+### 要 4B 改的清單
+
+1. 轉換器多寫 `name`（同 `title`）。
+2. `trigger` 的語法加 `beat`、`change`／`beat` 的物件寫法（`{op, 欄位: 值}`、`{tag, 欄位: 值}`、`null` 表沒有）。上表的寫法是「觸發：」行要用的內容。
+3. 和 55 張建議不同的：g_run（`commission.enter`）、g_home（只 ui）、g_money（不用 change）、g_params（`scene.end`）、g_defeat（不含 `battle.abort`）、g_bond（要 `fixed: null`）、g_netfight（只剩網內開戰）、g_idol（`idol.shown` 變更）、g_combat／g_overload／g_drone（用 `beat`）、g_wall（`ext` 的 `lure` 鍵）。
+4. 設計書 DATA 第 21 節的 trigger 表照上面寫；`g_lock`、`g_drone`、`g_fame` 的拿不準處寫成已知限制。
+
+### 整張驗收
+
+`engine/tests/pending/0cs-4-guides.pack.test.ts` 的 `PLAYS` 補了 19 張實操（`CANNOT` 27 張，每張有原因；`g_lead` 等 0cs-2）。在「57 張暫存包」（核心 `GUIDES` 的觸發表加占位文字）上整份通過；正式包要等 4B、4C 交回、總指揮重建後再跑，並把 `.pack.test.ts` 搬進 `tests/features/`（輔助改用 `tests/helpers/0cs-pack.ts`）。

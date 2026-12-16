@@ -5146,3 +5146,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3670 | 0cs-7A：沒有模板對得上的報告，動態牆的字和改之前逐字相同。 | 0cs-7A | engine/tests/features/0cs-7-passerby-feed.test.ts |
 | 3671 | 0cs-7B：路人模板的轉換器不篩字詞，任意內容的 text 只受 60 字的限制；沒寫的欄不補預設；格式錯的整筆放著；name 沒寫用 text。 | 0cs-7B | tools/import/tests/test_0cs7b.py |
 | 3672 | 0cs-7C：正式包的每一個 feed_template 的 on 對得上引擎實際會出的報告 action；同一個存檔看兩次動態牆，同一份報告是同一句。 | 0cs-7C | engine/tests/features/0cs-7-passerby-feed.pack.test.ts |
+| 3673 | 0cs-4A：同一張指南的 `got` 只記一次。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |
+| 3674 | 0cs-4A：引擎觸發指南不推進 `rng.cursor`，也不進回退步數。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |

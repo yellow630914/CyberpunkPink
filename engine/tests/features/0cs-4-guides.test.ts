@@ -1,7 +1,8 @@
-// 驗收測試（目前會失敗）：0cs-4A 指南的引擎（features/guides、Game.markGuideUi 還沒有）。
+// 0cs-4A 指南的引擎（features/guides、Game.markGuideUi）。
 // 工單：dev/work/0cs-4-guides.md（「4A 引擎」的驗收 1～6；名稱與語意照該檔「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：同一張指南的 got 只記一次；引擎觸發指南不改變亂數游標（rng.cursor），也不進回退步數。
-// 4A 做完搬到 engine/tests/features/0cs-4-guides.test.ts。整張的驗收（讀正式包）在 0cs-4-guides.pack.test.ts。
+// 不變式 3673～3674：同一張指南的 got 只記一次；引擎觸發指南不改變亂數游標（rng.cursor），也不進回退步數。
+// 整張的驗收（讀正式包）在 tests/pending/0cs-4-guides.pack.test.ts。
+// 4A 加的觸發寫法（見 dev/work/0cs-4-guides.md「4A 查證結果」）：trigger.beat（報告時間軸的拍的標籤）、change / beat 的物件寫法（比欄位，null 是沒有這個欄位）。
 //
 // 用 makeWorldGame（全部功能：4A 把 guidesFeature 加進 features/index.ts 之後它就在裡面，這裡不再另外加）。
 
@@ -28,6 +29,10 @@ const GUIDES = [
   G('g_cs_gear', 'character', { ui: 'gear' }),
   G('g_cs_bag', 'character', { ui: 'bag', action: 'cs.bag' }),
   G('g_cs_adult', 'adult', { action: 'cs.adult' }, { tags: ['cs_kink'] }),
+  G('g_cs_beat', 'combat', { beat: 'cs.beat' }),
+  G('g_cs_beatobj', 'combat', { beat: { tag: 'cs.beat', mode: 'net' } }),
+  G('g_cs_chobj', 'combat', { change: { op: 'flag', key: 'cs_obj', nofield: null } }),
+  G('g_cs_ui2', 'system', { ui: ['gear', 'saveui'] }),
 ]
 const pack = (guides: Rec[] = GUIDES): ContentPack => ({ id: 'cs_guides', content: { guide: guides } } as unknown as ContentPack)
 const world = (o: { contentOff?: string[]; guides?: Rec[] } = {}): Game =>
@@ -122,7 +127,7 @@ describe('4. 成人的指南', () => {
     expect(got(on)).toContain('g_cs_adult')
     const view = guidesView(on.k, on.state)
     // 類照 UI 3.6 的順序（basic、character、…、adult、system），只列有收過的類；同一類照 order 再照 id
-    expect(view.map((c) => c.category)).toEqual(['basic', 'character', 'adult'])
+    expect(view.map((c) => c.category)).toEqual(['basic', 'character', 'adult', 'system'])
     expect(view[0]!.guides.map((x) => x.id)).toEqual(['g_cs_action'])
     expect(view[2]!.guides[0]).toEqual({ id: 'g_cs_adult', category: 'adult', title: 'g_cs_adult 的標題', summary: '一句說明。', pages: [{ image: '圖：一張示意圖。', text: '兩三句說明。' }], seen: false })
     expect(guideOf(on.k, 'g_cs_adult')).toMatchObject({ id: 'g_cs_adult', category: 'adult' })
@@ -140,7 +145,7 @@ describe('5. 回退、不算回合', () => {
     expect(got(g)).toContain('g_cs_action')
   })
 
-  it('不變式（待編號）：觸發指南不推進亂數游標（和沒有指南內容的同一局比）', () => {
+  it('不變式 3674：觸發指南不推進亂數游標（和沒有指南內容的同一局比）', () => {
     const a = world()
     const b = world({ guides: [] })
     for (const g of [a, b]) {
@@ -166,5 +171,62 @@ describe('6. 載入', () => {
     err(bad({ pages: Array.from({ length: 5 }, () => ({ image: '圖：x', text: 'y' })) }), /pages/)
     err(bad({ trigger: {} }), /trigger/)
     err(bad({ trigger: { when: { kind: 'no_such_condition' } } }), /no_such_condition|when/)
+  })
+})
+
+describe('7. 4A 加的觸發寫法與引擎細節', () => {
+  const beatReport = (g: Game, data: Rec): Report[] =>
+    g.commit({ kind: 'system', action: 'cs.test', location: {}, party: [], timeline: [{ layer: 'meat', text: '一拍。', tag: 'cs.beat', data } as never], changes: [], outcome: { result: 'ok', summary: '測試用的提交。' } })
+
+  it('beat（字串）：時間軸上有那個標籤的拍就觸發；物件寫法要欄位也對上', () => {
+    const g = world()
+    beatReport(g, { mode: 'meat' })
+    expect(got(g)).toContain('g_cs_beat')
+    expect(got(g)).not.toContain('g_cs_beatobj')
+    beatReport(g, { mode: 'net' })
+    expect(got(g)).toContain('g_cs_beatobj')
+  })
+
+  it('change 的物件寫法：欄位對上才觸發；null 是沒有這個欄位', () => {
+    const g = world()
+    commit(g, 'test.setup', [{ op: 'flag', key: 'cs_other', value: true } as Change])
+    expect(got(g)).not.toContain('g_cs_chobj')
+    commit(g, 'test.setup', [{ op: 'flag', key: 'cs_obj', value: true } as Change])
+    expect(got(g)).toContain('g_cs_chobj')
+  })
+
+  it('同一個提交裡同一張只記一次（連鎖的後續報告不重複發 guide.mark）', () => {
+    const g = world()
+    const n = marks(g)
+    // 一份報告同時觸發 g_cs_action 與 g_cs_change：只多一份 guide.mark、兩張都進
+    commit(g, 'cs.ping', [{ op: 'cred', delta: 1 } as Change])
+    expect(marks(g)).toBe(n + 1)
+    expect(got(g)).toEqual(expect.arrayContaining(['g_cs_action', 'g_cs_change']))
+  })
+
+  it('ui 寫成陣列：每個鍵都記得到', () => {
+    const g = world()
+    expect(g.markGuideUi('saveui')).toBe(true)
+    expect(got(g)).toContain('g_cs_ui2')
+  })
+
+  it('一個鍵對上好幾張（gear：g_cs_gear 與 g_cs_ui2）：一次記完', () => {
+    const g = world()
+    expect(g.markGuideUi('gear')).toBe(true)
+    expect(got(g)).toEqual(expect.arrayContaining(['g_cs_gear', 'g_cs_ui2']))
+  })
+
+  it('成人的指南玩家關掉標籤時，markGuideUi 也不記', () => {
+    const g = world({ guides: [G('g_cs_adult_ui', 'adult', { ui: 'adult_key' }, { tags: ['cs_kink'] })], contentOff: ['cs_kink'] })
+    expect(g.markGuideUi('adult_key')).toBe(false)
+    expect(got(g)).not.toContain('g_cs_adult_ui')
+  })
+
+  it('name 可寫可不寫（核心每個內容種類都收 name）；寫了不報錯', () => {
+    expect(() => world({ guides: [G('g_cs_named', 'basic', { check: true }, { name: '有名字' })] })).not.toThrow()
+  })
+
+  it('trigger 寫了不認得的欄位 → ContentError', () => {
+    expect(() => world({ guides: [G('g_cs_unk', 'basic', { check: true, nonsense: 1 })] })).toThrow(ContentError)
   })
 })

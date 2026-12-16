@@ -41,6 +41,7 @@ import type { CommitTx } from '../core/state/commit'
 import { commitAtomic, commitReport, commitReportAll } from '../core/state/commit'
 import { foldedInto } from '../core/state/fold'
 import { sanitizeRules } from '../core/state/saveRules'
+import { tagsAllowed } from '../core/rules/versions'
 import { clone, readGuard, replaceInPlace } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
@@ -2570,6 +2571,21 @@ export class Game {
     this.guideHeld.push({ id, mark })
     this.flushGuides()
     return true
+  }
+
+  /**
+   * 介面打開某個畫面時呼叫（0cs-4A）：照指南資料的 trigger.ui 找到寫了這個鍵（字串或陣列）的指南，還沒收過、沒被內容篩選關掉的記 got。
+   * 有新收的回 true（介面據此決定要不要跳出來）；都收過、沒有那個鍵回 false。和引擎自己觸發的是同一種紀錄（markGuide）。
+   */
+  markGuideUi(key: string): boolean {
+    if (typeof key !== 'string' || key === '' || !this.k.content.hasKind('guide')) return false
+    let any = false
+    for (const g of this.k.content.list<{ id: string; tags?: string[]; trigger?: { ui?: string | string[] } }>('guide')) {
+      const ui = g.trigger?.ui
+      if (ui === undefined || !(Array.isArray(ui) ? ui : [ui]).includes(key) || !tagsAllowed(this.state.rules, g.tags)) continue
+      if (this.markGuide(g.id)) any = true
+    }
+    return any
   }
 
   /** 把留著的指南寫進去（鏈沒在跑時）：一份 guide.mark 報告；最新一樓的鏈套用之後只接了這一份時，它還能重試（同文字槽的寫回）。 */
