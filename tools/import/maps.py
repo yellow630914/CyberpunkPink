@@ -58,6 +58,9 @@ TOOL = 'tools/import/maps.py'
 BATCH = 3
 
 NET_MAP_KINDS = ('subnet', 'maze', 'wreck', 'deep', 'evergleam')   # 引擎 core/grid/model.ts 的 NET_MAP_KINDS
+NET_LEGEND = {'#': 'wall', '.': 'floor', 'E': 'entry', 'g': 'net_gate', 'a': 'net_archive', 'c': 'net_control', 'f': 'net_foe', 'p': 'net_person', 'w': 'net_alarm',
+              'o': 'net_loop', 'm': 'net_puzzle', 'i': 'net_imprint', 'r': 'net_rest', 'b': 'net_safe', 'v': 'net_valve', 'x': 'net_bridge'}   # 引擎 core/grid/model.ts 的 NET_LEGEND
+NET_CELL_CHARS = set('gacfpwmirbvx')   # NET_LEGEND 裡的格子字元（去掉 # . E，和 o：o 和現實的半掩體撞字，只有圖上畫了這些才算「用到網內的格子」）
 COVER = {'密': 'dense', '中': 'medium', '稀': 'sparse', '一邊倒': 'one_sided'}
 SAMPLE_DOCS = ('docs/systems/DATA.md', 'docs/content/COMMISSION_MAPS.md', 'docs/content/COMMISSION_TEMPLATES.md', 'docs/world/SITES.md')
 _XY = re.compile(r'[（(]\s*(\d+)\s*,\s*(\d+)\s*[）)]')
@@ -483,6 +486,12 @@ def convert(doc_path: str | None = None) -> dict:
             bad('no-weight', h.line, mid, 'district_weight 的數字文件沒有（SITES 12.4 只有「權重高的在前」的順序）；不寫', hold=False)
         if fits:
             e['fits'] = fits
+        # 0ij-B：網內地圖（手畫的固定子網）用到網內的格子字元（閘門 g、遭遇 f、檔案庫 a、人 p…）要帶整張 NET_LEGEND（沒帶載入時報「圖例沒有的字元」）；
+        # 沒有用到網內字元的圖（群落、渡口，只有 # . E $）不寫圖例
+        if is_net:
+            for sh_ in sheets:
+                if {ch for row in sh_['layout'] for ch in row} & NET_CELL_CHARS:
+                    sh_['legend'] = dict(NET_LEGEND)   # 引擎要求整張 NET_LEGEND 都帶（gen.ts：圖例要帶 NET_LEGEND）
         e['sheets'] = sheets
         entries.append(e)
         src[mid] = {'doc': DOC, 'section': f'{h.text}', 'line': h.line}

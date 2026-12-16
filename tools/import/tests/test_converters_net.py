@@ -71,7 +71,8 @@ class FerryMap(unittest.TestCase):
         colony = sorted(e['id'] for e in self.v['entries'] if e['id'].startswith('map_colony_'))
         self.assertEqual(colony, ['map_colony_abyss', 'map_colony_body', 'map_colony_look', 'map_colony_relation', 'map_colony_sense'])
         for e in self.v['entries']:
-            if e['id'] == 'map_wall_ferry' or e['id'].startswith('map_colony_'):
+            # 0ij-B：企業環礁的員工區（COMMISSION_MAPS 第 39 節）也是 subnet
+            if e['id'] in ('map_wall_ferry', 'map_atoll_staff') or e['id'].startswith('map_colony_'):
                 self.assertEqual(e['kind'], 'subnet', e['id'])
             else:
                 self.assertEqual(e['kind'], e['id'][4:], e['id'])

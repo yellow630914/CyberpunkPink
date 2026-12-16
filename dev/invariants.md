@@ -4827,3 +4827,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3352 | 單張失敗列有「知道了」，清掉那一張已結束的工作；沒設服務的失敗句在路由已接得上時不再顯示（日誌最後與單張圖兩處）。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
 | 3353 | 下載的圖檔名版本寫該版在清單裡的順位 `v{序號}`，不是時間戳。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
 | 3354 | 有工作或面板展開的插圖列在紀錄的工具列獨佔一行。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
+| 3355 | 正式世界走得到療養院的診間：玻璃岸別墅區 F8 是 `sanatorium`，站在 F8（白天）`bodyworkHere` 成立，站在大門 F3 與街上不成立；正式包裡擺 `sanatorium` 的只有這一處。 | 0ij-B | `engine/tests/features/0ij-b-places.test.ts`「療養院的診間」、`test_0ij_b.py::test_sanatorium_and_used_car_lot_placed` |
+| 3356 | 正式世界走得到二手車行：鏽帶東門外 F9 是 `used_car_lot`，白天 `shopHere` 是二手車行、買 `vh_yozakura_used` 的檢查通過，夜裡打烊，賣新車的加油站不賣二手車。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「二手車行」 |
+| 3357 | 白石門商店（`s_atoll_blackspring_f3`）只賣黑泉牌的武器與防禦構裝、沒有違禁、沒有鐵處女、沒有 SKIN。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「白石門的店」、`test_0ij_b.py::test_blackspring_gate_shop` |
+| 3358 | 環礁四件在員工區的固定子網每一層（九家 × 兩層）抽得到；`where` 不帶 `fixed` 的 `enter_floor`（前台、街上、一般子網）仍抽不到。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「環礁員工區的固定子網」 |
+| 3359 | 九張 `nm_atoll_*` 各有恰一個潛網點、`setup.fixed` 指得到、`map_atoll_staff` 兩層且圖例是全 NET_LEGEND、企業各不相同。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts、`test_0ij_b.py` |

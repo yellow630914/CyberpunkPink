@@ -456,6 +456,28 @@
         }
       ],
       "basis": "SITES 13.6 崑崙：崑崙的 SKIN 與織女的構裝，款式和大街的網內商城相同；照表價，織女的構裝不打九折"
+    },
+    {
+      "id": "s_atoll_blackspring_f3",
+      "block": "b_atoll_blackspring",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "白石門的商店",
+      "constructs": [
+        {
+          "brand": [
+            "blackspring"
+          ],
+          "class": [
+            "weapon",
+            "defense"
+          ],
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "basis": "SITES 13.6 黑泉（使用者 2026-12-11：以 13.6 節的店表為準，13.3 節指向 13.6 節）：黑泉牌的構裝，和禮拜亭的正面櫃台同款，後堂的那幾件不在這裡賣（SKIN 聖銀儀仗與騎士・聖銀全甲；構裝體鐵處女）；黑泉牌的 SKIN 只有後堂那兩套，所以這裡沒有 SKIN；公開的地方不賣違禁（13.1 節）。暫定"
     }
   ],
   "skipped": [
@@ -478,11 +500,6 @@
       "where": "b_reef_doujin/F7",
       "name": "特攻姬的聚會場",
       "reason": "只在週六的聚會時賣、特攻姬好感 10 以上：好感門檻沒有"
-    },
-    {
-      "where": "b_atoll_blackspring/F3",
-      "name": "白石門的商店",
-      "reason": "13.6 節寫「和禮拜亭的正面櫃台同款」，13.3 節的禮拜亭只寫了後堂的貨，正面櫃台賣什麼沒有寫"
     },
     {
       "where": "b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/*",

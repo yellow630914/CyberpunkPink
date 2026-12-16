@@ -81,7 +81,7 @@ class Build(unittest.TestCase):
         doc_shops, doc_types, _ = net_shops._doc_rows(ROOT)
         self.assertEqual(set(doc_shops), {s['id'] for s in self.spec['shops']})
         self.assertEqual(set(doc_types), {t['id'] for t in self.spec['types']})
-        self.assertEqual(len(self.shops), 21)
+        self.assertEqual(len(self.shops), 22)   # 0ij-B：多白石門的商店
         for sid, s in self.ssrc.items():
             self.assertTrue(s['doc'].startswith('docs/') and s['line'] > 0, sid)
 
@@ -171,7 +171,7 @@ class Written(unittest.TestCase):
     def test_written(self):
         shops, src = pack.read_kind(self.out, 'shop')
         net = [s for s in shops if s['district'] == 'inner_sea']
-        self.assertEqual(len(net), 22)   # 緋櫻銀行網內分行 + 21
+        self.assertEqual(len(net), 23)   # 緋櫻銀行網內分行 + 22（0ij-B：多白石門的商店）
         self.assertTrue(all(src[s['id']]['line'] > 0 for s in net))
         types = {t['id'] for t in pack.read_kind(self.out, 'shop_type')[0]}
         self.assertTrue({'net_shop', 'net_shop_orihime', 'net_reef_stall', 'net_reef_stall_d', 'net_reef_black'} <= types)
