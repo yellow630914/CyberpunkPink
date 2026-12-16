@@ -5123,3 +5123,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3647 | 0ji：中間人本人不在，原因接營業時間 | 0ji | engine/tests/features/0r-3-host.test.ts |
 | 3648 | 0ji：輿論戰結算摘要只留結果句，沒有「後果：」 | 0ji | engine/tests/features/M5-opinion.test.ts |
 | 3649 | 0cs-1B：LIFE 8.2.1 的城市大事兩張表轉出恰好 14 筆（id 照 0cs-1 工單），unresolved 為空，每筆有出處；查不到區、區域狀態或輿論卡的整筆放著不轉。 | 0cs-1B | tools/import/tests/test_0cs1.py |
+| 3650 | 0jj：人在這一塊街區的設施裡、那間店現在沒開時，說話面板的原因句是「<名>在<設施名>裡，店現在沒開（營業時間：…）。」，不叫人走進去；營業時間的字與 world 的 `hoursText` 一字不差；開著的店照舊「走進去找找」。 | 0jj | engine/tests/features/0jj-closed-hint.test.ts |
+| 3651 | 0jj：雷清晨與上午的出沒表不寫小賭場那一間（站在中城段・南的街上），不在打烊的店裡。 | 0jj | engine/tests/features/0jj-closed-hint.test.ts |
+| 3652 | 0jj：匯入器把設計書結果敘述的句號補回：結果的字句尾有句號（已有句尾標點的不補），蜜腺「接受流動體驗」的結果句是「流動體驗結束，你的身體輕了一些，也比之前安靜。」。 | 0jj | tools/import/tests/test_0jj.py |

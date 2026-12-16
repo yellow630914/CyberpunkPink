@@ -2833,7 +2833,7 @@
 | `npc_akari` | 黃金時段 | `b_sakuramachi_senbon` | F1 | — | — | 行程 | 地下二階駐唱 | |
 | `npc_mashiro` | 清晨、上午、中午、下午、深夜 | `b_oldport_pier` | F6 | — | — | 行程 | 真白的車廠 | |
 | `npc_mashiro` | 黃金時段 | `b_oldport_crater_bay` | F1 | — | — | 行程 | 彈坑灣的沉沒機甲 | |
-| `npc_ray` | 清晨、上午 | `b_kabuki42_mid_south` | F4 | — | — | 行程 | 胭脂堂小賭場樓上的租屋（近似） | |
+| `npc_ray` | 清晨、上午 | `b_kabuki42_mid_south` | — | — | — | 行程 | 胭脂堂小賭場樓上的租屋（街上；樓上不是賭場，不照賭場的營業時間） | |
 | `npc_ray` | 中午 | `b_oldport_pier` | F3 | — | — | 行程 | 魚市 | |
 | `npc_ray` | 下午 | `br_crown_gate_south` | — | — | — | 行程 | 冠冕門・南附近的咖啡館（近似為橋接區） | |
 | `npc_ray` | 黃金時段、深夜 | `b_kabuki42_mid_north` | F2 | — | 2 | 行程 | 過載 | |
