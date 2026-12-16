@@ -4934,3 +4934,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3459 | 任務日誌下一步缺多個條件時用「；」分開。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
 | 3460 | 在格子圖上、視野外的人，原因句寫「在這一塊裡，只是你現在看不到」，不說他不在。 | 0iu-C | `engine/tests/features/M6-npc-people.test.ts`、`0gz-meet-visible.test.ts` |
 | 3461 | 沉溺條對玩家用「你」。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3462 | `oth_tower9` 進包：`line: other`、十一點、每點有正文、沒有標籤；quest 194、lore_entry 328、event 812 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「oth_tower9 在包裡、line 是 other、十一點…」「筆數」） |
+| 3463 | 開頭是 `auto`，條件是 `site:t9:nora_guide` 或 `site:t9:hebo_map` 任一（`flag.key`，沒有 `story:`）；兩旗標各有 0dp-0 的事件寫；只立一個也開、都沒有不開 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「開頭是 auto…」「兩個入口旗標各有…」「立刻跑…」） |
+| 3464 | 旗標：讀的都有人寫、任務索引有寫入者；立的有人讀（含 `text_if`）或是結局；全部 `oth_tower9_` 開頭，沒有舊附錄的 `t9_` 旗標；載入檢查沒有問題 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「旗標：讀的都有人寫…」「讀的旗標在任務索引裡…」「載入檢查…」；`0iq-flag-writers.test.ts`） |
+| 3465 | 地點與檢定照上表：九號塔 2～6F 各一點、機電層 B3、四號塔兩處（遙 F6、何伯 F2）、東側 F10、天井市場 F1；各檢定的技能與 DC | 0dp-3 | engine/tests/data/0dp-3.test.ts（「地點：…」「檢定：…」） |
+| 3466 | 沒有戰鬥、沒有成人場景、沒有計數器、沒有血腥與懷孕的字眼 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「沒有戰鬥、沒有成人場景…」） |
+| 3467 | ⑩ 是選做：沉溺 100 以上才開、⑪ 不把它當條件，只在正文分支讀它 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「一起唱一晚…」） |
+| 3468 | 結局恰好三個，各由 ⑪ 的一個選項走到；「蜂巢自己守」要 `fx_lian_bought_t9`，另兩個沒有條件；歷練點 60、不碰計數器，數字照第一節 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「結局恰好三個…」「蜂巢自己守要先有…」「報酬：…」） |
+| 3469 | 路線可達：靠一個入口旗標，除了「自己守」以外的旗標都立得起來；每條走到結局的路都經過 ⑧；⑧ 要五層旗標與何伯親密度 30，立 `oth_tower9_hebo_secret`、何伯親密度 +5 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「只靠一個入口旗標…」「每條走到結局的路都經過 ⑧…」「⑧ 要五層的旗標都有…」） |
+| 3470 | 何伯的揭露條目 `lore_secret_009` mode keyword、gate 讀 `story:oth_tower9_hebo_secret`；嵐、宵、諾瓦仍 off；`reveal_gates.json` 的 `NPCS:363` 是 `basis: line`、暫定、指到這條線，`flag_source.line` 指到立旗標那一行 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「何伯的揭露條目…」「剩下三條…」「reveal_gates.json…」「QUESTS 裡 flag_source.line…」；`tools/import/tests/test_0db.py`、`test_imp51.py`） |

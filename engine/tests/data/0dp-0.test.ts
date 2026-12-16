@@ -113,9 +113,9 @@ describe('0dp-0 ② 傳奇的目擊事件（NPCS 10.8）', () => {
     for (const o of ev('cm_net_lg_nova_bird').options as Rec[]) expect(o.outcomes.any, o.id).toContainEqual({ kind: 'trace', amount: -10 })
   })
 
-  it('世界書條目數不變（328）、任務數 193（0dp-2 加了五條小線）', () => {
+  it('世界書條目數不變（328）、任務數 194（0dp-2 加了五條小線、0dp-3 加了九號塔）', () => {
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.quest!.length).toBe(193)
+    expect(FORMAL.content.quest!.length).toBe(194)
   })
 })
 

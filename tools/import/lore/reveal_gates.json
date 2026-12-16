@@ -1007,12 +1007,18 @@
    "note": "真相裡的兩條證據，就是陸伯的兩套帳（fx_lu ③）與喬的證詞（cp_jo ②）；「母帶」傳奇線（truth 計數器）還沒寫，所以兩個旗標都要有才開（gate.flags 是全部要有）"
   },
   "NPCS:363": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "oth_tower9_hebo_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "地下層封閉工程與九號塔機電管線屬於九號塔線；九號塔的任務線不在總包，沒有可用的旗標"
+   "quest": "oth_tower9",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "九號塔（`oth_tower9_`）",
+    "line": 8821
+   },
+   "note": "0dp-3：oth_tower9 ⑧「鐵櫃裡的簽名」，何伯在樓長室攤開舊施工圖，講出參與封閉工程與管線；⑧ 在三個結局之前、⑪ 之前，每條走到結局的路都經過它"
   },
   "NPCS:966": {
    "flags": [

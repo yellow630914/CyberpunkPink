@@ -344,8 +344,8 @@ class QuestTextIf(unittest.TestCase):
                     if where == '' and h.get('text') and pt.split_branch_sentence(h['text']):
                         bad.append((q['id'], n['id'], 'text 還留著分支句'))
         self.assertEqual(bad, [])
-        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；改轉換器或設計書時跟著改
-        self.assertEqual((nodes, clauses), (22, 45))
+        # 盤點數字（0by）：20 個點、41 段；0da 加 bq_rin_1（任務點、2 段）與 cp_shiori 4a「談條件」的失敗結果（2 段）→ 22 個點、45 段；0dp-3 加 oth_tower9 ⑪「那盞燈」（1 個點、1 段）→ 23 個點、46 段；改轉換器或設計書時跟著改
+        self.assertEqual((nodes, clauses), (23, 46))
 
     def test_formal_pack_known_examples(self):
         with open(PACK, encoding='utf-8') as f:

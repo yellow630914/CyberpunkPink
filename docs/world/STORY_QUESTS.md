@@ -46,7 +46,7 @@
 
 | 前綴 | 是什麼 |
 |---|---|
-| `oth_<線>_` | 其他的小線（`line: other`）：吉祥物、桃子屋、回頭路已經有，卸載之前、拍賣之前、救援契約人、培養槽裡的人、休養病房（0dp-2）也是這一格；九號塔、畢業、那場爆炸這三條舊主線之後也寫成這一格的小線，不是主線，不推進傳奇的開放。前綴早就是內建的（DATA 14.12 節的 16 個之一），只是這張表原本沒有這一格 |
+| `oth_<線>_` | 其他的小線（`line: other`）：吉祥物、桃子屋、回頭路已經有，卸載之前、拍賣之前、救援契約人、培養槽裡的人、休養病房（0dp-2）也是這一格；九號塔（`oth_tower9_`，0dp-3）也是這一格；畢業、那場爆炸這兩條舊主線之後也寫成這一格的小線，不是主線，不推進傳奇的開放。前綴早就是內建的（DATA 14.12 節的 16 個之一），只是這張表原本沒有這一格 |
 | `quest_hook:<名>` | 街頭事件、要地事件立給任務開頭讀的旗標（EVENTS_CITY 的 `quest_hook:hoko_unload_before`、`eden_before_auction`、`eden_rescue_contractee`、`nectar_tank_person`、`nectar_ward`）。**不帶 `story:`，也不是任務線的旗標**：任務直接用核心條件 `flag { key: quest_hook:<名> }` 讀，不另建對照；寫入者就是那件事件 |
 | `site:t9:<名>` | 九號塔的要地旗標（SITES 2.1 節）：入口要的 `site:t9:nora_guide` 由事件 `ev_st_hive_roof_delivery` 寫，`site:t9:hebo_map` 由 `ev_st_hive_hebo_cabinet` 寫 |
 
