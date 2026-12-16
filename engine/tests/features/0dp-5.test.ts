@@ -180,7 +180,7 @@ describe('不變式 3497 丙：旗標——讀的都有人寫、立的有人讀�
   it('不變式 3497 丙：讀的都有人寫（本線或別條線）；立的有人讀（含 text_if）或是結局；全部 oth_graduation_ 開頭', () => {
     const set = flagsSet()
     const read = flagsRead()
-    const outside = ['cp_mashiro_flew', 'cp_mashiro_taken', 'rg_encore_tape', 'fc_guard_che_secret']
+    const outside = ['cp_mashiro_flew', 'cp_mashiro_taken', 'rg_encore_tape', 'fc_guard_che_secret', 'hoko_message_carried'] // hoko_message_carried 由事件 si_hoko_message「答應她」寫（0ja）
     for (const f of read) expect(set.has(f) || outside.includes(f), `讀 ${f} 沒有人寫`).toBe(true)
     for (const f of set) {
       if (ENDING_FLAGS.includes(f)) continue

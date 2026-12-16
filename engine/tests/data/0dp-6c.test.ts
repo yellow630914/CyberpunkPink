@@ -140,7 +140,7 @@ describe('0dp-6c：怎麼讀那場爆炸線（oth_blast）', () => {
   it('不變式 3581～3602：爆炸線的結局旗標與 oth_blast_twelfth 只在 text_if 裡讀：④ 讀沃克的答應與拒絕，⑧ 讀四個結局旗標，⑨ 讀第十二枚', () => {
     const read = (id: string): string[] => ((node(id).text_if ?? []) as Rec[]).flatMap((b) => [...(b.requires.flags ?? []), ...(b.requires.flags_any ?? [])])
     expect(read('4')).toEqual(['oth_blast_walker_accept', 'oth_blast_walker_refuse'])
-    expect(read('8')).toEqual(BLAST_ENDS)
+    expect(read('8')).toEqual(['end_fest_arashi_secret', ...BLAST_ENDS])   // 0ja：⑧ 最前面多一對有／沒有 end_fest_arashi_secret（沒有的那一段是 flags_none，不在這串裡）
     expect(read('9')).toEqual(['oth_blast_twelfth'])
     for (const n of Q().nodes as Rec[]) if (!['4', '8', '9'].includes(n.id)) expect(n.text_if, n.id).toBeUndefined()
     // 每個被讀的旗標，爆炸線都有寫入者
