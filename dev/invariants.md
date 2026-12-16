@@ -4858,3 +4858,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3383 | 老攤：`bug_die` 的店每件買的擲 1d(bug_die)，擲到 1 記後門或追蹤器（`ext.trade.bugs`）；同一個存檔同一件結果固定；約 1/6；結帳推進游標；沒有 `bug_die` 的店不擲。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
 | 3384 | 換櫥窗：`showcase` 的店每期輪一件限定款上架（標 `limited`），同一期看幾次都一樣、兩種限定款都會輪到、限定款不在常駐的 `fixed_skins`；換期倒數正確。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
 | 3385 | 轉換器（tools/import/tests/test_net_shops.py）：條件店與機制欄位只掛在 SITES 寫了的店上；福利社 9 間各有 `requires`、有自家構裝的 4 間多一間；`scan_permit` 只在三種網內店型；SKIN 不賣清單照新資料（限定款算賣出）。 | 0ij-A | tools/import/tests/test_net_shops.py |
+| 3386 | 事件寫 `guarantee_once` 時，條件第一次全部成立的那個觸發點一定放行（範圍的機率是 0 也送），並記進 `state.ext.director.guaranteed` | 0it | engine/tests/features/0it.test.ts「條件成立的第一個 daily 一定送出」 |
+| 3387 | 條件沒成立（或被題材篩選關掉）的觸發點不送、不記；成立的下一個觸發點才送 | 0it | engine/tests/features/0it.test.ts「條件沒成立不送」「被玩家的題材篩選關掉的不送」 |
+| 3388 | 只保底一次：送過之後條件照樣成立也不再保底；之後照範圍的機率與 `repeat_days`（間隔內不來、過了又來，`guaranteed` 不變） | 0it | engine/tests/features/0it.test.ts「只保底一次」「保底之後照原本的機率與 repeat_days」 |
+| 3389 | 別的活動擋著時保底延後，沒放行就不記，從佇列放行時才記、不重複排隊 | 0it | engine/tests/features/0it.test.ts「別的事件視窗開著時延後」 |
+| 3390 | `guarantee_once` 要是布林、不能和 `chain_only` 同寫 | 0it | engine/tests/features/0it.test.ts「格式」 |
+| 3391 | 正式包「牆薄一點」（`wa_mm_queen_thin`）寫 `guarantee_once`，整包只有它；沉溺 100 以上且夜后的門開著時第一個 `daily` 一定送出並記保底；沉溺 99、門被 `ai:夜后` 關掉時不送、不記，打開後才送 | 0it | engine/tests/features/0it.test.ts「正式包：夜后『牆薄一點』」四條 |
+| 3392 | 轉換器讀類型一行的 `` `guarantee_once` `` 與 `` `guarantee_once: true/false` ``；「牆薄一點」轉出 `guarantee_once: true`，包裡只有這一件 | 0it | tools/import/tests/test_0it.py |

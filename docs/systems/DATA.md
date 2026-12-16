@@ -973,6 +973,7 @@
 **M7-engine-G 加的寫法**（dev/adr/0052；規則在 [EVENTS](EVENTS.md) 2.1、2.4、3.1 節）：
 
 - **`chain_only`**（布林，選填）：`true` 的事件只由指示 `chain` 與效果 `event_seed` 帶出，範圍的機率擲不到；`triggers` 照寫。
+- **`guarantee_once`**（布林，選填；0it）：`true` 的事件在條件（`requires`、`where`、`when`、`repeat_days`、內容篩選）第一次全部成立的那個觸發點一定放行，只保一次，放行過記在 `state.ext.director.guaranteed`；之後照原本的機率與 `repeat_days`。不能和 `chain_only` 同寫。規則在 [EVENTS](EVENTS.md) 2.1 節。
 - **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`；`foes` 裡的 `enemy_pick` 沒寫 `grade` 時，用這一場的等級（總指揮冒煙修正，2026-12-06）。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
 - **多段的 `stage.swap`**：見第 5 節（事件與戰敗事件都收）。
 - **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。 網內的前台（`net_zone: atoll`）另寫 `faction`（勢力的 id，要同時寫 `net_zone`）：`enter_floor` 的 `where` 多帶 `faction`，事件的 `$faction` 換成那一家（`nt_atoll_frontdesk`；0ct 後續）。

@@ -277,7 +277,7 @@ def per_step_mods(piece: str, names: Optional[Names]) -> Optional[list]:
 
 
 def parse_type(line: str, d: dict, names: Optional[Names] = None) -> dict:
-    """「類型」一行 → { category, weight, weight_note, repeat_days, weight_mods（讀好的）, weight_mods_raw（白話，交呼叫的人）, chain_only, problems }。"""
+    """「類型」一行 → { category, weight, weight_note, repeat_days, weight_mods（讀好的）, weight_mods_raw（白話，交呼叫的人）, chain_only, guarantee_once, problems }。"""
     out: dict = {'problems': [], 'weight_mods_raw': [], 'weight_mods': []}
     for seg in split_top(norm(line).rstrip('。'), '；;'):
         seg = seg.strip()
@@ -293,6 +293,10 @@ def parse_type(line: str, d: dict, names: Optional[Names] = None) -> dict:
         if cm:
             out['chain_only'] = cm.group(1) != 'false'
             seg = seg[:cm.start()] + seg[cm.end():]
+        gm = re.search(r'`guarantee_once(?:\s*[:：]\s*(true|false))?`', seg)
+        if gm:   # 0it：條件第一次成立時保底送一次
+            out['guarantee_once'] = gm.group(1) != 'false'
+            seg = seg[:gm.start()] + seg[gm.end():]
         seg = seg.strip()
         if not seg or re.fullmatch(r'[（(][^）)]*[）)]', seg):
             continue
