@@ -13,7 +13,7 @@ import { fitSpan } from '../lib/mapViewport'
  */
 /** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的標記視圖整理好交進來，地圖只畫 */
 export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: boolean }
-export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; used?: boolean; dim?: boolean }
+export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; /** 線索標記（0cs-2D）：這一格有已知、還沒做的線索；字是引擎的 hint */ lead?: { hint: string }; used?: boolean; dim?: boolean }
 /**
  * 委託副本地圖的圖層（0ew-5；UI 7.4.5 節）：守衛、視線、巡邏路線與下一步、★、門的鎖、監視器。
  * 每一項都是畫面從引擎的 guardView／doorView／goalAt／cameras 整理好的，地圖不算（lib/runLayers.ts）。
@@ -201,6 +201,7 @@ function over(e: MouseEvent) {
             <span v-if="c.l.star" class="ly-star" :class="{ flash: c.l.flash }" data-layer="star" title="目標">★</span>
             <span v-if="c.l.guard && c.f === 'visible'" class="ly-guard" :class="{ patrol: c.l.guard.patrol }" data-layer="guard" :title="c.l.guard.title">{{ c.l.guard.label }}<b v-if="c.l.guard.count > 1">×{{ c.l.guard.count }}</b></span>
           </template>
+          <span v-if="c.v.lead" class="lm" data-lead-mark :title="c.v.lead.hint" aria-label="線索"><i aria-hidden="true">◆</i></span>
           <span v-if="c.v.quest" class="qm" :class="['q-' + c.v.quest.icon, { urgent: c.v.quest.urgent }]" data-quest-mark :data-quest-icon="c.v.quest.icon" :data-quest-count="c.v.quest.count"><i aria-hidden="true">{{ c.v.quest.icon === 'start' ? '!' : '?' }}</i><b v-if="c.v.quest.count > 1" class="qn">{{ c.v.quest.count }}</b></span>
         </template>
         <!-- 目標在霧裡也要看得到（0i8：★ 在還沒看過的格子上，玩家不知道往哪走）；霧底下只畫 ★，其餘的層還是不畫 -->
@@ -283,6 +284,8 @@ function over(e: MouseEvent) {
 .qm.q-report { border-radius: 50%; background: var(--b); }
 .qm.urgent { background: var(--danger); color: var(--ink); }
 .qm i { font-style: normal; line-height: 1; }
+.lm { position: absolute; left: -1px; bottom: -1px; z-index: 5; width: 40%; height: 40%; min-width: 11px; min-height: 11px; display: grid; place-items: center; border-radius: 3px; background: var(--bg-term); color: var(--warn); font: 900 clamp(8px, 1vw, 11px) var(--font); box-shadow: 0 0 0 1px var(--warn); pointer-events: none; }
+.lm i { font-style: normal; line-height: 1; }
 .qn { position: absolute; right: -2px; top: -2px; min-width: 13px; height: 13px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); }
 .qm.q-start .qn { right: 6%; top: 40%; }
 .ly-sight { position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--danger) 22%, transparent); z-index: 1; }

@@ -8,7 +8,7 @@ import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 
 /**
- * 牆報板（UI 3.1；DATA 14.11）：站在牆報板上，委託、任務線兩種貼文合在一張（線索欄先拿掉，裁決 14；等引擎有線索的視圖再加）。
+ * 牆報板（UI 3.1；DATA 14.11）：站在牆報板上，委託、任務線兩種貼文合在一張（線索欄先拿掉，裁決 14；線索貼文是引擎的 leadBoard，點了讀，讀了就算得知）。
  * 任務線的「接」是引擎的 acceptPost（接了貼文就撤下）；委託要選付法，所以「接」打開那位中間人的店。
  * 貼文的字、順序（新的在上）與能不能接都是引擎的。
  */
@@ -18,7 +18,8 @@ const ui = useUi()
 const posts = computed(() => eng.quest.posts())
 const commissions = computed(() => eng.quest.commissionPosts())
 const cityEvents = computed(() => eng.world.cityEvents())
-const total = computed(() => posts.value.length + commissions.value.length)
+const leadPosts = computed(() => eng.leads.board())
+const total = computed(() => posts.value.length + commissions.value.length + leadPosts.value.length)
 const gone = computed(() => !eng.quest.onBoard())
 
 async function take(id: string) {
@@ -26,11 +27,15 @@ async function take(id: string) {
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在接不了。', 'warn')
   else ui.toast('接下了。')
 }
+async function read(id: string) {
+  const r = await eng.leads.read(id)
+  if (r.status !== 'applied') ui.toast(r.reason ?? '現在讀不了。', 'warn')
+}
 </script>
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="牆報板" :sub="`${total} 則貼文`" size="md">
-    <template #header><Hint title="牆報板">這裡貼著兩種東西：任務、委託（中間人放出來的案子）。任務線的貼文接了就撤下；委託要到中間人那裡選付法。</Hint></template>
+    <template #header><Hint title="牆報板">這裡貼著三種東西：任務、委託（中間人放出來的案子）、線索（讀了就記進備忘錄的「線索」頁）。任務線的貼文接了就撤下；委託要到中間人那裡選付法。</Hint></template>
     <p v-if="gone" class="empty-note" data-board-away>你不在牆報板前。</p>
     <div v-else class="board" data-board>
       <!-- 城市公告：預告中、進行中的大事（引擎的 cityEventsView），有就放最上面 -->
@@ -59,6 +64,15 @@ async function take(id: string) {
           <ReasonButton sm :reason="c.block" @go="ui.openRoot('fixer', { fixerId: c.fixer })">接</ReasonButton>
         </article>
       </section>
+      <section>
+        <p class="h">線索<span class="n">{{ leadPosts.length }}</span></p>
+        <p v-if="!leadPosts.length" class="empty-note" data-board-empty="lead">牆報板上現在沒有沒讀過的線索。</p>
+        <article v-for="l in leadPosts" :key="l.id" class="post" data-board-post="lead" :data-lead="l.id">
+          <span class="kind l">線索</span>
+          <div class="txt"><b>{{ l.hint }}</b></div>
+          <ReasonButton sm :reason="null" data-board-read @go="read(l.id)">讀</ReasonButton>
+        </article>
+      </section>
     </div>
   </Dialog>
 </template>
@@ -73,5 +87,6 @@ async function take(id: string) {
 .kind.q { background: var(--ap); }
 .kind.c { background: var(--b); }
 .kind.e { background: var(--warn); }
+.kind.l { background: var(--ram); }
 @media (max-width: 720px) { .post { grid-template-columns: 1fr auto; } .kind { grid-column: 1 / -1; justify-self: start; } }
 </style>

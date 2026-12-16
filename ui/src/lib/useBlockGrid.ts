@@ -29,9 +29,13 @@ export function useBlockGrid() {
     const ppl = pAt.value[`${x},${y}`]
     return ppl && fog(x, y) !== 'hidden' ? { ...v, title: [v.title, `人：${ppl.members.map(m => m.name).join('、')}`].filter(Boolean).join('\n') } : v
   }
+  /** 線索標記（0cs-2D）：問引擎（store 的 leads.markers）已知、還沒做的線索，位置是引擎給的 cell；地圖元件只畫 */
+  const leadAt = computed(() => Object.fromEntries(e.leads.markers().map(m => [`${m.cell[0]},${m.cell[1]}`, m.hint])))
   /** 同一格有任務標記時，任務圖示蓋過設施、出口、人的圖示；被蓋住的名字退到格子說明（長按）的後面 */
   function cellView(x: number, y: number): CellView {
-    const base = baseCell(x, y)
+    const b0 = baseCell(x, y)
+    const hint = leadAt.value[`${x},${y}`]
+    const base: CellView = hint !== undefined && fog(x, y) !== 'hidden' ? { ...b0, lead: { hint }, title: [`線索：${hint}`, ...(b0.title ? [b0.title] : [])].join('\n') } : b0
     const q = qLayout.value.cells[`${x},${y}`]
     if (!q || fog(x, y) === 'hidden') return base
     return { ...base, quest: { icon: q.icon, count: q.count, urgent: q.urgent }, title: [...q.items.map(m => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`), ...(base.title ? [base.title] : [])].join('\n') }

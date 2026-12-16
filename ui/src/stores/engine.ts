@@ -42,6 +42,8 @@ import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from 
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { seriesLog } from '@engine/src/features/series'
+import { buyLeadDraft, leadBoard, leadLog, leadMarkers, readLeadDraft } from '@engine/src/features/leads'
+import type { BoardRow as LeadBoardRow, LeadLog, LeadMarker } from '@engine/src/features/leads'
 import type { SeriesRow } from '@engine/src/features/series'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
@@ -3483,6 +3485,26 @@ export const useEngine = defineStore('engine', () => {
     log: byState((): Partial<Record<string, SeriesRow[]>> => ask((): Partial<Record<string, SeriesRow[]>> => seriesLog(game.k, game.state), {})),
   }
 
+  // ---- 線索（0cs-2D；features/leads）：備忘錄「線索」頁、地圖標記、牆報貼文、向中間人買；哪些已知、過期、公開在牆報、標在哪一格、買不買得到都是引擎的，這裡只轉接 ----
+  const leads = {
+    /** 備忘錄的線索頁：已知（還沒做）、做完、過期（引擎的 leadLog） */
+    log: byState((): LeadLog => ask((): LeadLog => leadLog(game.k, game.state), { known: [], done: [], gone: [] })),
+    /** 這一塊街區上已知、還沒做的線索標記（引擎的 leadMarkers；位置是它的 cell）；不在街區上、人在店裡（畫的是店內地圖）是空的 */
+    markers: byState((): LeadMarker[] => ask((): LeadMarker[] => {
+      const block = game.state.location.block
+      return block && !worldView(game.k, game.state).room ? leadMarkers(game.k, game.state, block) : []
+    }, [])),
+    /** 牆報板上這一區這一批公開、還沒讀的線索（引擎的 leadBoard）；不在牆報板前是空的 */
+    board: byState((): LeadBoardRow[] => ask((): LeadBoardRow[] => {
+      const district = game.state.location.district
+      return questFx.onBoard(game.k, game.state) && district ? leadBoard(game.k, game.state, { district }) : []
+    }, [])),
+    /** 讀牆報上的一條（引擎的 readLeadDraft）；讀了就算得知 */
+    read: (id: string): Promise<ActOutcome> => commitDrafts(() => readLeadDraft(game.k, game.state, id), '讀牆報'),
+    /** 向中間人買一條（引擎的 buyLeadDraft；價錢、買不買得到與原因都是引擎的） */
+    buy: (): Promise<ActOutcome> => commitDrafts(() => buyLeadDraft(game.k, game.state), '買消息'),
+  }
+
   // ---- 感官擂台（M7-deferred-entry；features/arena）：今天的對手、賠率、押多少、報名都是引擎的；這裡只轉接 ----
   const arena = {
     /** 這裡能不能打、擂台的規矩（級別、押的上限、賠率的規則）、你的感載上限與戰績；不在擂台 name 是 null */
@@ -4504,5 +4526,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, images, audio, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })
