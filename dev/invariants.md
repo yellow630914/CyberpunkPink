@@ -5105,3 +5105,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3629 | 0jd：引擎開了成人場景時任務視窗讓出 | 0jd | ui/tests/quest/M6-ui-quest.test.ts |
 | 3630 | 0je：坐在車上時，路線條的 `where` 與每一份報告的 `location.label` 寫現在停的站（區名、線名・站名站），`state.location` 不動、下車才搬；月台上沒有。 | 0je | engine/tests/features/M2-transit.test.ts |
 | 3631 | 0je：人在這一塊街區的設施裡、主角站在街上時，對他做事的原因句是「<名>在<設施名>裡：走進去找找。」，不寫「不在這裡」；不在這一塊的人照舊。 | 0je | engine/tests/features/0je-place-text.test.ts |
+| 3632 | 0jf：副本目標句（`goalText`）不含「動手一次」與「你在…了」，動手的句子寫「沒過可以再試」。 | 0jf | engine/tests/features/0jf-goal-text.test.ts |
+| 3633 | 0jf：`org_pleasure` 3c 標題寫明接著到櫃台接一班人偶館的班（黃金時段或深夜）；3e 仍由 `org_pleasure_got` 開。 | 0jf | engine/tests/features/0jf-goal-text.test.ts |
+| 3634 | 0jf：這一趟的目標是「打倒」時，目標遭遇不給潛行繞過（按鈕灰、原因寫在上面，直接呼叫也被擋）；開戰照常，其他遭遇照常能繞。 | 0jf | engine/tests/features/M3-netrun-nodes.test.ts |
+| 3635 | 0jf：出口的「不能離開」說明不露出目標代號（defeat、download…），只寫中文的目標名。 | 0jf | engine/tests/features/M3-netrun-nodes.test.ts |

@@ -162,10 +162,10 @@ describe('白箱 netrun：畫面上的目標說明（CYBERSPACE 8.3 節「目標
     const last = { ...run, layer: run.layers.length - 1, goal: { kind: 'find' } } as never
     const sheet = run.layers[run.layers.length - 1]!
     const opened = { ...net, opened: [sheet] }
-    expect(gateBlock(g.state, last, opened, sheet)).toBe('這一趟的目標是「找人」（find），還沒做到，不能就這樣離開。')
+    expect(gateBlock(g.state, last, opened, sheet)).toBe('這一趟的目標是「找人」，還沒做到，不能就這樣離開。')
     expect(gateBlock(g.state, { ...(last as object), goal: { kind: 'extract' } } as never, opened, sheet)).toBe('這一趟要把東西帶出來，還沒拿到，不能就這樣離開。')
     expect(gateBlock(g.state, { ...(last as object), goal: { kind: 'extract', got: true } } as never, opened, sheet)).toBeNull()
-    expect(gateBlock(g.state, { ...(last as object), goal: { kind: 'weird' } } as never, opened, sheet)).toBe('這一趟的目標是「weird」（weird），還沒做到，不能就這樣離開。')
+    expect(gateBlock(g.state, { ...(last as object), goal: { kind: 'weird' } } as never, opened, sheet)).toBe('這一趟的目標是「指定的事」，還沒做到，不能就這樣離開。')
     expect(gateBlock({ ...g.state, battle: {} as never }, last, opened, sheet)).toMatch(/戰鬥/)
   })
 })
