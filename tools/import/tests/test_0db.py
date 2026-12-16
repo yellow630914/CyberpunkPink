@@ -6,7 +6,7 @@
   E 到 G／X／T 仍然走得到（和 test_imp56 同一條規則）。
 - 待修 7：櫻町劇場通 E4 ↔ 排水大廳 E2 成對；F13 仍在、仍是緋櫻映畫本社 pit 入口的 from；F 連號。
 - 待修 8：月台市 F8「舊泵站的閘門」定名，井的地下層入口 from 指它；設計書不再寫「暫定」。
-- 待修 15：千歲的揭露條目有旗標 fc_hizakura_pick_tested（旗標有人立）；其餘 9 條仍 off，名單寫死，改了要同步改這裡。
+- 待修 15：千歲的揭露條目有旗標 fc_hizakura_pick_tested（旗標有人立）；其餘 4 條仍 off（0dp-1 補了 5 條），名單寫死，改了要同步改這裡。
 dev/work/0db-map-tails.md。
 """
 import json
@@ -246,9 +246,8 @@ def set_flags(o, acc):
             set_flags(x, acc)
 
 
-# 仍然沒有旗標、mode off 的 9 條：所屬的線沒寫，或只有互斥結局／選項才立的旗標。dev/work/0db-map-tails.md 第 4 項逐條寫理由。
-STILL_OFF = {'lore_secret_009', 'lore_secret_034', 'lore_secret_035', 'lore_secret_060', 'lore_secret_064', 'lore_secret_068',
-             'lore_secret_075', 'lore_secret_077', 'lore_secret_079'}
+# 仍然沒有旗標、mode off 的 4 條（0dp-1 之後）：所屬的線沒寫，或只有互斥結局／選項才立的旗標。dev/work/0db-map-tails.md 第 4 項逐條寫理由。
+STILL_OFF = {'lore_secret_009', 'lore_secret_075', 'lore_secret_077', 'lore_secret_079'}   # 0dp-1：034、035、060、064、068 接上了
 
 
 class RevealFlags(unittest.TestCase):
@@ -280,7 +279,7 @@ class RevealFlags(unittest.TestCase):
         with open(os.path.join(ROOT, 'tools', 'import', 'lore', 'reveal_gates.json'), encoding='utf-8') as f:
             g = json.load(f)['gates']
         self.assertEqual(len(g), 81)
-        self.assertEqual(sum(1 for v in g.values() if not v['flags']), 9)
+        self.assertEqual(sum(1 for v in g.values() if not v['flags']), 4)
         v = g['NPCS:966']
         self.assertEqual((v['flags'], v['basis'], v['tentative'], v['quest']), (['fc_hizakura_pick_tested'], 'line', True, 'fc_hizakura'))
 

@@ -4823,7 +4823,114 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3348 | 地圖只比視窗大 `EDGE_SLACK` 格以內時整邊都畫；更大的地圖捲到盡頭時最右、最下一格一定在視窗裡 | 0ir-M | ui/tests/fix/0ir-m.test.ts「蜂巢西棟小地圖」、ui/tests/world/M7-ui-gridmap-viewport.test.ts |
 | 3349 | 縮小階段框成底下一條時，主畫面底下讓出條的高度 | 0ir-M | ui/tests/fix/0ir-m.test.ts「副本縮小階段框」 |
 | 3350 | 茶水間事件（`cm_civilian_witness`）開場交代年輕社員是委託對象那家公司的員工 | 0ir-M | engine/tests/features/0ir-m.test.ts「茶水間事件」 |
-| 3351 | 自己發起的輿論戰每回合結束過 `opinion_rule.round_minutes`（240）分鐘；委託副本裡、直播時段裡、認輸、收買不花；規則表寫 0 就不花 | 0ir-M | engine/tests/features/0ir-m.test.ts「輿論戰每回合花時間」、engine/tests/features/M5-opinion-face.test.ts「副本裡的輿論戰」 |
+| 3351 | 自己發起的輿論戰每回合結束過 `opinion_rule.round_minutes`（120）分鐘；委託副本裡、直播時段裡、認輸、收買不花；規則表寫 0 就不花 | 0ir-M | engine/tests/features/0ir-m.test.ts「輿論戰每回合花時間」、engine/tests/features/M5-opinion-face.test.ts「副本裡的輿論戰」 |
 | 3352 | 單張失敗列有「知道了」，清掉那一張已結束的工作；沒設服務的失敗句在路由已接得上時不再顯示（日誌最後與單張圖兩處）。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
 | 3353 | 下載的圖檔名版本寫該版在清單裡的順位 `v{序號}`，不是時間戳。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
 | 3354 | 有工作或面板展開的插圖列在紀錄的工具列獨佔一行。 | 0ir-I | ui/tests/image/0ir-i-image-ui.test.ts |
+| 3355 | 正式世界走得到療養院的診間：玻璃岸別墅區 F8 是 `sanatorium`，站在 F8（白天）`bodyworkHere` 成立，站在大門 F3 與街上不成立；正式包裡擺 `sanatorium` 的只有這一處。 | 0ij-B | `engine/tests/features/0ij-b-places.test.ts`「療養院的診間」、`test_0ij_b.py::test_sanatorium_and_used_car_lot_placed` |
+| 3356 | 正式世界走得到二手車行：鏽帶東門外 F9 是 `used_car_lot`，白天 `shopHere` 是二手車行、買 `vh_yozakura_used` 的檢查通過，夜裡打烊，賣新車的加油站不賣二手車。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「二手車行」 |
+| 3357 | 白石門商店（`s_atoll_blackspring_f3`）只賣黑泉牌的武器與防禦構裝、沒有違禁、沒有鐵處女、沒有 SKIN。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「白石門的店」、`test_0ij_b.py::test_blackspring_gate_shop` |
+| 3358 | 環礁四件在員工區的固定子網每一層（九家 × 兩層）抽得到；`where` 不帶 `fixed` 的 `enter_floor`（前台、街上、一般子網）仍抽不到。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「環礁員工區的固定子網」 |
+| 3359 | 九張 `nm_atoll_*` 各有恰一個潛網點、`setup.fixed` 指得到、`map_atoll_staff` 兩層且圖例是全 NET_LEGEND、企業各不相同。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts、`test_0ij_b.py` |
+| 3360 | 正式包裡任務線讀的 `story:` 旗標都有寫入來源（任務點、結局、期限、事件、委託、戰敗事件、打工事件）；例外只能是白名單裡的，白名單和實際沒人寫的集合完全一樣，每筆有理由（engine/tests/data/0iq-flag-writers.test.ts ①）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
+| 3361 | 任務線當 `story:` 讀的名字沒有不帶前綴的寫入；任務線用 `flag { key }` 讀的不帶前綴旗標有 `later` 或事件寫；任務線以外的內容與 `later.requires` 讀任務線的旗標都寫 `story:<名字>`（同檔 ②～④）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
+| 3362 | 柚 ② 帶 60 天的期限：`cp_yuzu_secret` 立起後 59 天沒有 `cp_yuzu_taken`，過了 60 天立起 `story:cp_yuzu_taken`、② 關掉；① 不排 `later`（同檔「柚」兩條；tools/import/tests/test_0iq.py `Formal`）。 | 0iq | tools/import/tests/test_0iq.py |
+| 3363 | 阿返 1b、阿蓮 2b、陸伯 ② 讀 `later` 立的旗標：推開／借排的 `later` 到時間前不立、到時間立不帶前綴的旗標，之後那一點的旗標條件成立（同檔「later」兩條；test_0iq.py `Formal`）。 | 0iq | tools/import/tests/test_0iq.py |
+| 3364 | 吉祥物線的線索旗標 `mascot_head`、`mascot_route`、`coldstore_lead` 由事件與戰敗事件 `df_taken_balloon` 用 `story:` 寫，oth_balloon 讀得到（同檔「吉祥物」）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
+| 3365 | 任務點本文「期限：`deadline { … }`」轉成 `node.deadline`；寫法不對記 `node-shape`，參數讀不懂記問題（tools/import/tests/test_0iq.py `Deadline`）。 | 0iq | tools/import/tests/test_0iq.py |
+| 3366 | 戰敗挑事件時「主角有天使急救的資格」認正式包寫的 `story:angel_member`（不帶前綴的照舊認）。 | 0iq | engine/tests/features/M2-defeat.test.ts |
+| 3367 | 正式包：54 個任務點、60 處帶 `adult_scene`（任務點與選項照表）；例外 4 個（ntr_club 3、rg_ako 2、rg_lounge 2、fc_eden 2）不帶；除了例外，沒有任務點的 `design_note` 或玩家文字還留著場景規格 | 0is | engine/tests/data/0is-quest-scenes.test.ts |
+| 3368 | 轉換器對帳：設計書一點寫了幾個場景規格（有沒有反引號、簡寫、物件寫法、同上），轉出來的任務點與選項就要有幾處帶 `adult_scene`；少了記 `scene-lost` 並 hold；委託與輿論戰的任務點記 approx；重建後 `scene-lost` 0 條、暫不進包 0 條 | 0is | tools/import/tests/test_0is.py |
+| 3369 | `adult_scene` 的 `circles`、`with` 的代號只收 `$pc` 與 `$a`～`$d`；用了 `$a`～`$d` 的同一處要寫 `cast` 的那一位；`cast` 只跟同一處的 `adult_scene`、1～4 位、`role` 是 a～d 不重複且場景用得到、只有 `role`／`gen`；`gen` 只收 `gender`、`occupation`、`wealth_min`（0～5）、`age`（18～75 或區間）；違反是載入錯誤 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（一） |
+| 3370 | 任務場景開場時，`cast` 每一位依序經 `director.cast` 生成一位新角色：照寫的性別（沒寫的避開被關掉的）、成年、名字不重複、帶 `scene_temp` 與 `event_temp`；`$a`～`$d` 換成他們的 id；uid 推進一次；傳進來的設定不改 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（二） |
+| 3371 | `cast` 寫的性別全被對象篩選關掉（沒寫性別的照五種算）時，這一場不開、不生人，結果與旗標照給，不走 retry（選項本來就不是檢定失敗）；`when: always` 的檢定失敗在這時照舊走 retry | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（二、三） |
+| 3372 | 這一場的臨時對象不能認識（`meetNpc`、效果 `meet`）、不能另外互動，原因「X只在這一場，不會留在你的名單上。」 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
+| 3373 | 場景結束（`activity.end` 的 scene）時 `npcs.sweep` 把這一場的臨時對象一律丟掉：角色、生成資料、關係條目都不留，即使有關係條目也不升格、不進名冊 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
+| 3374 | 寫正文的登場角色（`questCast`）含這一步開出去的任務場景裡生成的臨時對象 | 0is | engine/tests/features/0is-quest-scene-temp.test.ts（三） |
+| 3375 | 正式包每一處 `$a`～`$d` 都有同一處的 `cast`，`cast` 照設計書的登場（13 處，照表）；整包 strict 載入，任務的載入檢查 0 個錯誤，`questWarnings` 沒有這些線的「全關掉之後，結局走不到」 | 0is | engine/tests/data/0is-quest-scenes.test.ts |
+| 3376 | 條件店：`shop.requires` 全部成立才進得去；不成立 `shopBlock`、`checkout` 都擋，原因句說缺什麼（好感、受邀、星期）；冠冕區接待處要緋櫻好感 20＋受邀、黑泉後堂要黑泉好感 10、特攻姬聚會場要特攻姬好感 10 且只在週六、員工福利社 9 間都要那家企業好感 20（0iv 改；原本是員工證）；13 間福利社的 `requires` 都過核心條件的格式檢查（測試：「0ij-A ① 條件店」五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3377 | 員工福利社的構裝：自家牌子（崑崙＝織女牌、夜鶯、萬華鏡、黑泉）I～II 級、不含違禁，店型 `net_shop_staff` × 0.8，貨架價是表價的八折（同上第五條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3378 | 許可的構裝買的時候查執照：`scan_permit` 的店買 `permit` 的構裝，背包沒有帶 `license` 標籤的東西就擋、原因指到貞網局；登記與自由的不查；暗礁的三種攤位不查；網內許可證 C$500，買到手就是執照（「0ij-A ③」前三條）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3379 | 二手收購（0ip-B 的補測試）：備用的構裝收得回去、收購價低於買價、照遞減；六種收貨的網內店型都收構裝、辦證窗口不收（同上第四條；改寫 0ip-b.test.ts 的「網內的店種都收構裝」：`net_office` 例外；這一條是 3335 的修改）。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3380 | 訂做：`order_days` 的店買了不進背包、記一筆訂單、錢當場付；沒到期不送；到期由 `time.passed` 送進背包（報告 `trade.deliver`）、只送一次；不是訂做的店照舊當場拿到。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3381 | 預約：`reserve_dc` 的店沒預約買不了（原因寫預約與 DC）；預約是交涉檢定（報告 `trade.reserve`），成功這一週買得了、失敗要等下週；這一週已經約過不能再約；換週（週一 06:00）要重約；不用預約的店不能約。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3382 | 保固：`warranty` 的店買到的構裝每一件記一次免費修（`ext.trade.warranty`）；別的店買的不記。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3383 | 老攤：`bug_die` 的店每件買的擲 1d(bug_die)，擲到 1 記後門或追蹤器（`ext.trade.bugs`）；同一個存檔同一件結果固定；約 1/6；結帳推進游標；沒有 `bug_die` 的店不擲。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3384 | 換櫥窗：`showcase` 的店每期輪一件限定款上架（標 `limited`），同一期看幾次都一樣、兩種限定款都會輪到、限定款不在常駐的 `fixed_skins`；換期倒數正確。 | 0ij-A | engine/tests/features/0ij-a.test.ts |
+| 3385 | 轉換器（tools/import/tests/test_net_shops.py）：條件店與機制欄位只掛在 SITES 寫了的店上；福利社 9 間各有 `requires`、有自家構裝的 4 間多一間；`scan_permit` 只在三種網內店型；SKIN 不賣清單照新資料（限定款算賣出）。 | 0ij-A | tools/import/tests/test_net_shops.py |
+| 3386 | 事件寫 `guarantee_once` 時，條件第一次全部成立的那個觸發點一定放行（範圍的機率是 0 也送），並記進 `state.ext.director.guaranteed` | 0it | engine/tests/features/0it.test.ts「條件成立的第一個 daily 一定送出」 |
+| 3387 | 條件沒成立（或被題材篩選關掉）的觸發點不送、不記；成立的下一個觸發點才送 | 0it | engine/tests/features/0it.test.ts「條件沒成立不送」「被玩家的題材篩選關掉的不送」 |
+| 3388 | 只保底一次：送過之後條件照樣成立也不再保底；之後照範圍的機率與 `repeat_days`（間隔內不來、過了又來，`guaranteed` 不變） | 0it | engine/tests/features/0it.test.ts「只保底一次」「保底之後照原本的機率與 repeat_days」 |
+| 3389 | 別的活動擋著時保底延後，沒放行就不記，從佇列放行時才記、不重複排隊 | 0it | engine/tests/features/0it.test.ts「別的事件視窗開著時延後」 |
+| 3390 | `guarantee_once` 要是布林、不能和 `chain_only` 同寫 | 0it | engine/tests/features/0it.test.ts「格式」 |
+| 3391 | 正式包「牆薄一點」（`wa_mm_queen_thin`）寫 `guarantee_once`，整包只有它；沉溺 100 以上且夜后的門開著時第一個 `daily` 一定送出並記保底；沉溺 99、門被 `ai:夜后` 關掉時不送、不記，打開後才送 | 0it | engine/tests/features/0it.test.ts「正式包：夜后『牆薄一點』」四條 |
+| 3392 | 轉換器讀類型一行的 `` `guarantee_once` `` 與 `` `guarantee_once: true/false` ``；「牆薄一點」轉出 `guarantee_once: true`，包裡只有這一件 | 0it | tools/import/tests/test_0it.py |
+| 3393 | 一局進行中改內容篩選，寫進這一局的 `state.rules.contentOff` 並立刻生效（關掉的標籤事件與選項馬上不出現，打開就回來）。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3394 | 當局的篩選跟著存檔：存、開新局、讀回來之後還在。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3395 | 當局的篩選與下一局建角的預設分開：遊戲中改不動設定 store 的值，`rulesFromUi` 的輸出不變；設定頁有局時顯示的是當局的值。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3396 | 沒有進行中的局時，設定頁的篩選改的是下一局建角的預設，store 的 `contentFilter.set` 回「還沒有主角。」；說明文字與實際行為一致。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3397 | 設定頁一列對到引擎 contentOff 的一組標籤，轉換只增減那一組、不動別的。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3398 | 預約是引擎的 `trade.reserve` 報告、結果記在這一週、貨架擋依 `buy_block` 更新、這一週不能再約、按鈕不用 `disabled`。 | 0iu-A | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts |
+| 3399 | 送給引擎 `rules` 變更的 `contentOff` 沒排序、有重複也收：先正規化（排序、去重）再和清過的值比，存進去的是正規化後的值；標籤本身不合格式的（空字串、前後有空白）照舊被拒且狀態不變。（0iu-B 由「要送清過的形狀、否則被拒」改成「正規化後收下」） | 0iu-A、0iu-B | ui/tests/fixui/0iu-a.test.ts、engine/tests/features/0iu-a.test.ts、engine/tests/features/0iu-b.test.ts |
+| 3400 | 員工福利社 9 間與 4 間自家構裝店的進門條件是那家企業的好感 20 以上；好感 19 擋下、原因句寫好感且不寫員工證；舊的員工證旗標立了也進不去；好感 20 買得到。 | 0iv | `engine/tests/features/0ij-a.test.ts`「員工福利社 9 間（0iv）」；`tools/import/tests/test_net_shops.py`（13 間 `requires` 都是 `favor` 20） |
+| 3401 | 環礁員工區九張固定子網的進入條件是那家企業的好感 20 以上（`net_map.requires`）；19 時 `fixedBlock` 擋下、原因寫好感，20 放行；潛網點不設 `when`、說明不寫員工證。 | 0iv | `engine/tests/features/0ij-b-places.test.ts`「進入條件是那家企業的好感 20 以上」；`tools/import/tests/test_0ij_b.py::test_net_map_requires_corp_favor` |
+| 3402 | 保固與老攤只寫在店的說明（`perks.notes`）：「售價已含一次原廠維修」「貨來路不明，可能藏著後門或追蹤器」；沒有新增免費修的邏輯或掛點（既有的記錄測試維持）。 | 0iv | `engine/tests/features/0ij-a.test.ts`「0iv：保固與老攤的效果寫在店的說明」 |
+| 3403 | 白石門一致：商店 6 件黑泉合法構裝、沒有 SKIN（既有，`test_0ij_b.py::test_blackspring_gate_shop`、`0ij-b-places.test.ts`「白石門的店」）；本單只改設計書句子，docs 檢查 0 個問題。 | 0iv | engine/tests/features/0ij-a.test.ts |
+| 3404 | 正式規則表 `roster_rule/default` 帶 `trust`：親密度 20；13 位夥伴對到各自的 `cp_<夥伴>_trust`（照 QUESTS「夥伴線」；小麥是 `cp_mugi_trust`、久我玲是 `cp_rei_trust`），13 個 npc 都在正式內容裡。內建的預設（`DEFAULT_ROSTER_RULES`）沒有 `trust`。（「預設規則有 trust」；engine/tests/data/M2-data-rules.test.ts 的 roster_rule 逐格比對把 `trust` 兩邊拿掉） | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3405 | 任務檢查（`buildIndex` 的 `scanOther`）把每一筆 `roster_rule` 的 `trust.flags` 的值算成寫入來源，寫的人記 `roster_rule/<id>`；正式包任務線讀的 `cp_*_trust` 剛好就是那 13 個；0iq 資料測試的白名單不再有它們（「任務線讀的 cp_*_trust 剛好就是」；engine/tests/data/0iq-flag-writers.test.ts ①）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3406 | 委託做完（`activity.end`，kind `commission`、outcome `done`）時，照 `state.party` 的順序、略過主角，`trust.flags` 有他、親密度 ≥ `trust.affinity`（剛好等於也算）、`story:<旗標>` 還不是 `true` 的人，回傳變更 `{ op: 'flag', key: 'story:<旗標>', value: true }` 與一行「（名）開始信任你，說出了自己想要的東西。」；同時在隊上的兩位各立各的（「隊上的小麥親密度 25」「親密度剛好 20 也算」「已經立過不再寫」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3407 | 實際走 `commission.finish`：旗標進狀態，做完那一份報告的 `narration.results` 有那一行；同隊親密度不夠的人不立（「實際做完一件委託」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3408 | 不立的情況：委託失敗（`failed`）、撤退（`retreat`）、別種活動（戰鬥）、不在隊上（只有親密度）、同行（名冊的 `tagalong`、不在 `state.party`）、親密度不夠、已經立過、不在 `trust.flags` 裡的人、主角自己；資料沒寫 `trust` 時什麼都不做（「不在隊上…都不立」「撤退（retreat）不立」「主角自己不算」「沒寫 trust 照舊」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3409 | 不回溯：做完委託時親密度不夠、之後親密度才到門檻，旗標不會自己立；下一次一起做完委託才立（「不回溯」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3410 | 載入檢查：`trust` 不是物件、少了 `affinity` 或 `flags`、多了別的鍵、`affinity` 不是 0～100 的整數、旗標名寫了 `story:` 或不是小寫英文數字底線 → `ContentError`（load）；`flags` 的 npc 不在 `npc` 內容裡 → `ContentError`（ready），訊息是「roster_rule/<id>.trust.flags.<npc>：npc 內容裡沒有 <npc> 這個人」（「旗標寫了 story:」「載入錯誤指到那一筆」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3411 | 鉻娘線 4c：在委託 4 之後、讀 `fc_chrome_c_photo_done`；表演與交涉各一個 DC 19，成功立 `fc_chrome_anchored`、失敗立 `fc_chrome_pushed`；「不給她看」立 `fc_chrome_pushed`；4a／4b 照舊讀這兩個旗標；沒有 `dc_if`（照片與 `photo_whole` 是委託內部的連動，任務讀不到） | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（鉻娘線） |
+| 3412 | 萬華鏡 2a、崑崙 2a、胭脂 3b 在委託後面問一次：各立 `fc_kaleido_kept_dirt`、`fc_kunlun_copy`、`fc_rouge_sk_eden_known`；萬華鏡 ③ 與崑崙 ③ 要等 `_asked` 旗標；`fc_kunlun_copy`、`fc_rouge_sk_eden_known` 的讀法不變 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（萬華鏡、崑崙、胭脂） |
+| 3413 | 要地事件 `si_hoko_review`：奉公課分館 1F 進場；有社員與 untuned 旗標才出現；表演 DC 16，成功沒有後果，失敗立 `story:fc_hizakura_exposed_untuned`、緋櫻敵對值 +20、清掉 `story:fc_hizakura_member`（實際結算過） | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（年度複檢） |
+| 3414 | 卡門的鉤子兩件街頭事件：櫻町千本通；已有 `story:lg_carmen_clause` 就不再出現；一件要卡門在場、一件要燈或柚在場；選項立 `story:lg_carmen_clause` | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（卡門） |
+| 3415 | 阿蓮與陸伯的「借」各加一筆帳單（阿蓮的帳 75×8、胭脂堂的借款 263×8，`pay: either`，實際結算得到 `bills.extra`）；「還清」那一點（阿蓮 2c、陸伯 1b）只讀還清旗標，結果是對方親密度 +8，原本的 2b／② 不加 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（借款） |
+| 3416 | 伊莉莎 ③ 的結果排 `later`（72 小時、`fx_eliza_cat_late`），到時間才立；④ 用 `flag { key }` 讀 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（伊莉莎的貓） |
+| 3417 | fc_hizakura 5「誘惑他」與 rg_lock 4「請牠讓你進門」的 `adult_scene.when` 是 `success`；fc_hizakura 5 沒寫 `fail`、rg_lock 4 的失敗支照舊；正式包裡 `when: always` 且帶檢定的任務選項，不含這兩條線 | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（0is 兩處）；`0bs-quest-option-fail.test.ts` 的 always 盤點（65／4） |
+| 3418 | 遊戲內的 🔞 只出現在「選了會進成人場景」的選項上，由引擎旗標（事件 `scene`、任務 `adult`）決定，不寫在選項名稱裡；pack 裡沒有 label 含 🔞。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（任務視窗 `adult` 旗標、事件 `scene` 旗標、pack label 無 🔞）、`ui/tests/fixui/0iu-b.test.ts`（`withAdultMark`、EventBody／QuestDialog 轉譯）、`tools/import/tests/test_0iu.py`（label 去 🔞、pack 無 🔞、`org_pleasure/3` 是普通選項） |
+| 3419 | 「修女」題材在 `THEMES` 是扮相軸、對到風格 id `nun` 與 AI「神父不在」；關掉會寫入五種拼法。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（題材表對 `style_tags.json`／`rogue_ai`）、`ui/tests/fixui/0iu-b.test.ts`（`FILTER_ROWS`／`FILTER_TAGS`／預設／`rulesFromUi`／`contentOffWith`） |
+| 3420 | 修女關掉時：`ai_absolve`、`rg_absolve`、`df_farm_fields`、夜間技能「不可以喔」、`fc_blackspring/2b`「走進格窗的另一邊」不出現；打開回來。 | 0iu-B | `engine/tests/features/0iu-b.test.ts` |
+| 3421 | 設定頁（遊戲中）與建角畫面都有「修女」列，遊戲中切換寫進當局的 `contentOff`。 | 0iu-B | `ui/tests/fixui/0iu-b.test.ts`（設定頁切換、NewGameScreen 用 `FILTER_ROWS`） |
+| 3422 | 傳奇目擊十二件：包裡的 `ev_st_lg_*`、`nt_lg_*`、`cm_net_lg_*` 恰好是 NPCS 10.8 表格那十二列，範圍對（街頭 9、內海 2、委託 1）、類型都是傳聞 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「表格十二列各一件事件」） |
+| 3423 | 目擊只立 `lg_<名字>_seen／_met`：每件都立自己那位的 `story:lg_<名字>_seen`；有說話選項的另立 `_met`，`_met` 一定和 `_seen` 在同一個選項；不立別的旗標、沒有戰鬥 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「每件都立……」） |
+| 3424 | `lg_` 的寫入者：六位的 `_seen`、五位（除諾瓦）的 `_met` 在任務索引的 writers 裡；`lg_nova_met` 目前沒有（等使用者決定，補好之後把測試改成六位） | 0dp-0 | engine/tests/data/0dp-0.test.ts（「旗標有人寫」） |
+| 3425 | 表格沒寫的數字照暫定：一成的機會取權重 1，每月一次 30 天，每週一次 7 天，諾瓦的鳥在追蹤度 60 以上、兩個選項都追蹤度 −10 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「照表格寫的條件」「諾瓦的鳥」） |
+| 3426 | 九號塔入口旗標有寫入者：`st_tower9` 入口 `requires` 讀的旗標恰好是 `site:t9:hebo_map`、`site:t9:nora_guide`，各有一件事件寫；立起之後入口條件成立 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「st_tower9 每個入口……」「實際跑」） |
+| 3427 | 九號塔事件的門檻：何伯：在場、親密度 30 以上、還沒有旗標；野良：野良好感 20 以上或小麥在隊、深夜、間隔 7 天、還沒有旗標 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「何伯的圖：……」） |
+| 3428 | `quest_hook:*` 任務可直接讀：五個旗標各有一件事件寫（不帶 `story:`）；任務以 `requires.flag.key` 讀它時載入檢查沒有問題、也不被算成要補前綴的名字；包裡任何任務讀 `quest_hook:*` 都要有事件寫它 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「五個旗標各有事件寫它」「任務線讀 quest_hook」「現在包裡沒有任何任務線讀……」） |
+| 3429 | 筆數不變：lore_entry 328、quest 188 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「世界書條目數不變」） |
+| 3430 | `fc_hizakura` ⑤ 只挑人：三個選項各立一個互斥旗標（`fc_hizakura_pick_shizuka`、`_kuga`、`_masatsugu`），不帶檢定、標籤與場景 | 0dp-1 | engine/tests/data/0dp-1.test.ts（緋櫻線 ⑤） |
+| 3431 | 5b、5c、5d 每人一組調查／威嚇／誘惑（DC 19）；誘惑帶 `tendency:女僕`、場景 `when: success`、對象是被試的那一位（`npc_shizuka`、`npc_kuga`、`npc_masatsugu`，固定 NPC、沒有 cast）、沒寫 fail；標籤只在三個誘惑選項上 | 0dp-1 | engine/tests/data/0dp-1.test.ts（5b／5c／5d）；`0h-content-fixes`、`0iq-c-quest-gaps`、`0is-quest-scenes` |
+| 3432 | 5e 立 `fc_hizakura_masatsugu_secret` 與 `fc_hizakura_pick_tested`，只有挑了正嗣的路走得到；5f 立 `fc_hizakura_house_rules`；5a 讀 `fc_hizakura_house_rules`；每條走到結局的路都經過 5f；挑了正嗣的路都經過 5e；三個人只會挑一個；原本的 `fc_hizakura_pick_tested` 每條路都立 | 0dp-1 | engine/tests/data/0dp-1.test.ts（5e／5f、每條路） |
+| 3433 | `fc_guard` 3d 在 3b 之後、3c 之前，立 `fc_guard_che_secret`，3c 讀它；三個結局都經過 3d | 0dp-1 | engine/tests/data/0dp-1.test.ts（fc_guard） |
+| 3434 | `fc_bare` 2c 在兩次拔橋之後、金主之前，立 `fc_bare_jonah_secret`，3 讀它；兩個結局都經過 2c；`fx_monroe` 不動 | 0dp-1 | engine/tests/data/0dp-1.test.ts（fc_bare） |
+| 3435 | `cp_shiori` 1d 在停播一週之後、② 之前，立 `cp_shiori_theo_secret`，② 讀它；三個結局都經過 1d；不在 ntr_club | 0dp-1 | engine/tests/data/0dp-1.test.ts（cp_shiori） |
+| 3436 | 新節點（5e、5f、3d、2c、1d）有正文、不帶成人場景；世界書 034、035、060、064、068 的揭露條目 mode keyword、gate 讀上面的旗標（`story:` 加在前面），何伯、嵐、宵、諾瓦四條仍 off；quest 188、lore_entry 328 | 0dp-1 | engine/tests/data/0dp-1.test.ts（新節點、世界書）；`tools/import/tests/test_imp51.py`、`test_0db.py` |
+| 3437 | 五條線進包：id `oth_unload`、`oth_auction`、`oth_rescue`、`oth_tank`、`oth_ward`，`line: other`，點數 4、3、5、5、4，每點有正文 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「五條線都在」） |
+| 3438 | 開頭都是 `auto`，條件讀 `requires.flag.key: quest_hook:…`，不帶 `story:` 前綴；五個旗標各由事件的一個選項寫 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「開頭是 auto」「開頭讀的旗標各有事件寫它」） |
+| 3439 | 任務讀的旗標都有人寫；立的旗標有人讀或是結局；任務索引的 writers 有這些旗標 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「任務讀的旗標都有人寫」「讀的旗標在任務索引裡」）；`0iq-flag-writers.test.ts` |
+| 3440 | 結局恰好是工單列的那幾個，每個結局由一個選項走到 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「結局恰好是工單列的那幾個」） |
+| 3441 | 載入檢查：全包任務檢查對這五條線沒有問題 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「載入檢查」） |
+| 3442 | D1：奉公課分館 3F 開始，戰鬥是家政課，戰敗 `df_tuning_hokouka`，結局三選一 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D1） |
+| 3443 | D2：樂園 2F，買下債權 C$12000，撤下記 `owed` 白薇中，不掛標籤 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D2） |
+| 3444 | D3：樂園 B1 開始，三個落腳處各要勢力好感 20，戰敗 `df_contract_eden`，掛 `contract_dom` | 0dp-2 | engine/tests/data/0dp-2.test.ts（D3） |
+| 3445 | D4：蜜腺 B2 開始，戰敗 `df_lab_sanatorium`，結局「證人」立旗標、這條線不讀它 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D4） |
+| 3446 | D5：蜜腺 B1 開始，沒有戰鬥 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D5） |
+| 3447 | 五條線沒有成人場景、沒有血腥與懷孕的字眼 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「沒有成人場景」） |
+| 3448 | 筆數：quest 193、lore_entry 328、event 812 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「筆數」）；`0dp-0.test.ts`、`0dp-1.test.ts` |
+| 3449 | 正式包的任務點，只要有選項掛了內容篩選標籤，敘述裡不寫「也可以」「兩條路」等先數出選項的字；蜜腺、夜鶯、黑泉的敘述是「由你決定」且玩家字裡沒有設計備註。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3450 | 歡場「代班」任務點的敘述寫明「這一班沒談出結果，下一班他還會再來」。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3451 | 夜鶯 2a 兩個選項成功時的結果文字相同且不是空的。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3452 | 賣分頁一列的價與拆解取自車裡同一列（引擎的結帳預覽），車裡有同類別的賣時拆解多一步收購遞減，標籤倍率同源。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3453 | 背包構裝的說明只寫一次（`ItemInfo` 的 `noDesc`）；「賣給這裡」的價錢用實際收錢的錢包（`sellPoolOf`）。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3454 | 輿論戰的時段名照開戰時刻加每回合分鐘數算（`slotNameAt`；09:12 起是上午、中午、中午、下午、下午、黃金時段；委託副本與直播裡沒有時段名）；`view.slots` 與回合圓點、結束回合紀錄同源。 | 0iu-C | `engine/tests/features/0iu-c.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts`（0iu-C 一節） |
+| 3455 | 輿論戰分出勝負後，結束回合、佔領、認輸是 `aria-disabled`（不用 `disabled` 屬性）；結算的後果同一種數字（公信力、訂閱）只一行（`mergeFlat`），結算卡不重複寫同一句。 | 0iu-C | `engine/tests/features/0iu-c.test.ts`、`ui/tests/opinion/M5-ui-opinion.test.ts` |
+| 3456 | `cm_body_found` 的名稱、開場、選項不出現「保全」「儲藏室」「綁」「門板」。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3457 | 副本的檢定按鈕不寫「擲一次」，寫失敗可以再試。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3458 | 警戒跨過 100 的句子寫出「最後一個階段」「變難」「評價」。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3459 | 任務日誌下一步缺多個條件時用「；」分開。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
+| 3460 | 在格子圖上、視野外的人，原因句寫「在這一塊裡，只是你現在看不到」，不說他不在。 | 0iu-C | `engine/tests/features/M6-npc-people.test.ts`、`0gz-meet-visible.test.ts` |
+| 3461 | 沉溺條對玩家用「你」。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |

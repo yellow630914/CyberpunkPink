@@ -61,7 +61,8 @@ export function withEntry(ext: Ext, entry: AlertLogEntry): Ext {
  * 60：增援加進下一場；100：目標轉移或最後一段變難一級（委託那邊處理，這裡只說一句）。
  */
 export function crossLine(before: number, after: number): string {
-  if (before < 100 && after >= 100) return '警戒到頂了。'
+  // 0iu-C：只寫「到頂了」玩家不知道代表什麼；寫出後果（最後一段的遭遇升一級、動手的檢定變難一級）與結算的扣分
+  if (before < 100 && after >= 100) return '警戒到頂了：這件委託最後一個階段的遭遇升一級，要動手的檢定也變難一級；結算的評價會扣分。'
   if (before < 60 && after >= 60) return '警戒到了 60，下一場會有增援。'
   return ''
 }

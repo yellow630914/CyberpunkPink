@@ -14,7 +14,7 @@
 // 狀態 state.ext.opinion.war（形狀見 War）。只經由變更 opinion.war 寫（整份換；一份報告一個戰役，不會疊）。
 
 import type { Change, GameState, Kernel, Origin } from '../../core'
-import { clone, isRecord, isSafeInt } from '../../core'
+import { SEGMENT_IDS, clone, fromMinutes, isRecord, isSafeInt, segmentOf, toMinutes } from '../../core'
 import type { ContentEntry } from '../../core'
 import type { OpEffect, OpPassive } from './hooks'
 import { parseWhen } from './when'
@@ -83,6 +83,16 @@ export const ROWS = ['circle', 'main', 'street'] as const
 export type Row = (typeof ROWS)[number]
 export const ROW_NAME: Record<Row, string> = { circle: '圈子', main: '主流', street: '街頭' }
 export const SLOTS = ['清晨', '上午', '中午', '下午', '黃金時段', '深夜'] as const
+
+/**
+ * 輿論戰一個回合的時段名（0iu-C）：照那一刻的遊戲時間（清晨、上午……深夜），不照回合編號——每回合 120 分鐘、時段 4 小時，
+ * 從上午開戰，第 1、2 回合都是上午，第 3、4 回合是中午。minutesFromNow：離這一刻幾分鐘（這一回合是 0，之後的回合是 回合差 × round_minutes）。
+ * 時間不走的時候（委託副本的輿論面、直播的時段：時間照階段與開播時數算）沒有時段名，回 null；呼叫的人只寫「第 N 回合」。
+ */
+export function slotNameAt(k: Pick<Kernel, 'activity' | 'timeRules'>, state: GameState, minutesFromNow = 0): string | null {
+  if (k.activity.active(state).some((a) => a.kind === 'commission' || a.kind === 'live')) return null
+  return SLOTS[SEGMENT_IDS.indexOf(segmentOf(fromMinutes(toMinutes(state.time) + minutesFromNow), k.timeRules))] ?? null
+}
 export const CENTER: Cell = 'kaleido'
 
 export const isCell = (v: unknown): v is Cell => typeof v === 'string' && (CELLS as readonly string[]).includes(v)
@@ -154,7 +164,7 @@ export interface OpinionRules {
   /** 對手一回合最多掃幾輪行動表（V39） */
   sweeps: number
   /**
-   * 每回合過幾分鐘（使用者 2026-12-16：輿論戰每回合花時間）：一回合是一天裡的一個時段（OPINION 4.2），一個時段 4 小時（CORE_RULES 時間一節：一天六個時段）＝ 240，
+   * 每回合過幾分鐘（使用者 2026-12-16：輿論戰每回合花時間）：每回合 120 分鐘（使用者 2026-12-16 從 240 改 120；原依據：一回合是一天裡的一個時段（OPINION 4.2），一個時段 4 小時（CORE_RULES 時間一節：一天六個時段）＝ 240，
    * 六回合剛好一天、小的議題四回合 16 小時。每一回合結束（對手做完）加一次；委託副本裡（時間照階段算）與直播的時段裡（時間照開播的時數算）不另外加；認輸、收買不花。
    */
   round_minutes: number
@@ -199,7 +209,7 @@ export interface AfterRule {
 export const DEFAULT_OPINION_RULES: OpinionRules = {
   rounds: 6, short_rounds: 4, open_hand: 3, draw: 2, hand_max: 5, ep_base: 2, empty_def: 2, foe_def_base: 3, voice_max: 10, wind_max: 5, big_gap: 4,
   grade_fuel: [0, 0, 1, 1, 2], line_cred: { high: 60, low: 30 },
-  army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3, round_minutes: 240,
+  army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3, round_minutes: 120,
   // custom 這一項留著（格式與舊的內容包照讀），但已經不用到：自訂難度讀存檔規則的 rules.prOffset（foe.ts 的 prPoints）
   pr_by_difficulty: { story: -1, easy: -1, normal: 0, hard: 1, legend: 2, custom: 0 },
   ep_paths: { streamer: 'up', idol: 'up', socialite: 'down', fixer: 'down' }, ep_cap_max: 3, desk_max: 2, bring_max: 6,

@@ -6,7 +6,7 @@ import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../..
 import { clamp, clone, deriveRng, foldBeats, foldChange, foldKey, meterOf, type Rng } from '../../core'
 import { scoreOf, cellsOwnedBy } from './board'
 import type { CityEffect, Outcome, OpinionRules, EndBy, War, WarResult } from './model'
-import { CELLS, CELL_NAME, SLOTS, WAR_OP, cardCatalog, cityCatalog, opinionRules } from './model'
+import { CELLS, CELL_NAME, WAR_OP, cardCatalog, cityCatalog, opinionRules, slotNameAt } from './model'
 import type { Who } from './model'
 import type { Env } from './mods'
 import { modSum } from './mods'
@@ -40,6 +40,16 @@ export class Run {
   note(text: string, o: { tag?: string; data?: Record<string, unknown>; plain?: string; actor?: string } = {}): void {
     this.beats.push({ layer: 'meat', text, ...(o.actor ? { actor: o.actor } : {}), ...(o.tag ? { tag: o.tag } : {}), ...(o.data ? { data: o.data } : {}) })
     if (o.plain) this.plain.push(o.plain)
+  }
+
+  /**
+   * 這一回合（round 預設是現在這一回合）開始時的時段名（0iu-C）：照遊戲時間，這份報告裡前面的回合已經推進的時間（changes 裡的 time）算進去；
+   * 時間不走（委託副本、直播，或規則表 round_minutes 是 0）沒有時段名，回 null。
+   */
+  slotName(round: number = this.w.round): string | null {
+    if (this.rules.round_minutes <= 0) return null
+    const pending = this.changes.reduce((n, c) => (c.op === 'time' && typeof c.minutes === 'number' ? n + c.minutes : n), 0)
+    return slotNameAt(this.k, this.state, pending + (round - this.w.round) * this.rules.round_minutes)
   }
 
   // ---- 兩個數字 ----
@@ -172,8 +182,9 @@ export class Run {
       w.stun = true
       for (const s of w.desk) s.ep = 0
     }
-    const slot = SLOTS[w.round - 1] ?? `第 ${w.round} 回合`
-    this.note(`—— 第 ${w.round} 回合・${slot} ——`, { tag: 'opinion.round', data: { round: w.round, rounds: w.rounds }, plain: `${slot}的時段開始了。` })
+    // 時段名照這一刻的遊戲時間（0iu-C：以前照回合編號排，第 1 回合叫「清晨」，右上的時間卻是 09:12）；時間不走的時候只寫第幾回合
+    const slot = this.slotName()
+    this.note(`—— 第 ${w.round} 回合${slot ? `・${slot}` : ''} ——`, { tag: 'opinion.round', data: { round: w.round, rounds: w.rounds }, plain: slot ? `${slot}的時段開始了。` : `第 ${w.round} 回合開始了。` })
     this.flipCity()
     const got = this.draw(this.rules.draw)
     if (got.length > 0) this.note(`你抽了 ${got.length} 張牌：${got.map((id) => `「${this.cardName(id)}」`).join('、')}。`, { tag: 'opinion.draw', data: { cards: got } })

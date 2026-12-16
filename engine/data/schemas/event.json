@@ -226,6 +226,13 @@
         "help": "true：範圍的機率擲不到，只有指示 chain 與效果 event_seed 開得了（triggers 仍要寫：event_seed 長出來之後等哪一個觸發點）。"
       }
     },
+    "guarantee_once": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "條件第一次成立時保底送一次",
+        "help": "true：requires、where、when、repeat_days 與內容篩選第一次全部成立的那個觸發點一定放行（不擲範圍的機率與冷卻），只保這一次；放行過就記在存檔，之後照原本的機率與 repeat_days。不能和 chain_only 同寫。"
+      }
+    },
     "repeat_days": {
       "type": "integer",
       "minimum": 0,
@@ -1776,7 +1783,8 @@
           ]
         }
       ],
-      "chain_only": false
+      "chain_only": false,
+      "guarantee_once": false
     },
     {
       "id": "ev_demo_stages",

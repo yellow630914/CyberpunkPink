@@ -47,6 +47,18 @@ function substitute(e: unknown, foe: string | undefined, pc: string | undefined)
   return ok && isRecord(out) && typeof out.kind === 'string' ? (out as Fx) : null
 }
 
+/** 同一種、沒有對象的數字效果（公信力、訂閱）合成一筆：結果那一列的 −3 與街頭格的 +1 玩家只要看到淨值（0iu-C）。合起來是 0 就不寫。 */
+export function mergeFlat(list: Fx[]): Fx[] {
+  const out: Fx[] = []
+  for (const e of list) {
+    const flat = (e.kind === 'credibility' || e.kind === 'subs') && Object.keys(e).length === 2 && typeof e.amount === 'number'
+    const same = flat ? out.find((o) => o.kind === e.kind && Object.keys(o).length === 2 && typeof o.amount === 'number') : undefined
+    if (same) same.amount = (same.amount as number) + (e.amount as number)
+    else out.push({ ...e })
+  }
+  return out.filter((e) => !((e.kind === 'credibility' || e.kind === 'subs') && Object.keys(e).length === 2 && e.amount === 0))
+}
+
 /** 這一場結束時要給的後果：變更、給玩家看的句子、結算的效果。 */
 export function consequences(run: Run): AfterResult {
   const { k, state, w } = run
@@ -98,7 +110,7 @@ export function consequences(run: Run): AfterResult {
 
   // 沒有人註冊的、格式驗不過的略過，不擋結算
   const ctx = effectCtx(k, state, { source: 'builtin' })
-  const ok = list.filter((e) => {
+  const ok = mergeFlat(list).filter((e) => {
     const good = k.effects.has(e.kind) && k.effects.validate([e], ctx).length === 0
     if (!good) skipped.push(e.kind)
     return good

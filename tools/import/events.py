@@ -735,6 +735,8 @@ def convert_one(re_ev, doc, h2_scope, names, rules, d, doc_key: str, rel: str, u
         e['weight_mods'] = wm
     if w.chain_only or tp.get('chain_only'):
         e['chain_only'] = True   # BM6
+    if tp.get('guarantee_once'):
+        e['guarantee_once'] = True   # 0it：條件第一次成立時保底送一次（類型一行的 `guarantee_once: true`）
     if 'category' in tp:
         e['category'] = tp['category']
     if 'repeat_days' in tp:

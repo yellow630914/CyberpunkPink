@@ -358,6 +358,42 @@
         "label": "see_per_hide",
         "readonly": true
       }
+    },
+    "trust": {
+      "type": "object",
+      "properties": {
+        "affinity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "親密度門檻",
+            "help": "親密度到這裡（含）才立（NPC_SYSTEM 10.3：20）",
+            "readonly": true
+          }
+        },
+        "flags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "x-cpp": {
+            "label": "夥伴與旗標",
+            "help": "npc 的 id → 他的信任旗標名（不寫 story:，引擎加；小寫英文、數字、底線）；npc 要在 npc 內容裡",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "affinity",
+        "flags"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "夥伴的信任旗標",
+        "help": "委託做完的那一刻，隊上（主角以外、不含同行）親密度到門檻、旗標還沒立的夥伴立 story:<旗標>（NPC_SYSTEM 10.3 第 2 段；不回溯）。不寫就沒有這條規則"
+      }
     }
   },
   "required": [
@@ -410,7 +446,13 @@
       ],
       "see_base": 10,
       "see_per_affinity": 20,
-      "see_per_hide": 2
+      "see_per_hide": 2,
+      "trust": {
+        "affinity": 20,
+        "flags": {
+          "npc_xiaomai": "cp_mugi_trust"
+        }
+      }
     }
   ]
 }

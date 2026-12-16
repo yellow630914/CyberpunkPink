@@ -75,7 +75,7 @@ describe('內容篩選的名字表', () => {
       expect(r.hint).toBe(info.note)
     }
     expect(FILTER_ROWS).toHaveLength(16 + themes.length)
-    expect(themes).toHaveLength(23)
+    expect(themes).toHaveLength(24)   // 27 個傾向標籤題材去掉四個併進別列的（拘束、公開、NTR、性別流動）是 23，加扮相軸的「修女」（0iu-B）是 24
   })
 })
 

@@ -4,7 +4,7 @@
 //   街區（只寫區的出沒挑一塊，model.ts 的 resolveHaunt）→ 格子（寫了設施站那一間的 F 格，沒寫站街上的 standCells；pickCell 取最小）。存檔沒有任何位置。
 // - 兩個判斷（P7）：npcSame（同一處：同一張格子圖，不論距離；不在格子圖上時照出沒表）、npcNear（相鄰：切比雪夫 ≤ 1；隊友永遠算）。
 //   條件 npc_here／npc_near 與互動（interactBlock）、行動指定對象（action.target）都用這裡。
-// - 互動的擋（nearBlock）：在格子圖上一律要相鄰；原因句寫出距離、「不在這裡」或「不在你看得到的地方」。
+// - 互動的擋（nearBlock）：在格子圖上一律要相鄰；原因句寫出距離、「不在這裡」或「在這一塊裡，只是你現在看不到」。
 
 import type { ContentEntry, GameState, GridCtx, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
 import { facilityRoomDef, gridHere, gridPeople, hash32, inFacilityRoom, isBlockMapHere, isFacilityMapKind, standCells, segmentDayOf, segmentOf } from '../../core'
@@ -110,7 +110,7 @@ export function npcNear(k: Cx, state: GameState, id: string): boolean {
 
 /**
  * 現在不能當面對這個人做事的原因（給玩家看的完整句子）；可以是 null（互動、行動指定對象都問這一個）。
- * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「不在你看得到的地方」、不相鄰「在 N 格外：要站到他旁邊才行」。
+ * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「在這一塊裡，只是你現在看不到」（名冊寫他在這一塊，不能說不在；0iu-C）、不相鄰「在 N 格外：要站到他旁邊才行」。
  */
 export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>): string | null {
   if (state.party.includes(n.id)) return null
@@ -118,7 +118,7 @@ export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>):
   const p = gridPeople(k, state).find((x) => x.id === n.id)
   if (!p) return `${n.name}不在這裡。`
   // 約好在這一塊見面的人：看不到也算在這裡，只是還沒走到旁邊
-  if (!p.seen && !meetsHere(k, state, n.id)) return `${n.name}不在你看得到的地方。`
+  if (!p.seen && !meetsHere(k, state, n.id)) return `${n.name}在這一塊裡，只是你現在看不到：走近一點找找。`
   if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到他旁邊才行。`
   return null
 }

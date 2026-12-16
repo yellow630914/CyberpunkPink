@@ -1029,44 +1029,74 @@
    "note": "0db（待修 15）：御前沒有裝調校，所以分不出誰的忠心是橋裡寫好的。緋櫻線 ⑤「御前的茶會」講的就是這件事（她請你替她試一個人），三個選項都立 fc_hizakura_pick_tested，走到這一步的每條路都有；結局旗標互斥所以不能用"
   },
   "NPCS:989": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "fc_hizakura_house_rules"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "緋櫻家的家規與繼承：同上，緋櫻線沒有單一旗標"
+   "quest": "fc_hizakura",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "緋櫻重工：奉公（`fc_hizakura_`）",
+    "line": 6241
+   },
+   "note": "0dp-1：緋櫻線 ⑤f「御前的茶會：錦袋」，御前在 7F 庭院講家規；放在回報（⑤a）之前，每條走到 ⑤ 的路都會立起"
   },
   "NPCS:1011": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "fc_hizakura_masatsugu_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "緋櫻正嗣的調校：同上"
+   "quest": "fc_hizakura",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "緋櫻重工：奉公（`fc_hizakura_`）",
+    "line": 6238
+   },
+   "note": "0dp-1：緋櫻線 ⑤e「正嗣的調校」，只有 ⑤ 挑了正嗣的那條路會立；正嗣自己說出他加深一階的事"
   },
   "NPCS:1557": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "fc_guard_che_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "阿徹知道畢業是什麼：fc_guard 的結局互斥（官長的三種），沒有單一旗標；戰姬「畢業」的線沒有進總包"
+   "quest": "fc_guard",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "親衛隊：上面（`fc_guard_`）",
+    "line": 7817
+   },
+   "note": "0dp-1：fc_guard 3d「團長的託付」，3c 之前，每條路都會立；畢業線寫好後讀同一個旗標"
   },
   "NPCS:1638": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "fc_bare_jonah_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "約拿的過去（伊甸園回收員）：fc_bare 的結局互斥，沒有貼這件事的旗標"
+   "quest": "fc_bare",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "素體教：得救（`fc_bare_`）",
+    "line": 7932
+   },
+   "note": "0dp-1：fc_bare 2c「約拿的過去」，互斥結局（③）之前，每條路都會立；夢露線不動"
   },
   "NPCS:1722": {
-   "flags": [],
-   "basis": "none",
+   "flags": [
+    "cp_shiori_theo_secret"
+   ],
+   "basis": "line",
    "tentative": true,
-   "quest": null,
-   "flag_source": null,
-   "note": "西奧的秘密：ntr_club 各步的旗標都是選項（push／pass／blind）立起，沒有每條路都有的旗標"
+   "quest": "cp_shiori",
+   "flag_source": {
+    "doc": "docs/content/QUESTS.md",
+    "section": "詩織「樓下的黑色轎車」（`cp_shiori_`）",
+    "line": 3012
+   },
+   "note": "0dp-1：cp_shiori 1d「最大額的打賞」，② 之前，每條路都會立；掛 cp_shiori 不掛 ntr_club（奪的篩選關掉時 ntr_club 整條不出現）"
   },
   "NPCS:2431": {
    "flags": [],

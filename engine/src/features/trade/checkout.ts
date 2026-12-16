@@ -2,11 +2,12 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData, styleIds } from '../../core'
+import { ActionBlocked, chosenStyleProblems, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock, styleData, styleIds, toMinutes } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
+import { bugRolls, dueOf, permitBlock, requiresBlock, reserveBlock } from './extras'
 import { licenseLock } from './license'
-import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
+import type { OrderRow, Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
   PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
@@ -69,6 +70,9 @@ export function shopBlock(k: Kernel, state: GameState, shop: string | ShopEntry)
   if (s) return `${s.name}：${entry.name}今天沒開門。`
   // 店自己的營業時段（shop.open；網內的夜間櫃台之類，0ct 後續）
   if (!shopOpenNow(k, state, entry)) return `${entry.name}現在沒有開。營業時間：${shopHoursText(entry)}。`
+  // 進門的條件（shop.requires：好感、受邀、員工證、週六……；0ij）
+  const barred = requiresBlock(k, state, entry)
+  if (barred) return barred
   const rules = tradeRules(k)
   if (hostilityOf(k, state, entry) >= rules.hostility_refuse_at) return refuseReason(k, entry, rules.hostility_refuse_at)
   if (closedToday(state, entry.id)) return `你剛才在${entry.name}施壓失敗，被趕了出來，今天這間店不做你的生意。`
@@ -124,6 +128,9 @@ export function buyBlock(k: Kernel, state: GameState, shop: string | ShopEntry, 
   if (qty > row.left) return `${it.name}今天只剩 ${row.left} 個。`
   const reg = registeredBlock(state, type, it, pay)
   if (reg) return reg
+  // 許可類的貨要出示執照、玻璃岸這類要先預約（0ij）
+  const permit = permitBlock(k, state, type, it) ?? reserveBlock(k, state, entry)
+  if (permit) return permit
   if (pay) return payBlock(k, state, entry, pay)
   return null
 }
@@ -148,6 +155,8 @@ export function dealBlock(k: Kernel, state: GameState, shop: string | ShopEntry,
   if (!blackVisible(k, state, entry, it)) return hiddenReason(it.name)
   const reg = registeredBlock(state, type, it, pay)
   if (reg) return reg
+  const permit = permitBlock(k, state, type, it) ?? reserveBlock(k, state, entry)
+  if (permit) return permit
   if (pay) return payBlock(k, state, entry, pay)
   return null
 }
@@ -374,8 +383,14 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   // 買到的：一般的東西疊在一起；組好的成品（貨架上的設計圖加原廠組合）一件一疊，各帶完整的 ProductData 與自己的 uid（核心的流水號 pr<N>）；
   // 選了風格的（style_pick）那一列是一疊，實例資料寫 data.style／data.styles（M7-tuning-core MA13）
   let minted = 0
+  // 訂做的店（shop.order_days；0ij）：買了不當場進背包，記一筆訂單，到了交貨時間由 time.passed 送進背包（extras.ts 的 deliverDraft）
+  const ordered: OrderRow[] = []
   for (const l of plan.buy) {
     const bp = isProductId(k, l.item) ? k.content.get<BlueprintEntry>('blueprint', l.item) : undefined
+    if (!bp && entry.order_days !== undefined) {
+      ordered.push({ shop: entry.id, item: l.item, qty: l.qty, at: toMinutes(state.time), due: dueOf(state, entry.order_days) })
+      continue
+    }
     if (!bp) {
       changes.push({ op: 'item', id: l.item, qty: l.qty, ...(l.styles?.length ? { data: styleData(l.styles) } : {}) })
       continue
@@ -413,14 +428,22 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     byCategory[cat] = (byCategory[cat] ?? 0) + l.qty
   }
   for (const [cat, n] of Object.entries(byCategory)) (trade.intake[entry.id] ??= {})[cat] = { n: intakeCount(k, state, entry.id, cat) + n, day }
+  // 0ij：訂做的單、原廠保固、老攤的貨帶著的東西（每件擲 1d6）
+  trade.orders.push(...ordered)
+  if (entry.warranty === true) {
+    if (k.content.hasKind('construct')) for (const l of plan.buy) if (k.content.has('construct', l.item)) trade.warranty[l.item] = (trade.warranty[l.item] ?? 0) + l.qty
+  }
+  const bugs = bugRolls(state, entry, plan.buy.map((l) => ({ item: l.item, qty: l.qty })))
+  trade.bugs.push(...bugs.bugs)
+  if (bugs.rolled > 0) changes.push({ op: 'rng', advance: bugs.rolled })
   changes.push(tradeChange(state, trade, rules.decay_recover))
 
   const timeline: ReportDraft['timeline'] = []
   const text: string[] = []
   const lines: string[] = []
   if (plan.buy.length > 0) {
-    text.push(`買了${plan.buy.map((l) => `${l.name} ×${l.qty}${l.deal === true ? '（今天的優惠）' : ''}`).join('、')}`)
-    for (const l of plan.buy) lines.push(`買 ${l.name}${l.deal === true ? '（今天的優惠）' : ''} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
+    text.push(`${entry.order_days !== undefined ? '訂做了' : '買了'}${plan.buy.map((l) => `${l.name} ×${l.qty}${l.deal === true ? '（今天的優惠）' : ''}`).join('、')}${entry.order_days !== undefined ? `，${entry.order_days} 天後交貨` : ''}`)
+    for (const l of plan.buy) lines.push(`${entry.order_days !== undefined ? '訂做' : '買'} ${l.name}${l.deal === true ? '（今天的優惠）' : ''} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
   }
   if (plan.sell.length > 0) {
     text.push(`賣了${plan.sell.map((l) => `${l.name} ×${l.qty}`).join('、')}`)

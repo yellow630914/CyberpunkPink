@@ -19,6 +19,11 @@ export const RULE_KIND = 'npc_rule'
 export const AFFINITY = 'affinity'
 /** 臨時角色身上的記號（事件執行器放的；升格時拿掉）。 */
 export const TEMP_FLAG = 'event_temp'
+/**
+ * 這一場的臨時對象（0is；dev/adr/0119）：任務的成人場景開場時生成的人（director.cast 的 spec.gen.scene_only）。
+ * 也帶 TEMP_FLAG；不能認識、不升格，場景結束的 sweep 不看有沒有條目一律丟（資料、名單、關係條目）。
+ */
+export const SCENE_TEMP = 'scene_temp'
 /** 這些狀態的人今天不照出沒表（NPC_SYSTEM 5.2 節；id 是核心共用的字彙）。 */
 export const ABSENT_CONDITIONS = ['busy', 'lying_low', 'arrested'] as const
 /** 效果 npc_state 的 name 是這個詞時，到期之前他不照出沒表（M6-npc-life；W41）。 */

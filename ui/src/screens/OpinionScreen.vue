@@ -21,7 +21,7 @@ import type { ActOutcome } from '../stores/engine'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { combatKey, isTyping } from '../lib/keys'
-import { CELL_NAME, activeOf, returnTo, slotName } from '../lib/opinionView'
+import { CELL_NAME, activeOf, returnTo } from '../lib/opinionView'
 import type { Cell, MoveView } from '@engine/src/features/opinion'
 
 /**
@@ -236,7 +236,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
         <section class="panel cut top" data-top>
           <span class="ttl" data-topic>{{ v.topic.name }}</span>
           <span class="tag">{{ v.topic.kind_name }}</span>
-          <div class="slots" aria-label="時段" data-rounds><i v-for="n in rounds" :key="n" :class="{ on: n === v.round && v.turn === 'you', done: n < v.round || v.turn === 'ended' }" :title="slotName(n)" :data-round="n">{{ n }}</i></div>
+          <div class="slots" aria-label="時段" data-rounds><i v-for="n in rounds" :key="n" :class="{ on: n === v.round && v.turn === 'you', done: n < v.round || v.turn === 'ended' }" :title="v.slots[n - 1] ?? `第 ${n} 回合`" :data-round="n">{{ n }}</i></div>
           <span class="t-fine" data-slot>{{ v.slot }}</span>
           <span class="grow" />
           <span v-if="v.mode === 'face'" class="tag hot" data-face-tag>副本{{ v.face?.decisive ? '・決定性的一步' : '' }}</span>

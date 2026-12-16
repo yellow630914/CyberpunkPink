@@ -40,6 +40,24 @@
     ],
     "see_base": 10,
     "see_per_affinity": 20,
-    "see_per_hide": 2
+    "see_per_hide": 2,
+    "trust": {
+      "affinity": 20,
+      "flags": {
+        "npc_xiaomai": "cp_mugi_trust",
+        "npc_jo": "cp_jo_trust",
+        "npc_zero": "cp_zero_trust",
+        "npc_cheng": "cp_cheng_trust",
+        "npc_penny": "cp_penny_trust",
+        "npc_nana": "cp_nana_trust",
+        "npc_amber": "cp_amber_trust",
+        "npc_akari": "cp_akari_trust",
+        "npc_mashiro": "cp_mashiro_trust",
+        "npc_ray": "cp_ray_trust",
+        "npc_yuzu": "cp_yuzu_trust",
+        "npc_kuga_rei": "cp_rei_trust",
+        "npc_shiori": "cp_shiori_trust"
+      }
+    }
   }
 ]

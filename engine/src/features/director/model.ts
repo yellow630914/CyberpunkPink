@@ -88,6 +88,11 @@ export interface EventEntry extends ContentEntry {
    * triggers 仍要寫（event_seed 長出來之後等哪一個觸發點）
    */
   chain_only?: boolean
+  /**
+   * 保底一次（0it；EVENTS 2.1 節）：true 的事件，**requires、where、when、repeat_days 與內容篩選第一次全部成立的那一個觸發點**一定放行（不擲範圍的機率與冷卻），
+   * 只保這一次：放行過（保底或隨機抽到，都算）就記在 state.ext.director.guaranteed，之後照原本的機率與 repeat_days。條件沒成立、被篩選關掉的不放行、不記。
+   */
+  guarantee_once?: boolean
   repeat_days?: number
   tags?: string[]
   adult?: boolean
@@ -287,6 +292,8 @@ export function eventProblems(k: Cx, e: Record<string, unknown>): string[] {
   if (e.tags !== undefined && !isTextList(e.tags)) p.push('tags 要是字串的陣列')
   if (e.adult !== undefined && typeof e.adult !== 'boolean') p.push('adult 要是 true 或 false')
   if (e.chain_only !== undefined && typeof e.chain_only !== 'boolean') p.push('chain_only 要是 true 或 false（true：只由 chain、event_seed 帶出來）')
+  if (e.guarantee_once !== undefined && typeof e.guarantee_once !== 'boolean') p.push('guarantee_once 要是 true 或 false（true：條件第一次成立的那個觸發點一定放行一次）')
+  if (e.guarantee_once === true && e.chain_only === true) p.push('guarantee_once 與 chain_only 不能同時寫（chain_only 的事件不由觸發點放行，保底沒有意義）')
   return p
 }
 
@@ -365,6 +372,8 @@ export interface DirectorState {
    * 不過期；沒有的時候沒有這個欄位（沒人用 event_seed 的存檔和以前逐位元組一樣）。
    */
   seeded?: Seeded[]
+  /** 已經放行過的 guarantee_once 事件的 id（保底只送一次；0it）。沒有的時候沒有這個欄位。 */
+  guaranteed?: string[]
   /**
    * 車上「看窗外」看過的站（M7-engine-followups-feature；ride.ts）：`<線>:<站>:<日>`，同一站同一天只看一次；只留今天的。沒有的時候沒有這個欄位。
    */
@@ -410,6 +419,10 @@ export function directorOf(state: Pick<GameState, 'ext'>): DirectorState {
   if (Array.isArray(r.seeded)) {
     const rows = r.seeded.filter((x): x is Seeded => isRecord(x) && isText(x.id) && isSafeInt(x.since)).map((x) => ({ id: x.id, since: x.since }))
     if (rows.length > 0) out.seeded = rows
+  }
+  if (Array.isArray(r.guaranteed)) {
+    const rows = r.guaranteed.filter(isText)
+    if (rows.length > 0) out.guaranteed = rows
   }
   if (Array.isArray(r.looked)) {
     const rows = r.looked.filter(isText)
@@ -526,6 +539,8 @@ export interface EligibleOpts {
   extra?: readonly EventEntry[]
   /** 長出來的事件（event_seed）那一條路：只由別的事件帶出來的（chain_only）也收（M7-engine-G BM6） */
   seeded?: boolean
+  /** 給了就只看這幾件（保底：只查 guarantee_once 還沒送過的；0it） */
+  only?: ReadonlySet<string>
   /** 給了就記下每一件通過的事件綁到的代號（事件 id → 代號；M7-engine-H BN14）。沒有代號的不記 */
   bound?: Map<string, Tokens>
 }
@@ -543,6 +558,7 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
   return all.filter((e) => {
     if (e.scope !== scope.id || !(e.triggers.includes(point) || (as !== undefined && e.triggers.includes(as)))) return false
     if (done.includes(e.id)) return false
+    if (o.only && !o.only.has(e.id)) return false
     if (o.exclude?.has(e.id)) return false
     // 只由別的事件帶出來的（chain_only）：範圍的擲骰不抽，event_seed 長出來的那一條路（o.seeded）才收
     if (e.chain_only === true && o.seeded !== true) return false

@@ -123,6 +123,6 @@ describe('0hg 任務視窗與 🔞', () => {
   it('結果彈窗與任務日誌都經過 withoutAdultMark；選項本身保留原字', () => {
     expect(questSrc).toContain('{{ withoutAdultMark(t) }}')
     expect(journalSrc).toContain('選了：{{ withoutAdultMark(n.branch) }}')
-    expect(questSrc).toContain('<b>{{ o.label }}</b>')
+    expect(questSrc).toContain('{{ withAdultMark(o.label, o.adult) }}')   // 0iu-B：選項的 🔞 由引擎的 adult 旗標給，名字照原字
   })
 })

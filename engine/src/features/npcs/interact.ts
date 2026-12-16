@@ -27,7 +27,7 @@ import type { FormFields } from '../../core'
 import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, buzzList, checkFormOut, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, hash32, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
 import type { Npc, NpcKind } from './model'
 import { nearBlock, npcNear, npcSame } from './cells'
-import { AFFINITY, GENDER_TAG, doneToday, ensureNpcs, knows, knownFacts, npcOf } from './model'
+import { AFFINITY, GENDER_TAG, SCENE_TEMP, doneToday, ensureNpcs, knows, knownFacts, npcOf } from './model'
 import { TOPIC_KIND, topicsOf } from './topics'
 
 const OWNER = 'npcs'
@@ -401,6 +401,8 @@ export function interactBlock(k: Cx & GridKernel, state: GameState, kind: Intera
   if (npcId === undefined || npcId === '') return '要先指定對象。'
   const n = npcOf(k, state, npcId)
   if (!n || npcId === state.pc) return '查不到這個人。'
+  // 這一場的臨時對象（0is；dev/adr/0119）：只在那一場成人場景裡，不能另外互動（互動的起手會認識他、讓他留下）
+  if (state.actors[npcId]?.ext[SCENE_TEMP] === true) return `${n.name}只在這一場，不會留在你的名單上。`
   // near：呼叫的人已經問過 nearBlock 就傳進來（一份清單對同一個人問八次，不必每次重排一遍這一處的人；0ba）
   const far = near !== undefined ? near : nearBlock(k, state, n)
   if (far !== null) return far

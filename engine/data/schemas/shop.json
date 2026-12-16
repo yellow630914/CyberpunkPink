@@ -173,6 +173,81 @@
         "help": "這間店是洗錢據點：trade_rule 的 launder 裡的鍵（TRADE 第 7 節）"
       }
     },
+    "requires": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "進店條件",
+        "help": "條件（{ kind, … }）或條件的陣列（好感、旗標、時間、持有物品……全部成立才進得去）；不成立進不去，原因寫缺什麼。",
+        "widget": "json"
+      }
+    },
+    "order_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "訂做的天數",
+        "help": "寫了這間店的貨是訂做的：買了不當場拿到，記一筆訂單，過幾天自動送進背包。"
+      }
+    },
+    "reserve_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "x-cpp": {
+        "label": "預約的難度",
+        "help": "寫了買要先預約：一次交涉檢定（魅力＋交涉），成功這一週買得了、失敗要等下週。數字是 DC（含難度修正）。"
+      }
+    },
+    "warranty": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "原廠保固",
+        "help": "買到的構裝記一次免費原廠修（只記下來，修的那一邊要問）。"
+      }
+    },
+    "bug_die": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "老攤骰",
+        "help": "每件買的擲 1d(這個數)，擲到 1 記成帶著後門或追蹤器（只記，不發作）。"
+      }
+    },
+    "showcase": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "limited": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      },
+      "required": [
+        "days",
+        "limited"
+      ],
+      "x-cpp": {
+        "label": "換櫥窗",
+        "help": "每幾天換一期；每一期從限定款（SKIN 的 id）輪流上架一件（價錢照 SKIN 的 price）。",
+        "widget": "json"
+      }
+    },
     "open": {
       "type": "object",
       "properties": {
@@ -266,6 +341,23 @@
       "fixed_skins": [
         "skin_street_hoodie"
       ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "hizakura",
+          "min": 20
+        }
+      ],
+      "order_days": 3,
+      "reserve_dc": 13,
+      "warranty": true,
+      "bug_die": 6,
+      "showcase": {
+        "days": 3,
+        "limited": [
+          "skin_street_hoodie"
+        ]
+      },
       "open": {
         "time": [
           "prime",

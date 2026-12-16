@@ -30,7 +30,7 @@ const SEED = 20261121
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Array<Record<string, any>>> }
 const ATTRS = ['body', 'reflex', 'intellect', 'charm', 'resolve', 'tech'] as const
 const JOB = 'jb_hanmu_doll'
-const PICK = '🔞 在半夢代班接待那位編輯'
+const PICK = '在半夢代班接待那位編輯'
 
 function newFormal(): Game {
   return new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)

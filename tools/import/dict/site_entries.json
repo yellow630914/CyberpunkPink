@@ -335,7 +335,7 @@
    },
    "requires": {
     "kind": "flag",
-    "key": "fc_hizakura_member"
+    "key": "story:fc_hizakura_member"
    },
    "src": {
     "doc": "LAYOUTS",

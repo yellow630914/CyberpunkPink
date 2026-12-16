@@ -324,7 +324,7 @@ class LayoutsTest(unittest.TestCase):
         ids = {i: v for i, v in maps.doc_ids().items() if not i.startswith('map_home_')}   # IMP-57：住處版面（HOME_LAYOUTS）另在 test_imp57
         want, _ = doc_counts()
         self.assertEqual(len([i for i in ids if re.match(r'^map_(br?_|st_|ar_)', i)]), sum(v for k, v in want.items() if k != 'quest'))
-        self.assertEqual(len(ids) - 36, sum(want.values()))   # 0ct：COMMISSION_MAPS 多五張群落的網內地圖（原 31）
+        self.assertEqual(len(ids) - 37, sum(want.values()))   # 0ct：COMMISSION_MAPS 多五張群落的網內地圖（原 31）；0ij-B：多一張企業環礁的員工區（第 39 節）
         self.assertEqual(set(ids), set(maps.convert()['doc_ids']) | {e['id'] for e in self.v['entries']})
         self.assertIn('special_map', coverage.DOC_SOURCES)
 

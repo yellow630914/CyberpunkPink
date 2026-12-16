@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tidyTitle } from '../lib/displayName'
-import { withoutAdultMark } from '../lib/adultMark'
+import { withAdultMark, withoutAdultMark } from '../lib/adultMark'
 import { computed, inject, ref } from 'vue'
 import { routeLocationKey } from 'vue-router'
 import { inRunMode } from '../lib/runMode'
@@ -114,7 +114,7 @@ const leave = () => go(() => eng.quest.leave())
       <div v-if="win!.options.length" class="opts">
         <button v-for="o in win!.options" :key="o.label" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why || o.locked || undefined" data-quest-option :data-label="o.label"
           @click="why || o.locked ? ui.toast((why || o.locked)!, 'warn') : choose(o.label)">
-          <b>{{ o.label }}</b><span v-if="o.action" class="k">{{ kindName(o.action) }}</span>
+          <b :data-adult="o.adult ? '' : undefined">{{ withAdultMark(o.label, o.adult) }}</b><span v-if="o.action" class="k">{{ kindName(o.action) }}</span>
           <small v-if="o.text">{{ o.text }}</small>
           <small v-if="o.check" class="chk">{{ checkText(o.check) }}</small>
           <small v-if="o.pay" class="chk" data-quest-pay>{{ payLine(o.pay) }}</small>

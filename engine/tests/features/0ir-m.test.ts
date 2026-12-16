@@ -89,25 +89,25 @@ function opGame() {
 }
 
 describe('0ir-M 輿論戰每回合花時間', () => {
-  it('規則表：round_minutes 是 240（一個時段 4 小時）；內建預設也是', () => {
+  it('規則表：round_minutes 是 120（使用者 2026-12-16 從 240 改 120）；內建預設也是', () => {
     const rules = (RULES_PACK.content as Rec).opinion_rule as Rec[]
-    expect(rules.find((r) => r.id === 'default')!.round_minutes).toBe(240)
-    expect(opinionRules({ content: { hasKind: () => false } } as never).round_minutes).toBe(240)
+    expect(rules.find((r) => r.id === 'default')!.round_minutes).toBe(120)
+    expect(opinionRules({ content: { hasKind: () => false } } as never).round_minutes).toBe(120)
   })
-  it('結束一個回合，時鐘走 240 分鐘；一場六回合剛好一天', () => {
+  it('結束一個回合，時鐘走 120 分鐘；一場六回合半天', () => {
     const o = opGame()
     o.launch('opinion', { topic: 'tp_ignite', foe: 'pr_1' })
     const t0 = toMinutes(o.state.time)
     o.commit(endTurn(o.k, o.state))
-    expect(toMinutes(o.state.time) - t0).toBe(240)
+    expect(toMinutes(o.state.time) - t0).toBe(120)
     const w = readWar(o.state)!
     expect(w.round).toBe(2)
     // 報告的日誌那一行寫出過去多久
     const r = o.state.reports[o.state.reports.length - 1]!
-    expect(r.timeline.some((b) => b.tag === 'opinion.time' && (b.data as Rec).minutes === 240)).toBe(true)
+    expect(r.timeline.some((b) => b.tag === 'opinion.time' && (b.data as Rec).minutes === 120)).toBe(true)
     for (let i = w.round; i < w.rounds && readWar(o.state)?.turn !== 'ended'; i++) o.commit(endTurn(o.k, o.state))
     o.commit(endTurn(o.k, o.state))
-    expect(toMinutes(o.state.time) - t0).toBe(240 * w.rounds)
+    expect(toMinutes(o.state.time) - t0).toBe(120 * w.rounds)
   })
   it('認輸不花時間', () => {
     const o = opGame()

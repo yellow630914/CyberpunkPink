@@ -15,7 +15,7 @@ import { toyUses } from '../lib/toyView'
  * fold：收在一個「詳細性能」的摺疊裡（清單的卡片用，手機也好按）；沒給就直接展開（詳情欄用）。
  * lean：宿主已經寫了價錢、大小、合法性這幾列（背包的詳情），這裡不重複。
  */
-const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 組好的成品那一疊（帶 uid 與現在的零件）：效果用它現在的零件算，不用原廠組合（0io） */ stack?: ItemStack; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; /** 宿主有自己的價錢（商店的報價）：不列設計圖的原價，免得和報價對不上（0gg） */ noPrice?: boolean; label?: string }>()
+const props = defineProps<{ id: string; part?: PartEntry; fold?: boolean; lean?: boolean; /** 背包裡組好的成品：武器與護甲的數字由宿主寫（那一件自己的），這裡不放原廠組合的 */ crafted?: boolean; /** 組好的成品那一疊（帶 uid 與現在的零件）：效果用它現在的零件算，不用原廠組合（0io） */ stack?: ItemStack; /** 宿主已經列了效果（身體分頁的已裝義體） */ noEffects?: boolean; /** 宿主已經寫了說明（背包的構裝：說明在標題下面，這裡不再寫第二次；0iu-C） */ noDesc?: boolean; /** 宿主有自己的價錢（商店的報價）：不列設計圖的原價，免得和報價對不上（0gg） */ noPrice?: boolean; label?: string }>()
 const eng = useEngine()
 // 設計圖原廠組合的特性給的效果（內建錄影 → 錄影等級 +N；0g2）：數字是引擎的 traitEffects（成品＝設計圖加零件，productOf）。
 // 背包裡組好的成品（crafted）零件可能換過：給了 stack 就用那一件現在的零件算（eng.craft.detail）；沒給的成品（商店的報價）不列這一層。零件、物品本身沒有這一層
@@ -53,7 +53,7 @@ const rows = computed(() => {
     <div :class="{ body: fold }">
       <p v-if="modelNote" class="plain" data-iinfo-model>{{ modelNote }}</p>
       <p v-if="info.alias" class="alias" data-iinfo-alias>是：{{ info.alias }}</p>
-      <p v-if="info.desc" class="desc" data-iinfo-desc>{{ info.desc }}</p>
+      <p v-if="info.desc && !noDesc" class="desc" data-iinfo-desc>{{ info.desc }}</p>
       <div v-if="fold || info.tags.length" class="chips"><span v-if="fold" class="tag" data-iinfo-type>{{ info.typeName }}</span><span v-for="t in info.tags" :key="t" class="tag">{{ t }}</span></div>
       <div v-if="rows.length" class="rows"><div v-for="r in rows" :key="r.key" class="kv" data-iinfo-row :data-key="r.key"><span>{{ r.label }}</span><b>{{ r.value }}</b></div></div>
       <template v-if="info.effects.length && !noEffects"><p class="h">一直生效</p><ul class="list" data-iinfo-effects><li v-for="(e, i) in info.effects" :key="i">{{ e }}</li></ul><p v-if="info.effects.some(l => l.includes('設計圖') || l.includes('零件'))" class="plain" data-iinfo-stack>設計圖與零件的效果各算各的、會相加；寫了「同類只算最高的一件」的，身上同類的零件只算最高的那一件。</p></template>

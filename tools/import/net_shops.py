@@ -29,6 +29,8 @@ ITEMS = 'docs/gear/ITEMS.md'
 SITES = 'docs/world/SITES.md'
 NET_DISTRICT = 'inner_sea'
 SEL_KEYS = {'brand', 'class', 'series', 'legal', 'not_legal', 'grade_min', 'grade_max'}
+# 店的機制欄位（0ij）：dict 寫什麼，shop 就帶什麼（欄位表與 trade/model.ts 的 shopProblems 再各查一次）
+PERK_KEYS = ('requires', 'order_days', 'reserve_dc', 'warranty', 'bug_die', 'fixed')
 
 
 def _clean(s: str) -> str:
@@ -159,6 +161,9 @@ def build(root: str, out: str, blocks: list[dict]) -> tuple[list[dict], list[dic
                    'district': NET_DISTRICT, 'block': s['block'], 'facility': s['facility']}
         if 'open' in s:
             e['open'] = s['open']
+        for key in PERK_KEYS:
+            if key in s:
+                e[key] = s[key]
         if 'constructs' in s:
             for sel in s['constructs']:
                 extra = set(sel) - SEL_KEYS
@@ -185,6 +190,12 @@ def build(root: str, out: str, blocks: list[dict]) -> tuple[list[dict], list[dic
                 bad('shop', sid, line, json.dumps(s['skin_sources'], ensure_ascii=False), '照「哪裡拿」找不到任何 SKIN（名字要和 ITEMS 11.8 的表一模一樣）')
             else:
                 e['fixed_skins'] = ids
+        if 'showcase' in s:   # 換櫥窗（0ij）：限定款照 ITEMS 11.8「哪裡拿」展開成這一期可輪的 SKIN id
+            lim = [sk['id'] for sk in skins if sources.get(sk['id']) in s['showcase']['limited_sources'] and isinstance(sk.get('price'), (int, float))]
+            if not lim:
+                bad('shop', sid, line, json.dumps(s['showcase'], ensure_ascii=False), '照「哪裡拿」找不到任何限定款 SKIN（名字要和 ITEMS 11.8 的表一模一樣）')
+            else:
+                e['showcase'] = {'days': s['showcase']['days'], 'limited': lim}
         for p in schema.check_entry(stable, e):
             bad('shop', sid, line, str(p), '欄位表不過')
         shops.append(e)

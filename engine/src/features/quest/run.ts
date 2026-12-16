@@ -27,7 +27,8 @@ import { blockedFlags, nodeBlocked } from './exclusive'
 import type { Variant } from './legend'
 import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
-import { causeOfOption, fillPcNames, sceneSetupOf, settlePcTokens } from './roles'
+import { causeOfOption, fillPcNames, sceneCastOf, sceneCastOpen, sceneSetupOf, settlePcTokens } from './roles'
+import type { SceneCast } from './roles'
 import { forStory, noAdultMark, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
@@ -214,20 +215,23 @@ type Branch = 'success' | 'fail' | 'alt'
 const sceneWhen = (when: unknown, branch: Branch): boolean => when === 'always' || (when === 'fail' ? branch === 'fail' : branch !== 'fail')
 
 /**
- * 這一條路徑上會開的成人場景設定（選了的選項帶的優先，沒有才看任務點的）：標籤沒被關、有人登記 scene 才算；沒有是 null。
+ * 這一條路徑上會開的成人場景設定（選了的選項帶的優先，沒有才看任務點的）與同一處的 cast（這一場的臨時對象；0is）：
+ * 標籤沒被關、有人登記 scene、臨時對象的性別沒有全被內容篩選關掉（sceneCastOpen）才算；沒有是 null。
  * 不看 when 與成敗（那是 sceneWhen）。
  */
-function openableScene(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): Record<string, unknown> | null {
-  const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
+function openableScene(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): { scene: Record<string, unknown>; cast: SceneCast[] } | null {
+  const holder = opt && opt.raw.adult_scene !== undefined ? opt.raw : l.c.raw
+  const scene = holder.adult_scene
   if (!isRecord(scene) || !k.activity.get('scene') || !tagsAllowed(state.rules, [...l.c.tags, ...(opt?.tags ?? [])])) return null
-  return scene
+  const cast = sceneCastOf(holder.cast)
+  return sceneCastOpen(state.rules, cast) ? { scene, cast } : null
 }
 
 /**
  * `adult_scene.when: always`（DATA 第 4 節：不論成敗都走向場景）而且場景真的開得了：檢定失敗又沒寫 `fail` 時不走 retry，照結算並開場景（0bs）。
- * 場景開不了（標籤被關、沒人登記 scene）時沒有「不論成敗」可言，維持原本的 retry。
+ * 場景開不了（標籤被關、沒人登記 scene、臨時對象的性別全被關掉）時沒有「不論成敗」可言，維持原本的 retry。
  */
-const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): boolean => openableScene(k, state, l, opt)?.when === 'always'
+const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null): boolean => openableScene(k, state, l, opt)?.scene.when === 'always'
 
 /**
  * 這一點的對象（id）：任務點掛在人身上的那個人、場景設定列的人（不含主角）、開頭是找人談的那個人或出門找你的人（door 的 start.npc）；去重、保留順序。
@@ -235,7 +239,8 @@ const failSettles = (k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
  */
 export function targetIds(state: GameState, l: { entry: QuestEntry; c: CompiledNode }, opt: CompiledOption | null): string[] {
   const ids: string[] = []
-  const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && v !== '$pc' && v !== state.pc && !ids.includes(v)) ids.push(v) }
+  // 代號（$pc、這一場的臨時對象 $a～$d）不是人：臨時對象生成之後才有 id，寫正文的對象由 questCast 從開出去的場景設定補（0is）
+  const add = (v: unknown): void => { if (typeof v === 'string' && v !== '' && !v.startsWith('$') && v !== state.pc && !ids.includes(v)) ids.push(v) }
   const at = l.c.raw.at
   if (isRecord(at) && at.where === 'npc') add(at.npc)
   const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
@@ -353,14 +358,17 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給。
   // 只開這一條路徑上的那一個（M7-small-12；dev/adr/0067）：選了的選項帶了就開它的，沒選的選項的場景不看；
   // 選項沒帶就看任務點的（載入檢查擋「任務點與它的選項都帶」，所以兩者不會同時有）
-  const scene = openableScene(k, run.work, l, opt)
-  if (scene && sceneWhen(scene.when, branch)) {
+  const open = openableScene(k, run.work, l, opt)
+  if (open && sceneWhen(open.scene.when, branch)) {
     // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
     const cause = causeOfOption(run.work, opt?.label, k)
-    // 場景的對象：$pc 換成主角的 id（和事件一樣）；固定的 NPC 還不是角色時先經 director.cast 請他到場，變更排在這份報告裡（場景要求對象已經在場）
-    const setup = sceneSetupOf(k, run.work, scene, qid)
-    run.apply(setup.changes)
-    run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
+    // 場景的對象：$pc 換成主角的 id（和事件一樣）；這一場的臨時對象（cast，0is）先生成；固定的 NPC 還不是角色時先經 director.cast 請他到場，
+    // 變更排在這份報告裡（場景要求對象已經在場）。臨時對象生不出來就不開這一場，結果照給
+    const setup = sceneSetupOf(k, run.work, open.scene, qid, open.cast)
+    if (setup) {
+      run.apply(setup.changes)
+      run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
+    } else run.notes.push('這一場的對象生不出來，成人場景沒有開')
   }
   // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
   if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
@@ -866,6 +874,8 @@ export interface WindowOptionView {
   check?: CheckView
   /** 這個選項接下的是內嵌的委託時：報酬與預付的預覽 */
   pay?: QuestPayPreview
+  /** 選了這個選項會開成人場景（選項或任務點帶 adult_scene、標籤沒被關、臨時對象開得了；0iu-B）：畫面在選項前加 🔞。沒有就不寫 */
+  adult?: true
 }
 
 export interface WindowView {
@@ -908,7 +918,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
     const optText = optionText(k, state, o)
     const pay = o.action === 'commission' ? payPreview(k, state, o.raw) : undefined
-    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}) }
+    return { label: o.label, ...(optText !== undefined ? { text: optText } : {}), action: o.action, locked: base ?? playBlock(k, state, o.action, o.raw), ...(check ? { check } : {}), ...(pay ? { pay } : {}), ...(openableScene(k, state, l, o) ? { adult: true as const } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined

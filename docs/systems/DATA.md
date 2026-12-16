@@ -271,7 +271,7 @@
 | `security` | — | `security_rule` |
 | `npcs` | `npc_gen`、`name_pool` | `npc_rule`、`npc_interact_rule`、`rel_tag`、`affinity_template`、`npc_life_rule`、`npc_street_rule`、`npc_life`（`nl_`） |
 | `sink` | — | `sink_rule` |
-| `roster` | — | `roster_rule` |
+| `roster` | — | `roster_rule`（選填的 `trust`：夥伴的信任旗標，14.7 節） |
 | `bills` | — | `bill_rule` |
 | `home` | `residence` | `home_rule`、`home_mod`、`staff_job`、`shop_kind` |
 | `rest` | — | `rest_rule` |
@@ -973,6 +973,7 @@
 **M7-engine-G 加的寫法**（dev/adr/0052；規則在 [EVENTS](EVENTS.md) 2.1、2.4、3.1 節）：
 
 - **`chain_only`**（布林，選填）：`true` 的事件只由指示 `chain` 與效果 `event_seed` 帶出，範圍的機率擲不到；`triggers` 照寫。
+- **`guarantee_once`**（布林，選填；0it）：`true` 的事件在條件（`requires`、`where`、`when`、`repeat_days`、內容篩選）第一次全部成立的那個觸發點一定放行，只保一次，放行過記在 `state.ext.director.guaranteed`；之後照原本的機率與 `repeat_days`。不能和 `chain_only` 同寫。規則在 [EVENTS](EVENTS.md) 2.1 節。
 - **簡寫的戰鬥指示**：`{ "kind": "fight", "faction"?, "grade"?, "ranks"?, "cover"? }`（沒寫 `foes`）。`grade` 1～5；`ranks` 是 1～6 個 `minion`、`elite`、`boss`；每一個敵人是 `{ from: enemy_pick, faction, grade, rank, seed: "event/<事件 id>/r<報告序號>/<第幾個>" }`。寫了 `foes` 不能再寫 `grade`、`ranks`；`foes` 裡的 `enemy_pick` 沒寫 `grade` 時，用這一場的等級（總指揮冒煙修正，2026-12-06）。預設的位階寫在 `event_scope` 或 `event_rule` 的 `fight: { ranks }`（範圍的先），都沒寫是 `["minion", "minion", "elite"]`。
 - **多段的 `stage.swap`**：見第 5 節（事件與戰敗事件都收）。
 - **街區的 `net_zone`**（`block`）：內海公開區的 id（`harbor`、`avenue`、`paradise`）；寫了的街區走進來、走動發 `enter_floor { face: net, region: <net_zone>, district, block }`，不發 `enter_block`、`walk`。 網內的前台（`net_zone: atoll`）另寫 `faction`（勢力的 id，要同時寫 `net_zone`）：`enter_floor` 的 `where` 多帶 `faction`，事件的 `$faction` 換成那一家（`nt_atoll_frontdesk`；0ct 後續）。
@@ -988,7 +989,7 @@
 | `life` | 選填：一句近況，進 `npc` 的近況（每人最多 6 則，[NPC_SYSTEM](NPC_SYSTEM.md) 9.1 節），照 [NPCS](../world/NPCS.md) 1.3 節的文字規則寫 |
 | `feed` | 選填：貼文，格式同上面的 `feed`；`delay_hours` 從這個結果生效的時間算起 |
 | `state` | 選填：給 `npc` 一個狀況，`{ "name": "外出", "hours": 12 }` |
-| `flags` | 選填：設的旗標，給事件與日子的條件讀；不用來推進任務的階段 |
+| `flags` | 選填：設的旗標，給事件與日子的條件讀；不用來推進任務的階段（例外：「過一段時間才開」的任務點用核心的條件 `flag { key }` 讀它，FIX-Q8、0iq，14.7 節） |
 | `event` | 選填：長出一件事件，`{ "id": ..., "p": 1 }`；事件進入候選，在它的觸發點下一次出現 |
 | `requires` | 選填：到時間才檢查的條件，格式同事件；不成立就整個作廢（例如久我這時已被帶走） |
 | `repeat_days` | 選填：整數 1～365。生效之後，照同樣的內容再排一筆，下一筆的 `at` 是上一筆的 `at` 加 `repeat_days` 天（時刻不變）；`requires` 不成立就整串結束 |
@@ -2603,7 +2604,8 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | `dress` | 選填（暫定，M6 實作）：進到這一點時（到了 `at`、`requires` 成立，第一次處理）替主角（或寫了 `actor` 的夥伴、契約人）換上並鎖住的穿著，格式同效果 `dress`（第 4 節）；`until` 不用寫，固定是這一點結束（完成或關閉，或線結束）。其他期限（整條線、指定的任務點）寫在結果的 `dress` 效果裡。**結果與 `extra` 的 `dress` 效果沒寫 `until` 時預設 `node`**（到那個任務點結束就脫下；M6 收尾），引擎替這些效果帶上 `at: { quest, node }`，期限才放得開 |
 | `key` | 布林：轉折或結局那一步，打的是制式的精英或首領時寫 `true`（QUESTS 開頭的算點規則） |
 | `tags` | 只有這一點帶的篩選標籤（例：BOND_QUESTS 第 2 步另帶 `tendency:野外`）。關掉時這一點**照樣開著、照樣給結果與旗標**，但不進 `adult_scene`，帶同一個標籤的選項與 `extra` 略過；正文改寫不含該題材的版本（BOND_QUESTS 1.4 節）。整條線的 `tags` 關掉才是整條不出現 |
-| `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，**一條路徑上最多一個**（M7-small-12，ADR 0067）：任務點自己帶了，它的選項就不能再帶（選哪一個都開任務點的那一場）；任務點沒帶時，每個選項各自最多一個，選項互斥，只開選中的那個選項的場景（BOND_QUESTS「躺平／膝上」各一場的寫法）；**對象**（0br）：`circles` 的 `$pc` 結算時換成主角的 id（和事件一樣）；對象是固定 NPC 而還不是角色（`state.actors` 沒有他）時，結算前問掛點 `director.cast`（`spec: { npc }`，和事件指定固定 NPC 同一條路，npcs 回答）請他到場，`actor.add` 排在這一份報告裡，場景開場時他已經在；`circles`、`with`、`solo` 三者一定要有一個（轉換器對文件沒寫 `circles` 的任務場景補 `[[$pc, <這條線的人>]]`） |
+| `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，**一條路徑上最多一個**（M7-small-12，ADR 0067）：任務點自己帶了，它的選項就不能再帶（選哪一個都開任務點的那一場）；任務點沒帶時，每個選項各自最多一個，選項互斥，只開選中的那個選項的場景（BOND_QUESTS「躺平／膝上」各一場的寫法）；**對象**（0br）：`circles` 的 `$pc` 結算時換成主角的 id（和事件一樣）；對象是固定 NPC 而還不是角色（`state.actors` 沒有他）時，結算前問掛點 `director.cast`（`spec: { npc }`，和事件指定固定 NPC 同一條路，npcs 回答）請他到場，`actor.add` 排在這一份報告裡，場景開場時他已經在；`circles`、`with`、`solo` 三者一定要有一個（轉換器對文件沒寫 `circles` 的任務場景補 `[[$pc, <這條線的人>]]`）；`circles`、`with` 的代號只收 `$pc` 與這一場的臨時對象 `$a`～`$d`（下一列 `cast`） |
+| `cast` | 選填（0is，[dev/adr/0119](../../dev/adr/0119-任務成人場景的臨時對象-cast生成-場景結束就丟.md)）：**這一場的臨時對象**，只跟同一處（任務點或選項）的 `adult_scene` 用。`[{ "role": "a", "gen": { "gender": "female" } }]`，1～4 位；`role` 是 `a`～`d`（不重複，場景的 `circles` 或 `with` 裡要有 `$<role>`），`gen` 選填，只收 `gender`（性別或性別的陣列）、`occupation`（職業的字）、`wealth_min`（0～5）、`age`（18～75 或 `[最少, 最多]`），寫法和事件 `cast` 的 `gen` 同一套。場景開場時（結算到這一場、`when` 對得上）依序問掛點 `director.cast`（`spec: { gen: { …, gender: 沒被內容篩選關掉的, scene_only: true } }`，npcs 回答），`$a`～`$d` 換成生出來的人的 id，變更排在這一份報告裡；生出來的人帶 npcs 的 `scene_temp`：不能認識、不能另外互動，**場景結束一律丟**（角色、生成資料、關係條目；不進名冊、不留關係）。寫了性別而那些性別全被對象篩選關掉（沒寫性別的照五種算）時這一場**不開**：結果照給，`when: always` 的檢定失敗也照舊走 retry。固定的 NPC 不寫在這裡，直接寫進 `circles` |
 | `deadline` | 期限（14.5 節）。一條線最多一個任務點帶 |
 | `feed`、`later` | 格式照第 4 節；`feed` 在玩家走完這一點之後出現，`later` 在這一點結算時排（沒有人註冊對應的效果時略過，不丟錯） |
 | 動作的欄位 | 照 `kind`（下面） |
@@ -2676,7 +2678,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 |---|---|
 | `story` | `success`（結果，14.6 節）。沒有檢定，到了就結算 |
 | `check` | `check: { attr, skill, dc, dc_if?, alt_on? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires?, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」；載入時每一項只有 `dc` 必填，`requires` 是選填（欄位表也是這樣寫）；`alt_on`：`critical` 或 `fumble`，擲到大成功／大失敗時走 `alt`，見下面「`alt` 結果」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）；`alt`（選填）。沒寫 `alt_on` 時大成功與大失敗不分，檢定照成功與失敗兩級算 |
-| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, tags?, adult_scene?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt?, extra? }`（`adult_scene` 見上表：任務點帶了，選項就不帶）（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
+| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, tags?, adult_scene?, cast?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt?, extra? }`（`adult_scene`、`cast` 見上表：任務點帶了，選項就不帶）（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
 | `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（已修，原本查成 `event` 種類）。**`map`（選填的覆寫，使用者 2026-12-04 第三批裁決程式保留）**：指一張 `special_map`；開戰時那張地圖的 `name` 進戰鬥的 `origin.place`，地圖若寫了選填的 `battle { cover, field }`（9.4 節）就當這一場的遮蔽與場地。**把人傳送到某個區域與觸發戰鬥是分開的兩件事**：任務點要先到要地、區域或子網，就先走既有的 `move` 效果（上一個任務點的結果裡寫 `move`），`combat` 在人現在站的地方開，不傳送 |
 | `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**直接開一場內海戰**（M6 收尾，使用者 2026-12-04 第三批裁決）：戰場是 `net`、不經 netrun，`origin.by` 是 quest、`ext` 對回任務點；在人現在站的地方開，不傳送（同 `combat`）。打完回到任務點：贏了走 `success`；逃跑與拔線（`jack_out`）視窗關掉、任務點還開著；輸了走戰敗流程。不再灰掉。**誰上場**（暫定，0dk，dev/adr/0097；[CYBERSPACE](CYBERSPACE.md) 2.3 節）：只帶隊上進得了內海的人（有橋；有人註冊 `deck_grade` 時甲板等級大於 0，租的、借的都算），進不去的人（主角也一樣）留在外面，開戰那一拍寫「{誰}沒有甲板，這一場留在外面。」；一個都進不去時這一步照「條件不合」灰掉（「這裡」、視窗、選項接的 `netfight` 都一樣），原因一人一句「你沒有甲板，不能在內海戰鬥。」，不開戰、不消耗、不落空。**帶潛 `escort`**（暫定，0dn，dev/adr/0099；[CYBERSPACE](CYBERSPACE.md) 2.3 節）：`{ by, grade?, firewall?, constructs }`，沒有甲板的主角由 `by` 帶潛這一場。`by` 是帶的人：`$pc.<屬性>`（例 `$pc.fixer_npc`，出身的中間人；換不到時帶潛不成立）或 NPC 的 id；`grade` 借來的位置的等級 1～5（預設 1）、`firewall` 防火牆（預設 10）、`constructs` 借來的構裝 1～8 件（構裝的 id，照槽的順序；快駭類與構裝體是載入錯誤，件數超過 `carry_slots` 的後面不裝）。只帶主角：主角有甲板時照自己的上、不帶；沒有橋照舊進不來；隊友照上面「誰上場」。開戰設定的 `origin.ext.escort` 帶借來的位置（核心 `BattleEscort`），甲板的功能在單位就位時裝上，只在這一場；開戰那一拍多一句「{帶的人}帶你潛，借來的構裝槽只在這一場算數。」。設計書寫成任務點底下一行「帶潛：」（帶的人與構裝寫反引號的 id，「I 級」「防火牆 10」選填） |
 | `opinion` | `opinion: { setup: {…} }`，`setup` 的格式由輿論戰自己驗（EVENTS 2.4 節的 `start`；OPINION 第 3 節的腳本化棋盤）；`success`（守住）、`fail` |
@@ -2703,7 +2705,8 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
   - **任務的字裡的主角代號**（0e2；使用者 2026-12-10 裁決；暫定）：任務點的 `text`、選項的 `text`、結果的 `text`／`text_if`、任務點的 `title` 這些玩家讀的字（畫面的視窗、寫正文的 `<story>`、`next`、報告的結果那一句）也換代號，和事件的句子換名字同一個寫法（導演的 `fillNames`；quest 不 import 導演，自己一份 `roles.ts` 的 `fillPcNames`）：`$pc` → 主角的名字；`$pc.fixer_npc` → 出身的中間人的名字（先找場上的角色，再找 NPC 內容的名字）；`$pc.corp` → 前公司的勢力名；`$pc.fixer` → 中間人（`fixer` 內容）的名字。**查不到的退路**：`$pc.fixer_npc`、`$pc.fixer` 查不到（出身沒有中間人、NPC 資料沒有名字）寫成「中間人」，不露出代號，所以文字要寫成代號單獨當那個人的稱呼（「`$pc.fixer_npc`說…」，不要「中間人 `$pc.fixer_npc`」）；對不上的別的屬性與別的角色代號原樣留著（不做任何內容檢查，玩家匯入的任務走同一條路）。存檔不記換好的字：字從內容現讀，每次顯示、寫報告時才換（報告裡是換好的字）。選項的 `label` 是選項的身分（`picks`、`quest.act` 都用它），畫面不換；寫正文與開場景的起因（`cause`）用的選項名字會換。
   - **IMP-47 新增的讀法**（QUESTS 的轉換器；`q_lang.py`、`q_node.py`、`quests.py`；近似的都記 `approx`，不擋）：①「**結局**」條列：`結局「名」：` 後面是報酬；結局 id＝結局旗標拿掉線前綴，哪一個選項或任務點的結果設了那個旗標，那一支寫 `complete: <結局 id>`；沒有結局欄的線，最後一點的 `success` 寫 `complete: true`（暫定）；旗標只在副本內文才立的結局照寫，沒有任務點接得到（暫定）。②「戰鬥：名 ×n（`en_…`）」＝`combat`／`netfight` 的 `foes`（`en_` id、制式敵人全名、同線「具名敵人」的 `base`、通用家族名「白蕾絲」＝沒有勢力且名字是「白蕾絲・…」的敵人〔有位階就用位階挑，剛好一位才用〕、「數值照 X」，後三種暫定）；「戰敗：`類`」＝同類戰敗事件，敵人勢力對得上的第一筆，否則該類第一筆；「X 的預設」＝X 勢力的第一筆戰敗事件；「戰敗：自訂」不寫 `defeat`，原文放 `text`；「等級：II」＝`grade: 2`；「對手照上表」（依前公司分 12 組）近似成 `story`。③ `npc` 開頭：讀開頭括號裡的人名（逗號或「在」之前），標題是組織名也讀得到；`block`／`board` 開頭的街區與設施讀「在哪」，`board` 的 `start.text` 讀「牆報：…」；`site`／`area` 的 `at` 照 SITES 的要地與層、字典 `quest_places.json`，沒有的近似成最近的街區（暫定）。④ 委託副本、輿論戰的點：近似成 `story`，本文放 `text`，記 `engine-gap`（沒有對應的委託內容，Q-G；暫定）。⑤「X在隊上時：效果」＝點或選項的 `extra: [{ requires: { allies: [X] }, … }]`。⑥ 條件：「人氣 N 以上」＝`popularity { key: $pc, min: N }`；「城市大事「X」正在發生」＝`flag { key: city_event:<id> }`（字典 `CITY_EVENTS`：緋夜祭、櫻祭與戰姬大公演、夏祭、串珠夜、停戰紀念日）；「淹水」＝`district_state { state: flood }`；沒有參數的條件種類寫反引號（`` `at_home` ``）是條件不是旗標，前面寫「沒有」是那個條件不成立（「沒有 `` `has_bridge` ``」＝`{ has_bridge: false }`；0dn）；`any [ flag A, flag B ]` 是任一旗標；旗標在前的「或」群組可讀。⑦ 效果：「計數器 `id` ±N」、「公信力 ±N」、「X欠你一個大／中／小人情」＝`owed_to_pc`、「隊友忠誠 ±N」＝`loyalty`（人暫定為這條線的夥伴）、「前公司的好感／敵對值 ±N」＝`$pc.corp`、「第一個中間人的親密度 ±N」＝`$pc.fixer_npc`（散文只認這兩個詞；反引號的 `kind { key: $pc.… }` 原樣轉，不查字典）；「親密度歸零」、讀不出的效果、被發現時才發生的效果＝留成敘述並記不擋的 `engine-gap`；「派工 DC n」暫定用交涉。⑧ 轉出後的整理：`fight` 效果、指到不存在事件的 `event_seed`、沒寫 `pilot` 的 `mech_grant` 不寫（記 `engine-gap`）；條件用到沒宣告的計數器整條線 hold。
   - **敘述句**：結果裡以「敘述：」開頭的整句，不轉成效果，放進該結果的 `text`（引擎沒有對應效果的描寫，例如「這一邊主角受到的感載少一點」）。「親密度不變」「X 好感不動」是沒有變動，不寫效果。選項括號裡的「使用者 YYYY-MM-DD 加…」備註、「雙方情願」「他擲」「夜課「…」用得到」是說明用語，不轉。
-- **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。**摘要帶這一步是什麼與對象**（0bs）：retry 與失敗結算的 `outcome.summary` 寫「選了「<選項 label，`$pc` 換成主角的名字>」（對象：<名字>）」（非 choice 的點用點的名稱），對象取任務點掛的人（`at.npc`）、場景設定列的人（不含主角）、開頭是找人談的那個人，查不到名字的不寫，沒有就不寫那段；成功的結算不變。例外：**選項或任務點帶的 `adult_scene` 的 `when` 是 `always`**（第 4 節：不論成敗都走向場景）而且場景開得了時，檢定失敗也不走 retry：照失敗結算並開場景；沒寫 `fail` 就結算 `success` 那一份（旗標、`extra`、`complete` 照給，線才走得下去），失敗的程度記在 `quest.roll` 那一拍，`quest.node` 的 `outcome` 是 `fail`；場景開不了（標籤被關、沒人登記 `scene`）時沒有「不論成敗」可言，仍走 retry，視窗的 `retry` 提示也只在會 retry 時給。
+  - **成人場景的寫法**（0is；`quests.py` 的 `_scene_span`、`_node_scene`、`_scene_read`、`_scene_lost`）：選項或結果裡的 `adult_scene：`（有沒有反引號都認）後面接簡寫 `when／gate／nature／role／goal／[[circles]]`、`{ 鍵: 值, … }` 或 `鍵=值` 的寫法；任務點本文自己一行的是任務點的 `adult_scene`；「`adult_scene` 同上（，`start_position`=…）」沿用同一點前一個選項的場景。緊接的「（登場：$a 女性）」「（登場：$a、$b 性別照篩選）」「（登場：$a 生成的主管）」寫這一場的臨時對象，轉成同一處的 `cast`（讀法同事件的登場：性別、職業；`$a 回聲` 這種固定的人直接換進 `circles`）；用了 `$a`～`$d` 而沒寫登場的，轉成不限條件的 `cast` 並記 `approx`。`circles` 的名字依序對：本線的人名、這條線的短名、`npc_<名>`、`dict/quest_scene_names.json`、流竄 AI 的名字（`rogue_ai` → `npc_<產品名>`）。**對帳**：一個任務點寫了幾個場景規格，轉出來的任務點與選項就要有幾處帶 `adult_scene`，少了記 `scene-lost`（整條線暫不進包）；委託與輿論戰的任務點例外（場景是委託內容的目標）。
+- **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。**摘要帶這一步是什麼與對象**（0bs）：retry 與失敗結算的 `outcome.summary` 寫「選了「<選項 label，`$pc` 換成主角的名字>」（對象：<名字>）」（非 choice 的點用點的名稱），對象取任務點掛的人（`at.npc`）、場景設定列的人（不含主角）、開頭是找人談的那個人，查不到名字的不寫，沒有就不寫那段；成功的結算不變。例外：**選項或任務點帶的 `adult_scene` 的 `when` 是 `always`**（第 4 節：不論成敗都走向場景）而且場景開得了時，檢定失敗也不走 retry：照失敗結算並開場景；沒寫 `fail` 就結算 `success` 那一份（旗標、`extra`、`complete` 照給，線才走得下去），失敗的程度記在 `quest.roll` 那一拍，`quest.node` 的 `outcome` 是 `fail`；場景開不了（標籤被關、沒人登記 `scene`、`cast` 寫的性別全被對象篩選關掉；0is）時沒有「不論成敗」可言，仍走 retry，視窗的 `retry` 提示也只在會 retry 時給。
 - **隊友的反應（不改選項、只多一筆效果）**：任務點與選項都可以有 `extra`：`[{ requires, … 結果的欄位 }]`，結算完之後，`requires` 成立的每一筆再套一次，**`success` 與 `fail` 兩支都套**（暫定；原本只寫「結算完之後」；標籤被關掉的 `extra` 略過）（例：`{ "requires": { "allies": ["npc_mashiro"] }, "effects": [["affinity", "npc_mashiro", 5]] }`）。
 
 ### 14.5 條件、期限與互斥
@@ -2752,6 +2755,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 
 - **何時處理**（暫定，M6-quest-run；W30）：期限由每份報告之後的 tick 處理（`report.after`，取代原本的 `time.passed`，見 14.10 節）。`days` 在旗標第一次被看到時記 `clocks[<from>]`（不論誰立的旗標），記之前沒有壓力；滿 `days` 天到期。`city_event` 的點只在那件大事進行時開著（記 `clocks['city:<點>']`），大事結束時還沒做完就照 `on_expire`：`wait` 清掉記號、等下一次；結果型結算一次。沒有人註冊城市大事的條件時，這種期限當作沒有開始，載入時警告。
 - **期限到的那一刻視窗開著的那一點先不動**：玩家正在做那一點時不被收掉，之後的 tick 再看。
+- **期限只能「在期限內做完」**：到期之後帶期限的那一點不會再開（`expired`），所以「過一段時間才開」不能用期限寫，改用 `later` 立旗標（14.7 節「`later` 立的旗標給任務線讀」；0iq：回頭路 `oth_return_again` 原本寫成期限，改成 `later`）。QUESTS 的寫法：任務點本文一行「期限：`deadline { … }`」，轉換器原樣收進 `deadline`（0iq；柚 ②）。
 - **整條線因期限停住**：`closed.why` 是 `expired`；其他原因（可錯過的點全關了、互斥關光）一律 `missed`（14.10 節）。
 ### 14.6 結果、效果與報酬
 
@@ -2809,18 +2813,36 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 - **每個人一份的旗標**（M7-engine-A；AUDIT-quests Q5／AJ3）：名稱的結尾寫代號 `_$a`（事件的登場角色、`$pc`、觸發點帶的代號）或 `_$self`（NPC 的日子的列），結算時結尾換成那個人的 id（`ntr_kuga_accept_$a` → `ntr_kuga_accept_npc_mugi`）。效果、選項的 `need`、`later` 的 `flags` 的鍵、日子的列的 `requires` 與 `result.flag` 都換；事件與任務點的表頭 `requires` 不換（挑候選時還沒有登場角色）。
 - **前綴**：線的旗標用線的前綴（`story_rule.prefixes`；內建的 16 個加上資料裡的，**同一個前綴以資料為準**，所以世界包可以改名或加新前綴；暫定，M6-quest）。內建的前綴（16 個）：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，只當旗標用、**沒有任務線**：`flags_only`，拿來當線的 id 前綴是錯誤）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。
-- **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
+- **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`，以及名冊規則 `roster_rule.trust` 點名的夥伴信任旗標，見下面「夥伴的信任旗標」）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
 - **前綴對得上**：一條線的 `set_flags` 與條件讀的旗標，前綴應該是自己的；寫了別條線的旗標（例：`org_rules_done` 同時設 `fx_lian_rules`）載入時列警告，不擋（14.12 節）。**例外**：`end_`、`lg_` 開頭的世界旗標（傳奇與終章）誰的結局都可以寫，不算寫了別條線的前綴（暫定，M6-quest）。
 
 - **介面或存檔寫入的世界旗標（正式清單；使用者 2026-12-04 第二批裁決第 14 題）**：載入檢查要求「被讀的旗標有地方寫得出來」，所以不是任務點、事件、委託結局、戰敗事件、`later` 寫的旗標都要列在這裡，不另外做宣告機制。目前只有一個：`oth_demo_on`（示意模式的「示意任務線」，由開新局的選項直接寫進存檔；示意包的三條線以它為開頭條件；包裡放一件機率 0 的開關事件，只為了讓載入檢查看得到寫入處）。以後介面新增這類旗標，要先加進這份清單。
 
 - **事件之間用的會員旗標（AUDIT-events E19、AH14，2026-12-05；暫定）**：`eden_guest`（用借來的會員資格進樂園）、`angel_member`（天使急救的會員，任何等級都算）、`mirrorhall_guest`（鏡廳的會員憑證或受邀）。跨線共用的世界旗標，存 `story:`，沒有線的前綴；由給它們的事件（買會員、被邀請）用 `flag` 效果立起來，讀的事件放在 `requires`。寫入的事件在事件轉換時補，不進上面「介面或存檔寫入」的清單。（`angel_member` 同時是委託詞條的 id，兩邊是不同的東西，不互相影響。）
 
-- **⚠ 現有旗標的盤點（M7-docs B 段，從引擎程式整理；留給使用者確認哪些要進正式清單）**：下面是功能自己在程式裡寫的旗標，不是任務點、事件那一類的資料寫的。引擎的 `story:` 世界旗標只有一個由功能寫：`story:wall_crossed`（`deep` 第一次過牆、`wreck` 沉船帶過牆時寫，14.7 上面的「世界旗標」）。其餘不在 `story:` 底下，AI 與任務檢查碰不到：
+- **吉祥物線的線索旗標**（0iq，暫定）：`mascot_head`、`mascot_route`、`coldstore_lead` 由城市事件（EVENTS_CITY 吉祥物與舊港的幾件）與戰敗事件 `taken` 立、任務線 `oth_balloon` ③ 讀，和上一條一樣是跨線的世界旗標，存 `story:`、沒有線的前綴。只給事件自己讀的吉祥物旗標（`mascot_balloon`、`mascot_bow`……）照舊不帶 `story:`。
+
+- **夥伴的信任旗標**（0iq-B；使用者 2026-12-16）：夥伴線開頭讀的 `cp_<夥伴>_trust`（[NPC_SYSTEM](NPC_SYSTEM.md) 10.3 第 2 段「信任」）不是內容寫的，是引擎照名冊規則寫的。名冊規則（`roster_rule`，id `default`）有一個選填欄位 `trust`：
+
+  ```json
+  "trust": { "affinity": 20, "flags": { "npc_xiaomai": "cp_mugi_trust", "npc_jo": "cp_jo_trust" } }
+  ```
+
+  - `affinity`：0～100 的整數，親密度的門檻（含）。`flags`：npc id → 旗標名（不寫 `story:`，引擎加；名字照本節的規則：小寫英文、數字、底線）。不寫 `trust` 就沒有這條規則（世界包可以不用）；內建的預設沒有 `trust`，正式的規則表才有。
+  - **什麼時候立**：委託做完的那一刻（委託副本的 `activity.end`，結果 `done`），照隊伍（`state.party`）的順序、略過主角：`flags` 有他、親密度 ≥ `affinity`、`story:<旗標>` 還沒立的人，立 `story:<旗標>`，做完那一份報告的結果多一行「（名）開始信任你，說出了自己想要的東西。」。失敗、撤退、別種活動、同行（`tagalong`）、不在隊上的人都不算；只看那一刻的親密度，不回溯。
+  - **載入檢查**（錯誤）：`trust` 不是物件、少了 `affinity` 或 `flags`、多了別的鍵；`affinity` 不是 0～100 的整數；旗標名寫了 `story:` 或不合規則；`flags` 的 npc 不在 `npc` 內容裡（`ready` 時查，訊息開頭是 `roster_rule/<id>.trust.flags.<npc>：`，世界包的逐筆剔除照它指到那一筆）。
+  - **任務的載入檢查**（14.12 節）把 `trust.flags` 的每一個值算成寫入來源（寫的人記 `roster_rule/<id>`），所以「讀了沒人寫」不對它們警告；正式包的資料測試白名單也不列它們。
+  - 正式的 13 筆：`npc_xiaomai`→`cp_mugi_trust`、`npc_jo`→`cp_jo_trust`、`npc_zero`→`cp_zero_trust`、`npc_cheng`→`cp_cheng_trust`、`npc_penny`→`cp_penny_trust`、`npc_nana`→`cp_nana_trust`（`ntr_ray` 也讀）、`npc_amber`→`cp_amber_trust`、`npc_akari`→`cp_akari_trust`、`npc_mashiro`→`cp_mashiro_trust`（`ntr_kuga` 也讀）、`npc_ray`→`cp_ray_trust`、`npc_yuzu`→`cp_yuzu_trust`、`npc_kuga_rei`→`cp_rei_trust`、`npc_shiori`→`cp_shiori_trust`。⚠ 久我玲進不了隊伍，這一筆照現在的規則立不起來（NPC_SYSTEM 10.3 的待決定）。
+
+- **`later` 立的旗標給任務線讀**（0iq，暫定；照 FIX-Q8 的先例）：`later` 的 `flags` 不在 `story:` 底下（第 4 節），任務線要讀它就寫核心的條件 `flag { key: <名字> }`（QUESTS 的「條件：`flag { key: … }`」），不寫 `flags`、`flags_none`。目前這樣用的：`pth_gunner_duel_ready`、`oth_return_again`、`fx_lian_repaid`、`fx_lu_repaid`、親密任務線的 `bq_wait_<名>_<n>`。`later` 的 `requires` 也一樣：簡寫的 `flags`／`flags_none` 讀的是不帶前綴的鍵，要讀任務線的旗標就寫 `story:<名字>`。
+- **讀了沒人寫的旗標，正式包當錯誤**（0iq）：14.12 節的載入檢查把它列成警告；正式包另有資料測試（`engine/tests/data/0iq-flag-writers.test.ts`）：任務線讀的 `story:` 旗標要有任務點、結局、期限、事件、委託、戰敗事件寫它，`flag { key }` 讀的不帶前綴的旗標要有事件或 `later` 寫它；也不能只有不帶 `story:` 的寫法（寫了也讀不到）；反過來，任務線以外的內容（事件、戰敗事件、要地的入口、`later` 的 `requires`）讀任務線的旗標要寫 `story:<名字>`。例外列在測試的白名單，每一筆寫理由：引擎自己寫的（`wall_crossed`）、設計書決定不寫的，以及還沒補的（理由指到 dev/work/0iq.md 第四節）。
+
+- **⚠ 現有旗標的盤點（M7-docs B 段，從引擎程式整理；留給使用者確認哪些要進正式清單）**：下面是功能自己在程式裡寫的旗標，不是任務點、事件那一類的資料寫的。功能寫的 `story:` 旗標有兩種：世界旗標 `story:wall_crossed`（`deep` 第一次過牆、`wreck` 沉船帶過牆時寫，14.7 上面的「世界旗標」），以及 `roster` 照名冊規則寫的夥伴信任旗標（上面「夥伴的信任旗標」；旗標名寫在資料裡，任務檢查看得到）。其餘不在 `story:` 底下，AI 與任務檢查碰不到：
 
   | 旗標（`state.flags` 的鍵） | 誰寫 | 誰讀 |
   |---|---|---|
   | `story:wall_crossed` | `deep`、`wreck` | 任務條件、永晝園與牆外的內容 |
+  | `story:cp_<夥伴>_trust`（13 個，名字照 `roster_rule.trust.flags`） | `roster`（委託做完時，隊上親密度到門檻的夥伴；0iq-B） | 夥伴線、`ntr_ray`、`ntr_kuga` 的開頭 |
   | `oth_demo_on` | **介面**（開新局的「示意任務線」選項）；包裡有一件機率 0 的開關事件讓載入檢查看得到寫入處 | 示意包的三條任務線的開頭 |
   | `bill_overdue`、`bill_step` | `bills`（有欠款與逾期的階段） | 事件的條件（時間類：帳單有沒有欠） |
   | `eden_franchise`、`doujin_stall`、`clinic_license` | `home`（開店的執照與攤位） | 店面的條件 |
@@ -3013,6 +3035,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `tags` 是第 1 節裡有的標籤 | 錯誤 |
 | 任務點或選項帶 `adult_scene` 卻沒有對應的標籤（線或點的 `tags`） | 錯誤 |
 | 任務點帶了 `adult_scene`，它的選項又帶（一條路徑上最多一個；任務點沒帶時每個選項各帶一個照收；M7-small-12） | 錯誤 |
+| `adult_scene` 的 `circles`、`with` 用了 `$pc`、`$a`～`$d` 以外的代號；用了 `$a`～`$d` 而同一處沒寫 `cast` 的那一位；`cast` 寫在沒有 `adult_scene` 的地方、不是 1～4 位、`role` 不是 `a`～`d` 或重複或場景裡沒用到、有 `role`／`gen` 以外的鍵；`gen` 有 `gender`、`occupation`、`wealth_min`、`age` 以外的鍵，或值不合法（年齡 18～75；0is） | 錯誤 |
 | 某個標籤全關時，結局走不到（把帶那個標籤的選項與任務點拿掉再算一次可達性） | 警告 |
 | 任務點永遠開不了：`requires` 讀的旗標沒有任何地方寫、且不是世界旗標；或任務點之間的旗標互相等待沒有入口 | 警告 |
 | 寫了別條線的前綴的旗標；讀了沒有人寫的旗標；寫了沒有人讀的旗標（結局旗標、`ai:` 之外） | 警告 |

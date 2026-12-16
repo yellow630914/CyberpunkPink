@@ -11,6 +11,7 @@
 //               brand（M7-small-14）：只賣這些牌子的貨（原廠直營「自家的成品」）；商品池只收同牌子的成品（設計圖的 brand）與自己帶 brand 欄的物品，沒寫 brand 的店不篩；fixed 與 fixed_products 照舊不管牌子
 //               fixed_products：貨架上固定放的成品（M4-craft）：設計圖加它的原廠組合（stock），價錢是核心的 productPrice；買到的那一疊帶完整的 ProductData
 //               商品池（candidatesOf）也把有 stock 的設計圖成品算進去（M7-small-13）：武器 weapon、護甲 armor、護甲 0 的服裝 clothing、義體 mech 比對 catalog，等級不超過 grade_max；件數武器與護甲照類別的規則、義體 1 個
+//               0ij（條件店與店內機制；細節在 extras.ts 的檔頭）：requires（進門的核心條件，一個或陣列）、order_days（訂做幾天交貨）、reserve_dc（預約的交涉 DC）、warranty（原廠保固）、bug_die（老攤的骰）、showcase（{ days, limited }：換櫥窗）；shop_type.scan_permit（許可類的貨買的時候查執照）
 //   trade_rule  { id: 'default', ... }（規則的數字，蓋掉下面的 DEFAULT_TRADE_RULES）
 // 物品多讀的欄位：price（沒有就不上架也不收）、trade_category?（貿易類別；沒寫的照 category 與 tags 推）、cargo?: true（貨物）、no_sell?（不能賣）。
 // 組裝出來的成品（背包裡 id 是設計圖、data 是 ProductData 的一疊；M4-craft）不是 item 的一筆：productItem 把設計圖當成一個物品看（類別照設計圖的種類：武器、護甲、義體是 part），
@@ -27,6 +28,10 @@
 //   long     { [商店 id]: { pct, day } }：長期折扣（談成的幾成，取大的；永久）與最近一次談的那一天（每間店每天談一次；TRADE 第 5 節）
 //   laundered { [洗錢據點 id]: { week, amount } }：這一週洗了多少（換週歸零；TRADE 7）
 //   deals    { [商店 id]: { day, rows: [{ item, off, title, line, sold }] } }：今天的優惠（M7-ai-wiring-c；AI 的 flavor_shop 填，只往上加：每筆另外 1 個，不動架上的貨；跨日清掉）
+//   orders   [{ shop, item, qty, at, due }]：訂做的訂單（0ij；at、due 是遊戲的總分鐘；到期由 time.passed 送進背包）
+//   reserve  { [商店 id]: { week, ok } }：預約（0ij；week 是週一 06:00 起算的第幾週，只認這一週）
+//   warranty { [構裝 id]: 還有幾次免費修 }（0ij；只記，修的那一邊要問）
+//   bugs     [{ item, kind: 'backdoor' | 'tracker', shop, day }]：老攤買到的後門與追蹤器（0ij；只記，不發作）
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
@@ -312,6 +317,8 @@ export interface ShopTypeEntry extends ContentEntry {
   grade_max: number
   cash: boolean | 'only'
   scan_registered?: boolean
+  /** 許可類的貨買的時候要出示執照（0ij；SITES 13.1「許可的貨要出示許可」）：沒寫是不查（現實的店照舊）；網內有貞網局的地方才寫 true */
+  scan_permit?: boolean
   shop_mult: number
   temper?: number | null
   /** 黑市（進出要資格、價格每天浮動、收贓；M7-economy-gaps） */
@@ -341,6 +348,18 @@ export interface ShopEntry extends ContentEntry {
   brand?: string | string[]
   /** 這間店是洗錢據點：規則 launder 的 id（M7-economy-gaps） */
   launder?: string
+  /** 進得去的條件（0ij；核心的條件，一個或一個陣列，全部成立才進得去）：冠冕區接待處（好感＋受邀）、禮拜亭後堂、特攻姬聚會場、員工福利社。不成立 shopBlock 說缺什麼 */
+  requires?: Record<string, unknown> | Array<Record<string, unknown>>
+  /** 訂做（0ij；SITES 13.5 同人社團）：買了不是當場拿到，要等這麼多天才交貨（到時候自動進背包；state.ext.trade.orders） */
+  order_days?: number
+  /** 買要先預約（0ij；SITES 13.3 玻璃岸藝廊）：交涉檢定的 DC，成功這一週買得了，失敗要等下週（reserveDraft；state.ext.trade.reserve） */
+  reserve_dc?: number
+  /** 原廠保固（0ij；SITES 13.6 夜鶯原廠櫃台）：買到的構裝記一次免費修（state.ext.trade.warranty；修的那一邊要問） */
+  warranty?: boolean
+  /** 老攤（0ij；SITES 13.5 蚌殼市）：每件買的擲 1d(這個數)，擲到 1 帶著後門或追蹤器（只記，state.ext.trade.bugs） */
+  bug_die?: number
+  /** 換櫥窗（0ij；SITES 13.3 皮店）：每隔 days 天換一次，限定款（skin id 的陣列）每期輪流上架一件 */
+  showcase?: { days: number; limited: string[] }
 }
 
 const idList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
@@ -353,6 +372,7 @@ export function shopTypeProblems(e: Record<string, unknown>): string[] {
   if (!(int(e.grade_max, 1) && (e.grade_max as number) <= 5)) p.push('grade_max 要是 1～5')
   if (!(typeof e.cash === 'boolean' || e.cash === 'only')) p.push("cash 要是 true、false 或 'only'")
   if (e.scan_registered !== undefined && typeof e.scan_registered !== 'boolean') p.push('scan_registered 要是 true 或 false')
+  if (e.scan_permit !== undefined && typeof e.scan_permit !== 'boolean') p.push('scan_permit 要是 true 或 false')
   if (!(typeof e.shop_mult === 'number' && Number.isFinite(e.shop_mult) && e.shop_mult > 0)) p.push('shop_mult 要是大於 0 的倍率')
   if (e.temper !== undefined && e.temper !== null && !(typeof e.temper === 'number' && Number.isFinite(e.temper))) p.push('temper 要是數字或 null')
   for (const f of ['black', 'platform'] as const) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
@@ -407,6 +427,20 @@ export function shopProblems(e: Record<string, unknown>): string[] {
   if (e.fixed_constructs !== undefined && !idList(e.fixed_constructs)) p.push('fixed_constructs 要是構裝 id 的陣列')
   if (e.fixed_skins !== undefined && !idList(e.fixed_skins)) p.push('fixed_skins 要是 SKIN id 的陣列')
   if (e.open !== undefined) p.push(...openProblems(e.open))
+  if (e.requires !== undefined && !(isRecord(e.requires) || (Array.isArray(e.requires) && e.requires.length > 0 && e.requires.every(isRecord)))) p.push('requires 要是一個條件或條件的陣列（至少一個；每個是 { kind, … }）')
+  if (e.order_days !== undefined && !(int(e.order_days, 1) && (e.order_days as number) <= 60)) p.push('order_days 要是 1～60 的整數（訂做要等幾天）')
+  if (e.reserve_dc !== undefined && !(int(e.reserve_dc, 1) && (e.reserve_dc as number) <= 40)) p.push('reserve_dc 要是 1～40 的整數（預約的交涉 DC）')
+  if (e.warranty !== undefined && typeof e.warranty !== 'boolean') p.push('warranty 要是 true 或 false')
+  if (e.bug_die !== undefined && !(int(e.bug_die, 2) && (e.bug_die as number) <= 100)) p.push('bug_die 要是 2～100 的整數（每件擲 1d 幾，擲到 1 帶著後門或追蹤器）')
+  if (e.showcase !== undefined) {
+    const w = e.showcase
+    if (!isRecord(w)) p.push('showcase 要是 { days, limited }')
+    else {
+      for (const key of Object.keys(w)) if (key !== 'days' && key !== 'limited') p.push(`showcase.${key} 不認得（只有 days、limited）`)
+      if (!(int(w.days, 1) && (w.days as number) <= 60)) p.push('showcase.days 要是 1～60 的整數（幾天換一次櫥窗）')
+      if (!(idList(w.limited) && w.limited.length > 0)) p.push('showcase.limited 要是 SKIN id 的陣列（至少一個；每期輪流上架一件）')
+    }
+  }
   if (e.launder !== undefined && !isText(e.launder)) p.push('launder 要是洗錢據點的 id（規則 trade_rule 的 launder 裡的鍵）')
   if (e.brand !== undefined && !(isText(e.brand) || (Array.isArray(e.brand) && e.brand.length > 0 && e.brand.every(isText)))) p.push('brand 要是牌子的 id，或牌子 id 的陣列（至少一個；只賣這些牌子的貨）')
   return p
@@ -565,6 +599,27 @@ export interface DealRow {
   line: string
   sold: boolean
 }
+/** 訂做的一筆（0ij）：哪間店的哪樣東西幾個，什麼時候下的單（at）、什麼時候交貨（due；都是遊戲的總分鐘）。到了 due 由 time.passed 送進背包。 */
+export interface OrderRow {
+  shop: string
+  item: string
+  qty: number
+  at: number
+  due: number
+}
+/** 預約：這一週（週一 06:00 起算的第幾週）的結果，ok 是預約上了；沒上（失敗）要等下週才能再約。 */
+export interface ReserveRec {
+  week: number
+  ok: boolean
+}
+/** 老攤的貨帶著的東西（0ij）：哪一樣、後門還是追蹤器、哪間店、哪一天買的。只記；怎麼發作是用到它的功能的事。 */
+export interface BugRow {
+  item: string
+  kind: 'backdoor' | 'tracker'
+  shop: string
+  day: number
+}
+export const BUG_KINDS: readonly string[] = ['backdoor', 'tracker']
 export interface TradeState {
   shops: Record<string, ShopDay>
   intake: Record<string, Record<string, Intake>>
@@ -574,11 +629,19 @@ export interface TradeState {
   long: Record<string, LongRec>
   laundered: Record<string, LaunderRec>
   deals: Record<string, { day: number; rows: DealRow[] }>
+  /** 訂做還沒交貨的（0ij） */
+  orders: OrderRow[]
+  /** 預約：{ 店 id: 這一週的結果 }（0ij） */
+  reserve: Record<string, ReserveRec>
+  /** 還沒用掉的保固：{ 構裝 id: 幾件還有一次免費修 }（0ij） */
+  warranty: Record<string, number>
+  /** 老攤買到的帶著後門或追蹤器的貨（0ij） */
+  bugs: BugRow[]
 }
 
 const DEGREES_ALL: readonly string[] = ['critical', 'success', 'fail', 'fumble']
 
-export const emptyTrade = (): TradeState => ({ shops: {}, intake: {}, bargains: {}, closed: {}, passes: {}, long: {}, laundered: {}, deals: {} })
+export const emptyTrade = (): TradeState => ({ shops: {}, intake: {}, bargains: {}, closed: {}, passes: {}, long: {}, laundered: {}, deals: {}, orders: [], reserve: {}, warranty: {}, bugs: [] })
 
 export function tradeOf(state: Pick<GameState, 'ext'>): TradeState {
   const raw = state.ext[EXT]
@@ -624,6 +687,18 @@ export function tradeOf(state: Pick<GameState, 'ext'>): TradeState {
       if (rows.length > 0) out.deals[id] = { day: v.day as number, rows }
     }
   }
+  if (Array.isArray(raw.orders)) {
+    for (const r of raw.orders) {
+      if (isRecord(r) && isText(r.shop) && isText(r.item) && int(r.qty, 1) && int(r.at, 0) && int(r.due, 0)) out.orders.push({ shop: r.shop, item: r.item, qty: r.qty as number, at: r.at as number, due: r.due as number })
+    }
+  }
+  if (isRecord(raw.reserve)) for (const [id, v] of Object.entries(raw.reserve)) if (isRecord(v) && Number.isSafeInteger(v.week) && typeof v.ok === 'boolean') out.reserve[id] = { week: v.week as number, ok: v.ok }
+  if (isRecord(raw.warranty)) for (const [id, n] of Object.entries(raw.warranty)) if (int(n, 1)) out.warranty[id] = n
+  if (Array.isArray(raw.bugs)) {
+    for (const r of raw.bugs) {
+      if (isRecord(r) && isText(r.item) && BUG_KINDS.includes(r.kind as string) && isText(r.shop) && int(r.day, 0)) out.bugs.push({ item: r.item, kind: r.kind as BugRow['kind'], shop: r.shop, day: r.day as number })
+    }
+  }
   return out
 }
 
@@ -648,6 +723,10 @@ export function tradeChange(state: Pick<GameState, 'time'>, trade: TradeState, r
   if (Object.keys(deals).length > 0) value.deals = deals
   if (Object.keys(trade.long).length > 0) value.long = trade.long
   if (Object.keys(trade.laundered).length > 0) value.laundered = trade.laundered
+  if (trade.orders.length > 0) value.orders = trade.orders
+  if (Object.keys(trade.reserve).length > 0) value.reserve = trade.reserve
+  if (Object.keys(trade.warranty).length > 0) value.warranty = trade.warranty
+  if (trade.bugs.length > 0) value.bugs = trade.bugs
   if (Object.keys(shops).length > 0) value.shops = shops
   if (Object.keys(intake).length > 0) value.intake = intake
   if (Object.keys(bargains).length > 0) value.bargains = bargains
@@ -734,6 +813,23 @@ export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, br
   return [...items, ...products].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
+/** 換櫥窗（0ij）：今天是第幾期（每 showcase.days 天一期）；沒有 showcase 是 null。 */
+export function windowPeriod(state: Pick<GameState, 'time'>, shop: ShopEntry): number | null {
+  return shop.showcase ? Math.floor(state.time.day / shop.showcase.days) : null
+}
+/** 換櫥窗：這一期輪到上架的限定款（SKIN id；亂數只看存檔種子、店、第幾期）。沒有 showcase 是 undefined。 */
+export function windowLimited(state: Pick<GameState, 'rng' | 'time'>, shop: ShopEntry): string | undefined {
+  const w = shop.showcase
+  if (!w || w.limited.length === 0) return undefined
+  const rng = deriveRng({ seed: state.rng.seed, cursor: 0 }, `trade/showcase/${shop.id}`, windowPeriod(state, shop)!)
+  return w.limited[rng.int(0, w.limited.length - 1)]
+}
+/** 換櫥窗：還有幾天換下一期（今天就是新的一期的第一天算 days）。沒有 showcase 是 null。 */
+export function windowDaysLeft(state: Pick<GameState, 'time'>, shop: ShopEntry): number | null {
+  const p = windowPeriod(state, shop)
+  return p === null ? null : (p + 1) * shop.showcase!.days - state.time.day
+}
+
 /**
  * 今天這間店的清單（TRADE 第 1、2 節）：亂數只看（存檔種子、店、第幾天），所以同一天看幾次都一樣、隔天重抽。
  * 一般商品從這種店的商品池抽 list_size 種、每種的件數照 stock_*，加上 fixed（沒有定價的不上）。買掉的從今天的紀錄扣，買完了等明天。
@@ -768,6 +864,10 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
     const it = programItem(k, id)
     if (priced(it)) chosen.set(id, it)
   }
+  // 換櫥窗的限定款（0ij）：這一期輪到的那一件
+  const limited = windowLimited(state, entry)
+  const limitedItem = limited ? programItem(k, limited) : undefined
+  if (limited && priced(limitedItem)) chosen.set(limited, limitedItem)
   for (const it of picked) if (!chosen.has(it.id)) chosen.set(it.id, it)
   const sold = soldToday(state, entry.id)
   return [...chosen.values()]

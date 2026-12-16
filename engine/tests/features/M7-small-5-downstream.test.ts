@@ -74,7 +74,7 @@ describe('M7-small-5 下游 A：交貨之前（df_handedover_maids_delivery）�
 
 describe('M7-small-5 下游 B：委託通知的收尾效果寫成 start_commission 的 on_done', () => {
   const EXPECTED: Record<string, Rec[]> = {
-    wa_mm_queen_thin: [{ kind: 'flag', key: 'queen_wall_1', value: true }],
+    wa_mm_queen_thin: [{ kind: 'flag', key: 'story:queen_wall_1', value: true }],
     wa_mm_majesty_scepter: [{ kind: 'flag', key: 'ai:陛下:throne_once', value: true }],
     wa_mm_ako_persona: [{ kind: 'flag', key: 'ako_persona', value: true }],
   }

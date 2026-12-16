@@ -129,7 +129,7 @@ describe('0g4 路 A：歡場出身 → 開場任務 → 半夢打工 → 代班�
     expect(gridHere(g.k, g.state)).not.toBeNull()
     walkBeside(g, 'npc_amber')
     play('2')
-    play('3', '🔞 在半夢代班接待那位編輯')
+    play('3', '在半夢代班接待那位編輯')
     play('3c') // 這一步把事件種下去（event_seed）：下一次在帶子街打工的觸發點直接放行一次
 
     // 3. 在半夢上一班（清醒模式、兩小時；不用晶片）。黃金時段與深夜才抽得到那件事。

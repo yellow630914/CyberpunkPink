@@ -14,6 +14,7 @@ import type { ContentPack, Feature, Kernel } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { DEFAULT_OPINION_RULES, bringOptions, opinionView, outsourceChance, playCard, readWar } from '@engine/src/features/opinion'
+import { slotNameAt } from '@engine/src/features/opinion/model'
 import { makeActor } from '@engine/src/testkit'
 import { useUi } from '../../src/stores/ui'
 import { defeatView } from '@engine/src/features/defeat'
@@ -944,5 +945,55 @@ describe('7 舊 Demo 的檔案與入口', () => {
       expect(v.active).toBe(true)
       if (v.active) for (const k of ['cells', 'hand', 'moves', 'reserve', 'passives', 'choice', 'visit', 'brought', 'face']) expect(k in v).toBe(true)
     })
+  })
+})
+
+describe('0iu-C 輿論戰：時段名跟時鐘、分出勝負後結束回合灰掉、結算的後果只寫一次', () => {
+  it('不變式（待編號）：回合圓點的時段名是引擎照開戰時刻算的（view.slots），結束回合的紀錄也寫這個名字', async () => {
+    const { e, pinia } = bare()
+    await start(e)
+    const v = av(e)
+    expect(v.slots.length).toBe(v.rounds)
+    expect(v.slots[0]).toBe(v.slot)
+    // 每回合 120 分鐘：相鄰兩個回合的時段名可以一樣（不再是固定的六個名字各一回合）
+    const g = direct(e)
+    const names = v.slots.map((_, i) => slotNameAt(g.k, g.state, i * DEFAULT_OPINION_RULES.round_minutes))
+    expect(v.slots).toEqual(names)
+    const h = await render(pinia, OpinionScreen, {}, '/opinion?from=/')
+    expect(tagOf(h, 'data-round="1"')).toContain(`title="${v.slots[0]}"`)
+    await e.opinion.endTurn()
+    const note = e.opinion.log().map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n')
+    expect(note).toContain(`第 1 回合・${v.slots[0]}結束，過了 ${DEFAULT_OPINION_RULES.round_minutes} 分鐘`)
+  })
+
+  it('不變式（待編號）：分出勝負之後「結束回合」「認輸」是 aria-disabled（不用 disabled 屬性），原因是引擎的那一句', async () => {
+    const { e, pinia } = bare()
+    await start(e)
+    await playAll(e, { capture: false, cards: false })
+    expect(av(e).turn).toBe('ended')
+    const h = await render(pinia, OpinionScreen, {}, '/opinion?from=/')
+    for (const k of ['data-endturn', 'data-cap', 'data-concede']) {
+      const t = tagOf(h, k)
+      expect(t, k).toContain('aria-disabled="true"')
+      expect(t, k).not.toMatch(/\sdisabled(=|\s|>)/)
+    }
+    expect(tagOf(h, 'data-endturn')).toContain('title="')
+    expect(tagOf(h, 'data-settle')).not.toContain('aria-disabled')
+  })
+
+  it('不變式（待編號）：結算卡同一句不寫兩遍（摘要等於每一拍接起來時不再多寫一行；「後果：」那一拍不重複），後果清單同一種數字只一行', async () => {
+    const { e, pinia } = bare()
+    await start(e)
+    await playAll(e, { capture: true, cards: true })
+    expect((await e.opinion.settle()).status).toBe('applied')
+    const end = e.opinion.ended()!
+    const h = await render(pinia, OpEnd, { end, back: '主畫面' })
+    const t = text(h)
+    if (end.summary && end.beats.join('') === end.summary) expect(h).not.toContain('data-end-summary')
+    expect(count(h, /data-end-beat/g)).toBe(end.beats.filter((b) => !b.startsWith('後果：')).length)
+    // 後果清單裡「公信力」「訂閱」這類同一種數字合成一行（引擎把結果那一列與格子加成的同類效果加總）
+    const labels = end.changes.map((c) => c.split(/[：:\s]/)[0])
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(t).toContain('後果')
   })
 })

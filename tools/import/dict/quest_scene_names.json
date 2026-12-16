@@ -1,0 +1,11 @@
+{
+  "_meta": {
+    "name": "quest_scene_names",
+    "tool": "手寫（工單 0is）",
+    "purpose": "任務的成人場景 circles 裡，設計書用英文短名寫、又不是「npc_<短名>」的人 → npc id。其餘照 tools/import/quests.py 的 _scene_npc：NPCS 的名字或 id、這條線的短名、npc_<短名>、流竄 AI 的自稱（rogue_ai 的 name → npc_<產品>）。",
+    "sources": "QUESTS.md〈烏木廳〉ntr_club ③a 的 circles 寫 theo，NPCS 的西奧是 npc_theo_mensah。"
+  },
+  "names": {
+    "theo": "npc_theo_mensah"
+  }
+}

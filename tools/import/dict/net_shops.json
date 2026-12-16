@@ -11,10 +11,13 @@
       "id": "net_shop",
       "name": "網內店",
       "catalog": [],
-      "buys": ["construct"],
+      "buys": [
+        "construct"
+      ],
       "grade_max": 5,
       "cash": false,
       "scan_registered": true,
+      "scan_permit": true,
       "shop_mult": 1,
       "basis": "SITES 13.1：公開的地方照表價；登記的貨買的時候掃橋；網內沒有現金晶片，用帳戶。貨全部寫在 shop 的 fixed_constructs／fixed_skins，所以 catalog 空"
     },
@@ -22,10 +25,13 @@
       "id": "net_shop_orihime",
       "name": "網內店（織女專櫃）",
       "catalog": [],
-      "buys": ["construct"],
+      "buys": [
+        "construct"
+      ],
       "grade_max": 5,
       "cash": false,
       "scan_registered": true,
+      "scan_permit": true,
       "shop_mult": 0.9,
       "basis": "SITES 13.3：崑崙的網內商城裡織女的構裝打九折"
     },
@@ -33,7 +39,9 @@
       "id": "net_reef_stall",
       "name": "暗礁的攤位",
       "catalog": [],
-      "buys": ["construct"],
+      "buys": [
+        "construct"
+      ],
       "grade_max": 5,
       "cash": true,
       "scan_registered": false,
@@ -44,7 +52,9 @@
       "id": "net_reef_stall_d",
       "name": "暗礁的攤位（九折）",
       "catalog": [],
-      "buys": ["construct"],
+      "buys": [
+        "construct"
+      ],
       "grade_max": 5,
       "cash": true,
       "scan_registered": false,
@@ -55,12 +65,39 @@
       "id": "net_reef_black",
       "name": "暗礁的老攤",
       "catalog": [],
-      "buys": ["construct"],
+      "buys": [
+        "construct"
+      ],
       "grade_max": 5,
       "cash": true,
       "scan_registered": false,
       "shop_mult": 1.3,
       "basis": "SITES 13.5：蚌殼市的老攤表價 × 1.3"
+    },
+    {
+      "id": "net_shop_staff",
+      "name": "網內店（員工福利社）",
+      "catalog": [],
+      "buys": [
+        "construct"
+      ],
+      "grade_max": 2,
+      "cash": false,
+      "scan_registered": true,
+      "scan_permit": true,
+      "shop_mult": 0.8,
+      "basis": "SITES 13.6：員工福利社賣自家 I～II 級的構裝打八折。和其他網內店一樣收背包裡備用的構裝（0ip-B）"
+    },
+    {
+      "id": "net_office",
+      "name": "網內窗口（辦證）",
+      "catalog": [],
+      "buys": [],
+      "grade_max": 1,
+      "cash": false,
+      "scan_registered": false,
+      "shop_mult": 1,
+      "basis": "SITES 13.6 貞網局：網內的許可申請窗口（辦證不是賣貨，這一種店只放辦得出來的證，照表價；暫定，0ij）"
     }
   ],
   "shops": [
@@ -73,7 +110,14 @@
       "skin_sources": [
         "皮店"
       ],
-      "basis": "SITES 13.3「皮店」：ITEMS 11.8「哪裡拿」寫皮店的那些（限定款不在內，照 nt_avenue_skin）"
+      "showcase": {
+        "days": 3,
+        "limited_sources": [
+          "皮店的限定款",
+          "皮店的限定款（事件 nt_avenue_skin）"
+        ]
+      },
+      "basis": "SITES 13.3「皮店」：ITEMS 11.8「哪裡拿」寫皮店的那些（一般款常駐）；限定款（ITEMS 11.8「皮店的限定款」）每 3 天換一期、每期輪一件上架（0ij 暫定：SITES 只寫「每隔幾天」）"
     },
     {
       "id": "s_avenue_shops_f2",
@@ -259,7 +303,8 @@
       "skin_sources": [
         "玻璃岸的網內藝廊"
       ],
-      "basis": "SITES 13.3「玻璃岸的網內藝廊」：ITEMS 11.8 寫玻璃岸的網內藝廊的那些（蜜腺的晚安活絲睡裙寄賣在這裡）。「訪客可以看，買要先預約」沒有做"
+      "reserve_dc": 13,
+      "basis": "SITES 13.3「玻璃岸的網內藝廊」：ITEMS 11.8 寫玻璃岸的網內藝廊的那些（蜜腺的晚安活絲睡裙寄賣在這裡）。「訪客可以看，買要先預約（交涉 DC 13，失敗就等下週）」＝reserve_dc 13（0ij）"
     },
     {
       "id": "s_avenue_channel_f5",
@@ -322,7 +367,8 @@
           ]
         }
       ],
-      "basis": "SITES 13.5「蚌殼市的老攤」：違禁級的武器構裝（III 級以上）、光學迷彩、後門鑰匙、駭入程式（破城槌、泥瓦匠、斷路器、王座、拖把、紅點），表價 × 1.3。武器的牌子照 13.7 節：夜鶯、織女、黑泉（同人與聖堂的武器在各自的攤位）"
+      "bug_die": 6,
+      "basis": "SITES 13.5「蚌殼市的老攤」：違禁級的武器構裝（III 級以上）、光學迷彩、後門鑰匙、駭入程式（破城槌、泥瓦匠、斷路器、王座、拖把、紅點），表價 × 1.3。武器的牌子照 13.7 節：夜鶯、織女、黑泉（同人與聖堂的武器在各自的攤位）。每件擲 1d6，擲到 1 帶著回報後門或追蹤器＝bug_die 6（0ij：只記在 ext.trade.bugs，不發作）"
     },
     {
       "id": "s_reef_doujin_f2",
@@ -362,7 +408,8 @@
       "skin_sources": [
         "同人社團"
       ],
-      "basis": "SITES 13.5「同人社團的委託台」：ITEMS 11.8 寫同人社團的那些 SKIN。「訂做要等 3 天」沒有做，直接賣"
+      "order_days": 3,
+      "basis": "SITES 13.5「同人社團的委託台」：ITEMS 11.8 寫同人社團的那些 SKIN。「訂做要等 3 天」＝order_days 3：買了記訂單，3 天後自動進背包（0ij）"
     },
     {
       "id": "s_reef_doujin_f5",
@@ -430,7 +477,8 @@
           ]
         }
       ],
-      "basis": "SITES 13.6 夜鶯：光刃、客服專線、夜巡的 I～II 級，客服窗到 IV 級，探針、回填器，構裝體「守門人」。原廠保固（破損第一次免費修）沒有做"
+      "warranty": true,
+      "basis": "SITES 13.6 夜鶯：光刃、客服專線、夜巡的 I～II 級，客服窗到 IV 級，探針、回填器，構裝體「守門人」。原廠保固（破損第一次免費修）＝warranty（0ij：只記下來，修的那一邊要問）"
     },
     {
       "id": "s_atoll_kunlun_f3",
@@ -456,38 +504,386 @@
         }
       ],
       "basis": "SITES 13.6 崑崙：崑崙的 SKIN 與織女的構裝，款式和大街的網內商城相同；照表價，織女的構裝不打九折"
+    },
+    {
+      "id": "s_atoll_hizakura_f3",
+      "block": "b_atoll_hizakura",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "冠冕區的網內接待處",
+      "skin_sources": [
+        "冠冕區的網內接待處"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "hizakura",
+          "min": 20
+        },
+        {
+          "kind": "flag",
+          "key": "site:tower:invited",
+          "text": "冠冕區的客間只接待受邀的客人，你還沒有收到邀請"
+        }
+      ],
+      "basis": "SITES 13.6 緋櫻：冠冕・董事；只賣給受邀的客人、緋櫻好感 20 以上（0ij 條件店）。「受邀」暫用旗標 site:tower:invited（緋櫻線⑤ 御前的茶會，13.2 節緋櫻塔的被邀請入口同一個）"
+    },
+    {
+      "id": "s_avenue_channel_f6",
+      "block": "b_avenue_channel",
+      "facility": "F6",
+      "type": "net_shop",
+      "name": "黑泉禮拜亭的後堂",
+      "skin_sources": [
+        "黑泉的子網（禮拜亭後堂）"
+      ],
+      "constructs": [
+        {
+          "brand": [
+            "blackspring"
+          ],
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "blackspring",
+          "min": 10
+        }
+      ],
+      "basis": "SITES 13.3 黑泉禮拜亭：後堂賣黑泉牌的 SKIN（聖銀儀仗、騎士・聖銀全甲）與構裝（聖歌、聖盾、貞潔鎖，到許可為止；鐵處女在 13.7 節也在這裡）；只對黑泉好感 10 以上的人開門（0ij 條件店）。公開的地方不賣違禁（13.1 節）"
+    },
+    {
+      "id": "s_reef_doujin_f7",
+      "block": "b_reef_doujin",
+      "facility": "F7",
+      "type": "net_reef_stall",
+      "name": "特攻姬的聚會場",
+      "skin_sources": [
+        "特攻姬的網內聚會"
+      ],
+      "open": {
+        "weekday": [
+          5
+        ]
+      },
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "tokko",
+          "min": 10
+        }
+      ],
+      "basis": "SITES 13.5 特攻姬的聚會場：紫電特攻服、龍刺繡開襟衫；只在週六的聚會時賣（open.weekday 5＝週六）、特攻姬好感 10 以上（0ij 條件店）。SITES 寫「週六晚上」聚會，時段沒有限（暫定，只看星期）"
+    },
+    {
+      "id": "s_atoll_hizakura_f4",
+      "block": "b_atoll_hizakura",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "緋櫻的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "hizakura",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；緋櫻好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_starbelle_f4",
+      "block": "b_atoll_starbelle",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "星旗的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "starbelle",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；星旗好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_kunlun_f4",
+      "block": "b_atoll_kunlun",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "崑崙的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "kunlun",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；崑崙好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_kunlun_f4_c",
+      "block": "b_atoll_kunlun",
+      "facility": "F4",
+      "type": "net_shop_staff",
+      "name": "崑崙的員工福利社・自家構裝",
+      "constructs": [
+        {
+          "brand": [
+            "orihime"
+          ],
+          "grade_max": 2,
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "kunlun",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；崑崙的自家牌子是 orihime（13.7 節）；公開的地方不賣違禁；進門要崑崙好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_nectar_f4",
+      "block": "b_atoll_nectar",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "蜜腺的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "nectar",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；蜜腺好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_nightingale_f4",
+      "block": "b_atoll_nightingale",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "夜鶯的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "nightingale",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；夜鶯好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_nightingale_f4_c",
+      "block": "b_atoll_nightingale",
+      "facility": "F4",
+      "type": "net_shop_staff",
+      "name": "夜鶯的員工福利社・自家構裝",
+      "constructs": [
+        {
+          "brand": [
+            "nightingale"
+          ],
+          "grade_max": 2,
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "nightingale",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；夜鶯的自家牌子是 nightingale（13.7 節）；公開的地方不賣違禁；進門要夜鶯好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_kaleido_f4",
+      "block": "b_atoll_kaleido",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "萬華鏡的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "kaleido",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；萬華鏡好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_kaleido_f4_c",
+      "block": "b_atoll_kaleido",
+      "facility": "F4",
+      "type": "net_shop_staff",
+      "name": "萬華鏡的員工福利社・自家構裝",
+      "constructs": [
+        {
+          "brand": [
+            "kaleido"
+          ],
+          "grade_max": 2,
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "kaleido",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；萬華鏡的自家牌子是 kaleido（13.7 節）；公開的地方不賣違禁；進門要萬華鏡好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_eden_f4",
+      "block": "b_atoll_eden",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "伊甸園的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "eden",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；伊甸園好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_blackspring_f4",
+      "block": "b_atoll_blackspring",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "黑泉的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "blackspring",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；黑泉好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_blackspring_f4_c",
+      "block": "b_atoll_blackspring",
+      "facility": "F4",
+      "type": "net_shop_staff",
+      "name": "黑泉的員工福利社・自家構裝",
+      "constructs": [
+        {
+          "brand": [
+            "blackspring"
+          ],
+          "grade_max": 2,
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "blackspring",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：自家 I～II 級的構裝打八折（net_shop_staff × 0.8）；黑泉的自家牌子是 blackspring（13.7 節）；公開的地方不賣違禁；進門要黑泉好感 20 以上（使用者 2026-12-16：福利社改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_netvigil_f4",
+      "block": "b_atoll_netvigil",
+      "facility": "F4",
+      "type": "net_shop",
+      "name": "貞網局的員工福利社",
+      "skin_sources": [
+        "企業的網內福利社"
+      ],
+      "requires": [
+        {
+          "kind": "favor",
+          "key": "netvigil",
+          "min": 20
+        }
+      ],
+      "basis": "SITES 13.6 員工福利社：灰西裝三件式、灰西裝窄裙套裝；貞網局好感 20 以上才進得去（0ij 條件店；使用者 2026-12-16 0iv：改用企業好感判斷，不做員工證）"
+    },
+    {
+      "id": "s_atoll_netvigil_f2",
+      "block": "b_atoll_netvigil",
+      "facility": "F2",
+      "type": "net_office",
+      "name": "貞網局的許可申請窗口",
+      "fixed": [
+        "it_net_permit"
+      ],
+      "basis": "SITES 13.6 貞網局：網內的許可申請（武器構裝 II 級、防護 IV 級、構裝體要的那張；考試加 C$300）。辦出來的證是物品 it_net_permit（ITEMS 5.2 節），帶 license 標籤，買許可類的構裝時查（trade scan_permit；和 security 的 hasLicense 同一個約定）（0ij 暫定：把「申請」做成一件不能轉賣的證）"
+    },
+    {
+      "id": "s_atoll_blackspring_f3",
+      "block": "b_atoll_blackspring",
+      "facility": "F3",
+      "type": "net_shop",
+      "name": "白石門的商店",
+      "constructs": [
+        {
+          "brand": [
+            "blackspring"
+          ],
+          "class": [
+            "weapon",
+            "defense"
+          ],
+          "not_legal": [
+            "banned"
+          ]
+        }
+      ],
+      "basis": "SITES 13.6 黑泉（使用者 2026-12-11：以 13.6 節的店表為準，13.3 節指向 13.6 節）：黑泉牌的構裝，和禮拜亭的正面櫃台同款，後堂的那幾件不在這裡賣（SKIN 聖銀儀仗與騎士・聖銀全甲；構裝體鐵處女）；黑泉牌的 SKIN 只有後堂那兩套，所以這裡沒有 SKIN；公開的地方不賣違禁（13.1 節）。暫定"
     }
   ],
   "skipped": [
     {
-      "where": "b_atoll_hizakura/F3",
-      "name": "冠冕區的網內接待處",
-      "reason": "只賣給受邀的客人、緋櫻好感 20 以上：商店沒有「好感門檻」「受邀」的條件"
-    },
-    {
-      "where": "b_avenue_channel/F6",
-      "name": "黑泉禮拜亭的後堂",
-      "reason": "後堂只對黑泉好感 10 以上的人開門：沒有好感門檻"
-    },
-    {
-      "where": "b_atoll_*/F4",
-      "name": "員工福利社（9 間）",
-      "reason": "只對員工證開門（13.6 節）：沒有「持有某張證才開門」的條件"
-    },
-    {
-      "where": "b_reef_doujin/F7",
-      "name": "特攻姬的聚會場",
-      "reason": "只在週六的聚會時賣、特攻姬好感 10 以上：好感門檻沒有"
-    },
-    {
-      "where": "b_atoll_blackspring/F3",
-      "name": "白石門的商店",
-      "reason": "13.6 節寫「和禮拜亭的正面櫃台同款」，13.3 節的禮拜亭只寫了後堂的貨，正面櫃台賣什麼沒有寫"
-    },
-    {
-      "where": "b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/*",
+      "where": "b_atoll_nectar/F*、b_atoll_eden/F3、b_atoll_netvigil/F1、F3",
       "name": "蜜腺、伊甸園、貞網局的前台",
-      "reason": "13.6 節寫商店沒有貨（型錄、現實的貨、不賣）"
+      "reason": "13.6 節寫商店沒有貨（型錄、現實的貨、不賣）。貞網局的許可申請窗口（F2）0ij 做成辦證的窗口（s_atoll_netvigil_f2）"
     },
     {
       "where": "b_avenue_shops/F5、F6",
@@ -498,11 +894,6 @@
       "where": "b_avenue_port/F6、b_isle_pier/F4、b_isle_stage/F5、b_reef_whalefall/F3",
       "name": "置物櫃、獎品兌換所、官方周邊攤、舊帳櫃台（原洗錢櫃台）",
       "reason": "不是賣貨（寄放、兌換、洗錢）；洗錢櫃台另外：網內的店不開洗錢（net-shops 驗收）"
-    },
-    {
-      "where": "皮店的限定款",
-      "name": "櫻吹雪、街角聯名",
-      "reason": "事件 nt_avenue_skin 才上架"
     }
   ]
 }

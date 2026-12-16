@@ -5,7 +5,7 @@
 // 夥伴的技能（G4：路數那棵樹、階數以內的全部，不看容量）由 abilities 讀 ext.paths 給，這裡只保證角色帶著它。
 //
 // 接上核心的地方：
-//   內容  roster_rule（id: default，蓋掉內建的規則數字；格式見 model.ts 的 RosterRules）；資料裡 owner 是 roster 的行動種類 npc_recruit（ready 時註冊）
+//   內容  roster_rule（id: default，蓋掉內建的規則數字；格式見 model.ts 的 RosterRules；選填的 trust 是夥伴的信任旗標，npc 在 ready 查）；資料裡 owner 是 roster 的行動種類 npc_recruit（ready 時註冊）
 //   量表  loyalty（0～100、照人、AI 一件事最多 ±10）；同名的效果與條件核心自動有
 //   衍生  roster_cap（3 ＋ mod(魅力) ＋ 人面階數 × 2）、roster_fee（這個人一件委託的出場費；拿分紅的與不在名冊上的是 0）
 //   變更  roster.join、roster.leave、roster.muster、roster.candidate、roster.think、roster.pay（形狀見各自的註解）
@@ -13,7 +13,8 @@
 //   條件  in_roster { who }、roster_fixed { who }（固定夥伴）、in_party { who }、in_tagalong { who }（這一趟召集時排的同行：abilities 的歷練點分得出同行與留家的）
 //   掛點  bill.collect（回 weeklyPay 的每一筆：order 8、付現金）、bill.settled（沒付成的週薪：那個人忠誠 −8）：宣告在 features/bills，這裡只掛處理函式；
 //         defeat.companions（同行的人：這一趟召集時排的同行，跟著主角一起被處置）：宣告在 features/defeat
-//   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3）、rest.done（睡一覺之後「再想想」的人可以再問）、
+//   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3；委託做完時隊上親密度夠的夥伴立 story:<信任旗標>，0iq-B）、
+//         rest.done（睡一覺之後「再想想」的人可以再問）、
 //         report.before（招募成功進名冊、差一點的「再想想」）、report.after（建角：出身的名冊 pc.ext.origin.roster 進名冊，originRosterDrafts）、
 //         narrate.opening（開場白：合成的報告裡進了名冊的人列進 people，joinedIn；0cw）
 //   候補  k.battle.bench：名冊上不在這一場裡的人；沒空的列出來帶原因（blocks）
@@ -25,7 +26,7 @@
 // 主角看起來的沉溺到 100（藏著的時候，這一週被召集過的人各擲一次看穿，hide 問 scan.person）：忠誠 70 以下離開（pc_sunk）、親密度 80 以上而且自己沉溺 40 以上的跟著走
 // （旗標 follows_down:<npc>）、其餘留下；只發生一次（旗標 pc_sunk_done）。「同住」：這一週被召集過（隊伍或同行）的人，加上住在主角家裡的人（條件 home_resident：M5-home-people；有人註冊才問）。
 //
-// 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段、被挖走、牆報徵人、拿掉人時的親密度 −5。
+// 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段（第 2 段「信任」的旗標除外：roster_rule.trust，見上面的 activity.end）、被挖走、牆報徵人、拿掉人時的親密度 −5。
 
 import type { ActionInput, ActionKindEntry, Change, Condition, ContentEntry, Effect, EffectCtx, Feature, GameState, Kernel, Report } from '../../core'
 import { ContentError, actionKindToDef, isRecord, isSafeInt, isValidTime, meterOf, formatCtx } from '../../core'
@@ -33,11 +34,11 @@ import { pendingAnswer } from './pending'
 import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
-  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, weeklyPay, writeRoster,
+  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, pathsOf, recruitBlock, recruitDc, capOf, rosterCap, rosterRules, ruleProblems, trustDue, trustRefProblems, weeklyPay, writeRoster,
 } from './model'
 
-export { DEFAULT_ROSTER_RULES, SOURCES, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, capOf, rosterCap, rosterRules, rosterSize, weeklyPay } from './model'
-export type { Candidate, CandidateSource, DcMod, Member, PathRow, PayKind, RosterRules, RosterState } from './model'
+export { DEFAULT_ROSTER_RULES, SOURCES, TRUST_FLAG_PREFIX, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, capOf, rosterCap, rosterRules, rosterSize, trustDue, weeklyPay } from './model'
+export type { Candidate, CandidateSource, DcMod, Member, PathRow, PayKind, RosterRules, RosterState, RosterTrust } from './model'
 export { pendingAnswer as rosterPending } from './pending'
 export { PC_SUNK_DONE, followsDownFlag, join, joinBlock, joinChanges, leave, leaveChanges, memberOf, muster, musterBlocks, originRosterDrafts, setPay, sunkAwayFlag, weeklyDrafts } from './ops'
 export type { JoinOpts, LeaveReason, MusterInput } from './ops'
@@ -45,6 +46,8 @@ export type { JoinOpts, LeaveReason, MusterInput } from './ops'
 /** 週薪那一筆在帳單上的 id 前綴與順序（DOWNTIME 5.1 節那張表的第 8 項） */
 const SALARY_PREFIX = 'salary:'
 const SALARY_ORDER = 8
+/** 委託副本這種活動的 kind（features/commission 登記；roster 不 import 它，照 activity.end 的 kind 字串比）。 */
+const COMMISSION_ACTIVITY = 'commission'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
@@ -377,6 +380,18 @@ export const rosterFeature: Feature = {
       }
     })
 
+    // 一起做完委託（NPC_SYSTEM 10.3 第 2 段「信任」；dev/work/0iq-b.md）：隊上（主角以外）親密度到 roster_rule.trust.affinity 的夥伴立 story:<他的信任旗標>。
+    // 只看做完的那一刻（不回溯）；失敗、撤退、別種活動、同行與不在隊上的人都不管；沒寫 trust 不做事
+    k.hooks.on('activity.end', OWNER, ({ state, kind, outcome }) => {
+      if (kind !== COMMISSION_ACTIVITY || outcome !== 'done') return
+      const due = trustDue(k, state)
+      if (due.length === 0) return
+      return {
+        changes: due.map((d): Change => ({ op: 'flag', key: d.key, value: true })),
+        lines: due.map((d) => `${nameOf(state, d.who)}開始信任你，說出了自己想要的東西。`),
+      }
+    })
+
     // ---- 每週薪水（DOWNTIME 5.1 節第 8 項：小隊的薪水，付現金；沒付成的人忠誠 −8）：接上每週帳單的兩個掛點 ----
     k.hooks.on('bill.collect', OWNER, ({ state }) => {
       const lines = weeklyPay(state).filter((p) => own(state.actors, p.who)).map((p) => ({
@@ -421,6 +436,9 @@ export const rosterFeature: Feature = {
   },
 
   ready(k: Kernel) {
+    // 信任旗標的 npc 要查得到（roster_rule.trust.flags；npc 這個種類沒有時略過）
+    const refs = trustRefProblems(k)
+    if (refs.length > 0) throw new ContentError(refs)
     // 招募：資料裡 owner 是 roster 的那一筆；沒有就沒有這個行動，不丟錯
     const e = k.content.get<ActionKindEntry>('action_kind', RECRUIT_KIND)
     if (!e || e.owner !== OWNER) return

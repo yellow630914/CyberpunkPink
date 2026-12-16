@@ -1367,7 +1367,7 @@ describe('給畫面看的整理（opinionView）', () => {
     expect(v.hand.map((h) => [h.can, h.reason])).toEqual([[true, null], [false, expect.stringContaining('編輯點不夠')], [true, null]])
     expect(v.hand[0]).toMatchObject({ name: '採訪', kind: 'fuel', cost: 1, text: '聲量 +2' })
     expect(v.hand[2]!.pick).toEqual(['whisper'])
-    expect(v).toMatchObject({ round: 1, rounds: 6, slot: '清晨', turn: 'ended' === 'ended' ? 'you' : 'you', voice: { you: 2, foe: 0 }, wind: 0, ep: 1, score: { you: 1, foe: 1 }, mode: 'solo', grade: 1 })
+    expect(v).toMatchObject({ round: 1, rounds: 6, slot: '上午', turn: 'ended' === 'ended' ? 'you' : 'you', voice: { you: 2, foe: 0 }, wind: 0, ep: 1, score: { you: 1, foe: 1 }, mode: 'solo', grade: 1 })
     expect(v.foe).toMatchObject({ name: '小公司的公關', strength: 1, pr: 2, faction: 'f_alpha', last: [] })
     expect(v.city).not.toBeNull()
   })

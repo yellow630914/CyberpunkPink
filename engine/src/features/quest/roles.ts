@@ -5,8 +5,8 @@
 // 那一筆整筆略過，不報錯（事件的規則，director/tokens.ts 的 settleTokens）。quest 不 import director（L6 之間不互相 import）：問掛點只要 k.hooks，換代號的函式在核心。
 // 只認 $pc 與 $pc.<屬性>：任務沒有登場角色與觸發點的代號，別的 $ 字串（feed、later 的句子）原樣留著。
 
-import type { Change, Effect, GameState, Kernel } from '../../core'
-import { clone, fillPlaceholders, isRecord } from '../../core'
+import type { Change, Effect, GameState, GenderId, Kernel, SaveRules } from '../../core'
+import { GENDER_IDS, allowedGenders, clone, fillPlaceholders, isGender, isRecord } from '../../core'
 
 const ATTR_KEY = /^[a-z][a-z0-9_]*$/
 /** 主角代號：整個字串剛好是 $pc 或 $pc.<屬性>，或結尾是 _$pc.<屬性>（旗標名、計數器名）。 */
@@ -122,17 +122,92 @@ function peopleOf(setup: Record<string, unknown>): string[] {
   return out
 }
 
+// ---- 這一場的臨時對象（0is；dev/adr/0119）：任務點或選項的 cast ----
+
+/** 任務場景的臨時對象的代號（circles、with 裡的 $a～$d）。 */
+export const SCENE_ROLES = ['a', 'b', 'c', 'd'] as const
+/** cast 的 gen 收的鍵（和事件 cast 的 gen 同一套寫法的子集；npcs 照它生成）。 */
+export const SCENE_GEN_KEYS = ['gender', 'occupation', 'wealth_min', 'age'] as const
+
+/** 任務點或選項的 cast 的一位（載入時已驗過格式）：{ role, gen? }，只收生成的人。 */
+export interface SceneCast {
+  role: string
+  gen?: Record<string, unknown>
+}
+
+/** holder（任務點或選項的原始資料）的 cast；沒寫或格式不對是空的（格式由載入檢查擋）。 */
+export function sceneCastOf(raw: unknown): SceneCast[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter((c): c is SceneCast => isRecord(c) && typeof c.role === 'string' && (c.gen === undefined || isRecord(c.gen)))
+}
+
+/** cast 的一位寫的性別（一個或陣列）；沒寫是 undefined（不限）。 */
+function genderListOf(gen: Record<string, unknown> | undefined): GenderId[] | undefined {
+  const g = gen?.gender
+  if (isGender(g)) return [g]
+  if (Array.isArray(g)) return g.filter(isGender)
+  return undefined
+}
+
+/**
+ * 這一場的臨時對象都生得出來嗎（內容篩選，LEWD_SYSTEM 第 9 節）：寫了性別的每一位至少留一種沒被關掉的；
+ * 沒寫性別的照五種性別算，五種的對象篩選全關也生不出來。沒有 cast 的一律 true。
+ */
+export function sceneCastOpen(rules: Pick<SaveRules, 'contentOff'>, cast: readonly SceneCast[]): boolean {
+  for (const c of cast) {
+    const list = genderListOf(c.gen) ?? GENDER_IDS
+    if (allowedGenders(rules, list).length === 0) return false
+  }
+  return true
+}
+
+/** 問 director.cast 的 spec：gen 的性別拿掉被篩選關掉的（沒寫的不帶，生成時照這一區的比例並避開關掉的），加上 scene_only（npcs 標成這一場的臨時對象）。 */
+function sceneGenSpec(rules: Pick<SaveRules, 'contentOff'>, c: SceneCast): Record<string, unknown> | null {
+  const rest = Object.fromEntries(Object.entries(c.gen ?? {}).filter(([key]) => key !== 'gender'))
+  const list = genderListOf(c.gen)
+  const left = list ? allowedGenders(rules, list) : undefined
+  if (left && left.length === 0) return null
+  return { gen: { ...clone(rest), ...(left ? { gender: left } : {}), scene_only: true } }
+}
+
 /**
  * 任務點帶的成人場景要開場時的設定（DATA 14.4、第 4 節 circles；0br）：
  * ① `$pc` 換成主角的 id（只認 $pc，和事件的 circles 同一套；整個字串剛好是 $pc 才換）；
- * ② 場景要求對象已經在場（state.actors）；固定的 NPC 還沒變成角色時，問掛點 director.cast（spec { npc: id }，和事件指定固定 NPC 同一條路；npcs 回答）請他到場，
+ * ② 這一場的臨時對象（0is；dev/adr/0119）：cast 的每一位依序問掛點 director.cast（spec { gen: { …, gender: 沒被關掉的, scene_only: true } }，
+ *    npcs 回答：生成一位、標成這一場的臨時對象，場景結束就丟），`$a`～`$d` 換成生出來的人的 id，最後推進一次 uid。
+ *    一位的回答都要是新加的角色（actor.add 帶他）；有一位生不出來（沒有人答、內容篩選把能生的性別都關了）就回 null：這一場不開，前面生出來的也不加。
+ *    後一位看得到前一位（在複製的狀態上依序套用，名字不重複）。
+ * ③ 場景要求對象已經在場（state.actors）；固定的 NPC 還沒變成角色時，問掛點 director.cast（spec { npc: id }，和事件指定固定 NPC 同一條路；npcs 回答）請他到場，
  *    回傳的 actor.add 變更排在這份報告裡（場景開場時他已經在）。問不到的（查不到這個人）原樣留著，由場景自己擋並說原因。
  * quest 不 import npcs、scene：只問掛點；不改傳進來的。
  */
-export function sceneSetupOf(k: Pick<Kernel, 'hooks'>, state: GameState, scene: Record<string, unknown>, quest: string): { setup: Record<string, unknown>; changes: Change[] } {
-  const setup = fillPlaceholders(clone(scene), { pc: state.pc ?? 'pc' })
+export function sceneSetupOf(k: Pick<Kernel, 'hooks' | 'changes'>, state: GameState, scene: Record<string, unknown>, quest: string, cast: readonly SceneCast[] = []): { setup: Record<string, unknown>; changes: Change[] } | null {
   const changes: Change[] = []
   const made = new Set<string>()
+  const ids: Record<string, string> = { pc: state.pc ?? 'pc' }
+  if (cast.length > 0) {
+    const work = clone(state)
+    for (const c of cast) {
+      const spec = sceneGenSpec(work.rules, c)
+      if (!spec) return null
+      let got: { actor: string; changes: Change[] } | null = null
+      for (const { result } of k.hooks.run('director.cast', { state: work, event: `quest:${quest}`, role: c.role, spec })) {
+        const r = result as { actor?: unknown; changes?: Change[] } | undefined
+        const actor = r?.actor
+        if (typeof actor !== 'string' || Object.hasOwn(work.actors, actor)) continue
+        if (!(r!.changes ?? []).some((ch) => ch.op === 'actor.add' && isRecord(ch.actor) && ch.actor.id === actor)) continue
+        got = { actor, changes: clone(r!.changes ?? []) }
+        break
+      }
+      if (!got) return null
+      k.changes.applyAll(work, got.changes)
+      changes.push(...got.changes)
+      ids[c.role] = got.actor
+      made.add(got.actor)
+    }
+    changes.push({ op: 'uid', advance: 1 })
+  }
+  const setup = fillPlaceholders(clone(scene), ids)
   for (const id of peopleOf(setup)) {
     if (id === state.pc || Object.hasOwn(state.actors, id) || made.has(id)) continue
     for (const { result } of k.hooks.run('director.cast', { state, event: `quest:${quest}`, role: 'scene', spec: { npc: id } })) {

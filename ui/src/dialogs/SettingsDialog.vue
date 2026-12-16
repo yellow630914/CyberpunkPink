@@ -21,7 +21,7 @@ import SoundTab from '../components/audio/SoundTab.vue'
 import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
-import { FILTER_ROWS } from '../lib/engineView'
+import { FILTER_ROWS, type FilterKey } from '../lib/engineView'
 import { LOG_ORDERS, LOG_PAGE, LOG_PAGE_RANGE, normalizePage } from '../lib/logWindow'
 import { LOG_KEEP_DEFAULT, LOG_KEEP_MAX, LOG_KEEP_MIN, logKeepOf } from '@engine/src'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
@@ -67,7 +67,14 @@ const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string; soon?: boolean }>
   { k: 'clampRequested', name: '玩家要求的結果也夾值', hint: '你在自由行動裡要求的結果，也照規則夾在允許的範圍裡。' },
   { k: 'agentMode', name: 'Agent 模式', hint: 'AI 可以自己用查詢工具。預設關；細項在 AI 工坊。' },
 ]
-const FILTER_LIST: ReadonlyArray<{ k: BoolKey; name: string; hint: string }> = FILTER_ROWS
+const FILTER_LIST: ReadonlyArray<{ k: FilterKey; name: string; hint: string }> = FILTER_ROWS
+/** 一局進行中：這一頁讀寫這一局存檔的內容篩選（引擎的 rules 變更），不動設定裡的預設；沒有局時（標題畫面）改的是下一局建角的預設 */
+const filterOn = (k: FilterKey): boolean => eng.contentFilter.isOn(k) ?? s[k]
+function toggleFilter(k: FilterKey) {
+  if (!eng.hasCharacter) { s[k] = !s[k]; return }
+  const why = eng.contentFilter.set(k, !filterOn(k))
+  if (why) ui.toast(why, 'warn')
+}
 const SLOT_ROWS = AI_SWITCH_ROWS
 const slotOn = (r: AiSwitchRow): boolean => rowOn(s, r)
 const SCENE_AI_NAME = { off: '關', closing: '只有進場與收尾', full: '每回合都問' } as const
@@ -166,11 +173,12 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
       <template v-else-if="tab === 'filter'">
         <div class="lock"><span class="lk">LOCK</span><b>所有角色皆為成年人。</b><Hint>這一條不能關。生成的人年齡下限是 18；建角、匯入與世界編輯器都會擋下低於 18 的年齡。</Hint></div>
         <div class="lock"><span class="lk">RULE</span><b>這是世界的固定規則，寫在 AI 工坊的任務提示詞裡，預設帶著，可以在 AI 工坊改。</b><Hint>只有年齡是底線：所有角色都是成年人。</Hint></div>
-        <p class="sgrp">題材<Hint>內容篩選存在存檔裡。關掉一項時，相關的事件不觸發，戰敗事件改走不含那個題材的分支。感載與橋參數同時是戰鬥與竄網的規則，不受篩選影響。</Hint></p>
+        <p class="sgrp">題材<Hint>{{ eng.hasCharacter ? '這一頁改的是目前這一局的內容篩選，存在這一局的存檔裡，改了馬上生效（戰鬥中改不了）；不會動到下一局建角時的預設。' : '現在沒有進行中的局，這一頁改的是下一局建角時內容篩選的預設；進了一局之後，這一頁改的是那一局自己的篩選。' }}關掉一項時，相關的事件不觸發，戰敗事件改走不含那個題材的分支。感載與橋參數同時是戰鬥與竄網的規則，不受篩選影響。</Hint></p>
+        <p class="t-fine" data-filter-scope>{{ eng.hasCharacter ? '目前這一局的篩選（只影響這一局）' : '下一局建角的預設（還沒有進行中的局）' }}</p>
         <div class="grid2">
-        <div v-for="r in FILTER_LIST" :key="r.k" class="srow" :class="{ chg: !st.isDefault(r.k) }">
+        <div v-for="r in FILTER_LIST" :key="r.k" class="srow" :class="{ chg: !filterOn(r.k) }">
           <span class="nm2">{{ r.name }}<Hint :text="r.hint" /></span>
-          <button type="button" class="sw" role="switch" :aria-checked="s[r.k]" :aria-label="r.name" :class="{ on: s[r.k] }" @click="s[r.k] = !s[r.k]" />
+          <button type="button" class="sw" role="switch" :aria-checked="filterOn(r.k)" :aria-label="r.name" :class="{ on: filterOn(r.k) }" @click="toggleFilter(r.k)" />
           <span class="df">預設 <b>開</b></span>
         </div>
         </div>

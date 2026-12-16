@@ -108,7 +108,7 @@ import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
 import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
-import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, routesHint, sellHere, shopView } from '@engine/src/features/trade'
+import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
 import { dealInput as npcDealInput } from '@engine/src/features/npcs'
@@ -156,7 +156,7 @@ import type { RouteView, WhereNowView } from '@engine/src'
 import { nightBeatsOf } from '../lib/scene/nightBeats'
 import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
-import { logHidden, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
+import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
@@ -2380,6 +2380,30 @@ export const useEngine = defineStore('engine', () => {
     }, null),
   }
 
+  // ---- 內容篩選（這一局的存檔規則 contentOff）：設定頁「內容篩選」在一局進行中讀寫的就是這裡，不是設定 store 的預設值 ----
+  const contentFilter = {
+    /** 這一局關掉的標籤（存檔規則的 contentOff） */
+    off: (): string[] => { void state.value; return [...game.state.rules.contentOff] },
+    /** 設定頁的一列現在開著嗎（那一組標籤沒有任何一個在 contentOff 裡）；沒有局時回 null */
+    isOn: (k: FilterKey): boolean | null => { void state.value; return game.state.pc === null ? null : filterIsOn(game.state.rules.contentOff, k) },
+    /** 開或關一列：提交引擎的 rules 變更（寫進這一局的存檔、立刻生效、可回退）；被擋下（戰鬥中……）回傳原因，成功回傳 null */
+    set: (k: FilterKey, on: boolean): string | null => {
+      if (game.state.pc === null) return NO_PC
+      const next = contentOffWith(game.state.rules.contentOff, k, on)
+      try {
+        game.commit({
+          kind: 'system', action: 'rules.content_off', location: structuredClone(game.state.location), party: [], timeline: [],
+          changes: [{ op: 'rules', patch: { contentOff: next } }], outcome: { result: 'ok', summary: on ? '內容篩選：打開了一項題材。' : '內容篩選：關掉了一項題材。' },
+        }, { label: '改內容篩選', turn: false })
+        return null
+      } catch (e) {
+        const why = reasonOf(e)
+        if (why === null) throw e
+        return why
+      }
+    },
+  }
+
   // ---- 過日子（M2-ui-life）：全部轉接 features/trade、bills、work、rest，畫面不算價錢、報酬、回復量，也不判斷能不能做 ----
   const shopExists = (id: string): boolean => !!game.k.content.get('shop', id)
   const trade = {
@@ -2403,6 +2427,8 @@ export const useEngine = defineStore('engine', () => {
       return engineStyleChoices(game.k.content, pick.from ? { from: [...pick.from] } : {}).map((r) => ({ id: r.id, name: r.name }))
     },
     checkout: (id: string, cart: Cart) => commitDrafts(() => tradeCheckout(game.k, game.state, id, cart), '結帳'),
+    /** 預約（藝廊這類「買要先預約」的店；引擎的 reserveDraft：一次魅力＋交涉的檢定，成功這一週買得了，失敗要等下週）。能不能約、DC、狀態看 shopView(id).perks.reserve */
+    reserve: (id: string) => commitDrafts(() => tradeReserveDraft(game.k, game.state, id), '預約'),
     /** 進店時請外殼背景填一次今天的優惠（flavor_shop；不等它；AI 關著或這張表關掉不發請求）。填好之後狀態提交，shopView().deals 自己出現 */
     fillDeals: (id: string): Promise<void> => game.fillForms('flavor_shop', [id]),
     /** 黑市：請中間人帶進去（用掉一個小人情，當天有效）的原因與動作 */
@@ -4417,5 +4443,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, images, audio, guides, pending, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

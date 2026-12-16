@@ -76,9 +76,12 @@ class QuestOptionTags(unittest.TestCase):
     def test_hizakura_and_eden_option_only(self):
         hz = self._quest('fc_hizakura')
         self.assertIsNone(hz.get('tags'))
-        opts = {o['label']: o for n in hz['nodes'] if n['id'] == '5' for o in n['options']}
-        self.assertEqual(opts['誘惑他'].get('tags'), ['tendency:女僕'])
-        self.assertIsNone(opts['調查他'].get('tags'))
+        # 0dp-1：⑤ 拆成 5（挑人）與 5b／5c／5d（每人一組方法），標籤在三個「誘惑」選項上
+        self.assertTrue(all(not o.get('tags') for n in hz['nodes'] if n['id'] == '5' for o in n['options']))
+        for nid, seduce, probe in (('5b', '誘惑她', '調查她'), ('5c', '誘惑他', '調查他'), ('5d', '誘惑他', '調查他')):
+            opts = {o['label']: o for n in hz['nodes'] if n['id'] == nid for o in n['options']}
+            self.assertEqual(opts[seduce].get('tags'), ['tendency:女僕'], nid)
+            self.assertIsNone(opts[probe].get('tags'), nid)
         ed = self._quest('fc_eden')
         self.assertIsNone(ed.get('tags'))
         opts = {o['label']: o for n in ed['nodes'] if n['id'] == '2a' for o in n['options']}

@@ -910,7 +910,7 @@
 - **factions**：`blackspring`（見習騎士、禮拜衛隊、獵犬操作員、隨軍修女；機械獵犬贏了由獵犬操作員來收）。
 - **在哪**：鏽帶，廠前鎮旁邊的契約農場；等級 II～IV。
 - **登場**：default：`$a` 隨軍修女（女）、`$b` 農場的工頭（男，契約人，生成）、`$c` 被你帶走的工人（只在「晚上逃」大成功出現，生成）；masc：`$a` 隨軍修女、`$b` 禮拜衛隊（女）；yuri：`$a` 隨軍修女。黑泉的人沒有橋，所以這一筆的成人場景裡她們不吃感載（[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 1 節的「沒有橋的人」）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：禮拜衛隊（女）；yuri：`$b` 不用。
-- **tags**：`pc_unwilling`、`tendency:禁慾`、`tendency:痛`、`tendency:束縛`、`male_partner`（default 的工頭）、`female_partner`。`male_partner` 關掉時 default 的工頭換成第二位修女。
+- **tags**：`pc_unwilling`、`tendency:禁慾`、`tendency:痛`、`tendency:束縛`、`tendency:修女`（三個版本的 `$a` 都是隨軍修女，整件事是懺悔室裡的修女題材；使用者 2026-12-16，0iu-B 加「修女」開關）、`male_partner`（default 的工頭）、`female_partner`。`male_partner` 關掉時 default 的工頭換成第二位修女。
 - **fails_commission**：true。
 - **說明**：逃出農場時仍然算失敗，第三段的調查結果照樣帶得出去。
 - **fallback**：`df_farm_fields_plain`：你被換上工作服在田裡做了三天工，工錢抵成罰金；可以逃，也可以趁機查。
@@ -1532,7 +1532,7 @@
 - **第三段：自己人**。熱從胃裡往上爬，看台上下注贏的客人被放進圈子裡，幹部從看台上走下來，甲片縫隙透出冷卻液的紅光，肩上的舊羽織垂著。她說贏的人可以分一口，熔爐的熱大家一起分。
   - 「讓熱帶著走，被幹部與其他人輪流抱起來做愛。」`id: heat` 效果：醒來時身上多一件無宿改的義體（原本「已裝上，帶熱驅動」）`item 拆體客的二手義體一箱`（ITEMS 沒有無宿改的義體，近似成拆體客的二手義體一箱，暫定；已裝上與熱驅動沒有寫法）、`sink +3`、`favor chrome +2`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a], [$pc, $d]] }`
   - 「咬著牙撐過去，只讓幹部一個人和你做愛，失敗就被輪流做愛。」`id: endure` 定力 DC 19。成功：只有幹部碰你，其他人被她趕回看台；`sink +2`。失敗：效果同「讓熱帶著走」。兩者都 `adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`（失敗時 circles 同上一個選項）；醒來同樣多一件無宿改的義體。
-  - 「叫出幹部的名字：葛蕾塔。」`id: name` `need: any [ flag greta_photo, flag pth_pilot_pick_scrap ]`、交涉 DC 16。成功：（她停了很久，叫人把你送回舊港，不給你裝東西）`memory 葛蕾塔 你叫了她的名字`、`sink +1`。失敗：她笑著說那是很久以前的人，進第四段（AUDIT-quests Q18／AUDIT-events E23：段落只往前走，不回到這一段）。
+  - 「叫出幹部的名字：葛蕾塔。」`id: name` `need: any [ flag greta_photo, flag story:pth_pilot_pick_scrap ]`、交涉 DC 16。成功：（她停了很久，叫人把你送回舊港，不給你裝東西）`memory 葛蕾塔 你叫了她的名字`、`sink +1`。失敗：她笑著說那是很久以前的人，進第四段（AUDIT-quests Q18／AUDIT-events E23：段落只往前走，不回到這一段）。
 - **第四段：自己人（她笑著說那是很久以前的人）**。幹部沒有等你，看台上的客人已經被放進圈子裡，熱還在往上爬。
   - 「讓熱帶著走，被幹部與其他人輪流抱起來做愛。」`id: heat4` （同第三段的第一個選項，照抄：效果、`adult_scene` 都一樣。）
   - 「咬著牙撐過去，只讓幹部一個人和你做愛，失敗就被輪流做愛。」`id: endure4` （同第三段的第二個選項，照抄。）
@@ -2814,7 +2814,7 @@
 
 - **第一段：黑暗**。
   - 「掙扎。」`id: struggle` 運動 DC 22。大成功：你從它的手臂裡滑下來，摔在一條地下道的地上，四周沒有人，只有一顆氣球卡在天花板上；`time +6`，跳過第二段，事件結束，`flag mascot_escaped`。成功：你掙扎了很久，它一直沒有停；`time +120`（原本擲三天到一週，近似成五天；暫定）。失敗：它把你抱得更好。大失敗：同失敗。
-  - 「記住路。」`id: route` 街頭直覺 DC 19。成功：你數著轉彎與台階，`flag mascot_route`（吉祥物線的某一個階段可以直接找到那個地方）。失敗：轉彎太多，你數亂了。
+  - 「記住路。」`id: route` 街頭直覺 DC 19。成功：你數著轉彎與台階，`flag story:mascot_route`（吉祥物線的某一個階段可以直接找到那個地方）。失敗：轉彎太多，你數亂了。
   - 「不動。」`id: still` 效果：你聽見它在哼一首歌，旋律是某間店的廣告曲，`memory 吉祥物的歌`。
 - **第二段：回來**。你醒在一個街角，天在下小雨，手上牽著一顆氣球，衣服是乾淨的，口袋裡的東西一件也沒少。路過的人看了你一眼，說你不見了好幾天。
   - 「看看身上。」`id: look` 調查 DC 16。成功：你在衣領的內側找到一段用黑線縫上去的標籤，上面寫著一個店名，`flag mascot_tag`。失敗：你什麼也沒找到，只覺得少了什麼。

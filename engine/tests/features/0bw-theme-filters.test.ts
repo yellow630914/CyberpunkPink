@@ -94,9 +94,9 @@ import { tagsAllowed } from '../../src/core/rules/versions'
 const spellings = (id: string) => themeOffTags(THEMES.find((t) => t.id === id)!)
 
 describe('0bw 題材表對正式包', () => {
-  it('傾向標籤（id、名字、軸）與表一一對得上', () => {
+  it('傾向標籤（id、名字、軸）與表一一對得上（扮相軸的題材另看風格表，見 0iu-B）', () => {
     const tags = FORMAL.content.tendency_tag as Rec[]
-    expect(THEMES.map((t) => [t.id, t.name, t.axis])).toEqual(tags.map((t) => [t.id, t.name, t.axis]))
+    expect(THEMES.filter((t) => t.axis !== 'costume').map((t) => [t.id, t.name, t.axis])).toEqual(tags.map((t) => [t.id, t.name, t.axis]))
   })
   it('每個掛了題材標籤的流竄 AI，自稱都在表裡（它的 filter ai:<自稱> 會被擋）', () => {
     for (const a of FORMAL.content.rogue_ai as Rec[]) {

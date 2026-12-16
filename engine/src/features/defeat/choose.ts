@@ -52,7 +52,8 @@ export function resolveDefeatRef(k: Pick<RulesKernel, 'content'>, ref: string, f
   return (faction !== undefined ? kind.find((e) => e.factions.includes(faction)) : undefined) ?? kind.find((e) => e.factions.length === 0) ?? kind[0]
 }
 
-export const hasAngel = (state: Pick<GameState, 'flags'>): boolean => !!state.flags.angel_member
+// 正式包由 pth_ripper 的結局寫 `story:angel_member`（任務線旗標都帶 story:；0iq 發現原本只讀不帶前綴的，正式遊戲永遠不成立）；不帶前綴的照舊認
+export const hasAngel = (state: Pick<GameState, 'flags'>): boolean => !!(state.flags['story:angel_member'] || state.flags.angel_member)
 
 /** 選事件（還沒挑版本）。沒有任何可用的事件回傳 undefined。 */
 export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'rules' | 'flags'>, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined {

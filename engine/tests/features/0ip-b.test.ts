@@ -51,7 +51,7 @@ describe('0ip-B 鯨落與兌換', () => {
     const names = Object.values(wf.facilities as Rec).map((f: Rec) => f.name)
     expect(names).not.toContain('洗錢櫃台')
     expect(names).toContain('舊帳櫃台')
-    for (const t of C.shop_type!.filter((x) => x.id.startsWith('net_'))) expect(t.buys, t.id).toContain('construct')
+    for (const t of C.shop_type!.filter((x) => x.id.startsWith('net_') && x.id !== 'net_office')) expect(t.buys, t.id).toContain('construct')   // net_office（辦證窗口，0ij）不收貨
   })
 })
 
