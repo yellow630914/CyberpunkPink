@@ -388,7 +388,7 @@
         },
         "when": {
           "kind": "flag",
-          "key": "org_rules_done"
+          "key": "story:org_rules_done"
         },
         "ui": "wrap"
       },

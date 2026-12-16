@@ -76,6 +76,7 @@ STEPS = [
     ('leads.py', []),   # 0cs-2B：線索 lead（docs/content/LEADS.md；要查事件 id 與觸發點 lead，所以在 events 之後；欄位表由 0cs-2A 交，沒有時正式包不收；資料列由 0cs-2C 填）
     ('defeat.py', []),
     ('quests.py', []),
+    ('series.py', []),   # 0cs-3B：系列（委託系列、生活系列的表；docs/content/COMMISSION_TEMPLATES.md「委託系列的範例」、LIFE_SERIES.md）→ series，連同它的委託、事件補進 commission.json、event.json（要在 events、leads、quests 之後、lifepath 之前；欄位表由 0cs-3A 交，沒有時正式包不收；資料列由 0cs-3C 填）
     ('world_haunts_late.py', []),   # IMP-58：任務轉換補進 npc.json 的人（小雛）的出沒表（NPCS 14.2；要在 quests.py 之後）
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）

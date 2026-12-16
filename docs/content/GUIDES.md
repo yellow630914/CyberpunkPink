@@ -254,7 +254,7 @@
 ## 行規（`g_rules`）
 
 - **類**：基礎
-- **觸發**：`{"when": {"kind": "flag", "key": "org_rules_done"}}`，開場的中間人把行規教完之後
+- **觸發**：`{"when": {"kind": "flag", "key": "story:org_rules_done"}}`，開場的中間人把行規教完之後
 - **規則**：[LIFE](../world/LIFE.md) 第 9 節
 
 **1／4**
