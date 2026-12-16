@@ -4946,3 +4946,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3471 | 任務玩家文字（任務點 text、text_if、選項與結果的 text；不含 design_note、check）不含規則字眼：擲、失敗照「…」、照第 N 行、算完成／仍算、照走／照給、下限／不低於、事件導演、不進場景／沒有場景、用得到、權重／計數器、沒有標籤時／標籤不變、N 天冷卻、數值照、這一版、只給 AI。清單補在 0in-c 的設計字清單（TS 與 Python 兩份相同）。DC、「檢定」、I～V 級照 DECISIONS 2026-12-11 留在玩家文字，不在清單。 | 0is-B | engine/tests/features/0in-c-quest-design-note.test.ts、tools/import/tests/test_0in_c.py |
 | 3472 | 設計字檢查有白名單機制，每一條有理由、而且真的在包裡用到。目前一條：「II 級委託報酬下限」是規格的金額級距（DECISIONS 2026-12-11），先拿掉再檢查。 | 0is-B | engine/tests/features/0in-c-quest-design-note.test.ts、tools/import/tests/test_0in_c.py |
 | 3473 | 被清掉的規則句在該節點的 design_note，玩家文字是敘事；機制（check、dc、旗標、adult_scene 的 when）不動。 | 0is-B | engine/tests/features/0in-c-quest-design-note.test.ts、tools/import/tests/test_0in_c.py |
+| 3474 | 0iw-B 甲：同一件委託，一段做完時把那張地圖上開過的上鎖的門記進 `Run.doors`（地圖 id → 圖頁 id → `'x,y'`）；後面的段再開同一張地圖，那幾扇門一開始就是開的（`doorView` 是 `locked: false`、`opened: '門是開的'`），沒開過的照舊鎖著；中間那一段用別的地圖（版面一樣、id 不同）不受影響、也不記；進那一段的報告寫「前面的階段打開的那扇門還開著。」。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3475 | 0iw-B 乙：怎麼開的都算（破門、撬鎖、駭開，或拿著憑證、接管後走過去寫的同一個 `{ kind: 'door' }` 補丁）；用過的標記不算。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3476 | 0iw-B 丙：存檔來回之後仍保持（階段之間存、讀進新開的遊戲，`Run.doors` 一樣，下一段的新實例照樣是開的；地圖裡存讀也一樣）。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3477 | 0iw-B 丁：同一段重開地圖（撤離點離開再 `replay`）照套前面的段記下的門；這一段裡才開的不記。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3478 | 0iw-B 戊：換一件委託不繼承：做完一件、再接另一件用同一張地圖，門照版面鎖著，新的 `Run` 沒有 `doors`；同一件再接一次也一樣。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3479 | 0iw-B 己：正式包的押金照玩家的路走：第 2 段破門進主管室，存檔來回之後進第 3 段，主管室的門 (4,2) 是開的、(4,6) 照舊鎖著，不拿憑證直接走到保險櫃動得了手；做完之後再接一次押金，第 1 段的門照版面鎖著。 | 0iw-B | engine/tests/features/0iw-b.test.ts |

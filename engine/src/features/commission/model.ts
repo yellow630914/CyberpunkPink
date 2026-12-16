@@ -976,6 +976,9 @@ export interface RunSetup {
   encounter_plus?: number
 }
 
+/** 開過的門的記錄（Run.doors；0iw-B）：地圖 id（special_map）→ 圖頁 id → 'x,y' 的清單。 */
+export type DoorMemo = Record<string, Record<string, string[]>>
+
 export interface Run {
   def: CommissionEntry
   origin: Origin
@@ -1026,6 +1029,11 @@ export interface Run {
   alert_pre?: AlertPart[]
   /** 前面的階段拿到的憑證（地圖的 ext.keys；0i8）：下一段開地圖時帶進去，同一件委託拿到的憑證每一段都認 */
   keys?: string[]
+  /**
+   * 前面的階段開過的門（0iw-B；doors.ts；dev/adr/0120）：地圖 id（special_map）→ 圖頁 id → 'x,y'。一段做完時記下那張地圖上打開的上鎖的門，
+   * 後面的段再開同一張地圖時寫回去（一開始就是開的）。不同地圖各記各的；新的一件委託沒有這一欄。
+   */
+  doors?: DoorMemo
   frozen?: boolean
   /** 目標的進度 */
   won?: boolean
