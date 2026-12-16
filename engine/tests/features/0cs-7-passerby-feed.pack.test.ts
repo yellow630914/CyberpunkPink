@@ -1,12 +1,11 @@
-// 驗收測試（目前會失敗）：0cs-7 整張的驗收，讀正式包（engine/packs/base/pack.json；重建前用環境變數 CPP_0CS_PACK 指到暫存包）。
+// 驗收測試：0cs-7 整張的驗收，讀正式包（engine/packs/base/pack.json；重建前用環境變數 CPP_0CS_PACK 指到暫存包）。
 // 工單：dev/work/0cs-7-passerby-feed.md「整張的驗收」1～4。
-// 不變式（待編號）：正式包的每一個 feed_template 的 on 對得上引擎實際會出的報告 action；同一個存檔看兩次動態牆，同一份報告是同一句。
+// 不變式 3672：正式包的每一個 feed_template 的 on 對得上引擎實際會出的報告 action；同一個存檔看兩次動態牆，同一份報告是同一句。
 // 近似的地方（照工單驗收的意思，不照字面）：
 //   第 2 項「接一件委託做完」：正式包的委託要真的打完太慢也太看運氣，這裡提交一份和 commission 的 finish 同形狀的報告（kind gig、摘要「「名字」做完了。」、
 //     沒有觸發點——commission.finish 本來就不帶 where，所以 7C 照委託類型分的模板對不上，見工單「介面（0cs 第 0 波定）」）。
 //   第 3 項「走過一件沒寫 feed 的街頭事件」：過日子時導演實際開、實際走完的事件（event.close；最多六天），每一則的路人貼文都要是模板裡的一句。
 // 第 4 項現在就會過（動態牆本來就是決定性的）：它是回歸，套了模板之後不可以變紅。
-// 7A～7C 做完、正式包重建之後搬到 engine/tests/features/0cs-7-passerby-feed.pack.test.ts（輔助搬到 tests/helpers/0cs-pack.ts）。
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { Game, Report, ReportDraft } from '../../src'
 import { feedView } from '../../src/features/social'
-import { listOf, packGame, pass } from './fixtures/0cs-pack'
+import { listOf, packGame, pass } from '../helpers/0cs-pack'
 
 const SRC = fileURLToPath(new URL('../../src', import.meta.url))
 
