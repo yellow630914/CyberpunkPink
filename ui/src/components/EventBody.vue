@@ -42,6 +42,8 @@ async function choose(id: string) {
   const r = await e.event.choose(id)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在選不了這個。', 'warn'); return }
   result.value = cardOf(r.reports)
+  // 視窗在選完那一刻可能已經卸載（事件收掉了、結果還沒寫上）：同時交給 ui，讓事件視窗接回去；嵌在戰敗與戰鬥之後面板裡的不用
+  if (e.eventInline === 0) ui.eventResult = result.value
 }
 async function freeAction() {
   if (why.value) { warn(why.value); return }
@@ -51,7 +53,7 @@ async function freeAction() {
   if (r.status === 'refused') { ui.toast(r.reason ?? '現在做不了這件事。', 'warn'); return }
   freeText.value = ''
 }
-function ok() { result.value = null; emit('dismiss') }
+function ok() { result.value = null; ui.eventResult = null; emit('dismiss') }
 const warn = (why: string) => ui.toast(why, 'warn')
 </script>
 

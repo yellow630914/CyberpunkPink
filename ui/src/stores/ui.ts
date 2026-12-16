@@ -44,6 +44,8 @@ export const useUi = defineStore('ui', () => {
   function setMover(m: Mover | null) { mover.value = m }
   /** 任務日誌點了一個開著的任務點，請主畫面帶路（0hi）：主畫面讀到就清掉；備忘錄先關掉，不擋著地圖 */
   const guideReq = shallowRef<QuestMarker | null>(null)
+  /** 事件選完的結果卡（0js-B）：選完那一刻事件已收掉、視窗可能先卸載，卸載後元件發的更新到不了外面，結果就掉了（路上事件）；EventBody 同時寫在這裡，EventDialog 讀到就接回去 */
+  const eventResult = shallowRef<unknown>(null)
   function requestGuide(m: QuestMarker) { guideReq.value = m; closeAll() }
 
   const top = computed(() => stack.value[stack.value.length - 1] ?? null)
@@ -97,5 +99,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, homeKick, recap, mover, setMover, pendingLater, guideReq, requestGuide }
+  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, homeKick, recap, mover, setMover, pendingLater, guideReq, requestGuide, eventResult }
 })

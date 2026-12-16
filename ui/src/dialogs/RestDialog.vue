@@ -25,6 +25,10 @@ const sleepWhy = computed(() => e.rest.sleepBlock())
 const breathWhy = computed(() => e.rest.breathBlock())
 const breaths = computed(() => e.rest.breaths())
 const residences = computed(() => e.rest.residences())
+/** 抬頭的副標（0js-B）：人在住處那一塊才寫住處的名字；在別處（露宿、旅舍）寫現在的街區，不再一直寫「四號塔的單位」 */
+const placeNow = computed(() => e.world.view().block?.name ?? '')
+const atHome = computed(() => { const cur = residences.value.find((r) => r.current); return !!cur && cur.block !== null && cur.block === placeNow.value })
+const subTitle = computed(() => (home.value && atHome.value ? home.value.name : `${placeNow.value || '外面'}${home.value ? '（不在住處）' : '（沒有住處）'}`))
 const leaveWhy = computed(() => e.rest.leaveBlock())
 /** 這一處是不是現在的家（住處抬頭的 id 是引擎 homeOf 給的；清單那一列標「你住這裡」，不給租） */
 
@@ -56,7 +60,7 @@ async function openHome() {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="休息與住處" :sub="home?.name ?? '沒有住處'" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="休息與住處" :sub="subTitle" size="lg">
     <template #header><Hint title="休息">睡一覺可以選 4、6、8 小時，感載與餘韻都退，生命回上限的幾成（看睡在哪；睡得短回得少，4 小時只回八小時的一半）；上次睡醒要過 {{ e.rest.gapHours() }} 小時才能再睡。喘口氣花 1 小時，感載與餘韻都退，前幾次還會回一點生命。傷口沒處理過，睡一覺最多只回到一半。</Hint></template>
     <section class="panel cut pad" data-home>
       <p class="h">住處</p>

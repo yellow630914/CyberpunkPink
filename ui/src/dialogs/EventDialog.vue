@@ -29,11 +29,14 @@ const title = computed(() => (scan.value ? '掃橋' : (e.event.name() ?? lastNam
 
 /** 等 AI 的時候（0bk）：選了選項或寫了「做別的」之後，玩家沒有下一步，視窗先收起來（不卸載：選完的結果還要寫回 result），主畫面日誌顯示判定卡；停在半路或跑完再回來 */
 const waiting = computed(() => waitingOnAi(e.judging))
+watch(() => ui.eventResult, (r) => { if (r && !result.value) result.value = r as EngineLogEntry })
 const open = computed(() => e.eventInline === 0 && (view.value !== null || result.value !== null))
 // 選項開出成人場景時，場景與它的結算頁（等玩家按「繼續」）在最上面：結果小窗等它們關掉再出現（0jn；0jd 只管了開場）
 const visible = computed(() => open.value && !e.scene.active() && e.scene.debrief() === null)
 // 剛做完的一步（打工）的結果：事件開著時寫在最上面；事件收掉就清（0ht W13）
-watch(open, (on) => { if (!on) { ui.recap = null; lastName.value = null } })
+watch(open, (on) => { if (!on) ui.recap = null })
+// 事件名留到結果關掉才清（0js-B：結果可能晚一拍才接回來，標題不能先退回「事件」）
+watch(result, (r) => { if (!r && !view.value) lastName.value = null })
 const sub = computed(() => {
   const parts: string[] = []
   if (view.value && view.value.stage.count > 1) parts.push(`第 ${view.value.stage.index + 1} 段，共 ${view.value.stage.count} 段`)
@@ -43,7 +46,7 @@ const sub = computed(() => {
 </script>
 
 <template>
-  <Dialog v-if="visible" v-show="!waiting" :entry-id="0" :locked="view !== null" :title="title" :sub="sub" size="md" @close="result = null">
+  <Dialog v-if="visible" v-show="!waiting" :entry-id="0" :locked="view !== null" :title="title" :sub="sub" size="md" @close="result = null; ui.eventResult = null">
     <template #header><Hint title="事件視窗">眼前有一件事要先回應：選一個選項，或在最下面寫下你要做的別的事（這個視窗不能直接關掉，事情回應了才會過去）。回應之前走路、休息、搭車都被擋下。有檢定的選項會寫基本功、難度與成功率；選完會看到擲骰與結果。延後的事件會在之後的某個時候再回來。</Hint></template>
     <section v-if="ui.recap && view" class="recap" data-event-recap>
       <p class="k">{{ ui.recap.title }}</p>
