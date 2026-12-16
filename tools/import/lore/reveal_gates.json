@@ -781,7 +781,7 @@
    "flag_source": {
     "doc": "docs/content/QUESTS.md",
     "section": "看到氣球不要回頭（`oth_balloon_`）",
-    "line": 8689
+    "line": 8819
    },
    "note": "QUESTS 看到氣球不要回頭 ③「冷庫的玩偶裝」：玩偶裝底下是誰"
   },
@@ -1005,7 +1005,7 @@
    "flag_source": {
     "doc": "docs/content/QUESTS.md",
     "section": "那場爆炸（`oth_blast_`）",
-    "line": 9329
+    "line": 9459
    },
    "note": "0dp-5b：oth_blast ⑭「第十二枚」，主角在水下殘骸底層看見沒有炸的那一枚，真相（孤星號、十二枚、陸伯的兩筆錢、喬聽見的命令、沃克要拿它當證據）在這一點湊齊；⑭ 在四個結局之前，每條走到結局的路都經過它。原本暫代的兩個旗標（陸伯的兩套帳、喬的證詞）是這條線的開頭條件之一，不再是這條秘密的門"
   },
@@ -1019,7 +1019,7 @@
    "flag_source": {
     "doc": "docs/content/QUESTS.md",
     "section": "九號塔（`oth_tower9_`）",
-    "line": 9089
+    "line": 9219
    },
    "note": "0dp-3：oth_tower9 ⑧「鐵櫃裡的簽名」，何伯在樓長室攤開舊施工圖，講出參與封閉工程與管線；⑧ 在三個結局之前、⑪ 之前，每條走到結局的路都經過它"
   },

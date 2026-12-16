@@ -348,8 +348,8 @@ describe('0dp-5b：爆炸真相的秘密（世界書）', () => {
 })
 
 describe('0dp-5b：筆數', () => {
-  it('不變式 3524 甲：quest 200（0dp-5b 加了那場爆炸、0ix 加了久我玲的小任務、0dp6a 加了緋夜祭）、lore_entry 328、event 812 不變', () => {
-    expect(FORMAL.content.quest!.length).toBe(200)
+  it('不變式 3524 甲：quest 201（0dp-5b 加了那場爆炸、0ix 加了久我玲的小任務、0dp6a 加了緋夜祭、0dp6b 加了白槌之夜）、lore_entry 328、event 812 不變', () => {
+    expect(FORMAL.content.quest!.length).toBe(201)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

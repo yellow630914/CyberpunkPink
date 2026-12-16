@@ -221,8 +221,8 @@ describe('0dp-7：設計書與筆數', () => {
     expect(t).toContain('oth_dolly_')
   })
 
-  it('quest 200（0dp-5、0dp-4、0dp-5b、0ix、0dp6a 各加一條）、lore_entry 328、event 812', () => {
-    expect(FORMAL.content.quest!.length).toBe(200)
+  it('quest 201（0dp-5、0dp-4、0dp-5b、0ix、0dp6a 各加一條、0dp6b 加了白槌之夜）、lore_entry 328、event 812', () => {
+    expect(FORMAL.content.quest!.length).toBe(201)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

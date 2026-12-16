@@ -5032,3 +5032,25 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3557 | 0dp-6a：檢定與地點照規格（暫定 DC 19、⑧ 是戰鬥） | 0dp-6a | tests/data/0dp-6a.test.ts 「檢定…」「地點…」 |
 | 3558 | 0dp-6a：世界書 `lore_secret_075` 讀 `story:end_fest_arashi_secret`，沒有仍 off 的秘密；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-6a | tests/data/0dp-6a.test.ts 「lore_secret_075…」「reveal_gates.json…」 |
 | 3559 | 0dp-6a：筆數：quest 198、commission 71、lore_entry 328、event 812 | 0dp-6a | tests/data/0dp-6a.test.ts 「筆數」 |
+
+| 3560 | 0dp-6b 甲：`end_gavel` 在正式包裡：line 是 legend、十點、開頭 auto 要信譽傳說、沒有標籤、沒有成人場景、每點有正文 | 0dp-6b | tests/data/0dp-6b.test.ts 「甲」 |
+| 3561 | 0dp-6b 乙：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-6b | tests/data/0dp-6b.test.ts 「乙」 |
+| 3562 | 0dp-6b 丙：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-6b | tests/data/0dp-6b.test.ts 「丙」 |
+| 3563 | 0dp-6b 丁：載入檢查與全包任務檢查沒有問題 | 0dp-6b | tests/data/0dp-6b.test.ts 「丁」 |
+| 3564 | 0dp-6b 戊：`lg_akatobi_twelfth`（①）、`lg_carmen_clause`（⑥）由這條線寫入；沒有硬寫 `lg_hale_keys` | 0dp-6b | tests/data/0dp-6b.test.ts 「戊」 |
+| 3565 | 0dp-6b 己：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-6b | tests/data/0dp-6b.test.ts 「己」 |
+| 3566 | 0dp-6b 庚：結局旗標由結局自己的 `reward.set_flags` 立 | 0dp-6b | tests/data/0dp-6b.test.ts 「庚」 |
+| 3567 | 0dp-6b 辛：只有 ⑤、⑨ 動 `contract`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-6b | tests/data/0dp-6b.test.ts 「辛」 |
+| 3568 | 0dp-6b 壬：`contract` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-6b | tests/data/0dp-6b.test.ts 「壬」 |
+| 3569 | 0dp-6b 癸：⑩ 不寫 `commission`、寫 `variants`（鬆綁 ≤0、擴張 ≥1），各有委託與結局 | 0dp-6b | tests/data/0dp-6b.test.ts 「癸」 |
+| 3570 | 0dp-6b 子：兩份委託：大型五階段、V 級；類型、目標勢力、戰敗事件照設計 | 0dp-6b | tests/data/0dp-6b.test.ts 「子」 |
+| 3571 | 0dp-6b 丑：最後一階段只有主面（現實）、有走到出口的目標 | 0dp-6b | tests/data/0dp-6b.test.ts 「丑」 |
+| 3572 | 0dp-6b 寅：輿論面：鬆綁 `pr_eden`（第 2 階段）、擴張 `pr_guard` 強度 3（第 1 階段）；公關對手沒有新增 | 0dp-6b | tests/data/0dp-6b.test.ts 「寅」 |
+| 3573 | 0dp-6b 卯：連動與現實面的地圖照設計 | 0dp-6b | tests/data/0dp-6b.test.ts 「卯」 |
+| 3574 | 0dp-6b 辰：兩個結局：各立自己的世界旗標、沒有另給歷練點；擴張一次 C$5,000、鬆綁沒有現金 | 0dp-6b | tests/data/0dp-6b.test.ts 「辰」 |
+| 3575 | 0dp-6b 巳：近似處理沒有加系統：沒有新 NPC、新敵人、新計數器，沒有週繳 | 0dp-6b | tests/data/0dp-6b.test.ts 「巳」 |
+| 3576 | 0dp-6b 午：檢定：暫定 DC 19 | 0dp-6b | tests/data/0dp-6b.test.ts 「午」 |
+| 3577 | 0dp-6b 未：地點照設計 | 0dp-6b | tests/data/0dp-6b.test.ts 「未」 |
+| 3578 | 0dp-6b 申：這條線不接新的揭露條目；赤鳶、卡門的 gate 沒變；沒有 off 的（嵐由 0dp6a 接上） | 0dp-6b | tests/data/0dp-6b.test.ts 「申」 |
+| 3579 | 0dp-6b 酉：排在白槌之夜後面的 `reveal_gates.json` 條目（何伯）的行號跟著動 | 0dp-6b | tests/data/0dp-6b.test.ts 「酉」 |
+| 3580 | 0dp-6b 戌：筆數：quest 198、commission 71、lore_entry 328、event 812；npc、counter 不變 | 0dp-6b | tests/data/0dp-6b.test.ts 「戌」 |
