@@ -15,6 +15,7 @@ import SinkPanel from '../components/body/SinkPanel.vue'
 import TuningPanel from '../components/body/TuningPanel.vue'
 import CoursePanel from '../components/body/CoursePanel.vue'
 import SurgeryPanel from '../components/body/SurgeryPanel.vue'
+import WhoPick from '../components/body/WhoPick.vue'
 import MalwarePanel from '../components/body/MalwarePanel.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -47,6 +48,9 @@ const TABS = computed(() => [
   ...(bw.value?.here ? [{ id: 'course', label: '身體療程' }, ...(bw.value.surgeryOffered ? [{ id: 'surgery', label: '手術' }] : [])] : []),
 ])
 const tab = ref(TABS.value.some((t) => t.id === props.tab) ? props.tab! : (TABS.value[0]?.id ?? 'install'))
+// 療程與手術的對象：沒選是主角；夥伴由引擎的 bodyPatients 列出，不在名單了就回到主角
+const who = ref<string | undefined>(undefined)
+watch(() => eng.bodywork.patients().map((p) => p.id), (ids) => { if (who.value !== undefined && !ids.includes(who.value)) who.value = undefined })
 const bwTab = computed(() => tab.value === 'course' || tab.value === 'surgery')
 const title = computed(() => props.clinic ?? eng.body.clinic()?.name ?? bw.value?.here?.name ?? '住處的診療室')
 const sub = computed(() => (clinicMode.value ? '義體手術與治療' : '身體療程與手術'))
@@ -177,8 +181,8 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
       </div>
 
       <!-- 身體療程與手術：蜜腺療養院（引擎的 features/bodywork；價錢、天數、原因句、性別都是引擎的） -->
-      <div v-if="tab === 'course'" class="cl one" data-tab="course"><CoursePanel :cells="cells" /></div>
-      <div v-else-if="tab === 'surgery'" class="cl one" data-tab="surgery"><SurgeryPanel :organs="organs" :priv="priv" /></div>
+      <div v-if="tab === 'course'" class="cl one" data-tab="course"><div><WhoPick v-model="who" need="course" /><CoursePanel :key="who ?? ''" :cells="cells" :who="who" /></div></div>
+      <div v-else-if="tab === 'surgery'" class="cl one" data-tab="surgery"><div><WhoPick v-model="who" need="surgery" /><SurgeryPanel :key="who ?? ''" :organs="organs" :priv="priv" :who="who" /></div></div>
 
       <!-- 安裝 -->
       <div v-else-if="tab === 'install'" class="cl" data-tab="install">

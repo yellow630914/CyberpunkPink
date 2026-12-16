@@ -104,7 +104,7 @@ describe('store：bodywork 只轉接引擎', () => {
     expect(e.bodywork.view()!.here).toBeNull()
     await go()
     const v = e.bodywork.view()!
-    expect(v.here).toEqual({ type: 'sanatorium', name: '療養院' })
+    expect(v.here).toEqual({ type: 'sanatorium', name: '療養院', source: 'nectar' })
     expect(v.course).toBeNull()
     expect(v.receptorNeeded).toBe(false)
     expect(v.surgeryOffered).toBe(true)

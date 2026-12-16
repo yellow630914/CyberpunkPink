@@ -3319,29 +3319,33 @@ export const useEngine = defineStore('engine', () => {
       return why
     }
   }
-  const payOpt = (pay?: 'cred' | 'cash') => (pay ? { pay } : undefined)
+  const payOpt = (pay?: 'cred' | 'cash', who?: string) => (pay || who ? { ...(pay ? { pay } : {}), ...(who ? { who } : {}) } : undefined)
   const bodywork = {
-    /** 給畫面的整理（腳下的療養院、進度、要不要先驗受體、手術有沒有出現、術後休養到什麼時候）；沒有主角是 null */
-    view: (): bodyworkFx.BodyworkView | null => onPc(() => bodyworkFx.bodyworkView(game.k, game.state), null),
+    /** 給畫面的整理（腳下的療養院、進度、要不要先驗受體、手術有沒有出現、術後休養到什麼時候）；who 是夥伴時看他的；沒有主角是 null */
+    view: (who?: string): bodyworkFx.BodyworkView | null => onPc(() => bodyworkFx.bodyworkView(game.k, game.state, who), null),
+    /** 名冊上身體有人管的夥伴（同意不夠的也列；原因句在 quote／courseBlock） */
+    patients: (): bodyworkFx.BodyPatient[] => onPc(() => bodyworkFx.bodyPatients(game.k, game.state), []),
+    /** 這位夥伴現在能不能做療程／手術（同意不夠的原因句，引擎的 companionProblem）；能是 null */
+    patientBlock: (who: string, need: 'course' | 'surgery'): string | null => { void state.value; return bodyworkFx.companionProblem(game.k, game.state, bodyworkFx.bodyworkRule(game.k), need, who) },
     /** 進行中的療程的原始紀錄（每格的級數 steps；「第 N／M 次」的 M 只取最大值，不算別的）；沒有是 null */
-    running: (): bodyworkFx.CourseRec | null => { void state.value; return game.state.pc === null ? null : bodyworkFx.readBodywork(game.state).course ?? null },
-    /** 主角現在的身體（器官、十四欄存的值、私處）；沒有主角是 null */
-    sheet: (): BodySheet | null => onPc((pc) => bodyOf(game.k, game.state, pc), null),
+    running: (who?: string): bodyworkFx.CourseRec | null => { void state.value; return game.state.pc === null ? null : bodyworkFx.readBodywork(game.state, who).course ?? null },
+    /** 對象現在的身體（器官、十四欄存的值、私處）；沒有主角是 null */
+    sheet: (who?: string): BodySheet | null => onPc((pc) => bodyOf(game.k, game.state, who ?? pc), null),
     /** 一格現在的值（沒存的照預設；形狀類沒存是 null） */
-    current: (field: BodyField): string | null => onPc(() => { const s = bodyOf(game.k, game.state, game.state.pc!); return s ? bodyValue(s.body, field, s.gender) : null }, null),
+    current: (field: BodyField, who?: string): string | null => onPc((pc) => { const s = bodyOf(game.k, game.state, who ?? pc); return s ? bodyValue(s.body, field, s.gender) : null }, null),
     /** 規則表（只用來顯示「驗受體多少錢」「休養幾天」） */
     rule: (): bodyworkFx.BodyworkRule => { void state.value; return bodyworkFx.bodyworkRule(game.k) },
-    quote: (cells: bodyworkFx.CourseCellInput[]): bodyworkFx.CourseQuote | string => ask(() => bodyworkFx.courseQuote(game.k, game.state, cells), NO_BODY),
-    courseBlock: (cells: bodyworkFx.CourseCellInput[], pay?: 'cred' | 'cash'): string | null => blockOfDraft(() => bodyworkFx.courseDraft(game.k, game.state, cells, payOpt(pay))),
-    course: (cells: bodyworkFx.CourseCellInput[], pay?: 'cred' | 'cash'): string | null => doOnPc(() => bodyworkFx.courseDraft(game.k, game.state, cells, payOpt(pay))),
+    quote: (cells: bodyworkFx.CourseCellInput[], who?: string): bodyworkFx.CourseQuote | string => ask(() => bodyworkFx.courseQuote(game.k, game.state, cells, who), NO_BODY),
+    courseBlock: (cells: bodyworkFx.CourseCellInput[], pay?: 'cred' | 'cash', who?: string): string | null => blockOfDraft(() => bodyworkFx.courseDraft(game.k, game.state, cells, payOpt(pay, who))),
+    course: (cells: bodyworkFx.CourseCellInput[], pay?: 'cred' | 'cash', who?: string): string | null => doOnPc(() => bodyworkFx.courseDraft(game.k, game.state, cells, payOpt(pay, who))),
     /** 停療程不必在療養院、不退錢 */
-    stopBlock: (): string | null => blockOfDraft(() => bodyworkFx.stopDraft(game.k, game.state)),
-    stop: (): string | null => doOnPc(() => bodyworkFx.stopDraft(game.k, game.state)),
-    receptorBlock: (pay?: 'cred' | 'cash'): string | null => blockOfDraft(() => bodyworkFx.receptorDraft(game.k, game.state, payOpt(pay))),
-    receptor: (pay?: 'cred' | 'cash'): string | null => doOnPc(() => bodyworkFx.receptorDraft(game.k, game.state, payOpt(pay))),
-    surgeryQuote: (plan: bodyworkFx.SurgeryPlan): bodyworkFx.SurgeryQuote | string => ask(() => bodyworkFx.surgeryQuote(game.k, game.state, plan), NO_BODY),
-    surgeryBlock: (plan: bodyworkFx.SurgeryPlan, pay?: 'cred' | 'cash'): string | null => blockOfDraft(() => bodyworkFx.surgeryDraft(game.k, game.state, plan, payOpt(pay))),
-    surgery: (plan: bodyworkFx.SurgeryPlan, pay?: 'cred' | 'cash'): string | null => doOnPc(() => bodyworkFx.surgeryDraft(game.k, game.state, plan, payOpt(pay))),
+    stopBlock: (who?: string): string | null => blockOfDraft(() => bodyworkFx.stopDraft(game.k, game.state, who)),
+    stop: (who?: string): string | null => doOnPc(() => bodyworkFx.stopDraft(game.k, game.state, who)),
+    receptorBlock: (pay?: 'cred' | 'cash', who?: string): string | null => blockOfDraft(() => bodyworkFx.receptorDraft(game.k, game.state, payOpt(pay, who))),
+    receptor: (pay?: 'cred' | 'cash', who?: string): string | null => doOnPc(() => bodyworkFx.receptorDraft(game.k, game.state, payOpt(pay, who))),
+    surgeryQuote: (plan: bodyworkFx.SurgeryPlan, who?: string): bodyworkFx.SurgeryQuote | string => ask(() => bodyworkFx.surgeryQuote(game.k, game.state, plan, who), NO_BODY),
+    surgeryBlock: (plan: bodyworkFx.SurgeryPlan, pay?: 'cred' | 'cash', who?: string): string | null => blockOfDraft(() => bodyworkFx.surgeryDraft(game.k, game.state, plan, payOpt(pay, who))),
+    surgery: (plan: bodyworkFx.SurgeryPlan, pay?: 'cred' | 'cash', who?: string): string | null => doOnPc(() => bodyworkFx.surgeryDraft(game.k, game.state, plan, payOpt(pay, who))),
     /** 最近一份 bodywork.* 報告的摘要（做完之後的提示用） */
     lastSummary: (): string | null => { void state.value; return game.state.reports.filter((r) => r.action?.startsWith('bodywork.')).at(-1)?.outcome.summary ?? null },
   }
