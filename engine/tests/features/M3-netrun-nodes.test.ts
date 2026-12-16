@@ -879,6 +879,24 @@ describe('打倒：那一場打贏而且指定的敵人在場', () => {
     expect(why).not.toMatch(/defeat|download|seize|find|plant|extract/)
   })
 
+  it('0jm 不變式 3657：這一層有還沒打倒的目標時，閘門被守著的說明只叫你開戰，不叫你潛行繞過；別的情形照舊', () => {
+    const { game: g } = setup()
+    open(g, DEFEAT)
+    const sheet = g.state.maps.at!.sheet
+    const net = clone(ext(g))
+    const foe = marks(g, 'f')[0]!
+    net.opened = []
+    net.foes[sheet]![foe.id] = { ...net.foes[sheet]![foe.id]!, gate: true }
+    delete net.foes[sheet]![foe.id]!.done
+    const r = run(g)
+    const why = gateBlock(g.state, r, net, sheet) ?? ''
+    expect(why).toMatch(/^閘門被守著/)
+    expect(why).not.toMatch(/潛行繞過/)
+    expect(why).toMatch(/不能繞過/)
+    const other = gateBlock(g.state, { ...clone(r), goal: { ...r.goal, done: true } }, net, sheet) ?? ''
+    expect(other).toMatch(/開戰或潛行繞過/)
+  })
+
   it('潛行繞過不算打倒（目標遭遇本身繞不過，上一條；這裡是繞過別的節點或旗標已處理的情形）：沒有指定的敵人在場的贏也不算', async () => {
     // 另一場：目標寫的敵人不在這一場裡（直接改目標的 foe），贏了也不算
     const h = setup().game

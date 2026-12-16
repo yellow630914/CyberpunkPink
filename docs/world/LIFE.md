@@ -552,19 +552,19 @@
 | `new_year` | `{"every_days":120,"first_day":1}` | 特攻姬或櫻町的任務點 |
 | `scarlet_night` | `{"when":{"kind":"favor","key":"doujin","min":30},"chance":0.03}` | `pth_idol` 與 `fc_festival` 的任務點 |
 | `council` | `{"every_days":60}` | `fc_banquet` 的任務點 |
-| `sakura_fest` | — | `pth_idol` 的任務點 |
+| `sakura_fest` | `{"when":{"kind":"favor","key":"guard","min":30},"chance":0.03}` | `pth_idol` 的任務點 |
 | `contract_season` | `{"every_days":45}` | — |
 | `flood` | `{"chance":0.02}` | 伊萊莎線的任務點 |
 | `summer_fest` | `{"every_days":120,"first_day":60}` | — |
 | `armistice` | `{"every_days":120,"first_day":40}` | — |
-| `masquerade` | — | `fc_rose` 的任務點 |
+| `masquerade` | `{"when":{"kind":"favor","key":"banquet","min":30},"chance":0.03}` | `fc_rose` 的任務點 |
 | `bead_night` | `{"every_days":60}` | `fc_doujin` 的任務點 |
 | `miss_coast` | `{"every_days":90}` | `fc_tokko` 的任務點 |
 | `graduation` | `{"every_days":120,"first_day":80}` | — |
 | `sandstorm` | `{"chance":0.02}` | — |
 | `pink_night` | — | `rg_queen` 的任務點 |
 
-⚠ 待使用者確認（轉換器照現在的寫法轉，不猜）：櫻祭與假面夜的「勢力好感 ≥ 30 時每天 3%」沒有寫成 `start`，因為建議表寫的是區（櫻町、玻璃海岸）的好感，而好感記在勢力上、沒有勢力叫櫻町或玻璃海岸；緋夜祭照 8.2 表的「同人眾的好感夠高」寫成同人眾，建議表寫的是四十二番街。建議表的「港區」寫成舊港（緋夜祭的場地是舊港貨櫃場）。
+勢力的對應（使用者 2026-12-16 裁決）：緋夜祭看同人眾的好感、櫻祭看親衛隊的好感、假面夜看夜宴社的好感，都是好感 ≥ 30 時每天 3%；建議表的「港區」寫成舊港（緋夜祭的場地是舊港貨櫃場）。
 
 ## 9. 行規
 

@@ -42,6 +42,9 @@ class CityEventsTest(unittest.TestCase):
         self.assertEqual(b['sandstorm']['states'], [{'state': 'sandstorm'}])
         self.assertNotIn('districts', b['contract_season'])
         self.assertNotIn('start', b['pink_night'])
+        # 使用者 2026-12-16 裁決：櫻祭看親衛隊、假面夜看夜宴社，好感 ≥ 30 時每天 3%
+        for k, f in (('scarlet_night', 'doujin'), ('sakura_fest', 'guard'), ('masquerade', 'banquet')):
+            self.assertEqual(b[k]['start'], {'when': {'kind': 'favor', 'key': f, 'min': 30}, 'chance': 0.03})
         self.assertNotIn('announce_days', b['new_year'])  # 沒寫不補預設
         self.assertEqual(b['graduation']['districts'], ['sakuramachi'])
         self.assertNotIn('states', b['graduation'])

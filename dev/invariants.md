@@ -5130,3 +5130,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3654 | 0cs-1A：`state.flags` 裡的 `city_event:*` 旗標都對得到 `state.ext.cityevent` 的預告（含 `soon_flags`）或進行中。 | 0cs-1A | engine/tests/features/0cs-1-city-events.test.ts |
 | 3655 | 0cs-5A：沒寫 `rule`、`mode`、`fee`、`ladder`、`fields` 的擂台和改之前逐位元組相同（同一串輸入的 `stateHash` 不變；沒有排名賽時 `state.ext.arena` 沒有 `ladder` 鍵）。 | 0cs-5A | engine/tests/features/0cs-5-arena-fields.test.ts |
 | 3656 | 0cs-5A：排名賽的獎金同一週只給一次。 | 0cs-5A | engine/tests/features/0cs-5-arena-fields.test.ts |
+| 3657 | 0jm：這一層有這一趟要打倒、還沒打倒的目標時，閘門被守著的說明只叫你開戰（目標不能繞過），不寫「潛行繞過」；別的情形照舊。 | 0jm | engine/tests/features/M3-netrun-nodes.test.ts |
