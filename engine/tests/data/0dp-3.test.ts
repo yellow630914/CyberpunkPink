@@ -300,8 +300,8 @@ describe('0dp-3：何伯的秘密（世界書）', () => {
 })
 
 describe('0dp-3：筆數', () => {
-  it('quest 194、lore_entry 328、event 812 不變', () => {
-    expect(FORMAL.content.quest!.length).toBe(194)
+  it('quest 195（0dp-7 加了多莉的夾層）、lore_entry 328、event 812 不變', () => {
+    expect(FORMAL.content.quest!.length).toBe(195)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

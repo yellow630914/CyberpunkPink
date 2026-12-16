@@ -217,8 +217,8 @@ describe('0dp-1 世界書的揭露條目接上旗標', () => {
     expect(off).toEqual(['lore_secret_075', 'lore_secret_077', 'lore_secret_079'])  // 0dp-3：何伯（009）接上 oth_tower9_hebo_secret
   })
 
-  it('正式包的數量不變：quest 194（0dp-2 加了五條小線、0dp-3 加了九號塔）、lore_entry 328', () => {
-    expect(FORMAL.content.quest!.length).toBe(194)
+  it('正式包的數量不變：quest 195（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層）、lore_entry 328', () => {
+    expect(FORMAL.content.quest!.length).toBe(195)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
   })
 })
