@@ -2832,7 +2832,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
   - **什麼時候立**：委託做完的那一刻（委託副本的 `activity.end`，結果 `done`），先照隊伍（`state.party`）的順序、再照這一趟同行（名冊的 `tagalong`，召集時排的；角色要還在）的順序，略過主角、同一人只看一次：`flags` 有他、親密度 ≥ `affinity`、`story:<旗標>` 還沒立的人，立 `story:<旗標>`，做完那一份報告的結果多一行「（名）開始信任你，說出了自己想要的東西。」。同行的人只有 `flags` 有列才算（使用者 2026-12-16，0iw-A：久我玲只能同行）；失敗、撤退、別種活動、不在隊上也不是同行的人都不算；只看那一刻的親密度，不回溯。
   - **載入檢查**（錯誤）：`trust` 不是物件、少了 `affinity` 或 `flags`、多了別的鍵；`affinity` 不是 0～100 的整數；旗標名寫了 `story:` 或不合規則；`flags` 的 npc 不在 `npc` 內容裡（`ready` 時查，訊息開頭是 `roster_rule/<id>.trust.flags.<npc>：`，世界包的逐筆剔除照它指到那一筆）。
   - **任務的載入檢查**（14.12 節）把 `trust.flags` 的每一個值算成寫入來源（寫的人記 `roster_rule/<id>`），所以「讀了沒人寫」不對它們警告；正式包的資料測試白名單也不列它們。
-  - 正式的 13 筆：`npc_xiaomai`→`cp_mugi_trust`、`npc_jo`→`cp_jo_trust`、`npc_zero`→`cp_zero_trust`、`npc_cheng`→`cp_cheng_trust`、`npc_penny`→`cp_penny_trust`、`npc_nana`→`cp_nana_trust`（`ntr_ray` 也讀）、`npc_amber`→`cp_amber_trust`、`npc_akari`→`cp_akari_trust`、`npc_mashiro`→`cp_mashiro_trust`（`ntr_kuga` 也讀）、`npc_ray`→`cp_ray_trust`、`npc_yuzu`→`cp_yuzu_trust`、`npc_kuga_rei`→`cp_rei_trust`、`npc_shiori`→`cp_shiori_trust`。久我玲進不了隊伍，靠「同行也算」立（定案，使用者 2026-12-16；0iw-A）。
+  - 正式的 12 筆：`npc_xiaomai`→`cp_mugi_trust`、`npc_jo`→`cp_jo_trust`、`npc_zero`→`cp_zero_trust`、`npc_cheng`→`cp_cheng_trust`、`npc_penny`→`cp_penny_trust`、`npc_nana`→`cp_nana_trust`（`ntr_ray` 也讀）、`npc_amber`→`cp_amber_trust`、`npc_akari`→`cp_akari_trust`、`npc_mashiro`→`cp_mashiro_trust`（`ntr_kuga` 也讀）、`npc_ray`→`cp_ray_trust`、`npc_yuzu`→`cp_yuzu_trust`、`npc_shiori`→`cp_shiori_trust`。久我玲不在內（定案，使用者 2026-12-16；0ix）：她進不了隊伍也進不了名冊，`cp_rei_trust` 由小任務 `cp_rei_trust_run` 的最後一個任務點立；0iw-A 加的「同行也算」程式保留。
 
 - **`later` 立的旗標給任務線讀**（0iq，暫定；照 FIX-Q8 的先例）：`later` 的 `flags` 不在 `story:` 底下（第 4 節），任務線要讀它就寫核心的條件 `flag { key: <名字> }`（QUESTS 的「條件：`flag { key: … }`」），不寫 `flags`、`flags_none`。目前這樣用的：`pth_gunner_duel_ready`、`oth_return_again`、`fx_lian_repaid`、`fx_lu_repaid`、親密任務線的 `bq_wait_<名>_<n>`。`later` 的 `requires` 也一樣：簡寫的 `flags`／`flags_none` 讀的是不帶前綴的鍵，要讀任務線的旗標就寫 `story:<名字>`。
 - **讀了沒人寫的旗標，正式包當錯誤**（0iq）：14.12 節的載入檢查把它列成警告；正式包另有資料測試（`engine/tests/data/0iq-flag-writers.test.ts`）：任務線讀的 `story:` 旗標要有任務點、結局、期限、事件、委託、戰敗事件寫它，`flag { key }` 讀的不帶前綴的旗標要有事件或 `later` 寫它；也不能只有不帶 `story:` 的寫法（寫了也讀不到）；反過來，任務線以外的內容（事件、戰敗事件、要地的入口、`later` 的 `requires`）讀任務線的旗標要寫 `story:<名字>`。例外列在測試的白名單，每一筆寫理由：引擎自己寫的（`wall_crossed`）、設計書決定不寫的，以及還沒補的（理由指到 dev/work/0iq.md 第四節）。
@@ -2842,7 +2842,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
   | 旗標（`state.flags` 的鍵） | 誰寫 | 誰讀 |
   |---|---|---|
   | `story:wall_crossed` | `deep`、`wreck` | 任務條件、永晝園與牆外的內容 |
-  | `story:cp_<夥伴>_trust`（13 個，名字照 `roster_rule.trust.flags`） | `roster`（委託做完時，隊上或同行、親密度到門檻的夥伴；0iq-B、0iw-A） | 夥伴線、`ntr_ray`、`ntr_kuga` 的開頭 |
+  | `story:cp_<夥伴>_trust`（12 個，名字照 `roster_rule.trust.flags`；久我玲的 `cp_rei_trust` 不在內，由小任務 `cp_rei_trust_run` 立，是任務點寫的，不算功能寫的旗標，0ix） | `roster`（委託做完時，隊上或同行、親密度到門檻的夥伴；0iq-B、0iw-A） | 夥伴線、`ntr_ray`、`ntr_kuga` 的開頭 |
   | `oth_demo_on` | **介面**（開新局的「示意任務線」選項）；包裡有一件機率 0 的開關事件讓載入檢查看得到寫入處 | 示意包的三條任務線的開頭 |
   | `bill_overdue`、`bill_step` | `bills`（有欠款與逾期的階段） | 事件的條件（時間類：帳單有沒有欠） |
   | `eden_franchise`、`doujin_stall`、`clinic_license` | `home`（開店的執照與攤位） | 店面的條件 |

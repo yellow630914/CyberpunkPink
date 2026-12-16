@@ -218,7 +218,7 @@ describe('0dp-1 世界書的揭露條目接上旗標', () => {
   })
 
   it('正式包的數量不變：quest 198（0dp-2 加了五條小線、0dp-3 加了九號塔、0dp-7 加了多莉的夾層、0dp-5 加了畢業、0dp-4 加了牆的另一邊、0dp-5b 加了那場爆炸）、lore_entry 328', () => {
-    expect(FORMAL.content.quest!.length).toBe(198)
+    expect(FORMAL.content.quest!.length).toBe(199)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
   })
 })
