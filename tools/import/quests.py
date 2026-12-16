@@ -757,7 +757,26 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
             continue   # read_combat 讀過了（netfight.escort；0dn）
         elif it.label == '帶潛':
             probs.append(prob('node-shape', where, f'「帶潛：」只寫在 kind 是 netfight 的任務點（這一點是 {kind}）'))
-        elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗', '期限'):
+        elif it.label == '期限':
+            # 0iq：任務點的期限（DATA 14.5）「期限：`deadline { kind: days, from: <旗標>, days: N, on_expire: { set_flags: […], close: true } }`」原樣收進 node.deadline；欄位對不對由引擎的載入檢查看
+            from lib.ev_lang import parse_loose
+            m = re.match(r'^`?deadline\s*(\{.*\})`?\s*(?:[（(][^）)]*[）)])?\s*$', it.text.strip(), re.S)
+            if m is None:
+                probs.append(prob('node-shape', where, f'「期限：{it.text[:40]}」要寫成 `deadline {{ … }}`（DATA 14.5）'))
+                continue
+            try:
+                dl = parse_loose(m.group(1))
+            except LangError as ex:
+                probs.append(prob('field-mismatch', where, f'期限的參數讀不懂：{ex}'))
+                continue
+            if not isinstance(dl, dict):
+                probs.append(prob('node-shape', where, f'「期限：{it.text[:40]}」的大括號裡要是 kind、from、days、on_expire 這些欄位（DATA 14.5）'))
+                continue
+            node['deadline'] = dl
+            ex_out = dl.get('on_expire')
+            if isinstance(ex_out, dict):
+                cx.flags_set.update(f for f in ex_out.get('set_flags') or [] if isinstance(f, str))
+        elif it.label in ('接著', '戰敗', '戰鬥', '效果', '發生什麼', '在哪', '條件', '大成功', '大失敗'):
             probs.append(prob('node-shape', where, f'「{it.label}：{it.text[:40]}」這一種標籤的本文還沒有讀法'))
     if done_it is not None:
         txt = re.sub(r'^完成\s*[：:]\s*', '', done_it.text) if done_it.label is None else done_it.text

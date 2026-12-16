@@ -1,0 +1,131 @@
+// 0iq-B（dev/work/0iq-b.md）的驗收測試：夥伴的信任旗標 cp_<夥伴>_trust（NPC_SYSTEM 10.3「2 信任：親密度 20＋一起完成過一件委託」）。
+// 工單做完之前照預期失敗；做完搬到 engine/tests/features/，並把 engine/tests/data/0iq-flag-writers.test.ts 白名單裡的 13 個 cp_*_trust 拿掉。
+//
+// 規格（工單第 2 節）：
+//   roster_rule.trust = { affinity: 20, flags: { <npc id>: <旗標名，不帶 story:> } }
+//   activity.end（kind commission、outcome done）：結束時在隊伍（state.party）裡、主角以外的人，trust.flags 有他、親密度 ≥ trust.affinity、
+//   旗標還沒立 → 立 story:<旗標>，結果一行「<名字>……」。其餘（失敗、戰鬥、不在隊上、親密度不夠、已經立過）什麼都不做。
+//   任務檢查（buildIndex）把 trust.flags 算成寫入來源（寫的人記 roster_rule/<id>）。
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Change } from '../../src/core'
+import { ContentError, clone, endActivity } from '../../src/core'
+import type { Game } from '../../src'
+import { RULES_PACK } from '../../data'
+import { allFeatures } from '../../src/features'
+import { buildIndex } from '../../src/features/quest/check'
+import { makeGame } from '../../src/testkit'
+
+vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
+
+type Rec = Record<string, any>
+const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
+const ROSTER_RULES = JSON.parse(readFileSync(fileURLToPath(new URL('../../data/rules/roster_rules.json', import.meta.url)), 'utf8')) as Rec[]
+
+/** 13 位夥伴的 npc id 與旗標（QUESTS「夥伴線」各線的開頭；ntr_ray 讀 cp_nana_trust、ntr_kuga 讀 cp_mashiro_trust）。 */
+const EXPECT: Record<string, string> = {
+  npc_xiaomai: 'cp_mugi_trust', npc_jo: 'cp_jo_trust', npc_zero: 'cp_zero_trust', npc_cheng: 'cp_cheng_trust', npc_penny: 'cp_penny_trust',
+  npc_nana: 'cp_nana_trust', npc_amber: 'cp_amber_trust', npc_akari: 'cp_akari_trust', npc_mashiro: 'cp_mashiro_trust', npc_ray: 'cp_ray_trust',
+  npc_yuzu: 'cp_yuzu_trust', npc_kuga_rei: 'cp_rei_trust', npc_shiori: 'cp_shiori_trust',
+}
+
+const CONTENT = (rules: Rec[] = ROSTER_RULES) => [
+  { id: 'rules', content: { ...RULES_PACK.content, roster_rule: rules } },
+  { id: 'base', content: FORMAL.content },
+] as never
+const newGame = (rules?: Rec[]): Game => makeGame({ features: allFeatures(), content: CONTENT(rules) }).game
+
+/** 把一位夥伴放進隊伍（測試的起點；照 M6-quest-run 的 joe），親密度用提交的 meter 變更。 */
+function withMate(g: Game, npc: string, affinity: number, name = '夥伴'): void {
+  const pc = g.state.actors[g.state.pc!]!
+  g.state.actors[npc] = { ...clone(pc), id: npc, name, role: 'companion' } as never
+  g.state.party.push(npc)
+  if (affinity !== 0) g.commit({ kind: 'action', action: 'test.0iq-b', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: npc, delta: affinity } as Change], outcome: { result: 'ok', summary: '測試' } } as never)
+}
+const end = (g: Game, kind = 'commission', outcome = 'done') =>
+  endActivity(g.k, { state: g.state, kind, id: 'c_test', origin: { by: 'test' }, outcome, result: {} })
+const trustChanges = (changes: Change[]): string[] =>
+  changes.filter((c) => (c as Rec).op === 'flag' && String((c as Rec).key).endsWith('_trust')).map((c) => `${(c as Rec).key}=${String((c as Rec).value)}`)
+
+describe('0iq-B 資料：roster_rule.trust', () => {
+  it('預設規則有 trust：親密度 20；13 位夥伴對到各自的旗標，npc 都在內容裡', () => {
+    const def = ROSTER_RULES.find((r) => r.id === 'default')!
+    expect(def.trust).toEqual({ affinity: 20, flags: EXPECT })
+    const npcs = new Set(FORMAL.content.npc!.map((n) => n.id))
+    for (const id of Object.keys(EXPECT)) expect(npcs.has(id), id).toBe(true)
+  })
+
+  it('任務線讀的 cp_*_trust 剛好就是 trust.flags 的那 13 個；任務檢查把它們算成有人寫（roster_rule/default）', () => {
+    const g = newGame()
+    const idx = buildIndex(g.k)
+    const read = [...idx.readers.keys()].filter((f) => /^cp_[a-z]+_trust$/.test(f)).sort()
+    expect(read).toEqual(Object.values(EXPECT).sort())
+    for (const f of read) expect([...(idx.writers.get(f) ?? [])], f).toContain('roster_rule/default')
+  })
+})
+
+describe('0iq-B 行為：一起做完委託、親密度夠就立信任旗標', () => {
+  let g: Game
+  beforeAll(() => { g = newGame() })
+
+  it('隊上的小麥親密度 25，委託做完 → story:cp_mugi_trust，結果有一行寫到她', () => {
+    const game = newGame()
+    withMate(game, 'npc_xiaomai', 25, '小麥')
+    const r = end(game)
+    expect(trustChanges(r.changes)).toEqual(['story:cp_mugi_trust=true'])
+    expect(r.lines.some((l) => l.includes('小麥'))).toBe(true)
+  })
+
+  it('親密度剛好 20 也算；19 不算', () => {
+    const a = newGame()
+    withMate(a, 'npc_jo', 20, '喬')
+    expect(trustChanges(end(a).changes)).toEqual(['story:cp_jo_trust=true'])
+    const b = newGame()
+    withMate(b, 'npc_jo', 19, '喬')
+    expect(trustChanges(end(b).changes)).toEqual([])
+  })
+
+  it('不在隊上（只有親密度）、委託失敗、別種活動（戰鬥）都不立', () => {
+    const notIn = newGame()
+    notIn.commit({ kind: 'action', action: 'test.0iq-b', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: 'npc_zero', delta: 50 } as Change], outcome: { result: 'ok', summary: '測試' } } as never)
+    expect(trustChanges(end(notIn).changes)).toEqual([])
+    const failed = newGame()
+    withMate(failed, 'npc_zero', 50, '零')
+    expect(trustChanges(end(failed, 'commission', 'failed').changes)).toEqual([])
+    expect(trustChanges(end(failed, 'battle', 'win').changes)).toEqual([])
+  })
+
+  it('已經立過不再寫；兩位同時在隊上各立各的；不在 trust.flags 裡的人不管', () => {
+    const game = newGame()
+    withMate(game, 'npc_penny', 30, '小佩')
+    withMate(game, 'npc_amber', 30, '琥珀')
+    withMate(game, 'npc_lian', 90, '阿蓮')
+    expect(trustChanges(end(game).changes).sort()).toEqual(['story:cp_amber_trust=true', 'story:cp_penny_trust=true'])
+    game.state.flags['story:cp_penny_trust'] = true
+    expect(trustChanges(end(game).changes)).toEqual(['story:cp_amber_trust=true'])
+  })
+
+  it('主角自己不算（pc 不在 trust.flags 裡也不會出錯）', () => {
+    expect(trustChanges(end(g).changes)).toEqual([])
+  })
+})
+
+describe('0iq-B 載入檢查', () => {
+  const withTrust = (trust: unknown): Rec[] => ROSTER_RULES.map((r) => (r.id === 'default' ? { ...r, trust } : r))
+
+  it('旗標寫了 story:、名字不合法、親密度不是 0～100 的整數、npc 不存在：載入擋下（ContentError）', () => {
+    expect(() => newGame(withTrust({ affinity: 20, flags: { npc_xiaomai: 'story:cp_mugi_trust' } }))).toThrow(ContentError)
+    expect(() => newGame(withTrust({ affinity: 20, flags: { npc_xiaomai: 'Bad Name' } }))).toThrow(ContentError)
+    expect(() => newGame(withTrust({ affinity: 120, flags: { npc_xiaomai: 'cp_mugi_trust' } }))).toThrow(ContentError)
+    expect(() => newGame(withTrust({ affinity: 20, flags: { npc_nobody: 'cp_mugi_trust' } }))).toThrow(ContentError)
+  })
+
+  it('沒寫 trust 照舊（世界包可以不用這個規則）', () => {
+    const rules = ROSTER_RULES.map((r) => { const { trust: _t, ...rest } = r; return rest })
+    const game = newGame(rules)
+    withMate(game, 'npc_xiaomai', 50, '小麥')
+    expect(trustChanges(end(game).changes)).toEqual([])
+  })
+})

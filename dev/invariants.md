@@ -4832,3 +4832,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3357 | 白石門商店（`s_atoll_blackspring_f3`）只賣黑泉牌的武器與防禦構裝、沒有違禁、沒有鐵處女、沒有 SKIN。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「白石門的店」、`test_0ij_b.py::test_blackspring_gate_shop` |
 | 3358 | 環礁四件在員工區的固定子網每一層（九家 × 兩層）抽得到；`where` 不帶 `fixed` 的 `enter_floor`（前台、街上、一般子網）仍抽不到。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts「環礁員工區的固定子網」 |
 | 3359 | 九張 `nm_atoll_*` 各有恰一個潛網點、`setup.fixed` 指得到、`map_atoll_staff` 兩層且圖例是全 NET_LEGEND、企業各不相同。 | 0ij-B | engine/tests/features/0ij-b-places.test.ts、`test_0ij_b.py` |
+| 3360 | 正式包裡任務線讀的 `story:` 旗標都有寫入來源（任務點、結局、期限、事件、委託、戰敗事件、打工事件）；例外只能是白名單裡的，白名單和實際沒人寫的集合完全一樣，每筆有理由（engine/tests/data/0iq-flag-writers.test.ts ①）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
+| 3361 | 任務線當 `story:` 讀的名字沒有不帶前綴的寫入；任務線用 `flag { key }` 讀的不帶前綴旗標有 `later` 或事件寫；任務線以外的內容與 `later.requires` 讀任務線的旗標都寫 `story:<名字>`（同檔 ②～④）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
+| 3362 | 柚 ② 帶 60 天的期限：`cp_yuzu_secret` 立起後 59 天沒有 `cp_yuzu_taken`，過了 60 天立起 `story:cp_yuzu_taken`、② 關掉；① 不排 `later`（同檔「柚」兩條；tools/import/tests/test_0iq.py `Formal`）。 | 0iq | tools/import/tests/test_0iq.py |
+| 3363 | 阿返 1b、阿蓮 2b、陸伯 ② 讀 `later` 立的旗標：推開／借排的 `later` 到時間前不立、到時間立不帶前綴的旗標，之後那一點的旗標條件成立（同檔「later」兩條；test_0iq.py `Formal`）。 | 0iq | tools/import/tests/test_0iq.py |
+| 3364 | 吉祥物線的線索旗標 `mascot_head`、`mascot_route`、`coldstore_lead` 由事件與戰敗事件 `df_taken_balloon` 用 `story:` 寫，oth_balloon 讀得到（同檔「吉祥物」）。 | 0iq | engine/tests/data/0iq-flag-writers.test.ts |
+| 3365 | 任務點本文「期限：`deadline { … }`」轉成 `node.deadline`；寫法不對記 `node-shape`，參數讀不懂記問題（tools/import/tests/test_0iq.py `Deadline`）。 | 0iq | tools/import/tests/test_0iq.py |
+| 3366 | 戰敗挑事件時「主角有天使急救的資格」認正式包寫的 `story:angel_member`（不帶前綴的照舊認）。 | 0iq | engine/tests/features/M2-defeat.test.ts |

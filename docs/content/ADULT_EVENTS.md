@@ -569,7 +569,7 @@
 
 ### 白銀車的出勤（`ev_ad_downed_angel`）
 
-- **在哪、條件**：成人事件；玻璃岸、冠冕區、四十二番街上城，任何時段；`enter_block`；`walk`；`requires: all [ wounded {}, any [ flag { key: angel_member }, in_district { district: glass_shore } ] ]`（帶著重傷走在街上，原 `downed`，AUDIT-events E31；近似：任何等級的天使急救會員都算，AUDIT-events E19）。
+- **在哪、條件**：成人事件；玻璃岸、冠冕區、四十二番街上城，任何時段；`enter_block`；`walk`；`requires: all [ wounded {}, any [ flag { key: story:angel_member }, in_district { district: glass_shore } ] ]`（帶著重傷走在街上，原 `downed`，AUDIT-events E31；近似：任何等級的天使急救會員都算，AUDIT-events E19）。
 - **類型**：買賣；權重 3；重複間隔 5 天。
 - **登場**：$a 天使急救的護理員（女性或男娘，粉色制服）。
 - **開場**：白色的救護車停在路邊，車頂的燈沒有開警笛。護理員把你搬上擔架，在你耳邊說會員等級只包到止血，要不要升級成全套的照護，她可以現在就簽。
@@ -1196,7 +1196,7 @@
 
 ### 詩織：只對你一個人亮的燈（`ev_ad_bond_shiori`）
 
-- **在哪、條件**：成人事件；四十二番街旅館坡的商務旅館頂樓（她的房間），深夜；`rest`；`home`；`requires: all [ in_roster { who: npc_shiori }, affinity { key: npc_shiori, min: 60 }, any [ flag { key: cp_shiori_voice }, flag { key: cp_shiori_end_live } ] ]`（詩織在名冊上、親密度 60 以上；關係線第 3 段不另寫，同上；她已經選過在鏡頭前自己開口，或已經公開直播過）。
+- **在哪、條件**：成人事件；四十二番街旅館坡的商務旅館頂樓（她的房間），深夜；`rest`；`home`；`requires: all [ in_roster { who: npc_shiori }, affinity { key: npc_shiori, min: 60 }, any [ flag { key: story:cp_shiori_voice }, flag { key: story:cp_shiori_end_live } ] ]`（詩織在名冊上、親密度 60 以上；關係線第 3 段不另寫，同上；她已經選過在鏡頭前自己開口，或已經公開直播過）。
 - **類型**：慾望；權重 3；重複間隔 7 天。
 - **登場**：$a 詩織（女性，24 歲）。
 - **開場**：詩織的房間裡只開著床頭燈，那架白色的小鳥無人機停在窗台上，鏡頭的燈亮著。她把雙手交疊在小腹前面，用敬語說，她直播了這麼多晚，第一次想問一個問題：如果鏡頭只有一個人看，那個人可以是您嗎。

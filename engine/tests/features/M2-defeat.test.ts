@@ -13,7 +13,7 @@ import type { Actor, BattleSetup, ContentPack, Effect, Feature, GameState, Origi
 import { ActionBlocked } from '../../src'
 import { chooseOption, directorFeature, eventRunFeature, eventView } from '../../src/features/director'
 import {
-  acceptDefeat, chooseDefeatOption, defeatFeature, defeatOf, defeatOptions, defeatView, pickDefeat, rewriteEffects, skipDefeat, stageOf, watchDefeat,
+  acceptDefeat, chooseDefeatOption, hasAngel, defeatFeature, defeatOf, defeatOptions, defeatView, pickDefeat, rewriteEffects, skipDefeat, stageOf, watchDefeat,
 } from '../../src/features/defeat'
 import { BATTLE_SETUPS, TEST_COMBAT, enemyUnit, makeActor, makeGame, observed, playOut } from '../../src/testkit'
 
@@ -178,6 +178,7 @@ describe('選哪一件：五個順位（ENEMIES 第 6 節）', () => {
   const pick = (g: ReturnType<typeof game>, o: Parameters<typeof pickDefeat>[2]) => pickDefeat(g.k, g.state, o)
 
   it('順序：天使急救（旗標加上有 angel 的事件）、副本自訂的、個別敵人寫的、勢力的預設、通用的', () => {
+    expect(hasAngel({ flags: { 'story:angel_member': true } } as never)).toBe(true) // 0iq：正式包寫的是 story: 前綴（不變式 3366）
     const g = game({ flags: { angel_member: true } })
     const all = { faction: 'hizakura', roll: 0.1, event: 'df_custom', enemies: ['df_own'] }
     expect(pick(g, all)).toMatchObject({ event: 'df_angel', tier: 'angel', fails_commission: false })

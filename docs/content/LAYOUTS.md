@@ -3481,7 +3481,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 
 冠冕區（中央廣場）｜7 層（區段）｜主：緋櫻｜終局（V 級）｜`map_st_hizakura_tower`（`kind: site`），每層 11×9。七層是七個區段：大廳、服務段、緋櫻銀行、戰姬事業部、家政課本部、理事層、御前的居所。
 
-- **入口四個**：正門（1F，`requires` 旗標 `fc_hizakura_member`，要過掃橋閘門）、被邀請的貴賓入口（1F，`requires` 旗標 `site:tower:invited`，不經掃橋閘門）、服務層的貨梯（2F，`requires` 旗標 `site:tower:fake_id`）、6F 的空橋（`from` 空中花園 `b_crown_garden`，不設條件）。落層是這份定的（BD4）。
+- **入口四個**：正門（1F，`requires` 旗標 `story:fc_hizakura_member`（緋櫻線立的會員旗標，存 `story:`；0iq），要過掃橋閘門）、被邀請的貴賓入口（1F，`requires` 旗標 `site:tower:invited`，不經掃橋閘門）、服務層的貨梯（2F，`requires` 旗標 `site:tower:fake_id`）、6F 的空橋（`from` 空中花園 `b_crown_garden`，不設條件）。落層是這份定的（BD4）。
 - **守備**：全城最強。警備局（1F、3F）、家政課（5F）、一具待命的戰姬機甲（4F 機庫）、核心的黑蕾絲（6F）；7F 只有御前一個人。增援 1 分鐘；打輸是被捕。
 - **事件的位置**（SITES 10.1 節）：清潔工塞紙條在 2F；家政課的人問「請問需要打掃嗎」在 5F；庭院裡只有御前一人在 7F。
 
@@ -3510,7 +3510,7 @@ QUESTS 5493 野良（吉祥物的肚子，第 3、4 階段）｜`map_mascot_bell
 | 入口 | 座標 | 種類 | 通往／走它要什麼 | `need` |
 |---|---|---|---|---|
 | E1 | (0,4) | 被邀請的貴賓入口（`invited`） | 被邀請（緋櫻線 ⑤ 御前的茶會）；`requires` 旗標 `site:tower:invited`；落在 1F，不經掃橋閘門。 | — |
-| E2 | (5,8) | 正門（社員證）（`front`） | 正門；`requires` 旗標 `fc_hizakura_member`；落在 1F 的前廳，要過 (4,5)～(6,5) 的掃橋閘門。 | — |
+| E2 | (5,8) | 正門（社員證）（`front`） | 正門；`requires` 旗標 `story:fc_hizakura_member`；落在 1F 的前廳，要過 (4,5)～(6,5) 的掃橋閘門。 | — |
 
 | 標記 | 座標 | 區塊 | 是什麼 |
 |---|---|---|---|

@@ -1411,13 +1411,14 @@
    成功：設 `fx_lian_rules`；設 `fx_lian_first_job`；阿蓮親密度 +5。
 2. **第一筆借款**｜at：`block` 蜂巢・天井市場（阿蓮雜貨）｜條件：`fx_lian_first_job`；阿蓮親密度 20 以上｜kind：`choice`
    收租無人機來敲門的那一週，阿蓮把一張寫著 C$600 的帳條推過櫃檯，不收利息，只要玩家照她排的日子還。不借的話，她改請玩家替她把一本帳送到互助會辦公室。
+   0iq（暫定）：`fx_lian_repaid` 由「借」排的 `later` 八週後立（FIX-Q8 的寫法），`later` 立的旗標不在 `story:` 底下，2b 用 `flag { key: fx_lian_repaid }` 讀；帳單的項目與「有沒有還清」引擎還沒有，先當八週一到就算還清。
    選項：
-   - 借：成功：C$600；設 `fx_lian_loan`。敘述：每週帳單加一個項目「阿蓮的帳」C$75 × 8 週；八週內還清設 `fx_lian_repaid`，阿蓮親密度 +8；有一週沒還，她不催，只把那一格塗成紅色（`fx_lian_late`，之後 ⑤ 的交涉 DC +3）
+   - 借：成功：C$600；設 `fx_lian_loan`；`later { npc: npc_lian, after_hours: 1344, flags: [fx_lian_repaid] }`。敘述：每週帳單加一個項目「阿蓮的帳」C$75 × 8 週；八週內還清設 `fx_lian_repaid`，阿蓮親密度 +8；有一週沒還，她不催，只把那一格塗成紅色（`fx_lian_late`，之後 ⑤ 的交涉 DC +3）
    - 不借：成功：設 `fx_lian_pick_courier`
 2a. **送帳本**｜同上｜條件：`fx_lian_pick_courier`｜kind：`story`
    一段路上的事件，把帳本送到互助會辦公室。
    成功：設 `fx_lian_courier`。
-2b. **帳本的最後幾頁**｜同上｜條件：`fx_lian_repaid` 或 `fx_lian_courier`｜kind：`story`
+2b. **帳本的最後幾頁**｜同上｜條件：`flag { key: fx_lian_repaid }` 或 `fx_lian_courier`｜kind：`story`
    還清或送到之後，她讓玩家看見帳本的最後幾頁：一欄一欄都是四號塔住戶的名字，旁邊寫著「已購回」。
    成功：設 `fx_lian_ledger_seen`；歷練點 20。
 3. **稽核**｜不寫 at｜條件：`fx_lian_ledger_seen`；阿蓮親密度 40 以上｜kind：`choice`
@@ -1733,14 +1734,15 @@
 
 1. **借錢**｜at：`block` 舊港・碼頭（海棠樓）｜條件：`knows { npc: npc_lubo }`｜kind：`choice`
    海棠樓 3F 的帳房。陸伯用毛筆寫一張借據：C$1,500，週息 5%，八週，日子一格一格排好。不借的話，替他收一筆帳。
+   0iq（暫定）：`fx_lu_repaid` 由「借」排的 `later` 八週後立（FIX-Q8 的寫法），`later` 立的旗標不在 `story:` 底下，② 用 `flag { key: fx_lu_repaid }` 讀；帳單的項目與「有沒有準時還清」引擎還沒有，先當八週一到就算還清。
    選項：
-   - 借：成功：C$1500；設 `fx_lu_loan`；歷練點 20。敘述：每週帳單加一項「胭脂堂的借款」；八週準時還清設 `fx_lu_repaid`，親密度 +8；拖欠一週照胭脂堂的規矩加罰（帳單多一筆），親密度 −3
+   - 借：成功：C$1500；設 `fx_lu_loan`；歷練點 20；`later { npc: npc_lubo, after_hours: 1344, flags: [fx_lu_repaid] }`。敘述：每週帳單加一項「胭脂堂的借款」；八週準時還清設 `fx_lu_repaid`，親密度 +8；拖欠一週照胭脂堂的規矩加罰（帳單多一筆），親密度 −3
    - 不借，替他收一筆帳：成功：設 `fx_lu_pick_collect`；歷練點 20
 1a. **收帳**｜同上｜條件：`fx_lu_pick_collect`｜kind：委託副本 `fx_lu_c_collect`
    你沒有借那筆錢，陸伯改請你替他收一筆帳。
    委託內容：討債／回收，主面現實，3 階段，戰敗事件 `debt_work`。（AUDIT-quests Q13：選項不能帶委託副本。）
    成功：設 `fx_lu_collected`。
-2. **仲裁**｜at：`block` 舊港・夜市碼頭｜條件：`fx_lu_repaid` 或 `fx_lu_collected`；陸伯親密度 20 以上｜kind：`check`
+2. **仲裁**｜at：`block` 舊港・夜市碼頭｜條件：`flag { key: fx_lu_repaid }` 或 `fx_lu_collected`；陸伯親密度 20 以上｜kind：`check`
    一批從外海接進來的貨，無宿眾的騎手與胭脂堂的收數各說是自己的。陸伯不去，叫主角去。先查誰說謊：查得出來，就知道是沈克手下的紅棍「阿豹」偷改了提單。
    檢定：調查 DC 13。
    成功：設 `fx_lu_knew`；設 `fx_lu_probed`。
@@ -2891,10 +2893,11 @@
 1. **抵押品**（第 3 段）｜at：`block` 蜂巢・四號塔（柚的房間）｜條件：開頭｜kind：`choice`
    柚說他沒事。他房間門口的鞋櫃上壓著一張伊甸園的通知。看到通知之後，同時開始倒數 `cp_yuzu_clock`：六十天（他的生日）。
    選項：
-   - 看到通知（調查 DC 10）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`；`later { npc: npc_yuzu, after_hours: 1440, flags: [cp_yuzu_taken], requires: { flags_none: [cp_yuzu_paid, cp_yuzu_held, cp_yuzu_pick_tear] } }`
-   - 讓他自己說（交涉 DC 13）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`；`later { npc: npc_yuzu, after_hours: 1440, flags: [cp_yuzu_taken], requires: { flags_none: [cp_yuzu_paid, cp_yuzu_held, cp_yuzu_pick_tear] } }`
+   - 看到通知（調查 DC 10）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`
+   - 讓他自己說（交涉 DC 13）：成功：設 `cp_yuzu_secret`；設 `cp_yuzu_clock`
 2. **那筆債**（第 4 段）◌⏳｜at：`block` 四十二番街・中城段・北（伊甸園的分店）｜條件：`cp_yuzu_secret`；柚親密度 60 以上｜kind：`choice`
-   倒數還沒到時才能選。倒數 60 天（1440 小時）由 ① 的 `later` 計時（DOC-Q3 審定 Q6），到期時還沒選（沒有 `cp_yuzu_paid`、`cp_yuzu_held`、`cp_yuzu_pick_tear`）才設 `cp_yuzu_taken`；已經選了就作廢，不立旗標。
+   倒數還沒到時才能選。倒數 60 天由這一點的期限計時（DATA 14.5 的柚 ②；0iq 改：原本用 ① 的 `later`，但 `later` 立的旗標不在 `story:` 底下、它的條件也讀不到任務線的旗標，倒數到了 `cp_yuzu_taken` 對不上），到期時這一點還沒選（沒有 `cp_yuzu_paid`、`cp_yuzu_held`、`cp_yuzu_pick_tear`）才設 `cp_yuzu_taken` 並關掉這一點；已經選了就不算。
+   期限：`deadline { kind: days, from: cp_yuzu_secret, days: 60, on_expire: { set_flags: [cp_yuzu_taken], close: true } }`
    選項：
    - 替他還：成功：付 C$12000；設 `cp_yuzu_paid`。敘述：可以分兩次付，第二次在到期前；柚堅持寫一張借據給主角，每週還 C$100。
    - 買下來：成功：付 C$8000；設 `cp_yuzu_held`。敘述：從伊甸園買下他的契約，主角成為持約人（LEWD_SYSTEM 7.5 節）。柚說他願意。
@@ -8441,7 +8444,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 - **開頭**：`auto`；條件：沉溺 100 以上；引擎沒有對應條件（原本：任一位個人親密度 70 以上的人，固定 NPC 或夥伴逐一列在 `any`）。
 - **開頭的說明**：「他這條線還沒有拉過你」不寫（一條線只開一次）。任務沒有登場角色，指不到「拉你的人」是誰：他的位置與他的沉溺都不寫，正文留一句，由 AI 照當時親密度最高的那一位寫（AUDIT-quests Q17／AJ11）。
 - **標籤**：無。
-- **期限**：`deadline { kind: days, from: oth_return_pushed, days: 28, on_expire: { set_flags: [oth_return_again] } }`（推開之後四週，他再來一次）。
+- **期限**：無。「推開之後四週，他再來一次」用 ① 的 `later` 計時（0iq，照 FIX-Q8 的寫法）：原本寫成期限 `deadline { kind: days, from: oth_return_pushed, days: 28, on_expire: { set_flags: [oth_return_again] } }`，但期限到了，帶期限的那一點就關掉、不會再開（DATA 14.5），這條線沒有一點可以帶它；`later` 立的旗標不在 `story:` 底下，所以 ①b 用 `flag { key: oth_return_again }` 讀。`later` 要掛一個固定 NPC，拉你的人指不到是誰，借這條線的縫縫，只立旗標、不演她。
 
 **任務點**
 
@@ -8449,8 +8452,8 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    他說他知道你現在不想回來，他只要你答應試一次。
    選項：
    - 握住他的手：成功：設 `oth_return_hand`
-   - 推開他的手：成功：設 `oth_return_pushed`。敘述：這條線停四週，期限到了立 `oth_return_again`，他再來一次。
-1b. **他又來了**（`hand_again`）｜不寫 at｜條件：`oth_return_again`；`at_home {}`｜kind：`choice`
+   - 推開他的手：成功：設 `oth_return_pushed`；`later { npc: npc_fengfeng, after_hours: 672, flags: [oth_return_again] }`。敘述：這條線停四週，四週後立 `oth_return_again`，他再來一次。
+1b. **他又來了**（`hand_again`）｜不寫 at｜條件：`oth_return_pushed`；`flag { key: oth_return_again }`；`at_home {}`｜kind：`choice`
    他又來了，伸出手，和上一次一樣。（工單 0i0 設計備註：選項同 ① 的兩個；換另一位親密度 70 以上的人重開，不寫）
    選項：
    - 握住他的手：成功：設 `oth_return_hand`

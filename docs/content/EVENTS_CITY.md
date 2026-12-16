@@ -617,7 +617,7 @@
 - **類型**：麻煩；權重 3，拆體客敵對值 40 以上 ×2，生命低於一半或有餘韻 ×2。
 - **開場**：一台沒開大燈的白色廂型車在你身後十幾公尺，你快它就快，你停它也停。駕駛座的窗開了一條縫，裡面有人在笑。
 - **選項**：
-  - 甩掉它（隱匿 16）：大成功，你記下車牌（旗標 `coldstore_lead`，冷庫的線索）；成功，甩掉；失敗，`fight { faction: strippers }`；大失敗，`fight { faction: strippers }`、狀態「被壓住」（對方先手）。
+  - 甩掉它（隱匿 16）：大成功，你記下車牌（旗標 `story:coldstore_lead`，冷庫的線索）；成功，甩掉；失敗，`fight { faction: strippers }`；大失敗，`fight { faction: strippers }`、狀態「被壓住」（對方先手）。
   - 回頭面對（威嚇 16）：成功，車子開走，街頭信譽 +1；失敗／大失敗，`fight { faction: strippers }`。
   - 跑進有人的店（運動 13）：成功，進到夜市或海棠樓，時間 +1 小時；失敗，`fight { faction: strippers }`。
 
@@ -650,7 +650,7 @@
 - **選項**：
   - 撬開它（機械 13）：大成功，救出一個被拆體客關起來、義體還完整的人，名冊候選：`$a`、拆體客敵對值 +3；成功，救出 `$a`，人情：$a欠你（中）、拆體客敵對值 +3；失敗，時間 +1 小時，撬不開；大失敗，警報響了，`fight { faction: strippers }`。
   - 去叫胭脂堂的人（交涉 10）：成功，胭脂堂好感 +2（人由胭脂堂帶走）；失敗，沒事（胭脂堂的人沒空來）。
-  - 貼著聽（街頭直覺 13）：成功，他在敲的是冷庫的位置（一則情報，旗標 `coldstore_lead`）；失敗，聲音停了。
+  - 貼著聽（街頭直覺 13）：成功，他在敲的是冷庫的位置（一則情報，旗標 `story:coldstore_lead`）；失敗，聲音停了。
 
 ### 福星的幸運符（`ev_st_port_fuxing_vip`）
 
@@ -1387,7 +1387,7 @@
 - **分階段**：每一件寫明它在哪一段的目擊數出現。0～2 是傳聞與遠遠的影子；3 以上，畫面與懸賞開始指向一條線；6 以上，失蹤過的人回來了；10 以上，牠們開始等你。
 - **跟上去失敗**：照 4.9 節的舊例，主角失去意識、醒在另一區、少一樣東西。寫法是 `move`（另一區的某處）、時間 +4 小時、物品 −1（隨機一件沒裝備的東西）、狀態「受驚」，不扣生命，不算戰敗。每一件直接展開成：`move { block: b_oldport_pier }`（醒在另一區，近似成舊港碼頭）、時間 +4 小時、`gear_take { group: carry }`（少一樣沒裝備的東西）、狀態「受驚」（「另一區的某處」沒有隨機街區的寫法，固定近似成舊港碼頭；「隨機一件沒裝備的東西」近似成攜帶格的一件）。
 - **打起來**是罕見的分支，只有少數幾件有：戰鬥的敵人是「吉祥物」（不會被誘惑，過載了也不停），戰敗照上一條「跟上去失敗」處理，不走成人的戰敗事件。敵人表還沒有吉祥物，暫時寫成 `fight { ranks: [minion, minion, minion] }`，戰敗的那一面見 BO。
-- 前綴用 `ev_ms_`。所有效果照 EVENTS 2.4 節的清單；吉祥物不是勢力，沒有好感與敵對值，事件也不會加給它。觸發點每一件寫明（街上是 `walk`，末班車是 `transit_stop`，委託副本是 `stage`）。帶到的氣球、蝴蝶結、玩偶頭這些東西表上沒有，寫成旗標（`mascot_balloon`、`mascot_bow`、`mascot_head`），敘述照留。「看到氣球不要回頭」寫成 `start_quest { quest: oth_balloon }`（QUESTS 的系列 id；第幾階段由任務線自己的條件接）。
+- 前綴用 `ev_ms_`。所有效果照 EVENTS 2.4 節的清單；吉祥物不是勢力，沒有好感與敵對值，事件也不會加給它。觸發點每一件寫明（街上是 `walk`，末班車是 `transit_stop`，委託副本是 `stage`）。帶到的氣球、蝴蝶結、玩偶頭這些東西表上沒有，寫成旗標（`mascot_balloon`、`mascot_bow`、`mascot_head`），敘述照留。任務線 `oth_balloon` ③ 讀的三個（`mascot_head`、`mascot_route`、`coldstore_lead`，戰敗事件 `taken` 的「記住路」也立 `mascot_route`）寫成 `story:` 開頭（任務線的條件讀 `story:`；DATA 14.7 的跨線世界旗標；0iq），其餘只給事件自己讀的照舊不帶前綴。「看到氣球不要回頭」寫成 `start_quest { quest: oth_balloon }`（QUESTS 的系列 id；第幾階段由任務線自己的條件接）。
 
 ### 末班車上的玩偶裝（`ev_ms_last_train`）
 
@@ -1476,7 +1476,7 @@
 - **開場**：四號塔的走廊盡頭，一套舊舊的熊玩偶裝站在 `$a` 家門口，用熊掌慢慢地敲門，敲的是 `$a` 以前回家時的節奏。`$a` 失蹤已經一個多月了。
 - **選項**：
   - 叫他的名字：`counters { values: { mascot: 1 } }`；`start_quest { quest: oth_balloon }`（它停下來，歪頭，然後轉身走進樓梯間；「看到氣球不要回頭」的第二階段）。
-  - 跟著他（隱匿 16）：成功，`counters { values: { mascot: 1 } }`、旗標 `mascot_route`（它走的路通往地下層的舊排水口），`start_quest { quest: oth_balloon }`；失敗，`move { block: b_oldport_pier }`（醒在另一區，近似成舊港碼頭）、時間 +4 小時、`gear_take { group: carry }`（少一樣沒裝備的東西）、狀態「受驚」、`start_quest { quest: oth_balloon }`。
+  - 跟著他（隱匿 16）：成功，`counters { values: { mascot: 1 } }`、旗標 `story:mascot_route`（它走的路通往地下層的舊排水口），`start_quest { quest: oth_balloon }`；失敗，`move { block: b_oldport_pier }`（醒在另一區，近似成舊港碼頭）、時間 +4 小時、`gear_take { group: carry }`（少一樣沒裝備的東西）、狀態「受驚」、`start_quest { quest: oth_balloon }`。
   - 報給蜜糖會（交涉 10）：成功，蜜糖會好感 +3、一則情報（懸賞的線索）、`start_quest { quest: oth_balloon }`（不加目擊）；失敗，`start_quest { quest: oth_balloon }`（蜜糖會沒有回覆，不加目擊）。
 
 ### 冷庫的玩偶裝（`ev_ms_coldstore_suit`）
@@ -1485,8 +1485,8 @@
 - **類型**：傳聞；權重 3。
 - **開場**：拆體客的廂型車停車場，一個拆體客把一顆兔子頭從後車廂拿出來兜售，說是從冷庫收來的，裡面的電路還是好的。玩偶頭的脖子那一圈，有一道縫死的拉鍊。
 - **選項**：
-  - 買下來（付現金 200）：旗標 `mascot_head`（玩偶頭，內襯裡有一個接橋的插槽，晶片被撬走了；表上沒有玩偶頭，只記旗標）；`counters { values: { mascot: 1 } }`。
-  - 問他冷庫在哪（交涉 13）：成功，一則情報（冷庫這週的位置，旗標 `coldstore_lead`）；失敗，他把頭收回車上。
+  - 買下來（付現金 200）：旗標 `story:mascot_head`（玩偶頭，內襯裡有一個接橋的插槽，晶片被撬走了；表上沒有玩偶頭，只記旗標）；`counters { values: { mascot: 1 } }`。
+  - 問他冷庫在哪（交涉 13）：成功，一則情報（冷庫這週的位置，旗標 `story:coldstore_lead`）；失敗，他把頭收回車上。
   - 拍下拉鍊（表演 10）：成功，素材一段（日常）、`counters { values: { mascot: 1 } }`；失敗，`counters { values: { mascot: 1 } }`（拍糊了，但你看到了）。
   - 不回頭，走開：沒事。
 
@@ -1890,7 +1890,7 @@
   - 先動手：戰鬥（水下規則），你們先手。
 
 ### 艦載網在叫（`si_wreck_signal`）
-- **在哪、條件**：`where: { site: st_wreck, floor: deep }`（水下殘骸 底層）；`enter_floor`；`requires: any [ flag { key: cp_jo_secret }, flag { key: city_event:armistice } ]`（喬說過 2046 年那一天，QUESTS 的夥伴線；或城市的大事「停戰紀念日」進行中）。
+- **在哪、條件**：`where: { site: st_wreck, floor: deep }`（水下殘骸 底層）；`enter_floor`；`requires: any [ flag { key: story:cp_jo_secret }, flag { key: city_event:armistice } ]`（喬說過 2046 年那一天，QUESTS 的夥伴線；或城市的大事「停戰紀念日」進行中）。
 - **類型**：傳聞；權重 2；7 天。
 - **開場**：彈艙的泥裡有一盞小燈在閃，你的橋收到一段 2046 年格式的握手訊號。訊號的署名是孤星號的艦載網，它在問你是不是增援。
 - **選項**：
