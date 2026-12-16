@@ -69,6 +69,7 @@ STEPS = [
     ('world_npc_gen.py', []),   # IMP-58：生成 NPC 的規則 npc_gen（每區一筆，含出沒範本）與名字池 name_pool（要在 world_geo.py 之後）
     ('build_slice_c.py', []),
     ('city_events.py', []),   # 0cs-1B：城市的大事 city_event（LIFE 8.2.1；事件的條件可能檢查大事 id，所以在 events 之前；欄位表由 0cs-1A 交，沒有時正式包不收）
+    ('call_examples.py', []),   # 0cs-6B：稱呼範例 call_example（NPC_SYSTEM 7.0 的範例表；沒有依賴；資料列由 0cs-6C 填）
     ('events.py', []),
     ('defeat.py', []),
     ('quests.py', []),

@@ -269,7 +269,7 @@
 | `work` | `job` | `work_rule` |
 | `lewd` | `tendency_tag` | `lewd_rule` |
 | `security` | — | `security_rule` |
-| `npcs` | `npc_gen`、`name_pool` | `npc_rule`、`npc_interact_rule`、`rel_tag`、`affinity_template`、`npc_life_rule`、`npc_street_rule`、`npc_life`（`nl_`） |
+| `npcs` | `npc_gen`、`name_pool`、`call_example`（`call_`；稱呼範例，第 8 節末尾） | `npc_rule`、`npc_interact_rule`、`rel_tag`、`affinity_template`、`npc_life_rule`、`npc_street_rule`、`npc_life`（`nl_`） |
 | `sink` | — | `sink_rule` |
 | `roster` | — | `roster_rule`（選填的 `trust`：夥伴的信任旗標，14.7 節） |
 | `bills` | — | `bill_rule` |
@@ -321,7 +321,7 @@
 |---|---|
 | 世界 `world` | `district`、`block`、`district_state`（區域狀態，歸「區與街區」）、`site`、`area`、`facility_type`、`faction`、`transit_line`、`transit_rule`、`curtain_night`、`curtain_table`、`auction_house`、`auction_lot`、`auction_bidder`、`residence`、`special_map`（地圖）、`job`（打工）、`city_event`（城市的大事）、`arena_field`（競技場的場地，12.2 節） |
 | 內海 `net` | `net_map`、`net_site`、`net_region`、`net_facility`、`net_affix`、`maze_table`、`deep_sea`、`evergleam_zone` |
-| 人物 `people` | `npc`、`npc_gen`、`name_pool`、`npc_life`、`night_skill`、`night_resonance`、`position`、`solo_pose`、`tendency_tag`、`rel_tag`、`affinity_template`、`lifepath_entry`、`origin`、`rogue_ai` |
+| 人物 `people` | `npc`、`npc_gen`、`name_pool`、`npc_life`、`night_skill`、`night_resonance`、`position`、`solo_pose`、`tendency_tag`、`rel_tag`、`affinity_template`、`call_example`、`lifepath_entry`、`origin`、`rogue_ai` |
 | 物品 `items` | `item`、`blueprint`、`part`、`quirk`、`deck`、`construct`、`skin`、`quickhack`、`malware`、`tuning`、`mech_frame`、`mech_weapon`、`unreg_preset`、`shop`、`vehicle`、`vehicle_mod`、`vehicle_shop` |
 | 技能 `skills` | `attribute`、`skill`、`perk`、`path`、`ability` |
 | 敵人 `enemies` | `enemy`、`encounter`、`enemy_trait` |
@@ -332,11 +332,11 @@
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
-**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」、`city_event` 歸「城市的大事」（0cs-1）、`arena_field` 歸「設施」（0cs-5；編輯器裡在 UI 15.2.2 節的「競技場」那一列編它）。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`style_tag`（服裝的風格，M7-small-7）、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
+**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」、`city_event` 歸「城市的大事」（0cs-1）、`arena_field` 歸「設施」（0cs-5；編輯器裡在 UI 15.2.2 節的「競技場」那一列編它）。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`call_example`、`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`style_tag`（服裝的風格，M7-small-7）、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
 
 **事件範圍 `event_scope`**（欄位表在 `engine/data/schemas/event_scope.json`，歸「事件」那一組；規則見 [EVENTS](EVENTS.md) 第 3、4 節，樣本見 7 節）：每一種觸發點的範圍一筆，事件的 `scope` 指到它。`id`、`name`、`triggers`（必填：`{ 觸發點: 擲中的機率 }`，機率 0～1）；選填：`cooldown_hours`（冷卻幾小時）、`repeat_days`（同一件幾天內不重複，事件自己的 `repeat_days` 蓋過它）、`daily_cap`（每天最多幾件）、`priority`（小的先）、`lost`（被擋下時 `drop` 丟掉或 `defer` 延後）、`defer_hours`（延後最多幾小時，預設 6）、`in_commission`（副本進行中也擲，不算在城裡每天的上限）、`unique_in_commission`（同一件委託裡不重複）、`events_as`（觸發點改名：`{ 觸發點: 事件寫的觸發點 }`）、`roller`（事件視窗擲檢定的人：`pc` 主角、`best` 隊上最強的）、`dc_plus`（難度加成，整數）。**契約範圍用的三欄**（由契約功能讀，`validate` 不看）：`daily_roll`（`{ 類別: 機率 或 [最少, 最多] }`，例：伊甸 0.4、個人 [0.15, 0.45]）、`satisfaction_mult`（`[[滿意門檻, 倍率], …]`，取最後一個不超過滿意的門檻）、`queue_max`（指令佇列上限，1 以上）。規則表式的資料：載入時多的鍵照收（樣本裡的 `time_mult`、`flags_at` 目前沒有功能讀它）。
 
-**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、線索池與線索事件、動態牆的路人模板、稱呼範例、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
+**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、線索池與線索事件、動態牆的路人模板、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
@@ -1852,6 +1852,22 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 - **主角的 `ext.bodywork`**（`actor.ext` 的鍵 `bodywork`）：`{ course?: { start, cells: [{ field, from, to, steps }], grown, price }, receptor?: true }`。`steps` 是開始時算好的級數（形狀類算 1）；`start` 是開始長的時刻（遊戲分鐘），`from` 是開始時存的值（沒存是 `null`），`grown` 是已經長了幾次；做完或停掉就拿掉 `course`。`receptor` 是做過受體檢驗。長的時刻只看 `start`，不用亂數。
 - **狀況**：`bodywork_growing`（長合中，療程期間）、`bodywork_recovery`（術後休養，帶 `until`）。只給描寫用，沒有數值。
 - **觸發點**（[EVENTS](EVENTS.md) 3.1 節）：`body_change`（`field`、`from`、`to`、`kind`；有級數的療程另帶 `dir`）、`bodywork_day`（`day`：療程的第幾天）。
+
+**稱呼範例（`call_example`）**（0cs-6；使用者 2026-12-10；欄位表 `engine/data/schemas/call_example.json`；引擎 `features/npcs/callExamples.ts`；轉換器 `tools/import/call_examples.py`）：人物詳情的「你怎麼叫他」「他怎麼叫你」旁邊可以點的字。**點了只是填進輸入框**，玩家照樣可以改、可以自己寫；範例不是白名單，玩家寫的稱呼原樣存、原樣交給 AI（最高準則；`callNamesBlock` 只看字數，不篩字詞）。內容在 [NPC_SYSTEM](NPC_SYSTEM.md) 7.0 的範例表，一筆一個範例（owner `npcs`，不可蓋；世界包可以加）：
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | `call_` 開頭 |
+| `name` | 是 | 編輯器清單看的名字；表上沒寫就用 `text` |
+| `side` | 是 | `them`（你怎麼叫他）、`me`（他怎麼叫你）、`both`（兩邊都列） |
+| `text` | 是 | 範例的字，1～12 字（和稱呼上限 `CALL_MAX` 一樣） |
+| `group` | | 分組（例：敬稱、暱稱、親近、職業、玩笑）；畫面照組排，組照第一次出現的順序，沒寫的排最後 |
+| `order` | | 組裡的順序（整數，小的在前；沒寫的排組裡最後，再照 id） |
+| `tags` | | 內容篩選的標籤；被玩家關掉的標籤，範例不列（玩家自己打同樣的字照樣存得進去） |
+
+- **視圖**：`callExamples(k, state, side)`（`side` 是 `them` 或 `me`）→ `{ id, text, group }[]`，已排序、已經過內容篩選。
+- **載入錯誤**：`text` 空或超過 12 字、`side` 不認得、id 不是 `call_` 開頭。
+- **轉換器**：沒寫（`—`）的欄不補預設；格式錯的整筆放著（hold）記進 unresolved；出處寫在 `call_example.src.json`。
 
 ## 9. 委託副本
 

@@ -5133,3 +5133,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3657 | 0jm：這一層有這一趟要打倒、還沒打倒的目標時，閘門被守著的說明只叫你開戰（目標不能繞過），不寫「潛行繞過」；別的情形照舊。 | 0jm | engine/tests/features/M3-netrun-nodes.test.ts |
 | 3658 | 0cs-6A：稱呼範例只是可以點的字，不是白名單：`callNamesBlock` 只看字數；玩家寫的稱呼（含符號、引號、全形空白）原樣存、原樣交給 AI；範例被內容篩選關掉時，玩家自己打同樣的字照樣存得進去。 | 0cs-6A | engine/tests/features/0cs-6-call-examples.test.ts |
 | 3659 | 0cs-5B：競技場場地表轉出的每一筆都過欄位表、有出處；格式不對的整筆放著（hold）；查不到的設施種類只記 unresolved、不擋。 | 0cs-5B | tools/import/tests/test_0cs5b.py |
+| 3660 | 0cs-6B：稱呼範例的轉換器不篩字詞，任意內容的 text 只受 12 字的欄位表限制；格式錯的整筆放著；name 沒寫用 text。 | 0cs-6B | tools/import/tests/test_0cs6b.py |
