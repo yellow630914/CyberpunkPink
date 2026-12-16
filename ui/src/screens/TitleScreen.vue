@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Logo from '../components/Logo.vue'
 import Hint from '../components/Hint.vue'
@@ -50,7 +50,10 @@ async function goOn() {
   await useEditor().warm()
   const err = n.list === 'quick' ? sv.quickLoad() : sv.loadFrom(n.list, n.i)
   if (err) { ui.toast(err, 'warn'); return }
-  router.push('/')
+  // 0ji：換頁時 App 會 closeAll，世界包對不上的載入報告要等換頁完成再打開才留得住
+  await router.push('/')
+  await nextTick()
+  sv.reopenPackReport()
 }
 /** Enter 做第一個能用的選項（0ap U1）：能繼續就繼續；沒有局也沒有存檔時繼續是灰的，Enter 改成開新遊戲，ENTER 的提示跟著換位置。沒有對話框開著、焦點不在別的按鈕上時才作用。 */
 function onKey(e: KeyboardEvent) {

@@ -106,7 +106,8 @@ export const useSaves = defineStore('saves', () => {
   }
   /** 0jg：讀檔對話框讀完會 closeAll，把 remindPacks 開的報告一起關掉；讀完關窗之後呼叫這個再打開一次（和 F9 一樣看得到報告）。沒有要提醒的什麼都不做 */
   function reopenPackReport(): void {
-    if (saveNotes(e.report.save).length > 0) useUi().open('packs')
+    const ui = useUi()
+    if (saveNotes(e.report.save).length > 0 && !ui.stack.some(d => d.name === 'packs')) ui.open('packs')
   }
   /** 這份存檔的文字帶著幾張圖（匯入時的「還原形象圖與插圖（N 張）」）；不是存檔或沒帶是 0 */
   function imageCountOf(raw: string): number {

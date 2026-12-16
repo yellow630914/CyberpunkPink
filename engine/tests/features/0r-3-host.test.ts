@@ -252,6 +252,14 @@ describe('不變式 2774：中間人本人在才有委託板', () => {
     expect(board(g.k, g.state, 'fx_lian')).toMatchObject({ open: false, reason: '阿蓮現在不在店裡。' })
   })
 
+  it('不變式 3647：本人不在、店寫了營業時間：原因接著寫營業時間（0ji）', () => {
+    const g = make({ time: AFTERNOON, extra: [fixerFeature], pack: content((c) => { c.block!.find((b) => b.id === 'b_market')!.facilities.F1.open = { time: ['afternoon', 'prime'] } }) })
+    enter(g, 'F1')
+    const why = board(g.k, g.state, 'fx_lian').reason
+    expect(why).toMatch(/^阿蓮現在不在店裡（營業時間：\d\d:00～\d\d:00）。$/)
+    expect(fixersHere(g.k, g.state)[0]!.reason).toBe(why)
+  })
+
   it('一格的店（沒有小地圖）不看本人在不在', () => {
     const g = make({ time: AFTERNOON, extra: [fixerFeature], pack: content((c) => { c.block!.find((b) => b.id === 'b_market')!.facilities.F1.map = false }) })
     g.commit(arrive(g.k, g.state, 'b_market', 'F1'))

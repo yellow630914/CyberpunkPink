@@ -64,8 +64,17 @@ export function shopClosedReason(k: Pick<Kernel, 'content' | 'timeRules'>, state
   const timeOk = !Array.isArray(o.time) || o.time.length === 0 || o.time.includes(segmentOf(state.time, k.timeRules))
   const dayOk = !Array.isArray(o.weekday) || o.weekday.length === 0 || o.weekday.includes(segmentWeekdayOf(state.time, k.timeRules))
   if (timeOk && dayOk) return null
+  return `${shop.name}現在沒有開。營業時間：${hoursText(k, o)}。`
+}
+
+function hoursText(k: Pick<Kernel, 'timeRules'>, o: Open): string {
   const clock = clockOf(k, o.time)
   const days = weekdayOf(o.weekday)
-  const text = days && clock ? `${days}的${clock}` : days ? `${days}全天` : (clock ?? '全天')
-  return `${shop.name}現在沒有開。營業時間：${text}。`
+  return days && clock ? `${days}的${clock}` : days ? `${days}全天` : (clock ?? '全天')
+}
+
+/** 這位中間人的店的營業時間（「19:00～15:00」）；查不到店或沒寫營業時間是 null。本人不在店裡的原因（fixerAway）接在後面讓玩家知道什麼時候來（0ji）。 */
+export function shopHoursText(k: Pick<Kernel, 'content' | 'timeRules'>, fixer: FixerEntry): string | null {
+  const o = shopOf(k, fixer)?.open
+  return o ? hoursText(k, o) : null
 }

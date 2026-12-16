@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { saveFile } from '../lib/fileDownload'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
@@ -46,8 +46,10 @@ function save(i: number, confirmed = false) {
 function landed() {
   const to = afterLoadTarget(router?.currentRoute.value.path ?? '')
   ui.closeAll()
-  sv.reopenPackReport() // 0jg：世界包對不上時，從讀檔畫面讀也和 F9 一樣打開載入報告
-  if (to !== null) void router?.push(to)
+  // 0jg：世界包對不上時，從讀檔畫面讀也和 F9 一樣打開載入報告
+  // 0ji：標題畫面讀的要等換頁完成才打開（App 換頁時會 closeAll，先開會一閃就被關掉）
+  if (to !== null && router) void router.push(to).then(() => nextTick()).then(() => sv.reopenPackReport())
+  else sv.reopenPackReport()
 }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function load(list: 'slots' | 'autos' | 'current', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
