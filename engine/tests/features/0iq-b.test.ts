@@ -1,5 +1,6 @@
 // 0iq-B（dev/work/0iq-b.md）的驗收測試：夥伴的信任旗標 cp_<夥伴>_trust（NPC_SYSTEM 10.3「2 信任：親密度 20＋一起完成過一件委託」）。
-// 工單做完之前照預期失敗；做完搬到 engine/tests/features/，並把 engine/tests/data/0iq-flag-writers.test.ts 白名單裡的 13 個 cp_*_trust 拿掉。
+// 工單做完（2026-12-16）從 engine/tests/pending/ 搬來；engine/tests/data/0iq-flag-writers.test.ts 白名單裡的 13 個 cp_*_trust 一起拿掉了。
+// 不變式（待編號）寫在 dev/work/0iq-b.md 第 3 節；「0iq-B 補充」那一組是做的時候補的。
 //
 // 規格（工單第 2 節）：
 //   roster_rule.trust = { affinity: 20, flags: { <npc id>: <旗標名，不帶 story:> } }
@@ -15,7 +16,9 @@ import { ContentError, clone, endActivity } from '../../src/core'
 import type { Game } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
+import { readRun } from '../../src/features/commission'
 import { buildIndex } from '../../src/features/quest/check'
+import { ruleProblems } from '../../src/features/roster/model'
 import { makeGame } from '../../src/testkit'
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
@@ -127,5 +130,63 @@ describe('0iq-B 載入檢查', () => {
     const game = newGame(rules)
     withMate(game, 'npc_xiaomai', 50, '小麥')
     expect(trustChanges(end(game).changes)).toEqual([])
+  })
+})
+
+// ---- 做的時候補的（不變式「待編號」的另外幾條；dev/work/0iq-b.md 第 3 節） ----
+
+describe('0iq-B 補充', () => {
+  const withTrust = (trust: unknown): Rec[] => ROSTER_RULES.map((r) => (r.id === 'default' ? { ...r, trust } : r))
+  const affinity = (game: Game, npc: string, delta: number): void => {
+    game.commit({ kind: 'action', action: 'test.0iq-b', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: npc, delta } as Change], outcome: { result: 'ok', summary: '測試' } } as never)
+  }
+
+  it('實際做完一件委託（commission.finish）：狀態立起小麥的 story:cp_mugi_trust、做完那一份報告的結果有她那一行；同隊親密度 19 的零不立', () => {
+    const game = newGame()
+    withMate(game, 'npc_xiaomai', 25, '小麥')
+    withMate(game, 'npc_zero', 19, '零')
+    game.launch('commission', { def: 'cp_nana_c_door' }, { by: 'test' })
+    const run = readRun(game.state)!
+    expect(run.def.id).toBe('cp_nana_c_door')
+    // 最後一段做完（step done）的下一份報告副本自己接著結算（同 0ia 的 finishRun）
+    const reports = game.commit({ kind: 'system', action: 'commission.test', location: {}, party: [], timeline: [], changes: [{ op: 'ext', key: 'commission', value: { ...run, stage: run.def.stages.length + 1, step: 'done' } }], outcome: { result: 'ok', summary: '測試' } } as never)
+    const fin = reports.find((r) => r.action === 'commission.finish')
+    expect(fin, '做完的那一份報告').toBeTruthy()
+    expect(readRun(game.state)).toBeNull()
+    expect(game.state.flags['story:cp_mugi_trust']).toBe(true)
+    expect(game.state.flags['story:cp_zero_trust']).toBeUndefined()
+    expect(((fin!.narration?.results ?? []) as string[]).filter((l) => l.includes('信任'))).toEqual(['小麥開始信任你，說出了自己想要的東西。'])
+  })
+
+  it('不回溯：做完委託時親密度 10，之後升到 30 也不會自己立；下一次一起做完委託才立', () => {
+    const game = newGame()
+    withMate(game, 'npc_cheng', 10, '澄')
+    expect(trustChanges(end(game).changes)).toEqual([])
+    affinity(game, 'npc_cheng', 20)
+    expect(game.state.flags['story:cp_cheng_trust']).toBeUndefined()
+    expect(trustChanges(end(game).changes)).toEqual(['story:cp_cheng_trust=true'])
+  })
+
+  it('撤退（retreat）不立；同行（名冊的 tagalong、不在 state.party）不立', () => {
+    const game = newGame()
+    withMate(game, 'npc_xiaomai', 50, '小麥')
+    expect(trustChanges(end(game, 'commission', 'retreat').changes)).toEqual([])
+    const t = newGame()
+    withMate(t, 'npc_akari', 50, '燈')
+    t.state.party = t.state.party.filter((id) => id !== 'npc_akari')
+    t.state.ext.roster = { members: {}, tagalong: ['npc_akari'], candidates: [], thinking: [] }
+    expect(trustChanges(end(t).changes)).toEqual([])
+  })
+
+  it('載入錯誤指到那一筆（roster_rule/default.trust.flags.<npc>：），世界包的逐筆剔除找得到；trust 多寫鍵、少寫 flags 也擋；寫對的 ruleProblems 是空的', () => {
+    let err: unknown
+    try { newGame(withTrust({ affinity: 20, flags: { npc_nobody: 'cp_x_trust' } })) } catch (e) { err = e }
+    expect(err).toBeInstanceOf(ContentError)
+    expect((err as ContentError).problems).toContain('roster_rule/default.trust.flags.npc_nobody：npc 內容裡沒有 npc_nobody 這個人')
+    expect(() => newGame(withTrust({ affinity: 20, flags: {}, extra: 1 }))).toThrow(ContentError)
+    expect(() => newGame(withTrust({ affinity: 20 }))).toThrow(ContentError)
+    expect(() => newGame(withTrust('cp_mugi_trust'))).toThrow(ContentError)
+    expect(ruleProblems({ id: 'default', trust: { affinity: 0, flags: {} } })).toEqual([])
+    expect(ruleProblems({ id: 'default', trust: ROSTER_RULES[0]!.trust })).toEqual([])
   })
 })

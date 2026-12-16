@@ -41,20 +41,7 @@ const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !
 const ALLOWED: Record<string, { why: 'engine' | 'design' | 'pending'; reason: string }> = {
   wall_crossed: { why: 'engine', reason: 'deep（第一次過牆）與 wreck（沉船帶過牆）寫 story:wall_crossed（DATA 14.7 的世界旗標）' },
   fc_eden_end_heir: { why: 'design', reason: 'QUESTS 伊甸園線的結局「園長的候選」：引擎沒有「持有幾份契約」的條件，暫定不設旗標；白薇的一夜情 os_baiwei 另有 fc_eden_end_freed 可開' },
-  // 夥伴線的開頭：親密度 20 加上一起做完一件委託（QUESTS「夥伴線」開頭、NPC_SYSTEM 10.3）。13 條夥伴線與 ntr_ray、ntr_kuga 現在開不了頭
-  cp_mugi_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_jo_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_zero_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_cheng_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_penny_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_nana_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）；ntr_ray 也讀' },
-  cp_amber_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_akari_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_mashiro_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）；ntr_kuga 也讀' },
-  cp_ray_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_yuzu_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_rei_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
-  cp_shiori_trust: { why: 'pending', reason: '夥伴信任旗標沒有寫入的規則（dev/work/0iq.md 第四節 1）' },
+  // 夥伴線的開頭 cp_<夥伴>_trust（13 個）：0iq-B 起由名冊規則 roster_rule.trust 寫（委託做完時隊上親密度 20 以上的夥伴；engine/tests/features/0iq-b.test.ts），不在白名單
   // 委託副本內部的結果：引擎沒有把委託某一段的選擇匯出成任務旗標的寫法
   fc_chrome_anchored: { why: 'pending', reason: '委託 fc_chrome_c_photo 第 5 段的結果，匯不出來；4a 開不了，整條線做不完（dev/work/0iq.md 第四節 2）' },
   fc_chrome_pushed: { why: 'pending', reason: '委託 fc_chrome_c_photo 第 5 段的結果，匯不出來；4b 開不了，整條線做不完（dev/work/0iq.md 第四節 2）' },
@@ -226,7 +213,7 @@ describe('0iq 柚（cp_yuzu）：倒數改成 ② 的期限', () => {
 
   it('實際跑：cp_yuzu_secret 立起後 59 天還沒有 cp_yuzu_taken；過了 60 天立起 story:cp_yuzu_taken，② 關掉', () => {
     const game = newGame()
-    // 開頭的條件：cp_yuzu_trust（還沒有寫入的規則，這裡直接立）與柚親密度 40 以上
+    // 開頭的條件：cp_yuzu_trust（遊戲裡由委託做完時的名冊規則立，0iq-B；這裡直接立）與柚親密度 40 以上
     commit(game, [{ op: 'flag', key: 'story:cp_yuzu_trust', value: true } as Change, { op: 'meter', kind: 'affinity', key: 'npc_yuzu', delta: 50 } as Change])
     resolve(game, [{ kind: 'start_quest', quest: 'cp_yuzu' }])
     expect(Object.keys((game.state.ext.quest as Rec).active)).toContain('cp_yuzu')

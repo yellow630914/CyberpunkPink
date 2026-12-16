@@ -738,7 +738,7 @@ export function canComplete(c: CompiledQuest, off: ReadonlySet<string>, outside:
 
 export interface QuestIndex {
   compiled: Map<string, CompiledQuest>
-  /** 旗標名 → 寫它的線（線的 id）與事件（event/<id>） */
+  /** 旗標名 → 寫它的線（線的 id）與事件（event/<id>）、名冊規則的信任旗標（roster_rule/<id>） */
   writers: Map<string, Set<string>>
   readers: Map<string, Set<string>>
   /** 計數器 id → 推它的線與事件、讀它的線與事件 */
@@ -752,7 +752,10 @@ const add = (m: Map<string, Set<string>>, key: string, who: string): void => {
   m.set(key, s)
 }
 
-/** 事件、委託、戰敗事件這類別種內容的資料裡寫了哪些 story: 旗標與計數器（讀與寫）。從資料裡找形狀，不認得那一種內容的格式。 */
+/**
+ * 事件、委託、戰敗事件這類別種內容的資料裡寫了哪些 story: 旗標與計數器（讀與寫）。從資料裡找形狀，不認得那一種內容的格式；
+ * 唯一認得格式的是名冊規則的 trust.flags（引擎照它寫旗標，資料裡沒有 flag 效果的形狀；0iq-B）。
+ */
 function scanOther(k: Kernel, idx: QuestIndex): void {
   const walk = (v: unknown, who: string): void => {
     if (Array.isArray(v)) {
@@ -774,6 +777,14 @@ function scanOther(k: Kernel, idx: QuestIndex): void {
     if (kind === 'quest' || kind === 'story_rule' || kind === 'counter') continue
     if (!['event', 'commission', 'defeat_event', 'work_event'].includes(kind)) continue
     for (const e of k.content.list(kind)) walk(e, `${kind}/${e.id}`)
+  }
+  // 名冊規則的夥伴信任旗標（roster_rule.trust.flags 的值，不帶 story:；dev/work/0iq-b.md 2.3）：委託做完時 roster 立 story:<旗標>，算寫入來源
+  if (k.content.hasKind('roster_rule')) {
+    for (const e of k.content.list<{ id: string; trust?: unknown }>('roster_rule')) {
+      const flags = isRecord(e.trust) ? e.trust.flags : undefined
+      if (!isRecord(flags)) continue
+      for (const f of Object.values(flags)) if (isFlagName(f)) add(idx.writers, f, `roster_rule/${e.id}`)
+    }
   }
 }
 

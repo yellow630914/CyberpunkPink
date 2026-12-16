@@ -127,7 +127,12 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
       // security_rule 的 M4 欄位（掃橋讀人：readers、sink_*、cyber_*）和預設的另一半 DEFAULT_PERSON_RULES 在 M4-data-rules.test.ts 驗；這裡的預設合起來比
       const expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
       // npc_rule 的文字表兩邊都拿掉再比（NPC-GEN-1）
-      const strip = (v: unknown): Rec => (kind === 'npc_rule' ? withoutText(v) : (JSON.parse(JSON.stringify(v)) as Rec))
+      // roster_rule 的 trust（夥伴的信任旗標，0iq-B）內建的預設故意沒有（點名正式世界的 npc；世界包可以不用），兩邊拿掉再比；資料的值由 engine/tests/features/0iq-b.test.ts 驗
+      const strip = (v: unknown): Rec => {
+        const out = kind === 'npc_rule' ? withoutText(v) : (JSON.parse(JSON.stringify(v)) as Rec)
+        if (kind === 'roster_rule') delete out.trust
+        return out
+      }
       expect(strip(kind === 'fixer_rule' || kind === 'event_rule' ? own : raw(g, kind))).toEqual(strip(expected))
       { const { name: _rn, ...resolvedRest } = strip(resolved); expect(resolvedRest).toEqual(strip(def)) }
     })

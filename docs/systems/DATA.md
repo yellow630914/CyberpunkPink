@@ -271,7 +271,7 @@
 | `security` | — | `security_rule` |
 | `npcs` | `npc_gen`、`name_pool` | `npc_rule`、`npc_interact_rule`、`rel_tag`、`affinity_template`、`npc_life_rule`、`npc_street_rule`、`npc_life`（`nl_`） |
 | `sink` | — | `sink_rule` |
-| `roster` | — | `roster_rule` |
+| `roster` | — | `roster_rule`（選填的 `trust`：夥伴的信任旗標，14.7 節） |
 | `bills` | — | `bill_rule` |
 | `home` | `residence` | `home_rule`、`home_mod`、`staff_job`、`shop_kind` |
 | `rest` | — | `rest_rule` |
@@ -2813,7 +2813,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 - **每個人一份的旗標**（M7-engine-A；AUDIT-quests Q5／AJ3）：名稱的結尾寫代號 `_$a`（事件的登場角色、`$pc`、觸發點帶的代號）或 `_$self`（NPC 的日子的列），結算時結尾換成那個人的 id（`ntr_kuga_accept_$a` → `ntr_kuga_accept_npc_mugi`）。效果、選項的 `need`、`later` 的 `flags` 的鍵、日子的列的 `requires` 與 `result.flag` 都換；事件與任務點的表頭 `requires` 不換（挑候選時還沒有登場角色）。
 - **前綴**：線的旗標用線的前綴（`story_rule.prefixes`；內建的 16 個加上資料裡的，**同一個前綴以資料為準**，所以世界包可以改名或加新前綴；暫定，M6-quest）。內建的前綴（16 個）：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，只當旗標用、**沒有任務線**：`flags_only`，拿來當線的 id 前綴是錯誤）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。
-- **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
+- **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`，以及名冊規則 `roster_rule.trust` 點名的夥伴信任旗標，見下面「夥伴的信任旗標」）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
 - **前綴對得上**：一條線的 `set_flags` 與條件讀的旗標，前綴應該是自己的；寫了別條線的旗標（例：`org_rules_done` 同時設 `fx_lian_rules`）載入時列警告，不擋（14.12 節）。**例外**：`end_`、`lg_` 開頭的世界旗標（傳奇與終章）誰的結局都可以寫，不算寫了別條線的前綴（暫定，M6-quest）。
 
 - **介面或存檔寫入的世界旗標（正式清單；使用者 2026-12-04 第二批裁決第 14 題）**：載入檢查要求「被讀的旗標有地方寫得出來」，所以不是任務點、事件、委託結局、戰敗事件、`later` 寫的旗標都要列在這裡，不另外做宣告機制。目前只有一個：`oth_demo_on`（示意模式的「示意任務線」，由開新局的選項直接寫進存檔；示意包的三條線以它為開頭條件；包裡放一件機率 0 的開關事件，只為了讓載入檢查看得到寫入處）。以後介面新增這類旗標，要先加進這份清單。
@@ -2822,14 +2822,27 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 
 - **吉祥物線的線索旗標**（0iq，暫定）：`mascot_head`、`mascot_route`、`coldstore_lead` 由城市事件（EVENTS_CITY 吉祥物與舊港的幾件）與戰敗事件 `taken` 立、任務線 `oth_balloon` ③ 讀，和上一條一樣是跨線的世界旗標，存 `story:`、沒有線的前綴。只給事件自己讀的吉祥物旗標（`mascot_balloon`、`mascot_bow`……）照舊不帶 `story:`。
 
+- **夥伴的信任旗標**（0iq-B；使用者 2026-12-16）：夥伴線開頭讀的 `cp_<夥伴>_trust`（[NPC_SYSTEM](NPC_SYSTEM.md) 10.3 第 2 段「信任」）不是內容寫的，是引擎照名冊規則寫的。名冊規則（`roster_rule`，id `default`）有一個選填欄位 `trust`：
+
+  ```json
+  "trust": { "affinity": 20, "flags": { "npc_xiaomai": "cp_mugi_trust", "npc_jo": "cp_jo_trust" } }
+  ```
+
+  - `affinity`：0～100 的整數，親密度的門檻（含）。`flags`：npc id → 旗標名（不寫 `story:`，引擎加；名字照本節的規則：小寫英文、數字、底線）。不寫 `trust` 就沒有這條規則（世界包可以不用）；內建的預設沒有 `trust`，正式的規則表才有。
+  - **什麼時候立**：委託做完的那一刻（委託副本的 `activity.end`，結果 `done`），照隊伍（`state.party`）的順序、略過主角：`flags` 有他、親密度 ≥ `affinity`、`story:<旗標>` 還沒立的人，立 `story:<旗標>`，做完那一份報告的結果多一行「（名）開始信任你，說出了自己想要的東西。」。失敗、撤退、別種活動、同行（`tagalong`）、不在隊上的人都不算；只看那一刻的親密度，不回溯。
+  - **載入檢查**（錯誤）：`trust` 不是物件、少了 `affinity` 或 `flags`、多了別的鍵；`affinity` 不是 0～100 的整數；旗標名寫了 `story:` 或不合規則；`flags` 的 npc 不在 `npc` 內容裡（`ready` 時查，訊息開頭是 `roster_rule/<id>.trust.flags.<npc>：`，世界包的逐筆剔除照它指到那一筆）。
+  - **任務的載入檢查**（14.12 節）把 `trust.flags` 的每一個值算成寫入來源（寫的人記 `roster_rule/<id>`），所以「讀了沒人寫」不對它們警告；正式包的資料測試白名單也不列它們。
+  - 正式的 13 筆：`npc_xiaomai`→`cp_mugi_trust`、`npc_jo`→`cp_jo_trust`、`npc_zero`→`cp_zero_trust`、`npc_cheng`→`cp_cheng_trust`、`npc_penny`→`cp_penny_trust`、`npc_nana`→`cp_nana_trust`（`ntr_ray` 也讀）、`npc_amber`→`cp_amber_trust`、`npc_akari`→`cp_akari_trust`、`npc_mashiro`→`cp_mashiro_trust`（`ntr_kuga` 也讀）、`npc_ray`→`cp_ray_trust`、`npc_yuzu`→`cp_yuzu_trust`、`npc_kuga_rei`→`cp_rei_trust`、`npc_shiori`→`cp_shiori_trust`。⚠ 久我玲進不了隊伍，這一筆照現在的規則立不起來（NPC_SYSTEM 10.3 的待決定）。
+
 - **`later` 立的旗標給任務線讀**（0iq，暫定；照 FIX-Q8 的先例）：`later` 的 `flags` 不在 `story:` 底下（第 4 節），任務線要讀它就寫核心的條件 `flag { key: <名字> }`（QUESTS 的「條件：`flag { key: … }`」），不寫 `flags`、`flags_none`。目前這樣用的：`pth_gunner_duel_ready`、`oth_return_again`、`fx_lian_repaid`、`fx_lu_repaid`、親密任務線的 `bq_wait_<名>_<n>`。`later` 的 `requires` 也一樣：簡寫的 `flags`／`flags_none` 讀的是不帶前綴的鍵，要讀任務線的旗標就寫 `story:<名字>`。
 - **讀了沒人寫的旗標，正式包當錯誤**（0iq）：14.12 節的載入檢查把它列成警告；正式包另有資料測試（`engine/tests/data/0iq-flag-writers.test.ts`）：任務線讀的 `story:` 旗標要有任務點、結局、期限、事件、委託、戰敗事件寫它，`flag { key }` 讀的不帶前綴的旗標要有事件或 `later` 寫它；也不能只有不帶 `story:` 的寫法（寫了也讀不到）；反過來，任務線以外的內容（事件、戰敗事件、要地的入口、`later` 的 `requires`）讀任務線的旗標要寫 `story:<名字>`。例外列在測試的白名單，每一筆寫理由：引擎自己寫的（`wall_crossed`）、設計書決定不寫的，以及還沒補的（理由指到 dev/work/0iq.md 第四節）。
 
-- **⚠ 現有旗標的盤點（M7-docs B 段，從引擎程式整理；留給使用者確認哪些要進正式清單）**：下面是功能自己在程式裡寫的旗標，不是任務點、事件那一類的資料寫的。引擎的 `story:` 世界旗標只有一個由功能寫：`story:wall_crossed`（`deep` 第一次過牆、`wreck` 沉船帶過牆時寫，14.7 上面的「世界旗標」）。其餘不在 `story:` 底下，AI 與任務檢查碰不到：
+- **⚠ 現有旗標的盤點（M7-docs B 段，從引擎程式整理；留給使用者確認哪些要進正式清單）**：下面是功能自己在程式裡寫的旗標，不是任務點、事件那一類的資料寫的。功能寫的 `story:` 旗標有兩種：世界旗標 `story:wall_crossed`（`deep` 第一次過牆、`wreck` 沉船帶過牆時寫，14.7 上面的「世界旗標」），以及 `roster` 照名冊規則寫的夥伴信任旗標（上面「夥伴的信任旗標」；旗標名寫在資料裡，任務檢查看得到）。其餘不在 `story:` 底下，AI 與任務檢查碰不到：
 
   | 旗標（`state.flags` 的鍵） | 誰寫 | 誰讀 |
   |---|---|---|
   | `story:wall_crossed` | `deep`、`wreck` | 任務條件、永晝園與牆外的內容 |
+  | `story:cp_<夥伴>_trust`（13 個，名字照 `roster_rule.trust.flags`） | `roster`（委託做完時，隊上親密度到門檻的夥伴；0iq-B） | 夥伴線、`ntr_ray`、`ntr_kuga` 的開頭 |
   | `oth_demo_on` | **介面**（開新局的「示意任務線」選項）；包裡有一件機率 0 的開關事件讓載入檢查看得到寫入處 | 示意包的三條任務線的開頭 |
   | `bill_overdue`、`bill_step` | `bills`（有欠款與逾期的階段） | 事件的條件（時間類：帳單有沒有欠） |
   | `eden_franchise`、`doujin_stall`、`clinic_license` | `home`（開店的執照與攤位） | 店面的條件 |

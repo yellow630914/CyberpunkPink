@@ -151,7 +151,24 @@ export interface RosterRules {
   see_base: number
   see_per_affinity: number
   see_per_hide: number
+  /**
+   * 夥伴的信任旗標（NPC_SYSTEM 10.3 第 2 段「信任：親密度 20＋一起完成過一件委託」；dev/work/0iq-b.md）：委託做完時，隊上（主角以外）
+   * flags 寫了他、親密度 ≥ affinity、旗標還沒立的人，立 `story:<旗標>`。沒寫就不做事（內建的預設沒有：世界包可以不用這條規則）。
+   */
+  trust?: RosterTrust
 }
+
+/** roster_rule.trust：親密度門檻與「npc id → 旗標名（不寫 story:，引擎加）」。 */
+export interface RosterTrust {
+  affinity: number
+  flags: Record<string, string>
+}
+
+/** 信任旗標存的前綴（DATA 14.7：任務線的旗標存 story:<名>）。 */
+export const TRUST_FLAG_PREFIX = 'story:'
+/** 旗標名的規則（同任務線的旗標名：小寫英文、數字、底線；DATA 14.7）。roster 不 import quest，照同樣的規則自己寫。 */
+export const isTrustFlagName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9_]+$/.test(v)
+const TRUST_KEYS = ['affinity', 'flags']
 
 export const DEFAULT_ROSTER_RULES: RosterRules = {
   cap_base: 3, cap_per_face: 2, face_path: 'fixer', face_tree: '人面',
@@ -188,6 +205,41 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.see_skills !== undefined && !(Array.isArray(e.see_skills) && e.see_skills.length > 0 && e.see_skills.every(isText))) p.push('see_skills 要是基本功 id 的陣列（至少一個）')
   if (e.reliability_min !== undefined && e.reliability_max !== undefined && isSafeInt(e.reliability_min) && isSafeInt(e.reliability_max) && e.reliability_min > e.reliability_max) p.push('reliability_min 不能比 reliability_max 大')
   if (e.low_loyalty_min !== undefined && e.low_loyalty_max !== undefined && isSafeInt(e.low_loyalty_min) && isSafeInt(e.low_loyalty_max) && e.low_loyalty_min > e.low_loyalty_max) p.push('low_loyalty_min 不能比 low_loyalty_max 大')
+  if (e.trust !== undefined) p.push(...trustProblems(e.trust))
+  return p
+}
+
+/** trust 的寫法（載入時；npc 查不查得到在 ready 查，trustRefProblems）。每一條以「trust」開頭（rosterRules 照它略過整個 trust）。 */
+function trustProblems(t: unknown): string[] {
+  if (!isRecord(t)) return ['trust 要是物件：{ affinity, flags }']
+  const p: string[] = []
+  const extra = Object.keys(t).filter((key) => !TRUST_KEYS.includes(key))
+  if (extra.length > 0) p.push(`trust 只能寫 ${TRUST_KEYS.join('、')}（多了 ${extra.join('、')}）`)
+  if (!(isSafeInt(t.affinity) && t.affinity >= 0 && t.affinity <= 100)) p.push('trust.affinity 要是 0～100 的整數（親密度的門檻）')
+  if (!isRecord(t.flags)) p.push('trust.flags 要是物件：npc 的 id → 旗標名')
+  else {
+    for (const [npc, flag] of Object.entries(t.flags)) {
+      if (!isText(npc)) p.push('trust.flags：npc 的 id 不能是空的')
+      else if (typeof flag === 'string' && flag.startsWith(TRUST_FLAG_PREFIX)) p.push(`trust.flags.${npc}：旗標名不寫 ${TRUST_FLAG_PREFIX}（引擎會加），拿到 ${JSON.stringify(flag)}`)
+      else if (!isTrustFlagName(flag)) p.push(`trust.flags.${npc}：旗標名要是小寫英文、數字、底線，拿到 ${JSON.stringify(flag)}`)
+    }
+  }
+  return p
+}
+
+/**
+ * trust.flags 的 npc 查不查得到（ready 時）。每一筆 roster_rule 都查；訊息開頭是「roster_rule/<id>.trust.flags.<npc>：」
+ * （世界包的逐筆剔除與測試世界的濾掉照它指到那一筆）。
+ * 世界裡一筆 npc 內容都沒有時略過（工單寫「npc 內容種類沒有時」；核心一定登記 npc 這個種類，所以照「沒有任何 npc 內容」讀）：
+ * 規則包單獨載入或檢查時（還沒疊基本世界）不多出 13 條（engine/tests/data/M7-data-packs.test.ts 2046、engine/tests/studio/IMP-1-cli.test.ts 2034）。
+ */
+export function trustRefProblems(k: Pick<Kernel, 'content'>): string[] {
+  if (!k.content.hasKind('npc') || k.content.list('npc').length === 0) return []
+  const p: string[] = []
+  for (const e of k.content.list<ContentEntry & { trust?: unknown }>(RULE_KIND)) {
+    if (!isRecord(e.trust) || !isRecord(e.trust.flags)) continue
+    for (const npc of Object.keys(e.trust.flags)) if (!k.content.has('npc', npc)) p.push(`${RULE_KIND}/${e.id}.trust.flags.${npc}：npc 內容裡沒有 ${npc} 這個人`)
+  }
   return p
 }
 
@@ -196,10 +248,31 @@ export function rosterRules(k: Pick<Kernel, 'content'>): RosterRules {
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   const out: RosterRules = { ...DEFAULT_ROSTER_RULES }
   if (!e) return out
-  const bad = new Set(ruleProblems(e).map((m) => m.split(' ')[0]))
+  const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   for (const key of Object.keys(out) as Array<keyof RosterRules>) {
     if (e[key] === undefined || bad.has(key)) continue
     ;(out[key] as unknown) = e[key]
+  }
+  // 信任旗標：資料有寫、寫法對才有（內建的預設沒有）
+  if (isRecord(e.trust) && !bad.has('trust')) out.trust = { affinity: e.trust.affinity as number, flags: { ...(e.trust.flags as Record<string, string>) } }
+  return out
+}
+
+/**
+ * 委託做完的那一刻要立的信任旗標（NPC_SYSTEM 10.3；dev/work/0iq-b.md 2.2）：照 state.party 的順序、略過主角；trust.flags 寫了他、
+ * `story:<旗標>` 還不是 true、親密度 ≥ trust.affinity 的人。同行（tagalong）與不在隊上的人不算；沒有 trust 是空的。
+ * 只看這一刻的親密度（不回溯：先做完委託、之後親密度才到的，下一次一起做完委託才立；使用者 2026-12-16）。
+ */
+export function trustDue(k: Pick<Kernel, 'content' | 'meters'>, state: GameState): Array<{ who: string; key: string }> {
+  const trust = rosterRules(k).trust
+  if (!trust) return []
+  const out: Array<{ who: string; key: string }> = []
+  for (const id of state.party) {
+    if (id === state.pc || !own(trust.flags, id)) continue
+    const key = `${TRUST_FLAG_PREFIX}${trust.flags[id]}`
+    if (state.flags[key] === true || out.some((x) => x.key === key)) continue
+    if (meterOf(k, state, 'affinity', id) < trust.affinity) continue
+    out.push({ who: id, key })
   }
   return out
 }
