@@ -220,8 +220,9 @@ export interface GameState {
   /** 功能自己的狀態，鍵是功能 id */
   ext: Record<string, unknown>
   /**
-   * 這一局實際套上（ok 或 partial）的玩家的世界包與版本，照疊的順序（DATA 15.5；M7-core-pack）。內建的包不記；沒有玩家的包時沒有這個欄位。
-   * 選填，不升存檔版本。讀檔時和現在套上的比對，不見或版本不同只提醒（Game.loadReport.save），不擋。
+   * 這一局用的玩家的世界包與版本，照疊的順序（DATA 15.5；M7-core-pack）。開局與換包寫實際套上（ok 或 partial）的；內建的包不記；沒有玩家的包時沒有這個欄位。
+   * 選填，不升存檔版本。讀檔時和現在套上的比對，不見或版本不同只提醒（Game.loadReport.save），不擋；讀檔之後**找不到的包原樣留在原位**
+   * （0jh；dev/adr/0121），所以它不等於「現在套上的包」：要問現在套上哪些包看 Game.packs 或載入報告。
    */
   packs?: PackRef[]
   /**

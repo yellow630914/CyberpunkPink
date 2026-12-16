@@ -436,7 +436,9 @@ describe('存檔（第 7 項）', () => {
     const without = makeGame({ features }).game
     expect(without.load(raw)).toBeNull()
     expect(without.loadReport.save).toEqual({ missing: [{ id: 'quests', version: 2 }], changed: [] })
-    expect('packs' in without.state).toBe(false)
+    // 0jh：找不到的包記錄留著（之後匯回來再讀套得回去）；現在套上的包看 Game.packs
+    expect(without.state.packs).toEqual([{ id: 'quests', version: 2 }])
+    expect(without.packs).toEqual([])
     expect(questOrphans(without.state).map((o) => [o.quest, o.from])).toEqual([['fx_pack', 'active']])
 
     // 版本不同：changed

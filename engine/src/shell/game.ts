@@ -93,7 +93,7 @@ import type { SaveImage } from './save'
 import { UndoStack } from './undo'
 import { WorkSet } from './work'
 import type { LoadReport } from './packs'
-import { compareSavePacks, loadWorld, packWarnings } from './packs'
+import { compareSavePacks, loadWorld, packWarnings, packsAfterLoad } from './packs'
 import type { PackRef } from '../core/types'
 import type { AudioCue, AudioManifest, MusicContext, MusicPick } from './audio'
 import { audioManifest, cuesOf, musicContextOf, musicFor } from './audio'
@@ -451,7 +451,7 @@ export class Game {
   private readonly features: Feature[]
   private readonly builtin: Array<ContentPack | WorldPack>
   private readonly strictMode: boolean
-  /** 實際套上的玩家的包（存檔記這個） */
+  /** 實際套上的玩家的包（開局、換包時存檔記這個；讀檔時存檔另外留著找不到的包，見 packsAfterLoad） */
   private appliedPacks: PackRef[]
   private report: LoadReport
   private warned = false
@@ -595,21 +595,24 @@ export class Game {
     return this.report
   }
 
-  /** 這一局實際套上（ok 或 partial）的玩家的包，照疊的順序（存檔記的就是這個）。 */
+  /**
+   * 這一局實際套上（ok 或 partial）的玩家的包，照疊的順序。要知道「現在套上哪些包」看這個，不看 state.packs：
+   * 讀檔之後 state.packs 還留著存檔記的、現在找不到的包（0jh；dev/adr/0121），開局與換包之後兩者一樣。
+   */
   get packs(): PackRef[] {
     return this.appliedPacks.map((p) => ({ ...p }))
   }
 
   /**
    * 玩到一半換世界包（DATA 15.5；Q4 的 (a)，暫定）：用同一份狀態、新的一組玩家的包重建 kernel，照讀檔的流程跑一次（save.loaded 的修復、和換之前記的包比對），
-   * 狀態記下新套上的包。失敗（進行中的戰鬥對不上新的內容、修復丟錯）回傳原因，什麼都不換；成功回傳 null，之後不能回退到換包之前。
+   * 狀態只記新套上的包（換之前記的、這次沒套上的不留：玩家換了這一局的世界；和讀檔不同，0jh）。失敗（進行中的戰鬥對不上新的內容、修復丟錯）回傳原因，什麼都不換；成功回傳 null，之後不能回退到換包之前。
    * 內建的包沒變，不會丟 ContentError。換之前提醒玩家「換包可能讓進行中的任務、事件失效」是介面的事。
    */
   setPacks(packs: readonly unknown[]): string | null {
     const world = loadWorld({ features: this.features, builtin: this.builtin, packs, probe: this.probe })
     const prev = { k: this._k, tasks: this._tasks }
     this.useKernel(world.k)
-    const res = this.reloadState(clone(this.state), SAVE_VERSION, world.applied)
+    const res = this.reloadState(clone(this.state), SAVE_VERSION, world.applied, 'swap')
     if (typeof res === 'string') {
       this._k = prev.k
       this._tasks = prev.tasks
@@ -2377,12 +2380,13 @@ export class Game {
   /**
    * 讀一份存檔的文字。失敗時回傳錯誤訊息，狀態、回退、進行中的鏈都不變；成功回傳 null。讀檔之後不能回退到讀檔之前。
    * 讀檔修復（save.loaded 掛鉤）先在讀進來的那一份上做完，成功才換進來；修復失敗也算讀檔失敗。
-   * 世界包（DATA 15.5）：存檔記的包和現在套上的比對，結果在 loadReport.save（不見或版本不同只提醒、不擋）；讀進來之後狀態記的是現在套上的包。
+   * 世界包（DATA 15.5）：存檔記的包和現在套上的比對，結果在 loadReport.save（不見或版本不同只提醒、不擋）；讀進來之後狀態記的是
+   * 存檔記的包（現在套上的改記現在的版本，找不到的原樣留在原位）再接上現在套上、存檔沒記的（packsAfterLoad；0jh）。
    */
   load(raw: string): string | null {
     const r = unpackSave(raw)
     if (!r.ok) return r.error
-    const res = this.reloadState(r.file.state, r.fromVersion, this.appliedPacks)
+    const res = this.reloadState(r.file.state, r.fromVersion, this.appliedPacks, 'load')
     if (typeof res === 'string') return res
     this.report.save = res.compare
     this.swapIn(res.next, res.reports)
@@ -2390,12 +2394,14 @@ export class Game {
   }
 
   /**
-   * 讀檔與換包共用：在 next 上比對存檔記的包、改記現在套上的包、查進行中的戰鬥、跑讀檔修復（save.loaded）。不碰 this.state。
+   * 讀檔與換包共用：在 next 上比對存檔記的包、改記這一局的包、查進行中的戰鬥、跑讀檔修復（save.loaded）。不碰 this.state。
+   * why 決定記哪些包（0jh；dev/adr/0121）：load（讀檔）留著存檔記的、現在找不到的包（packsAfterLoad）；swap（換包）只記現在套上的。
    * 失敗回傳原因（給玩家看的句子）。
    */
-  private reloadState(next: GameState, fromVersion: number, now: PackRef[]): { next: GameState; reports: Report[]; compare: ReturnType<typeof compareSavePacks> } | string {
+  private reloadState(next: GameState, fromVersion: number, now: PackRef[], why: 'load' | 'swap'): { next: GameState; reports: Report[]; compare: ReturnType<typeof compareSavePacks> } | string {
     const compare = compareSavePacks(next.packs, now)
-    if (now.length > 0) next.packs = now.map((p) => ({ ...p }))
+    const packs = why === 'load' ? packsAfterLoad(next.packs, now) : now.map((p) => ({ ...p }))
+    if (packs.length > 0) next.packs = packs
     else delete next.packs
     // 進行中的戰鬥要對得上這一局的內容：戰場與狀態都查得到（查不到的話，讀進來之後每一步都會丟錯，整局卡死）
     const broken = this.battleContentProblems(next)
@@ -2454,6 +2460,7 @@ export class Game {
    * raw 是之前用 save() 留下的快照（進入口時、每個階段開始時、每場戰鬥開打前）；它必須是這一局更早的狀態。
    * - 生命、錢、時間、物品、旗標……全部回到快照那一刻；亂數的位置也回去。
    * - 快照之後的報告留在紀錄裡，標成 retracted（被收回的經歷）；流水號接著往下走，不重複。
+   * - 這一局記的世界包（state.packs）跟著現在的走，不退回快照那一刻（0jh）。
    * - 功能要保留自己那一塊（性經歷、共同記憶）：掛 rewind.keep，回傳變更。
    * - 最後提交一份報告交代這件事，summary 是那一段特別的敘述（由發起的功能寫）。
    * 失敗時回傳錯誤訊息，狀態不變；成功回傳 null。之後不能回退到這之前。
@@ -2494,6 +2501,9 @@ export class Game {
       next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => ({ ...clone(x), retracted: true }))]
       next.chains = clone(current.chains)
       next.seq = { ...current.seq }
+      // 這一局記的世界包跟著現在的走（0jh）：回到快照不換 kernel，記錄也不退回快照那一刻（快照之後換過包時才會不同）
+      if (current.packs) next.packs = clone(current.packs)
+      else delete next.packs
       if (fresh) next.rng = { seed: next.rng.seed, cursor: Math.max(next.rng.cursor, current.rng.cursor) + 1 }
       // 快照跟著現在的走：沒有指定就留著現在的每一份（rewindTo 會只留比那一份早的），
       // 但「戰鬥開打前」的那一種不留：回到更早的時間點之後，那一場已經不存在，留著只會變成一個隨時能用的回退
