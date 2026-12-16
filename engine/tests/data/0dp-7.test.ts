@@ -221,8 +221,8 @@ describe('0dp-7：設計書與筆數', () => {
     expect(t).toContain('oth_dolly_')
   })
 
-  it('quest 195、lore_entry 328、event 812', () => {
-    expect(FORMAL.content.quest!.length).toBe(195)
+  it('quest 196（0dp-5 加了畢業）、lore_entry 328、event 812', () => {
+    expect(FORMAL.content.quest!.length).toBe(196)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
     expect(FORMAL.content.event!.length).toBe(812)
   })

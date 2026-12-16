@@ -4967,3 +4967,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3492 | 0dp-7：③ 讀 `seized` 立 `held`；④ 三條路（談判 19、贖金 C$6000、闖進去）都到 `freed`；4a 是四名 `en_bs_trooper`、III 級、戰敗 `farm`；沒有血腥與懷孕的字眼 | 0dp-7 | tests/data/0dp-7.test.ts |
 | 3493 | 0dp-7：⑤ 讀 `passed` 或 `freed`；⑥ 立 `introduced`、多莉親密度 +5；結局恰好兩個、各由 ⑦ 的一個選項走到；不碰計數器、沒有成人場景；被扣的路沒有 ④、4a 到不了傳教所 | 0dp-7 | tests/data/0dp-7.test.ts |
 | 3494 | 0dp-7：NPCS 多莉的 TODO 已指到這條線；quest 195、lore_entry 328、event 812 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3495 | 0dp-5 甲：`oth_graduation` 進包：`line: other`、八點（id 1～8）、每點有正文、沒有標籤；quest 195、lore_entry 328、event 812；玩家看得到的字裡沒有設計備註、工單、舊附錄、旗標名，每點的設計備註都用 `工單 0dp5 設計備註` 的格式。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3496 | 0dp-5 乙：開頭是 `auto`，條件是 `flags_any`：`cp_mashiro_secret`、`cp_akari_secret`、`fc_guard_che_secret`（沒有 `story:`）；三個旗標各有別條線的任務點寫它（真白 ①、燈 ①、親衛隊 3d）；三個都沒有時開頭不成立，立任何一個就成立。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3497 | 0dp-5 丙：旗標：讀的都有人寫（本線，或別條線的 `cp_mashiro_flew`、`cp_mashiro_taken`、`rg_encore_tape`、`fc_guard_che_secret`）；立的有人讀（含 `text_if`）或是結局；全部 `oth_graduation_` 開頭，沒有舊附錄的 `grd_` 旗標；任務索引裡每個讀的旗標都有寫入者；載入檢查沒有問題。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3498 | 0dp-5 丁：地點與順序照上表：劇場 F1（①⑧）、四號塔 F6、帶子街、社宅群、機甲墳場、分館 3F、分館 B1（floor 4）；每點的條件讀前一點的旗標，⑧ 讀三個備份旗標任一個；① 立 `oth_graduation_ask` 與 `oth_graduation_che`。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3499 | 0dp-5 戊：沒有戰鬥、成人場景、檢定、計數器，字眼沒有血腥與懷孕；八點的 kind 是六個 story、兩個 choice；沒有新增鳴海雫的 NPC 與畢業紀念帶的物品，雫與紀念帶只在正文出現；沒有時間條件。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3500 | 0dp-5 己：結局恰好三個，各由 ⑧ 的一個選項立旗標並 `complete`，結局之外沒有別的點寫 `complete`，舊附錄的沒趕上不是結局；「還回來」「交易」要備份旗標任一個、「全城都看到」要 `oth_graduation_che`；每個結局歷練點 60、沒有其他效果、不碰計數器。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3501 | 0dp-5 庚：⑦ 三個選項各立一個備份旗標，沒有檢定與條件，燒掉的選項是緋櫻重工好感 +30、另外兩個沒有效果；燒掉備份時 ⑧ 只剩「全城都看到」可選；①④⑤⑦⑧ 的正文分支各讀別條線或本線的旗標。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3502 | 0dp-5 辛：路線可達：靠任何一個入口旗標，本線所有旗標與三個結局旗標都立得起來；拿掉 ①～⑦ 的任何一點結局都到不了；走一次主路（燈的合約 → 給備份 → 還回來）、另兩條路（阿徹 → 燒掉 → 全城都看到；真白 → 拿走 → 交易）。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3503 | 0dp-5 壬：去重：正文沒有碼頭的相遇、替她擋、帶她跑、家政課來找人；`cp_mashiro`、`cp_akari`、`fc_guard` 原本的點不變（阿徹的 3d 仍立 `fc_guard_che_secret`）；沒有讀千早與橘靜的旗標、沒有他們的點；這條線沒有任何點寫 `fc_guard_che_secret`，只讀。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3504 | 0dp-5 癸：秘密：阿徹（`lore_secret_060`）的揭露條目仍是 keyword、gate 讀 `story:fc_guard_che_secret`，`reveal_gates.json` 的 `NPCS:1557` 仍指到 `fc_guard`；沒有任何 gate 指到 `oth_graduation`；還是 off 的只剩嵐、宵、諾瓦（075、077、079）；光與冬華（039、040）仍讀一夜情完成旗標（待使用者決定，第三節決定 1）。 | 0dp-5 | tests/features/0dp-5.test.ts |
