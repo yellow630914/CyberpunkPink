@@ -269,7 +269,9 @@ export function liveParagraphs(text: string): string[] {
  * 顯示時先照同一套換：<net> 換成〔網〕、</net> 拿掉，句尾剛寫到一半的標記（「<」「<ne」「</n」）先不顯示，等寫完整再處理。只是顯示，原文不改。
  */
 export function netMarked(text: string): string {
-  return text.replace(/<net>/g, NET_BEAT_MARK).replace(/<\/net>/g, '').replace(/<\/?(?:n(?:e(?:t)?)?)?$/, '')
+  // 0jg：標記只留一個（模型自己在 <net> 裡寫了〔網〕、或舊存檔已經疊了兩個）；只動標記，不動字
+  const one = new RegExp(`(?:${NET_BEAT_MARK}[^\\S\\n]*){2,}`, 'g')
+  return text.replace(/<net>/g, NET_BEAT_MARK).replace(/<\/net>/g, '').replace(/<\/?(?:n(?:e(?:t)?)?)?$/, '').replace(one, NET_BEAT_MARK)
 }
 
 /**

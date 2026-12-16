@@ -5109,3 +5109,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3633 | 0jf：`org_pleasure` 3c 標題寫明接著到櫃台接一班人偶館的班（黃金時段或深夜）；3e 仍由 `org_pleasure_got` 開。 | 0jf | engine/tests/features/0jf-goal-text.test.ts |
 | 3634 | 0jf：這一趟的目標是「打倒」時，目標遭遇不給潛行繞過（按鈕灰、原因寫在上面，直接呼叫也被擋）；開戰照常，其他遭遇照常能繞。 | 0jf | engine/tests/features/M3-netrun-nodes.test.ts |
 | 3635 | 0jf：出口的「不能離開」說明不露出目標代號（defeat、download…），只寫中文的目標名。 | 0jf | engine/tests/features/M3-netrun-nodes.test.ts |
+| 3636 | 0jg：階段對話框只在「第幾段、哪一步」變了才清掉選好的路。 | 0jg | ui/tests/fix/0jg-small-ui.test.ts |
+| 3637 | 0jg：待處理中間人指名那一列寫中間人所在的區名。 | 0jg | ui/tests/fix/0jg-small-ui.test.ts |
+| 3638 | 0jg：網內標記只留一個。 | 0jg | ui/tests/fix/0jg-small-ui.test.ts |
+| 3639 | 0jg：世界包提示與報告用世界包的名字（沒有名字才用 id），句子是白話。 | 0jg | ui/tests/fix/0jg-small-ui.test.ts |
+| 3640 | 0jg：從讀檔畫面讀取世界包對不上的存檔，關窗後也打開載入報告。 | 0jg | ui/tests/fix/0jg-small-ui.test.ts |

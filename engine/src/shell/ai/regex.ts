@@ -30,9 +30,12 @@ const THINK_RE = /<(think[\w-]*)\b[^>]*>[\s\S]*?<\/\1\s*>/gi
 const THINK_OPEN_RE = /^\s*<(think[\w-]*)\b[^>]*>[\s\S]*$/i
 const NET_RE = /<net>([\s\S]*?)<\/net>/g
 
+const NET_LEAD_RE = new RegExp(`^(?:${NET_MARK}[^\\S\\n]*)+`)
+
 function netBlock(inner: string): string {
   const lines = inner.split('\n').map((l) => l.trim()).filter((l) => l !== '')
-  return lines.length ? `\n${lines.map((l) => `${NET_MARK}${l}`).join('\n')}\n` : ''
+  // 0jg：模型已經在這一行開頭寫了〔網〕就不再加一個（標記只留一個）
+  return lines.length ? `\n${lines.map((l) => `${NET_MARK}${l.replace(NET_LEAD_RE, '')}`).join('\n')}\n` : ''
 }
 
 function builtinApply(kind: 'think' | 'net', text: string): string {

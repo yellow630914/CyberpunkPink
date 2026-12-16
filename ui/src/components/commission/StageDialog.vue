@@ -51,9 +51,10 @@ const prevNet = computed(() => (prev.value && v.value && prev.value.face === 'ne
 const showPrev = computed(() => !!prev.value && v.value?.step === 'face')
 const showTrace = computed(() => (v.value ? hasNetStage(v.value) : false))
 
-watch(() => [v.value?.stage, v.value?.step], (now, was) => {
+// 0jg：來源要回傳字串。回傳新陣列的話，每次 view 重算（正文寫到一半、狀態一動）都算「變了」，選好的路就被清掉，第一次按出發像沒反應
+watch(() => `${v.value?.stage ?? ''}|${v.value?.step ?? ''}`, (now, was) => {
   sel.value = null; hover.value = null; opPick.desk = []; opPick.bring = []; opPick.outsource = null; open.value = true
-  if (now[0] !== was?.[0]) begun.value = false
+  if (now.split('|')[0] !== was?.split('|')[0]) begun.value = false
 })
 
 async function act(f: () => Promise<{ status: string; reason?: string }>): Promise<boolean> {
