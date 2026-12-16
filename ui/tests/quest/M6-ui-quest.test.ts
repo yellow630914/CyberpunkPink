@@ -21,6 +21,7 @@ import TalkDialog from '../../src/dialogs/TalkDialog.vue'
 import QuestCellPopover from '../../src/components/quest/QuestCellPopover.vue'
 import QuestMarkerList from '../../src/components/quest/QuestMarkerList.vue'
 import gridMapSrc from '../../src/components/GridMap.vue?raw'
+import dialogSrc from '../../src/components/Dialog.vue?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
 import blockGridSrc from '../../src/lib/useBlockGrid.ts?raw'
 import storeSrc from '../../src/stores/engine.ts?raw'
@@ -283,15 +284,21 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
     expect(seen).toBe(true)
   })
 
-  it('不變式 3646（0ji）：開頭那一幕不蓋在中間人的店上面：店在最上面時讓出，店關掉之後才出現', async () => {
+  it('不變式 3646（0jn 使用者決定）：開頭那一幕不蓋全畫面遮罩：店開著時照樣出現，但視窗是 free（遮罩不吃點擊），店的選項點得到', async () => {
     const { e, pinia } = start()
     await stand(e, ALIAN)
     expect(e.quest.intro()).not.toBeNull()
     const ui = useUi()
     ui.open('fixer')
-    expect(clean(await render(pinia, QuestDialog))).not.toContain('data-quest-intro')
+    const h = clean(await render(pinia, QuestDialog))
+    expect(h).toContain('data-quest-intro')
+    expect(h).toContain('data-dialog-free')
+    expect(h).toMatch(/class="overlay free"/)
+    // 遮罩的樣式：不吃點擊、沒有底色；只有視窗本身吃點擊（Dialog.vue 的 .overlay.free）
+    const css = dialogSrc
+    expect(css).toMatch(/\.overlay\.free \{[^}]*pointer-events: none/)
+    expect(css).toMatch(/\.free \.dlg \{[^}]*pointer-events: auto/)
     ui.closeAll()
-    expect(clean(await render(pinia, QuestDialog))).toContain('data-quest-intro')
   })
 
   it('開頭那一幕：走進阿蓮雜貨彈出，「接下來／現在不管」；現在不管之後不再問、接下來日誌多一條', async () => {

@@ -8,7 +8,7 @@ import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, inFacilit
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
-import { shopClosedReason, shopHoursText } from './shop'
+import { presenceHoursText, shopClosedReason, shopHoursText } from './shop'
 
 declare module '../../core' {
   interface HookMap {
@@ -271,7 +271,9 @@ export function fixerAway(k: Kernel, state: GameState, fixer: FixerEntry): strin
   if (!inFacilityRoom(k, state) || fixer.npc === '' || !k.conditions.kinds().includes('npc_here')) return null
   if (k.conditions.test({ kind: 'npc_here', npc: fixer.npc }, { state, stats: k.stats, timeRules: k.timeRules })) return null
   const hours = shopHoursText(k, fixer)
-  return `${fixer.name ?? fixer.id}現在不在店裡${hours ? `（營業時間：${hours}）` : ''}。`
+  // 店一直開（沒寫營業時間）、只是她本人不在：寫她平常在店的時段，不然地圖寫「全天」、這裡又說不在，玩家不知道什麼時候來（0jn）
+  const presence = hours ? null : presenceHoursText(k, fixer)
+  return `${fixer.name ?? fixer.id}現在不在店裡${hours ? `（營業時間：${hours}）` : presence ? `（她平常在店裡的時間：${presence}）` : ''}。`
 }
 
 /** 站在這間設施上找得到的中間人（fixersHere）。 */

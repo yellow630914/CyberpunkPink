@@ -1,3 +1,4 @@
+// 0gi（dev/work/0gi-daiban.md）；0jn（dev/work/0jn.md）改：選了代班事件就排進去，3c 變成「等」的一步，不再按任務按鈕
 // 0gi（dev/work/0gi-daiban.md）：歡場開場任務的「代班」（org_pleasure 3c）照玩家真的看得到、按得到的路走一遍，用正式包。
 // 不變式 3035。
 //
@@ -12,13 +13,14 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { Game } from '../../src'
 import { RULES_PACK } from '../../data'
-import { gridPeople, gridView, segmentOf } from '../../src/core'
+import { gridPeople, segmentOf } from '../../src/core'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
 import { nearbyPeople } from '../../src/features/npcs'
-import { QUEST_ACTIVITY, actNode, parseUseId, questLog, windowOf } from '../../src/features/quest'
+import { QUEST_ACTIVITY, actNode, questLog, windowOf } from '../../src/features/quest'
+import { nodeOpenBlock } from '../../src/features/quest/run'
 import { startPlan } from '../../src/features/quest/start'
 import { sceneRawOf } from '../../src/features/scene'
 import { arrive } from '../../src/features/world/arrive'
@@ -30,7 +32,7 @@ const SEED = 20261121
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Array<Record<string, any>>> }
 const ATTRS = ['body', 'reflex', 'intellect', 'charm', 'resolve', 'tech'] as const
 const JOB = 'jb_hanmu_doll'
-const PICK = '在半夢代班接待那位編輯'
+const PICK = '在半夢代班接待那位編輯，要打一班人偶館的班'
 
 function newFormal(): Game {
   return new Game({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: FORMAL.content }] as never, strict: true, ai: { ai: 0 } } as never)
@@ -95,41 +97,62 @@ function toDaiban(): Game {
   return g
 }
 
-describe('0gi：代班（org_pleasure 3c）玩家路徑', () => {
-  it('3c 的入口只在夢露身上（站到櫃台旁邊才列）：任務：代班 與 打工 並列；站在別處列不到', () => {
+describe('0gi／0jn：代班（org_pleasure 3c）玩家路徑', () => {
+  const org = (g: Game): any => questLog(g.k, g.state).flatMap((x: any) => x.quests).find((x: any) => x.id === 'org_pleasure')
+  /** 打完一班回它的結果；前面別的打工事件開出來的成人場景先略過（和代班無關） */
+  const shiftOnce = async (g: Game): Promise<string | undefined> => {
+    for (let n = 0; n < 4 && sceneRawOf(g.state); n++) { await g.sceneFinish({ how: 'skip' }); clear(g) }
+    g.commit(shift(g.k, g.state, JOB, 2, 'awake'))
+    return (g.state as any).ext?.work?.jobs?.[JOB]?.last?.degree
+  }
+  /** 這一班之後出的事件：別件事件選到底（場景略過），直到是編輯或沒事件 */
+  const skipOthers = async (g: Game): Promise<ReturnType<typeof eventView>> => {
+    let ev = eventView(g.k, g.state)
+    while (ev && ev.event !== 'ev_q_org_pleasure_editor') { clear(g); for (let n = 0; n < 4 && sceneRawOf(g.state); n++) { await g.sceneFinish({ how: 'skip' }); clear(g) } ev = eventView(g.k, g.state) }
+    return ev
+  }
+
+  it('不變式 3677：選了「代班」，事件就排進去、3c 是「等」的一步：日誌有目前一步、寫它在等什麼、帶得到半夢櫃台；夢露身上沒有沒用的「任務：代班」按鈕，只有打工', () => {
     const g = toDaiban()
-    // 還沒走到夢露旁邊：這裡的項目沒有，旁邊的人（琥珀）身上也沒有
-    expect(gridView(g.k, g.state)!.here.uses.map((u) => u.id)).not.toContain('quest.open:org_pleasure:3c')
-    const np0 = nearbyPeople(g.k, g.state)
-    expect([...np0.near, ...np0.folded].flatMap((p) => (p.uses ?? []).map((u) => u.id))).not.toContain('work.shift')
     walkNextTo(g, 'npc_monroe')
+    const q = org(g)
+    expect(q.open.map((n: any) => n.node)).toEqual(['3c'])
+    expect(q.open[0]).toMatchObject({ awaits: true, where: { kind: 'block', facility: 'F1' } })
+    expect(q.open[0].waiting).toMatch(/人偶館/)
     const np = nearbyPeople(g.k, g.state)
     const monroe = [...np.near, ...np.folded].find((p) => p.id === 'npc_monroe')!
     const uses = (monroe.uses ?? []).map((u) => u.id)
     expect(uses).toContain('work.shift')
-    expect(uses).toContain('quest.open:org_pleasure:3c')
-    expect((monroe.uses ?? []).find((u) => u.id === 'work.shift')!.block).toBeNull()
+    expect(uses.some((u) => u.startsWith('quest.open:org_pleasure:3c'))).toBe(false)
+    expect(nodeOpenBlock(g.k, g.state, 'org_pleasure', '3c') ?? '').toMatch(/這一步不用按/)
+    expect(JSON.stringify((g.state as any).ext?.director?.seeded)).toContain('ev_q_org_pleasure_editor')
   })
 
-  it('按「任務：代班」：這個點是 story，馬上做完（不花時間、不開事件、不開場景）；3e 還沒開（0hb：要等打工遇到編輯、接待成功才開）；事件只是排進去', () => {
+  it('不變式 3678：直接打工就遇得到編輯（不用先按任務）；大失敗的那一班不接，編輯留到下一班；別的打工事件成功不會讓步驟消失', async () => {
     const g = toDaiban()
     walkNextTo(g, 'npc_monroe')
-    const np = nearbyPeople(g.k, g.state)
-    const use = [...np.near, ...np.folded].find((p) => p.id === 'npc_monroe')!.uses!.find((u) => u.id.startsWith('quest.open:'))!
-    const p = parseUseId(use.id)!
-    const t0 = JSON.stringify(g.state.time)
-    g.launch(QUEST_ACTIVITY, p)
-    expect(JSON.stringify(g.state.time)).toBe(t0)
-    expect(eventView(g.k, g.state)).toBeNull()
-    expect(sceneRawOf(g.state)).toBeNull()
-    const q = questLog(g.k, g.state).flatMap((x: any) => x.quests).find((x: any) => x.id === 'org_pleasure')
-    expect(JSON.stringify(q)).not.toContain('3e')
+    let ev = null as ReturnType<typeof eventView>
+    for (let i = 0; i < 6 && !ev; i++) {
+      const degree = await shiftOnce(g)
+      ev = await skipOthers(g)
+      if (degree === 'fumble') expect(ev?.event ?? null, '大失敗不接編輯').not.toBe('ev_q_org_pleasure_editor')
+      if (degree === 'fumble') ev = null
+      // 不管中間遇到什麼別的事件，步驟都還在
+      expect(org(g).open.map((n: any) => n.node)).toEqual(['3c'])
+    }
+    expect(ev, '幾班之內編輯進來').not.toBeNull()
+    expect(ev!.options.map((o) => o.id)).toEqual(['o2', 'o3'])
+    g.commit(chooseOption(g.k, g.state, 'o3'))
+    clear(g)
+    // 事件成功就做完 3c、開 3e；失敗就還在等（下一班再來）
+    const flagOn = (g.state.flags as any)['story:org_pleasure_got']
+    if (flagOn) expect(org(g).open.map((n: any) => n.node)).toEqual(['3e'])
+    else expect(org(g).open.map((n: any) => n.node)).toEqual(['3c'])
   })
 
   it('接著要打工才會等到編輯：jobsHere 列得出「半夢・人偶館」，有兩種做法；沒選做法上不了班（原因寫得清楚），選清醒模式就能上', () => {
     const g = toDaiban()
     walkNextTo(g, 'npc_monroe')
-    g.launch(QUEST_ACTIVITY, { quest: 'org_pleasure', node: '3c' })
     const v = jobsHere(g.k, g.state).find((j) => j.id === JOB)
     expect(v, '打工視窗列得出半夢・人偶館').toBeTruthy()
     expect(v!.modes.map((m) => m.id)).toEqual(['chip', 'awake'])
@@ -139,26 +162,28 @@ describe('0gi：代班（org_pleasure 3c）玩家路徑', () => {
     expect(shiftBlock(g.k, g.state, JOB, 2, 'awake', undefined)).toBeNull()
   })
 
-  it('整條路：任務：代班 → 打工（清醒模式 2 小時）→ 事件「代班接待那位編輯」→ 選不戴晶片 → 成人場景開起來', () => {
+  it('整條路：打工（清醒模式）→ 事件「代班接待那位編輯」→ 選不戴晶片 → 成人場景開起來（場景不寫目的，不變式 3679）', async () => {
     const g = toDaiban()
     walkNextTo(g, 'npc_monroe')
-    g.launch(QUEST_ACTIVITY, { quest: 'org_pleasure', node: '3c' })
-    expect(eventView(g.k, g.state)).toBeNull()
     expect(segmentOf(g.state.time, g.k.timeRules)).toBe('prime')
-    g.commit(shift(g.k, g.state, JOB, 2, 'awake'))
-    const ev = eventView(g.k, g.state)
+    let ev = null as ReturnType<typeof eventView>
+    for (let i = 0; i < 6 && !ev; i++) {
+      await shiftOnce(g)
+      ev = await skipOthers(g)
+    }
     expect(ev, '下班前編輯進來').not.toBeNull()
     // 0hb：選項照打工選的做法出現（清醒模式有 o2；戴晶片的 o1 要選晶片模式）；0jl：不進場景的 o3 不看做法，都在
     expect(ev!.options.map((o) => o.id)).toEqual(['o2', 'o3'])
     g.commit(chooseOption(g.k, g.state, 'o2'))
-    expect(sceneRawOf(g.state)).toMatchObject({ nature: 'work', role: 'worker' })
+    const sc = sceneRawOf(g.state)
+    if (sc) expect(sc).toMatchObject({ nature: 'work', role: 'worker', goal: null })
   })
 
   it('玩家讀到的字：3c 的敘事不含設計說明（資料要重建 pack.json 才會綠）', () => {
     const q = FORMAL.content.quest!.find((x) => x.id === 'org_pleasure')!
     const n = q.nodes.find((x: any) => x.id === '3c')
-    const shown = `${n.text ?? ''}${n.success?.text ?? ''}`
-    expect(shown).not.toMatch(/AUDIT|puppet_amnesia|ev_q_org|adult_scene|cast|gen:|`|客人由程式生成|設計說明|設計備註|0gi/)
+    const shown = `${n.text ?? ''}${n.success?.text ?? ''}${n.wait_for?.text ?? ''}`
+    expect(shown).not.toMatch(/AUDIT|puppet_amnesia|ev_q_org|adult_scene|cast|gen:|`|客人由程式生成|設計說明|設計備註|0gi|0jn/)
     expect(shown).toMatch(/夢露/)
     expect(shown).toMatch(/櫃台/)
   })

@@ -19,7 +19,7 @@ import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, Rep
 import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
 import { START_ACTION, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
-import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
+import { availability, compiledNode, hereMatches, nodeList, titleOfEntry, waitForOf } from './nodes'
 import { blockedFlags } from './exclusive'
 import { forStory } from './prose'
 import { convertRequires } from './convert'
@@ -344,7 +344,7 @@ function nodesAt(k: Kernel, state: GameState, entry: QuestEntry, npc: string | n
     const c = compiledNode(k, raw)
     const at = isRecord(c.raw.at) ? c.raw.at : null
     if (at?.where !== 'npc' || !isText(at.npc) || (npc !== null && at.npc !== npc)) continue
-    if (!availability(k, state, entry, a, raw, blocked).open) continue
+    if (!availability(k, state, entry, a, raw, blocked).open || waitForOf(c.raw)) continue
     // 不在旁邊的原因先照人說（「要站到他旁邊」「那個人現在不在這裡」），再問任務點自己的擋（開著別的視窗、玩法沒裝……）
     out.push({ id: c.id, npc: at.npc, title: c.title, block: npcAbsent(k, state, at.npc) ?? nodeOpenBlock(k, state, entry.id, c.id) })
   }

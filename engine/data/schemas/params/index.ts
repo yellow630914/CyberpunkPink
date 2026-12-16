@@ -340,6 +340,7 @@ import conditionScenePlace from './condition/scene_place.json'
 import conditionSceneWatched from './condition/scene_watched.json'
 import conditionSceneVsExp from './condition/scene_vs_exp.json'
 import conditionShiftMode from './condition/shift_mode.json'
+import conditionShiftNotFumble from './condition/shift_not_fumble.json'
 import conditionSceneVsTag from './condition/scene_vs_tag.json'
 import conditionSceneStyleMatch from './condition/scene_style_match.json'
 import conditionSceneBody from './condition/scene_body.json'
@@ -595,6 +596,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionAddicted as ParamTable,
   conditionAffinity as ParamTable,
   conditionShiftMode as ParamTable,
+  conditionShiftNotFumble as ParamTable,
   conditionAffinityStage as ParamTable,
   conditionAlert as ParamTable,
   conditionAllyNear as ParamTable,

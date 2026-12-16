@@ -222,7 +222,7 @@ function pickMarker(m: QuestMarker) {
   const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
   if (cell) go([cell.x, cell.y])
   else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)
-  else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') goToPlace(m)
+  else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') void goToPlace(m)
   else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
 }
 /**
@@ -261,9 +261,15 @@ function followTrip(trip: Trip) {
  * 點寫在別的街區（或「回家」）的任務列（0hi）：路線是引擎的（store 的 people.routeToBlock、routeToHome：沿街區之間的走道算每一塊），
  * 在這一塊就走到那一間設施，在別的街區就走向通往下一塊的出口。
  */
-function goToPlace(m: QuestMarker) {
+async function goToPlace(m: QuestMarker): Promise<void> {
   const home = m.where.kind === 'home'
   const hr = home ? e.people.routeToHome() : null
+  // 人在店裡（小地圖）時，街上的出口與設施在這張圖上不存在，帶路沒有地方走（0jn：在店裡點「下一步」回家，人不動）：目的地不是這間店就先走到門口出店，再照街上的路帶
+  if (w.value.room) {
+    const want = home ? hr?.facility?.marker : m.where.facility
+    if (want && want === w.value.facility?.marker && (home ? hr?.here : placeBlockOf(m.where, null) === w.value.block?.id)) { ui.toast(`你已經在${m.where.name}了。`); return }
+    if (!(await leaveShop())) return
+  }
   const blockId = placeBlockOf(m.where, hr?.block.id ?? null)
   const route = home ? hr : blockId ? e.people.routeToBlock(blockId) : null
   const facWant = home ? hr?.facility?.marker : m.where.facility

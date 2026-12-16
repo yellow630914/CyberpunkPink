@@ -245,11 +245,12 @@ describe('不變式 2774：中間人本人在才有委託板', () => {
     expect(fixersHere(g.k, g.state).map((f) => [f.id, f.open, f.reason])).toEqual([['fx_lian', true, null]])
   })
 
-  it('本人不在：fixersHere 與 board 都關，原因「<名字>現在不在店裡。」', () => {
+  it('本人不在：fixersHere 與 board 都關，原因「<名字>現在不在店裡」；店一直開時接她平常在店的時段（不變式 待編號，0jn：不和地圖的「全天」矛盾）', () => {
     const g = make({ time: AFTERNOON, extra: [fixerFeature] })
     enter(g, 'F1')
-    expect(fixersHere(g.k, g.state)).toEqual([{ id: 'fx_lian', name: '阿蓮', npc: 'npc_lian', open: false, reason: '阿蓮現在不在店裡。' }])
-    expect(board(g.k, g.state, 'fx_lian')).toMatchObject({ open: false, reason: '阿蓮現在不在店裡。' })
+    const why = '阿蓮現在不在店裡（她平常在店裡的時間：03:00～15:00）。'
+    expect(fixersHere(g.k, g.state)).toEqual([{ id: 'fx_lian', name: '阿蓮', npc: 'npc_lian', open: false, reason: why }])
+    expect(board(g.k, g.state, 'fx_lian')).toMatchObject({ open: false, reason: why })
   })
 
   it('不變式 3647：本人不在、店寫了營業時間：原因接著寫營業時間（0ji）', () => {

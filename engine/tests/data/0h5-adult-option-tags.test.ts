@@ -23,7 +23,7 @@ const SPEC = [
   { line: 'fc_nectar', node: '2', tagged: { label: '接受流動體驗', tag: 'tendency:性別流動' }, plain: ['婉拒，只休養'], reach: ['2', '2a', '3'] },
   { line: 'fc_nightingale', node: '2a', tagged: { label: '讓它留客', tag: 'tendency:束縛' }, plain: ['掙脫，結束測試'], reach: ['2', '2a', '3'] },
   { line: 'fc_blackspring', node: '2b', tagged: { label: '走進格窗的另一邊', tag: 'tendency:修女' }, plain: ['只隔著格窗說話'], reach: ['2b', '3'] },
-  { line: 'org_pleasure', node: '3', tagged: null, plain: ['去帶子街', '在半夢代班接待那位編輯', '在半夢陪那位編輯喝酒'], reach: ['3', '3c', '3d', '3e', '4'] },
+  { line: 'org_pleasure', node: '3', tagged: null, plain: ['去帶子街', '在半夢代班接待那位編輯，要打一班人偶館的班', '在半夢陪那位編輯喝酒，坐下來聊一次，不用打工'], reach: ['3', '3c', '3d', '3e', '4'] },
 ] as const
 const TAGS = ['tendency:性別流動', 'tendency:束縛', 'tendency:修女', 'puppet_amnesia']
 

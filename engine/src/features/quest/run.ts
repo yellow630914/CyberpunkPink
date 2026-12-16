@@ -33,7 +33,7 @@ import { forStory, noAdultMark, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
-  alliesMissing, alliesReason, availability, compiledNode, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
+  alliesMissing, alliesReason, availability, compiledNode, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry, waitForOf,
 } from './nodes'
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
@@ -481,6 +481,8 @@ export function questUses(k: Kernel, state: GameState, mapKind: string | null, m
     for (const node of nodeList(entry)) {
       const c = compiledNode(k, node)
       if (!availability(k, state, entry, a, node, blocked).open) continue
+      // 等別處立旗標才算做完的點（0jn wait_for）：按它沒有用，不列按鈕（它的進度寫在日誌與左欄）
+      if (waitForOf(c.raw)) continue
       if (!hereMatches(k, state, c.raw.at, mapKind, marker)) continue
       out.push({ id: useId(qid, c.id), name: `任務：${c.title}`, block: busy ?? actionReason(k, state, { entry, a, c }, blocked) })
     }
@@ -512,6 +514,9 @@ function openBlockOf(k: Kernel, state: GameState, l: Loaded): string | null {
   const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
   if (!av.open) return av.reason
   if (!hereMatches(k, state, l.c.raw.at, currentMapKind(k, state))) return '你不在這個任務點的地方。'
+  // 等別處立旗標才算做完的點（0jn wait_for）：按它沒有用，原因寫它在等什麼
+  const wait = waitForOf(l.c.raw)
+  if (wait) return `這一步不用按：${wait.text}。`
   return actionReason(k, state, l, blocked)
 }
 
@@ -1108,7 +1113,16 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
           }
         }
       }
-      if (st === undefined && availability(k, state, entry, a, node, blocked).open) { a.nodes[c.id] = 'open'; changed = true; seen.nodes = true }
+      const wait = waitForOf(node)
+      const avail = st === undefined && availability(k, state, entry, a, node, blocked).open
+      // 等別處立旗標的點（0jn wait_for）：旗標都立起來了就算做完（開著的、或這一刻才第一次開著的）
+      if (wait && (st === 'open' || avail) && wait.flags.every((f) => flagOn(state, f))) {
+        a.nodes[c.id] = 'done'
+        pushLog(s, rules, { day, quest: qid, node: c.id, kind: 'node', branch: null })
+        changed = true; seen.nodes = true
+        continue
+      }
+      if (avail) { a.nodes[c.id] = 'open'; changed = true; seen.nodes = true }
     }
   }
   if (changed) run.apply([storeChange(s)])

@@ -23,7 +23,8 @@ describe('0jf 項 2：歡場開場代班之後的指路', () => {
     const nodes = q.nodes as Rec[]
     const n3c = nodes.find((n) => n.id === '3c')!
     expect(n3c.title).toContain('到櫃台接一班人偶館的班')
-    expect(n3c.title).toContain('黃金時段或深夜')
+    // 0jn：3c 是「等」的一步，等打工那一班遇到編輯（wait_for），日誌寫它在等什麼
+    expect((n3c as Rec).wait_for.flags).toEqual(['org_pleasure_got'])
     expect(nodes.find((n) => n.id === '3e')!.requires.flags).toEqual(['org_pleasure_got'])
   })
 })

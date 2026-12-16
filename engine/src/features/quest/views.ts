@@ -11,7 +11,7 @@ import { blockedFlags, nodeBlocked } from './exclusive'
 import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { facilityHint, npcHint } from './hint'
-import { availability, compiledNode, nodeList } from './nodes'
+import { availability, compiledNode, nodeList, waitForOf } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -158,6 +158,8 @@ export interface OpenNodeView {
    * 只列非旗標的條件（旗標是前面的任務點，沒做完這一點不會開著）；沒有說明句的條件不列；做得了的點沒有這個欄位。
    */
   waiting?: string
+  /** 這一點是「等別處做完」（wait_for；0jn）：按它沒有用，waiting 是它在等什麼（例：打工那一班遇到的事件）；畫面可以在那件事發生的地方（打工視窗）提醒 */
+  awaits?: true
   /** 期限（有 deadline、計時開始了才有）：days 是 remaining_days（到期前 urgent_days 天起 urgent），city_event 是大事的名字 */
   deadline?: DeadlineView
 }
@@ -307,7 +309,10 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         // 還做不了的點：缺什麼（waiting）；缺的是「在自己的住處」而這一點沒寫在哪的，下一步就是回家（where 是 home，畫面照它帶路；0i2）
         const wait = av.open ? null : waitingOf(k, state, c.requires)
         const where = whereOf(k, n.at) ?? (wait?.home ? HOME_WHERE : null)
-        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where, ...(wait?.why ? { waiting: wait.why } : {}), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
+        // 等別處立旗標才算做完的點（0jn wait_for）：還缺的就是它寫的那句話
+        const waitFor = waitForOf(n)
+        const waiting = waitFor ? waitFor.text : wait?.why
+        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where, ...(waiting ? { waiting } : {}), ...(waitFor ? { awaits: true as const } : {}), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
       }
       const next = open.length === 0 ? nextNodes(k, state, e, a, blocked) : []
       put(e, { ...base(e), status: 'active', since: a.since, day: null, open, ...(next.length > 0 ? { next } : {}), done: doneNodes(e), missed: missedNodes(e, a.nodes) })
@@ -558,7 +563,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
       if (!where) continue
       const dl = c.deadline ? deadlineView(k, state, a, c.id, c.deadline) : null
       const cell = markerAt(k, place, where, at)
-      out.push({ quest: qid, node: c.id, role: 'report', where, status: dl?.urgent ? 'urgent' : 'active', priority: 'quest', title: `${titleOf(e)}：${c.title}`, ...(cell ? { at: cell } : {}) })
+      out.push({ quest: qid, node: c.id, role: 'report', where, status: dl?.urgent ? 'urgent' : 'active', priority: 'quest', title: `${titleOf(e)}：${c.title}${waitForOf(c.raw) ? `（還缺：${waitForOf(c.raw)!.text}）` : ''}`, ...(cell ? { at: cell } : {}) })
       since.set(`${qid}:${c.id}`, a.since)
     }
   }

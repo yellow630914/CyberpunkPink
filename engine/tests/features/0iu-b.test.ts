@@ -136,7 +136,7 @@ describe('0iu-B 選項的成人標記：依「選了會不會開成人場景」'
     expect(win.options.map((o) => [o.label, o.adult ?? false])).toEqual([['走進格窗的另一邊', true], ['只隔著格窗說話', false]])
     const g2 = newGame()
     const shift = openWindow(g2, 'org_pleasure', '3', ['org_pleasure_amber'])!
-    expect(shift.options.map((o) => o.label)).toEqual(['去帶子街', '在半夢代班接待那位編輯', '在半夢陪那位編輯喝酒'])
+    expect(shift.options.map((o) => o.label)).toEqual(['去帶子街', '在半夢代班接待那位編輯，要打一班人偶館的班', '在半夢陪那位編輯喝酒，坐下來聊一次，不用打工'])
     expect(shift.options.every((o) => o.adult === undefined)).toBe(true)
     for (const o of shift.options) expect(o.label).not.toContain('🔞')
   })

@@ -26,7 +26,7 @@ const now = computed(() => props.steps.find((x) => x.id === nowId.value) ?? null
 const sum = (): string => {
   const n = others.value.length
   const done = others.value.filter((x) => x.status === 'done' || x.status === 'fallback' || x.status === 'skipped').length
-  return `其他 ${n} 步（${done} 步完成）`
+  return `前面的 ${n} 步（${done} 步完成；點開看）`
 }
 const anyAct = (id: string): boolean => { const a = props.actions(id); return a.retry === null || a.useRules === null || a.reroll === null }
 </script>
@@ -34,6 +34,7 @@ const anyAct = (id: string): boolean => { const a = props.actions(id); return a.
 <template>
   <div class="chainbar" aria-label="任務鏈" data-chainbar>
     <div v-if="now" class="cs now" :class="now.status" :data-step="now.id" data-chain-now>
+      <span class="stt">目前這一步：</span>
       <span class="nm">{{ nameOf(now.id) }}</span>
       <span class="stt">{{ STATUS[now.status] }}</span>
       <!-- 哪些按鈕能按由引擎說了算（stepActions）：null 是可以，字串是不能的原因，不能的不顯示 -->

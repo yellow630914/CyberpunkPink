@@ -5119,7 +5119,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3643 | 0jh 丙：換包（`setPacks`）之後 `state.packs` 只記這次實際套上的（等於 `Game.packs`），`report.save` 照舊拿換之前的記錄比；撤退、回到快照（`rewind`、`restoreFrom`）之後 `state.packs` 跟著現在的走，不退回快照那一刻。 | 0jh；dev/adr/0121 | engine/tests/shell/0jh-keep-missing-packs.test.ts |
 | 3644 | 0jl：歡場開場「代班接待那位編輯」（`ev_q_org_pleasure_editor`）有一個不進成人場景、沒有篩選標籤與打工做法限制的選項「只陪對方喝酒，套對方的話」（交涉 10），成功設 `story:org_pleasure_got`（接下一步記憶卡），失敗下一班再排一次。 | 0jl | tests/data/0jl.test.ts |
 | 3645 | 0ji：標題畫面讀檔／「繼續」：換頁完成後才打開世界包報告，已開著不重複開 | 0ji | ui/tests/fix/0ji-small-ui.test.ts |
-| 3646 | 0ji：開頭小視窗不蓋在中間人的店上 | 0ji | ui/tests/quest/M6-ui-quest.test.ts |
+| 3646 | 0ji、0jn：開頭小視窗是 free 視窗（遮罩不吃點擊、縮在右下），店開著時照樣出現，店的選項點得到（0jn 使用者決定拿掉全畫面遮罩，取代原本「讓出中間人的店」的寫法） | 0ji、0jn | ui/tests/quest/M6-ui-quest.test.ts |
 | 3647 | 0ji：中間人本人不在，原因接營業時間 | 0ji | engine/tests/features/0r-3-host.test.ts |
 | 3648 | 0ji：輿論戰結算摘要只留結果句，沒有「後果：」 | 0ji | engine/tests/features/M5-opinion.test.ts |
 | 3649 | 0cs-1B：LIFE 8.2.1 的城市大事兩張表轉出恰好 14 筆（id 照 0cs-1 工單），unresolved 為空，每筆有出處；查不到區、區域狀態或輿論卡的整筆放著不轉。 | 0cs-1B | tools/import/tests/test_0cs1.py |
@@ -5150,3 +5150,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3674 | 0cs-4A：引擎觸發指南不推進 `rng.cursor`，也不進回退步數。 | 0cs-4A | engine/tests/features/0cs-4-guides.test.ts |
 | 3675 | 0cs-3A：系列只是分組，不改變任何成員能不能出現：同一個狀態，裝與不裝 series，導演的候選相同（委託成員的發派除外）。 | 0cs-3A | engine/tests/features/0cs-3-series.test.ts |
 | 3676 | 0cs-3A：委託成員的 on_done／on_fail 只套用一次：`series.done` 第一次寫入有效，之後的寫入忽略。 | 0cs-3A | engine/tests/features/0cs-3-series.test.ts |
+| 3677 | 0jn：「等」的任務點（wait_for）不能按，旗標立起時自動做完，日誌與左欄寫還缺什麼。 | 0jn | engine/tests/features/0gi-daiban.test.ts |
+| 3678 | 0jn：歡場代班的編輯事件在選「代班接待」時就排進、不限時段、大失敗那一班不接（下一班再來）；別的打工事件成功不會讓步驟消失。 | 0jn | engine/tests/features/0gi-daiban.test.ts |
+| 3679 | 0jn：編輯事件的成人場景不寫 goal，結算頁不寫「目的沒有達成」。 | 0jn | engine/tests/features/0gi-daiban.test.ts |

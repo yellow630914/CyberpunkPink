@@ -2786,6 +2786,8 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 - **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。**摘要帶這一步是什麼與對象**（0bs）：retry 與失敗結算的 `outcome.summary` 寫「選了「<選項 label，`$pc` 換成主角的名字>」（對象：<名字>）」（非 choice 的點用點的名稱），對象取任務點掛的人（`at.npc`）、場景設定列的人（不含主角）、開頭是找人談的那個人，查不到名字的不寫，沒有就不寫那段；成功的結算不變。例外：**選項或任務點帶的 `adult_scene` 的 `when` 是 `always`**（第 4 節：不論成敗都走向場景）而且場景開得了時，檢定失敗也不走 retry：照失敗結算並開場景；沒寫 `fail` 就結算 `success` 那一份（旗標、`extra`、`complete` 照給，線才走得下去），失敗的程度記在 `quest.roll` 那一拍，`quest.node` 的 `outcome` 是 `fail`；場景開不了（標籤被關、沒人登記 `scene`、`cast` 寫的性別全被對象篩選關掉；0is）時沒有「不論成敗」可言，仍走 retry，視窗的 `retry` 提示也只在會 retry 時給。
 - **隊友的反應（不改選項、只多一筆效果）**：任務點與選項都可以有 `extra`：`[{ requires, … 結果的欄位 }]`，結算完之後，`requires` 成立的每一筆再套一次，**`success` 與 `fail` 兩支都套**（暫定；原本只寫「結算完之後」；標籤被關掉的 `extra` 略過）（例：`{ "requires": { "allies": ["npc_mashiro"] }, "effects": [["affinity", "npc_mashiro", 5]] }`）。
 
+- `wait_for { flags, text }`（0jn）：「等」的一步。不能按；`flags` 都立起時自動做完；日誌、左欄與「下一步」寫 `text`（還缺什麼）。
+
 ### 14.5 條件、期限與互斥
 
 **條件 `requires`**（任務點、選項、開頭、`extra`、`variants` 共用；全部成立才算過）：
@@ -2834,6 +2836,8 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 - **期限到的那一刻視窗開著的那一點先不動**：玩家正在做那一點時不被收掉，之後的 tick 再看。
 - **期限只能「在期限內做完」**：到期之後帶期限的那一點不會再開（`expired`），所以「過一段時間才開」不能用期限寫，改用 `later` 立旗標（14.7 節「`later` 立的旗標給任務線讀」；0iq：回頭路 `oth_return_again` 原本寫成期限，改成 `later`）。QUESTS 的寫法：任務點本文一行「期限：`deadline { … }`」，轉換器原樣收進 `deadline`（0iq；柚 ②）。
 - **整條線因期限停住**：`closed.why` 是 `expired`；其他原因（可錯過的點全關了、互斥關光）一律 `missed`（14.10 節）。
+- 條件 `shift_not_fumble { job }`（0jn）：最近一班 `job` 不是大失敗才成立（沒上過班也算成立）。
+
 ### 14.6 結果、效果與報酬
 
 **結果 `outcome`**（`success`、`fail`、`alt`、`extra` 的內容；`alt` 是第三種結局，只有明確導向才走，見 14.4 節「`alt` 結果」）：
