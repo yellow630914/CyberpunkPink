@@ -56,7 +56,7 @@ describe('0jg', () => {
   })
 
   it('不變式 3640：從讀檔畫面讀完關窗之後也打開載入報告（和 F9 一樣）', () => {
-    expect(saveDlgSrc).toMatch(/ui\.closeAll\(\)\s*\n\s*sv\.reopenPackReport\(\)/)
+    expect(saveDlgSrc).toMatch(/ui\.closeAll\(\)[\s\S]*sv\.reopenPackReport\(\)/) // 0ji：標題畫面讀的等換頁完成才打開
     const sv = useSaves()
     const ui = useUi()
     const e = useEngine()

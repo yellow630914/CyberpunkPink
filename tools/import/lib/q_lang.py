@@ -583,7 +583,10 @@ def parse_outcome(text: str, cx: Cx) -> tuple[dict, list, list]:
     if xp:
         out['xp'] = xp
     if narr:
-        out['text'] = '，'.join(dict.fromkeys(narr))
+        txt = '，'.join(dict.fromkeys(narr))
+        txt = re.sub(r'，((?:（[^（）]*）)+)$', r'。\1', txt)   # 句末的括號說明（之後被拿去 devnotes）接在句號後面，不接在逗號後面
+        # 設計書的句號在拆句時被吃掉；結果小窗直接顯示這段字，句尾補回句號（0jj；已有句尾標點的不補）
+        out['text'] = txt if re.search(r'[。！？!?」』）)…～~.]$', txt) else txt + '。'
     if laters:
         out['later'] = laters[0]
         if len(laters) > 1:

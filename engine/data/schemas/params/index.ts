@@ -20,6 +20,7 @@ import effectBuzzEnd from './effect/buzz_end.json'
 import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
+import effectCityEvent from './effect/city_event.json'
 import effectCommissionLink from './effect/commission_link.json'
 import effectCommissionMod from './effect/commission_mod.json'
 import effectCondition from './effect/condition.json'
@@ -241,6 +242,7 @@ import conditionChannelLevel from './condition/channel_level.json'
 import conditionChannelOpen from './condition/channel_open.json'
 import conditionChannelPath from './condition/channel_path.json'
 import conditionChannelStaff from './condition/channel_staff.json'
+import conditionCityEvent from './condition/city_event.json'
 import conditionContentOn from './condition/content_on.json'
 import conditionContract from './condition/contract.json'
 import conditionCounter from './condition/counter.json'
@@ -384,6 +386,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectCamLost as ParamTable,
   effectCash as ParamTable,
   effectChannelFund as ParamTable,
+  effectCityEvent as ParamTable,
   effectCommissionLink as ParamTable,
   effectCommissionMod as ParamTable,
   effectCondition as ParamTable,
@@ -606,6 +609,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionChannelOpen as ParamTable,
   conditionChannelPath as ParamTable,
   conditionChannelStaff as ParamTable,
+  conditionCityEvent as ParamTable,
   conditionContentOn as ParamTable,
   conditionContract as ParamTable,
   conditionCounter as ParamTable,

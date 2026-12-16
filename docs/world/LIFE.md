@@ -524,6 +524,48 @@
 - 大事開始之前至少預告三天（牆報、新聞、NPC 提起），玩家來得及安排。
 - 一週的節奏（8.1 節）照舊，那是每週都會回來的，不會錯過。
 
+#### 8.2.1 大事的資料表（`city_event`）
+
+> 暫定：數字照使用者 2026-12-10 對 `dev/work/0cs-1-city-events.md` 建議表的裁決（勢力好感門檻 ≥ 30、每天 3%）；欄位的意義見 [DATA](../systems/DATA.md) 第 18 節，轉換器 `tools/import/city_events.py` 讀這兩張表。前一張表（8.2）是設計說明，這兩張才是資料。「進行中的說明」是大事進行時顯示在主畫面與牆報的一兩句。
+
+| `id` | 大事 | 進行中的說明 `text` | 預告 `announce_days` | 天數 `days` | 區 `districts` | 區域狀態 `states` | 輿論卡 `opinion_card` | 預告期間多立的旗標 `soon_flags` | 冷卻 `cooldown_days` |
+|---|---|---|---|---|---|---|---|---|---|
+| `new_year` | 新年參拜 | 稻荷神社擠滿了人，特攻姬在維持秩序。 | — | 3 | `sakuramachi` | `festival` | `city_festival` | — | — |
+| `scarlet_night` | 緋夜祭 | 舊港貨櫃場開了祭典，全城的社團、獵頭和臥底都在。 | — | 3 | `kabuki42`、`oldport` | `festival` | `city_festival` | `city_event:hiyasai_eve` | — |
+| `council` | 理事會年會 | 冠冕區戒嚴，各企業的髒活集中在會前。 | — | 2 | `crown` | `checkpoint` | `city_scandal` | `city_event:council` | — |
+| `sakura_fest` | 櫻祭與戰姬大公演 | 櫻町最大的活動，偶像線的高潮。 | — | 4 | `sakuramachi` | `festival` | `city_festival` | — | — |
+| `contract_season` | 契約季 | 企業的合約到期與續約，挖角與逃亡的委託變多。 | — | 7 | — | — | — | — | — |
+| `flood` | 淹水 | 地下層淺層淹水，一部分通道封閉。 | — | 2～4 | `oldport`、`hive` | `flood` | `city_blackout` | — | 40 |
+| `summer_fest` | 夏祭 | 祭典組最活躍，隨時可能封街。 | — | 3 | `glass_shore` | `festival` | `city_festival` | — | — |
+| `armistice` | 停戰紀念日 | 緋櫻與星旗各辦各的，彈坑灣有人獻花。 | — | 1 | `hive` | `checkpoint` | `city_quiet` | — | — |
+| `masquerade` | 假面夜 | 全城戴面具，偽裝最容易的一晚。 | — | 1 | `glass_shore` | `festival` | — | — | — |
+| `bead_night` | 串珠夜 | 蜂巢東側封街，皮卡與卡車當花車遊行。 | — | 1 | `hive` | `festival` | — | — | — |
+| `miss_coast` | 海岸小姐 | 遊艇碼頭辦選美與健美比基尼賽，每晚都有遊艇派對。 | — | 2 | `glass_shore` | `festival` | `city_scandal` | — | — |
+| `graduation` | 畢業季 | 偶像的畢業公演，奉公課很忙。 | — | 5 | `sakuramachi` | — | `city_graduation` | — | — |
+| `sandstorm` | 沙暴 | 鏽帶與荒地的能見度降低，外環公路時常封閉。 | — | 1～3 | `rustbelt` | `sandstorm` | `city_blackout` | — | 30 |
+| `pink_night` | 粉色的夜 | 全城一夜都是粉色的燈。 | — | 1 | — | — | — | — | — |
+
+出處：天數、區、區域狀態、輿論卡、冷卻照 `dev/work/0cs-1-city-events.md` 1C 建議表；「粉色的夜」出處 [QUESTS](../content/QUESTS.md) 6060 `rg_queen`（只有一句，說明是暫寫的）；「進行中的說明」取 8.2 表的「影響」欄。表裡沒寫的欄（`—`）照預設：預告 3 天、冷卻 30 天、沒有旗標、沒有輿論卡、沒有區域狀態；區沒寫是全城。
+
+| `id` | 怎麼開始 `start`（一個 JSON；`—` 是沒有，只由效果開） | 另外由效果開（內容 1C 接上） |
+|---|---|---|
+| `new_year` | `{"every_days":120,"first_day":1}` | 特攻姬或櫻町的任務點 |
+| `scarlet_night` | `{"when":{"kind":"favor","key":"doujin","min":30},"chance":0.03}` | `pth_idol` 與 `fc_festival` 的任務點 |
+| `council` | `{"every_days":60}` | `fc_banquet` 的任務點 |
+| `sakura_fest` | — | `pth_idol` 的任務點 |
+| `contract_season` | `{"every_days":45}` | — |
+| `flood` | `{"chance":0.02}` | 伊萊莎線的任務點 |
+| `summer_fest` | `{"every_days":120,"first_day":60}` | — |
+| `armistice` | `{"every_days":120,"first_day":40}` | — |
+| `masquerade` | — | `fc_rose` 的任務點 |
+| `bead_night` | `{"every_days":60}` | `fc_doujin` 的任務點 |
+| `miss_coast` | `{"every_days":90}` | `fc_tokko` 的任務點 |
+| `graduation` | `{"every_days":120,"first_day":80}` | — |
+| `sandstorm` | `{"chance":0.02}` | — |
+| `pink_night` | — | `rg_queen` 的任務點 |
+
+⚠ 待使用者確認（轉換器照現在的寫法轉，不猜）：櫻祭與假面夜的「勢力好感 ≥ 30 時每天 3%」沒有寫成 `start`，因為建議表寫的是區（櫻町、玻璃海岸）的好感，而好感記在勢力上、沒有勢力叫櫻町或玻璃海岸；緋夜祭照 8.2 表的「同人眾的好感夠高」寫成同人眾，建議表寫的是四十二番街。建議表的「港區」寫成舊港（緋夜祭的場地是舊港貨櫃場）。
+
 ## 9. 行規
 
 邊緣行者沒有公會，但有規矩。這些規矩是**委託系統的預設值**——遵守它們是常態，打破它們有具體的後果（街頭信譽）。

@@ -5118,3 +5118,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3642 | 0jh 乙：讀檔之後 `state.packs` 是 `packsAfterLoad(存檔記的, 現在套上的)`（沒有就沒有這個欄位）：找不到的包讀過一次再存，存檔照樣記得；包回來再讀（介面 `saves.loadRaw`，含「繼續」）套得回去、`report.save` 沒有提醒；包還沒回來時每次讀都再提醒一次。`Game.packs`、載入報告、介面的 `packsInUse()` 只有實際套上的。 | 0jh；dev/adr/0121；DATA 15.5；UI 15.3 | engine/tests/shell/0jh-keep-missing-packs.test.ts、ui/tests/editor/0jh-keep-missing-packs.test.ts、engine/tests/core/M7-core-pack.test.ts |
 | 3643 | 0jh 丙：換包（`setPacks`）之後 `state.packs` 只記這次實際套上的（等於 `Game.packs`），`report.save` 照舊拿換之前的記錄比；撤退、回到快照（`rewind`、`restoreFrom`）之後 `state.packs` 跟著現在的走，不退回快照那一刻。 | 0jh；dev/adr/0121 | engine/tests/shell/0jh-keep-missing-packs.test.ts |
 | 3644 | 0jl：歡場開場「代班接待那位編輯」（`ev_q_org_pleasure_editor`）有一個不進成人場景、沒有篩選標籤與打工做法限制的選項「只陪對方喝酒，套對方的話」（交涉 10），成功設 `story:org_pleasure_got`（接下一步記憶卡），失敗下一班再排一次。 | 0jl | tests/data/0jl.test.ts |
+| 3645 | 0ji：標題畫面讀檔／「繼續」：換頁完成後才打開世界包報告，已開著不重複開 | 0ji | ui/tests/fix/0ji-small-ui.test.ts |
+| 3646 | 0ji：開頭小視窗不蓋在中間人的店上 | 0ji | ui/tests/quest/M6-ui-quest.test.ts |
+| 3647 | 0ji：中間人本人不在，原因接營業時間 | 0ji | engine/tests/features/0r-3-host.test.ts |
+| 3648 | 0ji：輿論戰結算摘要只留結果句，沒有「後果：」 | 0ji | engine/tests/features/M5-opinion.test.ts |
+| 3649 | 0cs-1B：LIFE 8.2.1 的城市大事兩張表轉出恰好 14 筆（id 照 0cs-1 工單），unresolved 為空，每筆有出處；查不到區、區域狀態或輿論卡的整筆放著不轉。 | 0cs-1B | tools/import/tests/test_0cs1.py |
+| 3650 | 0jj：人在這一塊街區的設施裡、那間店現在沒開時，說話面板的原因句是「<名>在<設施名>裡，店現在沒開（營業時間：…）。」，不叫人走進去；營業時間的字與 world 的 `hoursText` 一字不差；開著的店照舊「走進去找找」。 | 0jj | engine/tests/features/0jj-closed-hint.test.ts |
+| 3651 | 0jj：雷清晨與上午的出沒表不寫小賭場那一間（站在中城段・南的街上），不在打烊的店裡。 | 0jj | engine/tests/features/0jj-closed-hint.test.ts |
+| 3652 | 0jj：匯入器把設計書結果敘述的句號補回：結果的字句尾有句號（已有句尾標點的不補），蜜腺「接受流動體驗」的結果句是「流動體驗結束，你的身體輕了一些，也比之前安靜。」。 | 0jj | tools/import/tests/test_0jj.py |
+| 3653 | 0cs-1A：同一件城市大事同時只在一個階段（預告或進行中）。 | 0cs-1A | engine/tests/features/0cs-1-city-events.test.ts |
+| 3654 | 0cs-1A：`state.flags` 裡的 `city_event:*` 旗標都對得到 `state.ext.cityevent` 的預告（含 `soon_flags`）或進行中。 | 0cs-1A | engine/tests/features/0cs-1-city-events.test.ts |

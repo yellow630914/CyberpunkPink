@@ -280,6 +280,8 @@ export function closeDraft(run: Run, action: string, o: { outcome?: Outcome } = 
     if (foldBeats(run.state, foldKey('opinion', w.id)).some((b) => b.text === text)) { run.plain.push(resultPlain(r)); tail = text } // 摘要的最後仍是結果那一句
     else run.note(text, { tag: 'opinion.end', data: { outcome }, plain: resultPlain(r) })
   }
-  const d = run.draft(action, outcome, run.beats.map((b) => b.text).join('') + tail, { war: null })
+  // 摘要：沒有收進前面的結果句時就是每一拍接起來；收進了的（tail）摘要不再接「後果：…」那一拍（結算卡的「後果」清單已經寫了；0ji），只留其他的拍與結果句
+  const summary = tail ? run.beats.filter((b) => !b.text.startsWith('後果：')).map((b) => b.text).join('') + tail : run.beats.map((b) => b.text).join('')
+  const d = run.draft(action, outcome, summary, { war: null })
   return attachActivityEnd(d, end)
 }

@@ -8,7 +8,7 @@ import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, inFacilit
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
 import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, readFixer, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
-import { shopClosedReason } from './shop'
+import { shopClosedReason, shopHoursText } from './shop'
 
 declare module '../../core' {
   interface HookMap {
@@ -265,12 +265,13 @@ export function fixerGate(k: Kernel, state: GameState, fixer: FixerEntry): strin
 }
 
 /**
- * 中間人本人不在店裡（D17；SITES 17.4）：只在設施的小地圖裡看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡。」。
+ * 中間人本人不在店裡（D17；SITES 17.4）：只在設施的小地圖裡看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡（營業時間：…）。」（店的資料有營業時間才加括號；0ji）。
  */
 export function fixerAway(k: Kernel, state: GameState, fixer: FixerEntry): string | null {
   if (!inFacilityRoom(k, state) || fixer.npc === '' || !k.conditions.kinds().includes('npc_here')) return null
   if (k.conditions.test({ kind: 'npc_here', npc: fixer.npc }, { state, stats: k.stats, timeRules: k.timeRules })) return null
-  return `${fixer.name ?? fixer.id}現在不在店裡。`
+  const hours = shopHoursText(k, fixer)
+  return `${fixer.name ?? fixer.id}現在不在店裡${hours ? `（營業時間：${hours}）` : ''}。`
 }
 
 /** 站在這間設施上找得到的中間人（fixersHere）。 */

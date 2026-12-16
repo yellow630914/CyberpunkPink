@@ -43,7 +43,8 @@ const elsewhere = computed(() => eng.inBattle || eng.scene.active() || eng.event
 // 視窗蓋在它們上面會擋操作；改成角落一張不吃點擊的小卡（badge）
 const mode = computed<'intro' | 'window' | 'result' | null>(() => {
   if (elsewhere.value) return null
-  if (intro.value) return 'intro'
+  // 0ji：開頭小視窗不蓋在中間人的店上面（要先按「現在不管」才點得到店）；店關掉之後再出現
+  if (intro.value) return ui.top?.name === 'fixer' ? null : 'intro'
   if (win.value) return win.value.step === 'wait' ? null : 'window'
   if (result.value && result.value.seq > closedResult.value) return 'result'
   return null

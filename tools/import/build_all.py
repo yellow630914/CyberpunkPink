@@ -67,6 +67,7 @@ STEPS = [
     ('npc_shells.py', []),   # IMP-42：流竄 AI 殼、npc_crow、npc_shirayuri 補進 npc.json
     ('world_npc_gen.py', []),   # IMP-58：生成 NPC 的規則 npc_gen（每區一筆，含出沒範本）與名字池 name_pool（要在 world_geo.py 之後）
     ('build_slice_c.py', []),
+    ('city_events.py', []),   # 0cs-1B：城市的大事 city_event（LIFE 8.2.1；事件的條件可能檢查大事 id，所以在 events 之前；欄位表由 0cs-1A 交，沒有時正式包不收）
     ('events.py', []),
     ('defeat.py', []),
     ('quests.py', []),

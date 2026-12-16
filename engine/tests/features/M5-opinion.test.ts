@@ -970,6 +970,10 @@ describe('結束與四級結果（OPINION 5.1）', () => {
     const lines = end.timeline.filter((b) => b.text.startsWith('小勝：打完了')).map((b) => b.text)
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatch(/^小勝：打完了，/)
+    // 不變式 3648（0ji）：結算卡的摘要只留結果句，「後果：…」那一拍不再接進摘要（卡上的「後果」清單已經寫了）
+    const sum = String(end.outcome.summary)
+    expect(sum).toContain('小勝：打完了')
+    expect(sum).not.toContain('後果：')
     // 給敘事的白話照樣有
     expect(end.narration?.results?.length ?? 0).toBeGreaterThan(0)
   })

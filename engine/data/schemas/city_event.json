@@ -1,0 +1,325 @@
+{
+  "kind": "city_event",
+  "description": "城市的大事（LIFE 8.2、EVENTS 165、OPINION 5.3；features/cityevent/model.ts 的 eventProblems；dev/work/0cs-1-city-events.md）：一件大事先預告幾天、再進行幾天、然後冷卻。進行中立旗標 city_event:<id>、給那幾區加區域狀態、輿論戰翻它的城市事件卡。一件大事一筆，不可蓋。",
+  "x-cpp": {
+    "category": "world",
+    "group": "城市的大事",
+    "label": "城市的大事",
+    "edit": "form",
+    "order": 35
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "和現有旗標一致：旗標 city_event:<id> 是進行中。例：scarlet_night。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "help": "玩家看得到的名字（「緋夜祭」）。",
+        "order": 1
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "一兩句說明",
+        "help": "大事進行中顯示在主畫面與牆報；開始那一則城市傳聞用它。",
+        "order": 2
+      }
+    },
+    "notice": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "預告的句子",
+        "help": "選填：預告那一則城市傳聞的字，{name} 換成名稱、{days} 換成離開始還有幾天。沒寫是「{name}再過 {days} 天。」",
+        "order": 3
+      }
+    },
+    "announce_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 14,
+      "x-cpp": {
+        "label": "預告幾天",
+        "help": "選填：0～14，預設 3（EVENTS 165）。0 是不預告，當天就開始。",
+        "order": 4
+      }
+    },
+    "days": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14,
+          "x-cpp": {
+            "label": "固定的天數"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "x-cpp": {
+            "label": "[最少, 最多]"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "持續幾天",
+        "help": "1～14 的整數，或 [最少, 最多]（開始時照存檔種子擲）。最少不能大於最多。",
+        "widget": "json",
+        "order": 5
+      }
+    },
+    "districts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "哪幾區",
+        "help": "選填：區的 id；沒寫是全城。states 沒寫 district 的狀態套到這裡的每一區。",
+        "widget": "tags",
+        "ref": "district",
+        "order": 6
+      }
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "區域狀態",
+              "help": "區域狀態（district_state）的 id。",
+              "ref": "district_state",
+              "order": 0
+            }
+          },
+          "district": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "區",
+              "help": "選填：只加在這一區；沒寫套到大事的每一區（那時大事要有 districts）。",
+              "ref": "district",
+              "order": 1
+            }
+          },
+          "vars": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "選項"
+              }
+            },
+            "x-cpp": {
+              "label": "變數",
+              "help": "選填：{ 變數名: 選項 id }，要是這一種狀態有的變數；沒寫的照種子擲。",
+              "widget": "json",
+              "order": 2
+            }
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一筆區域狀態"
+        }
+      },
+      "x-cpp": {
+        "label": "進行中加的區域狀態",
+        "help": "選填：大事進行中給那幾區加的區域狀態（來源 city，天數等於大事的天數；結束時自己到期）。",
+        "order": 7
+      }
+    },
+    "start": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "cpp:requires",
+          "x-cpp": {
+            "label": "條件",
+            "help": "選填：核心條件 { kind, … }（旗標、勢力好感、任務……）；每天 08:00 檢查一次，成立才有機會開始預告。",
+            "dialect": "condition",
+            "order": 0
+          }
+        },
+        "chance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "機率",
+            "help": "選填：條件成立的那一天擲中才開始預告（大於 0、最多 1，預設 1）。",
+            "order": 1
+          }
+        },
+        "every_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650,
+          "x-cpp": {
+            "label": "固定週期（天）",
+            "help": "選填：從第一天起每隔幾天預告一次；和條件同時寫時兩個都要成立。",
+            "order": 2
+          }
+        },
+        "first_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "第一次是第幾天",
+            "help": "選填：固定週期從第幾天起算（預設第 1 天）。",
+            "order": 3
+          }
+        },
+        "cooldown_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650,
+          "x-cpp": {
+            "label": "冷卻（天）",
+            "help": "選填：結束後幾天內不再開；寫在這裡的優先於大事自己的冷卻。",
+            "order": 4
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "自己開始的方式",
+        "help": "選填：沒寫的大事只能由效果 city_event（事件、任務的選項）開始。",
+        "order": 8
+      }
+    },
+    "cooldown_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650,
+      "x-cpp": {
+        "label": "冷卻（天）",
+        "help": "選填：結束後幾天內不再開（預設 30；效果也不能再開）。",
+        "order": 9
+      }
+    },
+    "soon_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "預告期間多立的旗標",
+        "help": "選填：預告期間多立這幾個旗標、進行中清掉（例：緋夜祭的 city_event:hiyasai_eve、理事會年會的 city_event:council）。",
+        "widget": "tags",
+        "order": 10
+      }
+    },
+    "opinion_card": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "輿論戰的城市事件卡",
+        "help": "選填：進行中輿論戰固定翻這一張城市事件卡（city_card 的 id）。同時好幾件時照大事 id 排序取第一件。",
+        "ref": "city_card",
+        "order": 11
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "選填：內容篩選用；玩家關掉其中一個，這件大事不開始。",
+        "widget": "tags",
+        "order": 12
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "text",
+    "days"
+  ],
+  "examples": [
+    {
+      "id": "ce_demo_min",
+      "name": "測試的大事",
+      "text": "街上出了一件事。",
+      "days": 2
+    },
+    {
+      "id": "ce_demo_full",
+      "name": "測試祭典",
+      "text": "整條街都在辦祭典。",
+      "notice": "{name}再過 {days} 天就要開始了。",
+      "announce_days": 2,
+      "days": [
+        2,
+        4
+      ],
+      "districts": [
+        "hive"
+      ],
+      "states": [
+        {
+          "state": "festival",
+          "district": "hive",
+          "vars": {
+            "mood": "lively"
+          }
+        },
+        {
+          "state": "festival"
+        }
+      ],
+      "start": {
+        "when": {
+          "kind": "flag",
+          "key": "ce_demo_go"
+        },
+        "chance": 0.5,
+        "every_days": 30,
+        "first_day": 10,
+        "cooldown_days": 20
+      },
+      "cooldown_days": 25,
+      "soon_flags": [
+        "city_event:ce_demo_eve"
+      ],
+      "opinion_card": "city_festival",
+      "tags": [
+        "tg_demo"
+      ]
+    }
+  ]
+}

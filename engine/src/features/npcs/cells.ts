@@ -11,6 +11,7 @@ import { facilityRoomDef, gridHere, gridPeople, hash32, inFacilityRoom, isBlockM
 import { cityIds, hauntHere, meetsHere, npcOf, placeOf, resolveHaunt, whereIs } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
+import { closedHoursNow } from './hours'
 import { roomPeople } from './room'
 import { passerPeople, streetRules, walkCell } from './street'
 
@@ -109,7 +110,7 @@ export function npcNear(k: Cx, state: GameState, id: string): boolean {
 }
 
 /**
- * 他在這一塊街區的某一間設施裡（街上的格子圖看不到室內的人）：回「<名>在<設施名>裡。」；不是這個情形是 null（0je：名冊寫「現在在這一塊（半夢…）」，說話面板不能寫不在這裡）。
+ * 他在這一塊街區的某一間設施裡（街上的格子圖看不到室內的人）：回「<名>在<設施名>裡：走進去找找。」；店現在沒開寫「<名>在<設施名>裡，店現在沒開（營業時間：…）。」（0jj；營業時間和門口同一份）；不是這個情形是 null（0je：名冊寫「現在在這一塊（半夢…）」，說話面板不能寫不在這裡）。
  * 設施名照街區內容的設施（標記或種類）：和名冊的 whereNowView 同一個寫法。
  */
 function inFacilityHere(k: Cx, state: GameState, id: string): string | null {
@@ -121,7 +122,9 @@ function inFacilityHere(k: Cx, state: GameState, id: string): string | null {
   const key = rec(all[at.facility]) ? at.facility : Object.keys(all).find((m) => rec(all[m]) && all[m].type === at.facility)
   const f = key !== undefined ? all[key] : undefined
   const name = rec(f) && typeof f.name === 'string' && f.name.trim() !== '' ? f.name : (key ?? at.facility)
-  return `${npcOf(k, state, id)?.name ?? id}在${name}裡：走進去找找。`
+  const who = npcOf(k, state, id)?.name ?? id
+  const closed = rec(f) ? closedHoursNow(k, state, f) : null
+  return closed !== null ? `${who}在${name}裡，店現在沒開（營業時間：${closed}）。` : `${who}在${name}裡：走進去找找。`
 }
 
 /**

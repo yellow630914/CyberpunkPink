@@ -10,6 +10,7 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
+import { useUi } from '../../src/stores/ui'
 import { markerLayout, markersOf } from '../../src/lib/questView'
 import { interactRows } from '../../src/lib/peopleView'
 import MainScreen from '../../src/screens/MainScreen.vue'
@@ -280,6 +281,17 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
       expect(clean(h)).toContain('data-quest-window')
     }
     expect(seen).toBe(true)
+  })
+
+  it('不變式 3646（0ji）：開頭那一幕不蓋在中間人的店上面：店在最上面時讓出，店關掉之後才出現', async () => {
+    const { e, pinia } = start()
+    await stand(e, ALIAN)
+    expect(e.quest.intro()).not.toBeNull()
+    const ui = useUi()
+    ui.open('fixer')
+    expect(clean(await render(pinia, QuestDialog))).not.toContain('data-quest-intro')
+    ui.closeAll()
+    expect(clean(await render(pinia, QuestDialog))).toContain('data-quest-intro')
   })
 
   it('開頭那一幕：走進阿蓮雜貨彈出，「接下來／現在不管」；現在不管之後不再問、接下來日誌多一條', async () => {

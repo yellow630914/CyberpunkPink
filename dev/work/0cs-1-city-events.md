@@ -136,7 +136,7 @@
   5. 輿論戰：大事進行中 `flipCity` 翻到它的 `opinion_card`；沒有大事時照舊。
   6. 載入：`start.when` 寫錯、`states.state` 查不到、`opinion_card` 查不到 → `ContentError`；正式包載入 0 錯誤、W30 不再出現。
   7. 存檔來回（`save`／`load`）、回退一步（undo）之後狀態一致。
-  8. 不變式（待編號）：同一件大事同時只會在一個階段；旗標與 `state.ext.cityevent` 一致。
+  8. 不變式（3653～3654）：同一件大事同時只會在一個階段；旗標與 `state.ext.cityevent` 一致。
 
 ## 1B 轉換器與設計書（交給 cpp-data）
 
