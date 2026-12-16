@@ -643,7 +643,7 @@
 - **登場**：$a 身邊最近的人：隊伍裡親密度最高的夥伴；沒有時，依區生成的路人。
 - **開場**：感載的數字停在那裡不往下掉，過了一個小時開始自己往上爬。你的手指碰到什麼都覺得燙，連外套的布料擦過手臂都讓你停下腳步。
 - **選項**：
-  1. 用冷卻劑壓下去（不擲，`need: has_item { id: it_coolant }`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset }`（之後再來一次這件）。
+  1. 用冷卻劑壓下去（不擲，`need: has_item { id: it_coolant }`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset, text: 蠕蟲還在，之後還會再發作。 }`（之後再來一次這件）。
   2. 去找改造師（義體學 12，付現金 300）。大成功：`malware_clean { id: mw_heat_worm }`、旗標 `worm_source`（知道是哪一件二手義體帶來的）；成功：`malware_clean { id: mw_heat_worm }`；失敗：只壓到潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；大失敗：`cyber_lock { slot: intimate, on: true, hours: 12 }`（義體的功能被鎖 12 小時）。
   3. 忍到它過去（定力 16）。成功：感載 +10，退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；失敗：感載 +40、餘韻 +1。
   4. 找一個人（誘惑 10）。成功：感載 −100、蠕蟲退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`

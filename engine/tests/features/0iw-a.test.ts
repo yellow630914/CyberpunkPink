@@ -154,6 +154,7 @@ const WANT: Record<string, string> = {
   'event/wa_col_stay_leave/options/0/outcomes/fail/2': '腳還是沒往出口走。下一次走進群落，這股不想走的感覺還會回來。',
   'event/wa_col_stay_leave/options/1/outcomes/fail/2': '腳還是沒往出口走。下一次走進群落，這股不想走的感覺還會回來。',
   'event/wa_col_stay_leave/options/2/outcomes/fail/2': '腳還是沒往出口走。下一次走進群落，這股不想走的感覺還會回來。',
+  'event/ev_ad_mw_worm_onset/options/0/outcomes/any/1': '蠕蟲還在，之後還會再發作。',
 }
 
 describe('0iw-A 正式包', () => {
@@ -162,9 +163,9 @@ describe('0iw-A 正式包', () => {
     expect(got).toEqual(WANT)
   })
 
-  it('沒有帶 text 的 event_seed 只剩工單列為不補的（任務點 3c 第一次排、發情蠕蟲的「之後再來一次」）', () => {
+  it('沒有帶 text 的 event_seed 只剩工單列為不補的（任務點 3c 第一次排；發情蠕蟲那筆使用者 2026-12-16 要補）', () => {
     const plain = formalSeeds().filter((s) => s.e.text === undefined).map((s) => s.path).sort()
-    expect(plain).toEqual(['event/ev_ad_mw_worm_onset/options/0/outcomes/any/1', 'quest/org_pleasure/nodes/5/success/effects/0'])
+    expect(plain).toEqual(['quest/org_pleasure/nodes/5/success/effects/0'])
   })
 
   it('正式包每一筆 event_seed 照引擎的檢查都合格（text 不是空白、200 字以內）；載入整包不出錯', () => {

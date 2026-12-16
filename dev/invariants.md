@@ -4960,7 +4960,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3485 | 0iw-A：事件視窗：選項結果裡的 `event_seed.text` 進收尾那一份報告的 `narration.results` 與 `outcome.summary`；寫在失敗那一組的只在失敗時出現。 | 0iw-A | tests/features/0iw-a.test.ts |
 | 3486 | 0iw-A：介面照現有的方式顯示：沒有 AI 正文時日誌那一則與結果卡的 `prose`（摘要）有那一句；有 AI 正文時摘要列仍有；結果卡沒有即時正文時畫 `result.prose`。 | 0iw-A | ui/tests/fix/0iw-a.test.ts |
 | 3487 | 0iw-A：轉換器：`` `event_seed { id, text }` `` 讀成 `{ kind, id, text }`（全形標點不用引號、引號裡的半形逗號與空白保留、前後空白去掉）；多出來的鍵、空白或超過 200 字的 `text` 記 `field-mismatch`（hold）不轉；選項一行裡「失敗：」那一組的反引號不被切開。 | 0iw-A | tools/import/tests/test_0iw.py |
-| 3488 | 0iw-A：正式包：第 2.1 節表上「補」的 11 筆各帶那一句（逐路徑相等），沒帶 `text` 的 `event_seed` 只剩表上「不補」的 2 筆。 | 0iw-A | tests/features/0iw-a.test.ts |
+| 3488 | 0iw-A：正式包：第 2.1 節表上「補」的 12 筆各帶那一句（逐路徑相等），沒帶 `text` 的 `event_seed` 只剩表上「不補」的 1 筆（任務點 3c 第一次排；發情蠕蟲那筆使用者 2026-12-16 要補，共 12 筆）。 | 0iw-A | tests/features/0iw-a.test.ts |
 | 3489 | 0dp-7：`oth_dolly` 進包：`line: other`、八點、每點有正文、沒有標籤；開頭是 `npc` 多莉在薔薇驛、讀多莉親密度 20 以上 | 0dp-7 | tests/data/0dp-7.test.ts |
 | 3490 | 0dp-7：旗標：讀的都有人寫、任務索引有寫入者；立的有人讀或是結局；全部 `oth_dolly_` 開頭；載入檢查沒有問題 | 0dp-7 | tests/data/0dp-7.test.ts |
 | 3491 | 0dp-7：② 四個辦法：交涉 16、亮身分（黑泉好感 40）13、塞錢 C$1200 不擲、騷動 16；成功立 `passed`，有檢定的失敗立 `seized`；地點照上表 | 0dp-7 | tests/data/0dp-7.test.ts |
