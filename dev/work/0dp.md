@@ -74,7 +74,7 @@
 | D4 | 培養槽裡的人 | EVENTS_CITY:1918；`quest_hook:nectar_tank_person`、`nectar:b2_person` | 只有一句：打開培養槽救出手腕戴蜂巢互助會手環的人 | 同上 | 有：`map_st_sanatorium`、伊蓮娜、蜜腺線 fc_nectar；與舊母帶（B2.4 的四十七人）可銜接 | 3～5 | 無；題材是生體實驗，要避免血腥與懷孕 |
 | D5 | 休養病房 | EVENTS_CITY:1927；`quest_hook:nectar_ward` | 只有一句：帶一位病人離開 | 同上 | 同 D4 | 3～5 | 無 |
 | D6 | 親衛隊三位隊長的關係線（阿圭、小鈴、大和田） | QUESTS:1259（pth_idol ②）、PLAN:122；旗標 `pth_idol_cap_kei`／`_rin`／（大和田的旗標要查） | 個性有（穩的老派應援人、會剪片的、有錢愛出風頭）；關係線「之後寫」 | 沒有 NPC 條目（npc 清單沒有阿圭、大和田；npc_rin 是鬼塚凜，不是小鈴） | 有：pth_idol ② 的選擇旗標。沒有：三個固定 NPC 的條目；MEDIA 9.3 的「做過頭」旗標讀取 | 每人 2～4，共 6～12，另 3 個 NPC | 設計書沒寫 |
-| D7 | 多莉的「夾層」 | NPCS:1672（多莉條目的鉤子；TODO：夾層裡的人要過黑泉私兵的檢查哨，玩家替他擋一輛車）；BOND_QUESTS bq_dolly 沒有 | 只有一句，「夾層的事」本身是什麼也沒寫 | 沒寫 | 有：npc_dolly、npc_jonah、fc_rose、fc_blackspring、fc_bare。沒有：夾層的定義（是什麼、在哪）與檢查哨的設計，要先問使用者 | 2～4 | 無 |
+| D7 | 多莉的「夾層」 | NPCS:1672（多莉條目的鉤子；TODO：夾層裡的人要過黑泉私兵的檢查哨，玩家替他擋一輛車）；BOND_QUESTS bq_dolly 沒有 | 只有一句，「夾層的事」本身是什麼也沒寫（更正，工單 0dp-7：這個說法有誤，夾層在 NPCS 多莉的「秘密」裡寫得很清楚：油罐車後半截的夾層，每月兩趟夜車，載剛逃出農場的人，沿黑泉圍牆外的小路送到傳教所，由約拿接手，瞞著瑪拉；缺的只有檢查哨那一段的設計，已由使用者 2026-12-16 的大綱補上，寫成 `oth_dolly`） | 沒寫 | 有：npc_dolly、npc_jonah、fc_rose、fc_blackspring、fc_bare。沒有：夾層的定義（是什麼、在哪）與檢查哨的設計，要先問使用者 | 2～4 | 無 |
 | D8 | 布丁的三戰兩勝 | SITES:200、NPCS:1530 的 TODO | 只有一句：贏了布丁他才肯開口，輸贏各接一條對話 | bq_pudding／nb_pudding 都沒有「三戰兩勝」；是否已被覆蓋要確認 | 有：npc_pudding、街機的格鬥小遊戲（若已做） | 1～2 | 無 |
 | D9 | 凪的連載 | NPCS:1611 的 TODO | 已經寫成 `nb_nagi`（BOND_QUESTS:1160） | **條目過時，不用寫**；NPCS 的 TODO 建議在別的工單刪掉 | — | 0 | — |
 

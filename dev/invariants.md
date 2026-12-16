@@ -2055,7 +2055,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1513 | **病歷外流**：效果 `record_leak { faction }`（medical；AI 可用）把旗標 `record_leak:<勢力>` 設成 true，重複一樣；勢力要查得到；條件 `record_leak { faction }` | EVENTS 147 | 同上「1513」 |
 | 1514 | **一則傳聞（暫定佔位）**：效果 `rumor { text?, district? }`（director；AI 可用）把計數器 `rumor:heard` +1、報告一行「聽到一則傳聞：<text>」（沒寫 text 是「聽到一則傳聞。」）；text 最多 80 字；SERIES 的線索池做好之後改成從池子挑 | EVENTS 638；AI_TASKS 3.1 | 同上「1514」 |
 | 1515 | **搜家沒收違禁品**：效果 `home_seize { legal?, n? }`（home；**內建專用**）從主角住處不在保險箱與暗格的箱子裡，拿走 legal（預設 banned）對上的物品整種，最多 n 種（預設全部）；照 `home_burgle` 的固定亂數挑；沒有家或沒有可拿的整筆拿掉並提醒 | EVENTS 4.6 | 同上「1515」 |
-| 1516 | **事件開出委託**：效果 `start_commission { fixer?, type?, scale?, why? }`（fixer；內建專用，AI 的 commission_gen 之後再接）用 `generate` 照模板生成一件委託（fixer 沒寫是主角所在那一區的第一位中間人），放進那位中間人的「指名的委託」（`ext.fixer.pushed`），在他的板子上排第一、七天內有效；生成不成整筆拿掉並提醒；同一份存檔同一刻結果固定 | EVENTS 17、144、547 | 同上「1516」 |
+| 1516 | **事件開出委託**：效果 `start_commission { fixer?, type?, scale?, why? }`（fixer；內建專用，AI 的 commission_gen 之後再接）用 `generate` 照模板生成一件委託（fixer 沒寫是主角所在那一區的第一位中間人；寫了 type 而他不做這一類、或這一區沒有中間人時，改找做這一類的中間人，見 0iz-A 的不變式），放進那位中間人的「指名的委託」（`ext.fixer.pushed`），在他的板子上排第一、七天內有效；生成不成整筆拿掉並提醒；同一份存檔同一刻結果固定 | EVENTS 17、144、547 | 同上「1516」 |
 | 1517 | **委託的餘波**：`commission_rule.aftermath` 每一條 `{ state, faces?, target_class?, days? }`（faces：meat／net／opinion；target_class：corp／street／public；days 1～60）；委託做完（`settleDone`，失敗與撤退沒有）時，`aftermathEffects` 照順序挑對上的條目（狀態查不到略過；faces 有寫要有一段路線走了其中一面；target_class 有寫要有目標勢力且類別在裡面），各一筆內建的效果 `district_state`（區是委託的區、source commission、沒寫 days 照狀態擲）；預設一條 `{ state: gang_war, faces: [meat], target_class: [street] }`；輿論戰的大勝改變區域狀態不在這裡，由議題資料的 `on_end` 直接寫效果 `district_state` | DOWNTIME 6.1；COMMISSIONS 第 8 節；OPINION 第 9 節 | `tests/features/M7-district-aftermath.test.ts` |
 | 1518 | **介面**：主畫面地圖的標題列（這裡）、商店對話框的行情列、城市地圖挑到的那一區，用同一個元件 `DistrictStateTags` 列出區域狀態（「名字（剩多久）」，滑過看那句話），資料只從 `e.world.districtStates()`／`e.world.cityStates()`（引擎的 `districtStateView`／`cityStateView`）與 `shopView.districtStates` 讀，剩多久照引擎的 `leftText`；通往封住的橋的出口畫成「×」、title 是 `closed.reason`；格子上的 `world.pay` 拆成現金、帳戶兩項，`world.force` 拆成威嚇、交涉兩項（`hereItems`），接 `e.world.pay`／`e.world.force`（引擎的 `payBridge`／`forceBridge`），被擋下顯示引擎的原因 | DOWNTIME 6.3、6.2 封鎖 | `ui/tests/pending/M7-district-ui.test.ts`（原文在 dev/work/M7-district-ui.md） |
 
@@ -4876,11 +4876,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3401 | 環礁員工區九張固定子網的進入條件是那家企業的好感 20 以上（`net_map.requires`）；19 時 `fixedBlock` 擋下、原因寫好感，20 放行；潛網點不設 `when`、說明不寫員工證。 | 0iv | `engine/tests/features/0ij-b-places.test.ts`「進入條件是那家企業的好感 20 以上」；`tools/import/tests/test_0ij_b.py::test_net_map_requires_corp_favor` |
 | 3402 | 保固與老攤只寫在店的說明（`perks.notes`）：「售價已含一次原廠維修」「貨來路不明，可能藏著後門或追蹤器」；沒有新增免費修的邏輯或掛點（既有的記錄測試維持）。 | 0iv | `engine/tests/features/0ij-a.test.ts`「0iv：保固與老攤的效果寫在店的說明」 |
 | 3403 | 白石門一致：商店 6 件黑泉合法構裝、沒有 SKIN（既有，`test_0ij_b.py::test_blackspring_gate_shop`、`0ij-b-places.test.ts`「白石門的店」）；本單只改設計書句子，docs 檢查 0 個問題。 | 0iv | engine/tests/features/0ij-a.test.ts |
-| 3404 | 正式規則表 `roster_rule/default` 帶 `trust`：親密度 20；13 位夥伴對到各自的 `cp_<夥伴>_trust`（照 QUESTS「夥伴線」；小麥是 `cp_mugi_trust`、久我玲是 `cp_rei_trust`），13 個 npc 都在正式內容裡。內建的預設（`DEFAULT_ROSTER_RULES`）沒有 `trust`。（「預設規則有 trust」；engine/tests/data/M2-data-rules.test.ts 的 roster_rule 逐格比對把 `trust` 兩邊拿掉） | 0iq-B | engine/tests/features/0iq-b.test.ts |
-| 3405 | 任務檢查（`buildIndex` 的 `scanOther`）把每一筆 `roster_rule` 的 `trust.flags` 的值算成寫入來源，寫的人記 `roster_rule/<id>`；正式包任務線讀的 `cp_*_trust` 剛好就是那 13 個；0iq 資料測試的白名單不再有它們（「任務線讀的 cp_*_trust 剛好就是」；engine/tests/data/0iq-flag-writers.test.ts ①）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
-| 3406 | 委託做完（`activity.end`，kind `commission`、outcome `done`）時，照 `state.party` 的順序、略過主角，`trust.flags` 有他、親密度 ≥ `trust.affinity`（剛好等於也算）、`story:<旗標>` 還不是 `true` 的人，回傳變更 `{ op: 'flag', key: 'story:<旗標>', value: true }` 與一行「（名）開始信任你，說出了自己想要的東西。」；同時在隊上的兩位各立各的（「隊上的小麥親密度 25」「親密度剛好 20 也算」「已經立過不再寫」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3404 | 正式規則表 `roster_rule/default` 帶 `trust`：親密度 20；12 位夥伴對到各自的 `cp_<夥伴>_trust`（照 QUESTS「夥伴線」；小麥是 `cp_mugi_trust`；久我玲不在內，0ix 起她的 `cp_rei_trust` 由小任務立），12 個 npc 都在正式內容裡。內建的預設（`DEFAULT_ROSTER_RULES`）沒有 `trust`。（「預設規則有 trust」；engine/tests/data/M2-data-rules.test.ts 的 roster_rule 逐格比對把 `trust` 兩邊拿掉） | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3405 | 任務檢查（`buildIndex` 的 `scanOther`）把每一筆 `roster_rule` 的 `trust.flags` 的值算成寫入來源，寫的人記 `roster_rule/<id>`；正式包任務線讀的 `cp_*_trust` 是那 12 個加上小任務立的 `cp_rei_trust`（0ix）；0iq 資料測試的白名單不再有它們（「任務線讀的 cp_*_trust 剛好就是」；engine/tests/data/0iq-flag-writers.test.ts ①）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3406 | 委託做完（`activity.end`，kind `commission`、outcome `done`）時，先照 `state.party` 的順序、再照這一趟同行（名冊的 `tagalong`，角色要還在；0iw-A 起）的順序，略過主角、同一人只看一次，`trust.flags` 有他、親密度 ≥ `trust.affinity`（剛好等於也算）、`story:<旗標>` 還不是 `true` 的人，回傳變更 `{ op: 'flag', key: 'story:<旗標>', value: true }` 與一行「（名）開始信任你，說出了自己想要的東西。」；同時在隊上的兩位各立各的（「隊上的小麥親密度 25」「親密度剛好 20 也算」「已經立過不再寫」「隊上與同行各立各的」）。 | 0iq-B、0iw-A | engine/tests/features/0iq-b.test.ts |
 | 3407 | 實際走 `commission.finish`：旗標進狀態，做完那一份報告的 `narration.results` 有那一行；同隊親密度不夠的人不立（「實際做完一件委託」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
-| 3408 | 不立的情況：委託失敗（`failed`）、撤退（`retreat`）、別種活動（戰鬥）、不在隊上（只有親密度）、同行（名冊的 `tagalong`、不在 `state.party`）、親密度不夠、已經立過、不在 `trust.flags` 裡的人、主角自己；資料沒寫 `trust` 時什麼都不做（「不在隊上…都不立」「撤退（retreat）不立」「主角自己不算」「沒寫 trust 照舊」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
+| 3408 | 不立的情況：委託失敗（`failed`）、撤退（`retreat`）、別種活動（戰鬥）、不在隊上也不是同行（只有親密度）、親密度不夠、已經立過、不在 `trust.flags` 裡的人（隊上的或同行的都一樣）、主角自己；資料沒寫 `trust` 時什麼都不做。同行（名冊的 `tagalong`、不在 `state.party`）的人列在 `trust.flags` 就照同一個門檻立（使用者 2026-12-16，0iw-A；程式保留，久我玲 0ix 起不在 `trust.flags`），沒列的不立（「不在隊上…都不立」「撤退（retreat）不立」「同行：列在 trust.flags 的同行者會立」「主角自己不算」「沒寫 trust 照舊」）。 | 0iq-B、0iw-A | engine/tests/features/0iq-b.test.ts |
 | 3409 | 不回溯：做完委託時親密度不夠、之後親密度才到門檻，旗標不會自己立；下一次一起做完委託才立（「不回溯」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
 | 3410 | 載入檢查：`trust` 不是物件、少了 `affinity` 或 `flags`、多了別的鍵、`affinity` 不是 0～100 的整數、旗標名寫了 `story:` 或不是小寫英文數字底線 → `ContentError`（load）；`flags` 的 npc 不在 `npc` 內容裡 → `ContentError`（ready），訊息是「roster_rule/<id>.trust.flags.<npc>：npc 內容裡沒有 <npc> 這個人」（「旗標寫了 story:」「載入錯誤指到那一筆」）。 | 0iq-B | engine/tests/features/0iq-b.test.ts |
 | 3411 | 鉻娘線 4c：在委託 4 之後、讀 `fc_chrome_c_photo_done`；表演與交涉各一個 DC 19，成功立 `fc_chrome_anchored`、失敗立 `fc_chrome_pushed`；「不給她看」立 `fc_chrome_pushed`；4a／4b 照舊讀這兩個旗標；沒有 `dc_if`（照片與 `photo_whole` 是委託內部的連動，任務讀不到） | 0iq-C | engine/tests/data/0iq-c-quest-gaps.test.ts（鉻娘線） |
@@ -4934,3 +4934,152 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3459 | 任務日誌下一步缺多個條件時用「；」分開。 | 0iu-C | `engine/tests/features/0iu-c.test.ts` |
 | 3460 | 在格子圖上、視野外的人，原因句寫「在這一塊裡，只是你現在看不到」，不說他不在。 | 0iu-C | `engine/tests/features/M6-npc-people.test.ts`、`0gz-meet-visible.test.ts` |
 | 3461 | 沉溺條對玩家用「你」。 | 0iu-C | `ui/tests/fix/0iu-c.test.ts` |
+| 3462 | `oth_tower9` 進包：`line: other`、十一點、每點有正文、沒有標籤；quest 194、lore_entry 328、event 812 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「oth_tower9 在包裡、line 是 other、十一點…」「筆數」） |
+| 3463 | 開頭是 `auto`，條件是 `site:t9:nora_guide` 或 `site:t9:hebo_map` 任一（`flag.key`，沒有 `story:`）；兩旗標各有 0dp-0 的事件寫；只立一個也開、都沒有不開 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「開頭是 auto…」「兩個入口旗標各有…」「立刻跑…」） |
+| 3464 | 旗標：讀的都有人寫、任務索引有寫入者；立的有人讀（含 `text_if`）或是結局；全部 `oth_tower9_` 開頭，沒有舊附錄的 `t9_` 旗標；載入檢查沒有問題 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「旗標：讀的都有人寫…」「讀的旗標在任務索引裡…」「載入檢查…」；`0iq-flag-writers.test.ts`） |
+| 3465 | 地點與檢定照上表：九號塔 2～6F 各一點、機電層 B3、四號塔兩處（遙 F6、何伯 F2）、東側 F10、天井市場 F1；各檢定的技能與 DC | 0dp-3 | engine/tests/data/0dp-3.test.ts（「地點：…」「檢定：…」） |
+| 3466 | 沒有戰鬥、沒有成人場景、沒有計數器、沒有血腥與懷孕的字眼 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「沒有戰鬥、沒有成人場景…」） |
+| 3467 | ⑩ 是選做：沉溺 100 以上才開、⑪ 不把它當條件，只在正文分支讀它 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「一起唱一晚…」） |
+| 3468 | 結局恰好三個，各由 ⑪ 的一個選項走到；「蜂巢自己守」要 `fx_lian_bought_t9`，另兩個沒有條件；歷練點 60、不碰計數器，數字照第一節 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「結局恰好三個…」「蜂巢自己守要先有…」「報酬：…」） |
+| 3469 | 路線可達：靠一個入口旗標，除了「自己守」以外的旗標都立得起來；每條走到結局的路都經過 ⑧；⑧ 要五層旗標與何伯親密度 30，立 `oth_tower9_hebo_secret`、何伯親密度 +5 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「只靠一個入口旗標…」「每條走到結局的路都經過 ⑧…」「⑧ 要五層的旗標都有…」） |
+| 3470 | 何伯的揭露條目 `lore_secret_009` mode keyword、gate 讀 `story:oth_tower9_hebo_secret`；嵐、宵、諾瓦仍 off；`reveal_gates.json` 的 `NPCS:363` 是 `basis: line`、暫定、指到這條線，`flag_source.line` 指到立旗標那一行 | 0dp-3 | engine/tests/data/0dp-3.test.ts（「何伯的揭露條目…」「剩下三條…」「reveal_gates.json…」「QUESTS 裡 flag_source.line…」；`tools/import/tests/test_0db.py`、`test_imp51.py`） |
+| 3471 | 任務玩家文字（任務點 text、text_if、選項與結果的 text；不含 design_note、check）不含規則字眼：擲、失敗照「…」、照第 N 行、算完成／仍算、照走／照給、下限／不低於、事件導演、不進場景／沒有場景、用得到、權重／計數器、沒有標籤時／標籤不變、N 天冷卻、數值照、這一版、只給 AI。清單補在 0in-c 的設計字清單（TS 與 Python 兩份相同）。DC、「檢定」、I～V 級照 DECISIONS 2026-12-11 留在玩家文字，不在清單。 | 0is-B | engine/tests/features/0in-c-quest-design-note.test.ts、tools/import/tests/test_0in_c.py |
+| 3472 | 設計字檢查有白名單機制，每一條有理由、而且真的在包裡用到。目前一條：「II 級委託報酬下限」是規格的金額級距（DECISIONS 2026-12-11），先拿掉再檢查。 | 0is-B | engine/tests/features/0in-c-quest-design-note.test.ts、tools/import/tests/test_0in_c.py |
+| 3473 | 被清掉的規則句在該節點的 design_note，玩家文字是敘事；機制（check、dc、旗標、adult_scene 的 when）不動。 | 0is-B | engine/tests/features/0in-c-quest-design-note.test.ts、tools/import/tests/test_0in_c.py |
+| 3474 | 0iw-B 甲：同一件委託，一段做完時把那張地圖上開過的上鎖的門記進 `Run.doors`（地圖 id → 圖頁 id → `'x,y'`）；後面的段再開同一張地圖，那幾扇門一開始就是開的（`doorView` 是 `locked: false`、`opened: '門是開的'`），沒開過的照舊鎖著；中間那一段用別的地圖（版面一樣、id 不同）不受影響、也不記；進那一段的報告寫「前面的階段打開的那扇門還開著。」。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3475 | 0iw-B 乙：怎麼開的都算（破門、撬鎖、駭開，或拿著憑證、接管後走過去寫的同一個 `{ kind: 'door' }` 補丁）；用過的標記不算。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3476 | 0iw-B 丙：存檔來回之後仍保持（階段之間存、讀進新開的遊戲，`Run.doors` 一樣，下一段的新實例照樣是開的；地圖裡存讀也一樣）。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3477 | 0iw-B 丁：同一段重開地圖（撤離點離開再 `replay`）照套前面的段記下的門；這一段裡才開的不記。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3478 | 0iw-B 戊：換一件委託不繼承：做完一件、再接另一件用同一張地圖，門照版面鎖著，新的 `Run` 沒有 `doors`；同一件再接一次也一樣。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3479 | 0iw-B 己：正式包的押金照玩家的路走：第 2 段破門進主管室，存檔來回之後進第 3 段，主管室的門 (4,2) 是開的、(4,6) 照舊鎖著，不拿憑證直接走到保險櫃動得了手；做完之後再接一次押金，第 1 段的門照版面鎖著。 | 0iw-B | engine/tests/features/0iw-b.test.ts |
+| 3480 | 0iw-A：名冊的信任旗標：委託做完時，這一趟同行（名冊的 `tagalong`、不在 `state.party`、不必在名冊上）的人列在 `roster_rule.trust.flags` 就照同一個門檻立 `story:<旗標>`（剛好 20 立、19 不立），沒列的同行者不立；同行的人委託失敗、撤退、別種活動不立，已立過不再寫，不回溯。 | 0iw-A | tests/features/0iq-b.test.ts |
+| 3481 | 0iw-A：先看隊伍、再看同行；同一人同時在隊上與同行只立一次；同行名單裡的主角與已經不在 `state.actors` 的角色略過；結果行照這個順序。 | 0iw-A | tests/features/0iq-b.test.ts |
+| 3482 | 0iw-A：實際走召集（`muster`，柚排同行：不在名冊上也排得進；0ix 起測試改用柚，久我玲不在 `trust.flags`）與 `commission.finish`：狀態立起 `story:cp_yuzu_trust`，做完那一份報告的 `narration.results` 有「柚開始信任你，說出了自己想要的東西。」。 | 0iw-A | tests/features/0iq-b.test.ts |
+| 3483 | 0iw-A：`event_seed.text` 的格式：寫了就要是不是空白、200 字以內的字串（剛好 200 收），否則驗證錯誤、整批不收；AI 與玩家的來源照舊不能用。 | 0iw-A | tests/features/0iw-a.test.ts |
+| 3484 | 0iw-A：`event_seed.text` 是這一筆成立時的白話（去前後空白）：擲中寫、沒擲中（`p`）不寫也沒有變更；那件已經排著時照樣寫、`seeded` 不重複記（`since` 不變）；沒寫 `text` 照舊沒有白話、已排著的整筆拿掉。 | 0iw-A | tests/features/0iw-a.test.ts |
+| 3485 | 0iw-A：事件視窗：選項結果裡的 `event_seed.text` 進收尾那一份報告的 `narration.results` 與 `outcome.summary`；寫在失敗那一組的只在失敗時出現。 | 0iw-A | tests/features/0iw-a.test.ts |
+| 3486 | 0iw-A：介面照現有的方式顯示：沒有 AI 正文時日誌那一則與結果卡的 `prose`（摘要）有那一句；有 AI 正文時摘要列仍有；結果卡沒有即時正文時畫 `result.prose`。 | 0iw-A | ui/tests/fix/0iw-a.test.ts |
+| 3487 | 0iw-A：轉換器：`` `event_seed { id, text }` `` 讀成 `{ kind, id, text }`（全形標點不用引號、引號裡的半形逗號與空白保留、前後空白去掉）；多出來的鍵、空白或超過 200 字的 `text` 記 `field-mismatch`（hold）不轉；選項一行裡「失敗：」那一組的反引號不被切開。 | 0iw-A | tools/import/tests/test_0iw.py |
+| 3488 | 0iw-A：正式包：第 2.1 節表上「補」的 12 筆各帶那一句（逐路徑相等），沒帶 `text` 的 `event_seed` 只剩表上「不補」的 1 筆（任務點 3c 第一次排；發情蠕蟲那筆使用者 2026-12-16 要補，共 12 筆）。 | 0iw-A | tests/features/0iw-a.test.ts |
+| 3489 | 0dp-7：`oth_dolly` 進包：`line: other`、八點、每點有正文、沒有標籤；開頭是 `npc` 多莉在薔薇驛、讀多莉親密度 20 以上 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3490 | 0dp-7：旗標：讀的都有人寫、任務索引有寫入者；立的有人讀或是結局；全部 `oth_dolly_` 開頭；載入檢查沒有問題 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3491 | 0dp-7：② 四個辦法：交涉 16、亮身分（黑泉好感 40）13、塞錢 C$1200 不擲、騷動 16；成功立 `passed`，有檢定的失敗立 `seized`；地點照上表 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3492 | 0dp-7：③ 讀 `seized` 立 `held`；④ 三條路（談判 19、贖金 C$6000、闖進去）都到 `freed`；4a 是四名 `en_bs_trooper`、III 級、戰敗 `farm`；沒有血腥與懷孕的字眼 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3493 | 0dp-7：⑤ 讀 `passed` 或 `freed`；⑥ 立 `introduced`、多莉親密度 +5；結局恰好兩個、各由 ⑦ 的一個選項走到；不碰計數器、沒有成人場景；被扣的路沒有 ④、4a 到不了傳教所 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3494 | 0dp-7：NPCS 多莉的 TODO 已指到這條線；quest 195、lore_entry 328、event 812 | 0dp-7 | tests/data/0dp-7.test.ts |
+| 3495 | 0dp-5 甲：`oth_graduation` 進包：`line: other`、八點（id 1～8）、每點有正文、沒有標籤；quest 195、lore_entry 328、event 812；玩家看得到的字裡沒有設計備註、工單、舊附錄、旗標名，每點的設計備註都用 `工單 0dp5 設計備註` 的格式。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3496 | 0dp-5 乙：開頭是 `auto`，條件是 `flags_any`：`cp_mashiro_secret`、`cp_akari_secret`、`fc_guard_che_secret`（沒有 `story:`）；三個旗標各有別條線的任務點寫它（真白 ①、燈 ①、親衛隊 3d）；三個都沒有時開頭不成立，立任何一個就成立。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3497 | 0dp-5 丙：旗標：讀的都有人寫（本線，或別條線的 `cp_mashiro_flew`、`cp_mashiro_taken`、`rg_encore_tape`、`fc_guard_che_secret`）；立的有人讀（含 `text_if`）或是結局；全部 `oth_graduation_` 開頭，沒有舊附錄的 `grd_` 旗標；任務索引裡每個讀的旗標都有寫入者；載入檢查沒有問題。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3498 | 0dp-5 丁：地點與順序照上表：劇場 F1（①⑧）、四號塔 F6、帶子街、社宅群、機甲墳場、分館 3F、分館 B1（floor 4）；每點的條件讀前一點的旗標，⑧ 讀三個備份旗標任一個；① 立 `oth_graduation_ask` 與 `oth_graduation_che`。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3499 | 0dp-5 戊：沒有戰鬥、成人場景、檢定、計數器，字眼沒有血腥與懷孕；八點的 kind 是六個 story、兩個 choice；沒有新增鳴海雫的 NPC 與畢業紀念帶的物品，雫與紀念帶只在正文出現；沒有時間條件。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3500 | 0dp-5 己：結局恰好三個，各由 ⑧ 的一個選項立旗標並 `complete`，結局之外沒有別的點寫 `complete`，舊附錄的沒趕上不是結局；「還回來」「交易」要備份旗標任一個、「全城都看到」要 `oth_graduation_che`；每個結局歷練點 60、沒有其他效果、不碰計數器。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3501 | 0dp-5 庚：⑦ 三個選項各立一個備份旗標，沒有檢定與條件，燒掉的選項是緋櫻重工好感 +30、另外兩個沒有效果；燒掉備份時 ⑧ 只剩「全城都看到」可選；①④⑤⑦⑧ 的正文分支各讀別條線或本線的旗標。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3502 | 0dp-5 辛：路線可達：靠任何一個入口旗標，本線所有旗標與三個結局旗標都立得起來；拿掉 ①～⑦ 的任何一點結局都到不了；走一次主路（燈的合約 → 給備份 → 還回來）、另兩條路（阿徹 → 燒掉 → 全城都看到；真白 → 拿走 → 交易）。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3503 | 0dp-5 壬：去重：正文沒有碼頭的相遇、替她擋、帶她跑、家政課來找人；`cp_mashiro`、`cp_akari`、`fc_guard` 原本的點不變（阿徹的 3d 仍立 `fc_guard_che_secret`）；沒有讀千早與橘靜的旗標、沒有他們的點；這條線沒有任何點寫 `fc_guard_che_secret`，只讀。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3504 | 0dp-5 癸：秘密：阿徹（`lore_secret_060`）的揭露條目仍是 keyword、gate 讀 `story:fc_guard_che_secret`，`reveal_gates.json` 的 `NPCS:1557` 仍指到 `fc_guard`；沒有任何 gate 指到 `oth_graduation`；沒有還是 off 的秘密（宵、諾瓦由 0dp-4、嵐由 0dp6a 接上）；光與冬華（039、040）仍讀一夜情完成旗標（待使用者決定，第三節決定 1）。 | 0dp-5 | tests/features/0dp-5.test.ts |
+| 3505 | 0dp-4：`end_wall` 在正式包裡：line 是 legend、十二點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-4 | 「end_wall 在包裡…」 |
+| 3506 | 0dp-4：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-4 | 「傳奇線不寫…」 |
+| 3507 | 0dp-4：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-4 | 「流程固定…」 |
+| 3508 | 0dp-4：載入檢查與全包任務檢查沒有問題 | 0dp-4 | 「載入檢查…」 |
+| 3509 | 0dp-4：宵的秘密旗標立在 ⑤、諾瓦的立在 ⑩，兩點都沒有分支 | 0dp-4 | 「宵的秘密旗標…」 |
+| 3510 | 0dp-4：`lg_yoi_firstlace`、`lg_nova_met`、`lg_nova_heartbeat` 有寫入者 | 0dp-4 | 「補上 0dp-0 留下的缺口…」 |
+| 3511 | 0dp-4：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-4 | 「這條線讀的旗標…」 |
+| 3512 | 0dp-4：結局旗標由結局自己的 `reward.set_flags` 立 | 0dp-4 | 「結局旗標…」 |
+| 3513 | 0dp-4：只有 ⑥、⑪ 動 `wall`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-4 | 「只有 ⑥、⑪ 動 wall…」 |
+| 3514 | 0dp-4：`wall` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-4 | 「wall 的範圍…」 |
+| 3515 | 0dp-4：⑫ 不寫 `commission`、寫 `variants`（封 ≤4、開 ≥5），各有委託與結局 | 0dp-4 | 「⑫ 是 commission 點…」 |
+| 3516 | 0dp-4：兩份委託：竄改、大型五階段、V 級、目標勢力與戰敗事件照規格 | 0dp-4 | 「兩份委託…」 |
+| 3517 | 0dp-4：五階段用到三個面，最後一階段只有內海、目標是打倒 | 0dp-4 | 「五個階段用到三個面…」 |
+| 3518 | 0dp-4：五個連動都在，現實面的地圖照規格 | 0dp-4 | 「五個連動都在…」 |
+| 3519 | 0dp-4：兩個結局的 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-4 | 「兩個結局…」 |
+| 3520 | 0dp-4：宵與諾瓦的具名替身敵人與戰敗事件在包裡 | 0dp-4 | 「具名敵人…」 |
+| 3521 | 0dp-4：檢定與地點照規格（暫定 DC 19、⑨ 是內海戰鬥） | 0dp-4 | 「檢定…」「地點…」 |
+| 3522 | 0dp-4：世界書 `lore_secret_077`、`079` 讀各自的旗標，沒有 off 的（嵐由 0dp6a 接上）；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-4 | 「lore_secret_077…」「reveal_gates.json…」 |
+| 3523 | 0dp-4：筆數：quest 195、commission 69、lore_entry 328、event 812 | 0dp-4 | 「筆數」 |
+| 3524 | 0dp-5b 甲：`oth_blast` 進包：`line: other`、十六點、每點有正文、沒有標籤；quest 195、lore_entry 328、event 812；包裡只有 `oth_blast` 與 `lore_secret_081` 兩筆有差。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3525 | 0dp-5b 乙：開頭是 `auto`，條件 `flags_any: [fx_lu_ledger_seen, cp_jo_secret]`；兩個旗標與機師線的 `pth_pilot_pod` 各有別的線寫。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3526 | 0dp-5b 丙：旗標：讀的都有人寫（本線或別的線）、任務索引有寫入者；立的有人讀（含 `text_if`）、或是結局、或是 `lg_` 伏筆；全部 `oth_blast_` 開頭（`lg_akatobi_twelfth` 除外），沒有 `blt_` 旗標；載入檢查沒有問題。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3527 | 0dp-5b 丁：地點、檢定與條件照第一節的表（水下殘骸 1／2／3 層、海棠樓 F1、賭船 F2、獻花台 F2、機甲 F1、領事樓 F3、彈殼 F2、廢燈塔 F6、入水點 F7；三個信譽門檻、胭脂堂好感 40、機師線 ① 或假帳進機師艙）。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3528 | 0dp-5b 戊：沒有戰鬥、沒有成人場景、沒有計數器、沒有新物品、沒有血腥與懷孕的字眼；設計備註用「工單 0dp5b」、搬進 `design_note`，玩家文字沒有備註括號與反引號，`design_note` 沒有吞掉玩家的敘事。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3529 | 0dp-5b 己：⑨ 寫 `lg_akatobi_twelfth`（且每條走到結局的路都經過它）；`lg_hale_keys` 這條線不寫。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3530 | 0dp-5b 庚：結局恰好四個，各由 ⑯ 的一個選項走到；「交給沃克」要答應過、「賣給久我課長」要久我課長親密度 40、「拆掉，沉回去」要名冊有改造師或機師、「公開」沒有條件；歷練點 60、不碰計數器，只有「賣給久我課長」有星旗防務敵對值 +20。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3531 | 0dp-5b 辛：路線可達：只靠陸伯的兩套帳走得到四個結局；只靠喬的證詞走得到結局但走不到九姑那一點；機師線 ① 做過的人可以不做假帳；每條走到結局的路都經過 ⑭，它立爆炸真相的旗標；下水前的鏈每一點只讀前一點；⑬ 的在場分支是星旗、孤星連、緋櫻警備局。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3532 | 0dp-5b 壬：爆炸真相的揭露條目 `lore_secret_081` mode keyword、gate 讀 `story:oth_blast_twelfth`；別條線已掛的揭露條目（陸伯、喬、黛比、九姑、黑爾、赤鳶、凱特）沒有重掛；`reveal_gates.json` 的 `new:blast_2046` 是 `basis: line`、暫定、指到這條線，`flag_source.line` 指到立旗標那一行；還是 off 的只剩沒有（宵、諾瓦由 0dp-4、嵐由 0dp6a 接上）。 | 0dp-5b | tests/features/0dp-5b.test.ts |
+| 3533 | 0ix：正式包有小任務 `cp_rei_trust_run`：`line: partner`、`start` 是 `npc` 久我玲、要親密度 20 以上與 `flags_none: [cp_rei_trust]`；兩個任務點（1 `story`、2 `check` 條件 `cp_rei_run_go`），沒有戰鬥、計數器、成人場景；第 2 點成功立 `cp_rei_trust` 並結局（結局 id `cp_rei_trust`），沒有 `fail`。 | 0ix | engine/tests/features/0ix.test.ts「0ix 資料：小任務 cp_rei_trust_run」 |
+| 3534 | 0ix：`roster_rule/default.trust.flags` 剩 12 筆、親密度 20，沒有 `npc_kuga_rei`，值裡沒有 `cp_rei_trust`；其他 12 位照舊。 | 0ix | engine/tests/features/0ix.test.ts「名冊規則不再立 cp_rei_trust」、0iq-b.test.ts「預設規則有 trust」 |
+| 3535 | 0ix：任務檢查：`cp_rei_trust` 的寫入者是任務 `cp_rei_trust_run`、不是任何 `roster_rule`；`cp_rei` 讀它；任務線讀的 `cp_*_trust` 是 12 個加 `cp_rei_trust`。 | 0ix | engine/tests/features/0ix.test.ts、0iq-b.test.ts「任務線讀的 cp_*_trust」 |
+| 3536 | 0ix：實際走任務：第 1 點立 `story:cp_rei_run_go`、`story:cp_rei_trust` 還沒立；第 2 點成功才立 `story:cp_rei_trust` 並結局；失敗不立。 | 0ix | engine/tests/features/0ix.test.ts「實際走兩個任務點」 |
+| 3537 | 0ix：規則不再立她：久我玲親密度 30、同行、委託做完，沒有 `cp_rei_trust` 的變更。 | 0ix | engine/tests/features/0ix.test.ts「規則不再立她」 |
+| 3538 | 0ix：0iw-A 的同行也算保留：改用柚（列在 `trust.flags`）的同行、剛好 20、先隊上後同行、實際召集都照舊（invariants 3406、3408、3480～3482）。 | 0ix | engine/tests/features/0iq-b.test.ts「0iw-A 同行也算」 |
+| 3539 | 0ix：設計備註的格式：「（工單 0ix 設計備註：…）」、不巢狀括號、沒有反引號。 | 0ix | engine/tests/features/0ix.test.ts |
+| 3540 | 0dp-6a：`end_fest` 在正式包裡：line 是 legend、十點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-6a | tests/data/0dp-6a.test.ts 「end_fest 在包裡…」 |
+| 3541 | 0dp-6a：不寫日期：沒有任何點讀時間或城市大事旗標 | 0dp-6a | tests/data/0dp-6a.test.ts 「不寫日期…」 |
+| 3542 | 0dp-6a：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-6a | tests/data/0dp-6a.test.ts 「傳奇線不寫…」 |
+| 3543 | 0dp-6a：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-6a | tests/data/0dp-6a.test.ts 「流程固定…」 |
+| 3544 | 0dp-6a：載入檢查與全包任務檢查沒有問題 | 0dp-6a | tests/data/0dp-6a.test.ts 「載入檢查…」 |
+| 3545 | 0dp-6a：嵐的秘密旗標立在 ③，沒有分支 | 0dp-6a | tests/data/0dp-6a.test.ts 「嵐的秘密旗標…」 |
+| 3546 | 0dp-6a：`lg_arashi_tsubaki`、`lg_thunderbird_rematch` 有寫入者 | 0dp-6a | tests/data/0dp-6a.test.ts 「補上 0dp-0 留下的缺口…」 |
+| 3547 | 0dp-6a：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-6a | tests/data/0dp-6a.test.ts 「這條線讀的旗標…」 |
+| 3548 | 0dp-6a：結局旗標由結局自己的 `reward.set_flags` 立 | 0dp-6a | tests/data/0dp-6a.test.ts 「結局旗標…」 |
+| 3549 | 0dp-6a：只有 ④、⑨ 動 `hizakura`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-6a | tests/data/0dp-6a.test.ts 「只有 ④、⑨ 動 hizakura…」 |
+| 3550 | 0dp-6a：`hizakura` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-6a | tests/data/0dp-6a.test.ts 「hizakura 的範圍…」 |
+| 3551 | 0dp-6a：⑩ 不寫 `commission`、寫 `variants`（鬆動 ≤0、鞏固 ≥1），各有委託與結局 | 0dp-6a | tests/data/0dp-6a.test.ts 「⑩ 是 commission 點…」 |
+| 3552 | 0dp-6a：兩份委託：護送、主面現實、大型五階段、V 級、目標勢力與戰敗事件照規格 | 0dp-6a | tests/data/0dp-6a.test.ts 「兩份委託…」 |
+| 3553 | 0dp-6a：五階段用到三個面，最後一階段只有現實、首領戰、走到終點格 | 0dp-6a | tests/data/0dp-6a.test.ts 「五個階段用到三個面…」 |
+| 3554 | 0dp-6a：六個連動都在，現實面的地圖照規格 | 0dp-6a | tests/data/0dp-6a.test.ts 「六個連動都在…」 |
+| 3555 | 0dp-6a：兩個結局的 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-6a | tests/data/0dp-6a.test.ts 「兩個結局…」 |
+| 3556 | 0dp-6a：嵐的替身敵人與戰敗事件在包裡，雷鳥沒有替身 | 0dp-6a | tests/data/0dp-6a.test.ts 「具名敵人…」 |
+| 3557 | 0dp-6a：檢定與地點照規格（暫定 DC 19、⑧ 是戰鬥） | 0dp-6a | tests/data/0dp-6a.test.ts 「檢定…」「地點…」 |
+| 3558 | 0dp-6a：世界書 `lore_secret_075` 讀 `story:end_fest_arashi_secret`，沒有仍 off 的秘密；`reveal_gates.json` 的 `flag_source.line` 指到立旗標的那一行 | 0dp-6a | tests/data/0dp-6a.test.ts 「lore_secret_075…」「reveal_gates.json…」 |
+| 3559 | 0dp-6a：筆數：quest 198、commission 71、lore_entry 328、event 812 | 0dp-6a | tests/data/0dp-6a.test.ts 「筆數」 |
+
+| 3560 | 0dp-6b 甲：`end_gavel` 在正式包裡：line 是 legend、十點、開頭 auto 要信譽傳說、沒有標籤、沒有成人場景、每點有正文 | 0dp-6b | tests/data/0dp-6b.test.ts 「甲」 |
+| 3561 | 0dp-6b 乙：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-6b | tests/data/0dp-6b.test.ts 「乙」 |
+| 3562 | 0dp-6b 丙：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-6b | tests/data/0dp-6b.test.ts 「丙」 |
+| 3563 | 0dp-6b 丁：載入檢查與全包任務檢查沒有問題 | 0dp-6b | tests/data/0dp-6b.test.ts 「丁」 |
+| 3564 | 0dp-6b 戊：`lg_akatobi_twelfth`（①）、`lg_carmen_clause`（⑥）由這條線寫入；沒有硬寫 `lg_hale_keys` | 0dp-6b | tests/data/0dp-6b.test.ts 「戊」 |
+| 3565 | 0dp-6b 己：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-6b | tests/data/0dp-6b.test.ts 「己」 |
+| 3566 | 0dp-6b 庚：結局旗標由結局自己的 `reward.set_flags` 立 | 0dp-6b | tests/data/0dp-6b.test.ts 「庚」 |
+| 3567 | 0dp-6b 辛：只有 ⑤、⑨ 動 `contract`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-6b | tests/data/0dp-6b.test.ts 「辛」 |
+| 3568 | 0dp-6b 壬：`contract` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-6b | tests/data/0dp-6b.test.ts 「壬」 |
+| 3569 | 0dp-6b 癸：⑩ 不寫 `commission`、寫 `variants`（鬆綁 ≤0、擴張 ≥1），各有委託與結局 | 0dp-6b | tests/data/0dp-6b.test.ts 「癸」 |
+| 3570 | 0dp-6b 子：兩份委託：大型五階段、V 級；類型、目標勢力、戰敗事件照設計 | 0dp-6b | tests/data/0dp-6b.test.ts 「子」 |
+| 3571 | 0dp-6b 丑：最後一階段只有主面（現實）、有走到出口的目標 | 0dp-6b | tests/data/0dp-6b.test.ts 「丑」 |
+| 3572 | 0dp-6b 寅：輿論面：鬆綁 `pr_eden`（第 2 階段）、擴張 `pr_guard` 強度 3（第 1 階段）；公關對手沒有新增 | 0dp-6b | tests/data/0dp-6b.test.ts 「寅」 |
+| 3573 | 0dp-6b 卯：連動與現實面的地圖照設計 | 0dp-6b | tests/data/0dp-6b.test.ts 「卯」 |
+| 3574 | 0dp-6b 辰：兩個結局：各立自己的世界旗標、沒有另給歷練點；擴張一次 C$5,000、鬆綁沒有現金 | 0dp-6b | tests/data/0dp-6b.test.ts 「辰」 |
+| 3575 | 0dp-6b 巳：近似處理沒有加系統：沒有新 NPC、新敵人、新計數器，沒有週繳 | 0dp-6b | tests/data/0dp-6b.test.ts 「巳」 |
+| 3576 | 0dp-6b 午：檢定：暫定 DC 19 | 0dp-6b | tests/data/0dp-6b.test.ts 「午」 |
+| 3577 | 0dp-6b 未：地點照設計 | 0dp-6b | tests/data/0dp-6b.test.ts 「未」 |
+| 3578 | 0dp-6b 申：這條線不接新的揭露條目；赤鳶、卡門的 gate 沒變；沒有 off 的（嵐由 0dp6a 接上） | 0dp-6b | tests/data/0dp-6b.test.ts 「申」 |
+| 3579 | 0dp-6b 酉：排在白槌之夜後面的 `reveal_gates.json` 條目（何伯）的行號跟著動 | 0dp-6b | tests/data/0dp-6b.test.ts 「酉」 |
+| 3580 | 0dp-6b 戌：筆數：quest 198、commission 71、lore_entry 328、event 812；npc、counter 不變 | 0dp-6b | tests/data/0dp-6b.test.ts 「戌」 |
+| 3581 | 0dp-6c：`end_tape` 在正式包裡：line 是 legend、十一點、開頭 auto 要信譽傳說、沒有標籤、每點有正文 | 0dp-6c | tests/data/0dp-6c.test.ts 「end_tape 在包裡…」 |
+| 3582 | 0dp-6c：傳奇線不寫 `deadline`、`exclusive`、`missable`、`repeatable` | 0dp-6c | tests/data/0dp-6c.test.ts 「傳奇線不寫…」 |
+| 3583 | 0dp-6c：流程固定：後一點讀前一點的旗標，第一點沒有條件 | 0dp-6c | tests/data/0dp-6c.test.ts 「流程固定…」 |
+| 3584 | 0dp-6c：載入檢查與全包任務檢查沒有問題 | 0dp-6c | tests/data/0dp-6c.test.ts 「載入檢查…」 |
+| 3585 | 0dp-6c：沒有戰鬥點、沒有成人場景與標籤、沒有血腥與懷孕的字眼 | 0dp-6c | tests/data/0dp-6c.test.ts 「沒有戰鬥點…」 |
+| 3586 | 0dp-6c：設計備註用「工單 0dp6c」、搬進 `design_note`，玩家文字沒有備註括號 | 0dp-6c | tests/data/0dp-6c.test.ts 「設計備註…」 |
+| 3587 | 0dp-6c：`lg_hale_keys` 由 ④ 寫，不分支，每條路都經過 | 0dp-6c | tests/data/0dp-6c.test.ts 「lg_hale_keys 由 ④…」 |
+| 3588 | 0dp-6c：這條線讀的旗標都有寫入者；串接旗標都在本線立 | 0dp-6c | tests/data/0dp-6c.test.ts 「這條線讀的旗標…」 |
+| 3589 | 0dp-6c：結局旗標 `end_truth_drown`、`end_truth_seen` 由結局自己的 `reward.set_flags` 立 | 0dp-6c | tests/data/0dp-6c.test.ts 「結局旗標…」 |
+| 3590 | 0dp-6c：入口與選項不要求爆炸線；這條線不寫爆炸線的旗標、只動 `truth` | 0dp-6c | tests/data/0dp-6c.test.ts 「入口與串接旗標都不要求走過爆炸線…」 |
+| 3591 | 0dp-6c：爆炸線旗標只在 `text_if` 裡讀：④ 讀沃克答應與拒絕、⑧ 讀四個結局、⑨ 讀第十二枚；被讀的旗標有寫入者 | 0dp-6c | tests/data/0dp-6c.test.ts 「爆炸線的結局旗標…只在 text_if 裡讀」 |
+| 3592 | 0dp-6c：只有 ⑤、⑩ 動 `truth`；每個選項 −1、+1 或不動；三個選項立同一個旗標 | 0dp-6c | tests/data/0dp-6c.test.ts 「只有 ⑤、⑩ 動 truth…」 |
+| 3593 | 0dp-6c：`truth` 範圍內每個整數恰好落在終幕的一個版本 | 0dp-6c | tests/data/0dp-6c.test.ts 「truth 的範圍…」 |
+| 3594 | 0dp-6c：⑪ 不寫 `commission`、寫 `variants`（被淹沒 ≤3、被看見 ≥4），各有委託與結局 | 0dp-6c | tests/data/0dp-6c.test.ts 「⑪ 是 commission 點…」 |
+| 3595 | 0dp-6c：兩份委託：爆料、主面輿論、大型五階段、V 級、目標勢力星旗、戰敗 `df_pow_starbelle` | 0dp-6c | tests/data/0dp-6c.test.ts 「兩份委託…」 |
+| 3596 | 0dp-6c：五階段用到三個面，最後一階段只有輿論六回合 | 0dp-6c | tests/data/0dp-6c.test.ts 「五個階段用到三個面…」 |
+| 3597 | 0dp-6c：連動與現實面的地圖照規格 | 0dp-6c | tests/data/0dp-6c.test.ts 「連動與現實面的地圖…」 |
+| 3598 | 0dp-6c：輿論面的議題進包、對手 `pr_starbelle` 強度 3 | 0dp-6c | tests/data/0dp-6c.test.ts 「輿論面的設定…」 |
+| 3599 | 0dp-6c：兩個結局 id 查得到、各立自己的世界旗標、不另給歷練點 | 0dp-6c | tests/data/0dp-6c.test.ts 「兩個結局…」 |
+| 3600 | 0dp-6c：檢定與地點照規格（暫定 DC 19） | 0dp-6c | tests/data/0dp-6c.test.ts 「檢定…」「地點…」 |
+| 3601 | 0dp-6c：這一單沒有掛任何秘密；`reveal_gates.json` 的 `flag_source.line`（QUESTS 傳奇之後的）都指到立旗標的那一行 | 0dp-6c | tests/data/0dp-6c.test.ts 「這一單沒有掛任何秘密…」「reveal_gates.json 裡指到…」 |
+| 3602 | 0dp-6c：筆數：quest 199、commission 71、lore_entry 328、event 812、counter 42 | 0dp-6c | tests/data/0dp-6c.test.ts 「筆數」 |
+| 3603 | 0iz-A：只寫 `type`、沒寫 `fixer` 的 `start_commission`：這一區照 id 排第一位的中間人做這一類就是他；不做、或這一區沒有中間人，交給做這一類的中間人裡照 id 排第一位的；結算不丟錯（事件選項選得了）。 | 0iz-A | tests/features/0iz-a.test.ts |
+| 3604 | 0iz-A：誰都不做那一類：不丟錯、沒有變更、整筆拿掉並提醒「沒有中間人接「<類型名>」這一類委託，這一筆沒有算。」；沒寫 `type` 照舊（只看這一區，沒有就「這一區沒有中間人，這一筆沒有算。」）；寫了 `fixer` 而他不做這一類照舊是格式錯；類型查不到照舊是格式錯。 | 0iz-A | tests/features/0iz-a.test.ts |
+| 3605 | 0iz-A：接的人不在主角這一區時，結果的一句是「<名字>（<區名>）那裡多了一件指名給你的委託。」；同一區不帶區名。 | 0iz-A | tests/features/0iz-a.test.ts |
+| 3606 | 0iz-A：正式包「牆薄一點」：蜂巢出身、沉溺 100、AI 關著，第一個 `daily` 收到後「打開看」不丟錯、事件視窗收掉；指名的委託在 `fx_bookshop`、類型 `ct_type_tamper`、委託的區 `under`、`on_done` 是 `flag story:queen_wall_1`；待處理清單有 `fixer:pushed:fx_bookshop:<委託>`；報告沒有提醒。 | 0iz-A | tests/features/0iz-a.test.ts |
+| 3607 | 0iz-A：正式包 LURE_EVENTS「三、中間人的委託」的 13 件（選項 o1 只寫 `type`，每一種類型都有中間人做），在九個區（八個有中間人的區＋內海）按「打開看」：事件收掉、多一件指名的委託、類型是寫的那一類、接的人照第 1 條、`on_done` 照寫；正式包 15 筆只寫 `type` 的 `start_commission`（含 `ct_h_plead`、`wk_rose_s2_starbelle`）在九個區結算都沒有錯誤、沒有提醒。 | 0iz-A | tests/features/0iz-a.test.ts |
+| 3608 | 0iz-A：事件選項：效果結算的 `clamps` 帶進報告——收尾那一份（`event.close`）與換段那一份（`event.choose`）都帶；沒有提醒時不帶這個欄位。 | 0iz-A | tests/features/0iz-a.test.ts |
+| 3609 | 0iz-A：介面：store 的 `event.choose` 對「牆薄一點」的「打開看」回 `applied`、事件視窗收掉、結果卡那一則（`logEntry`）寫「伊萊莎·瓦爾加（地下層）那裡多了一件指名給你的委託。」、待處理清單有那一件（`who` 是 `fx_bookshop`）；報告的 `clamps` 經 `logEntryOf` 成為 `notices`，事件視窗的結果卡原樣畫 `result.notices`。 | 0iz-A | ui/tests/fix/0iz-a.test.ts |

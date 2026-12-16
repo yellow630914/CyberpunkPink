@@ -41,7 +41,7 @@ const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !
 const ALLOWED: Record<string, { why: 'engine' | 'design' | 'pending'; reason: string }> = {
   wall_crossed: { why: 'engine', reason: 'deep（第一次過牆）與 wreck（沉船帶過牆）寫 story:wall_crossed（DATA 14.7 的世界旗標）' },
   fc_eden_end_heir: { why: 'design', reason: 'QUESTS 伊甸園線的結局「園長的候選」：引擎沒有「持有幾份契約」的條件，暫定不設旗標；白薇的一夜情 os_baiwei 另有 fc_eden_end_freed 可開' },
-  // 夥伴線的開頭 cp_<夥伴>_trust（13 個）：0iq-B 起由名冊規則 roster_rule.trust 寫（委託做完時隊上親密度 20 以上的夥伴；engine/tests/features/0iq-b.test.ts），不在白名單
+  // 夥伴線的開頭 cp_<夥伴>_trust（12 個）：0iq-B 起由名冊規則 roster_rule.trust 寫（委託做完時隊上親密度 20 以上的夥伴；engine/tests/features/0iq-b.test.ts），不在白名單；久我玲的 cp_rei_trust 0ix 起由小任務 cp_rei_trust_run 寫（任務點的 set_flags），也不在白名單
   fx_lian_late: { why: 'pending', reason: '「有一週沒還」沒有訊號（借款沒有帳單）；只影響選項（dev/work/0iq.md 第四節 7）' },
   // 夥伴「離開」的旗標：寫它的離隊機制還沒有；只在 bq_ 線的 flags_none 讀（守門），不會卡住
   cp_jo_sold: { why: 'pending', reason: '夥伴被賣掉／離開的機制還沒有；只在 bq_jo 的 flags_none 讀（dev/work/0iq.md 第四節 8）' },

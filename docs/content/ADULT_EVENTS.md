@@ -118,7 +118,7 @@
 - **選項**：
   1. 說你沒興趣（定力 10）。成功：沒事；失敗：她把名片留在你手裡，旗標 `eden_scouted`，七天內再出現一次。
   2. 談條件，先看合約（調查 16）。大成功：伊甸園敵對值 +2、旗標 `eden_contract_clause`（你找到合約裡把那份權限轉成管理級的那一條，之後可以賣給蜜糖會）；成功：知道那份合約有問題；失敗：看不出來。
-  3. 只答應做一晚試工（交涉 13）。成功：現金 +500、四十二番街豔名 +3、伊甸園好感 +2、`move { block: b_kabuki42_upper }`（到琉璃宮）、旗標 `ruri_trial`（算在琉璃宮工作，之後可以抽到 `ev_ad_venue_ruri_regular`）；失敗：試工的條件被改成戴晶片，`event_seed { id: ev_ad_venue_hanmu_chip_glitch }`（原本是 chain，但那一件自己還有 chain，事件只能連一層；近似成放回候選，照人偶晶片的規則走，暫定）。
+  3. 只答應做一晚試工（交涉 13）。成功：現金 +500、四十二番街豔名 +3、伊甸園好感 +2、`move { block: b_kabuki42_upper }`（到琉璃宮）、旗標 `ruri_trial`（算在琉璃宮工作，之後可以抽到 `ev_ad_venue_ruri_regular`）；失敗：試工的條件被改成戴晶片，`event_seed { id: ev_ad_venue_hanmu_chip_glitch, text: 試工的條件被改成戴晶片；之後戴著晶片上班時，它可能會在半途醒過來。 }`（`text` 是失敗當下顯示給玩家的那一句，0iw-A；原本是 chain，但那一件自己還有 chain，事件只能連一層；近似成放回候選，照人偶晶片的規則走，暫定）。
   4. 簽下伊甸園的契約（`need: content_on { tag: contract_dom }`）：伊甸園好感 +5、現金 +3000、`contract_sign { holder: eden, type: debt, debt: 3000 }`（主角成為伊甸園的契約人，那份權限是管理級）、`order { order_kind: work }`（今晚去上班）、旗標 `bound_eden`。
 - **篩選**：選項 4 帶 `contract_dom`，關掉時那一個選項不出現，改成「簽一份普通的工作合約」：每週一班、收入照工作算（伊甸園好感 +2，`contract_dom` 關掉時才看得到的另一個選項，寫法同 EVENTS 2.2 節的 `not content_on`；選項已經四個，這一支併在篩選裡，見 DOC-EV4 的 BP）。
 
@@ -209,7 +209,7 @@
 - **登場**：$a 熟客（企業的中階主管，性別照區的比例）。
 - **開場**：第三層的房間是和室的主題，紙門外面有人用指節敲了兩下。領班說今晚的客人指名要你，而且要你不戴晶片，他說他想要一個記得他的人。
 - **選項**：
-  1. 照規定戴上晶片（定力 10，`need: content_on { tag: puppet_amnesia }`）。成功：`bridge { param: docility, amount: 1 }`（收入照工作；你只記得一段模糊的殘留）；失敗：晶片沒有完全接上，`event_seed { id: ev_ad_venue_hanmu_chip_glitch }`（那一件放回候選；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
+  1. 照規定戴上晶片（定力 10，`need: content_on { tag: puppet_amnesia }`）。成功：`bridge { param: docility, amount: 1 }`（收入照工作；你只記得一段模糊的殘留）；失敗：晶片沒有完全接上，`event_seed { id: ev_ad_venue_hanmu_chip_glitch, text: 晶片沒有完全接上；之後戴著晶片上班時，它可能會在半途醒過來。 }`（那一件放回候選；`text` 是失敗當下顯示給玩家的那一句，0iw-A；一個選項不能同時有指示與成人場景）。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: please, circles: [[$pc, $a]], place_kind: 'private' }`
   2. 不戴，用清醒模式陪他（表演 13，`need: flag { key: ruri_awake_ok }`）。大成功：`cash −40`（收入照工作；原本收入 ×0.7，按清醒模式一班 144 算的差額）、一則情報（他公司的事，旗標 `ruri_intel`）、`$a` 的親密度 +5；成功：`cash −40`（收入照工作）、一則傳聞；失敗：他發現你在套話，伊甸園好感 −2。`adult_scene`：`{ when: success, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
   3. 跟領班說你不接指名（交涉 13）。成功：換一位客人，收入照常；失敗：伊甸園好感 −3、`cash −70`（原本這一班的收入 −50%）。
 - **版本**：選項 1、2：男性主角（masc）：$a 改成女性主管。 **版本 cast**（ADR 0056 §1.1，IM5；原文限選項 1、2，但 `gen` 的版本對整件事件有效；沒有寫的版本同 default）：masc：覆蓋 `$a: { gen: { gender: female, occupation: 企業的中階主管 } }`（女性主管）。
@@ -643,7 +643,7 @@
 - **登場**：$a 身邊最近的人：隊伍裡親密度最高的夥伴；沒有時，依區生成的路人。
 - **開場**：感載的數字停在那裡不往下掉，過了一個小時開始自己往上爬。你的手指碰到什麼都覺得燙，連外套的布料擦過手臂都讓你停下腳步。
 - **選項**：
-  1. 用冷卻劑壓下去（不擲，`need: has_item { id: it_coolant }`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset }`（之後再來一次這件）。
+  1. 用冷卻劑壓下去（不擲，`need: has_item { id: it_coolant }`）：感載 −20，蠕蟲照樣在，`event_seed { id: ev_ad_mw_worm_onset, text: 蠕蟲還在，之後還會再發作。 }`（之後再來一次這件）。
   2. 去找改造師（義體學 12，付現金 300）。大成功：`malware_clean { id: mw_heat_worm }`、旗標 `worm_source`（知道是哪一件二手義體帶來的）；成功：`malware_clean { id: mw_heat_worm }`；失敗：只壓到潛伏，`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；大失敗：`cyber_lock { slot: intimate, on: true, hours: 12 }`（義體的功能被鎖 12 小時）。
   3. 忍到它過去（定力 16）。成功：感載 +10，退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`；失敗：感載 +40、餘韻 +1。
   4. 找一個人（誘惑 10）。成功：感載 −100、蠕蟲退回潛伏：`malware_clean { id: mw_heat_worm }`、`malware { id: mw_heat_worm, stage: 0 }`、`$a` 的親密度 +3。`adult_scene`：`{ when: success, gate: ai, nature: mutual, role: guest, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
@@ -1841,8 +1841,8 @@
 - **登場**：$a 生成的市民（`cast: { a: { gen: { kind: citizen } } }`，編輯；性別照篩選，不寫版本）。
 - **開場**：夢露把今晚的指名交給你，客人就是琥珀那捲記憶卡的編輯。他在半夢的包廂裡把外套掛好，說他今晚只想放鬆。琥珀站在簾子外面，手上的冊子翻開著。
 - **選項**：
-  1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
-  2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
+  1. 戴上半夢的晶片代班（定力 10，`need: content_on { tag: puppet_amnesia }`，`need: shift_mode { job: jb_hanmu_doll, mode: chip }`）。成功：`bridge { param: docility, amount: 1 }`、`$a` 的親密度 +2、`flag story:org_pleasure_got`（結束時他把記憶卡的位置說了出來；你醒來只記得開始和結束，琥珀把中間的事寫在冊子裡告訴你）；失敗：晶片接得不穩，他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來；`text` 是失敗當下顯示給玩家的那一句，0iw-A）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
+  2. 不戴晶片，清醒地代班（表演 10，`need: shift_mode { job: jb_hanmu_doll, mode: awake }`）。成功：`$a` 的親密度 +2、`flag story:org_pleasure_got`（場景由你結束；結束時他把記憶卡的位置說了出來）；失敗：他一直沒說，這一班就這樣過去，`event_seed { id: ev_q_org_pleasure_editor, text: 這一班沒談出結果，下一班那位編輯還會再來。 }`（下一班他還會來）。`adult_scene`：`{ when: always, gate: fixed, nature: work, role: worker, goal: info, circles: [[$pc, $a]], place_kind: 'private' }`
 - **篩選**：選項 1 帶 `puppet_amnesia`，關掉時只剩選項 2；沒有成人內容的總開關，這件事不因篩選整件消失（0h5，使用者 2026-12-16；不想代班的玩家在任務點 3 選 3d「陪酒」）。事件的選項與場景是原本任務點 3c 的內容（沒有刪情節），暫定。0hb：記憶卡（`org_pleasure_got`）改由這件事的成功設，3c 不再一按就給；兩個選項各自只在「打工選的做法」對得上時出現（`shift_mode` 看人偶館最近一班選的是晶片還是清醒，打工視窗的選擇因此有作用）；失敗再排一次，下一班再來。
 
 ---

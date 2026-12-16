@@ -1,6 +1,8 @@
 // L6 功能 fixer：事件開出委託（M7-event-effects；EVENTS 第 3 節的表、FIXER 第 2 節、dev/adr/0025「後果」；不變式 1516）。
 //   效果  start_commission { fixer?, type?, why?, on_done? }（ai: false；接案時帶 gen（M7-ai-wiring-a））：生成一件委託，放進那位中間人的「指名的委託」七天；
 //         沒寫 fixer 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉
+//         寫了 type、沒寫 fixer，而這一區的中間人不做這一類（或這一區沒有中間人）：改找做這一類的中間人（照 id 排第一位；0iz-A，
+//         流竄 AI 的耳語在哪一區都會來，類型是寫死的）；誰都不做才整筆拿掉並提醒。所以沒寫 fixer 時，執行中不會因為站在哪一區而擋下選項
 //         on_done（M7-small-5；dev/adr/0060 第五節）：做完這件委託之後要跑的效果陣列（照效果驗；指示不行）。跟著指名的委託存，接案時抄進手上的委託，
 //         成功了結（入帳的 done）時在 fixer.payout 裡照寫的跑（pay.ts）；失敗、放棄不跑
 //   變更  fixer.push { entry }：把一件指名的委託加在最後，順手清掉到期的；接案（fixer.take）時同 id 的指名委託拿掉（index.ts）
@@ -31,8 +33,22 @@ export function defaultFixer(k: Pick<Kernel, 'content'>, state: Pick<GameState, 
   return k.content.list<FixerEntry>(KIND).filter((f) => f.district === d).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] ?? null
 }
 
-const fixerOf = (k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>, e: Pick<StartEffect, 'fixer'>): FixerEntry | null =>
-  e.fixer !== undefined ? (k.content.get<FixerEntry>(KIND, e.fixer) ?? null) : defaultFixer(k, state)
+/** 做這一類委託的中間人，照 id 排第一位；沒有是 null（0iz-A）。 */
+function fixerForType(k: Pick<Kernel, 'content'>, type: string): FixerEntry | null {
+  if (!k.content.hasKind(KIND)) return null
+  return k.content.list<FixerEntry>(KIND).filter((f) => f.kinds.includes(type)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] ?? null
+}
+
+/**
+ * 接這一筆的中間人：寫了 fixer 就是他（查不到是 null）。沒寫：主角所在那一區的中間人；寫了 type 而他不做這一類（或這一區沒有中間人）時，
+ * 改找做這一類的中間人（照 id 排第一位；0iz-A）。都沒有是 null。
+ */
+function fixerOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'location'>, e: Pick<StartEffect, 'fixer' | 'type'>): FixerEntry | null {
+  if (e.fixer !== undefined) return k.content.get<FixerEntry>(KIND, e.fixer) ?? null
+  const here = defaultFixer(k, state)
+  if (!isText(e.type) || here?.kinds.includes(e.type)) return here
+  return fixerForType(k, e.type)
+}
 
 /** 這位中間人沒過期的指名委託（照加進來的順序；板子最前面）。 */
 export function pushedFor(state: GameState, fixer: string): Offer[] {
@@ -112,7 +128,11 @@ export function installPush(k: Kernel): void {
     },
     clamp(e, ctx: EffectStepCtx) {
       const f = fixerOf(k, ctx.state, e)
-      if (!f) return { effect: null, note: { from: 1, to: 0, notice: '這一區沒有中間人，這一筆沒有算。' } }
+      if (!f) {
+        // 寫了類型而誰都不做這一類（0iz-A）：照類型說；其餘照舊是這一區沒有中間人
+        const t = e.fixer === undefined && isText(e.type) ? (k.content.get<{ id: string; name?: string }>(TYPE_KIND, e.type)?.name ?? e.type) : null
+        return { effect: null, note: { from: 1, to: 0, notice: t ? `沒有中間人接「${t}」這一類委託，這一筆沒有算。` : '這一區沒有中間人，這一筆沒有算。' } }
+      }
       if (!entryOf(k, ctx.state, f, e)) return { effect: null, note: { from: 1, to: 0, notice: `${nameOf(f)}這次湊不出一件委託，這一筆沒有算。` } }
       return { effect: e }
     },
@@ -123,7 +143,9 @@ export function installPush(k: Kernel): void {
     },
     describe(e, ctx) {
       const f = fixerOf(k, ctx.state, e)
-      return `${f ? nameOf(f) : '中間人'}那裡多了一件指名給你的委託。${e.why ?? ''}`
+      // 接的人不在主角這一區（0iz-A 找了做這一類的中間人）：名字後面寫他在哪一區，玩家才知道去哪裡接
+      const away = f && f.district !== ctx.state.location?.district ? k.content.get<{ id: string; name?: string }>('district', f.district)?.name : undefined
+      return `${f ? nameOf(f) : '中間人'}${away ? `（${away}）` : ''}那裡多了一件指名給你的委託。${e.why ?? ''}`
     },
   })
 }

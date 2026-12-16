@@ -29,6 +29,7 @@
 //   效果 commission_mod（M7-engine-I GH-11；mod.ts）：後面一個階段（預設最後一個）的主遭遇多精英、雜兵、鎮溺隊的精英，變難一級，場景的開場契合與目的進度起始，
 //   雇主不滿（評價 −1）。記在 run.event_mods、run.client_upset；effectsFor 的 plus、harder、fitStart、goalStart 讀它（不記進 from）。
 // 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、checkBlock、playScene、replay、milestone、finish、targetCast。
+// 跨段記住開過的門（0iw-B；doors.ts；dev/adr/0120）：一段做完時把那張地圖上打開的上鎖的門記進 Run.doors，後面的段再開同一張地圖時寫回去（一開始就是開的）。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
 // 做完與做不完的結算（close.ts，M2-commission-close）：finish 算評價、路線的後果（目標勢力的敵對值）、歷練點，交給 activity.end（outcome done；result 多 rating、xp、hostility）；
@@ -56,7 +57,7 @@ export {
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
-  AuxOutcome, AuxResult, AuxState, BranchDef, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
+  AuxOutcome, AuxResult, AuxState, BranchDef, DoorMemo, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, ratingPartsLine, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'

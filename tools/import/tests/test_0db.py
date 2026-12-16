@@ -246,8 +246,8 @@ def set_flags(o, acc):
             set_flags(x, acc)
 
 
-# 仍然沒有旗標、mode off 的 4 條（0dp-1 之後）：所屬的線沒寫，或只有互斥結局／選項才立的旗標。dev/work/0db-map-tails.md 第 4 項逐條寫理由。
-STILL_OFF = {'lore_secret_009', 'lore_secret_075', 'lore_secret_077', 'lore_secret_079'}   # 0dp-1：034、035、060、064、068 接上了
+# 仍然沒有旗標、mode off 的 3 條（0dp-3 之後）：所屬的線沒寫，或只有互斥結局／選項才立的旗標。dev/work/0db-map-tails.md 第 4 項逐條寫理由。
+STILL_OFF = set()   # 0dp6a：075（嵐）接上了 end_fest_arashi_secret，沒有仍 off 的秘密；0dp-1：034、035、060、064、068 接上了；0dp-3：009（何伯）接上了；0dp-4：077（宵）、079（諾瓦）接上了
 
 
 class RevealFlags(unittest.TestCase):
@@ -279,7 +279,7 @@ class RevealFlags(unittest.TestCase):
         with open(os.path.join(ROOT, 'tools', 'import', 'lore', 'reveal_gates.json'), encoding='utf-8') as f:
             g = json.load(f)['gates']
         self.assertEqual(len(g), 81)
-        self.assertEqual(sum(1 for v in g.values() if not v['flags']), 4)
+        self.assertEqual(sum(1 for v in g.values() if not v['flags']), 0)   # 0dp6a：嵐接上了旗標
         v = g['NPCS:966']
         self.assertEqual((v['flags'], v['basis'], v['tentative'], v['quest']), (['fc_hizakura_pick_tested'], 'line', True, 'fc_hizakura'))
 

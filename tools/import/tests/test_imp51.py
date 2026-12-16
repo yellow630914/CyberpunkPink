@@ -86,7 +86,7 @@ class RevealTest(unittest.TestCase):
                 off += 1
                 self.assertEqual(cpp['mode'], 'off', e['id'])
                 self.assertNotIn('gate', cpp, e['id'])
-        self.assertEqual((mapped, off), (77, 4))   # 0db：千歲（NPCS:966）補了 fc_hizakura_pick_tested；0dp-1：家規、正嗣、阿徹、約拿、西奧補了旗標
+        self.assertEqual((mapped, off), (81, 0))   # 0dp6a：嵐（NPCS:2431）補了 end_fest_arashi_secret，不再有 off 的秘密；0dp-4：宵、諾瓦補了 end_wall_yoi_secret、end_wall_nova_secret；0db：千歲（NPCS:966）補了 fc_hizakura_pick_tested；0dp-1：家規、正嗣、阿徹、約拿、西奧補了旗標；0dp-3：何伯補了 oth_tower9_hebo_secret
 
     def test_every_flag_is_set_by_pack_or_listed(self):
         used = {f for g in self.gates.values() for f in g['flags']}
@@ -94,7 +94,7 @@ class RevealTest(unittest.TestCase):
         self.assertEqual(missing, NOT_SET_YET)
         listed = {u['flag'] for u in self.r['unresolved'] if u['kind'] == 'reveal-flag-not-set'}
         self.assertEqual(listed, NOT_SET_YET)
-        self.assertEqual(len([u for u in self.r['unresolved'] if u['kind'] == 'reveal-no-flag']), 4)
+        self.assertEqual(len([u for u in self.r['unresolved'] if u['kind'] == 'reveal-no-flag']), 0)   # 0dp6a：嵐接上了旗標
 
     def test_design_named_secret_flags(self):
         """設計書自己命名的 *_secret 旗標：十個夥伴的線、久我、千早、紅綃。"""
@@ -128,7 +128,7 @@ class RevealTest(unittest.TestCase):
             src = lore_build.load_json(os.path.join(tmp, 'lore_entry.src.json'))
             self.assertIn('lore_secret_081', src)
             un = lore_build.load_json(os.path.join(tmp, 'lore_entry.unresolved.json'))
-            self.assertEqual(un['reveal_stats']['off'], 4)
+            self.assertEqual(un['reveal_stats']['off'], 0)   # 0dp6a：嵐也接上了旗標
 
     def test_run_twice_same(self):
         again = lore_build.build(OUT)

@@ -182,7 +182,7 @@ describe('0eh 押金（fx_lian_c_1a）：照玩家的路走完三個階段，第
     // 「動手（擲一次）」的原因是引擎的（RunTab 的按鈕用它；以前寫死 null，站錯格也看起來能按）
     expect(checkBlock(g.k, g.state)).toBe('要先走到牆上的保險櫃才能動手。')
 
-    // 主管室的門鎖著：先到接待區的外套掛架拿憑證，再走到保險櫃
+    // 主管室的門第 2 段破開過，到這一段還開著（0iw-B）；照原本的路先到接待區的外套掛架拿憑證，再走到保險櫃（有沒有憑證都走得到）
     walkTo(g, 'K1')
     clearEvents(g)
     if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')
@@ -267,8 +267,10 @@ describe('0eh 任務開出去的委託裡放行什麼：和副本自己的白名
   })
 })
 
-describe('0eh 第 3 階段主管室的門（唯一的入口 (4,2) 上鎖）：撬鎖、破門都做得了', () => {
-  it('打完第 3 階段的遭遇、走到主管室門口：撬鎖與破門的原因都是 null，兩種都提交得了（成敗照骰）', async () => {
+// 0iw-B（使用者 2026-12-16）：同一件委託同一張地圖，前面的段開過的門後面的段還開著。這條路第 2 段破門進主管室，到第 3 段主管室的門 (4,2) 已經開著，
+// 所以「撬鎖、破門做得了」改驗這一段沒開過的那一扇：茶水間與接待區之間的門 (4,6)。
+describe('0eh 第 3 階段上鎖的門：撬鎖、破門都做得了（0iw-B：主管室的門第 2 段打開過，改驗沒開過的 (4,6)）', () => {
+  it('打完前兩段、進第 3 階段：主管室的門 (4,2) 是開的；走到 (4,6) 旁邊，撬鎖與破門的原因都是 null，兩種都提交得了（成敗照骰）', async () => {
     const g = formalGame(7)
     takeDeposit(g)
     for (const stage of [1, 2, 3]) {
@@ -277,11 +279,13 @@ describe('0eh 第 3 階段主管室的門（唯一的入口 (4,2) 上鎖）：�
       if (stage < 3) await reachStar(g)
     }
     expect(readRun(g.state)).toMatchObject({ stage: 3, step: 'play' })
-    // 主管室的門在 (4,2)：站到門外那一格（5,2）；0ew-4 把 G1 挪到 (7,2)，不能再用 G1 當走到門邊的記號
-    walkTo(g, [5, 2])
-    clearEvents(g)
-    const door: [number, number] = [4, 2]
     const kx = g.k as unknown as GridKernel
+    // 主管室的門第 2 段破開過（0iw-B）：到這一段還開著，不是上鎖的門
+    expect(unlockBlock(kx, g.state, [4, 2], 'pick')).toBe('那一格不是上鎖的門。')
+    // 茶水間與接待區之間的門在 (4,6)：站到門外那一格（5,6）
+    walkTo(g, [5, 6])
+    clearEvents(g)
+    const door: [number, number] = [4, 6]
     for (const how of ['pick', 'break'] as const) expect(unlockBlock(kx, g.state, door, how), how).toBeNull()
     expect(g.blockOf('commit:grid.unlock')).toBeNull()
     const before = g.save()
@@ -291,13 +295,14 @@ describe('0eh 第 3 階段主管室的門（唯一的入口 (4,2) 上鎖）：�
       expect(out[0]!.action, how).toBe('grid.unlock')
       clearEvents(g)
     }
-    // 開門（破門也要擲骰：沒過就再試，每次警戒 +10）之後走到保險櫃，就動得了手
+    // 開門（破門也要擲骰：沒過就再試，每次警戒 +10）；主管室的門開著，走到保險櫃就動得了手
     g.load(before)
     for (let i = 0; i < 8 && unlockBlock(kx, g.state, door, 'break') === null; i++) {
       g.commit(unlock(kx, g.state, door, 'break'))
       clearEvents(g)
       if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')
     }
+    expect(unlockBlock(kx, g.state, door, 'break')).toBe('那一格不是上鎖的門。')
     walkTo(g, 'T1')
     clearEvents(g)
     if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')

@@ -13,7 +13,7 @@
 //   條件  in_roster { who }、roster_fixed { who }（固定夥伴）、in_party { who }、in_tagalong { who }（這一趟召集時排的同行：abilities 的歷練點分得出同行與留家的）
 //   掛點  bill.collect（回 weeklyPay 的每一筆：order 8、付現金）、bill.settled（沒付成的週薪：那個人忠誠 −8）：宣告在 features/bills，這裡只掛處理函式；
 //         defeat.companions（同行的人：這一趟召集時排的同行，跟著主角一起被處置）：宣告在 features/defeat
-//   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3；委託做完時隊上親密度夠的夥伴立 story:<信任旗標>，0iq-B）、
+//   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3；委託做完時隊上與同行的人親密度夠、trust.flags 有列的立 story:<信任旗標>，0iq-B、0iw-A）、
 //         rest.done（睡一覺之後「再想想」的人可以再問）、
 //         report.before（招募成功進名冊、差一點的「再想想」）、report.after（建角：出身的名冊 pc.ext.origin.roster 進名冊，originRosterDrafts）、
 //         narrate.opening（開場白：合成的報告裡進了名冊的人列進 people，joinedIn；0cw）
@@ -380,8 +380,8 @@ export const rosterFeature: Feature = {
       }
     })
 
-    // 一起做完委託（NPC_SYSTEM 10.3 第 2 段「信任」；dev/work/0iq-b.md）：隊上（主角以外）親密度到 roster_rule.trust.affinity 的夥伴立 story:<他的信任旗標>。
-    // 只看做完的那一刻（不回溯）；失敗、撤退、別種活動、同行與不在隊上的人都不管；沒寫 trust 不做事
+    // 一起做完委託（NPC_SYSTEM 10.3 第 2 段「信任」；dev/work/0iq-b.md、0iw-a.md）：隊上與這一趟同行的人（主角以外）親密度到 roster_rule.trust.affinity、
+    // trust.flags 有列的，立 story:<他的信任旗標>。只看做完的那一刻（不回溯）；失敗、撤退、別種活動、不在隊上也不是同行的人都不管；沒寫 trust 不做事
     k.hooks.on('activity.end', OWNER, ({ state, kind, outcome }) => {
       if (kind !== COMMISSION_ACTIVITY || outcome !== 'done') return
       const due = trustDue(k, state)

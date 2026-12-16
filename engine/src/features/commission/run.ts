@@ -13,6 +13,7 @@ import {
 import { replayParts, startParts, stageParts } from './alert'
 import { netTeam, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
+import { rememberDoors, reopenDoors } from './doors'
 import type { GoalAt } from './goal'
 import { advanceOf } from './pay'
 import { achieved, goalAt, goalText, goalView, markerFor, standingAt, starOf } from './goal'
@@ -498,8 +499,12 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   }
   const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: sheetId, at: standAt ?? (b.entry as string), ext })
   const changes: Change[] = [...opened.changes]
+  // 前面的段在同一張地圖上開過的門（0iw-B；doors.ts）：新的實例一開始就是開的
+  const doors = reopenDoors(k, run, String(face.map), opened.id)
+  changes.push(...doors.changes)
   if (k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: opened.id, set: start })
   const notes: string[] = []
+  if (doors.count > 0) notes.push(doors.count === 1 ? '前面的階段打開的那扇門還開著。' : `前面的階段打開的 ${doors.count} 扇門還開著。`)
   const linkFrom = fx.from.filter((id) => !id.startsWith('mod:'))
   if (linkFrom.length > 0) notes.push(`連動生效：${linkFrom.map((id) => def.links[id]?.name ?? id).join('、')}。`)
   if (plan.ranks.length < (plan.noMain ? 0 : (face.encounter?.length ?? 0))) notes.push(`守備只剩 ${plan.ranks.length} 個。`)
@@ -712,6 +717,8 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   // 這一段拿到的憑證（地圖 ext.keys）帶到下一段（0i8）；地圖在關掉之前讀
   const inst = run.face === 'meat' && run.map ? state.maps.instances[run.map] : undefined
   const keys = [...new Set([...(run.keys ?? []), ...(isRecord(inst?.ext) && Array.isArray(inst.ext.keys) ? inst.ext.keys.filter((x): x is string => typeof x === 'string') : [])])]
+  // 這一段在地圖上開過的門記下來（0iw-B；doors.ts）：後面的段再開同一張地圖時還開著；地圖在關掉之前讀
+  const doors = rememberDoors(k, state, run)
   const minorOnly = run.face === 'opinion' && run.def.links[face?.gives ?? '']?.major_only === true && run.opinion?.find((o) => o.stage === n)?.outcome === 'minor'
   if (face?.gives && run.no_gives) lines.push(minorOnly ? `這場輿論戰只是小勝，連動「${run.def.links[face.gives]?.name ?? face.gives}」要大勝才拿得到。` : run.face === 'opinion' ? `這場輿論戰沒有贏，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。` : `內海那一段沒有接管任何控制節點，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。`)
   else if (face?.gives && !links.some((l) => l.id === face.gives)) {
@@ -722,7 +729,7 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   // 這一段的帳（0hi）：開始時與做完時的警戒、整趟追蹤度
   const opened = run.open ?? { alert: run.start_alert ?? run.alert, trace: run.trace }
   const logged = [...(run.stage_log ?? []), { stage: n, face: run.face!, ...(run.branch ? { branch: run.branch } : {}), alert_from: opened.alert, alert_to: alert, trace_from: opened.trace, trace_to: run.trace }]
-  const next: Run = { ...run, ...(keys.length > 0 ? { keys } : {}), stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged }
+  const next: Run = { ...run, ...(keys.length > 0 ? { keys } : {}), ...(doors ? { doors } : {}), stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged }
   for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts', 'alert_pre'] as const) delete next[key]
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人

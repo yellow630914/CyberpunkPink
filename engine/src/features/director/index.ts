@@ -14,7 +14,8 @@
 //   掛鉤  turn.end：這一回合的觸發點（行動自己那一份加上掛鉤接著提交的報告帶的：警戒漲過門檻，副本接一份帶 pressure 的報告）；
 //         turn.launched：這一回合 launch 開出來的報告帶的（活動開始的那一份；0cu、dev/adr/0094，同一個回合的上限）；time.passed（順序 20）：每天 08:00 的 daily、週一 06:00 的 weekly（一次跨好幾天，各最多補 3 次）
 //   狀態  state.ext.director：每個範圍的冷卻與今天的件數、每件事上次的日子、最近的類型、延後的事件、排隊的通知（形狀見 model.ts）
-//   效果  event_seed { id, p? }（seed.ts；ai: false）：事件「長出來」，記在 state.ext.director.seeded，下一次它的觸發點出現時直接放行（M6-director-seams；W42）
+//   效果  event_seed { id, p?, seq?, text? }（seed.ts；ai: false）：事件「長出來」，記在 state.ext.director.seeded，下一次它的觸發點出現時直接放行（M6-director-seams；W42）；
+//         選填的 text 是給玩家看的一句話，這一筆成立時當結果行（0iw-A）
 //   掛點  director.preview（preview.ts）：唯讀，問一個範圍的一個觸發點現在的機率與候選（不擲骰）；director.pending（pending.ts；M7-media-gaps）：唯讀，問一個範圍現在有哪些事件在等處理（開著的、延後的、排隊的通知）；director.pool（pool.ts）：別的功能交給導演的合成候選（不擋的通知事件的子集），和資料裡的事件過同一條流程（quest 的 bond 開頭用）
 //         director.move（body.ts；M6-sites）：效果清單裡 { kind: 'move', site | area | net, ... }（沒有 block）是指示：載入時（phase check）與執行時（phase run）問「誰接得了」，
 //         回答的功能回 { kind, setup }（要開的活動）、回一句字串（認得但寫錯）、不是它的不回；執行時變成 launch（run.ts 的 launchesOf），沒人回就略過
@@ -63,7 +64,7 @@ export {
   addEventBodyCheck, categoryFactor, directorOf, requiresOk, versionsOpen, directorProblems, directorView, directorWarnings, emptyDirector, eligibleEvents, eventRules, eventWeight, isWhereValue, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
 } from './model'
 export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded, WhereValue } from './model'
-export { EVENT_SEED } from './seed'
+export { EVENT_SEED, SEED_TEXT_MAX } from './seed'
 export { RUMOR_HEARD, RUMOR_MAX } from './rumor'
 export type { ScopePreview } from './preview'
 export { pendingOf } from './pending'

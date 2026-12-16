@@ -39,9 +39,12 @@ class TestEmbedded(unittest.TestCase):
         nodes = self._nodes('commission')
         self.assertGreater(len(nodes), 40)
         for q, n in nodes:
-            c = self.commissions.get(n['commission'])
-            self.assertIsNotNone(c, (q['id'], n['id']))
-            self.assertEqual(c.get('series'), q['id'], (q['id'], n['id']))   # 引擎核對：series 要等於任務線 id
+            # 0dp-4：傳奇終幕寫 variants（DATA 14.9），每一版各引用一份委託，不寫 commission
+            ids = [v['commission'] for v in n['variants']] if n.get('variants') else [n['commission']]
+            for cid in ids:
+                c = self.commissions.get(cid)
+                self.assertIsNotNone(c, (q['id'], n['id']))
+                self.assertEqual(c.get('series'), q['id'], (q['id'], n['id']))   # 引擎核對：series 要等於任務線 id
 
     def test_commission_entries_pass_schema(self):
         sch = schema.load_schema('commission')
