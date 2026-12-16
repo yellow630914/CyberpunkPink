@@ -1545,9 +1545,9 @@
 - **類型**：麻煩；權重 1。
 - **開場**：出口就在坡道下面，你一步一步往那邊走。
 - **選項**：
-  - 走出去（定力 16，`need: track { track: sink, max: 79 }`）：成功，照常離開；失敗 `time +2`、`sink +1`、`event_seed { id: wa_col_stay }`（原本「下一個時段再擲一次」）。
-  - 走出去（定力 19，`need: track { track: sink, min: 80, max: 99 }`）：成功，照常離開；失敗 `time +2`、`sink +1`、`event_seed { id: wa_col_stay }`。
-  - 走出去（定力 22，`need: track { track: sink, min: 100 }`）：成功，照常離開；失敗 `time +2`、`sink +1`、`event_seed { id: wa_col_stay }`。
+  - 走出去（定力 16，`need: track { track: sink, max: 79 }`）：成功，照常離開；失敗 `time +2`、`sink +1`、`event_seed { id: wa_col_stay, text: 腳還是沒往出口走。下一次走進群落，這股不想走的感覺還會回來。 }`（原本「下一個時段再擲一次」；`text` 是失敗當下顯示給玩家的那一句，0iw-A）。
+  - 走出去（定力 19，`need: track { track: sink, min: 80, max: 99 }`）：成功，照常離開；失敗 `time +2`、`sink +1`、`event_seed { id: wa_col_stay, text: 腳還是沒往出口走。下一次走進群落，這股不想走的感覺還會回來。 }`。
+  - 走出去（定力 22，`need: track { track: sink, min: 100 }`）：成功，照常離開；失敗 `time +2`、`sink +1`、`event_seed { id: wa_col_stay, text: 腳還是沒往出口走。下一次走進群落，這股不想走的感覺還會回來。 }`。
 - **篩選**：沒有用到特定的題材；照常抽。
 
 **三、中間人的委託**

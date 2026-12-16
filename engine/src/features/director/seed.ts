@@ -4,8 +4,11 @@
 // 略過範圍的機率與冷卻、通知的每回合上限，requires、where、when 與內容篩選照查；放行一次就拿掉。一直沒有觸發的不過期。
 // ai: false：AI 與玩家要的結果不能用（封閉清單，B022）。
 //
-// 欄位：id（資料裡的事件 id，要查得到）、p（0～1，選填）、seq（選填的整數，給同一件事件同一份報告裡擲好幾次的人錯開亂數；沒寫用報告的序號）。
-// 已經在 seeded 裡的同一件不重複記；沒擲中的整筆拿掉（沒有白話、沒有提醒：這是看不見的機制）。
+// 欄位：id（資料裡的事件 id，要查得到）、p（0～1，選填）、seq（選填的整數，給同一件事件同一份報告裡擲好幾次的人錯開亂數；沒寫用報告的序號）、
+// text（選填，給玩家看的一句話，200 字以內；0iw-A，使用者 2026-12-16）。
+// 已經在 seeded 裡的同一件不重複記；沒擲中的整筆拿掉。沒寫 text 時沒有白話、沒有提醒（看不見的機制）；
+// 寫了 text，這一筆成立時（擲中，或那件本來就已經排著）它就是這一筆的白話（describe），進報告的結果（narration.results）與摘要，
+// 介面照一般的結果行顯示（例：歡場代班談不成「這一班沒談出結果，下一班那位編輯還會再來。」）。沒擲中的不寫（事情不會發生）。
 
 import type { Change, Effect, Kernel } from '../../core'
 import { clone, deriveRng, isRecord, isSafeInt, toMinutes } from '../../core'
@@ -69,7 +72,14 @@ interface SeedEffect extends Effect {
   id: string
   p?: number
   seq?: number
+  /** 給玩家看的一句話（選填；0iw-A）：這一筆成立時當白話 */
+  text?: string
 }
+
+/** text 的長度上限（同 npc_news、memory 的一則）。 */
+export const SEED_TEXT_MAX = 200
+
+const seededNow = (state: Parameters<typeof directorOf>[0], id: string): boolean => (directorOf(state).seeded ?? []).some((x) => x.id === id)
 
 export function registerEventSeed(k: Kernel): void {
   registerOps(k)
@@ -81,11 +91,15 @@ export function registerEventSeed(k: Kernel): void {
       else if (!ctx.content.has(EVENT_KIND, raw.id)) p.push(`id：沒有「${raw.id}」這件事件（event_seed 只能讓資料裡的事件長出來）`)
       if (raw.p !== undefined && !(typeof raw.p === 'number' && Number.isFinite(raw.p) && raw.p >= 0 && raw.p <= 1)) p.push('p 要是 0～1 的數字（沒寫是 1）')
       if (raw.seq !== undefined && !isSafeInt(raw.seq)) p.push('seq 要是整數')
+      if (raw.text !== undefined && !(typeof raw.text === 'string' && raw.text.trim().length > 0 && [...raw.text].length <= SEED_TEXT_MAX)) {
+        p.push(`text 要是給玩家看的一句話（不能是空白，${SEED_TEXT_MAX} 字以內）`)
+      }
       return p
     },
-    // 擲 p（固定亂數）；已經長出來的同一件不重複
+    // 擲 p（固定亂數）；已經長出來的同一件不重複。寫了 text 的照樣留著這一筆，好讓那一句寫得出來（那件事本來就排著，句子仍然成立）：
+    // 它的 director.seed 套用時看到已經有就不動（registerOps），等於不重複記
     clamp(e, ctx) {
-      if ((directorOf(ctx.state).seeded ?? []).some((x) => x.id === e.id)) return { effect: null }
+      if (seededNow(ctx.state, e.id)) return { effect: e.text !== undefined ? e : null }
       const p = e.p ?? 1
       if (p >= 1) return { effect: e }
       if (p <= 0) return { effect: null }
@@ -94,7 +108,7 @@ export function registerEventSeed(k: Kernel): void {
     toChanges(e, ctx): Change[] {
       return [{ op: SEED_OP, id: e.id, since: toMinutes(ctx.state.time) }]
     },
-    // 看不見的機制：沒有白話（呼叫的人略過空字串）
-    describe: () => '',
+    // 沒寫 text：看不見的機制，沒有白話（呼叫的人略過空字串）；寫了就是那一句
+    describe: (e) => (typeof e.text === 'string' ? e.text.trim() : ''),
   })
 }

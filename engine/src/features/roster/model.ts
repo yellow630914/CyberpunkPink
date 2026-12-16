@@ -152,8 +152,8 @@ export interface RosterRules {
   see_per_affinity: number
   see_per_hide: number
   /**
-   * 夥伴的信任旗標（NPC_SYSTEM 10.3 第 2 段「信任：親密度 20＋一起完成過一件委託」；dev/work/0iq-b.md）：委託做完時，隊上（主角以外）
-   * flags 寫了他、親密度 ≥ affinity、旗標還沒立的人，立 `story:<旗標>`。沒寫就不做事（內建的預設沒有：世界包可以不用這條規則）。
+   * 夥伴的信任旗標（NPC_SYSTEM 10.3 第 2 段「信任：親密度 20＋一起完成過一件委託」；dev/work/0iq-b.md、0iw-a.md）：委託做完時，隊上與這一趟同行的人
+   * （主角以外）flags 寫了他、親密度 ≥ affinity、旗標還沒立的人，立 `story:<旗標>`。沒寫就不做事（內建的預設沒有：世界包可以不用這條規則）。
    */
   trust?: RosterTrust
 }
@@ -259,15 +259,19 @@ export function rosterRules(k: Pick<Kernel, 'content'>): RosterRules {
 }
 
 /**
- * 委託做完的那一刻要立的信任旗標（NPC_SYSTEM 10.3；dev/work/0iq-b.md 2.2）：照 state.party 的順序、略過主角；trust.flags 寫了他、
- * `story:<旗標>` 還不是 true、親密度 ≥ trust.affinity 的人。同行（tagalong）與不在隊上的人不算；沒有 trust 是空的。
+ * 委託做完的那一刻要立的信任旗標（NPC_SYSTEM 10.3；dev/work/0iq-b.md 2.2、dev/work/0iw-a.md 第 1 節）：先照 state.party 的順序、
+ * 再照這一趟的同行（名冊的 tagalong，召集時排的；角色要還在）的順序，略過主角、同一人只看一次；trust.flags 寫了他、
+ * `story:<旗標>` 還不是 true、親密度 ≥ trust.affinity 的人。同行的人只有 trust.flags 有列才算（沒列的本來就不看）；
+ * 不在隊上、也不是同行的人不算；沒有 trust 是空的。
  * 只看這一刻的親密度（不回溯：先做完委託、之後親密度才到的，下一次一起做完委託才立；使用者 2026-12-16）。
+ * 同行也算是使用者 2026-12-16 的決定（久我玲不是行者、只能同行，原本立不起 cp_rei_trust；0iw-A）。
  */
 export function trustDue(k: Pick<Kernel, 'content' | 'meters'>, state: GameState): Array<{ who: string; key: string }> {
   const trust = rosterRules(k).trust
   if (!trust) return []
   const out: Array<{ who: string; key: string }> = []
-  for (const id of state.party) {
+  const along = readRoster(state).tagalong.filter((id) => own(state.actors, id))
+  for (const id of new Set([...state.party, ...along])) {
     if (id === state.pc || !own(trust.flags, id)) continue
     const key = `${TRUST_FLAG_PREFIX}${trust.flags[id]}`
     if (state.flags[key] === true || out.some((x) => x.key === key)) continue

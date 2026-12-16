@@ -4,8 +4,10 @@
 //
 // 規格（工單第 2 節）：
 //   roster_rule.trust = { affinity: 20, flags: { <npc id>: <旗標名，不帶 story:> } }
-//   activity.end（kind commission、outcome done）：結束時在隊伍（state.party）裡、主角以外的人，trust.flags 有他、親密度 ≥ trust.affinity、
-//   旗標還沒立 → 立 story:<旗標>，結果一行「<名字>……」。其餘（失敗、戰鬥、不在隊上、親密度不夠、已經立過）什麼都不做。
+//   activity.end（kind commission、outcome done）：結束時在隊伍（state.party）裡、或是這一趟同行（名冊的 tagalong；0iw-A 起）的、主角以外的人，
+//   trust.flags 有他、親密度 ≥ trust.affinity、旗標還沒立 → 立 story:<旗標>，結果一行「<名字>……」。
+//   其餘（失敗、戰鬥、不在隊上也不是同行、親密度不夠、已經立過）什麼都不做。
+//   0iw-A（dev/work/0iw-a.md 第 1 節；使用者 2026-12-16）：原本「同行不立」改成「列在 trust.flags 的同行者會立、沒列的不立」，下面「0iw-A 同行也算」一組。
 //   任務檢查（buildIndex）把 trust.flags 算成寫入來源（寫的人記 roster_rule/<id>）。
 
 import { readFileSync } from 'node:fs'
@@ -18,6 +20,7 @@ import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { readRun } from '../../src/features/commission'
 import { buildIndex } from '../../src/features/quest/check'
+import { muster, readRoster } from '../../src/features/roster'
 import { ruleProblems } from '../../src/features/roster/model'
 import { makeGame } from '../../src/testkit'
 
@@ -167,15 +170,22 @@ describe('0iq-B 補充', () => {
     expect(trustChanges(end(game).changes)).toEqual(['story:cp_cheng_trust=true'])
   })
 
-  it('撤退（retreat）不立；同行（名冊的 tagalong、不在 state.party）不立', () => {
+  it('撤退（retreat）不立', () => {
     const game = newGame()
     withMate(game, 'npc_xiaomai', 50, '小麥')
     expect(trustChanges(end(game, 'commission', 'retreat').changes)).toEqual([])
+  })
+
+  // 0iw-A（使用者 2026-12-16）：同行（名冊的 tagalong、不在 state.party）也算，只限 trust.flags 有列的人；親密度門檻相同、不回溯
+  it('同行：列在 trust.flags 的同行者會立（久我玲 cp_rei_trust），沒列的同行者不立；同行的人不用在名冊上', () => {
     const t = newGame()
-    withMate(t, 'npc_akari', 50, '燈')
-    t.state.party = t.state.party.filter((id) => id !== 'npc_akari')
-    t.state.ext.roster = { members: {}, tagalong: ['npc_akari'], candidates: [], thinking: [] }
-    expect(trustChanges(end(t).changes)).toEqual([])
+    withMate(t, 'npc_kuga_rei', 25, '久我玲')
+    withMate(t, 'npc_lian', 90, '阿蓮')
+    t.state.party = t.state.party.filter((id) => id !== 'npc_kuga_rei' && id !== 'npc_lian')
+    t.state.ext.roster = { members: {}, tagalong: ['npc_kuga_rei', 'npc_lian'], candidates: [], thinking: [] }
+    const r = end(t)
+    expect(trustChanges(r.changes)).toEqual(['story:cp_rei_trust=true'])
+    expect(r.lines.filter((l) => l.includes('信任'))).toEqual(['久我玲開始信任你，說出了自己想要的東西。'])
   })
 
   it('載入錯誤指到那一筆（roster_rule/default.trust.flags.<npc>：），世界包的逐筆剔除找得到；trust 多寫鍵、少寫 flags 也擋；寫對的 ruleProblems 是空的', () => {
@@ -188,5 +198,65 @@ describe('0iq-B 補充', () => {
     expect(() => newGame(withTrust('cp_mugi_trust'))).toThrow(ContentError)
     expect(ruleProblems({ id: 'default', trust: { affinity: 0, flags: {} } })).toEqual([])
     expect(ruleProblems({ id: 'default', trust: ROSTER_RULES[0]!.trust })).toEqual([])
+  })
+})
+
+describe('0iw-A 同行也算（dev/work/0iw-a.md 第 1 節）', () => {
+  const along = (game: Game, ids: string[]): void => {
+    game.state.party = game.state.party.filter((id) => !ids.includes(id))
+    game.state.ext.roster = { members: {}, tagalong: ids, candidates: [], thinking: [] }
+  }
+
+  it('同行的人親密度門檻相同：剛好 20 立、19 不立', () => {
+    const a = newGame()
+    withMate(a, 'npc_kuga_rei', 20, '久我玲')
+    along(a, ['npc_kuga_rei'])
+    expect(trustChanges(end(a).changes)).toEqual(['story:cp_rei_trust=true'])
+    const b = newGame()
+    withMate(b, 'npc_kuga_rei', 19, '久我玲')
+    along(b, ['npc_kuga_rei'])
+    expect(trustChanges(end(b).changes)).toEqual([])
+  })
+
+  it('同行的人：委託失敗、撤退、別種活動不立；已經立過不再寫；不回溯', () => {
+    const g = newGame()
+    withMate(g, 'npc_kuga_rei', 10, '久我玲')
+    along(g, ['npc_kuga_rei'])
+    expect(trustChanges(end(g).changes)).toEqual([])
+    g.commit({ kind: 'action', action: 'test.0iw-a', location: {}, party: [], timeline: [], changes: [{ op: 'meter', kind: 'affinity', key: 'npc_kuga_rei', delta: 30 } as Change], outcome: { result: 'ok', summary: '測試' } } as never)
+    expect(g.state.flags['story:cp_rei_trust'], '親密度後來才到，不會自己立').toBeUndefined()
+    expect(trustChanges(end(g, 'commission', 'failed').changes)).toEqual([])
+    expect(trustChanges(end(g, 'commission', 'retreat').changes)).toEqual([])
+    expect(trustChanges(end(g, 'battle', 'win').changes)).toEqual([])
+    expect(trustChanges(end(g).changes)).toEqual(['story:cp_rei_trust=true'])
+    g.state.flags['story:cp_rei_trust'] = true
+    expect(trustChanges(end(g).changes)).toEqual([])
+  })
+
+  it('隊上與同行各立各的，隊上的排前面；同一人同時在隊上與同行只立一次；同行名單裡的主角與已經不在的角色略過', () => {
+    const g = newGame()
+    withMate(g, 'npc_xiaomai', 30, '小麥')
+    withMate(g, 'npc_kuga_rei', 30, '久我玲')
+    g.state.party = g.state.party.filter((id) => id !== 'npc_kuga_rei')
+    g.state.ext.roster = { members: {}, tagalong: [g.state.pc!, 'npc_kuga_rei', 'npc_xiaomai', 'npc_ghost'], candidates: [], thinking: [] }
+    const r = end(g)
+    expect(trustChanges(r.changes)).toEqual(['story:cp_mugi_trust=true', 'story:cp_rei_trust=true'])
+    expect(r.lines.filter((l) => l.includes('信任'))).toEqual(['小麥開始信任你，說出了自己想要的東西。', '久我玲開始信任你，說出了自己想要的東西。'])
+  })
+
+  it('實際走召集與做完委託：久我玲排同行（不是行者也排得進），做完一件委託立 story:cp_rei_trust、報告的結果有她那一行', () => {
+    const game = newGame()
+    withMate(game, 'npc_kuga_rei', 25, '久我玲')
+    game.state.party = game.state.party.filter((id) => id !== 'npc_kuga_rei')
+    game.commit(muster(game.k, game.state, { party: [], tagalong: ['npc_kuga_rei'] }))
+    expect(readRoster(game.state).tagalong).toEqual(['npc_kuga_rei'])
+    expect(game.state.party).not.toContain('npc_kuga_rei')
+    game.launch('commission', { def: 'cp_nana_c_door' }, { by: 'test' })
+    const run = readRun(game.state)!
+    const reports = game.commit({ kind: 'system', action: 'commission.test', location: {}, party: [], timeline: [], changes: [{ op: 'ext', key: 'commission', value: { ...run, stage: run.def.stages.length + 1, step: 'done' } }], outcome: { result: 'ok', summary: '測試' } } as never)
+    const fin = reports.find((r) => r.action === 'commission.finish')
+    expect(fin, '做完的那一份報告').toBeTruthy()
+    expect(game.state.flags['story:cp_rei_trust']).toBe(true)
+    expect(((fin!.narration?.results ?? []) as string[]).filter((l) => l.includes('信任'))).toEqual(['久我玲開始信任你，說出了自己想要的東西。'])
   })
 })

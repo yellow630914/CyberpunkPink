@@ -110,8 +110,32 @@ def _tick_effect(t: str, names: Names, res: ClauseResult, ctx: dict) -> bool:
             pass
         res.prob('dict-miss', t, f'效果「{k}」的寫法「{rest}」讀不懂（沒有對應規則）')
         return True
+    if k == 'event_seed':
+        bad = _seed_problem(e)
+        if bad:
+            res.prob('field-mismatch', t, bad, hold=True)
+            return True
     res.effects.append(e)
     return True
+
+
+# 0iw-A（使用者 2026-12-16）：`event_seed { id, p?, seq?, text? }`。text 是給玩家看的一句話（這一筆成立時顯示在結果裡），
+# 不能是空白、200 字以內（engine/src/features/director/seed.ts 的 SEED_TEXT_MAX）。句子裡有半形逗號或空白時要用引號括起來，
+# 否則寬鬆物件會把它切成別的鍵：多出來的鍵在這裡擋下（不默默丟掉）。
+_SEED_KEYS = {'kind', 'id', 'p', 'seq', 'text'}
+SEED_TEXT_MAX = 200
+
+
+def _seed_problem(e: dict) -> Optional[str]:
+    extra = sorted(str(x) for x in e if x not in _SEED_KEYS)
+    if extra:
+        return f'event_seed 只收 id、p、seq、text（多了 {"、".join(extra)}；text 有半形逗號或空白時請用引號括起來）；這一句沒有轉'
+    if 'text' in e:
+        txt = e['text']
+        if not isinstance(txt, str) or not txt.strip() or len(txt.strip()) > SEED_TEXT_MAX:
+            return f'event_seed 的 text 要是給玩家看的一句話（不能是空白，{SEED_TEXT_MAX} 字以內）；這一句沒有轉'
+        e['text'] = txt.strip()
+    return None
 
 
 # ADR 0056 第八節的對照表：舊旗標 cm:<鍵> → commission_mod（內容改寫成 commission_mod 之後這張表可以拿掉）

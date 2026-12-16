@@ -2473,7 +2473,7 @@
 - **類型**：慾望；權重 2；3 天。
 - **開場**：一個沒有招牌的節點裡圍著一圈化身，正中間的擂台沒有裁判，也沒有安全拔線。主持人說這裡的規矩只有一條，贏的人決定輸的人今晚怎麼過。
 - **選項**：
-  - 上場（格鬥 DC 16）：成功：帳戶 C$360、街頭信譽 +1；失敗：感載 +20、餘韻 +1、`event_seed { id: nt_reef_ring_loss }`（接著發生「輸的人今晚怎麼過」）。
+  - 上場（格鬥 DC 16）：成功：帳戶 C$360、街頭信譽 +1；失敗：感載 +20、餘韻 +1、`event_seed { id: nt_reef_ring_loss, text: 你輸了。照擂台的規矩，贏的人會來決定你今晚怎麼過。 }`（接著發生「輸的人今晚怎麼過」；`text` 是失敗當下顯示給玩家的那一句，0iw-A）。
     - `adult_scene`：when success、gate ai、nature mutual、role none、goal none、circles [[$pc, $a]]。
   - 只下注（街頭直覺 DC 13）：成功：帳戶 C$180；失敗：帳戶 −C$120。
   - 不下注，轉身離開：沒事。
@@ -4823,8 +4823,8 @@
 - **登場**：$a: { gen: {} }；$b: { trigger: employer }（$a 是很高的那個對手；$b 是教頭，那份打工的雇主）。
 - **開場**：教頭臨時讓你上場頂替一場賭局，規矩是輸的人整晚歸贏的人。對手是一個很高的男人，他在擂台的另一邊扭著脖子。
 - **選項**：
-  - 打（格鬥 16）：大成功：他整晚歸你，現金晶片 C$300；成功：贏，現金晶片 C$200；失敗：輸，`event_seed { id: wk_forge_s2_loser_after }`（你整晚歸他，接「輸的人整晚歸贏的人」）；大失敗：輸，生命值 −7，`event_seed { id: wk_forge_s2_loser_after }`。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
-  - 用感載打（誘惑 16）：成功：他在擂台上先過載，現金晶片 C$200，這一區的豔名 +2；失敗：輸，`event_seed { id: wk_forge_s2_loser_after }`（照格鬥的失敗）。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  - 打（格鬥 16）：大成功：他整晚歸你，現金晶片 C$300；成功：贏，現金晶片 C$200；失敗：輸，`event_seed { id: wk_forge_s2_loser_after, text: 你輸了。照熔爐的老規矩，輸的人今晚歸贏的人。 }`（你整晚歸他，接「輸的人整晚歸贏的人」；`text` 是失敗當下顯示給玩家的那一句，0iw-A）；大失敗：輸，生命值 −7，`event_seed { id: wk_forge_s2_loser_after, text: 你輸了。照熔爐的老規矩，輸的人今晚歸贏的人。 }`。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
+  - 用感載打（誘惑 16）：成功：他在擂台上先過載，現金晶片 C$200，這一區的豔名 +2；失敗：輸，`event_seed { id: wk_forge_s2_loser_after, text: 你輸了。照熔爐的老規矩，輸的人今晚歸贏的人。 }`（照格鬥的失敗）。`adult_scene`：`{ when: success, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]], place_kind: 'private' }`
   - 不上（不擲）：`$b` 的親密度 −5（`$b` 是教頭）。
 - **篩選**：贏的一方的場景寫在選項一、二；輸的一方的場景在後續事件 `wk_forge_s2_loser_after`，標 `pc_unwilling`，關掉時改成輸了只付錢（現金晶片 −C$100）。
 
