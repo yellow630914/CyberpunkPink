@@ -777,6 +777,8 @@ interface CloseBase {
   lines: string[]
   summary: string
   launch?: Launch[]
+  /** 這一份結果的效果結算時夾值、「整筆拿掉並提醒」的那幾則（EVENTS 2.4；0iz-A：原本沒帶進報告，玩家看不到）；沒有就不給 */
+  clamps?: ReportDraft['clamps']
   /** 這一份結果的效果套上去之後的導演狀態（event_seed 會改 state.ext.director；沒有改就不給，用 state）。收尾時清 open 以它為底，才不會把剛長出來的事件蓋掉 */
   after?: Pick<GameState, 'ext'>
 }
@@ -796,6 +798,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
     changes: [...base.changes, openChange(base.after ?? state, null), ...end.changes],
     outcome: { result: fin.degree ?? fin.option, summary: joinSentences([base.summary, ...end.lines]) },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
+    ...(base.clamps?.length ? { clamps: base.clamps } : {}),
     ...(l.entry.adult === true || (base.launch ?? []).some((x) => x.kind === 'scene') ? { adult: true } : {}),
   }
   // 發起的人要回到快照（rewind）時，我們自己開的活動就不開了：launch 與 rewind 不能放在同一份報告
@@ -858,7 +861,8 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   if (roll) timeline.push({ layer: 'meat', ...(roller ? { actor: roller } : {}), text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'event.roll', data: { event: l.open.event, option: o.id, degree: roll.degree } })
   for (const sk of gated.skipped) timeline.push({ layer: 'meat', text: sk.line, tag: 'event.chain_skip', data: { event: l.open.event, chain: sk.event, reason: sk.reason } })
   const summary = `${o.text}${roll ? `（${DEGREE_NAME[roll.degree]}）` : ''}`
-  const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: joinSentences([summary, ...lines]), ...(who ? { actor: who } : {}), launch, ...(after ? { after } : {}) }
+  const clamps = res.clamps.length > 0 ? { clamps: res.clamps } : {}
+  const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: joinSentences([summary, ...lines]), ...(who ? { actor: who } : {}), launch, ...clamps, ...(after ? { after } : {}) }
 
   if (closing) {
     return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])] })
@@ -870,6 +874,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
     timeline, changes: [...base.changes, openChange(after ?? state, next)],
     outcome: { result: degree ?? 'chosen', summary: base.summary },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
+    ...clamps,
   }
 }
 

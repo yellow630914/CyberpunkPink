@@ -65,6 +65,8 @@ const warn = (why: string) => ui.toast(why, 'warn')
         <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）</span>
       </div>
       <ul v-if="result.changes.length" class="chg"><li v-for="(c, i) in result.changes" :key="i" :class="c.kind">{{ c.text }}</li></ul>
+      <!-- 引擎「整筆拿掉並提醒」的那幾則（報告的 clamps；0iz-A：例如事件開不出委託時寫為什麼），原樣畫 -->
+      <p v-for="(n, i) in result.notices" :key="`n${i}`" class="note" data-result-notice>{{ n }}</p>
       <button v-if="!view" type="button" class="btn pri" data-result-ok @click="ok">好</button>
     </section>
 
@@ -111,6 +113,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
 .roll { border-left: 3px solid var(--a); padding-left: var(--space-3); margin: var(--space-3) 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .chg { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 800; }
 .chg .plus { color: var(--ok); } .chg .minus { color: var(--warn); }
+.result .note { margin: 0 0 var(--space-3); font-size: var(--fs-fine); font-weight: 700; color: var(--ink-3); overflow-wrap: anywhere; }
 /* 手機：選項直向排、不超出畫面 */
 @media (max-width: 720px) {
   .opts { grid-template-columns: minmax(0, 1fr); }
