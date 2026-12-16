@@ -1,6 +1,6 @@
 // 驗收測試（目前會失敗）：0cs-6 整張的驗收，讀正式包（engine/packs/base/pack.json；重建前用環境變數 CPP_0CS_PACK 指到暫存包）。
 // 工單：dev/work/0cs-6-call-examples.md「整張的驗收」1～3。
-// 不變式（待編號）：正式包的稱呼範例都是 1～CALL_MAX 字、id 是 call_ 開頭；玩家寫的稱呼只看字數，原樣存、原樣交給 AI（最高準則）。
+// 不變式 3663：正式包的稱呼範例都是 1～CALL_MAX 字、id 是 call_ 開頭；玩家寫的稱呼只看字數，原樣存、原樣交給 AI（最高準則）。
 // 第 3 項現在就會過（只用已有的稱呼功能）：它是最高準則的回歸，6A～6C 不可以讓它變紅。
 // 6A～6C 做完、正式包重建之後搬到 engine/tests/features/0cs-6-call-examples.pack.test.ts（輔助搬到 tests/helpers/0cs-pack.ts）。
 
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { Game } from '../../src'
 import { CALL_MAX, callExamples, callNamesDraft, callNamesOf } from '../../src/features/npcs'
 import { personFor } from '../../src/shell/ai/people'
-import { applyEffects, listOf, packGame } from './fixtures/0cs-pack'
+import { applyEffects, listOf, packGame } from '../helpers/0cs-pack'
 
 const NPC = 'npc_lian' // 蜂巢中庭的阿蓮（中間人 fx_alian 本人）
 const relationsRow = (g: Game, id: string): string => g.k.prompts.data.get('relations')!.rows(g.state, { task: 'relate', target: 'relate', who: [id], adult: false, scan: '' } as never)[0] ?? ''
