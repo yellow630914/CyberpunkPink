@@ -5103,3 +5103,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3627 | 0jd：輿論戰分出勝負後，灰掉的結束回合原因是「已經分出勝負」那一句 | 0jd | ui/tests/opinion/M5-ui-opinion.test.ts |
 | 3628 | 0jd：輿論戰結算的紀錄裡結果句只出現一次 | 0jd | engine/tests/features/M5-opinion.test.ts |
 | 3629 | 0jd：引擎開了成人場景時任務視窗讓出 | 0jd | ui/tests/quest/M6-ui-quest.test.ts |
+| 3630 | 0je：坐在車上時，路線條的 `where` 與每一份報告的 `location.label` 寫現在停的站（區名、線名・站名站），`state.location` 不動、下車才搬；月台上沒有。 | 0je | engine/tests/features/M2-transit.test.ts |
+| 3631 | 0je：人在這一塊街區的設施裡、主角站在街上時，對他做事的原因句是「<名>在<設施名>裡：走進去找找。」，不寫「不在這裡」；不在這一塊的人照舊。 | 0je | engine/tests/features/0je-place-text.test.ts |

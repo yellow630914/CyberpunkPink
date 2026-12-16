@@ -783,3 +783,23 @@ describe('和其他功能一起裝', () => {
   })
 })
 
+
+// 0je：在車上時 location 還是上車的街區（下車才搬）；報告的地名（report.where）與路線條的 where 寫現在停的站，狀態列和日誌才不會還寫出發站
+describe('在車上的地名（0je；不變式 3630）', () => {
+  it('月台上沒有地名；上車後坐一站，那一份報告的地名是到的那一站（區名、線名・站名站），下車後照所在地', () => {
+    const g = mk()
+    stand(g, 'b_a')
+    one(g, board(g.k, g.state, METRO_AB))
+    expect(transitView(g.k, g.state).ride?.where).toBeNull()
+    one(g, wait(g.k, g.state))
+    expect(transitView(g.k, g.state).ride?.where).toEqual(['蜂巢', '地鐵紅線・A站'])
+    const r = one(g, advance(g.k, g.state))
+    expect(r.location.label).toEqual(['蜂巢', '地鐵紅線・B站'])
+    expect(g.state.location.block).toBe('b_a') // location 本身不動：下車才搬
+    expect(transitView(g.k, g.state).ride?.where).toEqual(['蜂巢', '地鐵紅線・B站'])
+    const a = one(g, alight(g.k, g.state))
+    expect(a.location.label).toEqual(['蜂巢', '地鐵紅線・B站'])
+    expect(g.state.location.block).toBe('b_b')
+    expect(transitView(g.k, g.state).ride).toBeNull()
+  })
+})

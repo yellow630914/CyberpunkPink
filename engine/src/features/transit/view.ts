@@ -54,6 +54,8 @@ export interface RideView {
   dir: 1 | -1
   toward: string | null
   phase: 'platform' | 'aboard'
+  /** 在車上（aboard）時現在停的站的地名，外到內：[區名, 線名・站名站]（0je；狀態列、日誌地點用）；在月台上是 null（人還在站的街區裡） */
+  where: string[] | null
   period: Period
   /** 路線條：這一條線的每一站 */
   stops: RideStopView[]
@@ -131,6 +133,20 @@ function stationView(k: Kernel, state: GameState, st: Station): NonNullable<Tran
   return { key: st.key, name: st.name, lines }
 }
 
+/**
+ * 坐在車上時，停在第 index 站（沒給是現在這一站）的地名：[區名, 線名・站名站]（0je）。
+ * 引擎的 location 在車上不動（還是上車的街區，下車才搬），畫面與日誌用這個寫「現在停在哪」。不在車上、還在月台上、查不到站是 null。
+ */
+export function rideWhere(k: Kernel, state: GameState, index?: number): string[] | null {
+  const trip = transitOf(state).trip
+  const line = trip ? lineEntry(k, trip.line) : undefined
+  if (!trip || !line || trip.phase !== 'aboard') return null
+  const stop = line.stops[index ?? trip.at]
+  if (!stop) return null
+  const district = districtInfo(k, blockInfo(k, stop.block)?.district)?.name
+  return [...(district ? [district] : []), `${line.name}・${stop.name}站`]
+}
+
 /** 在車上時的路線條（transitView 的 ride 那一段；不算計程車每一站的車資，畫面只要知道有沒有在車上時用這個） */
 export function rideView(k: Kernel, state: GameState): RideView | null {
   const trip = transitOf(state).trip
@@ -147,7 +163,7 @@ export function rideView(k: Kernel, state: GameState): RideView | null {
   const terminal = terminalOf(line, trip.dir)
   const toTerminal = terminal ? (stopsBetween(line, trip.at, trip.dir, line.stops.indexOf(terminal)) ?? 0) : null
   return {
-    line: { id: line.id, name: line.name, kind: line.kind }, dir: trip.dir, toward: terminal?.name ?? null, phase: trip.phase, period: periodAt(k, state.time), stops, at: trip.at, rode: trip.rode,
+    line: { id: line.id, name: line.name, kind: line.kind }, dir: trip.dir, toward: terminal?.name ?? null, phase: trip.phase, where: rideWhere(k, state), period: periodAt(k, state.time), stops, at: trip.at, rode: trip.rode,
     toTerminal, dest: destIdx >= 0 ? { id: trip.dest!, name: line.stops[destIdx]!.name } : null,
     toDest: toDestStops === null ? null : { stops: toDestStops, minutes: toDestStops * line.minutes_per_stop }, minutes_per_stop: line.minutes_per_stop, pay: trip.pay, paid: trip.paid,
     nextFare: line.fare.per_stop, actions: { wait: waitBlock(k, state), advance: advanceBlock(k, state) }, recorded: trip.pay === 'cred',

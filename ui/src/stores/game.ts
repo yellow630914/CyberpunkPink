@@ -110,16 +110,18 @@ export const useGame = defineStore('game', () => {
    */
   const netPlace = computed(() => netPlaceOf({ net: eng.net.view(), outside: eng.outside.where(), deep: eng.deep.view(), wreck: eng.wreck.view(), reef: eng.reef.view(), colony: eng.colony.view() }))
   /** 狀態列的區名：引擎說在哪一區就是哪一區（內海不在舊的示意區表裡，退回第一區會寫成蜂巢；0ik ⑨）；在牆外寫牆外那件事的區（0il ②） */
-  const districtName = computed(() => netPlace.value?.district ?? where.value.district?.name ?? district.value.name)
+  /** 在車上（不是月台）時現在停的站：[區名, 線名・站名站]（引擎的 rideView.where；引擎的所在在車上不動，下車才搬；0je） */
+  const ridePlace = computed(() => { void eng.state; const w = eng.transit.ride()?.where; return w && w.length > 1 ? { district: w[0]!, block: w.slice(1).join('・') } : null })
+  const districtName = computed(() => netPlace.value?.district ?? ridePlace.value?.district ?? where.value.district?.name ?? district.value.name)
   /** 狀態列與日誌的街區名：在牆外寫海域、船、群落的名字（0il ②） */
-  const blockName = computed(() => netPlace.value?.block ?? where.value.block?.name ?? '')
+  const blockName = computed(() => netPlace.value?.block ?? ridePlace.value?.block ?? where.value.block?.name ?? '')
   const loc = reactive({
     get district(): DistrictId { return district.value.id },
     get block(): string { return where.value.block?.name ?? '' },
     /** 舊存檔的欄位（設施在引擎的 world.view().facility；這裡不再有舊的設施資料） */
     get facility(): string | null { return null },
   })
-  const placeLabel = computed(() => (netPlace.value ? [netPlace.value.district, netPlace.value.block] : [where.value.district?.name, where.value.block?.name, where.value.facility?.name]).filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
+  const placeLabel = computed(() => (netPlace.value ? [netPlace.value.district, netPlace.value.block] : ridePlace.value ? [ridePlace.value.district, ridePlace.value.block] : [where.value.district?.name, where.value.block?.name, where.value.facility?.name]).filter(Boolean).map((x) => placeShort(x as string)).join(' · '))
   /** 狀態列的敵對值：引擎的量表（舊的 hostility 只剩舊系統自己讀寫） */
   const topHostility = computed(() => eng.hostilityTop(2))
 

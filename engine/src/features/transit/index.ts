@@ -26,6 +26,7 @@ import type { SpecialMapEntry } from '../../core'
 import { installRiders } from './riders'
 import { BOARD_REF, SCAN_KIND, boardChanges, interruptRide, leftRide, planBoard } from './trip'
 import type { BoardInput } from './trip'
+import { rideWhere } from './view'
 import type { LineEntry, Trip } from './model'
 import {
   EXT, LINE_KIND, OWNER, PAY_KINDS, RIDE_ACTIVITY, RULE_KIND, lineClosed, lineEntry, linesOf, lineProblems, ruleProblems, stationAt, transitOf, tripProblems,
@@ -36,7 +37,7 @@ export type { BoardInput, BoardPlan, TaxiQuote } from './trip'
 export { DEFAULT_RIDE_MAP, DEFAULT_RIDE_MAP_ID } from './rideMap'
 export { passengersOf } from './riders'
 export type { Passenger } from './riders'
-export { rideView, transitView } from './view'
+export { rideView, rideWhere, transitView } from './view'
 export { WALK_MINUTES_PER_BLOCK, networkView, routeBetween } from './network'
 export type { NetLine, NetStop, NetWalk, NetworkView, RouteAnswer, RouteLeg, RoutePlan } from './network'
 export { DEST_ACTION, RIDE_ACTION_KINDS, destBlock, rideUses, setDest } from './aboard'
@@ -121,6 +122,13 @@ export const transitFeature: Feature = {
       if (lines.length === 0) return []
       const reasons = lines.map((l) => lineClosed(k, ctx.state, l))
       return [{ id: 'transit.board', name: '搭車', block: reasons.every((r) => r !== null) ? reasons[0]! : null }]
+    })
+
+    // ---- 報告的地名（掛點 report.where；0je）：在車上時 location 還是上車的街區，日誌與狀態列寫現在停的站（坐一站的那份報告寫到站之後的那一站） ----
+    k.hooks.on('report.where', OWNER, ({ state, draft }) => {
+      const idx = draft?.action === 'transit.stop' ? draft.timeline[0]?.data?.index : undefined
+      const label = rideWhere(k, state, typeof idx === 'number' ? idx : undefined)
+      return label ? { rank: 5, label } : undefined
     })
 
     // ---- 車廂的乘客：回答 k.grid.peopleOn ----

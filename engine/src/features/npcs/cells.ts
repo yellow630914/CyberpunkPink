@@ -109,6 +109,22 @@ export function npcNear(k: Cx, state: GameState, id: string): boolean {
 }
 
 /**
+ * 他在這一塊街區的某一間設施裡（街上的格子圖看不到室內的人）：回「<名>在<設施名>裡。」；不是這個情形是 null（0je：名冊寫「現在在這一塊（半夢…）」，說話面板不能寫不在這裡）。
+ * 設施名照街區內容的設施（標記或種類）：和名冊的 whereNowView 同一個寫法。
+ */
+function inFacilityHere(k: Cx, state: GameState, id: string): string | null {
+  const at = placeOf(k, state, id)
+  if (!at || at.facility === undefined || at.block !== state.location.block) return null
+  const fac = k.content.get<ContentEntry & { facilities?: unknown }>('block', at.block)?.facilities
+  const rec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+  const all = rec(fac) ? fac : {}
+  const key = rec(all[at.facility]) ? at.facility : Object.keys(all).find((m) => rec(all[m]) && all[m].type === at.facility)
+  const f = key !== undefined ? all[key] : undefined
+  const name = rec(f) && typeof f.name === 'string' && f.name.trim() !== '' ? f.name : (key ?? at.facility)
+  return `${npcOf(k, state, id)?.name ?? id}在${name}裡：走進去找找。`
+}
+
+/**
  * 現在不能當面對這個人做事的原因（給玩家看的完整句子）；可以是 null（互動、行動指定對象都問這一個）。
  * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「在這一塊裡，只是你現在看不到」（名冊寫他在這一塊，不能說不在；0iu-C）、不相鄰「在 N 格外：要站到他旁邊才行」。
  */
@@ -116,7 +132,7 @@ export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>):
   if (state.party.includes(n.id)) return null
   if (gridHere(k, state) === null) return hauntHere(k, state).some((x) => x.id === n.id) ? null : `${n.name}不在這裡。`
   const p = gridPeople(k, state).find((x) => x.id === n.id)
-  if (!p) return `${n.name}不在這裡。`
+  if (!p) return inFacilityHere(k, state, n.id) ?? `${n.name}不在這裡。`
   // 約好在這一塊見面的人：看不到也算在這裡，只是還沒走到旁邊
   if (!p.seen && !meetsHere(k, state, n.id)) return `${n.name}在這一塊裡，只是你現在看不到：走近一點找找。`
   if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到他旁邊才行。`
