@@ -93,6 +93,7 @@ function toDaiban(): Game {
   g.commit(arrive(g.k, g.state, 'b_kabuki42_mid_north', 'F1')); clear(g)
   walkNextTo(g, 'npc_amber')
   play('2')
+  walkNextTo(g, 'npc_monroe')   // 0ju：任務點 3 掛在夢露身上，站到她旁邊才開得了
   play('3', PICK)
   return g
 }

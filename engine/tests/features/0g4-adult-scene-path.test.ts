@@ -129,6 +129,7 @@ describe('0g4 路 A：歡場出身 → 開場任務 → 半夢打工 → 代班�
     expect(gridHere(g.k, g.state)).not.toBeNull()
     walkBeside(g, 'npc_amber')
     play('2')
+    walkBeside(g, 'npc_monroe')   // 0ju：任務點 3 掛在夢露身上，站到她旁邊才開得了
     play('3', '在半夢代班接待那位編輯，要打一班人偶館的班')
     // 0jn：事件在選「代班」的當下就種下去（event_seed）；3c 變成等打工那一班的事件，不用按
 

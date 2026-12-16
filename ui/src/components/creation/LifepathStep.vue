@@ -75,8 +75,9 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
         <div class="lh"><h4>{{ t.name }}</h4><button type="button" class="btn sm" :data-roll="t.table" @click="roll(t.table)">擲</button></div>
         <select :value="value(t.table)" class="inp" :aria-label="t.name" :data-pick="t.table" @change="set(t.table, ($event.target as HTMLSelectElement).value)">
           <option :value="SKIP">跳過</option>
-          <option v-for="o in t.options" :key="o.id" :value="o.id">{{ o.text }}</option>
+          <option v-for="o in t.options" :key="o.id" :value="o.id">{{ o.text }}{{ eng.creation.lifepath.seriesOf(o.id) ? '（會開生活系列）' : '' }}</option>
         </select>
+        <small v-if="value(t.table) !== SKIP && eng.creation.lifepath.seriesOf(value(t.table))" class="res" :data-series-note="t.table">會開一條生活系列：{{ eng.creation.lifepath.seriesOf(value(t.table)) }}</small>
         <ul v-if="resultOf(t.table)?.outcomes.length" class="res" :data-result="t.table"><li v-for="(o, i) in resultOf(t.table)!.outcomes" :key="i">→ {{ o.text }}</li></ul>
         <small v-else-if="value(t.table) !== SKIP" class="res">→ 沒有額外的結果。</small>
       </div>

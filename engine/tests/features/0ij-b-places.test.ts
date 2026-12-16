@@ -52,9 +52,9 @@ describe('療養院的診間（LAYOUTS 27.1 F8）', () => {
     expect(bodyworkHere(g.k, at('b_glass_shore_villas', undefined, 12))).toBeNull()
   })
 
-  it('正式包裡 bodywork 設施種類只有 sanatorium，而且正式世界有一處擺了它', () => {
-    const types = list('facility_type').filter((t) => t.bodywork).map((t) => t.id)
-    expect(types).toEqual(['sanatorium'])
+  it('正式包裡 bodywork 設施種類是 sanatorium 與同人攤（車庫生技，高-4），而且正式世界有一處擺了它', () => {
+    const types = list('facility_type').filter((t) => t.bodywork).map((t) => t.id).sort()
+    expect(types).toEqual(['fan_stall', 'sanatorium'])
     const placed = list('block').filter((b) => Object.values(b.facilities ?? {}).some((f: any) => f.type === 'sanatorium'))
     expect(placed.map((b) => b.id)).toEqual(['b_glass_shore_villas'])
   })

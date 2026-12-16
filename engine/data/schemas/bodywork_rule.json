@@ -328,6 +328,122 @@
         "label": "受體檢驗",
         "help": "結果一律是有反應。"
       }
+    },
+    "companion": {
+      "type": "object",
+      "properties": {
+        "affinity": {
+          "type": "object",
+          "properties": {
+            "course": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "療程要的親密度",
+                "readonly": true
+              }
+            },
+            "surgery": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "手術要的親密度",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "course",
+            "surgery"
+          ],
+          "x-cpp": {
+            "label": "親密度門檻",
+            "help": "夥伴（名冊上的人）對主角的親密度到這裡才同意做療程與手術（0～100）。"
+          }
+        }
+      },
+      "required": [
+        "affinity"
+      ],
+      "x-cpp": {
+        "label": "夥伴的同意",
+        "help": "選填；沒寫用預設（療程 40、手術 60）。夥伴的療程與手術價錢、時間照主角的規則。"
+      }
+    },
+    "garage": {
+      "type": "object",
+      "properties": {
+        "faction": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "看敵對值的勢力",
+            "help": "勢力的 id（內建是同人眾 doujin）。",
+            "ref": "faction"
+          }
+        },
+        "refuse_hostility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "一律不接的敵對值",
+            "readonly": true
+          }
+        },
+        "price_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "價錢是蜜腺的幾成",
+            "help": "蜜腺價錢的百分比（捨去到整數；不打折）。",
+            "readonly": true
+          }
+        },
+        "days_per_step": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "幾天長一級",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "開始那天待幾分鐘",
+            "readonly": true
+          }
+        },
+        "mutation_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "變異的機率",
+            "help": "一個療程做完時多長或縮一級（百分比）。",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "faction",
+        "refuse_hostility",
+        "price_pct",
+        "days_per_step",
+        "minutes",
+        "mutation_pct"
+      ],
+      "x-cpp": {
+        "label": "車庫生技",
+        "help": "選填；沒寫用預設。同人眾的社團（設施種類的 bodywork 寫 garage: true）：便宜、快、可能變異，只做療程，不驗受體、不看蜜腺的好感。"
+      }
     }
   },
   "required": [
@@ -435,6 +551,20 @@
         ],
         "price": 200,
         "minutes": 30
+      },
+      "companion": {
+        "affinity": {
+          "course": 30,
+          "surgery": 50
+        }
+      },
+      "garage": {
+        "faction": "doujin",
+        "refuse_hostility": 50,
+        "price_pct": 30,
+        "days_per_step": 2,
+        "minutes": 60,
+        "mutation_pct": 20
       }
     }
   ]

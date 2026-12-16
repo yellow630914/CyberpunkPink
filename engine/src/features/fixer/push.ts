@@ -1,8 +1,10 @@
 // L6 功能 fixer：事件開出委託（M7-event-effects；EVENTS 第 3 節的表、FIXER 第 2 節、dev/adr/0025「後果」；不變式 1516）。
-//   效果  start_commission { fixer?, type?, why?, on_done? }（ai: false；接案時帶 gen（M7-ai-wiring-a））：生成一件委託，放進那位中間人的「指名的委託」七天；
+//   效果  start_commission { fixer?, type?, target?, title?, brief?, pay?, why?, on_done? }（ai: false；接案時帶 gen（M7-ai-wiring-a））：生成一件委託，放進那位中間人的「指名的委託」七天；
 //         沒寫 fixer 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉
 //         寫了 type、沒寫 fixer，而這一區的中間人不做這一類（或這一區沒有中間人）：改找做這一類的中間人（照 id 排第一位；0iz-A，
 //         流竄 AI 的耳語在哪一區都會來，類型是寫死的）；誰都不做才整筆拿掉並提醒。所以沒寫 fixer 時，執行中不會因為站在哪一區而擋下選項
+//         target、title、brief、pay（高-1）：事件寫定的目標勢力、名稱、簡報、現金報酬，有寫就代替生成時抽的／模板的，沒寫照平常（gen.ts 的 GenHint）；
+//         AI 開著時 commission_gen 照這份模板寫字、目標勢力在骨架裡，AI 關著就是這份字
 //         on_done（M7-small-5；dev/adr/0060 第五節）：做完這件委託之後要跑的效果陣列（照效果驗；指示不行）。跟著指名的委託存，接案時抄進手上的委託，
 //         成功了結（入帳的 done）時在 fixer.payout 裡照寫的跑（pay.ts）；失敗、放棄不跑
 //   變更  fixer.push { entry }：把一件指名的委託加在最後，順手清掉到期的；接案（fixer.take）時同 id 的指名委託拿掉（index.ts）
@@ -21,7 +23,7 @@ export const PUSH_WHY_MAX = 80
 /** on_done 最多幾筆效果 */
 export const ON_DONE_MAX = 12
 
-interface StartEffect extends Effect { fixer?: string; type?: string; why?: string; on_done?: OnDone }
+interface StartEffect extends Effect { fixer?: string; type?: string; target?: string; title?: string; brief?: string; pay?: number; why?: string; on_done?: OnDone }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -59,7 +61,10 @@ export function pushedFor(state: GameState, fixer: string): Offer[] {
 /** 開出去的那一筆（生成不成是 null；時間與件數都從狀態來，同一份存檔同一刻一樣）。 */
 function entryOf(k: Kernel, state: GameState, fixer: FixerEntry, e: StartEffect): PushedOffer | null {
   const now = toMinutes(state.time)
-  const offer = pushedOffer(k, state, fixer, `push/${fixer.id}/${now}/${readFixer(state).pushed?.length ?? 0}`, e.type)
+  const offer = pushedOffer(k, state, fixer, `push/${fixer.id}/${now}/${readFixer(state).pushed?.length ?? 0}`, {
+    ...(e.type !== undefined ? { type: e.type } : {}), ...(e.target !== undefined ? { target: e.target } : {}), ...(e.title !== undefined ? { title: e.title } : {}),
+    ...(e.brief !== undefined ? { brief: e.brief } : {}), ...(e.pay !== undefined ? { pay: e.pay } : {}),
+  })
   if (!offer) return null
   return { fixer: fixer.id, offer, until: now + PUSH_DAYS * 24 * 60, ...(e.why !== undefined ? { why: e.why } : {}), ...(e.on_done !== undefined ? { on_done: clone(e.on_done) } : {}) }
 }
@@ -107,10 +112,16 @@ export function installPush(k: Kernel): void {
   k.effects.register<StartEffect>({
     kind: 'start_commission', owner: OWNER, ai: false,
     validate(raw, ctx: EffectCtx) {
-      const p = Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !['fixer', 'type', 'why', 'on_done'].includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：fixer、type、why、on_done）`)
+      const p = Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !['fixer', 'type', 'target', 'title', 'brief', 'pay', 'why', 'on_done'].includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：fixer、type、target、title、brief、pay、why、on_done）`)
       if (raw.on_done !== undefined) p.push(...onDoneProblems(k, raw.on_done, ctx))
       if (raw.fixer !== undefined && !isText(raw.fixer)) p.push('fixer 要是中間人的 id')
       else if (isText(raw.fixer) && k.content.hasKind(KIND) && !k.content.has(KIND, raw.fixer)) p.push(`fixer：查不到中間人 ${raw.fixer}`)
+      for (const f of ['title', 'brief'] as const) if (raw[f] !== undefined && !isText(raw[f])) p.push(`${f} 要是非空的文字`)
+      if (raw.target !== undefined) {
+        if (!isText(raw.target)) p.push('target 要是目標勢力的 id')
+        else if (k.content.hasKind('faction') && !k.content.has('faction', raw.target)) p.push(`target：查不到勢力 ${raw.target}`)
+      }
+      if (raw.pay !== undefined && !(isSafeInt(raw.pay) && raw.pay >= 0)) p.push('pay 要是 0 以上的整數（現金）')
       if (raw.why !== undefined) {
         if (!isText(raw.why)) p.push('why 要是非空的一句話')
         else if ([...raw.why].length > PUSH_WHY_MAX) p.push(`why 最多 ${PUSH_WHY_MAX} 字`)

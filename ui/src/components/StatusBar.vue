@@ -132,8 +132,9 @@ function undoStep() {
 .ttl { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; }
 .st b { color: var(--ink); font-weight: 800; }
-.ce-top { gap: var(--space-2); min-width: 0; flex: 0 1 auto; overflow: hidden; }
-.ce-top .tag { overflow: hidden; text-overflow: ellipsis; max-width: 22em; }
+.ce-top { gap: var(--space-2); min-width: 7em; flex: 0 1 auto; overflow: hidden; }
+/* .tag 是 inline-flex，text-overflow 對它不生效（0ju-B：標籤被切掉沒有「…」）：這裡換成 block；title 有全文 */
+.ce-top .tag { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22em; }
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
 .hos.none { color: var(--ink-3); }
 .sep { width: 2px; height: 22px; background: var(--line); flex: none; }

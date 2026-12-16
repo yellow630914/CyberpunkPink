@@ -44,6 +44,7 @@ BASIS = {
     ('apparel_shop', 'dye'): 'SITES 16.1 服飾店（規則包的 dye 值，設計書只在 DATA 寫過「自己染色」）',
     ('fan_stall', 'craft'): 'SITES 16.1 同人攤（代工）',
     ('fan_stall', 'unreg_desk'): 'SITES 16.1 同人攤；DATA 的 unreg_desk（DOWNTIME 同人工坊）',
+    ('fan_stall', 'bodywork'): 'SITES 16.1 同人攤；CRAFTING 8.2 車庫生技（高優先第 4 項；bodywork: { garage: true }）',
     ('tuning_clinic', 'tuning'): 'SITES 16.2 調校診所；LEWD_SYSTEM 4',
     ('sanatorium', 'therapy'): 'SITES 16.2 療養院（心理治療）；DOWNTIME 3.3',
     ('sanatorium', 'bodywork'): 'SITES 16.2 療養院；CHARACTER 1.4；DATA 12 的 bodywork',

@@ -92,7 +92,9 @@
             "opinion_cells_cleared",
             "opinion_win_with_fake",
             "opinion_cell_held_end",
-            "opinion_wind_end"
+            "opinion_wind_end",
+            "target_out",
+            "target_down_before_others"
           ],
           "x-cpp": {
             "label": "算哪種事件",
@@ -124,7 +126,9 @@
               "opinion_cells_cleared": "對手的格子清空",
               "opinion_win_with_fake": "用了假料贏下輿論戰",
               "opinion_cell_held_end": "輿論戰結束時佔著的格",
-              "opinion_wind_end": "輿論戰結束時的風向"
+              "opinion_wind_end": "輿論戰結束時的風向",
+              "target_out": "目標退出戰鬥",
+              "target_down_before_others": "先打倒目標，再打倒其他人"
             }
           }
         },
@@ -172,12 +176,13 @@
           "minLength": 1,
           "x-cpp": {
             "label": "只數這個鍵",
-            "help": "帶鍵的事件選填：拿到一個連動（link_held）寫連動的 id、輿論戰結束時佔著的格（opinion_cell_held_end）寫格子的 id、場景的評價（host_result）寫評價那一級的 id。只數鍵一樣的那幾次。",
+            "help": "帶鍵的事件選填：拿到一個連動（link_held）寫連動的 id、輿論戰結束時佔著的格（opinion_cell_held_end）寫格子的 id、場景的評價（host_result）寫評價那一級的 id、目標退出戰鬥（target_out）寫怎麼退出的（down 打倒、burnout 昏過去、subdued 制伏、surrendered 投降、fled 逃走、removed 被帶走、jacked_out 拔線、pinned 釘住）。只數鍵一樣的那幾次。",
             "onlyWhen": {
               "event": [
                 "link_held",
                 "opinion_cell_held_end",
-                "host_result"
+                "host_result",
+                "target_out"
               ]
             }
           }
@@ -203,6 +208,8 @@
                 "battle_lost",
                 "lethal_down",
                 "ally_overload",
+                "target_out",
+                "target_down_before_others",
                 "stage_done",
                 "opinion_result",
                 "opinion_cells_cleared",
@@ -217,13 +224,14 @@
           "type": "integer",
           "x-cpp": {
             "label": "數字至少",
-            "help": "帶一個數字的事件選填（含這個數）：打贏決定性的那一場（decisive_clear）是回合數、東西拿到手（item_secured）是那時的警戒、場景的評價（host_result）是契合（獨角戲是節奏）、輿論戰結束時的風向（opinion_wind_end）是風向。",
+            "help": "帶一個數字的事件選填（含這個數）：打贏決定性的那一場（decisive_clear）是回合數、東西拿到手（item_secured）是那時的警戒、場景的評價（host_result）是契合（獨角戲是節奏）、輿論戰結束時的風向（opinion_wind_end）是風向、目標退出戰鬥（target_out）是那時的回合。",
             "onlyWhen": {
               "event": [
                 "decisive_clear",
                 "item_secured",
                 "host_result",
-                "opinion_wind_end"
+                "opinion_wind_end",
+                "target_out"
               ]
             }
           }
@@ -238,7 +246,8 @@
                 "decisive_clear",
                 "item_secured",
                 "host_result",
-                "opinion_wind_end"
+                "opinion_wind_end",
+                "target_out"
               ]
             }
           }
@@ -412,6 +421,22 @@
       },
       "heat": 3,
       "tip_per_grade": 180
+    },
+    {
+      "id": "sg_demo_target",
+      "name": "直播目標（範例 9）",
+      "text": "決定性的那一場在第 2 回合以內把目標制伏。",
+      "scope": [
+        "commission"
+      ],
+      "check": {
+        "event": "target_out",
+        "key": "subdued",
+        "stage": "decisive",
+        "value_max": 2
+      },
+      "heat": 3,
+      "tip_per_grade": 220
     }
   ]
 }

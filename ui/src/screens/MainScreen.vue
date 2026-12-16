@@ -271,7 +271,13 @@ async function goToPlace(m: QuestMarker): Promise<void> {
   // 人在店裡（小地圖）時，街上的出口與設施在這張圖上不存在，帶路沒有地方走（0jn：在店裡點「下一步」回家，人不動）：目的地不是這間店就先走到門口出店，再照街上的路帶
   if (w.value.room) {
     const want = home ? hr?.facility?.marker : m.where.facility
-    if (want && want === w.value.facility?.marker && (home ? hr?.here : placeBlockOf(m.where, null) === w.value.block?.id)) { ui.toast(`你已經在${m.where.name}了。`); return }
+    if (want && want === w.value.facility?.marker && (home ? hr?.here : placeBlockOf(m.where, null) === w.value.block?.id)) {
+      // 步驟就在這間店、人在店裡只是站得遠（0ju-B：代班步驟點了人不動）：往這間店的店主（引擎的 fixer.here）旁邊走，引擎的 folded 給了走過去的那一格；店主已經在旁邊才說已經在了
+      const keepers = new Set(e.fixer.here().map(f => f.npc))
+      const far = e.people.nearby().folded.find(p => keepers.has(p.id) && p.approach)
+      if (far?.approach) { followTrip({ say: `${far.name}在這間店裡。走過去。`, go: { kind: 'cell', at: far.approach.to as [number, number] }, warn: false }); return }
+      ui.toast(`你已經在${m.where.name}了。`); return
+    }
     if (!(await leaveShop())) return
   }
   const blockId = placeBlockOf(m.where, hr?.block.id ?? null)
@@ -457,6 +463,8 @@ function onEnter() {
   if (msg) ui.toast(msg, 'warn')
 }
 /** 這一塊街區的出口（右欄「出口」）：點了走過去，走上出口那一格引擎就換街區 */
+/** 開場小窗還開著時，出口走不出去（引擎擋）：灰掉並寫原因，文字照 HereOptions 的寫法（0ju-B） */
+const introWhy = computed(() => { const i = e.quest.intro(); return i ? `${i.title}正在進行，先把這一步做完。（開場小窗還開著：先按它的「接下來」或「現在不管」。）` : null })
 const exits = computed(() => exitList(w.value, diveExitLock(e.dive.view(), w.value.block?.id, e.blockOf('grid.move'))))
 /** 人在店裡：走到門口、出店（引擎的 world.leave）；回傳出得了店（出不去就把原因放提示列；0ih） */
 async function leaveShop(): Promise<boolean> {
@@ -605,7 +613,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
           <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
           <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
-          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
+          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span><span v-if="e.leads.markers().length" data-lead-legend><b class="lgd">◆</b>線索（走到那一格就會碰到；停在格子上看內容）</span></div>
         </section>
         <section v-if="!homeBuild && !runOn" class="panel cut pad party">
           <p class="h">小隊</p>
@@ -682,7 +690,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
-            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked }" :aria-disabled="e.judgeWhy || x.blocked ? 'true' : undefined" :title="x.blocked ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd） --><small v-if="x.blocked" class="exit-why" data-exit-why>{{ x.blocked }}</small></template></div>
+            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked || !!introWhy }" :aria-disabled="e.judgeWhy || x.blocked || introWhy ? 'true' : undefined" :title="x.blocked ?? introWhy ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd）；開場小窗還開著時所有出口都走不了，寫原因（0ju-B） --><small v-if="x.blocked || introWhy" class="exit-why" data-exit-why>{{ x.blocked ?? introWhy }}</small></template></div>
           </template>
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
@@ -736,6 +744,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
 .customs-body { margin: 0; }
 .customs-toggle { display: none; }
+.legend .lgd { color: var(--warn); margin-right: var(--space-1); }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
 .lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }

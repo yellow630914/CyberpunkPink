@@ -2031,12 +2031,23 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 
 | 欄位 | 內容 |
 |---|---|
-| `key` | 只算鍵是這個的（只有帶鍵的事件能寫：`link_held`、`opinion_cell_held_end`、`host_result`）。例：`{ "event": "link_held", "key": "city_watching" }` |
+| `key` | 只算鍵是這個的（只有帶鍵的事件能寫：`link_held`、`opinion_cell_held_end`、`host_result`，與下面的 `target_out`）。例：`{ "event": "link_held", "key": "city_watching" }` |
 | `stage` | 只能是 `decisive`：只算決定性的那一場（最後一個階段）裡發生的。能寫的是戰鬥的事件、`stage_done`、`opinion_result` 與輿論戰結束的四個 |
-| `value_min`、`value_max` | 帶一個數字的事件（`decisive_clear`、`item_secured`、`host_result`、`opinion_wind_end`）的數字範圍，含兩端。例：三回合內打完是 `{ "event": "decisive_clear", "value_max": 3 }`。這幾個事件不收 `value`（那是門檻事件的寫法） |
+| `value_min`、`value_max` | 帶一個數字的事件（`decisive_clear`、`item_secured`、`host_result`、`opinion_wind_end`，與下面的 `target_out`）的數字範圍，含兩端。例：三回合內打完是 `{ "event": "decisive_clear", "value_max": 3 }`。這幾個事件不收 `value`（那是門檻事件的寫法） |
 
 - 近似（暫定）：`item_secured` 的警戒是過關那一拍的警戒，不是「拿到東西的那一刻」；`decisive_clear` 是決定性那一個階段裡每一場打贏的戰鬥（那一段打兩場就算兩次）；`decisive_without_combat` 只看現實面。
 - 能寫成這幾個事件的直播目標：`goal_no_lethal`、`goal_alert_under_60`、`goal_never_suspected`、`goal_trace_under_30`、`goal_op_major`、`goal_no_fake`、`goal_hold_all`。其餘要新掛點或新資料的目標列在 import-plan 第 8 節的路線圖。
+
+高優先第 2 項（[PLAN](../plan/PLAN.md) 3.1 節；2026-12-16，暫定）再加兩個，只讀戰鬥裡退出戰鬥的那一拍（誰、怎麼退出、位階、哪一邊）與戰鬥的單位，沒有新掛點。「目標」是那一場**位階最高的敵人**（精英以上；開戰時就留在場外的不算；同位階的好幾個都算），近似委託寫的「目標站在首領的位置」：
+
+| 事件 | 算一次的時候 | 帶的東西 |
+|---|---|---|
+| `target_out` | 目標退出戰鬥 | 鍵：怎麼退出的（`down` 打倒、`burnout` 昏過去、`subdued` 制伏、`surrendered` 投降、`fled` 逃走、`removed` 被帶走、`jacked_out` 拔線、`pinned` 釘住）；數字：那時是第幾回合 |
+| `target_down_before_others` | 那一場第一個被打倒的敵人就是目標（打倒是 `down`、`burnout`、`subdued`、`surrendered`、`pinned`；逃走、拔線、被帶走的不算被打倒） | — |
+
+- 兩個都是戰鬥的事件：帶決定性的標記（`stage: decisive` 只數決定性那一場），`target_out` 也收 `key`、`value_min`、`value_max`。例：決定性那一場第 2 回合以內把他制伏是 `{ "event": "target_out", "key": "subdued", "stage": "decisive", "value_max": 2 }`；只釘住一次是 `{ "event": "target_out", "key": "pinned", "stage": "decisive", "count_min": 1, "count_max": 1 }`。
+- 用到的直播目標：`goal_target_first`（接回原意）、`goal_beat_suppress`、`goal_one_pin`（接近原意；改寫寫在 COMMISSION_TEMPLATES 各類型底下）。
+- **之後**：COMMISSION_TEMPLATES 其餘十二處「直播目標的暫定改寫」的原本事件要新的資料或掛點，排在之後，目標照暫定改寫留在正式包、原文留在設計書：`target_destroyed`（炸藥與爆炸範圍、畫面拍到）、`carrier_hit`（拿著東西的人）、`escortee_hp_below`、`escortee_hit`（被帶的人不是戰鬥單位）、`extra_rescued`（多帶一個人出來）、`leverage_quality`（場景結束那一拍沒有目的的進度）、`taste_hit_all`（場景不記碰到哪幾個偏好）、`download_interrupted`（下載進度歸零沒有那一拍）、`lace_alarm`（戰鬥的追蹤度那一拍不分是不是白蕾絲加的）、`delete_attempts`、`edit_check_fail`（刪除、改紀錄的介面檢定不是戰鬥裡的動作）、`imprint_dialogue`（和印記說話不是動作）、`link_count`（同一個連動只記一次）。特殊任務專用的六條（`goal_face_hidden`、`goal_first_stand`、`goal_last_tile`、`goal_mike_heard`、`goal_photo_shown`、`goal_still_smiling`）跟著 QUESTS 的委託一起轉，也在之後。
 
 ### 9.3 現實面的地圖版面
 

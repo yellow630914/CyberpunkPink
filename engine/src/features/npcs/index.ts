@@ -13,7 +13,8 @@
 //   變更  npcs.roster、npcs.gen、npcs.drop、npcs.promote、npcs.sweep、npcs.meet、npcs.known、npcs.watch、npcs.relation、npcs.patch、npcs.did（今天做過的互動；形狀見各自的註解）
 //   掛鉤  creation.step（建角第 5 步：生命軌跡帶 npc 的結果，生成一個人、認識、進名單、設關係；creation.ts）、report.before（報告的位置換到還沒有名單的一區，就建那一區的名單）、director.cast（指定的固定 NPC、主角認識的人、照當下的區新生成的人；生成的可以由發起的人指定 id）、
 //         activity.end（事件結束：臨時角色有條目的升格，沒有的清掉）、npc.spawn（生成一位留下來的人：資料、角色、名單，不掛臨時記號；M7-small-6）、
-//         image.newcomers（自動立繪：這份紀錄的 npcs.meet 新建了關係條目的人；subject.ts，0ek-E、dev/adr/0117）
+//         image.newcomers（自動立繪：這份紀錄的 npcs.meet 新建了關係條目的人；subject.ts，0ek-E、dev/adr/0117）、
+//         body.of、body.patch（主角以外的人的身體，夥伴的療程與手術用；body.ts：讀寫 look，性別換了連 gender；高優先第 3 項）
 //   狀態  state.ext.npcs：{ gen, rosters, seq, rel, over }（形狀見 model.ts）
 // 行動種類  資料裡 owner 是 npcs 的 npc_chat、npc_gift、npc_seduce、npc_ask_small／mid／big、npc_intimidate、npc_steal、npc_read_bridge（ready 時註冊；interact.ts）
 // 報告：npc.meet、npc.watch、各種互動（kind 都是 social）。
@@ -29,6 +30,7 @@
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, NpcSpawnAnswer, NpcSpawnQuery, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf, thenOf } from '../../core'
 import { installNpcsAi, meetForms } from './ai'
+import { npcPatch, npcSheet } from './body'
 import { installCells } from './cells'
 import { STREET_KIND, streetRuleProblems } from './street'
 import { answerCreation as answerLifepath } from './creation'
@@ -797,6 +799,9 @@ export const npcsFeature: Feature = {
       const f = npcOf(k, state, npc)?.faction
       return isText(f) ? f : undefined
     })
+    // ---- 主角以外的人的身體（高優先第 3 項；核心掛點 body.of、body.patch；body.ts）：主角歸 creation，其餘（固定與生成的）歸 npcs；誰能做療程由 bodywork 問 ----
+    k.hooks.on('body.of', OWNER, ({ state, who }) => npcSheet(k, state, who))
+    k.hooks.on('body.patch', OWNER, (q) => npcPatch(k, q))
   },
 
   ready(k: Kernel) {

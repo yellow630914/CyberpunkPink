@@ -30,10 +30,14 @@ RE_ID_ONLY = re.compile(r'^[a-z][a-z0-9_]*$')
 # Python 的 lookbehind 要固定寬度，所以角色名從 1 到 20 個字各寫一條。
 AFTER_TOKEN = ''.join(r'(?<!\$[a-z][a-z0-9_]{%d}\.)' % n for n in range(20))
 RE_SNAKE = re.compile(r'(?<![A-Za-z0-9_@])' + AFTER_TOKEN + r'[a-z]+(?:_[a-z0-9]+)+(?![A-Za-z0-9_])')
+# 工單號開頭的括號備註（0ju）：工單號是 0 加兩個小寫字母，後面可接 -字母／數字（0js-A、0iu-B、0cs-3C）；括號裡一開頭就是「工單號：」才算
+RE_TICKET_PAREN = r'[（(]0[a-z]{2}(?:-[A-Za-z0-9]+)*[：:]'
+RE_TICKET_BODY = re.compile(r'^0[a-z]{2}(?:-[A-Za-z0-9]+)*[：:]')
 # 開發評語與工單號
 RE_DEVWORD = re.compile(
     r'暫定|待補|待定|待編號|待平衡|待查|原文如此|匯入骨架|沒有讀者|見下面的備註|引擎資料|引擎補丁|引擎沒有帶參數|只寫在正文|不是物品|AUDIT-|DOC-|FIX-|IMP-\d|M\d+-[a-z]|TODO|⚠'
-    r'|(?:DATA|QUESTS|ITEMS|NPCS|EVENTS|COMBAT_SYSTEM|ENEMIES|PROMPTS|SITES|DISTRICTS)\s*\d+(?:\.\d+)*\s*節?|見\s*QUESTS|計數器不動|(?<![A-Za-z0-9])E\d{1,3}(?![A-Za-z0-9])')   # 最後一個：「（E33）」這種稽核編號的殘留
+    r'|(?:DATA|QUESTS|ITEMS|NPCS|EVENTS|COMBAT_SYSTEM|ENEMIES|PROMPTS|SITES|DISTRICTS)\s*\d+(?:\.\d+)*\s*節?|見\s*QUESTS|計數器不動|(?<![A-Za-z0-9])E\d{1,3}(?![A-Za-z0-9])'   # 「（E33）」這種稽核編號的殘留
+    + r'|' + RE_TICKET_PAREN)   # 0ju：「（0js-A：…）」「（0jn：…）」工單號開頭的括號備註
 # 清單與測試共用：不論欄位，出現就是開發字
 DEV_PATTERNS = [
     ('反引號', r'`'),
@@ -170,6 +174,10 @@ def _drop_paren_parts(s: str, moved: list) -> str:
         def sub(m: re.Match) -> str:
             nonlocal changed
             body = _restore(m.group(0)[1:-1])
+            if RE_TICKET_BODY.match(body.strip()):   # 0ju：（0js-A：…）整個括號都是開發備註，連同裡面沒有開發字的子句一起拿掉
+                changed = True
+                moved.append(_restore(m.group(0)))
+                return ''
             if not _has_dev(body):
                 return ''.join(_PH.get(c, c) for c in m.group(0))   # 先保護起來，外層才找得到自己的內層
             parts = re.split(r'(?<=[，；;])', body)

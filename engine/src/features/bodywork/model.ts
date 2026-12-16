@@ -29,6 +29,9 @@ export const MINUTES_PER_DAY = 1440
 export const MAX_DAY_CATCH_UP = 3
 
 export type Pool = 'cred' | 'cash'
+/** 夥伴的親密度（npcs 的量表；bodywork 不 import npcs，只經由核心的量表讀）。 */
+export const AFFINITY_KIND = 'affinity'
+
 export const POOL_NAME: Record<Pool, string> = { cred: '帳戶', cash: '現金' }
 
 /** 付一筆錢用哪一種：指定的就用指定的（不夠回 null）；沒指定先帳戶、不夠再現金。 */
@@ -61,6 +64,20 @@ export interface BodyworkRule {
     requires_tags: string[]
   }
   receptor: { genders: string[]; price: number; minutes: number }
+  /** 夥伴（同行或名冊上的人）做療程與手術的「同意」：他對主角的親密度要到門檻（沒寫這一段就用預設） */
+  companion: { affinity: { course: number; surgery: number } }
+  /** 車庫生技（同人眾的社團；CRAFTING 8.2）：便宜、快、可能變異；只做療程，不驗受體、不看蜜腺的好感（沒寫這一段就用預設） */
+  garage: {
+    /** 看敵對值的勢力（同人眾） */
+    faction: string
+    refuse_hostility: number
+    /** 價錢是蜜腺價的百分之幾（捨去到整數；不打折） */
+    price_pct: number
+    days_per_step: number
+    minutes: number
+    /** 一個療程變異的機率（百分比）：做完時多長（或縮）一級 */
+    mutation_pct: number
+  }
 }
 
 /** CHARACTER 1.4 節的數字（暫定）。沒載入規則表時用它；載入了就整筆照資料。 */
@@ -75,6 +92,8 @@ export const DEFAULT_BODYWORK_RULE: BodyworkRule = {
   },
   surgery: { minutes: 480, price: { add: 12000, remove: 12000, swap: 18000 }, recovery_days: 7, requires_tags: ['intimate_body'] },
   receptor: { genders: ['male'], price: 300, minutes: 60 },
+  companion: { affinity: { course: 40, surgery: 60 } },
+  garage: { faction: 'doujin', refuse_hostility: 40, price_pct: 40, days_per_step: 3, minutes: 90, mutation_pct: 30 },
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -128,6 +147,23 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!isCount(r.price)) p.push('receptor.price 要是 0 以上的整數')
     if (!isCount(r.minutes)) p.push('receptor.minutes 要是 0 以上的整數')
   }
+  if (e.companion !== undefined) {
+    const c = e.companion
+    if (!isRecord(c) || !isRecord(c.affinity)) p.push('companion 要是 { affinity: { course, surgery } }')
+    else for (const key of ['course', 'surgery']) if (!isPct(c.affinity[key])) p.push(`companion.affinity.${key} 要是 0～100 的整數`)
+  }
+  if (e.garage !== undefined) {
+    const g = e.garage
+    if (!isRecord(g)) p.push('garage 要是 { faction, refuse_hostility, price_pct, days_per_step, minutes, mutation_pct }')
+    else {
+      if (!isText(g.faction)) p.push('garage.faction 要是勢力的 id（非空文字）')
+      if (!isPct(g.refuse_hostility)) p.push('garage.refuse_hostility 要是 0～100 的整數')
+      if (!isPct(g.price_pct)) p.push('garage.price_pct 要是 0～100 的整數')
+      if (!isPositive(g.days_per_step)) p.push('garage.days_per_step 要是正整數')
+      if (!isPositive(g.minutes)) p.push('garage.minutes 要是正整數')
+      if (!isPct(g.mutation_pct)) p.push('garage.mutation_pct 要是 0～100 的整數')
+    }
+  }
   return p
 }
 
@@ -136,7 +172,8 @@ export function bodyworkRule(k: Pick<Kernel, 'content'>): BodyworkRule {
   const e = k.content.hasKind(BODYWORK_RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(BODYWORK_RULE_KIND, 'default') : undefined
   if (!e || ruleProblems(e).length > 0) return clone(DEFAULT_BODYWORK_RULE)
   const { id: _id, ...rest } = e
-  return clone(rest as unknown as BodyworkRule)
+  // 夥伴與車庫兩段是後來加的、選填：沒寫的用預設
+  return clone({ companion: DEFAULT_BODYWORK_RULE.companion, garage: DEFAULT_BODYWORK_RULE.garage, ...rest } as unknown as BodyworkRule)
 }
 
 /** 勢力的名字（原因句用）：short、name、id 依序。 */
@@ -171,6 +208,10 @@ export interface CourseRec {
   /** 已經長了幾次 */
   grown: number
   price: number
+  /** 每幾天長一級（車庫的比蜜腺快；沒寫就照規則表 course.days_per_step） */
+  days?: number
+  /** 車庫生技的變異（開始時就擲好；做完的那一次多改這一格）：沒變異就沒有 */
+  mutate?: { field: BodyField; to: string }
 }
 
 export interface BodyworkExt {
@@ -178,9 +219,10 @@ export interface BodyworkExt {
   receptor?: true
 }
 
-/** 主角的 ext.bodywork；沒有（或壞掉的）是 {}。 */
-export function readBodywork(state: Pick<GameState, 'actors' | 'pc'>): BodyworkExt {
-  const raw = state.pc ? state.actors[state.pc]?.ext[EXT_KEY] : undefined
+/** 這個人（沒寫是主角）的 ext.bodywork；沒有（或壞掉的）是 {}。夥伴的療程也記在他自己的 actor.ext。 */
+export function readBodywork(state: Pick<GameState, 'actors' | 'pc'>, who?: string): BodyworkExt {
+  const id = who ?? state.pc
+  const raw = id ? state.actors[id]?.ext[EXT_KEY] : undefined
   const out: BodyworkExt = {}
   if (!isRecord(raw)) return out
   if (raw.receptor === true) out.receptor = true
@@ -189,16 +231,32 @@ export function readBodywork(state: Pick<GameState, 'actors' | 'pc'>): BodyworkE
     const cells = c.cells
       .filter((x): x is Record<string, unknown> => isRecord(x) && isBodyField(x.field) && typeof x.to === 'string' && isSafeInt(x.steps) && x.steps >= 0)
       .map((x): CourseCellRec => ({ field: x.field as BodyField, from: typeof x.from === 'string' ? x.from : null, to: x.to as string, steps: x.steps as number }))
-    if (cells.length > 0) out.course = { start: c.start, cells, grown: c.grown, price: c.price }
+    if (cells.length > 0) {
+      const m = c.mutate
+      out.course = {
+        start: c.start, cells, grown: c.grown, price: c.price,
+        ...(isSafeInt(c.days) && c.days >= 1 ? { days: c.days } : {}),
+        ...(isRecord(m) && isBodyField(m.field) && typeof m.to === 'string' ? { mutate: { field: m.field as BodyField, to: m.to } } : {}),
+      }
+    }
   }
   return out
 }
 
 /** 寫回 ext.bodywork 的變更；全空就整個拿掉。 */
-export function writeBodywork(state: Pick<GameState, 'pc'>, ext: BodyworkExt): { op: 'actor.ext'; id: string; key: string; value: unknown } {
+export function writeBodywork(state: Pick<GameState, 'pc'>, ext: BodyworkExt, who?: string): { op: 'actor.ext'; id: string; key: string; value: unknown } {
   const empty = ext.course === undefined && ext.receptor === undefined
-  return { op: 'actor.ext', id: state.pc ?? '', key: EXT_KEY, value: empty ? null : clone(ext) }
+  return { op: 'actor.ext', id: who ?? state.pc ?? '', key: EXT_KEY, value: empty ? null : clone(ext) }
 }
+
+/** 這個療程每幾天長一級：車庫的療程自己記了天數，其餘照規則表。 */
+export const stepDays = (rule: BodyworkRule, course: CourseRec): number => course.days ?? rule.course.days_per_step
+
+/** 對象是不是主角自己（沒指定就是）。 */
+export const isSelf = (state: Pick<GameState, 'pc'>, who?: string): boolean => who === undefined || who === state.pc
+
+/** 對象的名字（原因句與報告用）。 */
+export const nameOf = (state: Pick<GameState, 'actors'>, who: string): string => state.actors[who]?.name ?? who
 
 /** 一個療程總共要長幾次：最多的那一格的級數（至少 1）。 */
 export const totalOf = (course: CourseRec): number => Math.max(1, ...course.cells.map((c) => c.steps))

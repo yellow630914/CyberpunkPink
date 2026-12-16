@@ -25,6 +25,11 @@
 //       opinion_cells_cleared（對手一格都沒有、你沒輸）、opinion_win_with_fake（贏了而且這一場打過假料）、
 //       opinion_cell_held_end（結束時你佔著的每一格，key 是格子）、opinion_wind_end（value 是結束時的風向）
 //     場景結束那一拍（scene.end 的 data：fit 或獨角戲的 pace、rating）：host_result（value 是契合或節奏、key 是評價那一級的 id）
+//   高優先第 2 項（PLAN 3.1；2026-12-16；只讀退出戰鬥那一拍的 how、rank、side 與戰鬥的單位，不加掛點）：
+//     「目標」是這一場位階最高的敵人（精英以上；開戰時就留在場外的不算；同位階好幾個時每一個都算）。
+//     target_out（目標退出戰鬥：key 是 how——down、burnout、subdued、surrendered、fled、removed、jacked_out、pinned；value 是那時的回合）；
+//     target_down_before_others（這一場第一個被打倒的敵人就是目標；打倒是 down、burnout、subdued、surrendered、pinned，逃走、拔線、被帶走不算）。
+//     這一份之前已經被打倒的敵人看現在的 state.battle；兩種都帶 decisive（委託副本只數決定性那一場的寫 stage: decisive）。
 // 成人時段直播接單人場景進行中（Session.scene 是 on；V66）：場景裡的行動照成人模板（st_adult）加熱度，同樣最多 adult_cap。
 // 單位在哪一邊先查 state.battle，查不到（這一步才進場的）用單位 id 的開頭（a 是我方、f 是敵方）。
 // 數不出來的：「有人只剩一口氣」（MEDIA 1.2 的戰鬥亮點）——現在沒有這種標籤。
@@ -39,13 +44,30 @@ export interface EventHit { event: LiveEvent; value?: number | string; key?: str
 
 type DraftLike = Pick<ReportDraft, 'action' | 'timeline'> & Partial<Pick<ReportDraft, 'changes'>>
 
+type UnitLike = { side?: unknown; rank?: unknown; out?: unknown }
+type BattleLike = { round?: unknown; origin?: { ext?: unknown }; units?: Record<string, UnitLike> }
+
 /** 這一份戰鬥草稿裡的戰鬥（草稿的 battle 變更帶的那一份，沒有就是現在的 state.battle）。 */
-const battleOf = (state: GameState, changes: readonly Change[] | undefined): { round?: unknown; origin?: { ext?: unknown } } | undefined => {
+const battleOf = (state: GameState, changes: readonly Change[] | undefined): BattleLike | undefined => {
   for (let i = (changes?.length ?? 0) - 1; i >= 0; i--) {
     const c = changes![i]!
-    if (c.op === 'battle' && isRecord(c.state)) return c.state as { round?: unknown; origin?: { ext?: unknown } }
+    if (c.op === 'battle' && isRecord(c.state)) return c.state as BattleLike
   }
   return state.battle ?? undefined
+}
+
+/** 位階的高低（核心的 UNIT_RANKS 的順序） */
+const RANK_ORDER: readonly unknown[] = ['minion', 'elite', 'boss']
+/** 算「打倒」的退出方式（target_down_before_others 用；逃走、拔線、被帶走不算） */
+const DOWNED: readonly unknown[] = ['down', 'burnout', 'subdued', 'surrendered', 'pinned']
+/** 退出戰鬥那一拍的標籤（核心的 leave：data 帶 target、how、rank、side） */
+const LEAVE_TAGS: readonly string[] = ['down', 'subdue', 'surrender', 'flee', 'jack_out', 'pin']
+
+/** 這一場的「目標」：位階最高的敵人的位階（精英以上才算；開戰時就留在場外的不算）。沒有就是 undefined。 */
+function targetRank(units: Record<string, UnitLike> | undefined): number | undefined {
+  let top = -1
+  for (const u of Object.values(units ?? {})) if (u.side === 'foe' && u.out !== 'absent') top = Math.max(top, RANK_ORDER.indexOf(u.rank))
+  return top >= 1 ? top : undefined
 }
 
 const sideOf = (state: GameState, id: unknown): 'ally' | 'foe' | undefined => {
@@ -61,6 +83,9 @@ function battleEvents(state: GameState, beats: readonly TimelineBeat[], changes?
   const ext = isRecord(battle?.origin?.ext) ? battle!.origin!.ext : {}
   const decisive = ext.decisive === true
   const push = (event: LiveEvent, more: Partial<EventHit> = {}): void => { out.push({ event, ...more, ...(decisive ? { decisive: true as const } : {}) }) }
+  // 目標（高優先第 2 項）：位階照這一份之後的戰鬥算；這一份之前已經被打倒的敵人看現在的 state.battle
+  const top = targetRank(battle?.units ?? state.battle?.units)
+  let downedBefore = Object.values(state.battle?.units ?? {}).filter((u) => u.side === 'foe' && DOWNED.includes(u.out)).length
   for (const b of beats) {
     const d = isRecord(b.data) ? b.data : {}
     switch (b.tag) {
@@ -85,6 +110,15 @@ function battleEvents(state: GameState, beats: readonly TimelineBeat[], changes?
         } else if (d.outcome === 'lose' || d.outcome === 'surrender') push('battle_lost')
         break
       default: break
+    }
+    // 目標退出戰鬥（target_out，key 是怎麼退出的、value 是回合）；第一個被打倒的敵人就是目標時另記 target_down_before_others
+    if (LEAVE_TAGS.includes(b.tag ?? '') && isText(d.how) && (d.side === 'foe' || d.side === 'ally' ? d.side : sideOf(state, d.target)) === 'foe') {
+      const isTarget = top !== undefined && RANK_ORDER.indexOf(d.rank) === top
+      if (isTarget) push('target_out', { key: d.how, ...(isSafeInt(battle?.round) ? { value: battle!.round as number } : {}) })
+      if (DOWNED.includes(d.how)) {
+        if (isTarget && downedBefore === 0) push('target_down_before_others')
+        downedBefore += 1
+      }
     }
   }
   return out

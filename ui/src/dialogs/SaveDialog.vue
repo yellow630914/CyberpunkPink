@@ -82,8 +82,8 @@ async function importFile(e: Event) {
   const raw = await f.text()
   ;(e.target as HTMLInputElement).value = ''
   const n = sv.imageCountOf(raw)
-  if (n > 0) { importError.value = null; restoreImages.value = true; pendingImport.value = { raw, name: f.name, n }; return }
-  readIn(raw, f.name, false)
+  // 先問一次再讀（匯入會把現在這一局換掉）：取消就不動
+  importError.value = null; restoreImages.value = true; pendingImport.value = { raw, name: f.name, n }
 }
 const snaps = computed(() => [...g.snapshots].reverse())
 function useSnap(id: string) {
@@ -154,17 +154,18 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
       </template>
 
       <template v-else-if="tab === 'io'">
-        <p class="setgrp">匯出<Hint>匯出的檔案是一份 JSON：存檔的格式標記、版本、摘要與整份狀態。不含這台機器的設定（顯示、AI 來源與金鑰）。</Hint></p>
-        <div class="setrow" data-export-row><span class="nm">這一局</span><span class="val">{{ eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有讀進來的局' }}</span><ReasonButton sm pri :reason="eng.hasCharacter ? null : '還沒有讀進來的局可以匯出：先讀檔，或在標題畫面按「繼續」。'" free data-export-file @go="exportFile()">匯出成檔案</ReasonButton></div>
-        <label class="setrow io-img" data-export-images><span class="nm">帶圖<Hint>勾了，匯出的檔案多帶這一局每張立繪與插圖<b>目前的那一版</b>（不含舊版與記住的描述）。圖會讓檔案變很大，所以預設不勾；沒帶圖的檔案照樣讀得進來，只是沒有圖。</Hint></span><span class="val"><input v-model="withImages" type="checkbox" :disabled="imageCount === 0" data-export-with-images>匯出時帶圖（這一局有 {{ imageCount }} 張）</span><span /></label>
         <p class="setgrp">匯入<Hint>匯入走同一套檢查：格式不對、版本比這個新、或有任何低於 18 的年齡，整筆不讀，不自動改成 18。</Hint></p>
         <div class="setrow"><span class="nm">從別台機器來的檔案</span><label class="btn sm file">選一個檔案<input type="file" accept="application/json,.json" @change="importFile"></label><span /></div>
         <div v-if="pendingImport" class="setrow io-img" data-import-images>
-          <span class="nm">「{{ pendingImport.name }}」帶著圖</span>
-          <label class="val"><input v-model="restoreImages" type="checkbox" data-restore-images>還原形象圖與插圖（{{ pendingImport.n }} 張）</label>
-          <span class="segs"><button type="button" class="btn sm pri" data-import-go @click="readIn(pendingImport.raw, pendingImport.name, restoreImages)">讀入</button><button type="button" class="btn sm" data-import-cancel @click="pendingImport = null">取消</button></span>
+          <span class="nm">讀入「{{ pendingImport.name }}」？</span>
+          <span class="val" data-import-confirm>會換掉現在這一局{{ eng.hasCharacter ? `（第 ${g.day} 天・${g.placeLabel}；沒存的進度會沒有）` : '' }}。要留著現在這一局，先到「存檔」存好。
+            <label v-if="pendingImport.n > 0"><input v-model="restoreImages" type="checkbox" data-restore-images>還原形象圖與插圖（{{ pendingImport.n }} 張）</label></span>
+          <span class="segs"><button type="button" class="btn sm pri" data-import-go @click="readIn(pendingImport.raw, pendingImport.name, pendingImport.n > 0 && restoreImages)">讀入</button><button type="button" class="btn sm" data-import-cancel @click="pendingImport = null">取消</button></span>
         </div>
         <div v-if="importError" class="blocking">{{ importError }}</div>
+        <p class="setgrp">匯出<Hint>匯出的檔案是一份 JSON：存檔的格式標記、版本、摘要與整份狀態。不含這台機器的設定（顯示、AI 來源與金鑰）。</Hint></p>
+        <div class="setrow" data-export-row><span class="nm">這一局</span><span class="val">{{ eng.hasCharacter ? `第 ${g.day} 天・${g.placeLabel}` : '還沒有讀進來的局' }}</span><ReasonButton sm pri :reason="eng.hasCharacter ? null : '還沒有讀進來的局可以匯出：先讀檔，或在標題畫面按「繼續」。'" free data-export-file @go="exportFile()">匯出成檔案</ReasonButton></div>
+        <label class="setrow io-img" data-export-images><span class="nm">帶圖<Hint>勾了，匯出的檔案多帶這一局每張立繪與插圖<b>目前的那一版</b>（不含舊版與記住的描述）。圖會讓檔案變很大，所以預設不勾；沒帶圖的檔案照樣讀得進來，只是沒有圖。</Hint></span><span class="val"><input v-model="withImages" type="checkbox" :disabled="imageCount === 0" data-export-with-images>匯出時帶圖（這一局有 {{ imageCount }} 張）</span><span /></label>
       </template>
 
       <template v-else-if="tab === 'snap'">

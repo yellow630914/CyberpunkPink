@@ -26,6 +26,7 @@ const kinds = computed(() => {
       <article v-for="s in g.rows" :key="s.id" class="scard" :class="{ done: s.done }" data-series :data-series-id="s.id">
         <header>
           <b data-series-name>{{ tidyTitle(s.name) }}</b>
+          <span v-if="eng.series.boundName(s.id)" class="tag" data-series-bound>對象：{{ eng.series.boundName(s.id) }}</span>
           <span v-if="s.done" class="tag" data-series-done>已結束</span>
         </header>
         <p v-if="s.summary" class="sum" data-series-summary>{{ s.summary }}</p>

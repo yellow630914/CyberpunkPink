@@ -284,7 +284,7 @@ function over(e: MouseEvent) {
 .qm.q-report { border-radius: 50%; background: var(--b); }
 .qm.urgent { background: var(--danger); color: var(--ink); }
 .qm i { font-style: normal; line-height: 1; }
-.lm { position: absolute; left: -1px; bottom: -1px; z-index: 5; width: 40%; height: 40%; min-width: 11px; min-height: 11px; display: grid; place-items: center; border-radius: 3px; background: var(--bg-term); color: var(--warn); font: 900 clamp(8px, 1vw, 11px) var(--font); box-shadow: 0 0 0 1px var(--warn); pointer-events: none; }
+.lm { position: absolute; left: -1px; bottom: -1px; z-index: 5; width: 48%; height: 48%; min-width: 14px; min-height: 14px; display: grid; place-items: center; border-radius: 3px; background: var(--bg-term); color: var(--warn); font: 900 clamp(10px, 1.2vw, 13px) var(--font); box-shadow: 0 0 0 2px var(--warn); pointer-events: none; }
 .lm i { font-style: normal; line-height: 1; }
 .qn { position: absolute; right: -2px; top: -2px; min-width: 13px; height: 13px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); }
 .qm.q-start .qn { right: 6%; top: 40%; }

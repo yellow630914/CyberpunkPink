@@ -75,6 +75,7 @@ export function registerFixerAi(k: Kernel): void {
       '段數和順序照 <skeleton>。',
       '簡報只寫中間人知道、肯說的，未知的部分不寫破。',
       '照 <fixer> 的口吻。',
+      '<template> 的標題與簡報已經寫了目標、地點或報酬時，照它的意思改寫，不換成別的。',
       '數字（報酬、人數、時間）不寫進字裡，由畫面顯示。',
     ],
     fields: (state, ctx): FormFields => {
