@@ -5099,3 +5099,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3623 | 0jc：包找不到或版本不同，照樣讀進來（找不到用原版內容、版本不同用現在存著的），玩家看得到提示並打開載入報告。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
 | 3624 | 0jc：讀檔失敗（引擎回傳原因、或丟錯）時，疊著的包換回讀檔前那一組，原本那一局不變。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
 | 3625 | 0jc：套回來之後再存，`state.packs` 還是那幾包。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3626 | 0jd：事件視窗標題用事件資料的 name／title，沒有時維持「事件」 | 0jd | ui/tests/world/M2-ui-world.test.ts |
+| 3627 | 0jd：輿論戰分出勝負後，灰掉的結束回合原因是「已經分出勝負」那一句 | 0jd | ui/tests/opinion/M5-ui-opinion.test.ts |
+| 3628 | 0jd：輿論戰結算的紀錄裡結果句只出現一次 | 0jd | engine/tests/features/M5-opinion.test.ts |
+| 3629 | 0jd：引擎開了成人場景時任務視窗讓出 | 0jd | ui/tests/quest/M6-ui-quest.test.ts |

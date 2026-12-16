@@ -34,7 +34,7 @@ const sub = computed(() => {
 </script>
 
 <template>
-  <Dialog v-if="visible" v-show="!waiting" :entry-id="0" :locked="view !== null" :title="scan ? '掃橋' : '事件'" :sub="sub" size="md" @close="result = null">
+  <Dialog v-if="visible" v-show="!waiting" :entry-id="0" :locked="view !== null" :title="scan ? '掃橋' : (e.event.name() ?? '事件')" :sub="sub" size="md" @close="result = null">
     <template #header><Hint title="事件視窗">眼前有一件事要先回應：選一個選項，或在最下面寫下你要做的別的事（這個視窗不能直接關掉，事情回應了才會過去）。回應之前走路、休息、搭車都被擋下。有檢定的選項會寫基本功、難度與成功率；選完會看到擲骰與結果。延後的事件會在之後的某個時候再回來。</Hint></template>
     <section v-if="ui.recap && view" class="recap" data-event-recap>
       <p class="k">{{ ui.recap.title }}</p>
