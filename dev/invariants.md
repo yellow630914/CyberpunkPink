@@ -4894,3 +4894,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3419 | 「修女」題材在 `THEMES` 是扮相軸、對到風格 id `nun` 與 AI「神父不在」；關掉會寫入五種拼法。 | 0iu-B | `engine/tests/features/0iu-b.test.ts`（題材表對 `style_tags.json`／`rogue_ai`）、`ui/tests/fixui/0iu-b.test.ts`（`FILTER_ROWS`／`FILTER_TAGS`／預設／`rulesFromUi`／`contentOffWith`） |
 | 3420 | 修女關掉時：`ai_absolve`、`rg_absolve`、`df_farm_fields`、夜間技能「不可以喔」、`fc_blackspring/2b`「走進格窗的另一邊」不出現；打開回來。 | 0iu-B | `engine/tests/features/0iu-b.test.ts` |
 | 3421 | 設定頁（遊戲中）與建角畫面都有「修女」列，遊戲中切換寫進當局的 `contentOff`。 | 0iu-B | `ui/tests/fixui/0iu-b.test.ts`（設定頁切換、NewGameScreen 用 `FILTER_ROWS`） |
+| 3422 | 傳奇目擊十二件：包裡的 `ev_st_lg_*`、`nt_lg_*`、`cm_net_lg_*` 恰好是 NPCS 10.8 表格那十二列，範圍對（街頭 9、內海 2、委託 1）、類型都是傳聞 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「表格十二列各一件事件」） |
+| 3423 | 目擊只立 `lg_<名字>_seen／_met`：每件都立自己那位的 `story:lg_<名字>_seen`；有說話選項的另立 `_met`，`_met` 一定和 `_seen` 在同一個選項；不立別的旗標、沒有戰鬥 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「每件都立……」） |
+| 3424 | `lg_` 的寫入者：六位的 `_seen`、五位（除諾瓦）的 `_met` 在任務索引的 writers 裡；`lg_nova_met` 目前沒有（等使用者決定，補好之後把測試改成六位） | 0dp-0 | engine/tests/data/0dp-0.test.ts（「旗標有人寫」） |
+| 3425 | 表格沒寫的數字照暫定：一成的機會取權重 1，每月一次 30 天，每週一次 7 天，諾瓦的鳥在追蹤度 60 以上、兩個選項都追蹤度 −10 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「照表格寫的條件」「諾瓦的鳥」） |
+| 3426 | 九號塔入口旗標有寫入者：`st_tower9` 入口 `requires` 讀的旗標恰好是 `site:t9:hebo_map`、`site:t9:nora_guide`，各有一件事件寫；立起之後入口條件成立 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「st_tower9 每個入口……」「實際跑」） |
+| 3427 | 九號塔事件的門檻：何伯：在場、親密度 30 以上、還沒有旗標；野良：野良好感 20 以上或小麥在隊、深夜、間隔 7 天、還沒有旗標 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「何伯的圖：……」） |
+| 3428 | `quest_hook:*` 任務可直接讀：五個旗標各有一件事件寫（不帶 `story:`）；任務以 `requires.flag.key` 讀它時載入檢查沒有問題、也不被算成要補前綴的名字；包裡任何任務讀 `quest_hook:*` 都要有事件寫它 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「五個旗標各有事件寫它」「任務線讀 quest_hook」「現在包裡沒有任何任務線讀……」） |
+| 3429 | 筆數不變：lore_entry 328、quest 188 | 0dp-0 | engine/tests/data/0dp-0.test.ts（「世界書條目數不變」） |

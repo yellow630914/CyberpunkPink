@@ -84,7 +84,7 @@ id：`st_tower9`｜旗標前綴：`t9`｜蜂巢｜6 層｜主：緋櫻銀行（�
 | 6F | 禮堂：「大家」的那一段，合唱的中心 | 核心 |
 
 - **守備**：外圍只有警備局的無人機（白蕾絲）與每四週一次的巡檢。裡面沒有守衛：合唱的人不攻擊，但在塔內每過一個階段感載 +10，並被邀請接進去（定力（意志）DC 13，II 級的標準 DC；失敗沉溺 +2）。這裡的子網沒有追蹤度。
-- **進入**：屋頂的門（野良帶路）；機電層的管線（何伯的圖）；破壞正門（警備局 10 分鐘到）。（資料：入口三個。屋頂的門落 6F 的 `E1`、`requires` 旗標 `site:t9:nora_guide`；機電層的管線落 1F 的 `E1`（鐵蓋）、`from` 機電層 B3 的通道、`requires` 旗標 `site:t9:hebo_map`；破壞正門落 1F 的 `E2`、`alarm_minutes: 10`。旗標由野良線與何伯的事件寫，名字暫定；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 7 節的入口表，AY3）
+- **進入**：屋頂的門（野良帶路）；機電層的管線（何伯的圖）；破壞正門（警備局 10 分鐘到）。（資料：入口三個。屋頂的門落 6F 的 `E1`、`requires` 旗標 `site:t9:nora_guide`；機電層的管線落 1F 的 `E1`（鐵蓋）、`from` 機電層 B3 的通道、`requires` 旗標 `site:t9:hebo_map`；破壞正門落 1F 的 `E2`、`alarm_minutes: 10`。旗標由兩件事件寫：野良帶路的 `site:t9:nora_guide` 是 EVENTS_CITY 的 `ev_st_hive_roof_delivery`（屋頂村深夜的送貨），何伯的圖的 `site:t9:hebo_map` 是 `ev_st_hive_hebo_cabinet`（四號塔樓長室，何伯親密度 30 以上）；工單 0dp-0；落點照 [LAYOUTS](../content/LAYOUTS.md) 第 7 節的入口表，AY3）
 - **可以做**：「大家」的線；每週的送貨。
 
 ### 2.2 機電層
