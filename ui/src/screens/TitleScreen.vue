@@ -6,6 +6,7 @@ import Hint from '../components/Hint.vue'
 import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { useSaves } from '../stores/saves'
+import { useEditor } from '../stores/editor'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 
@@ -41,10 +42,12 @@ const newest = computed(() => {
 })
 const canContinue = computed(() => playing.value || newest.value !== null)
 /** 繼續：有進行中的局就回主畫面；沒有就讀最新的存檔（讀不進來顯示引擎的原因） */
-function goOn() {
+async function goOn() {
   if (playing.value) { router.push('/'); return }
   const n = newest.value
   if (!n) return
+  // 0jc：重新整理後第一件事就是繼續：先把瀏覽器裡的玩家世界包讀進來，讀檔才套得回這一局開局用的包
+  await useEditor().warm()
   const err = n.list === 'quick' ? sv.quickLoad() : sv.loadFrom(n.list, n.i)
   if (err) { ui.toast(err, 'warn'); return }
   router.push('/')

@@ -337,9 +337,9 @@ describe('0by 正式世界的資料：text_if 的形狀', () => {
     }
   }
 
-  it('有分支的點共 38 個、71 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45、0dp-3 加 23／46、0dp-7、0dp-5、0dp-5b 之後 35／64、0dp-6c 加 end_tape ④⑧⑨ 之後 38／71）', () => {
-    expect(rows).toHaveLength(38)
-    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(71)
+  it('有分支的點共 40 個、76 段（盤點數字；改轉換器或設計書時要跟著改；0da 之後 22／45、0dp-3 加 23／46、0dp-7、0dp-5、0dp-5b 之後 35／64、0dp-6c 加 end_tape ④⑧⑨ 之後 38／71、0ja 母帶 ⑧ 加有／沒有 end_fest_arashi_secret 之後 38／73、0ja 畢業 ④ 加 hoko_message_carried 之後 38／74、0jb 加 fc_nora 3a、3b 之後 40／76）', () => {
+    expect(rows).toHaveLength(40)
+    expect(rows.reduce((s, r) => s + r.items.length, 0)).toBe(76)
   })
 
   it('每一段只有 requires 與 text；text 是乾淨的敘事（沒有反引號、代號、設計用語）', () => {

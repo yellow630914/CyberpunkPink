@@ -1559,7 +1559,7 @@
 2. **模特兒**｜at `block` 東側（月曆工坊閣樓）｜條件：`bq_maggie_1`、夜｜kind `choice`。瑪姬要主角站在閣樓的燈下，用她看機師的方式從頭到腳看了一遍，然後說最後一個姿勢要脫掉外套。她放下噴槍，拿起鉛筆，說她今天手穩，不過看久了手會抖。
    - 脫掉外套，站在燈下（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,maggie]]、`start_position`=面對面（主角站著當模特兒，她坐在工作凳上畫到手開始抖，丟下鉛筆，把主角拉近）。結果：親密度 +5，`bq_maggie_model`。
    - 換她站到燈下，靠著她母親的草稿牆，和她做愛（交涉 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=靠牆（瑪姬站在她母親的草稿牆前，是 A）。她說她從來沒被畫過。結果：親密度 +6，`bq_maggie_model`。
-   - 只畫，不進場景（定力 10）：她畫完那一張，手一直在抖，主角把手蓋上去，她沒有躲，親密度 +3，`bq_maggie_model`。
+   - 只畫畫就好（定力 10）：她畫完那一張，手一直在抖，主角把手蓋上去，她沒有躲，親密度 +3，`bq_maggie_model`。
    - 完成：`bq_maggie_2`。
    - **退化**（`tendency:暴露` 關掉）：兩人都穿著工作服，她畫主角的手與臉，場景照進，不用「站在燈下」那一段。
 3. **最後一架**｜at `block` 東側（車庫後牆）｜條件：`bq_maggie_2`、夜｜kind `choice`。瑪姬在車庫後牆上用粉筆打出最後一架機甲的輪廓，說機鼻上的女人要畫誰，她一直拿不定主意，今天決定了。她把噴槍放在主角的手上，要主角幫她握穩，因為這一筆她的手會抖。
@@ -1651,7 +1651,7 @@ Min 在現實裡一次只說得出三四個字，在頻道裡一次打出一整�
 3. **窗**｜at `block` 四號塔七樓（她的小隔間，面向天井的那扇窗）｜條件：`bq_min_2`、深夜｜kind `choice`。Min 平常站在這扇窗後面看樓下的客人。今晚她拉開窗簾，要主角站在窗前，她站在主角的背後看，也請主角隨時轉身看她，這一次她不把視線移開。
    - 讓她看，也轉身看她（誘惑 13，`tendency:窺視`）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,min]]、`start_position`=從後面（Min 站在主角背後，是 A，兩個人都朝著窗，窗外只有一片對面樓的暗窗）。`bq_min_window`，立起 `bq_min_end_window`。
    - 拉上窗簾，只用螢幕（交涉 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=並躺（兩個人在一台螢幕前，Min 用打字說話，主角照著做）。`bq_min_screen`，立起 `bq_min_end_skin`。
-   - 不進場景，坐在窗邊陪她看樓下：立起 `bq_min_end_skin`。
+   - 坐在窗邊陪她看樓下：立起 `bq_min_end_skin`。
    - 完成：`bq_min_3`、`bq_min_life_on`。
 
 **結局**（互斥）

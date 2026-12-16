@@ -10,6 +10,7 @@ import { useSettings } from './stores/settings'
 import { useUi } from './stores/ui'
 import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
+import { useEditor } from './stores/editor'
 import { useAudio } from './stores/audio'
 import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, keyAction, isTyping } from './lib/keys'
 import { askingHere } from './lib/here'
@@ -172,6 +173,8 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
   // 玩家的提示詞組存在瀏覽器：一開始就讀回來交給引擎（不必先打開 AI 工坊）；讀不了就照預設
   void useWorkshop().load().catch(() => undefined)
+  // 玩家的世界包存在瀏覽器：讀檔要同步查，一開始就讀進記憶體副本（0jc）
+  void useEditor().warm()
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 

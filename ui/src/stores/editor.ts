@@ -67,14 +67,27 @@ export const useEditor = defineStore('editor', () => {
   /** 等寫入做完（測試與匯出前用） */
   const flush = (): Promise<void> => writing
   async function refreshList(): Promise<void> {
-    stored.value = (await storage.list()).map(rowOf)
+    const rows = await storage.list()
+    fill(rows)
+    stored.value = rows.map(rowOf)
+  }
+  /** 瀏覽器裡存的包的記憶體副本（0jc：讀檔要同步查「這一局開局用的包」在不在）：每次讀到清單就更新；warm 在還沒讀過時補一次 */
+  let cache = new Map<string, WorldPack>()
+  let warmed = false
+  function fill(rows: readonly StoredPack[]): void { cache = new Map(rows.map(r => [r.id, r.pack])); warmed = true }
+  const packById = (id: string): WorldPack | undefined => cache.get(id)
+  /** 讀過一次就不再讀（之後的變動由 refreshList 跟上）；讀不了就算了，照沒有包處理 */
+  async function warm(): Promise<void> {
+    if (warmed) return
+    try { fill(await storage.list()) } catch { /* 讀不了：沒有包 */ }
   }
   /** 換存取的地方（測試用記憶體版） */
-  function useStorage(s: PackStorage): void { storage = s; storageKind.value = s.kind }
+  function useStorage(s: PackStorage): void { storage = s; storageKind.value = s.kind; cache = new Map(); warmed = false }
   /** 第一次進來：讀瀏覽器裡的包，接上上次編的那一個（沒有包就把預設的存起來）。讀不了就留在記憶體 */
   async function load(): Promise<void> {
     try {
       const rows = await storage.list()
+      fill(rows)
       if (rows.length === 0) {
         await storage.put(pack.value)
         await refreshList()
@@ -92,7 +105,7 @@ export const useEditor = defineStore('editor', () => {
   }
   /** 讀一個存起來的包的內容（開新局用） */
   async function storedPacks(): Promise<WorldPack[]> {
-    try { return (await storage.list()).map(r => r.pack) } catch { return [] }
+    try { const rows = await storage.list(); fill(rows); return rows.map(r => r.pack) } catch { return [] }
   }
   function switchTo(p: WorldPack, remember = true): void {
     pack.value = p
@@ -401,7 +414,7 @@ export const useEditor = defineStore('editor', () => {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
     page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     usageIndex, usage, searchOpen, query, hits,
-    load, flush, useStorage, storedPacks, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
+    load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
     setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,
   }
 })

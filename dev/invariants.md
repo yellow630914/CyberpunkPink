@@ -5083,3 +5083,19 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3607 | 0iz-A：正式包 LURE_EVENTS「三、中間人的委託」的 13 件（選項 o1 只寫 `type`，每一種類型都有中間人做），在九個區（八個有中間人的區＋內海）按「打開看」：事件收掉、多一件指名的委託、類型是寫的那一類、接的人照第 1 條、`on_done` 照寫；正式包 15 筆只寫 `type` 的 `start_commission`（含 `ct_h_plead`、`wk_rose_s2_starbelle`）在九個區結算都沒有錯誤、沒有提醒。 | 0iz-A | tests/features/0iz-a.test.ts |
 | 3608 | 0iz-A：事件選項：效果結算的 `clamps` 帶進報告——收尾那一份（`event.close`）與換段那一份（`event.choose`）都帶；沒有提醒時不帶這個欄位。 | 0iz-A | tests/features/0iz-a.test.ts |
 | 3609 | 0iz-A：介面：store 的 `event.choose` 對「牆薄一點」的「打開看」回 `applied`、事件視窗收掉、結果卡那一則（`logEntry`）寫「伊萊莎·瓦爾加（地下層）那裡多了一件指名給你的委託。」、待處理清單有那一件（`who` 是 `fx_bookshop`）；報告的 `clamps` 經 `logEntryOf` 成為 `notices`，事件視窗的結果卡原樣畫 `result.notices`。 | 0iz-A | ui/tests/fix/0iz-a.test.ts |
+| 3610 | 0ja 件 3-a：bq_maggie_2 的選項叫「只畫畫就好」，檢定、旗標、效果、結果的字不變，選項名字裡沒有「不進場景」。 | 0ja | tests/data/0ja.test.ts |
+| 3611 | 0ja 件 3-b：bq_min_3 的選項叫「坐在窗邊陪她看樓下」，仍是立 `bq_min_end_skin`、走結局 skin，三個選項，名字裡沒有「不進場景」。 | 0ja | tests/data/0ja.test.ts |
+| 3612 | 0ja 件 4-a：end_tape ⑧ 的 text_if 最前面是 `flags`／`flags_none` 的 `end_fest_arashi_secret`，後面是四個爆炸線結局；requires、success 沒變；旗標有寫入者。 | 0ja | tests/data/0ja.test.ts |
+| 3613 | 0ja 件 4-b：有該旗標讀到「看過」那一句且沒有 2046、警備局、不知道是誰換的；沒有該旗標讀到原本的計畫敘述；兩種讀法開頭相同。 | 0ja | tests/data/0ja.test.ts |
+| 3614 | 0ja 件 4-c：緋夜祭 ③ 原樣；⑧ 的玩家文字沒有反引號、設計備註、工單、旗標；design_note 有「工單 0ja 設計備註」；全包任務檢查 0 問題。 | 0ja | tests/data/0ja.test.ts |
+| 3615 | 0ja 件 4「只補沒說的部分」：緋夜祭 ③ 已經講完計畫的全部內容，⑧ 沒有「沒說的」新事實可補，又不能發明內容，所以「有」那一段只寫「看過了、沒有再講一遍、把紙推過來、讓你再看一眼頁首」。要不要補別的由總指揮決定。 | 0ja | tests/data/0ja.test.ts |
+| 3616 | 0ja 件 1：事件 `si_hoko_message`「答應她」立 `story:hoko_message_carried`；畢業小線 ④ 的 text_if 有 `rg_encore_tape`、`hoko_message_carried` 兩段（轉換器的 text_if 只讀 story 旗標，所以改事件立的旗標，不改轉換器）。 | 0ja | tests/data/0ja.test.ts |
+| 3617 | 0jb：光與冬華的世界書秘密只在讀到畢業線 ⑤、⑥ 的旗標時才送給 AI，不再讀一夜情線的完成旗標。 | 0jb | tests/data/0jb.test.ts |
+| 3618 | 0jb：`fc_nora` 兩個結局點在讀得到 `oth_tower9_relay` 時多一段三毛與九號塔的敘述，沒有旗標時正文不變。 | 0jb | tests/data/0jb.test.ts |
+| 3619 | 0jb：夜鶯島的切入口讀的 `nightingale_island_open` 有寫入者（夜鶯線 ③ 完成）。 | 0jb | tests/data/0jb.test.ts |
+| 3620 | 0jb：設計書沒有留親衛隊三位隊長關係線的 TODO。 | 0jb | tests/data/0jb.test.ts |
+| 3621 | 0jb：NPCS 鉤子不把畢業、九號塔、那場爆炸寫成主線（「這條線」「任務線」「起點」），統一說小線。 | 0jb | tests/data/0jb.test.ts |
+| 3622 | 0jc：讀檔（`saves.loadRaw` 的所有入口）前先把存檔記的玩家世界包（id、順序）從本機的包套回來；存檔沒記包就換回不疊包。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3623 | 0jc：包找不到或版本不同，照樣讀進來（找不到用原版內容、版本不同用現在存著的），玩家看得到提示並打開載入報告。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3624 | 0jc：讀檔失敗（引擎回傳原因、或丟錯）時，疊著的包換回讀檔前那一組，原本那一局不變。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
+| 3625 | 0jc：套回來之後再存，`state.packs` 還是那幾包。 | 0jc | ui/tests/editor/0jc-load-packs.test.ts |
