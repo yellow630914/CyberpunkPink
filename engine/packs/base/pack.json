@@ -701,7 +701,7 @@
     {"id":"call_me_owner","name":"主人","side":"me","text":"主人","group":"成人向","order":1,"tags":["contract_dom"]}
   ],
   "city_event":[
-    {"id":"new_year","name":"新年參拜","text":"稻荷神社擠滿了人，特攻姬在維持秩序。","days":3,"districts":["sakuramachi"],"states":[{"state":"festival"}],"opinion_card":"city_festival","start":{"every_days":120,"first_day":1}},
+    {"id":"new_year","name":"新年參拜","text":"稻荷神社擠滿了人，特攻姬在維持秩序。","days":3,"districts":["sakuramachi"],"states":[{"state":"festival"}],"opinion_card":"city_festival","start":{"every_days":120,"first_day":2}},
     {"id":"scarlet_night","name":"緋夜祭","text":"舊港貨櫃場開了祭典，全城的社團、獵頭和臥底都在。","days":3,"districts":["kabuki42","oldport"],"states":[{"state":"festival"}],"opinion_card":"city_festival","soon_flags":["city_event:hiyasai_eve"],"start":{"when":{"kind":"favor","key":"doujin","min":30},"chance":0.03}},
     {"id":"council","name":"理事會年會","text":"冠冕區戒嚴，各企業的髒活集中在會前。","days":2,"districts":["crown"],"states":[{"state":"checkpoint"}],"opinion_card":"city_scandal","soon_flags":["city_event:council"],"start":{"every_days":60}},
     {"id":"sakura_fest","name":"櫻祭與戰姬大公演","text":"櫻町最大的活動，偶像線的高潮。","days":4,"districts":["sakuramachi"],"states":[{"state":"festival"}],"opinion_card":"city_festival","start":{"when":{"kind":"favor","key":"guard","min":30},"chance":0.03}},

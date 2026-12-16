@@ -549,7 +549,7 @@
 
 | `id` | 怎麼開始 `start`（一個 JSON；`—` 是沒有，只由效果開） | 另外由效果開（內容 1C 接上） |
 |---|---|---|
-| `new_year` | `{"every_days":120,"first_day":1}` | `fc_tokko` 的任務點（拆崗哨、談崗哨） |
+| `new_year` | `{"every_days":120,"first_day":2}` | `fc_tokko` 的任務點（拆崗哨、談崗哨） |
 | `scarlet_night` | `{"when":{"kind":"favor","key":"doujin","min":30},"chance":0.03}` | `pth_idol`（地下線）與 `fc_doujin` 的任務點 |
 | `council` | `{"every_days":60}` | — |
 | `sakura_fest` | `{"when":{"kind":"favor","key":"guard","min":30},"chance":0.03}` | `pth_idol`（簽約線）的任務點 |
@@ -565,6 +565,8 @@
 | `pink_night` | — | `rg_queen` 的任務點 |
 
 使用者 2026-12-16 裁決：櫻祭看親衛隊（`guard`）好感、假面夜看夜宴社（`banquet`）好感，各自 ≥ 30 時每天 3%（緋夜祭看同人眾 `doujin`，照 8.2 表）。「另外由效果開」那一欄的出處是 [QUESTS](../content/QUESTS.md) 各任務點寫的 `city_event { id }`：建議表（`dev/work/0cs-1-city-events.md` 1C）把 `fc_*` 線配給的大事和 QUESTS 原文不同（原文：`fc_tokko` 新年參拜、`fc_rose` 沙暴、`fc_festival` 夏祭、`fc_doujin` 緋夜祭、`fc_banquet` 假面夜），這一欄照 QUESTS 原文。「粉色的夜」的天數：QUESTS 6060 寫三天、建議表寫一天，這張表照建議表（1 天），待使用者確認。
+
+總指揮 2026-12-16：新年參拜的 `first_day` 由 1 改 2。開局在第 1 天 08:00 之後，第 1 天那一拍不會走，寫 1 等於要等到第 121 天；改 2 讓第 2 天 08:00 預告、第 5 天開始（預告 3 天）。
 
 ## 9. 行規
 
