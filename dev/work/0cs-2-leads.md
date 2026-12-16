@@ -182,3 +182,9 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、遇到的規格問題；正式包要總指揮重建。不變式寫「(待編號)」。
+
+## 2B 交回：2A 要對齊、3 要決定的
+
+- 2A 的 `lead.json` 欄位表：`name` 必填、`where.cell` 是 `[x, y]` 整數、`random` 布林、`weight` 數字、`expires` 正整數；`source` 七個值、`hint` ≤ 60 字、id `l_` 開頭；`lifepath_entry.json` 的 `clue` 要允許 `lead`；`lead_rule` 預設以 2A 為準。
+- 隨機線索的 `random: true` 與 `where.district` 由 LEADS.md 第 2 節的節標題決定，不是欄。
+- COMMISSION_TEMPLATES 的 8 張系列線索表（`l_*`）沒有 `kind`、`name`，2B 沒轉，歸 0cs-3 決定。

@@ -180,7 +180,8 @@
 | `city_event` | 開始一件城市的大事：`{ id, delay_days? }`，先預告 `delay_days` 天（預設那件的 `announce_days`，預設 3；0～14）；已在預告、進行中或冷卻中什麼都不做；`{ id, end: true }` 提早結束（只給內建）。內建專用，AI 不能提 | [LIFE](../world/LIFE.md) 8.2 節、[DATA](DATA.md) 第 18 節 |
 | `insight` | 體悟，**AI 只能加不能扣**：一件 0～+5 點 | 夜課的經驗（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 10 節）。AI 生成的事件給負的，那一筆夾成 0；內建的事件與成人場景收尾的結算不受這個限制 |
 | `neighborhood` | 鄰里 ±3 | 蜂巢的鄰里（[DISTRICTS](../world/DISTRICTS.md) 第 3 節）：住處的量表，−20～20、起始 0；−5 以下算差、5 以上算好（暫定）。M7-event-effects |
-| `rumor` | 一則 | 一則傳聞，`{ text?, district? }`：報告一行「聽到一則傳聞：…」、計數器 `rumor:heard` +1；`text` 最多 80 字。**沒寫 `text` 時從閒話挑**（暫定（使用者 2026-12-04；dev/adr/0026 第八節））：傳到 `district`（沒寫是主角所在的區）的閒話裡，照「存檔種子＋計數器的值」固定挑一則當那一行的字；沒有閒話時照舊是「聽到一則傳聞。」。[SERIES](SERIES.md) 的線索池做好之後改成先揭開一則線索（5.3 節）。AI 可用。M7-event-effects、M7-post-readers |
+| `clue` | 一則 | 得知一則線索（0cs-2；[DATA](DATA.md) 第 19 節），`{ from?, district?, lead? }`：`lead` 寫了就揭那一條（查不到的 id 是載入錯誤）；沒寫就從 `district`（預設主角所在的區）這一批還沒得知的挑一條（固定亂數）；`from` 是得知的管道（`shop`、`away`、`ask`、`event`……；`from: 'ask'` 每天一次）。沒有可揭的退回一則傳聞（照 `rumor`），再沒有是「沒什麼新消息。」，不報錯。AI 可用 |
+| `rumor` | 一則 | 一則傳聞，`{ text?, district? }`：報告一行「聽到一則傳聞：…」、計數器 `rumor:heard` +1；`text` 最多 80 字。**沒寫 `text` 時從閒話挑**（暫定（使用者 2026-12-04；dev/adr/0026 第八節））：傳到 `district`（沒寫是主角所在的區）的閒話裡，照「存檔種子＋計數器的值」固定挑一則當那一行的字；沒有閒話時照舊是「聽到一則傳聞。」。**先揭線索**（0cs-2）：這一區有還沒得知的線索時，沒寫 `text` 的 `rumor` 先揭開一則（掛點 `director.rumor`，回答的人是線索功能；算得知，[SERIES](SERIES.md) 5.3 節），沒有可揭的才照上面挑閒話。AI 可用。M7-event-effects、M7-post-readers |
 | `buzz` | 一則；AI 熱度最多 1、只能放在主角所在的區 | 放出一則閒話（暫定（使用者 2026-12-04；dev/adr/0026 7.4 節）），`{ text, npc?, faction?, pc?: true, heat?, district?, fake?, adult?, tags?, ref?, from? }`：`text` 必填、最多 80 字；`npc`、`faction`、`pc` 至少一個；熱度 1～3（預設 1），怎麼傳、存多久見 [MEDIA](MEDIA.md) 13.3 節；`district` 沒寫是主角所在的區，主角不在任何一區時是全城；`fake` 是假的。**AI**：`ref`、`from` 拿掉；熱度夾成 1；`district` 不是主角所在的區、或主角不在任何一區時整筆拿掉並提醒；一件事最多一則。玩家明說要、而且「玩家要求的結果也夾值」關著時，熱度與區照寫，但一樣記成 AI 放的（來源 `ai`、不寫 `ref`；暫定，M7-post-core）。只有字，不動任何數字。報告一行「<區名>開始有人在傳：…」（熱度 3「全城都在傳：…」） |
 | `home_seize` | 搜家沒收，`{ legal?, n? }`（暫定） | 從主角的住處裡不在保險箱與暗格的箱子，把合法性在 `legal`（預設只有違禁 `banned`）裡的東西整種拿走，`n` 是最多幾種；沒有家整筆拿掉並提醒。**內建專用、不給 AI**（DOWNTIME 7.10 節）。M7-event-effects |
 | `home_visitor` | 一位訪客上門，`{ npc, hours? }`（暫定） | 不擲檢定；沒有家或訪客已滿時整筆拿掉並提醒。**內建專用、不給 AI**（[DOWNTIME](DOWNTIME.md) 7.9 節） |
@@ -401,6 +402,7 @@
 | `enter_block` | 走進一塊街區 |
 | `walk` | 在街區裡每走 10 格 |
 | `enter_bridge` | 走進一塊橋接區（`where` 是 `{ district, block }`，和 `enter_block` 一樣；在橋接區裡走動照街區每 10 格發 `walk`）。橋接區的事件寫 `enter_bridge`、`walk`，不寫 `enter_block`（M7-engine-G 定案） |
+| `lead` | 走進一條已排進池的線索那一格（0cs-2；線索事件，[SERIES](SERIES.md) 5.4 節）。`where` 是 `{ lead, district, block }`。範圍 `street` 的機率是 0：只有被效果 `event_seed` 排上的事件放行（略過機率、冷卻與每日上限）；事件的 `triggers` 要有 `lead`，`chain_only` 照一般寫 |
 | `enter_facility` | 走上一個設施格（店、診所、夜店、潛艙店……） |
 | `transit_wait` | 在月台等車 |
 | `transit_stop` | 公共交通每停一站 |

@@ -5137,3 +5137,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3661 | 0cs-5C：SITES 16 功能欄的 `arena: { … }` 所有鍵原樣進設施種類；讀不出來記 unresolved、不帶 arena；舊寫法結果不變。 | 0cs-5C | tools/import/tests/test_0cs5c.py |
 | 3662 | 0cs-5C：正式包的每一張 arena_field 引用的設施種類都在、都有 arena 欄位、mode 對得上擂台的 mode。 | 0cs-5C | engine/tests/features/0cs-5-arena-fields.pack.test.ts |
 | 3663 | 0cs-6C：正式包的稱呼範例都是 1～CALL_MAX 字、id 是 call_ 開頭；玩家寫的稱呼只看字數，原樣存、原樣交給 AI。 | 0cs-6C | engine/tests/features/0cs-6-call-examples.pack.test.ts |
+| 3664 | 0cs-2B：線索只照工單格式轉寫，沒寫的欄不補預設；格式錯、引用查不到的整筆放著；轉換器不篩字詞；隨機線索的區看節標題。 | 0cs-2B | tools/import/tests/test_0cs2b.py |

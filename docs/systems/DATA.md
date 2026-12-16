@@ -296,6 +296,7 @@
 | `lure` | `rogue_ai` | `lure_rule` |
 | `arena` | `arena_foe`（`af_`）、`arena_field`（`field_`；競技場的場地，12.2 節） | `arena_rule` |
 | `cityevent` | `city_event` | — |
+| `leads` | `lead`（`l_`；線索，第 19 節） | `lead_rule`（id `default`；第 19 節） |
 | `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
 | `media` | — | `media_rule`、`footage_angle` |
 | `social` | — | `social_rule` |
@@ -326,17 +327,17 @@
 | 技能 `skills` | `attribute`、`skill`、`perk`、`path`、`ability` |
 | 敵人 `enemies` | `enemy`、`encounter`、`enemy_trait` |
 | 事件 `events` | `event`、`defeat_event`、`event_scope` |
-| 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link` |
+| 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link`、`lead`（線索，0cs-2；`lead_rule` 歸規則表） |
 | 媒體 `media` | `show`、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
 | 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
-**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」、`city_event` 歸「城市的大事」（0cs-1）、`arena_field` 歸「設施」（0cs-5；編輯器裡在 UI 15.2.2 節的「競技場」那一列編它）。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`call_example`、`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`style_tag`（服裝的風格，M7-small-7）、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
+**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」、`city_event` 歸「城市的大事」（0cs-1）、`arena_field` 歸「設施」（0cs-5；編輯器裡在 UI 15.2.2 節的「競技場」那一列編它）。任務 `quests` 的 `lead` 歸「線索池與線索事件」（0cs-2；UI 15.2.2 節那一列；`lead_rule` 在規則表）。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`call_example`、`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`style_tag`（服裝的風格，M7-small-7）、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
 
 **事件範圍 `event_scope`**（欄位表在 `engine/data/schemas/event_scope.json`，歸「事件」那一組；規則見 [EVENTS](EVENTS.md) 第 3、4 節，樣本見 7 節）：每一種觸發點的範圍一筆，事件的 `scope` 指到它。`id`、`name`、`triggers`（必填：`{ 觸發點: 擲中的機率 }`，機率 0～1）；選填：`cooldown_hours`（冷卻幾小時）、`repeat_days`（同一件幾天內不重複，事件自己的 `repeat_days` 蓋過它）、`daily_cap`（每天最多幾件）、`priority`（小的先）、`lost`（被擋下時 `drop` 丟掉或 `defer` 延後）、`defer_hours`（延後最多幾小時，預設 6）、`in_commission`（副本進行中也擲，不算在城裡每天的上限）、`unique_in_commission`（同一件委託裡不重複）、`events_as`（觸發點改名：`{ 觸發點: 事件寫的觸發點 }`）、`roller`（事件視窗擲檢定的人：`pc` 主角、`best` 隊上最強的）、`dc_plus`（難度加成，整數）。**契約範圍用的三欄**（由契約功能讀，`validate` 不看）：`daily_roll`（`{ 類別: 機率 或 [最少, 最多] }`，例：伊甸 0.4、個人 [0.15, 0.45]）、`satisfaction_mult`（`[[滿意門檻, 倍率], …]`，取最後一個不超過滿意的門檻）、`queue_max`（指令佇列上限，1 以上）。規則表式的資料：載入時多的鍵照收（樣本裡的 `time_mult`、`flags_at` 目前沒有功能讀它）。
 
-**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、線索池與線索事件、動態牆的路人模板、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
+**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、動態牆的路人模板、指南（線索池與線索事件已有種類 `lead`，見第 19 節）。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
@@ -3433,3 +3434,75 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 { "id": "sandstorm", "name": "沙暴", "text": "鏽帶與荒地的能見度降低，外環公路時常封閉。", "days": [1, 3], "districts": ["rustbelt"], "states": [{ "state": "sandstorm" }], "opinion_card": "city_blackout", "cooldown_days": 30, "start": { "chance": 0.02 } }
 { "id": "council", "name": "理事會年會", "text": "冠冕區戒嚴，各企業的髒活集中在會前。", "days": 2, "districts": ["crown"], "states": [{ "state": "checkpoint" }], "opinion_card": "city_scandal", "soon_flags": ["city_event:council"], "start": { "every_days": 60 } }
 ```
+
+## 19. 線索（`lead`、`lead_rule`）
+
+> 0cs-2 新增（使用者 2026-12-10 裁決；格式暫定，引擎 2A 與內容 2C 照這一節）。設計在 [SERIES](SERIES.md) 第 5 節；SERIES 的五種隨機格收束成三種（`event`、`stash`、`info`）。隨機線索的資料列在 [LEADS](../content/LEADS.md)（轉換器 `tools/import/leads.py`）；系列的線索表在 [COMMISSION_TEMPLATES](../content/COMMISSION_TEMPLATES.md)（歸 0cs-3）。
+
+### 19.1 欄位
+
+內容種類 `lead`（owner `leads`，不可蓋；id `l_` 開頭）：
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | `l_` 開頭 |
+| `name` | 是 | 這一條的名字（編輯器與檢查工具看；玩家看到的是 `hint`） |
+| `hint` | 是 | 玩家得知時看到的一句，最多 60 字 |
+| `kind` | 是 | `event`（線索事件：不該在那裡的人、小委託、流動攤販都寫成一件事件）、`stash`（藏東西：走到就拿到）、`info`（只是知道：得知時就套效果） |
+| `event` | `kind: event` 時 | 事件 id；那件事件的 `triggers` 要有 `lead`，`scope` 的範圍也要有 `lead` |
+| `effects` | `stash`、`info` 時 | 走到（`stash`）或得知（`info`）時套的效果 |
+| `where` | | `{ district?, block?, cell?: [x, y] }`。沒寫 `cell` 時引擎在那一區（或那一塊）照固定亂數挑一格可以走的空格 |
+| `truth` | | 給系列與檢查工具看的一句「真相」（玩家看不到） |
+| `source` | | 預設的得知管道：`board`、`fixer`、`ask`、`informant`、`bridge`、`scout`、`event`；隨機池照 `lead_rule` 的比例分 |
+| `expires` | | 得知後幾天過期（預設：隨機池的到下一批；系列的不過期） |
+| `series` | | 屬於哪個系列（0cs-3）；寫了就不進隨機池 |
+| `random` | | `true`：進隨機池（要寫 `where.district`） |
+| `weight` | | 隨機池的權重，預設 1 |
+| `requires` | | 條件；不成立就不進池、不能得知 |
+| `on_known`、`on_found`、`on_expire` | | 得知、走到（或事件結束）、過期時的效果 |
+| `tags` | | 內容篩選；被關掉的不進池 |
+
+載入錯誤：`id` 不是 `l_` 開頭、`kind` 不是三種之一、`kind: event` 沒寫 `event` 或查不到（或那件事件沒有觸發點 `lead`）、`stash`、`info` 沒寫 `effects`、`random: true` 沒寫 `where.district`、`hint` 超過 60 字、效果 `clue` 的 `lead` 查不到。
+
+規則表 `lead_rule`（owner `leads`，可蓋，id `default`；資料在 `engine/data/rules/lead_rules.json`）：
+
+| 欄位 | 預設 | 說明 |
+|---|---|---|
+| `cells` | 6 | 每區每批的格數 |
+| `empty_pct` | 30 | 空格的比例（%） |
+| `board_pct` | 40 | 牆報公開的比例（%） |
+| `fixer_price` | | 中間人賣一條的價錢 |
+| `ask_per_day` | | 打聽每天一次 |
+| `informant_pct` | | 線人每週帶一條的機率 |
+| `bridge_pct` | | 讀橋：打贏之後拿到一條的機率 |
+| `expire_note` | | 過期時寫不寫一句近況 |
+
+⚠ 規則表的預設值與沒標預設的欄，以 0cs-2A 交的欄位表與 `lead_rules.json` 為準（這一節寫的是工單 `dev/work/0cs-2-leads.md` 的數字，平衡另做）。
+
+### 19.2 狀態、池與條件
+
+- **狀態** `state.ext.leads`：`{ known: { [id]: { at, from } }, done: { [id]: at }, gone: { [id]: at }, asked: 日 }`。
+- **線索池不存**：`poolOf(k, state, district, week)` 是純函式（`hash32(種子, 'lead_pool', 區, 週序)`），同一個狀態同一份池；長度是 `lead_rule.cells`，空格是 `{ lead: null, place: null }`。「第一次進那一區時擲」對玩家的效果相同。系列的線索（有 `series`、沒寫 `random`）不佔格，由系列的效果揭開。`done`、`gone` 的線索不再進池。
+- **過期**：隨機池的線索在下一個週一 06:00（換批）已知、沒做的變 `gone`（從 `known` 拿掉）；寫了 `expires` 的照天數。
+- **條件** `lead { id, status }`：`status` 是 `known`、`done`、`gone`、`active`（已知、還沒做、沒過期）。
+
+### 19.3 怎麼得知、效果與觸發點
+
+- **效果** `clue { from?, district?, lead? }`（EVENTS 2.4 節）：寫了 `lead` 就揭那一條（查不到是錯誤）；沒寫就從那一區（預設所在的區）這一批還沒得知的挑一條（固定亂數）；沒有可揭的退回一則傳聞（效果 `rumor`），再沒有就一句「沒什麼新消息。」。店面、外出、偶像的「打聽」、事件結果與生命軌跡的 `result.clue.lead` 都走它。
+- **管道**：牆報（`lead.read`）、中間人與設施 `functions` 有 `info` 的種類（用途 `lead.buy`，花 `fixer_price`）、打聽（自由行動 `rumor` 成功，`from: 'ask'` 每天一次）、線人（`channel.weekly` 報告裡 tag 是 `channel.source` 的那一拍）、讀橋（`k.battle.onEnd`，贏一場有橋的現實戰）、事件結果（`clue`）。委託的踩點揭的是委託自己的情報，不是線索池。動態牆（`social.feed`）列這一區公開的線索但**不算得知**。
+- **走進那一格**（`k.grid.onEnter`）：`event` 種類發觸發點 `{ point: 'lead', where: { lead, district, block } }`（`event_seed`），`stash` 套 `effects`；記 `done`。街頭範圍（`event_scopes.json` 的 `street`）的 `triggers` 要有 `lead: 0`。
+- **視圖**：`leadLog(k, state)`（備忘錄「線索」頁）、`leadMarkers(k, state, block)`（地圖標記）、`leadBoard(k, state, { district })`（牆報）。
+- **生命軌跡**：`result.clue` 可以多寫 `lead`（線索 id；LIFEPATH 1 節）。
+
+### 19.4 轉換器
+
+`tools/import/leads.py` 讀 [LEADS](../content/LEADS.md)：第 2 節每區一張表（區看節標題，每列 `random: true`、`where.district` 是節的區），第 3 節系列的線索一張表（有 `series`、不寫 `random`）。沒寫的欄不補預設；格式錯、引用查不到的整筆放著（`lead.unresolved.json`）；出處在 `lead.src.json`。欄位表 `lead.json` 還沒有時只驗工單格式。
+
+### 19.5 樣本
+
+```json
+{ "id": "l_hive_rooftop_man", "name": "屋頂上的人", "kind": "event", "hint": "有人夜裡在三號塔的屋頂等一個不會來的人。", "event": "ev_st_hive_rooftop_party", "where": { "district": "hive" }, "source": "board", "random": true }
+{ "id": "l_hive_wall_cash", "name": "牆縫的錢", "kind": "stash", "hint": "天井市場後巷的牆縫裡塞過東西。", "effects": [{ "kind": "cred", "amount": 120 }], "where": { "district": "hive" }, "random": true, "weight": 2 }
+```
+
+（樣本只示意格式；事件 id 與數字不是正式包的資料。）

@@ -7,6 +7,7 @@
 轉換器只做格式轉換與引用檢查，不補、不改數值：
 - 出身名 → 出身 id：讀 out/origin.json 的 name；對不到的表頭整張不轉（unresolved）。
 - result 裡的勢力（npc.faction_from、效果的 to／key）、特質（效果 perk 的 id）要在 out/faction.json、out/perk.json；查不到的整筆不寫。
+- `result.clue` 可以多寫 `lead`（0cs-2B；線索 id）：要在 out/lead.json（leads.py 的輸出）；查不到的整筆不寫。
 - 每一條要有七個出身的說法；少的整筆不寫。
 - 過欄位表（engine/data/schemas/lifepath_entry.json）；結果的格式（哪些鍵能寫在哪張表）由引擎載入時查，check-pack 會擋。
 出身專屬的選項（工單 0ad-lifepath；dev/adr/0085）：標題「（`lifepath_extra`）」那一節一張表
@@ -68,6 +69,7 @@ def convert(doc=None, out: str = OUT) -> dict:
     origins = {e['name']: e['id'] for e in read_json('origin.json', out)}
     factions = _ids('faction.json', out)
     perks = _ids('perk.json', out)
+    leads = _ids('lead.json', out)   # 0cs-2B：result.clue.lead 要指到 leads.py 寫出來的線索（leads.py 在 STEPS 裡排在這支之前）
     unresolved: list[dict] = []
     entries, src = [], {}
 
@@ -127,7 +129,7 @@ def convert(doc=None, out: str = OUT) -> dict:
             if texts is None or any(not texts.get(o) for o in origins.values()):
                 unresolved.append(unres(KIND, eid, 'missing', line, eid, '換說法表缺這一條，或七個出身有空格；整筆不寫', hold=True))
                 continue
-            bad = _bad_refs(result, factions, perks)
+            bad = _bad_refs(result, factions, perks, leads)
             if bad:
                 unresolved.append(unres(KIND, eid, 'ref', line, result_cell, '引用查不到：' + '；'.join(bad) + '；整筆不寫', hold=True))
                 continue
@@ -163,7 +165,7 @@ def convert(doc=None, out: str = OUT) -> dict:
         except ValueError as e:
             unresolved.append(unres(KIND, eid, 'format', line, result_cell, f'結果欄不是 JSON（{e}）；整筆不寫', hold=True))
             continue
-        bad = _bad_refs(result, factions, perks)
+        bad = _bad_refs(result, factions, perks, leads)
         if bad:
             unresolved.append(unres(KIND, eid, 'ref', line, result_cell, '引用查不到：' + '；'.join(bad) + '；整筆不寫', hold=True))
             continue
@@ -207,8 +209,11 @@ def patch_origins(out: str, extra: dict[str, list[str]]) -> dict:
     return {'changed': changed, 'rejected': {}}
 
 
-def _bad_refs(result: dict, factions: set[str], perks: set[str]) -> list[str]:
+def _bad_refs(result: dict, factions: set[str], perks: set[str], leads: set[str] | None = None) -> list[str]:
     bad: list[str] = []
+    clue = result.get('clue')
+    if isinstance(clue, dict) and clue.get('lead') is not None and clue['lead'] not in (leads or set()):
+        bad.append(f'clue.lead {clue["lead"]} 不是線索（out/lead.json）')
     npc = result.get('npc')
     if isinstance(npc, dict):
         f = npc.get('faction_from')
