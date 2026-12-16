@@ -217,8 +217,8 @@ describe('0dp-1 世界書的揭露條目接上旗標', () => {
     expect(off).toEqual(['lore_secret_009', 'lore_secret_075', 'lore_secret_077', 'lore_secret_079'])
   })
 
-  it('正式包的數量不變：quest 188、lore_entry 328', () => {
-    expect(FORMAL.content.quest!.length).toBe(188)
+  it('正式包的數量不變：quest 193（0dp-2 加了五條小線）、lore_entry 328', () => {
+    expect(FORMAL.content.quest!.length).toBe(193)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
   })
 })

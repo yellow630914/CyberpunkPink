@@ -4909,3 +4909,15 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3434 | `fc_bare` 2c 在兩次拔橋之後、金主之前，立 `fc_bare_jonah_secret`，3 讀它；兩個結局都經過 2c；`fx_monroe` 不動 | 0dp-1 | engine/tests/data/0dp-1.test.ts（fc_bare） |
 | 3435 | `cp_shiori` 1d 在停播一週之後、② 之前，立 `cp_shiori_theo_secret`，② 讀它；三個結局都經過 1d；不在 ntr_club | 0dp-1 | engine/tests/data/0dp-1.test.ts（cp_shiori） |
 | 3436 | 新節點（5e、5f、3d、2c、1d）有正文、不帶成人場景；世界書 034、035、060、064、068 的揭露條目 mode keyword、gate 讀上面的旗標（`story:` 加在前面），何伯、嵐、宵、諾瓦四條仍 off；quest 188、lore_entry 328 | 0dp-1 | engine/tests/data/0dp-1.test.ts（新節點、世界書）；`tools/import/tests/test_imp51.py`、`test_0db.py` |
+| 3437 | 五條線進包：id `oth_unload`、`oth_auction`、`oth_rescue`、`oth_tank`、`oth_ward`，`line: other`，點數 4、3、5、5、4，每點有正文 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「五條線都在」） |
+| 3438 | 開頭都是 `auto`，條件讀 `requires.flag.key: quest_hook:…`，不帶 `story:` 前綴；五個旗標各由事件的一個選項寫 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「開頭是 auto」「開頭讀的旗標各有事件寫它」） |
+| 3439 | 任務讀的旗標都有人寫；立的旗標有人讀或是結局；任務索引的 writers 有這些旗標 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「任務讀的旗標都有人寫」「讀的旗標在任務索引裡」）；`0iq-flag-writers.test.ts` |
+| 3440 | 結局恰好是工單列的那幾個，每個結局由一個選項走到 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「結局恰好是工單列的那幾個」） |
+| 3441 | 載入檢查：全包任務檢查對這五條線沒有問題 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「載入檢查」） |
+| 3442 | D1：奉公課分館 3F 開始，戰鬥是家政課，戰敗 `df_tuning_hokouka`，結局三選一 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D1） |
+| 3443 | D2：樂園 2F，買下債權 C$12000，撤下記 `owed` 白薇中，不掛標籤 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D2） |
+| 3444 | D3：樂園 B1 開始，三個落腳處各要勢力好感 20，戰敗 `df_contract_eden`，掛 `contract_dom` | 0dp-2 | engine/tests/data/0dp-2.test.ts（D3） |
+| 3445 | D4：蜜腺 B2 開始，戰敗 `df_lab_sanatorium`，結局「證人」立旗標、這條線不讀它 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D4） |
+| 3446 | D5：蜜腺 B1 開始，沒有戰鬥 | 0dp-2 | engine/tests/data/0dp-2.test.ts（D5） |
+| 3447 | 五條線沒有成人場景、沒有血腥與懷孕的字眼 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「沒有成人場景」） |
+| 3448 | 筆數：quest 193、lore_entry 328、event 812 | 0dp-2 | engine/tests/data/0dp-2.test.ts（「筆數」）；`0dp-0.test.ts`、`0dp-1.test.ts` |
