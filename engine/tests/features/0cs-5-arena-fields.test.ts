@@ -1,14 +1,14 @@
-// 驗收測試（目前會失敗）：0cs-5A 競技場的場地、KO 制、網內、報名費、排名（features/arena 還不認 arena_field 與擂台欄位的新鍵）。
+// 0cs-5A 競技場的場地、KO 制、網內、報名費、排名（features/arena 認 arena_field 與擂台欄位的新鍵）。
 // 工單：dev/work/0cs-5-arena-fields.md（「5A 引擎」的驗收 1～7；名稱與語意照該檔「介面（0cs 第 0 波定）」）。
-// 不變式（待編號）：沒寫 rule、mode、fee、ladder、fields 的擂台和改之前一樣（加了用不到的場地，同一串輸入的 stateHash 不變；arena.result 的 where 只有 won、district）；
-//   排名的獎金同一週只給一次。
-// 5A 做完搬到 engine/tests/features/0cs-5-arena-fields.test.ts。整張的驗收（讀正式包）在 0cs-5-arena-fields.pack.test.ts。
+// 不變式 3655～3656：沒寫 rule、mode、fee、ladder、fields 的擂台和改之前一樣（加了用不到的場地，同一串輸入的 stateHash 不變；arena.result 的 where 只有 won、district；
+//   state.ext.arena 沒有排名賽就沒有 ladder 這個鍵）；排名的獎金同一週只給一次。
+// 整張的驗收（讀正式包）在 0cs-5-arena-fields.pack.test.ts（等總指揮重建正式包後搬）。
 // 假資料照 tests/features/M4-venues.test.ts 的感官擂台（同一張街、同樣的對手、同樣的打法 auto／passive）；現有的 M4-venues 測試本身就是「行為不變」的回歸。
 
 import { describe, expect, it } from 'vitest'
 import type { Actor, BattleUnit, Change, ContentPack, Feature, ReportDraft } from '../../src'
 import { ContentError } from '../../src'
-import { arenaFeature, enterBlock, enterDraft, readArena } from '../../src/features/arena'
+import { arenaFeature, arenaOptions, enterBlock, enterDraft, readArena } from '../../src/features/arena'
 import { characterFeature } from '../../src/features/character'
 import { defeatFeature } from '../../src/features/defeat'
 import { lewdFeature } from '../../src/features/lewd'
@@ -261,7 +261,7 @@ describe('5. 排名', () => {
     expect(resultWhere(g)).toMatchObject({ rank: '1' })
   })
 
-  it('週一 06:00 照名次給獎金（prize[名次 − 1]）；記 paid_week；同一週只給一次', async () => {
+  it('週一 06:00 照名次給獎金（prize[名次 − 1]）；記 paid_week；同一週只給一次（不變式 3656）', async () => {
     const g = winner({ patch: ladder })
     await fight(g, 'foe')
     pass(g, 1440)
@@ -275,7 +275,7 @@ describe('5. 排名', () => {
   })
 })
 
-describe('6. 不變式（待編號）：沒寫新鍵的擂台和改之前一樣', () => {
+describe('6. 不變式 3655：沒寫新鍵的擂台和改之前一樣', () => {
   it('加了用不到的場地（只給網內擂台）：同一個種子、同一串輸入，stateHash 和沒有場地的一樣；where 只有 won、district', async () => {
     const run = async (withFields: boolean) => {
       const g = winner({ patch: (c) => { c.arena_field = withFields ? [{ ...FIELD_NET, facilities: ['fac_net_ring'] }] : [] } })
@@ -286,5 +286,83 @@ describe('6. 不變式（待編號）：沒寫新鍵的擂台和改之前一樣'
       return stateHash(g.state)
     }
     expect(await run(true)).toBe(await run(false))
+  })
+})
+
+describe('7. 補的細節', () => {
+  const ko = (c: Record<string, Rec[]>) => { ring(c).rule = 'ko' }
+  const ladder = (c: Record<string, Rec[]>) => { ring(c).ladder = { ranks: [{ name: '冠軍', wins: 2 }, { name: '新人', wins: 0 }], prize: [300, 50] } }
+
+  it('KO 制不比感載：主角沒有橋也能報名；過載制還是不收', () => {
+    const noBridge = { ext: { bridge: null } }
+    const koG = makeArena({ patch: ko, pc: noBridge })
+    expect(enterBlock(koG.k, koG.state, ENTER)).toBeNull()
+    koG.commit(enterDraft(koG.k, koG.state, ENTER))
+    expect(koG.battle!.origin.ext!.arena).toMatchObject({ rule: 'ko' })
+    const old = makeArena({ pc: noBridge })
+    expect(enterBlock(old.k, old.state, ENTER)).toMatch(/沒有橋/)
+  })
+
+  it('網內擂台的 origin.ext.net 只取 director.fight 回答裡的那一塊：回答的 grade、cover 不蓋過擂台自己的', () => {
+    const answer: Feature = {
+      id: 'test_net_answer2',
+      install(k) {
+        const on = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (p: never) => unknown) => void
+        on('director.fight', 'test_net_answer2', (() => ({ setup: { mode: 'net', grade: 5, cover: 'dense', origin: { ext: { net: { run: 'r_x' }, other: 1 } } } })) as never)
+      },
+    }
+    const g = makeArena({ at: 'F3', features: [characterFeature, lewdFeature, worldFeature, TEST_COMBAT, TEST_NET_COMBAT, answer, defeatFeature, arenaFeature] })
+    g.commit(enterDraft(g.k, g.state, ENTER))
+    expect(g.battle!.origin.ext!.net).toEqual({ run: 'r_x' })
+    expect(g.battle!.origin.ext!.other).toBeUndefined()
+    expect(g.battle!.grade).toBe(2)
+  })
+
+  it('arenaOptions：排名賽的名次、勝場、下一名還差幾場、這一名的獎金；沒有排名賽是 null；fee 是這座擂台的', async () => {
+    const g = winner({ patch: (c) => { ladder(c); ring(c).fee = 20 } })
+    const first = arenaOptions(g.k, g.state)
+    expect(first.fee).toBe(20)
+    expect(first.rules.fee).toBe(20)
+    expect(first.ladder).toMatchObject({ rank: 2, name: '新人', wins: 0, next: { name: '冠軍', need: 2 }, prize: 50 })
+    g.commit(enterDraft(g.k, g.state, ENTER))
+    auto(g)
+    await g.finishBattle()
+    expect(arenaOptions(g.k, g.state).ladder).toMatchObject({ wins: 1, next: { need: 1 } })
+    const plain = makeArena()
+    expect(arenaOptions(plain.k, plain.state)).toMatchObject({ ladder: null, rule: 'overload', mode: 'meat', fee: 0 })
+  })
+
+  it('輸了排名的勝場不扣；沒寫排名賽的擂台 state.ext.arena 沒有 ladder 這個鍵', async () => {
+    const g = makeArena({ patch: ladder })
+    g.commit(enterDraft(g.k, g.state, ENTER))
+    expect(passive(g)).toBe('lose')
+    await g.finishBattle()
+    expect(readArena(g.state).ladder!.fac_ring).toMatchObject({ wins: 0, rank: 2 })
+    const plain = makeArena()
+    plain.commit(enterDraft(plain.k, plain.state, ENTER))
+    passive(plain)
+    await plain.finishBattle()
+    expect(Object.keys(plain.state.ext.arena as Rec).sort()).toEqual(['announce', 'losses', 'wins'])
+  })
+
+  it('arena_field 寫錯的欄位是載入錯誤；擂台 fields 指到的場地模式不同就不會抽到（空場）', () => {
+    const err = (patch: (c: Record<string, Rec[]>) => void, re: RegExp) => expect(() => makeArena({ patch })).toThrow(re)
+    err((c) => { c.arena_field![0]!.cover = 'weird' }, /cover/)
+    err((c) => { c.arena_field![0]!.nodes = [{ name: '沒有種類' }] }, /nodes/)
+    err((c) => { delete c.arena_field![0]!.text }, /text/)
+    const g = makeArena({ patch: (c) => { ring(c).fields = ['field_cs_grid'] } })
+    g.commit(enterDraft(g.k, g.state, ENTER))
+    expect((g.battle!.origin.ext!.arena as Rec).field).toBeUndefined()
+  })
+
+  it('同一個種子、設施、日子、第幾場抽到同一張；不動 state.rng', () => {
+    const pick = () => {
+      const g = makeArena({ patch: (c) => { c.arena_field!.push({ ...FIELD_OPEN, id: 'field_cs_open2' }, { ...FIELD_OPEN, id: 'field_cs_open3' }) } })
+      const cursor = g.state.rng.cursor
+      const q = enterDraft(g.k, g.state, ENTER)
+      expect(g.state.rng.cursor).toBe(cursor)
+      return JSON.stringify(q.launch)
+    }
+    expect(pick()).toBe(pick())
   })
 })

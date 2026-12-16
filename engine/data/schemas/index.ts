@@ -8,6 +8,7 @@ import actionKind from './action_kind.json'
 import affinityTemplate from './affinity_template.json'
 import area from './area.json'
 import areaRule from './area_rule.json'
+import arenaField from './arena_field.json'
 import arenaFoe from './arena_foe.json'
 import arenaRule from './arena_rule.json'
 import attribute from './attribute.json'
@@ -26,6 +27,7 @@ import bodyworkRule from './bodywork_rule.json'
 import block from './block.json'
 import blueprint from './blueprint.json'
 import channelRule from './channel_rule.json'
+import callExample from './call_example.json'
 import cityCard from './city_card.json'
 import cityEvent from './city_event.json'
 import colonyRule from './colony_rule.json'
@@ -177,6 +179,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   affinity_template: table(affinityTemplate),
   area: table(area),
   area_rule: table(areaRule),
+  arena_field: table(arenaField),
   arena_foe: table(arenaFoe),
   arena_rule: table(arenaRule),
   attribute: table(attribute),
@@ -195,6 +198,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   block: table(block),
   blueprint: table(blueprint),
   channel_rule: table(channelRule),
+  call_example: table(callExample),
   city_card: table(cityCard),
   city_event: table(cityEvent),
   colony_rule: table(colonyRule),

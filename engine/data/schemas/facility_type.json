@@ -207,7 +207,7 @@
       "type": "object",
       "x-cpp": {
         "label": "競技場",
-        "help": "{ grades, stake_max?, tags? }：場次的級別（1～5）、一場最多押多少、題材標籤（內容篩選，玩家關掉其中一個就不開給他報名）。",
+        "help": "{ grades, stake_max?, tags?, rule?, mode?, fee?, fields?, ladder? }：場次的級別（1～5）、一場最多押多少、題材標籤（內容篩選，玩家關掉其中一個就不開給他報名）；rule：overload（預設，比誰先過載）或 ko（一方全員退出就輸）；mode：meat（預設，現實）或 net（網內）；fee：報名費；fields：限定的場地 id（arena_field）；ladder：{ ranks: [{ name, wins }], prize: [第 1 名…] } 排名賽，每週一照名次給獎金。",
         "widget": "json"
       }
     },

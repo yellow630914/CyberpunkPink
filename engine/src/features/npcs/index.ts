@@ -35,6 +35,7 @@ import { answerCreation as answerLifepath } from './creation'
 import type { GenOpts } from './generate'
 import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
+import { installCallExamples } from './callExamples'
 import { installCheckTags } from './checkTags'
 import { installLife, lifeProblems } from './life'
 import { installMessages, registerMessages } from './msg'
@@ -49,6 +50,8 @@ import {
   affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, placeWhereMet, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
+export { CALL_EXAMPLE_KIND, CALL_EXAMPLE_SIDES, callExamples } from './callExamples'
+export type { CallExampleSide, CallExampleView } from './callExamples'
 export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, genderWeights, isStructured, npcLookText, npcOutfit, planRoster } from './generate'
 // NPC-GEN-1：取名、義體與外貌的句子（dev/adr/0053）
 export { bucketsOf, drawCall, drawName, drawNick, nickEligible, pickGiven } from './genName'
@@ -612,6 +615,8 @@ export const npcsFeature: Feature = {
     k.content.defineKind({ kind: POOL_KIND, owner: OWNER, validate: poolProblems })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: STREET_KIND, owner: OWNER, overridable: true, validate: streetRuleProblems })
+    // 稱呼範例（0cs-6A）：可以點的字，不是白名單
+    installCallExamples(k)
 
     // ---- 量表：個人的親密度（NPC_SYSTEM 第 7 節；效果與條件核心自動有，key 是人的 id） ----
     // ceilOf：好感度門檻（M6-npc-rel；NPC_SYSTEM 7.4 節）——第一道沒過的門檻的 at，沒有就是 100；內建與 AI 的往上加一起被夾，final: true 的不管（核心）

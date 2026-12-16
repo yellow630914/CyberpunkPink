@@ -1290,8 +1290,8 @@
    不簽的話，你留在地下：特攻姬在櫻町的巷子裡罩你，盤查你的人少了；平台推薦給你的頻道也比較少。（工單 0is 設計備註：櫻町的盤查事件權重減半；推薦的權重偏低）特攻姬的裁縫當場給你一件獨特零件。
    燈的線讀這兩個旗標；她自己抽屜裡的那份合約是她的線任務。
    選項：
-   - 簽：成功：設 `pth_idol_signed`；緋櫻好感 +10；`hizakura +1`；物品「舞台音」
-   - 不簽：成功：設 `pth_idol_underground`；特攻姬好感 +10；`hizakura −1`；物品「夜露」
+   - 簽：成功：設 `pth_idol_signed`；`city_event { id: sakura_fest }`；緋櫻好感 +10；`hizakura +1`；物品「舞台音」
+   - 不簽：成功：設 `pth_idol_underground`；`city_event { id: scarlet_night }`；特攻姬好感 +10；`hizakura −1`；物品「夜露」
 5. **大舞台：大公演的開場**｜`key: true`｜at：`block` 櫻町・劇場通（緋櫻劇場）｜條件：`pth_idol_signed`；人氣 60 以上；信譽搶手；城市大事「櫻祭與戰姬大公演」正在發生｜kind：委託副本 `pth_idol_c_bigstage`
    簽約的那一條：你是大公演的開場。委託副本與 ⑤a 是同一件（內容寫在 ⑤a）；④ 的兩個旗標互斥，只會走到一點（AUDIT-quests Q12）。
    成功：設 `pth_idol_bigstage`。
@@ -1974,9 +1974,9 @@
 2. **霜**｜不寫 at｜條件：`fx_eliza_met`；伊萊莎親密度 20 以上｜kind：`choice`
    事件帶出來，在任一街區。主角發現一個穿灰大衣的女人跟了三天。她是貞網局的探員霜，奉命監視伊萊莎。甩不掉的話，她直接走過來。當面談，霜說伊萊莎以前是她的上司，她其實不想寫報告。告發伊萊莎的話，書店關門一個月；這條線之後改由霜帶路，⑤ 的「一起過去」關閉。
    選項：
-   - 甩掉（隱匿 DC 16）：成功：設 `fx_eliza_frost_lost`；歷練點 20；失敗：歷練點 20
-   - 當面談（交涉 DC 13）：成功：設 `fx_eliza_frost_talk`；霜親密度 +8；歷練點 20
-   - 告發伊萊莎：成功：設 `fx_eliza_reported`；伊萊莎親密度歸零；貞網局好感 +5；歷練點 20
+   - 甩掉（隱匿 DC 16）：成功：設 `fx_eliza_frost_lost`；歷練點 20；`city_event { id: flood }`；失敗：歷練點 20；`city_event { id: flood }`
+   - 當面談（交涉 DC 13）：成功：設 `fx_eliza_frost_talk`；霜親密度 +8；歷練點 20；`city_event { id: flood }`
+   - 告發伊萊莎：成功：設 `fx_eliza_reported`；伊萊莎親密度歸零；貞網局好感 +5；歷練點 20；`city_event { id: flood }`
 3. **貓・追蹤**｜at：`area` 雨季的排水道（`ar_rain_drain`）第 4 層｜條件：`fx_eliza_met`；伊萊莎親密度 40 以上；城市的大事「淹水」或地下層的雨季事件｜kind：`check`
    伊萊莎的貓 `T`（LAYOUTS 第 46 節；BJ1）。她的橘貓在淹水時走失了。伊萊莎坐在櫃檯後面不說話，主角第一次看到她的手在抖。淹水結束前沒過完三個檢定的話，貓三天後自己回來（工單 0in 設計備註：〔`fx_eliza_cat_late`，伊萊莎親密度 +3，歷練點 35；「淹水結束」寫不成條件，見 DOC-Q2 R13〕）。（工單 0iq 設計備註：使用者 2026-12-16 照建議，「貓三天後自己回來」用 `later` 近似。③ 第一次過關時排，三天後立不帶 `story:` 的 `fx_eliza_cat_late`，④ 用 `flag { key: fx_eliza_cat_late }` 讀。「淹水結束」仍寫不成條件，所以三天從開始找算起。原本的伊萊莎親密度 +3、歷練點 35 放不進 `later`，不做。）
    檢定：街頭直覺 DC 13。
@@ -6115,7 +6115,7 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 
 **結局**
 
-- **牆開**（`rg_queen_end_open`）：歷練點 60；`wall +2`。敘述：粉牆讓出一道縫：之後過牆的沉溺門檻在主角身上 −10；夜后繼續發委託，報酬多一則情報；貞網局的敵對值下限 +20；城裡這一週多一件城市的大事（`city_event`：「粉色的夜」，暫定，所有區的蠱惑權重 ×1.5，三天）；拿到的渴求原型多一條反面：拔不掉，只能換成一般的渴求（改造師、義體學 DC 22；寫成 tuning 加 tuning_fuse，id tn_craving_proto 換成 tn_craving，ADR 0059）；報酬是 V 級「Endless」與調校的原型「渴求・Endless」（見下面的備註）。
+- **牆開**（`rg_queen_end_open`）：歷練點 60；`wall +2`；`city_event { id: pink_night }`。敘述：粉牆讓出一道縫：之後過牆的沉溺門檻在主角身上 −10；夜后繼續發委託，報酬多一則情報；貞網局的敵對值下限 +20；城裡多一件城市的大事（`city_event`：「粉色的夜」，LIFE 8.2.1，一天、全城、不加區域狀態；原本寫的「所有區的蠱惑權重 ×1.5、三天」沒有對應的寫法，暫不寫）；拿到的渴求原型多一條反面：拔不掉，只能換成一般的渴求（改造師、義體學 DC 22；寫成 tuning 加 tuning_fuse，id tn_craving_proto 換成 tn_craving，ADR 0059）；報酬是 V 級「Endless」與調校的原型「渴求・Endless」（見下面的備註）。
 - **拒絕**（`rg_queen_end_refuse`）：歷練點 60；`wall -1`；沉溺 −10；`insight { amount: 5 }`。敘述：夜后不再開口，牠的委託停了；其他四個中間人的委託照舊；回聲身上的吻退一個階段；報酬是一個被刪掉的人的印記（2019 年那位工程師，會說話，知道快感漩渦那一晚的事；沒有對應的物品，暫定寫成敘述）。
 
 **可錯過／互斥／期限**：③ 牆開 ✕ 拒絕。拒絕之後夜后的一切（委託、蠱惑、這條線）永久關閉 ◌。
@@ -7280,16 +7280,16 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
    警備局在巷子裡設了一個崗哨。
    選項：
    - 拆掉它：成功：設 `fc_tokko_pick_tear`
-   - 談（交涉 DC 16）：成功：設 `fc_tokko_post_talked`。敘述：佐伯遙的親密度 20 以上時她給你一份崗哨沒有核准的公文，DC −3。
+   - 談（交涉 DC 16）：成功：設 `fc_tokko_post_talked`；`city_event { id: new_year }`。敘述：佐伯遙的親密度 20 以上時她給你一份崗哨沒有核准的公文，DC −3。
 3a. **和警備局的越界：拆崗哨**（`border`）｜at：同上｜條件：`fc_tokko_pick_tear`｜kind：`combat`
    警備局在巷子裡設了崗哨，你決定把它拆了。三個巡查守在那裡，不會讓你輕易動手。
    戰鬥：警備局巡查 ×3。等級：II。
-   成功：設 `fc_tokko_post_torn`；緋櫻的敵對值 +10；`hizakura −1`。敘述：櫻町的巷子不再歸警備局管。（工單 0is 設計備註：走完時計數器 −1）
+   成功：設 `fc_tokko_post_torn`；`city_event { id: new_year }`；緋櫻的敵對值 +10；`hizakura −1`。敘述：櫻町的巷子不再歸警備局管。（工單 0is 設計備註：走完時計數器 −1）
 3b. **和警備局的越界：工具盒**（`border`）｜at：同上｜條件：`fc_tokko_post_torn` 或 `fc_tokko_post_talked`｜kind：`check`
    兩條路之後：凜的重機在混亂裡倒了，你幫她修。打開座墊下的工具盒，看到一疊撕碎的家政課錄取通知。她說：「別說出去。」
    檢定：機械 DC 13。
    成功：設 `fc_tokko_saw_notice`。
-4. **總長的決鬥**（`duel`）｜at：`block` 櫻町・神社坡（稻荷神社）｜條件：`fc_tokko_post_torn` 或 `fc_tokko_post_talked`；特攻姬好感 80 以上；信譽有號；引擎沒有對應條件（原本：觸發城市的大事「新年參拜」）｜kind：`choice`
+4. **總長的決鬥**（`duel`）｜at：`block` 櫻町・神社坡（稻荷神社）｜條件：`fc_tokko_post_torn` 或 `fc_tokko_post_talked`；特攻姬好感 80 以上；信譽有號；城市大事「新年參拜」正在發生｜kind：`choice`
    副長「霞」在參拜的第三天向凜下戰書。照規矩，雙方各找一個代打。
    選項：
    - 替凜代打：成功：設 `fc_tokko_pick_rin`。敘述：對手是霞。
@@ -7536,9 +7536,9 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 1a. **薔薇驛的過夜：追蹤標**（`night`）｜at：同上｜條件：`fc_rose_agreed`｜kind：`check`
    留意你的裝備上有沒有被人黏了一個星旗的追蹤標。
    檢定：街頭直覺 DC 13。
-   成功：設 `fc_rose_night`；設 `fc_rose_tracker_found`；野薔薇好感 +5。
-   失敗：設 `fc_rose_night`；設 `fc_rose_tracker_missed`；野薔薇好感 +5。
-2. **沙暴裡的車隊**（`storm`）｜at：`block` 鏽帶・薔薇驛（出發）｜條件：`fc_rose_night`；野薔薇好感 50 以上；引擎沒有對應條件（原本：觸發城市的大事「沙暴」）｜kind：委託副本
+   成功：設 `fc_rose_night`；設 `fc_rose_tracker_found`；野薔薇好感 +5；`city_event { id: sandstorm }`。
+   失敗：設 `fc_rose_night`；設 `fc_rose_tracker_missed`；野薔薇好感 +5；`city_event { id: sandstorm }`。
+2. **沙暴裡的車隊**（`storm`）｜at：`block` 鏽帶・薔薇驛（出發）｜條件：`fc_rose_night`；野薔薇好感 50 以上；城市大事「沙暴」正在發生｜kind：委託副本
    車隊要趁沙暴出發。你要護送他們從薔薇驛走外環公路，穿過荒地邊緣的沙暴；無宿眾的公路獵手與黑泉私兵的檢查哨，都在這條路上。
    - 護送，主面現實，中型 4 階段：出發前的安排〔現實、內海、輿論〕→ 外環公路〔現實〕→ 荒地邊緣，沙暴裡〔現實〕→ 抵達〔現實〕。
    - 敵人：無宿眾的公路獵手與「沙蝮」、黑泉私兵的檢查哨（III 級）。`fc_rose_tracker_missed` 時，第二階段多一場星旗的遭遇。
@@ -7598,14 +7598,14 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2. **倉庫的共通點**（`warehouse`）｜at：`block` 舊港・倉庫區｜條件：`fc_festival_warehouse_seen`；祭典組好感 30 以上｜kind：`check`
    翻過去三場祭典炸掉的倉庫：每一間的貨主，債最後都被賣給伊甸園。替狐面把名單塞進面具底下的，是蜜糖會的一位帳房「小鈴」。
    檢定：調查 DC 16。
-   成功：設 `fc_festival_picker_known`。
+   成功：設 `fc_festival_picker_known`；`city_event { id: summer_fest }`。
 2a. **倉庫的共通點：怎麼說**（`warehouse`）｜at：同上｜條件：`fc_festival_picker_known`｜kind：`choice`
    你查出來了，替狐面挑倉庫的人，是蜜糖會的帳房小鈴。這件事要不要說、怎麼說，得由你決定。
    選項：
    - 告訴狐面你知道了：成功：設 `fc_festival_told`
    - 不說：成功：設 `fc_festival_silent`
    - 把小鈴的名字告訴伊甸園：成功：設 `fc_festival_end_sold`。敘述：小鈴的名字被登進伊甸園的名單，這件事就這樣結束了。（工單 0is 設計備註：這條線結束，歷練點照給）
-3. **夏祭**（`summer`）｜at：`block` 舊港・倉庫區｜條件：`fc_festival_picker_known`；`flags_none: [fc_festival_end_sold]`；祭典組好感 40 以上；引擎沒有對應條件（原本：觸發城市的大事「夏祭」）｜kind：`choice`
+3. **夏祭**（`summer`）｜at：`block` 舊港・倉庫區｜條件：`fc_festival_picker_known`；`flags_none: [fc_festival_end_sold]`；祭典組好感 40 以上；城市大事「夏祭」正在發生｜kind：`choice`
    今晚的煙火要放進一間伊甸園的債權倉庫。
    選項：
    - 照炸：成功：設 `fc_festival_pick_boom`
@@ -7773,10 +7773,10 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2a. **臥底：怎麼處理**（`mole`）｜at：同上｜條件：`fc_doujin_mole_seen`｜kind：`choice`
    連著三晚來買同一種程式的那位客人，你認出來了，他是貞網局的臥底。你可以揭穿他、讓社團悄悄換入口，或者賣他一份假貨。
    選項：
-   - 揭穿他：成功：設 `fc_doujin_mole_done`；貞網局的敵對值 +10；同人眾好感 +5
-   - 讓社團們悄悄換入口（介面 DC 16）：成功：設 `fc_doujin_mole_done`；同人眾好感 +10
-   - 賣他一份假貨（表演 DC 16）：成功：設 `fc_doujin_mole_done`；同人眾好感 +5。敘述：貞網局之後會回來。
-3. **緋夜祭**（`hiyasai`）｜at：`block` 舊港・貨櫃城（貨櫃場）｜條件：`fc_doujin_mole_done`；同人眾好感 40 以上；引擎沒有對應條件（原本：觸發城市的大事「緋夜祭」）｜kind：`choice`
+   - 揭穿他：成功：設 `fc_doujin_mole_done`；`city_event { id: scarlet_night }`；貞網局的敵對值 +10；同人眾好感 +5
+   - 讓社團們悄悄換入口（介面 DC 16）：成功：設 `fc_doujin_mole_done`；`city_event { id: scarlet_night }`；同人眾好感 +10
+   - 賣他一份假貨（表演 DC 16）：成功：設 `fc_doujin_mole_done`；`city_event { id: scarlet_night }`；同人眾好感 +5。敘述：貞網局之後會回來。
+3. **緋夜祭**（`hiyasai`）｜at：`block` 舊港・貨櫃城（貨櫃場）｜條件：`fc_doujin_mole_done`；同人眾好感 40 以上；城市大事「緋夜祭」正在發生｜kind：`choice`
    你的攤位排在午夜印刷隔壁。第二天，緋櫻的獵頭認出了畫師 K 的筆觸，要把她簽回去。
    選項：
    - 交涉擋下獵頭（交涉 DC 16）：成功：設 `fc_doujin_end_wall`
@@ -8002,10 +8002,10 @@ Miss 七月是從月曆裡走出來、穿復古泳裝的豐滿女郎，笑得太
 2. **挑選獵物**（`prey`）｜at：`block` 玻璃岸・俱樂部街（鏡廳）｜條件：`fc_banquet_member`；夜宴社好感 30 以上｜kind：`choice`
    卡蜜拉要你在派對上挑一個人，學怎麼分走他正在感覺的東西。學會竊感類的程式（II 級，夜宴社的店）。`target_unwilling` 關掉時只剩第二個選項。
    選項：
-   - 對不知情的客人下手（誘惑 DC 16）：成功：設 `fc_banquet_prey`；夜宴社好感 +10；adult_scene：success／ai／forced／none／none／[[$pc, $a]]
-   - 找一位收錢的「捐獻者」（交涉 DC 13）：成功：設 `fc_banquet_prey`；夜宴社好感 +10；adult_scene：success／ai／work／none／none／[[$pc, $b]]
-   - 只在旁邊看卡蜜拉示範：成功：設 `fc_banquet_prey`。敘述：不加好感，兩個都不想要時用。
-3. **假面夜**（`masque`）｜at：`block` 玻璃岸・別墅區（廢教堂）｜條件：`fc_banquet_prey`；夜宴社好感 40 以上；引擎沒有對應條件（原本：觸發城市的大事「假面夜」）｜kind：`choice`
+   - 對不知情的客人下手（誘惑 DC 16）：成功：設 `fc_banquet_prey`；`city_event { id: masquerade }`；夜宴社好感 +10；adult_scene：success／ai／forced／none／none／[[$pc, $a]]
+   - 找一位收錢的「捐獻者」（交涉 DC 13）：成功：設 `fc_banquet_prey`；`city_event { id: masquerade }`；夜宴社好感 +10；adult_scene：success／ai／work／none／none／[[$pc, $b]]
+   - 只在旁邊看卡蜜拉示範：成功：設 `fc_banquet_prey`；`city_event { id: masquerade }`。敘述：不加好感，兩個都不想要時用。
+3. **假面夜**（`masque`）｜at：`block` 玻璃岸・別墅區（廢教堂）｜條件：`fc_banquet_prey`；夜宴社好感 40 以上；城市大事「假面夜」正在發生｜kind：`choice`
    黑派的宴主莫爾迪要在今晚把卡蜜拉的真名告訴她的家族，好接下夜宴社。
    選項：
    - 打一場守住：成功：設 `fc_banquet_pick_fight`

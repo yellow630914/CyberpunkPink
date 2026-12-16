@@ -5128,3 +5128,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3652 | 0jj：匯入器把設計書結果敘述的句號補回：結果的字句尾有句號（已有句尾標點的不補），蜜腺「接受流動體驗」的結果句是「流動體驗結束，你的身體輕了一些，也比之前安靜。」。 | 0jj | tools/import/tests/test_0jj.py |
 | 3653 | 0cs-1A：同一件城市大事同時只在一個階段（預告或進行中）。 | 0cs-1A | engine/tests/features/0cs-1-city-events.test.ts |
 | 3654 | 0cs-1A：`state.flags` 裡的 `city_event:*` 旗標都對得到 `state.ext.cityevent` 的預告（含 `soon_flags`）或進行中。 | 0cs-1A | engine/tests/features/0cs-1-city-events.test.ts |
+| 3655 | 0cs-5A：沒寫 `rule`、`mode`、`fee`、`ladder`、`fields` 的擂台和改之前逐位元組相同（同一串輸入的 `stateHash` 不變；沒有排名賽時 `state.ext.arena` 沒有 `ladder` 鍵）。 | 0cs-5A | engine/tests/features/0cs-5-arena-fields.test.ts |
+| 3656 | 0cs-5A：排名賽的獎金同一週只給一次。 | 0cs-5A | engine/tests/features/0cs-5-arena-fields.test.ts |
+| 3657 | 0jm：這一層有這一趟要打倒、還沒打倒的目標時，閘門被守著的說明只叫你開戰（目標不能繞過），不寫「潛行繞過」；別的情形照舊。 | 0jm | engine/tests/features/M3-netrun-nodes.test.ts |
+| 3658 | 0cs-6A：稱呼範例只是可以點的字，不是白名單：`callNamesBlock` 只看字數；玩家寫的稱呼（含符號、引號、全形空白）原樣存、原樣交給 AI；範例被內容篩選關掉時，玩家自己打同樣的字照樣存得進去。 | 0cs-6A | engine/tests/features/0cs-6-call-examples.test.ts |
+| 3659 | 0cs-5B：競技場場地表轉出的每一筆都過欄位表、有出處；格式不對的整筆放著（hold）；查不到的設施種類只記 unresolved、不擋。 | 0cs-5B | tools/import/tests/test_0cs5b.py |

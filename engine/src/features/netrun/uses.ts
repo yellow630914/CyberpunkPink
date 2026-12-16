@@ -48,7 +48,14 @@ const GOAL_PHRASE: Record<string, string> = {
 /** 閘門現在過不過得去，不能的原因（一句）。 */
 export function gateBlock(state: GameState, run: NetRun, net: NetExt, sheetId: string): string | null {
   if (state.battle) return BUSY
-  if (!gateOpen(run, net, sheetId)) return '閘門被守著：守著它的遭遇還沒處理（走到它旁邊，開戰或潛行繞過；有主控可以破解，也可以用憑證或後門鑰匙）。'
+  if (!gateOpen(run, net, sheetId)) {
+    // 0jm：這一層有這一趟要打倒的目標（還沒打倒）時不叫玩家潛行繞過（目標遭遇不給繞過，0jf）
+    const g = run.goal
+    const target = g.kind === 'defeat' && g.done !== true && g.at?.sheet === sheetId
+    return target
+      ? '閘門被守著：守著它的遭遇還沒處理（走到它旁邊開戰；這一趟的目標要打倒，不能繞過；有主控可以破解，也可以用憑證或後門鑰匙）。'
+      : '閘門被守著：守著它的遭遇還沒處理（走到它旁邊，開戰或潛行繞過；有主控可以破解，也可以用憑證或後門鑰匙）。'
+  }
   if (isLast(run) && !['pass', 'clear'].includes(run.goal.kind)) {
     if (run.goal.kind === 'extract') return run.goal.got ? null : '這一趟要把東西帶出來，還沒拿到，不能就這樣離開。'
     return `這一趟的目標是「${GOAL_PHRASE[run.goal.kind] ?? '指定的事'}」，還沒做到，不能就這樣離開。`

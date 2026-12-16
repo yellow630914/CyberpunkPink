@@ -5,12 +5,14 @@
 // 內容種類：
 //   arena_rule  { id: 'default', weapon: { class, dice, type: 'neural' }, odds: { base, per_cap_diff, min, max }, fee, daily }：蓋掉下面 DEFAULT_ARENA_RULES 的數字
 //   arena_foe   { id, foe, name?, text?, grades?, venues?, weight?, tags? }：擂台的常客；每天從裡面抽 daily 個當今天的對手（arenaToday；M7-engine-followups-2 第 2 項）
-//   facility_type 的欄位 arena: { grades: number[], stake_max?: number, tags?: string[] }（world 的設施種類；這個功能只讀這一欄；tags 是內容篩選的題材標籤）
+//   arena_field 競技場的場地（field.ts；0cs-5）：{ id, name, text, mode, cover?, field?, nodes?, soft?, facilities?, grades?, weight?, tags? }
+//   facility_type 的欄位 arena: { grades: number[], stake_max?: number, tags?: string[], rule?, mode?, fee?, fields?, ladder? }（world 的設施種類；這個功能只讀這一欄；tags 是內容篩選的題材標籤；
+//     rule overload（預設，比誰先過載）或 ko（一方全員退出就輸）；mode meat（預設）或 net（網內）；fee 報名費（蓋過 arena_rule.fee）；fields 限定場地；ladder 排名賽 { ranks, prize }）
 //
-// 狀態 state.ext.arena：{ wins, losses, announce }（形狀見 ArenaState；只經由報告裡的 ext 變更寫）。
+// 狀態 state.ext.arena：{ wins, losses, announce, ladder? }（形狀見 ArenaState；只經由報告裡的 ext 變更寫；沒有排名賽就沒有 ladder 這個鍵）。
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
-import { deriveRng, isRecord, isSafeInt, tagsAllowed } from '../../core'
+import { clone, deriveRng, isRecord, isSafeInt, tagsAllowed } from '../../core'
 
 export const OWNER = 'arena'
 export const EXT = 'arena'
@@ -125,18 +127,88 @@ export interface ArenaFacility {
    * 沒寫就不受篩選（擂台本身是戰鬥規則，LEWD_SYSTEM 第 9 節「機制本身不受影響」）。
    */
   tags?: string[]
+  /** overload（預設）：比誰先過載、發一把神經武器；ko：用自己的裝備，一方全員退出就輸（過載不分勝負） */
+  rule?: ArenaRuleKind
+  /** meat（預設）：現實的戰場；net：網內戰 */
+  mode?: ArenaModeKind
+  /** 報名費（蓋過規則表 arena_rule 的 fee） */
+  fee?: number
+  /** 限定的場地 id（arena_field）；沒寫照 arena_field.facilities 找 */
+  fields?: string[]
+  /** 排名賽：ranks 由高到低（第一列是第 1 名）、prize[名次 − 1] 是那一名每週一的獎金 */
+  ladder?: ArenaLadder
 }
+
+export type ArenaRuleKind = 'overload' | 'ko'
+export type ArenaModeKind = 'meat' | 'net'
+export const ARENA_RULE_KINDS: readonly string[] = ['overload', 'ko']
+export const ARENA_MODE_KINDS: readonly string[] = ['meat', 'net']
+
+export interface LadderRank {
+  name: string
+  /** 這個擂台的勝場到這個數就是這個名次 */
+  wins: number
+}
+
+export interface ArenaLadder {
+  ranks: LadderRank[]
+  prize: number[]
+}
+
+/** 一座有排名賽的擂台上，主角的紀錄（state.ext.arena.ladder 的值；鍵是設施種類）。 */
+export interface LadderRec {
+  /** 在這座擂台贏的場數（輸了不扣） */
+  wins: number
+  /** 現在的名次（1 起算；勝場不夠任何一列時是 ranks 的列數 + 1） */
+  rank: number
+  /** 最近一次領獎金的那一週（weekNumberOf）；沒領過是 0 */
+  paid_week: number
+}
+
+/** 排名賽的格式：ranks 至少一列、wins 由高到低（不增）；prize 是非負整數的陣列。 */
+export function ladderProblems(raw: unknown): string[] {
+  if (!isRecord(raw)) return ['arena.ladder 要是 { ranks: [{ name, wins }], prize: [第 1 名…] }']
+  const p: string[] = []
+  const ranks = raw.ranks
+  if (!(Array.isArray(ranks) && ranks.length > 0)) p.push('arena.ladder.ranks 要是 [{ name, wins }]（至少一列，由高到低）')
+  else {
+    let last = Infinity
+    ranks.forEach((r, i) => {
+      if (!(isRecord(r) && isText(r.name) && isSafeInt(r.wins) && r.wins >= 0)) p.push(`arena.ladder.ranks 的第 ${i + 1} 列要是 { name, wins }（wins 是 0 以上的整數）`)
+      else {
+        if (r.wins > last) p.push(`arena.ladder.ranks 要由高到低寫：第 ${i + 1} 列的 wins 比上一列大`)
+        last = r.wins
+      }
+    })
+  }
+  if (raw.prize !== undefined && !(Array.isArray(raw.prize) && raw.prize.every((x) => isSafeInt(x) && x >= 0))) p.push('arena.ladder.prize 要是 0 以上的整數陣列')
+  return p
+}
+
+/** 名次：1 ＋ 第一個「wins ≤ 這座擂台的勝場」那一列的索引；沒有一列夠格是列數 + 1。ladder 要是 ladderProblems 查過的。 */
+export function rankOf(ladder: ArenaLadder, wins: number): number {
+  const at = ladder.ranks.findIndex((r) => r.wins <= wins)
+  return at < 0 ? ladder.ranks.length + 1 : at + 1
+}
+
+/** 這個名次每週一的獎金（沒寫的是 0）。 */
+export const prizeOf = (ladder: ArenaLadder, rank: number): number => ladder.prize?.[rank - 1] ?? 0
 
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
 const isGrade = (g: unknown): g is number => isSafeInt(g) && g >= 1 && g <= 5
 
 /** 設施種類的 arena 欄位格式（世界的 facility_type 不檢查它，這個功能 ready 時查）。 */
 export function facilityFieldProblems(raw: unknown): string[] {
-  if (!isRecord(raw)) return ['arena 要是 { grades, stake_max?, tags? }']
+  if (!isRecord(raw)) return ['arena 要是 { grades, stake_max?, tags?, rule?, mode?, fee?, fields?, ladder? }']
   const p: string[] = []
   if (!(Array.isArray(raw.grades) && raw.grades.length > 0 && raw.grades.every(isGrade))) p.push('arena.grades 要是 1～5 的整數陣列（至少一個）')
   if (raw.stake_max !== undefined && !(isSafeInt(raw.stake_max) && raw.stake_max >= 0)) p.push('arena.stake_max 要是 0 以上的整數')
   if (raw.tags !== undefined && !isTextList(raw.tags)) p.push('arena.tags 要是題材標籤 id 的陣列')
+  if (raw.rule !== undefined && !(typeof raw.rule === 'string' && ARENA_RULE_KINDS.includes(raw.rule))) p.push('arena.rule 要是 overload 或 ko')
+  if (raw.mode !== undefined && !(typeof raw.mode === 'string' && ARENA_MODE_KINDS.includes(raw.mode))) p.push('arena.mode 要是 meat 或 net')
+  if (raw.fee !== undefined && !(isSafeInt(raw.fee) && raw.fee >= 0)) p.push('arena.fee 要是 0 以上的整數')
+  if (raw.fields !== undefined && !isTextList(raw.fields)) p.push('arena.fields 要是場地 id（arena_field）的陣列')
+  if (raw.ladder !== undefined) p.push(...ladderProblems(raw.ladder))
   return p
 }
 
@@ -152,7 +224,11 @@ export function arenaHere(k: Kernel, state: GameState): { type: string; name: st
     const a = t.arena as ArenaFacility
     return {
       type: t.id, name: isText(t.name) ? t.name : t.id,
-      facility: { grades: [...a.grades], ...(a.stake_max !== undefined ? { stake_max: a.stake_max } : {}), ...(a.tags !== undefined ? { tags: [...a.tags] } : {}) },
+      facility: {
+        grades: [...a.grades], ...(a.stake_max !== undefined ? { stake_max: a.stake_max } : {}), ...(a.tags !== undefined ? { tags: [...a.tags] } : {}),
+        ...(a.rule !== undefined ? { rule: a.rule } : {}), ...(a.mode !== undefined ? { mode: a.mode } : {}), ...(a.fee !== undefined ? { fee: a.fee } : {}),
+        ...(a.fields !== undefined ? { fields: [...a.fields] } : {}), ...(a.ladder !== undefined ? { ladder: clone(a.ladder) } : {}),
+      },
     }
   }
   return null
@@ -257,23 +333,52 @@ export interface Announce {
   delta: number
   foe: string
   grade: number
+  /** 擂台寫了 rule 才有（where.rule） */
+  rule?: string
+  /** 這一場抽到的場地 id（where.field） */
+  field?: string
+  /** 有排名賽的擂台：打完這一場之後的名次（where.rank，字串） */
+  rank?: number
 }
 
 export interface ArenaState {
   wins: number
   losses: number
   announce: Announce | null
+  /** 有排名賽的擂台的紀錄（鍵是設施種類）；沒有就沒有這個鍵 */
+  ladder?: Record<string, LadderRec>
 }
 
 export const blankArena = (): ArenaState => ({ wins: 0, losses: 0, announce: null })
+
+/** 寫回 state.ext.arena 的值：沒有排名賽的紀錄就不帶 ladder（沒寫新鍵的擂台，存下來的和改之前逐位元組相同）。 */
+export function arenaValue(a: ArenaState): Record<string, unknown> {
+  return {
+    wins: a.wins, losses: a.losses, announce: a.announce,
+    ...(a.ladder && Object.keys(a.ladder).length > 0 ? { ladder: a.ladder } : {}),
+  }
+}
 
 /** 讀 state.ext.arena：沒有、或形狀不對的部分當成空的（回傳的是複製品）。 */
 export function readArena(state: Pick<GameState, 'ext'>): ArenaState {
   const raw = state.ext[EXT]
   const r = isRecord(raw) ? raw : {}
   const a = r.announce
-  const announce = isRecord(a) && isSafeInt(a.stake) && isSafeInt(a.delta) && isNum(a.odds) && isText(a.foe) && isSafeInt(a.grade)
-    ? { won: a.won === true, void: a.void === true, stake: a.stake, odds: a.odds, delta: a.delta, foe: a.foe, grade: a.grade }
+  const announce: Announce | null = isRecord(a) && isSafeInt(a.stake) && isSafeInt(a.delta) && isNum(a.odds) && isText(a.foe) && isSafeInt(a.grade)
+    ? {
+      won: a.won === true, void: a.void === true, stake: a.stake, odds: a.odds, delta: a.delta, foe: a.foe, grade: a.grade,
+      ...(isText(a.rule) ? { rule: a.rule } : {}), ...(isText(a.field) ? { field: a.field } : {}), ...(isSafeInt(a.rank) && a.rank >= 1 ? { rank: a.rank } : {}),
+    }
     : null
-  return { wins: isSafeInt(r.wins) && r.wins > 0 ? r.wins : 0, losses: isSafeInt(r.losses) && r.losses > 0 ? r.losses : 0, announce }
+  const ladder: Record<string, LadderRec> = {}
+  if (isRecord(r.ladder)) {
+    for (const [type, v] of Object.entries(r.ladder)) {
+      if (!isRecord(v) || !isSafeInt(v.wins) || v.wins < 0 || !isSafeInt(v.rank) || v.rank < 1) continue
+      ladder[type] = { wins: v.wins, rank: v.rank, paid_week: isSafeInt(v.paid_week) && v.paid_week > 0 ? v.paid_week : 0 }
+    }
+  }
+  return {
+    wins: isSafeInt(r.wins) && r.wins > 0 ? r.wins : 0, losses: isSafeInt(r.losses) && r.losses > 0 ? r.losses : 0, announce,
+    ...(Object.keys(ladder).length > 0 ? { ladder } : {}),
+  }
 }

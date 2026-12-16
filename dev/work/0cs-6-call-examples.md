@@ -47,7 +47,8 @@
 
 1. **`callExamples(k, state, side: 'them' | 'me')`**（`features/npcs` 匯出）→ `Array<{ id, text, group: string | null }>`：`side` 是 `them` 的列 `them` 與 `both`，`me` 的列 `me` 與 `both`；排序：組照「第一次出現的順序」（內容的順序），沒寫 `group` 的排在最後（`group: null`）；組裡照 `order`，沒寫 `order` 的排在組裡最後，再照 id；內容篩選關掉的不列；沒有範例是空陣列。
 2. **載入錯誤**（ContentError，訊息指出欄位）：`text` 空字串或超過 `CALL_MAX`（剛好 `CALL_MAX` 字可以）、`side` 不認得、id 不是 `call_` 開頭。
-3. **最高準則的回歸（不變式，待編號）**：範例只是可以點的字，**不是白名單**。`callNamesBlock` 的規則不變（只看字數，原因的句子照舊）；任意內容（標點、角括號、引號、符號、全形空白）的稱呼原樣存、`callNamesOf` 原樣回來、存讀之後一樣；交給 AI 的兩條路都原樣：`personFor(state, id)`（`engine/src/shell/ai/people.ts`）的 `call_them`、`call_me`，注入配方 `relations` 那一行的「你叫他「…」」「他叫你「…」」。**範例被內容篩選關掉時，玩家自己打同樣的字照樣存得進去、照樣原樣交給 AI**（篩選只管範例清單，不管玩家寫的字）。
+   （總指揮 2026-12-16：欄位表加必填的 `name`（編輯器清單看的名字，M7-names 要求每種內容都有名稱），6B 轉換器要輸出 `name`；沒寫就用範例的字。）
+3. **最高準則的回歸（不變式 3658）**：範例只是可以點的字，**不是白名單**。`callNamesBlock` 的規則不變（只看字數，原因的句子照舊）；任意內容（標點、角括號、引號、符號、全形空白）的稱呼原樣存、`callNamesOf` 原樣回來、存讀之後一樣；交給 AI 的兩條路都原樣：`personFor(state, id)`（`engine/src/shell/ai/people.ts`）的 `call_them`、`call_me`，注入配方 `relations` 那一行的「你叫他「…」」「他叫你「…」」。**範例被內容篩選關掉時，玩家自己打同樣的字照樣存得進去、照樣原樣交給 AI**（篩選只管範例清單，不管玩家寫的字）。
 4. pack 測試的第 3 項（玩家自己寫的稱呼）現在就會過：它只用已有的稱呼功能，是最高準則的回歸，6A～6C 不可以讓它變紅。
 
 ## 6A 引擎（交給 cpp-feature）

@@ -1,0 +1,350 @@
+{
+  "kind": "arena_field",
+  "description": "競技場的場地（features/arena/field.ts 的 fieldProblems；CYBERSPACE 3.3、DATA 12.2）：一場比賽的場地配置（掩體、場地效果、網內的節點）。報名時從候選裡照權重抽一張，種子、設施、日子與第幾場決定；沒有候選就是空場。",
+  "x-cpp": {
+    "category": "world",
+    "group": "設施",
+    "label": "競技場的場地",
+    "edit": "form",
+    "order": 32
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "場地用 field_ 開頭（af_ 是擂台的常客用的）。例：field_net_grid。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "help": "場地的名字（報名時顯示）。",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "簡介",
+        "help": "一兩句，報名時顯示。",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net"
+      ],
+      "x-cpp": {
+        "label": "戰場",
+        "help": "meat 現實，net 網內；和擂台的 mode 一樣才抽得到。",
+        "labels": {
+          "meat": "現實",
+          "net": "網內"
+        },
+        "order": 3
+      }
+    },
+    "cover": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "dense",
+            "medium",
+            "sparse",
+            "one_sided"
+          ],
+          "x-cpp": {
+            "label": "名字",
+            "labels": {
+              "dense": "密",
+              "medium": "中",
+              "sparse": "疏",
+              "one_sided": "單邊"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ally": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "x-cpp": {
+                "label": "我方",
+                "widget": "json"
+              }
+            },
+            "foe": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "x-cpp": {
+                "label": "敵方",
+                "widget": "json"
+              }
+            }
+          },
+          "required": [
+            "ally",
+            "foe"
+          ],
+          "x-cpp": {
+            "label": "逐格",
+            "help": "{ ally, foe } 各四格（0 暴露、1 半掩體、2 掩體）。"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "遮蔽",
+        "help": "選填：dense、medium、sparse、one_sided 之一，或 { ally, foe } 各四格；沒寫是沒有遮蔽。",
+        "widget": "json",
+        "order": 4
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "number",
+          "string"
+        ]
+      },
+      "x-cpp": {
+        "label": "場地的旗標",
+        "help": "選填：{ 名字: 布林、數字或字串 }，例 { dark: true }；safe 由擂台自己加。",
+        "widget": "json",
+        "order": 5
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "種類",
+              "help": "節點的種類。"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "x-cpp": {
+          "label": "一個節點"
+        }
+      },
+      "x-cpp": {
+        "label": "網內的節點",
+        "help": "選填，網內用：[{ kind, name? }]。",
+        "widget": "json",
+        "order": 6
+      }
+    },
+    "soft": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "ally",
+              "foe"
+            ],
+            "x-cpp": {
+              "label": "哪一邊",
+              "labels": {
+                "ally": "我方",
+                "foe": "敵方"
+              }
+            }
+          },
+          "slot": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "第幾格",
+              "help": "從 1 起算。"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "種類"
+            }
+          },
+          "rounds": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "回合數",
+              "help": "選填：撐幾回合；沒寫一直在。"
+            }
+          }
+        },
+        "required": [
+          "side",
+          "slot",
+          "kind"
+        ],
+        "x-cpp": {
+          "label": "一個軟掩體"
+        }
+      },
+      "x-cpp": {
+        "label": "軟掩體",
+        "help": "選填：打不破的遮蔽，[{ side, slot, kind, rounds? }]。",
+        "widget": "json",
+        "order": 7
+      }
+    },
+    "facilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "哪幾種擂台",
+        "help": "選填：設施種類的 id（要有 arena 欄位）；沒寫是所有同戰場的擂台。",
+        "widget": "tags",
+        "ref": "facility_type",
+        "order": 8
+      }
+    },
+    "grades": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "x-cpp": {
+        "label": "場次的級別",
+        "help": "選填：哪幾級的場次抽得到（1～5）；沒寫是每一級。",
+        "widget": "json",
+        "order": 9
+      }
+    },
+    "weight": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-cpp": {
+        "label": "權重",
+        "help": "選填：預設 1；越大越常被抽到。",
+        "order": 10
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "選填：內容篩選用；玩家關掉其中一個，這張場地不會被抽到。",
+        "widget": "tags",
+        "order": 11
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "text",
+    "mode"
+  ],
+  "examples": [
+    {
+      "id": "field_open",
+      "name": "空場",
+      "text": "什麼都沒有的場子。",
+      "mode": "meat"
+    },
+    {
+      "id": "field_net_pillars",
+      "name": "柱林",
+      "text": "網內立著一排發光的柱子。",
+      "mode": "net",
+      "cover": {
+        "ally": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "foe": [
+          1,
+          0,
+          2,
+          0
+        ]
+      },
+      "field": {
+        "dark": true
+      },
+      "nodes": [
+        {
+          "kind": "relay",
+          "name": "中繼站"
+        }
+      ],
+      "soft": [
+        {
+          "side": "foe",
+          "slot": 2,
+          "kind": "crowd",
+          "rounds": 3
+        }
+      ],
+      "facilities": [
+        "fac_net_ring"
+      ],
+      "grades": [
+        1,
+        2,
+        3
+      ],
+      "weight": 2,
+      "tags": [
+        "tg_net"
+      ]
+    }
+  ]
+}
