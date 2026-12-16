@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
-import { GUIDE_LIST, GUIDE_PAGES } from '../data/content.generated'
+import { GUIDE_CATEGORY_NAME } from '../lib/useGuides'
 import { useEngine } from '../stores/engine'
 import { favorRows } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
@@ -26,12 +26,12 @@ const tab = ref(props.tab ?? (questDot.value ? 'quests' : unseen.value.length ? 
 const journal = ref<InstanceType<typeof QuestJournal> | null>(null)
 watch(tab, (_t, old) => { if (old === 'quests') journal.value?.seeAll() })
 const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'quests', label: '任務', dot: questDot.value }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
-const CATS = ['基礎', '角色', '委託', '戰鬥', '內海', '媒體', '日常', '成人', '系統']
-const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(x => x.category === c && guideLog.value.got.includes(x.id)) })).filter(x => x.items.length))
+const groups = computed(() => eng.guides.list().map(g => ({ cat: GUIDE_CATEGORY_NAME[g.category] ?? g.category, items: g.guides })))
+const gotCount = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0))
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="備忘錄" :sub="`指南 ${guideLog.got.length}／${GUIDE_LIST.length}`" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="備忘錄" :sub="`指南 ${gotCount} 張`" size="lg">
     <template #header><Tabs v-model="tab" :tabs="tabs" /></template>
     <section v-if="tab === 'notes'" class="row-list">
       <p class="empty-note">還沒有筆記。任務的進度在「任務」頁。</p>
@@ -45,7 +45,7 @@ const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(
         <p class="cat">{{ grp.cat }}</p>
         <div class="grid2"><button v-for="x in grp.items" :key="x.id" type="button" class="lrow gl" @click="ui.open('guide', { guideId: x.id })">
           <span class="sys">SYS</span>
-          <span class="grow"><b>{{ x.title }}</b><small>{{ GUIDE_PAGES[x.id] ? `${GUIDE_PAGES[x.id].length} 頁` : '內文還沒寫' }}</small></span>
+          <span class="grow"><b>{{ x.title }}</b><small>{{ x.summary }}・{{ x.pages.length }} 頁</small></span>
           <i v-if="!guideLog.seen.includes(x.id)" class="dot" aria-label="沒看過" />
         </button></div>
       </template>

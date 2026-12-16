@@ -34,7 +34,7 @@ const route = useRoute()
 const router = useRouter()
 const ws = useWorkshop()
 const ui = useUi()
-useGuides().trigger('g_ai')
+useGuides().triggerUi('ai')
 
 const pane = ref<'tree' | 'edit' | 'side'>('edit')
 const PANES = [{ id: 'tree', label: '清單' }, { id: 'edit', label: '編輯' }, { id: 'side', label: '預覽與檢查' }]

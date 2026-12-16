@@ -17,7 +17,7 @@ import { useGuides } from '../lib/useGuides'
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; tab?: 'assemble' | 'swap' | 'salvage' | 'dissect'; uid?: string; blueprint?: string }>()
 const eng = useEngine()
-useGuides().trigger('g_craft')
+useGuides().triggerUi('craft')
 const tab = ref<string>(props.tab ?? 'assemble')
 const here = computed(() => eng.craft.here())
 const tabs = computed(() => [

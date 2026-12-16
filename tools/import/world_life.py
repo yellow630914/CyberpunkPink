@@ -156,7 +156,7 @@ def convert_jobs(out: str = OUT) -> dict:
         if jid in ('jb_stitch_assistant', 'jb_overload_bar', 'jb_studio7', 'jb_white_gloves', 'jb_night_market_dock', 'jb_platform_guide', 'jb_blue_moon_motel', 'jb_peach_night'):
             unresolved.append(unres('job', jid, 'design-note', dl, 'perks', '附帶欄的好感、豔名、素材、傳聞、小人情不寫成 perks：4.1a 資料表這幾份的 perks 欄是「—」或「事件」，由事件與雇主親密度處理'))
         if jid == 'jb_hanmu_doll':
-            unresolved.append(unres('job', jid, 'design-note', dl, 'modes', '30／18 與「人偶晶片：不擲；清醒模式：魅力＋誘惑 DC 14」：模式 id `chip`、`awake` 取 EVENTS_CITY、ADULT_EVENTS 的 `where.mode`；`cut`（店家分帳）半夢是人偶自己保管晶片、不寫（LEWD 6.1）'))
+            unresolved.append(unres('job', jid, 'design-note', dl, 'modes', '30／18 與「人偶晶片：不擲；清醒模式：魅力＋誘惑 DC 11」：模式 id `chip`、`awake` 取 EVENTS_CITY、ADULT_EVENTS 的 `where.mode`；`cut`（店家分帳）半夢是人偶自己保管晶片、不寫（LEWD 6.1）'))
     unresolved.append(unres('job', '*', 'field-skipped', 0, 'stages[].tags、stages[].perks', '設計書沒有逐階段的題材標籤清單與附帶效果，不寫'))
     unresolved.append(unres('job', '*', 'design-note', 0, 'kinds', '「場合」欄的「一般」寫成 general（DOWNTIME 4.1 場合欄註只說「其餘填一般」，沒有給 id）；引擎只讀 pleasure'))
     return {'entries': entries, 'src': src, 'unresolved': unresolved}

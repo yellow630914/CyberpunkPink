@@ -18,7 +18,7 @@ import type { BridgeRow } from '../../lib/skillView'
  */
 const eng = useEngine()
 const ui = useUi()
-useGuides().trigger('g_bridge')
+useGuides().triggerUi('bridge')
 
 const mine = computed(() => eng.skills.mine())
 const rows = computed(() => bridgeRows(eng.skills.paths(), eng.skills.abilities(), mine.value))

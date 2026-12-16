@@ -325,7 +325,7 @@ class Life(unittest.TestCase):
         h = next(j for j in self.jobs if j['id'] == 'jb_hanmu_doll')
         self.assertEqual({k: v['wage'] for k, v in h['modes'].items()}, {'chip': 30, 'awake': 18})
         self.assertIs(h['modes']['chip']['check'], False)
-        self.assertEqual(h['modes']['awake']['check'], {'attr': 'charm', 'skill': 'seduce', 'dc': 14})
+        self.assertEqual(h['modes']['awake']['check'], {'attr': 'charm', 'skill': 'seduce', 'dc': 11})
         s = next(j for j in self.jobs if j['id'] == 'jb_studio7')
         self.assertEqual(s['wage_formula']['base'], 10)
         self.assertNotIn('wage', s)

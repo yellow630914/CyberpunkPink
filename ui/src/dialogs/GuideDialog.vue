@@ -2,10 +2,10 @@
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { GUIDE_LIST, GUIDE_PAGES } from '../data/content.generated'
+import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
-import { useGuides } from '../lib/useGuides'
+import { useGuides, GUIDE_CATEGORY_NAME } from '../lib/useGuides'
 
 /**
  * 指南的跳出視窗（UI 3.6 節）：置中、不蓋滿畫面；一張一到四頁，每頁一張示意圖加兩三句話。
@@ -15,22 +15,23 @@ const props = defineProps<{ entryId: number; stacked?: boolean; guideId?: string
 const st = useSettings()
 const ui = useUi()
 const { markSeen } = useGuides()
-const meta = computed(() => GUIDE_LIST.find(x => x.id === props.guideId) ?? GUIDE_LIST[0])
-const pages = computed(() => GUIDE_PAGES[meta.value.id] ?? [])
+const eng = useEngine()
+const meta = computed(() => (props.guideId ? eng.guides.of(props.guideId) : null))
+const pages = computed(() => meta.value?.pages ?? [])
 const i = ref(0)
-markSeen(meta.value.id)
+if (props.guideId && meta.value) markSeen(props.guideId)
 const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guidePopups = !v } })
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" :title="`指南・${meta.title}`" :sub="`${meta.category}・${meta.source}`" size="md">
+  <Dialog :entry-id="entryId" :stacked="stacked" :title="`指南・${meta?.title ?? ''}`" :sub="meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : ''" size="md">
     <template #header><span class="sys">SYS</span><span v-if="pages.length" class="pg mono">{{ i + 1 }}／{{ pages.length }}</span></template>
     <div v-if="pages.length" class="gd">
       <figure class="fig cut-sm"><span class="mono">圖</span>{{ pages[i].image }}</figure>
       <p class="txt">{{ pages[i].text }}</p>
     </div>
     <div v-else class="gd">
-      <p class="txt">這張指南的內文還沒寫：什麼時候跳出來是「{{ meta.trigger }}」，內容照 {{ meta.source }}。</p>
+      <p class="txt">找不到這張指南。</p>
     </div>
     <template #footer>
       <label class="chk"><input v-model="noPopup" type="checkbox">之後不要再跳出指南（直接收進備忘錄）</label>

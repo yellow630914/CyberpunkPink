@@ -26,7 +26,7 @@ import { useGuides } from '../lib/useGuides'
  */
 const ed = useEditor()
 const ui = useUi()
-useGuides().trigger('g_editor')
+useGuides().triggerUi('editor')
 ed.init()
 void ed.load().then(() => ed.init())
 
