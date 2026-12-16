@@ -1,7 +1,6 @@
-// 驗收測試（目前會失敗）：0cs-4 指南「整張的驗收」（讀正式包；4A＋4B＋4C 交回、重建正式包之後才會過）。
+// 0cs-4 指南「整張的驗收」（讀正式包；4A＋4B＋4C 交回、重建正式包之後才會過）。
 // 工單：dev/work/0cs-4-guides.md（「整張的驗收」1～5；張數照使用者 2026-12-10 的裁決是 57：UI 3.6 的 55 張加 g_lead、g_city）。
-// 不變式（待編號）：同 0cs-4-guides.test.ts。
-// 重建之前用 CPP_0CS_PACK=<暫存包> 跑。做完搬到 engine/tests/features/0cs-4-guides.pack.test.ts（輔助 fixtures/0cs-pack.ts 搬到 tests/helpers/）。
+// 整張的驗收讀正式包（engine/packs/base/pack.json）；重建之前可以用 CPP_0CS_PACK=<暫存包> 指到別的包。
 //
 // 第 3 項「每一張不是 ui 觸發的指南都用實際的操作觸發一次」寫成一張表 PLAYS（指南 id → 實際的操作）加一張 CANNOT（做不到的 → 原因）：
 // 兩張表合起來要涵蓋每一張非 ui 的指南（測試會列出漏掉的）。4A 照實際的報告查證觸發之後補齊 PLAYS；真的做不到的寫進 CANNOT，交回時報給總指揮。
@@ -13,8 +12,8 @@ import { effectCtx } from '../../src'
 import { assign, awayOptions } from '../../src/features/away'
 import { muster } from '../../src/features/roster'
 import { BATTLE_SETUPS, playOut } from '../../src/testkit'
-import type { Rec } from './fixtures/0cs-pack'
-import { closeEvents, listOf, pass, packGame, setFlag } from './fixtures/0cs-pack'
+import type { Rec } from '../helpers/0cs-pack'
+import { closeEvents, listOf, pass, packGame, setFlag } from '../helpers/0cs-pack'
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 

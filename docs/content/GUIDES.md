@@ -12,13 +12,15 @@
 - **示意圖**寫成 `圖：` 一行，說明要截哪個畫面的哪一塊，或畫什麼簡圖；實作時照 [ART_STYLE](../art/ART_STYLE.md) 的樣式做。
 - **最後一頁**可以加一句「之後在哪裡看到它」，指向畫面上的位置。
 - 每張的開頭寫 id、類、觸發、規則來源，和 UI 3.6 節的清單一致。
+- **觸發行的寫法**（`tools/import/guides.py` 讀這一行；格式見 [DATA](../systems/DATA.md) 第 21 節）：`- **觸發**：` 後面第一段反引號是一個 JSON 物件，鍵是 `action`、`check`、`change`、`slot`、`beat`、`when`、`ui`（至少一種，寫好幾種是「任一」；`change` 與 `beat` 的元素可以寫 `{ "op": …, 欄位: 值 }`、`{ "tag": …, 欄位: 值 }`，值寫 `null` 是「沒有這個欄位」）；反引號之後是給人看的說明，轉換器不讀。觸發怎麼查證的在 [dev/work/0cs-4-guides.md](../../dev/work/0cs-4-guides.md)「4A 查證結果」。
+- **類**行第一個詞是類的名字（基礎、角色、委託、戰鬥、內海、媒體、日常、成人、系統），括號裡的備註不讀。**標籤**行（選填）寫內容篩選的標籤，用反引號包、頓號隔開；沒寫就是沒有標籤。**摘要**行（選填）寫備忘錄列表上的一句說明；沒寫時轉換器用第 1 頁引言的第一句（出處檔記 `summary_from`）。**順序**行（選填）寫類裡的順序（整數）。
 
 ---
 
 ## 主畫面與自由行動（`g_main`）
 
 - **類**：基礎
-- **觸發**：`ui main`，開場之後第一次進主畫面
+- **觸發**：`{"ui": "main"}`，開場之後第一次進主畫面（介面呼叫 `markGuideUi`）
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 第 3 節、[UI](../art/UI.md) 3.1 節
 
 **1／4**
@@ -48,7 +50,7 @@
 ## 檢定與擲骰（`g_check`）
 
 - **類**：基礎
-- **觸發**：第一次擲骰
+- **觸發**：`{"check": true}`，第一次擲骰
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 第 3 節
 
 **1／3**
@@ -71,7 +73,7 @@
 ## 時間與時段（`g_time`）
 
 - **類**：基礎
-- **觸發**：`slot`，第一次過一個時段
+- **觸發**：`{"slot": true}`，第一次過一個時段
 - **規則**：[DOWNTIME](../systems/DOWNTIME.md) 第 1、2 節、[LIFE](../world/LIFE.md) 8.1 節
 
 **1／3**
@@ -96,7 +98,7 @@
 ## 生命、感載、沉溺（`g_tracks`）
 
 - **類**：基礎
-- **觸發**：`when wounded`、`when track load min 1`（任一）；第一次受傷或感載上升
+- **觸發**：`{"when": {"kind": "any", "of": [{"kind": "wounded"}, {"kind": "track", "track": "load", "min": 1}]}}`，第一次受傷或感載上升
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 第 4 節
 
 **1／4**
@@ -126,7 +128,7 @@
 ## 每週帳單（`g_bill`）
 
 - **類**：基礎
-- **觸發**：`when` 帳單倒數剩一天（沒有現成的條件時用 `action bill.`）
+- **觸發**：`{"action": ["bill.notice", "bill.settle"]}`，週日晚上 8 點的帳單提醒（`bill.notice`）
 - **規則**：[FIXER](../systems/FIXER.md) 第 4 節、[DOWNTIME](../systems/DOWNTIME.md) 第 5 節
 
 **1／3**
@@ -148,10 +150,33 @@
 
 ---
 
+## 城市的大事（`g_city`）
+
+- **類**：基礎
+- **觸發**：`{"action": "cityevent.soon"}`，第一次有城市大事預告
+- **規則**：[LIFE](../world/LIFE.md) 8.2 節
+
+**1／3**
+圖：地圖標題列的大事標籤「預告・緋夜祭（還有 3 天開始）」。
+
+> 城市裡有些大事會照日子或機率自己來，例如新年參拜、夏祭、淹水。開始前幾天會先預告，地圖標題列與城市地圖上會出現標籤，寫著還有幾天。
+
+**2／3**
+圖：進行中的標籤用警示色，旁邊寫著地點與一句說明。
+
+> 大事進行中，那幾區的狀態會變：祭典讓街上擠滿人，淹水封住一部分通道，年會讓冠冕區多了檢查哨。街上遇到的事件也會跟著換，有些只在大事期間才會出現。
+
+**3／3**
+圖：牆報板最上面的「城市公告」一區。
+
+> 有些大事和勢力的好感或任務有關，做到某一步就會提早開。想知道現在城裡在發生什麼，看地圖標題列，或站到牆報板前看「城市公告」。
+
+---
+
 ## 三種錢與洗錢（`g_money`）
 
 - **類**：基礎
-- **觸發**：第一次拿到現金晶片
+- **觸發**：`{"action": ["trade.", "fixer.payout"]}`，第一次買賣或領委託報酬；建角就有現金，不能比現金的變更
 - **規則**：[LIFE](../world/LIFE.md) 1.1 節、[TRADE](../systems/TRADE.md) 第 7 節、[FIXER](../systems/FIXER.md) 第 8 節
 
 **1／3**
@@ -174,7 +199,7 @@
 ## 人情（`g_favor`）
 
 - **類**：基礎
-- **觸發**：`change favor.add`，第一次有人欠你，或你欠人
+- **觸發**：`{"change": "favor.add"}`，第一次有人欠你，或你欠人
 - **規則**：[FIXER](../systems/FIXER.md) 第 8 節
 
 **1／3**
@@ -199,7 +224,7 @@
 ## 街頭信譽與敵對值（`g_rep`）
 
 - **類**：基礎
-- **觸發**：`when hostility`（任一勢力的敵對值大於 0），第一次敵對值變動
+- **觸發**：`{"change": [{"op": "meter", "kind": "hostility"}, {"op": "meter", "kind": "rep"}]}`，第一次敵對值或街頭信譽變動
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 第 8 節
 
 **1／4**
@@ -229,7 +254,7 @@
 ## 行規（`g_rules`）
 
 - **類**：基礎
-- **觸發**：`when flag org_rules_done`，開場的中間人把行規教完之後
+- **觸發**：`{"when": {"kind": "flag", "key": "org_rules_done"}}`，開場的中間人把行規教完之後
 - **規則**：[LIFE](../world/LIFE.md) 第 9 節
 
 **1／4**
@@ -259,7 +284,7 @@
 ## 歷練點、屬性與基本功（`g_grow`）
 
 - **類**：角色
-- **觸發**：`action commission.finish`，第一次拿到歷練點（開局的起始點數不算，通常是第一件委託結算）
+- **觸發**：`{"action": "commission.finish"}`，第一次委託結算（拿到歷練點）
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 第 1、2、7 節
 
 **1／4**
@@ -289,7 +314,7 @@
 ## 技能與橋的容量（`g_bridge`）
 
 - **類**：角色
-- **觸發**：`ui bridge`，第一次打開橋的分頁
+- **觸發**：`{"ui": "bridge"}`，第一次打開橋的分頁
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 6.4 節
 
 **1／4**
@@ -319,7 +344,7 @@
 ## 技能樹、階與共鳴（`g_tree`）
 
 - **類**：角色
-- **觸發**：`ui tree`，第一次打開技能樹
+- **觸發**：`{"ui": "tree"}`，第一次打開技能樹
 - **規則**：[SKILLS](../systems/SKILLS.md) 1.3、1.4 節
 
 **1／3**
@@ -344,7 +369,7 @@
 ## 義體與沉溺的下限（`g_cyber`）
 
 - **類**：角色
-- **觸發**：`action cyber.install`，第一次裝上義體
+- **觸發**：`{"action": "cyber.install"}`，第一次裝上義體
 - **規則**：[CYBERWARE](../gear/CYBERWARE.md) 第 1、2 節、[CORE_RULES](../systems/CORE_RULES.md) 4.3 節
 
 **1／3**
@@ -369,7 +394,7 @@
 ## 授權鎖、二手貨、惡意韌體（`g_lock`）
 
 - **類**：角色
-- **觸發**：`when` 背包或身上有帶授權鎖或二手的義體
+- **觸發**：`{"action": ["cyber.pay", "cyber.crack", "cyber.echo"]}`，第一次付授權費、破解或二手回聲；沒有「身上有鎖或二手義體」的條件，比規則文件的「背包有」晚
 - **規則**：[CYBERWARE](../gear/CYBERWARE.md) 第 5 節
 
 **1／3**
@@ -394,7 +419,7 @@
 ## 沉溺的分段與牆外（`g_sink`）
 
 - **類**：角色
-- **觸發**：`when track sink min 20`，沉溺第一次到 20
+- **觸發**：`{"when": {"kind": "track", "track": "sink", "min": 20}}`，沉溺第一次到 20
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 4.3 節
 
 **1／4**
@@ -424,7 +449,7 @@
 ## 裝備欄位、外套與藏匿（`g_gear`）
 
 - **類**：角色
-- **觸發**：`ui gear`，第一次打開裝備分頁
+- **觸發**：`{"ui": "gear"}`，第一次打開裝備分頁
 - **規則**：[EQUIPMENT](../gear/EQUIPMENT.md) 第 2～6 節
 
 **1／4**
@@ -454,7 +479,7 @@
 ## 被掃到（`g_scan`）
 
 - **類**：角色
-- **觸發**：`action scan.`，第一次經過掃描點
+- **觸發**：`{"action": "scan."}`，第一次經過掃描點（實際是 `scan.pass`、`scan.stop`）
 - **規則**：[EQUIPMENT](../gear/EQUIPMENT.md) 6.3 節、[LIFE](../world/LIFE.md) 2.1 節、[UI](../art/UI.md) 3.11 節
 
 **1／3**
@@ -479,7 +504,7 @@
 ## 背包與物品的等級色（`g_bag`）
 
 - **類**：角色
-- **觸發**：`ui bag`，第一次打開背包
+- **觸發**：`{"ui": "bag"}`，第一次打開背包
 - **規則**：[ART_STYLE](../art/ART_STYLE.md) 4.1 節、[UI](../art/UI.md) 3.7 節
 
 **1／3**
@@ -504,7 +529,7 @@
 ## 設計圖、零件與組裝（`g_craft`）
 
 - **類**：角色
-- **觸發**：`when` 背包有設計圖或零件，第一次拿到設計圖或零件
+- **觸發**：`{"ui": "craft", "action": "craft."}`，第一次打開組裝，或第一次組裝（任一）
 - **規則**：[CRAFTING](../gear/CRAFTING.md) 第 1、2、4、10 節
 
 **1／4**
@@ -532,7 +557,7 @@
 ## 中間人、接案與談判（`g_fixer`）
 
 - **類**：委託
-- **觸發**：`ui fixer`，第一次走進中間人的店（備案：`action grid.use`，用途是中間人）
+- **觸發**：`{"ui": "fixer", "action": "fixer.haggle"}`，第一次走進中間人的店，或第一次談判（任一）
 - **規則**：[FIXER](../systems/FIXER.md) 第 1、2 節①
 
 **1／4**
@@ -560,7 +585,7 @@
 ## 踩點（`g_scout`）
 
 - **類**：委託
-- **觸發**：`action fixer.accept`，第一次接案之後
+- **觸發**：`{"action": "fixer.accept"}`，第一次接案之後
 - **規則**：[FIXER](../systems/FIXER.md) 第 2 節②
 
 **1／4**
@@ -588,7 +613,7 @@
 ## 召集、名冊與分帳（`g_call`）
 
 - **類**：委託
-- **觸發**：`action roster.muster`，第一次召集
+- **觸發**：`{"action": "roster.muster"}`，第一次召集
 - **規則**：[FIXER](../systems/FIXER.md) 第 6 節、[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 10.0、10.5 節
 
 **1／4**
@@ -616,7 +641,7 @@
 ## 委託副本：階段、面與分支（`g_run`）
 
 - **類**：委託
-- **觸發**：第一次進副本
+- **觸發**：`{"action": "commission.enter"}`，第一次進副本（`commission.start` 只是 launch 的種類，沒有同名的報告）
 - **規則**：[COMMISSIONS](../systems/COMMISSIONS.md) 第 2～4、6 節
 
 **1／4**
@@ -644,7 +669,7 @@
 ## 輔助面與連動（`g_link`）
 
 - **類**：委託
-- **觸發**：`ui link`，第一次遇到可以選兩個面以上的階段（介面判斷）
+- **觸發**：`{"ui": "link"}`，第一次遇到可以選兩個面以上的階段（介面判斷）
 - **規則**：[COMMISSIONS](../systems/COMMISSIONS.md) 第 5 節、6.4、6.5 節
 
 **1／4**
@@ -672,7 +697,7 @@
 ## 撤退、戰敗與回退（`g_defeat`）
 
 - **類**：委託
-- **觸發**：`action defeat.`、`battle.abort`、`commission.retreat`（任一）；第一次倒下或撤退
+- **觸發**：`{"action": ["defeat.", "commission.retreat"]}`，第一次倒下或撤退（`battle.abort` 是重來這場的收尾，不用）
 - **規則**：[COMMISSIONS](../systems/COMMISSIONS.md) 第 8 節、[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 8.1、8.4、8.5 節
 
 **1／4**
@@ -700,7 +725,7 @@
 ## 收尾與背刺（`g_wrap`）
 
 - **類**：委託
-- **觸發**：`action commission.finish`、`commission.failed`（任一）；第一次委託結算
+- **觸發**：`{"action": ["commission.finish", "commission.failed"]}`，第一次委託結算
 - **規則**：[FIXER](../systems/FIXER.md) 第 2 節④、[COMMISSIONS](../systems/COMMISSIONS.md) 第 8 節
 
 **1／4**
@@ -728,7 +753,7 @@
 ## 特殊任務與系列（`g_quest`）
 
 - **類**：委託
-- **觸發**：第一次接到特殊任務（`action quest.start`；4A 查證）
+- **觸發**：`{"action": "quest.start"}`，第一次接到特殊任務（開場任務走 door 種類，不出這個 action）
 - **規則**：[STORY_QUESTS](../world/STORY_QUESTS.md) 第 1、9 節、[COMMISSIONS](../systems/COMMISSIONS.md) 第 4 節、[SERIES](../systems/SERIES.md)
 
 **1／3**
@@ -750,10 +775,33 @@
 
 ---
 
+## 線索（`g_lead`）
+
+- **類**：委託
+- **觸發**：`{"action": "lead."}`，第一次得知或買到線索
+- **規則**：[SERIES](../systems/SERIES.md) 第 5 節
+
+**1／3**
+圖：中間人的店裡「買線索」的選項，旁邊寫著價錢。
+
+> 線索是城裡某個角落有事發生的消息。每一區每週都有幾條，可以向中間人或有消息的店買，在街上打聽，也可能由線人帶來，或在讀橋時看到。
+
+**2／3**
+圖：地圖上一個線索的標記，和備忘錄「線索」分頁裡的一行提示。
+
+> 得知的線索會記在備忘錄的「線索」分頁，地圖上也會標出地方。走到那一格，事情就會發生：可能是一件事件，也可能是一筆藏起來的錢或東西。
+
+**3／3**
+圖：線索的提示旁寫著「白天才會遇到」，另一條寫著「過期了」。
+
+> 有些線索要在對的時段去，時段不對走過去不會有反應，線索會留著。線索放太久會過期，過期就不見了。
+
+---
+
 ## 派工（`g_dispatch`）
 
 - **類**：委託
-- **觸發**：`action away.assign`，第一次派工
+- **觸發**：`{"action": "away.assign"}`，第一次派工
 - **規則**：[FIXER](../systems/FIXER.md) 第 7 節、[DOWNTIME](../systems/DOWNTIME.md) 4.3 節
 
 **1／4**
@@ -781,7 +829,7 @@
 ## 現實戰鬥（`g_combat`）
 
 - **類**：戰鬥
-- **觸發**：第一次戰鬥開始，第一個回合之前
+- **觸發**：`{"beat": {"tag": "battle.start", "mode": "meat"}}`，第一次現實戰鬥開始（報告時間軸的拍子）
 - **規則**：[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 第 1～3 節、[EQUIPMENT](../gear/EQUIPMENT.md) 4.1 節
 
 **1／4**
@@ -809,7 +857,7 @@
 ## 過載、承受層數與餘韻（`g_overload`）
 
 - **類**：戰鬥
-- **觸發**：`when` 隊上有人餘韻至少 1（戰鬥報告裡出現 `overload` 事件的那一份；4A 查證）；第一次有人過載
+- **觸發**：`{"beat": "overload"}`，第一次有人過載（戰鬥報告時間軸的拍子）
 - **規則**：[CORE_RULES](../systems/CORE_RULES.md) 4.2 節、[CYBERSPACE](../systems/CYBERSPACE.md) 6.2 節
 
 **1／4**
@@ -837,7 +885,7 @@
 ## 警戒與增援（`g_alert`）
 
 - **類**：戰鬥
-- **觸發**：`when` 警戒至少 60（委託副本的警戒量表）；第一次警戒到 60
+- **觸發**：`{"when": {"kind": "alert", "min": 60}}`，警戒第一次到 60（委託地圖專屬的計量）
 - **規則**：[COMMISSIONS](../systems/COMMISSIONS.md) 2.3 節、[SITES](../world/SITES.md) 12.5 節
 
 **1／4**
@@ -865,7 +913,7 @@
 ## 無人機與機甲（`g_drone`）
 
 - **類**：戰鬥
-- **觸發**：放出無人機的戰鬥行動（`drone.deploy`；4A 查證用什麼觸發）；第一次叫出無人機
+- **觸發**：`{"beat": "overlay"}`，第一次叫出無人機（戰鬥的覆蓋層拍子）
 - **規則**：[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 第 9 節
 
 **1／4**
@@ -893,7 +941,7 @@
 ## 潛入：同步檔位與身體（`g_dive`）
 
 - **類**：內海
-- **觸發**：`action dive.enter`，第一次潛入
+- **觸發**：`{"action": "dive.enter"}`，第一次潛入
 - **規則**：[CYBERSPACE](../systems/CYBERSPACE.md) 第 2 節、6.4 節、[CORE_RULES](../systems/CORE_RULES.md) 第 5 節
 
 **1／4**
@@ -921,7 +969,7 @@
 ## 竄網：子網、蕾絲、追蹤度（`g_net`）
 
 - **類**：內海
-- **觸發**：`action netrun.enter`，第一次進子網
+- **觸發**：`{"action": "netrun.enter"}`，第一次進子網
 - **規則**：[NETRUNNING](../systems/NETRUNNING.md) 第 4、5 節
 
 **1／4**
@@ -949,7 +997,7 @@
 ## 網內戰鬥與快駭（`g_netfight`）
 
 - **類**：內海
-- **觸發**：`action battle.start`，第一次網內戰鬥；或第一次在現實用快駭（任一；4A 查證）
+- **觸發**：`{"beat": {"tag": "battle.start", "mode": "net"}}`，第一次網內戰鬥開始（現實用快駭那一半沒有可比對的點）
 - **規則**：[CYBERSPACE](../systems/CYBERSPACE.md) 第 6 節、[NETRUNNING](../systems/NETRUNNING.md) 第 2 節
 
 **1／4**
@@ -977,7 +1025,7 @@
 ## 粉牆與流竄 AI（`g_wall`）
 
 - **類**：內海
-- **觸發**：第一次被流竄 AI 蠱惑（蠱惑事件的報告；4A 查證用什麼觸發，建議 `change ext` 的 `lure`）
+- **觸發**：`{"change": {"op": "ext", "key": "lure"}}`，第一次被流竄 AI 蠱惑（蠱惑只記在 `ext.lure`）
 - **規則**：[NPCS](../world/NPCS.md) 第 8 節、[NETRUNNING](../systems/NETRUNNING.md) 第 7 節、[CORE_RULES](../systems/CORE_RULES.md) 4.3 節
 
 **1／4**
@@ -1005,7 +1053,7 @@
 ## 錄影、素材與剪片（`g_footage`）
 
 - **類**：媒體
-- **觸發**：`change media.make`，第一次拿到素材（轉成素材、偽造、事件給的都算；4A 查證）
+- **觸發**：`{"change": "media.make"}`，第一次拿到素材
 - **規則**：[MEDIA](../systems/MEDIA.md) 第 1～3 節
 
 **1／4**
@@ -1033,7 +1081,7 @@
 ## 直播（`g_live`）
 
 - **類**：媒體
-- **觸發**：`action live.go`、`live.start`（任一）；第一次開播（4A 查證）
+- **觸發**：`{"action": ["live.go", "live.start"]}`，第一次開播
 - **規則**：[MEDIA](../systems/MEDIA.md) 1.2、1.3 節
 
 **1／3**
@@ -1056,7 +1104,7 @@
 ## 輿論戰：格子、聲量與風向（`g_opinion`）
 
 - **類**：媒體
-- **觸發**：第一次輿論戰開場
+- **觸發**：`{"action": "opinion.start"}`，第一次輿論戰開場
 - **規則**：[OPINION](../systems/OPINION.md) 第 3、4 節
 
 **1／4**
@@ -1084,7 +1132,7 @@
 ## 頻道：預算、開一集（`g_channel`）
 
 - **類**：媒體
-- **觸發**：`ui channel`，第一次打開頻道（備案：`action channel.open`）
+- **觸發**：`{"ui": "channel"}`，第一次打開頻道
 - **規則**：[MEDIA](../systems/MEDIA.md) 第 4 節
 
 **1／3**
@@ -1107,7 +1155,7 @@
 ## 贊助、公帳與額度（`g_sponsor`）
 
 - **類**：媒體
-- **觸發**：`change channel.sponsor`，第一次接贊助
+- **觸發**：`{"change": "channel.sponsor"}`，第一次接贊助
 - **規則**：[MEDIA](../systems/MEDIA.md) 4.2 節
 
 **1／3**
@@ -1130,7 +1178,7 @@
 ## 偶像：人氣與親衛隊（`g_idol`）
 
 - **類**：媒體
-- **觸發**：`action channel.episode`，第一次開公演（4A 查證：報告要能分辨節目是公演；備案 `change idol.shown`）
+- **觸發**：`{"change": "idol.shown"}`，第一次公演（`idol.sing` 不是變更；`idol.shown` 是公演與節目寫的）
 - **規則**：[MEDIA](../systems/MEDIA.md) 第 9 節
 
 **1／4**
@@ -1158,7 +1206,7 @@
 ## 住處、房間與家具（`g_home`）
 
 - **類**：日常
-- **觸發**：`ui home`，第一次打開家園（備案：`action home.enter`；開局人已經在家裡，所以不能單用 `home.enter`，4A 查證）
+- **觸發**：`{"ui": "home"}`，第一次打開家園（開局就出 `home.enter`，所以只用 ui）
 - **規則**：[DOWNTIME](../systems/DOWNTIME.md) 第 7 節
 
 **1／4**
@@ -1186,7 +1234,7 @@
 ## 店面（`g_shop`）
 
 - **類**：日常
-- **觸發**：`action shop.open`，第一次買下並開張店面
+- **觸發**：`{"action": "shop.open"}`，第一次買下並開張店面
 - **規則**：[DOWNTIME](../systems/DOWNTIME.md) 7.11 節
 
 **1／3**
@@ -1209,7 +1257,7 @@
 ## 打工（`g_job`）
 
 - **類**：日常
-- **觸發**：`action work.shift`，第一次打完一班
+- **觸發**：`{"action": "work.shift"}`，第一次打完一班
 - **規則**：[DOWNTIME](../systems/DOWNTIME.md) 第 4 節
 
 **1／3**
@@ -1232,7 +1280,7 @@
 ## 關係：親密度、忠誠與夥伴（`g_bond`）
 
 - **類**：日常
-- **觸發**：`change roster.join`，第一位夥伴加入（開局名冊上已經有人，4A 查證怎麼避開開局那一次）
+- **觸發**：`{"change": {"op": "roster.join", "fixed": null}}`，第一位夥伴加入（開局的兩位夥伴帶 `fixed: true`，不算）
 - **規則**：[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 第 7、10 節
 
 **1／4**
@@ -1260,7 +1308,7 @@
 ## 成人場景（`g_scene`）
 
 - **類**：成人（內容篩選關掉成人內容時不出現）
-- **觸發**：第一次成人場景開始，第一個回合之前
+- **觸發**：`{"action": "scene.start"}`，第一次成人場景開始
 - **規則**：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 3 節
 
 **1／4**
@@ -1288,7 +1336,7 @@
 ## 橋參數與傾向（`g_params`）
 
 - **類**：成人（內容篩選關掉成人內容時不出現；細項：每一個傾向標籤各有自己的開關）
-- **觸發**：`change actor.ext`，橋參數或傾向第一次變化（4A 查證；`actor.ext` 的鍵是 `bridge`、`tendency`）
+- **觸發**：`{"action": "scene.end"}`，第一次成人場景結束（橋與傾向建角就寫，用 change 開局就誤觸發）
 - **規則**：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 1 節
 
 **1／4**
@@ -1316,7 +1364,7 @@
 ## 夜課與體悟（`g_night`）
 
 - **類**：成人（內容篩選關掉成人內容時不出現；細項：每個夜課技能掛在一個傾向標籤上，標籤關掉，技能就不出現）
-- **觸發**：`change meter`（`insight`），第一次拿到體悟（4A 查證）
+- **觸發**：`{"change": {"op": "meter", "kind": "insight"}}`，第一次拿到體悟
 - **規則**：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 10 節
 
 **1／3**
@@ -1339,7 +1387,8 @@
 ## 調校（`g_tune`）
 
 - **類**：成人（內容篩選關掉成人內容時不出現；調校本身沒有細項，強制安裝的題材照契約支配的開關）
-- **觸發**：`action tuning.install`，第一次裝調校
+- **標籤**：`contract_dom`
+- **觸發**：`{"action": "tuning.install"}`，第一次裝調校
 - **規則**：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 4 節
 
 **1／3**
@@ -1362,7 +1411,7 @@
 ## 豔名（`g_fame`）
 
 - **類**：成人（內容篩選關掉成人內容時不出現；豔名本身沒有細項）
-- **觸發**：`change meter`（`fame`），第一次上升（4A 查證）
+- **觸發**：`{"change": {"op": "meter", "kind": "fame"}}`，豔名第一次上升
 - **規則**：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 5 節
 
 **1／3**
@@ -1385,8 +1434,9 @@
 ## 契約（`g_contract`）
 
 - **類**：成人（內容篩選關掉成人內容時不出現；細項：契約支配，關閉時契約只剩經濟與法律層面的效果）
-- **觸發**：`action contract.sign`，第一次簽契約（備案：`ui contract`）
+- **觸發**：`{"ui": "contract", "action": "contract.sign"}`，第一次打開契約，或第一次簽契約（任一）
 - **規則**：[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 7 節
+- **標籤**：`contract_dom`
 
 **1／4**
 圖：橋權的三級：讀取、限制、管理，各寫著持有者能做什麼。
@@ -1413,7 +1463,7 @@
 ## AI 工坊與任務鏈（`g_ai`）
 
 - **類**：系統
-- **觸發**：`ui ai`，第一次打開 AI 工坊（備案：第一次有 AI 任務出錯；4A 查證）
+- **觸發**：`{"ui": "ai"}`，第一次打開 AI 工坊
 - **規則**：[AI_TASKS](../plan/AI_TASKS.md) 第 1、2、5 節、[PROMPTS](../systems/PROMPTS.md) 第 2 節
 
 **1／3**
@@ -1436,7 +1486,7 @@
 ## 存檔、回退與內容篩選（`g_save`）
 
 - **類**：系統
-- **觸發**：`ui save`，第一次打開存檔（UI 3.6 寫「第一次打開設定」；4A 查證用哪一個鍵）
+- **觸發**：`{"ui": "save"}`，第一次打開存檔
 - **規則**：[UI](../art/UI.md) 第 15 節
 
 **1／3**
@@ -1459,7 +1509,7 @@
 ## 世界編輯器（`g_editor`）
 
 - **類**：系統
-- **觸發**：`ui editor`，第一次打開世界編輯器
+- **觸發**：`{"ui": "editor"}`，第一次打開世界編輯器
 - **規則**：[UI](../art/UI.md) 15.2 節
 
 **1／3**

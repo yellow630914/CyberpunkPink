@@ -297,6 +297,7 @@
 | `arena` | `arena_foe`（`af_`）、`arena_field`（`field_`；競技場的場地，12.2 節） | `arena_rule` |
 | `cityevent` | `city_event` | — |
 | `leads` | `lead`（`l_`；線索，第 19 節） | `lead_rule`（id `default`；第 19 節） |
+| `guides` | `guide`（`g_`；指南，第 21 節；可蓋） | — |
 | `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
 | `media` | — | `media_rule`、`footage_angle` |
 | `social` | `feed_template`（`ft_`；動態牆的路人模板，11.1 節） | `social_rule` |
@@ -329,7 +330,7 @@
 | 事件 `events` | `event`、`defeat_event`、`event_scope` |
 | 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link`、`lead`（線索，0cs-2；`lead_rule` 歸規則表） |
 | 媒體 `media` | `show`、`feed_template`（動態牆的路人模板，0cs-7）、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
-| 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
+| 指南 `guides` | `guide`（0cs-4；第 21 節） |
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`condition_def`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
@@ -337,7 +338,7 @@
 
 **事件範圍 `event_scope`**（欄位表在 `engine/data/schemas/event_scope.json`，歸「事件」那一組；規則見 [EVENTS](EVENTS.md) 第 3、4 節，樣本見 7 節）：每一種觸發點的範圍一筆，事件的 `scope` 指到它。`id`、`name`、`triggers`（必填：`{ 觸發點: 擲中的機率 }`，機率 0～1）；選填：`cooldown_hours`（冷卻幾小時）、`repeat_days`（同一件幾天內不重複，事件自己的 `repeat_days` 蓋過它）、`daily_cap`（每天最多幾件）、`priority`（小的先）、`lost`（被擋下時 `drop` 丟掉或 `defer` 延後）、`defer_hours`（延後最多幾小時，預設 6）、`in_commission`（副本進行中也擲，不算在城裡每天的上限）、`unique_in_commission`（同一件委託裡不重複）、`events_as`（觸發點改名：`{ 觸發點: 事件寫的觸發點 }`）、`roller`（事件視窗擲檢定的人：`pc` 主角、`best` 隊上最強的）、`dc_plus`（難度加成，整數）。**契約範圍用的三欄**（由契約功能讀，`validate` 不看）：`daily_roll`（`{ 類別: 機率 或 [最少, 最多] }`，例：伊甸 0.4、個人 [0.15, 0.45]）、`satisfaction_mult`（`[[滿意門檻, 倍率], …]`，取最後一個不超過滿意的門檻）、`queue_max`（指令佇列上限，1 以上）。規則表式的資料：載入時多的鍵照收（樣本裡的 `time_mult`、`flags_at` 目前沒有功能讀它）。
 
-**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列、指南（線索池與線索事件已有種類 `lead`，見第 19 節；動態牆的路人模板已有種類 `feed_template`，見 11.1 節）。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
+**引擎沒有種類、編輯器標「之後」的項目**（UI 15.2.2）：系列（指南已有種類 `guide`，見第 21 節；線索池與線索事件已有種類 `lead`，見第 19 節；動態牆的路人模板已有種類 `feed_template`，見 11.1 節）。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
@@ -3531,3 +3532,61 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ```
 
 （樣本只示意格式；事件 id 與數字不是正式包的資料。）
+
+## 21. 指南（`guide`）
+
+> 0cs-4 新增（使用者 2026-12-10 裁決；引擎 4A，轉換器 4B，內文 4C）。玩家第一次碰到一個系統時收進備忘錄的說明卡（[UI](../art/UI.md) 3.6）。內文與寫法在 [GUIDES](../content/GUIDES.md)，轉換器 `tools/import/guides.py` 讀它；機制與觸發的查證在 `dev/work/0cs-4-guides.md`。第 20 節留給 0cs-3 的系列。
+
+### 21.1 欄位
+
+內容種類 `guide`（owner `guides`，可蓋：世界包可以改內建那一張的文字；欄位表 `engine/data/schemas/guide.json`，`x-cpp.category: guides`；id `g_` 開頭）：
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | `g_` 開頭，後面小寫英數底線 |
+| `name` | 是 | 編輯器清單裡看的名字；轉換器寫成和 `title` 一樣 |
+| `category` | 是 | `basic`、`character`、`commission`、`combat`、`net`、`media`、`daily`、`adult`、`system`（UI 3.6 的九類；備忘錄「指南」分頁照這個順序分組） |
+| `title`、`summary` | 是 | 指南的名字（跳出時與備忘錄列表上的字）、備忘錄列表上的一句說明 |
+| `trigger` | 是 | 見 21.2 |
+| `pages` | 是 | 1～4 頁，每頁 `{ image, text }`：`image` 是「圖：」那一行（示意圖的說明，連「圖：」兩個字一起存），`text` 是兩三句 |
+| `tags` | | 內容篩選的標籤（成人的指南寫成人的細項標籤，例：`contract_dom`）；玩家關掉其中一個，這張不觸發、不列 |
+| `order` | | 同一類裡的順序；沒寫的排最後，再照 id |
+
+載入錯誤：`id` 不是 `g_` 開頭、`category` 不在九類、`pages` 0 頁或超過 4 頁、`trigger` 是空的、`trigger.when` 是查不到的條件。
+
+### 21.2 觸發
+
+`trigger` 至少寫一種；寫好幾種是「任一」。引擎在每一份報告提交之後（`report.after`），對每一張還沒收過、沒被內容篩選篩掉的指南比一次；符合就收一份 system 報告 `guide.mark`（`{ op: 'guide', id, mark: 'got' }`），不算回合、不進回退步數、不推進亂數；`guide.mark` 自己的報告不再觸發。
+
+| 鍵 | 什麼時候算觸發 |
+|---|---|
+| `action` | 報告的 `action` 等於它或以它開頭（字串或陣列） |
+| `check` | `true`：報告裡有擲骰 |
+| `change` | 報告裡有這個變更：字串是變更的 `op`；物件 `{ op, 欄位: 值 }` 是 `op` 對上、寫了的欄位也都對上（值寫 `null` 是「沒有這個欄位」）；陣列是任一 |
+| `slot` | `true`：報告前後的時段不同 |
+| `beat` | 報告的時間線有這個標籤的拍子：字串是 `tag`；物件 `{ tag, 欄位: 值 }` 還要拍子的 `data` 欄位對上；陣列是任一（戰鬥每一步都是 `battle.step` 報告，開戰、過載、覆蓋層是報告裡的拍子，不是報告的 `action`） |
+| `when` | 核心條件；每份報告之後檢查（開局就成立的條件，開局就會收） |
+| `ui` | 介面的鍵（字串或陣列）：介面打開那個畫面時呼叫 `Game.markGuideUi(鍵)`，引擎不判斷畫面 |
+
+### 21.3 資料列與轉換器
+
+- 資料在 GUIDES.md：每張一節，標題 `## 名字（`g_id`）`；開頭的條列是 `類`、`觸發`、`規則`，選填 `標籤`、`摘要`、`順序`；頁是 `**1／3**`、`圖：…` 那一行、`> 引言`。`觸發` 後面第一段反引號是 21.2 的 JSON；其餘的說明文字轉換器不讀。
+- **轉換器** `tools/import/guides.py`：`name` 同 `title`；`image` 是「圖：」那一行、`text` 是引言（多行接在一起）；沒寫（沒有那一行）的 `tags`、`order` 不補預設；`摘要` 沒寫時用第 1 頁引言的第一句，並在 `guide.src.json` 記 `summary_from: page1`（暫定，等 4C 補摘要行）；頁數不是 1～4 或編號對不上、`類` 不認得、`觸發` 不是 JSON 或沒有任何一種鍵、id 不對、重複，整張放著（hold）記進 unresolved；出處寫在 `guide.src.json`；有欄位表就驗。
+- 轉換器不篩選、不改寫文字（最高準則：不因為審核處理玩家匯入的東西；指南是內建的固定文字，不經過 AI）。
+
+### 21.4 已知限制（4A 查證）
+
+- `g_lock`：沒有「身上有鎖或二手義體」的條件，只能在付授權費、破解、二手回聲時觸發，比規則文件的「背包有」晚。
+- `g_drone`：用戰鬥的覆蓋層拍子 `overlay`；遭遇戰打完沒有覆蓋層，要有無人機進場才會出，沒有實跑過。
+- `g_fame`：用 `{ op: meter, kind: fame }`；出身若在建角時給豔名，開局會誤觸發。現有出身沒有，開了成人出身要再看。
+- `g_netfight`：「第一次在現實用快駭」那一半沒有可比對的點，只剩網內開戰。
+- `g_alert`、`g_money`、`g_grow` 等標「查過」的幾張，動作字串在引擎裡找得到出處，但整套局面太重，沒有實跑（`engine/tests/features/0cs-4-guides.pack.test.ts` 的 `CANNOT` 表寫了原因）。
+
+### 21.5 樣本
+
+```json
+{ "id": "g_check", "name": "檢定與擲骰", "category": "basic", "title": "檢定與擲骰", "summary": "想做一件不一定會成功的事，就要擲骰。", "trigger": { "check": true }, "pages": [{ "image": "圖：紀錄裡的一個擲骰框。", "text": "擲一顆二十面骰，加上屬性與基本功，和難度比。" }] }
+{ "id": "g_bond", "name": "關係：親密度、忠誠與夥伴", "category": "daily", "title": "關係：親密度、忠誠與夥伴", "summary": "第一位夥伴加入。", "trigger": { "change": { "op": "roster.join", "fixed": null } }, "pages": [{ "image": "圖：名冊。", "text": "夥伴有親密度與忠誠。" }] }
+```
+
+（樣本只示意格式；文字不是正式包的資料。）

@@ -5154,3 +5154,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3678 | 0jn：歡場代班的編輯事件在選「代班接待」時就排進、不限時段、大失敗那一班不接（下一班再來）；別的打工事件成功不會讓步驟消失。 | 0jn | engine/tests/features/0gi-daiban.test.ts |
 | 3679 | 0jn：編輯事件的成人場景不寫 goal，結算頁不寫「目的沒有達成」。 | 0jn | engine/tests/features/0gi-daiban.test.ts |
 | 3680 | 0cs-2A2：線索事件現在開不起來（when、where、requires 不合）時，走到線索那一格不記 done，線索留著；有 info 功能的設施在室內也買得到線索。 | 0cs-2A2 | engine/tests/features/0cs-2-leads.test.ts |
+| 3681 | 0cs-4B：指南的轉換器照原樣轉寫；沒寫的 tags、order 不補；格式錯的整張放著；name 同 title；出處記在 src；不篩選、不改寫文字。 | 0cs-4B | tools/import/tests/test_0cs4b.py |
