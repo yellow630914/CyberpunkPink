@@ -5200,3 +5200,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3723 | 0kd-A：新收到的先等一小段再判斷忙不忙：同一個動作帶出來的視窗晚一拍開，指南留著不蓋上去。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
 | 3724 | 0kd-A：從標題進世界編輯器：只跳「世界編輯器」，局裡留著的舊紅點不搶位。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
 | 3725 | 0kd-A：指南框被換頁關掉、還沒看就不記成看過，也不算提議過（回主畫面再跳）；伺服端渲染不記看過。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3726 | 0kd-B：委託選面窗的內海面原因說實話：甲板在、只是剛裝上還在休養時寫「還在休養（還要約 N 小時）」，真的沒有橋或甲板才寫「隊上沒有人有橋與甲板」。 | 0kd | engine/tests/features/0kd-b.test.ts |
+| 3727 | 0kd-B：「★ 進行場景」有引擎的 sceneBlock：沒走到 ★ 給原因、走到了是 null，和 playScene 的條件一致。 | 0kd | engine/tests/features/0kd-b.test.ts |
+| 3728 | 0kd-B：快速存檔寫不進瀏覽器時不假裝存好：格子維持原樣、警告玩家失敗與原因；寫得進去才算數。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
+| 3729 | 0kd-B：收播結算卡在玩家離開那一頁（換頁）時收掉；卡片出現不到 1 秒的自動換頁不算離開。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
+| 3730 | 0kd-B：「★ 進行場景」現在做不了時灰掉並寫引擎的原因，按了不會沒反應。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |

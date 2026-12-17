@@ -33,7 +33,8 @@ const opResults = computed(() => (v.value?.opinion ?? []).map(o => ({ ...o, link
 
 async function act(f: () => Promise<{ status: string; reason?: string }>) {
   const r = await f()
-  if (r.status === 'refused') ui.toast(r.reason ?? '現在做不了。', 'warn')
+  if (r.status === 'refused' || r.status === 'busy') ui.toast(r.reason ?? '現在做不了。', 'warn')
+  else if (r.status !== 'applied') ui.toast('這一步沒有做完，停在半路了：看日誌上的任務鏈，可以重試或照規則判。', 'warn')
 }
 /** 開法按鈕：撬鎖、破門、駭開走 unlock；用憑證與接管是引擎自動放行或站到面板上做（只列說明） */
 const doable = (how: string): how is 'pick' | 'break' | 'hack' => how === 'pick' || how === 'break' || how === 'hack'
@@ -48,7 +49,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
       <div class="list">
         <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="act(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
         <ReasonButton v-if="goal?.kind === 'check'" :reason="e.commission.checkBlock()" data-check @go="act(() => e.commission.check())">★ {{ goal.button ?? goal.text }}<small class="t-fine" data-check-note>（擲骰；沒過警戒會上升，可以再試）</small></ReasonButton>
-        <ReasonButton v-if="goal?.kind === 'scene'" :reason="null" data-scene @go="act(() => e.commission.scene())">★ {{ goal.button ?? goal.text }}</ReasonButton>
+        <ReasonButton v-if="goal?.kind === 'scene'" :reason="e.commission.sceneBlock()" data-scene @go="act(() => e.commission.scene())">★ {{ goal.button ?? goal.text }}</ReasonButton>
         <span v-if="!uses.length && goal?.kind !== 'check' && goal?.kind !== 'scene'" class="empty-note">這一格沒有可以做的事。</span>
       </div>
     </section>

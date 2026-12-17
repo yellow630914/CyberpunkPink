@@ -55,7 +55,7 @@ const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
 const saves = useSaves()
 /** 存檔、讀檔、快速存讀（0bc：放在右上角，不藏在選單裡）。沒有存檔規則會擋存讀；判定中引擎不收，原因是引擎的 judgeWhy；快速讀檔沒有自動格時說原因 */
 const quickLoadWhy = computed(() => eng.judgeWhy ?? (saves.quick ? null : '還沒有快速存檔：先按一次快速存檔。'))
-function quickSaveBtn() { if (inCombat.value) { ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); return } if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } ui.toast(saves.quickSave()) }
+function quickSaveBtn() { if (inCombat.value) { ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); return } if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return } const r = saves.quickSaveResult(); ui.toast(r.text, r.ok ? 'info' : 'warn') }
 function quickLoadBtn() {
   if (quickLoadWhy.value) { ui.toast(quickLoadWhy.value, 'warn'); return }
   const err = saves.quickLoad()
