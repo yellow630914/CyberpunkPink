@@ -16,7 +16,7 @@
 - **標籤**欄是內容篩選的標籤（`tags`，DATA 第 1 節與 LEWD_SYSTEM 第 9 節的慣例）；其中任何一個被玩家關掉，這一條不列。沒寫是不受篩選。
 - **勢力與特質的 id** 都是正式包裡有的：市警 `police`、孤星連 `lonestar`、緋櫻 `hizakura`、拆體客 `strippers`、貞網局 `netvigil`，特質 `fl_thin_nerves`（底子薄，CHARACTER 4.5 節）。轉換器與 `test_imp60.py` 會查。
 - **出身專屬的選項**（`lifepath_extra`，第 9 節）：只有一個出身看得到的條目，不寫七個出身的說法表；轉換器把 id 寫進那個出身的 `lifepath_extra`。第 2～8 節的條目七個出身共用、只換說法。
-- **還沒寫的**（等做內容時補；待修清單 0ad）：第 3 節「那件事」六條的線索（線索要指到世界裡真的有的東西，不為了湊數編）；其餘出身的專屬選項（第 9 節現在只有試接線的兩條）。CHARACTER 第 3 節的「一條生活系列的開頭」已經有結果欄位 `series`（0cs-3，見上面第 1 節的 `series` 一條；內容 0cs-3C 寫進家人與舊情有 `npc` 的六條）。
+- **還沒寫的**（等做內容時補；待修清單 0ad）：第 3 節「那件事」六條裡指不到世界裡真有的東西的三條線索（債、被開除、有人失蹤；線索要指到世界裡真的有的東西，不為了湊數編；橋出過事、頂罪、過載倒下三條已接）；其餘出身的專屬選項（第 9 節現在只有試接線的兩條）。CHARACTER 第 3 節的「一條生活系列的開頭」已經有結果欄位 `series`（0cs-3，見上面第 1 節的 `series` 一條；內容 0cs-3C 寫進家人與舊情有 `npc` 的六條）。
 - **數字的依據**：CHARACTER 5.5 節與第 6 節寫過的（敵對值 +15、債 C$2,000、沉溺的下限 +5）照寫；其餘（親密度、性經歷的次數、橋參數）沿用示意世界 `ui/src/data/demo/creation.ts` 的同類條目的數字。性經歷與所有人物都是成年人；不寫血腥、懷孕。
 - **內容的本質**：說法只是簡化的短句，玩家的 AI 在遊戲裡依情況潤色。
 
@@ -49,11 +49,11 @@
 | id | 名稱 | 預設的說法 | 結果 | 標籤 | 變成什麼 |
 |---|---|---|---|---|---|
 | `lp_inc_debt` | 欠了一筆債 | 欠了孤星連一筆債 | `{"effects":[{"kind":"debt","to":"lonestar","amount":2000,"rate":0.05}]}` | — | 欠孤星連 C$2,000，週利率 5% |
-| `lp_inc_bridge` | 橋出過事 | 橋出過事 | `{"effects":[{"kind":"sink_floor","amount":5}]}` | — | 沉溺的下限 +5 |
+| `lp_inc_bridge` | 橋出過事 | 橋出過事 | `{"effects":[{"kind":"sink_floor","amount":5}],"clue":{"text":"刀巷的灰色診所門口有人拉客，說義體是退下來的，封條還在。","lead":"l_k42_clinic_tout"}}` | — | 沉溺的下限 +5；一則線索：刀巷的拉客 |
 | `lp_inc_fired` | 被公司開除 | 被公司開除 | `{"effects":[{"kind":"hostility","key":"hizakura","amount":15}]}` | — | 緋櫻的敵對值 +15 |
-| `lp_inc_fall` | 替人頂罪 | 替人頂過一次罪 | `{"effects":[{"kind":"hostility","key":"police","amount":15}]}` | — | 市警的敵對值 +15 |
+| `lp_inc_fall` | 替人頂罪 | 替人頂過一次罪 | `{"effects":[{"kind":"hostility","key":"police","amount":15}],"clue":{"text":"旅館坡夜裡有市警一間一間敲門查房。","lead":"l_k42_hotel_raid"}}` | — | 市警的敵對值 +15；一則線索：旅館坡的查房 |
 | `lp_inc_missing` | 有人失蹤 | 身邊有人失蹤了 | `{"goal":"find_missing"}` | — | 個人目標：找出失蹤的人 |
-| `lp_inc_overload` | 過載倒下過一次 | 過載倒下過一次 | `{"effects":[{"kind":"perk","id":"fl_thin_nerves"}]}` | — | 缺陷：底子薄 |
+| `lp_inc_overload` | 過載倒下過一次 | 過載倒下過一次 | `{"effects":[{"kind":"perk","id":"fl_thin_nerves"}],"clue":{"text":"社宅群的販賣機廣場夜裡有社員倒在機器前，橋口在發燙。","lead":"l_sakura_vending"}}` | — | 缺陷：底子薄；一則線索：販賣機前的社員 |
 
 照出身換說法：
 

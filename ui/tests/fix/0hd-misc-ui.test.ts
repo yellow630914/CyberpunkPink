@@ -37,7 +37,8 @@ describe('0hd 自由行動框', () => {
 describe('0hd 灰掉的原因直接寫出來', () => {
   it('街區的出口：被擋下的原因在按鈕下面（data-exit-why），不只在 title', () => {
     expect(mainSrc).toContain('data-exit-why')
-    expect(mainSrc).toMatch(/<small v-if="x\.blocked" class="exit-why" data-exit-why>\{\{ x\.blocked \}\}<\/small>/)
+    // 0ju-B：開場小窗還開著時所有出口都走不了，原因也寫在按鈕下面（x.blocked ?? introWhy）
+    expect(mainSrc).toMatch(/<small v-if="x\.blocked \|\| introWhy" class="exit-why" data-exit-why>\{\{ x\.blocked \?\? introWhy \}\}<\/small>/)
   })
   it('召集頁的出發：原因寫在按鈕下面（data-go-why）', () => {
     expect(callSrc).toMatch(/<p v-if="goReason" class="t-fine warn-t" data-go-why>\{\{ goReason \}\}<\/p>/)

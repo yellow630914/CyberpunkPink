@@ -328,8 +328,8 @@ const hereOpts = computed<HereOption[]>(() => {
   // 介面自己組的設施服務（以下全部進 extra）：在店裡算顧店的人的，不站到旁邊就灰掉（引擎的 counterOf）
   const extra: HereOption[] = []
   if (here.value?.open) extra.push(...serviceOptions())
-  // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
-  for (const l of e.home.listings().filter(x => x.here && !x.taken)) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, confirm: `要租「${l.name}」嗎？週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}，租下就會付錢。`, run: () => { void rentHere(l.id) } })
+  // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）；站在別的設施裡（例：月台市的修理匠）不列這一處，預設才不會落在它身上（0jy）
+  for (const l of e.home.listings().filter(x => x.here && !x.taken && (!x.facility || !w.value.facility || x.facility === w.value.facility.marker))) extra.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, confirm: `要租「${l.name}」嗎？週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}，租下就會付錢。`, run: () => { void rentHere(l.id) } })
   // 洗錢：站在洗錢據點的店裡（引擎的 launderRows.here）就直接列「洗錢」，不必再找攤主按進店；抽成、每週還能洗多少、現在洗不洗得了與原因是引擎的
   for (const r of e.trade.launderRows().filter(x => x.here)) {
     extra.push({ id: `launder:${r.id}`, name: `${r.exchange ? '兌換' : '洗錢'}（${r.name}）`, sub: `抽成 ${Math.round(r.fee * 100)}%・這週還能${r.exchange ? '換' : '洗'} ${fmt(r.left)}`, reason: r.block, run: () => ui.open('shop', { shopId: r.here! }) })

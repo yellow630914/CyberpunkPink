@@ -448,7 +448,8 @@ describe('無障礙與日誌的欄（M6-fix-ui 己 6、7）', () => {
     expect(card).toContain('role="button"')
     expect(card).toContain('tabindex="0"')
     expect(h).toMatch(/<i[^>]*data-journal-new[^>]*role="img"|<i[^>]*role="img"[^>]*data-journal-new/)
-    expect(text(h)).not.toContain('線索')
+    // 0cs-2D：備忘錄多了「線索」分頁（獨立一頁）；任務頁自己仍然沒有線索欄
+    expect(h).toContain('線索')
     expect(h).not.toMatch(/data-journal-clue|data-board-empty="clue"/)
   })
 
@@ -503,7 +504,8 @@ describe('牆報板（3）', () => {
     expect(text(h)).toContain('牆報的零工')
     expect(text(h)).toContain('徵人：搬貨一晚')
     expect(h).not.toContain('data-board-empty="clue"')
-    expect(text(h)).not.toContain('線索')
+    // 0cs-2D：牆報板有第三種「線索」貼文（沒讀過的才貼；任務、委託仍合在一張，沒有舊的 clue 欄）
+    expect(h).toContain('data-board-empty="lead"')
     // （委託那一欄要有中間人才有貼文，小任務線沒有中間人，這裡不測；任務貼文自成一欄）
     // 「接」照貼文的 block 灰掉（引擎的 BoardPost.block：接不了的原因；舊的「貼在哪塊街區」改叫 pinned）：能接的不灰，不能接的灰、原因是引擎那一句
     expect(e.quest.posts()[0]!.block).toBeNull()

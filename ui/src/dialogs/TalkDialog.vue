@@ -120,7 +120,7 @@ async function saveCalls() {
   const r = await e.people.setCallNames(props.npcId, { call_them: callThem.value, call_me: callMe.value })
   const why = failText(r, '現在改不了稱呼。')
   if (why) ui.toast(why, 'warn')
-  else ui.toast(`稱呼存好了：你叫他「${callThem.value || '（沒寫）'}」，他叫你「${callMe.value || '（沒寫）'}」。`)
+  else ui.toast(`稱呼存好了：你叫${he.value}「${callThem.value || '（沒寫）'}」，${he.value}叫你「${callMe.value || '（沒寫）'}」。`)
 }
 const category = ref<ReadCategory | null>(null)
 const free = ref('')

@@ -118,3 +118,17 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
 ]
 /** 對話框 → 顯示用的鍵（工具列的提示）。 */
 export const KEY_OF: Record<string, string> = { ...Object.fromEntries(Object.entries(DIALOG_KEYS).map(([k, d]) => [d, k.toUpperCase()])), home: 'H', city: 'M' }
+
+/**
+ * Esc 做什麼（0jz）：只關最上面的一層；沒有任何視窗才開系統選單。
+ * 由上往下：提問小框 → 蓋全畫面、不在對話框堆疊裡的視窗（事件、任務結果；鎖住的事件視窗不能用 Esc 關，也不開選單）→ 選單 → 對話框堆疊最上面那個 → 開選單（標題畫面不開）。
+ */
+export type EscapeStep = 'asking' | 'layer' | 'swallow' | 'menu' | 'dialog' | 'open_menu' | 'none'
+export function escapeStep(s: { asking: boolean; layers: ReadonlyArray<{ locked: boolean }>; menuOpen: boolean; stackLen: number; onTitle: boolean }): EscapeStep {
+  if (s.asking) return 'asking'
+  const top = s.layers[s.layers.length - 1]
+  if (top) return top.locked ? 'swallow' : 'layer'
+  if (s.menuOpen) return 'menu'
+  if (s.stackLen > 0) return 'dialog'
+  return s.onTitle ? 'none' : 'open_menu'
+}

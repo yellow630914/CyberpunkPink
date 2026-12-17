@@ -147,7 +147,7 @@ describe('義體（LIFE 3.1 節）', () => {
     expect([cash(licensed.g), hostility(licensed.g), licensed.log[0]!.result.passed]).toEqual([5000, 0, true])
   })
 
-  it('違禁：那一件被鎖 24 小時（cyber_lock 帶 uid 與 hours）、敵對值 +10、這次沒過（how: cyber_banned）；不罰錢', () => {
+  it('違禁：那一件被鎖 24 小時（cyber_lock 帶 uid 與 hours）、敵對值 +10、鎖住就照樣過（how: proceed；0jz-A）；不罰錢', () => {
     const calls: Rec[] = []
     const { g, log } = make({ features: [lockSpy(calls), answers(withCyber([cyberItem('c1', 'banned', false, '地下增幅器'), cyberItem('c2', 'banned')]))] })
     scan(g)
@@ -156,15 +156,15 @@ describe('義體（LIFE 3.1 節）', () => {
     expect(g.state.flags.locked_c1).toBe(true)
     expect(hostility(g)).toBe(10)
     expect(cash(g)).toBe(5000)
-    expect(log[0]!.result).toMatchObject({ passed: false, how: 'cyber_banned' })
+    expect(log[0]!.result).toMatchObject({ passed: true, how: 'proceed' })
   })
 
-  it('查不到 cyber_lock 這個效果：只加敵對值、這次一樣沒過', () => {
+  it('查不到 cyber_lock 這個效果：只加敵對值、一樣照樣過', () => {
     const { g, log } = make({ features: [answers(withCyber([cyberItem('c1', 'banned')]))] })
     scan(g)
     choose(g, 'proceed')
     expect(hostility(g)).toBe(10)
-    expect(log[0]!.result).toMatchObject({ passed: false, how: 'cyber_banned' })
+    expect(log[0]!.result).toMatchObject({ passed: true, how: 'proceed' })
   })
 
   it('強度 1：只讀得到件數，沒有處罰、沒有逐件', () => {
@@ -195,7 +195,7 @@ describe('義體（LIFE 3.1 節）', () => {
     expect(hostility(g)).toBe(15)
   })
 
-  it('假身分蓋不掉義體：用假身分過，沒登記的一樣罰、違禁的一樣被鎖', () => {
+  it('假身分蓋不掉義體：用假身分過，沒登記的一樣罰、違禁的一樣被鎖（鎖住照樣過）', () => {
     const calls: Rec[] = []
     const { g, log } = make({ features: [lockSpy(calls), answers(withCyber([cyberItem('c1', 'banned'), cyberItem('c2', 'register')]))], patch: { inventory: [{ id: 'it_fake2', qty: 1 }] } })
     scan(g)
@@ -203,7 +203,7 @@ describe('義體（LIFE 3.1 節）', () => {
     choose(g, 'fake')
     expect(calls.map((c) => c.uid)).toEqual(['c1'])
     expect(cash(g)).toBe(4800)
-    expect(log[0]!.result).toMatchObject({ passed: false, how: 'cyber_banned' })
+    expect(log[0]!.result).toMatchObject({ passed: true, how: 'fake' })
     expect(g.state.inventory.find((s) => s.id === 'it_fake2')?.qty).toBe(1)
   })
 
@@ -222,7 +222,7 @@ describe('義體（LIFE 3.1 節）', () => {
     scan(g)
     expect(calls.map((c) => c.uid)).toEqual(['c1'])
     expect([cash(g), hostility(g)]).toEqual([4800, 10 + 0])
-    expect(log[0]!.result).toMatchObject({ passed: false, how: 'cyber_banned' })
+    expect(log[0]!.result).toMatchObject({ passed: true, how: 'proceed' })
   })
 
   it('掛點回答的格式不對：略過', () => {

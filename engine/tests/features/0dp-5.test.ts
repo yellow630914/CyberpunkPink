@@ -131,10 +131,10 @@ describe('不變式 3495 甲：畢業小線進包——oth_graduation、line oth
     expect(q.tags).toBeUndefined()
   })
 
-  it('不變式 3495 甲：筆數——quest 202（0dp-5、0dp-4、0dp-5b、0ix、0dp6a 各加一條、0dp6b 加了白槌之夜、0dp6c 加了母帶）、lore_entry 328、event 812 不變', () => {
+  it('不變式 3495 甲：筆數——quest 202（0dp-5、0dp-4、0dp-5b、0ix、0dp6a 各加一條、0dp6b 加了白槌之夜、0dp6c 加了母帶）、lore_entry 328、event 830（之後 0cs、0js 等加了城市與系列事件）', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(812)
+    expect(FORMAL.content.event!.length).toBe(830)
   })
 
   it('不變式 3495 甲：玩家看得到的字裡沒有設計備註、工單、舊附錄與旗標名', () => {

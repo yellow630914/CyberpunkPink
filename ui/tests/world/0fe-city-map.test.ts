@@ -2,6 +2,7 @@
 // 根因：正式包的 district 沒有 map_x／map_y，cityMapView 缺值時一律退回 (800, 500)，八個熱點疊在同一點。
 // 修法：缺位置的區 x、y 是 null、不畫熱點；地圖底下永遠有一排「區」的按鈕，每一區都點得到。
 import { describe, expect, it } from 'vitest'
+import { createPinia } from 'pinia'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import CityMap from '../../src/components/CityMap.vue'
@@ -9,7 +10,8 @@ import citySrc from '../../src/components/CityMap.vue?raw'
 import dialogSrc from '../../src/components/BlockPanel.vue?raw'  // 0dt：右欄從 CityDialog 拆成 BlockPanel
 import { cityMapView } from '../../src/lib/worldView'
 
-const html = (props: Record<string, unknown>) => renderToString(createSSRApp(CityMap, props))
+// CityMap 裡的區域狀態標籤（DistrictStateTags）讀引擎 store（0js-B），所以要裝 pinia
+const html = (props: Record<string, unknown>) => renderToString(createSSRApp(CityMap, props).use(createPinia()))
 const IDS = ['hive', 'oldport', 'kabuki42', 'sakuramachi', 'rustbelt', 'under', 'glass_shore', 'crown']
 const graph = {
   districts: IDS.map((id) => ({ id, name: `區${id}`, grade: 1, blocks: [`b_${id}`] })),

@@ -649,6 +649,7 @@ describe('5 打完：結算卡', () => {
     const end = e.opinion.ended()!
     const rep = [...e.state.reports].reverse().find((r) => r.action === 'opinion.end')!
     const g = direct(e)
+    // 0jz：變更晶片照引擎的字（簡稱），和事件結果句一致，不換全名
     expect(end.changes).toEqual(g.k.changes.describe(g.state, rep.changes).filter((l) => l.trim() !== ''))
     expect(end.outcome).toBe(result.outcome)
     const h = await render(pinia, OpEnd, { end, back: '主畫面' })

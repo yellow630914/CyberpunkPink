@@ -60,7 +60,7 @@ onMounted(() => { mounted.value = true })
         <div class="box panel cut pad">
           <h3 data-card-title>{{ pv.template?.name ?? '直播' }}<small>{{ pv.host?.label }}</small><span v-if="pv.house" class="tag hot" data-house-tag>{{ houseName(pv.house) }}</span></h3>
           <div v-if="houseNote.length" class="hn" data-house-note><p v-for="(l, i) in houseNote" :key="i" class="lockline" data-house-line><span class="lk">館</span>{{ l }}</p></div>
-          <p class="h">這一場的目標・開播時就定好<Hint title="直播目標">每達成一條，熱度加它寫的點數、另拿一筆打賞；沒達成不扣。亮點（要害、過載、打倒敵人……）照舊讓熱度慢慢漲。「最多幾次」的目標要打完才算。</Hint></p>
+          <p class="h">這一場的目標・開播時就定好<Hint title="直播目標">每達成一條，熱度加它寫的點數、另拿一筆打賞；沒達成不扣。亮點（要害、過載、打倒敵人……）照舊讓熱度慢慢漲。「最多幾次」的目標要打完才算。目標裡的「他」是這一場位階最高的敵人（首領，沒有首領就是精英）；「釘住」是內海戰鬥的「釘住」行動（餘韻疊滿、近身的敵人）。</Hint></p>
           <p v-if="pv.goals.length === 0" class="empty-note" data-no-goals>這一場沒有直播目標。</p>
           <p v-if="pv.drop > 0" class="warn" data-drop-note>抽到的比平常多：要挑掉 {{ pv.drop }} 條才能開播（已挑 {{ dropped.length }} 條）。</p>
           <div v-for="g in pv.goals" :key="g.id" class="goal" :class="{ out: dropped.includes(g.id) }" data-goal :data-goal-id="g.id">

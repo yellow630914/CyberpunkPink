@@ -2,7 +2,21 @@
   "permissions": {
     "allow": [
       "Bash(npm run test:real-ai)",
-      "Bash(npm run test:real-ai -- *)"
+      "Bash(npm run test:real-ai -- *)",
+      "Bash(npm run test:push)",
+      "Bash(npm run test:push -- *)",
+      "Bash(npm run test:changed)",
+      "Bash(npm run test:changed -- *)",
+      "Bash(npm run test:nightly)",
+      "Bash(npm run test:nightly -- *)",
+      "Bash(npm run test:manual)",
+      "Bash(npm run test:long)",
+      "Bash(npm run test:bench)",
+      "Bash(npm run test:pending)",
+      "Bash(node tools/tests/kinds.mjs)",
+      "Bash(node tools/tests/kinds.mjs *)",
+      "Bash(node tools/tests/related.mjs)",
+      "Bash(node tools/tests/related.mjs *)"
     ]
   }
 }

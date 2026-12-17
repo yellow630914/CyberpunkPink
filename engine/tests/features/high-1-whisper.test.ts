@@ -46,7 +46,7 @@ describe('高-1 不變式 3691正式包：耳語委託帶上事件寫的目標�
     expect(p.offer.brief).toContain('夜鶯')
     expect(p.offer.commission.kind).toBe('ct_type_tamper')
     expect(p.offer.reward).toBe(0)
-    expect(p.on_done).toEqual([{ kind: 'flag', key: 'story:queen_wall_1', value: true }])
+    expect(p.on_done).toEqual([{ kind: 'item', id: 'cs_demolition_crew_2', qty: 1 }, { kind: 'flag', key: 'story:queen_wall_1', value: true }])
     // 階段與面仍由程式照類型生成（有階段、有未知清單）
     expect(p.offer.commission.stages.length).toBeGreaterThan(0)
     expect(p.offer.unknowns.length).toBeGreaterThanOrEqual(4)
@@ -87,6 +87,24 @@ describe('高-1 不變式 3691正式包：耳語委託帶上事件寫的目標�
       expect(typeof s.brief, e.id).toBe('string')
       expect(s.pay, e.id).toBe(0)
     }
+  })
+})
+
+describe('高-1 耳語委託的物品報酬（不變式 3705）', () => {
+  it('正式包裡 13 件耳語委託的 on_done 給的物品 id 都存在（構裝、零件、物品），而且寫了 6 件', () => {
+    const ids = new Set([...listOf('construct'), ...listOf('part'), ...listOf('item')].map((x) => x.id as string))
+    let given = 0
+    for (const e of MIDDLEMAN) {
+      const s = startOf(e)!
+      for (const f of (s.on_done ?? []) as Rec[]) {
+        if (f.kind !== 'item') continue
+        given++
+        expect(ids.has(f.id), `${e.id} 給的 ${f.id}`).toBe(true)
+        expect(f.qty, e.id).toBe(1)
+      }
+      expect(s.pay, e.id).toBe(0)
+    }
+    expect(given).toBe(6)
   })
 })
 

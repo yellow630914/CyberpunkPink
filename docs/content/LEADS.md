@@ -42,6 +42,7 @@
 | `l_k42_hotel_raid` | 旅館坡的查房 | event | 旅館坡夜裡有市警一間一間敲門查房。 | `ev_st_42_hotel_raid` | — | `b_kabuki42_hotel_slope` | — | — | — | — | — | — | — | — | — | — |
 | `l_k42_vending_cash` | 販賣機底下的現金 | stash | 下城段的販賣機底下，有人掉了一張現金晶片。 | — | `[{"kind": "cash", "amount": 80}]` | `b_kabuki42_lower` | — | — | — | — | — | — | — | — | — | — |
 | `l_k42_alley_lockpick` | 刀巷的工具袋 | stash | 刀巷的垃圾桶旁邊，丟著一袋沒人要的開鎖工具。 | — | `[{"kind": "item", "id": "tool_lockpick_set_1", "qty": 1}]` | `b_kabuki42_knife_alley` | — | — | — | — | — | — | — | — | — | — |
+| `l_k42_perf_recall_list` | 下一季的回收名單 | info | 琉璃宮五樓的主管喝多了，說起下一季要續約與要「回收」的人偶名單。 | — | `[{"kind": "memory", "text": "琉璃宮五樓的主管喝多了，說起下一季要續約與要「回收」的人偶名單。"}]` | `b_kabuki42_upper` | — | 名單上的名字與日期（QUESTS pth_performer 3a；名媛「第零號面具」）。 | — | — | — | — | — | — | — | — |
 
 ### 櫻町（`sakuramachi`）
 

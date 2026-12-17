@@ -29,7 +29,7 @@ import { useGuides } from '../lib/useGuides'
  * 身體：人形與十一個部位的槽（CYBERWARE 第 1 節；character/BodyTab.vue，讀引擎的 cyberView），沉溺、藥與傷勢也在那一頁。這個檔案只有接線。
  * 裝備：穿著 10、飾品 5、攜帶 3＋快取格（EQUIPMENT 第 2～4 節），整個分頁讀引擎（character/GearTab.vue）。
  */
-const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string; gearSelect?: { group: 'worn' | 'acc' | 'carry'; slot: string } }>()
+const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string; gearSelect?: { group: 'worn' | 'acc' | 'carry'; slot: string }; who?: string }>()
 const g = useGame()
 const ui = useUi()
 const eng = useEngine()
@@ -86,7 +86,7 @@ const sinkNow = computed(() => eng.body.sink())
         <div class="layers" data-card-layers><span class="k">承受層數</span><i v-for="n in (me?.afterglowCap ?? 0)" :key="n" :class="{ on: n <= (me?.afterglow ?? 0) }" /><span class="k" data-card-afterglow>餘韻 {{ me?.afterglow ?? 0 }}</span></div>
         <TrackBar label="沉溺" :value="sinkNow?.value ?? 0" :max="100" color="var(--sink)" :marks="[sinkNow?.floor ?? 0]" class="mt" data-card-sink />
         <div class="k sinkk" data-card-floor>下限 {{ sinkNow?.floor ?? 0 }}<Hint title="沉溺的下限">裝上的義體每一件都墊高下限（沉溺成本），拆掉拿回來。抑制劑讓下限暫時降低。下限左邊那一段是鎖住的。</Hint></div>
-        <BodyworkStatus />
+        <BodyworkStatus :who="props.who" />
         <p class="h mt">特質</p>
         <div class="chips"><span v-for="t in ch.traits.good" :key="t" class="tag" style="color: var(--ram)">{{ t }}</span><span v-for="t in ch.traits.bad" :key="t" class="tag warn">{{ t }}</span></div>
       </aside>
