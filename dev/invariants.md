@@ -5229,3 +5229,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3752 | 0ke-C：狀態列不撐寬：中間的資訊群可以收縮、右邊的鈴鐺與選單群固定；頁面層 overflow-x: clip（橫向超出的連程式也捲不動）。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
 | 3753 | 0ke-C：Esc：家園擺設開著、人不在家裡面時關掉擺設；人在家裡面不做事（也不開選單）；對話框、選單照舊先關。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
 | 3754 | 0ke-C：快速存檔：輿論戰頁只有真的有進行中的輿論戰才算戰鬥；還沒開打的準備頁照常能存。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3755 | 0ke-S：第一次啟動把舊的四個鍵搬進 IndexedDB（一份一筆），成功後刪掉 localStorage 的鍵。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3756 | 0ke-S：IndexedDB 寫不進去時舊資料留在 localStorage（不刪），下次啟動再搬。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3757 | 0ke-S：saveTo 寫不進瀏覽器：回傳一句話、格子維持原樣（不是只在記憶體裡有）。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3758 | 0ke-S：autosave 寫不進瀏覽器：不丟例外、回傳 false、自動格維持原樣。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3759 | 0ke-S：自動存檔可以刪除；刪第一份後第二份往前補，下一次自動存檔不會丟掉它。 | 0ke-S | ui/src/stores/saves.test.ts |

@@ -276,9 +276,10 @@ describe('開新局選包與載入報告', () => {
     expect(saveNotes(e.report.save, id => `名字${id}`)).toEqual(['這份存檔用過的世界包「名字p1」現在找不到，這次照原版內容讀進來；已寫在紀錄裡的字不會改。', '這份存檔用過的世界包「名字p2」版本不一樣了（存檔記的是 v1，現在是 v2），這次用現在的版本讀進來；已寫在紀錄裡的字不會改。'])
     expect(saveNotes(undefined)).toEqual([])
   })
-  it('讀檔對不上存檔記的包：提醒一次並打開載入報告（只提醒，不擋）', () => {
+  it('讀檔對不上存檔記的包：提醒一次並打開載入報告（只提醒，不擋）', async () => {
     const e = useEngine()
     const sv = useSaves()
+    await sv.whenReady
     const ui = useUi()
     e.usePacks([pack('p1')])
     e.newGame({ seed: 5 })

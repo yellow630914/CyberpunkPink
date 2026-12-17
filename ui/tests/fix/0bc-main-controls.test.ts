@@ -37,10 +37,11 @@ describe('0bc-1 存讀檔按鈕在右上角', () => {
     const m = new Map<string, string>()
     ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) }, removeItem: (k: string) => { m.delete(k) } }
     const sv = useSaves()
+    await sv.whenReady
     sv.autos.splice(0, 2, null, null)
-    sv.removeQuick()
+    await sv.removeQuick()
     expect(sv.quickLoad()).toBe('還沒有快速存檔。')
-    expect(sv.quickSave()).toContain('快速存檔')
+    expect(await sv.quickSave()).toContain('快速存檔')
     expect(sv.quick).not.toBeNull()
     expect(sv.autos[0]).toBeNull()
     expect(sv.quickLoad()).toBeNull()

@@ -36,11 +36,11 @@ const importError = ref<string | null>(null)
 
 /** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
 const clash = ref<{ slot: number; saved: SavedWorld; now: WorldKind } | null>(null)
-function save(i: number, confirmed = false) {
+async function save(i: number, confirmed = false) {
   const c = confirmed ? null : sv.worldClash(i)
   if (c) { clash.value = { slot: i, ...c }; return }
   clash.value = null
-  const e = sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info')
+  const e = await sv.saveTo(i); ui.toast(e ?? `存到了第 ${i + 1} 格。`, e ? 'warn' : 'info')
 }
 /** 讀檔成功：對話框一律關掉；在標題畫面讀的再導到遊戲畫面，在遊戲中讀的留在原頁（使用者 2026-12-11 裁決，取代待修清單 0l 的舊做法）。失敗不會走到這裡，視窗留著顯示原因 */
 function landed() {
@@ -51,6 +51,9 @@ function landed() {
   if (to !== null && router) void router.push(to).then(() => nextTick()).then(() => sv.reopenPackReport())
   else sv.reopenPackReport()
 }
+/** 刪一份存檔（手動格、快速格、自動格）：寫不進瀏覽器就說原因，格子維持原樣 */
+async function del(what: Promise<string | null>) { const e = await what; if (e) ui.toast(e, 'warn') }
+async function autosaveNow() { const ok = await sv.autosave(); ui.toast(ok ? '自動存了一份。' : '自動存檔沒存進去（瀏覽器存不了：私密視窗或空間不夠）。', ok ? 'info' : 'warn') }
 function loadQuick() { const e = sv.quickLoad(); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 function load(list: 'slots' | 'autos' | 'current', i: number) { const e = sv.loadFrom(list, i); ui.toast(e ?? '讀回來了。', e ? 'warn' : 'info'); if (!e) landed() }
 // 帶圖（M1）：勾了才取圖、換成存檔裡的文字；預設不勾（圖會讓檔案變很大）
@@ -114,6 +117,8 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
     <template #header><Tabs v-model="tab" :tabs="TABS" /></template>
     <section class="panel cut pad">
       <template v-if="tab === 'slots'">
+        <p v-if="!sv.ready" class="setgrp" data-saves-loading>讀取存檔中…</p>
+        <p v-else-if="sv.loadError" class="setgrp" data-saves-error>{{ sv.loadError }}</p>
         <p class="setgrp">手動存檔<Hint>存檔只存在這台機器的瀏覽器裡；要換機器就用「匯出與匯入」。設定的「存檔」分頁用的是同一組格子。</Hint></p>
         <div class="grid2">
         <div v-for="(slot, i) in sv.slots" :key="'m' + i" class="setrow">
@@ -133,7 +138,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
           <span class="val">{{ sv.quick ? sv.quick.label : '空' }}<small v-if="sv.quick?.savedAt" class="when">{{ fmtTime(sv.quick.savedAt) }}</small></span>
           <span class="segs">
             <ReasonButton sm :reason="sv.quick ? null : '還沒有快速存檔。'" data-quick-load @go="loadQuick()">讀取</ReasonButton>
-            <ReasonButton sm :reason="sv.quick ? null : '這一格是空的。'" data-quick-del @go="sv.removeQuick()">刪除</ReasonButton>
+            <ReasonButton sm :reason="sv.quick ? null : '這一格是空的。'" data-quick-del @go="del(sv.removeQuick())">刪除</ReasonButton>
           </span>
         </div>
         </div>
@@ -147,10 +152,13 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
         <div v-for="(slot, i) in sv.autos" :key="'a' + i" class="setrow">
           <span class="nm">自動 {{ i + 1 }}</span>
           <span class="val">{{ slot ? slot.label : '空' }}</span>
-          <span class="segs"><ReasonButton sm :reason="slot ? null : '這一格是空的。'" @go="load('autos', i)">讀取</ReasonButton></span>
+          <span class="segs">
+            <ReasonButton sm :reason="slot ? null : '這一格是空的。'" @go="load('autos', i)">讀取</ReasonButton>
+            <ReasonButton sm :reason="slot ? null : '這一格是空的。'" data-auto-del @go="del(sv.removeAuto(i))">刪除</ReasonButton>
+          </span>
         </div>
         </div>
-        <div class="go"><button type="button" class="btn sm" @click="sv.autosave(); ui.toast('自動存了一份。')">現在自動存一次</button><button type="button" class="btn sm" data-open-packs @click="ui.open('packs')">世界包與載入報告</button></div>
+        <div class="go"><button type="button" class="btn sm" @click="autosaveNow()">現在自動存一次</button><button type="button" class="btn sm" data-open-packs @click="ui.open('packs')">世界包與載入報告</button></div>
       </template>
 
       <template v-else-if="tab === 'io'">

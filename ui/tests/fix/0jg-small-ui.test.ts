@@ -55,9 +55,10 @@ describe('0jg', () => {
     expect(notes.join('')).not.toContain('照現在載得到的資料讀')
   })
 
-  it('不變式 3640：從讀檔畫面讀完關窗之後也打開載入報告（和 F9 一樣）', () => {
+  it('不變式 3640：從讀檔畫面讀完關窗之後也打開載入報告（和 F9 一樣）', async () => {
     expect(saveDlgSrc).toMatch(/ui\.closeAll\(\)[\s\S]*sv\.reopenPackReport\(\)/) // 0ji：標題畫面讀的等換頁完成才打開
     const sv = useSaves()
+    await sv.whenReady
     const ui = useUi()
     const e = useEngine()
     sv.reopenPackReport()

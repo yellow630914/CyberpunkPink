@@ -28,10 +28,11 @@ describe('E7 讀檔原子、weekday（補測）', async () => {
   const { useSaves } = await import('./saves')
   const { legacyProblem } = await import('../lib/engineSave')
 
-  it('引擎那一半壞掉：回傳錯誤、兩邊都不動', () => {
+  it('引擎那一半壞掉：回傳錯誤、兩邊都不動', async () => {
     ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     setActivePinia(createPinia())
     const g = useGame(), e = useEngine(), s = useSaves()
+    await s.whenReady
     const raw = JSON.parse(s.pack('手動').raw) as { engine: string }
     raw.engine = '{壞掉'
     const before = JSON.stringify(e.state)
@@ -39,10 +40,11 @@ describe('E7 讀檔原子、weekday（補測）', async () => {
     expect(JSON.stringify(e.state)).toBe(before)
     expect(g.money.acc).toBe(4320)
   })
-  it('假存檔那一半形狀不對：整份不讀、引擎不動', () => {
+  it('假存檔那一半形狀不對：整份不讀、引擎不動', async () => {
     ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     setActivePinia(createPinia())
     const e = useEngine(), s = useSaves()
+    await s.whenReady
     const raw = JSON.parse(s.pack('手動').raw) as { legacy: Record<string, unknown> }
     raw.legacy.inventory = 'x'
     const before = JSON.stringify(e.state)
