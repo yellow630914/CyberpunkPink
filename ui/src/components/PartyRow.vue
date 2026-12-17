@@ -29,7 +29,7 @@ defineProps<{ m: PartyMember }>()
 .nm { display: flex; align-items: center; gap: var(--space-3); font-weight: 800; font-size: var(--fs-ui); }
 .role { margin-left: auto; color: var(--ink-3); font-weight: 700; font-size: var(--fs-fine); }
 .sink { width: 46px; height: 10px; position: relative; border-left: 1px solid #F06AA0; border-right: 1px solid #F06AA0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cg fill='none' stroke='%23F06AA0' stroke-width='1.4' stroke-linecap='round' opacity='0.22'%3E%3Cpath d='M0 5Q3 0 6 5T12 5'/%3E%3Cpath d='M3 2.6V5.4M9 7.4V4.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/12px 10px repeat-x; flex: none; }
-.sink b { position: absolute; inset: 0 auto 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cg fill='none' stroke='%23F06AA0' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M0 5Q3 0 6 5T12 5'/%3E%3Cpath d='M3 2.6V5.4M9 7.4V4.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/12px 10px repeat-x; animation: flow 1.1s linear infinite; filter: drop-shadow(0 0 3px #F06AA088); }
+.sink b { position: absolute; inset: 0 auto 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cg fill='none' stroke='%23F06AA0' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M0 5Q3 0 6 5T12 5'/%3E%3Cpath d='M3 2.6V5.4M9 7.4V4.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/12px 10px repeat-x; animation: fx-flow 1.1s linear infinite; filter: drop-shadow(0 0 3px #F06AA088); }
 .sv { font: 800 var(--fs-tiny) var(--mono); color: #F58DBA; }
 .hb { height: 8px; border-radius: 4px; background: #2E2339; margin-top: var(--space-2); position: relative; overflow: hidden; }
 .hb b { position: absolute; inset: 0 auto 0 0; border-radius: 4px 0 0 4px; }
@@ -42,7 +42,5 @@ defineProps<{ m: PartyMember }>()
 .ag { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .ag i { width: 9px; height: 6px; border-radius: 2px; background: var(--bg-2); }
 .ag i.on { background: var(--load); }
-@keyframes flow { to { background-position: 12px 0; } }
 :root[data-reduce-motion="true"] .sink b { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sink b { animation: none; } }
 </style>

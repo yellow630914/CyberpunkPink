@@ -296,9 +296,7 @@ function over(e: MouseEvent) {
 .ly-route { position: absolute; inset: 30%; pointer-events: none; z-index: 2; border: 2px dashed var(--warn); border-radius: 50%; }
 .ly-arrow { position: absolute; left: 2px; bottom: 0; z-index: 3; font: 900 var(--fs-micro) var(--mono); color: var(--warn); pointer-events: none; }
 .ly-star { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; font: 900 clamp(12px, 1.8vw, 20px) var(--font); color: var(--ap); text-shadow: 0 0 4px var(--bg-term); pointer-events: none; }
-.ly-star.flash { animation: ly-flash .4s ease-in-out 4; }
-@keyframes ly-flash { 50% { transform: scale(1.7); color: #fff; } }
-@media (prefers-reduced-motion: reduce) { .ly-star.flash { animation: none; transform: scale(1.5); } }
+.ly-star.flash { animation: fx-flash .4s ease-in-out 4; }
 .ly-lock { position: absolute; left: 1px; top: 0; z-index: 3; font: 900 var(--fs-micro) var(--mono); padding: 0 var(--space-1); border-radius: 2px; pointer-events: none; }
 .ly-lock.locked { background: var(--warn); color: var(--bg-term); }
 .ly-lock.open { background: var(--ram); color: var(--bg-term); }
@@ -327,7 +325,6 @@ function over(e: MouseEvent) {
 .t-npc span { background: var(--b); color: var(--on-a); }
 .tok.near span { box-shadow: 0 0 0 2px var(--bg-term), 0 0 0 4px var(--a-hi); }
 .tn { position: absolute; right: 0; top: 0; min-width: 14px; height: 14px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); z-index: 1; }
-@media (prefers-reduced-motion: reduce) { .tok { transition: none; } }
 .t-me { z-index: 6; }
 .t-me span { background: var(--a); color: #fff; box-shadow: 0 0 0 2px var(--bg-term), 0 0 10px var(--a); }
 .t-ally span { background: var(--ram); }

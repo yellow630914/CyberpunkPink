@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { useEngine } from '../stores/engine'
@@ -14,12 +15,25 @@ import { useGuides, GUIDE_CATEGORY_NAME } from '../lib/useGuides'
 const props = defineProps<{ entryId: number; stacked?: boolean; guideId?: string }>()
 const st = useSettings()
 const ui = useUi()
-const { markSeen } = useGuides()
+const { markSeen, unoffer } = useGuides()
+const route = useRoute()
+const path0 = route.path
 const eng = useEngine()
 const meta = computed(() => (props.guideId ? eng.guides.of(props.guideId) : null))
 const pages = computed(() => meta.value?.pages ?? [])
 const i = ref(0)
-if (props.guideId && meta.value) markSeen(props.guideId)
+/** 0kd：玩家真的看到才算看過（框開著超過一小段、或按了知道了／下一頁）；一開就被換頁關掉的不算，回主畫面再跳 */
+const SEEN_MS = 600
+let seen = false
+let timer: ReturnType<typeof setTimeout> | null = null
+function see() { if (seen) return; seen = true; if (timer) clearTimeout(timer); if (props.guideId && meta.value) markSeen(props.guideId) }
+onMounted(() => { timer = setTimeout(see, SEEN_MS) })
+onBeforeUnmount(() => {
+  if (timer) clearTimeout(timer)
+  if (!seen && props.guideId && route.path !== path0) unoffer(props.guideId)
+})
+function next() { see(); i.value++ }
+function done() { see(); ui.close(props.entryId) }
 const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guidePopups = !v } })
 </script>
 
@@ -37,8 +51,8 @@ const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guideP
       <label class="chk"><input v-model="noPopup" type="checkbox">之後不要再跳出指南（直接收進備忘錄）</label>
       <span class="grow" />
       <ReasonButton free sm :reason="i === 0 ? '這是第一頁。' : null" @go="i--">上一頁</ReasonButton>
-      <button v-if="i < pages.length - 1" type="button" class="btn sm" @click="i++">下一頁</button>
-      <button type="button" class="btn sm pri" @click="ui.close(entryId)">知道了</button>
+      <button v-if="i < pages.length - 1" type="button" class="btn sm" @click="next">下一頁</button>
+      <button type="button" class="btn sm pri" @click="done">知道了</button>
     </template>
   </Dialog>
 </template>

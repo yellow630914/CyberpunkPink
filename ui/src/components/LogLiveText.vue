@@ -82,9 +82,7 @@ function rewrite(): void {
 .lt { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); max-width: 720px; }
 .live { line-height: var(--lh-prose); overflow-wrap: anywhere; }
 .live p { margin: 0 0 var(--space-3); }
-.live.writing p:last-child::after { content: '▍'; margin-left: var(--space-1); color: var(--a); animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .live.writing p:last-child::after { animation: none; } }
+.live.writing p:last-child::after { content: '▍'; margin-left: var(--space-1); color: var(--a); animation: fx-blink 1s steps(1) infinite; }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .st { font-size: var(--fs-sm); font-weight: 800; color: var(--ink-3); }
 .st.writing { color: var(--a); }

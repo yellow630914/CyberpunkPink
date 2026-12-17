@@ -4,7 +4,7 @@
 import type { BattleInput, BattleTarget, BattleUnit } from '../types'
 import { poolShort, wielded } from './field'
 import type { BattleActionDef } from './registry'
-import { actionCost, actionTags, flashBlock, hullBlock } from './registry'
+import { actionCost, actionIcon, actionTags, flashBlock, hullBlock } from './registry'
 import { STATUS_BREAK_ATTACK } from './rules'
 import type { BattleRun } from './run'
 
@@ -46,10 +46,13 @@ export function performAction(run: BattleRun, unit: BattleUnit, def: BattleActio
   // 行動開始之前就帶著的狀態：做完之後 breaks_on 對到這個行動的標籤的結束（M7-DD7；這個行動自己給的不算）
   const carried = new Set(unit.statuses)
   // 行動本身與做完的掛點都帶著行動的標籤（這一下讓誰過載時，overload 的 tags 就是它們；M7-skill-keys K13）
+  const from = run.beats.length
   run.withActing(unit, tags, () => {
     def.run(run, unit, target, input)
     run.k.battle.emit('action.done', { run, unit, action: def.id, tags, target, input, cost, base, ...(weapon ? { weapon } : {}) })
   })
+  // 這個行動做出來的那幾拍（fx-1；Report.acts）：特效照行動的圖示分動作類型。只是紀錄，規則不看
+  if (run.beats.length > from) run.acts.push({ unit: unit.id, action: def.id, icon: actionIcon(def), from, to: run.beats.length })
   // 「打出一擊」（STATUS_BREAK_ATTACK）在攻擊結算時就處理了：這裡只對行動的標籤
   if (!unit.out && !run.over) run.breakStatuses(unit, tags.filter((t) => t !== STATUS_BREAK_ATTACK), carried)
 }

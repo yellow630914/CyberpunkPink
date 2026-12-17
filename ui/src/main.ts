@@ -6,6 +6,7 @@ import { installEntryGuard } from './lib/entry'
 import { useEngine } from './stores/engine'
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/motion.css'
 import './styles/image.css'
 
 const pinia = createPinia()

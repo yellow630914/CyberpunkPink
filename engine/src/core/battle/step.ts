@@ -113,6 +113,8 @@ function draftOf(run: BattleRun, action: string, by?: BattleUnit): ReportDraft {
     party: [], timeline: run.beats,
     changes: [{ op: 'battle', state: b, step: true }],
     outcome: { result: b.result?.outcome ?? 'step', summary: run.beats.map((x) => x.text).join('') },
+    // 哪幾拍是哪一個行動做的（fx-1）：特效分動作類型用，規則不看
+    ...(run.acts.length > 0 ? { acts: clone(run.acts) } : {}),
   }
 }
 

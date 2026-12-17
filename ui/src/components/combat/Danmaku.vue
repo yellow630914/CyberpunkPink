@@ -37,10 +37,8 @@ defineExpose({ push })
 
 <style scoped>
 .dm { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
-.dm span { position: absolute; left: 100%; white-space: nowrap; font: 900 var(--fs-md) var(--font); color: var(--ink); opacity: .92; text-shadow: 0 0 2px var(--bg-1), 0 0 4px var(--bg-1), 0 0 8px var(--bg-1); animation: fly linear forwards; will-change: transform; }
+.dm span { position: absolute; left: 100%; white-space: nowrap; font: 900 var(--fs-md) var(--font); color: var(--ink); opacity: .92; text-shadow: 0 0 2px var(--bg-1), 0 0 4px var(--bg-1), 0 0 8px var(--bg-1); animation: fx-fly linear forwards; will-change: transform; }
 .dm span.gift { color: var(--g5, var(--a)); }
 .dm span.hot { color: var(--a); font-size: var(--fs-lg); }
-@keyframes fly { to { transform: translateX(calc(-100vw - 100%)); } }
-@media (prefers-reduced-motion: reduce) { .dm span { animation-duration: 12s !important; } }
 @media (max-width: 760px) { .dm span { font-size: var(--fs-xs); } .dm span.hot { font-size: var(--fs-md); } }
 </style>

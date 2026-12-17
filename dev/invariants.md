@@ -5188,3 +5188,20 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3711 | 0ka：到一塊街區（出口、車站、計程車、開車、事件與任務的移動、讀檔站回入口），不論從哪裡進來、第一次到或再回來，店單上每一間（含牆報板）的門那一格都算看過；只多這幾格，其餘照視野。正式包每塊街區的店單和版面兩個方向對得上，內容寫的「某街區的某個設施」都在店單上。舊存檔讀檔時補門，補過的不再修。 | 0ka | engine/tests/features/0ka-doors.test.ts |
 | 3712 | 0kb：讀牆報（買線索、線人遞來同）得知一條線索時，效果的白話行和開頭那句是同一則提示就不再寫一次；記憶照樣記下。 | 0kb | engine/tests/features/0kb-lead-read.test.ts |
 | 3713 | 0kc：新收的指南在戰鬥中、或別的視窗（不是指南的對話框、事件或任務結果那種蓋全畫面的層）開著時先不跳也不算提議過，這些都關掉之後補跳；一次最多兩張，其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
+| 3714 | fx-D：介面的動畫 keyframes 只在 ui/src/styles/motion.css 定義（fx- 前綴、名字不重複）；系統的減少動態或遊戲設定「減少動態」任一開著，全站動畫與過場都關掉（彈幕改慢速飛過例外）；JS 用 lib/motion.ts 的 reducedMotion() 判斷，兩個來源都看。 | fx-D | ui/tests/fixui/fx-d-motion.test.ts |
+| 3715 | fx-1：戰鬥的特效提示照屬性 × 動作 × 結果分，落在出手與被打的單位上（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3716 | fx-1：成人場景的特效提示照動作類型分；建立連接帶雙方的部位（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3717 | fx-1：直播的打賞分大小，彈幕暴增、炎上、目標達成各一種（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3718 | fx-1：檢定的四種程度、錢、成長、拿到東西、轉場（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3719 | fx-1：讀檔、回退、被收回的報告都不推特效；同一份每次一樣、不改狀態（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3720 | 0kd-A：掃橋走事件視窗（照常過、假身分、掉頭）時，第一次開那個視窗就收「被掃到」（g_scan）；輿論戰開場收 g_opinion。 | 0kd | engine/tests/features/0kd-guides.test.ts |
+| 3721 | 0kd-A：每一局只 prime 一次：戰鬥、委託流程裡收到的紅點，回主畫面重新掛載後不被吃掉、補跳出來。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3722 | 0kd-A：讀檔（loadSeq 變）時舊紅點記成已提議、不跳。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3723 | 0kd-A：新收到的先等一小段再判斷忙不忙：同一個動作帶出來的視窗晚一拍開，指南留著不蓋上去。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3724 | 0kd-A：從標題進世界編輯器：只跳「世界編輯器」，局裡留著的舊紅點不搶位。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3725 | 0kd-A：指南框被換頁關掉、還沒看就不記成看過，也不算提議過（回主畫面再跳）；伺服端渲染不記看過。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3726 | 0kd-B：委託選面窗的內海面原因說實話：甲板在、只是剛裝上還在休養時寫「還在休養（還要約 N 小時）」，真的沒有橋或甲板才寫「隊上沒有人有橋與甲板」。 | 0kd | engine/tests/features/0kd-b.test.ts |
+| 3727 | 0kd-B：「★ 進行場景」有引擎的 sceneBlock：沒走到 ★ 給原因、走到了是 null，和 playScene 的條件一致。 | 0kd | engine/tests/features/0kd-b.test.ts |
+| 3728 | 0kd-B：快速存檔寫不進瀏覽器時不假裝存好：格子維持原樣、警告玩家失敗與原因；寫得進去才算數。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
+| 3729 | 0kd-B：收播結算卡在玩家離開那一頁（換頁）時收掉；卡片出現不到 1 秒的自動換頁不算離開。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
+| 3730 | 0kd-B：「★ 進行場景」現在做不了時灰掉並寫引擎的原因，按了不會沒反應。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |

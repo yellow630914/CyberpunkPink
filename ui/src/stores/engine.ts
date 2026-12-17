@@ -48,7 +48,7 @@ import type { SeriesRow } from '@engine/src/features/series'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { battlePlaceOf } from '@engine/src/features/commission'
-import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
+import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkBlock as commissionCheckBlock, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, sceneBlock as commissionSceneBlock, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, AlertPartsView, CommissionView, GoalView, PreviewView } from '@engine/src/features/commission'
 import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as fixerBoard, borrowOption, buyIntel as fixerBuyIntel, drop as fixerDrop, fixerRules, go as fixerGo, goBlock as fixerGoBlock, haggle as fixerHaggle, hire as fixerHire, hireOptions as fixerHireOptions, jobOf, jobsOf, repGainOf, scout as fixerScout, scoutView as fixerScoutView, splitPreview, unhire as fixerUnhire } from '@engine/src/features/fixer'
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
@@ -410,6 +410,8 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 開過幾次新局（開新局時加一；讀檔不加）：畫面的 store 看它在新局重設只屬於上一局的東西（例：被打爛的街車，M6-fix-ui 己 4） */
   const newGameSeq = ref(0)
+  /** 讀檔成功的次數（0kd：指南的「開局就有的紅點不跳」要在開新局與讀檔時各做一次） */
+  const loadSeq = ref(0)
   /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
   const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean; /** 結算那一份報告的 id（結果卡串流顯示它的正文；M7-live-text-ui-2） */ report: string } | null>(null)
   const questRoll = shallowRef<{ quest: string; node: string; text: string } | null>(null)
@@ -1105,7 +1107,7 @@ export const useEngine = defineStore('engine', () => {
     let err: string | null
     try { err = game.load(raw) } catch (e) { if (before) usePacks(before); throw e }
     if (err !== null && before) usePacks(before)
-    if (err === null) { clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
+    if (err === null) { loadSeq.value++; clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
     refresh()
     return err
   }
@@ -2391,6 +2393,8 @@ export const useEngine = defineStore('engine', () => {
     /** 「動手（擲一次）」現在按不按得下去（0eh）：先問活動的白名單（戰鬥中等），再問引擎的 checkBlock（不在標記上、目標不是動手、已經成功）；能按是 null。不擲骰、不提交 */
     checkBlock: (): string | null => { void state.value; return game.blockOf('commit:commission.check') ?? ask(() => commissionCheckBlock(game.k, game.state), null) },
     scene: () => commitDrafts(() => commissionPlayScene(game.k, game.state), '場景'),
+    /** 「★ 進行場景」現在按不按得下去（0kd-B）：先問活動的白名單，再問引擎的 sceneBlock（沒走到 ★、遭遇卡待選、場景沒開放…）；能按是 null。不提交 */
+    sceneBlock: (): string | null => { void state.value; return game.blockOf('commit:commission.scene') ?? ask(() => commissionSceneBlock(game.k, game.state), null) },
     replay: () => commitDrafts(() => commissionReplay(game.k, game.state), '再來一次'),
     /** 這一格能做的事（引擎的 grid.here.uses；id 對應 explore 的 take、plug、key、seize、open、carry、leave） */
     use: (id: string) => commitDrafts(() => exploreFeature.useHere(game.k as unknown as GridKernel, game.state, id), '這一格'),
@@ -4547,5 +4551,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

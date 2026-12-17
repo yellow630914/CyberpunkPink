@@ -479,7 +479,7 @@
 ## 被掃到（`g_scan`）
 
 - **類**：角色
-- **觸發**：`{"action": "scan."}`，第一次經過掃描點（實際是 `scan.pass`、`scan.stop`）
+- **觸發**：`{"action": "scan.", "change": {"op": "ext", "key": "security_scan"}}`，第一次經過掃描點（直接過是 `scan.pass`、`scan.stop` 報告；要選照常過、假身分、掉頭的是開事件視窗那一份帶 `security_scan` 的變更）
 - **規則**：[EQUIPMENT](../gear/EQUIPMENT.md) 6.3 節、[LIFE](../world/LIFE.md) 2.1 節、[UI](../art/UI.md) 3.11 節
 
 **1／3**

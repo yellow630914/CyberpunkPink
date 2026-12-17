@@ -171,8 +171,7 @@ const LINE_TONE: Record<string, string> = { 'auction.hammer': 'hammer', 'auction
 .warnbox { margin-top: var(--space-3); padding: var(--space-3); background: var(--bg-1); box-shadow: inset 3px 0 0 var(--warn); display: grid; gap: var(--space-2); }
 .warnbox p { margin: 0; font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.line { margin: 0 0 var(--space-2); font-size: var(--fs-sm); line-height: 1.6; animation: rise var(--dur) both; animation-delay: calc(var(--i) * var(--dur)); }
+.line { margin: 0 0 var(--space-2); font-size: var(--fs-sm); line-height: 1.6; animation: fx-rise var(--dur) both; animation-delay: calc(var(--i) * var(--dur)); }
 .line.hammer { color: var(--ap); font-weight: 800; } .line.settle { color: var(--ok); } .line.count { color: var(--warn); } .line.host { color: var(--ink-2); }
-@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 960px) { .cols { grid-template-columns: 1fr; } }
 </style>

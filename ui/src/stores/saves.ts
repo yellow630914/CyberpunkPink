@@ -154,12 +154,16 @@ export const useSaves = defineStore('saves', () => {
     if (!sv) return '這一格是空的。'
     return loadRaw(sv.data)
   }
-  /** 快速存檔（F5、狀態列的閃電存檔鈕）：存進固定的快速格，不動自動格；回傳要提示的話 */
-  function quickSave(): string {
+  /** 快速存檔的結果：ok 是真的寫進瀏覽器了；失敗時 text 是原因（不能假裝存好了：重新整理就沒有了；0kd-B） */
+  function quickSaveResult(): { ok: boolean; text: string } {
     const p = pack('手動')
-    quick.value = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
-    return persist(QUICK_KEY, quick.value) ? '快速存檔：存進了快速存檔格。' : '這個瀏覽器存不了（私密視窗或空間不夠）。'
+    const entry = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
+    // 先寫進瀏覽器，寫成功了才算數：寫不進去（空間不夠、私密視窗）時格子維持原樣，不能只在記憶體裡有、重新整理就不見
+    if (persist(QUICK_KEY, entry)) { quick.value = entry; return { ok: true, text: '快速存檔：存進了快速存檔格。' } }
+    return { ok: false, text: '快速存檔失敗：這個瀏覽器存不進去（私密視窗或空間不夠），重新整理會不見。請先到「讀檔與存檔」刪掉不要的存檔，或用匯出存成檔案。' }
   }
+  /** 快速存檔（F5、狀態列的閃電存檔鈕）：存進固定的快速格，不動自動格；回傳要提示的話（失敗時是原因，畫面用 quickSaveResult 區分警告） */
+  function quickSave(): string { return quickSaveResult().text }
   /** 快速讀檔（F9、狀態列的閃電讀檔鈕）：只讀快速格，空的就說沒有，不退去讀自動格；回傳錯誤，成功是 null */
   function quickLoad(): string | null { return quick.value ? loadRaw(quick.value.data) : '還沒有快速存檔。' }
   function removeQuick() { quick.value = null; try { localStorage.removeItem(QUICK_KEY) } catch { /* 沒有就沒有 */ }; void pruneImages() }
@@ -209,5 +213,5 @@ export const useSaves = defineStore('saves', () => {
     window.addEventListener('pagehide', flushCurrent)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCurrent() })
   }
-  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
+  return { current, currentWarning, backupCurrent, saveCurrent, flushCurrent, slots, autos, quick, removeQuick, pack, saveTo, worldClash, autosave, quickSave, quickSaveResult, quickLoad, loadRaw, reopenPackReport, imageCountOf, pruneImages, loadFrom, remove }
 })

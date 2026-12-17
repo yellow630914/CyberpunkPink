@@ -61,7 +61,7 @@ export type {
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, ratingPartsLine, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
-export { AIRGAP_TEXT, CONTACT_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkBlock, checkGoal, chooseBranch, chooseFace, contactPending, enterDraft, faceViews, finish, goalAt, goalText, goalView, milestone, playScene, replay, retreat, squadOf, targetCast } from './run'
+export { AIRGAP_TEXT, CONTACT_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkBlock, checkGoal, chooseBranch, chooseFace, contactPending, enterDraft, faceViews, finish, goalAt, goalText, goalView, milestone, playScene, replay, retreat, sceneBlock, squadOf, targetCast } from './run'
 export type { BranchInput, BranchView, FaceView, GoalAt, GoalView } from './run'
 export type { StageLogEntry } from './model'
 export { REINFORCE_MARK, TRACE_MARKS, commissionView, stageEffects } from './view'

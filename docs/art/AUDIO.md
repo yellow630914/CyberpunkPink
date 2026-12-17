@@ -1,13 +1,13 @@
 # 聲音
 
 > 上層：[GAME_DESIGN](../GAME_DESIGN.md)。依賴：[DATA](../systems/DATA.md) 第 17 節（兩種內容的欄位）、[UI](UI.md) 15.1 節（設定的「聲音」）、[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md)（戰鬥的拍子）。
-> 實作：`engine/src/core/content/audio.ts`（固定的槽與推的表）、`engine/src/shell/audio/`（從報告與狀態推出該放哪一槽）、`ui/src/audio/`（播放層）與 `ui/src/stores/audio.ts`（接引擎與瀏覽器）（M7-audio-player）。決定：DECISIONS「M7 第四批裁決」Q39～Q43；dev/adr/0024 D13 與「實作補記：M7-audio-core」。
+> 實作：`engine/src/core/content/audio.ts`（固定的槽與推的表）、`engine/src/core/content/fxCues.ts`（特效與聲音共用的分類表；fx-1）、`engine/src/shell/audio/`（從報告與狀態推出該放哪一槽）、`engine/src/shell/fx/`（特效提示，第 7 節）、`ui/src/audio/`（播放層）與 `ui/src/stores/audio.ts`（接引擎與瀏覽器）（M7-audio-player）。決定：DECISIONS「M7 第四批裁決」Q39～Q43；dev/adr/0024 D13 與「實作補記：M7-audio-core」。
 
 M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「現在該放哪一槽」，介面的播放層照著播。**實際的音檔之後再放進槽裡**（潤色那一步；音樂由使用者在本機自己產）。M7 的音效與介面音全部用程式產生的合成音，音樂與環境音的槽留空（安靜）。
 
 ## 1. 原則
 
-- **槽是固定的**（Q40）：哪個畫面、哪一拍、哪種報告結果、哪種情境放哪一槽，寫死在引擎的表裡。任務、事件、委託的資料**不能自己指定聲音**（拍子沒有 `cue` 欄位）；劇情不能用條件換音樂。之後的動畫特效照同一組槽的 id 接。
+- **槽是固定的**（Q40）：哪個畫面、哪一拍、哪種報告結果、哪種情境放哪一槽，寫死在引擎的表裡。任務、事件、委託的資料**不能自己指定聲音**（拍子沒有 `cue` 欄位）；劇情不能用條件換音樂。動畫特效和聲音用同一個分類（第 7 節），也不能由資料指定。
 - **一槽一個素材**：素材（`audio_asset`）的 id 就是槽的 id。資料與世界包只能改「這一槽放什麼」，加不了槽。
 - **四個頻道**：音樂 `bgm`、音效 `sfx`、介面 `ui`、環境 `amb`。每個頻道一條音量，加上總音量。
 - **最高準則**：玩家換的檔、世界包裡的聲音素材原樣用，不查內容、授權、大小、網址指到哪裡；只查格式（是不是一槽、欄位、播放層讀不讀得了那種網址）。授權只對我們自己的內建資料要求（第 5 節）。
@@ -22,12 +22,12 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 |---|---|---|
 | `title` | 開遊戲 | 標題的音樂 |
 | `ui` | 開遊戲 | 介面音 |
-| `common` | 開遊戲 | 檢定、錢、拿到東西、升級 |
+| `common` | 開遊戲 | 檢定、錢、拿到東西、升級；轉場（進街區、潛入、成人場景開始、開播、任務開始） |
 | `battle` | 開打之前 | 戰鬥的音效、戰鬥與首領的音樂、戰敗的音樂 |
 | `net` | 進網之前 | 內海的音效、網內與深海的音樂、網內的環境音 |
 | `city` | 在城裡 | 白天、夜晚、各區的音樂；城裡的環境音、區域狀態的環境音 |
 | `place` | 到了地方 | 住處、各設施種類的音樂；室內的環境音 |
-| `activity` | 開始那種活動 | 成人場景、委託、任務線、直播、拍賣、輿論戰、要地、靜修、搭車的音樂 |
+| `activity` | 開始那種活動 | 成人場景、委託、任務線、直播、拍賣、輿論戰、要地、靜修、搭車的音樂；成人場景與直播的音效 |
 
 ### 2.2 固定的槽
 
@@ -48,9 +48,10 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 
 | 群組 | 槽 |
 |---|---|
-| `common` | `sfx_check_critical` 檢定大成功、`sfx_check_success` 成功、`sfx_check_fail` 失敗、`sfx_check_fumble` 大失敗；`sfx_coin` 錢變多、`sfx_pay` 錢變少、`sfx_item_get` 拿到東西、`sfx_level_up` 主角升級或拿到特質 |
+| `common` | `sfx_check_critical` 檢定大成功、`sfx_check_success` 成功、`sfx_check_fail` 失敗、`sfx_check_fumble` 大失敗；`sfx_coin` 錢變多、`sfx_pay` 錢變少、`sfx_item_get` 拿到東西、`sfx_level_up` 主角的基本功提升或拿到特質（遊戲沒有等級）；轉場：`sfx_enter_block` 進到另一個街區、`sfx_dive` 潛入內海、`sfx_scene_start` 成人場景開始、`sfx_live_start` 開始直播、`sfx_quest_start` 任務開始（開打用 `sfx_battle_start`、拔線用 `sfx_net_jack_out`） |
 | `battle` | `sfx_battle_start` 開打、`sfx_victory` 打贏、`sfx_defeat` 打輸、`sfx_battle_end` 其他的結束；`sfx_hit` 命中、`sfx_crit` 要害、`sfx_graze` 擦傷、`sfx_miss` 沒打中；`sfx_cover_hit` 遮蔽擋下、`sfx_cover_break` 遮蔽被打掉、`sfx_cover_raise` 立起遮蔽；`sfx_down` 敵人倒下、`sfx_ally_down` 我方倒下；`sfx_load` 感載上升、`sfx_overload` 過載；`sfx_heal` 治療、`sfx_reload` 換彈、`sfx_item` 用道具、`sfx_status` 上狀態、`sfx_skill` 技能與支援、`sfx_move` 移動、`sfx_flee` 脫離、`sfx_reinforce` 增援；`sfx_summon` 召喚物與機體上場、`sfx_summon_down` 被打掉；`sfx_camera` 攝影臂 |
 | `net` | `sfx_net_shift` 換同步檔位、`sfx_net_jam` 干擾與扣線、`sfx_net_trace` 追蹤度上升、`sfx_net_located` 被定位、`sfx_net_jack_out` 拔線、`sfx_net_admin` 管理行動、`sfx_deep` 深海的地形 |
+| `activity` | 成人場景：`sfx_scene_lead` 主導與加快、`sfx_scene_yield` 迎合、`sfx_scene_tease` 挑逗與換衣服、`sfx_scene_hold` 克制與放慢、`sfx_scene_position` 換體位、`sfx_scene_link` 部位接上、`sfx_scene_talk` 說話、`sfx_scene_climax` 高潮與失神、`sfx_scene_swap` 主動權換手；直播：`sfx_live_tip` 打賞、`sfx_live_tip_big` 一大筆打賞、`sfx_live_flood` 彈幕暴增、`sfx_live_goal` 目標達成、`sfx_live_flame` 炎上 |
 
 音樂（`bgm`）與環境音（`amb`）：
 
@@ -83,6 +84,9 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 
 - 戰鬥事件（拍子的 `tag` 是戰鬥事件）照下表；不在表上的不出聲（例：`round`、`turn`、`wound`）。命中的那一拍帶著骰，照 tag 放，不放檢定的音。
 - 其他帶骰的拍子照成功程度：大成功 `sfx_check_critical`、成功 `sfx_check_success`、失敗 `sfx_check_fail`、大失敗 `sfx_check_fumble`。沒有骰的敘述不出聲。
+- 轉場的拍子（第 7.5 節：`battle.start`、`scene.start`、`live.go`、`live.start`、`quest.start`、`jack_out`）放轉場的槽；收播那一拍（`live.end`）有達成的目標放 `sfx_live_goal`（fx-1）。
+- 成人場景的報告（`adult`）照場景的動作放（第 7.3 節的表，`skill`、`item` 不照戰鬥事件）；主動權換手的那一拍沒有別的動作時放 `sfx_scene_swap`；其餘只看骰（fx-1）。
+- 戰鬥結束收成的那一份（`battle` 的 fold：`battle.end`、`battle.abort`）是每一步的拍子再抄一次，不逐拍放（每一步已經放過；fx-1 順手修）。
 
 | 戰鬥事件 | 槽 |
 |---|---|
@@ -115,10 +119,12 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 
 一份報告先放整份的、再逐拍放；整份的最多 2 個（`max_report_cues`），照這個順序挑：
 
-1. 錢變多 `sfx_coin`：這一份的帳戶與現金變動合計大於 0。
-2. 錢變少 `sfx_pay`：合計小於 0。
-3. 升級 `sfx_level_up`：主角的基本功升級，或拿到一個特質。
-4. 拿到東西 `sfx_item_get`：有物品加進來。
+1. 轉場（fx-1；第 7.5 節）：潛入 `sfx_dive`、拔線 `sfx_net_jack_out`（照報告的 action），進到另一個街區 `sfx_enter_block`（`location` 變更換了街區）。
+2. 直播（fx-1；第 7.4 節）：打賞 `sfx_live_tip`（熱度加 3 以上是 `sfx_live_tip_big`）、彈幕暴增 `sfx_live_flood`、炎上 `sfx_live_flame`。
+3. 錢變多 `sfx_coin`：這一份的帳戶與現金變動合計大於 0。
+4. 錢變少 `sfx_pay`：合計小於 0。
+5. 升級 `sfx_level_up`：主角的基本功提升，或拿到一個特質（遊戲沒有等級）。
+6. 拿到東西 `sfx_item_get`：有物品加進來。
 
 開新局、建角、讀檔修復這類系統的報告沒有整份的音。被收回的經歷（委託撤退、戰敗回退）不出聲。
 
@@ -147,6 +153,21 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 | `defeat` | 往下的低音 | `alarm` | 警報 |
 | `hit` | 短的打擊（雜訊加低頻） | `chime` | 鐘聲 |
 | `crit` | 重的打擊加高頻 |  | |
+
+fx-1 加的 19 個（成人場景、直播、轉場；fx-3 會重做，先聽得出不同）：
+
+| 名字 | 聽起來 | 名字 | 聽起來 |
+|---|---|---|---|
+| `sway` | 低的往上推一下 | `tip` | 一聲清脆的投幣 |
+| `yield` | 柔軟的往下滑 | `jackpot` | 一串往上的硬幣 |
+| `tease` | 輕快的兩下撥弦 | `chatter` | 一陣密集的短嗶 |
+| `breath` | 長的吐氣聲 | `goal` | 亮的三連音 |
+| `shift` | 翻身的布料摩擦 | `flame` | 低沉的燒起來的雜訊 |
+| `heartbeat` | 兩下心跳加一聲亮的連上 | `arrive` | 到站的兩聲提示 |
+| `whisper` | 很輕的氣音 | `dive` | 往下沉的掃頻加水聲 |
+| `climax` | 往上衝的琶音收在一個長音 | `allure` | 慢的往上滑 |
+| `flip` | 一上一下的翻面 | `onair` | 開播的兩聲嗶加嗡聲 |
+|  | | `mission` | 任務開始的號角 |
 
 ## 3. 音樂與環境音的順序
 
@@ -183,7 +204,7 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 
 ### 4.1 實作的對照（M7-audio-player）
 
-- `ui/src/audio/player.ts`：播放層的邏輯，不碰瀏覽器 API（後端、時鐘、網址由外面給）；`webBackend.ts` 是 Web Audio 的後端（四個頻道各一個 `GainNode` 接總的），`synth.ts` 是第 2.6 節的 37 個合成音（每一個不超過 0.8 秒）。
+- `ui/src/audio/player.ts`：播放層的邏輯，不碰瀏覽器 API（後端、時鐘、網址由外面給）；`webBackend.ts` 是 Web Audio 的後端（四個頻道各一個 `GainNode` 接總的），`synth.ts` 是第 2.6 節的 56 個合成音（每一個不超過 0.8 秒；後 19 個是 fx-1 加的）。
 - `urls.ts`（一槽的網址：玩家換的在最前，其餘原樣、相對路徑接 `ui/public/audio/`，不檢查）、`settings.ts`（音量，localStorage 的 `cpp-audio-settings-v1`）、`overrides.ts`（玩家換的檔，IndexedDB；記憶體版給沒有 IndexedDB 的環境）。
 - `stores/audio.ts`：新提交的報告（`engine.feed`）送 `Game.audio.cues`；狀態或畫面變了問 `Game.audio.music`；讀檔、開新局、換世界包後換清單；第一次點擊或按鍵解鎖；切到背景時 `suspend`。匯出給設定頁：`settings`、`setSettings`、`overrides`／`overrideRows`／`setOverride`／`removeOverride`、`log`（最近 50 個提示與原因）、`warnings`、`playing`。
 - 切到背景時靜音是設定裡的勾選（預設開；M7-audio-ui；`player.setMuteInBackground`、`settings.ts` 的 `cpp-audio-bg-v1`）。
@@ -215,8 +236,87 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 | | | | | `sfx_net_admin` | `skill` |
 | | | | | `sfx_deep` | `status` |
 
+fx-1 加的槽（一槽一個新的合成音）：
+
+| 槽 | 合成音 | 槽 | 合成音 | 槽 | 合成音 |
+|---|---|---|---|---|---|
+| `sfx_scene_lead` | `sway` | `sfx_scene_climax` | `climax` | `sfx_live_flame` | `flame` |
+| `sfx_scene_yield` | `yield` | `sfx_scene_swap` | `flip` | `sfx_enter_block` | `arrive` |
+| `sfx_scene_tease` | `tease` | `sfx_live_tip` | `tip` | `sfx_dive` | `dive` |
+| `sfx_scene_hold` | `breath` | `sfx_live_tip_big` | `jackpot` | `sfx_scene_start` | `allure` |
+| `sfx_scene_position` | `shift` | `sfx_live_flood` | `chatter` | `sfx_live_start` | `onair` |
+| `sfx_scene_link` | `heartbeat` | `sfx_live_goal` | `goal` | `sfx_quest_start` | `mission` |
+| `sfx_scene_talk` | `whisper` | | | | |
+
 ## 6. 之後
 
 - 設定的「聲音」分頁、「聲音素材」頁、狀態列的靜音鍵、製作名單、聲音紀錄（最近 50 個提示與原因）：M7-audio-ui（M7 第 48 張）。
 - 真的音檔、下載腳本與素材包（音檔不進 repo）、音樂的風格：潤色那一步（[PLAN](../plan/PLAN.md) 3.1 節）。
-- 動畫特效照同一組槽的 id 接。
+- 動畫特效：引擎的提示見第 7 節（fx-1），介面播放是 fx-2，合成音定版是 fx-3（dev/work/fx-plan.md）。
+
+## 7. 特效提示（fx-1）
+
+> 決定：DECISIONS 2026-12-17（動畫特效照樣品 `docs/mockups/fx-preview.html` 接進遊戲）；dev/adr/0124。實作：`engine/src/core/content/fxCues.ts`（固定表）、`engine/src/shell/fx/`（`fxOf`；聲音共用的分類在 `classify.ts`）、`Game.fx(reports)`。
+
+引擎從新提交的報告推出「特效提示」，介面照它播動畫（fx-2）；聲音照同一個分類放槽（第 2.4、2.5 節）。和聲音同一套原則（第 1 節）：哪一拍出哪一種特效是引擎的固定表，任務、事件、委託的資料不能指定特效；不進存檔、不產生變更、不用遊戲的亂數；讀檔與回退不推（只交來 system 的報告）、被收回的報告沒有、戰鬥結束收成的那一份不逐拍推。
+
+每個提示都有：`family`（七類加轉場）、`report`、`beat`（第幾拍；整份的是 −1）、`slot`（同一個分類的聲音槽；沒有是 null）、`why`（除錯用）。一份報告先整份的（轉場、直播、錢、成長、拿到東西）、再照拍子的順序；每份最多 24 個（`FX_MAX_CUES`）。
+
+### 7.1 戰鬥（`battle`）
+
+落在出手與被打的單位卡上（單位是戰鬥裡的 id）。欄位：`elem`（屬性）、`act`（動作類型）、`result`（結果）、`actor`、`targets`、`amount`（傷害或治療的量）、`hits`（範圍的一擊每一個對象的結果）、`beats`（這個提示涵蓋的拍子）。
+
+- **屬性**是傷害類型的 id：`physical`、`thermal`（樣品寫 heat）、`em`、`neural`、`pleasure`。命中與落空那一拍的 `data.type` 是實際打出去的類型；沒有傷害類型的（治療、移動……）是 null。
+- **結果**是聲音槽的名字拿掉 `sfx_`：`hit`、`crit`、`graze`、`miss`、`down`、`ally_down`、`overload`、`load`、`heal`、`status`、`cover_hit`……（第 2.4 節的表）。
+- **一擊**（`hit`、`crit`、`graze`、`miss`）併上接著的同一個對象的傷害（`damage`、`load`、`hull`），不另出。範圍的一擊（`data.area`）同一個行動、同一個出手的人併成一個提示：`targets` 列出打到或沒打中的每一個，`result` 取最好的那一個。倒下、過載另外各一個，跟著打出它的那一擊的動作與屬性。
+- **動作類型**：範圍的一擊是 `area`；其餘的一擊照做這個行動的圖示（報告的 `acts`：哪幾拍是哪一個行動做的），技能與快駭是 `skill`、`hack`，其他照武器（近戰 `melee`、其餘 `shoot`）。不是一擊的拍子照固定的那一種（治療 `heal`、上狀態 `status`、立遮蔽 `cover`、移動與推拉與脫離 `move`、召喚與增援 `summon`、技能與支援 `skill`（帶快駭、構裝的是 `hack`）、干擾與扣線與追蹤 `hack`），沒有固定的跟著那一擊或那個行動，都沒有是 `other`。
+
+### 7.2 檢定、錢、成長、拿到東西
+
+- 檢定（`check`）：不是戰鬥事件、不是場景動作的拍子帶骰，`act` 是成功程度（`critical`、`success`、`fail`、`fumble`）。
+- 錢（`money`）：`act` 是 `in` 或 `out`，`amount` 是帳戶與現金的合計。
+- 成長（`grow`）：主角的基本功提升（`act: skill`）或拿到特質（`perk`），列出哪幾個。遊戲沒有等級。
+- 拿到東西（`item`）：`act: get`，列出物品。
+- 和聲音同一個判斷（第 2.5 節）；system 的報告沒有。
+
+### 7.3 成人場景（`scene`）
+
+只看成人場景的報告（`adult`）。欄位：`act`、`actor`（做這一下的人）、`targets`（對象）、`parts`（部位接上時）。
+
+| 拍子 | 動作類型 | 槽 |
+|---|---|---|
+| `dominate`、`faster` | `lead` 主導 | `sfx_scene_lead` |
+| `yield` | `yield` 迎合 | `sfx_scene_yield` |
+| `tease`、`dress` | `tease` 挑逗 | `sfx_scene_tease` |
+| `restrain`、`slower` | `hold` 克制 | `sfx_scene_hold` |
+| `switch`、`night.take_switch` | `position` 換體位 | `sfx_scene_position` |
+| `skill`、`item` 接了部位 | `link` 建立連接 | `sfx_scene_link` |
+| `talk` | `talk` 說話 | `sfx_scene_talk` |
+| `climax`、`out` | `climax` 高潮（`actor` 是高潮的人，`targets` 是讓他高潮的人） | `sfx_scene_climax` |
+| `data.init_swap` 的每一筆 | `init_swap` 主動權易手（`actor` 是現在拿著的人） | `sfx_scene_swap` |
+| 沒接部位的 `skill`、`once`、`night.active`、`night.stance`、`night.reaction`／`item`、`night.item` | `skill`／`item` | `sfx_skill`／`sfx_item` |
+
+`link` 的 `parts` 一條一筆 `{ by, part, to, their }`：誰的哪個部位接到誰的哪個部位（一次兩條、一手一個的都列）。
+
+### 7.4 直播（`live`）
+
+- 打賞 `tip`：這一份 `live.add` 的打賞加上 `live.heat` 正的那幾筆（熱度 × `heat_tips`）。`size` 照這一份加的熱度：3 以上是 `big`（`sfx_live_tip_big`），其餘 `small`（`sfx_live_tip`）。**暫定**。
+- 彈幕暴增 `flood`：這一份讓觀看的檔次（冷清、熱、爆；`live_rule.tiers`）往上一檔，`from`、`to` 是哪一檔。照現在這一場的熱度往回推；開播、收播的那一份不算。
+- 炎上 `flame`：`live.heat` 的 delta 是負的（熱度往下掉）。**暫定**：遊戲裡還沒有「炎上」這個機制，先用熱度掉來代表。
+- 目標達成 `goal`：收播那一拍（`live.end`）有達成的目標（`amount` 是幾個）。
+- 開播算轉場（第 7.5 節），不在這裡。
+
+### 7.5 轉場（`transition`）
+
+| 轉場 | 從哪裡來 | 槽 |
+|---|---|---|
+| `block` 進到另一個街區（`block`、`district`；畫面在地圖框中間浮出區名再淡出） | 整份：`location` 變更換了街區 | `sfx_enter_block` |
+| `dive` 潛入內海 | 整份：action `dive.enter`、`netrun.enter` | `sfx_dive` |
+| `jack_out` 拔線 | 整份：action `dive.exit`、`netrun.logout`、`colony.unplug`；拍子：戰鬥裡的 `jack_out` | `sfx_net_jack_out` |
+| `battle` 遭遇、開打 | 拍子 `battle.start` | `sfx_battle_start` |
+| `scene` 成人場景開始 | 拍子 `scene.start` | `sfx_scene_start` |
+| `live` 開始直播 | 拍子 `live.go`、`live.start`（帶骰的有 `degree`） | `sfx_live_start` |
+| `quest` 任務開始（`quest`） | 拍子 `quest.start`（system 的報告也出） | `sfx_quest_start` |
+
+沒有日夜切換（等背景圖再做）。
+

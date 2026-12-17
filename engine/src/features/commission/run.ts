@@ -8,7 +8,7 @@
 
 import type { Change, GameState, Kernel, Launch, Origin, ReportDraft } from '../../core'
 import {
-  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet,
+  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes,
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
 import { netTeam, settleAux } from './assist'
@@ -93,7 +93,17 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
   if (face !== 'meat' && !k.activity.get(FACE_ACTIVITY[face])) return '這一面還沒有開放。'
   if (face === 'net' && state && !probing) {
     const team = netTeam(k, state)
-    if (team.length === 0) return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+    if (team.length === 0) {
+      // 甲板剛裝上還在休養：那一副算沒有（deck_grade 是 0），可是人是有的；照實說還要等多久，不要說成「沒有」（0kd-B）
+      const now = toMinutes(state.time)
+      const left = state.party.flatMap((id) => {
+        const a = state.actors[id]
+        const until = a?.conditions.find((c) => c.id === 'recovering')?.until
+        return a && isRecord(a.ext.bridge) && typeof until === 'number' && until > now ? [until - now] : []
+      })
+      if (left.length > 0) return `隊上有人的甲板還在休養（還要約 ${Math.ceil(Math.min(...left) / 60)} 小時才用得了），現在進不了內海：等休養好再來，或選別的面。`
+      return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+    }
     // 有甲板、可是手上沒有武器構裝也沒有腳本（0ik⑨）：進去之後攻擊、打牆、監視全是灰的，只能乾等被定位。選面時就說，不讓人白走一趟
     // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
     const armed = !k.content.hasKind('deck') || team.some((id) => { const lo = k.battle.loadoutOf(state, id, 'net'); return lo.weapons.length > 0 || lo.quick.length > 0 })
@@ -836,18 +846,9 @@ function sceneMods(run: Run): { fit_plus?: number; goal_start?: number } {
 /** 目標是 scene：開那場成人場景（活動 scene）；沒有人登記它就做不了。做完從 activity.end 拿到目的有沒有達成。 */
 export function playScene(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)
-  if (run.step !== 'play') throw new ActionBlocked(STEP_TEXT[run.step])
-  const goal = faceOf(run)?.goal
-  if (run.face !== 'meat' || !goal || goal.kind !== 'scene') throw new ActionBlocked('這一段的目標不是場景。')
-  if (run.scene === 'done') throw new ActionBlocked('這一場已經達成目的了。')
-  if (!k.activity.get('scene')) throw new ActionBlocked('這一段的場景還沒有開放。')
-  if (contactPending(state, run)) throw new ActionBlocked(CONTACT_TEXT)
-  // 走到 ★ 才開場景（SITES 12.5 節「每一段的目標」，暫定）：★ 算不出來（版面沒有 T）時不擋
-  const star = goalAt(k, state, run)
-  if (star && !standingAt(state, run.map!, star.sheet, star.at)) {
-    const name = star.marker ? markerFor(k, run, star.marker)?.marker.name ?? star.marker : undefined
-    throw new ActionBlocked(`要先走到${name ?? '目標的地方'}。`)
-  }
+  const block = sceneBlock(k, state)
+  if (block) throw new ActionBlocked(block)
+  const goal = faceOf(run)!.goal as Extract<GoalDef, { kind: 'scene' }>
   // 對象是這件委託的目標、還不在：先請人生出來（M7-engine-followups-5 X4）
   const cast = run.def.target && goal.with === run.def.target.id ? targetCast(k, state, run.def, goal.with) : { changes: [] }
   if ('why' in cast) throw new ActionBlocked(cast.why)
@@ -858,6 +859,28 @@ export function playScene(k: Kernel, state: GameState): ReportDraft {
       origin: { by: 'commission', ref: run.def.id, ext: { commission: run.def.id, stage: run.stage, face: 'meat' } },
     }],
   })
+}
+
+/**
+ * 「★ 進行場景」現在能不能按（0kd-B）：能按是 null，不能按是原因句（和 playScene 同一組條件；介面用它把按鈕灰掉並寫出原因，不讓按了沒反應）。
+ * 不看活動的白名單（戰鬥中等；那由 blockOf('commit:commission.scene') 問）。
+ */
+export function sceneBlock(k: Kernel, state: GameState): string | null {
+  const run = readRun(state)
+  if (!run) return NO_RUN
+  if (run.step !== 'play') return STEP_TEXT[run.step]
+  const goal = faceOf(run)?.goal
+  if (run.face !== 'meat' || !goal || goal.kind !== 'scene') return '這一段的目標不是場景。'
+  if (run.scene === 'done') return '這一場已經達成目的了。'
+  if (!k.activity.get('scene')) return '這一段的場景還沒有開放。'
+  if (contactPending(state, run)) return CONTACT_TEXT
+  // 走到 ★ 才開場景（SITES 12.5 節「每一段的目標」，暫定）：★ 算不出來（版面沒有 T）時不擋
+  const star = goalAt(k, state, run)
+  if (star && !standingAt(state, run.map!, star.sheet, star.at)) {
+    const name = star.marker ? markerFor(k, run, star.marker)?.marker.name ?? star.marker : undefined
+    return `要先走到${name ?? '目標的地方'}。`
+  }
+  return null
 }
 
 /**

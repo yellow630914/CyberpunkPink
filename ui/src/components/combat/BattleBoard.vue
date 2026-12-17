@@ -275,10 +275,8 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 /* 主砲瞄的格：標在格子上，敵方充能是紅、我方是綠；到開火之前一直在 */
 .bt-charge { display: flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--ok); padding: var(--space-1) var(--space-2); box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--bg-term)); }
 .bt-charge.e { color: var(--hp); box-shadow: inset 0 0 0 2px var(--hp); background: color-mix(in srgb, var(--hp) 12%, var(--bg-term)); }
-.bt-charge.ready { animation: bt-pulse 1.2s ease-in-out infinite; }
+.bt-charge.ready { --fx-pulse-min: .6; animation: fx-pulse 1.2s ease-in-out infinite; }
 .bt-charge small { font-weight: 700; }
-@keyframes bt-pulse { 50% { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .bt-charge.ready { animation: none; } }
 .bt-li { display: inline-block; vertical-align: -2px; margin-right: var(--space-2); width: 13px; height: 13px; }
 .why { margin: 0; color: var(--warn); }
 .bt-st span.m-bad { color: var(--hp); box-shadow: inset 0 0 0 1px var(--hp); }

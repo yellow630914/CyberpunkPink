@@ -313,9 +313,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
 .prose { line-height: var(--lh-prose); font-size: calc(17px * var(--fs-scale)); max-width: 720px; }
 .prose p { margin: 0 0 var(--space-4); }
 .say { color: #F58DBA; }
-.live.writing p:last-child::after { content: '▍'; margin-left: var(--space-1); color: var(--a); animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .live.writing p:last-child::after { animation: none; } }
+.live.writing p:last-child::after { content: '▍'; margin-left: var(--space-1); color: var(--a); animation: fx-blink 1s steps(1) infinite; }
 .netp { border-left: 3px solid var(--net); padding-left: var(--space-4); font-family: var(--mono); font-size: var(--fs-ui); color: var(--ink-2); }
 .check { display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--bg-2); max-width: 520px; margin: var(--space-4) 0; }
 .check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: var(--space-3) var(--space-5); display: grid; place-items: center; }
