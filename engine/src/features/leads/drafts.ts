@@ -12,7 +12,9 @@ import { leadBoard } from './views'
 const plain = (text: string): string => (/[。！？]$/.test(text) ? text : `${text}。`)
 
 function draft(state: GameState, kind: ReportDraft['kind'], action: string, text: string, plan: KnowPlan, from: string, extra: Change[] = []): ReportDraft {
-  const lines = [text, ...plan.lines.map(plain)]
+  // 效果的白話行和開頭那句講的是同一則提示時不再寫一次（例：info 線索的記憶就是提示本身；0kb）
+  const hint = plan.lead.hint.trim()
+  const lines = [text, ...plan.lines.filter((l) => !(hint && text.includes(hint) && l.includes(hint.slice(0, 20)))).map(plain)]
   return {
     kind, action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: action, data: { lead: plan.lead.id, from } }],
