@@ -26,6 +26,7 @@ import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
+import { reducedMotion } from '../lib/motion'
 
 /**
  * 成人場景（全頁，UI.md 第 10 節、LEWD_SYSTEM 第 3 節）：接引擎的 Game.sceneBegin／sceneStep／sceneFinish 與 features/scene（stores/engine.ts 的 scene 只轉接）。
@@ -53,7 +54,7 @@ const theirName = computed(() => (others.value.length > 0 ? others.value.map((x)
 /** 行動列與預覽裡稱呼對象的字：多人時指定了對象就是他，沒指定就是「對象」（引擎挑的那一個預覽時寫對象） */
 const addressee = computed(() => (group.value ? (target.value ? nameOf(target.value) : '對象') : theirName.value))
 const hide = computed(() => hidesIntimate(e.scene.contentOff()))
-const wait = computed(() => (route.query.fast || st.s.reduceMotion ? 0 : 450))
+const wait = computed(() => (route.query.fast || st.s.reduceMotion || reducedMotion() ? 0 : 450))
 const nameOf = (id: string): string => (id === pc.value?.id ? '你' : e.state.actors[id]?.name ?? id)
 const aiLive = computed(() => e.scene.route() !== 'pure')
 const net = computed(() => v.value?.layer === 'net')

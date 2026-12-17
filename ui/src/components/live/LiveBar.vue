@@ -72,7 +72,7 @@ async function doCut(): Promise<void> {
 .row { display: flex; align-items: center; gap: var(--space-2) var(--space-4); flex-wrap: wrap; min-width: 0; }
 .row .grow { flex: 1; }
 .onair { color: var(--hp); font-weight: 900; font-size: var(--fs-sm); display: inline-flex; align-items: center; gap: var(--space-2); }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hp); animation: pulse 1.4s ease-in-out infinite; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hp); --fx-pulse-min: .35; animation: fx-pulse 1.4s ease-in-out infinite; }
 .nm { font-weight: 800; font-size: var(--fs-xs); color: var(--ink-2); }
 .n { font-size: var(--fs-xs); color: var(--ink-2); display: inline-flex; align-items: baseline; gap: var(--space-2); }
 .n b { color: var(--ink); font-size: var(--fs-md); }
@@ -80,8 +80,6 @@ async function doCut(): Promise<void> {
 .tag.tier { background: var(--tier); color: var(--on-a); }
 .tier-cold .tag.tier { color: var(--ink); }
 .hl { color: var(--ap); }
-@keyframes pulse { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 @media (max-width: 720px) {
   .lb { padding: var(--space-2) var(--space-3); }
   .row { gap: var(--space-2) var(--space-3); }

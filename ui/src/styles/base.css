@@ -72,7 +72,6 @@ h4 { font-size: var(--fs-card); font-weight: var(--fw-title); }
 :root[data-prose-font="serif"] .prose { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
 :root[data-neon="關"] .tick { display: none; }
 
-@media (prefers-reduced-motion: reduce) { :root { --dur-fast: 0ms; --dur: 0ms; } }
 
 /* ---- 第二版共用：設定列、開關、分段鈕、步進器、量表、清單列 ---- */
 .setgrp { font-size: var(--fs-ui); font-weight: var(--fw-title); letter-spacing: 1px; color: var(--ink); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }

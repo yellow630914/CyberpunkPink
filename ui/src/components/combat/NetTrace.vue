@@ -33,13 +33,10 @@ watch(() => props.bump?.n, () => {
 <style scoped>
 .trace { display: flex; align-items: center; gap: var(--space-3); min-width: 220px; flex: 1 1 280px; max-width: 420px; }
 .bar { flex: 1; min-width: 80px; }
-.trace.pulse-up b, .trace.pulse-up .delta { animation: bump .7s ease-out; }
-.trace.pulse-down b { animation: bump-down .7s ease-out; }
+.trace.pulse-up b, .trace.pulse-up .delta { animation: fx-bump .7s ease-out; }
+.trace.pulse-down b { animation: fx-bump-down .7s ease-out; }
 .delta.up { color: var(--hp); }
 .delta.down { color: var(--ok); }
 .delta { font-weight: 900; font-size: var(--fs-sm); }
-@keyframes bump { 0% { transform: scale(1.7); color: var(--hp); } 100% { transform: scale(1); } }
-@keyframes bump-down { 0% { transform: scale(1.4); color: var(--ok); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .trace b, .trace .delta { animation: none !important; } }
 @media (max-width: 720px) { .trace { flex-basis: 100%; max-width: none; } }
 </style>

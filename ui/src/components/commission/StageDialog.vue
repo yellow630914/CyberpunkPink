@@ -247,7 +247,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 }
 @media (max-width: 720px) {
   .ov { padding: 0; gap: 0; align-content: end; align-items: stretch; }
-  .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: sheet-up var(--dur-fast, .2s) ease-out; }
+  .card { max-height: none; min-height: 60dvh; border-radius: 12px 12px 0 0; animation: fx-sheet-up var(--dur-fast, .2s) ease-out; }
   /* 0i8：手機上預覽地圖的高度要小於外框（34dvh）；原本 62dvh 的地圖被 overflow 切掉下半，入口在下半就看不到 */
   .pv { --pv-fit: 26dvh; max-height: 34dvh; overflow: hidden; padding: var(--space-2); }
   .faces3 { grid-template-columns: minmax(0, 1fr); }
@@ -256,6 +256,4 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
   .lrow { min-height: 52px; }
   .bar { left: 0; right: 0; }
 }
-@keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 </style>

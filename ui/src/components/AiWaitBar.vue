@@ -74,18 +74,15 @@ async function rules(): Promise<void> {
 </template>
 
 <style scoped>
-.waitbar { position: fixed; top: var(--space-5); left: 50%; transform: translateX(-50%); z-index: calc(var(--z-dialog) + 6); width: min(92vw, 560px); display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: 12px; background: var(--bg-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--a), 0 6px 18px color-mix(in srgb, var(--scrim) 60%, transparent); animation: wait-in .18s .25s backwards; }
+.waitbar { position: fixed; top: var(--space-5); left: 50%; transform: translateX(-50%); z-index: calc(var(--z-dialog) + 6); width: min(92vw, 560px); display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: 12px; background: var(--bg-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--a), 0 6px 18px color-mix(in srgb, var(--scrim) 60%, transparent); animation: fx-fade-in .18s .25s backwards; }
 .waitbar.paused { box-shadow: inset 0 0 0 2px var(--hp), 0 6px 18px color-mix(in srgb, var(--scrim) 60%, transparent); }
 .line { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: baseline; }
 .badge { padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--a); color: var(--on-a); font-weight: 900; font-size: var(--fs-fine); }
 .paused .badge { background: var(--hp); }
 .ttl { font-size: var(--fs-ui); }
 .now { margin: 0; font-weight: 800; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-sm); }
-.spin { width: 10px; height: 10px; border-radius: 50%; background: var(--a); animation: pulse 1s ease-in-out infinite; }
+.spin { width: 10px; height: 10px; border-radius: 50%; background: var(--a); animation: fx-pulse 1s ease-in-out infinite; }
 .why { margin: 0; color: var(--hp); font-weight: 700; font-size: var(--fs-sm); }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 p { margin: 0; }
-@keyframes pulse { 50% { opacity: .2; } }
-@keyframes wait-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .waitbar { animation-duration: .01ms; } }
 </style>

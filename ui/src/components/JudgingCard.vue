@@ -4,6 +4,7 @@ import type { StepStatus } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { judgingScrollKey } from '../lib/engineView'
+import { reducedMotion } from '../lib/motion'
 
 /**
  * 判定卡（M7-live-text；AI_TASKS 2.9 節）：最新一條鏈還在決定結果（判定中）或停在半路時，放在日誌最新的那一頭（下一則紀錄會出現的地方）。
@@ -33,7 +34,7 @@ const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
 const card = ref<HTMLElement | null>(null)
 const think = ref<HTMLElement | null>(null)
-const reduced = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const reduced = reducedMotion
 let pinned = true
 watch(() => judgingScrollKey(view.value), async (k, old) => {
   if (!k || k === old) return
@@ -169,11 +170,9 @@ function cancel(): void {
 .steps .done { --kc: var(--ok); } .steps .running { --kc: var(--a); } .steps .failed { --kc: var(--hp); } .steps .fallback { --kc: var(--ap); } .steps .skipped { opacity: .55; }
 .steps .after { opacity: .55; --kc: var(--line-2); }
 .now { margin: 0; font-weight: 800; display: flex; align-items: center; gap: var(--space-2); }
-.spin { width: 10px; height: 10px; border-radius: 50%; background: var(--a); animation: pulse 1s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .2; } }
+.spin { width: 10px; height: 10px; border-radius: 50%; background: var(--a); animation: fx-pulse 1s ease-in-out infinite; }
 .think summary { cursor: pointer; font-weight: 800; font-size: var(--fs-sm); color: var(--ink-2); }
 .think p { white-space: pre-wrap; font-size: var(--fs-sm); color: var(--ink-3); margin: var(--space-2) 0 0; max-height: 14em; overflow: auto; }
 .fail .why { margin: 0 0 var(--space-2); color: var(--hp); font-weight: 700; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 </style>

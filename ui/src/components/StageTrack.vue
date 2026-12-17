@@ -34,7 +34,7 @@ const nameOf = (id: string): string => props.branchName?.(id) ?? ''
 .dia { position: relative; z-index: 1; width: 34px; height: 34px; padding: 0; border: 0; display: grid; place-items: center; transform: rotate(45deg); background: var(--bg-3); color: var(--ink-3); font: 900 var(--fs-sm) var(--font); cursor: default; }
 .dia span { transform: rotate(-45deg); }
 .nd.done .dia { background: var(--b); color: var(--c); cursor: pointer; }
-.nd.current .dia { background: var(--a); color: var(--on-a); animation: pulse 2.4s ease-in-out infinite; }
+.nd.current .dia { background: var(--a); color: var(--on-a); animation: fx-ring 2.4s ease-in-out infinite; }
 .nd.key .dia { box-shadow: 0 0 0 2px var(--ap); color: var(--ap); }
 .nd.key.current .dia { color: var(--on-a); }
 .nm { font-size: var(--fs-xs); font-weight: 800; overflow-wrap: anywhere; }
@@ -45,8 +45,6 @@ small { font-size: var(--fs-fine); color: var(--ink-3); overflow-wrap: anywhere;
 .faces { display: flex; gap: var(--space-2); justify-content: center; }
 .faces em { font-style: normal; font: 900 var(--fs-micro) var(--mono); min-width: 18px; padding: var(--space-1) var(--space-2); border-radius: 3px; color: var(--bg); }
 .faces em.m { background: var(--ink-2); } .faces em.n { background: var(--net); } .faces em.o { background: var(--ep); }
-@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a) 60%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--a) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .nd.current .dia { animation: none; } }
 @media (max-width: 720px) {
   .dia { width: 26px; height: 26px; }
   .line { top: 13px; }

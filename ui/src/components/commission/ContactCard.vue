@@ -38,12 +38,10 @@ const gradeText = (g: number | null): string => (g === null ? '' : `（${g} 級�
 <style scoped>
 @media (max-width: 720px) {
   .ov { padding: 0; place-items: end stretch; }
-  .card { width: 100%; max-height: 90dvh; border-radius: 12px 12px 0 0; animation: sheet-up var(--dur-fast, .2s) ease-out; }
+  .card { width: 100%; max-height: 90dvh; border-radius: 12px 12px 0 0; animation: fx-sheet-up var(--dur-fast, .2s) ease-out; }
   .choices { display: grid; grid-template-columns: 1fr; }
   .choices :deep(.btn) { min-height: 48px; }
 }
-@keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 .ov { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .card { width: min(480px, 100%); display: grid; gap: var(--space-3); max-height: 90dvh; overflow: auto; }
 .who { margin: 0; }
