@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tidyTitle } from '../../lib/displayName'
+import { hintShown } from '../../lib/hoursShown'
 import { computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import type { QuestLogEntry } from '@engine/src/features/quest'
@@ -68,7 +69,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
               <b>{{ n.title }}</b>
               <small v-if="n.where">{{ n.where.name }}</small>
               <small v-if="n.waiting" class="wait" data-journal-waiting>還缺：{{ n.waiting }}</small>
-              <small v-if="n.where?.hint" data-journal-hint>{{ n.where.hint }}</small>
+              <small v-if="n.where?.hint" data-journal-hint>{{ hintShown(n.where.hint) }}</small>
               <small v-if="n.allies?.length">要帶：{{ n.allies.map(a => a.name).join('、') }}</small>
               <small v-if="n.deadline" class="dl" :class="{ urgent: n.deadline.urgent }" data-journal-deadline :data-urgent="n.deadline.urgent">{{ deadlineText(n.deadline) }}</small>
               <button v-if="n.where && q.status === 'active'" type="button" class="btn sm" data-journal-guide @click.stop="guide(q, n)">帶我去</button>

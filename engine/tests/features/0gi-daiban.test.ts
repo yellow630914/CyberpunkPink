@@ -118,7 +118,7 @@ describe('0gi／0jn：代班（org_pleasure 3c）玩家路徑', () => {
     walkNextTo(g, 'npc_monroe')
     const q = org(g)
     expect(q.open.map((n: any) => n.node)).toEqual(['3c'])
-    expect(q.open[0]).toMatchObject({ awaits: true, where: { kind: 'block', facility: 'F1' } })
+    expect(q.open[0]).toMatchObject({ awaits: true, where: { kind: 'npc', id: 'npc_monroe' } }) // 0jv：3c 改掛夢露（她在半夢櫃台排班），帶路走到她旁邊
     expect(q.open[0].waiting).toMatch(/人偶館/)
     const np = nearbyPeople(g.k, g.state)
     const monroe = [...np.near, ...np.folded].find((p) => p.id === 'npc_monroe')!

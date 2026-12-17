@@ -66,12 +66,13 @@ function walkNextTo(g: Game, npc: string): void {
 }
 
 describe('0ju-A ①：「狗仔，或者代班」掛在夢露身上', () => {
-  it('資料：任務點 3 的 at 是夢露；3c、3d、3e 照舊在半夢的街區', () => {
+  it('資料：任務點 3 與 3c 的 at 是夢露（3c 改掛夢露：0jv，不變式 3700）；3d、3e 照舊在半夢的街區', () => {
     const q = FORMAL.content.quest!.find((x) => x.id === 'org_pleasure')!
     const node = (id: string): Record<string, any> => q.nodes.find((n: Record<string, any>) => n.id === id)
     expect(node('3').at).toEqual({ where: 'npc', npc: 'npc_monroe' })
     expect(node('2').at).toEqual({ where: 'npc', npc: 'npc_amber' })
-    expect(node('3c').at.where).toBe('block')
+    expect(node('3c').at).toEqual({ where: 'npc', npc: 'npc_monroe' })
+    expect(node('3d').at.where).toBe('block')
   })
 
   it('玩家路徑：琥珀那步做完，日誌的地點是「跟著 夢露」；人在店內站到夢露旁有「任務：狗仔，或者代班」，按得開', () => {

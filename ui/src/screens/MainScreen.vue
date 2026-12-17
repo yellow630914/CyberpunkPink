@@ -40,6 +40,7 @@ import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
 import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
+import { hintShown, hoursShown } from '../lib/hoursShown'
 import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
 import { netPlaceNote } from '../lib/netPlace'
@@ -223,7 +224,7 @@ function pickMarker(m: QuestMarker) {
   if (cell) go([cell.x, cell.y])
   else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)
   else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') void goToPlace(m)
-  else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${m.where.hint}）` : ''}`)
+  else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${hintShown(m.where.hint)}）` : ''}`)
 }
 /**
  * 引擎的「某人此刻在哪」（whereNowView；store 的 people.whereNow，0h9）。store 還沒接這一個讀法之前是 undefined，
@@ -596,7 +597,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p v-if="netPlace" class="h" data-net-place>{{ netPlace.district }}・{{ netPlace.block }}</p>
             <p v-else-if="w.room" class="h">{{ placeTitle(w).title }}</p>
             <p v-else class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
-            <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ placeTitle(w).hours }}</span>
+            <span v-if="placeTitle(w).hours" class="hours" data-place-hours>{{ hoursShown(placeTitle(w).hours!) }}</span>
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
             <DistrictStateTags :rows="districtRows" :district="w.district?.id" />
             <CityEventTags :rows="cityEventRows" />
