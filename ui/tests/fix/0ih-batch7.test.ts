@@ -120,7 +120,7 @@ describe('其他畫面的結構', () => {
   it('--stage-bar-h 在代幣裡有定義', () => { expect(readFileSync(new URL('../../src/styles/tokens.css', import.meta.url), 'utf8')).toMatch(/--stage-bar-h:\s*\d+px/) })
   it('灰掉（被擋）的路不寫成功率', () => { expect(stageSrc).toContain("b.block ? { how: '', fail: '' }") })
   it('說話視窗的紀錄新的在前（停在最新的一則）', () => { expect(storeSrc).toMatch(/\.slice\(-limit\)\.reverse\(\)/) })
-  it('人在店裡按「跟著」或「帶我去」先出店再走；右欄的任務不重複列沒有位置的', () => {
+  it('人在店裡點出口先出店再走；右欄的任務不重複列沒有位置的', () => {
     expect(mainSrc).toContain('leaveShop')
     expect(mainSrc).toContain('placedRows')
   })

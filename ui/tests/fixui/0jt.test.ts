@@ -20,10 +20,7 @@ describe('0jt', () => {
     expect(s.indexOf('data-import-confirm')).toBeLessThan(s.indexOf('data-export-row'))
     expect(s).not.toMatch(/readIn\(raw, f\.name, false\)/)
   })
-  it('備忘錄線索卡有地點與「帶我去」；系列卡有綁的人', () => {
-    const l = src('components/quest/LeadJournal.vue')
-    expect(l).toMatch(/data-lead-guide/)
-    expect(l).toMatch(/requestGuide/)
+  it('備忘錄系列卡有綁的人', () => {
     expect(src('components/quest/SeriesJournal.vue')).toMatch(/data-series-bound/)
     expect(src('stores/engine.ts')).toMatch(/readSeries\(game\.state\)\.bound/)
   })
