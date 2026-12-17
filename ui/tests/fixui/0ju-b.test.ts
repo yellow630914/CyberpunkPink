@@ -1,10 +1,7 @@
 // 0ju-B：0js 重驗的介面部分。不變式 3698：（0jw：店內點任務步驟走到店主旁已拿掉）路上事件結束跳結果小窗；開場小窗開著時出口灰掉並寫原因（介面只編排，不寫規則）。
 // 行為已在實機（Playwright 開 dev server）驗過；這裡守住真正的原因與幾個文字。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
-import { useEngine } from '../../src/stores/engine'
-import { DRAFT } from '../commission/fixtures'
 
 const src = (p: string): string => readFileSync(p, 'utf8')
 beforeEach(() => {
@@ -28,12 +25,5 @@ describe('0ju-B', () => {
     expect(src('src/components/StatusBar.vue')).toMatch(/\.ce-top \.tag \{ display: block;[^}]*text-overflow: ellipsis/)
     expect(src('src/components/commission/TakePanel.vue')).toContain('watch(introOpen, (o) => { if (!o) refusal.value = \'\' })')
     expect(src('src/components/DialogHost.vue')).toContain('with-intro')
-  })
-  it('變更晶片的勢力簡稱換成全名（好感（特攻姬））；不是勢力簡稱的括號不動', () => {
-    setActivePinia(createPinia())
-    const e = useEngine()
-    expect(e.newGame({ seed: 7, draft: DRAFT as never })).toEqual([])
-    const s = JSON.parse(e.save()).state
-    expect(e.describeChanges(s, [{ op: 'meter', kind: 'favor', key: 'tokko', delta: 1 } as never])).toEqual(['好感（特攻姬） +1'])
   })
 })

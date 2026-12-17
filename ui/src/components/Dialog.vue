@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUi } from '../stores/ui'
 import { announceUi } from '../lib/uiSound'
 
@@ -11,7 +11,14 @@ const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: s
 const emit = defineEmits<{ (e: 'close'): void }>()
 const ui = useUi()
 const box = ref<HTMLElement | null>(null)
-onMounted(() => { box.value?.focus(); announceUi('ui_open') })
+let dropLayer: (() => void) | null = null
+onMounted(() => {
+  box.value?.focus(); announceUi('ui_open')
+  // 開著蓋全畫面視窗就不留開著的選單（選單在遮罩底下看不見）；不在 stack 裡的視窗（entryId 0：事件、任務結果）掛成一層，Esc 才知道它在最上面（0jz）
+  if (!props.free) ui.menuOpen = false
+  if (props.entryId === 0 && !props.free) dropLayer = ui.addLayer({ get locked() { return !!props.locked }, close: () => close() })
+})
+onBeforeUnmount(() => dropLayer?.())
 /** free（0jn）：不蓋全畫面的遮罩、不吃遮罩的點擊，視窗縮在右下角；底下的畫面（例：中間人的店）照樣點得到。只有視窗本身吃點擊 */
 /** locked：擋住別的操作的視窗（事件）：沒有關閉鈕、點外面不關；要回應才會消失 */
 /** 鎖住的視窗（事件、副本選面）的遮罩蓋在狀態列上：玩家按到上面的存檔／讀檔鈕只會點到遮罩，給一句說明（0jr） */

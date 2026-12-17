@@ -31,6 +31,12 @@ export const useUi = defineStore('ui', () => {
   let seq = 1
   /** 系統選單（狀態列右上）：Esc 在沒有對話框時打開它 */
   const menuOpen = ref(false)
+  /** 不在 stack 裡的蓋全畫面視窗（事件、任務結果；Dialog 外框掛上去的）：Esc 要先看它們，不然選單會開在遮罩底下（看不見又擋點擊；0jz） */
+  const layers = shallowRef<Array<{ readonly locked: boolean; close: () => void }>>([])
+  function addLayer(l: { readonly locked: boolean; close: () => void }): () => void {
+    layers.value = [...layers.value, l]
+    return () => { layers.value = layers.value.filter((x) => x !== l) }
+  }
   /** 家園（0az）：不在家裡時從工具列「家園」打開擺設的旗標；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
   const homeOpen = ref(false)
   /** 每按一次「家園」（H 或工具列）加一：人在家裡時家園畫面用它切走路／擺設（0hs W20）；不在家裡只開擺設 */
@@ -95,5 +101,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
+  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
 })

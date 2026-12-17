@@ -112,6 +112,10 @@ async function callTaxi(key: string) {
 .places .kv { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .pn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
 .shut { color: var(--warn); }
+/* 出口的名字是按鈕：0jw 拿掉帶路時連 .lnk 的樣式一起刪了，剩瀏覽器預設的白底（0jz） */
+.lnk { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.lnk:hover { color: var(--a); }
+.lnk.shut { color: var(--warn); }
 .mine { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .mine .h { margin: 0; }
 .nm { font-weight: 800; }

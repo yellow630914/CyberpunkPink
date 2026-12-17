@@ -66,6 +66,12 @@ function pickFromPanel(d: string | null, block: string) {
 const regionStates = computed(() => districts.value.find((d) => d.id === region.value?.district.id)?.states ?? [])
 /** 這一區有大事（預告中、進行中）時的名字；引擎的大事只記到區，區域地圖把這一區的街區全標上（0js-B） */
 const regionEventLabel = computed(() => e.world.cityEvents().filter((c) => c.districtIds.includes(region.value?.district.id ?? '')).map((c) => c.name).join('、'))
+/** 已知、還沒做的線索所在的街區（0jz；引擎的 leads.log 與 leads.blockOf）：街區 id → 線索名；沒寫街區的不標 */
+const leadsByBlock = computed(() => {
+  const out: Record<string, string[]> = {}
+  for (const r of e.leads.log().known) { const b = e.leads.blockOf(r.id); if (b) (out[b] ??= []).push(r.hint) }
+  return out
+})
 const tabs = [{ id: 'region', label: '區域' }, { id: 'city', label: '城市' }]
 const title = computed(() => (tab.value === 'city' ? '城市地圖' : '區域地圖'))
 const done = () => ui.close(props.entryId)
@@ -84,7 +90,7 @@ const done = () => ui.close(props.entryId)
       <div v-if="region" class="rg">
         <!-- 這一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 cityStateView） -->
         <DistrictStateTags :rows="regionStates" :district="region?.district.id" />
-        <RegionMap :view="region" :event-label="regionEventLabel" :picked-block="target?.block ?? null" @go="pick" @district="switchDistrict" />
+        <RegionMap :view="region" :leads="leadsByBlock" :event-label="regionEventLabel" :picked-block="target?.block ?? null" @go="pick" @district="switchDistrict" />
       </div>
       <CityMap v-else :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="target?.district ?? preset?.id ?? null" @go="pick" />
       <BlockPanel :districts="districts" :target="target" :extra="extra" @done="done" @pick="pickFromPanel" />

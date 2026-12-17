@@ -649,10 +649,8 @@ describe('5 打完：結算卡', () => {
     const end = e.opinion.ended()!
     const rep = [...e.state.reports].reverse().find((r) => r.action === 'opinion.end')!
     const g = direct(e)
-    // 0ju-B：介面把變更晶片第一組括號裡的勢力簡稱換成全名（「敵對值（緋櫻）」→「敵對值（緋櫻重工）」），其餘是引擎的字
-    const facs = g.k.content.list<{ id: string; name?: string; short?: string }>('faction')
-    const full = (l: string): string => l.replace(/^([^（]*)（([^）]+)）/, (m, a, b) => { const f = facs.find((x) => x.short === b && x.name && x.name !== x.short); return f ? `${a}（${f.name}）` : m })
-    expect(end.changes).toEqual(g.k.changes.describe(g.state, rep.changes).filter((l) => l.trim() !== '').map(full))
+    // 0jz：變更晶片照引擎的字（簡稱），和事件結果句一致，不換全名
+    expect(end.changes).toEqual(g.k.changes.describe(g.state, rep.changes).filter((l) => l.trim() !== ''))
     expect(end.outcome).toBe(result.outcome)
     const h = await render(pinia, OpEnd, { end, back: '主畫面' })
     expect(count(h, /data-end-change(?!s)/g)).toBe(end.changes.length)

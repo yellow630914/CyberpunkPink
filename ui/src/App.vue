@@ -12,7 +12,7 @@ import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
 import { useEditor } from './stores/editor'
 import { useAudio } from './stores/audio'
-import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, keyAction, isTyping } from './lib/keys'
+import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, escapeStep, keyAction, isTyping } from './lib/keys'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
@@ -153,10 +153,14 @@ function onKey(e: KeyboardEvent) {
   e.preventDefault()
   switch (a.type) {
     case 'escape':
-      if (askingHere.value) askingHere.value = null
-      else if (ui.menuOpen) ui.menuOpen = false
-      else if (ui.stack.length) ui.close()
-      else if (route.path !== '/title') ui.menuOpen = true
+      switch (escapeStep({ asking: !!askingHere.value, layers: ui.layers, menuOpen: ui.menuOpen, stackLen: ui.stack.length, onTitle: route.path === '/title' })) {
+        case 'asking': askingHere.value = null; break
+        case 'layer': ui.layers[ui.layers.length - 1]!.close(); break
+        case 'menu': ui.menuOpen = false; break
+        case 'dialog': ui.close(); break
+        case 'open_menu': ui.menuOpen = true; break
+        default: break // swallow（鎖住的事件視窗）、none
+      }
       break
     case 'move': ui.mover?.step({ x: a.dx, y: a.dy }); break
     case 'interact': ui.mover?.interact(); break
