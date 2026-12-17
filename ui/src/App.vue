@@ -21,6 +21,7 @@ import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
 import { landingPage } from './lib/landingPage'
+import { useGuides } from './lib/useGuides'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
@@ -34,7 +35,7 @@ useFx() // 特效層（建立一次；新提交的報告才播；fx-2）
 const settings = useSettings()
 const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁
-watch(() => route.path, () => ui.closeAll())
+watch(() => route.path, () => ui.closeAll(true)) // 指南留著，只能按它的按鈕關
 settings.apply()
 
 // ---- 每週帳單（M2-ui-life）：引擎出了 bill.settle（跨過週一）就把帳單打開，bill.notice（週日晚上的提醒）顯示成通知 ----
@@ -145,6 +146,9 @@ sceneRouter.beforeEach((to, from) => {
 // ---- 全域快捷鍵（UI.md 1.1 節、lib/keys.ts）：不必先點地圖；打字時與對話框開著時不走 ----
 const router = useRouter()
 const IN_GAME = new Set(['/', '/subnet', '/site'])
+// 指南收到就跳的頁面：遊戲中的頁面（網內、地點、牆外也算）；標題、編輯器等不跳，回遊戲時補跳
+const GUIDE_PAGES = new Set([...IN_GAME, '/outside'])
+useGuides().watchPopups(() => eng.hasCharacter && GUIDE_PAGES.has(route.path))
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {

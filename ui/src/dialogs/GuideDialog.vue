@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { useEngine } from '../stores/engine'
@@ -15,30 +14,22 @@ import { useGuides, GUIDE_CATEGORY_NAME } from '../lib/useGuides'
 const props = defineProps<{ entryId: number; stacked?: boolean; guideId?: string }>()
 const st = useSettings()
 const ui = useUi()
-const { markSeen, unoffer } = useGuides()
-const route = useRoute()
-const path0 = route.path
+const { markSeen } = useGuides()
 const eng = useEngine()
 const meta = computed(() => (props.guideId ? eng.guides.of(props.guideId) : null))
 const pages = computed(() => meta.value?.pages ?? [])
 const i = ref(0)
-/** 0kd：玩家真的看到才算看過（框開著超過一小段、或按了知道了／下一頁）；一開就被換頁關掉的不算，回主畫面再跳 */
-const SEEN_MS = 600
+/** 只能按指南上的按鈕（或 Esc、返回、✕）關：關掉就算看過；遮罩點了不關。伺服端渲染不會卸載，不記看過 */
 let seen = false
-let timer: ReturnType<typeof setTimeout> | null = null
-function see() { if (seen) return; seen = true; if (timer) clearTimeout(timer); if (props.guideId && meta.value) markSeen(props.guideId) }
-onMounted(() => { timer = setTimeout(see, SEEN_MS) })
-onBeforeUnmount(() => {
-  if (timer) clearTimeout(timer)
-  if (!seen && props.guideId && route.path !== path0) unoffer(props.guideId)
-})
+function see() { if (seen) return; seen = true; if (props.guideId && meta.value && eng.guides.log().unseen.includes(props.guideId)) markSeen(props.guideId) }
+onBeforeUnmount(see)
 function next() { see(); i.value++ }
 function done() { see(); ui.close(props.entryId) }
 const noPopup = computed({ get: () => !st.s.guidePopups, set: v => { st.s.guidePopups = !v } })
 </script>
 
 <template>
-  <Dialog class="guide-top" style="z-index: calc(var(--z-dialog) + 1)" :entry-id="entryId" :stacked="stacked" :title="`指南・${meta?.title ?? ''}`" :sub="meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : ''" size="md">
+  <Dialog class="guide-top" style="z-index: calc(var(--z-dialog) + 1)" :entry-id="entryId" :stacked="stacked" no-backdrop-close :title="`指南・${meta?.title ?? ''}`" :sub="meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : ''" size="md">
     <template #header><span class="sys">{{ meta ? (GUIDE_CATEGORY_NAME[meta.category] ?? meta.category) : '指南' }}</span><span v-if="pages.length" class="pg mono">{{ i + 1 }}／{{ pages.length }}</span></template>
     <div v-if="pages.length" class="gd">
       <figure class="fig cut-sm"><span class="mono">圖</span>{{ pages[i].image }}</figure>

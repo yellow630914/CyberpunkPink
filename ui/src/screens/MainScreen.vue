@@ -436,7 +436,6 @@ watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 const favorTotal = computed(() => favorTotals(e.people.favors()))
 // ---- 工具列 ----
 const guides = useGuides()
-guides.watchPopups()
 onMounted(() => guides.triggerUi('main'))
 /** 契約鈕：主角身上有管理級的契約（boundView）或持有別人的契約（heldPeople）才出現 */
 const hasContract = computed(() => e.contract.bound() !== null || e.contract.held().length > 0)

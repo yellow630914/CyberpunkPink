@@ -1,4 +1,4 @@
-import { computed, getCurrentScope, onScopeDispose, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
@@ -10,8 +10,6 @@ export const GUIDE_CATEGORY_NAME: Record<string, string> = {
 
 /** 這個畫面已經提議過（跳出或略過）的指南；開新局或讀檔（runKey）就清掉。只在介面這一側，不寫存檔。primed：這一局已經把開局／讀檔時就有的紅點記成提議過（只做一次，0kd） */
 const offeredBy = new WeakMap<object, { run: string; ids: Set<string>; primed: boolean }>()
-/** 收到新的之後先等一小段再判斷忙不忙：同一個動作帶出來的事件框、選面窗、耳語框常常晚一拍才開（0kd） */
-export const POP_DELAY_MS = 400
 /** 一次最多連跳兩張，其餘只收進備忘錄、亮紅點（UI 3.6） */
 const MAX_POP = 2
 
@@ -38,21 +36,19 @@ export function useGuides() {
     prime()
     o.primed = true
   }
-  /** 玩家沒看到就被關掉（換頁）：不算提議過，回主畫面再跳 */
-  function unoffer(id: string) { offeredNow().delete(id) }
   /** 把現在已經收進來、還沒看的都記成「提議過」：進畫面時呼叫，之後新收的才跳出來（讀檔回來的紅點不再跳） */
   function prime() { const offered = offeredNow(); for (const id of eng.guides.log().unseen) offered.add(id) }
-  /** 現在別的視窗開著（對話框裡不是指南的、事件或任務結果那種蓋全畫面的層）：指南先留著，關掉之後再跳（0kc） */
-  function busyNow(): boolean {
-    return ui.stack.some(d => d.name !== 'guide') || ui.layers.length > 0
+  /** 先不跳的時候：戰鬥中、成人場景與場景後的回顧中（結束後再補跳）；別的視窗開著不算，指南收到就跳、蓋在上面 */
+  function blockedNow(): boolean {
+    return eng.inBattle || eng.scene.active() || eng.scene.debrief() !== null
   }
-  /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥裡、別的視窗都關著時跳出，一次最多兩張，其餘只留紅點；
-   *  戰鬥中或別的視窗開著時先不算提議過，等它們關掉再跳（0kc：以前在副本、結算的視窗裡收到的就再也不跳） */
+  /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥與成人場景裡時跳出，一次最多兩張，其餘只留紅點；
+   *  戰鬥與場景中先不算提議過，結束後再跳 */
   function popNew(only?: (id: string) => boolean): void {
     const offered = offeredNow()
     const fresh = eng.guides.log().unseen.filter(id => !offered.has(id) && (!only || only(id)))
     if (!fresh.length) return
-    if (st.s.guidePopups && (eng.inBattle || busyNow())) return
+    if (st.s.guidePopups && blockedNow()) return
     let n = 0
     for (const id of fresh) {
       offered.add(id)
@@ -69,19 +65,14 @@ export function useGuides() {
     eng.guides.markUi(key)
     popNew(id => !before.has(id))
   }
-  /** 主畫面用：新收的指南跳出來；戰鬥結束、別的視窗關掉時再補跳 */
-  function watchPopups() {
+  /** App 一直掛著用（遊戲中的頁面都跳）：新收的指南收到就跳；戰鬥、成人場景結束或換到能跳的頁面時補跳。canPop：現在這一頁能不能跳（路由的事，App 給） */
+  function watchPopups(canPop: () => boolean = () => true) {
     primeOnce()
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const soon = () => {
-      if (timer) clearTimeout(timer)
-      timer = setTimeout(() => { timer = null; popNew() }, POP_DELAY_MS)
-    }
-    if (getCurrentScope()) onScopeDispose(() => { if (timer) clearTimeout(timer) })
-    watch(() => `${eng.newGameSeq}:${eng.loadSeq}`, () => { primeOnce(); soon() }, { flush: 'sync' })
-    watch([() => eng.guides.log().unseen, () => eng.inBattle, () => ui.stack.length, () => ui.layers.length], soon)
-    soon()
+    const go = () => { if (canPop()) popNew() }
+    watch(() => `${eng.newGameSeq}:${eng.loadSeq}`, () => { primeOnce(); go() }, { flush: 'sync' })
+    watch([() => eng.guides.log().unseen, () => eng.inBattle, () => eng.scene.active(), () => eng.scene.debrief(), canPop], go)
+    go()
   }
   function markSeen(id: string) { eng.guides.mark(id, 'seen') }
-  return { unseen, triggerUi, popNew, prime, primeOnce, unoffer, watchPopups, markSeen }
+  return { unseen, triggerUi, popNew, prime, primeOnce, watchPopups, markSeen }
 }

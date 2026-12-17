@@ -95,7 +95,8 @@ export const useUi = defineStore('ui', () => {
     if (out.length > 0) stack.value = stack.value.filter((d) => !out.includes(d.id))
     return out
   }
-  function closeAll() { stack.value = []; menuOpen.value = false }
+  /** keepGuides：換頁時指南留著（指南只能按它的按鈕關） */
+  function closeAll(keepGuides = false) { stack.value = keepGuides ? stack.value.filter(d => d.name === 'guide') : []; menuOpen.value = false }
   function toast(text: string, kind: 'info' | 'warn' = 'info') {
     const id = seq++
     toasts.value.push({ id, text, kind })
