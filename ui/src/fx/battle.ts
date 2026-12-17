@@ -1,6 +1,6 @@
 import type { FxBattleCue, FxHit } from '@engine/src/shell/fx'
 import type { Box, Stage } from './types'
-import { centerOf, unitSel } from './types'
+import { cellSel, centerOf, unitSel } from './types'
 
 /** 戰鬥特效（樣品「戰鬥：攻擊屬性 × 動作類型 × 結果」）：落在 BattleBoard 的單位卡（data-unit）上；照 cue 的欄位畫，不在這裡判斷規則。 */
 
@@ -104,9 +104,11 @@ function impact(st: Stage, elem: string | null, act: string, crit: boolean, to: 
 }
 
 /** 一個對象上的一擊結果：命中白閃與震動、要害、擦傷、沒打中（殘影）。 */
-function land(st: Stage, cue: FxBattleCue, id: string, to: Box, result: string, amount: number | undefined, main: string): void {
+function land(st: Stage, cue: FxBattleCue, id: string, to: Box, result: string, amount: number | undefined, main: string, load?: number): void {
   const sel = unitSel(id)
   const num = amount !== undefined && amount > 0 ? `-${amount}` : ''
+  // 感載上升不是扣血：自己的顏色、冒正數（和傷害的負數分開）
+  const loadUp = (): void => { if (load !== undefined && load > 0) st.float(to, `感載 +${load}`, st.color('--load'), 16) }
   if (result === 'miss') {
     st.dodge(sel)
     st.float(to, '沒打中', st.color('--fx-soft'), 18)
@@ -115,6 +117,7 @@ function land(st: Stage, cue: FxBattleCue, id: string, to: Box, result: string, 
   impact(st, cue.elem, cue.act, result === 'crit', to)
   if (result === 'graze') {
     st.float(to, num ? `擦傷 ${num}` : '擦傷', st.color('--fx-soft'), 18)
+    loadUp()
     return
   }
   st.flash(sel)
@@ -122,10 +125,12 @@ function land(st: Stage, cue: FxBattleCue, id: string, to: Box, result: string, 
   if (result === 'crit') {
     st.veil(st.color('--fx-phys'), 260, 0.4, to)
     st.cap('要害！', main, { at: to, size: 1.4 })
-    st.float(to, num || '要害', main, 34)
+    if (num) st.float(to, num, main, 34)
+    loadUp()
     return
   }
   if (num) st.float(to, num, main, cue.act === 'area' ? 20 : 24)
+  loadUp()
 }
 
 export function playBattle(st: Stage, cue: FxBattleCue): void {
@@ -140,14 +145,14 @@ export function playBattle(st: Stage, cue: FxBattleCue): void {
     const hits = cue.hits.map((h: FxHit) => ({ h, box: boxOf(st, h.unit) })).filter((x): x is { h: FxHit; box: Box } => x.box !== null)
     if (hits.length === 0) return
     const delay = travel(st, 'area', cue.actor, actorBox, hits[0]!.box, main)
-    hits.forEach(({ h, box }, i) => st.later(delay + i * 70, () => land(st, cue, h.unit, box, h.result, h.amount, main)))
+    hits.forEach(({ h, box }, i) => st.later(delay + i * 70, () => land(st, cue, h.unit, box, h.result, h.amount, main, h.load)))
     return
   }
 
   if (res === 'hit' || res === 'crit' || res === 'graze' || res === 'miss') {
     if (!first) return
     const delay = travel(st, cue.act, cue.actor, actorBox, first.box, main)
-    st.later(delay, () => land(st, cue, first.id, first.box, res, cue.amount, main))
+    st.later(delay, () => land(st, cue, first.id, first.box, res, cue.amount, main, cue.load))
     return
   }
 
@@ -171,11 +176,34 @@ export function playBattle(st: Stage, cue: FxBattleCue): void {
     return
   }
 
+  // 遮蔽／防火牆：落在被打的那一格（照格子找，不看出手的人）
+  if (res.startsWith('cover_')) {
+    const cell = cue.cell ? cellSel(cue.cell.side, cue.cell.slot) : null
+    const at = cell ? st.find(`${cell} [data-cover]`) ?? st.find(cell) : null
+    if (!at) return
+    const [x, y] = centerOf(at)
+    if (res === 'cover_raise') {
+      st.ring(x, y, 60, st.color('--ok'), 0.45, 3)
+      st.flash(`${cell} [data-cover]`, st.color('--ok'))
+      return
+    }
+    st.flash(`${cell} [data-cover]`, main)
+    st.shake(`${cell} [data-cover]`)
+    st.burst(x, y, res === 'cover_break' ? 18 : 8, { col: cols, shape: 'shard', min: 1.5, max: res === 'cover_break' ? 6 : 4, grav: 0.2, spin: true, life: 0.7 })
+    st.ring(x, y, res === 'cover_break' ? 80 : 50, main, 0.4, 3)
+    if (res === 'cover_hit' && cue.amount) st.float(at, `-${cue.amount}`, st.color('--fx-soft'), 18)
+    return
+  }
+
+  // 倒下：卡片還在（殘影）的時候白閃、震一下、碎成碼，再淡出；這一步之後卡片才從戰場上拿掉
   if (res === 'down' || res === 'ally_down') {
     for (const t of targets) {
       const [x, y] = centerOf(t.box)
+      const sel = unitSel(t.id)
+      st.flash(sel)
+      st.shake(sel)
       st.later(120, () => {
-        st.fade(unitSel(t.id))
+        st.fade(sel)
         st.burst(x, y, 20, { col: [st.color('--fx-neural-2'), st.color('--fx-phys')], shape: 'glyph', chars: '█▓▒░'.split(''), min: 0.5, max: 2, life: 1, s0: 10, s1: 16 })
       })
     }

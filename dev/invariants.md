@@ -5248,3 +5248,18 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3771 | QD-2：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
 | 3772 | QD-5：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
 | 3773 | QD-5：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
+| 3774 | 0kf：感載上升和扣血分開記（卡上不冒負數）。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3775 | 0kf：打到遮蔽／防火牆，線索記被打的那一格。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3776 | 0kf：開播那一擲的成功程度照一般的檢定出。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3777 | 0kf：時段直播的打賞（收播那一拍）出斗內。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3778 | 0kf：接委託與委託出發也有任務開始。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3779 | 0kf：倒下與最後一擊都有提示（介面靠殘影播）。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3780 | 0kf：倒下與最後一擊有特效（卡片還在殘影上播完才消失）。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3781 | 0kf：感載上升冒正數、用感載的顏色，不當成扣血。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3782 | 0kf：打到遮蔽／防火牆，特效落在被打的那一格。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3783 | 0kf：換畫面清掉還沒播完的浮字。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3784 | 0kf：任務開始（接委託、出發）。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3785 | 0kf：錢變少狀態列也有特效。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3786 | 0kf：同時出現的字錯開（依序往上排），不疊在同一處。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3787 | 0kf：倒下的卡從畫面拿掉之後，舞台靠殘影找位置並播完。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3788 | 0kf：彈幕只走一條半透明的窄帶，不蓋卡頂與狀態列。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |

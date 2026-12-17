@@ -31,6 +31,8 @@ export function createFxPlayer(o: { stage: Stage; reduced: () => boolean; names:
     play(cues) {
       if (cues.length === 0) return
       const reduced = o.reduced()
+      // 戰鬥：倒下的卡這一步就從畫面上拿掉了；先在原位留殘影，命中與倒下的特效才有東西可打
+      if (!reduced && cues.some((c) => c.family === 'battle')) { try { st.hold?.() } catch (e) { o.onError?.(e) } }
       const step = reduced ? 0 : Math.min(STEP_MS, MAX_SPAN_MS / cues.length)
       cues.forEach((cue, i) => {
         const run = (): void => {

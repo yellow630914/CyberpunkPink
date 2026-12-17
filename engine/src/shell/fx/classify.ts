@@ -98,6 +98,12 @@ export function liveHitsOf(k: Pick<Kernel, 'content'>, state: GameState, reports
     let drop = 0
     let opened = false
     let closed = false
+    // 時段直播的打賞是收播那一拍才有（熱度在開播時就定了，沒有 live.add／live.heat）：那一拍 data 的 tips 與 heat
+    let slotTips = 0
+    let slotHeat = 0
+    for (const b of Array.isArray(r.timeline) ? r.timeline : []) {
+      if (b.tag === 'live.end' && b.data?.mode === 'slot') { slotTips += Math.max(0, num(b.data.tips)); slotHeat += Math.max(0, num(b.data.heat)) }
+    }
     for (const c of changesOf(r)) {
       if (c.op === 'live.add') {
         gain += Math.max(0, num(c.heat))
@@ -113,6 +119,7 @@ export function liveHitsOf(k: Pick<Kernel, 'content'>, state: GameState, reports
     }
     const hits: LiveHit[] = []
     if (gain > 0) hits.push({ act: 'tip', amount: tips, heat: gain, size: gain >= FX_LIVE_RULE.tip_big_heat ? 'big' : 'small' })
+    else if (slotTips > 0) hits.push({ act: 'tip', amount: slotTips, heat: slotHeat, size: slotHeat >= FX_LIVE_RULE.tip_big_heat ? 'big' : 'small' })
     if (heat !== null && !opened && !closed && gain > 0) {
       const before = Math.max(0, heat - gain + drop)
       const a = tier(before)

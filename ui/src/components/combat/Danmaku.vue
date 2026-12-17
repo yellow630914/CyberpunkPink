@@ -2,11 +2,14 @@
 import { onBeforeUnmount, ref } from 'vue'
 
 /**
- * 彈幕層（MEDIA 1.2 節）：疊在戰場上，字從右往左飄過整個戰場，不擋點擊。
- * 內海戰鬥與現實戰鬥共用：畫面呼叫 push(字)；分道避免疊字，同時最多 12 條。
+ * 彈幕層（MEDIA 1.2 節）：字從右往左飄過，不擋點擊。
+ * 內海戰鬥與現實戰鬥、直播共用：畫面呼叫 push(字)；分道避免疊字，同時最多 12 條。
+ * band：只在一條窄帶（兩道）裡飛、半透明——不蓋卡片頂端的防火牆與數字、狀態列的按鈕與帳單（使用者 2026-12-17 特效檢查）。
+ * 戰鬥的窄帶在戰場底下（戰場面板預留了那一條），直播的窄帶貼在視窗底邊。
  */
 interface Fly { id: number; text: string; lane: number; dur: number; kind?: 'gift' | 'hot' }
-const LANES = 8
+const props = defineProps<{ band?: boolean }>()
+const LANES = props.band ? 2 : 8
 const items = ref<Fly[]>([])
 const laneFree = Array(LANES).fill(0)
 let seq = 1
@@ -30,8 +33,8 @@ defineExpose({ push })
 </script>
 
 <template>
-  <div class="dm" aria-hidden="true" data-danmaku>
-    <span v-for="f in items" :key="f.id" :class="f.kind" :style="{ top: `calc(${(f.lane / LANES) * 100}% + 6px)`, animationDuration: `${f.dur}s` }">{{ f.text }}</span>
+  <div class="dm" :class="{ band }" aria-hidden="true" data-danmaku :data-band="band ? '1' : undefined">
+    <span v-for="f in items" :key="f.id" :class="f.kind" :style="{ top: band ? `calc(${f.lane} * var(--dm-lane) + 2px)` : `calc(${(f.lane / LANES) * 100}% + 6px)`, animationDuration: `${f.dur}s` }">{{ f.text }}</span>
   </div>
 </template>
 
@@ -40,5 +43,8 @@ defineExpose({ push })
 .dm span { position: absolute; left: 100%; white-space: nowrap; font: 900 var(--fs-md) var(--font); color: var(--ink); opacity: .92; text-shadow: 0 0 2px var(--bg-1), 0 0 4px var(--bg-1), 0 0 8px var(--bg-1); animation: fx-fly linear forwards; will-change: transform; }
 .dm span.gift { color: var(--g5, var(--a)); }
 .dm span.hot { color: var(--a); font-size: var(--fs-lg); }
+/* 窄帶：兩道，高度由字級決定；整條半透明 */
+.dm.band { --dm-lane: calc(var(--fs-lg) + 8px); inset: auto 0 0 0; height: calc(var(--dm-lane) * 2 + 4px); opacity: .55; }
+.dm.band span, .dm.band span.hot { font-size: var(--fs-md); }
 @media (max-width: 760px) { .dm span { font-size: var(--fs-xs); } .dm span.hot { font-size: var(--fs-md); } }
 </style>

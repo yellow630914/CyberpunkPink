@@ -42,8 +42,10 @@ export interface FxHit {
   unit: string
   /** hit、crit、graze、miss */
   result: string
-  /** 這一下造成的傷害（生命、感載、機體；命中之後接著的那幾拍加起來） */
+  /** 這一下造成的傷害（生命、機體；命中之後接著的那幾拍加起來；感載另外記在 load，不算在這裡） */
   amount?: number
+  /** 這一下加的感載（命中之後接著的 load 拍；感載上升不是扣血，介面用自己的顏色冒正數） */
+  load?: number
 }
 
 /** 戰鬥：落在出手與被打的單位卡上（單位是戰鬥裡的 id）。 */
@@ -58,8 +60,12 @@ export interface FxBattleCue extends FxBase {
   actor: string | null
   /** 被打、被治療、被影響的單位（範圍的一擊列出每一個打到或沒打中的） */
   targets: string[]
-  /** 傷害或治療的量（範圍的一擊是合計） */
+  /** 傷害或治療的量（範圍的一擊是合計；感載另外記在 load） */
   amount?: number
+  /** 加的感載（一擊接著的 load 拍；範圍的一擊是合計）；沒有加感載是沒這個欄位 */
+  load?: number
+  /** 遮蔽／防火牆（cover.hit、cover.break、cover.raise）：落在哪一格（side 是 ally 或 foe，slot 從 1 數）；介面照格子找位置，不看出手的單位 */
+  cell?: { side: 'ally' | 'foe'; slot: number }
   /** 範圍的一擊：每一個對象的結果 */
   hits?: FxHit[]
   /** 這個提示涵蓋的拍子（第一個是 beat；一擊與接著的傷害、範圍的每一擊） */
@@ -203,9 +209,10 @@ class BattleReader {
       : fixed ?? (data.status !== undefined && FOLLOWS.has(tag) ? 'status' : memo?.act ?? iconAct(span) ?? 'other')
     const elem = isElem(data.type) ? data.type : FOLLOWS.has(tag) || tag === 'down' || tag === 'overload' ? memo?.elem ?? null : null
     const amount = typeof data.amount === 'number' && Number.isFinite(data.amount) ? data.amount : undefined
+    const cell = tag.startsWith('cover.') && (data.side === 'ally' || data.side === 'foe') && Number.isInteger(data.slot) ? { side: data.side as 'ally' | 'foe', slot: data.slot as number } : undefined
     return {
       family: 'battle', report: this.report.id, beat: i, slot: sound.slot, why: sound.why,
-      elem, act, result: resultOf(sound.slot), actor, targets, ...(amount !== undefined ? { amount } : {}), beats: [i],
+      elem, act, result: resultOf(sound.slot), actor, targets, ...(amount !== undefined ? { amount } : {}), ...(cell ? { cell } : {}), beats: [i],
     }
   }
 
@@ -216,12 +223,15 @@ class BattleReader {
     const target = (str(data.target) ?? str(data.overlay))!
     const beats = [i]
     let amount = typeof data.amount === 'number' ? data.amount : 0
+    let load = 0
     let elem: DamageType | null = isElem(data.type) ? data.type : null
     // 接著的傷害（同一個對象）算在這一擊裡
     for (let j = i + 1; j < this.timeline.length; j++) {
       const f = this.timeline[j]!
       if (!f.tag || !FOLLOWS.has(f.tag) || f.data?.target !== target || typeof f.data?.amount !== 'number') break
-      amount += f.data.amount
+      // 感載是另一條（感載 +N，不是扣血）：不併進傷害
+      if (f.tag === 'load') load += f.data.amount
+      else amount += f.data.amount
       if (!elem && isElem(f.data.type)) elem = f.data.type
       beats.push(j)
       this.used.add(j)
@@ -236,8 +246,9 @@ class BattleReader {
       if (open && open.key === key) {
         const cue = open.cue
         if (!cue.targets.includes(target)) cue.targets.push(target)
-        cue.hits!.push({ unit: target, result: tag, ...(hasAmount ? { amount } : {}) })
+        cue.hits!.push({ unit: target, result: tag, ...(hasAmount ? { amount } : {}), ...(load > 0 ? { load } : {}) })
         cue.amount = (cue.amount ?? 0) + amount
+        if (load > 0) cue.load = (cue.load ?? 0) + load
         cue.beats.push(...beats)
         if ((STRIKE_RANK[tag] ?? 0) > (STRIKE_RANK[cue.result] ?? 0)) {
           cue.result = tag
@@ -248,7 +259,7 @@ class BattleReader {
       }
       const cue: FxBattleCue = {
         family: 'battle', report: this.report.id, beat: i, slot, why: `拍子 ${tag}（範圍）`, elem, act, result: tag, actor: attacker, targets: [target],
-        amount, hits: [{ unit: target, result: tag, ...(hasAmount ? { amount } : {}) }], beats,
+        amount, ...(load > 0 ? { load } : {}), hits: [{ unit: target, result: tag, ...(hasAmount ? { amount } : {}), ...(load > 0 ? { load } : {}) }], beats,
       }
       this.area = { key, cue }
       return cue
@@ -256,7 +267,7 @@ class BattleReader {
     this.area = null
     return {
       family: 'battle', report: this.report.id, beat: i, slot, why: `拍子 ${tag}`, elem, act, result: tag, actor: attacker, targets: [target],
-      ...(hasAmount ? { amount } : {}), beats,
+      ...(hasAmount ? { amount } : {}), ...(load > 0 ? { load } : {}), beats,
     }
   }
 }
@@ -349,6 +360,9 @@ export function fxOf(k: Pick<Kernel, 'content'>, state: GameState, reports: read
           family: 'transition', report: report.id, beat: i, slot: FX_TRANSITION_SLOTS[tr], why: `轉場 ${tr}`, act: tr,
           ...(tr === 'quest' && str(b.data?.quest) ? { quest: b.data!.quest as string } : {}), ...(b.roll?.degree ? { degree: b.roll.degree } : {}),
         })
+        // 轉場的那一拍自己帶骰（時段直播開播擲的那一下）：成功程度照一般的檢定出（大成功冒字）；system 的報告沒有
+        const rolled = b.roll?.degree
+        if (!system && rolled && ROLL_SLOTS[rolled]) mine.push({ family: 'check', report: report.id, beat: i, slot: ROLL_SLOTS[rolled], why: `骰 ${rolled}`, act: rolled, actor: b.actor ?? null })
         continue
       }
       if (system) continue

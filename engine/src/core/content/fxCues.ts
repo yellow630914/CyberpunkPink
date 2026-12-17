@@ -106,6 +106,8 @@ export const FX_TRANSITION_TAGS: Readonly<Record<string, FxTransition>> = {
 export const FX_TRANSITION_ACTIONS: Readonly<Record<string, FxTransition>> = {
   'dive.enter': 'dive', 'netrun.enter': 'dive',
   'dive.exit': 'jack_out', 'netrun.logout': 'jack_out', 'colony.unplug': 'jack_out',
+  // 接中間人的委託、委託出發：也是任務開始（沒有任務 id；介面寫「任務開始」）
+  'fixer.accept': 'quest', 'fixer.go': 'quest',
 }
 
 /** 轉場 → 聲音槽。 */

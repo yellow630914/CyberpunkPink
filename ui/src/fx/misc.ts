@@ -45,6 +45,11 @@ export function playMoney(st: Stage, cue: FxMoneyCue): void {
     st.burst(x, y + 20, 12, { col: [st.color('--fx-gold'), st.color('--fx-gold-2')], shape: 'coin', angle: -1.57, spread: 0.9, min: 2, max: 5, grav: 0.15, life: 1, s0: 5, s1: 7 })
     st.cap(text ? `＋${text}` : '＋', st.color('--money-acc'), { at: stageBox(st), ms: 700, size: 0.9 })
   } else {
+    // 錢變少：狀態列的錢也有特效（比照拿到錢，反過來——金幣往下掉、紅色的減號浮出來）
+    const red = st.color('--danger')
+    st.burst(x, y, 10, { col: [red, st.color('--fx-heat-3')], shape: 'coin', angle: 1.57, spread: 0.9, min: 1, max: 3, grav: 0.18, life: 0.9, s0: 5, s1: 7 })
+    st.glow(at, red, 700, 0.15)
+    if (text) st.float(at, `−${text}`, red, 18)
     st.cap(text ? `−${text}` : '−', st.color('--money-cash'), { at: stageBox(st), ms: 700, size: 0.9 })
   }
 }
