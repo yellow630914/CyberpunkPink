@@ -14,6 +14,7 @@
 //   假身分（ADR G17）：等級（一次性 1、淺層 2、深層 3）不低於強度就過；低一級擲表演對 13 ＋ 強度 × 2（記名以上再 +2）；更低不能用。
 //     一次性的用掉就沒了；擲失敗被識破：那一張被收走、那個勢力的敵對值上升、這次沒過。
 //   這個人（M4-security-m4，person.ts）：身上的東西之後問 scan.person，照 reads 讀義體、沉溺、契約；義體的罰金與鎖、沉溺的敵對值、看穿的那一擲都在 person.ts；
+//     違禁的義體拿不走：鎖住、敵對值上升，這一次照樣過（0jz-A）；
 //     沒有人回答又沒有沉溺可讀時（planPerson 回傳 null）這一段完全不存在。看穿的骰面在掃橋開始時定下來，記在 state.ext.security_scan.see。
 //   東西：照合法性（LIFE 3.1 節）：違禁的沒收；許可類沒有執照（帶 license 標籤的物品）也沒收；自由與登記類放行。被沒收：那個勢力敵對值上升、這次沒過（拘留不做）。
 
@@ -194,6 +195,8 @@ function hostilityUp(k: Kernel, state: GameState, faction: string | undefined, a
 /**
  * 東西那一關：沒收的拿走、那個勢力的敵對值上升（一次掃橋算一次事：身上的東西取最重的那一件，再加上這個人的：義體取最重的一件、沉溺的 +3）。
  * 這個人的處罰（罰金、鎖違禁的義體）也在這裡：假身分蓋不掉身體上的東西，所以兩條路都算。
+ * 有東西被沒收：這一次過不了（使用者 2026-12-10，0ee）。違禁的義體拿不走，鎖住就是付了代價，照樣過（0jz-A：當成過不了的話，
+ * 下一次一樣掃到、一樣過不了，每一次都卡在同一道閘門）。
  */
 function itemsStep(k: Kernel, state: GameState, p: ScanPlan, via: 'proceed' | 'fake', spent: Change[]): Resolution {
   const seized = p.found.filter((c) => c.seized)
@@ -202,15 +205,14 @@ function itemsStep(k: Kernel, state: GameState, p: ScanPlan, via: 'proceed' | 'f
   const out = person ? applyPerson(k, state, person) : { changes: [], lines: [] as string[] }
   const itemAmount = seized.length > 0 ? Math.max(...seized.map((c) => (c.legal === 'banned' ? p.rules.found_banned : p.rules.found_permit))) : 0
   const up = hostilityUp(k, state, p.setup.faction, itemAmount + (person?.hostility ?? 0))
-  const bannedCyber = (person?.banned.length ?? 0) > 0
   const extra = person ? { person: personResult(person, via) } : {}
-  if (seized.length === 0 && !bannedCyber) {
+  if (seized.length === 0) {
     return { passed: true, how: via, changes: [...spent, ...out.changes, ...up.changes], lines: [via === 'fake' ? `你用假身分過了${p.setup.name}` : `你過了${p.setup.name}`, ...out.lines, ...up.lines], ...extra }
   }
   return {
-    passed: false, how: seized.length > 0 ? 'confiscated' : 'cyber_banned',
+    passed: false, how: 'confiscated',
     changes: [...spent, ...seized.flatMap((c): Change[] => c.seize ?? [{ op: 'item', id: c.item, qty: -1 }]), ...out.changes, ...up.changes],
-    lines: [...(seized.length > 0 ? [`${p.setup.name}的掃描器掃到了${seized.map((c) => c.name).join('、')}，被沒收了`] : []), ...out.lines, ...up.lines],
+    lines: [`${p.setup.name}的掃描器掃到了${seized.map((c) => c.name).join('、')}，被沒收了`, ...out.lines, ...up.lines],
     ...extra,
   }
 }
