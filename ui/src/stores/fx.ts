@@ -1,0 +1,56 @@
+import { defineStore } from 'pinia'
+import { nextTick, watch } from 'vue'
+import type { Report } from '@engine/src/core/types'
+import type { FxCue } from '@engine/src/shell/fx'
+import { useEngine } from './engine'
+import { createFxPlayer, type FxPlayer } from '../fx/player'
+import { createDomStage } from '../fx/domStage'
+import type { FxNames } from '../fx/types'
+import { reducedMotion } from '../lib/motion'
+
+/**
+ * 特效層（fx-2；dev/work/fx-plan.md）：和音效（stores/audio.ts）同一個入口——新提交的報告（engine.feed）才播，讀檔與回退不播。
+ * 這裡只編排：把報告交給引擎的 Game.fx 換成特效提示，再交給播放器（ui/src/fx/player.ts）；怎麼畫、畫在哪是播放器與 Stage 的事。
+ * 特效只是疊在畫面上的一層（pointer-events: none），不擋操作、不延後流程；「減少動態」任一來源開著時只留極短的顏色提示。
+ */
+export function fxNames(e: ReturnType<typeof useEngine>): FxNames {
+  const by = (kind: string) => (id: string): string | undefined => e.contentName(kind, id)
+  return { block: by('block'), district: by('district'), quest: by('quest'), item: by('item'), skill: by('skill'), perk: by('perk') }
+}
+
+const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined'
+
+export const useFx = defineStore('fx', () => {
+  const engine = useEngine()
+  let player: FxPlayer | null = null
+  /** 交給播放器的提示，最近一批（除錯與測試看；不進存檔） */
+  let lastCues: FxCue[] = []
+  let custom = false
+
+  /** 播放器：沒有瀏覽器（測試、伺服端）時不建 */
+  function playerOf(): FxPlayer | null {
+    if (player || custom || !hasDom) return player
+    player = createFxPlayer({ stage: createDomStage(), reduced: reducedMotion, names: fxNames(engine) })
+    return player
+  }
+
+  /** 把一批新提交的報告換成提示交給播放器；回傳交出去的提示。介面的播放器可以換（測試傳假的）。 */
+  function onReports(reports: readonly Report[], using: FxPlayer | null = playerOf()): FxCue[] {
+    let cues: FxCue[] = []
+    try { cues = engine.fx.cues(reports) } catch { cues = [] }
+    lastCues = cues
+    if (cues.length > 0) using?.play(cues)
+    return cues
+  }
+
+  // 新提交的報告才播（engine.feed 只在提交時換；讀檔、開新局、回退不經過這裡）。等這一步的畫面更新完（單位卡、場景人物卡都換成新的）再找目標
+  watch(() => engine.feed.seq, () => {
+    const reports = engine.feed.reports
+    void nextTick(() => { onReports(reports) })
+  }, { flush: 'post' })
+
+  /** 換播放器（測試傳假的；null 是不播） */
+  function use(p: FxPlayer | null): void { player = p; custom = true }
+
+  return { onReports, use, last: () => lastCues, stop: () => player?.stop() }
+})

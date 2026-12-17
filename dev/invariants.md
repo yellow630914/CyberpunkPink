@@ -5205,3 +5205,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3728 | 0kd-B：快速存檔寫不進瀏覽器時不假裝存好：格子維持原樣、警告玩家失敗與原因；寫得進去才算數。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
 | 3729 | 0kd-B：收播結算卡在玩家離開那一頁（換頁）時收掉；卡片出現不到 1 秒的自動換頁不算離開。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
 | 3730 | 0kd-B：「★ 進行場景」現在做不了時灰掉並寫引擎的原因，按了不會沒反應。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
+| 3731 | fx-2：新提交的報告（不含讀檔與回退）把 game.fx 的特效提示交給播放器。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3732 | fx-2：播放器找不到目標元素就略過那一筆、不丟錯。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3733 | fx-2：戰鬥特效照屬性 × 動作 × 結果畫在單位卡上，範圍攻擊打 hits 裡的每一張。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3734 | fx-2：成人場景的特效落在人物卡與部位上，建立連接連起雙方的部位。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3735 | fx-2：直播、檢定、錢、拿到東西、基本功提升或特質、情境轉場各有特效；檢定只有大成功、大失敗冒字（一般的成功、失敗不畫）；沒有日夜轉場。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3736 | fx-2：減少動態時不跑粒子、位移、浮字與轉場，只留極短的純色提示；同一份報告的特效依序錯開、總長有上限。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3737 | fx-2：特效層 pointer-events: none、顏色讀代幣不寫死、不動畫化帶 filter 的元素、沒有血腥。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |

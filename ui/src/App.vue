@@ -12,6 +12,7 @@ import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
 import { useEditor } from './stores/editor'
 import { useAudio } from './stores/audio'
+import { useFx } from './stores/fx'
 import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, escapeStep, keyAction, isTyping } from './lib/keys'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
@@ -29,6 +30,7 @@ const saves = useSaves() // 建立一次：之後每走一步自動寫「最近�
 // 啟動時清掉不屬於任何存檔的圖（0ek-U，F6，照 ElondiaRPG）；清不掉也不影響遊戲
 onMounted(() => { void saves.pruneImages().catch(() => 0) })
 const audio = useAudio() // 聲音的播放層（建立一次；M7-audio-player）
+useFx() // 特效層（建立一次；新提交的報告才播；fx-2）
 const settings = useSettings()
 const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁
