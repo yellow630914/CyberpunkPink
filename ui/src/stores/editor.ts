@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { SeriesListRow, SeriesMembers, SeriesFlags, ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult } from '@engine/src'
+import type { SeriesListRow, SeriesMembers, SeriesFlags, ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult, QuestDesign } from '@engine/src'
 import {
   buildView, buildUsage, checkEntryInPack, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, exportPack, findEntry, formModel, listEntries, newEntry, parsePackJson, pathText, problemsOf, putEntry,
   revertField, sameJson, searchWorld, listSeries, seriesMembers, seriesFlags, exportSeries, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
@@ -237,6 +237,12 @@ export const useEditor = defineStore('editor', () => {
   const jsonText = ref('')
   const jsonError = ref<string | null>(null)
   const lastSave = ref<{ key: string; check: EntryCheck } | null>(null)
+  /** 中間那一欄顯示「請 AI 起草一條」的設計面板（QD-5） */
+  const designOpen = ref(false)
+  /** 草稿附的話（設計師整條檢查留下的、歸到 null 的那幾條）；選別筆、新增、複製、還原、存下來之後清空 */
+  const draftNotes = ref<string[]>([])
+  /** 進行中的設計（面板關掉也留著；放進編輯器之後清成 null） */
+  const design = shallowRef<QuestDesign | null>(null)
 
   const worldEntry = computed(() => (sel.value ? findEntry(view.value, sel.value.kind, sel.value.id) : undefined))
   /** 世界裡目前生效的那一筆（最後存下來的樣子；新增還沒存是 null） */
@@ -258,6 +264,7 @@ export const useEditor = defineStore('editor', () => {
   function setKind(k: string): void { kind.value = k; loaded.value = 1; pick(null) }
   function pick(s: Sel | null): void {
     sel.value = s
+    draftNotes.value = []
     isNew.value = false
     lastSave.value = null
     const e = s ? findEntry(view.value, s.kind, s.id) : undefined
@@ -284,7 +291,27 @@ export const useEditor = defineStore('editor', () => {
     draft.value = entry
     isNew.value = true
     lastSave.value = null
+    draftNotes.value = []
     syncJson()
+    return true
+  }
+  /** 把一筆（AI 起草的）放進編輯器：「新增，還沒存」，玩家按「存下來」才寫進包。不能編時回 false、什麼都不改。 */
+  function openDraft(k: string, entry: ContentEntry, notes?: readonly string[]): boolean {
+    const t = tables[k]
+    if (!t || !['form', 'json'].includes(t['x-cpp'].edit)) return false
+    if (k !== kind.value) {
+      const tab = allTabs.value.find(x => x.kinds.some(kk => kk.kind === k))
+      if (tab) category.value = tab.id
+      setKind(k)
+    }
+    const e = JSON.parse(JSON.stringify(entry)) as ContentEntry
+    sel.value = { kind: k, id: e.id }
+    draft.value = e
+    isNew.value = true
+    lastSave.value = null
+    syncJson()
+    draftNotes.value = [...(notes ?? [])]
+    designOpen.value = false
     return true
   }
   function copy(): boolean {
@@ -294,6 +321,7 @@ export const useEditor = defineStore('editor', () => {
     draft.value = e
     isNew.value = true
     lastSave.value = null
+    draftNotes.value = []
     syncJson()
     return true
   }
@@ -327,6 +355,7 @@ export const useEditor = defineStore('editor', () => {
     sel.value = { kind: k, id: e.id }
     isNew.value = false
     lastSave.value = { key: `${k}/${e.id}`, check: result }
+    draftNotes.value = []
     syncJson()
     return result
   }
@@ -430,10 +459,10 @@ export const useEditor = defineStore('editor', () => {
 
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
-    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, design, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
     usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
-    setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,
+    setCategory, setKind, select, add, openDraft, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, selectorOptions, titleOfItem, valueIn, pathOf, init,
   }
 })

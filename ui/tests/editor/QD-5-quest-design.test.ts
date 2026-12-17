@@ -1,5 +1,5 @@
 // QD-5（dev/work/QD-5.md；dev/adr/0125；UI 15.2.4）的驗收測試：世界編輯器「任務」類的「請 AI 起草一條」。
-// 寫好時照預期失敗（openDraft、prompts.design、QuestDesignPanel.vue 還沒有）；QD-5 做完要全過，搬到 ui/tests/editor/QD-5-quest-design.test.ts。
+// 已搬到 ui/tests/editor（QD-5 做完）。
 // 依賴 QD-1、QD-2（引擎的任務與 studio 的編排）。
 //
 // 規格：組好的一筆用 openDraft 打開成「新增，還沒存」的草稿（isNew、lastSave 是 null），玩家按「存下來」才寫進包；草稿附的話列在檢查的最上面。
@@ -78,7 +78,7 @@ const QUEST = {
 const inPack = (ed: Rec, id: string): boolean => ((ed.pack.content.quest ?? []) as Rec[]).some((q) => q.id === id)
 const studio = (name: string) => need<(...a: unknown[]) => any>(engineSrc, name, 'QD-2')
 
-describe('不變式（待編號）：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）', () => {
+describe('不變式 3772：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）', () => {
   it('openDraft：切到任務線、選取那一筆、isNew、lastSave 是 null、草稿是深拷貝；包裡還沒有', async () => {
     const { ed } = await setup()
     const openDraft = need<(k: string, e: unknown, n?: string[]) => boolean>(ed, 'openDraft', 'QD-5')
@@ -118,7 +118,7 @@ describe('不變式（待編號）：AI 起草的任務線放進編輯器是「�
   })
 })
 
-describe('不變式（待編號）：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存', () => {
+describe('不變式 3773：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存', () => {
   it('outline → rest：拿到大綱與組好的一筆；遊戲狀態不變、編輯器的包沒變', async () => {
     const { e, ed, fake } = await setup()
     const design = need<Rec>(e.prompts, 'design', 'QD-5')

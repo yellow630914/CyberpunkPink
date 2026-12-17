@@ -13,6 +13,7 @@ import DiffPanel from '../components/editor/DiffPanel.vue'
 import CounterTab from '../components/editor/CounterTab.vue'
 import NpcLifeForm from '../components/editor/NpcLifeForm.vue'
 import NpcLifeReach from '../components/editor/NpcLifeReach.vue'
+import QuestDesignPanel from '../components/editor/QuestDesignPanel.vue'
 import SearchPalette from '../components/editor/SearchPalette.vue'
 import SeriesFolders from '../components/editor/SeriesFolders.vue'
 import SeriesPanel from '../components/editor/SeriesPanel.vue'
@@ -48,6 +49,7 @@ const showForm = computed(() => ed.mode === 'form' && !!ed.model)
 const pane = ref<'list' | 'edit' | 'side'>('list')
 const panes = [{ id: 'list', label: '清單' }, { id: 'edit', label: '編輯' }, { id: 'side', label: '檢查' }]
 watch(() => ed.selKey, k => { if (k) pane.value = 'edit' })
+watch(() => ed.designOpen, o => { if (o) pane.value = 'edit' })
 
 function onBlocked(): void { ui.toast('這一種還沒有表單，只能用 JSON 看。', 'warn') }
 function save(): void {
@@ -96,7 +98,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div class="cols" :data-pane="pane">
           <div class="c-list" :class="{ show: pane === 'list' }"><SeriesFolders v-if="ed.kind === 'series'" /><EntryList /></div>
           <section class="panel cut pad ed c-edit" :class="{ show: pane === 'edit' }" aria-label="編輯區">
-            <template v-if="ed.draft && ed.sel">
+            <QuestDesignPanel v-if="ed.designOpen" />
+            <template v-else-if="ed.draft && ed.sel">
               <div class="edh">
                 <div class="grow"><b data-title>{{ title }}</b><small class="mono">{{ ed.sel.id }}・{{ ed.kindTab.label }}・{{ statusText }}</small></div>
                 <Tabs :model-value="ed.mode" :tabs="modeTabs" @update:model-value="ed.mode = $event as 'form' | 'json'" @blocked="onBlocked" />

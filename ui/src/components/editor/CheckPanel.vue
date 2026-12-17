@@ -16,6 +16,10 @@ const jumpable = (p: WorldProblem): boolean => !!(p.kind && p.id && ed.view.kind
       <span class="mono k">{{ ed.selfCounts.warnings }} 個提醒</span>
       <span class="mono k">包裡其他地方 {{ ed.elsewhere.length }}</span>
     </div>
+    <template v-if="ed.draftNotes.length">
+      <p class="h">AI 起草時留下的</p>
+      <div v-for="(n, i) in ed.draftNotes" :key="i" class="iss" data-draft-note style="--c: var(--a)">{{ n }}</div>
+    </template>
     <p class="h">這一件<span v-if="ed.dirty" class="k">（改到一半：只查格式與年齡，存下來才整組試載入）</span></p>
     <div v-if="!ed.sel" class="empty-note">選一筆內容。</div>
     <div v-else-if="!ed.selfProblems.length" class="empty-note" data-none>沒有問題。</div>

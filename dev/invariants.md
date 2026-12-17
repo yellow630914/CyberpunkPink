@@ -5246,3 +5246,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3769 | QD-2：三個階段照順序跑；函式回新的一份、不改傳進來的；請求紀錄累積。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
 | 3770 | QD-2：每階段自動重試 2 次之後交給玩家；AI 關著照實說；取消留著之前的稿。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
 | 3771 | QD-2：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
+| 3772 | QD-5：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
+| 3773 | QD-5：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
