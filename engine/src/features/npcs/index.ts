@@ -48,7 +48,7 @@ import { installDescribe } from './describe'
 import { installRel } from './rel'
 import { ceilOf, gateWaiting, installTemplates, lineWaiting, templateProblems } from './templates'
 import {
-  AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, SCENE_TEMP, TEMP_FLAG,
+  AFFINITY, AXES, CALL_MAX, GENDERS, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, SCENE_TEMP, TEMP_FLAG, HOLD_FLAG,
   affinityStage, cityIds, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, placeWhereMet, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, rosterIds, ruleProblems, stageIndex, STAGES,
 } from './model'
 
@@ -340,7 +340,7 @@ function registerChanges(k: Kernel): void {
     apply(state) {
       const s = ensureNpcs(state)
       for (const a of Object.values(state.actors)) {
-        if (a.ext[TEMP_FLAG] !== true || a.id === state.pc || state.party.includes(a.id)) continue
+        if (a.ext[TEMP_FLAG] !== true || a.id === state.pc || state.party.includes(a.id) || isText(a.ext[HOLD_FLAG])) continue
         if (own(s.rel, a.id) && a.ext[SCENE_TEMP] !== true) {
           delete a.ext[TEMP_FLAG]
           addToRoster(s, a.id, s.gen[a.id]?.home.district)
@@ -561,6 +561,8 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
   a.ext[TEMP_FLAG] = true
   // 任務的成人場景要的這一場的臨時對象（gen.scene_only；0is、dev/adr/0119）：不能認識、場景結束一律清掉
   if (spec.scene_only === true) a.ext[SCENE_TEMP] = true
+  // 發起的人要留著用到結束的（委託的目標：再來一次要是同一個人）：sweep 先不清，由發起的人拿掉記號
+  if (isText(spec.hold)) a.ext[HOLD_FLAG] = spec.hold
   return { actor: id, changes: [{ op: 'npcs.gen', npc: n }, { op: 'actor.add', actor: a }] }
 }
 

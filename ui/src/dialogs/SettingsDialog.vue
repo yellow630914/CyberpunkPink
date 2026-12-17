@@ -109,11 +109,11 @@ function toggleEvery() { if (!life.value) return; if (life.value.npcLifeEvery ==
 function toggleIntimate() { if (!life.value) return; if (life.value.npcLifeIntimate === null) void setLife({ npcLifeIntimate: lastIntimate.value }); else { lastIntimate.value = life.value.npcLifeIntimate; void setLife({ npcLifeIntimate: null }) } }
 /** 存到已有存檔、而且存的是另一個世界的格子：先問（SaveClashNote），確認了才覆蓋 */
 const clash = ref<{ slot: number; saved: SavedWorld; now: WorldKind } | null>(null)
-function save(i: number, confirmed = false) {
+async function save(i: number, confirmed = false) {
   const c = confirmed ? null : sv.worldClash(i)
   if (c) { clash.value = { slot: i, ...c }; return }
   clash.value = null
-  const err = sv.saveTo(i); ui.toast(err ?? `存到了第 ${i + 1} 格。`, err ? 'warn' : 'info')
+  const err = await sv.saveTo(i); ui.toast(err ?? `存到了第 ${i + 1} 格。`, err ? 'warn' : 'info')
 }
 function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? `讀了第 ${i + 1} 格。`, err ? 'warn' : 'info') }
 </script>

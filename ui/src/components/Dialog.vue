@@ -7,7 +7,7 @@ import { announceUi } from '../lib/uiSound'
  * 對話框的外框（UI.md 第 16 節的 AppDialog）：斜切角；手機上是全螢幕頁、左上「← 返回」。
  * 關掉回到打開它的地方；Esc 由 DialogHost 處理（只關最上面那一個）。
  */
-const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean; free?: boolean }>(), { size: 'lg' })
+const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean; free?: boolean; noBackdropClose?: boolean }>(), { size: 'lg' })
 const emit = defineEmits<{ (e: 'close'): void }>()
 const ui = useUi()
 const box = ref<HTMLElement | null>(null)
@@ -28,7 +28,7 @@ function close(ev?: MouseEvent) {
 </script>
 
 <template>
-  <div class="overlay" :class="{ stacked, free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="close($event)">
+  <div class="overlay" :class="{ stacked, free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <header class="hd" data-judge-free>
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>

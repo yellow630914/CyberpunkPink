@@ -3,8 +3,9 @@
 //  ・收播結算卡：玩家離開那一頁（換頁）就收掉；卡片剛出現就自動換頁不算離開。
 //  ・「★ 進行場景」按鈕：現在做不了時灰掉、寫出引擎的原因（不能按了沒反應）。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setActivePinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { useSaves } from '../../src/stores/saves'
+import { memorySaveStorage, setSaveStorage } from '../../src/lib/saveStore'
 import { settleClosesOnLeave, SETTLE_GRACE_MS } from '../../src/lib/settleCard'
 import { setup as sceneSetup } from '../scene/fixtures'
 import { RunPage as RunTab } from '../commission/runPage'
@@ -14,42 +15,38 @@ type Rec = Record<string, any> // eslint-disable-line @typescript-eslint/no-expl
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 vi.setConfig({ testTimeout: 120_000 })
 
-const mem = new Map<string, string>()
-/** 容量只有 limit 個字元的瀏覽器儲存（超過丟 QuotaExceededError） */
-function stubStorage(limit: number): void {
-  ;(globalThis as { localStorage?: unknown }).localStorage = {
-    getItem: (k: string) => mem.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      const used = [...mem.entries()].reduce((n, [key, val]) => n + (key === k ? 0 : key.length + val.length), 0)
-      if (used + k.length + v.length > limit) throw new DOMException('quota', 'QuotaExceededError')
-      mem.set(k, v)
-    },
-    removeItem: (k: string) => { mem.delete(k) },
-  }
-}
-beforeEach(() => { mem.clear() })
-afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage })
+// 存檔放 IndexedDB（0ke-S）：測試用記憶體版，full 為 true 時寫入丟錯（模擬空間不夠）
+const db = memorySaveStorage()
+function stubStorage(full: boolean): void { db.failWrites = full }
+beforeEach(() => { db.rows.clear(); setSaveStorage(db) })
+afterEach(() => { db.failWrites = false; setSaveStorage() })
 
 describe('0kd-B 1：快速存檔寫不進去要說', () => {
   it('寫不進瀏覽器：回報失敗與原因，快速格維持原樣（重新整理後本來就讀不到，畫面不能顯示成存好了）', async () => {
-    stubStorage(100)
+    stubStorage(true)
     const s = await sceneSetup()
     setActivePinia(s.pinia)
     const sv = useSaves()
-    const r = sv.quickSaveResult()
+    await sv.whenReady
+    const r = await sv.quickSaveResult()
     expect(r.ok).toBe(false)
     expect(r.text).toMatch(/失敗/)
     expect(sv.quick).toBeNull()
-    expect(mem.has('cpp-engine-quicksave-v1')).toBe(false)
+    expect(db.rows.has('quick')).toBe(false)
   })
 
   it('寫得進去：ok，重新整理（重建 store）後讀得到', async () => {
-    stubStorage(10_000_000)
+    stubStorage(false)
     const s = await sceneSetup()
     setActivePinia(s.pinia)
     const sv = useSaves()
-    expect(sv.quickSaveResult().ok).toBe(true)
-    expect(mem.get('cpp-engine-quicksave-v1')).toBeTruthy()
+    await sv.whenReady
+    expect((await sv.quickSaveResult()).ok).toBe(true)
+    expect(db.rows.get('quick')?.data).toBeTruthy()
+    setActivePinia(createPinia())
+    const again = useSaves()
+    await again.whenReady
+    expect(again.quick).not.toBeNull()
   })
 
 })

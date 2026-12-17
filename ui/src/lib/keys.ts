@@ -36,6 +36,13 @@ export interface KeyContext {
 
 /** 戰鬥畫面的路由（App 用它填 KeyContext.inCombat）：現實戰鬥、內海戰鬥、輿論戰 */
 export const COMBAT_ROUTES: ReadonlySet<string> = new Set(['/combat', '/netcombat', '/opinion'])
+/**
+ * 現在算不算在戰鬥中（0ke-C）：現實戰鬥、內海戰鬥的畫面一律算；輿論戰的頁面要真的有進行中的輿論戰（opinionActive）才算，
+ * 還沒開打的準備頁（自己發起）與剛結束的結果卡不算，快速存檔照常能用。
+ */
+export function inCombatNow(path: string, opinionActive: boolean): boolean {
+  return path === '/opinion' ? opinionActive : COMBAT_ROUTES.has(path)
+}
 /** 戰鬥中按快速存檔鍵的提示（0ig） */
 export const QUICKSAVE_IN_COMBAT = '戰鬥中不能快速存檔。'
 
@@ -109,7 +116,7 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['H'], name: '家園' },
   { keys: ['F5', 'Ctrl+S'], name: '快速存檔（存進固定的快速存檔格，不被自動存檔蓋掉；戰鬥中不能存，按了只提示）' },
   { keys: ['F9'], name: '快速讀檔（讀快速存檔格；空的就提示）' },
-  { keys: ['Esc'], name: '關掉最上面的對話框；沒有對話框時打開選單' },
+  { keys: ['Esc'], name: '關掉最上面的對話框；沒有對話框時，家園擺設開著就關掉擺設（人在家裡面不做事），其餘打開選單' },
   { keys: ['1～9'], name: '戰鬥：行動圓環的第 1～9 格（內環攻擊、中環補充、外環戰術）；輿論戰：第 1～5 張手牌' },
   { keys: ['Space'], name: '戰鬥：結束回合；委託副本（主畫面）：原地等一格' },
   { keys: ['Tab', 'Shift+Tab'], name: '戰鬥：換目標（選目標的時候）' },
@@ -121,14 +128,18 @@ export const KEY_OF: Record<string, string> = { ...Object.fromEntries(Object.ent
 
 /**
  * Esc 做什麼（0jz）：只關最上面的一層；沒有任何視窗才開系統選單。
- * 由上往下：提問小框 → 蓋全畫面、不在對話框堆疊裡的視窗（事件、任務結果；鎖住的事件視窗不能用 Esc 關，也不開選單）→ 選單 → 對話框堆疊最上面那個 → 開選單（標題畫面不開）。
+ * 由上往下：提問小框 → 蓋全畫面、不在對話框堆疊裡的視窗（事件、任務結果；鎖住的事件視窗不能用 Esc 關，也不開選單）→ 選單 → 對話框堆疊最上面那個
+ * → 家園（0ke-C：擺設開著、人不在家裡面是關掉擺設；人在家裡面不做事、也不開選單）→ 開選單（標題畫面不開）。
+ * home 是主畫面上家園的狀況：browse＝從工具列打開的擺設（人在外面）、inside＝人在家裡面；不在主畫面或沒開就不給。
  */
-export type EscapeStep = 'asking' | 'layer' | 'swallow' | 'menu' | 'dialog' | 'open_menu' | 'none'
-export function escapeStep(s: { asking: boolean; layers: ReadonlyArray<{ locked: boolean }>; menuOpen: boolean; stackLen: number; onTitle: boolean }): EscapeStep {
+export type EscapeStep = 'asking' | 'layer' | 'swallow' | 'menu' | 'dialog' | 'home_close' | 'home_stay' | 'open_menu' | 'none'
+export function escapeStep(s: { asking: boolean; layers: ReadonlyArray<{ locked: boolean }>; menuOpen: boolean; stackLen: number; onTitle: boolean; home?: 'browse' | 'inside' | null }): EscapeStep {
   if (s.asking) return 'asking'
   const top = s.layers[s.layers.length - 1]
   if (top) return top.locked ? 'swallow' : 'layer'
   if (s.menuOpen) return 'menu'
   if (s.stackLen > 0) return 'dialog'
+  if (s.home === 'browse') return 'home_close'
+  if (s.home === 'inside') return 'home_stay'
   return s.onTitle ? 'none' : 'open_menu'
 }

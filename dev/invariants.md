@@ -5187,7 +5187,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3710 | 0ka：AI 錯誤是用量／額度上限時，畫面寫「金鑰的用量到上限了」並附服務商原句（有恢復日期照寫），種類照舊不重試；認不出的 400 附服務商原話（金鑰蓋掉）；區域地圖的線索◆畫在街區上緣，不貼出區箭頭。 | 0ka | ui/tests/fixui/0ka-ui.test.ts |
 | 3711 | 0ka：到一塊街區（出口、車站、計程車、開車、事件與任務的移動、讀檔站回入口），不論從哪裡進來、第一次到或再回來，店單上每一間（含牆報板）的門那一格都算看過；只多這幾格，其餘照視野。正式包每塊街區的店單和版面兩個方向對得上，內容寫的「某街區的某個設施」都在店單上。舊存檔讀檔時補門，補過的不再修。 | 0ka | engine/tests/features/0ka-doors.test.ts |
 | 3712 | 0kb：讀牆報（買線索、線人遞來同）得知一條線索時，效果的白話行和開頭那句是同一則提示就不再寫一次；記憶照樣記下。 | 0kb | engine/tests/features/0kb-lead-read.test.ts |
-| 3713 | 0kc：新收的指南在戰鬥中、或別的視窗（不是指南的對話框、事件或任務結果那種蓋全畫面的層）開著時先不跳也不算提議過，這些都關掉之後補跳；一次最多兩張，其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
+| 3713 | 0kc／0ke-G：新收的指南在戰鬥中或成人場景中先不跳也不算提議過，結束之後補跳；別的視窗開著不擋，收到就跳、蓋在上面；一次最多兩張，其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
 | 3714 | fx-D：介面的動畫 keyframes 只在 ui/src/styles/motion.css 定義（fx- 前綴、名字不重複）；系統的減少動態或遊戲設定「減少動態」任一開著，全站動畫與過場都關掉（彈幕改慢速飛過例外）；JS 用 lib/motion.ts 的 reducedMotion() 判斷，兩個來源都看。 | fx-D | ui/tests/fixui/fx-d-motion.test.ts |
 | 3715 | fx-1：戰鬥的特效提示照屬性 × 動作 × 結果分，落在出手與被打的單位上（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
 | 3716 | fx-1：成人場景的特效提示照動作類型分；建立連接帶雙方的部位（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
@@ -5197,9 +5197,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3720 | 0kd-A：掃橋走事件視窗（照常過、假身分、掉頭）時，第一次開那個視窗就收「被掃到」（g_scan）；輿論戰開場收 g_opinion。 | 0kd | engine/tests/features/0kd-guides.test.ts |
 | 3721 | 0kd-A：每一局只 prime 一次：戰鬥、委託流程裡收到的紅點，回主畫面重新掛載後不被吃掉、補跳出來。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
 | 3722 | 0kd-A：讀檔（loadSeq 變）時舊紅點記成已提議、不跳。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
-| 3723 | 0kd-A：新收到的先等一小段再判斷忙不忙：同一個動作帶出來的視窗晚一拍開，指南留著不蓋上去。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3723 | 0kd-A／0ke-G：收到就跳，不等也不看別的視窗；換頁關掉其他視窗時指南留著（closeAll(true)）。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
 | 3724 | 0kd-A：從標題進世界編輯器：只跳「世界編輯器」，局裡留著的舊紅點不搶位。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
-| 3725 | 0kd-A：指南框被換頁關掉、還沒看就不記成看過，也不算提議過（回主畫面再跳）；伺服端渲染不記看過。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3725 | 0kd-A／0ke-G：伺服端渲染指南框不記成看過；關掉（按鈕、Esc）才記成看過，沒有「換頁取消提議」。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
 | 3726 | 0kd-B：委託選面窗的內海面原因說實話：甲板在、只是剛裝上還在休養時寫「還在休養（還要約 N 小時）」，真的沒有橋或甲板才寫「隊上沒有人有橋與甲板」。 | 0kd | engine/tests/features/0kd-b.test.ts |
 | 3727 | 0kd-B：「★ 進行場景」有引擎的 sceneBlock：沒走到 ★ 給原因、走到了是 null，和 playScene 的條件一致。 | 0kd | engine/tests/features/0kd-b.test.ts |
 | 3728 | 0kd-B：快速存檔寫不進瀏覽器時不假裝存好：格子維持原樣、警告玩家失敗與原因；寫得進去才算數。 | 0kd | ui/tests/fixui/0kd-b-ui.test.ts |
@@ -5212,3 +5212,39 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3735 | fx-2：直播、檢定、錢、拿到東西、基本功提升或特質、情境轉場各有特效；檢定只有大成功、大失敗冒字（一般的成功、失敗不畫）；沒有日夜轉場。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
 | 3736 | fx-2：減少動態時不跑粒子、位移、浮字與轉場，只留極短的純色提示；同一份報告的特效依序錯開、總長有上限。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
 | 3737 | fx-2：特效層 pointer-events: none、顏色讀代幣不寫死、不動畫化帶 filter 的元素、沒有血腥。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3738 | QD-3：任務結果的 item 效果，id 在背包放得下的種類與設計圖裡都查不到時報問題（說哪條任務線、哪個任務點或哪一筆結果、哪個 id）；帶 $ 的代號略過，背包夠不夠不在載入時查。 | QD-3 | engine/tests/features/QD-3.test.ts |
+| 3739 | QD-3：「任務線 <id>：」字頭的警告由 parseProblem 歸到 quest/<id>，世界編輯器顯示在那一筆。 | QD-3 | engine/tests/features/QD-3.test.ts |
+| 3740 | QD-3：正式包在嚴格載入下照常載入（任務結果的物品 id 都查得到）。 | QD-3 | engine/tests/features/QD-3.test.ts |
+| 3741 | 0ke-G：App 一直掛著跳指南：canPop 為否（標題、編輯器等頁）不跳，變成可以時補跳；戰鬥中先不跳也不算提議過，結束後再跳 | 0ke-G | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3742 | 0ke-G：指南的遮罩點了不關（Dialog 的 noBackdropClose）、只能按指南上的按鈕；按「知道了」或卸載才記成看過 | 0ke-G | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3743 | QD-2：任務設計師的目錄照玩家選的區切（designerCatalog）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3744 | QD-2：設定只擋格式（designerSettingsProblems），不看需求寫了什麼。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3745 | QD-2：AI 不寫旗標、complete、id——程式照大綱的 after、ends 接（assembleQuest）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3746 | QD-2：整條檢查的錯誤照路徑歸回階段，寫成一條一句的白話。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3747 | 0ke-C：拿素材（footage）：雙人場景每次高潮目的進度 +30（goal_footage_per_climax），過 goal_done_at 60 算達成；別的目的不吃這一條。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3748 | 0ke-C：委託的目標（生成時帶 hold）：事件／場景結束的清掃不清它，再來一次是同一個人；委託做完（finish）拿掉記號，之後的清掃才清。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3749 | 0ke-C：內海面的原因說實話：還在休養、被授權鎖住、壞了、重創、只有背包裡的甲板、租的被收回，各說各的；都只是沒有橋、沒有甲板才用總括的那一句。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3750 | 0ke-C：netTeam 的橋用 hasBridge 的判斷：ext.bridge 明寫 null 才算沒有（沒寫算有）；有橋那一件義體也算有橋。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3751 | 0ke-C：結算頁右上角顯示剛結算的那件委託（不是退回第一件）。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3752 | 0ke-C：狀態列不撐寬：中間的資訊群可以收縮、右邊的鈴鐺與選單群固定；頁面層 overflow-x: clip（橫向超出的連程式也捲不動）。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3753 | 0ke-C：Esc：家園擺設開著、人不在家裡面時關掉擺設；人在家裡面不做事（也不開選單）；對話框、選單照舊先關。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3754 | 0ke-C：快速存檔：輿論戰頁只有真的有進行中的輿論戰才算戰鬥；還沒開打的準備頁照常能存。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3755 | 0ke-S：第一次啟動把舊的四個鍵搬進 IndexedDB（一份一筆），成功後刪掉 localStorage 的鍵。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3756 | 0ke-S：IndexedDB 寫不進去時舊資料留在 localStorage（不刪），下次啟動再搬。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3757 | 0ke-S：saveTo 寫不進瀏覽器：回傳一句話、格子維持原樣（不是只在記憶體裡有）。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3758 | 0ke-S：autosave 寫不進瀏覽器：不丟例外、回傳 false、自動格維持原樣。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3759 | 0ke-S：自動存檔可以刪除；刪第一份後第二份往前補，下一次自動存檔不會丟掉它。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3760 | QD-1：quest_designer 正式登記成工具任務；Game.prompts.run 用 designer 這條鏈、把 previousError 傳下去。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3761 | QD-1：三個階段的 schema 合結構化輸出的規定：選填 0、聯集 0、沒有遞迴，會隨世界變的 id 不寫成 enum。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3762 | QD-1：沒選題材標籤時請求裡沒有成人的字；選了才送 adult 那一段、帶戰敗事件。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3763 | QD-1：一個提示詞鍵三段規則，這一次的階段那一段才送；同一個階段的 system 逐字相同。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3764 | QD-1：玩家寫的需求原樣送（<request> 逐字），不掃詞、不改寫。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3765 | QD-1：報酬只擋格式與引用、不夾值（checkRewards）。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3766 | QD-1：每個階段驗不過自動重試 2 次（錯誤進 <previous_error>），之後等玩家。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3767 | QD-4：tasks/quest_designer.json 的段落和程式的退路文字逐字一樣，接在 prompt_review 後面。 | QD-4 | engine/tests/data/QD-4-quest-designer-data.test.ts |
+| 3768 | QD-4：samples/quest_designer.json 三個階段各一個、不走成人路由，id 都是正式世界真的有的。 | QD-4 | engine/tests/data/QD-4-quest-designer-data.test.ts |
+| 3769 | QD-2：三個階段照順序跑；函式回新的一份、不改傳進來的；請求紀錄累積。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
+| 3770 | QD-2：每階段自動重試 2 次之後交給玩家；AI 關著照實說；取消留著之前的稿。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
+| 3771 | QD-2：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
+| 3772 | QD-5：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
+| 3773 | QD-5：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |

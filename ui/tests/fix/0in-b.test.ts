@@ -19,7 +19,8 @@ afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage
 describe('0in ⑥ 戰鬥中快速存檔鈕', () => {
   it('在戰鬥頁面鈕灰掉、提示與 F5 同一句；不在戰鬥頁面照常', async () => {
     const s = await setup()
-    for (const path of ['/combat', '/netcombat', '/opinion']) {
+    // /opinion 只有真的有進行中的輿論戰才算（準備頁不算；0ke-C）
+    for (const path of ['/combat', '/netcombat']) {
       const h = await html(s.pinia, StatusBar, {}, path)
       const btn = h.slice(h.indexOf('data-quicksave-btn') - 400, h.indexOf('data-quicksave-btn') + 40)
       expect(btn).toContain('is-unavailable')

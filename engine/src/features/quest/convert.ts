@@ -421,11 +421,17 @@ export function convertEffect(raw: unknown, path = 'effects[0]'): ConvertedEffec
 }
 
 /** 效果自己的格式檢查用的情境（空白的狀態；有的 validate 會讀狀態，丟錯的略過）。 */
-function validateEffects(k: Kernel, effects: Effect[], path: string): string[] {
+function validateEffects(k: Kernel, effects: Effect[], path: string, at?: { quest: string; node: string }): string[] {
   const out: string[] = []
   let ctx
   try { ctx = effectCtx(k, blankState(0), { source: 'builtin' }) } catch { return out }
   effects.forEach((e, i) => {
+    // item 的 id 查得到查不到和狀態無關，不能跟著下面一起略過（DATA 14.12：效果都在清單內、參數合法）；背包夠不夠才看狀態。
+    // 背包放得下的種類之外，設計圖（blueprint）的 id 也算：成品的那一疊就用設計圖的 id（正式世界的槍手、義體結局報酬就是這樣給的）
+    if (e.kind === 'item' && typeof e.id === 'string' && !e.id.startsWith('$') && !k.content.bagEntry(e.id) && !(k.content.hasKind('blueprint') && k.content.has('blueprint', e.id))) {
+      out.push(`${path}[${i}]：${at ? `任務線 ${at.quest} 的任務點「${at.node}」` : '這一筆結果'}給的物品 ${e.id} 查不到（背包放得下的種類與設計圖裡都沒有這個 id）`)
+      return
+    }
     if (STATE_DEPENDENT.has(e.kind)) return
     // 含 $pc.corp 等主角代號的效果要等結算時換成 id 才驗得完整（事件同樣；種類有沒有人註冊在 convertEffects 查）
     if (usesPcToken(e)) return
@@ -456,7 +462,7 @@ export function convertEffects(k: Kernel, raw: unknown, opts: ConvertOpts & { pa
   })
   if (opts.refs !== false) {
     effects.forEach((e, i) => { if (!k.effects.has(e.kind)) problems.push(`${path}[${i}].kind：效果 ${e.kind} 還沒有人註冊（對應的功能沒裝，或打錯了）`) })
-    problems.push(...validateEffects(k, effects.filter((e) => k.effects.has(e.kind)), path))
+    problems.push(...validateEffects(k, effects.filter((e) => k.effects.has(e.kind)), path, opts.at))
   }
   return { effects, problems }
 }

@@ -1,0 +1,862 @@
+{
+  "task": "quest_designer",
+  "samples": [
+    {
+      "id": "outline_hive",
+      "name": "蜂巢的一件小事：大綱",
+      "input": {
+        "stage": "outline",
+        "settings": {
+          "request": "四號塔的備用鑰匙不見了，幫樓長找回來，一件鄰里間的小事。",
+          "prefix": "oth",
+          "districts": [
+            "hive"
+          ],
+          "people": [
+            "npc_hebo"
+          ],
+          "tags": []
+        },
+        "catalog": {
+          "districts": [
+            {
+              "id": "hive",
+              "name": "蜂巢",
+              "note": "大樓群的住宅區"
+            }
+          ],
+          "blocks": [
+            {
+              "id": "b_hive_atrium",
+              "name": "天井市場",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "阿蓮雜貨",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "桃子屋蜂巢店",
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "id": "b_hive_tower4",
+              "name": "四號塔",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "四號塔的單位",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "何伯的樓長室",
+                  "note": ""
+                },
+                {
+                  "id": "F3",
+                  "name": "壞掉的電梯",
+                  "note": ""
+                }
+              ]
+            }
+          ],
+          "sites": [
+            {
+              "id": "st_tower9",
+              "name": "九號塔",
+              "note": "",
+              "district": "hive",
+              "floors": 6
+            }
+          ],
+          "npcs": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "note": ""
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "note": ""
+            },
+            {
+              "id": "npc_fengfeng",
+              "name": "縫縫",
+              "note": ""
+            }
+          ],
+          "people": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "text": "性格：嘮叨、守規矩\n想要：樓裡平安無事\n怕：電梯再出事\n本業：四號塔的樓長"
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "text": "性格：精明、嘴硬心軟\n想要：生意穩定\n怕：欠人情\n本業：天井市場的雜貨店老闆"
+            }
+          ],
+          "factions": [
+            {
+              "id": "nora",
+              "name": "野良",
+              "note": ""
+            },
+            {
+              "id": "lonestar",
+              "name": "孤星連",
+              "note": ""
+            }
+          ],
+          "attrs": [
+            {
+              "id": "body",
+              "name": "體格",
+              "note": ""
+            },
+            {
+              "id": "tech",
+              "name": "技術",
+              "note": ""
+            },
+            {
+              "id": "intellect",
+              "name": "智識",
+              "note": ""
+            },
+            {
+              "id": "charm",
+              "name": "魅力",
+              "note": ""
+            }
+          ],
+          "skills": [
+            {
+              "id": "mechanics",
+              "name": "機械",
+              "note": ""
+            },
+            {
+              "id": "investigate",
+              "name": "調查",
+              "note": ""
+            },
+            {
+              "id": "streetwise",
+              "name": "街頭直覺",
+              "note": ""
+            },
+            {
+              "id": "negotiate",
+              "name": "交涉",
+              "note": ""
+            }
+          ],
+          "enemies": [
+            {
+              "id": "en_hz_patrol",
+              "name": "警備局巡查",
+              "note": ""
+            },
+            {
+              "id": "en_sb_rifleman",
+              "name": "傭兵步兵",
+              "note": ""
+            }
+          ],
+          "defeats": [],
+          "items": [
+            {
+              "id": "it_medgel_1",
+              "name": "急救凝膠 I",
+              "note": ""
+            },
+            {
+              "id": "it_coolant_1",
+              "name": "冷卻劑 I",
+              "note": ""
+            },
+            {
+              "id": "it_stop_bleed",
+              "name": "M2 止血針",
+              "note": ""
+            }
+          ],
+          "boardTextMax": 40
+        }
+      }
+    },
+    {
+      "id": "nodes_hive",
+      "name": "同一條：任務點",
+      "input": {
+        "stage": "nodes",
+        "settings": {
+          "request": "四號塔的備用鑰匙不見了，幫樓長找回來，一件鄰里間的小事。",
+          "prefix": "oth",
+          "districts": [
+            "hive"
+          ],
+          "people": [
+            "npc_hebo"
+          ],
+          "tags": []
+        },
+        "catalog": {
+          "districts": [
+            {
+              "id": "hive",
+              "name": "蜂巢",
+              "note": "大樓群的住宅區"
+            }
+          ],
+          "blocks": [
+            {
+              "id": "b_hive_atrium",
+              "name": "天井市場",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "阿蓮雜貨",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "桃子屋蜂巢店",
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "id": "b_hive_tower4",
+              "name": "四號塔",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "四號塔的單位",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "何伯的樓長室",
+                  "note": ""
+                },
+                {
+                  "id": "F3",
+                  "name": "壞掉的電梯",
+                  "note": ""
+                }
+              ]
+            }
+          ],
+          "sites": [
+            {
+              "id": "st_tower9",
+              "name": "九號塔",
+              "note": "",
+              "district": "hive",
+              "floors": 6
+            }
+          ],
+          "npcs": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "note": ""
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "note": ""
+            },
+            {
+              "id": "npc_fengfeng",
+              "name": "縫縫",
+              "note": ""
+            }
+          ],
+          "people": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "text": "性格：嘮叨、守規矩\n想要：樓裡平安無事\n怕：電梯再出事\n本業：四號塔的樓長"
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "text": "性格：精明、嘴硬心軟\n想要：生意穩定\n怕：欠人情\n本業：天井市場的雜貨店老闆"
+            }
+          ],
+          "factions": [
+            {
+              "id": "nora",
+              "name": "野良",
+              "note": ""
+            },
+            {
+              "id": "lonestar",
+              "name": "孤星連",
+              "note": ""
+            }
+          ],
+          "attrs": [
+            {
+              "id": "body",
+              "name": "體格",
+              "note": ""
+            },
+            {
+              "id": "tech",
+              "name": "技術",
+              "note": ""
+            },
+            {
+              "id": "intellect",
+              "name": "智識",
+              "note": ""
+            },
+            {
+              "id": "charm",
+              "name": "魅力",
+              "note": ""
+            }
+          ],
+          "skills": [
+            {
+              "id": "mechanics",
+              "name": "機械",
+              "note": ""
+            },
+            {
+              "id": "investigate",
+              "name": "調查",
+              "note": ""
+            },
+            {
+              "id": "streetwise",
+              "name": "街頭直覺",
+              "note": ""
+            },
+            {
+              "id": "negotiate",
+              "name": "交涉",
+              "note": ""
+            }
+          ],
+          "enemies": [
+            {
+              "id": "en_hz_patrol",
+              "name": "警備局巡查",
+              "note": ""
+            },
+            {
+              "id": "en_sb_rifleman",
+              "name": "傭兵步兵",
+              "note": ""
+            }
+          ],
+          "defeats": [],
+          "items": [
+            {
+              "id": "it_medgel_1",
+              "name": "急救凝膠 I",
+              "note": ""
+            },
+            {
+              "id": "it_coolant_1",
+              "name": "冷卻劑 I",
+              "note": ""
+            },
+            {
+              "id": "it_stop_bleed",
+              "name": "M2 止血針",
+              "note": ""
+            }
+          ],
+          "boardTextMax": 40
+        },
+        "outline": {
+          "title": "樓長的備用鑰匙",
+          "summary": "四號塔的備用鑰匙不見了，何伯拜託你在天井市場問問，把它找回來。",
+          "slug": "spare_key",
+          "start": {
+            "kind": "npc",
+            "npc": "npc_hebo",
+            "block": "",
+            "facility": "",
+            "district": "",
+            "text": "何伯在樓長室門口翻著口袋：「備用鑰匙又不見了，幫我找找吧。」"
+          },
+          "beats": [
+            {
+              "key": "ask",
+              "title": "問何伯",
+              "kind": "story",
+              "at": {
+                "where": "block",
+                "id": "b_hive_tower4",
+                "facility": "F2",
+                "floor": 0
+              },
+              "who": [
+                "npc_hebo"
+              ],
+              "after": [],
+              "gist": "何伯交代鑰匙最後一次出現的地方，指向天井市場。"
+            },
+            {
+              "key": "market",
+              "title": "市場裡打聽",
+              "kind": "choice",
+              "at": {
+                "where": "block",
+                "id": "b_hive_atrium",
+                "facility": "F1",
+                "floor": 0
+              },
+              "who": [
+                "npc_lian"
+              ],
+              "after": [
+                "ask"
+              ],
+              "gist": "阿蓮見過有人拿著那串鑰匙，玩家選怎麼問她。"
+            },
+            {
+              "key": "lock",
+              "title": "試開電梯間的鎖",
+              "kind": "check",
+              "at": {
+                "where": "block",
+                "id": "b_hive_tower4",
+                "facility": "F3",
+                "floor": 0
+              },
+              "who": [],
+              "after": [
+                "market"
+              ],
+              "gist": "拿著找回的鑰匙試開壞電梯旁的工具間。"
+            }
+          ],
+          "endings": [
+            {
+              "key": "found",
+              "title": "鑰匙回到樓長手上",
+              "summary": "鑰匙找回來了，何伯在樓裡多說了你幾句好話。",
+              "failed": false
+            },
+            {
+              "key": "lost",
+              "title": "鑰匙沒了",
+              "summary": "鑰匙再也沒找著，何伯只好換了一把新鎖。",
+              "failed": true
+            }
+          ]
+        },
+        "keys": [
+          "ask",
+          "market",
+          "lock"
+        ]
+      }
+    },
+    {
+      "id": "rewards_hive",
+      "name": "同一條：報酬",
+      "input": {
+        "stage": "rewards",
+        "settings": {
+          "request": "四號塔的備用鑰匙不見了，幫樓長找回來，一件鄰里間的小事。",
+          "prefix": "oth",
+          "districts": [
+            "hive"
+          ],
+          "people": [
+            "npc_hebo"
+          ],
+          "tags": []
+        },
+        "catalog": {
+          "districts": [
+            {
+              "id": "hive",
+              "name": "蜂巢",
+              "note": "大樓群的住宅區"
+            }
+          ],
+          "blocks": [
+            {
+              "id": "b_hive_atrium",
+              "name": "天井市場",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "阿蓮雜貨",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "桃子屋蜂巢店",
+                  "note": ""
+                }
+              ]
+            },
+            {
+              "id": "b_hive_tower4",
+              "name": "四號塔",
+              "note": "",
+              "district": "hive",
+              "facilities": [
+                {
+                  "id": "F1",
+                  "name": "四號塔的單位",
+                  "note": ""
+                },
+                {
+                  "id": "F2",
+                  "name": "何伯的樓長室",
+                  "note": ""
+                },
+                {
+                  "id": "F3",
+                  "name": "壞掉的電梯",
+                  "note": ""
+                }
+              ]
+            }
+          ],
+          "sites": [
+            {
+              "id": "st_tower9",
+              "name": "九號塔",
+              "note": "",
+              "district": "hive",
+              "floors": 6
+            }
+          ],
+          "npcs": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "note": ""
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "note": ""
+            },
+            {
+              "id": "npc_fengfeng",
+              "name": "縫縫",
+              "note": ""
+            }
+          ],
+          "people": [
+            {
+              "id": "npc_hebo",
+              "name": "何伯",
+              "text": "性格：嘮叨、守規矩\n想要：樓裡平安無事\n怕：電梯再出事\n本業：四號塔的樓長"
+            },
+            {
+              "id": "npc_lian",
+              "name": "阿蓮",
+              "text": "性格：精明、嘴硬心軟\n想要：生意穩定\n怕：欠人情\n本業：天井市場的雜貨店老闆"
+            }
+          ],
+          "factions": [
+            {
+              "id": "nora",
+              "name": "野良",
+              "note": ""
+            },
+            {
+              "id": "lonestar",
+              "name": "孤星連",
+              "note": ""
+            }
+          ],
+          "attrs": [
+            {
+              "id": "body",
+              "name": "體格",
+              "note": ""
+            },
+            {
+              "id": "tech",
+              "name": "技術",
+              "note": ""
+            },
+            {
+              "id": "intellect",
+              "name": "智識",
+              "note": ""
+            },
+            {
+              "id": "charm",
+              "name": "魅力",
+              "note": ""
+            }
+          ],
+          "skills": [
+            {
+              "id": "mechanics",
+              "name": "機械",
+              "note": ""
+            },
+            {
+              "id": "investigate",
+              "name": "調查",
+              "note": ""
+            },
+            {
+              "id": "streetwise",
+              "name": "街頭直覺",
+              "note": ""
+            },
+            {
+              "id": "negotiate",
+              "name": "交涉",
+              "note": ""
+            }
+          ],
+          "enemies": [
+            {
+              "id": "en_hz_patrol",
+              "name": "警備局巡查",
+              "note": ""
+            },
+            {
+              "id": "en_sb_rifleman",
+              "name": "傭兵步兵",
+              "note": ""
+            }
+          ],
+          "defeats": [],
+          "items": [
+            {
+              "id": "it_medgel_1",
+              "name": "急救凝膠 I",
+              "note": ""
+            },
+            {
+              "id": "it_coolant_1",
+              "name": "冷卻劑 I",
+              "note": ""
+            },
+            {
+              "id": "it_stop_bleed",
+              "name": "M2 止血針",
+              "note": ""
+            }
+          ],
+          "boardTextMax": 40
+        },
+        "outline": {
+          "title": "樓長的備用鑰匙",
+          "summary": "四號塔的備用鑰匙不見了，何伯拜託你在天井市場問問，把它找回來。",
+          "slug": "spare_key",
+          "start": {
+            "kind": "npc",
+            "npc": "npc_hebo",
+            "block": "",
+            "facility": "",
+            "district": "",
+            "text": "何伯在樓長室門口翻著口袋：「備用鑰匙又不見了，幫我找找吧。」"
+          },
+          "beats": [
+            {
+              "key": "ask",
+              "title": "問何伯",
+              "kind": "story",
+              "at": {
+                "where": "block",
+                "id": "b_hive_tower4",
+                "facility": "F2",
+                "floor": 0
+              },
+              "who": [
+                "npc_hebo"
+              ],
+              "after": [],
+              "gist": "何伯交代鑰匙最後一次出現的地方，指向天井市場。"
+            },
+            {
+              "key": "market",
+              "title": "市場裡打聽",
+              "kind": "choice",
+              "at": {
+                "where": "block",
+                "id": "b_hive_atrium",
+                "facility": "F1",
+                "floor": 0
+              },
+              "who": [
+                "npc_lian"
+              ],
+              "after": [
+                "ask"
+              ],
+              "gist": "阿蓮見過有人拿著那串鑰匙，玩家選怎麼問她。"
+            },
+            {
+              "key": "lock",
+              "title": "試開電梯間的鎖",
+              "kind": "check",
+              "at": {
+                "where": "block",
+                "id": "b_hive_tower4",
+                "facility": "F3",
+                "floor": 0
+              },
+              "who": [],
+              "after": [
+                "market"
+              ],
+              "gist": "拿著找回的鑰匙試開壞電梯旁的工具間。"
+            }
+          ],
+          "endings": [
+            {
+              "key": "found",
+              "title": "鑰匙回到樓長手上",
+              "summary": "鑰匙找回來了，何伯在樓裡多說了你幾句好話。",
+              "failed": false
+            },
+            {
+              "key": "lost",
+              "title": "鑰匙沒了",
+              "summary": "鑰匙再也沒找著，何伯只好換了一把新鎖。",
+              "failed": true
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "key": "ask",
+            "text": "何伯說鑰匙是昨晚在天井市場買東西時掉的，要你去那邊問問。",
+            "check": {
+              "attr": "",
+              "skill": "",
+              "dc": 0
+            },
+            "fight": {
+              "foes": [],
+              "defeat": ""
+            },
+            "options": [],
+            "success": "你記下何伯說的地方，往市場走。",
+            "fail": "",
+            "ends": "",
+            "fail_ends": ""
+          },
+          {
+            "key": "market",
+            "text": "阿蓮把櫃台上的零錢推到一邊，說昨晚確實有人拿著一串鑰匙來換零錢。",
+            "check": {
+              "attr": "",
+              "skill": "",
+              "dc": 0
+            },
+            "fight": {
+              "foes": [],
+              "defeat": ""
+            },
+            "options": [
+              {
+                "label": "用交涉套話",
+                "text": "你笑著替她理了理貨架，順口問起那個人。",
+                "check": {
+                  "attr": "charm",
+                  "skill": "negotiate",
+                  "dc": 13
+                },
+                "fight": {
+                  "foes": [],
+                  "defeat": ""
+                },
+                "success": "阿蓮說那人住在四號塔，鑰匙已經還給管理室了。",
+                "fail": "阿蓮只是聳肩，說不記得了。",
+                "ends": "",
+                "fail_ends": ""
+              },
+              {
+                "label": "直接買下消息",
+                "text": "你放一張鈔票在櫃台上。",
+                "check": {
+                  "attr": "",
+                  "skill": "",
+                  "dc": 0
+                },
+                "fight": {
+                  "foes": [],
+                  "defeat": ""
+                },
+                "success": "阿蓮收下鈔票，說鑰匙被送去管理室了。",
+                "fail": "",
+                "ends": "",
+                "fail_ends": ""
+              }
+            ],
+            "success": "",
+            "fail": "",
+            "ends": "",
+            "fail_ends": ""
+          },
+          {
+            "key": "lock",
+            "text": "鑰匙就在管理室的抽屜裡，你拿去試開壞電梯旁的工具間。",
+            "check": {
+              "attr": "tech",
+              "skill": "mechanics",
+              "dc": 13
+            },
+            "fight": {
+              "foes": [],
+              "defeat": ""
+            },
+            "options": [],
+            "success": "鎖開了，你把鑰匙交還何伯。",
+            "fail": "鎖芯卡住了，鑰匙折在裡面。",
+            "ends": "found",
+            "fail_ends": "lost"
+          }
+        ],
+        "slots": [
+          {
+            "slot": "beat:market:1",
+            "label": "市場裡打聽：用交涉套話，成功"
+          },
+          {
+            "slot": "beat:lock",
+            "label": "試開電梯間的鎖：成功"
+          },
+          {
+            "slot": "end:found",
+            "label": "結局：鑰匙回到樓長手上"
+          },
+          {
+            "slot": "end:lost",
+            "label": "結局：鑰匙沒了（失敗）"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -44,6 +44,7 @@ const canContinue = computed(() => playing.value || newest.value !== null)
 /** 繼續：有進行中的局就回主畫面；沒有就讀最新的存檔（讀不進來顯示引擎的原因） */
 async function goOn() {
   if (playing.value) { router.push('/'); return }
+  await sv.whenReady // 存檔還在讀（含舊版的搬家）時，繼續要等它
   const n = newest.value
   if (!n) return
   // 0jc：重新整理後第一件事就是繼續：先把瀏覽器裡的玩家世界包讀進來，讀檔才套得回這一局開局用的包
@@ -60,6 +61,7 @@ function onKey(e: KeyboardEvent) {
   if (e.key !== 'Enter' || ui.stack.length) return
   const t = e.target as HTMLElement
   if (t && t.closest('button, input, select, textarea, a')) return
+  if (!sv.ready) return // 存檔還在讀：還不知道能不能繼續，先不動
   if (canContinue.value) goOn()
   else router.push('/newgame')
 }
@@ -85,7 +87,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <kbd v-if="canContinue" data-enter-hint="continue">ENTER</kbd>
           </button>
           <button type="button" class="mi" :class="{ pri: !canContinue }" data-newgame @click="router.push('/newgame')"><b>新遊戲</b><small>選世界與內容篩選，再建角；難度在建角的最後一步</small><kbd v-if="!canContinue" data-enter-hint="newgame">ENTER</kbd></button>
-          <button type="button" class="mi" @click="ui.openRoot('saves')"><b>讀檔</b><small>{{ nSaves() }} 個存檔、{{ nAuto() }} 個自動存檔</small></button>
+          <button type="button" class="mi" @click="ui.openRoot('saves')"><b>讀檔</b><small>{{ sv.ready ? `${nSaves()} 個存檔、${nAuto()} 個自動存檔` : '讀取存檔中…' }}</small></button>
           <button type="button" class="mi" @click="ui.openRoot('saves', { tab: 'io' })"><b>匯入存檔</b><small>讀一個從別台機器匯出的檔案</small></button>
           <button type="button" class="mi" @click="router.push('/editor')"><b>世界編輯器</b><small>做自己的世界包</small></button>
           <button type="button" class="mi" data-workshop @click="router.push('/workshop')"><b>AI 工坊</b><small>任務、模型與路由、提示詞組</small></button>

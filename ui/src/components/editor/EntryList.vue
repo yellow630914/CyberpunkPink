@@ -29,6 +29,7 @@ function add() { ed.add() }
     <div class="go left">
       <ReasonButton free sm :reason="addReason" @go="add">新增</ReasonButton>
       <ReasonButton free sm reason="這個參考實作沒有 AI 呼叫。">用 AI 生成</ReasonButton>
+      <ReasonButton v-if="ed.kind === 'quest' && ed.editable" free sm data-design-start @go="ed.designOpen = true">請 AI 起草一條</ReasonButton>
     </div>
     <template v-for="(it, i) in ed.page.items" :key="it.id">
       <div v-if="headerFor(i) !== null" class="gh k">{{ headerFor(i) }}</div>

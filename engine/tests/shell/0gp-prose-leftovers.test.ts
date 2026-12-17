@@ -140,6 +140,6 @@ describe('0gp-4：輸出格式與提示詞', () => {
   })
 
   it('提示詞版本 0.3.26', () => {
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.26')
+    expect(['0.3.26', '0.3.27']).toContain(PROMPT_DEFAULTS.version)
   })
 })

@@ -349,7 +349,7 @@ describe('應修 4：迷宮館結算把潛艙店租的甲板還原，不是收�
 describe('應修 5：委託的內海階段只收有橋、有甲板的人；其餘的人留在現實當輔助', () => {
   it('夥伴沒有橋：不進網內（網內的隊伍只有主角）、不上內海戰鬥；他算進現實面的輔助結算', async () => {
     const { game: g, job, runner } = makeNetCommissionGame()
-    g.commit(sysDraft([{ op: 'actor.ext', id: runner, key: 'bridge', value: null }]))
+    g.state.actors[runner]!.ext.bridge = null // 明寫 null 才算沒有橋（沒寫算有；0ke-C）：直接改狀態
     g.commit(go(g.k, g.state, job))
     expect(commissionView(g.k, g.state)!.faces.find((f) => f.face === 'net')!.block).toBeNull()
     const faceReports = g.commit(chooseFace(g.k, g.state, 'net'))
@@ -384,7 +384,8 @@ describe('應修 5：委託的內海階段只收有橋、有甲板的人；其�
 
   it('整隊都沒有橋或甲板：內海面選不了（原因寫出來），現實面照常', () => {
     const { game: g, job, runner } = makeNetCommissionGame()
-    g.commit(sysDraft([{ op: 'actor.ext', id: runner, key: 'bridge', value: null }, { op: 'actor.ext', id: 'pc', key: 'bridge', value: null }]))
+    g.state.actors[runner]!.ext.bridge = null
+    g.state.actors.pc!.ext.bridge = null
     g.commit(go(g.k, g.state, job))
     const faces = commissionView(g.k, g.state)!.faces
     expect(faces.find((f) => f.face === 'net')!.block).toMatch(/沒有人有橋與甲板/)

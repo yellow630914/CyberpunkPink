@@ -103,7 +103,7 @@ export interface PromptRunOpts {
   adult?: boolean
   /** 用這一組提示詞（還沒存的、或另一組）；null 是全部照預設；沒寫用目前的 */
   promptset?: unknown
-  /** 預覽：這一次的 <previous_error> */
+  /** 這一次的 <previous_error>：預覽照它組；run、trial 第一次請求就帶（之後的自動重試換成那一次的錯誤） */
   previousError?: string[]
   /**
    * 組提示詞時讀的狀態（變數、世界書、continuity 之類的資料）；沒寫用遊戲現在的狀態。
@@ -257,8 +257,10 @@ export class GamePrompts implements ComposeEnv {
     const def = this.task(taskId)
     const adult = def.adult === true || o.adult === true
     // 試跑與工具任務不寫場景備忘（讀得到，請求和正式的一樣）
+    // previousError：外面那一層的回送（任務設計師的整條檢查；dev/adr/0125 決定第 5 節第 3 點），第一次請求就帶 <previous_error>
     return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset, o.state, true) }, def, input, { settings: this.env.settings(), chain, step: def.id, ...(adult ? { adult: true } : {}) }, {
       ...(o.signal ? { signal: o.signal } : {}),
+      ...(o.previousError ? { previousError: o.previousError } : {}),
     })
   }
 

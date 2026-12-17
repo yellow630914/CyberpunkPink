@@ -172,10 +172,58 @@ export function goodReply(req: AiRequest): FakeReply {
       const first = ((input.blocks ?? []) as unknown[]).find((b): b is string => typeof b === 'string')
       return { json: { suggestions: first === undefined ? [] : [{ block: first, excerpt: '', kind: 'vague', problem: '（假的服務商）這一塊沒說清楚對象與程度。', fix: '（假的服務商）寫明對誰、做到什麼程度。' }] } }
     }
+    // 任務設計師（dev/adr/0125；QD-1）：照 <input> 的 stage 與 ids 交一份合格的稿（fakeQuestDesign）
+    case 'quest_designer':
+      return { json: fakeQuestDesign(input) }
     default:
       // 填表（dev/adr/0027 第一節）：<input> 有 form 與 fields 的任務，照每一欄交一份合格的（fakeForm）
       if (typeof input.form === 'string' && input.fields && typeof input.fields === 'object') return { json: fakeForm(input.fields as Record<string, FakeFormField>) }
       return { json: {} }
+  }
+}
+
+/**
+ * 任務設計師的自動回應（QD-1 第 4 節）：讀 <input> 的 stage、adult、keys、beats、slots、ids，交一份照目錄合格的稿；同一份輸入交的一定一樣（不用亂數）。
+ * 大綱：slug fake_quest、開頭找第一個人（目錄沒有人時 auto）、兩點（第一點 check、在第一個街區的第一個設施、after 空的；第二點 story、不指定地方、after 第一點）、
+ * 一個不是失敗的結局 done。任務點：照 beats 的 kind 各交合格的一點（check 用第一個屬性與基本功、dc 13；choice 兩個選項；combat 用第一個敵人）。
+ * 報酬：每格 xp 5、一筆 cash。成人路由（adult: true）的任務點與選項交 scene，when 是空字串（沒有場景）。
+ */
+function fakeQuestDesign(input: Record<string, any>): Record<string, unknown> {
+  const ids = (input.ids && typeof input.ids === 'object' ? input.ids : {}) as Record<string, unknown>
+  const first = (v: unknown): string => (Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '')
+  const noCheck = () => ({ attr: '', skill: '', dc: 0 })
+  const noFight = () => ({ foes: [], defeat: '' })
+  const scene = () => (input.adult === true ? { scene: { when: '', nature: 'mutual', role: 'none', partner: '', partner_gender: '' } } : {})
+  if (input.stage === 'nodes') {
+    const kinds = new Map(((input.beats ?? []) as Array<{ key: string; kind: string }>).map((b) => [b.key, b.kind]))
+    const nodes = ((input.keys ?? []) as string[]).map((key) => {
+      const kind = kinds.get(key) ?? 'story'
+      const base = { key, text: '（假的服務商）你到了這裡。', check: noCheck(), fight: noFight(), options: [] as unknown[], success: '（假的服務商）事情辦完了。', fail: '', ends: '', fail_ends: '', ...scene() }
+      if (kind === 'check') return { ...base, check: { attr: first(ids.attrs), skill: first(ids.skills), dc: 13 } }
+      if (kind === 'combat') return { ...base, fight: { foes: [{ en: first(ids.enemies), n: 1 }], defeat: '' } }
+      if (kind === 'choice') {
+        const options = [1, 2].map((n) => ({ label: `（假的服務商）選項${kanji(n)}`, text: '', check: noCheck(), fight: noFight(), success: `（假的服務商）選了第${kanji(n)}個。`, fail: '', ends: '', fail_ends: '', ...scene() }))
+        return { ...base, success: '', options }
+      }
+      return base
+    })
+    return { nodes }
+  }
+  if (input.stage === 'rewards') {
+    return { slots: ((input.slots ?? []) as string[]).map((slot) => ({ slot, xp: 5, effects: [{ kind: 'cash', who: '', amount: 50, item: '', qty: 0 }] })) }
+  }
+  const npc = first(ids.npcs)
+  const blocks = (ids.blocks && typeof ids.blocks === 'object' ? ids.blocks : {}) as Record<string, unknown>
+  const block = Object.keys(blocks)[0] ?? ''
+  const nowhere = { where: '', id: '', facility: '', floor: 0 }
+  return {
+    title: '（假的服務商）一條任務線', summary: '（假的服務商）照需求起草的一條線。', slug: 'fake_quest',
+    start: { kind: npc ? 'npc' : 'auto', npc, block: '', facility: '', district: '', text: '' },
+    beats: [
+      { key: 'first', title: '（假的服務商）先查一查', kind: 'check', at: block ? { where: 'block', id: block, facility: first(blocks[block]), floor: 0 } : nowhere, who: [], after: [], gist: '（假的服務商）先查出線索。' },
+      { key: 'second', title: '（假的服務商）回報', kind: 'story', at: nowhere, who: [], after: ['first'], gist: '（假的服務商）把查到的說出來。' },
+    ],
+    endings: [{ key: 'done', title: '（假的服務商）辦完了', summary: '（假的服務商）事情辦完了。', failed: false }],
   }
 }
 

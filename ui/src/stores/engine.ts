@@ -4,10 +4,10 @@ import type { BattleToken, BattleUnit, ActionInput, ContentEntry, ItemStack, Fea
 import { REP_TIERS, REP_TIER_NAME, repTierOf, Sheet, mapDef, gridPeople, structuredCopy, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, statusFlags, statusSelectorPhrase, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView, FOLD_TAG, resolveReport } from '@engine/src'
 import { styleChoices as engineStyleChoices, styleName as engineStyleName } from '@engine/src'
 import type { BuzzQuery, BuzzRow, LogArchiveEntry, LogUsage } from '@engine/src'
-import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
+import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, DescriberInfo, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult, QuestDesign, DesignerRunOpts, WorldContext } from '@engine/src'
 import { effectKinds as studioEffectKinds, paramIndex, type KindInfo } from '@engine/src'
 import { PARAM_TABLE_LIST } from '../lib/paramTables'
-import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
+import { buildPreview, stepStateOf, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview, runOutline, runRest, runFix } from '@engine/src'
 import type { StepRecord, JudgingView, LiveText } from '@engine/src'
 import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
@@ -4022,6 +4022,12 @@ export const useEngine = defineStore('engine', () => {
     runTrial: (source: TrialSource, opts: TrialOpts = {}): Promise<TrialResult> => engineRunTrial(game, source, opts),
     /** 請 AI 看一下（只建議） */
     review: (opts: ReviewOpts = {}): Promise<PromptReviewResult> => runPromptReview(game, opts),
+    /** 任務設計師（QD-5；dev/adr/0125）：只經過這裡跑 AI，不改遊戲狀態、不自動存；三個階段的編排是 studio/designer 的 */
+    design: {
+      outline: (d: QuestDesign, o?: DesignerRunOpts): Promise<QuestDesign> => runOutline(game, d, o),
+      rest: (ctx: WorldContext, packId: string, d: QuestDesign, o?: DesignerRunOpts): Promise<QuestDesign> => runRest(game, ctx, packId, d, o),
+      fix: (ctx: WorldContext, packId: string, d: QuestDesign, o?: DesignerRunOpts): Promise<QuestDesign> => runFix(game, ctx, packId, d, o),
+    },
     /** 最新一條任務鏈（用量收集用；只讀） */
     lastRun: (): ChainRun | null => game.lastRun,
     /** 世界裡的世界書條目（內建與世界包；內容登錄表的 lore_entry，原樣） */

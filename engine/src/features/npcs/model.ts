@@ -24,6 +24,11 @@ export const TEMP_FLAG = 'event_temp'
  * 也帶 TEMP_FLAG；不能認識、不升格，場景結束的 sweep 不看有沒有條目一律丟（資料、名單、關係條目）。
  */
 export const SCENE_TEMP = 'scene_temp'
+/**
+ * 暫時留著的記號：生成的時候 director.cast 的 spec.gen.hold 寫了字串（例：委託的目標，值是那件委託的 id），
+ * 事件／場景結束的 sweep 先不清他；發起的人用完了把這個記號拿掉（actor.ext 設 null），之後的 sweep 才照一般的臨時角色處理。
+ */
+export const HOLD_FLAG = 'event_hold'
 /** 這些狀態的人今天不照出沒表（NPC_SYSTEM 5.2 節；id 是核心共用的字彙）。 */
 export const ABSENT_CONDITIONS = ['busy', 'lying_low', 'arrested'] as const
 /** 效果 npc_state 的 name 是這個詞時，到期之前他不照出沒表（M6-npc-life；W41）。 */

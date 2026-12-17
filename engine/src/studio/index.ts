@@ -8,3 +8,5 @@ export * from './world'
 export * from './prompts'
 // SillyTavern 的預設與世界書的匯入（M7-st-import）：只轉換、不執行
 export * from './st'
+// 任務設計師的引擎那一半（不用工具版；dev/adr/0125；QD-2）：切目錄、組任務線、整條檢查與回送、三個階段的編排
+export * from './designer'

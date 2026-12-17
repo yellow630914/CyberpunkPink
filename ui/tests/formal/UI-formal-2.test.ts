@@ -44,19 +44,20 @@ describe('存檔格被另一個世界的存檔覆蓋', () => {
     sv.slots[slot] = { slot, label, data: JSON.stringify(o) }
   }
 
-  it('worldClash：同世界、空格、讀不出來的格子不提醒；不同世界（含沒有世界欄位的舊存檔當示意世界）回傳兩邊的世界', () => {
+  it('worldClash：同世界、空格、讀不出來的格子不提醒；不同世界（含沒有世界欄位的舊存檔當示意世界）回傳兩邊的世界', async () => {
     setActivePinia(createPinia())
     const e = useEngine()
     const sv = useSaves()
+    await sv.whenReady
     expect(e.worldKind).toBe('formal') // 測試的建置預設是正式世界（0cy 2A）
     expect(sv.worldClash(0)).toBeNull() // 空格
-    sv.saveTo(0)
+    await sv.saveTo(0)
     expect(sv.worldClash(0)).toBeNull() // 同世界
-    sv.saveTo(1)
+    await sv.saveTo(1)
     setWorld(sv, 1, 'demo')
     expect(sv.worldClash(1)).toEqual({ saved: 'demo', now: 'formal' })
     // 舊存檔：meta 沒有 world，當示意世界
-    sv.saveTo(2)
+    await sv.saveTo(2)
     setWorld(sv, 2, null, '舊的')
     expect(sv.worldClash(2)).toEqual({ saved: 'demo', now: 'formal' })
     // 讀不出來的格子沒有世界可比
@@ -64,51 +65,54 @@ describe('存檔格被另一個世界的存檔覆蓋', () => {
     expect(sv.worldClash(2)).toBeNull()
   })
 
-  it('存檔對話框：存到另一個世界的格子先出現提醒、沒有寫入；「再想想」不覆蓋、「覆蓋」才寫', () => {
+  it('存檔對話框：存到另一個世界的格子先出現提醒、沒有寫入；「再想想」不覆蓋、「覆蓋」才寫', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine(); const sv = useSaves()
-    sv.saveTo(0)
+    await sv.whenReady
+    await sv.saveTo(0)
     setWorld(sv, 0, 'demo') // 另一個世界的存檔
     const before = sv.slots[0]!.data
     expect(e.worldKind).toBe('formal')
     const h = mountHeadless(SaveDialog, { entryId: 1 }, [pinia, router()])
     const s = h.setup()
-    s.save(0)
+    await s.save(0)
     expect(s.clash).toMatchObject({ slot: 0, saved: 'demo', now: 'formal' })
     expect(sv.slots[0]!.data).toBe(before)
     s.clash = null // 再想想
     expect(sv.slots[0]!.data).toBe(before)
-    s.save(0)
-    s.save(0, true) // 確認覆蓋
+    await s.save(0)
+    await s.save(0, true) // 確認覆蓋
     expect(s.clash).toBeNull()
     expect(JSON.parse(sv.slots[0]!.data).meta.world).toBe('formal')
     // 同世界或空格：直接存，不問
-    s.save(0)
+    await s.save(0)
     expect(s.clash).toBeNull()
-    s.save(2)
+    await s.save(2)
     expect(s.clash).toBeNull()
     expect(sv.slots[2]).not.toBeNull()
     h.unmount()
   })
 
-  it('設定的存檔分頁同一套：不同世界的格子先問', () => {
+  it('設定的存檔分頁同一套：不同世界的格子先問', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine(); const sv = useSaves()
-    sv.saveTo(1)
+    await sv.whenReady
+    await sv.saveTo(1)
     setWorld(sv, 1, 'demo')
     expect(e.worldKind).toBe('formal')
     const h = mountHeadless(SettingsDialog, { entryId: 1 }, [pinia, router()])
     const s = h.setup()
-    s.save(1)
+    await s.save(1)
     expect(s.clash).toMatchObject({ slot: 1, saved: 'demo', now: 'formal' })
-    s.save(1, true)
+    await s.save(1, true)
     expect(JSON.parse(sv.slots[1]!.data).meta.world).toBe('formal')
     h.unmount()
   })
 
-  it('packBundle 的 meta.world 是 pack 時引擎的世界（提醒比的就是這一欄）', () => {
+  it('packBundle 的 meta.world 是 pack 時引擎的世界（提醒比的就是這一欄）', async () => {
     setActivePinia(createPinia())
     const e = useEngine(); const sv = useSaves()
+    await sv.whenReady
     e.pickWorld('formal')
     expect(JSON.parse(sv.pack('手動').raw).meta.world).toBe('formal')
     expect(typeof packBundle).toBe('function')
@@ -124,9 +128,10 @@ describe('示意世界的存檔拒絕載入（0cy）', () => {
     return JSON.stringify(o)
   }
 
-  it('meta.world 是 demo、沒有這一欄、或是別的字的存檔：loadRaw 回傳原因（寫明示意世界已退役），現在的局完全不動', () => {
+  it('meta.world 是 demo、沒有這一欄、或是別的字的存檔：loadRaw 回傳原因（寫明示意世界已退役），現在的局完全不動', async () => {
     setActivePinia(createPinia())
     const e = useEngine(); const sv = useSaves()
+    await sv.whenReady
     const raw = sv.pack('手動').raw
     const stateOf = (): string => JSON.stringify(JSON.parse(e.save()).state)
     const before = stateOf()
@@ -139,9 +144,10 @@ describe('示意世界的存檔拒絕載入（0cy）', () => {
     }
   })
 
-  it('格子、快速存檔格、最近一局三條路都一樣被擋；正式世界的存檔照常讀得進來', () => {
+  it('格子、快速存檔格、最近一局三條路都一樣被擋；正式世界的存檔照常讀得進來', async () => {
     setActivePinia(createPinia())
     const e = useEngine(); const sv = useSaves()
+    await sv.whenReady
     const raw = sv.pack('手動').raw
     const bad = withWorld(raw, 'demo')
     sv.slots[0] = { slot: 0, label: '舊的', data: bad }

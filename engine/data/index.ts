@@ -270,7 +270,7 @@ export const PROVISIONAL: Record<string, string[]> = {
   fixer_rule: ['haggle_dc_base', 'haggle_success', 'haggle_critical', 'rating_bonus', 'rep_same', 'rep_higher', 'rep_lower', 'rep_top', 'rep_failed', 'rep_abandon', 'rep_abandon_early', 'bond_dc_base', 'bond_affinity_step', 'bond_loyalty', 'trip_affinity', 'trip_loyalty'],
   trade_rule: ['dirty_hostility', 'list_size'],
   bill_rule: ['debt_rate'],
-  scene_rule: ['bands', 'skip', 'skip_goal', 'goal_done_at', 'goal_stall_per_round', 'goal_please_per_climax', 'partner_weights'],
+  scene_rule: ['bands', 'skip', 'skip_goal', 'goal_done_at', 'goal_stall_per_round', 'goal_please_per_climax', 'goal_footage_per_climax', 'partner_weights'],
   lewd_rule: ['craving_divisor', 'fame_step', 'fame_penalty', 'default_bridge', 'band_size', 'gear_cap', 'over_scale', 'axis_max', 'axis_threshold'],
   npc_interact_rule: ['gift.wealth_mult', 'gift.critical', 'seduce.critical', 'steal.cash'],
   favor_rule: ['refuse_rep'],

@@ -24,3 +24,5 @@ export * from './formTask'
 export * from './recipe'
 export * from './promptData'
 export * from './scene'
+// 任務設計師（不用工具版；dev/adr/0125）：QD-0 只有型別與常數，任務本身是 QD-1
+export * from './questDesigner'

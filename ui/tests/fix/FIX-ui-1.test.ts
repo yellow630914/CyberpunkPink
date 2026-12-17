@@ -114,12 +114,14 @@ describe('0l 讀檔之後去哪', () => {
     expect(afterLoadTarget('/combat')).toBeNull()
   })
 
+  // 0ke-G 之後指南收到就跳、蓋在其他視窗上，所以這裡只數指南以外的視窗。
   async function setup(at: string) {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine()
     const sv = useSaves()
+    await sv.whenReady
     const ui = useUi()
-    sv.saveTo(0)
+    await sv.saveTo(0)
     const r = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<i/>' } }, { path: '/title', component: { template: '<i/>' } }] })
     await r.push(at)
     await r.isReady()
@@ -130,10 +132,10 @@ describe('0l 讀檔之後去哪', () => {
 
   it('從標題讀檔成功：對話框關掉、路由到遊戲畫面', async () => {
     const { ui, r, h } = await setup('/title')
-    expect(ui.stack.length).toBe(1)
+    expect(ui.stack.filter((d) => d.name !== 'guide').length).toBe(1)
     h.setup().load('slots', 0)
     await new Promise((res) => setTimeout(res, 0))
-    expect(ui.stack.length).toBe(0)
+    expect(ui.stack.filter((d) => d.name !== 'guide').length).toBe(0)
     expect(r.currentRoute.value.path).toBe('/')
     h.unmount()
   })
@@ -142,13 +144,13 @@ describe('0l 讀檔之後去哪', () => {
     const a = await setup('/')
     a.h.setup().load('slots', 0)
     await new Promise((res) => setTimeout(res, 0))
-    expect(a.ui.stack.length).toBe(0) // 使用者 2026-12-11 裁決：讀檔成功就關視窗回到遊戲
+    expect(a.ui.stack.filter((d) => d.name !== 'guide').length).toBe(0) // 使用者 2026-12-11 裁決：讀檔成功就關視窗回到遊戲
     expect(a.r.currentRoute.value.path).toBe('/')
     a.h.unmount()
     const b =await setup('/title')
     b.h.setup().load('slots', 2) // 空格
     await new Promise((res) => setTimeout(res, 0))
-    expect(b.ui.stack.length).toBe(1)
+    expect(b.ui.stack.filter((d) => d.name !== 'guide').length).toBe(1)
     expect(b.r.currentRoute.value.path).toBe('/title')
     b.h.unmount()
   })

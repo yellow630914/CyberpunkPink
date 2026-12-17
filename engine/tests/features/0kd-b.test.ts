@@ -17,7 +17,8 @@ describe('0kd-B 2：內海面的原因', () => {
   it('甲板剛裝上、還在休養：原因說甲板在休養（不說沒有人有橋與甲板）；休養好了就選得了', () => {
     const { game: g, job, runner } = makeNetCommissionGame()
     // 夥伴沒有橋：隊上只剩主角；主角的甲板設成還在休養
-    g.commit(sysDraft([{ op: 'actor.ext', id: runner, key: 'bridge', value: null }]))
+    // 明寫 null 才算沒有橋（actor.ext 設 null 是刪掉那一欄，沒寫算有；0ke-C）：直接改狀態
+    g.state.actors[runner]!.ext.bridge = null
     const now = g.state.time
     const cyber = JSON.parse(JSON.stringify(g.state.actors.pc!.ext.cyber)) as { pieces: Array<Record<string, unknown>> }
     const until = (now.day * 24 + now.hour) * 60 + now.minute + 3 * 24 * 60
@@ -36,7 +37,8 @@ describe('0kd-B 2：內海面的原因', () => {
 
   it('真的沒有橋：還是說隊上沒有人有橋與甲板', () => {
     const { game: g, job, runner } = makeNetCommissionGame()
-    g.commit(sysDraft([{ op: 'actor.ext', id: runner, key: 'bridge', value: null }, { op: 'actor.ext', id: 'pc', key: 'bridge', value: null }]))
+    g.state.actors[runner]!.ext.bridge = null
+    g.state.actors.pc!.ext.bridge = null
     g.commit(go(g.k, g.state, job))
     expect(netBlock(g)).toMatch(/沒有人有橋與甲板/)
   })

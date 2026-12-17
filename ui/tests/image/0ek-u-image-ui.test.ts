@@ -579,6 +579,7 @@ describe('0ek-14：存檔帶圖與清理（M1、M2、F6）', () => {
   it('不變式 27：匯出預設不帶圖；勾了帶這一局每張目前的那一版；匯入問「還原 N 張」，勾了才還原（只看形狀）', async () => {
     const { e, pinia, subject } = await setup()
     const sv = useSaves()
+    await sv.whenReady
     const key = e.images.portraitKey(subject)
     await e.images.upload(key, new Uint8Array([1, 2, 3, 4]), { w: 4, h: 4, mime: 'image/png', bytes: 4, current: true })
     expect(await e.images.countImages()).toBe(1)
@@ -630,6 +631,7 @@ describe('0ek-14：存檔帶圖與清理（M1、M2、F6）', () => {
   it('不變式 29：清掉沒用到的圖——不屬於任何存檔、也不是現在這一局的才刪；存檔裡的局與現在這一局留著', async () => {
     const { e, subject } = await setup()
     const sv = useSaves()
+    await sv.whenReady
     const mk = (run: string) => `${run}:p:player:${subject.id}`
     const count = async (k: string): Promise<number> => { await e.images.load(k); return e.images.view(k).versions.length }
     const put = (run: string) => e.images.upload(mk(run), new Uint8Array([1]), { w: 1, h: 1, mime: 'image/png', bytes: 1, current: true })
@@ -652,8 +654,9 @@ describe('0ek-14：存檔帶圖與清理（M1、M2、F6）', () => {
     expect(await count(mk(e.images.run()))).toBe(1)
     // 刪存檔時清
     const s = src('stores/saves.ts')
-    expect(s).toMatch(/function removeQuick\(\)[^\n]*pruneImages/)
-    expect(s).toMatch(/function remove\(i: number\)[^\n]*pruneImages/)
+    expect(s).toMatch(/function removeQuick\(\)[\s\S]{0,300}pruneImages/)
+    expect(s).toMatch(/function remove\(i: number\)[\s\S]{0,300}pruneImages/)
+    expect(s).toMatch(/function removeAuto\(i: number\)[\s\S]{0,300}pruneImages/)
     expect(src('App.vue')).toMatch(/saves\.pruneImages\(\)/)
   })
 })

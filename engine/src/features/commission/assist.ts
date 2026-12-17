@@ -34,7 +34,59 @@ export function auxPeople(raw: unknown): AuxPeople {
 export function netTeam(k: Kernel, state: GameState): string[] {
   const party = state.party.filter((id) => !!state.actors[id])
   if (!k.stats.hasStat('deck_grade')) return party
-  return party.filter((id) => isRecord(state.actors[id]!.ext.bridge) && k.stats.stat(state, id, 'deck_grade') > 0)
+  return party.filter((id) => hasBridgeOf(state, id) && k.stats.stat(state, id, 'deck_grade') > 0)
+}
+
+/**
+ * 有沒有橋：和義體功能的 hasBridge 同一個讀法（不 import；只認格式）——ext.bridge 明寫 null、而且 ext.cyber.pieces 裡沒有橋那一件才是沒有橋，
+ * 沒寫（undefined）當有。
+ */
+export function hasBridgeOf(state: Pick<GameState, 'actors'>, id: string): boolean {
+  const a = state.actors[id]
+  if (!a) return false
+  if (a.ext.bridge !== null) return true
+  const cyber = a.ext.cyber
+  return isRecord(cyber) && Array.isArray(cyber.pieces) && cyber.pieces.some((p) => isRecord(p) && p.slot === 'bridge')
+}
+
+/** 進不了內海的原因（一個人）：bridge 沒有橋、recovering 甲板還在休養（left 是還要幾分鐘）、wound／lock／broken 腦裡的甲板失效、bag 只有背包裡的甲板、rental 租的被收回了、none 沒有甲板。 */
+export interface NetWhy {
+  kind: 'bridge' | 'recovering' | 'wound' | 'lock' | 'broken' | 'off' | 'bag' | 'rental' | 'none'
+  left?: number
+}
+
+/**
+ * 這個人為什麼進不了內海（進得了是 null）。照 deck.source 的算法倒著問（只認格式，不 import deck 與 cyberware）：
+ * 腦部（slot brain）的甲板那一件——被鎖、壞了、重創讓它失效、還在休養（ready_at）；沒有這一件才看租的被收回與背包裡的那一副。
+ */
+export function netWhy(k: Kernel, state: GameState, id: string): NetWhy | null {
+  const a = state.actors[id]
+  if (!a) return null
+  if (!hasBridgeOf(state, id)) return { kind: 'bridge' }
+  if (k.stats.hasStat('deck_grade') && k.stats.stat(state, id, 'deck_grade') > 0) return null
+  const now = toMinutes(state.time)
+  const cyber = a.ext.cyber
+  const pieces = (isRecord(cyber) && Array.isArray(cyber.pieces) ? cyber.pieces : []).filter(isRecord)
+  const isDeck = (p: Record<string, unknown>): boolean => p.slot === 'brain' && (p.kind_of === 'deck' || (typeof p.bp === 'string' && isRecord(k.content.get<ContentEntry & { deck?: unknown }>('blueprint', p.bp)?.deck)))
+  const decks = pieces.filter(isDeck)
+  const hurtHead = a.conditions.some((c) => c.id === 'wound_head' && (c.until === undefined || c.until > now))
+  // 重的頭部重創讓第一件眼或腦的義體失效：有眼睛的先算眼睛，沒有才是腦
+  const headHit = hurtHead && !pieces.some((p) => p.slot === 'eye')
+  for (const p of decks) {
+    const off = isRecord(p.off) ? p.off : undefined
+    const live = off && (typeof off.until !== 'number' || off.until > now)
+    if (live) return { kind: off.why === 'lock' ? 'lock' : off.why === 'broken' ? 'broken' : 'off' }
+    if (headHit) return { kind: 'wound' }
+    if (typeof p.ready_at === 'number' && p.ready_at > now) return { kind: 'recovering', left: p.ready_at - now }
+  }
+  // 只有「剛裝上」的記號（角色身上的 recovering）、沒有逐件的時間：照那個
+  const until = a.conditions.find((c) => c.id === 'recovering')?.until
+  if (typeof until === 'number' && until > now) return { kind: 'recovering', left: until - now }
+  if (decks.length > 0) return { kind: 'off' }
+  const deck = isRecord(a.ext.deck) ? a.ext.deck : {}
+  if (isRecord(deck.rental) && typeof deck.rental.deck === 'string' && !k.content.has('deck', deck.rental.deck)) return { kind: 'rental' }
+  if (typeof deck.uid === 'string' && state.inventory.some((s) => s.data?.uid === deck.uid && k.content.has('deck', s.id))) return { kind: 'bag' }
+  return { kind: 'none' }
 }
 
 /** 選內海面時留在現實的人（隊上、不在 netTeam 裡的）。 */

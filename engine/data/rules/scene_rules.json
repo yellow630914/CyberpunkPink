@@ -169,6 +169,7 @@
     "goal_done_at": 60,
     "goal_stall_per_round": 8,
     "goal_please_per_climax": 20,
+    "goal_footage_per_climax": 30,
     "skip": {
       "base": 35,
       "per_tag": 15,

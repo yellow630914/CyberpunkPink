@@ -1,0 +1,71 @@
+// 任務設計師的 studio 那一半（不用工具版；dev/adr/0125；QD-2）：切目錄、組任務線、整條檢查與回送、三個階段的編排。
+// 分層：只 import core 與 shell（同 studio 的其他檔）；不碰瀏覽器。
+// QD-0 只定了型別與常數；函式是 QD-2（dev/work/QD-2.md），從 ./index.ts 匯出。
+
+import type { ContentEntry } from '../../core'
+import type { AiErrorKind } from '../../shell/ai/provider'
+import type {
+  DesignerCatalog, DesignerNode, DesignerOutline, DesignerSettings, DesignerSlot, DesignerSlotReward, DesignerStage,
+} from '../../shell/ai/questDesigner'
+import type { UsageRecord } from '../prompts/usage'
+import type { WorldProblem } from '../world/types'
+
+/** 整條檢查之後自動回送幾輪（之後交給玩家按「請 AI 再修一次」）。 */
+export const DESIGNER_FEEDBACK_MAX = 1
+/** 目錄裡敵人、候選物品最多幾筆（照 id 排序取前面的）。 */
+export const DESIGNER_ENEMIES_MAX = 30
+export const DESIGNER_ITEMS_MAX = 30
+/** 候選物品的分類（v1 不讓 AI 挑零件；dev/work/quest-designer-eval.md 第 2 節）。 */
+export const DESIGNER_ITEM_CATEGORIES: readonly string[] = ['consumable', 'misc', 'accessory']
+
+/** 一個階段的狀態：todo 還沒跑；done 有稿；failed 這一次沒拿到合格的稿（errors 有原因）；stale 前面的稿改過，要重跑。 */
+export type DesignerStageStatus = 'todo' | 'done' | 'failed' | 'stale'
+
+/** 最後一次跑的結果：unavailable 是 AI 關著或這個任務沒有來源（退路，沒有稿）；cancelled 取消（之前的稿留著）。 */
+export type DesignerOutcome = 'none' | 'done' | 'unavailable' | 'failed' | 'cancelled'
+
+/** 整條檢查的一條，歸到哪一階段。 */
+export interface DesignerProblem {
+  /** 原本的檢查結果（checkEntryInPack 的 self） */
+  problem: WorldProblem
+  /** 歸到哪一階段（回送給它）；null 是程式寫的欄位（旗標、complete、tags、line）出的錯，只列給玩家看、不回送 */
+  stage: DesignerStage | null
+  /** 白話的一句（一條一句；任務點寫成大綱的 key；「查不到」後面附目錄裡最像的幾個） */
+  line: string
+}
+
+/** 一次設計的全部狀態（純資料，可以 JSON 化；函式都回新的一份，不改傳進來的）。 */
+export interface QuestDesign {
+  settings: DesignerSettings
+  /** 照玩家選的區切好的目錄（startDesign 切；之後每一階段都用同一份） */
+  catalog: DesignerCatalog
+  outline: DesignerOutline | null
+  nodes: DesignerNode[] | null
+  /** 報酬那一階段列出的結果格（照大綱與任務點算） */
+  slots: DesignerSlot[]
+  rewards: DesignerSlotReward[] | null
+  status: Record<DesignerStage, DesignerStageStatus>
+  /** 每一階段最後一次的錯誤（一條一句）：自動重試都沒過的驗證錯誤 */
+  errors: Record<DesignerStage, string[]>
+  /** 組好的任務線（DATA 第 14 節的一筆）；還沒組是 null */
+  quest: ContentEntry | null
+  /** 組好之後整條檢查的結果（錯誤與警告都在；警告不回送） */
+  problems: DesignerProblem[]
+  /** 回送了幾輪（自動的與玩家按的都算） */
+  feedback: number
+  /** 最後一次跑的結果 */
+  outcome: DesignerOutcome
+  /** 最後一次失敗的原因（金鑰錯、被拒絕、取消……） */
+  error?: { kind: AiErrorKind; message: string; details: string[] }
+  /** 這一次設計累積的請求紀錄（不算試跑）：交給用量統計 */
+  records: UsageRecord[]
+}
+
+/** 跑的選項。 */
+export interface DesignerRunOpts {
+  signal?: AbortSignal
+  /** 用量紀錄的存檔 id（同 runPromptReview） */
+  save?: string
+  /** 每一次送出前通知（介面顯示「正在寫任務點（第 2／3 批）」） */
+  onProgress?: (p: { stage: DesignerStage; batch: number; batches: number; feedback: boolean }) => void
+}

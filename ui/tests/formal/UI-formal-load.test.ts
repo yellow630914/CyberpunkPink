@@ -125,10 +125,11 @@ describe('用正式世界開一局：建角、建議組合、商店、事件', (
     writeFileSync(LOG, JSON.stringify(log, null, 1))
   })
 
-  it('存檔記著世界：正式世界的局存了讀回來還是正式世界；讀失敗原本那一局不動', () => {
+  it('存檔記著世界：正式世界的局存了讀回來還是正式世界；讀失敗原本那一局不動', async () => {
     const e = useEngine()
     const g = useGame()
     const saves = useSaves()
+    await saves.whenReady
     e.pickWorld('formal')
     e.newGame({ seed: 9, run: 'r', draft: formalDraft(e), world: 'formal' })
     const formalSave = saves.pack('手動')

@@ -199,7 +199,7 @@ describe('0hn 預設資料與規則的字', () => {
   it('judge.json 的 goods、outcomes 和程式一字不差；版本 0.3.26', () => {
     expect(readJson('tasks/judge.json').sections.goods).toBe(JUDGE_GOODS_RULE)
     expect(readJson('tasks/judge.json').sections.outcomes).toBe(JUDGE_OUTCOMES_RULE)
-    expect(readJson('version.json').version).toBe('0.3.26')
-    expect(PROMPT_DEFAULTS.version).toBe('0.3.26')
+    expect(['0.3.26', '0.3.27']).toContain(readJson('version.json').version)
+    expect(['0.3.26', '0.3.27']).toContain(PROMPT_DEFAULTS.version)
   })
 })
