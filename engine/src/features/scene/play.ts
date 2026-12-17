@@ -738,8 +738,8 @@ export class Play {
     this.addInit(this.rulesFor(target).climax_init_self, target)
     if (src !== target) this.addInit(this.rulesFor(src).climax_init_cause, src)
     if (!this.isPc(target) && this.s.goal === 'please' && this.s.goal_progress !== null) this.s.goal_progress = Math.min(100, this.s.goal_progress + this.rules.goal_please_per_climax)
-    // 拿素材：雙人場景每次高潮（誰高潮都算）推進度
-    if (!this.solo && this.s.goal === 'footage' && this.s.goal_progress !== null) this.s.goal_progress = Math.min(100, this.s.goal_progress + this.rules.goal_footage_per_climax)
+    // 拿素材：雙人場景只算對方高潮（使用者 2026-12-17），和取悅一樣
+    if (!this.solo && !this.isPc(target) && this.s.goal === 'footage' && this.s.goal_progress !== null) this.s.goal_progress = Math.min(100, this.s.goal_progress + this.rules.goal_footage_per_climax)
     this.line(target, `${this.name(target)}達到了頂點（餘韻 ${this.glow[target]}／${this.glowMax[target]}${spared ? '；這一次沒有疊' : ''}）。`, 'climax', { glow: this.glow[target], ...(spared ? { spared: true } : {}), ...(src !== target ? { by: src } : {}) })
     // 被動的觸發「高潮時」（要看好喔、我不會認輸的）
     this.fire(target, 'climax', src !== target ? src : null)

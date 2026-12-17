@@ -5221,7 +5221,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3744 | QD-2：設定只擋格式（designerSettingsProblems），不看需求寫了什麼。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
 | 3745 | QD-2：AI 不寫旗標、complete、id——程式照大綱的 after、ends 接（assembleQuest）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
 | 3746 | QD-2：整條檢查的錯誤照路徑歸回階段，寫成一條一句的白話。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
-| 3747 | 0ke-C：拿素材（footage）：雙人場景每次高潮目的進度 +30（goal_footage_per_climax），過 goal_done_at 60 算達成；別的目的不吃這一條。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3747 | 0ke-C：拿素材（footage）：雙人場景對方每次高潮目的進度 +30（主角自己高潮不算）（goal_footage_per_climax），過 goal_done_at 60 算達成；別的目的不吃這一條。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
 | 3748 | 0ke-C：委託的目標（生成時帶 hold）：事件／場景結束的清掃不清它，再來一次是同一個人；委託做完（finish）拿掉記號，之後的清掃才清。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
 | 3749 | 0ke-C：內海面的原因說實話：還在休養、被授權鎖住、壞了、重創、只有背包裡的甲板、租的被收回，各說各的；都只是沒有橋、沒有甲板才用總括的那一句。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
 | 3750 | 0ke-C：netTeam 的橋用 hasBridge 的判斷：ext.bridge 明寫 null 才算沒有（沒寫算有）；有橋那一件義體也算有橋。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
