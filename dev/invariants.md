@@ -5234,3 +5234,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3757 | 0ke-S：saveTo 寫不進瀏覽器：回傳一句話、格子維持原樣（不是只在記憶體裡有）。 | 0ke-S | ui/src/stores/saves.test.ts |
 | 3758 | 0ke-S：autosave 寫不進瀏覽器：不丟例外、回傳 false、自動格維持原樣。 | 0ke-S | ui/src/stores/saves.test.ts |
 | 3759 | 0ke-S：自動存檔可以刪除；刪第一份後第二份往前補，下一次自動存檔不會丟掉它。 | 0ke-S | ui/src/stores/saves.test.ts |
+| 3760 | QD-1：quest_designer 正式登記成工具任務；Game.prompts.run 用 designer 這條鏈、把 previousError 傳下去。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3761 | QD-1：三個階段的 schema 合結構化輸出的規定：選填 0、聯集 0、沒有遞迴，會隨世界變的 id 不寫成 enum。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3762 | QD-1：沒選題材標籤時請求裡沒有成人的字；選了才送 adult 那一段、帶戰敗事件。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3763 | QD-1：一個提示詞鍵三段規則，這一次的階段那一段才送；同一個階段的 system 逐字相同。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3764 | QD-1：玩家寫的需求原樣送（<request> 逐字），不掃詞、不改寫。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3765 | QD-1：報酬只擋格式與引用、不夾值（checkRewards）。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3766 | QD-1：每個階段驗不過自動重試 2 次（錯誤進 <previous_error>），之後等玩家。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |

@@ -71,6 +71,7 @@ import { PART_TASK, registerPartTask } from './ai/partTask'
 import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
 import { registerTextTask } from './ai/textTask'
 import { registerPromptReviewTask } from './ai/promptReview'
+import { registerQuestDesignerTask } from './ai/questDesigner'
 import { TextFiller } from './texts'
 import { FormFiller } from './forms'
 import { registerFormTasks, formTaskInput } from './ai/formTask'
@@ -583,6 +584,8 @@ export class Game {
     registerImageTasks(tasks)
     // 工具類任務（PROMPTS 5.11）：AI 工坊的「請 AI 看一下」（不在任何任務鏈上；studio/prompts 的 runPromptReview 用 Game.prompts.run 跑）
     registerPromptReviewTask(tasks)
+    // 任務設計師（dev/adr/0125；世界編輯器「任務」類的「請 AI 起草一條」；studio/designer 用 Game.prompts.run 跑，chain 是 designer）
+    registerQuestDesignerTask(tasks)
     return tasks
   }
 

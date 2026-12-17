@@ -1,5 +1,5 @@
 // QD-1（dev/work/QD-1.md；dev/adr/0125）的驗收測試：外殼的工具任務 quest_designer（任務設計師，不用工具版）。
-// 寫好時照預期失敗（checkOutline、questDesignerSchema……還沒有，任務也還沒登記）；QD-1 做完要全過，搬到 engine/tests/shell/QD-1-quest-designer.test.ts。
+// QD-0 寫在 tests/pending/QD-1-task.test.ts（當時照預期失敗）；QD-1 做完搬來這裡。
 //
 // 規格（ADR 決定第 1、2、5、6、7 節）：
 //   一個任務、一個提示詞鍵、三個階段（outline、nodes、rewards）；規則裡照階段送的段落用 when＋stable，成人那一段只在選了題材標籤時送。
@@ -125,7 +125,7 @@ function enumValues(s: unknown): string[] {
   return [...(Array.isArray(r.enum) ? r.enum.map(String) : []), ...Object.values(r).flatMap(enumValues)]
 }
 
-describe('不變式（待編號）：quest_designer 正式登記成工具任務；Game.prompts.run 用 designer 這條鏈、把 previousError 傳下去', () => {
+describe('不變式 3760：quest_designer 正式登記成工具任務；Game.prompts.run 用 designer 這條鏈、把 previousError 傳下去', () => {
   it('登記的樣子：工具類、L、json、驗不過等玩家、自動重試 2 次', () => {
     const { game } = newGame()
     expect(game.tasks.get(TASK)).toMatchObject({ id: TASK, owner: 'shell', name: '任務設計師', group: 'tools', size: 'L', output: 'json', onExhausted: 'wait', retries: 2 })
@@ -157,7 +157,7 @@ describe('不變式（待編號）：quest_designer 正式登記成工具任務�
   })
 })
 
-describe('不變式（待編號）：三個階段的 schema 合結構化輸出的規定：選填 0、聯集 0、沒有遞迴，會隨世界變的 id 不寫成 enum', () => {
+describe('不變式 3761：三個階段的 schema 合結構化輸出的規定：選填 0、聯集 0、沒有遞迴，會隨世界變的 id 不寫成 enum', () => {
   it('六種輸入（三個階段 × 成人與否）的 schema 都合規定；每一個 object 都把全部欄位列成必填、additionalProperties: false', () => {
     for (const [name, input] of ALL_INPUTS()) {
       const s = schemaOf(input)
@@ -210,7 +210,7 @@ describe('不變式（待編號）：三個階段的 schema 合結構化輸出�
   })
 })
 
-describe('不變式（待編號）：沒選題材標籤時請求裡沒有成人的字；選了才送 adult 那一段、帶戰敗事件', () => {
+describe('不變式 3762：沒選題材標籤時請求裡沒有成人的字；選了才送 adult 那一段、帶戰敗事件', () => {
   it('沒選：system 沒有 adult 那一段、<settings> 沒有題材標籤、目錄沒有戰敗事件（就算目錄給了也不列）', () => {
     const { game } = newGame()
     const p = game.prompts.preview(TASK, nodesIn({ catalog: ADULT_CATALOG }))
@@ -236,7 +236,7 @@ describe('不變式（待編號）：沒選題材標籤時請求裡沒有成人�
   })
 })
 
-describe('不變式（待編號）：一個提示詞鍵三段規則，這一次的階段那一段才送；同一個階段的 system 逐字相同', () => {
+describe('不變式 3763：一個提示詞鍵三段規則，這一次的階段那一段才送；同一個階段的 system 逐字相同', () => {
   it('嚴格模式組得起來（條件段落都宣告 stable）；只送這一階段的段落', () => {
     const { game } = newGame()
     const cases: Array<[QuestDesignerInput, string]> = [[outlineIn(), 'outline'], [nodesIn(), 'nodes'], [rewardsIn(), 'rewards']]
@@ -264,7 +264,7 @@ describe('不變式（待編號）：一個提示詞鍵三段規則，這一次�
   })
 })
 
-describe('不變式（待編號）：玩家寫的需求原樣送（<request> 逐字），不掃詞、不改寫', () => {
+describe('不變式 3764：玩家寫的需求原樣送（<request> 逐字），不掃詞、不改寫', () => {
   it('引號、角括號、空白、換行都原樣', () => {
     const { game } = newGame()
     const request = '想要一條在蜂巢收帳的線，最後要有人「付出代價」。\n第二行  <b>兩個空白</b> 與 {{city}}'
@@ -403,7 +403,7 @@ describe('任務點的驗證（checkNodes）', () => {
   })
 })
 
-describe('不變式（待編號）：報酬只擋格式與引用、不夾值（checkRewards）', () => {
+describe('不變式 3765：報酬只擋格式與引用、不夾值（checkRewards）', () => {
   const bad = (patch: (r: DesignerSlotReward[]) => void): string[] => {
     const r = json(REWARDS)
     patch(r)
@@ -472,7 +472,7 @@ describe('nearestIds 與目錄的字', () => {
   })
 })
 
-describe('不變式（待編號）：每個階段驗不過自動重試 2 次（錯誤進 <previous_error>），之後等玩家', () => {
+describe('不變式 3766：每個階段驗不過自動重試 2 次（錯誤進 <previous_error>），之後等玩家', () => {
   const BAD = { ...json(OUTLINE), beats: json(OUTLINE.beats).slice(0, 1) }
 
   it('先交壞的再交好的：第二次請求帶上一次的錯誤，結果是 done', async () => {
