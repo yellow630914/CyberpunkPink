@@ -7,6 +7,12 @@
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
+    "test:push": "vitest run tests/smoke tests/core/layers.test.ts tests/data && node ../tools/tests/related.mjs --exclude \"tests/smoke/**\" --exclude \"tests/data/**\" --exclude tests/core/layers.test.ts",
+    "test:changed": "vitest run --passWithNoTests --changed",
+    "test:nightly": "vitest run",
+    "test:manual": "vitest run --config vitest.long.config.ts && vitest run --config vitest.bench.config.ts",
+    "test:long": "vitest run --config vitest.long.config.ts",
+    "test:bench": "vitest run --config vitest.bench.config.ts",
     "test:pending": "vitest run --config vitest.pending.config.ts",
     "test:smoke": "vitest run tests/smoke && vitest run --config vitest.long.config.ts",
     "typecheck": "tsc --noEmit",

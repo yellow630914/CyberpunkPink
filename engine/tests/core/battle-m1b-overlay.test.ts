@@ -802,7 +802,7 @@ describe('存檔往返：帶著沒有操作者的一台與 implants 的戰鬥，
   })
 })
 
-describe('Arena 型別（給 TypeScript 看一下 helpers 的形狀沒有壞）', () => {
+describe('Arena 型別（給 TypeScript 看一下 helpers 的形狀沒有壞）', { tags: ['code'] }, () => {
   it('arena() 開打時已經發過第一輪的 round.start', () => {
     const a: Arena = arena()
     expect(a.battle.round).toBe(1)

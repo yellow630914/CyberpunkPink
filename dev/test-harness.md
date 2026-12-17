@@ -200,3 +200,46 @@ fast-check 做性質測試；AI 相關的用假服務商的對抗模式。
 - 步驟：(b) 欄位表合格（`fieldTableProblems`：meta-schema、語意、例子：第一筆最小、第二筆起合起來寫到每一個欄位、條件必填有一筆在條件成立時寫了、`onlyWhen` 有一筆條件不成立）、`kind` 和檔名一樣、種類存在、`x-cpp.ref` 的種類存在（(b) 有問題就不往下跑）；(c) `examples` 每一筆都通過 `validate`；下面四步拿**每一筆例子**變形（M7-schema-fix 起；原本只拿 `examples[1]`），路徑寫成 `examples[i].…`，同一格同一個欄位同一步只報第一次：(d) 每次拿掉一個 `required`、或條件成立時拿掉一個條件必填（`x-cpp.requiredWhen`）的欄位，`validate` 要擋；(e) 每一個 `enum` 換成清單外的值（`outOfList`：null 不算，true、false 都有時用字），`validate` 要擋；(g) `additionalProperties: false` 的物件多一個鍵 `zz_unknown_key`，`validate` 要擋（工單沒寫、多做的）；(h) 只在條件成立時寫（`x-cpp.onlyWhen`）的欄位，在條件不成立的物件裡多寫它（值拿例子裡同一格第一次寫的；每一格每一個欄位試一次），`validate` 要擋；(f) `engine/data`（`CORE_PACK` 加 `AREA_PACK`）的每一筆都通過 `checkEntry`。(d)、(e)、(g)、(h) 略過寫了 `x-cpp.lenient` 的欄位與它底下的每一格；(d) 另外略過 `x-cpp.editorRequired` 的欄位（只在編輯器要求必填，validate 不擋沒寫的；M7-names 的名稱欄位）。`checkEntry` 沒寫 `editorRequired` 的欄位不算錯，所以 (f) 不會因為資料沒有名稱而紅。
 - (a) PENDING：測試檔 `tests/data/schemas.test.ts` 的檔頭（cpp-data 改得到），寫好一張就刪一項。**只能減**：原始清單是 `src/testkit/schemas.ts` 的 `PENDING_BASELINE`（coreDirs，cpp-data 改不到），PENDING 不是它的子集就紅；新的種類要和它的欄位表一起來。
 - 測試檔另外驗：`engine/data/schemas/*.json` 的檔名就是 `FIELD_TABLES` 的鍵；故意弄壞的假欄位表讓 (a)～(h) 各自變紅（每一步都抓得到；(d) 的條件必填、(h) 各有一個）；M7-schema-fix 補回的五張（`net_region`、`net_site`、`auction_lot`、`residence`、`job`）的條件、null 與沒有 `lenient`。格式本身與四個函式的驗收在 `tests/core/M7-core-schema.test.ts`（也驗 README 附的完整例子就是 `vehicle.json`；文末一節是 null、型別陣列、`requiredWhen`、`onlyWhen` 與多筆例子的反例）。
+
+## 8. 測試的分類（業務／程式）與三層（0do；使用者 2026-12-10）
+
+### 8.1 兩類
+- **業務**（business）：遊戲規則、內容資料與玩家看得到的行為，照設計書。例：檢定與戰鬥的數字、事件與任務走得通、AI 正文該寫什麼、畫面該顯示什麼、正式包的內容、冒煙的主幹、探針、邊界的數值。
+- **程式**（code）：實作面。例：分層與依賴、型別與欄位表、存檔與重播的格式、核心的登錄表與掛點的接法、報告與快取的內部、效能、工具（世界編輯器、AI 工坊、命令列、testkit）、轉換器（`tools/import` 的 python 全部）、服務商的串接、白箱的壞輸入與錯誤路徑、「拿掉一個功能照樣跑」。
+- 怎麼判斷：看這個檔主要在驗什麼。設計書寫的規則、玩家看得到的結果 → 業務；規則不變、換一種寫法也該過的那種（格式、接縫、快取不改結果、模組化）→ 程式。拿不準的算業務（default）。
+- **標記（機器讀得到）**：
+  - 整檔：`dev/tests-index.json`。一個檔的類照這個順序：`files`（逐檔寫的）→ `mixed` → `rules`（第一條符合的 glob：`*` 不跨資料夾、`**` 跨任意層）→ `default`（業務）。新的測試檔不必登記；是程式而 rules 沒涵蓋的，在 `files.code` 加一行（路徑：一句理由）。
+  - 一段（混合檔）：整檔照主要的那一類，另一類的那一段寫 vitest 的標記 `describe('…', { tags: ['code'] }, () => …)`，檔案列在 `mixed`（`tags` 寫標了哪幾類）。只在一整段的主題都是另一類時才標（例：業務檔裡的「欄位表」「分層」「效能」那一段）；一段裡兩類都有的不標。真的混很多才拆檔（0do 時判定沒有需要拆的）。標記定義在 `engine/vitest.kinds.ts`，engine 的四份 vitest 設定都帶（strictTags：只能用 `business`、`code`）；ui 目前沒有混合檔，要標時在 `ui/vite.config.ts` 的 `test.tags` 加同一組（cpp-ui）。
+  - 查：在 repo 根 `node tools/tests/kinds.mjs`（每個資料夾兩類各幾檔）、`--kind code --pkg engine`（列檔，路徑從那個包算）、`--json`（每個檔的類、怎麼決定的、理由）、`--check`（清單的檢查）。只看標了的段落：`npx vitest list --tagsFilter code`。
+  - 檢查：`engine/tests/smoke/tests-index.test.ts`（和 `--check` 同一套）：清單寫的路徑都是現有的測試檔、沒有重複、`files` 裡沒有照 rules 本來就是同一類的多寫、每一條 rules 都對得到檔、`mixed` 的標記和檔裡的 describe 對得上、沒列在 `mixed` 的檔沒有偷標。測試檔搬了、改名了、刪了而清單沒跟著改，它會紅。
+- 0do 時的數字（2026-12-16）：
+
+| 資料夾 | 業務 | 程式 |
+|---|---|---|
+| engine/tests/features | 557（混合 12） | 26 |
+| engine/tests/core | 40（混合 2） | 29 |
+| engine/tests/shell | 48 | 14 |
+| engine/tests/smoke | 27 | 11 |
+| engine/tests/data | 51（混合 2） | 4 |
+| engine/tests/whitebox | 20（混合 1） | 19 |
+| engine/tests/boundary | 58 | 2 |
+| engine/tests/probe、long | 20、12 | 0 |
+| engine/tests/studio、bench、repro | 0 | 11、2、1 |
+| ui（src 與 tests） | 202 | 32 |
+| tools/import（tests、pending） | 0 | 119 |
+| 合計 | 1035 | 270 |
+
+### 8.2 三層（照速度）
+| 層 | 包含 | engine/ | ui/ | tools/import（在 repo 根） |
+|---|---|---|---|---|
+| 每次推送 | 冒煙（`tests/smoke`，含不變式編號 `invariants-doc`、分層 `m5-layers`／`m6-layers`、分類清單 `tests-index`）、分層（`tests/core/layers.test.ts`）、資料（`tests/data`），約 94 檔；＋改到的檔直接相關的測試 | `npm run test:push -- --since <ref>` | `npm run test:push -- --since <ref>`（只有直接相關的） | 不跑 |
+| 每晚 | 全部（約 engine 938 檔、ui 234 檔、python 1414 條） | `npm run test:nightly`（＝`npm test`：主套件，不含 pending、long、bench、real-ai） | `npm run test:nightly`（＝`npm test`） | `python3 -I -m unittest discover -s tools/import/tests -t tools/import` |
+| 手動 | 長時間、效能、待完成、真 AI | `npm run test:manual`（long＋bench）；單項 `test:long`（12 檔）、`test:bench`（2 檔）、`test:pending`、`test:real-ai`（隨 0s 的分支合回來；讀 `CPP_API_KEY`，花錢） | `npm run test:manual`（＝`test:pending`，現在是空的） | `cd tools/import && python3 -I pending/test_m7_small_2.py` |
+
+- **直接相關**（`tools/tests/related.mjs`；`test:push` 叫它）：只算直接用到改動的測試——測試檔自己改了（新檔也算）；它直接 `import`、`vi.mock`、或 `new URL(…, import.meta.url)` 讀的檔改了；它用到的檔在一個「單位」資料夾（repo 根算起第 4 層的資料夾，例 `engine/src/features/bodywork`、`engine/src/core/battle`、`ui/src/lib/scene`）而那個資料夾裡有檔改了。手動那一層的資料夾（`tests/pending`、`long`、`bench`、`real-ai`）一律不算。`--list` 只列不跑；`--exclude <glob>` 略過（engine 的 `test:push` 用它略過已經整批跑過的冒煙、資料、分層）；交給 vitest 時一次最多 150 個檔。
+- **和 vitest 的 `--changed` 不同**：`npm run test:changed`（engine、ui 都有）照整張依賴圖算。這個專案的測試幾乎都經過功能總表 `allFeatures` 或 engine 的入口，改一個功能就牽到整套（0do 實測：高-3、高-4 那一次提交（bfda49d8）改了 bodywork、npcs 與正式包的 `pack.json`，`--changed` 牽到主套件 845 檔裡的 825 檔；直接相關是 220 檔，其中 141 檔是直接讀了 `pack.json`、77 檔直接 import 了 npcs 的入口）。間接的依賴留給每晚那一層。拼字串讀的檔（`readFileSync(join(…))`）也不算直接相關；正式包、資料表的改動另外由資料（`tests/data`）把關。
+- **和哪一版比**（`--since`）：預設環境變數 `CPP_TEST_SINCE` → 上游分支 `@{u}`（推送之前就是還沒推上去的提交）→ `HEAD`；還沒提交的改動與新檔都算。CI 用推送之前的那一版。設定檔（`package.json`、`vitest*.config.ts`、`vite.config.ts`、`tsconfig.json`）改了只提醒「影響整套，另外跑每晚那一層」，不自動跑整套。
+- 主套件的 `exclude` 補了 `tests/bench/**`（以前 `tests/**/*.test.ts` 其實把效能基準也收進 `npm test`）與 `tests/real-ai/**`（真 AI 只用 `vitest.real-ai.config.ts` 跑）。
+- 留在每晚的計時：`tests/core/mapgen.test.ts`「效能與亂來的亂數」那一段（不變式 151，三輪取最好，一張圖幾毫秒），標 `code`。機器相關的絕對門檻（每步中位數）都在 `tests/bench`。
+- GitHub 工作流程範本：`dev/ci/test.yml`（**先不啟用**；要用時複製到 `.github/workflows/`）。push 跑每次推送那一層（engine、ui 各一個 step，外加 `node tools/tests/kinds.mjs --check`），schedule 跑每晚那一層，workflow_dispatch 選一項手動的（long、bench、pending、real-ai、python-pending，或 nightly）。
+- 專案規則照舊：代理與總指揮不跑每晚那一層（「不跑整套測試」）；工單照舊跑自己的測試，推送前要確認時跑 `test:push`。

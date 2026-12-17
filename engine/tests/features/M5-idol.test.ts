@@ -1031,7 +1031,7 @@ describe('AI 的來源、規則表、畫面資料', () => {
 })
 
 // ===================================================================================================================
-describe('不依賴別的功能、分層與狀態', () => {
+describe('不依賴別的功能、分層與狀態', { tags: ['code'] }, () => {
   it('把 channel、opinion、media 都拿掉（這一局只裝 idol）：人氣、親衛隊的動用、每週、直播的漲跌照樣跑', () => {
     const g = make()
     expect(Object.keys(g.k.effects.kinds()).length).toBeGreaterThan(0)

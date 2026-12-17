@@ -8,11 +8,12 @@ import { useUi } from '../../stores/ui'
  * 停止療程（UI.md 8.5 節）：先出確認，再停。停療程不必在療養院；不退錢，已經長的留著（引擎的 stopDraft）。
  * 原因與結果都是引擎的；這裡只編排。
  */
+const props = defineProps<{ who?: string }>()
 const eng = useEngine()
 const ui = useUi()
 const confirming = ref(false)
 function stop() {
-  const why = eng.bodywork.stop()
+  const why = eng.bodywork.stop(props.who)
   confirming.value = false
   if (why) ui.toast(why, 'warn')
   else ui.toast(eng.bodywork.lastSummary() ?? '療程停下來了。')
@@ -25,7 +26,7 @@ function stop() {
       <p>停下來不退錢，已經長的會留下來。</p>
       <div class="go left"><button type="button" class="btn sm pri" data-stop-yes @click="stop">確定停止</button><button type="button" class="btn sm" data-stop-no @click="confirming = false">先不停</button></div>
     </div>
-    <ReasonButton v-else sm :reason="eng.bodywork.stopBlock()" data-act="stop-course" @go="confirming = true">停止療程</ReasonButton>
+    <ReasonButton v-else sm :reason="eng.bodywork.stopBlock(props.who)" data-act="stop-course" @go="confirming = true">停止療程</ReasonButton>
   </div>
 </template>
 

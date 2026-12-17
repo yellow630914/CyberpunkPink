@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { hintShown } from '../../lib/hoursShown'
 import { useRouter } from 'vue-router'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -36,7 +37,7 @@ const total = computed(() => log.value.known.length + log.value.done.length + lo
         <p class="h" data-lead-section :data-section="sec.id">{{ sec.title }}<span class="n">{{ sec.rows.length }}</span></p>
         <p v-if="!sec.rows.length && total === 0" class="empty-note" data-lead-empty>{{ sec.empty }}</p>
         <article v-for="r in sec.rows" :key="r.id" class="lead" :class="sec.id" data-lead :data-lead-id="r.id" :data-state="sec.id">
-          <p class="hint" data-lead-hint>{{ r.hint }}</p>
+          <p class="hint" data-lead-hint>{{ hintShown(r.hint) }}</p>
           <p class="meta">
             <span v-if="districtName(r.district)" class="tag">{{ districtName(r.district) }}</span>
             <span v-if="eng.leads.blockOf(r.id)" class="tag" data-lead-block>{{ blockName(eng.leads.blockOf(r.id)!) }}</span>

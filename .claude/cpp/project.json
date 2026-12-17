@@ -4,7 +4,7 @@
   "workDir": "dev",
   "elondiaRef": "/home/user/yellow630914/elondiarpg",
   "engineRoot": "engine",
-  "coreDirs": ["engine/src/core", "engine/src/shell", "engine/src/testkit", "engine/src/index.ts", "engine/schemas", "engine/package.json", "engine/tsconfig.json", "engine/vitest.config.ts", "engine/vitest.pending.config.ts", "engine/vitest.long.config.ts"],
+  "coreDirs": ["engine/src/core", "engine/src/shell", "engine/src/testkit", "engine/src/index.ts", "engine/schemas", "engine/package.json", "engine/tsconfig.json", "engine/vitest.config.ts", "engine/vitest.pending.config.ts", "engine/vitest.long.config.ts", "engine/vitest.bench.config.ts", "engine/vitest.kinds.ts"],
   "featureDirs": ["engine/src/features"],
   "dataDirs": ["engine/data"],
   "uiDirs": ["ui/src", "ui/scripts", "ui/vite.config.ts", "ui/tsconfig.json", "ui/vitest.pending.config.ts"],
@@ -28,6 +28,14 @@
     "engineSmoke": "cd engine && npm run test:smoke",
     "engineLayers": "cd engine && npx vitest run tests/core/layers.test.ts",
     "uiTest": "cd ui && npm test",
-    "uiPending": "cd ui && npx vitest run --config vitest.pending.config.ts"
+    "uiPending": "cd ui && npx vitest run --config vitest.pending.config.ts",
+    "enginePush": "cd engine && npm run test:push",
+    "engineNightly": "cd engine && npm run test:nightly",
+    "engineManual": "cd engine && npm run test:manual",
+    "uiPush": "cd ui && npm run test:push",
+    "uiNightly": "cd ui && npm run test:nightly",
+    "uiManual": "cd ui && npm run test:manual",
+    "importTest": "python3 -I -m unittest discover -s tools/import/tests -t tools/import",
+    "testKinds": "node tools/tests/kinds.mjs --check"
   }
 }

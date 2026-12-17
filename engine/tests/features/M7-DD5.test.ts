@@ -548,7 +548,7 @@ describe('2452 存檔檢查 battle.delayed', () => {
 
 // ---- 2453 ----
 
-describe('2453 欄位表跟著', () => {
+describe('2453 欄位表跟著', { tags: ['code'] }, () => {
   const read = (path: string): Rec => JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/schemas/${path}`, import.meta.url)), 'utf8'))
   it('「2453」ability.json、order.json、unstatus.json、buff.json', () => {
     const ab = read('ability.json')

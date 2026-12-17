@@ -273,7 +273,7 @@ describe('M7-engine-E：不列的（2434）', () => {
   })
 })
 
-describe('M7-engine-E：欄位表（2435）', () => {
+describe('M7-engine-E：欄位表（2435）', { tags: ['code'] }, () => {
   const tableOf = (kind: string) => FIELD_TABLES[kind] as unknown as { properties: Record<string, { properties?: Record<string, unknown> }>; examples: Rec[] }
 
   it('district.json、block.json 有 mods；街區的沒有 fame_mult；鍵和 standingModKeys 一樣', () => {

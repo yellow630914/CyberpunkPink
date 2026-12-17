@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { hoursShown } from '../lib/hoursShown'
 /**
  * 做不到的按鈕：不設 disabled，點了說出原因（UI.md 第 1 節原則 4）。reason 有值就是不能按。
  * 判定中（M7-live-text-ui-2）：會送出行動的按鈕都灰掉，原因是引擎的 JUDGING_BLOCK（store 的 judgeWhy），比別的原因優先（它是暫時的）。
@@ -11,7 +12,7 @@ const props = defineProps<{ reason?: string | null; pri?: boolean; sm?: boolean;
 const emit = defineEmits<{ (e: 'go'): void }>()
 const ui = useUi()
 const eng = useEngine()
-const why = computed<string | null>(() => (props.free ? null : eng.judgeWhy) ?? props.reason ?? null)
+const why = computed<string | null>(() => { const w = (props.free ? null : eng.judgeWhy) ?? props.reason ?? null; return w ? hoursShown(w) : null })
 function click() {
   if (why.value) ui.toast(why.value, 'warn')
   else emit('go')

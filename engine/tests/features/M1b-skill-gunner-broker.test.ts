@@ -1603,7 +1603,7 @@ describe('其餘的技能只用通則：寫得出來、動得起來', () => {
   })
 })
 
-describe('分層與不動核心', () => {
+describe('分層與不動核心', { tags: ['code'] }, () => {
   it('技能功能不 import 別的功能（分層檢查另外有測試守，這裡確認戰敗選項走掛點）', () => {
     const game = makeGame({ features: [defeatFeature, combatFeature, abilitiesFeature], content: [pack()] }).game
     expect(game.k.hooks.owners('defeat.options')).toEqual(['abilities'])

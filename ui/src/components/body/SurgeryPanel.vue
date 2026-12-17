@@ -15,11 +15,11 @@ import { SURGERY_KIND_NAME, organsKey, organsName, parseOrgans, parsePrivate } f
  * 價錢、時間、休養、做完之後的性別（引擎照 CHARACTER 1.3 的表算，只顯示、不給選）與所有擋住的原因（療程中、術後休養、義體、好感、沒選大小與類型）都是引擎的。
  * 整個分頁只在 bodyworkView 的 surgeryOffered 為真時由 ClinicDialog 掛上。
  */
-const props = defineProps<{ organs?: string; priv?: string }>()
+const props = defineProps<{ organs?: string; priv?: string; who?: string }>()
 const eng = useEngine()
 const ui = useUi()
-const view = computed(() => eng.bodywork.view())
-const now = computed<OrganId[]>(() => eng.bodywork.sheet()?.organs ?? [])
+const view = computed(() => eng.bodywork.view(props.who))
+const now = computed<OrganId[]>(() => eng.bodywork.sheet(props.who)?.organs ?? [])
 const want = ref<OrganId[]>(parseOrgans(props.organs) ?? [...now.value])
 const chosen = reactive<Partial<Record<OrganId, { size?: string; shape?: string }>>>(parsePrivate(props.priv))
 const pay = ref<'cred' | 'cash'>('cred')
@@ -31,8 +31,8 @@ const plan = computed(() => ({
   organs: want.value,
   private: Object.fromEntries(added.value.flatMap((o) => (chosen[o] ? [[o, { ...chosen[o] }]] : []))),
 }))
-const quote = computed(() => eng.bodywork.surgeryQuote(plan.value))
-const reason = computed(() => (typeof quote.value === 'string' ? quote.value : eng.bodywork.surgeryBlock(plan.value, pay.value)))
+const quote = computed(() => eng.bodywork.surgeryQuote(plan.value, props.who))
+const reason = computed(() => (typeof quote.value === 'string' ? quote.value : eng.bodywork.surgeryBlock(plan.value, pay.value, props.who)))
 const rows = computed<QuoteRow[]>(() => {
   const q = quote.value
   if (typeof q === 'string') return []
@@ -45,7 +45,7 @@ const rows = computed<QuoteRow[]>(() => {
   ]
 })
 function go() {
-  const why = eng.bodywork.surgery(plan.value, pay.value)
+  const why = eng.bodywork.surgery(plan.value, pay.value, props.who)
   if (why) ui.toast(why, 'warn')
   else { ui.toast(eng.bodywork.lastSummary() ?? '做完了。'); want.value = [...now.value]; for (const k of Object.keys(chosen)) delete chosen[k as OrganId] }
 }

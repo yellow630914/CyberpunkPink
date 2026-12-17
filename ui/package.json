@@ -10,6 +10,11 @@
     "build": "node scripts/build-content.mjs && node scripts/build-icons.mjs && vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:push": "node ../tools/tests/related.mjs",
+    "test:changed": "vitest run --passWithNoTests --changed",
+    "test:nightly": "vitest run",
+    "test:manual": "vitest run --config vitest.pending.config.ts --passWithNoTests",
+    "test:pending": "vitest run --config vitest.pending.config.ts --passWithNoTests",
     "typecheck": "vue-tsc --noEmit",
     "content": "node scripts/build-content.mjs"
   },

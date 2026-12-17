@@ -536,7 +536,7 @@ describe('2480 反應的 hp_below 與 pct（GDD5-4）', () => {
 
 // ---- 2481 ----
 
-describe('2481 欄位表與匯出', () => {
+describe('2481 欄位表與匯出', { tags: ['code'] }, () => {
   const read = (path: string): Rec => JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/schemas/${path}`, import.meta.url)), 'utf8'))
   it('「2481」battle_status 的四個新欄位；ability 的 trigger 有 hp_below 與 pct；abilities 匯出 cooldownOf', () => {
     const bs = read('battle_status.json')

@@ -1,5 +1,6 @@
 import { placeShort } from './displayName'
 import { facilityIcon } from './facilityIcon'
+import { hoursShown } from './hoursShown'
 import type { DistrictStateRow, DistrictStateViewData, GridView } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import type { RideView, TransitView } from '@engine/src/features/transit'
@@ -56,8 +57,8 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
   if (kind === 'facility') {
     const f = world.facilities.find(at)
     // 有小地圖的設施畫成門（0r；UI.md 3.16）：關著的灰掉並寫引擎的原因
-    if (f?.room) return f.open ? { kind: 'door', title: f.name } : { kind: 'door', title: `${f.name}（${f.reason ?? '現在沒有開'}）`, dim: true }
-    if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${f.reason ?? '現在沒有開'}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
+    if (f?.room) return f.open ? { kind: 'door', title: f.name } : { kind: 'door', title: `${f.name}（${hoursShown(f.reason ?? '現在沒有開')}）`, dim: true }
+    if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${hoursShown(f.reason ?? '現在沒有開')}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
   }
   if (kind === 'entry') {
     // 人在店裡：門口是回街上（不拿街區出口的座標比：店裡的門和街區出口可能同一個座標）

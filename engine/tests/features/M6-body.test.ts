@@ -41,7 +41,7 @@ const create = (over: Partial<CreationDraft> = {}, rules: Record<string, unknown
 /** 每個欄位挑一個合法值（第二個選項）：十四個欄位一次給齊。 */
 const FULL = Object.fromEntries(BODY_FIELD_IDS.map((f) => [f, BODY_FIELDS[f][1]!])) as Record<string, string>
 
-describe('M6-body：欄位表（CHARACTER 1.2 節）', () => {
+describe('M6-body：欄位表（CHARACTER 1.2 節）', { tags: ['code'] }, () => {
   it('十四個欄位、順序照表、六組有級數的之外是形狀類；每個欄位的值不重複、至少兩個', () => {
     expect(BODY_FIELD_IDS).toEqual([
       'bust_size', 'bust_shape', 'waist_size', 'waist_shape', 'hip_size', 'hip_shape', 'thigh_size', 'thigh_tone', 'foot_size', 'foot_arch', 'hand_size', 'finger_length', 'face_gender', 'face_shape',

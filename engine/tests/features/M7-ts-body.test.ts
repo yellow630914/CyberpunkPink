@@ -221,7 +221,7 @@ describe('A：「身體的私密描寫」關掉（41a 第 13 項）', () => {
   })
 })
 
-describe('A：欄位表改從核心匯入（41a 第 8、10 項）', () => {
+describe('A：欄位表改從核心匯入（41a 第 8、10 項）', { tags: ['code'] }, () => {
   it('creation 照舊匯出同樣的名字，而且和核心的是同一個物件', () => {
     expect(creation.BODY_FIELDS).toBe(CORE_BODY_FIELDS)
     expect(creation.BODY_FIELD_IDS).toBe(CORE_BODY_FIELD_IDS)
