@@ -5194,3 +5194,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3717 | fx-1：直播的打賞分大小，彈幕暴增、炎上、目標達成各一種（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
 | 3718 | fx-1：檢定的四種程度、錢、成長、拿到東西、轉場（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
 | 3719 | fx-1：讀檔、回退、被收回的報告都不推特效；同一份每次一樣、不改狀態（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3720 | 0kd-A：掃橋走事件視窗（照常過、假身分、掉頭）時，第一次開那個視窗就收「被掃到」（g_scan）；輿論戰開場收 g_opinion。 | 0kd | engine/tests/features/0kd-guides.test.ts |
+| 3721 | 0kd-A：每一局只 prime 一次：戰鬥、委託流程裡收到的紅點，回主畫面重新掛載後不被吃掉、補跳出來。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3722 | 0kd-A：讀檔（loadSeq 變）時舊紅點記成已提議、不跳。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3723 | 0kd-A：新收到的先等一小段再判斷忙不忙：同一個動作帶出來的視窗晚一拍開，指南留著不蓋上去。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3724 | 0kd-A：從標題進世界編輯器：只跳「世界編輯器」，局裡留著的舊紅點不搶位。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3725 | 0kd-A：指南框被換頁關掉、還沒看就不記成看過，也不算提議過（回主畫面再跳）；伺服端渲染不記看過。 | 0kd | ui/tests/fixui/0kd-guides-ui.test.ts |

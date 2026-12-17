@@ -116,7 +116,7 @@ describe('0cs-4D 指南讀引擎', () => {
     expect(ui.stack[0]).toMatchObject({ name: 'guide', props: { guideId: 'g_u_main' } })
   })
 
-  it('指南對話框顯示引擎的標題與頁，並記成看過', async () => {
+  it('指南對話框顯示引擎的標題與頁，（0kd 起）不在渲染時就記成看過', async () => {
     const { e, pinia } = start()
     e.guides.markUi('u_bag')
     const h = await render(pinia, GuideDialog, { guideId: 'g_u_bag' })
@@ -125,7 +125,8 @@ describe('0cs-4D 指南讀引擎', () => {
     expect(t).toContain('g_u_bag 的示意圖')
     expect(t).toContain('g_u_bag 的第一頁')
     expect(t).toContain('1／2')
-    expect(e.guides.log().seen).toContain('g_u_bag')
+    // 看過的記法改在 0kd（框真的開著一小段、或按了知道了才記）；伺服端渲染沒有掛載，不記
+    expect(e.guides.log().seen).not.toContain('g_u_bag')
   })
 
   it('備忘錄的「指南」分頁：照類分組，只列收過的，沒看過的有紅點', async () => {
