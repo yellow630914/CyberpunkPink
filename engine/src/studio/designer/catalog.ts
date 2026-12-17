@@ -41,6 +41,24 @@ function personText(n: Rec): string {
   return lines.length > 0 ? lines.join('\n') : `說明：${str(n.note) || '（沒有）'}`
 }
 
+/** 這個人住在、或出沒在這幾個區裡。 */
+function npcInDistricts(n: Rec, districtIds: ReadonlySet<string>): boolean {
+  const home = isRec(n.home) ? n.home : {}
+  if (districtIds.has(str(home.district))) return true
+  return Array.isArray(n.haunts) && n.haunts.some((h) => isRec(h) && districtIds.has(str(h.district)))
+}
+
+/**
+ * 面板「點名的人」可以挑的名單（QD-7）：已選的區裡的人（住在或出沒在那幾個區）；沒選區就是全部。照世界裡的順序；note 是本業或說明。
+ * 玩家點名的人不管在不在名單裡，都由面板另外保留。
+ */
+export function designerPeopleChoices(view: WorldView, districts: readonly string[]): DesignerRow[] {
+  const ids = new Set(districts.filter((d): d is string => typeof d === 'string'))
+  return winners(view, 'npc')
+    .filter((n) => ids.size === 0 || npcInDistricts(n, ids))
+    .map((n) => row(n, str(n.occupation) || str(n.note)))
+}
+
 /** 照玩家選的區切目錄（ADR 0125 決定第 4 節的表）；各組照 id 排序。 */
 export function designerCatalog(view: WorldView, settings: DesignerSettings): DesignerCatalog {
   const districtIds = new Set(Array.isArray(settings.districts) ? settings.districts : [])
@@ -75,11 +93,7 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings): De
     .sort(byId)
 
   const npcAll = winners(view, 'npc')
-  const inChosen = (n: Rec): boolean => {
-    const home = isRec(n.home) ? n.home : {}
-    if (districtIds.has(str(home.district))) return true
-    return Array.isArray(n.haunts) && n.haunts.some((h) => isRec(h) && districtIds.has(str(h.district)))
-  }
+  const inChosen = (n: Rec): boolean => npcInDistricts(n, districtIds)
   const named = new Set(people)
   const npcs: DesignerRow[] = npcAll
     .filter((n) => inChosen(n) || named.has(str(n.id)))

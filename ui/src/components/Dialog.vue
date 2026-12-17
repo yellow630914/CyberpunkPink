@@ -21,9 +21,21 @@ onMounted(() => {
 onBeforeUnmount(() => dropLayer?.())
 /** free（0jn）：不蓋全畫面的遮罩、不吃遮罩的點擊，視窗縮在右下角；底下的畫面（例：中間人的店）照樣點得到。只有視窗本身吃點擊 */
 /** locked：擋住別的操作的視窗（事件）：沒有關閉鈕、點外面不關；要回應才會消失 */
-/** 鎖住的視窗（事件、副本選面）的遮罩蓋在狀態列上：玩家按到上面的存檔／讀檔鈕只會點到遮罩，給一句說明（0jr） */
+/**
+ * 鎖住的視窗（事件、任務點、副本選面）的遮罩蓋在狀態列上（0jr）：玩家按到上面的鈕只會點到遮罩。
+ * 0kg：快速存檔、快速讀檔不開視窗、不離開眼前的事（F5、F9 本來就能用），所以點到這兩顆就替它們按下去（以前一律只吐一句說明，
+ * 而且只在最上面 56px 內才說；手機上存讀檔那一排掉到第二列，點了完全沒反應）；點到狀態列的其他地方，不論高度都說明原因。
+ */
+function lockedClick(ev: MouseEvent) {
+  const under = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(ev.clientX, ev.clientY) : []
+  const bar = under.some(el => el.closest('[data-status-bar]'))
+  if (!bar && !(under.length === 0 && ev.clientY < 56)) return
+  const quick = under.map(el => el.closest<HTMLElement>('[data-quicksave-btn], [data-quickload-btn]')).find(Boolean)
+  if (quick) { quick.click(); return }
+  ui.toast('眼前有事要先回應，現在不能開存檔與讀檔的視窗；快速存檔（F5）與快速讀檔（F9）可以用。', 'warn')
+}
 function close(ev?: MouseEvent) {
-  if (props.locked) { if (ev && ev.clientY < 56) ui.toast('眼前有事要先回應，現在不能存檔或讀檔；回應完就可以了。', 'warn'); return }
+  if (props.locked) { if (ev) lockedClick(ev); return }
   emit('close'); ui.close(props.entryId) }
 </script>
 

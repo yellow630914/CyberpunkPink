@@ -9,6 +9,13 @@ import { equippedOf, isRec, tierIn } from './unitdata'
 
 const EXT = 'ransom'
 
+/** 摘要尾巴的委託那一句：只有發起這一場的是委託才說（和 features/defeat 的 commissionNote 同一個規則，兩邊不互相 import；0kg）。 */
+function commissionNote(pending: { origin?: { by: string; ext?: Record<string, unknown> }; fails_commission: boolean }): string {
+  const o = pending.origin
+  if (!o || (o.by !== 'commission' && typeof o.ext?.commission !== 'string')) return ''
+  return pending.fails_commission ? '這一趟的委託算失敗。' : '這一趟的委託還在。'
+}
+
 interface RansomState {
   battle: string
   cost: number
@@ -49,7 +56,7 @@ export function registerRansom(k: Kernel): void {
       blocks: cash >= cost ? [] : [`現金不夠（要 ${cost}，現在 ${cash}）。`],
       changes: [...(cost > 0 ? [{ op: 'cash', delta: -cost } as Change] : []), { op: 'ext', key: EXT, value: null }],
       lines: [`${by}叫來的人付了贖金，你們被贖回來了（付 ${cost} C$）。`],
-      summary: `你們被贖回來了，付了 ${cost} C$，沒有經歷戰敗事件。${pending.fails_commission ? '這一趟的委託算失敗。' : '這一趟的委託還在。'}`,
+      summary: `你們被贖回來了，付了 ${cost} C$，沒有經歷戰敗事件。${commissionNote(pending)}`,
     }]
   })
 }

@@ -115,7 +115,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
       </section>
 
       <section class="panel cut bt-fieldp">
-        <Danmaku ref="dm" />
+        <Danmaku ref="dm" band />
         <div class="bt-field" :class="mobile ? 'm' : 'd'" data-field-grid :data-layout="mobile ? 'mobile' : 'desktop'">
           <template v-for="p in layout" :key="p.side + p.slot">
             <template v-if="cellOf(p)">

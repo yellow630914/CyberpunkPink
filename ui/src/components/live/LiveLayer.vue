@@ -66,7 +66,7 @@ defineExpose({ push: (text: string, kind?: 'hot' | 'gift') => dm.value?.push(tex
 
 <template>
   <div class="live-layer" :data-on="on ? '1' : undefined" data-live-layer>
-    <Danmaku ref="dm" />
+    <Danmaku ref="dm" band />
     <LiveGoals />
   </div>
 </template>

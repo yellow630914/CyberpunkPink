@@ -187,7 +187,9 @@ export const useSaves = defineStore('saves', () => {
   }
   /** 快速存檔的結果：ok 是真的寫進瀏覽器了；失敗時 text 是原因（不能假裝存好了：重新整理就沒有了；0kd-B） */
   async function quickSaveResult(): Promise<{ ok: boolean; text: string }> {
-    const p = pack('手動')
+    // 打包出事（0kg）也要說一聲：以前丟錯會讓呼叫的人拿到沒人接的失敗，畫面完全沒反應
+    let p: ReturnType<typeof pack>
+    try { p = pack('手動') } catch { return { ok: false, text: '快速存檔失敗：這一局打包不起來，沒有存進去。請改用「讀檔與存檔」存到手動格試試。' } }
     const entry = { slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }
     // 先寫進瀏覽器，寫成功了才算數：寫不進去（空間不夠、私密視窗）時格子維持原樣，不能只在記憶體裡有、重新整理就不見
     if (await commit(() => [{ put: rowOf('quick', entry) }], () => { quick.value = entry })) return { ok: true, text: '快速存檔：存進了快速存檔格。' }

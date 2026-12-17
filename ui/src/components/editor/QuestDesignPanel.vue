@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import {
   CONTENT_TAGS, CONTENT_TAG_INFO, DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES,
-  designerSettingsProblems, editOutline, startDesign, winnerOf,
+  designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerSettingsProblems, editOutline, startDesign, winnerOf,
 } from '@engine/src'
 import type { DesignerBeat, DesignerSettings, DesignerStage, QuestDesign } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
@@ -34,7 +34,18 @@ onBeforeUnmount(() => { ctrl?.abort() })
 const design = computed<QuestDesign | null>(() => ed.design)
 const nameOf = (e: Parameters<typeof winnerOf>[0]): { id: string; name: string } => ({ id: e.id, name: String(winnerOf(e).entry.name ?? e.id) })
 const districts = computed(() => (ed.view.kinds.district ?? []).map(nameOf))
-const npcs = computed(() => (ed.view.kinds.npc ?? []).map(nameOf))
+const allNpcs = computed(() => (ed.view.kinds.npc ?? []).map(nameOf))
+/** 點名的人可以挑誰：已選的區裡的人（沒選區就是全部；引擎的 designerPeopleChoices）；已經點名的一定留在最前面（區改了也還看得到、取消得掉）；搜尋框照名字、id、本業篩 */
+const peopleQuery = ref('')
+const peopleChoices = computed(() => designerPeopleChoices(ed.view, form.districts))
+const shownPeople = computed(() => {
+  const q = peopleQuery.value.trim().toLowerCase()
+  const info = new Map(peopleChoices.value.map(r => [r.id, r]))
+  const names = new Map(allNpcs.value.map(n => [n.id, n.name]))
+  const picked = form.people.map(id => ({ id, name: names.get(id) ?? id, note: info.get(id)?.note ?? '' }))
+  const rest = peopleChoices.value.filter(r => !form.people.includes(r.id) && (q === '' || [r.name, r.id, r.note].some(x => x.toLowerCase().includes(q))))
+  return [...picked, ...rest]
+})
 /** 沒勾成人時 tags 一定是空陣列（請求裡就沒有成人的字） */
 const settings = computed<DesignerSettings>(() => ({
   request: form.request, prefix: form.prefix as DesignerSettings['prefix'], districts: [...form.districts], people: [...form.people],
@@ -112,15 +123,31 @@ function openIt(): void {
   if (ed.openDraft('quest', d.quest, d.problems.filter(p => p.stage === null).map(p => p.line))) ed.design = null
 }
 
-const outcomeText = computed<string | null>(() => {
+/** 最後一次跑的結果：只給第一句白話（技術細節收在 more，可展開）。正在跑時不顯示（上一輪的取消、錯誤不留在畫面上）。 */
+const outcomeBrief = computed<{ head: string; more: string[] } | null>(() => {
   const d = design.value
-  if (!d) return null
-  if (d.outcome === 'unavailable') return 'AI 沒有開，或這個任務沒有指定來源；到設定或 AI 工坊指定。'
-  if (d.outcome === 'failed') return d.error?.message ?? '這一次沒成功。'
-  if (d.outcome === 'cancelled') return '取消了，之前的稿還在。'
+  if (!d || running.value) return null
+  if (d.outcome === 'unavailable') return { head: 'AI 沒有開，或這個任務沒有指定來源；到設定或 AI 工坊指定。', more: [] }
+  if (d.outcome === 'failed') return designerErrorBrief(d.error)
+  // 還沒有任何稿時不說「之前的稿還在」
+  if (d.outcome === 'cancelled') return { head: d.outline || d.nodes || d.rewards || d.quest ? '取消了，之前的稿還在。' : '取消了。', more: [] }
   return null
 })
-const hasErrors = computed(() => !!design.value && (STAGES.some(([s]) => design.value!.errors[s].length > 0) || design.value.problems.some(p => p.problem.level === 'error')))
+/** 有哪一階段失敗、或整條檢查有錯：給「請 AI 再修一次」（引擎的 runFix 照失敗的階段重跑） */
+const needsFix = computed(() => !!design.value && designerNeedsFix(design.value))
+/** 一個階段底下列的錯：階段自己沒過的原因，加上整條檢查歸到這一階段的錯誤（去重） */
+function issuesOf(s: DesignerStage): string[] {
+  const d = design.value
+  if (!d || running.value) return []
+  const lines = [...d.errors[s], ...d.problems.filter(p => p.problem.level === 'error' && p.stage === s).map(p => p.line)]
+  return [...new Set(lines)]
+}
+/** 整條檢查的錯誤裡，程式寫的欄位出的（沒有歸到任何一階段） */
+const wholeIssues = computed<string[]>(() => {
+  const d = design.value
+  if (!d || running.value) return []
+  return [...new Set(d.problems.filter(p => p.problem.level === 'error' && p.stage === null).map(p => p.line))]
+})
 </script>
 
 <template>
@@ -148,10 +175,12 @@ const hasErrors = computed(() => !!design.value && (STAGES.some(([s]) => design.
       </span>
     </div>
 
-    <div class="fld"><span class="k">點名的人（0～{{ DESIGNER_PEOPLE_MAX }} 位）</span>
+    <div class="fld"><span class="k">點名的人（0～{{ DESIGNER_PEOPLE_MAX }} 位；已選 {{ form.people.length }} 位）</span>
+      <input v-model="peopleQuery" type="search" class="inp" aria-label="搜尋人" placeholder="搜尋名字或本業" data-design-people-search />
       <span class="chips" data-design-people>
-        <button v-for="n in npcs" :key="n.id" type="button" class="chip" :class="{ on: form.people.includes(n.id) }" :data-id="n.id" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}</button>
-        <span v-if="!npcs.length" class="k">世界裡沒有人。</span>
+        <button v-for="n in shownPeople" :key="n.id" type="button" class="chip" :class="{ on: form.people.includes(n.id) }" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
+        <span v-if="!allNpcs.length" class="k">世界裡沒有人。</span>
+        <span v-else-if="!shownPeople.length" class="k">沒有符合的人。</span>
       </span>
     </div>
 
@@ -167,7 +196,13 @@ const hasErrors = computed(() => !!design.value && (STAGES.some(([s]) => design.
       <button v-if="running" type="button" class="btn sm" data-design-cancel @click="cancel">取消</button>
       <span v-if="running" class="k" data-design-progress>{{ progress || '送出中…' }}</span>
     </div>
-    <p v-if="outcomeText" class="blocking" data-design-outcome>{{ outcomeText }}</p>
+    <div v-if="outcomeBrief" class="blocking" data-design-outcome>
+      <p class="head">{{ outcomeBrief.head }}</p>
+      <details v-if="outcomeBrief.more.length" data-design-error-more>
+        <summary>細節</summary>
+        <p v-for="(m, i) in outcomeBrief.more" :key="i" class="more">{{ m }}</p>
+      </details>
+    </div>
 
     <template v-if="design">
       <div v-if="design.outline" class="outl" data-design-outline-box>
@@ -190,13 +225,17 @@ const hasErrors = computed(() => !!design.value && (STAGES.some(([s]) => design.
 
       <div class="go">
         <ReasonButton free sm pri :reason="restReason" data-design-rest @go="rest">寫任務點與報酬</ReasonButton>
-        <ReasonButton v-if="hasErrors" free sm :reason="running ? '正在跑。' : null" data-design-fix @go="fix">請 AI 再修一次</ReasonButton>
+        <ReasonButton v-if="needsFix" free sm :reason="running ? '正在跑。' : null" data-design-fix @go="fix">請 AI 再修一次</ReasonButton>
       </div>
 
       <div class="stages">
         <div v-for="[s, name] in STAGES" :key="s" class="stage" :data-status="design.status[s]" data-design-stage>
           <b>{{ name }}</b><span class="k">{{ STATUS_TEXT[design.status[s]] }}</span>
-          <div v-for="(e, i) in design.errors[s]" :key="i" class="iss">{{ e }}</div>
+          <div v-for="(e, i) in issuesOf(s)" :key="i" class="iss" data-design-issue>{{ e }}</div>
+        </div>
+        <div v-if="wholeIssues.length" class="stage" data-status="failed" data-design-whole>
+          <b>整條任務</b><span class="k">有問題</span>
+          <div v-for="(e, i) in wholeIssues" :key="i" class="iss" data-design-issue>{{ e }}</div>
         </div>
       </div>
 
@@ -218,6 +257,9 @@ const hasErrors = computed(() => !!design.value && (STAGES.some(([s]) => design.
 .chips, .segs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip, .segs button { background: var(--bg-2); color: var(--ink); border: 0; padding: var(--space-2) var(--space-3); cursor: pointer; font: 600 var(--fs-sm) var(--font); }
 .chip.on, .segs button.on { box-shadow: inset 0 0 0 2px var(--a); background: var(--bg-3); }
+.chip .sub { color: var(--ink-3); font-weight: 400; }
+.blocking .head { margin: 0; }
+.blocking .more { margin: var(--space-1) 0 0; font-size: var(--fs-fine); color: var(--ink-3); overflow-wrap: anywhere; }
 .chk { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .outl { display: grid; gap: var(--space-2); }

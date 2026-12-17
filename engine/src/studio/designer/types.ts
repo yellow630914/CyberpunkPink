@@ -57,6 +57,8 @@ export interface QuestDesign {
   outcome: DesignerOutcome
   /** 最後一次失敗的原因（金鑰錯、被拒絕、取消……） */
   error?: { kind: AiErrorKind; message: string; details: string[] }
+  /** 失敗的那一階段是哪一種錯（validation、format 的 errors 是要回送的錯誤行；其他種類 errors 只有一句白話，重跑時不當成 previous_error 送） */
+  kinds?: Partial<Record<DesignerStage, AiErrorKind>>
   /** 這一次設計累積的請求紀錄（不算試跑）：交給用量統計 */
   records: UsageRecord[]
 }

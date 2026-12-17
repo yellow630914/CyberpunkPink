@@ -4,6 +4,8 @@ import type { Box, FxNames, Stage } from './types'
 /** 情境轉場（樣品「情境轉場」，不含日夜切換）。進街區落在地圖框（data-fx="map"）中間，其餘蓋整個視窗。 */
 export function playTransition(st: Stage, cue: FxTransitionCue, names: FxNames): void {
   const v = st.view()
+  // 換畫面：上一個畫面還沒播完的浮字不帶過去（過礁大失敗的字帶進戰鬥，和「遭遇！」疊在一起）
+  st.sweepText?.()
   switch (cue.act) {
     case 'block': {
       const map: Box = st.find('[data-fx="map"]') ?? v

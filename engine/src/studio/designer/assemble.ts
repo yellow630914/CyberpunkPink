@@ -73,6 +73,45 @@ function placeOf(p: DesignerPlace): Rec | null {
   }
 }
 
+const NO_PLACE: DesignerPlace = { where: '', id: '', facility: '', floor: 0 }
+
+/** 一個任務點的成人場景裡寫明的對象（臨時對象 $a 之類不算）。 */
+function scenePartners(n: DesignerNode | undefined): string[] {
+  const out: string[] = []
+  const add = (s: DesignerScene | undefined): void => { if (s && s.when !== '' && s.partner !== '' && !s.partner.startsWith('$')) out.push(s.partner) }
+  add(n?.scene)
+  for (const o of n?.options ?? []) add(o.scene)
+  return out
+}
+
+/**
+ * 每個任務點最後落在哪裡（QD-7；跟 outline.beats 同順序）：
+ * ①大綱寫了地點就照它；②沒寫的沿用它先做完的那一點（after 裡第一個有地點的）、再沒有就沿用上一點；
+ * ③還沒有就是綁的人（who 的第一位、再來是場景的對象）所在的地方（where: npc）；都沒有才留空。
+ * door 開頭、找上門的人就站在門口：不用先做完什麼（after 空的）、又綁在那個人身上的任務點不綁地點（她已經在這裡，不必再去她平常待的地方找）。
+ */
+export function resolvePlaces(outline: DesignerOutline, nodes: readonly DesignerNode[]): DesignerPlace[] {
+  const door = outline.start.kind === 'door' ? outline.start.npc : ''
+  const byKey = new Map<string, DesignerPlace>()
+  const out: DesignerPlace[] = []
+  const has = (p: DesignerPlace | undefined): p is DesignerPlace => p !== undefined && p.where !== ''
+  outline.beats.forEach((b, i) => {
+    let p: DesignerPlace = has(b.at) ? { ...b.at } : { ...NO_PLACE }
+    if (door !== '' && b.at.where === 'npc' && b.at.id === door && b.after.length === 0) p = { ...NO_PLACE }
+    else if (!has(p)) {
+      const from = b.after.map((k) => byKey.get(k)).find(has) ?? (has(out[i - 1]) ? out[i - 1] : undefined)
+      if (from) p = { ...from }
+      else {
+        const who = [...b.who, ...scenePartners(nodes.find((n) => n.key === b.key))].find((x) => typeof x === 'string' && x !== '' && !x.startsWith('$'))
+        if (who) p = { where: 'npc', id: who, facility: '', floor: 0 }
+      }
+    }
+    byKey.set(b.key, p)
+    out.push(p)
+  })
+  return out
+}
+
 export function assembleQuest(
   parts: { settings: DesignerSettings; outline: DesignerOutline; nodes: readonly DesignerNode[]; rewards: readonly DesignerSlotReward[] },
   taken: ReadonlySet<string>,
@@ -124,11 +163,12 @@ export function assembleQuest(
   const combatOf = (f: DesignerNode['fight']): Rec | null =>
     f.foes.length > 0 ? { foes: f.foes.map((x) => ({ en: x.en, n: x.n })), ...(f.defeat !== '' ? { defeat: f.defeat } : {}) } : null
 
+  const places = resolvePlaces(outline, nodes)
   const questNodes = outline.beats.map((b, i) => {
     const d = nodes.find((n) => n.key === b.key)
     const node: Rec = { id: String(i + 1), title: b.title, kind: b.kind }
     if (b.gist !== '') node.design_note = b.gist
-    const at = placeOf(b.at)
+    const at = placeOf(places[i]!)
     if (at) node.at = at
     const need = b.after.filter((k) => nodeIdOf.has(k))
     if (need.length > 0) node.requires = { flags: need.map(flagOf) }

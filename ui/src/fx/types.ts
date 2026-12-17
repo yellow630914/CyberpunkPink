@@ -73,6 +73,21 @@ export interface Stage {
   banner(text: string, col: string, ms?: number): void
   /** 取消所有排程、清掉畫上去的東西 */
   clear(): void
+  /**
+   * 換畫面（轉場）時清掉還沒播完的浮字（float、cap 疊上去的字）；粒子與光不動。
+   * 可省略（測試用的假版不一定有）。
+   */
+  sweepText?(): void
+  /**
+   * 記下現在畫面上每張單位卡的位置與樣子（新的報告套用之前呼叫：卡片在這一步倒下之後就從畫面上拿掉，沒有這個記錄就找不到打在誰身上）。
+   * 可省略。
+   */
+  snapshot?(): void
+  /**
+   * 這一批特效開播之前呼叫：記過、現在畫面上已經沒有的單位卡（倒下、離場），在原位疊一張「殘影」留著，讓命中與倒下的特效有東西可打；
+   * 殘影跟著倒下特效（fade）淡出，沒有人用也會自己淡掉。可省略。
+   */
+  hold?(): void
 }
 
 /** 名字查詢（引擎的 contentName；找不到回 undefined，特效就不寫名字）。 */
@@ -88,5 +103,7 @@ export interface FxNames {
 export const centerOf = (b: Box): [number, number] => [b.x + b.w / 2, b.y + b.h / 2]
 export const esc = (s: string): string => s.replace(/["\\]/g, '\\$&')
 export const unitSel = (id: string): string => `.bt-u[data-unit="${esc(id)}"]`
+/** 戰場的一格（遮蔽／防火牆在這一格的上方）；side 是 ally 或 foe，slot 從 1 數 */
+export const cellSel = (side: string, slot: number): string => `[data-cell="${esc(side)}${slot}"]`
 export const personSel = (id: string): string => `[data-actor-id="${esc(id)}"]`
 export const partSel = (id: string, part: string): string => `${personSel(id)} [data-part$=":${esc(part)}"]`

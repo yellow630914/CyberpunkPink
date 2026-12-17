@@ -130,8 +130,8 @@ describe('0gk 預設資料與規則的字', () => {
     expect(readJson('tasks/judge.json').sections.goods).toBe(JUDGE_GOODS_RULE)
     expect((readJson('tasks/reward.json').sections.framework as string[]).find((l) => l.startsWith('6.'))).toBe(`6. ${REWARD_SPEND_RULE}`)
     expect((readJson('tasks/narrate.json').sections.framework as string[]).some((l) => l.includes(GOODS_FLOW_RULE))).toBe(true)
-    expect(['0.3.26', '0.3.27']).toContain(readJson('version.json').version)
-    expect(['0.3.26', '0.3.27']).toContain(PROMPT_DEFAULTS.version)
+    expect(['0.3.26', '0.3.27', '0.3.28']).toContain(readJson('version.json').version)
+    expect(['0.3.26', '0.3.27', '0.3.28']).toContain(PROMPT_DEFAULTS.version)
   })
   it('規則的內容：標價就是金額、沒有標價照 <prices>、金額只照 <results>', () => {
     expect(REWARD_SPEND_RULE).toContain('<goods> 有標價的東西，金額就是標價')

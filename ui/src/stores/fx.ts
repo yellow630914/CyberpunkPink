@@ -5,7 +5,7 @@ import type { FxCue } from '@engine/src/shell/fx'
 import { useEngine } from './engine'
 import { createFxPlayer, type FxPlayer } from '../fx/player'
 import { createDomStage } from '../fx/domStage'
-import type { FxNames } from '../fx/types'
+import type { FxNames, Stage } from '../fx/types'
 import { reducedMotion } from '../lib/motion'
 
 /**
@@ -26,12 +26,19 @@ export const useFx = defineStore('fx', () => {
   /** 交給播放器的提示，最近一批（除錯與測試看；不進存檔） */
   let lastCues: FxCue[] = []
   let custom = false
+  let stage: Stage | null = null
 
   /** 播放器：沒有瀏覽器（測試、伺服端）時不建 */
   function playerOf(): FxPlayer | null {
     if (player || custom || !hasDom) return player
-    player = createFxPlayer({ stage: createDomStage(), reduced: reducedMotion, names: fxNames(engine) })
+    stage = createDomStage()
+    player = createFxPlayer({ stage, reduced: reducedMotion, names: fxNames(engine) })
     return player
+  }
+  /** 目前的舞台（沒有瀏覽器、換了播放器的測試是 null）。第一次要記單位卡時才建 */
+  function playerStage(): Stage | null {
+    if (!stage && !custom && hasDom) playerOf()
+    return stage
   }
 
   /** 把一批新提交的報告換成提示交給播放器；回傳交出去的提示。介面的播放器可以換（測試傳假的）。 */
@@ -43,6 +50,8 @@ export const useFx = defineStore('fx', () => {
     return cues
   }
 
+  // 新的報告套用到畫面之前，先記下單位卡的位置與樣子（倒下的卡這一步就從畫面上拿掉，特效要靠這個記錄找位置、留殘影）
+  watch(() => engine.feed.seq, () => { try { playerStage()?.snapshot?.() } catch { /* 沒有畫面就不記 */ } }, { flush: 'pre' })
   // 新提交的報告才播（engine.feed 只在提交時換；讀檔、開新局、回退不經過這裡）。等這一步的畫面更新完（單位卡、場景人物卡都換成新的）再找目標
   watch(() => engine.feed.seq, () => {
     const reports = engine.feed.reports

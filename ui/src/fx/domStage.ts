@@ -25,6 +25,12 @@ export function createDomStage(doc: Document = document): Stage {
   let parts: Live[] = []
   let running = false
   let mounted = false
+  /** 還在畫面上的大字與浮字（位置與留到什麼時候）：同時出現的字照這個錯開，不疊在同一處 */
+  let texts: Array<{ cx: number; cy: number; h: number; until: number }> = []
+  /** 套用新報告之前記下的單位卡（id → 位置與樣子）；倒下的卡從畫面上拿掉之後，特效靠它找位置、留殘影 */
+  const snap = new Map<string, { box: Box; node: Element }>()
+  /** 現在留著的殘影（單位 id → DOM 與位置） */
+  const ghosts = new Map<string, { el: HTMLElement; box: Box }>()
 
   const mount = (): void => { if (!mounted) { doc.body.appendChild(root); mounted = true } }
   const view = (): Box => ({ x: 0, y: 0, w: win.innerWidth, h: win.innerHeight })
@@ -94,12 +100,48 @@ export function createDomStage(doc: Document = document): Stage {
   }
   const atBox = (b: Box): string => `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
   const anim = (sel: string, keyframes: Keyframe[], ms: number): void => {
-    const f = first(sel)
+    const f = first(sel) ?? holder(sel)
     if (f && typeof (f.el as HTMLElement).animate === 'function') (f.el as HTMLElement).animate(keyframes, { duration: ms, easing: 'ease-out' })
   }
 
+
+  /** 字要落在 (cx, cy)：這一帶已經有字就往上排（一個字高），回傳實際的 cy。px 是這個字的字級 */
+  function placeText(cx: number, cy: number, px: number, ms: number): number {
+    const now = Date.now()
+    texts = texts.filter((t) => t.until > now)
+    const h = px * 1.3
+    let y = cy
+    for (let n = 0; n < 8; n++) {
+      const hit = texts.find((t) => Math.abs(t.cx - cx) < 180 && Math.abs(t.cy - y) < (t.h + h) / 2)
+      if (!hit) break
+      y = hit.cy - (hit.h + h) / 2
+    }
+    texts.push({ cx, cy: y, h, until: now + ms })
+    return y
+  }
+  const unitIdOf = (sel: string): string | null => {
+    const m = /\.bt-u\[data-unit="((?:[^"\\]|\\.)*)"\]/.exec(sel)
+    return m ? m[1]!.replace(/\\(.)/g, '$1') : null
+  }
+  const unitSelOf = (id: string): string => `.bt-u[data-unit="${id.replace(/["\\]/g, '\\$&')}"]`
+  const dropGhost = (id: string): void => { const g = ghosts.get(id); if (g) { g.el.remove(); ghosts.delete(id) } }
+  /** 找單位卡：畫面上有就用畫面上的，沒有（已經倒下拿掉了）就用殘影 */
+  function holder(sel: string): { el: HTMLElement; box: Box } | null {
+    const f = first(sel)
+    if (f) return { el: f.el as HTMLElement, box: f.box }
+    const id = unitIdOf(sel)
+    const g = id ? ghosts.get(id) : undefined
+    return g ?? null
+  }
+  const boxOfSel = (sel: string): Box | null => {
+    const h = holder(sel)
+    if (h) return h.box
+    const id = unitIdOf(sel)
+    return id ? snap.get(id)?.box ?? null : null
+  }
+
   return {
-    find: (sel) => first(sel)?.box ?? null,
+    find: boxOfSel,
     view,
     color: css,
     later,
@@ -120,28 +162,69 @@ export function createDomStage(doc: Document = document): Stage {
     },
     draw,
     float(at, text, col, size = 22) {
-      overlay(`left:${at.x + at.w / 2}px;top:${at.y + at.h * 0.3}px;font:900 ${size}px var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,0)`, text,
-        [{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(1.25)', opacity: 1, offset: 0.15 }, { transform: 'translate(-50%,-60px) scale(1)', opacity: 0 }], 1000, { easing: 'ease-out' })
+      const cx = at.x + at.w / 2
+      const top = placeText(cx, at.y + at.h * 0.3, size, 1000)
+      overlay(`left:${cx}px;top:${top}px;font:900 ${size}px var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,0)`, text,
+        [{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(1.25)', opacity: 1, offset: 0.15 }, { transform: 'translate(-50%,-60px) scale(1)', opacity: 0 }], 1000, { easing: 'ease-out' }).setAttribute('data-fx-text', '')
     },
     cap(text, col, o) {
       const at = o?.at ?? view()
       const size = `calc(clamp(22px,4vw,36px) * ${o?.size ?? 1})`
       const hold = o?.ms ?? 900
-      const [cx, cy] = [at.x + at.w / 2, at.y + at.h * (o?.at ? 0.45 : 0.4)]
+      const px = Math.min(36, Math.max(22, win.innerWidth * 0.04)) * (o?.size ?? 1)
+      const cx = at.x + at.w / 2
+      const cy = placeText(cx, at.y + at.h * (o?.at ? 0.45 : 0.4), px, hold + 650)
       overlay(`left:${cx}px;top:${cy}px;font:900 ${size} var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,-50%)`, text,
-        [{ transform: 'translate(-50%,-50%) scale(1.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: Math.min(0.9, 0.25 + hold / (hold + 400)) }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], hold + 650, { easing: 'linear' })
+        [{ transform: 'translate(-50%,-50%) scale(1.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: Math.min(0.9, 0.25 + hold / (hold + 400)) }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], hold + 650, { easing: 'linear' }).setAttribute('data-fx-text', '')
     },
     veil(bg, ms, opacity, at) {
       overlay(`${atBox(at ?? view())};background:${bg}`, null, [{ opacity }, { opacity: 0 }], ms, { easing: 'ease-out' })
     },
     flash(sel, col) {
-      const f = first(sel)
-      if (f) overlay(`${atBox(f.box)};background:${col ?? css('--fx-flash')}`, null, [{ opacity: 0.6 }, { opacity: 0 }], 300)
+      const box = boxOfSel(sel)
+      if (box) overlay(`${atBox(box)};background:${col ?? css('--fx-flash')}`, null, [{ opacity: 0.6 }, { opacity: 0 }], 300)
     },
     shake: (sel) => anim(sel, [{ translate: '0 0' }, { translate: '-6px 2px' }, { translate: '5px -3px' }, { translate: '-4px 1px' }, { translate: '3px 0' }, { translate: '0 0' }], 350),
     lunge: (sel, dx, dy) => anim(sel, [{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }, { translate: '0 0' }], 380),
     dodge: (sel) => anim(sel, [{ translate: '0 0', opacity: 1 }, { translate: '16px 0', opacity: 0.5, offset: 0.4 }, { translate: '0 0', opacity: 1 }], 400),
-    fade: (sel) => anim(sel, [{ opacity: 1 }, { opacity: 0.2, offset: 0.4 }, { opacity: 1 }], 1000),
+    fade(sel) {
+      // 已經從畫面上拿掉的卡（倒下）：殘影閃兩下、往下沉、淡出之後拿掉；還在畫面上的卡照舊淡一下再回來
+      const id = unitIdOf(sel)
+      const g = !first(sel) && id ? ghosts.get(id) : undefined
+      if (!g || !id) { anim(sel, [{ opacity: 1 }, { opacity: 0.2, offset: 0.4 }, { opacity: 1 }], 1000); return }
+      if (typeof g.el.animate === 'function') {
+        const a = g.el.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0.35, offset: 0.15 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.6, offset: 0.45 }, { opacity: 0, translate: '0 10px' }], { duration: 900, easing: 'ease-in', fill: 'forwards' })
+        a.onfinish = () => dropGhost(id)
+      }
+      later(1100, () => dropGhost(id))
+    },
+    sweepText() {
+      texts = []
+      for (const el of Array.from(root.querySelectorAll('[data-fx-text]'))) el.remove()
+    },
+    snapshot() {
+      snap.clear()
+      for (const el of Array.from(doc.querySelectorAll('.bt-u[data-unit]'))) {
+        const r = el.getBoundingClientRect()
+        const id = el.getAttribute('data-unit')
+        if (id && r.width > 0 && r.height > 0) snap.set(id, { box: { x: r.left, y: r.top, w: r.width, h: r.height }, node: el.cloneNode(true) as Element })
+      }
+    },
+    hold() {
+      for (const [id, s] of snap) {
+        if (ghosts.has(id) || first(unitSelOf(id))) continue
+        mount()
+        const el = s.node.cloneNode(true) as HTMLElement
+        // 殘影不能再讓選擇器當成真的單位卡找到（不然 find 與 fade 會把它當活的）
+        el.removeAttribute('data-unit')
+        el.setAttribute('data-fx-ghost', id)
+        el.style.cssText += `;position:fixed;${atBox(s.box)};margin:0;box-sizing:border-box;pointer-events:none;translate:0 0`
+        root.appendChild(el)
+        ghosts.set(id, { el, box: s.box })
+        // 沒有人讓它倒下（離場、換位之類）也不會一直留著
+        later(2600, () => { if (ghosts.get(id)?.el === el) dropGhost(id) })
+      }
+    },
     glow(at, col, ms, fill = 0.2) {
       overlay(`${atBox(at)};border-radius:8px;box-shadow:0 0 18px 2px ${col}, inset 0 0 0 2px ${col};background:color-mix(in srgb, ${col} ${Math.round(fill * 100)}%, transparent)`, null,
         [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], ms, { easing: 'linear' })
@@ -176,6 +259,8 @@ export function createDomStage(doc: Document = document): Stage {
       for (const t of timers) clearTimeout(t)
       timers.clear()
       parts = []
+      texts = []
+      ghosts.clear()
       for (const el of Array.from(root.children)) if (el !== canvas) el.remove()
     },
   }

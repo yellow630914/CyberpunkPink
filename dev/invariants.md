@@ -5221,7 +5221,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3744 | QD-2：設定只擋格式（designerSettingsProblems），不看需求寫了什麼。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
 | 3745 | QD-2：AI 不寫旗標、complete、id——程式照大綱的 after、ends 接（assembleQuest）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
 | 3746 | QD-2：整條檢查的錯誤照路徑歸回階段，寫成一條一句的白話。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
-| 3747 | 0ke-C：拿素材（footage）：雙人場景每次高潮目的進度 +30（goal_footage_per_climax），過 goal_done_at 60 算達成；別的目的不吃這一條。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3747 | 0ke-C：拿素材（footage）：雙人場景對方每次高潮目的進度 +30（主角自己高潮不算）（goal_footage_per_climax），過 goal_done_at 60 算達成；別的目的不吃這一條。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
 | 3748 | 0ke-C：委託的目標（生成時帶 hold）：事件／場景結束的清掃不清它，再來一次是同一個人；委託做完（finish）拿掉記號，之後的清掃才清。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
 | 3749 | 0ke-C：內海面的原因說實話：還在休養、被授權鎖住、壞了、重創、只有背包裡的甲板、租的被收回，各說各的；都只是沒有橋、沒有甲板才用總括的那一句。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
 | 3750 | 0ke-C：netTeam 的橋用 hasBridge 的判斷：ext.bridge 明寫 null 才算沒有（沒寫算有）；有橋那一件義體也算有橋。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
@@ -5248,3 +5248,31 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3771 | QD-2：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修。 | QD-2 | engine/tests/studio/QD-2-run.test.ts |
 | 3772 | QD-5：AI 起草的任務線放進編輯器是「新增，還沒存」的草稿，玩家按「存下來」才寫進包（openDraft）。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
 | 3773 | QD-5：任務設計師只經過 useEngine().prompts.design 跑 AI，不改遊戲狀態、不自動存。 | QD-5 | ui/tests/editor/QD-5-quest-design.test.ts |
+| 3774 | 0kf：感載上升和扣血分開記（卡上不冒負數）。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3775 | 0kf：打到遮蔽／防火牆，線索記被打的那一格。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3776 | 0kf：開播那一擲的成功程度照一般的檢定出。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3777 | 0kf：時段直播的打賞（收播那一拍）出斗內。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3778 | 0kf：接委託與委託出發也有任務開始。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3779 | 0kf：倒下與最後一擊都有提示（介面靠殘影播）。 | 0kf | engine/tests/features/0kf-fx.test.ts |
+| 3780 | 0kf：倒下與最後一擊有特效（卡片還在殘影上播完才消失）。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3781 | 0kf：感載上升冒正數、用感載的顏色，不當成扣血。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3782 | 0kf：打到遮蔽／防火牆，特效落在被打的那一格。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3783 | 0kf：換畫面清掉還沒播完的浮字。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3784 | 0kf：任務開始（接委託、出發）。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3785 | 0kf：錢變少狀態列也有特效。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3786 | 0kf：同時出現的字錯開（依序往上排），不疊在同一處。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3787 | 0kf：倒下的卡從畫面拿掉之後，舞台靠殘影找位置並播完。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3788 | 0kf：彈幕只走一條半透明的窄帶，不蓋卡頂與狀態列。 | 0kf | ui/tests/fixui/0kf-fx-ui.test.ts |
+| 3789 | 0kg：戰敗被接受時，摘要的尾巴只有在發起這一場的是委託（origin.by 是 commission，或 origin.ext.commission 有 id）才寫「這一趟的委託算失敗。」／「這一趟的委託還在。」；任務（quest）、事件、街上的戰鬥沒有委託可失敗，不寫（以前一律寫，自訂任務的戰鬥輸了、手上沒有委託也寫「這一趟的委託算失敗」）。三個地方一致：接受的報告、沒有事件可演的當場接受、被贖回的選項。 | 0kg | engine/tests/features/0kg.test.ts |
+| 3790 | 0kg：鎖住的視窗（事件、任務點、副本選面）的遮罩蓋在狀態列上：點到快速存檔、快速讀檔鈕就替它們按下去（任務視窗開著也能快速存檔）；點到狀態列的其他地方不論高度都說明原因（以前只在最上面 56px 內才說，手機上存讀檔那一排在第二列，點了完全沒反應）。 | 0kg | ui/tests/fixui/0kg-ui.test.ts |
+| 3791 | 0kg：快速存檔打包出事（丟錯）時也回傳失敗與原因，不讓畫面完全沒反應。 | 0kg | ui/tests/fixui/0kg-ui.test.ts |
+| 3792 | 0kg：事件的「我要做別的」沒做成（丟錯、busy、停在半路、被取消）都說出原因並留著寫好的字；做成了事件卻還開著也說一聲；做成了才清掉輸入。 | 0kg | ui/tests/fixui/0kg-ui.test.ts |
+| 3793 | QD-7：出錯時面板有錯誤；「請 AI 再修一次」在各種失敗狀態下重跑對應的階段。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3794 | QD-7：錯誤只顯示第一句白話，技術細節收起來。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3795 | QD-7：綁定的人跟著大綱；提示詞要求優先用點名的人、說明用中文名。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3796 | QD-7：顯示的地點和實際一致；沒有地點的點補預設地點。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3797 | QD-7：點名名單只列已選區裡的人（沒選區列全部）。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3798 | QD-7：失敗與有問題時面板顯示錯誤、有「請 AI 再修一次」；技術細節收起來。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3799 | QD-7：取消的字照有沒有稿；重跑時舊的字清掉。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3800 | QD-7：點名名單只列已選區的人，有搜尋框。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3801 | QD-7：還沒存的那一筆在清單上顯示標題，不是 id。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |

@@ -15,7 +15,7 @@ import { ActionBlocked, attachActivityEnd, clone, deriveRng, endActivity, isReco
 import { defeatRefsOf, pick } from './choose'
 import { extChange, openPending, settleSkipped } from './flow'
 import type { DefeatEntryInfo, PendingDefeat } from './model'
-import { ENTRY_ACTIVITY, EVENT_ACTIVITY, STAGE_KIND, defeatOf } from './model'
+import { ENTRY_ACTIVITY, EVENT_ACTIVITY, STAGE_KIND, commissionNote, defeatOf } from './model'
 
 /** 活動 defeat.entry 的 setup（launch 的 setup）。 */
 export interface DefeatEntrySetup {
@@ -134,7 +134,7 @@ function acceptedAtOnce(k: Kernel, state: GameState, id: string, origin: Origin,
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [beat],
     changes: [...end.changes, UID_ADVANCE],
-    outcome: { result: 'accepted', summary: fails ? '沒有對得上的戰敗事件，直接當成接受了結果。這一趟的委託算失敗。' : '沒有對得上的戰敗事件，直接當成接受了結果。這一趟的委託還在。' },
+    outcome: { result: 'accepted', summary: `沒有對得上的戰敗事件，直接當成接受了結果。${commissionNote(origin, fails)}` },
     narration: { results: end.lines },
   }
   return attachActivityEnd(out, end)

@@ -128,10 +128,10 @@ describe('白箱 結算與接受結果（COMBAT_SYSTEM 8.3、8.4 節；dev/adr/0
     expect(reports[1]!.outcome.summary).toBe('只有一種寫法。')
   })
 
-  it('接受結果：fails_commission 是 false 的摘要說委託還在；事件不在內容裡丟錯；效果有問題在載入時就丟錯並寫出哪一件', async () => {
+  it('接受結果：摘要只寫「你接受了這個結果。」（沒有發起的委託，0kg）；事件不在內容裡丟錯；效果有問題在載入時就丟錯並寫出哪一件', async () => {
     const { game } = await lose([ev({ id: 'df_ok2', factions: ['nora'], versions: { default: { text: '無事。', effects: [] } } })])
     const [r] = game.commit(acceptDefeat(game.k, game.state))
-    expect(r!.outcome.summary).toBe('你接受了這個結果。這一趟的委託還在。')
+    expect(r!.outcome.summary).toBe('你接受了這個結果。')
     expect(r!.narration!.results).toEqual([])
     const lost = await lose([ev({ id: 'df_ok3', factions: ['nora'] })])
     lost.game.state.ext.defeat = { ...(defeatOf(lost.game.state) as object), event: 'df_gone' }

@@ -34,7 +34,7 @@ export { hasAngel, locatedEventOf, locatedOf, winnersOf } from './choose'
 export type { PickOpts } from './choose'
 export { inlineEvent, playSkipped, rewriteEffects } from './body'
 export type { Rewrite, SkipPlay } from './body'
-export { ENTRY_ACTIVITY as DEFEAT_ENTRY, STAGE_KIND as DEFEAT_STAGE_KIND, defeatOf, moneyLimit, stageOf } from './model'
+export { ENTRY_ACTIVITY as DEFEAT_ENTRY, STAGE_KIND as DEFEAT_STAGE_KIND, commissionNote, defeatOf, moneyLimit, stageOf } from './model'
 export type { DefeatEntryInfo, DefeatEventEntry, DefeatOption, DefeatStage, DefeatVersion, PendingDefeat, PickTier, PlayedResult } from './model'
 
 /** 選事件與版本（純函式，測試與介面問「會選到哪一件」用）。沒有任何可用的事件丟錯。 */
