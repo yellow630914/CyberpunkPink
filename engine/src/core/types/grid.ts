@@ -110,6 +110,11 @@ export interface SheetDef {
   /** 這一張圖的視野半徑（1～9），蓋掉核心的預設（平常 5 格、沒有燈 1 格）；沒寫照舊。網內的地圖由區的規則表給（子網是 2 格；dev/adr/0018 N26） */
   sight?: number
   /**
+   * 整張看得到（0jv-7）：站在這一張的哪裡都看得到整張圖的每一格與上面的人，不算距離、不被牆擋（Sheet.visibleFrom 直接回整張）。
+   * 設施的小地圖（店裡）用：轉換器 facility_rooms.py 替不是 dark 的店內地圖寫上，一進門就看得到整間店。暗的圖不要寫
+   */
+  see_all?: boolean
+  /**
    * 這一張圖是不是室內（M7-gaps-core；DECISIONS 2026-12-04 M7 第三批第 4 條：浮空車只有室外的地圖叫得進來）。
    * 沒寫照地圖定義的 indoor；兩個都沒寫是室外。讀它用 core/grid 的 indoorHere、isIndoor，不要各自讀欄位
    */

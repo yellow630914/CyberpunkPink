@@ -98,6 +98,16 @@ class Named(unittest.TestCase):
             self.assertTrue([c for c in first['cells'] if c['mark'] == 'E'], mid)
             self.assertNotIn('bgm', f, f'{b} {m}：曲子現在全部空著')
 
+    def test_rooms_see_all(self):
+        """0jv-7：不暗的店內地圖每一張都寫 see_all（一進門就看得到整間店，繞牆的後間也算）；不是店的地圖不寫。"""
+        for mid, mp in self.maps.items():
+            for sh in mp['sheets']:
+                if mp.get('kind') == 'facility' and not sh.get('dark'):
+                    self.assertIs(sh.get('see_all'), True, f'{mid}/{sh["id"]}')
+                    self.assertEqual(sh.get('sight'), 9, f'{mid}/{sh["id"]}')
+                elif mp.get('kind') != 'facility':
+                    self.assertNotIn('see_all', sh, f'{mid}/{sh["id"]}')
+
     def test_haitang_three_sheets_linked(self):
         mp = self.maps['map_fac_p_haitang']
         ids = [s['id'] for s in mp['sheets']]
