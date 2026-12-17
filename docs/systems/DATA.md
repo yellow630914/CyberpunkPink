@@ -2893,7 +2893,7 @@ QUESTS 的七種開頭（加上 0cg 的 `door`，共八種），每一種怎麼�
 | **只能寫物件的一組**：`relation_tag`、`npc_desc`、`dress`、`undress`、`start_commission`、`move`、`fight`、`start`、`memory`、`feed`、`later`、`district_state`、`condition`、`order`、`commission_link` | `["<種類>", { … }]`，第二個元素是物件、整個展開（物件裡不再寫 `kind`）；多寫或不是物件是錯誤 |
 
 - **多寫參數是錯誤**（超過那一列的個數）；**少寫的用預設**（只有 `item` 的 `qty` 是 1、`flag` 的 `value` 是 true，其餘沒寫就是沒有那個欄位，由效果自己的檢查決定缺了算不算錯）；沒列在表上的種類只能寫物件。
-- 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`item`、`perk` 這兩種的檢查要看狀態，載入時略過。
+- 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`item`、`perk` 這兩種的檢查要看狀態（背包夠不夠、有沒有這個特質），載入時略過；但 `item` 的 id 查不查得到與狀態無關，`ready` 階段照查（背包放得下的種類與設計圖裡都沒有，就是錯誤，訊息點名任務線、任務點與 id；QD-3）。
 
 **報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["item", "<零件 id>"]`：外皮、晶片、槍靈也一樣；AUDIT-quests AUD-Q1，M7-engine-D）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
 

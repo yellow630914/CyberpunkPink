@@ -5212,3 +5212,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3735 | fx-2：直播、檢定、錢、拿到東西、基本功提升或特質、情境轉場各有特效；檢定只有大成功、大失敗冒字（一般的成功、失敗不畫）；沒有日夜轉場。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
 | 3736 | fx-2：減少動態時不跑粒子、位移、浮字與轉場，只留極短的純色提示；同一份報告的特效依序錯開、總長有上限。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
 | 3737 | fx-2：特效層 pointer-events: none、顏色讀代幣不寫死、不動畫化帶 filter 的元素、沒有血腥。 | fx-2 | ui/tests/fixui/fx-2-layer.test.ts |
+| 3738 | QD-3：任務結果的 item 效果，id 在背包放得下的種類與設計圖裡都查不到時報問題（說哪條任務線、哪個任務點或哪一筆結果、哪個 id）；帶 $ 的代號略過，背包夠不夠不在載入時查。 | QD-3 | engine/tests/features/QD-3.test.ts |
+| 3739 | QD-3：「任務線 <id>：」字頭的警告由 parseProblem 歸到 quest/<id>，世界編輯器顯示在那一筆。 | QD-3 | engine/tests/features/QD-3.test.ts |
+| 3740 | QD-3：正式包在嚴格載入下照常載入（任務結果的物品 id 都查得到）。 | QD-3 | engine/tests/features/QD-3.test.ts |

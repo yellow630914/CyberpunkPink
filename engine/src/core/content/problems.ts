@@ -34,10 +34,14 @@ export interface ContentProblem {
  */
 const ENTRY_PREFIX = /^([a-z0-9][a-z0-9_]*)\/([a-z0-9][a-z0-9_:-]*)(?:[.[][^：]*)?：/
 const KIND_PREFIX = /^([a-z0-9][a-z0-9_]*)(?:[.[][^：]*)?：/
+/** 任務線功能的警告用白話字頭「任務線 <id>：」（features/quest/check.ts 的 questWarnings），歸到 quest 那一筆（UI 15.2.3）。 */
+const QUEST_WARNING_PREFIX = /^任務線 ([a-z0-9][a-z0-9_:-]*)：/
 
 export function parseProblem(msg: string): { kind?: string; id?: string } {
   const m = ENTRY_PREFIX.exec(msg)
   if (m) return { kind: m[1]!, id: m[2]! }
+  const q = QUEST_WARNING_PREFIX.exec(msg)
+  if (q) return { kind: 'quest', id: q[1]! }
   const k = KIND_PREFIX.exec(msg)
   return k ? { kind: k[1]! } : {}
 }
