@@ -72,6 +72,38 @@ function revealed(sheet: Sheet, seen: string[], at: { x: number; y: number }): s
 }
 
 /**
+ * 店單上每一間的門（0ka；dev/adr/0123）：到過的街區，店單（block.facilities：區域地圖「店與設施」、城市地圖右欄、worldView 都讀它）上每一間
+ * 在版面上的那一格 F 都算看過。只標門那一格，旁邊的格子照視野與迷霧；出口、人、別的標記不受影響。
+ * seen 的列數不對（還沒有、或壞的）時從整張沒看過算起。回傳新的陣列，不改傳進來的。
+ */
+export function withDoors(block: BlockEntry, def: SheetDef, seen: readonly string[]): string[] {
+  const rows = (seen.length === def.layout.length ? [...seen] : def.layout.map((row) => '0'.repeat([...row].length))).map((r) => [...r])
+  for (const marker of Object.keys(facilitiesOf(block))) {
+    const m = markerOf(def, marker)
+    if (m && rows[m.at[1]]?.[m.at[0]] !== undefined) rows[m.at[1]]![m.at[0]] = '1'
+  }
+  return rows.map((r) => r.join(''))
+}
+
+/**
+ * 讀檔補門（0ka；舊存檔）：每一塊到過的街區（state.ext.world.instances 記著的實例），店單上的門有還沒看過的，補一筆 map.sheet。
+ * 都看過了（改了之後的存檔）是空的，不產生修復的報告。實例或地圖查不到的那一塊略過。
+ */
+export function doorRepairs(k: Kx, state: GameState): Change[] {
+  const out: Change[] = []
+  for (const [blockId, mapId] of Object.entries(worldOf(state).instances)) {
+    const block = blockEntry(k, blockId)
+    const inst = state.maps.instances[mapId]
+    const def = block ? sheetOfBlock(k, block)?.sheet : undefined
+    if (!block || !inst || !def) continue
+    const old = inst.sheets[def.id]?.seen ?? []
+    const seen = withDoors(block, def, old)
+    if (seen.join('\n') !== old.join('\n')) out.push({ op: 'map.sheet', map: mapId, sheet: def.id, seen })
+  }
+  return out
+}
+
+/**
  * 到一塊街區要做的變更（純函式，不改狀態）：沒有實例就開一份（owner 是 world），有就沿用並把站的位置附近記成看過；
  * 接著 map.at、location、world.visit。state 是呼叫當下的狀態：一批效果裡好幾個 move 照順序套時，後面的看得到前面的結果。
  * 設施的小地圖（0r；dev/adr/0081 D13）：最前面先關掉所有店的實例；標記是有小地圖的 F 時，街區之後再開店的實例（直接放進店裡，不發 enter_facility）。
@@ -86,18 +118,20 @@ export function planArrive(k: Kx, state: GameState, blockId: string, at?: string
   const known = worldOf(state).instances[block.id]
   const existing = known ? state.maps.instances[known] : undefined
   const changes: Change[] = roomsOf(state).flatMap((i) => closeMap(state, i.id))
+  // 到過就知道這一塊有哪些店（區域地圖的店單去過才列）：店單上每一間的門都算看過（0ka；withDoors）
   if (existing) {
     const state0 = existing.sheets[def.id]
     const sheet = new Sheet(def, state0?.cells ?? {})
     if (!sheet.walkable(marker.at[0], marker.at[1])) throw new Error(`${block.id} 的 ${marker.id} 站不上去。`)
     changes.push(
-      { op: 'map.sheet', map: existing.id, sheet: def.id, seen: revealed(sheet, state0?.seen ?? [], { x: marker.at[0], y: marker.at[1] }) },
+      { op: 'map.sheet', map: existing.id, sheet: def.id, seen: withDoors(block, def, revealed(sheet, state0?.seen ?? [], { x: marker.at[0], y: marker.at[1] })) },
       { op: 'map.at', to: { map: existing.id, sheet: def.id, x: marker.at[0], y: marker.at[1] } },
       { op: 'world.visit', block: block.id },
     )
   } else {
     const opened = openMap(k, state, block.map, { owner: OWNER, sheet: def.id, at: marker.id, ext: { block: block.id } })
-    changes.push(...opened.changes, { op: 'world.visit', block: block.id, instance: opened.id })
+    const first = opened.changes.map((c) => (c.op === 'map.sheet' && c.map === opened.id && Array.isArray(c.seen) ? { ...c, seen: withDoors(block, def, c.seen as string[]) } : c))
+    changes.push(...first, { op: 'world.visit', block: block.id, instance: opened.id })
   }
   const onFacility = marker.id in facilitiesOf(block)
   const fac = onFacility ? facilitiesOf(block)[marker.id] : undefined

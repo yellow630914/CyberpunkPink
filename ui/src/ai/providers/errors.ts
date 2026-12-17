@@ -1,4 +1,4 @@
-// 服務商的錯誤分類（M7-ai-core 第 1 項的表）。照 SDK 的錯誤類別與 HTTP 狀態碼分，**不比對錯誤訊息的文字**。
+// 服務商的錯誤分類（M7-ai-core 第 1 項的表）。照 SDK 的錯誤類別與 HTTP 狀態碼分，種類不比對錯誤訊息的文字；只有畫面的字（0ka）會看訊息認出用量上限並附服務商原句。
 // 兩家 SDK（@anthropic-ai/sdk、openai）的 APIError 都有 status、headers、error（回應的 JSON 本文）；這裡只讀這幾個欄位，不 import SDK。
 
 import { AiError } from '@engine/src'
@@ -62,6 +62,16 @@ const STATUS_TEXT: Record<string, string> = {
   timeout: '服務逾時',
 }
 
+/** 服務商本文說的是用量／額度／上限（看本文的 type／code，認不出再看訊息裡的字）。只用來改畫面上的字，不改錯誤種類。 */
+const USAGE_RE = /usage[ _-]?limit|quota|credit|billing|rate[ _-]?limit|spend(ing)?[ _-]?limit|limit (reached|exceeded)|exceeded.*limit|用量|額度|配額|上限/i
+function isUsageLimit(e: unknown, message: string): boolean {
+  const r = rec(e)
+  const body = rec(r?.error)
+  const inner = rec(body?.error) ?? body
+  const tags = [inner?.type, inner?.code, body?.type, body?.code].filter((v): v is string => typeof v === 'string').join(' ')
+  return USAGE_RE.test(tags) || USAGE_RE.test(message)
+}
+
 function byStatus(status: number): 'auth' | 'bad_request' | 'rate_limit' | 'overloaded' | 'timeout' {
   if (status === 401 || status === 402 || status === 403) return 'auth'
   if (status === 429) return 'rate_limit'
@@ -85,6 +95,12 @@ export function classifyError(e: unknown, o: ClassifyOpts): AiError {
   const status = typeof r?.status === 'number' ? r.status : undefined
   if (status !== undefined) {
     const kind = byStatus(status)
+    if (kind !== 'rate_limit' && kind !== 'overloaded' && kind !== 'timeout') {
+      const raw = rawMessage(e, o.secret)
+      if (raw && isUsageLimit(e, raw)) return new AiError(kind, `金鑰的用量到上限了（HTTP ${status}）：${raw}`, [raw])
+      // 認不出原因就把服務商原話附上，不只寫猜的
+      if (kind === 'bad_request' && raw) return new AiError(kind, `${STATUS_TEXT[kind]}（HTTP ${status}）。服務商說：${raw}`, [raw])
+    }
     return new AiError(kind, `${STATUS_TEXT[kind]}（HTTP ${status}）。`, [rawMessage(e, o.secret)], kind === 'rate_limit' ? { retryAfterMs: retryAfterMs(r?.headers) } : {})
   }
   const t = r ? bodyType(r) : undefined

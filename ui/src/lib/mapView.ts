@@ -199,3 +199,8 @@ export function legText(l: RouteLeg): string {
   if (l.blocks === 0 && l.fromName === l.toName) return `在${l.fromName}換車（走到另一個月台・約 ${l.minutes} 分）`
   return `走路：${l.fromName} → ${l.toName}（${l.blocks === 0 ? '同一個街區裡' : `${l.blocks} 個街區`}・約 ${l.minutes} 分）`
 }
+
+/** 線索◆的位置：落在街區圓的上緣偏右約 60 度，避開正上方的連線（90 度）和右上的出區箭頭（45 度）。回傳文字（置中）的座標。 */
+export function leadMarkPos(n: { cx: number; cy: number; r: number }): { x: number; y: number } {
+  return { x: n.cx + n.r * 0.5, y: n.cy - n.r * 0.87 - 3 }
+}

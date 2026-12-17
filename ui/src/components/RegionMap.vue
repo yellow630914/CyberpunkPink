@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type { RegionView } from '@engine/src/features/world'
-import { regionLayout } from '../lib/mapView'
+import { leadMarkPos, regionLayout } from '../lib/mapView'
 
 /**
  * 區域地圖（0dt；UI.md 3.13 節）：一區裡的街區與橋接區照相對位置排成路網節點圖。
@@ -58,13 +58,13 @@ watch(() => props.view.district.id, centerOnMe)
           <text v-if="n.here" :x="n.cx" :y="n.cy + 5" text-anchor="middle" class="me">你</text>
           <text v-else-if="n.uncertain" :x="n.cx" :y="n.cy + 5" text-anchor="middle" class="q">？</text>
           <text :x="n.cx" :y="n.cy + n.r + 14" text-anchor="middle" class="name"><tspan v-for="(line, i) in n.label" :key="i" :x="n.cx" :dy="i === 0 ? 0 : 15">{{ line }}</tspan></text>
-          <text v-if="props.leads?.[n.id]?.length" :x="n.cx + n.r - 2" :y="n.cy - n.r + 2" text-anchor="start" class="lead-mark" data-lead-mark>◆</text>
+          <text v-if="props.leads?.[n.id]?.length" :x="leadMarkPos(n).x" :y="leadMarkPos(n).y" text-anchor="middle" class="lead-mark" data-lead-mark>◆</text>
           <text v-if="n.badge" :x="n.cx - n.r + 2" :y="n.cy - n.r + 2" text-anchor="end" class="badge">{{ n.badge }}</text>
         </g>
       </svg>
     </div>
     <p class="legend t-fine" data-region-legend>
-      <span><i class="k solid" />去過</span><span><i class="k dashed" />沒去過</span><span><i class="k bridge" />橋接區</span><span><i class="k vert" />上下層（樓梯、鐵蓋）</span><span v-if="eventLabel" data-event-legend><i class="k ev" />大事：{{ eventLabel }}（影響這一區的街區）</span><span class="site">◆ 要地入口（去過才數）</span><span v-if="props.leads && Object.keys(props.leads).length" class="lead-lg" data-lead-legend-region>街區右上的橘色 ◆：有已知的線索（滑過去看名字）</span><span>箭頭：通往別區，點了切過去</span><span class="swipe">圖比畫面寬時左右滑</span>
+      <span><i class="k solid" />去過</span><span><i class="k dashed" />沒去過</span><span><i class="k bridge" />橋接區</span><span><i class="k vert" />上下層（樓梯、鐵蓋）</span><span v-if="eventLabel" data-event-legend><i class="k ev" />大事：{{ eventLabel }}（影響這一區的街區）</span><span class="site">◆ 要地入口（去過才數）</span><span v-if="props.leads && Object.keys(props.leads).length" class="lead-lg" data-lead-legend-region>街區上緣的橘色 ◆：有已知的線索（滑過去看名字）</span><span>箭頭：通往別區，點了切過去</span><span class="swipe">圖比畫面寬時左右滑</span>
     </p>
   </div>
 </template>
