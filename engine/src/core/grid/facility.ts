@@ -16,7 +16,7 @@ import type { GridCtx, GridKernel, GridUse } from './registry'
 import { gridHere, instanceDef } from './walk'
 
 /**
- * 內建的通用小房間（SITES 17.2「誰用哪一張」的 true）：7×5、室內，一個門口 E1（3,4）、一個顧店的服務點 N1（1,3）、兩張桌子。
+ * 內建的通用小房間（SITES 17.2「誰用哪一張」的 true）：7×5、室內，一個門口 E1（3,4）、一個顧店的服務點 N1（1,3）、兩張桌子；整張看得到（see_all，0jv-7）。
  * 不在內容裡：開的時候整筆存進實例（openMap 給整筆定義，同車廂的內建版面）。範本還沒畫的種類先用它。
  */
 export const FACILITY_DEFAULT_MAP: SpecialMapEntry = {
@@ -25,6 +25,7 @@ export const FACILITY_DEFAULT_MAP: SpecialMapEntry = {
     id: 'main', name: '店裡', size: [7, 5],
     layout: ['#######', '#.o.o.#', '#.....#', '#N....#', '###E###'],
     cells: [{ id: 'N1', at: [1, 3], mark: 'N', name: '櫃台', post: 'host' }, { id: 'E1', at: [3, 4], mark: 'E', name: '門口' }],
+    see_all: true,
   }],
 }
 

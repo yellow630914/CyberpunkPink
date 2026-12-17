@@ -4556,7 +4556,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3081 | 事件文字的 `{他}` 照登場角色實際的性別換成他或她，沒有性別換「對方」；eventView、event.open 報告與結果效果的 text 都換好，不留花括號或 `$a`。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
 | 3082 | 正式包裡用了 `{他}` 的事件都是單一生成角色、沒寫 gender；事件名沒有代號。 | 0h7 | engine/tests/features/0h7-event-pronouns.test.ts |
 | 3083 | 開場白的 people 裡，出身夥伴不在主角這一處時有 where、在這一處的沒有；whereNowView 純讀，約見面的人照約好的那一塊。 | 0h9 | engine/tests/shell/0h9-partner-whereabouts.test.ts |
-| 3084 | 點跟著人走的任務列照她現在的位置說話與走；街區沒有標記時右欄仍列下一步；城市地圖點區與右欄選擇同步。 | 0h9 | ui/tests/fix/0h9-quest-next.test.ts |
+| 3084 | 點跟著人走的任務列照她現在的位置說話與走；街區沒有標記時右欄仍列下一步；城市地圖點區與右欄選擇同步。（點任務列走過去的部分：0jw 拿掉帶路，作廢） | 0h9 | ui/tests/fix/0h9-quest-next.test.ts |
 | 3085 | 同名的純衣服與飾品按份數算：背包份數扣掉別人拿的還有剩就能穿，只有一份才擋；事件選項照上一班打工選的做法出現（shift_mode）。 | 0hj、0hb、0hc | engine/tests/features/0hj-0hb-0hc.test.ts |
 | 3086 | 做不到的按鈕灰掉的原因直接寫在畫面上；🔞 只標在選項，結果彈窗與任務日誌不帶；背包把整疊在夥伴身上的分一區；沒有穿著部位的配件不寫「會換下」。 | 0hd、0hg | ui/tests/fix/0hd-misc-ui.test.ts |
 | 3087 | 遭遇卡與開戰挑到的是同一批（stable）；警戒滿格時最後一段檢定難一級；分支沒寫名字用中文種類名；委託台連用同一圖頁時崗與第一個入口換過；玩家文字的寫作指示只進給 AI 的 story。 | 0hf、0hk | engine/tests/features/0hf-0hk.test.ts |
@@ -5171,7 +5171,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3695 | 0ju-A：歡場任務點 3 掛在夢露身上；走過去進神社帶 enter_facility，新年參拜第一次一定出（guarantee_once）；玩家看得到的字沒有工單號開頭的括號備註。 | 0ju | engine/tests/features/0ju-a.test.ts |
 | 3696 | 高-3：一個人的身體只歸一個功能管（主角歸 creation、其餘歸 npcs）；夥伴做療程或手術要在名冊上、親密度到 companion.affinity 門檻，錢與時間由主角出，療程與休養記在他身上，夥伴的長不出主角用的 body_change 與每日事件。 | 高-3 | engine/tests/features/high-3-companion-body.test.ts |
 | 3697 | 高-4：車庫生技的療程不驗受體、不看蜜腺好感、不做手術；變異開始時就擲好，只在做完那次多長或縮一級，候選不含胸與臉，停掉就沒有。 | 高-4 | engine/tests/features/high-4-garage-bio.test.ts |
-| 3698 | 0ju-B：店內點任務步驟會走到店主旁；路上事件結束跳結果小窗；開場小窗開著時出口灰掉並寫原因（介面只編排，不寫規則）。 | 0ju | ui/tests/fixui/0ju-b.test.ts |
+| 3698 | 0ju-B：店內點任務步驟會走到店主旁；路上事件結束跳結果小窗；開場小窗開著時出口灰掉並寫原因（介面只編排，不寫規則）。（店內走到店主旁的部分：0jw 拿掉帶路，作廢） | 0ju | ui/tests/fixui/0ju-b.test.ts |
 | 3699 | 高-3／高-4 介面：療程與手術的對象清單是引擎的 bodyPatients，同意不夠的灰掉並寫引擎的原因句；報價、開始、停止都帶 who；車庫不顯示手術與受體，報價寫「便宜、快、可能變異（N%）」。 | 高-3 | ui/tests/fixui/high-body-ui.test.ts |
 | 3700 | 0jv：歡場任務點 3c「代班」掛在夢露身上（at npc 夢露），人在半夢店內帶路會走到她旁邊；特攻姬勢力的簡稱就是「特攻姬」，變更描述不再出現「（特攻）」。 | 0jv | engine/tests/features/0jv-a.test.ts |
 | 3701 | 0jv：營業時間與作息跨夜時，任務提示、店內標題、作息、關門原因都在結束鐘點前補「隔天」；作息同一時段有兩處以上時合成一行，地點用「或」連起來（只改顯示）。 | 0jv | ui/tests/fixui/0jv-hours.test.ts |
+| 3702 | 0jv：接案與交涉按鈕先問引擎的活動閘門（人在網內等），不能做就灰掉寫原因；待處理列的時間寫「期限」；開備忘錄的「你翻過…日誌」（quest.seen）不進正文。 | 0jv | ui/tests/fixui/0jv-small.test.ts |
+
+| 3703 | 0jw：沒有「帶我去」：任務日誌、線索卡、區域面板店名都沒有帶路；點任務列、下一步、這一塊的任務、格子小卡的任務只說在哪（掛在附近的人身上照舊開對話），不會自動走路；玩家自己點格子、方向鍵照舊。 | 0jw | ui/tests/fixui/0jw-no-guide.test.ts |
+| 3704 | 0jv：不暗的店內小地圖（`see_all: true`）整張都看得到：站在店裡任何一格，「附近的人」、店內地圖都看得到店裡的人；暗的店、街區與其他地圖照原本的視野。 | 0jv | engine/tests/features/0jv-sight.test.ts |

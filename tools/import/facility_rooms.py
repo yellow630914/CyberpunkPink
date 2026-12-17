@@ -223,8 +223,9 @@ def _read_map(doc, h, unresolved):
         sh = _sheet(doc, f, sid, sname, n == 0, nm.group(1), unresolved, mid)
         if sh is None:
             return None
-        if not sh.get('dark') and 'sight' not in sh:
-            sh['sight'] = 9  # 0js：室內小地圖一進門就看得到整間店（預設視野 5 看不到後半間，例：半夢）
+        if not sh.get('dark'):
+            sh.setdefault('sight', 9)  # 0js：室內小地圖一進門就看得到整間店（預設視野 5 看不到後半間，例：半夢）
+            sh['see_all'] = True  # 0jv-7：視野 9 仍是沿著看得穿的格子數步數，繞牆的後間（半夢 (9,1)）看不到吧檯；整張看得到
         sheets.append(sh)
     return {'id': mid, 'name': name, 'indoor': indoor, 'sheets': sheets, 'head': head}
 

@@ -229,8 +229,16 @@ export class Sheet {
     return seen
   }
 
-  /** 視野：距離 r 以內、而且沿著看得穿的格子連得到。擋視線的那一格本身看得到（牆的這一面）。 */
+  /**
+   * 視野：距離 r 以內、而且沿著看得穿的格子連得到。擋視線的那一格本身看得到（牆的這一面）。
+   * 圖寫了 see_all（設施的小地圖；0jv-7）時不看 r 與牆，回整張的每一格。
+   */
   visibleFrom(from: GridPoint, r: number): Set<string> {
+    if (this.def.see_all === true) {
+      const all = new Set<string>()
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) all.add(pointKey(x, y))
+      return all
+    }
     const out = new Set<string>([pointKey(from.x, from.y)])
     const dist = new Map<string, number>([[pointKey(from.x, from.y), 0]])
     const queue: GridPoint[] = [from]
@@ -396,6 +404,7 @@ export function sheetProblems(def: SheetDef, siblings: string[] = [], opts: Shee
   if (def.zones !== undefined && !(Array.isArray(def.zones) && def.zones.length === h && def.zones.every((row) => typeof row === 'string' && [...row].length === w))) p.push(`${at}：zones 要和 layout 一樣大`)
   if (def.sight !== undefined && !(Number.isInteger(def.sight) && def.sight >= 1 && def.sight <= 9)) p.push(`${at}：sight（視野的半徑）要是 1～9 的整數`)
   if (def.indoor !== undefined && typeof def.indoor !== 'boolean') p.push(`${at}：indoor（室內）要是 true 或 false`)
+  if (def.see_all !== undefined && typeof def.see_all !== 'boolean') p.push(`${at}：see_all（整張看得到）要是 true 或 false`)
   if (p.length) return p
   // cells、spots、links 的形狀：資料寫壞時回問題清單，不丟例外（GAME_DESIGN 第 3 節第 13 條；B020）
   const shape = sheetShapeProblems(def, at)

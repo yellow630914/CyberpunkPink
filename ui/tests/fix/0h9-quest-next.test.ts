@@ -5,16 +5,11 @@
 // 純函式直接測；元件看原始碼（畫面行為在瀏覽器驗）。
 import { describe, expect, it } from 'vitest'
 import type { QuestLogGroup } from '@engine/src/features/quest'
-import type { WhereNowView } from '@engine/src'
-import { NEXT_STEPS_MAX, nextStepMarkers, tripToPerson } from '../../src/lib/questNext'
+import { NEXT_STEPS_MAX, nextStepMarkers } from '../../src/lib/questNext'
 import MainSrc from '../../src/screens/MainScreen.vue?raw'
 import CityMapSrc from '../../src/components/CityMap.vue?raw'
 import CityDialogSrc from '../../src/dialogs/CityDialog.vue?raw'
 
-const where = (over: Partial<WhereNowView> = {}): WhereNowView => ({
-  id: 'npc_amber', name: '琥珀', district: { id: 'd_k', name: '四十二番街' }, block: { id: 'b_flat', name: '下城段' },
-  text: '下城的臨街公寓（四十二番街・下城段）', here: false, cell: null, next: { block: 'b_mid', name: '中城段・北' }, hops: 2, ...over,
-})
 
 describe('0h9④：沒有標記時的下一步', () => {
   const log = (): QuestLogGroup[] => [{
@@ -40,53 +35,10 @@ describe('0h9④：沒有標記時的下一步', () => {
     expect(nextStepMarkers(many)).toHaveLength(NEXT_STEPS_MAX)
     expect(nextStepMarkers([])).toEqual([])
   })
-  it('MainScreen：下一步一節 data-quest-next 一直列（0hi：這塊街區已經有標記的任務點不重複，其餘照列），點一列走 pickMarker', () => {
+  it('MainScreen：下一步一節 data-quest-next 一直列（0hi：這塊街區已經有標記的任務點不重複，其餘照列），點一列走 pickMarker（0jw：只說在哪，不走）', () => {
     expect(MainSrc).toContain('nextStepMarkers(e.quest.log(), NEXT_STEPS_MAX, ')
     expect(MainSrc).not.toContain("questRows.value.length > 0 ? [] : ")
     expect(MainSrc).toMatch(/data-quest-next[\s\S]{0,400}QuestMarkerList :items="nextRows" @pick="pickMarker"/)
-  })
-})
-
-describe('0h9③：點跟著人走的任務列', () => {
-  const base = { name: '琥珀', hint: '平常：19:00～03:00 在半夢', approach: null, facilityAt: null, exits: [] as Array<{ to: string; at: [number, number] | null; blocked?: string | null }> }
-  it('查不到她在哪：說不在，附平常的提示，不走', () => {
-    const t = tripToPerson({ ...base, where: null })
-    expect(t.say).toBe('琥珀現在不在你找得到的地方。（平常：19:00～03:00 在半夢）')
-    expect(t.go).toBeNull()
-  })
-  it('在這一塊：站得遠就走到她旁邊；在設施裡走到那間設施；都沒有只說看不到', () => {
-    const w = where({ here: true, next: null, hops: 0, text: '半夢（四十二番街・中城段・北）', facility: { marker: 'F1', name: '半夢' } })
-    expect(tripToPerson({ ...base, where: w, approach: [3, 4] }).go).toEqual({ kind: 'cell', at: [3, 4] })
-    const f = tripToPerson({ ...base, where: w, facilityAt: [7, 2] })
-    expect(f.go).toEqual({ kind: 'cell', at: [7, 2] })
-    expect(f.say).toContain('現在在半夢')
-    const none = tripToPerson({ ...base, where: w })
-    expect(none.go).toBeNull()
-    expect(none.say).toContain('看不到她')
-  })
-  it('在別的街區：說她現在在哪、走向通往下一塊的出口（附一共要過幾個出口）', () => {
-    const t = tripToPerson({ ...base, where: where(), exits: [{ to: 'b_other', at: [0, 0] }, { to: 'b_mid', at: [9, 1] }] })
-    expect(t.say).toContain('琥珀現在在下城的臨街公寓（四十二番街・下城段）')
-    expect(t.say).toContain('先往中城段・北走')
-    expect(t.say).toContain('一共要過 2 個出口')
-    expect(t.go).toEqual({ kind: 'exit', to: 'b_mid' })
-    expect(t.warn).toBe(false)
-  })
-  it('出口走不到（引擎的原因）、沒有直接的出口、沒有路：說原因、不走、標提醒', () => {
-    const blocked = tripToPerson({ ...base, where: where(), exits: [{ to: 'b_mid', at: [9, 1], blocked: '你在店裡，先從門口出去。' }] })
-    expect(blocked.go).toBeNull()
-    expect(blocked.say).toContain('你在店裡，先從門口出去。')
-    expect(blocked.warn).toBe(true)
-    expect(tripToPerson({ ...base, where: where(), exits: [] }).go).toBeNull()
-    const noPath = tripToPerson({ ...base, where: where({ next: null, hops: null }) })
-    expect(noPath.say).toContain('走不過去')
-    expect(noPath.warn).toBe(true)
-  })
-  it('MainScreen：跟著人走又沒有格子的標記走 goToPerson；store 的 people.whereNow 沒接上時退回舊的 toast', () => {
-    expect(MainSrc).toContain("else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)")
-    expect(MainSrc).toContain('tripToPerson({')
-    expect(MainSrc).toContain('void goExit(x)')
-    expect(MainSrc).toContain('到${m.where.name}去。')
   })
 })
 

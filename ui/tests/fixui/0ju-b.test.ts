@@ -1,4 +1,4 @@
-// 0ju-B：0js 重驗的介面部分。不變式 3698：店內點任務步驟會走到店主旁；路上事件結束跳結果小窗；開場小窗開著時出口灰掉並寫原因（介面只編排，不寫規則）。
+// 0ju-B：0js 重驗的介面部分。不變式 3698：（0jw：店內點任務步驟走到店主旁已拿掉）路上事件結束跳結果小窗；開場小窗開著時出口灰掉並寫原因（介面只編排，不寫規則）。
 // 行為已在實機（Playwright 開 dev server）驗過；這裡守住真正的原因與幾個文字。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
@@ -18,11 +18,6 @@ describe('0ju-B', () => {
     expect(t).toContain('const card = cardOf(r.reports)')
     expect(t).toContain('ui.eventResult = card')
     expect(t).not.toContain('ui.eventResult = result.value')
-  })
-  it('店內點步驟就在這間店：往店主（fixer.here）旁邊走，不是只說「已經在了」', () => {
-    const t = src('src/screens/MainScreen.vue')
-    expect(t).toContain('e.fixer.here().map(f => f.npc)')
-    expect(t).toContain('far.approach.to')
   })
   it('開場小窗開著：出口灰掉並寫原因', () => {
     const t = src('src/screens/MainScreen.vue')

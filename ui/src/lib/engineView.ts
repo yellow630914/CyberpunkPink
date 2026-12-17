@@ -137,7 +137,8 @@ export const HOME_STAY_ACTION = 'home.stay'
 /** 設定頁改 NPC 日子的規則（含誘惑的門檻）那一份報告：設定頁自己已經標出改過的值，日誌不再每改一次多一行（0i8；0i3 B） */
 export const LIFE_RULES_ACTION = 'npc.life_rules'
 
-export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip', LIFE_RULES_ACTION])
+/** quest.seen（開備忘錄時「你翻過〇〇的日誌」）不進正文（0jv-10） */
+export const LOG_HIDDEN_ACTIONS: ReadonlySet<string> = new Set(['game.new', 'ui.money', 'ui.time', 'grid.move', 'text.fill', 'form.fill', GUIDE_ACTION, HOME_STAY_ACTION, 'event.chain_skip', LIFE_RULES_ACTION, 'quest.seen'])
 
 /** 走路報告摘要裡「走了 N 格。」那一句（核心的 gridWalk 寫的） */
 const WALK_HEAD = /^走了 \d+ 格。/

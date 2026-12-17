@@ -28,9 +28,7 @@ import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
-import type { WhereNowView } from '@engine/src'
-import { NEXT_STEPS_MAX, nextStepMarkers, placeBlockOf, tripToPerson, tripToPlace } from '../lib/questNext'
-import type { Trip } from '../lib/questNext'
+import { NEXT_STEPS_MAX, nextStepMarkers } from '../lib/questNext'
 import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
@@ -215,80 +213,12 @@ function onCell(p: Point) {
 }
 function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
 function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p.x, p.y]) }
-/** 右欄「任務」或清單裡點一個標記：有格子的走過去，沒有格子的（人、整個街區）說在哪 */
+/** 右欄「任務」或清單裡點一個標記：不自動走路（0jw），只說在哪；蓋在人身上的標記，人就在旁邊時直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9） */
 function pickMarker(m: QuestMarker) {
   popCell.value = null
-  // 蓋在人身上的標記，人就在旁邊：直接開和他的對話（掛在人身上的任務點、「談那件事」都在對話選單裡；0g9）
   if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
-  const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
-  if (cell) go([cell.x, cell.y])
-  else if (m.where.kind === 'npc' && whereNowFn) void goToPerson(m)
-  else if (m.where.kind === 'block' || m.where.kind === 'bridge' || m.where.kind === 'home') void goToPlace(m)
-  else ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`}${m.where.hint ? `（${hintShown(m.where.hint)}）` : ''}`)
+  ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `在${m.where.name}。`}${m.where.hint ? `（${hintShown(m.where.hint)}）` : ''}`)
 }
-/**
- * 引擎的「某人此刻在哪」（whereNowView；store 的 people.whereNow，0h9）。store 還沒接這一個讀法之前是 undefined，
- * 點跟著人走的標記就退回只說「到某某去（平常：…）」的舊寫法（接線的 patch 在 dev/work/0h9-partner-whereabouts.md）。
- */
-const whereNowFn = (e.people as unknown as { whereNow?: (id: string) => WhereNowView | null }).whereNow
-/** 點跟著人走的任務列：說她現在在哪，在這一塊就走到她旁邊（或她那間設施），在別的街區就走向通往她那邊的出口（lib/questNext 的 tripToPerson） */
-async function goToPerson(m: QuestMarker): Promise<void> {
-  const id = m.where.id
-  const folded = e.people.nearby().folded.find(p => p.id === id)
-  const where = whereNowFn?.(id) ?? null
-  const marker = where?.facility?.marker
-  // 人在店裡（小地圖）時，街上的設施與格子在這張圖上不存在，走過去會「那一格站不上去」（0ih）：她就在這間店裡就說附近沒看到；
-  // 她在這一塊別的地方就先走到門口出店，再照街上的路帶
-  if (w.value.room && where?.here) {
-    if (marker && marker === w.value.facility?.marker) {
-      // 她就在這間店裡、只是站得遠（引擎的 folded 給了走過去的那一格）：往她旁邊走，不是只說一句看不到（0js-B：店內點代班步驟沒反應）
-      if (folded?.approach) { followTrip({ say: `${m.where.name.replace(/^跟著\s*/, '')}在這間店裡。走過去。`, go: { kind: 'cell', at: folded.approach.to as [number, number] }, warn: false }); return }
-      ui.toast(`${m.where.name.replace(/^跟著\s*/, '')}現在在這間店裡，但你附近沒看到她。`, 'warn'); return
-    }
-    if (!(await leaveShop())) return
-    return goToPerson(m)
-  }
-  const fac = marker ? w.value.facilities.find(f => f.marker === marker) : undefined
-  const trip = tripToPerson({
-    name: m.where.name.replace(/^跟著\s*/, ''), hint: m.where.hint, where,
-    approach: folded?.approach?.to ?? null, facilityAt: fac?.at ?? null, exits: w.value.exits,
-  })
-  followTrip(trip)
-}
-/** 說完一句話，照 trip 走：走到某一格，或走向通往下一塊街區的出口（走上出口那一格引擎就換街區；過了再點同一列接著走） */
-function followTrip(trip: Trip) {
-  ui.toast(trip.say, trip.warn ? 'warn' : undefined)
-  const step = trip.go
-  if (step?.kind === 'cell') go(step.at)
-  else if (step?.kind === 'exit') { const x = w.value.exits.find(v => v.to === step.to); if (x) void goExit(x) }
-}
-/**
- * 點寫在別的街區（或「回家」）的任務列（0hi）：路線是引擎的（store 的 people.routeToBlock、routeToHome：沿街區之間的走道算每一塊），
- * 在這一塊就走到那一間設施，在別的街區就走向通往下一塊的出口。
- */
-async function goToPlace(m: QuestMarker): Promise<void> {
-  const home = m.where.kind === 'home'
-  const hr = home ? e.people.routeToHome() : null
-  // 人在店裡（小地圖）時，街上的出口與設施在這張圖上不存在，帶路沒有地方走（0jn：在店裡點「下一步」回家，人不動）：目的地不是這間店就先走到門口出店，再照街上的路帶
-  if (w.value.room) {
-    const want = home ? hr?.facility?.marker : m.where.facility
-    if (want && want === w.value.facility?.marker && (home ? hr?.here : placeBlockOf(m.where, null) === w.value.block?.id)) {
-      // 步驟就在這間店、人在店裡只是站得遠（0ju-B：代班步驟點了人不動）：往這間店的店主（引擎的 fixer.here）旁邊走，引擎的 folded 給了走過去的那一格；店主已經在旁邊才說已經在了
-      const keepers = new Set(e.fixer.here().map(f => f.npc))
-      const far = e.people.nearby().folded.find(p => keepers.has(p.id) && p.approach)
-      if (far?.approach) { followTrip({ say: `${far.name}在這間店裡。走過去。`, go: { kind: 'cell', at: far.approach.to as [number, number] }, warn: false }); return }
-      ui.toast(`你已經在${m.where.name}了。`); return
-    }
-    if (!(await leaveShop())) return
-  }
-  const blockId = placeBlockOf(m.where, hr?.block.id ?? null)
-  const route = home ? hr : blockId ? e.people.routeToBlock(blockId) : null
-  const facWant = home ? hr?.facility?.marker : m.where.facility
-  const fac = route?.here && facWant ? w.value.facilities.find(f => f.marker === facWant) : undefined
-  followTrip(tripToPlace({ name: m.where.name, hint: m.where.hint, route, facilityAt: fac?.at ?? null, exits: w.value.exits }))
-}
-/** 任務日誌點了開著的任務點（0hi）：備忘錄已經關了，這裡照右欄任務列同一套帶路；人不在主畫面時，進來才讀到 */
-watch(() => ui.guideReq, (m) => { if (m) { ui.guideReq = null; pickMarker(m) } }, { immediate: true })
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
 /** 右欄「任務」只列畫在地圖格子上的：沒有固定格子的已經列在左欄地圖上方的「這一塊的任務」，不再各列一次（0ih） */
 const placedRows = computed<QuestMarker[]>(() => Object.values(qLayout.value.cells).flatMap(g => g.items))
@@ -479,7 +409,7 @@ async function leaveShop(): Promise<boolean> {
 }
 async function goExit(x: { at: [number, number] | null; blocked?: string | null; to?: string }) {
   if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return }
-  // 人在店裡：街上的出口要先從門口出去。帶路（跟著某人、回報點在別的街區）不能只丟一句原因就停，自己走到門口、出店，再接著往出口走（0ih）
+  // 人在店裡：街上的出口要先從門口出去。玩家點的出口不能只丟一句原因就停，自己走到門口、出店，再接著往出口走（0ih）
   if (x.blocked && x.to && w.value.room && roomDoor.value) {
     if (!(await leaveShop())) return
     const again = w.value.exits.find(v => v.to === x.to)

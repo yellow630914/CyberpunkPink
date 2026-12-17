@@ -23,16 +23,14 @@ describe('0js-B', () => {
     expect(t).toContain('data-intro-note')
     expect(src('src/dialogs/FixerDialog.vue')).toContain('under-intro')
   })
-  it('區域地圖的店名帶路、大事標在街區上、狀態列有大事標籤', () => {
-    expect(src('src/components/BlockPanel.vue')).toContain('data-place-go')
+  it('區域地圖的大事標在街區上、狀態列有大事標籤', () => {
     expect(src('src/components/RegionMap.vue')).toContain('data-event-ring')
     expect(src('src/components/StatusBar.vue')).toContain('data-status-city-events')
     expect(src('src/dialogs/CityDialog.vue')).toContain(':event-label="regionEventLabel"')
   })
-  it('路上事件的結果交給 ui 接回事件視窗；店內點人帶路走 approach', () => {
+  it('路上事件的結果交給 ui 接回事件視窗', () => {
     expect(src('src/components/EventBody.vue')).toContain('ui.eventResult')
     expect(src('src/dialogs/EventDialog.vue')).toContain('ui.eventResult')
-    expect(src('src/screens/MainScreen.vue')).toContain('folded.approach.to')
   })
   it('休息與住處的副標題看現在在哪', () => {
     expect(src('src/dialogs/RestDialog.vue')).toContain(':sub="subTitle"')
