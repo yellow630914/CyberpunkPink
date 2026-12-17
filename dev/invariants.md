@@ -5241,3 +5241,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3764 | QD-1：玩家寫的需求原樣送（<request> 逐字），不掃詞、不改寫。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
 | 3765 | QD-1：報酬只擋格式與引用、不夾值（checkRewards）。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
 | 3766 | QD-1：每個階段驗不過自動重試 2 次（錯誤進 <previous_error>），之後等玩家。 | QD-1 | engine/tests/shell/QD-1-quest-designer.test.ts |
+| 3767 | QD-4：tasks/quest_designer.json 的段落和程式的退路文字逐字一樣，接在 prompt_review 後面。 | QD-4 | engine/tests/data/QD-4-quest-designer-data.test.ts |
+| 3768 | QD-4：samples/quest_designer.json 三個階段各一個、不走成人路由，id 都是正式世界真的有的。 | QD-4 | engine/tests/data/QD-4-quest-designer-data.test.ts |

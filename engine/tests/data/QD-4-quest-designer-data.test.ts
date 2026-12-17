@@ -1,5 +1,5 @@
 // QD-4（dev/work/QD-4.md；dev/adr/0125）的驗收測試：任務設計師的預設提示詞與樣本（engine/data/prompts）。
-// 寫好時照預期失敗（tasks/quest_designer.json、samples/quest_designer.json 還沒有）；QD-4 做完要全過，搬到 engine/tests/data/QD-4-quest-designer-data.test.ts。
+// QD-4 完成：由 tests/pending/QD-4-data.test.ts 搬來。
 // 依賴 QD-1（QUEST_DESIGNER_RULES 與任務登記）。
 //
 // 規格：段落的文字和程式的退路文字逐字一樣（README：程式是退路、資料是「恢復預設」看到的那一份）；不寫輸出格式、<previous_error>、H5；
@@ -60,7 +60,7 @@ function outlineIds(o: DesignerOutline, c: DesignerCatalog): string[] {
   return used.filter((id) => !ids.has(id))
 }
 
-describe('不變式（待編號）：tasks/quest_designer.json 的段落和程式的退路文字逐字一樣，接在 prompt_review 後面', () => {
+describe('不變式 3767：tasks/quest_designer.json 的段落和程式的退路文字逐字一樣，接在 prompt_review 後面', () => {
   it('task、source（暫定）、八段 sections、hard 空的、pre/post 空字串', () => {
     const data = readJson('tasks/quest_designer.json')
     expect(data.task).toBe(TASK)
@@ -88,7 +88,7 @@ describe('不變式（待編號）：tasks/quest_designer.json 的段落和程�
   })
 })
 
-describe('不變式（待編號）：samples/quest_designer.json 三個階段各一個、不走成人路由，id 都是正式世界真的有的', () => {
+describe('不變式 3768：samples/quest_designer.json 三個階段各一個、不走成人路由，id 都是正式世界真的有的', () => {
   it('三個樣本：outline、nodes、rewards 各一，題材標籤都是空的、沒有 adult', () => {
     const list = SAMPLES()
     expect(list.map((s) => (s.input as QuestDesignerInput).stage)).toEqual(['outline', 'nodes', 'rewards'])
