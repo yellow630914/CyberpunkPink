@@ -99,7 +99,7 @@ describe('0iz-A 正式包：夜后「牆薄一點」的「打開看」（瀏覽�
     expect(p.fixer).toBe('fx_bookshop')
     expect(p.offer.commission.kind).toBe('ct_type_tamper')
     expect(p.offer.commission.district).toBe('under')
-    expect(p.on_done).toEqual([{ kind: 'flag', key: 'story:queen_wall_1', value: true }])
+    expect(p.on_done).toEqual([{ kind: 'item', id: 'cs_demolition_crew_2', qty: 1 }, { kind: 'flag', key: 'story:queen_wall_1', value: true }])
 
     const close = reports.find((r) => r.action === 'event.close')!
     expect(close.outcome.summary).toContain('伊萊莎·瓦爾加（地下層）那裡多了一件指名給你的委託。')

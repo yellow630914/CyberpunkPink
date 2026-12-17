@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { CORE_PACK } from '../../data'
+import { RULES_PACK } from '../../data'
 import { effectCtx } from '../../src'
 import { allFeatures } from '../../src/features'
 import { makeGame } from '../../src/testkit'
@@ -74,7 +74,7 @@ describe('M7-small-5 下游 A：交貨之前（df_handedover_maids_delivery）�
 
 describe('M7-small-5 下游 B：委託通知的收尾效果寫成 start_commission 的 on_done', () => {
   const EXPECTED: Record<string, Rec[]> = {
-    wa_mm_queen_thin: [{ kind: 'flag', key: 'story:queen_wall_1', value: true }],
+    wa_mm_queen_thin: [{ kind: 'item', id: 'cs_demolition_crew_2', qty: 1 }, { kind: 'flag', key: 'story:queen_wall_1', value: true }],
     wa_mm_majesty_scepter: [{ kind: 'flag', key: 'ai:陛下:throne_once', value: true }],
     wa_mm_ako_persona: [{ kind: 'flag', key: 'ako_persona', value: true }],
   }
@@ -93,7 +93,9 @@ describe('M7-small-5 下游 B：委託通知的收尾效果寫成 start_commissi
   })
 
   it('每一個 on_done 都過得了引擎的效果檢查（內建的來源）', () => {
-    const g = makeGame({ features: allFeatures(), content: [CORE_PACK] } as never).game
+    // on_done 可以給物品（高-1 的耳語委託報酬），物品要查得到：連正式包一起載
+    const base = JSON.parse(readFileSync(`${ROOT}engine/packs/base/pack.json`, 'utf8')) as { content: Rec }
+    const g = makeGame({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content }, { id: 'base', content: base.content }] } as never).game
     const ctx = effectCtx(g.k, g.state, { source: 'builtin' })
     const bad: string[] = []
     for (const e of allPack().content.event ?? []) {
