@@ -14,7 +14,7 @@ const segmentsOf = (path: string): string[] => path.match(/[A-Za-z_][A-Za-z0-9_]
 
 /**
  * 這條路徑歸哪一階段（null 是程式寫的欄位，或對不到）。照順序看，先對到的算：
- * ①requires、set_flags、complete，或頂層的 tags、line → null；②effects、xp、reward → 報酬；③nodes[i].at → 大綱；
+ * ①requires、set_flags、complete，或頂層的 tags、line → null；②effects、xp、reward → 報酬；③nodes[i].at、nodes[i].title（任務點的名字是大綱的 title）→ 大綱；
  * ④nodes[i] 底下的其他欄位 → 任務點；⑤start、endings、title、summary、id → 大綱；⑥都對不到 → null。
  */
 export function stageOfPath(path: string): DesignerStage | null {
@@ -22,7 +22,7 @@ export function stageOfPath(path: string): DesignerStage | null {
   if (seg.some((s) => s === 'requires' || s === 'set_flags' || s === 'complete')) return null
   if (seg[0] === 'tags' || seg[0] === 'line') return null
   if (seg.some((s) => s === 'effects' || s === 'xp' || s === 'reward')) return 'rewards'
-  if (seg[0] === 'nodes' && /^\[\d+\]$/.test(seg[1] ?? '')) return seg[2] === 'at' ? 'outline' : 'nodes'
+  if (seg[0] === 'nodes' && /^\[\d+\]$/.test(seg[1] ?? '')) return seg[2] === 'at' || seg[2] === 'title' ? 'outline' : 'nodes'
   if (seg[0] === 'start' || seg[0] === 'endings' || seg[0] === 'title' || seg[0] === 'summary' || seg[0] === 'id') return 'outline'
   return null
 }

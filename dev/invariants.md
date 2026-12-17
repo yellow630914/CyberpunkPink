@@ -5267,3 +5267,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3790 | 0kg：鎖住的視窗（事件、任務點、副本選面）的遮罩蓋在狀態列上：點到快速存檔、快速讀檔鈕就替它們按下去（任務視窗開著也能快速存檔）；點到狀態列的其他地方不論高度都說明原因（以前只在最上面 56px 內才說，手機上存讀檔那一排在第二列，點了完全沒反應）。 | 0kg | ui/tests/fixui/0kg-ui.test.ts |
 | 3791 | 0kg：快速存檔打包出事（丟錯）時也回傳失敗與原因，不讓畫面完全沒反應。 | 0kg | ui/tests/fixui/0kg-ui.test.ts |
 | 3792 | 0kg：事件的「我要做別的」沒做成（丟錯、busy、停在半路、被取消）都說出原因並留著寫好的字；做成了事件卻還開著也說一聲；做成了才清掉輸入。 | 0kg | ui/tests/fixui/0kg-ui.test.ts |
+| 3793 | QD-7：出錯時面板有錯誤；「請 AI 再修一次」在各種失敗狀態下重跑對應的階段。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3794 | QD-7：錯誤只顯示第一句白話，技術細節收起來。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3795 | QD-7：綁定的人跟著大綱；提示詞要求優先用點名的人、說明用中文名。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3796 | QD-7：顯示的地點和實際一致；沒有地點的點補預設地點。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3797 | QD-7：點名名單只列已選區裡的人（沒選區列全部）。 | QD-7 | engine/tests/studio/QD-7.test.ts |
+| 3798 | QD-7：失敗與有問題時面板顯示錯誤、有「請 AI 再修一次」；技術細節收起來。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3799 | QD-7：取消的字照有沒有稿；重跑時舊的字清掉。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3800 | QD-7：點名名單只列已選區的人，有搜尋框。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3801 | QD-7：還沒存的那一筆在清單上顯示標題，不是 id。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |

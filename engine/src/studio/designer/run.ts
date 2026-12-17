@@ -4,17 +4,19 @@
 
 import { clone } from '../../core'
 import type { Game } from '../../shell'
+import type { AiErrorKind } from '../../shell/ai/provider'
 import type {
-  DesignerNode, DesignerOutline, DesignerSettings, DesignerSlotReward, DesignerStage, QuestDesignerInput,
+  DesignerOutline, DesignerNode, DesignerRow, DesignerSettings, DesignerSlotReward, DesignerStage, QuestDesignerInput,
 } from '../../shell/ai/questDesigner'
 import {
-  DESIGNER_BATCH_OVER, DESIGNER_BATCH_SIZE, QUEST_DESIGNER_CHAIN, QUEST_DESIGNER_TASK, isAdultDesign,
+  DESIGNER_BATCH_OVER, DESIGNER_BATCH_SIZE, DESIGNER_BEATS_MAX, QUEST_DESIGNER_CHAIN, QUEST_DESIGNER_TASK, checkOutline, isAdultDesign,
 } from '../../shell/ai/questDesigner'
 import { usageRecordsOf } from '../prompts/usage'
 import { buildView, takenIds } from '../world/view'
 import type { WorldContext, WorldView } from '../world/types'
 import { assembleQuest, rewardSlots } from './assemble'
 import { designerCatalog } from './catalog'
+import { designerErrorBrief, isLineError } from './errors'
 import { designerProblems } from './problems'
 import type { DesignerProblem, DesignerRunOpts, QuestDesign } from './types'
 import { DESIGNER_FEEDBACK_MAX } from './types'
@@ -46,12 +48,50 @@ function staleAfterOutline(d: QuestDesign): void {
   d.problems = []
 }
 
-/** 玩家改過大綱：換上去（不驗、不跑 AI），大綱算 done，後面的稿標成要重跑。 */
+/** 名字出現在文字裡的人（目錄的 npcs；名字至少 2 個字）：照出現的先後，同一處取較長的名字、重複的人只算一次。 */
+function mentionedIds(text: string, rows: readonly DesignerRow[]): string[] {
+  const hits: Array<{ at: number; end: number; id: string }> = []
+  for (const r of rows) {
+    const name = typeof r.name === 'string' ? r.name.trim() : ''
+    if (Array.from(name).length < 2 || name === r.id) continue
+    const at = text.indexOf(name)
+    if (at >= 0) hits.push({ at, end: at + name.length, id: r.id })
+  }
+  hits.sort((a, b) => a.at - b.at || b.end - a.end)
+  const out: string[] = []
+  let end = -1
+  for (const h of hits) {
+    if (h.at < end) continue // 被前面較長的名字蓋住
+    end = h.end
+    if (!out.includes(h.id)) out.push(h.id)
+  }
+  return out
+}
+
+/**
+ * 綁定跟著大綱（QD-7）：玩家改過標題或說明的任務點，文字裡寫到的人（目錄的名字）就是這一點的人：who 換成他們；
+ * 這一點綁在人身上（at 是 npc）時，綁的人也換成寫到的第一位（原本綁的人也有被寫到就不動）。沒改過的、文字裡沒有人名的不動。
+ */
+function followNames(before: DesignerOutline | null, outline: DesignerOutline, rows: readonly DesignerRow[]): void {
+  for (const b of outline.beats) {
+    const old = before?.beats.find((x) => x.key === b.key)
+    if (old && old.title === b.title && old.gist === b.gist) continue
+    const ids = mentionedIds(`${b.title}\n${b.gist}`, rows)
+    if (ids.length === 0) continue
+    b.who = ids
+    if (b.at.where === 'npc' && !ids.includes(b.at.id)) b.at = { ...b.at, id: ids[0]! }
+  }
+}
+
+/** 玩家改過大綱：換上去（不驗、不跑 AI），大綱算 done，後面的稿標成要重跑。改過的任務點的人跟著文字（followNames）。 */
 export function editOutline(design: QuestDesign, outline: DesignerOutline): QuestDesign {
   const d = clone(design)
-  d.outline = clone(outline)
+  const next = clone(outline)
+  followNames(d.outline, next, d.catalog.npcs)
+  d.outline = next
   d.status.outline = 'done'
   d.errors.outline = []
+  delete d.kinds?.outline
   d.feedback = 0
   staleAfterOutline(d)
   return d
@@ -86,12 +126,11 @@ async function step<V>(game: Game, d: QuestDesign, stage: DesignerStage, input: 
       ...(o.signal ? { signal: o.signal } : {}),
     })
   } catch (e) {
-    // 永遠不丟錯：沒有這個任務之類的程式面問題，當成這一階段失敗
-    const message = e instanceof Error ? e.message : String(e)
-    d.status[stage] = 'failed'
-    d.errors[stage] = [message]
-    d.outcome = 'failed'
-    d.error = { kind: 'bad_request', message, details: [message] }
+    // 永遠不丟錯：沒有這個任務之類的程式面問題，當成這一階段失敗（原本的英文例外只放細節，不當成給玩家的話）
+    const raw = e instanceof Error ? e.message : String(e)
+    const message = '這一階段沒有跑成。'
+    failStage(d, stage, 'bad_request', [message])
+    d.error = { kind: 'bad_request', message, details: [raw] }
     return undefined
   }
   d.records.push(...usageRecordsOf(QUEST_DESIGNER_TASK, outcome, { trial: false, ...(o.save !== undefined ? { save: o.save } : {}) }))
@@ -108,16 +147,24 @@ async function step<V>(game: Game, d: QuestDesign, stage: DesignerStage, input: 
     d.outcome = 'cancelled' // 之前的稿都留著、這一階段不變
     return undefined
   }
-  d.status[stage] = 'failed'
-  d.errors[stage] = error.details.length > 0 ? [...error.details] : [error.message]
-  d.outcome = 'failed'
+  // 驗證不過、格式不對：errors 是一條一句的檢查結果（回送時當 previous_error）；其他（斷網、金鑰、拒絕……）只留第一句白話，技術細節留在 d.error.details
+  failStage(d, stage, error.kind, isLineError(error.kind) && error.details.length > 0 ? [...error.details] : [designerErrorBrief(error).head])
   return undefined
+}
+
+/** 這一階段失敗了：記狀態、錯誤一句一條、是哪一種錯。 */
+function failStage(d: QuestDesign, stage: DesignerStage, kind: AiErrorKind, lines: string[]): void {
+  d.status[stage] = 'failed'
+  d.errors[stage] = lines
+  d.kinds = { ...d.kinds, [stage]: kind }
+  d.outcome = 'failed'
 }
 
 /** 這一階段跑完了：稿存好，錯誤清空。 */
 function stageDone(d: QuestDesign, stage: DesignerStage): void {
   d.status[stage] = 'done'
   d.errors[stage] = []
+  delete d.kinds?.[stage]
 }
 
 const baseInput = (d: QuestDesign) => ({ settings: d.settings, catalog: d.catalog })
@@ -234,37 +281,99 @@ function finish(d: QuestDesign): void {
   delete d.error
 }
 
+/** 大綱本身的格式與引用有問題的話（和 AI 交的大綱同一套檢查，一條一句）；沒有問題是空的。任務點數量只擋 0 個（玩家刪到剩 1 個以上，引擎照樣組得起來）。 */
+export function outlineProblems(d: Pick<QuestDesign, 'outline' | 'settings' | 'catalog'>): string[] {
+  const o = d.outline
+  if (o === null) return ['還沒有大綱。']
+  const beats = Array.isArray(o.beats) ? o.beats.length : 0
+  if (beats === 0) return ['大綱的任務點全部刪掉了，至少要留 1 個。']
+  const r = checkOutline(o, { stage: 'outline', settings: d.settings, catalog: d.catalog })
+  if (r.ok) return []
+  const count = /^beats：要有 \d+～\d+ 個任務點/
+  return r.errors.filter((e) => !(count.test(e) && beats >= 1 && beats <= DESIGNER_BEATS_MAX))
+}
+
+/** 大綱不合格：這一階段記成沒過（錯誤是檢查結果，重跑時帶回去給 AI），不送 AI。 */
+function outlineBad(d: QuestDesign, lines: string[]): void {
+  failStage(d, 'outline', 'validation', lines)
+  d.error = { kind: 'validation', message: '驗證不過', details: [...lines] }
+}
+
+/** 任務點、報酬、組合、整條檢查與自動回送：from 是從哪一階段開始跑（nodes 跑完報酬一定要重跑）。失敗或取消回 false（結果記在 d 上）。 */
+async function restSteps(game: Game, ctx: WorldContext, packId: string, d: QuestDesign, o: DesignerRunOpts, from: 'nodes' | 'rewards'): Promise<boolean> {
+  if (from === 'nodes' && !(await nodesStep(game, d, o, null))) return false
+  if (!(await rewardsStep(game, d, o, null))) return false
+  assemble(ctx, packId, d)
+  if (d.feedback < DESIGNER_FEEDBACK_MAX && (await feedbackRound(game, ctx, packId, d, o)) === 'stopped') return false
+  finish(d)
+  return true
+}
+
 /**
  * 大綱 done 之後的兩個階段：任務點（超過 6 個分批）、報酬、組合、整條檢查，錯誤歸到任務點或報酬時自動回送最多 1 輪
- * （大綱不自動回送）。大綱不是 done 時原樣回。
+ * （大綱不自動回送）。大綱不是 done 時原樣回；大綱本身不合格（任務點全刪了、引用查不到……）時不送 AI，大綱記成沒過（玩家按「請 AI 再修一次」回送大綱）。
  */
 export async function runRest(game: Game, ctx: WorldContext, packId: string, design: QuestDesign, o: DesignerRunOpts = {}): Promise<QuestDesign> {
   const d = clone(design)
   if (d.status.outline !== 'done' || d.outline === null) return d
-  if (!(await nodesStep(game, d, o, null))) return d
-  if (!(await rewardsStep(game, d, o, null))) return d
-  assemble(ctx, packId, d)
-  if (d.feedback < DESIGNER_FEEDBACK_MAX && (await feedbackRound(game, ctx, packId, d, o)) === 'stopped') return d
-  finish(d)
+  const bad = outlineProblems(d)
+  if (bad.length > 0) {
+    outlineBad(d, bad)
+    return d
+  }
+  await restSteps(game, ctx, packId, d, o, 'nodes')
   return d
 }
 
+/** 整條檢查裡歸到大綱的錯誤，加上沒有歸到任何階段的（程式寫的欄位出錯，源頭多半在大綱）；有歸到任務點或報酬的錯誤時，後者不算。 */
+function outlineLines(d: QuestDesign): string[] {
+  const errs = d.problems.filter((p) => p.problem.level === 'error')
+  const lines = errs.filter((p) => p.stage === 'outline').map((p) => p.line)
+  if (errs.some((p) => p.stage === 'nodes' || p.stage === 'rewards')) return lines
+  return [...lines, ...errs.filter((p) => p.stage === null).map((p) => p.line)]
+}
+
 /**
- * 玩家按「請 AI 再修一次」：有歸到大綱的錯誤時重跑大綱（帶目前的大綱當 draft 與那幾條錯），任務點與報酬標成要重跑，停在大綱；
- * 否則回送一輪任務點或報酬（不受 DESIGNER_FEEDBACK_MAX 管）。沒有錯誤時原樣回。
+ * 玩家按「請 AI 再修一次」：照現在哪裡不對，重跑對應的那一階段（不受 DESIGNER_FEEDBACK_MAX 管）。
+ * ①大綱沒有、失敗、或有錯（驗證不過的檢查結果、整條檢查歸到大綱或沒歸到階段的）：重跑大綱（有稿時帶目前的大綱當 draft 與那幾條錯；斷網之類沒有可帶的錯就單純重跑），
+ *   任務點與報酬標成要重跑，停在大綱；
+ * ②任務點或報酬失敗（斷網、驗證不過）或還沒跑：從失敗的那一階段接著跑完（任務點重跑了報酬也要重跑），組好、檢查、自動回送；
+ * ③組好了但整條檢查有歸到任務點或報酬的錯：回送一輪。都沒有時原樣回。
  */
 export async function runFix(game: Game, ctx: WorldContext, packId: string, design: QuestDesign, o: DesignerRunOpts = {}): Promise<QuestDesign> {
   const d = clone(design)
-  const outlineErrs = errorsAt(d, 'outline')
-  if (outlineErrs.length > 0 && d.outline !== null) {
-    if (await outlineStep(game, d, o, { previousError: outlineErrs.map((p) => p.line) })) {
-      d.feedback += 1
+  if (d.outline === null) {
+    if (await outlineStep(game, d, o, null)) {
+      d.feedback = 0
       finish(d)
     }
     return d
   }
-  if (d.quest === null || d.outline === null || d.nodes === null) return d
-  if (errorsAt(d, 'nodes').length === 0 && errorsAt(d, 'rewards').length === 0) return d
+  // 後面的階段失敗了（問題是新的）：舊的整條檢查結果不算，先把失敗的階段跑完
+  const laterFailed = d.status.nodes === 'failed' || d.status.rewards === 'failed'
+  const lines = [
+    ...(d.status.outline === 'failed' && isLineError(d.kinds?.outline) ? d.errors.outline : []),
+    ...(laterFailed ? [] : outlineLines(d)),
+  ]
+  if (lines.length > 0 || d.status.outline === 'failed') {
+    if (await outlineStep(game, d, o, lines.length > 0 ? { previousError: lines } : null)) {
+      if (lines.length > 0) d.feedback += 1
+      finish(d)
+    }
+    return d
+  }
+  const nodesOpen = d.status.nodes !== 'done' || d.nodes === null
+  if (nodesOpen || d.status.rewards !== 'done' || d.rewards === null) {
+    if (d.status.outline !== 'done') return d
+    const bad = outlineProblems(d)
+    if (bad.length > 0) {
+      outlineBad(d, bad)
+      return d
+    }
+    await restSteps(game, ctx, packId, d, o, nodesOpen ? 'nodes' : 'rewards')
+    return d
+  }
+  if (d.quest === null || (errorsAt(d, 'nodes').length === 0 && errorsAt(d, 'rewards').length === 0)) return d
   if ((await feedbackRound(game, ctx, packId, d, o)) === 'done') finish(d)
   return d
 }

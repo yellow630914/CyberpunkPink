@@ -352,17 +352,17 @@ const FRAMEWORK = [
   '2. 只用 <catalog> 列出的 id。設施寫街區的鍵（F1、F2……），不寫設施的種類；找不到合適的，換一個 <catalog> 裡有的。',
   '3. 每個欄位都要寫；沒有的寫空值：空字串、空陣列或 0。',
   '4. 不寫旗標、條件，也不寫任務線與任務點的 id。先後寫在 after，哪個結果走到哪個結局寫在 ends，程式會接好。',
-  '5. 玩家看得到的字（title、summary、text、label、success、fail）寫得短而清楚，不寫 id、代號與系統用語；設計的說明寫在 gist。',
+  '5. 玩家看得到的字（title、summary、text、label、success、fail）寫得短而清楚，不寫 id、代號與系統用語；設計的說明寫在 gist。所有寫出來的字（包括 gist）提到人、地方、屬性、基本功，都寫 <catalog> 的中文名字，不寫英文的技能名與設定代號；id 只放在 id 欄位。',
   '6. 有 <draft> 時，那是你上一次交的稿：只改這一次列出的錯誤，其他照 <draft> 交。',
 ]
 const OUTLINE_RULES = [
   '大綱的寫法：',
   '1. slug 是任務線的英文代號，只用小寫英文、數字、底線，照內容取（例：stolen_crate）。',
-  '2. start 是怎麼開頭，kind 五選一。npc：和一個人談起，填 npc。block：走進一個街區時遇到，填 block，可以加那個街區的 facility，text 寫開頭那一幕。board：牆報板上的一行字，text 不超過 <catalog> 寫的字數，district 或 block 寫貼在哪裡。door：出門時有人找上門，text 寫那一幕，npc 可以填找你的人。auto：條件成立就開始（條件由玩家另外補），text 寫開始時的通知。',
+  '2. start 是怎麼開頭，kind 五選一。npc：和一個人談起，填 npc。block：走進一個街區時遇到，填 block，可以加那個街區的 facility，text 寫開頭那一幕。board：牆報板上的一行字，text 不超過 <catalog> 寫的字數，district 或 block 寫貼在哪裡。door：出門時有人找上門，text 寫那一幕，npc 可以填找你的人；找你的人當時就站在門口，text 不寫他在別的地方。auto：條件成立就開始（條件由玩家另外補），text 寫開始時的通知。',
   '3. beats 是任務點，2～8 個，照玩家會走到的順序排。kind 四選一：story 只有劇情，check 是一次檢定，choice 讓玩家從 2～4 個選項挑一個，combat 是一場戰鬥。',
   '4. at 是任務點在哪裡。where 是 block 時，id 填街區，facility 可以填那個街區的設施鍵；npc 時 id 填人，人在哪就在哪；site 時 id 填要地，floor 填第幾層（0 是不指定）；where 寫空字串是不指定地方。',
   '5. key 是任務點在稿裡的代號，只用小寫英文、數字、底線，不重複。after 列要先做完的任務點的 key，全部做完才開；不能繞成一圈，至少一點的 after 是空的，那一點一開始就開著。',
-  '6. who 列和這一點有關的人；gist 用一句話寫這一點要做什麼，只給設計看。',
+  '6. who 列和這一點有關的人。<people> 有點名的人時，start、at、who 的人優先用他們，不要拿沒點名的人取代，點名的人每一位都要有戲份。gist 用一句話寫這一點要做什麼，只給設計看。',
   '7. endings 是結局，至少一個：key 是代號，title、summary 是玩家看到的結局；failed 是 true 表示這是失敗的結局。',
 ]
 const NODES_RULES = [
@@ -533,6 +533,8 @@ const VALUE_TEXT: Readonly<Record<'amount' | 'hours' | 'qty', string>> = {
 
 const rowsOf = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isRecord) as unknown as T[]) : [])
 const rowLine = (r: DesignerRow): string => `${r.id}${r.name ? ` ${r.name}` : ''}${r.note ? `（${r.note}）` : ''}`
+/** 只留 id 與名字（沒有名字就只有 id；不帶補充的說明）。 */
+const nameLine = (r: DesignerRow): string => `${r.id}${r.name ? ` ${r.name}` : ''}`
 const groupText = (title: string, lines: readonly string[]): string => [`${title}：`, ...(lines.length > 0 ? lines : ['（沒有）'])].join('\n')
 
 /**
@@ -556,6 +558,8 @@ export function designerCatalogText(catalog: DesignerCatalog, stage: DesignerSta
     })
     const sites = rowsOf<DesignerSiteRow>(c.sites).map((s) => `${s.id}${s.name ? ` ${s.name}` : ''}（${s.district}，${s.floors} 層${s.note ? `；${s.note}` : ''}）`)
     groups.push(groupText('區', rows(c.districts)), groupText('街區與設施', blocks), groupText('要地', sites), groupText('人', rows(c.npcs)), groupText('勢力', rows(c.factions)))
+    // 檢定的屬性與基本功：大綱的說明（gist）會提到它們，給中文名字，說明才不會寫成英文代號（QD-7）
+    groups.push(groupText('屬性（說明裡寫中文名）', rowsOf<DesignerRow>(c.attrs).map(nameLine)), groupText('基本功（說明裡寫中文名）', rowsOf<DesignerRow>(c.skills).map(nameLine)))
     if (typeof c.boardTextMax === 'number' && Number.isSafeInteger(c.boardTextMax) && c.boardTextMax > 0) groups.push(`牆報板的字最多 ${c.boardTextMax} 字。`)
   }
   return groups.join('\n\n')

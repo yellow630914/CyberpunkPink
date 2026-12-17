@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { titleOf } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
 import { useEditor } from '../../stores/editor'
 
@@ -15,6 +16,8 @@ const headerFor = (i: number): string | null => {
   return !prev || prev.group !== it.group ? (it.group === '' ? '（沒寫）' : it.group ?? '') : null
 }
 const addReason = computed(() => (!ed.table ? '這一種還沒有欄位表（之後）。' : !ed.editable ? '這一種只能看，不能新增。' : null))
+/** 還沒存的那一筆在清單上寫標題（任務是 title、其他種類是 name；沒有才用 id）：照引擎清單同一個規則（titleOf） */
+const newTitle = computed(() => (ed.draft ? titleOf(ed.table, ed.draft) : (ed.sel?.id ?? '')))
 function add() { ed.add() }
 </script>
 
@@ -40,7 +43,7 @@ function add() { ed.add() }
       </button>
     </template>
     <button v-if="ed.isNew && ed.sel && ed.sel.kind === ed.kind" type="button" class="lrow on" data-row-new>
-      <span class="grow"><b class="ellipsis">{{ ed.draft?.name ?? ed.sel.id }}</b><small class="mono ellipsis">{{ ed.sel.id }}</small></span><small class="k st new">未存</small>
+      <span class="grow"><b class="ellipsis" data-row-new-title>{{ newTitle }}</b><small class="mono ellipsis">{{ ed.sel.id }}</small></span><small class="k st new">未存</small>
     </button>
     <div v-if="!ed.page.items.length" class="empty-note">沒有符合的內容。</div>
     <button v-if="ed.hasMore" type="button" class="btn sm" data-more @click="ed.loaded++">載入更多（再 {{ Math.min(50, ed.page.total - ed.page.items.length) }} 筆）</button>
