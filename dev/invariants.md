@@ -5221,3 +5221,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3744 | QD-2：設定只擋格式（designerSettingsProblems），不看需求寫了什麼。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
 | 3745 | QD-2：AI 不寫旗標、complete、id——程式照大綱的 after、ends 接（assembleQuest）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
 | 3746 | QD-2：整條檢查的錯誤照路徑歸回階段，寫成一條一句的白話。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3747 | 0ke-C：拿素材（footage）：雙人場景每次高潮目的進度 +30（goal_footage_per_climax），過 goal_done_at 60 算達成；別的目的不吃這一條。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3748 | 0ke-C：委託的目標（生成時帶 hold）：事件／場景結束的清掃不清它，再來一次是同一個人；委託做完（finish）拿掉記號，之後的清掃才清。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3749 | 0ke-C：內海面的原因說實話：還在休養、被授權鎖住、壞了、重創、只有背包裡的甲板、租的被收回，各說各的；都只是沒有橋、沒有甲板才用總括的那一句。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3750 | 0ke-C：netTeam 的橋用 hasBridge 的判斷：ext.bridge 明寫 null 才算沒有（沒寫算有）；有橋那一件義體也算有橋。 | 0ke-C | engine/tests/features/0ke-c.test.ts |
+| 3751 | 0ke-C：結算頁右上角顯示剛結算的那件委託（不是退回第一件）。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3752 | 0ke-C：狀態列不撐寬：中間的資訊群可以收縮、右邊的鈴鐺與選單群固定；頁面層 overflow-x: clip（橫向超出的連程式也捲不動）。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3753 | 0ke-C：Esc：家園擺設開著、人不在家裡面時關掉擺設；人在家裡面不做事（也不開選單）；對話框、選單照舊先關。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |
+| 3754 | 0ke-C：快速存檔：輿論戰頁只有真的有進行中的輿論戰才算戰鬥；還沒開打的準備頁照常能存。 | 0ke-C | ui/tests/fixui/0ke-c-ui.test.ts |

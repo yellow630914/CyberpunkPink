@@ -13,7 +13,7 @@ import { useWorkshop } from './stores/workshop'
 import { useEditor } from './stores/editor'
 import { useAudio } from './stores/audio'
 import { useFx } from './stores/fx'
-import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT, escapeStep, keyAction, isTyping } from './lib/keys'
+import { QUICKSAVE_IN_COMBAT, escapeStep, inCombatNow, keyAction, isTyping } from './lib/keys'
 import { askingHere } from './lib/here'
 import { freshEffects } from './lib/engineView'
 import { pendingTarget } from './lib/pendingView'
@@ -153,19 +153,20 @@ function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {
     typing: isTyping(e.target), dialogOpen: ui.stack.length > 0 || eng.event.view() !== null, canMove: !!ui.mover && !ui.menuOpen,
-    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: COMBAT_ROUTES.has(route.path),
+    inGame: IN_GAME.has(route.path), onMain: route.path === '/', runMode: inRunMode(eng.commission.view()), inCombat: inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active),
   })
   if (!a) return
   e.preventDefault()
   switch (a.type) {
     case 'escape':
-      switch (escapeStep({ asking: !!askingHere.value, layers: ui.layers, menuOpen: ui.menuOpen, stackLen: ui.stack.length, onTitle: route.path === '/title' })) {
+      switch (escapeStep({ asking: !!askingHere.value, layers: ui.layers, menuOpen: ui.menuOpen, stackLen: ui.stack.length, onTitle: route.path === '/title', home: route.path !== '/' ? null : eng.home.inside() !== null ? 'inside' : ui.homeOpen ? 'browse' : null })) {
         case 'asking': askingHere.value = null; break
         case 'layer': ui.layers[ui.layers.length - 1]!.close(); break
         case 'menu': ui.menuOpen = false; break
         case 'dialog': ui.close(); break
+        case 'home_close': ui.homeOpen = false; break
         case 'open_menu': ui.menuOpen = true; break
-        default: break // swallow（鎖住的事件視窗）、none
+        default: break // swallow（鎖住的事件視窗）、home_stay（人在家裡面）、none
       }
       break
     case 'move': ui.mover?.step({ x: a.dx, y: a.dy }); break

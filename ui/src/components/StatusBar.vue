@@ -11,7 +11,7 @@ import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
-import { COMBAT_ROUTES, QUICKSAVE_IN_COMBAT } from '../lib/keys'
+import { QUICKSAVE_IN_COMBAT, inCombatNow } from '../lib/keys'
 import { useRoute } from 'vue-router'
 
 /**
@@ -36,7 +36,7 @@ const ui = useUi()
 const router = useRouter()
 const route = useRoute()
 /** 戰鬥畫面裡快速存檔鈕與 F5／Ctrl+S 同一句提示、不存檔（0in） */
-const inCombat = computed(() => COMBAT_ROUTES.has(route.path))
+const inCombat = computed(() => inCombatNow(route.path, route.path === '/opinion' && eng.opinion.view().active))
 /** 點選單外面就關（0i7；原本只有再按 ≡ 或 Esc 才關） */
 const menuWrap = ref<HTMLElement | null>(null)
 function onOutside(ev: Event) {
@@ -74,17 +74,17 @@ function undoStep() {
     <button v-if="back" type="button" class="btn sm" @click="router.push(inGame ? '/' : '/title')">{{ inGame ? '← 主畫面' : '← 標題' }}</button>
     <div v-else class="logo"><Logo /><span class="hide-m">CYBERPUNK PINK</span></div>
     <b v-if="title" class="ttl">{{ title }}</b>
-    <template v-if="inGame">
+    <div v-if="inGame" class="info" data-status-info>
       <div class="sep hide-m" />
-      <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
+      <div class="st fixed"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
       <div class="sep hide-m" />
       <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span>{{ g.blockName }}</div>
       <div class="sep hide-t" />
-      <div class="st money-st" data-fx="money"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
+      <div class="st fixed money-st" data-fx="money"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
       <div class="st hide-m">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
       <div v-if="cityEvents.length" class="st ce-top" data-status-city-events><span v-for="c in cityEvents" :key="c.id" class="tag" :class="c.phase === 'on' ? 'warn' : ''" :title="`${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`" data-status-city-event>{{ c.phase === 'on' ? '進行中' : '預告' }}・{{ c.name }}（{{ c.leftText }}）</span></div>
       <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>
-    </template>
+    </div>
     <div class="grow" />
     <button v-if="eng.images.jobs().length > 0" type="button" class="ibtn cut-bg" :aria-label="`生圖佇列 ${imageActive} 張進行中`" title="生圖佇列" data-image-queue-btn @click="ui.openRoot('imagequeue')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke-width="2" style="stroke: var(--ink)" /><circle cx="9" cy="10" r="1.8" style="fill: var(--a)" /><path d="M4.5 17l5-4.5 3.5 3 3-2.5 3.5 4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--ink)" /></svg>
@@ -104,6 +104,7 @@ function undoStep() {
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z" fill="#F3E9FF"/><path d="M13 10l-4 5h3l-1 4 4-5h-3z" fill="#F06AA0"/></svg>
       </button>
     </div>
+    <div class="right" data-status-right>
     <button type="button" class="ibtn cut-bg mute-btn" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
@@ -123,14 +124,19 @@ function undoStep() {
         <button type="button" class="mi" data-menu-title @click="toTitle"><span>回標題</span></button>
       </div>
     </div>
+    </div>
   </header>
 </template>
 
 <style scoped>
-.status { flex: none; height: 52px; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-5); background: var(--bg-term); border-bottom: 2px solid var(--line); position: relative; z-index: var(--z-sheet); min-width: 0; }
+.status { flex: none; height: 52px; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-5); background: var(--bg-term); border-bottom: 2px solid var(--line); position: relative; z-index: var(--z-sheet); min-width: 0; max-width: 100%; overflow-x: clip; }
+/* 中間的資訊群可以收縮（次要的 .st 被切掉，不撐寬整條）；右邊的鈴鐺與選單群固定在右邊（0ke-C） */
+.info { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.right { display: flex; align-items: center; gap: var(--space-4); flex: none; margin-left: auto; }
 .logo { display: flex; align-items: center; gap: var(--space-3); font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
 .ttl { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; }
+.st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.st.fixed { flex: none; overflow: visible; }
 .st b { color: var(--ink); font-weight: 800; }
 .ce-top { gap: var(--space-2); min-width: 7em; flex: 0 1 auto; overflow: hidden; }
 /* .tag 是 inline-flex，text-overflow 對它不生效（0ju-B：標籤被切掉沒有「…」）：這裡換成 block；title 有全文 */
@@ -138,7 +144,7 @@ function undoStep() {
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
 .hos.none { color: var(--ink-3); }
 .sep { width: 2px; height: 22px; background: var(--line); flex: none; }
-.grow { flex: 1; }
+.grow { flex: 1 1 0; min-width: 0; }
 .ibtn { width: 34px; height: 34px; display: grid; place-items: center; position: relative; border: 0; cursor: pointer; flex: none; }
 .menu-wrap { position: relative; }
 .qs { display: flex; align-items: center; gap: var(--space-2); flex: none; }

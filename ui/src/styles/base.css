@@ -7,7 +7,8 @@ body {
   font-family: var(--font); font-size: var(--fs-md); line-height: var(--lh-ui);
   overflow-x: hidden;
 }
-#app { min-height: 100%; }
+/* overflow-x: clip：橫向超出的部分連程式也捲不動（0ke-C；第 6 天後狀態列撐寬、整頁往左偏） */
+#app { min-height: 100%; overflow-x: clip; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 /* 字級階層（UI.md 1.1 節）：頁標題 > 段標題 > 卡片標題 > 內文 > 標籤 > 細字 */

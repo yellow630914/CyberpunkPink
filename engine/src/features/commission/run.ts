@@ -8,10 +8,11 @@
 
 import type { Change, GameState, Kernel, Launch, Origin, ReportDraft } from '../../core'
 import {
-  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet, toMinutes,
+  ActionBlocked, DEGREE_NAME, attachActivityEnd, checkParts, clone, computeDegree, endActivity, formatAmount, isRecord, mapDef, meterOf, openMap, pointKey, restDone, rollCheck, Sheet,
 } from '../../core'
 import { replayParts, startParts, stageParts } from './alert'
-import { netTeam, settleAux } from './assist'
+import type { NetWhy } from './assist'
+import { netTeam, netWhy, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import { rememberDoors, reopenDoors } from './doors'
 import type { GoalAt } from './goal'
@@ -84,6 +85,35 @@ function lockOf(run: Run, face: Face): string | null {
   return typeof lock === 'string' && !run.links.some((l) => l.id === lock) ? AIRGAP_TEXT : null
 }
 
+/** 隊上沒有人進得了內海時的原因：照每個人實際的原因說（還在休養、被鎖、壞了、重創、只有背包甲板、租的收回），都是「沒有橋」「沒有甲板」才用總括的那一句（0ke-C）。 */
+function netBlockText(k: Kernel, state: GameState): string {
+  const rows = state.party.flatMap((id) => {
+    const a = state.actors[id]
+    const why = a ? netWhy(k, state, id) : null
+    return a && why ? [{ who: id === state.pc ? '你' : a.name, why }] : []
+  })
+  const specific = rows.filter((r) => r.why.kind !== 'bridge' && r.why.kind !== 'none')
+  if (specific.length === 0) return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
+  // 甲板剛裝上還在休養：那一副算沒有（deck_grade 是 0），可是人是有的；照實說還要等多久，不要說成「沒有」（0kd-B）
+  if (specific.every((r) => r.why.kind === 'recovering')) {
+    const left = Math.min(...specific.map((r) => r.why.left ?? 0))
+    return `隊上有人的甲板還在休養（還要約 ${Math.max(1, Math.ceil(left / 60))} 小時才用得了），現在進不了內海：等休養好再來，或選別的面。`
+  }
+  const clause = (w: NetWhy): string => {
+    switch (w.kind) {
+      case 'recovering': return `甲板還在休養（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時）`
+      case 'wound': return '頭部的重創讓腦裡的甲板失效了'
+      case 'lock': return '腦裡的甲板被授權鎖住了'
+      case 'broken': return '腦裡的甲板壞了，要先修'
+      case 'off': return '腦裡的甲板現在沒有生效'
+      case 'bag': return '甲板只放在背包裡，要裝進腦裡'
+      case 'rental': return '租的甲板已經被收回了'
+      default: return ''
+    }
+  }
+  return `隊上沒有人進得了內海（${specific.map((r) => `${r.who}：${clause(r.why)}`).join('；')}）：處理好再來，或選別的面。`
+}
+
 /** probing 是進副本時的檢查（每個階段都要有選得了的面）：隔離區不算擋（格式檢查保證更早的階段會給它的連動）。state 給了才查人（選面與畫面）。 */
 function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: GameState): string | null {
   if (!run.def.stages[run.stage - 1]?.faces[face]) return '這個階段沒有開這一面。'
@@ -93,17 +123,7 @@ function faceBlock(k: Kernel, run: Run, face: Face, probing = false, state?: Gam
   if (face !== 'meat' && !k.activity.get(FACE_ACTIVITY[face])) return '這一面還沒有開放。'
   if (face === 'net' && state && !probing) {
     const team = netTeam(k, state)
-    if (team.length === 0) {
-      // 甲板剛裝上還在休養：那一副算沒有（deck_grade 是 0），可是人是有的；照實說還要等多久，不要說成「沒有」（0kd-B）
-      const now = toMinutes(state.time)
-      const left = state.party.flatMap((id) => {
-        const a = state.actors[id]
-        const until = a?.conditions.find((c) => c.id === 'recovering')?.until
-        return a && isRecord(a.ext.bridge) && typeof until === 'number' && until > now ? [until - now] : []
-      })
-      if (left.length > 0) return `隊上有人的甲板還在休養（還要約 ${Math.ceil(Math.min(...left) / 60)} 小時才用得了），現在進不了內海：等休養好再來，或選別的面。`
-      return '隊上沒有人有橋與甲板，進不了內海：先備齊再來，或選別的面。'
-    }
+    if (team.length === 0) return netBlockText(k, state)
     // 有甲板、可是手上沒有武器構裝也沒有腳本（0ik⑨）：進去之後攻擊、打牆、監視全是灰的，只能乾等被定位。選面時就說，不讓人白走一趟
     // （內容沒有甲板這一種的世界：沒有人能給甲板的裝備，不查）
     const armed = !k.content.hasKind('deck') || team.some((id) => { const lo = k.battle.loadoutOf(state, id, 'net'); return lo.weapons.length > 0 || lo.quick.length > 0 })
@@ -827,7 +847,8 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
 export function targetCast(k: Kernel, state: GameState, def: Pick<CommissionEntry, 'id' | 'target_faction' | 'target' | 'district'>, id: string): { changes: Change[] } | { why: string } {
   if (state.actors[id]) return { changes: [] }
   const faction = def.target?.faction ?? def.target_faction
-  const gen = { id, ...(faction ? { faction } : {}), ...(isText(def.district) ? { district: def.district } : {}) }
+  // hold：進行中這個人不被事件／場景結束的清掃清掉（再來一次要是同一個人）；做完時 finish 拿掉記號（值是委託 id）
+  const gen = { id, hold: def.id, ...(faction ? { faction } : {}), ...(isText(def.district) ? { district: def.district } : {}) }
   for (const { result } of k.hooks.run('director.cast', { state, event: `commission:${def.id}`, role: 'target', spec: { gen } })) {
     const r = result as { actor?: unknown; changes?: Change[] } | undefined
     if (r && r.actor === id) return { changes: clone(r.changes ?? []) }
@@ -955,5 +976,8 @@ export function finish(k: Kernel, state: GameState): ReportDraft {
   // 0ft：每一階段做完都把那張副本地圖關了（人不在任何格子地圖上）；做完時把人放回進去之前站的那一格，不然回到街上沒有格子、出口與任務都動不了
   const back = backCell(state, run)
   if (back) changes.push({ op: 'map.at', to: back })
+  // 目標的暫留記號拿掉（npcs 的 event_hold；只認欄位名）：之後的清掃才照一般臨時角色處理
+  const target = run.def.target ? state.actors[run.def.target.id] : undefined
+  if (target && target.ext['event_hold'] !== undefined) changes.push({ op: 'actor.ext', id: target.id, key: 'event_hold', value: null })
   return attachActivityEnd(draft(state, 'commission.finish', 'done', `「${run.def.name ?? run.def.id}」做完了。`, changes, { narration: { results: [...settled.lines, ...end.lines] } }), end)
 }

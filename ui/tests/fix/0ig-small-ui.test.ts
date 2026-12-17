@@ -65,7 +65,7 @@ describe('0ig 三：戰鬥中攔下 F5（待編號）', () => {
   it('戰鬥的路由是現實戰鬥、內海戰鬥、輿論戰；App 把它接進按鍵的情境、攔下來時提示並不存檔', () => {
     expect([...COMBAT_ROUTES].sort()).toEqual(['/combat', '/netcombat', '/opinion'])
     expect(QUICKSAVE_IN_COMBAT).toBe('戰鬥中不能快速存檔。')
-    expect(appSrc).toContain('inCombat: COMBAT_ROUTES.has(route.path)')
+    expect(appSrc).toContain('inCombat: inCombatNow(route.path') // 0ke-C：輿論戰頁要有進行中的才算
     const at = appSrc.indexOf("case 'quicksave_blocked'")
     expect(at).toBeGreaterThan(0)
     const line = appSrc.slice(at, appSrc.indexOf('\n', at))

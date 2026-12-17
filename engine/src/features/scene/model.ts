@@ -323,6 +323,8 @@ export interface SceneRules {
   /** 拖住：每過一回合；取悅：對方每高潮一次 */
   goal_stall_per_round: number
   goal_please_per_climax: number
+  /** 拿素材（footage）：雙人場景每高潮一次（任何一方）。單人不用（單人看節奏） */
+  goal_footage_per_climax: number
   /** 略過時算契合：基底 ＋ 共同的標籤數 × per_tag ＋（對方的敏感度 − 50）÷ sens_div ＋ 0～(spread − 1) 的亂數 */
   skip: { base: number; per_tag: number; sens_div: number; spread: number }
   /** 略過時目的的進度：min(cap, base ＋ 契合 ÷ 2) */
@@ -401,6 +403,7 @@ export const DEFAULT_SCENE_RULES: SceneRules = {
   goal_done_at: 60,
   goal_stall_per_round: 8,
   goal_please_per_climax: 20,
+  goal_footage_per_climax: 30,
   skip: { base: 35, per_tag: 15, sens_div: 2, spread: 21 },
   skip_goal: { base: 20, cap: 70 },
   time: { round_minutes: 5, min_minutes: 15 },

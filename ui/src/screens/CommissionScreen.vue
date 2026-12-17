@@ -92,8 +92,10 @@ async function drop() {
 }
 /** 接案那一份報告的正文（中間人的開場，AI 寫的；沒有是 null，原樣顯示） */
 const pitch = computed(() => (job.value ? e.fixer.pitch(job.value.id) : null))
-const mainFace = computed(() => (typeof job.value?.commission.main === 'string' ? (job.value.commission.main as FaceId) : null))
-const typeName = computed(() => (job.value ? e.contentName('commission_type', String(job.value.commission.kind ?? '')) ?? '' : ''))
+/** 右上角顯示的那件：結算頁有剛結算的就是它（副本結束後 job 退回第一件，名字會錯）；其餘照現在看的那件（0ke-C） */
+const shown = computed(() => (tab.value === 'settle' && settled.value ? settled.value : job.value))
+const mainFace = computed(() => (typeof shown.value?.commission.main === 'string' ? (shown.value.commission.main as FaceId) : null))
+const typeName = computed(() => (shown.value ? e.contentName('commission_type', String(shown.value.commission.kind ?? '')) ?? '' : ''))
 </script>
 
 <template>
@@ -103,9 +105,9 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
       <div class="head">
         <Tabs v-model="tab" class="arrows" :tabs="tabs" @blocked="ui.toast('還沒走到這一拍。', 'warn')" />
         <span class="grow" />
-        <template v-if="job">
-          <span class="t-fine">委託：</span><b data-head-name>{{ job.title }}</b>
-          <span v-if="typeName" class="tag">{{ typeName }}</span><span v-if="mainFace" class="tag hot">主面 {{ FACE_LABEL[mainFace] }}</span><span class="tag">{{ gradeRoman(Number(job.commission.grade ?? 1)) }}</span>
+        <template v-if="shown">
+          <span class="t-fine">委託：</span><b data-head-name>{{ shown.title }}</b>
+          <span v-if="typeName" class="tag">{{ typeName }}</span><span v-if="mainFace" class="tag hot">主面 {{ FACE_LABEL[mainFace] }}</span><span class="tag">{{ gradeRoman(Number(shown.commission.grade ?? 1)) }}</span>
         </template>
       </div>
 
