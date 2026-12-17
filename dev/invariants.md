@@ -5181,3 +5181,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3704 | 0jv：不暗的店內小地圖（`see_all: true`）整張都看得到：站在店裡任何一格，「附近的人」、店內地圖都看得到店裡的人；暗的店、街區與其他地圖照原本的視野。 | 0jv | engine/tests/features/0jv-sight.test.ts |
 | 3705 | 高-1 收尾：耳語委託有對得上的現成物品時，成功了結（on_done）給那一件（共 6 件，qty 1，pay 0 不變）；給的 id 都在正式包裡。 | 高-1 | engine/tests/features/high-1-whisper.test.ts |
 | 3706 | 角色卡的療程狀態（BodyworkStatus）讀傳進來的人（who，沒傳是主角）的療程與術後；停止療程帶同一個人；沒有療程的人不顯示這一塊。 | 高-3 | ui/tests/fixui/0jx-body-sheet.test.ts |
+| 3707 | 0jy：頻道「設備」的「?」寫鏡頭在電器行買、攝影臂戴飾品通用格、跟拍蜂放背包；開播小卡目標的「?」寫「他」是位階最高的敵人、「釘住」是內海戰鬥的行動；站在某個設施上時，「租住處」只列這個設施的住處（店內按 E 不會預設成別間的租房）。 | 0jy | ui/tests/fixui/0jy-live-hints.test.ts |

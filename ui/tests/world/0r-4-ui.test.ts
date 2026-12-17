@@ -184,7 +184,7 @@ describe('不變式 2776：街上的門', () => {
     const grid = seeAll(e.world.grid()!, STREET.sheets[0]!.layout)
     const v = e.world.view()
     expect(cellInfo(12, 1, grid, v)).toEqual({ kind: 'door', title: '雜貨店' })
-    expect(cellInfo(6, 1, grid, v)).toEqual({ kind: 'door', title: '酒吧（現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。）', dim: true })
+    expect(cellInfo(6, 1, grid, v)).toEqual({ kind: 'door', title: '酒吧（現在沒有開。營業時間：黃金時段～深夜（19:00～隔天 03:00）。）', dim: true })
     expect(cellInfo(1, 1, grid, v)).toMatchObject({ kind: 'fac', title: '診所（現在沒有開。營業時間：下午（15:00～19:00）。）' })
   })
 

@@ -80,7 +80,7 @@ const gearByCls = computed(() => GEAR_CLASS_ORDER.map((cls) => ({ cls, rows: pro
   </section>
 
   <section class="panel cut pad" data-gear-panel>
-    <p class="h">設備<Hint>五類各一列。從背包裡挑帶設備欄位的物品裝上來，可以拆回背包。便攜的出門也算；棚內的只在自己的住處算，每類放得下幾件看住處。</Hint></p>
+    <p class="h">設備<Hint>五類各一列。從背包裡挑帶設備欄位的物品裝上來，可以拆回背包。便攜的出門也算；棚內的只在自己的住處算，每類放得下幾件看住處。鏡頭（攝影臂、跟拍蜂）在電器行買；攝影臂戴在飾品的通用格、跟拍蜂放背包，就能在委託副本開播。</Hint></p>
     <div v-for="g in gearByCls" :key="g.cls" class="grow-row" :data-gear-row="g.cls">
       <div class="kv"><span>{{ GEAR_TEXT[g.cls] }}</span><b v-if="!g.rows.length" class="k">沒有</b><b v-else class="stk"><span v-for="r in g.rows" :key="r.uid" class="gline" :data-gear-uid="r.uid">{{ r.name }}・{{ GEAR_GRADE_TEXT[r.grade] }}・{{ r.portable ? '便攜' : '棚內' }}・現在 {{ signed(r.value) }}<ReasonButton sm :reason="e.channel.unmountBlock(r.uid)" :data-unmount="r.uid" @go="unmount(r.uid)">拆下</ReasonButton></span></b></div>
     </div>
