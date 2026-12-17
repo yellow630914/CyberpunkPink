@@ -98,6 +98,8 @@ import { compareSavePacks, loadWorld, packWarnings, packsAfterLoad } from './pac
 import type { PackRef } from '../core/types'
 import type { AudioCue, AudioManifest, MusicContext, MusicPick } from './audio'
 import { audioManifest, cuesOf, musicContextOf, musicFor } from './audio'
+import type { FxCue } from './fx'
+import { fxOf } from './fx'
 
 export interface GameOptions {
   features?: Feature[]
@@ -2750,6 +2752,14 @@ export class Game {
       music: (ctx) => musicFor(this.k, ctx ?? musicContextOf(this.k, this.state)),
       manifest: () => audioManifest(this.k),
     }
+  }
+
+  /**
+   * 特效提示（fx-1；shell/fx；docs/art/AUDIO.md 第 7 節）：一串新提交的報告（subscribe 收到的那一串）→ 每一個要播的特效，照報告與拍子的順序。
+   * 唯讀：不改狀態、不進存檔、不用遊戲的亂數。讀檔與回退交來的是 system 的報告，推不出特效；被收回的報告也沒有。介面（fx-2）照它播動畫。
+   */
+  fx(reports: readonly Report[]): FxCue[] {
+    return fxOf(this.k, this.state, reports)
   }
 
   /**

@@ -271,6 +271,11 @@ export interface Report {
   rewind?: ReportRewind
   /** 這一回合碰到的觸發點（事件導演讀） */
   triggers?: ReportTrigger[]
+  /**
+   * 戰鬥的一步裡，哪幾拍是哪一個行動做出來的（fx-1；dev/adr/0124）：核心的 performAction 記、step.ts 的草稿帶。
+   * 只是紀錄：規則、正文、驗證都不看它；外殼的特效提示（shell/fx）照它分「動作類型」。沒有行動的步（開打、只有敵人動）沒有這個鍵
+   */
+  acts?: ReportAct[]
   /** 提交之後請 AI 在背景重寫的文字格（k.texts；外殼的 Game 處理，用一份 system 的 text.fill 報告寫回去；AI 關著就是原本的字） */
   texts?: ReportText[]
   /** 提交之後請 AI 在背景照表填的代辦（k.forms；外殼的 Game 處理，用一份 system 的 form.fill 報告寫回去；AI 關著就不寫） */
@@ -289,6 +294,21 @@ export interface Report {
    * 草稿寫了也不算；沒收任何一份的沒有這個鍵。查詢用 core/state/fold.ts 的 resolveReport、resolveChainReport：被收掉的 id 找得到收它的這一份。
    */
   folded?: FoldedRef[]
+}
+
+/**
+ * 一個戰鬥行動做出來的那幾拍（Report.acts 的一筆；fx-1）：from 含、to 不含（timeline 的位置）。
+ * 行動裡又做了一個行動（功能在 action.done 裡替人做）時另記一筆，裡面那一筆先記；同一拍以範圍最小的那一筆為準。
+ */
+export interface ReportAct {
+  /** 做的單位（戰鬥裡的 id） */
+  unit: string
+  /** 行動的 id */
+  action: string
+  /** 行動的圖示（core/battle/registry.ts 的 actionIcon） */
+  icon: string
+  from: number
+  to: number
 }
 
 /** 一份被收掉的報告留下的記號（Report.folded 的一筆；待修 0af）。 */

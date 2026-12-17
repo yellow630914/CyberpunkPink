@@ -60,8 +60,14 @@ function glowTimers(p: Play, minutes: number): Change[] {
 
 /** 一份報告共用的欄位。不是 scene.end 的都帶 fold（這一場的鍵）：結束時收掉，經過接進 scene.end（FIX-scene-log；dev/adr/0082）。 */
 export function sceneDraft(state: GameState, p: Play, action: string, timeline: TimelineBeat[], changes: Change[], result: string, summary: string): ReportDraft {
+  // 主動權換了手、後面沒有再寫一句的（回合結束的推移、共鳴；fx-1）：掛在這一步最後一拍（data.init_swap）
+  const swaps = p.takeSwaps()
+  const last = timeline.at(-1)
+  const marked = swaps.length > 0 && last
+    ? [...timeline.slice(0, -1), { ...last, data: { ...(last.data ?? {}), init_swap: [...(Array.isArray(last.data?.init_swap) ? last.data.init_swap : []), ...swaps] } }]
+    : timeline
   // 內海的場景每一拍標 net（M4-scene-net）
-  const beats = p.s.layer === 'net' ? timeline.map((b): TimelineBeat => ({ ...b, layer: 'net' })) : timeline
+  const beats = p.s.layer === 'net' ? marked.map((b): TimelineBeat => ({ ...b, layer: 'net' })) : marked
   return {
     kind: 'social', action, location: clone(state.location), actor: p.s.pc, party: [], timeline: beats, changes, outcome: { result, summary }, adult: true,
     ...(action === 'scene.end' ? {} : { fold: sceneFoldKey(p) }),

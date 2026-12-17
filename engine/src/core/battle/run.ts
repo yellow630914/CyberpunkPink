@@ -5,7 +5,7 @@
 //
 // 以第四版介面的 ui/src/lib/combat/real.ts、field.ts 當底，逐條對照 COMBAT_SYSTEM 改寫；和設計書對不上的地方列在 dev/adr/0013。
 
-import type { AttrId, BattleCover, BattleDelay, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, RollPart, SkillId, TimelineBeat } from '../types'
+import type { AttrId, BattleCover, BattleDelay, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, ReportAct, RollPart, SkillId, TimelineBeat } from '../types'
 import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS } from '../types'
 import { attrMod, computeDegree, verdictOf } from '../rules/check'
 import { battleAttr, isSyncGear, syncGearIndex } from '../rules/sync'
@@ -259,11 +259,21 @@ export function hullBacklashOf(soaked: number, ratio: number): number {
   return Math.floor((soaked * pct + 50) / 100)
 }
 
+/**
+ * 一擊的樣子（fx-1；dev/adr/0124）：命中、落空那一拍的 data 多帶的三個鍵。type 是實際打出去的傷害類型（特殊彈換過的照換過的），
+ * melee 是武器有 melee 特性，area 是範圍的一擊（AREA_TAG）。只給特效與畫面讀，規則不看。
+ */
+function strikeLook(w: BattleWeapon, type: DamageType, tags: readonly string[]): { type: DamageType; melee?: true; area?: true } {
+  return { type, ...(w.traits.includes('melee') ? { melee: true as const } : {}), ...(isAreaStrike(tags) ? { area: true as const } : {}) }
+}
+
 export class BattleRun implements BattleView {
   readonly mode: BattleMode
   readonly n: BattleNumbers
   /** 這一步的紀錄：一拍一句，帶事件的標籤 */
   readonly beats: TimelineBeat[] = []
+  /** 這一步裡每一個行動做出來的那幾拍（performAction 記、草稿帶成 Report.acts；fx-1）。不是戰鬥狀態，不存檔 */
+  readonly acts: ReportAct[] = []
   private exposedQueue: string[] = []
   private flushing = false
   /** 正在問 cover_level 的修正：修正的條件裡又問有效遮蔽時（in_cover）回答那一格本身的，不然會問不完 */
@@ -658,6 +668,8 @@ export class BattleRun implements BattleView {
     const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${unitTag(target)}：`
     // 被護衛改打時，命中、落空那一拍帶 guard（原本的目標；M7-small-1，UI-BATTLE-TOKEN-2 的 UT2-1 (b)）：介面不必照前後兩拍接起來
     const ids = { attacker: attacker.id, target: target.id, weapon: w.class, ...(guarded ? { guard: guarded.id } : {}) }
+    // 命中、落空那一拍帶這一擊的樣子（fx-1）：傷害類型、近戰、範圍。特效照它分屬性與動作，規則不看
+    const look = strikeLook(w, opts.type ?? w.type, tags)
     let result: AttackResult = { ...none, hit, crit, natural, total, evade: ev.total, raw: hit ? raw : 0, wound, ...(guarded ? { guard: { from: guarded.id, to: target.id } } : {}), ...(rolls ? { rolls } : {}) }
     // 擲兩次的一擊（M7-skill-mech-a K4）：命中、落空那一拍帶 rolls 與 adv（正是優勢、負是劣勢）
     const advData = rolls ? { rolls, adv: adv > 0 ? 1 : -1 } : {}
@@ -665,9 +677,9 @@ export class BattleRun implements BattleView {
     const overloadsBefore = target.uses[OVERLOADS] ?? 0
     if (!hit) {
       const blocked = natural !== 1 && ev.cover > 0 && total >= ev.total - ev.cover
-      this.say(`${head}${natural === 1 ? '自然 1，失手。' : blocked ? `被${this.mode.coverWord}擋下。` : '沒打中。'}`, 'miss', { ...ids, natural, blocked, ...advData }, attacker, roll)
+      this.say(`${head}${natural === 1 ? '自然 1，失手。' : blocked ? `被${this.mode.coverWord}擋下。` : '沒打中。'}`, 'miss', { ...ids, ...look, natural, blocked, ...advData }, attacker, roll)
     } else {
-      this.say(`${head}${natural === 20 ? '自然 20！' : crit ? '要害！' : '命中。'}`, crit ? 'crit' : 'hit', { ...ids, natural, ...advData }, attacker, roll)
+      this.say(`${head}${natural === 20 ? '自然 20！' : crit ? '要害！' : '命中。'}`, crit ? 'crit' : 'hit', { ...ids, ...look, natural, ...advData }, attacker, roll)
       if (negated) {
         this.say(`${unitTag(target)} 擋下了這一擊，沒有受到傷害。`, 'damage', { target: target.id, type: opts.type ?? w.type, amount: 0, negated: true }, attacker)
         result = { ...result, negated: true }
@@ -866,15 +878,16 @@ export class BattleRun implements BattleView {
     const roll: CheckRoll = { dice: '1d20', natural, parts, total, dc: evade, margin: total - evade, degree, verdict: verdictOf(degree, total - evade), attr: w.attr, skill: w.skill }
     const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${o.name}：`
     const ids = { attacker: attacker.id, overlay: o.id, weapon: w.class }
+    const look = strikeLook(w, opts.type ?? w.type, tags)
     if (!hit) {
-      this.say(`${head}${natural === 1 ? '自然 1，失手。' : '沒打中。'}`, 'miss', { ...ids, natural }, attacker, roll)
+      this.say(`${head}${natural === 1 ? '自然 1，失手。' : '沒打中。'}`, 'miss', { ...ids, ...look, natural }, attacker, roll)
       return { ...none, natural, total, evade }
     }
     const baseDice = w.far && distance(attacker, o) > w.far.beyond ? w.far.dice : w.dice
     const raw = Math.max(0, this.d6(Math.max(1, baseDice + (damageTypeOf(this.k.content, opts.type ?? w.type).dice ?? 0) + (opts.dice ?? 0))) + w.flat + (opts.damage ?? 0))
     // 照傷害類型算（COMBAT_SYSTEM 第 5 節）：和打人同一份算法；無人機與砲塔是機器；現實沒有橋，感載類的傷害對它無效（內海打得到：overlayHurt）
     const dealt = this.overlayHurt(o, raw, opts.type ?? w.type, attacker, { pierce: w.pierce + (opts.pierce ?? 0), ...(opts.armorMult !== undefined ? { armorMult: opts.armorMult } : {}) })
-    this.say(`${head}命中，${o.name}受到 ${dealt} 點傷害。`, 'hit', { ...ids, natural, amount: dealt }, attacker, roll)
+    this.say(`${head}命中，${o.name}受到 ${dealt} 點傷害。`, 'hit', { ...ids, ...look, natural, amount: dealt }, attacker, roll)
     const downed = o.hp.now <= 0
     if (downed) this.dropOverlay(o, attacker)
     return { ...none, hit: true, natural, total, evade, raw, dealt, track: 'hp', downed }

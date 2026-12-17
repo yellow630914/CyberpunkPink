@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { Change, CheckRoll, Feature, GameState, Kernel, MusicContext, Report, ReportKind, TimelineBeat } from '../../src'
 import {
   ACTIVITY_MUSIC, AUDIO_ASSET_KIND, AUDIO_CHANNELS, AUDIO_GROUPS, AUDIO_SLOTS, AUDIO_SLOT_FAMILIES, BATTLE_EVENTS, BEAT_SLOTS, DEFAULT_AUDIO_RULE,
+  FX_LIVE_SLOTS, FX_SCENE_SLOTS, FX_TRANSITION_SLOTS,
   REPORT_SLOTS, ROLL_SLOTS, SYNTH_NOTES, SYNTH_PRESETS, audioManifest, audioRuleOf, audioSlotOf, cuesOf, musicContextOf, musicFor, segmentOf, toMinutes,
 } from '../../src'
 import { clone } from '../../src/core/util/clone'
@@ -85,6 +86,8 @@ function beat(tag?: string, data?: Record<string, unknown>, degree?: CheckRoll['
 }
 const slotsOf = (cues: Array<{ slot: string }>): string[] => cues.map((c) => c.slot)
 
+/** 特效同一個分類推的槽（fx-1：成人場景、直播、轉場；core/content/fxCues.ts）。 */
+const fxTargets = (): string[] => [...Object.values(FX_SCENE_SLOTS), ...Object.values(FX_LIVE_SLOTS), ...Object.values(FX_TRANSITION_SLOTS)]
 /** BEAT_SLOTS 一列的每一個槽（分的那一種是 map 的值與 else）。 */
 const beatTargets = (): string[] => Object.values(BEAT_SLOTS).flatMap((row) => (typeof row === 'string' ? [row] : row ? [...row.cases.map((c) => c.slot), row.else] : [])).filter((x): x is string => x !== null)
 
@@ -115,7 +118,7 @@ describe('固定的清單（1591）', () => {
 
   it('固定表指到的槽都在清單上而且頻道對；表的 tag 都是戰鬥事件；每一個合成音都有說明', () => {
     for (const [tag] of Object.entries(BEAT_SLOTS)) expect(BATTLE_EVENTS as readonly string[]).toContain(tag)
-    for (const id of [...beatTargets(), ...Object.values(ROLL_SLOTS), ...REPORT_SLOTS.map((r) => r.slot)]) expect(audioSlotOf(id)?.channel, id).toBe('sfx')
+    for (const id of [...beatTargets(), ...Object.values(ROLL_SLOTS), ...REPORT_SLOTS.map((r) => r.slot), ...fxTargets()]) expect(audioSlotOf(id)?.channel, id).toBe('sfx')
     for (const m of Object.values(ACTIVITY_MUSIC)) {
       for (const id of m.bgm ?? []) expect(audioSlotOf(id)?.channel, id).toBe('bgm')
       for (const id of m.amb ?? []) expect(audioSlotOf(id)?.channel, id).toBe('amb')
@@ -135,7 +138,7 @@ describe('固定的清單（1591）', () => {
 
   it('介面以外的每一槽都推得到：音效從固定表、音樂與環境音從 musicFor 的順序', () => {
     const k = makeKernel()
-    const reached = new Set<string>([...beatTargets(), ...Object.values(ROLL_SLOTS), ...REPORT_SLOTS.map((r) => r.slot)])
+    const reached = new Set<string>([...beatTargets(), ...Object.values(ROLL_SLOTS), ...REPORT_SLOTS.map((r) => r.slot), ...fxTargets()])
     const add = (c: MusicContext): void => {
       const p = musicFor(k, c)
       for (const id of [...p.bgm, ...p.amb]) reached.add(id)

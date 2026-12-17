@@ -361,8 +361,22 @@ export class Play {
       this.s.lines.push({ round: this.s.round, who: w, text: idle ? `${this.isPc(w) ? '你' : this.name(w)}這一回合沒有動作。` : text, ...(said !== undefined ? { said } : {}) })
       if (this.s.lines.length > MAX_LINES) this.s.lines.splice(0, this.s.lines.length - MAX_LINES)
     }
-    this.beats.push(beat(w, text, tag, said !== undefined ? { ...(data ?? {}), said } : data))
+    // 主動權剛換手（fx-1）：記在這一句的拍子上（造成它的那個行動的那一句）
+    const swaps = this.takeSwaps()
+    const withSwap = swaps.length > 0 ? { ...(data ?? {}), init_swap: swaps } : data
+    this.beats.push(beat(w, text, tag, said !== undefined ? { ...(withSwap ?? {}), said } : withSwap))
     this.trace.push({ beat: this.beats.length - 1, inLines: tag !== 'end_turn' || idle, ...(tag !== undefined ? { tag } : {}) })
+  }
+
+  /**
+   * 主動權換手（fx-1；dev/adr/0124）：addInit 讓一對的主動權跨過 50（誰手上換了）時記一筆，下一句 line 的拍子帶走（data.init_swap）；
+   * 沒有下一句的（回合結束的推移、共鳴）由 sceneDraft 掛在這一步最後一拍。with 是這一對的對方，to 是現在拿著主動權的人。只是紀錄，規則不看
+   */
+  private swaps: Array<{ with: ActorId; to: ActorId }> = []
+  takeSwaps(): Array<{ with: ActorId; to: ActorId }> {
+    const out = this.swaps
+    this.swaps = []
+    return out
   }
 
   // ---- 夜課的六種用法（M7-night-skills；skills.ts；dev/adr/0050） ----
@@ -696,7 +710,9 @@ export class Play {
     if (this.ended) return
     const pr = this.pairAt(x)
     if (!pr || (!this.isPc(w) && w !== pr.id)) return
+    const before = pr.rec.init
     pr.rec.init = clamp(pr.rec.init + (this.isPc(w) ? n : -n), 0, 100)
+    if ((before >= 50) !== (pr.rec.init >= 50)) this.swaps.push({ with: pr.id, to: pr.rec.init >= 50 ? this.s.pc : pr.id })
   }
 
   /** 過載就是高潮：感載歸零，疊一層餘韻，不失去回合；自己高潮主動權 −15，讓對方高潮的人 +10。餘韻疊滿之後又高潮就失神。 */
@@ -722,7 +738,7 @@ export class Play {
     this.addInit(this.rulesFor(target).climax_init_self, target)
     if (src !== target) this.addInit(this.rulesFor(src).climax_init_cause, src)
     if (!this.isPc(target) && this.s.goal === 'please' && this.s.goal_progress !== null) this.s.goal_progress = Math.min(100, this.s.goal_progress + this.rules.goal_please_per_climax)
-    this.line(target, `${this.name(target)}達到了頂點（餘韻 ${this.glow[target]}／${this.glowMax[target]}${spared ? '；這一次沒有疊' : ''}）。`, 'climax', { glow: this.glow[target], ...(spared ? { spared: true } : {}) })
+    this.line(target, `${this.name(target)}達到了頂點（餘韻 ${this.glow[target]}／${this.glowMax[target]}${spared ? '；這一次沒有疊' : ''}）。`, 'climax', { glow: this.glow[target], ...(spared ? { spared: true } : {}), ...(src !== target ? { by: src } : {}) })
     // 被動的觸發「高潮時」（要看好喔、我不會認輸的）
     this.fire(target, 'climax', src !== target ? src : null)
   }
@@ -1333,7 +1349,7 @@ export class Play {
         ? this.isPc(w) ? `你隔著一點距離撩撥${names}。` : `${this.name(w)}隔著一點距離撩撥${this.isPc(targets[0]!) ? '你' : names}。`
         : this.isPc(w) ? `你放慢下來，吊著${names}。` : `${this.name(w)}放慢下來，吊著${targets.length === 1 && this.isPc(targets[0]!) ? '你' : names}。`,
     }[kind]
-    this.line(w, text, kind, { target_load: a, my_load: b, fit: f, init: far ? tf.init : r.init, ...(far ? { far: true } : {}), ...(targets.length > 1 ? { targets: per } : {}), ...(more > 0 ? { more_dice: more } : {}) })
+    this.line(w, text, kind, { target_load: a, my_load: b, fit: f, init: far ? tf.init : r.init, ...(far ? { far: true } : {}), ...(targets.length > 1 ? { targets: per } : hit.length === 1 ? { to: hit[0] } : {}), ...(more > 0 ? { more_dice: more } : {}) })
     // 被動的觸發（記在那一行之後）：每回合第一次主導或挑逗（有人在看）、每次主導（對著鏡頭笑）；每個對象各一次
     for (const t of hit) {
       if (first) this.fire(w, 'first_basic', t)
@@ -1538,7 +1554,7 @@ export class Play {
     // 一手一個：第二個人另外受到用出去的那一下，契合各算一次，另接一條
     if (second && !this.ended && this.inCircle(second.id) && this.inCircle(w)) {
       const c = this.ctxOf(w, second.id) ?? undefined
-      more.second = { id: second.id, target_load: this.applyLoad(second.id, roll(def.on_use.their_load), w, second.pair.theirs), fit: this.addFit(def.on_use.fit, w, c) }
+      more.second = { id: second.id, target_load: this.applyLoad(second.id, roll(def.on_use.their_load), w, second.pair.theirs), fit: this.addFit(def.on_use.fit, w, c), my_part: second.pair.mine, their_part: second.pair.theirs }
       this.addInit(def.on_use.init, w, c)
       if (!this.ended && this.inCircle(second.id)) this.addLink(w, second.id, kind, id, info.name, second.pair, spec, def.double)
     }
@@ -1547,7 +1563,7 @@ export class Play {
     const text = linked && keep
       ? `${this.name(w)}用${partName(linked.mine)}對${this.name(t)}的${partName(linked.theirs)}${deed}${second ? `，另一手也對${this.name(second.id)}的${partName(second.pair.theirs)}動作` : ''}${pair2 ? `，同時用${partName(pair2.mine)}對${partName(pair2.theirs)}也做了一次` : ''}。`
       : `${this.name(w)}${deed}。`
-    this.line(w, text, kind, { id, target_load: a, my_load: b, fit: f, init: def.on_use.init, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(match ? { match: info.tag } : {}), ...more })
+    this.line(w, text, kind, { id, to: t, target_load: a, my_load: b, fit: f, init: def.on_use.init, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(match ? { match: info.tag } : {}), ...more })
   }
 
   /**
@@ -1658,7 +1674,7 @@ export class Play {
     // 單人：對看著的人說，契合的變化就是節奏的變化（報告的 data 用 pace）
     const what = skill ? `「${skill.name}」` : '幾句話'
     this.line(w, this.solo ? `你對看著的人說了${what}。` : this.isPc(w) ? `你對${this.name(t)}說了${what}。` : `${this.name(w)}開口說了${what}。`, 'talk', {
-      ...(this.solo ? { pace: fit } : { fit, goal }), ...extra, ...(skill ? { id: skill.id, ...fx, ...(skill.tag !== undefined ? { tag: skill.tag } : {}) } : {}),
+      ...(this.solo ? { pace: fit } : { to: t, fit, goal }), ...extra, ...(skill ? { id: skill.id, ...fx, ...(skill.tag !== undefined ? { tag: skill.tag } : {}) } : {}),
     }, said)
     if (check) this.beats[this.beats.length - 1]!.roll = check
     // 被動「說話時」（用這個聲音叫你：戴著 SKIN 時對方感載 +1d6）

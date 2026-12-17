@@ -5189,3 +5189,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3712 | 0kb：讀牆報（買線索、線人遞來同）得知一條線索時，效果的白話行和開頭那句是同一則提示就不再寫一次；記憶照樣記下。 | 0kb | engine/tests/features/0kb-lead-read.test.ts |
 | 3713 | 0kc：新收的指南在戰鬥中、或別的視窗（不是指南的對話框、事件或任務結果那種蓋全畫面的層）開著時先不跳也不算提議過，這些都關掉之後補跳；一次最多兩張，其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
 | 3714 | fx-D：介面的動畫 keyframes 只在 ui/src/styles/motion.css 定義（fx- 前綴、名字不重複）；系統的減少動態或遊戲設定「減少動態」任一開著，全站動畫與過場都關掉（彈幕改慢速飛過例外）；JS 用 lib/motion.ts 的 reducedMotion() 判斷，兩個來源都看。 | fx-D | ui/tests/fixui/fx-d-motion.test.ts |
+| 3715 | fx-1：戰鬥的特效提示照屬性 × 動作 × 結果分，落在出手與被打的單位上（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3716 | fx-1：成人場景的特效提示照動作類型分；建立連接帶雙方的部位（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3717 | fx-1：直播的打賞分大小，彈幕暴增、炎上、目標達成各一種（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3718 | fx-1：檢定的四種程度、錢、成長、拿到東西、轉場（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
+| 3719 | fx-1：讀檔、回退、被收回的報告都不推特效；同一份每次一樣、不改狀態（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |

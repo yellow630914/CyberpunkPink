@@ -233,5 +233,100 @@
     "id": "sfx_deep",
     "name": "深海的地形",
     "src": "synth:status"
+  },
+  {
+    "id": "sfx_scene_lead",
+    "name": "場景・主導",
+    "src": "synth:sway"
+  },
+  {
+    "id": "sfx_scene_yield",
+    "name": "場景・迎合",
+    "src": "synth:yield"
+  },
+  {
+    "id": "sfx_scene_tease",
+    "name": "場景・挑逗",
+    "src": "synth:tease"
+  },
+  {
+    "id": "sfx_scene_hold",
+    "name": "場景・克制",
+    "src": "synth:breath"
+  },
+  {
+    "id": "sfx_scene_position",
+    "name": "場景・換體位",
+    "src": "synth:shift"
+  },
+  {
+    "id": "sfx_scene_link",
+    "name": "場景・部位接上",
+    "src": "synth:heartbeat"
+  },
+  {
+    "id": "sfx_scene_talk",
+    "name": "場景・說話",
+    "src": "synth:whisper"
+  },
+  {
+    "id": "sfx_scene_climax",
+    "name": "場景・高潮",
+    "src": "synth:climax"
+  },
+  {
+    "id": "sfx_scene_swap",
+    "name": "場景・主動權換手",
+    "src": "synth:flip"
+  },
+  {
+    "id": "sfx_live_tip",
+    "name": "直播・打賞",
+    "src": "synth:tip"
+  },
+  {
+    "id": "sfx_live_tip_big",
+    "name": "直播・大筆打賞",
+    "src": "synth:jackpot"
+  },
+  {
+    "id": "sfx_live_flood",
+    "name": "直播・彈幕暴增",
+    "src": "synth:chatter"
+  },
+  {
+    "id": "sfx_live_goal",
+    "name": "直播・目標達成",
+    "src": "synth:goal"
+  },
+  {
+    "id": "sfx_live_flame",
+    "name": "直播・炎上",
+    "src": "synth:flame"
+  },
+  {
+    "id": "sfx_enter_block",
+    "name": "進街區",
+    "src": "synth:arrive"
+  },
+  {
+    "id": "sfx_dive",
+    "name": "潛入內海",
+    "src": "synth:dive"
+  },
+  {
+    "id": "sfx_scene_start",
+    "name": "成人場景開始",
+    "src": "synth:allure"
+  },
+  {
+    "id": "sfx_live_start",
+    "name": "開始直播",
+    "src": "synth:onair"
+  },
+  {
+    "id": "sfx_quest_start",
+    "name": "任務開始",
+    "src": "synth:mission"
   }
 ]

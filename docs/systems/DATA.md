@@ -3384,7 +3384,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 ## 17. 聲音的資料
 
-> 引擎那一半已經做完（M7-audio-core）；內建的對照（M7-audio-data，`engine/data/rules/audio_assets.json`、`audio_rules.json`，介面音與音效 47 槽各一個合成音、音樂與環境音不寫，出處 `SOURCES_M7_AUDIO`、暫定）也做完了；播放層（M7-audio-player）還沒做。槽、推的表與播放層的行為見 [AUDIO](../art/AUDIO.md)；決定見 DECISIONS「M7 第四批裁決」Q39～Q43。
+> 引擎那一半已經做完（M7-audio-core）；內建的對照（M7-audio-data，`engine/data/rules/audio_assets.json`、`audio_rules.json`，介面音與音效 66 槽各一個合成音（fx-1 加了成人場景、直播、轉場的 19 槽）、音樂與環境音不寫，出處 `SOURCES_M7_AUDIO`、暫定）也做完了；播放層（M7-audio-player）還沒做。槽、推的表與播放層的行為見 [AUDIO](../art/AUDIO.md)；決定見 DECISIONS「M7 第四批裁決」Q39～Q43。
 
 兩種內容，登記者 `core`（`engine/src/core/content/audio.ts`），都可蓋（世界包同一個 id 整筆取代），在規則包裡。欄位表 `engine/data/schemas/audio_asset.json`、`audio_rule.json`。
 
@@ -3420,7 +3420,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 |---|---|---|---|
 | `fade_ms` | 1500 | 0～10000 | 音樂與環境音換槽時的淡入淡出（毫秒） |
 | `max_beat_cues` | 8 | 0～64 | 一份報告最多幾個拍子的音 |
-| `max_report_cues` | 2 | 0～8 | 一份報告最多幾個整份的音（錢、升級、拿到東西） |
+| `max_report_cues` | 2 | 0～8 | 一份報告最多幾個整份的音（轉場、直播、錢、升級、拿到東西） |
 | `night_segments` | `["prime", "late"]` | 時段，不重複 | 算夜晚的時段（夜晚的音樂與環境音） |
 | `defaults` | 總 0.8、音樂 0.6、音效 0.8、介面 0.5、環境 0.6 | 0～1 | 第一次開遊戲的音量（`master`、`bgm`、`sfx`、`ui`、`amb`；Q43）；玩家改過就照玩家的，存在瀏覽器 |
 | `max_voices` | 8 | 1～32 | 同時最多幾個音效（多的停最舊的） |

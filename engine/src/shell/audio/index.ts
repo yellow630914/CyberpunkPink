@@ -14,6 +14,8 @@ import {
   audioRuleOf, audioSlotOf, familySlotId, isBattleEvent,
 } from '../../core/content/audio'
 import type { ContentRegistry } from '../../core/content/registry'
+import { FX_LIVE_SLOTS, FX_SCENE_SLOTS, FX_TRANSITION_SLOTS } from '../../core/content/fxCues'
+import { initSwapsOf, isBattleFold, liveGoalsOf, liveHitsOf, reportTransitions, sceneActOf, transitionOfBeat } from '../fx/classify'
 import { modeOf } from '../../core/battle/rules'
 import { districtStatesAt, isStandingState } from '../../core/rules/district'
 import { segmentOf } from '../../core/util/time'
@@ -42,8 +44,8 @@ const REPORT_WHY: Record<ReportCueOn, string> = { money_in: '錢變多', money_o
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
-/** 這份報告的整份的音碰到哪幾個（照 REPORT_SLOTS 的順序）。 */
-function reportOns(report: Report, pc: string | null): ReportCueOn[] {
+/** 這份報告的整份的音碰到哪幾個（照 REPORT_SLOTS 的順序）。特效（shell/fx）的錢、成長、拿到東西用同一個判斷。 */
+export function reportOns(report: Report, pc: string | null): ReportCueOn[] {
   const changes: readonly Change[] = Array.isArray(report.changes) ? report.changes : []
   let money = 0
   let level = false
@@ -83,14 +85,37 @@ export function beatSlotOf(beat: TimelineBeat): { slot: string; why: string } | 
 }
 
 /**
+ * 成人場景、直播、轉場的拍子（fx-1；和特效同一個分類，shell/fx/classify.ts）：成人場景的報告（adult）照場景的動作，
+ * 其餘的看轉場與收播那一拍的目標達成。都不是回傳 undefined（交給 beatSlotOf；成人場景的報告只剩骰）。
+ */
+function fxBeatSlot(report: Report, beat: TimelineBeat): { slot: string; why: string } | null | undefined {
+  const tr = transitionOfBeat(beat)
+  if (tr) return { slot: FX_TRANSITION_SLOTS[tr], why: `拍子 ${beat.tag}` }
+  if (report.adult === true) {
+    const act = sceneActOf(beat)
+    if (act) return { slot: FX_SCENE_SLOTS[act], why: `場景 ${beat.tag}` }
+    if (initSwapsOf(beat).length > 0) return { slot: FX_SCENE_SLOTS.init_swap, why: '場景 主動權易手' }
+  }
+  if (liveGoalsOf(beat) > 0) return { slot: FX_LIVE_SLOTS.goal, why: '直播 目標達成' }
+  if (report.adult === true) {
+    const degree = beat.roll?.degree
+    return degree && ROLL_SLOTS[degree] ? { slot: ROLL_SLOTS[degree], why: `骰 ${degree}` } : null
+  }
+  return undefined
+}
+
+/**
  * 一串新提交的報告 → 音效提示，照報告與拍子的順序（同一份先整份、再逐拍）。被收回的報告（retracted）不出聲。
  * 每一拍最多一個；每份報告最多 audio_rule.max_report_cues 個整份的、max_beat_cues 個拍子的。種類是 system 的報告沒有整份的音。
+ * 整份的照這個順序挑：轉場（潛入、拔線、進到另一個街區）、直播（打賞、彈幕暴增、炎上）、錢、升級、拿到東西（fx-1）。
+ * 戰鬥結束收成的那一份（battle 的 fold）不逐拍出（每一步已經出過；fx-1 順手修）。
  * 不管這一槽有沒有素材都出（玩家可能換過；播放層找不到檔就不出聲）。
  */
 export function cuesOf(k: Kernel, state: GameState, reports: readonly Report[]): AudioCue[] {
   const rule = audioRuleOf(k.content)
   const out: AudioCue[] = []
   const pc = state.pc
+  const live = liveHitsOf(k, state, reports)
   const cue = (slot: string, report: Report, beat: number, why: string): AudioCue => {
     const info = audioSlotOf(slot)!
     const asset = k.content.get<AudioAssetEntry>(AUDIO_ASSET_KIND, slot)
@@ -100,14 +125,19 @@ export function cuesOf(k: Kernel, state: GameState, reports: readonly Report[]):
   for (const report of reports) {
     if (!report || report.retracted) continue
     if (report.kind !== 'system') {
-      for (const on of reportOns(report, pc).slice(0, rule.max_report_cues)) {
-        out.push(cue(REPORT_SLOTS.find((r) => r.on === on)!.slot, report, -1, REPORT_WHY[on]))
-      }
+      const whole: Array<{ slot: string; why: string }> = [
+        ...reportTransitions(report).map((t) => ({ slot: FX_TRANSITION_SLOTS[t.act], why: `轉場 ${t.act}` })),
+        ...(live.get(report.id) ?? []).map((h) => ({ slot: h.act === 'tip' && h.size === 'big' ? FX_LIVE_SLOTS.tip_big : FX_LIVE_SLOTS[h.act], why: `直播 ${h.act}` })),
+        ...reportOns(report, pc).map((on) => ({ slot: REPORT_SLOTS.find((r) => r.on === on)!.slot, why: REPORT_WHY[on] })),
+      ]
+      for (const w of whole.slice(0, rule.max_report_cues)) out.push(cue(w.slot, report, -1, w.why))
     }
+    if (isBattleFold(report)) continue
     let beats = 0
     const timeline = Array.isArray(report.timeline) ? report.timeline : []
     for (let i = 0; i < timeline.length && beats < rule.max_beat_cues; i++) {
-      const hit = beatSlotOf(timeline[i]!)
+      const fx = fxBeatSlot(report, timeline[i]!)
+      const hit = fx === undefined ? beatSlotOf(timeline[i]!) : fx
       if (!hit) continue
       out.push(cue(hit.slot, report, i, hit.why))
       beats++

@@ -7,6 +7,7 @@
 // - 最高準則：玩家匯入的音檔、世界包裡的素材原樣用，只查格式；授權欄不擋（內建資料的授權由資料測試要求）。
 //
 // 外殼（shell/audio）照這些表從報告與狀態推出「該放哪一槽」；播放層（ui/src/audio）照著播。都不進存檔、不用遊戲的亂數。
+// 成人場景、直播、轉場的拍子和特效同一個分類（fx-1；core/content/fxCues.ts 的表、shell/fx/classify.ts），新的 19 槽與合成音也在這裡。
 
 import type { BattleEvent, Degree, SegmentId } from '../types'
 import { BATTLE_EVENTS, SEGMENT_IDS } from '../types'
@@ -92,6 +93,27 @@ export const AUDIO_SLOTS: readonly AudioSlotDef[] = [
   slot('sfx_net_jack_out', 'sfx', 'net', '拔線離開'),
   slot('sfx_net_admin', 'sfx', 'net', '管理行動'),
   slot('sfx_deep', 'sfx', 'net', '深海的地形：呼名、花粉、繫線'),
+  // ---- 成人場景與直播（fx-1：和特效同一個分類，core/content/fxCues.ts）----
+  slot('sfx_scene_lead', 'sfx', 'activity', '成人場景：主導、加快'),
+  slot('sfx_scene_yield', 'sfx', 'activity', '成人場景：迎合'),
+  slot('sfx_scene_tease', 'sfx', 'activity', '成人場景：挑逗、換衣服'),
+  slot('sfx_scene_hold', 'sfx', 'activity', '成人場景：克制、放慢'),
+  slot('sfx_scene_position', 'sfx', 'activity', '成人場景：換體位'),
+  slot('sfx_scene_link', 'sfx', 'activity', '成人場景：部位接上（建立連接）'),
+  slot('sfx_scene_talk', 'sfx', 'activity', '成人場景：說話'),
+  slot('sfx_scene_climax', 'sfx', 'activity', '成人場景：高潮、失神'),
+  slot('sfx_scene_swap', 'sfx', 'activity', '成人場景：主動權換手'),
+  slot('sfx_live_tip', 'sfx', 'activity', '直播：收到打賞'),
+  slot('sfx_live_tip_big', 'sfx', 'activity', '直播：收到一大筆打賞'),
+  slot('sfx_live_flood', 'sfx', 'activity', '直播：彈幕暴增（觀看往上一檔）'),
+  slot('sfx_live_goal', 'sfx', 'activity', '直播：目標達成'),
+  slot('sfx_live_flame', 'sfx', 'activity', '直播：炎上（熱度往下掉）'),
+  // ---- 轉場（fx-1；開打、拔線用戰鬥與內海的那兩槽）----
+  slot('sfx_enter_block', 'sfx', 'common', '進到另一個街區'),
+  slot('sfx_dive', 'sfx', 'common', '潛入內海'),
+  slot('sfx_scene_start', 'sfx', 'common', '成人場景開始'),
+  slot('sfx_live_start', 'sfx', 'common', '開始直播'),
+  slot('sfx_quest_start', 'sfx', 'common', '任務開始'),
   // ---- 音樂 ----
   slot('bgm_title', 'bgm', 'title', '標題畫面'),
   slot('bgm_day', 'bgm', 'city', '在城裡（白天；沒有更細的槽時）'),
@@ -307,6 +329,9 @@ export const SYNTH_PRESETS = [
   'success', 'fail', 'crit_success', 'fumble', 'coin', 'pay', 'pickup', 'levelup',
   'start', 'fanfare', 'defeat', 'hit', 'crit', 'graze', 'miss', 'block', 'break', 'shield', 'down', 'ally_down',
   'pulse', 'heal', 'reload', 'whoosh', 'status', 'skill', 'summon', 'beep', 'glitch', 'alarm', 'chime',
+  // fx-1：成人場景、直播、轉場（fx-3 會重做；先聽得出不同）
+  'sway', 'yield', 'tease', 'breath', 'shift', 'heartbeat', 'whisper', 'climax', 'flip',
+  'tip', 'jackpot', 'chatter', 'goal', 'flame', 'arrive', 'dive', 'allure', 'onair', 'mission',
 ] as const
 export type SynthPreset = (typeof SYNTH_PRESETS)[number]
 
@@ -320,6 +345,10 @@ export const SYNTH_NOTES: Readonly<Record<SynthPreset, string>> = {
   shield: '立起來的嗡聲', down: '往下掉的重音', ally_down: '低沉的警示',
   pulse: '一下心跳般的低脈衝', heal: '柔和的往上', reload: '機械的兩下', whoosh: '移動的風聲', status: '怪異的顫音', skill: '亮的一聲',
   summon: '展開的機械聲', beep: '短嗶', glitch: '數位的雜訊', alarm: '警報', chime: '鐘聲',
+  sway: '低的往上推一下', yield: '柔軟的往下滑', tease: '輕快的兩下撥弦', breath: '長的吐氣聲', shift: '翻身的布料摩擦',
+  heartbeat: '兩下心跳加一聲亮的連上', whisper: '很輕的氣音', climax: '往上衝的琶音收在一個長音', flip: '一上一下的翻面',
+  tip: '一聲清脆的投幣', jackpot: '一串往上的硬幣', chatter: '一陣密集的短嗶', goal: '亮的三連音', flame: '低沉的燒起來的雜訊',
+  arrive: '到站的兩聲提示', dive: '往下沉的掃頻加水聲', allure: '慢的往上滑', onair: '開播的兩聲嗶加嗡聲', mission: '任務開始的號角',
 }
 
 export const SYNTH_PREFIX = 'synth:'
