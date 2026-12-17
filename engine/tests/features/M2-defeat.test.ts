@@ -542,7 +542,8 @@ describe('接受：activity.end（kind defeat）', () => {
     expect(Object.keys(log[0]!.result).sort()).toEqual(['battle', 'event', 'fails_commission', 'kind', 'option', 'version'])
     // 處理函式回傳的句子進了結果
     expect(accept!.narration!.results).toContain('發起的人收到了戰敗的結果')
-    expect(accept!.outcome.summary).toMatch(/委託算失敗/)
+    // 0kg：發起的人不是委託（這裡是 caller），摘要不說委託的事；說不說見 0kg.test.ts
+    expect(accept!.outcome.summary).toBe('你接受了這個結果。')
   })
 
   it('選項寫了 no_fail 時是 false（事件預設算失敗）；寫了 fail 時是 true（事件預設不算）', async () => {
@@ -552,7 +553,7 @@ describe('接受：activity.end（kind defeat）', () => {
     expect(defeatOf(a.g.state)!.fails_commission).toBe(false)
     const [accept] = a.g.commit(acceptDefeat(a.g.k, a.g.state))
     expect(log[0]!.result.fails_commission).toBe(false)
-    expect(accept!.outcome.summary).toMatch(/委託還在/)
+    expect(accept!.outcome.summary).toBe('你接受了這個結果。')
     const b = await play({ faction: 'hizakura', events: ev([], false), features: [caller(log)], ext: origin })
     pickOpt(b.g, 'o2')
     b.g.commit(acceptDefeat(b.g.k, b.g.state))

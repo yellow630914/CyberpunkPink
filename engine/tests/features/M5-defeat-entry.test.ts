@@ -564,7 +564,7 @@ describe('沒有任何事件可演：當場當成接受了結果', () => {
     expect(actions(reports)).toEqual(['defeat.accept'])
     expect(HEARD[0]!.result.fails_commission).toBe(false)
     expect(g.state.ext.host).toBeDefined()
-    expect(reports[0]!.outcome.summary).toContain('委託還在')
+    expect(reports[0]!.outcome.summary).toBe('沒有對得上的戰敗事件，直接當成接受了結果。') // 0kg：發起的人不是委託，不說委託
   })
 
   it('沒有發起的人（沒有人聽）也走得完；事件被篩選全部擋掉、沒有通用的也一樣', () => {

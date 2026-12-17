@@ -51,9 +51,22 @@ async function freeAction() {
   if (why.value) { warn(why.value); return }
   const text = freeText.value.trim()
   if (!text) { ui.toast('先寫下想做什麼。事件要回應才會結束（這個視窗沒有關閉鈕）：選一個選項，或寫下你要做的別的事。', 'warn'); return }
-  const r = await e.event.free(text)
-  if (r.status === 'refused') { ui.toast(r.reason ?? '現在做不了這件事。', 'warn'); return }
+  // 0kg：以前只有 refused 會說話；busy（上一條鏈還在跑）、paused（判定停在半路）、cancelled，以及引擎丟錯，都是靜靜地什麼也沒發生，玩家以為按鈕壞了。
+  // 沒做成就留著寫好的字，說出原因；做成了事件卻還開著，也說一聲
+  let r: Awaited<ReturnType<typeof e.event.free>>
+  try { r = await e.event.free(text) } catch (err) { ui.toast(`這一步沒做成：${err instanceof Error ? err.message : String(err)}`, 'warn'); return }
+  const note = FREE_NOT_DONE[r.status as string]
+  if (r.status === 'refused' || r.status === 'busy') { ui.toast(r.reason ?? note ?? '現在做不了這件事。', 'warn'); return }
+  if (note) { ui.toast(note, 'warn'); return }
   freeText.value = ''
+  if (e.event.view() !== null) ui.toast('你寫的做完了，但這件事還沒結束：選一個選項，或換個寫法再試一次。', 'warn')
+}
+/** 「我要做別的」沒做成時的說明（引擎沒給原因的狀態；0kg） */
+const FREE_NOT_DONE: Record<string, string> = {
+  paused: '這一步停在半路沒跑完（寫的字還留著）：用畫面上的「重試」或「改用規則」接著做。',
+  cancelled: '這一步被取消了，事件還開著：再寫一次，或選一個選項。',
+  idle: '這一步沒有開始，事件還開著：再按一次。',
+  running: '上一條任務鏈還在跑，等它跑完再試。',
 }
 function ok() { result.value = null; ui.eventResult = null; emit('dismiss') }
 const warn = (why: string) => ui.toast(why, 'warn')

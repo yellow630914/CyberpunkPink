@@ -508,7 +508,7 @@ describe('白箱 保釋與被贖回（SKILL_TREES 掮客：保釋；features/abi
     const o = opts.flatMap((r) => r.result).find((x) => (x as Rec | undefined)?.id === 'ransom') as Rec
     expect(o.changes).toEqual([{ op: 'ext', key: 'ransom', value: null }])
     expect(o.desc).toMatch(/^付 0 C\$，隊上的人叫來的人/)
-    expect(o.summary).toMatch(/這一趟的委託還在。$/)
+    expect(o.summary).toMatch(/沒有經歷戰敗事件。$/) // 0kg：沒有發起的委託，不說委託的事
     expect(o.blocks).toEqual([])
   })
 })

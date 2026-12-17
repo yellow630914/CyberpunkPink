@@ -21,7 +21,7 @@ import { inlineEvent, playSkipped, possibleTakes, rewriteEffects } from './body'
 import type { Rewrite } from './body'
 import { locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
 import type { DefeatEventEntry, DefeatOption, DefeatStage, PendingDefeat, PlayedResult } from './model'
-import { DISCONNECT_EVENT, ENTRY_ACTIVITY, EVENT_ACTIVITY, EXT, KIND, OWNER, STAGE_KIND, defeatOf, moneyLimit, stageOf } from './model'
+import { DISCONNECT_EVENT, ENTRY_ACTIVITY, EVENT_ACTIVITY, EXT, KIND, OWNER, STAGE_KIND, commissionNote, defeatOf, moneyLimit, stageOf } from './model'
 
 // ---- 掛點（兩邊不互相 import：型別用 declare module 補在核心的掛點表上） ----
 
@@ -402,7 +402,7 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), party: [], timeline,
     changes: [...changes, ...end.changes, ...closing(pending)],
-    outcome: { result: 'accepted', summary: fails ? '你接受了這個結果。這一趟的委託算失敗。' : '你接受了這個結果。這一趟的委託還在。' },
+    outcome: { result: 'accepted', summary: `你接受了這個結果。${commissionNote(pending.origin, fails)}` },
     narration: { results },
     ...(thenLaunch.length ? { launch: thenLaunch } : {}),
   }

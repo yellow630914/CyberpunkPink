@@ -17,6 +17,16 @@ export const STAGE_KIND = 'stage'
 export type Raw = Record<string, unknown>
 
 /**
+ * 接受戰敗時摘要尾巴的「委託」那一句（0kg）：只有發起這一場的是委託（origin.by 是 commission，或 origin.ext.commission 有 id）才說；
+ * 任務（quest）、事件、街上的戰鬥沒有委託可失敗，不說（以前一律說「這一趟的委託算失敗」，任務戰鬥輸了手上沒有委託也這樣寫）。
+ * 回傳含前面空格以外的完整一句；不說時回傳空字串。
+ */
+export function commissionNote(origin: Pick<Origin, 'by' | 'ext'> | undefined, fails: boolean): string {
+  const inCommission = !!origin && (origin.by === 'commission' || typeof origin.ext?.commission === 'string')
+  return inCommission ? (fails ? '這一趟的委託算失敗。' : '這一趟的委託還在。') : ''
+}
+
+/**
  * 一個版本：text 加 stages（事件的格式，寫法同 M2-event-run），或舊的寫法 effects（M1：只有一段、一個選項）。
  * 也收 options（只有一段的簡寫，同事件）。三種至多寫一種。
  *

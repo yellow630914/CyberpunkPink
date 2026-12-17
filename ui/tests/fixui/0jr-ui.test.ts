@@ -49,6 +49,6 @@ describe('0jr-B', () => {
   })
   it('鎖住的視窗點到狀態列那一帶會說明為什麼不能存讀', () => {
     const s = readFileSync('src/components/Dialog.vue', 'utf8')
-    expect(s).toContain('現在不能存檔或讀檔')
+    expect(s).toContain('現在不能開存檔與讀檔的視窗')
   })
 })
