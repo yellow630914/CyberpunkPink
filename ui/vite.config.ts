@@ -10,6 +10,9 @@ export default defineConfig({
   // 依賴預先打包的快取放系統暫存資料夾（使用者 2026-12-04）：Windows 上專案在「文件」底下時，
   // 受控資料夾存取／OneDrive／防毒會擋 esbuild 寫 node_modules/.vite（Access is denied）。
   cacheDir: join(tmpdir(), 'cyberpunkpink-vite'),
+  // 三家 AI 的 SDK 是第一次連線時才動態載入：開機就先打包好，不然開發伺服器中途重新打包，舊頁面載不到（Failed to fetch dynamically
+  // imported module），測試連線一毫秒就失敗、被說成「連不到這個服務」（0kh，使用者 2026-12-17）。
+  optimizeDeps: { include: ['openai', '@anthropic-ai/sdk', '@google/genai'] },
   plugins: [vue()],
   resolve: { alias: { '@engine': fileURLToPath(new URL('../engine', import.meta.url)) } },
   // 開發伺服器固定 5317（使用者 2026-12-04：預設的 5173 跟 Elondia 撞）；strictPort：被佔用就直接報錯，不默默換埠。
