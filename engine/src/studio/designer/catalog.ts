@@ -4,7 +4,7 @@
 import type {
   DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
-import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES } from '../../shell/ai/questDesigner'
+import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, isAdultDesign } from '../../shell/ai/questDesigner'
 import type { WorldView } from '../world/types'
 import { DESIGNER_ENEMIES_MAX, DESIGNER_ITEMS_MAX, DESIGNER_ITEM_CATEGORIES } from './types'
 
@@ -14,8 +14,6 @@ const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 const byId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-/** 成人路由：玩家選了題材標籤（同 shell/ai/questDesigner 的 isAdultDesign；QD-1 的那個合併後可以改成 import） */
-const isAdult = (s: DesignerSettings): boolean => Array.isArray(s.tags) && s.tags.length > 0
 
 /** 一個種類生效的那一層（沒有的種類是空陣列；被玩家的包拿掉的 buildView 已經去掉了）。 */
 function winners(view: WorldView, kind: string): Rec[] {
@@ -121,7 +119,7 @@ export function designerCatalog(view: WorldView, settings: DesignerSettings): De
     attrs: winners(view, 'attribute').map((a) => row(a, str(a.desc))).sort(byId),
     skills: winners(view, 'skill').map((s) => row(s, str(s.desc))).sort(byId),
     enemies,
-    defeats: isAdult(settings) ? winners(view, 'defeat_event').map((d) => row(d, str(d.kind))).sort(byId) : [],
+    defeats: isAdultDesign(settings) ? winners(view, 'defeat_event').map((d) => row(d, str(d.kind))).sort(byId) : [],
     items,
     boardTextMax,
   }

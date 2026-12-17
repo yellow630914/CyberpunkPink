@@ -750,7 +750,7 @@ function facilityRef(p: Problems, cat: Catalog, block: string, facility: string,
 /**
  * 大綱的驗證（對輸入裡的目錄）：id 都在目錄裡；設施是那個街區的鍵；beats 2～8 個；key、slug 是英文小寫、數字、底線，key 不重複；
  * after 指得到、不指自己、不繞圈、至少一點的 after 是空的；至少一個結局、結局的 key 不重複；board 開頭的字不超過 boardTextMax；
- * 開頭的種類用到的欄位要有（npc 要人、block 要街區、board 要字）。多的欄位是錯。全部過才回 ok（原樣，不給 clamps）。
+ * 開頭的種類用到的欄位要有（npc 要人、block 要街區、board 要字，而且 district 或 block 寫一個）。多的欄位是錯。全部過才回 ok（原樣，不給 clamps）。
  */
 export function checkOutline(raw: unknown, input: DesignerOutlineInput): TaskCheck<DesignerOutline> {
   const p = new Problems()
@@ -774,6 +774,7 @@ export function checkOutline(raw: unknown, input: DesignerOutlineInput): TaskChe
     if (district) p.ref(district, cat.districts, '區', 'start.district')
     if (kind === 'npc' && npc === '') p.add('start.npc', 'npc 開頭要填人')
     if (kind === 'block' && block === '') p.add('start.block', 'block 開頭要填街區')
+    if (kind === 'board' && district === '' && block === '') p.add('start.district', 'board 開頭要寫貼在哪裡（district 或 block 填一個）')
     if (kind === 'board' && text !== null) {
       if (text.trim() === '') p.add('start.text', 'board 開頭要寫牆報上的一行字')
       else if (cat.boardTextMax !== null && Array.from(text).length > cat.boardTextMax) p.add('start.text', `牆報板的字最多 ${cat.boardTextMax} 字（拿到 ${Array.from(text).length} 字）`)

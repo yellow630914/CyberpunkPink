@@ -1,5 +1,5 @@
 // QD-2 第 1～3 部分（dev/work/QD-2.md；dev/adr/0125）：任務設計師的 studio 那一半——切目錄、組任務線、整條檢查與錯誤字。
-// 第 4 部分（三個階段的編排 run.ts）的測試留在 engine/tests/pending/QD-2-designer.test.ts，等 QD-1 合併後再做。
+// 第 4 部分（三個階段的編排 run.ts）的測試在 engine/tests/studio/QD-2-run.test.ts。
 //
 // 規格（ADR 決定第 2～5 節）：
 //   目錄照玩家選的區切；AI 不寫旗標、complete、id，程式照大綱的 after、ends 接（葉子沒寫結局的自己接）；效果轉成物件寫法；不夾值。

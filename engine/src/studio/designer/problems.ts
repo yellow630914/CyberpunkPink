@@ -2,7 +2,7 @@
 
 import type { ContentEntry } from '../../core'
 import type { DesignerCatalog, DesignerRow, DesignerStage } from '../../shell/ai/questDesigner'
-import { DESIGNER_SUGGEST } from '../../shell/ai/questDesigner'
+import { DESIGNER_SUGGEST, nearestIds } from '../../shell/ai/questDesigner'
 import { checkEntryInPack } from '../world/check'
 import type { WorldContext, WorldProblem } from '../world/types'
 import type { DesignerProblem, QuestDesign } from './types'
@@ -27,30 +27,7 @@ export function stageOfPath(path: string): DesignerStage | null {
   return null
 }
 
-// ---- 「查不到」後面附目錄裡最像的幾個 ----
-// 暫時自己寫一份：QD-1 的 shell/ai/questDesigner.ts 會匯出 nearestIds（階段內的錯誤也用）；合併後換成 import 它。
-
-function distance(a: string, b: string): number {
-  const x = [...a.toLowerCase()]
-  const y = [...b.toLowerCase()]
-  let prev = Array.from({ length: y.length + 1 }, (_, j) => j)
-  for (let i = 1; i <= x.length; i++) {
-    const cur = [i]
-    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1))
-    prev = cur
-  }
-  return prev[y.length]!
-}
-
-function nearest(word: string, rows: readonly DesignerRow[], n: number): DesignerRow[] {
-  const w = word.toLowerCase()
-  const score = (r: DesignerRow): number => (r.id.toLowerCase() === w || r.name.toLowerCase() === w ? -1 : Math.min(distance(word, r.id), distance(word, r.name)))
-  return rows
-    .map((r) => ({ r, s: score(r) }))
-    .sort((a, b) => a.s - b.s || (a.r.id < b.r.id ? -1 : a.r.id > b.r.id ? 1 : 0))
-    .slice(0, n)
-    .map((x) => x.r)
-}
+// ---- 「查不到」後面附目錄裡最像的幾個（nearestIds 是 shell 匯出的，階段內的錯誤也用同一個）----
 
 const GROUP_OF_NOUN: Readonly<Record<string, keyof DesignerCatalog>> = {
   人: 'npcs', NPC: 'npcs', 街區: 'blocks', 區: 'districts', 要地: 'sites', 敵人: 'enemies',
@@ -65,7 +42,7 @@ function withSuggestions(text: string, catalog: DesignerCatalog): string {
   if (!m) return text
   const rows = catalog[GROUP_OF_NOUN[m[1]!]!] as readonly DesignerRow[] | undefined
   if (!Array.isArray(rows) || rows.length === 0) return text
-  const near = nearest(m[2]!, rows, DESIGNER_SUGGEST).map((r) => (r.name === '' || r.name === r.id ? r.id : `${r.id}（${r.name}）`))
+  const near = nearestIds(m[2]!, rows, DESIGNER_SUGGEST).map((r) => (r.name === '' || r.name === r.id ? r.id : `${r.id}（${r.name}）`))
   if (near.length === 0) return text
   const at = m.index + m[0].length
   return `${text.slice(0, at)}；可以用：${near.join('、')}${text.slice(at)}`

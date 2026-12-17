@@ -318,6 +318,11 @@ describe('大綱的驗證（checkOutline，對輸入裡的目錄；ADR 決定第
     expect(bad((o) => { o.start = { kind: 'board', npc: '', block: '', facility: '', district: 'hive', text: '' } }).length).toBeGreaterThan(0)
     expect(bad((o) => { o.start = { kind: 'board', npc: '', block: '', facility: '', district: 'hive', text: '字'.repeat(41) } }).length).toBeGreaterThan(0)
     expect(errorsOf(checkOutline({ ...json(OUTLINE), start: { kind: 'board', npc: '', block: '', facility: '', district: 'hive', text: '字'.repeat(40) } }, outlineIn()))).toEqual([])
+    // board 開頭要寫貼在哪裡：district 或 block 至少一個（遊戲的任務線檢查本來就要求）
+    const boardAt = (district: string, block: string) => checkOutline({ ...json(OUTLINE), start: { kind: 'board', npc: '', block, facility: '', district, text: '有人在找人' } }, outlineIn())
+    expect(errorsOf(boardAt('', '')).join('\n')).toContain('district 或 block')
+    expect(errorsOf(boardAt('hive', ''))).toEqual([])
+    expect(errorsOf(boardAt('', 'b_hive_atrium'))).toEqual([])
   })
 
   it('多的欄位、不是物件都是錯；錯誤一條一句、不換行', () => {

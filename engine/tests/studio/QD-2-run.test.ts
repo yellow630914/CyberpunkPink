@@ -1,17 +1,16 @@
 // QD-2 第 4 部分（dev/work/QD-2.md；dev/adr/0125）：任務設計師的三個階段編排（run.ts：startDesign、runOutline、editOutline、runRest、runFix）。
-// 要 QD-1 做完（任務登記、previousError、假的服務商的稿）才會過；QD-1 合併後再做 run.ts，做完把這個檔搬到 engine/tests/studio/QD-2-run.test.ts。
-// 第 1～3 部分（目錄、組合、整條檢查與錯誤字）已經在 engine/tests/studio/QD-2-designer.test.ts。
+// 第 1～3 部分（目錄、組合、整條檢查與錯誤字）在 engine/tests/studio/QD-2-designer.test.ts。
 //
 // 規格（ADR 決定第 2～6、8 節）：
 //   三個階段照順序跑；自動回送最多 1 輪（大綱不自動回送），之後交給玩家（runFix）。函式都回新的一份，不改傳進來的；永遠不丟錯。
 // 世界用正式世界（engine/packs/base/pack.json）＋規則包，玩家的包是空的；AI 用假的服務商。
 
 import { describe, expect, it, vi } from 'vitest'
-import * as studio from '../../src/studio'
+import { editOutline, runFix, runOutline, runRest, startDesign } from '../../src/studio'
 import type { DesignerProblem, QuestDesign } from '../../src/studio'
 import type { DesignerNode, DesignerOutline, DesignerSettings } from '../../src/shell/ai/questDesigner'
 import { FakeProvider, buildView, goodReply, inputOf, sectionOf } from '../../src'
-import type { AiRequest, WorldContext, WorldView } from '../../src'
+import type { AiRequest, WorldContext } from '../../src'
 import { makeGame, makePack } from '../../src/testkit'
 import { RULES_PACK } from '../../data'
 import { PROMPT_DEFAULTS } from '../../data/prompts'
@@ -22,19 +21,6 @@ import { allFeatures } from '../../src/features'
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
 type Rec = Record<string, any>
-
-/** QD-2 要匯出的函式（做完之前是 undefined：測試照預期失敗）。 */
-const need = <F,>(name: string): F => {
-  const f = (studio as Rec)[name]
-  if (typeof f !== 'function') throw new Error(`還沒做的函式：${name}（QD-2）`)
-  return f as F
-}
-const startDesign = (view: WorldView, s: DesignerSettings) => need<(v: WorldView, s: DesignerSettings) => QuestDesign>('startDesign')(view, s)
-const editOutline = (d: QuestDesign, o: DesignerOutline) => need<(d: QuestDesign, o: DesignerOutline) => QuestDesign>('editOutline')(d, o)
-type Run = (...a: unknown[]) => Promise<QuestDesign>
-const runOutline = (g: unknown, d: QuestDesign, o?: Rec) => need<Run>('runOutline')(g, d, o)
-const runRest = (g: unknown, c: WorldContext, pack: string, d: QuestDesign, o?: Rec) => need<Run>('runRest')(g, c, pack, d, o)
-const runFix = (g: unknown, c: WorldContext, pack: string, d: QuestDesign, o?: Rec) => need<Run>('runFix')(g, c, pack, d, o)
 
 const TASK = 'quest_designer'
 const PACK = 'mine'
@@ -93,7 +79,7 @@ const fakeEnemyNodes = (): DesignerNode[] => {
   return n
 }
 
-describe('不變式（待編號）：三個階段照順序跑；函式回新的一份、不改傳進來的；請求紀錄累積', () => {
+describe('不變式 3769：三個階段照順序跑；函式回新的一份、不改傳進來的；請求紀錄累積', () => {
   it('startDesign → runOutline → runRest：三個階段都 done、組好一條、整條沒有錯、紀錄一次請求一筆', async () => {
     const fake = new FakeProvider()
     const { game } = newGame(fake)
@@ -148,7 +134,7 @@ describe('不變式（待編號）：三個階段照順序跑；函式回新的�
   })
 })
 
-describe('不變式（待編號）：每階段自動重試 2 次之後交給玩家；AI 關著照實說；取消留著之前的稿', () => {
+describe('不變式 3770：每階段自動重試 2 次之後交給玩家；AI 關著照實說；取消留著之前的稿', () => {
   it('大綱三次都驗不過：大綱 failed、錯誤一條一句、outcome failed；紀錄有三筆', async () => {
     const bad = { ...json(OUTLINE), beats: json(OUTLINE.beats).slice(0, 1) }
     const fake = new FakeProvider({ byTask: { [TASK]: [{ json: bad }, { json: bad }, { json: bad }] } })
@@ -182,7 +168,7 @@ describe('不變式（待編號）：每階段自動重試 2 次之後交給玩�
   })
 })
 
-describe('不變式（待編號）：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修', () => {
+describe('不變式 3771：整條檢查之後自動回送最多 1 輪（帶 <draft> 與那幾條錯），大綱不自動回送；之後玩家按才再修', () => {
   it('任務點一直交世界裡沒有的敵人：自動回送 1 輪就停，錯誤留給玩家；報酬沒錯、結果格沒變就不重跑', async () => {
     const fake = new FakeProvider({ byTask: { [TASK]: nodesScript(fakeEnemyNodes) } })
     const { game } = newGame(fake)

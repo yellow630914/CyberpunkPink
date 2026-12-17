@@ -10,7 +10,7 @@
   - 第 4 節（編排）要 QD-1 做完（任務登記、`previousError` 那一行、`nearestIds`、`isAdultDesign`）。QD-1 沒做完前，第 4 節的測試會失敗，是正常的。
 - 可以改的路徑：
   - `engine/src/studio/designer/`（新增檔案：建議 `catalog.ts`、`assemble.ts`、`problems.ts`、`run.ts`；`types.ts` 只能加、不能改既有的）、`engine/src/studio/designer/index.ts`（匯出）
-  - 測試搬家：`engine/tests/pending/QD-2-designer.test.ts` → `engine/tests/studio/QD-2-designer.test.ts`
+  - 測試搬家：`engine/tests/studio/QD-2-designer.test.ts、tests/studio/QD-2-run.test.ts` → `engine/tests/studio/QD-2-designer.test.ts`
 - 可以用的介面：
   - 型別與常數：`shell/ai/questDesigner.ts`（`DesignerSettings`、`DesignerCatalog`、`DesignerOutline`、`DesignerNode`、`DesignerSlot`、`DesignerSlotReward`、`QuestDesignerInput`、`DESIGNER_*`、`QUEST_DESIGNER_TASK`、`QUEST_DESIGNER_CHAIN`）；QD-1 做完後的 `nearestIds`、`isAdultDesign`。
   - 世界編輯器：`WorldView`、`WorldContext`、`WorldProblem`（`studio/world/types.ts`）；`buildView`、`uniqueId`、`takenIds`（`studio/world/view.ts`）；`checkEntryInPack(ctx, packId, 'quest', entry)`（`studio/world/check.ts`，回 `{ self, elsewhere, hasErrors }`）。
@@ -20,7 +20,7 @@
   - 不夾值、不掃字（最高準則）：AI 交的數字與字原樣組進任務線。
   - 不寫旗標以外的條件；不新增前綴；不改 `checkEntryInPack` 與世界編輯器既有的函式。
   - 不改 `ui/`、外殼（`shell/`，那是 cpp-architect）。
-- 驗收測試：`engine/tests/pending/QD-2-designer.test.ts` 全過（`cd engine && npx vitest run -c vitest.pending.config.ts tests/pending/QD-2-designer.test.ts`）；另跑 `engine/tests/studio/M7-studio-world.test.ts` 與 `npx tsc --noEmit -p .`。不跑整套。
+- 驗收測試：`engine/tests/studio/QD-2-designer.test.ts、tests/studio/QD-2-run.test.ts` 全過（`cd engine && npx vitest run -c vitest.pending.config.ts tests/studio/QD-2-designer.test.ts、tests/studio/QD-2-run.test.ts`）；另跑 `engine/tests/studio/M7-studio-world.test.ts` 與 `npx tsc --noEmit -p .`。不跑整套。
 - 完成時回報：改了哪些檔、測試結果、遇到的規格問題；不變式寫「（待編號）」，列在回報裡。
 
 ## 1. 目錄（`catalog.ts`）
@@ -87,4 +87,4 @@ export async function runFix(game: Game, ctx: WorldContext, packId: string, desi
 
 ## 5. 不變式（待編號）
 
-見 `engine/tests/pending/QD-2-designer.test.ts` 的 describe 標題。
+見 `engine/tests/studio/QD-2-designer.test.ts、tests/studio/QD-2-run.test.ts` 的 describe 標題。
