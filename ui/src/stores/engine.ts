@@ -4041,6 +4041,8 @@ export const useEngine = defineStore('engine', () => {
     enabled: (): boolean => { void aiTick.value; return game.settings.ai },
     /** 各任務現在指到哪個來源（引擎設定的 src；任務 id → 來源名，沒指的不在表裡）：測試與設定頁核對用 */
     taskSources: (): Record<string, string> => { void aiTick.value; return { ...game.settings.src } },
+    /** 這個任務沒指定來源時實際用哪個（引擎的 defaultNameFor：預設的名字不存在就退回判定用的來源或第一個來源；0kh）：設定頁的「預設（…）」照它寫 */
+    defaultSource: (task: string): string => { void aiTick.value; return game.hub.defaultNameFor(game.settings, task) },
     /** 這個判讀現在會不會問 AI（總開關與該判讀的開關都開；引擎的 intentOn） */
     intentOn: (id: string): boolean => { void aiTick.value; return game.settings.ai && intentOn(game.settings, id) },
     /** 這一槽現在會不會問 AI（總開關、該槽的開關與舊的背景開關都開；引擎的 textOn） */

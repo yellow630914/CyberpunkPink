@@ -5276,3 +5276,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3799 | QD-7：取消的字照有沒有稿；重跑時舊的字清掉。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
 | 3800 | QD-7：點名名單只列已選區的人，有搜尋框。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
 | 3801 | QD-7：還沒存的那一筆在清單上顯示標題，不是 id。 | QD-7 | ui/tests/editor/QD-7-ui.test.ts |
+| 3802 | 0kh：沒指定來源時，預設的名字不存在就退回判定用的來源，再退回第一個接得上的來源，不指到不存在的名字。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
+| 3803 | 0kh：文字模型來源的 where 與 name 一致：成人路由有指定寫「成人路由」；沒指定退回一般的，要寫退回一般的哪一列。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
+| 3804 | 0kh：runTask 回 fallback 時，現在的來源真的用不上才說「還沒設定好」；用得上就照實說「這一次沒有成功」。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
+| 3805 | 0kh：「重試」用最新的設定重新判斷。 | 0kh | engine/tests/shell/0kh-image-source.test.ts |
+| 3806 | 0kh：服務商的 SDK 載入失敗（動態 import 失敗）要說「載入失敗、請重新整理」，不能被當成「連不到這個服務」。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
+| 3807 | 0kh：設定頁看到的路由等於引擎實際用的：成人路由的下拉改了，引擎的 textSources 就是那個來源；預設的來源名字不存在時，「預設（…）」寫實際退回的來源。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
+| 3808 | 0kh：文字模型來源設定改好以後，舊的「還沒設定好」失敗列不再顯示。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |

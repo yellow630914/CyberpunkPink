@@ -8,7 +8,7 @@ import { claudeModelInfo } from './claudeModels'
 import { pageProtocolNow } from './connectionHint'
 import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks, withSchemaFallback } from './common'
 import type { ProviderDeps, UnstructuredSet } from './common'
-import { classifyError } from './errors'
+import { classifyError, loadSdk } from './errors'
 
 export const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 
@@ -129,7 +129,7 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
     const pageProtocol = (): string => deps.pageProtocol ?? pageProtocolNow()
 
     async function* run(req: AiRequest, signal: AbortSignal, structured: boolean): AsyncGenerator<AiEvent> {
-      const mod = await import('@anthropic-ai/sdk')
+      const mod = await loadSdk(() => import('@anthropic-ai/sdk'))
       const Ctor = (mod.default ?? (mod as unknown as { Anthropic: typeof mod.default }).Anthropic) as typeof Anthropic
       const client = new Ctor({
         ...anthropicClientOptions(source, deps),
@@ -214,7 +214,7 @@ export function makeAnthropic(deps: ProviderDeps, unstructured: UnstructuredSet)
         (e) => classifyError(e, { signal, baseUrl: source.baseUrl, pageProtocol: pageProtocol(), secret: source.apiKey })),
       async listModels({ signal } = {}) {
         try {
-          const mod = await import('@anthropic-ai/sdk')
+          const mod = await loadSdk(() => import('@anthropic-ai/sdk'))
           const Ctor = (mod.default ?? (mod as unknown as { Anthropic: typeof mod.default }).Anthropic) as typeof Anthropic
           const client = new Ctor(anthropicClientOptions(source, deps))
           const page = await client.models.list({ limit: 1000 }, { signal })

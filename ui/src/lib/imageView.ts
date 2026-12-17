@@ -177,6 +177,16 @@ export function isStaleNoService(j: Pick<ImageJobView, 'error' | 'text'>, routeO
   return false
 }
 
+/**
+ * 「文字模型來源沒設定好」的舊失敗（0kh）：原因句是設定改好之前寫的，現在那個來源接得上了（srcOk 是引擎 images.textSources 的答案）就是過期的，列不再顯示
+ * （再按「插圖」「重試」都會用最新的設定重新判斷）。預處理的原因句開頭是「預處理」，其餘是分鏡。
+ */
+export function isStaleNoSource(j: Pick<ImageJobView, 'error' | 'text' | 'errorKind' | 'adult'>, srcOk: (task: 'image_prompt' | 'storyboard', adult: boolean) => boolean): boolean {
+  if (j.errorKind !== 'no_source') return false
+  const task = (j.error ?? j.text ?? '').startsWith('預處理') ? 'image_prompt' : 'storyboard'
+  return srcOk(task, j.adult === true)
+}
+
 /** 這一版在版本清單裡的順位，下載檔名用「v{序號}」（同 versionLabel 的算法；找不到回 1）。 */
 export function versionNumber(versions: readonly ImageVersionMeta[], version: string): number {
   const i = indexOfVersion(versions, version)

@@ -36,10 +36,11 @@ export interface RouteRow {
 export interface RouteSettings { taskSource: Record<string, string>; taskFallback: Record<string, string> }
 
 /** 每個任務一列，照註冊的順序。 */
-export function routeRows(ctx: Pick<PromptsCtx, 'tasks' | 'targets'>, s: RouteSettings): RouteRow[] {
+/** defaultOf 是引擎的「沒指定時實際用哪個」（eng.ai.defaultSource）；沒給用預設表的名字。 */
+export function routeRows(ctx: Pick<PromptsCtx, 'tasks' | 'targets'>, s: RouteSettings, defaultOf?: (task: string) => string): RouteRow[] {
   return [...ctx.tasks.values()].map((t): RouteRow => ({
     id: t.id, name: t.name, size: t.size ?? null, group: ctx.targets.get(t.id)?.groupName ?? '其他',
-    source: s.taskSource[t.id] ?? '', defaultSource: DEFAULT_TASK_SOURCE[t.id] ?? DEFAULT_SOURCE_NAME, fallback: s.taskFallback[t.id] ?? '', adultKey: ADULT_SOURCE_KEY[t.id] ?? null,
+    source: s.taskSource[t.id] ?? '', defaultSource: defaultOf ? defaultOf(t.id) : DEFAULT_TASK_SOURCE[t.id] ?? DEFAULT_SOURCE_NAME, fallback: s.taskFallback[t.id] ?? '', adultKey: ADULT_SOURCE_KEY[t.id] ?? null,
   }))
 }
 

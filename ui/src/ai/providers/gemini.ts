@@ -9,7 +9,7 @@ import type { GoogleGenAI } from '@google/genai'
 import { pageProtocolNow } from './connectionHint'
 import { DEFAULT_MAX_TOKENS, jsonOnlyHint, once, reasoningOf, showThinkingOf, sourceKey, streamOf, withSchemaFallback } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
-import { classifyError } from './errors'
+import { classifyError, loadSdk } from './errors'
 
 type Rec = Record<string, unknown>
 
@@ -133,7 +133,7 @@ export interface SdkOptions { vertexai?: boolean }
 
 /** 用 SDK 建 client（Gemini 與 Vertex 的快速模式共用）。 */
 export async function sdkClient(source: ProviderSource, deps: ProviderDeps, o: SdkOptions = {}): Promise<GoogleGenAI> {
-  const mod = await import('@google/genai')
+  const mod = await loadSdk(() => import('@google/genai'))
   return new mod.GoogleGenAI({
     apiKey: source.apiKey ?? '',
     ...(o.vertexai ? { vertexai: true } : {}),
