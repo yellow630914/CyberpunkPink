@@ -61,7 +61,7 @@ function later(p: PendingItem) {
           <b>{{ tidyTitle(p.title) }}</b><small v-if="areaOf(p)" class="area" data-pending-area>（{{ areaOf(p) }}）</small>
           <p v-if="p.body">{{ p.body }}</p>
         </div>
-        <span v-if="p.due !== null" class="due mono" data-due>{{ pendingDue(p.due) }}</span>
+        <span v-if="p.due !== null" class="due mono" data-due>期限 {{ pendingDue(p.due) }}</span>
         <div class="acts">
           <button v-if="targetOf(p)" type="button" class="btn sm pri" data-act @click="act(p)">{{ targetOf(p)!.label }}</button>
           <ReasonButton v-if="pendingCallable(p)" sm pri :reason="callWhy(p)" data-call-event :data-call-ref="p.ref" @go="call(p)">叫出來</ReasonButton>

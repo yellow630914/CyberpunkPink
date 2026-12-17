@@ -77,7 +77,9 @@ async function accept() {
   note.value = []
   emit('accepted', id)
 }
-const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? null)
+// 0jv-8：活動閘門（人在網內、事件開著……）先問引擎，按鈕灰掉並寫原因，不是亮著按了沒反應
+const acceptReason = computed(() => { void e.state; return row.value?.block ?? payNow.value?.block ?? e.blockOf('commit:fixer.accept') })
+const haggleReason = computed(() => { void e.state; return row.value?.haggle_block ?? e.blockOf('commit:fixer.haggle') })
 </script>
 
 <template>
@@ -137,7 +139,7 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
         <p class="t-fine" data-rep-gain>完成這件：{{ repGainText(e.fixer.repGain(row.offer.commission)) }}</p>
         <div class="go">
           <button type="button" class="btn" @click="emit('leave')">不接</button>
-          <ReasonButton :reason="row.haggle_block" data-haggle @go="haggle">再談一輪（交涉）</ReasonButton>
+          <ReasonButton :reason="haggleReason" data-haggle @go="haggle">再談一輪（交涉）</ReasonButton>
           <ReasonButton data-sfx="confirm" pri :reason="acceptReason" data-accept @go="accept">接案</ReasonButton>
         </div>
         <p v-if="refusal" class="t-fine warn-t" data-accept-why>{{ refusal }}</p>
