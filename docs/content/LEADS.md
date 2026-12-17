@@ -2,7 +2,7 @@
 
 > 上層：[SERIES](../systems/SERIES.md) 第 5 節（線索、線索池、怎麼得知）。資料格式：[DATA](../systems/DATA.md) 第 19 節（`lead`、`lead_rule`）。轉換器：`tools/import/leads.py`（讀這一份，寫進 `lead`；出處寫在 `tools/import/out/lead.src.json`）。L4 的內容。所有登場角色都是成年人。
 
-**資料列由 0cs-2C 填**。這一份現在只有表頭與寫法（0cs-2B）；表上沒有列時轉換器輸出空的 `lead.json`。
+表頭與寫法由 0cs-2B 定，資料列由 0cs-2C 起陸續填入；表上沒有列時轉換器輸出空的 `lead.json`。
 
 ## 1. 怎麼讀
 
@@ -113,7 +113,7 @@
 
 ## 3. 系列的線索
 
-歸 0cs-3（總指揮決定：八個委託系列的 `l_*` 線索由 0cs-3C 從 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md)「委託系列的範例」的線索表轉進這一張，`leads.py` 照舊讀；`series.py` 不寫線索，只檢查成員線索的 `series`、`tags`）。**資料列由 0cs-3C 填**，寫法：
+歸 0cs-3（總指揮決定：八個委託系列的 `l_*` 線索由 0cs-3C 從 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md)「委託系列的範例」的線索表轉進這一張，`leads.py` 照舊讀；`series.py` 不寫線索，只檢查成員線索的 `series`、`tags`）。資料列由 0cs-3C 填入，寫法：
 
 - `kind` 一律 `info`；若那條線索指向事件就用 `event`（`event` 欄寫事件 id；注意 `leads.py` 排在 `series.py` 之前，所以不能指到系列自己的事件）。`info` 要 `effects`（得知時套的效果；表上沒寫的由 0cs-3C 補）。
 - **`info` 的 `effects`（0cs-3C 定）**：一筆 `memory`，`text` 抄那條線索的 `hint`（和第 2 節 `info` 那一列同一個寫法：`[{"kind": "memory", "text": "<hint>"}]`）；真正的後續（旗標）寫在 `on_known`、`on_expire`。系列的線索要靠系列成員的效果 `clue { lead }` 揭開（委託的 `on_done`／`on_fail`、事件的選項結果），沒有人揭開就永遠不會得知。

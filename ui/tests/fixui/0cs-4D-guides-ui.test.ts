@@ -93,6 +93,29 @@ describe('0cs-4D 指南讀引擎', () => {
     expect(e.guides.log().unseen).toHaveLength(3)
   })
 
+  it('0kc：別的視窗開著時先不跳、也不算提議過；視窗關掉之後補跳（不變式 3713）', () => {
+    const { e, ui, st } = start()
+    st.s.guidePopups = true
+    const g = useGuides()
+    g.prime()
+    ui.open('bills')
+    g.triggerUi('u_bag')
+    expect(e.guides.log().got).toEqual(['g_u_bag'])
+    expect(ui.stack.map(d => d.name)).toEqual(['bills'])
+    ui.closeAll()
+    g.popNew()
+    expect(ui.stack).toHaveLength(1)
+    expect(ui.stack[0]).toMatchObject({ name: 'guide', props: { guideId: 'g_u_bag' } })
+    // 蓋全畫面的層（事件、任務結果）開著也一樣先留著
+    ui.closeAll()
+    const drop = ui.addLayer({ locked: false, close: () => {} })
+    g.triggerUi('u_main')
+    expect(ui.stack).toHaveLength(0)
+    drop()
+    g.popNew()
+    expect(ui.stack[0]).toMatchObject({ name: 'guide', props: { guideId: 'g_u_main' } })
+  })
+
   it('指南對話框顯示引擎的標題與頁，並記成看過', async () => {
     const { e, pinia } = start()
     e.guides.markUi('u_bag')

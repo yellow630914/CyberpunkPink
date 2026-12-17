@@ -29,17 +29,22 @@ export function useGuides() {
   }
   /** 把現在已經收進來、還沒看的都記成「提議過」：進畫面時呼叫，之後新收的才跳出來（讀檔回來的紅點不再跳） */
   function prime() { const offered = offeredNow(); for (const id of eng.guides.log().unseen) offered.add(id) }
-  /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥裡、對話框還有位置時跳出一張一張；其餘只留紅點 */
+  /** 現在別的視窗開著（對話框裡不是指南的、事件或任務結果那種蓋全畫面的層）：指南先留著，關掉之後再跳（0kc） */
+  function busyNow(): boolean {
+    return ui.stack.some(d => d.name !== 'guide') || ui.layers.length > 0
+  }
+  /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥裡、別的視窗都關著時跳出，一次最多兩張，其餘只留紅點；
+   *  戰鬥中或別的視窗開著時先不算提議過，等它們關掉再跳（0kc：以前在副本、結算的視窗裡收到的就再也不跳） */
   function popNew(): void {
     const offered = offeredNow()
     const fresh = eng.guides.log().unseen.filter(id => !offered.has(id))
     if (!fresh.length) return
-    if (eng.inBattle) return
+    if (st.s.guidePopups && (eng.inBattle || busyNow())) return
     let n = 0
     for (const id of fresh) {
       offered.add(id)
       const g = eng.guides.of(id)
-      if (!st.s.guidePopups || !g || !g.pages.length || n >= MAX_POP || ui.stack.length >= 2) continue
+      if (!st.s.guidePopups || !g || !g.pages.length || n >= MAX_POP) continue
       ui.open('guide', { guideId: id })
       n++
     }
@@ -49,10 +54,10 @@ export function useGuides() {
     eng.guides.markUi(key)
     popNew()
   }
-  /** 主畫面用：新收的指南跳出來；戰鬥結束時再補跳 */
+  /** 主畫面用：新收的指南跳出來；戰鬥結束、別的視窗關掉時再補跳 */
   function watchPopups() {
     prime()
-    watch([() => eng.guides.log().unseen, () => eng.inBattle], popNew)
+    watch([() => eng.guides.log().unseen, () => eng.inBattle, () => ui.stack.length, () => ui.layers.length], popNew)
   }
   function markSeen(id: string) { eng.guides.mark(id, 'seen') }
   return { unseen, triggerUi, popNew, prime, watchPopups, markSeen }
