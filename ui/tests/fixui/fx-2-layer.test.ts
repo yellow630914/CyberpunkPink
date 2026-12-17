@@ -260,8 +260,8 @@ describe('fx-2 直播、檢定、錢、東西、成長、轉場（不變式 3735
     const run = (cue: FxCue) => { const f = fakeStage(); player(f.stage).play([cue]); return f }
     const check = (act: string) => run({ ...base, family: 'check', beat: 0, act, actor: null } as unknown as FxCue)
     expect(check('critical').of('cap')[0]![1]).toBe('大成功')
-    expect(check('success').of('cap')[0]![1]).toBe('成功')
-    expect(check('fail').of('cap')[0]![1]).toBe('失敗')
+    expect(check('success').of('cap')).toEqual([])
+    expect(check('fail').of('cap')).toEqual([])
     expect(check('fumble').of('cap')[0]![1]).toBe('大失敗')
     expect(run({ ...base, family: 'money', beat: -1, act: 'in', amount: 1200 }).of('cap')[0]![1]).toBe('＋1,200')
     expect(run({ ...base, family: 'money', beat: -1, act: 'out', amount: -800 }).of('cap')[0]![1]).toBe('−800')

@@ -18,12 +18,9 @@ export function playCheck(st: Stage, cue: FxCheckCue): void {
       st.cap('大成功', st.color('--fx-gold'), { at, ms: 900 })
       st.burst(x, y, 30, { col: [st.color('--fx-gold'), st.color('--fx-phys'), st.color('--a')], shape: 'spark', min: 2, max: 8, life: 1 })
       return
+    // 一般的成功、失敗不冒字也不畫（使用者 2026-12-17：只留大成功、大失敗；聲音照放、結果照寫在日誌）
     case 'success':
-      st.cap('成功', st.color('--ok'), { at, ms: 600, size: 0.8 })
-      st.ring(x, y, 80, st.color('--ok'), 0.5, 4)
-      return
     case 'fail':
-      st.cap('失敗', st.color('--fx-soft'), { at, ms: 600, size: 0.8 })
       return
     case 'fumble': {
       const cols = [st.color('--danger'), st.color('--fx-net'), st.color('--fx-phys')]
