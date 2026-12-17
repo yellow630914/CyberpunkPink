@@ -80,7 +80,7 @@ function undoStep() {
       <div class="sep hide-m" />
       <div class="st hide-t"><span class="pill hot" data-status-district>{{ g.districtName }}</span>{{ g.blockName }}</div>
       <div class="sep hide-t" />
-      <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
+      <div class="st money-st" data-fx="money"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" data-cash-top /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
       <div class="st hide-m">帳單 <b>{{ g.billIn === 0 ? '今天' : `${g.billIn} 天` }}</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
       <div v-if="cityEvents.length" class="st ce-top" data-status-city-events><span v-for="c in cityEvents" :key="c.id" class="tag" :class="c.phase === 'on' ? 'warn' : ''" :title="`${c.text}${c.districts.length ? `（地點：${c.districts.join('、')}）` : ''}`" data-status-city-event>{{ c.phase === 'on' ? '進行中' : '預告' }}・{{ c.name }}（{{ c.leftText }}）</span></div>
       <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span><span v-if="!g.topHostility.length" class="hos none" title="沒有勢力對你敵對" data-hostility-none>0</span></div>

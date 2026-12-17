@@ -521,7 +521,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <div class="maphd"><p class="h">家園<template v-if="hb.cur">：{{ hb.cur.name }}</template></p></div>
           <HomeMapPane :b="hb" />
         </section>
-        <section v-else class="panel cut map pad">
+        <section v-else class="panel cut map pad" data-fx="map">
           <span class="tick" />
           <div class="maphd">
             <p v-if="netPlace" class="h" data-net-place>{{ netPlace.district }}・{{ netPlace.block }}</p>

@@ -13,6 +13,27 @@
 @keyframes fx-flash { 50% { transform: scale(1.7); color: #fff; } }
 @keyframes fx-fly { to { transform: translateX(calc(-100vw - 100%)); } }
 
+/* 特效層的顏色（fx-2；ui/src/fx/）：特效函式只用代幣名，色值在這裡。屬性五種照 fxCues.ts 的傷害類型（物理、熱能、電磁、神經、快感）。
+   內海皮（淺底）換成深一點的色，畫布也不再用「加亮」混色。 */
+:root {
+  --fx-phys: #ffffff; --fx-phys-2: #d8d0e8;
+  --fx-heat: #ff8a3d; --fx-heat-2: #ffd36b; --fx-heat-3: #ff4a4a;
+  --fx-em: #7fd4ff; --fx-em-2: #ffffff; --fx-em-3: #5fa8ff;
+  --fx-neural: #b48cff; --fx-neural-2: #8e7cc3; --fx-neural-3: #e0ccff;
+  --fx-pleasure: #ff6fb1; --fx-pleasure-2: #ffb3d6; --fx-pleasure-3: #ffffff;
+  --fx-gold: #ffd36b; --fx-gold-2: #fff3c4;
+  --fx-heal: #45d6c5; --fx-heal-2: #bdfff4;
+  --fx-net: #5fffd0; --fx-lilac: #c9a0ff; --fx-soft: #c9b8e8;
+  --fx-flash: #ffffff; --fx-black: #000000; --fx-dive: #28103c; --fx-scene-veil: #2a1033;
+  --fx-blend: lighter;
+}
+[data-skin="net"] {
+  --fx-phys: #3b4170; --fx-phys-2: #6d6f94;
+  --fx-em-2: #3b8fd9; --fx-pleasure-3: #d94c88; --fx-gold: #e0a020; --fx-gold-2: #f2c14e; --fx-heal-2: #2ec2b0;
+  --fx-net: #2ec2b0; --fx-soft: #6d6f94; --fx-flash: #ffffff; --fx-scene-veil: #ffd3e6; --fx-dive: #d6c8f5;
+  --fx-blend: source-over;
+}
+
 /* 減少動態：一律關掉動畫與過場（:where 讓特異度為零，個別例外可以蓋過）。 */
 @media (prefers-reduced-motion: reduce) {
   :where(*, *::before, *::after) { animation: none !important; transition: none !important; }
