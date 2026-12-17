@@ -5217,3 +5217,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3740 | QD-3：正式包在嚴格載入下照常載入（任務結果的物品 id 都查得到）。 | QD-3 | engine/tests/features/QD-3.test.ts |
 | 3741 | 0ke-G：App 一直掛著跳指南：canPop 為否（標題、編輯器等頁）不跳，變成可以時補跳；戰鬥中先不跳也不算提議過，結束後再跳 | 0ke-G | ui/tests/fixui/0kd-guides-ui.test.ts |
 | 3742 | 0ke-G：指南的遮罩點了不關（Dialog 的 noBackdropClose）、只能按指南上的按鈕；按「知道了」或卸載才記成看過 | 0ke-G | ui/tests/fixui/0kd-guides-ui.test.ts |
+| 3743 | QD-2：任務設計師的目錄照玩家選的區切（designerCatalog）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3744 | QD-2：設定只擋格式（designerSettingsProblems），不看需求寫了什麼。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3745 | QD-2：AI 不寫旗標、complete、id——程式照大綱的 after、ends 接（assembleQuest）。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
+| 3746 | QD-2：整條檢查的錯誤照路徑歸回階段，寫成一條一句的白話。 | QD-2 | engine/tests/studio/QD-2-designer.test.ts |
