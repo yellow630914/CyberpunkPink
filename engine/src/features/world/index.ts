@@ -25,7 +25,7 @@
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
 import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
-import { arrive, blockTrigger, enterRuleReason, planArrive } from './arrive'
+import { arrive, blockTrigger, doorRepairs, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
 import { normalizeMove } from './names'
@@ -38,7 +38,7 @@ import {
 import { repairStreetPosition } from './repair'
 import { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo } from './room'
 
-export { arrive, arriveReason, blockTrigger, enterRuleReason, planArrive } from './arrive'
+export { arrive, arriveReason, blockTrigger, doorRepairs, enterRuleReason, planArrive, withDoors } from './arrive'
 export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
 export { BLOCK_DESC_FIELDS, DEFAULT_STEP_MINUTES, DISTRICT_DESC_FIELDS, FACILITY_TYPE_DESC_FIELDS, ROOM_OWNER, SEGMENT_TEXT, WALK_TRIGGER_EVERY, WEEKDAY_TEXT, closedReason, facilityHours, facilityOpen, hoursText, isNetDistrict, stepMinutes, worldOf, worldProblems } from './model'
 export { CLOSED_OUT, ENTER_USE, LEAVE_USE, closedOutDraft, currentRoom, enterFacility, leaveFacility, roomInfo, roomsOf } from './room'
@@ -560,8 +560,9 @@ export const worldFeature: Feature = {
     // 這一份是要回到快照的報告（rewind）時不請：狀態馬上要被換掉
     k.hooks.on('turn.end', OWNER, ({ state, report }) => (report.rewind ? undefined : closedOut(k, state)), -10)
 
-    // 讀檔修復（0ft）：人在街區上卻不在任何格子地圖上（舊版委託做完留下的），站回那塊街區的入口
-    k.hooks.on('save.loaded', OWNER, ({ state }) => repairStreetPosition(k, state))
+    // 讀檔修復（0ft）：人在街區上卻不在任何格子地圖上（舊版委託做完留下的），站回那塊街區的入口。
+    // 0ka：到過的街區，店單上的門補成看過（舊存檔）；放在前面，站回入口的那一筆（planArrive，也帶門）蓋在它後面
+    k.hooks.on('save.loaded', OWNER, ({ state }) => [...doorRepairs(k, state), ...(repairStreetPosition(k, state) ?? [])])
     // 路網上的遠近（0ct 併入的 0i1 ③）：給要「最近的」的功能（dive 的接入點清單）
     k.hooks.on('route.hops', OWNER, ({ from, to }) => routeHops(k, from, to))
   },
