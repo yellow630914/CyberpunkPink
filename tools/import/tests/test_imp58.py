@@ -145,7 +145,6 @@ class FixedNpcHaunts(unittest.TestCase):
         for i, n in self.npcs.items():
             if n.get('haunts'):
                 self.assertIn('14.2', src[i]['section'], i)
-                self.assertIn('14.2', n['note'], i)
 
     def test_stats(self):
         """行程 → 出沒、暫定預設的人數（回報用，寫死好讓文件改了要同步改）。"""

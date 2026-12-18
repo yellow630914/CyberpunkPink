@@ -5283,3 +5283,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3806 | 0kh：服務商的 SDK 載入失敗（動態 import 失敗）要說「載入失敗、請重新整理」，不能被當成「連不到這個服務」。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
 | 3807 | 0kh：設定頁看到的路由等於引擎實際用的：成人路由的下拉改了，引擎的 textSources 就是那個來源；預設的來源名字不存在時，「預設（…）」寫實際退回的來源。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
 | 3808 | 0kh：文字模型來源設定改好以後，舊的「還沒設定好」失敗列不再顯示。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
+| 3809 | 0kj：正式包每個 npc 的 note 不含 IMP-、出處、tools/、docs/、骨架、.py、.md、AUDIT、NPCS、haunts、kit；note 不以該 npc 的 name 開頭。 | 0kj | engine/tests/data/0kj-npc-desc.test.ts |

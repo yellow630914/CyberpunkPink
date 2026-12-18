@@ -68,7 +68,7 @@ def convert(doc: str | None = None) -> dict:
         m = re.fullmatch(r'([^（(]+)[（(]([^）)]*)[）)]', r['name'])
         e = {'id': nid, 'name': (m.group(1) if m else r['name']).strip()}
         if m:
-            e['note'] = r['name']   # 表的說明（「老鴉（拆體客的具名精英）」），和暫定資料的 note 一樣
+            e['note'] = m.group(2).strip()   # 表的說明（「老鴉（拆體客的具名精英）」括號裡那段）；0kj：不再連名字一起寫，名單上名字已經在前面
         entries.append(e)
         src[nid] = {'doc': DOC_REL, 'section': SEC_NPC, 'line': r['line']}
     return {'entries': entries, 'src': src}
