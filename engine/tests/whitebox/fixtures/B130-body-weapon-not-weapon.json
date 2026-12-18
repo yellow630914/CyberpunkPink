@@ -1,0 +1,22 @@
+{
+  "id": "B130-body-weapon-not-weapon",
+  "note": "構裝體的 weapon 寫 id、指到一件存在但不是武器（class 不是 weapon）的構裝：載入不擋（refs 只查存在）、bodyBlocks 不擋（只看 weapon 有沒有寫），玩家按下「啟動構裝體」時 mountBody 丟一般的 Error（不是 BattleBlocked），內海戰鬥中斷。期望：條件列出「查不到<名字>的耐久或武器：資料不完整。」（按鈕灰著），或載入時就指出來。",
+  "seed": 0,
+  "setup": {
+    "kernel": ["deck", "netcombat", "combat"],
+    "mode": "net",
+    "content": {
+      "construct": [
+        { "id": "cs_badref", "class": "body", "name": "武器指錯的", "grade": 1, "legal": "free", "durability": 40, "weapon": "cs_cockpit" },
+        { "id": "cs_cockpit", "class": "unique", "name": "駕駛艙", "grade": 1, "legal": "free", "series": "cockpit" }
+      ]
+    },
+    "driver": { "skills": { "sync": 3 }, "deck": { "constructs": [{ "id": "cs_badref", "class": "body", "grade": 1 }, { "id": "cs_cockpit", "class": "unique", "grade": 1 }] } }
+  },
+  "inputs": [
+    { "type": "call", "fn": "bodyBlocks", "unit": "a1" },
+    { "type": "call", "fn": "mountBody", "unit": "a1" }
+  ],
+  "expect": "bodyBlocks 含「查不到武器指錯的的耐久或武器：資料不完整。」（修之前：不含；玩家按下去 mountBody 丟 Error「… 沒有可以啟動的構裝體」）。",
+  "test": "engine/tests/whitebox/wb4-netcombat.whitebox.test.ts 的「B130：武器指到不是武器的構裝時，條件寫『資料不完整』」"
+}

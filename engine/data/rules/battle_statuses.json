@@ -177,6 +177,17 @@
     "kind": "buff"
   },
   {
+    "id": "boost_eye",
+    "name": "義眼超頻",
+    "desc": "義眼超頻：到他下一回合結束前，他的攻擊命中 +2。",
+    "mods": {
+      "hit": 2
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
     "id": "boost_subdermal",
     "name": "皮下裝甲超頻",
     "desc": "皮下裝甲超頻：到他下一回合結束前，護甲 +2。",
@@ -1162,5 +1173,15 @@
     },
     "until": "battle_end",
     "kind": "debuff"
+  },
+  {
+    "id": "claw_burst",
+    "name": "爪爆發",
+    "desc": "貓之手爆發：下一次攻擊多擲一顆傷害骰，打完那一次就恢復。",
+    "mods": {
+      "dice": 1
+    },
+    "until": "next_attack",
+    "kind": "buff"
   }
 ]

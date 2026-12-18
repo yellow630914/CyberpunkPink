@@ -100,7 +100,7 @@ describe('1329：在格子圖上，npcs 的每一種互動與指定 NPC 為對�
     const g = lane()
     standOn(g, ...TWO_AWAY)
     for (const kind of ['npc_gift', 'npc_ask_small', 'npc_intimidate', 'npc_steal', 'npc_seduce'] as const) {
-      expect(npcs.interactBlock(g.k, g.state, kind, M6_HEBO, null), kind).toBe('何伯在 2 格外：要站到他旁邊才行。')
+      expect(npcs.interactBlock(g.k, g.state, kind, M6_HEBO, null), kind).toBe('何伯在 2 格外：要站到對方旁邊才行。')
     }
     standOn(g, 2, 2) // 何伯在 (1,1)：斜角
     for (const kind of ['npc_gift', 'npc_ask_small', 'npc_intimidate', 'npc_steal', 'npc_seduce'] as const) expect(npcs.interactBlock(g.k, g.state, kind, M6_HEBO, null) ?? '', kind).not.toContain('旁邊')
@@ -114,7 +114,7 @@ describe('1329：在格子圖上，npcs 的每一種互動與指定 NPC 為對�
     standOn(g, 12, 3)
     const hebo = personOf(g, M6_HEBO)!
     const why = npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)
-    expect(why).toBe(hebo.seen ? `何伯在 ${hebo.dist} 格外：要站到他旁邊才行。` : '何伯在這一塊裡，只是你現在看不到：走近一點找找。')
+    expect(why).toBe(hebo.seen ? `何伯在 ${hebo.dist} 格外：要站到對方旁邊才行。` : '何伯在這一塊裡，只是你現在看不到：走近一點找找。')
     standAt(g, M6_BLOCKS.alley, 'E1')
     expect(npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)).toBe('何伯不在這裡。')
     standAt(g, M6_BLOCKS.lane, 'F1')
@@ -129,7 +129,7 @@ describe('1329：在格子圖上，npcs 的每一種互動與指定 NPC 為對�
     expect(g.k.actions.get('npc_recruit')).toBeDefined()
     standOn(g, ...TWO_AWAY)
     const input = { kind: 'npc_recruit', target: M6_HEBO, text: '招募何伯' }
-    expect(actionTargetBlock(g.k, g.state, input)).toBe('何伯在 2 格外：要站到他旁邊才行。')
+    expect(actionTargetBlock(g.k, g.state, input)).toBe('何伯在 2 格外：要站到對方旁邊才行。')
     expect(() => prepareAction(g.k, g.state, input)).toThrow(ActionBlocked)
     meet(g, M6_HEBO)
     expect(actionTargetBlock(g.k, g.state, input)).toBeNull()
@@ -242,7 +242,7 @@ describe('第 8 項：車上的乘客（回答 transit.passengers）', () => {
 })
 
 describe('第 9、10 項：請教與上課問相鄰；帶夥伴打工只要同一處', () => {
-  it('兩格外上課被擋（「不在旁邊：要站到他旁邊才能上課。」），站到旁邊就沒有這一條；不在同一處是舊句子', async () => {
+  it('兩格外上課被擋（「不在旁邊：要站到對方旁邊才能上課。」），站到旁邊就沒有這一條；不在同一處是舊句子', async () => {
     const g = lane()
     standAt(g, M6_BLOCKS.lane, 'E1')
     g.commit({ kind: 'system', action: 'test.meet', location: {}, party: [], timeline: [], changes: npcs.meetChanges(g.k, g.state, 'npc_coach'), outcome: { result: 'ok', summary: '認識了。' } })
@@ -250,11 +250,11 @@ describe('第 9、10 項：請教與上課問相鄰；帶夥伴打工只要同�
     expect(personOf(g, 'npc_coach')!.near).toBe(false)
     g.state.actors[g.state.pc!]!.skills.negotiate = 4 // 上課要先到 4 級（再往上才輪到老師）
     const opts = (): string[] => abilitiesTeach(g, 'npc_coach')
-    expect(opts().join('；')).toContain('不在旁邊：要站到他旁邊才能上課。')
+    expect(opts().join('；')).toContain('不在旁邊：要站到對方旁邊才能上課。')
     meet(g, 'npc_coach')
     expect(opts().join('；')).not.toContain('不在旁邊')
     standAt(g, M6_BLOCKS.alley, 'E1')
-    expect(opts().join('；')).toContain('不在這裡：要在他現在所在的地方才能上課。')
+    expect(opts().join('；')).toContain('不在這裡：要在對方現在所在的地方才能上課。')
   })
 
   it('帶夥伴打工照舊用 npc_here：兩格外的夥伴仍然「在身邊」（同一處就好）', async () => {

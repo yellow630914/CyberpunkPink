@@ -143,7 +143,7 @@ export function useNode(k: Kernel, state: GameState, id: string, at?: string): R
     if (!marker) throw new ActionBlocked(`這一層沒有「${at}」這個節點。`)
     // 人節點是一個站在格子上的人（dev/adr/0023 P13）：相鄰（切比雪夫 ≤ NEAR_RANGE，含斜角與同一格）就能做
     if (marker.mark === 'p') {
-      if (chebyshev(marker.at, [h.at.x, h.at.y]) > NEAR_RANGE) throw new ActionBlocked('要站到他旁邊才行。')
+      if (chebyshev(marker.at, [h.at.x, h.at.y]) > NEAR_RANGE) throw new ActionBlocked('要站到對方旁邊才行。')
     } else {
       const adjacent = Math.abs(marker.at[0] - h.at.x) + Math.abs(marker.at[1] - h.at.y) === 1
       if (marker.id !== standing?.id && !adjacent) throw new ActionBlocked(`「${marker.name}」離這裡太遠了，要走到它旁邊（或站在上面）。`)

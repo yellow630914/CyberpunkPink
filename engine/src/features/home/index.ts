@@ -16,6 +16,7 @@
 //         report.after（建角提交之後接一份進門：開局人在家裡面、站在大門，不帶觸發點 home；start.ts creationEnterDraft，0cg）
 //   內容  出身（origin）多讀選填的 residence（開局的住處 id；ready 擋查不到的）
 //   格子  usesOf：人站在自己住處的設施上（每個住處每一級都有版面：自己的或內建的）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」；peopleOn：家的地圖上回答住戶、家務、訪客站的格子（presence.ts；位置由 people.ts 的 personSpot 推導，不存檔）
+//   掛點  report.after（人在家裡面卻被事件的 move 帶到街上：關掉家的實例、清掉 inside，報告 home.left；B125）
 //   狀態  state.ext.home：{ bases: Record<id, Base>, main, seq, inside }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
 //
 // M5-home-furnish 多的（DOWNTIME 7.4～7.7、第 8 節；UI 第 12 節；dev/adr/0020 第十節、V47～V49、V59）：
@@ -44,7 +45,7 @@ import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepC
 import { ContentError, isHomeMapKind, isRecord, isSafeInt, toMinutes } from '../../core'
 import { bedsOf, comfortOf } from './comfort'
 import { clerkLine, clerkSettled, guardSettled } from './crew'
-import { enterBlock, exitBlock, insideOf, swapChanges } from './enter'
+import { enterBlock, exitBlock, insideOf, leftHome, swapChanges } from './enter'
 import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
 import type { Base, ResidenceEntry } from './model'
@@ -69,7 +70,7 @@ import { finishedBases, newBase, rentLines, rentSettled } from './ops'
 export { addModBlock, addModDraft, arrearsOwed, buyBlock, buyDraft, leaveBlock, leaveDraft, payArrearsBlock, payArrearsDraft, rentBlock, rentDraft, sellBlock, sellDraft, setMainBlock, setMainDraft, upgradeBlock, upgradeCostOf, upgradeDraft } from './ops'
 export { rentDraft as rent, leaveDraft as leave, buyDraft as buy, sellDraft as sell, setMainDraft as setMain, upgradeDraft as upgrade, addModDraft as addMod, payArrearsDraft as payArrears } from './ops'
 export type { BuyOpts, ModOpts, MoveOpts, RentOpts, UpgradeOpts } from './ops'
-export { enterBlock, enterDraft, exitBlock, exitDraft, furniturePatches, insideOf } from './enter'
+export { enterBlock, enterDraft, exitBlock, exitDraft, furniturePatches, insideOf, leftHome } from './enter'
 export { startFurnitureOf } from './start'
 export type { StartFurn } from './start'
 export { FURN_FUNCS } from './model'
@@ -320,6 +321,12 @@ export const homeFeature: Feature = {
 
     // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金）；建角提交時照出身的 residence 換家、放到那一處的街區（start.ts；M7-small-16） ----
     installStart(k)
+
+    // ---- 人在家裡面卻被帶到了街上（事件、內容的 move 不關家的實例）：當成出了門，報告 home.left（B125） ----
+    k.hooks.on('report.after', OWNER, ({ state }) => {
+      const d = leftHome(k, state)
+      return d ? [d] : undefined
+    })
 
     // ---- 讀檔：M2 的存檔把住處放在 ext.rest.home，搬成一個家 ----
     k.hooks.on('save.loaded', OWNER, ({ state }) => migrateLegacy(k, state))

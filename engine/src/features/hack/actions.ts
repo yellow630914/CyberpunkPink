@@ -206,6 +206,19 @@ function preflightMech(run: Parameters<BattleActionDef['run']>[0], op: MechOp, t
   if (why.length) throw new BattleBlocked(why)
 }
 
+/**
+ * 有主控、有甲板，可是構裝槽裡沒有裝任何快駭程式的我方：現實戰鬥只會看到一個灰掉的「快駭」，原因寫清楚（0ku-1：
+ * 學了主控、戰鬥選單卻什麼都沒有，玩家不知道是缺程式）。裝了程式之後各支程式自己的行動出現，這一個就不再列。
+ */
+const noProgram: BattleActionDef = {
+  id: 'hack.none', owner: OWNER, name: '快駭', desc: '對視線內的目標丟一支快駭程式：程式要先裝進甲板的構裝槽。', group: 'skill', icon: 'hack', modes: ['meat'], tags: ['hack'],
+  target: 'none', order: 999,
+  has: (view, u) => u.side === 'ally' && canHack(u) && !deckOf(u)!.slots.some((id) => view.k.content.has('quickhack', id)),
+  cost: () => ({ ap: 1 }),
+  blocks: () => ['甲板的構裝槽裡沒有裝快駭程式：有了「主控」還要有快駭程式，裝進構裝槽（背包的甲板）才能用。'],
+  run: () => { throw new BattleBlocked(['甲板的構裝槽裡沒有裝快駭程式。']) },
+}
+
 /** 內容載入之後：照內容註冊每一支程式的行動。用到對付機甲的效果的程式，規則表（battle_status）要有它放的狀態。 */
 export function registerActions(k: Kernel): void {
   k.content.list<QuickhackEntry>('quickhack').forEach((e, i) => {
@@ -216,5 +229,6 @@ export function registerActions(k: Kernel): void {
     }
     k.battle.action(programAction(e, i))
   })
+  k.battle.action(noProgram)
 }
 

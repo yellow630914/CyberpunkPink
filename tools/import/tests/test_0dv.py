@@ -113,11 +113,11 @@ class PackScan(unittest.TestCase):
 
     def test_modifier_sentences_come_back(self):
         by = {m['id']: m.get('text') or '' for m in self.content['commission_modifier']}
-        self.assertIn('「致命打法」', by['crowded'])
+        self.assertIn('「人群擋住視線」', by['crowded'])   # 0kq-XC：敵方不用致命打法那一半沒有機制，句子已拿掉
         self.assertIn('「逼到死角」', by['family_home'])
         self.assertIn('「佔下萬華鏡」', by['kaleido_interested'])
         self.assertIn('「鎮溺隊被拖住」', by['suppress_nearby'])
-        self.assertIn('「鎖橋」', by['netvigil_sweep'])
+        self.assertIn('追蹤度起始 +15', by['netvigil_sweep'])   # 0kq-XC：90 定位改走鎖橋那一半沒有機制，句子已拿掉
         self.assertIn('「扣線」', by['pink_nest'])
         self.assertIn('「掌握他的狀況」', by['captive_weak'])
 
@@ -126,7 +126,7 @@ class PackScan(unittest.TestCase):
         t = ends[('fc_nectar', 'end_whitecoat')]['reward']['text']
         self.assertNotIn('，報酬：', t)
         self.assertIn('蜜腺握著你的病歷', t)
-        self.assertIn('「實驗室」', t)
+        self.assertNotIn('「實驗室」', t)   # 0kq-XC：戰敗事件不讀 fc_nectar_end_whitecoat，那一句已拿掉
         self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['xp'], 60)
         self.assertEqual(ends[('fc_nectar', 'end_whitecoat')]['reward']['effects'], [{'kind': 'favor', 'key': 'nectar', 'amount': 20}])
         h = ends[('rg_headmaid', 'end_master')]['reward']

@@ -345,7 +345,7 @@ function nodesAt(k: Kernel, state: GameState, entry: QuestEntry, npc: string | n
     const at = isRecord(c.raw.at) ? c.raw.at : null
     if (at?.where !== 'npc' || !isText(at.npc) || (npc !== null && at.npc !== npc)) continue
     if (!availability(k, state, entry, a, raw, blocked).open || waitForOf(c.raw)) continue
-    // 不在旁邊的原因先照人說（「要站到他旁邊」「那個人現在不在這裡」），再問任務點自己的擋（開著別的視窗、玩法沒裝……）
+    // 不在旁邊的原因先照人說（「要站到對方旁邊」「那個人現在不在這裡」），再問任務點自己的擋（開著別的視窗、玩法沒裝……）
     out.push({ id: c.id, npc: at.npc, title: c.title, block: npcAbsent(k, state, at.npc) ?? nodeOpenBlock(k, state, entry.id, c.id) })
   }
   return [...out.filter((x) => x.block === null), ...out.filter((x) => x.block !== null)]
@@ -371,7 +371,7 @@ export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] 
 
 /**
  * 談那件事要當面：先問 npc_near（相鄰；M6-people），沒有人註冊才退回 npc_here（同一處），兩個都沒有照舊當作在。
- * 不行時回原因：同一處但不相鄰「要站到他旁邊才能談這件事。」，不在同一處「那個人現在不在這裡。」；可以是 null。隊友永遠算在。
+ * 不行時回原因：同一處但不相鄰「要站到對方旁邊才能談這件事。」，不在同一處「那個人現在不在這裡。」；可以是 null。隊友永遠算在。
  */
 function npcAbsent(k: Kernel, state: GameState, npc: string): string | null {
   if (state.party.includes(npc)) return null
@@ -380,7 +380,7 @@ function npcAbsent(k: Kernel, state: GameState, npc: string): string | null {
   const test = (kind: string): boolean => k.conditions.test({ kind, npc }, ctx)
   if (kinds.includes('npc_near')) {
     if (test('npc_near')) return null
-    return kinds.includes('npc_here') && test('npc_here') ? '要站到他旁邊才能談這件事。' : '那個人現在不在這裡。'
+    return kinds.includes('npc_here') && test('npc_here') ? '要站到對方旁邊才能談這件事。' : '那個人現在不在這裡。'
   }
   return kinds.includes('npc_here') && !test('npc_here') ? '那個人現在不在這裡。' : null
 }
@@ -449,7 +449,7 @@ export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remot
 
 /**
  * 進行中的線，談掛在人身上的任務點（話題 NODE_ACT）：第一個現在開得了的任務點，同一份報告接著開那一點的視窗（launch 活動 quest）。
- * 沒有一點掛在人身上、或都開不了丟 ActionBlocked，原因照第一點的（要站到他旁邊、那個人現在不在這裡、別的視窗開著……）。回報與交件要當面：傳訊（o.remote）談不了。
+ * 沒有一點掛在人身上、或都開不了丟 ActionBlocked，原因照第一點的（要站到對方旁邊、那個人現在不在這裡、別的視窗開著……）。回報與交件要當面：傳訊（o.remote）談不了。
  */
 function talkNode(k: Kernel, state: GameState, entry: QuestEntry, o: { remote?: boolean }): ReportDraft {
   if (o.remote) throw new ActionBlocked(FACE_TO_FACE)

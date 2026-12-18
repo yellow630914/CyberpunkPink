@@ -339,7 +339,9 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .digh { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .ratio { height: 6px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); margin: var(--space-2) 0; }
 .ratio i { display: block; height: 100%; background: var(--ap); }
-.mh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); min-width: 0; }
+.mh { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); min-width: 0; }
+/* 0ku-2：分頁列自己一整排，不跟「?」、探索回合擠在同一排（擠的時候最後一格被「?」蓋住） */
+.mh > .tabs { flex: 1 1 100%; }
 .rnd { margin-left: auto; flex: none; font-size: var(--fs-sm); color: var(--ink-2); }
 .legend { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-2); font-weight: 700; }
 .legend span { display: inline-flex; align-items: center; gap: var(--space-2); }

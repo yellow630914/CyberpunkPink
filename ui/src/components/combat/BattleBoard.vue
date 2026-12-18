@@ -49,15 +49,23 @@ const {
 /** 帶潛開戰：誰帶誰潛、借來的構裝槽只在這一場（0ho②；引擎寫在這一場的 origin.ext.escort） */
 const escort = computed(() => escortNote(engine.battle))
 
-/** 一張卡片上的標記（引擎給的：閃斷、被停用的構裝、破損、標記、檔位）；只有內海才有 */
+/**
+ * 一張卡片上的標記（引擎給的：閃斷、被停用的構裝、破損、標記、檔位）；只有內海才有。
+ * 藏起來的敵人也畫（0kw）：讀的是畫面看到的那一份——狀態已經被引擎篩成我方放的，檔位與破損只有我方有（netBattle 只列我方），標記是我方打上去的
+ */
 function marksOf(u: CellUnit): UnitMark[] {
-  if (!isNet.value || u.hidden) return []
+  if (!isNet.value) return []
   return unitMarks(u, battle.value?.units[u.id], net.value?.units.find((x) => x.unit === u.id))
+}
+/** 斷路標記的說明（引擎的規則：到第 until 輪結束前，這一格換不了位、補不進來） */
+function cutLabel(until: number): string {
+  return `斷路：${until > (battle.value?.round ?? 0) ? `到第 ${until} 回合結束` : '這一輪'}，站在這一格的人換不了位，後面的人也補不進來。`
 }
 /** 卡片上其餘的狀態小牌子（兩層以上寫「流血 ×2」、有次數的寫「剩 N 次」；M7-DD1、DD2）：已經畫成標記的不重複 */
 function plainStatuses(u: CellUnit): StatusChip[] {
   const shown = new Set(marksOf(u).map((m) => m.key))
-  return u.statusChips.filter((c) => c.source !== 'status' || !shown.has(`st:${c.id}`))
+  // 標記已經畫成「標記 +N」（marksOf 的 mark），代幣來源 net_mark 的牌子不重複
+  return u.statusChips.filter((c) => c.source !== 'net_mark' && (c.source !== 'status' || !shown.has(`st:${c.id}`)))
 }
 /**
  * 有雙形象的敵人（CYBERSPACE 8.7 節）：名牌與立繪的鍵讀引擎的 unitFormView（對它鎖定的目標是 A 還是擲到的那一個；沒鎖定照主角）。
@@ -132,6 +140,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
                   </template>
                   <span v-else class="t-fine">{{ cellOf(p)!.cover.name }}</span>
                 </div>
+                <div v-if="cellOf(p)!.cut" class="bt-cut" data-cut :data-until="cellOf(p)!.cut!.until" role="img" :aria-label="cutLabel(cellOf(p)!.cut!.until)" :title="cutLabel(cellOf(p)!.cut!.until)">斷路<small>{{ cellOf(p)!.cut!.until > battle.round ? `到第 ${cellOf(p)!.cut!.until} 回合` : '這一輪' }}</small></div>
                 <div v-for="c in cellOf(p)!.charges" :key="c.by" class="bt-charge" :class="{ e: c.bySide === 'foe', ready: c.ready }" data-charge :data-by="c.by" :title="`${c.byName}的主砲瞄著這一格：${c.ready ? '下一個他的回合就會開火' : '充能中，下一個他的回合才能開火'}。人換走了就落空。`">
                   <svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS.aim" /></svg>{{ c.byName }}的主砲<small>{{ c.ready ? '下回合開火' : '充能中' }}</small>
                 </div>
@@ -273,6 +282,8 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-st span.m-warn { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
 .bt-st span.m-bad { color: var(--hp); box-shadow: inset 0 0 0 1px var(--hp); }
 /* 主砲瞄的格：標在格子上，敵方充能是紅、我方是綠；到開火之前一直在 */
+.bt-cut { display: flex; align-items: center; justify-content: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--warn); padding: var(--space-1) var(--space-2); box-shadow: inset 0 0 0 2px var(--warn); border-radius: 4px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--warn) 14%, var(--bg-term)) 0 6px, var(--bg-term) 6px 12px); }
+.bt-cut small { font-weight: 700; }
 .bt-charge { display: flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--ok); padding: var(--space-1) var(--space-2); box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--bg-term)); }
 .bt-charge.e { color: var(--hp); box-shadow: inset 0 0 0 2px var(--hp); background: color-mix(in srgb, var(--hp) 12%, var(--bg-term)); }
 .bt-charge.ready { --fx-pulse-min: .6; animation: fx-pulse 1.2s ease-in-out infinite; }

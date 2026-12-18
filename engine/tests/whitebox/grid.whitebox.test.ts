@@ -382,7 +382,7 @@ describe('白箱 gridWalk：走一段路（COMBAT_SYSTEM 10；SITES 12.5；不�
     expect(r.reports[0]!.outcome.summary).toBe('走了 2 格。回到入口。')
   })
 
-  it('連接格換圖：站在那一張接回的連接格（沒寫 land）或 land 指定的格；落點站不上去丟錯；落點格也觸發標記', () => {
+  it('連接格換圖：站在那一張接回的連接格（沒寫 land）或 land 指定的格；land 站不上去讀取時擋下、沒有落點的拒絕；落點格也觸發標記', () => {
     const two = (land?: [number, number], f2: Partial<SheetDef> = {}): SpecialMapEntry => MAP([
       SHEET({ layout: ['#######', 'E.1.2<#', '#######'], spots: [{ id: '!1', at: [2, 1], cover: 'medium' }, { id: '!2', at: [4, 1], cover: 'sparse' }], links: [{ at: [[5, 1]], to: 's2', ...(land ? { land } : {}) }] }),
       SHEET({ id: 's2', name: '二層', layout: ['#######', '>.1.2G#', '#######'], cells: [{ id: 'G1', at: [5, 1], mark: 'G', name: '崗哨' }], spots: [{ id: '!1', at: [2, 1], cover: 'medium' }, { id: '!2', at: [4, 1], cover: 'sparse' }], links: [{ at: [[0, 1]], to: 's1' }], ...f2 }),
@@ -396,10 +396,13 @@ describe('白箱 gridWalk：走一段路（COMBAT_SYSTEM 10；SITES 12.5；不�
     g2.enterMap('map_t')
     g2.gridMove([5, 1])
     expect(g2.state.maps.at).toMatchObject({ sheet: 's2', x: 4, y: 1 })
-    const g3 = game([], [two([6, 1])])
+    // land 站不上去：讀取時就擋下（B121；以前讀得進來、走上去丟一般的錯）
+    expect(() => game([], [two([6, 1])])).toThrow(/sheets\/s1：連接格接到 s2 的 land 6,1 站不上去/)
+    // 那一張沒有接回來、也沒寫 land：走上去照走不過去拒絕，狀態不動（B121）
+    const g3 = game([], [two(undefined, { links: [], layout: ['#######', 'E.1.2G#', '#######'], cells: [{ id: 'E1', at: [0, 1], mark: 'E', name: '入口' }, { id: 'G1', at: [5, 1], mark: 'G', name: '崗哨' }] })])
     g3.enterMap('map_t')
     const before = stateHash(g3.state)
-    expect(() => g3.gridMove([5, 1])).toThrow(/s1 接到 s2 的連接格站不上去/)
+    expect(g3.gridMove([5, 1])).toMatchObject({ status: 'refused', reason: '到不了二層：那一邊沒有站得上去的地方。' })
     expect(stateHash(g3.state)).toBe(before)
   })
 

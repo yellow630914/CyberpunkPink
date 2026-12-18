@@ -214,7 +214,30 @@ function tripOf(k: Kernel, state: GameState): { trip: Trip; line: LineEntry } | 
   const trip = transitOf(state).trip
   if (!trip) return '你沒有在搭車。'
   const line = lineEntry(k, trip.line)
-  return line ? { trip, line } : `這一趟的線 ${trip.line} 已經不存在了。`
+  if (!line) return `這一趟的線 ${trip.line} 已經不存在了。`
+  return line.stops[trip.at] ? { trip, line } : `${line.name}已經沒有這一趟停的那一站了。`
+}
+
+/**
+ * 讀檔修復（save.loaded；換包也走這裡，B124）：這一趟的線在這份內容裡已經沒有了、或停的那一站超出這條線（站變少了）。
+ * 不修的話活動 ride 一直擋著別的動作，搭車的動作（等車、坐一站、下車）又都做不成、畫面也沒有路線條可以按，整局卡死。
+ * 這一趟直接結束：關掉車廂的實例、trip 改成 null；人照「一站都沒坐就下車」放回上車的那塊街區（引擎的 location 在車上不動），
+ * 放不回去就不放（之後讀檔時 world 的修復會補）。不發 activity.end、不記去過：線已經查不到，沒有在哪一站下車。
+ */
+export function strandedTripRepair(k: Kernel, state: GameState): Change[] {
+  const trip = transitOf(state).trip
+  if (!trip || typeof tripOf(k, state) !== 'string') return []
+  const block = state.location.block
+  let moved: Change[] = []
+  if (block) {
+    try {
+      const res = k.effects.resolve([{ kind: 'move', block }], effectCtx(k, state, { source: 'builtin' }))
+      if (res.errors.length === 0) moved = res.changes
+    } catch {
+      moved = []
+    }
+  }
+  return [...closeRide(state, trip), ...moved, { op: 'transit.trip', trip: null }]
 }
 
 export function waitBlock(k: Kernel, state: GameState): string | null {

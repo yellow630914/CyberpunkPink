@@ -35,7 +35,7 @@ import { registerDeals } from './deals'
 import { shopBlock } from './checkout'
 import { deliverDraft } from './extras'
 import type { ShopEntry, ShopTypeEntry, TradeItem } from './model'
-import { CONSTRUCT_KIND, OWNER, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, SKIN_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
+import { CONSTRUCT_KIND, OWNER, QUICKHACK_KIND, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, SKIN_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
 
 export {
   BARGAIN_EFFECT, BARGAIN_KIND, BARGAIN_METHODS, LONG_ACTION, METHOD_IDS, bargainBlock, bargainByFavor, bargainDc, bargainInput, bargainOutcome, bargainView, longBlock, longDc, negotiateLong, routesHint, temperOf,
@@ -84,6 +84,7 @@ export const tradeFeature: Feature = {
         ...(e.fixed_products ?? []).map((i): [string, string] => ['blueprint', i]),
         ...(e.fixed_constructs ?? []).map((i): [string, string] => [CONSTRUCT_KIND, i]),
         ...(e.fixed_skins ?? []).map((i): [string, string] => [SKIN_KIND, i]),
+        ...(e.fixed_quickhacks ?? []).map((i): [string, string] => [QUICKHACK_KIND, i]),
         ...(e.showcase?.limited ?? []).map((i): [string, string] => [SKIN_KIND, i]),
       ],
     })

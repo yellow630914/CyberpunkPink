@@ -144,6 +144,19 @@
         "ref": "skin"
       }
     },
+    "fixed_quickhacks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "快駭程式的 id"
+      },
+      "x-cpp": {
+        "label": "固定的快駭程式",
+        "help": "貨架上固定放的快駭程式：快駭程式（quickhack）的 id。價錢與合法性照程式最低那一級的 price、legal，沒有定價的不上架；買到的是背包裡一疊程式，要裝進甲板的構裝槽才能用。",
+        "ref": "quickhack"
+      }
+    },
     "brand": {
       "oneOf": [
         {
@@ -340,6 +353,9 @@
       ],
       "fixed_skins": [
         "skin_street_hoodie"
+      ],
+      "fixed_quickhacks": [
+        "cs_mark"
       ],
       "requires": [
         {

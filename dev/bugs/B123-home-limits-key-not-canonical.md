@@ -1,0 +1,14 @@
+# B123：home_rule.limits 的等級鍵寫成 "01"、"1.0"、空字串時格式檢查放過，那一格整筆沒有作用
+- 發現者：cpp-tester-whitebox（白箱第 3 批 home：`wb3-home-model` W3-HM2）
+- 嚴重度：小（不卡；只有資料寫錯鍵時才發生。寫錯的那一級的住戶與家務上限退成 0，資料作者看不到任何提示）
+- 規格出處：DOWNTIME 第 8 節（每一級的住戶上限與家務上限）；DATA 的 home_rule（`limits` 是 `{ 等級: { residents, chores } }`，等級 0～3）；GAME_DESIGN 3（內容格式不對要擋下並說是哪一格）。
+- 實際行為：
+  - `engine/src/features/home/model.ts:447`（`ruleProblems`）用 `LEVELS.includes(Number(lv))` 檢查鍵，`Number('01')`、`Number('1.0')` 是 1，`Number('')` 是 0，三種都過關。
+  - `engine/src/features/home/model.ts:515`（`homeRules`）照同一個寫法收下，但存成原來的鍵 `out.limits['01']`。
+  - `engine/src/features/home/people.ts:77`（`limitsOf`）用 `limits[String(base.level)]` 查，只認 `'0'`～`'3'`；寫成 `'01'` 的那一格永遠查不到，退成 `{ residents: 0, chores: 0 }`。
+  - 對照：同一張表的 `upgrades` 用 `['1', '2', '3'].includes(lv)` 嚴格比對鍵，寫錯會擋下。
+- 預期：`limits.01：等級只有 0～3`（與其他不認得的等級同一句），或者收下時把鍵正規化成 `String(Number(lv))`。前者與 `upgrades` 一致，建議用前者。
+- 重現：`engine/tests/whitebox/wb3-home-model.whitebox.test.ts`「W3-HM2 … limits 的等級鍵寫成 "01"、"1.0" 或空字串：也要擋（B123）」。`ruleProblems({ limits: { '01': { residents: 3, chores: 3 } } })` 拿到 `[]`，預期 `['limits.01：等級只有 0～3']`。不需要額外的假資料。
+- 修法：`model.ts` 加 `LEVEL_KEYS = LEVELS.map(String)`；`ruleProblems` 與 `homeRules` 收 `limits` 時的 `LEVELS.includes(Number(lv))` 改成 `LEVEL_KEYS.includes(lv)`，與 `upgrades` 一致。寫錯的鍵現在照其他不認得的等級擋下（`limits.01：等級只有 0～3`），`homeRules` 照既有寫法整張 `limits` 退回預設。
+- 測試：`wb3-home-model` W3-HM2 由 `it.fails` 改成 `it`；不變式（待編號）W3-5（dev/work/whitebox-3.md）。
+- 狀態：已修（白箱第 3 批；編號待總指揮確認）。

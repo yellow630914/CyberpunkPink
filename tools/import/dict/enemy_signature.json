@@ -1,0 +1,476 @@
+{
+ "_batch": {
+  "tool": "tools/import/enemy_signature.py",
+  "ticket": "0kq-XC",
+  "note": "敵人最常見的招牌行動型態（命中 ±、遮蔽、額外傷害骰）的效果資料。texts 是名冊原文（逐字相同才算）；每一種原文各做一個能力，id = prefix + 第一隻敵人的 id。"
+ },
+ "families": [
+  {
+   "name": "額外傷害骰：近戰，命中 +1",
+   "prefix": "ab_sig_dice_hit1",
+   "texts": [
+    "一次近戰攻擊，命中 +1，傷害多一顆骰。花 2 點行動點。份量 3 格。",
+    "近戰一擊，命中 +1、傷害多一顆骰，花 2 點行動點，3 格",
+    "近戰，命中 +1、傷害多一顆骰，2 點行動點，3 格"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "attack",
+       "hit": 1,
+       "dice": 1,
+       "label": "{name}"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "名冊的「一次近戰攻擊」用敵人手上的武器打一次（目標由 AI 挑）；多一顆傷害骰寫 dice 1"
+  },
+  {
+   "name": "額外傷害骰：穿甲再 +1",
+   "prefix": "ab_sig_dice_pierce1",
+   "texts": [
+    "近戰攻擊，傷害多一顆骰，穿甲再 +1。花 2 點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "attack",
+       "dice": 1,
+       "pierce": 1,
+       "label": "{name}"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "穿甲再 +1 寫 pierce 1（加在武器本身的穿甲上）"
+  },
+  {
+   "name": "額外傷害骰：無視 2 點護甲",
+   "prefix": "ab_sig_dice_pierce2",
+   "texts": [
+    "近戰攻擊，傷害多一顆骰，並無視 2 點護甲。2 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "attack",
+       "dice": 1,
+       "pierce": 2,
+       "label": "{name}"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "無視 2 點護甲寫 pierce 2"
+  },
+  {
+   "name": "額外傷害骰：熱能",
+   "prefix": "ab_sig_dice_thermal",
+   "texts": [
+    "近戰攻擊，類型改成熱能，傷害多一顆骰。2 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "attack",
+       "dice": 1,
+       "type": "thermal",
+       "label": "{name}"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "熱能的傷害骰與護甲算法照傷害類型表（熱能多一點燃燒、骰 −1），所以「多一顆」是多算這一顆之前的數字"
+  },
+  {
+   "name": "額外傷害骰：遮蔽加倍",
+   "prefix": "ab_sig_dice_cover2",
+   "texts": [
+    "一次近戰攻擊，傷害多一顆骰，並且這一擊對她面前那一格的遮蔽造成加倍的傷害。花 2 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "attack",
+       "dice": 1,
+       "cover_mult": 2,
+       "label": "{name}"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "「她面前那一格」寫成打到的目標那一格（cover_mult 2）"
+  },
+  {
+   "name": "命中 +1、無視 2 點護甲",
+   "prefix": "ab_sig_hit1_pierce2",
+   "texts": [
+    "一次近戰攻擊，命中 +1，並且無視目標 2 點護甲。花 2 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "attack",
+       "hit": 1,
+       "pierce": 2,
+       "label": "{name}"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   }
+  },
+  {
+   "name": "命中 +2：標記一個目標",
+   "prefix": "ab_sig_mark",
+   "texts": [
+    "一個目標被標記，友軍打他命中 +2，到他下次換位。花 1 點行動點。份量 2 格。",
+    "一個目標被標記，所有契約人打他命中 +2，到他下次過載。花 1 點行動點。份量 2 格。",
+    "他念出一條條款，給一名目標標記，全隊打他時命中 +2，持續到他下次過載。花 1 點。份量 2 格。",
+    "指定一名擋路的人，給他標記，全隊打他時命中 +2，持續到他離開第 1 格或倒下。花 1 點。份量 2 格。",
+    "標記一個目標，全隊打他命中 +2，到她下一回合開始。花 1 點行動點。份量 2 格。",
+    "標記一個目標，友軍打他命中 +2，2 格",
+    "標記一個目標，友軍打他命中 +2，直到那個目標換位。花 1 點行動點。份量 2 格。",
+    "標記，友軍打他命中 +2，2 格"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 1
+    },
+    "meat": {
+     "target": "enemy",
+     "do": [
+      {
+       "op": "status",
+       "status": "marked",
+       "who": "target"
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "標記的狀態是通用的「到標記的人的下一回合開始前，全隊打他命中 +2」；名冊寫的「直到他換位、離開第 1 格、下次過載」做不出來，一律到做標記的人下一回合開始"
+  },
+  {
+   "name": "命中 +1：全隊",
+   "prefix": "ab_sig_team_hit",
+   "texts": [
+    "他對著擴音器下令，我方全隊命中 +1，到他下一回合開始。花 1 點。份量 3 格。",
+    "全隊同擔這回合命中 +1，1 點行動點，2 格"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 1
+    },
+    "meat": {
+     "target": "none",
+     "do": [
+      {
+       "op": "buff",
+       "who": "allies",
+       "id": "sig_team_hit",
+       "name": "{name}",
+       "turns": 1,
+       "until": "source_turn_start",
+       "mods": [
+        {
+         "kind": "hit",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "到她下一回合開始（source_turn_start）；「全隊」含她自己（who: allies）"
+  },
+  {
+   "name": "命中 +1：全體親衛隊員",
+   "prefix": "ab_sig_team_hit2",
+   "texts": [
+    "到她下一回合開始為止，全體親衛隊員命中 +1。2 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 2
+    },
+    "meat": {
+     "target": "none",
+     "do": [
+      {
+       "op": "buff",
+       "who": "allies",
+       "id": "sig_team_hit",
+       "name": "{name}",
+       "turns": 1,
+       "until": "source_turn_start",
+       "mods": [
+        {
+         "kind": "hit",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "「全體親衛隊員」寫成她這一方的全員（who: allies）"
+  },
+  {
+   "name": "遮蔽升一級：自己那一格（內海）",
+   "prefix": "ab_sig_cover_self",
+   "texts": [
+    "它自己那一格的遮蔽升一級，耐久補滿。花 1 點行動點。份量 2 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "net": {
+      "ap": 1
+     }
+    },
+    "net": {
+     "target": "none",
+     "do": [
+      {
+       "op": "cover",
+       "who": "self",
+       "levels": 1
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "耐久補滿：遮蔽升一級時引擎照該級的耐久給，沒有另外補滿的寫法；它是內海的程式，只有內海欄",
+   "net_ok": true
+  },
+  {
+   "name": "遮蔽升一級：每場一次（載具）",
+   "prefix": "ab_sig_cover_vehicle",
+   "texts": [
+    "把廂型車倒進她那一格，那一格的遮蔽升一級（最多到掩體）。每場一次，1 點行動點。份量 1 格。",
+    "每場一次，她把機械馬橫在自己那一格，那一格的遮蔽升一級；載具的耐久比一般的掩體高。1 點行動點。份量 3 格。",
+    "照 base：每場一次，她把機械馬橫在自己那一格，那一格的遮蔽升一級；載具的耐久比一般的掩體高。1 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "active",
+    "use": {
+     "ap": 1,
+     "per_fight": 1
+    },
+    "meat": {
+     "target": "none",
+     "do": [
+      {
+       "op": "cover",
+       "who": "self",
+       "levels": 1
+      }
+     ]
+    },
+    "ai": {
+     "score": 3
+    }
+   },
+   "approx": "載具的耐久比一般的掩體高、「最多到掩體」不做；遮蔽升一級，每場一次"
+  },
+  {
+   "name": "被攻擊時命中 −2：相鄰的友軍",
+   "prefix": "ab_sig_guard_adj",
+   "texts": [
+    "相鄰的友軍被攻擊時，那一擊的命中 −2。反應，花 1 點行動點。份量 3 格（含反應多給的 1 格）。"
+   ],
+   "ability": {
+    "kind": "reaction",
+    "use": {
+     "meat": {
+      "ap": 1
+     }
+    },
+    "meat": {
+     "trigger": {
+      "on": "attacked",
+      "who": "adjacent"
+     },
+     "react": {
+      "hit": -2
+     }
+    }
+   }
+  },
+  {
+   "name": "被攻擊時命中 −2：自己",
+   "prefix": "ab_sig_guard_self",
+   "texts": [
+    "敵人攻擊她時，那一擊的命中 −2。反應，花 1 點行動點。份量 3 格（含反應多給的 1 格）。",
+    "被攻擊時，那一擊的命中 −2。反應，花 1 點行動點，每回合一次。份量 3 格（含反應多給的 1 格）。"
+   ],
+   "ability": {
+    "kind": "reaction",
+    "use": {
+     "meat": {
+      "ap": 1,
+      "per_turn": 1
+     }
+    },
+    "meat": {
+     "trigger": {
+      "on": "attacked",
+      "who": "self"
+     },
+     "react": {
+      "hit": -2
+     }
+    }
+   },
+   "approx": "名冊寫「每回合一次」的照寫；「敵人攻擊她時」沒寫次數，也一律每回合一次"
+  },
+  {
+   "name": "每回合第一次被攻擊時命中 −3",
+   "prefix": "ab_sig_first_guard",
+   "texts": [
+    "每回合她第一次被攻擊時，那一擊的命中 −3。被動。份量 3 格。",
+    "每回合第一次被攻擊時命中 −3，被動，3 格",
+    "每回合第一次被攻擊時那一擊命中 −3，被動，3 格"
+   ],
+   "ability": {
+    "kind": "reaction",
+    "use": {
+     "meat": {
+      "ap": 0,
+      "per_turn": 1
+     }
+    },
+    "meat": {
+     "trigger": {
+      "on": "attacked",
+      "who": "self"
+     },
+     "react": {
+      "hit": -3
+     }
+    }
+   },
+   "approx": "名冊寫「被動」；被動沒有觸發，改寫成反應（不花行動點、每回合一次）"
+  },
+  {
+   "name": "擲完宣布前命中 −3（出千）",
+   "prefix": "ab_sig_dealer",
+   "texts": [
+    "反應。一名敵人的攻擊擲完、結果宣布之前，她讓那一擊命中 −3。每回合一次，1 點行動點。份量 3 格。"
+   ],
+   "ability": {
+    "kind": "reaction",
+    "use": {
+     "meat": {
+      "ap": 1,
+      "per_turn": 1
+     }
+    },
+    "meat": {
+     "trigger": {
+      "on": "attacked",
+      "who": "self"
+     },
+     "react": {
+      "hit": -3
+     }
+    }
+   },
+   "approx": "名冊寫「擲完、結果宣布之前」；引擎的反應在擲命中之前，所以是擲之前讓那一擊命中 −3"
+  },
+  {
+   "name": "開戰第一回合：攻擊她的人命中 −2",
+   "prefix": "ab_sig_first_round_guard",
+   "texts": [
+    "開戰的第一回合，對她攻擊的人命中 −2。份量 2 格。"
+   ],
+   "ability": {
+    "kind": "reaction",
+    "use": {
+     "meat": {
+      "ap": 0,
+      "first_round": true
+     }
+    },
+    "meat": {
+     "trigger": {
+      "on": "attacked",
+      "who": "self"
+     },
+     "react": {
+      "hit": -2
+     }
+    }
+   },
+   "approx": "被動改寫成反應（不花行動點、只在第一回合）"
+  }
+ ]
+}

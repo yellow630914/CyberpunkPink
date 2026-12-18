@@ -381,6 +381,7 @@ function sheetShapeProblems(def: SheetDef, at: string): string[] {
     if (!isRecord(l)) return void p.push(`${at}：links[${i}] 要是物件`)
     if (typeof l.to !== 'string' || !l.to) p.push(`${at}：links[${i}] 要有 to（接到的圖）`)
     if (!Array.isArray(l.at) || !l.at.every(isGridPoint)) p.push(`${at}：links[${i}] 的 at 要是 [x, y] 的陣列`)
+    if (l.land !== undefined && !isGridPoint(l.land)) p.push(`${at}：links[${i}] 的 land 要是 [x, y] 兩個整數`)
   })
   return p
 }
@@ -454,9 +455,18 @@ export function specialMapProblems(e: Record<string, unknown>): string[] {
     const legend = { ...DEFAULT_LEGEND, ...(s.legend ?? {}) }
     return new Set(s.layout.flatMap((row) => [...row].map((ch) => legend[ch])))
   }
+  const owns = sheets.map((s) => sheetProblems(s, ids as string[], opts))
   sheets.forEach((s, i) => {
-    const own = sheetProblems(s, ids as string[], opts)
+    const own = owns[i]!
     p.push(...own)
+    // 連接格寫了 land（B121；DATA 9.3 節）：那一格要站得上去。那一張自己有問題的先不看（它的問題已經報了）。
+    // 沒寫 land、那一張也沒有接回來的連接格（單向）不擋讀取：走上去時 gridWalk 照「走不過去」拒絕（GridBlocked）
+    if (!own.length) for (const l of s.links ?? []) {
+      const j = sheets.findIndex((x) => x?.id === l.to)
+      const to = sheets[j]
+      if (!to || owns[j]!.length || l.land === undefined) continue
+      if (!new Sheet(to).walkable(l.land[0], l.land[1])) p.push(`sheets/${s.id}：連接格接到 ${l.to} 的 land ${l.land.join(',')} 站不上去`)
+    }
     // 要地與任務區域：不能畫設施與撤離點（每一種一張圖一句）
     if (site && !own.length) {
       const drawn = drawnKinds(s)

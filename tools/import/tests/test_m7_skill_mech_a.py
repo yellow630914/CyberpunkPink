@@ -37,8 +37,8 @@ class MechA(unittest.TestCase):
         gaps = {u['id'] for u in self.r['unresolved'] if u['class'] == 'engine-gap'}
         self.assertNotIn('nt_rel_leash_3', gaps)
         self.assertNotIn('nt_vibe', gaps)
-        # 咬牙忍住的「蠱惑」一半寫不出（MA7），留一條
-        self.assertIn('nt_grit', gaps)
+        # 咬牙忍住的「蠱惑」一半（MA7）：0kq-XB 把那半句從延伸表刪掉了（使用者 2026-12-18），不再有缺口
+        self.assertNotIn('nt_grit', gaps)
 
     def test_scene_needs(self):
         self.assertEqual(self.by['nt_rel_cutin_5']['scene']['needs'],

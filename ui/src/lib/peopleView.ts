@@ -246,11 +246,43 @@ export function memberRows(rows: RosterRow[], npcOf: (id: string) => Npc | null,
     }
   })
 }
+/** 離隊／歸隊（0kv-B）：把一個人從隊伍拿出來（同行不動）或排進隊伍（同時從同行拿掉），回傳整份新的隊伍與同行（不含主角）交給引擎的召集；能不能由引擎判 */
+export function crewAfter(party: string[], pc: string | null | undefined, tagalong: string[], id: string, join: boolean): { party: string[]; tag: string[] } {
+  const others = party.filter((x) => x !== pc && x !== id)
+  return join ? { party: [...others, id], tag: tagalong.filter((x) => x !== id) } : { party: others, tag: [...tagalong] }
+}
 /** 可以招募的人：候選人在前，再來是認識的行者（不在名冊上的）；名字查不到的略過 */
 export function recruitIds(candidates: Candidate[], known: string[], memberIds: string[], isRunner: (id: string) => boolean): string[] {
   const out: string[] = []
   for (const id of [...candidates.map((c) => c.who), ...known.filter(isRunner)]) if (!out.includes(id) && !memberIds.includes(id)) out.push(id)
   return out
+}
+/**
+ * 名冊候選人現在站得夠近嗎（0ku-2 第 5 項）：招募和別的面對面行動一樣要站到旁邊（引擎的 nearBlock）；rosterRecruitBlock 只看名冊自己的條件，
+ * 按鈕不會灰。這裡用引擎給的「附近的人」與「現在在哪」補上原因：在折疊的人裡用引擎寫的那一句，不在這一塊寫她在哪；不確定（在這一塊但沒列出）回 null，交給引擎。
+ */
+export function recruitFarWhy(
+  id: string,
+  name: string,
+  nearby: { near: Array<Pick<NearbyPerson, 'id'>>; folded: Array<Pick<NearbyPerson, 'id' | 'why'>> },
+  where: { here: boolean; text: string } | null,
+): string | null {
+  if (nearby.near.some((n) => n.id === id)) return null
+  const folded = nearby.folded.find((n) => n.id === id)
+  if (folded) return folded.why ?? `要站到${name}旁邊才能招募。`
+  if (where && !where.here) return `${name}現在在${where.text}：要站到對方旁邊才能招募。`
+  return null
+}
+/**
+ * 性經歷的「最喜歡的人」要顯示的字（0ku-2 第 6 項）：人還在就是他的名字；路人這類臨時的人場後沒了，用記錄裡當時存的名字；
+ * 舊存檔沒存名字就寫一句泛稱，不把 tmp_3_a 這種內部 id 給玩家看。
+ */
+export function sexFavoriteName(id: string | null | undefined, actorName: string | undefined, record: { names?: unknown } | null | undefined): string | null {
+  if (!id) return null
+  if (actorName) return actorName
+  const names = record?.names
+  const saved = names !== null && typeof names === 'object' ? (names as Record<string, unknown>)[id] : undefined
+  return typeof saved === 'string' && saved ? saved : '一位路過的人'
 }
 export const chancePct = pct
 export const SOURCE_NAME: Record<string, string> = { rescued: '你救過', introduced: '別人介紹' }

@@ -62,6 +62,8 @@ const newsText = computed(() => e.people.newsText(props.npcId))
  */
 interface BigOption { text: string; skill: string[]; dc: number; success: string[]; fail: string[] }
 const bigGoal = ref('')
+/** 這一次打開面板之後問過了嗎（沒問過不寫「列不出做法」） */
+const bigAsked = ref(false)
 const bigAsking = ref(false)
 const big = ref<{ attitude: string; options: BigOption[]; source: 'ai' | 'fallback' } | null>(null)
 const OUTCOME_NAME: Record<string, string> = Object.fromEntries([...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => [o.id, o.name]))
@@ -84,14 +86,16 @@ async function sendAsk() {
   pane.value = 'talk'
   askRow.value = null
 }
-async function openBig() {
+/** 打開做法面板：先不問（0ku-2：還沒寫目標就去問 AI，玩家看到「正在想」卻沒輸入過任何東西）；寫完目標、按「問做法」才問 */
+function openBig() {
   pane.value = 'big'
   big.value = null
-  await askBig()
+  bigAsked.value = false
 }
 async function askBig() {
   if (bigAsking.value) return
   bigAsking.value = true
+  bigAsked.value = true
   const r = await e.people.askBigOptions(props.npcId, bigGoal.value.trim())
   bigAsking.value = false
   const v = r.value as { attitude: string; options: BigOption[] } | null
@@ -144,7 +148,7 @@ function pick(r: InteractRow) {
   if (r.needs === 'item') { pane.value = 'gift'; return }
   if (r.needs === 'category') { pane.value = 'read'; return }
   if (r.handoff) { pane.value = 'consult'; return }
-  if (r.kind === 'npc_ask_big') { void openBig(); return }
+  if (r.kind === 'npc_ask_big') { openBig(); return }
   if (ASK_PLAIN.has(r.kind)) { openAsk(r); return }
   void send(r.kind)
 }
@@ -266,7 +270,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
                 <ReasonButton sm pri :reason="null" :data-do-big="i" @go="doBig(o)">照這個做</ReasonButton>
               </div>
             </template>
-            <p v-else class="empty-note" data-big-none>現在列不出做法，可以直接開口。</p>
+            <p v-else-if="bigAsked" class="empty-note" data-big-none>現在列不出做法，可以直接開口。</p>
             <div class="go"><button type="button" class="btn sm" @click="pane = 'talk'">返回</button><button type="button" class="btn sm" data-big-plain @click="doBig(null)">直接開口（不挑做法）</button></div>
           </div>
           <div v-else-if="pane === 'consult'" class="gifts" data-consult>

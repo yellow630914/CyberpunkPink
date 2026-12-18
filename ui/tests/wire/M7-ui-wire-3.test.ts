@@ -214,10 +214,11 @@ describe('2076 藏起來的單位只畫條、不寫數字、狀態等不畫（�
     expect(h).toContain('data-hull-armor')
     expect(h).not.toContain('data-hidden="1"')
   })
-  it('元件在 hidden 時不畫數字與標記的程式結構', () => {
+  it('元件在 hidden 時不畫數字的程式結構；內海的標記照畫面看到的那一份畫（0kw：我方放的看得到）', () => {
     const t = src('components/combat/BattleBoard.vue')
     expect(t).toMatch(/v-if="!cellOf\(p\)!\.unit!\.hidden" class="num" data-hull-hp/)
-    expect(t).toMatch(/!isNet\.value \|\| u\.hidden/)
+    expect(t).toMatch(/if \(!isNet\.value\) return \[\]/)
+    expect(t).not.toMatch(/!isNet\.value \|\| u\.hidden/)
   })
 })
 

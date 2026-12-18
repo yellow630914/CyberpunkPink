@@ -42,13 +42,13 @@ const pickItems = (a: Arena, u: BattleUnit, action: string) => (a.k.battle.getAc
 const BATTLE_CONSUMABLES = ITEMS.filter((i) => i.use && i.category === 'consumable')
 
 describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用」', () => {
-  // 0km-FU3 讓誤報（假警報）有了 use（net.delay_reinforce），所以 68 → 70，沒有 use 的只剩迴圈攝影機。
-  it('72 件戰鬥消耗品裡，70 件有 use（迴圈攝影機 2 件寫不出）；30 件腳本都有 script 標籤', () => {
-    expect(BATTLE_CONSUMABLES.length).toBe(70)
+  // 0km-FU3 讓誤報（假警報）有了 use（net.delay_reinforce），所以 68 → 70；0kq-XA 讓迴圈攝影機的內海一半有了 use（lost_track），70 → 72，72 件都有。
+  it('72 件戰鬥消耗品都有 use；30 件腳本都有 script 標籤', () => {
+    expect(BATTLE_CONSUMABLES.length).toBe(72)
     const scripts = ITEMS.filter((i) => i.id.startsWith('it_script_'))
     expect(scripts.length).toBe(30)
     for (const s of scripts) expect(s.tags, s.id).toContain('script')
-    expect(scripts.filter((s) => !s.use).map((s) => s.id).sort()).toEqual(['it_script_loop_camera_1', 'it_script_loop_camera_2'])
+    expect(scripts.filter((s) => !s.use).map((s) => s.id)).toEqual([])
   })
 
   it('載入檢查（checkItems）過：每一筆 use 的效果、ammo 都是引擎認得的格式', () => {

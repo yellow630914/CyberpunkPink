@@ -1380,7 +1380,9 @@ export class BattleRun implements BattleView {
     const degree = computeDegree(natural, total, opts.dc)
     const roll: CheckRoll = { dice: '1d20', natural, parts, total, dc: opts.dc, degree, verdict: verdictOf(degree, total - opts.dc), margin: total - opts.dc, attr, ...(skill ? { skill } : {}) }
     const ok = degree === 'critical' || degree === 'success'
-    this.say(`${unitTag(u)} ${label}：${total} 對 ${opts.dc}，${ok ? '過了' : '沒過'}。`, undefined, { unit: u.id, ok }, u, roll)
+    // 自然 20 一定過、自然 1 一定不過（computeDegree）：紀錄照命中骰的寫法標出來（0kw）；只在結果和骰面一致時標，文字不會和判定矛盾
+    const verdict = natural === 20 && ok ? '自然 20，過了' : natural === 1 && !ok ? '自然 1，沒過' : ok ? '過了' : '沒過'
+    this.say(`${unitTag(u)} ${label}：${total} 對 ${opts.dc}，${verdict}。`, undefined, { unit: u.id, ok }, u, roll)
     return { ok, roll }
   }
 

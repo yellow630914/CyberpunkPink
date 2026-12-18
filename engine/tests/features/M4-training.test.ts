@@ -292,8 +292,8 @@ describe('上到一半換老師、人不在場', () => {
     const g = make()
     know(g, 'npc_far', 50)
     expect(g.state.actors.npc_far).toBeDefined()
-    expect(lessonBlock(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_far' }, pay: 'affinity' })).toBe('遠方的人不在這裡：要在他現在所在的地方才能上課。')
-    expect(teachOptions(g.k, g.state, { npc: 'npc_far' })[0]).toMatchObject({ ok: false, reason: '遠方的人不在這裡：要在他現在所在的地方才能上課。' })
+    expect(lessonBlock(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_far' }, pay: 'affinity' })).toBe('遠方的人不在這裡：要在對方現在所在的地方才能上課。')
+    expect(teachOptions(g.k, g.state, { npc: 'npc_far' })[0]).toMatchObject({ ok: false, reason: '遠方的人不在這裡：要在對方現在所在的地方才能上課。' })
     expect(lessonBlock(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_ghost' }, pay: 'affinity' })).toBe('查不到這位老師。')
     // 還沒認識的人不是角色
     expect(lessonBlock(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_joe' }, pay: 'affinity' })).toBe('查不到這位老師。')

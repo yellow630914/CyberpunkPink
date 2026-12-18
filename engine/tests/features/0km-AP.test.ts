@@ -365,10 +365,11 @@ const FORMAL = new Map((abilitiesJson as unknown as Rec[]).map((a) => [a.id as s
 const S = (name: string): string => `sk_socialite_${name}`
 
 describe('0km-AP 能力：資料', () => {
-  it('偽裝：meat 與 net 都是第一回合第一次攻擊命中 +2；use 兩邊各 1 點行動點', () => {
+  it('偽裝：meat 與 net 都是第一回合第一次攻擊命中 +2（meat 另有戰鬥外的 out）；use 兩邊各 1 點行動點', () => {
     const d = FORMAL.get(S('disguise'))!
     const mods = [{ kind: 'hit', value: 2, when: { first_round: true, first_attack: true } }]
-    expect(d.meat).toEqual({ mods })
+    // 0kq-XB（使用者 2026-12-18）：現實多了戰鬥外的 meat.out（infiltrate 檢定 +2），開打後的 mods 照舊
+    expect(d.meat).toEqual({ mods, out: { check: { tags: ['infiltrate'], value: 2 } } })
     expect(d.net).toEqual({ mods })
     expect(d.use).toEqual({ meat: { ap: 1 }, net: { ap: 1 } })
   })
@@ -382,8 +383,10 @@ describe('0km-AP 能力：資料', () => {
     expect(d.net).toEqual({ target: 'enemy', needs: { bridged: true }, do: [{ op: 'status', status: 'lose_turn' }] })
     expect((d.use as Rec).net).toEqual({ ap: 0, per_fight: 1, first_round: true })
   })
-  it('聚光維持待做（spotlight：內海）；讀人 0km-CV 寫上了（見 0km-CV.test.ts）', () => {
-    expect((FORMAL.get('sk_streamer_spotlight')!.net as Rec).pending).toBe(true)
+  it('聚光的內海欄沒有 pending 了（0kq-XB 清掉）：只剩說明文字；讀人 0km-CV 寫上了（見 0km-CV.test.ts）', () => {
+    const net = FORMAL.get('sk_streamer_spotlight')!.net as Rec
+    expect(net.pending).toBeUndefined()
+    expect(Object.keys(net)).toEqual(['text'])
   })
 })
 

@@ -90,17 +90,18 @@ for g in _grades(4):
 COOLANT_LAYERS = [-1, -1, -1, -2]
 COOLANT_VENT = [4, 8, 12, 12]
 # 副作用：之後一小時敏感度 −20、成癮 2（戒斷：敏感度 −10，3 天）。5.2 節「冷卻劑的副作用分階段做」寫等 M4 的藥物系統（features/drugs）做好才生效。
+# 0kq-XA：「深檔與全檔可能開不了」寫成副作用 sync_cap_max −2（核心的衍生數值「最高檔」，基本 3＝全檔；−2 ＝最高到標準檔）；一小時內一定開不了深檔與全檔（說明的「可能」取最嚴的讀法）。
 COOLANT_DRUG = {
     'duration': {'minutes': 60},
     'effects': [],
-    'side': [{'stat': 'bridge_sensitivity', 'amount': -20}],
+    'side': [{'stat': 'bridge_sensitivity', 'amount': -20}, {'stat': 'sync_cap_max', 'amount': -2}],
     'addiction': {'per_dose': 2, 'withdrawal': {'days': 3, 'effects': [{'stat': 'bridge_sensitivity', 'amount': -10}]}},
 }
 for g in _grades(4):
     _put(f'it_coolant_{g}', f'{SEC_CONS} 表列 it_coolant（I～IV）；副作用（敏感度 −20、成癮 2、戒斷）寫成 drug 欄（features/drugs）；示意世界 items.json 的 it_coolant_{g}',
          use=_use(1, 'self', [{'op': 'afterglow', 'layers': COOLANT_LAYERS[g - 1]}, {'op': 'vent', 'amount': COOLANT_VENT[g - 1]}, {'op': 'drug'}], MEAT),
          tags=['medical'], trade_category='medicine', drug=copy.deepcopy(COOLANT_DRUG),
-         gaps=[('engine-gap', '之後一小時……深檔與全檔可能開不了', '沒有「這一小時開不了某個同步檔位」的機制；只寫了敏感度 −20（drug.side）')])
+         gaps=[('approx', '之後一小時……深檔與全檔可能開不了', '0kq-XA：寫成副作用 sync_cap_max −2（一小時內最高只開到標準檔；原文的「可能」取最嚴的讀法）')])
 
 _put('it_stop_bleed', f'{SEC_CONS} 表列 it_stop_bleed；示意世界 items.json 的 it_stop_bleed；行動點照 COMBAT_SYSTEM 第 4 節戰鬥中用藥',
      use=_use(1, 'ally', [{'op': 'cleanse', 'status': 'bleeding'}], MEAT, ap_other=2), tags=['medical'], trade_category='medicine',
@@ -114,7 +115,7 @@ _put('it_wake_up', f'{SEC_CONS} 表列 it_wake_up；示意世界 items.json 的 
 # 爆裂 ＝ 破片、祝融、電磁手雷、炸藥（5.2 節「爆裂物一律違禁」那幾種）；蜜桃霧、聖餐霧、閃光彈照「霧與閃光 0」不寫 cover_mult。
 _DICE_GAP = ('ambiguous', '傷害骰 N d6',
              '表上的骰數照寫；引擎對熱能與電磁類型另外少一顆（COMBAT_SYSTEM 第 4 節，傷害類型規則 dice −1），所以實際擲出的是表上數字 −1。'
-             '表上的數字是「擲出的」還是「基礎骰」設計書沒寫明；留給平衡階段與總指揮決定（要擲出表上的數字，這幾件的 dice 各 +1）')
+             '表上的數字是「擲出的」還是「基礎骰」設計書沒寫明；留給平衡階段與總指揮決定（要擲出表上的數字，這幾件的 dice 各 +1）。0kq-XA2：ITEMS 3.28 的說明骰數已改成實際擲出的（表上 −1，最少 1 顆），資料的 dice 沒動')
 
 
 def _throw(item_id: str, basis: str, dice: list, *, type_=None, hit=None, cover_mult=None, on_hit=None, gaps=None) -> None:
@@ -255,13 +256,13 @@ for _g in _grades(2):
          gaps=[('engine-gap', f'他身上每有一層餘韻再 +{_g + 1}', '數量公式沒有「目標的餘韻層數」這一項；只寫了 1d6'),
                ('engine-gap', '怪癖：目標身上沒有餘韻時，你自己受 2 點感載', '沒有「看目標有沒有餘韻」的條件；怪癖沒寫')])
 
-# 迴圈攝影機：效果寫不出來，只補 script 標籤（甲板認得它是腳本），沒有 use（列 unresolved，不硬湊）；誤報另有 use（0km-FU3，下面）
+# 迴圈攝影機（0kq-XA 近似）：一個敵人到他的下一回合結束看不到你＝戰鬥狀態 lost_track（0km-W1 S24：單點指定不到給他這個狀態的人，範圍攻擊照樣打得到）；
+# 檢定同干擾彈 I（對防火牆）。II 原本是「兩個敵人」，近似成同一個敵人持續兩回合（沒有「再隨機挑第二個」的寫法）。現實那一半同名快駭沒有戰鬥效果，沒有寫 use.meat。
 for _g in _grades(2):
-    _put(f'it_script_loop_camera_{_g}', f'{SEC_CONS} 表列 it_script_loop_camera：只補 script 標籤',
+    _put(f'it_script_loop_camera_{_g}', f'{SEC_CONS} 表列 it_script_loop_camera：一個敵人看不到你（狀態 lost_track，0km-W1 S24）{"；II 持續兩回合（近似：原文是兩個敵人）" if _g == 2 else ""}',
+         use=_use(1, 'foe', [_fw_check(0, '迴圈攝影機'), {'op': 'status', 'status': 'lost_track', **({'turns': 2} if _g == 2 else {})}], NET),
          tags=_SCRIPT_TAGS,
-         gaps=[('engine-gap', '一個敵人到他的下一回合結束看不到你，不能選你當目標' + ('（II 改成兩個敵人）' if _g == 2 else ''),
-                '引擎的狀態 untargeted 是「全部敵人都不選他當目標」，不能只限一個（或兩個）敵人；用它會比表上強，所以沒有寫 use（交給總指揮決定近似或補機制）'),
-               _REAL_GAP])
+         gaps=([('approx', 'II 改成兩個敵人', '0kq-XA 近似：II 改成同一個敵人持續兩回合（沒有「再隨機挑第二個敵人」的寫法）')] if _g == 2 else []) + [_REAL_GAP])
     # 誤報（0km-FU3）：追蹤度叫的增援晚 I 一回合、II 兩回合到（net.delay_reinforce：battle.field.reinforce_delay，netcombat 的追蹤度增援讀）
     _put(f'it_script_false_alarm_{_g}', f'{SEC_CONS} 表列 it_script_false_alarm：追蹤度叫的增援晚 {_g} 回合到（net.delay_reinforce rounds {_g}）',
          use=_use(1, 'self', [{'op': 'net.delay_reinforce', 'rounds': _g}], NET), tags=_SCRIPT_TAGS,
@@ -349,8 +350,9 @@ for _g in (2, 3):
 _put('tool_drone_repair_kit', f'{SEC_TOOL} 表列 tool_drone_repair_kit', gaps=[('engine-gap', '戰後不回工作台，修好一台被擊落的無人機：機械 DC 13，工具 +2；一包用 3 次', '戰後修無人機的動作與用幾次沒有掛點')])
 _put('tool_night_goggles', f'{SEC_TOOL} 表列 tool_night_goggles：攻擊時不吃黑暗＝單位標籤 night_vision（core/battle/run.ts seesDark）；工具放在背包裡就算（和別的工具一樣，隊上每個人）',
      effects=[{'unit_tag': 'night_vision', 'label': '夜視鏡'}])
-_put('tool_grapple_gun', f'{SEC_TOOL} 表列 tool_grapple_gun：攀爬的檢定標籤 climb（0km-W14）',
-     effects=[_tool_check('抓鉤槍', 'grapple_gun', 2, tags=['climb'])], gaps=[('engine-gap', '攀爬與跨屋頂的運動 +2', _TOOL_NOHOOK.format(tag='climb'))])
+_put('tool_grapple_gun', f'{SEC_TOOL} 表列 tool_grapple_gun：運動檢定 +2（0kq-XA：原本寫攀爬的檢定標籤 climb，沒有檢定帶它，改成一般的運動檢定加值）',
+     effects=[_tool_check('抓鉤槍', 'grapple_gun', 2, skills=['athletics'])],
+     gaps=[('approx', '攀爬與跨屋頂的運動 +2', '0kq-XA 近似：不限攀爬與跨屋頂，所有運動（athletics）檢定都 +2')])
 _put('tool_shield_bag', f'{SEC_TOOL} 表列 tool_shield_bag；scan_block 1：放在背包裡，掃描漏掉身上最小的一把小型武器（0km-W12、W14）',
      effects=[{'stat': 'scan_block', 'amount': 1, 'best': 'tool:scan_block', 'label': '屏蔽袋'}])
 _put('tool_backstage_chest', f'{SEC_TOOL} 表列 tool_backstage_chest：偽裝時的表演檢定標籤 disguise（0km-W14）',

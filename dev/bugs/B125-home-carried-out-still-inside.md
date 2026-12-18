@@ -1,0 +1,13 @@
+# B125：人在家裡面被事件的 move 帶到街上，家還算「在裡面」，進不了門、出不了門、AI 的前往也被擋
+- 發現者：cpp-tester-whitebox（白箱第 3 批 home：`wb3-home` W3-H8）
+- 嚴重度：中（卡住；要內建事件或內容的 `move` 在人進了家門時把人帶走才會發生。人還能在街上走格子，但「前往」與進出家門都不行，箱子與保險箱還照在屋裡放行）
+- 規格出處：DOWNTIME 7.4 節（家是一張格子地圖，進門開、出門關）；UI 第 12 節；先例 dev/adr/0023 補記・格甲二（人被事件帶離車廂：這一趟到此為止，`transit.left`；不變式 1326）。
+- 實際行為：
+  - `move` 效果只換位置、不關家的實例；`engine/src/features/home/index.ts` 的 `world.enter_block` 只擋 AI 與玩家要的前往，內建的事件與內容的前往照樣把人帶走（註解寫明了這件事）。
+  - 帶走之後 `state.ext.home.inside` 還在、家的實例還開著，`insideOf` 說在屋裡：`enterBlock` 回「你已經在家裡了。」、`exitBlock` 回「你不在家的地圖上。」、`world.enter_block`（by ai／player）回「你人在自己家裡，出門要自己在家的畫面上走出大門」。三邊都走不了；人站在街上，家的畫面也按不到大門。
+- 預期：當成出了門：關掉家的實例、`inside` 清掉，人留在被帶到的地方。
+- 重現：`engine/tests/whitebox/wb3-home.whitebox.test.ts`「W3-H8」：testkit 的 `homeBase`、`enterDraft` 進門，再提交一份帶內建 `move`（到別塊或同一塊街區）的報告。不需要額外的假資料。
+- 修法：`enter.ts` 加 `leftHome`，home 掛 `report.after`（照 transit 的 `leftRide`）：`inside` 的實例還開著、人站在 world 開的街區或店的實例上（owner `world`、`world:room`）、沒有戰鬥、沒有活動在進行時，接一份 `home.left`（「你離開了某處。」）：`closeMap` 家的實例、`inside` 改 null。人在家裡面的提交、別的功能開的地圖、副本兩段之間都不接。沒有加任務鏈路由（`report.after` 的草稿不查路由表；M7-quiet-moves 的 daily 全表不動）。
+- 留意：`home.left` 不是 `home.exit`，任務線的 `door`（出門開頭；quest/triggers.ts）不會因為被帶走而彈。
+- 測試：`wb3-home` W3-H8 三條；不變式（待編號）W3-9（dev/work/whitebox-3.md）。
+- 狀態：已修（白箱第 3 批；編號待總指揮確認）。

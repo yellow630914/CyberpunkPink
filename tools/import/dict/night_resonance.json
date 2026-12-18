@@ -1,0 +1,308 @@
+{
+  "_meta": {
+    "name": "夜課共鳴的場景寫法（25 筆）",
+    "tool": "tools/import/night_resonance.py",
+    "ticket": "0kq-N",
+    "sources": {
+      "scene": "engine/src/features/scene/night.ts（resonanceProblems、RESONANCE_RULES、per_round、once、opening、link_bonus 等鍵的格式與行為）；寫法對照 engine/tests/features/M4-night-resonance.test.ts 的 RESONANCES（M4-night-resonance 驗收，dev/work/M4-night-resonance.md）",
+      "text": "每筆的 text 是寫的當下 docs/content/NIGHT_LESSONS.md 各分支「共鳴」表那一列的效果欄（去掉標記）；文件改了而這裡沒跟著改，轉換器記 field-mismatch 並整筆不轉",
+      "note": "每筆的 note 是引擎讀法與原文的差別（近似），轉換器記進 unresolved（residual，不 hold）"
+    }
+  },
+  "entries": [
+    {
+      "branch": "common",
+      "tier": 1,
+      "text": "每場成人場景開始時，你看得到每個對象最高的那一條軸。",
+      "scene": {
+        "reveal": "axis"
+      }
+    },
+    {
+      "branch": "common",
+      "tier": 2,
+      "text": "每場第一次切換體位不花行動點。",
+      "scene": {
+        "free_switch": 1
+      }
+    },
+    {
+      "branch": "common",
+      "tier": 3,
+      "text": "你高潮時，主動權只掉 10（原本 15）。",
+      "scene": {
+        "rules": {
+          "climax_init_self": 5
+        }
+      },
+      "note": "規則預設 climax_init_self 是 −15，加 5 變 −10"
+    },
+    {
+      "branch": "common",
+      "tier": 4,
+      "text": "你這一場建立的第一條連接，持續效果多契合 +1。",
+      "scene": {
+        "first_link_fit": 1
+      }
+    },
+    {
+      "branch": "common",
+      "tier": 5,
+      "text": "場景結束時，你和每個對象的契合各 +5。",
+      "scene": {
+        "end_fit": 5
+      }
+    },
+    {
+      "branch": "relation",
+      "tier": 1,
+      "text": "開場的主動權照這一場的性質調整時，你那一邊多 5。",
+      "scene": {
+        "opening": {
+          "init": 5,
+          "if": "nature"
+        }
+      }
+    },
+    {
+      "branch": "relation",
+      "tier": 2,
+      "text": "你和對方之間有束縛的連接時，主動權每回合往你這邊多推 3。",
+      "scene": {
+        "per_round": [
+          {
+            "if": [
+              "bind_link"
+            ],
+            "tag": "tg_bind",
+            "effect": {
+              "init": 3
+            }
+          }
+        ]
+      },
+      "note": "bind_link 沒寫 tag 時引擎比對中文「束縛」，而技能掛的標籤 id 是 tg_bind，所以資料明寫 tag: tg_bind"
+    },
+    {
+      "branch": "relation",
+      "tier": 3,
+      "text": "你是持約人、和你有契約的對象在場時，你和他的契合每回合 +1（你是契約人的那一邊不算）。",
+      "scene": {
+        "per_round": [
+          {
+            "if": [
+              "contract_partner"
+            ],
+            "effect": {
+              "fit": 1
+            }
+          }
+        ]
+      },
+      "note": "近似：原文「持約人或契約人都算」，引擎 contract_partner 只認主角是持約人（play.ts perRoundHolds：條件 contract 沒有寫對象的契約人那一邊）；說明已改成實際做的"
+    },
+    {
+      "branch": "relation",
+      "tier": 4,
+      "text": "你和一個對象的主動權在 80 以上或 20 以下時，你們的契合每回合 +1。主導的一邊和被主導的一邊，合拍的方式不一樣。",
+      "scene": {
+        "per_round": [
+          {
+            "if": [
+              "init_extreme"
+            ],
+            "effect": {
+              "fit": 1
+            }
+          }
+        ]
+      },
+      "note": "「主導與被主導合拍的方式不一樣」是說明句，沒有對應的鍵（兩邊都是契合每回合 +1）"
+    },
+    {
+      "branch": "relation",
+      "tier": 5,
+      "text": "每場一次，花 0 點行動點，把你和一個對象的主動權直接設成 70 或 30。",
+      "scene": {
+        "once": {
+          "kind": "set_init",
+          "values": [
+            70,
+            30
+          ]
+        }
+      }
+    },
+    {
+      "branch": "sense",
+      "tier": 1,
+      "text": "你挑逗時，對方的感載多 1。",
+      "scene": {
+        "tease_flat": 1
+      },
+      "note": "近似：引擎 tease_flat 是原始值，還沒乘敏感度與倍率"
+    },
+    {
+      "branch": "sense",
+      "tier": 2,
+      "text": "你用口建立的連接，持續效果的契合 +1。",
+      "scene": {
+        "link_bonus": [
+          {
+            "part": "mouth",
+            "fit": 1
+          }
+        ]
+      }
+    },
+    {
+      "branch": "sense",
+      "tier": 3,
+      "text": "這一場有人在看時（第三個人、鏡頭或直播），每回合你連著的每個對象感載 +1。",
+      "scene": {
+        "per_round": [
+          {
+            "if": [
+              "watched"
+            ],
+            "effect": {
+              "load": {
+                "other": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "branch": "sense",
+      "tier": 4,
+      "text": "你克制時，自己的感載另外少 1d3。",
+      "scene": {
+        "restrain_dice": "1d3"
+      }
+    },
+    {
+      "branch": "sense",
+      "tier": 5,
+      "text": "每回合你第一次挑逗不花行動點。",
+      "scene": {
+        "once": {
+          "kind": "free_tease"
+        }
+      }
+    },
+    {
+      "branch": "body",
+      "tier": 1,
+      "text": "你用多出來的部位（尾、觸手、加裝）建立連接時，契合 +2。",
+      "scene": {
+        "link_bonus": [
+          {
+            "extra_part": true,
+            "fit": 2,
+            "solo": true
+          }
+        ]
+      },
+      "note": "NIGHT_LESSONS 身體單人欄：第 1 個單人也生效（契合改成節奏），所以寫 solo: true"
+    },
+    {
+      "branch": "body",
+      "tier": 2,
+      "text": "你在成人場景裡的感載上限 +4。",
+      "scene": {
+        "load_cap": 4
+      }
+    },
+    {
+      "branch": "body",
+      "tier": 3,
+      "text": "切換體位時，你用多出來的部位建立的連接不會被重置。",
+      "scene": {
+        "keep_extra_links": true
+      }
+    },
+    {
+      "branch": "body",
+      "tier": 4,
+      "text": "你的餘韻每一層讓自己造成的感載多 15%（原本 10%）。",
+      "scene": {
+        "rules": {
+          "glow_bonus": 0.05
+        }
+      },
+      "note": "規則預設 glow_bonus 是 0.1，加 0.05 變 0.15"
+    },
+    {
+      "branch": "body",
+      "tier": 5,
+      "text": "每場一次，你高潮時不疊餘韻。",
+      "scene": {
+        "once": {
+          "kind": "no_glow"
+        }
+      }
+    },
+    {
+      "branch": "costume",
+      "tier": 1,
+      "text": "你穿著符合自己傾向的風格時，開場的契合 +5。",
+      "scene": {
+        "opening": {
+          "fit": 5,
+          "if": "own_style"
+        }
+      }
+    },
+    {
+      "branch": "costume",
+      "tier": 2,
+      "text": "對方的標籤和你這身服裝的風格一致時，你們的契合每回合 +1。",
+      "scene": {
+        "per_round": [
+          {
+            "if": [
+              "style_match"
+            ],
+            "effect": {
+              "fit": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "branch": "costume",
+      "tier": 3,
+      "text": "每場一次，「換裝」（脫下或換上一件衣服，LEWD_SYSTEM 3.5）不花行動點。",
+      "scene": {
+        "once": {
+          "kind": "free_dress"
+        }
+      }
+    },
+    {
+      "branch": "costume",
+      "tier": 4,
+      "text": "你這身服裝的曝露度每高 1，你挑逗時對方的感載多 1（最多 +3）。",
+      "scene": {
+        "tease_exposure": {
+          "per": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "branch": "costume",
+      "tier": 5,
+      "text": "每場一次，你可以換一個人設：你和一個對象的契合不到 50 的，直接拉到 50。",
+      "scene": {
+        "once": {
+          "kind": "fit_floor",
+          "value": 50
+        }
+      }
+    }
+  ]
+}

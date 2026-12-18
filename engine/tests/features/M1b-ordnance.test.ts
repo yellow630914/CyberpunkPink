@@ -384,17 +384,19 @@ describe('換彈：選特殊彈', () => {
   const quick = [{ item: 'am_ap', qty: 2 }, { item: 'am_shotgun', qty: 1 }, { item: 'am_neural', qty: 1 }]
   const withQuick = (): Arena => field({ allies: [one({ weapon: 'pistol', ap: AP, quick: quick.map((q) => ({ ...q })) })] })
 
-  it('選項只列 fits 包含手上那一把的類型的彈；不合的不列；可以不選', () => {
+  it('選項先列 fits 包含手上那一把的類型的彈；不合的排在後面灰掉、寫原因（0ku-1）；可以不選', () => {
     const a = withQuick()
     const def = a.k.battle.getAction('reload')!
     weaponOf(a.ally(1)).mag!.now = 0
     const picks = def.picks!(a.run(), a.ally(1))
     expect(picks).toHaveLength(1)
     expect(picks[0]).toMatchObject({ key: 'ammo', kind: 'choice', required: false })
-    expect(picks[0]!.options.map((o) => [o.value, o.label, o.blocks])).toEqual([['am_ap', '穿甲彈 ×2', []], ['am_neural', '感官彈 ×1', []]])
-    // 手上換成霰彈槍：只剩鹿彈與感官彈
+    expect(picks[0]!.options.map((o) => [o.value, o.label, o.blocks.length])).toEqual([['am_ap', '穿甲彈 ×2', 0], ['am_neural', '感官彈 ×1', 0], ['am_shotgun', '鹿彈 ×1', 1]])
+    // 手上換成霰彈槍：能用的只剩鹿彈與感官彈，穿甲彈灰掉在後面
     a.ally(1).weapons = [testWeapon('shotgun', 6)]
-    expect(def.picks!(a.run(), a.ally(1))[0]!.options.map((o) => o.value)).toEqual(['am_shotgun', 'am_neural'])
+    const sg = def.picks!(a.run(), a.ally(1))[0]!.options
+    expect(sg.filter((o) => o.blocks.length === 0).map((o) => o.value)).toEqual(['am_shotgun', 'am_neural'])
+    expect(sg.filter((o) => o.blocks.length > 0).map((o) => o.value)).toEqual(['am_ap'])
     // 近戰武器不用換彈：沒有選項
     a.ally(1).weapons = [testWeapon('knife', 6)]
     expect(def.picks!(a.run(), a.ally(1))).toEqual([])

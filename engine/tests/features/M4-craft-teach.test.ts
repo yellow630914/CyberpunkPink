@@ -345,7 +345,7 @@ describe('在場、換老師、作廢', () => {
   it('老師不在場被擋並有原因；不扣錢不花時間', () => {
     const g = make()
     const t = minutes(g)
-    expect(opt(g, 'npc_far', 'mechanics')).toMatchObject({ ok: false, reason: '遠方的老師不在這裡：要在他現在所在的地方才能上課。' })
+    expect(opt(g, 'npc_far', 'mechanics')).toMatchObject({ ok: false, reason: '遠方的老師不在這裡：要在對方現在所在的地方才能上課。' })
     expect(reasonOf(() => tutorDraft(g.k, g.state, { npc: 'npc_far', skill: 'mechanics' }))).toMatch(/不在這裡/)
     expect(minutes(g)).toBe(t)
     expect(g.state.money.cred).toBe(5000)

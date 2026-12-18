@@ -1,0 +1,16 @@
+{
+ "_meta": {
+  "name": "出身的固定豔名（歡場、櫻町）",
+  "tool": "tools/import/legacy_copy.py",
+  "ticket": "0kq-XB",
+  "note": "origin.fame（區的 id → 豔名 1～100；features/lewd/creation.ts 讀）只進正式包、不寫在 engine/data/rules/origins.json：CORE_PACK 沒有任何街區（engine/data/index.ts 的 AREA_PACK 說明），lewd 的載入檢查要求 fame 的區查得到，寫在 CORE_PACK 的出身上會讓所有只載 CORE_PACK 的世界載入失敗。做法同 residence、start_furniture（街區與家具也只在正式包）。數字照 CHARACTER 第 2 節兩個出身的附註（歡場四十二番街 +10、櫻町 +5）。"
+ },
+ "fame": {
+  "pleasure": {
+   "kabuki42": 10
+  },
+  "sakura": {
+   "sakuramachi": 5
+  }
+ }
+}

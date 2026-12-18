@@ -910,7 +910,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "cost": "",
     "weight": "2.5 格",
     "real": "機甲狀態下，和你相鄰的一名隊友可以花 1 行動點接上你的同步，當副駕到機甲結束：之後機甲的回灌有一半算在他身上（照你的檔位；回灌是奇數時，副駕吃無條件捨去的一半，剩下的是你的），他可以花 2 行動點用機甲的副武器射擊一次（雙座的機甲只花 1 點）。副駕要有橋；開著機甲的人不能當副駕（兩具同場時，副駕只能是沒開機甲的人）；一具機甲一名副駕；副駕過載時斷開，回灌全回機師。",
-    "net": "構裝體受到攻擊時，溢出的感載可以分一半給相鄰的一名隊友。⚠ 這一批不做：要「回灌分給別人」的通用做法，等使用者決定（ADR 0028 第九節第 3 題）。",
+    "net": "構裝體被打穿時，溢出的感載可以分一半給相鄰的一名隊友（無條件捨去；兩邊都有人時給站位號碼小的，要有橋；沒有相鄰的隊友就丟掉）。使用者 2026-12-18 裁決是分擔（0km-W15；dev/adr/0127）。",
     "opinion": "—",
     "icon": "sk_pilot_8ee7d2",
     "line": 2
@@ -1215,7 +1215,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "冷卻處理",
     "cost": "1 行；每回合 1",
     "weight": "2 格",
-    "real": "自己或相鄰一格的隊友，一件義體超頻到他下一回合結束。義肢或智慧槍：他下一次攻擊命中 +2。義眼：他下一次攻擊把目標那一格的遮蔽當成低一級。皮下裝甲：護甲 +2。超頻結束時那名隊友感載 +4。",
+    "real": "自己或相鄰一格的隊友，一件義體超頻到他下一回合結束。義肢、智慧槍或義眼：他下一次攻擊命中 +2。皮下裝甲：護甲 +2。超頻結束時那名隊友感載 +4。",
     "net": "每場一次，一名隊友下一次構裝攻擊命中 +1。",
     "opinion": "—",
     "icon": "sk_surgeon_b107eb",
@@ -2181,15 +2181,15 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "name": "讀人",
     "tier": 1,
     "layer": "front",
-    "kind": "prep",
-    "kindName": "預備",
-    "cap": 1,
+    "kind": "passive",
+    "kindName": "被動",
+    "cap": 2,
     "pre": "入戲",
-    "cost": "一個時段；效果帶進下一場",
+    "cost": "",
     "weight": "3 格",
-    "real": "—",
+    "real": "第一回合：誘惑攻擊命中 +2，交涉檢定 +2。",
     "net": "—",
-    "opinion": "—",
+    "opinion": "輿論戰第一回合多 1 個編輯點。",
     "icon": "sk_actor_d7af56",
     "line": 2
    },
@@ -2277,8 +2277,8 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "替身",
     "cost": "開、關、換 1 行",
     "weight": "2 格",
-    "real": "戰鬥之前的滲透：冒充一個身分過門禁與盤問，表演 +2。開打時還開著的話，你在第一回合的第一次攻擊命中 +2。",
-    "net": "化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。",
+    "real": "戰鬥之前的滲透：冒充一個身分過門禁與盤問，潛行與交涉的檢定 +2（委託的潛行與交涉路、街區與內海的潛行都算）。開打時還開著的話，你在第一回合的第一次攻擊命中 +2。",
+    "net": "開打時還開著的話，你在第一回合的第一次攻擊命中 +2（不看有沒有被識破）。",
     "opinion": "—",
     "icon": "sk_actor_c494e8",
     "line": 1
@@ -2331,8 +2331,8 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "偽裝",
     "cost": "",
     "weight": "1.5 格",
-    "real": "開打前被識破（面具、偽裝）的難度 +2。",
-    "net": "偽裝被看穿的難度 +2；戴著面具時表演 +1。",
+    "real": "表演相關的檢定 +2。",
+    "net": "戴著面具時表演 +1。",
     "opinion": "—",
     "icon": "sk_actor_0f7ca8",
     "line": 1
@@ -2386,7 +2386,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "cost": "2 行；每場 1",
     "weight": "6 格",
     "real": "—",
-    "net": "對距離 3 以內一隻有人格的蕾絲擲誘惑或交涉，對 10＋它的等級×2（精英再 +2，首領再 +4，黑蕾絲再 +6）。成功的話它失去下一回合；在戰鬥之外成功，它替你開一道閘門。",
+    "net": "對距離 3 以內一隻有人格的蕾絲擲誘惑或交涉，對 10＋它的等級×2（精英再 +2，首領再 +4，黑蕾絲再 +6）。成功的話它失去下一回合，追蹤度 −5。",
     "opinion": "—",
     "icon": "sk_actor_c4c203",
     "line": 2
@@ -2457,8 +2457,8 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "換臉",
     "cost": "",
     "weight": "2.5 格",
-    "real": "開打前被識破的難度 +4；第一回合迴避 +2。",
-    "net": "偽裝被看穿的難度 +4；戴著面具時表演、交涉、誘惑的檢定 +2。",
+    "real": "開打前潛行與交涉的檢定 +4（委託、街區與內海的潛行都算）；第一回合迴避 +2。",
+    "net": "戴著面具時表演、交涉、誘惑的檢定 +2。",
     "opinion": "水軍與假料被拆穿的範圍縮小 2（例如水軍從 5 以下變成 3 以下）。",
     "icon": "sk_actor_3de86a",
     "line": 1
@@ -2476,7 +2476,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "cost": "2 行，或 2 編",
     "weight": "4 格",
     "real": "—",
-    "net": "冒充這個子網的管理員：追蹤度 −10；到這場戰鬥結束前，這一層的閘門把你當成管理員，不必破解。被看穿的難度照偽裝。",
+    "net": "冒充這個子網的管理員：追蹤度 −10，到這場戰鬥結束前每回合追蹤度再少 1。",
     "opinion": "花 2 編：扮成對手內部的人放話，風向 +1，對手下一回合的公關點 −1。",
     "icon": "sk_actor_8d61e8",
     "line": 2
@@ -2566,7 +2566,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "cost": "不花行動點與編輯點；每場 1",
     "weight": "10 格",
     "real": "只在第一回合：你的面具讓一名有橋的敵人把你當成他的上司，他失去這一回合。",
-    "net": "這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。",
+    "net": "只在第一回合：你的面具讓一名有橋的敵人把你當成他的上司，他失去這一回合；每場一次。",
     "opinion": "你同時掛著三個假身分放話。到這場戰役結束：每回合你打出的第一張「說法」牌，風向多 +1；假身分的保護（被拆穿時不扣公信力，風向也不反推）在這場戰役裡多兩次。這一招不動 SKILLS 1.8 節禁止的三樣，名媛動禁止項的終極只有傾城。",
     "icon": "sk_actor_0f7393",
     "line": 2
@@ -2655,7 +2655,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": null,
     "cost": "",
     "weight": "招牌",
-    "real": "指揮：在你的回合把行動點讓給一名隊友，1 點換 1 點，每回合最多 1＋人面的階數的一半（無條件捨去）點；對方的行動點不能超過他的上限。叫人：花 1 行，叫名冊上一名有空、不在隊伍裡的人支援一次，三選一：用他的武器對一個敵人射擊一次（命中與傷害照他的資料）、替我方一格補一級遮蔽、拆掉敵方一格一級遮蔽。每場次數是人面的階數的一半（無條件進位）。叫來的人戰後要算錢：出場費的四分之一，或記一個你欠他的小人情。",
+    "real": "指揮：在你的回合把行動點讓給一名隊友，1 點換 1 點，每回合最多 1＋人面的階數的一半（無條件捨去）點；對方的行動點不能超過他的上限。叫人：花 1 行，叫名冊上一名有空、不在隊伍裡的人支援一次，三選一：用他的武器對一個敵人射擊一次（命中與傷害照他的資料）、替我方一格補一級遮蔽、拆掉敵方一格一級遮蔽。每場次數是人面的階數的一半（無條件進位）。",
     "net": "指揮照用，每回合最多讓 1 點。叫人改成遠端叫名冊上一名潛網者：對一個敵人丟一次快駭（照他的程式），或替我方一格補一級防火牆；每場 1 次。",
     "opinion": "能坐編輯台。編輯點是 2＋人面的階數的一半（無條件捨去），照 OPINION 4.3b。",
     "icon": "sk_broker_cb7781",
@@ -4483,7 +4483,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "花一個時段陪一個人（夥伴、契約人、名冊上的人，不含自己）：消掉他一層餘韻。每天一次。",
+    "effect": "感載自然消退的速度 +25%（戰鬥、內海與成人場景都算）。",
     "deep": "",
     "extends": false,
     "icon": null
@@ -4506,7 +4506,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
    },
    {
     "tier": 3,
-    "effect": "和你有契約的對象在場時（你是持約人或契約人都算），你和他的契合每回合 +1。"
+    "effect": "你是持約人、和你有契約的對象在場時，你和他的契合每回合 +1（你是契約人的那一邊不算）。"
    },
    {
     "tier": 4,
@@ -4530,7 +4530,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "pose",
     "parts": "",
     "effect": "開放「膝上」：一個人坐著，另一個人坐在他腿上或靠在懷裡，上位是抱人的那一個。你在這個體位裡是上位時，契合每回合 +1。",
-    "deep": "契合每回合改成 +2",
+    "deep": "—",
     "extends": false,
     "icon": "sk_night_743ab3"
    },
@@ -4594,7 +4594,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "pose",
     "parts": "",
     "effect": "開放「綁縛」：一個人被綁住，另一個人是上位；被綁的人的手不能建立連接，受到的感載 ×1.25。",
-    "deep": "你在這個體位裡（綁人或被綁）契合每回合 +1",
+    "deep": "—",
     "extends": false,
     "icon": "sk_night_f81193"
    },
@@ -4658,7 +4658,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "左手、右手 → 兩個不同對象的胸、私處、加裝",
     "effect": "一次建立兩條連接，各接一個人。用出時兩個對象各 +1d6＋1d3、自己 +1d6，契合各 +6。連接每回合各 +1d3、契合 +1。",
-    "deep": "連著不只一個人時，主導、迎合、挑逗少一顆骰的規則對你不算",
+    "deep": "連接每回合契合改成 +2",
     "extends": false,
     "icon": "sk_night_c603ed"
    },
@@ -4674,7 +4674,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "口、手 → 胸、腿足、後庭",
     "effect": "用出時對方感載 +1d6，契合 +6，主動權 +10。連接每回合契合 +1。場景結束時對方帶著你的落款：之後他和你的每一場開場契合 +5，直到他被別人落款。",
-    "deep": "開場契合改成 +8",
+    "deep": "用出時契合再 +2",
     "extends": false,
     "icon": "sk_night_571619"
    },
@@ -4753,7 +4753,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "每場 1 次，0 行：粉蕾絲的勸降或流竄 AI 的蠱惑要你擲檢定時，那一次 +6。",
+    "effect": "每場 1 次，0 行：粉蕾絲的勸降要你擲檢定時，那一次 +6。",
     "deep": "",
     "extends": false,
     "icon": null
@@ -4832,7 +4832,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "pose",
     "parts": "",
     "effect": "開放「69」：兩個人頭尾相反，各用口接對方的私處；上位是在上面的那一個。",
-    "deep": "在這個體位裡，口建立的連接每回合契合 +1",
+    "deep": "—",
     "extends": false,
     "icon": "sk_night_a72b20"
    },
@@ -4880,7 +4880,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "觸手 → 對方任兩個部位",
     "effect": "一次建立兩條連接，這是「一個部位一條連接」的例外（LEWD 3.5 節第四小節）。用出時對方感載 +2d6＋1d3、自己 +1d3，契合 +4，主動權 +10。兩條連接每回合各給對方 +1d3。",
-    "deep": "一次建立三條",
+    "deep": "連接每回合對方改成 +1d6",
     "extends": false,
     "icon": "sk_night_5ae121"
    },
@@ -4912,7 +4912,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "pose",
     "parts": "",
     "effect": "開放「靠牆」：站著，一個人背靠或面向牆，另一個人貼上去，上位是貼上去的人。只在場所外或公共場所用得出來（巷子、天台、試衣間、電梯）。",
-    "deep": "在這個體位裡契合每回合 +1",
+    "deep": "—",
     "extends": false,
     "icon": "sk_night_cc686b"
    },
@@ -4944,7 +4944,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你每回合第一次說話不花行動點；說話建立的連接每回合給對方 +1d3。",
-    "deep": "說話的契合上限再 +3",
+    "deep": "說話大成功的契合再 +3",
     "extends": true,
     "icon": "sk_night_8fd1d0"
    },
@@ -4975,7 +4975,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "每場 1 次，0 編輯點：一張你自己出鏡的親密類片當成料打出時，聲量 +2。",
+    "effect": "錄下來的素材品質 +1。",
     "deep": "",
     "extends": false,
     "icon": null
@@ -4991,7 +4991,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "成人直播時，每一個亮點的熱度多 +1，每場直播最多多 +3。",
+    "effect": "直播存下的那則紀錄品質 +1。",
     "deep": "",
     "extends": false,
     "icon": null
@@ -5084,8 +5084,8 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "need": "自己有手臂義體",
     "use": "連接，1 行",
     "kind": "active",
-    "parts": "手 → 私處、胸、後庭、對方的義體部位",
-    "effect": "用出時對方感載 +2d6、自己 +1d6，契合 +4。連接每回合對方 +1d3，那是義手的震動與溫度。對方有義體部位時，也可以接在那個部位上（部位欄的「對方的義體部位」）。",
+    "parts": "手 → 私處、胸、後庭",
+    "effect": "用出時對方感載 +2d6、自己 +1d6，契合 +4。連接每回合對方 +1d3，那是義手的震動與溫度。",
     "deep": "連接每回合對方改成 +1d6",
     "extends": false,
     "icon": "sk_night_e21daa"
@@ -5118,7 +5118,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "",
     "effect": "這一場你多一個部位（形狀你定，算加裝），可以多建立一條連接；或者把自己的一個部位改成另一個部位的形狀，這一場它算那個部位。",
-    "deep": "一次多兩個部位",
+    "deep": "多長出來的那一下，這一圈的人契合各 +3",
     "extends": false,
     "icon": "sk_night_05703e"
    },
@@ -5198,7 +5198,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "",
     "effect": "這一場接下來，你的任何部位在體位的連接表裡都可以當成你需要的部位。用出的那一下，這一圈的人契合各 +10。",
-    "deep": "也可以讓這一圈的一個對象這樣",
+    "deep": "用出的那一下，這一圈的人契合各 +12",
     "extends": false,
     "icon": "sk_night_08c923"
    },
@@ -5229,7 +5229,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "開戰前，指定一個讀過的敵人（讀人、踩點或讀過橋）：這一場你對他的誘惑類感載攻擊每次多 1d6。",
+    "effect": "誘惑攻擊的傷害多 1d3（照媚態的寫法，不用開關）。",
     "deep": "",
     "extends": false,
     "icon": null
@@ -5276,7 +5276,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "穿著自己「有」的風格時開場契合 +3；對方也「有」這個風格時再 +3。",
-    "deep": "那個風格是「深」時再 +3",
+    "deep": "—",
     "extends": false,
     "icon": "sk_night_c9e0b0"
    },
@@ -5436,7 +5436,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "口 → 口",
     "effect": "你扮成對方「有」的一個風格，或他性經歷裡最喜歡的人：這一場你算是穿著那個風格（滿足那個風格的技能的需要與標籤的加成），但你的標籤還是你的。用出時契合 +8。",
-    "deep": "可以在開場先指定，不花行動點",
+    "deep": "用出時不花行動點（可以在場景裡任何時候用）",
     "extends": false,
     "icon": "sk_night_bb6692"
    },
@@ -5500,7 +5500,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你戴著 SKIN 時，每次說話另外給對方感載 +1d6，說話的契合最低是 0。",
-    "deep": "說話的契合上限再 +3",
+    "deep": "說話大成功的契合再 +3",
     "extends": false,
     "icon": "sk_night_d3afa5"
    },
@@ -5515,7 +5515,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "在場所工作（夜店與舞台、人偶館、蜜糖會的場子）時穿著歡場風格：那一班的收入 +15%。",
+    "effect": "歡場類工作（夜店與舞台、人偶館、蜜糖會的場子）的收入 +10%。",
     "deep": "",
     "extends": false,
     "icon": null
@@ -5531,7 +5531,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "",
     "kind": "active",
     "parts": "",
-    "effect": "每場 1 次，0 編輯點：一張你自己穿著偶像風格出鏡的片當成料或說法打出時，數字 +3。",
+    "effect": "開頻道節目一集的檢定 +1。",
     "deep": "",
     "extends": false,
     "icon": null

@@ -68,7 +68,7 @@ const flagOn = (state: GameState, key: string): boolean => {
 const condCtx = (k: Pick<Kernel, 'stats' | 'timeRules'>, state: GameState, actor: ActorId) => ({ state, stats: k.stats, timeRules: k.timeRules, actor })
 
 /**
- * 老師現在在不在旁邊（M6-people；dev/adr/0023 P6、P7）：先問 npc_near（相鄰）→ 'near'；不相鄰但 npc_here（同一處）成立 → 'same'（要站到他旁邊）；
+ * 老師現在在不在旁邊（M6-people；dev/adr/0023 P6、P7）：先問 npc_near（相鄰）→ 'near'；不相鄰但 npc_here（同一處）成立 → 'same'（要站到對方旁邊）；
  * 都不成立 → 'away'（不在這裡）。沒有人註冊 npc_near 就退回 npc_here（成立算 'near'）；兩個都沒有註冊就不限（'near'）。
  */
 function npcStanding(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, npc: string, actor: ActorId): 'near' | 'same' | 'away' {
@@ -286,7 +286,7 @@ function plan(k: TrainKernel, state: GameState, o: LessonOpts): Plan {
   } else {
     const npcId = teacherId!
     const here = npcStanding(k, state, npcId, actor)
-    if (here !== 'near') base.problems.push(here === 'same' ? `${base.fromName}不在旁邊：要站到他旁邊才能上課。` : `${base.fromName}不在這裡：要在他現在所在的地方才能上課。`)
+    if (here !== 'near') base.problems.push(here === 'same' ? `${base.fromName}不在旁邊：要站到對方旁邊才能上課。` : `${base.fromName}不在這裡：要在對方現在所在的地方才能上課。`)
     const viewOf = (pay: TeachPay): TeachPayView => {
       if (pay === 'affinity') {
         const have = k.meters.has(AFFINITY) ? meterOf(k, state, AFFINITY, npcId) : 0
@@ -532,7 +532,7 @@ function planTutor(k: TrainKernel, state: GameState, o: TutorOpts): TutorPlan {
   if (unmet) base.problems.push(`${base.npcName}的課${k.conditions.explain(unmet, condCtx(k, state, who)) ? `：${k.conditions.explain(unmet, condCtx(k, state, who))}才能上。` : `要符合條件「${unmet.kind}」才能上，現在還不符合。`}`)
 
   const here = npcStanding(k, state, o.npc, who)
-  if (here !== 'near') base.problems.push(here === 'same' ? `${base.npcName}不在旁邊：要站到他旁邊才能上課。` : `${base.npcName}不在這裡：要在他現在所在的地方才能上課。`)
+  if (here !== 'near') base.problems.push(here === 'same' ? `${base.npcName}不在旁邊：要站到對方旁邊才能上課。` : `${base.npcName}不在這裡：要在對方現在所在的地方才能上課。`)
 
   // 進度：同老師、同一級才接著上；上到一半那一項已經到了這一級（別的原因升了）就作廢
   const current = mine.lessons?.[o.skill]

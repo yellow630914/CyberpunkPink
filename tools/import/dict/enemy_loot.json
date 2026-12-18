@@ -1,0 +1,10 @@
+{
+  "_batch": {"tool": "tools/import/enemy_loot.py", "ticket": "0kq-XC", "note": "敵人掉落的純文字項目（{ text }，引擎收下、不擲）裡最常見、查得到物品的幾種，轉成 { item, chance }；「預設」「照預設」這種只是說「照通則」的空話去掉；其餘原樣留作備註。chance 名冊沒寫數字的取 0.3（「的機會」）或 0.5（一般的標配）。"},
+  "drop_texts": ["預設", "照預設"],
+  "convert": [
+    {"text": "蜜腺的抑制劑", "loot": {"item": "it_suppressant", "chance": 0.5}, "why": "鎮溺隊標配的抑制劑（物品 it_suppressant）"},
+    {"text": "另有冷卻劑一劑的機會", "loot": {"item": "it_coolant_1", "chance": 0.3}, "why": "冷卻劑（it_coolant_1；名冊沒寫級，取最低一級）"},
+    {"text": "另有感官藥劑一劑（道具）", "loot": {"item": "drug_sweet_water", "chance": 0.3}, "why": "感官藥劑（drug_sweet_water）"},
+    {"text": "另有一綑炸藥（道具）", "loot": {"item": "it_dynamite_bundle", "chance": 0.3}, "why": "一綑炸藥（it_dynamite_bundle）"}
+  ]
+}

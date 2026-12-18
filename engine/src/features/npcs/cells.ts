@@ -129,7 +129,7 @@ function inFacilityHere(k: Cx, state: GameState, id: string): string | null {
 
 /**
  * 現在不能當面對這個人做事的原因（給玩家看的完整句子）；可以是 null（互動、行動指定對象都問這一個）。
- * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「在這一塊裡，只是你現在看不到」（名冊寫他在這一塊，不能說不在；0iu-C）、不相鄰「在 N 格外：要站到他旁邊才行」。
+ * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「在這一塊裡，只是你現在看不到」（名冊寫他在這一塊，不能說不在；0iu-C）、不相鄰「在 N 格外：要站到對方旁邊才行」。
  */
 export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>): string | null {
   if (state.party.includes(n.id)) return null
@@ -138,6 +138,6 @@ export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>):
   if (!p) return inFacilityHere(k, state, n.id) ?? `${n.name}不在這裡。`
   // 約好在這一塊見面的人：看不到也算在這裡，只是還沒走到旁邊
   if (!p.seen && !meetsHere(k, state, n.id)) return `${n.name}在這一塊裡，只是你現在看不到：走近一點找找。`
-  if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到他旁邊才行。`
+  if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到對方旁邊才行。`
   return null
 }

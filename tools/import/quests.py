@@ -629,13 +629,40 @@ def _short_scene(rest: str, short: str, has_check: bool) -> str:
 _DC_IF = re.compile(r'^(?P<c>(?:沒有|有)\s*`[a-z][a-z0-9_]*`(?:\s*且\s*(?:沒有|有)?\s*`[a-z][a-z0-9_]*`)*)\s*時\s*DC\s*(?P<dc>\d{1,2})$')
 
 
-def parse_dc_if(piece: str) -> dict | None:
+def _merge_requires(into: dict, sub: dict) -> None:
+    """parse_requires 讀出來的條件合併進同一個 requires（同一個鍵：清單接起來、物件合併、其餘後者蓋掉）。"""
+    for k, v in sub.items():
+        if isinstance(v, list):
+            lst = into.setdefault(k, [])
+            for x in v:
+                if x not in lst:
+                    lst.append(x)
+        elif isinstance(v, dict) and isinstance(into.get(k), dict):
+            into[k].update(v)
+        else:
+            into[k] = v
+
+
+def parse_dc_if(piece: str, cx: Cx | None = None) -> dict | None:
     """檢定括號裡的「有 `a` 且 `b` 時 DC n」→ { requires: { flags: [a, b] }, dc: n }（0da）。
-    只認旗標的有／沒有，用「且」連；頓號不收（且還是或原文沒寫就不猜）。引擎的 dc_if 是由上而下第一個成立的取代 dc，所以不是加減，要寫算好的 DC。"""
+    只認旗標的有／沒有，用「且」連；頓號不收（且還是或原文沒寫就不猜）。引擎的 dc_if 是由上而下第一個成立的取代 dc，所以不是加減，要寫算好的 DC。
+    0kq-XC：給了 cx 時，也收「親密度、好感、敵對值、有某件物品」這類條件（寫法同任務點的條件欄，用 parse_requires 讀；
+    例「澪親密度 20 以上時 DC 13」「蜜糖會好感 20 以上時 DC 13」「有午夜印刷的介紹且澪親密度 20 以上時 DC 10」）；任何一段讀不出來就整句不收（回 None）。"""
     m = _DC_IF.match(norm(piece).strip())
     if not m:
-        return None
-    req: dict = {}
+        if cx is None:
+            return None
+        g = re.match(r'^(?P<c>.+?)\s*時\s*DC\s*(?P<dc>\d{1,2})$', norm(piece).strip())
+        if not g:
+            return None
+        req: dict = {}
+        for part in re.split(r'\s*且\s*', g.group('c')):
+            sub, ps = parse_requires(part.strip(), cx)
+            if ps or not sub:
+                return None
+            _merge_requires(req, sub)
+        return {'requires': req, 'dc': int(g.group('dc'))}
+    req = {}
     for part in re.split(r'\s*且\s*', m.group('c')):
         pm = re.match(r'^(沒有|有)?\s*`([a-z][a-z0-9_]*)`$', part.strip())
         key = 'flags_none' if (pm.group(1) == '沒有') else 'flags'
@@ -679,7 +706,7 @@ def convert_option(it: Item, cx: Cx, probs: list, where: str, prev_scene: dict |
         for piece in split_top(norm(paren), '，,；;', keep_empty=False):
             if re.match(r'^(?:雙方情願|他擲|夜課「[^」]*」(?:用得到)?)$', piece.strip()):
                 continue   # 說明用語：情願／誰擲／提示夜課；引擎沒有對應條件，場景與檢定照原寫
-            di = parse_dc_if(piece)
+            di = parse_dc_if(piece, cx)
             if di:
                 dc_ifs.append(di)   # 0da：看旗標換的 DC（由上而下第一個成立的），接在這個選項的檢定上
                 continue
@@ -877,6 +904,16 @@ def convert_node(nd: RawNode, cx: Cx, probs: list, bond: bool, stat: collections
                 probs.extend(_src(p, where) for p in cps)
                 if ck is None:
                     probs.append(prob('dict-miss', where, f'檢定「{it.text[:50]}」讀不出基本功與 DC'))
+                else:
+                    # 0kq-XC：「檢定：交涉 DC 16（澪親密度 20 以上時 DC 13；…）」括號裡的條件式 DC（和選項的檢定括號同一個寫法）
+                    dcs = []
+                    for grp in re.findall(r'（([^（）]*)）', it.text):
+                        for piece in split_top(norm(grp), '，,；;', keep_empty=False):
+                            di = parse_dc_if(piece, cx)
+                            if di:
+                                dcs.append(di)
+                    if dcs:
+                        ck['dc_if'] = dcs
                 break
         else:
             probs.append(prob('field-mismatch', where, 'kind 是 check，但本文沒有「檢定：」也沒有帶檢定的選項'))

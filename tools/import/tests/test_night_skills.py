@@ -255,12 +255,12 @@ class Convert(unittest.TestCase):
 
     def test_residuals_are_listed_not_swallowed(self):
         res = {(u['id'], u['class']) for u in self.un}
-        self.assertIn(('nt_rel_mark_4', 'residual'), res)          # 深：開場契合改成 +8，deep 沒有這個鍵
-        self.assertIn(('nt_body_cold_hand_2', 'residual'), res)    # 對方的義體部位沒有固定 id
+        self.assertNotIn(('nt_rel_mark_4', 'residual'), res)       # 0kq-XB：深那一格清成「—」，不再有 residual
+        self.assertNotIn(('nt_body_cold_hand_2', 'residual'), res)  # 0kq-XB：文件拿掉「對方的義體部位」，不再有 residual
         self.assertIn(('nt_common_trace_1', 'residual'), res)      # 體位欄是描述
-        self.assertIn(('nt_rel_handprint_3', 'residual'), res)     # 深：對方有痛時契合再 +3（要條件）
-        # T8：效果欄「用的時候看對象」四句；M7-skill-mech-a 之後前三句寫成 scene.needs（test_m7_skill_mech_a.py），只剩冰涼的手（部位）記 residual
-        self.assertTrue([u for u in self.un if u['id'] == 'nt_body_cold_hand_2' and u['class'] == 'residual' and '部位' in u['reason']])
+        self.assertNotIn(('nt_rel_handprint_3', 'residual'), res)  # 深：對方有痛時契合再 +3：0kq-N 寫成 deep.on_use.fit 7（沒有痛的 −6 是 fit_if，不受影響）
+        # T8：效果欄「用的時候看對象」三句（0kq-XB 拿掉冰涼的手那一句）寫成 scene.needs（test_m7_skill_mech_a.py）
+        self.assertFalse([u for u in self.un if u['id'] == 'nt_body_cold_hand_2'])
         for sid in ('nt_rel_cutin_5', 'nt_body_clasp_1', 'nt_body_nuzzle_2'):
             self.assertIn('needs', self.by[sid]['scene'], sid)
             self.assertFalse([u for u in self.un if u['id'] == sid and '補充規則 6' in u['reason']], sid)
@@ -365,7 +365,7 @@ class LearnConditions(unittest.TestCase):
 
 
 class Extension(unittest.TestCase):
-    """IMP-28 IN9：「延伸」十列。"""
+    """IMP-28 IN9：「延伸」表十列。0kq-XB（使用者 2026-12-18）把原本寫不出的六列改成現有的衍生數值或修正近似的效果，十列都寫得出。"""
 
     @classmethod
     def setUpClass(cls):
@@ -375,7 +375,7 @@ class Extension(unittest.TestCase):
         cls.d = json.load(open(os.path.join(IMPORT, 'dict', 'night_skill_scenes.json'), encoding='utf-8'))
 
     def test_ten_rows_each_in_exactly_one_place(self):
-        self.assertEqual(len(self.ext), 10)
+        self.assertEqual(sorted(self.ext), sorted(['說悄悄話', '抱進懷裡', '牽著走', '咬牙忍住', '對著鏡頭笑', '整夜開麥', '開震動', '只看這裡', '今晚的客人', '要看好喔']))
         for nm in self.ext:
             self.assertEqual((nm in self.d['outside']) + (nm in self.d['outside_gaps']), 1, nm)
 
@@ -385,11 +385,12 @@ class Extension(unittest.TestCase):
         self.assertEqual(o['daily']['on'], 'scene_end')
         self.assertEqual(o['daily']['fit_min'], 60)
         self.assertEqual(o['cells'], 1)   # T9：延伸表份量欄開頭的「1 格」
-        self.assertEqual([e['id'] for e in self.r['entries'] if 'outside' in e], ['nt_whisper', 'nt_rel_leash_3', 'nt_grit', 'nt_vibe'])   # M7-skill-mech-a 加了三列
+        self.assertEqual([e['id'] for e in self.r['entries'] if 'outside' in e], ['nt_whisper', 'nt_common_embrace_5', 'nt_rel_leash_3', 'nt_grit', 'nt_camera', 'nt_mic', 'nt_vibe', 'nt_focus', 'nt_costume_tonight_guest_3', 'nt_costume_watch_closely_5'])   # M7-skill-mech-a 加了三列；0kq-XB 再加六列
 
     def test_gaps_are_listed_with_reason_and_do_not_hold(self):
         gaps = [u for u in self.r['unresolved'] if u['text'].startswith('延伸：')]
-        self.assertEqual(len(gaps), 7)   # 原本九列；M7-skill-mech-a 搬走牽著走、開震動，咬牙忍住只剩蠱惑那半（MA7）仍記一條
+        self.assertEqual(len(gaps), 0)   # 0kq-XB：六列改成現有的效果近似，咬牙忍住只剩勸降那半（蠱惑半句從文件刪掉），沒有缺口了（outside_gaps 是空的）
+        self.assertEqual(self.d['outside_gaps'], {})
         for u in gaps:
             self.assertEqual((u['class'], u['hold']), ('engine-gap', False))
             self.assertIn(u['id'], self.by)

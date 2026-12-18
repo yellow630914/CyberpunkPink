@@ -36,7 +36,7 @@ const showSaved = computed(() => props.debrief.text.length > 0 && !(live.value &
         <span v-for="(c, i) in debrief.changes" :key="i" class="tag" :class="c.kind">{{ c.text }}</span>
       </div>
       <p v-for="(n, i) in debrief.notices" :key="'n' + i" class="t-fine">{{ n }}</p>
-      <details v-if="showSaved" class="prose" :open="!fold" data-report-text>
+      <details v-if="showSaved" class="prose" :open="!fold" data-report-text data-no-convert>
         <summary>整場的文字</summary>
         <p v-for="(p, i) in debrief.text" :key="i">{{ p }}</p>
       </details>

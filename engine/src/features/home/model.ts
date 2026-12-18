@@ -44,6 +44,8 @@ export const LEGACY_FIELD = 'home'
 export type Pool = 'cred' | 'cash'
 export type Level = 0 | 1 | 2 | 3
 export const LEVELS: readonly Level[] = [0, 1, 2, 3]
+/** limits 的鍵：只認 '0'～'3'（查的時候用 String(level)；寫成 '01'、'1.0' 會整格沒有作用，B123）。 */
+const LEVEL_KEYS: readonly string[] = LEVELS.map(String)
 export const POOL_NAME: Record<Pool, string> = { cred: '帳戶', cash: '現金' }
 export type PayKind = 'cred' | 'cash' | 'either' | 'favor'
 export const PAY_KINDS: readonly PayKind[] = ['cred', 'cash', 'either', 'favor']
@@ -444,7 +446,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!isRecord(e.limits)) p.push('limits 要是 { 等級: { residents, chores } }')
     else {
       for (const [lv, v] of Object.entries(e.limits)) {
-        if (!(LEVELS as readonly number[]).includes(Number(lv))) p.push(`limits.${lv}：等級只有 0～3`)
+        if (!LEVEL_KEYS.includes(lv)) p.push(`limits.${lv}：等級只有 0～3`)
         else if (!isLimits(v)) p.push(`limits.${lv} 要是 { residents: 0 以上的整數, chores: 0 以上的整數 }`)
       }
     }
@@ -512,7 +514,7 @@ function buildHomeRules(legacy: (ContentEntry & Record<string, unknown>) | undef
     if (key === 'upgrades') {
       for (const [lv, v] of Object.entries(e.upgrades as Record<string, unknown>)) if (['1', '2', '3'].includes(lv) && isUpgrade(v)) out.upgrades[lv] = { cost: v.cost, days: v.days }
     } else if (key === 'limits') {
-      for (const [lv, v] of Object.entries(e.limits as Record<string, unknown>)) if ((LEVELS as readonly number[]).includes(Number(lv)) && isLimits(v)) out.limits[lv] = { residents: v.residents, chores: v.chores }
+      for (const [lv, v] of Object.entries(e.limits as Record<string, unknown>)) if (LEVEL_KEYS.includes(lv) && isLimits(v)) out.limits[lv] = { residents: v.residents, chores: v.chores }
     } else if (key === 'uses') {
       out.uses = (e.uses as UseRule[]).map((u) => ({ ...u, ...(u.any ? { any: [...u.any] } : {}), ...(u.tags ? { tags: [...u.tags] } : {}) }))
     } else if (key === 'tiers') {

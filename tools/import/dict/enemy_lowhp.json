@@ -1,0 +1,1824 @@
+{
+  "_batch": {
+    "tool": "tools/import/enemy_lowhp.py",
+    "ticket": "0kq-L",
+    "note": "敵人低血大招的效果資料（轉成 enemy: true 的技能）。轉換器只認這裡的 enemies 與 name_prefix 對到名冊的哪一筆，名字與原文取自名冊（原樣保留）。"
+  },
+  "_src": "docs/content/ENEMY_ROSTER.md 各敵人「低血大招」（以及兩筆「不屈」）；規格 docs/systems/ENEMIES.md 4.3、4.5 節、dev/work/M1b-enemy-moves.md；效果鍵 dev/adr/0015、engine/src/features/combat/ops.ts。",
+  "ai": {
+    "score": 3,
+    "unlock": "low",
+    "_note": "名冊沒有寫 AI 分數：score 3 取自 M1b-enemy-moves 的驗收範例（招牌行動基準分、武器攻擊 2）；unlock low = 生命 ≤ 40% 或餘韻疊到承受層數 − 1 才解開、每場一次、解開後 +1（ENEMIES 4.5 節）"
+  },
+  "unconverted": {
+    "en_nm_fx_eliza_1": "「釘住的檢定 −4 維持兩回合」：釘住的檢定只有內海、沒有「對釘住檢定的修正」的效果鍵，名冊也沒寫是誰的檢定",
+    "en_bs_warden": "「入侵者不能拔線、也不能用破解離開；每回合念兩條戒律」：沒有擋拔線、擋破解的效果鍵，戒律沒有內容",
+    "en_deep_vortex": "「它的「灌」打三格，每次命中沉溺多 +1」：沒有改一個行動打到幾格、命中附帶沉溺的效果鍵（「灌」是名冊另一個招牌行動的文字敘述）"
+  },
+  "entries": [
+    {
+      "id": "ab_lowhp_scatter",
+      "enemies": [
+        "en_hz_hk_seat",
+        "en_nm_fc_hizakura_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "status",
+              "status": "free_move_first",
+              "who": "self",
+              "save": false
+            },
+            {
+              "op": "attack",
+              "label": "散華"
+            },
+            {
+              "op": "status",
+              "status": "bleeding",
+              "who": "target",
+              "if": "hit"
+            },
+            {
+              "op": "attack",
+              "label": "散華"
+            },
+            {
+              "op": "status",
+              "status": "bleeding",
+              "who": "target",
+              "if": "hit"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "目標由 AI 挑的人而不是固定「第 1 格」；連斬兩次寫成兩次 attack（打同一個目標）"
+    },
+    {
+      "id": "ab_lowhp_one_shot",
+      "enemies": [
+        "en_nm_pth_gunner_2"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "hit": 3,
+              "label": "一發"
+            },
+            {
+              "op": "status",
+              "status": "lose_turn",
+              "who": "target",
+              "if": "hit"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "武器用單位手上那一把（名冊沒寫「那一發子彈」是哪種武器）"
+    },
+    {
+      "id": "ab_lowhp_loyal_fans",
+      "enemies": [
+        "en_nm_pth_idol_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "label": "死忠"
+            },
+            {
+              "op": "load",
+              "amount": 4,
+              "who": "target",
+              "if": "hit"
+            },
+            {
+              "op": "attack",
+              "label": "死忠"
+            },
+            {
+              "op": "load",
+              "amount": 4,
+              "who": "target",
+              "if": "hit"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「身邊的同擔一起衝上來」略；打第 1 格改成 AI 挑的目標"
+    },
+    {
+      "id": "ab_lowhp_pick_up_flag",
+      "enemies": [
+        "en_nm_fx_mara_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "unstatus",
+              "who": "allies",
+              "kinds": [
+                "debuff"
+              ],
+              "count": 1
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「排除一個狀態」=每名友軍解除一個減益；「補位」做不出來；名冊沒寫行動點"
+    },
+    {
+      "id": "ab_lowhp_wall_voice",
+      "enemies": [
+        "en_nm_cp_zero_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "load",
+              "amount": 8,
+              "who": "foes"
+            },
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "foes"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "名冊沒寫行動點；「全體」讀成對方整排"
+    },
+    {
+      "id": "ab_lowhp_no_permission",
+      "enemies": [
+        "en_nm_rg_everyone_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "implant",
+              "mode": "off",
+              "who": "target"
+            },
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "target"
+            }
+          ]
+        },
+        "net": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "net.jam",
+              "who": "target"
+            },
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "target"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "現實欄是讓目標一件義體失效、內海欄是停用一類構裝（武器）；名冊沒寫行動點"
+    },
+    {
+      "id": "ab_lowhp_reregister",
+      "enemies": [
+        "en_nm_rg_majesty_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "net.sync",
+              "who": "foes",
+              "to": "shallow"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "名冊沒寫行動點；只有內海欄（同步檔位只有內海有）"
+    },
+    {
+      "id": "ab_lowhp_call_fire",
+      "enemies": [
+        "en_sb_sergeant",
+        "en_nm_fc_starbelle_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "status",
+              "status": "marked",
+              "who": "target"
+            },
+            {
+              "op": "attack",
+              "dice": 2,
+              "cover_mult": 2,
+              "label": "呼叫火力"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「指定一格、下一回合落下、相鄰一格也挨打」做不出來：改成立即對 AI 挑的目標打一次（多兩顆骰、遮蔽倍率 ×2）並標記"
+    },
+    {
+      "id": "ab_lowhp_last_line",
+      "enemies": [
+        "en_sb_controller"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "net.sync",
+              "who": "self",
+              "to": "deep"
+            },
+            {
+              "op": "attack",
+              "label": "最後防線"
+            },
+            {
+              "op": "shift",
+              "dir": "push",
+              "n": 1,
+              "who": "target"
+            },
+            {
+              "op": "attack",
+              "label": "最後防線"
+            },
+            {
+              "op": "shift",
+              "dir": "push",
+              "n": 1,
+              "who": "target"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「第二次不花行動點」「被推出第 4 格的人這一回合不能回來」做不出來"
+    },
+    {
+      "id": "ab_lowhp_break_realm",
+      "enemies": [
+        "en_kl_senior",
+        "en_nm_fc_kunlun_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 2
+            },
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_break_realm",
+              "name": "破境",
+              "turns": 1,
+              "until": "battle_end",
+              "mods": [
+                {
+                  "kind": "hit",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「對她的鎖槍快駭成功的話，失效的回合數加倍」做不出來"
+    },
+    {
+      "id": "ab_lowhp_last_sample",
+      "enemies": [
+        "en_nc_director"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "heal",
+              "who": "self",
+              "amount": 20
+            },
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_last_sample",
+              "name": "最後的樣本",
+              "turns": 1,
+              "until": "battle_end",
+              "mods": [
+                {
+                  "kind": "evade",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true
+    },
+    {
+      "id": "ab_lowhp_full_sync",
+      "enemies": [
+        "en_ng_chief",
+        "en_nm_fc_nightingale_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "net.sync",
+              "who": "self",
+              "to": "full"
+            },
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_full_sync",
+              "name": "全同步",
+              "turns": 1,
+              "until": "battle_end",
+              "mods": [
+                {
+                  "kind": "save",
+                  "value": 4
+                },
+                {
+                  "kind": "ap_regen",
+                  "value": 1
+                },
+                {
+                  "kind": "load_taken_pct",
+                  "value": 150
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "只有內海欄；「管理行動多 1 次」做不出來；感載 ×2.5 寫成 load_taken_pct +150"
+    },
+    {
+      "id": "ab_lowhp_peak_ratings",
+      "enemies": [
+        "en_kd_director"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 1
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "buff",
+              "who": "allies",
+              "id": "lowhp_peak_ratings",
+              "name": "收視高峰",
+              "turns": 2,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "hit",
+                  "value": 1
+                },
+                {
+                  "kind": "initiative",
+                  "value": 3
+                }
+              ]
+            },
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 2
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「所有友軍」含她自己（who: allies）；持續兩回合照 buff 的 turns 2（自己的回合結束算）"
+    },
+    {
+      "id": "ab_lowhp_special_program",
+      "enemies": [
+        "en_kd_rundown"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_special_program",
+              "name": "特別節目",
+              "turns": 1,
+              "until": "battle_end",
+              "mods": [
+                {
+                  "kind": "dice",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「觀看數每回合 +1、入侵者過載觀看數 +2」做不出來（只做了「攻擊傷害多一顆骰」）"
+    },
+    {
+      "id": "ab_lowhp_custody",
+      "enemies": [
+        "en_ed_white"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "hit": 2,
+              "label": "收押"
+            },
+            {
+              "op": "status",
+              "status": "lose_turn",
+              "who": "target",
+              "if": "hit"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "目標由 AI 挑，不固定第 1 格"
+    },
+    {
+      "id": "ab_lowhp_take_effect",
+      "enemies": [
+        "en_ed_lace_registrar"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "foes"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「這一層不會讓人倒下」「不能拔線」做不出來；「每一個被登記的人」讀成對方整排"
+    },
+    {
+      "id": "ab_lowhp_judgement",
+      "enemies": [
+        "en_bs_knight_captain",
+        "en_nm_fc_blackspring_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "label": "審判"
+            },
+            {
+              "op": "status",
+              "status": "burning",
+              "who": "target",
+              "if": "hit"
+            },
+            {
+              "op": "status",
+              "status": "bleeding",
+              "who": "target",
+              "if": "hit"
+            },
+            {
+              "op": "attack",
+              "label": "審判"
+            },
+            {
+              "op": "status",
+              "status": "burning",
+              "who": "target",
+              "if": "hit"
+            },
+            {
+              "op": "status",
+              "status": "bleeding",
+              "who": "target",
+              "if": "hit"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "目標由 AI 挑，不固定第 1 格"
+    },
+    {
+      "id": "ab_lowhp_gag_order",
+      "enemies": [
+        "en_bs_steward"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "status",
+              "status": "marked",
+              "who": "target"
+            },
+            {
+              "op": "attack",
+              "label": "封口"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「全場私兵集火、各攻擊一次不花行動點」做不出來（別的單位的行動）：改成標記目標（讓全隊打他命中 +2）再自己打一次；「看過後頸的人」的條件略"
+    },
+    {
+      "id": "ab_lowhp_platinum_clause",
+      "enemies": [
+        "en_angel_platinum"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "heal",
+              "who": "allies",
+              "amount": 5
+            },
+            {
+              "op": "cover",
+              "who": "allies",
+              "levels": 1
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "遮蔽升一級落在她這一方的每一格（名冊只寫第 3、4 格）；「全隊每人回 5」含她自己"
+    },
+    {
+      "id": "ab_lowhp_full_link",
+      "enemies": [
+        "en_orihime_premier",
+        "en_nm_fc_orihime_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 1
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "label": "全機連線"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「場上每一台織女的機器各做一次武器攻擊」是別的單位的行動、做不出來：只剩她自己打一次"
+    },
+    {
+      "id": "ab_lowhp_net_lockdown",
+      "enemies": [
+        "en_netvigil_censor"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "implant",
+              "mode": "off",
+              "who": "foes"
+            }
+          ]
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "net.jam",
+              "who": "foes"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "現實欄＝對方每人一件義體失效一回合；內海欄＝每人武器構裝停用一回合"
+    },
+    {
+      "id": "ab_lowhp_open_late",
+      "enemies": [
+        "en_sweetheart_chef",
+        "en_nm_fc_sweetheart_1",
+        "en_nm_rg_onemore_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "load",
+              "amount": 10,
+              "who": "foes"
+            }
+          ]
+        }
+      },
+      "ai": true
+    },
+    {
+      "id": "ab_lowhp_blockade",
+      "enemies": [
+        "en_police_inspector",
+        "en_nm_fc_police_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "status",
+              "status": "suppressed",
+              "who": "foes"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "壓制照狀態的預設豁免（名冊沒寫檢定）"
+    },
+    {
+      "id": "ab_lowhp_final_form",
+      "enemies": [
+        "en_suppress_ace",
+        "en_nm_fc_suppress_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "vent",
+              "who": "self",
+              "amount": 9999
+            },
+            {
+              "op": "afterglow",
+              "amount": -1,
+              "who": "self"
+            },
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_final_form",
+              "name": "最後的變身",
+              "turns": 3,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "dice",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "排掉全部感載寫成 vent 9999；「三回合」寫成 buff turns 3；「再過載一次沉溺就越過 100」是說明、不做"
+    },
+    {
+      "id": "ab_lowhp_close_shop",
+      "enemies": [
+        "en_honey_head"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "vent",
+              "who": "allies",
+              "amount": 8
+            },
+            {
+              "op": "afterglow",
+              "amount": -1,
+              "who": "allies"
+            },
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 2
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "名冊的「我方每一名蜜糖會的人」是她這一方：她這一方整排都算（分不出是不是蜜糖會的人）"
+    },
+    {
+      "id": "ab_lowhp_knife_mountain",
+      "enemies": [
+        "en_rouge_redpole",
+        "en_nm_fc_rouge_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "foe_slot",
+          "do": [
+            {
+              "op": "attack",
+              "who": "slot",
+              "label": "刀山"
+            },
+            {
+              "op": "attack",
+              "who": "slot",
+              "label": "刀山"
+            },
+            {
+              "op": "attack",
+              "who": "slot",
+              "label": "刀山"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "三次都打「那一格」目前站的人（倒下後遞補上來的人會挨剩下的）；目標那一格由 AI 挑，不固定第 1 格"
+    },
+    {
+      "id": "ab_lowhp_meltdown",
+      "enemies": [
+        "en_chrome_officer",
+        "en_nm_fc_chrome_2"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "type": "thermal",
+              "dice": 1,
+              "label": "熔毀"
+            },
+            {
+              "op": "attack",
+              "type": "thermal",
+              "dice": 1,
+              "label": "熔毀"
+            },
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "self"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "目標由 AI 挑，不固定第 1 格"
+    },
+    {
+      "id": "ab_lowhp_last_lap",
+      "enemies": [
+        "en_tokko_captain",
+        "en_nm_fc_tokko_1",
+        "en_nm_fc_tokko_2"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "unstatus",
+              "who": "self",
+              "status": "suppressed"
+            },
+            {
+              "op": "unstatus",
+              "who": "self",
+              "status": "dazed"
+            },
+            {
+              "op": "attack",
+              "label": "最後一圈"
+            },
+            {
+              "op": "attack",
+              "label": "最後一圈"
+            },
+            {
+              "op": "attack",
+              "label": "最後一圈"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "壓制與暈眩各用 unstatus 解除；連續近戰三次寫成三次 attack（打同一個目標）"
+    },
+    {
+      "id": "ab_lowhp_scatter_off",
+      "enemies": [
+        "en_nora_packleader"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "buff",
+              "who": "allies",
+              "id": "lowhp_scatter_off",
+              "name": "散",
+              "turns": 1,
+              "until": "source_turn_start",
+              "mods": [
+                {
+                  "kind": "evade",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "op": "status",
+              "who": "self",
+              "status": "free_move_first",
+              "save": false
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「我方所有人」是她這一方（到她下一回合開始迴避 +2）；「換位不花行動點」落在她自己；「用完之後她脫身離場」做不出來（核心沒有劇本脫身，名冊也寫明是劇本）"
+    },
+    {
+      "id": "ab_lowhp_open_a_seam",
+      "enemies": [
+        "en_whisper_ferryman",
+        "en_nm_fc_whisper_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "status",
+              "status": "signal_bog",
+              "who": "foes",
+              "turns": 2,
+              "turn_start": {
+                "load": 6
+              },
+              "save": false
+            },
+            {
+              "op": "status",
+              "status": "signal_bog",
+              "who": "allies",
+              "turns": 2,
+              "turn_start": {
+                "load": 6
+              },
+              "save": false
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "借用狀態「訊號泥沼」並把每回合感載改成 6、兩回合；這個狀態另外讓換位多花 1 行動點（名冊沒寫）；「牆語者過載時不閃斷」做不出來"
+    },
+    {
+      "id": "ab_lowhp_open_door",
+      "enemies": [
+        "en_whisper_reefwarden"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "attack",
+              "who": "foes",
+              "dice": 1,
+              "label": "回音"
+            },
+            {
+              "op": "sink",
+              "who": "foes",
+              "amount": 1,
+              "if": "hit"
+            },
+            {
+              "op": "net.trace",
+              "amount": 100
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「這艘船的追蹤度到 100，直到她倒下」寫成一次 +100（沒有「直到她倒下」）；「回音」用手上武器構裝代替"
+    },
+    {
+      "id": "ab_lowhp_charge",
+      "enemies": [
+        "en_rose_captain"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 2
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "cover",
+              "who": "foes",
+              "levels": -2
+            },
+            {
+              "op": "attack",
+              "who": "foes",
+              "label": "整隊衝過去"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "名冊寫敵方「第 1、2 格」：寫成對方整排每一格（做不出只限兩格）"
+    },
+    {
+      "id": "ab_lowhp_big_jade",
+      "enemies": [
+        "en_fest_pyro",
+        "en_nm_fc_festival_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "attack",
+              "who": "foes",
+              "type": "thermal",
+              "label": "大玉"
+            },
+            {
+              "op": "cover",
+              "who": "foes",
+              "levels": -1
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「打上筒的熱能傷害」寫成對每人一次熱能 attack（照手上武器的骰數）"
+    },
+    {
+      "id": "ab_lowhp_perfect_service",
+      "enemies": [
+        "en_maid_gold",
+        "en_nm_fc_maids_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_perfect_service",
+              "name": "完璧的服務",
+              "turns": 1,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "hit",
+                  "value": 2
+                },
+                {
+                  "kind": "action_ap",
+                  "value": -1,
+                  "tags": [
+                    "melee"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「行動點花費 −1（最少 1）」寫成近戰行動 action_ap −1"
+    },
+    {
+      "id": "ab_lowhp_close_stall",
+      "enemies": [
+        "en_strp_boss",
+        "en_nm_fc_strippers_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "cover",
+              "who": "allies",
+              "levels": 1
+            },
+            {
+              "op": "buff",
+              "who": "allies",
+              "id": "lowhp_close_stall",
+              "name": "收攤",
+              "turns": 2,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "save",
+                  "value": 4,
+                  "tags": [
+                    "subdue"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「拆體客」不分，這一方每人制伏檢定 +4；「到下一回合結束前」寫成 buff turns 2"
+    },
+    {
+      "id": "ab_lowhp_sold_out",
+      "enemies": [
+        "en_dj_wallcircle"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "load",
+              "amount": "2d6",
+              "who": "foes"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「之後每個被打到的人擲 1d6，1～2 多一層餘韻」做不出來（只做了灌 2d6 感載）"
+    },
+    {
+      "id": "ab_lowhp_encore",
+      "enemies": [
+        "en_grd_undercap"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "attack",
+              "label": "安可"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「每名親衛隊員各做一次近戰或射擊」是別的單位的行動、做不出來：只剩她自己打一次"
+    },
+    {
+      "id": "ab_lowhp_last_song",
+      "enemies": [
+        "en_grd_captain",
+        "en_nm_fc_guard_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "load",
+              "amount": "2d6",
+              "who": "foes"
+            },
+            {
+              "op": "status",
+              "status": "suppressed",
+              "who": "foes",
+              "save": {
+                "attr": "resolve",
+                "skill": "composure",
+                "dc": 13
+              }
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "名冊寫「定力檢定（標準 DC）」沒有數字：暫用 13（CORE_RULES 3 節的「普通」）；失敗才壓制"
+    },
+    {
+      "id": "ab_lowhp_old_buddy",
+      "enemies": [
+        "en_ls_lieutenant"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_old_buddy",
+              "name": "老夥計",
+              "turns": 2,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "armor",
+                  "value": 4
+                },
+                {
+                  "kind": "ap_regen",
+                  "value": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「多一條機體耐久」「受到電磁傷害時停一回合」做不出來（只做護甲 +4、每回合多回 2 點行動點、兩回合）"
+    },
+    {
+      "id": "ab_lowhp_great_purification",
+      "enemies": [
+        "en_bare_high",
+        "en_nm_fc_bare_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "load",
+              "amount": "2d6",
+              "who": "foes_bridged"
+            },
+            {
+              "op": "implant",
+              "mode": "off",
+              "who": "foes_bridged"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "義體失效照核心的規則（失效一回合到對方自己的回合結束，名冊寫「到他下一回合結束為止」）"
+    },
+    {
+      "id": "ab_lowhp_true_name",
+      "enemies": [
+        "en_bnq_host",
+        "en_nm_fc_banquet_1"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "branch",
+              "who": "self",
+              "needs": {
+                "afterglow": 3
+              },
+              "do": [
+                {
+                  "op": "load",
+                  "amount": "3d6",
+                  "who": "foes"
+                }
+              ],
+              "else": [
+                {
+                  "op": "branch",
+                  "who": "self",
+                  "needs": {
+                    "afterglow": 2
+                  },
+                  "do": [
+                    {
+                      "op": "load",
+                      "amount": "2d6",
+                      "who": "foes"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "op": "branch",
+                      "who": "self",
+                      "needs": {
+                        "afterglow": 1
+                      },
+                      "do": [
+                        {
+                          "op": "load",
+                          "amount": "1d6",
+                          "who": "foes"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "op": "afterglow",
+              "amount": -9,
+              "who": "self"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "餘韻層數用分支數（3 層以上 3d6、2 層 2d6、1 層 1d6）；之後餘韻歸零寫成 −9"
+    },
+    {
+      "id": "ab_lowhp_seal_layer",
+      "enemies": [
+        "en_lace_gatekeeper",
+        "en_lace_gatekeeper_black"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "attack",
+              "who": "foes",
+              "dice": 1,
+              "label": "封層"
+            },
+            {
+              "op": "net.trace",
+              "amount": 10
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「灌一次」用手上武器構裝"
+    },
+    {
+      "id": "ab_lowhp_last_round",
+      "enemies": [
+        "en_pilot_ace"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 0
+        },
+        "meat": {
+          "target": "enemy",
+          "do": [
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_last_round",
+              "name": "最後一輪",
+              "turns": 1,
+              "until": "own_turn_end",
+              "mods": [
+                {
+                  "kind": "hit",
+                  "value": 2
+                },
+                {
+                  "kind": "dice",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "op": "attack",
+              "label": "最後一輪"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「這一回合多攻擊一次」寫成立刻多打一次，並讓這一回合的攻擊命中 +2、傷害多一顆骰"
+    },
+    {
+      "id": "ab_lowhp_overflow",
+      "enemies": [
+        "en_drown_saint"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "ap": 3
+        },
+        "meat": {
+          "target": "none",
+          "do": [
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "foes"
+            },
+            {
+              "op": "afterglow",
+              "amount": 1,
+              "who": "others"
+            },
+            {
+              "op": "attack",
+              "who": "foes",
+              "label": "滿溢"
+            },
+            {
+              "op": "afterglow",
+              "amount": -9,
+              "who": "self"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「雙方第 1、2 格」寫成雙方每個人；「灌一次感載」寫成對對方每人一次 attack"
+    },
+    {
+      "id": "ab_lowhp_great_tide",
+      "enemies": [
+        "en_ghost_shipheart"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "attack",
+              "who": "foes",
+              "type": "pleasure",
+              "dice": 1,
+              "label": "大潮"
+            },
+            {
+              "op": "sink",
+              "who": "foes",
+              "amount": 1,
+              "if": "hit"
+            },
+            {
+              "op": "net.trace",
+              "amount": 20
+            }
+          ]
+        }
+      },
+      "ai": true
+    },
+    {
+      "id": "ab_lowhp_scatter_nest",
+      "enemies": [
+        "en_lace_wild_nest"
+      ],
+      "ability": {
+        "kind": "active",
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "vent",
+              "who": "others",
+              "amount": 9999
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "只做「場上所有野生蕾絲回滿感載」；「各攻擊一次」是別的單位的行動、「自己防護 −3」沒有對應的修正；名冊沒寫行動點"
+    },
+    {
+      "id": "ab_lowhp_final_phase",
+      "enemies": [
+        "en_game_master"
+      ],
+      "ability": {
+        "kind": "active",
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "buff",
+              "who": "self",
+              "id": "lowhp_final_phase",
+              "name": "最終階段",
+              "turns": 1,
+              "until": "battle_end",
+              "mods": [
+                {
+                  "kind": "ap_regen",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「每回合多攻擊一次不花行動點」寫成每回合多回 1 點行動點；觀看數 +1 做不出來；名冊沒寫行動點"
+    },
+    {
+      "id": "ab_lowhp_last_song_whale",
+      "enemies": [
+        "en_deep_whalefall"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "sink",
+              "who": "foes",
+              "amount": 2,
+              "save": {
+                "attr": "resolve",
+                "skill": "composure",
+                "dc": 13
+              }
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "名冊寫「過定力檢定」沒有 DC：暫用 13；「留下來聽完多撈一次沉積」做不出來"
+    },
+    {
+      "id": "ab_lowhp_full_bloom",
+      "enemies": [
+        "en_hz_lace_goten"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "attack",
+              "who": "foes",
+              "dice": 1,
+              "label": "花吹雪"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「每個入侵者各得一片花瓣」做不出來；「花吹雪」用手上武器構裝"
+    },
+    {
+      "id": "ab_lowhp_sheathe",
+      "enemies": [
+        "en_kl_lace_keeper"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "attack",
+              "who": "foes",
+              "dice": 1,
+              "label": "歸鞘"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「命中的人這一回合不能拔線」做不出來"
+    },
+    {
+      "id": "ab_lowhp_consult",
+      "enemies": [
+        "en_nc_lace_attending"
+      ],
+      "ability": {
+        "kind": "active",
+        "use": {
+          "net": {
+            "ap": 3,
+            "ram_all_min": 2
+          }
+        },
+        "net": {
+          "target": "none",
+          "do": [
+            {
+              "op": "net.sync",
+              "who": "self",
+              "to": "full"
+            },
+            {
+              "op": "attack",
+              "who": "foes",
+              "label": "會診"
+            }
+          ]
+        }
+      },
+      "ai": true,
+      "approx": "「處方」用手上武器構裝代替；「不另花行動點」做不出來（它是整個行動的一部分）"
+    },
+    {
+      "id": "ab_lowhp_stubborn_hp",
+      "enemies": [
+        "en_bs_knight_captain",
+        "en_nm_fc_blackspring_1"
+      ],
+      "ability": {
+        "kind": "reaction",
+        "use": {
+          "meat": {
+            "ap": 0,
+            "per_fight": 1
+          }
+        },
+        "meat": {
+          "trigger": {
+            "on": "hp_half",
+            "who": "self"
+          },
+          "do": [
+            {
+              "op": "heal",
+              "who": "self",
+              "amount": 10
+            }
+          ]
+        }
+      },
+      "name_prefix": "不屈",
+      "approx": "反應：生命第一次降到一半以下時回復 10 點（名冊寫「被動，每場一次」；被動沒有觸發，改寫成反應）"
+    }
+  ]
+}

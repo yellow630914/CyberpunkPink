@@ -88,8 +88,8 @@ describe('M3-data-rules：戰場與狀態（和核心的預設逐欄相同）', 
   })
 
   it('舊的狀態沒動，新的九個以外沒有多的', () => {
-    // 0km-W1 在最後加了 44 個（S1～S43 與 scanned；dev/work/0km-plan.md 第 4 節），0km-W12 再加 1 個（listened：諦聽），0km-AP 再加 2 個（spark_glow、armadillo_load）：下面的位置照加之前的那一段算
-    const W1 = 47
+    // 0km-W1 在最後加了 44 個（S1～S43 與 scanned；dev/work/0km-plan.md 第 4 節），0km-W12 再加 1 個（listened：諦聽），0km-AP 再加 2 個（spark_glow、armadillo_load），0kq-XA 再加 1 個（claw_burst）：下面的位置照加之前的那一段算
+    const W1 = 48
     const all = (statuses as Array<{ id: string }>).map((s) => s.id)
     expect(all.slice(-W1, -W1 + 1)).toEqual(['slow_move'])
     const ids = all.slice(0, -W1)
@@ -106,7 +106,7 @@ describe('M3-data-rules：戰場與狀態（和核心的預設逐欄相同）', 
     expect(ids.slice(-9, -7)).toEqual(['mirror', 'puppet'])
     // 最後 7 個是 0ic 加的環境狀態（免疫標籤指得到；只是標記，沒有數字）
     expect(ids.slice(-7)).toEqual(['poison', 'suffocation', 'poison_gas', 'dust', 'cold', 'heat', 'radiation'])
-    expect(ids).toHaveLength(29 + 4 + 7 + 1 + 1 + 3 + 2 + 7)
+    expect(ids).toHaveLength(29 + 4 + 7 + 1 + 1 + 3 + 2 + 7 + 1)   // 最後的 + 1 是 0kq-XB 加的 boost_eye（義眼超頻；使用者 2026-12-18）
   })
 
   it('event_scope：net 加登入與登出各 0.1（EVENTS 3.3），原本的 enter_floor 0.2、open 0.1 不動', () => {

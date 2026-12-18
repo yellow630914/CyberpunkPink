@@ -7,6 +7,7 @@
 //   shop        { id, type, name, district, block?, facility?, owner?: npc, backer?: faction, fixed?: [物品 id], fixed_products?: [設計圖 id], fixed_constructs?: [構裝 id], fixed_skins?: [SKIN id], open?: { time?, weekday? }, brand?: 牌子 id | [牌子 id] }
 //               fixed_constructs、fixed_skins（0ct 後續；網內的店）：貨架上固定放的構裝與 SKIN（內容種類 construct、skin；背包裡 id 就是它們的 id）。constructItem、skinItem 把它們當成一個物品看（類別 construct、skin，
 //               價錢照內容的 price；沒有定價的不上架）；只買不收（賣的那一側查不到，TRADE 沒有收構裝與 SKIN）。件數照規則 stock_by_category（構裝、SKIN 是程式與檔案，一天 20 個，等於不缺貨）。
+//               fixed_quickhacks（0ku-QH）：貨架上固定放的快駭程式（內容種類 quickhack；類別 quickhack、貿易類別 electronics，件數同構裝）。快駭程式一個 id 一疊、跑幾級看主控與甲板，所以標價與合法性照它最低那一級（price、legal 逐級寫的取最低級那一個）；只買不收。
 //               open（0ct 後續）：這間店開的時段與星期（寫法同街區設施的 open：time 是時段 id 的陣列、weekday 是 0～6 的陣列）；不在時段內時整間店不做生意（shopBlock）。沒寫是全天。
 //               brand（M7-small-14）：只賣這些牌子的貨（原廠直營「自家的成品」）；商品池只收同牌子的成品（設計圖的 brand）與自己帶 brand 欄的物品，沒寫 brand 的店不篩；fixed 與 fixed_products 照舊不管牌子
 //               fixed_products：貨架上固定放的成品（M4-craft）：設計圖加它的原廠組合（stock），價錢是核心的 productPrice；買到的那一疊帶完整的 ProductData
@@ -45,6 +46,8 @@ export const RULE_KIND = 'trade_rule'
 /** 構裝與 SKIN 的內容種類（features/deck 定義；這裡只讀名字、價錢、等級與合法性，不 import deck） */
 export const CONSTRUCT_KIND = 'construct'
 export const SKIN_KIND = 'skin'
+/** 快駭程式的內容種類（features/hack 定義；0ku-QH：商店賣它，這裡只讀名字、價錢、等級與合法性，不 import hack） */
+export const QUICKHACK_KIND = 'quickhack'
 
 export type Pay = 'cred' | 'cash'
 export const PAYS: readonly Pay[] = ['cred', 'cash']
@@ -161,7 +164,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   hostility_markups: [[20, 1.1], [40, 1.2]], hostility_refuse_at: 60, dirty_hostility: 3,
   list_size: [6, 10],
   stock_by_tag: { food: [20, 20] },
-  stock_by_category: { weapon: [1, 1], armor: [1, 1], clothing: [1, 1], accessory: [1, 1], blueprint: [1, 1], misc: [20, 20], construct: [20, 20], skin: [20, 20] },
+  stock_by_category: { weapon: [1, 1], armor: [1, 1], clothing: [1, 1], accessory: [1, 1], blueprint: [1, 1], misc: [20, 20], construct: [20, 20], skin: [20, 20], quickhack: [20, 20] },
   stock_default: [2, 5],
   categories: DEFAULT_TRADE_CATEGORIES,
   category_by_tag: { food: 'food', medical: 'medicine', luxury: 'luxury', electronics: 'electronics', fuel: 'fuel', furniture: 'furniture' },
@@ -342,6 +345,8 @@ export interface ShopEntry extends ContentEntry {
   fixed_constructs?: string[]
   /** 貨架上固定放的 SKIN：SKIN（skin）的 id（0ct 後續） */
   fixed_skins?: string[]
+  /** 貨架上固定放的快駭程式：快駭程式（quickhack）的 id（0ku-QH；價錢與合法性照它最低那一級） */
+  fixed_quickhacks?: string[]
   /** 開的時段與星期（0ct 後續）：time 是時段 id（dawn、morning、noon、afternoon、prime、late）、weekday 是 0～6；兩個都寫是都要對上；沒寫是全天 */
   open?: { time?: string[]; weekday?: number[] }
   /** 只賣這個（些）牌子的貨（原廠直營；M7-small-14）：牌子 id 或牌子 id 的陣列；沒寫不分牌子 */
@@ -426,6 +431,7 @@ export function shopProblems(e: Record<string, unknown>): string[] {
   if (e.fixed_products !== undefined && !idList(e.fixed_products)) p.push('fixed_products 要是設計圖 id 的陣列（組好的成品放在貨架上）')
   if (e.fixed_constructs !== undefined && !idList(e.fixed_constructs)) p.push('fixed_constructs 要是構裝 id 的陣列')
   if (e.fixed_skins !== undefined && !idList(e.fixed_skins)) p.push('fixed_skins 要是 SKIN id 的陣列')
+  if (e.fixed_quickhacks !== undefined && !idList(e.fixed_quickhacks)) p.push('fixed_quickhacks 要是快駭程式 id 的陣列')
   if (e.open !== undefined) p.push(...openProblems(e.open))
   if (e.requires !== undefined && !(isRecord(e.requires) || (Array.isArray(e.requires) && e.requires.length > 0 && e.requires.every(isRecord)))) p.push('requires 要是一個條件或條件的陣列（至少一個；每個是 { kind, … }）')
   if (e.order_days !== undefined && !(int(e.order_days, 1) && (e.order_days as number) <= 60)) p.push('order_days 要是 1～60 的整數（訂做要等幾天）')
@@ -529,6 +535,8 @@ interface ProgramLike extends ContentEntry {
   price?: unknown
   brand?: unknown
   adult?: unknown
+  /** 快駭程式有哪幾級（價錢與合法性可以逐級寫；店裡照最低那一級） */
+  grades?: unknown
 }
 const LEGALS: readonly string[] = ['free', 'register', 'permit', 'banned']
 
@@ -538,18 +546,23 @@ const LEGALS: readonly string[] = ['free', 'register', 'permit', 'banned']
  * 買到的就是背包裡 id 是構裝或 SKIN 的那一疊（和建角買的一樣；features/deck 的裝上與穿上照舊）。
  */
 export function programItem(k: Pick<Kernel, 'content'>, id: string, side: 'buy' | 'sell' = 'buy'): TradeItem | undefined {
-  for (const kind of [CONSTRUCT_KIND, SKIN_KIND] as const) {
-    if (side === 'sell' && kind === SKIN_KIND) continue
+  for (const kind of [CONSTRUCT_KIND, SKIN_KIND, QUICKHACK_KIND] as const) {
+    if (side === 'sell' && kind !== CONSTRUCT_KIND) continue
     if (!k.content.hasKind(kind)) continue
     const e = k.content.get<ProgramLike>(kind, id)
     if (!e) continue
     const name = typeof e.name === 'string' && e.name ? e.name : id
-    const grade = typeof e.grade === 'number' && Number.isFinite(e.grade) ? e.grade : 1
-    const legal = kind === CONSTRUCT_KIND && typeof e.legal === 'string' && LEGALS.includes(e.legal) ? e.legal : 'free'
+    // 快駭程式一個 id 一疊、跑幾級看主控與甲板：店裡照它最低那一級（價錢與合法性逐級寫的取最低那一級的，grades 照 price、legal 的順序）
+    const low = kind === QUICKHACK_KIND && Array.isArray(e.grades) && e.grades.length > 0 ? Math.min(...(e.grades as number[])) : undefined
+    const at = (v: unknown): unknown => (Array.isArray(v) ? v[Array.isArray(e.grades) && low !== undefined ? (e.grades as number[]).indexOf(low) : 0] : v)
+    const grade = low ?? (typeof e.grade === 'number' && Number.isFinite(e.grade) ? e.grade : 1)
+    const legalRaw = kind === SKIN_KIND ? undefined : at(e.legal)
+    const legal = typeof legalRaw === 'string' && LEGALS.includes(legalRaw) ? legalRaw : 'free'
+    const priceRaw = at(e.price)
     const tags = [kind, ...(typeof e.class === 'string' ? [e.class] : []), ...(typeof e.brand === 'string' ? [e.brand] : []), ...(e.adult === true ? ['adult'] : [])]
     return {
       id, name, desc: typeof e.desc === 'string' ? e.desc : '', category: kind as ItemEntry['category'], grade, size: 0, legal: legal as ItemEntry['legal'],
-      ...(typeof e.price === 'number' && Number.isFinite(e.price) ? { price: e.price } : {}), tags, trade_category: kind === CONSTRUCT_KIND ? 'electronics' : 'apparel',
+      ...(typeof priceRaw === 'number' && Number.isFinite(priceRaw) ? { price: priceRaw } : {}), tags, trade_category: kind === SKIN_KIND ? 'apparel' : 'electronics',
     }
   }
   return undefined
@@ -868,7 +881,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
     const it = productItem(k, id)
     if (priced(it)) chosen.set(id, it)
   }
-  for (const id of [...(entry.fixed_constructs ?? []), ...(entry.fixed_skins ?? [])]) {
+  for (const id of [...(entry.fixed_constructs ?? []), ...(entry.fixed_skins ?? []), ...(entry.fixed_quickhacks ?? [])]) {
     const it = programItem(k, id)
     if (priced(it)) chosen.set(id, it)
   }

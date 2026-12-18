@@ -43,7 +43,10 @@ const rows = computed(() => {
   // 成人道具一份可以用幾次、還剩幾次（引擎記的用過次數；gear.info 只帶醫療包的）
   const left = i.kind === 'item' && !i.rows.some((r) => r.key === 'uses_left') ? toyUses(eng.gear.look.item(props.id), eng.state.counters) : null
   const leftRow = left && left.total > 1 ? [{ key: 'uses_left', label: '剩下的次數', value: `${left.left}／${left.total} 次` }] : []
-  return [...leftRow, ...base, ...(cap ? bridgeCapRows(cap) : [])].filter((r) => !hidden(r.key))
+  // 授權鎖的義體：商店寫「每週授權費」，背包的詳情也要寫（0ku-2；數字是引擎的 licenseAnswer，和帳單同一個式子）；身體分頁的已裝義體（noEffects）自己有一行
+  const fee = i.kind === 'blueprint' && !props.noEffects && !i.rows.some((r) => r.key === 'license_fee') ? eng.creation.licenseFee(props.id) : 0
+  const feeRow = fee > 0 ? [{ key: 'license_fee', label: '每週授權費', value: `C$ ${fee.toLocaleString('en-US')}（帳單從帳戶扣；沒付就鎖）` }] : []
+  return [...leftRow, ...base, ...feeRow, ...(cap ? bridgeCapRows(cap) : [])].filter((r) => !hidden(r.key))
 })
 </script>
 

@@ -222,6 +222,14 @@ describe('管理行動的圓環與次數（CYBERSPACE 6.6 節；dev/adr/0018 第
     expect(opt(b, 'adm_cut')!.picks.map((p) => p.key)).toEqual(['also'])
     expect(opt(b, 'adm_breach')!.picks.map((p) => p.key)).toEqual(['also'])
   })
+
+  it('紅點選第二個目標：兩個同名的敵人，選項標出第幾格，按鈕分得出來（0ku-1）', () => {
+    const b = arena(setup([runner(1, { ext: { net: NET(), deck: DECK([{ id: 'cs_redpoint' }]) } })], [lace(), lace(), lace()]))
+    turnTo(b, 'a1')
+    const labels = opt(b, 'adm_mark')!.picks.find((p) => p.key === 'also_1')!.options!.map((o) => o.label)
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(labels.every((l) => /第 \d 格/.test(l))).toBe(true)
+  })
 })
 
 // ---- 二、七種行動的效果 ----

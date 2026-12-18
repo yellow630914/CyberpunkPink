@@ -14,8 +14,8 @@
   讀得懂、但要取一個意思的記 `assumption`（不 hold；DOC-NL-1 之後設計書改成引擎的詞，現在 0 條）。
   IMP-29（DOC-NL-1 第 4 節 T1～T11）：屬性 N 以上 → attr；體型是豐滿 → look build；三件以上義體（含橋）→ cyber min 3；「帶 `<tag>` 標籤的道具」→ has_item tag；
   在內海戴著某風格的 SKIN → skin_style；「（設計圖 tags 有 `<tag>`）」→ cyber tag；延伸表份量欄開頭的 N 格 → outside.cells；效果欄「用的時候看對象」記 residual。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
-- 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；
-  M7-skill-mech-a（DATA-3）之後牽著走、咬牙忍住（只寫戰鬥內的勸降，蠱惑那半記 engine-gap）、開震動也在 dict `outside`；其餘六個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
+- 延伸（IMP-28 IN9）：「延伸」表（十列）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；
+  M7-skill-mech-a（DATA-3）之後牽著走、咬牙忍住（內海的勸降）、開震動也在 dict `outside`。0kq-XB（使用者 2026-12-18）把原本寫不出的六列（抱進懷裡、對著鏡頭笑、整夜開麥、只看這裡、今晚的客人、要看好喔）改成現有的衍生數值或修正近似的效果，也在 dict `outside`（咬牙忍住蠱惑那半句從文件刪掉），所以 dict `outside_gaps` 是空的；以後有寫不出的列記在那裡與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
 - 看對象（DOC-NL-1 T8、NL1-3）：借過一下、抱緊、蹭蹭效果欄的「用的時候看對象」寫成 `scene.needs`（dict link_extras）；變身、換成你喜歡的的學習條件讀 `has_outfit`（NL1-6、MA10）。
 規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
 - `engine-gap`：引擎沒有對應能力的（hold：技能不轉；不 hold：技能照轉，只缺 outside 那一份）。M7-small-1（ADR 0057）之後連接技能收骰的陣列、`double` 收物件，
@@ -121,7 +121,7 @@ def _rows() -> dict:
             if not r.ok:
                 continue
             nm = re.sub(r'（延伸）$', '', md.strip_md(r.by['技能']).strip())
-            cells = {k: md.strip_md(v).strip() for k, v in r.by.items()}
+            cells = {k: _no_mark(v) for k, v in r.by.items()}
             out.setdefault(nm, {'id': cells.get('id', '').strip('`').strip(), 'branch': br, 'tier': tier, 'tag': cells['掛在'], 'use': cells['用法'],
                                 'line': r.line, 'cells': cells, 'insight': heading_insight})
     return out
@@ -143,7 +143,7 @@ def _extension_rows() -> dict:
         for r in t.rows:
             if not r.ok:
                 continue
-            c = {k: md.strip_md(v).strip() for k, v in r.by.items()}
+            c = {k: _no_mark(v) for k, v in r.by.items()}
             mc = re.match(r'^(\d+(?:\.\d+)?) 格', c['份量'])   # DOC-NL-1 T9：份量欄開頭的數字就是 outside.cells（補充規則 7）
             out[c['技能']] = {'branch': br, 'where': c['用在哪'], 'kind': c['種類'], 'cap': int(c['社交容量']), 'effect': c['效果'], 'cells': c['份量'],
                               'cells_n': (float(mc.group(1)) if '.' in mc.group(1) else int(mc.group(1))) if mc else None, 'line': r.line}
@@ -394,6 +394,14 @@ def _sentences(text: str) -> list:
     return [s.strip() for s in norm(text).split('。') if s.strip()]
 
 
+UNEFFECTIVE_MARK = '（未生效）'
+
+
+def _no_mark(v: str) -> str:
+    """判斷句子、缺口與數字時忽略 0kq 的「（未生效）」標記（標記留在文件裡給玩家看，不算規格）。"""
+    return md.strip_md(v).replace(UNEFFECTIVE_MARK, '').strip()
+
+
 def parse_use_sentence(s: str):
     """「用出時對方感載 +1d6＋1d3、自己 +1d6，契合 +4，主動權 +5」→ (on_use dict, 沒讀到的剩字)。"""
     on: dict = {}
@@ -441,6 +449,35 @@ def parse_link_sentence(s: str):
     return ln, left
 
 
+def _patch_scene(scene: dict, patches: list) -> tuple[dict | None, str]:
+    """dict `deep` 的 patches 套在 scene 的一份複製上（path 以 / 分隔，數字是陣列的位置）；was 對不上回 (None, 原因)。"""
+    out = copy.deepcopy(scene)
+    for pt in patches:
+        parts = pt['path'].split('/')
+        node = out
+        for i, k in enumerate(parts[:-1]):
+            nxt = parts[i + 1]
+            key = int(k) if isinstance(node, list) else k
+            if isinstance(node, dict) and key not in node:
+                if 'was' in pt:
+                    return None, f'路徑 {pt["path"]} 在 scene 裡找不到（{k}）'
+                node[key] = {}
+            try:
+                node = node[key]
+            except (KeyError, IndexError, TypeError):
+                return None, f'路徑 {pt["path"]} 在 scene 裡找不到（{k}）'
+        last = parts[-1]
+        key = int(last) if isinstance(node, list) else last
+        has = (key in node) if isinstance(node, dict) else (isinstance(key, int) and key < len(node))
+        if 'was' in pt:
+            if not has or node[key] != pt['was']:
+                return None, f'{pt["path"]} 現在是 {node[key] if has else "（沒有）"}，dict 寫的原本是 {pt["was"]!r}；scene 改了，deep 的 patches 要跟著看過'
+        elif has:
+            return None, f'{pt["path"]} 原本就有（{node[key]!r}），dict 寫的是新加'
+        node[key] = copy.deepcopy(pt['now'])
+    return out, ''
+
+
 def parse_deep(text: str, scene: dict):
     """「深」欄 → (deep dict, 沒轉的原因 list)。「再 +N」是在原本的數字上加（deep 的數字蓋掉 scene 的，所以寫算好的值）。"""
     deep: dict = {}
@@ -467,6 +504,13 @@ def parse_deep(text: str, scene: dict):
                 why.append(f'「{part}」：原本的用出時沒有對方感載（或是負的），算不出來')
             else:
                 deep.setdefault('on_use', {})['their_load'] = (list(base) if isinstance(base, list) else [base]) + [m.group(1)]
+            continue
+        m = re.fullmatch(r'對方有「[^」]+」時契合再 ?\+(\d+)', part)   # 留個手印：有那個標籤是原本的契合（fit），沒有時由 on_use.fit_if 換成別的數字（deep 只換 fit，fit_if 照舊），所以 deep.fit = 原本 + N 剛好
+        if m:
+            if 'fit' not in on or not on.get('fit_if'):
+                why.append(f'「{part}」：原本的用出時沒有契合或沒有 fit_if，算不出來')
+            else:
+                deep.setdefault('on_use', {})['fit'] = on['fit'] + int(m.group(1))
             continue
         m = re.fullmatch(r'主動權再 ?\+(\d+)', part)
         if m:
@@ -682,6 +726,10 @@ def convert(dice_array: bool = True) -> dict:
             if lf is None:
                 continue
             e.update(lf)
+            if nm in d.get('deep_gaps', {}):   # 0kq-N：體位技能的「深」欄（體位沒有深的版本）
+                prob('engine-gap', nm, f'深：{d["deep_gaps"][nm]}', False)
+            elif r['cells'].get('深', '') not in ('', '—'):
+                prob('residual', nm, '深：dict 的 deep_gaps 沒有這一筆，體位技能的「深」欄沒轉', False)
             sch = schema.check_entry(schema.load_schema('night_skill'), e)
             if sch:
                 for p in sch:
@@ -712,6 +760,20 @@ def convert(dice_array: bool = True) -> dict:
                 ds = copy.deepcopy(scene)
                 ds['while']['linked_fit'] = 4
                 e['deep'] = {'scene': ds}
+            dp = d.get('deep', {}).get(nm)   # 0kq-N：「深」欄的非連接技能（deep.scene：整份換掉）
+            if dp is not None:
+                ds, why = _patch_scene(scene, dp['patches'])
+                if ds is None:
+                    prob('field-mismatch', nm, f'dict.deep：{why}', True)
+                    continue
+                e['deep'] = {'scene': ds}
+                if dp.get('approx'):
+                    prob('residual', nm, f'深（{r["cells"].get("深", "")}）：近似：{dp["approx"]}', False)
+            elif nm in d.get('deep_gaps', {}):
+                prob('engine-gap', nm, f'深：{d["deep_gaps"][nm]}', False)
+            elif r['cells'].get('深', '') not in ('', '—') and 'deep' not in e:
+                if not (nm == '聽你擺佈' and use == 'stance'):
+                    prob('residual', nm, '深：dict 的 deep、deep_gaps 都沒有這一筆，「深」欄沒轉', False)
             e['scene'] = scene
             ox = d.get('outside', {}).get(nm)   # DATA-1：「延伸」表的日常（說悄悄話，GNS-1）接在同名技能上
             if ox is not None and not attach_outside(e, nm, sid, ox, ext, prob):
@@ -790,6 +852,10 @@ def convert(dice_array: bool = True) -> dict:
                 prob('id-mismatch', nm, f'dict.outside_gaps 的 id「{gp["id"]}」和技能表的 id 欄「{r["id"]}」不一樣', True)
                 continue
             prob('engine-gap', f'延伸：{nm}（{x["where"]}，{x["kind"]}，社交容量 {x["cap"]}）', gp['reason'], False)
+    for key in ('deep', 'deep_gaps'):
+        for nm in d.get(key, {}):
+            if nm != '_note' and nm not in rows:
+                un.append({'kind': 'night_skill', 'id': f'({nm})', 'class': 'field-mismatch', 'hold': True, 'line': 0, 'text': nm, 'reason': f'dict.{key} 的「{nm}」不在技能表裡'})
     for key in ('outside', 'outside_gaps'):
         for nm in d.get(key, {}):
             if nm not in ext:

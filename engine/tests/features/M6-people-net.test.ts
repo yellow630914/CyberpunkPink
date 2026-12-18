@@ -76,7 +76,7 @@ describe('寅 1、2：子網的人節點是一個站在格子上的人', () => {
     expect(p!.uses!.map((u) => u.id)).toEqual(['talk', 'hack_person'])
   })
 
-  it('寅 2：兩格外：uses 的原因是核心的「要站到<名字>旁邊才行。」，useNode(talk, 標記) 丟「要站到他旁邊才行。」', () => {
+  it('寅 2：兩格外：uses 的原因是核心的「要站到<名字>旁邊才行。」，useNode(talk, 標記) 丟「要站到對方旁邊才行。」', () => {
     const { g, person, sheet } = dive()
     standOn(g, ...cellAway(g, person.at, 2))
     const p = personOf(g, pid(sheet, person))
@@ -84,7 +84,7 @@ describe('寅 1、2：子網的人節點是一個站在格子上的人', () => {
     expect(p!.near).toBe(false)
     expect(p!.uses!.map((u) => u.block)).toEqual([`要站到${person.name}旁邊才行。`, `要站到${person.name}旁邊才行。`])
     expect(() => useNode(g.k, g.state, 'talk', person.id)).toThrow(ActionBlocked)
-    expect(() => useNode(g.k, g.state, 'talk', person.id)).toThrow('要站到他旁邊才行。')
+    expect(() => useNode(g.k, g.state, 'talk', person.id)).toThrow('要站到對方旁邊才行。')
   })
 
   it('寅 2：站在旁邊交涉（useNode(talk, 標記)）成立；成功之後拿到憑證，uses 的原因是「他已經給過憑證了。」', () => {

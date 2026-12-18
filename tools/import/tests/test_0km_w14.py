@@ -144,12 +144,15 @@ class FlagStats(unittest.TestCase):
         self.assertEqual(self.stat('tool_board', 'no_bridge_log'), [1])
 
     def test_check_tag_tools(self):
-        want = {'tool_lockpick_set_1': ('mech_lock', 1), 'tool_lockpick_set_2': ('mech_lock', 2), 'tool_grapple_gun': ('climb', 2),
+        want = {'tool_lockpick_set_1': ('mech_lock', 1), 'tool_lockpick_set_2': ('mech_lock', 2), 
                 'tool_backstage_chest': ('disguise', 2), 'tool_voice_bowtie': ('mimic_voice', 2),
                 'tool_remote_console_2': ('drone_command', 2), 'tool_remote_console_3': ('drone_command', 3)}
         for i, (tag, n) in want.items():
             x = [e for e in self.it[i]['effects'] if 'check' in e][0]
             self.assertEqual((x['check'], x['amount']), ({'tags': [tag]}, n), i)
+        # 0kq-XA：抓鉤槍的「攀爬」寫成運動技能 +2（近似；沒有 climb 標籤的檢定）
+        g = [e for e in self.it['tool_grapple_gun']['effects'] if 'check' in e][0]
+        self.assertEqual((g['check'], g['amount']), ({'skills': ['athletics']}, 2))
 
     def test_follow_bee_no_slot_gap(self):
         # 跟拍蜂不是召喚的無人機，本來就不佔欄位：不再留缺口

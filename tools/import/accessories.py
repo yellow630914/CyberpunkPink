@@ -127,8 +127,8 @@ _put('acc_oldport_pearl', N, 1, effects=[aff('social')])
 _put('acc_heart_lock_necklace', N, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 拿鑰匙的人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_spiked_collar', N, 1, effects=[chk('intimidate', 1)])
 _put('acc_port_cover_choker', N, effects=[scan_block()],
-     gaps=[A('防掃描：頸上或後頸的一件義體掃描器讀不到', '近似成 scan_block 1：掃描漏掉身上攜帶格裡最小的一把小型武器（0km-W12 的防掃描讀的是攜帶的武器；義體的掃描沒有這個掛點）')])
-_put('acc_cutproof_collar', N, gaps=[G('近戰打你時，要害的門檻 +2', 'mod crit_margin 的方向（攻擊者或被打的人）與「只對近戰」的條件沒有寫定，不猜')])
+     gaps=[A('防掃描：頸上或後頸的一件義體掃描器讀不到', '近似成 scan_block 1：掃描漏掉身上最小的一件義體（features/cyberware/lock.ts 的 scanAnswer）與最小的一把小型武器（0km-FU2、0km-W12）；不限頸上或後頸的那一件（0kq-XA）')])
+_put('acc_cutproof_collar', N, effects=[{'mod': 'crit_margin_against', 'amount': 2, 'tags': ['melee']}])   # 0kq-XA2（使用者 2026-12-18「照建議補上」）：近戰打你的人，要害的門檻 +2（core/battle/rules.ts 的 crit_margin_against：問的是被打的人；近戰的一擊帶 melee）
 _put('acc_kunlun_yingluo', N, 1, effects=[aff('social')])
 _put('acc_nun_collar', N, 1)
 _put('acc_lace_choker', N, 1)
@@ -141,8 +141,8 @@ _put('acc_big_gold_beads', N, 1, gaps=[G('野薔薇的人看到會讓你在外�
 L = '腿'
 _put('acc_garter_stockings', L, 1, exposure=1, gaps=[A('曝露度照穿法 +0～1', EXPO_NOTE)])
 _put('acc_holster_leg_strap', L, conceal=1)
-_put('acc_sheath_leg_band', L, gaps=[G('一把大小 1 的刀放在這裡算藏好；拔它不花行動點', '藏刀與拔刀不花行動點沒有被動效果的寫法（mod action_ap 要帶行動的標籤，「拔刀」不是引擎的行動）')])
-_put('acc_injector_leg_band', L, gaps=[G('放一支藥。每場戰鬥一次，用這支藥不花行動點', '「每場一次」沒有被動效果的寫法')])
+_put('acc_sheath_leg_band', L, effects=[{'battle_status': 'free_draw_once'}])   # 0kq-XA2：每場第一次換武器（拔刀）不花行動點（戰鬥狀態 free_draw_once，被動 battle_status 開打時掛上；0km-W1 S37）
+_put('acc_injector_leg_band', L, effects=[{'battle_status': 'free_item_once'}])   # 0kq-XA2：每場第一次用道具（用藥）不花行動點（戰鬥狀態 free_item_once；0km-W1 S36）
 _put('acc_glow_fishnets', L, 1, exposure=1)
 _put('acc_collab_thigh_highs', L, 1, effects=[aff('media')])
 _put('acc_ankle_bell_chain', L, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})

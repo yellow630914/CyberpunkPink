@@ -184,6 +184,23 @@ function fittingAmmo(view: Pick<BattleView, 'k'>, u: BattleUnit, w: BattleWeapon
   return out
 }
 
+/** 快取格裡有、但裝不進這把武器的特殊彈（fits 不含這把的類型）。 */
+function misfitAmmo(view: Pick<BattleView, 'k'>, u: BattleUnit, w: BattleWeapon): Array<{ id: string; qty: number; item: AmmoItem }> {
+  const out = []
+  for (const q of u.quick) {
+    if (q.qty <= 0) continue
+    const item = view.k.content.get<AmmoItem>('item', q.item)
+    if (item?.ammo && !item.ammo.fits.includes(w.class)) out.push({ id: q.item, qty: q.qty, item })
+  }
+  return out
+}
+
+/** 這種彈裝不進這把武器的原因：寫出這種彈能用在哪些武器。 */
+function misfitWhy(view: Pick<BattleView, 'k'>, w: BattleWeapon, item: AmmoItem): string {
+  const names = (item.ammo?.fits ?? []).map((c) => view.k.content.get<{ id: string; name?: string }>('weapon_class', c)?.name ?? c)
+  return `${item.name}裝不進${w.name}（只能用在${names.join('、')}）。`
+}
+
 const reload: BattleActionDef = {
   id: 'reload', owner: OWNER, name: '換彈', desc: '把手上這把武器的彈匣補滿；可以選快取格裡的一匣特殊彈，沒選就裝普通彈。',
   group: 'supply', icon: 'reload', order: 1, target: 'none', modes: MODES,
@@ -201,14 +218,23 @@ const reload: BattleActionDef = {
     const w = wielded(u)
     if (!w?.mag) return []
     const list = fittingAmmo(view, u, w)
-    if (!list.length) return []
+    // 快取格裡裝不進這把武器的特殊彈也列出來、灰掉寫原因（0ku-1：燃燒彈不能用在衝鋒槍，玩家只看到選單少一種）
+    const others = misfitAmmo(view, u, w)
+    if (!list.length && !others.length) return []
     return [{
       key: 'ammo', label: '裝哪一種彈', kind: 'choice', required: false,
-      options: list.map((x) => ({
-        value: x.id, label: `${x.item.name} ×${x.qty}`,
-        blocks: w.ammo === x.id && w.mag!.now >= w.mag!.max ? ['彈匣裡已經是這種彈，而且是滿的。'] : [],
-        hint: { qty: x.qty },
-      })),
+      options: [
+        ...list.map((x) => ({
+          value: x.id, label: `${x.item.name} ×${x.qty}`,
+          blocks: w.ammo === x.id && w.mag!.now >= w.mag!.max ? ['彈匣裡已經是這種彈，而且是滿的。'] : [],
+          hint: { qty: x.qty },
+        })),
+        ...others.map((x) => ({
+          value: x.id, label: `${x.item.name} ×${x.qty}`,
+          blocks: [misfitWhy(view, w, x.item)],
+          hint: { qty: x.qty },
+        })),
+      ],
     }]
   },
   run: (run, u, _t, input) => {

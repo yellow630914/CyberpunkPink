@@ -424,7 +424,8 @@ class NightSkills(unittest.TestCase):
         classes = {u['class'] for u in self.r['unresolved']}
         self.assertNotIn('not-converted', classes)   # IMP-27：連接技能有轉換器了
         self.assertNotIn('missing-id', classes)      # IMP-27：技能表有 id 欄
-        self.assertIn('engine-gap', classes)         # 兩種骰相加的連接技能（引擎只收一顆骰）
+        # 0kq-XB：原本的 engine-gap（延伸表六列寫不出、「深」欄 10 個寫不出）都改成現有的效果或清掉，現在沒有缺口；以後有再記
+        self.assertNotIn('engine-gap', classes)
 
     def test_positions(self):
         import items

@@ -49,6 +49,9 @@ def fields_of(series_id: str, note: str) -> tuple[dict, list[tuple]]:
         out['effects'] = [{'unit_tag': f'immune:{s}', 'label': '密封' if 'suit' in series_id else '濾毒'} for s in IMMUNE[series_id]]
         gaps.append(('engine-gap', '、'.join(IMMUNE[series_id]),
                      '免疫標籤 immune:<狀態 id> 寫了，狀態在 battle_statuses.json 也有了（0ic：毒、窒息、毒氣、粉塵、低溫、高溫、輻射，只是標記，沒有數字上的影響），但目前沒有任何來源會施加它們，所以還沒擋到東西；來源與傷害要使用者決定'))
+    if series_id == 'arm_whiteglove_armored_maid':   # 0kq-XA2（使用者 2026-12-18「照建議補上」）：「過得了掃描」近似成防掃描 1（衍生數值 scan_block；掃描漏掉身上最小的一把小型武器，features/gear/numbers.ts 的 scanFinds）
+        out['effects'] = [{'stat': 'scan_block', 'amount': 1, 'label': '裝甲制服'}]
+        # 原句「裝蛛絲織物・花、白百合・女僕長、陶瓷夾層・女僕長以上時，全身過得了強度 2 的掃描」：被動效果沒有「裝了某幾種零件」的條件，近似成無條件的防掃描 1；ITEMS 3.3 與 3.6 說明已改成這個做法，所以不進缺口
     if series_id == 'arm_wasteland_cloak':
         gaps.append(('engine-gap', '裝了電源時，沙塵、強光、高溫這幾種環境的狀態不扣', '有「裝了電源」的條件，被動效果沒有零件的條件；不放寬成無條件，沒有寫免疫'))
     if series_id == 'arm_nurse_uniform':

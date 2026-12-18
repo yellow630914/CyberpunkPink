@@ -123,6 +123,27 @@ export function exitDraft(k: Kernel, state: GameState): ReportDraft {
   return draftOf(state, 'home.exit', changes, 'exited', `你出了${b ? nameOf(k, b) : '家'}的門。`, { data: { base: inside.base } })
 }
 
+/** world 開的街區與店的實例（owner 是 world、world:room）：home 不 import world，照名字認。 */
+const isWorldMap = (owner: unknown): boolean => owner === 'world' || owner === 'world:room'
+
+/**
+ * 人在家裡面、卻被帶到了街上（事件或內容的 move 只換位置、不關家的實例；index.ts 的 world.enter_block 只擋 AI 與玩家要的前往）：當成出了門（B125）。
+ * 不處理的話 insideOf 還說在屋裡：進門擋「你已經在家裡了」、出門擋「你不在家的地圖上」、AI 與玩家的前往擋「你人在自己家裡」，三邊都走不了，
+ * 箱子、保險箱、寄放處也照「在屋裡」放行。關掉家的實例、inside 清掉；人留在他被帶到的地方（不站回 back）。
+ * 只在人站在 world 開的街區或店的實例上、沒有戰鬥、沒有活動在進行時處理（別的功能開的地圖、副本兩段之間都不動）。回傳 null 是不用處理。
+ */
+export function leftHome(k: Kernel, state: GameState): ReportDraft | null {
+  const h = readHome(state)
+  const inside = h.inside
+  if (!inside || !state.maps.instances[inside.map]) return null
+  const at = state.maps.at
+  if (!at || at.map === inside.map || !isWorldMap(state.maps.instances[at.map]?.owner)) return null
+  if (state.battle || k.activity.active(state).length > 0) return null
+  const b = h.bases[inside.base]
+  h.inside = null
+  return draftOf(state, 'home.left', [...closeMap(state, inside.map), writeHome(h)], 'left', `你離開了${b ? nameOf(k, b) : '家'}。`, { data: { base: inside.base } })
+}
+
 // ---- 升級完工時人在裡面 ----
 
 /**

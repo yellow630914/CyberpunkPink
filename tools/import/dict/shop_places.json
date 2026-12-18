@@ -119,6 +119,10 @@
   },
   "extras": {
     "_note": "0hu（舊 0fg W5）：店名和賣的貨對不上的，在基本款之外多放固定的貨。鍵是「街區/設施」。只用正式包已有的物品，沒有新增物品。",
+    "b_sakuramachi_denki/F3": {
+      "fixed": ["drn_diy_drone_v1", "drn_diy_drone_v2", "drn_little_bee_200", "drn_little_bee_300", "drn_guard_feather_300", "drn_thunderbird_3", "tool_drone_repair_kit"],
+      "basis": "店名「無人機鋪」（SITES 電器街；LAYOUTS F3）：電子零件行的貨種只認 electronics／tool 分類，無人機（drn_*，分類 misc、沒有標籤）一件也進不了貨架；補四個系列（自製、小蜜蜂、親衛隊羽、雷鳥）的入門到中階機體與維修包（0ku-2 第 8 項，試玩 r40 發現店裡只有周邊）。高階機體（親衛隊羽 400、雷鳥 4）不放，留給掉落與委託（暫定）"
+    },
     "b_hive_atrium/F3": {
       "fixed": ["wear_alley_hoodie", "wear_alley_cargo_pants", "wear_alley_canvas_high_tops"],
       "basis": "店名「糰糧與二手衣攤」（SITES 4.3 天井市場；LAYOUTS 7 節 F3）：糰糧是基本款已有；二手衣補三件 I 級的街頭日常服（巷口連帽T、巷口工裝褲、巷口帆布高筒鞋，ITEMS 5.2，價 50～170）。不改店名、不新增物品（暫定）"
@@ -126,6 +130,45 @@
     "b_oldport_pier/F3": {
       "fixed": ["it_grilled_fish_skewer", "it_fresh_fish"],
       "basis": "店名「魚市」（SITES 碼頭 b_oldport_pier）：市場攤販的基本款沒有魚；補兩樣 I 級便宜魚類食物（烤魚串 C$6、鮮魚 C$10，ITEMS 5.2 日用品；0hu-2，使用者 2026-12-11 裁決）。不改店名（暫定）"
+    },
+    "b_sakuramachi_theater/F3": {
+      "fixed": ["acc_brooch_camera", "acc_hair_clip_mic"],
+      "basis": "0ku-1（r40 重驗：胸針鏡頭、髮飾麥克風店裡找不到）：兩件飾品在服飾店的商品池裡（約 340 件抽 14～17 種，一天抽到的機率約 4%），玩家等於買不到。ITEMS 7.2：胸針鏡頭（萬華鏡）、髮飾麥克風（偶像、櫻町系）；周邊商場（櫻町・劇場通）固定上架。價 300、180"
+    },
+    "b_kabuki42_upper/F6": {
+      "fixed": ["acc_brooch_camera", "acc_hair_clip_mic"],
+      "basis": "0ku-1：同上，四十二番街・上城段的精品店也固定上架（兩件都是 II 級自由的飾品）"
+    }
+  },
+  "quickhacks": {
+    "_note": "0ku-QH（使用者 2026-12-18）：快駭程式上架。鍵是「街區/設施」，值是 fixed（快駭程式 id）與 basis；轉換器寫成 shop.fixed_quickhacks（內容種類 quickhack；標價與合法性照程式最低那一級的 price、legal）。19 支各放一家：自由與登記的放電器街（開局買得到）；違禁的放同人攤（不掃橋、收現金）與三間黑市；I～II 級的便宜貨放一般店，II 級起才有的與控制類放黑市（較少見、較貴）。只動資料，沒有新機制。",
+    "b_sakuramachi_denki/F1": {
+      "fixed": ["cs_mark"],
+      "basis": "織女原廠店（maker_direct，牌子 orihime）：程式「標記」是織女牌（ITEMS 11.9），支援類自由、I 級價 120；店的價格倍率 1.1"
+    },
+    "b_sakuramachi_denki/F2": {
+      "fixed": ["cs_mark", "cs_resonance", "cs_hack_link", "cs_loop_camera", "cs_false_alarm", "cs_white_noise"],
+      "basis": "二手甲板行（電器街，TRADE 2『電器街：晶片、軟體、甲板』）：自由與登記的程式（標記、共振、駭鏈路、迴圈攝影機、誤報）加 II 級起才有的白噪（自由，價 720）。違禁的不在這裡賣（正規店只賣到許可）"
+    },
+    "b_sakuramachi_denki/F7": {
+      "fixed": ["cs_resonance", "cs_joint_jam"],
+      "basis": "同人誌與同人程式店（同人攤，TRADE 2『同人程式』）：同人牌的兩支（共振、卡關節；卡關節違禁，同人攤不掃橋、收現金）"
+    },
+    "b_oldport_night_market/F7": {
+      "fixed": ["cs_cut_dose", "cs_reveal"],
+      "basis": "夜市碼頭的同人程式攤（同人攤，不掃橋、收現金）：I 級就有的義體類違禁程式中便宜的兩支（斷藥 180、現形 220），開局沒有街頭信譽也買得到"
+    },
+    "b_oldport_night_market/F1": {
+      "fixed": ["cs_blind", "cs_lock_gun", "cs_downclock", "cs_shed_shell"],
+      "basis": "夜市（黑市，後台胭脂堂）：義體類違禁程式（致盲、鎖槍、降頻、脫殼；降頻與脫殼 II 級起才有，價 540 與 720 起）。黑市只收現金、價格 ×1.3、要街頭信譽"
+    },
+    "b_under_drain_hall/F1": {
+      "fixed": ["cs_forget", "cs_lure", "cs_disarm", "cs_push_gear"],
+      "basis": "交易台（地下層，黑市）：控制類違禁程式（遺忘、誘導、繳械、推檔；II 級起才有，價 770～910 起），要有標記的目標才打得到，放在最難進的黑市"
+    },
+    "b_under_bookstreet/F2": {
+      "fixed": ["cs_mech_gun_lock", "cs_push_gear_mech_edition"],
+      "basis": "黑市倉庫（地下層，黑市）：對付機甲的兩支違禁程式（機甲鎖槍、推檔機甲版；ITEMS 11.9『機甲的快駭』暫定）"
     }
   }
 }

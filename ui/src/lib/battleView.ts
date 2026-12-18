@@ -1,7 +1,7 @@
 import type { BattleActionOption, BattleOptions, BattleState, BattleUnit } from '@engine/src'
 import type { BattleMode } from '@engine/src'
 import type { BattleToken } from '@engine/src'
-import { STATUS_KIND_NAMES, coverHpFor } from '@engine/src'
+import { STATUS_KIND_NAMES, coverHpFor, cutUntil } from '@engine/src'
 import type { MechView } from '@engine/src/features/mech'
 import { cooldownOf } from '@engine/src/features/abilities'
 
@@ -74,7 +74,7 @@ export interface StatusChip {
   title: string
 }
 /** 查狀態資料用（戰鬥狀態的規則）；沒給就只顯示層數 */
-export type StatusRuleOf = (id: string) => { charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined
+export type StatusRuleOf = (id: string) => { kind?: string; charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined
 
 export interface CellUnit {
   id: string
@@ -106,7 +106,7 @@ export interface CellUnit {
   hull?: CellHull
   /**
    * 對你藏起來的單位（引擎的 Game.battleShown，M7-ui-wire-3／EA）：hp、load、hull.hp 的 now 是 0～100 的比例（max 是 100），只畫條、不寫數字；
-   * 狀態、重創、姿態、監視、buff、機體的護甲回灌與部位狀態都不畫。只讀引擎給的 hidden，這裡不判斷誰該藏。
+   * 重創、姿態、監視、buff、機體的護甲回灌與部位狀態都不畫；狀態只畫引擎留下的那幾筆（我方放的，0kw）。只讀引擎給的 hidden 與 statuses，這裡不判斷誰該藏。
    */
   hidden?: true
 }
@@ -118,6 +118,8 @@ export interface BattleCell {
   cover: { level: 0 | 1 | 2; name: string; hp: number; max: number; soft?: string }
   unit: CellUnit | null
   overlays: Array<{ id: string; name: string; kind: string; hp: { now: number; max: number }; hidden?: true }>
+  /** 這一格被斷路（引擎的 battle.field 的 cut:<方>:<格>，field.ts 的 cutUntil）：until 是到第幾輪結束為止；沒被斷路沒有這個欄位。畫面那一份沒藏這個鍵，雙方放的都畫 */
+  cut?: { until: number }
   /** 這一格被主砲標出來（引擎的 mechView.charge；開火之後引擎清掉，標記就消失） */
   charges: CellCharge[]
 }
@@ -148,7 +150,7 @@ export function statusChip(s: BattleUnit['statuses'][number], name: string, rule
   if (stacks >= 2 || (rule?.stacksMax ?? 1) > 1) bits.push(`現在 ${stacks} 層${rule?.stacksMax && rule.stacksMax > 1 ? `（最多 ${rule.stacksMax} 層）` : ''}`)
   if (charges !== null) bits.push(`這一層還能發動 ${charges} 次`)
   if (rule?.desc) bits.push(rule.desc)
-  return { id: s.id, name, stacks, charges, source: 'status', kind: '', dot: false, flipped: false, flags: [], flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
+  return { id: s.id, name, stacks, charges, source: 'status', kind: rule?.kind ?? '', dot: false, flipped: false, flags: [], flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
 }
 
 /**
@@ -183,8 +185,9 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf, tokensO
     ap: { now: u.ap.now, max: u.ap.max }, weapon: w?.name ?? '', control: u.control,
     statuses: u.statuses.map((s) => nameOf?.('battle_status', s.id) ?? s.id),
     statusIds: u.statuses.map((s) => s.id),
-    // 藏起來的單位照舊不畫牌子；其餘走代幣登錄表（沒給 tokensOf 的舊呼叫只畫戰鬥狀態）
-    statusChips: hidden ? [] : tokensOf ? tokenChips(u, tokensOf(u), ruleOf) : u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))),
+    // 藏起來的單位只畫引擎留下的戰鬥狀態（Game.battleShown 已經篩成「我方放的」，0kw），不問代幣登錄表（buff 與功能的代幣不畫）；
+    // 其餘走代幣登錄表（沒給 tokensOf 的舊呼叫只畫戰鬥狀態）
+    statusChips: hidden || !tokensOf ? u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))) : tokenChips(u, tokensOf(u), ruleOf),
     ...(hidden ? { hidden: true as const } : {}),
   }
   if (out.statusChips.some((c) => c.flags.includes('stealth'))) out.stealth = true
@@ -225,6 +228,7 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
       unit: unit ? cellUnit(unit, nameOf, ruleOf, tokensOf) : null,
       charges: [],
+      ...(cutUntil(battle, side, slot) !== undefined ? { cut: { until: cutUntil(battle, side, slot)! } } : {}),
       overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max }, ...((o as { hidden?: true }).hidden ? { hidden: true as const } : {}) })),
     }
   })

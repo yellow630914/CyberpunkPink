@@ -32,7 +32,6 @@ useGuides().triggerUi('bag')
 const eng = useEngine()
 const ui = useUi()
 const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.construct)
-const NOT_YET = '還沒有開放。'
 
 const filter = ref<BagFilterId>('all')
 const selKey = ref<string | null>(props.select ?? null)
@@ -240,7 +239,6 @@ function doQuick() {
             <ReasonButton sm data-act="salvage" :reason="null" @go="openCraft('salvage')">拆解</ReasonButton>
             <ReasonButton v-if="sel.category !== 'cyberware'" sm data-act="dye" :reason="null" @go="ui.open('dye', { uid: sel.key })">染色</ReasonButton>
           </template>
-          <ReasonButton sm :reason="NOT_YET">丟掉</ReasonButton>
         </div>
       </aside>
     </div>

@@ -73,10 +73,12 @@ describe('0km-W14 資料：旗標型被動（3.27）', () => {
   })
   it('工具的檢定標籤：mech_lock、climb、disguise、mimic_voice、drone_command', () => {
     const tags: Array<[string, string, number]> = [
-      ['tool_lockpick_set_1', 'mech_lock', 1], ['tool_lockpick_set_2', 'mech_lock', 2], ['tool_grapple_gun', 'climb', 2], ['tool_backstage_chest', 'disguise', 2],
+      ['tool_lockpick_set_1', 'mech_lock', 1], ['tool_lockpick_set_2', 'mech_lock', 2], ['tool_backstage_chest', 'disguise', 2],
       ['tool_voice_bowtie', 'mimic_voice', 2], ['tool_remote_console_2', 'drone_command', 2], ['tool_remote_console_3', 'drone_command', 3],
     ]
     for (const [id, tag, n] of tags) expect(item(id).effects, id).toContainEqual(expect.objectContaining({ check: { tags: [tag] }, amount: n }))
+    // 0kq-XA：抓鉤槍沒有 climb 標籤的檢定，近似成運動技能 +2
+    expect(item('tool_grapple_gun').effects).toContainEqual(expect.objectContaining({ check: { skills: ['athletics'] }, amount: 2 }))
   })
 })
 

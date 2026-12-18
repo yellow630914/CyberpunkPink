@@ -10,6 +10,7 @@
 //   格子  usesOf：站在車站的標記上列「搭車」（現在每條線都不開時灰掉並寫原因）；車廂（kind ride）上不列
 //   車廂  上車開這一趟的 ride 地圖實例（owner transit:<這一趟>；線寫了 map 用它，沒寫用內建的 DEFAULT_RIDE_MAP），站在月台；車來了換到車廂；下車與中斷時關掉（rideMap.ts、trip.ts）
 //   乘客  宣告掛點 transit.passengers（riders.ts；誰回答由別的功能決定）、k.grid.peopleOn 回答 ride 地圖（人數照 transit_rule.passengers 的時段）
+//   掛點  save.loaded（這一趟的線已經查不到就結束這一趟；B124）
 //   掛點  activity.end（掃橋做完：過了才上車、車資這時才扣；沒過就沒有上車；車上的事件結果要開戰鬥或場景：這一趟先結束，人在下一站，interruptRide）
 //         report.after（人已經不在這一趟的車廂上：事件的 move 把人帶走之類；這一趟結束、關掉車廂，報告 transit.left，leftRide）
 // 報告：transit.board、transit.wait、transit.stop、transit.alight、transit.left（被帶離車廂）、transit.taxi（出發與抵達各一份）、transit.dest（途中換目的地）。
@@ -24,7 +25,7 @@ import type { Change, Feature, GameState, GridUse, Kernel } from '../../core'
 import { ContentError, isRecord, isRideMapKind, isSafeInt } from '../../core'
 import type { SpecialMapEntry } from '../../core'
 import { installRiders } from './riders'
-import { BOARD_REF, SCAN_KIND, boardChanges, interruptRide, leftRide, planBoard } from './trip'
+import { BOARD_REF, SCAN_KIND, boardChanges, interruptRide, leftRide, planBoard, strandedTripRepair } from './trip'
 import type { BoardInput } from './trip'
 import { rideWhere } from './view'
 import type { LineEntry, Trip } from './model'
@@ -32,7 +33,7 @@ import {
   EXT, LINE_KIND, OWNER, PAY_KINDS, RIDE_ACTIVITY, RULE_KIND, lineClosed, lineEntry, linesOf, lineProblems, ruleProblems, stationAt, transitOf, tripProblems,
 } from './model'
 
-export { SCAN_KIND, BOARD_REF, advance, advanceBlock, alight, alightBlock, board, boardBlock, interruptRide, leftRide, planBoard, taxi, taxiArrival, taxiBlock, taxiQuote, wait, waitBlock } from './trip'
+export { SCAN_KIND, BOARD_REF, advance, advanceBlock, alight, alightBlock, board, boardBlock, interruptRide, leftRide, planBoard, strandedTripRepair, taxi, taxiArrival, taxiBlock, taxiQuote, wait, waitBlock } from './trip'
 export type { BoardInput, BoardPlan, TaxiQuote } from './trip'
 export { DEFAULT_RIDE_MAP, DEFAULT_RIDE_MAP_ID } from './rideMap'
 export { passengersOf } from './riders'
@@ -112,6 +113,9 @@ export const transitFeature: Feature = {
       allow: ['commit:transit.', 'commit:event.', 'event.start', 'chain:free_action', 'commit:npc.', 'grid.', 'commit:grid.'],
       reason: (state) => `你${transitOf(state).trip?.phase === 'platform' ? '在月台上' : '在車上'}，要先下車才能做這件事。`,
     })
+
+    // ---- 讀檔修復：這一趟的線已經查不到（換了包、拿掉了線）就結束這一趟，不然活動 ride 擋著、又下不了車（B124） ----
+    k.hooks.on('save.loaded', OWNER, ({ state }) => strandedTripRepair(k, state))
 
     // ---- 站在車站的標記上：列「搭車」 ----
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {

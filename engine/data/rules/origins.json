@@ -86,7 +86,7 @@
       "seduce": 1
     },
     "status": "citizen",
-    "class_note": "扮相 1 級、風格標籤「歡場」、四十二番街的豔名 +10",
+    "class_note": "扮相 1 級、四十二番街的豔名 +10",
     "home": "番街的隔間",
     "favor": {
       "choose_one": [
@@ -99,7 +99,12 @@
     "roster": [
       "npc_amber",
       "npc_ray"
-    ]
+    ],
+    "tendency": {
+      "axes": {
+        "costume": 1
+      }
+    }
   },
   {
     "id": "oldport",
@@ -131,7 +136,7 @@
       "perform": 1
     },
     "status": "citizen",
-    "class_note": "扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5",
+    "class_note": "扮相 1 級、櫻町的豔名 +5",
     "home": "櫻町的合租屋",
     "favor": {
       "choose_one": [
@@ -145,7 +150,12 @@
     "roster": [
       "npc_akari",
       "npc_ray"
-    ]
+    ],
+    "tendency": {
+      "axes": {
+        "costume": 1
+      }
+    }
   },
   {
     "id": "under",
