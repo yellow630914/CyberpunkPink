@@ -3932,12 +3932,12 @@
   - 你的聲量 4 以上時，降流。
   - 風向偏你時，否認。
   - 其他時候，發稿。
-- **招牌招式**：它的下架不是隨機的，它挑走你手上數字最高的那一張料（槍靈的資料會回傳，它知道你手上有什麼）。
+- **招牌招式**：它的下架不是隨機的，它挑走你手上數字最高的那一張料（槍靈的資料會回傳，它知道你手上有什麼）。（未生效）
 - **收買與找上門**：落後 3 分時收買，開的是一份免費的槍靈終身訂閱加現金；很少找上門，落後 5 分以上才派劍靈使。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `nightingale`、`doujin`、`tape`，權重（預設，待平衡）`{ "doujin": 3, "tape": 2, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 4, "wall": 1, "whisper": 1, "relay": 1 }`；其餘 `fanclub`、`sakura`、`kaleido`、`wall`、`whisper`、`relay`各給 1。
-  - `signature`：`{"id": "gun_spirit_sight", "text": "它的下架不是隨機的，它挑走你手上數字最高的那一張料（槍靈的資料會回傳，它知道你手上有什麼）。", "effect": {"cost": {"takedown": 1}}}`（近似：下架挑最高的料，改成下架更便宜、`takedown` 排最前面（下得多，常常打到好牌））
+  - `signature`：`{"id": "gun_spirit_sight", "text": "它的下架不是隨機的，它挑走你手上數字最高的那一張料（槍靈的資料會回傳，它知道你手上有什麼）。（未生效）", "effect": {"cost": {"takedown": 1}}}`（近似：下架挑最高的料，改成下架更便宜、`takedown` 排最前面（下得多，常常打到好牌））
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 3" }`
     2. `{ "do": "mute", "when": "your_voice >= 4" }`
@@ -4129,12 +4129,12 @@
   - 你佔著地下轉播站或同人圈時，律師函。
   - 風向偏你時，否認。
   - 其他時候，發稿。
-- **招牌招式**：未經許可。它下架的牌這一場不會洗回你的牌庫。
+- **招牌招式**：未經許可。它下架的牌這一場不會洗回你的牌庫。（未生效）
 - **收買與找上門**：不收買，探員裝著冰后，對這種事沒有興趣；你佔著地下轉播站、而且它落後 3 分以上時找上門，派戒律隊員，擋不住時改走 `bridge_lock`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `relay`、`doujin`、`nightingale`，權重（預設，待平衡）`{ "doujin": 3, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 2, "wall": 1, "whisper": 1, "relay": 4 }`；其餘 `tape`、`fanclub`、`sakura`、`kaleido`、`wall`、`whisper`各給 1。
-  - `signature`：`{"id": "without_permit", "text": "未經許可。它下架的牌這一場不會洗回你的牌庫。", "effect": {"cost": {"takedown": 1}}}`（近似：下架的牌不洗回牌庫改成下架更便宜、`takedown` 排最前面）
+  - `signature`：`{"id": "without_permit", "text": "未經許可。它下架的牌這一場不會洗回你的牌庫。（未生效）", "effect": {"cost": {"takedown": 1}}}`（近似：下架的牌不洗回牌庫改成下架更便宜、`takedown` 排最前面）
   - `actions`（由上往下）：
     1. `{ "do": "takedown", "when": "hand >= 2" }`
     2. `{ "do": "lawyer", "when": "you_relay == 1 or you_doujin == 1" }`（原文：你佔著地下轉播站或同人圈時）
@@ -4384,12 +4384,12 @@
 - **行動的優先順序**：
   - 每一回合，發稿。
   - 點數用不完時，再發稿。
-- **招牌招式**：看貨。它專挑空的格子：搶沒人的格子時防守 −1。
+- **招牌招式**：看貨。它專挑空的格子：搶沒人的格子時防守 −1。（未生效）
 - **收買與找上門**：不收買；第二回合起落後就找上門，三五個人開一輛廂型車來，擋不住時改走 `stripped`。
 - **欄位**（[DATA](../systems/DATA.md) 6.3 節；數字屬平衡，預設值寫「（預設，待平衡）」）：
   - `start`：`opposite`。`strength`：每一場由委託或議題指定，不寫在這裡（[DATA](../systems/DATA.md) 6.3 節）。
   - `cell_priority`：先後 `whisper`、`relay`、`wall`，權重（預設，待平衡）`{ "doujin": 1, "tape": 1, "fanclub": 1, "sakura": 1, "kaleido": 1, "nightingale": 1, "wall": 2, "whisper": 4, "relay": 3 }`；其餘 `doujin`、`tape`、`fanclub`、`sakura`、`kaleido`、`nightingale`各給 1。
-  - `signature`：`{"id": "shopping", "text": "看貨。它專挑空的格子：搶沒人的格子時防守 −1。", "effect": {"def_minus": {"cells": ["whisper", "relay"], "amount": 1}}}`（近似：只列它最常搶的格子（照 `cell_priority` 前兩格），不是所有沒人的格子）
+  - `signature`：`{"id": "shopping", "text": "看貨。它專挑空的格子：搶沒人的格子時防守 −1。（未生效）", "effect": {"def_minus": {"cells": ["whisper", "relay"], "amount": 1}}}`（近似：只列它最常搶的格子（照 `cell_priority` 前兩格），不是所有沒人的格子）
   - `actions`（由上往下）：
     1. `{ "do": "release", "when": "always" }`（原文：每一回合）
     2. `{ "do": "release", "when": "always" }`（原文：點數用不完時，再發稿）
