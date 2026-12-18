@@ -105,6 +105,9 @@ describe('每個行動都有圖示的鍵；要多選的東西用 picks 宣告（
       // 只認戰鬥行動的 input.pick；副本自己的 run.pick（commission 的 RunPick）不是它
       for (const m of text.matchAll(/input\.pick\?\.([A-Za-z_]+)/g)) {
         seen += 1
+        // 例外：also 由核心的 areaPick（core/battle/area.ts，key 是常數 ALSO_PICK）宣告，功能只要呼叫它；
+        // 0km-W8a 把這個鍵從 attack.ts 內的 `key: 'also'` 改成共用 helper，掃字面的規則就找不到了（舊測試過時，行為正確）
+        if (m[1] === 'also' && /\bareaPick\(/.test(text)) continue
         if (!new RegExp(`key: '${m[1]}'`).test(text)) missing.push(`${file.slice(root.length + 1)}：pick.${m[1]}`)
       }
     }

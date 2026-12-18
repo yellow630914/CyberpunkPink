@@ -4516,7 +4516,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3041 | 建角的風格顯示名字：creationLook 的 style.tags 與 line 用風格表的名字，查不到才退回 id。 | 0gp | engine/tests/features/0gp-creation-style-name.test.ts |
 | 3042 | 日誌的變更列不重複標題：變更描述與摘要同一句的不畫，其餘照畫。 | 0gp | ui/tests/log/0gp-coat-dup.test.ts |
 | 3043 | 提示詞 0.3.23。 | 0gp | engine/tests/shell/0gp-prose-leftovers.test.ts |
-| 3044 | 正式包委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡；換不掉的列在已知清單（目前兩條）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
+| 3044 | 正式包委託地圖上的每一個入口，進圖那一格不在任何守衛的視線裡；換不掉的列在已知清單（目前七條，都是整張圖的入口全在視線裡）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
 | 3045 | 正式包裡目標是動手檢定的最後一段，資料不寫主遭遇（encounter 是空陣列）。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
 | 3046 | 正式包每一段的潛行、交涉入口，把站崗守衛的格子當牆，仍走得到 ★。 | 0ew-4 | engine/tests/features/0ew-4-data.pack.test.ts |
 | 3047 | 夥伴帶著或穿著的成品，主角裝不了，擋下的原因說出在誰身上；其他武器照常能帶。 | 畫面雜項批 A（0gq④） | engine/tests/features/0go-ui-misc-a.test.ts |

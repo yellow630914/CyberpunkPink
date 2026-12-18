@@ -446,6 +446,11 @@ const GUARDS: Record<string, string> = {
   'shell/ai/sceneChains.ts:sceneStates': '外殼在功能之上（被動效果的來源 import 不到）：記 AI 鏈的報告對應',
   'shell/ai/eventGate.ts:castStates': '外殼在功能之上（被動效果的來源 import 不到）：記 AI 鏈的報告對應',
   'testkit/people.ts:allowed': '測試工具',
+  // 0km 之後新增的四個 WeakMap（原本漏登，測試紅）：
+  'core/battle/run.ts:STRIKE_SHARE': '範圍攻擊的一擊共用的傷害骰，鍵是那一擊的 opts（0km-W1 G3）：只在戰鬥結算裡設與讀，被動效果的來源讀不到；opts 用完就沒人引用',
+  'features/guides/index.ts:issued': '一次提交（同一份複製的狀態）裡已交出去的指南：鍵是複製的狀態，只在 report.after 掛點用，不在被動效果的來源裡',
+  'features/leads/pool.ts:cellCache': CACHE + '（鍵是內容載入的那一份，格子表載入後不變）',
+  'features/quest/convert.ts:COMMISSION_FLAGS': CACHE + '（鍵是內核，事件清單換了就重算）',
 }
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))

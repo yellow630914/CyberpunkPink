@@ -1249,7 +1249,8 @@ describe('被贖回：保釋的戰敗選項（features/defeat 的 defeat.options
     expect(game.state.snapshots).toEqual([])
     expect(game.state.ext.ransom).toBeUndefined()
     expect(report!.outcome.summary).toMatch(/贖回/)
-    expect(report!.outcome.summary).toMatch(/委託/)
+    // 0kg：摘要尾巴的「這一趟的委託…」只有發起這一場的是委託才寫（舊測試要求一定有「委託」，過時）；這裡是直接開的戰鬥，不寫。委託發起的那一句見 0kg.test.ts
+    expect(report!.outcome.summary).not.toMatch(/委託/)
   })
 
   it('錢不夠時這個選項灰掉（原因是一句完整的話），選不了；選別的選項（接受結果）照舊', async () => {

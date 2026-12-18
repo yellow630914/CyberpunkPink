@@ -19,7 +19,13 @@ const FIXED = new Set([
 const SHAPE = /^(?:[a-z][a-z0-9_]*|tendency:[一-鿿]+|[一-鿿]+)$/
 
 const events = PACK.content.defeat_event ?? []
-const tendencyNames = new Set(BASE.content.tendency_tag.map((t) => t.name as string))
+// tendency:<名> 的名字來自兩處：tendency_tag 表，或風格表 data/rules/style_tags.json 裡 tendency: true 的風格名（0iu-B 加「修女」題材，
+// df_farm_fields 的 tendency:修女 是扮相軸，不在 tendency_tag 表；舊測試只認前者，過時）
+const STYLE_TAGS = JSON.parse(readFileSync(fileURLToPath(new URL('../../data/rules/style_tags.json', import.meta.url)), 'utf8')) as Array<{ name: string; tendency?: boolean }>
+const tendencyNames = new Set([
+  ...BASE.content.tendency_tag.map((t) => t.name as string),
+  ...STYLE_TAGS.filter((s) => s.tendency === true).map((s) => s.name),
+])
 const tagsOf = (e: Rec): string[] => (Array.isArray(e.tags) ? (e.tags as string[]) : [])
 
 describe('0de：戰敗事件的 tags 只有標籤', () => {
@@ -28,7 +34,7 @@ describe('0de：戰敗事件的 tags 只有標籤', () => {
     expect(bad).toEqual([])
   })
 
-  it('tendency:<名> 的名字都在 tendency_tag 表裡；固定標籤都登記在 DATA 的清單裡', () => {
+  it('tendency:<名> 的名字都在 tendency_tag 表（或有 tendency 的風格名）裡；固定標籤都登記在 DATA 的清單裡', () => {
     const bad: string[] = []
     for (const e of events) {
       for (const t of tagsOf(e)) {
