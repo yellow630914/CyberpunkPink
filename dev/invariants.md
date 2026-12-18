@@ -5522,3 +5522,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4045 | 0ku-2：指南一張一張跳：有指南對話框開著時不再疊上第二張，關掉才跳下一張；一輪最多連跳兩張，其餘只留紅點。（取代不變式 3713 的「一次最多兩張」中「同時疊開」的部分） | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
 | 4046 | 0ku-2：背包詳情的授權鎖義體寫「每週授權費」（引擎的 licenseFee）。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
 | 4047 | 0ku-2：談做法的面板打開時不先問 AI，按「問做法」才問；沒問過不寫「列不出做法」。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4048 | 0ku-QH：**商店可以固定上架快駭程式：`shop.fixed_quickhacks`（快駭程式 id 的陣列）；標價與合法性照程式最低那一級的 `price`、`legal`，等級取最低級；類別 `quickhack`、貿易類別電子、件數不缺貨；只買不收；refs 指到沒有的快駭程式載入時就報錯**。 | 0ku-QH；dev/work/0ku-QH.md | `engine/tests/features/0ku-qh-quickhack-shops.test.ts`。 |
+| 4049 | 0ku-QH：**正式包 19 支快駭程式每一支至少一家店賣：電器街的織女原廠店與二手甲板行（自由與登記的、不賣違禁）、兩間同人攤、三間黑市（違禁的、最低級在 III 級以內，信譽「熟面孔」看得到）**。 | 0ku-QH；dev/work/0ku-QH.md | `0ku-qh-quickhack-shops.test.ts`、`tools/import/tests/test_0ku_qh.py`。 |
+| 4050 | 0ku-QH：**買得到、裝得上、不再是灰鈕：二手甲板行用帳戶買標記進背包，登記類（迴圈攝影機）現金買不了，違禁的在同人攤用現金買、黑市沒信譽進不去、有人帶才買得到；買到的程式 `installBlock`／`installDraft` 裝進構裝槽；槽裡有程式的主控現實戰鬥不再列灰色的「快駭」（`hack.none`），各支程式自己的行動出現且沒有擋**。 | 0ku-QH；dev/work/0ku-QH.md | `0ku-qh-quickhack-shops.test.ts`。 |
+| 4051 | 0ku-QH：**背包詳情沒有「丟掉」占位鈕，畫面與原始碼都沒有「丟掉」「還沒有開放。」**。 | 0ku-QH；dev/work/0ku-QH.md | `ui/tests/gear/0ku-qh-bag-no-drop.test.ts`。 |

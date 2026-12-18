@@ -6,7 +6,7 @@ shop_type：dict/shop_types.json（每列是 TRADE 2 的表逐列手轉，notes 
   以設計書的列重新寫；包裡有 shop_type 時 --fill-legacy 不再補舊的）。
 shop：out/block.json 裡設施種類屬於 dict/shop_places.json facility_to_type 的每一個設施一間店：
   id `s_<街區去掉 b_>_<標記小寫>`、type、name（設施名字）、district、block、facility。
-  不寫：owner（設計書沒有逐店的店主，TRADE 1 說第一次查看時生成）；fixed、fixed_products 只寫基本款（0gb，dict/shop_places.json 的 staples，暫定；家具由 furniture.py 另外接）；launder（洗錢據點，0f9）：dict/shop_places.json 的 launders 逐間寫；
+  不寫：owner（設計書沒有逐店的店主，TRADE 1 說第一次查看時生成）；fixed、fixed_products 只寫基本款（0gb，dict/shop_places.json 的 staples，暫定；家具由 furniture.py 另外接）；fixed_quickhacks（0ku-QH，快駭程式上架：dict/shop_places.json 的 quickhacks 逐間寫）；launder（洗錢據點，0f9）：dict/shop_places.json 的 launders 逐間寫；
   backer 只寫 TRADE 6.1 明寫的（夜市碼頭 胭脂堂）；
   brand（原廠直營只賣自家牌子，M7-small-14）：dict/shop_places.json 的 brands 逐間寫（織女原廠店 orihime；企業大廳 ×3 暫照中央廣場的三家企業，標暫定），其他種類不寫。
 
@@ -63,6 +63,7 @@ def convert_shops(doc, out: str = OUT) -> dict:
     blocks = read_json('block.json', out)
     bsrc = read_json('block.src.json', out)
     items = {i['id']: i for i in read_json('item.json', out)}
+    qhs = {q['id']: q for q in read_json('quickhack.json', out)}
     bps = {b['id']: b for b in read_json('blueprint.json', out)}
     entries, src, unresolved = [], {}, []
     for b in blocks:
@@ -125,8 +126,19 @@ def convert_shops(doc, out: str = OUT) -> dict:
                         unresolved.append(unres('shop', sid, 'ref', bsrc[b['id']]['line'], i, '店名對應的貨不存在或沒有定價，不上架（dict/shop_places.json extras）', hold=True))
                 if have:
                     e['fixed'] = have
+            # 快駭程式上架（0ku-QH）：dict 的 quickhacks 逐間寫（鍵是「街區/設施」），寫成 fixed_quickhacks；沒有定價的不上架
+            qh = p.get('quickhacks', {}).get(f'{b["id"]}/{fid}')
+            if qh:
+                ok = [i for i in qh['fixed'] if i in qhs and qhs[i].get('price')]
+                for i in qh['fixed']:
+                    if i not in ok:
+                        unresolved.append(unres('shop', sid, 'ref', bsrc[b['id']]['line'], i, '快駭程式不存在或沒有定價，不上架（dict/shop_places.json quickhacks）', hold=True))
+                if ok:
+                    e['fixed_quickhacks'] = ok
             entries.append(e)
             s = mk_src('TRADE', SEC, rows[rowname[t]])
+            if qh:
+                s['quickhacks_basis'] = qh['basis']
             if ex:
                 s['extras_basis'] = ex['basis']
             if sp and t != 'cash_exchange':
