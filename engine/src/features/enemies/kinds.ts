@@ -211,6 +211,8 @@ export interface EnemyEntry {
   cash?: boolean
   /** 一定帶著的特徵（enemy_trait 的 id；查不到的當成純標籤）；另外開戰時照 traits.ts 擲 */
   traits?: string[]
+  /** 單位標籤（0km-W16）：開戰時加到單位的 tags，構裝修正的 vs 讀它（例：pleasure_foe 快感型） */
+  tags?: string[]
   /** 義體：每一件變成單位的 implants（cyber 是件數） */
   cyber?: EnemyCyber[]
   /** 甲板：原樣放到 unit.ext.deck */
@@ -637,6 +639,7 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
   p.push(...fragmentProblems(e, partial))
   p.push(...lootProblems(e))
   opt('traits', isTextList, '要是字串的陣列')
+  opt('tags', isTextList, '要是字串的陣列')
   if (e.cyber !== undefined) {
     if (!Array.isArray(e.cyber)) p.push('cyber 要是陣列')
     else {

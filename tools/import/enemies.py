@@ -42,6 +42,7 @@ D = load_dict('enemy')
 LEVELS = load_dict('levels')
 OVERRIDES = load_dict('enemy_overrides')['entries']
 FOLLOWERS_DATA = load_dict('enemy_followers')
+TAGS_DATA = load_dict('enemy_tags')['entries']   # 0km-W16：敵人 tags（字典；名冊的表沒有這一欄）
 
 CLASSES = D['weapon_class']
 DEF_TYPE = D['default_damage_type']
@@ -716,6 +717,20 @@ def add_boss_trait(entries: list[dict]) -> int:
     return n
 
 
+def add_tags(entries: list[dict]) -> int:
+    """字典（dict/enemy_tags.json）列的敵人寫 tags（不重複）；回傳加了幾個。"""
+    n = 0
+    for e in entries:
+        t = TAGS_DATA.get(e['id'])
+        if t:
+            cur = e.setdefault('tags', [])
+            for x in t['tags']:
+                if x not in cur:
+                    cur.append(x)
+            n += 1
+    return n
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description='ENEMY_ROSTER → enemy')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
@@ -732,6 +747,7 @@ def main(argv=None) -> int:
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
     before_boss = copy.deepcopy(raw_entries)   # 和引擎暫定資料逐欄比對用：那份沒有首領特徵（DATA-1 才加的）
     n_boss = add_boss_trait(v['entries'])
+    add_tags(v['entries'])
     trait_problems = schema.check_entry(schema.load_schema('enemy_trait'), BOSS_TRAIT)
     if trait_problems:
         print('enemy_trait 沒過欄位表：' + str(trait_problems))

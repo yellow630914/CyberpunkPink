@@ -5302,3 +5302,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3825 | 0kl：defaultArt 登記的每個檔都存在；預設立繪 id 都在 pack 裡；每張背景至少對到一處。 | 0kl | ui/tests/fix/0kl-default-art.test.ts |
 | 3826 | 0kl：立繪來源順序：玩家生的圖優先，其次 NPC 預設立繪，都沒有才是剪影或名字字首。 | 0kl | ui/tests/fix/0kl-default-art.test.ts |
 | 3827 | 0kl：首頁依方向挑圖：直螢幕只挑直的海報，橫螢幕只挑橫的一組，都是不帶標誌的版本。 | 0kl | ui/tests/fix/0kl-default-art.test.ts |
+| 3828 | 0km-W16：敵人資料的 tags 轉成單位標籤；黑蕾絲（含黑色變種）與遺魂類帶 pleasure_foe，其他敵人沒有。 | 0km-W16 | engine/tests/data/0km-W16.test.ts |

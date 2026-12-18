@@ -152,7 +152,7 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
   const hpMax = pilot ? Math.max(1, Math.round(st.hp * pilot.hp)) : st.hp
   const dmgMult = pilot ? { hp: st.dmgMult.hp * pilot.dmg, load: st.dmgMult.load * pilot.dmg } : st.dmgMult
   const sink = e.mods?.sink
-  const tags = [...new Set<string>([e.kind, ...(bridged ? [] : ['unbridged']), ...(e.traits ?? []), ...(sink !== undefined && sink >= SINK_EDGE ? ['sink_edge'] : [])])]
+  const tags = [...new Set<string>([e.kind, ...(bridged ? [] : ['unbridged']), ...(e.traits ?? []), ...(e.tags ?? []), ...(sink !== undefined && sink >= SINK_EDGE ? ['sink_edge'] : [])])]
   // 招牌行動：技能的 id 放進 unit.ext.abilities.equipped（技能那一邊本來就認）；還沒轉的敘述 { name, text } 收下、不做效果
   const signature = (e.signature ?? []).filter((x): x is string => typeof x === 'string')
   const angel = e.angel !== undefined && e.angel !== 'none' ? e.angel : undefined
@@ -293,7 +293,7 @@ function netUnit(k: Cx, state: GameState, ref: Record<string, unknown>, e: Enemy
   const tags = [...new Set<string>([
     e.kind, ...(lace && e.color ? ['lace', `lace:${e.color}`] : []), ...(lace && e.color === 'pink') || admin > 0 ? ['tether'] : [],
     ...(admin > 0 ? ['admin', 'netrunner'] : []), ...(e.persona ? ['persona'] : []), `sync:${sync}`,
-    ...(e.traits ?? []), ...(sink !== undefined && sink >= SINK_EDGE ? ['sink_edge'] : []),
+    ...(e.traits ?? []), ...(e.tags ?? []), ...(sink !== undefined && sink >= SINK_EDGE ? ['sink_edge'] : []),
     // 碎片（M6-evergleam-foes）：標籤 fragment；標「主」的另帶 fragment:lord
     ...(isRec(e.fragment) ? ['fragment', ...(e.fragment.lord === true ? ['fragment:lord'] : [])] : []),
   ])]
