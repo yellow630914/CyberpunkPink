@@ -4,9 +4,8 @@
 換成引擎真的做的（或拿掉）。每一筆留下原文與出處（blueprint.src.json／item.src.json 的 desc_aligned），引擎補上之後（0ic）把那一筆從表裡刪掉即可還原。
 
 依據（引擎現況）：
-  快駭  data/rules/battle_statuses.json 與 features/hack：blind→off_eye（命中 −2、1 回合）、lock_gun→off_smartgun（命中 −2、1 回合）、joint_jam→off_limb（命中 −2、1 回合）、
-        downclock→off_reflex（回合開始行動點 −1、1 回合）、shed_shell→off_generic（沒有數字）、cut_dose→pump_jam（只停藥泵與冷卻）、mark→marked（對他的命中 +2，到來源的回合開始）、
-        white_noise 只打目標一人（1d6；III 1d6＋2；IV 2d6）、resonance 1d6（IV 2d6），沒有「每層餘韻再加」。
+  快駭  data/rules/battle_statuses.json 與 features/hack：white_noise 只打目標一人（1d6；III 1d6＋2；IV 2d6）、resonance 1d6（IV 2d6），沒有「每層餘韻再加」。
+        （0km-W6 起 blind、lock_gun、joint_jam、downclock、cut_dose、mark 的效果碼接上新狀態 S23～S31，說明與引擎一致，這幾筆置換已刪掉。）
   武器  沒有卡彈機制（沒有人讀「卡彈」）；沒有搜身機制。
   服裝  items 的「重量」引擎不讀（只有 weight 欄位），說明裡的「重量 ±N」不是效果。
 沒有對得上實作的（forget、lure、disarm、loop_camera、false_alarm、push_gear、載具的筆記、it_ration_day 等）不動，列在工單 dev/work/0ib-items-content.md「說明與實作還對不上」。
@@ -17,14 +16,8 @@ import re
 
 # (種類, id, 原文裡的一句, 換成什麼, 為什麼)
 SWAPS: list[tuple[str, str, str, str, str]] = [
-    ('quickhack', 'cs_blind', '他的攻擊 −3', '他的命中 −2', 'off_eye：命中 −2'),
-    ('quickhack', 'cs_lock_gun', '他不能用它射擊或連射', '他的命中 −2', 'off_smartgun：命中 −2'),
-    ('quickhack', 'cs_joint_jam', '卡住的是義腿時，他不能換位；卡住的是義臂時，他的射擊、近戰與換彈各多花 1 點行動點', '他的命中 −2', 'off_limb：命中 −2'),
-    ('quickhack', 'cs_downclock', '加速器多給的那 1 點行動點沒有了，熱驅動的加值歸零', '他的下一回合開始時行動點 −1', 'off_reflex：回合開始行動點 −1'),
-    ('quickhack', 'cs_cut_dose', '這段時間他排不掉感載，戰鬥藥的效果也暫停', '這段時間他不能用藥泵與冷卻', 'pump_jam：只停藥泵與冷卻'),
     ('quickhack', 'cs_white_noise', '敵方相鄰兩格裡的人各受 1d6 感載。檢定擲一次，分別對每個人的防火牆。III：各 1d6＋2。IV：各 2d6', '目標受 1d6 感載。III：1d6＋2。IV：2d6', 'by_grade 只打目標一人'),
     ('quickhack', 'cs_resonance', '，他身上每有一層餘韻再 +2。III：每層 +3。IV：基礎改成 2d6', '。IV：2d6', '沒有「每層餘韻再加」'),
-    ('quickhack', 'cs_mark', '控制類程式可以打他，隊友對他的快駭檢定 +1。III：隊友對他的所有攻擊 +1', '所有對他的攻擊命中 +2，持續到你的下一回合開始。III：同上', 'marked：hit_against +2，到來源的回合開始'),
     # 0ic 對照引擎：這幾個程式的 do 只有檢定加一個狀態（hack/ops.ts、battle_statuses.json），說明裡的其餘句子引擎沒有做
     ('quickhack', 'cs_forget', '戰鬥中：他的瞄準與監視取消，他放在別人身上的標記也取消。III：一次兩個有標記的人。', '戰鬥中：他的下一次攻擊命中 −1（分心）。', 'do 只有 status distracted（下一次攻擊命中 −1）；沒有取消標記，也沒有一次打兩個'),
     ('quickhack', 'cs_lure', '有標記的目標下一次攻擊，目標改成你指定的我方一個人，例如站在前排、護甲最厚的那一個。III：他接下來的兩次攻擊都照這樣改。IV：也可以指定他自己的隊友，但他是精英或首領時不行', '有標記的目標的下一次攻擊命中 −1（分心）', 'do 只有 status distracted；沒有改變攻擊的目標'),

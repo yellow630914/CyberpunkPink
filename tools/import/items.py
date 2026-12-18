@@ -629,7 +629,7 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
 # 義體設計圖的 `traits`（0ej；ITEMS 3.1 表下「設計圖的 `traits`」）：「是設計圖的一部分、換零件也拿不掉」的特性，寫在說明欄的尾巴，寫法同 `tags`：`traits`：`["recording"]`。
 # 字和零件的 traits 同一套（ITEMS 2.13 節，lib/part_attrs.py 的 TRAITS）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
 # 引擎：成品的特性＝設計圖的加零件的（core productOf().traits）；recording 由 features/cyberware 讀成錄影等級（dev/adr/0109）。
-BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values()))
+BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values())) + ('unhackable',)   # 0km-W8b：武器設計圖的 unhackable（不能被駭；零件沒有這個字）
 
 
 def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
@@ -645,6 +645,20 @@ def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
         if w not in BLUEPRINT_TRAITS:
             c.u('blueprint', eid, 'dict-miss', row.line, w, f'設計圖 traits 的字「{w}」不在 ITEMS 2.13 節零件特性的字（{"、".join(BLUEPRINT_TRAITS)}）裡；照寫進 traits')
     return out
+
+
+# 武器設計圖的 `fx`（0km-W8b；dev/work/0km-plan.md G12、3.21；ITEMS 3.2 節表下）：「是設計圖的一部分、換零件也拿不掉」的附帶效果（短管的炸膛……），
+# 寫在基礎欄的尾巴：`fx`：`{"on_use":{"backfire":{"dice":1}}}`（格式同零件的 fx，core/content/fx.ts 的 WeaponFx）。引擎：productOf 把設計圖的 fx 放最前面合上零件的（0km-W1）。
+def blueprint_fx(c: Ctx, eid: str, row: Row, text: str) -> dict:
+    m = re.search(r'`fx`[`\s]*[：:][`\s]*(\{)', text)
+    if not m:
+        return {}
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[m.start(1):])
+    except ValueError:
+        c.u('blueprint', eid, 'field-mismatch', row.line, text[m.start(1):][:60], '設計圖 fx 的 JSON 讀不了，fx 不寫')
+        return {}
+    return obj if isinstance(obj, dict) else {}
 
 
 DECK_SLOTS = re.compile(r'構裝槽(?:[^；。]*?共)?\s*(\d+)')
@@ -744,6 +758,14 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
                 e['class'] = wclass
             elif wname:
                 e['_raw']['武器類'] = wname
+            bfx = blueprint_fx(c, eid, row, txt(row.get('基礎')))   # 0km-W8b：基礎欄尾巴的 `fx`
+            if bfx:
+                e['fx'] = bfx
+                c.src['blueprint'].setdefault(eid, {})['fx_basis'] = 'docs/gear/ITEMS.md 3.2 節 基礎欄 `fx`（dev/work/0km-plan.md G12、3.21）'
+            wtr = blueprint_traits(c, eid, row, txt(row.get('基礎')))   # 0km-W8b：基礎欄尾巴的 `traits`：["unhackable"]
+            if wtr:
+                e['traits'] = wtr
+                c.src['blueprint'].setdefault(eid, {})['traits_basis'] = 'docs/gear/ITEMS.md 3.2 節 基礎欄 `traits`（dev/work/0km-plan.md 3.22）'
         elif kind == 'armor':
             sz = num(row.get('大小'))
             if sz is not None:

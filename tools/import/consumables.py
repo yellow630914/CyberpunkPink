@@ -134,10 +134,12 @@ def _throw(item_id: str, basis: str, dice: list, *, type_=None, hit=None, cover_
 _throw('it_frag_grenade', f'{SEC_CONS} 表列 it_frag_grenade：物理，I 3d6、II 3d6 且命中 +1、III 4d6、IV 5d6', [3, 3, 4, 5], hit=[0, 1, 0, 0], cover_mult=2)
 _throw('it_incendiary_zhurong', f'{SEC_CONS} 表列 it_incendiary_zhurong：熱能，I 2d6、II 2d6 且命中 +1、III 3d6、IV 4d6；無視一半護甲、命中後燃燒（thermal 類型自己帶）',
        [2, 2, 3, 4], type_='thermal', hit=[0, 1, 0, 0], cover_mult=2, gaps=[_DICE_GAP])
-_EMOFF = lambda n: [{'op': 'implant', 'mode': 'off', 'turns': n}]  # noqa: E731
+# 電磁（0km-W6 3.23）：義體那一半是 implant off 一件；智慧武器那一半是戰鬥狀態 gun_locked（S26：不能射擊，到他下一回合結束；IV 兩回合）
+_EMOFF = lambda n: [{'op': 'implant', 'mode': 'off', 'turns': n},  # noqa: E731
+                    {'op': 'status', 'status': 'gun_locked', **({'turns': n} if n > 1 else {})}]
 _throw('it_em_grenade_eg1', f'{SEC_CONS} 表列 it_em_grenade_eg1：電磁，I 2d6、II 2d6 且命中 +1、III 3d6、IV 3d6 且失效兩回合；不看護甲、對機器加倍（em 類型自己帶）',
        [2, 2, 3, 3], type_='em', hit=[0, 1, 0, 0], cover_mult=2, on_hit=[_EMOFF(1), _EMOFF(1), _EMOFF(1), _EMOFF(2)],
-       gaps=[_DICE_GAP, ('engine-gap', '打中的人義體與智慧武器失效一回合', 'implant 的 off 一次只讓目標的一件義體失效（和 M1b 的特殊彈 fx 同一個寫法）；智慧武器不是義體，沒有「一起失效」的寫法')])
+       gaps=[_DICE_GAP, ('engine-gap', '打中的人義體與智慧武器失效一回合', 'implant 的 off 一次只讓目標的一件義體失效（和 M1b 的特殊彈 fx 同一個寫法）；智慧武器那一半用狀態 gun_locked（不能射擊），不看目標手上是不是智慧武器')])
 _throw('it_pheromone_smoke_peach', f'{SEC_CONS} 表列 it_pheromone_smoke_peach：神經，I 3d6、II 3d6 且命中 +1、III 4d6、IV 5d6；感載、不看護甲、對沒有橋的目標無效（neural 類型自己帶）',
        [3, 3, 4, 5], type_='neural', hit=[0, 1, 0, 0])
 _throw('it_pleasure_smoke_communion', f'{SEC_CONS} 表列 it_pleasure_smoke_communion：快感，I 2d6、II 2d6 且命中 +1、III 3d6、IV 4d6；感載、被打中的人沉溺 +1（pleasure 類型的 sink 自己帶）',
@@ -379,8 +381,8 @@ _put('ammo_hollow_point', f'{SEC_AMMO} 表列 ammo_hollow_point：傷害 +1d6、
 _put('ammo_neural_round', f'{SEC_AMMO} 表列 ammo_neural_round：改成神經傷害，傷害骰少一顆；手槍、衝鋒槍、霰彈槍、步槍、狙擊槍、輕機槍',
      ammo={'fits': list(_GUNS6), 'fx': {'type': 'neural', 'dice': -1}})
 _put('ammo_em_round', f'{SEC_AMMO} 表列 ammo_em_round：改成電磁傷害，命中後目標的義體失效一回合（implant off）；手槍、衝鋒槍、霰彈槍、步槍、狙擊槍、輕機槍',
-     ammo={'fits': list(_GUNS6), 'fx': {'type': 'em', 'on_hit': [{'op': 'implant', 'mode': 'off', 'turns': 1}]}},
-     gaps=[('engine-gap', '命中後目標的義體與智慧武器失效一回合', 'implant 的 off 一次只讓目標的一件義體失效；智慧武器不是義體，沒有「一起失效」的寫法（M1b-ordnance 的特殊彈資料同一個寫法）')])
+     ammo={'fits': list(_GUNS6), 'fx': {'type': 'em', 'on_hit': _EMOFF(1)}},
+     gaps=[('engine-gap', '命中後目標的義體與智慧武器失效一回合', 'implant 的 off 一次只讓目標的一件義體失效（M1b-ordnance 的特殊彈資料同一個寫法）；智慧武器那一半用狀態 gun_locked（不能射擊），不看目標手上是不是智慧武器')])
 _put('ammo_incendiary_round', f'{SEC_AMMO} 表列 ammo_incendiary_round：改成熱能傷害（少一顆、無視一半護甲、命中後燃燒，thermal 類型自己帶）；霰彈槍、步槍、輕機槍、重武器',
      ammo={'fits': ['shotgun', 'rifle', 'lmg', 'heavy'], 'fx': {'type': 'thermal'}})
 _put('ammo_honey_round', f'{SEC_AMMO} 表列 ammo_honey_round：改成快感傷害，傷害骰少兩顆，沉溺 +1（pleasure 類型的 sink 自己帶）；手槍、衝鋒槍、感官彈槍',

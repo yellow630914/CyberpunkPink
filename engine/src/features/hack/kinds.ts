@@ -11,7 +11,7 @@ import { F, isInt, isRecord } from './schema'
 
 export const HACK_TARGETS = ['foe', 'ally', 'self', 'foe_overlay', 'node'] as const
 export type HackTarget = (typeof HACK_TARGETS)[number]
-export const NEEDS_KEYS = ['bridged', 'cyber', 'marked', 'machine', 'explosive'] as const
+export const NEEDS_KEYS = ['bridged', 'cyber', 'marked', 'machine', 'explosive', 'smartgun'] as const
 
 /** 各級蓋掉的欄位。 */
 export interface GradeOverride {
@@ -30,7 +30,7 @@ export interface QuickhackEntry extends ContentEntry {
   ram: number
   ap?: number
   target: HackTarget
-  /** 目標的條件。神經類預設要有橋、義體類要有義體、控制類要有標記；寫 false 是例外（不需要標記）；machine：目標要是機器；explosive：目標的快取格裡要有爆裂物 */
+  /** 目標的條件。神經類預設要有橋、義體類要有義體、控制類要有標記；寫 false 是例外（不需要標記）；machine：目標要是機器；explosive：目標的快取格裡要有爆裂物；smartgun：目標手上的武器要有特性 smart 而且沒有 unhackable（0km-W6；鎖槍） */
   needs?: Partial<Record<(typeof NEEDS_KEYS)[number], boolean>>
   do: Array<Record<string, unknown>>
   by_grade?: Record<string, GradeOverride>

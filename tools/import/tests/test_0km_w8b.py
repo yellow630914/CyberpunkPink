@@ -1,0 +1,80 @@
+"""0km-W8b：武器設計圖的 fx（炸膛）與 traits（unhackable）。
+依據 dev/work/0km-plan.md 5.1 的 W8b 列、G12、3.21、3.22；docs/gear/ITEMS.md 3.2 節基礎欄尾巴的 `fx`、`traits`。
+items.py 的 blueprint_fx、blueprint_traits 與轉出來的正式包。"""
+import json
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+IMPORT = os.path.dirname(HERE)
+ROOT = os.path.normpath(os.path.join(IMPORT, '..', '..'))
+sys.path.insert(0, IMPORT)
+
+import items  # noqa: E402
+
+PACK = os.path.join(ROOT, 'engine', 'packs', 'base', 'pack.json')
+BACKFIRE1 = ['wpn_short_barrel_mod3', 'wpn_short_barrel_max', 'wpn_sky_blaster_mod3', 'wpn_sky_blaster_max']
+BACKFIRE4 = ['wpn_fireworks_shell_mod3', 'wpn_fireworks_shell_max']
+UNHACKABLE = ['wpn_m1_issue_pistol', 'wpn_m2_issue_pistol', 'wpn_m3_issue_pistol', 'wpn_m3_smg', 'wpn_m4_smg']
+
+
+class Ctx:
+    def __init__(self):
+        self.misses = []
+
+    def u(self, *a):
+        self.misses.append(a)
+
+
+class Row:
+    line = 1
+
+
+def blueprints():
+    with open(PACK, encoding='utf-8') as f:
+        return {e['id']: e for e in json.load(f)['content']['blueprint']}
+
+
+class ParseTail(unittest.TestCase):
+    def test_fx_tail(self):
+        c = Ctx()
+        t = '輕機槍的基礎；擲出自然 1 時炸膛。`fx`：`{"on_use":{"backfire":{"dice":1}}}`。說明：近似：原句改成自然 1'
+        self.assertEqual(items.blueprint_fx(c, 'x', Row(), t), {'on_use': {'backfire': {'dice': 1}}})
+        self.assertEqual(c.misses, [])
+
+    def test_no_fx(self):
+        self.assertEqual(items.blueprint_fx(Ctx(), 'x', Row(), '同上'), {})
+
+    def test_bad_json_is_reported_not_written(self):
+        c = Ctx()
+        self.assertEqual(items.blueprint_fx(c, 'x', Row(), '`fx`：`{"on_use":`'), {})
+        self.assertEqual(len(c.misses), 1)
+
+    def test_unhackable_is_a_known_trait(self):
+        c = Ctx()
+        self.assertEqual(items.blueprint_traits(c, 'x', Row(), '同上。`traits`：`["unhackable"]`'), ['unhackable'])
+        self.assertEqual(c.misses, [])
+
+
+class Pack(unittest.TestCase):
+    def test_fx(self):
+        bp = blueprints()
+        for i in BACKFIRE1:
+            self.assertEqual(bp[i]['fx'], {'on_use': {'backfire': {'dice': 1}}}, i)
+        for i in BACKFIRE4:
+            self.assertEqual(bp[i]['fx'], {'on_use': {'backfire': {'dice': 4}}}, i)
+
+    def test_traits(self):
+        bp = blueprints()
+        for i in UNHACKABLE:
+            self.assertEqual(bp[i]['traits'], ['unhackable'], i)
+
+    def test_no_others(self):
+        bp = blueprints()
+        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4))
+        self.assertEqual(sorted(i for i, e in bp.items() if e.get('kind') == 'weapon' and 'traits' in e), sorted(UNHACKABLE))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1545,7 +1545,7 @@
 | `check` | 預設 `1d20 + mod(int) + interface` 對目標的防火牆；控制類對精英 +2、首領 +4 |
 | `name`、`desc`、`brand`、`grades` | 名字、說明、牌子、有哪幾級（1～4，不重複） |
 | `target` | 對誰用：`foe` 一個敵人、`ally` 一個隊友、`self` 自己、`foe_overlay` 敵方掛著的東西、`node` 網內節點（必填；ITEMS 11.9 節「對象」欄） |
-| `needs` | 目標的條件，不寫是照類的預設（神經要有橋、義體要有義體、控制要有標記）：`bridged`、`cyber`、`marked`、`machine`、`explosive`；寫了的是例外（ITEMS 11.9 節「需要」欄） |
+| `needs` | 目標的條件，不寫是照類的預設（神經要有橋、義體要有義體、控制要有標記）：`bridged`、`cyber`、`marked`、`machine`、`explosive`、`smartgun`（目標手上的武器要有特性 `smart`、沒有 `unhackable`；0km-W6）；寫了的是例外（ITEMS 11.9 節「需要」欄） |
 | `do`、`by_grade` | 效果：`{ op, … }` 的陣列，至少一筆（必填），檢定那一筆是 `hack.check`，寫的是最低那一級的基本效果；各級不同的地方寫在 `by_grade`：`{ "<級>": { ram?, ap?, do?, bonus? } }`（ITEMS 11.9 節「效果碼」「各級蓋掉」欄） |
 | `legal`、`price` | 合法性、價錢：一個值或照 `grades` 順序的逐級陣列（長度一樣） |
 | `script_twin` | 有腳本版時寫腳本的 id（[ITEMS](../gear/ITEMS.md) 5.2 節） |
