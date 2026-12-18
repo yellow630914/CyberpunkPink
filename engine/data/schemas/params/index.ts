@@ -175,6 +175,7 @@ import battleHeal from './battle/heal.json'
 import battleHullBacklashMult from './battle/hull.backlash_mult.json'
 import battleHullGearMax from './battle/hull.gear_max.json'
 import battleHullTurns from './battle/hull.turns.json'
+import battleLiveHeat from './battle/live.heat.json'
 import battleImplant from './battle/implant.json'
 import battleImplantInstall from './battle/implant_install.json'
 import battleLayersMax from './battle/layers_max.json'
@@ -548,6 +549,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleHullBacklashMult as ParamTable,
   battleHullGearMax as ParamTable,
   battleHullTurns as ParamTable,
+  battleLiveHeat as ParamTable,
   battleImplant as ParamTable,
   battleImplantInstall as ParamTable,
   battleLayersMax as ParamTable,

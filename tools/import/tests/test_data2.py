@@ -66,17 +66,21 @@ class DrugHoney(unittest.TestCase):
         d = e['drug']
         self.assertEqual(d['duration'], {'minutes': 120})
         self.assertEqual(d['effects'], [{'stat': 'bridge_craving', 'amount': 20}])
-        self.assertEqual(d['side'], [{'mod': 'load_taken_pct', 'amount': 25}])
+        # 0km-W13：蜂蜜多一筆 decay_pct −50（感載自然消退減半）
+        self.assertEqual([x for x in d['side'] if 'mod' in x], [{'mod': 'load_taken_pct', 'amount': 25}])
+        self.assertEqual([x['amount'] for x in d['side'] if x.get('stat') == 'decay_pct'], [-50])
         self.assertEqual(d['addiction']['per_dose'], 10)
         self.assertEqual(d['addiction']['withdrawal']['days'], 5)
         self.assertIn('drug_mechanics', c.src['item']['drug_honey'])
-        self.assertTrue(any(u['id'] == 'drug_honey' and u['class'] == 'engine-gap' and not u['hold'] for u in c.unresolved))
+        # 0km-W13：蜂蜜的缺口補完了（decay_pct）；還有缺口的藥用大棉花（生命值只看得到四段）
+        self.assertFalse(any(u['id'] == 'drug_honey' and u['class'] == 'engine-gap' for u in c.unresolved))
+        self.assertTrue(any(u['id'] == 'drug_big_cotton' and u['class'] == 'engine-gap' and not u['hold'] for u in c.unresolved))
 
     def test_all_self_use_drugs_have_drug_and_use(self):
         c = items.convert()
         drugs = [x for x in c.out['item'] if x.get('category') == 'drug']
         self.assertEqual(len(drugs), 30)   # FIX-Q7：原 29；DOC-Q6 新增 drug_soft_landing_sample
-        none = {'drug_listener', 'drug_water_lily', 'drug_all_nighter_max'}   # 對別人用／輿論戰：寫不出，只報 gap
+        none = {'drug_listener', 'drug_water_lily'}   # 對別人用：寫不出，只報 gap（通宵 MAX 0km-W13 起近似成 480 分鐘，有 drug 與 use）
         # FIX-Q8：drug_soft_landing_sample 的機制補進 dict/drugs.json，不再有例外（原 FIX-Q7 的 unmechanized）
         for x in drugs:
             if x['id'] in none:
@@ -87,7 +91,7 @@ class DrugHoney(unittest.TestCase):
                 self.assertIn('drug', x, x['id'])
                 self.assertEqual(x['use'], {'ap': 1, 'target': 'self', 'effects': [{'op': 'drug'}]})
                 self.assertIn('drug_mechanics', c.src['item'][x['id']])
-        self.assertEqual(len([x for x in drugs if x.get('drug')]), 27)   # FIX-Q8：26 → 27（軟著陸樣品補了機制）
+        self.assertEqual(len([x for x in drugs if x.get('drug')]), 28)   # FIX-Q8：26 → 27（軟著陸樣品補了機制）；0km-W13：27 → 28（通宵 MAX）
 
 
 class DefeatDocs(unittest.TestCase):

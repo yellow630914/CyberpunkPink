@@ -324,8 +324,12 @@ export class Play {
 
   /** 這個人每回合的感載自然消退：現實 2 + mod(意志)（最少 0）；內海是 net_load_decay（沒有人定義這個數值是 0）。 */
   decayOf(id: ActorId): number {
-    if (this.s.layer === 'net') return this.k.stats.hasStat('net_load_decay') ? Math.max(0, Math.floor(this.k.stats.stat(this.state, id, 'net_load_decay'))) : 0
-    return Math.max(0, 2 + this.resolveMod(id))
+    const base = this.s.layer === 'net'
+      ? (this.k.stats.hasStat('net_load_decay') ? Math.max(0, Math.floor(this.k.stats.stat(this.state, id, 'net_load_decay'))) : 0)
+      : Math.max(0, 2 + this.resolveMod(id))
+    // 感載消退的百分比（衍生數值 decay_pct，藥功能定義；0km-W13）：−50 減半、−100 不消退；負的向下取整、正的向上取整
+    const pct = this.k.stats.hasStat('decay_pct') ? this.k.stats.stat(this.state, id, 'decay_pct') : 0
+    return pct === 0 ? base : Math.max(0, pct < 0 ? Math.floor((base * (100 + pct)) / 100) : Math.ceil((base * (100 + pct)) / 100))
   }
 
   /** 這個人現在切換體位不花行動點嗎（共鳴 free_switch：這一場前幾次；單人沒有）。 */

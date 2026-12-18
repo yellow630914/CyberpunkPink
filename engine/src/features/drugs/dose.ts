@@ -10,7 +10,7 @@ import type { ActorId, Change, Effect, EffectStepCtx, GameState, Kernel, ReportD
 import { ActionBlocked, clone, countItem, effectCtx, isSafeInt } from '../../core'
 import type { DrugDef, DrugsExt } from './model'
 import {
-  ADDICTION_GAIN_STAT, MAX_ADDICTION, USE_ACTION, drugDef, drugRules, isLive, isUnbridged, nameOfDrug, nextMonday, nowOf, readDrugs, writeDrugs,
+  ADDICTION_GAIN_STAT, MAX_ADDICTION, USE_ACTION, diveActive, drugDef, drugRules, isLive, isScoped, isUnbridged, nameOfDrug, nextMonday, nowOf, readDrugs, writeDrugs,
 } from './model'
 
 export interface DoseSpec {
@@ -65,6 +65,8 @@ export function doseResult(k: Kernel, state: GameState, actor: ActorId, doses: D
   const before = JSON.stringify(d)
   const now = nowOf(state)
   const unbridged = isUnbridged(state, actor)
+  // 潛入中吃的「一場戰鬥，或一次潛入」型：直接記成被這一趟接住（撐到潛入結束；0km-W13）
+  const diving = diveActive(k, state)
   const lines: string[] = []
   const instants: Effect[] = []
   const addiction: DoseResult['addiction'] = {}
@@ -108,7 +110,7 @@ export function doseResult(k: Kernel, state: GameState, actor: ActorId, doses: D
     const old = d.active.find((a) => a.id === spec.id)
     d.active = d.active.filter((a) => a.id !== spec.id)
     d.pending = d.pending.filter((p) => !(p.kind === 'after' && p.drug === spec.id))
-    const entry = activeEntry(k, def, now, !!def.duration?.battle && (o.inBattle === true || (old !== undefined && isLive(old, now) && old.battle === true)))
+    const entry = activeEntry(k, def, now, !!def.duration?.battle && (o.inBattle === true || (isScoped(def) && diving) || (old !== undefined && isLive(old, now) && old.battle === true)))
     if (entry) d.active.push(entry)
     for (let i = 0; i < n; i++) instants.push(...clone(def.instant))
   }

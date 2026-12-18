@@ -1736,6 +1736,11 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - `scene_passive`：物件，寫法同共鳴與被動技能的 `scene`（3.1 節）：`opening`（可帶 `when`）、`per_round`、`link_bonus`、`first_link_fit`、`keep_extra_links`、`load_cap`、`rules`、觸發 `on`；不寫 `use`。例：`"scene_passive": { "opening": { "fit": 2, "when": [{ "kind": "scene_vs_tag", "tag": "tg_voice" }] } }`。
   - `part_sense`：`{ 部位 id: 不是 0 的整數 }`，戴著時那個部位的敏感度加減（穿孔）；`{ "pick": 20 }` 是部位由對方選，近似成這個人最敏感的部位。例：`"part_sense": { "chest": 10 }`。
 - **鏡頭物品的 `camera`**（工單 0ib；MEDIA 第 6 節、`features/media/lens.ts` camItem）：背包裡的鏡頭物品寫 `camera: "arm"`（攝影臂，等級用物品的 `grade`，最高 3）或 `"pinhole"`（針孔）。沒寫就不是鏡頭。跟拍蜂（無人機）看的是佩戴者的 `drone_rec` 數值，不是這一欄；怎麼接到物品還沒有（0ic）。
+- **藥的 `drug` 欄位 0km-W13 加的**（0km-plan 3.26 節；`features/drugs` 載入時查格式）：
+  - `duration.until: 'battle_or_dive'`（一場戰鬥，或一次潛入）：和 `battle: true` 一樣是「一場戰鬥」型，多了兩件事：戰鬥外吃的撐 `minutes`；戰鬥結束（不在潛入中的話）與潛入結束（`activity.end`，種類 `dive`、`netrun`、`face.net`）時藥效收掉；潛入中時間到了不收。`duration` 在 `minutes`、`battle`、`until` 之中至少寫一個。
+  - `trace_mod: [{ faction?, start }]`：進那一家（沒寫 `faction` 是任何一家）的子網時起始追蹤度加 `start`（−100～100）；回答掛點 `netrun.trace_mod` 的 `start`，上升時不動。
+  - 被動效果可以寫衍生數值 `decay_pct`（感載自然消退的百分比，−100～100，`features/drugs` 定義）：−50 消退減半、−100 不消退，戰鬥的修正 `decay`、netrun 探索回合與 scene 的場外消退都乘它。
+  - `instant` 的 `sink_floor` 不寫 `days` 是永久的下限；`malware` 可以帶 `chance`（0～1）；藥效收掉時給了 `max_hp` 的藥把超過新上限的生命值扣掉。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
 
 ```json
