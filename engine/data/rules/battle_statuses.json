@@ -1108,5 +1108,15 @@
     "tags": [
       "bridge_off"
     ]
+  },
+  {
+    "id": "listened",
+    "name": "諦聽",
+    "desc": "被打了一針諦聽：定力與各種豁免 −4，到戰鬥結束。",
+    "mods": {
+      "save": -4
+    },
+    "until": "battle_end",
+    "kind": "debuff"
   }
 ]

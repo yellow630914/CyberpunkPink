@@ -219,6 +219,7 @@ import battleSubdue from './battle/subdue.json'
 import battleSwap from './battle/swap.json'
 import battleTease from './battle/tease.json'
 import battleThrow from './battle/throw.json'
+import battleTreat from './battle/treat.json'
 import battleUnstatus from './battle/unstatus.json'
 import battleVent from './battle/vent.json'
 import battleWard from './battle/ward.json'
@@ -593,6 +594,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleSwap as ParamTable,
   battleTease as ParamTable,
   battleThrow as ParamTable,
+  battleTreat as ParamTable,
   battleUnstatus as ParamTable,
   battleVent as ParamTable,
   battleWard as ParamTable,

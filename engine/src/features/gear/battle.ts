@@ -10,6 +10,8 @@ import { OWNER, fitQuick, gearOf, quickCapacity } from './model'
 
 /** 腳本的標籤（ITEMS 5.2 節；腳本由甲板帶進內海，這裡不帶）。 */
 const SCRIPT_TAG = 'script'
+/** 戰鬥中一包可以用幾次的道具，單位的 uses 計數鍵前綴（features/combat 的物品動作寫、這裡讀；約定的字串，不 import 別的功能）。 */
+const DOSE = 'dose:'
 
 /** 快取格裡這個戰場用得上的那幾格（現實：整份；別的戰場：use.modes 含這個戰場、而且不是腳本的消耗品，加上內海的守衛程式 drone.net）。 */
 export function quickFor(k: Pick<Kernel, 'content'>, quick: ReadonlyArray<{ item: string; qty: number }>, modeId: string): Array<{ item: string; qty: number }> {
@@ -92,6 +94,22 @@ export function installBattle(k: Kernel): void {
         if (e.qty - cut > 0) rest.push({ item: e.item, qty: e.qty - cut })
       }
       changes.push({ op: 'gear.quick', id: u.actor, items: fitQuick(rest, quickCapacity(k, state, gear), (item) => countItem(state.inventory, item) - (gone.get(item) ?? 0)) })
+    }
+    // 一包可以用幾次的道具（item.uses；0km-W12）：這一場全隊用掉的劑數加進背包的計數器（整除一包的次數的那幾包，上面的快取格差額已經扣掉了）。
+    // 計數器的鍵：醫療包（標籤 medkit）是 kit_use:<物品>（和 features/medical 的急救共用），其餘 use:<物品>（和成人道具的次數同一個）。
+    const doses = new Map<string, number>()
+    for (const u of Object.values(battle.units)) {
+      if (u.side !== 'ally') continue
+      for (const [key, n] of Object.entries(u.uses)) if (key.startsWith(DOSE) && n > 0) doses.set(key.slice(DOSE.length), (doses.get(key.slice(DOSE.length)) ?? 0) + n)
+    }
+    for (const [id, n] of doses) {
+      const e = k.content.get<ItemEntry & { uses?: unknown }>('item', id)
+      const total = typeof e?.uses === 'number' && Number.isInteger(e.uses) && e.uses >= 2 && e.uses <= 99 ? e.uses : 0
+      if (!e || !total) continue
+      const key = `${(e.tags ?? []).includes('medkit') ? 'kit_use:' : 'use:'}${id}`
+      const base = state.counters[key] ?? 0
+      const delta = ((base + n) % total) - base
+      if (delta !== 0) changes.push({ op: 'counter', key, delta })
     }
     return changes.length ? { changes, lines } : undefined
   })

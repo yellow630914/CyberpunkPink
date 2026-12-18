@@ -273,6 +273,281 @@
             "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
             "order": 5
           }
+        },
+        "needs": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "戰鬥狀態的 id"
+              },
+              "x-cpp": {
+                "label": "要帶著的狀態",
+                "ref": "battle_status",
+                "help": "目標要帶著其中一個狀態才用得了（例：諦聽要對「失去回合」的人用）。",
+                "order": 0
+              }
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "x-cpp": {
+            "label": "對方要符合的條件",
+            "help": "只有對一個敵人或一個隊友用（target: foe、ally）的才能寫。目標不符合時行動灰掉並寫出原因（0km-W12）。",
+            "order": 6,
+            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+          }
+        },
+        "tag_required": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "使用的人要有的標籤",
+            "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
+            "order": 7,
+            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+          }
+        },
+        "meat": {
+          "type": "object",
+          "properties": {
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "行動點",
+                "order": 0
+              }
+            },
+            "ap_other": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "替隊友用的行動點",
+                "order": 1
+              }
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "self",
+                "ally",
+                "foe",
+                "ally_slot",
+                "foe_slot",
+                "slot"
+              ],
+              "x-cpp": {
+                "label": "對誰用",
+                "labels": {
+                  "self": "自己",
+                  "ally": "一個隊友",
+                  "foe": "一個敵人",
+                  "ally_slot": "隊友那一格",
+                  "foe_slot": "敵人那一格",
+                  "slot": "任一格"
+                },
+                "order": 2
+              }
+            },
+            "range": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "x-cpp": {
+                "label": "距離",
+                "help": "[近, 遠]，近不超過遠；只有對一個敵人用（target: foe）的才能寫。",
+                "order": 3
+              }
+            },
+            "effects": {
+              "$ref": "cpp:effects",
+              "minItems": 1,
+              "x-cpp": {
+                "label": "效果",
+                "dialect": "battle",
+                "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+                "order": 5
+              }
+            },
+            "needs": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "戰鬥狀態的 id"
+                  },
+                  "x-cpp": {
+                    "label": "要帶著的狀態",
+                    "ref": "battle_status",
+                    "help": "目標要帶著其中一個狀態才用得了（例：諦聽要對「失去回合」的人用）。",
+                    "order": 0
+                  }
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "x-cpp": {
+                "label": "對方要符合的條件",
+                "help": "只有對一個敵人或一個隊友用（target: foe、ally）的才能寫。目標不符合時行動灰掉並寫出原因（0km-W12）。",
+                "order": 6
+              }
+            },
+            "tag_required": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "使用的人要有的標籤",
+                "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
+                "order": 7
+              }
+            }
+          },
+          "required": [
+            "ap",
+            "target",
+            "effects"
+          ],
+          "x-cpp": {
+            "label": "現實戰場的用法",
+            "help": "use 本身是另一個戰場的用法時，這裡寫現實戰場（meat）自己的 ap、目標與效果，整份蓋過 use 本身（0km-W12）。",
+            "order": 8,
+            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+          }
+        },
+        "net": {
+          "type": "object",
+          "properties": {
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "行動點",
+                "order": 0
+              }
+            },
+            "ap_other": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "替隊友用的行動點",
+                "order": 1
+              }
+            },
+            "target": {
+              "type": "string",
+              "enum": [
+                "self",
+                "ally",
+                "foe",
+                "ally_slot",
+                "foe_slot",
+                "slot"
+              ],
+              "x-cpp": {
+                "label": "對誰用",
+                "labels": {
+                  "self": "自己",
+                  "ally": "一個隊友",
+                  "foe": "一個敵人",
+                  "ally_slot": "隊友那一格",
+                  "foe_slot": "敵人那一格",
+                  "slot": "任一格"
+                },
+                "order": 2
+              }
+            },
+            "range": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "x-cpp": {
+                "label": "距離",
+                "help": "[近, 遠]，近不超過遠；只有對一個敵人用（target: foe）的才能寫。",
+                "order": 3
+              }
+            },
+            "effects": {
+              "$ref": "cpp:effects",
+              "minItems": 1,
+              "x-cpp": {
+                "label": "效果",
+                "dialect": "battle",
+                "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+                "order": 5
+              }
+            },
+            "needs": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "戰鬥狀態的 id"
+                  },
+                  "x-cpp": {
+                    "label": "要帶著的狀態",
+                    "ref": "battle_status",
+                    "help": "目標要帶著其中一個狀態才用得了（例：諦聽要對「失去回合」的人用）。",
+                    "order": 0
+                  }
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "x-cpp": {
+                "label": "對方要符合的條件",
+                "help": "只有對一個敵人或一個隊友用（target: foe、ally）的才能寫。目標不符合時行動灰掉並寫出原因（0km-W12）。",
+                "order": 6
+              }
+            },
+            "tag_required": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "使用的人要有的標籤",
+                "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
+                "order": 7
+              }
+            }
+          },
+          "required": [
+            "ap",
+            "target",
+            "effects"
+          ],
+          "x-cpp": {
+            "label": "內海戰場的用法",
+            "help": "use 本身是現實戰場的用法時，這裡寫內海戰場（net）自己的 ap、目標與效果，整份蓋過 use 本身（0km-W12）。",
+            "order": 9,
+            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+          }
         }
       },
       "required": [
@@ -561,11 +836,143 @@
     "uses": {
       "type": "integer",
       "minimum": 2,
-      "maximum": 9,
+      "maximum": 99,
       "x-cpp": {
         "label": "一件可以用幾次",
-        "help": "2～9：一瓶三次、一捲五次。只有成人道具（有 scene）能寫，而且要 consumable: true；每場用掉一次，用滿這個次數才從背包拿掉（次數記在計數器 use:<物品 id>）。沒寫是用一次就沒了（ITEMS 7.3 節）。",
+        "help": "2～99：一瓶三次、一包醫療包五次。成人道具（有 scene）要 consumable: true、最多 9；一般的消耗品與醫療包不限。戰鬥中與戰鬥外每用一次記一次，用滿這個次數才從背包拿掉（次數記在計數器：醫療包是 kit_use:<物品 id>，其餘 use:<物品 id>）。沒寫是用一次就沒了（ITEMS 7.3 節）。",
         "order": 23
+      }
+    },
+    "battle_use": {
+      "type": "object",
+      "properties": {
+        "ap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "行動點",
+            "order": 0
+          }
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "self",
+            "ally",
+            "foe"
+          ],
+          "x-cpp": {
+            "label": "對誰用",
+            "labels": {
+              "self": "自己",
+              "ally": "我方的人",
+              "foe": "一個敵人"
+            },
+            "help": "沒寫是一個敵人。",
+            "order": 1
+          }
+        },
+        "range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "x-cpp": {
+            "label": "距離",
+            "help": "[近, 遠]，近不超過遠；只有對一個敵人用（target: foe）的才能寫。",
+            "order": 2
+          }
+        },
+        "per_battle": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99,
+          "x-cpp": {
+            "label": "一場最多幾次",
+            "order": 3
+          }
+        },
+        "per_turn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99,
+          "x-cpp": {
+            "label": "每回合最多幾次",
+            "order": 4
+          }
+        },
+        "needs": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "戰鬥狀態的 id"
+              },
+              "x-cpp": {
+                "label": "要帶著的狀態",
+                "ref": "battle_status",
+                "help": "目標要帶著其中一個狀態才用得了（例：諦聽要對「失去回合」的人用）。",
+                "order": 0
+              }
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "x-cpp": {
+            "label": "對方要符合的條件",
+            "help": "只有對一個敵人或一個隊友用（target: foe、ally）的才能寫。目標不符合時行動灰掉並寫出原因（0km-W12）。",
+            "order": 5
+          }
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "行動列上的名字",
+            "help": "沒寫用物品的名字。",
+            "order": 6
+          }
+        },
+        "do": {
+          "$ref": "cpp:effects",
+          "minItems": 1,
+          "x-cpp": {
+            "label": "效果",
+            "dialect": "battle",
+            "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
+            "order": 7
+          }
+        }
+      },
+      "required": [
+        "ap",
+        "do"
+      ],
+      "x-cpp": {
+        "label": "戰鬥中的動作（不是消耗品）",
+        "help": "戴著的飾品或背包裡的工具，戰鬥中可以做的動作（features/gear 的行動 gear_use；0km-W12）。次數記在單位身上：飾品算他自己、背包的工具全隊共用。只有飾品與工具能寫。",
+        "order": 41,
+        "lenient": "核心的 item 種類的 validate 不查；features/gear 的 ready（battleUseProblems）在載入時查（0km-W12）。"
+      }
+    },
+    "on_subdue": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "制伏時的效果",
+        "dialect": "battle",
+        "help": "限制器（標籤 restraint，例：鎖橋器）用在制伏上的戰鬥效果，對被制伏的人做，在他退出戰鬥之前（例：[{ op: status, status: bridge_off }]）。只有帶 restraint 標籤的物品能寫（0km-W12）。",
+        "order": 42,
+        "lenient": "核心的 item 種類的 validate 不查；features/combat 的 checkItems（subdueProblems）在載入時查（0km-W12）。"
       }
     }
   },
@@ -1148,6 +1555,129 @@
       "legal": "free",
       "price": 600,
       "camera": "drone"
+    },
+    {
+      "id": "it_demo_listener",
+      "name": "示範諦聽",
+      "desc": "對動不了的人打的一針。",
+      "category": "consumable",
+      "grade": 2,
+      "size": 0,
+      "legal": "banned",
+      "use": {
+        "ap": 1,
+        "target": "foe",
+        "range": [
+          1,
+          1
+        ],
+        "modes": [
+          "meat"
+        ],
+        "needs": {
+          "status": [
+            "lose_turn"
+          ]
+        },
+        "tag_required": "quickhack",
+        "effects": [
+          {
+            "op": "status",
+            "status": "listened"
+          }
+        ],
+        "meat": {
+          "ap": 1,
+          "target": "foe",
+          "range": [
+            1,
+            1
+          ],
+          "needs": {
+            "status": [
+              "lose_turn"
+            ]
+          },
+          "tag_required": "quickhack",
+          "effects": [
+            {
+              "op": "status",
+              "status": "listened"
+            }
+          ],
+          "ap_other": 2
+        },
+        "net": {
+          "ap": 1,
+          "ap_other": 2,
+          "target": "foe",
+          "range": [
+            1,
+            3
+          ],
+          "needs": {
+            "status": [
+              "lose_turn"
+            ]
+          },
+          "tag_required": "quickhack",
+          "effects": [
+            {
+              "op": "status",
+              "status": "marked"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "it_demo_collar",
+      "name": "示範項圈",
+      "desc": "戴著的項圈，戰鬥中可以放一次電。",
+      "category": "accessory",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "battle_use": {
+        "ap": 1,
+        "target": "foe",
+        "range": [
+          1,
+          4
+        ],
+        "per_battle": 1,
+        "per_turn": 1,
+        "needs": {
+          "status": [
+            "lose_turn"
+          ]
+        },
+        "name": "放電",
+        "do": [
+          {
+            "op": "status",
+            "status": "suppressed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "it_demo_bridge_lock",
+      "name": "示範鎖橋器",
+      "desc": "制伏時扣在對方的接頭上。",
+      "category": "tool",
+      "grade": 2,
+      "size": 0,
+      "legal": "banned",
+      "tags": [
+        "restraint"
+      ],
+      "on_subdue": [
+        {
+          "op": "status",
+          "status": "bridge_off"
+        }
+      ]
     }
   ]
 }

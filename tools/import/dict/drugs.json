@@ -1500,8 +1500,30 @@
    "drug": null,
    "basis": "drug_listener",
    "gaps": [
-    "「諦聽」：對別人用（打給失去回合或被制伏的人，他的定力 −4）：藥格式只有自己吃，沒有對別人用；沒有 drug 欄位，也沒有 use"
-   ]
+    "「諦聽」：對別人用（打給失去回合或被制伏的人，他的定力 −4）：藥格式只有自己吃，沒有 drug 欄位；戰鬥中的打法寫成 use（對失去回合的敵人用，掛 listened 狀態：mods save −4，近似「定力 −4」）；被制伏的人在戰鬥中退場不能當目標，戰鬥外打給綁好的人留給敘事（0km-W12）。use 要等 tools/import/items.py 在 drug 為 null 時也複製 use 才進包（報告的小補丁）"
+   ],
+   "use": {
+    "ap": 1,
+    "target": "foe",
+    "range": [
+     1,
+     1
+    ],
+    "modes": [
+     "meat"
+    ],
+    "needs": {
+     "status": [
+      "lose_turn"
+     ]
+    },
+    "effects": [
+     {
+      "op": "status",
+      "status": "listened"
+     }
+    ]
+   }
   },
   "drug_water_lily": {
    "drug": null,

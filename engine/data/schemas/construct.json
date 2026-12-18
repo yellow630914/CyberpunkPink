@@ -1022,10 +1022,20 @@
       },
       "x-cpp": {
         "label": "管理行動的數字",
-        "help": "駭入程式用（ITEMS 11.5 節）：{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，管理行動是 wall、breach、cut、seize、crack、wipe、mark；數字可以寫成陣列（照構裝的等級挑）。netcombat 讀。",
+        "help": "駭入程式用（ITEMS 11.5 節）：{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，管理行動是 wall、breach、cut、seize、crack、wipe、mark，加上 rewrite、scramble（新的管理行動：裝著的程式寫了名字才有，0km-W4）；數字可以寫成陣列（照構裝的等級挑）。netcombat 讀。",
         "widget": "json",
         "lenient": "validate 不查 admin；netcombat 讀的時候把壞的當沒有。",
         "order": 30
+      }
+    },
+    "gate_pass": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "過閘門等級",
+        "help": "戰鬥外用掉一個就過一道這個等級的網的閘門，不必檢定（後門鑰匙；0km-W12）；用掉就從背包拿掉。只有後門鑰匙這一類要寫。",
+        "order": 32
       }
     },
     "desc": {
@@ -1611,6 +1621,17 @@
           "amount": 8
         }
       }
+    },
+    {
+      "id": "cs_backdoor_key_1",
+      "class": "tool",
+      "name": "構裝「後門鑰匙」",
+      "series": "cs_backdoor_key",
+      "grade": 1,
+      "legal": "banned",
+      "ram": 2,
+      "ap": 1,
+      "gate_pass": 1
     }
   ]
 }

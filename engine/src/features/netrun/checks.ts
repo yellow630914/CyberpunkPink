@@ -124,6 +124,21 @@ export function keysIn(k: Kernel, state: GameState, grade: number): Array<{ id: 
 }
 
 /**
+ * 過閘門用得上的鑰匙（0km-W12）：先是上面帶標籤的後門鑰匙物品，再來是背包裡寫了 gate_pass: <等級> 的構裝（構裝後門鑰匙：「用一次就燒掉」）。
+ * 等級要等於這一趟的（I 級只對 I 級閘門有效）。構裝和物品一樣是背包裡的一件，燒掉就是背包少一件（spendKey）；甲板上裝著它的格子不必動：
+ * 甲板把背包裡沒有的構裝當成沒裝（不改 features/deck）。
+ */
+export function gatePassIn(k: Kernel, state: GameState, grade: number): Array<{ id: string; qty: number }> {
+  const out = keysIn(k, state, grade)
+  for (const stack of state.inventory) {
+    if (out.some((o) => o.id === stack.id)) continue
+    const def = k.content.get('construct', stack.id) ?? k.content.get('item', stack.id)
+    if (def && def.gate_pass === grade && countItem(state.inventory, stack.id) > 0) out.push({ id: stack.id, qty: countItem(state.inventory, stack.id) })
+  }
+  return out
+}
+
+/**
  * 用掉一把後門鑰匙的變更：背包少一件；腳本裡記的比背包還多時，從記著它的人的腳本扣掉。
  * 帶著的腳本是 deck 的資料（actor.ext.deck.scripts）：這裡只讀它的共用格式，扣的時候走 deck 的效果 deck_script_use，不直接改寫 actor.ext.deck（M3 審查應修 8）。
  */

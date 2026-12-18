@@ -23,6 +23,7 @@
 import type { Condition, ConditionCtx, ContentEntry, Feature, ItemEntry, Kernel } from '../../core'
 import { ContentError, isRecord, isSafeInt, itemIsClothing, passiveProblems, styleName } from '../../core'
 import { installBattle } from './battle'
+import { battleUseProblems, installBattleUse } from './battleuse'
 import { installChanges } from './changes'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { dressWarnings, installDress } from './dress'
@@ -31,7 +32,7 @@ import { kitAfterJoin, repairKitWear } from './kit'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 import { outfitCount, outfitProblems } from './outfit'
 import { OWNER, blueprintOf, clothingOnAccessorySlot, stackOf } from './model'
-import { armorOf, bodyArmorOf, scanFinds } from './numbers'
+import { SCAN_BLOCK_STAT, armorOf, bodyArmorOf, scanFinds } from './numbers'
 import { wornPassives } from './passive'
 import { RULE_KIND, ruleProblems } from './rules'
 import { installScene } from './scene'
@@ -47,7 +48,7 @@ export { QUICK_CATEGORIES, quickBlock } from './quick'
 export { quickFor, quickTaken } from './battle'
 export type { BlueprintEntry, Gear, PartEntry } from './model'
 export { ACCESSORY_SLOTS, CARRY_SLOTS, QUICK_BASE, QUICK_MAX, WEAR_SLOTS, gearOf, quickCapacity } from './model'
-export { armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, stockFacts, weaponOf } from './numbers'
+export { SCAN_BLOCK_STAT, armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, stockFacts, weaponOf } from './numbers'
 export { heldOf } from './held'
 export type { HeldWeapon } from './held'
 export { DEFAULT_GEAR_RULES, RULE_KIND as GEAR_RULE_KIND, gearRules } from './rules'
@@ -99,6 +100,8 @@ export const gearFeature: Feature = {
     // 別人看到的樣子與負重（看得到的那幾件：外套扣上時上身與護甲不算）
     k.stats.defineStat({ id: 'exposure', owner: OWNER, name: '曝露度', base: (state, actor) => (state.actors[actor] ? styleOf(k, state, actor).exposure : 0), max: 3 })
     k.stats.defineStat({ id: 'style_value', owner: OWNER, name: '風格值', base: (state, actor) => (state.actors[actor] ? styleValueOf(k, state, actor) : 0) })
+    // 防掃描（0km-W12）：基礎 0，戴著的飾品與背包裡的工具的 effects 用 { stat: 'scan_block', amount: 1 } 加；身上攜帶的小型武器掃不到最小的那 N 把（numbers.ts 的 scanFinds）
+    k.stats.defineStat({ id: SCAN_BLOCK_STAT, owner: OWNER, name: '防掃描', base: () => 0, min: 0, max: 9 })
     k.stats.defineStat({ id: LOAD_STAT, owner: OWNER, name: '身上的重量', base: (state, actor) => carryLoadOf(k, state, actor) })
     // 負重的級數（0em）：基礎 0，零件的 carry 經被動效果加上來；可以是負的（夾在 −10～10），carry_cap 的基礎讀它
     k.stats.defineStat({ id: LEVEL_STAT, owner: OWNER, name: '負重的級數', base: () => 0, min: -10, max: 10 })
@@ -154,6 +157,8 @@ export const gearFeature: Feature = {
       styles: (raw) => (typeof raw.style === 'string' ? [raw.style] : []),
     })
     installBattle(k)
+    // 戴著的飾品與背包裡的工具的戰鬥動作（item.battle_use；0km-W12）
+    installBattleUse(k)
     // 成人場景（0kn-S3）：戴著的飾品的 scene_passive 與 part_sense（掛點 scene.passives、scene.body 由 features/scene 宣告，這裡只認名字）
     installScene(k, OWNER)
     // 建角的第 9 步（M4-creation-body）：物品與武器、護甲的設計圖（掛點 creation.step 由 features/creation 宣告，這裡只認名字）
@@ -207,6 +212,7 @@ export const gearFeature: Feature = {
       if ((e.armor !== undefined || e.see_through !== undefined) && e.category !== 'clothing') problems.push(`item/${e.id}：armor、see_through 只有服裝（category: clothing）能寫`)
       // 飾品的 effects 是來源 gear 的被動效果：格式、條件、每回合回復只能寫戰鬥的修正
       if (e.effects !== undefined) problems.push(...passiveProblems(k, e.effects, 'effects', 'gear').map((m) => `item/${e.id}：${m}`))
+      problems.push(...battleUseProblems(k, e as unknown as ItemEntry).map((m) => `item/${e.id}：${m}`))
     }
     if (k.content.hasKind('facility_type')) {
       for (const e of k.content.list<ContentEntry & Rec>('facility_type')) {

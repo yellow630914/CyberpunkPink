@@ -13,7 +13,7 @@
 
 import type { Change, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, Presence, ReportDraft, Sheet } from '../../core'
 import { ActionBlocked, deriveRng, effectCtx, isRecord, pointKey } from '../../core'
-import { bestTier, checkBeat, keysIn, mastersOf, passed, pickAdmin, pickOf, rollPicked, spendKey } from './checks'
+import { bestTier, checkBeat, gatePassIn, keysIn, mastersOf, passed, pickAdmin, pickOf, rollPicked, spendKey } from './checks'
 import { closeDraft, logoutBlock } from './close'
 import { draft, runRegion, traceRise } from './common'
 import type { LootEntry, NetExt, NetRun } from './model'
@@ -180,7 +180,7 @@ function seizeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
   const base: Change[] = []
   let ok: boolean
   if (withKey) {
-    const key = keysIn(k, state, run.grade)[0]
+    const key = gatePassIn(k, state, run.grade)[0]
     if (!key) throw new ActionBlocked('沒有可以用的後門鑰匙（要帶著和這座網同一級的後門鑰匙）。')
     base.push(...spendKey(k, state, key.id))
     ok = true
@@ -261,7 +261,7 @@ export function gateExtras(k: Kernel, state: GameState, run: NetRun, net: NetExt
   const out: GridUse[] = []
   if (mastersOf(k, state).length) out.push({ id: 'crack', name: '破解閘門', block: busy })
   if (net.keys.length) out.push({ id: 'cred', name: '用憑證過閘門', block: busy })
-  if (keysIn(k, state, run.grade).length) out.push({ id: 'crack_key', name: '用後門鑰匙開閘門', block: busy })
+  if (gatePassIn(k, state, run.grade).length) out.push({ id: 'crack_key', name: '用後門鑰匙開閘門', block: busy })
   return out
 }
 
@@ -288,7 +288,7 @@ export function gateDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt,
     w.netDirty = true
     summary = '用一張憑證開了閘門，不必打守著它的遭遇（拿不到它的掉落）。'
   } else {
-    const key = keysIn(k, state, run.grade)[0]
+    const key = gatePassIn(k, state, run.grade)[0]
     if (!key) throw new ActionBlocked('沒有可以用的後門鑰匙（要帶著和這座網同一級的後門鑰匙）。')
     base.push(...spendKey(k, state, key.id))
     summary = '用掉一把後門鑰匙開了閘門，不必檢定。'

@@ -41,7 +41,7 @@ export interface NetcombatRules {
   trace: TraceRules
   /** 倒下（昏過去、被釘住）之後幾分鐘內不能再潛入：角色的狀況 net_burn（CYBERSPACE 6.7 節） */
   burn_minutes: number
-  /** 管理行動七種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts） */
+  /** 管理行動九種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts） */
   admin: AdminRules
   /** 重創的構裝付錢修（CYBERSPACE 6.5 節；repair.ts）：價錢是那件構裝價的 pct %（四捨五入）、最少 min（沒寫價的構裝與傷害骰少一顆都收 min） */
   repair: RepairRules
@@ -69,7 +69,7 @@ export interface RepairRules {
 }
 
 /** 管理行動的名字（行動 id 是 adm_<名字>，標籤是 admin:<名字>）。 */
-export const ADMIN_NAMES = ['wall', 'breach', 'cut', 'seize', 'crack', 'wipe', 'mark'] as const
+export const ADMIN_NAMES = ['wall', 'breach', 'cut', 'seize', 'crack', 'wipe', 'mark', 'rewrite', 'scramble'] as const
 export type AdminName = (typeof ADMIN_NAMES)[number]
 
 /**
@@ -122,6 +122,8 @@ export const DEFAULT_NETCOMBAT_RULES: NetcombatRules = {
     crack: { ram: 2 },
     wipe: { ram: 1, amount: 5 },
     mark: { ram: 1, amount: 2, targets: 1 },
+    rewrite: { ram: 3, slots: 1 },
+    scramble: { ram: 2 },
     trace: 1,
     fail_trace: 5,
   },

@@ -1014,6 +1014,8 @@ def do_item(c: Ctx, row: Row) -> None:
             if df['drug']:   # null 的（對別人用、輿論戰的藥）只報 gap，沒有 drug 與 use
                 e['drug'] = json.loads(json.dumps(df['drug']))
                 e['use'] = json.loads(json.dumps(df['use']))   # 讓玩家從背包吃（Q-D3；寫法照 testkit 的 USE）
+            elif df.get('use'):   # 0km-W12：對別人用的藥（諦聽）沒有 drug、只有戰鬥中的 use
+                e['use'] = json.loads(json.dumps(df['use']))
             for g in df['gaps']:
                 c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
         cf = consumables.fields_of(ids[i]) if cat in ('consumable', 'ammo', 'tool') else None

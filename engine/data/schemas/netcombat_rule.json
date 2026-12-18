@@ -457,6 +457,49 @@
             "label": "mark"
           }
         },
+        "rewrite": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "slots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "x-cpp": {
+                "label": "slots",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "rewrite"
+          }
+        },
+        "scramble": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "scramble"
+          }
+        },
         "trace": {
           "type": "integer",
           "minimum": 0,
@@ -677,6 +720,13 @@
           "ram": 1,
           "amount": 2,
           "targets": 1
+        },
+        "rewrite": {
+          "ram": 3,
+          "slots": 1
+        },
+        "scramble": {
+          "ram": 2
         },
         "trace": 1,
         "fail_trace": 5

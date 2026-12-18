@@ -3,7 +3,7 @@
 // 花費：ram 與 ap（支援類 0 點行動點、每回合一次、不必檢定）。檢定與效果清單由 hack.check 與 do 做（run.effects）。
 
 import type { BattleActionDef, BattleInput, BattleOverlay, ItemEntry, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel } from '../../core'
-import { BattleBlocked, isRecord, otherSide, overlayAt, unitsOf } from '../../core'
+import { BattleBlocked, isRecord, otherSide, overlayAt, statusRuleOf, unitsOf } from '../../core'
 import { CLASS_NAME, OWNER, ROMAN, canHack, cyberCount, deckOf, levelOfTier, runLevel, treeTier } from './deck'
 import type { HackClass } from './deck'
 import type { QuickhackEntry } from './kinds'
@@ -64,6 +64,8 @@ function unitBlocks(view: BattleView, e: QuickhackEntry, t: BattleUnit): string[
   if (t.tags.includes('machine') && e.class !== 'device' && e.class !== 'control') out.push(`${t.name}是機器，只吃裝置與控制類的快駭。`)
   if (n.machine && !t.tags.includes('machine')) out.push(`${e.name}只打得到機器，${t.name}不是機器。`)
   if (n.bridged && !t.load) out.push(`${t.name}沒有橋，神經類的快駭對他無效。`)
+  // 橋被關掉（鎖橋器；0km-W12）：狀態帶 bridge_off 標籤的人，要走橋的快駭（神經類、耳語）都打不到
+  if (n.bridged && t.statuses.some((s) => statusRuleOf(view.k.content, s.id)?.tags?.includes('bridge_off'))) out.push('他的橋被關掉了。')
   if (n.cyber && cyberCount(t) < 1) out.push(`${t.name}身上沒有義體可以打。`)
   if (n.cyber) {
     for (const kind of n.implantKinds) if (cyberCount(t) > 0 && !(t.implants ?? []).some((i) => i.kind === kind)) out.push(`${t.name}身上沒有${kind}類的義體。`)

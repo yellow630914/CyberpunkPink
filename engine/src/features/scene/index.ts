@@ -880,12 +880,12 @@ export const sceneFeature: Feature = {
         })
       }
     }
-    // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；只有成人道具（有 scene）能寫
+    // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；沒有 scene 的一般道具不在這裡查（0km-W12）
     for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {
       if (e.uses === undefined) continue
+      if (e.scene === undefined) continue   // 0km-W12：一般道具的 uses（醫療包一包 5 次）由戰鬥道具那邊（combat/items.ts）查；這裡只管成人道具
       if (!(isInt(e.uses) && e.uses >= 2 && e.uses <= USES_MAX)) problems.push(`item/${e.id}：uses 要是 2～${USES_MAX} 的整數（一瓶可以用幾次）`)
       else if (e.consumable !== true) problems.push(`item/${e.id}：寫了 uses 就要寫 consumable: true（用完才從背包拿掉）`)
-      if (e.scene === undefined) problems.push(`item/${e.id}：uses 只有成人道具（有 scene）能寫`)
     }
     // scene.needs 的條件細節（MA16）：物品與夜課技能（含 deep.scene）每一條都查一次
     for (const e of k.content.list('item')) if (isRecord(e.scene)) problems.push(...needsProblems(k, e.scene.needs, 'scene').map((x) => `item/${e.id}：${x}`))

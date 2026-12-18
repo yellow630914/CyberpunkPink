@@ -214,12 +214,23 @@ export function concealment(k: Kernel, state: GameState, actor: string): { capac
  */
 export function scanFinds(k: Kernel, state: GameState, actor: string, strength: number): string[] {
   if (!(strength >= 1)) return []
-  const out: string[] = []
+  const out: Array<{ uid: string; size: number }> = []
   for (const w of carriedWeapons(k, state, gearOf(state, actor))) {
     if (strength < 2 && w.bp.size < 2) continue
     const parts = partsOf(k, w.stack)
     if (parts.length > 0 && parts.every((p) => partUnscannable(p.part))) continue
-    out.push(w.uid)
+    out.push({ uid: w.uid, size: w.bp.size })
   }
-  return out.sort(byUid)
+  // 身上的防掃描（被動的數值 scan_block，0km-W12：屏蔽袋、護頸套這一類）：掃描掃不到最小的那 N 把小型武器（大小 1 以下；一樣大照 uid）
+  const block = k.stats.hasStat(SCAN_BLOCK_STAT) ? Math.max(0, Math.floor(k.stats.stat(state, actor, SCAN_BLOCK_STAT))) : 0
+  if (block > 0) {
+    const hide = new Set(out.filter((w) => w.size <= SCAN_BLOCK_SIZE).sort((a, b) => a.size - b.size || byUid(a.uid, b.uid)).slice(0, block).map((w) => w.uid))
+    return out.filter((w) => !hide.has(w.uid)).map((w) => w.uid).sort(byUid)
+  }
+  return out.map((w) => w.uid).sort(byUid)
 }
+
+/** 身上的防掃描（被動的數值）：每 1 點讓掃描漏掉一把小型武器。數值由 gear 的 index 定義，別的功能（義體的掃描）也讀它。 */
+export const SCAN_BLOCK_STAT = 'scan_block'
+/** 防掃描蓋得住的武器大小上限。 */
+export const SCAN_BLOCK_SIZE = 1

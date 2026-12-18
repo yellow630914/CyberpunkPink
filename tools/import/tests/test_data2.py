@@ -85,7 +85,10 @@ class DrugHoney(unittest.TestCase):
         for x in drugs:
             if x['id'] in none:
                 self.assertNotIn('drug', x)
-                self.assertNotIn('use', x)
+                if x['id'] == 'drug_listener':   # 0km-W12：諦聽是戰鬥中對別人用的道具（use.needs lose_turn），有 use、沒有 drug
+                    self.assertEqual(x['use']['effects'], [{'op': 'status', 'status': 'listened'}])
+                else:
+                    self.assertNotIn('use', x)
                 self.assertTrue(any(u['id'] == x['id'] and u['class'] == 'engine-gap' for u in c.unresolved), x['id'])
             else:
                 self.assertIn('drug', x, x['id'])

@@ -858,7 +858,7 @@
 | `part_sense` | `{ 部位 id: 整數 }`；部位寫 `pick`（`{ pick: 20 }`）是部位由對方選 | 用出的對象（沒有對象的道具是自己）這一場那些部位的敏感度多這麼多（加在部位的修正上，和 `scene.body` 的回答相加）。`pick` 近似成被用到的人最敏感的部位（0kn-S3） |
 | `preinstall`、`remote` | 布林值 | 載入時檢查格式，**引擎還不讀**：預裝（開場前先裝上，ITEMS 7.3 節規則 2）與遠端遙控（沒有座位的人操作，規則 3）要新的開場入口與沒有座位的操作者，核心外的功能沒有地方放 |
 
-**一件幾次**：物品另有 `uses`（2～9 的整數，只有有 `scene` 而且 `consumable: true` 的道具能寫；ITEMS 7.3 節「一瓶三次、一捲五次」）：每用一次記一次（計數器 `use:<物品 id>`），用滿 `uses` 次才從背包拿掉並把計數歸零；沒寫 `uses` 的消耗品用一次就沒了。
+**一件幾次**：物品另有 `uses`（2～9 的整數，成人道具那一邊：有 `scene` 而且 `consumable: true` 的道具；一般的消耗品與醫療包見 7.9 節「道具在戰鬥中的用法」，上限 99；ITEMS 7.3 節「一瓶三次、一捲五次」）：每用一次記一次（計數器 `use:<物品 id>`），用滿 `uses` 次才從背包拿掉並把計數歸零；沒寫 `uses` 的消耗品用一次就沒了。
 
 ### 3.4 義體的部位和場景的部位
 
@@ -1429,7 +1429,7 @@
 | 防護 | `guard` 防護值；`heavy`：防護 5 以上時 SKIN 風格值 −1、追蹤度多加 |
 | 工具 | `ap`、`ram`、`passive`（被動的寫 true）、`effect` |
 | 構裝體 | `durability` 耐久（一個數，或依甲板等級取的陣列，第 1 項是 I 級）、`guard_bonus`（機體護甲）、`weapon`（一件構裝的 id 或內嵌）、`needs`（`["unique:cockpit"]`）、`repair_fee`、`repair_coef`（沒寫 `repair_fee` 時算修復費用，預設 1）、`traits`（暫定，封閉：`gate_trace_5`、`lasting_plus_1`、`deep_only`、`no_move`、`backlash_plus_10`）。**載入時都不必填**；啟動時缺耐久或武器就擋下。打爛的記號存在甲板的狀態（那一件 `wrecked: true`），不寫在資料檔。設施另有 `construct_shop: true`（構裝店，可以修構裝體）與 `construct_factory`（牌子 id 的陣列，至少一個：這些牌子的構裝體可以在這裡原廠修）；規則表 `netcombat_rule.body`（編隊技能 id 等）、`deck_rule.body_repair`（自己修的比例 `self_pct` 50%、`minutes` 480、原廠修的倍率 `factory_mult` 1～10，預設 1.5）。存檔：角色 `ext.deck.registered`（原廠修過的構裝體 id，暫定只記不讀）。以上暫定；M6-data-rules 沒有補構裝體的資料（現有資料裡沒有任何一件寫 `durability`、`weapon`，⚠ 仍待補） |
-| 駭入程式 | `admin`：`{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }`，管理行動是 `wall`、`breach`、`cut`、`seize`、`crack`、`wipe`、`mark`，加上 `rewrite`、`scramble`（0km-W2，只認名字）（ITEMS 11.5 節「管理動作」欄；表上的陣列是一級一格，轉成每一級一筆時取單一值） |
+| 駭入程式 | `admin`：`{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }`，管理行動是 `wall`、`breach`、`cut`、`seize`、`crack`、`wipe`、`mark`，加上 `rewrite`（改寫地形，`slots` 一次幾格，IV 寫 `2`）、`scramble`（重排；0km-W2 認名字、0km-W4 做行動：**要有這個鍵才有這個行動**，值寫 `{}` 或 `{ "ram": 2 }` 都行；例 `{"rewrite":{"slots":2}}`、`{"crack":{"bonus":6},"scramble":{}}`）（ITEMS 11.5 節「管理動作」欄；表上的陣列是一級一格，轉成每一級一筆時取單一值） |
 | 共通 | `quirk`（同人的怪癖）、`advanced`（深檔的進階效果，III 起）、`ultimate`（全檔的終極效果，IV；兩者收和基本一樣的鍵，見下面「構裝的新鍵」） |
 
 ```json
@@ -1476,7 +1476,7 @@
 | `jam_turns` | 1～6（武器，`type: jam`） | 干擾停用幾個回合（沒寫一回合）。例：靜電 III `2` |
 | `jam_count` | 1～3（武器，`type: jam`） | 干擾一次停用幾類構裝（沒寫一類；攻擊行動的 `pick.jam`、`pick.jam2`、`pick.jam3` 依序選類別，W3 負責列出第二個選項）。例：靜電 IV `2` |
 | `vs_overlay` | `{ kinds?: ["wall", "node"], cover_mult }`（武器） | 打防火牆時遮蔽傷害的倍率：`wall` 是打牆行動（`net_hit_wall`），`node` 是打人時打在目標那一格遮蔽上的（沒寫 `kinds` 兩個都算）。例：夜巡 III `{ "kinds": ["wall", "node"], "cover_mult": 2 }` |
-| `admin` | `{ 管理行動: 數字、數字陣列或欄位表 }` | 管理行動的名字多兩個：`rewrite`、`scramble`（W4 的新行動；現在只認名字） |
+| `admin` | `{ 管理行動: 數字、數字陣列或欄位表 }` | 管理行動的名字多兩個：`rewrite`（改寫地形）、`scramble`（重排）：新的行動，程式的 `admin` 寫了這個鍵才有（0km-W4）；例 `{ "rewrite": { "slots": 2 } }`。規則表 `netcombat_rule` 的 `admin.rewrite`（`ram` 3、`slots` 1）、`admin.scramble`（`ram` 2）是預設 |
 
 - 效果多帶的三個鍵 `vs`（字串陣列）、`subnet`、`when_tags` 不是核心效果的欄位：執行與格式檢查前先拿掉（combat 的 `check` 效果自己的 `vs` 不是字串陣列，不受影響）。
 - 新的效果欄位：`net.pin` 多 `auto`（布林值，不擲釘住的檢定；餘韻要滿、近身等條件照舊）；`net.ram` 多 `pct`（1～100：公式結果的幾 %，無條件進位）。
@@ -1770,6 +1770,15 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - `trace_mod: [{ faction?, start }]`：進那一家（沒寫 `faction` 是任何一家）的子網時起始追蹤度加 `start`（−100～100）；回答掛點 `netrun.trace_mod` 的 `start`，上升時不動。
   - 被動效果可以寫衍生數值 `decay_pct`（感載自然消退的百分比，−100～100，`features/drugs` 定義）：−50 消退減半、−100 不消退，戰鬥的修正 `decay`、netrun 探索回合與 scene 的場外消退都乘它。
   - `instant` 的 `sink_floor` 不寫 `days` 是永久的下限；`malware` 可以帶 `chance`（0～1）；藥效收掉時給了 `max_hp` 的藥把超過新上限的生命值扣掉。
+- **道具在戰鬥中的用法 0km-W12 加的**（0km-plan 2 G11、3.24、3.27；`features/combat/items.ts` 與 `features/gear/battleuse.ts` 載入時查格式；核心的 item 種類不查這些鍵，`use` 本身的 ap、target、effects 照舊由核心查）：
+  - **用法分層 `use.meat`、`use.net`**：use 本身之外，這一層（現實、內海）寫了 `{ ap, target, range?, ap_other?, needs?, tag_required?, effects }` 就整份蓋過 use 本身；沒有那一層的用 use 本身（照 `use.modes`）。核心還不收「use 只有 `{ meat, net }`」的寫法，所以現在寫成「use 本身＋另一層的覆蓋」：例：腳本的內海一半是 use 本身（`modes: ['net']`），現實一半寫 `use.meat`（`tag_required: 'quickhack'`）；解析器（`useOf`）已經認得純分層，等核心放寬。
+  - **對別人用的條件 `use.needs: { status: [狀態 id…] }`**：目標要帶著其中一個狀態才用得了（只有 `target: foe`、`ally` 能寫）；不符合時灰掉並寫出「對方要帶著「…」才用得了。」。諦聽：`{ ap: 1, target: foe, range: [1, 1], modes: ['meat'], needs: { status: ['lose_turn'] }, effects: [{ op: 'status', status: 'listened' }] }`；`listened` 是 `mods.save −4`（近似「定力 −4」）。被制伏的人已經退出戰鬥，給不上狀態，所以條件寫不出「被制伏」。
+  - **`uses` 放寬到一般消耗品與醫療包**：2～99。成人道具（有 `scene`）照舊要 `consumable: true`、最多 9；一般的消耗品戰鬥中每用一次記一劑（單位 `uses['dose:<物品>']`），戰後寫回計數器：標籤 `medkit` 的是 `kit_use:<物品>`（和戰鬥外急救共用，`aid.kit_uses` 預設 5），其餘是 `use:<物品>`。
+  - **`battle_use`（飾品與工具）**：`{ ap: 0～3, target?: self | ally | foe（沒寫是 foe）, range?, per_battle?, per_turn?, needs?, name?, do: [戰鬥效果…] }`：戴著的飾品或背包裡有的工具在戰鬥中的動作（行動 `gear_use`，補給圈）；不是消耗品。例：`"battle_use": { "ap": 0, "per_turn": 1, "target": "foe", "do": [{ "op": "status", "status": "scanned" }] }`（手持掃描器）。
+  - **`on_subdue`（帶 `restraint` 標籤的物品）**：效果的陣列，制伏成功、對方退出戰鬥之前做在他身上。例：鎖橋器 `"on_subdue": [{ "op": "status", "status": "bridge_off" }]`。
+  - **效果 `treat`**（`who?`、`if?`；`features/medical` 註冊）：戰鬥結束時傷口算處理過（共用狀況 `treated`）。急救凝膠 `effects` 多寫 `{ "op": "treat" }`。
+  - **被動的數值 `scan_block`**（`features/gear` 定義）：飾品與工具的 `effects: [{ "stat": "scan_block", "amount": 1 }]`；掃描漏掉最小的 N 把小型武器（大小 1 以下）。
+  - **構裝的 `gate_pass: <等級>`**（`construct`；`features/netrun` 讀）：背包裡有、等級等於這一趟的，過閘門免檢定、燒掉那一件（和標籤 `backdoor_key` 的物品共用同一個選項）。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
 
 ```json
@@ -2668,7 +2677,7 @@ M7-engine-G 再加十一個（dev/adr/0052 第一節；都從報告現有的資�
 | 狀況與觸發點（家園的人） | 狀況 `home_warmth`（所有檢定 +1）、`well_fed`（生命上限 +2），在家睡一覺後給、下次睡覺換掉；觸發點 `home`、`weekly`、`home_overnight`；報告 `home.resident`、`home.guest`、`home.staff`、`home.weekly`、`home.stay` |
 | `shop_kind`（內容，可蓋，M5-shop；數字都暫定） | 店面五種：`bar`、`clinic`、`doll`、`relay`、`workshop`（內建在 `features/home/shopModel.ts`，資料裡同 id 的整筆取代、新的 id 加進去）。每筆 `{ name, districts?（能開的區，沒寫不限）, fitting（裝潢）, base（每週基礎營收）, check: { attr, skill: 一項或兩項取高 }, manager?: { skill, min }（診所醫療 3）, weekly?: [{ id, text?, chance?, effects, unless?: 條件 }]（每週附帶）, rewards?: [{ id, name, chance, effects }]（4.1b 每班的獎勵；效果字串可寫 $guest、$manager、$pc）, stages: [{ name, need?: { hours, extra?: 條件 }, tags? }]（2 或 3 筆）, tags?（內容篩選，人偶館 `puppet_amnesia`）, note? }`。不要和 `shop_type`（[TRADE](TRADE.md) 的商店種類）混 |
 | `home_rule.shop`（M5-shop；數字都暫定） | `upkeep` 0.4、`dc` 13、`mult`（`critical` 1.5、`success` 1、`fail` 0.6、`fumble` 0.3）、`shift_hours` 8、`shift_bonus` 0.1、`shift_bonus_max` 0.5、`hours` [2, 4, 6, 8]、`resident_extra` 2、`stage_mult` [1, 1.5, 2.5]、`degree_reward`（0 到 1.5：大成功 1.5、成功 1、失敗 0.5、大失敗 0）、`hired_bonus` 2、`franchise_cut` 0.3、`black_clinic` 20、`partner_affinity` 40（帶夥伴顧店要的親密度，整數 0～100；M7-economy-gaps）；資料裡逐欄蓋，格式不對的欄位忽略 |
-| `medical_rule.aid.kit_uses`（0ih；暫定） | 5：一包醫療包可以急救幾次，用滿才從背包拿掉一包（0 是不限次數）；用掉幾次記在計數器 `kit_use:<物品 id>`，背包的說明與急救的摘要寫「還剩 N 次」 |
+| `medical_rule.aid.kit_uses`（0ih；暫定） | 5：一包醫療包可以急救幾次，用滿才從背包拿掉一包（0 是不限次數）；用掉幾次記在計數器 `kit_use:<物品 id>`，背包的說明與急救的摘要寫「還剩 N 次」；0km-W12：醫療包寫了 `uses`（一般消耗品的次數，7.9 節）的，戰鬥中用一次也記一劑，戰後寫回同一個計數器 |
 | `medical_rule.own_clinic_mult`（M7-economy-gaps；暫定） | 0.7：有自己的診所（條件 `has_shop { shop: 'clinic' }`）時，診所治療與重創手術的診所價乘它（0～1）；報價帶 `own_clinic` |
 | `trade_rule` 多的欄位（M7-economy-gaps；數字都暫定） | `black`（`fluctuate` 0.3、`fence_ratio` 0.3、`rep_min` 1、`favor_min` 20、`named_share` 0.5、`escort: { size: 'small' }`）；`platform`（`cash_mult` 1.5、`favor_small` 300、`favor_mid` 1500）；`long`（`affinity_min` 40、`success` 0.05、`critical` 0.1、`minutes` 30）；`launder`（據點表 { id: { name, fee, cap, hours?, weekdays?, favor?: { faction, min }, own_shop?, exchange? } }（`exchange: true` 是兌換窗口：只換現金晶片、不洗錢，0ik④），預設六個：`fortune_ship`、`street42`、`pier_stall`、`doujin_market`、`own_shop`、`avenue_bank`（緋櫻銀行網內分行，抽成 5%、上限 20000，暫定）；資料有寫就整張換掉）。`shop_type` 多 `black`、`platform`（布林，不能同時是 true）、`shop` 多 `launder`（據點 id）；`shop` 另多選填 `brand`（牌子 id，或牌子 id 的陣列；只賣這些牌子的貨，原廠直營用；沒寫不分牌子；M7-small-14，見 [TRADE](TRADE.md) 第 2 節「只賣自家的牌子」） |
 | 店面的狀態（`Base.store`，M5-shop；形狀以引擎為準） | 每個住處的 `store`：`{ kind, manager?, awake?, opened, week: { minutes }, stage, minutes_total, last?: ShopLast } \| null`；`ShopLast` ＝ `{ week, result, closed?, by?, natural?, total?, dc?, income, upkeep }`；雇來的店長放在家務裡、不在 `store`；沒有 `fitted`、`rolled`（`Base.shop` 仍是升級時選的種類）。`home_rule.shop` 的各鍵名一致 |

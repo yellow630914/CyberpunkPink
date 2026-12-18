@@ -77,7 +77,8 @@ describe('戰敗之後：先列出結果，再選要不要接受（COMBAT_SYSTEM
     expect(defeatOf(game.state)).toBeNull()
     expect(game.state.snapshots).toEqual([])
     expect(game.state.flags.commission_failed).toBeUndefined() // 委託失敗是委託的旗標（M2）；這裡只把 fails_commission 寫在報告上
-    expect(r!.outcome.summary).toMatch(/委託/)
+    // 0kg：摘要的「這一趟的委託…」只有發起這一場的是委託才寫（舊斷言要求一定有「委託」，過時）；這裡是直接開的戰鬥，不寫。委託發起的那一句見 0kg.test.ts
+    expect(r!.outcome.summary).not.toMatch(/委託/)
     expect(() => acceptDefeat(game.k, game.state)).toThrow(/沒有等待中的戰敗/)
   })
 
