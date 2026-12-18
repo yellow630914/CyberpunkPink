@@ -149,4 +149,4 @@ NIGHT_LESSONS 每個分支 5 個共鳴（「開了就生效，不佔容量」）
 ## 這次改了什麼
 
 - 標記（說明後面加「（未生效）」）：`docs/content/SKILL_TREES.md`、`docs/content/NIGHT_LESSONS.md`、`docs/systems/CHARACTER.md`、`engine/data/rules/abilities.json`（ability 的 `text`、`daily.text`）、`engine/data/rules/origins.json`（`class_note`）；`ui/src/data/content.generated.ts` 由 `node ui/scripts/build-content.mjs` 重新產生；pack 由匯入流程重建。
-- 匯入工具：`tools/import/lib/md.py` 的 `strip_md` 會拿掉「（未生效）」（標記不當成缺口；加之前夜課轉換器多出一筆只有標記的 residual）。測試：`tools/import/tests/test_0kq_mark.py`。
+- 匯入工具：`tools/import/night_skills.py` 的 `_no_mark()` 只在判斷缺口的兩處儲存格讀取時拿掉「（未生效）」，共用的 `strip_md` 不動，標記留在玩家文字裡。夜課技能在 pack 沒有說明欄，標記只出現在介面的 content.generated.ts（夜課頁）。測試：`tools/import/tests/test_0kq_mark.py`。

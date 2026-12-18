@@ -121,7 +121,7 @@ def _rows() -> dict:
             if not r.ok:
                 continue
             nm = re.sub(r'（延伸）$', '', md.strip_md(r.by['技能']).strip())
-            cells = {k: md.strip_md(v).strip() for k, v in r.by.items()}
+            cells = {k: _no_mark(v) for k, v in r.by.items()}
             out.setdefault(nm, {'id': cells.get('id', '').strip('`').strip(), 'branch': br, 'tier': tier, 'tag': cells['掛在'], 'use': cells['用法'],
                                 'line': r.line, 'cells': cells, 'insight': heading_insight})
     return out
@@ -143,7 +143,7 @@ def _extension_rows() -> dict:
         for r in t.rows:
             if not r.ok:
                 continue
-            c = {k: md.strip_md(v).strip() for k, v in r.by.items()}
+            c = {k: _no_mark(v) for k, v in r.by.items()}
             mc = re.match(r'^(\d+(?:\.\d+)?) 格', c['份量'])   # DOC-NL-1 T9：份量欄開頭的數字就是 outside.cells（補充規則 7）
             out[c['技能']] = {'branch': br, 'where': c['用在哪'], 'kind': c['種類'], 'cap': int(c['社交容量']), 'effect': c['效果'], 'cells': c['份量'],
                               'cells_n': (float(mc.group(1)) if '.' in mc.group(1) else int(mc.group(1))) if mc else None, 'line': r.line}
@@ -392,6 +392,14 @@ def parts_of(cell: str):
 
 def _sentences(text: str) -> list:
     return [s.strip() for s in norm(text).split('。') if s.strip()]
+
+
+UNEFFECTIVE_MARK = '（未生效）'
+
+
+def _no_mark(v: str) -> str:
+    """判斷句子、缺口與數字時忽略 0kq 的「（未生效）」標記（標記留在文件裡給玩家看，不算規格）。"""
+    return md.strip_md(v).replace(UNEFFECTIVE_MARK, '').strip()
 
 
 def parse_use_sentence(s: str):
