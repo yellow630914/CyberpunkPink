@@ -82,6 +82,7 @@ STEPS = [
     ('world_haunts_late.py', []),   # IMP-58：任務轉換補進 npc.json 的人（小雛）的出沒表（NPCS 14.2；要在 quests.py 之後）
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）
+    ('enemy_lowhp.py', []),   # 0kq-L：敵人的低血大招轉成 enemy: true 的技能，signature 改成引用（要在 enemies、named_enemies、legacy_copy 之後；ability.json 由 legacy_copy 整份重寫，所以在它之後加）
     ('bond_life.py', []),   # IMP-48：BOND「解鎖的日子」表 → npc_life 的 nl_bq_* 列（要在 quests、legacy_copy 之後）
     ('lifepath.py', []),   # IMP-60：生命軌跡七張表（docs/content/LIFEPATH.md）→ lifepath_entry；查勢力與特質引用，所以要在 factions、perks、origin 之後
     ('sea_fixed.py', []),   # 0cr：內海的固定地點第一批（網內的區 inner_sea、鯨落、潛入的去處、老攤的水道圖、潛艙店的租用甲板）合併進 district、block、net_site、facility_type，寫 deck。
