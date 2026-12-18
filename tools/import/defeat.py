@@ -724,7 +724,8 @@ def _common_option_ids(doc, ev) -> list[str]:
     out = []
     for _n, line in doc.span(ev.line, ev.end):
         m = _COMMON_REF.match(line)
-        if m and '共通的結果' in re.sub(r'`[^`]*`', '', m.group('rest')):
+        # 0kv-C：「鎖橋照判：第二段的共通的結果」是指到後面那一段，不是這個選項自己套用
+        if m and '共通的結果' in re.sub(r'`[^`]*`', '', m.group('rest')).replace('第二段的共通的結果', ''):
             out.append(m.group(1))
     return out
 
@@ -748,6 +749,77 @@ def _put_common_bill(version: dict, bill: dict, only_ids=None) -> bool:
             if isinstance(lst, list):
                 lst.append(copy.deepcopy(bill))
     return True
+
+
+def _common_effects(body, names, rules, ctx):
+    """0kv-C：「**共通的結果**」裡帳單以外的效果（反引號裡的一個個小句）→ (效果清單, 讀不出來而略過的小句清單)。
+    condition 後面括號寫「N 天」的，days 取 N；`condition habit:<標籤>`（標籤要抽）與沒寫內容的 `memory` 寫不成固定的效果，略過並回報。"""
+    effs, skipped = [], []
+    for m in re.finditer(r'`([^`]+)`(\（[^）]*）)?', body or ''):
+        chunk, note = m.group(1).strip(), m.group(2) or ''
+        if chunk.startswith('bill'):
+            continue
+        if '<' in chunk or chunk == 'memory':
+            skipped.append(chunk)
+            continue
+        r = parse_clause('`' + chunk + '`', names, ctx, rules)
+        if r.problems or not r.effects:
+            skipped.append(chunk)
+            continue
+        dm = re.search(r'(\d+)\s*天', note)
+        for x in r.effects:
+            if x.get('kind') == 'condition' and dm:
+                x['days'] = int(dm.group(1))
+            effs.append(x)
+    return effs, skipped
+
+
+def _effect_sig(x: dict):
+    """同種效果的判斷：condition 看 id；flag 的 hostility_floor 看勢力、其餘看整個 key；別的看 kind。"""
+    k = x.get('kind')
+    if k == 'condition':
+        return ('condition', x.get('id'))
+    if k == 'flag':
+        key = str(x.get('key'))
+        return ('flag', ':'.join(key.split(':')[:2]) if key.startswith('hostility_floor:') else key)
+    return (k,)
+
+
+def _put_common_effects(version: dict, effs: list, only_ids) -> bool:
+    """0kv-C：共通的效果寫進 default 各段裡 id 在名單內的選項的每一組結果；選項自己已經寫了同種效果的，那一種不另加。有寫進去回傳 True。"""
+    import copy
+    options = [o for st in (version.get('stages') or []) if isinstance(st, dict) for o in (st.get('options') or []) if o.get('id') in only_ids]
+    if not options:
+        return False
+    for o in options:
+        outs = o.get('outcomes')
+        if not isinstance(outs, dict):
+            continue
+        have = {_effect_sig(x) for lst in outs.values() if isinstance(lst, list) for x in lst if isinstance(x, dict)}
+        add = [x for x in effs if _effect_sig(x) not in have]
+        for lst in outs.values():
+            if isinstance(lst, list):
+                lst.extend(copy.deepcopy(add))
+    return True
+
+
+# 0kv-C（使用者 2026-12-18）：df_triage_platinum 的「問她那一項」失敗（設計書「她說你想太多，照收」）也收共通的 1600
+ASK_FAIL_BILL = {'df_triage_platinum': 'ask'}
+
+
+def _put_ask_fail_bill(version: dict, bill: dict, opt_id: str) -> bool:
+    import copy
+    for st in version.get('stages') or []:
+        for o in (st.get('options') or []) if isinstance(st, dict) else []:
+            if o.get('id') == opt_id:
+                outs = o.get('outcomes') or {}
+                hit = False
+                for k in ('fail', 'fumble'):
+                    if isinstance(outs.get(k), list):
+                        outs[k].append(copy.deepcopy(bill))
+                        hit = True
+                return hit
+    return False
 
 
 def convert(root: str = ROOT) -> dict:
@@ -822,6 +894,17 @@ def convert(root: str = ROOT) -> dict:
             ids = _common_option_ids(doc, ev)
             if not ids or 'default' not in versions or not _put_common_bill(versions['default'], bill, set(ids)):
                 _p(un, eid, line, 'field-mismatch', '', '共通的帳單沒地方放：沒有選項那一行寫「共通的結果」', hold=False)
+            elif eid in ASK_FAIL_BILL and not _put_ask_fail_bill(versions['default'], bill, ASK_FAIL_BILL[eid]):
+                _p(un, eid, line, 'field-mismatch', '', f'{ASK_FAIL_BILL[eid]} 的失敗格沒地方放共通的帳單', hold=False)
+        # 0kv-C：帳單以外的共通效果（旗標、狀態、沉溺…）：選項那一行寫了「共通的結果」才套，同帳單的規則
+        if not e.get('angel'):
+            effs, skipped = _common_effects(_common_body(doc, ev, f), names, rules, ctx)
+            for sk in skipped:
+                _p(un, eid, line, 'not-expressible', sk, '共通的結果裡這一項寫不成固定的效果（標籤要抽、或沒寫內容）；沒補', hold=False)
+            if effs:
+                ids = _common_option_ids(doc, ev)
+                if not ids or 'default' not in versions or not _put_common_effects(versions['default'], effs, set(ids)):
+                    _p(un, eid, line, 'field-mismatch', '', '共通的效果沒地方放：沒有選項那一行寫「共通的結果」', hold=False)
         _check_patch_ids(versions, un, eid, line)
         # 0dx：「來救你的人 `$d`」（DEFEAT_EVENTS 共用的約定，AH11）：選項用到 `$d` 而這一件的登場一行沒有寫 `$d`，cast 多一位 { role: d, known: { stage: familiar } }
         if any(r == 'd' and 'd' not in ev_roles.cast_roles(e, vn) for vn in ev_roles.versions_of(e) for r, _p2, _t in ev_roles.uses(e, vn)):

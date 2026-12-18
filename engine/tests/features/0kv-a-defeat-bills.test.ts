@@ -38,7 +38,7 @@ describe('0kv-A：資料', () => {
     const e = ev('df_triage_platinum')
     expect(billsIn(opt(e, 0, 'pay'))).toEqual([{ kind: 'bill', amount: 1600, name: '手術費', weeks: 1, pay: 'either' }])
     expect(billsIn(opt(e, 0, 'split')).map((b) => b.amount)).toEqual([600])
-    expect(billsIn(opt(e, 0, 'ask')).map((b) => b.amount)).toEqual([1120])
+    expect(billsIn(opt(e, 0, 'ask')).map((b) => b.amount)).toEqual([1120, 1600]) // 0kv-C：問她那一項失敗也收共通的 1600
     expect(billsIn(opt(e, 0, 'complain')).map((b) => b.amount)).toEqual([800, 200])
     expect(billsIn(opt(e, 1, 'refuse')).map((b) => b.amount)).toEqual([1120])
     // 沒有提到共通的結果的選項不帶
