@@ -244,8 +244,7 @@ for _g in _grades(2):
     _put(f'it_script_reveal_{_g}', f'{SEC_CONS} 表列 it_script_reveal：照出一個隱形的化身（解除狀態 cloaked）',
          use=_use(1, 'foe', [_fw_check(0, '現形'), {'op': 'cleanse', 'status': 'cloaked'}], NET,
                   meat=_meat_hack([{'op': 'hack.check', 'class': 'cyberware', 'stop': True}, {'op': 'status', 'status': 'off_generic'}])), tags=_SCRIPT_TAGS,   # 現實：照同名快駭 cs_reveal（光學迷彩與聲紋偽裝失效）
-         gaps=[('engine-gap', '到你的下一回合結束都看得見、打得到', '解除隱形之後不能擋他再隱形；沒有「這段時間無法隱形」的寫法'),
-               ('engine-gap', '照出一個隱藏的節點', '沒有「隱藏的節點」的狀態可以解除')] + (
+         gaps=[('engine-gap', '到你的下一回合結束都看得見、打得到', '解除隱形之後不能擋他再隱形；沒有「這段時間無法隱形」的寫法')] + (
              [('engine-gap', 'II 一次照出相鄰兩格裡的全部', '效果的 who 沒有「目標相鄰的兩格」（adjacent 是做的人相鄰的我方）；II 只照出一個目標，和 I 一樣')] if _g == 2 else []))
 
 # 共振：神經：一個敵人受 1d6 感載，他身上每有一層餘韻再 +2（II 每層 +3）；檢定同干擾彈。
