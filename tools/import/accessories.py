@@ -127,7 +127,7 @@ _put('acc_oldport_pearl', N, 1, effects=[aff('social')])
 _put('acc_heart_lock_necklace', N, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 拿鑰匙的人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_spiked_collar', N, 1, effects=[chk('intimidate', 1)])
 _put('acc_port_cover_choker', N, effects=[scan_block()],
-     gaps=[A('防掃描：頸上或後頸的一件義體掃描器讀不到', '近似成 scan_block 1：掃描漏掉身上攜帶格裡最小的一把小型武器（0km-W12 的防掃描讀的是攜帶的武器；義體的掃描沒有這個掛點）')])
+     gaps=[A('防掃描：頸上或後頸的一件義體掃描器讀不到', '近似成 scan_block 1：掃描漏掉身上最小的一件義體（features/cyberware/lock.ts 的 scanAnswer）與最小的一把小型武器（0km-FU2、0km-W12）；不限頸上或後頸的那一件（0kq-XA）')])
 _put('acc_cutproof_collar', N, gaps=[G('近戰打你時，要害的門檻 +2', 'mod crit_margin 的方向（攻擊者或被打的人）與「只對近戰」的條件沒有寫定，不猜')])
 _put('acc_kunlun_yingluo', N, 1, effects=[aff('social')])
 _put('acc_nun_collar', N, 1)

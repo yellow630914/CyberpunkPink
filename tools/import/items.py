@@ -661,6 +661,20 @@ def blueprint_fx(c: Ctx, eid: str, row: Row, text: str) -> dict:
     return obj if isinstance(obj, dict) else {}
 
 
+# 武器設計圖的 `effects`（0kq-XA；ITEMS 3.2 節表下）：設計圖自己的被動效果（攜帶格裡的武器一直生效；gear/passive.ts 讀設計圖的 effects），
+# 寫在基礎欄的尾巴：`effects`：`[{"battle_status":"last_shot_aim"}]`（開打時掛上戰鬥狀態；目前只有最後一發）。格式同被動效果，只收物件的陣列。
+def blueprint_effects(c: Ctx, eid: str, row: Row, text: str) -> list:
+    m = re.search(r'`effects`[`\s]*[：:][`\s]*(\[)', text)
+    if not m:
+        return []
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[m.start(1):])
+    except ValueError:
+        c.u('blueprint', eid, 'field-mismatch', row.line, text[m.start(1):][:60], '設計圖 effects 的 JSON 讀不了，effects 不寫')
+        return []
+    return [x for x in obj if isinstance(x, dict)] if isinstance(obj, list) else []
+
+
 DECK_SLOTS = re.compile(r'構裝槽(?:[^；。]*?共)?\s*(\d+)')
 DECK_FIREWALL = re.compile(r'防火牆(?:[^；。]*?共)?\s*(\d+)')
 DECK_COOLING = re.compile(r'散熱[：:][^；。]*?消退\s*\+\s*(\d+)')
@@ -762,6 +776,10 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
             if bfx:
                 e['fx'] = bfx
                 c.src['blueprint'].setdefault(eid, {})['fx_basis'] = 'docs/gear/ITEMS.md 3.2 節 基礎欄 `fx`（dev/work/0km-plan.md G12、3.21）'
+            bfe = blueprint_effects(c, eid, row, txt(row.get('基礎')))   # 0kq-XA：基礎欄尾巴的 `effects`（設計圖自己的被動效果）
+            if bfe:
+                e['effects'] = bfe
+                c.src['blueprint'].setdefault(eid, {})['effects_basis'] = 'docs/gear/ITEMS.md 3.2 節 基礎欄 `effects`（0kq-XA）'
             wtr = blueprint_traits(c, eid, row, txt(row.get('基礎')))   # 0km-W8b：基礎欄尾巴的 `traits`：["unhackable"]
             if wtr:
                 e['traits'] = wtr

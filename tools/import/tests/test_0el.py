@@ -24,7 +24,7 @@ def items():
 class TestTable(unittest.TestCase):
     def test_counts(self):
         use_cons = [k for k, v in E.items() if 'use' in v and not k.startswith(('ammo_', 'tool_'))]
-        self.assertEqual(len(use_cons), 70)   # 72 件戰鬥消耗品，迴圈攝影機 2 寫不出 use（誤報 2 在 0km-FU3 補了 use：net.delay_reinforce）
+        self.assertEqual(len(use_cons), 72)   # 72 件戰鬥消耗品都有 use（誤報 2 在 0km-FU3 補了 use：net.delay_reinforce；迴圈攝影機 2 在 0kq-XA 補了 use：lost_track）
         self.assertEqual(len([k for k in E if k.startswith('it_script_')]), 30)
         self.assertEqual(len([k for k in E if k.startswith('ammo_')]), 6)
         self.assertEqual([k for k in E if k.startswith('tool_medkit')], ['tool_medkit_1', 'tool_medkit_2', 'tool_medkit_3'])
@@ -34,9 +34,12 @@ class TestTable(unittest.TestCase):
             self.assertIn('5', v['basis'] + ' 5', k)
             self.assertTrue(v['basis'].startswith(('5.1', '5.2', '6 節')), k)
 
-    def test_unwritable_have_no_use_but_script_tag(self):
-        for k in ('it_script_loop_camera_1', 'it_script_loop_camera_2'):
-            self.assertNotIn('use', E[k])
+    def test_loop_camera_uses_lost_track(self):
+        # 0kq-XA：迴圈攝影機 I、II 的內海一半用「一個敵人看不到你」（狀態 lost_track；II 持續兩回合）；現實那一半仍寫不出，留 engine-gap
+        for k, turns in (('it_script_loop_camera_1', None), ('it_script_loop_camera_2', 2)):
+            st = E[k]['use']['effects'][-1]
+            self.assertEqual(st, {'op': 'status', 'status': 'lost_track', **({'turns': turns} if turns else {})})
+            self.assertEqual(E[k]['use']['modes'], ['net'])
             self.assertEqual(E[k]['tags'], ['script'])
             self.assertTrue(any(g[0] == 'engine-gap' for g in E[k]['gaps']))
 

@@ -1099,14 +1099,14 @@
 | 皮下裝甲 M2 | `cyb_subdermal_armor_m2` | 星旗 | II | 軀幹 | 板材 ×2（機）＋神經元（機） | — | 6 | 侵入 | 護甲 +1，再加兩塊板材裝在義體上的值，不會被特殊效果打壞；敏感度 −15；誘惑 −1 | 登記 | 900 | 1,240 |
 | 皮下裝甲 M3 | `cyb_subdermal_armor_m3` | 星旗 | III | 軀幹 | 板材 ×2（機）＋神經元（機） | — | 7 | 侵入 | 同上 | 許可 | 2,880 | 3,970 |
 | M4 重裝皮下 | `cyb_m4_heavy_subdermal` | 星旗 | IV | 軀幹 | 板材 ×2（機）＋神經元（機） | — | 8 | 侵入 | 同上；重創的「護甲失效」對它無效。皮下裝甲系列的 IV 級 | 違禁 | 10,800（不賣，參考價） | 14,900 |
-| 甲殼背甲・芽 | `cyb_shell_backplate_sprout` | 蜜腺 | II | 軀幹 | 骨或甲殼 ×2（生）＋神經元（生） | — | 0 | 侵入 | 護甲 +1，再加兩塊甲殼；自己會好；掃描不到；敏感度不降；每週營養劑 40 | 自由 | 1,000 | 2,760 |
+| 甲殼背甲・芽 | `cyb_shell_backplate_sprout` | 蜜腺 | II | 軀幹 | 骨或甲殼 ×2（生）＋神經元（生） | — | 0 | 侵入 | 護甲 +1，再加兩塊甲殼；睡一覺時多回生命（回復率 +5 個百分點，近似「自己會好」）；掃描不到；敏感度不降；每週營養劑 40 | 自由 | 1,000 | 2,760 |
 | 甲殼背甲・花 | `cyb_shell_backplate_bloom` | 蜜腺 | III | 軀幹 | 骨或甲殼 ×2（生）＋神經元（生） | — | 0 | 侵入 | 同上；每週營養劑 80 | 自由 | 3,200 | 8,830 |
 | 藥泵-100 | `cyb_drug_pump_100` | 織女 | I | 軀幹 | 致動器＋軟體（機） | 電源 | 3 | 一般 | 藥泵格 1：放一劑藥，不占快取格；從藥泵用藥不花行動點，劑數用完為止。裝了電源多一格 | 自由 | 270 | 320 |
 | 藥泵-200 | `cyb_drug_pump_200` | 織女 | II | 軀幹 | 致動器＋軟體（機） | 電源 | 3 | 一般 | 同上 | 自由 | 900 | 1,080 |
 | 藥泵-300 | `cyb_drug_pump_300` | 織女 | III | 軀幹 | 致動器＋軟體（機） | 電源 | 3 | 一般 | 同上；藥泵格 2，裝了電源再多一格 | 許可 | 2,880 | 3,460 |
 | 腺囊・芽 | `cyb_gland_sac_sprout` | 蜜腺 | II | 軀幹 | 致動器（生）＋軟體（生） | 電源（代謝腺） | 0 | 一般 | 長出來的腺體。藥泵格 1；每週自己分泌一份抑制劑，不用另外買；每週營養劑 40 | 自由 | 1,000 | 2,400 |
 | 腺囊・花 | `cyb_gland_sac_bloom` | 蜜腺 | III | 軀幹 | 致動器（生）＋軟體（生） | 電源（代謝腺） | 0 | 一般 | 同上；每週營養劑 80 | 自由 | 3,200 | 7,680 |
-| 濾心-200 | `cyb_filter_core_200` | 織女 | II | 軀幹 | 致動器＋電源＋神經元（機） | — | 7 | 侵入 | 合成的肝與腎。毒與藥的負面狀態持續時間減半 | 登記 | 900 | 1,670 |
+| 濾心-200 | `cyb_filter_core_200` | 織女 | II | 軀幹 | 致動器＋電源＋神經元（機） | — | 7 | 侵入 | 合成的肝與腎 | 登記 | 900 | 1,670 |
 | 濾心-300 | `cyb_filter_core_300` | 織女 | III | 軀幹 | 致動器＋電源＋神經元（機） | — | 7 | 侵入 | 同上 | 許可 | 2,880 | 5,360 |
 | 第二心臟・花 | `cyb_second_heart_bloom` | 蜜腺 | III | 軀幹 | 致動器（生）＋電源（生）＋神經元（生） | — | 0 | 重度 | 合成臟器，全生體。生命上限 +5；每週營養劑 80 | 自由 | 3,200 | 11,900 |
 | 第二心臟・果 | `cyb_second_heart_fruit` | 蜜腺 | IV | 軀幹 | 致動器（生）＋電源（生）＋神經元（生） | — | 0 | 重度 | 同上；每週營養劑 120 | 自由 | 12,000（不賣，參考價） | 44,640 |
@@ -1149,7 +1149,7 @@
 | 九尾・滿開 | `cyb_nine_tails_full` | 緋櫻 | IV | 軀幹 | 致動器（機）＋神經元（機）＋外皮（生） | 感測器（皆）；軟體（皆） | 2 | 一般 | 同上。`tags`：`["beast"]` | 違禁 | 18,000（不賣，參考價） | 35,640 |
 | 生體爪・芽 | `cyb_bio_claw_sprout` | 蜜腺 | II | 臂（內藏） | 刃（生，爪）＋致動器（生） | — | 0 | 侵入 | 近戰 3d6＋體格，物理；伸出與收回不花行動點；掃描不到。`tags`：`["beast"]` | 自由 | 1,000 | 1,680 |
 | 生體爪・花 | `cyb_bio_claw_bloom` | 蜜腺 | III | 臂（內藏） | 刃（生，爪）＋致動器（生） | — | 0 | 侵入 | 同上。`tags`：`["beast"]` | 自由 | 3,200 | 5,380 |
-| 貓之手 改 | `cyb_cat_paw_mod1` | 無宿改 | I | 臂（內藏） | 刃（機）＋致動器（機） | — | 6 | 侵入 | 近戰同生體爪，掃描得到；每場一次，一次近戰多一顆傷害骰，自己感載 +4。`tags`：`["beast"]` | 許可 | 300 | 250 |
+| 貓之手 改 | `cyb_cat_paw_mod1` | 無宿改 | I | 臂（內藏） | 刃（機）＋致動器（機） | — | 6 | 侵入 | 近戰同生體爪，掃描得到；每場一次，花 0 點行動點，下一次攻擊多一顆傷害骰（近似「一次近戰」），自己感載 +4。`tags`：`["beast"]` | 許可 | 300 | 250 |
 | 貓之手 改二 | `cyb_cat_paw_mod2` | 無宿改 | II | 臂（內藏） | 刃（機）＋致動器（機） | — | 6 | 侵入 | 同上。`tags`：`["beast"]` | 許可 | 1,000 | 840 |
 | 貓之手 改三 | `cyb_cat_paw_mod3` | 無宿改 | III | 臂（內藏） | 刃（機）＋致動器（機） | — | 6 | 侵入 | 同上。`tags`：`["beast"]` | 許可 | 3,200 | 2,690 |
 | 蜜月・半糖 | `cyb_honeymoon_halfsugar` | 伊甸園 | II | 私密 | 神經元＋感測器＋外皮（皆） | 致動器 | 4 | 一般 | 藏匿量 +1（近似：原本是選配的藏匿艙）。感官強化：成人場景裡這個部位受到與給出的感載 +10%；多半綁契約條款。`scene_parts`：`{"sensitivity": {"front": 20, "back": 10}}` | 自由 | 1,300 | 2,420 |
@@ -1182,7 +1182,7 @@
 - **重量與帶在哪裡**：重量是組好的整把，單位見 1.1 節；手槍 1、衝鋒槍 2、霰彈槍 3、步槍 3.5、狙擊槍 4.5、輕機槍 5、重武器 6～8；近戰與電擊器 0.5～2。帶在哪裡照 [EQUIPMENT](EQUIPMENT.md) 第 3 節：步槍、霰彈槍、狙擊槍、重武器與大的能量武器佔主武器；手槍、衝鋒槍、感官彈槍、小的無人機佔副武器；近戰、電擊器、電擊鞭佔近戰。
 - 授權＝等級基準 × 2 × 牌子係數，IV 級不賣，要偷或拆解畫出來。成品＝用同牌子的同級零件裝滿必要槽的目錄價 × 1.2 × 型係數（ITEMS 1.4 節）。
 - 彈匣以格計，射擊花 1 格，輕機槍的掃射花 2 格，連射（槍手的技能）花掉剩下的全部。能量武器的「彈匣」是電池的格數，換電池照換彈算。
-- **武器設計圖的 `fx` 與 `traits`**（0km-W8b；dev/work/0km-plan.md G12、3.21、3.22）：「是設計圖的一部分、換零件也拿不掉」的附帶效果與特性，寫在基礎欄的尾巴，寫法同義體設計圖的 `traits`（3.1 節）：`fx`：`{"on_use":{"backfire":{"dice":1}}}`（格式同零件的 `fx`，2.13 節；成品的 fx 是設計圖的放最前面、再合上零件的，炸膛骰數相加）；`traits`：`["unhackable"]`（不能被駭）或 `["smart"]`（智慧武器：說明明寫是智慧武器的才標，目前是崑崙的青鸞、飛燕、霸下、白虹、鳴鸞；快駭的鎖槍只打得到有 `smart` 而且沒有 `unhackable` 的武器）；字不在零件的特性表裡，只有武器設計圖用。成品的特性帶進戰鬥的武器（0km-W19）。
+- **武器設計圖的 `fx` 與 `traits`**（0km-W8b；dev/work/0km-plan.md G12、3.21、3.22）：「是設計圖的一部分、換零件也拿不掉」的附帶效果與特性，寫在基礎欄的尾巴，寫法同義體設計圖的 `traits`（3.1 節）：`fx`：`{"on_use":{"backfire":{"dice":1}}}`（格式同零件的 `fx`，2.13 節；成品的 fx 是設計圖的放最前面、再合上零件的，炸膛骰數相加）；`traits`：`["unhackable"]`（不能被駭）或 `["smart"]`（智慧武器：說明明寫是智慧武器的才標，目前是崑崙的青鸞、飛燕、霸下、白虹、鳴鸞；快駭的鎖槍只打得到有 `smart` 而且沒有 `unhackable` 的武器）；字不在零件的特性表裡，只有武器設計圖用。成品的特性帶進戰鬥的武器（0km-W19）。設計圖自己的被動效果 `effects` 同樣寫在基礎欄的尾巴：`effects`：`[{"battle_status":"last_shot_aim"}]`（開打時掛上那個戰鬥狀態；格式同被動效果，攜帶格裡的武器一直生效；目前只有最後一發，0kq-XA）。
 
 | 設計圖 | id | 牌子 | 級 | 必要的槽 | 選配 | 基礎 | 大小 | 重量 | 帶在哪裡 | 合法 | 授權 | 成品 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1222,8 +1222,8 @@
 | M4 步槍 | `wpn_m4_rifle` | 星旗 | IV | 槍管＋機構＋板材 | 感測器；致動器；神經連結 | 步槍的基礎；軍規，沒有電子 | 3 | 3.5 | 主武器 | 違禁 | 10,800（不賣，參考價） | 18,140 |
 | 霸下・參 | `wpn_bixi_3` | 崑崙 | III | 槍管＋機構＋板材＋晶片＋軟體（只認崑崙） | 感測器；致動器；神經連結 | 步槍的基礎；智慧武器，可以被鎖槍。`traits`：`["smart"]` | 3 | 3.5 | 主武器 | 許可 | 3,520 | 20,690 |
 | 霸下・肆 | `wpn_bixi_4` | 崑崙 | IV | 槍管＋機構＋板材＋晶片＋軟體（只認崑崙） | 感測器；致動器；神經連結；外皮 | 同上。`traits`：`["smart"]` | 3 | 3.5 | 主武器 | 違禁 | 13,200（不賣，參考價） | 77,620 |
-| 燭龍・參 | `wpn_torch_dragon_3` | 崑崙 | III | 槍管＋電源＋晶片＋板材 | 感測器 | 類：步槍；傷害類型改成熱能；無視一半護甲；命中後燃燒兩回合；電池 2 格；雷射步槍，沒有子彈。說明：原設計 3d6、距離 3～7、遮蔽 ×0.5（實際照步槍類） | 3 | 3 | 主武器 | 許可 | 3,520 | 5,910 |
-| 燭龍・肆 | `wpn_torch_dragon_4` | 崑崙 | IV | 槍管＋電源＋晶片＋板材 | 感測器；神經連結 | 同上 | 3 | 3 | 主武器 | 違禁 | 13,200（不賣，參考價） | 22,180 |
+| 燭龍・參 | `wpn_torch_dragon_3` | 崑崙 | III | 槍管＋電源＋晶片＋板材 | 感測器 | 類：步槍；傷害類型改成熱能；無視一半護甲；命中後燃燒兩回合；電池 2 格；雷射步槍，沒有子彈。說明：原設計 3d6、距離 3～7、遮蔽 ×0.5（實際照步槍類）。`fx`：`{"type":"thermal"}` | 3 | 3 | 主武器 | 許可 | 3,520 | 5,910 |
+| 燭龍・肆 | `wpn_torch_dragon_4` | 崑崙 | IV | 槍管＋電源＋晶片＋板材 | 感測器；神經連結 | 同燭龍・參。`fx`：`{"type":"thermal"}` | 3 | 3 | 主武器 | 違禁 | 13,200（不賣，參考價） | 22,180 |
 | **狙擊槍** |  |  |  |  |  |  |  |  |  |  |  |  |
 | M3 狙擊槍 | `wpn_m3_sniper_rifle` | 星旗 | III | 槍管＋機構＋板材＋感測器 | 致動器；神經連結 | 6d6 物理，穿甲 4；距離 5～7；彈匣 1 格；遮蔽 ×0.25；一槍 3 點行動點，已經包含瞄準；近身 −4 | 4 | 4.5 | 主武器 | 許可 | 2,880 | 9,690 |
 | M4 狙擊槍 | `wpn_m4_sniper_rifle` | 星旗 | IV | 槍管＋機構＋板材＋感測器 | 致動器；神經連結；外皮 | 狙擊槍的基礎；軍規，沒有電子 | 4 | 4.5 | 主武器 | 違禁 | 10,800（不賣，參考價） | 36,290 |
@@ -1275,8 +1275,8 @@
 | 長刀・宗師作 | `wpn_long_blade_grandmaster` | 胭脂堂的師傅 | IV | 刃（機）＋板材 | 外皮；電源；致動器 | 同上 | 2 | 2 | 近戰 | 違禁 | 18,000（不賣，參考價） | 8,640 |
 | 散華・五分咲 | `wpn_scatter_blossom_s5` | 緋櫻（刀工） | III | 刃（機，只收單分子刃與緋櫻刀工的刃）＋板材＋電源 | — | 3d6＋體格 物理，穿甲 1；距離 1；遮蔽 0；無聲；授權鎖。家政課見習生的配刀 | 2 | 2 | 近戰 | 許可 | 4,800 | 4,030 |
 | 散華・滿開 | `wpn_scatter_blossom_full` | 緋櫻（刀工） | IV | 刃（機，只收單分子刃與緋櫻刀工的刃）＋板材＋電源 | 外皮 | 同上。家政課的制式；配單分子刃・滿開時穿甲 4 | 2 | 2 | 近戰 | 違禁 | 18,000（不賣，參考價） | 15,120 |
-| 電漿劍・騎 | `wpn_plasma_sword_knight` | 黑泉 | III | 刃（機，只收黑泉）＋板材＋電源 | — | 3d6＋體格 熱能（無視一半護甲、燃燒兩回合）；距離 1；遮蔽 0；一人高，很重。黑泉不賣，只從騎士身上掉 | 3 | 2 | 近戰 | 許可 | 4,160（不賣，參考價） | （3,490） |
-| 電漿劍・領 | `wpn_plasma_sword_lord` | 黑泉 | IV | 刃（機，只收黑泉）＋板材＋電源 | 外皮 | 同上 | 3 | 2 | 近戰 | 違禁 | 15,600（不賣，參考價） | （13,100） |
+| 電漿劍・騎 | `wpn_plasma_sword_knight` | 黑泉 | III | 刃（機，只收黑泉）＋板材＋電源 | — | 3d6＋體格 熱能（無視一半護甲、燃燒兩回合）；距離 1；遮蔽 0；一人高，很重。黑泉不賣，只從騎士身上掉。`fx`：`{"type":"thermal"}` | 3 | 2 | 近戰 | 許可 | 4,160（不賣，參考價） | （3,490） |
+| 電漿劍・領 | `wpn_plasma_sword_lord` | 黑泉 | IV | 刃（機，只收黑泉）＋板材＋電源 | 外皮 | 同電漿劍・騎。`fx`：`{"type":"thermal"}` | 3 | 2 | 近戰 | 違禁 | 15,600（不賣，參考價） | （13,100） |
 
 **無人機設計圖。** 無人機不是武器，不歸任何 `weapon_class`；每一列對到引擎的一個無人機型號（`DroneDef`：`kind`、`grade`、`item`，COMBAT 9.1 節）。資料寫在同 id 的物品的 `drone` 欄（`{ "kind": "scout", "grade": 2 }`，DATA 7.9 節；M7-engine-D）：物品放在**快取格**，開打時一件變成一台，照 COMBAT 9.1 節放出、指揮、收回；不是消耗品，放出、被擊落都不扣。表上不寫「帶在哪裡」：無人機放快取格，格數有限，帶一台就少一個道具（M7-engine-D GD1）。`kind` 是 `attack` 攻擊、`shield` 護盾、`scout` 偵察、`medic` 醫療、`jammer` 干擾；等級寫 1～4（I～IV）；物品 id 是這張設計圖在背包裡的物品，前綴 `drn_`（不是 `wpn_`；轉換器同時產生同名的物品）。生命與護甲照等級（`DRONE_STATS`：I 14／1、II 17／2、III 20／3、IV 25／4）。
 
@@ -1385,143 +1385,143 @@
 | 系列 | 設計圖的 id | 說明 |
 |---|---|---|
 | 蜂巢通用型 | `cyb_hive_generic_100`、`cyb_hive_generic_200` | 二手行裡最常見的橋，各種零件都裝得下，附近隨便一間修理攤都能修。很多人靠它起步，用起來夠用，只是沒有任何特色。 |
-| 織女 標準 | `cyb_orihime_standard_300`、`cyb_orihime_standard_400` | 織女的標準橋，對零件的牌子不挑，想混搭改裝時最適合拿來當基底。原廠整套裝齊時，維修費用壓得很低。（未生效） |
-| 緋櫻 奉公 | `cyb_hizakura_service_s3`、`cyb_hizakura_service_s5`、`cyb_hizakura_service_full` | 緋櫻家政課發給員工的橋，出廠就帶著一條「忠犬」調校，授權鎖握在公司手裡。搭配緋櫻的整套裝備時最順手，但在解鎖之前拆不掉。（未生效） |
-| 星旗 野戰 | `cyb_starbelle_field_m2`、`cyb_starbelle_field_m3`、`cyb_starbelle_field_m4` | 星旗發給野戰人員的橋，反應偏遲鈍，換來的是挨打時很耐，重傷後技能也還能繼續用。離開星旗的編制時要交回，或是付清全額。（未生效） |
-| 夜鶯 深水 | `cyb_nightingale_deepwater_goodnight`、`cyb_nightingale_deepwater_midnight`、`cyb_nightingale_deepwater_silent_night` | 夜鶯為長時間泡在內海的人做的橋，把內海的操作排在最順手的位置。登記在夜鶯服務中心，更新與維修都得回去辦。（未生效） |
-| 伊甸園 伶 | `cyb_eden_performer_halfsugar`、`cyb_eden_performer_fullsugar`、`cyb_eden_performer_honey` | 伊甸園為表演者做的橋，社交場合的反應特別快，切換面具也很順。多半隨著契約一起發，條款就寫在橋權裡。（未生效） |
-| 萬華鏡 聚光 | `cyb_kaleido_spotlight_take_3`、`cyb_kaleido_spotlight_final_take` | 萬華鏡為藝人做的橋，內建錄影，會把人調整到最適合站在鏡頭前的狀態。隨著合約安裝，所以你看到的東西，公司多半也看得到。（未生效） |
+| 織女 標準 | `cyb_orihime_standard_300`、`cyb_orihime_standard_400` | 織女的標準橋，對零件的牌子不挑，想混搭改裝時最適合拿來當基底。 |
+| 緋櫻 奉公 | `cyb_hizakura_service_s3`、`cyb_hizakura_service_s5`、`cyb_hizakura_service_full` | 緋櫻家政課發給員工的橋，出廠就帶著一條「忠犬」調校，授權鎖握在公司手裡。搭配緋櫻的整套裝備時最順手。 |
+| 星旗 野戰 | `cyb_starbelle_field_m2`、`cyb_starbelle_field_m3`、`cyb_starbelle_field_m4` | 星旗發給野戰人員的橋，反應偏遲鈍，換來的是挨打時很耐，重傷後技能也還能繼續用。 |
+| 夜鶯 深水 | `cyb_nightingale_deepwater_goodnight`、`cyb_nightingale_deepwater_midnight`、`cyb_nightingale_deepwater_silent_night` | 夜鶯為長時間泡在內海的人做的橋，把內海的操作排在最順手的位置。 |
+| 伊甸園 伶 | `cyb_eden_performer_halfsugar`、`cyb_eden_performer_fullsugar`、`cyb_eden_performer_honey` | 伊甸園為表演者做的橋，社交場合的反應特別快。 |
+| 萬華鏡 聚光 | `cyb_kaleido_spotlight_take_3`、`cyb_kaleido_spotlight_final_take` | 萬華鏡為藝人做的橋，內建錄影，會把人調整到最適合站在鏡頭前的狀態。 |
 | 蜜腺 原型 | `cyb_nectar_prototype_bloom`、`cyb_nectar_prototype_fruit` | 蜜腺的實驗品，機械晶片接上活的神經，用起來比純機械的橋更貼近身體本來的感覺。每週要打維持劑，忘了就會出問題。 |
 | 聖堂 自製 | `cyb_sanctum_homemade_hope`、`cyb_sanctum_homemade_love`、`cyb_sanctum_homemade_grace` | 聖堂的人自己動手做的橋，沒有出廠的熔斷器，接進多深全看使用者自己判斷。貞網局只要看到就會抓人。 |
-| 拼裝橋 | `cyb_jury_bridge_v1`、`cyb_jury_bridge_v2`、`cyb_jury_bridge_v3` | 同人用二手零件拼起來的橋，價錢便宜，也不在任何登記上。每一座都帶著一個事先說不準的怪癖。（未生效） |
+| 拼裝橋 | `cyb_jury_bridge_v1`、`cyb_jury_bridge_v2`、`cyb_jury_bridge_v3` | 同人用二手零件拼起來的橋，價錢便宜，也不在任何登記上。 |
 | 苗床 | `cyb_seedbed_bloom`、`cyb_seedbed_fruit` | 蜜腺試驗田裡長出來的全生體橋，完全不用機械零件，要靠每週的營養劑養著。法律還沒想到要管它，它是一條任務線的起點。 |
 | 入門甲板 | `cyb_starter_deck_100`、`cyb_starter_deck_200`、`cyb_starter_deck_300` | 織女的入門甲板，有了它才有 RAM 可以用。能裝的構裝不算多，但足夠新手上手，潛入時感載也退得比較快。 |
-| 深水甲板 | `cyb_deepwater_deck_goodnight`、`cyb_deepwater_deck_midnight`、`cyb_deepwater_deck_silent_night` | 夜鶯的甲板，和各牌子的構裝都合得來，不會因為相容問題被扣分。只認夜鶯的晶片，維修也要找夜鶯。（未生效） |
-| 聖堂甲板 | `cyb_sanctum_deck_hope`、`cyb_sanctum_deck_love`、`cyb_sanctum_deck_grace` | 聖堂改過的甲板，完全沒有保護，換來同步到深檔以上時多出來的構裝槽。被反咬的時候沒有任何東西替你擋。（未生效） |
+| 深水甲板 | `cyb_deepwater_deck_goodnight`、`cyb_deepwater_deck_midnight`、`cyb_deepwater_deck_silent_night` | 夜鶯的甲板，和各牌子的構裝都合得來，不會因為相容問題被扣分。 |
+| 聖堂甲板 | `cyb_sanctum_deck_hope`、`cyb_sanctum_deck_love`、`cyb_sanctum_deck_grace` | 聖堂改過的甲板，完全沒有保護，換來同步到深檔以上時多出來的構裝槽。 |
 | 早咲 | `cyb_early_bloom_s5`、`cyb_early_bloom_full` | 緋櫻的反射加速器，開啟後每回合能多做一個動作，神經每回合被燒一點。開得越久越吃力，要自己抓準什麼時候關。 |
-| 全開 | `cyb_full_open_mod2`、`cyb_full_open_mod3` | 無宿改做的反射加速器，比緋櫻的更猛，也更傷身。淺檔的同步開不起來（未生效），用的人多半已經習慣被逼到極限。 |
-| 記憶庫 | `cyb_memory_bank_100`、`cyb_memory_bank_200`、`cyb_memory_bank_300` | 把看過的東西存進腦裡，調查時特別有用，也能存感官帶的素材。被駭入時，對方有機會把裡面的內容讀走。（未生效） |
-| 素材庫 | `cyb_footage_vault_take_2`、`cyb_footage_vault_take_3` | 萬華鏡的素材庫，存進去的畫面可以直接在腦子裡剪成片。拍片的人用它省下開剪輯軟體的時間。（未生效） |
-| 伶人 | `cyb_actor_halfsugar`、`cyb_actor_fullsugar` | 人格面具槽，載入一張面具之後，切換像換衣服一樣快（未生效）。戴得久了，有些人會分不清哪一張才是自己。 |
-| 換裝槽 | `cyb_swap_slot_v1`、`cyb_swap_slot_v2` | 同人做的人格面具槽，用起來和伶人差不多，連同人自己做的面具也裝得進去（未生效）。價錢便宜，做工比較粗。 |
-| 標準義眼 | `cyb_standard_eye_100`、`cyb_standard_eye_200`、`cyb_standard_eye_300` | 日常用的義眼，視野裡會顯示距離與對方護甲的類別。高級的型號還會標出對方手上武器的適用距離。（未生效） |
-| 鷹眼 | `cyb_hawk_eye_2`、`cyb_hawk_eye_3`、`cyb_hawk_eye_4` | 崑崙的義眼，槍靈的提示直接疊在視野上，瞄準時不用另外看別的地方。看到的資料會回傳給崑崙。（未生效） |
-| 鏡頭 | `cyb_lens_take_2`、`cyb_lens_take_3`、`cyb_lens_final_take` | 萬華鏡的鏡頭義眼，你看到的每個畫面都會變成素材，萬華鏡那邊也看得到。直播時觀眾能直接看到你的視野。（未生效） |
+| 全開 | `cyb_full_open_mod2`、`cyb_full_open_mod3` | 無宿改做的反射加速器，比緋櫻的更猛，也更傷身。用的人多半已經習慣被逼到極限。 |
+| 記憶庫 | `cyb_memory_bank_100`、`cyb_memory_bank_200`、`cyb_memory_bank_300` | 把看過的東西存進腦裡，調查時特別有用。 |
+| 素材庫 | `cyb_footage_vault_take_2`、`cyb_footage_vault_take_3` | 萬華鏡的素材庫，拍片的人用來存放素材。 |
+| 伶人 | `cyb_actor_halfsugar`、`cyb_actor_fullsugar` | 人格面具槽，可以載入人格面具。戴得久了，有些人會分不清哪一張才是自己。 |
+| 換裝槽 | `cyb_swap_slot_v1`、`cyb_swap_slot_v2` | 同人做的人格面具槽，用起來和伶人差不多。價錢便宜，做工比較粗。 |
+| 標準義眼 | `cyb_standard_eye_100`、`cyb_standard_eye_200`、`cyb_standard_eye_300` | 日常用的義眼，大多數人裝的都是這種。 |
+| 鷹眼 | `cyb_hawk_eye_2`、`cyb_hawk_eye_3`、`cyb_hawk_eye_4` | 崑崙的義眼，槍靈的提示直接疊在視野上，瞄準時不用另外看別的地方。 |
+| 鏡頭 | `cyb_lens_take_2`、`cyb_lens_take_3`、`cyb_lens_final_take` | 萬華鏡的鏡頭義眼，你看到的每個畫面都會變成素材。 |
 | 黑曜 | `cyb_obsidian_sprout`、`cyb_obsidian_bloom` | 蜜腺的全生體眼睛，瞳孔形狀跟著基因譜長，貓系的是豎瞳。掃描不出來，但每週要靠營養劑養著。 |
-| 指向收音義耳 | `cyb_directional_ear_100`、`cyb_directional_ear_200` | 外形和一般人的耳朵沒有差別，卻能把聲音收攏到一個方向，隔著一道牆也聽得見對面的說話聲。（未生效） |
-| 通用獸耳 | `cyb_generic_beast_ear_v1`、`cyb_generic_beast_ear_v2` | 同人做的獸耳，會跟著情緒轉動，想藏也藏不住，在誘惑與表演時有加分，談判與隱瞞（未生效）時反而吃虧。是哪一系的耳朵，看外形與韌體。 |
+| 指向收音義耳 | `cyb_directional_ear_100`、`cyb_directional_ear_200` | 外形和一般人的耳朵沒有差別，卻能把聲音收攏到一個方向。 |
+| 通用獸耳 | `cyb_generic_beast_ear_v1`、`cyb_generic_beast_ear_v2` | 同人做的獸耳，會跟著情緒轉動，想藏也藏不住，在誘惑與表演時有加分，談判時反而吃虧。是哪一系的耳朵，看外形與韌體。 |
 | 生體獸耳 | `cyb_bio_beast_ear_sprout`、`cyb_bio_beast_ear_bloom` | 蜜腺培養的活體獸耳，耳朵是真的在長，情緒完全鎖不住。要靠每週的營養劑養著。 |
-| 月見 | `cyb_moon_viewing_s3`、`cyb_moon_viewing_s5`、`cyb_moon_viewing_full` | 緋櫻的混裝獸耳，機械耳蝸配上活的毛，偶像的標準配備。情緒會從耳朵洩漏出去，可以另外裝抑制器。（未生效） |
-| 囀 | `cyb_warble_lowsugar`、`cyb_warble_halfsugar`、`cyb_warble_fullsugar` | 改造過的聲帶，唱歌與說話都更好聽，高級型號還能模仿聽過的聲音（未生效）。 |
-| 現場 | `cyb_live_scene_take_2`、`cyb_live_scene_take_3` | 萬華鏡的聲帶，歌聲不用經過麥克風就能直接送進直播。（未生效） |
+| 月見 | `cyb_moon_viewing_s3`、`cyb_moon_viewing_s5`、`cyb_moon_viewing_full` | 緋櫻的混裝獸耳，機械耳蝸配上活的毛，偶像的標準配備。情緒會從耳朵洩漏出去。 |
+| 囀 | `cyb_warble_lowsugar`、`cyb_warble_halfsugar`、`cyb_warble_fullsugar` | 改造過的聲帶，唱歌與說話都更好聽。 |
+| 現場 | `cyb_live_scene_take_2`、`cyb_live_scene_take_3` | 萬華鏡的聲帶，給常上台的歌手用。 |
 | 皮下裝甲 | `cyb_subdermal_armor_m2`、`cyb_subdermal_armor_m3`、`cyb_m4_heavy_subdermal` | 把板材植在皮下，外表看不出來，不穿護甲也挨得起打，也不會被特殊效果打壞。代價是皮膚變遲鈍，看起來也沒那麼討喜。 |
-| 甲殼背甲 | `cyb_shell_backplate_sprout`、`cyb_shell_backplate_bloom` | 蜜腺培養的甲殼沿著背長出來，會自己癒合（未生效），掃描也掃不到，身體對刺激的敏感度也不受影響。要靠每週的營養劑養著。 |
+| 甲殼背甲 | `cyb_shell_backplate_sprout`、`cyb_shell_backplate_bloom` | 蜜腺培養的甲殼沿著背長出來，睡一覺時傷口好得比較快，掃描也掃不到，身體對刺激的敏感度也不受影響。要靠每週的營養劑養著。 |
 | 藥泵 | `cyb_drug_pump_100`、`cyb_drug_pump_200`、`cyb_drug_pump_300` | 把一劑藥預先放在身體裡，要用的時候直接注射，不佔快取格，也不必花行動點。劑量用完就要補。 |
-| 腺囊 | `cyb_gland_sac_sprout`、`cyb_gland_sac_bloom` | 長在身體裡的腺體，每週自己分泌一份抑制劑，不用另外去買。（未生效）要靠每週的營養劑養著。 |
-| 濾心 | `cyb_filter_core_200`、`cyb_filter_core_300` | 合成的肝與腎，毒物與藥效造成的負面狀態消退得比一般人快（未生效），常在藥物和毒氣之間跑的人會裝。 |
+| 腺囊 | `cyb_gland_sac_sprout`、`cyb_gland_sac_bloom` | 長在身體裡的腺體，有一格藥泵，可以預裝一劑藥。要靠每週的營養劑養著。 |
+| 濾心 | `cyb_filter_core_200`、`cyb_filter_core_300` | 合成的肝與腎，常在藥物和毒氣之間跑的人會裝。 |
 | 第二心臟 | `cyb_second_heart_bloom`、`cyb_second_heart_fruit` | 全生體的第二顆心臟，多一份循環的餘裕，撐得住更重的傷。要靠每週的營養劑養著。 |
-| 觸覺皮膚 | `cyb_haptic_skin_halfsugar`、`cyb_haptic_skin_fullsugar` | 把皮膚換成高感度的觸覺皮膚，連隔著牆的震動都感覺得到（未生效），社交與誘惑也更有利。代價是每一種刺激都被放大，包括不舒服的那些。 |
+| 觸覺皮膚 | `cyb_haptic_skin_halfsugar`、`cyb_haptic_skin_fullsugar` | 把皮膚換成高感度的觸覺皮膚，社交與誘惑也更有利。代價是每一種刺激都被放大，包括不舒服的那些。 |
 | 蜜肌 | `cyb_honey_skin_sprout`、`cyb_honey_skin_bloom` | 蜜腺的活皮版觸覺皮膚，有體溫，摸起來和真的皮膚沒有差別，但也比較容易受傷。要靠每週的營養劑養著。 |
-| 敏感肌 | `cyb_sensitive_skin_v1`、`cyb_sensitive_skin_v2` | 同人做的敏感肌，只改身上選定的一個部位（未生效），價錢便宜。那個部位的感覺會被放大，是好是壞看用的場合。 |
-| 光學迷彩 | `cyb_optical_camo_200`、`cyb_optical_camo_300` | 皮膚下的外皮與電源配合，按下去就讓人在視線裡隱沒。被打中的時候會當場現形。（未生效） |
-| 星旗 偽裝 | `cyb_m3_camouflage`、`cyb_m4_camouflage` | 星旗軍規的偽裝皮膚，原理和光學迷彩一樣，站著不動時完全不耗電。高階型號被打中之後還能再隱一次。（未生效） |
-| 緋櫻義臂 | `cyb_hizakura_arm_s1`、`cyb_hizakura_arm_s3`、`cyb_hizakura_arm_s5`、`cyb_hizakura_arm_full` | 緋櫻家政課的義臂，出力足夠搬重物，也能裝刃當武器（未生效）。授權是訂閱制的，欠費就會被鎖。 |
-| 星旗 義臂 | `cyb_m1_prosthetic_arm`、`cyb_m2_prosthetic_arm`、`cyb_m3_prosthetic_arm`、`cyb_m4_prosthetic_arm` | 星旗的制式義臂，做工結實，外型不好看，重傷時不容易被打壞。離開星旗的編制時要交回。（未生效） |
+| 敏感肌 | `cyb_sensitive_skin_v1`、`cyb_sensitive_skin_v2` | 同人做的敏感肌，價錢便宜。皮膚的感覺會被放大，是好是壞看用的場合。 |
+| 光學迷彩 | `cyb_optical_camo_200`、`cyb_optical_camo_300` | 皮膚下的外皮與電源配合，按下去就讓人在視線裡隱沒，自己出手攻擊或用道具時會現形。 |
+| 星旗 偽裝 | `cyb_m3_camouflage`、`cyb_m4_camouflage` | 星旗軍規的偽裝皮膚，原理和光學迷彩一樣。 |
+| 緋櫻義臂 | `cyb_hizakura_arm_s1`、`cyb_hizakura_arm_s3`、`cyb_hizakura_arm_s5`、`cyb_hizakura_arm_full` | 緋櫻家政課的義臂，出力足夠搬重物。授權是訂閱制的，欠費就會被鎖。 |
+| 星旗 義臂 | `cyb_m1_prosthetic_arm`、`cyb_m2_prosthetic_arm`、`cyb_m3_prosthetic_arm`、`cyb_m4_prosthetic_arm` | 星旗的制式義臂，做工結實，外型不好看。 |
 | 活皮義臂 | `cyb_living_skin_arm_sprout`、`cyb_living_skin_arm_bloom`、`cyb_living_skin_arm_fruit` | 蜜腺的混裝義臂，骨架是機械的，外面包著活皮，握起來像真的手。機械和活體的接面要小心處理。 |
-| 星旗 義腿 | `cyb_m1_prosthetic_leg`、`cyb_m2_prosthetic_leg`、`cyb_m3_prosthetic_leg` | 星旗的制式義腿，負重比一般人強，裝上電源之後還能多跳一段距離（未生效）。外型樸素，不算好看。 |
-| 花道 | `cyb_ikebana_s3`、`cyb_ikebana_s5`、`cyb_ikebana_full` | 緋櫻的義腿，腳底有靜音墊，走起路來幾乎沒有聲音（未生效），所以做家政課的人最愛。授權鎖在公司手上。 |
+| 星旗 義腿 | `cyb_m1_prosthetic_leg`、`cyb_m2_prosthetic_leg`、`cyb_m3_prosthetic_leg` | 星旗的制式義腿，負重比一般人強。外型樸素，不算好看。 |
+| 花道 | `cyb_ikebana_s3`、`cyb_ikebana_s5`、`cyb_ikebana_full` | 緋櫻的義腿，腳底有靜音墊，做家政課的人最愛。授權鎖在公司手上。 |
 | 兔腳 | `cyb_rabbit_foot_v1`、`cyb_rabbit_foot_v2` | 同人做的義腿，彈跳力特別好，腳踝上還有一圈軟毛。看起來可愛，跳起來也確實輕快。 |
 | 獵犬腿 | `cyb_hound_leg_sprout`、`cyb_hound_leg_bloom` | 蜜腺培養的獵犬腿，跑長距離也不容易累，追逐時佔便宜。要靠每週的營養劑養著。 |
-| 通用尾 | `cyb_generic_tail_v1`、`cyb_generic_tail_v2` | 同人做的尾巴，幫忙維持落地與走窄處時的平衡，也會把情緒洩漏出去（未生效）。是哪一系的尾巴，看外形與韌體。 |
-| 生體尾 | `cyb_bio_tail_sprout`、`cyb_bio_tail_bloom` | 蜜腺培養的活體尾，用的是真的神經，情緒完全鎖不住。（未生效）要靠每週的營養劑養著。 |
-| 九尾 | `cyb_nine_tails_s5`、`cyb_nine_tails_full` | 緋櫻的混裝狐尾，機械的骨架配上活的毛，在舞台上特別上鏡。情緒會從尾巴洩漏出去，可以另外裝抑制器。（未生效） |
-| 生體爪 | `cyb_bio_claw_sprout`、`cyb_bio_claw_bloom` | 從指尖長出來的爪，要用時伸出，不用時收回，動作不花功夫。掃描不到，近戰的時候出其不意（未生效）。 |
-| 貓之手 | `cyb_cat_paw_mod1`、`cyb_cat_paw_mod2`、`cyb_cat_paw_mod3` | 機械做的爪，近戰威力和生體爪差不多，但掃描得到。每場可以爆發一次更猛的攻擊，代價是自己的神經被拉緊一陣子。（未生效） |
-| 蜜月 | `cyb_honeymoon_halfsugar`、`cyb_honeymoon_fullsugar`、`cyb_honeymoon_honey` | 伊甸園的私密改裝，感受更敏銳，也能多藏一點小東西。多半跟著契約一起發，條款寫在橋權裡。（未生效） |
+| 通用尾 | `cyb_generic_tail_v1`、`cyb_generic_tail_v2` | 同人做的尾巴。是哪一系的尾巴，看外形與韌體。 |
+| 生體尾 | `cyb_bio_tail_sprout`、`cyb_bio_tail_bloom` | 蜜腺培養的活體尾，用的是真的神經。要靠每週的營養劑養著。 |
+| 九尾 | `cyb_nine_tails_s5`、`cyb_nine_tails_full` | 緋櫻的混裝狐尾，機械的骨架配上活的毛，在舞台上特別上鏡。 |
+| 生體爪 | `cyb_bio_claw_sprout`、`cyb_bio_claw_bloom` | 從指尖長出來的爪，要用時伸出，不用時收回，動作不花功夫。掃描不到。 |
+| 貓之手 | `cyb_cat_paw_mod1`、`cyb_cat_paw_mod2`、`cyb_cat_paw_mod3` | 機械做的爪，近戰威力和生體爪差不多，但掃描得到。每場可以爆發一次，下一次攻擊多一顆傷害骰，代價是自己的神經被拉緊（感載 +4）。 |
+| 蜜月 | `cyb_honeymoon_halfsugar`、`cyb_honeymoon_fullsugar`、`cyb_honeymoon_honey` | 伊甸園的私密改裝，感受更敏銳。 |
 | 花芯 | `cyb_flower_core_sprout`、`cyb_flower_core_bloom` | 蜜腺培養的額外器官，掃描不到，感受比原本的身體更細緻。要靠每週的營養劑養著。 |
-| 秘密基地 | `cyb_secret_base_v1`、`cyb_secret_base_v2` | 同人做的隱藏空間，搜身時找不到（未生效），走私晶片的人愛用。 |
-| 金絲籠 | `cyb_gilded_cage_halfsugar`、`cyb_gilded_cage_fullsugar` | 一把鎖，鎖上之後那個部位在成人場景裡不能用來連接。鑰匙是一個條件，可能是持約人、一組密碼或一段時間。（未生效） |
-| 再開一次 | `cyb_open_once_more` | 腦後的機師接口，讓機甲多一個武器槽，裝上的武器由機師自己操縱。（未生效） |
-| 白銀出勤包 | `cyb_silver_duty_pack` | 藏在身體裡的急救包，戰鬥中可以替倒下的隊友急救，把他拉回來。（未生效） |
-| 誰教你 | `cyb_who_taught_you` | 登出時不留任何紀錄的甲板（未生效），潛網者用來抹掉自己走過的痕跡。 |
-| 搖籃 | `cyb_cradle` | 頸後、橋旁邊的副處理器，長休時把感載排光，一層餘韻也不留。每週會有一次夢見媽咪。（未生效） |
-| 排好了 | `cyb_all_lined_up` | 戰鬥一開始就替你標出一個敵人第一回合想打誰，替隊友出手時也更順。（未生效） |
-| 空碗 | `cyb_empty_bowl` | 改造過的口與喉，在成人場景裡用口建立連接時，雙方契合得更好，也更容易掌握主動。（未生效） |
-| 不留痕 | `cyb_no_trace` | 潛入時追蹤度的起點壓得很低（未生效），構裝槽與防火牆也比一般甲板多。 |
+| 秘密基地 | `cyb_secret_base_v1`、`cyb_secret_base_v2` | 同人做的隱藏空間，走私晶片的人愛用。 |
+| 金絲籠 | `cyb_gilded_cage_halfsugar`、`cyb_gilded_cage_fullsugar` | 伊甸園的私密改裝，外形是一把小鎖，前面的感受更敏銳。 |
+| 再開一次 | `cyb_open_once_more` | 腦後的機師接口。 |
+| 白銀出勤包 | `cyb_silver_duty_pack` | 藏在身體裡的急救包，戰鬥中可以替自己急救一次。 |
+| 誰教你 | `cyb_who_taught_you` | 潛網者用的甲板。 |
+| 搖籃 | `cyb_cradle` | 頸後、橋旁邊的副處理器。 |
+| 排好了 | `cyb_all_lined_up` | 腦裡的戰術副處理器。 |
+| 空碗 | `cyb_empty_bowl` | 改造過的口與喉。 |
+| 不留痕 | `cyb_no_trace` | 潛入用的甲板，構裝槽與防火牆比一般甲板多。 |
 | 通用手槍框 同人 | `wpn_generic_pistol_frame_v1`、`wpn_generic_pistol_frame_v2` | 同人社團做的手槍框，便宜好改，握把可以拆下來換。新手拿它起步，後來慢慢換零件。 |
 | 通用手槍框 織女 | `wpn_generic_pistol_frame_200`、`wpn_generic_pistol_frame_300` | 織女的手槍框，什麼牌子的零件都吃，適合當混搭的基底。 |
 | 星旗 制式手槍 | `wpn_m1_issue_pistol`、`wpn_m2_issue_pistol`、`wpn_m3_issue_pistol` | 星旗的制式手槍，沒有晶片的槽，所以不會被駭。全套星旗的裝備一起用時不容易卡彈。 |
 | 袖槍 | `wpn_sleeve_gun_master`、`wpn_sleeve_gun_artisan` | 胭脂堂師傅做的小手槍，藏在袖口裡，搜身才找得到。射程短，但出手別人完全沒防備。 |
 | 青鸞 | `wpn_azure_phoenix_3`、`wpn_azure_phoenix_4` | 崑崙的智慧手槍，軟體槽通常裝一個槍靈，會在你瞄準時給提示。也可能被人鎖槍。 |
-| 爆竹 | `wpn_firecracker_mod3`、`wpn_firecracker_max` | 無宿改做的大口徑手槍，聲音很響，子彈能穿過護甲（未生效）。近身時也能開槍，不會被扣分。 |
-| 最後一發 | `wpn_last_shot` | 星旗的手槍，每場戰鬥的第一發特別準。（未生效）槍手結局的報酬。 |
-| 鳴鸞 | `wpn_singing_phoenix` | 崑崙的智慧手槍，只認崑崙的軟體。槍靈可以整個移到另一把槍上，人格不會被重置。（未生效） |
+| 爆竹 | `wpn_firecracker_mod3`、`wpn_firecracker_max` | 無宿改做的大口徑手槍，聲音很響。近身時也能開槍，不會被扣分。 |
+| 最後一發 | `wpn_last_shot` | 星旗的手槍，每場戰鬥的第一發特別準。槍手結局的報酬。 |
+| 鳴鸞 | `wpn_singing_phoenix` | 崑崙的智慧手槍。 |
 | 鋼珠槍 | `wpn_pellet_gun_v1`、`wpn_pellet_gun_v2` | 同人做的小型連發槍，射程中等，近距離也能打。便宜，打起來吵。 |
-| 自動槍 | `wpn_auto_gun_200`、`wpn_auto_gun_300` | 織女的自動槍，除了拿在手上，也能架在砲塔與無人機上。（未生效） |
+| 自動槍 | `wpn_auto_gun_200`、`wpn_auto_gun_300` | 織女的自動槍。 |
 | 飛燕 | `wpn_swallow_3`、`wpn_swallow_4` | 崑崙的智慧衝鋒槍，槍身邊浮著一個報距離的劍靈，也可能被人鎖槍。 |
 | 星旗 衝鋒槍 | `wpn_m3_smg`、`wpn_m4_smg` | 星旗的衝鋒槍，沒有電子零件，所以不會被駭。軍用品，輕便，近距離最好用。 |
 | 泵動霰彈槍 | `wpn_pump_shotgun_street`、`wpn_pump_shotgun_alley` | 近距離威力很大，命中時會把目標往後推一格。巷子裡守門的人常備一把。 |
 | 星旗 霰彈槍 | `wpn_m2_shotgun`、`wpn_m3_shotgun` | 星旗的霰彈槍，突擊女郎最愛用的那一把，槍托上可以貼貼紙。 |
 | 短管 | `wpn_short_barrel_mod3`、`wpn_short_barrel_max` | 無宿改把槍管鋸短的霰彈槍，近距離更兇，偶爾會炸膛傷到自己。 |
-| 星旗 步槍 | `wpn_m2_rifle`、`wpn_m3_rifle`、`wpn_m4_rifle` | 星旗的制式步槍，中遠距離打得穩，高階型號多一個選配槽，可以掛下掛榴彈。（未生效）M4 是軍規，沒有電子零件。 |
+| 星旗 步槍 | `wpn_m2_rifle`、`wpn_m3_rifle`、`wpn_m4_rifle` | 星旗的制式步槍，中遠距離打得穩。M4 是軍規，沒有電子零件。 |
 | 霸下 | `wpn_bixi_3`、`wpn_bixi_4` | 崑崙的智慧步槍，槍靈會協助瞄準，也可能被人鎖槍。 |
-| 燭龍 | `wpn_torch_dragon_3`、`wpn_torch_dragon_4` | 崑崙的雷射步槍，沒有子彈，靠電池發射，命中的地方會燒起來。（未生效） |
+| 燭龍 | `wpn_torch_dragon_3`、`wpn_torch_dragon_4` | 崑崙的雷射步槍，靠電池發射，命中的地方會燒起來。 |
 | 星旗 狙擊槍 | `wpn_m3_sniper_rifle`、`wpn_m4_sniper_rifle` | 星旗的狙擊槍，瞄準的動作已經包含在一槍裡，遠距離打得準，近身用就不太好。M4 是軍規，沒有電子零件。 |
 | 白虹 | `wpn_white_rainbow_3`、`wpn_white_rainbow_4` | 崑崙的智慧狙擊槍，槍靈是個老成的劍靈，會在開槍前給你提示。也可能被人鎖槍。 |
-| 雪見 | `wpn_snow_viewing_s5`、`wpn_snow_viewing_full` | 緋櫻家政課執事用的狙擊槍，平常收在琴盒裡。授權鎖握在公司手上。（未生效） |
+| 雪見 | `wpn_snow_viewing_s5`、`wpn_snow_viewing_full` | 緋櫻家政課執事用的狙擊槍，平常收在琴盒裡。 |
 | 星旗 輕機槍 | `wpn_m3_lmg`、`wpn_m4_lmg` | 星旗的輕機槍，彈匣大，可以掃射壓制一整片位置。M4 是軍規，沒有電子零件。 |
 | 轟天 | `wpn_sky_blaster_mod3`、`wpn_sky_blaster_max` | 無宿改的輕機槍，火力猛，命中骰擲出自然 1 時炸膛。 |
-| 星旗 榴彈發射器 | `wpn_m3_grenade_launcher`、`wpn_m4_grenade_launcher` | 星旗的榴彈發射器，爆炸會波及相鄰的兩格。也可以改成掛在步槍下。（未生效） |
+| 星旗 榴彈發射器 | `wpn_m3_grenade_launcher`、`wpn_m4_grenade_launcher` | 星旗的榴彈發射器，爆炸會波及相鄰的兩格。 |
 | 煙花 | `wpn_fireworks_shell_mod3`、`wpn_fireworks_shell_max` | 無宿改的熱能榴彈砲，爆炸會燒到相鄰的兩格。偶爾會炸膛，連自己也被燒到。 |
 | 拼裝電磁手槍 | `wpn_jury_em_pistol_v1`、`wpn_jury_em_pistol_v2` | 同人拼出來的電磁手槍，打中後義體與智慧武器會暫時失效，專門用來對付改造過的人。 |
 | 雷公 | `wpn_thunder_god_3`、`wpn_thunder_god_4` | 崑崙的電磁步槍，打中後義體與智慧武器會暫時失效，是對付機甲的選擇。 |
 | 自製感官彈槍 | `wpn_homemade_neural_gun_v1`、`wpn_homemade_neural_gun_v2` | 同人自製的感官彈槍，打進去的是一陣神經信號，不會留下傷口，對沒有橋的人無效。做工粗，偶爾會卡彈。 |
 | 甜夢 | `wpn_sweet_dream_lowsugar`、`wpn_sweet_dream_halfsugar`、`wpn_sweet_dream_fullsugar` | 伊甸園的感官彈槍，街上人手一把，把一陣神經信號灌進對方腦裡。對沒有橋的人無效。 |
 | 蜜吻 | `wpn_honey_kiss_fullsugar`、`wpn_honey_kiss_honey` | 伊甸園的感官彈槍，打進去的是一陣快感，不傷身，感載卻會一路堆高。對沒有橋的人無效。 |
-| 朧月 | `wpn_hazy_moon_s5`、`wpn_hazy_moon_full` | 緋櫻巡查配的感官彈槍，彈匣是粉紅色的，授權鎖握在公司手上。（未生效） |
+| 朧月 | `wpn_hazy_moon_s5`、`wpn_hazy_moon_full` | 緋櫻巡查配的感官彈槍，彈匣是粉紅色的。 |
 | 晚安 | `wpn_good_night_lowsugar`、`wpn_good_night_halfsugar` | 口紅大小的電擊器，貼身使用，碰到對方就放電。對沒有橋的人無效。 |
-| 電擊鞭 | `wpn_shock_whip_200`、`wpn_shock_whip_300` | 電擊鞭，命中時會把目標往自己拉近一格。（未生效）對沒有橋的人無效。 |
-| 藤 | `wpn_rattan_s5`、`wpn_rattan_full` | 緋櫻鎮壓班用的電擊鞭，揮出去帶著粉紅色的電光，授權鎖握在公司手上。（未生效） |
-| 甩棍 | `wpn_baton_m1`、`wpn_baton_m2` | 星旗的甩棍，收起來可以塞進口袋，揮出去沒有聲音，打中也不容易讓人當場倒下（未生效）。 |
+| 電擊鞭 | `wpn_shock_whip_200`、`wpn_shock_whip_300` | 電擊鞭，對沒有橋的人無效。 |
+| 藤 | `wpn_rattan_s5`、`wpn_rattan_full` | 緋櫻鎮壓班用的電擊鞭，揮出去帶著粉紅色的電光。 |
+| 甩棍 | `wpn_baton_m1`、`wpn_baton_m2` | 星旗的甩棍，收起來可以塞進口袋，揮出去沒有聲音。 |
 | 柳葉刀 | `wpn_willow_saber_novice`、`wpn_willow_saber_master`、`wpn_willow_saber_artisan` | 胭脂堂師傅做的刀，沒有電子零件，揮出去沒有聲音。越高級的型號越講究做工。 |
-| 電磁撬棍 | `wpn_em_crowbar_v2`、`wpn_em_crowbar_v3` | 同人做的撬棍，平常拿來拆東西，打中人時會讓義體與智慧武器暫時失效，對機器特別有效。（未生效） |
+| 電磁撬棍 | `wpn_em_crowbar_v2`、`wpn_em_crowbar_v3` | 同人做的撬棍，平常拿來拆東西。 |
 | 長刀 | `wpn_long_blade_artisan`、`wpn_long_blade_grandmaster` | 胭脂堂的長刀，鋒利，能切進護甲，揮出去沒有聲音。 |
-| 散華 | `wpn_scatter_blossom_s5`、`wpn_scatter_blossom_full` | 緋櫻家政課的配刀，授權鎖握在公司手上。（未生效）配上單分子刃時，切得更深。（未生效） |
-| 電漿劍 | `wpn_plasma_sword_knight`、`wpn_plasma_sword_lord` | 黑泉騎士用的電漿劍，比一個人還高，很重，砍中的地方會燒起來（未生效）。黑泉不賣，只會從騎士身上掉下來。 |
+| 散華 | `wpn_scatter_blossom_s5`、`wpn_scatter_blossom_full` | 緋櫻家政課的配刀。 |
+| 電漿劍 | `wpn_plasma_sword_knight`、`wpn_plasma_sword_lord` | 黑泉騎士用的電漿劍，比一個人還高，很重，砍中的地方會燒起來。黑泉不賣，只會從騎士身上掉下來。 |
 | 一般服裝 | `arm_general_clothes_1`、`arm_general_clothes_2` | 日常的上衣，外觀看外皮，也能在暗袋裡塞一片插板。街上最常見的穿著。 |
 | 夾克 | `arm_jacket_1`、`arm_jacket_2` | 街頭常見的夾克，穿起來不顯眼，口袋也能多藏幾樣東西。 |
 | 長外套 | `arm_long_coat_2`、`arm_long_coat_3` | 長度到小腿的外套，底下能藏不少東西。扣上時，裡面穿得多暴露都看不出來。 |
 | 特攻服 | `arm_tokkou_uniform_1`、`arm_tokkou_uniform_2`、`arm_tokkou_uniform_3` | 特攻姬的裁縫做的外套，背後有刺繡。配上刺繡的特攻外皮，特攻姬一看就知道是真貨。 |
 | 軍裝外套 | `arm_uniform_coat_2`、`arm_uniform_coat_3` | 胸前有掛勳章版型的軍裝外套，配畫報系的外皮最好看。 |
-| 荒地斗篷 | `arm_wasteland_cloak_1`、`arm_wasteland_cloak_2` | 走荒地用的斗篷，裝上電源之後有降溫效果，沙塵、強光與高溫都比較不受影響。（未生效） |
+| 荒地斗篷 | `arm_wasteland_cloak_1`、`arm_wasteland_cloak_2` | 走荒地用的斗篷。 |
 | 工裝連身服 | `arm_work_coverall_1`、`arm_work_coverall_2` | 星旗的工裝連身服，髒了不顯，在工地、鏽帶與骨場穿著，風格不會因為弄髒而掉。 |
-| 企業套裝 | `arm_corp_suit_2`、`arm_corp_suit_3` | 織女的企業套裝，穿著灰西裝這類外皮時，冠冕區的門口不會多看你一眼。（未生效） |
+| 企業套裝 | `arm_corp_suit_2`、`arm_corp_suit_3` | 織女的企業套裝。 |
 | 防彈衣 | `arm_body_armor_1`、`arm_body_armor_2`、`arm_body_armor_3` | 星旗的防彈衣，穿在上身擋子彈，是最普通的護具。 |
 | 貼身防彈內襯 | `arm_slim_armor_liner_2`、`arm_slim_armor_liner_3` | 穿在上身衣服底下，看不出來，也沒有威脅感，被看到也不算露出護甲。 |
 | 防彈皮背心 | `arm_ballistic_leather_vest_2`、`arm_ballistic_leather_vest_3` | 同人做的皮背心，穿在最外面，外皮的風格與威脅感都算進去。 |
 | 戰術背心 | `arm_tactical_vest_2`、`arm_tactical_vest_3` | 星旗的戰術背心，前面掛滿了袋子，比一般防彈衣多幾格快取。 |
 | 獵兵背心 | `arm_ranger_vest_3`、`arm_ranger_vest_4` | 星旗給獵兵用的背心，快取格比戰術背心更多，也擋得更多。 |
-| 槍靈背心 | `arm_gunspirit_vest_3`、`arm_gunspirit_vest_4` | 崑崙的背心，裡面的晶片跟崑崙的智慧槍連線，隊友的畫面上看得到你的彈匣與感載。（未生效）資料會回傳崑崙，也可能被駭。 |
-| 重甲 | `arm_heavy_armor_3`、`arm_heavy_armor_4` | 星旗的重甲，整身都是板材，擋得住大部分的東西，但很重，不能再穿外套。致動器與電源都裝上才算動力化。（未生效） |
-| 動力甲 | `arm_power_armor_3`、`arm_power_armor_4` | 星旗的動力甲，電源開著時不再算重甲，動作和一般人差不多，電用完就變回一身鐵殼。（未生效） |
+| 槍靈背心 | `arm_gunspirit_vest_3`、`arm_gunspirit_vest_4` | 崑崙的背心，裡面的晶片跟崑崙的智慧槍連線。 |
+| 重甲 | `arm_heavy_armor_3`、`arm_heavy_armor_4` | 星旗的重甲，整身都是板材，擋得住大部分的東西，但很重，不能再穿外套。 |
+| 動力甲 | `arm_power_armor_3`、`arm_power_armor_4` | 星旗的動力甲。 |
 | 聖騎儀仗甲 | `arm_paladin_dress_armor_3`、`arm_paladin_dress_armor_4` | 黑泉規格的儀仗甲，連頭盔都包含在裡面，不用再戴別的帽子。外皮露在最外面，騎士的氣派靠它撐。 |
-| 熔接作業甲 | `arm_welder_armor_2`、`arm_welder_armor_3`、`arm_welder_armor_4` | 無宿改拿熔接工的裝備改的重甲，致動器讓搬重物與破門更有力，面罩擋得住強光。（未生效） |
-| 緋櫻裝甲女僕服 | `arm_hizakura_armored_maid_3`、`arm_hizakura_armored_maid_4` | 緋櫻家政課的裝甲女僕服，外表是制服，襯裙與圍裙口袋都能藏東西。原廠全套穿著時，授權鎖也是全套的。（未生效） |
-| 白手套裝甲女僕服 | `arm_whiteglove_armored_maid_3`、`arm_whiteglove_armored_maid_4` | 女僕公會做的裝甲女僕服，襯裙與圍裙口袋都能藏東西，材料夠好時，過得了嚴格的掃描。（未生效） |
+| 熔接作業甲 | `arm_welder_armor_2`、`arm_welder_armor_3`、`arm_welder_armor_4` | 無宿改拿熔接工的裝備改的重甲。 |
+| 緋櫻裝甲女僕服 | `arm_hizakura_armored_maid_3`、`arm_hizakura_armored_maid_4` | 緋櫻家政課的裝甲女僕服，外表是制服，襯裙與圍裙口袋都能藏東西。 |
+| 白手套裝甲女僕服 | `arm_whiteglove_armored_maid_3`、`arm_whiteglove_armored_maid_4` | 女僕公會做的裝甲女僕服，襯裙與圍裙口袋都能藏東西。 |
 | 女僕長禮服 | `arm_headmaid_gown_3`、`arm_headmaid_gown_4` | 公會席次的訂製禮服，長裙底下藏得下兩把長刀，輕輕走動也不會被發現。 |
 | 執事燕尾服 | `arm_butler_tailcoat_3`、`arm_butler_tailcoat_4` | 緋櫻家政課的執事服，燕尾底下只有一層輕甲，穿起來和一般西裝差不多。 |
 | 高訂禮服 | `arm_couture_gown_3`、`arm_couture_gown_4` | 玻璃岸的工坊做的高訂禮服，不裝板材也能穿出門。裝了板材就能擋東西，但風格會掉一些。 |
 | 裝甲西裝 | `arm_armored_suit_3`、`arm_armored_suit_4` | 織女的裝甲西裝，企業風格，冠冕區的保鏢穿的就是這一種。 |
 | 天上天下 | `arm_heaven_and_earth_3`、`arm_heaven_and_earth_4` | 特攻服加上裝甲的版本，背上的字要特攻姬認可才能繡。 |
-| 變身手環 | `arm_transform_bracelet_2`、`arm_transform_bracelet_3`、`arm_transform_bracelet_4` | 鎮溺隊的制式裝備。平常只是一個手環，需要時花一點動作展開成一件裝甲制服。（未生效） |
-| 面具 | `arm_mask_1`、`arm_mask_2` | 遮住臉的面具，別人想認出你變得比較難。（未生效） |
+| 變身手環 | `arm_transform_bracelet_2`、`arm_transform_bracelet_3`、`arm_transform_bracelet_4` | 鎮溺隊的制式裝備。看起來只是一個手環。 |
+| 面具 | `arm_mask_1`、`arm_mask_2` | 遮住臉的面具。 |
 | 戰術頭盔 | `arm_tactical_helmet_2`、`arm_tactical_helmet_3` | 星旗的戰術頭盔，擋頭部的子彈，但戴起來不太好看。 |
-| 濾毒面罩 | `arm_gas_mask_2`、`arm_gas_mask_3` | 擋住從呼吸進來的毒與窒息類的狀態，進毒氣區時一定要戴。（未生效） |
+| 濾毒面罩 | `arm_gas_mask_2`、`arm_gas_mask_3` | 遮住口鼻的面罩。 |
 | 投影面罩「SKIN」 | `arm_projection_mask_skin_2`、`arm_projection_mask_skin_3` | 夜鶯的投影面罩，戴上去之後臉被一張皮蓋住，虛擬主播風格的「戴著皮」就是它。晶片可能被駭。 |
-| 密封服 | `arm_sealed_suit_2`、`arm_sealed_suit_3` | 整套密封的服裝，擋毒氣、粉塵、低溫、高溫與輻射這類環境，電源撐得了幾個小時。（未生效）擋不住一般傷害。 |
+| 密封服 | `arm_sealed_suit_2`、`arm_sealed_suit_3` | 整套密封的服裝。擋不住一般傷害。 |
 | 蛛絲密封服 | `arm_spidersilk_sealed_suit_3`、`arm_spidersilk_sealed_suit_4` | 蜜腺用蛛絲織出來的密封服，輕，掃描不到，沒有沉溺成本。要靠每週的營養劑養著。 |
-| 打歌服 | `arm_idol_costume_2`、`arm_idol_costume_3` | 偶像上台穿的衣服，跳舞時不會因為服裝而吃虧。（未生效） |
-| 護士服 | `arm_nurse_uniform_1`、`arm_nurse_uniform_2` | 護士穿的制服，口袋放得下醫療包，用的時候不佔快取格。（未生效） |
+| 打歌服 | `arm_idol_costume_2`、`arm_idol_costume_3` | 偶像上台穿的衣服。 |
+| 護士服 | `arm_nurse_uniform_1`、`arm_nurse_uniform_2` | 護士穿的制服，口袋放得下醫療包。 |
 | 修女服 | `arm_nun_habit_2`、`arm_nun_habit_3` | 修女穿的長袍，袍子裡能藏幾樣東西。 |
 | 巫女裝束 | `arm_miko_outfit_2`、`arm_miko_outfit_3` | 巫女的裝束，寬大的袖子能藏小東西。 |
 | 旗袍 | `arm_qipao_2`、`arm_qipao_3` | 開衩的旗袍，腿的動作不受限制，袖口與腿環也能藏小東西。 |
@@ -1603,7 +1603,7 @@
 | 「靜音」 | `drug_silence` | 夜鶯 | II | 橋的防火牆 +2 | 一場戰鬥，或一次潛入 | 夜鶯的回報後門：在夜鶯的子網裡，追蹤度從 +10 開始 | 5；防火牆 −1（3 天） | 2（1.5＋0.5） | 0 | 登記 | 130 |
 | 「通宵 MAX」 | `drug_all_nighter_max` | 萬華鏡 | IV | 輿論戰裡每回合的編輯點 +1（算在全身 +1 裡）；開場手牌 +1 | 一場輿論戰 | 到下一次睡一覺之前定力 −2；那一次睡一覺的回復率 −20% | 15；編輯點 −1、定力 −1（5 天） | 4（3＋1） | 0 | 違禁 | 1,440 |
 | 「上鏡」 | `drug_camera_ready` | 萬華鏡 | I | 表演 +2。主播開播前吃 | 4 小時 | 沒有 | 4；表演 −2（3 天） | 1 | 0 | 自由 | 35 |
-| 「睡蓮」 | `drug_water_lily` | 蜜腺 | II | 只在戰鬥外用：下在飲料裡或噴在臉上，對方定力 DC 16，失敗就睡兩個小時（未生效） | 2 小時 | 對方醒來宿醉，第一個時段所有檢定 −1 | 對方 +2 | 1.5 | 0 | 許可 | 100 |
+| 「睡蓮」 | `drug_water_lily` | 蜜腺 | II | 只在戰鬥外用：下在飲料裡或噴在臉上 | 2 小時 | 對方醒來宿醉，第一個時段所有檢定 −1 | 對方 +2 | 1.5 | 0 | 許可 | 100 |
 | 「蝶粉」 | `drug_butterfly_powder` | 蜜腺 | II | 別人看到的沉溺低一段；隱匿 +2 | 4 小時 | 敏感度 +10 | 6；別人看到的沉溺高一段（3 天） | 2（1.5＋0.5） | 0 | 登記 | 100 |
 | 軟著陸樣品 | `drug_soft_landing_sample` | 蜜腺 | III | 一次長休就過完一次戒斷（QUESTS `rg_haze`；樣品一份三劑，一份算一件） | 一次長休 | 醒來沉溺 +1 | 沒有（暫定，原文沒寫） | 2 | 0 | 許可 | 320 |
 
@@ -1627,7 +1627,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 感官彈 | `ammo_neural_round` | I | 改成神經傷害（感載）：傷害骰少一顆，無視護甲，對沒有橋的目標無效 | 手槍、衝鋒槍、霰彈槍、步槍、狙擊槍、輕機槍 | 1 | 0 | 自由 | 40 |
 | 電磁彈 | `ammo_em_round` | I | 改成電磁傷害：傷害骰少一顆，命中後目標的義體與智慧武器失效一回合，對機器、無人機、機甲加倍 | 手槍、衝鋒槍、霰彈槍、步槍、狙擊槍、輕機槍 | 2 | 0 | 許可 | 80 |
 | 燃燒彈 | `ammo_incendiary_round` | I | 改成熱能傷害：傷害骰少一顆，無視一半護甲，命中後燃燒兩回合各 1d6 | 霰彈槍、步槍、輕機槍、重武器 | 2 | 0 | 許可 | 80 |
-| 蜜彈 | `ammo_honey_round` | I | 改成快感傷害：傷害骰少兩顆，造成感載並推高沉溺，定力擋得掉沉溺那一部分（未生效）；對沒有橋的目標無效 | 手槍、衝鋒槍、感官彈槍 | 2 | 0 | 違禁 | 120 |
+| 蜜彈 | `ammo_honey_round` | I | 改成快感傷害：傷害骰少兩顆，造成感載並推高沉溺；對沒有橋的目標無效 | 手槍、衝鋒槍、感官彈槍 | 2 | 0 | 違禁 | 120 |
 
 - 一個彈匣只能裝一種彈。換彈種照換彈算（1 點行動點，COMBAT 1.3 節）。
 - 重武器只用得了穿甲彈與燃燒彈。
@@ -1650,7 +1650,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 東西 | id | 牌子 | 級 | 效果 | 份量 | 大小 | 合法 | 價 |
 |---|---|---|---|---|---|---|---|---|
 | 急救凝膠（膠） | `it_medgel` | 織女 | I～IV | 立刻回生命值：I 8、II 12、III 16、IV 24。止血，傷口算處理過（[DOWNTIME](../systems/DOWNTIME.md) 2.2 節）。自己用 1 點行動點，替相鄰的隊友用 2 點 | 2／3／4／6 | 0 | 自由／自由／許可／違禁 | 40／140／430／1,620 |
-| 冷卻劑（冰） | `it_coolant` | 蜜腺 | I～IV | 立刻消一層餘韻，並排掉感載：I 4、II 8、III 12；IV 消兩層、排 12。之後一小時敏感度 −20，深檔與全檔可能開不了。（未生效）成癮 2（戒斷：敏感度 −10，3 天） | 3／4／5／7（各含副作用 1） | 0 | 自由／自由／許可／違禁 | 45／150／480／1,800 |
+| 冷卻劑（冰） | `it_coolant` | 蜜腺 | I～IV | 立刻消一層餘韻，並排掉感載：I 4、II 8、III 12；IV 消兩層、排 12。之後一小時敏感度 −20，同步開不到深檔與全檔。成癮 2（戒斷：敏感度 −10，3 天） | 3／4／5／7（各含副作用 1） | 0 | 自由／自由／許可／違禁 | 45／150／480／1,800 |
 | M2 止血針 | `it_stop_bleed` | 星旗 | II | 解除流血；不回生命值 | 3 | 0 | 自由 | 140 |
 | 醒腦針「拍醒」 | `it_wake_up` | 織女 | II | 解除暈眩 | 3 | 0 | 自由 | 140 |
 | 抑制劑 | `it_suppressant` | 蜜腺 | I | 沉溺的下限 −10，到下週一；服用後一天之內，別人看到的沉溺低一段。停藥一週後下限 +15，持續兩週（[CYBERWARE](CYBERWARE.md) 第 2 節）。沉溺 100 以上無效。是每週帳單的一項（[DOWNTIME](../systems/DOWNTIME.md) 3.4 節） | —（長期） | 0 | 自由 | 80／週（LIFE 1.2 定價） |
@@ -1662,7 +1662,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | M84 閃光彈 | `it_flashbang` | 星旗 | I～IV | 不造成傷害。兩格裡的人過定力：I DC 13，失敗的人下一回合少 1 點行動點；II DC 16，同 I；III DC 16，失敗的人暈眩（下一回合行動點 −2）；IV DC 19，同 III | 2／3／4／6 | 1 | 自由／自由／許可／違禁 | 70／230／720／2,700 |
 | 煙霧彈 | `it_smoke` | 無牌 | I～III | 不造成傷害。我方或敵方的格子變成打不破的半掩體（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 2.5 節）：I 一格兩回合、II 一格三回合、III 兩格兩回合 | 2／3／4 | 1 | 自由／自由／許可 | 60／200／640 |
 | 一綑炸藥 | `it_dynamite_bundle` | 無牌 | III | 祭典組的煙火炸藥。熱能 3d6，打兩格；那兩格的遮蔽各降一級 | 4 | 2 | 違禁 | 640 |
-| 鎖橋器 | `it_bridge_lock` | 夜鶯 | II | 制伏時代替束帶（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 第 7 節），並關掉對方的橋：不能快駭、不能耳語、不能潛入，持約人也不能遠端叫醒他（未生效） | 3 | 1 | 登記 | 260 |
+| 鎖橋器 | `it_bridge_lock` | 夜鶯 | II | 制伏時代替束帶（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 第 7 節），並關掉對方的橋：不能快駭、不能耳語 | 3 | 1 | 登記 | 260 |
 | 一次性偵察機「紙鶴」 | `it_scout_drone_paper_crane` | 織女 | I～II | 放出（1 點行動點）之後立刻標記一個敵人：隊友打他 +2，到他下次過載或戰鬥結束（I）。II 另外讓同一格的人到戰鬥結束不受黑暗影響。用掉就掉下來，不算進同時連得住的台數 | 2／3 | 0 | 自由 | 55／180 |
 | 等身立牌 | `it_lifesize_standee` | 同人 | II | 社團做的全息立牌，放在我方一格（1 點行動點）。下一次瞄準那一格的攻擊打在立牌上，立牌倒下 | 3 | 2 | 自由 | 140 |
 | 腳本「本子橡皮擦」 | `it_script_eraser` | 同人 | I～IV | 擦痕跡：追蹤度 I −10、II −15、III −20、IV −30。只在有追蹤度的地方有用（委託的內海段、沉船帶）。資料 `it_script_eraser_1`～`4`（⚠ 資料的份量一律 0，與右欄的 2／3／4／6 不一致） | 2／3／4／6 | 0 | 自由／自由／許可／違禁 | 65／210／670／2,520 |
@@ -1670,12 +1670,12 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 腳本「回填包」 | `it_script_backfill` | 夜鶯 | I～IV | RAM 立刻回 I 2、II 3、III 4、IV 6 點，不超過上限。不改每回合的回復 | 2／3／4／6 | 0 | 自由／自由／許可／違禁 | 120／390／1,250／4,680 |
 | 腳本「退熱貼」 | `it_script_cooldown_patch` | 織女 | I～IV | 排掉自己或一名隊友的感載：I 8、II 12、III 16、IV 24。網內的冷卻劑 | 2／3／4／6 | 0 | 自由／自由／許可／違禁 | 80／270／860／3,240 |
 | 腳本「開明」 | `it_script_enlighten` | 崑崙 | I～IV | 做一次「破解」，沒有主控也能用，照管理行動加追蹤度。檢定 I +2、II +4、III +6、IV +10 | 2／3／4／6 | 0 | 違禁 | 100／330／1,060／3,960 |
-| 腳本「干擾彈」 | `it_script_jammer` | 聖堂 | I～IV | 干擾：一個敵人的一個構裝停用一回合（在現實是一件義體或智慧武器）（未生效）。檢定 `1d20 ＋ mod(智識) ＋ 介面` 對防火牆。II 檢定 +2；III 停用兩回合；IV 停用兩回合且檢定 +4 | 2／3／4／6 | 0 | 違禁 | 110／360／1,150／4,320 |
-| 腳本「迴圈攝影機」 | `it_script_loop_camera` | 萬華鏡 | I～II | 一個敵人到他的下一回合結束看不到你：你的化身在他的畫面裡停在十秒前，他不能選你當目標。（未生效）II 改成兩個敵人。現實：一台攝影機重播十秒前的畫面一個場景，那台攝影機看守的區域隱匿檢定 +2 | 2／3 | 0 | 登記 | 110／360 |
-| 腳本「誤報」 | `it_script_false_alarm` | 萬華鏡 | I～II | 追蹤度到 30 或 60 時加入的那一隻，晚一回合到。（未生效）II 晚兩回合。現實：讓剛觸發的一個警報不響，這一次警戒不上升；戰鬥中，敵人的「呼叫增援」晚一回合到 | 2／3 | 0 | 登記 | 110／360 |
+| 腳本「干擾彈」 | `it_script_jammer` | 聖堂 | I～IV | 干擾：一個敵人的一個構裝停用一回合（在現實是一件義體）。檢定 `1d20 ＋ mod(智識) ＋ 介面` 對防火牆。II 檢定 +2；III 停用兩回合；IV 停用兩回合且檢定 +4 | 2／3／4／6 | 0 | 違禁 | 110／360／1,150／4,320 |
+| 腳本「迴圈攝影機」 | `it_script_loop_camera` | 萬華鏡 | I～II | 一個敵人到他的下一回合結束看不到你：你的化身在他的畫面裡停在十秒前，他不能選你當目標。II 持續兩回合。現實：一台攝影機重播十秒前的畫面一個場景，那台攝影機看守的區域隱匿檢定 +2 | 2／3 | 0 | 登記 | 110／360 |
+| 腳本「誤報」 | `it_script_false_alarm` | 萬華鏡 | I～II | 追蹤度到 30 或 60 時加入的那一隻，晚一回合到。II 晚兩回合。現實：讓剛觸發的一個警報不響，這一次警戒不上升；戰鬥中，敵人的「呼叫增援」晚一回合到 | 2／3 | 0 | 登記 | 110／360 |
 | 腳本「斷藥」 | `it_script_cut_dose` | 蜜腺 | I～II | 一個敵人到他的下一回合結束排不掉感載，除錯與回復對他都沒有效果。II 持續兩回合。檢定同干擾彈。現實：目標的藥泵與冷卻迴路停兩回合，這段時間他排不掉感載，戰鬥藥的效果也暫停 | 2／3 | 0 | 違禁 | 90／300 |
-| 腳本「現形」 | `it_script_reveal` | 萬華鏡 | I～II | 照出一個隱形的化身，到你的下一回合結束都看得見、打得到。II 一次照出相鄰兩格裡的全部。（未生效）現實：目標的光學迷彩與聲紋偽裝失效到他的下一回合結束 | 2／3 | 0 | 違禁 | 110／360 |
-| 腳本「共振」 | `it_script_resonance` | 同人 | I～II | 神經：一個敵人受 1d6 感載，他身上每有一層餘韻再 +2。II 每層 +3。檢定同干擾彈；現實照同樣的數字。怪癖：目標身上沒有餘韻時，你自己受 2 點感載（未生效） | 2／3 | 0 | 自由 | 65／210 |
+| 腳本「現形」 | `it_script_reveal` | 萬華鏡 | I～II | 照出一個隱形的化身（解除光學迷彩）。現實：目標的光學迷彩與聲紋偽裝失效到他的下一回合結束 | 2／3 | 0 | 違禁 | 110／360 |
+| 腳本「共振」 | `it_script_resonance` | 同人 | I～II | 神經：一個敵人受 1d6 感載，檢定同干擾彈；現實照同樣的數字。 | 2／3 | 0 | 自由 | 65／210 |
 
 **日用品**（照 LIFE 1.2 節定價，不算在上面的條目裡）
 
@@ -1746,13 +1746,13 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 
 | 工具 | id | 誰用 | 牌子 | 級 | 效果 | 份量 | 大小 | 合法 | 價 |
 |---|---|---|---|---|---|---|---|---|---|
-| 醫療包 | `tool_medkit` | 改造師、所有人 | 織女 | I～III | 急救的醫療檢定 I +1、II +2、III +3（[DOWNTIME](../systems/DOWNTIME.md) 3.1 節）。一包用 5 次。戰鬥中急救花 2 點行動點（手術刀 1 點）（未生效） | 0.5／1／1.5 | 1 | 自由／自由／許可 | 80／270／860 |
+| 醫療包 | `tool_medkit` | 改造師、所有人 | 織女 | I～III | 急救的醫療檢定 I +1、II +2、III +3（[DOWNTIME](../systems/DOWNTIME.md) 3.1 節）。一包用 5 次。 | 0.5／1／1.5 | 1 | 自由／自由／許可 | 80／270／860 |
 | 義體工具組 | `tool_cyber_toolkit` | 改造師 | 織女 | II～III | 不用工作台就能拆戰利品上的義體。III 另外義體學 +1 | 1／1.5 | 2 | 登記／許可 | 450／1,440 |
-| 破解器 | `tool_cracker` | 改造師、潛網者、所有人 | 同人 | II～III | 對鎖的檢定：電子鎖的介面、解授權鎖的義體學，II +2、III +3（[CYBERWARE](CYBERWARE.md) 第 5 節）。電子鎖要走到鎖的旁邊開。怪癖：每次失敗，同人社團的標誌會留在鎖上（未生效） | 1／1.5 | 0 | 違禁 | 350／1,120 |
+| 破解器 | `tool_cracker` | 改造師、潛網者、所有人 | 同人 | II～III | 對鎖的檢定：電子鎖的介面、解授權鎖的義體學，II +2、III +3（[CYBERWARE](CYBERWARE.md) 第 5 節）。 | 1／1.5 | 0 | 違禁 | 350／1,120 |
 | 開鎖工具 | `tool_lockpick_set` | 所有人 | 無牌 | I～II | 機械鎖的機械 I +1、II +2 | 0.5／1 | 0 | 登記 | 35／120 |
-| 機械工具組 | `tool_mech_toolkit` | 機師、所有人 | 星旗 | I～III | 在工作台以外換武器、護甲與無人機的零件，修被打壞的護甲（未生效）；不在工作台時機械 −2，工具組 I +1、II +2、III +3 | 0.5／1／1.5 | 2 | 自由／自由／許可 | 80／270／860 |
+| 機械工具組 | `tool_mech_toolkit` | 機師、所有人 | 星旗 | I～III | 在工作台以外換武器、護甲與無人機的零件；不在工作台時機械 −2，工具組 I +1、II +2、III +3 | 0.5／1／1.5 | 2 | 自由／自由／許可 | 80／270／860 |
 | 攜帶式工作台 | `tool_portable_workbench` | 機師、改造師 | 織女 | II | 在任何地方換零件，不吃不在工作台的 −2；不能組新的 | 1 | 3 | 自由 | 450 |
-| 鑑定儀 | `tool_appraiser` | 所有人 | 崑崙 | II～III | 鑑定二手件與黑市的貨，看出後門與追蹤器（[TRADE](../systems/TRADE.md) 6.3、8.1 節）：II +2、III +3。鑑定過的東西崑崙也知道（未生效） | 1／1.5 | 1 | 自由／許可 | 550／1,760 |
+| 鑑定儀 | `tool_appraiser` | 所有人 | 崑崙 | II～III | 鑑定二手件與黑市的貨，看出後門與追蹤器（[TRADE](../systems/TRADE.md) 6.3、8.1 節）：II +2、III +3。 | 1／1.5 | 1 | 自由／許可 | 550／1,760 |
 | 手持掃描器 | `tool_handheld_scanner` | 所有人 | 夜鶯 | II | 你掃別人，等於強度 2 的掃描（[EQUIPMENT](EQUIPMENT.md) 6.3 節）。戰鬥中每回合一次、不花行動點：看視線內一個目標的生命、感載、餘韻層數、護甲與身上的義體清單 | 1 | 1 | 登記 | 650 |
 | 板子 | `tool_board` | 潛網者、所有人 | 織女 | I | 不連橋的終端（[LIFE](../world/LIFE.md) 第 7 節）。用它查東西不留橋的紀錄 | 0.5 | 0 | 自由 | 140 |
 | 跳線 | `tool_jumper_cable` | 潛網者 | 同人 | II | 從實體的資料埠潛入，不走無線：這次潛入追蹤度從 −5 開始（最低 0），每次快駭的追蹤度少 1。身體要待在資料埠旁 | 1 | 0 | 登記 | 110 |
@@ -1760,10 +1760,10 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 遙控台 | `tool_remote_console` | 機師 | 織女 | II～III | 指揮無人機的操縱 II +2、III +3（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 9.1 節） | 1／1.5 | 1 | 自由／許可 | 450／1,440 |
 | 無人機維修包 | `tool_drone_repair_kit` | 機師 | 星旗 | II | 戰後不回工作台，修好一台被擊落的無人機：機械 DC 13，工具 +2。一包用 3 次 | 1 | 1 | 自由 | 270 |
 | 夜視鏡 | `tool_night_goggles` | 所有人 | 星旗 | II | 戴著的人攻擊時不受黑暗影響（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 2.5 節） | 1 | 1 | 自由 | 270 |
-| 抓鉤槍 | `tool_grapple_gun` | 所有人 | 星旗 | II | 攀爬與跨屋頂的運動 +2（未生效） | 1 | 2 | 自由 | 270 |
+| 抓鉤槍 | `tool_grapple_gun` | 所有人 | 星旗 | II | 運動檢定 +2 | 1 | 2 | 自由 | 270 |
 | 屏蔽袋 | `tool_shield_bag` | 掮客、所有人 | 無牌 | II | 放一件大小 1 以下的東西，掃描器掃不到 | 1 | 1 | 登記 | 120 |
-| 後台百寶箱 | `tool_backstage_chest` | 名媛 | 萬華鏡 | II | 戲服、假髮與化妝。偽裝成別人或有資格的人（[EQUIPMENT](EQUIPMENT.md) 6.5 節）時表演 +2（未生效） | 1 | 3 | 自由 | 360 |
-| 變聲領結 | `tool_voice_bowtie` | 名媛、掮客 | 同人 | II | 模仿一個人的聲音時表演 +2。怪癖：只學得會聽過十分鐘以上的聲音（未生效） | 1 | 0 | 登記 | 110 |
+| 後台百寶箱 | `tool_backstage_chest` | 名媛 | 萬華鏡 | II | 戲服、假髮與化妝。 | 1 | 3 | 自由 | 360 |
+| 變聲領結 | `tool_voice_bowtie` | 名媛、掮客 | 同人 | II | 戴在領口的變聲器。 | 1 | 0 | 登記 | 110 |
 | 跟拍蜂 | `tool_follow_bee` | 主播 | 萬華鏡 | II～III | 小型的直播無人機。沒有錄影義體也能錄紀錄與開播（[MEDIA](../systems/MEDIA.md) 1.2 節），視角是「空拍」（[MEDIA](../systems/MEDIA.md) 2.2 節），轉出來的素材品質最高等於它的等級。它不打架，不算進同時連得住的台數 | 1／1.5 | 1 | 自由／許可 | 600／1,920 |
 | 攝影臂 | `tool_camera_arm` | 主播、所有人 | 無牌 | I | 放在飾品的通用格（[EQUIPMENT](EQUIPMENT.md) 第 3 節）。一支別在肩上或腰帶上的摺疊機械臂，只有機械臂，鏡頭用你自己的手持終端，所以品質最高 1。視角是「隨身鏡頭」，拍佩戴者；也可以拆下來夾在桌邊、欄杆上，視角是「固定機位」（[MEDIA](../systems/MEDIA.md) 2.2 節）。戴著時不佔行動點；收合或拆裝花 1 點行動點；夾在定點後那一件離開背包、留在現場，要回原地才收得回來（[MEDIA](../systems/MEDIA.md) 2.2 節） | 0.5 | 1 | 自由 | 120 |
 | 攝影臂 | `tool_camera_arm` | 主播、所有人 | 萬華鏡 | II～III | 放在飾品的通用格的摺疊機械臂，末端是萬華鏡牌的鏡頭，品質最高等於它的等級。能開直播 | 1／1.5 | 1 | 自由／許可 | 600／1,920 |
@@ -2163,10 +2163,10 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 |---|---|---|---|---|---|---|---|---|---|---|
 | 皮項圈 | `acc_leather_collar` | 風格 +1。算項圈。 | 0.5 | 0 | 哥德、歡場 | 無牌 | I | 自由 | 60 | 一條黑皮帶上一個 D 形環，環上扣得住任何牽繩。 |
 | 領巾 | `acc_neckerchief` | 風格 +1。 | 0.5 | 0 | 櫻町系、企業 | 織女 | I | 自由 | 70 | 一條摺好的絲質領巾，織女的布料不起皺也不褪色。 |
-| 遮標頸環 | `acc_barcode_cover_choker` | 蓋住契約人後頸的光紋（[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 7.1 節）；別人細看要調查 DC 16 才看得出來。（未生效） | 1（一類檢定 +2） | 0 | — | 織女 | II | 自由 | 290 | 和膚色一樣的薄環貼著後頸，遠看什麼都沒戴。 |
+| 遮標頸環 | `acc_barcode_cover_choker` | 蓋住契約人後頸的光紋（[LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 7.1 節）。 | 1（一類檢定 +2） | 0 | — | 織女 | II | 自由 | 290 | 和膚色一樣的薄環貼著後頸，遠看什麼都沒戴。 |
 | 沒有主人的項圈 | `acc_masterless_collar` | 野良的記號：環上什麼都沒扣。在蜂巢的屋頂與地下層，對野良的交涉 +1。算項圈。 | 0.5 | 0 | — | 無牌（二手） | I | 自由 | 20 | 磨舊的皮項圈，名牌被剪掉了，只剩一個空的鉚釘。 |
 | 費洛蒙項圈 | `acc_pheromone_collar` | 誘惑 +1。每場戰鬥一次，花 1 點行動點，近身的一個目標感載 +1d6（神經，對沒有橋的目標無效）。 | 1（誘惑 0.5＋每場一次的 1d6 感載約 0.5） | 0 | 歡場 | 伊甸園 | II | 自由 | 420 | 內側一排細小的噴孔，靠近的人聞得到一點甜味。 |
-| 誓約（契約項圈） | `acc_contract_collar` | 契約人的可見標記：環上的全息字顯示持約人的名字，持約人的橋看得到你在哪一區。持約人的熟人與手下對你交涉 +1；（未生效）成人場景裡持約人開場契合 +2。算項圈。〔契約支配〕關閉時只剩標記與定位。 | 1（交涉 0.5＋契合 0.5） | 0 | 歡場、企業 | 伊甸園 | II | 登記 | 620 | 白色的陶瓷環沒有接縫，正面浮著一行淡金色的名字。 |
+| 誓約（契約項圈） | `acc_contract_collar` | 契約人的可見標記：環上的全息字顯示持約人的名字，持約人的橋看得到你在哪一區。成人場景裡持約人開場契合 +2。算項圈。〔契約支配〕關閉時只剩標記與定位。 | 1（交涉 0.5＋契合 0.5） | 0 | 歡場、企業 | 伊甸園 | II | 登記 | 620 | 白色的陶瓷環沒有接縫，正面浮著一行淡金色的名字。 |
 | 叮叮（鈴鐺頸環） | `acc_bell_choker` | 風格 +1。走一步響一聲：隱匿 −1。成人場景裡對方有「聲音」時開場契合 +2。算項圈。 | 0.5（風格 0.5＋契合 0.5，會響退 0.5） | 0 | 偶像、櫻町系 | 萬華鏡 | I | 自由 | 100 | 粉色絲帶綁一顆小金鈴，鈴聲可以在 App 上換。 |
 | 哞哞（牛鈴項圈） | `acc_cowbell_collar` | 風格 +1。成人場景裡對方有「豐滿」或「獸」時開場契合 +2。算項圈。 | 1 | 0 | 角色扮演、歡場 | 同人 | II | 自由 | 220 | 黑白乳牛紋的寬項圈，前面掛一顆拳頭小一點的銅鈴。 |
 | 抬頭（姿勢項圈） | `acc_posture_collar` | 表演 +1（站姿與儀態）。成人場景裡戴的人開場主動權 −5、契合 +2。算項圈。 | 0.5（表演 0.5＋契合 0.5，主動權退 0.5） | 0 | 哥德、歡場 | 伊甸園 | I | 自由 | 100 | 內襯碳纖維的高領皮項圈，下巴只能一直抬著。 |
@@ -2174,15 +2174,15 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 舊港珍珠 | `acc_oldport_pearl` | 風格 +1、社交的親和 +1。 | 1 | 0 | 高訂、歡場 | 玻璃岸的工坊 | II | 自由 | 930 | 一串養殖珍珠，每一顆的光澤都不太一樣，工坊一季只串三十條。 |
 | 上鎖的心（心鎖頸鍊） | `acc_heart_lock_necklace` | 墜子是一把心形磁鎖，鑰匙是一枚 NFC 晶片，給誰由你決定。成人場景裡拿鑰匙的人開場契合 +2；AI 讀得到「誰拿著這把鑰匙」。 | 0.5 | 0 | 偶像、哥德 | 萬華鏡 | I | 自由 | 100 | 細銀鍊掛一顆心形鎖，鑰匙那一半做成戒指給對方戴。 |
 | 刺頭（刺釘項圈） | `acc_spiked_collar` | 風格 +1、威嚇 +1。 | 1 | 0 | 霓虹龐克、特攻 | 無牌 | II | 自由 | 260 | 一圈朝外的鉻釘，釘頭跟著音樂的低音閃光。 |
-| 沉默的鉻（埠罩頸環） | `acc_port_cover_choker` | 防掃描：頸上或後頸的一件義體（資料埠、頸椎的增強）掃描器讀不到。（未生效） | 1 | 0 | — | 無宿改 | II | 登記 | 480 | 一片黑鉻護片用生物膠貼在後頸，邊緣磨得很薄。 |
-| 喉當（防刃頸圈） | `acc_cutproof_collar` | 近戰打你時，要害的門檻 +2。（未生效） | 1 | 0 | 工裝、畫報系 | 星旗 | II | 自由 | 290 | 克維拉纖維編的軍綠頸圈，看起來只是一件高領。 |
+| 沉默的鉻（埠罩頸環） | `acc_port_cover_choker` | 防掃描：掃描器讀不到身上最小的一件義體（與最小的一把小型武器）。 | 1 | 0 | — | 無宿改 | II | 登記 | 480 | 一片黑鉻護片用生物膠貼在後頸，邊緣磨得很薄。 |
+| 喉當（防刃頸圈） | `acc_cutproof_collar` | 高領的防刃頸圈。 | 1 | 0 | 工裝、畫報系 | 星旗 | II | 自由 | 290 | 克維拉纖維編的軍綠頸圈，看起來只是一件高領。 |
 | 崑崙瓔珞 | `acc_kunlun_yingluo` | 風格 +1、社交的親和 +1。墜子裡的小器靈會在你耳邊提醒剛認識的人叫什麼（AI 敘事）；崑崙也記得。 | 1 | 0 | 仙俠 | 崑崙 | II | 自由 | 350 | 金色的瓔珞圈垂著一塊玉，玉裡有一點會轉的光。 |
 | 聖帶（修女領） | `acc_nun_collar` | 風格 +1。 | 0.5 | 0 | 修女 | 黑泉 | I | 自由 | 100 | 硬挺的白色立領，扣環是一枚小小的銀十字。 |
 | 夜宴（蕾絲頸環） | `acc_lace_choker` | 風格 +1。夜宴社的門房認得這條頸環（AI 敘事）。 | 0.5 | 0 | 哥德 | 玻璃岸的工坊 | I | 自由 | 120 | 黑蕾絲中間鑲一顆暗紅色的感測寶石。 |
 | 認識牌（狗牌） | `acc_dog_tag` | 風格 +1。退伍的人與孤星連一眼認得你當過兵（AI 敘事）。 | 0.5 | 0 | 畫報系、工裝 | 星旗 | I | 自由 | 70 | 兩片壓字的鋼牌刻著橋 ID 與血型，用珠鍊掛著。 |
 | 蝴蝶結 v2（全息領結） | `acc_hologram_bowtie` | 風格 +1、媒體的親和 +1。顏色跟著你的感載變。 | 1 | 0 | 偶像、女僕 | 萬華鏡 | II | 自由 | 380 | 投影出來的大蝴蝶結，害羞的時候自己變成粉紅色。 |
-| 串珠 | `acc_beads` | 記號：AI 讀得到你去過串珠夜。兩天內在星旗、孤星連一帶，拿一把換一頓吃的或一個小人情（用掉）。（未生效） | 記號 | 0 | 畫報系、歡場 | 無牌 | I | 自由 | 10（只在串珠夜拿得到） | 一把塑膠珠串，紫、綠、金三色纏在一起。事件寫「一大把串珠」也是這一件。 |
-| 金色的大珠串 | `acc_big_gold_beads` | 風格 +1。野薔薇的人看到會讓你在外環公路搭一段便車（一次，免費移動到薔薇驛或藍月汽車旅館）。（未生效） | 0.5 | 0 | 畫報系、歡場 | 野薔薇 | I | 自由 | 80（只在串珠夜拿得到） | 花車隊長親手丟下來的那一條，每顆珠子都有核桃大，鍍金掉了一點。 |
+| 串珠 | `acc_beads` | 記號：AI 讀得到你去過串珠夜。 | 記號 | 0 | 畫報系、歡場 | 無牌 | I | 自由 | 10（只在串珠夜拿得到） | 一把塑膠珠串，紫、綠、金三色纏在一起。事件寫「一大把串珠」也是這一件。 |
+| 金色的大珠串 | `acc_big_gold_beads` | 風格 +1。 | 0.5 | 0 | 畫報系、歡場 | 野薔薇 | I | 自由 | 80（只在串珠夜拿得到） | 花車隊長親手丟下來的那一條，每顆珠子都有核桃大，鍍金掉了一點。 |
 
 #### 腿（13）
 
@@ -2192,8 +2192,8 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 |---|---|---|---|---|---|---|---|---|---|---|
 | 吊帶襪 | `acc_garter_stockings` | 風格 +1；曝露度照穿法 +0～1。 | 0.5 | 0 | 歡場 | 無牌 | I | 自由 | 60 | 黑色的吊帶扣著半透明的長襪，扣環是塑膠的。 |
 | 槍套腿帶 | `acc_holster_leg_strap` | 藏匿量 +1。 | 0.5 | 0 | — | 星旗 | I | 自由 | 70 | 綁在大腿外側的尼龍槍套，裙擺放下來就遮住。 |
-| 藏刃（刀鞘腿環） | `acc_sheath_leg_band` | 一把大小 1 的刀放在這裡算藏好；拔它不花行動點。（未生效） | 1 | 0 | 任俠、歡場 | 胭脂堂的師傅 | II | 自由 | 480 | 黑皮腿環內側縫一道窄鞘，刀柄朝上貼著大腿內側。 |
-| 急救帶（注射腿環） | `acc_injector_leg_band` | 放一支藥。每場戰鬥一次，用這支藥不花行動點。（未生效） | 0.7（退還 1 點行動點的三分之一） | 0 | 護士、工裝 | 織女 | II | 自由 | 290 | 白色腿環上一排針劑插槽，扣環印著天使急救的十字。 |
+| 藏刃（刀鞘腿環） | `acc_sheath_leg_band` | 腿環內側縫了一道窄鞘，可以放一把刀。 | 1 | 0 | 任俠、歡場 | 胭脂堂的師傅 | II | 自由 | 480 | 黑皮腿環內側縫一道窄鞘，刀柄朝上貼著大腿內側。 |
+| 急救帶（注射腿環） | `acc_injector_leg_band` | 腿環上有針劑插槽，可以放一支藥。 | 0.7（退還 1 點行動點的三分之一） | 0 | 護士、工裝 | 織女 | II | 自由 | 290 | 白色腿環上一排針劑插槽，扣環印著天使急救的十字。 |
 | 霓虹網（發光網襪） | `acc_glow_fishnets` | 風格 +1；曝露度 +1。 | 0.5 | 0 | 霓虹龐克 | 同人 | I | 自由 | 60 | 網眼的交叉點是一顆顆小 LED，跟著走路的節奏閃。 |
 | 絕對領域（聯名過膝襪） | `acc_collab_thigh_highs` | 風格 +1、媒體的親和 +1。 | 1 | 0 | 櫻町系、偶像 | 緋櫻 | II | 自由 | 480 | 緋櫻映畫的聯名款，襪口繡著當季主打的角色。 |
 | 叮噹步（腳踝鈴鍊） | `acc_ankle_bell_chain` | 風格 +1。走路會響：隱匿 −1。成人場景裡對方有「聲音」時開場契合 +2。 | 0.5（風格 0.5＋契合 0.5，會響退 0.5） | 0 | 巫女、歡場 | 同人 | I | 自由 | 60 | 一串小銀鈴扣在腳踝上，音階可以用 App 調。 |
@@ -2211,10 +2211,10 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 腕錶型板子 | `acc_wristwatch_board` | 當板子用（[LIFE](../world/LIFE.md) 第 7 節）。 | 功能 | 0 | 企業 | 織女 | II | 自由 | 230 | 方形錶面，翻開是一片摺疊的螢幕。 |
 | 髮飾麥克風 | `acc_hair_clip_mic` | 戴著時，直播存下的那則紀錄品質 +1。 | 功能 | 0 | 偶像、櫻町系 | 同人 | II | 自由 | 180 | 一個緞帶蝴蝶結髮夾，結的中間藏著收音孔。 |
 | 胸針鏡頭 | `acc_brooch_camera` | 戴著時，素材品質的上限 +1。 | 功能 | 0 | — | 萬華鏡 | II | 自由 | 300 | 一枚古董樣式的胸針，中間的寶石是鏡頭。 |
-| 干擾耳環 | `acc_jammer_earring` | 每場戰鬥第一個打你的快駭，你的防火牆 +2。（未生效） | 約 0.7 | 0 | 霓虹龐克 | 聖堂 | II | 登記 | 580 | 一串不對稱的耳環，最長的那一根一直放著聽不到的雜訊。 |
+| 干擾耳環 | `acc_jammer_earring` | 會發出雜訊的耳環。 | 約 0.7 | 0 | 霓虹龐克 | 聖堂 | II | 登記 | 580 | 一串不對稱的耳環，最長的那一根一直放著聽不到的雜訊。 |
 | 應援手環 | `acc_cheer_wristband` | 親衛隊一眼看出你推誰（[MEDIA](../systems/MEDIA.md) 9.3 節）。 | 記號 | 0 | 偶像 | 萬華鏡 | I | 自由 | 50 | 推的那個偶像的代表色在手環上一圈一圈跑。 |
 | 通行戒 | `acc_pass_ring` | 存一組你的門禁、一台車和一個保險箱的鑰匙，碰一下就開。被偷就等於鑰匙被偷。 | 功能 | 0 | 企業 | 織女 | II | 自由 | 230 | 素面的鈦戒指，內圈一圈細細的天線。 |
-| 天使環（醫療手環） | `acc_medical_bracelet` | 生命掉到一半以下時自動呼叫天使急救（要有會員）。（未生效）替戴的人急救時醫療 +1。 | 功能＋0.5 | 0 | 護士 | 織女 | II | 自由 | 300 | 白色手環上一個紅十字，平常顯示一條小小的心電圖。 |
+| 天使環（醫療手環） | `acc_medical_bracelet` | 戴在手腕上的醫療手環。 | 功能＋0.5 | 0 | 護士 | 織女 | II | 自由 | 300 | 白色手環上一個紅十字，平常顯示一條小小的心電圖。 |
 | 電一下（電擊戒） | `acc_shock_ring` | 每場戰鬥一次，花 1 點行動點，近身的一個目標受到 1d6 電磁傷害。 | 約 0.7 | 0 | 霓虹龐克 | 同人 | II | 登記 | 340 | 戒面是一顆塑膠糖果，按下去兩根電極從側邊彈出來。 |
 | 暗袋環（屏蔽臂環） | `acc_shield_arm_band` | 防掃描：一件大小 0.5 以下的東西扣在環的內側，掃描器掃不到。 | 1 | 0 | — | 無牌 | II | 登記 | 380 | 寬版的黑色臂環，內側一層鉛灰色的網。 |
 | 開播鍵（主播手環） | `acc_streamer_bracelet` | 直播時彈幕投在手環上；媒體的親和 +1。 | 0.5 | 0 | 偶像、虛擬主播 | 萬華鏡 | I | 自由 | 100 | 手環上一顆紅色的大按鈕，按下去就開播。 |
@@ -2238,7 +2238,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | Stage（打歌髮夾） | `acc_idol_hairpin` | 風格 +1、媒體的親和 +1。 | 1 | 0 | 偶像 | 緋櫻 | II | 自由 | 480 | 緋櫻映畫官方的星形髮夾，舞台燈一照就反出彩光。 |
 | 喵喵耳（動態獸耳髮箍） | `acc_animated_beast_ear_hairband` | 風格 +1。耳朵跟著心情動，AI 讀得到你的心情。成人場景裡對方有「獸」時開場契合 +2。 | 1 | 0 | 角色扮演、櫻町系 | 同人 | II | 自由 | 220 | 一對貓耳，耳根貼著頭皮讀肌電，害羞時往後壓。 |
 | 今晚（兔耳髮箍） | `acc_bunny_ear_hairband` | 風格 +1。 | 0.5 | 0 | 歡場 | 萬華鏡 | I | 自由 | 100 | 黑緞的兔耳，耳尖隨著音樂輕輕彎下來。 |
-| 錢幣腰鍊 | `acc_coin_waist_chain` | 風格 +1。跳舞時表演 +1。（未生效） | 1（表演的條件打對折） | 0 | 歡場 | 萬華鏡 | II | 自由 | 380 | 一圈掛滿舊時代硬幣的腰鍊，一動就嘩啦響。 |
+| 錢幣腰鍊 | `acc_coin_waist_chain` | 風格 +1。 | 1（表演的條件打對折） | 0 | 歡場 | 萬華鏡 | II | 自由 | 380 | 一圈掛滿舊時代硬幣的腰鍊，一動就嘩啦響。 |
 | 斗笠 | `acc_straw_hat` | 風格 +1。掛在背上，不佔頭部格。 | 0.5 | 0 | 半機娘 | 無宿改 | I | 自由 | 80 | 編得很粗的斗笠，邊緣垂下一圈舊布，平時用繩子掛在背後。 |
 | 馬具鏈條腰帶 | `acc_harness_chain_belt` | 風格 +1。 | 0.5 | 0 | 半機娘 | 無宿改 | I | 自由 | 80 | 馬具上拆下來的鏈條一節一節串成的腰帶，走動時只輕輕地響。 |
 
@@ -2254,7 +2254,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 小鋼珠（舌釘） | `acc_tongue_stud` | 穿孔。口的敏感 +10；你用口建立的連接，用出時契合 +2。 | 1 | 0 | 霓虹龐克 | 同人 | II | 自由 | 220 | 舌頭中間一顆鈦珠，說話時偶爾閃一下。 |
 | 霓虹臍（臍環） | `acc_navel_ring` | 穿孔。風格 +1。 | 0.5 | 0 | 霓虹龐克 | 同人 | I | 自由 | 60 | 肚臍上一顆會發光的水晶，顏色可以調。 |
 | 祕密（私處穿孔） | `acc_intimate_piercing` | 穿孔。私處的敏感 +10。不分身體：環、釘、橫槓照戴的人的身體挑。 | 0.5 | 0 | — | 胭脂堂的師傅 | I | 自由 | 120 | 師傅手工打的小環，只有脫光了才看得到。 |
-| 脈衝釘（智慧穿孔） | `acc_smart_piercing` | 穿孔，戴在胸或私處（買的時候選）：那個部位敏感 +10。拿著 App 的人在成人場景裡花 1 點行動點，讓你感載 +1d6（不建立連接，不必在同一圈）。（未生效）帶出門照 7.3 節的「穿出門」。 | 1 | 0 | 霓虹龐克 | 伊甸園 | II | 登記 | 620 | 鈦釘的兩端是兩顆小感應球，App 一按就微微發燙。 |
+| 脈衝釘（智慧穿孔） | `acc_smart_piercing` | 穿孔，戴在胸或私處（買的時候選）：那個部位敏感 +10。帶出門照 7.3 節的「穿出門」。 | 1 | 0 | 霓虹龐克 | 伊甸園 | II | 登記 | 620 | 鈦釘的兩端是兩顆小感應球，App 一按就微微發燙。 |
 | 銀河（身體鍊） | `acc_body_chain` | 風格 +1；曝露度 +1。成人場景開場契合 +2。 | 1 | 0 | 歡場、高訂 | 玻璃岸的工坊 | II | 自由 | 480 | 從頸到腰再分岔到大腿的細鏈，每隔一段一顆小燈。 |
 
 一共 71 件：頸 22、腿 13、通用 36（功能 11、風格與身分 17、穿孔與身體飾品 8）。另外：
@@ -3093,7 +3093,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 
 | 設計圖 | id | 牌子 | 級 | 必要的槽 | 選配 | 基礎 | 大小 | 重量 | 帶在哪裡 | 合法 | 授權 | 成品 | 狀態 | 從哪來 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 最後一發 | `wpn_last_shot` | 星旗 | II | 槍管＋機構＋板材 | 感測器 | 類：手槍；3d6 物理；距離 1～4；彈匣 2 格；遮蔽 ×0.25；近身不扣；每場第一發的命中 +1（設計圖的小功能） | 1 | 1 | 副武器 | 登記 | 900 | 540 | 新品 | 槍手結局 |
+| 最後一發 | `wpn_last_shot` | 星旗 | II | 槍管＋機構＋板材 | 感測器 | 類：手槍；3d6 物理；距離 1～4；彈匣 2 格；遮蔽 ×0.25；近身不扣；每場第一發的命中 +1（設計圖的小功能）。`effects`：`[{"battle_status":"last_shot_aim"}]` | 1 | 1 | 副武器 | 登記 | 900 | 540 | 新品 | 槍手結局 |
 | 鳴鸞 | `wpn_singing_phoenix` | 崑崙 | IV | 槍管＋機構＋板材＋晶片＋軟體（只認崑崙） | 感測器；神經連結 | 類：手槍；3d6 物理；距離 1～4；彈匣 2 格；遮蔽 ×0.25；近身不扣；智慧武器，智慧套件槽（晶片＋軟體）；槍靈可以從別把槍移過來而不重置人格。`traits`：`["smart"]` | 1 | 1 | 副武器 | 違禁 | 13,200（不賣，參考價） | 7,920 | 新品 | 槍手 ⑤ 交回 |
 
 義體：
@@ -3101,7 +3101,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 | 設計圖 | id | 牌子 | 級 | 部位 | 必要的槽 | 選配 | 沉溺 | 侵入度 | 基礎 | 合法 | 授權 | 成品 | 狀態 | 從哪來 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 再開一次 | `cyb_open_once_more` | 無牌 | III | 腦 | 晶片（機）＋軟體（機） | — | 5 | 侵入 | 機師接口（近似：原本是機甲的武裝掛點）：機甲多一個武器槽；裝上的武器用機師自己的操縱 | 許可 | 2,560 | 6,400 | 新品 | 機師結局 |
-| 白銀出勤包 | `cyb_silver_duty_pack` | 天使急救（暫用係數 1.0） | III | 軀幹 | 致動器（機）＋軟體（機） | — | 3 | 一般 | 內藏的急救包：戰鬥中替倒下的隊友急救，花 2 點行動點，讓他回到 1 點生命；每場兩次 | 許可 | 3,200 | 7,680 | 新品 | 改造師結局「執照」 |
+| 白銀出勤包 | `cyb_silver_duty_pack` | 天使急救（暫用係數 1.0） | III | 軀幹 | 致動器（機）＋軟體（機） | — | 3 | 一般 | 內藏的急救包：戰鬥中替自己急救，花 2 點行動點，回 8 點生命並止血（同急救凝膠 I）；每場一次（近似：不能救別人） | 許可 | 3,200 | 7,680 | 新品 | 改造師結局「執照」 |
 | 誰教你 | `cyb_who_taught_you` | 同人 | III | 腦 | 晶片 ×2（機）＋軟體（機）＋電源（機） | — | 5 | 侵入 | 構裝槽 5；防火牆 12；登出時不留紀錄 | 許可 | 2,240 | 10,800 | 同人 | 潛網者結局「留了一點痕」 |
 
 ### 中間人、夥伴與奪的線

@@ -1162,5 +1162,15 @@
     },
     "until": "battle_end",
     "kind": "debuff"
+  },
+  {
+    "id": "claw_burst",
+    "name": "爪爆發",
+    "desc": "貓之手爆發：下一次攻擊多擲一顆傷害骰，打完那一次就恢復。",
+    "mods": {
+      "dice": 1
+    },
+    "until": "next_attack",
+    "kind": "buff"
   }
 ]

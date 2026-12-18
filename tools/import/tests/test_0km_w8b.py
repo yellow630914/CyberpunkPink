@@ -15,6 +15,8 @@ import items  # noqa: E402
 
 PACK = os.path.join(ROOT, 'engine', 'packs', 'base', 'pack.json')
 BACKFIRE1 = ['wpn_short_barrel_mod3', 'wpn_sky_blaster_mod3']
+# 0kq-XA：燭龍與電漿劍改熱能傷害（設計圖 fx.type）
+THERMAL = ['wpn_torch_dragon_3', 'wpn_torch_dragon_4', 'wpn_plasma_sword_knight', 'wpn_plasma_sword_lord']
 BACKFIRE4 = ['wpn_fireworks_shell_mod3']
 # 0km-W19：極級的原廠槍管（大口 極）自己帶炸膛 1 顆，設計圖的 fx 少一顆，成品才是 1、1、4：短管、轟天 極不寫 fx，煙花 極寫 3 顆
 NOFX = ['wpn_short_barrel_max', 'wpn_sky_blaster_max']
@@ -82,7 +84,9 @@ class Pack(unittest.TestCase):
 
     def test_no_others(self):
         bp = blueprints()
-        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4 + BACKFIRE3))
+        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4 + BACKFIRE3 + THERMAL))
+        for i in THERMAL:
+            self.assertEqual(bp[i]['fx'], {'type': 'thermal'}, i)
         self.assertEqual(sorted(i for i, e in bp.items() if e.get('kind') == 'weapon' and 'traits' in e), sorted(UNHACKABLE + SMART))
 
 

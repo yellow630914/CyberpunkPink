@@ -32,6 +32,29 @@ REFLEX_BASE = {'cyb_early_bloom_s5': 4, 'cyb_early_bloom_full': 3, 'cyb_full_ope
 # ---- 藥泵（ITEMS 3.1：藥泵格）----
 PUMP_DOSES = {'cyb_drug_pump_100': 1, 'cyb_drug_pump_200': 1, 'cyb_drug_pump_300': 2, 'cyb_gland_sac_sprout': 1, 'cyb_gland_sac_bloom': 1}
 
+# 0kq-XA：甲殼背甲「自己會好」的近似：睡一覺的回復率 +5 個百分點（features/rest 的衍生數值 sleep_recover_pct；上限 20 左右的生命就是多回 1 點）
+SHELL_SLEEP_PCT = 5
+
+# 0kq-XA：貓之手「每場一次爆發」的近似：0 點行動點、每場一次，下一次攻擊多一顆傷害骰（狀態 claw_burst），自己感載 +4（exact，不受倍率）。
+CAT_PAWS = ('cyb_cat_paw_mod1', 'cyb_cat_paw_mod2', 'cyb_cat_paw_mod3')
+CAT_PAW_LOAD = 4
+
+
+def _cat_paw(eid: str) -> dict:
+    return {'actions': [{'id': 'cyber_claw_burst_' + eid[4:], 'name': '爪爆發', 'icon': 'melee', 'ap': 0, 'uses': {'battle': 1},
+                         'do': [{'op': 'status', 'status': 'claw_burst'}, {'op': 'load', 'amount': CAT_PAW_LOAD, 'type': 'neural', 'exact': True}]}]}
+
+
+# 0kq-XA：白銀出勤包「戰鬥中急救」的近似：花 2 點行動點、每場一次、只救自己，效果同急救凝膠 I（回 8 點生命、止血、傷口算處理過）。
+SILVER_AID_AP = 2
+SILVER_AID_HP = 8
+
+
+def _silver_aid(eid: str) -> dict:
+    return {'actions': [{'id': 'cyber_silver_aid', 'name': '白銀急救', 'icon': 'item', 'ap': SILVER_AID_AP, 'uses': {'battle': 1},
+                         'do': [{'op': 'heal', 'amount': SILVER_AID_HP}, {'op': 'cleanse', 'by': 'first_aid'}, {'op': 'treat'}]}]}
+
+
 # ---- 光學迷彩（ITEMS 3.1：每回合一次、不花行動點、隱匿到你下一回合開始）----
 CAMO = ('cyb_optical_camo_200', 'cyb_optical_camo_300', 'cyb_m3_camouflage', 'cyb_m4_camouflage')
 
@@ -59,8 +82,9 @@ def _effects(eid: str) -> list[dict]:
         out.append({'check': {'skills': ['investigate']}, 'amount': 2})
     if eid in SUBDERMAL:   # 「護甲 +1（再加兩塊板材的值）；不會被特殊效果打壞；敏感度 −15；誘惑 −1」
         out += [{'stat': 'armor', 'amount': 1}, {'unit_tag': 'implant_hardened:subdermal'}, {'stat': 'bridge_sensitivity', 'amount': -15}, {'check': {'skills': ['seduce']}, 'amount': -1}]
-    if eid in ('cyb_shell_backplate_sprout', 'cyb_shell_backplate_bloom'):   # 「護甲 +1，再加兩塊甲殼」
+    if eid in ('cyb_shell_backplate_sprout', 'cyb_shell_backplate_bloom'):   # 「護甲 +1，再加兩塊甲殼；自己會好」
         out.append({'stat': 'armor', 'amount': 1})
+        out.append({'stat': 'sleep_recover_pct', 'amount': SHELL_SLEEP_PCT, 'label': '甲殼癒合'})   # 0kq-XA：「自己會好」近似成睡一覺多回 5 個百分點（rest 的 sleep_recover_pct）
     if eid in HAPTIC or eid in ('cyb_sensitive_skin_v1', 'cyb_sensitive_skin_v2'):
         if eid in HAPTIC:   # 「正：感知類 +2、誘惑 +1。反：受到的感載 ×1.25」
             out.append({'check': dict(PERCEPTION), 'amount': 2})
@@ -207,12 +231,12 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('護甲 +1（再加兩塊板材的值）；不會被特殊效果打壞；敏感度 −15；誘惑 −1', 'field:effects', 'ITEMS 3.1「基礎」欄；implant_hardened:subdermal 單位標籤（core/battle/rules.ts）'),
       ('M4：重創的「護甲失效」對它無效', 'gap', '「重創的護甲失效」是重創表的結果，沒有對應的免疫寫法（implant_hardened 只管 off 狀態）')]),
     (('cyb_shell_backplate_sprout', 'cyb_shell_backplate_bloom'),
-     [('護甲 +1（再加兩塊甲殼）', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('自己會好', 'gap', '零件特性 self_heal 沒有人讀（盤點第 23 項）'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
+     [('護甲 +1（再加兩塊甲殼）', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('自己會好（近似：睡一覺回復率 +5 個百分點）', 'field:effects', '0kq-XA：rest 的 sleep_recover_pct；零件特性 self_heal 仍沒有人讀'), ('每週營養劑 40／80', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (('cyb_drug_pump_100', 'cyb_drug_pump_200', 'cyb_drug_pump_300', 'cyb_gland_sac_sprout', 'cyb_gland_sac_bloom'),
      [('藥泵格（100、200、腺囊 1 格；300 2 格）：放一劑藥，不占快取格，從藥泵用藥不花行動點', 'field:battle', 'battle.pump.doses；ITEMS 3.1「基礎」欄'),
       ('裝了電源多一格', 'gap', 'pump.doses 是固定數字，沒有「選配零件加一格」的寫法'),
-      ('腺囊：每週自己分泌一份抑制劑、每週營養劑 40／80', 'gap', '沒有每週自動給藥的機制；營養劑見 upkeep')]),
-    (('cyb_filter_core_200', 'cyb_filter_core_300'), [('毒與藥的負面狀態持續時間減半', 'gap', '沒有「縮短負面狀態持續時間」的被動效果')]),
+      ('腺囊：每週自己分泌一份抑制劑、每週營養劑 40／80', 'gap', '沒有每週自動給藥的機制（0kq-XA 已把說明那一句刪掉）；營養劑見 upkeep')]),
+    (('cyb_filter_core_200', 'cyb_filter_core_300'), [('毒與藥的負面狀態持續時間減半', 'gap', '沒有「縮短負面狀態持續時間」的被動效果；0kq-XA 已把說明那一句刪掉（狀況沒有「負面」的分類，長休多清一個做不到）')]),
     (('cyb_second_heart_bloom', 'cyb_second_heart_fruit'),
      [('生命上限 +5', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('每週營養劑 80／120', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (HAPTIC,
@@ -242,9 +266,12 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('尾：加一個部位，尾與後庭的敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'),
       ('平衡：落地與平衡的運動檢定 +1', 'gap', '沒有「落地與平衡」的檢定標籤；寫成運動 +1 會放寬成無條件'), ('情緒外洩（尾沒有寫數字）；可以裝抑制器', 'gap', '尾的情緒外洩規格沒有寫數字，不補；抑制器同獸耳'),
       ('生體尾：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
-    (CLAWS,
+    (('cyb_bio_claw_sprout', 'cyb_bio_claw_bloom'),
      [('近戰 3d6＋體格、物理；伸出與收回不花行動點；掃描不到（貓之手掃描得到）', 'gap', '義體的 battle.actions 只對自己（target none）、沒有「用內藏武器打一個敵人」；設計圖不是武器，gear 沒有內藏武器'),
-      ('貓之手：每場一次，一次近戰多一顆傷害骰，自己感載 +4', 'gap', '同上，且沒有「下一次近戰多一顆骰」的修正'), ('生體爪：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
+      ('生體爪：每週營養劑', 'parts', '設計圖沒寫金額的由零件的 upkeep 特性算（0es 規則表 upkeep_weekly）；寫了金額的在設計圖的 upkeep_weekly（0if）')]),
+    (CAT_PAWS,
+     [('近戰 3d6＋體格、物理；伸出與收回不花行動點；掃描不到（貓之手掃描得到）', 'gap', '義體的 battle.actions 只對自己（target none）、沒有「用內藏武器打一個敵人」；設計圖不是武器，gear 沒有內藏武器'),
+      ('貓之手：每場一次，一次近戰多一顆傷害骰，自己感載 +4', 'field:battle', '0kq-XA 近似：行動「爪爆發」（0 點行動點、每場一次）給狀態 claw_burst（下一次攻擊多一顆傷害骰，不限近戰），自己感載 +4（exact）')]),
     (('cyb_honeymoon_halfsugar', 'cyb_honeymoon_fullsugar', 'cyb_honeymoon_honey'),
      [('私處與後庭的敏感度', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'), ('藏匿量 +1（近似）', 'gap', '義體的藏匿量沒有人讀（gear 的 concealment 只讀穿著與飾品）'),
       ('這個部位受到與給出的感載 +10%；多半綁契約', 'gap', '沒有「某個部位的感載倍率」；契約見 lock')]),
@@ -255,7 +282,8 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
     (('cyb_gilded_cage_halfsugar', 'cyb_gilded_cage_fullsugar'),
      [('前的敏感度 +10', 'field:scene_parts', 'ITEMS 3.1「基礎」欄 `scene_parts`'), ('鎖具：鎖上之後那個部位在成人場景裡不能當連接的部位；鑰匙是一個條件', 'gap', '場景沒有「部位被鎖」的狀態與鑰匙條件')]),
     (('cyb_open_once_more',), [('機師接口（近似）：機甲多一個武器槽，裝上的武器用機師自己的操縱', 'gap', '機甲沒有「義體加武器槽」的欄位')]),
-    (('cyb_silver_duty_pack',), [('戰鬥中替倒下的隊友急救，花 2 點行動點，回到 1 點生命；每場兩次', 'gap', 'battle.actions 只對自己（target none），救不了別人（revive 要有目標）')]),
+    (('cyb_silver_duty_pack',), [('戰鬥中替自己急救一次（近似：花 2 點行動點，回 8 點生命、止血、傷口算處理過，同急救凝膠 I）', 'field:battle', '0kq-XA 近似；原設計「替倒下的隊友急救、每場兩次」：battle.actions 只對自己（target none），救不了別人（revive 要有目標）'),
+                               ('替倒下的隊友急救，拉回 1 點生命；每場兩次', 'gap', 'battle.actions 只對自己（target none），救不了別人（revive 要有目標）；0kq-XA 已把說明改成只救自己')]),
     (('cyb_who_taught_you', 'cyb_no_trace'), [('甲板：構裝槽、防火牆', 'field:deck', 'IMP-45 已寫'), ('誰教你：登出時不留紀錄；不留痕：每次潛入追蹤度從 −5 起算', 'gap', '甲板沒有這兩個欄位')]),
     (('cyb_cradle',), [('長休時排光感載並消一層餘韻；每週一次夢見媽咪', 'gap', '沒有「長休時」的被動效果掛點，也沒有每週事件的欄位')]),
     (('cyb_all_lined_up',), [('每場戰鬥開始時公開一名敵人第一回合的目標；替隊友擲的協力 +1', 'gap', '沒有「開場公開敵人目標」的戰鬥掛點')]),
@@ -284,6 +312,12 @@ def fields_of(eid: str, bp: dict, text: str, scene_by_id: dict) -> dict:
     elif eid in CAMO:
         fields['battle'] = _camo(eid)
         basis['battle'] = f'{DOC} {SEC} 表「基礎」欄（光學迷彩）；狀態 cloaked（暫定近似）'
+    elif eid in CAT_PAWS:
+        fields['battle'] = _cat_paw(eid)
+        basis['battle'] = f'{DOC} {SEC} 表「基礎」欄（貓之手：每場一次、下一次攻擊多一顆傷害骰、自己感載 +4）；狀態 claw_burst（近似，0kq-XA）'
+    elif eid == 'cyb_silver_duty_pack':
+        fields['battle'] = _silver_aid(eid)
+        basis['battle'] = f'{DOC} 13 節表「基礎」欄（白銀出勤包：戰鬥中急救，近似成只救自己、同急救凝膠 I，0kq-XA）'
     if eff:
         fields['effects'] = eff
         basis['effects'] = f'{DOC} {SEC} 表「基礎」欄'

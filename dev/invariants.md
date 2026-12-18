@@ -5465,3 +5465,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3988 | 白箱第 1 批： **判定卡的退路**：`degreeOutcomes` 有 hint、丟錯、驗不過、種類已不在都有退路；`foldActionTime` 不動狀態；`buildActionReport` 標 unchecked；`actionKindToDef` 的 hint 等級與 narrow | 白箱第 1 批 W1-4 | `tests/whitebox/wb1-action.whitebox.test.ts` |
 | 3989 | 白箱第 1 批： **連接格的落點**：`land` 要是 `[x, y]` 兩個整數、那一張上站得上去，不然 `specialMapProblems` 讀取時擋下；單向的連接格（對面那一張沒有接回來）沒寫 `land` 照讀，走上去時（或落點這一趟被實例補丁擋住）`gridWalk` 丟 `GridBlocked`「到不了○○：那一邊沒有站得上去的地方。」，`gridMove` 拒絕、狀態不動；直接叫 `gridWalk` 在戰鬥中丟 `GridBlocked`；視野、守衛、人物清單的壞值照預設 | B121；DATA 9.3 節；不變式第 6 條；白箱第 1 批 W1-5 | `tests/whitebox/wb1-grid.whitebox.test.ts`、`tests/whitebox/B121-one-way-link-no-land.test.ts`、`tests/whitebox/grid.whitebox.test.ts` |
 | 3990 | 白箱第 1 批： **區域狀態與閒話的效果與條件**：`district_state` 效果的 12 種驗證錯誤與提醒（不在任何一區、提早結束沒有的狀態、AI 加不會出現在這一區的）、條件的 explain；`buzz` 效果 10 種錯誤、AI 的熱度夾成 1、不在任何一區整筆拿掉；AI 不能用 `buzz_end`；`districtStateProblems` 30 種；`ally_near` 的 who 是自己不成立 | 白箱第 1 批 W1-6 | `tests/whitebox/wb1-rules.whitebox.test.ts` |
+| 3991 | 0kq-XA：**甲殼背甲裝上之後，衍生數值 `sleep_recover_pct` +5**（兩個等級都有；沒裝是 0）。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
+| 3992 | 0kq-XA：**貓之手的行動「爪爆發」花 0 點行動點、每場只能用一次；用了之後單位有狀態 `claw_burst`、感載恰好 +4**。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
+| 3993 | 0kq-XA：**白銀出勤包的行動「白銀急救」花 2 點行動點、每場只能用一次，回 8 點生命**。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
+| 3994 | 0kq-XA：**燭龍與電漿劍四張設計圖的 `fx.type` 都是 `thermal`**（「同上」的列不會繼承，所以每一列明寫）。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
+| 3995 | 0kq-XA：**最後一發在攜帶格時，戰鬥一開始單位就有狀態 `last_shot_aim`**（設計圖的 `effects` 走被動 `battle_status`）。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
+| 3996 | 0kq-XA：**正式包裡設計圖與物品的說明都沒有「（未生效）」**。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
