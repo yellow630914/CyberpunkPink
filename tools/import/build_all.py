@@ -53,6 +53,7 @@ STEPS = [
     ('transit.py', []),
     ('build_slice_a.py', ['--with-lore']),
     ('night_skills.py', []),
+    ('night_resonance.py', []),   # 0kq-N：夜課共鳴 25 句（NIGHT_LESSONS 各分支共鳴表；沒有依賴）
     ('tuning.py', []),
     ('build_slice_b.py', []),
     ('world_geo.py', []),

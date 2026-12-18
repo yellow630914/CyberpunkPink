@@ -4212,23 +4212,23 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
   "resonance": [
    {
     "tier": 1,
-    "effect": "每場成人場景開始時，你看得到每個對象最高的那一條軸。（未生效）"
+    "effect": "每場成人場景開始時，你看得到每個對象最高的那一條軸。"
    },
    {
     "tier": 2,
-    "effect": "每場第一次切換體位不花行動點。（未生效）"
+    "effect": "每場第一次切換體位不花行動點。"
    },
    {
     "tier": 3,
-    "effect": "你高潮時，主動權只掉 10（原本 15）。（未生效）"
+    "effect": "你高潮時，主動權只掉 10（原本 15）。"
    },
    {
     "tier": 4,
-    "effect": "你這一場建立的第一條連接，持續效果多契合 +1。（未生效）"
+    "effect": "你這一場建立的第一條連接，持續效果多契合 +1。"
    },
    {
     "tier": 5,
-    "effect": "場景結束時，你和每個對象的契合各 +5。（未生效）"
+    "effect": "場景結束時，你和每個對象的契合各 +5。"
    }
   ],
   "skills": [
@@ -4498,23 +4498,23 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
   "resonance": [
    {
     "tier": 1,
-    "effect": "開場的主動權照這一場的性質調整時，你那一邊多 5。（未生效）"
+    "effect": "開場的主動權照這一場的性質調整時，你那一邊多 5。"
    },
    {
     "tier": 2,
-    "effect": "你和對方之間有束縛的連接時，主動權每回合往你這邊多推 3。（未生效）"
+    "effect": "你和對方之間有束縛的連接時，主動權每回合往你這邊多推 3。"
    },
    {
     "tier": 3,
-    "effect": "和你有契約的對象在場時（你是持約人或契約人都算），你和他的契合每回合 +1。（未生效）"
+    "effect": "你是持約人、和你有契約的對象在場時，你和他的契合每回合 +1（你是契約人的那一邊不算）。"
    },
    {
     "tier": 4,
-    "effect": "你和一個對象的主動權在 80 以上或 20 以下時，你們的契合每回合 +1。主導的一邊和被主導的一邊，合拍的方式不一樣。（未生效）"
+    "effect": "你和一個對象的主動權在 80 以上或 20 以下時，你們的契合每回合 +1。主導的一邊和被主導的一邊，合拍的方式不一樣。"
    },
    {
     "tier": 5,
-    "effect": "每場一次，花 0 點行動點，把你和一個對象的主動權直接設成 70 或 30。（未生效）"
+    "effect": "每場一次，花 0 點行動點，把你和一個對象的主動權直接設成 70 或 30。"
    }
   ],
   "skills": [
@@ -4626,7 +4626,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "這一場是交易、還人情或你請客的（情境寫明）時，開場契合 +6。",
-    "deep": "開場契合改成 +9（未生效）",
+    "deep": "開場契合改成 +9",
     "extends": false,
     "icon": "sk_night_6f3f58"
    },
@@ -4642,7 +4642,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "手 → 後庭、胸、腿足",
     "effect": "用出時對方感載 +2d6、自己 +1d3，契合 +4，主動權 +5；對方沒有「痛」這個標籤時，契合改成 −6。連接每回合對方 +1d6，那是手印留下的熱。",
-    "deep": "對方有「痛」時契合再 +3（未生效）",
+    "deep": "對方有「痛」時契合再 +3",
     "extends": false,
     "icon": "sk_night_984417"
    },
@@ -4690,7 +4690,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "reaction",
     "parts": "現有的連接",
     "effect": "只在你的主動權 70 以上，或對方是俘虜、這一場是被迫時用。對方用克制時觸發：那個克制無效，對方感載 +1d6。",
-    "deep": "感載改成 +2d6（未生效）",
+    "deep": "感載改成 +2d6",
     "extends": false,
     "icon": "sk_night_4519be"
    },
@@ -4722,7 +4722,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你用克制時，那一回合連接對你完全不生效（原本是減半）。你每克制一次，下一次主導多 1 顆骰。",
-    "deep": "克制讓自己的感載再多減 3（未生效）",
+    "deep": "克制讓自己的感載再多減 3",
     "extends": true,
     "icon": "sk_night_21a876"
    },
@@ -4768,23 +4768,23 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
   "resonance": [
    {
     "tier": 1,
-    "effect": "你挑逗時，對方的感載多 1。（未生效）"
+    "effect": "你挑逗時，對方的感載多 1。"
    },
    {
     "tier": 2,
-    "effect": "你用口建立的連接，持續效果的契合 +1。（未生效）"
+    "effect": "你用口建立的連接，持續效果的契合 +1。"
    },
    {
     "tier": 3,
-    "effect": "這一場有人在看時（第三個人、鏡頭或直播），每回合你連著的每個對象感載 +1。（未生效）"
+    "effect": "這一場有人在看時（第三個人、鏡頭或直播），每回合你連著的每個對象感載 +1。"
    },
    {
     "tier": 4,
-    "effect": "你克制時，自己的感載另外少 1d3。（未生效）"
+    "effect": "你克制時，自己的感載另外少 1d3。"
    },
    {
     "tier": 5,
-    "effect": "每回合你第一次挑逗不花行動點。（未生效）"
+    "effect": "每回合你第一次挑逗不花行動點。"
    }
   ],
   "skills": [
@@ -4848,7 +4848,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "場景裡有人在看你（同場有沒和你連著的人、有鏡頭開著、正在直播）時：每回合你第一次主導或挑逗，對方多 1d3；契合每回合 +1。",
-    "deep": "多的那一下改成 1d6（未生效）",
+    "deep": "多的那一下改成 1d6",
     "extends": false,
     "icon": "sk_night_96d058"
    },
@@ -4864,7 +4864,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "有鏡頭開著、正在直播，或在公共場所時：你的主導多 1d3，連著你的每個人契合每回合 +1。",
-    "deep": "契合每回合改成 +2（未生效）",
+    "deep": "契合每回合改成 +2",
     "extends": true,
     "icon": "sk_night_445e5f"
    },
@@ -4896,7 +4896,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "口、手 → 口",
     "effect": "雙方都知道、都接受才用得出來。用出時對方接下來三回合受到的感載 +25%，契合 +4；也可以用在自己身上。不建立持續的連接。",
-    "deep": "持續改成五回合（未生效）",
+    "deep": "持續改成五回合",
     "extends": false,
     "icon": "sk_night_007370"
    },
@@ -4928,7 +4928,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "口 → 口",
     "effect": "你描述一個情境，指定對方「有」的一個標籤：接下來四回合，對方用掛那個標籤的技能時，算你也有那個標籤（契合 +12）；你用任何技能時契合 +3。你自己沒有的標籤的技能還是用不出來。",
-    "deep": "持續改成六回合（未生效）",
+    "deep": "持續改成六回合",
     "extends": false,
     "icon": "sk_night_64ea69"
    },
@@ -4944,7 +4944,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你每回合第一次說話不花行動點；說話建立的連接每回合給對方 +1d3。",
-    "deep": "說話的契合上限再 +3（未生效）",
+    "deep": "說話大成功的契合再 +3",
     "extends": true,
     "icon": "sk_night_8fd1d0"
    },
@@ -4960,7 +4960,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "",
     "effect": "這一圈裡看得到你的每一個人感載 +2d6、契合 +6；之後三回合「有人在看」的效果加倍。",
-    "deep": "契合再 +3（未生效）",
+    "deep": "契合再 +3",
     "extends": false,
     "icon": "sk_night_48a263"
    },
@@ -5006,23 +5006,23 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
   "resonance": [
    {
     "tier": 1,
-    "effect": "你用多出來的部位（尾、觸手、加裝）建立連接時，契合 +2。（未生效）"
+    "effect": "你用多出來的部位（尾、觸手、加裝）建立連接時，契合 +2。"
    },
    {
     "tier": 2,
-    "effect": "你在成人場景裡的感載上限 +4。（未生效）"
+    "effect": "你在成人場景裡的感載上限 +4。"
    },
    {
     "tier": 3,
-    "effect": "切換體位時，你用多出來的部位建立的連接不會被重置。（未生效）"
+    "effect": "切換體位時，你用多出來的部位建立的連接不會被重置。"
    },
    {
     "tier": 4,
-    "effect": "你的餘韻每一層讓自己造成的感載多 15%（原本 10%）。（未生效）"
+    "effect": "你的餘韻每一層讓自己造成的感載多 15%（原本 10%）。"
    },
    {
     "tier": 5,
-    "effect": "每場一次，你高潮時不疊餘韻。（未生效）"
+    "effect": "每場一次，你高潮時不疊餘韻。"
    }
   ],
   "skills": [
@@ -5038,7 +5038,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "對方的身體和外表的性別不同（男娘、偽娘、TS、扶他），或和你是同一種身體時，開場契合 +3。開場就知道對方身上所有的部位，包括加裝的。",
-    "deep": "開場契合改成 +6（未生效）",
+    "deep": "開場契合改成 +6",
     "extends": false,
     "icon": "sk_night_241f18"
    },
@@ -5102,7 +5102,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你用義體部位建立的連接，每回合對方多 +1d3；你接在對方的義體部位上時，用出時契合 +3。",
-    "deep": "每回合改成多 +1d6（未生效）",
+    "deep": "每回合改成多 +1d6",
     "extends": true,
     "icon": "sk_night_9c1821"
    },
@@ -5182,7 +5182,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "開場時指定對方的一個部位：你接在那個部位上的連接每回合多 +1d6，用出時契合 +3。",
-    "deep": "用出時契合改成 +6（未生效）",
+    "deep": "用出時契合改成 +6",
     "extends": true,
     "icon": "sk_night_6ad3c9"
    },
@@ -5244,23 +5244,23 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
   "resonance": [
    {
     "tier": 1,
-    "effect": "你穿著符合自己傾向的風格時，開場的契合 +5。（未生效）"
+    "effect": "你穿著符合自己傾向的風格時，開場的契合 +5。"
    },
    {
     "tier": 2,
-    "effect": "對方的標籤和你這身服裝的風格一致時，你們的契合每回合 +1。（未生效）"
+    "effect": "對方的標籤和你這身服裝的風格一致時，你們的契合每回合 +1。"
    },
    {
     "tier": 3,
-    "effect": "每場一次，「換裝」（脫下或換上一件衣服，LEWD_SYSTEM 3.5）不花行動點。（未生效）"
+    "effect": "每場一次，「換裝」（脫下或換上一件衣服，LEWD_SYSTEM 3.5）不花行動點。"
    },
    {
     "tier": 4,
-    "effect": "你這身服裝的曝露度每高 1，你挑逗時對方的感載多 1（最多 +3）。（未生效）"
+    "effect": "你這身服裝的曝露度每高 1，你挑逗時對方的感載多 1（最多 +3）。"
    },
    {
     "tier": 5,
-    "effect": "每場一次，你可以換一個人設：你和一個對象的契合不到 50 的，直接拉到 50。（未生效）"
+    "effect": "每場一次，你可以換一個人設：你和一個對象的契合不到 50 的，直接拉到 50。"
    }
   ],
   "skills": [
@@ -5324,7 +5324,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你用克制時，連著你的每個人感載 +1d6、契合 +2。",
-    "deep": "契合改成 +4（未生效）",
+    "deep": "契合改成 +4",
     "extends": false,
     "icon": "sk_night_d99ef9"
    },
@@ -5356,7 +5356,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "這一場的性質是工作，或你是被請的那一個時：開場主動權的 −20 改成 −5；目的是取悅時，進度每回合 +5。",
-    "deep": "進度每回合改成 +8（未生效）",
+    "deep": "進度每回合改成 +8",
     "extends": true,
     "icon": "sk_night_2c7f0f"
    },
@@ -5372,7 +5372,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "口 → 口",
     "effect": "只在你的主動權 60 以上時用。你下一個命令：對方的下一個行動只能是迎合；這一下契合 +4、主動權 +5。",
-    "deep": "只能迎合的改成下兩個行動（未生效）",
+    "deep": "只能迎合的改成下兩個行動",
     "extends": false,
     "icon": "sk_night_6ec56f"
    },
@@ -5388,7 +5388,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "",
     "effect": "當場換上那一套：自己的感載 −3d6，連著你的每個人契合 +6，主動權 +10。",
-    "deep": "自己的感載再 −1d3（未生效）",
+    "deep": "自己的感載再 −1d3",
     "extends": false,
     "icon": "sk_night_fdd8a6"
    },
@@ -5436,7 +5436,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "active",
     "parts": "口 → 口",
     "effect": "你扮成對方「有」的一個風格，或他性經歷裡最喜歡的人：這一場你算是穿著那個風格（滿足那個風格的技能的需要與標籤的加成），但你的標籤還是你的。用出時契合 +8。",
-    "deep": "可以在開場先指定，不花行動點（未生效）",
+    "deep": "用出時不花行動點（可以在場景裡任何時候用）",
     "extends": false,
     "icon": "sk_night_bb6692"
    },
@@ -5468,7 +5468,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "有人在看（錄影、直播，或同場的旁觀者）時，你高潮讓自己的主動權 −15 改成 +5，連著你的每個人契合 +6。",
-    "deep": "契合改成 +9（未生效）",
+    "deep": "契合改成 +9",
     "extends": true,
     "icon": "sk_night_419d2d"
    },
@@ -5484,7 +5484,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你每用一次克制，契合 +4。你的主動權低於 30 時，你每次高潮讓連著你的每個人契合 +8。被壓著、越撐越動搖的那一邊用它。",
-    "deep": "克制的契合改成 +6（未生效）",
+    "deep": "克制的契合改成 +6",
     "extends": false,
     "icon": "sk_night_374f5f"
    },
@@ -5500,7 +5500,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "kind": "passive",
     "parts": "",
     "effect": "你戴著 SKIN 時，每次說話另外給對方感載 +1d6，說話的契合最低是 0。",
-    "deep": "說話的契合上限再 +3（未生效）",
+    "deep": "說話大成功的契合再 +3",
     "extends": false,
     "icon": "sk_night_d3afa5"
    },

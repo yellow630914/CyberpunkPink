@@ -1112,5 +1112,212 @@
    "doc_line": 333,
    "reason": "輿論主動：自己穿著偶像風格出鏡的片打出時數字 +3。同對著鏡頭笑：夜課延伸沒有輿論欄的寫法（AUDIT-skills K27）。"
   }
- }
+ },
+  "deep": {
+    "_note": "0kq-N：NIGHT_LESSONS 技能表「深」欄的非連接技能（passive、reaction、talk、active）。deep.scene 是整份 scene 換掉（引擎 sceneFor），所以轉換器拿這筆原本的 scene 複製一份，照 patches 改（path 以 / 分隔；was 是改之前要有的值，對不上整筆放著；沒寫 was 的是原本沒有、新加；中間的物件沒有就建）。approx 是和原文的差別，記 residual。",
+    "這次算我的": {
+      "patches": [
+        {
+          "path": "opening/fit",
+          "now": 9,
+          "was": 6
+        }
+      ]
+    },
+    "不准停": {
+      "patches": [
+        {
+          "path": "effect/their_load",
+          "now": "2d6",
+          "was": "1d6"
+        }
+      ]
+    },
+    "咬牙忍住": {
+      "patches": [
+        {
+          "path": "on/0/effect/my_load",
+          "now": "-3"
+        }
+      ]
+    },
+    "有人在看": {
+      "patches": [
+        {
+          "path": "on/0/effect/their_load",
+          "now": [
+            "1d6"
+          ],
+          "was": [
+            "1d3"
+          ]
+        }
+      ]
+    },
+    "對著鏡頭笑": {
+      "patches": [
+        {
+          "path": "per_round/0/effect/fit",
+          "now": 2,
+          "was": 1
+        }
+      ]
+    },
+    "媚香": {
+      "patches": [
+        {
+          "path": "effect/fx/0/rounds",
+          "now": 5,
+          "was": 3
+        }
+      ]
+    },
+    "照那本來演": {
+      "patches": [
+        {
+          "path": "effect/fx/0/rounds",
+          "now": 6,
+          "was": 4
+        },
+        {
+          "path": "effect/fx/1/rounds",
+          "now": 6,
+          "was": 4
+        }
+      ]
+    },
+    "整夜開麥": {
+      "patches": [
+        {
+          "path": "rules/talk_fit.critical",
+          "now": 3
+        }
+      ],
+      "approx": "「說話的契合上限」讀成說話大成功的契合（talk_fit.critical，預設 10）再 +3；引擎沒有「上限」這個數字，大成功就是說話契合最高的那一級"
+    },
+    "全場都看過來": {
+      "patches": [
+        {
+          "path": "on_use/fit",
+          "now": 9,
+          "was": 6
+        }
+      ]
+    },
+    "讓我看看你": {
+      "patches": [
+        {
+          "path": "opening/fit",
+          "now": 6,
+          "was": 3
+        }
+      ]
+    },
+    "開震動": {
+      "patches": [
+        {
+          "path": "part_bonus/0/their_load",
+          "now": "1d6",
+          "was": "1d3"
+        }
+      ]
+    },
+    "只看這裡": {
+      "patches": [
+        {
+          "path": "part_bonus/0/use_fit",
+          "now": 6,
+          "was": 3
+        }
+      ]
+    },
+    "不可以喔": {
+      "patches": [
+        {
+          "path": "on/0/effect/linked_fit",
+          "now": 4,
+          "was": 2
+        }
+      ]
+    },
+    "今晚的客人": {
+      "patches": [
+        {
+          "path": "per_round/0/effect/goal",
+          "now": 8,
+          "was": 5
+        }
+      ]
+    },
+    "立正": {
+      "patches": [
+        {
+          "path": "effect/fx/0/uses",
+          "now": 2,
+          "was": 1
+        }
+      ]
+    },
+    "變身": {
+      "patches": [
+        {
+          "path": "effect/my_load",
+          "now": [
+            "-3d6",
+            "-1d3"
+          ],
+          "was": [
+            "-3d6"
+          ]
+        }
+      ]
+    },
+    "換成你喜歡的": {
+      "patches": [
+        {
+          "path": "ap",
+          "now": 0,
+          "was": 2
+        }
+      ],
+      "approx": "「可以在開場先指定，不花行動點」：引擎沒有開場先指定的時機，近似成「深」時這一下不花行動點（ap 0），可以在場景裡任何時候用"
+    },
+    "要看好喔": {
+      "patches": [
+        {
+          "path": "on/0/effect/linked_fit",
+          "now": 9,
+          "was": 6
+        }
+      ]
+    },
+    "我不會認輸的": {
+      "patches": [
+        {
+          "path": "on/0/effect/fit",
+          "now": 6,
+          "was": 4
+        }
+      ]
+    },
+    "用這個聲音叫你": {
+      "patches": [
+        {
+          "path": "rules/talk_fit.critical",
+          "now": 3
+        }
+      ],
+      "approx": "「說話的契合上限」讀成說話大成功的契合（talk_fit.critical，預設 10）再 +3；引擎沒有「上限」這個數字，大成功就是說話契合最高的那一級"
+    }
+  },
+  "deep_gaps": {
+    "_note": "0kq-N：「深」欄寫得出來的鍵都沒有、而且不是連接技能（連接技能的缺口由 parse_deep 記）的技能，原因同 reason；轉換器記 engine-gap（不 hold：技能照轉，只是沒有 deep）。體位技能（膝上、綁縛、69、靠牆）也在這裡。",
+    "膝上": "體位技能：只開放體位，沒有 scene；體位（position）沒有「深」的版本，deep 只收連接技能的 on_use／link 與非連接用法的 scene。「契合每回合改成 +2」寫不出",
+    "綁縛": "同膝上：體位技能沒有 scene，體位沒有「深」的版本。「在這個體位裡契合每回合 +1」寫不出（也沒有「身處某個體位」的場景條件可以掛被動）",
+    "69": "同膝上：體位技能沒有 scene，體位沒有「深」的版本。「在這個體位裡口建立的連接每回合契合 +1」寫不出",
+    "靠牆": "同膝上：體位技能沒有 scene，體位沒有「深」的版本。「在這個體位裡契合每回合 +1」寫不出",
+    "多長一個": "extra_part 只收一個部位的 id（一次多一個）；「一次多兩個部位」沒有對應的鍵",
+    "都可以": "any_part 只給自己；「也可以讓這一圈的一個對象這樣」沒有對應的鍵（效果的對象只有自己、對方、連著的人、這一圈契合）",
+    "看我穿這樣": "這個技能掛在扮相軸（沒有標籤），引擎的「深」是看技能掛的標籤是不是「深」，所以它沒有「深」的版本；「那個風格是深」也沒有場景條件可以問"
+  }
 }

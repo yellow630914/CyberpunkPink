@@ -258,7 +258,7 @@ class Convert(unittest.TestCase):
         self.assertIn(('nt_rel_mark_4', 'residual'), res)          # 深：開場契合改成 +8，deep 沒有這個鍵
         self.assertIn(('nt_body_cold_hand_2', 'residual'), res)    # 對方的義體部位沒有固定 id
         self.assertIn(('nt_common_trace_1', 'residual'), res)      # 體位欄是描述
-        self.assertIn(('nt_rel_handprint_3', 'residual'), res)     # 深：對方有痛時契合再 +3（要條件）
+        self.assertNotIn(('nt_rel_handprint_3', 'residual'), res)  # 深：對方有痛時契合再 +3：0kq-N 寫成 deep.on_use.fit 7（沒有痛的 −6 是 fit_if，不受影響）
         # T8：效果欄「用的時候看對象」四句；M7-skill-mech-a 之後前三句寫成 scene.needs（test_m7_skill_mech_a.py），只剩冰涼的手（部位）記 residual
         self.assertTrue([u for u in self.un if u['id'] == 'nt_body_cold_hand_2' and u['class'] == 'residual' and '部位' in u['reason']])
         for sid in ('nt_rel_cutin_5', 'nt_body_clasp_1', 'nt_body_nuzzle_2'):
