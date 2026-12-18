@@ -42,14 +42,21 @@ export function useGuides() {
   function blockedNow(): boolean {
     return eng.inBattle || eng.scene.active() || eng.scene.debrief() !== null
   }
+  /** 觸發點本身就是「戰鬥開始」的指南（資料的 trigger.beat 有 battle.start，如「現實戰鬥」「網內戰鬥與快駭」）：開戰就跳，戰鬥中也不擋（0kv-B） */
+  function startsBattle(id: string): boolean {
+    const b = eng.guides.of(id)?.trigger.beat
+    return (Array.isArray(b) ? b : b === undefined ? [] : [b]).some(x => (typeof x === 'string' ? x : x.tag) === 'battle.start')
+  }
   /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥與成人場景裡時跳出；同時收到好幾張時一張一張來（0ku-2：上一張的指南關掉才跳下一張，不疊在一起），
    *  一輪最多連跳兩張，其餘只留紅點；戰鬥與場景中先不算提議過，結束後再跳 */
   function popNew(only?: (id: string) => boolean): void {
     const offered = offeredNow()
     const o = offeredBy.get(eng)!
-    const fresh = eng.guides.log().unseen.filter(id => !offered.has(id) && (!only || only(id)))
+    let fresh = eng.guides.log().unseen.filter(id => !offered.has(id) && (!only || only(id)))
+    // 戰鬥中只放行「開戰觸發」的指南；成人場景與回顧中照舊全擋
+    if (st.s.guidePopups && eng.inBattle && !eng.scene.active() && eng.scene.debrief() === null) fresh = fresh.filter(startsBattle)
+    else if (st.s.guidePopups && blockedNow()) return
     if (!fresh.length) { if (!guideOpen()) o.burst = 0; return }
-    if (st.s.guidePopups && blockedNow()) return
     if (st.s.guidePopups && guideOpen()) return
     for (const id of fresh) {
       offered.add(id)

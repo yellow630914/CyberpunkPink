@@ -5187,7 +5187,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3710 | 0ka：AI 錯誤是用量／額度上限時，畫面寫「金鑰的用量到上限了」並附服務商原句（有恢復日期照寫），種類照舊不重試；認不出的 400 附服務商原話（金鑰蓋掉）；區域地圖的線索◆畫在街區上緣，不貼出區箭頭。 | 0ka | ui/tests/fixui/0ka-ui.test.ts |
 | 3711 | 0ka：到一塊街區（出口、車站、計程車、開車、事件與任務的移動、讀檔站回入口），不論從哪裡進來、第一次到或再回來，店單上每一間（含牆報板）的門那一格都算看過；只多這幾格，其餘照視野。正式包每塊街區的店單和版面兩個方向對得上，內容寫的「某街區的某個設施」都在店單上。舊存檔讀檔時補門，補過的不再修。 | 0ka | engine/tests/features/0ka-doors.test.ts |
 | 3712 | 0kb：讀牆報（買線索、線人遞來同）得知一條線索時，效果的白話行和開頭那句是同一則提示就不再寫一次；記憶照樣記下。 | 0kb | engine/tests/features/0kb-lead-read.test.ts |
-| 3713 | 0kc／0ke-G：新收的指南在戰鬥中或成人場景中先不跳也不算提議過，結束之後補跳；別的視窗開著不擋，收到就跳、蓋在上面；一張一張跳（上一張關掉才跳下一張），一輪最多兩張（0ku-2），其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
+| 3713 | 0kc／0ke-G：新收的指南在戰鬥中（開戰觸發的除外，0kv-B 不變式 4054）或成人場景中先不跳也不算提議過，結束之後補跳；別的視窗開著不擋，收到就跳、蓋在上面；一張一張跳（上一張關掉才跳下一張），一輪最多兩張（0ku-2），其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
 | 3714 | fx-D：介面的動畫 keyframes 只在 ui/src/styles/motion.css 定義（fx- 前綴、名字不重複）；系統的減少動態或遊戲設定「減少動態」任一開著，全站動畫與過場都關掉（彈幕改慢速飛過例外）；JS 用 lib/motion.ts 的 reducedMotion() 判斷，兩個來源都看。 | fx-D | ui/tests/fixui/fx-d-motion.test.ts |
 | 3715 | fx-1：戰鬥的特效提示照屬性 × 動作 × 結果分，落在出手與被打的單位上（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
 | 3716 | fx-1：成人場景的特效提示照動作類型分；建立連接帶雙方的部位（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
@@ -5528,3 +5528,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4051 | 0ku-QH：**背包詳情沒有「丟掉」占位鈕，畫面與原始碼都沒有「丟掉」「還沒有開放。」**。 | 0ku-QH；dev/work/0ku-QH.md | `ui/tests/gear/0ku-qh-bag-no-drop.test.ts`。 |
 | 4052 | 0kv-A：**`df_triage_platinum` 第一段「照付」帶一筆 1600 的「手術費」帳單（一週、都可以付）；自己寫了帳單的選項（分期、問她那一項、投訴、少一行）不另加，沒提「共通的結果」的選項不帶；`df_quarantine_center` 第二段「付錢，走」帶一筆 1300 的「療程費」，第一段與逃走不帶、線人維持 650；不演版走第一個選項時，default／masc／yuri 都多這一筆。**（`engine/tests/features/0kv-a-defeat-bills.test.ts`、`tools/import/tests/test_0kv_a.py`） | 0kv-A；dev/work/0kv-A.md | `engine/tests/features/0kv-a-defeat-bills.test.ts`、`tools/import/tests/test_0kv_a.py` |
 | 4053 | 0kv-A：**這兩件不是天使事件，`angel_bill` 倍率不乘：舊港照樣是 1600、1300。**（同上） | 0kv-A；dev/work/0kv-A.md | `engine/tests/features/0kv-a-defeat-bills.test.ts`、`tools/import/tests/test_0kv_a.py` |
+| 4054 | 0kv-B：指南資料的 `trigger.beat` 含 `battle.start` 的指南（現有：現實戰鬥、網內戰鬥與快駭）在戰鬥中照跳；其他指南戰鬥中仍先不跳、結束後補跳；成人場景與回顧中一律不跳；一張一張跳、一輪最多兩張。（取代不變式 3713 的「戰鬥中先不跳」中對開戰觸發指南的部分） | 0kv-B；dev/work/0kv-B.md | `ui/tests/fixui/0kv-b-guides-roster.test.ts` |
+| 4055 | 0kv-B：名冊成員卡有「離隊」（在隊上）與「歸隊」（不在隊上）：走引擎的召集（`fixer.muster`），按鈕灰掉的原因是引擎的 `musterBlocks`／commit 擋下的話，不在介面判斷。 | 0kv-B；dev/work/0kv-B.md | `ui/tests/fixui/0kv-b-guides-roster.test.ts` |

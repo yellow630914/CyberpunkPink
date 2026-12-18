@@ -16,7 +16,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { awayStatusText } from '../lib/awayView'
-import { SOURCE_NAME, chancePct, factionOf, identityOf, memberRows, recruitFarWhy, recruitIds } from '../lib/peopleView'
+import { SOURCE_NAME, chancePct, factionOf, identityOf, crewAfter, memberRows, recruitFarWhy, recruitIds } from '../lib/peopleView'
 
 /**
  * 名冊（UI 第 13 節，規則 FIXER 第 6 節、NPC_SYSTEM 第 10 節）：成員（路數與階數、出場費或分紅、忠誠、現在的狀況）、容量、候選人、招募、把人拿掉。
@@ -59,6 +59,22 @@ const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known
   .filter((r) => r.npc)
   .map((r) => ({ ...r, why: r.info.block ?? recruitFarWhy(r.id, r.npc!.name, e.people.nearby(), e.people.whereNow(r.id)) })))
 const free = computed(() => view.value.cap - view.value.size)
+/** 離隊／歸隊（0kv-B）：用引擎的召集（和委託召集頁同一個 muster）：隊伍與同行整份交給引擎，只改這一個人；能不能由引擎的 musterBlocks 說了算，灰鈕寫它的原因 */
+const crewBusy = ref(false)
+const crewPlan = (id: string, join: boolean): { party: string[]; tag: string[] } => crewAfter(e.fixer.party(), e.state.pc, view.value.tagalong, id, join)
+function crewWhy(id: string, join: boolean): string | null {
+  const p = crewPlan(id, join)
+  const blocks = e.fixer.musterBlocks(p.party, p.tag)
+  return blocks.length ? blocks.join('') : e.blockOf('commit:roster.muster')
+}
+async function setCrew(id: string, join: boolean) {
+  if (crewBusy.value) return
+  crewBusy.value = true
+  const p = crewPlan(id, join)
+  const r = await e.fixer.muster(p.party, p.tag)
+  crewBusy.value = false
+  if (r.status === 'refused') ui.toast(r.reason ?? '召集不成立。', 'warn')
+}
 /** 主角持約的人（引擎的 heldPeople）：名冊卡上多一個「契約」打開持約人的面板 */
 const heldIds = computed(() => new Set(e.contract.held().map((h) => h.id)))
 
@@ -104,6 +120,8 @@ async function remove(id: string) {
         <TrackBar label="忠誠" :value="m.loyalty" :max="100" color="var(--ram)" :height="6" class="mt" />
         <footer class="acts">
           <ReasonButton sm reason="召集在委託的召集頁：接了委託、踩完點之後才開。">召集</ReasonButton>
+          <ReasonButton v-if="m.inParty" sm :reason="crewWhy(m.id, false)" :data-leave-party="m.id" @go="setCrew(m.id, false)">離隊</ReasonButton>
+          <ReasonButton v-else sm :reason="crewWhy(m.id, true)" :data-join-party="m.id" @go="setCrew(m.id, true)">歸隊</ReasonButton>
           <button v-if="awayRows.get(m.id)?.out" type="button" class="btn sm" :data-recall="m.id" @click="recalling = recalling === m.id ? null : m.id">叫回來</button>
           <ReasonButton v-else sm :reason="awayRows.get(m.id)?.can === false ? awayRows.get(m.id)!.blocks[0] : null" :data-away="m.id" @go="menuFor = menuFor === m.id ? null : m.id">派工</ReasonButton>
           <button type="button" class="btn sm" @click="ui.open('talk', { npcId: m.id })">說話</button>

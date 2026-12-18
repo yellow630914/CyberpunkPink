@@ -246,6 +246,11 @@ export function memberRows(rows: RosterRow[], npcOf: (id: string) => Npc | null,
     }
   })
 }
+/** 離隊／歸隊（0kv-B）：把一個人從隊伍拿出來（同行不動）或排進隊伍（同時從同行拿掉），回傳整份新的隊伍與同行（不含主角）交給引擎的召集；能不能由引擎判 */
+export function crewAfter(party: string[], pc: string | null | undefined, tagalong: string[], id: string, join: boolean): { party: string[]; tag: string[] } {
+  const others = party.filter((x) => x !== pc && x !== id)
+  return join ? { party: [...others, id], tag: tagalong.filter((x) => x !== id) } : { party: others, tag: [...tagalong] }
+}
 /** 可以招募的人：候選人在前，再來是認識的行者（不在名冊上的）；名字查不到的略過 */
 export function recruitIds(candidates: Candidate[], known: string[], memberIds: string[], isRunner: (id: string) => boolean): string[] {
   const out: string[] = []
