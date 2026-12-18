@@ -19,7 +19,7 @@ import { ContentError, effectCtx, formatCtx, isRecord } from '../../core'
 import { registerCondition, registerEffect } from './effects'
 import { offersOf, topicsFor } from './issue'
 import type { Member, SeriesEntry } from './model'
-import { KIND, OWNER, dataSeries, isText, parseOfferId, readSeries, seriesProblems } from './model'
+import { KIND, OWNER, dataSeries, isText, parseOfferId, readSeries, seriesDefs, seriesProblems } from './model'
 import { DONE_OP, SEEN_OP, registerOps } from './state'
 
 export { rewardOf, takeSeriesDraft } from './issue'
@@ -86,7 +86,8 @@ function membersOfEnd(k: Kernel, origin: { by: string; ref?: string; ext?: Recor
     const at = parseOfferId(origin.ref)
     return at ? find(at.series, at.member) : []
   }
-  if (origin.by === 'quest') return defs.flatMap((def) => def.members.filter((m) => m.type === 'commission' && m.id === id).map((m) => ({ def, m })))
+  // 任務線開的：資料寫的系列，加上任務線推出來的故事系列（B122；推出來的成員沒有 on_done／on_fail，只記 done）
+  if (origin.by === 'quest') return seriesDefs(k).flatMap((def) => def.members.filter((m) => m.type === 'commission' && m.id === id).map((m) => ({ def, m })))
   return []
 }
 

@@ -314,11 +314,16 @@ type EG = ReturnType<typeof withEvents>
 const noticed = (reports: Array<{ action?: string; timeline: Array<{ data?: Record<string, unknown> }> }>): string[] =>
   reports.filter((r) => r.action === 'event.notice').map((r) => String(r.timeline[0]!.data!.event))
 const allNotices = (g: EG): string[] => noticed(g.state.reports.filter((r) => !r.retracted))
+/** 開一個階段：選面、選強攻。0ip-M 起 stage 觸發點在選好路那一份（commission.branch），不在選面（白箱第 2 批 W2-0：這兩條測試原本只選面，0ip-M 之後一直紅）。 */
+const openStage = (g: EG): void => {
+  g.commit(chooseFace(g.k, g.state, 'meat'))
+  g.commit(chooseBranch(g.k, g.state, 'assault'))
+}
 
 describe('應修 3：副本內的事件同一件委託不重複', () => {
   it('每個階段開始都必中的範圍：兩件事件輪流各出一次，第三個階段沒有可抽的就不出（不會重複）', async () => {
     const g = withEvents([note('ev_a'), note('ev_b')])
-    await playStage(g) // 第一階段：選面時擲一次
+    await playStage(g) // 第一階段：選好路時擲一次（0ip-M）
     await playStage(g) // 第二階段
     const got = allNotices(g)
     expect(got).toHaveLength(2)
@@ -327,25 +332,25 @@ describe('應修 3：副本內的事件同一件委託不重複', () => {
     expect([...directorOf(g.state).in_commission!.events].sort()).toEqual(['ev_a', 'ev_b'])
     // 第三個階段：兩件都出過了
     const before = allNotices(g).length
-    g.commit(chooseFace(g.k, g.state, 'meat'))
+    openStage(g)
     expect(allNotices(g)).toHaveLength(before)
   })
 
   it('對照：範圍不寫 unique_in_commission，同一件事件每個階段都會再出', async () => {
     const g = withEvents([note('ev_a')], CM_SCOPE({ unique_in_commission: false }))
     await playStage(g)
-    g.commit(chooseFace(g.k, g.state, 'meat'))
+    openStage(g)
     expect(allNotices(g)).toEqual(['ev_a', 'ev_a'])
   })
 
   it('撤退回到進去之前，重進同一件委託不算重複（記的東西跟著狀態回去）', () => {
     const g = withEvents([note('ev_a')])
-    g.commit(chooseFace(g.k, g.state, 'meat'))
+    openStage(g)
     expect(allNotices(g)).toEqual(['ev_a'])
     g.commit(retreat(g.k, g.state))
     expect(directorOf(g.state).in_commission).toBeUndefined()
     g.launch('commission', { def: 'cm_tw_office' }, { by: 'fix_review', ref: 'cm_tw_office' })
-    g.commit(chooseFace(g.k, g.state, 'meat'))
+    openStage(g)
     expect(noticed(g.state.reports.filter((r) => !r.retracted))).toEqual(['ev_a'])
   })
 
