@@ -23,9 +23,8 @@ const OPINION: Record<string, Tree> = { ...OPINION_TREES_A, ...OPINION_TREES_B }
 const TREES = ['gunner', 'fixer', 'medic', 'netrunner', 'pilot', 'socialite', 'streamer', 'idol']
 
 // 內海欄保留 pending 的（夾具 status 是 none 或 wait：差機制）。每一筆的原因在 dev/work/M7-skill-keys.md 的「保留 pending 的」與 dev/work/skill-gaps.md 的 C。
+// 0km-W15：合唱（on_link_hit）與共鳴機師（hull_share）寫上了，不再是 pending。
 const NET_PENDING = [
-  'sk_idol_chorus',
-  'sk_pilot_resonant_pilot',
   'sk_socialite_disguise', 'sk_socialite_everyone',
   'sk_streamer_spotlight',
 ]
@@ -81,7 +80,7 @@ describe('M7-skill-net-data：內海欄是夾具的同一份', () => {
     })
   }
 
-  it('保留 pending 的內海欄：就是上面釘死的 5 筆，每一筆都留著設計書的原文', () => {
+  it('保留 pending 的內海欄：就是上面釘死的 3 筆，每一筆都留著設計書的原文', () => {
     const now = ABILITIES.filter((a) => isPending(a.net)).map((a) => a.id)
     expect(now.sort()).toEqual([...NET_PENDING].sort())
     for (const id of NET_PENDING) expect(String((get(id).net as Rec).text).length, id).toBeGreaterThan(6)

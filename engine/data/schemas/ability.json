@@ -2093,7 +2093,18 @@
             "who": "self",
             "amount": 1
           }
-        ]
+        ],
+        "on_link_hit": {
+          "when": {
+            "sync_min": "deep"
+          },
+          "do": [
+            {
+              "op": "status",
+              "status": "chorus_focus"
+            }
+          ]
+        }
       },
       "opinion": null
     },
@@ -5445,6 +5456,29 @@
           "x-cpp": {
             "label": "連結過載時",
             "dialect": "battle"
+          }
+        },
+        "on_link_hit": {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "do": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "對被命中的敵人做",
+                "dialect": "battle"
+              }
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "連結的隊友命中時",
+            "help": "曲目：同步中的隊友命中敵人時，偶像對那個敵人做這些效果（合唱：給「合唱的焦點」）。條件 when 看偶像（深檔以上）。"
           }
         },
         "link_full": {

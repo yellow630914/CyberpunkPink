@@ -517,14 +517,14 @@
 | `mask`、`tease`、`out`、`out_mods` | 面具、誘惑攻擊、戰鬥外的姿態與檢定（只有現實欄） |
 | `hull_load_max`、`hull_hp`、`hull_turns` | 機體的加減（只有被動） |
 | `slots`、`admin`、`sync_cap`、`unique`、`decay`、`action`、`trace` | 構裝槽、管理行動的基數、同步上限、招牌的專屬構裝、感載消退、被動多一個行動、技能快駭的追蹤度 |
-| `lure`、`masked`、`command`、`remote_call`、`flow`、`flow_bonus`、`link`、`song`、`on_link_overload`、`link_full`、`link_gear` | 只有內海欄 |
+| `lure`、`masked`、`command`、`remote_call`、`flow`、`flow_bonus`、`link`、`song`、`on_link_overload`、`on_link_hit`、`link_full`、`link_gear` | 只有內海欄 |
 | `pending`、`text` | 還沒做成機制的欄 |
 
 內海欄另外擋掉現實才有意義的鍵：`call`、`give_ap`、`tease`、`mask`、`ransom`、`out`、`out_mods`、彈匣的 `attack` 鍵、義體與快取格的 `needs`、彈匣與控制節點的 `when`、生命的比例（`needs` 與 `when` 的 `hp_*_pct`、`other_hp_*_pct`；內海沒有生命）（format.ts 的 `NET_BLOCKED_*`）。
 
 **修正（`mods[]`）**：`{ kind, value | to, tags?, tags_any?, min?, who?, when?, per_fight?, per_turn?, vs_source?, armor_cap? }`
 
-- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`、`cooldown_cut`、`dealt_bonus`）。
+- `kind`：核心的修正（`engine/src/core/battle/rules.ts` 的 `MOD_KINDS`：`hit`、`hit_against`、`evade`、`dice`、`damage`、`pierce`、`armor`、`crit_margin`、`save`、`initiative`、`ap_regen`、`ram_regen`、`load_dealt_pct`、`load_taken_pct`、`hp_dealt_pct`、`hp_taken_pct`、`action_ap`、`action_ram`、`cover_level`、`trace_hack`……）與功能的修正（`instinct_points`、`instinct_cap`、`instinct_free`、`call_uses`、`call_hit`、`aim_all`、`no_wound`、`damage_roll`、`give_ap_cap`、`tease_hit`、`tease_bonus`、`use_extra`、`remote_uses`、`no_flash`、`ram_free`、`no_pin`、`link_relief`、`turn_extra`、`cash_pct`、`cooldown_cut`、`dealt_bonus`、`hull_share`）。
 - `value`：數字、公式（不准擲骰；`damage_roll`、`tease_bonus`、`dealt_bonus` 可以），或 `{ by_tier: [五個數字] }`。`to` 只有 `crit_margin`、`action_ap` 用。
 - `who`：`self`、`adjacent`、`allies`、`behind`、`linked`。`when`：上面的 `when` 再加 `first_round`、`in_cover`、`other_exposed`、`other_cyber`、`other_status`、`other_contract`、`target_near`、`first_attack`、`not_spotted`，與看對手的 `other_hp_max_pct`、`other_hp_min_pct`、`other_load_max_pct`、`other_load_min_pct`、`other_status_kind`（M7-DD5；`ai.when` 也收；沒有對手時不成立），M7-skill-mech-a 再加 `other_tag`（字串或陣列；結尾是冒號的比對開頭）、`other_attacked_me: true`（對手這一輪攻擊過自己）、`other_overloaded`（`round`、`battle`）、`turn_use { group, min }`（這一回合同一組〔沒有組寫技能 id〕用到第 min 次）。
 - `cooldown_cut`：縮短冷卻，`tags` 寫技能的 id；用的那一刻算，冷卻 − 合計，最少 0（0 就是這一次不進冷卻）。
@@ -697,6 +697,8 @@
   - 被動的 `hull_hp: n`（機體〔機甲、構裝體〕掛上時耐久的現在與上限一起 +n，最少 1）、`hull_turns: n`（機體掛上時持續回合 +n，最少 1）：整數、不能是 0、只有被動能寫，現實與內海欄都能寫（M7-drone-tree）。神經硬化的內海欄寫 `hull_hp: 4`（暫定讀法）、人機一體的內海欄寫 `hull_turns: 1`；現實欄的神經硬化、人機一體照舊走 `hull_load_max`、衍生數值 `mech_turns_bonus`，不重複。
   - `alter` 的 `set` 可以換 `target`、`picks`、`range`、`attack`、`when`、`do` 整個鍵；`do`、`picks` 寫空陣列 `[]` 是「這個版本不用選、沒有額外效果」（套用時把那個鍵拿掉）。機師樹的現實欄合成一份就靠它：沒有機甲時是無人機的版本，機甲狀態下用 `alter`（`when.hull`）改成機甲的版本。
   - 內海欄可以寫 `when.hull`（構裝體狀態；M7-drone-tree，不再擋）：看的是放的人自己有沒有構裝體，`mods` 的 `who: 'behind'` 照樣看放的人。
+- **曲目的 `on_link_hit: { when?, do }`**（0km-W15，abilities；只有內海欄、只有姿態）：開著這首曲目時，同步中的隊友（應援接上的）每命中一個敵人（範圍的一擊被波及而命中的也算；沒中、被擋下的不算），偶像對那個敵人做 `do` 的效果（做的人是偶像，落在被命中的敵人身上，所以 `status` 的 `until: source_turn_start` 就是到偶像下一回合開始）。`when` 只收 `sync_min`、`sync_max`，看偶像現在的檔位，不成立就不做；沒寫就不分檔。合唱：`do` 是 `status chorus_focus`（S41，受到的傷害 +1），第一下命中時狀態還沒上身，所以第一個人不吃、之後的人吃。
+- **修正 `hull_share`**（0km-W15，abilities；共鳴機師的內海欄 `mods: [{ kind: hull_share, value: 50 }]`）：構裝體（感載類的機體）被打穿時，核心 `hull.hit` 的 `overflow`（這一筆比機體剩下的耐久多出來的量）乘 `value`％（夾在 0～100；多筆相加）、**無條件捨去**，分給相鄰（站位差 1）、要有橋、還站著的一名隊友，兩邊都符合時選站位號碼小的；沒有符合的隊友，溢出照舊丟掉。分過去的是準確的感載（不乘隊友的敏感度與 `load_taken_pct`、不加沉溺）。使用者 2026-12-18 裁決是分擔（dev/adr/0127）。
 - **技能的條件 `when.pop_min: n`**（M7-net-gaps，abilities）：1～100 的整數，人氣（量表 `popularity`）至少 n 才算。只看我方：看單位的角色，沒有角色看主角；敵方不看；沒有人定義人氣當 0。不到時灰掉，原因「親衛隊還叫不動這麼多人（人氣要 n）。」（和內海的召集同一句）。現實與內海欄、被動的 mods 都能寫。
 - **技能的條件 `when.watched: true`**（0km-W9，abilities）：只能是 `true`，目前有人在看才算：問核心的 `audienceOf`（直播中任何級距，冷清也算；成人場景裡有人在看……），看單位的角色，沒有角色的我方單位看主角；敵方不看。不成立時灰掉，原因「要有人在看（直播中、舞台上或人群中）才能用。」。寫在被動與技能的 `mods[].when`（彈幕「有人在直播時傷害 +2」：`meat: { mods: [{ kind: 'damage', value: 2, when: { watched: true } }] }`），不開給 `meat.when`。
 - 載入時檢查：`cells` 要落在那一階、那個種類的預算裡；`domains` 是 `none` 的戰場，效果一定是 `null`；每個技能至少有一個效果不是 `null`。

@@ -1210,7 +1210,9 @@ export class BattleRun implements BattleView {
     hull.hp.now -= soaked
     if (by) by.uses.threat = (by.uses.threat ?? 0) + soaked
     this.say(`${unitTag(target)} 的${hull.name}受到 ${soaked} 點${type.name}傷害（剩 ${hull.hp.now}）。`, 'hull', { target: target.id, type: typeId, amount: soaked, left: hull.hp.now, ...(by ? { by: by.id } : {}) }, by)
-    this.k.battle.emit('hull.hit', { run: this, unit: target, ...(by ? { by } : {}), amount: soaked, type: typeId, ...(o.hullPart !== undefined ? { part: o.hullPart } : {}), crit: !!o.crit, ...(o.aimed ? { aimed: true } : {}) })
+    // 0km-W15：溢出（這一筆比機體剩下的耐久多出來的量）只是告訴處理函式；核心照舊丟掉（共鳴機師的分擔由 abilities 讀；dev/adr/0127）
+    const overflow = Math.max(0, Math.round(amount) - soaked)
+    this.k.battle.emit('hull.hit', { run: this, unit: target, ...(by ? { by } : {}), amount: soaked, ...(overflow > 0 ? { overflow } : {}), type: typeId, ...(o.hullPart !== undefined ? { part: o.hullPart } : {}), crit: !!o.crit, ...(o.aimed ? { aimed: true } : {}) })
     // 回灌的比例在 hull.hit 之後讀（電磁讓回灌升一檔的處理函式改的算進這一下）；拿下機體之後還是照這一具的比例
     const ratio = hull.backlash
     if (hull.hp.now <= 0 && target.hull === hull) {

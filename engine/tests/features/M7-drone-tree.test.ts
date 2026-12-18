@@ -285,9 +285,9 @@ const reasons = (a: Arena, input: BattleInput): string[] => {
 }
 
 describe('二、機師樹的內海欄：構裝體（不變式 1721～1726）', () => {
-  it('fixture：只剩共鳴駕駛還在等（wait）；其餘八筆的內海欄寫好了', () => {
+  it('fixture：九筆的內海欄都寫好了（共鳴駕駛在 0km-W15 補上：分擔，沒有 wait 的了）', () => {
     const t = NET_TREES.pilot!
-    expect(t.notes.filter((n) => n.status === 'wait').map((n) => n.id)).toEqual([ID('resonant_pilot')])
+    expect(t.notes.filter((n) => n.status === 'wait').map((n) => n.id)).toEqual([])
   })
 
   it('突擊姿態：構裝體狀態下命中 +1；沒有構裝體 0（不變式 1721）', () => {

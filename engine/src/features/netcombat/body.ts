@@ -9,6 +9,7 @@
 // 停機：機師過載 → 停機一回合（和 features/mech 同一條：核心的 stalled；他下一個自己的回合開始恢復，停的那一回合不倒數、不給行動點加值、武器不能用「構裝體停機了，武器不能用。」）。
 // 打爛：hull.end 的 break → 機師感載 +15（exact）、單位的 ext.net.body 記 { id, used, wrecked: true }（戰鬥結束時 features/deck 的 onEnd 讀它，把那一件記進 ext.deck.wrecked）；其餘原因照常結束、只記剩的耐久。
 // W14：打在構裝體上的感載不加沉溺、不乘機師的敏感度（核心做；這裡不處理）。
+// 0km-W15：打穿時溢出的感載照舊丟掉、不打機師；機師學了共鳴駕駛時，溢出的一半分給相鄰的一名隊友（分擔；features/abilities/hull.ts 聽核心的 hull.hit 做，這裡不處理；dev/adr/0127）。
 // 單位的資料：unit.ext.deck.constructs（features/deck 放：{ id, class, grade, wrecked? }）、unit.skills（同步）、unit.ext.net.body（這裡寫）。不 import 別的功能。
 // 0km-W2：構裝體（和它的武器）可以寫 area；構裝體的 on_activate 在啟動時做；構裝體武器的 do 與構裝體的 on_attack 在 construct.ts 的 attack.after。
 // 對外：BODY_ACTION、BODY_STATUS、bodyBlocks、mountBody、refreshBodyBacklash、isBody。

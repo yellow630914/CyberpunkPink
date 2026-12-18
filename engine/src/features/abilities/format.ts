@@ -37,7 +37,7 @@ export const MEAT_KEYS = [
   // 內海（M3-skill-net-a）：被動的技能在這一欄多一個主動的行動（action）、技能做的快駭的追蹤度（trace）
   'action', 'trace',
   // 內海（M3-skill-net-b）：只有內海欄能寫
-  'lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'link_full', 'link_gear',
+  'lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'on_link_hit', 'link_full', 'link_gear',
   // 姿態的時限與開關時選的人（M7-skill-mech-a K15、K16）：兩欄都可以寫
   'stance_rounds', 'stance_picks',
   // 給玩家看的說明（還沒有做成機制的 pending 欄用它寫原文；介面的技能卡讀它）
@@ -511,7 +511,7 @@ function teaseProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kerne
 }
 
 /** 內海才有的鍵（M3-skill-net-b）：現實欄寫了整筆擋下；內海欄的格式在 netOnlyProblems。 */
-export const NET_ONLY_KEYS = ['lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'link_full', 'link_gear'] as const
+export const NET_ONLY_KEYS = ['lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'on_link_hit', 'link_full', 'link_gear'] as const
 
 function netOnlyProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kernel, 'battle'>): string[] {
   const p: string[] = []
@@ -563,6 +563,16 @@ function netOnlyProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Ker
   if (m.on_link_overload !== undefined) {
     p.push(...effectsProblems(k, 'meat.on_link_overload', m.on_link_overload))
     if (kind !== 'stance') p.push('meat.on_link_overload 只有姿態（kind 是 stance）用：曲目')
+  }
+  if (m.on_link_hit !== undefined) {
+    const h = m.on_link_hit
+    if (!isRec(h)) p.push('meat.on_link_hit 要是 { when?, do }')
+    else {
+      p.push(...onlyKeys('meat.on_link_hit', h, ['when', 'do']))
+      if (h.when !== undefined) p.push(...whenProblems('meat.on_link_hit.when', h.when, ['sync_min', 'sync_max']))
+      p.push(...effectsProblems(k, 'meat.on_link_hit.do', h.do))
+    }
+    if (kind !== 'stance') p.push('meat.on_link_hit 只有姿態（kind 是 stance）用：曲目')
   }
   return p
 }

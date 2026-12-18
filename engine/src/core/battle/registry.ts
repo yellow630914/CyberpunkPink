@@ -497,7 +497,7 @@ export interface BattleHookMap {
    * 處理函式改 backlash（電磁讓回灌升一檔）會算進這一下的回灌
    */
   /** aimed：這一擊算瞄準過（AttackOpts.aimed、武器的 aimed 特性、tags 含 aimed 三者任一）；不是攻擊打出來的（效果直接打的）沒有 */
-  'hull.hit': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; amount: number; type: import('../types').DamageType; part?: string; crit: boolean; aimed?: boolean }
+  'hull.hit': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; amount: number; /** 0km-W15：這一筆比機體剩下的耐久多出來的量（沒有溢出不帶；核心照舊丟掉） */ overflow?: number; type: import('../types').DamageType; part?: string; crit: boolean; aimed?: boolean }
   /** 機體（機甲、構裝體）耐久歸零（hull.hit 之後）：發完核心接著 dropHull(unit, 'break') */
   'hull.break': { run: BattleRun; unit: BattleUnit; by?: BattleUnit }
   /**

@@ -1178,7 +1178,7 @@ describe('偶像：應援（共鳴）', () => {
     expect(modsOf(a, 'load_taken_pct', 'a2')).toBe(-50)
   })
 
-  it('共鳴 3 與 5：感載上限 +4、同步檔位上限 +1 級（只在內海；偶像的現實沒有效果）；合唱寫不出來（沒有協力規則），圓環上沒有；召集是群眾（M5-crowd），圓環上有', () => {
+  it('共鳴 3 與 5：感載上限 +4、同步檔位上限 +1 級（只在內海；偶像的現實沒有效果）；合唱是曲目（姿態，0km-W15 補上），圓環上有；召集是群眾（M5-crowd），圓環上也有', () => {
     const all = Object.values(NET_TREES_B.idol!.abilities).map((x) => x.id as string)
     const a = arena(team(5, all))
     const base = arena(team(2, [I('cheer_on')]))
@@ -1187,7 +1187,7 @@ describe('偶像：應援（共鳴）', () => {
     expect(modsOf(base, 'sync_cap', 'a1')).toBe(0)
     turnTo(a, 'a1')
     expect(ringIds(a)).toContain(LINK)
-    expect(ringIds(a)).not.toContain(I('chorus'))
+    expect(ringIds(a)).toContain(I('chorus'))
     expect(ringIds(a)).toContain(I('summon'))
   })
 })
