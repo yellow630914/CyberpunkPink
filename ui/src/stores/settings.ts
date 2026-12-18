@@ -6,6 +6,8 @@ import { KNOBS } from '../lib/creationKnobs'
 import { LOG_KEEP_DEFAULT, logKeepOf } from '@engine/src'
 import { DEFAULT_LOG_ORDER, LOG_PAGE, normalizeOrder, normalizePage, type LogOrder } from '../lib/logWindow'
 import { useEngine } from './engine'
+import { applyUiLanguage, type UiLanguage } from '../i18n/uiScript'
+import { setOutputLanguage, type OutputLanguage } from '../i18n/outputScript'
 
 /**
  * 設定（UI.md 第 15 節）。「顯示」那一頁是這台機器的偏好，存在 localStorage；
@@ -58,6 +60,10 @@ const defaults = {
   /** 成人場景的操作（LEWD_SYSTEM 3.5 節第八點）：精簡版由引擎自動接線、不顯示部位與連接；完整版自己選部位。下一場生效 */
   sceneMode: 'simple' as 'simple' | 'full',
   // 顯示
+  /** 介面語言（繁體／簡體，docs/art/UI.md 的「繁簡轉換」）：畫面上的字在顯示時轉換，資料與存檔一律繁體；這台機器的偏好，舊設定讀進來是繁體 */
+  uiLanguage: 'zh-Hant' as UiLanguage,
+  /** AI 的輸出語言：送出的提示詞轉成哪一種寫法、AI 寫的正文用哪一種；和介面語言分開 */
+  language: 'zh-Hant' as OutputLanguage,
   fontSize: 'normal' as 'small' | 'normal' | 'large',
   proseFont: '黑體' as '黑體' | '宋體',
   reduceMotion: false,
@@ -103,6 +109,8 @@ function load(): Settings {
       // 第四版：難度照 BALANCE 的名字（原本「輕鬆」「殘酷」）
       const OLD: Record<string, Settings['difficulty']> = { 輕鬆: '簡單', 殘酷: '傳奇' }
       if (OLD[v.difficulty as string]) v.difficulty = OLD[v.difficulty as string]
+      v.uiLanguage = v.uiLanguage === 'zh-Hans' ? 'zh-Hans' : 'zh-Hant'
+      v.language = v.language === 'zh-Hans' ? 'zh-Hans' : 'zh-Hant'
       v.logOrder = normalizeOrder(v.logOrder)
       v.logKeep = logKeepOf(v.logKeep)
       v.logPage = normalizePage(v.logPage)
@@ -139,6 +147,8 @@ export const useSettings = defineStore('settings', () => {
     root.dataset.accent = s.districtAccent ? 'on' : 'off'
     root.dataset.neon = s.neon
     root.dataset.proseFont = s.proseFont === '宋體' ? 'serif' : 'sans'
+    applyUiLanguage(s.uiLanguage)
+    setOutputLanguage(s.language)
   }
   watch(s, () => {
     apply()

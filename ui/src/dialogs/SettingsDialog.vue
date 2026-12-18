@@ -145,6 +145,11 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="val">{{ SCENE_AI_NAME[s.sceneAi] }}</span>
           <span class="seg"><button v-for="m in (['off', 'closing', 'full'] as const)" :key="m" type="button" :class="{ on: s.sceneAi === m }" :data-scene-ai-opt="m" @click="s.sceneAi = m">{{ SCENE_AI_NAME[m] }}</button></span>
         </div>
+        <div class="srow" :class="{ chg: !st.isDefault('language') }" data-output-language-row>
+          <span class="nm2">AI 的輸出語言<Hint>選簡體時，送出的提示詞整份逐字轉成簡體，AI 寫的正文與理由也是簡體；AI 寫的字照原樣存。和介面語言分開，下一次請求生效。</Hint></span>
+          <span class="seg"><button v-for="[v, n] in [['zh-Hant', '繁體'], ['zh-Hans', '简体']] as const" :key="v" type="button" :class="{ on: s.language === v }" :data-output-language="v" @click="s.language = v">{{ n }}</button></span>
+          <span class="df">預設 <b>繁體</b></span>
+        </div>
         <div class="srow"><span class="nm2">自動重試<Hint>每個任務出錯時自動重試幾次；這一格一次設全部，AI 工坊裡可以每個任務各自設。</Hint></span><span class="val">{{ s.retries }} 次</span><span class="seg"><button v-for="n in [0, 1, 2, 3]" :key="n" type="button" :class="{ on: s.retries === n }" @click="s.retries = n">{{ n }}</button></span></div>
         <div class="srow" data-log-usage-row>
           <span class="nm2">本局存檔記得到的用量<Hint>寫進紀錄的每一則（連同已經封存的）用掉的 token 合計。失敗的請求、沒有寫回去的背景結果不在存檔裡；完整的帳在 AI 工坊的「用量」。</Hint></span>
@@ -226,6 +231,11 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
       <template v-else-if="tab === 'display'">
         <p class="sgrp">顯示<Hint>這一頁是這台機器的偏好，所有存檔共用。</Hint></p>
         <div class="grid2">
+        <div class="srow" :class="{ chg: !st.isDefault('uiLanguage') }" data-ui-language-row>
+          <span class="nm2">介面語言<Hint>畫面上的字在顯示時轉成簡體，資料、存檔與匯出的檔案維持繁體。你輸入的字、提示詞預覽與 AI 寫的正文不轉。AI 寫哪一種字另外在「AI 開關」頁選。</Hint></span>
+          <span class="seg"><button v-for="[v, n] in [['zh-Hant', '繁體'], ['zh-Hans', '简体']] as const" :key="v" type="button" :class="{ on: s.uiLanguage === v }" :data-ui-language="v" @click="s.uiLanguage = v">{{ n }}</button></span>
+          <span class="df">預設 <b>繁體</b></span>
+        </div>
         <div class="srow" :class="{ chg: !st.isDefault('fontSize') }">
           <span class="nm2">字級</span>
           <span class="seg"><button v-for="[v, n] in [['small', '小'], ['normal', '中'], ['large', '大']] as const" :key="v" type="button" :class="{ on: s.fontSize === v }" @click="s.fontSize = v">{{ n }}</button></span>

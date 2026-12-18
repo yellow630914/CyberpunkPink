@@ -30,7 +30,7 @@ const usageText = computed(() => {
     <p v-if="showSummary" class="sum" data-archive-summary>{{ row.summary }}</p>
     <template v-if="showSummary"><p v-for="(c, i) in row.covered ?? []" :key="'c' + i" class="sum" data-archive-covered-summary>{{ c }}</p></template>
     <div v-if="row.hasText" class="bodybox" data-log-body>
-      <div class="prose">
+      <div class="prose" data-no-convert>
         <template v-for="(p, i) in row.prose" :key="i">
           <p>{{ p }}</p>
           <SceneFigure v-for="f in figures.get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" :stale="f.stale" />

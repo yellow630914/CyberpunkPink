@@ -72,7 +72,10 @@ h4 { font-size: var(--fs-card); font-weight: var(--fw-title); }
 .g1 { --gc: var(--g1); } .g2 { --gc: var(--g2); } .g3 { --gc: var(--g3); } .g4 { --gc: var(--g4); } .g5 { --gc: var(--g5); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-:root[data-prose-font="serif"] .prose { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
+:root[data-prose-font="serif"] .prose { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "Noto Serif SC", "Songti SC", serif; }
+/* 介面語言選簡體時（i18n/uiScript.ts 設 html 的 lang）：簡體字型排第一，字形才是大陸的寫法 */
+:root:lang(zh-Hans) { --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans TC", "WenQuanYi Zen Hei", Arial, sans-serif; }
+:root[data-prose-font="serif"]:lang(zh-Hans) .prose { font-family: "Noto Serif SC", "Songti SC", "Noto Serif TC", "SimSun", serif; }
 :root[data-neon="關"] .tick { display: none; }
 
 

@@ -1,3 +1,4 @@
+import { textHas } from '../i18n/script'
 import type { AudioChannel, AudioSlotView } from '@engine/src'
 import type { StoredSound } from './overrides'
 import { isUrlRow } from './overrides'
@@ -37,7 +38,7 @@ export function filterSlots(slots: readonly AudioSlotView[], f: SlotFilter, own:
     if (f.channel !== 'all' && s.channel !== f.channel) return false
     if (f.changedOnly && !own.has(s.id)) return false
     if (q === '') return true
-    return [s.id, s.label, s.asset?.name ?? ''].some((t) => t.toLowerCase().includes(q))
+    return [s.id, s.label, s.asset?.name ?? ''].some((t) => textHas(t.toLowerCase(), q))
   })
 }
 
