@@ -20,7 +20,7 @@ watch(() => props.src, () => { failed.value = false })
 
 <style scoped>
 .art-bd { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: var(--bg); }
-.art-bd img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; opacity: 0.7; }
+.art-bd img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; opacity: 0.95; }
 /* 上面和下面壓得重一點（狀態列與行動列的字在那裡），中間讓圖透出來 */
-.art-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 80%, transparent) 0%, color-mix(in srgb, var(--bg) 32%, transparent) 38%, color-mix(in srgb, var(--bg) 50%, transparent) 70%, color-mix(in srgb, var(--bg) 86%, transparent) 100%); }
+.art-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 60%, transparent) 0%, color-mix(in srgb, var(--bg) 15%, transparent) 38%, color-mix(in srgb, var(--bg) 25%, transparent) 70%, color-mix(in srgb, var(--bg) 65%, transparent) 100%); }
 </style>

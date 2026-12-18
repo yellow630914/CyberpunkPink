@@ -23,7 +23,7 @@ h4 { font-size: var(--fs-card); font-weight: var(--fw-title); }
 .cut-sm { clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, var(--cut-sm) 100%, 0 calc(100% - var(--cut-sm))); }
 .panel { background: var(--bg-1); box-shadow: inset 0 0 0 2px var(--line); position: relative; min-width: 0; }
 /* 畫面鋪了地點背景（ArtBackdrop，0kl）：面板略微透出底圖；文字仍壓在 90% 的底色上 */
-.art-on .panel { background: color-mix(in srgb, var(--bg-1) 90%, transparent); }
+.art-on .panel { background: color-mix(in srgb, var(--bg-1) 70%, transparent); backdrop-filter: blur(6px) saturate(1.1); }
 [data-skin="net"] .panel { box-shadow: inset 0 0 0 3px var(--line), var(--shadow); }
 .pad { padding: var(--space-4) var(--space-5); }
 .scroll { overflow: auto; min-height: 0; }
