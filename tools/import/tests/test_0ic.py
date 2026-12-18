@@ -41,7 +41,7 @@ class TestToolEffects(unittest.TestCase):
                 self.assertIn(e['category'], ('tool', 'accessory'), e['id'])
 
     def test_tools_without_hooks_are_reported_not_guessed(self):
-        for i in ('tool_lockpick_set_1', 'tool_grapple_gun', 'tool_remote_console_2', 'tool_voice_bowtie'):
+        for i in ('tool_relay', 'tool_drone_repair_kit'):   # 0km-W14：開鎖、攀爬、無人機指揮、模仿聲音有了檢定標籤，寫了效果；這兩件還沒有功能讀它們
             self.assertNotIn('effects', self.it[i], i)
             self.assertTrue(consumables.fields_of(i)['gaps'], i)
 

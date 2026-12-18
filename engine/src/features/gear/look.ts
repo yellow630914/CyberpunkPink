@@ -6,6 +6,8 @@
 //   曝露度    照 ElondiaRPG（src/engine/lewd.ts 的 exposureLevel）：上身那一側 ＝ 上身那件 ＋ 真空的一點（沒有內衣、而且那件曝露度 ≥ 1），
 //             沒有上身那件時看內衣（至少 underwear_visible）、什麼都沒穿是 naked；下身同理；曝露度 ＝ 兩側的最大值，夾在 0～3。
 //             加外套：扣上的外套讓上半身算 0，長外套扣上讓全身最多 1。
+//             飾品的曝露度（0km-W14；物品的 acc_exposure，0～3）：腿格的算在下身那一側（和襪一樣長外套扣上、腿看不到時不算）；頸與通用格的（身體鍊）看得到時
+//             （slotSeen）加在最後的全身曝露度上。核心的 clothingWearProblems 不讓飾品寫 item.exposure（只有服裝），所以飾品用自己的鍵 acc_exposure。
 //   威脅感    看得到的護甲（護甲值大於 0 的）與武器有幾件；交涉與威嚇的加減沒有數字，這一批只給件數。
 // 設計圖的 style（{ tag, value } 或 'from_skin'）、exposure（0～3 或 'from_skin'）、long；外皮零件的 style_tag 與 stats.style、stats.exposure。
 // from_skin ＝ 讀裝著的外皮：風格的標籤是零件上的 style_tag，值是 productOf 的 stats.style 合計（板材的「風格 −1」也算進去）。
@@ -174,14 +176,32 @@ export function vacuumSides(k: Kernel, state: GameState, actor: ActorId): Vacuum
   return out
 }
 
-/** 腿格上的襪的曝露度（服裝物品的 exposure，0～3；沒寫、不是服裝是 0）。 */
-function legExposure(k: Kernel, id: string | undefined): number {
-  const e = id ? itemEntry(k, id)?.exposure : undefined
+/** 飾品的曝露度（物品的 acc_exposure，0～3 的整數；沒寫、格式不對是 0；0km-W14）。 */
+export function accExposure(item: unknown): number {
+  const e = isRecord(item) ? item.acc_exposure : undefined
   return typeof e === 'number' && Number.isInteger(e) && e > 0 ? Math.min(3, e) : 0
 }
 
+/** 腿格上的襪的曝露度（服裝物品的 exposure，0～3；沒寫、不是服裝是 0），加上飾品的 acc_exposure（吊襪帶、網襪）。 */
+function legExposure(k: Kernel, id: string | undefined): number {
+  const item = id ? itemEntry(k, id) : undefined
+  const e = item?.exposure
+  return Math.min(3, (typeof e === 'number' && Number.isInteger(e) && e > 0 ? Math.min(3, e) : 0) + accExposure(item))
+}
+
+/** 頸與通用格上看得到的飾品的曝露度合計（腿格另外算在下身那一側；0km-W14）。 */
+function otherExposure(k: Kernel, state: GameState, actor: ActorId, seenSlot: (slot: string) => boolean): number {
+  const gear = gearOf(state, actor)
+  let n = 0
+  for (const slot of ['neck', ...GENERIC_ACCESSORY_SLOTS] as const) {
+    const id = gear.acc[slot]
+    if (id && seenSlot(slot)) n += accExposure(itemEntry(k, id))
+  }
+  return n
+}
+
 /** 曝露度（ElondiaRPG 的算法加外套）。 */
-function exposureLevel(k: Kernel, layers: Layers, coat: 'open' | 'closed', legs = 0): number {
+function exposureLevel(k: Kernel, layers: Layers, coat: 'open' | 'closed', legs = 0, extra = 0): number {
   const rules = gearRules(k)
   const exp = (p: WornPiece): number => pieceLook(k, p.stack, p.bp).exposure
   // 真空：外面那件會走光（曝露度 ≥ 1），而且那一側底下沒穿內衣或內褲，多 1 點
@@ -201,7 +221,7 @@ function exposureLevel(k: Kernel, layers: Layers, coat: 'open' | 'closed', legs 
     top = 0
     if (isLong(layers.coat)) bottom = Math.min(bottom, 1)
   }
-  return clampInt(Math.max(top, bottom), 0, rules.naked)
+  return clampInt(Math.max(top, bottom) + extra, 0, rules.naked)
 }
 
 /** 這個人現在看得到的樣子（風格、曝露度、威脅感）。 */
@@ -259,7 +279,7 @@ export function styleOf(k: Kernel, state: GameState, actor: ActorId): StyleInfo 
   return {
     tags, main: best ? best[0] : null,
     unified: styled.length >= rules.unified_min && styled.every((p) => p.tag === styled[0]!.tag),
-    exposure: exposureLevel(k, layers, gear.coat, legExposure(k, gear.acc.leg)),
+    exposure: exposureLevel(k, layers, gear.coat, legExposure(k, gear.acc.leg), otherExposure(k, state, actor, seenSlot)),
     seen, threat,
   }
 }

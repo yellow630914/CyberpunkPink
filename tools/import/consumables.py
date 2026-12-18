@@ -27,8 +27,15 @@ SEC_TOOL = '6 節 工具'
 ENTRIES: dict[str, dict] = {}
 
 
-def _put(item_id: str, basis: str, *, use=None, tags=None, consumable=None, ammo=None, drug=None, gaps=None, trade_category=None, effects=None) -> None:
+def _put(item_id: str, basis: str, *, use=None, tags=None, consumable=None, ammo=None, drug=None, gaps=None, trade_category=None, effects=None,
+         battle_use=None, uses=None, on_subdue=None) -> None:
     e: dict = {'basis': basis, 'gaps': list(gaps or [])}
+    if battle_use is not None:   # 0km-W14：背包裡的工具在戰鬥中的動作（item.battle_use；0km-W12 的 gear_use）
+        e['battle_use'] = battle_use
+    if uses is not None:   # 0km-W14：一包可以用幾次（item.uses；醫療包 5 次）
+        e['uses'] = uses
+    if on_subdue is not None:   # 0km-W14：限制器制伏時對被制伏的人做的效果（item.on_subdue；鎖橋器關橋）
+        e['on_subdue'] = on_subdue
     if trade_category is not None:
         e['trade_category'] = trade_category   # 0gb：貿易類別（TRADE 4.1）；商店的 catalog 寫 food／daily／medicine，比對的是這一欄（trade/model.ts matches）
     if effects:   # 0ic：背包裡的工具給的被動效果（item.effects；core/content/kinds.ts 允許 accessory 與 tool；gear/passive.ts toolPassives 讀）
@@ -47,12 +54,19 @@ def _put(item_id: str, basis: str, *, use=None, tags=None, consumable=None, ammo
     ENTRIES[item_id] = e
 
 
-def _use(ap, target, effects, modes, ap_other=None) -> dict:
+def _use(ap, target, effects, modes, ap_other=None, meat=None) -> dict:
     u: dict = {'ap': ap}
     if ap_other is not None:
         u['ap_other'] = ap_other
     u.update({'target': target, 'modes': list(modes), 'effects': effects})
+    if meat is not None:   # 0km-W14：用法分層（0km-W12）：use 本身是內海一半，use.meat 蓋過現實一半
+        u['meat'] = meat
     return u
+
+
+def _meat_hack(effects, ap=1) -> dict:
+    """腳本的現實一半（0km-W14；use.meat）：當成快駭用，要有主控（單位標籤 quickhack）；效果照同名快駭（hack.check 帶類別，沒過整串停下；效果同一批 op）。"""
+    return {'ap': ap, 'target': 'foe', 'tag_required': 'quickhack', 'effects': effects}
 
 
 MEAT, NET = ['meat'], ['net']
@@ -65,12 +79,11 @@ def _grades(n: int) -> range:
 # ---- 急救、冷卻、針劑（5.2 節表；COMBAT_SYSTEM 第 4 節「戰鬥中用藥：自己 1 行動點，替相鄰的人用 2 點」）----
 
 MEDGEL_HP = [8, 12, 16, 24]
-_MEDGEL_GAP = ('engine-gap', '止血，傷口算處理過（DOWNTIME 2.2 節：用過急救凝膠算處理過）',
-               '「傷口處理過」是角色身上的狀況 treated（features/medical 的報告效果），戰鬥道具的 op 沒有掛它的寫法；cleanse by first_aid 只解流血，沒有寫 treated')
+# 0km-W14：效果 treat（0km-W12，features/medical 註冊）＝戰鬥結束時傷口算處理過（共用狀況 treated；處理之後又挨了傷的不算）
 for g in _grades(4):
-    _put(f'it_medgel_{g}', f'{SEC_CONS} 表列 it_medgel（I～IV）；示意世界 engine/data/rules/items.json 的 it_medgel_{g}',
-         use=_use(1, 'ally', [{'op': 'heal', 'amount': MEDGEL_HP[g - 1]}, {'op': 'cleanse', 'by': 'first_aid'}], MEAT, ap_other=2),
-         tags=['medical'], trade_category='medicine', gaps=[_MEDGEL_GAP])
+    _put(f'it_medgel_{g}', f'{SEC_CONS} 表列 it_medgel（I～IV）；示意世界 engine/data/rules/items.json 的 it_medgel_{g}；效果 treat：止血，傷口算處理過（DOWNTIME 2.2 節；0km-W12）',
+         use=_use(1, 'ally', [{'op': 'heal', 'amount': MEDGEL_HP[g - 1]}, {'op': 'cleanse', 'by': 'first_aid'}, {'op': 'treat'}], MEAT, ap_other=2),
+         tags=['medical'], trade_category='medicine')
 
 COOLANT_LAYERS = [-1, -1, -1, -2]
 COOLANT_VENT = [4, 8, 12, 12]
@@ -160,8 +173,9 @@ _put('it_noise_pack', f'{SEC_CONS} 表列 it_noise_pack；示意世界 engine/da
 # 都帶標籤 script（甲板認腳本的依據：features/deck 的 SCRIPT_TAG）；use.modes 只寫 net：內海的「腳本」行動（net_script）從快取格列出來。
 # 現實當成快駭用的那一段：一件物品的 use 只有一組效果，內海與現實的做法不同（net.jam 在現實會掛內海的構裝停用），不能一份寫兩邊；
 # 現實的快駭由 quickhack 種類的程式承擔（正式包的 cs_*），這裡不重複寫。每一件有現實段的腳本各記一筆。
+# 0km-W14：內海與現實的效果不同的腳本，現實那一半寫成 use.meat（用法分層，0km-W12；DATA 7.9）。只有「戰鬥中沒有效果」的迴圈攝影機與誤報沒有現實一半（同名快駭 cs_loop_camera、cs_false_alarm 的說明都寫「戰鬥中沒有效果」）。
 _REAL_GAP = ('engine-gap', '現實：……（當成快駭用時的效果）',
-             '一件物品只有一個 use；內海與現實的效果不同、不能一份寫兩邊（net.jam 等在現實戰鬥會套用到不對的狀態）。只寫了內海這一半；現實的快駭另有 quickhack 種類的程式（cs_*），沒有重複寫成腳本的現實 use')
+             '同名快駭（cs_loop_camera、cs_false_alarm）的說明寫「戰鬥中沒有效果」：現實那一半只剩戰鬥外的攝影機與警報，戰鬥的道具行動沒有東西可做，所以沒有寫 use.meat')
 _SCRIPT_TAGS = ['script']
 _HACK_TAGS = ['hack', 'script']
 
@@ -209,29 +223,33 @@ JAM_BONUS = [0, 2, 2, 4]
 JAM_TURNS = [1, 1, 2, 2]
 for _g in _grades(4):
     _put(f'it_script_jammer_{_g}', f'{SEC_CONS} 表列 it_script_jammer：干擾（net.jam，預設武器構裝）停用 {JAM_TURNS[_g - 1]} 回合；檢定 +{JAM_BONUS[_g - 1]} 對防火牆',
-         use=_use(1, 'foe', [_fw_check(JAM_BONUS[_g - 1], '干擾'), {'op': 'net.jam', 'turns': JAM_TURNS[_g - 1]}], NET), tags=_SCRIPT_TAGS,
-         gaps=[_REAL_GAP] + ([('ambiguous', 'II 檢定 +2；III 停用兩回合；IV 停用兩回合且檢定 +4', 'III 的檢定加值表上沒寫：讀成「每一級在上一級的基礎上加」＝III 檢定 +2、停用兩回合（另一種讀法是 III 回到 +0）；IV 寫明 +4')] if _g == 3 else []))
+         use=_use(1, 'foe', [_fw_check(JAM_BONUS[_g - 1], '干擾'), {'op': 'net.jam', 'turns': JAM_TURNS[_g - 1]}], NET, meat=_meat_hack([
+             {'op': 'hack.check', 'class': 'cyberware', 'stop': True, **({'bonus': JAM_BONUS[_g - 1]} if JAM_BONUS[_g - 1] else {})},
+             {'op': 'implant', 'mode': 'off', 'turns': JAM_TURNS[_g - 1]}])), tags=_SCRIPT_TAGS,
+         gaps=[('approx', '現實：一件義體或智慧武器停用', '現實一半（use.meat）：義體類快駭的檢定，過了讓目標的一件義體失效（implant off，和電磁彈同一個寫法）；智慧武器不是義體，不一起失效')] + ([('ambiguous', 'II 檢定 +2；III 停用兩回合；IV 停用兩回合且檢定 +4', 'III 的檢定加值表上沒寫：讀成「每一級在上一級的基礎上加」＝III 檢定 +2、停用兩回合（另一種讀法是 III 回到 +0）；IV 寫明 +4')] if _g == 3 else []))
 
 # 斷藥：一個敵人到他的下一回合結束排不掉感載，除錯與回復對他都沒有效果；II 持續兩回合；檢定同干擾彈（I）。狀態 pump_jam 的說明就是這個效果。
 for _g in _grades(2):
     _put(f'it_script_cut_dose_{_g}', f'{SEC_CONS} 表列 it_script_cut_dose：pump_jam（排不掉感載、除錯與回復無效）{_g} 回合；檢定同干擾彈 I',
-         use=_use(1, 'foe', [_fw_check(0, '斷藥'), {'op': 'status', 'status': 'pump_jam', 'turns': _g}], NET), tags=_SCRIPT_TAGS, gaps=[_REAL_GAP])
+         use=_use(1, 'foe', [_fw_check(0, '斷藥'), {'op': 'status', 'status': 'pump_jam', 'turns': _g}], NET,
+                  meat=_meat_hack([{'op': 'hack.check', 'class': 'cyberware', 'stop': True}, {'op': 'status', 'status': 'pump_jam'}])),   # 現實：照同名快駭 cs_cut_dose（目標的藥泵與冷卻迴路停）
+         tags=_SCRIPT_TAGS)
 
 # 現形：照出一個隱形的化身：解除光學迷彩（cloaked）。
 for _g in _grades(2):
     _put(f'it_script_reveal_{_g}', f'{SEC_CONS} 表列 it_script_reveal：照出一個隱形的化身（解除狀態 cloaked）',
-         use=_use(1, 'foe', [_fw_check(0, '現形'), {'op': 'cleanse', 'status': 'cloaked'}], NET), tags=_SCRIPT_TAGS,
-         gaps=[_REAL_GAP,
-               ('engine-gap', '到你的下一回合結束都看得見、打得到', '解除隱形之後不能擋他再隱形；沒有「這段時間無法隱形」的寫法'),
+         use=_use(1, 'foe', [_fw_check(0, '現形'), {'op': 'cleanse', 'status': 'cloaked'}], NET,
+                  meat=_meat_hack([{'op': 'hack.check', 'class': 'cyberware', 'stop': True}, {'op': 'status', 'status': 'off_generic'}])), tags=_SCRIPT_TAGS,   # 現實：照同名快駭 cs_reveal（光學迷彩與聲紋偽裝失效）
+         gaps=[('engine-gap', '到你的下一回合結束都看得見、打得到', '解除隱形之後不能擋他再隱形；沒有「這段時間無法隱形」的寫法'),
                ('engine-gap', '照出一個隱藏的節點', '沒有「隱藏的節點」的狀態可以解除')] + (
              [('engine-gap', 'II 一次照出相鄰兩格裡的全部', '效果的 who 沒有「目標相鄰的兩格」（adjacent 是做的人相鄰的我方）；II 只照出一個目標，和 I 一樣')] if _g == 2 else []))
 
 # 共振：神經：一個敵人受 1d6 感載，他身上每有一層餘韻再 +2（II 每層 +3）；檢定同干擾彈。
 for _g in _grades(2):
     _put(f'it_script_resonance_{_g}', f'{SEC_CONS} 表列 it_script_resonance：一個敵人受 1d6 感載（load neural）；檢定同干擾彈 I',
-         use=_use(1, 'foe', [_fw_check(0, '共振'), {'op': 'load', 'amount': '1d6', 'type': 'neural'}], NET), tags=_SCRIPT_TAGS,
-         gaps=[_REAL_GAP,
-               ('engine-gap', f'他身上每有一層餘韻再 +{_g + 1}', '數量公式沒有「目標的餘韻層數」這一項；只寫了 1d6'),
+         use=_use(1, 'foe', [_fw_check(0, '共振'), {'op': 'load', 'amount': '1d6', 'type': 'neural'}], NET,
+                  meat=_meat_hack([{'op': 'hack.check', 'class': 'neural', 'stop': True}, {'op': 'load', 'amount': '1d6', 'type': 'neural'}])), tags=_SCRIPT_TAGS,   # 現實：照同名快駭 cs_resonance
+         gaps=[('engine-gap', f'他身上每有一層餘韻再 +{_g + 1}', '數量公式沒有「目標的餘韻層數」這一項；只寫了 1d6'),
                ('engine-gap', '怪癖：目標身上沒有餘韻時，你自己受 2 點感載', '沒有「看目標有沒有餘韻」的條件；怪癖沒寫')])
 
 # 迴圈攝影機：效果寫不出來，只補 script 標籤（甲板認得它是腳本），沒有 use（列 unresolved，不硬湊）；誤報另有 use（0km-FU3，下面）
@@ -250,9 +268,9 @@ for _g in _grades(2):
 # ---- 制伏用具（5.2 節日用品表；COMBAT_SYSTEM 第 7 節「有束帶的先用束帶，鎖橋器不會用掉」）----
 _put('it_zip_tie', f'{SEC_CONS} 日用品表列 it_zip_tie；COMBAT_SYSTEM 第 7 節（制伏）；combat/tactics.ts 認標籤 restraint',
      tags=['restraint'], trade_category='daily')
-_put('it_bridge_lock', f'{SEC_CONS} 表列 it_bridge_lock；COMBAT_SYSTEM 第 7 節「鎖橋器不會用掉」（consumable: false）；combat/tactics.ts 認標籤 restraint',
-     tags=['restraint'], consumable=False,
-     gaps=[('engine-gap', '並關掉對方的橋：不能快駭、不能耳語、不能潛入，持約人也不能遠端叫醒他', '制伏成功時沒有「關掉對方的橋」的效果（只有 restraint 標籤與制伏本身）')])
+_put('it_bridge_lock', f'{SEC_CONS} 表列 it_bridge_lock；COMBAT_SYSTEM 第 7 節「鎖橋器不會用掉」（consumable: false）；combat/tactics.ts 認標籤 restraint；on_subdue：制伏時掛 bridge_off（0km-W12）',
+     tags=['restraint'], consumable=False, on_subdue=[{'op': 'status', 'status': 'bridge_off'}],
+     gaps=[('approx', '並關掉對方的橋：不能快駭、不能耳語、不能潛入，持約人也不能遠端叫醒他', 'bridge_off 只擋要走橋的快駭（features/hack 的 unitBlocks）；耳語、潛入與持約人遠端叫醒沒有掛點，交給 AI 敘事')])
 
 # ---- 日用品的貿易類別（0gb；5.2 節「日用品」表、TRADE 4.1）----
 # 商店的 `catalog` 寫的是貿易類別 id（food、daily、medicine；TRADE 2 的「類別 id」欄），引擎比對的是物品的 `trade_category`／`tags`／`category`（trade/model.ts matches）。
@@ -271,8 +289,10 @@ _put('it_net_permit', f'{SEC_CONS} 日用品表列 it_net_permit（網內許可�
 # 工具放在背包裡就算（ITEMS 6「工具放在背包，用的時候自動算」）：寫成 item.effects，由 gear/passive.ts 的 toolPassives 給隊上每個人（背包是整隊共用的）。
 # 為什麼用 effects 而不是另開機制：和 0em／0ep 的被動效果同一套（五種、best 同類只算最高），不新增效果種類、不動檢定本身。
 # 同一系列的 I～III 不會疊（背包放兩件醫療包只算最高那件）：每個系列寫同一個 best 鍵 `tool:<系列>`（0em 的 best：正的只留最大、負的全算）。
-# 表上寫了、引擎沒有對應檢定標籤或掛點的（機械鎖、攀爬、偽裝……）不猜標籤，進 gaps。
-_TOOL_NOHOOK = '這個檢定沒有帶得出去的標籤或掛點（引擎沒有對應的檢定）；被動效果的 check 只認有標籤的檢定，不猜'
+# 0km-W14（dev/work/0km-plan.md 3.25、3.27）：表上寫了、引擎還沒有那個檢定的（攀爬、偽裝、模仿聲音、指揮無人機……），照樣寫資料（check.tags，標籤見下面各件），
+# 等那個檢定帶同一個標籤就自動生效；撬機械鎖（探索的撬鎖、場景的解開鎖）已經帶 mech_lock，真的生效。流程類的（工作台以外換零件、不用工作台拆義體、不留橋的紀錄）寫旗標型的
+# 被動數值 { stat }，擁有那個流程的功能讀（bench_anywhere、cyber_strip_anywhere：features/craft；no_bridge_log：還沒有功能讀）。
+_TOOL_NOHOOK = '資料已寫（check 標籤 {tag}）；引擎還沒有這個檢定，等那個檢定帶這個標籤就自動生效'
 
 
 def _tool_check(label: str, family: str, amount: int, *, tags=None, skills=None) -> dict:
@@ -286,16 +306,15 @@ def _tool_check(label: str, family: str, amount: int, *, tags=None, skills=None)
 
 for _g in _grades(3):
     _put(f'tool_medkit_{_g}', f'{SEC_TOOL} 表列 tool_medkit；medical/aid.ts 認標籤 medkit（rules.aid.kit_tag）；急救的醫療檢定加值寫成背包的被動效果（0ic，帶 first_aid 標籤的檢定 +{_g}），醫療包自己有 effects 時不再加規則表的固定急救加值',
-         tags=['medkit'], trade_category='medicine', effects=[_tool_check('醫療包', 'medkit', _g, tags=['first_aid'])],
+         tags=['medkit'], trade_category='medicine', effects=[_tool_check('醫療包', 'medkit', _g, tags=['first_aid'])], uses=5,   # 0km-W14：一包用 5 次（item.uses；戰鬥外急救與戰鬥中的劑數共用計數器 kit_use:<id>）
          gaps=[('engine-gap', '補充是價錢的三分之一',
                 '已決定捨棄（使用者 2026-12-18，0km-AP）：補充價不做；一包用 5 次由規則表 aid.kit_uses 與戰鬥道具的 uses 管（0km-W12）'),
                ('engine-gap', '戰鬥中急救花 2 點行動點（手術刀 1 點）', '戰鬥中急救的行動點由 COMBAT 的規則表給，沒有隨醫療包變動的欄位')])
 
 for _g in (2, 3):
-    _put(f'tool_cyber_toolkit_{_g}', f'{SEC_TOOL} 表列 tool_cyber_toolkit',
-         effects=[_tool_check('義體工具組', 'cyber_toolkit', 1, skills=['cyberware'])] if _g == 3 else None,
-         gaps=[('engine-gap', '不用工作台就能拆戰利品上的義體' if _g == 2 else '不用工作台就能拆戰利品上的義體（III 另外義體學 +1 已寫成被動效果）',
-                '拆戰利品義體要不要工作台是 cyberware 的拆件規則，沒有「有這件工具就免工作台」的掛點')])
+    _put(f'tool_cyber_toolkit_{_g}', f'{SEC_TOOL} 表列 tool_cyber_toolkit；cyber_strip_anywhere：拆義體（features/craft 的 salvage）不用工作台（0km-W14）',
+         effects=[{'stat': 'cyber_strip_anywhere', 'amount': 1, 'best': 'tool:cyber_strip', 'label': '義體工具組'}] + ([_tool_check('義體工具組', 'cyber_toolkit', 1, skills=['cyberware'])] if _g == 3 else []),
+         gaps=[('approx', '不用工作台就能拆戰利品上的義體', '「戰利品」沒有另外的種類：近似成「背包裡的義體成品」都能不用工作台拆（拆的是 craft 的拆解：義體類的成品）')])
     _put(f'tool_cracker_{_g}', f'{SEC_TOOL} 表列 tool_cracker：解授權鎖的義體學 +{_g}（cyberware/crack.ts 的檢定帶 crack 標籤）；電子鎖的介面 +{_g}（explore 的駭開與接管控制面板、內海破解閘門都帶 crack 標籤；0ih）',
          effects=[_tool_check('破解器', 'cracker', _g, tags=['crack'])],
          gaps=[('engine-gap', '要走到鎖的旁邊開；每次失敗留下同人社團的標誌', '沒有「走到鎖旁邊」與失敗留記號的掛點（電子鎖的介面 +N 已經接上：駭開帶 crack 標籤，0ih）')])
@@ -303,34 +322,48 @@ for _g in (2, 3):
          effects=[_tool_check('鑑定儀', 'appraiser', _g, tags=['inspect'])],
          gaps=[('engine-gap', '看出後門與追蹤器；鑑定過的東西崑崙也知道', 'TRADE 6.3、8.1 節的鑑定結果與回報後門不是檢定加值')])
 
-_put('tool_lockpick_set_1', f'{SEC_TOOL} 表列 tool_lockpick_set', gaps=[('engine-gap', '機械鎖的機械 +1', _TOOL_NOHOOK)])
-_put('tool_lockpick_set_2', f'{SEC_TOOL} 表列 tool_lockpick_set', gaps=[('engine-gap', '機械鎖的機械 +2', _TOOL_NOHOOK)])
+# 機械鎖：探索的撬鎖（explore/uses.ts doorRoll）與場景的解開鎖（scene/play.ts）的檢定帶標籤 mech_lock
+for _g in (1, 2):
+    _put(f'tool_lockpick_set_{_g}', f'{SEC_TOOL} 表列 tool_lockpick_set：撬機械鎖的檢定帶標籤 mech_lock（0km-W14）', effects=[_tool_check('撬鎖工具', 'lockpick', _g, tags=['mech_lock'])])
+# 工作台以外換零件（features/craft 的 swap；0km-W14）：bench_anywhere 1 ＝ 不在工作台也能換，檢定 −2（標籤 off_bench 的檢定才吃工具組的 +N）；2 ＝ 攜帶式工作台，不吃 −2
 for _g in _grades(3):
-    _put(f'tool_mech_toolkit_{_g}', f'{SEC_TOOL} 表列 tool_mech_toolkit',
-         gaps=[('engine-gap', f'在工作台以外換武器、護甲與無人機的零件，修被打壞的護甲；不在工作台時機械 −2，工具組 +{_g}', '換零件的地點檢查在 gear 的零件規則，沒有工作台以外的檢定與加值掛點')])
-_put('tool_portable_workbench', f'{SEC_TOOL} 表列 tool_portable_workbench', gaps=[('engine-gap', '在任何地方換零件，不吃不在工作台的 −2；不能組新的', '同上：沒有「有這件工具就算在工作台」的掛點')])
-_put('tool_handheld_scanner', f'{SEC_TOOL} 表列 tool_handheld_scanner', gaps=[('engine-gap', '你掃別人等於強度 2 的掃描；戰鬥中每回合一次、不花行動點，看視線內一個目標的生命、感載、餘韻層數、護甲與義體清單', '手持掃描器是主動的戰鬥動作，沒有「道具給一個免費動作」的欄位')])
-_put('tool_board', f'{SEC_TOOL} 表列 tool_board', gaps=[('engine-gap', '不連橋的終端；用它查東西不留橋的紀錄', '橋的紀錄由 LIFE 第 7 節的終端規則管，沒有「用這件就不留紀錄」的掛點')])
+    _put(f'tool_mech_toolkit_{_g}', f'{SEC_TOOL} 表列 tool_mech_toolkit；bench_anywhere 1：不在工作台換零件，機械 −2，工具組 +{_g}（標籤 off_bench；0km-W14）',
+         effects=[{'stat': 'bench_anywhere', 'amount': 1, 'best': 'tool:bench', 'label': '機械工具組'}, _tool_check('機械工具組', 'mech_toolkit', _g, tags=['off_bench'])],
+         gaps=[('approx', '在工作台以外換武器、護甲與無人機的零件，修被打壞的護甲', '只做換零件（craft 的 swap）；「修被打壞的護甲」沒有對應的修理流程（cyberware 的修理只有義體）')])
+_put('tool_portable_workbench', f'{SEC_TOOL} 表列 tool_portable_workbench；bench_anywhere 2：在任何地方換零件、不吃 −2（0km-W14）',
+     effects=[{'stat': 'bench_anywhere', 'amount': 2, 'best': 'tool:bench', 'label': '攜帶式工作台'}])   # 「不能組新的」：組裝照舊要工作台，這一件只放寬換零件
+_put('tool_handheld_scanner', f'{SEC_TOOL} 表列 tool_handheld_scanner；battle_use：戰鬥中每回合一次、0 點行動點，給目標掛 scanned（0km-W12、W14）',
+     battle_use={'ap': 0, 'per_turn': 1, 'target': 'foe', 'do': [{'op': 'status', 'status': 'scanned'}]},
+     gaps=[('engine-gap', '你掃別人等於強度 2 的掃描', '戰鬥外的「掃別人」沒有掛點（掃描由 security 讀「誰在掃、強度多少」，工具不改強度）')])
+_put('tool_board', f'{SEC_TOOL} 表列 tool_board；no_bridge_log：用它查東西不留橋的紀錄（0km-W14，資料已寫）',
+     effects=[{'stat': 'no_bridge_log', 'amount': 1, 'best': 'tool:no_bridge_log', 'label': '板子'}],
+     gaps=[('engine-gap', '不連橋的終端；用它查東西不留橋的紀錄', '資料已寫（stat no_bridge_log）；引擎還沒有「查東西留下橋的紀錄」的功能（LIFE 第 7 節的終端規則只是文字），等那個功能讀這個數值')])
 _put('tool_jumper_cable', f'{SEC_TOOL} 表列 tool_jumper_cable', gaps=[('engine-gap', '從實體資料埠潛入：這次潛入追蹤度從 −5 開始（最低 0），每次快駭的追蹤度少 1', '潛入的起始追蹤度與每次快駭的追蹤度由 netrun 的規則表給，沒有隨工具變動的掛點')])
 _put('tool_relay', f'{SEC_TOOL} 表列 tool_relay', gaps=[('engine-gap', '放在現場（1 點行動點）；你在現實的快駭，目標只要中繼器看得到就打得到', '沒有放在現場的物件，也沒有改變快駭射程的掛點')])
 for _g in (2, 3):
-    _put(f'tool_remote_console_{_g}', f'{SEC_TOOL} 表列 tool_remote_console', gaps=[('engine-gap', f'指揮無人機的操縱 +{_g}', _TOOL_NOHOOK + '（指揮無人機的檢定不帶標籤）')])
+    _put(f'tool_remote_console_{_g}', f'{SEC_TOOL} 表列 tool_remote_console：指揮無人機的檢定標籤 drone_command（0km-W14）',
+         effects=[_tool_check('遙控台', 'remote_console', _g, tags=['drone_command'])], gaps=[('engine-gap', f'指揮無人機的操縱 +{_g}', _TOOL_NOHOOK.format(tag='drone_command') + '（現在放出與指揮無人機不擲檢定）')])
 _put('tool_drone_repair_kit', f'{SEC_TOOL} 表列 tool_drone_repair_kit', gaps=[('engine-gap', '戰後不回工作台，修好一台被擊落的無人機：機械 DC 13，工具 +2；一包用 3 次', '戰後修無人機的動作與用幾次沒有掛點')])
 _put('tool_night_goggles', f'{SEC_TOOL} 表列 tool_night_goggles：攻擊時不吃黑暗＝單位標籤 night_vision（core/battle/run.ts seesDark）；工具放在背包裡就算（和別的工具一樣，隊上每個人）',
      effects=[{'unit_tag': 'night_vision', 'label': '夜視鏡'}])
-_put('tool_grapple_gun', f'{SEC_TOOL} 表列 tool_grapple_gun', gaps=[('engine-gap', '攀爬與跨屋頂的運動 +2', _TOOL_NOHOOK)])
-_put('tool_shield_bag', f'{SEC_TOOL} 表列 tool_shield_bag', gaps=[('engine-gap', '放一件大小 1 以下的東西，掃描器掃不到', '背包裡的防掃描（物品層級的 scan_block）沒有掛點')])
-_put('tool_backstage_chest', f'{SEC_TOOL} 表列 tool_backstage_chest', gaps=[('engine-gap', '偽裝成別人或有資格的人時表演 +2', '偽裝（EQUIPMENT 6.5 節）的表演檢定沒有標籤，且是有條件的加值（只在偽裝時）')])
-_put('tool_voice_bowtie', f'{SEC_TOOL} 表列 tool_voice_bowtie', gaps=[('engine-gap', '模仿一個人的聲音時表演 +2；只學得會聽過十分鐘以上的聲音', '模仿聲音的表演沒有標籤、也沒有「聽過十分鐘」的紀錄')])
+_put('tool_grapple_gun', f'{SEC_TOOL} 表列 tool_grapple_gun：攀爬的檢定標籤 climb（0km-W14）',
+     effects=[_tool_check('抓鉤槍', 'grapple_gun', 2, tags=['climb'])], gaps=[('engine-gap', '攀爬與跨屋頂的運動 +2', _TOOL_NOHOOK.format(tag='climb'))])
+_put('tool_shield_bag', f'{SEC_TOOL} 表列 tool_shield_bag；scan_block 1：放在背包裡，掃描漏掉身上最小的一把小型武器（0km-W12、W14）',
+     effects=[{'stat': 'scan_block', 'amount': 1, 'best': 'tool:scan_block', 'label': '屏蔽袋'}])
+_put('tool_backstage_chest', f'{SEC_TOOL} 表列 tool_backstage_chest：偽裝時的表演檢定標籤 disguise（0km-W14）',
+     effects=[_tool_check('後台化妝箱', 'backstage_chest', 2, tags=['disguise'])], gaps=[('engine-gap', '偽裝成別人或有資格的人時表演 +2', _TOOL_NOHOOK.format(tag='disguise') + '（偽裝 EQUIPMENT 6.5 節：現在沒有偽裝時才擲的表演檢定）')])
+_put('tool_voice_bowtie', f'{SEC_TOOL} 表列 tool_voice_bowtie：模仿聲音的檢定標籤 mimic_voice（0km-W14）',
+     effects=[_tool_check('聲音領結', 'voice_bowtie', 2, tags=['mimic_voice'])],
+     gaps=[('engine-gap', '模仿一個人的聲音時表演 +2', _TOOL_NOHOOK.format(tag='mimic_voice')), ('engine-gap', '只學得會聽過十分鐘以上的聲音', '沒有「聽過十分鐘」的紀錄')])
 
 # ---- 錄影來源（0ic）：攝影臂與跟拍蜂的 camera 欄由 cyber_extra.apply_cameras 寫（0ib），這裡只列表上寫了、引擎沒有的部分（MEDIA 1.2、2.2 節；ITEMS 6 節） ----
 # 攝影臂 camera:'arm'：戴在飾品的通用格時 arm_rec ＝ 它的等級（gear/passive.ts armGrade）。跟拍蜂 camera:'drone'：背包裡有就算，drone_rec ＝ 最高那台的等級（media/lens.ts beeGrade）。
 for _id, _grade in (('tool_camera_arm', 1), ('tool_camera_arm_2', 2), ('tool_camera_arm_3', 3)):
     _put(_id, f'{SEC_TOOL} 表列 tool_camera_arm；MEDIA 1.2 節的錄影來源 arm_rec（品質最高 {_grade}）',
          gaps=[('engine-gap', '夾在定點後那一件離開背包、留在現場，要回原地才收得回來；收合或拆裝花 1 點行動點', '放在現場的物件沒有欄位（media 的固定機位另由場景的設備讀）')])
+# 跟拍蜂「不算進同時連得住的台數」：它不是 summons 的無人機（沒有 drone 欄、不進快取格、放不出來打架），本來就不佔 summons/drones.ts 的連線台數，不必另外寫 drone_slot_free（0km-W14）
 for _g in (2, 3):
-    _put(f'tool_follow_bee_{_g}', f'{SEC_TOOL} 表列 tool_follow_bee；MEDIA 1.2 節的錄影來源 drone_rec（品質最高 {_g}）',
-         gaps=[('engine-gap', '不算進同時連得住的台數', '媒體功能不讀這條，且它不是 summons 的無人機')])
+    _put(f'tool_follow_bee_{_g}', f'{SEC_TOOL} 表列 tool_follow_bee；MEDIA 1.2 節的錄影來源 drone_rec（品質最高 {_g}）；不算進連線台數：不是 summons 的無人機，本來就不佔（0km-W14）')
 
 # ---- 特殊彈（5.1 節）：ammo { fits, fx }；fx 的鍵照 core/content/fx.ts ----
 # 熱能、電磁的「傷害骰少一顆」「無視一半護甲」「命中後燃燒」「對機器加倍」是傷害類型自己的規則（damage_types.json），不重複寫進 fx；

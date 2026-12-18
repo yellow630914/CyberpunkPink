@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import type { ContentPack, ItemEntry } from '../../src'
 import { RULES_PACK } from '../../data'
 import { characterFeature } from '../../src/features/character'
+import { combatFeature } from '../../src/features/combat'
 import { conditionFeature } from '../../src/features/condition'
 import { cyberwareFeature } from '../../src/features/cyberware'
 import { gearFeature } from '../../src/features/gear'
@@ -177,7 +178,7 @@ const ann = 'npc_ann'
 function game(o: { wear?: Record<string, string>; ann?: ActorOverrides } = {}): Game {
   const a = makeActor({ id: ann, name: '安', role: 'npc', ...o.ann, ext: { bridge: { ...BRIDGE, docility: 30 }, scene: { skills: [] }, ...(o.ann?.ext ?? {}) } })
   const g = makeGame({
-    features: [characterFeature, gearFeature, cyberwareFeature, lewdFeature, sceneFeature, conditionFeature, liveFeature],
+    features: [characterFeature, combatFeature, gearFeature, cyberwareFeature, lewdFeature, sceneFeature, conditionFeature, liveFeature],
     content: [RULES, WORLD],
     pc: { ext: { bridge: BRIDGE, scene: { skills: [] }, ...(o.wear ? { gear: { acc: o.wear } } : {}) } },
     actors: [a],

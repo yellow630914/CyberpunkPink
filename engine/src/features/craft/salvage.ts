@@ -10,7 +10,7 @@
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ProductData, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, deriveRng, itemBlock, entryWho } from '../../core'
 import type { CraftRules } from './model'
-import { SALVAGE_ACTION, craftOf, craftRules, homeInstalled, isKnown, knownChange, workbenchHere } from './model'
+import { SALVAGE_ACTION, STRIP_STAT, craftOf, craftRules, homeInstalled, isKnown, knownChange, workbenchHere } from './model'
 import type { Fitted } from './parts'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, fittedOf, needsUid, productStack, usedPartChange, wornUid } from './parts'
 import { skillFor } from './preview'
@@ -86,7 +86,9 @@ function planSalvage(k: Kernel, state: GameState, o: SalvageOpts): SalvagePlan {
   }
   const { stack, bp } = found
   const data = dataOf(k, stack)
-  if (!workbenchHere(k, state, rules)) problems.push(homeInstalled(k) ? '拆解要在有工作間的住處（擺了工作台）或有工作台的店面。' : '拆解要在有工作台的住處（二級以上）或有工作台的店面。')
+  // 義體工具組（cyber_strip_anywhere；0km-W14）：義體類的成品不用工作台也能拆
+  const stripAnywhere = bp.kind === 'cyberware' && state.actors[by] !== undefined && k.stats.stat(state, by, STRIP_STAT) >= 1
+  if (!workbenchHere(k, state, rules) && !stripAnywhere) problems.push(homeInstalled(k) ? '拆解要在有工作間的住處（擺了工作台）或有工作台的店面。' : '拆解要在有工作台的住處（二級以上）或有工作台的店面。')
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
   // 別的功能說這一件動不得（例：被鎖在身上的、收起來的原本衣物；核心掛點 item.block）

@@ -616,7 +616,7 @@
       },
       "x-cpp": {
         "label": "戴著或放在背包時的效果",
-        "help": "只有飾品（category: accessory）與工具（category: tool）能寫；一筆剛好是五種的其中一種（rules/passive.ts）。飾品戴著才算；工具放在背包裡就算，給隊上每個人（背包整隊共用；ITEMS 第 6 節）。一類一件的（醫療包 I～III、破解器 II～III）寫同一個 best。",
+        "help": "只有飾品（category: accessory）與工具（category: tool）能寫；一筆剛好是七種的其中一種（rules/passive.ts）。飾品戴著才算；工具放在背包裡就算，給隊上每個人（背包整隊共用；ITEMS 第 6 節）。一類一件的（醫療包 I～III、破解器 II～III）寫同一個 best。",
         "lenient": "validate 只查是陣列與只有飾品與工具能寫；每一筆的格式由 gear 功能在 ready 階段照 passiveProblems 檢查（DATA 7 節）。",
         "order": 13
       }
@@ -1023,6 +1023,28 @@
         "lenient": "核心的 item 種類的 validate 不查；features/combat 的 checkItems（subdueProblems）在載入時查（0km-W12）。"
       }
     },
+    "acc_exposure": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "飾品的曝露度",
+        "help": "0～3：戴著的飾品算進全身曝露度的量（例：吊帶襪、鏈條）。只有飾品能寫。核心不收飾品的 exposure（那是服裝的欄位），所以另用這一欄；腿的部位被關著的長外套蓋住時不算，脖子與其他部位要看得到才算。features/gear 的 look.ts 讀（0km-W14）。",
+        "order": 43,
+        "lenient": "核心的 validate 不查；features/gear 的 ready 在載入時查（0km-W14）。"
+      }
+    },
+    "expires_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "x-cpp": {
+        "label": "戴幾天就失效",
+        "help": "1～365：飾品戴上後經過這麼多天就消失（例：全像刺青七天）。從第一次戴上的那一刻起算（脫下再戴不重算：貼上去就開始）；時間到而且戴著的那一刻出一則報告，這件從飾品格與背包拿掉。沒戴著的不褪。只有飾品能寫。features/gear 的 expiry.ts 讀（0km-W14）。",
+        "order": 44,
+        "lenient": "核心的 validate 不查；features/gear 的 ready 在載入時查（0km-W14）。"
+      }
+    },
     "comes_with": {
       "type": "array",
       "minItems": 1,
@@ -1067,6 +1089,12 @@
         },
         {
           "$ref": "#/$defs/passive_tag"
+        },
+        {
+          "$ref": "#/$defs/passive_battle_status"
+        },
+        {
+          "$ref": "#/$defs/passive_affinity"
         }
       ],
       "x-cpp": {
@@ -1173,7 +1201,10 @@
                 "ref": "skill",
                 "requiredWhen": {
                   "tags": "absent",
-                  "attrs": "absent"
+                  "attrs": "absent",
+                  "vs": "absent",
+                  "at": "absent",
+                  "style": "absent"
                 }
               }
             },
@@ -1186,7 +1217,10 @@
                 "label": "情境標籤",
                 "requiredWhen": {
                   "skills": "absent",
-                  "attrs": "absent"
+                  "attrs": "absent",
+                  "vs": "absent",
+                  "at": "absent",
+                  "style": "absent"
                 }
               }
             },
@@ -1207,15 +1241,64 @@
                 "label": "屬性",
                 "requiredWhen": {
                   "skills": "absent",
-                  "tags": "absent"
+                  "tags": "absent",
+                  "vs": "absent",
+                  "at": "absent",
+                  "style": "absent"
                 }
+              }
+            },
+            "vs": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              ],
+              "x-cpp": {
+                "label": "對象",
+                "help": "寫字串：只對這個角色（編號）的檢定；寫陣列：對方的標籤或勢力有一個對上（target:<勢力 id 或類別>，例：nora、corp、outsider（外地人旗標））。另外要成立（且），不是「有一邊對上」的那一組（0km-W1、0km-W14）。"
+              }
+            },
+            "at": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-cpp": {
+                "label": "在哪些區",
+                "ref": "district",
+                "help": "人在其中一個地區（place:<地區 id>）。另外要成立（且）。"
+              }
+            },
+            "style": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-cpp": {
+                "label": "風格",
+                "ref": "style_tag",
+                "help": "身上的打扮有其中一種風格（條件 style）。另外要成立（且）。"
               }
             }
           },
           "additionalProperties": false,
           "x-cpp": {
             "label": "哪些檢定",
-            "help": "skills、tags、attrs 至少寫一個、不能是空的；有一邊對上就算。"
+            "help": "skills、tags、attrs 是「或」（有一邊對上就算）；vs、at、style 是「另外還要」（且）。三個「或」都沒寫時只看「且」的那幾個：符合就對每一個檢定都算，至少要寫一個。"
           }
         },
         "amount": {
@@ -1410,6 +1493,82 @@
       "x-cpp": {
         "label": "一類一件",
         "help": "同一個人身上、同一個 best 的幾筆，正的只算數字最大的那一筆（一樣大留先登記的），負的每一筆都算；沒寫的照舊相加。例：醫療包 I～III 都寫 tool:medkit，背包放兩個只算最高那個。"
+      }
+    },
+    "passive_battle_status": {
+      "type": "object",
+      "properties": {
+        "battle_status": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "戰鬥狀態的 id",
+          "x-cpp": {
+            "label": "戰鬥狀態",
+            "ref": "battle_status"
+          }
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "回合數"
+          }
+        },
+        "if": {
+          "$ref": "#/$defs/if"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        }
+      },
+      "required": [
+        "battle_status"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "開打時掛上戰鬥狀態 { battle_status }"
+      }
+    },
+    "passive_affinity": {
+      "type": "object",
+      "properties": {
+        "affinity": {
+          "type": "string",
+          "enum": [
+            "meat",
+            "net",
+            "social",
+            "media"
+          ],
+          "x-cpp": {
+            "label": "親和的類別",
+            "labels": {
+              "meat": "肉身",
+              "net": "內海",
+              "social": "社交",
+              "media": "媒體"
+            }
+          }
+        },
+        "amount": {
+          "$ref": "#/$defs/amount"
+        },
+        "if": {
+          "$ref": "#/$defs/if"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "best": {
+          "$ref": "#/$defs/best"
+        }
+      },
+      "required": [
+        "affinity"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "親和加減 { affinity, amount }"
       }
     }
   },
@@ -1821,6 +1980,20 @@
           ]
         }
       }
+    },
+    {
+      "id": "it_demo_hologram_stocking",
+      "name": "示範全像網襪",
+      "desc": "貼在腿上的全像圖樣，七天後褪掉；看得到腿時算一點曝露。",
+      "category": "accessory",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "tags": [
+        "acc:leg"
+      ],
+      "acc_exposure": 1,
+      "expires_days": 7
     }
   ]
 }

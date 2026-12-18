@@ -280,6 +280,14 @@ export function atHomeWorkshop(k: Kernel, state: GameState): boolean {
  */
 export const homeWorkroom = (k: Kernel, state: GameState): boolean => !craftHere(k, state) && atHomeWorkshop(k, state)
 
+/** 工作台以外也能換零件的被動數值（0km-W14；機械工具組 1、攜帶式工作台 2；swap.ts）。 */
+export const BENCH_STAT = 'bench_anywhere'
+/** 工作台以外也能拆義體的被動數值（0km-W14；義體工具組；salvage.ts）。 */
+export const STRIP_STAT = 'cyber_strip_anywhere'
+/** 不在工作台換零件時檢定帶的標籤（機械工具組的 +N 認它）與沒有攜帶式工作台時的修正。 */
+export const OFF_BENCH_TAG = 'off_bench'
+export const OFF_BENCH_PENALTY = -2
+
 /** 有工作台的地方：帶 craft 的設施，或住處。家園沒裝：住處的等級至少 self_home_level（條件 at_home 的 level_min，M4 原樣）；裝了：住處有工作間（at_home 的 use: workshop）。 */
 export function workbenchHere(k: Kernel, state: GameState, rules: CraftRules = craftRules(k)): boolean {
   if (craftHere(k, state)) return true

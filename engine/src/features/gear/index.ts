@@ -9,6 +9,8 @@
 //         設計圖（護甲與服裝）多讀 style、exposure、long；外皮零件多讀 style_tag 與 stats.style、stats.exposure；設施種類多讀 dye（店家代染）；物品（飾品）多讀 style
 //         服裝物品（category clothing；M7-small-16，dev/adr/0072）多讀 covers、exposure、long、style（M7-small-18，ADR 0073 再多 conceal、armor、see_through）：寫了 covers 的當成「護甲 0、沒有槽的護甲設計圖」穿
 //         （model.ts 的 clothingBlueprint；穿著格記物品 id，和飾品一樣）；標籤寫 acc:leg、acc:neck 的服裝（襪）戴在飾品格。欄位格式在核心（legal.ts 的 clothingWearProblems）
+//   飾品  （0km-W14）acc_exposure（0～3；飾品算進全身曝露度，look.ts；核心不收飾品的 exposure，所以另用這一欄）、expires_days（1～365；戴上後幾天褪掉，expiry.ts：
+//         起算記在 Gear.since、變更 gear.since，時間經過的掛鉤 time.passed 出報告 gear.expire）；數值 no_bridge_log（旗標：不留橋接紀錄，還沒有讀它的功能，只寫資料）
 //   數值  exposure（0～3）、style_value、carry_load、carry_cap、carry_level（look.ts、weight.ts；零件的 carry 經核心的 partStatEffects 給 carry_level，0em）
 //   條件  exposure { min?, max? }、style { tag, min? }（看得到的那幾件裡這個標籤的風格值合計，沒寫 min 是至少 1）；用到別人登記的：at_facility、at_home
 //         has_outfit { style?, min? }（M7-skill-mech-a，IMP-28 IP2、DOC-NL-1 NL1-6）：背包裡有服裝（穿著的也算），寫了 style 要是那個風格的（outfit.ts）
@@ -27,6 +29,7 @@ import { battleUseProblems, installBattleUse } from './battleuse'
 import { installChanges } from './changes'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { dressWarnings, installDress } from './dress'
+import { expiredDrafts, expiresProblems } from './expiry'
 import { isColor } from './dye'
 import { kitAfterJoin, repairKitWear } from './kit'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
@@ -89,6 +92,11 @@ export const gearFeature: Feature = {
     installDress(k)
     // 穿著格裡已經不在背包的服裝與飾品自動脫下（賣掉再買回來不會自己穿上；M7-small-18）
     k.hooks.on('report.after', OWNER, ({ state }) => staleWorn(k, state))
+    // 有期限的飾品（item.expires_days；0km-W14）：時間走到了就褪掉
+    k.hooks.on('time.passed', OWNER, ({ state, to }) => {
+      const drafts = expiredDrafts(k, state, to)
+      return drafts.length > 0 ? drafts : undefined
+    })
     // 夥伴進名冊時帶著自己的起始裝備（npc.kit；0dc、B120）：只認 roster.join 變更，不 import roster
     k.hooks.on('report.after', OWNER, ({ state, report }) => kitAfterJoin(k, state, report.changes))
     // 舊存檔：給過起始裝備卻沒穿任何東西的夥伴補穿她的起始衣物（0g1；只補一次）
@@ -102,6 +110,8 @@ export const gearFeature: Feature = {
     k.stats.defineStat({ id: 'style_value', owner: OWNER, name: '風格值', base: (state, actor) => (state.actors[actor] ? styleValueOf(k, state, actor) : 0) })
     // 防掃描（0km-W12）：基礎 0，戴著的飾品與背包裡的工具的 effects 用 { stat: 'scan_block', amount: 1 } 加；身上攜帶的小型武器掃不到最小的那 N 把（numbers.ts 的 scanFinds）
     k.stats.defineStat({ id: SCAN_BLOCK_STAT, owner: OWNER, name: '防掃描', base: () => 0, min: 0, max: 9 })
+    // 不留橋的紀錄（0km-W14；板子 tool_board 的被動 { stat: 'no_bridge_log' }）：基礎 0，大於 0 就是「用這件終端查東西，橋上不留紀錄」。現在還沒有功能會留下查詢的紀錄，先定義好數值，等讀它的功能接上
+    k.stats.defineStat({ id: 'no_bridge_log', owner: OWNER, name: '不留橋的紀錄', base: () => 0, min: 0, max: 1 })
     k.stats.defineStat({ id: LOAD_STAT, owner: OWNER, name: '身上的重量', base: (state, actor) => carryLoadOf(k, state, actor) })
     // 負重的級數（0em）：基礎 0，零件的 carry 經被動效果加上來；可以是負的（夾在 −10～10），carry_cap 的基礎讀它
     k.stats.defineStat({ id: LEVEL_STAT, owner: OWNER, name: '負重的級數', base: () => 0, min: -10, max: 10 })
@@ -209,6 +219,10 @@ export const gearFeature: Feature = {
       if (e.conceal !== undefined && !(e.category === 'clothing' || e.category === 'accessory')) problems.push(`item/${e.id}：conceal 只有服裝（category: clothing）與飾品能寫`)
       if (e.armor !== undefined && !(isSafeInt(e.armor) && e.armor >= 0)) problems.push(`item/${e.id}：armor（護甲）要是 0 以上的整數`)
       if (e.see_through !== undefined && typeof e.see_through !== 'boolean') problems.push(`item/${e.id}：see_through 要是 true 或 false`)
+      // 飾品的曝露度 acc_exposure（0～3；0km-W14）與期限 expires_days（只有飾品）
+      if (e.acc_exposure !== undefined && !(isSafeInt(e.acc_exposure) && e.acc_exposure >= 0 && e.acc_exposure <= 3)) problems.push(`item/${e.id}：acc_exposure（飾品的曝露度）要是 0～3 的整數`)
+      if (e.acc_exposure !== undefined && e.category !== 'accessory') problems.push(`item/${e.id}：acc_exposure 只有飾品（category: accessory）能寫（服裝寫 exposure）`)
+      problems.push(...expiresProblems(e as unknown as ItemEntry).map((m) => `item/${e.id}：${m}`))
       if ((e.armor !== undefined || e.see_through !== undefined) && e.category !== 'clothing') problems.push(`item/${e.id}：armor、see_through 只有服裝（category: clothing）能寫`)
       // 飾品的 effects 是來源 gear 的被動效果：格式、條件、每回合回復只能寫戰鬥的修正
       if (e.effects !== undefined) problems.push(...passiveProblems(k, e.effects, 'effects', 'gear').map((m) => `item/${e.id}：${m}`))

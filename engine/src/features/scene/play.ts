@@ -714,7 +714,7 @@ export class Play {
     const free = l.by === w || holdsKey(this.state, w, lock.key)
     let check: ReturnType<typeof makeCheck> | null = null
     if (lock.locked && !free && lock.dc !== undefined) {
-      check = makeCheck({ natural: this.dice.int(1, 20), parts: checkParts(this.k.stats, this.state, w, { attr: 'tech', skill: 'mechanics', tags: ['scene'] }, this.gearParts(w)), dc: lock.dc, attr: 'tech', skill: 'mechanics' })
+      check = makeCheck({ natural: this.dice.int(1, 20), parts: checkParts(this.k.stats, this.state, w, { attr: 'tech', skill: 'mechanics', tags: ['scene', 'mech_lock'] }, this.gearParts(w)), dc: lock.dc, attr: 'tech', skill: 'mechanics' })
       if (check.degree !== 'success' && check.degree !== 'critical') {
         this.line(w, l.to === w ? `${me}試著打開「${l.name}」，沒打開。` : `${me}試著幫${who}打開「${l.name}」，沒打開。`, 'mount.fail', { item: l.source, target: l.to, dc: lock.dc, degree: check.degree })
         this.beats[this.beats.length - 1]!.roll = check
@@ -742,7 +742,7 @@ export class Play {
     const who = b === w ? '自己' : this.isPc(b) ? '你' : this.name(b)
     let check: ReturnType<typeof makeCheck> | null = null
     if (st.lock_dc !== undefined && st.by !== w) {
-      check = makeCheck({ natural: this.dice.int(1, 20), parts: checkParts(this.k.stats, this.state, w, { attr: 'tech', skill: 'mechanics', tags: ['scene'] }, this.gearParts(w)), dc: st.lock_dc, attr: 'tech', skill: 'mechanics' })
+      check = makeCheck({ natural: this.dice.int(1, 20), parts: checkParts(this.k.stats, this.state, w, { attr: 'tech', skill: 'mechanics', tags: ['scene', 'mech_lock'] }, this.gearParts(w)), dc: st.lock_dc, attr: 'tech', skill: 'mechanics' })
       if (check.degree !== 'success' && check.degree !== 'critical') {
         this.line(w, b === w ? `${me}試著打開「${name}」，沒打開。` : `${me}試著幫${who}打開「${name}」，沒打開。`, 'state.fail', { state: st.id, target: b, dc: st.lock_dc, degree: check.degree })
         this.beats[this.beats.length - 1]!.roll = check

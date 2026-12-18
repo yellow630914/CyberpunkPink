@@ -194,6 +194,9 @@ export function unlockBlock(k: GridKernel, state: GameState, at: [number, number
   return null
 }
 
+/** 撬機械鎖的檢定帶的標籤（0km-W14；開鎖工具組的 +N 認它）。 */
+export const MECH_LOCK_TAG = 'mech_lock'
+
 /** 對一格門動手的那一次擲骰（unlock 真的擲、doorView 算成功率都用它：DC、加值、擲幾顆是同一個來源）。駭開要有人會主控。 */
 export function doorRoll(k: GridKernel, state: GameState, at: [number, number], how: 'pick' | 'break' | 'hack'): { r: Rolled; dc: number } {
   const here = gridHere(k, state)
@@ -208,7 +211,7 @@ export function doorRoll(k: GridKernel, state: GameState, at: [number, number], 
     // 帶 crack 標籤：背包裡的破解器（電子鎖的介面 +N；tool_cracker 的被動效果認這個標籤）才加得上（0ih：以前沒帶，擲出來 1d20 ＋ 0）
     return { r: rollFor(k, state, ['interface'], dc, `explore/unlock/${map}/${x},${y}/hack`, ['explore', 'hack', 'crack'], hacker), dc }
   }
-  return { r: rollFor(k, state, [how === 'pick' ? 'mechanics' : 'athletics'], dc, `explore/unlock/${map}/${x},${y}/${how}`, ['explore', how]), dc }
+  return { r: rollFor(k, state, [how === 'pick' ? 'mechanics' : 'athletics'], dc, `explore/unlock/${map}/${x},${y}/${how}`, ['explore', how, ...(how === 'pick' ? [MECH_LOCK_TAG] : [])]), dc }
 }
 
 /**

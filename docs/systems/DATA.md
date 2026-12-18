@@ -1802,6 +1802,15 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - **效果 `treat`**（`who?`、`if?`；`features/medical` 註冊）：戰鬥結束時傷口算處理過（共用狀況 `treated`）。急救凝膠 `effects` 多寫 `{ "op": "treat" }`。
   - **被動的數值 `scan_block`**（`features/gear` 定義）：飾品與工具的 `effects: [{ "stat": "scan_block", "amount": 1 }]`；掃描漏掉最小的 N 把小型武器（大小 1 以下）。掃橋問身上的義體時（`features/cyberware`，掛點 `scan.person`；0km-FU2），本來掃得到的義體裡最小的 N 件也不列（大小照設計圖的 `size`，沒寫與腦裡的甲板當 0；一樣大照 uid；不限大小）：同一個 N 對攜帶的武器與身上的義體各用一次。
   - **構裝的 `gate_pass: <等級>`**（`construct`；`features/netrun` 讀）：背包裡有、等級等於這一趟的，過閘門免檢定、燒掉那一件（和標籤 `backdoor_key` 的物品共用同一個選項）。燒掉的是背包裡的最後一件時，甲板槽上記著它的那一格也清掉（`features/deck` 的效果 `deck_unslot`，netrun 用名字請它；0km-FU2）；背包還有別件的，槽上照舊。
+- **飾品與工具的被動 0km-W14 加的**（0km-plan 3.25、3.27；`features/gear`、`features/craft`、`features/npcs` 讀；核心的 item 種類不查這些鍵）：
+  - **`acc_exposure`**（飾品）：0～3 的整數，飾品算進全身曝露度的量（吊帶襪、鏈條）。核心的服裝規則不收飾品的 `exposure`（`exposure`、`covers`、`long` 只有服裝能寫），所以飾品另用這一欄；腿的部位照服裝一樣被關著的長外套蓋住時不算，脖子與其他部位要看得到才算；加完不超過全裸。`features/gear` 的 `look.ts` 讀，載入時查格式。
+  - **`expires_days`**（飾品）：1～365 的整數，戴上後幾天褪掉（全像腿貼、光紋貼片：7）。第一次戴上的那一刻起算（記在身上的 `gear.since`，變更 `gear.since`），脫下再戴不重算；時間走到而且戴著時出報告 `gear.expire`，從飾品格與背包各拿掉一件。`features/gear` 的 `expiry.ts`。
+  - **有條件的檢定被動**：`{ check: { skills?, tags?, vs?, at?, style? }, amount }`（passive 的 `check` 種類）；`skills`、`tags`、`attrs` 是「或」，`vs`（對象標籤 `target:<勢力 id 或類別>`，`features/npcs` 發）、`at`（`place:<區 id>`）與 `style`（條件 `style`，`features/gear` 登記）是「且」。飾品與工具照這樣寫出「在某區、對某勢力、風格夠」的加值；親和（`affinity`，被動的第七種）8 件飾品照 `best` 同類只取最大的一件。
+  - **檢定標籤**：開機械鎖（`mech_lock`：探索撬鎖、場景的機械鎖）、不在工作台換零件（`off_bench`）、跳舞（`dance`）、攀爬（`climb`）、偽裝（`disguise`）、模仿聲音（`mimic_voice`）、指揮無人機（`drone_command`）。工具的 `check.tags` 寫這些；現在只有 `mech_lock`、`off_bench` 有功能發這個標籤，其餘還沒有檢定發（只寫資料，工單 0km-W14 回報）。
+  - **旗標型的被動數值**（背包的工具用 `{ stat, amount }` 給）：`bench_anywhere`（`features/craft` 定義，0～2：1 是工作台以外也能自己換零件，檢定 −2 並帶標籤 `off_bench`；2 是攜帶式工作台，不吃 −2）、`cyber_strip_anywhere`（`features/craft`，0～1：義體類成品不用工作台也能拆）、`no_bridge_log`（`features/gear` 定義，0～1：不留橋接紀錄；還沒有功能讀它）。
+  - **目標標籤 `target:outsider`**：NPC 的旗標有 `outsider`（外地人）就發，不看勢力；翻譯耳夾的「對外地人交涉 +1」讀它。
+  - **醫療包的 `uses`**：寫了 `uses`（2～99）的醫療包，戰鬥外急救的可用次數也讀它（`features/medical` 的 `kitTotal`，沒寫才用規則 `aid.kit_uses`）。
+  - **腳本的 `use.meat`**：`it_script_*` 的 `use` 是內海那一半，`use.meat` 寫現實那一半（`tag_required: 'quickhack'`，效果同名的快駭）；戰鬥中用的人單位要帶 `quickhack` 標籤（會駭客的人）才用得了，沒有的灰掉。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
 
 ```json

@@ -1027,6 +1027,9 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['consumable'] = cf['consumable']
             if cf.get('effects'):   # 0ic：背包裡的工具的被動效果（item.effects；tool 才能寫）
                 e['effects'] = cf['effects']
+            for k in ('battle_use', 'uses', 'on_subdue'):   # 0km-W14：工具的戰鬥動作、一包幾次、限制器制伏時的效果（0km-W12 的欄位）
+                if k in cf:
+                    e[k] = copy.deepcopy(cf[k])
             if cf.get('tags'):
                 e['tags'] = list(dict.fromkeys([*e.get('tags', []), *cf['tags']]))
             if cf.get('trade_category'):   # 0gb：貿易類別（食物、日用、藥）；商店 catalog 的 food／daily／medicine 比對這一欄
@@ -1062,6 +1065,9 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['effects'] = ac['effects']
             if 'conceal' in ac:
                 e['conceal'] = ac['conceal']
+            for k in ('battle_use', 'acc_exposure', 'expires_days'):   # 0km-W14：飾品的戰鬥動作（0km-W12）、曝露度、期限
+                if k in ac:
+                    e[k] = copy.deepcopy(ac[k])
             if ac.get('scene_passive') is not None:   # 0kn-D1：飾品的場景被動（0kn-S3；掛點 scene.passives）
                 e['scene_passive'] = copy.deepcopy(ac['scene_passive'])
             if ac.get('part_sense'):   # 0kn-D1：穿孔的部位敏感（0kn-S3；掛點 scene.body）

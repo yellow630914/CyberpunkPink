@@ -64,16 +64,24 @@ export const kitCounterKey = (id: string): string => `kit_use:${id}`
  * left 是目前這一包剩下的次數（背包裡有好幾包時，這一包用完了才換下一包；沒用過的是整包 total）。
  */
 export function kitUses(k: Kernel, state: Pick<GameState, 'counters'>, id: string): { total: number; left: number } | null {
-  const total = medicalRules(k).aid.kit_uses
+  const total = kitTotal(k, id)
   if (total < 1) return null
   const e = k.content.get<ContentEntry & { tags?: unknown }>('item', id)
   if (!(Array.isArray(e?.tags) && e.tags.includes(medicalRules(k).aid.kit_tag))) return null
   return { total, left: Math.max(0, total - (state.counters[kitCounterKey(id)] ?? 0)) }
 }
 
+/**
+ * 一包醫療包可以急救幾次：物品自己寫了 `uses`（2～99；0km-W14，ITEMS 6 節「一包用 5 次」，和戰鬥裡的劑數是同一個欄位）就用它，沒寫的照規則表 aid.kit_uses（0 是不限）。
+ */
+function kitTotal(k: Kernel, id: string): number {
+  const n = (k.content.get<ContentEntry & { uses?: unknown }>('item', id))?.uses
+  return typeof n === 'number' && Number.isInteger(n) && n >= 2 && n <= 99 ? n : medicalRules(k).aid.kit_uses
+}
+
 /** 這一次急救用掉一次醫療包：第 kit_uses 次用滿才拿掉一包（計數歸零），其餘只記一次。規則表不限次數或沒有醫療包是空的。 */
 function kitUseChanges(k: Kernel, state: GameState, kit: string | null): Change[] {
-  const total = medicalRules(k).aid.kit_uses
+  const total = kit ? kitTotal(k, kit) : 0
   if (!kit || total < 1) return []
   const key = kitCounterKey(kit)
   const done = state.counters[key] ?? 0

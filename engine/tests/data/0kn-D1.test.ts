@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import type { ContentPack, ItemEntry } from '../../src'
 import { RULES_PACK } from '../../data'
 import { characterFeature } from '../../src/features/character'
+import { combatFeature } from '../../src/features/combat'
 import { cyberwareFeature } from '../../src/features/cyberware'
 import { gearFeature } from '../../src/features/gear'
 import { lewdFeature } from '../../src/features/lewd'
@@ -197,7 +198,7 @@ const pain = { tendency: { axes: {}, points: {}, tags: { tg_pain: 'has', tg_voic
 function game(o: { worn?: Record<string, string>; bag?: string[]; ann?: ActorOverrides } = {}): Game {
   const a = makeActor({ id: ann, name: '安', role: 'npc', ...o.ann, ext: { bridge: { ...BRIDGE, docility: 30 }, scene: { skills: [] }, ...(o.ann?.ext ?? {}) } })
   const g = makeGame({
-    features: [characterFeature, gearFeature, cyberwareFeature, lewdFeature, sceneFeature],
+    features: [characterFeature, combatFeature, gearFeature, cyberwareFeature, lewdFeature, sceneFeature],
     content: [RULES, WORLD],
     pc: { ext: { bridge: BRIDGE, scene: { skills: [] }, ...(o.worn ? { gear: { acc: o.worn } } : {}) } },
     actors: [a],
