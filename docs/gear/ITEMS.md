@@ -1441,12 +1441,12 @@
 | 花芯 | `cyb_flower_core_sprout`、`cyb_flower_core_bloom` | 蜜腺培養的額外器官，掃描不到，感受比原本的身體更細緻。要靠每週的營養劑養著。 |
 | 秘密基地 | `cyb_secret_base_v1`、`cyb_secret_base_v2` | 同人做的隱藏空間，走私晶片的人愛用。 |
 | 金絲籠 | `cyb_gilded_cage_halfsugar`、`cyb_gilded_cage_fullsugar` | 伊甸園的私密改裝，外形是一把小鎖，前面的感受更敏銳。 |
-| 再開一次 | `cyb_open_once_more` | 腦後的機師接口。 |
+| 再開一次 | `cyb_open_once_more` | 裝在腦後的機師接口，讓人直接接上機甲。 |
 | 白銀出勤包 | `cyb_silver_duty_pack` | 藏在身體裡的急救包，戰鬥中可以替自己急救一次。 |
-| 誰教你 | `cyb_who_taught_you` | 潛網者用的甲板。 |
+| 誰教你 | `cyb_who_taught_you` | 潛網者用的甲板，來路不明的改裝貨。 |
 | 搖籃 | `cyb_cradle` | 頸後、橋旁邊的副處理器。 |
-| 排好了 | `cyb_all_lined_up` | 腦裡的戰術副處理器。 |
-| 空碗 | `cyb_empty_bowl` | 改造過的口與喉。 |
+| 排好了 | `cyb_all_lined_up` | 裝在腦裡的戰術副處理器，幫你把戰場排好順序。 |
+| 空碗 | `cyb_empty_bowl` | 整套改造過的口與喉，從裡到外都換過。 |
 | 不留痕 | `cyb_no_trace` | 潛入用的甲板，構裝槽與防火牆比一般甲板多。 |
 | 通用手槍框 同人 | `wpn_generic_pistol_frame_v1`、`wpn_generic_pistol_frame_v2` | 同人社團做的手槍框，便宜好改，握把可以拆下來換。新手拿它起步，後來慢慢換零件。 |
 | 通用手槍框 織女 | `wpn_generic_pistol_frame_200`、`wpn_generic_pistol_frame_300` | 織女的手槍框，什麼牌子的零件都吃，適合當混搭的基底。 |
@@ -1455,9 +1455,9 @@
 | 青鸞 | `wpn_azure_phoenix_3`、`wpn_azure_phoenix_4` | 崑崙的智慧手槍，軟體槽通常裝一個槍靈，會在你瞄準時給提示。也可能被人鎖槍。 |
 | 爆竹 | `wpn_firecracker_mod3`、`wpn_firecracker_max` | 無宿改做的大口徑手槍，聲音很響。近身時也能開槍，不會被扣分。 |
 | 最後一發 | `wpn_last_shot` | 星旗的手槍，每場戰鬥的第一發特別準。槍手結局的報酬。 |
-| 鳴鸞 | `wpn_singing_phoenix` | 崑崙的智慧手槍。 |
+| 鳴鸞 | `wpn_singing_phoenix` | 崑崙出廠的智慧手槍，槍裡住著一個槍靈。 |
 | 鋼珠槍 | `wpn_pellet_gun_v1`、`wpn_pellet_gun_v2` | 同人做的小型連發槍，射程中等，近距離也能打。便宜，打起來吵。 |
-| 自動槍 | `wpn_auto_gun_200`、`wpn_auto_gun_300` | 織女的自動槍。 |
+| 自動槍 | `wpn_auto_gun_200`、`wpn_auto_gun_300` | 織女出廠的自動槍，企業保全的標準配備。 |
 | 飛燕 | `wpn_swallow_3`、`wpn_swallow_4` | 崑崙的智慧衝鋒槍，槍身邊浮著一個報距離的劍靈，也可能被人鎖槍。 |
 | 星旗 衝鋒槍 | `wpn_m3_smg`、`wpn_m4_smg` | 星旗的衝鋒槍，沒有電子零件，所以不會被駭。軍用品，輕便，近距離最好用。 |
 | 泵動霰彈槍 | `wpn_pump_shotgun_street`、`wpn_pump_shotgun_alley` | 近距離威力很大，命中時會把目標往後推一格。巷子裡守門的人常備一把。 |
@@ -1486,16 +1486,16 @@
 | 柳葉刀 | `wpn_willow_saber_novice`、`wpn_willow_saber_master`、`wpn_willow_saber_artisan` | 胭脂堂師傅做的刀，沒有電子零件，揮出去沒有聲音。越高級的型號越講究做工。 |
 | 電磁撬棍 | `wpn_em_crowbar_v2`、`wpn_em_crowbar_v3` | 同人做的撬棍，平常拿來拆東西。 |
 | 長刀 | `wpn_long_blade_artisan`、`wpn_long_blade_grandmaster` | 胭脂堂的長刀，鋒利，能切進護甲，揮出去沒有聲音。 |
-| 散華 | `wpn_scatter_blossom_s5`、`wpn_scatter_blossom_full` | 緋櫻家政課的配刀。 |
+| 散華 | `wpn_scatter_blossom_s5`、`wpn_scatter_blossom_full` | 緋櫻家政課的配刀，女僕腰間收著的那一把。 |
 | 電漿劍 | `wpn_plasma_sword_knight`、`wpn_plasma_sword_lord` | 黑泉騎士用的電漿劍，比一個人還高，很重，砍中的地方會燒起來。黑泉不賣，只會從騎士身上掉下來。 |
 | 一般服裝 | `arm_general_clothes_1`、`arm_general_clothes_2` | 日常的上衣，外觀看外皮，也能在暗袋裡塞一片插板。街上最常見的穿著。 |
 | 夾克 | `arm_jacket_1`、`arm_jacket_2` | 街頭常見的夾克，穿起來不顯眼，口袋也能多藏幾樣東西。 |
 | 長外套 | `arm_long_coat_2`、`arm_long_coat_3` | 長度到小腿的外套，底下能藏不少東西。扣上時，裡面穿得多暴露都看不出來。 |
 | 特攻服 | `arm_tokkou_uniform_1`、`arm_tokkou_uniform_2`、`arm_tokkou_uniform_3` | 特攻姬的裁縫做的外套，背後有刺繡。配上刺繡的特攻外皮，特攻姬一看就知道是真貨。 |
 | 軍裝外套 | `arm_uniform_coat_2`、`arm_uniform_coat_3` | 胸前有掛勳章版型的軍裝外套，配畫報系的外皮最好看。 |
-| 荒地斗篷 | `arm_wasteland_cloak_1`、`arm_wasteland_cloak_2` | 走荒地用的斗篷。 |
+| 荒地斗篷 | `arm_wasteland_cloak_1`、`arm_wasteland_cloak_2` | 走荒地用的斗篷，擋風沙也遮得住身形。 |
 | 工裝連身服 | `arm_work_coverall_1`、`arm_work_coverall_2` | 星旗的工裝連身服，髒了不顯，在工地、鏽帶與骨場穿著，風格不會因為弄髒而掉。 |
-| 企業套裝 | `arm_corp_suit_2`、`arm_corp_suit_3` | 織女的企業套裝。 |
+| 企業套裝 | `arm_corp_suit_2`、`arm_corp_suit_3` | 織女剪裁的企業套裝，內襯縫著防護層。 |
 | 防彈衣 | `arm_body_armor_1`、`arm_body_armor_2`、`arm_body_armor_3` | 星旗的防彈衣，穿在上身擋子彈，是最普通的護具。 |
 | 貼身防彈內襯 | `arm_slim_armor_liner_2`、`arm_slim_armor_liner_3` | 穿在上身衣服底下，看不出來，也沒有威脅感，被看到也不算露出護甲。 |
 | 防彈皮背心 | `arm_ballistic_leather_vest_2`、`arm_ballistic_leather_vest_3` | 同人做的皮背心，穿在最外面，外皮的風格與威脅感都算進去。 |
@@ -1503,7 +1503,7 @@
 | 獵兵背心 | `arm_ranger_vest_3`、`arm_ranger_vest_4` | 星旗給獵兵用的背心，快取格比戰術背心更多，也擋得更多。 |
 | 槍靈背心 | `arm_gunspirit_vest_3`、`arm_gunspirit_vest_4` | 崑崙的背心，裡面的晶片跟崑崙的智慧槍連線。 |
 | 重甲 | `arm_heavy_armor_3`、`arm_heavy_armor_4` | 星旗的重甲，整身都是板材，擋得住大部分的東西，但很重，不能再穿外套。 |
-| 動力甲 | `arm_power_armor_3`、`arm_power_armor_4` | 星旗的動力甲。 |
+| 動力甲 | `arm_power_armor_3`、`arm_power_armor_4` | 星旗軍規的動力甲，裝上致動器的厚重外殼。 |
 | 聖騎儀仗甲 | `arm_paladin_dress_armor_3`、`arm_paladin_dress_armor_4` | 黑泉規格的儀仗甲，連頭盔都包含在裡面，不用再戴別的帽子。外皮露在最外面，騎士的氣派靠它撐。 |
 | 熔接作業甲 | `arm_welder_armor_2`、`arm_welder_armor_3`、`arm_welder_armor_4` | 無宿改拿熔接工的裝備改的重甲。 |
 | 緋櫻裝甲女僕服 | `arm_hizakura_armored_maid_3`、`arm_hizakura_armored_maid_4` | 緋櫻家政課的裝甲女僕服，外表是制服，襯裙與圍裙口袋都能藏東西。 |
@@ -1514,13 +1514,13 @@
 | 裝甲西裝 | `arm_armored_suit_3`、`arm_armored_suit_4` | 織女的裝甲西裝，企業風格，冠冕區的保鏢穿的就是這一種。 |
 | 天上天下 | `arm_heaven_and_earth_3`、`arm_heaven_and_earth_4` | 特攻服加上裝甲的版本，背上的字要特攻姬認可才能繡。 |
 | 變身手環 | `arm_transform_bracelet_2`、`arm_transform_bracelet_3`、`arm_transform_bracelet_4` | 鎮溺隊的制式裝備。看起來只是一個手環。 |
-| 面具 | `arm_mask_1`、`arm_mask_2` | 遮住臉的面具。 |
+| 面具 | `arm_mask_1`、`arm_mask_2` | 遮住整張臉的面具，在街上不想被看清楚時戴。 |
 | 戰術頭盔 | `arm_tactical_helmet_2`、`arm_tactical_helmet_3` | 星旗的戰術頭盔，擋頭部的子彈，但戴起來不太好看。 |
-| 濾毒面罩 | `arm_gas_mask_2`、`arm_gas_mask_3` | 遮住口鼻的面罩。 |
+| 濾毒面罩 | `arm_gas_mask_2`、`arm_gas_mask_3` | 遮住口鼻的濾毒面罩，附可換的濾罐。 |
 | 投影面罩「SKIN」 | `arm_projection_mask_skin_2`、`arm_projection_mask_skin_3` | 夜鶯的投影面罩，戴上去之後臉被一張皮蓋住，虛擬主播風格的「戴著皮」就是它。晶片可能被駭。 |
 | 密封服 | `arm_sealed_suit_2`、`arm_sealed_suit_3` | 整套密封的服裝。擋不住一般傷害。 |
 | 蛛絲密封服 | `arm_spidersilk_sealed_suit_3`、`arm_spidersilk_sealed_suit_4` | 蜜腺用蛛絲織出來的密封服，輕，掃描不到，沒有沉溺成本。要靠每週的營養劑養著。 |
-| 打歌服 | `arm_idol_costume_2`、`arm_idol_costume_3` | 偶像上台穿的衣服。 |
+| 打歌服 | `arm_idol_costume_2`、`arm_idol_costume_3` | 偶像上台穿的打歌服，亮片底下縫了薄薄的護片。 |
 | 護士服 | `arm_nurse_uniform_1`、`arm_nurse_uniform_2` | 護士穿的制服，口袋放得下醫療包。 |
 | 修女服 | `arm_nun_habit_2`、`arm_nun_habit_3` | 修女穿的長袍，袍子裡能藏幾樣東西。 |
 | 巫女裝束 | `arm_miko_outfit_2`、`arm_miko_outfit_3` | 巫女的裝束，寬大的袖子能藏小東西。 |

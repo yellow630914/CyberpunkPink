@@ -242,8 +242,10 @@
 
 | 出身 | 傾向 | 豔名 |
 |---|---|---|
-| 歡場 | 扮相那一軸從 1 級開始，風格標籤「歡場」是「有」 | 四十二番街的豔名 +10（未生效） |
-| 櫻町 | 扮相那一軸從 1 級開始，風格標籤「櫻町系」是「有」 | 櫻町的豔名 +5（未生效） |
+| 歡場 | 扮相那一軸從 1 級開始 | 四十二番街的豔名 +10 |
+| 櫻町 | 扮相那一軸從 1 級開始 | 櫻町的豔名 +5 |
+
+（0kq-XB 決定：原本還寫「風格標籤『歡場』『櫻町系』是『有』」，沒有做：傾向標籤表（`tendency_tag`）沒有扮相的標籤，建角的固定傾向只收那張表裡的標籤，所以近似成只開扮相軸 1 級。）
 
 - 出身影響開場在哪裡、名冊上先有誰、第一個中間人是誰、一些 NPC 怎麼看你。它不限制之後的發展。
 - 玻璃岸與鏽帶沒有出身：前者不會淪落到當邊緣行者（落魄的有錢人用「企業」出身），後者算在車族。
@@ -287,9 +289,9 @@
 | 蜂巢 | `wear_peachshop_uniform_top`、`wear_alley_cargo_pants`、`wear_steel_toe_work_boots` | `tool_board`、`skin_default_avatar`、`it_burner_phone`、`it_peachshop_bento` ×2 | — |
 | 企業 | `wear_gray_suit_white_shirt`、`wear_gray_suit_slim_pants`、`wear_gray_pointed_flats` | `tool_board`、`skin_default_avatar`、`tool_shield_bag` | 曾是社員 |
 | 車族 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_longhaul_desert_boots` | `tool_board`、`skin_default_avatar`、`tool_mech_toolkit_1`、`it_honey_elixir_can` | — |
-| 歡場 | `wear_mesh_glow_vest`、`wear_gray_suit_slim_pants`、`wear_air_cushion_glow_sneakers` | `tool_board`、`skin_default_avatar`、`it_coolant_1` ×2 | 扮相 1 級、風格標籤「歡場」、四十二番街的豔名 +10（未生效） |
+| 歡場 | `wear_mesh_glow_vest`、`wear_gray_suit_slim_pants`、`wear_air_cushion_glow_sneakers` | `tool_board`、`skin_default_avatar`、`it_coolant_1` ×2 | 扮相 1 級、四十二番街的豔名 +10 |
 | 舊港 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_steel_toe_work_boots` | `tool_board`、`skin_default_avatar`、`tool_lockpick_set_1`、`it_smoke_1` | — |
-| 櫻町 | `wear_girl_sailor_top`（女、跨女、扶他）、`wear_otokonoko_sailor_top`（男、男娘）、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` | 扮相 1 級、風格標籤「櫻町系」、櫻町的豔名 +5（未生效） |
+| 櫻町 | `wear_girl_sailor_top`（女、跨女、扶他）、`wear_otokonoko_sailor_top`（男、男娘）、`wear_sakuramachi_pleated_skirt`、`wear_sakura_loafers` | `tool_board`、`skin_default_avatar`、`tool_voice_bowtie` | 扮相 1 級、櫻町的豔名 +5 |
 | 地下層 | `wear_alley_hoodie`、`wear_alley_cargo_pants`、`wear_alley_canvas_high_tops` | `tool_board`、`skin_default_avatar`、`it_headlamp`、`tool_jumper_cable` | — |
 
 身分附註只是顯示用的一句話（建角出身卡在「起始身分」下另起一行，標題「附註」），引擎不讀；實際的效果是出身特質與開場的資料（第 2 節）。附註的字照第 2 節的表（市民（曾是社員））與歡場、櫻町的傾向與豔名。

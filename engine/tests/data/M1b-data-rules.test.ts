@@ -24,7 +24,7 @@ describe('M1b-data-rules：義體失效、超頻與其他戰鬥狀態', () => {
     expect(k.content.checkRefs()).toEqual([])
     const ids = k.content.list('battle_status').map((e) => e.id)
     expect(ids).toEqual(expect.arrayContaining([...OLD_IDS, ...NEW_IDS]))
-    expect(ids).toHaveLength(OLD_IDS.length + NEW_IDS.length + 7 + 4 + 7 + 1 + 1 + 3 + 2 + 7 + 44 + 1 + 2 + 1) // 0kq-XA 加了 1 個（claw_burst：貓之手的爆發）； 0km-AP 加了 2 個（spark_glow：火花帶著餘韻再 +1、armadillo_load：犰狳的開場感載）；0km-W12 加了 1 個（listened：諦聽）；0km-W1 加了 44 個（S1～S43 與 scanned）； 0ic 加了 7 個環境狀態（poison、suffocation、poison_gas、dust、cold、heat、radiation；免疫標籤指得到）；DATA-3 加了 2 個（mirror、puppet：看錯人囉的鏡像、傀儡的改打）；DATA-1 加了 3 個（bodyguard、taunting、cloaked：護衛、嘲諷、潛行）；最後的 1 個是 M7-engine-B 的 weak_spot（暫時狀態「知道弱點」）；再加 1 個是 M7-skill-netrunner-meat 的 held_still（傀儡的定住）；7 個是 M6-data-rules 加的（mech_link_jam、mech_gun_lock、mech_gear_push、link_down、mark_bind、mark_tease、body_heavy）； 另外 7 個是 M3-data-rules 加的（flash、jam_*、focused、pacified、drowsy），4 個是 M4-data-rules 加的（bind_ap、bind_move、distracted、pump_jam）
+    expect(ids).toHaveLength(OLD_IDS.length + NEW_IDS.length + 7 + 4 + 7 + 1 + 1 + 3 + 2 + 7 + 44 + 1 + 2 + 1 + 1) // 0kq-XB 加了 1 個（boost_eye：義眼超頻）；0kq-XA 加了 1 個（claw_burst：貓之手的爆發）； 0km-AP 加了 2 個（spark_glow：火花帶著餘韻再 +1、armadillo_load：犰狳的開場感載）；0km-W12 加了 1 個（listened：諦聽）；0km-W1 加了 44 個（S1～S43 與 scanned）； 0ic 加了 7 個環境狀態（poison、suffocation、poison_gas、dust、cold、heat、radiation；免疫標籤指得到）；DATA-3 加了 2 個（mirror、puppet：看錯人囉的鏡像、傀儡的改打）；DATA-1 加了 3 個（bodyguard、taunting、cloaked：護衛、嘲諷、潛行）；最後的 1 個是 M7-engine-B 的 weak_spot（暫時狀態「知道弱點」）；再加 1 個是 M7-skill-netrunner-meat 的 held_still（傀儡的定住）；7 個是 M6-data-rules 加的（mech_link_jam、mech_gun_lock、mech_gear_push、link_down、mark_bind、mark_tease、body_heavy）； 另外 7 個是 M3-data-rules 加的（flash、jam_*、focused、pacified、drowsy），4 個是 M4-data-rules 加的（bind_ap、bind_move、distracted、pump_jam）
     expect(SOURCES.battle_status).toContain('M1b-data-rules')
   })
 
@@ -52,8 +52,8 @@ describe('M1b-data-rules：義體失效、超頻與其他戰鬥狀態', () => {
       expect(row(id).mods, id).toBeUndefined()
       expect(row(id).turn_start, id).toBeUndefined()
     }
-    // boost_eye 格式裡沒有對應的修正種類，不加
-    expect(rows.find((e) => e.id === 'boost_eye')).toBeUndefined()
+    // boost_eye：0kq-XB（使用者 2026-12-18）補上，義眼超頻命中 +2，和義肢、智慧槍同一個寫法（原本格式裡沒有對應的修正種類，所以沒加；現在用 hit）
+    expect(row('boost_eye')).toMatchObject({ mods: { hit: 2 }, until: 'own_turn_end', turns: 1, kind: 'buff' })
   })
 
   it('現有的九個狀態沒有被改動', () => {

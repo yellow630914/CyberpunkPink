@@ -90,9 +90,9 @@ class Deep(unittest.TestCase):
         cls.d = json.load(open(os.path.join(IMPORT, 'dict', 'night_skill_scenes.json'), encoding='utf-8'))
         cls.rows = ns._rows()
 
-    def test_twenty_one_more_skills_have_deep_now_thirty_nine(self):
-        self.assertEqual(sum(1 for e in self.r['entries'] if 'deep' in e), 39)
-        self.assertEqual(len([k for k in self.d['deep'] if k != '_note']), 20)   # 非連接 20 個（另一個是連接的留個手印，走 parse_deep）
+    def test_twenty_one_more_skills_have_deep_now_forty_four(self):
+        self.assertEqual(sum(1 for e in self.r['entries'] if 'deep' in e), 44)   # 0kq-XB 再加五個：一手一個、落款、纏身（連接，走 parse_deep）、多長一個、都可以（dict.deep）
+        self.assertEqual(len([k for k in self.d['deep'] if k != '_note']), 22)   # 非連接 22 個（另一個是連接的留個手印，走 parse_deep）
         self.assertEqual(self.by_id['nt_rel_handprint_3']['deep'], {'on_use': {'fit': 7}})   # 原本 4，有「痛」再 +3；沒有「痛」的 −6 是 fit_if，不受影響
         self.assertIn('fit_if', self.by_id['nt_rel_handprint_3']['scene']['on_use'])
 
@@ -120,16 +120,23 @@ class Deep(unittest.TestCase):
 
     def test_approximations_and_gaps_are_recorded_not_hold(self):
         res = {u['id'] for u in self.r['unresolved'] if u['class'] == 'residual' and u['reason'].startswith('深') and '近似' in u['reason']}
-        self.assertEqual(res, {'nt_mic', 'nt_costume_this_voice_5', 'nt_costume_your_style_4'})
+        self.assertEqual(res, {'nt_mic', 'nt_costume_this_voice_5', 'nt_costume_your_style_4', 'nt_grow', 'nt_anything'})
+        # 0kq-XB：做不到的 10 個把文件的「深」那一格清成「—」，不再是缺口
         gap = {u['id'] for u in self.r['unresolved'] if u['class'] == 'engine-gap' and u['reason'].startswith('深：')}
-        self.assertEqual(gap, {'nt_rel_lap_1', 'nt_rel_bind_2', 'nt_sense_69_2', 'nt_sense_wall_4', 'nt_grow', 'nt_anything', 'nt_outfit'})
+        self.assertEqual(gap, set())
         self.assertEqual([u for u in self.r['unresolved'] if u['hold']], [])
-        for sid in ('nt_rel_lap_1', 'nt_rel_bind_2', 'nt_sense_69_2', 'nt_sense_wall_4', 'nt_grow', 'nt_anything', 'nt_outfit'):
+        for sid in ('nt_rel_lap_1', 'nt_rel_bind_2', 'nt_sense_69_2', 'nt_sense_wall_4', 'nt_outfit'):   # 體位與沒掛標籤的：深格清成「—」，沒有 deep
             self.assertNotIn('deep', self.by_id[sid], sid)
+        # 可以寫的小幅度加成（使用者 2026-12-18：深欄能用現有格式給一點加成的就給）
+        self.assertEqual(self.by_id['nt_rel_each_hand_4']['deep'], {'link': {'fit': 2}})
+        self.assertEqual(self.by_id['nt_rel_mark_4']['deep'], {'on_use': {'fit': 8}})
+        self.assertEqual(self.by_id['nt_sense_entangle_3']['deep'], {'link': {'their_load': '1d6'}})
+        self.assertEqual(self.by_id['nt_grow']['deep']['scene']['effect'], {'extra_part': 'tail', 'circle_fit': 3})
+        self.assertEqual(self.by_id['nt_anything']['deep']['scene']['effect'], {'any_part': True, 'circle_fit': 12})
 
     def test_link_skills_whose_deep_cannot_be_written_stay_residual(self):
         stuck = {u['id'] for u in self.r['unresolved'] if u['class'] == 'residual' and u['reason'].startswith('深：「')}
-        self.assertEqual(stuck, {'nt_rel_each_hand_4', 'nt_rel_mark_4', 'nt_sense_entangle_3'})
+        self.assertEqual(stuck, set())   # 0kq-XB：三個連接技能的「深」格清成「—」，不再留 residual
 
     def test_every_deep_cell_is_accounted_for(self):
         """「深」欄不空的每個技能：有 deep、在 deep_gaps、或是記了 residual（連接的缺口）。"""
@@ -150,9 +157,9 @@ class Deep(unittest.TestCase):
         self.assertEqual(ok, {'opening': {'fit': 6}, 'rules': {'talk_fit.critical': 3}})
         self.assertEqual(scene, {'opening': {'fit': 6}})   # 不改輸入
 
-    def test_doc_marks_stay_only_where_nothing_was_written(self):
+    def test_doc_marks_are_gone_and_unwritable_cells_are_cleared(self):
         text = open(os.path.join(ns.ROOT, ns.DOC), encoding='utf-8').read()
-        stay = {'膝上', '綁縛', '69', '靠牆', '一手一個', '落款', '纏身', '多長一個', '都可以', '看我穿這樣'}
+        cleared = {'膝上', '綁縛', '69', '靠牆', '看我穿這樣'}   # 0kq-XB：真的做不到的 5 個把那一格清成「—」（其餘 5 個改成小幅度的加成）
         lines = text.split('\n')
         for nm, r in self.rows.items():
             n = int(r['line'])
@@ -163,10 +170,9 @@ class Deep(unittest.TestCase):
                 continue
             cells = [c.strip() for c in line.strip().strip('|').split('|')]
             deep = cells[names.index('深')]
-            if nm in stay:
-                self.assertIn(MARK, deep, nm)
-            else:
-                self.assertNotIn(MARK, deep, nm)
+            self.assertNotIn(MARK, deep, nm)   # 已處理完的句子不再留標記
+            if nm in cleared:
+                self.assertEqual(deep, '—', nm)
 
 
 if __name__ == '__main__':

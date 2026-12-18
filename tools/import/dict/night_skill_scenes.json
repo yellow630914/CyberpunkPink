@@ -11,9 +11,9 @@
    "link_extras": "link_extras：AUD-S7 十一筆連接技能多的那一句（dev/work/M7-night-skills.md 第 12 節 AUD-S7 段）；連接本身（部位、數字、深）由轉換器讀技能表的部位、效果、深三欄。covers 是這一句對應的效果欄原文片段，沒被 covers 蓋到的句子記進 unresolved（residual）",
    "link_covers": "link_covers：不是 AUD-S7、但效果欄有一句已經由資料裡的某個鍵表達的連接技能（纏身的「一次兩條連接」= `double: true`，LEWD 3.5 節第四小節）；不記 residual",
    "outside": "DATA-1（GNS-1；M7-DD7 第 10 節「資料的寫法」、dev/work/M7-night-skills.md 第 12 節 AUD-S8 歸這張的一筆）：NIGHT_LESSONS「延伸」表「說悄悄話」一列（日常、社交容量 2）；outside 的 daily 原樣照 M7-DD7 第 10 節。cap 取 NIGHT_LESSONS 表的社交容量 2（M7-DD7 範例寫 1，DA2）。",
-   "outside_gaps": "IMP-28 IN9：「延伸」表十列裡引擎寫不出 `outside` 的列（原本九列；DATA-3 把牽著走、咬牙忍住、開震動三列搬到 outside，現在六列）。reason 寫缺的是什麼、對應 AUDIT-skills 的哪個 K 項；查證的檔案：engine/src/features/abilities（format.ts MEAT_KEYS、dailystat.ts DAILY_STATS、opinion.ts、outside.ts、reactions.ts）。技能本身照轉，只是沒有 outside；引擎補了之後把那一列從 outside_gaps 搬到 outside。",
+   "outside_gaps": "IMP-28 IN9：「延伸」表裡引擎寫不出 `outside` 的列。0kq-XB（使用者 2026-12-18）：原本寫不出的六列（抱進懷裡、對著鏡頭笑、整夜開麥、只看這裡、今晚的客人、要看好喔）改成現有的衍生數值或修正近似的效果（記在 dict.outside 各筆的 src），所以現在延伸表十列都寫得出，沒有缺口；咬牙忍住的延伸只剩內海的勸降（流竄 AI 蠱惑那半句沒有對應的效果，從文件刪掉）。以後有寫不出的列記在這裡：技能本身照轉，只是沒有 outside（unresolved engine-gap，不 hold）。",
    "learn": "IMP-28 IN8：學習條件 `requires` 與體悟 `insight` 不在這份 dict，由 night_skills.py 讀技能表「學習條件」欄與各階標題「（體悟 N）」轉（requires_of、learn_fields）。",
-   "outside_mech_a": "DATA-3（M7-skill-mech-a 第 7 節）：牽著走、咬牙忍住、開震動三列寫 outside；cells 讀延伸表份量欄開頭的數字（T9）。咬牙忍住的 `gap` 是寫不出的那一半（流竄 AI 的蠱惑，MA7），轉換器記 engine-gap（不 hold）。",
+   "outside_mech_a": "DATA-3（M7-skill-mech-a 第 7 節）：牽著走、咬牙忍住、開震動三列寫 outside；cells 讀延伸表份量欄開頭的數字（T9）。咬牙忍住的 `gap`（流竄 AI 的蠱惑那一半，MA7）在 0kq-XB 隨文件那一句一起刪了；轉換器仍支援 `gap` 鍵（記 engine-gap，不 hold）。",
    "needs": "DATA-3（M7-skill-mech-a 第 7 節、DOC-NL-1 T8）：借過一下、抱緊、蹭蹭效果欄「用的時候看對象」那一句寫成 scene.needs（link_extras 的 scene.needs 與 covers）；場景條件 scene_vs_favorite、scene_vs_contracted、scene_vs_look、scene_vs_beast（ADR 0058 K、NL1-3）。"
   }
  },
@@ -21,7 +21,7 @@
   {
    "id": "nt_gaze",
    "name": "目光不放",
-   "doc_line": 52,
+   "doc_line": 68,
    "scene": {
     "use": "passive",
     "reveal": [
@@ -37,7 +37,7 @@
   {
    "id": "nt_hold",
    "name": "再忍一下",
-   "doc_line": 75,
+   "doc_line": 91,
    "scene": {
     "use": "passive",
     "load_cap": 8,
@@ -56,7 +56,7 @@
   {
    "id": "nt_treat",
    "name": "這次算我的",
-   "doc_line": 129,
+   "doc_line": 145,
    "scene": {
     "use": "passive",
     "opening": {
@@ -87,7 +87,7 @@
   {
    "id": "nt_grit",
    "name": "咬牙忍住",
-   "doc_line": 145,
+   "doc_line": 161,
    "scene": {
     "use": "passive",
     "on": [
@@ -104,7 +104,7 @@
   {
    "id": "nt_watched",
    "name": "有人在看",
-   "doc_line": 182,
+   "doc_line": 198,
    "scene": {
     "use": "passive",
     "per_round": [
@@ -135,7 +135,7 @@
   {
    "id": "nt_camera",
    "name": "對著鏡頭笑",
-   "doc_line": 188,
+   "doc_line": 204,
    "scene": {
     "use": "passive",
     "on": [
@@ -192,7 +192,7 @@
   {
    "id": "nt_mic",
    "name": "整夜開麥",
-   "doc_line": 203,
+   "doc_line": 219,
    "scene": {
     "use": "passive",
     "once": {
@@ -206,7 +206,7 @@
   {
    "id": "nt_lookyou",
    "name": "讓我看看你",
-   "doc_line": 233,
+   "doc_line": 249,
    "scene": {
     "use": "passive",
     "opening": {
@@ -233,7 +233,7 @@
   {
    "id": "nt_vibe",
    "name": "開震動",
-   "doc_line": 247,
+   "doc_line": 263,
    "scene": {
     "use": "passive",
     "part_bonus": [
@@ -252,7 +252,7 @@
   {
    "id": "nt_focus",
    "name": "只看這裡",
-   "doc_line": 262,
+   "doc_line": 278,
    "scene": {
     "use": "passive",
     "focus": true,
@@ -268,7 +268,7 @@
   {
    "id": "nt_outfit",
    "name": "看我穿這樣",
-   "doc_line": 292,
+   "doc_line": 308,
    "scene": {
     "use": "passive",
     "opening": [
@@ -291,7 +291,7 @@
   {
    "id": "nt_costume_not_allowed_2",
    "name": "不可以喔",
-   "doc_line": 300,
+   "doc_line": 316,
    "scene": {
     "use": "passive",
     "on": [
@@ -308,7 +308,7 @@
   {
    "id": "nt_costume_tonight_guest_3",
    "name": "今晚的客人",
-   "doc_line": 307,
+   "doc_line": 323,
    "scene": {
     "use": "passive",
     "opening": {
@@ -353,7 +353,7 @@
   {
    "id": "nt_costume_watch_closely_5",
    "name": "要看好喔",
-   "doc_line": 324,
+   "doc_line": 340,
    "scene": {
     "use": "passive",
     "on": [
@@ -375,7 +375,7 @@
   {
    "id": "nt_costume_never_yield_5",
    "name": "我不會認輸的",
-   "doc_line": 325,
+   "doc_line": 341,
    "scene": {
     "use": "passive",
     "on": [
@@ -403,7 +403,7 @@
   {
    "id": "nt_costume_this_voice_5",
    "name": "用這個聲音叫你",
-   "doc_line": 326,
+   "doc_line": 342,
    "scene": {
     "use": "passive",
     "rules": {
@@ -428,7 +428,7 @@
   {
    "id": "nt_flip",
    "name": "換我在上面",
-   "doc_line": 60,
+   "doc_line": 76,
    "scene": {
     "use": "reaction",
     "ap": 2,
@@ -451,7 +451,7 @@
   {
    "id": "nt_breath",
    "name": "讓我喘一下",
-   "doc_line": 61,
+   "doc_line": 77,
    "scene": {
     "use": "reaction",
     "ap": 1,
@@ -467,7 +467,7 @@
   {
    "id": "nt_nostop",
    "name": "不准停",
-   "doc_line": 138,
+   "doc_line": 154,
    "scene": {
     "use": "reaction",
     "ap": 1,
@@ -502,7 +502,7 @@
   {
    "id": "nt_whisper",
    "name": "說悄悄話",
-   "doc_line": 67,
+   "doc_line": 83,
    "scene": {
     "use": "talk",
     "ap": 1,
@@ -521,7 +521,7 @@
   {
    "id": "nt_script",
    "name": "照那本來演",
-   "doc_line": 197,
+   "doc_line": 213,
    "scene": {
     "use": "talk",
     "ap": 2,
@@ -547,7 +547,7 @@
   {
    "id": "nt_costume_attention_3",
    "name": "立正",
-   "doc_line": 308,
+   "doc_line": 324,
    "scene": {
     "use": "talk",
     "ap": 1,
@@ -573,7 +573,7 @@
   {
    "id": "nt_costume_your_style_4",
    "name": "換成你喜歡的",
-   "doc_line": 317,
+   "doc_line": 333,
    "scene": {
     "use": "talk",
     "ap": 2,
@@ -593,7 +593,7 @@
   {
    "id": "nt_together",
    "name": "一起去",
-   "doc_line": 84,
+   "doc_line": 100,
    "scene": {
     "use": "active",
     "ap": 2,
@@ -615,7 +615,7 @@
   {
    "id": "nt_spotlight",
    "name": "全場都看過來",
-   "doc_line": 204,
+   "doc_line": 220,
    "scene": {
     "use": "active",
     "ap": 1,
@@ -644,7 +644,7 @@
   {
    "id": "nt_grow",
    "name": "多長一個",
-   "doc_line": 248,
+   "doc_line": 264,
    "scene": {
     "use": "active",
     "ap": 0,
@@ -660,7 +660,7 @@
   {
    "id": "nt_anything",
    "name": "都可以",
-   "doc_line": 263,
+   "doc_line": 279,
    "scene": {
     "use": "active",
     "ap": 1,
@@ -677,7 +677,7 @@
   {
    "id": "nt_costume_transform_3",
    "name": "變身",
-   "doc_line": 309,
+   "doc_line": 325,
    "scene": {
     "use": "active",
     "ap": 1,
@@ -704,7 +704,7 @@
   {
    "id": "nt_puppet",
    "name": "聽你擺佈",
-   "doc_line": 249,
+   "doc_line": 265,
    "scene": {
     "use": "stance",
     "ap": 1,
@@ -733,7 +733,7 @@
   {
    "id": "nt_perfume",
    "name": "媚香",
-   "doc_line": 190,
+   "doc_line": 206,
    "scene": {
     "use": "item",
     "ap": 1,
@@ -756,7 +756,7 @@
  ],
  "link_extras": {
   "抱進懷裡": {
-   "doc_line": 82,
+   "doc_line": 98,
    "scene": {
     "once_per_target": true
    },
@@ -768,7 +768,7 @@
    ]
   },
   "我來教你": {
-   "doc_line": 120,
+   "doc_line": 136,
    "scene": {
     "needs": [
      {
@@ -791,7 +791,7 @@
    ]
   },
   "你說哪裡就哪裡": {
-   "doc_line": 121,
+   "doc_line": 137,
    "scene": {
     "needs": [
      {
@@ -805,7 +805,7 @@
    ]
   },
   "牽著走": {
-   "doc_line": 128,
+   "doc_line": 144,
    "scene": {
     "their_next_restrain": 0.5
    },
@@ -814,7 +814,7 @@
    ]
   },
   "留個手印": {
-   "doc_line": 130,
+   "doc_line": 146,
    "on_use": {
     "fit_if": [
      {
@@ -836,7 +836,7 @@
    ]
   },
   "一手一個": {
-   "doc_line": 136,
+   "doc_line": 152,
    "scene": {
     "targets": 2
    },
@@ -845,7 +845,7 @@
    ]
   },
   "落款": {
-   "doc_line": 137,
+   "doc_line": 153,
    "scene": {
     "mark": 5
    },
@@ -854,7 +854,7 @@
    ]
   },
   "借過一下": {
-   "doc_line": 144,
+   "doc_line": 160,
    "scene": {
     "limit": {
      "scene": 1
@@ -881,7 +881,7 @@
    ]
   },
   "再一口": {
-   "doc_line": 175,
+   "doc_line": 191,
    "on_use": {
     "service": 1
    },
@@ -890,7 +890,7 @@
    ]
   },
   "歡迎回來主人": {
-   "doc_line": 293,
+   "doc_line": 309,
    "on_use": {
     "service": 1
    },
@@ -899,7 +899,7 @@
    ]
   },
   "聽診": {
-   "doc_line": 299,
+   "doc_line": 315,
    "scene": {
     "link": {},
     "part_bonus": [
@@ -918,7 +918,7 @@
    ]
   },
   "抱緊": {
-   "doc_line": 235,
+   "doc_line": 250,
    "scene": {
     "needs": [
      {
@@ -943,7 +943,7 @@
    ]
   },
   "蹭蹭": {
-   "doc_line": 241,
+   "doc_line": 256,
    "scene": {
     "needs": [
      {
@@ -975,7 +975,7 @@
  "outside": {
   "說悄悄話": {
    "id": "nt_whisper",
-   "doc_line": 91,
+   "doc_line": 83,
    "outside": {
     "cap": 2,
     "kind": "daily",
@@ -1003,7 +1003,7 @@
   },
   "牽著走": {
    "id": "nt_rel_leash_3",
-   "doc_line": 152,
+   "doc_line": 144,
    "outside": {
     "cap": 2,
     "kind": "active",
@@ -1035,7 +1035,7 @@
   },
   "咬牙忍住": {
    "id": "nt_grit",
-   "doc_line": 153,
+   "doc_line": 161,
    "outside": {
     "cap": 3,
     "kind": "reaction",
@@ -1054,12 +1054,11 @@
      }
     }
    },
-   "gap": "延伸表寫「粉蕾絲的勸降或流竄 AI 的蠱惑」要你擲檢定時 +6：只寫戰鬥內的勸降（檢定標籤 persuade）；流竄 AI 的蠱惑是戰鬥外的導演事件檢定，沒有每場一次的計次、反應也進不去，這一半寫不出（M7-skill-mech-a MA7，總指揮審定 (a)；(b) 等 K28 的日常讀者）",
    "src": "NIGHT_LESSONS「延伸」表「咬牙忍住」（內海的反應，每場 1 次，0 行）；dev/work/M7-skill-mech-a.md 第 7 節、dev/adr/0058；DATA-3（K9、MA6、MA7）"
   },
   "開震動": {
    "id": "nt_vibe",
-   "doc_line": 270,
+   "doc_line": 263,
    "outside": {
     "cap": 2,
     "kind": "reaction",
@@ -1079,245 +1078,324 @@
     }
    },
    "src": "NIGHT_LESSONS「延伸」表「開震動」（內海的反應，每場 1 次，0 行：受到快感類傷害時那一下少 8 點感載）；dev/work/M7-skill-mech-a.md 第 7 節、dev/adr/0058；DATA-3（開震動：trigger.on damaged、trigger.type）"
-  }
- },
- "outside_gaps": {
+  },
   "抱進懷裡": {
    "id": "nt_common_embrace_5",
-   "doc_line": 92,
-   "reason": "日常：花一個時段陪一個人、消掉他一層餘韻、每天一次。abilities 的 daily 只有 on: 'scene_end' 的觸發與 daily.stat（十個衍生數值），沒有「對一個人做、消餘韻」的日常行動（AUDIT-skills AUD-S8、K30）。"
+   "doc_line": 98,
+   "outside": {
+    "cap": 3,
+    "kind": "daily",
+    "stats": [
+     {
+      "stat": "decay_pct",
+      "amount": 25
+     }
+    ],
+    "text": "被抱進懷裡安心下來：感載自然消退的速度 +25%。"
+   },
+   "src": "NIGHT_LESSONS「延伸」表「抱進懷裡」（0kq-XB，使用者 2026-12-18：原本的效果引擎寫不出，改成現有的衍生數值／修正近似：原本是花一個時段消掉一個人的一層餘韻；近似成裝著時衍生數值 decay_pct +25）"
   },
   "對著鏡頭笑": {
    "id": "nt_camera",
-   "doc_line": 211,
-   "reason": "輿論主動：自己出鏡的親密類片當成料打出時聲量 +2。abilities/opinion.ts 明寫夜課延伸（night:）沒有輿論欄的寫法；卡片條件（料的類型、本人出鏡）也沒有（AUDIT-skills K27）。"
+   "doc_line": 204,
+   "outside": {
+    "cap": 2,
+    "kind": "daily",
+    "daily": {
+     "kind": "studio",
+     "stat": {
+      "footage_quality": 1
+     }
+    },
+    "text": "對著鏡頭笑：錄下來的素材品質 +1。"
+   },
+   "src": "NIGHT_LESSONS「延伸」表「對著鏡頭笑」（0kq-XB，使用者 2026-12-18：原本的效果引擎寫不出，改成現有的衍生數值／修正近似：原本是輿論卡片聲量 +2；近似成 daily.stat footage_quality +1）"
   },
   "整夜開麥": {
    "id": "nt_mic",
-   "doc_line": 212,
-   "reason": "日常（直播）：成人直播時每個亮點的熱度 +1、每場最多 +3。daily.stat 的衍生數值只有十個（DAILY_STATS），沒有亮點的熱度（AUDIT-skills K28）。"
+   "doc_line": 219,
+   "outside": {
+    "cap": 3,
+    "kind": "daily",
+    "daily": {
+     "kind": "live",
+     "stat": {
+      "live_record_quality": 1
+     }
+    },
+    "text": "整夜開麥：直播存下的那則紀錄品質 +1。"
+   },
+   "src": "NIGHT_LESSONS「延伸」表「整夜開麥」（0kq-XB，使用者 2026-12-18：原本的效果引擎寫不出，改成現有的衍生數值／修正近似：原本是每個亮點熱度 +1；近似成 daily.stat live_record_quality +1）"
   },
   "只看這裡": {
    "id": "nt_focus",
-   "doc_line": 271,
-   "reason": "現實預備：開戰前指定一個讀過的敵人，對他的誘惑類感載攻擊每次 +1d6。沒有「讀過的敵人」的紀錄可以挑（讀人、踩點、讀過橋），誘惑類攻擊的骰數修正也沒有限定標籤的寫法（AUDIT-skills K29、SKILLS 1.11）。"
+   "doc_line": 278,
+   "outside": {
+    "cap": 3,
+    "kind": "passive",
+    "meat": {
+     "mods": [
+      {
+       "kind": "tease_bonus",
+       "value": "1d3"
+      }
+     ]
+    },
+    "text": "只看這裡：誘惑攻擊的傷害多 1d3。"
+   },
+   "src": "NIGHT_LESSONS「延伸」表「只看這裡」（0kq-XB，使用者 2026-12-18：原本的效果引擎寫不出，改成現有的衍生數值／修正近似：原本是預備、對一個讀過的敵人誘惑類感載 +1d6；近似成被動、現實誘惑攻擊傷害 tease_bonus 1d3（同媚態））"
   },
   "今晚的客人": {
    "id": "nt_costume_tonight_guest_3",
-   "doc_line": 332,
-   "reason": "日常：在場所工作穿歡場風格時那一班收入 +15%。daily.stat 沒有工作收入的衍生數值，工作的定義也不讀技能（AUDIT-skills K28）。"
+   "doc_line": 323,
+   "outside": {
+    "cap": 2,
+    "kind": "daily",
+    "stats": [
+     {
+      "stat": "income_pct.pleasure",
+      "amount": 10
+     }
+    ],
+    "text": "今晚的客人：歡場類工作的收入 +10%。"
+   },
+   "src": "NIGHT_LESSONS「延伸」表「今晚的客人」（0kq-XB，使用者 2026-12-18：原本的效果引擎寫不出，改成現有的衍生數值／修正近似：原本是在場所工作穿歡場風格時那一班 +15%；近似成衍生數值 income_pct.pleasure +10，不看穿著）"
   },
   "要看好喔": {
    "id": "nt_costume_watch_closely_5",
-   "doc_line": 333,
-   "reason": "輿論主動：自己穿著偶像風格出鏡的片打出時數字 +3。同對著鏡頭笑：夜課延伸沒有輿論欄的寫法（AUDIT-skills K27）。"
+   "doc_line": 340,
+   "outside": {
+    "cap": 3,
+    "kind": "daily",
+    "daily": {
+     "kind": "studio",
+     "stat": {
+      "episode_bonus": 1
+     }
+    },
+    "text": "要看好喔：開頻道節目一集的檢定 +1。"
+   },
+   "src": "NIGHT_LESSONS「延伸」表「要看好喔」（0kq-XB，使用者 2026-12-18：原本的效果引擎寫不出，改成現有的衍生數值／修正近似：原本是輿論打出自己穿偶像風格出鏡的片 +3；近似成 daily.stat episode_bonus +1）"
   }
  },
-  "deep": {
-    "_note": "0kq-N：NIGHT_LESSONS 技能表「深」欄的非連接技能（passive、reaction、talk、active）。deep.scene 是整份 scene 換掉（引擎 sceneFor），所以轉換器拿這筆原本的 scene 複製一份，照 patches 改（path 以 / 分隔；was 是改之前要有的值，對不上整筆放著；沒寫 was 的是原本沒有、新加；中間的物件沒有就建）。approx 是和原文的差別，記 residual。",
-    "這次算我的": {
-      "patches": [
-        {
-          "path": "opening/fit",
-          "now": 9,
-          "was": 6
-        }
-      ]
-    },
-    "不准停": {
-      "patches": [
-        {
-          "path": "effect/their_load",
-          "now": "2d6",
-          "was": "1d6"
-        }
-      ]
-    },
-    "咬牙忍住": {
-      "patches": [
-        {
-          "path": "on/0/effect/my_load",
-          "now": "-3"
-        }
-      ]
-    },
-    "有人在看": {
-      "patches": [
-        {
-          "path": "on/0/effect/their_load",
-          "now": [
-            "1d6"
-          ],
-          "was": [
-            "1d3"
-          ]
-        }
-      ]
-    },
-    "對著鏡頭笑": {
-      "patches": [
-        {
-          "path": "per_round/0/effect/fit",
-          "now": 2,
-          "was": 1
-        }
-      ]
-    },
-    "媚香": {
-      "patches": [
-        {
-          "path": "effect/fx/0/rounds",
-          "now": 5,
-          "was": 3
-        }
-      ]
-    },
-    "照那本來演": {
-      "patches": [
-        {
-          "path": "effect/fx/0/rounds",
-          "now": 6,
-          "was": 4
-        },
-        {
-          "path": "effect/fx/1/rounds",
-          "now": 6,
-          "was": 4
-        }
-      ]
-    },
-    "整夜開麥": {
-      "patches": [
-        {
-          "path": "rules/talk_fit.critical",
-          "now": 3
-        }
-      ],
-      "approx": "「說話的契合上限」讀成說話大成功的契合（talk_fit.critical，預設 10）再 +3；引擎沒有「上限」這個數字，大成功就是說話契合最高的那一級"
-    },
-    "全場都看過來": {
-      "patches": [
-        {
-          "path": "on_use/fit",
-          "now": 9,
-          "was": 6
-        }
-      ]
-    },
-    "讓我看看你": {
-      "patches": [
-        {
-          "path": "opening/fit",
-          "now": 6,
-          "was": 3
-        }
-      ]
-    },
-    "開震動": {
-      "patches": [
-        {
-          "path": "part_bonus/0/their_load",
-          "now": "1d6",
-          "was": "1d3"
-        }
-      ]
-    },
-    "只看這裡": {
-      "patches": [
-        {
-          "path": "part_bonus/0/use_fit",
-          "now": 6,
-          "was": 3
-        }
-      ]
-    },
-    "不可以喔": {
-      "patches": [
-        {
-          "path": "on/0/effect/linked_fit",
-          "now": 4,
-          "was": 2
-        }
-      ]
-    },
-    "今晚的客人": {
-      "patches": [
-        {
-          "path": "per_round/0/effect/goal",
-          "now": 8,
-          "was": 5
-        }
-      ]
-    },
-    "立正": {
-      "patches": [
-        {
-          "path": "effect/fx/0/uses",
-          "now": 2,
-          "was": 1
-        }
-      ]
-    },
-    "變身": {
-      "patches": [
-        {
-          "path": "effect/my_load",
-          "now": [
-            "-3d6",
-            "-1d3"
-          ],
-          "was": [
-            "-3d6"
-          ]
-        }
-      ]
-    },
-    "換成你喜歡的": {
-      "patches": [
-        {
-          "path": "ap",
-          "now": 0,
-          "was": 2
-        }
-      ],
-      "approx": "「可以在開場先指定，不花行動點」：引擎沒有開場先指定的時機，近似成「深」時這一下不花行動點（ap 0），可以在場景裡任何時候用"
-    },
-    "要看好喔": {
-      "patches": [
-        {
-          "path": "on/0/effect/linked_fit",
-          "now": 9,
-          "was": 6
-        }
-      ]
-    },
-    "我不會認輸的": {
-      "patches": [
-        {
-          "path": "on/0/effect/fit",
-          "now": 6,
-          "was": 4
-        }
-      ]
-    },
-    "用這個聲音叫你": {
-      "patches": [
-        {
-          "path": "rules/talk_fit.critical",
-          "now": 3
-        }
-      ],
-      "approx": "「說話的契合上限」讀成說話大成功的契合（talk_fit.critical，預設 10）再 +3；引擎沒有「上限」這個數字，大成功就是說話契合最高的那一級"
+ "outside_gaps": {},
+ "deep": {
+  "_note": "0kq-N：NIGHT_LESSONS 技能表「深」欄的非連接技能（passive、reaction、talk、active）。deep.scene 是整份 scene 換掉（引擎 sceneFor），所以轉換器拿這筆原本的 scene 複製一份，照 patches 改（path 以 / 分隔；was 是改之前要有的值，對不上整筆放著；沒寫 was 的是原本沒有、新加；中間的物件沒有就建）。approx 是和原文的差別，記 residual。",
+  "這次算我的": {
+   "patches": [
+    {
+     "path": "opening/fit",
+     "now": 9,
+     "was": 6
     }
+   ]
   },
-  "deep_gaps": {
-    "_note": "0kq-N：「深」欄寫得出來的鍵都沒有、而且不是連接技能（連接技能的缺口由 parse_deep 記）的技能，原因同 reason；轉換器記 engine-gap（不 hold：技能照轉，只是沒有 deep）。體位技能（膝上、綁縛、69、靠牆）也在這裡。",
-    "膝上": "體位技能：只開放體位，沒有 scene；體位（position）沒有「深」的版本，deep 只收連接技能的 on_use／link 與非連接用法的 scene。「契合每回合改成 +2」寫不出",
-    "綁縛": "同膝上：體位技能沒有 scene，體位沒有「深」的版本。「在這個體位裡契合每回合 +1」寫不出（也沒有「身處某個體位」的場景條件可以掛被動）",
-    "69": "同膝上：體位技能沒有 scene，體位沒有「深」的版本。「在這個體位裡口建立的連接每回合契合 +1」寫不出",
-    "靠牆": "同膝上：體位技能沒有 scene，體位沒有「深」的版本。「在這個體位裡契合每回合 +1」寫不出",
-    "多長一個": "extra_part 只收一個部位的 id（一次多一個）；「一次多兩個部位」沒有對應的鍵",
-    "都可以": "any_part 只給自己；「也可以讓這一圈的一個對象這樣」沒有對應的鍵（效果的對象只有自己、對方、連著的人、這一圈契合）",
-    "看我穿這樣": "這個技能掛在扮相軸（沒有標籤），引擎的「深」是看技能掛的標籤是不是「深」，所以它沒有「深」的版本；「那個風格是深」也沒有場景條件可以問"
+  "不准停": {
+   "patches": [
+    {
+     "path": "effect/their_load",
+     "now": "2d6",
+     "was": "1d6"
+    }
+   ]
+  },
+  "咬牙忍住": {
+   "patches": [
+    {
+     "path": "on/0/effect/my_load",
+     "now": "-3"
+    }
+   ]
+  },
+  "有人在看": {
+   "patches": [
+    {
+     "path": "on/0/effect/their_load",
+     "now": [
+      "1d6"
+     ],
+     "was": [
+      "1d3"
+     ]
+    }
+   ]
+  },
+  "對著鏡頭笑": {
+   "patches": [
+    {
+     "path": "per_round/0/effect/fit",
+     "now": 2,
+     "was": 1
+    }
+   ]
+  },
+  "媚香": {
+   "patches": [
+    {
+     "path": "effect/fx/0/rounds",
+     "now": 5,
+     "was": 3
+    }
+   ]
+  },
+  "照那本來演": {
+   "patches": [
+    {
+     "path": "effect/fx/0/rounds",
+     "now": 6,
+     "was": 4
+    },
+    {
+     "path": "effect/fx/1/rounds",
+     "now": 6,
+     "was": 4
+    }
+   ]
+  },
+  "整夜開麥": {
+   "patches": [
+    {
+     "path": "rules/talk_fit.critical",
+     "now": 3
+    }
+   ],
+   "approx": "「說話的契合上限」讀成說話大成功的契合（talk_fit.critical，預設 10）再 +3；引擎沒有「上限」這個數字，大成功就是說話契合最高的那一級"
+  },
+  "全場都看過來": {
+   "patches": [
+    {
+     "path": "on_use/fit",
+     "now": 9,
+     "was": 6
+    }
+   ]
+  },
+  "讓我看看你": {
+   "patches": [
+    {
+     "path": "opening/fit",
+     "now": 6,
+     "was": 3
+    }
+   ]
+  },
+  "開震動": {
+   "patches": [
+    {
+     "path": "part_bonus/0/their_load",
+     "now": "1d6",
+     "was": "1d3"
+    }
+   ]
+  },
+  "只看這裡": {
+   "patches": [
+    {
+     "path": "part_bonus/0/use_fit",
+     "now": 6,
+     "was": 3
+    }
+   ]
+  },
+  "不可以喔": {
+   "patches": [
+    {
+     "path": "on/0/effect/linked_fit",
+     "now": 4,
+     "was": 2
+    }
+   ]
+  },
+  "今晚的客人": {
+   "patches": [
+    {
+     "path": "per_round/0/effect/goal",
+     "now": 8,
+     "was": 5
+    }
+   ]
+  },
+  "立正": {
+   "patches": [
+    {
+     "path": "effect/fx/0/uses",
+     "now": 2,
+     "was": 1
+    }
+   ]
+  },
+  "變身": {
+   "patches": [
+    {
+     "path": "effect/my_load",
+     "now": [
+      "-3d6",
+      "-1d3"
+     ],
+     "was": [
+      "-3d6"
+     ]
+    }
+   ]
+  },
+  "換成你喜歡的": {
+   "patches": [
+    {
+     "path": "ap",
+     "now": 0,
+     "was": 2
+    }
+   ],
+   "approx": "「可以在開場先指定，不花行動點」：引擎沒有開場先指定的時機，近似成「深」時這一下不花行動點（ap 0），可以在場景裡任何時候用"
+  },
+  "要看好喔": {
+   "patches": [
+    {
+     "path": "on/0/effect/linked_fit",
+     "now": 9,
+     "was": 6
+    }
+   ]
+  },
+  "我不會認輸的": {
+   "patches": [
+    {
+     "path": "on/0/effect/fit",
+     "now": 6,
+     "was": 4
+    }
+   ]
+  },
+  "用這個聲音叫你": {
+   "patches": [
+    {
+     "path": "rules/talk_fit.critical",
+     "now": 3
+    }
+   ],
+   "approx": "「說話的契合上限」讀成說話大成功的契合（talk_fit.critical，預設 10）再 +3；引擎沒有「上限」這個數字，大成功就是說話契合最高的那一級"
+  },
+  "多長一個": {
+   "patches": [
+    {
+     "path": "effect/circle_fit",
+     "now": 3
+    }
+   ],
+   "approx": "原文「一次多兩個部位」：extra_part 只收一個部位的 id、沒有「多兩個」的鍵；改成「深」時多長出來的那一下讓這一圈的人契合各 +3（effect.circle_fit）"
+  },
+  "都可以": {
+   "patches": [
+    {
+     "path": "effect/circle_fit",
+     "now": 12,
+     "was": 10
+    }
+   ],
+   "approx": "原文「也可以讓這一圈的一個對象這樣」：any_part 只給自己；改成「深」時用出那一下這一圈的人契合各 +12（原本 +10）"
   }
+ },
+ "deep_gaps": {
+  "_note": "0kq-XB：「深」欄做不到的技能，NIGHT_LESSONS 的「深」那一格清成「—」（膝上、綁縛、69、靠牆：體位沒有「深」的版本；看我穿這樣：技能不掛標籤，沒有「自己的標籤是深」的場景條件），所以這裡沒有缺口。一手一個、落款、纏身改成連接技能能寫的小幅度加成（parse_deep 讀「深」欄）；多長一個、都可以改成 deep.scene 的 patches（dict.deep）。以後有寫不出的「深」欄再記在這裡：轉換器記 engine-gap（不 hold：技能照轉，只是沒有 deep）。"
+ }
 }

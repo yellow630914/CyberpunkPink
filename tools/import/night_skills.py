@@ -14,8 +14,8 @@
   讀得懂、但要取一個意思的記 `assumption`（不 hold；DOC-NL-1 之後設計書改成引擎的詞，現在 0 條）。
   IMP-29（DOC-NL-1 第 4 節 T1～T11）：屬性 N 以上 → attr；體型是豐滿 → look build；三件以上義體（含橋）→ cyber min 3；「帶 `<tag>` 標籤的道具」→ has_item tag；
   在內海戴著某風格的 SKIN → skin_style；「（設計圖 tags 有 `<tag>`）」→ cyber tag；延伸表份量欄開頭的 N 格 → outside.cells；效果欄「用的時候看對象」記 residual。體悟：每個階的標題「**N 階**（體悟 M）」；等於引擎預設（階 × 10）就不寫 `insight`，不等才寫。
-- 延伸（IMP-28 IN9）：「延伸」表十列（每個分支三階與五階各一）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；
-  M7-skill-mech-a（DATA-3）之後牽著走、咬牙忍住（只寫戰鬥內的勸降，蠱惑那半記 engine-gap）、開震動也在 dict `outside`；其餘六個引擎現在寫不出來，記進 dict `outside_gaps` 與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
+- 延伸（IMP-28 IN9）：「延伸」表（十列）→ `outside`。說悄悄話照 M7-DD7 第 10 節的 daily（dict `outside`）；
+  M7-skill-mech-a（DATA-3）之後牽著走、咬牙忍住（內海的勸降）、開震動也在 dict `outside`。0kq-XB（使用者 2026-12-18）把原本寫不出的六列（抱進懷裡、對著鏡頭笑、整夜開麥、只看這裡、今晚的客人、要看好喔）改成現有的衍生數值或修正近似的效果，也在 dict `outside`（咬牙忍住蠱惑那半句從文件刪掉），所以 dict `outside_gaps` 是空的；以後有寫不出的列記在那裡與 unresolved（`engine-gap`，不 hold：技能本身照轉，只是沒有 outside）。
 - 看對象（DOC-NL-1 T8、NL1-3）：借過一下、抱緊、蹭蹭效果欄的「用的時候看對象」寫成 `scene.needs`（dict link_extras）；變身、換成你喜歡的的學習條件讀 `has_outfit`（NL1-6、MA10）。
 規矩同 events.py：照規格原樣轉寫，不改數、不補沒寫的；讀不懂、缺的值、引擎沒有對應的鍵，記進 unresolved，不猜。
 - `engine-gap`：引擎沒有對應能力的（hold：技能不轉；不 hold：技能照轉，只缺 outside 那一份）。M7-small-1（ADR 0057）之後連接技能收骰的陣列、`double` 收物件，

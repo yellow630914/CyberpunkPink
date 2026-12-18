@@ -353,23 +353,19 @@ describe('0km-W15：共鳴機師（被動 hull_share：構裝體被打穿，溢�
 })
 
 // ===================================================================================================================
-// 三、其餘五個能力維持 pending
+// 三、聚光的內海欄（0kq-XB：pending 標記清掉）
 // ===================================================================================================================
 
-describe('0km-W15：聚光（導流的入場券）維持 pending，等另開的設計（偽裝、好演員、千面已由 0km-AP 照近似寫上；讀人 0km-CV 寫上了）', () => {
-  const PENDING_LEFT: Array<[string, Array<'meat' | 'net' | 'opinion'>]> = [
-    ['sk_streamer_spotlight', ['net']],
-  ]
-  it.each(PENDING_LEFT)('%s：%j 欄是 pending（內海欄留著原文）', (id, cols) => {
-    for (const col of cols) {
-      const c = FORMAL.get(id)![col] as Rec
-      expect(c.pending, `${id}.${col}`).toBe(true)
-      if (col === 'net') expect(String(c.text ?? '').length, `${id}.net.text`).toBeGreaterThan(6)
-    }
+describe('0km-W15：聚光（導流的入場券）的內海欄：0kq-XB 把 pending 標記清掉，只剩說明文字（偽裝、好演員、千面已由 0km-AP 照近似寫上；讀人 0km-CV 寫上了）', () => {
+  it('聚光的 net 欄沒有 pending，只留說明（導流階由頻道功能提供，不是這一欄的行動）', () => {
+    const c = FORMAL.get('sk_streamer_spotlight')!.net as Rec
+    expect(c.pending).toBeUndefined()
+    expect(Object.keys(c)).toEqual(['text'])
+    expect(String(c.text ?? '').length).toBeGreaterThan(6)
   })
 
-  it('整份正式資料裡 net 欄還是 pending 的只剩聚光（合唱與共鳴機師已經寫上；偽裝、千面 0km-AP 寫上）', () => {
+  it('整份正式資料裡沒有 net 欄是 pending 的（合唱與共鳴機師已經寫上；偽裝、千面 0km-AP 寫上；聚光 0kq-XB 清掉）', () => {
     const left = [...FORMAL.values()].filter((a) => (a.net as Rec | null)?.pending === true).map((a) => a.id).sort()
-    expect(left).toEqual(['sk_streamer_spotlight'])
+    expect(left).toEqual([])
   })
 })

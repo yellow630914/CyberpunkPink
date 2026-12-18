@@ -313,20 +313,23 @@ describe('K4、K5、K10（1883、1884、1889）：掮客共鳴 1 與 5、輿論�
     expect(recruitBlock(full.k, full.state, 'cand')).toBe(`名冊滿了（${cap}／${cap}）：要先騰出位子才能再招募。`)
   })
 
-  it('K5：樹階 5 的掮客主角，輔助面（auxSum）與派工（sumOf）的加值各多一個 pc：2（算進合計）；樹階 4、不是掮客的沒有這一欄', () => {
+  it('K5：樹階 5 的掮客主角，輔助面（auxSum）與派工（sumOf）的加值各多一個 pc（輔助面 3＝共鳴 2＋人面 1，派工 2；算進合計）；樹階 4 只有人面那 1、不是掮客的沒有這一欄', () => {
+    // 0kq-XB（使用者 2026-12-18）：人面刪掉「輔助面價錢便宜、靠交情難度 −1」那句，補替代：輔助面的擲骰 +1（stats aux_roll），所以輔助面的 pc 比共鳴 5 的 2 再多 1
     const g = game(F('face'), 'fixer', 5)
-    expect(g.k.stats.stat(g.state, 'pc', AUX_ROLL)).toBe(2)
+    expect(g.k.stats.stat(g.state, 'pc', AUX_ROLL)).toBe(3)
     expect(g.k.stats.stat(g.state, 'pc', AWAY_ROLL)).toBe(2)
     const aux = auxSum(g.k, g.state, { grade: 1 } as never, 'meat', ['pc'])!
-    expect(aux.bonus.pc).toBe(2)
-    expect(aux.bonus.total).toBe(aux.bonus.skill + aux.bonus.path + aux.bonus.crowd + 2)
+    expect(aux.bonus.pc).toBe(3)
+    expect(aux.bonus.total).toBe(aux.bonus.skill + aux.bonus.path + aux.bonus.crowd + 3)
     const away = sumOf(g.k, g.state, 'pc', { skills: ['athletics'], face: 'meat', grade: 1 } as never, awayRules(g.k))
     expect(away.pc).toBe(2)
     expect(away.bonus).toBe(away.skill_level + away.path + away.face_tier + 2)
-    for (const other of [game(F('face'), 'fixer', 4), game(G('instinct'), 'gunner', 5)]) {
-      expect(auxSum(other.k, other.state, { grade: 1 } as never, 'meat', ['pc'])!.bonus.pc).toBeUndefined()
-      expect(sumOf(other.k, other.state, 'pc', { skills: ['athletics'], face: 'meat', grade: 1 } as never, awayRules(other.k)).pc).toBeUndefined()
-    }
+    const t4 = game(F('face'), 'fixer', 4)
+    expect(auxSum(t4.k, t4.state, { grade: 1 } as never, 'meat', ['pc'])!.bonus.pc).toBe(1)   // 人面本身的 +1，共鳴 5 還沒到
+    expect(sumOf(t4.k, t4.state, 'pc', { skills: ['athletics'], face: 'meat', grade: 1 } as never, awayRules(t4.k)).pc).toBeUndefined()
+    const other = game(G('instinct'), 'gunner', 5)
+    expect(auxSum(other.k, other.state, { grade: 1 } as never, 'meat', ['pc'])!.bonus.pc).toBeUndefined()
+    expect(sumOf(other.k, other.state, 'pc', { skills: ['athletics'], face: 'meat', grade: 1 } as never, awayRules(other.k)).pc).toBeUndefined()
   })
 
   it('K10：增援（要記者或主播：路數 streamer、idol）與總攻令（名冊上有人）的輿論欄寫成 need roster_has：名冊上沒有人灰掉、有人之後可以用', () => {

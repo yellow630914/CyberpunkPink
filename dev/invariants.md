@@ -5471,3 +5471,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3994 | 0kq-XA：**燭龍與電漿劍四張設計圖的 `fx.type` 都是 `thermal`**（「同上」的列不會繼承，所以每一列明寫）。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
 | 3995 | 0kq-XA：**最後一發在攜帶格時，戰鬥一開始單位就有狀態 `last_shot_aim`**（設計圖的 `effects` 走被動 `battle_status`）。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
 | 3996 | 0kq-XA：**正式包裡設計圖與物品的說明都沒有「（未生效）」**。 | 0kq-XA；dev/work/0kq-XA.md | `engine/tests/features/0kq-XA-gear.test.ts` |
+| 3997 | 0kq-XB：**偽裝與入骨的檢定加值只認 `infiltrate` 標籤、只在戰鬥外**：偽裝開著（姿態）時委託的潛行與交涉、街區的潛行、內海的潛行 +2；入骨裝著 +4；兩個疊起來 +6；關掉、沒裝、沒有 `infiltrate` 標籤、戰鬥中都是 0。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |
+| 3998 | 0kq-XB：**派工網、人脈、人面、黑市門路的效果是衍生數值**：`away_roll` +2、`roster_cap` +2、`aux_roll` +1、`income_pct.black_market` +10，沒裝都是 0。同上。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |
+| 3999 | 0kq-XB：**頂替、說服蕾絲、超頻（義眼）的替代效果**：頂替用出後追蹤度 −10 且之後每輪少 1 點；說服蕾絲成功追蹤度 −5、失敗不變；義眼超頻命中 +2、打出一擊後拿掉。同上。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |
+| 4000 | 0kq-XB：**八棵樹的技能與夜課的文件、正式包裡沒有「（未生效）」；聚光燈的內海欄沒有 `pending`**。同上與 `engine/tests/features/0kq-XB-origin-night.test.ts`。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |
+| 4001 | 0kq-XB：**歡場出身開局扮相 1 級、四十二番街豔名 10；櫻町扮相 1 級、櫻町豔名 5；其他出身都沒有**。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |
+| 4002 | 0kq-XB：**夜課延伸十列都有 `outside`，六列替代效果真的生效**（裝進橋才算）：`decay_pct` +25、`footage_quality` +1、`live_record_quality` +1、`income_pct.pleasure` +10、`episode_bonus` +1、誘惑攻擊傷害 +1d3。同上。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |
+| 4003 | 0kq-XB：**夜課「深」欄**：一手一個、落款、纏身、多長一個、都可以有 `deep`（數字見上），膝上、綁縛、69、靠牆、看我穿這樣那一格是「—」且沒有 `deep`。同上。 | 0kq-XB；dev/work/0kq-XB.md | `engine/tests/features/0kq-XB-skills.test.ts`、`0kq-XB-origin-night.test.ts` |

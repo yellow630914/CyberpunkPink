@@ -56,8 +56,55 @@
       "$ref": "cpp:text",
       "x-cpp": {
         "label": "身分的附註",
-        "help": "選填；只給人看，引擎不讀。顯示在身分後面的一句話，例：曾是社員；扮相 1 級、風格標籤「歡場」是「有」、豔名 +10（CHARACTER 2.2 節）。實際的效果是出身特質與開場的資料，這一欄不產生任何效果。",
+        "help": "選填；只給人看，引擎不讀。顯示在身分後面的一句話，例：曾是社員；扮相 1 級、四十二番街的豔名 +10（CHARACTER 2.2 節）。實際的效果是出身特質與開場的資料，這一欄不產生任何效果。",
         "widget": "text"
+      }
+    },
+    "tendency": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "x-cpp": {
+            "label": "傾向的軸",
+            "help": "{ 軸: 級數 }，軸是 relation、sense、body、costume，級數 1 起（上限看傾向規則表 axis_max）。建角時那一軸至少從這一級開始（沒有超過原本的就不變）。",
+            "widget": "json"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "固定的傾向標籤",
+            "help": "傾向標籤（tendency_tag）的 id；建角時直接是「有」。只收傾向標籤表裡有的；扮相的風格標籤不在那張表，不能寫在這裡。",
+            "ref": "tendency_tag"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "固定的傾向",
+        "help": "選填；建角時主角帶著的傾向：軸從哪一級開始、哪些標籤是「有」（M4-creation-lifepath；lewd/creation.ts）。歡場與櫻町用它。"
+      }
+    },
+    "fame": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "x-cpp": {
+        "label": "起始豔名",
+        "help": "選填；{ 區的 id: 豔名 }，值 1～100；建角時主角在那一區的豔名加這個數字（歡場：四十二番街 +10、櫻町：櫻町 +5）。",
+        "widget": "json"
       }
     },
     "skill_bonus": {
