@@ -17,7 +17,7 @@ import toys  # noqa: E402
 
 OUT = os.path.join(IMPORT, 'out')
 MOUNT_KEYS = {'lock_dc', 'key', 'grants', 'upkeep_per_use', 'drop_on_climax'}
-STATE_KEYS = {'id', 'blocks', 'load_mult', 'per_round', 'no_receive', 'no_talk', 'hold_below', 'self_remove', 'lock_dc', 'camera', 'after', 'after_to'}   # 0kn-D2：加 S5 的 camera、after、after_to
+STATE_KEYS = {'id', 'blocks', 'load_mult', 'per_round', 'no_receive', 'no_talk', 'hold_below', 'self_remove', 'lock_dc', 'camera', 'after', 'after_to', 'grants', 'grants_to'}   # 0kn-D2：加 S5 的 camera、after、after_to；0km-AP：加 grants、grants_to
 OPENING_KEYS = {'fit', 'init', 'when'}
 
 
@@ -83,7 +83,7 @@ class TestToyTable(unittest.TestCase):
         # 0kn-D2 補完 S5 的鍵：這幾件不再有缺口；引擎還做不到的留著
         self.assertEqual(toys.ENTRIES['it_toy_anal_beads']['gaps'], [])
         self.assertEqual(toys.ENTRIES['it_toy_overclock_massager']['gaps'], [])
-        self.assertTrue(toys.ENTRIES['it_toy_vtuber_mask']['gaps'])
+        self.assertEqual(toys.ENTRIES['it_toy_vtuber_mask']['gaps'], [])   # 0km-AP：算戴著 SKIN、算穿著虛擬主播風格寫成狀態的 grants
         self.assertTrue(toys.ENTRIES['it_toy_master_bell']['gaps'])   # 項圈類道具在座位上算戴著（引擎單）
         self.assertTrue(toys.ENTRIES['it_toy_tentacle_tank']['gaps'])
         for k, v in toys.ENTRIES.items():
@@ -95,7 +95,7 @@ class TestAccessoryTable(unittest.TestCase):
     def test_scene_passive_items(self):
         got = sorted(k for k, v in accessories.ENTRIES.items() if 'scene_passive' in v)
         self.assertEqual(got, ['acc_animated_beast_ear_hairband', 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_bell_nipple_ring', 'acc_body_chain', 'acc_contract_collar',
-                               'acc_cowbell_collar', 'acc_heart_lock_necklace', 'acc_monitor_choker', 'acc_posture_collar', 'acc_thigh_chain', 'acc_tongue_stud'])   # monitor_choker：0kn-D2 加的（heard）
+                               'acc_cowbell_collar', 'acc_heart_lock_necklace', 'acc_hologram_ring', 'acc_monitor_choker', 'acc_posture_collar', 'acc_thigh_chain', 'acc_tongue_stud'])   # monitor_choker：0kn-D2 加的（heard）；hologram_ring：0km-AP 加的（grants）
         for k in got:
             sp = accessories.ENTRIES[k]['scene_passive']
             self.assertNotIn('use', sp, k)
@@ -146,7 +146,7 @@ class TestOutput(unittest.TestCase):
         self.assertEqual(self.items['acc_bell_nipple_ring']['scene_passive']['opening']['fit'], 2)
         self.assertEqual(self.items['acc_tongue_stud']['scene_passive'], {'link_bonus': [{'part': 'mouth', 'fit': 2}]})
         self.assertNotIn('scene_passive', self.items['acc_leather_collar'])
-        self.assertEqual(sum(1 for i in self.items.values() if 'scene_passive' in i), 12)   # 0kn-D2：+ 監聽頸圈
+        self.assertEqual(sum(1 for i in self.items.values() if 'scene_passive' in i), 13)   # 0kn-D2：+ 監聽頸圈；0km-AP：+ 換臉戒
         self.assertEqual(sum(1 for i in self.items.values() if 'part_sense' in i and i.get('category') == 'accessory'), 6)
         # 原本的 style、effects 還在
         self.assertEqual(self.items['acc_bell_choker']['style'], {'tag': 'idol', 'value': 1})
@@ -163,7 +163,7 @@ class TestOutput(unittest.TestCase):
         self.assertNotIn('it_toy_candle', ids)
         # 留給引擎的還在
         self.assertNotIn('it_toy_overclock_massager', ids)   # 0kn-D2 寫上了 misfire
-        self.assertIn('it_toy_vtuber_mask', ids)
+        self.assertNotIn('it_toy_vtuber_mask', ids)   # 0km-AP：寫上了
 
     def test_unresolved_matches_tables(self):
         for u in self.unres:

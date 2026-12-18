@@ -115,8 +115,11 @@ class TestToyTable(unittest.TestCase):
         self.assertFalse([g for g in toys.ENTRIES['it_toy_smart_chastity_belt']['gaps'] if '時間' in g[1]])
 
     def test_m_label_items_stay_gaps_with_reason(self):
-        for k in ('it_toy_sensory_deprivation_hood', 'it_toy_costume_swap_pack', 'it_toy_hologram_wardrobe', 'it_toy_cosplay_print_out', 'it_toy_transform_bracelet',
-                  'it_toy_vtuber_mask', 'it_toy_shapeshift_skin', 'it_toy_hologram_beastform', 'it_toy_stethoscope', 'it_toy_tentacle_gloves'):
+        # 0km-AP：頭套、面罩、變身濾鏡的標籤寫上了（grants），沒有缺口；其餘沒有場景裡的條件讀它們的留著缺口與原因
+        for k in ('it_toy_sensory_deprivation_hood', 'it_toy_vtuber_mask', 'it_toy_hologram_beastform'):
+            self.assertEqual(toys.ENTRIES[k]['gaps'], [], k)
+        for k in ('it_toy_costume_swap_pack', 'it_toy_hologram_wardrobe', 'it_toy_cosplay_print_out', 'it_toy_transform_bracelet',
+                  'it_toy_shapeshift_skin', 'it_toy_stethoscope', 'it_toy_tentacle_gloves'):
             self.assertTrue(toys.ENTRIES[k]['gaps'], k)
             for _c, _t, why in toys.ENTRIES[k]['gaps']:
                 self.assertTrue(why.strip(), k)
@@ -183,7 +186,7 @@ class TestOutput(unittest.TestCase):
                   'it_toy_chewing_gum', 'it_toy_remote_toy', 'it_toy_hologram_blindfold'):
             self.assertNotIn(k, ids, k)
         # 寫不出來的還在
-        for k in ('it_toy_inhaled_sense_amp', 'it_toy_subdermal_brand', 'it_toy_vtuber_mask', 'it_toy_costume_swap_pack', 'it_toy_thrusting_machine', 'acc_hologram_ring'):
+        for k in ('it_toy_inhaled_sense_amp', 'it_toy_subdermal_brand', 'it_toy_costume_swap_pack', 'it_toy_thrusting_machine', 'acc_hologram_ring'):
             self.assertIn(k, ids, k)
 
     def test_source_recorded(self):

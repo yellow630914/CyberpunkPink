@@ -1064,7 +1064,7 @@
   {
     "id": "spark_edge",
     "name": "火花",
-    "desc": "造成的神經與快感傷害 +2，到戰鬥結束。",
+    "desc": "造成的神經與快感傷害 +2，到戰鬥結束；每回合開始時帶著餘韻的話，那一回合再 +1。",
     "mods": {
       "damage": 2
     },
@@ -1074,8 +1074,52 @@
         "type:pleasure"
       ]
     },
+    "on_turn_start": [
+      {
+        "op": "status",
+        "status": "spark_glow"
+      },
+      {
+        "op": "unstatus",
+        "kinds": [
+          "tag:spark_glow"
+        ],
+        "count": "1+layers*-1"
+      }
+    ],
     "until": "battle_end",
     "kind": "buff"
+  },
+  {
+    "id": "spark_glow",
+    "name": "火花（餘韻）",
+    "desc": "帶著餘韻：這一回合造成的神經與快感傷害再 +1。",
+    "mods": {
+      "damage": 1
+    },
+    "mod_tags": {
+      "damage": [
+        "type:neural",
+        "type:pleasure"
+      ]
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "buff",
+    "tags": [
+      "spark_glow"
+    ]
+  },
+  {
+    "id": "armadillo_load",
+    "name": "犰狳（開場感載）",
+    "desc": "開場帶著 5 點感載：第一個回合開始時感載 +5。",
+    "turn_start": {
+      "load": 5
+    },
+    "once": true,
+    "until": "battle_end",
+    "kind": "debuff"
   },
   {
     "id": "chorus_focus",

@@ -192,7 +192,7 @@ _put('it_toy_hologram_blindfold', S3, 1, use=B(fit=5, init=5), state=ST('blind',
 _put('it_toy_ring_gag', S3, 1, use=B(fit=5), state=ST('open_mouth', ['mouth'], no_talk=True))
 _put('it_toy_smart_gag', S3, 1, use=B(init=10), state=ST('gagged', ['mouth'], no_talk=True))   # 不能說話 no_talk；「他想說的話變成你 App 上的文字」交給 AI 敘事（使用者 2026-12-18），不算缺口
 _put('it_toy_bone_conduction_headphones', S3, 1, my=['mouth'], their=['mouth'], use=B(), link=L('1d3', 1), remote=True, mount=MT(), gaps=[G('這條連接不必在體位裡碰得到', '掛載換體位不斷、remote 不必同圈；但建立時的「碰得到」檢查沒有免除')])
-_put('it_toy_sensory_deprivation_hood', S3, 1, use=B(fit=4, init=10), state=[ST('blind'), ST('deaf')], gaps=[G('戴著的人算人偶：「聽你擺佈」可以對他用（他仍要馴化 60 以上）', '夜課的需求（對象是人偶）不在道具的 scene')])
+_put('it_toy_sensory_deprivation_hood', S3, 1, use=B(fit=4, init=10), state=[ST('blind', grants=['tag:tg_doll']), ST('deaf')])   # 0km-AP：戴著的人算人偶（狀態帶標籤；聽你擺佈的 on_target 讀；他仍要馴化 60 以上）
 
 # ---- 四、夾與貼片 ----
 S4 = '四、夾與貼片'
@@ -234,8 +234,7 @@ _put('it_toy_smart_sleeve', S6, 1, as_part='toy', their=['front', 'addon'], use=
 S7 = '七、尾與獸化'
 _put('it_toy_tail_plug', S7, 1, as_part='toy', their=['back'], use=B(fit=4), link=L(), pre=True, mount=MT())
 _put('it_toy_emg_tail', S7, 0, as_part='toy', their=['back'], adds=['tail'], pre=True, mount=MT(grants=['beast']))
-_put('it_toy_hologram_beastform', S7, 1, scene={'use': 'item', 'ap': 1, 'effect': {'circle_fit': 3}, 'self_ok': True},
-     gaps=[G('這一場算有獸化改造（只算外觀）', '狀態帶標籤（0kn-S5）；掛載的 grants 要有部位，這一件沒有')])
+_put('it_toy_hologram_beastform', S7, 1, scene={'use': 'item', 'ap': 1, 'effect': {'circle_fit': 3, 'fx': [{'kind': 'grant', 'on': 'self', 'tag': 'beast'}]}, 'self_ok': True})   # 0km-AP：這一場算有獸化改造（有回合數的 fx grant，沒寫回合數＝整場）
 _put('it_toy_living_tail', S7, 2, as_part='toy', their=['back'], adds=['tail'], sense={'tail': 10}, mount=MT(grants=['beast'], upkeep_per_use=40), gaps=[G('掃不到', '沿用防掃描旗標：item 沒有 scan_block（零件才有）；交給 AI 敘事'), G('接在尾椎的部位', '表上沒寫部位 id，掛載暫寫成後庭；週保養 40 近似成每次用出扣 40（使用者 2026-12-18）')])
 
 # ---- 八、貞操 ----
@@ -250,13 +249,16 @@ _put('it_toy_paradise_lock', S8, 1, my=HANDS, their=['front'], use=B(init=10), l
 
 # ---- 九、服裝道具（含一夜限定）----
 S9 = '九、服裝道具'
-_put('it_toy_costume_swap_pack', S9, 1, use=B(fit=4), gaps=[G('這一場算穿著那個風格，也算「身上帶著一套別的服裝」', '風格由物品的 style_pick 選；對夜課條件的承諾 scene 沒有')])
+_put('it_toy_costume_swap_pack', S9, 1, use=B(fit=4), state=ST('swap_costume', None, 0, grants=['style:@pick'], grants_to='by'),
+     gaps=[G('也算「身上帶著一套別的服裝」', '已決定不做（0km-AP）：沒有場景裡的條件讀它（變身的「身上帶著」是學習條件，不在場景裡判斷）；穿著那個風格寫成狀態的 grants（style:@pick，買的時候選的風格）')])
 _put('it_toy_naked_apron', S9, 1, use=B(fit=4), gaps=[G('只穿這一件時曝露度 3', '曝露度在服裝欄位，不在 scene')])
-_put('it_toy_cosplay_print_out', S9, 1, use=B(fit=4), gaps=[G('算「身上帶著一套別的服裝」，換上時算穿著角色扮演風格', '對夜課條件的承諾 scene 沒有')])
+_put('it_toy_cosplay_print_out', S9, 1, use=B(fit=4), state=ST('cosplay_worn', None, 0, grants=['style:cosplay'], grants_to='by'),
+     gaps=[G('算「身上帶著一套別的服裝」', '已決定不做（0km-AP）：沒有場景裡的條件讀它（變身的「身上帶著」是學習條件）；換上時算穿著角色扮演風格寫成狀態的 grants')])
 _put('it_toy_stethoscope', S9, 1, use=B(fit=4), gaps=[G('「聽診」拿的就是它', '夜課的需求，不在道具的 scene')])
 _put('it_toy_transform_bracelet', S9, 1, use=B(init=10), gaps=[G('滿足「變身」要的「身上帶著魔法少女的服裝」', '夜課的需求，不在道具的 scene')])
-_put('it_toy_hologram_wardrobe', S9, 1, use=B(fit=5), gaps=[G('存三套風格；換上的那一套算穿著那個風格', '風格由物品的 style_pick 選；對夜課條件的承諾 scene 沒有')])
-_put('it_toy_vtuber_mask', S9, 1, use=B(fit=5, init=5), state=ST('vtuber_masked', None, 0, **RP()), gaps=[G('算戴著 SKIN，也算穿著虛擬主播風格；內建變聲器', '對夜課條件的承諾（SKIN、風格）：狀態與掛載都不帶標籤（grants 只有有部位的掛載能寫）；代價夜鶯收得到真臉＝被回報（Q，已寫）')])
+_put('it_toy_hologram_wardrobe', S9, 1, use=B(fit=5), state=ST('wardrobe_worn', None, 0, grants=['style:@pick'], grants_to='by'),
+     gaps=[G('換上的那一套才算穿著那個風格，另外兩套算「身上帶著一套別的服裝」', '近似（0km-AP）：存的三套風格這一場都算穿著；「身上帶著」沒有場景裡的條件讀它')])
+_put('it_toy_vtuber_mask', S9, 1, use=B(fit=5, init=5), state=ST('vtuber_masked', None, 0, grants=['skin', 'style:vtuber'], grants_to='by', **RP()))   # 0km-AP：算戴著 SKIN、也算穿著虛擬主播風格（標籤算在戴的人，也就是放狀態的人身上）；代價夜鶯收得到真臉＝被回報（Q，已寫）
 _put('it_toy_spray_latex', S9, 2, use=B(fit=4), sense={p: 5 for p in ANY}, uses=3)
 
 # ---- 十、藥與香氛 ----

@@ -356,12 +356,9 @@ describe('0km-W15：共鳴機師（被動 hull_share：構裝體被打穿，溢�
 // 三、其餘五個能力維持 pending
 // ===================================================================================================================
 
-describe('0km-W15：讀人、偽裝、好演員、千面、聚光（導流的入場券）維持 pending，等另開的設計', () => {
+describe('0km-W15：讀人、聚光（導流的入場券）維持 pending，等另開的設計（偽裝、好演員、千面已由 0km-AP 照近似寫上）', () => {
   const PENDING_LEFT: Array<[string, Array<'meat' | 'net' | 'opinion'>]> = [
     ['sk_socialite_read_people', ['meat', 'opinion']],
-    ['sk_socialite_disguise', ['net']],
-    ['sk_socialite_good_actor', ['meat']],
-    ['sk_socialite_everyone', ['net']],
     ['sk_streamer_spotlight', ['net']],
   ]
   it.each(PENDING_LEFT)('%s：%j 欄是 pending（內海欄留著原文）', (id, cols) => {
@@ -372,8 +369,8 @@ describe('0km-W15：讀人、偽裝、好演員、千面、聚光（導流的入
     }
   })
 
-  it('整份正式資料裡 net 欄還是 pending 的就是三個：偽裝、千面、聚光（合唱與共鳴機師已經寫上）', () => {
+  it('整份正式資料裡 net 欄還是 pending 的只剩聚光（合唱與共鳴機師已經寫上；偽裝、千面 0km-AP 寫上）', () => {
     const left = [...FORMAL.values()].filter((a) => (a.net as Rec | null)?.pending === true).map((a) => a.id).sort()
-    expect(left).toEqual(['sk_socialite_disguise', 'sk_socialite_everyone', 'sk_streamer_spotlight'])
+    expect(left).toEqual(['sk_streamer_spotlight'])
   })
 })

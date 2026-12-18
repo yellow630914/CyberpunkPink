@@ -671,6 +671,10 @@ export const MOUNT_KEYS = ['lock_dc', 'key', 'grants', 'upkeep_per_use', 'drop_o
  * 0kn-S5：
  * - camera：「鏡頭開著」——有這個狀態在座位上時，這一場算有人在看（watchedNow、audience 掛點、scene_watched、共鳴的 watched），也算錄影開著（recordingNow、結果與畫面的 recording）
  * - after：場景結束時套用的效果（k.effects 的格式：condition、addiction、bridge、highlight……），落在戴的人身上；after_to: 'by' 改落在放狀態的人身上
+ * 0km-AP：
+ * - grants：有這個狀態時算帶著這些標籤（掛載的 grants 同一套）：skin（scene_skin）、beast（條件 beast）、tag:<傾向標籤 id>（條件 tendency_tag，例：tag:tg_doll）、style:<風格>（條件 style、skin_style 與風格一致）、
+ *   tag:@pick／style:@pick 換成放的人的物品實例資料裡選的風格（style_pick；換裝包、快速換裝）
+ * - grants_to: 'by'：標籤算在放狀態的人身上（自己戴的面具；沒寫是戴狀態的人）
  */
 export type AfterFx = Record<string, unknown>
 export interface StatePerRound { fit?: number; goal?: number; load?: number; if?: 'watched' }
@@ -685,6 +689,8 @@ export interface SceneState {
   camera?: true
   after?: AfterFx[]
   after_to?: 'by'
+  grants?: string[]
+  grants_to?: 'by'
 }
 /** 座位上的一個狀態：加上放的人與哪件道具。 */
 export interface SeatState extends SceneState { by: ActorId; source: string }
@@ -791,7 +797,7 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
   }
 }
 
-const STATE_KEYS = ['id', 'blocks', 'load_mult', 'per_round', 'no_receive', 'no_talk', 'hold_below', 'self_remove', 'lock_dc', 'camera', 'after', 'after_to']
+const STATE_KEYS = ['id', 'blocks', 'load_mult', 'per_round', 'no_receive', 'no_talk', 'hold_below', 'self_remove', 'lock_dc', 'camera', 'after', 'after_to', 'grants', 'grants_to']
 
 /** 狀態的新鍵（0kn-S2）：格式問題推進 p；讀好的併進 out（只有寫了才有）。blocks 是這個狀態已經讀好的 blocks（no_receive: true 要用）。 */
 function stateRules(st: Record<string, unknown>, at: string, blocks: string[], out: SceneState, p: string[]): void {
@@ -835,6 +841,15 @@ function stateRules(st: Record<string, unknown>, at: string, blocks: string[], o
   if (st.after !== undefined) {
     if (!Array.isArray(st.after) || st.after.length === 0 || !st.after.every((e) => isRecord(e) && isText(e.kind))) p.push(`${at}.after 要是效果的陣列：[{ kind, ... }]（場景結束時套用，例：condition、addiction、bridge、highlight）`)
     else out.after = st.after.map((e) => clone(e as AfterFx))
+  }
+  if (st.grants !== undefined) {
+    if (!textList(st.grants) || st.grants.length === 0) p.push(`${at}.grants 要是標籤的陣列（有這個狀態時算帶著；例：skin、beast、tag:tg_doll、style:vtuber）`)
+    else out.grants = [...new Set(st.grants)]
+  }
+  if (st.grants_to !== undefined) {
+    if (st.grants_to !== 'by') p.push(`${at}.grants_to 只能是 by（標籤算在放狀態的人身上；沒寫是戴狀態的人）`)
+    else if (st.grants === undefined) p.push(`${at}.grants_to 要和 grants 一起寫`)
+    else out.grants_to = 'by'
   }
   if (st.after_to !== undefined) {
     if (st.after_to !== 'by') p.push(`${at}.after_to 只能是 by（after 的效果改落在放狀態的人身上；沒寫是落在戴的人身上）`)

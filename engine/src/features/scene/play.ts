@@ -15,7 +15,7 @@ import type { NightUseDef, PartBonus, ReactionAt, SceneCondEnv, SceneFx, TimedKi
 import { CYBER_TAG, mostSensitive, sceneCondHolds, withVs } from './skills'
 import type { SeatFx } from './model'
 import { watchedNow, recordingNow } from './watch'
-import { carriedMounts, holdsKey, lockOf } from './mount'
+import { carriedMounts, holdsKey, lockOf, mountOf } from './mount'
 
 // ---- 輸入 ----
 
@@ -402,8 +402,12 @@ export class Play {
     const env = condEnv(this.k, this.state, this.s, (id, tag) => this.wears(id, tag))
     return {
       ...env,
+      granted: (id, tag) => this.granted(id, tag),
       other: (c, actor) => {
         if ((c.kind === 'style' || c.kind === 'skin_style') && typeof c.tag === 'string' && this.wears(actor, c.tag)) return true
+        // 算帶著的標籤（0km-AP；grantsOf）：獸化改造、傾向標籤（人偶）。沒給的條件照 k.conditions 判斷
+        if (c.kind === 'beast' && this.granted(typeof c.who === 'string' ? c.who : actor, 'beast')) return true
+        if (c.kind === 'tendency_tag' && typeof c.tag === 'string' && c.state !== 'deep' && this.granted(actor, `tag:${c.tag}`)) return true
         if (!this.k.conditions.kinds().includes(c.kind)) return false
         try { return this.k.conditions.test(c, { state: this.state, actor, stats: this.k.stats, timeRules: this.k.timeRules }) } catch { return false }
       },
@@ -423,8 +427,21 @@ export class Play {
     const f = this.fxOf(id, kind).find((x) => x.uses !== undefined)
     if (f) f.uses = f.uses! - 1
   }
-  /** 這個人現在算是穿著這個風格嗎（換成你喜歡的、變身）。 */
-  wears(id: ActorId, tag: string): boolean { return this.fxOf(id, 'wear_style').some((f) => f.tag === tag) }
+  /** 這個人現在算是穿著這個風格嗎（換成你喜歡的、變身；0km-AP：狀態、飾品給的 style:<風格> 也算）。 */
+  wears(id: ActorId, tag: string): boolean { return this.fxOf(id, 'wear_style').some((f) => f.tag === tag) || this.granted(id, `style:${tag}`) }
+  /**
+   * 這個人現在算帶著哪些標籤（0km-AP；0kn M 類「算數」）：座位上的狀態（grants；grants_to: by 算在放狀態的人身上）、有回合數的 grant、
+   * 掛著的東西（掛載的 grants）、穿著的飾品與共鳴（scene_passive.grants）。條件判斷處（cenv）統一讀這裡：本來就有的條件照舊，這裡是多給的一個來源。
+   */
+  grantsOf(id: ActorId): string[] {
+    const out: string[] = []
+    for (const seat of this.s.seats) for (const st of seat.states ?? []) if (st.grants && (st.grants_to === 'by' ? st.by : seat.id) === id) out.push(...st.grants)
+    for (const f of this.fxOf(id, 'grant')) if (f.tag) out.push(f.tag)
+    for (const l of this.s.links) if (l.mount && l.to === id) out.push(...(mountOf(this.k, l.source)?.grants ?? []))
+    out.push(...(this.res[id]?.grants ?? []))
+    return out
+  }
+  granted(id: ActorId, tag: string): boolean { return this.grantsOf(id).includes(tag) }
   /** 這個人借到這個標籤嗎（照那本來演：對方用掛這個標籤的技能時，算你也有）。 */
   borrows(id: ActorId, tag: string): boolean { return this.fxOf(id, 'borrow_tag').some((f) => f.tag === tag) }
 
@@ -544,7 +561,7 @@ export class Play {
     for (const f of fx.fx ?? []) {
       const on = f.on === 'target' && t !== null ? t : w
       const tag = f.tag === '@pick' ? o.pick : f.tag
-      if ((f.kind === 'borrow_tag' || f.kind === 'wear_style') && !tag) continue
+      if ((f.kind === 'borrow_tag' || f.kind === 'wear_style' || f.kind === 'grant') && !tag) continue
       const target = this.seat(on)
       target.fx = [...(target.fx ?? []).filter((x) => x.until === undefined || x.until >= this.s.round), {
         kind: f.kind, by: w, ...(f.value !== undefined ? { value: f.value } : {}), ...(tag ? { tag } : {}), ...(f.rounds !== undefined ? { until: this.s.round + f.rounds - 1 } : {}), ...(f.uses !== undefined ? { uses: f.uses } : {}),
@@ -763,10 +780,18 @@ export class Play {
       const states = [...(seat.states ?? [])]
       for (const st of def.state) {
         if (states.length >= STATES_MAX || states.some((x) => x.id === st.id)) continue
-        states.push({ ...clone(st), by: w, source: itemId })
+        states.push({ ...clone(st), ...(st.grants ? { grants: this.pickedGrants(st.grants, w, itemId) } : {}), by: w, source: itemId })
       }
       if (states.length > 0) seat.states = states
     }
+  }
+
+  /** 狀態的 grants 裡的 style:@pick 換成放的人那件道具的實例資料裡選的風格（style_pick：data.style 或 data.styles；沒有選的就拿掉）。 */
+  private pickedGrants(grants: readonly string[], by: ActorId, itemId: string): string[] {
+    if (!grants.includes('style:@pick')) return [...grants]
+    const data = (by === this.state.pc ? this.state.inventory : []).find((x) => x.id === itemId && isRecord(x.data) && (typeof x.data.style === 'string' || Array.isArray(x.data.styles)))?.data
+    const picked = isRecord(data) ? (Array.isArray(data.styles) ? data.styles : [data.style]).filter((x): x is string => typeof x === 'string' && x !== '') : []
+    return [...new Set(grants.flatMap((g) => (g === 'style:@pick' ? picked.map((x) => `style:${x}`) : [g])))]
   }
 
   // ---- 道具連接的特殊規則（0kn-S5 J）：斷開那一下、有人在看時骰子升級、短路 ----

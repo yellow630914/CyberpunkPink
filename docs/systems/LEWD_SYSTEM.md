@@ -905,7 +905,7 @@ ITEMS 7.3 節那些「掛在身上」的道具（項圈、貞操鎖、遙控跳�
 
 **畫面**：場景裡，戴的人那一格部位標出掛著的東西、角色卡多一列「掛著」（名字・鎖著）、連接列標「掛著」，行動「拿掉狀態」多出「解開「名字」」的選項；角色卡的成人分頁列出每個人帶出場的東西、鎖與鑰匙、標籤與「解開」（要 store 接上 `scene.unmount`）。
 
-**差在哪（沒做）**：場外每天的效果；玩家開場自己選預裝；遙控不建立連接（不是「放在對方身上、對方走到哪都生效」）；`scene_skin` 不讀 `grants`；NPC 的一步不會主動解開；鑰匙只有主角的背包算（NPC 沒有背包）。
+**差在哪（沒做）**：場外每天的效果；玩家開場自己選預裝；遙控不建立連接（不是「放在對方身上、對方走到哪都生效」）；`scene_skin` 讀 `grants` 的 `skin`（0km-AP）；NPC 的一步不會主動解開；鑰匙只有主角的背包算（NPC 沒有背包）。
 
 ### 10.8 道具剩下的引擎近似：連接的特殊規則、鏡頭、場後效果、搖鈴（0kn-S5）
 
@@ -920,11 +920,15 @@ ITEMS 7.3 節剩下沒有對上的幾條，用幾個選填的鍵近似；**都�
 | `scene.state` | `camera` | `{ "id": "lens", "camera": true }` | 鏡頭開著：算有人在看（`watchedNow`、掛點 `audience` 回答第 0 級、核心的 `watched` 條件）、也算錄影開著（結果與畫面的 `recording: true`）。失神退出的人身上的不算 |
 | `scene.state` | `after` | `{ "after": [{ "kind": "condition", "id": "cd_tired", "hours": 24 }] }` | 場景結束時套用的效果（`k.effects` 註冊的種類：`condition`、`addiction`、`bridge`、`highlight`、`heat`…；沒有人註冊的種類和結算時一樣略過）。狀態拿掉了就不套用。載入時查格式 |
 | `scene.state` | `after_to` | `{ "after_to": "by" }` | `after` 落在誰身上：沒寫是戴的人（狀態在誰身上）；`"by"` 是放狀態的人（多半是主角） |
+| `scene.state` | `grants`、`grants_to` | `{ "grants": ["tag:tg_doll"] }`、`{ "grants": ["skin", "style:vtuber"], "grants_to": "by" }` | 有這個狀態時，戴的人（`grants_to: "by"` 是放狀態的人）**算帶著**這些標籤，讓夜課的條件認得（0km-AP；見下「M 算數的標籤」）。`style:@pick` 換成放的人那件道具實例資料裡選的風格（`style_pick`）。載入時查格式 |
+| `scene.effect.fx` | `{ "kind": "grant", "tag": … }` | `{ "kind": "grant", "on": "self", "tag": "beast" }` | 有回合數的效果多一種：算帶著一個標籤（沒寫 `rounds` 是整場）。給 `use: "item"` 的道具與夜課主動技能用 |
+| 飾品 `scene_passive` | `grants` | `{ "grants": ["skin"] }` | 戴著時算帶著這些標籤（共鳴與被動技能的 `scene` 也收） |
 
 **各類怎麼近似**
 
 - **J 其餘**：斷開加感載、有人在看升骰、自然 1 短路各是一個鍵（上表）。短路是「這一場壞了」，場外的「送修」只近似成 `repair` 的現金。
 - **N 鏡頭與直播**：`camera: true` 的狀態同時是「有人在看」與「錄影開著」。**直播** 近似成「有人在看＋場後熱度」：`{ "camera": true, "after": [{ "kind": "highlight", "amount": 2 }] }`——`highlight` 是 live 已經註冊的效果種類，沒有開著的直播就略過，scene 不 import live。畫面：角色卡的「鏡頭・開著」標記（`PersonView.states[].camera`、`SceneView.recording`）。錄影開著的那一場，結束時媒體多記一則「場景裡的鏡頭」的紀錄（固定機位、主角拍、品質上限 1，大家都看得到所以算同意；[MEDIA](MEDIA.md) 2.2、2.3 節，0km-FU2）。
+- **M 算數的標籤**（0km-AP）：標籤的來源有四個——掛載的 `grants`（10.7）、狀態的 `grants`、有回合數的 `grant`、飾品與共鳴的 `grants`；條件判斷處（`Play.grantsOf`）統一讀「本來就有，或標籤給了」。認得的標籤：`beast`（條件 `beast`，蹭蹭）、`skin`（條件 `scene_skin`，用這個聲音叫你）、`tag:<傾向標籤>`（條件 `tendency_tag`，聽你擺佈的對象是 `tag:tg_doll`）、`style:<風格>`（條件 `style`、`skin_style` 與「風格一致」，看我穿這樣）。「身上帶著一套別的服裝」（變身、換裝）沒有場景裡的條件讀，不做。
 - **O 狀態帶的場後效果**：`after`（例：隔天第一次檢定 −1 ＝ `condition`、成癮 +10 ＝ `addiction`、馴化 +10 ＝ `{ "kind": "bridge", "param": "docility", "amount": 10 }`）。
 - **Q 被回報**：不是新機制，就是 `after` 的 `condition`：`{ "after": [{ "kind": "condition", "id": "cd_reported", "hours": 24 }], "after_to": "by" }`，資料列 `cd_reported` 帶 `effects: [{ "stat": "net_trace_start", "amount": 5 }]`、`duration: { "hours": 24 }`；下一次潛入起始追蹤度由 abilities 的 `net_trace_start` 讀到 +5。
 - **S 搖鈴、口塞、監聽頸圈**：搖鈴是 `call_free`（上表）；口塞用 S2 的 `no_talk` 狀態（沒有新的鍵）；監聽頸圈「別人說話時契合 +2」是被動的新觸發 `heard`：`"scene_passive": { "on": [{ "at": "heard", "effect": { "fit": 2 } }] }`（`night_skill` 的 `on.at` 也收 `heard`）。這一圈有別人說話時，其他每個在場的人各觸發一次，對象是說話的人。

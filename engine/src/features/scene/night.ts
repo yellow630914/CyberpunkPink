@@ -263,7 +263,7 @@ const RESONANCE_RULES: readonly string[] = [
   ...(['dominate', 'yield', 'tease', 'restrain', 'talk', 'switch', 'move_circle', 'call', 'faster', 'slower'] as const).map((x) => `cost.${x}`),
   ...(['critical', 'success', 'fail', 'fumble'] as const).flatMap((x) => [`talk_fit.${x}`, `talk_goal.${x}`]),
 ]
-const RESONANCE_KEYS = ['rules', 'free_switch', 'first_link_fit', 'end_fit', 'reveal', 'per_round', 'link_bonus', 'keep_extra_links', 'once', 'opening', 'tease_flat', 'restrain_dice', 'load_cap', 'tease_exposure']
+const RESONANCE_KEYS = ['rules', 'free_switch', 'first_link_fit', 'end_fit', 'reveal', 'per_round', 'link_bonus', 'keep_extra_links', 'once', 'opening', 'tease_flat', 'restrain_dice', 'load_cap', 'tease_exposure', 'grants']
 
 // ---- 共鳴多的幾種鍵（M4-night-resonance；NIGHT_LESSONS 二十五個共鳴）----
 /** per_round 的 if：有束縛連接、有契約對象在場、主動權在極端（≥80 或 ≤20）、有人在看、對方的標籤和自己這身服裝的風格一致。 */
@@ -397,6 +397,7 @@ export function resonanceSceneProblems(s: Record<string, unknown>, passive: bool
   if (s.tease_flat !== undefined && !(isInt(s.tease_flat) && s.tease_flat > 0)) p.push('scene.tease_flat 要是 1 以上的整數（挑逗時對方的感載多幾點）')
   if (s.restrain_dice !== undefined && !dieText(s.restrain_dice)) p.push('scene.restrain_dice 要是骰（例：1d3；克制時自己的感載另外少這麼多）')
   if (s.load_cap !== undefined && !(isInt(s.load_cap) && s.load_cap !== 0)) p.push('scene.load_cap 要是整數（成人場景裡感載上限的加減）')
+  if (s.grants !== undefined && !(Array.isArray(s.grants) && s.grants.length > 0 && s.grants.every(isText))) p.push('scene.grants 要是標籤的陣列（0km-AP：穿著時算有這些標籤，例：skin、beast、tag:tg_doll、style:vtuber）')
   if (s.tease_exposure !== undefined) {
     const t = s.tease_exposure
     if (!isRecord(t) || !isInt(t.per) || t.per < 1 || !isInt(t.max) || t.max < 1) p.push('scene.tease_exposure 要是 { per, max }（曝露度每高 1，挑逗時對方的感載多 per；最多 max）')
@@ -463,11 +464,13 @@ export interface Resonance {
   passives: string[]
   /** 穿著的飾品（與預裝的道具）的 scene_passive 生效的物品 id（0kn-S3；掛點 scene.passives） */
   items: string[]
+  /** 算帶著的標籤（0km-AP；scene_passive 的 grants：skin、beast、tag:<傾向標籤>、style:<風格>；條件判斷處讀，見 play.ts 的 grantsOf） */
+  grants: string[]
 }
 
 const blankResonance = (): Resonance => ({
   rules: {}, per_round: [], link_bonus: [], keep_extra_links: false, once: [], opening: [], tease_flat: 0, restrain_dice: [], load_cap: 0, tease_exposure: null,
-  free_switch: 0, first_link_fit: 0, end_fit: 0, reveal: [], on: [], part_bonus: [], talk_link: null, focus: false, ids: [], passives: [], items: [],
+  free_switch: 0, first_link_fit: 0, end_fit: 0, reveal: [], on: [], part_bonus: [], talk_link: null, focus: false, ids: [], passives: [], items: [], grants: [],
 })
 /** 單人也生效的 once：高潮不疊餘韻、脫換衣服（單人只有自己）、說話不花行動點（單人對看著的人說）。 */
 const SOLO_ONCE: readonly OnceKind[] = ['no_glow', 'free_dress', 'free_talk']
@@ -483,6 +486,7 @@ function mergeScene(out: Resonance, s: Record<string, unknown>, solo: boolean, s
   if (isInt(s.load_cap)) out.load_cap += s.load_cap
   if (isText(s.restrain_dice)) out.restrain_dice.push(s.restrain_dice)
   if (s.keep_extra_links === true) out.keep_extra_links = true
+  if (Array.isArray(s.grants)) for (const g of s.grants) if (isText(g) && !out.grants.includes(g)) out.grants.push(g)
   if (Array.isArray(s.link_bonus)) for (const b of s.link_bonus) if (isRecord(b) && isInt(b.fit) && (!solo || b.solo === true)) out.link_bonus.push({ ...(isText(b.part) ? { part: b.part } : {}), extra: b.extra_part === true, fit: b.fit, solo: b.solo === true, ...(whenOf(b.when).length > 0 ? { when: whenOf(b.when) } : {}) })
   if (isRecord(s.once) && isOnceKind(s.once.kind) && (!solo || SOLO_ONCE.includes(s.once.kind))) {
     out.once.push({ kind: s.once.kind, values: Array.isArray(s.once.values) ? s.once.values.filter(isInt) : [], value: isInt(s.once.value) ? s.once.value : 0, ap: isInt(s.once.ap) ? s.once.ap : 0 })

@@ -66,9 +66,9 @@ T.skill(s('stay'), '留下來', 2, 'front', 'active', 1, 2, s('look_here'),
   { use: TEASE_USE, net: { lure: { on_ok: [{ op: 'status', status: 'suppressed', until: 'own_turn_end' }] }, action_tags: ['tease'] } })
 
 T.skill(s('disguise'), '偽裝', 2, 'front', 'stance', 1, 2, s('stand_in'),
-  '化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。', 'none',
-  '白蕾絲的警報、閘門把你當成誰、被看穿的調查都在 features/netrun（探索），技能沒有可以讀的姿態接口；這一欄先 pending',
-  { use: { net: { ap: 1 } }, net: { pending: true, text: '化身冒充一個身分：白蕾絲不拉警報、閘門把你當成那個身分。（探索中的事，戰鬥裡沒有效果）' } })
+  '化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。', 'approx',
+  '0km-AP 近似（使用者 2026-12-18）：不做「偽裝身分」，開打時還開著的話，第一回合的第一次攻擊命中 +2（不看有沒有被識破）；冒充過門禁與看穿的調查在 features/netrun，交給 AI 敘事',
+  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'hit', value: 2, when: { first_round: true, first_attack: true } }] } })
 
 T.gap(s('false_identity'), '假身分', 2, 'front', 'active', 1, 2, s('read_people'), { use: { ap: 0 } })
 T.gap(s('honey_pot'), '蜜罐', 2, 'back', 'active', 1, 2, s('false_identity'), { use: { ap: 0 } })
@@ -148,9 +148,9 @@ T.skill(s('curtain_call'), '謝幕', 5, 'front', 'active', 3, 10, s('deep_in_rol
   })
 
 T.skill(s('everyone'), '眾生相', 5, 'front', 'active', 3, 10, s('stand_in_for'),
-  '不花行動點與編輯點；每場 1。這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。', 'none',
-  '「偽裝被看穿」這件事在戰鬥裡不存在（沒有識破的掛點），寫不出來',
-  { use: { net: { ap: 0, per_fight: 1 } }, net: { pending: true, text: '偽裝被看穿時自動換成下一個身分。（戰鬥裡沒有識破這件事）' } })
+  '不花行動點與編輯點；每場 1。這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。', 'approx',
+  '0km-AP 近似（使用者 2026-12-18）：不做「偽裝被看穿時換身分」，內海照現實欄：第一回合讓一個有橋的敵人失去回合，每場一次',
+  { use: { net: { ap: 0, per_fight: 1, first_round: true } }, net: { target: 'enemy', needs: { bridged: true }, do: [{ op: 'status', status: 'lose_turn' }] } })
 
 T.skill(s('silk'), '繞指柔', 5, 'back', 'stance', 3, 3.5, s('city_fall'),
   '開著時，誘惑攻擊每回合可以用 2 次（多一次攻擊）；第二次的傷害少 1d6。', 'done', '修正 turn_extra（tags 寫組的名字 tease：每回合次數加 1）；第二次少 1d6：修正 dealt_bonus 1d6*-1（少 1d6）（標籤 pleasure），when.turn_use { group tease, min 2 }（K14：use.per_turn 的技能才計數，組名 tease）',

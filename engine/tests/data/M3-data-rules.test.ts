@@ -88,8 +88,8 @@ describe('M3-data-rules：戰場與狀態（和核心的預設逐欄相同）', 
   })
 
   it('舊的狀態沒動，新的九個以外沒有多的', () => {
-    // 0km-W1 在最後加了 44 個（S1～S43 與 scanned；dev/work/0km-plan.md 第 4 節），0km-W12 再加 1 個（listened：諦聽）：下面的位置照加之前的那一段算
-    const W1 = 45
+    // 0km-W1 在最後加了 44 個（S1～S43 與 scanned；dev/work/0km-plan.md 第 4 節），0km-W12 再加 1 個（listened：諦聽），0km-AP 再加 2 個（spark_glow、armadillo_load）：下面的位置照加之前的那一段算
+    const W1 = 47
     const all = (statuses as Array<{ id: string }>).map((s) => s.id)
     expect(all.slice(-W1, -W1 + 1)).toEqual(['slow_move'])
     const ids = all.slice(0, -W1)

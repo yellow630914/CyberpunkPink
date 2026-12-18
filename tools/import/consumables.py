@@ -287,8 +287,8 @@ def _tool_check(label: str, family: str, amount: int, *, tags=None, skills=None)
 for _g in _grades(3):
     _put(f'tool_medkit_{_g}', f'{SEC_TOOL} 表列 tool_medkit；medical/aid.ts 認標籤 medkit（rules.aid.kit_tag）；急救的醫療檢定加值寫成背包的被動效果（0ic，帶 first_aid 標籤的檢定 +{_g}），醫療包自己有 effects 時不再加規則表的固定急救加值',
          tags=['medkit'], trade_category='medicine', effects=[_tool_check('醫療包', 'medkit', _g, tags=['first_aid'])],
-         gaps=[('engine-gap', '一包用 5 次，補充是價錢的三分之一',
-                '醫療包沒有「用幾次」與補充的欄位（consumable 的 uses 只有成人場景的道具讀；補充是店的服務）'),
+         gaps=[('engine-gap', '補充是價錢的三分之一',
+                '已決定捨棄（使用者 2026-12-18，0km-AP）：補充價不做；一包用 5 次由規則表 aid.kit_uses 與戰鬥道具的 uses 管（0km-W12）'),
                ('engine-gap', '戰鬥中急救花 2 點行動點（手術刀 1 點）', '戰鬥中急救的行動點由 COMBAT 的規則表給，沒有隨醫療包變動的欄位')])
 
 for _g in (2, 3):

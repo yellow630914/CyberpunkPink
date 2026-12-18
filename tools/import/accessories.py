@@ -20,6 +20,7 @@
   「你用某部位建立的連接，用出時契合 +2」（H 類）沒有一次性的寫法，近似成 link_bonus（那個部位的連接每回合 +2）。
 0kn-D2（2026-12-18）：監聽頸圈 acc_monitor_choker 的「對方說話時契合 +2」寫 scene_passive on heard（0kn-S5；LEWD_SYSTEM 10.8 S）。
   飾品的「代價：回報後門」（acc_monitor_choker、acc_hologram_ring、acc_translator_ear_clip）寫不出：被回報是場景道具狀態的 after，飾品沒有場景狀態（留在 gaps）。
+0km-AP（2026-12-18）：這三件的場後代價（回報後門）使用者決定捨棄，gaps 的原因寫「已決定捨棄」；換臉戒的「算戴著 SKIN」寫 scene_passive 的 grants（['skin']；scene_skin 讀）。
 有條件的（在某區、對某人、某種場合、每場一次）、親和、曝露度、成人場景的效果、防掃描、記號與 AI 敘事：不寫，
 成「引擎寫不出」的缺口進 gaps（items.py 轉成 unresolved；class 是 engine-gap）。純 AI 敘事與記號（「AI 讀得到……」）不算缺口。
 """
@@ -71,7 +72,7 @@ _put('acc_contract_collar', N, gaps=[G('持約人的熟人與手下對你交涉 
 _put('acc_bell_choker', N, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
 _put('acc_cowbell_collar', N, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'any', 'of': [{'kind': 'scene_vs_tag', 'tag': 'tg_curvy'}, {'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}]}})
 _put('acc_posture_collar', N, effects=[chk('perform', 1)], passive={'opening': {'init': -5, 'fit': 2}})
-_put('acc_monitor_choker', N, passive={'on': [{'at': 'heard', 'effect': {'fit': 2}}]}, gaps=[G('代價：夜鶯也收得到這條數據（被回報）', '被回報要靠場景道具狀態的 after（cd_reported）；飾品沒有場景狀態，scene_passive 沒有場後效果（0kn-D2）')])   # 對方說話時契合 +2：被動的觸發 heard（0kn-S5；LEWD_SYSTEM 10.8 S）
+_put('acc_monitor_choker', N, passive={'on': [{'at': 'heard', 'effect': {'fit': 2}}]}, gaps=[G('代價：夜鶯也收得到這條數據（被回報）', '已決定捨棄（使用者 2026-12-18，0km-AP）：只保留場景內效果，場後的回報後門不做')])   # 對方說話時契合 +2：被動的觸發 heard（0kn-S5；LEWD_SYSTEM 10.8 S）
 _put('acc_oldport_pearl', N, 1, gaps=[G('社交的親和 +1', AFF)])
 _put('acc_heart_lock_necklace', N, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 拿鑰匙的人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_spiked_collar', N, 1, effects=[chk('intimidate', 1)])
@@ -109,13 +110,13 @@ _put('acc_brooch_camera', F, gaps=[G('錄影的素材，品質比錄影眼低一
 _put('acc_jammer_earring', F, gaps=[G('每場戰鬥第一個打你的快駭，你的防火牆 +2', '「每場第一個」是有條件的次數；mod firewall 沒有這種條件')])
 _put('acc_cheer_wristband', F)
 _put('acc_pass_ring', F)
-_put('acc_translator_ear_clip', F, gaps=[G('和說另一種話的人交涉時不吃語言的虧；代價：崑崙存一份', '語言與回報後門沒有被動效果的寫法')])
+_put('acc_translator_ear_clip', F, gaps=[G('和說另一種話的人交涉時不吃語言的虧', '語言沒有被動效果的寫法'), G('代價：崑崙存一份', '已決定捨棄（使用者 2026-12-18，0km-AP）：只保留場景內效果，場後的回報後門不做')])
 _put('acc_anti_rec_ear_stud', F, gaps=[G('別人的收音素材錄不到你的聲音，只有雜訊', 'media 功能的寫法，被動效果沒有')])
 _put('acc_medical_bracelet', F, gaps=[G('生命掉到一半以下時自動呼叫天使急救（要有會員）；替戴的人急救時醫療 +1', '條件（替戴的人急救時）與自動呼叫，被動效果沒有')])
 _put('acc_shock_ring', F, gaps=[G('每場戰鬥一次，花 1 點行動點，近身的一個目標受到 1d6 電磁傷害', '飾品沒有「每場一次的行動」的欄位')])
 _put('acc_shield_arm_band', F, gaps=[G('防掃描：一件大小 0.5 以下的東西扣在環的內側，掃描器掃不到', '防掃描 scan_block 是零件的鍵；飾品的被動效果沒有')])
 _put('acc_streamer_bracelet', F, gaps=[G('媒體的親和 +1', AFF)])
-_put('acc_hologram_ring', F, gaps=[G('穿著虛擬主播風格時風格 +1（有條件，值寫 0）', COND), G('算「戴著 SKIN」；代價：夜鶯看得到 SKIN 底下的臉', '夜課條件的承諾與回報後門')])
+_put('acc_hologram_ring', F, passive={'grants': ['skin']}, gaps=[G('穿著虛擬主播風格時風格 +1（有條件，值寫 0）', COND), G('代價：夜鶯看得到 SKIN 底下的臉', '已決定捨棄（使用者 2026-12-18，0km-AP）：只保留場景內效果（算戴著 SKIN 寫成 scene_passive 的 grants），場後的回報後門不做')])
 
 # ---- 通用：風格與身分（17）----
 S = '通用：風格與身分'

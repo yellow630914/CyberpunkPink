@@ -35,10 +35,10 @@ export const diceList = (v: unknown): string[] => (v === undefined ? [] : (Array
 // ---- 效果（觸發、主動、反應、說話、道具共用；NK3、NK6、NK8） ----
 
 /** 有回合數的效果（NK6）：落在自己（self）或對象（target）身上；rounds 是到第幾回合（含這一回合往後幾回合），uses 是用幾次就沒。 */
-export const TIMED_KINDS = ['load_mult', 'borrow_tag', 'watched_x2', 'only_yield', 'restrain_mult', 'skill_fit', 'wear_style'] as const
+export const TIMED_KINDS = ['load_mult', 'borrow_tag', 'watched_x2', 'only_yield', 'restrain_mult', 'skill_fit', 'wear_style', 'grant'] as const
 export type TimedKind = (typeof TIMED_KINDS)[number]
 export const TIMED_NAME: Record<TimedKind, string> = {
-  load_mult: '受到的感載倍率', borrow_tag: '借一個標籤', watched_x2: '「有人在看」加倍', only_yield: '下一個行動只能迎合', restrain_mult: '下一次克制的效果', skill_fit: '用技能時契合', wear_style: '算是穿著那個風格',
+  load_mult: '受到的感載倍率', borrow_tag: '借一個標籤', watched_x2: '「有人在看」加倍', only_yield: '下一個行動只能迎合', restrain_mult: '下一次克制的效果', skill_fit: '用技能時契合', wear_style: '算是穿著那個風格', grant: '算帶著一個標籤',
 }
 export interface TimedFxDef { kind: TimedKind; on: 'self' | 'target'; value?: number; tag?: string; rounds?: number; uses?: number }
 
@@ -105,8 +105,8 @@ function timedProblems(f: unknown, at: string): string[] {
   const needValue = f.kind === 'load_mult' || f.kind === 'restrain_mult' || f.kind === 'skill_fit'
   if (needValue && !(typeof f.value === 'number' && Number.isFinite(f.value) && (f.kind === 'skill_fit' ? isInt(f.value) : f.value >= 0))) p.push(`${at}.value 要寫（${f.kind === 'skill_fit' ? '整數' : '0 以上的倍率'}）`)
   if (!needValue && f.value !== undefined) p.push(`${at}.value：${f.kind} 不用寫 value`)
-  const needTag = f.kind === 'borrow_tag' || f.kind === 'wear_style'
-  if (needTag && !isText(f.tag)) p.push(`${at}.tag 要寫（標籤的 id，或 @pick：用的時候選的那一個）`)
+  const needTag = f.kind === 'borrow_tag' || f.kind === 'wear_style' || f.kind === 'grant'
+  if (needTag && !isText(f.tag)) p.push(`${at}.tag 要寫（標籤的 id，或 @pick：用的時候選的那一個；grant 寫 skin、beast、tag:<傾向標籤>、style:<風格>）`)
   if (!needTag && f.tag !== undefined) p.push(`${at}.tag：${f.kind} 不用寫 tag`)
   for (const key of ['rounds', 'uses'] as const) if (f[key] !== undefined && !(isInt(f[key]) && f[key] >= 1)) p.push(`${at}.${key} 要是 1 以上的整數`)
   return p
@@ -453,6 +453,8 @@ export interface SceneCondEnv {
   styleMatch: (me: ActorId, vs: ActorId) => boolean
   /** 這個人的標籤狀態（night.ts 的 tagStateOf） */
   tagState: (a: Actor | undefined, tag: string) => 'latent' | 'has' | 'deep' | null
+  /** 這個人現在算不算帶著這個標籤（0km-AP：狀態、有回合數的效果、掛載、飾品的 grants；skin 給 scene_skin 讀）：沒給就是都沒有 */
+  granted?: (id: ActorId, tag: string) => boolean
   /** 別的條件（不是 scene_* 的）怎麼判斷：預設走 k.conditions */
   other?: (c: Condition, actor: ActorId) => boolean
 }
@@ -494,7 +496,7 @@ export function sceneCondHolds(env: SceneCondEnv, c: Condition, me: ActorId): bo
     case 'scene_skin': {
       const a = st.actors[me]
       const deck = a && isRecord(a.ext.deck) ? a.ext.deck : null
-      return s.layer === 'net' && !!deck && isRecord(deck.avatar)
+      return (s.layer === 'net' && !!deck && isRecord(deck.avatar)) || env.granted?.(me, 'skin') === true
     }
     default: break
   }

@@ -8718,7 +8718,12 @@
     "xp": 40,
     "cells": 2,
     "use": {
-      "ap": 1
+      "meat": {
+        "ap": 1
+      },
+      "net": {
+        "ap": 1
+      }
     },
     "text": "戰鬥之前的滲透：冒充一個身分過門禁與盤問，表演 +2。開打時還開著的話，你在第一回合的第一次攻擊命中 +2。",
     "meat": {
@@ -8734,8 +8739,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。"
+      "mods": [
+        {
+          "kind": "hit",
+          "value": 2,
+          "when": {
+            "first_round": true,
+            "first_attack": true
+          }
+        }
+      ]
     },
     "opinion": null
   },
@@ -8824,9 +8837,17 @@
     "cap": 3,
     "xp": 40,
     "cells": 1.5,
-    "text": "開打前被識破（面具、偽裝）的難度 +2。",
+    "text": "表演相關的檢定 +2。",
     "meat": {
-      "pending": true
+      "mods": [
+        {
+          "kind": "save",
+          "value": 2,
+          "tags": [
+            "perform"
+          ]
+        }
+      ]
     },
     "net": {
       "mods": [
@@ -9591,6 +9612,11 @@
         "per_fight": 1,
         "first_round": true
       },
+      "net": {
+        "ap": 0,
+        "per_fight": 1,
+        "first_round": true
+      },
       "opinion": {
         "edit": 0,
         "per_war": 1
@@ -9610,8 +9636,16 @@
       ]
     },
     "net": {
-      "pending": true,
-      "text": "這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。"
+      "target": "enemy",
+      "needs": {
+        "bridged": true
+      },
+      "do": [
+        {
+          "op": "status",
+          "status": "lose_turn"
+        }
+      ]
     },
     "opinion": {
       "effects": [

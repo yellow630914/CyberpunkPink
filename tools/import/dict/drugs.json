@@ -368,6 +368,9 @@
      {
       "stat": "bridge_tolerance",
       "amount": 20
+     },
+     {
+      "battle_status": "armadillo_load"
      }
     ],
     "side": [
@@ -406,7 +409,7 @@
    "basis": "drug_armadillo",
    "gaps": [
     "「耐受 +20，所以感載上限 +10」：寫耐受 +20，感載上限由耐受帶出",
-    "副作用「慾求過 60 時戰鬥一開始就帶著感載」：沒有掛點（開打時加感載）"
+    "副作用「慾求過 60 時戰鬥一開始就帶著感載」：近似成吃了就開場帶 5 點感載、不看慾求 60（戰鬥狀態 armadillo_load；0km-AP，使用者 2026-12-18）"
    ]
   },
   "drug_sea_cucumber": {
@@ -731,7 +734,7 @@
    },
    "basis": "drug_spark",
    "gaps": [
-    "「帶著餘韻時再多半顆骰」：S40 spark_edge 的 +2 近似「多半顆骰」，帶著餘韻時沒有另外再多（沒有「單位的餘韻」條件可以掛在傷害修正上）"
+    "「多半顆骰」：近似成 S40 spark_edge 的固定傷害 +2；「帶著餘韻時再多半顆」：近似成每回合開始時帶著餘韻的話再 +1（戰鬥狀態 spark_glow；0km-AP，使用者 2026-12-18）"
    ]
   },
   "drug_rust_water": {
@@ -751,12 +754,11 @@
      {
       "check": {
        "tags": [
-        "resist:fear",
-        "resist:intimidate"
+        "resist:suppressed"
        ]
       },
       "amount": 2,
-      "label": "鏽水（面對恐懼與威嚇）"
+      "label": "鏽水（抵抗壓制）"
      }
     ],
     "side": [
@@ -817,7 +819,7 @@
    },
    "basis": "drug_rust_water",
    "gaps": [
-    "效果「面對恐懼與威嚇時定力 +2」：寫成檢定標籤 resist:fear、resist:intimidate 的 +2，目前沒有任何豁免帶這兩個標籤（恐懼與威嚇的豁免還不存在），資料先寫好、豁免做出來就生效"
+    "效果「面對恐懼與威嚇時定力 +2」：近似成對「壓制」的豁免 +2（檢定標籤 resist:suppressed，壓制的定力檢定帶這個標籤；0km-AP，使用者 2026-12-18）"
    ]
   },
   "drug_sweet_water": {
@@ -1500,7 +1502,7 @@
    "drug": null,
    "basis": "drug_listener",
    "gaps": [
-    "「諦聽」：對別人用（打給失去回合或被制伏的人，他的定力 −4）：藥格式只有自己吃，沒有 drug 欄位；戰鬥中的打法寫成 use（對失去回合的敵人用，掛 listened 狀態：mods save −4，近似「定力 −4」）；被制伏的人在戰鬥中退場不能當目標，戰鬥外打給綁好的人留給敘事（0km-W12）。use 要等 tools/import/items.py 在 drug 為 null 時也複製 use 才進包（報告的小補丁）"
+    "「諦聽」：對別人用（打給失去回合或被制伏的人，他的定力 −4）：藥格式只有自己吃，沒有 drug 欄位；戰鬥中的打法寫成 use（對失去回合的敵人用，掛 listened 狀態：mods save −4，近似「定力 −4」）；被制伏的人與戰鬥外打給綁好的人已決定捨棄、交給 AI 敘事（使用者 2026-12-18；0km-AP）"
    ],
    "use": {
     "ap": 1,
