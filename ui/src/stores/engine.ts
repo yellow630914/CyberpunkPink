@@ -1426,9 +1426,9 @@ export const useEngine = defineStore('engine', () => {
   /** 戰鬥狀態的名字（引擎的規則表，核心自帶的失去回合與閃斷也查得到）；查不到是 undefined */
   const statusName = (id: string): string | undefined => statusRuleOf(game.k.content, id)?.name
   /** 戰鬥狀態的資料（引擎的規則表）：還能發動幾次（charges）、最多幾層、說明；小牌子與滑過去的提示用 */
-  const statusRule = (id: string): { charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined => {
+  const statusRule = (id: string): { kind?: string; charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined => {
     const r = statusRuleOf(game.k.content, id)
-    return r ? { ...(r.charges ? { charges: r.charges } : {}), ...(r.stacksMax ? { stacksMax: r.stacksMax } : {}), desc: r.desc, ...(statusFlags(r).length ? { flags: statusFlags(r) } : {}) } : undefined
+    return r ? { kind: r.kind, ...(r.charges ? { charges: r.charges } : {}), ...(r.stacksMax ? { stacksMax: r.stacksMax } : {}), desc: r.desc, ...(statusFlags(r).length ? { flags: statusFlags(r) } : {}) } : undefined
   }
   /**
    * 單位身上的代幣（UI-BATTLE-TOKEN-1；引擎的 k.battle.tokensOf，M7-DD4／ADR 0051）：核心的戰鬥狀態與技能的 buff 一起，每一筆有名字、種類、層數、是不是持續傷害、可以被反轉成什麼。

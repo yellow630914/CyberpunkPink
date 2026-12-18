@@ -1,7 +1,7 @@
 import type { BattleActionOption, BattleOptions, BattleState, BattleUnit } from '@engine/src'
 import type { BattleMode } from '@engine/src'
 import type { BattleToken } from '@engine/src'
-import { STATUS_KIND_NAMES, coverHpFor } from '@engine/src'
+import { STATUS_KIND_NAMES, coverHpFor, cutUntil } from '@engine/src'
 import type { MechView } from '@engine/src/features/mech'
 import { cooldownOf } from '@engine/src/features/abilities'
 
@@ -74,7 +74,7 @@ export interface StatusChip {
   title: string
 }
 /** 查狀態資料用（戰鬥狀態的規則）；沒給就只顯示層數 */
-export type StatusRuleOf = (id: string) => { charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined
+export type StatusRuleOf = (id: string) => { kind?: string; charges?: number; stacksMax?: number; desc?: string; flags?: string[] } | undefined
 
 export interface CellUnit {
   id: string
@@ -118,6 +118,8 @@ export interface BattleCell {
   cover: { level: 0 | 1 | 2; name: string; hp: number; max: number; soft?: string }
   unit: CellUnit | null
   overlays: Array<{ id: string; name: string; kind: string; hp: { now: number; max: number }; hidden?: true }>
+  /** 這一格被斷路（引擎的 battle.field 的 cut:<方>:<格>，field.ts 的 cutUntil）：until 是到第幾輪結束為止；沒被斷路沒有這個欄位。畫面那一份沒藏這個鍵，雙方放的都畫 */
+  cut?: { until: number }
   /** 這一格被主砲標出來（引擎的 mechView.charge；開火之後引擎清掉，標記就消失） */
   charges: CellCharge[]
 }
@@ -148,7 +150,7 @@ export function statusChip(s: BattleUnit['statuses'][number], name: string, rule
   if (stacks >= 2 || (rule?.stacksMax ?? 1) > 1) bits.push(`現在 ${stacks} 層${rule?.stacksMax && rule.stacksMax > 1 ? `（最多 ${rule.stacksMax} 層）` : ''}`)
   if (charges !== null) bits.push(`這一層還能發動 ${charges} 次`)
   if (rule?.desc) bits.push(rule.desc)
-  return { id: s.id, name, stacks, charges, source: 'status', kind: '', dot: false, flipped: false, flags: [], flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
+  return { id: s.id, name, stacks, charges, source: 'status', kind: rule?.kind ?? '', dot: false, flipped: false, flags: [], flipTo: null, sub: s.dose?.label ?? null, text, title: bits.join('\n') }
 }
 
 /**
@@ -226,6 +228,7 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
       unit: unit ? cellUnit(unit, nameOf, ruleOf, tokensOf) : null,
       charges: [],
+      ...(cutUntil(battle, side, slot) !== undefined ? { cut: { until: cutUntil(battle, side, slot)! } } : {}),
       overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max }, ...((o as { hidden?: true }).hidden ? { hidden: true as const } : {}) })),
     }
   })
