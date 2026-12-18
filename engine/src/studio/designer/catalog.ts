@@ -5,6 +5,8 @@ import type {
   DesignerBlockRow, DesignerCatalog, DesignerPerson, DesignerRow, DesignerSettings, DesignerSiteRow,
 } from '../../shell/ai/questDesigner'
 import { DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES, isAdultDesign } from '../../shell/ai/questDesigner'
+import type { TextFold } from '../../core'
+import { textHas } from '../../core'
 import type { WorldView } from '../world/types'
 import { DESIGNER_ENEMIES_MAX, DESIGNER_ITEMS_MAX, DESIGNER_ITEM_CATEGORIES } from './types'
 
@@ -65,8 +67,9 @@ export interface DesignerPeopleGroup { district: string; name: string; rows: Des
 /**
  * 面板「點名的人」的名單分組（QD-8）：每個人歸在「已選的區裡他住的那一區」（住的不在已選的區就歸他出沒的第一個已選區；沒選區就歸他住的區；
  * 都沒有歸「沒有區」）。組的順序照已選區的順序（沒選區照世界裡區的順序）。query 不空時只留符合的人：比對名字、id、本業或說明，以及他住或出沒的區名。
+ * fold 是繁簡不分的比對鍵（0ks-engine；dev/adr/0129；ui 給 i18n/script.ts 的 textKey，和 ⌘K 的 searchWorld 同一把）：原文對不上再比它。
  */
-export function designerPeopleGroups(view: WorldView, districts: readonly string[], query = ''): DesignerPeopleGroup[] {
+export function designerPeopleGroups(view: WorldView, districts: readonly string[], query = '', fold?: TextFold): DesignerPeopleGroup[] {
   const chosen = districts.filter((d): d is string => typeof d === 'string')
   const ids = new Set(chosen)
   const dname = new Map(winners(view, 'district').map((d) => [str(d.id), str(d.name) || str(d.id)]))
@@ -84,7 +87,7 @@ export function designerPeopleGroups(view: WorldView, districts: readonly string
     const haunts = (Array.isArray(n.haunts) ? n.haunts : []).filter(isRec).map((h) => str(h.district)).filter((d) => d !== '')
     const mine = [home, ...haunts].filter((d) => d !== '')
     const r = row(n, str(n.occupation) || str(n.note))
-    if (q !== '' && ![r.name, r.id, r.note, ...mine.map((d) => dname.get(d) ?? d)].some((x) => x.toLowerCase().includes(q))) continue
+    if (q !== '' && ![r.name, r.id, r.note, ...mine.map((d) => dname.get(d) ?? d)].some((x) => textHas(x.toLowerCase(), q, fold))) continue
     const at = ids.size > 0 ? (ids.has(home) ? home : (haunts.find((d) => ids.has(d)) ?? '')) : home
     groupOf(at).rows.push(r)
   }

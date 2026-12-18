@@ -10,6 +10,7 @@ import { allFeatures } from '@engine/src/features'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
 import { FORMAL_BASE } from '../data/formal'
+import { textKey } from '../i18n/script'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
 import { selectorOptions as selectorOptionsOf, statusTagsOf } from '../lib/statusTags'
@@ -433,7 +434,8 @@ export const useEditor = defineStore('editor', () => {
   // ---- ⌘K ----
   const searchOpen = ref(false)
   const query = ref('')
-  const hits = computed<SearchHit[]>(() => searchWorld(view.value, query.value, { tables, limit: 30 }))
+  // 繁簡不分（0ks-engine）：輸入簡體也找得到繁體的資料，和設計師找人同一把比對鍵
+  const hits = computed<SearchHit[]>(() => searchWorld(view.value, query.value, { tables, limit: 30, fold: textKey }))
   function openSearch(): void { query.value = ''; searchOpen.value = true }
   function closeSearch(): void { searchOpen.value = false }
   function jump(h: { kind: string; id: string }): void { select(h.kind, h.id); searchOpen.value = false; top.value = 'content' }

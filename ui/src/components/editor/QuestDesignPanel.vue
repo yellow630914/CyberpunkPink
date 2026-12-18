@@ -10,6 +10,7 @@ import UnsavedConfirm from './UnsavedConfirm.vue'
 import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
 import { useWorkshop } from '../../stores/workshop'
+import { textKey } from '../../i18n/script'
 
 /**
  * 任務設計師的面板（UI 15.2.4；QD-5；dev/adr/0125）：玩家寫需求、選線的種類與區 → 看大綱（可以改）→ 下一步 → 放進編輯器（新增，還沒存）。
@@ -39,13 +40,13 @@ const allNpcs = computed(() => (ed.view.kinds.npc ?? []).map(nameOf))
 /** 點名的人可以挑誰：已選的區裡的人（沒選區就是全部；引擎的 designerPeopleChoices）；已經點名的一定留在最前面（區改了也還看得到、取消得掉）；搜尋框照名字、id、本業篩 */
 const peopleQuery = ref('')
 const peopleChoices = computed(() => designerPeopleChoices(ed.view, form.districts))
-/** 已點名的人（留在最前面）與其餘的人（照區分組；搜尋也比對區名，引擎的 designerPeopleGroups） */
+/** 已點名的人（留在最前面）與其餘的人（照區分組；搜尋也比對區名，引擎的 designerPeopleGroups；繁簡不分，和 ⌘K 同一把比對鍵） */
 const pickedPeople = computed(() => {
   const info = new Map(peopleChoices.value.map(r => [r.id, r]))
   const names = new Map(allNpcs.value.map(n => [n.id, n.name]))
   return form.people.map(id => ({ id, name: names.get(id) ?? id, note: info.get(id)?.note ?? '' }))
 })
-const peopleGroups = computed(() => designerPeopleGroups(ed.view, form.districts, peopleQuery.value)
+const peopleGroups = computed(() => designerPeopleGroups(ed.view, form.districts, peopleQuery.value, textKey)
   .map(g => ({ ...g, rows: g.rows.filter(r => !form.people.includes(r.id)) })).filter(g => g.rows.length > 0))
 /** 畫面上列出的人（已點名的在最前面，再來照組） */
 const shownPeople = computed(() => [...pickedPeople.value, ...peopleGroups.value.flatMap(g => g.rows)])

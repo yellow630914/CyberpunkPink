@@ -701,7 +701,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         if (from.source === 'degree') return
         const haystack = from.source === 'judgment' ? judgmentText : from.source === 'player' ? playerText : null
         if (haystack === null) errors.push(`${at}.from.source：「${String(from.source)}」不是合法的來源，只能是 degree、judgment、player`)
-        else if (!quoteFound(from.quote, haystack)) errors.push(`${at}.from.quote：H14 依據的那段字（${typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'}）沒有出現在${from.source === 'judgment' ? ' <judgment> ' : ' <player> '}裡。照抄裡面的一段字，或改成 { "source": "degree" }（不寫 quote）`)
+        else if (!quoteFound(from.quote, haystack, k.textFold)) errors.push(`${at}.from.quote：H14 依據的那段字（${typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'}）沒有出現在${from.source === 'judgment' ? ' <judgment> ' : ' <player> '}裡。照抄裡面的一段字，或改成 { "source": "degree" }（不寫 quote）`)
       })
       if (errors.length) return { ok: false, errors }
       // 去不了的移動（街區在，但現在進不去：內海要從潛入進、只有自己的甲板進得去……）不整批退回重試：那一筆拿掉，換成一行「沒去成」的結果（0ds）

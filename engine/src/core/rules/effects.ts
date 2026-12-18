@@ -22,6 +22,8 @@ import { ChangeError } from '../state/changes'
 import type { Probe } from '../state/probe'
 import { clone } from '../util/clone'
 import { isRecord } from '../util/sanitize'
+import type { TextFold } from '../util/script'
+import { textHas } from '../util/script'
 
 export interface Effect {
   kind: string
@@ -61,6 +63,8 @@ export interface EffectCtx {
   clampAsked: boolean
   /** 玩家這一回合的輸入原文；asked 要對得上它 */
   playerInput?: string
+  /** 繁簡不分的比對鍵（k.textFold；dev/adr/0129）：asked 和輸入的原文對不上時比它（AI 照簡體的請求照抄玩家的話） */
+  textFold?: TextFold
   /** 這件事標了 combat：hp、load、afterglow 不受「不會讓人倒下或瀕死」的限制（EVENTS 2.4 節） */
   combat?: boolean
   /** 這一批是一次行動的結算：判定已經花掉的時間與行動種類的時間上限（分鐘）。time 效果合計之後連同判定的時間受上限管 */
@@ -160,24 +164,27 @@ export interface ResolvedEffects {
 }
 
 /** 這一筆要不要照上限夾。asked 對不上玩家輸入的，當成 AI 自己加的。 */
-export function shouldClamp(effect: Effect, ctx: Pick<EffectCtx, 'source' | 'clampAsked' | 'playerInput'>): boolean {
+export function shouldClamp(effect: Effect, ctx: Pick<EffectCtx, 'source' | 'clampAsked' | 'playerInput' | 'textFold'>): boolean {
   if (ctx.source === 'builtin') return false
   if (ctx.source === 'ai') return true
   if (ctx.clampAsked) return true
-  return !askedMatches(effect.asked, ctx.playerInput)
+  return !askedMatches(effect.asked, ctx.playerInput, ctx.textFold)
 }
 
 /** 這一筆夾到哪一級：內建的照寫的算；免夾的只擋格式的底線；其餘照上限。 */
-export function effectLevel(effect: Effect, ctx: Pick<EffectCtx, 'source' | 'clampAsked' | 'playerInput'>): EffectLevel {
+export function effectLevel(effect: Effect, ctx: Pick<EffectCtx, 'source' | 'clampAsked' | 'playerInput' | 'textFold'>): EffectLevel {
   if (ctx.source === 'builtin') return 'builtin'
   return shouldClamp(effect, ctx) ? 'cap' : 'floor'
 }
 
-/** asked 那段字要真的出現在玩家這一回合的輸入裡（字串比對，忽略頭尾空白）。 */
-export function askedMatches(asked: unknown, playerInput: string | undefined): boolean {
+/**
+ * asked 那段字要真的出現在玩家這一回合的輸入裡（字串比對，忽略頭尾空白）。給了比對鍵（k.textFold）時，原文對不上再比一次比對鍵：
+ * AI 的輸出語言是簡體時，請求裡玩家的話是轉成簡體的，AI 照抄的也是簡體（dev/adr/0129）。
+ */
+export function askedMatches(asked: unknown, playerInput: string | undefined, fold?: TextFold): boolean {
   if (typeof asked !== 'string' || !playerInput) return false
   const a = asked.trim()
-  return a.length > 0 && playerInput.includes(a)
+  return a.length > 0 && textHas(playerInput, a, fold)
 }
 
 export class EffectRegistry {

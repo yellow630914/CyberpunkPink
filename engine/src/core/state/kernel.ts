@@ -4,6 +4,7 @@
 import { registerCoreKinds } from '../content/kinds'
 import { ContentRegistry } from '../content/registry'
 import type { GameState } from '../types'
+import type { TextFold } from '../util/script'
 import type { TimeRules } from '../util/time'
 import { DEFAULT_TIME_RULES } from '../util/time'
 import { ChangeRegistry } from './changes'
@@ -29,6 +30,11 @@ export interface StateKernel {
    * 沒注入時 snapshot.take 不合法。核心傳進來的狀態 snapshots 已經放空（快照裡不再包快照）；函式不可以改它。
    */
   serialize?: (state: GameState) => string
+  /**
+   * 繁簡不分的比對鍵（core/util/script.ts；dev/adr/0129）：AI 回傳的名字、照抄的一段字和資料比對時，原文對不上就比它。
+   * 外殼注入（GameOptions.textFold；ui 給逐字轉成簡體），引擎自己不帶字典。沒注入時只比原文。
+   */
+  textFold?: TextFold
 }
 
 /** probe：要共用的探針（外殼重建 kernel 時傳同一個，探針的紀錄接得起來；M7-core-pack）。沒給就新建一個。 */

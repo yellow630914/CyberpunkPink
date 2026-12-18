@@ -6,7 +6,7 @@
 //   沒有附註的（深潛、永晝園直接寫 habit:<傾向>，或別的功能直接寫 cd_… 的）照表生效。附註只在得到與用掉「下一次」時寫，拿掉狀態時不寫（不必清；下一次得到時整個換掉）。
 
 import type { ActorId, Change, ContentEntry, Effect, GameState, GameTime, Kernel, PassiveEffect } from '../../core'
-import { HABIT_PREFIX, MINUTES_PER_DAY, SEGMENT_HOURS, clone, isId, isRecord, isSafeInt, liveConditions, segmentDayOf, toMinutes } from '../../core'
+import { HABIT_PREFIX, MINUTES_PER_DAY, SEGMENT_HOURS, clone, isId, isRecord, isSafeInt, liveConditions, matchByName, segmentDayOf, toMinutes } from '../../core'
 
 export const OWNER = 'condition'
 /** 狀態表的內容種類（規則包、可蓋）。 */
@@ -146,7 +146,12 @@ export interface CondRef {
   tag?: string
 }
 
-export function resolveRef(k: Pick<Kernel, 'content'>, ref: unknown): CondRef | null {
+/**
+ * 名字對列時，寫法完全相同的優先，沒有才比繁簡不分的比對鍵（k.textFold；dev/adr/0129：AI 的輸出語言是簡體時，效果 condition 的 id 寫的是簡體的名字）；
+ * 只靠比對鍵對上的要只有一列才算。
+ * 對到的照舊回列的 id（身上記的是 id，不是 AI 寫的字）。
+ */
+export function resolveRef(k: Pick<Kernel, 'content' | 'textFold'>, ref: unknown): CondRef | null {
   if (typeof ref !== 'string' || !ref.trim() || !k.content.hasKind(KIND)) return null
   if (ref.startsWith(HABIT_PREFIX)) {
     const tag = ref.slice(HABIT_PREFIX.length)
@@ -155,7 +160,9 @@ export function resolveRef(k: Pick<Kernel, 'content'>, ref: unknown): CondRef | 
   }
   const byId = k.content.get<ConditionDef>(KIND, ref)
   if (byId) return byId.param ? null : { row: byId, id: byId.id }
-  const byName = conditionDefs(k).find((r) => r.name === ref)
+  const hits = matchByName(conditionDefs(k), ref, (r) => r.name, k.textFold)
+  // 寫法一樣的照舊取第一列；只靠比對鍵對上的要只有一列（乾／幹這類兩列撞在一起不猜）
+  const byName = hits.length === 1 || hits[0]?.name === ref ? hits[0] : undefined
   return byName && !byName.param ? { row: byName, id: byName.id } : null
 }
 

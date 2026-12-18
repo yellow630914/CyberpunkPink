@@ -44,6 +44,7 @@ import { sanitizeRules } from '../core/state/saveRules'
 import { tagsAllowed } from '../core/rules/versions'
 import { clone, readGuard, replaceInPlace } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
+import type { TextFold } from '../core/util/script'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
 import type { ChainEnv, ChainStatus, StepRecord, StepRequest, TextPhaseEnd } from './ai/chain'
 import { ChainRegistry, ChainRun, TEXT_PHASE_TASKS } from './ai/chain'
@@ -158,6 +159,12 @@ export interface GameOptions {
   promptHistory?: unknown
   /** 玩家目前用的提示詞組（cpp-promptset；存在瀏覽器）。照原樣用，只清結構；之後用 Game.prompts.use 換 */
   promptset?: unknown
+  /**
+   * 繁簡不分的比對鍵（0ks-engine；dev/adr/0129；core/util/script.ts）：ui 注入逐字轉成簡體（ui/src/i18n/script.ts 的 textKey），引擎不 import 字典。
+   * 放進每一個 kernel（k.textFold，換包重建的也一樣）：AI 回傳的名字、照抄的一段字對不上資料的原文時比它。不分 AI 的輸出語言一律注入（原文先比，對得上的照舊）。
+   * 沒給時只比原文
+   */
+  textFold?: TextFold
 }
 
 /**
@@ -455,6 +462,8 @@ export class Game {
   private readonly features: Feature[]
   private readonly builtin: Array<ContentPack | WorldPack>
   private readonly strictMode: boolean
+  /** 繁簡不分的比對鍵（GameOptions.textFold）：每一個接上的 kernel 都帶 */
+  private readonly textFold: TextFold | undefined
   /** 實際套上的玩家的包（開局、換包時存檔記這個；讀檔時存檔另外留著找不到的包，見 packsAfterLoad） */
   private appliedPacks: PackRef[]
   private report: LoadReport
@@ -464,6 +473,7 @@ export class Game {
     this.features = opts.features ?? []
     this.builtin = opts.content ?? []
     this.strictMode = opts.strict ?? false
+    this.textFold = typeof opts.textFold === 'function' ? opts.textFold : undefined
     this.probe = opts.probe ?? new Probe()
     // 內建的包出錯照舊整批丟出；玩家的包逐筆剔除（shell/packs.ts）
     const world = loadWorld({ features: this.features, builtin: this.builtin, packs: opts.packs ?? [], probe: this.probe })
@@ -559,6 +569,8 @@ export class Game {
     k.strict = this.strictMode
     // 變更 snapshot.take 存快照用的序列化函式：外殼注入，內容就是戰鬥開打前存快照的那一份文字（dev/adr/0016 第二節）
     k.serialize = snapshotText
+    // 繁簡不分的比對鍵（dev/adr/0129）：外殼注入，換包重建的 kernel 也帶
+    if (this.textFold) k.textFold = this.textFold
     // 提示詞的變數：外殼內建的幾個（主角、日期、時刻、時段、所在地；M7-core-prompts）
     registerBuiltinVars(k)
     // 注入配方的資料種類：外殼內建的幾類（主角、出場的人、所在地、上一段的結尾；功能登記過同名的就用功能的；dev/adr/0027 第六節）

@@ -165,6 +165,7 @@ import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } fr
 import { hoursShown } from '../lib/hoursShown'
 import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
+import { textKey } from '../i18n/script'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
 import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak, ImageBlock, ImageUsage, ImageWriting, SaveImage } from '@engine/src'
@@ -370,7 +371,8 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = true): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...features], content: [...(formal ? FORMAL_CONTENT : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  // textFold：繁簡不分的比對鍵（0ks-engine；dev/adr/0129）：AI 回傳的名字、照抄的一段字對資料時用，不分 AI 的輸出語言一律給
+  const build = (extra: ContentPack[] = [], features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = true): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...features], content: [...(formal ? FORMAL_CONTENT : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value), textFold: textKey })))
   // 最後一次交給引擎的 AI 設定（引擎的形狀；setAi 時存）：換世界、開新局重建 Game 時一併補上，任務指到哪個來源、AI 總開關才不會退回預設（待修清單 0a）
   let aiNow: Record<string, unknown> | null = null
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); if (aiNow !== null) g.setAiSettings(JSON.parse(JSON.stringify(aiNow))); return g }

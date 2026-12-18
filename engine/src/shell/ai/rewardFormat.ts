@@ -15,6 +15,8 @@ import type { GameState } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import { formatAmount } from '../../core/util/money'
 import { isRecord, isSafeInt } from '../../core/util/sanitize'
+import type { TextFold } from '../../core/util/script'
+import { matchByName, textHas } from '../../core/util/script'
 import type { MoveSpot } from '../../features/world/names'
 import { movePlaces, moveSpots } from '../../features/world/names'
 import { localOffer } from '../../features/trade'
@@ -42,12 +44,16 @@ const SOURCE_ALIASES: Readonly<Record<string, string>> = {
 /** 這一次會寫到的人最多列幾位（<people>）。 */
 export const REWARD_PEOPLE_MAX = 8
 
-/** 照抄的比對：拿掉空白與常見的標點之後再比（模型常把引號、句號一起抄進來或漏掉）。空的不算對上。 */
+/**
+ * 照抄的比對：拿掉空白與常見的標點之後再比（模型常把引號、句號一起抄進來或漏掉）。空的不算對上。
+ * 給了比對鍵（k.textFold；dev/adr/0129）時，原文對不上再比一次比對鍵：AI 的輸出語言是簡體時，請求裡的 <player>、<settle>、<said> 是轉成簡體的，
+ * AI 照抄的也是簡體，而引擎拿來比的是原文（繁體）。
+ */
 const squash = (s: string): string => s.replace(/[\s，。、！？；：「」『』（）()《》〈〉…—\-,.!?;:"'“”‘’]/g, '')
-export function quoteFound(quote: unknown, haystack: string): boolean {
+export function quoteFound(quote: unknown, haystack: string, fold?: TextFold): boolean {
   if (typeof quote !== 'string') return false
   const q = squash(quote)
-  return q.length > 0 && squash(haystack).includes(q)
+  return q.length > 0 && textHas(squash(haystack), q, fold)
 }
 
 export interface RewardOutputOpts {
@@ -316,7 +322,7 @@ const INT_FIELDS = ['amount', 'qty'] as const
  *   照人分開記的量表（keyed: npc）沒寫 key、而 <people> 只有一位：補成他。
  * 回傳新的物件（不改 raw）；raw 不是物件或陣列時原樣回傳。
  */
-export function normalizeReward(k: Pick<Kernel, 'meters'>, raw: unknown, ctx: RewardNormalizeCtx): unknown {
+export function normalizeReward(k: Pick<Kernel, 'meters' | 'textFold'>, raw: unknown, ctx: RewardNormalizeCtx): unknown {
   const root = Array.isArray(raw) ? { items: raw } : raw
   if (!isRecord(root) || !Array.isArray(root.items)) return raw
   const legal = REWARD_SOURCES[ctx.form].filter((s) => !(ctx.form === 'scene' && s === 'player' && !ctx.said))
@@ -324,9 +330,10 @@ export function normalizeReward(k: Pick<Kernel, 'meters'>, raw: unknown, ctx: Re
   const where: Record<string, string> = ctx.form === 'general'
     ? { judgment: ctx.judgment ?? '', player: ctx.player ?? '' }
     : { log: (ctx.lines ?? []).join('\n'), ...(ctx.said ? { player: ctx.said } : {}) }
+  // 名字換成 id：寫法一樣的優先，再來繁簡不分（k.textFold）；只有一位對得上才換
   const byName = (v: unknown): unknown => {
     if (typeof v !== 'string' || ctx.people.some((p) => p.id === v)) return v
-    const hit = ctx.people.filter((p) => p.name === v.trim())
+    const hit = matchByName(ctx.people, v.trim(), (p) => p.name, k.textFold)
     return hit.length === 1 ? hit[0]!.id : v
   }
   const items = root.items.map((it) => {
@@ -342,7 +349,7 @@ export function normalizeReward(k: Pick<Kernel, 'meters'>, raw: unknown, ctx: Re
     f.source = named
     // 引用的來源：照抄的那段字實際在哪一個來源裡（不看空白與標點）
     const quoted = typeof f.quote === 'string' && f.quote.trim() !== ''
-    const holds = (s: string): boolean => where[s] !== undefined && quoteFound(f.quote, where[s]!)
+    const holds = (s: string): boolean => where[s] !== undefined && quoteFound(f.quote, where[s]!, k.textFold)
     const found = quoted ? legal.find((s) => s !== plain && holds(s)) : undefined
     if (!legal.includes(named)) {
       if (found) f.source = found

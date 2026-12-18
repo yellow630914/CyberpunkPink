@@ -2,8 +2,9 @@
 // 本專案的世界書與提示詞本來就是繁體：輸出繁體時什麼都不用做（Elondia 的「簡體世界書轉繁體」那一步不需要）；
 // 輸出簡體時整份請求（system、各段、訊息）逐字轉成簡體，AI 看到的全是同一種寫法，名字也會照著寫。
 // 在服務商這一層轉：引擎組好的請求原樣不動，AI 回傳的文字也原樣交回去（存什麼就是什麼）。
+// AI 工坊的預覽與試跑顯示的請求照同一個轉法（toOutputPreview、toOutputTrial），看到的就是實際送出的內容。
 
-import type { AiRequest, Provider, ProviderFactory, ProviderId } from '@engine/src'
+import type { AiRequest, PreviewView, PromptPreview, Provider, ProviderFactory, ProviderId, TrialResult } from '@engine/src'
 import { toSimplifiedText } from './script'
 
 export type OutputLanguage = 'zh-Hant' | 'zh-Hans'
@@ -35,6 +36,29 @@ export function toOutputRequest(req: AiRequest, lang: OutputLanguage): AiRequest
       content: t(m.content),
       ...(m.parts ? { parts: m.parts.map((p) => ({ ...p, text: t(p.text) })) } : {}),
     })),
+  }
+}
+
+/**
+ * AI 工坊的預覽照實際送出的寫法（0ks-engine）：輸出簡體時，每一塊的文字（rows[].text）與請求（preview.request）照 toOutputRequest 轉；
+ * 字數、預算不重算（逐字轉，長度不變）。輸出繁體時原物傳回。引擎排出來的那一份不動（回傳新的物件）。
+ */
+export function toOutputPreview<T extends PreviewView & { preview: PromptPreview }>(view: T, lang: OutputLanguage): T {
+  if (lang !== 'zh-Hans') return view
+  return {
+    ...view,
+    rows: view.rows.map((r) => ({ ...r, text: toOutputText(r.text, lang) })),
+    preview: { ...view.preview, request: toOutputRequest(view.preview.request, lang) },
+  }
+}
+
+/** 試跑的結果裡「這一次送的請求」也照實際送出的寫法（同 toOutputPreview；回答與檢查照 AI 回的原樣）。 */
+export function toOutputTrial(result: TrialResult, lang: OutputLanguage): TrialResult {
+  if (lang !== 'zh-Hans' || !result.request) return result
+  const q = result.request
+  return {
+    ...result,
+    request: { ...q, system: toOutputText(q.system, lang), user: toOutputText(q.user, lang), rows: q.rows.map((r) => ({ ...r, text: toOutputText(r.text, lang) })) },
   }
 }
 

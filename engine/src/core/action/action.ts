@@ -208,7 +208,8 @@ export function sanitizeJudgment(k: ActionKernel, state: GameState, pending: Act
   if (errors.length) return { judgment: null, errors, clamps }
 
   // 玩家明說要的（附 asked 而且對得上輸入），設定關著時不受三條限制
-  const free = !opts.clampAsked && askedMatches(raw.asked, pending.input.text)
+  // asked 對玩家的話：原文對不上再比繁簡不分的比對鍵（k.textFold；dev/adr/0129）
+  const free = !opts.clampAsked && askedMatches(raw.asked, pending.input.text, k.textFold)
 
   let dc = raw.dc === undefined ? pending.refDc : Math.round(raw.dc as number)
   if (!free && Math.abs(dc - pending.refDc) > DC_WINDOW) {
