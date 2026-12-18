@@ -34,7 +34,6 @@ import { constructFactoryFieldProblems, constructShopFieldProblems, installBody 
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { startSlots } from './start'
-import { layeredScriptProblems } from './state'
 import { installEffects } from './effects'
 import { installEscort } from './escort'
 import { installKinds } from './kinds'
@@ -90,9 +89,8 @@ export const deckFeature: Feature = {
   },
 
   // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下
-  // 腳本暫時不收只寫分層的 use（0km-FU2；state.ts 的 layeredScriptProblems，工單 0km-FU2-net 拿掉）
   ready(k) {
-    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k), ...constructFactoryFieldProblems(k), ...layeredScriptProblems(k)]
+    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k), ...constructFactoryFieldProblems(k)]
     if (problems.length > 0) throw new ContentError(problems)
   },
 }

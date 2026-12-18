@@ -57,7 +57,10 @@ describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用�
   })
 
   for (const item of BATTLE_CONSUMABLES) {
-    const modes = item.use!.modes ?? ['meat']
+    // 0km-FU2-net：十件腳本寫成只寫分層的 use: { meat, net }（modes 由層決定）。它們的現實那一半要有 quickhack 標籤的單位才用得了（0km-W14 的測試驗），這裡只走內海那一半
+    const use = item.use as { modes?: string[]; meat?: unknown; net?: { effects: unknown[] } }
+    const layered = use.modes === undefined && (use.meat !== undefined || use.net !== undefined) && !('ap' in use)
+    const modes = use.modes ?? (layered ? (['net'] as string[]) : ['meat'])
     it(`${item.id}（${item.name}）：${modes.join('、')} 戰場的行動列出它`, () => {
       if (modes.includes('meat')) {
         const a = meat([one({ weapon: 'pistol', ap: AP, quick: quick([item.id]) }), one({ weapon: 'smg' }, 2)], [foe(), foe()])
@@ -75,7 +78,7 @@ describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用�
         const def = a.k.battle.getAction('net_script')!
         expect(def.blocks?.(a.run(), u) ?? []).toEqual([])
         // 追蹤度的腳本在沒有追蹤度的場地灰掉（這裡的場地沒有）；其餘至少一個目標可用
-        if (!item.use!.effects.some((e) => (e as { op: string }).op === 'net.trace')) {
+        if (!(layered ? use.net! : (item.use as { effects: unknown[] })).effects.some((e) => (e as { op: string }).op === 'net.trace')) {
           const opts = def.targets!(a.run(), u).filter((t) => t.blocks.length === 0)
           expect(opts.length, item.id).toBeGreaterThan(0)
         }

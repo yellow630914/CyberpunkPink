@@ -58,9 +58,11 @@ def _use(ap, target, effects, modes, ap_other=None, meat=None) -> dict:
     u: dict = {'ap': ap}
     if ap_other is not None:
         u['ap_other'] = ap_other
+    if meat is not None:
+        # 0km-W14 的現實那一半；0km-FU2-net 起寫成正式的只寫分層 { meat, net }（use 本身不留，不寫 modes；層決定哪個戰場用）
+        assert list(modes) == ['net'], modes
+        return {'meat': meat, 'net': {**u, 'target': target, 'effects': effects}}
     u.update({'target': target, 'modes': list(modes), 'effects': effects})
-    if meat is not None:   # 0km-W14：用法分層（0km-W12）：use 本身是內海一半，use.meat 蓋過現實一半
-        u['meat'] = meat
     return u
 
 
@@ -173,7 +175,7 @@ _put('it_noise_pack', f'{SEC_CONS} 表列 it_noise_pack；示意世界 engine/da
 # 都帶標籤 script（甲板認腳本的依據：features/deck 的 SCRIPT_TAG）；use.modes 只寫 net：內海的「腳本」行動（net_script）從快取格列出來。
 # 現實當成快駭用的那一段：一件物品的 use 只有一組效果，內海與現實的做法不同（net.jam 在現實會掛內海的構裝停用），不能一份寫兩邊；
 # 現實的快駭由 quickhack 種類的程式承擔（正式包的 cs_*），這裡不重複寫。每一件有現實段的腳本各記一筆。
-# 0km-W14：內海與現實的效果不同的腳本，現實那一半寫成 use.meat（用法分層，0km-W12；DATA 7.9）。只有「戰鬥中沒有效果」的迴圈攝影機與誤報沒有現實一半（同名快駭 cs_loop_camera、cs_false_alarm 的說明都寫「戰鬥中沒有效果」）。
+# 0km-W14：內海與現實的效果不同的腳本，現實那一半寫成 use.meat（用法分層，0km-W12；DATA 7.9）；0km-FU2-net 起整件寫成只寫分層的 use: { meat, net }（內海那一半在 use.net，不再是 use 本身加 modes）。只有「戰鬥中沒有效果」的迴圈攝影機與誤報沒有現實一半（同名快駭 cs_loop_camera、cs_false_alarm 的說明都寫「戰鬥中沒有效果」）。
 _REAL_GAP = ('engine-gap', '現實：……（當成快駭用時的效果）',
              '同名快駭（cs_loop_camera、cs_false_alarm）的說明寫「戰鬥中沒有效果」：現實那一半只剩戰鬥外的攝影機與警報，戰鬥的道具行動沒有東西可做，所以沒有寫 use.meat')
 _SCRIPT_TAGS = ['script']

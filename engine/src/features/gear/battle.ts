@@ -1,10 +1,10 @@
 // L6 裝備：帶進戰鬥（loadout）與戰鬥結束時用掉的快取格（onEnd）。EQUIPMENT 4.1 節：戰鬥中只能用快取格裡的道具。
 // 護甲不在這裡回傳：它是衍生數值 armor，戰鬥的單位自己讀（回傳了會算兩次）。
-// 內海（M6-data-seams 第 5 項）：槍械不帶；快取格只帶「這個戰場用得上」的消耗品（物品的 use.modes 含這個戰場，例：雜訊包），
+// 內海（M6-data-seams 第 5 項）：槍械不帶；快取格只帶「這個戰場用得上」的消耗品（明寫給這個戰場的：use.modes 含這個戰場，或 use.net 那一層有寫；0km-FU2-net；例：雜訊包），
 //   沒有甲板的人也用得到（netcombat 的「腳本」動作讀單位的快取格）。腳本（標籤 script）不從這裡帶：腳本歸甲板（features/deck），兩邊都帶會算兩次。
 
 import type { ActorId, Change, GameState, ItemEntry, Kernel } from '../../core'
-import { countItem, modeOf } from '../../core'
+import { countItem, isRecord, itemUseFor, modeOf } from '../../core'
 import { carriedBattleWeapons } from './numbers'
 import { OWNER, fitQuick, gearOf, quickCapacity } from './model'
 
@@ -13,14 +13,18 @@ const SCRIPT_TAG = 'script'
 /** 戰鬥中一包可以用幾次的道具，單位的 uses 計數鍵前綴（features/combat 的物品動作寫、這裡讀；約定的字串，不 import 別的功能）。 */
 const DOSE = 'dose:'
 
-/** 快取格裡這個戰場用得上的那幾格（現實：整份；別的戰場：use.modes 含這個戰場、而且不是腳本的消耗品，加上內海的守衛程式 drone.net）。 */
+/** 快取格裡這個戰場用得上的那幾格（現實：整份；別的戰場：這個戰場用得了（itemUseFor）而且是明寫給這個戰場的——use.net 那一層有寫，或 use.modes 含這個戰場——、不是腳本的消耗品，加上內海的守衛程式 drone.net）。 */
 export function quickFor(k: Pick<Kernel, 'content'>, quick: ReadonlyArray<{ item: string; qty: number }>, modeId: string): Array<{ item: string; qty: number }> {
   if (modeOf(k.content, modeId)?.layer === 'meat') return quick.map((q) => ({ ...q }))
   return quick.filter((q) => {
     const e = k.content.get<ItemEntry>('item', q.item)
     // 內海的守衛程式（drone.net）也帶進去（M7-engine-D；summons 在 unit.ready 把它變成一個）
     if (e?.drone?.net === true) return true
-    return !!e?.use?.modes?.includes(modeId) && !(e.tags ?? []).includes(SCRIPT_TAG)
+    if (!e || (e.tags ?? []).includes(SCRIPT_TAG) || !itemUseFor(k.content, e, modeId)) return false
+    // 沒寫 modes 的一般道具照舊不帶：要明寫給這個戰場（use 的這一層，或 use.modes）
+    const layer = modeOf(k.content, modeId)?.layer
+    const raw = e.use as unknown as Record<string, unknown>
+    return (!!layer && isRecord(raw[layer])) || !!e.use?.modes?.includes(modeId)
   }).map((q) => ({ ...q }))
 }
 

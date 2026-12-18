@@ -198,8 +198,11 @@ class HandedFromW12(unittest.TestCase):
             self.assertEqual(m['tag_required'], 'quickhack', i)
             self.assertEqual(m['target'], 'foe', i)
             self.assertTrue(m['effects'], i)
-            # 內海那一半（use 本身）沒被蓋掉
-            self.assertEqual(self.it[i]['use'].get('modes'), ['net'], i)
+            # 0km-FU2-net：只寫分層 { meat, net }：use 本身沒有 ap／target／effects／modes，內海那一半在 use.net
+            u = self.it[i]['use']
+            self.assertEqual(sorted(u), ['meat', 'net'], i)
+            self.assertNotIn('modes', u['net'], i)
+            self.assertTrue(u['net']['effects'] and u['net']['target'] and u['net']['ap'], i)
 
     def test_scripts_without_a_meat_half_are_the_battle_noop_ones(self):
         # 迴圈攝影機、誤報：同名快駭「戰鬥中沒有效果」，現實那一半沒有東西可做

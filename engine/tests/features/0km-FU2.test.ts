@@ -1,6 +1,6 @@
 // 驗收測試：工單 0km-FU2「核心與道具的收尾」；dev/adr/0128；docs/systems/DATA.md 7.9 節「道具在戰鬥中的用法」。不變式（待編號）見 dev/invariants.md 末尾。
 // 一、核心的 item.use 收只寫分層的寫法（{ meat?, net? }，每一層是一份完整的用法）；讀的人經核心的 itemUseFor 取這個戰場的那一份（combat 的使用道具、cyberware 的藥泵、netrun 探索中降追蹤度）。
-//     腳本暫時要寫 use 本身（deck 的 ready 擋；內海的戰鬥改讀 itemUseFor 是工單 0km-FU2-net，驗收測試在 engine/tests/pending/0km-FU2-net.test.ts）。
+//     腳本（標籤 script）也能只寫分層（內海的戰鬥與 gear 的快取格也讀 itemUseFor：工單 0km-FU2-net，驗收測試 tests/features/0km-FU2-net.test.ts）。
 // 二、防掃描的義體那一半：掃橋（cyberware 的 scanAnswer）讀衍生數值 scan_block，本來掃得到的義體裡最小的 N 件不列（一樣大照 uid）。
 // 三、錄影紀錄：成人場景結束的結果帶 recording: true（0kn-S5）時，media 多記一則「場景裡的鏡頭」（固定機位、主角拍、等級 1）。
 // 四、構裝後門鑰匙燒掉最後一件時，甲板槽上記著它的格子也清掉（deck 的效果 deck_unslot；netrun 的 spendKey 用名字請它）。
@@ -154,10 +154,10 @@ describe('一、核心的 item.use 收只寫分層的寫法（dev/adr/0128 第�
     expect(traceItemsOf(g.k, g.state).map((x) => [x.id, x.amount])).toEqual([['it_noise_net', -10], ['it_noise_plain', -5], ['it_noise_mixed', -3]])
   })
 
-  it('腳本（script 標籤）暫時要寫 use 本身：只寫分層的載入時擋下（deck 的 ready；內海的戰鬥還直接讀 use 本身，工單 0km-FU2-net 拿掉）', () => {
+  it('腳本（script 標籤）只寫分層的也載得進來（use 本身＋use.meat 的寫法照舊；0km-FU2-net 拿掉 deck 的暫時檢查）', () => {
     const pack = (e: Rec): ContentPack => ({ id: 'fu2_script', content: { item: [e] } } as never)
     const layered = item('it_script_layered', '分層腳本', { tags: ['script'], use: { meat: { ap: 1, target: 'self', effects: HEAL(1) }, net: { ap: 1, target: 'self', effects: VENT(1) } } })
-    expect(() => makeGame({ features: [characterFeature, deckFeature], content: [pack(layered)] })).toThrow(/item\/it_script_layered.*0km-FU2-net/)
+    expect(() => makeGame({ features: [characterFeature, deckFeature], content: [pack(layered)] })).not.toThrow()
     // 寫 use 本身（內海那一半）＋ use.meat 的腳本照舊載得進來；不是腳本的只寫分層道具也照舊
     const mixed = item('it_script_mixed', '腳本', { tags: ['script'], use: { ap: 1, target: 'self', modes: ['net'], effects: VENT(1), meat: { ap: 2, target: 'self', effects: HEAL(1) } } })
     expect(() => makeGame({ features: [characterFeature, deckFeature], content: [pack(mixed)] })).not.toThrow()

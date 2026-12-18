@@ -5,8 +5,8 @@
 //   （技能圈的工具構裝在 tools.ts，換檔在 sync.ts；釘住、拔線、投降是下一張工單）
 // 只用核心的基本動作（run.attack、hurtCover、spend…）與唯讀的 BattleView；RAM 的花費由行動的 cost 交給核心扣，行動自己不扣。
 
-import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
-import { ALSO_PICK, BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, areaPick, areaSlots, distance, otherSide, unitAt, unitTag, unitsOf, weaponFxOf, wielded } from '../../core'
+import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, ItemUseDef, Kernel } from '../../core'
+import { ALSO_PICK, BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, areaPick, areaSlots, distance, itemUseFor, otherSide, unitAt, unitTag, unitsOf, weaponFxOf, wielded } from '../../core'
 import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, constructLabel, isJamSlot, isJammed, netcombatRules } from './model'
 import { gearOk, gearShort, jamParams, traitNum } from './construct'
 import { traceOf } from './out'
@@ -264,17 +264,18 @@ const swap: BattleActionDef = {
 }
 
 // 腳本：快取格裡帶進來的一次性程式（物品的 use）。做法同現實的使用道具：用掉一支、效果照 use.effects、對誰用看 use.target。
+// 用的是這個戰場的那一份（核心的 itemUseFor：use.net 那一層，或沒有那一層時的 use 本身；0km-FU2-net），用不了的不列。
 // 單位的快取格有兩個來源：甲板帶的腳本（features/deck），與快取格裡這個戰場用得上的消耗品（features/gear，例：雜訊包，沒有甲板也帶得進來；M6-data-seams）
-type Script = { slot: { item: string; qty: number }; entry: ItemEntry & { use: NonNullable<ItemEntry['use']> } }
+type Script = { slot: { item: string; qty: number }; entry: ItemEntry; use: ItemUseDef }
 
 function scriptsOf(view: Pick<BattleView, 'k' | 'battle'>, u: BattleUnit): Script[] {
   const out: Script[] = []
   for (const slot of u.quick) {
     if (slot.qty <= 0) continue
     const entry = view.k.content.get<ItemEntry>('item', slot.item)
-    if (!entry?.use) continue
-    if (entry.use.modes && !entry.use.modes.includes(view.battle.mode)) continue
-    out.push({ slot, entry: entry as Script['entry'] })
+    const use = entry ? itemUseFor(view.k.content, entry, view.battle.mode) : undefined
+    if (!entry || !use) continue
+    out.push({ slot, entry, use })
   }
   return out
 }
@@ -288,12 +289,12 @@ const cellsOf = (side: 'ally' | 'foe'): BattleTarget[] => Array.from({ length: B
 function scriptAim(view: BattleView, u: BattleUnit, s: Script, t: BattleTarget): { applies: boolean; why: string | null } {
   const aim = scriptAimOf(view, u, s, t)
   // 降追蹤度的腳本與物品（雜訊包、本子橡皮擦；效果 net.trace）：這一場沒有追蹤度（battle.field.trace 不是數字）就灰掉（M6-trace-scope）
-  if (aim.applies && aim.why === null && s.entry.use.effects.some((e) => e.op === 'net.trace') && traceOf(view.battle) === undefined) return { applies: true, why: '這裡沒有追蹤度。' }
+  if (aim.applies && aim.why === null && s.use.effects.some((e) => e.op === 'net.trace') && traceOf(view.battle) === undefined) return { applies: true, why: '這裡沒有追蹤度。' }
   return aim
 }
 
 function scriptAimOf(view: BattleView, u: BattleUnit, s: Script, t: BattleTarget): { applies: boolean; why: string | null } {
-  const use = s.entry.use
+  const use = s.use
   if ('unit' in t) {
     const x = view.battle.units[t.unit]
     if (!x) return { applies: false, why: null }
@@ -331,7 +332,7 @@ const script: BattleActionDef = {
     if (!list.length) return []
     return [{
       key: 'item', label: '跑哪一支腳本', kind: 'choice', required: list.length > 1,
-      options: list.map((x) => ({ value: x.slot.item, label: `${x.entry.name} ×${x.slot.qty}`, blocks: [] as string[], hint: { qty: x.slot.qty, target: x.entry.use.target } })),
+      options: list.map((x) => ({ value: x.slot.item, label: `${x.entry.name} ×${x.slot.qty}`, blocks: [] as string[], hint: { qty: x.slot.qty, target: x.use.target } })),
     }]
   },
   targets: (view, u) => {
@@ -366,7 +367,7 @@ const script: BattleActionDef = {
     if (aim.why) throw new BattleBlocked([aim.why])
     const unit = 'unit' in target ? run.unit(target.unit) : undefined
     run.say(`${u.name} 跑${found.entry.name}${unit && unit.id !== u.id ? `，用在${unitTag(unit)}身上` : ''}。`, 'item', { unit: u.id, item: found.slot.item, target }, u)
-    run.effects(found.entry.use.effects, { user: u, target, source: { kind: 'item', id: found.slot.item, name: found.entry.name }, pick: input.pick ?? {} })
+    run.effects(found.use.effects, { user: u, target, source: { kind: 'item', id: found.slot.item, name: found.entry.name }, pick: input.pick ?? {} })
     found.slot.qty -= 1
     if (found.slot.qty <= 0) u.quick = u.quick.filter((q) => q.qty > 0)
   },

@@ -1791,10 +1791,10 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 - **道具在戰鬥中的用法 0km-W12 加的**（0km-plan 2 G11、3.24、3.27；`features/combat/items.ts` 與 `features/gear/battleuse.ts` 載入時查格式；核心的 item 種類查 `use` 的形狀：use 本身與每一層的 ap、ap_other、target、range、effects，0km-FU2；needs、tag_required 與效果的種類由功能查）：
   - **用法分層 `use.meat`、`use.net`**（0km-FU2 起核心也收只寫分層的；dev/adr/0128 第一節）。`use` 有三種寫法：
     - **use 本身**：`{ ap, target, effects, ap_other?, range?, modes?, needs?, tag_required? }`，照 `modes` 決定哪個戰場用（沒寫是每個戰場）。
-    - **use 本身＋分層覆蓋**：上面那一份之外，再寫 `meat` 或 `net`（現實、內海）一份完整的用法 `{ ap, target, effects, ap_other?, range?, needs?, tag_required? }`，那個戰場就整份改用這一層。例：腳本的內海一半是 use 本身（`modes: ['net']`），現實一半寫 `use.meat`（`tag_required: 'quickhack'`）。
+    - **use 本身＋分層覆蓋**：上面那一份之外，再寫 `meat` 或 `net`（現實、內海）一份完整的用法 `{ ap, target, effects, ap_other?, range?, needs?, tag_required? }`，那個戰場就整份改用這一層。例：一般消耗品的現實一半是 use 本身（`modes: ['meat']`），內海一半寫 `use.net`。
     - **只寫分層**：`{ meat?: …, net?: … }`，至少一層，不寫 `modes`（由層決定）；沒寫的那一層的戰場用不了。例：`"use": { "meat": { "ap": 1, "target": "self", "effects": [{ "op": "heal", "amount": 2 }] }, "net": { "ap": 1, "target": "ally", "effects": [{ "op": "vent", "amount": 2 }] } }`。
     - use 本身的 ap、target、effects 只要寫了一個，就是前兩種寫法，三個都要寫。讀的程式一律經核心的 `itemUseFor(content, entry, 戰場)`（`engine/src/core/battle/itemUse.ts`）取這個戰場用的那一份，不直接讀 `use.ap`、`use.effects`。
-    - **暫時的限制**：腳本（標籤 `script`）還要寫 use 本身（前兩種），只寫分層的載入時擋下；內海的戰鬥帶快取格裡的一般道具，也還只看 use 本身的 `modes`（寫在 `use.net` 那一層的一般道具還帶不進內海）。內海的戰鬥改讀 `itemUseFor` 之後拿掉（工單 0km-FU2-net）。
+    - **帶進內海的快取格**：內海的戰鬥只帶「這個戰場用得了、而且明寫給這個戰場」的一般消耗品（`use.net` 那一層有寫，或 `use.modes` 含 `net`）；沒寫 `modes` 的一般道具（只寫 use 本身、或只寫現實那一層）照舊只帶進現實。腳本（標籤 `script`）由甲板帶，不從快取格帶。內海的「腳本」行動用的是這個戰場的那一份（`itemUseFor`）：腳本與一般消耗品都可以只寫分層。
   - **對別人用的條件 `use.needs: { status: [狀態 id…] }`**：目標要帶著其中一個狀態才用得了（只有 `target: foe`、`ally` 能寫）；不符合時灰掉並寫出「對方要帶著「…」才用得了。」。諦聽：`{ ap: 1, target: foe, range: [1, 1], modes: ['meat'], needs: { status: ['lose_turn'] }, effects: [{ op: 'status', status: 'listened' }] }`；`listened` 是 `mods.save −4`（近似「定力 −4」）。被制伏的人已經退出戰鬥，給不上狀態，所以條件寫不出「被制伏」。
   - **`uses` 放寬到一般消耗品與醫療包**：2～99。成人道具（有 `scene`）照舊要 `consumable: true`、最多 9；一般的消耗品戰鬥中每用一次記一劑（單位 `uses['dose:<物品>']`），戰後寫回計數器：標籤 `medkit` 的是 `kit_use:<物品>`（和戰鬥外急救共用，`aid.kit_uses` 預設 5），其餘是 `use:<物品>`。
   - **`battle_use`（飾品與工具）**：`{ ap: 0～3, target?: self | ally | foe（沒寫是 foe）, range?, per_battle?, per_turn?, needs?, name?, do: [戰鬥效果…] }`：戴著的飾品或背包裡有的工具在戰鬥中的動作（行動 `gear_use`，補給圈）；不是消耗品。例：`"battle_use": { "ap": 0, "per_turn": 1, "target": "foe", "do": [{ "op": "status", "status": "scanned" }] }`（手持掃描器）。
@@ -1810,7 +1810,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - **旗標型的被動數值**（背包的工具用 `{ stat, amount }` 給）：`bench_anywhere`（`features/craft` 定義，0～2：1 是工作台以外也能自己換零件，檢定 −2 並帶標籤 `off_bench`；2 是攜帶式工作台，不吃 −2）、`cyber_strip_anywhere`（`features/craft`，0～1：義體類成品不用工作台也能拆）、`no_bridge_log`（`features/gear` 定義，0～1：不留橋接紀錄；還沒有功能讀它）。
   - **目標標籤 `target:outsider`**：NPC 的旗標有 `outsider`（外地人）就發，不看勢力；翻譯耳夾的「對外地人交涉 +1」讀它。
   - **醫療包的 `uses`**：寫了 `uses`（2～99）的醫療包，戰鬥外急救的可用次數也讀它（`features/medical` 的 `kitTotal`，沒寫才用規則 `aid.kit_uses`）。
-  - **腳本的 `use.meat`**：`it_script_*` 的 `use` 是內海那一半，`use.meat` 寫現實那一半（`tag_required: 'quickhack'`，效果同名的快駭）；戰鬥中用的人單位要帶 `quickhack` 標籤（會駭客的人）才用得了，沒有的灰掉。
+  - **腳本的 `use.meat`**：`it_script_*` 有現實那一半的十件寫成只寫分層的 `use: { meat, net }`（0km-FU2-net 起；原本是 use 本身寫內海那一半、`use.meat` 寫現實那一半，兩種寫法核心都收），`use.net` 是內海那一半，`use.meat` 寫現實那一半（`tag_required: 'quickhack'`，效果同名的快駭）；戰鬥中用的人單位要帶 `quickhack` 標籤（會駭客的人）才用得了，沒有的灰掉。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
 
 ```json

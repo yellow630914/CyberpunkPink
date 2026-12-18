@@ -1,16 +1,15 @@
 // 驗收測試：dev/work/0km-FU2-net.md（cpp-feature）。內海的戰鬥讀道具用法改經核心的 itemUseFor，腳本也能只寫分層的 use。
 // 規格：dev/adr/0128 第一節；docs/systems/DATA.md 7.9 節「道具在戰鬥中的用法」。
-// 現況（0km-FU2 之後）：核心的 item 收只寫分層（{ meat?, net? }）的 use；combat、cyberware、netrun 都讀 itemUseFor。
-//   還沒改的兩處：features/netcombat/actions.ts 的 scriptsOf／scriptAim／net_script 直接讀 use 本身（只寫分層的腳本會讀到 undefined 而壞掉），
-//   features/gear/battle.ts 的 quickFor 在內海只帶 use.modes 含這個戰場的（有 use.net 那一層的帶不進去）；
-//   為了不壞，features/deck 的 ready 暫時擋只寫分層的腳本（state.ts 的 layeredScriptProblems），做完這張要拿掉。
-// 做完搬到 engine/tests/features/0km-FU2-net.test.ts（import 的相對路徑不變）。
+// 做完之後：features/netcombat/actions.ts 的 scriptsOf 讀 itemUseFor（腳本與快取格裡的消耗品都用這個戰場的那一份）；
+//   features/gear/battle.ts 的 quickFor 在內海帶「用得了而且明寫給這個戰場」的（use.net 那一層有寫，或 use.modes 含這個戰場）；
+//   features/deck 暫時擋只寫分層腳本的檢查拿掉了。不變式 3957–3959（dev/invariants.md）。
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { BattleTarget, BattleUnit, Kernel } from '../../src'
-import { performAction, readyFeatures } from '../../src'
+import type { ItemEntry } from '../../src'
+import { itemUseFor, performAction, readyFeatures } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { quickFor } from '../../src/features/gear'
@@ -90,5 +89,15 @@ describe('0km-FU2-net：內海的戰鬥讀 itemUseFor', () => {
     const target: BattleTarget = { unit: a.foe(1).id }
     performAction(a.run([...Array(60).fill(10)]), u, def, target, { action: 'net_script', target, pick: { item: 'it_fu2_patch' } })
     expect(a.foe(1).statuses.map((s) => s.id)).toContain('marked')
+  })
+
+  it('正式包的干擾彈寫成 { meat, net }：內海的「腳本」用 net 那一半（net.jam），現實用 meat 那一半（要有 quickhack）；快取格不從 gear 帶（甲板帶）', () => {
+    const a = net([{ item: 'it_script_jammer_1', qty: 1 }])
+    const e = a.k.content.get<ItemEntry>('item', 'it_script_jammer_1')!
+    expect(Object.keys(e.use as object).sort()).toEqual(['meat', 'net'])
+    expect(itemUseFor(a.k.content, e, 'net')?.effects.map((x) => x.op)).toEqual(['check', 'net.jam'])
+    expect(itemUseFor(a.k.content, e, 'meat')).toMatchObject({ tag_required: 'quickhack', target: 'foe' })
+    expect(pickItems(a, a.ally(1))).toContain('it_script_jammer_1')
+    expect(quickFor(a.k, [{ item: 'it_script_jammer_1', qty: 1 }], 'net')).toEqual([])
   })
 })

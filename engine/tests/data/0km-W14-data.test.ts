@@ -94,14 +94,18 @@ describe('0km-W14 資料：W12 交下來的', () => {
     for (const id of ['tool_shield_bag', 'acc_shield_arm_band', 'acc_port_cover_choker']) expect(item(id).effects, id).toContainEqual(expect.objectContaining({ stat: 'scan_block', amount: 1 }))
   })
 
-  it('有同名快駭的十四個腳本：十個有現實那一半 use.meat（要有 quickhack 才用得了）；迴圈攝影機與誤報同名快駭戰鬥中沒有效果，不寫', () => {
+  it('有同名快駭的十四個腳本：十個寫成 use: { meat, net }（現實那一半要有 quickhack 才用得了）；迴圈攝影機與誤報同名快駭戰鬥中沒有效果，不寫', () => {
     const scripts = [...ITEMS.values()].filter((e) => /^it_script_(jammer|cut_dose|reveal|resonance|loop_camera|false_alarm)_/.test(e.id))
     expect(scripts.length).toBe(14)
     const meat = scripts.filter((e) => e.use?.meat)
     expect(meat.length).toBe(10)
     for (const e of meat) {
       expect(e.use.meat, e.id).toMatchObject({ ap: 1, target: 'foe', tag_required: 'quickhack' })
-      expect(e.use.modes, e.id).toEqual(['net'])
+      // 0km-FU2-net：只寫分層 { meat, net }：use 本身沒有 ap／effects／modes，內海那一半在 use.net
+      expect(Object.keys(e.use).sort(), e.id).toEqual(['meat', 'net'])
+      expect(e.use.net, e.id).toMatchObject({ ap: 1, target: 'foe' })
+      expect(e.use.net.effects.length, e.id).toBeGreaterThan(0)
+      expect(e.use.net.modes, e.id).toBeUndefined()
     }
     for (const e of scripts.filter((s) => !s.use?.meat)) expect(e.id).toMatch(/loop_camera|false_alarm/)
     // 其餘四種（抹除、補 RAM、降溫、破解）沒有同名快駭，只有內海那一半
