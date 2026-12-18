@@ -17,6 +17,8 @@ import { fogOf } from '../lib/netrunView'
 import { pressE } from '../lib/here'
 import { gridTokens, personCells } from '../lib/peopleView'
 import { colonyCell, colonyOptions, deepSinkBars } from '../lib/outsideView'
+import ArtBackdrop from '../components/ArtBackdrop.vue'
+import { bgUrl, outsideBg } from '../lib/defaultArt'
 import type { Point } from '../data/types'
 
 /**
@@ -80,11 +82,14 @@ function onEnter() {
   const msg = pressE(opts.value)
   if (msg) ui.toast(msg, 'warn')
 }
+/** 地點背景（0kl）：群落與渡口照那一處（colony.site），過礁是暗礁、海域是深海（lib/defaultArt） */
+const artSrc = computed(() => (where.value ? bgUrl(outsideBg(where.value, colony.value?.site)) : null))
 const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back ? '暗礁的回程' : '暗礁的通路') : where.value === 'deep' ? `深海・${deep.value.sea?.name ?? ''}` : colony.value ? `${colony.value.wall ? '渡口' : colony.value.deep ? '更深處' : '群落'}：${colony.value.name}` : '牆外'))
 </script>
 
 <template>
-  <div class="screen">
+  <div class="screen" :class="{ 'art-on': artSrc }">
+    <ArtBackdrop :src="artSrc" />
     <StatusBar back :title="title" />
     <div v-if="!where" class="empty panel cut pad" data-empty>
       <p>現在不在牆外的任何一件事裡。</p>

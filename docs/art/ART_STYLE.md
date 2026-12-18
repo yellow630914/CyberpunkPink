@@ -7,7 +7,7 @@
 
 ## 1. 怎麼畫
 
-所有圖都是**手寫的向量與網頁**，不靠生圖模型。M7 的背景**不在遊戲裡生成**；背景與預設立繪都放在 repo 裡隨遊戲附。玩家自己用生圖功能生的圖（[PROMPTS](../systems/PROMPTS.md) 第 10 節）存在瀏覽器，不在存檔裡；匯出存檔時由玩家選要不要連圖一起帶（預設不帶）。
+地圖、圖標與介面是**手寫的向量與網頁**，不靠生圖模型。人物立繪與地點背景、首頁圖是使用者用外部工具生好、放進 repo 隨遊戲附的預設圖（0kl；第 7 節）：**遊戲裡不生成背景**，預設立繪也不在遊戲裡生。玩家自己用生圖功能生的圖（[PROMPTS](../systems/PROMPTS.md) 第 10 節）存在瀏覽器，不在存檔裡；匯出存檔時由玩家選要不要連圖一起帶（預設不帶）。
 
 | 種類 | 格式 | 為什麼 |
 |---|---|---|
@@ -228,3 +228,22 @@ node tools/art/render.mjs
 ## 6. 之後要畫的
 
 - ~~物品圖標的精緻版~~：不做（使用者 2026-12-16：用 ComfyUI 不一定比較好）。向量拼裝的第 3 層就是正式版；5.1 節的提示詞清單保留，給玩家自己想換時用。
+
+## 7. 預設美術的對照（0kl）
+
+預設圖放在 `ui/public/art/`，登記表在 `ui/src/lib/defaultArt.ts`（靜態清單，不在執行時探測檔案，所以沒有圖的人與地點不會 404）。帶標誌的宣傳版放 `dev/art-src/cover/`，不進遊戲。
+
+| 種類 | 位置 | 內容 | 規則 |
+|---|---|---|---|
+| 預設立繪 | `art/npc/<npc id>.webp`（1152×1536） | 121 位 NPC | 玩家自己生的圖一律優先；沒有玩家的圖、而且這個人在清單裡，立繪框與小頭像顯示預設圖；不在清單裡的人照舊顯示向量剪影（立繪框）或名字第一個字（小頭像）。「生成」照舊可以按。主角沒有預設圖。`npc_arashi`（嵐）的圖來源檔名是 `npc_ran` |
+| 地點背景 | `art/bg/bg_<名字>.webp`（2560×1440，33 張） | 見下 | 主畫面、子網、牆外與地點畫面鋪在最底下，用主題底色的漸層壓暗，面板略微透出；不影響文字對比。專屬圖優先於區的預設 |
+| 首頁 | `art/cover/` | 橫：`cover_title_main` 與 `cover_pc_{maimai,shiori,yuzu}.clean`；直：`cover_mb_{akari,jo,mashiro}.clean` | 每次打開隨機挑一張；寬 < 高用直的一組。都是不帶標誌的版本（首頁自己有標題字） |
+
+**地點背景怎麼對**（由專屬到預設）：
+
+1. 在中間人的店裡（設施的 npc）：阿蓮雜貨 `shop_lian`、半夢 `shop_hanmu`（夢露）、白手套 `shop_white_gloves`（千早）、久我的長椅 `shop_kuga_bench`、海棠樓 `shop_haitang_1f`（3F 帳房 `shop_haitang_3f`）、製作人的別墅 `shop_vivian_villa`、瑪拉的卡車 `shop_mara_truck`、探員的書店 `shop_eliza_books`。
+2. 街區有專屬圖：天井市場 `hive_atrium`；千本通、社宅群、神社坡 `sakura_alley`；內海的大街三塊 `net_avenue`、樂園島三塊 `net_isle`、暗礁兩塊 `net_reef`、企業環礁九家前台 `net_atoll`。
+3. 橋與查不到的：`city_panorama`（搭車時也用它）。
+4. 區的預設：蜂巢 `hive_exterior`、四十二番街 `banchi_street`、櫻町 `sakura_avenue`、冠冕區 `crown_towers`、舊港 `oldport_containers`、玻璃岸 `glassshore_cliff`、鏽帶 `rustbelt_refinery`、地下層 `under_platform`、內海 `net_harbor`。
+5. 要地與任務區域：精煉廠 `rustbelt_refinery`、水下殘骸 `net_wreck`、貨櫃迷宮 `oldport_containers`，其餘用所在區的預設。
+6. 子網（依種類）：企業環礁 `net_atoll`、深海 `lightless_sea`、迷宮館 `net_isle`、暗礁 `net_reef`、一般 `net_harbor`、沉船帶 `net_wreck`。牆外的群落：門町 `colony_mon`、湯屋街 `colony_yuya`、標本館 `colony_specimen`、後台 `colony_backstage`、無燈海 `lightless_sea`、渡口 `wall_ferry`；過礁 `net_reef`、海域 `lightless_sea`；牆外其他 `net_wall`。
