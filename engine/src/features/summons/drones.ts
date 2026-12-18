@@ -28,7 +28,7 @@ export type DroneKind = (typeof DRONE_KINDS)[number]
  */
 export interface DroneDef { kind: DroneKind; grade: 1 | 2 | 3 | 4; name?: string; item?: string; net?: true; ram?: number }
 /** quick：快取格的無人機已經接進 drones 了（quick.ts；同一個單位只做一次） */
-export interface SummonsExt { drones?: DroneDef[]; vehicle?: { name: string; hp: [number, number]; ref?: string }; quick?: true }
+export interface SummonsExt { drones?: DroneDef[]; vehicle?: { name: string; hp: [number, number]; ref?: string; on_call?: Array<Record<string, unknown>> }; quick?: true }
 
 export const KIND_NAME: Record<DroneKind, string> = { attack: '攻擊無人機', shield: '護盾無人機', scout: '偵察無人機', medic: '醫療無人機', jammer: '干擾無人機' }
 export const NET_KIND_NAME: Record<DroneKind, string> = { attack: '攻擊守衛程式', shield: '護盾守衛程式', scout: '偵察守衛程式', medic: '醫療守衛程式', jammer: '干擾守衛程式' }

@@ -303,7 +303,7 @@
 ### 3.17 載具——9 筆
 - **涵蓋**：`vh_howl_2`、`_3`、`_used`（叫進場的那一回合撞敵方第 1 格的人：3d6 物理、推一格、用操縱擲命中）；`vh_yozakura_2`、`_3`、`_used`（進櫻町表演與威嚇 +1）；`vh_mule_2`、`_3`、`_used`（沒有電子零件，駭不了）。
 - **做法**：
-  - 嚎叫：G13，`on_call: [{ op: 'strike', dice: '3d6', type: 'physical', hit: 'mod:reflex+skill:piloting' }, { op: 'shift', dir: 'push', n: 1, if: 'hit' }]`。
+  - 嚎叫：G13，`on_call: [{ op: 'strike', dice: 3, type: 'physical', hit: 'mod:reflex+skill:piloting' }, { op: 'shift', dir: 'push', n: 1, if: 'hit' }]`。
   - 夜櫻：G10 的 check 條件 `at: <櫻町的地區 id>`，標籤 perform、intimidate；載具要當被動來源（擁有就算，或停在附近才算——**要使用者決定**；建議擁有就算）。
   - 騾子：現在沒有任何行動能駭載具，說明自然成立；資料加 `hackable: false` 備用，不寫程式。
 - **差**：無。

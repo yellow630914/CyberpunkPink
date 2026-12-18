@@ -10,12 +10,13 @@
 //   觸發點 vehicle_drive（where: phase 是 depart 或 arrive、class、district、block）
 //   條件  vehicle_owned { class? }（有一台資料還在的車；打爛的也算）、has_vehicle（現在開的那一台資料還在、沒打爛、載得下機甲；mech 的「放上車」問它）
 //   效果  vehicle_grant { id }（ai: false）
-//   掛點  summons.vehicle（回答：主角學會編隊、現在開的那一台資料還在而且沒打爛、浮空車不在室內 → { ref: uid, name, hp: 掩體耐久 }）、
+//   被動  k.passives.register 來源 gear（0km-W10）：主角擁有的每一台載具（打爛的也算，同條件 vehicle_owned；使用者 2026-12-18「夜櫻擁有就算」），它的 effects（夜櫻：在櫻町表演與威嚇 +1）；同一款的幾台（新車與二手）用同一個 best，不疊
+//   掛點  summons.vehicle（回答：主角學會編隊、現在開的那一台資料還在而且沒打爛、浮空車不在室內 → { ref: uid, name, hp: 掩體耐久, on_call? }）、
 //         summons.vehicle_end（回答：叫進來的那一台打爛了 → vehicle.wreck 與一行字）；兩個掛點由 summons 宣告，這裡不 import summons。
 // 不讀別的功能的 state.ext。
 
-import type { Condition, Effect, Feature, GameState, Kernel } from '../../core'
-import { indoorHere, isSafeInt } from '../../core'
+import type { Condition, Effect, Feature, GameState, Kernel, PassiveEffect } from '../../core'
+import { ContentError, clone, indoorHere, isSafeInt, passiveProblems } from '../../core'
 import { DRIVE_POINT, drive, driveArrival, driveBlock, driveQuote, driveTargets } from './drive'
 import { buyBlock, buyDraft, modBlock, modDraft, modPrice, pickBlock, pickDraft, repairBlock, repairDraft, repairHere, sellBlock, sellDraft, shopHere } from './shop'
 import { stashBlock, stashDraft, stashView } from './stash'
@@ -38,13 +39,14 @@ export type { DriveGroup, DriveQuote, DriveTarget } from './drive'
 export type { OwnedView, ShopModView, ShopVehicleView, VehiclesView } from './view'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const isRecordLike = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** summons 宣告的兩個掛點問的事（這裡不 import summons；格式照 dev/work/M7-vehicles.md 第 9 項）。 */
 interface CallQuery { state: GameState; actor: string }
 interface EndQuery { state: GameState; actor: string; ref: string; wrecked: boolean }
 
 /** 這個人這一場叫得來哪一台車：主角、學會編隊、現在開的那一台資料還在、沒打爛；浮空車只有室外叫得進來。 */
-function callAnswer(k: Kernel, q: CallQuery): { ref: string; name: string; hp: number } | undefined {
+function callAnswer(k: Kernel, q: CallQuery): { ref: string; name: string; hp: number; on_call?: Array<Record<string, unknown>> } | undefined {
   const { state, actor } = q
   if (!state.pc || actor !== state.pc) return undefined
   if (k.conditions.kinds().includes('ability') && !k.conditions.test({ kind: 'ability', id: ruleOf(k).call_ability, who: actor }, { state, actor, stats: k.stats, timeRules: k.timeRules })) return undefined
@@ -52,7 +54,18 @@ function callAnswer(k: Kernel, q: CallQuery): { ref: string; name: string; hp: n
   const v = o ? vehicleEntry(k, o.id) : undefined
   if (!o || !v || o.wrecked) return undefined
   if (v.class === 'hover' && indoorHere(k, state)) return undefined
-  return { ref: o.uid, name: v.name, hp: specOf(k, o).cover }
+  return { ref: o.uid, name: v.name, hp: specOf(k, o).cover, ...(v.on_call?.length ? { on_call: clone(v.on_call) } : {}) }
+}
+
+/** 主角身上算數的載具被動：擁有、資料還在的每一台（打爛的也算），它的 effects。同款的幾台資料寫同一個 best（例 vehicle:yozakura），正的只留最大的一筆。 */
+function vehiclePassives(k: Kernel, state: GameState, actor: string): PassiveEffect[] {
+  if (!state.pc || actor !== state.pc || !k.content.hasKind(VEHICLE_KIND)) return []
+  const out: PassiveEffect[] = []
+  for (const o of readVehicles(state, modSlotsOf(k)).owned) {
+    const v = vehicleEntry(k, o.id)
+    if (v?.effects?.length) out.push(...(clone(v.effects) as unknown as PassiveEffect[]).map((e) => ({ label: v.name, ...e })))
+  }
+  return out
 }
 
 interface GrantEffect extends Effect { id: string }
@@ -73,6 +86,9 @@ export const vehiclesFeature: Feature = {
       refs: (e) => [...(e.sells ?? []).map((id): [string, string] => [VEHICLE_KIND, id]), ...(e.mods ?? []).map((id): [string, string] => [MOD_KIND, id])],
     })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: (e) => ruleProblems(k, e) })
+
+    // ---- 被動：擁有的載具給的加成（夜櫻；0km-W10） ----
+    k.passives.register(OWNER, 'gear', (state, actor) => vehiclePassives(k, state, actor), '載具')
 
     // ---- 變更 ----
     k.changes.register<{ op: string; id: string; since: number }>({
@@ -145,6 +161,18 @@ export const vehiclesFeature: Feature = {
       if (!o) return undefined
       return { changes: [{ op: 'vehicle.wreck', uid: o.uid }], lines: [`${vehicleEntry(k, o.id)?.name ?? o.id}被打爛了，修好之前不能開，也叫不來。`] }
     }) as (payload: never) => unknown)
+  },
+
+  ready(kernel) {
+    const k = kernel as Kernel
+    if (!k.content.hasKind(VEHICLE_KIND)) return
+    // 載具的效果：戰鬥效果的種類與被動效果的條件要等功能都裝好才查得出（0km-W10）
+    const problems: string[] = []
+    for (const v of k.content.list<VehicleEntry>(VEHICLE_KIND)) {
+      if (Array.isArray(v.on_call) && v.on_call.every(isRecordLike)) problems.push(...k.battle.effectProblems(v.on_call).map((m) => `${VEHICLE_KIND}/${v.id}：on_call：${m}`))
+      if (Array.isArray(v.effects) && v.effects.every(isRecordLike)) problems.push(...passiveProblems(k, v.effects, 'effects', 'gear').map((m) => `${VEHICLE_KIND}/${v.id}：${m}`))
+    }
+    if (problems.length) throw new ContentError(problems)
   },
 
   warnings(kernel) {

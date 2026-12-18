@@ -12,7 +12,7 @@
 // 一台無人機這一場的狀態記在操作者的 uses 裡：`drone:<索引>` 是 1（放出去了）或 2（被擊落了，這一場不能再放）；收回就清掉。
 
 import type { BattleActionDef, BattleInput, BattleOverlay, BattlePick, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Feature } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, actionCost, otherSide, overlayAt, poolShort, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, actionCost, otherSide, overlayAt, poolShort, unitAt, unitsOf } from '../../core'
 import type { Layer } from './drones'
 import { DRONE_CAP_BY_SYNC, DRONE_STATS, NEEDS_FOE, NET_CAP_BASE, OWNER, capBlock, capSentence, driveOnce, fielded, hang, isDrone, isKind, isStunned, kindName, layerOf, modelsFor, moveSlots, moveTo, noneSentence, ramOfOverlay, stateOf, stunBlock, usedSentence, vehicleOf, widestCap } from './drones'
 import { registerHooks } from './hooks'
@@ -185,7 +185,7 @@ function droneActions(layer: Layer): BattleActionDef[] {
 
 const vehicleCall: BattleActionDef = {
   id: 'vehicle.call', owner: OWNER, name: '叫車', group: 'skill', icon: 'vehicle', modes: ['meat'], order: 5, target: 'ally_slot',
-  desc: '把載具叫進來，開進我方的一格：那一格變成掩體，耐久比一般的高。被打爛了就是暴露。每場一次。',
+  desc: '把載具叫進來，開進我方的一格：那一格變成掩體，耐久比一般的高。被打爛了就是暴露。每場一次。有的載具叫進來時會撞敵方第 1 格的人。',
   cost: () => ({ ap: 2 }),
   has: (_v, u) => !!vehicleOf(u),
   blocks: (_v, u) => (u.uses['vehicle.call'] ? ['這一場已經把車叫進來了。'] : []),
@@ -199,6 +199,12 @@ const vehicleCall: BattleActionDef = {
     run.raiseCover(u.side, slot, 2, hp, coverTag(u.id))
     u.uses['vehicle.call'] = 1
     run.say(`${u.name} 把${v.name}叫進來，停在第 ${slot} 格。`, 'overlay', { vehicle: v.name, slot }, u)
+    // 叫進場的效果（0km-W10，G13）：對敵方第 1 格的人做；沒有人在那一格就說一句、不做
+    if (Array.isArray(v.on_call) && v.on_call.length > 0) {
+      const foe = unitAt(run.battle, otherSide(u.side), 1)
+      if (!foe) run.say(`${v.name}衝進來，敵方第 1 格沒有人，撞了個空。`, 'overlay', { vehicle: v.name, slot, on_call: false }, u)
+      else run.effects(v.on_call, { user: u, target: { unit: foe.id }, source: { kind: 'ability', id: 'vehicle.call', name: v.name }, pick: {} })
+    }
   },
 }
 

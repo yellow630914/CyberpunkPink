@@ -5,16 +5,18 @@
 //                        hp 的第一個數是 0：打穿掩體直接變成暴露（ITEMS 14.3「打爛了直接變成暴露」）。內海沒有叫車，不問。
 //   summons.vehicle_end  告訴：叫進來過的那一台車，這一場結束時打爛了沒有（叫進來的那一格掩體上的 tag 不在了、或那一格已經是暴露）。
 //                        回答 { changes?, lines? } 接在戰鬥結束的報告上；ref 不是自己的就不回答。
+//   on_call（0km-W10，plan G13）：回答可以再帶 on_call（戰鬥效果清單，{ op, … }；格式不對的整份不收，車照叫）；存進 ext.summons.vehicle.on_call，
+//                        vehicle.call 把車叫進來之後（那一格掩體升起、說完話），對敵方第 1 格的人做一次（目標由 summons 選：沒有人就說一句、不做）。
 // 單位上已經有 ext.summons.vehicle 的（測試、敵人自己帶的）不動、不問掛點；沒有 ref 的也不在戰後回報。
 
 import type { BattleState, Change, GameState, Kernel } from '../../core'
-import { isRecord } from '../../core'
+import { clone, isRecord } from '../../core'
 import { OWNER, layerOf, vehicleOf } from './drones'
 
 declare module '../../core' {
   interface HookMap {
     /** 問：這個人這一場叫得來哪一台車。第一個有效的回答算數；ref 是回答者自己認得的記號，原樣在 summons.vehicle_end 傳回去。hp 是掩體的耐久。 */
-    'summons.vehicle': [{ state: GameState; actor: string }, { ref: string; name: string; hp: number } | void]
+    'summons.vehicle': [{ state: GameState; actor: string }, { ref: string; name: string; hp: number; on_call?: Array<Record<string, unknown>> } | void]
     /** 告訴：叫進來過的那一台車，這一場結束時打爛了沒有。回答 { changes?, lines? } 會接在戰鬥結束的報告上；ref 不是自己的就不回答。 */
     'summons.vehicle_end': [{ state: GameState; actor: string; ref: string; wrecked: boolean }, { changes?: Change[]; lines?: string[] } | void]
   }
@@ -31,7 +33,8 @@ export function installVehicle(k: Kernel): void {
       const a = result as unknown
       if (!isRecord(a) || !isText(a.ref) || !isText(a.name) || typeof a.hp !== 'number' || !Number.isInteger(a.hp) || a.hp < 1 || a.hp > 999) continue
       const cur = isRecord(unit.ext.summons) ? unit.ext.summons : {}
-      unit.ext.summons = { ...cur, vehicle: { name: a.name, hp: [0, a.hp], ref: a.ref } }
+      const onCall = Array.isArray(a.on_call) && a.on_call.length > 0 && a.on_call.every(isRecord) ? (a.on_call as Array<Record<string, unknown>>) : undefined
+      unit.ext.summons = { ...cur, vehicle: { name: a.name, hp: [0, a.hp], ref: a.ref, ...(onCall ? { on_call: clone(onCall) } : {}) } }
       return
     }
   })

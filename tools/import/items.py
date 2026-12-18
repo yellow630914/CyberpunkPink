@@ -1664,6 +1664,30 @@ def do_mech_weapon(c: Ctx, row: Row) -> None:
 
 # ---- 載具 ----
 
+# 載具的效果欄位（0km-W10；ITEMS 14.3 節「載具的效果」）：整句「特性」是文字、引擎不讀，會動的那一部分另外寫成欄位。
+# 鍵是款（`vh_<款>`），同款的各級與二手版（`vh_<款>_2`、`_3`、`_used`）都吃同一組；寫法跟 accessories.py 的條件檢定同一套（被動 check 的 at、skills、best）。
+VEHICLE_FX: dict[str, dict] = {
+    # 咆哮：叫進場那一刻撞敵方第 1 格的人（summons 的 vehicle.call 做）：3d6 物理、用操縱（反應＋駕駛）擲命中，打中推一格
+    'vh_howl': {'on_call': [
+        {'op': 'strike', 'dice': 3, 'type': 'physical', 'hit': 'mod:reflex+skill:piloting'},
+        {'op': 'shift', 'dir': 'push', 'n': 1, 'if': 'hit'},
+    ]},
+    # 夜櫻：擁有時，在櫻町的表演與威嚇 +1（同款的新車與二手同一個 best，不疊）
+    'vh_yozakura': {'effects': [
+        {'check': {'skills': ['perform', 'intimidate'], 'at': ['sakuramachi']}, 'amount': 1, 'best': 'vehicle:yozakura'},
+    ]},
+    # 騾子：沒有電子零件，駭不了（現在沒有任何行動能駭載具，引擎只存、不讀）
+    'vh_mule': {'hackable': False},
+}
+
+
+def vehicle_fx_of(vid: str) -> dict:
+    for fam, fx in VEHICLE_FX.items():
+        if vid == fam or vid.startswith(fam + '_'):
+            return fx
+    return {}
+
+
 def do_vehicle(c: Ctx, row: Row) -> None:
     sid = id_of(row.get('id'))
     gs = grades_of(row.get('級'))
@@ -1713,6 +1737,8 @@ def do_vehicle(c: Ctx, row: Row) -> None:
         note = txt(row.get('特性'))
         if note:
             e['traits'] = [{'note': note}]
+        for k, v in vehicle_fx_of(ids[i]).items():
+            e[k] = json.loads(json.dumps(v))
         c.add('vehicle', e, row)
 
 
