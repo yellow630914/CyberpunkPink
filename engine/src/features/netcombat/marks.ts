@@ -13,7 +13,7 @@
 // 狀態的資料（mark_bind、mark_tease）由 M6-data-rules 放；沒有那個狀態時那一個記號不做事（功能的 warnings 會列出來）。
 
 import type { BattleActionDef, BattleRun, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
-import { BattleBlocked, isRecord, statusRuleOf, unitTag, unitsOf } from '../../core'
+import { AREA_SPLASH_TAG, BattleBlocked, isRecord, statusRuleOf, unitTag, unitsOf } from '../../core'
 import { MARK_RULE_KIND, OWNER, markRuleProblems, markRules } from './model'
 
 /** 六個記號（和 enemies 的 MARKS 同一份名字；兩個功能只約定名字）。 */
@@ -112,7 +112,7 @@ export function installMarks(k: Kernel): void {
   })
 
   // 傷害算完：縛、挑（最少 1 與分心）、範、染
-  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, result }) => {
+  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, result, opts }) => {
     pouring.delete(attacker)
     stacking.delete(attacker)
     if (run.mode.layer !== 'net' || !result.hit || result.aborted || result.negated || result.redirected) return
@@ -122,7 +122,8 @@ export function installMarks(k: Kernel): void {
     const rules = markRules(run.k)
     const type = weapon.type
     // 範：對方每個還站著的人各一次（各自結算）。範的人先，免得被打倒的目標讓後面的人少吃一次
-    if (marks.includes('area') && rules.area.load > 0) {
+    // 0km-W3：範圍的一擊裡被波及的那一擊（AREA_SPLASH_TAG）不再範一次——一槍只算一次；縛、挑、染是每個挨打的人各一次，照舊
+    if (marks.includes('area') && rules.area.load > 0 && !opts?.tags?.includes(AREA_SPLASH_TAG)) {
       for (const u of unitsOf(run.battle, target.side)) {
         if (u.out || run.isStandIn(u)) continue
         run.addLoad(u, rules.area.load, attacker, { label: '範圍' })

@@ -6,9 +6,9 @@
 // 只用核心的基本動作（run.attack、hurtCover、spend…）與唯讀的 BattleView；RAM 的花費由行動的 cost 交給核心扣，行動自己不扣。
 
 import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, distance, otherSide, unitTag, unitsOf, wielded } from '../../core'
+import { ALSO_PICK, BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, areaPick, areaSlots, distance, otherSide, unitAt, unitTag, unitsOf, weaponFxOf, wielded } from '../../core'
 import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, constructLabel, isJamSlot, isJammed, netcombatRules } from './model'
-import { gearOk, gearShort, traitNum } from './construct'
+import { gearOk, gearShort, jamParams, traitNum } from './construct'
 import { traceOf } from './out'
 
 /** 換構裝那個行動的名字（武器構裝破損的原因句也要叫得出它） */
@@ -48,12 +48,34 @@ function attackScore(view: BattleView, u: BattleUnit, t: BattleUnit | null): num
   return score
 }
 
-/** 干擾的武器停用哪一類（pick.jam）：沒選（AI、監視）是武器。 */
-function jamPick(input: { pick?: Record<string, unknown> }): string | undefined {
-  const v = input.pick?.jam
-  if (v === undefined) return undefined
-  if (!isJamSlot(v)) throw new BattleBlocked([`沒有「${String(v)}」這一類構裝可以停用（可以選：${JAM_SLOTS.join('、')}）。`])
-  return v
+/**
+ * 內海掃射的壓制 DC 基準（同現實的 SWEEP_DC，COMBAT_SYSTEM 第 5 節；2026-12-02 使用者裁決 13）：L6 功能之間不互相 import，
+ * 這裡照抄一份；武器 fx 的 suppress_dc 另外加上去。改現實的數字時兩邊一起改。
+ */
+const SWEEP_DC = 13
+
+/** 掃射多花的 RAM（ITEMS 11.2 節洗版機：「攻擊時多花 1 點 RAM」；0km-plan G4）。 */
+const SWEEP_RAM = 1
+
+/** 干擾一次停用的幾類構裝各自的 pick 鍵：第一類 jam、第二類 jam2、第三類 jam3（jam_count 1～3；0km-W3）。 */
+const JAM_PICK_KEYS = ['jam', 'jam2', 'jam3'] as const
+
+/** 這一把武器干擾一次停用幾類（jam_count，現在生效的幾塊裡取最大；沒寫一類）。 */
+const jamCountOf = (view: Pick<BattleView, 'k' | 'battle'>, u: BattleUnit): number => {
+  const w = wielded(u)
+  return w?.traits.includes('jam') ? Math.min(JAM_PICK_KEYS.length, jamParams(view.k, view.battle, u, w.id).count) : 0
+}
+
+/** 干擾的武器停用哪幾類（pick.jam、pick.jam2、pick.jam3；最多 jam_count 類）：沒選（AI、監視）是空的，由 attack.hit 當成武器。 */
+function jamPicks(input: { pick?: Record<string, unknown> }, count: number): string[] {
+  const out: string[] = []
+  for (const key of JAM_PICK_KEYS.slice(0, Math.max(1, count))) {
+    const v = input.pick?.[key]
+    if (v === undefined) continue
+    if (!isJamSlot(v)) throw new BattleBlocked([`沒有「${String(v)}」這一類構裝可以停用（可以選：${JAM_SLOTS.join('、')}）。`])
+    out.push(v)
+  }
+  return out
 }
 
 // ---- 攻擊與近戰 ----
@@ -61,30 +83,80 @@ function jamPick(input: { pick?: Record<string, unknown> }): string | undefined 
 const attack: BattleActionDef = {
   id: 'net_attack', owner: OWNER, name: '攻擊', desc: '用手上的武器構裝攻擊一個敵人，花 RAM；狙擊型的構裝一擊要花 3 點行動點。',
   group: 'attack', icon: 'shoot', tags: ['weapon_attack'], order: 1, target: 'foe', modes: MODES,
-  cost: (view, u) => weaponCost(u, netcombatRules(view.k).ap.attack),
+  // 掃射（pick.sweep）多花 1 點 RAM
+  cost: (view, u, input) => {
+    const c = weaponCost(u, netcombatRules(view.k).ap.attack)
+    return input?.pick?.sweep === true && wielded(u)?.traits.includes('sweep') ? { ...c, ram: (c.ram ?? 0) + SWEEP_RAM } : c
+  },
   blocks: (_v, u) => [...weaponBlocks(u), ...(isMelee(wielded(u)) ? ['手上是近戰構裝，要用近戰攻擊。'] : [])],
   targets: (view, u) => [
     ...unitsOf(view.battle, otherSide(u.side)).map((t) => ({ target: { unit: t.id } as BattleTarget, blocks: [] as string[], hint: { chance: view.hitChance(u, t), distance: distance(u, t) } })),
     ...view.battle.overlays.filter((o) => o.side === otherSide(u.side) && !o.down).map((o) => ({ target: { overlay: o.id } as BattleTarget, blocks: [] as string[] })),
   ],
   // 干擾的武器：命中時停用哪一類構裝（武器、防護、工具）由攻擊的人選
-  picks: (_v, u): BattlePick[] => {
-    if (!wielded(u)?.traits.includes('jam')) return []
-    return [{ key: 'jam', label: '停用哪一類構裝', kind: 'choice', required: true, options: JAM_SLOTS.map((s) => ({ value: s, label: `${JAM_NAME[s]}構裝`, blocks: [] as string[] })) }]
+  // 範圍（pick.also）：手上的構裝打相鄰兩格時另外波及哪一格；掃射（pick.sweep）：帶 sweep 特性的構裝才列（0km-W3）
+  picks: (view, u): BattlePick[] => {
+    const w = wielded(u)
+    const out: BattlePick[] = []
+    if (w?.traits.includes('jam')) {
+      const options = JAM_SLOTS.map((s) => ({ value: s, label: `${JAM_NAME[s]}構裝`, blocks: [] as string[] }))
+      out.push({ key: 'jam', label: '停用哪一類構裝', kind: 'choice', required: true, options })
+      // 一次停用好幾類（jam_count）：第二類、第三類另外選，不選就只停用前面選的
+      const count = jamCountOf(view, u)
+      for (let i = 1; i < count; i++) out.push({ key: JAM_PICK_KEYS[i]!, label: `再停用哪一類構裝（第 ${i + 1} 類）`, kind: 'choice', required: false, options })
+    }
+    if (w?.traits.includes('sweep')) {
+      const people: BattleTarget[] = unitsOf(view.battle, otherSide(u.side)).map((t) => ({ unit: t.id }))
+      out.push({ key: 'sweep', label: '掃射', kind: 'toggle', required: false, options: [{ value: true, label: `掃射：多花 ${SWEEP_RAM} 點 RAM；不管有沒有打中，目標要過定力豁免，沒過就被壓制`, blocks: u.pools.ram && u.pools.ram.now < (weaponCost(u, 0).ram ?? 0) + SWEEP_RAM ? [`掃射要多花 ${SWEEP_RAM} 點 RAM，RAM 不夠。`] : [], for: people }] })
+    }
+    const also = areaPick(view, u, w)
+    if (also) out.push(also)
+    return out
+  },
+  // AI：武器打兩格而目標在中間時自己選 also（不選會被 areaSlots 擋下）——相鄰兩格裡站著敵人的那一格，一樣多選號碼小的；目標在邊上不用給（同現實的射擊，0km-W8a）
+  aiPick: (view, u, t) => {
+    if (!t || wielded(u)?.area?.cells !== 2 || t.slot < 1 || t.slot === 1 || t.slot === BATTLE_SLOTS) return null
+    const crowd = (s: number): number => {
+      const v = unitAt(view.battle, t.side, s)
+      return v && !v.out ? 1 : 0
+    }
+    return { also: crowd(t.slot + 1) > crowd(t.slot - 1) ? t.slot + 1 : t.slot - 1 }
   },
   run: (run, u, target, input) => {
     const why = [...weaponBlocks(u), ...(isMelee(wielded(u)) ? ['手上是近戰構裝，要用近戰攻擊。'] : [])]
     if (why.length) throw new BattleBlocked(why)
     if (!target) return
-    const slot = jamPick(input)
+    const w = wielded(u)!
+    const jam = w.traits.includes('jam')
+    const slots = jamPicks(input, jamCountOf(run, u))
+    const sweep = input.pick?.sweep === true
+    if (sweep) {
+      if ('overlay' in target) throw new BattleBlocked(['掃射只能打人，不能打和人重疊的東西。'])
+      if (!w.traits.includes('sweep')) throw new BattleBlocked(['這個構裝不能掃射。'])
+    }
     if ('overlay' in target) {
       const o = run.battle.overlays.find((x) => x.id === target.overlay)
       if (o) run.attackOverlay(u, o, { spend: 0 })
       return
     }
     if (!('unit' in target)) return
-    const jam = wielded(u)!.traits.includes('jam')
-    run.attack(u, run.unit(target.unit), { spend: 0, ...(jam && slot ? { tags: [`jam:${slot}`] } : {}) })
+    const t = run.unit(target.unit)
+    // 打相鄰兩、三格的構裝（0km-W3）：另外波及的格子（沒有 area 是空的；pick.also 不合格丟 BattleBlocked）。一擊只擲一顆 d20，被波及的一擊由核心帶 splash 標籤
+    const area = areaSlots(w, t.slot, input.pick?.[ALSO_PICK])
+    const tags = jam && slots.length ? slots.map((s) => `jam:${s}`) : []
+    const hit = { spend: 0, ...(area.length ? { area: { slots: area } } : {}) }
+    if (!sweep) {
+      run.attack(u, t, { ...hit, ...(tags.length ? { tags } : {}) })
+      return
+    }
+    // 壓制的 DC 看開火的那一把（攻擊之前記下：破損、特殊效果之後 fx 可能不在）。多花的 1 點 RAM 在行動的 cost（input.pick.sweep）裡，核心已經扣了
+    const dc = SWEEP_DC + (weaponFxOf(run.k.content, w)?.suppress_dc ?? 0)
+    const r = run.attack(u, t, { ...hit, label: '掃射', tags: ['sweep', ...tags] })
+    // 這一擊沒有打出去（被取消）就沒有壓制
+    if (r.cancelled !== undefined) return
+    // 不管有沒有打中，目標還在場上就要過定力豁免，沒過就被壓制（核心的 run.sweepSave；被波及的每一個人各擲一次）
+    run.sweepSave(t, dc, u)
+    for (const s of r.splash ?? []) run.sweepSave(run.unit(s.unit), dc, u)
   },
   // 監視觸發：不花行動點，RAM 照扣；扣不起（或武器用不了）就繼續等
   auto: (run, u, t) => autoAttack(run, u, t, attack, false),
