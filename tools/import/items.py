@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -1057,6 +1058,10 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['effects'] = ac['effects']
             if 'conceal' in ac:
                 e['conceal'] = ac['conceal']
+            if ac.get('scene_passive') is not None:   # 0kn-D1：飾品的場景被動（0kn-S3；掛點 scene.passives）
+                e['scene_passive'] = copy.deepcopy(ac['scene_passive'])
+            if ac.get('part_sense'):   # 0kn-D1：穿孔的部位敏感（0kn-S3；掛點 scene.body）
+                e['part_sense'] = dict(ac['part_sense'])
             for cls, text, why in ac['gaps']:
                 c.u('item', ids[i], cls, row.line, text, why)
         if cat in ('toy', 'accessory', 'clothing'):
@@ -1909,7 +1914,19 @@ def convert(doc_path: str | None = None) -> Ctx:
     quirks.apply(c, Row)   # 0ib：怪癖的內容（規格只給種類與份量，名字與數字暫定）
     skipped_no_id(c)
     position_rows(c)
+    add_key_items(c)
     return c
+
+
+def add_key_items(c: Ctx) -> None:
+    """0kn-D1：鎖的鑰匙（toys.KEYS；實體物品，使用者 2026-12-18）。表上沒有這幾列，出處寫「使用者的決定」那一節。"""
+    line = c.seen['item'].get('it_toy_hemp_rope', 0)
+    for e in toys.key_items():
+        if e['id'] in c.seen['item'] or toys.KEYS[e['id']]['lock'] not in c.seen['item']:   # 那件鎖不在文件裡（測試的小文件）就不加鑰匙
+            continue
+        c.seen['item'][e['id']] = line
+        c.out['item'].append({**e, '_raw': {}, '_miss': {}})
+        c.src['item'][e['id']] = {'doc': DOC, 'section': '7.3 成人道具 / 鎖的鑰匙（0kn-D1）', 'line': line, 'basis': toys.KEYS_BASIS}
 
 
 def skipped_no_id(c: Ctx) -> None:

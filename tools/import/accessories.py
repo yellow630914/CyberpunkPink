@@ -15,6 +15,9 @@
                「誘惑 +1」→ check skills [seduce]；「表演 +1」→ [perform]；「威嚇 +1」→ [intimidate]；「同步 +1」→ [sync]；
                「隱匿 −1」（會響）→ check skills [stealth] −1；「先攻 +3」→ mod initiative。
   conceal      「藏匿量 +1」（飾品寫的加在總量上）→ 物品的 conceal。
+0kn-D1（2026-12-18；dev/work/0kn-scene-items.md 的 F、G、H 類；引擎 0kn-S3、LEWD_SYSTEM 10.6 節）：成人場景的效果寫 `scene_passive`（開場 opening 可帶 when；link_bonus），
+  穿孔的部位敏感寫 `part_sense`（{ 部位 id: 加減 }，部位由玩家選的 { pick: n }）。條件的方向：scene_vs_* 都是「對方」；「持約人」「拿鑰匙的人」近似成 scene_vs_favorite { is: me }（10.6 節）；
+  「你用某部位建立的連接，用出時契合 +2」（H 類）沒有一次性的寫法，近似成 link_bonus（那個部位的連接每回合 +2）。
 有條件的（在某區、對某人、某種場合、每場一次）、親和、曝露度、成人場景的效果、防掃描、記號與 AI 敘事：不寫，
 成「引擎寫不出」的缺口進 gaps（items.py 轉成 unresolved；class 是 engine-gap）。純 AI 敘事與記號（「AI 讀得到……」）不算缺口。
 """
@@ -32,8 +35,12 @@ def chk(skill: str, amount: int) -> dict:
     return {'check': {'skills': [skill]}, 'amount': amount}
 
 
-def _put(item_id: str, sec: str, style: int = 0, effects=None, conceal=None, gaps=None) -> None:
+def _put(item_id: str, sec: str, style: int = 0, effects=None, conceal=None, gaps=None, passive=None, sense=None) -> None:
     e: dict = {'style_value': style, 'basis': f'{SEC} {sec}', 'gaps': list(gaps or [])}
+    if passive is not None:   # 0kn-D1：成人場景的被動（scene_passive，寫法同共鳴；LEWD_SYSTEM 10.6 節）
+        e['scene_passive'] = passive
+    if sense is not None:   # 0kn-D1：穿孔的部位敏感（part_sense；LEWD_SYSTEM 10.6 節）
+        e['part_sense'] = sense
     if effects:
         e['effects'] = list(effects)
     if conceal is not None:
@@ -58,13 +65,13 @@ _put('acc_neckerchief', N, 1)
 _put('acc_barcode_cover_choker', N, gaps=[G('蓋住契約人後頸的光紋；別人細看要調查 DC 16 才看得出來', '遮蓋光紋是 LEWD_SYSTEM 7.1 節的功能，沒有被動效果的寫法')])
 _put('acc_masterless_collar', N, gaps=[G('在蜂巢的屋頂與地下層，對野良的交涉 +1', COND)])
 _put('acc_pheromone_collar', N, effects=[chk('seduce', 1)], gaps=[G('每場戰鬥一次，花 1 點行動點，近身的一個目標感載 +1d6（神經，對沒有橋的目標無效）', '飾品沒有「每場一次的行動」的欄位（item.use 是消耗品的用法）')])
-_put('acc_contract_collar', N, gaps=[G('持約人的熟人與手下對你交涉 +1；成人場景裡持約人開場契合 +2', COND + '；' + SCENE)])
-_put('acc_bell_choker', N, 1, effects=[chk('stealth', -1)], gaps=[G('成人場景裡對方有「聲音」時開場契合 +2', SCENE)])
-_put('acc_cowbell_collar', N, 1, gaps=[G('成人場景裡對方有「豐滿」或「獸」時開場契合 +2', SCENE)])
-_put('acc_posture_collar', N, effects=[chk('perform', 1)], gaps=[G('成人場景裡戴的人開場主動權 −5、契合 +2', SCENE)])
-_put('acc_monitor_choker', N, gaps=[G('成人場景裡看得到的對方說話時契合 +2', SCENE)])
+_put('acc_contract_collar', N, gaps=[G('持約人的熟人與手下對你交涉 +1', COND)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 持約人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
+_put('acc_bell_choker', N, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
+_put('acc_cowbell_collar', N, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'any', 'of': [{'kind': 'scene_vs_tag', 'tag': 'tg_curvy'}, {'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}]}})
+_put('acc_posture_collar', N, effects=[chk('perform', 1)], passive={'opening': {'init': -5, 'fit': 2}})
+_put('acc_monitor_choker', N, gaps=[G('成人場景裡看得到的對方說話時契合 +2', '「對方說話時」的觸發 scene 沒有（on 只看自己說話）；留給 0kn-S5')])
 _put('acc_oldport_pearl', N, 1, gaps=[G('社交的親和 +1', AFF)])
-_put('acc_heart_lock_necklace', N, gaps=[G('成人場景裡拿鑰匙的人開場契合 +2', SCENE)])
+_put('acc_heart_lock_necklace', N, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 拿鑰匙的人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_spiked_collar', N, 1, effects=[chk('intimidate', 1)])
 _put('acc_port_cover_choker', N, gaps=[G('防掃描：頸上或後頸的一件義體掃描器讀不到', '防掃描 scan_block 是零件的鍵；飾品的被動效果沒有')])
 _put('acc_cutproof_collar', N, gaps=[G('近戰打你時，要害的門檻 +2', 'mod crit_margin 的方向（攻擊者或被打的人）與「只對近戰」的條件沒有寫定，不猜')])
@@ -84,8 +91,8 @@ _put('acc_sheath_leg_band', L, gaps=[G('一把大小 1 的刀放在這裡算藏�
 _put('acc_injector_leg_band', L, gaps=[G('放一支藥。每場戰鬥一次，用這支藥不花行動點', '「每場一次」沒有被動效果的寫法')])
 _put('acc_glow_fishnets', L, 1, gaps=[G('曝露度 +1', EXPO)])
 _put('acc_collab_thigh_highs', L, 1, gaps=[G('媒體的親和 +1', AFF)])
-_put('acc_ankle_bell_chain', L, 1, effects=[chk('stealth', -1)], gaps=[G('成人場景裡對方有「聲音」時開場契合 +2', SCENE)])
-_put('acc_thigh_chain', L, 1, gaps=[G('成人場景裡你用腿足建立的連接，用出時契合 +2', SCENE)])
+_put('acc_ankle_bell_chain', L, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
+_put('acc_thigh_chain', L, 1, passive={'link_bonus': [{'part': 'legs', 'fit': 2}]})   # 用出時一次 → 近似成腿足的連接每回合 +2（H 類，LEWD_SYSTEM 10.6 節）
 _put('acc_magnetic_thigh_band', L, 1)
 _put('acc_emg_leg_band', L, effects=[{'mod': 'initiative', 'amount': 3}])
 _put('acc_couture_garter_belt', L, 1, gaps=[G('社交的親和 +1', AFF), G('曝露度照穿法 +0～1', EXPO)])
@@ -122,7 +129,7 @@ _put('acc_tokkou_armband', S, 1, gaps=[G('特攻姬的地盤裡交涉 +1', COND)
 _put('acc_whiteglove_headpiece', S, 1)
 _put('acc_replica_brooch', S, 1)
 _put('acc_idol_hairpin', S, 1, gaps=[G('媒體的親和 +1', AFF)])
-_put('acc_animated_beast_ear_hairband', S, 1, gaps=[G('成人場景裡對方有「獸」時開場契合 +2', SCENE)])
+_put('acc_animated_beast_ear_hairband', S, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}})
 _put('acc_bunny_ear_hairband', S, 1)
 _put('acc_coin_waist_chain', S, 1, gaps=[G('跳舞時表演 +1', COND)])
 _put('acc_straw_hat', S, 1)
@@ -130,14 +137,14 @@ _put('acc_harness_chain_belt', S, 1)
 
 # ---- 通用：穿孔與身體飾品（8）----
 P = '通用：穿孔與身體飾品'
-_put('acc_nipple_ring', P, 1, gaps=[G('胸的敏感 +10', '部位敏感是成人場景的欄位（scene_parts 在義體設計圖），飾品沒有')])
-_put('acc_bell_nipple_ring', P, gaps=[G('胸的敏感 +10；成人場景裡對方有「聲音」時開場契合 +2', '部位敏感與場景效果，飾品沒有欄位')])
-_put('acc_magnetic_nipple_chain', P, gaps=[G('胸的敏感 +10；別人用手接你的胸時，用出時契合 +2', '部位敏感與場景效果，飾品沒有欄位')])
-_put('acc_tongue_stud', P, gaps=[G('口的敏感 +10；你用口建立的連接，用出時契合 +2', '部位敏感與場景效果，飾品沒有欄位')])
+_put('acc_nipple_ring', P, 1, sense={'chest': 10})
+_put('acc_bell_nipple_ring', P, sense={'chest': 10}, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
+_put('acc_magnetic_nipple_chain', P, sense={'chest': 10}, gaps=[G('別人用手接你的胸時，用出時契合 +2', '寫在戴的人身上的被動只看自己建立的連接；「別人接我」的條件 scene 沒有（on_link；留給 0kn-S5）')])
+_put('acc_tongue_stud', P, sense={'mouth': 10}, passive={'link_bonus': [{'part': 'mouth', 'fit': 2}]})   # 用出時一次 → 近似成口的連接每回合 +2（H 類）
 _put('acc_navel_ring', P, 1)
-_put('acc_intimate_piercing', P, gaps=[G('私處的敏感 +10', '部位敏感，飾品沒有欄位')])
-_put('acc_smart_piercing', P, gaps=[G('那個部位敏感 +10；拿著 App 的人在成人場景裡讓你感載 +1d6', '部位敏感與場景效果，飾品沒有欄位')])
-_put('acc_body_chain', P, 1, gaps=[G('曝露度 +1', EXPO), G('成人場景開場契合 +2', SCENE)])
+_put('acc_intimate_piercing', P, sense={'front': 10})
+_put('acc_smart_piercing', P, sense={'pick': 10}, gaps=[G('拿著 App 的人在成人場景裡花 1 點行動點，讓你感載 +1d6（不建立連接，不必在同一圈）', '遙控飾品的行動 scene 沒有（遙控只有道具有 remote）'), G('戴在胸或私處（買的時候選）', '買的時候選部位沒有欄位，近似成 part_sense { pick: 10 }（最敏感的部位）'), G('帶出門照 7.3 節的「穿出門」', '飾品不是掛載')])
+_put('acc_body_chain', P, 1, gaps=[G('曝露度 +1', EXPO)], passive={'opening': {'fit': 2}})
 
 
 def fields_of(item_id: str) -> dict | None:

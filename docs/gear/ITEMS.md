@@ -2554,7 +2554,7 @@ V 級的藥還沒有，之後和 V 級零件對齊時再寫（[PLAN](../plan/PLA
 
 **資料**：DATA 3.3 節的 `scene` 多五個欄位，對應上面的規則 1～3 與部位的增減。
 
-**引擎怎麼讀**（0ic，2026-12-11；0kn S1 更新，2026-12-18）：五個欄位裡 `state`（`blocks` 擋部位、不能用被擋的部位建立連接；`load_mult` 乘上受到的感載；最多 3 個、同 id 不重複）、`adds_parts`、`part_sense` 已經讀（DATA 3.3 節）。七件綁具（千代結、蝴蝶結、黏黏、步鍊、磁鎖手銬、蛇、磁吸環）的 `state.blocks` 已補（黏黏先擋手）；`needs` 用 `{ kind: 'target', of: 條件 }` 問對方（項圈、義體、固定的伴），用的人自己的條件直接寫（場景性質）；`positions` 是用出時檢查的體位白名單（打樁已寫）。**`preinstall`、`remote` 還不讀**，規則 2 的預裝與規則 3 的遙控、規則 1 的「花 1 點行動點拿掉狀態」、規則 5 的穿出門、規則 6 的鎖都還沒有。「一瓶三次」「一捲五次」寫成物品的 `uses`（2～9）與 `consumable: true`，用滿才從背包拿掉。表上寫了、但 `scene` 沒有地方放的（條件、群體效果、每回合的加減、代價、一次兩個對象、換體位的限制……）仍然記在匯入的 unresolved，沒有近似。
+**引擎怎麼讀**（0ic，2026-12-11；0kn S1～S4、D1 更新，2026-12-18）：`state`（`blocks` 擋部位；`load_mult` 乘上受到的感載；最多 3 個、同 id 不重複；新鍵 `per_round`、`no_receive`、`no_talk`、`hold_below`、`self_remove`、`lock_dc`，LEWD_SYSTEM 3.5 節）、`adds_parts`、`part_sense`（可寫 `{ pick: n }`＝對方選的部位，近似成最敏感的部位）都已經讀（DATA 3.3 節）。`needs` 用 `{ kind: 'target', of: 條件 }` 問對方，用的人自己的條件直接寫；`positions` 是用出時檢查的體位白名單；`on_use.fit_if` 條件成立時改契合（對方沒有「痛」＝`not scene_vs_tag tg_pain`）；不建立連接又對整圈的寫 `use: 'item'`（`effect.circle_fit`、`linked_fit`）。**掛載** `scene.mount`（LEWD_SYSTEM 10.7 節）取代規則 2 的預裝、規則 5 的穿出門、規則 6 的鎖與鑰匙：束具、貞操具、預裝的跳蛋內褲與塞、尾巴、活的道具都寫了；鑰匙是實體物品（`it_key_` 開頭，category misc，只對到一件鎖，表上沒寫價錢所以不上架；使用者 2026-12-18）；獸化的尾巴帶 `grants: ['beast']`；活體道具的週保養近似成每次用出扣錢（`upkeep_per_use`）；`remote` 近似成「不必同圈」。飾品的 `scene_passive`、`part_sense` 見 7.2 節（LEWD_SYSTEM 10.6 節）。「一瓶三次」「一捲五次」寫成物品的 `uses`（2～9）與 `consumable: true`，用滿才從背包拿掉。**還做不到的**（記在匯入的 unresolved，等引擎補）：斷開時多 1d3、有人看時骰子升級、自然 1 短路、狀態帶標籤（鏡頭算有人在看、SKIN、人偶、風格、獸化外觀）、場景結束時套用效果、場後被回報、搖鈴免檢定、說話時的觸發、一次接兩個人、定時鎖、場外每天的效果、「有吊點」「插電」「對方同意」這類條件。
 
 ```json
 {

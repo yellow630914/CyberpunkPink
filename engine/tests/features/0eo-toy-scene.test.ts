@@ -10,7 +10,7 @@ import type { ContentPack, Feature, ItemEntry } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { Dice } from '../../src/features/scene'
-import { readSceneDef, sceneAct, sceneDefOf, sceneFeature, sceneOptions, sceneRawOf } from '../../src/features/scene'
+import { itemSceneProblems, sceneAct, sceneDefOf, sceneFeature, sceneOptions, sceneRawOf } from '../../src/features/scene'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Array<Record<string, unknown>>> }
@@ -34,7 +34,8 @@ const PACK: ContentPack = {
         { from: ['a', 'front'], to: ['b', 'front'] }, { from: ['a', 'hand_l'], to: ['b', 'back'] },
       ],
     }, ...['pos_bound', 'pos_kneel', 'pos_from_behind'].map((id) => ({ id, name: id, people: 2, roles, mult: { a: 1, b: 1.5 }, initiative_drift: 3, tags: [], unlocked_by: null, links: [{ from: ['a', 'front'], to: ['b', 'front'] }] }))],
-    item: TOYS as unknown as ContentPack['content'][string],
+    // 0kn-D1：掛載的鑰匙（it_key_，category misc）也要載入，scene.mount.key 才查得到
+    item: [...TOYS, ...(FORMAL.content.item as unknown as ItemEntry[]).filter((i) => i.id.startsWith('it_key_'))] as unknown as ContentPack['content'][string],
   },
 }
 const AFFINITY = testMeter({ kind: 'affinity', owner: 'test', name: '親密度', min: -100, max: 100, keyed: 'npc' })
@@ -58,8 +59,8 @@ describe('0eo：正式包的成人道具都有 scene', () => {
     expect(TOYS.length).toBe(109)
     for (const t of TOYS) {
       expect(t.scene, t.id).toBeTruthy()
-      const r = readSceneDef(t.scene, true)
-      expect('problems' in r ? r.problems : [], t.id).toEqual([])
+      // 0kn-D1：道具的 scene 也可以是不建立連接的用法（use: item），照 itemSceneProblems 查
+      expect(itemSceneProblems(t.scene), t.id).toEqual([])
     }
   })
 

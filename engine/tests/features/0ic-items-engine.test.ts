@@ -144,7 +144,7 @@ const PACK: ContentPack = {
         { from: ['a', 'front'], to: ['b', 'front'] }, { from: ['a', 'hand_l'], to: ['b', 'back'] },
       ],
     }, ...['pos_bound', 'pos_kneel', 'pos_from_behind'].map((id) => ({ id, name: id, people: 2, roles, mult: { a: 1, b: 1.5 }, initiative_drift: 3, tags: [], unlocked_by: null, links: [{ from: ['a', 'front'], to: ['b', 'front'] }] }))],
-    item: ITEMS.filter((i) => i.category === 'toy') as unknown as ContentPack['content'][string],
+    item: ITEMS.filter((i) => i.category === 'toy' || i.id.startsWith('it_key_')) as unknown as ContentPack['content'][string],
   },
 }
 const AFFINITY = testMeter({ kind: 'affinity', owner: 'test', name: '親密度', min: -100, max: 100, keyed: 'npc' })
