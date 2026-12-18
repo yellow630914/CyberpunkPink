@@ -4587,7 +4587,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3112 | 「這一場的沉溺」那一行只在實際變動不是 0 時出現，類別用短名；沉溺被下限擋住時寫出下限與來源。 | 0hr | engine/tests/features/0hr-scene.test.ts |
 | 3113 | 正式包每一件成人道具都有 scene，成人場景的「道具」行動列得出來、用得出來。 | 0eo | engine/tests/features/0eo-toy-scene.test.ts |
 | 3114 | 正式包規格有風格標籤的飾品都有 style（頸、腿飾品帶 acc:neck／acc:leg）；背心的快取格 quick、外套的藏匿量 conceal／conceal_add 與免疫標籤穿上就算數。 | 0ep | engine/tests/features/0ep-gear-data.test.ts |
-| 3115 | 內海戰鬥「換構裝」換得過去的只有一個時不出選項、按下去直接換；兩個以上才問換哪一個。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3115 | 內海戰鬥「換構裝」沒破損的別的構裝只有一個時不出選項、按下去直接換；兩個以上才問換哪一個，檔位不夠的列出來灰掉寫原因（0kx-A 不變式 4241）。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3116 | 潛入的去處：人已經在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3117 | 潛入中「回到街上」「前往」「進去」灰掉並寫引擎的原因（先登出）；窄螢幕（720 以下）主畫面仍看得到回退與重擲。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3118 | 義體的零件數值鍵經核心的 partStatEffects 換成被動效果，只在好了、沒關掉、沒在休養的義體上給；義體畫面每一件列出它給的效果。 | 0em | engine/tests/core/0em-part-stats.test.ts |
@@ -5714,3 +5714,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4237 | 0kx-B：**正式包玩家看得到的文字沒有「使用者 20xx」「控制版已刪」「工單 0x」「0xx-N 接」這類開發備註**（設計備註欄除外）。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`、`tools/import/tests/test_0kx_b.py`。 |
 | 4238 | 0kx-B：**有期限的義體鎖（臨檢、合約逾期）讓腦裡的甲板失效時，內海面的原因寫「暫時鎖住、約 N 小時後解開」，不寫授權鎖；沒有期限的才是授權鎖**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0ke-c.test.ts`（有期限的鎖寫暫時鎖住；授權鎖照舊）。 |
 | 4239 | 0kx-B：**掃橋的事件留下的素材紀錄標題用掃橋的名字，不露 `scan_<點>`**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4240 | 0kx-A：**自由行動與談判的「算關係」請求，`report.target` 是這一次行動指向的人（id、名字、稱呼）；隊上有別的隊友時 `cast` 照舊列兩個人，但 target 一定是對象，不是隊友；沒有對象的行動沒有這個鍵；AI 關著時親密度只算在對象身上**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a.test.ts`。 |
+| 4241 | 0kx-A：**內海「換構裝」：沒破損的別的構裝有兩個以上就出選項，檔位不夠（`min_gear`）的也列在選項裡、灰掉並寫「要深檔以上才能用（現在是標準檔）」；只有一個別的構裝時仍不出選項、直接換；破損的不算在內；不指定時跳過破損與檔位不夠的；行動說明寫「破損的、檔位不夠的跳過」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。（**改到既有不變式 3115（0i9 ①）**：原寫「換得過去的只有一個時不出選項」，改成「沒破損的別的構裝只有一個時不出選項」；4016（0ku-1，不指定時跳過）不變。） |
+| 4242 | 0kx-A：**世界編輯器複製任務線：它自己 `set_flags` 寫出來的旗標換成新 id 底下的名字，讀這些旗標的 `requires`／`text_if`／`exclusive` 等跟著換；只讀不寫的旗標與傳奇世界旗標（`lg_`、`end_`）原樣；原版不動；複製再複製不疊 `copy_copy`；兩份副本和原版的旗標集合沒有交集；不是任務線的種類不換任何字串**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
+| 4243 | 0kx-A：**冒號（：或 :）收尾的一行是引言，`endSentence`／`joinSentences` 不補句號：「箱子裡的東西是你的：」＋「比賽籌碼（大）」→「箱子裡的東西是你的：比賽籌碼（大）。」；其他沒標點的行照舊補「。」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
+| 4244 | 0kx-A：**委託副本裡，戰敗事件 `fails_commission` 為真：事件演完時錢、時間、旗標是事件之後的樣子，接受之後全部回到進副本之前（`commission.failed` 接在 `rewind` 後面），紀錄留著並標「已收回」；為假：接受之後事件的結果留下，委託還在、回到選分支；`defeatView().accept.fails_commission` 在演完時就是這個答案（畫面的後果欄照它寫）**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a-defeat.test.ts`。 |
+| 4245 | 0kx-A：**戰敗事件選了寫 `time` 的選項就過那麼多小時，沒寫 `time` 的選項時間不動；正式包 `df_arrest_hizakura` 的兩個 `time 6`、`df_arrest_kunlun` 的 8、`df_arrest_orihime` 的 10 在，所有 `time` 都是正整數小時**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a-defeat.test.ts`。 |

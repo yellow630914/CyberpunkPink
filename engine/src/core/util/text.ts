@@ -4,12 +4,15 @@
 /** 一句話結尾算「已經收尾」的字：句號、驚嘆號、問號（全形、半形）、刪節號、引號的收尾。 */
 const SENTENCE_ENDS = new Set(['。', '！', '？', '!', '?', '…', '」', '』'])
 
-/** 一句話：最後一個字已經是句末的標點（。！？!?…」』）就原樣，否則補一個「。」。頭尾的空白先去掉；空字串原樣回傳。 */
+/** 冒號收尾的一行是接下去的一行的引言（例：「箱子裡的東西是你的：」後面接拿到的東西）：不補句號，不然變成「你的：。」（0kx-A）。 */
+const LEAD_INS = new Set(['：', ':'])
+
+/** 一句話：最後一個字已經是句末的標點（。！？!?…」』）就原樣，否則補一個「。」。冒號收尾的引言也原樣。頭尾的空白先去掉；空字串原樣回傳。 */
 export function endSentence(s: string): string {
   const t = s.trim()
   if (!t) return t
   const last = Array.from(t).at(-1)!
-  return SENTENCE_ENDS.has(last) ? t : `${t}。`
+  return SENTENCE_ENDS.has(last) || LEAD_INS.has(last) ? t : `${t}。`
 }
 
 /** 把幾行接成一段：每一行照 endSentence 收尾、直接相接（中文不加空白）；空的行略過。 */
