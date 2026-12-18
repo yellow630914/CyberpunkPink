@@ -9,7 +9,7 @@ import { bugRolls, dueOf, permitBlock, requiresBlock, reserveBlock } from './ext
 import { licenseLock } from './license'
 import type { OrderRow, Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, closedToday, comesWithOf, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopHoursText, shopOpenNow, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -393,6 +393,8 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     }
     if (!bp) {
       changes.push({ op: 'item', id: l.item, qty: l.qty, ...(l.styles?.length ? { data: styleData(l.styles) } : {}) })
+      // 附送的東西（comes_with；買鎖附鑰匙，0kn-D2）：每買一件送一份，不另收錢
+      for (const w of comesWithOf(k, l.item)) changes.push({ op: 'item', id: w, qty: l.qty })
       continue
     }
     for (let i = 0; i < l.qty; i++) {
@@ -443,7 +445,10 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   const lines: string[] = []
   if (plan.buy.length > 0) {
     text.push(`${entry.order_days !== undefined ? '訂做了' : '買了'}${plan.buy.map((l) => `${l.name} ×${l.qty}${l.deal === true ? '（今天的優惠）' : ''}`).join('、')}${entry.order_days !== undefined ? `，${entry.order_days} 天後交貨` : ''}`)
-    for (const l of plan.buy) lines.push(`${entry.order_days !== undefined ? '訂做' : '買'} ${l.name}${l.deal === true ? '（今天的優惠）' : ''} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
+    for (const l of plan.buy) {
+      lines.push(`${entry.order_days !== undefined ? '訂做' : '買'} ${l.name}${l.deal === true ? '（今天的優惠）' : ''} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
+      if (entry.order_days === undefined && !isProductId(k, l.item)) for (const w of comesWithOf(k, l.item)) lines.push(`附送 ${itemName(k, w)} ×${l.qty}`)
+    }
   }
   if (plan.sell.length > 0) {
     text.push(`賣了${plan.sell.map((l) => `${l.name} ×${l.qty}`).join('、')}`)

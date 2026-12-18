@@ -1348,6 +1348,45 @@
     "approx": "「那次」→ 下一次（7 天內）；只對那個人由效果的 vs 給（M7-DD7，GNS-1）"
   },
   {
+    "id": "cd_reported",
+    "name": "被回報",
+    "text": "下一次潛入的起始追蹤度 +5（用了會回報後門的成人道具之後 24 小時）",
+    "effects": [
+      {
+        "stat": "net_trace_start",
+        "amount": 5
+      }
+    ],
+    "duration": {
+      "hours": 24
+    },
+    "approx": "「回報後門：夜鶯／崑崙也收得到」近似成場後 24 小時的狀況，追蹤度起跳 +5（使用者 2026-12-18；LEWD_SYSTEM 10.8 Q；0kn-D2）。由道具狀態的 after 套用（after_to: by，落在放道具的人身上）"
+  },
+  {
+    "id": "cd_gum_tired",
+    "name": "口香糖的累",
+    "text": "場景結束後累，隔天第一個檢定 −1（「延長賽」口香糖的代價）",
+    "effects": [
+      {
+        "check": {
+          "attrs": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ]
+        },
+        "amount": -1
+      }
+    ],
+    "duration": {
+      "until": "next_morning"
+    },
+    "approx": "「隔天第一個檢定 −1」讀成和宿醉同一個寫法：到隔天上午結束，所有檢定 −1（沒有只算第一個的欄位）；由道具狀態的 after 在場景結束時套用（0kn-D2；ITEMS 7.3 節 it_toy_chewing_gum）"
+  },
+  {
     "id": "habit",
     "name": "習慣",
     "text": "暫時的習慣：一週內那個傾向標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1；一週後消退",

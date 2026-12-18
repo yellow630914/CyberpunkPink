@@ -18,6 +18,8 @@
 0kn-D1（2026-12-18；dev/work/0kn-scene-items.md 的 F、G、H 類；引擎 0kn-S3、LEWD_SYSTEM 10.6 節）：成人場景的效果寫 `scene_passive`（開場 opening 可帶 when；link_bonus），
   穿孔的部位敏感寫 `part_sense`（{ 部位 id: 加減 }，部位由玩家選的 { pick: n }）。條件的方向：scene_vs_* 都是「對方」；「持約人」「拿鑰匙的人」近似成 scene_vs_favorite { is: me }（10.6 節）；
   「你用某部位建立的連接，用出時契合 +2」（H 類）沒有一次性的寫法，近似成 link_bonus（那個部位的連接每回合 +2）。
+0kn-D2（2026-12-18）：監聽頸圈 acc_monitor_choker 的「對方說話時契合 +2」寫 scene_passive on heard（0kn-S5；LEWD_SYSTEM 10.8 S）。
+  飾品的「代價：回報後門」（acc_monitor_choker、acc_hologram_ring、acc_translator_ear_clip）寫不出：被回報是場景道具狀態的 after，飾品沒有場景狀態（留在 gaps）。
 有條件的（在某區、對某人、某種場合、每場一次）、親和、曝露度、成人場景的效果、防掃描、記號與 AI 敘事：不寫，
 成「引擎寫不出」的缺口進 gaps（items.py 轉成 unresolved；class 是 engine-gap）。純 AI 敘事與記號（「AI 讀得到……」）不算缺口。
 """
@@ -69,7 +71,7 @@ _put('acc_contract_collar', N, gaps=[G('持約人的熟人與手下對你交涉 
 _put('acc_bell_choker', N, 1, effects=[chk('stealth', -1)], passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_tag', 'tag': 'tg_voice'}]}})
 _put('acc_cowbell_collar', N, 1, passive={'opening': {'fit': 2, 'when': [{'kind': 'any', 'of': [{'kind': 'scene_vs_tag', 'tag': 'tg_curvy'}, {'kind': 'scene_vs_tag', 'tag': 'tg_beast'}]}]}})
 _put('acc_posture_collar', N, effects=[chk('perform', 1)], passive={'opening': {'init': -5, 'fit': 2}})
-_put('acc_monitor_choker', N, gaps=[G('成人場景裡看得到的對方說話時契合 +2', '「對方說話時」的觸發 scene 沒有（on 只看自己說話）；留給 0kn-S5')])
+_put('acc_monitor_choker', N, passive={'on': [{'at': 'heard', 'effect': {'fit': 2}}]}, gaps=[G('代價：夜鶯也收得到這條數據（被回報）', '被回報要靠場景道具狀態的 after（cd_reported）；飾品沒有場景狀態，scene_passive 沒有場後效果（0kn-D2）')])   # 對方說話時契合 +2：被動的觸發 heard（0kn-S5；LEWD_SYSTEM 10.8 S）
 _put('acc_oldport_pearl', N, 1, gaps=[G('社交的親和 +1', AFF)])
 _put('acc_heart_lock_necklace', N, passive={'opening': {'fit': 2, 'when': [{'kind': 'scene_vs_favorite', 'is': 'me'}]}})   # 拿鑰匙的人：近似成 scene_vs_favorite me（LEWD_SYSTEM 10.6 節）
 _put('acc_spiked_collar', N, 1, effects=[chk('intimidate', 1)])

@@ -51,10 +51,10 @@ describe('0kn-D1 資料：A 束具（掛載 + 狀態）、鎖與鑰匙', () => {
     expect(sc('it_toy_magnetic_rings').remote).toBe(true)
   })
 
-  it('蝴蝶結：被綁的人自己扯開 1 行；密碼鎖 lock_dc 13；磁鎖手銬只有鑰匙', () => {
+  it('蝴蝶結：被綁的人自己扯開 1 行；密碼鎖 lock_dc 13；磁鎖手銬有鑰匙、後路 lock_dc 15（0kn-D2）', () => {
     expect(states('it_toy_satin_ribbon_cuffs')[0]!.self_remove).toBe(1)
     expect(sc('it_toy_combination_lock').mount).toEqual({ lock_dc: 13 })
-    expect(sc('it_toy_magnetic_cuffs').mount).toEqual({ key: 'it_key_magnetic_cuffs' })
+    expect(sc('it_toy_magnetic_cuffs').mount).toEqual({ lock_dc: 15, key: 'it_key_magnetic_cuffs' })
     expect(states('it_toy_magnetic_cuffs')[0]!.self_remove).toBe(false)
   })
 
@@ -293,7 +293,7 @@ describe('0kn-D1 引擎：掛載（預裝、鎖、獸化、保養、帶出場）
     expect(g.state.money.cash).toBe(cash - 40)
   })
 
-  it('磁鎖手銬：只有鑰匙的鎖，不是放的人又沒有鑰匙解不開；背包有那把鑰匙就開得了', () => {
+  it('磁鎖手銬：沒鑰匙也不被擋下（0kn-D2 加了 lock_dc 15 當後路，要過機械檢定）；背包有那把鑰匙免檢定', () => {
     const { g, p } = start([])
     // NPC 沒有背包：安放的掛載直接接上（和玩家用出去的結果一樣，只是放的人是安）
     p.addLink(ann, 'pc', 'item', 'it_toy_magnetic_cuffs', 'cuffs', { mine: 'hand_l', theirs: 'hand_l' }, { my_load: 0, their_load: 0, fit: 0 }, false, false, true)
@@ -302,7 +302,7 @@ describe('0kn-D1 引擎：掛載（預裝、鎖、獸化、保養、帶出場）
     p.seat('pc').ap = 3
     const id = p.s.links.find((l) => l.source === 'it_toy_magnetic_cuffs')!.id
     const un: SceneInput = { kind: 'unstate', link: id, target: 'pc' } as SceneInput
-    expect(p.blocks('pc', un).join('')).toMatch(/鑰匙/)
+    expect(p.blocks('pc', un)).toEqual([])
     g.state.inventory.push({ id: 'it_key_magnetic_cuffs', qty: 1 })
     expect(p.blocks('pc', un)).toEqual([])
   })

@@ -50,7 +50,7 @@ export { buyBlock, checkout, dealBlock, favorPayBlock, payBlock, planCheckout, r
 export type { Cart, CartLine, CartPay, CheckoutPlan, PricedLine } from './checkout'
 export {
   DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, dealPrice, dealsToday, decayMult, discountOf, favorDiscount,
-  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, programItem, quote, round, shopHoursText, shopOpenNow, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, windowDaysLeft, windowLimited, windowPeriod, wornCount, wornUid,
+  comesWithOf, fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productPoolCategory, productSellBase, programItem, quote, round, shopHoursText, shopOpenNow, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, windowDaysLeft, windowLimited, windowPeriod, wornCount, wornUid,
 } from './model'
 export type { BargainRec, BugRow, OrderRow, ReserveRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
 export { localOffer } from './offer'
@@ -142,6 +142,14 @@ export const tradeFeature: Feature = {
     for (const it of k.content.list<TradeItem>('item')) {
       if (it.trade_category !== undefined && !(typeof it.trade_category === 'string' && it.trade_category in cats)) problems.push(`item/${it.id}：trade_category ${String(it.trade_category)} 不是貿易類別（${Object.keys(cats).join('、')}）`)
       if (it.cargo !== undefined && typeof it.cargo !== 'boolean') problems.push(`item/${it.id}：cargo 要是 true 或 false`)
+      // 買了附送的東西（comes_with；0kn-D2）：不空的 id 陣列、每個都查得到、不附送自己
+      if (it.comes_with !== undefined) {
+        if (!Array.isArray(it.comes_with) || it.comes_with.length === 0 || !it.comes_with.every((x) => typeof x === 'string' && x !== '')) problems.push(`item/${it.id}：comes_with 要是物品 id 的陣列（買了一起送的東西；不能是空的）`)
+        else for (const w of it.comes_with) {
+          if (w === it.id) problems.push(`item/${it.id}：comes_with 不能附送自己`)
+          else if (!k.content.has('item', w)) problems.push(`item/${it.id}：comes_with 的 ${w} 不是物品`)
+        }
+      }
     }
     if (problems.length > 0) throw new ContentError(problems)
 

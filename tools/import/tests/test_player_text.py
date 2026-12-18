@@ -118,7 +118,8 @@ class FormalPack(unittest.TestCase):
             self.assertTrue(items[i]['desc'])
         for i in ('sk_idol_handshake', 'sk_idol_sing_out'):
             self.assertNotIn('M5-idol', abil[i]['text'])
-        self.assertNotIn('ADR', abil['sk_pilot_resonant_pilot']['net']['text'])
+        # 0km-W15：共鳴駕駛的內海欄不再 pending（沒有 net.text），說明併進能力本身的 text
+        self.assertNotIn('ADR', abil['sk_pilot_resonant_pilot']['text'])
 
     def test_boss_signature_filled(self):
         for e in self.content['enemy']:

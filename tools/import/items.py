@@ -1036,6 +1036,8 @@ def do_item(c: Ctx, row: Row) -> None:
         ts = toys.scene_of(ids[i]) if cat == 'toy' else None
         if ts:   # 0eo：成人道具的 scene（toys.py 的對照表）；寫不下的部分報 unresolved
             e['scene'] = ts['scene']
+            if ts.get('comes_with'):   # 0kn-D2：買這件時一起送的東西（物品的 comes_with；買鎖附鑰匙；trade 功能讀）
+                e['comes_with'] = list(ts['comes_with'])
             if ts.get('uses') is not None:   # 0ic：一瓶幾次。掛 consumable（用完才消耗）；uses>1 才寫 uses（引擎的 end.ts consumeChanges 數用過幾次）
                 e['consumable'] = True
                 if ts['uses'] > 1:

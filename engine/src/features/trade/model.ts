@@ -460,6 +460,14 @@ export interface TradeItem extends ItemEntry {
   trade_category?: string
   cargo?: boolean
   no_sell?: boolean
+  /** 買這件東西時一起送進背包的物品 id（每買一件送一份；買鎖附鑰匙，0kn-D2）。價錢只算這一件，附送的不另收、不記進架上賣掉的數量 */
+  comes_with?: string[]
+}
+
+/** 買了這件東西會一起拿到的物品（comes_with）；沒寫是空的。查不到的 id 載入時 ready 就擋下，這裡不再查。 */
+export function comesWithOf(k: Pick<Kernel, 'content'>, id: string): string[] {
+  const list = k.content.get<TradeItem>('item', id)?.comes_with
+  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && x !== '') : []
 }
 
 /** 設計圖的種類對到物品的類別（成品進交易時；貿易類別再照類別推：武器 weapon、護甲 apparel、義體 mech）。 */

@@ -974,6 +974,24 @@
         "order": 42,
         "lenient": "核心的 item 種類的 validate 不查；features/combat 的 checkItems（subdueProblems）在載入時查（0km-W12）。"
       }
+    },
+    "comes_with": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "x-cpp": {
+          "ref": "item"
+        },
+        "description": "物品的 id"
+      },
+      "x-cpp": {
+        "label": "買了一起送",
+        "help": "買這件東西時一起進背包的物品（每買一件送一份，不另收錢、不佔架上的貨）：買鎖附鑰匙（成人道具 it_toy_ 的鎖，附 it_key_ 的鑰匙）。訂做的店到貨時一起送。查得到才算數；不能附送自己（0kn-D2）。",
+        "lenient": "核心的 validate 不查；features/trade 在 ready 階段查（不空的 id 陣列、查得到、不附送自己）。",
+        "order": 43
+      }
     }
   },
   "required": [
@@ -1677,6 +1695,51 @@
           "op": "status",
           "status": "bridge_off"
         }
+      ]
+    },
+    {
+      "id": "it_demo_lock",
+      "name": "示範鎖",
+      "desc": "一把掛在對方身上的鎖，買的時候附一把鑰匙。",
+      "category": "toy",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "price": 300,
+      "comes_with": [
+        "it_demo_lock_key"
+      ],
+      "scene": {
+        "ap": 1,
+        "my_part": [
+          "hand_l"
+        ],
+        "their_part": [
+          "hand_l"
+        ],
+        "on_use": {
+          "their_load": "1d6",
+          "fit": 2
+        },
+        "link": {
+          "their_load": "1d3"
+        },
+        "mount": {
+          "lock_dc": 15,
+          "key": "it_demo_lock_key"
+        }
+      }
+    },
+    {
+      "id": "it_demo_lock_key",
+      "name": "示範鎖的鑰匙",
+      "desc": "鎖附的鑰匙。",
+      "category": "misc",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "tags": [
+        "key"
       ]
     }
   ]
