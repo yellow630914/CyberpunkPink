@@ -1176,6 +1176,57 @@ def construct_desc(raw: dict, grade: int) -> str:
     return '。'.join(p.rstrip('。') for p in parts)
 
 
+# 構裝的效果欄（0km-W5；出處 docs/gear/ITEMS.md 11.1「效果碼欄」、dev/work/0km-plan.md 第 3 節與附錄 A；鍵見 DATA 7.3「構裝的新鍵」）
+CONSTRUCT_BLOCK_KEYS = ('do', 'mods', 'mod_tags', 'gear_mods', 'vs', 'subnet', 'start_status', 'on_attack', 'on_turn_start', 'on_overload',
+                        'on_activate', 'unit_tags', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'vs_overlay')
+CONSTRUCT_BASIC_ONLY = ('target', 'min_gear')
+
+
+def construct_codes(c: Ctx, row: Row, cid: str, i: int, n: int, grade: int, e: dict, weapon_col: str | None = None) -> None:
+    """效果碼、進階碼、終極碼（武器碼）三欄 → 這一筆的基本塊、`advanced`、`ultimate`。
+    欄值是物件：每一個適用的級都一樣（進階碼 III 起、終極碼 IV）；是陣列：一級一格、照該列「級」欄的順序（null 是那一級沒有）。
+    進階、終極是疊加在基本之上的差額（引擎的檔位是累加的）。壞的 JSON、不認得的鍵、陣列長度不對都不轉，記 field-mismatch。"""
+    def pick(col: str, allowed: tuple):
+        if col not in row.by:
+            return None
+        v, ok = json_cell(row.get(col))
+        if not ok:
+            c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄不是 JSON，這一欄不轉')
+            return None
+        if v is None:
+            return None
+        if isinstance(v, list):
+            if len(v) != n:
+                c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄的陣列長度和級數（{n}）對不上，這一欄不轉')
+                return None
+            v = v[i]
+        elif col == '進階碼' and grade < 3:
+            return None
+        elif col == '終極碼' and grade < 4:
+            return None
+        if v is None:
+            return None
+        if not isinstance(v, dict):
+            c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄要是物件或陣列，這一欄不轉')
+            return None
+        bad = [k for k in v if k not in allowed]
+        if bad:
+            c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄有不認得的鍵 {bad}，這一欄不轉')
+            return None
+        return v
+    base = pick('效果碼', CONSTRUCT_BLOCK_KEYS + CONSTRUCT_BASIC_ONLY)
+    if base:
+        e.update(copy.deepcopy(base))
+    for col, key in (('進階碼', 'advanced'), ('終極碼', 'ultimate')):
+        b = pick(col, CONSTRUCT_BLOCK_KEYS)
+        if b:
+            e[key] = copy.deepcopy(b)
+    if weapon_col:
+        wb = pick(weapon_col, ('do', 'area', 'mods', 'jam_immune'))
+        if wb and isinstance(e.get('weapon'), dict):
+            e['weapon'].update(copy.deepcopy(wb))
+
+
 def do_construct(c: Ctx, row: Row) -> None:
     sec = sec_no(row.h3)
     sid = id_of(row.get('id'))
@@ -1277,6 +1328,7 @@ def do_construct(c: Ctx, row: Row) -> None:
             if tr:
                 e['traits'] = tr
             e['_raw']['特性'] = txt(row.get('特性'))
+        construct_codes(c, row, ids[i], i, n, gs[i], e, '武器碼' if cls == 'body' else None)
         d = construct_desc(e['_raw'], gs[i])
         if d:
             e['desc'] = d
@@ -1837,6 +1889,7 @@ def do_construct_v(c: Ctx, row: Row) -> None:
             e['admin'] = admin_for_grade(adm, 0)
     else:
         c.u('construct', sid, 'field-mismatch', row.line, txt(row.get('類')), '類欄不是武器構裝、防護構裝、工具構裝、駭入程式')
+    construct_codes(c, row, sid, 0, 1, e.get('grade', 5), e)   # 0km-W5：V 級每件一筆，物件就是這一筆的
     d = construct_clean(e['_raw']['屬性'])   # 0ir：屬性欄三條就是說明
     if d and d != '—':
         e['desc'] = d

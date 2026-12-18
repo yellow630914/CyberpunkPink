@@ -5380,3 +5380,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3903 | 0km-W3：**內海的掃射（`sweep` 特性的構裝）**：只能打人；多花 1 點 RAM（行動的 `cost` 讀 `pick.sweep`，不夠時選項灰掉、行動擋下）；攻擊帶 `sweep` 標籤，沒被取消就不管有沒有打中，目標與被波及的每個人各叫一次 `run.sweepSave`（DC 13 加武器 fx 的 `suppress_dc`，與現實共用 `SWEEP_DC` 的數字），沒過被壓制、給的人是攻擊的人；沒有 `sweep` 特性的構裝選掃射被擋。 | 0km-W3 | engine/tests/features/0km-W3.test.ts |
 | 3904 | 0km-W3：**AI 拿打兩格的構裝自己選 `also`**：目標在邊上不給；在中間選相鄰兩格裡站著人的那一格，一樣多選號碼小的（同現實的射擊）。 | 0km-W3 | engine/tests/features/0km-W3.test.ts |
 | 3905 | 0km-W3：**干擾的 `jam_count` > 1 時 `net_attack` 多列 `jam2`（3 時再列 `jam3`），都不必選**；選了的類別放進攻擊的 `jam:<類>` 標籤，命中時停用（最多 `jam_count` 類）；不選第二類就只停用第一類；類別不認得的擋下。 | 0km-W3 | engine/tests/features/0km-W3.test.ts |
+| 3906 | 0km-W5：**構裝的 139 筆在正式包裡全過 `constructProblems`，載入沒有查不到的狀態（`constructWarnings` 是空的）**；效果碼來自 ITEMS 11.2～11.4、11.6、13 節的「效果碼、進階碼、終極碼、武器碼」欄，匯入器只照欄值轉，壞的 JSON、不認得的鍵、陣列長度和級數對不上都記 field-mismatch、不轉。 | 0km-W5 | engine/tests/data/0km-W5.test.ts |
+| 3907 | 0km-W5：**進階與終極寫的是疊加在基本之上的差額，不是總數**（檔位是累加的：IV 級跑基本加進階加終極）。例：散熱罩 III 基本 `vent 1`、進階再 `vent 1`，合計 2；誘餌每一級先 `unstatus` 上一級的狀態再掛新的。 | 0km-W5 | engine/tests/data/0km-W5.test.ts |
+| 3908 | 0km-W5：**構裝的「對誰用」與數字不另外發明**：聖盾 II 級（防護 4）不加追蹤度（ITEMS 說明寫「防護 5 以上」）；靜電不再有「打防火牆節點時遮蔽倍率 ×2」（使用者 2026-12-18），所以沒有 `vs_overlay`；聖盾 III 的分擔是相鄰一格。 | 0km-W5 | engine/tests/data/0km-W5.test.ts |
+| 3909 | 0km-W5：**貞潔鎖開打掛 `chaste`，而快感型與誘惑的技能真的被擋**：入戲（`sk_socialite_in_character.tease`）、看這邊、留下來、銷魂、暈乎乎的內海欄帶 `action_tags: ['tease']`，戳戳你、傾城的內海欄帶 `['pleasure']`；`noTagsBlock` 對戴著貞潔鎖的人回「貞潔中」的原因，沒戴的人不擋。 | 0km-W5 | engine/tests/data/0km-W5.test.ts |
+| 3910 | 0km-W5：**懺悔室的兩個近似**：一塊的 `mod_tags` 管整塊，所以「快感傷害不扣防護」寫成進階塊（II 級起每級都有）的負 `armor` 加 `type:pleasure` 標籤，剛好抵掉它自己的防護；「深檔 ×1.25」寫成基本塊的 `load_taken_pct` +25（它只在深檔以上能用），IV 級終極再 +75（合計 ×2）。 | 0km-W5 | engine/tests/data/0km-W5.test.ts |

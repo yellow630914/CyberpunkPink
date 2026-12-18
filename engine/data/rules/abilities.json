@@ -8309,6 +8309,9 @@
             "tease"
           ]
         }
+      ],
+      "action_tags": [
+        "tease"
       ]
     },
     "opinion": null
@@ -8346,7 +8349,10 @@
     "net": {
       "lure": {
         "hit": 1
-      }
+      },
+      "action_tags": [
+        "tease"
+      ]
     },
     "opinion": null
   },
@@ -8490,6 +8496,9 @@
           "type": "pleasure",
           "exact": true
         }
+      ],
+      "action_tags": [
+        "pleasure"
       ]
     },
     "opinion": null
@@ -8685,7 +8694,10 @@
             "until": "own_turn_end"
           }
         ]
-      }
+      },
+      "action_tags": [
+        "tease"
+      ]
     },
     "opinion": null
   },
@@ -9083,7 +9095,10 @@
             "amount": 1
           }
         ]
-      }
+      },
+      "action_tags": [
+        "tease"
+      ]
     },
     "opinion": null
   },
@@ -9174,7 +9189,10 @@
             "status": "drowsy"
           }
         ]
-      }
+      },
+      "action_tags": [
+        "tease"
+      ]
     },
     "opinion": null
   },
@@ -9434,6 +9452,9 @@
             }
           ]
         }
+      ],
+      "action_tags": [
+        "pleasure"
       ]
     },
     "opinion": {
