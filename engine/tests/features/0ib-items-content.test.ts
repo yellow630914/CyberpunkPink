@@ -25,15 +25,18 @@ describe('0ib 義體設計圖', () => {
   it('147 張義體設計圖：加速器、藥泵、迷彩、被動效果、外觀、場景部位都寫了', () => {
     expect(CYB).toHaveLength(147)
     const by = (f: string) => CYB.filter((b) => b[f] !== undefined).length
-    expect(by('battle')).toBe(13)   // 加速器 4、藥泵 5、迷彩 4
+    expect(by('battle')).toBe(17)   // 加速器 4、藥泵 5、迷彩 4；0kq 起貓掌 3、銀色值勤包 1
     expect(by('scene_parts')).toBe(22)
-    expect(by('effects')).toBe(25)
+    expect(by('effects')).toBe(27)   // 0kq 的近似補上兩件
     expect(by('look')).toBeGreaterThanOrEqual(50)
     const toggles = CYB.filter((b) => b.battle?.toggle)
     expect(toggles.map((b) => b.id).sort()).toEqual(['cyb_early_bloom_full', 'cyb_early_bloom_s5', 'cyb_full_open_mod2', 'cyb_full_open_mod3'])
     for (const b of toggles) expect(b.battle.toggle.mods).toEqual([{ mod: 'ap_regen', amount: 1 }])
     expect(CYB.find((b) => b.id === 'cyb_drug_pump_300')!.battle.pump).toEqual({ doses: 2 })
-    expect(CYB.filter((b) => b.battle?.actions).map((b) => b.battle.actions[0].do[0].status)).toEqual(['cloaked', 'cloaked', 'cloaked', 'cloaked'])
+    const camo = ['cyb_optical_camo_200', 'cyb_optical_camo_300', 'cyb_m3_camouflage', 'cyb_m4_camouflage']
+    expect(camo.map((id) => CYB.find((b) => b.id === id)!.battle.actions[0].do[0].status)).toEqual(['cloaked', 'cloaked', 'cloaked', 'cloaked'])
+    // 0kq 的近似另外給貓掌三件、銀色值勤包戰鬥行動（不是迷彩）
+    expect(CYB.filter((b) => b.battle?.actions).map((b) => b.id).filter((id) => !camo.includes(id)).sort()).toEqual(['cyb_cat_paw_mod1', 'cyb_cat_paw_mod2', 'cyb_cat_paw_mod3', 'cyb_silver_duty_pack'])
   })
   it('scene_parts：「同上」的列照上一列；要玩家選部位的敏感肌不寫', () => {
     const sp = (id: string) => CYB.find((b) => b.id === id)!.scene_parts

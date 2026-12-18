@@ -5593,3 +5593,43 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4116 | 白箱第3批：**交易的退路**：洗錢與兌換照營業時間（含跨午夜）、每週上限、帳戶的錢擋下並寫出差多少；戰鬥中不能洗錢、不能談；購物車的格式錯誤都擋 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-trade.whitebox.test.ts` |
 | 4117 | 白箱第3批：**讀檔（或換包）時這一趟的線查不到，這一趟結束、不卡死**（B124）：線拿掉了、或停的站超出這條線，讀進來之後 `trip` 是 null、車廂的實例關掉、活動不擋、人站回上車的街區；線和站都在時讀檔不動這一趟；狀態裡停的站超出這條線時下車丟 `ActionBlocked`、不丟 TypeError | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T7 |
 | 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：同一次提交接一份 `home.left`，家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |
+| 4119 | 白箱第5a批：**`bodywork_rule` 的每一種壞寫法都列出；整備設施與勢力查不到時 ready 擋下**（DATA 第 8 節末；CHARACTER 1.4） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-1 |
+| 4120 | 白箱第5a批：**改身體付錢：沒指定時先帳戶、不夠再現金；指定的那一種不夠時擋下，句子寫要多少、付不起；價錢 0 不出錢的變更**（CHARACTER 1.4「一次付清」；Q31） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-2 |
+| 4121 | 白箱第5a批：**讀存檔時 `ext.bodywork` 壞掉的部分當成沒有、不丟錯**（DATA 第 8 節末） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-3 |
+| 4122 | 白箱第5a批：**勢力查不到時原因句用 id（有 short 用 short、只有 name 用 name）；沒有好感、敵對值的量表時當 0，不丟錯**（CHARACTER 1.4） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-4 |
+| 4123 | 白箱第5a批：**受體檢驗與療程的格子做不成時擋下、原因一句話、狀態不動**（CHARACTER 1.4；Q36） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-5 |
+| 4124 | 白箱第5a批：**沒有療程時停療程擋下；夥伴的停療程用夥伴的句子**（Q33） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-6 |
+| 4125 | 白箱第5a批：**手術的每一條擋法：不在設施、車庫、方案不對、夥伴療程或休養中、自己休養中；休養期滿就不擋**（CHARACTER 1.4；Q34、Q35） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-7 |
+| 4126 | 白箱第5a批：**夥伴已經是選的樣子時，長的那一次寫一句、不帶 body_change；沒有親密度量表時夥伴名單的親密度當 0**（UI 8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-8 |
+| 4127 | 白箱第5a批：**活動進行中時每一種車的動作都擋，原因是活動的那一句**（M7-vehicles 第 3～11 項；dev/adr/0016 G3） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-9 |
+| 4128 | 白箱第5a批：**查不到的車、型號、改裝各一句；資料裡已經沒有那個型號的車照樣拆得下改裝**（M7-vehicles 第 3～7、12 項） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-10 |
+| 4129 | 白箱第5a批：**後車廂放拿的格式錯誤擋下，數量夾在手上有的與車廂裡有的，帶資料的東西照 uid 分疊**（M7-vehicles 第 11 項） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-11 |
+| 4130 | 白箱第5a批：**讀存檔時 `ext.vehicles` 壞掉的部分當成空的、uid 重複去掉、序號往上補，不丟錯**（M7-vehicles「新的格式與鍵」） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-12 |
+| 4131 | 白箱第5a批：**開車的退路：抵達查不到的街區丟 ActionBlocked；沒有車時報價是 null、分鐘數是 0、原因「你沒有車。」；規則表沒寫的區照 1 倍**（M7-vehicles 第 10 項） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-13 |
+| 4132 | 白箱第5a批：**車的變更、條件、效果的格式錯誤都擋；描述有退路**（M7-vehicles「新的格式與鍵」） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-14 |
+| 4133 | 白箱第5a批：**型號、改裝、車店、規則表的每一種壞寫法都列出；規則表壞的欄位退回預設、折扣倍率夾在 0.1～1**（M7-vehicles「新的格式與鍵」） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-15 |
+| 4134 | 白箱第5a批：**`reef_rule`、`wreck_rule` 的每一種壞寫法都列出**（DATA 第 10 節；CYBERSPACE 8.4、8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-16 |
+| 4135 | 白箱第5a批：**讀存檔時 `ext.wreck` 壞掉的部分當成沒有、不丟錯；空的寫回是 null**（CYBERSPACE 8.4、8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-17 |
+| 4136 | 白箱第5a批：**水道圖的格式錯誤都擋；買的擋法（不在攤位、錢不夠、手上已有一張有效的）各一句**（CYBERSPACE 8.4；DATA 第 10 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-18 |
+| 4137 | 白箱第5a批：**過礁做不成時擋下、原因一句話**（CYBERSPACE 8.4；dev/adr/0021 W60） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-19 |
+| 4138 | 白箱第5a批：**沉船帶的動作不在沉船帶或正在收尾時擋下；查不到的動作說沒有這件事**（CYBERSPACE 8.5；dev/adr/0021 W61、W62） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-20 |
+| 4139 | 白箱第5a批：**殘骸表照等級縮放；效果結算做不成的略過、不丟錯**（CYBERSPACE 8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-21 |
+| 4140 | 白箱第5a批：**效果 `dress` 的每一種壞寫法都列出（含 until 的各種寫法與查不到的任務節點）**（EVENTS 2.4.2） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-22 |
+| 4141 | 白箱第5a批：**效果 `undress`、條件 `dress_locked` 的每一種壞寫法都列出；`dress_locked` 對查不到的角色不成立**（EVENTS 2.4.2） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-23 |
+| 4142 | 白箱第5a批：**換上與解除的入口做不成時擋下、狀態不動**（EVENTS 2.4.2；dev/adr/0021 W87） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-24 |
+| 4143 | 白箱第5a批：**變更 `gear.wardrobe` 的格式錯誤整份不套、狀態不動**（EVENTS 2.4.2；dev/adr/0022 F1） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-25 |
+| 4144 | 白箱第5a批：**讀存檔時 `ext.gear` 壞掉的部分丟掉、不丟錯，壞掉的 ext 照樣能換裝**（EQUIPMENT 第 2、10 節；dev/adr/0021 W53） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-26 |
+| 4145 | 白箱第5a批：**資料的警告：until 只有 manual 而沒有對應的解除、contract 不是契約發的都列出**（EVENTS 2.4.2；dev/adr/0021 W89） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-27 |
+| 4146 | 白箱第5a批：**飾品與工具的 `battle_use` 格式錯誤都擋；戰鬥中用的時候目標不對、沒選、身上沒有都擋下，原因一句話**（0km-plan 2 G11、3.24） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-28 |
+| 4147 | 白箱第5a批：**骨架與機甲武器的每一種壞寫法都列出**（ITEMS 14.4、14.6；DATA mech_frame、mech_weapon） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-29 |
+| 4148 | 白箱第5a批：**單位上的 `mech_ready` 壞掉時不當成機甲**（dev/adr/0021 第二節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-30 |
+| 4149 | 白箱第5a批：**讀存檔時 `ext.mech` 壞掉的一具略過、不丟錯**（ITEMS 14.1；dev/work/M6-mech-own.md） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-31 |
+| 4150 | 白箱第5a批：**機甲換裝的每一條擋法：原因一句話、狀態不動**（CRAFTING 15.4；ITEMS 14.6；dev/adr/0021 W18） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-32 |
+| 4151 | 白箱第5a批：**機甲修理：動手的人要是主角或隊上的人；骨架沒大修、損毀、滿的、被扣押、地方不對都擋**（CRAFTING 15.3、15.5；dev/adr/0021 W19） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-33 |
+| 4152 | 白箱第5a批：**裝義體的擋法：找不到角色與沒說誰動刀只回一句；不是成品、不是義體、換橋、手臂不說左右、槽滿了各一句；不用橋的不擋「要接在橋上」**（CYBERWARE 2.1、2.2） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-34 |
+| 4153 | 白箱第5a批：**拆義體的擋法：橋不能這樣拆、有授權鎖要先解鎖**（CYBERWARE 2.1、第 5 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-35 |
+| 4154 | 白箱第5a批：**修理義體的擋法：沒壞、不在那一級的診所、自己修的人不存在或不在隊上、地方不對；擋下時草稿丟第一條、狀態不動**（DOWNTIME 3.1；CYBERWARE 第 5 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-36 |
+| 4155 | 白箱第5a批：**偽造授權的擋法：沒有鎖、沒選夥伴、夥伴不在隊上、中間人的錢不夠；沒選夥伴時報價不算 DC**（CYBERWARE 第 5 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-37 |
+| 4156 | 白箱第5a批：**換零件的擋法：沒有這一類的槽、位置超出、背包沒有、不是零件、有授權鎖、設計圖查不到各一句**（CRAFTING 8.1） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-38 |
+| 4157 | 白箱第5a批：**授權鎖紀錄：讀的時候壞欄位丟掉、owed 不是正整數當 0；校驗列出每一種壞寫法；cyber_install 帶壞的 lock 不裝**（CYBERWARE 第 5 節；dev/adr/0019 P11） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-39 |
+| 4158 | 白箱第5a批：**壞掉、鎖住的義體在存讀檔前後擋法一樣**（dev/adr/0019 P45） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-40 |
