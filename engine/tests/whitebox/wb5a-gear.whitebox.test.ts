@@ -38,7 +38,6 @@ function rig() {
   })
   return game
 }
-type G = ReturnType<typeof rig>
 const sys = (changes: Change[]): ReportDraft => ({ kind: 'system', action: 'test.step', location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試' } })
 const reason = (fn: () => unknown): string => {
   try { fn() } catch (e) { if (e instanceof ActionBlocked) return e.message; throw e }

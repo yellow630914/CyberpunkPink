@@ -5659,3 +5659,51 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4182 | 白箱第5b批：**設施的營業時間字照時段與星期合起來寫；「現在沒開」時回營業時間字，開著或沒寫是 null**（0jj） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-npcs.whitebox.test.ts` W5b-24 |
 | 4183 | 白箱第5b批：**關係標籤：確認或不確認已經不在的提議擋下「這筆提議已經不在了。」；AI 提議清除確認後標籤與那筆提議都拿掉；自己改時沒得清、已經是那一個各一句**（NPC_SYSTEM 7.2 節；M6-npc-rel W46） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-npcs.whitebox.test.ts` W5b-25 |
 | 4184 | 白箱第5b批：**讀存檔時 `state.ext.contract` 寫好的整份讀得回來；壞掉的指令、規矩、橋權、通知丟掉，數字超出範圍用預設；宵禁的時間只收 0～23 整點與 HH:MM，其他照 22:00**（LEWD_SYSTEM 第 7 節；DATA 第 5 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-26 |
+| 4185 | 白箱第5c批：**`city_event` 的格式錯誤一條一個原因**（0cs-1「二、格式」；DATA 14.5） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-1 |
+| 4186 | 白箱第5c批：**條件與效果 `city_event` 的格式錯誤都擋，描述與說明照狀態寫**（0cs-1「介面」第 1、2 點） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-2 |
+| 4187 | 白箱第5c批：**城市大事的推進：沒在進行就結束什麼都不做、進行中再開不重開、預告 0 天直接開始、補擲最多 3 天**（0cs-1「推進」） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-3 |
+| 4188 | 白箱第5c批：**讀存檔時大事的內容拿掉了：預告中的到了開始那天收掉、進行中的到期收掉，不卡著也不丟錯**（0cs-1「推進」1、2） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-4 |
+| 4189 | 白箱第5c批：**內容寫到查不到的城市大事只是警告，不擋載入**（0cs-1「介面」第 1、2 點） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-5 |
+| 4190 | 白箱第5c批：**`evergleam_zone` 與 `evergleam_rule` 的格式錯誤一條一個原因**（CYBERSPACE 8.9「園區表」；DATA 第 10 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-6 |
+| 4191 | 白箱第5c批：**永晝園的規則表與園區：壞的鍵退回預設、好的照蓋**（CYBERSPACE 8.9；DATA 第 10 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-7 |
+| 4192 | 白箱第5c批：**讀存檔時 `state.ext.evergleam` 壞掉的部分丟掉、不丟錯**（dev/adr/0021 第十一節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-8 |
+| 4193 | 白箱第5c批：**出口鈴、休息室、帳、格子上的項目做不成時擋下、原因一句話**（CYBERSPACE 8.9） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-9 |
+| 4194 | 白箱第5c批：**永晝園的 netrun 掛點與收尾只管自己開的那一趟；別人的、沒有一趟的什麼都不做**（CYBERSPACE 8.9「打輸會怎樣」；dev/adr/0021 W71～W77） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-10 |
+| 4195 | 白箱第5c批：**永晝園的沉積與敵人寫到查不到的 id 時載入擋下**（CYBERSPACE 8.9） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-11 |
+| 4196 | 白箱第5c批：**裝調校做不成時擋下、原因一句話、狀態不動**（M4-tuning 第 1 點；LEWD_SYSTEM 第 4 節第 5、9 條；M7-tuning-engine E5） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-12 |
+| 4197 | 白箱第5c批：**拆與換成一般版做不成時擋下；換成一般版帶著指定的人**（M4-tuning 第 2 點；dev/adr/0059 第四節；DOC2-2） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-13 |
+| 4198 | 白箱第5c批：**靜室做不成時擋下、原因一句話**（M4-tuning 第 7 點；LEWD_SYSTEM 第 6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-14 |
+| 4199 | 白箱第5c批：**`tuning` 與 `tuning_rule` 的格式錯誤都擋**（M7-tuning-engine E5） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-15 |
+| 4200 | 白箱第5c批：**讀存檔時 `actor.ext.tuning` 壞掉的部分丟掉、不丟錯；寫回去讀得回來**（M4-tuning；dev/adr/0059 第四節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-16 |
+| 4201 | 白箱第5c批：**換橋時上鎖或焊死的調校留在槽裡並多寫一句、沒裝東西的人不出報告；搭檔離開只對 roster.leave 的報告出報告**（M4-tuning 第 2 點；0km-W11） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-17 |
+| 4202 | 白箱第5c批：**`favor.add`、`favor.spend` 的格式錯誤整份報告不套、描述照數字寫**（FIXER 第 8 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-favors.whitebox.test.ts` W5c-18 |
+| 4203 | 白箱第5c批：**`favor_spend` 效果與 `has_favor` 條件的格式錯誤都擋；手上沒有那一筆時整筆拿掉、不讓結算失敗；讀存檔壞掉的人情當沒有**（EVENTS 2.4；dev/adr/0015 E2） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-favors.whitebox.test.ts` W5c-19 |
+| 4204 | 白箱第5c批：**用掉、被討做不成時擋下或丟錯、原因一句話（沒有主角、沒有那一筆、沒說大小、對象欠的大小頂不了）；規則表壞寫法都列出**（FIXER 第 8 節；TRADE 4.4） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-favors.whitebox.test.ts` W5c-20 |
+| 4205 | 白箱第5c批：**狀態表一列的格式與期限錯誤都擋**（EVENTS 2.4.1；dev/adr/0038） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-21 |
+| 4206 | 白箱第5c批：**效果 `condition` 的格式錯誤一條一個原因**（EVENTS 2.4；M7-DD7） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-22 |
+| 4207 | 白箱第5c批：**AI 給的狀態一件事最多一個、期限夾到 24 小時、強度夾到 ±2；拿掉只有內建能做**（EVENTS 2.4） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-23 |
+| 4208 | 白箱第5c批：**`has_condition` 與查表的小工具對壞資料不丟錯**（EVENTS 2.4.1；dev/adr/0038） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-24 |
+| 4209 | 白箱第5c批：**事件型的狀態在場景結束或休息時到期，接著的狀態照表接上**（EVENTS 2.4.1） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-25 |
+| 4210 | 白箱第5c批：**擂台相關內容（規則表、設施欄位、排名賽、敵人、場地）的格式錯誤都擋**（LEWD_SYSTEM 第 6 節；dev/work/0cs-5-arena-fields.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-26 |
+| 4211 | 白箱第5c批：**讀存檔時 `state.ext.arena` 壞掉的部分當成沒有、不丟錯**（LEWD_SYSTEM 第 6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-27 |
+| 4212 | 白箱第5c批：**擂台報名做不成時擋下、原因一句話（篩選、沒有主角、武器類型查不到）；KO 制不要求有橋；網內擂台不在網內的一趟裡時照樣開、不帶 net**（LEWD_SYSTEM 第 6、9 節；dev/adr/0019 P62） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-28 |
+| 4213 | 白箱第5c批：**擂台結算的退路：不是擂台開的不結算；沒打完時錢、勝敗、名次都不動；輸了扣的錢不超過手上的現金**（LEWD_SYSTEM 第 6 節；CORE_RULES 4.2 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-29 |
+| 4214 | 白箱第5c批：**排名賽的獎金每週一只發一次，0 元不寫報告**（0cs-5「排名賽」） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-30 |
+| 4215 | 白箱第5c批：**`deep_rule` 的格式錯誤一條一個原因**（DATA 第 10 節；CYBERSPACE 8.6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-31 |
+| 4216 | 白箱第5c批：**`deep_sea` 的格式錯誤一條一個原因；地形是封閉的八個鍵、值是 true**（M6-deep-seas） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-32 |
+| 4217 | 白箱第5c批：**深海的規則表蓋在預設上：壞的鍵退回預設；region、terrain 往下合併一層；bosses 只寫一種時另一種是空的**（dev/adr/0021 第十節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-33 |
+| 4218 | 白箱第5c批：**讀存檔時 `state.ext.deep` 壞的欄位當沒有；寫回什麼都沒有時清掉**（CYBERSPACE 8.6 節；dev/work/M6-deep.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-34 |
+| 4219 | 白箱第5c批：**倒影與敵人等級照深度挑：深度 0 當 1、超過清單用最後一項；清單空的有退路**（M6-deep-seas；CYBERSPACE 8.6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-35 |
+| 4220 | 白箱第5c批：**一軸的流竄 AI 全被篩掉時那一軸的海域不出現；內容裡沒有那一軸的碎片時照樣出現；沒有擲得到的海域回 null**（CYBERSPACE 8.6 節；dev/adr/0021 W64） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-36 |
+| 4221 | 白箱第5c批：**深海的 `ai.net` 與 `report.where` 只在一趟進行中（或開一趟的草稿）回答；海域查不到用 id、層數壞了夾住**（0cv；CYBERSPACE 8.6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-37 |
+| 4222 | 白箱第5c批：**開一趟深海做不成時擋下、原因一句話、狀態不動**（dev/work/M6-deep.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-38 |
+| 4223 | 白箱第5c批：**進要地做不成時擋下、原因一句話、狀態不動；入口條件不成立又沒有說明時退回「條件還沒有成立。」**（SITES 1.3 節；dev/work/M6-sites.md 第 3、6 項） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-39 |
+| 4224 | 白箱第5c批：**進任務區域做不成時擋下、原因一句話**（SITES 第 11 節；dev/work/M6-areas.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-40 |
+| 4225 | 白箱第5c批：**任務區域 `gen`、`flood` 的格式錯誤一條一個原因**（M7-world-gaps） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-41 |
+| 4226 | 白箱第5c批：**層的 `hazard` 格式錯誤都擋；讀存檔時 `state.ext.sites` 壞掉的部分丟掉、不丟錯**（M7-world-gaps；dev/adr/0021 W108） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-42 |
+| 4227 | 白箱第5c批：**要地的載入檢查每一條寫出是哪處要地、哪一格；只是警告的不擋**（dev/work/M6-sites.md 第 1 項；SITES 1.3 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-43 |
+| 4228 | 白箱第5c批：**地圖實例的守衛組：壞掉的欄位當沒寫，同一個 G 只算前面那一組**（dev/adr/0111 第四節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-44 |
+| 4229 | 白箱第5c批：**遭遇卡、等級、DC 基準壞掉時當沒寫；卡上的敵人名字與等級有退路、同名同級合併**（SITES 12.5 節；0hf） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-45 |
+| 4230 | 白箱第5c批：**警戒明細壞的筆丟掉；跨過 60、100 各一句，同時跨過只寫到頂那一句**（dev/adr/0111 第六節；SITES 12.5 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-46 |
+| 4231 | 白箱第5c批：**會快駭的人是 `master_tier` 最高而且 ≥ 1 的人，同分取隊伍前面；夾在 0～5，不是有限的數當 0**（M7-netrun-ext 第二節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-47 |
+| 4232 | 白箱第5c批：**不在格子地圖上時每一個格子動作都擋下、原因一句話、狀態不動**（SITES 12.5 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-48 |
