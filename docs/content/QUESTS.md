@@ -986,7 +986,7 @@
    成功：設 `pth_performer_in`。
    失敗：設 `pth_performer_burned_fight`。
 3a. **五樓的包廂**｜同上｜條件：`pth_performer_in`｜kind：`check`
-   你被派到 5F 的一間包廂。包廂裡的主管喝多了，對他的客人說起下一季要續約與要「回收」的人偶名單。記住名單上的名字與日期：線索「下一季的回收名單」（`lead` `l_k42_perf_recall_list`，LEADS 第 2 節；0cs-2 接）。
+   你被派到 5F 的一間包廂。包廂裡的主管喝多了，對他的客人說起下一季要續約與要「回收」的人偶名單。記住名單上的名字與日期：線索「下一季的回收名單」。
    檢定：街頭直覺 DC 13。
    成功：設 `pth_performer_list`；`clue { lead: l_k42_perf_recall_list }`。
 3b. **散場**｜同上｜條件：`pth_performer_list`｜kind：`choice`

@@ -49,9 +49,9 @@ export function hasBridgeOf(state: Pick<GameState, 'actors'>, id: string): boole
   return isRecord(cyber) && Array.isArray(cyber.pieces) && cyber.pieces.some((p) => isRecord(p) && p.slot === 'bridge')
 }
 
-/** 進不了內海的原因（一個人）：bridge 沒有橋、recovering 甲板還在休養（left 是還要幾分鐘）、wound／lock／broken 腦裡的甲板失效、bag 只有背包裡的甲板、rental 租的被收回了、none 沒有甲板。 */
+/** 進不了內海的原因（一個人）：bridge 沒有橋、recovering 甲板還在休養（left 是還要幾分鐘）、timed 腦裡的甲板被有期限的鎖鎖住（臨檢掃到違禁、合約逾期；left 是還要幾分鐘）、wound／lock／broken 腦裡的甲板失效、bag 只有背包裡的甲板、rental 租的被收回了、none 沒有甲板。 */
 export interface NetWhy {
-  kind: 'bridge' | 'recovering' | 'wound' | 'lock' | 'broken' | 'off' | 'bag' | 'rental' | 'none'
+  kind: 'bridge' | 'recovering' | 'wound' | 'lock' | 'timed' | 'broken' | 'off' | 'bag' | 'rental' | 'none'
   left?: number
 }
 
@@ -75,6 +75,8 @@ export function netWhy(k: Kernel, state: GameState, id: string): NetWhy | null {
   for (const p of decks) {
     const off = isRecord(p.off) ? p.off : undefined
     const live = off && (typeof off.until !== 'number' || off.until > now)
+    // 有期限的鎖（臨檢掃到違禁的義體、合約逾期）不是授權鎖：授權鎖沒有期限，要解鎖才開（0kx-B）
+    if (live && off.why === 'lock' && typeof off.until === 'number') return { kind: 'timed', left: off.until - now }
     if (live) return { kind: off.why === 'lock' ? 'lock' : off.why === 'broken' ? 'broken' : 'off' }
     if (headHit) return { kind: 'wound' }
     if (typeof p.ready_at === 'number' && p.ready_at > now) return { kind: 'recovering', left: p.ready_at - now }

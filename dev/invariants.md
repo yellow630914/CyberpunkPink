@@ -5707,3 +5707,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4230 | 白箱第5c批：**警戒明細壞的筆丟掉；跨過 60、100 各一句，同時跨過只寫到頂那一句**（dev/adr/0111 第六節；SITES 12.5 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-46 |
 | 4231 | 白箱第5c批：**會快駭的人是 `master_tier` 最高而且 ≥ 1 的人，同分取隊伍前面；夾在 0～5，不是有限的數當 0**（M7-netrun-ext 第二節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-47 |
 | 4232 | 白箱第5c批：**不在格子地圖上時每一個格子動作都擋下、原因一句話、狀態不動**（SITES 12.5 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-48 |
+| 4233 | 0kx-B：**正式包的活尾用在對方身上之後，被掛的人的座位有尾部位、尾的敏感 +10，放的人沒有；資料沒有感載負載（每回合 +0 是設計）**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0kx-b.test.ts`。 |
+| 4234 | 0kx-B：**胸針鏡頭戴著時素材品質的上限 = min（3 ＋ 1，鏡頭等級）：IV 級鏡頭 3 變 4，I 級鏡頭仍是 1**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4235 | 0kx-B：**物品有說明、而效果的數值鍵沒有名字時，詳情不列那一行（不露 `footage_cap`），也不寫「沒有額外的效果」；有名字的照列；沒有說明的物品不吞**。 | 0kx-B；dev/work/0kx-B.md | `ui/tests/fix/0kx-b-effect-names.test.ts`。 |
+| 4236 | 0kx-B：**快駭程式在構裝槽與候選上寫的等級是照這副甲板會跑的那一級（不是它有的最高級）；商品帶程式的說明、標最低級**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4237 | 0kx-B：**正式包玩家看得到的文字沒有「使用者 20xx」「控制版已刪」「工單 0x」「0xx-N 接」這類開發備註**（設計備註欄除外）。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`、`tools/import/tests/test_0kx_b.py`。 |
+| 4238 | 0kx-B：**有期限的義體鎖（臨檢、合約逾期）讓腦裡的甲板失效時，內海面的原因寫「暫時鎖住、約 N 小時後解開」，不寫授權鎖；沒有期限的才是授權鎖**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0ke-c.test.ts`（有期限的鎖寫暫時鎖住；授權鎖照舊）。 |
+| 4239 | 0kx-B：**掃橋的事件留下的素材紀錄標題用掃橋的名字，不露 `scan_<點>`**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |

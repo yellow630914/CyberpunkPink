@@ -249,7 +249,11 @@ function fromEvent(k: Kernel, p: EndPayload): Found | null {
   const id = p.result.event
   if (!isText(id)) return null
   const hint = mergeHint(k.content.hasKind('event') ? hintOf(k.content.get('event', id)?.record) : {}, hintOf(p.origin.ext?.record))
-  return { input: { source: { kind: 'event', ref: id }, label: nameOf(k, 'event', id), marks: [], hint }, stage: { marks: hintMarks(hint), people: hint.involves?.people ?? [], factions: hint.involves?.factions ?? [] } }
+  // 掃橋這類現場組出來的事件不在內容裡（id 是 scan_<點>）：標題用起它的那一方給的名字（掃橋的 setup.name，例：警備局臨檢），不露代號（0kx-B）
+  const setupName = isRecord(p.origin.ext?.setup) && isText(p.origin.ext.setup.name) ? p.origin.ext.setup.name : undefined
+  const named = k.content.hasKind('event') ? k.content.get('event', id)?.name : undefined
+  const label = isText(named) ? named : setupName ?? id
+  return { input: { source: { kind: 'event', ref: id }, label, marks: [], hint }, stage: { marks: hintMarks(hint), people: hint.involves?.people ?? [], factions: hint.involves?.factions ?? [] } }
 }
 
 /** 掛點 activity.end：battle、scene、event 結束時記一則（委託副本裡的先放進階段的暫存）。 */

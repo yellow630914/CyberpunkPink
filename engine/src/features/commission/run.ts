@@ -104,6 +104,7 @@ function netBlockText(k: Kernel, state: GameState): string {
       case 'recovering': return `甲板還在休養（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時）`
       case 'wound': return '頭部的重創讓腦裡的甲板失效了'
       case 'lock': return '腦裡的甲板被授權鎖住了'
+      case 'timed': return `腦裡的甲板被暫時鎖住了（約 ${Math.max(1, Math.ceil((w.left ?? 0) / 60))} 小時後解開）`
       case 'broken': return '腦裡的甲板壞了，要先修'
       case 'off': return '腦裡的甲板現在沒有生效'
       case 'bag': return '甲板只放在背包裡，要裝進腦裡'
