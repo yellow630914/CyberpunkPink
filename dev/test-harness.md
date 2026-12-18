@@ -233,7 +233,7 @@ fast-check 做性質測試；AI 相關的用假服務商的對抗模式。
 | 層 | 包含 | engine/ | ui/ | tools/import（在 repo 根） |
 |---|---|---|---|---|
 | 每次推送 | 冒煙（`tests/smoke`，含不變式編號 `invariants-doc`、分層 `m5-layers`／`m6-layers`、分類清單 `tests-index`）、分層（`tests/core/layers.test.ts`）、資料（`tests/data`），約 94 檔；＋改到的檔直接相關的測試 | `npm run test:push -- --since <ref>` | `npm run test:push -- --since <ref>`（只有直接相關的） | 不跑 |
-| 每晚 | 全部（約 engine 938 檔、ui 234 檔、python 1414 條） | `npm run test:nightly`（＝`npm test`：主套件，不含 pending、long、bench、real-ai） | `npm run test:nightly`（＝`npm test`） | `python3 -I -m unittest discover -s tools/import/tests -t tools/import` |
+| 每晚 | 全部（約 engine 993 檔（4 核約 14 分鐘，見 8.3）、ui 234 檔、python 1414 條） | `npm run test:nightly`（＝`npm test`：主套件，不含 pending、long、bench、real-ai） | `npm run test:nightly`（＝`npm test`） | `python3 -I -m unittest discover -s tools/import/tests -t tools/import` |
 | 手動 | 長時間、效能、待完成、真 AI | `npm run test:manual`（long＋bench）；單項 `test:long`（12 檔）、`test:bench`（2 檔）、`test:pending`、`test:real-ai`（隨 0s 的分支合回來；讀 `CPP_API_KEY`，花錢） | `npm run test:manual`（＝`test:pending`，現在是空的） | `cd tools/import && python3 -I pending/test_m7_small_2.py` |
 
 - **直接相關**（`tools/tests/related.mjs`；`test:push` 叫它）：只算直接用到改動的測試——測試檔自己改了（新檔也算）；它直接 `import`、`vi.mock`、或 `new URL(…, import.meta.url)` 讀的檔改了；它用到的檔在一個「單位」資料夾（repo 根算起第 4 層的資料夾，例 `engine/src/features/bodywork`、`engine/src/core/battle`、`ui/src/lib/scene`）而那個資料夾裡有檔改了。手動那一層的資料夾（`tests/pending`、`long`、`bench`、`real-ai`）一律不算。`--list` 只列不跑；`--exclude <glob>` 略過（engine 的 `test:push` 用它略過已經整批跑過的冒煙、資料、分層）；交給 vitest 時一次最多 150 個檔。
@@ -243,3 +243,20 @@ fast-check 做性質測試；AI 相關的用假服務商的對抗模式。
 - 留在每晚的計時：`tests/core/mapgen.test.ts`「效能與亂來的亂數」那一段（不變式 151，三輪取最好，一張圖幾毫秒），標 `code`。機器相關的絕對門檻（每步中位數）都在 `tests/bench`。
 - GitHub 工作流程範本：`dev/ci/test.yml`（**先不啟用**；要用時複製到 `.github/workflows/`）。push 跑每次推送那一層（engine、ui 各一個 step，外加 `node tools/tests/kinds.mjs --check`），schedule 跑每晚那一層，workflow_dispatch 選一項手動的（long、bench、pending、real-ai、python-pending，或 nightly）。
 - 專案規則照舊：代理與總指揮不跑每晚那一層（「不跑整套測試」）；工單照舊跑自己的測試，推送前要確認時跑 `test:push`。
+
+### 8.3 主套件怎麼跑：不隔離、共用的資料凍結（0kt；使用者 2026-12-18）
+- **量到的（改之前）**：主套件 993 檔、22,140 條，4 核的機器、vitest 預設 3 個 worker，整包約 31 分鐘。vitest 的分項：跑測試 75%、載入模組 24%、轉譯 1%。以前每個檔一個新的 worker，重新載入整個引擎（src 約 1,100 個檔、14 MB 的原始碼），一個檔約 1.2 秒。
+  - 讀正式包（`packs/base/pack.json`，5 MB）本身不貴：讀約 30 毫秒、解析約 50 毫秒，約 190 個檔各讀一次合計約 15 秒 CPU，不到全部的 0.5%，所以沒有改成共用的載入。貴的是用它建一局：帶正式包的 `new Game` 約 0.6 秒（內容的格式檢查、功能的 ready 檢查；引擎那一邊，見下面最後一點）。
+  - 測試本身最花時間的幾類（照檔加總）：跑多個種子的迴圈、正式包建一局、用 TEST_WORLD 建一局（`makeWorldGame` 這一系列，一局約 0.25 秒，其中約 0.15 秒是 `dataRules` 濾資料的規則表）、fast-check 的性質測試（每一輪建一局）。最慢的檔是 `tests/boundary/m2-meters-ai.boundary.test.ts`（每一輪性質測試建一局委託情境）與 `tests/features/M2-validators.whitebox.test.ts`。
+- **現在的做法**：
+  1. `vitest.config.ts` 的 `isolate: false`：同一個 worker 依序跑很多個檔，引擎、資料、testkit 只載入一次。載入模組從 24% 降到 2%。
+  2. `tests/helpers/setup-shared.ts`（`setupFiles`；寫法在 `tests/helpers/freeze.ts`）：每個檔開始前把共用的純資料整棵凍結——engine/data 的每一個匯出、引擎入口（`src`、`src/features`）匯出的常數（`DEFAULT_NUMBERS` 這類數字表、種類清單）、testkit 匯出的純資料（`TEST_WORLD`、`CM_OFFICE`……）。誰去改它就當場丟 TypeError，不會默默污染同一個 worker 後面的檔。只凍結整棵都是純資料的（功能、類別、Map 不動）；已經凍結的直接跳過。`vitest.pending.config.ts` 也掛同一個，搬進主套件之前就知道。
+  3. testkit 的 `dataRules`（`src/testkit/scenarios.ts`）照「功能的物件身分＋districtStates」快取：結果只看這兩樣（CORE_PACK 不變）。每次回傳新的包、content 與陣列；自己做出來的筆凍結。`makeWorldGame` 這一系列一局快約四成。
+  4. `tests/helpers/0cs-pack.ts` 的 `packContent()`（同一個 worker 各檔共用）凍結。
+- **結果**：同一台機器（4 核、15 GB）、同樣的 3 個 worker，整包約 31 分鐘 → 約 14 分鐘；測試的結果和改之前逐條一樣。打亂檔案的順序（`--sequence.shuffle.files`）再跑一次一樣、一樣快。每個 worker 的記憶體最多約 1.9 GB。worker 數照 vitest 的預設（核心數 − 1）：這台開到 4 個（`--maxWorkers=4`）整包只快 3%（13 分 14 秒；每個測試跟著變慢、CPU 多用 15%），記憶體多一個 worker，不值得。每次推送那一層的第一段（冒煙＋分層＋資料，104 檔）2 分 43 秒 → 1 分 33 秒。
+- **寫測試的規矩（不隔離之後）**：
+  - 不改共用的東西：engine/data 的匯出、引擎與 testkit 匯出的常數，和從它們拿到的物件（例：戰場的 `run.n` 沒有覆寫時就是核心的 `DEFAULT_NUMBERS`）。要改一份來測就先複製（`structuredClone`、展開），改複本。凍結的會丟 TypeError；引擎內部沒有匯出的常數凍結不到，改了照樣會污染後面的檔（0kt 時找到一個：`tests/whitebox/battle-run.whitebox.test.ts` 直接改 `run.n.pierceOverflow`，害 `tests/core/battle.test.ts` 紅，已改成換一份複本）。
+  - 一個檔單獨跑綠、整包跑紅：先懷疑被前面的檔污染。`npx vitest run --isolate <檔…>` 照舊每個檔一個新的 worker；`--sequence.shuffle.files --sequence.seed=<數字>` 換順序重現。
+  - `vi.spyOn`、`vi.setConfig` 不必自己還原也不會帶到下一個檔（vitest 每個檔結束時 `restoreAllMocks`、`resetConfig`）；同一個檔裡照舊自己還原。
+  - 模組層級的可變狀態（`let`、`new Map()`）照舊登記在 `tests/features/0dj-step-queries.test.ts` 的 GUARDS。
+- **引擎那一邊還能快的（改核心，要另開單）**：帶正式包建一局的時間大多在內容的檢查。一個 worker 跑正式包為主的 12 個檔（157 秒）的取樣：`ContentRegistry.loadPack` 約 41%（其中格式檢查 `validateEntries` 約 37%：`loadPack` 先整包檢查一次、裡面的 `load` 又每一種檢查一次，等於檢查兩遍）、`readyFeatures` 約 26%（任務的編譯與檢查約 19%、事件內文的檢查約 10%）、年齡的掃描 `underageAt` 約 6%（每一個節點都先組出路徑字串）。

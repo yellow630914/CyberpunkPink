@@ -417,7 +417,8 @@ describe('白箱 傷害的各條路（COMBAT_SYSTEM 第 4、5 節）', () => {
     a.battle.mode = 'meat'
     a.run().mode.numbers.pierceOverflow // 預設 false
     const run = new BattleRun(a.k, a.state, a.battle)
-    ;(run.n as { pierceOverflow: boolean }).pierceOverflow = true
+    // 換成這一場自己的一份（0kt）：run.n 是戰場的數字表，沒有覆寫時就是核心的 DEFAULT_NUMBERS，同一個 worker 的每個測試檔共用（主套件 isolate: false），直接改會污染後面的檔
+    ;(run as unknown as { n: object }).n = { ...run.n, pierceOverflow: true }
     a.foe(1).dmgMult = { hp: 1, load: 1 }
     expect(run.damage(a.foe(1), 10, 'physical', undefined, { pierce: 5 }).dealt).toBe(10 - 2 + 5)
   })
