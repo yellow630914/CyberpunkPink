@@ -205,6 +205,28 @@ export function jamParams(k: Pick<Kernel, 'content'>, battle: Pick<BattleState, 
   return { ...(turns > 0 ? { turns } : {}), count }
 }
 
+// ---- 追蹤度的上升減半（trace_half；0km-FU3） ----
+
+/** 這一場的區（origin.ext.net.region：netrun 開戰時寫，一般子網 subnet、沉船帶 wreck、深海 deep……）；沒有是 undefined。 */
+export function regionOf(battle: Pick<BattleState, 'origin'>): string | undefined {
+  const net = battle.origin.ext?.net
+  return isRecord(net) && isText(net.region) ? net.region : undefined
+}
+
+/**
+ * 我方有人身上用得上的構裝，現在生效的一塊寫了 trace_half、而且裡面有這一場的區：追蹤度的上升減半（最後一班；addTrace 讀）。
+ * 倒下或退出的人不算；好幾件也只減半一次（addTrace 自己處理）。
+ */
+export function traceHalfByConstruct(k: Pick<Kernel, 'content'>, battle: Pick<BattleState, 'units' | 'field' | 'origin'>): boolean {
+  const region = regionOf(battle)
+  if (region === undefined) return false
+  for (const u of Object.values(battle.units)) {
+    if (u.side !== 'ally' || u.out || u.slot < 1) continue
+    for (const a of activeOf(k, battle, u)) if (a.blocks.some((x) => x.b.trace_half?.includes(region))) return true
+  }
+  return false
+}
+
 // ---- 構裝體（body.ts 呼叫） ----
 
 /** 構裝體啟動時做的事（on_activate；基本的一塊加現在檔位的進階與終極）。 */

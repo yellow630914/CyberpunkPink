@@ -9,11 +9,18 @@
 //                        pin: true 另外這一場不會被釘住（ext.net.no_pin：釘住的條件多一條，行動灰掉、效果 net.pin 不做）
 //   net.cut { rounds?, row? }  斷路（M7-skill-mech-a K1；核心 run.cutSlot）：目標那一格（目標是人就是他站的那一格），rounds 輪（沒寫 1：到這一輪結束）；
 //                        row: true 是目標那一方整排四格（封鎖的「敵方整排這一回合不能換位、不能補位」）
+//   net.swap             和目標換位（0km-FU3；鉤索）：做效果的人與落在的人交換位置；同一邊是兩個人對調，不同邊是各自移到對方原本的格號（站位數字互換，各自留在自己這一邊；
+//                        那一格有別人就和他對調，格號超過自己這一邊的人數時站最後一個）。有人被斷路、被定住就換不成（ctx.last.ok 是 false，什麼都不動）
+//   net.cover_reset      落在的人那一格的遮蔽還原成開場的樣子（0km-FU3；還原點）：比開場低就補回去（耐久補滿）、比開場高就降回去。開場的遮蔽記在有帶這個效果的構裝的人身上
+//                        （battle.start：ext.net.cover0），別人用沒有記的就不做
+//   net.delay_reinforce { rounds }  這一場之後的追蹤度增援（門檻 30、60 叫的人）晚 rounds 回合到（0km-FU3；誤報）：寫在 battle.field.reinforce_delay（回合數，取大的，不累加）；
+//                        叫的當下算起，過了這麼多輪的開頭才叫進場。已經叫來的、核心的 call_in 不受影響（見 out.ts 檔頭）
 // 干擾與破損的三個效果（net.jam、net.break、net.fix）在 jam.ts。
 
 import type { BattleEffectCtx, Kernel } from '../../core'
-import { BATTLE_SLOTS, SYNC_GEARS, amount, amountProblems, isSyncGear, unitTag } from '../../core'
-import { OWNER, ensureNet } from './model'
+import type { BattleRun, BattleState, BattleUnit } from '../../core'
+import { BATTLE_SLOTS, FLASH, SYNC_GEARS, amount, amountProblems, isRecord, isSyncGear, isCut, onField, unitAt, unitTag, unitsOf } from '../../core'
+import { OWNER, constructEntry, constructsOf, ensureNet } from './model'
 import { addTrace, pinUnit, traceOf } from './out'
 import { gearName, setGear } from './sync'
 
@@ -35,12 +42,15 @@ export function installEffects(k: Kernel): void {
     const raw = Math.round(amount(ctx, e.amount as number | string))
     const delta = typeof e.pct === 'number' ? Math.sign(raw) * Math.ceil((Math.abs(raw) * e.pct) / 100) : raw
     const next = delta < 0 ? Math.max(0, pool.now + delta) : Math.max(pool.now, Math.min(pool.max, pool.now + delta))
-    if (next === pool.now) return
-    const diff = next - pool.now
-    pool.now = next
-    ctx.run.say(`${unitTag(t)} 的 RAM ${diff > 0 ? '+' : '−'}${Math.abs(diff)}。`, 'support', { unit: t.id, ram: diff }, ctx.user)
+    if (next !== pool.now) {
+      const diff = next - pool.now
+      pool.now = next
+      ctx.run.say(`${unitTag(t)} 的 RAM ${diff > 0 ? '+' : '−'}${Math.abs(diff)}。`, 'support', { unit: t.id, ram: diff }, ctx.user)
+    }
+    // end_flash：RAM 回來了（大於 0）就把閃斷也拿掉，不然下個回合還是不回 RAM（熔斷保險：0km-FU3）
+    if (e.end_flash === true && pool.now > 0 && t.statuses.some((x) => x.id === FLASH)) ctx.run.removeStatus(t, FLASH, true)
   }, {
-    problems: (e) => [...only(e, ['amount', 'pct']), ...(e.amount === undefined ? ['要寫 amount'] : amountProblems(e.amount)), ...(e.pct !== undefined && !(typeof e.pct === 'number' && Number.isInteger(e.pct) && e.pct >= 1 && e.pct <= 100) ? ['pct 要是 1～100 的整數'] : [])],
+    problems: (e) => [...only(e, ['amount', 'pct', 'end_flash']), ...(e.amount === undefined ? ['要寫 amount'] : amountProblems(e.amount)), ...(e.pct !== undefined && !(typeof e.pct === 'number' && Number.isInteger(e.pct) && e.pct >= 1 && e.pct <= 100) ? ['pct 要是 1～100 的整數'] : []), ...(e.end_flash !== undefined && e.end_flash !== true ? ['end_flash 只能寫 true'] : [])],
   })
 
   k.battle.effect('net.pin', OWNER, (ctx: BattleEffectCtx, e) => {
@@ -99,4 +109,81 @@ export function installEffects(k: Kernel): void {
   }, {
     problems: (e) => [...only(e, ['amount']), ...(e.amount === undefined ? ['要寫 amount'] : amountProblems(e.amount))],
   })
+
+  k.battle.effect('net.swap', OWNER, (ctx: BattleEffectCtx) => {
+    const me = ctx.user
+    const t = ctx.unit
+    ctx.last.ok = false
+    if (!t || t.id === me.id || ctx.run.isStandIn(t) || ctx.run.isStandIn(me) || !onField(me) || !onField(t)) return
+    ctx.last.ok = swapPlaces(ctx.run, me, t)
+  }, { problems: (e) => only(e, []) })
+
+  k.battle.effect('net.cover_reset', OWNER, (ctx: BattleEffectCtx) => {
+    const t = ctx.unit
+    ctx.last.ok = false
+    if (!t || !onField(t) || ctx.run.isStandIn(t)) return
+    const saved = coverStart(ctx.user)
+    const want = saved?.[t.side]?.[t.slot - 1]
+    if (want === undefined) return
+    const b = ctx.run.battle
+    const c = b.cover[t.side][t.slot - 1]
+    if (!c) return
+    const before = `${c.level}:${c.hp}`
+    if (c.level > want) ctx.run.lowerCover(t.side, t.slot, c.level - want, ctx.user)
+    else ctx.run.raiseCover(t.side, t.slot, want - c.level)
+    ctx.last.ok = before !== `${c.level}:${c.hp}`
+  }, { problems: (e) => only(e, []) })
+
+  k.battle.effect('net.delay_reinforce', OWNER, (ctx: BattleEffectCtx, e) => {
+    const rounds = e.rounds as number
+    const b = ctx.run.battle
+    const have = typeof b.field.reinforce_delay === 'number' ? b.field.reinforce_delay : 0
+    if (rounds <= have) {
+      ctx.last.ok = false
+      return
+    }
+    b.field.reinforce_delay = rounds
+    ctx.run.say(`追蹤度叫的增援會晚 ${rounds} 回合到。`, 'trace', { reinforce_delay: rounds }, ctx.user)
+    ctx.last.ok = true
+  }, {
+    problems: (e) => [...only(e, ['rounds']), ...(!(typeof e.rounds === 'number' && Number.isInteger(e.rounds) && e.rounds >= 1 && e.rounds <= 9) ? ['rounds 要寫 1～9 的整數（晚幾回合）'] : [])],
+  })
+
+  // 開打：有帶 net.cover_reset 的構裝的人，記下開場的遮蔽（不是每一場、每個人都記：field 與 origin 不加東西，沒有這個構裝的戰鬥什麼都沒變）
+  k.battle.on('battle.start', OWNER, ({ run }) => {
+    if (run.mode.layer !== 'net') return
+    for (const u of Object.values(run.battle.units)) {
+      if (!constructsOf(run.k, u).some((c) => JSON.stringify(constructEntry(run.k, c.id) ?? {}).includes(COVER_RESET_OP))) continue
+      ensureNet(u).cover0 = { ally: run.battle.cover.ally.map((c) => c.level), foe: run.battle.cover.foe.map((c) => c.level) }
+    }
+  })
+}
+
+const COVER_RESET_OP = '"net.cover_reset"'
+
+/** 開場的遮蔽級數（ext.net.cover0；沒記是 undefined）：每一邊四格，索引 0 是第 1 格。 */
+function coverStart(u: BattleUnit): Record<'ally' | 'foe', number[]> | undefined {
+  const c = isRecord(u.ext.net) ? u.ext.net.cover0 : undefined
+  if (!isRecord(c) || !Array.isArray(c.ally) || !Array.isArray(c.foe)) return undefined
+  return c as Record<'ally' | 'foe', number[]>
+}
+
+/** 這個人和 t 換位（效果 net.swap）：同一邊對調；不同邊各自移到對方原本的格號。有人被斷路或被定住，什麼都不動、回傳 false。 */
+function swapPlaces(run: BattleRun, me: BattleUnit, t: BattleUnit): boolean {
+  const b: BattleState = run.battle
+  if (me.side === t.side) return run.place(me, t.slot, me)
+  const toMe = Math.min(t.slot, unitsOf(b, me.side).length)
+  const toHim = Math.min(me.slot, unitsOf(b, t.side).length)
+  if (toMe === me.slot && toHim === t.slot) return false
+  const stuck = (u: BattleUnit, to: number): boolean => {
+    const other = unitAt(b, u.side, to)
+    return to !== u.slot && (isCut(b, u.side, u.slot) || isCut(b, u.side, to) || run.holdsSlot(u) || (!!other && run.holdsSlot(other)))
+  }
+  if (stuck(me, toMe) || stuck(t, toHim)) {
+    run.say(`${unitTag(me)} 想和 ${unitTag(t)} 換位，但是有一格被斷路或定住了，換不成。`, 'field', { unit: me.id, target: t.id, kind: 'swap_fail' }, me)
+    return false
+  }
+  if (toMe !== me.slot) run.place(me, toMe, me)
+  if (toHim !== t.slot) run.place(t, toHim, me)
+  return true
 }

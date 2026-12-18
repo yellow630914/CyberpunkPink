@@ -37,8 +37,12 @@ export type ConstructClass = (typeof CONSTRUCT_CLASSES)[number]
 /** 武器構裝的傷害類型寫法：干擾（jam）在戰鬥裡是神經加特性 jam（CYBERSPACE 6.5 節）。 */
 export const WEAPON_TYPES = ['neural', 'pleasure', 'jam'] as const
 export type ConstructWeaponType = (typeof WEAPON_TYPES)[number]
-/** 工具構裝的目標（戰鬥行動的目標種類）。 */
-export const TOOL_TARGETS = ['none', 'foe', 'ally', 'unit', 'self', 'foe_slot', 'ally_slot', 'overlay', 'node', 'mixed'] as const
+/**
+ * 工具構裝的目標（戰鬥行動的目標種類）。ally 是自己以外的隊友；ally_self（0km-FU3）是自己或隊友（不含敵人；unit 是任何單位）；
+ * ally_pinned（0km-FU3）是被釘住的隊友（退出戰鬥、不在場上的人，拆釘鉗用；被釘住的人沒有站位，adjacent 不看他）；
+ * other（0km-FU3）是自己以外的任何單位，隊友或敵人（鉤索：換位）。
+ */
+export const TOOL_TARGETS = ['none', 'foe', 'ally', 'ally_self', 'ally_pinned', 'other', 'unit', 'self', 'foe_slot', 'ally_slot', 'overlay', 'node', 'mixed'] as const
 export const SKIN_CUTS = ['female', 'male', 'femboy', 'neutral', 'custom'] as const
 
 /** 駭入程式（admin）可以寫的管理行動：七種已經做的，加上 rewrite、scramble（W4 的新行動；這裡只認名字）。 */
@@ -133,6 +137,12 @@ export interface ModEntry {
   jam_count?: number
   /** 裝著（而且用得上）時，單位多帶的標籤（例 breaker_first、no_pin、no_sink:pleasure） */
   unit_tags?: string[]
+  /** mods、gear_mods 只在「有人在看」（直播中、舞台上、人群中；核心的 audienceOf，任何級距）時才算（0km-FU3；例：彈幕的「有人在直播時傷害 +2」） */
+  watched?: boolean
+  /** 主動的工具（不是 passive）的 mods 也裝著就算（0km-FU3；例：還原點用出去是主動、但「拔線檢定 +2」是被動的那一半）；沒寫時主動工具的 mods 不算 */
+  mods_always?: boolean
+  /** 這一塊用得上時，戰場的區（origin.ext.net.region：subnet、wreck、deep……）是其中一個，追蹤度的上升減半（0km-FU3；例：最後一班 `["wreck","deep"]`） */
+  trace_half?: string[]
 }
 
 export interface ConstructEntry extends ContentEntry, ModEntry {
@@ -163,6 +173,8 @@ export interface ConstructEntry extends ContentEntry, ModEntry {
   ap?: number
   passive?: boolean
   target?: string
+  /** 工具的目標只列相鄰一格的人（0km-FU3；只有基本的一塊）：同一邊是站位差 1，對面是距離（我的格＋他的格−1）不超過 2；被釘住的人沒有站位，不看 */
+  adjacent?: boolean
   /** 檔位限制（只有基本的一塊）：武器的攻擊行動與工具行動要這個檔位以上才能用，防護與被動的修正檔位不夠時不給 */
   min_gear?: GearLimit
   // 駭入程式（M3-netadmin 讀）：{ <管理行動的名字>: 數字、數字陣列，或 { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }
@@ -410,9 +422,9 @@ function effectListProblems(k: Pick<Kernel, 'battle'>, v: unknown, at: string, w
   return [...p, ...k.battle.effectProblems(clean).map((m) => `${at}：${m}`)]
 }
 
-const BLOCK_KEYS = ['do', 'mods', 'mod_tags', 'start_status', 'on_attack', 'on_turn_start', 'on_overload', 'on_activate', 'gear_mods', 'vs', 'subnet', 'vs_overlay', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'unit_tags']
+const BLOCK_KEYS = ['do', 'mods', 'mod_tags', 'start_status', 'on_attack', 'on_turn_start', 'on_overload', 'on_activate', 'gear_mods', 'vs', 'subnet', 'vs_overlay', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'unit_tags', 'watched', 'mods_always', 'trace_half']
 /** 基本的一塊多收、進階與終極不收的鍵。 */
-const BASIC_ONLY_KEYS = ['target', 'min_gear', 'admin']
+const BASIC_ONLY_KEYS = ['target', 'adjacent', 'min_gear', 'admin']
 
 const areaProblems = (v: unknown, at: string): string[] => (isRecord(v) && Object.keys(v).every((x) => x === 'cells') && (v.cells === 2 || v.cells === 3) ? [] : [`${at} 要是 { cells: 2 或 3 }`])
 
@@ -460,6 +472,9 @@ function blockProblems(k: Pick<Kernel, 'battle'>, e: Record<string, unknown>, pr
   if (e.vs !== undefined && !textList(e.vs)) p.push(`${at('vs')} 要是單位標籤的字串陣列（對方有其中一個才算）`)
   if (e.subnet !== undefined && !(isText(e.subnet) || textList(e.subnet))) p.push(`${at('subnet')} 要是子網的 id（字串或字串陣列）`)
   if (e.unit_tags !== undefined && !textList(e.unit_tags)) p.push(`${at('unit_tags')} 要是標籤的字串陣列`)
+  for (const key of ['watched', 'mods_always'] as const) if (e[key] !== undefined && typeof e[key] !== 'boolean') p.push(`${at(key)} 要是布林值`)
+  if (e.mods_always !== undefined && cls !== 'tool') p.push(`${at('mods_always')} 只有工具構裝能寫（武器、防護、被動工具的 mods 本來就照各自的規則算）`)
+  if (e.trace_half !== undefined && !textList(e.trace_half)) p.push(`${at('trace_half')} 要是區的 id 的字串陣列（例：["wreck", "deep"]）`)
   if (e.vs_overlay !== undefined) {
     const v = e.vs_overlay
     if (cls !== 'weapon') p.push(`${at('vs_overlay')} 只有武器構裝能寫`)
@@ -580,6 +595,7 @@ export function constructProblems(k: Pick<Kernel, 'battle'>, e: Record<string, u
     if (!(isInt(e.ram) && e.ram >= 0)) p.push('工具要寫 ram（0 以上的整數）')
     if (e.passive !== undefined && typeof e.passive !== 'boolean') p.push('passive 要是布林值')
     if (e.target !== undefined && !(TOOL_TARGETS as readonly unknown[]).includes(e.target)) p.push(`target 只能是 ${TOOL_TARGETS.join('、')}`)
+    if (e.adjacent !== undefined && typeof e.adjacent !== 'boolean') p.push('adjacent 要是布林值')
   }
   if (e.min_gear !== undefined && !(GEAR_LIMITS as readonly unknown[]).includes(e.min_gear)) p.push(`min_gear 只能是 ${GEAR_LIMITS.join('、')}`)
   if (e.admin !== undefined) p.push(...adminProblems(e.admin))

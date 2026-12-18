@@ -1182,8 +1182,9 @@ def construct_desc(raw: dict, grade: int) -> str:
 
 # 構裝的效果欄（0km-W5；出處 docs/gear/ITEMS.md 11.1「效果碼欄」、dev/work/0km-plan.md 第 3 節與附錄 A；鍵見 DATA 7.3「構裝的新鍵」）
 CONSTRUCT_BLOCK_KEYS = ('do', 'mods', 'mod_tags', 'gear_mods', 'vs', 'subnet', 'start_status', 'on_attack', 'on_turn_start', 'on_overload',
-                        'on_activate', 'unit_tags', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'vs_overlay')
-CONSTRUCT_BASIC_ONLY = ('target', 'min_gear')
+                        'on_activate', 'unit_tags', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'vs_overlay',
+                        'watched', 'mods_always', 'trace_half')   # 0km-FU3：有人在看、主動工具的 mods、追蹤度上升減半
+CONSTRUCT_BASIC_ONLY = ('target', 'adjacent', 'min_gear')
 
 
 def construct_codes(c: Ctx, row: Row, cid: str, i: int, n: int, grade: int, e: dict, weapon_col: str | None = None) -> None:

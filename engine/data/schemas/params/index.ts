@@ -191,11 +191,14 @@ import battleNetAdminSpend from './battle/net.admin_spend.json'
 import battleNetBreak from './battle/net.break.json'
 import battleNetCrack from './battle/net.crack.json'
 import battleNetCrowd from './battle/net.crowd.json'
+import battleNetCoverReset from './battle/net.cover_reset.json'
 import battleNetCut from './battle/net.cut.json'
+import battleNetDelayReinforce from './battle/net.delay_reinforce.json'
 import battleNetFix from './battle/net.fix.json'
 import battleNetJam from './battle/net.jam.json'
 import battleNetPin from './battle/net.pin.json'
 import battleNetRam from './battle/net.ram.json'
+import battleNetSwap from './battle/net.swap.json'
 import battleNetSync from './battle/net.sync.json'
 import battleNetTether from './battle/net.tether.json'
 import battleNetTrace from './battle/net.trace.json'
@@ -567,11 +570,14 @@ export const PARAM_TABLES: ParamTable[] = [
   battleNetBreak as ParamTable,
   battleNetCrack as ParamTable,
   battleNetCrowd as ParamTable,
+  battleNetCoverReset as ParamTable,
   battleNetCut as ParamTable,
+  battleNetDelayReinforce as ParamTable,
   battleNetFix as ParamTable,
   battleNetJam as ParamTable,
   battleNetPin as ParamTable,
   battleNetRam as ParamTable,
+  battleNetSwap as ParamTable,
   battleNetSync as ParamTable,
   battleNetTether as ParamTable,
   battleNetTrace as ParamTable,

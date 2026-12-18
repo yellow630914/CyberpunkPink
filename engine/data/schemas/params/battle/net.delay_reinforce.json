@@ -1,0 +1,56 @@
+{
+  "of": "battle",
+  "kind": "net.delay_reinforce",
+  "label": "增援晚到",
+  "help": "追蹤度叫的增援晚幾回合到（取大的，不累加）。",
+  "description": "出處：DATA 7.3「構裝的新鍵」、CYBERSPACE 6.5～6.8 節、0km-FU3；欄位照 engine/src/features/netcombat/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round",
+        "fumble"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "晚幾回合",
+        "help": "1～9 的整數。"
+      }
+    }
+  },
+  "required": [
+    "rounds"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "net.delay_reinforce",
+      "rounds": 1
+    }
+  ]
+}

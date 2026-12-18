@@ -8,12 +8,15 @@
 //          k.battle.onEnd：昏過去或被釘住退出的角色給 net_burn（burn_minutes 分鐘；場地 safe 也照給）
 //   追蹤度 只在 battle.field.trace 是數字時：每輪開頭（第 2 輪起）加 round（加我方修正 trace_round，最少 0）、敵方在場有 lace:white 再加 white（不疊）；
 //          門檻 t1、t2 把 origin.ext.net.reinforce 的人叫進來（run.callIn；一次，沒有空格的留著，之後每輪開頭再試）；t3 開始定位的倒數，降回門檻以下取消，到 0 結束戰鬥（lose）。
+//          增援晚到（0km-FU3）：battle.field.reinforce_delay（效果 net.delay_reinforce；假警報）≥ 1 時，這個門檻第一次要叫的那一輪起算、過了這麼多輪才叫（記 field.t30_at／t60_at）；核心的 call_in 不讀它。
+//          上升減半（0km-FU3）：連動（origin.ext.net.trace_half）或場上我方帶 trace_half 構裝而 origin.ext.net.region 在其中（最後一班），addTrace 的上升進位減半，只減一次。
 // 這個功能不讀量表與地圖：追蹤度只認 battle.field.trace 這個數字。
 
 import type { BattleActionDef, BattleRun, BattleState, BattleTarget, BattleUnit, BattleView, Change, Kernel, UnitRef } from '../../core'
 import { BattleBlocked, afterglowFull, attrMod, isRecord, modeOf, otherSide, toMinutes, unitTag, unitsOf } from '../../core'
 import { watchPinBlocks } from './crowdstate'
 import { MODES, OWNER, ensureNet, netcombatRules } from './model'
+import { traceHalfByConstruct } from './construct'
 import { jackOut, jackOutBlocks } from './unplug'
 
 type SubdueDc = { base: number; perGrade: number; elite: number; boss: number }
@@ -142,11 +145,30 @@ function reinforcements(b: BattleState, key: 't30' | 't60'): UnitRef[] {
 /** 門檻對應的場地欄位：t30、t60 記「叫過了」；<key>_n 記已經叫進幾個（沒有空格叫不進來的，之後每輪開頭再試）。 */
 const doneKey = (key: 't30' | 't60'): string => `${key}_n`
 
-/** 叫還沒叫進來的增援（沒有空格就留著）。回傳這一次叫進了幾個。 */
+/** 增援晚到幾回合（效果 net.delay_reinforce 寫的 battle.field.reinforce_delay；沒有是 0；0km-FU3）。 */
+export function reinforceDelayOf(b: Pick<BattleState, 'field'>): number {
+  const v = b.field.reinforce_delay
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : 0
+}
+
+/**
+ * 叫還沒叫進來的增援（沒有空格就留著）。回傳這一次叫進了幾個。
+ * 有 reinforce_delay（假警報）時：這一個門檻第一次要叫的那一刻起算，過了 reinforce_delay 輪才真的叫（記 field.<門檻>_at：第幾輪開頭叫）；
+ * 這個延後只算一次，叫來的人（進場時間是叫的下一輪開頭）再照平常的。
+ */
 function callPending(run: BattleRun, key: 't30' | 't60'): number {
   const b = run.battle
   const refs = reinforcements(b, key)
   let n = typeof b.field[doneKey(key)] === 'number' ? (b.field[doneKey(key)] as number) : 0
+  const delay = reinforceDelayOf(b)
+  if (delay > 0 && n < refs.length) {
+    const atKey = `${key}_at`
+    if (typeof b.field[atKey] !== 'number') {
+      b.field[atKey] = b.round + delay
+      run.say(`增援被誤報拖住了：晚 ${delay} 回合才會叫進來。`, 'trace', { reinforce: key, delay, at: b.round + delay })
+    }
+    if (b.round < (b.field[atKey] as number)) return 0
+  }
   let added = 0
   while (n < refs.length && !run.over) {
     if (!run.callIn('foe', refs[n]!)) break
@@ -212,14 +234,16 @@ function crossings(run: BattleRun): void {
 
 /**
  * 追蹤度加減 amount 點（戰鬥每輪、管理行動、檢定失敗、效果 net.trace 共用），夾在 −30～100；沒有追蹤度的場地不做。
- * 連動讓這一段的上升減半（開戰的人在 origin.ext.net.trace_half 給 true；M3 審查應修 2）：正的量減半（進位），減少的不動。
+ * 連動讓這一段的上升減半（開戰的人在 origin.ext.net.trace_half 給 true；M3 審查應修 2；構裝 trace_half 也一樣，0km-FU3）：正的量減半（進位），減少的不動。
  * 每次變動記一拍 trace（data 帶新的值 value 與實際加了多少 amount）；跨過門檻的事照上面做。回傳實際加了多少（沒有變動是 0）。
  */
 export function addTrace(run: BattleRun, amount: number, o: { by?: BattleUnit; text?: string } = {}): number {
   const b = run.battle
   const from = traceOf(b)
   if (from === undefined || run.over || !Number.isFinite(amount)) return 0
-  const halved = Math.round(amount) > 0 && originNet(b).trace_half === true
+  // 連動（origin.ext.net.trace_half）或構裝（最後一班的 trace_half：我方有人用得上、這一場的區對得上；0km-FU3）讓上升減半，兩個一起也只減半一次
+  const byLink = Math.round(amount) > 0 && originNet(b).trace_half === true
+  const halved = byLink || (Math.round(amount) > 0 && traceHalfByConstruct(run.k, b))
   // 詞條的 trace_rise（M7-engine-followups-5 GP10；開戰的人在 origin.ext.net.trace_rise 給）：減半之後再加減，最少 0
   const riseRaw = originNet(b).trace_rise
   const rise = Math.round(amount) > 0 && typeof riseRaw === 'number' && Number.isFinite(riseRaw) ? riseRaw : 0
@@ -228,7 +252,7 @@ export function addTrace(run: BattleRun, amount: number, o: { by?: BattleUnit; t
   if (to === from) return 0
   b.field.trace = to
   const diff = to - from
-  const text = halved ? `追蹤度 +${diff}（連動讓上升減半，現在 ${to}）。` : (o.text ?? `追蹤度 ${diff > 0 ? '+' : '−'}${Math.abs(diff)}（現在 ${to}）。`)
+  const text = halved ? `追蹤度 +${diff}（${byLink ? '連動' : '構裝'}讓上升減半，現在 ${to}）。` : (o.text ?? `追蹤度 ${diff > 0 ? '+' : '−'}${Math.abs(diff)}（現在 ${to}）。`)
   run.say(text, 'trace', { value: to, amount: diff, ...(halved ? { halved: true } : {}), ...(o.by ? { by: o.by.id } : {}) }, o.by)
   crossings(run)
   return diff

@@ -234,18 +234,17 @@ for _g in _grades(2):
                ('engine-gap', f'他身上每有一層餘韻再 +{_g + 1}', '數量公式沒有「目標的餘韻層數」這一項；只寫了 1d6'),
                ('engine-gap', '怪癖：目標身上沒有餘韻時，你自己受 2 點感載', '沒有「看目標有沒有餘韻」的條件；怪癖沒寫')])
 
-# 迴圈攝影機、誤報：效果寫不出來，只補 script 標籤（甲板認得它是腳本），沒有 use（列 unresolved，不硬湊）
+# 迴圈攝影機：效果寫不出來，只補 script 標籤（甲板認得它是腳本），沒有 use（列 unresolved，不硬湊）；誤報另有 use（0km-FU3，下面）
 for _g in _grades(2):
     _put(f'it_script_loop_camera_{_g}', f'{SEC_CONS} 表列 it_script_loop_camera：只補 script 標籤',
          tags=_SCRIPT_TAGS,
          gaps=[('engine-gap', '一個敵人到他的下一回合結束看不到你，不能選你當目標' + ('（II 改成兩個敵人）' if _g == 2 else ''),
                 '引擎的狀態 untargeted 是「全部敵人都不選他當目標」，不能只限一個（或兩個）敵人；用它會比表上強，所以沒有寫 use（交給總指揮決定近似或補機制）'),
                _REAL_GAP])
-    _put(f'it_script_false_alarm_{_g}', f'{SEC_CONS} 表列 it_script_false_alarm：只補 script 標籤',
-         tags=_SCRIPT_TAGS,
-         gaps=[('engine-gap', '追蹤度到 30 或 60 時加入的那一隻，晚' + ('一' if _g == 1 else '兩') + '回合到',
-                '沒有改「追蹤度增援的到達回合」的 op；沒有寫 use（交給總指揮決定近似或補機制）'),
-               ('engine-gap', '戰鬥中，敵人的「呼叫增援」晚一回合到', '沒有延後 call_in 的 op'),
+    # 誤報（0km-FU3）：追蹤度叫的增援晚 I 一回合、II 兩回合到（net.delay_reinforce：battle.field.reinforce_delay，netcombat 的追蹤度增援讀）
+    _put(f'it_script_false_alarm_{_g}', f'{SEC_CONS} 表列 it_script_false_alarm：追蹤度叫的增援晚 {_g} 回合到（net.delay_reinforce rounds {_g}）',
+         use=_use(1, 'self', [{'op': 'net.delay_reinforce', 'rounds': _g}], NET), tags=_SCRIPT_TAGS,
+         gaps=[('engine-gap', '戰鬥中，敵人的「呼叫增援」晚一回合到', '追蹤度的增援（門檻 30、60）會晚到；敵人自己的技能叫人（核心 run.callIn 與 admitCalled）不讀 battle.field.reinforce_delay，仍是叫的下一輪開頭進場（要核心改，0km-FU3 回報）'),
                _REAL_GAP])
 
 # ---- 制伏用具（5.2 節日用品表；COMBAT_SYSTEM 第 7 節「有束帶的先用束帶，鎖橋器不會用掉」）----

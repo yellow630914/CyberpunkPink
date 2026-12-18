@@ -272,6 +272,9 @@
         "none",
         "foe",
         "ally",
+        "ally_self",
+        "ally_pinned",
+        "other",
         "unit",
         "self",
         "foe_slot",
@@ -287,6 +290,9 @@
           "none": "不指定",
           "foe": "一個敵人",
           "ally": "一個隊友",
+          "ally_self": "自己或隊友",
+          "ally_pinned": "被釘住的隊友",
+          "other": "自己以外的任何單位",
           "unit": "任一個單位",
           "self": "自己",
           "foe_slot": "敵人那一格",
@@ -296,6 +302,14 @@
           "mixed": "混合"
         },
         "order": 19
+      }
+    },
+    "adjacent": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "只能選相鄰一格的人",
+        "help": "工具用：目標只列相鄰的一格（同一邊站位差 1，對面距離不超過 2；被釘住的人不看）（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "order": 63
       }
     },
     "do": {
@@ -514,6 +528,35 @@
             "label": "不被停用武器擋住",
             "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
             "order": 52
+          }
+        },
+        "watched": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "有人在看才算修正",
+            "help": "mods 與 gear_mods 只在有人在看（直播中、舞台上、人群中）時才算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 60
+          }
+        },
+        "mods_always": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "主動工具的修正也裝著就算",
+            "help": "只有工具能寫：不是被動的工具，這一塊的 mods 也裝著就算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 61
+          }
+        },
+        "trace_half": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "追蹤度上升減半的區",
+            "help": "戰場的區（subnet、wreck、deep……）是其中一個時，追蹤度的上升減半（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 62
           }
         },
         "jam_turns": {
@@ -764,6 +807,35 @@
             "label": "不被停用武器擋住",
             "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
             "order": 52
+          }
+        },
+        "watched": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "有人在看才算修正",
+            "help": "mods 與 gear_mods 只在有人在看（直播中、舞台上、人群中）時才算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 60
+          }
+        },
+        "mods_always": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "主動工具的修正也裝著就算",
+            "help": "只有工具能寫：不是被動的工具，這一塊的 mods 也裝著就算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 61
+          }
+        },
+        "trace_half": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "追蹤度上升減半的區",
+            "help": "戰場的區（subnet、wreck、deep……）是其中一個時，追蹤度的上升減半（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 62
           }
         },
         "jam_turns": {
@@ -1231,6 +1303,35 @@
         "order": 52
       }
     },
+    "watched": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "有人在看才算修正",
+        "help": "mods 與 gear_mods 只在有人在看（直播中、舞台上、人群中）時才算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "order": 60
+      }
+    },
+    "mods_always": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "主動工具的修正也裝著就算",
+        "help": "只有工具能寫：不是被動的工具，這一塊的 mods 也裝著就算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "order": 61
+      }
+    },
+    "trace_half": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "追蹤度上升減半的區",
+        "help": "戰場的區（subnet、wreck、deep……）是其中一個時，追蹤度的上升減半（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 62
+      }
+    },
     "jam_turns": {
       "type": "integer",
       "minimum": 1,
@@ -1632,6 +1733,61 @@
       "ram": 2,
       "ap": 1,
       "gate_pass": 1
+    },
+    {
+      "id": "cs_restore_9",
+      "class": "tool",
+      "name": "構裝「還原點」",
+      "series": "cs_restore",
+      "grade": 3,
+      "legal": "banned",
+      "ram": 2,
+      "ap": 1,
+      "target": "ally_self",
+      "adjacent": true,
+      "do": [
+        {
+          "op": "net.cover_reset",
+          "who": "target"
+        }
+      ],
+      "mods": {
+        "save": 2
+      },
+      "mod_tags": [
+        "unplug"
+      ],
+      "mods_always": true,
+      "watched": true,
+      "trace_half": [
+        "wreck"
+      ],
+      "advanced": {
+        "mods": {
+          "save": 1
+        },
+        "mod_tags": [
+          "unplug"
+        ],
+        "mods_always": true,
+        "watched": true,
+        "trace_half": [
+          "deep"
+        ]
+      },
+      "ultimate": {
+        "mods": {
+          "save": 1
+        },
+        "mod_tags": [
+          "unplug"
+        ],
+        "mods_always": true,
+        "watched": true,
+        "trace_half": [
+          "deep"
+        ]
+      }
     }
   ]
 }

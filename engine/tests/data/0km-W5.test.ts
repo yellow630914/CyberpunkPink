@@ -139,12 +139,12 @@ describe('0km-W5：工具、構裝體、沉船帶', () => {
   it('拆釘鉗：I、II 拆了加 5 點感載，III 不加；熔斷保險 III 留一半、IV 留滿', () => {
     expect(get('cs_stud_remover_1').do.map((x: Rec) => x.op)).toEqual(['net.unpin', 'load'])
     expect(get('cs_stud_remover_3').do.map((x: Rec) => x.op)).toEqual(['net.unpin'])
-    expect(get('cs_fuse_breaker_3').on_overload.do[0]).toEqual({ op: 'net.ram', amount: 'spent', pct: 50, who: 'self' })
-    expect(get('cs_fuse_breaker_4').on_overload.do[0]).toEqual({ op: 'net.ram', amount: 'spent', who: 'self' })
+    expect(get('cs_fuse_breaker_3').on_overload.do[0]).toEqual({ op: 'net.ram', amount: 'spent', pct: 50, who: 'self', end_flash: true })
+    expect(get('cs_fuse_breaker_4').on_overload.do[0]).toEqual({ op: 'net.ram', amount: 'spent', who: 'self', end_flash: true })
   })
-  it('後門鑰匙＝破解；鉤索沒有寫（引擎缺跨邊交換）', () => {
+  it('後門鑰匙＝破解；鉤索換位（0km-FU3 補了 net.swap）', () => {
     expect(get('cs_backdoor_key_1').do).toEqual([{ op: 'net.crack' }])
-    for (const g of [1, 2, 3]) expect(get(`cs_grapple_line_${g}`).do).toBeUndefined()
+    for (const g of [1, 2, 3]) expect(get(`cs_grapple_line_${g}`).do[0]).toEqual({ op: 'net.swap' })
   })
   it('構裝體：巨大少女啟動觀看數 +3、天使像打兩格、鐵處女自動釘住', () => {
     expect(get('cs_body_giant_girl_1').on_activate).toEqual([{ op: 'live.heat', amount: 3, who: 'self' }])
@@ -159,7 +159,7 @@ describe('0km-W5：工具、構裝體、沉船帶', () => {
   it('沉船帶：服務中斷、最後一班、還原點', () => {
     expect(get('cs_service_down').do[0]).toMatchObject({ op: 'count', key: 'service_down', at: 1 })
     expect(get('cs_last_train').unit_tags).toEqual(['breaker_first'])
-    expect(get('cs_restore_point')).toMatchObject({ target: 'unit', do: [{ op: 'vent', amount: 15, who: 'target' }] })
+    expect(get('cs_restore_point')).toMatchObject({ target: 'ally_self', do: [{ op: 'vent', amount: 15, who: 'target' }, { op: 'net.cover_reset', who: 'target' }] })
   })
 })
 

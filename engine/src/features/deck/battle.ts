@@ -3,11 +3,12 @@
 //     傷害類型照 type；命中與固定傷害的屬性照戰場代替過的 battleAttr），腳本當快取格。現實的戰鬥不帶它們（現實的槍與快取格是 features/gear 的）。
 //   unit.ready（兩個戰場）：有甲板的角色 unit.ext.deck = { grade, firewall, slots: 裝著的快駭程式, constructs }（features/hack 讀）；沒有甲板的人拿掉 RAM 那一池。
 //   modifier：構裝的 mods 與 gear_mods（只在內海；0km-W2）：武器構裝的只在拿在手上、而且用這一把時算，防護構裝開著就算，被動工具裝著就算；
-//     破損的、檔位不夠（min_gear）的不算；進階在深檔以上、終極在全檔才算；一塊還可以寫 vs（對手的單位標籤）、subnet（子網）、mod_tags（情境的標籤）。
+//     破損的、檔位不夠（min_gear）的不算；進階在深檔以上、終極在全檔才算；一塊還可以寫 vs（對手的單位標籤）、subnet（子網）、mod_tags（情境的標籤）、
+//     watched（有人在看才算；0km-FU3，讀核心的 audienceOf）、mods_always（主動的工具也裝著就算它的 mods；0km-FU3，還原點的「拔線 +2」）。
 //   onEnd：內海戰鬥裡用掉的腳本，從背包與 ext.deck.scripts 扣掉（做法照 features/gear 對快取格的：開打時帶的和單位現在的比）。
 
 import type { BattleKernel, BattleUnit, BattleWeapon, Change, ItemEntry, Kernel, RollPart, WeaponClassEntry } from '../../core'
-import { attrMod, battleAttr, countItem, isRecord, isSyncGear, modeOf, syncGearIndex, weaponFromClass } from '../../core'
+import { attrMod, audienceOf, battleAttr, countItem, isRecord, isSyncGear, modeOf, syncGearIndex, weaponFromClass } from '../../core'
 import type { ConstructEntry, DeckRules, ModEntry, ScriptEntry } from './model'
 import { CONSTRUCT_KIND, OWNER, bodyLabel, deckRules, diceOf, extOf, extValue, gradeBonus } from './model'
 import type { DeckInfo, Piece } from './state'
@@ -97,6 +98,15 @@ export function installBattle(k: Kernel): void {
     const gear = net && isSyncGear(net.sync) ? net.sync : undefined
     const broken = net && Array.isArray(net.broken) ? net.broken : []
     const out: RollPart[] = []
+    // 有人在看（watched）：我方的人看他的角色（沒有角色的我方單位看主角）；敵方不看；問一次就記下來
+    let seen: boolean | undefined
+    const watching = (): boolean => {
+      if (seen === undefined) {
+        const who = q.unit.side === 'ally' ? (q.unit.actor ?? q.view.state.pc) : undefined
+        seen = !!who && audienceOf(q.view.k, q.view.state, who) !== null
+      }
+      return seen
+    }
     for (const c of d.constructs) {
       const e = isRecord(c) && typeof c.id === 'string' ? q.view.k.content.get<ConstructEntry>(CONSTRUCT_KIND, c.id) : undefined
       if (!e || broken.includes(e.id) || !gearEnough(gear, e.min_gear)) continue
@@ -105,9 +115,11 @@ export function installBattle(k: Kernel): void {
         const held = q.unit.weapons[q.unit.wield]
         if (held?.id !== e.id || (q.weapon && q.weapon.id !== e.id)) continue
       } else if (e.class === 'tool') {
-        if (e.passive !== true) continue
+        // 被動的工具裝著就算；主動的工具只有寫了 mods_always 的那一塊算（下面 at 看）
       } else if (e.class !== 'defense') continue
       const at = (b: ModEntry, label: string): void => {
+        if (e.class === 'tool' && e.passive !== true && b.mods_always !== true) return
+        if (b.watched === true && !watching()) return
         if (b.subnet !== undefined && !(typeof b.subnet === 'string' ? [b.subnet] : b.subnet).some((id) => q.view.battle.field[`subnet:${id}`] === true)) return
         if (b.vs && !(q.other && b.vs.some((t) => q.other!.tags.includes(t)))) return
         const v = b.mods?.[q.kind]

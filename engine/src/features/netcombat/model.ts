@@ -409,6 +409,12 @@ export interface ModTier {
   jam_turns?: number
   jam_count?: number
   unit_tags?: string[]
+  /** mods 只在有人在看時算（deck/battle.ts 讀；0km-FU3） */
+  watched?: boolean
+  /** 主動工具的 mods 也裝著就算（deck/battle.ts 讀；0km-FU3） */
+  mods_always?: boolean
+  /** 戰場的區是其中一個時，追蹤度的上升減半（construct.ts 的 traceHalfOf；0km-FU3） */
+  trace_half?: string[]
 }
 
 export interface ConstructInfo extends ContentEntry, ModTier {
@@ -420,6 +426,8 @@ export interface ConstructInfo extends ContentEntry, ModTier {
   ap?: number
   passive?: boolean
   target?: string
+  /** 工具的目標只列相鄰一格的人（tools.ts；0km-FU3） */
+  adjacent?: boolean
   guard?: number
   type?: string
   archetype?: string
@@ -468,6 +476,8 @@ export interface NetExt {
   dice_loss?: number
   /** 戰後要帶回角色、直到修好的重創：構裝的 id（沒有構裝可以破損的，傷害骰少 1 顆記成 'dice'）；breakOne 重創時加、fixOne 修好時減，開打時從角色帶進來（B028） */
   carry?: string[]
+  /** 開場的遮蔽級數（每一邊四格，索引 0 是第 1 格）：只有帶 net.cover_reset 的構裝的人才記（effects.ts；0km-FU3） */
+  cover0?: Record<'ally' | 'foe', number[]>
 }
 
 /** 單位的 ext.net（要有合法的檔位才算）；沒有是 undefined。直接是單位身上的那個物件，改它就是改單位。 */

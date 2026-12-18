@@ -1482,6 +1482,20 @@
 | `vs_overlay` | `{ kinds?: ["wall", "node"], cover_mult }`（武器） | 打防火牆時遮蔽傷害的倍率：`wall` 是打牆行動（`net_hit_wall`），`node` 是打人時打在目標那一格遮蔽上的（沒寫 `kinds` 兩個都算）。例：夜巡 III `{ "kinds": ["wall", "node"], "cover_mult": 2 }` |
 | `admin` | `{ 管理行動: 數字、數字陣列或欄位表 }` | 管理行動的名字多兩個：`rewrite`（改寫地形）、`scramble`（重排）：新的行動，程式的 `admin` 寫了這個鍵才有（0km-W4）；例 `{ "rewrite": { "slots": 2 } }`。規則表 `netcombat_rule` 的 `admin.rewrite`（`ram` 3、`slots` 1）、`admin.scramble`（`ram` 2）是預設 |
 
+**構裝的剩餘缺口**（0km-FU3；工單「內海構裝的剩餘缺口」；ITEMS 11.1 節彈幕、還原點、鉤索、冷卻扇、拆釘鉗、熔斷保險、最後一班）：下面的鍵也是一塊的鍵（進階與終極收），`adjacent` 與 `target` 只有基本的一塊。
+
+| 鍵 | 寫法 | 意思 |
+|---|---|---|
+| `watched` | 布林值 | 有人在看（核心 `audienceOf` 有人回答）才算這一塊的 `mods`、`gear_mods`；我方看他的角色（沒有角色的看主角），敵方不看；沒有人回答 `audience` 的遊戲永遠不算（`do`、`on_*` 不受影響）。例：彈幕 `{ "mods": { "damage": 2 }, "watched": true }` |
+| `mods_always` | 布林值（只有 `class: tool`） | 主動的工具（不是 `passive`）裝著就算這一塊的 `mods`（沒寫的主動工具的 `mods` 照舊不算；破損、檔位不夠的不算）。例：還原點 `{ "mods": { "save": 2 }, "mod_tags": ["unplug"], "mods_always": true }` |
+| `trace_half` | `[子網的區域 id]`（`subnet`、`maze`、`wreck`、`deep`、`evergleam`） | 戰場的區域（`origin.ext.net.region`）在其中時，場上有帶這個構裝的我方人（沒破損、在場）讓追蹤度的上升減半（進位；減少不減半；和連動的減半同時成立只減半一次）。例：最後一班 `["wreck", "deep"]` |
+| `adjacent` | 布林值（只有 `class: tool`、基本的一塊） | 只能用在相鄰的一格：同一邊差一格、對面一邊兩人的位置相加不超過 3（距離 ≤ 2）；不相鄰的人在目標清單裡灰掉並寫「<名字>不在相鄰的一格。」，用在自己身上不受限。被釘住的人沒有位置，`ally_pinned` 不套用。例：冷卻扇、鉤索、還原點 |
+| `target` 的新值 | `ally_self`、`ally_pinned`、`other` | `ally_self` 自己或隊友；`ally_pinned` 被釘住（退出戰鬥）的隊友，不問位置（拆釘鉗）；`other` 自己以外的任何單位，隊友與敵人都列（鉤索）。核心看到的目標種類是 `ally`、`unit`，可選的人由工具行動的目標清單列 |
+
+- 新的效果（netcombat 註冊；格式在 `data/schemas/params/battle/`）：`net.swap`（和目標換位：同邊對調；不同邊各自移到對方原本的格號，留在自己這一邊，站位數字互換；有一格被斷路或定住就換不成，`last.ok` 是 false）、`net.cover_reset`（落在的人那一格的遮蔽還原成開場的級數：比開場低就補回去、耐久補滿，比開場高就降回去；開場的級數開打時記在帶這個效果的構裝的人身上 `ext.net.cover0`，沒帶的戰鬥不加任何欄位，沒有記就不做）、`net.delay_reinforce { rounds: 1～9 }`（寫 `battle.field.reinforce_delay`，取大的不累加；見 [CYBERSPACE](CYBERSPACE.md) 6.8 節）。
+- `net.ram` 多 `end_flash`（只能寫 `true`）：RAM 回到大於 0 就拿掉閃斷（熔斷保險：RAM 留一半的同時閃斷也解除，不然下個回合還是不回 RAM）。
+- 祈禱刃 IV 的 `{ "op": "load", "amount": "my_layers", "exact": true }` 在餘韻 0 層時什麼都不做（沒有訊息、不過載），資料不用改。
+
 - 效果多帶的三個鍵 `vs`（字串陣列）、`subnet`、`when_tags` 不是核心效果的欄位：執行與格式檢查前先拿掉（combat 的 `check` 效果自己的 `vs` 不是字串陣列，不受影響）。
 - 新的效果欄位：`net.pin` 多 `auto`（布林值，不擲釘住的檢定；餘韻要滿、近身等條件照舊）；`net.ram` 多 `pct`（1～100：公式結果的幾 %，無條件進位）。
 - 單位標籤 `no_pin` 釘不住（`pinBlocks`）；`no_sink:pleasure` 讓快感不加沉溺（`sink.before` 擋下）。
