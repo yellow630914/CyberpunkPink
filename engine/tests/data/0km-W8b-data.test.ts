@@ -30,23 +30,26 @@ const SKY = ['wpn_sky_blaster_mod3', 'wpn_sky_blaster_max']
 const FIRE = ['wpn_fireworks_shell_mod3', 'wpn_fireworks_shell_max']
 const PISTOLS = ['wpn_m1_issue_pistol', 'wpn_m2_issue_pistol', 'wpn_m3_issue_pistol']
 const SMGS = ['wpn_m3_smg', 'wpn_m4_smg']
+const SMART = ['wpn_azure_phoenix_3', 'wpn_azure_phoenix_4', 'wpn_swallow_3', 'wpn_swallow_4', 'wpn_bixi_3', 'wpn_bixi_4', 'wpn_white_rainbow_3', 'wpn_white_rainbow_4', 'wpn_singing_phoenix']
 
 describe('0km-W8b 資料：設計圖的 fx 與 traits', () => {
-  it('短管、轟天兩級各一筆 fx 炸膛 1 顆；煙花兩級各 4 顆', () => {
-    for (const id of [...SHORT, ...SKY]) expect(bp(id).fx, id).toEqual(backfire(1))
-    for (const id of FIRE) expect(bp(id).fx, id).toEqual(backfire(4))
+  it('改三的設計圖 fx：短管、轟天炸膛 1 顆、煙花 4 顆；極級的設計圖：短管、轟天不另寫 fx（原廠槍管自己帶 1 顆）、煙花 3 顆（0km-W19）', () => {
+    for (const id of [SHORT[0]!, SKY[0]!]) expect(bp(id).fx, id).toEqual(backfire(1))
+    expect(bp(FIRE[0]!).fx).toEqual(backfire(4))
+    for (const id of [SHORT[1]!, SKY[1]!]) expect(bp(id).fx, id).toBeUndefined()
+    expect(bp(FIRE[1]!).fx).toEqual(backfire(3))
   })
   it('星旗制式手槍三級、衝鋒槍兩級的 traits 是 unhackable', () => {
     for (const id of [...PISTOLS, ...SMGS]) expect(bp(id).traits, id).toEqual(['unhackable'])
   })
-  it('只有這幾筆（武器設計圖）帶 fx；traits 只有這五筆武器帶，且沒有別的字', () => {
+  it('只有這幾筆（武器設計圖）帶 fx；traits 只有星旗那五筆（unhackable）與崑崙九筆（smart，0km-W19）帶，且沒有別的字', () => {
     const fx = FORMAL.content.blueprint!.filter((b) => b.fx !== undefined).map((b) => b.id).sort()
-    expect(fx).toEqual([...SHORT, ...SKY, ...FIRE].sort())
+    expect(fx).toEqual([SHORT[0]!, SKY[0]!, ...FIRE].sort())
     const tr = FORMAL.content.blueprint!.filter((b) => b.kind === 'weapon' && b.traits !== undefined).map((b) => b.id).sort()
-    expect(tr).toEqual([...PISTOLS, ...SMGS].sort())
+    expect(tr).toEqual([...PISTOLS, ...SMGS, ...SMART].sort())
   })
   it('每筆 fx 都過核心的格式檢查', () => {
-    for (const id of [...SHORT, ...SKY, ...FIRE]) expect(weaponFxProblems(bp(id).fx), id).toEqual([])
+    for (const id of [SHORT[0]!, SKY[0]!, ...FIRE]) expect(weaponFxProblems(bp(id).fx), id).toEqual([])
   })
   it('星旗制式手槍三級的原廠零件都沒有 jam（全套不卡彈自然成立）', () => {
     const parts = new Map(FORMAL.content.part!.map((p) => [p.id as string, p]))
@@ -67,10 +70,10 @@ describe('0km-W8b 資料：引擎實算', () => {
     expect(product('wpn_sky_blaster_mod3').fx).toEqual(backfire(1))
     expect(product('wpn_fireworks_shell_mod3').fx).toEqual(backfire(4))
   })
-  it('原廠組合的成品 fx：極級的原廠槍管（大口 極）自己帶炸膛 1 顆，骰數相加（短管、轟天 極 2 顆、煙花 極 5 顆；見回報的規格疑點）', () => {
-    expect(product('wpn_short_barrel_max').fx).toEqual(backfire(2))
-    expect(product('wpn_sky_blaster_max').fx).toEqual(backfire(2))
-    expect(product('wpn_fireworks_shell_max').fx).toEqual(backfire(5))
+  it('原廠組合的成品 fx：極級的原廠槍管（大口 極）自己帶炸膛 1 顆，和設計圖的骰數相加；成品照規格是短管 1、轟天 1、煙花 4（0km-W19：照規格改，設計圖少寫那一顆）', () => {
+    expect(product('wpn_short_barrel_max').fx).toEqual(backfire(1))
+    expect(product('wpn_sky_blaster_max').fx).toEqual(backfire(1))
+    expect(product('wpn_fireworks_shell_max').fx).toEqual(backfire(4))
   })
   it('成品的 traits 帶 unhackable；一般手槍沒有', () => {
     for (const id of [...PISTOLS, ...SMGS]) expect(product(id).traits, id).toContain('unhackable')

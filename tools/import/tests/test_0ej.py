@@ -18,12 +18,13 @@ class BlueprintTraitsTest(unittest.TestCase):
         cls.bps = {e['id']: e for e in cls.c.out['blueprint']}
 
     def test_only_spotlight_bridges_carry_recording(self):
-        got = {bid: e['traits'] for bid, e in self.bps.items() if 'traits' in e}
+        got = {bid: e['traits'] for bid, e in self.bps.items() if 'recording' in e.get('traits', [])}   # 武器設計圖另有 unhackable（0km-W8b）、smart（0km-W19）
         self.assertEqual(got, {'cyb_kaleido_spotlight_take_3': ['recording'], 'cyb_kaleido_spotlight_final_take': ['recording']})
 
     def test_trait_words_are_part_trait_words(self):
         self.assertIn('recording', items.BLUEPRINT_TRAITS)
-        self.assertEqual(set(items.BLUEPRINT_TRAITS), set(items.part_attrs.TRAITS.values()))
+        # 零件的特性字，加上只有武器設計圖用的 unhackable（0km-W8b）、smart（0km-W19）
+        self.assertEqual(set(items.BLUEPRINT_TRAITS), set(items.part_attrs.TRAITS.values()) | {'unhackable', 'smart'})
 
     def test_parse_marker(self):
         row = type('R', (), {'line': 1})()

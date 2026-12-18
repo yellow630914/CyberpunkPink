@@ -107,6 +107,8 @@ function buildWeapon(k: Kernel, state: GameState, actor: string | null, stack: I
     pierce: sum('pierce'),
     range: [cls.range[0], cls.range[1] + sum('range_far')],
     ...(cls.mag ? { mag: cls.mag + sum('mag') } : {}),
+    // 成品的特性（設計圖的加零件的）：smart、unhackable 給快駭的鎖槍判定（features/hack；0km-W19，不變式 3970）；類型自己的 traits 由 weaponFromClass 合併
+    ...(info && info.traits.length > 0 ? { traits: [...info.traits] } : {}),
   })
   w.dice = Math.max(1, w.dice)
   if (w.far) w.far.dice = Math.max(1, w.far.dice)

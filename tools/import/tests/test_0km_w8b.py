@@ -14,8 +14,12 @@ sys.path.insert(0, IMPORT)
 import items  # noqa: E402
 
 PACK = os.path.join(ROOT, 'engine', 'packs', 'base', 'pack.json')
-BACKFIRE1 = ['wpn_short_barrel_mod3', 'wpn_short_barrel_max', 'wpn_sky_blaster_mod3', 'wpn_sky_blaster_max']
-BACKFIRE4 = ['wpn_fireworks_shell_mod3', 'wpn_fireworks_shell_max']
+BACKFIRE1 = ['wpn_short_barrel_mod3', 'wpn_sky_blaster_mod3']
+BACKFIRE4 = ['wpn_fireworks_shell_mod3']
+# 0km-W19：極級的原廠槍管（大口 極）自己帶炸膛 1 顆，設計圖的 fx 少一顆，成品才是 1、1、4：短管、轟天 極不寫 fx，煙花 極寫 3 顆
+NOFX = ['wpn_short_barrel_max', 'wpn_sky_blaster_max']
+BACKFIRE3 = ['wpn_fireworks_shell_max']
+SMART = ['wpn_azure_phoenix_3', 'wpn_azure_phoenix_4', 'wpn_swallow_3', 'wpn_swallow_4', 'wpn_bixi_3', 'wpn_bixi_4', 'wpn_white_rainbow_3', 'wpn_white_rainbow_4', 'wpn_singing_phoenix']
 UNHACKABLE = ['wpn_m1_issue_pistol', 'wpn_m2_issue_pistol', 'wpn_m3_issue_pistol', 'wpn_m3_smg', 'wpn_m4_smg']
 
 
@@ -64,16 +68,22 @@ class Pack(unittest.TestCase):
             self.assertEqual(bp[i]['fx'], {'on_use': {'backfire': {'dice': 1}}}, i)
         for i in BACKFIRE4:
             self.assertEqual(bp[i]['fx'], {'on_use': {'backfire': {'dice': 4}}}, i)
+        for i in BACKFIRE3:
+            self.assertEqual(bp[i]['fx'], {'on_use': {'backfire': {'dice': 3}}}, i)
+        for i in NOFX:
+            self.assertNotIn('fx', bp[i], i)
 
     def test_traits(self):
         bp = blueprints()
         for i in UNHACKABLE:
             self.assertEqual(bp[i]['traits'], ['unhackable'], i)
+        for i in SMART:
+            self.assertEqual(bp[i]['traits'], ['smart'], i)
 
     def test_no_others(self):
         bp = blueprints()
-        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4))
-        self.assertEqual(sorted(i for i, e in bp.items() if e.get('kind') == 'weapon' and 'traits' in e), sorted(UNHACKABLE))
+        self.assertEqual(sorted(i for i, e in bp.items() if 'fx' in e), sorted(BACKFIRE1 + BACKFIRE4 + BACKFIRE3))
+        self.assertEqual(sorted(i for i, e in bp.items() if e.get('kind') == 'weapon' and 'traits' in e), sorted(UNHACKABLE + SMART))
 
 
 if __name__ == '__main__':

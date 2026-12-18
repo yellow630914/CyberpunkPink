@@ -74,7 +74,8 @@ describe('0ej 盤點：正式包裡會帶 recording 的零件與設計圖', () =
     for (const id of ['part_standard_sensor_array_100', 'part_standard_chip_100', 'part_balanced_alloc_100']) expect(C.part!.find((p) => p.id === id)!.traits ?? []).not.toContain(RECORDING_TRAIT)
   })
   it('設計圖上的 traits：只有兩張聚光橋寫 recording', () => {
-    const got = C.blueprint!.filter((b) => Array.isArray(b.traits)).map((b) => [b.id, b.traits])
+    // 武器設計圖另有 unhackable（0km-W8b）與 smart（0km-W19）；這裡只看 recording
+    const got = C.blueprint!.filter((b) => Array.isArray(b.traits) && b.traits.includes(RECORDING_TRAIT)).map((b) => [b.id, b.traits])
     expect(got).toEqual([['cyb_kaleido_spotlight_take_3', ['recording']], ['cyb_kaleido_spotlight_final_take', ['recording']]])
   })
   it('原廠組合帶 recording 的義體與它的錄影等級（＝設計圖的等級）；標準義眼不在裡面', () => {

@@ -13,7 +13,7 @@ import type { ActivityEndReturn, BattleState, Change, GameState, Kernel, ReportD
 import { OUTCOME_NAME, isRecord, isSafeInt } from '../../core'
 import type { RecordInit } from './ops'
 import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from './model'
-import { EXT, MARKS, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
+import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
 import type { Lens, LensAdjust } from './lens'
 import { adjustOf, downedDrones, lensesOf } from './lens'
 import { USES_CAP, refundedUses } from './refund'
@@ -39,6 +39,7 @@ export function hintOf(raw: unknown): RecordHint {
   if (isText(raw.by)) out.by = raw.by
   if (isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5) out.grade = raw.grade
   if (raw.consent === 'aware' || raw.consent === 'covert') out.consent = raw.consent
+  if (isSafeInt(raw.quality) && raw.quality > 0) out.quality = Math.min(raw.quality, RECORD_BONUS_MAX)
   return out
 }
 
@@ -163,6 +164,8 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
     at: minutesNow(state), source: { ...input.source }, label: input.label, type,
     involves: { factions: union(hint.involves?.factions ?? input.involves?.factions ?? []), people: union(hint.involves?.people ?? input.involves?.people ?? []) },
     exclusive: hint.exclusive ?? !base.includes('live'), event: input.event ?? eventOfSource(input.source),
+    // 直播收播帶來的品質加成（髮飾麥克風；0km-W19）：每一則（每個鏡頭）都帶，轉成素材時各自被自己鏡頭的等級夾住
+    ...(isSafeInt(hint.quality) && hint.quality > 0 ? { bonus: Math.min(hint.quality, RECORD_BONUS_MAX) } : {}),
     ...(tags.length > 0 ? { tags } : {}),
   }
   // 大家都看得到在錄的鏡頭（aware）：資料沒寫明時照「知道在錄」記

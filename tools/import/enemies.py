@@ -288,6 +288,9 @@ def build_weapon(w: dict) -> dict:
         tr.append('pull')
     if re.search(r'往後推一格|推一格', sent):
         tr.append('push')
+    # 0km-W19：武器的名稱／括號說明明寫「智慧」（崑崙的智慧衝鋒槍、智慧步槍……）才是智慧武器，標 smart（快駭的鎖槍打得到）；不看電磁彈那種「智慧武器失效」的效果句
+    if '智慧' in w['seg'][0] and 'smart' not in tr:
+        tr.insert(0, 'smart')
     if tr:
         d['traits'] = tr
     return d

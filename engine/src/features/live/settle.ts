@@ -89,7 +89,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
 
   // 時段直播：成人種類記親密、其餘記日常（MEDIA 1.3；內容篩選的標籤跟著那一種的規則走）；紀錄與收播的閒話共用
   const slotTags = [...(s.mode === 'slot' && s.kind ? rules.slot.kinds[s.kind].tags : []), ...(s.house?.tags ?? [])]
-  // 請 media 記一則（高品質、直播、宿主輸了帶戰敗的畫面）。live_record_quality 放在 hint（media 讀得到的是 hq；數字的欄位 quality 目前沒有人讀，見實作補記）
+  // 請 media 記一則（高品質、直播、宿主輸了帶戰敗的畫面）。live_record_quality 放在 hint 的 quality（media 讀它，加在這一則轉成素材的品質上、被鏡頭等級夾住；0km-W19）
   let recorded = false
   if (hookOwners(k, 'media.record').length > 0) {
     const tpl = templateById(k, s.template)

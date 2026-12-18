@@ -629,7 +629,7 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
 # 義體設計圖的 `traits`（0ej；ITEMS 3.1 表下「設計圖的 `traits`」）：「是設計圖的一部分、換零件也拿不掉」的特性，寫在說明欄的尾巴，寫法同 `tags`：`traits`：`["recording"]`。
 # 字和零件的 traits 同一套（ITEMS 2.13 節，lib/part_attrs.py 的 TRAITS）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
 # 引擎：成品的特性＝設計圖的加零件的（core productOf().traits）；recording 由 features/cyberware 讀成錄影等級（dev/adr/0109）。
-BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values())) + ('unhackable',)   # 0km-W8b：武器設計圖的 unhackable（不能被駭；零件沒有這個字）
+BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values())) + ('unhackable', 'smart')   # 0km-W8b：武器設計圖的 unhackable（不能被駭；零件沒有這個字）；0km-W19：smart（智慧武器，鎖槍打得到；說明明寫是智慧武器的才標）
 
 
 def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
