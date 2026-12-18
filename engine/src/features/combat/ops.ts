@@ -734,6 +734,44 @@ const VS = (v: unknown): string | null => {
 }
 const BONUS = (v: unknown): string | null => (Array.isArray(v) ? list(shape({ label: S, value: F }, ['label', 'value']))(v) : F(v))
 
+// ---- 次數與擋下（0km-W1 G6-h、G6-k；dev/adr/0126） ----
+
+/**
+ * count 記在做的人身上的鍵（unit.uses）：key 以 turn: 開頭的記成 turn:count:<其餘>（核心每回合開始清掉 turn: 開頭的，所以「每回合」），
+ * 其餘記成 count:<key>（整場）。不同的東西用同一個 key 就共用同一個數（資料作者用不同的名字分開）。
+ */
+export function countKey(key: string): string {
+  return key.startsWith('turn:') ? `turn:count:${key.slice(5)}` : `count:${key}`
+}
+
+/**
+ * count { key, at, do }：做的人身上這個 key 的次數 +1，剛好等於 at 時做 do（同一個目標、來源、pick、last 傳下去）。
+ * 「每場一次」at 1；「每回合第二次」key 寫 turn: 開頭、at 2。不看 who（一筆只數一次）。
+ */
+function countOp(ctx: Ctx, e: Eff): void {
+  const key = countKey(String(e.key))
+  const n = (ctx.user.uses[key] ?? 0) + 1
+  ctx.user.uses[key] = n
+  if (n !== (typeof e.at === 'number' ? e.at : 1) || !Array.isArray(e.do) || !e.do.length) return
+  const target = ctx.unit ? { unit: ctx.unit.id } : ctx.overlay ? { overlay: ctx.overlay.id } : ctx.target
+  ctx.run.effects(e.do as Eff[], {
+    user: ctx.user, target, source: ctx.source, pick: ctx.pick, n: ctx.n, last: ctx.last,
+    ...(ctx.attacker ? { attacker: ctx.attacker } : {}), ...(ctx.victim ? { victim: ctx.victim } : {}),
+  })
+}
+
+/**
+ * negate { odds? }：狀態的 on_attacked 裡用（誘餌）：正在打帶著它的人、還沒擲命中的那一擊不算（核心 run.negateStrike：照樣擲命中，打中了沒有傷害）。
+ * odds [a, b]：b 面骰擲出 a 以下才成（[1, 3] 是三分之一）；沒寫一定成。last.ok 記成不成（後面的 if: ok 看它：誘餌 IV 成了再打攻擊的人）。
+ * 不在 on_attacked 裡（沒有正在打他的一擊）last.ok 是 false、什麼都不做。
+ */
+function negateOp(ctx: Ctx, e: Eff): void {
+  const holder = ctx.victim ?? ctx.user
+  const odds = Array.isArray(e.odds) ? (e.odds as number[]) : undefined
+  const lucky = !odds || ctx.run.roll(1, odds[1]!)[0]! <= odds[0]!
+  ctx.last.ok = lucky && ctx.run.negateStrike(holder, ctx.source.name)
+}
+
 export function registerOps(k: Kernel): void {
   const op = (name: string, fn: (ctx: Ctx, e: Eff) => void, problems: (e: Eff) => string[]): void => k.battle.effect(name, OWNER, fn, { problems })
 
@@ -828,4 +866,16 @@ export function registerOps(k: Kernel): void {
     ...(e.act_next !== undefined && e.with === undefined ? ['act_next：只有 with（對調）用'] : []),
   ])
   op('sink', sinkOp, schema({ amount: F, save: SINK_SAVE }, ['amount']))
+  // 0km-W1 G6-h、G6-k：兩個都是一筆只做一次的（不收 who）
+  const countSchema = schema({ key: S, at: (v) => (Number.isInteger(v) && (v as number) >= 1 ? null : '要是 1 以上的整數（第幾次）'), do: (v) => (Array.isArray(v) && v.length ? null : '要是效果的陣列') }, ['key', 'do'])
+  op('count', countOp, (e) => [
+    ...countSchema(e),
+    ...(e.who !== undefined ? ['who：count 不收（記在做的人身上，一筆只數一次；do 裡的效果自己寫 who）'] : []),
+    ...(Array.isArray(e.do) && e.do.length ? k.battle.effectProblems(e.do as Eff[]).map((m) => `do：${m}`) : []),
+  ])
+  const negateSchema = schema({ odds: (v) => (Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 1) && (v[0] as number) <= (v[1] as number) ? null : '要是 [a, b]（b 面骰擲出 a 以下才成，1 ≤ a ≤ b）') })
+  op('negate', negateOp, (e) => [
+    ...negateSchema(e),
+    ...(e.who !== undefined ? ['who：negate 不收（擋的是正在打帶著這個狀態的人的那一擊）'] : []),
+  ])
 }

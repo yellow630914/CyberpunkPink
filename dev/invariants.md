@@ -5319,3 +5319,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3842 | 0kn-S2：狀態 `no_receive` 讓那幾個部位別人也接不上來（`true` 是 `blocks` 全部）；`no_talk` 讓戴著的人說話與說話的技能被擋。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
 | 3843 | 0kn-S2：狀態 `hold_below` N 讓戴著的人的感載最多到上限前 N 點、不會高潮；放行（拿掉狀態）的那一下立刻高潮。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
 | 3844 | 0kn-S2：行動 `unstate`：自己拿花 `self_remove` 點（預設 1，`false` 自己拿不掉）、幫別人拿 1 點；有 `lock_dc` 時放狀態的人以外的人要過機械檢定，沒過行動點照花、狀態還在。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
+| 3845 | 0km-W1：**範圍的一擊只擲一顆 d20 與一份傷害骰**：被波及的每一個人用同一個骰面各自比自己的迴避，傷害各自扣自己的防護；彈匣只扣一次；目標那一擊沒有發生就不波及。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3846 | 0km-W1：**範圍的一擊每一個挨打的人各發一次 attack.before、attack.after**：被波及的那幾擊帶 `area` 與 `splash`，目標那一擊不帶 `splash`；「到下一次攻擊」的狀態整個打完才用掉一層。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3847 | 0km-W1：**until next_hit 的狀態在被命中一次後結束**，傷害被防護擋到 0 也算；被 negate 擋下的不算。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3848 | 0km-W1：**帶著 no_tags 的狀態，行動的標籤對上其中一個就做不了**（灰掉的原因寫狀態名；performAction 與 AI 也擋）。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3849 | 0km-W1：**mod_tags 限定的修正，問的標籤對上其中一個才算**；傷害類型的標籤是 `type:<id>`，近戰的一擊另帶 `melee`。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3850 | 0km-W1：**cannot_target_source**：帶著的人單點指定不到給他狀態的人，別人不受影響。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3851 | 0km-W1：**negate 只在 on_attacked 裡有用**：那一擊照樣擲命中，打中了沒有傷害、拍子寫擋下它的狀態名；不在 on_attacked 裡 `last.ok` 是 false。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3852 | 0km-W1：**count 的 key 以 turn: 開頭的每回合清，其餘整場**；剛好等於 at 那一次做 do。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3853 | 0km-W1：**被動效果 battle_status 在開打時掛到有角色、在場上的單位身上**（雙方都算），查不到的狀態不掛；affinity 和零件的親和同一個讀法（同一組 best，不疊）。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3854 | 0km-W1：**battle_statuses.json 有 0km-plan 第 4 節的 43 個 id**，全部通過核心的內容檢查；重武器原型 `heavy` 帶 `area: { cells: 2 }`。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |

@@ -10,7 +10,7 @@
 //                          這一場被重來或回退就不會走到這裡，什麼都沒發生。
 
 import type { BattleEffectCtx, BattleUnit, Change, Condition, GameState, Kernel, PassiveEffect } from '../../core'
-import { BattleBlocked, PUMP_JAM, isRecord, passiveAmount, unitTag, unitTracks, entryWho } from '../../core'
+import { BattleBlocked, PUMP_JAM, entryWho, isRecord, passiveAmount, statusRuleOf, unitTag, unitTracks } from '../../core'
 import type { DrugDef } from './model'
 import { DRUG_OP, EXT, drugDef, isUnbridged, liveDrugs } from './model'
 import { doseResult } from './dose'
@@ -69,6 +69,8 @@ function takeOp(k: Kernel, ctx: BattleEffectCtx, e: Record<string, unknown>): vo
   for (const eff of effectsOf(def)) {
     if (!holds(k, run.state, u, eff.if)) continue
     if ('unit_tag' in eff && !u.tags.includes(eff.unit_tag)) u.tags.push(eff.unit_tag)
+    // 開打時掛的戰鬥狀態（被動效果 battle_status；0km-W1 G10）：戰鬥中才吃的，吃下去就掛
+    if ('battle_status' in eff && statusRuleOf(k.content, eff.battle_status)) run.applyStatus(u, eff.battle_status, eff.turns !== undefined ? { turns: eff.turns } : {})
     // P65：內海的消退單位開打時只抄一次，戰鬥中吃的藥要自己改單位的 decay
     if ('stat' in eff && eff.stat === 'net_load_decay' && run.mode.decayStat) u.decay = Math.max(0, (u.decay ?? 0) + (u.actor && run.state.actors[u.actor] ? passiveAmount(eff, run.state, u.actor, unitTracks(u)) : (eff.amount ?? 0)))
   }

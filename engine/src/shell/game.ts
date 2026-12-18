@@ -30,7 +30,7 @@ import { GridBlocked, gridWalk, openMap } from '../core/grid/walk'
 import { gridView } from '../core/grid/view'
 import type { BattleOptions } from '../core/battle/step'
 import { BattleBlocked, abortBattle, battleAct, battleAuto, battleOptions, pendingDefeat, startBattle } from '../core/battle/step'
-import { modeOf, statusRuleOf } from '../core/battle/rules'
+import { modeOf, statusRevealed, statusRuleOf } from '../core/battle/rules'
 import type { BattleView } from '../core/battle/registry'
 import { BattleRun } from '../core/battle/run'
 import type { ShownBattle } from '../core/battle/shown'
@@ -1989,7 +1989,8 @@ export class Game {
    */
   battleShown(viewer: BattleSide = 'ally'): ShownBattle | null {
     const b = this.state.battle
-    return b ? shownBattle(b, viewer, (ext, u) => this.k.battle.hideExt(ext, u)) : null
+    // 帶著 revealed 標籤的狀態（探針、掃描器；0km-W1 G6-i）的那一個人照實
+    return b ? shownBattle(b, viewer, (ext, u) => this.k.battle.hideExt(ext, u), (u) => statusRevealed(this.k.content, u)) : null
   }
 
   /**

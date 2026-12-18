@@ -13,6 +13,7 @@ import type { WeaponFx } from '../content/fx'
 import { partsFx, weaponFxProblems } from '../content/fx'
 import type { ContentRegistry } from '../content/registry'
 import { clone } from '../util/clone'
+import { isRecord } from '../util/sanitize'
 
 /** 成品目錄價＝零件的目錄價合計 × 1.2（組裝與通路）× 型係數（ITEMS 1.4 節）。 */
 export const PRODUCT_PRICE_MARKUP = 1.2
@@ -55,7 +56,10 @@ export interface ProductInfo {
    * 核心不解釋字：`recording`（內建錄影）由 features/cyberware 讀成衍生數值 rec_grade（dev/adr/0109）；`scan_immune`、`scan_proof` 見 content/legal.ts。
    */
   traits: string[]
-  /** 每個零件的 fx 照零件的順序合併（content/fx.ts 的 mergeWeaponFx；複製的）；沒有零件寫 fx 就沒有這個鍵。武器讀（gear 放進 ext.fx） */
+  /**
+   * 設計圖的 fx（0km-W1 G12）放最前面，再照零件的順序合併（content/fx.ts 的 mergeWeaponFx；複製的）；設計圖與零件都沒有寫 fx 就沒有這個鍵。
+   * 武器讀（gear 放進 ext.fx）
+   */
   fx?: WeaponFx
 }
 
@@ -124,7 +128,7 @@ export function productOf(content: ContentLookup, bpId: string, data?: unknown):
   for (const { part } of parts) for (const key of AFFINITY_KEYS) if (isNum(part.affinity?.[key])) affinity[key] = (affinity[key] ?? 0) + part.affinity![key]!
 
   const legal = allBio ? 'free' : (LEGALITIES[Math.max(legalRank(bp.legal), ...parts.map((p) => legalRank(p.part.legal)))] ?? 'free')
-  const fx = partsFx(parts)
+  const fx = partsFx([...(isRecord(bp.fx) ? [{ part: { fx: bp.fx } }] : []), ...parts])
   const traits = [...new Set([bp.traits, ...parts.map((p) => p.part.traits)].flatMap((t) => (Array.isArray(t) ? t.filter((x): x is string => typeof x === 'string' && x.length > 0) : [])))]
 
   return {
@@ -221,15 +225,19 @@ export function productPrice(content: ContentLookup, bpId: string, data?: unknow
 }
 
 /**
- * 零件的 fx 裡 on_hit 的每一筆效果（M7-engine-D）：戰鬥的效果登錄表要等功能都裝好才完整，所以由 readyFeatures 呼叫，
- * effectProblems 是 k.battle.effectProblems。格式（欄位、型別）在載入時已經查過（content/product.ts 的 partProblems）。
- * 回傳 `part/<id>：fx：on_hit：…`。
+ * 零件與設計圖（0km-W1 G12）的 fx 裡 on_hit 的每一筆效果（M7-engine-D）：戰鬥的效果登錄表要等功能都裝好才完整，所以由 readyFeatures 呼叫，
+ * effectProblems 是 k.battle.effectProblems。格式（欄位、型別）在載入時已經查過（content/product.ts 的 partProblems、blueprintProblems）。
+ * 回傳 `part/<id>：fx：on_hit：…`、`blueprint/<id>：fx：on_hit：…`。
  */
 export function partFxContentProblems(content: Pick<ContentRegistry, 'list'>, effectProblems: (list: Array<Record<string, unknown>>) => string[]): string[] {
   const out: string[] = []
   for (const p of content.list<PartEntry>('part')) {
     if (p.fx === undefined) continue
     for (const m of weaponFxProblems(p.fx, effectProblems)) out.push(`part/${p.id}：fx：${m}`)
+  }
+  for (const b of content.list<BlueprintEntry>('blueprint')) {
+    if (b.fx === undefined) continue
+    for (const m of weaponFxProblems(b.fx, effectProblems)) out.push(`blueprint/${b.id}：fx：${m}`)
   }
   return out
 }

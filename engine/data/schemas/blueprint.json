@@ -442,6 +442,16 @@
         "order": 28
       }
     },
+    "fx": {
+      "type": "object",
+      "x-cpp": {
+        "label": "武器的附帶效果",
+        "help": "成品是武器時才讀（0km-W1 G12；和零件同一種，core/content/fx.ts 的 WEAPON_FX_KEYS）：hit、dice、pierce、armor_mult、type、cover_mult_min、no_cover、silent、on_hit、on_use（jam: natural1 卡彈、backfire: { dice } 炸膛）。設計圖的放在最前面，再照順序合上零件的（backfire 骰數相加，jam 有寫就算）。",
+        "widget": "json",
+        "lenient": "validate 查欄位與型別（不認得的欄位擋）；on_hit 每一筆效果要等戰鬥的功能裝上才查得出（ready 階段）。",
+        "order": 29
+      }
+    },
     "scene_parts": {
       "type": "object",
       "properties": {
@@ -472,7 +482,7 @@
       "x-cpp": {
         "label": "場景的部位",
         "help": "義體用（LEWD_SYSTEM 3.5 節；DATA 3.4 節）。",
-        "order": 29
+        "order": 30
       }
     },
     "deck": {
@@ -535,7 +545,7 @@
       "x-cpp": {
         "label": "甲板",
         "help": "義體用：這一件是甲板（數字的意思照 deck 種類）。",
-        "order": 30
+        "order": 31
       }
     },
     "bridge": {
@@ -553,7 +563,7 @@
       "x-cpp": {
         "label": "橋",
         "help": "義體用：這一件是橋。",
-        "order": 31
+        "order": 32
       }
     },
     "lock": {
@@ -569,7 +579,7 @@
           "subscription": "訂閱",
           "contract": "契約"
         },
-        "order": 32
+        "order": 33
       }
     },
     "upkeep_weekly": {
@@ -578,7 +588,7 @@
       "x-cpp": {
         "label": "每週維護費",
         "help": "義體用：0 以上的整數。",
-        "order": 33
+        "order": 34
       }
     },
     "creation_points": {
@@ -587,7 +597,7 @@
       "x-cpp": {
         "label": "建角點數",
         "help": "義體用：0 以上的整數。",
-        "order": 34
+        "order": 35
       }
     },
     "available": {
@@ -621,7 +631,7 @@
       "x-cpp": {
         "label": "建角買得到的限制",
         "help": "沒寫不限。",
-        "order": 35
+        "order": 36
       }
     },
     "tattoo": {
@@ -657,7 +667,7 @@
       "x-cpp": {
         "label": "刺青",
         "help": "義體用。",
-        "order": 36
+        "order": 37
       }
     },
     "look": {
@@ -722,7 +732,7 @@
       "x-cpp": {
         "label": "外觀",
         "help": "建角外觀的句子用。",
-        "order": 37
+        "order": 38
       }
     },
     "traits": {
@@ -735,7 +745,7 @@
       "x-cpp": {
         "label": "特性",
         "help": "設計圖自己的特性（和零件的 traits 同一套字，ITEMS 2.13 節）：是設計圖的一部分、換零件也拿不掉的那幾個；義體的 recording 是內建錄影（錄影等級＝義體的等級，dev/adr/0109）。",
-        "order": 38
+        "order": 39
       }
     }
   },
@@ -872,6 +882,9 @@
           "corp"
         ],
         "faction": "hizakura"
+      },
+      "fx": {
+        "hit": 1
       }
     },
     {

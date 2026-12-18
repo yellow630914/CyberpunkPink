@@ -104,6 +104,7 @@ const PERCEPTION_SKILLS = ['investigate', 'streetwise']
 /**
  * 單位標籤（unit_tag）的中文：調校的開關有名字（引擎的 FLAG_NAME，如餘韻的正面效果加倍）；沒有名字又長得像代號的不寫（回空字串，列的人要濾掉；0ip-B：不露 afterglow_double）。
  */
+const AFFINITY_TEXT: Record<string, string> = { meat: '現實', net: '內海', social: '社交', media: '媒體' }
 const unitTagName = (tag: string): string => (TUNING_FLAG_NAME as Record<string, string>)[tag] ?? (/^[a-z][a-z0-9_:]*$/.test(tag) ? '' : tag)
 /** 形狀類的格子（胸、腰、臀、臉型）沒改過、也沒有預設值時顯示的字（0ip-B：以前寫「（沒存）」，玩家看不懂） */
 export const SHAPE_UNSET = '沒特別改過'
@@ -121,6 +122,9 @@ export function effectText(e: PassiveEffect, names: EffectNames): string {
     const what = [...skills.map((s) => names.skill(s)), ...(e.check.attrs ?? []).map((a) => names.attr(a)), ...tags.map(checkTagName).filter((t) => t !== '')]
     text = `${what.join('、') || '檢定'}檢定 ${amountText(e)}`
   } else if ('mod' in e) text = `${modName(e.mod)} ${amountText(e)}${e.layer ? `（${e.layer === 'meat' ? '現實' : '內海'}）` : ''}`
+  else if ('affinity' in e) text = `${AFFINITY_TEXT[e.affinity] ?? e.affinity}親和 ${amountText(e)}`
+  // 開打時掛的戰鬥狀態（0km-W1 G10）：只有 id，名字要查內容；這裡不列（戰鬥裡看得到狀態）
+  else if ('battle_status' in e) text = ''
   else text = unitTagName(e.unit_tag)
   // 一類一件（0em：best）：正值同類只算最高的一件；代價（負值）每一筆都算，不註
   if ('best' in e && e.best !== undefined && 'amount' in e && typeof e.amount === 'number' && e.amount > 0) text += '（同類只算最高的一件）'

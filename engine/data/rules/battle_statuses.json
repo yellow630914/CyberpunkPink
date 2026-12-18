@@ -451,7 +451,8 @@
     "stealth": true,
     "breaks_on": [
       "attack",
-      "group:item"
+      "item",
+      "net_script"
     ]
   },
   {
@@ -546,6 +547,566 @@
     "kind": "debuff",
     "tags": [
       "environment"
+    ]
+  },
+  {
+    "id": "slow_move",
+    "name": "腳步沉重",
+    "desc": "換位多花 1 點行動點，到他下一回合結束。",
+    "mods": {
+      "move_ap": 1
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "no_move_1",
+    "name": "動彈不得",
+    "desc": "到他下一回合結束前不能換位。",
+    "no_move": true,
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "pulled_open",
+    "name": "露出破綻",
+    "desc": "被拉過來露出了破綻：到拉他的人這一回合結束前，打他命中 +2。",
+    "mods": {
+      "hit_against": 2
+    },
+    "until": "source_turn_end",
+    "turns": 1,
+    "kind": "mark"
+  },
+  {
+    "id": "aim_first",
+    "name": "先瞄好",
+    "desc": "下一次攻擊命中 +2，打完那一次就恢復。",
+    "mods": {
+      "hit": 2
+    },
+    "until": "next_attack",
+    "kind": "buff"
+  },
+  {
+    "id": "zero_once",
+    "name": "防護窗",
+    "desc": "下一次被命中時，那一下受到的感載降到 0；被命中一次就用掉（傷害被護甲擋到 0 也算）。",
+    "mods": {
+      "load_taken_pct": -100
+    },
+    "until": "next_hit",
+    "kind": "buff"
+  },
+  {
+    "id": "guard_up_2",
+    "name": "架起防護",
+    "desc": "防護 +2，到他下一回合結束。",
+    "mods": {
+      "armor": 2
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "shield_share_2",
+    "name": "聖盾分護",
+    "desc": "旁邊的聖盾分了一半防護過來：防護 +2，到給的人下一回合開始。",
+    "mods": {
+      "armor": 2
+    },
+    "until": "source_turn_start",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "shield_share_3",
+    "name": "聖盾分護（強）",
+    "desc": "旁邊的聖盾分了一半防護過來：防護 +3，到給的人下一回合開始。",
+    "mods": {
+      "armor": 3
+    },
+    "until": "source_turn_start",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "decoy_ready_2",
+    "name": "誘餌待命",
+    "desc": "下一次被攻擊時，有三分之一的機會那一擊打到誘餌，不算數。",
+    "until": "next_attacked",
+    "kind": "buff",
+    "on_attacked": [
+      {
+        "op": "negate",
+        "odds": [
+          1,
+          3
+        ]
+      }
+    ]
+  },
+  {
+    "id": "decoy_ready_3",
+    "name": "誘餌待命（進階）",
+    "desc": "下一次被攻擊時，有一半的機會那一擊打到誘餌，不算數。",
+    "until": "next_attacked",
+    "kind": "buff",
+    "on_attacked": [
+      {
+        "op": "negate",
+        "odds": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "decoy_ready_4",
+    "name": "誘餌待命（終極）",
+    "desc": "下一次被攻擊時，有一半的機會那一擊打到誘餌，不算數；騙到的話，攻擊的人受 2d6 感載。",
+    "until": "next_attacked",
+    "kind": "buff",
+    "on_attacked": [
+      {
+        "op": "negate",
+        "odds": [
+          1,
+          2
+        ]
+      },
+      {
+        "op": "load",
+        "amount": "2d6",
+        "who": "attacker",
+        "if": "ok"
+      }
+    ]
+  },
+  {
+    "id": "cloak_light",
+    "name": "光學迷彩（輕）",
+    "desc": "敵人單點指定不到他，範圍攻擊照樣打得到；他打出一擊、用道具或換位就解除。到他下一回合開始。",
+    "until": "own_turn_start",
+    "turns": 1,
+    "kind": "buff",
+    "stealth": true,
+    "breaks_on": [
+      "attack",
+      "item",
+      "net_script",
+      "move"
+    ]
+  },
+  {
+    "id": "evade_2",
+    "name": "鏡像殘影",
+    "desc": "留下幾個殘影：迴避 +2，到他下一回合開始。",
+    "mods": {
+      "evade": 2
+    },
+    "until": "own_turn_start",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "evade_3",
+    "name": "鏡像殘影（強）",
+    "desc": "留下幾個殘影：迴避 +3，到他下一回合開始。",
+    "mods": {
+      "evade": 3
+    },
+    "until": "own_turn_start",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "probed_2",
+    "name": "被探針看穿",
+    "desc": "狀態與確切的數字攤開給對手看；下一次被攻擊時，打他命中 +2，被攻擊一次就用掉。",
+    "mods": {
+      "hit_against": 2
+    },
+    "until": "next_attacked",
+    "kind": "mark",
+    "tags": [
+      "revealed"
+    ]
+  },
+  {
+    "id": "probed_3",
+    "name": "被探針看穿（終極）",
+    "desc": "狀態與確切的數字攤開給對手看；下一次被攻擊時，打他命中 +3，被攻擊一次就用掉。",
+    "mods": {
+      "hit_against": 3
+    },
+    "until": "next_attacked",
+    "kind": "mark",
+    "tags": [
+      "revealed"
+    ]
+  },
+  {
+    "id": "scanned",
+    "name": "被掃描",
+    "desc": "狀態與確切的數字攤開給對手看，到他下一次被攻擊。",
+    "until": "next_attacked",
+    "kind": "mark",
+    "tags": [
+      "revealed"
+    ]
+  },
+  {
+    "id": "trace_quiet_1",
+    "name": "雜訊掩護",
+    "desc": "戰鬥每回合上升的追蹤度少 1，三回合。",
+    "mods": {
+      "trace_round": -1
+    },
+    "until": "own_turn_start",
+    "turns": 3,
+    "kind": "buff"
+  },
+  {
+    "id": "trace_quiet_2",
+    "name": "雜訊掩護（強）",
+    "desc": "戰鬥每回合上升的追蹤度少 2，三回合。",
+    "mods": {
+      "trace_round": -2
+    },
+    "until": "own_turn_start",
+    "turns": 3,
+    "kind": "buff"
+  },
+  {
+    "id": "exposed_1",
+    "name": "暴露",
+    "desc": "站的那一格的遮蔽當成暴露，到他下一回合結束。",
+    "mods": {
+      "cover_level": -2
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "sweep_ram_2",
+    "name": "洗版餘波",
+    "desc": "下一回合的 RAM 回復 +2。",
+    "mods": {
+      "ram_regen": 2
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "hymn_ward",
+    "name": "聖歌庇護",
+    "desc": "受到的快感傷害減半，到他下一回合開始。",
+    "mods": {
+      "load_taken_pct": -50
+    },
+    "mod_tags": {
+      "load_taken_pct": [
+        "type:pleasure"
+      ]
+    },
+    "until": "own_turn_start",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "signal_bog",
+    "name": "訊號泥沼",
+    "desc": "陷在被改寫的訊號裡：每回合開始感載 +4，換位多花 1 點行動點，三回合。",
+    "turn_start": {
+      "load": 4
+    },
+    "mods": {
+      "move_ap": 1
+    },
+    "until": "own_turn_start",
+    "turns": 3,
+    "kind": "debuff"
+  },
+  {
+    "id": "no_stealth",
+    "name": "現形",
+    "desc": "隱形失效：身上的光學迷彩被抵掉，之後再上身的光學迷彩也會被抵掉一次。到他下一回合結束。",
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff",
+    "opposite": "cloaked"
+  },
+  {
+    "id": "lost_track",
+    "name": "跟丟",
+    "desc": "看不到給他這個狀態的人：單點指定不到那個人（範圍攻擊打得到），到他下一回合結束。",
+    "cannot_target_source": true,
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "eye_dark",
+    "name": "致盲",
+    "desc": "眼前一片黑：攻擊命中 −3，到他下一回合結束。",
+    "mods": {
+      "hit": -3
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "gun_locked",
+    "name": "槍被鎖住",
+    "desc": "手上的槍被鎖住：不能射擊，到他下一回合結束。",
+    "no_tags": [
+      "shoot"
+    ],
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "gun_locked_4",
+    "name": "槍被鎖死",
+    "desc": "手上的槍被鎖死：不能射擊，換武器多花 1 點行動點，兩回合。",
+    "no_tags": [
+      "shoot"
+    ],
+    "mods": {
+      "action_ap": 1
+    },
+    "mod_tags": {
+      "action_ap": [
+        "swap"
+      ]
+    },
+    "until": "own_turn_end",
+    "turns": 2,
+    "kind": "debuff"
+  },
+  {
+    "id": "limb_jam_arm",
+    "name": "義臂卡住",
+    "desc": "義臂的關節卡住了：射擊、近戰、換彈各多花 1 點行動點，到他下一回合結束。",
+    "mods": {
+      "action_ap": 1
+    },
+    "mod_tags": {
+      "action_ap": [
+        "shoot",
+        "melee",
+        "reload"
+      ]
+    },
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "shell_off",
+    "name": "脫殼",
+    "desc": "護甲被剝掉一層：每層護甲 −1，最多疊 4 層，兩回合。",
+    "mods": {
+      "armor": -1
+    },
+    "per_stack": true,
+    "stacks_max": 4,
+    "until": "own_turn_end",
+    "turns": 2,
+    "kind": "debuff"
+  },
+  {
+    "id": "hack_mark",
+    "name": "被標記（快駭）",
+    "desc": "被快駭標記了：防火牆 −1，到他下次過載。",
+    "mods": {
+      "firewall": -1
+    },
+    "until": "next_overload",
+    "kind": "mark"
+  },
+  {
+    "id": "hack_mark_3",
+    "name": "被標記（快駭，進階）",
+    "desc": "被快駭標記了：防火牆 −1，打他命中 +1，到他下次過載。",
+    "mods": {
+      "firewall": -1,
+      "hit_against": 1
+    },
+    "until": "next_overload",
+    "kind": "mark"
+  },
+  {
+    "id": "regen_hp_2",
+    "name": "海參回復",
+    "desc": "每回合開始回 2 點生命，到戰鬥結束。",
+    "turn_start": {
+      "hp": 2
+    },
+    "until": "battle_end",
+    "kind": "buff"
+  },
+  {
+    "id": "rush_ap_1",
+    "name": "急拍",
+    "desc": "第一回合的行動點從上限再多 1 點開始。",
+    "on_turn_start": [
+      {
+        "op": "ap",
+        "amount": 1,
+        "over_cap": true
+      }
+    ],
+    "until": "own_turn_start",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "free_move_first",
+    "name": "換位不花行動點",
+    "desc": "這一回合第一次換位不花行動點，換過就結束。",
+    "mods": {
+      "action_ap": -99
+    },
+    "mod_tags": {
+      "action_ap": [
+        "move"
+      ]
+    },
+    "breaks_on": [
+      "move"
+    ],
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "buff"
+  },
+  {
+    "id": "loyal_carrier",
+    "name": "忠犬在旁",
+    "desc": "和忠犬同一場：每回合開始拿到一次「換位不花行動點」，到戰鬥結束。",
+    "on_turn_start": [
+      {
+        "op": "status",
+        "status": "free_move_first"
+      }
+    ],
+    "until": "battle_end",
+    "kind": "buff"
+  },
+  {
+    "id": "free_item_once",
+    "name": "藥腿環",
+    "desc": "下一次用道具不花行動點，用過就結束。",
+    "mods": {
+      "action_ap": -99
+    },
+    "mod_tags": {
+      "action_ap": [
+        "item"
+      ]
+    },
+    "breaks_on": [
+      "item"
+    ],
+    "until": "battle_end",
+    "kind": "buff"
+  },
+  {
+    "id": "free_draw_once",
+    "name": "刀腿環",
+    "desc": "下一次換武器不花行動點，換過就結束。",
+    "mods": {
+      "action_ap": -99
+    },
+    "mod_tags": {
+      "action_ap": [
+        "swap"
+      ]
+    },
+    "breaks_on": [
+      "swap"
+    ],
+    "until": "battle_end",
+    "kind": "buff"
+  },
+  {
+    "id": "last_shot_aim",
+    "name": "最後一發",
+    "desc": "這一場的第一發命中 +1，打完那一次就恢復。",
+    "mods": {
+      "hit": 1
+    },
+    "until": "next_attack",
+    "kind": "buff"
+  },
+  {
+    "id": "craving_refund",
+    "name": "渴求",
+    "desc": "這一場第一次過載時退回 2 點行動點。",
+    "until": "next_overload",
+    "kind": "buff",
+    "on_end": [
+      {
+        "op": "ap",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "id": "spark_edge",
+    "name": "火花",
+    "desc": "造成的神經與快感傷害 +2，到戰鬥結束。",
+    "mods": {
+      "damage": 2
+    },
+    "mod_tags": {
+      "damage": [
+        "type:neural",
+        "type:pleasure"
+      ]
+    },
+    "until": "battle_end",
+    "kind": "buff"
+  },
+  {
+    "id": "chorus_focus",
+    "name": "合唱的焦點",
+    "desc": "被同步的隊友盯上：受到的傷害 +1，到偶像下一回合開始。",
+    "mods": {
+      "damage_taken": 1
+    },
+    "until": "source_turn_start",
+    "turns": 1,
+    "kind": "mark"
+  },
+  {
+    "id": "chaste",
+    "name": "貞潔",
+    "desc": "戴著貞潔鎖：不能用快感型的技能與誘惑，到戰鬥結束。",
+    "no_tags": [
+      "pleasure",
+      "tease"
+    ],
+    "until": "battle_end",
+    "kind": "debuff"
+  },
+  {
+    "id": "bridge_off",
+    "name": "橋被關掉",
+    "desc": "橋被鎖橋器關掉了：不能被快駭、不能耳語，到戰鬥結束。",
+    "until": "battle_end",
+    "kind": "debuff",
+    "tags": [
+      "bridge_off"
     ]
   }
 ]

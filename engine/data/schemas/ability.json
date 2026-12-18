@@ -1570,6 +1570,7 @@
           ],
           "wounded": true,
           "afterglow": 1,
+          "afterglow_max": 3,
           "tag": "melee",
           "no_tag": [
             "heavy"
@@ -2968,6 +2969,14 @@
           "minimum": 1,
           "x-cpp": {
             "label": "餘韻層數"
+          }
+        },
+        "afterglow_max": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "餘韻最多幾層",
+            "help": "目標的餘韻在這麼多層以下；0 是身上沒有餘韻。"
           }
         },
         "tag": {

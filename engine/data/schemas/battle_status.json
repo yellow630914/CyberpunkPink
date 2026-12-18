@@ -51,7 +51,8 @@
         "next_overload",
         "next_attack",
         "next_hit_taken",
-        "next_attacked"
+        "next_attacked",
+        "next_hit"
       ],
       "x-cpp": {
         "label": "until"
@@ -406,6 +407,39 @@
         "label": "做了什麼就結束",
         "help": "attack：他自己打出任何一擊（行動、反應、監視都算；結算完才拿掉）；其餘的字是行動的標籤（行動 id、group:<圈>、行動的 tags），他做完一個帶著那個標籤的行動就結束。只看那之前就帶著的；結束算自然到期（做 on_end）。潛行沒寫時是 [attack]；寫 [] 就是做什麼都不結束（M7-DD7）。"
       }
+    },
+    "no_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "不能做的行動",
+        "help": "帶著的人不能做帶著這些標籤的行動（行動 id、group:<圈>、行動的 tags；例 shoot、group:attack、weapon_attack）：選單灰掉、寫狀態名，AI 也不選（0km-W1 G6-c）。"
+      }
+    },
+    "cannot_target_source": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "看不到給的人",
+        "help": "帶著的人單點指定不到給他這個狀態的人（玩家的選單、picks、AI、監視都一樣）；範圍與照格子打的照樣打得到（0km-W1 G6-j，迴圈攝影機）。"
+      }
+    },
+    "mod_tags": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "x-cpp": {
+        "label": "修正只在這些標籤時算",
+        "help": "鍵是 mods 裡的一種修正，值是標籤：問那一種修正時帶著其中任何一個標籤才算（例 action_ap: [move] 只減換位；load_taken_pct: [type:pleasure] 只減快感；armor: [type:physical]）。傷害類型的標籤是 type:<id>，近戰的一擊另帶 melee（0km-W1 G6-g）。",
+        "widget": "json"
+      }
     }
   },
   "required": [
@@ -724,6 +758,34 @@
       "hijack": true,
       "until": "next_attack",
       "kind": "control"
+    },
+    {
+      "id": "gun_locked_4",
+      "name": "槍被鎖死",
+      "desc": "手上的槍被鎖死：不能射擊，換武器多花 1 點行動點，兩回合。",
+      "no_tags": [
+        "shoot"
+      ],
+      "mods": {
+        "action_ap": 1
+      },
+      "mod_tags": {
+        "action_ap": [
+          "swap"
+        ]
+      },
+      "until": "own_turn_end",
+      "turns": 2,
+      "kind": "debuff"
+    },
+    {
+      "id": "lost_track",
+      "name": "跟丟",
+      "desc": "看不到給他這個狀態的人：單點指定不到那個人（範圍攻擊打得到），到他下一回合結束。",
+      "cannot_target_source": true,
+      "until": "own_turn_end",
+      "turns": 1,
+      "kind": "debuff"
     }
   ]
 }

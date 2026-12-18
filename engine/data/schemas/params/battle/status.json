@@ -25,7 +25,8 @@
         "ok",
         "fail",
         "first_round",
-        "not_first_round"
+        "not_first_round",
+        "fumble"
       ],
       "x-cpp": {
         "label": "什麼時候做",
@@ -59,7 +60,9 @@
         "battle_end",
         "next_overload",
         "next_attack",
-        "next_hit_taken"
+        "next_hit_taken",
+        "next_attacked",
+        "next_hit"
       ],
       "x-cpp": {
         "label": "到什麼時候"

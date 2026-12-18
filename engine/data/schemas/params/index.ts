@@ -146,6 +146,7 @@ import battleBuff from './battle/buff.json'
 import battleCallIn from './battle/call_in.json'
 import battleCheck from './battle/check.json'
 import battleCleanse from './battle/cleanse.json'
+import battleCount from './battle/count.json'
 import battleCover from './battle/cover.json'
 import battleDamage from './battle/damage.json'
 import battleDecoy from './battle/decoy.json'
@@ -183,6 +184,7 @@ import battleLoad from './battle/load.json'
 import battleMag from './battle/mag.json'
 import battleMagCap from './battle/mag_cap.json'
 import battleMove from './battle/move.json'
+import battleNegate from './battle/negate.json'
 import battleNetAdminSpend from './battle/net.admin_spend.json'
 import battleNetBreak from './battle/net.break.json'
 import battleNetCrack from './battle/net.crack.json'
@@ -517,6 +519,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleCallIn as ParamTable,
   battleCheck as ParamTable,
   battleCleanse as ParamTable,
+  battleCount as ParamTable,
   battleCover as ParamTable,
   battleDamage as ParamTable,
   battleDecoy as ParamTable,
@@ -554,6 +557,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleMag as ParamTable,
   battleMagCap as ParamTable,
   battleMove as ParamTable,
+  battleNegate as ParamTable,
   battleNetAdminSpend as ParamTable,
   battleNetBreak as ParamTable,
   battleNetCrack as ParamTable,

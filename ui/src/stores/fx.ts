@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { nextTick, watch } from 'vue'
-import type { Report } from '@engine/src/core/types'
+import type { Report } from '@engine/src/core'
 import type { FxCue } from '@engine/src'
 import { useEngine } from './engine'
 import { createFxPlayer, type FxPlayer } from '../fx/player'

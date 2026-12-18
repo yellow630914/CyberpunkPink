@@ -147,7 +147,10 @@
       "heavy"
     ],
     "attr": "body",
-    "skill": "heavy"
+    "skill": "heavy",
+    "area": {
+      "cells": 2
+    }
   },
   {
     "id": "neural_gun",

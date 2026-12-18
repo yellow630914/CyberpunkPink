@@ -25,7 +25,8 @@
         "ok",
         "fail",
         "first_round",
-        "not_first_round"
+        "not_first_round",
+        "fumble"
       ],
       "x-cpp": {
         "label": "什麼時候做",

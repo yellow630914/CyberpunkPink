@@ -17,7 +17,7 @@ import { onField, unitTracks } from './battle/field'
 import { BattleRegistry } from './battle/registry'
 import type { ModQuery } from './battle/registry'
 import type { ActorId, AttrId, SkillId } from './types'
-import { MOD_KINDS, PUMP_JAM, battleStatusContentProblems, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
+import { MOD_KINDS, PUMP_JAM, battleStatusContentProblems, registerBattleKinds, registerWeaponClassKind, statusRuleOf } from './battle/rules'
 import { registerProductKinds } from './content/product'
 import { registerAudioKinds } from './content/audio'
 import { ContentError } from './content/registry'
@@ -29,7 +29,7 @@ import { createRulesKernel } from './rules/kernel'
 import { districtStateText } from './rules/district'
 import { buzzText } from './rules/buzz'
 import type { Probe } from './state/probe'
-import { passiveContentProblems } from './rules/passive'
+import { VS_TAG_PREFIX, passiveContentProblems } from './rules/passive'
 import { styleWarnings } from './rules/styleRefs'
 import type { Condition, ConditionRegistry } from './rules/conditions'
 import { LACE_PINK_TAG, RESIST_LACE } from './rules/tags'
@@ -123,10 +123,12 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
 }
 
 /**
- * 被動效果在戰鬥裡的兩個接點（dev/adr/0019 第二節）：每一種戰鬥修正（單位有 actor 時，這個人身上 mod 類的每一筆變成一個 RollPart，source 是那一筆的來源；
- * 寫了 layer 的只在那一層的戰場算，看這一場的 mode.layer），與 unit.ready（unit_tag 加到單位的標籤）。核心掛一次，功能不必自己掛。
+ * 被動效果在戰鬥裡的三個接點（dev/adr/0019 第二節）：每一種戰鬥修正（單位有 actor 時，這個人身上 mod 類的每一筆變成一個 RollPart，source 是那一筆的來源；
+ * 寫了 layer 的只在那一層的戰場算，看這一場的 mode.layer）、unit.ready（unit_tag 加到單位的標籤），
+ * 與 battle.start（battle_status：開打時掛上那個戰鬥狀態；0km-W1 G10，照 features/condition 的 battle_status 的前例）。核心掛一次，功能不必自己掛。
+ * 開打時掛的：有角色、還在場上的單位（雙方都算），資料查不到的狀態不掛；半路叫進場的人不掛（開打那一刻不在）。
  */
-function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegistry): void {
+function registerPassiveBattle(k: Pick<Kernel, 'passives' | 'content'>, battle: BattleRegistry): void {
   k.passives.defineMods(MOD_KINDS)
   // （有的測試只給半個 view，沒有 state：沒有狀態就沒有被動效果）
   battle.modifier('passives', (q) => {
@@ -146,6 +148,15 @@ function registerPassiveBattle(k: Pick<Kernel, 'passives'>, battle: BattleRegist
     if (!unit.actor || !run.state.actors[unit.actor]) return
     for (const tag of k.passives.unitTags(run.state, unit.actor)) if (!unit.tags.includes(tag)) unit.tags.push(tag)
   })
+  battle.on('battle.start', 'passives', ({ run }) => {
+    for (const u of Object.values(run.battle.units)) {
+      if (!u.actor || !run.state.actors[u.actor] || u.out || u.slot < 1) continue
+      for (const s of k.passives.battleStatuses(run.state, u.actor)) {
+        if (u.out || run.over) break
+        if (statusRuleOf(k.content, s.id)) run.applyStatus(u, s.id, s.turns !== undefined ? { turns: s.turns } : {})
+      }
+    }
+  })
 }
 
 /**
@@ -161,6 +172,8 @@ function saveCheckCtx(q: ModQuery): { tags: string[]; skill: SkillId | undefined
   const check = q.attr ? { attr: q.attr, ...(q.skill ? { skill: q.skill } : {}) } : undefined
   const tags = typeof q.view.checkTags === 'function' ? q.view.checkTags(q.unit, q.tags, q.other, check) : [...q.tags]
   for (const t of q.other?.tags ?? []) if (!tags.includes(t)) tags.push(t)
+  // 對手的單位標籤也發成 target:<標籤>（0km-W1 G10）：check.vs 寫陣列（對方的標籤或陣營）對它；戰鬥外由 npcs 發 target:<勢力>
+  for (const t of q.other?.tags ?? []) if (!tags.includes(`${VS_TAG_PREFIX}${t}`)) tags.push(`${VS_TAG_PREFIX}${t}`)
   if (q.other?.tags.includes(LACE_PINK_TAG) && !tags.includes(RESIST_LACE)) tags.push(RESIST_LACE)
   return { tags, skill: q.skill, ...(q.attr ? { attr: q.attr } : {}), ...(q.other?.actor ? { target: q.other.actor } : {}) }
 }

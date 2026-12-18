@@ -18,7 +18,7 @@ import { BATTLE_SLOTS } from '../types'
 import { weaponFxOf } from '../content/fx'
 import { coverAt, coverLevel, distance, hostiles, hullTrack, hullWeaponBlock, isWounded, losingTurn, moveBlock, otherSide, sameTarget, unitAt, unitsOf, wielded } from './field'
 import type { BattleActionDef, BattleView } from './registry'
-import { actionCost, actionTarget, flashBlock, hullBlock } from './registry'
+import { actionCost, actionTarget, flashBlock, hullBlock, noTagsBlock } from './registry'
 import { damageTypeOf } from './rules'
 import type { BattleRun } from './run'
 import { performAction } from './act'
@@ -134,7 +134,7 @@ function slotActionScore(view: BattleView, u: BattleUnit, slot: number): number 
   for (const def of view.k.battle.actionsFor(view.battle.mode)) {
     if (!def.aiSlotScore || (def.has && !def.has(view, u))) continue
     const cost = actionCost(view, u, def)
-    if (flashBlock(view, u, cost) || hullBlock(u, def)) continue
+    if (flashBlock(view, u, cost) || hullBlock(u, def) || noTagsBlock(view, u, def)) continue
     if (!view.canAfford(u, { ...cost, ap: cost.ap + (slot === u.slot ? 0 : MOVE_AP) })) continue
     if (def.blocks?.(view, u).length) continue
     best = Math.max(best, def.aiSlotScore(view, u, slot))
@@ -226,7 +226,7 @@ function tryReposition(run: BattleRun, u: BattleUnit): boolean {
 function usable(run: BattleRun, u: BattleUnit, def: BattleActionDef, enemy: BattleUnit | null): { target: BattleTarget | null } | null {
   if (def.has && !def.has(run, u)) return null
   const cost = actionCost(run, u, def)
-  if (!run.canAfford(u, cost) || flashBlock(run, u, cost) || hullBlock(u, def)) return null
+  if (!run.canAfford(u, cost) || flashBlock(run, u, cost) || hullBlock(u, def) || noTagsBlock(run, u, def)) return null
   if (def.blocks?.(run, u).length) return null
   if (actionTarget(def, run) === 'none') return { target: null }
   const want = def.aiTarget ? def.aiTarget(run, u, enemy) : enemy ? { unit: enemy.id } : null

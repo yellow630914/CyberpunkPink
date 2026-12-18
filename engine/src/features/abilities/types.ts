@@ -176,6 +176,8 @@ export interface NeedsDef {
   rank?: string[]
   wounded?: boolean
   afterglow?: number
+  /** 目標的餘韻在這麼多層以下（0 以上的整數；0 是身上沒有餘韻；0km-W1 G6-e，共振的怪癖） */
+  afterglow_max?: number
   tag?: string
   /** 目標的快取格裡有帶這個標籤的道具（內容裡道具的 tags；數量至少 1）：引爆爆裂物要目標身上有爆裂物 */
   cache_tag?: string

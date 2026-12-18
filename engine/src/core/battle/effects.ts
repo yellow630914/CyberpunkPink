@@ -29,7 +29,8 @@ export type EffectWho = (typeof EFFECT_WHO)[number]
  */
 export const EFFECT_AREA_WHO: readonly EffectWho[] = ['allies', 'others', 'adjacent', 'near', 'foes', 'foes_bridged', 'foe_overlays', 'area']
 /** 這一筆要不要做（看 ctx.last 與回合數）。 */
-export const EFFECT_IF = ['hit', 'miss', 'crit', 'downed', 'overloaded', 'ok', 'fail', 'first_round', 'not_first_round'] as const
+// fumble：上一擊的命中骰是自然 1（0km-W1 G6-a；網線的怪癖、炸膛）
+export const EFFECT_IF = ['hit', 'miss', 'crit', 'downed', 'overloaded', 'ok', 'fail', 'first_round', 'not_first_round', 'fumble'] as const
 export type EffectIf = (typeof EFFECT_IF)[number]
 
 /** who 寫得對不對：對就回傳 null，不對回傳一句話（給資料作者看）。沒寫是 target。 */
@@ -53,11 +54,12 @@ export function ifProblem(cond: unknown): string | null {
 // hp_max、load_max 看這一筆落在的人（ctx.unit）的生命、感載上限，沒有人就看做的人；沒有那一條的（沒有橋的人沒有感載）是 0
 const FAMILIES = ['tier', 'hp_max', 'load_max'] as const
 const HALVED = FAMILIES.flatMap((f) => [`half_${f}_up`, `half_${f}_down`]) as string[]
-const NAMES = [...FAMILIES, ...HALVED, 'grade', 'spent'] as const
+// layers：這一筆落在的人（ctx.unit，沒有就是做的人）的餘韻層數；my_layers：做的人自己的（0km-W1 G6-e）
+const NAMES = [...FAMILIES, ...HALVED, 'grade', 'spent', 'layers', 'my_layers'] as const
 type Name = (typeof NAMES)[number]
 const isName = (s: string): s is Name => (NAMES as readonly string[]).includes(s)
 // 骰數可以是名字，但「上限」不行（骰上限那麼多顆沒有意思）：只有這幾個
-const DICE_NAMES = ['tier', 'grade', 'spent', 'half_tier_up', 'half_tier_down'] as const
+const DICE_NAMES = ['tier', 'grade', 'spent', 'half_tier_up', 'half_tier_down', 'layers', 'my_layers'] as const
 
 type Base =
   | { t: 'int'; n: number }
@@ -70,7 +72,7 @@ interface Term {
   mult: number
 }
 
-const GRAMMAR = '整數、NdM（骰數也可以是 tier、grade、spent 這些名字）、tier、half_tier_up、half_tier_down、hp_max、half_hp_max_up、half_hp_max_down、load_max、half_load_max_up、half_load_max_down、grade、spent、skill:<基本功>、mod:<屬性>，每一項後面可以再接 *整數，項與項用 + 接起來'
+const GRAMMAR = '整數、NdM（骰數也可以是 tier、grade、spent、layers、my_layers 這些名字）、tier、half_tier_up、half_tier_down、hp_max、half_hp_max_up、half_hp_max_down、load_max、half_load_max_up、half_load_max_down、grade、spent、layers、my_layers、skill:<基本功>、mod:<屬性>，每一項後面可以再接 *整數，項與項用 + 接起來'
 const bad = (expr: string, why: string): Error => new Error(`公式「${expr}」${why}（文法：${GRAMMAR}）`)
 
 function parseBase(expr: string, raw: string): Base {
@@ -128,7 +130,8 @@ export function amountProblems(expr: unknown): string[] {
 /**
  * 算一個數量。數字照原樣回傳；字串照公式：骰子用 run.roll（和戰鬥裡別的骰子同一串），
  * tier、grade、spent 看 ctx.n（grade 沒給用這場戰鬥的等級，tier 與 spent 沒給是 0），
- * skill、mod 看做的人（ctx.user）；hp_max、load_max 與它們的一半看這一筆落在的人（ctx.unit，沒有就是做的人）。公式不合格丟錯（載入時用 amountProblems 先擋）。
+ * skill、mod 看做的人（ctx.user）；hp_max、load_max 與它們的一半看這一筆落在的人（ctx.unit，沒有就是做的人）。
+ * layers 是這一筆落在的人的餘韻層數（ctx.unit，沒有就是做的人），my_layers 是做的人自己的（0km-W1 G6-e）。公式不合格丟錯（載入時用 amountProblems 先擋）。
  */
 export function amount(ctx: Pick<BattleEffectCtx, 'run' | 'user' | 'n'> & { unit?: BattleUnit }, expr: number | string): number {
   if (typeof expr === 'number') return expr
@@ -136,6 +139,8 @@ export function amount(ctx: Pick<BattleEffectCtx, 'run' | 'user' | 'n'> & { unit
   const named = (name: Name): number => {
     if (name === 'grade') return ctx.n.grade ?? ctx.run.battle.grade
     if (name === 'spent') return ctx.n.spent ?? 0
+    if (name === 'layers') return (ctx.unit ?? ctx.user).layers ?? 0
+    if (name === 'my_layers') return ctx.user.layers ?? 0
     // 家族：tier、hp_max、load_max 與它們的一半
     const half = /^half_(.+)_(up|down)$/.exec(name)
     const base = half ? half[1]! : name
@@ -264,6 +269,7 @@ function holds(cond: string | undefined, last: BattleEffectLast, round: number):
     case 'fail': return last.ok === false
     case 'first_round': return round === 1
     case 'not_first_round': return round !== 1
+    case 'fumble': return last.fumble === true
     default: return false
   }
 }
@@ -307,7 +313,7 @@ export function runEffects(run: BattleRun, list: readonly Record<string, unknown
  * 沒有發生的一擊（aborted：卡彈、被取消、攻擊的人在反應裡倒下、目標已經不在）既沒有命中也沒有失手：
  * hit、crit、downed 留 undefined（`if: miss` 不成立，`if: hit` 也不成立），dealt 是 0，另外標 last.aborted；上一筆留下的結果一併清掉。
  */
-export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' | 'crit' | 'downed' | 'dealt' | 'aborted' | 'guard' | 'overloaded'>): void {
+export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' | 'crit' | 'downed' | 'dealt' | 'aborted' | 'guard' | 'overloaded'> & { natural?: number }): void {
   // 被護衛擋下的一擊（M7-DD7）：記下換了誰，同一串後面 who: target 的效果改落在挨打的人身上
   if (r.guard) last.swap = { ...r.guard }
   if (r.aborted) {
@@ -316,6 +322,7 @@ export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' |
     delete last.downed
     last.dealt = 0
     delete last.overloaded
+    delete last.fumble
     last.aborted = true
     return
   }
@@ -328,4 +335,7 @@ export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' |
   // 不寫 false：enemies 的 overload_extra 把 undefined 讀成「前面沒有會寫過載的效果」（記下來給之後的過載），攻擊沒灌滿時照舊
   if (r.overloaded) last.overloaded = true
   else delete last.overloaded
+  // 自然 1（if: fumble）：同上，只在是的時候寫 true
+  if (r.natural === 1) last.fumble = true
+  else delete last.fumble
 }

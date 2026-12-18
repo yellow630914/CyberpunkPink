@@ -187,6 +187,7 @@ export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undef
   if (n.rank && !n.rank.includes(t.rank)) out.push(`只能對${orJoin(n.rank.map((r) => RANK_NAME[r as UnitRank] ?? r))}用（${t.name}是${RANK_NAME[t.rank]}）。`)
   if (n.wounded && !isWounded(t)) out.push(`${t.name}要是重傷（生命低於一半）才能用。`)
   if (n.afterglow !== undefined && t.layers < n.afterglow) out.push(`${t.name}要疊著 ${n.afterglow} 層以上的餘韻才能用（現在 ${t.layers} 層）。`)
+  if (n.afterglow_max !== undefined && t.layers > n.afterglow_max) out.push(n.afterglow_max === 0 ? `${t.name}身上不能有餘韻才能用（現在 ${t.layers} 層）。` : `${t.name}的餘韻要在 ${n.afterglow_max} 層以下才能用（現在 ${t.layers} 層）。`)
   if (n.tag !== undefined && !t.tags.includes(n.tag)) out.push(`${t.name}要帶著「${n.tag}」標籤才能用。`)
   if (n.no_tag !== undefined) {
     const bad = list(n.no_tag).find((tag) => t.tags.includes(tag))

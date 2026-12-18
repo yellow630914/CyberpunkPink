@@ -374,4 +374,4 @@ export function requiresText(k: Pick<Kernel, 'content'>, entry: TuningEntry): st
 }
 
 /** 正的那一筆嗎（裝不穩時不算的是這些）：amount 為正的，或加標籤的 unit_tag。 */
-export const isPositiveEffect = (e: PassiveEffect): boolean => ('unit_tag' in e ? true : (e as { amount: number }).amount > 0)
+export const isPositiveEffect = (e: PassiveEffect): boolean => ('unit_tag' in e || 'battle_status' in e ? true : (e as { amount: number }).amount > 0)

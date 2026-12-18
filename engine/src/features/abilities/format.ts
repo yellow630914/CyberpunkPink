@@ -59,7 +59,7 @@ export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'sl
 export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'watched', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
   // M7-skill-mech-a：對手的標籤（K11）、這一回合攻擊過自己（K12）、過載過（K10）；這一回合同一組用了幾次（K14）
   'other_tag', 'other_attacked_me', 'other_overloaded', 'turn_use'] as const
-export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
+export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'afterglow_max', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
 export const PICK_KINDS = ['foe', 'ally', 'ally_slot', 'foe_slot', 'choice', 'drone', 'foe_overlay', 'bench'] as const
 export const PREP_SCOPES = ['next_battle', 'commission'] as const
@@ -248,6 +248,7 @@ export function needsProblems(at: string, n: unknown, inAny = false): string[] {
     if (!(Array.isArray(v) && v.length > 0 && v.every((x) => (UNIT_RANKS as readonly unknown[]).includes(x)))) p.push(`${at}.${key} 要是位階的陣列，只能用 ${UNIT_RANKS.join('、')}`)
   }
   if (n.afterglow !== undefined && !(isInt(n.afterglow) && n.afterglow >= 1)) p.push(`${at}.afterglow 要是 1 以上的整數（層數）`)
+  if (n.afterglow_max !== undefined && !(isInt(n.afterglow_max) && n.afterglow_max >= 0)) p.push(`${at}.afterglow_max 要是 0 以上的整數（層數；0 是身上沒有餘韻）`)
   if (n.tag !== undefined && !isText(n.tag)) p.push(`${at}.tag 要是標籤`)
   if (n.no_tag !== undefined && !(isText(n.no_tag) || (Array.isArray(n.no_tag) && n.no_tag.length > 0 && n.no_tag.every(isText)))) p.push(`${at}.no_tag 要是標籤（字串，或字串的陣列：帶著任何一個就不行）`)
   if (n.persona !== undefined && n.persona !== true) p.push(`${at}.persona 只能是 true（目標有人格：化身，或帶 persona 標籤的蕾絲）`)
