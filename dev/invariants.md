@@ -5584,3 +5584,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4107 | 0kw-2：**被斷路的格子在畫面模型上有 `cut.until`**：`battleView` 的格子照引擎的 `cutUntil` 填 `cut`，過期或沒斷的格子沒有這個欄位；雙方的格子一樣；畫面在那一格畫「斷路」標記並寫剩幾回合，敵卡不因此多出東西。（`ui/tests/fixui/0kw2-cut-chips.test.ts`） | 0kw-2；dev/work/0kw-2.md | `ui/tests/fixui/0kw2-cut-chips.test.ts` |
 | 4108 | 0kw-2：**標記只畫一個**：內海卡片（藏起來或攤開）有「標記 +N」時不再有代幣來源 `net_mark` 的小牌子。（同上） | 0kw-2；dev/work/0kw-2.md | `ui/tests/fixui/0kw2-cut-chips.test.ts` |
 | 4109 | 0kw-2：**小牌子的種類照規則表**：`statusRule` 回傳 `kind`，藏起來的敵人的小牌子 `kind` 與 class（`k-<kind>`）和沒藏的一致。（同上） | 0kw-2；dev/work/0kw-2.md | `ui/tests/fixui/0kw2-cut-chips.test.ts` |
+| 4110 | 白箱第3批：**世界的格式與退路**：區、街區、設施、營業時間、設施種類的每一種壞寫法都擋並寫出是哪一格；整個世界的載入檢查擋下區沒有街區、出口連到查不到的街區、少地圖或設施種類；E9 出口、`move` 效果做不成時只回一句、狀態不動 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-world.whitebox.test.ts` |
+| 4111 | 白箱第3批：**治安的格式與狀態**：治安規則表每一種壞寫法都擋；假身分去重、等級最多 3；`security.floor` 不合法丟錯、狀態不動；調低下限不動敵對值、調高會拉上來；列表略過查不到的勢力 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-security.whitebox.test.ts` |
+| 4112 | 白箱第3批：**帳單的退路**：帳單的變更不合法一律丟錯、狀態不動；`bill.collect`／`bill.settled` 回錯形狀時丟錯並寫出是哪個功能；付款提示照付法與手上的錢給對的一句 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-bills.whitebox.test.ts` |
+| 4113 | 白箱第3批：**住處操作的只問與真做一致**：`*Block` 是 null 才做得成，做不成時 `*Draft` 丟的原因與 `*Block` 同一句、狀態不動（轉家具、退租、賣、補繳、儲物、保險箱、倉庫、進出家門） | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` |
+| 4114 | 白箱第3批：**家園內容的格式與讀存檔**：住處、規則表、改裝、家務每一種壞寫法都擋；讀存檔時形狀不對的部分丟掉、不丟錯；`limits` 的等級鍵只認 `'0'`～`'3'`（B123） | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home-model.whitebox.test.ts` |
+| 4115 | 白箱第3批：**交通的退路**：沒有這一站、終點站、路不通、不進計程車的區都只回一句；乘客與 `ride_uses` 的回答形狀不對就略過；人數超過時挑選固定 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T1～T6 |
+| 4116 | 白箱第3批：**交易的退路**：洗錢與兌換照營業時間（含跨午夜）、每週上限、帳戶的錢擋下並寫出差多少；戰鬥中不能洗錢、不能談；購物車的格式錯誤都擋 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-trade.whitebox.test.ts` |
+| 4117 | 白箱第3批：**讀檔（或換包）時這一趟的線查不到，這一趟結束、不卡死**（B124）：線拿掉了、或停的站超出這條線，讀進來之後 `trip` 是 null、車廂的實例關掉、活動不擋、人站回上車的街區；線和站都在時讀檔不動這一趟；狀態裡停的站超出這條線時下車丟 `ActionBlocked`、不丟 TypeError | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T7 |
+| 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：同一次提交接一份 `home.left`，家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |

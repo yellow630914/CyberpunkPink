@@ -1,0 +1,16 @@
+# B124：讀檔（或換包）時這一趟搭的線已經查不到，人卡在車上，什麼都做不了
+- 發現者：cpp-tester-whitebox（白箱第 3 批 transit：`wb3-transit` W3-T7）
+- 嚴重度：大（整局卡死；只在存檔裡正在搭車、而讀進來的內容拿掉了那條線或那條線的站變少時發生，例如停用了加線的世界包、改了包的線）
+- 規格出處：DISTRICTS 1.2.1 節（搭車：月台等車、坐一站、下車）；GAME_DESIGN 3 第 13 條（存檔讀得進來，壞掉或對不上的部分不擋人）；dev/adr/0121（讀檔時存檔記的包和現在套上的不同只提醒、不擋）。
+- 實際行為：
+  - `state.ext.transit.trip` 只檢查形狀（`tripProblems`），讀檔時不對照內容。`engine/src/features/transit/trip.ts` 的 `tripOf` 查不到線就回「這一趟的線 X 已經不存在了。」，等車、坐一站、下車（`alight`）全部擋下。
+  - 活動 `ride`（`rideLabel` 只看 `trip` 在不在）照樣進行，別的動作都被擋「你在車上，要先下車才能做這件事。」。
+  - `rideView` 查不到線回 null，畫面連路線條（下車的按鈕）都沒有。
+  - 線還在、站變少（`trip.at` 超出 `line.stops`）時，`alight` 的 `line.stops[trip.at]!` 是 undefined，丟 TypeError。
+- 預期：讀進來之後這一趟結束，人回到上車的街區，可以繼續玩。
+- 重現：`engine/tests/whitebox/wb3-transit.whitebox.test.ts`「W3-T7」：地鐵紅線坐兩站存檔，讀進拿掉 `l_metro`（或只留前兩站）的內容。修之前讀進來 `trip` 還在、`alightBlock` 是「這一趟的線 l_metro 已經不存在了。」、`rideView` 是 null。假資料在同一個檔。
+- 修法：
+  - `trip.ts` 加 `strandedTripRepair`，transit 掛 `save.loaded`（讀檔與換包都會跑）：線查不到、或停的站超出這條線時，關掉車廂的實例、`trip` 改 null，人照「一站都沒坐就下車」用 `move` 放回 `location.block`（引擎的 location 在車上不動，就是上車的街區；放不回去就不放，下次讀檔 world 的 0ft 修復會補）。不發 `activity.end`、不記去過。
+  - `tripOf` 停的站超出這條線時回一句（「X已經沒有這一趟停的那一站了。」），不再丟 TypeError。
+- 測試：`wb3-transit` W3-T7 四條（整條線拿掉、站變少、線都在時讀檔不動、沒經過讀檔時下車丟 ActionBlocked）；不變式（待編號）W3-8（dev/work/whitebox-3.md）。
+- 狀態：已修（白箱第 3 批；編號待總指揮確認）。
