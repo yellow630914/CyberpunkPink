@@ -924,11 +924,11 @@ ITEMS 7.3 節剩下沒有對上的幾條，用幾個選填的鍵近似；**都�
 **各類怎麼近似**
 
 - **J 其餘**：斷開加感載、有人在看升骰、自然 1 短路各是一個鍵（上表）。短路是「這一場壞了」，場外的「送修」只近似成 `repair` 的現金。
-- **N 鏡頭與直播**：`camera: true` 的狀態同時是「有人在看」與「錄影開著」。**直播** 近似成「有人在看＋場後熱度」：`{ "camera": true, "after": [{ "kind": "highlight", "amount": 2 }] }`——`highlight` 是 live 已經註冊的效果種類，沒有開著的直播就略過，scene 不 import live。畫面：角色卡的「鏡頭・開著」標記（`PersonView.states[].camera`、`SceneView.recording`）。
+- **N 鏡頭與直播**：`camera: true` 的狀態同時是「有人在看」與「錄影開著」。**直播** 近似成「有人在看＋場後熱度」：`{ "camera": true, "after": [{ "kind": "highlight", "amount": 2 }] }`——`highlight` 是 live 已經註冊的效果種類，沒有開著的直播就略過，scene 不 import live。畫面：角色卡的「鏡頭・開著」標記（`PersonView.states[].camera`、`SceneView.recording`）。錄影開著的那一場，結束時媒體多記一則「場景裡的鏡頭」的紀錄（固定機位、主角拍、品質上限 1，大家都看得到所以算同意；[MEDIA](MEDIA.md) 2.2、2.3 節，0km-FU2）。
 - **O 狀態帶的場後效果**：`after`（例：隔天第一次檢定 −1 ＝ `condition`、成癮 +10 ＝ `addiction`、馴化 +10 ＝ `{ "kind": "bridge", "param": "docility", "amount": 10 }`）。
 - **Q 被回報**：不是新機制，就是 `after` 的 `condition`：`{ "after": [{ "kind": "condition", "id": "cd_reported", "hours": 24 }], "after_to": "by" }`，資料列 `cd_reported` 帶 `effects: [{ "stat": "net_trace_start", "amount": 5 }]`、`duration: { "hours": 24 }`；下一次潛入起始追蹤度由 abilities 的 `net_trace_start` 讀到 +5。
 - **S 搖鈴、口塞、監聽頸圈**：搖鈴是 `call_free`（上表）；口塞用 S2 的 `no_talk` 狀態（沒有新的鍵）；監聽頸圈「別人說話時契合 +2」是被動的新觸發 `heard`：`"scene_passive": { "on": [{ "at": "heard", "effect": { "fit": 2 } }] }`（`night_skill` 的 `on.at` 也收 `heard`）。這一圈有別人說話時，其他每個在場的人各觸發一次，對象是說話的人。
 
 夜課技能不收 `break_load`、`watched_up`、`misfire`、`call_free`（成人道具才有）。
 
-**差在哪（沒做）**：錄影開著只寫進結果與畫面（`result.recording`），媒體功能還不會因此自動留下紀錄；直播沒有開著時只有「有人在看」；`watched_up` 的預覽只有連接列（行動預覽仍顯示原骰）；短路不留下「壞掉」的物品狀態，只有這一場不能用與保養費；`heard` 對這一圈所有其他在場的人觸發（不只說話的對象）；新增 `scene_recording` 之類的條件種類沒做（要先寫條件參數 schema）。
+**差在哪（沒做）**：直播沒有開著時只有「有人在看」；`watched_up` 的預覽只有連接列（行動預覽仍顯示原骰）；短路不留下「壞掉」的物品狀態，只有這一場不能用與保養費；`heard` 對這一圈所有其他在場的人觸發（不只說話的對象）；新增 `scene_recording` 之類的條件種類沒做（要先寫條件參數 schema）。

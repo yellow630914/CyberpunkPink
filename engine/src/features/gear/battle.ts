@@ -100,7 +100,7 @@ export function installBattle(k: Kernel): void {
     const doses = new Map<string, number>()
     for (const u of Object.values(battle.units)) {
       if (u.side !== 'ally') continue
-      for (const [key, n] of Object.entries(u.uses)) if (key.startsWith(DOSE) && n > 0) doses.set(key.slice(DOSE.length), (doses.get(key.slice(DOSE.length)) ?? 0) + n)
+      for (const [key, n] of Object.entries(u.uses ?? {})) if (key.startsWith(DOSE) && n > 0) doses.set(key.slice(DOSE.length), (doses.get(key.slice(DOSE.length)) ?? 0) + n)
     }
     for (const [id, n] of doses) {
       const e = k.content.get<ItemEntry & { uses?: unknown }>('item', id)

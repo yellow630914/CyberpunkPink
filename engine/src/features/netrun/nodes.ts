@@ -12,12 +12,12 @@
 // 管理行動不花 RAM（脫離戰鬥立刻回滿，N23）；探索回合只有下載、放東西、休息算（N5）。
 
 import type { Change, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, Presence, ReportDraft, Sheet } from '../../core'
-import { ActionBlocked, deriveRng, effectCtx, isRecord, pointKey } from '../../core'
+import { ActionBlocked, deriveRng, effectCtx, isRecord, itemUseFor, pointKey } from '../../core'
 import { bestTier, checkBeat, gatePassIn, keysIn, mastersOf, passed, pickAdmin, pickOf, rollPicked, spendKey } from './checks'
 import { closeDraft, logoutBlock } from './close'
 import { draft, runRegion, traceRise } from './common'
 import type { LootEntry, NetExt, NetRun } from './model'
-import { ACT_FACE, TRACE, nodeAt } from './model'
+import { ACT_FACE, NET_MODE, TRACE, nodeAt } from './model'
 import { advanceRound, newOut, patrolFight, workChanges, workOf } from './rounds'
 import type { Out, Work } from './rounds'
 import { netrunRules } from './rules'
@@ -375,15 +375,17 @@ export function blindDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt
 
 // ---- 用物品降追蹤度（雜訊包、本子橡皮擦這一路；M6-trace-scope） ----
 
-/** 背包裡「用掉降追蹤度」的物品：use.effects 全是數字 amount 的 net.trace、modes 沒寫或含 net。誰都能用（不看主控與甲板）。 */
+/**
+ * 背包裡「用掉降追蹤度」的物品：內海那一份用法（核心的 itemUseFor：use.net 那一層，或 modes 沒寫、含 net 的 use 本身；0km-FU2）的 effects 全是數字 amount 的 net.trace。
+ * 誰都能用（不看主控與甲板）。
+ */
 export function traceItemsOf(k: Kernel, state: GameState): Array<{ id: string; name: string; amount: number; qty: number; consume: boolean }> {
   const out: Array<{ id: string; name: string; amount: number; qty: number; consume: boolean }> = []
   for (const stack of state.inventory) {
     if (stack.qty <= 0 || out.some((o) => o.id === stack.id)) continue
     const def = k.content.get<ItemEntry>('item', stack.id)
-    const use = def?.use
+    const use = def ? itemUseFor(k.content, def, NET_MODE) : undefined
     if (!def || !use || !Array.isArray(use.effects) || !use.effects.length) continue
-    if (use.modes && !use.modes.includes('net')) continue
     if (!use.effects.every((e) => isRecord(e) && e.op === 'net.trace' && typeof e.amount === 'number' && Number.isFinite(e.amount))) continue
     const amount = use.effects.reduce((n, e) => n + (e.amount as number), 0)
     out.push({ id: stack.id, name: def.name, amount: Math.round(amount), qty: stack.qty, consume: def.consumable !== false })

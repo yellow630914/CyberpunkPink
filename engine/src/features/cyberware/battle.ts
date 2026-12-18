@@ -15,7 +15,7 @@
 
 import type { ActorId, BattleActionDef, BattleEffectCtx, BattlePick, BattleRun, BattleUnit, BattleView, BlueprintEntry, Change, GameState, ItemEntry, Kernel, RollPart, SyncGear } from '../../core'
 import {
-  BattleBlocked, ContentError, PUMP_JAM, SYNC_GEARS, clone, dcFor, deriveRng, isRecord, isSyncGear, modeOf, passiveProblems, productOf, readProduct, rollCheck, statusRuleOf, syncBlocks, syncRuleOf, unitTag,
+  BattleBlocked, ContentError, PUMP_JAM, SYNC_GEARS, clone, dcFor, deriveRng, isRecord, isSyncGear, itemUseFor, modeOf, passiveProblems, productOf, readProduct, rollCheck, statusRuleOf, syncBlocks, syncRuleOf, unitTag,
 } from '../../core'
 import type { BattleAction, BattleDef, BattleToggle, FieldData } from './battleDef'
 import { SYNC_BACKLASH, battleProblems, kindOfBlueprint, readBattle } from './battleDef'
@@ -350,11 +350,13 @@ const pumpAction: BattleActionDef = {
     const found = want === undefined ? (list.length === 1 ? list[0] : undefined) : list.find((p) => p.uid === want)
     if (!found) throw new BattleBlocked([want === undefined ? '要選哪一座藥泵。' : '沒有這座藥泵，或裡面已經空了。'])
     const entry = run.k.content.get<ItemEntry>('item', found.item)
-    if (!entry?.use) throw new BattleBlocked(['這種藥現在注射不了。'])
+    // 這個戰場的那一份用法（use 可以分層；核心的 itemUseFor，0km-FU2）
+    const use = entry ? itemUseFor(run.k.content, entry, run.battle.mode) : undefined
+    if (!entry || !use) throw new BattleBlocked(['這種藥現在注射不了。'])
     extOf(u)!.pump![found.uid]!.qty -= 1
     run.say(`${unitTag(u)} 從藥泵注射了${entry.name}。`, 'item', { unit: u.id, item: found.item, pump: true }, u)
     // 效果照那個物品的 use.effects（和快取格用道具同一份資料）；不經「使用道具」那個行動，所以不花行動點、也不動快取格
-    run.effects(entry.use.effects, { user: u, target: { unit: u.id }, source: { kind: 'item', id: found.item, name: entry.name }, pick: {} })
+    run.effects(use.effects, { user: u, target: { unit: u.id }, source: { kind: 'item', id: found.item, name: entry.name }, pick: {} })
   },
 }
 

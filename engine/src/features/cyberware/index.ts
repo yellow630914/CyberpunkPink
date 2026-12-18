@@ -71,7 +71,7 @@ export type { PumpOpts, PumpView } from './pump'
 export { WOUND_HEAD, WOUND_LIMB, cyberLive, woundedUids } from './model'
 export { DECK_FULL, brainDeck, deckSourceOf, isDeckPiece } from './deck'
 export {
-  BROKEN_OFF, GEAR_EFFECTS, INSTALL_EFFECT, LOCK_EFFECT, LOCK_KINDS, LOCK_OFF, SUBSCRIPTION_ORDER, SUBSCRIPTION_PREFIX, TAKE_EFFECT, UNLOCK_EFFECT, isLocked, readLock, scanAnswer, subscriptionLines, weeklyOf,
+  BROKEN_OFF, GEAR_EFFECTS, INSTALL_EFFECT, LOCK_EFFECT, LOCK_KINDS, LOCK_OFF, SCAN_BLOCK_STAT as CYBER_SCAN_BLOCK_STAT, SUBSCRIPTION_ORDER, SUBSCRIPTION_PREFIX, TAKE_EFFECT, UNLOCK_EFFECT, isLocked, readLock, scanAnswer, scanBlockOf, subscriptionLines, weeklyOf,
 } from './lock'
 export type { CyberLock, LockKind } from './lock'
 export { LICENSE_TRAIT, LOCK_TEXT, licenseAnswer, subscriptionWeekly } from './license'

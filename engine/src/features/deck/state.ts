@@ -4,7 +4,7 @@
 // （租來的甲板槽比較少、被招牌能力佔掉槽的時候都是這樣；裝著的清單本身不變，槽回來了就又算進去）。
 
 import type { ContentEntry, GameState, ItemEntry, Kernel } from '../../core'
-import { countItem, findByUid, isRecord } from '../../core'
+import { countItem, findByUid, isRecord, itemUseLayered } from '../../core'
 import type { ConstructEntry, DeckEntry, DeckRules, DeckSource, ScriptEntry } from './model'
 import { BODY_SLOTS, CONSTRUCT_KIND, DECK_KIND, SCRIPT_TAG, QUICKHACK_KIND, SKIN_KIND, deckRules, extOf } from './model'
 
@@ -164,6 +164,17 @@ export function describePiece(k: Pick<Kernel, 'content'>, id: string, deckGrade:
 
 /** 腳本：帶 script 標籤的道具。 */
 export const isScript = (k: Pick<Kernel, 'content'>, item: string): boolean => !!k.content.get<ItemEntry>('item', item)?.tags?.includes(SCRIPT_TAG)
+
+/**
+ * 暫時的載入檢查（0km-FU2；dev/adr/0128 第一節）：腳本（帶 script 標籤）要寫 use 本身（內海那一半；現實那一半照舊可以另外寫 use.meat）。
+ * 核心的 item 已經收只寫分層（{ meat, net }）的寫法，但甲板把腳本帶進內海的戰鬥，內海的戰鬥（features/netcombat）還直接讀 use 本身；
+ * 工單 0km-FU2-net 把它改成讀核心的 itemUseFor 之後拿掉這一條。
+ */
+export function layeredScriptProblems(k: Pick<Kernel, 'content'>): string[] {
+  return k.content.list<ItemEntry>('item')
+    .filter((e) => e.tags?.includes(SCRIPT_TAG) && itemUseLayered(e))
+    .map((e) => `item/${e.id}：腳本（標籤 script）現在要寫 use 本身（內海那一半，現實那一半照舊寫在 use.meat）；只寫分層 { meat, net } 等內海的戰鬥改讀核心的 itemUseFor（工單 0km-FU2-net）`)
+}
 
 /** 把一份腳本清單整理成現在帶得了的：合併同一種、拿掉不是腳本的與背包裡沒有的、照順序加到上限為止。 */
 export function fitScripts(k: Pick<Kernel, 'content'>, state: GameState, list: readonly ScriptEntry[], limit: number): ScriptEntry[] {

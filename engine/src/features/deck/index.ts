@@ -9,7 +9,7 @@
 //         ram_max 與 ram_regen 加甲板的 ram。沒有甲板時前四個是 0（deckOf 說沒有、槽數 0）
 //   戰鬥   loadout（內海：武器構裝變成武器、腳本當快取格）、unit.ready（兩個戰場：unit.ext.deck；沒有甲板的人沒有 RAM）、modifier（被動工具的 mods）、onEnd（用掉的腳本）
 //   掛點   creation.step（features/creation 宣告）：建角第 9 步的構裝、SKIN、快駭程式與出身白給的那幾類（creation.ts）；report.before：建角那一份報告給的構裝直接裝進槽（0e0，start.ts）
-//   效果   deck_rental（只有內建的來源能給）
+//   效果   deck_rental、deck_kit、deck_script_use、deck_unslot（0km-FU2：別的功能用掉背包裡最後一件構裝時清掉槽上那一格）；都只有內建的來源能給
 //   狀態   actor.ext.deck：{ uid?, rental?: { deck }, slots: string[], skin?, scripts: [{ item, qty }], wrecked?: string[] }（只經由報告裡的 actor.ext 變更寫）
 // M7-netrun-ext 第一節「帶潛」（lend.ts）：有甲板的人把自己甲板上裝著的幾件構裝借給沒有甲板的隊友（actor.ext.deck.lend = { to, ids }；規則表 carry_slots，暫定 2 槽；報告 deck.lend）。
 //   被帶的人的 deckOf 回 source: 'borrowed'（from 是帶的人）：等級、防火牆、RAM 加值照帶的人那一副（一份複本），槽數就是借的槽數，裝著借來的那幾件，不能帶腳本與快駭程式；
@@ -22,6 +22,7 @@
 //   舊存檔的 extra 由 save.loaded 改寫成 addon，M7-small-2）與 SKIN 的風格與曝露度（skin.ts；
 //   衍生數值 skin_exposure、skin_style_value，條件 skin_style、skin_exposure）。改化身要在接入點，潛入中放行（k.activity.allow('dive', 'commit:deck.avatar')）。
 // 設施種類多讀一個欄位 avatar（布林；站在 avatar: true 的設施才能改化身的詞條，ready 檢查格式）。
+// ready 另外暫時擋只寫分層 use（{ meat, net }）的腳本（0km-FU2：內海的戰鬥還直接讀 use 本身；工單 0km-FU2-net 拿掉）。
 // M6-construct：構裝體（class: body；格式 durability、guard_bonus、weapon、needs、repair_fee、repair_coef、traits 四款，佔 2 槽；model.ts）。打爛的記號 actor.ext.deck.wrecked（戰鬥結束時 onEnd 寫，
 //   開打時單位的 ext.deck.constructs 那一件多帶 wrecked: true；battle.ts）；修復 deck.body_repair（送修、自己修；站在設施種類帶 construct_shop: true 的地方；原廠修：設施種類帶 construct_factory 的牌子陣列，表價 × factory_mult、當場修好、記 ext.deck.registered；body.ts；規則 deck_rule 的 body_repair）。
 // 對外：deckOf、lendDraft／lendBlock、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock、bodyRepairDraft／bodyRepairBlock。
@@ -33,6 +34,7 @@ import { constructFactoryFieldProblems, constructShopFieldProblems, installBody 
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { startSlots } from './start'
+import { layeredScriptProblems } from './state'
 import { installEffects } from './effects'
 import { installEscort } from './escort'
 import { installKinds } from './kinds'
@@ -44,6 +46,7 @@ import { installStats } from './stats'
 
 export { IMPLANT_ONLY, equipBlock, equipDraft, installBlock, installDraft, removeBlock, removeDraft, scriptsBlock, scriptsDraft, skinBlock, skinDraft } from './ops'
 export { DEFAULT_DECK_RULES, deckRules, extOf as deckExtOf } from './model'
+export { UNSLOT_EFFECT as DECK_UNSLOT_EFFECT } from './effects'
 export type { ConstructEntry, DeckEntry, DeckExt, DeckRules, DeckSource, ScriptEntry, SkinEntry } from './model'
 export { AVATAR_ACTION, AVATAR_FACILITY_FIELD, AVATAR_GENDERS, AVATAR_PARTS, AVATAR_PART_NAME, AVATAR_SAVES_MAX, AVATAR_TEXT_MAX, LEGACY_AVATAR_PARTS, atAccessPoint, atAvatarFacility, avatarBlock, avatarFieldProblems, avatarBody, avatarDraft, avatarOf, migrateAvatarParts, readAvatar } from './avatar'
 export type { Avatar, AvatarLook, AvatarOpts, AvatarPart, SavedAvatar } from './avatar'
@@ -87,8 +90,9 @@ export const deckFeature: Feature = {
   },
 
   // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下
+  // 腳本暫時不收只寫分層的 use（0km-FU2；state.ts 的 layeredScriptProblems，工單 0km-FU2-net 拿掉）
   ready(k) {
-    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k), ...constructFactoryFieldProblems(k)]
+    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k), ...constructFactoryFieldProblems(k), ...layeredScriptProblems(k)]
     if (problems.length > 0) throw new ContentError(problems)
   },
 }

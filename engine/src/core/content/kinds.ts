@@ -217,6 +217,53 @@ function droneProblems(v: unknown): string[] {
 
 /** 戰鬥中用道具時可以選的對象。 */
 export const ITEM_USE_TARGETS = ['self', 'ally', 'foe', 'ally_slot', 'foe_slot', 'slot'] as const
+/** use 分層的層（戰場的 layer；0km-W12 G11、0km-FU2；dev/adr/0128）。 */
+export const ITEM_USE_LAYERS = ['meat', 'net'] as const
+
+/**
+ * 道具在一個戰場的一份完整用法（EQUIPMENT 4.1 節；COMBAT_SYSTEM 1.3 節「使用道具／急救 1～2」）：
+ * 花幾點行動點（ap；替相鄰的人用是 ap_other）、對誰用、做什麼。effects 是一串 { op, ... }，由戰鬥的功能解讀
+ *（heal、vent、afterglow、cleanse、status、soft_cover、attack……）；不認得的 op 在功能載入內容時擋下。
+ */
+export interface ItemUseDef {
+  ap: number
+  ap_other?: number
+  target: (typeof ITEM_USE_TARGETS)[number]
+  /** 對一個敵人用（target: foe）時，目標要在這個距離裡 [近, 遠]；沒寫不限 */
+  range?: [number, number]
+  /** 只在這幾個戰場用（戰場的 id）；分層的用法（meat、net）不寫，由層決定 */
+  modes?: string[]
+  /** 目標要符合的條件（0km-W12；只有 target 是 foe、ally 的能寫）：目標帶著其中一個戰鬥狀態才用得了。格式由 features/combat 載入時查 */
+  needs?: { status: string[] }
+  /** 用的人要帶著這個單位標籤才用得了（0km-W12；腳本當成快駭用要有 quickhack）。格式由 features/combat 載入時查 */
+  tag_required?: string
+  effects: Array<Record<string, unknown>>
+}
+
+/**
+ * item.use 的寫法（dev/adr/0128）：
+ *   - use 本身（ItemUseDef）：每個戰場都用它（照 use.modes）；
+ *   - use 本身＋分層覆蓋：`meat`、`net` 那一層寫了，就整份蓋過 use 本身；
+ *   - 只有分層：`{ meat?, net? }`，use 本身的 ap、target、effects 都不寫，沒寫的那一層用不了。
+ * **讀的人一律經核心的 itemUseFor（core/battle/itemUse.ts）取這個戰場的那一份**，不要直接讀 use.ap、use.effects：
+ * 只有分層的寫法 use 本身沒有這些鍵。型別先把 use 本身的鍵當必填，因為還有功能直接讀它（features/netcombat 的腳本；工單 0km-FU2-net 換掉之後改成誠實的聯集）。
+ */
+export type ItemUseField = ItemUseDef & { meat?: ItemUseDef; net?: ItemUseDef }
+
+/** 飾品與工具在戰鬥中的動作（0km-W12；features/gear 的行動 gear_use 讀、載入時查格式）。不是消耗品，不進快取格。 */
+export interface ItemBattleUse {
+  ap: number
+  /** 沒寫是 foe */
+  target?: 'self' | 'ally' | 'foe'
+  range?: [number, number]
+  per_battle?: number
+  per_turn?: number
+  needs?: { status: string[] }
+  /** 行動列上的名字（沒寫用物品的名字） */
+  name?: string
+  do: Array<Record<string, unknown>>
+}
+
 export interface ItemEntry extends ContentEntry {
   name: string
   desc: string
@@ -235,11 +282,15 @@ export interface ItemEntry extends ContentEntry {
   /** 建角買不買得到的限制（出身、勢力）；沒寫不限 */
   available?: { origins?: string[]; faction?: string }
   /**
-   * 戰鬥中從快取格拿出來用（EQUIPMENT 4.1 節；COMBAT_SYSTEM 1.3 節「使用道具／急救 1～2」）：
-   * 花幾點行動點（ap；替相鄰的人用是 ap_other）、對誰用、做什麼。effects 是一串 { op, ... }，由戰鬥的功能解讀
-   *（heal、vent、afterglow、cleanse、status、soft_cover、attack……）；不認得的 op 在功能載入內容時擋下。
+   * 戰鬥中從快取格拿出來用（ItemUseDef；可以分層，見 ItemUseField）。讀的人經 itemUseFor（core/battle/itemUse.ts）取這個戰場的那一份。
    */
-  use?: { ap: number; ap_other?: number; target: (typeof ITEM_USE_TARGETS)[number]; /** 對一個敵人用（target: foe）時，目標要在這個距離裡 [近, 遠]；沒寫不限 */ range?: [number, number]; modes?: string[]; effects: Array<Record<string, unknown>> }
+  use?: ItemUseField
+  /** 一包可以用幾次（2～99；0km-W12）：一般的消耗品與醫療包由 features/combat 查，成人道具（有 scene）由 features/scene 查（要 consumable: true、最多 9）。沒寫是用一次就沒了 */
+  uses?: number
+  /** 飾品與工具在戰鬥中的動作（0km-W12；features/gear 載入時查） */
+  battle_use?: ItemBattleUse
+  /** 制伏時對被制伏的人做的戰鬥效果（0km-W12；只有帶 restraint 標籤的物品能寫，features/combat 載入時查；例：鎖橋器） */
+  on_subdue?: Array<Record<string, unknown>>
   /**
    * 一直生效的被動效果（來源 gear；格式見 rules/passive.ts，features/gear 載入時檢查）。只有飾品與工具能寫：飾品戴著才算；
    * 工具（category: tool；0ic，ITEMS 第 6 節「工具放在背包，用的時候自動算」）放在背包裡就算，隊上每個人都吃得到（背包是隊伍共用的）
@@ -260,6 +311,36 @@ export interface ItemEntry extends ContentEntry {
   covers?: Array<(typeof CLOTHING_WEAR_SLOTS)[number]>
   exposure?: number
   long?: boolean
+}
+
+/** 一份完整的用法（use 本身，或分層的那一層）的格式：ap、ap_other、target、range、effects。needs、tag_required 與效果的種類由 features/combat 載入時查。 */
+function oneUseProblems(u: Record<string, unknown>, at: string): string[] {
+  if (!isInt(u.ap) || u.ap < 0 || u.ap > 3) return [`${at}.ap 要是 0～3 的整數`]
+  const p: string[] = []
+  if (u.ap_other !== undefined && !(isInt(u.ap_other) && u.ap_other >= 0 && u.ap_other <= 3)) p.push(`${at}.ap_other 要是 0～3 的整數`)
+  if (!(ITEM_USE_TARGETS as readonly unknown[]).includes(u.target)) p.push(`${at}.target 只能是 ${ITEM_USE_TARGETS.join('、')}`)
+  const r = u.range
+  if (r !== undefined && !(Array.isArray(r) && r.length === 2 && r.every(isInt) && (r[0] as number) >= 1 && (r[0] as number) <= (r[1] as number))) p.push(`${at}.range 要是 [近, 遠]：兩個整數，近至少 1、不超過遠`)
+  if (r !== undefined && u.target !== 'foe') p.push(`${at}.range 只有對一個敵人用的道具（target: foe）才能寫`)
+  if (!(Array.isArray(u.effects) && u.effects.length > 0 && u.effects.every((x) => isRecord(x) && isText(x.op)))) p.push(`${at}.effects 要是 { op, ... } 的陣列（至少一筆）`)
+  return p
+}
+
+/**
+ * item.use 的格式（dev/adr/0128）：use 本身的 ap、target、effects 有寫任何一個（或沒有任何一層），就是「use 本身」的寫法，三個都要對；
+ * 另外寫了 meat、net 的那一層各自是一份完整的用法。只有分層（use 本身三個都沒寫）時，至少要有一層，也不寫 modes（由層決定哪個戰場用）。
+ */
+export function itemUseProblems(raw: unknown): string[] {
+  if (!isRecord(raw)) return ['use 要是 { ap, target, effects, … }，或分層寫 { meat?, net? }']
+  const layers = ITEM_USE_LAYERS.filter((l) => raw[l] !== undefined)
+  const base = layers.length === 0 || raw.ap !== undefined || raw.target !== undefined || raw.effects !== undefined
+  const p: string[] = base ? oneUseProblems(raw, 'use') : raw.modes !== undefined ? ['use.modes：只寫分層（meat、net）時由層決定哪個戰場用，不寫 modes'] : []
+  for (const l of layers) {
+    const u = raw[l]
+    if (!isRecord(u)) p.push(`use.${l} 要是一份完整的用法 { ap, target, effects, … }`)
+    else p.push(...oneUseProblems(u, `use.${l}`))
+  }
+  return p
 }
 
 function lookRuleProblems(v: unknown): string[] {
@@ -401,17 +482,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
       p.push(...clothingWearProblems(e))
       if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是陣列')
       else if (e.effects !== undefined && e.category !== 'accessory' && e.category !== 'tool') p.push('effects 只有飾品與工具能寫（飾品戴著、工具放在背包裡就一直生效；0ic）；武器與護甲的 effects 寫在設計圖與零件上')
-      if (e.use !== undefined) {
-        const u = e.use
-        if (!isRecord(u) || !isInt(u.ap) || u.ap < 0 || u.ap > 3) p.push('use.ap 要是 0～3 的整數')
-        else {
-          if (u.ap_other !== undefined && !(isInt(u.ap_other) && u.ap_other >= 0 && u.ap_other <= 3)) p.push('use.ap_other 要是 0～3 的整數')
-          if (!(ITEM_USE_TARGETS as readonly unknown[]).includes(u.target)) p.push(`use.target 只能是 ${ITEM_USE_TARGETS.join('、')}`)
-          if (u.range !== undefined && !(Array.isArray(u.range) && u.range.length === 2 && u.range.every(isInt) && u.range[0] >= 1 && u.range[0] <= u.range[1])) p.push('use.range 要是 [近, 遠]：兩個整數，近至少 1、不超過遠')
-          if (u.range !== undefined && u.target !== 'foe') p.push('use.range 只有對一個敵人用的道具（target: foe）才能寫')
-          if (!(Array.isArray(u.effects) && u.effects.length > 0 && u.effects.every((x) => isRecord(x) && isText(x.op)))) p.push('use.effects 要是 { op, ... } 的陣列（至少一筆）')
-        }
-      }
+      if (e.use !== undefined) p.push(...itemUseProblems(e.use))
       return p
     },
     fill: fillItem,

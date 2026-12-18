@@ -46,6 +46,7 @@ import effectDebt from './effect/debt.json'
 import effectDeckKit from './effect/deck_kit.json'
 import effectDeckRental from './effect/deck_rental.json'
 import effectDeckScriptUse from './effect/deck_script_use.json'
+import effectDeckUnslot from './effect/deck_unslot.json'
 import effectDeepSediment from './effect/deep_sediment.json'
 import effectDistrictState from './effect/district_state.json'
 import effectDress from './effect/dress.json'
@@ -421,6 +422,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectDeckKit as ParamTable,
   effectDeckRental as ParamTable,
   effectDeckScriptUse as ParamTable,
+  effectDeckUnslot as ParamTable,
   effectDeepSediment as ParamTable,
   effectDistrictState as ParamTable,
   effectDress as ParamTable,

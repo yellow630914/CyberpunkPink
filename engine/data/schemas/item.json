@@ -200,7 +200,19 @@
           "maximum": 3,
           "x-cpp": {
             "label": "行動點",
-            "order": 0
+            "order": 0,
+            "requiredWhen": [
+              {
+                "meat": "absent",
+                "net": "absent"
+              },
+              {
+                "target": "present"
+              },
+              {
+                "effects": "present"
+              }
+            ]
           }
         },
         "ap_other": {
@@ -233,7 +245,19 @@
               "foe_slot": "敵人那一格",
               "slot": "任一格"
             },
-            "order": 2
+            "order": 2,
+            "requiredWhen": [
+              {
+                "meat": "absent",
+                "net": "absent"
+              },
+              {
+                "ap": "present"
+              },
+              {
+                "effects": "present"
+              }
+            ]
           }
         },
         "range": {
@@ -260,8 +284,23 @@
           "x-cpp": {
             "label": "哪些戰場能用",
             "ref": "battle_mode",
-            "help": "meat 現實、net 內海。",
-            "order": 4
+            "help": "meat 現實、net 內海。只寫分層（meat、net）時不寫：由層決定哪個戰場用。",
+            "order": 4,
+            "onlyWhen": [
+              {
+                "meat": "absent",
+                "net": "absent"
+              },
+              {
+                "ap": "present"
+              },
+              {
+                "target": "present"
+              },
+              {
+                "effects": "present"
+              }
+            ]
           }
         },
         "effects": {
@@ -271,7 +310,19 @@
             "label": "效果",
             "dialect": "battle",
             "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。",
-            "order": 5
+            "order": 5,
+            "requiredWhen": [
+              {
+                "meat": "absent",
+                "net": "absent"
+              },
+              {
+                "ap": "present"
+              },
+              {
+                "target": "present"
+              }
+            ]
           }
         },
         "needs": {
@@ -406,7 +457,8 @@
               "x-cpp": {
                 "label": "對方要符合的條件",
                 "help": "只有對一個敵人或一個隊友用（target: foe、ally）的才能寫。目標不符合時行動灰掉並寫出原因（0km-W12）。",
-                "order": 6
+                "order": 6,
+                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
               }
             },
             "tag_required": {
@@ -415,7 +467,8 @@
               "x-cpp": {
                 "label": "使用的人要有的標籤",
                 "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
-                "order": 7
+                "order": 7,
+                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
               }
             }
           },
@@ -426,9 +479,8 @@
           ],
           "x-cpp": {
             "label": "現實戰場的用法",
-            "help": "use 本身是另一個戰場的用法時，這裡寫現實戰場（meat）自己的 ap、目標與效果，整份蓋過 use 本身（0km-W12）。",
-            "order": 8,
-            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+            "help": "這一層（現實戰場 meat）自己的一份完整用法：ap、target、effects 都要寫，整份蓋過 use 本身；use 本身沒寫時，這就是這個戰場唯一的用法（0km-W12、0km-FU2）。",
+            "order": 8
           }
         },
         "net": {
@@ -524,7 +576,8 @@
               "x-cpp": {
                 "label": "對方要符合的條件",
                 "help": "只有對一個敵人或一個隊友用（target: foe、ally）的才能寫。目標不符合時行動灰掉並寫出原因（0km-W12）。",
-                "order": 6
+                "order": 6,
+                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
               }
             },
             "tag_required": {
@@ -533,7 +586,8 @@
               "x-cpp": {
                 "label": "使用的人要有的標籤",
                 "help": "腳本當成快駭用：使用的人要帶著這個標籤（例：quickhack）。沒有就灰掉。",
-                "order": 7
+                "order": 7,
+                "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
               }
             }
           },
@@ -544,20 +598,14 @@
           ],
           "x-cpp": {
             "label": "內海戰場的用法",
-            "help": "use 本身是現實戰場的用法時，這裡寫內海戰場（net）自己的 ap、目標與效果，整份蓋過 use 本身（0km-W12）。",
-            "order": 9,
-            "lenient": "核心的 item 種類（kinds.ts）的 validate 不查；features/combat 的 checkItems（useProblems）在載入時查（0km-W12）。"
+            "help": "這一層（內海戰場 net）自己的一份完整用法：ap、target、effects 都要寫，整份蓋過 use 本身；use 本身沒寫時，這就是這個戰場唯一的用法（0km-W12、0km-FU2）。",
+            "order": 9
           }
         }
       },
-      "required": [
-        "ap",
-        "target",
-        "effects"
-      ],
       "x-cpp": {
         "label": "戰鬥中使用",
-        "help": "從快取格拿出來用（EQUIPMENT 4.1 節）。",
+        "help": "從快取格拿出來用（EQUIPMENT 4.1 節）。三種寫法：use 本身（ap、target、effects，每個戰場照 modes 用）；use 本身加 meat／net 那一層的覆蓋；只寫 meat／net（use 本身的 ap、target、effects 都不寫，沒寫的那一層用不了）。讀的人經核心的 itemUseFor（0km-FU2，dev/adr/0128）。",
         "order": 12
       }
     },
@@ -1741,6 +1789,38 @@
       "tags": [
         "key"
       ]
+    },
+    {
+      "id": "it_demo_dual_patch",
+      "name": "示範雙層貼片",
+      "desc": "現實裡貼在傷口上，內海裡貼在接口上散熱。",
+      "category": "consumable",
+      "grade": 1,
+      "size": 0,
+      "legal": "free",
+      "use": {
+        "meat": {
+          "ap": 1,
+          "target": "self",
+          "effects": [
+            {
+              "op": "heal",
+              "amount": 2
+            }
+          ]
+        },
+        "net": {
+          "ap": 1,
+          "ap_other": 2,
+          "target": "ally",
+          "effects": [
+            {
+              "op": "vent",
+              "amount": 2
+            }
+          ]
+        }
+      }
     }
   ]
 }

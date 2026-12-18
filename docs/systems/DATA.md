@@ -1774,15 +1774,20 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - `trace_mod: [{ faction?, start }]`：進那一家（沒寫 `faction` 是任何一家）的子網時起始追蹤度加 `start`（−100～100）；回答掛點 `netrun.trace_mod` 的 `start`，上升時不動。
   - 被動效果可以寫衍生數值 `decay_pct`（感載自然消退的百分比，−100～100，`features/drugs` 定義）：−50 消退減半、−100 不消退，戰鬥的修正 `decay`、netrun 探索回合與 scene 的場外消退都乘它。
   - `instant` 的 `sink_floor` 不寫 `days` 是永久的下限；`malware` 可以帶 `chance`（0～1）；藥效收掉時給了 `max_hp` 的藥把超過新上限的生命值扣掉。
-- **道具在戰鬥中的用法 0km-W12 加的**（0km-plan 2 G11、3.24、3.27；`features/combat/items.ts` 與 `features/gear/battleuse.ts` 載入時查格式；核心的 item 種類不查這些鍵，`use` 本身的 ap、target、effects 照舊由核心查）：
-  - **用法分層 `use.meat`、`use.net`**：use 本身之外，這一層（現實、內海）寫了 `{ ap, target, range?, ap_other?, needs?, tag_required?, effects }` 就整份蓋過 use 本身；沒有那一層的用 use 本身（照 `use.modes`）。核心還不收「use 只有 `{ meat, net }`」的寫法，所以現在寫成「use 本身＋另一層的覆蓋」：例：腳本的內海一半是 use 本身（`modes: ['net']`），現實一半寫 `use.meat`（`tag_required: 'quickhack'`）；解析器（`useOf`）已經認得純分層，等核心放寬。
+- **道具在戰鬥中的用法 0km-W12 加的**（0km-plan 2 G11、3.24、3.27；`features/combat/items.ts` 與 `features/gear/battleuse.ts` 載入時查格式；核心的 item 種類查 `use` 的形狀：use 本身與每一層的 ap、ap_other、target、range、effects，0km-FU2；needs、tag_required 與效果的種類由功能查）：
+  - **用法分層 `use.meat`、`use.net`**（0km-FU2 起核心也收只寫分層的；dev/adr/0128 第一節）。`use` 有三種寫法：
+    - **use 本身**：`{ ap, target, effects, ap_other?, range?, modes?, needs?, tag_required? }`，照 `modes` 決定哪個戰場用（沒寫是每個戰場）。
+    - **use 本身＋分層覆蓋**：上面那一份之外，再寫 `meat` 或 `net`（現實、內海）一份完整的用法 `{ ap, target, effects, ap_other?, range?, needs?, tag_required? }`，那個戰場就整份改用這一層。例：腳本的內海一半是 use 本身（`modes: ['net']`），現實一半寫 `use.meat`（`tag_required: 'quickhack'`）。
+    - **只寫分層**：`{ meat?: …, net?: … }`，至少一層，不寫 `modes`（由層決定）；沒寫的那一層的戰場用不了。例：`"use": { "meat": { "ap": 1, "target": "self", "effects": [{ "op": "heal", "amount": 2 }] }, "net": { "ap": 1, "target": "ally", "effects": [{ "op": "vent", "amount": 2 }] } }`。
+    - use 本身的 ap、target、effects 只要寫了一個，就是前兩種寫法，三個都要寫。讀的程式一律經核心的 `itemUseFor(content, entry, 戰場)`（`engine/src/core/battle/itemUse.ts`）取這個戰場用的那一份，不直接讀 `use.ap`、`use.effects`。
+    - **暫時的限制**：腳本（標籤 `script`）還要寫 use 本身（前兩種），只寫分層的載入時擋下；內海的戰鬥帶快取格裡的一般道具，也還只看 use 本身的 `modes`（寫在 `use.net` 那一層的一般道具還帶不進內海）。內海的戰鬥改讀 `itemUseFor` 之後拿掉（工單 0km-FU2-net）。
   - **對別人用的條件 `use.needs: { status: [狀態 id…] }`**：目標要帶著其中一個狀態才用得了（只有 `target: foe`、`ally` 能寫）；不符合時灰掉並寫出「對方要帶著「…」才用得了。」。諦聽：`{ ap: 1, target: foe, range: [1, 1], modes: ['meat'], needs: { status: ['lose_turn'] }, effects: [{ op: 'status', status: 'listened' }] }`；`listened` 是 `mods.save −4`（近似「定力 −4」）。被制伏的人已經退出戰鬥，給不上狀態，所以條件寫不出「被制伏」。
   - **`uses` 放寬到一般消耗品與醫療包**：2～99。成人道具（有 `scene`）照舊要 `consumable: true`、最多 9；一般的消耗品戰鬥中每用一次記一劑（單位 `uses['dose:<物品>']`），戰後寫回計數器：標籤 `medkit` 的是 `kit_use:<物品>`（和戰鬥外急救共用，`aid.kit_uses` 預設 5），其餘是 `use:<物品>`。
   - **`battle_use`（飾品與工具）**：`{ ap: 0～3, target?: self | ally | foe（沒寫是 foe）, range?, per_battle?, per_turn?, needs?, name?, do: [戰鬥效果…] }`：戴著的飾品或背包裡有的工具在戰鬥中的動作（行動 `gear_use`，補給圈）；不是消耗品。例：`"battle_use": { "ap": 0, "per_turn": 1, "target": "foe", "do": [{ "op": "status", "status": "scanned" }] }`（手持掃描器）。
   - **`on_subdue`（帶 `restraint` 標籤的物品）**：效果的陣列，制伏成功、對方退出戰鬥之前做在他身上。例：鎖橋器 `"on_subdue": [{ "op": "status", "status": "bridge_off" }]`。
   - **效果 `treat`**（`who?`、`if?`；`features/medical` 註冊）：戰鬥結束時傷口算處理過（共用狀況 `treated`）。急救凝膠 `effects` 多寫 `{ "op": "treat" }`。
-  - **被動的數值 `scan_block`**（`features/gear` 定義）：飾品與工具的 `effects: [{ "stat": "scan_block", "amount": 1 }]`；掃描漏掉最小的 N 把小型武器（大小 1 以下）。
-  - **構裝的 `gate_pass: <等級>`**（`construct`；`features/netrun` 讀）：背包裡有、等級等於這一趟的，過閘門免檢定、燒掉那一件（和標籤 `backdoor_key` 的物品共用同一個選項）。
+  - **被動的數值 `scan_block`**（`features/gear` 定義）：飾品與工具的 `effects: [{ "stat": "scan_block", "amount": 1 }]`；掃描漏掉最小的 N 把小型武器（大小 1 以下）。掃橋問身上的義體時（`features/cyberware`，掛點 `scan.person`；0km-FU2），本來掃得到的義體裡最小的 N 件也不列（大小照設計圖的 `size`，沒寫與腦裡的甲板當 0；一樣大照 uid；不限大小）：同一個 N 對攜帶的武器與身上的義體各用一次。
+  - **構裝的 `gate_pass: <等級>`**（`construct`；`features/netrun` 讀）：背包裡有、等級等於這一趟的，過閘門免檢定、燒掉那一件（和標籤 `backdoor_key` 的物品共用同一個選項）。燒掉的是背包裡的最後一件時，甲板槽上記著它的那一格也清掉（`features/deck` 的效果 `deck_unslot`，netrun 用名字請它；0km-FU2）；背包還有別件的，槽上照舊。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」
 
 ```json

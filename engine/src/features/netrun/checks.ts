@@ -3,7 +3,7 @@
 // 「主控」：不 import 技能的功能，讀衍生數值 master_tier（技能的功能給，主角與夥伴都算）與共用的資料慣例 actor.ext.paths（路數與階數；DATA 第 8 節）：階數 1 以上就是有主控。
 // 後門鑰匙：背包裡帶 backdoor_key 標籤、等級等於這一趟的道具（快取格與腳本裡的也在背包裡；ITEMS 11.4 節「I 級只對 I 級閘門有效」）。
 
-import type { ActorId, AttrId, Change, CheckRoll, GameState, Kernel, RollPart, TimelineBeat } from '../../core'
+import type { ActorId, AttrId, Change, CheckRoll, Effect, GameState, Kernel, RollPart, TimelineBeat } from '../../core'
 import { DEGREE_NAME, checkParts, countItem, effectCtx, isRecord, modeAttr, rollCheck, entryWho } from '../../core'
 import { beatOf } from './common'
 import { NET_MODE, netExt, readRun } from './model'
@@ -125,8 +125,8 @@ export function keysIn(k: Kernel, state: GameState, grade: number): Array<{ id: 
 
 /**
  * 過閘門用得上的鑰匙（0km-W12）：先是上面帶標籤的後門鑰匙物品，再來是背包裡寫了 gate_pass: <等級> 的構裝（構裝後門鑰匙：「用一次就燒掉」）。
- * 等級要等於這一趟的（I 級只對 I 級閘門有效）。構裝和物品一樣是背包裡的一件，燒掉就是背包少一件（spendKey）；甲板上裝著它的格子不必動：
- * 甲板把背包裡沒有的構裝當成沒裝（不改 features/deck）。
+ * 等級要等於這一趟的（I 級只對 I 級閘門有效）。構裝和物品一樣是背包裡的一件，燒掉就是背包少一件（spendKey）；
+ * 背包裡一件都不剩時，甲板槽上記著它的格子也清掉（deck 的效果 deck_unslot；0km-FU2）。
  */
 export function gatePassIn(k: Kernel, state: GameState, grade: number): Array<{ id: string; qty: number }> {
   const out = keysIn(k, state, grade)
@@ -141,6 +141,8 @@ export function gatePassIn(k: Kernel, state: GameState, grade: number): Array<{ 
 /**
  * 用掉一把後門鑰匙的變更：背包少一件；腳本裡記的比背包還多時，從記著它的人的腳本扣掉。
  * 帶著的腳本是 deck 的資料（actor.ext.deck.scripts）：這裡只讀它的共用格式，扣的時候走 deck 的效果 deck_script_use，不直接改寫 actor.ext.deck（M3 審查應修 8）。
+ * 構裝後門鑰匙（gate_pass；0km-FU2）：背包裡一件都不剩時，甲板槽上記著它的人（actor.ext.deck.slots，共用格式）走 deck 的效果 deck_unslot 清掉那一格。
+ * 同一個人的兩個效果放在同一次 resolve 裡（依序套在複製的狀態上，後一筆不蓋掉前一筆）。
  */
 export function spendKey(k: Kernel, state: GameState, id: string): Change[] {
   const changes: Change[] = [{ op: 'item', id, qty: -1 }]
@@ -148,15 +150,27 @@ export function spendKey(k: Kernel, state: GameState, id: string): Change[] {
   let over = -left
   for (const actor of partyOf(state)) over += scriptQty(state, actor, id)
   for (const actor of partyOf(state)) {
-    if (over <= 0) break
-    const cut = Math.min(over, scriptQty(state, actor, id))
-    if (cut <= 0) continue
-    over -= cut
-    if (!k.effects.has('deck_script_use')) continue
-    const res = k.effects.resolve([{ kind: 'deck_script_use', item: id, qty: cut, who: actor }], effectCtx(k, state, { source: 'builtin' }))
+    const fx: Effect[] = []
+    const cut = over > 0 ? Math.min(over, scriptQty(state, actor, id)) : 0
+    if (cut > 0) {
+      over -= cut
+      if (k.effects.has('deck_script_use')) fx.push({ kind: 'deck_script_use', item: id, qty: cut, who: actor })
+    }
+    if (left <= 0 && slotted(state, actor, id) && k.effects.has(UNSLOT_EFFECT)) fx.push({ kind: UNSLOT_EFFECT, item: id, who: actor })
+    if (!fx.length) continue
+    const res = k.effects.resolve(fx, effectCtx(k, state, { source: 'builtin' }))
     if (!res.errors.length) changes.push(...res.changes)
   }
   return changes
+}
+
+/** deck 的效果：把一件從甲板的槽上拿掉（用名字請它，不 import deck）。 */
+const UNSLOT_EFFECT = 'deck_unslot'
+
+/** 這個人的甲板槽上記著這一件（actor.ext.deck.slots 的共用格式；壞掉的讀成沒有）。 */
+function slotted(state: GameState, actor: ActorId, item: string): boolean {
+  const deck = state.actors[actor]?.ext.deck
+  return isRecord(deck) && Array.isArray(deck.slots) && deck.slots.includes(item)
 }
 
 function scriptQty(state: GameState, actor: ActorId, item: string): number {

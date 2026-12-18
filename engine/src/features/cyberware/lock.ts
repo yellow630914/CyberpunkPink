@@ -7,7 +7,7 @@
 //         沒付成就鎖住並把欠的加進 owed；**有人欠款時所有有授權鎖的件一起鎖**（沒欠的那幾件的 off 帶 group: true）；付清（補繳 crack.ts，或之後的週結算）、沒有人再欠，全部一起解開。
 //         玩家停掉的（skipped、why 是 stopped）鎖住那一件、不算欠、不連累別件；寬限中的（grace）不動它。
 //   效果  cyber_install、cyber_take、cyber_lock、cyber_unlock（內建的來源才收，ai: false）。cyber_lock 可以不寫選擇器（帳單的鎖）：on: true 鎖所有有授權鎖、還沒停著的件（DOWNTIME 5.2「訂閱件全部鎖住」），on: false 解開所有 off.why 等於 why 的件。掛點 defeat.gear 對前三種回答 true（戰敗時拿走義體的規則關著，它們就從事件裡拿掉）。
-//   掃橋  掛點 scan.person（M4-security-m4 宣告）：回答 { cyber: { count, items } }；沒有人問也不會壞。
+//   掃橋  掛點 scan.person（M4-security-m4 宣告）：回答 { cyber: { count, items } }；沒有人問也不會壞。身上的防掃描（衍生數值 scan_block，gear 定義；0km-FU2）讓最小的 N 件不列。
 // 補繳、破解在 crack.ts；修理在 repair.ts；小手術在 modify.ts。
 
 import type { ActorId, BlueprintEntry, Change, Effect, EffectCtx, GameState, Kernel, ProductData } from '../../core'
@@ -487,21 +487,41 @@ export function installEffects(k: Kernel): void {
 
 // ---- 掛點 ----
 
-/** 掃橋讀到的義體（掛點 scan.person 的 cyber）：每個零件都掃不到（生體件，或帶防掃描：scan_block 大於 0、scan_immune、scan_proof；核心的 partUnscannable）的那幾件不列；不含橋。 */
+/** 身上的防掃描（衍生數值；features/gear 定義，基礎 0；飾品與背包的工具的 effects 加）。這裡只認名字，沒有人定義就當 0（不 import gear）。 */
+export const SCAN_BLOCK_STAT = 'scan_block'
+
+/** 這個人身上的防掃描點數（0 以上的整數）。 */
+export function scanBlockOf(k: Pick<Kernel, 'stats'>, state: GameState, actor: ActorId): number {
+  if (!state.actors[actor] || !k.stats.hasStat(SCAN_BLOCK_STAT)) return 0
+  const v = k.stats.stat(state, actor, SCAN_BLOCK_STAT)
+  return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0
+}
+
+const byUid = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+/**
+ * 掃橋讀到的義體（掛點 scan.person 的 cyber）：每個零件都掃不到（生體件，或帶防掃描：scan_block 大於 0、scan_immune、scan_proof；核心的 partUnscannable）的那幾件不列；不含橋。
+ * 身上的防掃描 N 點（衍生數值 scan_block；0km-FU2）：本來掃得到的義體裡，最小的 N 件也不列（大小照設計圖的 size，沒寫與成品甲板當 0；一樣大照 uid）。
+ * 和 gear 的攜帶武器（scan.carried，只蓋大小 1 以下）各算各的：同一個 N 對兩邊各用一次。
+ */
 export function scanAnswer(k: Kernel, state: GameState, actor: ActorId): { cyber?: { count: number; items: Array<{ uid: string; name: string; legal: string; registered: boolean; item: string }> }; breaker?: false } | undefined {
-  const items: Array<{ uid: string; name: string; legal: string; registered: boolean; item: string }> = []
+  const found: Array<{ uid: string; name: string; legal: string; registered: boolean; item: string; size: number }> = []
   for (const piece of cyberOf(state, actor)) {
     if (isBridge(piece)) continue
     if (piece.kind_of === 'deck') {
       const legal = (deckContentOf(k, piece.bp) as { legal?: unknown } | undefined)?.legal
-      items.push({ uid: piece.uid, name: pieceName(k, piece), legal: (LEGALITIES as readonly unknown[]).includes(legal) ? (legal as string) : 'free', registered: piece.registered === true, item: piece.bp })
+      found.push({ uid: piece.uid, name: pieceName(k, piece), legal: (LEGALITIES as readonly unknown[]).includes(legal) ? (legal as string) : 'free', registered: piece.registered === true, item: piece.bp, size: 0 })
       continue
     }
     const info = productOf(k.content, piece.bp, piece)
     if (!info) continue
     if (info.parts.length > 0 && info.parts.every((p) => partUnscannable(p.part))) continue
-    items.push({ uid: piece.uid, name: info.bp.name, legal: info.legal, registered: piece.registered === true, item: piece.bp })
+    const size = typeof info.bp.size === 'number' && Number.isFinite(info.bp.size) ? info.bp.size : 0
+    found.push({ uid: piece.uid, name: info.bp.name, legal: info.legal, registered: piece.registered === true, item: piece.bp, size })
   }
+  const block = found.length > 0 ? scanBlockOf(k, state, actor) : 0
+  const hide = new Set([...found].sort((a, b) => a.size - b.size || byUid(a.uid, b.uid)).slice(0, block).map((x) => x.uid))
+  const items = found.filter((x) => !hide.has(x.uid)).map((x) => ({ uid: x.uid, name: x.name, legal: x.legal, registered: x.registered, item: x.item }))
   // 沒有熔斷器的橋（被動效果給單位標籤 no_breaker：聖堂自製、赤線系列）：掃不過任何一道閘門（M4-followups-2 第 3 項；features/security 讀 breaker: false）
   const noBreaker = k.passives.unitTags(state, actor).includes(NO_BREAKER)
   if (items.length === 0 && !noBreaker) return undefined

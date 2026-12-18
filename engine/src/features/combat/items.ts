@@ -1,32 +1,23 @@
 // L6 功能 combat：使用道具（只能用快取格裡的）。道具的效果是效果登錄表上的 op（ops.ts）。COMBAT_SYSTEM 1.3 節；ITEMS 5.2 節。
 
-import type { BattleActionDef, BattleInput, BattleKernel, BattlePick, BattleSide, BattleTarget, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, ContentError, ITEM_USE_TARGETS, distance, isRecord, modeOf, otherSide, overlayAt, partFxContentProblems, sameTarget, unitsOf } from '../../core'
+import type { BattleActionDef, BattleInput, BattleKernel, BattlePick, BattleSide, BattleTarget, BattleUnit, BattleView, ItemEntry, ItemUseDef, Kernel } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, ContentError, ITEM_USE_TARGETS, distance, isRecord, itemUseFor, otherSide, overlayAt, partFxContentProblems, sameTarget, unitsOf } from '../../core'
 import { ammoProblems, fxProblems } from './fx'
 import { throwBlock } from './throw'
 
 const OWNER = 'combat'
 
-type Use = NonNullable<ItemEntry['use']>
-/** 道具 use 多出來的鍵：tag_required（腳本當成快駭用要有的標籤）、needs（目標要符合的條件；0km-W12）。 */
+type Use = ItemUseDef
+/** 道具 use 多出來的鍵：tag_required（腳本當成快駭用要有的標籤）、needs（目標要符合的條件；0km-W12）。型別在核心的 ItemUseDef 有寫，這裡讀的時候照樣當成不知道形狀。 */
 interface UseExtra { tag_required?: unknown; needs?: unknown }
 
 /**
- * 這件道具在這個戰場的用法（0km-W12 G11：用法分層）。use 照戰場的層分：
- *   - `use.meat`、`use.net` 是那一層自己的用法（一件物品現實、內海各一份效果，例：腳本的現實一半），整份蓋過 use 本身寫的；
- *   - 沒有這一層的分法，用 use 本身（ap、target、effects 都寫在上面），照舊看 use.modes 包不包含這個戰場；
- *   - use 本身沒有 ap（整個 use 只寫了 { meat, net }）而這一層沒寫，這一層用不了。
- * 核心的 item 種類現在只認 use 本身的寫法（kinds.ts 的檢查），所以載入得進來的是「use 本身＋meat／net 覆蓋」；只有 { meat, net } 的寫法等核心放寬。
+ * 這件道具在這個戰場的用法（0km-W12 G11：用法分層）：核心的 itemUseFor（core/battle/itemUse.ts；0km-FU2 搬進核心，dev/adr/0128）。
+ * use.meat、use.net 那一層寫了就整份蓋過 use 本身；沒有那一層的照 use 本身與 use.modes；只寫分層（{ meat, net }）而這一層沒寫的用不了。
+ * 核心的 item 種類從 0km-FU2 起也收只寫分層的寫法。
  */
 export function useOf(k: Pick<BattleKernel, 'content'>, entry: ItemEntry, modeId: string): Use | undefined {
-  const raw = entry.use as (Partial<Use> & Record<string, unknown>) | undefined
-  if (!isRecord(raw)) return undefined
-  const layer = modeOf(k.content, modeId)?.layer
-  const alt = layer ? raw[layer] : undefined
-  if (isRecord(alt) && Array.isArray(alt.effects)) return alt as unknown as Use
-  if (typeof raw.ap !== 'number') return undefined
-  if (raw.modes && !raw.modes.includes(modeId)) return undefined
-  return raw as Use
+  return itemUseFor(k.content, entry, modeId)
 }
 
 /** 快取格裡「能用的道具」：數量大於 0、內容裡有這個戰場的用法（useOf）。束帶與鎖橋器沒有 use，不算。use 是這個戰場用的那一份。 */
