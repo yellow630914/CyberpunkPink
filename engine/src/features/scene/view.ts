@@ -5,12 +5,12 @@ import type { GameState, Kernel } from '../../core'
 import type { SyncGear } from '../../core'
 import { clone } from '../../core'
 import type { ActionId, CircleRec, LinkRec, PositionEntry, SceneKind, SceneLayer, SceneRaw, Who } from './model'
-import { BASIC_CONTACT_IDS, NO_DIE, SYNC_GEARS, ACTION_NAME, isBasicContact, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, parseDice, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
+import { BASIC_CONTACT_IDS, SYNC_GEARS, ACTION_NAME, isBasicContact, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
 import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
 import type { MountInfo } from './mount'
 import { mountInfos } from './mount'
-import { watchedNow } from './watch'
+import { recordingNow, watchedNow } from './watch'
 import type { LoadBand } from './skills'
 import { LOAD_BAND_NAME, REACTION_AT_NAME, loadBand } from './skills'
 import { sceneWindow } from './window'
@@ -44,6 +44,8 @@ export interface PersonView {
   parts: PartView[]
   /** 身上掛著的東西（0kn-S4 掛載；沒有就沒有這個鍵）：每一件的名字、掛在哪個部位、鎖、鑰匙、給的標籤 */
   mounts?: MountInfo[]
+  /** 身上的狀態（0kn-S2、S5；沒有就沒有這個鍵）：id、名字（哪件道具放的）、camera＝鏡頭開著（算有人在看、也算錄影） */
+  states?: Array<{ id: string; name: string; camera?: true }>
   /** 已知的傾向標籤（主角看得到自己的；對方的畫面寫「？」，這裡是空的） */
   tags: string[]
   /** 這一場到了幾次 */
@@ -161,6 +163,8 @@ export interface SceneView {
    */
   pace?: number
   audience?: boolean
+  /** 錄影開著（0kn-S5：座位上有「鏡頭開著」的狀態；沒有就沒有這個鍵）。有人在看（含鏡頭）單人看 audience，多人看這裡與每個座位的 states */
+  recording?: boolean
   /** 每一回合的那一句 */
   lines: LineView[]
   /** 精簡版遇到多人的設定：只展開一個對象，其餘的人收在旁邊照規則算；這一句是引擎給畫面的說明（不是這種情形沒有這個欄位） */
@@ -178,8 +182,8 @@ function playOf(k: Kernel, state: GameState, scene: SceneRaw): Play {
 function linkView(p: Play, l: LinkRec): LinkView {
   const t = l.to
   // 骰可以是骰的陣列（M7-small-1 IN2：1d6+1d3）
-  const their = parseDice(l.link.their_load) ?? NO_DIE
-  const mine = parseDice(l.link.my_load) ?? NO_DIE
+  // 有人在看（或錄影開著）時升級的骰（0kn-S5 watched_up）也照現在的樣子
+  const { my: mine, their } = p.linkDice(l)
   const mult = (id: string, part: string): number => (p.rules.load_base + p.sensAt(id, part) / p.rules.load_div) * p.mult(id) * p.boost(l.by) * p.gearMult(id)
   const avg = (d: typeof their, id: string, part: string): number => {
     const a = dieRange(d).avg
@@ -227,6 +231,7 @@ function personView(p: Play, w: string): PersonView {
     known: { skills: knownSkills(p.k, p.state, w).filter((x) => !isBasicContact(x)), positions: p.solo ? [] : knownPositions(p.k, p.state, w, p.activeIds().length).map((x) => x.id) },
     ...nightView(p, w),
     ...(mounts.length > 0 ? { mounts } : {}),
+    ...(p.statesOf(w).length > 0 ? { states: p.statesOf(w).map((st) => ({ id: st.id, name: p.stateName(st), ...(st.camera ? { camera: true as const } : {}) })) } : {}),
   }
 }
 
@@ -286,6 +291,7 @@ export function sceneView(k: Kernel, state: GameState, selected?: SceneInput): S
       : knownPositions(k, state, s.pc, p.activeIds().length).map((x) => ({ id: x.id, name: x.name, blocks: p.blocks(pcId, { kind: 'switch', position: x.id }, true) })),
     lines: s.lines.map((l) => ({ round: l.round, who: l.who, text: l.text, ...(l.said !== undefined ? { said: l.said } : {}) })),
     ...(solo ? { pace: s.pace ?? 0, audience: watchedNow(k, state, s) } : {}),
+    ...(recordingNow(s) ? { recording: true } : {}),
   }
   const folded = s.circles.flatMap((c) => c.people)
   if (s.mode === 'simple' && !solo && folded.length > 0) {

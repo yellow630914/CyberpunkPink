@@ -45,7 +45,7 @@
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
 import type { ActorId, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear, TimelineBeat } from '../../core'
-import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, isRecord, syncGearIndex } from '../../core'
+import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, formatCtx, isRecord, syncGearIndex } from '../../core'
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
@@ -74,7 +74,8 @@ export type { MountInfo, MountRec } from './mount'
 export { MOUNT_EXT, UNMOUNT_MINUTES, carriedMounts, grantsOf, liveMounts, mountInfos, unmountBlock, unmountDraft } from './mount'
 export type { SceneWindow, SceneWindowAnswer } from './window'
 export { sceneWindow } from './window'
-export { watchedNow } from './watch'
+export { cameraOn, recordingNow, watchedNow } from './watch'
+export type { WatchScene } from './watch'
 export type { Closing, SinkKind, SinkPlan, BridgeParam } from './close'
 export { SINK_KINDS, bridgeParamOf } from './close'
 export type { Resonance, RevealView } from './night'
@@ -866,6 +867,18 @@ export const sceneFeature: Feature = {
     for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {
       const m = isRecord(e.scene) && isRecord(e.scene.mount) ? e.scene.mount : null
       if (m && typeof m.key === 'string' && m.key.trim() && !k.content.get('item', m.key)) problems.push(`item/${e.id}：scene.mount.key 查不到物品 ${m.key}`)
+    }
+    // 狀態 after 的效果（0kn-S5 O）：有人註冊的種類照 k.effects.validate 查格式（沒有人註冊的和結算時一樣略過）；每個狀態的 after_to 只有 by（model.ts 查過）
+    const fctx = formatCtx(k)
+    for (const e of k.content.list('item')) {
+      const st = isRecord(e.scene) ? e.scene.state : undefined
+      for (const one of Array.isArray(st) ? st : st !== undefined ? [st] : []) {
+        const after = isRecord(one) ? one.after : undefined
+        if (!Array.isArray(after)) continue
+        after.forEach((fx, i) => {
+          if (isRecord(fx) && typeof fx.kind === 'string' && k.effects.has(fx.kind)) problems.push(...k.effects.validate([fx], fctx, `scene.state.${isRecord(one) ? one.id : ''}.after[${i}]`).map((x) => `item/${e.id}：${x}`))
+        })
+      }
     }
     // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；只有成人道具（有 scene）能寫
     for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {

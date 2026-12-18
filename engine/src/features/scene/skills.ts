@@ -131,8 +131,8 @@ export function readFx(v: unknown): SceneFx {
 
 // ---- 觸發（被動的 on；NK3） ----
 
-/** 被動的觸發：自己克制、自己高潮、自己說話、每回合第一次主導或挑逗、每次主導。 */
-export const TRIGGERS = ['restrain', 'climax', 'talk', 'first_basic', 'dominate'] as const
+/** 被動的觸發：自己克制、自己高潮、自己說話、每回合第一次主導或挑逗、每次主導；heard（0kn-S5）：這一圈別人說話的時候（對象是說話的人）。 */
+export const TRIGGERS = ['restrain', 'climax', 'talk', 'first_basic', 'dominate', 'heard'] as const
 export type Trigger = (typeof TRIGGERS)[number]
 /** 反應的觸發：對方要切換體位、對方的一個行動會把自己的感載推到上限、對方克制。 */
 export const REACTION_AT = ['their_switch', 'load_cap', 'their_restrain'] as const
@@ -439,7 +439,7 @@ export interface SceneLike {
   occasion?: string[]
   place_kind?: string
   audience?: boolean
-  seats: Array<{ id: ActorId; out?: boolean }>
+  seats: Array<{ id: ActorId; out?: boolean; states?: ReadonlyArray<{ camera?: true }> }>
   pairs: Record<ActorId, { init: number }>
 }
 

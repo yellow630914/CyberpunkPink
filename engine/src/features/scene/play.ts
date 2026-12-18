@@ -6,7 +6,7 @@ import type { ActorId, Condition, GameState, Kernel, RollPart, SyncGear, SyncRul
 import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear, makeCheck, syncBlocks, syncRuleOf } from '../../core'
 import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SeatState, SoloPose } from './model'
 import {
-  ACTION_NAME, BASE_PARTS, NO_DIE, STATES_MAX, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, defaultPosition, filteredOut, knownPositions, knownSkills, switchablePositions, normalizeSeats,
+  ACTION_NAME, BASE_PARTS, NO_DIE, bumpDie, STATES_MAX, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, defaultPosition, filteredOut, knownPositions, knownSkills, switchablePositions, normalizeSeats,
   openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, resolvePick, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
 } from './model'
 import type { OnceEntry, OnceKind, PerRoundEntry, Resonance } from './night'
@@ -14,7 +14,7 @@ import { BIND_TAG, ONCE_SCOPE, condEnv, resonanceOf, styleMatches, withRules } f
 import type { NightUseDef, PartBonus, ReactionAt, SceneCondEnv, SceneFx, TimedKind, Trigger } from './skills'
 import { CYBER_TAG, mostSensitive, sceneCondHolds, withVs } from './skills'
 import type { SeatFx } from './model'
-import { watchedNow } from './watch'
+import { watchedNow, recordingNow } from './watch'
 import { carriedMounts, holdsKey, lockOf } from './mount'
 
 // ---- 輸入 ----
@@ -705,6 +705,7 @@ export class Play {
       }
     }
     this.s.links = this.s.links.filter((x) => x.id !== l.id)
+    this.noteBreaks([l])
     this.line(w, l.to === w ? `${me}把「${l.name}」解開了。` : `${me}幫${who}把「${l.name}」解開了。`, 'mount.remove', { item: l.source, target: l.to, ...(check ? { degree: check.degree } : {}), ...(lock.locked && free && l.by !== w ? { key: lock.key } : {}) })
     if (check) this.beats[this.beats.length - 1]!.roll = check
   }
@@ -766,6 +767,62 @@ export class Play {
       }
       if (states.length > 0) seat.states = states
     }
+  }
+
+  // ---- 道具連接的特殊規則（0kn-S5 J）：斷開那一下、有人在看時骰子升級、短路 ----
+
+  /** 斷開的連接裡寫了 break_load 的道具連接：先記著，這一步做完（flushBreaks）再算戴的人多受的感載（結構先改完，再擲骰、可能高潮）。 */
+  private breaks: LinkRec[] = []
+  private noteBreaks(list: readonly LinkRec[]): void {
+    for (const l of list) if (l.kind === 'item' && sceneDefOf(this.k, 'item', l.source)?.def.break_load) this.breaks.push(l)
+  }
+  /** 把記著的斷開算掉：連接斷開的那一下，戴的人（連接的 to，還在這一圈才算）多受 break_load 的感載。 */
+  flushBreaks(): void {
+    let guard = 0
+    while (this.breaks.length > 0 && guard++ < 50) {
+      const l = this.breaks.shift()!
+      const die = sceneDefOf(this.k, 'item', l.source)?.def.break_load
+      if (this.ended || !die || !this.inCircle(l.to)) continue
+      const src = this.inCircle(l.by) ? l.by : l.to
+      const n = this.applyLoad(l.to, rollDie(this.dice, die), src, l.theirs)
+      this.line(src, `「${l.name}」斷開的那一下，${this.isPc(l.to) ? '你' : this.name(l.to)}又受了一下。`, 'link.break', { item: l.source, to: l.to, target_load: n })
+    }
+    this.breaks = []
+  }
+
+  /** 有人在看（或錄影開著）嗎：連接的骰升級（watched_up）與畫面都問這一個。 */
+  private watchedOrRecorded(): boolean { return watchedNow(this.k, this.state, this.s) || recordingNow(this.s) || (!this.solo && this.activeIds().length >= 3) }
+  /**
+   * 一條連接現在每回合的骰（my、their）：道具寫了 watched_up、而且現在有人在看（或錄影開著）時各升幾級，否則照連接上存的。畫面與每回合結算都問這一個。
+   * 單人的 audience 與三人以上的圈不算「有人在看」的升級條件以外的情形：這裡只看 watchedNow 與錄影。
+   */
+  linkDice(l: LinkRec): { my: Die; their: Die } {
+    const my = parseDice(l.link.my_load) ?? NO_DIE
+    const their = parseDice(l.link.their_load) ?? NO_DIE
+    const up = l.kind === 'item' ? sceneDefOf(this.k, 'item', l.source)?.def.watched_up : undefined
+    return up !== undefined && this.watchedOrRecorded() ? { my: bumpDie(my, up), their: bumpDie(their, up) } : { my, their }
+  }
+
+  /**
+   * 短路（misfire）：用出時擲一顆 sides 面的骰，自然 1 就短路。first_only 的道具這一場只擲第一次。
+   * 短路時：這一下的基本效果與連接都不算（行動點照花）、雙方各受 load、這道具掛著的連接拿掉、這一場不能再用；repair 是送修的錢（記進保養費）。
+   * 回傳 true 表示短路了（呼叫的人不再做這一下）。
+   */
+  private misfires(w: ActorId, t: ActorId, id: string, name: string, def: SceneDef): boolean {
+    const m = def.misfire
+    if (!m) return false
+    if (m.first_only && (this.s.tried ?? []).includes(id)) return false
+    if (m.first_only) this.s.tried = [...(this.s.tried ?? []), id]
+    const natural = this.dice.int(1, m.sides)
+    if (natural !== 1) return false
+    this.s.shorted = [...(this.s.shorted ?? []), id]
+    const gone = this.s.links.filter((l) => l.kind === 'item' && l.source === id)
+    this.s.links = this.s.links.filter((l) => !gone.includes(l))
+    const a = m.load && t !== w ? this.applyLoad(t, rollDie(this.dice, m.load), w) : 0
+    const b = m.load ? this.applyLoad(w, rollDie(this.dice, m.load), w) : 0
+    if (m.repair !== undefined) this.upkeep += m.repair
+    this.line(w, `「${name}」短路了，冒出一陣火花。這一場不能再用了。`, 'item.short', { id, to: t, target_load: a, my_load: b, natural, ...(m.repair !== undefined ? { repair: m.repair } : {}) })
+    return true
   }
 
   // ---- 感載、契合、主動權 ----
@@ -875,6 +932,7 @@ export class Play {
     // 掛載（0kn-S4）：預設高潮不拿掉，寫了 drop_on_climax 的掉下來
     for (const l of this.s.links.filter((x) => x.mount && x.to === target && sceneDefOf(this.k, 'item', x.source)?.def.mount?.drop_on_climax === true)) {
       this.s.links = this.s.links.filter((x) => x.id !== l.id)
+      this.noteBreaks([l])
       this.line(target, `「${l.name}」在高潮的時候掉了下來。`, 'mount.drop', { item: l.source, target })
     }
     // 被動的觸發「高潮時」（要看好喔、我不會認輸的）
@@ -986,6 +1044,7 @@ export class Play {
    */
   private install(w: ActorId, t: ActorId, kind: 'skill' | 'item', id: string, name: string, pair: Pair, spec: LinkRec['link'], def: SceneDef, pre = false): LinkRec {
     if (!def.mount) return this.addLink(w, t, kind, id, name, pair, spec, def.double)
+    this.noteBreaks(this.s.links.filter((l) => l.mount && l.source === id && l.to === t))
     this.s.links = this.s.links.filter((l) => !(l.mount && l.source === id && l.to === t))
     this.markMounted(t)
     if (t !== w && !pre) { const x = this.pairIdOf(w, t); if (x !== null) this.s.pairs[x] = { ...this.s.pairs[x]!, hand: true } }
@@ -1021,8 +1080,10 @@ export class Play {
 
   /** 建立一條連接：兩端被佔著的那幾條中斷（一個部位同時只能有一條；double 的例外見 breakingLinks）。 */
   addLink(w: ActorId, t: ActorId, kind: LinkRec['kind'], source: string, name: string, pair: Pair, link: LinkRec['link'], double = false, rebuilt = false, mount = false): LinkRec {
-    const broken = new Set(this.breakingLinks(w, t, pair, double, mount).map((l) => l.id))
+    const cut = this.breakingLinks(w, t, pair, double, mount)
+    const broken = new Set(cut.map((l) => l.id))
     this.s.links = this.s.links.filter((l) => !broken.has(l.id))
+    this.noteBreaks(cut)
     this.s.link_seq += 1
     const rec: LinkRec = { id: this.s.link_seq, by: w, to: t, kind, source, name, mine: pair.mine, theirs: pair.theirs, link: clone(link), round: this.s.round, ...(double ? { double: true as const } : {}), ...(mount ? { mount: true as const } : {}) }
     // 共鳴 first_link_fit：這個人這一場建立的第一條有持續效果的連接（技能或道具；說話的連接沒有持續值），持續的契合多 n（精簡版切換體位重接時不再加）
@@ -1194,6 +1255,16 @@ export class Play {
   }
 
   /** 叫人過來的原因：一條一句；空的就是叫得了（成不成功另外擲）。 */
+  /** 主角背包裡讓叫人免檢定的道具（scene.call_free）：它的 needs 對被叫的人成立的第一件；沒有是 undefined。 */
+  freeCallItem(who: ActorId): { id: string; name: string } | undefined {
+    for (const e of this.state.inventory) {
+      if (e.qty <= 0) continue
+      const info = sceneDefOf(this.k, 'item', e.id)
+      if (info?.def.call_free && this.needBlocks(this.s.pc, info.def, who).length === 0) return { id: e.id, name: info.name }
+    }
+    return undefined
+  }
+
   callBlocks(who: ActorId): string[] {
     if (this.s.mode !== 'full') return ['精簡版不分圈：叫不了別圈的人，請在設定裡切到完整版。']
     const c = this.s.circles.find((x) => x.people.includes(who))
@@ -1346,6 +1417,8 @@ export class Play {
         if (info.def.use === 'reaction') return [...out.filter((x) => !x.startsWith('行動點不夠')), `「${info.name}」是反應的技能：時機到了自己會用上。`]
         if (input.kind === 'skill' && !knownSkills(this.k, this.state, w).includes(input.id)) out.push(`${me}還沒有學會「${info.name}」。`)
         if (input.kind === 'item' && !(this.isPc(w) && this.state.inventory.some((x) => x.id === input.id && x.qty > 0))) out.push(`你身上沒有「${info.name}」。`)
+        // 短路了（0kn-S5 misfire）：這一場不能再用
+        if (input.kind === 'item' && (this.s.shorted ?? []).includes(input.id)) out.push(`「${info.name}」短路了，這一場不能再用。`)
         // 單人：資料的 solo 欄位（沒寫：道具 ok、技能 no）；audience 要這一場有人在看
         if (this.solo) {
           const gate = soloGate(info.def, input.kind)
@@ -1690,6 +1763,8 @@ export class Play {
     if (!pre) this.spend(w, def.ap)
     // 次數只在有用到的資料上記（每場、每回合的上限、每個對象一次、落款、借過一下）：其他的連接技能座位照舊
     if (!pre && (def.limit || def.once_per_target || def.mark !== undefined || def.favorite)) this.markUsed(w, id, t)
+    // 短路（0kn-S5）：預裝接回不擲
+    if (!pre && kind === 'item' && this.misfires(w, t, id, info.name, def)) return
     const roll = this.roller(w)
     const their = roll(def.on_use.their_load)
     const mine = roll(def.on_use.my_load)
@@ -1817,6 +1892,7 @@ export class Play {
     const def = info.def
     const cand = candOf(def, info.tag)
     if (!pre) this.spend(w, def.ap)
+    if (!pre && kind === 'item' && this.misfires(w, w, id, info.name, def)) return
     const roll = this.roller(w)
     const their = roll(def.on_use.their_load)
     const mine = cand ? 0 : roll(def.on_use.my_load)
@@ -1921,7 +1997,11 @@ export class Play {
     }, said)
     if (check) this.beats[this.beats.length - 1]!.roll = check
     // 被動「說話時」（用這個聲音叫你：戴著 SKIN 時對方感載 +1d6）
-    if (!this.solo) this.fire(w, 'talk', t)
+    if (!this.solo) {
+      this.fire(w, 'talk', t)
+      // 被動「別人說話時」（0kn-S5 heard；監聽頸圈）：這一圈別的每個人，各以說話的人為對象
+      for (const x of this.activeOthers(w)) this.fire(x, 'heard', w)
+    }
   }
 
   /**
@@ -1982,6 +2062,7 @@ export class Play {
       const pose = this.poses.find((x) => x.id === id)!
       const old = this.s.links.filter((l) => !kept.includes(l))
       this.s.links = [...kept]
+      this.noteBreaks(old)
       this.enterPose(pose)
       this.line(w, `${this.isPc(w) ? '你' : this.name(w)}換成${pose.name}，重新找位置${kept.length > 0 ? '；多出來的部位還連著' : ''}。`, 'switch', { position: id, ...(kept.length > 0 ? { kept: kept.length } : {}) })
       if (this.s.mode === 'simple') this.relink(old)
@@ -1990,6 +2071,7 @@ export class Play {
     const next = this.k.content.require<PositionEntry>(POSITION_KIND, id)
     const old = this.s.links.filter((l) => !kept.includes(l))
     this.s.links = [...kept]
+    this.noteBreaks(old)
     this.enter(next, w)
     this.line(w, `${this.isPc(w) ? '你' : this.name(w)}換成${next.name}，重新找位置${kept.length > 0 ? '；多出來的部位還連著' : ''}。`, 'switch', { position: id, ...(kept.length > 0 ? { kept: kept.length } : {}) })
     if (this.s.mode === 'simple') this.relink(old)
@@ -2006,6 +2088,7 @@ export class Play {
     if (ids.length < 2) return
     const w = this.decider()
     const next = this.positionFor(ids)
+    this.noteBreaks(this.s.links.filter((l) => !l.mount))
     this.s.links = this.s.links.filter((l) => l.mount)
     if (next) this.enter(next, w)
     else this.s.roles = {}
@@ -2016,6 +2099,7 @@ export class Play {
     const seat = this.seat(id)
     seat.out = true
     // 掛載不斷（0kn-S4）：戴的人退出了，東西還掛在他身上
+    this.noteBreaks(this.s.links.filter((l) => !l.mount && l.by === id && l.to !== id))
     this.s.links = this.s.links.filter((l) => l.mount || (l.by !== id && l.to !== id))
     delete this.s.roles[id]
     if (this.activeOthers(this.s.pc).length === 0) {
@@ -2084,7 +2168,10 @@ export class Play {
     let ok: boolean
     let degree: string | undefined
     let check: ReturnType<typeof makeCheck> | null = null
+    // 搖鈴（0kn-S5 call_free）：背包裡有這種道具、它的 needs 對被叫的人成立：不用說話檢定
+    const bell = sure ? undefined : this.freeCallItem(who)
     if (sure) ok = true
+    else if (bell) ok = true
     else if (typeof this.talkEnv?.[s.pc]?.agree === 'boolean') ok = this.talkEnv[s.pc]!.agree!
     else {
       check = this.talkCheck(s.pc)
@@ -2101,8 +2188,9 @@ export class Play {
     delete circle.climax[who]
     s.seats.push(this.newSeat(who, climax))
     s.pairs[who] = this.freshPair(who)
+    this.noteBreaks(s.links.filter((l) => !l.mount))
     s.links = s.links.filter((l) => l.mount)
-    this.line(s.pc, `你把${this.name(who)}叫了過來，重新找位置。`, 'call', { who, ok: true, ...(degree ? { degree } : {}) })
+    this.line(s.pc, bell ? `你搖了「${bell.name}」，${this.name(who)}就過來了，重新找位置。` : `你把${this.name(who)}叫了過來，重新找位置。`, 'call', { who, ok: true, ...(degree ? { degree } : {}), ...(bell ? { bell: bell.id } : {}) })
     if (check) this.beats[this.beats.length - 1]!.roll = check
     this.reposition()
     this.attachCarried([who])
@@ -2134,6 +2222,7 @@ export class Play {
   perform(w: ActorId, input: SceneInput): void {
     const t0 = this.trace.length
     this.performInner(w, input)
+    this.flushBreaks()
     this.mainFirst(t0)
   }
 
@@ -2388,6 +2477,7 @@ export class Play {
     } finally {
       this.settling = false
     }
+    this.flushBreaks()
   }
 
   private settleRoundInner(): void {
@@ -2405,8 +2495,9 @@ export class Play {
       const by = l.mount && !this.inCircle(l.by) ? l.to : l.by
       this.ctx = this.ctxOf(by, l.to)
       // 部位的加成與說話的連接多的骰（bonus；M7-night-skills）
-      const their = rollDie(this.dice, parseDice(l.link.their_load) ?? NO_DIE) + (l.bonus ? this.rollAll(l.bonus) : 0)
-      const mine = rollDie(this.dice, parseDice(l.link.my_load) ?? NO_DIE)
+      const dd = this.linkDice(l)
+      const their = rollDie(this.dice, dd.their) + (l.bonus ? this.rollAll(l.bonus) : 0)
+      const mine = rollDie(this.dice, dd.my)
       this.applyLoad(l.to, half(l.to, their), by, l.theirs)
       this.applyLoad(by, half(by, mine), by, by === l.to ? undefined : l.mine)
       if (l.link.fit) this.addFit(l.link.fit, by, this.ctx ?? undefined)

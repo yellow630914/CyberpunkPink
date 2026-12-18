@@ -43,6 +43,8 @@ const revealed = computed(() => (props.person.revealed ?? []).map(label))
 const chipTitle = (c: ChipView): string | undefined => [c.reason, c.revealed ? '已經揭開。' : '', c.focus ? '只看這裡指著的部位。' : '', c.mount ? `掛著「${c.mount.name}」${c.mount.locked ? '（鎖著）' : ''}。` : ''].filter(Boolean).join('') || undefined
 /** 身上掛著的東西（引擎的 PersonView.mounts；0kn-S4）：名字、掛在哪、鎖著嗎；沒有的人沒有這個鍵 */
 const mounts = computed(() => props.person.mounts ?? [])
+/** 鏡頭開著的狀態（引擎的 PersonView.states 裡帶 camera 的；0kn-S5）：算有人在看、也算錄影開著；沒有的人沒有這個鍵 */
+const cameras = computed(() => (props.person.states ?? []).filter((x) => x.camera))
 </script>
 
 <template>
@@ -73,6 +75,7 @@ const mounts = computed(() => props.person.mounts ?? [])
       <button v-for="c in chips" :key="c.id" type="button" class="pt" :class="[c.state, c.pick, { 'is-unavailable': c.pick === 'no', rev: c.revealed, foc: c.focus, mnt: !!c.mount }]" :data-mount-part="c.mount ? c.mount.name : undefined" :data-part="`${who}:${c.id}`" :title="chipTitle(c)" @click="emit('part', c.id)">{{ c.label }}</button>
     </div>
     <div v-if="mounts.length" class="stn" data-person-mounts><span class="k">掛著</span><span v-for="m in mounts" :key="m.item" class="tag" :data-mount="m.item" :title="`掛在${label(m.part)}`">{{ m.name }}<template v-if="m.locked">・鎖著</template></span></div>
+    <div v-if="cameras.length" class="stn" data-person-camera><span class="k">鏡頭</span><span v-for="c in cameras" :key="c.id" class="tag" :data-camera="c.id" title="鏡頭開著：算有人在看，也算錄影開著。">{{ c.name }}・開著</span></div>
     <small v-if="!simple && (revealed.length || person.focus)" class="seen" data-seen>
       <template v-if="revealed.length">揭開：{{ revealed.join('、') }}</template><template v-if="revealed.length && person.focus">・</template><template v-if="person.focus">只看：{{ label(person.focus.id) }}</template>
     </small>
