@@ -34,6 +34,7 @@ from lib.style_ids import style_id  # noqa: E402
 from world_common import strip_dev_refs  # noqa: E402
 import consumables  # noqa: E402  0el：戰鬥消耗品、彈藥的 use／標籤／ammo 對照表
 import armor_extra  # noqa: E402  0ep：護甲設計圖的 quick、conceal、long、免疫
+import mech_traits  # noqa: E402  0kq-XA2：機甲骨架的 traits、links、desc
 import accessories  # noqa: E402  0ep：飾品的 style 值與 effects
 import desc_align  # noqa: E402  0ib：說明對齊實作
 import quirks  # noqa: E402  0ib：怪癖（暫定）
@@ -1211,7 +1212,7 @@ def construct_clean(s: str) -> str:
 
 
 def construct_desc(raw: dict, grade: int) -> str:
-    """構裝的說明（0ir：背包點開要寫它做什麼）：設計書那一列的「特性」或「效果」，III 級起接上進階、IV 級接上終極。
+    """構裝的說明（0ir：背包點開要寫它做什麼）：設計書那一列的「特性」或「效果」，III 級起接上進階（深檔以上才算）、IV 級接上終極（全檔才算）。
     原文就是說明，只去掉出處括號；「—」或空的欄不寫。"""
     parts: list[str] = []
     for k in ('特性', '效果'):
@@ -1219,7 +1220,8 @@ def construct_desc(raw: dict, grade: int) -> str:
         if v and v != '—':
             parts.append(v)
             break
-    for k, need, lab in (('進階', 3, 'III 級起'), ('終極', 4, 'IV 級')):
+    # 進階在深檔以上才算、終極在全檔才算（引擎的 blocksAt；0ku-1：說明只寫 III 級起，玩家在標準檔看不到效果）
+    for k, need, lab in (('進階', 3, 'III 級起（深檔以上）'), ('終極', 4, 'IV 級（全檔）')):
         v = construct_clean(raw.get(k, ''))
         if grade >= need and v and v != '—':
             parts.append(f'{lab}：{v}')
@@ -1619,7 +1621,16 @@ def do_mech_frame(c: Ctx, row: Row, state: dict) -> None:
         if stock:
             e['stock'] = stock
         e['_raw']['特性'] = txt(row.get('特性'))
+        mt = mech_traits.fields_of(sid)   # 0kq-XA2：招牌 traits、連結量 links、說明 desc
+        if mt:
+            e.update(copy.deepcopy(mt))
+            if i == 0:   # 「特性」欄裡引擎做不到、沒有放進說明的句子（同一系列只報一次）
+                for dsid, text, why in mech_traits.DROPPED:
+                    if dsid == sid:
+                        c.u('mech_frame', ids[i], 'engine-gap', row.line, text, why)
         c.add('mech_frame', e, row)
+        if mt and ids[i] in c.src['mech_frame']:
+            c.src['mech_frame'][ids[i]]['traits_basis'] = f'{mech_traits.DOC} {mech_traits.SEC}'
 
 
 def parse_stock(cell: str, weapons: dict):

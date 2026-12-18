@@ -262,9 +262,15 @@ export const modEntry = (k: Pick<Kernel, 'content'>, id: string): VehicleModEntr
   k.content.hasKind(MOD_KIND) && k.content.has(MOD_KIND, id) ? k.content.get<VehicleModEntry>(MOD_KIND, id) : undefined
 export const shopEntries = (k: Pick<Kernel, 'content'>): VehicleShopEntry[] => (k.content.hasKind(SHOP_KIND) ? k.content.list<VehicleShopEntry>(SHOP_KIND) : [])
 
+/** 背包裡的東西不只物品：設計圖（武器框、護甲）、零件、構裝、SKIN、快駭、甲板都有名字，不露代號（0ku-1；和 home 的儲物同一個寫法，功能之間不互相 import）。 */
+const NAME_KINDS = ['item', 'blueprint', 'part', 'construct', 'skin', 'quickhack', 'deck'] as const
 export const itemName = (k: Pick<Kernel, 'content'>, id: string): string => {
-  const n = k.content.hasKind('item') && k.content.has('item', id) ? (k.content.get('item', id) as { name?: unknown }).name : undefined
-  return typeof n === 'string' && n ? n : id
+  for (const kind of NAME_KINDS) {
+    if (!k.content.hasKind(kind) || !k.content.has(kind, id)) continue
+    const n = (k.content.get(kind, id) as { name?: unknown }).name
+    if (typeof n === 'string' && n) return n
+  }
+  return id
 }
 
 /** 這台車載不載得下機甲：資料明寫的照寫；沒寫時機車不行，汽車與浮空車可以。 */

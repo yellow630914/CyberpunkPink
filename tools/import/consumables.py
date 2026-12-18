@@ -115,7 +115,7 @@ _put('it_wake_up', f'{SEC_CONS} 表列 it_wake_up；示意世界 items.json 的 
 # 爆裂 ＝ 破片、祝融、電磁手雷、炸藥（5.2 節「爆裂物一律違禁」那幾種）；蜜桃霧、聖餐霧、閃光彈照「霧與閃光 0」不寫 cover_mult。
 _DICE_GAP = ('ambiguous', '傷害骰 N d6',
              '表上的骰數照寫；引擎對熱能與電磁類型另外少一顆（COMBAT_SYSTEM 第 4 節，傷害類型規則 dice −1），所以實際擲出的是表上數字 −1。'
-             '表上的數字是「擲出的」還是「基礎骰」設計書沒寫明；留給平衡階段與總指揮決定（要擲出表上的數字，這幾件的 dice 各 +1）')
+             '表上的數字是「擲出的」還是「基礎骰」設計書沒寫明；留給平衡階段與總指揮決定（要擲出表上的數字，這幾件的 dice 各 +1）。0kq-XA2：ITEMS 3.28 的說明骰數已改成實際擲出的（表上 −1，最少 1 顆），資料的 dice 沒動')
 
 
 def _throw(item_id: str, basis: str, dice: list, *, type_=None, hit=None, cover_mult=None, on_hit=None, gaps=None) -> None:

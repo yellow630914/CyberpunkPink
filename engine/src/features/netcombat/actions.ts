@@ -224,15 +224,22 @@ const refill: BattleActionDef = {
   },
 }
 
+/** 這一把武器構裝檔位不夠（min_gear）現在拿起來也用不了：換上去之前就擋（0ku-1）。回傳原因句，夠用回 undefined。 */
+function gearLockOf(u: BattleUnit, w: { name: string; traits: string[] }): string | undefined {
+  const min = w.traits.find((t) => t.startsWith('min_gear:'))?.slice('min_gear:'.length)
+  return min && !gearOk(u, min) ? `${constructLabel(w.name)}${gearShort(u, min)}，現在換上去也用不了。` : undefined
+}
+
 const swap: BattleActionDef = {
   id: 'net_swap', owner: OWNER, name: SWAP_NAME, desc: '把手上拿的武器構裝換成另一個；不指定的話換到下一個沒有破損的。',
   group: 'supply', icon: 'swap', order: 2, target: 'none', modes: MODES,
   cost: (view) => ({ ap: netcombatRules(view.k).ap.swap }),
-  blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? ['其他的武器構裝都破損了。'] : []),
+  blocks: (_v, u) => (u.weapons.length < 2 ? ['只有一個武器構裝。'] : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id)) ? ['其他的武器構裝都破損了。']
+    : u.weapons.every((w, i) => i === u.wield || brokenOf(u).includes(w.id) || gearLockOf(u, w)) ? ['其他的武器構裝檔位不夠，現在換不上去（先在技能圈換檔）。'] : []),
   // 換得過去的只有一個時沒有東西可選：不出選項，介面直接送出（0i9；按下去要馬上換，不是先停在選單上）
-  picks: (_v, u): BattlePick[] => (u.weapons.filter((w, i) => i !== u.wield && !brokenOf(u).includes(w.id)).length < 2 ? [] : [{
+  picks: (_v, u): BattlePick[] => (u.weapons.filter((w, i) => i !== u.wield && !brokenOf(u).includes(w.id) && !gearLockOf(u, w)).length < 2 ? [] : [{
     key: 'weapon', label: '換上哪一個', kind: 'choice', required: false,
-    options: u.weapons.map((w, i) => ({ value: i, label: w.name, blocks: i === u.wield ? ['這一個已經拿在手上。'] : brokenOf(u).includes(w.id) ? ['這一個破損了，戰鬥結束前用不了。'] : [] })),
+    options: u.weapons.map((w, i) => ({ value: i, label: w.name, blocks: i === u.wield ? ['這一個已經拿在手上。'] : brokenOf(u).includes(w.id) ? ['這一個破損了，戰鬥結束前用不了。'] : gearLockOf(u, w) ? [gearLockOf(u, w)!] : [] })),
   }]),
   run: (run, u, _t, input) => {
     const broken = brokenOf(u)
@@ -241,17 +248,19 @@ const swap: BattleActionDef = {
     if (want !== undefined) {
       if (typeof want !== 'number' || !Number.isInteger(want) || want < 0 || want >= u.weapons.length || want === u.wield) throw new BattleBlocked(['沒有這個構裝。'])
       if (broken.includes(u.weapons[want]!.id)) throw new BattleBlocked(['這一個破損了，戰鬥結束前用不了。'])
+      const lock = gearLockOf(u, u.weapons[want]!)
+      if (lock) throw new BattleBlocked([lock])
       to = want
     } else {
       for (let i = 1; i < u.weapons.length; i++) {
         const at = (u.wield + i) % u.weapons.length
-        if (!broken.includes(u.weapons[at]!.id)) {
+        if (!broken.includes(u.weapons[at]!.id) && !gearLockOf(u, u.weapons[at]!)) {
           to = at
           break
         }
       }
     }
-    if (to === undefined) throw new BattleBlocked(['其他的武器構裝都破損了。'])
+    if (to === undefined) throw new BattleBlocked(['其他的武器構裝都破損了，或檔位不夠。'])
     u.wield = to
     run.say(`${u.name} 換上${constructLabel(u.weapons[to]!.name)}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
   },
@@ -259,7 +268,7 @@ const swap: BattleActionDef = {
   aiScore: (_view, u) => {
     const w = wielded(u)
     if (!w || !brokenOf(u).includes(w.id)) return null
-    return u.weapons.some((x, i) => i !== u.wield && !brokenOf(u).includes(x.id)) ? 2.5 : null
+    return u.weapons.some((x, i) => i !== u.wield && !brokenOf(u).includes(x.id) && !gearLockOf(u, x)) ? 2.5 : null
   },
 }
 

@@ -763,8 +763,10 @@ export class Play {
    */
   private toyExtras(w: ActorId, t: ActorId, def: SceneDef, itemId: string): void {
     if (def.adds_parts) {
-      const seat = this.seat(w)
-      for (const part of def.adds_parts) if (!this.partsOf(w).includes(part)) seat.parts_extra = [...(seat.parts_extra ?? []), part]
+      // 掛載的道具（活尾、肌電尾巴）多出來的部位是戴的人（掛著的那一個）的；自己的部位（觸手、附加）才是用的人的（0ku-1）
+      const owner = def.mount && t !== w && this.inCircle(t) && !def.adds_parts.some((part) => def.my_part.includes(part)) ? t : w
+      const seat = this.seat(owner)
+      for (const part of def.adds_parts) if (!this.partsOf(owner).includes(part)) seat.parts_extra = [...(seat.parts_extra ?? []), part]
     }
     if (def.part_sense) {
       const who = def.their_part.length > 0 || !isNoDie(def.on_use.their_load) ? t : w
@@ -1460,6 +1462,8 @@ export class Play {
           if (fresh > 0 && have.length + fresh > STATES_MAX) out.push(`${this.isPc(t) ? '你' : this.name(t)}身上已經有 ${have.length} 個狀態了，最多 ${STATES_MAX} 個。`)
         }
         out.push(...this.limitBlocks(w, input.id, info.def.limit))
+        // 掛載的道具已經掛在他身上了：再用一次只是把同一條換掉，白花行動點（0ku-1）
+        if (input.kind === 'item' && info.def.mount && this.s.links.some((l) => l.mount && l.source === input.id && l.to === t)) out.push(`「${info.name}」已經掛在${this.isPc(t) ? '你' : this.name(t)}身上了。`)
         if (info.def.ud) {
           out.push(...this.useBlocks(w, t, input, info.name, info.def.ud))
           break

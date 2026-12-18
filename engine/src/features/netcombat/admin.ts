@@ -431,7 +431,8 @@ const markAction = adminAction({
     const count = adminCalc(view, u, 'mark').targets
     return Array.from({ length: Math.max(0, count - 1) }, (_, i): BattlePick => ({
       key: `also_${i + 1}`, label: `另一個要標記的敵人（第 ${i + 2} 個）`, kind: 'foe', required: false,
-      options: unitsOf(view.battle, otherSide(u.side)).map((t) => ({ value: t.id, label: t.name, blocks: markOf(t)?.side === u.side ? [`${t.name}已經被標記了。`] : [], at: { unit: t.id } as BattleTarget })),
+      // 兩個同名的敵人要分得出來：名字後面寫站在第幾格（0ku-1）
+      options: unitsOf(view.battle, otherSide(u.side)).map((t) => ({ value: t.id, label: `${t.name}（第 ${t.slot} 格）`, blocks: markOf(t)?.side === u.side ? [`${t.name}（第 ${t.slot} 格）已經被標記了。`] : [], at: { unit: t.id } as BattleTarget })),
     }))
   },
   run: (run, u, target, input, n) => {

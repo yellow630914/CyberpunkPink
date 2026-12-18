@@ -359,6 +359,12 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   // 以前說明寫了效果、下面卻又寫「沒有額外的效果」（0ip-B）
   if ((it.tags ?? []).includes('restraint')) uses.push(`放進快取格：戰鬥中的「制伏」用它代替束帶，${it.consumable === false ? '可重複使用，不會用掉' : '用一次就沒了'}`)
   if (it.drone) uses.push(`無人機：${DRONE_NAME[it.drone.kind] ?? it.drone.kind}・${it.drone.grade} 級${it.drone.net ? '（內海的守衛程式）' : ''}${it.drone.ram ? `，RAM ${it.drone.ram}` : ''}`)
+  // 成人道具只在成人場景裡用（場景的「道具」）；背包與角色頁沒有另外的「戴上」「掛上」入口（0ku-1：玩家找不到在哪裡掛活尾）
+  const sceneDef = (it as { scene?: { mount?: unknown } }).scene
+  if (sceneDef !== undefined) {
+    uses.push('在成人場景裡用（場景的「道具」選單）；背包與角色頁沒有另外的戴上、掛上。')
+    if (sceneDef.mount) uses.push('用在對方身上就掛在他的部位上：場景結束後留在他身上，下一場自動接回。')
+  }
   const tags = (it.tags ?? []).map((t) => itemTagName(t, (id) => names.content('tendency_tag', id))).filter((t): t is string => t !== null)
   const toy = (it as { scene?: unknown }).scene !== undefined
   const alias = toyAlias(it)

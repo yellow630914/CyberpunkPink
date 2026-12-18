@@ -64,6 +64,7 @@
 
 ## 沒有標記但要讓使用者知道的
 
+- （0kq-XA2 已處理，見 `dev/work/0kq-XA2.md`：濾心、喉當、藏刃、急救帶、白手套裝甲女僕服用現有效果補上；機甲骨架特性補匯入；「電量」說明句刪掉；投擲物 9 件骰數說明改成實際。）
 - 構裝、快駭、載具、機甲：0km（W1～W19）已做完，剩下的只有 dev/work/0km-plan.md 附錄列的近似（IV 先扣再退、熱度近似觀看數等）；載具暗格已自標「引擎不讀」。不重複列。
 - 機甲骨架簽名特性（tough、show、spirit、external_link、unstable、echo_takeover、open_deep、unhackable_frame）引擎已實作（features/mech/traits.ts），但正式包的 mech_frame 條目沒有 `traits` 也沒有 `desc`（規格的「特性」欄從沒匯入）。這是資料缺口，不是說明寫了卻沒生效，所以沒有可標記的句子；建議由使用者決定是否補匯入。
 - 零件統計 key `charge`、`output`、非甲板的 `firewall`／`ram_max`／`ram_regen` 沒有任何讀取處（PART_STAT_UNREAD）；零件 trait `self_heal`、`data_return`、`quirk` 沒有讀取處。零件沒有玩家看得到的說明句，所以只記錄不標記。

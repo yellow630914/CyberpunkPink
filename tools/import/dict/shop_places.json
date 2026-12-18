@@ -126,6 +126,14 @@
     "b_oldport_pier/F3": {
       "fixed": ["it_grilled_fish_skewer", "it_fresh_fish"],
       "basis": "店名「魚市」（SITES 碼頭 b_oldport_pier）：市場攤販的基本款沒有魚；補兩樣 I 級便宜魚類食物（烤魚串 C$6、鮮魚 C$10，ITEMS 5.2 日用品；0hu-2，使用者 2026-12-11 裁決）。不改店名（暫定）"
+    },
+    "b_sakuramachi_theater/F3": {
+      "fixed": ["acc_brooch_camera", "acc_hair_clip_mic"],
+      "basis": "0ku-1（r40 重驗：胸針鏡頭、髮飾麥克風店裡找不到）：兩件飾品在服飾店的商品池裡（約 340 件抽 14～17 種，一天抽到的機率約 4%），玩家等於買不到。ITEMS 7.2：胸針鏡頭（萬華鏡）、髮飾麥克風（偶像、櫻町系）；周邊商場（櫻町・劇場通）固定上架。價 300、180"
+    },
+    "b_kabuki42_upper/F6": {
+      "fixed": ["acc_brooch_camera", "acc_hair_clip_mic"],
+      "basis": "0ku-1：同上，四十二番街・上城段的精品店也固定上架（兩件都是 II 級自由的飾品）"
     }
   }
 }

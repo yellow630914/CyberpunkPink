@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { withoutGradeMark } from '../lib/gearView'
+import { bagEntries, withOtherKinds, withoutGradeMark } from '../lib/gearView'
+import { wearerNames } from '../lib/wearers'
 import { brandName } from '../lib/displayName'
 import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
@@ -27,7 +28,6 @@ const view = computed(() => e.vehicles.view())
 const shop = computed(() => view.value.shop)
 const owned = computed(() => view.value.owned)
 const slots = computed(() => e.vehicles.modSlots())
-const nameOf = (id: string): string => e.contentName('item', id) ?? id
 
 /** 做一件事：被擋下與成功的句子都是引擎的 */
 function say(r: { why: string | null; lines: string[] }) {
@@ -43,7 +43,14 @@ const targetOf = (modId: string): string => target.value[modId] ?? view.value.ac
 // ---- 我的車 ----
 const open = ref<string | null>(null)
 const stash = computed(() => (open.value ? e.vehicles.stash(open.value) ?? [] : []))
-const bag = computed(() => e.gear.inventory().filter((s) => s.qty > 0))
+// 背包的清單和背包畫面同一個來源（bagEntries：構裝、設計圖、零件都顯示名字，不露代號；SKIN 不列）；
+// 夥伴穿著、帶著的（整疊或其中幾件）不列：那是他們的東西，不能放進我的後車廂（0ku-1）
+const look = withOtherKinds(e.gear.look, e.contentName, e.deck.construct)
+const wearers = computed(() => wearerNames({ roster: e.people.roster, dress: e.gear.dress }))
+const bag = computed(() => bagEntries(look, e.gear.inventory())
+  .map((x) => ({ ...x, qty: x.qty - (x.what !== null ? (wearers.value.get(x.what)?.length ?? 0) : 0) }))
+  .filter((x) => x.qty > 0)
+  .map((x, i) => ({ ...x, rowKey: `${x.key}#${i}` })))
 const stackOf = (s: { data?: Record<string, unknown> }): string | undefined => (typeof s.data?.uid === 'string' ? s.data.uid : undefined)
 const putReq = (uid: string, s: { id: string; data?: Record<string, unknown> }, qty: number) => ({ uid, put: { item: s.id, ...(stackOf(s) ? { stack: stackOf(s) } : {}), qty } })
 const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?? null)
@@ -143,10 +150,10 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
         <div class="cols">
           <div v-if="!openOwned.missing" class="col" data-stash-bag>
             <p class="k">背包</p>
-            <div v-for="(s, i) in bag" :key="s.id + (stackOf(s) ?? '') + i" class="it">
-              <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}</span>
-              <ReasonButton sm :reason="e.vehicles.stashBlock(putReq(openOwned.uid, s, 1))" :data-put="s.id" @go="say(e.vehicles.stashDo(putReq(openOwned.uid, s, 1)))">放 1</ReasonButton>
-              <ReasonButton v-if="s.qty > 1" sm :reason="e.vehicles.stashBlock(putReq(openOwned.uid, s, s.qty))" :data-put-all="s.id" @go="say(e.vehicles.stashDo(putReq(openOwned.uid, s, s.qty)))">全放</ReasonButton>
+            <div v-for="s in bag" :key="s.rowKey" class="it">
+              <span class="nm">{{ s.name }} ×{{ s.qty }}</span>
+              <ReasonButton sm :reason="e.vehicles.stashBlock(putReq(openOwned.uid, s.stack, 1))" :data-put="s.stack.id" @go="say(e.vehicles.stashDo(putReq(openOwned.uid, s.stack, 1)))">放 1</ReasonButton>
+              <ReasonButton v-if="s.qty > 1" sm :reason="e.vehicles.stashBlock(putReq(openOwned.uid, s.stack, s.qty))" :data-put-all="s.stack.id" @go="say(e.vehicles.stashDo(putReq(openOwned.uid, s.stack, s.qty)))">全放</ReasonButton>
             </div>
             <div v-if="!bag.length" class="empty-note">背包是空的。</div>
           </div>

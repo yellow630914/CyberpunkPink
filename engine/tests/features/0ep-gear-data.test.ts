@@ -68,10 +68,10 @@ describe('0ep：飾品', () => {
     expect(ACC.find((a) => a.id === 'acc_leather_collar')!.style).toEqual({ tag: 'goth', value: 1 })
   })
 
-  it('effects：0ep 的那七件，照規格的數字；0km-W14 另外加了條件、親和、飾品的條件被動；0km-CV 加了胸針鏡頭與髮飾麥克風的 stat（表上有條件的那幾件，細節在 0km-W14 的測試）', () => {
+  it('effects：0ep 的那七件，照規格的數字；0km-W14 另外加了條件、親和、飾品的條件被動；0km-CV 加了胸針鏡頭與髮飾麥克風的 stat；0kq-XA2 加了喉當的要害門檻與藏刃、急救帶的被動狀態（表上有條件的那幾件，細節在 0km-W14 的測試）', () => {
     const withEffects = ACC.filter((a) => a.effects).map((a) => a.id).sort()
     const W14 = ['acc_coin_waist_chain', 'acc_collab_thigh_highs', 'acc_couture_garter_belt', 'acc_gold_cufflinks', 'acc_guild_bronze_badge', 'acc_hologram_bowtie', 'acc_hologram_ring', 'acc_idol_hairpin', 'acc_kunlun_yingluo', 'acc_masterless_collar', 'acc_oldport_pearl', 'acc_port_cover_choker', 'acc_shield_arm_band', 'acc_streamer_bracelet', 'acc_tokkou_armband']
-    expect(withEffects).toEqual([...W14, 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_brooch_camera', 'acc_hair_clip_mic', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar'].sort())
+    expect(withEffects).toEqual([...W14, 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_brooch_camera', 'acc_hair_clip_mic', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar', 'acc_cutproof_collar', 'acc_sheath_leg_band', 'acc_injector_leg_band'].sort())   // 0kq-XA2：喉當、藏刃、急救帶用現有效果補上
     const e = (id: string) => ACC.find((a) => a.id === id)!.effects
     expect(e('acc_emg_leg_band')).toEqual([{ mod: 'initiative', amount: 3 }]) // 先攻 +3
     expect(e('acc_pheromone_collar')).toEqual([{ check: { skills: ['seduce'] }, amount: 1 }]) // 誘惑 +1

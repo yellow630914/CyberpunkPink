@@ -39,6 +39,10 @@ SHELL_SLEEP_PCT = 5
 CAT_PAWS = ('cyb_cat_paw_mod1', 'cyb_cat_paw_mod2', 'cyb_cat_paw_mod3')
 CAT_PAW_LOAD = 4
 
+# 0kq-XA2：濾心（合成的肝與腎）的近似：每吃一劑藥，成癮的增加少 1 點（至少還是 1 點；衍生數值 addiction_gain，features/drugs/dose.ts 讀）
+FILTER_CORES = ('cyb_filter_core_200', 'cyb_filter_core_300')
+FILTER_ADDICTION = -1
+
 
 def _cat_paw(eid: str) -> dict:
     return {'actions': [{'id': 'cyber_claw_burst_' + eid[4:], 'name': '爪爆發', 'icon': 'melee', 'ap': 0, 'uses': {'battle': 1},
@@ -97,6 +101,8 @@ def _effects(eid: str) -> list[dict]:
         out.append({'check': {'tags': ['flee']}, 'amount': 1})
     if eid in ('cyb_second_heart_bloom', 'cyb_second_heart_fruit'):   # 「生命上限 +5」
         out.append({'stat': 'max_hp', 'amount': 5})
+    if eid in FILTER_CORES:   # 0kq-XA2：濾心「合成的肝與腎」近似成每一劑藥的成癮少 1 點（衍生數值 addiction_gain −1；features/drugs/dose.ts：每一劑 max(1, per_dose＋addiction_gain)）
+        out.append({'stat': 'addiction_gain', 'amount': FILTER_ADDICTION, 'label': '合成的肝與腎'})
     return out
 
 
@@ -236,7 +242,8 @@ LEDGER: list[tuple[tuple[str, ...], list[tuple[str, str, str]]]] = [
      [('藥泵格（100、200、腺囊 1 格；300 2 格）：放一劑藥，不占快取格，從藥泵用藥不花行動點', 'field:battle', 'battle.pump.doses；ITEMS 3.1「基礎」欄'),
       ('裝了電源多一格', 'gap', 'pump.doses 是固定數字，沒有「選配零件加一格」的寫法'),
       ('腺囊：每週自己分泌一份抑制劑、每週營養劑 40／80', 'gap', '沒有每週自動給藥的機制（0kq-XA 已把說明那一句刪掉）；營養劑見 upkeep')]),
-    (('cyb_filter_core_200', 'cyb_filter_core_300'), [('毒與藥的負面狀態持續時間減半', 'gap', '沒有「縮短負面狀態持續時間」的被動效果；0kq-XA 已把說明那一句刪掉（狀況沒有「負面」的分類，長休多清一個做不到）')]),
+    (FILTER_CORES, [('毒與藥的負面狀態持續時間減半', 'gap', '沒有「縮短負面狀態持續時間」的被動效果；0kq-XA 已把說明那一句刪掉（狀況沒有「負面」的分類，長休多清一個做不到）'),
+                    ('合成的肝與腎：每一劑藥的成癮少 1 點（至少 1 點）', 'field:effects', '0kq-XA2（使用者 2026-12-18「照建議補上」）：衍生數值 addiction_gain −1；ITEMS 3.1「基礎」欄與 3.6 節說明')]),
     (('cyb_second_heart_bloom', 'cyb_second_heart_fruit'),
      [('生命上限 +5', 'field:effects', 'ITEMS 3.1「基礎」欄'), ('每週營養劑 80／120', 'field:upkeep_weekly', 'ITEMS 3.1「基礎」欄「每週營養劑 N」；CRAFTING 14 節（0if：設計圖寫了就是整件的金額）')]),
     (HAPTIC,

@@ -302,7 +302,7 @@ _put('it_toy_little_eye', S14, 1, use={'initiative': 5}, state=ST('hidden_eye', 
 _put('it_toy_lens', S14, 1, use=B(fit=5), state=ST('lens_on', None, 0, camera=True))   # 開著時算「有人在看」也算錄影開著：狀態 camera（0kn-S5）
 _put('it_toy_ar_audience_glasses', S14, 1, use=B(fit=5), state=ST('ar_audience', None, 0, camera=True), gaps=[G('「有人在看」只對戴的人算', 'camera 狀態是整場都算有人在看（也算錄影開著），分不出只對戴的人（近似）')])
 _put('it_toy_stream_light_ring', S14, 1, use=B(fit=5, init=5), state=ST('streaming', None, 0, camera=True, **RP({'kind': 'highlight'})))   # 直播近似成「有人在看＋場後熱度」（highlight，沒開著直播就略過；LEWD_SYSTEM 10.8 N）；代價回報後門＝被回報（Q）
-_put('it_toy_sensory_tape_patch', S14, 1, use=B(fit=4, init=5), state=ST('sense_taping', None, 0, camera=True), gaps=[G('錄下他這一場的感覺，結束後是一段感官帶', '鏡頭狀態只讓這一場算錄影開著；感官帶的素材由 media 功能管，還不會自動留下紀錄')])
+_put('it_toy_sensory_tape_patch', S14, 1, use=B(fit=4, init=5), state=ST('sense_taping', None, 0, camera=True))  # 結束時 media 記一則固定機位的錄影素材（0km-FU2；ADR 0128）；說明改成「多一則錄影素材」，不另外做感官帶這種物品（0ku-1）
 _put('it_toy_private_stream', S14, 1, use=B(init=10), needs=[NT({'kind': 'partnered'})], state=ST('private_stream_on', None, 0, camera=True), gaps=[G('畫面私訊給他的伴；〔NTR〕記號', '私訊是場景之外的功能；〔NTR〕記號 filter_marks 不在 scene')])
 _put('it_toy_panorama_lens', S14, 1, use=B(fit=5), state=ST('panorama', None, 0, per_round={'fit': 1, 'if': 'watched'}, camera=True), gaps=[G('素材品質最高 3', '鏡頭狀態只讓這一場算錄影開著；素材品質由 media 功能管')])
 

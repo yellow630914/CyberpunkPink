@@ -5490,3 +5490,21 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4013 | 白箱第 2 批： **導演的退路**：待處理清單略過過期與查不到的事件；看窗外在地鐵、公車、月台擋下、同一站同一天只一次；`on_win` 做不成的那一筆略過、寫一行、不擋結算；`rumor` 的格式錯誤都擋；`director.seed`／`unseed` 不重複、拿掉沒有的不動 | 白箱第 2 批；dev/work/whitebox-2.md | `tests/whitebox/wb2-director.whitebox.test.ts` |
 | 4014 | 白箱第 2 批： **委託副本的記憶與地名**：跨段只記版面上鎖、實例改成開著的門，寫回時略過壞座標與已不是門的格；不在副本、還沒選面時不回答地名；任務鏈的 `relate.cast` 去掉主角、去重，紀錄壞掉時不回答 | 白箱第 2 批；dev/work/whitebox-2.md | `tests/whitebox/wb2-commission.whitebox.test.ts` |
 | 4015 | 白箱第 2 批： **任務點提示的退路**：時段換鐘點（清晨從 `dawnHour` 起、跨圈接成一段）；出沒表與營業時間缺欄位、查不到、內容沒有那一種時都回 undefined，不丟錯 | 白箱第 2 批；dev/work/whitebox-2.md | `tests/whitebox/wb2-quest.whitebox.test.ts` |
+| 4016 | 0ku-1：**換構裝時，帶 `min_gear:` 且現在檔位不夠的構裝不能換上：選項灰掉並寫「要 X 檔以上才能用（現在是 Y 檔）」；不指定時跳過它；其他的全都不能換時整個行動灰掉，AI 也不評分**。 | 0ku-1；dev/work/0ku-1.md | `engine/tests/features/0ku1-netswap-gear.test.ts`。 |
+| 4017 | 0ku-1：**換彈選單列出快取格裡裝不進手上武器的特殊彈，排在能用的後面、灰掉、寫「只能用在哪些武器」；硬選會被擋、快取格不扣**。 | 0ku-1；dev/work/0ku-1.md | `engine/tests/features/0ku1-combat-fixes.test.ts`、`M1b-ordnance.test.ts`。 |
+| 4018 | 0ku-1：**網戰標記的第二目標選項帶「第 N 格」，同名敵人的選項互不相同**。 | 0ku-1；dev/work/0ku-1.md | `engine/tests/features/M3-netadmin.test.ts`。 |
+| 4019 | 0ku-1：**鎖槍類狀態（`no_tags: shoot`）不上在沒有非近戰武器、也不是載具的單位；紀錄寫「身上沒有槍」，不寫狀態名**。 | 0ku-1；dev/work/0ku-1.md | `0ku1-combat-fixes.test.ts`。 |
+| 4020 | 0ku-1：**有主控標籤與甲板、構裝槽沒有任何快駭程式的我方，現實戰鬥出一個灰掉的「快駭」（`hack.none`）；裝了程式就不再列**。 | 0ku-1；dev/work/0ku-1.md | `0ku1-combat-fixes.test.ts`。 |
+| 4021 | 0ku-1：**豁免擲到自然 1，總和等於 DC 也是失敗、等級是大失敗；總和等於 DC 的非自然 1 算過**。 | 0ku-1；dev/work/0ku-1.md | `0ku1-combat-fixes.test.ts`。 |
+| 4022 | 0ku-1：**自然 1 的失手：有炸膛的武器寫「炸膛了」，沒有的只寫自然 1、失手**。 | 0ku-1；dev/work/0ku-1.md | `0ku1-combat-fixes.test.ts`。 |
+| 4023 | 0ku-1：**掛載道具的 `adds_parts`（多出來的部位）歸被掛的人；自己的附加部位（`my_part` 內的）歸用的人；同一個掛載道具已掛在他身上時再用被擋**。 | 0ku-1；dev/work/0ku-1.md | `engine/tests/features/0ku1-mount-tail.test.ts`。 |
+| 4024 | 0ku-1：**後車廂的名字查物品、設計圖、零件、構裝、SKIN、快駭、甲板，查不到才退回代號；UI 的背包清單和背包同一個來源，不列夥伴穿著的**。 | 0ku-1；dev/work/0ku-1.md | `engine/tests/features/0ku1-pack.test.ts`、`ui/tests/fixui/M7-gaps-ui.test.ts`。 |
+| 4025 | 0ku-1：**成人道具的詳情說明寫「在成人場景裡用」；掛載的再寫「掛在他的部位上、下一場自動接回」**。 | 0ku-1；dev/work/0ku-1.md | `ui/tests/fix/0ku1-toy-where.test.ts`。 |
+| 4026 | 0ku-1：**正式包：靜電／審判／懺悔的說明標出檔位（III 級起深檔以上、IV 級全檔、標準檔以下不能用）；崑崙智慧武器說明寫出鎖槍與電磁；胸針鏡頭與髮飾麥克風在兩家店每天都有貨**。 | 0ku-1；dev/work/0ku-1.md | `0ku1-pack.test.ts`。 |
+| 4027 | 0kq-XA2：**裝上濾心之後，衍生數值 `addiction_gain` 是 −1（沒裝是 0）；每一劑的成癮是 `max(1, per_dose − 1)`**。 | 0kq-XA2；dev/work/0kq-XA2.md | `engine/tests/features/0kq-XA2-gear.test.ts`「濾心」；`tools/import/tests/test_0kq_xa2.py`。 |
+| 4028 | 0kq-XA2：**戴著喉當時，近戰的一擊對自己的 `crit_margin_against` 合計 +2，其他類型的一擊不加；沒戴是 0**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「喉當」。 |
+| 4029 | 0kq-XA2：**戴著藏刃（急救帶）時，戰鬥一開始單位就有 `free_draw_once`（`free_item_once`）；急救帶第一次用道具不花行動點、狀態用掉就沒了，第二次照常花 1 點**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「藏刃、急救帶」。 |
+| 4030 | 0kq-XA2：**穿著白手套裝甲女僕服（女僕長、總管）時，衍生數值 `scan_block` 是 1；緋櫻的沒有 `effects`**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「白手套裝甲女僕服」。 |
+| 4031 | 0kq-XA2：**每一筆機甲骨架都有完整句的 `desc`；`traits` 照 `mech_traits.SERIES`（鵲橋 `links` 1）；全包只有鵲橋兩級有 `links`**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「機甲骨架」；`test_0kq_xa2.py`。 |
+| 4032 | 0kq-XA2：**物品說明裡沒有「電量」的句子**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「零件的死鍵說明」；`test_0kq_xa2.py`。 |
+| 4033 | 0kq-XA2：**祝融、EG-1、一綑炸藥 9 件的說明骰數等於實際擲的骰數（資料 `dice` 加傷害類型的 −1，最少 1）**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「熱能與電磁投擲物」。 |

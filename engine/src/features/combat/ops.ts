@@ -217,6 +217,11 @@ function statusOp(ctx: Ctx, e: Eff): void {
   const { run, user } = ctx
   const unit = who(ctx)
   if (!unit || unit.out) return
+  // 鎖槍類（不能「射擊」的狀態）：目標身上沒有任何能射擊的武器（全是近戰，例：電擊爪）就不上、不寫「槍被鎖住」（0ku-1）
+  if (statusRuleOf(run.k.content, String(e.status))?.noTags?.includes('shoot') && !unit.hull && !unit.weapons.some((w) => !w.traits.includes('melee'))) {
+    run.say(`${unitTag(unit)} 身上沒有槍，這個效果對他沒有作用。`, 'status', { target: unit.id, status: String(e.status), skipped: 'no_gun' }, user)
+    return
+  }
   // 豁免（M7-DD1：擲骰搬到核心的 applyStatus，控制類帶 resist_control、勸降帶 resist_lure 也在那裡）：
   // 寫了 save 照它擲；寫 save: false 不擲；沒寫用狀態資料的預設豁免（資料沒寫就不擲）
   const sv = e.save

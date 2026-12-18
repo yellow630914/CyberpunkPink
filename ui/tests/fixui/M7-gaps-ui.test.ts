@@ -379,6 +379,18 @@ describe('7 我的車', () => {
     expect(e.vehicles.stash('nope')).toBeNull()
     expect(e.vehicles.stashBlock({ uid: 'v1', take: { key: 'zzz', qty: 1 } })).toBe('後車廂裡沒有這種東西。')
   })
+  it('後車廂的背包清單用顯示名字（和背包同一個來源）、不列夥伴穿著的；每列有自己的 key（0ku-1）', async () => {
+    const { e, pinia } = vstart({ give: ['vh_t_bike'] })
+    const h = mountHeadless(GarageDialog, { tab: 'mine' }, [pinia])
+    const rows = h.setup().bag as Array<{ name: string; qty: number; rowKey: string; stack: { id: string } }>
+    expect(rows.map((r) => [r.name, r.qty, r.stack.id])).toEqual([['箱子', 3, 'it_t_box']])
+    expect(new Set(rows.map((r) => r.rowKey)).size).toBe(rows.length)
+    expect(rows.some((r) => /^[a-z_0-9]+$/.test(r.name))).toBe(false)
+    expect(garageSrc).toMatch(/bagEntries\(look, e\.gear\.inventory\(\)\)/)
+    expect(garageSrc).toMatch(/wearerNames\(/)
+    h.unmount()
+    void e
+  })
   it('資料不見的車標「這台車的資料不見了」，不能放只能拿', async () => {
     const { e, pinia } = vstart({ give: ['vh_t_bike'] })
     const ext = structuredClone(e.state.ext.vehicles as { owned: Array<Rec> })
