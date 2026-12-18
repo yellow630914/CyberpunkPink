@@ -56,7 +56,7 @@ export const PCT_NEEDS = ['hp_max_pct', 'hp_min_pct', 'load_max_pct', 'load_min_
 export const PCT_OTHER = PCT_NEEDS.map((k) => `other_${k}`) as ['other_hp_max_pct', 'other_hp_min_pct', 'other_load_max_pct', 'other_load_min_pct']
 export const FAVORS = ['small', 'mid', 'big'] as const
 export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min', 'pop_min', ...PCT_NEEDS] as const
-export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
+export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'watched', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
   // M7-skill-mech-a：對手的標籤（K11）、這一回合攻擊過自己（K12）、過載過（K10）；這一回合同一組用了幾次（K14）
   'other_tag', 'other_attacked_me', 'other_overloaded', 'turn_use'] as const
 export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
@@ -182,7 +182,7 @@ export function whenProblems(at: string, w: unknown, allowed: readonly string[])
   if (w.stance !== undefined && !isText(w.stance)) p.push(`${at}.stance 要是姿態技能的 id`)
   if (w.slot !== undefined && !((isInt(w.slot) && w.slot >= 1 && w.slot <= 4) || (Array.isArray(w.slot) && w.slot.length > 0 && w.slot.every((x) => isInt(x) && x >= 1 && x <= 4)))) p.push(`${at}.slot 要是 1～4 的整數（或整數的陣列）`)
   if (w.node_taken !== undefined && !(w.node_taken === true || isText(w.node_taken))) p.push(`${at}.node_taken 要是 true 或控制節點的種類`)
-  for (const key of ['first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const) {
+  for (const key of ['first_round', 'in_cover', 'watched', 'other_exposed', 'other_cyber', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const) {
     if (w[key] !== undefined && w[key] !== true) p.push(`${at}.${key} 只能是 true`)
   }
   if (w.other_status !== undefined && !isText(w.other_status)) p.push(`${at}.other_status 要是狀態的 id`)

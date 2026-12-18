@@ -103,6 +103,11 @@ export interface WhenDef {
   node_taken?: true | string
   first_round?: boolean
   in_cover?: boolean
+  /**
+   * true：有人在看（核心的 audienceOf：直播中、成人場景裡有人看……，任何一個級距都算；0km-W9）。只看我方：看單位的角色，沒有角色的我方單位看主角；敵方不看。
+   * 彈幕的「有人在直播時傷害 +2」寫在 mods 的 when 裡
+   */
+  watched?: true
   other_exposed?: boolean
   other_cyber?: boolean
   other_status?: string

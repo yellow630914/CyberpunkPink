@@ -5303,3 +5303,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3826 | 0kl：立繪來源順序：玩家生的圖優先，其次 NPC 預設立繪，都沒有才是剪影或名字字首。 | 0kl | ui/tests/fix/0kl-default-art.test.ts |
 | 3827 | 0kl：首頁依方向挑圖：直螢幕只挑直的海報，橫螢幕只挑橫的一組，都是不帶標誌的版本。 | 0kl | ui/tests/fix/0kl-default-art.test.ts |
 | 3828 | 0km-W16：敵人資料的 tags 轉成單位標籤；黑蕾絲（含黑色變種）與遺魂類帶 pleasure_foe，其他敵人沒有。 | 0km-W16 | engine/tests/data/0km-W16.test.ts |
+| 3829 | 0km-W9：戰鬥效果 live.heat 只在直播開著時算，熱度 +amount、不低於 0；沒開直播什麼都不做、不留拍子。 | 0km-W9 | engine/tests/features/0km-W9.test.ts |
+| 3830 | 0km-W9：live.heat 在戰鬥 timeline 留一拍（借 media 標籤、data.live_heat），熱度在 live 的 report.before 結算，重述不重算。 | 0km-W9 | engine/tests/features/0km-W9.test.ts |
+| 3831 | 0km-W9：技能修正條件 when.watched：我方單位有觀眾（audienceOf 有回答）才成立，敵方一律不成立。 | 0km-W9 | engine/tests/features/0km-W9.test.ts |

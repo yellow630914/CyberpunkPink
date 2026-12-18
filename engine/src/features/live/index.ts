@@ -10,6 +10,7 @@
 //   掛點  audience：直播中，主角與隊上的人被看著（冷清 0、熱 1、爆 2；conditions.ts）
 //   變更  live.open、live.add、live.heat、live.scene、live.close（ops.ts）；回到快照時用整份 ext 換
 //   效果  heat、highlight（slotfx.ts；M5-live-slot）
+//   戰鬥效果  live.heat { amount }（battlefx.ts；0km-W9）：直播開著才算，留一拍、report.before 結算時熱度 +amount
 //   活動  live（order 40；session 存在就是進行中；deny: ['undo']；活動直播時全部放行，用 allowEverywhere 放行 commit:live.）
 //   AI（M5-ai-media；ai.ts）  判讀 live_plan（時段直播的標籤與方向）、文字槽 stream_goal（目標的說法）與 stream_chat（彈幕，寫進 session.chat）；只挑清單裡的值、只換字
 //   掛鉤  game.new（空的狀態）、report.before（亮點與敵對值 ×1.5；順序 100，排在別人的變更後面）、activity.end（宿主結束就收播）、rewind.keep（不回退）
@@ -23,6 +24,7 @@
 // 不碰別的功能：不讀別的功能的 state.ext；宿主的資訊只從 k.activity.active、state.battle、報告的 action 與那一拍的 data 拿；不給戰鬥任何加成。
 
 import type { Feature, Kernel } from '../../core'
+import { installBattleEffects } from './battlefx'
 import { defineStats, installAudience, installConditions } from './conditions'
 import { onReportBefore } from './events'
 import { blankLive, CUT_ACTION, EXT, GOAL_KIND, LIVE_PREFIX, OWNER, RULE_KIND, TEMPLATE_KIND, goalProblems, liveValue, readLive, ruleProblems, templateProblems } from './model'
@@ -79,6 +81,8 @@ export const liveFeature: Feature = {
     installConditions(k)
     installAudience(k)
     installSlotEffects(k)
+    // 戰鬥效果 live.heat（battlefx.ts；0km-W9）
+    installBattleEffects(k)
     installTrace(k)
     // 車上能做的事（掛點 transit.ride_uses；ride.ts）：開直播
     installRide(k)

@@ -935,7 +935,8 @@ describe('回到快照、存檔、一般守則', () => {
     for (const [f, src] of Object.entries(FILES)) {
       const c = code(src)
       for (const m of c.matchAll(/from\s+'([^']+)'/g)) expect(m[1]!.startsWith('./') || m[1] === '../../core', `${f}：${m[1]}`).toBe(true)
-      expect(c, f).not.toMatch(/Math\.random|Date\.now|new Date|\brun\.say\(|state\.ext\.(?!live\b)[a-z]|op: 'rep'|kind: 'rep'/)
+      // run.say：只有戰鬥效果 live.heat（battlefx.ts；0km-W9）要在戰鬥的紀錄裡留一拍
+      expect(c, f).not.toMatch(f === 'battlefx.ts' ? /Math\.random|Date\.now|new Date|state\.ext\.(?!live\b)[a-z]|op: 'rep'|kind: 'rep'/ : /Math\.random|Date\.now|new Date|\brun\.say\(|state\.ext\.(?!live\b)[a-z]|op: 'rep'|kind: 'rep'/)
     }
   })
 
