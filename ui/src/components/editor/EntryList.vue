@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { titleOf } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
 import { useEditor } from '../../stores/editor'
+import UnsavedConfirm from './UnsavedConfirm.vue'
 
 /** 左欄：這一種的清單（引擎 listEntries；一次 50 筆，「載入更多」再加一批；有分組欄位才給分組）。 */
 const ed = useEditor()
@@ -18,7 +19,7 @@ const headerFor = (i: number): string | null => {
 const addReason = computed(() => (!ed.table ? '這一種還沒有欄位表（之後）。' : !ed.editable ? '這一種只能看，不能新增。' : null))
 /** 還沒存的那一筆在清單上寫標題（任務是 title、其他種類是 name；沒有才用 id）：照引擎清單同一個規則（titleOf） */
 const newTitle = computed(() => (ed.draft ? titleOf(ed.table, ed.draft) : (ed.sel?.id ?? '')))
-function add() { ed.add() }
+function add() { ed.guard(() => { ed.add() }) }
 </script>
 
 <template>
@@ -34,9 +35,10 @@ function add() { ed.add() }
       <ReasonButton free sm reason="這個參考實作沒有 AI 呼叫。">用 AI 生成</ReasonButton>
       <ReasonButton v-if="ed.kind === 'quest' && ed.editable" free sm data-design-start @go="ed.designOpen = true">請 AI 起草一條</ReasonButton>
     </div>
+    <UnsavedConfirm />
     <template v-for="(it, i) in ed.page.items" :key="it.id">
       <div v-if="headerFor(i) !== null" class="gh k">{{ headerFor(i) }}</div>
-      <button type="button" class="lrow" :class="{ on: ed.sel?.id === it.id && !ed.isNew }" data-row @click="ed.select(it.kind, it.id)">
+      <button type="button" class="lrow" :class="{ on: ed.sel?.id === it.id && !ed.isNew }" data-row @click="ed.guard(() => ed.select(it.kind, it.id))">
         <span class="grow"><b class="ellipsis">{{ it.title }}</b><small class="mono ellipsis">{{ it.id }}</small></span>
         <i v-if="it.errors" class="rdot" aria-label="有錯" />
         <small class="k st" :class="it.status">{{ STATUS[it.status] }}</small>

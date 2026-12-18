@@ -71,13 +71,36 @@ function humanPath(path: string, design: Design): string {
     .replace(/選項\./g, '選項 ')
 }
 
+const FIELD_NAMES: Readonly<Record<string, string>> = {
+  title: '標題', at: '地點', text: '文字', kind: '種類', check: '檢定', skill: '基本功', dc: '難度', options: '選項', option: '選項',
+  effects: '效果', reward: '報酬', xp: '經驗', summary: '摘要', start: '開頭', endings: '結局', gist: '要做什麼', place: '地點',
+  facility: '設施', combat: '戰鬥', enemies: '敵人', success: '成功', failure: '失敗', next: '下一步', after: '前面的點',
+}
+
+/** 給玩家看的路徑（QD-8）：任務點寫成它的標題（沒有標題寫「第 n 點」）、欄位名換成中文；不出現 key 代號與英文欄位名。 */
+function plainPath(path: string, design: Design): string {
+  const beats = design.outline?.beats ?? []
+  return path
+    .replace(/nodes\[(\d+)\]/g, (_, i: string) => {
+      const t = beats[Number(i)]?.title.trim() ?? ''
+      return t === '' ? `第 ${Number(i) + 1} 點` : `第 ${Number(i) + 1} 點「${t}」`
+    })
+    .replace(/\.?options\[(\d+)\]/g, (_, j: string) => ` 第 ${Number(j) + 1} 個選項`)
+    .replace(/[A-Za-z_][A-Za-z0-9_]*/g, (w) => FIELD_NAMES[w] ?? w)
+    .replace(/」\./g, '」 ')
+    .replace(/(點|選項)\./g, '$1 ')
+    .replace(/\.(?=\S)/g, ' ')
+}
+
 /** 每一條 WorldProblem 變成 { problem, stage, line }（一條一句、不換行）。 */
 export function designerErrorLines(problems: readonly WorldProblem[], design: Design, questId: string): DesignerProblem[] {
   return problems.map((problem) => {
     const { path, msg } = splitMsg(problem, questId)
     const where = path === '' ? '' : `${humanPath(path, design)}：`
     const text = withSuggestions(`${where}${msg}`, design.catalog)
-    return { problem, stage: stageOfPath(path), line: text.replace(/\s*[\r\n]+\s*/g, ' ').trim() }
+    const plain = withSuggestions(`${path === '' ? '' : `${plainPath(path, design)}：`}${msg}`, design.catalog)
+    const one = (t: string): string => t.replace(/\s*[\r\n]+\s*/g, ' ').trim()
+    return { problem, stage: stageOfPath(path), line: one(text), shown: one(plain) }
   })
 }
 

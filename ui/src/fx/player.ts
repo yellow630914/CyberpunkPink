@@ -34,7 +34,7 @@ export function createFxPlayer(o: { stage: Stage; reduced: () => boolean; names:
       // 戰鬥：倒下的卡這一步就從畫面上拿掉了；先在原位留殘影，命中與倒下的特效才有東西可打
       if (!reduced && cues.some((c) => c.family === 'battle')) { try { st.hold?.() } catch (e) { o.onError?.(e) } }
       const step = reduced ? 0 : Math.min(STEP_MS, MAX_SPAN_MS / cues.length)
-      cues.forEach((cue, i) => {
+      sorted(cues).forEach((cue, i) => {
         const run = (): void => {
           try { if (reduced) reducedCue(st, cue); else dispatch(st, cue, o.names) } catch (e) { o.onError?.(e) }
         }
@@ -46,12 +46,21 @@ export function createFxPlayer(o: { stage: Stage; reduced: () => boolean; names:
   }
 }
 
+/**
+ * 開戰的轉場排在這一批的最後：報告的整份轉場在前、逐拍的檢定在後，檢定字會在轉場清字（sweepText）之後才出現，帶進戰鬥畫面。
+ * 開戰排到最後，這一批的檢定字先出、開戰一出就清掉。其餘順序不動。
+ */
+function sorted(cues: readonly FxCue[]): FxCue[] {
+  const isBattleStart = (c: FxCue): boolean => c.family === 'transition' && c.act === 'battle'
+  return [...cues.filter((c) => !isBattleStart(c)), ...cues.filter(isBattleStart)]
+}
+
 function dispatch(st: Stage, cue: FxCue, names: FxNames): void {
   switch (cue.family) {
     case 'battle': return playBattle(st, cue)
     case 'scene': return playScene(st, cue)
     case 'live': return playLive(st, cue)
-    case 'check': return playCheck(st, cue)
+    case 'check': return playCheck(st, cue, names)
     case 'money': return playMoney(st, cue)
     case 'item': return playItem(st, cue, names)
     case 'grow': return playGrow(st, cue, names)

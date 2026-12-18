@@ -59,6 +59,41 @@ export function designerPeopleChoices(view: WorldView, districts: readonly strin
     .map((n) => row(n, str(n.occupation) || str(n.note)))
 }
 
+/** 點名名單的一組（QD-8）：同一個區的人。district 是區 id（沒有區的人是空字串）。 */
+export interface DesignerPeopleGroup { district: string; name: string; rows: DesignerRow[] }
+
+/**
+ * 面板「點名的人」的名單分組（QD-8）：每個人歸在「已選的區裡他住的那一區」（住的不在已選的區就歸他出沒的第一個已選區；沒選區就歸他住的區；
+ * 都沒有歸「沒有區」）。組的順序照已選區的順序（沒選區照世界裡區的順序）。query 不空時只留符合的人：比對名字、id、本業或說明，以及他住或出沒的區名。
+ */
+export function designerPeopleGroups(view: WorldView, districts: readonly string[], query = ''): DesignerPeopleGroup[] {
+  const chosen = districts.filter((d): d is string => typeof d === 'string')
+  const ids = new Set(chosen)
+  const dname = new Map(winners(view, 'district').map((d) => [str(d.id), str(d.name) || str(d.id)]))
+  const q = query.trim().toLowerCase()
+  const order = chosen.length > 0 ? chosen : winners(view, 'district').map((d) => str(d.id))
+  const groups = new Map<string, DesignerPeopleGroup>()
+  const groupOf = (id: string): DesignerPeopleGroup => {
+    let g = groups.get(id)
+    if (!g) { g = { district: id, name: id === '' ? '沒有區' : (dname.get(id) ?? id), rows: [] }; groups.set(id, g) }
+    return g
+  }
+  for (const n of winners(view, 'npc')) {
+    if (ids.size > 0 && !npcInDistricts(n, ids)) continue
+    const home = isRec(n.home) ? str(n.home.district) : ''
+    const haunts = (Array.isArray(n.haunts) ? n.haunts : []).filter(isRec).map((h) => str(h.district)).filter((d) => d !== '')
+    const mine = [home, ...haunts].filter((d) => d !== '')
+    const r = row(n, str(n.occupation) || str(n.note))
+    if (q !== '' && ![r.name, r.id, r.note, ...mine.map((d) => dname.get(d) ?? d)].some((x) => x.toLowerCase().includes(q))) continue
+    const at = ids.size > 0 ? (ids.has(home) ? home : (haunts.find((d) => ids.has(d)) ?? '')) : home
+    groupOf(at).rows.push(r)
+  }
+  const out: DesignerPeopleGroup[] = []
+  for (const id of [...order, '']) { const g = groups.get(id); if (g) out.push(g); groups.delete(id) }
+  for (const g of groups.values()) out.push(g)
+  return out
+}
+
 /** 照玩家選的區切目錄（ADR 0125 決定第 4 節的表）；各組照 id 排序。 */
 export function designerCatalog(view: WorldView, settings: DesignerSettings): DesignerCatalog {
   const districtIds = new Set(Array.isArray(settings.districts) ? settings.districts : [])

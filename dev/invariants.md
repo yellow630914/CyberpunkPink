@@ -5284,3 +5284,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3807 | 0kh：設定頁看到的路由等於引擎實際用的：成人路由的下拉改了，引擎的 textSources 就是那個來源；預設的來源名字不存在時，「預設（…）」寫實際退回的來源。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
 | 3808 | 0kh：文字模型來源設定改好以後，舊的「還沒設定好」失敗列不再顯示。 | 0kh | ui/tests/fixui/0kh-ui.test.ts |
 | 3809 | 0kj：正式包每個 npc 的 note 不含 IMP-、出處、tools/、docs/、骨架、.py、.md、AUDIT、NPCS、haunts、kit；note 不以該 npc 的 name 開頭。 | 0kj | engine/tests/data/0kj-npc-desc.test.ts |
+| 3810 | 0kk：多人檢定的大成功／大失敗標是誰、落在那個人身上。 | 0kk | ui/tests/fixui/0kk-fx-ui.test.ts |
+| 3811 | 0kk：開戰的轉場排在這一批的最後，先出的檢定字被清掉。 | 0kk | ui/tests/fixui/0kk-fx-ui.test.ts |
+| 3812 | 0kk：過載的大字放卡片上半、小數字放下半。 | 0kk | ui/tests/fixui/0kk-fx-ui.test.ts |
+| 3813 | 0kk：錢變少的「−N」往下飄。 | 0kk | ui/tests/fixui/0kk-fx-ui.test.ts |
+| 3814 | 0kk：彈幕同一道排隊，不互相壓住。 | 0kk | ui/tests/fixui/0kk-fx-ui.test.ts |
+| 3815 | QD-8：點名名單固定高度、照區分組、搜尋比對區名。 | QD-8 | ui/tests/editor/QD-8-ui.test.ts |
+| 3816 | QD-8：沒存的新一筆要被換掉時先問。 | QD-8 | ui/tests/editor/QD-8-ui.test.ts |
+| 3817 | QD-8：錯誤給玩家看的字不露代號與英文欄位名。 | QD-8 | ui/tests/editor/QD-8-ui.test.ts |
+| 3818 | QD-8：shown 不露代號與英文欄位名；line 照舊給 AI。 | QD-8 | engine/tests/studio/QD-8.test.ts |
