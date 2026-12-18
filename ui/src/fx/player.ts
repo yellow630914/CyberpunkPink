@@ -1,4 +1,4 @@
-import type { FxCue } from '@engine/src/shell/fx'
+import type { FxCue } from '@engine/src'
 import { playBattle } from './battle'
 import { playScene } from './scene'
 import { liveBox, playLive } from './live'

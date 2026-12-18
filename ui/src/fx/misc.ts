@@ -1,4 +1,4 @@
-import type { FxCheckCue, FxGrowCue, FxItemCue, FxMoneyCue } from '@engine/src/shell/fx'
+import type { FxCheckCue, FxGrowCue, FxItemCue, FxMoneyCue } from '@engine/src'
 import type { Box, FxNames, Stage } from './types'
 import { centerOf, unitSel } from './types'
 

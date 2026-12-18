@@ -30,7 +30,8 @@ const result = computed(() => eng.quest.result())
 const roll = computed(() => eng.quest.roll())
 const why = computed(() => eng.judgeWhy)
 /** 等 AI 的時候（0bk）：選了之後玩家沒有下一步，視窗先收起來（不卸載），主畫面日誌顯示判定卡；停在半路或跑完再回來 */
-const waiting = computed(() => waitingOnAi(eng.judging))
+// 0ko：結果卡已經出來（字寫在視窗裡）之後，後面再跑的判定不收起視窗，字留在畫面上
+const waiting = computed(() => waitingOnAi(eng.judging) && mode.value !== 'result')
 /** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
 const resultLive = computed(() => (result.value ? eng.liveOf(result.value.report) : null))
 const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')

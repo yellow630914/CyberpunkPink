@@ -65,7 +65,7 @@ describe('載具搬進引擎之後（己 4 的後續；M7-gaps-ui 驗收在 M7-g
   it('整個介面沒有任何檔用 Math.random 做規則（M7 載具搬進引擎之後不留例外）；剩下的是版面與名字用的', () => {
     const files = import.meta.glob(['../../src/**/*.ts', '../../src/**/*.vue', '!../../src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     // 不影響規則的：動畫與元素 id、新局畫面隨機取名、直播彈幕的版面（rnd 參數預設值，測試可注入）
-    const COSMETIC = ['src/components/combat/Danmaku.vue', 'src/components/Hint.vue', 'src/screens/NewGameScreen.vue', 'src/lib/liveView.ts']
+    const COSMETIC = ['src/components/Hint.vue', 'src/screens/NewGameScreen.vue', 'src/lib/liveView.ts', 'src/fx/battle.ts', 'src/fx/domStage.ts', 'src/fx/live.ts', 'src/fx/misc.ts', 'src/lib/defaultArt.ts', 'src/screens/TitleScreen.vue']  // 特效粒子、首頁抽背景（0kl）也是視覺
     const hits = Object.entries(files).filter(([, src]) => /Math\.random/.test(src)).map(([f]) => f.replace('../../', ''))
     expect(hits.filter((f) => !COSMETIC.includes(f))).toEqual([])
     // 列的每一個都真的還在用（不留過時的例外）

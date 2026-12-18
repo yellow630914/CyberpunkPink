@@ -267,10 +267,15 @@ describe('20 B043 分層', () => {
 describe('24 Math.random 不進規則', () => {
   /** 已知例外：每一筆寫檔案與理由（出現的不是遊戲規則的隨機） */
   const KNOWN: Array<{ file: string; why: string }> = [
-    { file: 'components/combat/Danmaku.vue', why: '彈幕飛過的時間抖動（視覺，不影響任何結果）' },
     { file: 'components/Hint.vue', why: 'DOM 的 id（無障礙的關聯用）' },
     { file: 'lib/liveView.ts', why: '直播飛字的位置與留言的抽選（視覺氣氛；引擎的 liveView 才有亮點、熱度）' },
     { file: 'screens/NewGameScreen.vue', why: '建角的「隨機取名」與「隨機配點」按鈕（玩家要求的隨機；結果照樣送引擎驗）' },
+    { file: 'fx/battle.ts', why: '戰鬥特效的粒子位置（視覺）' },
+    { file: 'fx/domStage.ts', why: '特效舞台的抖動（視覺）' },
+    { file: 'fx/live.ts', why: '直播特效的粒子位置（視覺）' },
+    { file: 'fx/misc.ts', why: '其他特效的粒子位置（視覺）' },
+    { file: 'lib/defaultArt.ts', why: '首頁每次開啟挑一張背景（視覺，0kl）' },
+    { file: 'screens/TitleScreen.vue', why: '首頁背景的抽選（視覺，0kl）' },
   ]
   it('ui/src 的非測試檔除了列出的例外都沒有 Math.random', () => {
     const files = import.meta.glob(['../../src/**/*.{ts,vue}', '!../../src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>

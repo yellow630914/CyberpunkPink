@@ -1,4 +1,4 @@
-import type { FxBattleCue, FxHit } from '@engine/src/shell/fx'
+import type { FxBattleCue, FxHit } from '@engine/src'
 import type { Box, Stage } from './types'
 import { cellSel, centerOf, unitSel } from './types'
 
