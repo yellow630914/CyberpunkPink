@@ -183,10 +183,13 @@ export const cyberwareFeature: Feature = {
       test(c, { state, actor }: ConditionCtx) {
         const id = c.who ?? actor ?? state.pc
         if (!id || !state.actors[id]) return false
-        return cyberOf(state, id).some((piece) => {
+        if (cyberOf(state, id).some((piece) => {
           const tags = (pieceBlueprint(k, piece) as { tags?: unknown } | undefined)?.tags
           return Array.isArray(tags) && tags.includes(BEAST_TAG)
-        })
+        })) return true
+        // 身上掛著的東西給的標籤（成人場景的掛載，0kn-S4；獸耳、尾巴的掛飾）：問掛點 scene.grants，只認名字不 import 場景
+        const run = k.hooks.run.bind(k.hooks) as unknown as (name: string, payload: unknown) => Array<{ result: unknown }>
+        return run('scene.grants', { state, actor: id }).some(({ result }) => Array.isArray(result) && result.some((g) => g && Array.isArray(g.tags) && g.tags.includes(BEAST_TAG)))
       },
     })
 

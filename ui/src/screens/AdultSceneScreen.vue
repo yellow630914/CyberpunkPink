@@ -177,6 +177,7 @@ function chipsOf(who: 'pc' | 'partner', person: PersonView | null): ChipView[] {
   const seen = new Set(person.revealed ?? [])
   return person.parts.map((pt) => ({
     id: pt.id, label: labelOf(pt.id), state: partState(pt), ...(seen.has(pt.id) ? { revealed: true } : {}), ...(person.focus?.id === pt.id ? { focus: true } : {}),
+    ...(pt.mount ? { mount: { name: pt.mount.name, locked: pt.mount.locked } } : {}),
     ...(picking.value ? pickMark(picking.value.picks, picking.value.pairs, pickMy.value, who, pt.id) : {}),
   }))
 }
@@ -351,7 +352,7 @@ function onKey(ev: KeyboardEvent): void {
           <div v-if="!v.links.length" class="empty-note" data-no-links>{{ v.contact === false ? '還沒有連接：先用撫摸、親吻或技能、道具碰到對方。' : '已經碰到彼此了，不過還沒有連接：用撫摸、親吻或技能把兩邊的部位接起來。' }}</div>
           <div class="lks" :class="{ open: linksOpen }">
             <div v-for="l in v.links" :key="l.id" class="lk" :class="{ new: l.fresh }" data-link>
-              <b>{{ nameOf(l.by_id) }} {{ labelOf(l.mine) }}</b><span class="ar">{{ l.kind === 'talk' ? '↔' : '→' }}</span><b>{{ nameOf(l.to_id) }} {{ labelOf(l.theirs) }}</b>
+              <b>{{ nameOf(l.by_id) }} {{ labelOf(l.mine) }}</b><span class="ar">{{ l.kind === 'talk' ? '↔' : '→' }}</span><b>{{ nameOf(l.to_id) }} {{ labelOf(l.theirs) }}</b><span v-if="l.mount" class="tag" data-link-mount title="掛著的東西：不佔你的手，換體位也不會斷。">掛著</span>
               <span class="per">{{ l.name }}・每回合：{{ solo ? '' : `對方 +${l.per_round.target_load}（約 ${l.per_round.target_avg}）、` }}自己 +{{ l.per_round.my_load }}（約 {{ l.per_round.my_avg }}）、{{ solo ? '節奏' : '契合' }} {{ signed(l.per_round.fit) }}</span>
             </div>
           </div>

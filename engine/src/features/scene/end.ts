@@ -9,6 +9,8 @@ import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
 import { ACTIVITY, END_NAME, EXT, USE_COUNTER, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sceneSaid, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
 import type { Play } from './play'
+import { MOUNT_EXT, carriedMounts, recOf } from './mount'
+import type { MountRec } from './mount'
 import { MARK_EXT } from './skills'
 import { watchedNow } from './watch'
 
@@ -83,7 +85,7 @@ function openingBeats(state: GameState, p: Play): TimelineBeat[] {
 }
 
 /** 感載與餘韻跟著人走：差多少就加減多少（actor.track）。結束時感載歸零。 */
-function trackChanges(p: Play, over: boolean): Change[] {
+export function trackChanges(p: Play, over: boolean): Change[] {
   const out: Change[] = []
   for (const id of p.everyone) {
     const load = (over ? 0 : p.load[id]!) - p.state.actors[id]!.load
@@ -108,13 +110,31 @@ export function consumeChanges(p: Pick<Play, 'consumed' | 'k' | 'state'>): Chang
   return done + 1 >= uses ? [{ op: 'item', id, qty: -1 }, ...(done > 0 ? [{ op: 'counter', key, delta: -done } as Change] : [])] : [{ op: 'counter', key, delta: 1 }]
 }
 
+/**
+ * 掛載（0kn-S4）的變更：這一步的保養費（現金，最多扣到沒有）；結束時（over）把這一場接過掛載的人身上的紀錄照場景裡的掛載連接重寫
+ * （actor.ext.scene_mounts；接回不了的那幾件原樣留著；沒有了就拿掉鍵）。沒有掛載的場景什麼都不寫。
+ */
+export function mountChanges(p: Play, over: boolean): Change[] {
+  const out: Change[] = []
+  const pay = Math.min(p.upkeep, Math.max(0, p.state.money.cash))
+  if (pay > 0) out.push({ op: 'cash', delta: -pay })
+  if (!over) return out
+  for (const id of p.s.mounted ?? []) {
+    if (!p.state.actors[id]) continue
+    const now: MountRec[] = [...p.s.links.filter((l) => l.mount && l.to === id).map(recOf), ...(p.s.mount_keep ?? []).filter((m) => m.who === id).map(({ who: _w, ...m }) => m)]
+    const same = JSON.stringify(now) === JSON.stringify(carriedMounts(p.state.actors[id]))
+    if (!same) out.push({ op: 'actor.ext', id, key: MOUNT_EXT, value: now.length > 0 ? clone(now) : null })
+  }
+  return out
+}
+
 const stepText = (p: Play): string => p.beats.filter((b) => b.tag !== 'round' && b.tag !== 'scene.dropped').map((b) => b.text).join('') || '場景繼續。'
 
 /** 沒有結束的一步（scene.act、scene.next）：場景狀態整份換掉，加感載與餘韻的差。 */
 export function stepDraft(p: Play, action: 'scene.act' | 'scene.next'): ReportDraft {
   p.s.step += 1
   const changes: Change[] = [{ op: 'ext', key: EXT, value: clone(p.s) }, ...trackChanges(p, false)]
-  changes.push(...consumeChanges(p))
+  changes.push(...consumeChanges(p), ...mountChanges(p, false))
   const d = sceneDraft(p.state, p, action, p.beats, changes, action === 'scene.act' ? 'act' : 'next', stepText(p))
   if (p.said) d.input = p.said
   return d
@@ -293,6 +313,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     ...glowTimers(p, minutes),
     ...trackChanges(p, true),
     ...consumeChanges(p),
+    ...mountChanges(p, true),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
     ...sinkChanges, ...fx.changes, ...records, ...marks, ...end.changes,
   ]
@@ -395,6 +416,7 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
     ...glowTimers(p, minutes),
     ...trackChanges(p, true),
     ...consumeChanges(p),
+    ...mountChanges(p, true),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
     ...sinkChanges, ...fx.changes, ...(record ? [record] : []), ...end.changes,
   ]

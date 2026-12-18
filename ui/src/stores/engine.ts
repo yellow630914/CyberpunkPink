@@ -67,7 +67,7 @@ import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactVi
 import type { CarryView, ContactView, DoorView, GroupView } from '@engine/src/features/explore'
 import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras, carryView as exploreCarryView, doorsView as exploreDoorsView } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
-import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
+import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf, mountInfos, unmountDraft } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
 import { learnBlock as nightLearnBlock, learnDraft as nightLearnDraft, nightList } from '@engine/src/features/nightclass'
 import type { NightListView } from '@engine/src/features/nightclass'
@@ -1292,6 +1292,10 @@ export const useEngine = defineStore('engine', () => {
   }
   const scene = {
     active: (): boolean => { void state.value; return sceneRawOf(game.state) !== null },
+    /** 0kn-S4：這個人帶出場的掛載（角色卡的成人分頁） */
+    mounts: (id: string) => { void state.value; return mountInfos(game.k, game.state, id) },
+    /** 0kn-S4：場外解開掛著的東西（有鑰匙免檢定；沒鑰匙擲一次檢定） */
+    unmount: (id: string, item: string): string | null => commitMade(() => unmountDraft(game.k, game.state, id, item)),
     /** 畫面要的全部；selected 給一個行動就多一份它的原因與預覽 */
     view: (selected?: SceneInput): SceneView | null => { void state.value; return sceneView(game.k, game.state, selected) },
     /** 行動一次列出來：花費、原因、要選的部位、技能與道具與體位各自的選項、預覽 */

@@ -15,6 +15,7 @@ import type { NightUseDef, PartBonus, ReactionAt, SceneCondEnv, SceneFx, TimedKi
 import { CYBER_TAG, mostSensitive, sceneCondHolds, withVs } from './skills'
 import type { SeatFx } from './model'
 import { watchedNow } from './watch'
+import { carriedMounts, holdsKey, lockOf } from './mount'
 
 // ---- 輸入 ----
 
@@ -42,8 +43,11 @@ export type SceneInput =
   | { kind: 'dress' }
   /** 反應技能的開關（NS-FOLLOW-1、GNS-3；不花行動點、不算行動）：id 是反應技能；開著的關掉、關著的打開。只有主角有 */
   | { kind: 'react_switch'; id: string }
-  /** 拿掉一個狀態（0kn-S2；ITEMS 7.3 節規則 1）：state 是狀態的 id，target 是他身上的（沒給是自己）；之後的掛載連接「解開」沿用這個行動，再加一個 link 鍵；自己拿或幫別人拿都是 1 行動點（狀態可以改），鎖要過機械的檢定 */
-  | { kind: 'unstate'; state: string; target?: ActorId }
+  /**
+   * 拿掉一個狀態（0kn-S2；ITEMS 7.3 節規則 1）：state 是狀態的 id，target 是他身上的（沒給是自己）；自己拿或幫別人拿都是 1 行動點（狀態可以改），鎖要過機械的檢定。
+   * 掛載的「解開」（0kn-S4）沿用這個行動，不寫 state、改寫 link（掛載連接的 id；戴的人就是那條連接的 to）：1 行動點，鎖著的要有鑰匙或過機械檢定
+   */
+  | { kind: 'unstate'; state?: string; link?: number; target?: ActorId }
 
 const KINDS: readonly string[] = ['dominate', 'yield', 'tease', 'restrain', 'stop', 'end_turn', 'skill', 'item', 'talk', 'switch', 'gear', 'move_circle', 'call', 'faster', 'slower', 'once', 'dress', 'react_switch', 'unstate']
 
@@ -53,7 +57,8 @@ export function inputProblem(input: unknown): string | null {
   const i = input as Record<string, unknown>
   if (!KINDS.includes(i.kind as string)) return `沒有「${String(i.kind)}」這種行動。`
   if (i.kind === 'react_switch' && (typeof i.id !== 'string' || !i.id)) return '反應的開關要指明是哪一個技能（id）。'
-  if (i.kind === 'unstate' && (typeof i.state !== 'string' || !i.state)) return '拿掉狀態要指明是哪一個狀態（state）。'
+  if (i.kind === 'unstate' && ((typeof i.state === 'string' && i.state !== '') === (i.link !== undefined))) return '拿掉狀態要指明是哪一個狀態（state），或解開哪一個掛著的東西（link）：兩個寫一個。'
+  if (i.kind === 'unstate' && i.link !== undefined && !(typeof i.link === 'number' && Number.isSafeInteger(i.link))) return 'link 要是連接的 id（整數）。'
   if ((i.kind === 'skill' || i.kind === 'item') && (typeof i.id !== 'string' || !i.id)) return `${ACTION_NAME[i.kind]}要指明是哪一個（id）。`
   if (i.kind === 'switch' && (typeof i.position !== 'string' || !i.position)) return '切換體位（單人是切換姿勢）要指明換成哪一個（position）。'
   if (i.kind === 'gear' && !isSyncGear(i.gear)) return `換檔要指明換到哪一檔（gear：${SYNC_GEARS.join('、')}）。`
@@ -100,7 +105,7 @@ export function soloGate(def: Pick<SceneDef, 'solo'>, kind: 'skill' | 'item'): '
 
 // ---- 配對：用哪個部位接對方的哪個部位 ----
 
-interface PairCand { mine: string[]; theirs: string[]; tag: string | null; asPart?: string; double?: boolean; /** 道具用了就多出來的部位（adds_parts；0ic）：自己的部位本來沒有也接得上 */ adds?: string[] }
+interface PairCand { mine: string[]; theirs: string[]; tag: string | null; asPart?: string; double?: boolean; /** 掛載（0kn-S4）：自己的部位不被這條連接佔住 */ mount?: boolean; /** 道具用了就多出來的部位（adds_parts；0ic）：自己的部位本來沒有也接得上 */ adds?: string[] }
 type Pair = { mine: string; theirs: string }
 export type PairResult = Pair | { reasons: string[] }
 
@@ -169,6 +174,8 @@ export class Play {
   said: string | undefined
   /** 用掉的消耗品 */
   consumed: string | null = null
+  /** 這一步的保養費（0kn-S4：掛載的 upkeep_per_use 每次用出累加；寫變更時扣錢） */
+  upkeep = 0
   /** 外面（AI 的 scene_talk）給的說話結果：有的話這一步的說話用它，不擲檢定 */
   /** 外面來的說話結果，每個人一份（鍵是說話的人；SceneEnv.talk） */
   talkEnv: TalkEnvs | undefined
@@ -233,7 +240,8 @@ export class Play {
   contactWith(id: ActorId): ActorId[] {
     const out: ActorId[] = []
     for (const l of this.s.links) {
-      if (l.kind === 'talk') continue
+      // 說話的連接不算；掛載（道具接在對方身上）不算碰到彼此（放的那一下用 PairRec.hand 記）
+      if (l.kind === 'talk' || l.mount) continue
       const o = l.by === id ? l.to : l.to === id ? l.by : null
       if (o !== null && this.inCircle(o) && !out.includes(o)) out.push(o)
     }
@@ -247,7 +255,7 @@ export class Play {
   }
   /** a、b 之間有沒有接觸的連接（誰建立的都算；兩個人都要還在這一圈）。 */
   hasContact(a: ActorId, b: ActorId): boolean {
-    return this.inCircle(a) && this.inCircle(b) && (this.s.links.some((l) => l.kind !== 'talk' && ((l.by === a && l.to === b) || (l.by === b && l.to === a))) || this.handBetween(a, b))
+    return this.inCircle(a) && this.inCircle(b) && (this.s.links.some((l) => l.kind !== 'talk' && !l.mount && ((l.by === a && l.to === b) || (l.by === b && l.to === a))) || this.handBetween(a, b))
   }
   /** a、b 之間有沒有「道具直接碰過」的記號（PairRec.hand；只有主角與別人這一對才記）。 */
   private handBetween(a: ActorId, b: ActorId): boolean {
@@ -635,6 +643,7 @@ export class Play {
 
   /** 拿掉一個狀態要花幾點行動點：自己拿照狀態的 self_remove（沒寫是 1），幫別人拿是 1。 */
   unstateCost(w: ActorId, input: Extract<SceneInput, { kind: 'unstate' }>): number {
+    if (input.link !== undefined) return 1
     const b = input.target ?? w
     const st = this.statesOf(b).find((x) => x.id === input.state)
     return b === w && st && typeof st.self_remove === 'number' ? st.self_remove : 1
@@ -642,6 +651,7 @@ export class Play {
 
   /** 拿掉狀態現在做不到的原因。 */
   private unstateBlocks(w: ActorId, input: Extract<SceneInput, { kind: 'unstate' }>): string[] {
+    if (input.link !== undefined) return this.unmountBlocks(w, input.link)
     const b = input.target ?? w
     if (b !== w && (this.solo || !this.inCircle(b))) return ['這一圈裡沒有這個人。']
     const st = this.statesOf(b).find((x) => x.id === input.state)
@@ -655,11 +665,52 @@ export class Play {
     return out
   }
 
+  /** 解開一件掛著的東西（0kn-S4）現在做不到的原因：沒有這條、戴的人不在這一圈、行動點不夠、鎖著而且沒有鑰匙也沒有檢定可以試。 */
+  private unmountBlocks(w: ActorId, link: number): string[] {
+    const me = this.isPc(w) ? '你' : '對方'
+    const l = this.s.links.find((x) => x.id === link && x.mount)
+    if (!l) return ['沒有這個掛著的東西。']
+    if (!this.inCircle(l.to)) return ['戴著它的人不在這一圈裡。']
+    const out: string[] = []
+    if (this.seat(w).ap < 1) out.push(`行動點不夠：這個行動要 1 點，${me}只剩 ${this.seat(w).ap} 點。`)
+    const lock = lockOf(sceneDefOf(this.k, 'item', l.source)?.def.mount)
+    if (lock.locked && lock.dc === undefined && l.by !== w && !holdsKey(this.state, w, lock.key)) {
+      out.push(`「${l.name}」鎖著：要有鑰匙「${(lock.key ? this.k.content.get('item', lock.key)?.name as string | undefined : undefined) ?? lock.key ?? ''}」才解得開。`)
+    }
+    return out
+  }
+
+  /**
+   * 解開一件掛著的東西：花 1 行動點；放它的人與拿著鑰匙的人（主角背包裡有 key）免檢定，其他鎖著的（lock_dc）要先過一次機械的檢定（沒過行動點照花、東西還掛著）。
+   * 這一件掛的是戴的人（連接的 to）身上，自己或別人都能解。
+   */
+  private unmount(w: ActorId, link: number): void {
+    const l = this.s.links.find((x) => x.id === link && x.mount)!
+    const lock = lockOf(sceneDefOf(this.k, 'item', l.source)?.def.mount)
+    this.spend(w, 1)
+    const me = this.isPc(w) ? '你' : this.name(w)
+    const who = l.to === w ? '自己' : this.isPc(l.to) ? '你' : this.name(l.to)
+    const free = l.by === w || holdsKey(this.state, w, lock.key)
+    let check: ReturnType<typeof makeCheck> | null = null
+    if (lock.locked && !free && lock.dc !== undefined) {
+      check = makeCheck({ natural: this.dice.int(1, 20), parts: checkParts(this.k.stats, this.state, w, { attr: 'tech', skill: 'mechanics', tags: ['scene'] }, this.gearParts(w)), dc: lock.dc, attr: 'tech', skill: 'mechanics' })
+      if (check.degree !== 'success' && check.degree !== 'critical') {
+        this.line(w, l.to === w ? `${me}試著打開「${l.name}」，沒打開。` : `${me}試著幫${who}打開「${l.name}」，沒打開。`, 'mount.fail', { item: l.source, target: l.to, dc: lock.dc, degree: check.degree })
+        this.beats[this.beats.length - 1]!.roll = check
+        return
+      }
+    }
+    this.s.links = this.s.links.filter((x) => x.id !== l.id)
+    this.line(w, l.to === w ? `${me}把「${l.name}」解開了。` : `${me}幫${who}把「${l.name}」解開了。`, 'mount.remove', { item: l.source, target: l.to, ...(check ? { degree: check.degree } : {}), ...(lock.locked && free && l.by !== w ? { key: lock.key } : {}) })
+    if (check) this.beats[this.beats.length - 1]!.roll = check
+  }
+
   /**
    * 拿掉一個狀態：花行動點；有 lock_dc 而且拿的人不是放狀態的人，要先過一次機械的檢定（沒過行動點照花、狀態還在）。
    * 拿掉的是 hold_below 的狀態（放行）：他立刻高潮。
    */
   private unstate(w: ActorId, input: Extract<SceneInput, { kind: 'unstate' }>): void {
+    if (input.link !== undefined) return this.unmount(w, input.link)
     const b = input.target ?? w
     const seat = this.seat(b)
     const st = (seat.states ?? []).find((x) => x.id === input.state)!
@@ -817,6 +868,11 @@ export class Play {
     // 拿素材：雙人場景只算對方高潮（使用者 2026-12-17），和取悅一樣
     if (!this.solo && !this.isPc(target) && this.s.goal === 'footage' && this.s.goal_progress !== null) this.s.goal_progress = Math.min(100, this.s.goal_progress + this.rules.goal_footage_per_climax)
     this.line(target, `${this.name(target)}達到了頂點（餘韻 ${this.glow[target]}／${this.glowMax[target]}${spared ? '；這一次沒有疊' : ''}）。`, 'climax', { glow: this.glow[target], ...(spared ? { spared: true } : {}), ...(src !== target ? { by: src } : {}) })
+    // 掛載（0kn-S4）：預設高潮不拿掉，寫了 drop_on_climax 的掉下來
+    for (const l of this.s.links.filter((x) => x.mount && x.to === target && sceneDefOf(this.k, 'item', x.source)?.def.mount?.drop_on_climax === true)) {
+      this.s.links = this.s.links.filter((x) => x.id !== l.id)
+      this.line(target, `「${l.name}」在高潮的時候掉了下來。`, 'mount.drop', { item: l.source, target })
+    }
     // 被動的觸發「高潮時」（要看好喔、我不會認輸的）
     this.fire(target, 'climax', src !== target ? src : null)
   }
@@ -824,15 +880,16 @@ export class Play {
   // ---- 部位與連接 ----
 
   occupiers(who: ActorId, part: string): LinkRec[] {
-    return this.s.links.filter((l) => (l.by === who && l.mine === part) || (l.to === who && l.theirs === part))
+    // 掛載不佔放的人的部位（0kn-S4）：它只佔戴的人（to）的那一個部位
+    return this.s.links.filter((l) => (l.by === who && l.mine === part && !l.mount) || (l.to === who && l.theirs === part))
   }
 
   /**
    * 建立這一條連接會中斷哪幾條：兩端被佔著的那幾條（一個部位同時只能有一條）。
    * double（觸手）：自己的那個部位有別的連接也不中斷，同一個部位最多兩條——已經兩條時換掉最早的一條；對方的那個部位照舊。
    */
-  breakingLinks(w: ActorId, t: ActorId, pair: Pair, double: boolean): LinkRec[] {
-    const mineOcc = this.occupiers(w, pair.mine)
+  breakingLinks(w: ActorId, t: ActorId, pair: Pair, double: boolean, mount = false): LinkRec[] {
+    const mineOcc = mount ? [] : this.occupiers(w, pair.mine)
     const mineBreak = double ? (mineOcc.length >= 2 ? [...mineOcc].sort((a, b) => a.id - b.id).slice(0, mineOcc.length - 1) : []) : mineOcc
     const out = new Map<number, LinkRec>()
     for (const l of [...mineBreak, ...this.occupiers(t, pair.theirs)]) out.set(l.id, l)
@@ -907,11 +964,11 @@ export class Play {
       return { reasons: [this.solo ? (myPick !== undefined && theirPick !== undefined ? `${this.positionName()}碰不到：你的${partName(m)}接不到自己的${partName(th)}，換一個姿勢。` : `${this.positionName()}碰不到這一項要用的部位：換一個姿勢。`) : myPick !== undefined && theirPick !== undefined ? `${this.pos.name}碰不到：你的${partName(m)}接不到對方的${partName(th)}，換一個體位。` : `${this.pos.name}碰不到這一項要用的部位：換一個體位。`] }
     }
     if (myPick !== undefined && theirPick !== undefined) return cands[0]!
-    return this.autoPick(w, t, cands, c.tag, c.double === true)
+    return this.autoPick(w, t, cands, c.tag, c.double === true, c.mount === true)
   }
 
-  private autoPick(w: ActorId, t: ActorId, cands: Pair[], tag: string | null, double: boolean): Pair {
-    const occ = (c: Pair): LinkRec[] => this.breakingLinks(w, t, c, double)
+  private autoPick(w: ActorId, t: ActorId, cands: Pair[], tag: string | null, double: boolean, mount = false): Pair {
+    const occ = (c: Pair): LinkRec[] => this.breakingLinks(w, t, c, double, mount)
     const score = (c: Pair): number => (this.tagged(w, c.mine, tag) ? 1 : 0) + (this.tagged(t, c.theirs, tag) ? 1 : 0)
     const free = cands.filter((c) => occ(c).length === 0)
     if (free.length > 0) return free.reduce((best, c) => (score(c) > score(best) ? c : best))
@@ -919,12 +976,51 @@ export class Play {
     return cands.reduce((best, c) => (earliest(c) < earliest(best) || (earliest(c) === earliest(best) && occ(c).length < occ(best).length) ? c : best))
   }
 
+  /**
+   * 用出去之後建立連接；掛載的道具（scene.mount）照掛載建：同一件道具已經掛在這個人身上就換成這一條，這個人記成「這一場接過掛載的人」（結束時寫回他身上）。
+   * 掛載不佔放的人的部位、也不算碰到彼此，放的那一下算碰到（PairRec.hand）。
+   */
+  private install(w: ActorId, t: ActorId, kind: 'skill' | 'item', id: string, name: string, pair: Pair, spec: LinkRec['link'], def: SceneDef, pre = false): LinkRec {
+    if (!def.mount) return this.addLink(w, t, kind, id, name, pair, spec, def.double)
+    this.s.links = this.s.links.filter((l) => !(l.mount && l.source === id && l.to === t))
+    this.markMounted(t)
+    if (t !== w && !pre) { const x = this.pairIdOf(w, t); if (x !== null) this.s.pairs[x] = { ...this.s.pairs[x]!, hand: true } }
+    return this.addLink(w, t, kind, id, name, pair, spec, false, false, true)
+  }
+
+  /** 記下這個人這一場接過掛載（SceneRaw.mounted）：之後他身上掛著的東西看場景裡的連接，結束時寫回。 */
+  markMounted(id: ActorId): void {
+    if (!(this.s.mounted ?? []).includes(id)) this.s.mounted = [...(this.s.mounted ?? []), id]
+  }
+
+  /**
+   * 預裝（0kn-S4）：開場（或換圈、被叫過來）坐進這一圈的人，身上帶出場的掛載自動接回——算用出一次、0 行動點（道具的基本效果照算、不記次數、不耗用、不收保養）。
+   * 放的人還在這一圈就算他放的，不在（或就是戴的人自己）就算戴的人。道具資料沒了、不是掛載了、戴的人少了那個部位的，原樣留著（結束時寫回，不弄丟）。
+   */
+  attachCarried(ids: readonly ActorId[]): void {
+    for (const id of ids) {
+      if ((this.s.mounted ?? []).includes(id) || !this.state.actors[id]) continue
+      const recs = carriedMounts(this.state.actors[id])
+      if (recs.length === 0) continue // 身上沒帶東西的人：場景狀態一個字不多
+      this.markMounted(id)
+      for (const rec of recs) {
+        const info = sceneDefOf(this.k, 'item', rec.item)
+        if (!info || !info.def.mount || !this.partsOf(id).includes(rec.theirs) || this.ended) {
+          this.s.mount_keep = [...(this.s.mount_keep ?? []), { who: id, ...rec }]
+          continue
+        }
+        const by = rec.by !== id && this.inCircle(rec.by) ? rec.by : id
+        this.use(by, id, 'item', rec.item, undefined, { mine: rec.mine, theirs: rec.theirs })
+      }
+    }
+  }
+
   /** 建立一條連接：兩端被佔著的那幾條中斷（一個部位同時只能有一條；double 的例外見 breakingLinks）。 */
-  addLink(w: ActorId, t: ActorId, kind: LinkRec['kind'], source: string, name: string, pair: Pair, link: LinkRec['link'], double = false, rebuilt = false): LinkRec {
-    const broken = new Set(this.breakingLinks(w, t, pair, double).map((l) => l.id))
+  addLink(w: ActorId, t: ActorId, kind: LinkRec['kind'], source: string, name: string, pair: Pair, link: LinkRec['link'], double = false, rebuilt = false, mount = false): LinkRec {
+    const broken = new Set(this.breakingLinks(w, t, pair, double, mount).map((l) => l.id))
     this.s.links = this.s.links.filter((l) => !broken.has(l.id))
     this.s.link_seq += 1
-    const rec: LinkRec = { id: this.s.link_seq, by: w, to: t, kind, source, name, mine: pair.mine, theirs: pair.theirs, link: clone(link), round: this.s.round, ...(double ? { double: true as const } : {}) }
+    const rec: LinkRec = { id: this.s.link_seq, by: w, to: t, kind, source, name, mine: pair.mine, theirs: pair.theirs, link: clone(link), round: this.s.round, ...(double ? { double: true as const } : {}), ...(mount ? { mount: true as const } : {}) }
     // 共鳴 first_link_fit：這個人這一場建立的第一條有持續效果的連接（技能或道具；說話的連接沒有持續值），持續的契合多 n（精簡版切換體位重接時不再加）
     const bonus = kind === 'talk' || this.solo ? 0 : this.res[w]?.first_link_fit ?? 0
     const seat = this.s.seats.find((x) => x.id === w)
@@ -1136,6 +1232,8 @@ export class Play {
     // 立正（only_yield）：對方的命令還在，這一個行動只能迎合；姿態開著不能做的行動（聽你擺佈：不主導、不挑逗）
     if (this.fxOf(w, 'only_yield').length > 0 && input.kind !== 'yield' && input.kind !== 'gear') return [this.isPc(w) ? '命令還在：你這一個行動只能迎合。' : '命令還在：對方這一個行動只能迎合。']
     for (const st of this.stancesOf(w)) if (st.def.no.includes(input.kind)) out.push(`開著「${st.name}」：不能${ACTION_NAME[input.kind as ActionId] ?? input.kind}。`)
+    // 遙控（0kn-S4）：寫了 remote 的道具可以用在別的圈的人身上，不必同圈
+    if (input.kind === 'item' && input.target !== undefined && this.remoteOk(input.id, input.target)) return this.remoteBlocks(w, input.id, input.target)
     // 夜課技能的用法（M7-night-skills）：非連接的照用法決定要不要對象
     const nightInfo = input.kind === 'skill' || input.kind === 'item' ? sceneDefOf(this.k, input.kind, input.id, this.actor(w)) : null
     const ud = nightInfo?.def.ud
@@ -1579,14 +1677,15 @@ export class Play {
   }
 
   /** 技能與道具：花行動點，用出去的那一下，再建立連接（有部位的話）。 */
-  private use(w: ActorId, t: ActorId, kind: 'skill' | 'item', id: string, pick: PartPick | undefined): void {
-    if (this.solo) return this.useSolo(w, kind, id, pick)
+  private use(w: ActorId, t: ActorId, kind: 'skill' | 'item', id: string, pick: PartPick | undefined, pre?: Pair): void {
+    if (this.solo) return this.useSolo(w, kind, id, pick, pre)
     const info = sceneDefOf(this.k, kind, id, this.actor(w))!
     const def = info.def
     this.ctx = this.ctxOf(w, t)
-    this.spend(w, def.ap)
+    // 預裝（0kn-S4）：帶出場的掛載開場自動接回，算用出一次、0 行動點、不記次數、不耗用、不收保養
+    if (!pre) this.spend(w, def.ap)
     // 次數只在有用到的資料上記（每場、每回合的上限、每個對象一次、落款、借過一下）：其他的連接技能座位照舊
-    if (def.limit || def.once_per_target || def.mark !== undefined || def.favorite) this.markUsed(w, id, t)
+    if (!pre && (def.limit || def.once_per_target || def.mark !== undefined || def.favorite)) this.markUsed(w, id, t)
     const roll = this.roller(w)
     const their = roll(def.on_use.their_load)
     const mine = roll(def.on_use.my_load)
@@ -1594,7 +1693,7 @@ export class Play {
     // M7-night-skills：接對方哪個部位由對方選（by_target）；一手一個（targets: 2）的第一個部位接 t
     const full = this.candFor(def, info.tag, t)
     const cand = full && def.targets === 2 ? { ...full, mine: [full.mine[0]!] } : full
-    const r = cand ? this.pairFor(w, cand, def.by_target ? this.byTargetPick(w, t, cand, pick) : pick, def.by_target === true, t) : null
+    const r = pre ? pre : cand ? this.pairFor(w, cand, def.by_target ? this.byTargetPick(w, t, cand, pick) : pick, def.by_target === true, t) : null
     const linked = r && !('reasons' in r) ? r : null
     const second = full && def.targets === 2 ? this.secondTarget(w, t, full) : null
     // 一次兩條連接（double 寫成物件；M7-small-1 IN3）：第二條的部位先挑好（和第一條兩端都不同，所以先後挑結果一樣）
@@ -1634,12 +1733,14 @@ export class Play {
     if (info.tag && !this.s.touched.includes(info.tag)) this.s.touched.push(info.tag)
     // 道具直接用在對方身上（不接部位、不建連接）也是碰到了（0in）
     if (kind === 'item' && t !== w && linked === null) { const x = this.pairIdOf(w, t); if (x !== null) this.s.pairs[x] = { ...this.s.pairs[x]!, hand: true } }
-    if (kind === 'item' && info.consumable) this.consumed = id
+    if (kind === 'item' && info.consumable && !pre) this.consumed = id
     if (kind === 'item') this.toyExtras(w, t, def, id)
+    // 掛載（0kn-S4）：保養費（每次用出一次；預裝不收）
+    if (!pre && def.mount?.upkeep_per_use !== undefined) this.upkeep += def.mount.upkeep_per_use
     // 用出去的這一下讓對方（或自己）失神退出了：接不上，連接不建立
     const keep = linked !== null && !this.ended && this.inCircle(t) && this.inCircle(w)
     const spec = def.link ? { my_load: dieSpec(def.link.my_load), their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
-    if (linked && keep) this.addLink(w, t, kind, id, info.name, linked, spec, def.double)
+    if (linked && keep) this.install(w, t, kind, id, info.name, linked, spec, def, pre !== undefined)
     // 一次兩條連接：用出去的那一下只算一次（上面），第二條照同一份持續值另接一條（same_part：同一個部位，容量的例外，不中斷第一條）
     if (pair2 && keep) {
       this.addLink(w, t, kind, id, info.name, pair2, spec, def.second?.same_part === true).second = true
@@ -1654,26 +1755,69 @@ export class Play {
     }
     // 敘述句（0fr C15）：用哪個部位、對誰的哪個部位、做了什麼；不用「施展…接上…」的系統句型
     const deed = kind === 'skill' ? `做了「${info.name}」` : `用上了「${info.name}」`
-    const text = linked && keep
+    const text = pre
+      ? `${this.name(t)}身上原本就掛著「${info.name}」（${partName(linked?.theirs ?? '')}）。`
+      : linked && keep
       ? `${this.name(w)}用${partName(linked.mine)}對${this.name(t)}的${partName(linked.theirs)}${deed}${second ? `，另一手也對${this.name(second.id)}的${partName(second.pair.theirs)}動作` : ''}${pair2 ? `，同時用${partName(pair2.mine)}對${partName(pair2.theirs)}也做了一次` : ''}。`
       : `${this.name(w)}${deed}。`
-    this.line(w, text, kind, { id, to: t, target_load: a, my_load: b, fit: f, init: def.on_use.init, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(match ? { match: info.tag } : {}), ...more })
+    this.line(w, text, pre ? 'mount.pre' : kind, { id, to: t, target_load: a, my_load: b, fit: f, init: def.on_use.init, ...(pre ? { pre: true } : {}), ...(def.mount?.upkeep_per_use !== undefined && !pre ? { upkeep: def.mount.upkeep_per_use } : {}), ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(match ? { match: info.tag } : {}), ...more })
+  }
+
+  /** 這件道具能不能遙控（0kn-S4）用在這個人身上：寫了 remote、不是夜課那種不接部位的用法，而且這個人在別的（不展開的）圈裡。 */
+  remoteOk(item: string, target: ActorId): boolean {
+    if (this.solo || this.inCircle(target)) return false
+    const def = sceneDefOf(this.k, 'item', item)?.def
+    return !!def && def.remote === true && !def.ud && this.s.circles.some((c) => c.people.includes(target))
+  }
+
+  /** 遙控現在做不到的原因：只有你、行動點、背包、需要的條件、次數的上限（不看體位與部位：不必同圈、不接部位）。 */
+  private remoteBlocks(w: ActorId, item: string, t: ActorId): string[] {
+    const info = sceneDefOf(this.k, 'item', item)!
+    const out: string[] = []
+    if (!this.isPc(w)) return ['只有你能遙控。']
+    const cost = info.def.ap
+    if (this.seat(w).ap < cost) out.push(`行動點不夠：這個行動要 ${cost} 點，你只剩 ${this.seat(w).ap} 點。`)
+    if (!this.state.inventory.some((x) => x.id === item && x.qty > 0)) out.push(`你身上沒有「${info.name}」。`)
+    out.push(...this.needBlocks(w, info.def, t))
+    out.push(...this.limitBlocks(w, item, info.def.limit))
+    return out
+  }
+
+  /**
+   * 遙控（0kn-S4；ITEMS 7.3 節規則 3，近似成「不必同圈」）：道具用在別的圈的人身上，不接部位、不建立連接、不掛上去。
+   * 用出去的那一下照那個圈每回合的算法落在他身上（感載照他的敏感度、高潮與餘韻照圈的規則），這一圈的契合加道具的 fit；自己受到的那一份（my_load）照常。
+   */
+  private remote(w: ActorId, t: ActorId, item: string): void {
+    const info = sceneDefOf(this.k, 'item', item)!
+    const def = info.def
+    const circle = this.s.circles.find((c) => c.people.includes(t))!
+    this.spend(w, def.ap)
+    if (def.limit || def.once_per_target || def.mark !== undefined || def.favorite) this.markUsed(w, item, t)
+    const roll = this.roller(w)
+    const their = roll(def.on_use.their_load)
+    const mine = roll(def.on_use.my_load)
+    const before = this.load[t]!
+    this.circleHit(circle, t, their)
+    const b = this.applyLoad(w, mine, w)
+    if (def.on_use.fit !== 0) circle.fit = clamp(circle.fit + def.on_use.fit, 0, 100)
+    if (info.consumable) this.consumed = item
+    this.line(w, `${this.name(w)}隔著距離對${this.name(t)}用了「${info.name}」。`, 'item.remote', { id: item, to: t, target_load: Math.max(0, this.load[t]! - before), my_load: b, circle: circle.id })
   }
 
   /**
    * 單人的技能與道具（LEWD_SYSTEM 3.5 節第九點）：連接是「自己的部位接自己的部位」。原本給對方的感載（their_load）算在自己身上，原本給自己的那一份（my_load）不算，
    * 契合算成節奏，主動權不算，對方也有標籤的契合加成沒有（沒有對方）。沒有部位的道具（藥）沒有「對方」，兩份感載都算在自己身上（先 their 再 my）。
    */
-  private useSolo(w: ActorId, kind: 'skill' | 'item', id: string, pick: PartPick | undefined): void {
+  private useSolo(w: ActorId, kind: 'skill' | 'item', id: string, pick: PartPick | undefined, pre?: Pair): void {
     const info = sceneDefOf(this.k, kind, id, this.actor(w))!
     const def = info.def
     const cand = candOf(def, info.tag)
-    this.spend(w, def.ap)
+    if (!pre) this.spend(w, def.ap)
     const roll = this.roller(w)
     const their = roll(def.on_use.their_load)
     const mine = cand ? 0 : roll(def.on_use.my_load)
     // 先挑部位（不擲骰、不改狀態）：受到的感載看接的是哪個部位（P64）
-    const r = cand ? this.pairFor(w, cand, pick, false, w) : null
+    const r = pre ? pre : cand ? this.pairFor(w, cand, pick, false, w) : null
     const linked = r && !('reasons' in r) ? r : null
     // 一次兩條連接（M7-small-1 IN3）：單人兩端都是自己的部位
     const pair2 = linked && def.second ? this.secondPair(w, w, def, info.tag, linked) : null
@@ -1681,15 +1825,16 @@ export class Play {
     const b = cand ? 0 : this.applyLoad(w, mine, w)
     const pace = this.addFit(def.on_use.fit, w)
     if (info.tag && !this.s.touched.includes(info.tag)) this.s.touched.push(info.tag)
-    if (kind === 'item' && info.consumable) this.consumed = id
+    if (kind === 'item' && info.consumable && !pre) this.consumed = id
     if (kind === 'item') this.toyExtras(w, w, def, id)
+    if (!pre && def.mount?.upkeep_per_use !== undefined) this.upkeep += def.mount.upkeep_per_use
     const keep = linked !== null && !this.ended
     const spec = def.link ? { my_load: 0, their_load: dieSpec(def.link.their_load), fit: def.link.fit } : { my_load: 0, their_load: 0, fit: 0 }
-    if (linked && keep) this.addLink(w, w, kind, id, info.name, linked, spec, def.double)
+    if (linked && keep) this.install(w, w, kind, id, info.name, linked, spec, def, pre !== undefined)
     if (pair2 && keep) this.addLink(w, w, kind, id, info.name, pair2, spec, def.second?.same_part === true).second = true
     const deed = kind === 'skill' ? `做了「${info.name}」` : `用上了「${info.name}」`
-    const text = linked && keep ? `你用${partName(linked.mine)}對自己的${partName(linked.theirs)}${deed}${pair2 ? `，同時用${partName(pair2.mine)}對${partName(pair2.theirs)}也做了一次` : ''}。` : `你${deed}。`
-    this.line(w, text, kind, { id, my_load: a + b, pace, ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(pair2 && keep ? { second_pair: { my_part: pair2.mine, their_part: pair2.theirs } } : {}) })
+    const text = pre ? `你身上原本就掛著「${info.name}」（${partName(linked?.theirs ?? '')}）。` : linked && keep ? `你用${partName(linked.mine)}對自己的${partName(linked.theirs)}${deed}${pair2 ? `，同時用${partName(pair2.mine)}對${partName(pair2.theirs)}也做了一次` : ''}。` : `你${deed}。`
+    this.line(w, text, pre ? 'mount.pre' : kind, { id, my_load: a + b, pace, ...(pre ? { pre: true } : {}), ...(def.mount?.upkeep_per_use !== undefined && !pre ? { upkeep: def.mount.upkeep_per_use } : {}), ...(linked && keep ? { my_part: linked.mine, their_part: linked.theirs } : {}), ...(pair2 && keep ? { second_pair: { my_part: pair2.mine, their_part: pair2.theirs } } : {}) })
   }
 
   /** 加快、放慢（單人；LEWD_SYSTEM 3.5 節第九點）：自己的感載與節奏。側躺：加快的感載減 1d6 的一半、放慢的節奏多 +1。 */
@@ -1827,7 +1972,8 @@ export class Play {
       seat.free_used = (seat.free_used ?? 0) + 1
     } else this.spend(w, this.rulesFor(w).cost.switch)
     // 共鳴 keep_extra_links：切換時，有這個共鳴的人用多出來的部位（尾、觸手、加裝）建立的連接不重置
-    const kept = this.s.links.filter((l) => this.res[l.by]?.keep_extra_links === true && !(BASE_PARTS as readonly string[]).includes(l.mine))
+    // 掛載（0kn-S4）換體位不斷
+    const kept = this.s.links.filter((l) => l.mount === true || (this.res[l.by]?.keep_extra_links === true && !(BASE_PARTS as readonly string[]).includes(l.mine)))
     if (this.solo) {
       const pose = this.poses.find((x) => x.id === id)!
       const old = this.s.links.filter((l) => !kept.includes(l))
@@ -1856,7 +2002,7 @@ export class Play {
     if (ids.length < 2) return
     const w = this.decider()
     const next = this.positionFor(ids)
-    this.s.links = []
+    this.s.links = this.s.links.filter((l) => l.mount)
     if (next) this.enter(next, w)
     else this.s.roles = {}
   }
@@ -1865,7 +2011,8 @@ export class Play {
   exit(id: ActorId): void {
     const seat = this.seat(id)
     seat.out = true
-    this.s.links = this.s.links.filter((l) => l.by !== id && l.to !== id)
+    // 掛載不斷（0kn-S4）：戴的人退出了，東西還掛在他身上
+    this.s.links = this.s.links.filter((l) => l.mount || (l.by !== id && l.to !== id))
     delete this.s.roles[id]
     if (this.activeOthers(this.s.pc).length === 0) {
       if (this.joinable().length === 0) this.ended = 'partner_out'
@@ -1918,9 +2065,10 @@ export class Play {
     const pcSeat = this.seat(s.pc)
     s.seats = [pcSeat, ...members.map((id) => this.newSeat(id, target.climax[id] ?? 0))]
     for (const id of members) s.pairs[id] = this.freshPair(id)
-    s.links = []
+    s.links = s.links.filter((l) => l.mount)
     this.line(s.pc, `你離開${leftNames.length > 0 ? leftNames.join('、') : '這一圈'}，走向${members.map((id) => this.name(id)).join('、')}，重新找位置。`, 'move_circle', { circle, people: members })
     this.reposition()
+    this.attachCarried(members)
   }
 
   /** 叫人過來：主角對這一圈每個人的主動權都在 50 以上直接成功，否則擲一次說話的檢定（有 scene_talk 的結果就看它的 agree）。成功的話他離開他的圈、加入這一圈。 */
@@ -1949,10 +2097,11 @@ export class Play {
     delete circle.climax[who]
     s.seats.push(this.newSeat(who, climax))
     s.pairs[who] = this.freshPair(who)
-    s.links = []
+    s.links = s.links.filter((l) => l.mount)
     this.line(s.pc, `你把${this.name(who)}叫了過來，重新找位置。`, 'call', { who, ok: true, ...(degree ? { degree } : {}) })
     if (check) this.beats[this.beats.length - 1]!.roll = check
     this.reposition()
+    this.attachCarried([who])
   }
 
   /** 換檔：0 點、每回合一次、只能在自己的回合（blocks 管）。 */
@@ -2043,6 +2192,7 @@ export class Play {
         return this.use(w, this.solo ? w : this.target(w, input), input.kind, input.id, input.pick)
       }
       case 'item': {
+        if (input.target !== undefined && this.remoteOk(input.id, input.target)) return this.remote(w, input.target, input.id)
         // 不建立連接的用法（use: item、active；0kn-S2）照夜課的 night
         const ud = sceneDefOf(this.k, 'item', input.id)?.def.ud
         if (ud) return this.night(w, input, ud)
@@ -2157,7 +2307,7 @@ export class Play {
     }
     // 5：已接觸——主導、迎合、挑逗照舊只放做得到的；再接一條（connect）放在最後，舊的三個的骰面範圍不變
     const cands: Array<'dominate' | 'yield' | 'tease' | 'connect'> = (['dominate', 'yield', 'tease'] as const).filter((kind) => ok({ kind }))
-    const own = s.links.filter((l) => l.by === w && l.kind !== 'talk').length
+    const own = s.links.filter((l) => l.by === w && l.kind !== 'talk' && !l.mount).length
     const more = !this.isPc(w) && this.inCircle(pc) && own < conn.max_own ? this.connectOptions(w, pc).filter((x) => own + x.count <= conn.max_own) : []
     if (more.length > 0 && weights.connect > 0) cands.push('connect')
     if (cands.length === 0) return null
@@ -2246,13 +2396,16 @@ export class Play {
       if (this.ended) return
       // 這一條在這一輪裡已經因為有人失神退出而斷掉了
       if (!s.links.some((x) => x.id === l.id)) continue
-      this.ctx = this.ctxOf(l.by, l.to)
+      // 掛載（0kn-S4）：戴的人不在這一圈就先睡著；放的人不在這一圈，掛著的東西自己的那一份算在戴的人身上
+      if (l.mount && !this.inCircle(l.to)) continue
+      const by = l.mount && !this.inCircle(l.by) ? l.to : l.by
+      this.ctx = this.ctxOf(by, l.to)
       // 部位的加成與說話的連接多的骰（bonus；M7-night-skills）
       const their = rollDie(this.dice, parseDice(l.link.their_load) ?? NO_DIE) + (l.bonus ? this.rollAll(l.bonus) : 0)
       const mine = rollDie(this.dice, parseDice(l.link.my_load) ?? NO_DIE)
-      this.applyLoad(l.to, half(l.to, their), l.by, l.theirs)
-      this.applyLoad(l.by, half(l.by, mine), l.by, l.mine)
-      if (l.link.fit) this.addFit(l.link.fit, l.by, this.ctx ?? undefined)
+      this.applyLoad(l.to, half(l.to, their), by, l.theirs)
+      this.applyLoad(by, half(by, mine), by, by === l.to ? undefined : l.mine)
+      if (l.link.fit) this.addFit(l.link.fit, by, this.ctx ?? undefined)
     }
     this.ctx = null
     if (this.ended) return
@@ -2451,7 +2604,7 @@ export class Play {
     if (this.ended) return
     // 跪姿：前後兩條連接都在（姿勢的 both_links.parts 每一個部位都有連接）時，自己的感載另外加一顆骰（LEWD 3.5 節第九點）
     const both = pose?.both_links
-    if (both && both.parts.every((part) => this.s.links.some((l) => l.mine === part || l.theirs === part))) {
+    if (both && both.parts.every((part) => this.s.links.some((l) => (!l.mount && l.mine === part) || l.theirs === part))) {
       const n = rollDie(this.dice, parseDie(both.load) ?? NO_DIE)
       this.hurt(pc, n, pc)
       this.beats.push(beat(pc, `私處與後庭都被連著，這一回合自己的感載多了 ${n} 點。`, 'solo.both_links', { load: n, pose: pose!.id }))
@@ -2459,7 +2612,7 @@ export class Play {
     }
     if (pose?.upkeep?.pace) this.addFit(pose.upkeep.pace, pc)
     for (const [part, n] of Object.entries(pose?.link_pace ?? {})) {
-      if (this.s.links.some((l) => l.mine === part || l.theirs === part)) this.addFit(n, pc)
+      if (this.s.links.some((l) => (!l.mount && l.mine === part) || l.theirs === part)) this.addFit(n, pc)
     }
     if (!hadLink) {
       const lost = this.dropPace(this.rules.solo.idle_drop)
@@ -2468,6 +2621,21 @@ export class Play {
   }
 
   /** 別的圈（P35）：每圈每回合契合 + fit_die（圈裡的人有共同的標籤再 + tag_bonus）、每個人感載 + load_die（照他的敏感度與餘韻）、高潮照算（失神的退出）；每圈一行字。 */
+  /** 不展開的圈裡一個人受到一筆感載（骰出來的原始值，照他的敏感度與餘韻換算）：滿了就高潮、疊餘韻，餘韻也滿了就失神退出這一圈。 */
+  private circleHit(c: CircleRec, id: ActorId, raw: number): void {
+    this.load[id] = this.load[id]! + Math.round(raw * (this.rules.load_base + this.sens[id]! / this.rules.load_div) * (1 + this.rulesFor(id).glow_bonus * this.glow[id]!))
+    while (this.load[id]! >= this.loadMax[id]! && c.people.includes(id)) {
+      this.load[id] = 0
+      if (this.glow[id]! >= this.glowMax[id]!) {
+        c.people = c.people.filter((x) => x !== id)
+        c.out = [...(c.out ?? []), id]
+      } else {
+        this.glow[id] = this.glow[id]! + 1
+        c.climax[id] = (c.climax[id] ?? 0) + 1
+      }
+    }
+  }
+
   private otherCircles(): void {
     const oc = this.rules.other_circle
     const fitDie = parseDie(oc.fit_die) ?? NO_DIE
@@ -2479,20 +2647,7 @@ export class Play {
       }
       const tags = tendencyTagIds(this.actor(c.people[0]!)).filter((t) => c.people.every((id) => hasTendencyTag(this.actor(id), t)))
       c.fit = clamp(c.fit + rollDie(this.dice, fitDie) + (tags.length > 0 ? oc.tag_bonus : 0), 0, 100)
-      for (const id of [...c.people]) {
-        const raw = rollDie(this.dice, loadDie)
-        this.load[id] = this.load[id]! + Math.round(raw * (this.rules.load_base + this.sens[id]! / this.rules.load_div) * (1 + this.rulesFor(id).glow_bonus * this.glow[id]!))
-        while (this.load[id]! >= this.loadMax[id]! && c.people.includes(id)) {
-          this.load[id] = 0
-          if (this.glow[id]! >= this.glowMax[id]!) {
-            c.people = c.people.filter((x) => x !== id)
-            c.out = [...(c.out ?? []), id]
-          } else {
-            this.glow[id] = this.glow[id]! + 1
-            c.climax[id] = (c.climax[id] ?? 0) + 1
-          }
-        }
-      }
+      for (const id of [...c.people]) this.circleHit(c, id, rollDie(this.dice, loadDie))
       const names = c.people.map((id) => this.name(id))
       const who = names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join('、')}和${names[names.length - 1]}`
       c.line = names.length < 2 ? '' : c.fit < 30 ? `${who}那一邊還在慢慢熟悉。` : c.fit < 60 ? `${who}那一邊越來越熱絡。` : `${who}那一邊已經難分難捨。`
@@ -2679,7 +2834,7 @@ export function dieSpec(d: Die): DieSpec {
 export function candOf(def: SceneDef, tag: string | null): PairCand | null {
   const mine = def.as_part !== undefined ? [def.as_part] : def.my_part
   if (mine.length === 0) return null
-  return { mine, theirs: def.their_part, tag, ...(def.as_part !== undefined ? { asPart: def.as_part } : {}), ...(def.double ? { double: true } : {}), ...(def.adds_parts ? { adds: def.adds_parts } : {}) }
+  return { mine, theirs: def.their_part, tag, ...(def.as_part !== undefined ? { asPart: def.as_part } : {}), ...(def.double ? { double: true } : {}), ...(def.mount ? { mount: true } : {}), ...(def.adds_parts ? { adds: def.adds_parts } : {}) }
 }
 
 /** 一步用的骰子：用途是 scene/<場景 id>/<第幾步>，同一個種子與同樣的行動序列一定一樣。 */

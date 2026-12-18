@@ -621,7 +621,20 @@ export interface SceneDef {
   adds_parts?: string[]
   /** 部位的敏感修正（部位 id → 加減）：加在用出的對象身上（沒有用出的對象、只加部位的道具加在用的人身上），這一場有效 */
   part_sense?: Record<string, number>
+  /** 掛載（0kn-S4；LEWD_SYSTEM「掛載」）：連接多幾個性質（不佔手、換體位不斷、帶出場、上鎖、帶標籤、保養、高潮時拿掉）；要有部位（連接）才能寫 */
+  mount?: MountDef
 }
+
+/**
+ * 掛載的資料（`scene.mount`，寫 true 是全部預設；0kn-S4）：
+ * - lock_dc：鎖的 DC；放的人與持有鑰匙的人以外要過機械檢定才解得開
+ * - key：鑰匙的物品 id；持有那件物品的人解開時免檢定。只寫 key、沒有 lock_dc 時，沒有鑰匙就解不開
+ * - grants：掛著時給戴的人的標籤（例：beast、collar；wearing、scene_vs_beast 讀得到）
+ * - upkeep_per_use：每次用出扣的錢（活體道具的保養近似）
+ * - drop_on_climax：戴的人高潮時拿掉（預設不拿掉）
+ */
+export interface MountDef { lock_dc?: number; key?: string; grants?: string[]; upkeep_per_use?: number; drop_on_climax?: true }
+export const MOUNT_KEYS = ['lock_dc', 'key', 'grants', 'upkeep_per_use', 'drop_on_climax'] as const
 
 /**
  * 道具的狀態（SceneDef.state）：id、不能建立連接的部位（blocks）、受到的感載 +load_mult（0.1＝規則 1 的 +10%）。
@@ -729,6 +742,11 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
   if (raw.solo !== undefined && !(SOLO_VALUES as readonly unknown[]).includes(raw.solo)) p.push(`scene.solo 要是 ${SOLO_VALUES.join('、')} 其中一個`)
   const extra = linkExtras(raw, item, hasLink, p)
   const toy = item ? toyExtras(raw, p) : {}
+  if (!item && raw.mount !== undefined) p.push('scene.mount：夜課技能不收這個鍵（掛載是成人道具的）')
+  if (raw.mount !== undefined && raw.mount !== false) {
+    if (!hasLink) p.push('scene.mount 要有部位才有連接（掛載是道具接在對方部位上的連接）')
+    if (raw.targets !== undefined || second) p.push('scene.mount 不和 targets、物件的 double 一起寫（掛載只掛在一個人的一個部位上）')
+  }
   if (p.length > 0) return { problems: p }
   return {
     def: {
@@ -780,6 +798,40 @@ function stateRules(st: Record<string, unknown>, at: string, blocks: string[], o
   }
 }
 
+/** scene.mount 的格式（0kn-S4）：true 或 { lock_dc?, key?, grants?, upkeep_per_use?, drop_on_climax? }；格式問題推進 p；回傳讀好的（沒問題才有）。 */
+function mountDef(raw: unknown, p: string[]): MountDef | null {
+  if (raw === false) return null
+  if (raw === true) return {}
+  if (!isRecord(raw)) {
+    p.push('scene.mount 要是 true 或 { lock_dc?, key?, grants?, upkeep_per_use?, drop_on_climax? }（掛載）')
+    return null
+  }
+  const bad = p.length
+  const out: MountDef = {}
+  for (const key of Object.keys(raw)) if (!(MOUNT_KEYS as readonly string[]).includes(key)) p.push(`scene.mount.${key}：只能寫 ${MOUNT_KEYS.join('、')}`)
+  if (raw.lock_dc !== undefined) {
+    if (!(isInt(raw.lock_dc) && raw.lock_dc >= 1 && raw.lock_dc <= 40)) p.push('scene.mount.lock_dc 要是 1～40 的整數（鎖的 DC：機械檢定）')
+    else out.lock_dc = raw.lock_dc
+  }
+  if (raw.key !== undefined) {
+    if (!isText(raw.key)) p.push('scene.mount.key 要是物品的 id（鑰匙；持有的人解開時免檢定）')
+    else out.key = raw.key
+  }
+  if (raw.grants !== undefined) {
+    if (!textList(raw.grants) || raw.grants.length === 0) p.push('scene.mount.grants 要是標籤的陣列（掛著時給戴的人的標籤，例：beast）')
+    else out.grants = [...new Set(raw.grants)]
+  }
+  if (raw.upkeep_per_use !== undefined) {
+    if (!(isInt(raw.upkeep_per_use) && raw.upkeep_per_use >= 1 && raw.upkeep_per_use <= 100000)) p.push('scene.mount.upkeep_per_use 要是 1 以上的整數（每次用出扣的錢）')
+    else out.upkeep_per_use = raw.upkeep_per_use
+  }
+  if (raw.drop_on_climax !== undefined) {
+    if (raw.drop_on_climax !== true) p.push('scene.mount.drop_on_climax 要是 true（戴的人高潮時拿掉；沒寫就不拿掉）')
+    else out.drop_on_climax = true
+  }
+  return p.length > bad ? null : out
+}
+
 /**
  * 成人道具多的五個鍵（0ic；ITEMS 7.3 節資料範例、DATA 3.3 節）：state、preinstall、remote、adds_parts、part_sense。格式問題推進 p；回傳要併進 SceneDef 的（只有寫了才有）。
  * state 可以寫一個物件或物件的陣列（一件道具兩個狀態，例：零）；blocks 是部位 id；load_mult 是 0～1 的倍率。
@@ -812,6 +864,10 @@ function toyExtras(raw: Record<string, unknown>, p: string[]): Partial<SceneDef>
   if (raw.adds_parts !== undefined) {
     if (!textList(raw.adds_parts) || raw.adds_parts.length === 0) p.push('scene.adds_parts 要是部位 id 的陣列（用這個道具會多出的部位）')
     else out.adds_parts = [...new Set(raw.adds_parts)]
+  }
+  if (raw.mount !== undefined) {
+    const m = mountDef(raw.mount, p)
+    if (m) out.mount = m
   }
   if (raw.part_sense !== undefined) {
     if (!isRecord(raw.part_sense) || Object.keys(raw.part_sense).length === 0 || Object.values(raw.part_sense).some((n) => !isInt(n) || n === 0)) p.push('scene.part_sense 要是 { 部位 id: 不是 0 的整數 }（這一場那個部位的敏感度加減）')
@@ -1064,6 +1120,11 @@ export interface LinkRec {
   second?: true
   /** 部位的加成與說話的連接多的每回合對方感載（骰的陣列；M7-night-skills） */
   bonus?: string[]
+  /**
+   * 掛載（0kn-S4）：道具接在 to 的部位（theirs）上；by 的部位（mine）不被佔住、換體位不斷、不算「碰到彼此」、場景結束時存在 to 身上（actor.ext.scene_mounts）、下一場接回。
+   * by 不在這一圈時（預裝、放的人離開了這一圈）每回合照 to 自己算。
+   */
+  mount?: true
 }
 
 /**
@@ -1220,6 +1281,13 @@ export interface SceneRaw {
   focus?: Record<ActorId, Record<ActorId, string>>
   /** 開場的交代（0o；intro.ts 的 introOf 在開場那一刻算好、之後不變）：玩家看到的開場那一段字，和 AI 開著時 scene_turn 的 opening 同一份。單人與舊存檔沒有 */
   intro?: SceneIntro
+  /**
+   * 這一場接回過帶出場的掛載的人（0kn-S4）：開場坐在座位上的人，之後換圈、被叫過來的人（那時才接回）。結束時這些人身上的紀錄（actor.ext.scene_mounts）
+   * 照場景裡的掛載連接重寫；沒有在這份名單上的人（一直在不展開的圈裡）不動。沒有掛載的場景沒有這個鍵
+   */
+  mounted?: ActorId[]
+  /** 開場想接回、但接不回的帶出場掛載（道具資料沒了、部位沒了）：照原樣留著，結束時寫回，不弄丟玩家的紀錄 */
+  mount_keep?: Array<{ who: ActorId; item: string; by: ActorId; mine: string; theirs: string }>
 }
 
 export const MAX_LINES = 300

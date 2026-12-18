@@ -5340,4 +5340,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3863 | 0km-FU1：**範圍的一擊裡目標那一擊帶 `area_main`（AREA_MAIN_TAG；後面還有被波及的人時才帶，不帶 `area`，護衛、改打照舊）**；abilities 的「下一擊」加成（有命中加值的 `boost_` 超頻、到下一次攻擊 `next_attack` 的 buff）在目標那一擊之後不收，撐到被波及的人也算完；收的時機是這個人下一次不是被波及的攻擊開打前、行動做完、回合結束。沒有被波及的人的範圍一擊、單點的一擊照舊在那一擊之後就收。 | 0km-FU1 | engine/tests/features/0km-FU1.test.ts |
 | 3864 | 0km-FU1：**忠犬原型帶開場狀態 `loyal_carrier`、渴求原型帶 `craving_refund`**（調校字典 `battle_status`）：裝著的人開打時身上就有；tuning 的 engine-gap 清空。 | 0km-FU1 | engine/tests/features/0km-FU1.test.ts |
 | 3865 | 0km-FU1：**冰后原型的制伏 +2 只對溺感者**：`check: { tags: ['subdue'], vs: ['sink_edge'] }`，對象的單位標籤帶 `sink_edge`（資料沉溺 80 以上，溺感邊緣）才算；制伏的檢定本來就把對象交給 run.save，不需要核心改動。 | 0km-FU1 | engine/tests/features/0km-FU1.test.ts |
-
+| 3866 | 0kn-S4：掛載（`scene.mount`）不佔放的人的部位：同一隻手可以接著掛載再做別的連接，非掛載的互相擠掉；掛載只佔戴的人的那一個部位，同部位再掛別的就換掉舊的；掛載不算「碰到彼此」，放的那一下才算（PairRec.hand）。 | 0kn-S4 | engine/tests/features/0kn-S4.test.ts |
+| 3867 | 0kn-S4：掛載換體位、換圈、戴的人退出都不斷（精簡版也不重接）；戴的人不在這一圈時先睡著，回來再生效；高潮預設不拿掉，`drop_on_climax: true` 才在戴的人高潮時掉下來。 | 0kn-S4 | engine/tests/features/0kn-S4.test.ts |
+| 3868 | 0kn-S4：帶出場：場景結束時存在戴的人身上（`actor.ext.scene_mounts`，和夜課的 `actor.ext.scene` 分開放）、存讀檔之後還在；下一場開場自動接回（預裝：算用出一次、0 行動點、不耗用、不收保養），接不回的原樣留著；沒有掛載的場景不寫這個鍵、也不多寫 `mounted`。 | 0kn-S4 | engine/tests/features/0kn-S4.test.ts |
+| 3869 | 0kn-S4：上鎖：放的人與背包有鑰匙（`key`）的人免檢定，其他人過機械檢定（`lock_dc`；沒過行動點照花、東西還在）；只有 `key` 的鎖沒有鑰匙解不開；場外用 `unmountDraft`（有鑰匙免檢定 1 分鐘、沒有鑰匙檢定一次 10 分鐘，骰子用途 `mount/<人>/<物品>/<第幾次>` 同種子同結果）。 | 0kn-S4 | engine/tests/features/0kn-S4.test.ts |
+| 3870 | 0kn-S4：帶標籤：`grants` 經掛點 `scene.grants` 讓 gear 的 `wearing`（沒限定格的子句）與 cyberware 的 `beast`（`scene_vs_beast` 轉的）看得到；gear、cyberware 不 import scene。 | 0kn-S4 | engine/tests/features/0kn-S4.test.ts |
+| 3871 | 0kn-S4：保養 `upkeep_per_use` 每次用出扣現金（預裝不收、現金不夠扣到沒有）；遙控 `remote` 的道具可以對別的（不展開的）圈的人用，不接部位、不建立連接。 | 0kn-S4 | engine/tests/features/0kn-S4.test.ts |
