@@ -57,7 +57,7 @@ import {
   genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
-import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
+import { RESONANCE_KIND, condEnv, itemPassiveProblems, resonanceOf, resonanceProblems, revealFor } from './night'
 import { PLACE_KINDS, SCENE_CONDS, inferPlaceKind, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, sceneVsDelegate, useOfScene } from './skills'
 import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
@@ -843,6 +843,8 @@ export const sceneFeature: Feature = {
     }
     // 物品的 scene 欄位（核心的 item 種類不認得它，這裡補查）
     for (const e of k.content.list('item')) if (e.scene !== undefined) check('item', e.id, e.scene, true)
+    // 飾品與預裝道具的場景被動 scene_passive 與穿孔的 part_sense（0kn-S3）
+    for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) problems.push(...itemPassiveProblems(e).map((x) => `item/${e.id}：${x}`))
     // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；只有成人道具（有 scene）能寫
     for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {
       if (e.uses === undefined) continue

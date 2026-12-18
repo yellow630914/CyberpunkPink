@@ -15,7 +15,7 @@
                   「任一個部位」＝口、左右手、胸、私處、後庭、腿足（DATA 3.4 節的七個基本部位，暫定：不含加裝、尾、觸手）。
                   用法欄寫「不建立連接」或效果欄沒有「連接」的：不寫部位與 link，只有 `ap` 與 `on_use`（和示意世界的冷靜貼片同寫法）。
   行動點        = 「N 行」→ ap N；「被動」「預裝：」→ ap 0（不花行動點，7.3 節規則 2）；「可以預裝」的 ap 照「N 行」。
-  ITEMS 7.3 節資料範例多出的五個欄位（引擎的 readSceneDef 目前不讀，載入時收下不看）照寫：
+  ITEMS 7.3 節資料範例多出的五個欄位（`state` 的 blocks、load_mult 引擎已經讀；`preinstall`、`remote` 引擎只收不讀）照寫：
                   `state`（狀態：id、blocks、load_mult 0.1＝規則 1 的 +10%）、`preinstall`（true＝可以預裝，規則 2）、`remote`（規則 3）、
                   `adds_parts`（多出來的部位）、`part_sense`（部位的敏感修正）。
 
@@ -64,8 +64,17 @@ def ST(id_: str, blocks: list | None = None, mult: float = 0.1) -> dict:
     return s
 
 
+def NT(cond: dict) -> dict:
+    """needs 的一條：「對方……」包 target（0kn S1；scene/play.ts needBlocks：內層條件看這一次的對象）。"""
+    return {'kind': 'target', 'of': cond}
+
+
+COLLAR_NEED = NT({'kind': 'wearing', 'tag': 'collar'})   # 對方戴著項圈（物品標籤 collar；ITEMS 7.3 節二的「算項圈」）
+# 缺口：場景裡用出的項圈類道具不算「戴著」（wearing 只看裝備）。留給引擎單。
+
+
 def _put(item_id: str, sec: str, ap: int, *, as_part=None, my=None, their=None, use=None, link=None, double=False,
-         state=None, pre=False, remote=False, adds=None, sense=None, gaps=None, uses=None) -> None:
+         state=None, pre=False, remote=False, adds=None, sense=None, gaps=None, uses=None, needs=None, positions=None) -> None:
     s: dict = {'ap': ap}
     if as_part:
         s['as_part'] = as_part
@@ -79,6 +88,10 @@ def _put(item_id: str, sec: str, ap: int, *, as_part=None, my=None, their=None, 
         s['link'] = link
     if double:
         s['double'] = True
+    if needs:
+        s['needs'] = copy.deepcopy(needs)
+    if positions:
+        s['positions'] = list(positions)
     if state is not None:
         s['state'] = state
     if pre:
@@ -99,20 +112,19 @@ def G(text: str, why: str) -> tuple:
     return ('engine-gap', text, f'scene 沒有地方放：{why}')
 
 
-G_BLOCK = '狀態「…」不能建立連接的部位只存在 scene.state（引擎目前不讀），建立連接時沒有擋'
 G_COND = 'scene.on_use 沒有條件（道具不收 fit_if）'
 
 # ---- 一、束具（7.3 節 一、束具（12））----
 S1 = '一、束具'
-_put('it_toy_hemp_rope', S1, 1, use=B(init=5))
-_put('it_toy_satin_ribbon_cuffs', S1, 1, use=B(fit=4), gaps=[G('被綁的人隨時可以自己扯開（1 行）', '被綁的人的反向行動，scene 沒有')])
-_put('it_toy_bondage_tape', S1, 1, use=B(fit=4), state=ST('taped_mouth', ['mouth']), uses=5, gaps=[G('貼在口上時是「說不出」的狀態；貼手時另有結果', '貼手與貼口兩種結果，scene 只有一份 state（一捲五次已寫 uses）')])
-_put('it_toy_leg_shackles', S1, 1, use=B(init=5))
+_put('it_toy_hemp_rope', S1, 1, use=B(init=5), state=ST('roped', HANDS))
+_put('it_toy_satin_ribbon_cuffs', S1, 1, use=B(fit=4), state=ST('ribbon_cuffed', HANDS), gaps=[G('被綁的人隨時可以自己扯開（1 行）', '被綁的人的反向行動，scene 沒有')])
+_put('it_toy_bondage_tape', S1, 1, use=B(fit=4), state=ST('taped_hands', HANDS), uses=5, gaps=[G('貼在口上時是「說不出」的狀態（目前 state 先擋手）', '貼手與貼口兩種結果，scene 只有一份 state，先寫成擋手（一捲五次已寫 uses）')])
+_put('it_toy_leg_shackles', S1, 1, use=B(init=5), state=ST('shackled', ['legs']))
 _put('it_toy_combination_lock', S1, 1, use=B(init=5), gaps=[G('鎖住那件束具：要密碼或開鎖（機械 DC 13）', '鎖的 DC 與「對方身上的一件束具」的對象，scene 沒有')])
-_put('it_toy_magnetic_cuffs', S1, 1, use=B(init=10), gaps=[G('鑰匙在誰的橋上，誰才解得開', '鑰匙登記（LEWD_SYSTEM 第 7 節契約），scene 沒有')])
-_put('it_toy_memory_rope', S1, 1, use=B(init=10))
+_put('it_toy_magnetic_cuffs', S1, 1, use=B(init=10), state=ST('magnet_cuffed', HANDS), gaps=[G('鑰匙在誰的橋上，誰才解得開', '鑰匙登記（LEWD_SYSTEM 第 7 節契約），scene 沒有')])
+_put('it_toy_memory_rope', S1, 1, use=B(init=10), state=ST('memory_bound', HANDS))
 _put('it_toy_kikkou_rope_harness', S1, 0, use=B(fit=5), state=ST('rope_harness'), pre=True, gaps=[G('穿出門照規則 5', '穿出門（規則 5）不在 scene')])
-_put('it_toy_magnetic_rings', S1, 1, use=B(init=5), remote=True)
+_put('it_toy_magnetic_rings', S1, 1, use=B(init=5), remote=True, state=ST('magnet_ringed', HANDS + ['legs']))
 _put('it_toy_vacuum_cocoon', S1, 2, use=B(fit=4, init=10), state=ST('cocoon', ['hand_l', 'hand_r', 'legs']))   # 照 ITEMS 7.3 節資料範例
 _put('it_toy_suspension_frame', S1, 2, use=B(init=5), state=ST('suspended', ['hand_l', 'hand_r', 'legs']),
      gaps=[G('吊著的人這一場契合每回合 +1', '沒有部位的 link 不收（readSceneDef：scene.link 要有部位才有連接）'), G('要有天花板的吊點：自己家、場所或租的房間', 'scene.needs 的條件沒有「有吊點」的種類')])
@@ -120,22 +132,22 @@ _put('it_toy_suspension_frame', S1, 2, use=B(init=5), state=ST('suspended', ['ha
 # ---- 二、項圈與牽繩 ----
 S2 = '二、項圈與牽繩'
 _put('it_toy_good_boy_collar', S2, 0, pre=True, gaps=[G('算項圈。主動權在對方手上的回合，你用迎合時契合 +2', '被動：沒有「用出」，條件（主動權在對方手上、用迎合）scene 寫不出；「算項圈」在物品的 collar 標籤')])
-_put('it_toy_leash', S2, 1, my=HANDS, their=['mouth'], use=B(init=5), link=L(), gaps=[G('對方要戴著項圈', 'scene.needs 的條件是看用的人還是對方沒有寫定，沒猜')])
-_put('it_toy_master_bell', S2, 1, use=B(init=5), gaps=[G('也可以把別圈戴著項圈的人叫到你這一圈，不用說話檢定', '叫人是場景之外的功能'), G('對方要是戴著項圈的對象', 'scene.needs 的條件沒有寫定')])
-_put('it_toy_hologram_leash', S2, 1, my=HANDS, their=['mouth'], use=B(init=10), link=L(), gaps=[G('對方要戴著項圈', 'scene.needs 的條件沒有寫定')])
+_put('it_toy_leash', S2, 1, my=HANDS, their=['mouth'], use=B(init=5), link=L(), needs=[COLLAR_NEED], gaps=[G('場景裡用出的項圈類道具算戴著', 'wearing 只看裝備，不看座位上的狀態（引擎單）')])
+_put('it_toy_master_bell', S2, 1, use=B(init=5), needs=[COLLAR_NEED], gaps=[G('也可以把別圈戴著項圈的人叫到你這一圈，不用說話檢定', '叫人是場景之外的功能'), G('場景裡用出的項圈類道具算戴著', 'wearing 只看裝備，不看座位上的狀態（引擎單）')])
+_put('it_toy_hologram_leash', S2, 1, my=HANDS, their=['mouth'], use=B(init=10), link=L(), needs=[COLLAR_NEED], gaps=[G('場景裡用出的項圈類道具算戴著', 'wearing 只看裝備，不看座位上的狀態（引擎單）')])
 _put('it_toy_tracker_collar', S2, 0, pre=True, gaps=[G('算項圈；拿 App 的人看得到戴的人在哪一區；成人場景裡他開場主動權 +10，代價夜鶯也看得到（換契合 +2）', '被動：開場效果 scene 沒有鍵（on_use 是「用出」，不是開場）')])
 _put('it_toy_training_collar', S2, 1, use=B(init=10), gaps=[G('對方沒有「痛」時契合改成 −6', G_COND), G('戴在對方的頸格、算項圈；App 不必連著', '被動部分在物品標籤，「不必連著」scene 沒有')])
-_put('it_toy_collar_and_leash', S2, 1, my=HANDS, their=['mouth'], use=B(fit=4, init=10), link=L(), gaps=[G('對方要戴著項圈（套組附一條）', 'scene.needs 的條件沒有寫定')])
+_put('it_toy_collar_and_leash', S2, 1, my=HANDS, their=['mouth'], use=B(fit=4, init=10), link=L(), needs=[COLLAR_NEED], gaps=[G('場景裡用出的項圈類道具算戴著（套組附一條）', 'wearing 只看裝備，不看座位上的狀態（引擎單）')])
 _put('it_toy_truth_collar', S2, 1, use=B(init=5), gaps=[G('這一場「套話」目的的進度每回合 +5', '目的的進度 scene 沒有鍵'), G('對方被綁著或是俘虜', 'scene.needs 的條件沒有寫定')])
 
 # ---- 三、口與眼 ----
 S3 = '三、口與眼'
 _put('it_toy_eye_mask', S3, 1, use=B(fit=4), state=ST('blind'))
 _put('it_toy_noise_cancel_earplugs', S3, 1, use=B(fit=4), state=ST('deaf'))
-_put('it_toy_ball_gag', S3, 1, use=B(init=5), state=ST('gagged', ['mouth']), gaps=[G('不能說話，只剩嗚嗚聲', G_BLOCK)])
+_put('it_toy_ball_gag', S3, 1, use=B(init=5), state=ST('gagged', ['mouth']))
 _put('it_toy_tongue_sleeve', S3, 1, my=['mouth'], their=['front', 'addon', 'chest', 'back'], use=B(fit=4), link=L())
 _put('it_toy_hologram_blindfold', S3, 1, use=B(fit=5, init=5), state=ST('blind'), gaps=[G('內側投影你選的畫面；代價：投了什麼，夜鶯也存一份', '畫面的選擇與回報後門 scene 沒有')])
-_put('it_toy_ring_gag', S3, 1, use=B(fit=5), state=ST('open_mouth', ['mouth']), gaps=[G('他的口不能主動建立連接，別人可以接上來；不能說話', G_BLOCK)])
+_put('it_toy_ring_gag', S3, 1, use=B(fit=5), state=ST('open_mouth', ['mouth']))
 _put('it_toy_smart_gag', S3, 1, use=B(init=10), state=ST('gagged', ['mouth']), gaps=[G('他想說的話變成你 App 上的文字', '說話的改寫 scene 沒有')])
 _put('it_toy_bone_conduction_headphones', S3, 1, my=['mouth'], their=['mouth'], use=B(), link=L('1d3', 1), gaps=[G('這條連接不必在體位裡碰得到，也不必在同一圈', '連接的距離限制 scene 沒有（道具沒有 positions 以外的鍵）')])
 _put('it_toy_sensory_deprivation_hood', S3, 1, use=B(fit=4, init=10), state=[ST('blind'), ST('deaf')], gaps=[G('戴著的人算人偶：「聽你擺佈」可以對他用（他仍要馴化 60 以上）', '夜課的需求（對象是人偶）不在道具的 scene')])
@@ -172,8 +184,8 @@ _put('it_toy_butt_plug', S6, 1, as_part='toy', their=['back'], use=B(fit=4), lin
 _put('it_toy_sleeve_toy', S6, 1, as_part='toy', their=['front', 'addon'], use=B(fit=4), link=L())
 _put('it_toy_anal_beads', S6, 1, as_part='toy', their=['back', 'front'], use=B(), link=L(), gaps=[G('這條連接中斷的那一下，對方再 +1d3', '連接中斷時的效果 scene 沒有')])
 _put('it_toy_strap_on', S6, 1, adds=['addon'], gaps=[G('回饋片讓你感覺得到它，它的敏感照你的私處算', 'part_sense 只收數字，「照私處算」沒有寫法')])
-_put('it_toy_cyber_connector', S6, 1, as_part='toy', their=ANY, use=B(), link=L('1d6'), gaps=[G('對方的義體部位；對方要有義體', '義體部位對到場景部位照 DATA 3.4 節要看對方的義體，這裡暫用任一個基本部位（暫定）；scene.needs 沒有「有義體」的寫法')])
-_put('it_toy_thrusting_machine', S6, 2, as_part='toy', their=['front', 'back', 'mouth', 'addon'], use=B(), link=L('1d6', 1), gaps=[G('機器不會跟著動，換到綁縛、跪姿、從後面以外的體位時這條連接斷掉', 'scene.positions 要寫體位 id 的白名單；表上寫的是三個體位名稱，沒有對到 id，沒猜')])
+_put('it_toy_cyber_connector', S6, 1, as_part='toy', their=ANY, use=B(), link=L('1d6'), needs=[NT({'kind': 'cyber'})], gaps=[G('對方的義體部位', '義體部位對到場景部位照 DATA 3.4 節要看對方的義體，這裡暫用任一個基本部位（暫定）')])
+_put('it_toy_thrusting_machine', S6, 2, as_part='toy', their=['front', 'back', 'mouth', 'addon'], use=B(), link=L('1d6', 1), positions=['pos_bound', 'pos_kneel', 'pos_from_behind'], gaps=[G('換體位時這條連接主動斷掉', 'positions 只在用出時檢查；已接上的連接在換體位時不主動斷（引擎單）')])
 _put('it_toy_smart_sleeve', S6, 1, as_part='toy', their=['front', 'addon'], use=B(fit=4), link=L('1d6'))
 
 # ---- 七、尾與獸化 ----
@@ -213,7 +225,7 @@ _put('it_toy_pheromone_perfume', S10, 1, use={'fit': 3}, uses=3, gaps=[G('噴上
 _put('it_toy_sensitivity_ointment', S10, 1, use=B(), uses=5, gaps=[G('那個部位這一場敏感 +20（一盒五次已寫 uses）；', 'part_sense 要指定部位 id，這一件是「對方選的任一個部位」，格式沒寫'), _DRUG])
 _put('it_toy_tuberose_scent_spray', S10, 1, use=B(fit=4, plus='1d3'), uses=3, gaps=[_DRUG])
 _put('it_toy_inhaled_sense_amp', S10, 1, use=B(fit=4, init=5, plus='1d3'), gaps=[G('濃度算藥：每次成癮 +10（4.1 節）', 'scene 沒有成癮的鍵'), _DRUG])
-_put('it_toy_stupor_incense', S10, 1, use=B(init=5), gaps=[G('這一場他的馴化 +10', 'scene 沒有馴化的鍵'), G('只在對方是俘虜或這一場被迫時用得出來，不需要他同意（〔對象非自願〕）', '篩選記號 filter_marks 不在 scene')])
+_put('it_toy_stupor_incense', S10, 1, use=B(init=5), needs=[{'kind': 'scene_nature', 'is': ['forced', 'captive']}], gaps=[G('這一場他的馴化 +10', 'scene 沒有馴化的鍵'), G('〔對象非自願〕記號', '篩選記號 filter_marks 不在 scene')])
 
 # ---- 十一、潤滑與其他 ----
 S11 = '十一、潤滑與其他'
@@ -246,7 +258,7 @@ _put('it_toy_lens', S14, 1, use=B(fit=5), gaps=[G('開著時算「有人在看�
 _put('it_toy_ar_audience_glasses', S14, 1, use=B(fit=5), gaps=[G('對戴的人算「有人在看」', '對夜課條件的承諾 scene 沒有')])
 _put('it_toy_stream_light_ring', S14, 1, use=B(fit=5, init=5), gaps=[G('架好就開成人直播：算正在直播；代價：回報後門', '直播狀態與回報後門 scene 沒有')])
 _put('it_toy_sensory_tape_patch', S14, 1, use=B(fit=4, init=5), gaps=[G('錄下他這一場的感覺，結束後是一段感官帶', '素材由 media 功能管')])
-_put('it_toy_private_stream', S14, 1, use=B(init=10), gaps=[G('對方有固定的伴才用得出來：畫面私訊給他的伴', 'scene.needs 的條件沒有「有固定的伴」；〔NTR〕記號 filter_marks 不在 scene')])
+_put('it_toy_private_stream', S14, 1, use=B(init=10), needs=[NT({'kind': 'partnered'})], gaps=[G('畫面私訊給他的伴；〔NTR〕記號', '私訊是場景之外的功能；〔NTR〕記號 filter_marks 不在 scene')])
 _put('it_toy_panorama_lens', S14, 1, use=B(fit=5), gaps=[G('這一場「有人在看」每回合的契合再 +1；素材品質最高 3', '每回合的契合 scene 沒有部位就寫不出 link；素材不在 scene')])
 
 # ---- 十五、拍打與標記 ----

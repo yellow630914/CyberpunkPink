@@ -1275,9 +1275,28 @@ export function mergeBody(answers: ReadonlyArray<BodyAnswer | null | undefined>)
   return out
 }
 
-/** 問一個人的身體（所有回答合起來）。 */
+/** part_sense（與掛點 scene.body 的 sensitivity）裡「部位由對方選」的鍵：{ pick: 20 }（0kn-S3）。 */
+export const PICK_PART = 'pick'
+
+/**
+ * 把 { pick: n } 落在這個人最敏感的部位上（部位由對方選的近似；一樣高取清單裡前面的）：回傳新的一份，pick 那一筆拿掉。沒有 pick 回傳原本那一份。
+ * mod 是各部位已經有的修正（pick 以外的）。
+ */
+export function resolvePick(sense: Record<string, number>, parts: readonly string[], mod: (part: string) => number = (part) => sense[part] ?? 0): Record<string, number> {
+  const n = sense[PICK_PART]
+  if (n === undefined) return sense
+  const { [PICK_PART]: _drop, ...rest } = sense
+  let best: string | null = null
+  for (const part of parts) if (best === null || mod(part) > mod(best)) best = part
+  if (best !== null) rest[best] = (rest[best] ?? 0) + n
+  return rest
+}
+
+/** 問一個人的身體（所有回答合起來；回答的 sensitivity 寫 { pick: n } 的落在他最敏感的部位）。 */
 export function bodyOf(k: Pick<Kernel, 'hooks'>, state: GameState, actor: ActorId, layer: SceneLayer): BodyRec {
-  return mergeBody(k.hooks.run('scene.body', { state, actor, layer }).map((h) => h.result as BodyAnswer))
+  const rec = mergeBody(k.hooks.run('scene.body', { state, actor, layer }).map((h) => h.result as BodyAnswer))
+  if (rec.sensitivity[PICK_PART] !== undefined) rec.sensitivity = resolvePick(rec.sensitivity, [...new Set([...BASE_PARTS, ...knowOf(state.actors[actor]).parts, ...rec.parts])])
+  return rec
 }
 
 /** 內容篩選：這些標籤有沒有被關掉。 */

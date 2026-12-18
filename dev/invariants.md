@@ -5306,3 +5306,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3829 | 0km-W9：戰鬥效果 live.heat 只在直播開著時算，熱度 +amount、不低於 0；沒開直播什麼都不做、不留拍子。 | 0km-W9 | engine/tests/features/0km-W9.test.ts |
 | 3830 | 0km-W9：live.heat 在戰鬥 timeline 留一拍（借 media 標籤、data.live_heat），熱度在 live 的 report.before 結算，重述不重算。 | 0km-W9 | engine/tests/features/0km-W9.test.ts |
 | 3831 | 0km-W9：技能修正條件 when.watched：我方單位有觀眾（audienceOf 有回答）才成立，敵方一律不成立。 | 0km-W9 | engine/tests/features/0km-W9.test.ts |
+| 3832 | 0kn-S1：七件綁具的 scene.state 有 blocks（手擋左右手、腿擋腿足、磁吸環手腿都擋；黏黏先擋手）。 | 0kn-S1 | engine/tests/data/0kn-S1.test.ts |
+| 3833 | 0kn-S1：有使用條件的成人道具寫了 scene.needs；「對方……」包在 { kind: target, of } 裡。 | 0kn-S1 | engine/tests/data/0kn-S1.test.ts |
+| 3834 | 0kn-S1：打樁機的 scene.positions 是綁縛、跪姿、從後面，且都在正式包裡。 | 0kn-S1 | engine/tests/data/0kn-S1.test.ts |
+| 3835 | 0kn-S3：戴在飾品格的 scene_passive 和共鳴同一套結算；拿下或放在背包的不算。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |
+| 3836 | 0kn-S3：飾品的 part_sense 經 scene.body 加在戴的人身上，只在戴著時；pick 落在最敏感的部位。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |
+| 3837 | 0kn-S3：成人道具 scene.part_sense 的 pick 落在被用到的人最敏感的部位。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |
+| 3838 | 0kn-S3：scene_passive、part_sense 的格式在載入時查，寫錯整包載不進來。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |

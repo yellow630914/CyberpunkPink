@@ -7,7 +7,7 @@ import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear
 import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
 import {
   ACTION_NAME, BASE_PARTS, NO_DIE, STATES_MAX, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, defaultPosition, filteredOut, knownPositions, knownSkills, switchablePositions, normalizeSeats,
-  openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
+  openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, resolvePick, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
 } from './model'
 import type { OnceEntry, OnceKind, PerRoundEntry, Resonance } from './night'
 import { BIND_TAG, ONCE_SCOPE, condEnv, resonanceOf, styleMatches, withRules } from './night'
@@ -626,7 +626,9 @@ export class Play {
       const who = def.their_part.length > 0 || !isNoDie(def.on_use.their_load) ? t : w
       const seat = this.seat(who)
       const now = { ...(seat.part_sense ?? {}) }
-      for (const [part, n] of Object.entries(def.part_sense)) now[part] = (now[part] ?? 0) + n
+      // { pick: n }（部位由對方選，0kn-S3）近似成這個人現在最敏感的部位
+      const sense = resolvePick(def.part_sense, this.partsOf(who), (part) => this.partMod(who, part))
+      for (const [part, n] of Object.entries(sense)) now[part] = (now[part] ?? 0) + n
       seat.part_sense = now
     }
     if (def.state && this.inCircle(t)) {

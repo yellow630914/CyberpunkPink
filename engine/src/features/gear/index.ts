@@ -34,6 +34,7 @@ import { OWNER, blueprintOf, clothingOnAccessorySlot, stackOf } from './model'
 import { armorOf, bodyArmorOf, scanFinds } from './numbers'
 import { wornPassives } from './passive'
 import { RULE_KIND, ruleProblems } from './rules'
+import { installScene } from './scene'
 import { staleWorn } from './stale'
 import { installRide } from './ride'
 import { SUBJECT_FROM, answerSubject } from './subject'
@@ -153,6 +154,8 @@ export const gearFeature: Feature = {
       styles: (raw) => (typeof raw.style === 'string' ? [raw.style] : []),
     })
     installBattle(k)
+    // 成人場景（0kn-S3）：戴著的飾品的 scene_passive 與 part_sense（掛點 scene.passives、scene.body 由 features/scene 宣告，這裡只認名字）
+    installScene(k, OWNER)
     // 建角的第 9 步（M4-creation-body）：物品與武器、護甲的設計圖（掛點 creation.step 由 features/creation 宣告，這裡只認名字）
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('creation.step', OWNER, ((p: Parameters<typeof answerCreation>[1]) => answerCreation(k, p)) as never)
     // 建角的目錄（物品與武器、護甲）與外觀（穿著的風格）：features/creation 宣告掛點，這裡只認名字（M4 收尾修正批）
