@@ -9,7 +9,7 @@ export const GUIDE_CATEGORY_NAME: Record<string, string> = {
 }
 
 /** 這個畫面已經提議過（跳出或略過）的指南；開新局或讀檔（runKey）就清掉。只在介面這一側，不寫存檔。primed：這一局已經把開局／讀檔時就有的紅點記成提議過（只做一次，0kd） */
-const offeredBy = new WeakMap<object, { run: string; ids: Set<string>; primed: boolean }>()
+const offeredBy = new WeakMap<object, { run: string; ids: Set<string>; primed: boolean; burst: number }>()
 /** 一次最多連跳兩張，其餘只收進備忘錄、亮紅點（UI 3.6） */
 const MAX_POP = 2
 
@@ -25,7 +25,7 @@ export function useGuides() {
   function offeredNow(): Set<string> {
     let o = offeredBy.get(eng)
     const run = `${eng.newGameSeq}:${eng.loadSeq}`
-    if (!o || o.run !== run) { o = { run, ids: new Set(), primed: false }; offeredBy.set(eng, o) }
+    if (!o || o.run !== run) { o = { run, ids: new Set(), primed: false, burst: 0 }; offeredBy.set(eng, o) }
     return o.ids
   }
   /** 每一局（開新局、讀檔）只做一次 prime：回主畫面、換頁再掛載都不再把戰鬥、委託裡收到的紅點吃掉（0kd） */
@@ -42,22 +42,27 @@ export function useGuides() {
   function blockedNow(): boolean {
     return eng.inBattle || eng.scene.active() || eng.scene.debrief() !== null
   }
-  /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥與成人場景裡時跳出，一次最多兩張，其餘只留紅點；
-   *  戰鬥與場景中先不算提議過，結束後再跳 */
+  /** 引擎新收的（還沒提議過的）：「跳出指南」開著、不在戰鬥與成人場景裡時跳出；同時收到好幾張時一張一張來（0ku-2：上一張的指南關掉才跳下一張，不疊在一起），
+   *  一輪最多連跳兩張，其餘只留紅點；戰鬥與場景中先不算提議過，結束後再跳 */
   function popNew(only?: (id: string) => boolean): void {
     const offered = offeredNow()
+    const o = offeredBy.get(eng)!
     const fresh = eng.guides.log().unseen.filter(id => !offered.has(id) && (!only || only(id)))
-    if (!fresh.length) return
+    if (!fresh.length) { if (!guideOpen()) o.burst = 0; return }
     if (st.s.guidePopups && blockedNow()) return
-    let n = 0
+    if (st.s.guidePopups && guideOpen()) return
     for (const id of fresh) {
       offered.add(id)
       const g = eng.guides.of(id)
-      if (!st.s.guidePopups || !g || !g.pages.length || n >= MAX_POP) continue
+      if (!st.s.guidePopups || !g || !g.pages.length || o.burst >= MAX_POP) continue
       ui.open('guide', { guideId: id })
-      n++
+      o.burst++
+      return
     }
+    o.burst = 0
   }
+  /** 現在有指南對話框開著（一張一張跳，等它關掉） */
+  function guideOpen(): boolean { return ui.stack.some(d => d.name === 'guide') }
   /** 打開了某個畫面（鍵照指南資料的 trigger.ui）：引擎記上，有新的就跳出來 */
   function triggerUi(key: string) {
     // 只跳這一次新收的：畫面外（標題進編輯器）留著的舊紅點不搶位（0kd）
@@ -70,7 +75,7 @@ export function useGuides() {
     primeOnce()
     const go = () => { if (canPop()) popNew() }
     watch(() => `${eng.newGameSeq}:${eng.loadSeq}`, () => { primeOnce(); go() }, { flush: 'sync' })
-    watch([() => eng.guides.log().unseen, () => eng.inBattle, () => eng.scene.active(), () => eng.scene.debrief(), canPop], go)
+    watch([() => eng.guides.log().unseen, () => eng.inBattle, () => eng.scene.active(), () => eng.scene.debrief(), () => guideOpen(), canPop], go)
     go()
   }
   function markSeen(id: string) { eng.guides.mark(id, 'seen') }

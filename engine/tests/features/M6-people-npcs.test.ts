@@ -138,7 +138,7 @@ describe('子 4：互動要相鄰', () => {
   it('子 4：兩格外聊天被擋（原因句說距離與「旁邊」）、狀態不動；meet 之後可以', async () => {
     const g = lane()
     standOn(g, ...TWO_AWAY)
-    expect(npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)).toBe('何伯在 2 格外：要站到他旁邊才行。')
+    expect(npcs.interactBlock(g.k, g.state, 'npc_chat', M6_HEBO, null)).toBe('何伯在 2 格外：要站到對方旁邊才行。')
     const before = stateHash(g.state)
     const r = await g.act({ kind: 'npc_chat', target: M6_HEBO })
     expect(r.status).toBe('refused')
@@ -219,10 +219,10 @@ describe('子 6：附近的人（nearbyPeople）', () => {
 })
 
 describe('子 7：任務改問相鄰、開頭的標記蓋在人身上', () => {
-  it('子 7：兩格外「談那件事」被擋（要站到他旁邊才能談這件事。）；相鄰可以', () => {
+  it('子 7：兩格外「談那件事」被擋（要站到對方旁邊才能談這件事。）；相鄰可以', () => {
     const g = lane()
     standOn(g, ...TWO_AWAY)
-    expect(() => quest.talkQuest(g.k, g.state, M6_QUEST)).toThrow('要站到他旁邊才能談這件事。')
+    expect(() => quest.talkQuest(g.k, g.state, M6_QUEST)).toThrow('要站到對方旁邊才能談這件事。')
     meet(g, M6_HEBO)
     expect(() => quest.talkQuest(g.k, g.state, M6_QUEST)).not.toThrow()
   })

@@ -82,15 +82,27 @@ describe('0cs-4D 指南讀引擎', () => {
     expect(g.unseen.value).toEqual(['g_u_main'])
   })
 
-  it('一次最多連跳兩張，其餘留紅點；戰鬥中不跳', () => {
+  it('一次最多連跳兩張（0ku-2：一張一張來，上一張關掉才跳下一張，不疊在一起），其餘留紅點', () => {
     const { e, ui, st } = start()
     st.s.guidePopups = true
     const g = useGuides()
     g.prime()
     e.guides.markUi('u_bag'); e.guides.markUi('u_main'); e.guides.markUi('u_save')
     g.popNew()
-    expect(ui.stack).toHaveLength(2)
+    expect(ui.stack.map(d => d.props.guideId)).toEqual(['g_u_bag'])
+    g.popNew()
+    expect(ui.stack).toHaveLength(1)
+    ui.close()
+    g.popNew()
+    expect(ui.stack.map(d => d.props.guideId)).toEqual(['g_u_main'])
+    ui.close()
+    g.popNew()
+    expect(ui.stack).toHaveLength(0)
     expect(e.guides.log().unseen).toHaveLength(3)
+    // 這一輪結束之後，新收到的又能跳
+    e.guides.markUi('u_adult')
+    g.popNew()
+    expect(ui.stack.map(d => d.props.guideId)).toEqual(['g_u_adult'])
   })
 
   it('0ke-G：別的視窗開著也直接跳、蓋在上面（不變式 3713 改寫）；戰鬥中先不跳', () => {

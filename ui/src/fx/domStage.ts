@@ -98,6 +98,15 @@ export function createDomStage(doc: Document = document): Stage {
     if (keyframes && typeof el.animate === 'function') { const a = el.animate(keyframes, { duration: ms, easing: 'ease-out', fill: 'forwards', ...opts }); a.onfinish = done; later(ms + 600, done) } else later(ms, done)
     return el
   }
+  /** 0ku-2：字寬到畫面右邊就被切掉：疊上去之後量寬度，左右各留 8px，把中心往裡推（量不到寬度時不動） */
+  function keepInView(el: HTMLElement, cx: number): void {
+    const w = el.offsetWidth
+    const vw = win.innerWidth
+    if (!(w > 0) || !(vw > 0)) return
+    const half = Math.min(w, vw - 16) / 2
+    const x = Math.max(8 + half, Math.min(cx, vw - 8 - half))
+    if (x !== cx) el.style.left = `${x}px`
+  }
   const atBox = (b: Box): string => `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
   const anim = (sel: string, keyframes: Keyframe[], ms: number): void => {
     const f = first(sel) ?? holder(sel)
@@ -167,8 +176,10 @@ export function createDomStage(doc: Document = document): Stage {
       const top = placeText(cx, down ? at.y + at.h * 0.7 : at.y + at.h * 0.3, size, 1000, down)
       const end = down ? 'translate(-50%,40px) scale(1)' : 'translate(-50%,-60px) scale(1)'
       const mid = down ? 'translate(-50%,10px) scale(1.25)' : 'translate(-50%,-10px) scale(1.25)'
-      overlay(`left:${cx}px;top:${top}px;font:900 ${size}px var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,0)`, text,
-        [{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: mid, opacity: 1, offset: 0.15 }, { transform: end, opacity: 0 }], 1000, { easing: 'ease-out' }).setAttribute('data-fx-text', '')
+      const el = overlay(`left:${cx}px;top:${top}px;font:900 ${size}px var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,0)`, text,
+        [{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: mid, opacity: 1, offset: 0.15 }, { transform: end, opacity: 0 }], 1000, { easing: 'ease-out' })
+      el.setAttribute('data-fx-text', '')
+      keepInView(el, cx)
     },
     cap(text, col, o) {
       const at = o?.at ?? view()
@@ -177,8 +188,10 @@ export function createDomStage(doc: Document = document): Stage {
       const px = Math.min(36, Math.max(22, win.innerWidth * 0.04)) * (o?.size ?? 1)
       const cx = at.x + at.w / 2
       const cy = placeText(cx, at.y + at.h * (o?.at ? 0.45 : 0.4), px, hold + 650)
-      overlay(`left:${cx}px;top:${cy}px;font:900 ${size} var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,-50%)`, text,
-        [{ transform: 'translate(-50%,-50%) scale(1.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: Math.min(0.9, 0.25 + hold / (hold + 400)) }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], hold + 650, { easing: 'linear' }).setAttribute('data-fx-text', '')
+      const el = overlay(`left:${cx}px;top:${cy}px;font:900 ${size} var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,-50%)`, text,
+        [{ transform: 'translate(-50%,-50%) scale(1.3)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: Math.min(0.9, 0.25 + hold / (hold + 400)) }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], hold + 650, { easing: 'linear' })
+      el.setAttribute('data-fx-text', '')
+      keepInView(el, cx)
     },
     veil(bg, ms, opacity, at) {
       overlay(`${atBox(at ?? view())};background:${bg}`, null, [{ opacity }, { opacity: 0 }], ms, { easing: 'ease-out' })

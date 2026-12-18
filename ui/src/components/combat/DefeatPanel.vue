@@ -74,7 +74,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
     <div class="da-main">
       <div class="da-left">
         <p v-if="keptNote" class="kept" role="status" data-defeat-kept>{{ keptNote }}</p>
-        <p v-if="showStory && !storyLive" class="story" data-defeat-story>{{ story }}</p>
+        <p v-if="showStory && !storyLive" class="story" data-defeat-story data-no-convert>{{ story }}</p>
         <LogLiveText v-if="storyId && v?.step !== 'playing'" :report-id="storyId" show-text class="story" data-defeat-live />
 
         <section v-if="asking(v)" class="da-ask" data-defeat-ask>

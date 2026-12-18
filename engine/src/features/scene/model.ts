@@ -1827,6 +1827,8 @@ export interface SexRecord {
   favorite?: string
   notes?: Record<string, string>
   looks?: Record<string, PartnerLook>
+  /** 對象 id → 當時的名字（0ku-2：路人這類臨時的人場後就沒有了，畫面不能再顯示內部 id） */
+  names?: Record<string, string>
   [more: string]: unknown
 }
 
@@ -1865,6 +1867,7 @@ export function recordScene(rec: SexRecord, o: { partner: string; partnerName: s
     next.kinds = kinds
   }
   if (o.look && Object.keys(o.look).length > 0) next.looks = { ...(isRecord(next.looks) ? (next.looks as Record<string, PartnerLook>) : {}), [o.partner]: o.look }
+  if (o.partnerName) next.names = { ...(isRecord(next.names) ? (next.names as Record<string, string>) : {}), [o.partner]: o.partnerName }
   return next
 }
 
@@ -1895,6 +1898,7 @@ export function recordSceneWith(
   const next = first ? recordScene(rec, { partner: first.id, partnerName: first.name, service: o.service, positions: o.positions, tags: o.tags, nature: o.nature, look: first.look }) : clone(rec)
   for (const x of rest) {
     next.people[x.id] = (next.people[x.id] ?? 0) + 1
+    if (x.name) next.names = { ...(isRecord(next.names) ? (next.names as Record<string, string>) : {}), [x.id]: x.name }
     if (x.look && Object.keys(x.look).length > 0) next.looks = { ...(isRecord(next.looks) ? (next.looks as Record<string, PartnerLook>) : {}), [x.id]: x.look }
   }
   next.partners = Math.max(rec.partners, Object.keys(next.people).length)

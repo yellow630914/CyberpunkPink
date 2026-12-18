@@ -99,7 +99,7 @@ const leave = () => go(() => eng.quest.leave())
         <!-- 結果 -->
     <div v-else-if="mode === 'result'" class="q" data-quest-result>
       <template v-if="!resultHasLive">
-        <p v-for="(t, i) in result!.texts" :key="i" class="text">{{ withoutAdultMark(t) }}</p>
+        <p v-for="(t, i) in result!.texts" :key="i" class="text" data-no-convert>{{ withoutAdultMark(t) }}</p>
         <p v-if="!result!.texts.length" class="text">這一步做完了。</p>
       </template>
       <LogLiveText :report-id="result!.report" show-text />

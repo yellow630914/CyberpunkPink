@@ -16,7 +16,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { awayStatusText } from '../lib/awayView'
-import { SOURCE_NAME, chancePct, factionOf, identityOf, memberRows, recruitIds } from '../lib/peopleView'
+import { SOURCE_NAME, chancePct, factionOf, identityOf, memberRows, recruitFarWhy, recruitIds } from '../lib/peopleView'
 
 /**
  * 名冊（UI 第 13 節，規則 FIXER 第 6 節、NPC_SYSTEM 第 10 節）：成員（路數與階數、出場費或分紅、忠誠、現在的狀況）、容量、候選人、招募、把人拿掉。
@@ -56,7 +56,8 @@ async function recall(id: string) {
 }
 const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known(), members.value.map((m) => m.id), e.people.isRunner)
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))
-  .filter((r) => r.npc))
+  .filter((r) => r.npc)
+  .map((r) => ({ ...r, why: r.info.block ?? recruitFarWhy(r.id, r.npc!.name, e.people.nearby(), e.people.whereNow(r.id)) })))
 const free = computed(() => view.value.cap - view.value.size)
 /** 主角持約的人（引擎的 heldPeople）：名冊卡上多一個「契約」打開持約人的面板 */
 const heldIds = computed(() => new Set(e.contract.held().map((h) => h.id)))
@@ -135,9 +136,9 @@ async function remove(id: string) {
           <div class="who"><b>{{ r.npc!.name }}</b><small>{{ identityOf(r.npc!) }}<template v-if="r.source">・{{ SOURCE_NAME[r.source] }}</template></small></div>
           <span class="mono dcn" :title="r.info.mods.map((m) => `${m.label} ${m.value > 0 ? '+' : ''}${m.value}`).join('；')" data-dc>DC {{ r.info.dc }}<template v-if="r.info.chance !== null">・{{ chancePct(r.info.chance) }}</template></span>
         </header>
-        <div v-if="r.info.block" class="note" data-block>{{ r.info.block }}</div>
+        <div v-if="r.why" class="note" data-block>{{ r.why }}</div>
         <footer class="acts">
-          <ReasonButton data-sfx="confirm" sm pri :reason="r.info.block" :data-recruit-go="r.id" @go="recruit(r.id)">招募</ReasonButton>
+          <ReasonButton data-sfx="confirm" sm pri :reason="r.why" :data-recruit-go="r.id" @go="recruit(r.id)">招募</ReasonButton>
           <button type="button" class="btn sm ghost" @click="ui.open('talk', { npcId: r.id })">說話</button>
         </footer>
       </article>

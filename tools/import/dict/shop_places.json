@@ -119,6 +119,10 @@
   },
   "extras": {
     "_note": "0hu（舊 0fg W5）：店名和賣的貨對不上的，在基本款之外多放固定的貨。鍵是「街區/設施」。只用正式包已有的物品，沒有新增物品。",
+    "b_sakuramachi_denki/F3": {
+      "fixed": ["drn_diy_drone_v1", "drn_diy_drone_v2", "drn_little_bee_200", "drn_little_bee_300", "drn_guard_feather_300", "drn_thunderbird_3", "tool_drone_repair_kit"],
+      "basis": "店名「無人機鋪」（SITES 電器街；LAYOUTS F3）：電子零件行的貨種只認 electronics／tool 分類，無人機（drn_*，分類 misc、沒有標籤）一件也進不了貨架；補四個系列（自製、小蜜蜂、親衛隊羽、雷鳥）的入門到中階機體與維修包（0ku-2 第 8 項，試玩 r40 發現店裡只有周邊）。高階機體（親衛隊羽 400、雷鳥 4）不放，留給掉落與委託（暫定）"
+    },
     "b_hive_atrium/F3": {
       "fixed": ["wear_alley_hoodie", "wear_alley_cargo_pants", "wear_alley_canvas_high_tops"],
       "basis": "店名「糰糧與二手衣攤」（SITES 4.3 天井市場；LAYOUTS 7 節 F3）：糰糧是基本款已有；二手衣補三件 I 級的街頭日常服（巷口連帽T、巷口工裝褲、巷口帆布高筒鞋，ITEMS 5.2，價 50～170）。不改店名、不新增物品（暫定）"

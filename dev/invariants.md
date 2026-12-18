@@ -5187,7 +5187,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3710 | 0ka：AI 錯誤是用量／額度上限時，畫面寫「金鑰的用量到上限了」並附服務商原句（有恢復日期照寫），種類照舊不重試；認不出的 400 附服務商原話（金鑰蓋掉）；區域地圖的線索◆畫在街區上緣，不貼出區箭頭。 | 0ka | ui/tests/fixui/0ka-ui.test.ts |
 | 3711 | 0ka：到一塊街區（出口、車站、計程車、開車、事件與任務的移動、讀檔站回入口），不論從哪裡進來、第一次到或再回來，店單上每一間（含牆報板）的門那一格都算看過；只多這幾格，其餘照視野。正式包每塊街區的店單和版面兩個方向對得上，內容寫的「某街區的某個設施」都在店單上。舊存檔讀檔時補門，補過的不再修。 | 0ka | engine/tests/features/0ka-doors.test.ts |
 | 3712 | 0kb：讀牆報（買線索、線人遞來同）得知一條線索時，效果的白話行和開頭那句是同一則提示就不再寫一次；記憶照樣記下。 | 0kb | engine/tests/features/0kb-lead-read.test.ts |
-| 3713 | 0kc／0ke-G：新收的指南在戰鬥中或成人場景中先不跳也不算提議過，結束之後補跳；別的視窗開著不擋，收到就跳、蓋在上面；一次最多兩張，其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
+| 3713 | 0kc／0ke-G：新收的指南在戰鬥中或成人場景中先不跳也不算提議過，結束之後補跳；別的視窗開著不擋，收到就跳、蓋在上面；一張一張跳（上一張關掉才跳下一張），一輪最多兩張（0ku-2），其餘只留紅點；「跳出指南」關著時照舊只留紅點。 | 0kc | ui/tests/fixui/0cs-4D-guides-ui.test.ts |
 | 3714 | fx-D：介面的動畫 keyframes 只在 ui/src/styles/motion.css 定義（fx- 前綴、名字不重複）；系統的減少動態或遊戲設定「減少動態」任一開著，全站動畫與過場都關掉（彈幕改慢速飛過例外）；JS 用 lib/motion.ts 的 reducedMotion() 判斷，兩個來源都看。 | fx-D | ui/tests/fixui/fx-d-motion.test.ts |
 | 3715 | fx-1：戰鬥的特效提示照屬性 × 動作 × 結果分，落在出手與被打的單位上（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
 | 3716 | fx-1：成人場景的特效提示照動作類型分；建立連接帶雙方的部位（引擎的固定表 core/content/fxCues.ts；資料不能指定）。 | fx-1 | engine/tests/features/fx-1-cues.test.ts |
@@ -5512,3 +5512,13 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4035 | 0kq-AN：**會員（`story:angel_member`）戰敗：一般區選到 `df_triage_members`（tier angel），不演與演兩條路的帳單都是 500；舊港 1000、鏽帶 750；地下層（`angel_bill` 0）不選天使事件，照一般的順位往下；非會員不選。** 同一個測試檔。 | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |
 | 4036 | 0kq-AN：**`angel_bill` 只乘 `angel: true` 的事件新增的帳單；別的戰敗事件（例：`df_triage_platinum`）、減帳單項目不動；格式上 `angel_bill` 可以 0～10，別的倍率欄位仍然要大於 0。** 同一個測試檔。 | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |
 | 4037 | 0kq-AN：**整條路：會員在舊港打輸、接受之後，`state.ext.bills` 多一筆 1000 的「急救費」；地下層的會員與一般區的非會員沒有這一筆。** 同一個測試檔。 | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |
+| 4038 | 0ku-2：AI 寫的正文（事件框、任務結果、場景回顧、戰敗故事）不經介面轉字（`data-no-convert`）；顯示的語言只看「AI 輸出語言」，同一個畫面不會繁簡混用。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4039 | 0ku-2：特效的浮字與大字量得到寬度時，左右各留 8px，不被畫面邊緣切掉；量不到寬度不動。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4040 | 0ku-2：名冊候選人不在身邊（附近的人裡折疊的、或不在這一塊）時，招募按鈕灰掉並寫原因；在這一塊卻沒列出的不擋、交給引擎。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4041 | 0ku-2：性經歷記錄 `names` 存每個對象當時的名字；「最喜歡的人」人已經不在時用存的名字，沒存名字寫泛稱，不顯示內部 id。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4042 | 0ku-2：面對面行動的原因（不相鄰、不在這裡、上課）不寫死「他」，一律「對方」。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4043 | 0ku-2：無人機鋪（櫻町電器街 F3）的固定貨含六款無人機與維修包。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4044 | 0ku-2：迷宮館「加碼」事件的開場不說一層已經打完（每一層開始都可能觸發）。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4045 | 0ku-2：指南一張一張跳：有指南對話框開著時不再疊上第二張，關掉才跳下一張；一輪最多連跳兩張，其餘只留紅點。（取代不變式 3713 的「一次最多兩張」中「同時疊開」的部分） | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4046 | 0ku-2：背包詳情的授權鎖義體寫「每週授權費」（引擎的 licenseFee）。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |
+| 4047 | 0ku-2：談做法的面板打開時不先問 AI，按「問做法」才問；沒問過不寫「列不出做法」。 | 0ku-2；dev/work/0ku-2.md | `engine/tests/features/0ku2-misc.test.ts`、`ui/tests/fixui/0ku2-screens.test.ts` |

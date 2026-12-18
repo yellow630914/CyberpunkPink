@@ -9,7 +9,7 @@ const base = (): string => import.meta.env.BASE_URL
 
 // ---- 預設立繪 ----
 
-/** 有預設立繪的 NPC（pack 的 npc id；檔案 art/npc/<id>.webp）。沒列在這裡的人照舊顯示剪影。 */
+/** 有預設立繪的 NPC（pack 的 npc id；檔案 art/npc/<id>.webp）。這張表沒列到的人照舊顯示剪影。 */
 export const NPC_ART: readonly string[] = [
   'npc_absolve', 'npc_abstain', 'npc_akari', 'npc_akatobi', 'npc_amber', 'npc_arashi', 'npc_atelier',
   'npc_avatar', 'npc_axie', 'npc_ayame', 'npc_baiwei', 'npc_camilla', 'npc_carmen', 'npc_che', 'npc_cheng',

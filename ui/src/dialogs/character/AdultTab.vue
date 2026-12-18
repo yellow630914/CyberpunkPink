@@ -13,6 +13,7 @@ import NightClassPanel from '../../components/scene/NightClassPanel.vue'
 import MountList from '../../components/scene/MountList.vue'
 import { mountRows } from '../../lib/scene/mountView'
 import { hidesIntimate } from '../../lib/scene/sceneView'
+import { sexFavoriteName } from '../../lib/peopleView'
 
 /**
  * 角色的「成人」分頁（UI 8.2 節，LEWD_SYSTEM 第 1、5 節、3.4 節）：橋參數四項、夜課的學習（接引擎的 features/nightclass，見 NightClassPanel）、豔名各區一格、性經歷的紀錄；
@@ -80,6 +81,14 @@ const PARAM_COLOR: Record<string, string> = { sensitivity: 'var(--sink)', tolera
 /** 傾向、性經歷、豔名、體悟：全部讀引擎（store 的 adult、night），這個分頁只看 */
 const axes = computed(() => eng.adult.tendency())
 const sex = computed(() => eng.adult.sex())
+/** 最喜歡的人要顯示的字：人已經不在（路過的人）就用記錄裡當時存的名字，不顯示內部 id（0ku-2） */
+const favoriteText = computed<string | null>(() => {
+  if (sex.value.favorite === null) return null
+  const pc = eng.state.pc
+  const rec = pc ? (eng.state.actors[pc]?.ext.sex_record as { favorite?: unknown; names?: unknown } | undefined) : undefined
+  const id = typeof rec?.favorite === 'string' ? rec.favorite : null
+  return id ? sexFavoriteName(id, eng.state.actors[id]?.name, rec) : sex.value.favorite
+})
 const fame = computed(() => eng.adult.fame())
 const insight = computed(() => eng.night.list()?.insight ?? 0)
 </script>
@@ -134,7 +143,7 @@ const insight = computed(() => eng.night.list()?.insight ?? 0)
         <div class="kv"><span>親密過幾位</span><b data-sex-partners>{{ sex.partners }}</b></div>
         <div v-if="sex.services > 0" class="kv"><span>做過幾次服務</span><b data-sex-services>{{ sex.services }}</b></div>
         <div class="kv"><span>第一次</span><b data-sex-first>{{ sex.first ? `${sex.first.who}${sex.first.note ? `・${sex.first.note}` : ''}` : '還沒有' }}</b></div>
-        <div class="kv"><span>最喜歡的人</span><b data-sex-favorite>{{ sex.favorite ?? '還沒有' }}</b></div>
+        <div class="kv"><span>最喜歡的人</span><b data-sex-favorite>{{ favoriteText ?? '還沒有' }}</b></div>
         <div class="kv"><span>契約</span><b data-contract-line>持約 {{ eng.contract.held().length }}・身上 {{ eng.contract.bound() ? 1 : 0 }}</b></div>
         <div class="kv"><span>體悟</span><b style="color: var(--a)" data-adult-insight>{{ insight }}</b></div>
       </div>
