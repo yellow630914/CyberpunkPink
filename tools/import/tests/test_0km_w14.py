@@ -57,11 +57,6 @@ class ConditionalChecks(unittest.TestCase):
     def test_tokkou_armband_only_in_sakuramachi(self):
         self.assertEqual(self.it['acc_tokkou_armband']['effects'], [{'check': {'skills': ['negotiate'], 'at': ['sakuramachi']}, 'amount': 1}])
 
-    def test_translator_ear_clip_outsider(self):
-        self.assertEqual(self.it['acc_translator_ear_clip']['effects'], [{'check': {'skills': ['negotiate'], 'vs': ['outsider']}, 'amount': 1}])
-        # 說明跟著近似改了
-        self.assertIn('外地人', self.it['acc_translator_ear_clip']['desc'])
-
     def test_style_conditions(self):
         self.assertEqual(self.it['acc_hologram_ring']['effects'], [{'stat': 'style_value', 'amount': 1, 'if': [{'kind': 'style', 'tag': 'vtuber'}]}])
         self.assertIn({'stat': 'style_value', 'amount': 1, 'if': [{'kind': 'style', 'tag': 'maid'}]}, self.it['acc_guild_bronze_badge']['effects'])

@@ -69,8 +69,8 @@ class TestAccessories(unittest.TestCase):
         e = accessories.ENTRIES['acc_hologram_ring']
         self.assertEqual(e['scene_passive'], {'grants': ['skin']})
 
-    def test_three_after_costs_are_decided_dropped(self):
-        for k in ('acc_monitor_choker', 'acc_hologram_ring', 'acc_translator_ear_clip'):
+    def test_two_after_costs_are_decided_dropped(self):   # 翻譯耳夾 0km-CV 已刪
+        for k in ('acc_monitor_choker', 'acc_hologram_ring'):
             texts = [(g[1], g[2]) for g in accessories.ENTRIES[k]['gaps']]
             dropped = [t for t in texts if '已決定捨棄' in t[1]]
             self.assertEqual(len(dropped), 1, k)
@@ -124,7 +124,7 @@ class TestOutput(unittest.TestCase):
         self.assertNotIn('戰鬥外', it['drug_listener']['desc'])
         for g in (1, 2, 3):
             self.assertNotIn('三分之一', it[f'tool_medkit_{g}']['desc'])
-        for k in ('acc_monitor_choker', 'acc_translator_ear_clip', 'acc_hologram_ring'):
+        for k in ('acc_monitor_choker', 'acc_hologram_ring'):
             self.assertNotIn('代價', it[k]['desc'], k)
 
     def test_pack_items_carry_the_grants(self):

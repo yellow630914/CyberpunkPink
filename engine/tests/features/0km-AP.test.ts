@@ -7,8 +7,8 @@
 //    四個來源都進同一個 Play.grantsOf；詞彙：beast（獸化）、skin（SKIN）、tag:<傾向標籤>、style:<風格>（style:@pick 換成背包裡那件道具的實例資料選的風格）。
 //    條件 beast、tendency_tag（非 deep）、scene_skin、風格（wears）讀它；格式寫錯載入時擋下。
 // 二、戰鬥：火花帶餘韻再 +1（spark_edge → spark_glow）、犰狳開場 5 點感載（armadillo_load）。資料：鏽水抵抗壓制、醫療包補充三分之一價不做、諦聽只留「失去回合的人」。
-// 三、三件飾品的場後代價已決定捨棄（心跳頸圈、換臉戒、翻譯耳夾）：資料裡沒有，留下的缺口寫「已決定捨棄」。
-// 四、五個能力：偽裝（內海第一回合第一次攻擊命中 +2）、好演員（表演相關 +2）、千面（內海第一回合有橋的敵人失去回合，每場一次）；讀人、聚光維持待做。
+// 三、兩件飾品的場後代價已決定捨棄（心跳頸圈、換臉戒；翻譯耳夾後來被 0km-CV 刪掉）：資料裡沒有，留下的缺口寫「已決定捨棄」。
+// 四、五個能力：偽裝（內海第一回合第一次攻擊命中 +2）、好演員（表演相關 +2）、千面（內海第一回合有橋的敵人失去回合，每場一次）；聚光維持待做（讀人 0km-CV 寫上了）。
 // 內容：場景用測試自帶的最小假道具；戰鬥與資料用正式的 battle_statuses.json、abilities.json、packs/base/pack.json。
 
 import { readFileSync } from 'node:fs'
@@ -345,9 +345,9 @@ describe('0km-AP 資料：藥與道具照近似寫、說明是一句玩家看得
   })
 })
 
-describe('0km-AP 資料：三件飾品的場後代價已決定捨棄', () => {
-  it('心跳頸圈、換臉戒、翻譯耳夾：說明與資料都沒有「代價」；換臉戒的 SKIN 算數', () => {
-    for (const id of ['acc_monitor_choker', 'acc_hologram_ring', 'acc_translator_ear_clip']) {
+describe('0km-AP 資料：兩件飾品的場後代價已決定捨棄', () => {
+  it('心跳頸圈、換臉戒：說明與資料都沒有「代價」；換臉戒的 SKIN 算數', () => {
+    for (const id of ['acc_monitor_choker', 'acc_hologram_ring']) {
       const it = itemOf(id)
       expect(it, id).toBeDefined()
       expect(String(it.desc), id).not.toMatch(/代價/)
@@ -382,9 +382,7 @@ describe('0km-AP 能力：資料', () => {
     expect(d.net).toEqual({ target: 'enemy', needs: { bridged: true }, do: [{ op: 'status', status: 'lose_turn' }] })
     expect((d.use as Rec).net).toEqual({ ap: 0, per_fight: 1, first_round: true })
   })
-  it('讀人與聚光維持待做（read_people：meat 與輿論；spotlight：內海）', () => {
-    expect((FORMAL.get(S('read_people'))!.meat as Rec).pending).toBe(true)
-    expect((FORMAL.get(S('read_people'))!.opinion as Rec).pending).toBe(true)
+  it('聚光維持待做（spotlight：內海）；讀人 0km-CV 寫上了（見 0km-CV.test.ts）', () => {
     expect((FORMAL.get('sk_streamer_spotlight')!.net as Rec).pending).toBe(true)
   })
 })

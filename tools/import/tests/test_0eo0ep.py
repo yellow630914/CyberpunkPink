@@ -61,7 +61,7 @@ class TestOutput(unittest.TestCase):
 
     def test_accessory_style(self):
         acc = [i for i in self.items.values() if i.get('category') == 'accessory']
-        self.assertEqual(len(acc), 73)
+        self.assertEqual(len(acc), 71)
         no_style = sorted(i['id'] for i in acc if 'style' not in i)
         self.assertEqual(len(no_style), 9)   # 風格欄寫「—」的 9 件
         for i in acc:

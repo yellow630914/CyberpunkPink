@@ -92,7 +92,7 @@ describe('0kn-D2 資料：N 鏡頭、O 場後效果、Q 被回報', () => {
     // 既有的狀態沒被洗掉
     expect(states('it_toy_truth_collar')[0]).toMatchObject({ per_round: { goal: 5 }, load_mult: 0 })
     expect(states('it_toy_hologram_blindfold')[0]).toMatchObject({ id: 'blind', load_mult: 0.1 })
-    for (const id of ['acc_monitor_choker', 'acc_hologram_ring', 'acc_translator_ear_clip']) expect(JSON.stringify(get(id)), id).not.toMatch(/cd_reported/)
+    for (const id of ['acc_monitor_choker', 'acc_hologram_ring']) expect(JSON.stringify(get(id)), id).not.toMatch(/cd_reported/)
   })
 
   it('condition_def 有 cd_reported（net_trace_start +5、24 小時）與 cd_gum_tired', () => {

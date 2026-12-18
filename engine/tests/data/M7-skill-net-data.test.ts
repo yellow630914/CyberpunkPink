@@ -32,10 +32,10 @@ const MECH_A_WRITTEN = ['sk_medic_not_sleep_yet', 'sk_medic_chief_surgeon', 'sk_
 const ONCE_BLOCKED = ['sk_gunner_watch_me', 'sk_gunner_covering_retreat', 'sk_pilot_ram_in', 'sk_pilot_swarm', 'sk_socialite_city_fall', 'sk_socialite_curtain_call']
 // M7-skill-keys 補了小鍵之後寫上的（B 類）：黑市門路（cash_pct、alter 進陣列）、拉回來（net.unpin）、極限超頻（ram_regen 的 buff）
 const KEYS_WRITTEN = ['sk_fixer_black_market', 'sk_medic_pull_back', 'sk_medic_extreme_overclock']
-const OPINION_PENDING = ['sk_socialite_read_people']
+const OPINION_PENDING: string[] = []   // 0km-CV：讀人寫上了（輿論戰第一回合多 1 個編輯點，寫在技能的 stats），不再是 pending
 // 現實欄的 pending：名媛兩筆（M1b 測試標的寫不出來）。潛網者的 24 筆現實欄由 M7-skill-netrunner-meat 翻完（dev/work/M7-skill-netrunner-meat.md），
 // 那一批沒有保留 pending 的（寫了可用的部分、缺的部分列在 tests/features/M7-skill-netrunner-meat.test.ts 的 APPROX）；以後有退回 pending 的把 id 寫在這裡。
-const MEAT_PENDING_OUTSIDE_NETRUNNER = ['sk_socialite_read_people']
+const MEAT_PENDING_OUTSIDE_NETRUNNER: string[] = []   // 0km-CV：讀人寫上了
 const MEAT_PENDING_NETRUNNER: string[] = []
 
 describe('M7-skill-net-data：八棵樹各 27 筆，結構欄位（階、層、前置、容量、格數）和夾具一致', () => {
@@ -121,12 +121,12 @@ describe('M7-skill-net-data：輿論欄是夾具的同一份', () => {
     })
   }
 
-  it('沒有輿論戰的樹（槍手、改造師、潛網者、機師）輿論欄是 null；保留 pending 的輿論欄只有名媛的讀人', () => {
+  it('沒有輿論戰的樹（槍手、改造師、潛網者、機師）輿論欄是 null；沒有保留 pending 的輿論欄（0km-CV：讀人寫上了）', () => {
     for (const a of ABILITIES) if (['gunner', 'medic', 'netrunner', 'pilot'].includes(a.path as string)) expect(a.opinion, a.id as string).toBeNull()
     expect(ABILITIES.filter((a) => isPending(a.opinion)).map((a) => a.id)).toEqual(OPINION_PENDING)
   })
 
-  it('現實欄的 pending：名媛一筆（讀人；0km-AP：好演員寫上了）；潛網者的現實欄（M7-skill-netrunner-meat）已經翻完，清單釘死（沒有保留的），不再是 pending', () => {
+  it('現實欄的 pending：沒有（0km-AP：好演員寫上了；0km-CV：讀人寫上了）；潛網者的現實欄（M7-skill-netrunner-meat）已經翻完，清單釘死（沒有保留的），不再是 pending', () => {
     const now = ABILITIES.filter((a) => isPending(a.meat)).map((a) => a.id as string)
     expect(now.filter((id) => !id.startsWith('sk_netrunner_'))).toEqual(MEAT_PENDING_OUTSIDE_NETRUNNER)
     expect(now.filter((id) => id.startsWith('sk_netrunner_'))).toEqual(MEAT_PENDING_NETRUNNER)

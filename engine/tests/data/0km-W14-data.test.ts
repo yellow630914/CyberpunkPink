@@ -38,8 +38,6 @@ describe('0km-W14 資料：條件檢定、曝露度、期限', () => {
   it('條件檢定的寫法：地區 at、對象 vs、風格 if', () => {
     expect(item('acc_masterless_collar').effects).toEqual([{ check: { skills: ['negotiate'], at: ['hive', 'under'], vs: ['nora'] }, amount: 1 }])
     expect(item('acc_tokkou_armband').effects).toEqual([{ check: { skills: ['negotiate'], at: ['sakuramachi'] }, amount: 1 }])
-    expect(item('acc_translator_ear_clip').effects).toEqual([{ check: { skills: ['negotiate'], vs: ['outsider'] }, amount: 1 }])
-    expect(item('acc_translator_ear_clip').desc).toContain('外地人')
     expect(item('acc_hologram_ring').effects).toEqual([{ stat: 'style_value', amount: 1, if: [{ kind: 'style', tag: 'vtuber' }] }])
     expect(item('acc_guild_bronze_badge').effects).toContainEqual({ stat: 'style_value', amount: 1, if: [{ kind: 'style', tag: 'maid' }] })
     expect(item('acc_coin_waist_chain').effects).toEqual([{ check: { tags: ['dance'] }, amount: 1 }])
@@ -148,11 +146,8 @@ describe('0km-W14 資料：正式包載得進去、戴上去引擎真的算', ()
     expect(sum(mods(g, { tags: ['place:hive'] }))).toBe(0)
   })
 
-  it('翻譯耳夾：對外地人（target:outsider）交涉 +1，其他人沒有；特攻臂章只在櫻町', () => {
-    const g = rig([{ id: 'acc_translator_ear_clip', qty: 1 }, { id: 'acc_tokkou_armband', qty: 1 }])
-    wear(g, 'acc_translator_ear_clip')
-    expect(sum(mods(g, { tags: ['target:outsider'] }))).toBe(1)
-    expect(sum(mods(g, { tags: ['target:nora'] }))).toBe(0)
+  it('特攻臂章只在櫻町（翻譯耳夾 0km-CV 已刪；target:outsider 標籤本身在 0km-W14.test.ts 測）', () => {
+    const g = rig([{ id: 'acc_tokkou_armband', qty: 1 }])
     wear(g, 'acc_tokkou_armband')
     expect(sum(mods(g, { tags: ['place:sakuramachi'] }))).toBe(1)
     expect(sum(mods(g, { tags: ['place:hive'] }))).toBe(0)

@@ -37,7 +37,8 @@ T.skill(s('stand_in'), '替身', 1, 'front', 'reaction', 1, 4, IC,
   '整場任何一回合：你第一次被命中時，這一擊打在誘餌化身上，你不受感載；不能換位。', 'done', '反應 hit／self，react.negate；每場一次；內海欄不寫 then_move（不能換位）',
   { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'hit', who: 'self' }, react: { negate: true } } })
 
-T.gap(s('read_people'), '讀人', 1, 'front', 'prep', 1, 3, IC, { use: { slot: 1 } })
+// 0km-CV：讀人改成被動（現實與輿論的效果在正式資料；內海沒有效果）
+T.gap(s('read_people'), '讀人', 1, 'front', 'passive', 2, 3, IC)
 
 T.skill(s('poke'), '戳戳你', 1, 'back', 'active', 1, 1, s('look_here'),
   '對距離 3 以內一個有橋的化身或蕾絲灌 6 點快感感載，不擲骰。', 'done', 'load 6、type pleasure、exact；每回合 1 次',

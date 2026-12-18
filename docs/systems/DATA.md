@@ -1811,7 +1811,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
   - **有條件的檢定被動**：`{ check: { skills?, tags?, vs?, at?, style? }, amount }`（passive 的 `check` 種類）；`skills`、`tags`、`attrs` 是「或」，`vs`（對象標籤 `target:<勢力 id 或類別>`，`features/npcs` 發）、`at`（`place:<區 id>`）與 `style`（條件 `style`，`features/gear` 登記）是「且」。飾品與工具照這樣寫出「在某區、對某勢力、風格夠」的加值；親和（`affinity`，被動的第七種）8 件飾品照 `best` 同類只取最大的一件。
   - **檢定標籤**：開機械鎖（`mech_lock`：探索撬鎖、場景的機械鎖）、不在工作台換零件（`off_bench`）、跳舞（`dance`）、攀爬（`climb`）、偽裝（`disguise`）、模仿聲音（`mimic_voice`）、指揮無人機（`drone_command`）。工具的 `check.tags` 寫這些；現在只有 `mech_lock`、`off_bench` 有功能發這個標籤，其餘還沒有檢定發（只寫資料，工單 0km-W14 回報）。
   - **旗標型的被動數值**（背包的工具用 `{ stat, amount }` 給）：`bench_anywhere`（`features/craft` 定義，0～2：1 是工作台以外也能自己換零件，檢定 −2 並帶標籤 `off_bench`；2 是攜帶式工作台，不吃 −2）、`cyber_strip_anywhere`（`features/craft`，0～1：義體類成品不用工作台也能拆）、`no_bridge_log`（`features/gear` 定義，0～1：不留橋接紀錄；還沒有功能讀它）。
-  - **目標標籤 `target:outsider`**：NPC 的旗標有 `outsider`（外地人）就發，不看勢力；翻譯耳夾的「對外地人交涉 +1」讀它。
+  - **目標標籤 `target:outsider`**：NPC 的旗標有 `outsider`（外地人）就發，不看勢力；有條件的檢定可以用它（`{ check: { skills, vs: [outsider] } }`）；目前沒有飾品用（翻譯耳夾已刪）。
   - **醫療包的 `uses`**：寫了 `uses`（2～99）的醫療包，戰鬥外急救的可用次數也讀它（`features/medical` 的 `kitTotal`，沒寫才用規則 `aid.kit_uses`）。
   - **腳本的 `use.meat`**：`it_script_*` 有現實那一半的十件寫成只寫分層的 `use: { meat, net }`（0km-FU2-net 起；原本是 use 本身寫內海那一半、`use.meat` 寫現實那一半，兩種寫法核心都收），`use.net` 是內海那一半，`use.meat` 寫現實那一半（`tag_required: 'quickhack'`，效果同名的快駭）；戰鬥中用的人單位要帶 `quickhack` 標籤（會駭客的人）才用得了，沒有的灰掉。
 - 沒寫 `covers`、也不是戴在飾品格的服裝：載入時警告（不擋），要穿時擋下「（名字）的資料沒寫穿在哪一格，還不能穿。」

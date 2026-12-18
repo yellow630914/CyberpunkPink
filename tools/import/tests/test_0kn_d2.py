@@ -137,7 +137,7 @@ class TestAccessoryTable(unittest.TestCase):
         self.assertEqual(len(e['gaps']), 1)
         self.assertIn('被回報', e['gaps'][0][1])
         # 其他飾品的被回報寫不出來（飾品沒有場景狀態），留在 gaps
-        for k in ('acc_hologram_ring', 'acc_translator_ear_clip'):
+        for k in ('acc_hologram_ring',):
             self.assertIn('回報後門', ' '.join(g[1] + g[2] for g in accessories.ENTRIES[k]['gaps']), k)
 
 

@@ -361,8 +361,8 @@ _put('tool_voice_bowtie', f'{SEC_TOOL} 表列 tool_voice_bowtie：模仿聲音�
 # ---- 錄影來源（0ic）：攝影臂與跟拍蜂的 camera 欄由 cyber_extra.apply_cameras 寫（0ib），這裡只列表上寫了、引擎沒有的部分（MEDIA 1.2、2.2 節；ITEMS 6 節） ----
 # 攝影臂 camera:'arm'：戴在飾品的通用格時 arm_rec ＝ 它的等級（gear/passive.ts armGrade）。跟拍蜂 camera:'drone'：背包裡有就算，drone_rec ＝ 最高那台的等級（media/lens.ts beeGrade）。
 for _id, _grade in (('tool_camera_arm', 1), ('tool_camera_arm_2', 2), ('tool_camera_arm_3', 3)):
-    _put(_id, f'{SEC_TOOL} 表列 tool_camera_arm；MEDIA 1.2 節的錄影來源 arm_rec（品質最高 {_grade}）',
-         gaps=[('engine-gap', '夾在定點後那一件離開背包、留在現場，要回原地才收得回來；收合或拆裝花 1 點行動點', '放在現場的物件沒有欄位（media 的固定機位另由場景的設備讀）')])
+    # 0km-CV：夾在定點、離開背包留在現場、回原地收回，是 media 的固定機位（features/media/cams.ts 的 placed；戰鬥中收合與拆裝的行動點是 cam.arm_ap），已經做了，不是缺口
+    _put(_id, f'{SEC_TOOL} 表列 tool_camera_arm；MEDIA 1.2 節的錄影來源 arm_rec（品質最高 {_grade}）；固定機位已做（media/cams.ts；0km-CV）')
 # 跟拍蜂「不算進同時連得住的台數」：它不是 summons 的無人機（沒有 drone 欄、不進快取格、放不出來打架），本來就不佔 summons/drones.ts 的連線台數，不必另外寫 drone_slot_free（0km-W14）
 for _g in (2, 3):
     _put(f'tool_follow_bee_{_g}', f'{SEC_TOOL} 表列 tool_follow_bee；MEDIA 1.2 節的錄影來源 drone_rec（品質最高 {_g}）；不算進連線台數：不是 summons 的無人機，本來就不佔（0km-W14）')

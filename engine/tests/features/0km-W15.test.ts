@@ -356,9 +356,8 @@ describe('0km-W15：共鳴機師（被動 hull_share：構裝體被打穿，溢�
 // 三、其餘五個能力維持 pending
 // ===================================================================================================================
 
-describe('0km-W15：讀人、聚光（導流的入場券）維持 pending，等另開的設計（偽裝、好演員、千面已由 0km-AP 照近似寫上）', () => {
+describe('0km-W15：聚光（導流的入場券）維持 pending，等另開的設計（偽裝、好演員、千面已由 0km-AP 照近似寫上；讀人 0km-CV 寫上了）', () => {
   const PENDING_LEFT: Array<[string, Array<'meat' | 'net' | 'opinion'>]> = [
-    ['sk_socialite_read_people', ['meat', 'opinion']],
     ['sk_streamer_spotlight', ['net']],
   ]
   it.each(PENDING_LEFT)('%s：%j 欄是 pending（內海欄留著原文）', (id, cols) => {

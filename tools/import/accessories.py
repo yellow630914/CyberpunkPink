@@ -19,8 +19,8 @@
   穿孔的部位敏感寫 `part_sense`（{ 部位 id: 加減 }，部位由玩家選的 { pick: n }）。條件的方向：scene_vs_* 都是「對方」；「持約人」「拿鑰匙的人」近似成 scene_vs_favorite { is: me }（10.6 節）；
   「你用某部位建立的連接，用出時契合 +2」（H 類）沒有一次性的寫法，近似成 link_bonus（那個部位的連接每回合 +2）。
 0kn-D2（2026-12-18）：監聽頸圈 acc_monitor_choker 的「對方說話時契合 +2」寫 scene_passive on heard（0kn-S5；LEWD_SYSTEM 10.8 S）。
-  飾品的「代價：回報後門」（acc_monitor_choker、acc_hologram_ring、acc_translator_ear_clip）寫不出：被回報是場景道具狀態的 after，飾品沒有場景狀態（留在 gaps）。
-0km-AP（2026-12-18）：這三件的場後代價（回報後門）使用者決定捨棄，gaps 的原因寫「已決定捨棄」；換臉戒的「算戴著 SKIN」寫 scene_passive 的 grants（['skin']；scene_skin 讀）。
+  飾品的「代價：回報後門」（acc_monitor_choker、acc_hologram_ring；翻譯耳夾 0km-CV 已刪）寫不出：被回報是場景道具狀態的 after，飾品沒有場景狀態（留在 gaps）。
+0km-AP（2026-12-18）：這三件（翻譯耳夾後來被 0km-CV 刪掉）的場後代價（回報後門）使用者決定捨棄，gaps 的原因寫「已決定捨棄」；換臉戒的「算戴著 SKIN」寫 scene_passive 的 grants（['skin']；scene_skin 讀）。
 0km-W14（2026-12-18；dev/work/0km-plan.md 3.25、3.27；DECISIONS 2026-12-18）：被動效果現在有七種，原本寫不出的下列都寫了：
   親和         { affinity: 'social' | 'media', amount }（八件；同一類不疊，和零件的親和取大）
   有條件的檢定  { check: { skills, at?, vs?, style? } }：at ＝ 區 id，vs ＝ 對方的勢力 id 或類別（target:<字>），全部成立才算
@@ -30,7 +30,7 @@
   防掃描        { stat: 'scan_block', amount }（0km-W12）
   戰鬥動作      battle_use { ap, per_battle, range, do }（0km-W12 的 gear_use；費洛蒙項圈、電擊戒指）
   期限          expires_days（戴上之後幾天褪掉；全息腿貼、光紋貼片）
-  近似的記在 gaps，class 是 approx：地區條件只認「區」、「照穿法 +0～1」取 +1、防掃描讀的是攜帶的小型武器、翻譯耳夾近似成「對外地人交涉 +1」。
+  近似的記在 gaps，class 是 approx：地區條件只認「區」、「照穿法 +0～1」取 +1、防掃描讀的是攜帶的小型武器（翻譯耳夾 0km-CV 已刪）。
 成人場景的效果、媒體素材、記號與 AI 敘事（珠串的換取、醫療手環的自動呼叫、光紋的遮蓋）：不寫，
 成「引擎寫不出」的缺口進 gaps（items.py 轉成 unresolved；class 是 engine-gap）。純 AI 敘事與記號（「AI 讀得到……」）不算缺口。
 """
@@ -153,18 +153,14 @@ _put('acc_couture_garter_belt', L, 1, effects=[aff('social')], exposure=1, gaps=
 _put('acc_tokkou_leg_wraps', L, 1)
 _put('acc_hologram_leg_tattoo', L, 1, expires_days=7)   # 戴上一週後褪掉（item.expires_days；features/gear/expiry.ts）
 
-# ---- 通用：功能（13）----
+# ---- 通用：功能（11）----
 F = '通用：功能'
 _put('acc_wristwatch_board', F)
-_put('acc_hair_clip_mic', F, gaps=[G('收音的素材（MEDIA 第 2 節）', '素材來源由 media 功能讀（0ej 之後的延伸單），被動效果沒有')])
-_put('acc_brooch_camera', F, gaps=[G('錄影的素材，品質比錄影眼低一級', '素材來源由 media 功能讀（0ej 之後的延伸單），被動效果沒有')])
+_put('acc_hair_clip_mic', F, effects=[{'stat': 'live_record_quality', 'amount': 1}])   # 0km-CV（使用者 2026-12-18 收斂）：戴著時直播存下的那則紀錄品質 +1（features/live 的 RECORD_QUALITY_STAT）；不再做「收音的素材」
+_put('acc_brooch_camera', F, effects=[{'stat': 'footage_cap', 'amount': 1}])   # 0km-CV：戴著時素材品質的上限 +1（features/media 的 CAP_STAT）；不再做「錄影的素材」
 _put('acc_jammer_earring', F, gaps=[G('每場戰鬥第一個打你的快駭，你的防火牆 +2', '「每場第一個」是有條件的次數；mod firewall 沒有這種條件')])
 _put('acc_cheer_wristband', F)
 _put('acc_pass_ring', F)
-_put('acc_translator_ear_clip', F, effects=[cchk('negotiate', 1, vs=['outsider'])],
-     # 使用者 2026-12-18：近似成「對外地人交涉 +1」（ITEMS 的說明已照寫）。檢定的 target:outsider 是 NPC 旗標 outsider（features/npcs 發）；現在沒有 NPC 帶這個旗標，等內容補
-     gaps=[G('代價：崑崙存一份', '已決定捨棄（使用者 2026-12-18，0km-AP）：只保留場景內效果，場後的回報後門不做')])
-_put('acc_anti_rec_ear_stud', F, gaps=[G('別人的收音素材錄不到你的聲音，只有雜訊', 'media 功能的寫法，被動效果沒有')])
 _put('acc_medical_bracelet', F, gaps=[G('生命掉到一半以下時自動呼叫天使急救（要有會員）；替戴的人急救時醫療 +1', '條件（替戴的人急救時）與自動呼叫，被動效果沒有')])
 _put('acc_shock_ring', F, battle_use={'ap': 1, 'per_battle': 1, 'range': [1, 1], 'do': [{'op': 'damage', 'amount': '1d6', 'type': 'em'}]})   # 0km-W12 的 battle_use
 _put('acc_shield_arm_band', F, effects=[scan_block()],

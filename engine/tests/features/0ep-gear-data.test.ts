@@ -46,8 +46,8 @@ const wear = (g: ReturnType<typeof rig>, id: string): void => {
 }
 
 describe('0ep：飾品', () => {
-  it('73 件飾品：規格有風格標籤的 64 件都有 style（{ tag, value }），風格欄寫「—」的 9 件沒有', () => {
-    expect(ACC.length).toBe(73)
+  it('71 件飾品（0km-CV 刪了翻譯耳夾與防錄耳釘）：規格有風格標籤的 62 件都有 style（{ tag, value }），風格欄寫「—」的 9 件沒有', () => {
+    expect(ACC.length).toBe(71)
     for (const a of ACC) {
       if (NO_STYLE.includes(a.id)) expect(a.style, a.id).toBeUndefined()
       else {
@@ -56,7 +56,7 @@ describe('0ep：飾品', () => {
         expect(Number.isFinite(a.style!.value), a.id).toBe(true)
       }
     }
-    expect(ACC.filter((a) => a.style).length).toBe(64)
+    expect(ACC.filter((a) => a.style).length).toBe(62)
   })
 
   it('說明寫「風格 +1」的（沒有條件的）style.value 是 1；公會銅章、換臉戒（有條件）是 0', () => {
@@ -68,10 +68,10 @@ describe('0ep：飾品', () => {
     expect(ACC.find((a) => a.id === 'acc_leather_collar')!.style).toEqual({ tag: 'goth', value: 1 })
   })
 
-  it('effects：0ep 的那七件，照規格的數字；0km-W14 另外加了條件、親和、飾品的條件被動（表上有條件的那幾件，細節在 0km-W14 的測試）', () => {
+  it('effects：0ep 的那七件，照規格的數字；0km-W14 另外加了條件、親和、飾品的條件被動；0km-CV 加了胸針鏡頭與髮飾麥克風的 stat（表上有條件的那幾件，細節在 0km-W14 的測試）', () => {
     const withEffects = ACC.filter((a) => a.effects).map((a) => a.id).sort()
-    const W14 = ['acc_coin_waist_chain', 'acc_collab_thigh_highs', 'acc_couture_garter_belt', 'acc_gold_cufflinks', 'acc_guild_bronze_badge', 'acc_hologram_bowtie', 'acc_hologram_ring', 'acc_idol_hairpin', 'acc_kunlun_yingluo', 'acc_masterless_collar', 'acc_oldport_pearl', 'acc_port_cover_choker', 'acc_shield_arm_band', 'acc_streamer_bracelet', 'acc_tokkou_armband', 'acc_translator_ear_clip']
-    expect(withEffects).toEqual([...W14, 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar'].sort())
+    const W14 = ['acc_coin_waist_chain', 'acc_collab_thigh_highs', 'acc_couture_garter_belt', 'acc_gold_cufflinks', 'acc_guild_bronze_badge', 'acc_hologram_bowtie', 'acc_hologram_ring', 'acc_idol_hairpin', 'acc_kunlun_yingluo', 'acc_masterless_collar', 'acc_oldport_pearl', 'acc_port_cover_choker', 'acc_shield_arm_band', 'acc_streamer_bracelet', 'acc_tokkou_armband']
+    expect(withEffects).toEqual([...W14, 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_brooch_camera', 'acc_hair_clip_mic', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar'].sort())
     const e = (id: string) => ACC.find((a) => a.id === id)!.effects
     expect(e('acc_emg_leg_band')).toEqual([{ mod: 'initiative', amount: 3 }]) // 先攻 +3
     expect(e('acc_pheromone_collar')).toEqual([{ check: { skills: ['seduce'] }, amount: 1 }]) // 誘惑 +1

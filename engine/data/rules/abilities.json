@@ -8413,27 +8413,40 @@
     "tier": 1,
     "layer": "front",
     "after": "sk_socialite_in_character",
-    "kind": "prep",
-    "cap": 1,
+    "kind": "passive",
+    "cap": 2,
     "xp": 20,
     "cells": 3,
-    "prep": {
-      "slot": 1,
-      "scope": "next_battle",
-      "text": "觀察一個人，知道他傾向裡的一個標籤。"
-    },
-    "use": {
-      "slot": 1
-    },
-    "text": "讀人。內海：— 輿論：—（預備，見「預備與日常」：讀的是對手的公關時，輿論戰第一回合開始前，你知道它這一回合會用哪兩種行動）",
+    "stats": [
+      {
+        "stat": "opinion_first_edit",
+        "amount": 1
+      }
+    ],
+    "text": "第一回合：誘惑攻擊命中 +2，交涉檢定 +2。輿論戰第一回合多 1 個編輯點。",
     "meat": {
-      "pending": true
+      "mods": [
+        {
+          "kind": "tease_hit",
+          "value": 2,
+          "when": {
+            "first_round": true
+          }
+        },
+        {
+          "kind": "save",
+          "value": 2,
+          "tags": [
+            "negotiate"
+          ],
+          "when": {
+            "first_round": true
+          }
+        }
+      ]
     },
     "net": null,
-    "opinion": {
-      "pending": true,
-      "text": "—"
-    }
+    "opinion": null
   },
   {
     "id": "sk_socialite_poke",
