@@ -49,9 +49,12 @@ const {
 /** 帶潛開戰：誰帶誰潛、借來的構裝槽只在這一場（0ho②；引擎寫在這一場的 origin.ext.escort） */
 const escort = computed(() => escortNote(engine.battle))
 
-/** 一張卡片上的標記（引擎給的：閃斷、被停用的構裝、破損、標記、檔位）；只有內海才有 */
+/**
+ * 一張卡片上的標記（引擎給的：閃斷、被停用的構裝、破損、標記、檔位）；只有內海才有。
+ * 藏起來的敵人也畫（0kw）：讀的是畫面看到的那一份——狀態已經被引擎篩成我方放的，檔位與破損只有我方有（netBattle 只列我方），標記是我方打上去的
+ */
 function marksOf(u: CellUnit): UnitMark[] {
-  if (!isNet.value || u.hidden) return []
+  if (!isNet.value) return []
   return unitMarks(u, battle.value?.units[u.id], net.value?.units.find((x) => x.unit === u.id))
 }
 /** 卡片上其餘的狀態小牌子（兩層以上寫「流血 ×2」、有次數的寫「剩 N 次」；M7-DD1、DD2）：已經畫成標記的不重複 */

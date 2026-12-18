@@ -106,7 +106,7 @@ export interface CellUnit {
   hull?: CellHull
   /**
    * 對你藏起來的單位（引擎的 Game.battleShown，M7-ui-wire-3／EA）：hp、load、hull.hp 的 now 是 0～100 的比例（max 是 100），只畫條、不寫數字；
-   * 狀態、重創、姿態、監視、buff、機體的護甲回灌與部位狀態都不畫。只讀引擎給的 hidden，這裡不判斷誰該藏。
+   * 重創、姿態、監視、buff、機體的護甲回灌與部位狀態都不畫；狀態只畫引擎留下的那幾筆（我方放的，0kw）。只讀引擎給的 hidden 與 statuses，這裡不判斷誰該藏。
    */
   hidden?: true
 }
@@ -183,8 +183,9 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf, ruleOf?: StatusRuleOf, tokensO
     ap: { now: u.ap.now, max: u.ap.max }, weapon: w?.name ?? '', control: u.control,
     statuses: u.statuses.map((s) => nameOf?.('battle_status', s.id) ?? s.id),
     statusIds: u.statuses.map((s) => s.id),
-    // 藏起來的單位照舊不畫牌子；其餘走代幣登錄表（沒給 tokensOf 的舊呼叫只畫戰鬥狀態）
-    statusChips: hidden ? [] : tokensOf ? tokenChips(u, tokensOf(u), ruleOf) : u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))),
+    // 藏起來的單位只畫引擎留下的戰鬥狀態（Game.battleShown 已經篩成「我方放的」，0kw），不問代幣登錄表（buff 與功能的代幣不畫）；
+    // 其餘走代幣登錄表（沒給 tokensOf 的舊呼叫只畫戰鬥狀態）
+    statusChips: hidden || !tokensOf ? u.statuses.map((s) => statusChip(s, nameOf?.('battle_status', s.id) ?? s.id, ruleOf?.(s.id))) : tokenChips(u, tokensOf(u), ruleOf),
     ...(hidden ? { hidden: true as const } : {}),
   }
   if (out.statusChips.some((c) => c.flags.includes('stealth'))) out.stealth = true

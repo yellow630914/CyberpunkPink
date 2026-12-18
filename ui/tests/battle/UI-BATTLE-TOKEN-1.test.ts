@@ -97,7 +97,7 @@ describe('身上的代幣：引擎的 tokensOf', () => {
     expect(h).not.toContain('>load_dot<')
   })
 
-  it('藏起來的敵人不畫牌子（讀的是畫面看到的那一份）', () => {
+  it('藏起來的敵人不問代幣登錄表、只畫引擎留下的狀態（讀的是畫面看到的那一份；沒有我方放的就沒有牌子，0kw）', () => {
     const { e } = start({ field: {} } as never)
     const foe = Object.values(e.battle!.units).find((u) => u.side === 'foe')!
     expect((foe as { hidden?: true }).hidden).toBe(true)
