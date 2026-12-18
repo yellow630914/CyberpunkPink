@@ -528,6 +528,15 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     oncePicks.push({ id: 'fit_floor', name: `契合拉到 ${floorOnce.value}`, ap: floorOnce.ap, blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
   }
   if (!solo && oncePicks.length > 0) granted.push({ id: 'once', name: ACTION_NAME.once, ap: Math.min(...oncePicks.map((x) => x.ap)), blocks: group(oncePicks, '現在沒有夜課的功夫可以用。'), picks: [], pairs: [], choices: oncePicks, preview: null })
+  // 拿掉狀態（0kn-S2；ITEMS 7.3 節規則 1）：場上有人身上帶著道具的狀態才列；每個人的每個狀態一個選項（自己的與別人的），每個各自帶花費與原因（鎖、行動點）
+  const unstates: ChoiceOption[] = []
+  for (const id of p.activeIds()) {
+    for (const st of p.statesOf(id)) {
+      const input: SceneInput = { kind: 'unstate', state: st.id, target: id }
+      unstates.push({ id: `${st.id}:${id}`, name: `拿掉「${p.stateName(st)}」（${id === w ? '你' : state.actors[id]?.name ?? id}）`, ap: costOf(p, input, w), blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
+    }
+  }
+  if (unstates.length > 0) granted.push({ id: 'unstate', name: ACTION_NAME.unstate, ap: Math.min(...unstates.map((x) => x.ap)), blocks: group(unstates, '現在沒有狀態可以拿掉。'), picks: [], pairs: [], choices: unstates, preview: null })
   // 單人：加快、放慢取代主導、迎合，沒有挑逗、沒有圈；切換的是姿勢
   const soloActions: ActionOptionRaw[] = [simple('faster'), simple('slower'), simple('restrain'), skillAction, talkAction, itemAction, switchAction, gearAction, ...granted, simple('stop')]
   const actions: ActionOptionRaw[] = solo ? soloActions : [

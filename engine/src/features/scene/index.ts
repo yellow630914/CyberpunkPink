@@ -54,7 +54,7 @@ export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
   ACTIVITY, EXT, USES_MAX, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
-  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
+  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, itemSceneProblems, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
 import { RESONANCE_KIND, condEnv, itemPassiveProblems, resonanceOf, resonanceProblems, revealFor } from './night'
@@ -842,7 +842,12 @@ export const sceneFeature: Feature = {
       else for (const pos of r.def.positions ?? []) if (!positions.has(pos)) problems.push(`${kind}/${id}：scene.positions 查不到體位 ${pos}`)
     }
     // 物品的 scene 欄位（核心的 item 種類不認得它，這裡補查）
-    for (const e of k.content.list('item')) if (e.scene !== undefined) check('item', e.id, e.scene, true)
+    for (const e of k.content.list('item')) {
+      if (e.scene === undefined) continue
+      // 不建立連接的用法（use: item、active；0kn-S2）照夜課的 readUseDef 查；連接照舊
+      if (useOfScene(e.scene) !== 'link') problems.push(...itemSceneProblems(e.scene).map((x) => `item/${e.id}：${x}`))
+      else check('item', e.id, e.scene, true)
+    }
     // 飾品與預裝道具的場景被動 scene_passive 與穿孔的 part_sense（0kn-S3）
     for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) problems.push(...itemPassiveProblems(e).map((x) => `item/${e.id}：${x}`))
     // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；只有成人道具（有 scene）能寫

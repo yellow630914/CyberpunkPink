@@ -5313,3 +5313,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3836 | 0kn-S3：飾品的 part_sense 經 scene.body 加在戴的人身上，只在戴著時；pick 落在最敏感的部位。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |
 | 3837 | 0kn-S3：成人道具 scene.part_sense 的 pick 落在被用到的人最敏感的部位。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |
 | 3838 | 0kn-S3：scene_passive、part_sense 的格式在載入時查，寫錯整包載不進來。 | 0kn-S3 | engine/tests/features/0kn-S3.test.ts |
+| 3839 | 0kn-S2：道具的 `scene` 收 `fit_if`、`targets`、`by_target`、`limit`、`once_per_target`、`part_bonus`，行為和夜課技能一樣；`mark`、`favorite`、`their_next_restrain` 道具照舊不收。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
+| 3840 | 0kn-S2：道具的 `scene` 可以寫 `use: item`、`active`（`to`：`circle`、`links`、`self`、`target`），結算照夜課；寫 `passive`、`talk` 這類夜課技能才有的用法，資料載入就擋。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
+| 3841 | 0kn-S2：狀態 `per_round` 每回合結算一次：`fit` 落在戴著的人和放狀態的人那一對、`goal`、`load`；`if: watched` 只在有人在看時算。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
+| 3842 | 0kn-S2：狀態 `no_receive` 讓那幾個部位別人也接不上來（`true` 是 `blocks` 全部）；`no_talk` 讓戴著的人說話與說話的技能被擋。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
+| 3843 | 0kn-S2：狀態 `hold_below` N 讓戴著的人的感載最多到上限前 N 點、不會高潮；放行（拿掉狀態）的那一下立刻高潮。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |
+| 3844 | 0kn-S2：行動 `unstate`：自己拿花 `self_remove` 點（預設 1，`false` 自己拿不掉）、幫別人拿 1 點；有 `lock_dc` 時放狀態的人以外的人要過機械檢定，沒過行動點照花、狀態還在。 | 0kn-S2 | engine/tests/features/0kn-S2.test.ts |

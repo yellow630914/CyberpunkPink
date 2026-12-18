@@ -394,6 +394,36 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
 - 部分道具給節奏加成（寫在道具的資料裡）：加成越大，通常感載累積越快，兩邊互相取捨；不寫的道具只有感載。
 - 道具的名稱、價錢、數值等資料等內容匯入時再列進 [ITEMS](../gear/ITEMS.md)，格式照 DATA 3.3 節；這裡只寫規則。道具的 `solo` 欄位預設是可以。
 
+**成人道具多出來的寫法與狀態的新鍵**（0kn-S2；格式在 DATA 3.3 節 `scene`，ITEMS 7.3 節是道具的目錄；這裡只寫引擎怎麼讀）
+
+道具的 `scene` 開放夜課技能現成的寫法，不另外發明語言：
+
+| 寫法 | 例子（`scene` 裡） | 怎麼算 |
+|---|---|---|
+| `fit_if` | `on_use: { fit: 4, fit_if: [{ when: [{ kind: 'not', of: { kind: 'scene_vs_tag', tag: 'tg_pain' } }], fit: -6 }] }` | 條件成立時用出去的契合改成 fit（對方是 vs） |
+| `limit` | `limit: { scene: 1, round: 1 }` | 每場、每回合最多幾次，用過就擋並說原因 |
+| `once_per_target` | `once_per_target: true` | 這一場對每個對象只能用一次 |
+| `targets` | `targets: 2`（要寫兩個以上的 `my_part`） | 一次接兩個不同的人，各受到用出去的那一下 |
+| `by_target` | `their_part: 'by_target'` | 接對方哪個部位由對方選（他最敏感、碰得到的那一個） |
+| `part_bonus` | `part_bonus: [{ at: 'chest', their_load: '1d3', fit: 1 }]` | 用過之後，連到那個部位的連接每回合多一份骰與契合 |
+| `use: 'item'` | `{ use: 'item', ap: 1, on_use: { fit: 4 }, effect: { fx: [...] }, self_ok: true }` | 不建立連接：用出去的那一下加效果落在一個對象身上 |
+| `use: 'active'` | `{ use: 'active', ap: 1, to: 'circle', effect: { circle_fit: 2 } }` | 不建立連接；`to` 是 `circle`（這一圈的人）、`links`（連著的人）、`self`、`target` |
+
+`effect` 的鍵（`circle_fit`、`linked_fit`、`linked_load`、`goal`、`reveal`、`afterglow`、有回合數的 `fx`……）照夜課（第 10.5 節）。`mark`、`favorite`、`their_next_restrain` 與 `on_use` 的 `afterglow`、`service`、`reveal` 道具仍然不收。不建立連接的用法不收 `state` 與部位的增減，要留狀態的道具寫成沒有部位的連接用法（`ap`、`on_use`、`state`）。群播耳機「說話對象是整圈」先近似成 `circle_fit`。
+
+**狀態**（ITEMS 7.3 節規則 1；`scene.state`，戴著的人身上最多三個）的新鍵都只在有寫時才有：
+
+| 鍵 | 例子 | 怎麼算 |
+|---|---|---|
+| `per_round` | `state: { id: 'hung', per_round: { fit: 1, goal: 5, load: 2, if: 'watched' } }` | 每回合結算一次：`fit` 落在戴著的人和放狀態的人那一對上（放的人不在這一圈或就是他自己：戴著的人和這一圈每個別人）、`goal` 是目的的進度、`load` 是戴著的人自己的感載（負的減輕）；`if: 'watched'` 只在有人在看時算 |
+| `no_receive` | `no_receive: true`（`blocks` 全部）或 `no_receive: ['chest']` | 那些部位別人也接不上來（原因：「○○的胸被鎖住了，接不上去」）；已經接上的連接不斷 |
+| `no_talk` | `no_talk: true` | 戴著的人不能說話（說話與說話的技能都灰掉） |
+| `hold_below` | `hold_below: 3` | 戴著的人的感載最多到上限前 3 點，再多也擠不上去，不會高潮；放行（拿掉狀態）的那一下立刻高潮（疊餘韻、疊滿失神，照 3.5 節第一點）。這個狀態不必寫 `load_mult` |
+| `self_remove` | `self_remove: false` 或 `self_remove: 0` | 戴著的人自己拿掉要幾點行動點；沒寫是 1；`false` 是自己拿不掉；放狀態的人自己放在自己身上時不受限 |
+| `lock_dc` | `lock_dc: 13` | 鎖的 DC：放狀態的人以外的人要拿掉它，要過一次機械（技術屬性）的檢定；沒過行動點照花、狀態還在 |
+
+**拿掉狀態**是一個行動（`{ kind: 'unstate', state: <狀態 id>, target?: <戴著的人> }`，沒給 `target` 是自己；列表上叫「拿掉狀態」，場上有狀態時才列）：自己拿花 `self_remove` 點（預設 1），幫別人拿花 1 點；拿的人要在這一圈裡，不用先有接觸。拿掉之後 `blocks`、`load_mult`、`per_round` 等都跟著沒有。之後「掛載」的解開沿用這個行動。對方（NPC）的一步目前不會主動拿掉狀態，AI 的合法行動清單也還沒有它。
+
 **入口**
 
 - 住處的「紓解」：回到住處，花一個時段自己一個人，開一場單人；不要求有觀眾（[DOWNTIME](DOWNTIME.md) 的家園）。

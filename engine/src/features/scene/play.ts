@@ -4,7 +4,7 @@
 
 import type { ActorId, Condition, GameState, Kernel, RollPart, SyncGear, SyncRule, TimelineBeat } from '../../core'
 import { SYNC_GEARS, attrMod, checkParts, clone, deriveRng, isRecord, isSyncGear, makeCheck, syncBlocks, syncRuleOf } from '../../core'
-import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SoloPose } from './model'
+import type { ActionId, BodyRec, CircleRec, Die, DieSpec, Dice, EndReason, LinkRec, PairNature, PairRec, PositionEntry, SceneDef, SceneRaw, SceneRules, Seat, SeatState, SoloPose } from './model'
 import {
   ACTION_NAME, BASE_PARTS, NO_DIE, STATES_MAX, POSITION_KIND, TALK_PARTS, beat, bodyOf, dieGroups, dieHasDice, dieRange, gearCapOf, gearIndexOf, hasTendencyTag, isBasicContact, isNoDie, knowOf, defaultPosition, filteredOut, knownPositions, knownSkills, switchablePositions, normalizeSeats,
   openingFit, openingInit, parseDice, parseDie, partName, poseHasPart, poseReaches, resolvePick, rollDie, saidText, sceneDefOf, sceneRules, sensitivityOf, sexRecordOf, soloPoses, startGear, statOr, tendencyTagIds, MAX_LINES,
@@ -42,8 +42,10 @@ export type SceneInput =
   | { kind: 'dress' }
   /** 反應技能的開關（NS-FOLLOW-1、GNS-3；不花行動點、不算行動）：id 是反應技能；開著的關掉、關著的打開。只有主角有 */
   | { kind: 'react_switch'; id: string }
+  /** 拿掉一個狀態（0kn-S2；ITEMS 7.3 節規則 1）：state 是狀態的 id，target 是他身上的（沒給是自己）；之後的掛載連接「解開」沿用這個行動，再加一個 link 鍵；自己拿或幫別人拿都是 1 行動點（狀態可以改），鎖要過機械的檢定 */
+  | { kind: 'unstate'; state: string; target?: ActorId }
 
-const KINDS: readonly string[] = ['dominate', 'yield', 'tease', 'restrain', 'stop', 'end_turn', 'skill', 'item', 'talk', 'switch', 'gear', 'move_circle', 'call', 'faster', 'slower', 'once', 'dress', 'react_switch']
+const KINDS: readonly string[] = ['dominate', 'yield', 'tease', 'restrain', 'stop', 'end_turn', 'skill', 'item', 'talk', 'switch', 'gear', 'move_circle', 'call', 'faster', 'slower', 'once', 'dress', 'react_switch', 'unstate']
 
 /** 輸入的格式問題（一句）；沒有問題是 null。 */
 export function inputProblem(input: unknown): string | null {
@@ -51,6 +53,7 @@ export function inputProblem(input: unknown): string | null {
   const i = input as Record<string, unknown>
   if (!KINDS.includes(i.kind as string)) return `沒有「${String(i.kind)}」這種行動。`
   if (i.kind === 'react_switch' && (typeof i.id !== 'string' || !i.id)) return '反應的開關要指明是哪一個技能（id）。'
+  if (i.kind === 'unstate' && (typeof i.state !== 'string' || !i.state)) return '拿掉狀態要指明是哪一個狀態（state）。'
   if ((i.kind === 'skill' || i.kind === 'item') && (typeof i.id !== 'string' || !i.id)) return `${ACTION_NAME[i.kind]}要指明是哪一個（id）。`
   if (i.kind === 'switch' && (typeof i.position !== 'string' || !i.position)) return '切換體位（單人是切換姿勢）要指明換成哪一個（position）。'
   if (i.kind === 'gear' && !isSyncGear(i.gear)) return `換檔要指明換到哪一檔（gear：${SYNC_GEARS.join('、')}）。`
@@ -76,6 +79,7 @@ export function costOf(p: Play, input: SceneInput, w?: ActorId): number {
     case 'talk': return w !== undefined && !p.solo && p.onceReady(w, 'free_talk') ? 0 : (w !== undefined ? p.rulesFor(w) : p.rules).cost.talk
     case 'dress': return w !== undefined && p.freeDress(w) ? 0 : (w !== undefined ? p.rulesFor(w) : p.rules).cost.dress
     case 'once': return (w !== undefined ? p.onceOf(w, input.id) : null)?.ap ?? 0
+    case 'unstate': return p.unstateCost(w ?? p.pc, input)
     case 'dominate': case 'yield': case 'restrain': case 'move_circle': case 'call': case 'faster': case 'slower':
       return (w !== undefined ? p.rulesFor(w) : p.rules).cost[input.kind]
     case 'skill': {
@@ -613,6 +617,73 @@ export class Play {
     return st ? (sceneDefOf(this.k, 'item', st.source)?.name ?? st.id) : part
   }
 
+  // ---- 狀態的新鍵（0kn-S2）：no_receive、no_talk、hold_below、per_round、拿掉狀態 ----
+
+  /** 這個人身上的所有狀態。 */
+  statesOf(id: ActorId): readonly SeatState[] { return this.s.seats.find((x) => x.id === id)?.states ?? [] }
+  /** 這個人身上第一個帶著這個鍵的狀態（沒有是 undefined）。 */
+  stateWith(id: ActorId, key: 'no_talk' | 'hold_below' | 'per_round'): SeatState | undefined { return this.statesOf(id).find((st) => st[key] !== undefined) }
+  /** 狀態是哪件道具放的（道具的名字；查不到是狀態的 id）。 */
+  stateName(st: Pick<SeatState, 'id' | 'source'>): string { return sceneDefOf(this.k, 'item', st.source)?.name ?? st.id }
+  /** 狀態讓別人也接不上來的部位（no_receive）。 */
+  unreceivable(id: ActorId): ReadonlySet<string> { return new Set(this.statesOf(id).flatMap((st) => st.no_receive ?? [])) }
+  /** 感載最多能到幾（hold_below：上限前 N 點停住；沒有這種狀態是無限大）。 */
+  holdCap(id: ActorId): number {
+    const caps = this.statesOf(id).filter((st) => st.hold_below !== undefined).map((st) => Math.max(0, this.loadMax[id]! - st.hold_below!))
+    return caps.length > 0 ? Math.min(...caps) : Infinity
+  }
+
+  /** 拿掉一個狀態要花幾點行動點：自己拿照狀態的 self_remove（沒寫是 1），幫別人拿是 1。 */
+  unstateCost(w: ActorId, input: Extract<SceneInput, { kind: 'unstate' }>): number {
+    const b = input.target ?? w
+    const st = this.statesOf(b).find((x) => x.id === input.state)
+    return b === w && st && typeof st.self_remove === 'number' ? st.self_remove : 1
+  }
+
+  /** 拿掉狀態現在做不到的原因。 */
+  private unstateBlocks(w: ActorId, input: Extract<SceneInput, { kind: 'unstate' }>): string[] {
+    const b = input.target ?? w
+    if (b !== w && (this.solo || !this.inCircle(b))) return ['這一圈裡沒有這個人。']
+    const st = this.statesOf(b).find((x) => x.id === input.state)
+    const me = this.isPc(w) ? '你' : '對方'
+    if (!st) return [`${b === w ? me : this.isPc(b) ? '你' : this.name(b)}身上沒有這個狀態。`]
+    const out: string[] = []
+    // 放狀態的人手上有鑰匙：自己放在自己身上的不受 self_remove: false 的限制
+    if (b === w && st.self_remove === false && st.by !== w) out.push(`「${this.stateName(st)}」自己解不開：要別人幫忙拿掉。`)
+    const cost = this.unstateCost(w, input)
+    if (this.seat(w).ap < cost) out.push(`行動點不夠：這個行動要 ${cost} 點，${me}只剩 ${this.seat(w).ap} 點。`)
+    return out
+  }
+
+  /**
+   * 拿掉一個狀態：花行動點；有 lock_dc 而且拿的人不是放狀態的人，要先過一次機械的檢定（沒過行動點照花、狀態還在）。
+   * 拿掉的是 hold_below 的狀態（放行）：他立刻高潮。
+   */
+  private unstate(w: ActorId, input: Extract<SceneInput, { kind: 'unstate' }>): void {
+    const b = input.target ?? w
+    const seat = this.seat(b)
+    const st = (seat.states ?? []).find((x) => x.id === input.state)!
+    const name = this.stateName(st)
+    this.spend(w, this.unstateCost(w, input))
+    const me = this.isPc(w) ? '你' : this.name(w)
+    const who = b === w ? '自己' : this.isPc(b) ? '你' : this.name(b)
+    let check: ReturnType<typeof makeCheck> | null = null
+    if (st.lock_dc !== undefined && st.by !== w) {
+      check = makeCheck({ natural: this.dice.int(1, 20), parts: checkParts(this.k.stats, this.state, w, { attr: 'tech', skill: 'mechanics', tags: ['scene'] }, this.gearParts(w)), dc: st.lock_dc, attr: 'tech', skill: 'mechanics' })
+      if (check.degree !== 'success' && check.degree !== 'critical') {
+        this.line(w, b === w ? `${me}試著打開「${name}」，沒打開。` : `${me}試著幫${who}打開「${name}」，沒打開。`, 'state.fail', { state: st.id, target: b, dc: st.lock_dc, degree: check.degree })
+        this.beats[this.beats.length - 1]!.roll = check
+        return
+      }
+    }
+    seat.states = (seat.states ?? []).filter((x) => x.id !== st.id)
+    if (seat.states.length === 0) delete seat.states
+    this.line(w, b === w ? `${me}把「${name}」拿掉了。` : `${me}幫${who}拿掉了「${name}」。`, 'state.remove', { state: st.id, target: b, ...(check ? { degree: check.degree } : {}) })
+    if (check) this.beats[this.beats.length - 1]!.roll = check
+    // 放行：感載停在上限前，現在放開了，立刻高潮（照規則：疊餘韻、疊滿失神）
+    if (st.hold_below !== undefined && !this.ended && this.inCircle(b)) this.climax(b, w)
+  }
+
   /**
    * 成人道具用出去之後留下的東西（0ic；ITEMS 7.3 節資料範例的 adds_parts、part_sense、state）：
    * 用的人多出 adds_parts 的部位；part_sense 加在用出的對象身上（沒有用出的對象的道具加在自己身上）；state 留在對象身上（同一個 id 不重複，最多三個）。
@@ -636,7 +707,7 @@ export class Play {
       const states = [...(seat.states ?? [])]
       for (const st of def.state) {
         if (states.length >= STATES_MAX || states.some((x) => x.id === st.id)) continue
-        states.push({ id: st.id, by: w, source: itemId, blocks: [...st.blocks], load_mult: st.load_mult })
+        states.push({ ...clone(st), by: w, source: itemId })
       }
       if (states.length > 0) seat.states = states
     }
@@ -655,6 +726,9 @@ export class Play {
     if (this.ended || raw <= 0) return 0
     // 受到的感載倍率（M7-night-skills：媚香的 +25%、姿態的 ×0.75）
     let n = Math.round(raw * (this.rules.load_base + this.sensAt(target, part) / this.rules.load_div) * this.mult(target) * this.boost(src) * this.gearMult(target) * this.loadMultOf(target))
+    // 狀態 hold_below（0kn-S2）：感載最多到上限前 N 點，再多的擠不上去，也不會高潮（放行才會）
+    const cap = this.holdCap(target)
+    if (cap !== Infinity) n = Math.max(0, Math.min(n, cap - this.load[target]!))
     // 反應「讓我喘一下」：對方的一個行動會把自己的感載推到上限時，這一下減半（連接不斷）
     if (src !== target && !this.settling && this.load[target]! + n >= this.loadMax[target]!) {
       const r = this.react('load_cap', [target], src)
@@ -808,13 +882,20 @@ export class Play {
     // 狀態擋住的部位（眼罩外的貞操具、拘束衣……；0ic）自己不能用來建立連接；別人照樣可以接上來
     const blocked = this.blockedParts(w)
     const mineOk = c.mine.filter((x) => !blocked.has(x) && ((c.asPart !== undefined && x === c.asPart) || (c.adds?.includes(x) ?? false) || this.partsOf(w).includes(x)))
-    const theirsOk = c.theirs.filter((x) => this.partsOf(t).includes(x))
+    // 狀態 no_receive（0kn-S2）：對方那個部位被鎖著，別人也接不上來
+    const sealed = this.unreceivable(t)
+    const theirsOk = c.theirs.filter((x) => this.partsOf(t).includes(x) && !sealed.has(x))
     if (myPick !== undefined && !c.mine.includes(myPick)) reasons.push(`這一個用不了你的「${partName(myPick)}」：只能用${c.mine.map(partName).join('、')}。`)
     if (theirPick !== undefined && !c.theirs.includes(theirPick)) reasons.push(`這一個接不到${them}的「${partName(theirPick)}」：只能接${c.theirs.map(partName).join('、')}。`)
     if (reasons.length > 0) return { reasons }
     if (myPick !== undefined && blocked.has(myPick)) return { reasons: [`你的「${partName(myPick)}」被「${this.blockerName(w, myPick)}」擋住，不能建立連接。`] }
     if (myPick !== undefined && !mineOk.includes(myPick)) return { reasons: [`你沒有「${partName(myPick)}」這個部位。`] }
+    if (theirPick !== undefined && sealed.has(theirPick)) return { reasons: [`${this.solo ? '你' : this.isPc(t) ? '你' : this.name(t)}的「${partName(theirPick)}」被鎖住了，接不上去。`] }
     if (theirPick !== undefined && !theirsOk.includes(theirPick)) return { reasons: [this.solo ? `你沒有「${partName(theirPick)}」這個部位。` : `${this.name(t)}沒有「${partName(theirPick)}」這個部位。`] }
+    if (theirPick === undefined && theirsOk.length === 0) {
+      const locked = c.theirs.filter((x) => sealed.has(x) && this.partsOf(t).includes(x))
+      if (locked.length > 0) return { reasons: [`${this.solo ? '你' : this.isPc(t) ? '你' : this.name(t)}的${locked.map(partName).join('、')}被鎖住了，接不上去。`] }
+    }
     const mines = myPick !== undefined ? [myPick] : mineOk
     const theirs = theirPick !== undefined ? [theirPick] : theirsOk
     const cands: Pair[] = []
@@ -1037,6 +1118,8 @@ export class Play {
       if (!info || info.def.use !== 'reaction') return ['這不是反應的技能。']
       return knownSkills(this.k, this.state, w).includes(input.id) ? [] : [`你還沒有學會「${info.name}」。`]
     }
+    // 拿掉狀態（0kn-S2）：自己的或別人身上的，不用對象的部位
+    if (input.kind === 'unstate') return this.unstateBlocks(w, input)
     // 單人沒有對象：沒有主導、迎合、挑逗，也沒有圈；加快與放慢只有單人才有
     if (this.solo) {
       if (input.kind === 'dominate' || input.kind === 'yield') return ['單人沒有主導與迎合：用加快與放慢。']
@@ -1054,16 +1137,21 @@ export class Play {
     if (this.fxOf(w, 'only_yield').length > 0 && input.kind !== 'yield' && input.kind !== 'gear') return [this.isPc(w) ? '命令還在：你這一個行動只能迎合。' : '命令還在：對方這一個行動只能迎合。']
     for (const st of this.stancesOf(w)) if (st.def.no.includes(input.kind)) out.push(`開著「${st.name}」：不能${ACTION_NAME[input.kind as ActionId] ?? input.kind}。`)
     // 夜課技能的用法（M7-night-skills）：非連接的照用法決定要不要對象
-    const nightInfo = input.kind === 'skill' ? sceneDefOf(this.k, 'skill', input.id, this.actor(w)) : null
+    const nightInfo = input.kind === 'skill' || input.kind === 'item' ? sceneDefOf(this.k, input.kind, input.id, this.actor(w)) : null
     const ud = nightInfo?.def.ud
     const given = this.solo ? undefined : 'target' in input ? input.target : undefined
     const selfOk = given === w && (ud?.self_ok === true || ud?.use === 'stance')
     if (given !== undefined && !selfOk && (given === w || !this.inCircle(given))) return ['這一圈裡沒有這個人。']
     const cost = costOf(this, input, w)
     if (this.seat(w).ap < cost) out.push(`行動點不夠：這個行動要 ${cost} 點，${me}只剩 ${this.seat(w).ap} 點。`)
+    // 狀態「不能說話」（no_talk；0kn-S2）：說話與說話的技能都不行
+    if (input.kind === 'talk' || ud?.use === 'talk') {
+      const gag = this.stateWith(w, 'no_talk')
+      if (gag) out.push(`${this.isPc(w) ? '你' : this.name(w)}被「${this.stateName(gag)}」封住了，說不出話。`)
+    }
     // 作用在單一對象的行動（技能、道具、說話）：沒給對象時一對一是對方，好幾個人時照 targetOf；不用對象的主動與姿態、自己用的道具不問
     const noTarget = !!ud && ((ud.use === 'active' && ud.to !== 'target') || (ud.use === 'stance' && given === undefined) || selfOk)
-    const single = (input.kind === 'skill' && !noTarget) || input.kind === 'item' || input.kind === 'talk' || (input.kind === 'once' && !this.solo)
+    const single = ((input.kind === 'skill' || input.kind === 'item') && !noTarget) || input.kind === 'talk' || (input.kind === 'once' && !this.solo)
     let t = w
     if (single && !this.solo) {
       const r = this.targetOf(w, input, probe)
@@ -1171,8 +1259,8 @@ export class Play {
           const fresh = info.def.state.filter((st) => !have.some((x) => x.id === st.id)).length
           if (fresh > 0 && have.length + fresh > STATES_MAX) out.push(`${this.isPc(t) ? '你' : this.name(t)}身上已經有 ${have.length} 個狀態了，最多 ${STATES_MAX} 個。`)
         }
-        if (input.kind === 'skill') out.push(...this.limitBlocks(w, input.id, info.def.limit))
-        if (input.kind === 'skill' && info.def.ud) {
+        out.push(...this.limitBlocks(w, input.id, info.def.limit))
+        if (info.def.ud) {
           out.push(...this.useBlocks(w, t, input, info.name, info.def.ud))
           break
         }
@@ -1244,7 +1332,7 @@ export class Play {
   stanceOn(w: ActorId, id: string, t: ActorId = w): boolean { return this.s.seats.find((x) => x.id === t)?.stances?.some((x) => x.id === id && x.by === w) === true }
 
   /** 非連接、非被動的用法現在能不能用（反應不會走到這裡）。 */
-  private useBlocks(w: ActorId, t: ActorId, input: Extract<SceneInput, { kind: 'skill' }>, name: string, ud: NightUseDef): string[] {
+  private useBlocks(w: ActorId, t: ActorId, input: Extract<SceneInput, { kind: 'skill' | 'item' }>, name: string, ud: NightUseDef): string[] {
     const out: string[] = []
     switch (ud.use) {
       case 'active':
@@ -1272,7 +1360,7 @@ export class Play {
     if (ud.pick === 'their_tag' && !this.solo) {
       const tags = this.pickTags(t)
       if (tags.length === 0) out.push(`${this.isPc(t) ? '你' : this.name(t)}沒有可以選的標籤。`)
-      else if (input.tag !== undefined && !tags.includes(input.tag)) out.push(`${this.isPc(t) ? '你' : this.name(t)}沒有「${this.tagName(input.tag)}」這個標籤。`)
+      else if (input.kind === 'skill' && input.tag !== undefined && !tags.includes(input.tag)) out.push(`${this.isPc(t) ? '你' : this.name(t)}沒有「${this.tagName(input.tag)}」這個標籤。`)
     }
     return out
   }
@@ -1430,15 +1518,16 @@ export class Play {
   }
 
   /** 非連接的夜課技能（說話、主動、道具、姿態；被動與反應 blocks 已經擋掉）。 */
-  private night(w: ActorId, input: Extract<SceneInput, { kind: 'skill' }>, ud: NightUseDef): void {
-    const info = sceneDefOf(this.k, 'skill', input.id, this.actor(w))!
+  private night(w: ActorId, input: Extract<SceneInput, { kind: 'skill' | 'item' }>, ud: NightUseDef): void {
+    const info = sceneDefOf(this.k, input.kind, input.id, this.actor(w))!
     // 要選對方一個標籤的技能沒給 tag（AI 的合法行動、NPC）：用對象的第一個標籤（blocks 已確定至少有一個）
-    if (ud.pick === 'their_tag' && !this.solo && input.tag === undefined) {
+    if (input.kind === 'skill' && ud.pick === 'their_tag' && !this.solo && input.tag === undefined) {
       const first = this.pickTags(this.target(w, input))[0]
       if (first !== undefined) input = { ...input, tag: first }
     }
-    if (ud.use === 'talk') return this.talk(w, this.solo ? w : this.target(w, input), { kind: 'talk', ...(input.pick ? { pick: input.pick } : {}) }, { id: input.id, name: info.name, ud, ...(input.tag !== undefined ? { tag: input.tag } : {}) })
-    if (ud.use === 'stance') return this.stance(w, input, ud, info.name)
+    const tagIn = input.kind === 'skill' ? input.tag : undefined
+    if (input.kind === 'skill' && ud.use === 'talk') return this.talk(w, this.solo ? w : this.target(w, input), { kind: 'talk', ...(input.pick ? { pick: input.pick } : {}) }, { id: input.id, name: info.name, ud, ...(tagIn !== undefined ? { tag: tagIn } : {}) })
+    if (input.kind === 'skill' && ud.use === 'stance') return this.stance(w, input, ud, info.name)
     const given = this.solo ? undefined : input.target
     // 用在自己身上：主動寫 to: self、自己用的道具（self_ok）、單人
     const self = this.solo || ud.to === 'self' || (ud.use === 'item' && ud.self_ok && given === w)
@@ -1446,8 +1535,9 @@ export class Play {
     this.spend(w, ud.ap)
     this.markUsed(w, input.id, to.length === 1 ? to[0] : undefined)
     if (info.tag && !this.s.touched.includes(info.tag)) this.s.touched.push(info.tag)
+    if (input.kind === 'item' && info.consumable) this.consumed = input.id
     const all = withOnUse(ud.effect, ud.on_use)
-    const pick = input.tag !== undefined ? { pick: input.tag } : {}
+    const pick = tagIn !== undefined ? { pick: tagIn } : {}
     const out: Record<string, number> = {}
     const sum = (r: Record<string, number>): void => { for (const [key, n] of Object.entries(r)) out[key] = (out[key] ?? 0) + n }
     if (self) {
@@ -1468,7 +1558,7 @@ export class Play {
     const names = to.map((x) => (this.isPc(x) ? '你' : this.name(x))).join('、')
     // 敘述句（0fr C15）：「你對安做了「說悄悄話」。」「你對安用上了「繩」。」；沒有對象就只寫做了什麼
     const verb = ud.use === 'item' ? '用上了' : '做了'
-    this.line(w, `${this.isPc(w) ? '你' : this.name(w)}${to.length > 0 ? `對${names}` : ''}${verb}「${info.name}」。`, `night.${ud.use}`, { id: input.id, ...out, ...(input.tag !== undefined ? { tag: input.tag } : {}) })
+    this.line(w, `${this.isPc(w) ? '你' : this.name(w)}${to.length > 0 ? `對${names}` : ''}${verb}「${info.name}」。`, `night.${ud.use}`, { id: input.id, ...out, ...(tagIn !== undefined ? { tag: tagIn } : {}) })
   }
 
   /** 姿態：開或關（開著的再用一次就是關；關不花行動點）；放在對象身上時 by 是自己。 */
@@ -1496,7 +1586,7 @@ export class Play {
     this.ctx = this.ctxOf(w, t)
     this.spend(w, def.ap)
     // 次數只在有用到的資料上記（每場、每回合的上限、每個對象一次、落款、借過一下）：其他的連接技能座位照舊
-    if (kind === 'skill' && (def.limit || def.once_per_target || def.mark !== undefined || def.favorite)) this.markUsed(w, id, t)
+    if (def.limit || def.once_per_target || def.mark !== undefined || def.favorite) this.markUsed(w, id, t)
     const roll = this.roller(w)
     const their = roll(def.on_use.their_load)
     const mine = roll(def.on_use.my_load)
@@ -1952,7 +2042,13 @@ export class Play {
         if (ud) return this.night(w, input, ud)
         return this.use(w, this.solo ? w : this.target(w, input), input.kind, input.id, input.pick)
       }
-      case 'item': return this.use(w, this.solo ? w : this.target(w, input), input.kind, input.id, input.pick)
+      case 'item': {
+        // 不建立連接的用法（use: item、active；0kn-S2）照夜課的 night
+        const ud = sceneDefOf(this.k, 'item', input.id)?.def.ud
+        if (ud) return this.night(w, input, ud)
+        return this.use(w, this.solo ? w : this.target(w, input), input.kind, input.id, input.pick)
+      }
+      case 'unstate': return this.unstate(w, input)
       case 'talk': return this.talk(w, this.solo ? w : this.target(w, input), input)
       case 'switch': {
         // 反應「換我在上面」（對方要切換體位時）：反應的人主動權加，加完到 50 以上這一次改由他選（這一次不換、他拿到一次不花行動點的切換）
@@ -2162,6 +2258,8 @@ export class Play {
     if (this.ended) return
     this.perRound()
     if (this.ended) return
+    this.stateRound()
+    if (this.ended) return
     this.stanceRound()
     if (this.ended) return
     this.positionRound()
@@ -2275,6 +2373,37 @@ export class Play {
           goal = this.s.goal_progress - before
         }
         this.beats.push(beat(w, this.isPc(w) ? '（夜課的功夫起了作用。）' : `（${this.name(w)}的夜課功夫起了作用。）`, 'resonance', { per_round: e.if, fit: f.fit, init: f.init, load_self: f.load_self, load_other: f.load_other, ...(goal ? { goal } : {}), ...(x2 > 1 ? { doubled: true } : {}) }))
+      }
+    }
+  }
+
+  /**
+   * 狀態每回合（0kn-S2；state.per_round）：戴著狀態的人每個狀態各結算一次。fit 落在他和放狀態的人那一對上（放的人不在這一圈或就是他自己：他和這一圈每個別人）；
+   * goal 是目的的進度（只算一次）；load 是他自己的感載（正的受到、負的減輕）。if: watched 只在有人在看時算（和共鳴的 per_round 同一個判斷）。
+   */
+  private stateRound(): void {
+    for (const id of this.activeIds()) {
+      for (const st of [...this.statesOf(id)]) {
+        const r = st.per_round
+        if (!r || this.ended) continue
+        if (r.if === 'watched' && !this.perRoundHolds(id, null, 'watched')) continue
+        const src = this.inCircle(st.by) ? st.by : id
+        let fit = 0
+        if (r.fit) {
+          if (this.solo) fit = this.addFit(r.fit, src)
+          else for (const x of src !== id ? [src] : this.activeOthers(id)) {
+            const pairId = this.pairIdOf(id, x)
+            if (pairId !== null) fit += this.addFit(r.fit, src, pairId)
+          }
+        }
+        const load = r.load ? this.applyLoad(id, r.load, src) : 0
+        let goal = 0
+        if (r.goal && this.s.goal_progress !== null && !this.ended) {
+          const before = this.s.goal_progress
+          this.s.goal_progress = clamp(before + r.goal, 0, 100)
+          goal = this.s.goal_progress - before
+        }
+        this.beats.push(beat(id, `（「${this.stateName(st)}」：${this.isPc(id) ? '你' : this.name(id)}身上的狀態每回合起了作用。）`, 'state.per_round', { state: st.id, ...(fit ? { fit } : {}), ...(load ? { load } : {}), ...(goal ? { goal } : {}) }))
       }
     }
   }
@@ -2397,7 +2526,7 @@ export class Play {
         const n = Math.max(0, this.rulesFor(w).restrain_base + this.resolveMod(w))
         return { ...none, ap: this.rulesFor(w).cost.restrain, my_load: this.restrainLoad(w, n) }
       }
-      case 'dress': return { ...none, ap: costOf(this, input, w) }
+      case 'dress': case 'unstate': return { ...none, ap: costOf(this, input, w) }
       case 'talk': return { ...none, ap: this.rulesFor(w).cost.talk, fit: this.rulesFor(w).talk_fit.fumble, fit_max: this.rulesFor(w).talk_fit.critical }
       case 'switch': return { ...none, ap: costOf(this, input, w) }
       case 'gear': {
@@ -2469,7 +2598,7 @@ export class Play {
         const n = Math.max(0, this.rulesFor(w).restrain_base + this.resolveMod(w))
         return { ap: this.rulesFor(w).cost.restrain, target_load: null, my_load: this.restrainLoad(w, n), fit: 0, init: 0, link: false }
       }
-      case 'dress': case 'once': return { ap: costOf(this, input, w), target_load: null, my_load: null, fit: 0, init: 0, link: false }
+      case 'dress': case 'once': case 'unstate': return { ap: costOf(this, input, w), target_load: null, my_load: null, fit: 0, init: 0, link: false }
       case 'talk': return { ap: this.rulesFor(w).cost.talk, target_load: null, my_load: null, fit: this.rulesFor(w).talk_fit.fumble, fit_max: this.rulesFor(w).talk_fit.critical, init: 0, link: true }
       case 'switch': return { ap: costOf(this, input, w), target_load: null, my_load: null, fit: 0, init: 0, link: false }
       case 'move_circle': case 'call': return { ap: this.rulesFor(w).cost[input.kind], target_load: null, my_load: null, fit: 0, init: 0, link: false }
