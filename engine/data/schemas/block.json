@@ -450,6 +450,16 @@
             "order": 3
           }
         },
+        "angel_bill": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "天使急救帳單倍率",
+            "help": "天使急救的戰敗事件裡每一筆帳單 ×（舊港 2）；0 是這裡沒有急救（天使事件不選）。",
+            "order": 4
+          }
+        },
         "work_mult": {
           "type": "number",
           "minimum": 0.01,
@@ -457,7 +467,7 @@
           "x-cpp": {
             "label": "時薪倍率",
             "help": "打工的時薪 ×。",
-            "order": 4
+            "order": 5
           }
         },
         "travel_mult": {
@@ -467,7 +477,7 @@
           "x-cpp": {
             "label": "移動時間倍率",
             "help": "走一格、計程車、地鐵每一站、開車的分鐘數 ×。",
-            "order": 5
+            "order": 6
           }
         },
         "scan": {
@@ -477,7 +487,7 @@
           "x-cpp": {
             "label": "掃描強度",
             "help": "交通閘門的掃描強度加減（−3～+3，不是 0；和線的 scan、區域狀態加起來夾在 0～3）。",
-            "order": 6
+            "order": 7
           }
         },
         "trade": {
@@ -491,7 +501,7 @@
             "label": "類別的行情",
             "widget": "json",
             "help": "{ 貿易類別: 倍率 }：買與賣都乘（不收 $變數）。",
-            "order": 7
+            "order": 8
           }
         },
         "goods": {
@@ -594,7 +604,7 @@
           "x-cpp": {
             "label": "特定貨品的價格",
             "help": "每一條：對上的物品（寫了的條件都要對上）價格 ×。",
-            "order": 8
+            "order": 9
           }
         }
       },
@@ -725,7 +735,8 @@
             ],
             "used": true
           }
-        ]
+        ],
+        "angel_bill": 2
       }
     },
     {

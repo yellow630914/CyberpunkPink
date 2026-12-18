@@ -23,7 +23,7 @@
 | 街頭事件表 | 白天與夜晚各一張 |
 | 常駐修正 `mods` | 這一區（與每一塊街區）常駐的修正：豔名倍率、掃描強度、直播人氣、事件權重、檢定加減。M7-engine-E 已做；欄位與讀法見下 |
 
-**常駐修正（M7-engine-E 已做；AUDIT-sliceC AS1）**：`district` 與 `block` 多一個選填的 `mods`，形狀是區域狀態修正鍵的子集（`events`、`checks`、`fame_mult`、`live_audience`、`reach_mult`、`work_mult`、`travel_mult`、`scan`、`trade`、`goods`；街區的不收 `fame_mult`，豔名照區記；DOWNTIME 6.3 節），讀者都不用改：引擎讓區域狀態的清單多放常駐的項目。`hostility_mult` 不收，區已經有自己的那一欄。下面各區的「區域規則」逐條標了資料寫法（寫「資料」的括號），轉換器照括號輸出 `mods`，其餘照舊寫進 `customs` 等文字欄；讀法與載入檢查見 [DATA](../systems/DATA.md) 第 12 節。街區的事件傾向寫法見 [SITES](SITES.md) 1.2 節。
+**常駐修正（M7-engine-E 已做；AUDIT-sliceC AS1）**：`district` 與 `block` 多一個選填的 `mods`，形狀是區域狀態修正鍵的子集（`events`、`checks`、`fame_mult`、`live_audience`、`reach_mult`、`angel_bill`、`work_mult`、`travel_mult`、`scan`、`trade`、`goods`；街區的不收 `fame_mult`，豔名照區記；DOWNTIME 6.3 節），讀者都不用改：引擎讓區域狀態的清單多放常駐的項目。`hostility_mult` 不收，區已經有自己的那一欄。下面各區的「區域規則」逐條標了資料寫法（寫「資料」的括號），轉換器照括號輸出 `mods`，其餘照舊寫進 `customs` 等文字欄；讀法與載入檢查見 [DATA](../systems/DATA.md) 第 12 節。街區的事件傾向寫法見 [SITES](SITES.md) 1.2 節。
 
 ### 1.2 一座連在一起的城市
 
@@ -443,7 +443,7 @@
 **區域規則**：
 
 - **沒人會來**：沒有治安。敵對值不會因為在這裡犯事而增加，但幫派的會。
-- **天使急救不愛來**：天使急救的車不太願意開進舊港，來了也收得貴。（只是氣氛：寫進 `customs`；引擎的天使急救沒有按區域算到場時間與帳單）
+- **天使急救加收費**：天使急救的車不太願意開進舊港，來了帳單加倍。（資料：`mods: { angel_bill: 2 }`；到場時間沒有按區域算，只做帳單：戰敗時天使急救事件裡新增的帳單 ×2）
 - **過載倒在路邊很危險**：拆體客的事件機率大幅提高。（資料：`mods: { events: [{ ids: [ev_st_port_stripper_van, ev_st_transit_oldport_platform, ev_st_sleep_strippers], mult: 2 }] }`；「倒在路邊」由事件自己的條件管）
 - **規矩**：在胭脂堂的地盤照它的規矩（不賴帳、不在茶樓開槍）；在無宿眾的地盤沒有別人的規矩，只有她們自己的：收過路費、決鬥要說清楚時間地點、收了錢的事做完才走，其餘看誰比較硬。
 
@@ -504,7 +504,7 @@
 **區域規則**：
 
 - **距離**：鏽帶很大，是由幾張相連的地圖組成的。區內移動靠車或外環巴士，用走的很花時間。
-- **訊號差**：網路時有時無。快駭的距離縮短；直播斷斷續續。（資料：`mods: { live_audience: 0.5, checks: [{ tags: [hack], amount: -2 }] }`；「距離縮短」改成難度近似，只算戰鬥外帶 `hack` 標籤的檢定（駭門鎖、駭監視器））
+- **訊號差**：網路時有時無。快駭的距離縮短；直播斷斷續續；天使急救不保證到，來了也收得貴。（資料：`mods: { live_audience: 0.5, checks: [{ tags: [hack], amount: -2 }], angel_bill: 1.5 }`；「距離縮短」改成難度近似，只算戰鬥外帶 `hack` 標籤的檢定（駭門鎖、駭監視器）；「不保證到」近似成天使急救的帳單 ×1.5，沒有做成機率不到）
 - **無橋的人多**：車族、黑泉的私兵、素體教徒。
 - **這裡的人不吃城裡那一套**：豔名與風格的效果大減。（資料：`mods: { fame_mult: 0.5 }`；風格那一半寫進 `customs`，列入 D4 (b)）
 
@@ -541,7 +541,7 @@
 
 **區域規則**：
 
-- **沒有治安。急救隊不太來。**（資料：治安寫 `district.hostility_mult: { police: 0 }`（照舊港市警的寫法）；急救只是氣氛，寫進 `customs`）
+- **沒有治安。沒有急救。**（資料：治安寫 `district.hostility_mult: { police: 0 }`（照舊港市警的寫法）；急救寫 `mods: { angel_bill: 0 }`：戰敗時不選天使急救事件，有會員資格也一樣）
 - **沿用 ElondiaRPG 地下城的光線規則**：街區照每一塊的光（SITES 的「有燈」「黑」）寫 `dark`，只影響視野；要帶光源或夜視的規則在任務區域（`light` 與 `light_if`）。
 - **越深越怪**：深層的舊網節點會主動連上你的橋。沒裝橋的人在這裡反而安全。（資料：深層的街區（骨幹、聖堂前）`block.mods: { events: [{ tags: [old_net], mult: 2 }] }`）
 - **地下的人情**：這裡不用錢。幫過誰、欠過誰，是唯一的貨幣（[FIXER](../systems/FIXER.md) 第 8 節）。

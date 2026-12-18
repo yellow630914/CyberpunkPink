@@ -5508,3 +5508,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4031 | 0kq-XA2：**每一筆機甲骨架都有完整句的 `desc`；`traits` 照 `mech_traits.SERIES`（鵲橋 `links` 1）；全包只有鵲橋兩級有 `links`**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「機甲骨架」；`test_0kq_xa2.py`。 |
 | 4032 | 0kq-XA2：**物品說明裡沒有「電量」的句子**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「零件的死鍵說明」；`test_0kq_xa2.py`。 |
 | 4033 | 0kq-XA2：**祝融、EG-1、一綑炸藥 9 件的說明骰數等於實際擲的骰數（資料 `dice` 加傷害類型的 −1，最少 1）**。 | 0kq-XA2；dev/work/0kq-XA2.md | 同上「熱能與電磁投擲物」。 |
+| 4034 | 0kq-AN：**正式包只有 `df_triage_members` 是 `angel: true` 的戰敗事件；它第一段每一個選項的每一組結果都帶一筆 500 的「急救費」帳單，第二段沒有；舊港 `mods.angel_bill` 是 2、鏽帶 1.5、地下層 0，其餘區不寫。**（`engine/tests/features/0kq-AN-angel.test.ts`） | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |
+| 4035 | 0kq-AN：**會員（`story:angel_member`）戰敗：一般區選到 `df_triage_members`（tier angel），不演與演兩條路的帳單都是 500；舊港 1000、鏽帶 750；地下層（`angel_bill` 0）不選天使事件，照一般的順位往下；非會員不選。** 同一個測試檔。 | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |
+| 4036 | 0kq-AN：**`angel_bill` 只乘 `angel: true` 的事件新增的帳單；別的戰敗事件（例：`df_triage_platinum`）、減帳單項目不動；格式上 `angel_bill` 可以 0～10，別的倍率欄位仍然要大於 0。** 同一個測試檔。 | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |
+| 4037 | 0kq-AN：**整條路：會員在舊港打輸、接受之後，`state.ext.bills` 多一筆 1000 的「急救費」；地下層的會員與一般區的非會員沒有這一筆。** 同一個測試檔。 | 0kq-AN；dev/work/0kq-AN.md | `engine/tests/features/0kq-AN-angel.test.ts`、`tools/import/tests/test_0kq_an.py` |

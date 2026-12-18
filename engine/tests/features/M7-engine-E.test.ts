@@ -65,8 +65,8 @@ const apply = (g: G, effects: Effect[]): void => {
 const launchOf = (d: ReportDraft) => (d as ReportDraft & { launch?: Array<{ kind: string; setup: Rec }> }).launch?.[0]
 
 describe('M7-engine-E：格式（2430）', () => {
-  it('收的鍵：區 10 個、街區 9 個（街區沒有 fame_mult）', () => {
-    expect([...STANDING_MOD_KEYS].sort()).toEqual(['checks', 'events', 'fame_mult', 'goods', 'live_audience', 'reach_mult', 'scan', 'trade', 'travel_mult', 'work_mult'])
+  it('收的鍵：區 11 個、街區 10 個（街區沒有 fame_mult；0kq-AN 加 angel_bill）', () => {
+    expect([...STANDING_MOD_KEYS].sort()).toEqual(['angel_bill', 'checks', 'events', 'fame_mult', 'goods', 'live_audience', 'reach_mult', 'scan', 'trade', 'travel_mult', 'work_mult'])
     expect(standingModKeys('district')).toEqual(STANDING_MOD_KEYS)
     expect(standingModKeys('block')).toEqual(STANDING_MOD_KEYS.filter((k) => k !== 'fame_mult'))
   })

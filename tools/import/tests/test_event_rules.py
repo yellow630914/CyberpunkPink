@@ -83,7 +83,7 @@ class TestImp19Converters(unittest.TestCase):
         d = {x['id']: x['mods'] for x in r['districts']}
         self.assertEqual(d['kabuki42'], {'scan': -1, 'fame_mult': 1.5})
         self.assertEqual(d['crown']['events'], [{'categories': ['trouble'], 'mult': 1.5}])
-        self.assertEqual(d['rustbelt'], {'live_audience': 0.5, 'checks': [{'tags': ['hack'], 'amount': -2}], 'fame_mult': 0.5})
+        self.assertEqual(d['rustbelt'], {'live_audience': 0.5, 'checks': [{'tags': ['hack'], 'amount': -2}], 'angel_bill': 1.5, 'fame_mult': 0.5})   # 0kq-AN：天使急救的帳單 ×1.5
         self.assertTrue(all('fame_mult' not in m for m in by.values()))
 
     def test_mods_themes(self):

@@ -64,6 +64,8 @@ export const DISTRICT_MULT_FIELDS = [
   'live_audience',
   /** 發布與動態的觸及（social、media） */
   'reach_mult',
+  /** 天使急救的帳單（0kq-AN；defeat）：天使急救的戰敗事件裡每一筆帳單 ×；0 是這裡沒有急救（天使事件不選），其餘欄位的倍率都要大於 0 */
+  'angel_bill',
 ] as const
 export type DistrictMultField = (typeof DISTRICT_MULT_FIELDS)[number]
 
@@ -161,6 +163,8 @@ export interface DistrictStateDef extends ContentEntry {
   fame_mult?: number
   live_audience?: number
   reach_mult?: number
+  /** 天使急救的帳單倍率（0 是沒有急救）；DISTRICT_MULT_FIELDS 的 angel_bill */
+  angel_bill?: number
   /** 掃描點的強度加減（−3～+3；EQUIPMENT 6.3 節，最後夾在 0～3） */
   scan?: number
   /** 鎮溺隊清查：沉溺到這個數字以上，過掃描點與上街會被攔（0～100） */
@@ -213,8 +217,11 @@ function listOf(at: string, v: unknown, keys: readonly string[], one: (x: Record
 /** 貿易類別的鍵怎麼查（區域狀態收 $變數，常駐修正不收）。 */
 type TradeKeyOk = (at: string, key: string) => string[]
 
+/** 可以寫 0 的倍率欄位（angel_bill：0 是沒有急救）。 */
+const ZERO_OK: readonly string[] = ['angel_bill']
 const multProblems = (e: Record<string, unknown>, pre: string, fields: readonly string[]): string[] =>
-  fields.filter((f) => e[f] !== undefined && !isMult(e[f])).map((f) => `${pre}${f} 要是大於 0、最多 10 的倍率`)
+  fields.filter((f) => e[f] !== undefined && !(isMult(e[f]) || (ZERO_OK.includes(f) && e[f] === 0)))
+    .map((f) => (ZERO_OK.includes(f) ? `${pre}${f} 要是 0 以上、最多 10 的倍率（0 是沒有急救）` : `${pre}${f} 要是大於 0、最多 10 的倍率`))
 
 const scanProblems = (e: Record<string, unknown>, pre: string): string[] =>
   e.scan !== undefined && !(Number.isInteger(e.scan) && (e.scan as number) >= -3 && (e.scan as number) <= 3 && e.scan !== 0) ? [`${pre}scan 要是 −3～+3 的整數（不是 0）`] : []
@@ -348,7 +355,7 @@ export const DISTRICT_SOURCE_STANDING = 'standing'
 export const STANDING_KINDS = ['district', 'block'] as const
 export type StandingKind = (typeof STANDING_KINDS)[number]
 /** 區的 mods 收的鍵：區域狀態效果欄位的子集（倍率照 DISTRICT_MULT_FIELDS 的順序）。 */
-export const STANDING_MOD_KEYS = ['work_mult', 'travel_mult', 'fame_mult', 'live_audience', 'reach_mult', 'scan', 'trade', 'goods', 'events', 'checks'] as const
+export const STANDING_MOD_KEYS = ['work_mult', 'travel_mult', 'fame_mult', 'live_audience', 'reach_mult', 'angel_bill', 'scan', 'trade', 'goods', 'events', 'checks'] as const
 export type StandingModKey = (typeof STANDING_MOD_KEYS)[number]
 export type StandingMods = Partial<Pick<DistrictStateDef, StandingModKey>>
 /** 街區的 mods 不收 fame_mult：豔名的量表照區記，查詢不帶街區（lewd 的 adjust 問 { district }）。 */

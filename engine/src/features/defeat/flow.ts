@@ -19,7 +19,7 @@ import type { BattleState } from '../../core'
 import { CLIFFHANGER_SLOT } from './ai'
 import { inlineEvent, playSkipped, possibleTakes, rewriteEffects } from './body'
 import type { Rewrite } from './body'
-import { locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
+import { angelBillOf, locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
 import type { DefeatEventEntry, DefeatOption, DefeatStage, PendingDefeat, PlayedResult } from './model'
 import { DISCONNECT_EVENT, ENTRY_ACTIVITY, EVENT_ACTIVITY, EXT, KIND, OWNER, STAGE_KIND, commissionNote, defeatOf, moneyLimit, stageOf } from './model'
 
@@ -48,10 +48,13 @@ export const extChange = (value: PendingDefeat | null): Change => ({ op: 'ext', 
 
 // ---- 存檔規則的改寫 ----
 
-export function rewriteOf(k: Pick<Kernel, 'hooks'>, state: Pick<GameState, 'money' | 'rules'>): Rewrite {
+/** entry 給了而且是天使急救的事件：新增的帳單乘所在區的帳單倍率（區的 mods.angel_bill；0kq-AN）。倍率 0（沒有急救）時天使事件本來不會被選（choose.ts）；副本硬指定到的照原價。 */
+export function rewriteOf(k: Pick<Kernel, 'hooks' | 'content' | 'timeRules'>, state: Pick<GameState, 'money' | 'rules' | 'rng' | 'districts' | 'time' | 'location'>, entry?: Pick<DefeatEventEntry, 'angel'>): Rewrite {
+  const bill = entry?.angel === true ? angelBillOf(k, state) || 1 : 1
   return {
     money: moneyLimit(state),
     gear: state.rules.defeatTakeGear ? null : (effect) => k.hooks.run('defeat.gear', { effect }).some((r) => r.result === true),
+    ...(bill !== 1 ? { bill } : {}),
   }
 }
 
@@ -71,7 +74,7 @@ interface Settled {
 export function settleSkipped(k: Kernel, state: GameState, entry: DefeatEventEntry, version: string, battle: string, roll: boolean): Settled {
   const play = playSkipped(k, state, entry, version, { roll, purpose: `defeat/${battle}/skip` })
   if (typeof play === 'string') return { changes: [], lines: [], timeline: [], flags: [], notes: [], errors: [`戰敗事件 ${entry.id} 的內文解不開：${play}`] }
-  const res = k.effects.resolve(rewriteEffects(play.effects, rewriteOf(k, state)), effectCtx(k, state, { source: 'builtin' }))
+  const res = k.effects.resolve(rewriteEffects(play.effects, rewriteOf(k, state, entry)), effectCtx(k, state, { source: 'builtin' }))
   const changes = [...res.changes, ...(play.rolls > 0 ? [{ op: 'rng', advance: 1 } as Change] : [])]
   return { changes, lines: res.lines, timeline: play.timeline, flags: play.flags, notes: play.notes, errors: res.errors }
 }
@@ -181,7 +184,7 @@ function tryLaunch(k: Kernel, state: GameState, pending: PendingDefeat): Launche
   if (!entry) return { why: `戰敗事件 ${pending.event} 不在內容裡` }
   const origin: Origin = { by: OWNER, ref: pending.battle, ext: { event: pending.event } }
   // ai_open: false：戰敗的開頭已經由散文槽 defeat_cliffhanger 寫了，戰敗事件的 event.open 不再宣告 event_open（M7-ai-wiring-a）
-  const setup = { inline: inlineEvent(entry, pending.version, rewriteOf(k, state)), version: pending.version, ai_open: false }
+  const setup = { inline: inlineEvent(entry, pending.version, rewriteOf(k, state, entry)), version: pending.version, ai_open: false }
   try {
     k.activity.start(k, state, EVENT_ACTIVITY, clone(setup), clone(origin))
   } catch (e) {
@@ -274,7 +277,7 @@ export function chainTargetAnswer(k: Kernel, state: GameState, id: string, versi
   const entry = k.content.get<DefeatEventEntry>(KIND, id)
   if (!pending || !entry) return undefined
   const usable = resolveFiltered(state.rules, entry, (x) => k.content.get<DefeatEventEntry>(KIND, x)) ?? entry
-  return { inline: inlineEvent(usable, version ?? pending.version, rewriteOf(k, state)) }
+  return { inline: inlineEvent(usable, version ?? pending.version, rewriteOf(k, state, usable)) }
 }
 
 // ---- 事件做完：記下選了什麼與算不算委託失敗 ----

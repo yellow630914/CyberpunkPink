@@ -1,7 +1,7 @@
 // 選哪一件戰敗事件、哪一個版本（ENEMIES 第 6 節；COMBAT_SYSTEM 8.3 節；AI_TASKS 3.14 節第 1 步）。純函式。
 //
 // 順序（第一個有的就用；用到被關掉的標籤時沿著 fallback 找，找不到就用通用的那一件）：
-//   1. 主角有天使急救的資格（旗標 angel_member）而且有 angel 的事件
+//   1. 主角有天使急救的資格（旗標 angel_member）而且有 angel 的事件；所在的區 mods.angel_bill 是 0（地下層：沒有急救）時不選（0kq-AN）
 //   2. 那一場戰鬥的 origin.ext.defeat_event（副本自訂的）
 //   3. 打贏的那一方裡個別敵人寫的（敵人資料的 defeat；字串或字串陣列，好幾個時照骰值挑一個）。
 //      寫的是事件 id 或種類 id（M7-engine-followups-5 U11）：先當事件 id 找，找不到找那個種類的事件（勢力對得上的優先，再來沒寫勢力的，再來第一件）。
@@ -14,7 +14,7 @@
 // 版本：照主角的性別與骰值（pickVersion）。
 
 import type { BattleState, BattleUnit, RulesKernel } from '../../core'
-import { openVersions, pickVersion, resolveFiltered } from '../../core'
+import { districtMods, openVersions, pickVersion, resolveFiltered } from '../../core'
 import type { GameState, VersionId } from '../../core'
 import type { DefeatEventEntry, PickTier } from './model'
 import { KIND } from './model'
@@ -55,13 +55,16 @@ export function resolveDefeatRef(k: Pick<RulesKernel, 'content'>, ref: string, f
 // 正式包由 pth_ripper 的結局寫 `story:angel_member`（任務線旗標都帶 story:；0iq 發現原本只讀不帶前綴的，正式遊戲永遠不成立）；不帶前綴的照舊認
 export const hasAngel = (state: Pick<GameState, 'flags'>): boolean => !!(state.flags['story:angel_member'] || state.flags.angel_member)
 
+/** 所在的區的天使急救帳單倍率（區的 mods 與進行中的區域狀態相乘；沒有是 1；0 是沒有急救）。 */
+export const angelBillOf = (k: Pick<RulesKernel, 'content' | 'timeRules'>, state: Pick<GameState, 'rng' | 'districts' | 'time' | 'location'>): number => districtMods(k, state).angel_bill
+
 /** 選事件（還沒挑版本）。沒有任何可用的事件回傳 undefined。 */
-export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'rules' | 'flags'>, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined {
+export function chooseEntry(k: Pick<RulesKernel, 'content' | 'timeRules'>, state: Pick<GameState, 'rules' | 'flags' | 'rng' | 'districts' | 'time' | 'location'>, o: PickOpts): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined {
   const all = k.content.list<DefeatEventEntry>(KIND)
   const get = (id: string) => k.content.get<DefeatEventEntry>(KIND, id)
   const generic = all.find((e) => e.default === true)
   const found = (): { entry: DefeatEventEntry; tier: PickTier; from?: string } | undefined => {
-    if ((o.angel ?? hasAngel(state))) {
+    if ((o.angel ?? hasAngel(state)) && angelBillOf(k, state) > 0) {
       const e = all.find((x) => x.angel === true)
       if (e) return { entry: e, tier: 'angel' }
     }
@@ -91,7 +94,7 @@ export function chooseEntry(k: Pick<RulesKernel, 'content'>, state: Pick<GameSta
   return fallback ? { entry: fallback, tier: 'generic' } : undefined
 }
 
-export function pick(k: Pick<RulesKernel, 'content'>, state: Pick<GameState, 'rules' | 'flags' | 'actors' | 'pc'>, o: PickOpts): Picked | undefined {
+export function pick(k: Pick<RulesKernel, 'content' | 'timeRules'>, state: Pick<GameState, 'rules' | 'flags' | 'actors' | 'pc' | 'rng' | 'districts' | 'time' | 'location'>, o: PickOpts): Picked | undefined {
   const c = chooseEntry(k, state, o)
   if (!c) return undefined
   // 只在開得了的版本裡抽：登場角色的性別全被內容篩選關掉的那一版不抽（M7-engine-A GA1，M7-DD3）；一版都開不了照寫了的全部（放寬，事件視窗那邊拿掉 gender）

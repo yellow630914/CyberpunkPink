@@ -691,6 +691,30 @@ def _read_version(doc, h, vname, versions, names, rules, ctx, un, eid) -> dict:
     return v
 
 
+def _common_bill(f: dict):
+    """0kq-AN：「**共通的結果**」裡的「`bill +N`」→ 一筆新增的帳單（名字「急救費」、一週、都可以付）；沒有就 None。"""
+    it = f.get('共通的結果')
+    m = re.search(r'`bill\s*\+\s*(\d+)`', it.body) if it else None
+    return {'kind': 'bill', 'amount': int(m.group(1)), 'name': '急救費', 'weeks': 1, 'pay': 'either'} if m else None
+
+
+def _put_common_bill(version: dict, bill: dict) -> bool:
+    """共通的帳單寫進 default 第一段的每一個選項的每一組結果（演或不演、成功或失敗都會有；選項自己寫了 bill 的以選項的為準）。有寫進去回傳 True。"""
+    import copy
+    stages = version.get('stages')
+    options = stages[0].get('options') if stages and isinstance(stages[0], dict) else version.get('options')
+    if not options:
+        return False
+    for o in options:
+        outs = o.get('outcomes') or {}
+        if any(isinstance(x, dict) and x.get('kind') == 'bill' for lst in outs.values() if isinstance(lst, list) for x in lst):
+            continue
+        for lst in outs.values():
+            if isinstance(lst, list):
+                lst.append(copy.deepcopy(bill))
+    return True
+
+
 def convert(root: str = ROOT) -> dict:
     names = Names()
     rules = build_rules(names)
@@ -749,6 +773,14 @@ def convert(root: str = ROOT) -> dict:
         if not versions:
             _p(un, eid, line, 'missing', '', '沒有「##### default」之類的版本標題')
         e['versions'] = versions
+        # 0kq-AN：天使急救的事件（會員資格有效時優先選；choose.ts）：標 angel，共通的帳單寫進第一段的選項
+        if 'angel' in f and f['angel'].body.strip().startswith('true'):
+            e['angel'] = True
+            bill = _common_bill(f)
+            if bill is None:
+                _p(un, eid, line, 'missing', '', 'angel 的事件要在「共通的結果」寫「`bill +N`」（共通的帳單）', hold=False)
+            elif 'default' not in versions or not _put_common_bill(versions['default'], bill):
+                _p(un, eid, line, 'field-mismatch', '', '共通的帳單沒地方放：default 版本沒有第一段的選項')
         _check_patch_ids(versions, un, eid, line)
         # 0dx：「來救你的人 `$d`」（DEFEAT_EVENTS 共用的約定，AH11）：選項用到 `$d` 而這一件的登場一行沒有寫 `$d`，cast 多一位 { role: d, known: { stage: familiar } }
         if any(r == 'd' and 'd' not in ev_roles.cast_roles(e, vn) for vn in ev_roles.versions_of(e) for r, _p2, _t in ev_roles.uses(e, vn)):

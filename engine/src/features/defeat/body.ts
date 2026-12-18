@@ -12,6 +12,7 @@
 // - 扣現金的效果（kind cash、amount 是負的）合計不超過上限（moneyLimit）；超過的從後面往回減，減到 0 的拿掉（COMBAT_SYSTEM 8.3 節）。
 //   事件視窗一次只結算一個選項的那一組，所以每一組各自套上限；「不演」是所有段合在一起套一次。
 // - 戰敗時拿走義體與裝備（defeatTakeGear）關著時，拿走身上裝備與義體的效果拿掉（由 defeat.gear 掛點回答哪些是）。
+// - 天使急救的事件（angel: true）新增的帳單乘所在區的帳單倍率（rw.bill；0kq-AN）。
 
 import type { Condition, Degree, Effect, GameState, Kernel, RollPart, TimelineBeat } from '../../core'
 import { ATTR_IDS, DC_TIERS, DEGREE_NAME, blankState, clone, dcFor, rollCheck } from '../../core'
@@ -39,6 +40,8 @@ export interface Rewrite {
   money: number
   /** 這一筆效果是不是拿走身上的裝備或義體（defeatTakeGear 關著時拿掉） */
   gear: ((e: Effect) => boolean) | null
+  /** 新增的帳單（kind bill、amount 是正的）× 多少（天使急救的事件乘所在區的 mods.angel_bill；0kq-AN）；沒給或 1 是不動 */
+  bill?: number
 }
 
 /** 事件結果裡的指示（不是效果）：開一場戰鬥、接另一件事、開一種登記過的活動（start；M5-opinion-face）。rewriteEffects 本來就只把 gear 回答 true 的拿掉，start 不受影響，不用改。 */
@@ -50,7 +53,7 @@ const isLoss = (e: Effect | null): e is Effect & { amount: number } => !!e && e.
 export function rewriteEffects(effects: Effect[], rw: Rewrite): Effect[] {
   // 指示（fight、chain）不是效果：原樣留著，不問 gear
   const kept = rw.gear ? effects.filter((e) => e.kind === 'fight' || e.kind === 'chain' || !rw.gear!(e)) : effects
-  const out: Array<Effect | null> = kept.map((e) => ({ ...e }))
+  const out: Array<Effect | null> = kept.map((e) => (rw.bill !== undefined && rw.bill !== 1 && e.kind === 'bill' && typeof e.amount === 'number' && e.amount > 0 ? { ...e, amount: Math.max(1, Math.round(e.amount * rw.bill)) } : { ...e }))
   let excess = -out.reduce((sum, e) => sum + (isLoss(e) ? e.amount : 0), 0) - Math.max(0, rw.money)
   for (let i = out.length - 1; i >= 0 && excess > 0; i--) {
     const e = out[i]!

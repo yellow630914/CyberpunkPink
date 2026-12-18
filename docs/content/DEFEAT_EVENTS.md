@@ -742,8 +742,9 @@
 - **登場**：default：`$a` 照顧你的急救隊員（女）；masc：同 default；yuri：同 default。三個版本的差別只在開場。`$a` 是照顧型的隊員，有支配傾向，習慣說「療程由我主導節奏」：接受放鬆療程的場景 `nature` trade、`role` guest 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：同 default（不寫 cast）；yuri：同 default（不寫 cast）。
 - **tags**：`tendency:溺愛`、`female_partner`。這一筆不是非自願的：成人的分支全部是你自己選的，gate: ai（旗標寫法，不是標籤）。
 - **fails_commission**：true。被搶救出來也照樣算委託失敗。
+- **angel**：true（0kq-AN）。標了 `angel` 的事件，主角有會員資格（旗標 `angel_member`）時任何勢力打贏都先選它；所在的區的 `mods.angel_bill` 是 0（地下層：沒有急救）時不選。
 - **fallback**：`df_triage_members_plain`：你在診所醒來，隊員替你換了藥、念了帳單，你回家。
-- **共通的結果**：帳單照付（會員的等級決定多少）：`bill +500`（近似：白銀、黃金、白金三種會員都照中間的黃金算；AUDIT-events E19、E4）；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。
+- **共通的結果**：帳單照付（會員的等級決定多少）：`bill +500`（近似：白銀、黃金、白金三種會員都照中間的黃金算；AUDIT-events E19、E4）；原本那個勢力的戰敗事件不觸發，但它的敵對值照戰鬥算。轉換器把這一筆帳單（名字「急救費」、一週、都可以付）寫進第一段每一個選項的結果；天使急救事件裡的帳單在戰敗時乘所在區的 `mods.angel_bill`（舊港 ×2、鏽帶 ×1.5，見 [DISTRICTS](../world/DISTRICTS.md)）。
 
 ##### default
 
