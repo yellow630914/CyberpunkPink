@@ -150,9 +150,22 @@ function testClause(k: Kernel, state: GameState, actor: ActorId, c: Rec): boolea
     if (here.length === 0) continue
     if (matchFacts({ id: cand.id, tag: cand.tag, value: cand.value, tags: cand.tags }, c)) n += 1
   }
+  // 掛在身上的東西（成人場景的掛載，0kn-S4；項圈）：沒限定格的子句也看它們給的標籤。只認掛點的名字 scene.grants，不 import 場景
+  if (slots === null) for (const g of grantsAt(k, state, who)) if (matchFacts({ id: g.id, tag: null, value: 0, tags: g.tags }, c)) n += 1
   const max = typeof c.max === 'number' ? c.max : Infinity
   const min = typeof c.min === 'number' ? c.min : max === 0 ? 0 : 1
   return n >= min && n <= max
+}
+
+/** 問掛點 scene.grants（features/scene 回答）：這個人身上掛著的東西給的標籤。沒有人回答是空的。 */
+function grantsAt(k: Kernel, state: GameState, actor: ActorId): Array<{ id: string; tags: string[] }> {
+  const run = k.hooks.run.bind(k.hooks) as unknown as (name: string, payload: unknown) => Array<{ result: unknown }>
+  const out: Array<{ id: string; tags: string[] }> = []
+  for (const { result } of run('scene.grants', { state, actor })) {
+    if (!Array.isArray(result)) continue
+    for (const g of result) if (g && typeof g.id === 'string' && Array.isArray(g.tags)) out.push({ id: g.id, tags: asTags(g.tags) })
+  }
+  return out
 }
 
 /** 條件 wearing 成立嗎（act 是預設要看的人）。 */

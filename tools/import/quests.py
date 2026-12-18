@@ -1651,7 +1651,9 @@ QUEST_NPCS = [
     # QUESTS「fc_eden」第 1 點：「一位人偶「小雛」（AUDIT-quests Q19：她有名字，改成固定 NPC，npc 內容加一筆，交 cpp-data；id 擬 `npc_xiaochu`）」。
     # 文件只給名字與「她」；年齡文件沒寫，照協調者指示（2026-12-06）填年齡下限 18，等設計書補。
     {'id': 'npc_xiaochu', 'name': '小雛', 'kind': 'staff', 'gender': 'female', 'age': 18,
-     'note': '任務轉換補的骨架（IMP-38；出處 docs/content/QUESTS.md「fc_eden」第 1 點、AUDIT-quests Q19／AN5）：蜜糖會琉璃宮的人偶。文件只寫了名字與「她」；年齡 18 是年齡下限的暫填、kind 是載入檢查必填的暫填（staff，她在琉璃宮裡做事；兩者設計書都沒寫），外觀、勢力、住處等文件沒寫，不填。'},
+     # 0kj：note 是玩家在任務設計師點名名單看得到的說明，只寫白話；出處（IMP-38、AUDIT-quests Q19／AN5）與暫填說明留在上面的註解。
+     # 年齡 18 是年齡下限的暫填、kind 是載入檢查必填的暫填（staff，她在琉璃宮裡做事）；外觀、勢力、住處文件沒寫，不填。
+     'note': '蜜糖會琉璃宮的人偶，從後門跑了出來。'},
 ]
 
 

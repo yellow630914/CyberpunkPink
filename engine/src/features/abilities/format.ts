@@ -37,7 +37,7 @@ export const MEAT_KEYS = [
   // 內海（M3-skill-net-a）：被動的技能在這一欄多一個主動的行動（action）、技能做的快駭的追蹤度（trace）
   'action', 'trace',
   // 內海（M3-skill-net-b）：只有內海欄能寫
-  'lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'link_full', 'link_gear',
+  'lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'on_link_hit', 'link_full', 'link_gear',
   // 姿態的時限與開關時選的人（M7-skill-mech-a K15、K16）：兩欄都可以寫
   'stance_rounds', 'stance_picks',
   // 給玩家看的說明（還沒有做成機制的 pending 欄用它寫原文；介面的技能卡讀它）
@@ -56,10 +56,10 @@ export const PCT_NEEDS = ['hp_max_pct', 'hp_min_pct', 'load_max_pct', 'load_min_
 export const PCT_OTHER = PCT_NEEDS.map((k) => `other_${k}`) as ['other_hp_max_pct', 'other_hp_min_pct', 'other_load_max_pct', 'other_load_min_pct']
 export const FAVORS = ['small', 'mid', 'big'] as const
 export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min', 'pop_min', ...PCT_NEEDS] as const
-export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
+export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'watched', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted', ...PCT_OTHER, 'other_status_kind',
   // M7-skill-mech-a：對手的標籤（K11）、這一回合攻擊過自己（K12）、過載過（K10）；這一回合同一組用了幾次（K14）
   'other_tag', 'other_attacked_me', 'other_overloaded', 'turn_use'] as const
-export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
+export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'afterglow_max', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', ...PCT_NEEDS, 'status_kind', 'overloaded', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
 export const PICK_KINDS = ['foe', 'ally', 'ally_slot', 'foe_slot', 'choice', 'drone', 'foe_overlay', 'bench'] as const
 export const PREP_SCOPES = ['next_battle', 'commission'] as const
@@ -182,7 +182,7 @@ export function whenProblems(at: string, w: unknown, allowed: readonly string[])
   if (w.stance !== undefined && !isText(w.stance)) p.push(`${at}.stance 要是姿態技能的 id`)
   if (w.slot !== undefined && !((isInt(w.slot) && w.slot >= 1 && w.slot <= 4) || (Array.isArray(w.slot) && w.slot.length > 0 && w.slot.every((x) => isInt(x) && x >= 1 && x <= 4)))) p.push(`${at}.slot 要是 1～4 的整數（或整數的陣列）`)
   if (w.node_taken !== undefined && !(w.node_taken === true || isText(w.node_taken))) p.push(`${at}.node_taken 要是 true 或控制節點的種類`)
-  for (const key of ['first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const) {
+  for (const key of ['first_round', 'in_cover', 'watched', 'other_exposed', 'other_cyber', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const) {
     if (w[key] !== undefined && w[key] !== true) p.push(`${at}.${key} 只能是 true`)
   }
   if (w.other_status !== undefined && !isText(w.other_status)) p.push(`${at}.other_status 要是狀態的 id`)
@@ -248,6 +248,7 @@ export function needsProblems(at: string, n: unknown, inAny = false): string[] {
     if (!(Array.isArray(v) && v.length > 0 && v.every((x) => (UNIT_RANKS as readonly unknown[]).includes(x)))) p.push(`${at}.${key} 要是位階的陣列，只能用 ${UNIT_RANKS.join('、')}`)
   }
   if (n.afterglow !== undefined && !(isInt(n.afterglow) && n.afterglow >= 1)) p.push(`${at}.afterglow 要是 1 以上的整數（層數）`)
+  if (n.afterglow_max !== undefined && !(isInt(n.afterglow_max) && n.afterglow_max >= 0)) p.push(`${at}.afterglow_max 要是 0 以上的整數（層數；0 是身上沒有餘韻）`)
   if (n.tag !== undefined && !isText(n.tag)) p.push(`${at}.tag 要是標籤`)
   if (n.no_tag !== undefined && !(isText(n.no_tag) || (Array.isArray(n.no_tag) && n.no_tag.length > 0 && n.no_tag.every(isText)))) p.push(`${at}.no_tag 要是標籤（字串，或字串的陣列：帶著任何一個就不行）`)
   if (n.persona !== undefined && n.persona !== true) p.push(`${at}.persona 只能是 true（目標有人格：化身，或帶 persona 標籤的蕾絲）`)
@@ -510,7 +511,7 @@ function teaseProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kerne
 }
 
 /** 內海才有的鍵（M3-skill-net-b）：現實欄寫了整筆擋下；內海欄的格式在 netOnlyProblems。 */
-export const NET_ONLY_KEYS = ['lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'link_full', 'link_gear'] as const
+export const NET_ONLY_KEYS = ['lure', 'masked', 'command', 'remote_call', 'flow', 'flow_bonus', 'link', 'song', 'on_link_overload', 'on_link_hit', 'link_full', 'link_gear'] as const
 
 function netOnlyProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kernel, 'battle'>): string[] {
   const p: string[] = []
@@ -562,6 +563,16 @@ function netOnlyProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Ker
   if (m.on_link_overload !== undefined) {
     p.push(...effectsProblems(k, 'meat.on_link_overload', m.on_link_overload))
     if (kind !== 'stance') p.push('meat.on_link_overload 只有姿態（kind 是 stance）用：曲目')
+  }
+  if (m.on_link_hit !== undefined) {
+    const h = m.on_link_hit
+    if (!isRec(h)) p.push('meat.on_link_hit 要是 { when?, do }')
+    else {
+      p.push(...onlyKeys('meat.on_link_hit', h, ['when', 'do']))
+      if (h.when !== undefined) p.push(...whenProblems('meat.on_link_hit.when', h.when, ['sync_min', 'sync_max']))
+      p.push(...effectsProblems(k, 'meat.on_link_hit.do', h.do))
+    }
+    if (kind !== 'stance') p.push('meat.on_link_hit 只有姿態（kind 是 stance）用：曲目')
   }
   return p
 }

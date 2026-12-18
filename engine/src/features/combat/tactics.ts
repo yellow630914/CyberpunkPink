@@ -1,7 +1,7 @@
 // L6 功能 combat：制伏、脫離、投降。COMBAT_SYSTEM 1.3 節、第 7 節、8.5 節。
 // 制伏灰掉時，每一個缺的條件各寫一句（PLAN 5.5 第一項）。
 
-import type { BattleActionDef, BattleEffectCtx, BattleKernel, BattleRun, BattleUnit, BattleView, ItemEntry, Kernel, RollPart } from '../../core'
+import type { BattleActionDef, BattleEffectCtx, BattleKernel, BattlePick, BattleRun, BattleUnit, BattleView, ItemEntry, Kernel, RollPart } from '../../core'
 import { losingTurn, otherSide, unitsOf } from '../../core'
 
 const OWNER = 'combat'
@@ -44,9 +44,22 @@ const subdue: BattleActionDef = {
   cost: () => ({ ap: 2 }),
   blocks: (view, u) => (restraints(view.k, u).length ? [] : ['快取格裡沒有束帶或鎖橋器。']),
   targets: (view, u) => unitsOf(view.battle, otherSide(u.side)).map((t) => ({ target: { unit: t.id }, blocks: subdueBlocks(u.slot, t), hint: { dc: subdueDc(view, t) } })),
-  run: (run, u, target) => {
+  // 用哪一種限制器（pick.restraint；0km-W12）：帶了兩種以上（束帶、鎖橋器）才列，不選就照老規矩（有束帶先用束帶）
+  picks: (view, u): BattlePick[] => {
+    const have = restraints(view.k, u)
+    if (new Set(have.map((x) => x.slot.item)).size < 2) return []
+    return [{
+      key: 'restraint', label: '用哪一種限制器', kind: 'choice', required: false,
+      options: [...new Set(have.map((x) => x.slot.item))].map((id) => {
+        const e = have.find((x) => x.slot.item === id)!
+        return { value: id, label: e.entry.name, blocks: [] as string[], hint: { qty: e.slot.qty, ...(subdueFx(e.entry).length ? { on_subdue: true } : {}) } }
+      }),
+    }]
+  },
+  run: (run, u, target, input) => {
     if (!target || !('unit' in target)) return
-    trySubdue(run, u, run.unit(target.unit))
+    const want = input.pick?.restraint
+    trySubdue(run, u, run.unit(target.unit), [], typeof want === 'string' ? want : undefined)
   },
   // 要活的敵人（打法 capture）優先制伏（ENEMIES 4.1、4.3 節：分數 4，和別的行動一起平方加權抽）
   aiScore: (_v, u, t) => (t && u.ai?.mode === 'capture' ? SUBDUE_SCORE : null),
@@ -64,18 +77,27 @@ const subdue: BattleActionDef = {
  * 制伏的檢定與結果（行動 subdue 與效果 subdue 共用）：格鬥檢定過了，用掉一條束帶（鎖橋器不消耗），他退出戰鬥（subdued）。回傳過了沒。
  * 對他擲的（M7-skill-mech-a K10）：帶 other，修正的 when.other_*（牽著走：這一場過載過的敵人）讀得到他，他那一邊的抵抗與反應也算。extra 是這一下多的加值
  */
-export function trySubdue(run: BattleRun, u: BattleUnit, t: BattleUnit, extra: RollPart[] = []): boolean {
+export function trySubdue(run: BattleRun, u: BattleUnit, t: BattleUnit, extra: RollPart[] = [], prefer?: string): boolean {
   const { ok } = run.save(u, 'body', 'brawl', subdueDc(run, t), '制伏', extra, ['subdue'], t)
   if (!ok) return false
-  // 有束帶先用束帶；鎖橋器不消耗（內容的 consumable 寫 false）
+  // 玩家選了哪一種就用那一種（prefer）；沒選：有束帶先用束帶；鎖橋器不消耗（內容的 consumable 寫 false）
   const have = restraints(run.k, u)
-  const use = have.find((x) => x.entry.consumable !== false) ?? have[0]
+  const use = have.find((x) => x.slot.item === prefer) ?? have.find((x) => x.entry.consumable !== false) ?? have[0]
   if (use && use.entry.consumable !== false) {
     use.slot.qty -= 1
     if (use.slot.qty <= 0) u.quick = u.quick.filter((q) => q.qty > 0)
   }
+  // 限制器自己的附帶效果（on_subdue；0km-W12 鎖橋器「關掉對方的橋」）：要在他退出之前做（退出的人給不上狀態）
+  const fx = use ? subdueFx(use.entry) : []
+  if (fx.length) run.effects(fx, { user: u, target: { unit: t.id }, source: { kind: 'item', id: use!.slot.item, name: use!.entry.name }, pick: {} })
   run.setOut(t, 'subdued', u)
   return true
+}
+
+/** 限制器的 on_subdue（物品的欄位；格式在 items.ts 的 checkItems 查）。 */
+const subdueFx = (e: ItemEntry): Array<Record<string, unknown>> => {
+  const v = (e as ItemEntry & { on_subdue?: unknown }).on_subdue
+  return Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : []
 }
 
 /**

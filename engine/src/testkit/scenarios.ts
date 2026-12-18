@@ -70,8 +70,57 @@ export function worldFeatures(without: string[] = [], gear = true): Feature[] {
 /**
  * 資料的規則表加技能表（engine/data 的 CORE_PACK 裡可被取代的種類，加 skill：規則表引用它）：假世界載在它後面，同 id 的規則（例：事件範圍 street）由假世界蓋掉。
  * 沒有人定義的種類（拿掉功能之後）與引用跟著斷掉的筆濾掉。
+ *
+ * 0kt：結果只看「哪幾個功能（物件身分，照順序）」與 districtStates（CORE_PACK 是不變的常數），所以照這兩樣快取：第一次算（建四、五個 kernel 濾內容，
+ * 約 150 毫秒；makeWorldGame 一局約四成的時間在這裡），之後直接拿。每次回傳新的包、新的 content、新的陣列（呼叫的人換掉或濾掉某一種的陣列不影響快取）；
+ * 筆本身和以前一樣是 CORE_PACK 的那幾個物件（主套件的 setupFiles 凍結了），這裡自己做出來的筆（行動種類拿掉沒人註冊的退路獎勵）凍結，不讓一局改到下一局。
  */
 export function dataRules(features: Feature[], opts: { districtStates?: boolean } = {}): ContentPack {
+  const key = `${featureKey(features)}|${opts.districtStates === true}`
+  let pack = DATA_RULES.get(key)
+  if (!pack) {
+    pack = buildDataRules(features, opts)
+    const shared = coreNodes()
+    for (const list of Object.values(pack.content)) for (const e of list) freezeOwn(e, shared)
+    DATA_RULES.set(key, pack)
+  }
+  return { ...pack, content: Object.fromEntries(Object.entries(pack.content).map(([kind, list]) => [kind, [...list]])) }
+}
+
+/** dataRules 的快取：鍵是 featureKey 加 districtStates。 */
+const DATA_RULES = new Map<string, ContentPack>()
+/** CORE_PACK 裡的每一個物件與陣列（第一次用到才收）：dataRules 只凍結自己做出來的，不動 CORE_PACK 本身。 */
+let CORE_NODES: WeakSet<object> | null = null
+function coreNodes(): WeakSet<object> {
+  if (CORE_NODES) return CORE_NODES
+  const seen = new WeakSet<object>()
+  const walk = (v: unknown): void => {
+    if (v === null || typeof v !== 'object' || seen.has(v)) return
+    seen.add(v)
+    for (const x of Object.values(v)) walk(x)
+  }
+  walk(CORE_PACK.content)
+  return (CORE_NODES = seen)
+}
+/** 凍結 dataRules 自己做出來的部分（由下往上）；碰到 CORE_PACK 的物件就停。 */
+function freezeOwn(v: unknown, shared: WeakSet<object>): void {
+  if (v === null || typeof v !== 'object' || shared.has(v) || Object.isFrozen(v)) return
+  for (const x of Object.values(v)) freezeOwn(x, shared)
+  Object.freeze(v)
+}
+
+const FEATURE_NO = new WeakMap<Feature, number>()
+let featureCount = 0
+/** 一組功能的鍵：每個功能物件給一個流水號（同一個 id、不同的物件算不同的功能），照順序接起來。 */
+function featureKey(features: Feature[]): string {
+  return features.map((f) => {
+    let n = FEATURE_NO.get(f)
+    if (n === undefined) FEATURE_NO.set(f, (n = featureCount++))
+    return n
+  }).join(',')
+}
+
+function buildDataRules(features: Feature[], opts: { districtStates?: boolean }): ContentPack {
   const kernel = createKernel(features)
   const content: ContentPack['content'] = {}
   for (const [kind, entries] of Object.entries(CORE_PACK.content)) {

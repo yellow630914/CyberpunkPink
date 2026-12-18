@@ -18,7 +18,7 @@ import { currentUnit, distancesFrom, poolShort, sameTarget, unitTag } from './fi
 import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
 import type { BattleActionDef, BattleActionGroup, BattleKernel, BattlePick, BattleTargetKind, BattleTargetOption } from './registry'
-import { actionCost, actionIcon, actionTarget, flashBlock, hullBlock } from './registry'
+import { actionCost, actionIcon, actionTarget, flashBlock, hullBlock, noTagsBlock } from './registry'
 import { ABSENT, modeOf, sinkRise, sinkStepOf } from './rules'
 import { BattleRun } from './run'
 import type { BattleSetup } from './setup'
@@ -79,6 +79,9 @@ function optionOf(run: BattleRun, u: BattleUnit, def: BattleActionDef): BattleAc
   // 機體的武器不能開火（停機、被打掉）：用武器攻擊一次的行動灰掉（M6-core-hull）
   const jam = hullBlock(u, def)
   if (jam) blocks.push(jam)
+  // 狀態不准做的行動（no_tags；0km-W1 G6-c）：鎖槍中不能射擊
+  const banned = noTagsBlock(run, u, def)
+  if (banned) blocks.push(banned)
   blocks.push(...(def.blocks?.(run, u) ?? []))
   // 目標種類照這一場的戰場（同一個技能的現實欄與內海欄可以不同；M7-skill-keys K1）
   const kind = actionTarget(def, run)

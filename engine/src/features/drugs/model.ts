@@ -24,6 +24,12 @@ export const SUPPRESSANT_BILL_ID = 'drug.suppressant'
 export const SUPPRESSANT_BILL_ORDER = 3
 
 export const MAX_ADDICTION = 100
+/** 感載自然消退的百分比加減（0km-W13）：被動 stat，−50 是消退減半、−100 是不消退。戰鬥（修正 decay）、探索回合與場景的消退都讀它；定義在這裡，讀的功能只問 k.stats */
+export const DECAY_PCT_STAT = 'decay_pct'
+/** duration.until 的值：「一場戰鬥，或一次潛入」——戰鬥結束、潛入結束時藥效收掉（0km-W13） */
+export const BATTLE_OR_DIVE = 'battle_or_dive'
+/** 潛入的活動種類（和 features/scene 的 NET_ACTIVITIES 同一份名單；兩個功能不互相 import） */
+export const DIVE_ACTIVITIES = ['dive', 'netrun', 'face.net'] as const
 /** 衍生數值：每一劑加的成癮再加減幾點（M7-perk-stats；AUDIT-skills AQ3；酒量好 −1、貪杯 +1）。每劑 max(1, per_dose + n)。−5～5 */
 export const ADDICTION_GAIN_STAT = 'addiction_gain'
 
@@ -120,7 +126,7 @@ export interface DrugDef {
   id: string
   name: string
   /** 持續：minutes（幾分鐘）或 battle（一場戰鬥，戰鬥外吃的話最多撐 minutes，沒寫是規則表的 prebattle_minutes）；沒寫是沒有持續的效果 */
-  duration?: { minutes?: number; battle?: true }
+  duration?: { minutes?: number; battle?: true; until?: typeof BATTLE_OR_DIVE }
   effects: PassiveEffect[]
   side: PassiveEffect[]
   upkeep_load: number
@@ -130,9 +136,15 @@ export interface DrugDef {
   suppressant: boolean
   eases_withdrawal: boolean
   needs_bridge: boolean
+  /** 進網的追蹤度起跳（0km-W13；白澤、靜音）：生效中、進那一家（沒寫 faction 是任何一家）的子網時，起始追蹤度加 start。掛點 netrun.trace_mod 的 start 回答（trace.ts） */
+  trace_mod?: TraceStart[]
+}
+export interface TraceStart {
+  faction?: string
+  start: number
 }
 
-const DRUG_KEYS = ['duration', 'effects', 'side', 'upkeep_load', 'instant', 'after', 'addiction', 'suppressant', 'eases_withdrawal', 'needs_bridge'] as const
+const DRUG_KEYS = ['duration', 'effects', 'side', 'upkeep_load', 'instant', 'after', 'addiction', 'suppressant', 'eases_withdrawal', 'needs_bridge', 'trace_mod'] as const
 const AFTER_KEYS = ['minutes', 'effects', 'instant'] as const
 const ADDICTION_KEYS = ['per_dose', 'withdrawal'] as const
 const WITHDRAWAL_KEYS = ['days', 'effects'] as const
@@ -155,8 +167,14 @@ export function drugDef(k: Pick<Kernel, 'content'>, id: string): DrugDef | null 
   }
   const dur = d.duration
   if (isRecord(dur)) {
-    if (dur.battle === true) out.duration = { battle: true, ...(isIntIn(dur.minutes, 1, 525_600) ? { minutes: dur.minutes } : {}) }
+    // until: 'battle_or_dive' 一定是「一場戰鬥」型（battle 算寫了）：戰鬥外吃的撐 minutes，進場（戰鬥或潛入）之後撐到那一場結束
+    const scoped = dur.until === BATTLE_OR_DIVE
+    if (dur.battle === true || scoped) out.duration = { battle: true, ...(scoped ? { until: BATTLE_OR_DIVE } : {}), ...(isIntIn(dur.minutes, 1, 525_600) ? { minutes: dur.minutes } : {}) }
     else if (isIntIn(dur.minutes, 1, 525_600)) out.duration = { minutes: dur.minutes }
+  }
+  if (Array.isArray(d.trace_mod)) {
+    const rows = d.trace_mod.filter((r): r is Record<string, unknown> => isRecord(r) && isIntIn(r.start, -100, 100) && (r.faction === undefined || typeof r.faction === 'string'))
+    if (rows.length > 0) out.trace_mod = rows.map((r) => ({ ...(typeof r.faction === 'string' ? { faction: r.faction } : {}), start: r.start as number }))
   }
   if (isRecord(d.after)) out.after = { minutes: isIntIn(d.after.minutes, 0, 525_600) ? d.after.minutes : 0, effects: list<PassiveEffect>(d.after.effects), instant: list<Effect>(d.after.instant) }
   if (isRecord(d.addiction) && isRecord(d.addiction.withdrawal)) {
@@ -176,18 +194,19 @@ export function drugIds(k: Pick<Kernel, 'content'>): string[] {
 }
 
 /** 一個物品的 drug 欄位格式檢查：回傳每一條問題（不含前綴）。passive 與 effect 的檢查由呼叫的人交進來（要等功能都裝好才查得出條件與效果的種類）。 */
-export function drugProblems(raw: unknown, check: { passive(v: unknown, path: string): string[]; effects(v: unknown, path: string): string[] }): string[] {
+export function drugProblems(raw: unknown, check: { passive(v: unknown, path: string): string[]; effects(v: unknown, path: string): string[]; faction?(id: string): boolean }): string[] {
   if (!isRecord(raw)) return ['drug 要是物件']
   const p: string[] = []
   for (const key of Object.keys(raw)) if (!(DRUG_KEYS as readonly string[]).includes(key)) p.push(`drug.${key}：沒有這個欄位（${DRUG_KEYS.join('、')}）`)
   const d = raw.duration
   if (d !== undefined) {
-    if (!isRecord(d)) p.push('drug.duration 要是 { minutes } 或 { battle: true, minutes? }')
+    if (!isRecord(d)) p.push("drug.duration 要是 { minutes }、{ battle: true, minutes? } 或 { until: 'battle_or_dive', minutes? }")
     else {
-      for (const f of Object.keys(d)) if (f !== 'minutes' && f !== 'battle') p.push(`drug.duration.${f}：沒有這個欄位（minutes、battle）`)
+      for (const f of Object.keys(d)) if (f !== 'minutes' && f !== 'battle' && f !== 'until') p.push(`drug.duration.${f}：沒有這個欄位（minutes、battle、until）`)
       if (d.battle !== undefined && d.battle !== true) p.push('drug.duration.battle 只能寫 true')
+      if (d.until !== undefined && d.until !== BATTLE_OR_DIVE) p.push(`drug.duration.until 只能寫 '${BATTLE_OR_DIVE}'（一場戰鬥，或一次潛入）`)
       if (d.minutes !== undefined && !isIntIn(d.minutes, 1, 525_600)) p.push('drug.duration.minutes 要是 1～525600 的整數（分鐘）')
-      if (d.battle !== true && d.minutes === undefined) p.push('drug.duration 要寫 minutes，或寫 battle: true')
+      if (d.battle !== true && d.until === undefined && d.minutes === undefined) p.push("drug.duration 要寫 minutes，或寫 battle: true、until: 'battle_or_dive'")
     }
   }
   for (const key of ['effects', 'side'] as const) if (raw[key] !== undefined) p.push(...check.passive(raw[key], `drug.${key}`))
@@ -222,6 +241,19 @@ export function drugProblems(raw: unknown, check: { passive(v: unknown, path: st
     }
   }
   for (const key of ['suppressant', 'eases_withdrawal', 'needs_bridge'] as const) if (raw[key] !== undefined && typeof raw[key] !== 'boolean') p.push(`drug.${key} 要是 true 或 false`)
+  if (raw.trace_mod !== undefined) {
+    if (!Array.isArray(raw.trace_mod)) p.push('drug.trace_mod 要是 [{ faction?, start }]')
+    else raw.trace_mod.forEach((r, i) => {
+      const at = `drug.trace_mod[${i}]`
+      if (!isRecord(r)) return void p.push(`${at} 要是 { faction?, start }`)
+      for (const f of Object.keys(r)) if (f !== 'faction' && f !== 'start') p.push(`${at}.${f}：沒有這個欄位（faction、start）`)
+      if (!isIntIn(r.start, -100, 100)) p.push(`${at}.start 要是 −100～100 的整數（子網裡起始追蹤度加幾點）`)
+      if (r.faction !== undefined) {
+        if (typeof r.faction !== 'string' || !r.faction) p.push(`${at}.faction 要是勢力的 id`)
+        else if (check.faction && !check.faction(r.faction)) p.push(`${at}.faction：查不到 ${r.faction} 這個勢力`)
+      }
+    })
+  }
   return p
 }
 
@@ -354,3 +386,18 @@ export function mondayOf(k: Pick<Kernel, 'timeRules'>, week: number): number {
 }
 
 export const nameOfDrug = (k: Pick<Kernel, 'content'>, id: string): string => drugDef(k, id)?.name ?? id
+
+// ---- 一場戰鬥，或一次潛入（0km-W13） ----
+
+/** 這一種藥是「一場戰鬥，或一次潛入」型（duration.until）：戰鬥結束、潛入結束時收掉。 */
+export const isScoped = (def: Pick<DrugDef, 'duration'> | null | undefined): boolean => def?.duration?.until === BATTLE_OR_DIVE
+
+/** 現在在內海潛入中嗎（活動 dive、netrun、face.net 任何一種進行中）。 */
+export const diveActive = (k: Pick<Kernel, 'activity'>, state: GameState): boolean => {
+  const kinds: readonly string[] = DIVE_ACTIVITIES
+  return k.activity.active(state).some((a) => kinds.includes(a.kind))
+}
+
+/** 這一種藥有沒有給生命值上限（大棉花 +5）：藥效收掉時生命值要跟著收回。 */
+export const raisesMaxHp = (def: Pick<DrugDef, 'effects' | 'side'> | null | undefined): boolean =>
+  !!def && [...def.effects, ...def.side].some((e) => 'stat' in e && e.stat === 'max_hp' && (e.amount ?? 0) > 0)

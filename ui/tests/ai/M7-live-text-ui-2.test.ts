@@ -627,7 +627,7 @@ describe('不變式 2024：哪些按鈕免鎖是明說的（data-judge-free）�
   it('用到 <ReasonButton free 的只有編輯器、生圖、AI 工坊、來源編輯、開新局、指南：都不是送行動給引擎的畫面', () => {
     const using = Object.entries(src).filter(([, s]) => /<ReasonButton free /.test(s)).map(([k]) => rel(k)).sort()
     expect(using).toEqual([
-      'components/ImageSourceEditor.vue', 'components/ModelSourceEditor.vue', 'components/editor/EntryList.vue', 'components/editor/PackIoPanel.vue',
+      'components/ImageSourceEditor.vue', 'components/ModelSourceEditor.vue', 'components/editor/EntryList.vue', 'components/editor/PackIoPanel.vue', 'components/editor/QuestDesignPanel.vue',
       'components/image/IllustrateBar.vue', 'components/image/PortraitFrame.vue', 'components/workshop/CheckPane.vue', 'components/workshop/ComparePage.vue',
       'components/workshop/SetsPage.vue', 'components/workshop/TrialPanel.vue', 'dialogs/GuideDialog.vue', 'dialogs/SceneSplitDialog.vue', 'screens/NewGameScreen.vue', 'screens/WorldEditorScreen.vue',
     ])
@@ -635,7 +635,7 @@ describe('不變式 2024：哪些按鈕免鎖是明說的（data-judge-free）�
 
   it('對話框的返回與關閉、狀態列、工具列、判定卡與正文的操作、地圖本身都標了 data-judge-free', () => {
     for (const [file, pat] of [
-      ['components/Dialog.vue', /<header class="hd" data-judge-free>/], ['components/StatusBar.vue', /<header class="status"[^>]*data-judge-free>/],
+      ['components/Dialog.vue', /<header class="hd" data-judge-free>/], ['components/StatusBar.vue', /<header class="status"[^>]*data-judge-free[ >]/],
       ['components/ToolRow.vue', /<nav [^>]*data-judge-free>/], ['components/JudgingCard.vue', /data-judging data-judge-free/],
       ['components/LogLiveText.vue', /class="lt" data-judge-free/], ['components/GridMap.vue', /class="gm-wrap" data-judge-free/],
       ['components/JudgeNote.vue', /data-judge-why data-judge-free/], ['screens/MainScreen.vue', /<nav class="mtabs" data-judge-free/],

@@ -7,6 +7,7 @@ import { makeOpenAi } from './openai'
 import { makeGemini } from './gemini'
 import { makeVertex } from './vertex'
 import type { ProviderDeps, UnstructuredSet } from './common'
+import { withOutputScript } from '../../i18n/outputScript'
 
 export * from './sources'
 export * from './claudeModels'
@@ -24,7 +25,8 @@ export function makeProviders(deps: ProviderDeps = {}): Partial<Record<ProviderI
   return { anthropic: makeAnthropic(deps, unstructured), openai, openai_compatible: openai, gemini: makeGemini(deps, unstructured), vertex: makeVertex(deps, unstructured) }
 }
 
-export const PROVIDERS: Partial<Record<ProviderId, ProviderFactory>> = makeProviders()
+/** 真的服務商；送出前依設定的「AI 的輸出語言」轉請求（i18n/outputScript.ts；輸出繁體時原樣） */
+export const PROVIDERS: Partial<Record<ProviderId, ProviderFactory>> = withOutputScript(makeProviders())
 export * from './useSourceEditor'
 export { buildAnthropicBody } from './anthropic'
 export { buildOpenAiBody } from './openai'

@@ -355,7 +355,22 @@ export class ProviderHub {
       const adult = settings.adult[ADULT_SOURCE_KEY[task] ?? task]
       if (adult) return adult
     }
-    return settings.src[task] ?? DEFAULT_TASK_SOURCE[task] ?? DEFAULT_SOURCE_NAME
+    return settings.src[task] ?? this.defaultNameFor(settings, task)
+  }
+
+  /**
+   * 沒指定來源時這個任務用哪個（0kh）：預設的名字（「主力」「便宜的小模型」）真的有這個來源就用它；
+   * 玩家的來源不叫這個名字時，不指到不存在的名字，退回主要任務「判定」用的來源（它沒有或接不上就是第一個接得上的來源，再沒有就是第一個來源）。
+   * 一個來源都沒有時回預設的名字（說明文字還寫得出名字）。設定頁顯示的「預設（…）」也問這裡，玩家看到的和實際用的一致。
+   */
+  defaultNameFor(settings: AiSettings, task: string): string {
+    const want = DEFAULT_TASK_SOURCE[task] ?? DEFAULT_SOURCE_NAME
+    if (this.sources[want]) return want
+    const names = Object.keys(this.sources)
+    if (names.length === 0) return want
+    const judge = settings.src.judge ?? DEFAULT_TASK_SOURCE.judge ?? DEFAULT_SOURCE_NAME
+    const order = [judge, ...names]
+    return order.find((n) => this.usable(this.sources[n])) ?? order.find((n) => this.sources[n]) ?? want
   }
 
   resolve(settings: AiSettings, task: string, o: { adult?: boolean } = {}): Provider | null {

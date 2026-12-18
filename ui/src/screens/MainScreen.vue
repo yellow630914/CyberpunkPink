@@ -58,6 +58,8 @@ import { inRunMode } from '../lib/runMode'
 import { buildRunLayers, guardPostAt } from '../lib/runLayers'
 import { mapCell, markLegend, runCellKind } from '../lib/commissionView'
 import { useHomeBoard } from '../lib/useHomeBoard'
+import ArtBackdrop from '../components/ArtBackdrop.vue'
+import { BRIDGE_BG, bgUrl, placeBg } from '../lib/defaultArt'
 
 /**
  * 主畫面（UI.md 第 3 節）：左欄現在這一塊的街區圖（城市地圖是對話框，工具列「城市」或 M）、小隊、委託條；中欄工具列、紀錄、行動列；右欄附近的人、地點、進行中。
@@ -177,6 +179,13 @@ const freeText = ref('')
 // ---- 街區格子（引擎的 gridView 與 worldView） ----
 const { w, grid, qLayout, pAt, fog, baseCell, cellView, tokens, me, walk } = useBlockGrid()
 const ride = computed(() => e.transit.ride())
+/** 地點背景（0kl）：搭車時是全景；人在牆外沒有街區圖、在家的地圖裡不鋪；其餘照區、街區與店查 lib/defaultArt 的對照表 */
+const artSrc = computed(() => {
+  if (ride.value) return bgUrl(BRIDGE_BG)
+  if (netPlace.value || homeOn.value) return null
+  const v = w.value
+  return bgUrl(placeBg({ district: v.district?.id, block: v.block?.id, blockKind: v.block?.kind, shopNpc: v.room ? v.facility?.npc : null, sheet: grid.value?.sheet }))
+})
 /**
  * 街區圖是固定大小的視窗（M7-ui-gridmap-viewport）：寬螢幕固定 11 × 8（和一般手機同一級），手機照畫面寬度算（至少 9 × 7；見 lib/mapViewport）；地圖比視窗大時視窗跟著主角捲動，
  * 沒有放大地圖的模式（使用者 2026-12-06：地圖和日誌永遠同時看得到）。視窗怎麼夾在地圖邊上是 GridMap 的事。
@@ -495,7 +504,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 </script>
 
 <template>
-  <div class="screen" :data-stage-bar="stageBar ? 'on' : undefined">
+  <div class="screen" :class="{ 'art-on': artSrc }" :data-stage-bar="stageBar ? 'on' : undefined">
+    <ArtBackdrop :src="artSrc" />
     <StatusBar />
     <RunHeader v-if="runOn" v-model:rail="railOpen" class="runhd" />
     <div class="main" :data-mtab="mobileTab" :data-home="homeOn ? 'on' : undefined" :data-home-build="homeBuild ? 'on' : undefined">

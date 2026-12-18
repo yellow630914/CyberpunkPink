@@ -31,7 +31,7 @@ export { HEAL_ACTION, clinicBlock, clinicHealDraft, clinicProblems, clinicQuote 
 export type { ClinicOpts, ClinicQuote } from './clinic'
 export { SURGERY_ACTION, isWoundVia, woundSurgeryBlock, woundSurgeryDraft, woundSurgeryProblems, woundSurgeryQuote } from './surgery'
 export type { WoundSurgeryOpts, WoundSurgeryQuote, WoundVia } from './surgery'
-export { WOUND_TREAT_OP } from './battle'
+export { TREAT_OP, WOUND_TREAT_OP } from './battle'
 export { clinicHere, selfListed } from './common'
 export { medicalView } from './view'
 export type { MedicalView, ViewMember, ViewSurgeryOption, ViewWound } from './view'
@@ -95,9 +95,12 @@ export const medicalFeature: Feature = {
     k.hooks.on('report.after', OWNER, ({ state, report }): ReportDraft[] | void => {
       if (report.action?.startsWith('medical.')) return
       const hurt = new Set<string>()
+      // 同一份報告裡剛掛上 treated 的人（戰鬥中用了急救凝膠、戰鬥結束時寫進來；0km-W12）不算：處理是在受傷之後做的
+      const treatedNow = new Set<string>()
       for (const c of report.changes) {
-        const t = c as { op: string; id?: unknown; track?: unknown; delta?: unknown }
+        const t = c as { op: string; id?: unknown; track?: unknown; delta?: unknown; condition?: unknown; remove?: unknown }
         if (t.op === 'actor.track' && t.track === 'hp' && typeof t.id === 'string' && typeof t.delta === 'number' && t.delta < 0) hurt.add(t.id)
+        if (t.op === 'actor.condition' && t.condition === TREATED && t.remove !== true && typeof t.id === 'string') treatedNow.add(t.id)
       }
       const changes: ReportDraft['changes'] = []
       const names: string[] = []
@@ -106,6 +109,7 @@ export const medicalFeature: Feature = {
         if (!a) continue
         let any = false
         for (const cond of [AIDED, TREATED]) {
+          if (cond === TREATED && treatedNow.has(id)) continue
           if (a.conditions.some((c) => c.id === cond)) {
             changes.push({ op: 'actor.condition', id, condition: cond, remove: true })
             any = true

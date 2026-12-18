@@ -61,7 +61,8 @@ describe('M1-data-rules：戰鬥的規則數值', () => {
     expect(row('rifle')).toEqual({ dice: 4, type: 'physical', range: [3, 7], mag: 3, cover_mult: 0.5, pierce: 2, traits: ['long'], attr: 'reflex', skill: 'firearms' })
     expect(row('sniper')).toEqual({ dice: 6, type: 'physical', range: [5, 7], mag: 1, cover_mult: 0.25, pierce: 4, traits: ['long', 'aimed'], attr: 'reflex', skill: 'firearms', ap: 3 })
     expect(row('lmg')).toEqual({ dice: 4, type: 'physical', range: [3, 6], mag: 4, cover_mult: 1, pierce: 0, traits: ['sweep', 'heavy'], attr: 'body', skill: 'heavy' })
-    expect(row('heavy')).toEqual({ dice: 7, type: 'physical', range: [3, 7], mag: 1, cover_mult: 2, pierce: 0, traits: ['blast', 'heavy'], attr: 'body', skill: 'heavy' })
+    // 0km-W1：重武器原型打相鄰兩格（area 2；使用者 2026-12-18「重武器全部打兩格」）
+    expect(row('heavy')).toEqual({ dice: 7, type: 'physical', range: [3, 7], mag: 1, cover_mult: 2, pierce: 0, traits: ['blast', 'heavy'], attr: 'body', skill: 'heavy', area: { cells: 2 } })
     expect(row('neural_gun')).toEqual({ dice: 3, type: 'neural', range: [2, 5], mag: 2, cover_mult: 0, pierce: 0, traits: [], attr: 'reflex', skill: 'firearms' })
     expect(row('neural_melee')).toEqual({ dice: 2, type: 'neural', range: [1, 2], cover_mult: 0, pierce: 0, traits: [], attr: 'body', skill: 'brawl' })
     expect(rows.pistol!.name).toBe('手槍')

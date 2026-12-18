@@ -22,6 +22,8 @@ h4 { font-size: var(--fs-card); font-weight: var(--fw-title); }
 .cut { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 .cut-sm { clip-path: polygon(0 0, calc(100% - var(--cut-sm)) 0, 100% var(--cut-sm), 100% 100%, var(--cut-sm) 100%, 0 calc(100% - var(--cut-sm))); }
 .panel { background: var(--bg-1); box-shadow: inset 0 0 0 2px var(--line); position: relative; min-width: 0; }
+/* 畫面鋪了地點背景（ArtBackdrop，0kl）：面板略微透出底圖；文字仍壓在 90% 的底色上 */
+.art-on .panel { background: color-mix(in srgb, var(--bg-1) 70%, transparent); backdrop-filter: blur(6px) saturate(1.1); }
 [data-skin="net"] .panel { box-shadow: inset 0 0 0 3px var(--line), var(--shadow); }
 .pad { padding: var(--space-4) var(--space-5); }
 .scroll { overflow: auto; min-height: 0; }
@@ -70,7 +72,10 @@ h4 { font-size: var(--fs-card); font-weight: var(--fw-title); }
 .g1 { --gc: var(--g1); } .g2 { --gc: var(--g2); } .g3 { --gc: var(--g3); } .g4 { --gc: var(--g4); } .g5 { --gc: var(--g5); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-:root[data-prose-font="serif"] .prose { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
+:root[data-prose-font="serif"] .prose { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "Noto Serif SC", "Songti SC", serif; }
+/* 介面語言選簡體時（i18n/uiScript.ts 設 html 的 lang）：簡體字型排第一，字形才是大陸的寫法 */
+:root:lang(zh-Hans) { --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans TC", "WenQuanYi Zen Hei", Arial, sans-serif; }
+:root[data-prose-font="serif"]:lang(zh-Hans) .prose { font-family: "Noto Serif SC", "Songti SC", "Noto Serif TC", "SimSun", serif; }
 :root[data-neon="關"] .tick { display: none; }
 
 

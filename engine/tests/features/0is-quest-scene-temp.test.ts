@@ -186,7 +186,8 @@ describe('0is 三：正式世界 fc_nightingale 2a「讓它留客」（cast：$a
     g.commit(d)
     expect(sceneRawOf(g.state), '場景沒開起來').not.toBeNull()
     expect(g.state.actors[id]).toBeDefined()
-    expect(g.state.flags['story:fc_nightingale_tester'] ?? g.state.flags.fc_nightingale_tester).toBeTruthy()
+    // 0ki：結果（旗標）等場景結束才給
+    expect(g.state.flags['story:fc_nightingale_tester'] ?? g.state.flags.fc_nightingale_tester).toBeFalsy()
     // 不能認識、不能另外互動（認識了會在場景結束時升格）
     expect(() => meetNpc(g.k, g.state, id)).toThrow(ActionBlocked)
     expect(() => meetNpc(g.k, g.state, id)).toThrow(/只在這一場/)
@@ -197,6 +198,7 @@ describe('0is 三：正式世界 fc_nightingale 2a「讓它留客」（cast：$a
 
     g.commit(sceneInterrupt(g.k, g.state))
     expect(sceneRawOf(g.state)).toBeNull()
+    expect(g.state.flags['story:fc_nightingale_tester'] ?? g.state.flags.fc_nightingale_tester, '場景結束後才結算').toBeTruthy()
     expect(g.state.actors[id]).toBeUndefined()
     const s = readNpcs(g.state)
     expect(s.gen[id]).toBeUndefined()

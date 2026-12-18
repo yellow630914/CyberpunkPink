@@ -5,12 +5,15 @@
 //   rewind.keep                            回到快照：索引、素材庫、流水號用回去之前的；回去之後才記的紀錄標 retracted（直播的改標 lost）
 // 有沒有錄到（V6）在記的那一刻定：錄影開著、在場有鏡頭（義體、攝影臂、無人機、針孔；lens.ts）、這個地方沒有標 no_rec。沒錄到的照樣記，by 是 null。
 // 一件事結束時在場的每一個鏡頭各記一則（M5-media-pov；MEDIA 2.2 節）：每一則帶自己的視角（pov），同一件事的幾則共用一個 event 鍵。
+// 成人場景的鏡頭（0km-FU2；dev/adr/0128 第三節）：scene 結束的結果帶 recording: true（座位上有「鏡頭開著」的狀態，0kn-S5）時，
+//   這一場多一個場景裡的鏡頭（scene:camera，固定機位、拍的人是主角、等級 SCENE_CAM_GRADE）：它自己就開著，不看錄影的開關；不准錄的地方照樣被擋；
+//   大家都看得到它開著，所以那一則記成大家都同意（資料寫明的 consent 照舊蓋過）。scene 不 import media，這裡只讀 activity.end 的 result。
 
 import type { ActivityEndReturn, BattleState, Change, GameState, Kernel, ReportDraft } from '../../core'
 import { OUTCOME_NAME, isRecord, isSafeInt } from '../../core'
 import type { RecordInit } from './ops'
 import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from './model'
-import { EXT, MARKS, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
+import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
 import type { Lens, LensAdjust } from './lens'
 import { adjustOf, downedDrones, lensesOf } from './lens'
 import { USES_CAP, refundedUses } from './refund'
@@ -36,6 +39,7 @@ export function hintOf(raw: unknown): RecordHint {
   if (isText(raw.by)) out.by = raw.by
   if (isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5) out.grade = raw.grade
   if (raw.consent === 'aware' || raw.consent === 'covert') out.consent = raw.consent
+  if (isSafeInt(raw.quality) && raw.quality > 0) out.quality = Math.min(raw.quality, RECORD_BONUS_MAX)
   return out
 }
 
@@ -58,8 +62,13 @@ export function noRecHere(k: Kernel, state: GameState, extra: { hint?: RecordHin
   return (extra.people ?? []).some((p) => flagged(k, 'npc', p))
 }
 
-/** 一個正在錄的鏡頭（在場的鏡頭，或事件給的監視器、別人的 POV）。 */
-export interface RecLens { id: string; pov: Pov; by: string; grade: number }
+/** 一個正在錄的鏡頭（在場的鏡頭，或事件給的監視器、別人的 POV、場景裡開著的鏡頭）。aware：大家都看得到它在錄（同意照「知道在錄」記；資料寫明的 consent 照舊蓋過）。 */
+export interface RecLens { id: string; pov: Pov; by: string; grade: number; aware?: true }
+
+/** 成人場景裡「鏡頭開著」的那一台的等級（品質上限；暫定，和自己藏的針孔一樣是 1；dev/adr/0128 第三節）。 */
+export const SCENE_CAM_GRADE = 1
+/** 場景裡的鏡頭（activity.end 的 result.recording 是 true 時多出來的那一台）。 */
+export const sceneCamLens = (state: Pick<GameState, 'pc'>): RecLens => ({ id: 'scene:camera', pov: { kind: 'fixed' }, by: state.pc ?? '', grade: SCENE_CAM_GRADE, aware: true })
 
 /** 這一刻有沒有錄到：最高等級的那個鏡頭（拍的人與等級），或沒錄到的原因。只看在場的鏡頭（不含事件給的）。 */
 export function recStatus(k: Kernel, state: GameState, extra: { hint?: RecordHint; people?: string[] } = {}): { by: string; grade: number } | { miss: Miss } {
@@ -72,18 +81,20 @@ export function recStatus(k: Kernel, state: GameState, extra: { hint?: RecordHin
 /**
  * 這一刻在錄的每一個鏡頭（或沒錄到的原因）：錄影關著（off）、在場沒有任何鏡頭（none）、這個地方不准錄（banned，在場的鏡頭都被擋）。
  * direct 是直接指定的那一個鏡頭（直播開播時選的）：只看它，不看在場的其他鏡頭。事件給的監視器、別人的 POV（hint.pov）不受開關與「不准錄」影響。
+ * props 是這件事自己帶的、自己開著的鏡頭（場景裡的鏡頭；0km-FU2）：不看錄影的開關，「不准錄」照樣擋；排在在場的鏡頭後面。
  */
-export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHint; people?: string[]; direct?: RecLens; adjust?: LensAdjust } = {}): { lenses: RecLens[]; miss?: Miss } {
+export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHint; people?: string[]; direct?: RecLens; adjust?: LensAdjust; props?: RecLens[] } = {}): { lenses: RecLens[]; miss?: Miss } {
   const rules = mediaRules(k)
   const hp = readPov(extra.hint?.pov)
   // 直接指定鏡頭（direct）時，hint.pov 就是那一個鏡頭：不再另外多出一個「事件給的」同一種鏡頭（否則 cctv、other_pov 會記成兩則）
   const givenPov = hp && !extra.direct && (hp.kind === 'cctv' || hp.kind === 'other_pov') ? hp : null
   const given: RecLens[] = givenPov ? [{ id: `given:${givenPov.kind}`, pov: givenPov, by: extra.hint?.by ?? state.pc ?? '', grade: extra.hint?.grade ?? (givenPov.kind === 'cctv' ? rules.pov.cctv_grade : rules.pov.other_grade) }] : []
   const own: RecLens[] = extra.direct ? [extra.direct] : lensesOf(k, state, extra.adjust).map((l: Lens) => ({ id: l.id, pov: l.pov, by: l.by, grade: l.grade }))
-  if (!readMedia(state).rec) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'off' }
-  if (own.length === 0) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'none' }
+  const props: RecLens[] = extra.direct ? [] : (extra.props ?? [])
+  const on: RecLens[] = [...(readMedia(state).rec ? own : []), ...props]
+  if (on.length === 0) return given.length > 0 ? { lenses: given } : { lenses: [], miss: readMedia(state).rec ? 'none' : 'off' }
   if (noRecHere(k, state, extra)) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'banned' }
-  return { lenses: [...own, ...given] }
+  return { lenses: [...on, ...given] }
 }
 
 /** 現在是不是真的在錄（條件 rec_on）：開著、在場有鏡頭、這裡准錄。 */
@@ -132,6 +143,8 @@ export interface RecordOpts {
   direct?: boolean
   /** 戰鬥中收合與拆裝的攝影臂（battle.ts） */
   adjust?: LensAdjust
+  /** 這件事自己帶的、自己開著的鏡頭（場景裡的鏡頭；lensStatus 的 props） */
+  props?: RecLens[]
 }
 
 /**
@@ -144,23 +157,26 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
   const base: Mark[] = union(input.marks ?? [], hintMarks(hint)).filter((m): m is Mark => (MARKS as readonly unknown[]).includes(m) && m !== 'self' && m !== 'cut_short')
   const hp = readPov(hint.pov)
   const direct = opts.direct === true && hp && isText(hint.by) ? { id: `direct:${hp.kind}`, pov: hp, by: hint.by, grade: hint.grade ?? 1 } : undefined
-  const status = lensStatus(k, state, { hint, people: input.people ?? input.involves?.people ?? [], ...(direct ? { direct } : {}), ...(opts.adjust ? { adjust: opts.adjust } : {}) })
+  const status = lensStatus(k, state, { hint, people: input.people ?? input.involves?.people ?? [], ...(direct ? { direct } : {}), ...(opts.adjust ? { adjust: opts.adjust } : {}), ...(opts.props ? { props: opts.props } : {}) })
   const type = hint.type !== undefined && isType(hint.type) ? hint.type : rules.source_type[input.typeKey ?? input.source.kind] ?? rules.source_type[input.source.kind] ?? 'daily'
   const tags = union(input.tags ?? [], hint.tags ?? [])
   const shared = {
     at: minutesNow(state), source: { ...input.source }, label: input.label, type,
     involves: { factions: union(hint.involves?.factions ?? input.involves?.factions ?? []), people: union(hint.involves?.people ?? input.involves?.people ?? []) },
     exclusive: hint.exclusive ?? !base.includes('live'), event: input.event ?? eventOfSource(input.source),
+    // 直播收播帶來的品質加成（髮飾麥克風；0km-W19）：每一則（每個鏡頭）都帶，轉成素材時各自被自己鏡頭的等級夾住
+    ...(isSafeInt(hint.quality) && hint.quality > 0 ? { bonus: Math.min(hint.quality, RECORD_BONUS_MAX) } : {}),
     ...(tags.length > 0 ? { tags } : {}),
   }
-  const noted = (pov: Pov | null): { unconsented: string[] } => {
-    return { unconsented: unconsentedOf(state, shared.involves.people, pov, hint) }
+  // 大家都看得到在錄的鏡頭（aware）：資料沒寫明時照「知道在錄」記
+  const noted = (pov: Pov | null, aware = false): { unconsented: string[] } => {
+    return { unconsented: unconsentedOf(state, shared.involves.people, pov, aware && hint.consent === undefined ? { consent: 'aware' } : hint) }
   }
   if (status.lenses.length === 0) {
     return [{ ...shared, by: null, grade: 0, marks: [...base, ...(hint.self === true ? ['self' as const] : [])], pov: legacyPov(), ...(status.miss ? { miss: status.miss } : {}), ...noted(null) }]
   }
   return status.lenses.map((l) => ({
-    ...shared, by: l.by, grade: l.grade, pov: { ...l.pov }, ...noted(l.pov),
+    ...shared, by: l.by, grade: l.grade, pov: { ...l.pov }, ...noted(l.pov, l.aware === true),
     marks: [...base, ...(povSelf(l.pov, hint.self, state.pc ?? undefined) ? ['self' as const] : []), ...(l.id.startsWith('drone:') && (opts.cut ?? []).includes(l.id) ? ['cut_short' as const] : [])],
   }))
 }
@@ -192,7 +208,7 @@ const nameOf = (k: Kernel, kind: string, id: string): string => {
   return isText(n) ? n : id
 }
 
-interface Found { input: RecordInput; stage: { marks: Mark[]; people: string[]; factions: string[]; cut?: string[] }; cut?: string[]; adjust?: LensAdjust }
+interface Found { input: RecordInput; stage: { marks: Mark[]; people: string[]; factions: string[]; cut?: string[] }; cut?: string[]; adjust?: LensAdjust; props?: RecLens[] }
 
 function fromBattle(k: Kernel, p: EndPayload): Found | null {
   const b = p.state.battle
@@ -224,7 +240,9 @@ function fromScene(k: Kernel, p: EndPayload): Found | null {
   const hint = hintOf(p.origin.ext?.record)
   const tags = texts(r.touched)
   const marks: Mark[] = ['adult', 'self']
-  return { input: { source: { kind: 'scene', ref: p.id }, label, marks, involves: { people }, hint, tags, people }, stage: { marks: union(marks, hintMarks(hint)), people, factions: hint.involves?.factions ?? [] } }
+  // 場景裡鏡頭開著（0kn-S5 的 result.recording；0km-FU2）：這一場多一台自己開著的鏡頭
+  const props = r.recording === true && isText(pc) ? [sceneCamLens(p.state)] : []
+  return { input: { source: { kind: 'scene', ref: p.id }, label, marks, involves: { people }, hint, tags, people }, stage: { marks: union(marks, hintMarks(hint)), people, factions: hint.involves?.factions ?? [] }, ...(props.length > 0 ? { props } : {}) }
 }
 
 function fromEvent(k: Kernel, p: EndPayload): Found | null {
@@ -240,7 +258,7 @@ export function onActivityEnd(k: Kernel, p: EndPayload): ActivityEndReturn | und
   if (!found) return undefined
   const commission = p.origin.ext?.commission
   if (isText(commission)) return { changes: [{ op: 'media.stage', add: { commission, marks: found.stage.marks, people: found.stage.people, factions: found.stage.factions, cut: found.stage.cut ?? [] } }] }
-  return { changes: addRecords(recordInits(k, p.state, found.input, { cut: found.cut ?? [], ...(found.adjust ? { adjust: found.adjust } : {}) })) }
+  return { changes: addRecords(recordInits(k, p.state, found.input, { cut: found.cut ?? [], ...(found.adjust ? { adjust: found.adjust } : {}), ...(found.props ? { props: found.props } : {}) })) }
 }
 
 // ---- 委託階段的里程碑 ----

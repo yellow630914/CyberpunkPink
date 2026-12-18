@@ -3,11 +3,17 @@
 // 護甲失效是「直到修理」，不在這裡還）；all: true 是全部清掉。只在現實的戰場做得了。
 // 狀態的名字照 features/combat 的約定（limb_hurt、dazed、bleeding），這裡不 import 它。
 // part 寫了就只處理那一個部位（features/combat 的效果 op wound 在現實的戰場轉呼叫這一套：M4-followups-2 第 5 項，兩邊只有一份邏輯）。
+//
+// 效果 op treat（0km-W12，急救凝膠「傷口算處理過」）：落在 who 指到的那個人身上（在場上、有角色），單位記一筆 ext.medical { treated, hp }（hp 是處理的當下的生命值）；
+// 戰鬥結束時（k.battle.onEnd）生命值沒有比那時低的人，掛上共用狀況 treated（期限照規則表 treated_minutes），和戰鬥外急救、診所一樣；處理過之後又挨了傷的不算
+//（和 report.after 的「再受傷就拿掉」同一個規矩）。只在現實的戰場（內海沒有傷口）。
 
-import type { BattleEffectCtx, BattleUnit, Kernel } from '../../core'
+import type { BattleEffectCtx, BattleUnit, Change, Kernel } from '../../core'
 import { BattleBlocked, unitTag } from '../../core'
+import { TREATED, medicalRules, nowOf } from './model'
 
 export const WOUND_TREAT_OP = 'wound_treat'
+export const TREAT_OP = 'treat'
 const OWNER = 'medical'
 /** 重創的四個部位與輕的那一級的狀態（橋的輕傷是感載 +10，沒有狀態）。 */
 const PARTS = ['limb', 'head', 'torso', 'bridge'] as const
@@ -41,7 +47,34 @@ function treatOp(ctx: BattleEffectCtx, e: Record<string, unknown>): void {
   }
 }
 
+/** 效果 treat：記下「這個人的傷口處理過了」（戰鬥結束時才寫進角色；單位的 ext.medical）。 */
+function treatEffect(ctx: BattleEffectCtx): void {
+  const { run } = ctx
+  const unit: BattleUnit | undefined = ctx.unit
+  if (run.mode.layer !== 'meat' || !unit || unit.out || run.isStandIn(unit) || !unit.actor) return
+  unit.ext[OWNER] = { treated: true, hp: unit.hp ? unit.hp.now : null }
+  run.say(`${unitTag(unit)} 的傷口處理好了。`, undefined, { target: unit.id, treated: true }, ctx.user)
+}
+
 export function installBattle(k: Kernel): void {
+  k.battle.effect(TREAT_OP, OWNER, treatEffect, {
+    problems: (e) => Object.keys(e).filter((key) => !['op', 'who', 'if'].includes(key)).map((key) => `${key}：沒有這個欄位（可以寫：who、if）`),
+  })
+  // 戰鬥結束：處理過、而且之後沒有再受傷的人，傷口算處理過（共用狀況 treated）
+  k.battle.onEnd(OWNER, ({ state, battle }) => {
+    const changes: Change[] = []
+    const lines: string[] = []
+    const seen = new Set<string>()
+    for (const u of Object.values(battle.units)) {
+      const m = u.ext[OWNER] as { treated?: boolean; hp?: number | null } | undefined
+      if (!m?.treated || u.side !== 'ally' || !u.actor || seen.has(u.actor) || !state.actors[u.actor]) continue
+      if (typeof m.hp === 'number' && u.hp && u.hp.now < m.hp) continue
+      seen.add(u.actor)
+      changes.push({ op: 'actor.condition', id: u.actor, condition: TREATED, until: nowOf(state) + medicalRules(k).treated_minutes })
+      lines.push(`${state.actors[u.actor]!.name}的傷口處理過了。`)
+    }
+    return changes.length ? { changes, lines } : undefined
+  })
   k.battle.effect(WOUND_TREAT_OP, OWNER, treatOp, {
     problems: (e) => {
       const p: string[] = []

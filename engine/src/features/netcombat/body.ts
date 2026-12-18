@@ -9,11 +9,14 @@
 // 停機：機師過載 → 停機一回合（和 features/mech 同一條：核心的 stalled；他下一個自己的回合開始恢復，停的那一回合不倒數、不給行動點加值、武器不能用「構裝體停機了，武器不能用。」）。
 // 打爛：hull.end 的 break → 機師感載 +15（exact）、單位的 ext.net.body 記 { id, used, wrecked: true }（戰鬥結束時 features/deck 的 onEnd 讀它，把那一件記進 ext.deck.wrecked）；其餘原因照常結束、只記剩的耐久。
 // W14：打在構裝體上的感載不加沉溺、不乘機師的敏感度（核心做；這裡不處理）。
+// 0km-W15：打穿時溢出的感載照舊丟掉、不打機師；機師學了共鳴駕駛時，溢出的一半分給相鄰的一名隊友（分擔；features/abilities/hull.ts 聽核心的 hull.hit 做，這裡不處理；dev/adr/0127）。
 // 單位的資料：unit.ext.deck.constructs（features/deck 放：{ id, class, grade, wrecked? }）、unit.skills（同步）、unit.ext.net.body（這裡寫）。不 import 別的功能。
+// 0km-W2：構裝體（和它的武器）可以寫 area；構裝體的 on_activate 在啟動時做；構裝體武器的 do 與構裝體的 on_attack 在 construct.ts 的 attack.after。
 // 對外：BODY_ACTION、BODY_STATUS、bodyBlocks、mountBody、refreshBodyBacklash、isBody。
 
 import type { AttrId, BattleActionDef, BattleRun, BattleUnit, BattleView, BattleWeapon, Kernel, SyncGear } from '../../core'
 import { BattleBlocked, attrMod, battleAttr, isRecord, statusRuleOf, syncRuleOf, unitTag, weaponFromClass } from '../../core'
+import { bodyArea, runActivate } from './construct'
 import type { ConstructInfo } from './model'
 import { MODES, OWNER, bodyRules, constructEntry, ensureNet, gearIdx, gearOf, isText } from './model'
 import { addTrace, traceOf } from './out'
@@ -206,6 +209,10 @@ function bodyWeapon(run: BattleRun, u: BattleUnit, e: BodyInfo): BattleWeapon | 
   // 內海的武器構裝沒有彈匣，每次攻擊從 RAM 花
   delete w.mag
   w.pool = { ram: isInt(raw.ram) ? raw.ram : 1 }
+  // 範圍攻擊：構裝體武器自己寫的 area，與構裝體（及進階、終極）寫的 area，取大的（0km-W2）。refs 的武器構裝本身的 area 由 weaponFromClass 與它自己的資料決定
+  const area = bodyArea(e, u, raw)
+  const refArea = isRecord(raw.area) ? Number((raw.area as Record<string, unknown>).cells) : 0
+  if (area) w.area = { cells: Math.max(area.cells, w.area?.cells ?? 0, refArea) as 2 | 3 }
   return w
 }
 
@@ -259,6 +266,8 @@ export function mountBody(run: BattleRun, u: BattleUnit): void {
   if (traits.includes('no_move') && statusRuleOf(run.k.content, BODY_STATUS)) run.applyStatus(u, BODY_STATUS, { force: true, quiet: true })
   // 回報後門：這一趟的追蹤度 +5（沒有追蹤度量表的戰鬥不加）
   if (traits.includes('gate_trace_5') && traceOf(run.battle) !== undefined) addTrace(run, rules.gate_trace)
+  // 啟動時做的事（on_activate；進階、終極照檔位）
+  runActivate(run, u, e)
 }
 
 const activate: BattleActionDef = {

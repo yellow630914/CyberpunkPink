@@ -876,7 +876,9 @@ describe('白箱 登錄表（dev/adr/0002、0010）', () => {
     k.battle.on('turn.start', 'a', () => { seen.push('a'); return true }, 1)
     expect(k.battle.emit('turn.start', {} as never)).toBe(true)
     expect(seen).toEqual(['a', 'b'])
-    expect(k.battle.emit('battle.start', {} as never)).toBe(false)
+    // 核心的 passives 在 battle.start 有處理函式（0km-W1：被動帶進戰鬥的狀態），會讀 run.battle.units；
+    // 所以這裡給最小的空戰鬥，不能再傳 {}（舊測試過時，核心行為是對的）。處理函式不回傳 true，emit 仍是 false
+    expect(k.battle.emit('battle.start', { run: { battle: { units: {} } } } as never)).toBe(false)
   })
 
   it('modifiers：零值被濾掉；onEnd：沒有回傳的略過；loadoutOf 沒有提供者是空的', () => {

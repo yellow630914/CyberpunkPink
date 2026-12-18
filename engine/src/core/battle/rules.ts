@@ -366,6 +366,14 @@ export const MOD_KINDS = [
    * 他還在場上才問），other 是打牆的人。乘完四捨五入，最少 0
    */ 'cover_taken_pct',
   /** 大於 0 的人這一場戰敗時不會被扣線（M7-skill-mech-a K6，備份；features/netcombat 在結算扣線時問，問的是我方每一個人） */ 'no_tether',
+  /**
+   * 被打的人受到的攻擊傷害固定多幾點（0km-W1 G6-f；合唱的「受到的傷害 +1」）：run.attack 擲完傷害骰、加上攻擊的人的 damage 之後再加（問的是被打的人，other 是攻擊的人，
+   * 標籤同這一擊的，加上 type:<傷害類型>）。只算攻擊（效果直接打的傷害不算），和 damage 一樣在扣護甲之前
+   */ 'damage_taken',
+  /**
+   * 別人打他時要害的門檻加減（0km-W1 G6-f；負的是更容易被打出要害）：問的是被打的人，other 是攻擊的人，標籤同這一擊的（近戰的一擊帶 melee）。
+   * 和攻擊的人的 crit_margin 相加
+   */ 'crit_margin_against',
 ] as const
 export type ModKind = (typeof MOD_KINDS)[number]
 
@@ -382,7 +390,11 @@ export type ModKind = (typeof MOD_KINDS)[number]
 export const SHIFT_OWN_TURNS = ['own_turn_start', 'own_turn_end'] as const
 export type ShiftOwnTurn = (typeof SHIFT_OWN_TURNS)[number]
 
-export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack', 'next_hit_taken', 'next_attacked'] as const
+/**
+ * next_hit（0km-W1 G6-b）：帶著它的人下一次被攻擊命中之後就結束，傷害被防護擋到 0、被機體吃下也算（next_hit_taken 要真的扣到才算）；
+ * 被擋下（negate）、沒打中的不算。「把一次的感載降到 0」這種狀態寫它，才不會因為那一下是 0 而一直留著
+ */
+export const STATUS_UNTILS = ['own_turn_end', 'own_turn_start', 'source_turn_start', 'source_turn_end', 'battle_end', 'next_overload', 'next_attack', 'next_hit_taken', 'next_attacked', 'next_hit'] as const
 export type StatusUntil = (typeof STATUS_UNTILS)[number]
 
 /** 一個戰鬥中的狀態（壓制、暈眩、流血、標記、失去回合……）：資料驅動，核心照這幾個欄位算。 */
@@ -461,7 +473,22 @@ export interface BattleStatusRule {
    * 只看那一刻之前就帶著的；結束算自然到期（做 on_end）。潛行沒寫時是 [attack]；寫 [] 就是做什麼都不結束
    */
   breaksOn?: string[]
+  /**
+   * 帶著的人不能做的行動（0km-W1 G6-c）：行動的標籤（actionTags：行動 id、group:<圈>、行動的 tags）對到其中一個就灰掉，原因寫狀態的名字。
+   * 玩家的選單、battleAct、AI、performAction 都擋（registry.ts 的 noTagsBlock）
+   */
+  noTags?: string[]
+  /** 帶著的人不能單點指定給他這個狀態的人（BattleStatus.by；0km-W1 G6-j，迴圈攝影機）：targeting.ts 的 targetBlocks 擋，選單、picks、AI 都一樣 */
+  cannotTargetSource?: boolean
+  /**
+   * mods 的某幾種只在問的標籤對上其中一個時才算（0km-W1 G6-g）：例 { load_taken_pct: ['type:pleasure'] } 是「受到的快感傷害」才 −50%。
+   * 傷害類型的標籤是 type:<id>（防護、load_taken_pct、hp_taken_pct、hp_dealt_pct、load_dealt_pct、damage、damage_taken 都帶）
+   */
+  modTags?: Partial<Record<ModKind, string[]>>
 }
+
+/** 狀態的 tags 裡這個字（0km-W1 G6-i，單一目標看穿）：帶著這種狀態的人，他的細節對另一方攤開（shown.ts；探針、掃描器） */
+export const STATUS_REVEALED_TAG = 'revealed'
 
 /** 狀態的豁免（M7-DD1）：帶著的人擲 1d20 ＋ 屬性 ＋ 基本功 對 dc，過了就沒有上身。tags 是這次檢定的標籤（控制類自動帶 resist_control）。 */
 export interface StatusSave {
@@ -487,7 +514,7 @@ export const STATUS_EFFECT_DEPTH = 4
 /** 每一層最多觸發幾次（battle_status.charges 收 1～這個數；M7-DD2）。 */
 export const STATUS_CHARGES_MAX = 9
 /** 「用一次就掉」的時機（M7-DD2，GDD1-4 (b)）：until 是這幾種的狀態，層數是次數，per_stack 沒寫時不照層數乘。 */
-export const STATUS_UNTILS_ONCE = ['next_attack', 'next_hit_taken', 'next_overload', 'next_attacked'] as const
+export const STATUS_UNTILS_ONCE = ['next_attack', 'next_hit_taken', 'next_overload', 'next_attacked', 'next_hit'] as const
 /** 狀態會在哪幾個時候觸發（M7-DD2）：回合開始、被攻擊（擲命中之前）、被打到之後。資料的鍵是 on_<這個字>。 */
 export const STATUS_TRIGGERS = ['turn_start', 'attacked', 'hit_taken', 'missed'] as const
 export type StatusTriggerOn = (typeof STATUS_TRIGGERS)[number]
@@ -773,6 +800,12 @@ export interface BattleStatusEntry extends ContentEntry {
   stealth?: boolean
   /** M7-DD7：做了什麼就結束（attack 或行動的標籤；潛行沒寫是 [attack]） */
   breaks_on?: string[]
+  /** 0km-W1 G6-c：帶著的人不能做帶這些標籤的行動 */
+  no_tags?: string[]
+  /** 0km-W1 G6-j：帶著的人不能單點指定給他狀態的人 */
+  cannot_target_source?: boolean
+  /** 0km-W1 G6-g：mods 的某幾種只在問的標籤對上其中一個時才算（例 type:pleasure） */
+  mod_tags?: Partial<Record<ModKind, string[]>>
 }
 
 /** 狀態觸發的三個鍵（M7-DD2）：資料的鍵 → STATUS_TRIGGERS。 */
@@ -897,6 +930,19 @@ export function registerBattleKinds(content: ContentRegistry): void {
         if (!(Array.isArray(e.breaks_on) && e.breaks_on.every(isText))) p.push(`breaks_on 要是字的陣列（${STATUS_BREAK_ATTACK}，或行動的標籤：行動 id、group:<圈>、行動的 tags）`)
         else if (new Set(e.breaks_on).size !== e.breaks_on.length) p.push('breaks_on 有重複的字')
       }
+      // 0km-W1：不能做的行動、不能指定給的人、修正的標籤
+      if (e.no_tags !== undefined) {
+        if (!(Array.isArray(e.no_tags) && e.no_tags.length > 0 && e.no_tags.every(isText))) p.push('no_tags 要是行動標籤的陣列（行動 id、group:<圈>、行動的 tags），至少一個')
+        else if (new Set(e.no_tags).size !== e.no_tags.length) p.push('no_tags 有重複的字')
+      }
+      if (e.cannot_target_source !== undefined && typeof e.cannot_target_source !== 'boolean') p.push('cannot_target_source 要是布林值（帶著的人不能指定給他狀態的人）')
+      if (e.mod_tags !== undefined) {
+        if (!isRecord(e.mod_tags)) p.push('mod_tags 要是「修正的種類 → 標籤的陣列」')
+        else for (const [key, v] of Object.entries(e.mod_tags)) {
+          if (!isRecord(e.mods) || (e.mods as Record<string, unknown>)[key] === undefined) p.push(`mod_tags.${key}：mods 裡沒有這一種（只能限定 mods 寫了的）`)
+          if (!(Array.isArray(v) && v.length > 0 && v.every(isText))) p.push(`mod_tags.${key} 要是標籤的陣列（例 type:pleasure），至少一個`)
+        }
+      }
       if (e.opposite !== undefined) {
         if (!isText(e.opposite)) p.push('opposite 要是狀態的 id')
         else if (e.opposite === e.id) p.push('opposite 不能是自己')
@@ -1005,11 +1051,24 @@ export function statusRuleOf(content: ContentRegistry, id: string): BattleStatus
     ...(e.guard ? { guard: true } : {}), ...(e.taunt ? { taunt: true } : {}), ...(e.stealth ? { stealth: true } : {}),
     // 潛行沒寫 breaks_on 是「他打出一擊就結束」（M7-DD7）；寫 [] 是做什麼都不結束
     ...(e.breaks_on ? { breaksOn: [...e.breaks_on] } : e.stealth ? { breaksOn: [STATUS_BREAK_ATTACK] } : {}),
+    ...(e.no_tags ? { noTags: [...e.no_tags] } : {}), ...(e.cannot_target_source ? { cannotTargetSource: true } : {}),
+    ...(e.mod_tags ? { modTags: Object.fromEntries(Object.entries(e.mod_tags).map(([key, v]) => [key, [...(v ?? [])]])) } : {}),
   }
 }
 
-/** 一個狀態這一筆的某一種修正：自己的 data 蓋掉資料的預設，再照層數乘（照層數乘的狀態；M7-DD1）。 */
-export function statusMod(rule: BattleStatusRule | undefined, status: BattleStatus, kind: ModKind): number {
+/** 這個單位身上有沒有帶 revealed 記號的狀態（0km-W1 G6-i）：有的話他的細節對另一方攤開（shown.ts 的 shownBattle）。 */
+export function statusRevealed(content: ContentRegistry, u: Pick<BattleUnit, 'statuses'>): boolean {
+  return u.statuses.some((s) => statusRuleOf(content, s.id)?.tags?.includes(STATUS_REVEALED_TAG))
+}
+
+/**
+ * 一個狀態這一筆的某一種修正：自己的 data 蓋掉資料的預設，再照層數乘（照層數乘的狀態；M7-DD1）。
+ * tags 給了而且資料的 mod_tags 限定了這一種（0km-W1 G6-g）：限定的標籤有一個在 tags 裡才算，不然是 0（run.mods 一律給 tags，沒帶標籤的問法就不算）。
+ * 沒給 tags 的不看限定（畫面列數字用）
+ */
+export function statusMod(rule: BattleStatusRule | undefined, status: BattleStatus, kind: ModKind, tags?: readonly string[]): number {
+  const need = rule?.modTags?.[kind]
+  if (need && tags && !need.some((t) => tags.includes(t))) return 0
   return (status.data?.[kind] ?? rule?.mods?.[kind] ?? 0) * stackMult(rule, status)
 }
 
@@ -1043,6 +1102,20 @@ export interface WeaponClassEntry extends ContentEntry {
   skill: string
   /** 一槍花的行動點（狙擊槍 3）；沒寫照行動表 */
   ap?: number
+  /** 範圍（0km-W1 G3）：{ cells: 2 }（目標與相鄰的一格）或 { cells: 3 }（目標與左右兩格）。重武器的原型 heavy 寫 2（COMBAT_SYSTEM 第 5 節） */
+  area?: { cells: 2 | 3 }
+}
+
+/** 範圍能寫的格數（BattleWeapon.area.cells）：2 是目標與相鄰的一格、3 是目標與左右兩格。 */
+export const AREA_CELLS = [2, 3] as const
+
+/** 範圍寫得對不對（weapon_class 的 area、其他給 BattleWeapon.area 的地方共用）：{ cells: 2 | 3 }。 */
+export function areaProblems(v: unknown, at = 'area'): string[] {
+  if (!isRecord(v)) return [`${at} 要是 { cells: 2 } 或 { cells: 3 }`]
+  const p: string[] = []
+  for (const key of Object.keys(v)) if (key !== 'cells') p.push(`${at}.${key}：不認得的鍵（只有 cells）`)
+  if (!(AREA_CELLS as readonly unknown[]).includes(v.cells)) p.push(`${at}.cells 要是 2（目標與相鄰的一格）或 3（目標與左右兩格）`)
+  return p
 }
 
 export function registerWeaponClassKind(content: ContentRegistry): void {
@@ -1063,6 +1136,7 @@ export function registerWeaponClassKind(content: ContentRegistry): void {
       if (!['body', 'reflex', 'tech', 'intellect', 'resolve', 'charm'].includes(e.attr as string)) p.push('attr 要是屬性的 id')
       if (!isText(e.skill)) p.push('要有 skill（基本功的 id）')
       if (e.ap !== undefined && !(int(e.ap) && e.ap >= 1 && e.ap <= 4)) p.push('ap 要是 1～4')
+      if (e.area !== undefined) p.push(...areaProblems(e.area))
       return p
     },
     refs: (e) => [['skill', e.skill]],
@@ -1084,6 +1158,8 @@ export interface WeaponBuild {
   mag?: number
   traits?: string[]
   item?: string
+  /** 範圍：蓋掉類型的（設計圖、構裝自己寫的；0km-W1 G3） */
+  area?: { cells: 2 | 3 }
 }
 
 /** 槍管的等級骰（COMBAT_SYSTEM 第 5 節；BALANCE 2.1 節）：決定傷害的零件是 III 級 +1 顆、IV 級 +2 顆、V 級 +3 顆。敵我共用。 */
@@ -1098,10 +1174,12 @@ export function weaponFromClass(content: ContentRegistry, classId: string, b: We
   if (!c) throw new Error(`沒有 ${classId} 這種武器的類型`)
   const extra = b.extraDice ?? 0
   const mag = b.mag ?? c.mag
+  const area = b.area ?? c.area
   return {
     id: b.id ?? c.id, name: b.name ?? c.name, class: c.id, dice: c.dice + extra, ...(c.far ? { far: { beyond: c.far.beyond, dice: c.far.dice + extra } } : {}),
     flat: b.flat ?? 0, type: b.type ?? c.type, range: [...(b.range ?? c.range)] as [number, number], pierce: c.pierce + (b.pierce ?? 0), hit: b.hit,
     attr: c.attr, skill: c.skill, ...(mag ? { mag: { now: mag, max: mag } } : {}), coverMult: c.cover_mult,
     traits: [...new Set([...c.traits, ...(b.traits ?? [])])], ...(c.ap ? { ap: c.ap } : {}), ...(b.item ? { item: b.item } : {}),
+    ...(area ? { area: { cells: area.cells } } : {}),
   }
 }

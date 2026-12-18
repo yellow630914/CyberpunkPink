@@ -119,7 +119,10 @@ export function decayChanges(k: Kernel, state: GameState, force = false, run?: P
   for (const id of partyOf(state)) {
     if (!force && state.actors[id]!.load <= 0) continue
     const extra = k.stats.hasStat(stat) ? Math.floor(k.stats.stat(state, id, stat)) : 0
-    const dec = Math.max(0, rules.decay + extra)
+    // 感載消退的百分比（衍生數值 decay_pct，藥功能定義；0km-W13）：−50 減半、−100 不消退；負的向下取整、正的向上取整
+    const pct = k.stats.hasStat('decay_pct') ? k.stats.stat(state, id, 'decay_pct') : 0
+    const base = Math.max(0, rules.decay + extra)
+    const dec = pct === 0 ? base : Math.max(0, pct < 0 ? Math.floor((base * (100 + pct)) / 100) : Math.ceil((base * (100 + pct)) / 100))
     if (dec > 0) out.push({ op: 'actor.track', id, track: 'load', delta: -dec })
   }
   return out

@@ -394,6 +394,36 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
 - 部分道具給節奏加成（寫在道具的資料裡）：加成越大，通常感載累積越快，兩邊互相取捨；不寫的道具只有感載。
 - 道具的名稱、價錢、數值等資料等內容匯入時再列進 [ITEMS](../gear/ITEMS.md)，格式照 DATA 3.3 節；這裡只寫規則。道具的 `solo` 欄位預設是可以。
 
+**成人道具多出來的寫法與狀態的新鍵**（0kn-S2；格式在 DATA 3.3 節 `scene`，ITEMS 7.3 節是道具的目錄；這裡只寫引擎怎麼讀）
+
+道具的 `scene` 開放夜課技能現成的寫法，不另外發明語言：
+
+| 寫法 | 例子（`scene` 裡） | 怎麼算 |
+|---|---|---|
+| `fit_if` | `on_use: { fit: 4, fit_if: [{ when: [{ kind: 'not', of: { kind: 'scene_vs_tag', tag: 'tg_pain' } }], fit: -6 }] }` | 條件成立時用出去的契合改成 fit（對方是 vs） |
+| `limit` | `limit: { scene: 1, round: 1 }` | 每場、每回合最多幾次，用過就擋並說原因 |
+| `once_per_target` | `once_per_target: true` | 這一場對每個對象只能用一次 |
+| `targets` | `targets: 2`（要寫兩個以上的 `my_part`） | 一次接兩個不同的人，各受到用出去的那一下 |
+| `by_target` | `their_part: 'by_target'` | 接對方哪個部位由對方選（他最敏感、碰得到的那一個） |
+| `part_bonus` | `part_bonus: [{ at: 'chest', their_load: '1d3', fit: 1 }]` | 用過之後，連到那個部位的連接每回合多一份骰與契合 |
+| `use: 'item'` | `{ use: 'item', ap: 1, on_use: { fit: 4 }, effect: { fx: [...] }, self_ok: true }` | 不建立連接：用出去的那一下加效果落在一個對象身上 |
+| `use: 'active'` | `{ use: 'active', ap: 1, to: 'circle', effect: { circle_fit: 2 } }` | 不建立連接；`to` 是 `circle`（這一圈的人）、`links`（連著的人）、`self`、`target` |
+
+`effect` 的鍵（`circle_fit`、`linked_fit`、`linked_load`、`goal`、`reveal`、`afterglow`、有回合數的 `fx`……）照夜課（第 10.5 節）。`mark`、`favorite`、`their_next_restrain` 與 `on_use` 的 `afterglow`、`service`、`reveal` 道具仍然不收。不建立連接的用法不收 `state` 與部位的增減，要留狀態的道具寫成沒有部位的連接用法（`ap`、`on_use`、`state`）。群播耳機「說話對象是整圈」先近似成 `circle_fit`。
+
+**狀態**（ITEMS 7.3 節規則 1；`scene.state`，戴著的人身上最多三個）的新鍵都只在有寫時才有：
+
+| 鍵 | 例子 | 怎麼算 |
+|---|---|---|
+| `per_round` | `state: { id: 'hung', per_round: { fit: 1, goal: 5, load: 2, if: 'watched' } }` | 每回合結算一次：`fit` 落在戴著的人和放狀態的人那一對上（放的人不在這一圈或就是他自己：戴著的人和這一圈每個別人）、`goal` 是目的的進度、`load` 是戴著的人自己的感載（負的減輕）；`if: 'watched'` 只在有人在看時算 |
+| `no_receive` | `no_receive: true`（`blocks` 全部）或 `no_receive: ['chest']` | 那些部位別人也接不上來（原因：「○○的胸被鎖住了，接不上去」）；已經接上的連接不斷 |
+| `no_talk` | `no_talk: true` | 戴著的人不能說話（說話與說話的技能都灰掉） |
+| `hold_below` | `hold_below: 3` | 戴著的人的感載最多到上限前 3 點，再多也擠不上去，不會高潮；放行（拿掉狀態）的那一下立刻高潮（疊餘韻、疊滿失神，照 3.5 節第一點）。這個狀態不必寫 `load_mult` |
+| `self_remove` | `self_remove: false` 或 `self_remove: 0` | 戴著的人自己拿掉要幾點行動點；沒寫是 1；`false` 是自己拿不掉；放狀態的人自己放在自己身上時不受限 |
+| `lock_dc` | `lock_dc: 13` | 鎖的 DC：放狀態的人以外的人要拿掉它，要過一次機械（技術屬性）的檢定；沒過行動點照花、狀態還在 |
+
+**拿掉狀態**是一個行動（`{ kind: 'unstate', state: <狀態 id>, target?: <戴著的人> }`，沒給 `target` 是自己；列表上叫「拿掉狀態」，場上有狀態時才列）：自己拿花 `self_remove` 點（預設 1），幫別人拿花 1 點；拿的人要在這一圈裡，不用先有接觸。拿掉之後 `blocks`、`load_mult`、`per_round` 等都跟著沒有。之後「掛載」的解開沿用這個行動。對方（NPC）的一步目前不會主動拿掉狀態，AI 的合法行動清單也還沒有它。
+
 **入口**
 
 - 住處的「紓解」：回到住處，花一個時段自己一個人，開一場單人；不要求有觀眾（[DOWNTIME](DOWNTIME.md) 的家園）。
@@ -442,8 +472,12 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
   - 第 7、8 條：開關 `no_intimacy_anchor`、`afterglow_none`。
   - 第 9 條：調校寫 `target: ally`。帶潛 `{ check: { tags: ['carry'] }, amount: 2 }`；機甲 `{ check: { skills: ['piloting', 'sync'] }, amount: 2, if: [{ kind: 'mech_active' }] }`；搭檔 `{ mod: 'hit', amount: 2, if: [{ kind: 'ally_near', who: '$target' }] }`。
   - 第 10 條：開關 `partner_overload`。
+  - 忠犬的反面（0km-W11；[0km-plan](../../dev/work/0km-plan.md) 3.7）：忠犬原型「他倒下時你的下一回合少 1 點行動點」是開關 `partner_down`（指定的人倒下，也就是 down 或 burnout 的那一刻，帶著它的人身上掛 `ap_minus_1`；制伏、投降、逃走不算；要寫 `target`）。牆內版「他死了或背叛時沉溺大漲」沒有「死亡」可以讀，近似成開關 `partner_lost`（要寫 `target`）：指定的人因為忠誠太低離開名冊時沉溺一次加 20 點（暫定）；劇情上的死亡寫在事件的結果裡。
+  - 靜水原型的兩句（0km-W11）：「同步檔位上限 −1 級」寫 `cons: [{ mod: 'sync_cap', amount: -1 }]`（內海戰鬥的檔位上限修正；和 `no_full_sync` 的「最高到深檔」是兩句分開寫的兩件事，兩個都有）。「安靜的地方短休一次排掉一層餘韻」不另外做：喘口氣（短休）本來就把隊上每個人的感載與餘韻全消，比排一層更多，不判斷地方安不安靜。
+  - 冰后原型「制伏溺感者的格鬥 +2」（0km-W11）：寫成 `{ check: { tags: ['subdue'], vs: ['sink_edge'] }, amount: 2 }`（0km-FU1）：對象的單位標籤帶 `sink_edge`（資料沉溺 80 以上，溺感邊緣；已經過線的溺感者本來就在其中）才算；對象不是溺感者的制伏不加。
+  - 開場狀態（0km-FU1，被動效果 `{ battle_status }`，開打時核心統一掛）：忠犬原型「和他同一場時每回合第一次換位不花行動點」寫 `{ battle_status: 'loyal_carrier' }`（每回合開始拿一次免費換位）、渴求原型「每場第一次過載退 2 點行動點」寫 `{ battle_status: 'craving_refund' }`（到下次過載結束、結束時退 2 點）。
   - 反面一律寫在 `cons`：調校裝不穩（`requires` 不成立）時正面不算、反面照算。開關裡只有 `guard_target` 是正面。
-  - 原型版的「裝著時沉溺的下限 +2」寫 `cons: [{ stat: 'sink_floor', amount: 2 }]`：裝上去的那一刻沉溺不到新的下限就抬上去（和裝義體一樣，不算「上升」）；拆掉之後下限回來，沉溺不動。渴求・Endless 的「沉溺每週 +2」寫 `cons: [{ stat: 'sink_weekly_gain', amount: 2 }]`：每跨過一個週一 06:00，沉溺加上這個衍生數值的量（開關 `sink_weekly` 等於 +1，兩個都寫就是 +3）。「每場第一次過載退 2 點行動點」還沒有寫法（等 M7-skill-mech-a 的過載掛點；M7-small-5，[ADR 0060](../../dev/adr/0060-場景做完再接續-origin-then-chain到戰敗事件-沉溺下限與每週上升-委託的on_done.md) 第四節）。
+  - 原型版的「裝著時沉溺的下限 +2」寫 `cons: [{ stat: 'sink_floor', amount: 2 }]`：裝上去的那一刻沉溺不到新的下限就抬上去（和裝義體一樣，不算「上升」）；拆掉之後下限回來，沉溺不動。渴求・Endless 的「沉溺每週 +2」寫 `cons: [{ stat: 'sink_weekly_gain', amount: 2 }]`：每跨過一個週一 06:00，沉溺加上這個衍生數值的量（開關 `sink_weekly` 等於 +1，兩個都寫就是 +3）。「每場第一次過載退 2 點行動點」見上面的開場狀態 `craving_refund`（0km-FU1；M7-small-5，[ADR 0060](../../dev/adr/0060-場景做完再接續-origin-then-chain到戰敗事件-沉溺下限與每週上升-委託的on_done.md) 第四節）。
   - 拔不掉的調校（渴求・Endless）：結局效果在裝上之後再寫 `tuning_fuse { id: tn_craving_proto, to: tn_craving, dc: 22 }`。焊死的調校卸不下、也不會被擠掉；調校診所可以付錢、花時間，由主角擲義體學把它換成 `to`（價錢 450、120 分鐘，暫定）。劇情要拿掉時，效果 `tuning_remove` 照樣拿得掉。
 - 每一種調校在牆外都有一個原型：調校是流竄 AI 被馴化、被企業包裝過的版本（[NPCS](../world/NPCS.md) 第 8 節）。從流竄 AI 那裡可以拿到對應調校的「原型版」——更強，也把沉溺推得更高。
 - 每個調校用久了，會解鎖三到四個進階的效果。這些效果寫成特質（[CHARACTER](CHARACTER.md) 第 5 節），不另外做一棵樹。
@@ -823,3 +857,82 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
 - 有的效果有回合數（媚香三回合、照那本來演四回合）；有的留到場景以後（落款：之後兩個人每一場開場契合多一點；借過一下：評價最高時可以把你記成對方最喜歡的人）。
 - 體位也可以有每回合的效果（膝上的上位契合 +1、抱起來的 A 自己感載 +1）與換進去的條件（靠牆只在公共場所或場所外）。
 - 反應自動用上、不問玩家；NPC 沒有 AI 時自動的一步只用連接的技能與三個基本接觸（3.5 節第五點「對方的一步」；說話、主動、姿態、道具交給 AI 決定）。數字都是暫定，平衡時整批調。
+
+### 10.6 場景被動的第三個來源：戴著的飾品（0kn-S3）
+
+共鳴與被動技能之外，**戴在飾品格的飾品**也能給成人場景的被動（ITEMS 7.3 節那一批項圈、鈴鐺、鏈、穿孔）。寫法沿用，不另外發明新鍵：
+
+- 飾品寫 `scene_passive`，格式和共鳴、被動技能的 `scene` 一樣（DATA 3.1 節）：`opening`（可帶 `when`，條件看對方，例：對方有「聲音」標籤）、`per_round`、`link_bonus`、`first_link_fit`、`keep_extra_links`、`load_cap`、`rules`，以及觸發 `on`（克制、高潮、說話……）。同一套結算、每個人各算各的，兩件一起戴就相加。
+- **戴著才算**：拿下來、放在背包裡的不給。單人的場景照共鳴的規則（只收落在自己身上的與看觀眾的）。
+- 條件的方向：`scene_vs_*` 都是「對方」。`scene_vs_contracted` 是對方是契約人（身分 `bound`），所以持約人戴的鑰匙、戒指能用；被約的人戴的項圈要看「對方是持約人」，目前沒有這個條件，近似成無條件或看 `scene_vs_favorite`。「拿鑰匙的人」近似成 `scene_vs_favorite { is: me }`（對方最喜歡的人是你）。
+- **用某部位建立連接時一次性加契合**（H 類，原案 `on_link`）**沒有做**：近似成 `link_bonus`（那個部位的連接每回合持續加）或 `first_link_fit`（這一場第一條有持續效果的連接，持續的契合多 n）。
+- **預裝的道具**（ITEMS 7.3 節規則 2）還沒有「裝上了」的紀錄，所以現在只認戴在飾品格的；預裝的機制做好時用同一個掛點 `scene.passives` 回答。
+- 部位的敏感度：飾品寫 `part_sense`（穿孔），戴著時經掛點 `scene.body` 加在那個部位的敏感度上（和義體、調校的回答相加）。`{ pick: n }` 表示部位由對方選，**近似成這個人最敏感的部位**（修正最高的那個，一樣高取清單裡前面的）；成人道具 `scene.part_sense` 也能寫 `pick`，落在被用到的人身上。
+- 實作：features/scene 宣告掛點 `scene.passives`，features/gear 回答戴著的飾品（`gear/scene.ts`）；場景不 import 裝備。載入時 `scene_passive` 與 `part_sense` 查格式，寫錯整包載不進來。
+
+### 10.7 掛載：掛在身上的道具（0kn-S4）
+
+ITEMS 7.3 節那些「掛在身上」的道具（項圈、貞操鎖、遙控跳蛋、獸耳尾巴）用同一個寫法：**掛載是道具連接多幾個性質，不是新系統**。道具的 `scene` 多寫一個 `mount`，其餘（`my_part`／`as_part`、`their_part`、`on_use`、`link`）照道具的連接寫。技能不收；要有 `my_part` 或 `as_part`；不能搭 `targets`、物件的 `double`。
+
+```json
+"scene": { "ap": 1, "my_part": ["hand_l"], "their_part": ["chest"], "on_use": { "their_load": "1d6", "fit": 2 }, "link": { "their_load": "1d3", "fit": 1 },
+           "mount": { "lock_dc": 13, "key": "it_key_collar", "grants": ["beast"], "upkeep_per_use": 5, "drop_on_climax": true } }
+```
+
+`mount` 寫 `true`（只有性質一到三）或下面這幾個鍵（全是選填）：
+
+| 鍵 | 格式 | 一行的例子 | 意思 |
+|---|---|---|---|
+| `lock_dc` | 1～40 的整數 | `{ "lock_dc": 13 }` | 鎖著；放的人與持鑰匙的人以外，解開要過一次機械（技術）的檢定，沒過行動點照花、東西還在 |
+| `key` | 物品 id（載入時要查得到） | `{ "key": "it_key_collar" }` | 鑰匙；主角背包裡有它，解開免檢定。只有 `key` 沒有 `lock_dc` 的鎖，沒鑰匙就解不開 |
+| `grants` | 標籤的陣列 | `{ "grants": ["beast"] }` | 掛著時給戴的人的標籤，經掛點 `scene.grants` 讓 `wearing`、`beast`（`scene_vs_beast`）看得到 |
+| `upkeep_per_use` | 1 以上的整數 | `{ "upkeep_per_use": 5 }` | 每次用出扣這麼多現金（不夠就扣到沒有）；預裝接回不收 |
+| `drop_on_climax` | `true` | `{ "drop_on_climax": true }` | 戴的人高潮時掉下來；沒寫就不拿掉 |
+
+另外兩個道具頂層的旗標（0ic 就有）：`remote: true`（遙控）與 `preinstall: true`（預裝，只是記著）。
+
+**性質**
+
+1. **不佔手**：連接是「放的人的 `my_part` 接戴的人的 `their_part`」，但**只佔戴的人那一端**；放的人的手放開了就能做別的事（同一隻手可以接著掛載再接別的連接），也不算「碰到彼此」（放的那一下才算）。同一個人的同一個部位再掛別的，舊的換掉；同一件道具再用一次，換成新的。
+2. **換體位不斷**：切換體位、換圈、叫人、失神退出都不影響已經掛著的；戴的人不在展開的這一圈時，掛載先睡著（不結算、畫面不列），他回來又生效。精簡版切換體位也不「重接」。
+3. **每回合照常**：持續值（`link`）和一般連接一樣每回合結算，落在戴的人身上；放的人不在這一圈時，自己那一份算在戴的人身上。
+4. **帶出場**：場景結束時，戴的人身上還掛著的東西存在 `actor.ext.scene_mounts`（`[{ item, by, mine, theirs }]`；不放在夜課的 `actor.ext.scene` 裡，夜課整份重寫時才不會洗掉）。場外是「狀況」：角色卡列出來、可以解開，**場外每天的效果先不做**，只記錄與顯示。
+5. **預裝**：下一場開場（或換圈、被叫過來時）自動接回，**算用出一次、0 行動點**：道具的基本效果（`on_use`）照算一次，不記次數、不耗用、不收保養。放的人還在這一圈就算他放的，不在就算戴的人自己。道具資料沒了、戴的人少了那個部位的，原樣留在身上，結束時寫回。玩家自己在開場選「預裝」這件事先不做（頂層的 `preinstall` 只記著）。
+6. **上鎖與解開**：解開沿用行動 `unstate`，不寫 `state`、改寫 `link`（掛載連接的 id；戴的人是那條連接的 `to`）：1 行動點，自己或別人的都行。放的人與主角背包有 `key` 的人免檢定；其他鎖著的過機械檢定（`lock_dc`）；只有 `key` 的鎖沒鑰匙擋下並說要哪把。場外（角色卡）用 `unmountDraft`：有鑰匙免檢定、1 分鐘；沒有鑰匙擲一次機械檢定、10 分鐘（每次嘗試計數 `mount_try:<人>:<物品>` 加一，骰子用途 `mount/<人>/<物品>/<第幾次>`，同種子同結果）；場景進行中要在場景裡解開。
+7. **帶標籤**：features/scene 回答掛點 `scene.grants`（`[{ id, tags }]`，場景裡看連接、場外看帶出場的紀錄）；gear 的 `wearing`（沒限定 `slot` 的子句）與 cyberware 的 `beast` 只認名字去問，不 import 場景。`scene_skin` 沒接（近似：要它再另外寫）。
+8. **高潮**：預設不拿掉；`drop_on_climax: true` 才在戴的人高潮時掉下來（那一句寫在報告裡）。
+9. **遙控 `remote: true`**：近似成「**不必同圈**」：這件道具可以直接對別的（不展開的）圈的人用，花行動點與背包、需要的條件照舊，不看體位與部位；用出去的那一下照那個圈每回合的算法落在他身上（感載照他的敏感度、高潮與餘韻照圈的規則），那一圈的契合加道具的 `on_use.fit`。不建立連接、不掛上去。
+
+**畫面**：場景裡，戴的人那一格部位標出掛著的東西、角色卡多一列「掛著」（名字・鎖著）、連接列標「掛著」，行動「拿掉狀態」多出「解開「名字」」的選項；角色卡的成人分頁列出每個人帶出場的東西、鎖與鑰匙、標籤與「解開」（要 store 接上 `scene.unmount`）。
+
+**差在哪（沒做）**：場外每天的效果；玩家開場自己選預裝；遙控不建立連接（不是「放在對方身上、對方走到哪都生效」）；`scene_skin` 讀 `grants` 的 `skin`（0km-AP）；NPC 的一步不會主動解開；鑰匙只有主角的背包算（NPC 沒有背包）。
+
+### 10.8 道具剩下的引擎近似：連接的特殊規則、鏡頭、場後效果、搖鈴（0kn-S5）
+
+ITEMS 7.3 節剩下沒有對上的幾條，用幾個選填的鍵近似；**都是資料鍵，不是新系統**（道具的 `scene` 頂層，或 `scene.state` 裡）。原則：盡量近似、能用狀態就用狀態、不往外展開。真正的道具資料由資料工單寫；引擎測試用自帶的假道具。
+
+| 位置 | 鍵 | 一行的例子 | 意思 |
+|---|---|---|---|
+| `scene` | `break_load` | `{ "break_load": "1d3" }` | 連接**斷開那一下**，戴的人（連接的 `to`）多受這麼多感載。被別的連接換掉、拔出來（解開掛載）、換體位、換位置、高潮掉下來、放的人退出都算；換圈不算。要有 `link` |
+| `scene` | `watched_up` | `{ "watched_up": true }`（升一級）或 `{ "watched_up": 2 }`（1～3 級） | 有人在看時，這件道具連接每回合的骰（`their_load`、`my_load`）升級：1d6→1d8（骰面照 2、3、4、6、8、10、12、20 往上一格）。「有人在看」＝ `s.audience`、鏡頭開著、錄影開著，或這一圈三個人以上（和共鳴的 `watched` 條件同一個判斷）。要有 `link` |
+| `scene` | `misfire` | `{ "misfire": { "sides": 6, "load": "2d6", "first_only": true, "repair": 100 } }` | 用出時擲 1d`sides`，**自然 1 就短路**：連接不建立、已經掛著的這件的連接拿掉、雙方各受 `load`（沒寫就沒有）、這一場不能再用；`repair` 記進這一場的保養費（現金）。`first_only: true` 只在這一場第一次用出時擲 |
+| `scene` | `call_free` | `{ "call_free": true, "needs": [...] }` | 搖鈴：主角背包裡有、它的 `needs` 對被叫的人成立時，「叫別圈的人」**免說話檢定**（算成功、寫「你搖了「X」…」）；不成立或沒有就照舊檢定 |
+| `scene.state` | `camera` | `{ "id": "lens", "camera": true }` | 鏡頭開著：算有人在看（`watchedNow`、掛點 `audience` 回答第 0 級、核心的 `watched` 條件）、也算錄影開著（結果與畫面的 `recording: true`）。失神退出的人身上的不算 |
+| `scene.state` | `after` | `{ "after": [{ "kind": "condition", "id": "cd_tired", "hours": 24 }] }` | 場景結束時套用的效果（`k.effects` 註冊的種類：`condition`、`addiction`、`bridge`、`highlight`、`heat`…；沒有人註冊的種類和結算時一樣略過）。狀態拿掉了就不套用。載入時查格式 |
+| `scene.state` | `after_to` | `{ "after_to": "by" }` | `after` 落在誰身上：沒寫是戴的人（狀態在誰身上）；`"by"` 是放狀態的人（多半是主角） |
+| `scene.state` | `grants`、`grants_to` | `{ "grants": ["tag:tg_doll"] }`、`{ "grants": ["skin", "style:vtuber"], "grants_to": "by" }` | 有這個狀態時，戴的人（`grants_to: "by"` 是放狀態的人）**算帶著**這些標籤，讓夜課的條件認得（0km-AP；見下「M 算數的標籤」）。`style:@pick` 換成放的人那件道具實例資料裡選的風格（`style_pick`）。載入時查格式 |
+| `scene.effect.fx` | `{ "kind": "grant", "tag": … }` | `{ "kind": "grant", "on": "self", "tag": "beast" }` | 有回合數的效果多一種：算帶著一個標籤（沒寫 `rounds` 是整場）。給 `use: "item"` 的道具與夜課主動技能用 |
+| 飾品 `scene_passive` | `grants` | `{ "grants": ["skin"] }` | 戴著時算帶著這些標籤（共鳴與被動技能的 `scene` 也收） |
+
+**各類怎麼近似**
+
+- **J 其餘**：斷開加感載、有人在看升骰、自然 1 短路各是一個鍵（上表）。短路是「這一場壞了」，場外的「送修」只近似成 `repair` 的現金。
+- **N 鏡頭與直播**：`camera: true` 的狀態同時是「有人在看」與「錄影開著」。**直播** 近似成「有人在看＋場後熱度」：`{ "camera": true, "after": [{ "kind": "highlight", "amount": 2 }] }`——`highlight` 是 live 已經註冊的效果種類，沒有開著的直播就略過，scene 不 import live。畫面：角色卡的「鏡頭・開著」標記（`PersonView.states[].camera`、`SceneView.recording`）。錄影開著的那一場，結束時媒體多記一則「場景裡的鏡頭」的紀錄（固定機位、主角拍、品質上限 1，大家都看得到所以算同意；[MEDIA](MEDIA.md) 2.2、2.3 節，0km-FU2）。
+- **M 算數的標籤**（0km-AP）：標籤的來源有四個——掛載的 `grants`（10.7）、狀態的 `grants`、有回合數的 `grant`、飾品與共鳴的 `grants`；條件判斷處（`Play.grantsOf`）統一讀「本來就有，或標籤給了」。認得的標籤：`beast`（條件 `beast`，蹭蹭）、`skin`（條件 `scene_skin`，用這個聲音叫你）、`tag:<傾向標籤>`（條件 `tendency_tag`，聽你擺佈的對象是 `tag:tg_doll`）、`style:<風格>`（條件 `style`、`skin_style` 與「風格一致」，看我穿這樣）。「身上帶著一套別的服裝」（變身、換裝）沒有場景裡的條件讀，不做。
+- **O 狀態帶的場後效果**：`after`（例：隔天第一次檢定 −1 ＝ `condition`、成癮 +10 ＝ `addiction`、馴化 +10 ＝ `{ "kind": "bridge", "param": "docility", "amount": 10 }`）。
+- **Q 被回報**：不是新機制，就是 `after` 的 `condition`：`{ "after": [{ "kind": "condition", "id": "cd_reported", "hours": 24 }], "after_to": "by" }`，資料列 `cd_reported` 帶 `effects: [{ "stat": "net_trace_start", "amount": 5 }]`、`duration: { "hours": 24 }`；下一次潛入起始追蹤度由 abilities 的 `net_trace_start` 讀到 +5。
+- **S 搖鈴、口塞、監聽頸圈**：搖鈴是 `call_free`（上表）；口塞用 S2 的 `no_talk` 狀態（沒有新的鍵）；監聽頸圈「別人說話時契合 +2」是被動的新觸發 `heard`：`"scene_passive": { "on": [{ "at": "heard", "effect": { "fit": 2 } }] }`（`night_skill` 的 `on.at` 也收 `heard`）。這一圈有別人說話時，其他每個在場的人各觸發一次，對象是說話的人。
+
+夜課技能不收 `break_load`、`watched_up`、`misfire`、`call_free`（成人道具才有）。
+
+**差在哪（沒做）**：直播沒有開著時只有「有人在看」；`watched_up` 的預覽只有連接列（行動預覽仍顯示原骰）；短路不留下「壞掉」的物品狀態，只有這一場不能用與保養費；`heard` 對這一圈所有其他在場的人觸發（不只說話的對象）；新增 `scene_recording` 之類的條件種類沒做（要先寫條件參數 schema）。

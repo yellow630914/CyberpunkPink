@@ -31,6 +31,8 @@ export const DRONE_REC_STAT = 'drone_rec'
 /** 戴在身上的攝影臂的等級（飾品通用格；0～3，只定義、預設 0）：攝影臂（飾品）的被動效果寫 { stat: 'arm_rec', amount: 等級 }，戴著的人就有一個隨身鏡頭（M5-media-cam） */
 export const ARM_REC_STAT = 'arm_rec'
 export const QUALITY_STAT = 'footage_quality'
+/** 一則紀錄自己帶的品質加成上限（hint.quality；live_record_quality 的數值夾 0～2，和 live 一樣；0km-W19） */
+export const RECORD_BONUS_MAX = 2
 export const CAP_STAT = 'footage_cap'
 
 export const ANGLE_KIND = 'footage_angle'
@@ -341,6 +343,8 @@ export interface RecordEntry {
   retracted?: true
   /** 被收回的方式是撤退（轉成素材時品質另外 −1） */
   retreat?: true
+  /** 這一則自己帶的品質加成（0～RECORD_BONUS_MAX；直播收播時 hint.quality 帶進來的 live_record_quality，髮飾麥克風；0km-W19）：轉成素材時加在品質上，照樣被鏡頭等級的上限夾住 */
+  bonus?: number
   /** 內容標籤（成人場景碰過的題材）：轉成素材時帶過去，內容篩選認它 */
   tags?: string[]
   /** 轉成了哪一段素材 */
@@ -505,6 +509,7 @@ function readRecord(id: string, v: unknown): RecordEntry | null {
     marks: [...new Set((Array.isArray(v.marks) ? v.marks : []).filter(isMark))], exclusive: v.exclusive !== false,
     ...((MISSES as readonly unknown[]).includes(v.miss) ? { miss: v.miss as Miss } : {}),
     ...(v.retracted === true ? { retracted: true as const } : {}), ...(v.retreat === true ? { retreat: true as const } : {}),
+    ...(isSafeInt(v.bonus) && v.bonus > 0 ? { bonus: clamp(v.bonus, 0, RECORD_BONUS_MAX) } : {}),
     ...(tags.length > 0 ? { tags } : {}), ...(isText(v.made) ? { made: v.made } : {}),
     pov: readPov(v.pov) ?? legacyPov(), ...(v.legacy === true || v.pov === undefined ? { legacy: true as const } : {}),
     event: isText(v.event) ? v.event : eventOfSource({ kind: v.source.kind, ...(isText(v.source.ref) ? { ref: v.source.ref } : {}) }),
@@ -693,6 +698,7 @@ export function qualityParts(k: Kernel, state: GameState, rec: RecordEntry, rule
   if (minutesNow(state) - rec.at > rules.old_days * DAY) add('紀錄放太久', q.old)
   if (rec.marks.includes('lost')) add('戰敗的畫面', q.lost)
   if (rec.retreat) add('撤退收回的', q.retreat)
+  if (rec.bonus) add('收音的功夫', clamp(rec.bonus, 0, RECORD_BONUS_MAX))
   // 品質最高等於鏡頭的等級（I 級最高 1、V 級最高 5）；聚光燈（footage_cap）讓沒有主播的隊伍最高 3 的那個上限再往上
   const base = clamp(q.cap_base + partyMax(k, state, CAP_STAT), 1, q.cap_max)
   const cap = rec.legacy === true ? base : Math.min(base, clamp(rec.grade, 1, 5))
@@ -778,6 +784,8 @@ export interface RecordHint {
   exclusive?: boolean
   /** 這個地方不准錄 */
   no_rec?: boolean
+  /** 這一則的品質加成（整數，夾 0～RECORD_BONUS_MAX）：直播收播把隊上最高的 live_record_quality 放進來（髮飾麥克風）；轉成素材時加在品質上，仍被鏡頭等級的上限夾住（0km-W19） */
+  quality?: number
   tags?: string[]
   /**
    * 事件或副本給的視角（監視器、別人的 POV 的入口；MEDIA 2.2）：經 recordInit 的事件資料（record.pov）時，多出一個鏡頭（等級 grade、沒寫照規則表），不看錄影的開關與「不准錄」；

@@ -519,7 +519,7 @@ describe('7 資料與存檔', () => {
   it('整個 ui/src 掃 Math.random：只剩彈幕、Hint、直播畫面的抖動、開新局隨機名字', () => {
     const files = import.meta.glob(['../../src/**/*.ts', '../../src/**/*.vue', '!../../src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     const hits = Object.entries(files).filter(([, src]) => /Math\.random/.test(code(src))).map(([f]) => f.replace('../../src/', '')).sort()
-    expect(hits).toEqual(['components/Hint.vue', 'components/combat/Danmaku.vue', 'lib/liveView.ts', 'screens/NewGameScreen.vue'])
+    expect(hits).toEqual(['components/Hint.vue', 'fx/battle.ts', 'fx/domStage.ts', 'fx/live.ts', 'fx/misc.ts', 'lib/defaultArt.ts', 'lib/liveView.ts', 'screens/NewGameScreen.vue', 'screens/TitleScreen.vue'])  // 特效粒子、首頁抽背景（0kl）是視覺
   })
 })
 

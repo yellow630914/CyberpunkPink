@@ -106,7 +106,9 @@ const turnTo = (a: Arena, id: string): BattleUnit => {
 const options = (a: Arena): BattleOptions => battleOptions(a.k, a.state)!
 const opt = (a: Arena, id: string) => options(a).actions.find((x) => x.id === id)
 const ring = (a: Arena): string[] => options(a).actions.map((x) => x.id)
-const ADM = ADMIN_NAMES.map((n) => `adm_${n}`)
+// rewrite、scramble 是程式帶來的新行動（0km-W4，要裝著的駭入程式 admin 欄位寫了名字才有；測試在 0km-W4.test.ts），這裡是不靠程式的那七個
+const BASE_NAMES = ADMIN_NAMES.filter((n) => n !== 'rewrite' && n !== 'scramble')
+const ADM = BASE_NAMES.map((n) => `adm_${n}`)
 /** 做一個行動（走核心的 performAction：花費照核心的算法）；骰面釘死。回傳這一步的每一拍。 */
 const doAct = (a: Arena, who: string, input: BattleInput, dice: number[] = [20]): TimelineBeat[] => {
   const run = a.run([...dice, ...Array(60).fill(10)])
@@ -145,7 +147,7 @@ describe('管理行動的圓環與次數（CYBERSPACE 6.6 節；dev/adr/0018 第
     turnTo(a, 'a1')
     expect(ring(a).filter((id) => ADM.includes(id)).sort()).toEqual([...ADM].sort())
     const ram = [2, 2, 2, 3, 2, 1, 1]
-    ADMIN_NAMES.forEach((n, i) => {
+    BASE_NAMES.forEach((n, i) => {
       const o = opt(a, `adm_${n}`)!
       expect(o.cost).toEqual({ ap: 0, ram: ram[i] })
       expect(o.group).toBe('skill')

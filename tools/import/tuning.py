@@ -75,6 +75,8 @@ def convert(doc_path: str | None = None) -> dict:
             continue
         for g in m['gaps']:
             unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'engine-gap', 'hold': False, 'line': r['line'], 'text': r['name'], 'reason': g})
+        for g in m.get('approx', []):   # 0km-W11：牆內版也可以有近似（忠犬「死了或背叛」）
+            unresolved.append({'kind': 'tuning', 'id': tid, 'class': 'approx', 'hold': False, 'line': r['line'], 'text': r['name'], 'reason': g})
         entries.append(e)
         basis = m.get('basis')
         src[tid] = {'doc': DOC, 'section': f'{SECTION} / {r["name"]}（賣家：{r["seller"]}）', 'line': r['line'],

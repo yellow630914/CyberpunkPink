@@ -12,6 +12,8 @@ import { useUi } from '../stores/ui'
 import { pressE, type HereOption } from '../lib/here'
 import { hereItems } from '../lib/worldView'
 import { SITE_KINDS, alarmText, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
+import ArtBackdrop from '../components/ArtBackdrop.vue'
+import { bgUrl, siteBg } from '../lib/defaultArt'
 import type { Point } from '../data/types'
 import type { QuestMarker } from '@engine/src/features/quest'
 import type { DialogName } from '../stores/ui'
@@ -30,6 +32,12 @@ const router = useRouter()
 const site = computed(() => e.sites.site())
 const area = computed(() => e.sites.area())
 const head = computed(() => siteHeadOf(site.value, area.value))
+/** 地點背景（0kl）：要地或任務區域自己的圖，沒有就用所在區的預設（lib/defaultArt） */
+const artSrc = computed(() => {
+  if (site.value) return bgUrl(siteBg({ kind: 'site', id: site.value.site.id, district: site.value.site.district }))
+  if (area.value) return bgUrl(siteBg({ kind: 'area', id: area.value.area.id, district: area.value.area.district }))
+  return null
+})
 const grid = computed(() => (head.value ? e.sites.grid() : null))
 const sheet = computed(() => (head.value ? e.sites.sheet() : null))
 
@@ -109,7 +117,8 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
 </script>
 
 <template>
-  <div class="screen">
+  <div class="screen" :class="{ 'art-on': artSrc }">
+    <ArtBackdrop :src="artSrc" />
     <StatusBar :title="head ? `${head.kind === 'area' ? '任務區域' : '要地'}：${head.name}` : '地點'" />
     <div v-if="!head" class="empty panel cut pad" data-empty>
       <p>現在不在任何要地或任務區域裡。</p>

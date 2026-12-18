@@ -2,15 +2,17 @@
 // 狀態只經由這幾筆變更改變（invariants 第 1 條）；穿脫的規則在 equip.ts，這裡只擋「寫進去會壞掉」的。
 
 import type { Change, GameState, ItemEntry, Kernel } from '../../core'
-import { clone, countItem, isRecord } from '../../core'
+import { clone, countItem, isRecord, toMinutes } from '../../core'
 import type { Gear, GearGroup } from './model'
 import { isColor } from './dye'
 import { GROUP_SLOTS, OWNER, blueprintOf, clothingStack, gearFromRaw, gearOf, quickCapacity, setSlot, stackOf, sumQty, wearsOnAccessorySlot } from './model'
+import { expiresDays } from './expiry'
 import { quickBlock } from './quick'
 
 type SlotChange = Change & { id: string; group: GearGroup; slot: string; item: string | null }
 type QuickChange = Change & { id: string; items: Array<{ item: string; qty: number }> }
 type CoatChange = Change & { id: string; coat: 'open' | 'closed' }
+type SinceChange = Change & { id: string; item: string; at: number | null }
 type DyeChange = Change & { uid?: string; skin?: string; actor?: string; dye: { primary_color?: string | null; secondary_color?: string | null } }
 
 /** 取出（沒有就補上）角色身上 ext.gear 那份，之後直接改它。 */
@@ -47,7 +49,28 @@ export function installChanges(k: Kernel): void {
       return bp?.kind === 'armor' && bp.covers?.includes(c.slot as never) ? [] : ['這一件不能穿在這一格。']
     },
     apply(state, c) {
-      setSlot(ensureGear(state, c.id), c.group, c.slot, c.item)
+      const g = ensureGear(state, c.id)
+      setSlot(g, c.group, c.slot, c.item)
+      // 有期限的飾品（item.expires_days；0km-W14）：第一次戴上的那一刻起算（之後脫下再戴不重算，褪掉才清掉）。不論經由哪一條路戴上，都在這裡記
+      if (c.group === 'acc' && c.item && expiresDays(k.content.get<ItemEntry>('item', c.item)) > 0 && g.since?.[c.item] === undefined) (g.since ??= {})[c.item] = toMinutes(state.time)
+    },
+  })
+
+  // 有期限的飾品的起算時間：寫入（at 是總分鐘）或清掉（null）。到期褪掉的報告（expiry.ts）用它清
+  k.changes.register<SinceChange>({
+    op: 'gear.since', owner: OWNER,
+    validate(state, c) {
+      const bad = needActor(state, c.id)
+      if (bad.length) return bad
+      if (typeof c.item !== 'string' || !c.item) return ['item 要是物品的編號。']
+      return c.at === null || (typeof c.at === 'number' && Number.isFinite(c.at)) ? [] : ['at 要是總分鐘（有限的數字），或 null（清掉）。']
+    },
+    apply(state, c) {
+      const g = ensureGear(state, c.id)
+      if (c.at === null) {
+        if (g.since) delete g.since[c.item]
+        if (g.since && Object.keys(g.since).length === 0) delete g.since
+      } else (g.since ??= {})[c.item] = c.at
     },
   })
 

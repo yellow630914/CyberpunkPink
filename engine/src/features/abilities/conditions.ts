@@ -2,7 +2,7 @@
 // 只讀戰鬥狀態，不改任何東西。mods 的 when 也用同一組（只看成不成立）。
 
 import type { BattleUnit, BattleView, ItemEntry, UnitRank } from '../../core'
-import { distance, hasStatus, isWounded, meterOf, onField, overloadedIn, statusRuleOf, statusSelectorPhrase, syncGearIndex, tokenMatches, wielded } from '../../core'
+import { audienceOf, distance, hasStatus, isWounded, meterOf, onField, overloadedIn, statusRuleOf, statusSelectorPhrase, syncGearIndex, tokenMatches, wielded } from '../../core'
 
 /** 人氣的量表（features/media 定義；這裡只認名字） */
 const POPULARITY = 'popularity'
@@ -140,6 +140,8 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
     if (at < w.pop_min) out.push(`親衛隊還叫不動這麼多人（人氣要 ${w.pop_min}）。`)
   }
   if (w.in_cover && view.coverOf(u) < 1) out.push('自己要站在有遮蔽的格子才能用。')
+  // 有人在看（0km-W9）：問核心的掛點 audience（直播、成人場景……）；只看我方，敵方沒有觀眾
+  if (w.watched && !(u.side === 'ally' && (u.actor ?? view.state.pc) && audienceOf(view.k, view.state, (u.actor ?? view.state.pc)!) !== null)) out.push('要有人在看（直播中、舞台上或人群中）才能用。')
   if (w.other_exposed && !(other && view.isExposed(other))) out.push('對手要站在暴露的格子才能用。')
   if (w.other_cyber && !((other?.cyber ?? 0) > 0)) out.push('對手要有義體才能用。')
   if (w.other_status !== undefined && !(other && hasStatus(other, w.other_status))) out.push(`對手要帶著${statusName(view, w.other_status)}才能用。`)
@@ -185,6 +187,7 @@ export function needsBlocks(view: BattleView, t: BattleUnit, n: NeedsDef | undef
   if (n.rank && !n.rank.includes(t.rank)) out.push(`只能對${orJoin(n.rank.map((r) => RANK_NAME[r as UnitRank] ?? r))}用（${t.name}是${RANK_NAME[t.rank]}）。`)
   if (n.wounded && !isWounded(t)) out.push(`${t.name}要是重傷（生命低於一半）才能用。`)
   if (n.afterglow !== undefined && t.layers < n.afterglow) out.push(`${t.name}要疊著 ${n.afterglow} 層以上的餘韻才能用（現在 ${t.layers} 層）。`)
+  if (n.afterglow_max !== undefined && t.layers > n.afterglow_max) out.push(n.afterglow_max === 0 ? `${t.name}身上不能有餘韻才能用（現在 ${t.layers} 層）。` : `${t.name}的餘韻要在 ${n.afterglow_max} 層以下才能用（現在 ${t.layers} 層）。`)
   if (n.tag !== undefined && !t.tags.includes(n.tag)) out.push(`${t.name}要帶著「${n.tag}」標籤才能用。`)
   if (n.no_tag !== undefined) {
     const bad = list(n.no_tag).find((tag) => t.tags.includes(tag))

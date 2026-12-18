@@ -1,0 +1,35 @@
+{
+  "of": "effect",
+  "kind": "deck_unslot",
+  "label": "從甲板的槽上拿掉",
+  "help": "把一件構裝（或快駭程式）從這個人甲板的槽上拿掉；不動背包、不花時間，沒裝在槽上就不做事。別的功能用掉背包裡最後一件時用（netrun 燒掉構裝後門鑰匙）。只有內建的來源能給。",
+  "description": "出處：dev/adr/0128 第四節、DATA 7.9 節「構裝的 gate_pass」、dev/work/M7-data-params.md；欄位照 engine/src/features/deck/effects.ts 的檢查函式（0km-FU2）。",
+  "type": "object",
+  "properties": {
+    "item": {
+      "type": "string",
+      "x-cpp": {
+        "label": "構裝",
+        "help": "構裝或快駭程式的 id。",
+        "ref": "construct"
+      }
+    },
+    "who": {
+      "type": "string",
+      "x-cpp": {
+        "label": "誰",
+        "help": "現有角色的 id；沒寫是主角。"
+      }
+    }
+  },
+  "required": [
+    "item"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "deck_unslot",
+      "item": "cs_backdoor_key_1"
+    }
+  ]
+}

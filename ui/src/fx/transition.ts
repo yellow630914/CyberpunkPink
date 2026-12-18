@@ -1,4 +1,4 @@
-import type { FxTransitionCue } from '@engine/src/shell/fx'
+import type { FxTransitionCue } from '@engine/src'
 import type { Box, FxNames, Stage } from './types'
 
 /** 情境轉場（樣品「情境轉場」，不含日夜切換）。進街區落在地圖框（data-fx="map"）中間，其餘蓋整個視窗。 */

@@ -9,7 +9,7 @@ import { isRecord } from '../util/sanitize'
 import { ifProblem, whoProblem } from './effects'
 import { hullWeaponBlock, poolName, sameTarget, wielded } from './field'
 import type { BattleMode, BattleNumbers, ModKind } from './rules'
-import { FLASH } from './rules'
+import { FLASH, statusRuleOf } from './rules'
 import type { BattleRun } from './run'
 import type { UnitRef } from './units'
 import type { BattleToken, BattleTokenSource } from './tokens'
@@ -293,6 +293,21 @@ export function hullBlock(u: BattleUnit, def: Pick<BattleActionDef, 'tags'>): st
   return hullWeaponBlock(u, wielded(u))
 }
 
+/**
+ * 狀態不准做的行動（戰鬥狀態的 no_tags；0km-W1 G6-c）：u 身上有一筆狀態的 no_tags 和這個行動的標籤（actionTags）對上一個，回傳灰掉的原因
+ * 「某某鎖槍中，不能射擊。」；沒事回傳 null。步驟的條件、AI 挑行動、performAction 都問它，和 flashBlock 一樣。input 有給就連 costTags 一起看。
+ */
+export function noTagsBlock(view: BattleView, u: BattleUnit, def: BattleActionDef, input?: BattleInput): string | null {
+  let tags: string[] | undefined
+  for (const s of u.statuses) {
+    const rule = statusRuleOf(view.k.content, s.id)
+    if (!rule?.noTags?.length) continue
+    tags ??= actionTags(u, def, input, view)
+    if (rule.noTags.some((t) => tags!.includes(t))) return `${u.name}${rule.name}中，不能${def.name}。`
+  }
+  return null
+}
+
 /** 問一個數字的修正時帶的情境。 */
 export interface ModQuery {
   kind: ModKind
@@ -482,7 +497,7 @@ export interface BattleHookMap {
    * 處理函式改 backlash（電磁讓回灌升一檔）會算進這一下的回灌
    */
   /** aimed：這一擊算瞄準過（AttackOpts.aimed、武器的 aimed 特性、tags 含 aimed 三者任一）；不是攻擊打出來的（效果直接打的）沒有 */
-  'hull.hit': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; amount: number; type: import('../types').DamageType; part?: string; crit: boolean; aimed?: boolean }
+  'hull.hit': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; amount: number; /** 0km-W15：這一筆比機體剩下的耐久多出來的量（沒有溢出不帶；核心照舊丟掉） */ overflow?: number; type: import('../types').DamageType; part?: string; crit: boolean; aimed?: boolean }
   /** 機體（機甲、構裝體）耐久歸零（hull.hit 之後）：發完核心接著 dropHull(unit, 'break') */
   'hull.break': { run: BattleRun; unit: BattleUnit; by?: BattleUnit }
   /**
@@ -570,6 +585,8 @@ export interface BattleEffectLast {
   crit?: boolean
   downed?: boolean
   overloaded?: boolean
+  /** 上一擊的命中骰是自然 1（0km-W1 G6-a；if: fumble）：noteAttack 只在是的時候寫 true */
+  fumble?: boolean
   ok?: boolean
   dealt?: number
   /** 這一筆做完之後這一串效果都不做（落在好幾個人身上的一筆，每個落點都做完才停） */

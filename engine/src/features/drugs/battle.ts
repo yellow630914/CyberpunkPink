@@ -7,13 +7,17 @@
 //   turn.start            每個自己的回合開始，身上生效的藥（戰鬥外吃的、這一場吃的）的 upkeep_load 加進感載（失去的回合不加）。
 //   斷藥                  帶著狀態 pump_jam 的單位：這一場吃的藥的修正與 upkeep_load 暫停（M4-followups）；戰鬥外吃的藥經 k.passives 進來的那一份，核心的 passives 修正在 pump_jam 時濾掉來源 drug（M4-followups-2 第 1 項）。
 //   onEnd                 這一場吃的每一種寫進角色（成癮、instant、不是「一場戰鬥」型的補上藥效的時間）；身上還在的「一場戰鬥」型的藥記成被這一場接住（撐到喘口氣）。
+//                          「一場戰鬥，或一次潛入」型（duration.until；0km-W13）：不在潛入中的話，這一場結束就收掉（在潛入中的撐到潛入結束，time.ts 的 diveEnded）。
 //                          這一場被重來或回退就不會走到這裡，什麼都沒發生。
+//   修正 decay            被動 stat decay_pct（蜂蜜 −50、海參戰後 −100、犰狳 −25；0km-W13）：自然消退的基礎（現實 2 + mod(意志)、內海是單位的 decay）乘上百分比，
+//                          負的向下取整（少消退）、正的向上取整；其他修正（藥、狀態的 decay 加減）照舊相加，不算進百分比。這一場吃的、戰鬥外還沒生效的藥自己的 decay_pct 也算。
 
-import type { BattleEffectCtx, BattleUnit, Change, Condition, GameState, Kernel, PassiveEffect } from '../../core'
-import { BattleBlocked, PUMP_JAM, isRecord, passiveAmount, unitTag, unitTracks, entryWho } from '../../core'
+import type { BattleEffectCtx, BattleUnit, Change, Condition, GameState, Kernel, ModQuery, PassiveEffect, RollPart } from '../../core'
+import { BattleBlocked, PUMP_JAM, attrMod, entryWho, isRecord, passiveAmount, statusRuleOf, unitTag, unitTracks } from '../../core'
 import type { DrugDef } from './model'
-import { DRUG_OP, EXT, drugDef, isUnbridged, liveDrugs } from './model'
-import { doseResult } from './dose'
+import { DECAY_PCT_STAT, DRUG_OP, EXT, diveActive, drugDef, isLive, isScoped, isUnbridged, liveDrugs, nowOf, writeDrugs } from './model'
+import { doseResult, resolveEffects } from './dose'
+import { endDrugs } from './time'
 
 /** 單位 ext.drugs 的樣子：這一場吃了每一種幾劑。 */
 export interface UnitDrugs {
@@ -48,6 +52,40 @@ const effectsOf = (def: DrugDef): PassiveEffect[] => [...def.effects, ...def.sid
 /** 這個單位身上這一種藥的效果在戰鬥外已經生效了（k.passives 已經算進去）：這一場吃的不能再算一次（同一種不疊加）。 */
 const alreadyLive = (state: GameState | undefined, u: BattleUnit, id: string): boolean => !!state && !!u.actor && !!state.actors[u.actor] && liveDrugs(state, u.actor).includes(id)
 
+/**
+ * 這個單位現在的感載消退百分比：角色身上的衍生數值 decay_pct（戰鬥外生效的藥、戒斷、別的來源）加上這一場吃的、戰鬥外還沒生效的藥自己給的。最少 −100。
+ * 沒有角色的單位（敵人）是 0。
+ */
+function decayPctOf(k: Kernel, state: GameState | undefined, u: BattleUnit): number {
+  if (!state || !u.actor || !state.actors[u.actor]) return 0
+  let pct = k.stats.hasStat(DECAY_PCT_STAT) ? k.stats.stat(state, u.actor, DECAY_PCT_STAT) : 0
+  const ext = unitDrugs(u)
+  if (ext && !jammed(u)) {
+    const unbridged = unitUnbridged(state, u)
+    for (const id of Object.keys(ext.taken)) {
+      if (!(ext.taken[id]! > 0) || alreadyLive(state, u, id)) continue
+      const def = drugDef(k, id)
+      if (!def || (def.needs_bridge && unbridged)) continue
+      for (const eff of effectsOf(def)) {
+        if (!('stat' in eff) || eff.stat !== DECAY_PCT_STAT || !holds(k, state, u, eff.if)) continue
+        pct += passiveAmount(eff, state, u.actor, unitTracks(u))
+      }
+    }
+  }
+  return Math.max(-100, pct)
+}
+
+/** 修正 decay 的一筆：自然消退乘 decay_pct（少消退是負的）。沒有百分比、或本來就消退 0 是 null。 */
+function decayPart(k: Kernel, q: ModQuery): RollPart | null {
+  const u = q.unit
+  const pct = decayPctOf(k, q.view.state as GameState | undefined, u)
+  if (pct === 0) return null
+  const natural = Math.max(0, q.view.mode.decayStat ? q.view.n.decayBase + (u.decay ?? 0) : q.view.n.decayBase + attrMod(u.attrs.resolve ?? 10))
+  if (natural === 0) return null
+  const scaled = pct < 0 ? Math.floor((natural * (100 + pct)) / 100) : Math.ceil((natural * (100 + pct)) / 100)
+  return scaled === natural ? null : { label: pct < 0 ? '感載消退變慢' : '感載消退變快', value: scaled - natural, source: 'drug' }
+}
+
 function takeOp(k: Kernel, ctx: BattleEffectCtx, e: Record<string, unknown>): void {
   const { run } = ctx
   const u = ctx.unit
@@ -69,6 +107,8 @@ function takeOp(k: Kernel, ctx: BattleEffectCtx, e: Record<string, unknown>): vo
   for (const eff of effectsOf(def)) {
     if (!holds(k, run.state, u, eff.if)) continue
     if ('unit_tag' in eff && !u.tags.includes(eff.unit_tag)) u.tags.push(eff.unit_tag)
+    // 開打時掛的戰鬥狀態（被動效果 battle_status；0km-W1 G10）：戰鬥中才吃的，吃下去就掛
+    if ('battle_status' in eff && statusRuleOf(k.content, eff.battle_status)) run.applyStatus(u, eff.battle_status, eff.turns !== undefined ? { turns: eff.turns } : {})
     // P65：內海的消退單位開打時只抄一次，戰鬥中吃的藥要自己改單位的 decay
     if ('stat' in eff && eff.stat === 'net_load_decay' && run.mode.decayStat) u.decay = Math.max(0, (u.decay ?? 0) + (u.actor && run.state.actors[u.actor] ? passiveAmount(eff, run.state, u.actor, unitTracks(u)) : (eff.amount ?? 0)))
   }
@@ -86,8 +126,9 @@ export function installBattle(k: Kernel, owner: string): void {
 
   // 修正：這一場吃的藥的 mod
   k.battle.modifier(owner, (q) => {
+    const pct = q.kind === 'decay' ? decayPart(k, q) : null
     const ext = unitDrugs(q.unit)
-    if (!ext || jammed(q.unit)) return []
+    if (!ext || jammed(q.unit)) return pct ? [pct] : []
     const state = q.view.state as GameState | undefined
     const unbridged = unitUnbridged(state, q.unit)
     const out = []
@@ -105,7 +146,7 @@ export function installBattle(k: Kernel, owner: string): void {
         if (value !== 0) out.push({ label: eff.label ?? def.name, value, source: 'drug' })
       }
     }
-    return out
+    return pct ? [pct, ...out] : out
   })
 
   // 每個自己的回合開始：藥的 upkeep_load（戰鬥外吃還在的，加這一場吃的）
@@ -134,8 +175,14 @@ export function installBattle(k: Kernel, owner: string): void {
       const taken = unitDrugs(u)?.taken ?? {}
       const doses = Object.entries(taken).filter(([, n]) => n > 0).map(([id, count]) => ({ id, count }))
       const r = doseResult(k, state, u.actor, doses, { inBattle: true, flagBattle: true })
-      if (!r.touched) continue
-      changes.push(...r.changes)
+      // 「一場戰鬥，或一次潛入」型：不在潛入中，這一場結束就收掉（在潛入中的撐到潛入結束）
+      const now = nowOf(state)
+      const done = diveActive(k, state) ? [] : r.ext.active.filter((a) => isLive(a, now) && isScoped(drugDef(k, a.id)))
+      if (!r.touched && done.length === 0) continue
+      if (done.length > 0) {
+        const fx = resolveEffects(k, state, u.actor, endDrugs(k, r.ext, done, now))
+        changes.push(writeDrugs(u.actor, r.ext), ...(r.touched ? r.changes.slice(1) : []), ...fx.changes)
+      } else changes.push(...r.changes)
       const who = entryWho(state, u.actor)
       for (const { id, count } of doses) {
         const a = r.addiction[id]

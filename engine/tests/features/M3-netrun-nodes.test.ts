@@ -51,6 +51,8 @@ const PACK: ContentPack = {
     item: [
       item('it_chip', '晶片'), item('it_part', '零件'), item('it_goal', '設計圖', { grade: 2 }),
       item('it_key', '後門鑰匙', { category: 'tool', tags: ['backdoor_key'] }), item('it_key2', '二級後門鑰匙', { category: 'tool', grade: 2, tags: ['backdoor_key'] }),
+      // 構裝後門鑰匙的寫法（0km-W12）：沒有標籤，寫 gate_pass: <等級>（構裝一樣是背包裡的一件）
+      item('it_pass1', '構裝後門鑰匙 I', { category: 'tool', gate_pass: 1 }), item('it_pass2', '構裝後門鑰匙 II', { category: 'tool', grade: 2, gate_pass: 2 }),
     ],
     battle_status: (['weapon', 'defense', 'tool'] as const).map((s) => ({ id: `jam_${s}`, name: `${s}構裝停用`, desc: '被干擾。', until: 'own_turn_end', turns: 1, kind: 'debuff' })),
     faction: [{ id: 'f_a', name: '甲公司', short: '甲', class: 'corp' }],
@@ -816,6 +818,22 @@ describe('閘門：破解（到 30 之後 +2）、後門鑰匙', () => {
     expect(trace(g)).toBe(0)
     expect(ext(g).opened).toEqual(['l1'])
     expect(useIds(g)).toEqual(['pass'])
+  })
+
+  it('構裝後門鑰匙（gate_pass: <等級>）：過同一級的閘門不必檢定、燒掉背包裡的那一件；別的等級的不算（0km-W12）', () => {
+    const g = setup({ master: false }).game
+    open(g, GUARDED)
+    commit(g, [{ op: 'item', id: 'it_pass2', qty: 1 }])
+    teleport(g, marks(g, 'g')[0]!.at)
+    expect(useIds(g)).toEqual(['pass'])
+    commit(g, [{ op: 'item', id: 'it_pass1', qty: 1 }])
+    expect(useIds(g)).toEqual(['pass', 'crack_key'])
+    const d = make(g, 'crack_key')
+    expect(d.timeline.some((t) => t.roll)).toBe(false)
+    g.commit(d)
+    expect(g.state.inventory).toEqual([{ id: 'it_pass2', qty: 1 }])
+    expect(trace(g)).toBe(0)
+    expect(ext(g).opened).toEqual(['l1'])
   })
 
   it('往下一層的閘門也一樣：開了之後可以往下', () => {

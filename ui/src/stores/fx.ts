@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { nextTick, watch } from 'vue'
-import type { Report } from '@engine/src/core/types'
-import type { FxCue } from '@engine/src/shell/fx'
+import type { Report } from '@engine/src/core'
+import type { FxCue } from '@engine/src'
 import { useEngine } from './engine'
 import { createFxPlayer, type FxPlayer } from '../fx/player'
 import { createDomStage } from '../fx/domStage'
@@ -15,7 +15,7 @@ import { reducedMotion } from '../lib/motion'
  */
 export function fxNames(e: ReturnType<typeof useEngine>): FxNames {
   const by = (kind: string) => (id: string): string | undefined => e.contentName(kind, id)
-  return { block: by('block'), district: by('district'), quest: by('quest'), item: by('item'), skill: by('skill'), perk: by('perk') }
+  return { block: by('block'), district: by('district'), quest: by('quest'), item: by('item'), skill: by('skill'), perk: by('perk'), actor: (id) => e.state.actors[id]?.name }
 }
 
 const hasDom = typeof window !== 'undefined' && typeof document !== 'undefined'

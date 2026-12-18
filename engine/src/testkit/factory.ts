@@ -15,6 +15,7 @@ import type { FakeProviderOpts } from '../shell/ai/fakeProvider'
 import type { Provider } from '../shell/ai/provider'
 import { Game } from '../shell/game'
 import { snapshotText, validateState } from '../shell/save'
+import type { TextFold } from '../core/util/script'
 
 /** 測試的固定種子。 */
 export const TEST_SEED = 7
@@ -119,6 +120,8 @@ export interface GameSetup extends StateOverrides {
   promptHistory?: unknown
   /** 玩家的提示詞組（GameOptions.promptset） */
   promptset?: unknown
+  /** 繁簡不分的比對鍵（GameOptions.textFold；dev/adr/0129）。測試用 testkit 的 TEST_TEXT_FOLD 或 tableFold；沒給只比原文 */
+  textFold?: TextFold
 }
 
 export interface TestGame {
@@ -141,6 +144,7 @@ export function makeGame(o: GameSetup = {}): TestGame {
     now: () => (tick += 10), idleTimeoutMs: o.idleTimeoutMs ?? 200,
     ...(o.promptDefaults !== undefined ? { promptDefaults: o.promptDefaults } : {}), ...(o.promptHistory !== undefined ? { promptHistory: o.promptHistory } : {}),
     ...(o.promptset !== undefined ? { promptset: o.promptset } : {}),
+    ...(o.textFold ? { textFold: o.textFold } : {}),
   })
   game.newGame({ seed: o.seed ?? TEST_SEED, rules: o.patch?.rules })
   // 工廠的狀態直接放進去（測試的起點不是一個「行動」）；之後的每一個變化都經過提交報告

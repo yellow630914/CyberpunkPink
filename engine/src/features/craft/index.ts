@@ -21,7 +21,7 @@
 import type { ContentEntry, Feature, Kernel } from '../../core'
 import { ContentError } from '../../core'
 import { installBlueprintEffect, licenceProblems } from './learn'
-import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, facilityCraftProblems, ruleProblems } from './model'
+import { BENCH_STAT, FACILITY_TYPE_KIND, OWNER, RULE_KIND, STRIP_STAT, facilityCraftProblems, ruleProblems } from './model'
 
 export { assembleBlock, assembleDraft, assembleProblems, fineBonus, quirkPool, PRODUCT_UID_PREFIX } from './assemble'
 export type { AssembleOpts } from './assemble'
@@ -45,6 +45,9 @@ export const craftFeature: Feature = {
     const k = kernel as Kernel
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     installBlueprintEffect(k)
+    // 旗標型的被動數值（0km-W14；背包的工具用 { stat } 給，swap.ts／salvage.ts 讀）：工作台以外換零件、不用工作台拆義體
+    k.stats.defineStat({ id: BENCH_STAT, owner: OWNER, name: '工作台以外換零件', base: () => 0, min: 0, max: 2 })
+    k.stats.defineStat({ id: STRIP_STAT, owner: OWNER, name: '不用工作台拆義體', base: () => 0, min: 0, max: 1 })
   },
 
   ready(k) {

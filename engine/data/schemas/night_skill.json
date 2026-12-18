@@ -1870,7 +1870,8 @@
                   "climax",
                   "talk",
                   "first_basic",
-                  "dominate"
+                  "dominate",
+                  "heard"
                 ],
                 "x-cpp": {
                   "label": "什麼時候",
@@ -1879,7 +1880,8 @@
                     "climax": "自己高潮",
                     "talk": "自己說話",
                     "first_basic": "每回合第一次主導或挑逗",
-                    "dominate": "每次主導"
+                    "dominate": "每次主導",
+                    "heard": "這一圈別人說話時"
                   }
                 }
               },

@@ -37,9 +37,17 @@ export type ConstructClass = (typeof CONSTRUCT_CLASSES)[number]
 /** 武器構裝的傷害類型寫法：干擾（jam）在戰鬥裡是神經加特性 jam（CYBERSPACE 6.5 節）。 */
 export const WEAPON_TYPES = ['neural', 'pleasure', 'jam'] as const
 export type ConstructWeaponType = (typeof WEAPON_TYPES)[number]
-/** 工具構裝的目標（戰鬥行動的目標種類）。 */
-export const TOOL_TARGETS = ['none', 'foe', 'ally', 'unit', 'self', 'foe_slot', 'ally_slot', 'overlay', 'node', 'mixed'] as const
+/**
+ * 工具構裝的目標（戰鬥行動的目標種類）。ally 是自己以外的隊友；ally_self（0km-FU3）是自己或隊友（不含敵人；unit 是任何單位）；
+ * ally_pinned（0km-FU3）是被釘住的隊友（退出戰鬥、不在場上的人，拆釘鉗用；被釘住的人沒有站位，adjacent 不看他）；
+ * other（0km-FU3）是自己以外的任何單位，隊友或敵人（鉤索：換位）。
+ */
+export const TOOL_TARGETS = ['none', 'foe', 'ally', 'ally_self', 'ally_pinned', 'other', 'unit', 'self', 'foe_slot', 'ally_slot', 'overlay', 'node', 'mixed'] as const
 export const SKIN_CUTS = ['female', 'male', 'femboy', 'neutral', 'custom'] as const
+
+/** 駭入程式（admin）可以寫的管理行動：七種已經做的，加上 rewrite、scramble（W4 的新行動；這裡只認名字）。 */
+export const ADMIN_KEYS = ['wall', 'breach', 'cut', 'seize', 'crack', 'wipe', 'mark', 'rewrite', 'scramble'] as const
+export type AdminKey = (typeof ADMIN_KEYS)[number]
 
 // ---- 內容的型別 ----
 
@@ -88,12 +96,56 @@ declare module '../../core' {
   }
 }
 
+/** 構裝的檔位限制（0km-W2 G5）：min_gear 與 gear_mods 用。 */
+export const GEAR_LIMITS = ['deep', 'full'] as const
+export type GearLimit = (typeof GEAR_LIMITS)[number]
+
+/** 帶在構裝上的「可以做的事」的一整塊（0km-W2 G1）：基本的一塊與進階（advanced）、終極（ultimate）的一塊收一樣的鍵（target、min_gear、admin 只有基本的一塊有）。 */
+export type EffectList = Array<Record<string, unknown>>
 export interface ModEntry {
-  do?: Array<Record<string, unknown>>
+  /** 命中時（武器）或使用時（工具）做的效果。效果可以多寫 vs（對方有其中一個單位標籤才做）、subnet（在這個子網才做）；on_attack 裡的效果還可以寫 when_tags */
+  do?: EffectList
+  /** 修正（修正的種類 → 數字）；武器構裝的只在拿在手上、而且用這一把時算，防護構裝的在開著時算，被動工具的裝著就算 */
   mods?: Partial<Record<string, number>>
+  /** mods 只在情境的標籤有其中一個時算（例：['pin']） */
+  mod_tags?: string[]
+  /** 開打時掛上的戰鬥狀態：狀態 id，或 { status, turns? } */
+  start_status?: Array<string | { status: string; turns?: number }>
+  /** 每次用這一把攻擊之後做（命中與否） */
+  on_attack?: EffectList
+  /** 裝著的人每回合開始時做 */
+  on_turn_start?: EffectList
+  /** 過載之後做：效果陣列（每次），或 { once?: true, do: [...] }（once 是每場一次）；效果裡讀 amount: 'spent' 是閃斷之前的 RAM */
+  on_overload?: EffectList | { once?: boolean; do: EffectList }
+  /** 構裝體啟動時做（只有 class: body） */
+  on_activate?: EffectList
+  /** 看檔位的修正：deep 在深檔與全檔都算，full 只在全檔算（再加在 deep 上面）；不看等級 */
+  gear_mods?: { deep?: Partial<Record<string, number>>; full?: Partial<Record<string, number>> }
+  /** 對方（被打的人、問修正時的對手）有其中一個單位標籤才算：mods、gear_mods 與 do 都看 */
+  vs?: string[]
+  /** 戰場在這個子網（faction）才算：一個 id 或一串 id（夜鶯 nightingale、崑崙 kunlun） */
+  subnet?: string | string[]
+  /** 打和人重疊的東西時，遮蔽的倍率（武器）：wall 是 net_hit_wall、node 是打防火牆節點 */
+  vs_overlay?: { kinds?: Array<'wall' | 'node'>; cover_mult: number }
+  /** 範圍攻擊：打目標的格加相鄰一格（cells 2），或兩邊都打（cells 3） */
+  area?: { cells: 2 | 3 }
+  /** 這一把武器不被「停用武器」的干擾停用（破損照舊） */
+  jam_immune?: boolean
+  /** 干擾（type: jam）停用幾個回合（沒寫一回合） */
+  jam_turns?: number
+  /** 干擾一次停用幾類構裝（沒寫一類；第二類由 pick.jam2 選） */
+  jam_count?: number
+  /** 裝著（而且用得上）時，單位多帶的標籤（例 breaker_first、no_pin、no_sink:pleasure） */
+  unit_tags?: string[]
+  /** mods、gear_mods 只在「有人在看」（直播中、舞台上、人群中；核心的 audienceOf，任何級距）時才算（0km-FU3；例：彈幕的「有人在直播時傷害 +2」） */
+  watched?: boolean
+  /** 主動的工具（不是 passive）的 mods 也裝著就算（0km-FU3；例：還原點用出去是主動、但「拔線檢定 +2」是被動的那一半）；沒寫時主動工具的 mods 不算 */
+  mods_always?: boolean
+  /** 這一塊用得上時，戰場的區（origin.ext.net.region：subnet、wreck、deep……）是其中一個，追蹤度的上升減半（0km-FU3；例：最後一班 `["wreck","deep"]`） */
+  trace_half?: string[]
 }
 
-export interface ConstructEntry extends ContentEntry {
+export interface ConstructEntry extends ContentEntry, ModEntry {
   class: ConstructClass
   name: string
   desc?: string
@@ -121,10 +173,12 @@ export interface ConstructEntry extends ContentEntry {
   ap?: number
   passive?: boolean
   target?: string
-  do?: Array<Record<string, unknown>>
-  mods?: Partial<Record<string, number>>
-  // 駭入程式（M3-netadmin 讀）
-  admin?: unknown
+  /** 工具的目標只列相鄰一格的人（0km-FU3；只有基本的一塊）：同一邊是站位差 1，對面是距離（我的格＋他的格−1）不超過 2；被釘住的人沒有站位，不看 */
+  adjacent?: boolean
+  /** 檔位限制（只有基本的一塊）：武器的攻擊行動與工具行動要這個檔位以上才能用，防護與被動的修正檔位不夠時不給 */
+  min_gear?: GearLimit
+  // 駭入程式（M3-netadmin 讀）：{ <管理行動的名字>: 數字、數字陣列，或 { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }
+  admin?: Partial<Record<AdminKey, unknown>>
   // 構裝體（M6-construct；ITEMS 11.6 節）
   /** 耐久：一個數，或「等級 → 耐久」的陣列（第 1 項是 I 級；比陣列長的取最後一項） */
   durability?: number | number[]
@@ -154,6 +208,10 @@ export interface BodyWeaponDef {
   archetype?: string
   cover_mult?: number
   traits?: string[]
+  /** 構裝體武器命中時做的效果（和武器構裝的 do 一樣） */
+  do?: EffectList
+  /** 範圍攻擊（和武器構裝的 area 一樣） */
+  area?: { cells: 2 | 3 }
 }
 
 export interface SkinEntry extends ContentEntry {
@@ -329,17 +387,133 @@ function modsProblems(v: unknown, at: string): string[] {
   return p
 }
 
-function doProblems(k: Pick<Kernel, 'battle'>, v: unknown, at: string): string[] {
-  return k.battle.effectProblems(v).map((m) => `${at}：${m}`)
+/**
+ * 效果多帶的「條件」鍵（0km-W2 G2、G7、G9）：vs（單位標籤的字串陣列）、subnet（字串或字串陣列）、when_tags（只有 on_attack 讀；字串陣列）。
+ * 它們不是核心效果的欄位，格式檢查與執行效果之前要拿掉（netcombat/construct.ts 的 stripEffectMeta 做同一件事）。
+ * combat 的 check 效果自己有 vs（不是字串陣列），所以 vs 只有是字串陣列時才當條件。
+ */
+const textList = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every(isText)
+
+function effectListProblems(k: Pick<Kernel, 'battle'>, v: unknown, at: string, whenTags: boolean): string[] {
+  if (!Array.isArray(v)) return k.battle.effectProblems(v).map((m) => `${at}：${m}`)
+  const p: string[] = []
+  const clean: Array<Record<string, unknown>> = []
+  v.forEach((raw, i) => {
+    if (!isRecord(raw)) {
+      clean.push(raw as never)
+      return
+    }
+    const e = { ...raw }
+    if (Array.isArray(e.vs)) {
+      if (!textList(e.vs)) p.push(`${at}[${i}].vs 要是單位標籤的字串陣列`)
+      delete e.vs
+    }
+    if (e.subnet !== undefined && (Array.isArray(e.subnet) || typeof e.subnet === 'string')) {
+      if (!(isText(e.subnet) || textList(e.subnet))) p.push(`${at}[${i}].subnet 要是子網的 id（字串或字串陣列）`)
+      delete e.subnet
+    }
+    if (e.when_tags !== undefined) {
+      if (!whenTags) p.push(`${at}[${i}].when_tags 只有 on_attack 裡的效果能寫`)
+      else if (!textList(e.when_tags)) p.push(`${at}[${i}].when_tags 要是標籤的字串陣列`)
+      delete e.when_tags
+    }
+    clean.push(e)
+  })
+  return [...p, ...k.battle.effectProblems(clean).map((m) => `${at}：${m}`)]
 }
 
-function tierProblems(k: Pick<Kernel, 'battle'>, v: unknown, at: string): string[] {
-  if (v === null || v === undefined) return []
-  if (!isRecord(v)) return [`${at} 要是 { do?, mods? }（或 null）`]
+const BLOCK_KEYS = ['do', 'mods', 'mod_tags', 'start_status', 'on_attack', 'on_turn_start', 'on_overload', 'on_activate', 'gear_mods', 'vs', 'subnet', 'vs_overlay', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'unit_tags', 'watched', 'mods_always', 'trace_half']
+/** 基本的一塊多收、進階與終極不收的鍵。 */
+const BASIC_ONLY_KEYS = ['target', 'adjacent', 'min_gear', 'admin']
+
+const areaProblems = (v: unknown, at: string): string[] => (isRecord(v) && Object.keys(v).every((x) => x === 'cells') && (v.cells === 2 || v.cells === 3) ? [] : [`${at} 要是 { cells: 2 或 3 }`])
+
+/**
+ * 一整塊（基本的一塊在構裝本身，進階與終極各一塊）的格式檢查。prefix 是訊息的前綴（基本的一塊是空的，進階是 'advanced.'）；
+ * cls 是構裝的 class：area、vs_overlay、jam_* 只有武器（與 area 加上構裝體）、on_activate 只有構裝體能寫。
+ */
+function blockProblems(k: Pick<Kernel, 'battle'>, e: Record<string, unknown>, prefix: string, cls: unknown): string[] {
   const p: string[] = []
-  for (const key of Object.keys(v)) if (key !== 'do' && key !== 'mods') p.push(`${at}.${key} 不是可以用的鍵（只有 do、mods）`)
-  if (v.do !== undefined) p.push(...doProblems(k, v.do, `${at}.do`))
-  if (v.mods !== undefined) p.push(...modsProblems(v.mods, `${at}.mods`))
+  const at = (key: string): string => `${prefix}${key}`
+  if (e.do !== undefined) p.push(...effectListProblems(k, e.do, at('do'), false))
+  if (e.mods !== undefined) p.push(...modsProblems(e.mods, at('mods')))
+  if (e.mod_tags !== undefined && !textList(e.mod_tags)) p.push(`${at('mod_tags')} 要是標籤的字串陣列（不能是空的）`)
+  if (e.start_status !== undefined) {
+    const v = e.start_status
+    if (!Array.isArray(v) || v.length === 0) p.push(`${at('start_status')} 要是狀態的陣列（狀態 id，或 { status, turns? }）`)
+    else {
+      v.forEach((s, i) => {
+        if (isText(s)) return
+        if (!(isRecord(s) && isText(s.status) && Object.keys(s).every((x) => x === 'status' || x === 'turns') && (s.turns === undefined || (isInt(s.turns) && s.turns >= 1)))) p.push(`${at('start_status')}[${i}] 要是狀態 id，或 { status, turns?（1 以上的整數） }`)
+      })
+    }
+  }
+  for (const key of ['on_attack', 'on_turn_start', 'on_activate'] as const) if (e[key] !== undefined) p.push(...effectListProblems(k, e[key], at(key), key === 'on_attack'))
+  if (e.on_activate !== undefined && cls !== 'body') p.push(`${at('on_activate')} 只有構裝體（class: body）能寫`)
+  if (e.on_overload !== undefined) {
+    const v = e.on_overload
+    if (isRecord(v) && !Array.isArray(v)) {
+      for (const key of Object.keys(v)) if (key !== 'once' && key !== 'do') p.push(`${at('on_overload')}.${key} 不是可以用的鍵（只有 once、do）`)
+      if (v.once !== undefined && typeof v.once !== 'boolean') p.push(`${at('on_overload')}.once 要是布林值`)
+      if (v.do === undefined) p.push(`${at('on_overload')}.do 要有（效果的陣列）`)
+      else p.push(...effectListProblems(k, v.do, at('on_overload.do'), false))
+    } else p.push(...effectListProblems(k, v, at('on_overload'), false))
+  }
+  if (e.gear_mods !== undefined) {
+    const v = e.gear_mods
+    if (!isRecord(v)) p.push(`${at('gear_mods')} 要是 { deep?: mods, full?: mods }`)
+    else {
+      for (const key of Object.keys(v)) {
+        if (key !== 'deep' && key !== 'full') p.push(`${at('gear_mods')}.${key} 不是可以用的鍵（只有 deep、full）`)
+        else p.push(...modsProblems(v[key], at(`gear_mods.${key}`)))
+      }
+    }
+  }
+  if (e.vs !== undefined && !textList(e.vs)) p.push(`${at('vs')} 要是單位標籤的字串陣列（對方有其中一個才算）`)
+  if (e.subnet !== undefined && !(isText(e.subnet) || textList(e.subnet))) p.push(`${at('subnet')} 要是子網的 id（字串或字串陣列）`)
+  if (e.unit_tags !== undefined && !textList(e.unit_tags)) p.push(`${at('unit_tags')} 要是標籤的字串陣列`)
+  for (const key of ['watched', 'mods_always'] as const) if (e[key] !== undefined && typeof e[key] !== 'boolean') p.push(`${at(key)} 要是布林值`)
+  if (e.mods_always !== undefined && cls !== 'tool') p.push(`${at('mods_always')} 只有工具構裝能寫（武器、防護、被動工具的 mods 本來就照各自的規則算）`)
+  if (e.trace_half !== undefined && !textList(e.trace_half)) p.push(`${at('trace_half')} 要是區的 id 的字串陣列（例：["wreck", "deep"]）`)
+  if (e.vs_overlay !== undefined) {
+    const v = e.vs_overlay
+    if (cls !== 'weapon') p.push(`${at('vs_overlay')} 只有武器構裝能寫`)
+    if (!(isRecord(v) && Object.keys(v).every((x) => x === 'kinds' || x === 'cover_mult') && isNum(v.cover_mult) && v.cover_mult >= 0 && (v.kinds === undefined || (Array.isArray(v.kinds) && v.kinds.length > 0 && v.kinds.every((x) => x === 'wall' || x === 'node'))))) p.push(`${at('vs_overlay')} 要是 { kinds?: ['wall', 'node'], cover_mult: 0 以上的數字 }`)
+  }
+  if (e.area !== undefined) {
+    if (cls !== 'weapon' && cls !== 'body') p.push(`${at('area')} 只有武器構裝與構裝體能寫`)
+    p.push(...areaProblems(e.area, at('area')))
+  }
+  if (e.jam_immune !== undefined) {
+    if (cls !== 'weapon') p.push(`${at('jam_immune')} 只有武器構裝能寫`)
+    if (typeof e.jam_immune !== 'boolean') p.push(`${at('jam_immune')} 要是布林值`)
+  }
+  for (const key of ['jam_turns', 'jam_count'] as const) {
+    if (e[key] === undefined) continue
+    if (cls !== 'weapon') p.push(`${at(key)} 只有武器構裝能寫`)
+    if (!(isInt(e[key]) && (e[key] as number) >= 1 && (e[key] as number) <= (key === 'jam_turns' ? 6 : 3))) p.push(`${at(key)} 要是 1～${key === 'jam_turns' ? 6 : 3} 的整數`)
+  }
+  return p
+}
+
+function tierProblems(k: Pick<Kernel, 'battle'>, v: unknown, name: string, cls: unknown): string[] {
+  if (v === null || v === undefined) return []
+  if (!isRecord(v)) return [`${name} 要是 { ${BLOCK_KEYS.join('、')} }（或 null）`]
+  const p: string[] = []
+  for (const key of Object.keys(v)) {
+    if (BASIC_ONLY_KEYS.includes(key)) p.push(`${name}.${key} 只有基本的一塊（構裝本身）能寫，進階與終極不收`)
+    else if (!BLOCK_KEYS.includes(key)) p.push(`${name}.${key} 不是可以用的鍵（可以寫的：${BLOCK_KEYS.join('、')}）`)
+  }
+  return [...p, ...blockProblems(k, v, `${name}.`, cls)]
+}
+
+function adminProblems(v: unknown): string[] {
+  if (!isRecord(v)) return ['admin 要是 { 管理行動的名字: 數字、數字陣列或欄位表 }']
+  const p: string[] = []
+  for (const [key, n] of Object.entries(v)) {
+    if (!(ADMIN_KEYS as readonly string[]).includes(key)) p.push(`admin.${key}：管理行動只有 ${ADMIN_KEYS.join('、')}`)
+    else if (!(isNum(n) || isRecord(n) || (Array.isArray(n) && n.every(isNum)))) p.push(`admin.${key} 要是數字、數字陣列，或 { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? }`)
+  }
   return p
 }
 
@@ -348,11 +522,11 @@ const parseDice = (v: unknown): boolean => (isInt(v) && v >= 1) || (typeof v ===
 export const diceOf = (v: unknown): number | undefined => (isInt(v) && v >= 1 ? v : typeof v === 'string' && /^[1-9]\d*d6$/.test(v) ? Number(v.slice(0, -2)) : undefined)
 
 /** 內嵌的構裝體武器的格式檢查（武器構裝的欄位的子集）。 */
-function bodyWeaponProblems(w: unknown): string[] {
+function bodyWeaponProblems(k: Pick<Kernel, 'battle'>, w: unknown): string[] {
   if (typeof w === 'string') return isText(w) ? [] : ['weapon 要是武器構裝的 id（不是空字串）']
-  if (!isRecord(w)) return ['weapon 要是一件武器構裝的 id，或 { name, dice, type, ram, range?, archetype?, cover_mult?, traits? }']
+  if (!isRecord(w)) return ['weapon 要是一件武器構裝的 id，或 { name, dice, type, ram, range?, archetype?, cover_mult?, traits?, do?, area? }']
   const p: string[] = []
-  const keys = ['name', 'dice', 'type', 'ram', 'range', 'archetype', 'cover_mult', 'traits']
+  const keys = ['name', 'dice', 'type', 'ram', 'range', 'archetype', 'cover_mult', 'traits', 'do', 'area']
   for (const key of Object.keys(w)) if (!keys.includes(key)) p.push(`weapon.${key}：沒有這個欄位（可以寫的：${keys.join('、')}）`)
   if (!isText(w.name)) p.push('weapon.name 要有名字')
   if (!parseDice(w.dice)) p.push('weapon.dice 要是 1 以上的整數，或「Nd6」')
@@ -362,11 +536,13 @@ function bodyWeaponProblems(w: unknown): string[] {
   if (w.archetype !== undefined && !isText(w.archetype)) p.push('weapon.archetype 要是 weapon_class 的 id')
   if (w.cover_mult !== undefined && !(isNum(w.cover_mult) && w.cover_mult >= 0)) p.push('weapon.cover_mult 要是 0 以上的數字')
   if (w.traits !== undefined && !(Array.isArray(w.traits) && w.traits.every(isText))) p.push('weapon.traits 要是特性的字串陣列')
+  if (w.do !== undefined) p.push(...effectListProblems(k, w.do, 'weapon.do', false))
+  if (w.area !== undefined) p.push(...areaProblems(w.area, 'weapon.area'))
   return p
 }
 
 /** 構裝體（class: body；ITEMS 11.6 節、DATA 7.3 節）的欄位：耐久、防護加值、武器、啟動條件、修復費、四款特性。 */
-function bodyProblems(e: Record<string, unknown>): string[] {
+function bodyProblems(k: Pick<Kernel, 'battle'>, e: Record<string, unknown>): string[] {
   const p: string[] = []
   // 欄位都不是載入時必填（舊的資料與別的工單的測試只寫 class: body）：沒寫耐久或武器的構裝體，net_body 說「資料不完整」、啟動不了
   const d = e.durability
@@ -374,7 +550,7 @@ function bodyProblems(e: Record<string, unknown>): string[] {
     if (!(d.length >= 1 && d.length <= 5 && d.every((n) => isInt(n) && n >= 1))) p.push('durability 的陣列要是 1～5 項、每一項 1 以上的整數（第 1 項是 I 級）')
   } else if (d !== undefined && !(isInt(d) && d >= 1)) p.push('durability 要是 1 以上的整數，或「等級 → 耐久」的陣列')
   if (e.guard_bonus !== undefined && !(isInt(e.guard_bonus) && e.guard_bonus >= 0 && e.guard_bonus <= 20)) p.push('guard_bonus 要是 0～20 的整數')
-  if (e.weapon !== undefined) p.push(...bodyWeaponProblems(e.weapon))
+  if (e.weapon !== undefined) p.push(...bodyWeaponProblems(k, e.weapon))
   if (e.needs !== undefined) {
     if (!Array.isArray(e.needs)) p.push('needs 要是字串的陣列（例：["unique:cockpit"]）')
     else for (const n of e.needs) if (typeof n !== 'string' || !BODY_NEEDS_PATTERN.test(n)) p.push(`needs「${String(n)}」：只能寫 unique:<專屬構裝> 或 sync>=N`)
@@ -412,17 +588,19 @@ export function constructProblems(k: Pick<Kernel, 'battle'>, e: Record<string, u
     if (e.cover_mult !== undefined && !(isNum(e.cover_mult) && e.cover_mult >= 0)) p.push('cover_mult 要是 0 以上的數字')
     if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isText))) p.push('traits 要是特性的字串陣列')
   }
-  if (e.class === 'body') p.push(...bodyProblems(e))
+  if (e.class === 'body') p.push(...bodyProblems(k, e))
   if (e.class === 'defense' && !(isInt(e.guard) && e.guard >= 0)) p.push('防護要寫 guard（0 以上的整數）')
   if (e.class === 'tool') {
     if (!(isInt(e.ap) && e.ap >= 0 && e.ap <= 4)) p.push('工具要寫 ap（0～4 的整數）')
     if (!(isInt(e.ram) && e.ram >= 0)) p.push('工具要寫 ram（0 以上的整數）')
     if (e.passive !== undefined && typeof e.passive !== 'boolean') p.push('passive 要是布林值')
     if (e.target !== undefined && !(TOOL_TARGETS as readonly unknown[]).includes(e.target)) p.push(`target 只能是 ${TOOL_TARGETS.join('、')}`)
+    if (e.adjacent !== undefined && typeof e.adjacent !== 'boolean') p.push('adjacent 要是布林值')
   }
-  if (e.do !== undefined) p.push(...doProblems(k, e.do, 'do'))
-  if (e.mods !== undefined) p.push(...modsProblems(e.mods, 'mods'))
-  p.push(...tierProblems(k, e.advanced, 'advanced'), ...tierProblems(k, e.ultimate, 'ultimate'))
+  if (e.min_gear !== undefined && !(GEAR_LIMITS as readonly unknown[]).includes(e.min_gear)) p.push(`min_gear 只能是 ${GEAR_LIMITS.join('、')}`)
+  if (e.admin !== undefined) p.push(...adminProblems(e.admin))
+  p.push(...blockProblems(k, e, '', e.class))
+  p.push(...tierProblems(k, e.advanced, 'advanced', e.class), ...tierProblems(k, e.ultimate, 'ultimate', e.class))
   return p
 }
 

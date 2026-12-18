@@ -2,12 +2,14 @@
 //   loadout（只在內海）：每個裝著的武器構裝變成一把武器（從 weapon_class 的原型起算，等級照 deck_rule 的加值，沒有彈匣、花 RAM、
 //     傷害類型照 type；命中與固定傷害的屬性照戰場代替過的 battleAttr），腳本當快取格。現實的戰鬥不帶它們（現實的槍與快取格是 features/gear 的）。
 //   unit.ready（兩個戰場）：有甲板的角色 unit.ext.deck = { grade, firewall, slots: 裝著的快駭程式, constructs }（features/hack 讀）；沒有甲板的人拿掉 RAM 那一池。
-//   modifier：裝著的被動工具的 mods（只在內海）。
+//   modifier：構裝的 mods 與 gear_mods（只在內海；0km-W2）：武器構裝的只在拿在手上、而且用這一把時算，防護構裝開著就算，被動工具裝著就算；
+//     破損的、檔位不夠（min_gear）的不算；進階在深檔以上、終極在全檔才算；一塊還可以寫 vs（對手的單位標籤）、subnet（子網）、mod_tags（情境的標籤）、
+//     watched（有人在看才算；0km-FU3，讀核心的 audienceOf）、mods_always（主動的工具也裝著就算它的 mods；0km-FU3，還原點的「拔線 +2」）。
 //   onEnd：內海戰鬥裡用掉的腳本，從背包與 ext.deck.scripts 扣掉（做法照 features/gear 對快取格的：開打時帶的和單位現在的比）。
 
 import type { BattleKernel, BattleUnit, BattleWeapon, Change, ItemEntry, Kernel, RollPart, WeaponClassEntry } from '../../core'
-import { attrMod, battleAttr, countItem, isRecord, modeOf, weaponFromClass } from '../../core'
-import type { ConstructEntry, DeckRules, ScriptEntry } from './model'
+import { attrMod, audienceOf, battleAttr, countItem, isRecord, isSyncGear, modeOf, syncGearIndex, weaponFromClass } from '../../core'
+import type { ConstructEntry, DeckRules, ModEntry, ScriptEntry } from './model'
 import { CONSTRUCT_KIND, OWNER, bodyLabel, deckRules, diceOf, extOf, extValue, gradeBonus } from './model'
 import type { DeckInfo, Piece } from './state'
 import { deckOf } from './state'
@@ -30,7 +32,7 @@ export function constructWeapon(k: BattleKernel, state: Parameters<BattleKernel[
     flat: attrMod(k.stats.effectiveAttr(state, actor, flatAttr)),
     type: e.type === 'pleasure' ? 'pleasure' : 'neural',
     ...(e.range ? { range: [e.range[0], e.range[1]] as [number, number] } : {}),
-    ...(e.traits || jam ? { traits: [...(e.traits ?? []), ...(jam ? ['jam'] : [])] } : {}),
+    ...(e.traits || jam || e.min_gear ? { traits: [...(e.traits ?? []), ...(jam ? ['jam'] : []), ...(e.min_gear ? [`min_gear:${e.min_gear}`] : [])] } : {}),
   })
   const base = diceOf(e.dice)
   if (base !== undefined) w.dice = base + bonus.dice
@@ -42,6 +44,12 @@ export function constructWeapon(k: BattleKernel, state: Parameters<BattleKernel[
   w.attr = hitAttr
   w.pool = { ram: e.ram ?? 1 }
   return w
+}
+
+/** 檔位夠不夠（min_gear 沒寫永遠夠；單位沒有檔位當標準檔）。 */
+function gearEnough(gear: string | undefined, min: string | undefined): boolean {
+  if (min === undefined || !isSyncGear(min)) return true
+  return syncGearIndex(isSyncGear(gear) ? gear : 'standard') >= syncGearIndex(min)
 }
 
 const modesOf = (k: Kernel, id: string) => modeOf(k.content, id)
@@ -81,16 +89,50 @@ export function installBattle(k: Kernel): void {
     if (unit.actor && run.state.actors[unit.actor] && !isRecord(unit.ext.deck)) delete unit.pools.ram
   }, 100)
 
-  // 被動的工具構裝（裝上就有效）：mods 只在內海算
+  // 構裝的修正（0km-W2）：只在內海算
   k.battle.modifier(OWNER, (q): RollPart[] => {
     if (q.view.mode.layer !== 'net') return []
     const d = q.unit.ext.deck
     if (!isRecord(d) || !Array.isArray(d.constructs)) return []
+    const net = isRecord(q.unit.ext.net) ? q.unit.ext.net : undefined
+    const gear = net && isSyncGear(net.sync) ? net.sync : undefined
+    const broken = net && Array.isArray(net.broken) ? net.broken : []
     const out: RollPart[] = []
+    // 有人在看（watched）：我方的人看他的角色（沒有角色的我方單位看主角）；敵方不看；問一次就記下來
+    let seen: boolean | undefined
+    const watching = (): boolean => {
+      if (seen === undefined) {
+        const who = q.unit.side === 'ally' ? (q.unit.actor ?? q.view.state.pc) : undefined
+        seen = !!who && audienceOf(q.view.k, q.view.state, who) !== null
+      }
+      return seen
+    }
     for (const c of d.constructs) {
       const e = isRecord(c) && typeof c.id === 'string' ? q.view.k.content.get<ConstructEntry>(CONSTRUCT_KIND, c.id) : undefined
-      const v = e?.class === 'tool' && e.passive === true ? e.mods?.[q.kind] : undefined
-      if (e && typeof v === 'number' && v !== 0) out.push({ label: e.name, value: v, source: 'construct' })
+      if (!e || broken.includes(e.id) || !gearEnough(gear, e.min_gear)) continue
+      // 哪一類的構裝什麼時候算
+      if (e.class === 'weapon') {
+        const held = q.unit.weapons[q.unit.wield]
+        if (held?.id !== e.id || (q.weapon && q.weapon.id !== e.id)) continue
+      } else if (e.class === 'tool') {
+        // 被動的工具裝著就算；主動的工具只有寫了 mods_always 的那一塊算（下面 at 看）
+      } else if (e.class !== 'defense') continue
+      const at = (b: ModEntry, label: string): void => {
+        if (e.class === 'tool' && e.passive !== true && b.mods_always !== true) return
+        if (b.watched === true && !watching()) return
+        if (b.subnet !== undefined && !(typeof b.subnet === 'string' ? [b.subnet] : b.subnet).some((id) => q.view.battle.field[`subnet:${id}`] === true)) return
+        if (b.vs && !(q.other && b.vs.some((t) => q.other!.tags.includes(t)))) return
+        const v = b.mods?.[q.kind]
+        if (typeof v === 'number' && v !== 0 && (!b.mod_tags || b.mod_tags.some((t) => q.tags.includes(t)))) out.push({ label, value: v, source: 'construct' })
+        if (!b.gear_mods) return
+        for (const g of ['deep', 'full'] as const) {
+          const gv = b.gear_mods[g]?.[q.kind]
+          if (typeof gv === 'number' && gv !== 0 && gear !== undefined && (g === 'deep' ? syncGearIndex(gear) >= syncGearIndex('deep') : gear === 'full') && (!b.mod_tags || b.mod_tags.some((t) => q.tags.includes(t)))) out.push({ label: `${label}（${g === 'deep' ? '深檔' : '全檔'}）`, value: gv, source: 'construct' })
+        }
+      }
+      at(e, e.name)
+      if ((gear === 'deep' || gear === 'full') && e.advanced) at(e.advanced, `${e.name}（進階）`)
+      if (gear === 'full' && e.ultimate) at(e.ultimate, `${e.name}（終極）`)
     }
     return out
   })

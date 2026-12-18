@@ -42,12 +42,13 @@ const pickItems = (a: Arena, u: BattleUnit, action: string) => (a.k.battle.getAc
 const BATTLE_CONSUMABLES = ITEMS.filter((i) => i.use && i.category === 'consumable')
 
 describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用」', () => {
-  it('72 件戰鬥消耗品裡，68 件有 use（迴圈攝影機、誤報各 2 件寫不出）；30 件腳本都有 script 標籤', () => {
-    expect(BATTLE_CONSUMABLES.length).toBe(68)
+  // 0km-FU3 讓誤報（假警報）有了 use（net.delay_reinforce），所以 68 → 70，沒有 use 的只剩迴圈攝影機。
+  it('72 件戰鬥消耗品裡，70 件有 use（迴圈攝影機 2 件寫不出）；30 件腳本都有 script 標籤', () => {
+    expect(BATTLE_CONSUMABLES.length).toBe(70)
     const scripts = ITEMS.filter((i) => i.id.startsWith('it_script_'))
     expect(scripts.length).toBe(30)
     for (const s of scripts) expect(s.tags, s.id).toContain('script')
-    expect(scripts.filter((s) => !s.use).map((s) => s.id).sort()).toEqual(['it_script_false_alarm_1', 'it_script_false_alarm_2', 'it_script_loop_camera_1', 'it_script_loop_camera_2'])
+    expect(scripts.filter((s) => !s.use).map((s) => s.id).sort()).toEqual(['it_script_loop_camera_1', 'it_script_loop_camera_2'])
   })
 
   it('載入檢查（checkItems）過：每一筆 use 的效果、ammo 都是引擎認得的格式', () => {
@@ -56,7 +57,10 @@ describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用�
   })
 
   for (const item of BATTLE_CONSUMABLES) {
-    const modes = item.use!.modes ?? ['meat']
+    // 0km-FU2-net：十件腳本寫成只寫分層的 use: { meat, net }（modes 由層決定）。它們的現實那一半要有 quickhack 標籤的單位才用得了（0km-W14 的測試驗），這裡只走內海那一半
+    const use = item.use as { modes?: string[]; meat?: unknown; net?: { effects: unknown[] } }
+    const layered = use.modes === undefined && (use.meat !== undefined || use.net !== undefined) && !('ap' in use)
+    const modes = use.modes ?? (layered ? (['net'] as string[]) : ['meat'])
     it(`${item.id}（${item.name}）：${modes.join('、')} 戰場的行動列出它`, () => {
       if (modes.includes('meat')) {
         const a = meat([one({ weapon: 'pistol', ap: AP, quick: quick([item.id]) }), one({ weapon: 'smg' }, 2)], [foe(), foe()])
@@ -74,7 +78,7 @@ describe('正式包：每一件有 use 的消耗品，戰鬥裡看得到「用�
         const def = a.k.battle.getAction('net_script')!
         expect(def.blocks?.(a.run(), u) ?? []).toEqual([])
         // 追蹤度的腳本在沒有追蹤度的場地灰掉（這裡的場地沒有）；其餘至少一個目標可用
-        if (!item.use!.effects.some((e) => (e as { op: string }).op === 'net.trace')) {
+        if (!(layered ? use.net! : (item.use as { effects: unknown[] })).effects.some((e) => (e as { op: string }).op === 'net.trace')) {
           const opts = def.targets!(a.run(), u).filter((t) => t.blocks.length === 0)
           expect(opts.length, item.id).toBeGreaterThan(0)
         }

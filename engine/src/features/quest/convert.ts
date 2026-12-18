@@ -42,7 +42,18 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
   if (c === undefined) return null
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   if (k.conditions.test(c, ctx)) return null
-  return k.conditions.explain(c, ctx) ?? fallback
+  return explainOnce(k, c, ctx) ?? fallback
+}
+
+/**
+ * 條件的說明句，「，或」接起來的幾段相同的只留一段（0ki）：any 的每一條都沒寫 text 時，說明句是核心的通用句（例：兩個旗標都是「還沒有發生過需要的那件事」），
+ * 接起來變成「還沒有發生過需要的那件事，或還沒有發生過需要的那件事」。核心的 explain 不動（L4）；任務這邊讀說明句的地方都走這裡。
+ */
+export function explainOnce(k: Kernel, cond: Condition, ctx: Parameters<Kernel['conditions']['explain']>[1]): string | null {
+  const why = k.conditions.explain(cond, ctx)
+  if (why === null) return null
+  const parts = why.split('，或')
+  return parts.length < 2 ? why : [...new Set(parts)].join('，或')
 }
 
 // ---- 條件 ----

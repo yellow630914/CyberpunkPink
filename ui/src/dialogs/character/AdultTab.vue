@@ -10,6 +10,9 @@ import { useEngine } from '../../stores/engine'
 import { LORE_SLOTS, LORE_SLOT_NAME } from '../../lib/contractView'
 import { useSettings } from '../../stores/settings'
 import NightClassPanel from '../../components/scene/NightClassPanel.vue'
+import MountList from '../../components/scene/MountList.vue'
+import { mountRows } from '../../lib/scene/mountView'
+import { hidesIntimate } from '../../lib/scene/sceneView'
 
 /**
  * 角色的「成人」分頁（UI 8.2 節，LEWD_SYSTEM 第 1、5 節、3.4 節）：橋參數四項、夜課的學習（接引擎的 features/nightclass，見 NightClassPanel）、豔名各區一格、性經歷的紀錄；
@@ -52,6 +55,25 @@ async function saveEdit() {
   editing.value = false
   ui.toast('私處的描述改好了。之後的場景與正文照新的寫。')
 }
+/**
+ * 掛在身上的東西（0kn-S4 掛載）：場景結束時帶出場的，主角與別的角色各列一組；資料是引擎的 mountInfos。
+ * 「解開」走 store 的 scene.unmount（包 unmountDraft：有鑰匙免檢定 1 分鐘、沒有鑰匙擲機械檢定 10 分鐘）；store 還沒接上時只提示、不自己算。
+ */
+const mounts = computed(() => mountRows(eng.state, eng.creation.entryOf))
+const sceneOn = computed(() => eng.scene.active())
+const hideIntimate = computed(() => hidesIntimate(eng.scene.contentOff()))
+const unmounting = ref(false)
+async function unmount(actor: string, item: string): Promise<void> {
+  if (sceneOn.value) { ui.toast('場景進行中：要在場景裡用「解開」這個行動。', 'warn'); return }
+  if (unmounting.value) return
+  const call = (eng.scene as unknown as { unmount?: (actor: string, item: string) => Promise<string | null> | string | null }).unmount
+  if (!call) { ui.toast('這裡還不能解開：場外的解開還沒接上。', 'warn'); return }
+  unmounting.value = true
+  try {
+    const why = await call.call(eng.scene, actor, item)
+    if (why) ui.toast(why, 'warn')
+  } finally { unmounting.value = false }
+}
 /** 橋參數：和「橋與義體」分頁同一份（引擎的有效值與基本值；義體、藥、調校改的都算進去）。每一項的效果句子引擎還沒有給，這裡不寫 */
 const params = computed(() => eng.body.bridgeParams())
 const PARAM_COLOR: Record<string, string> = { sensitivity: 'var(--sink)', tolerance: 'var(--ram)', craving: 'var(--a)', docility: 'var(--ep)' }
@@ -92,6 +114,7 @@ const insight = computed(() => eng.night.list()?.insight ?? 0)
         </div>
       </div>
       <NightClassPanel />
+      <MountList :rows="mounts" :hide="hideIntimate" :scene-on="sceneOn" :busy="unmounting" @unmount="unmount" />
       <div v-if="lures.length" class="panel cut pad" data-lures>
         <p class="h">找過你的流竄 AI<Hint>牠們靠登入、長休醒來或沉溺太高找上你。順著牠、拒絕或問牠是誰都會留下紀錄；問牠是誰會揭開一格「牠的事」。沒揭開的寫問號。累計與線索是系統的 lureView。</Hint></p>
         <div v-for="a in lures" :key="a.id" class="ai" :data-lure="a.id">

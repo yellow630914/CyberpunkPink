@@ -82,6 +82,8 @@ export function effectCtx(k: RulesKernel, state: GameState, o: EffectCtxOpts): E
     state, actor: o.actor ?? state.pc ?? 'pc', grade: o.grade ?? areaGrade(k, state), repGrade: repGrade(k, state),
     source: o.source, clampAsked: o.clampAsked ?? true, content: k.content,
     ...(o.playerInput !== undefined ? { playerInput: o.playerInput } : {}),
+    // 繁簡不分的比對鍵（外殼注入；dev/adr/0129）：asked 對玩家的話時用
+    ...(k.textFold ? { textFold: k.textFold } : {}),
     ...(o.combat ? { combat: true } : {}), ...(o.action ? { action: o.action } : {}), ...(o.tail ? { tail: o.tail } : {}),
   }
 }

@@ -1,0 +1,54 @@
+{
+  "of": "battle",
+  "kind": "live.heat",
+  "label": "直播熱度",
+  "help": "直播中讓直播的熱度加減 amount（不為 0 的整數；沒在直播時沒有作用）。",
+  "description": "出處：dev/work/0km-plan.md G8 與 3.14（0km-W9）；欄位照 engine/src/features/live/battlefx.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round",
+        "fumble"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "amount": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "熱度加減",
+        "help": "不為 0 的整數；正的加、負的減。"
+      }
+    }
+  },
+  "required": [
+    "amount"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "live.heat",
+      "amount": 2
+    }
+  ]
+}

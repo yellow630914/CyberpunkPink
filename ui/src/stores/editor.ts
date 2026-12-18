@@ -10,6 +10,7 @@ import { allFeatures } from '@engine/src/features'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
 import { FORMAL_BASE } from '../data/formal'
+import { textKey } from '../i18n/script'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
 import { selectorOptions as selectorOptionsOf, statusTagsOf } from '../lib/statusTags'
@@ -244,6 +245,19 @@ export const useEditor = defineStore('editor', () => {
   /** 進行中的設計（面板關掉也留著；放進編輯器之後清成 null） */
   const design = shallowRef<QuestDesign | null>(null)
 
+  /** 還沒存的新一筆（新增、複製、AI 起草放進來的）；換掉它會丟東西 */
+  const hasUnsaved = computed(() => isNew.value && draft.value !== null && sel.value !== null)
+  /** 等玩家確認的「會丟掉未存草稿」的動作（QD-8）：null 是沒有在問 */
+  const pendingDrop = ref<(() => void) | null>(null)
+  /** 要做會丟掉未存草稿的事時先走這裡：沒有未存的就直接做、回 true；有就先記下來等玩家按「丟掉」，回 false */
+  function guard(go: () => void): boolean {
+    if (!hasUnsaved.value) { pendingDrop.value = null; go(); return true }
+    pendingDrop.value = go
+    return false
+  }
+  function confirmDrop(): void { const go = pendingDrop.value; pendingDrop.value = null; go?.() }
+  function keepDraft(): void { pendingDrop.value = null }
+
   const worldEntry = computed(() => (sel.value ? findEntry(view.value, sel.value.kind, sel.value.id) : undefined))
   /** 世界裡目前生效的那一筆（最後存下來的樣子；新增還沒存是 null） */
   const saved = computed<ContentEntry | null>(() => (worldEntry.value ? winnerOf(worldEntry.value).entry : null))
@@ -263,6 +277,7 @@ export const useEditor = defineStore('editor', () => {
   }
   function setKind(k: string): void { kind.value = k; loaded.value = 1; pick(null) }
   function pick(s: Sel | null): void {
+    pendingDrop.value = null
     sel.value = s
     draftNotes.value = []
     isNew.value = false
@@ -419,7 +434,8 @@ export const useEditor = defineStore('editor', () => {
   // ---- ⌘K ----
   const searchOpen = ref(false)
   const query = ref('')
-  const hits = computed<SearchHit[]>(() => searchWorld(view.value, query.value, { tables, limit: 30 }))
+  // 繁簡不分（0ks-engine）：輸入簡體也找得到繁體的資料，和設計師找人同一把比對鍵
+  const hits = computed<SearchHit[]>(() => searchWorld(view.value, query.value, { tables, limit: 30, fold: textKey }))
   function openSearch(): void { query.value = ''; searchOpen.value = true }
   function closeSearch(): void { searchOpen.value = false }
   function jump(h: { kind: string; id: string }): void { select(h.kind, h.id); searchOpen.value = false; top.value = 'content' }
@@ -459,7 +475,7 @@ export const useEditor = defineStore('editor', () => {
 
   return {
     tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
-    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, design, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, designOpen, draftNotes, hasUnsaved, pendingDrop, guard, confirmDrop, keepDraft, design, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     seriesRows, seriesId, seriesInfo, seriesFlagInfo, exportSeriesJson,
     usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, packById, warm, open, create, rename, remove, importText, clearImport, commitImport, refreshList,

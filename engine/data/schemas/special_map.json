@@ -896,6 +896,7 @@
             }
           ],
           "dark": false,
+          "see_all": false,
           "sight": 4,
           "indoor": true
         },

@@ -4,7 +4,7 @@
 // 改狀態的入口是純函式、回傳報告草稿（cyber.pump）；不成立丟 ActionBlocked，pumpProblems 一條一句列全部。
 
 import type { ActorId, GameState, ItemEntry, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, countItem, isRecord } from '../../core'
+import { ActionBlocked, clone, countItem, isRecord, itemUseFor } from '../../core'
 import { defOf, pumpCapacity } from './battle'
 import { blueprintEntry, cyberExtValue, cyberOf } from './model'
 import type { CyberPiece } from './model'
@@ -37,8 +37,10 @@ export function pumpItemBlock(k: Pick<Kernel, 'content'>, item: string): string 
   const e = k.content.get<ItemEntry & { drug?: unknown }>('item', item)
   if (!e) return '沒有這種東西。'
   if (!isRecord(e.drug) && e.category !== 'drug') return `${e.name}不是藥，藥泵只放藥。`
-  if (!e.use) return `${e.name}沒有戰鬥中用的方法，藥泵放不了。`
-  if (e.use.target !== 'self') return `${e.name}不是用在自己身上的，藥泵放不了。`
+  // 藥泵只在現實的戰鬥注射：看現實那一份用法（use 可以分層；核心的 itemUseFor，0km-FU2）
+  const use = itemUseFor(k.content, e, 'meat')
+  if (!use) return `${e.name}沒有戰鬥中用的方法，藥泵放不了。`
+  if (use.target !== 'self') return `${e.name}不是用在自己身上的，藥泵放不了。`
   return null
 }
 

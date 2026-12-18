@@ -788,8 +788,8 @@ export function sceneRewardCheck(k: Kernel, raw: unknown, input: SceneRewardInpu
     if (from.source !== 'log' && !(from.source === 'player' && said !== null)) return void errors.push(`${at}.from.source：「${String(from.source)}」不是合法的來源，只能是 ${said !== null ? 'settle、log 或 player' : 'settle 或 log'}`)
     const shown = typeof from.quote === 'string' ? `「${from.quote}」` : '沒有寫'
     if (from.source === 'player') {
-      if (!quoteFound(from.quote, said!)) errors.push(`${at}.from.quote：依據的那段字（${shown}）沒有出現在 <said> 裡。照抄裡面的一段字，或改成 { "source": "settle" }（不寫 quote）`)
-    } else if (!input.scene.lines.some((l) => quoteFound(from.quote, l))) errors.push(`${at}.from.quote：依據的那段字（${shown}）沒有出現在 <settle> 裡。照抄其中一行的一段字，或改成 { "source": "settle" }（不寫 quote）`)
+      if (!quoteFound(from.quote, said!, k.textFold)) errors.push(`${at}.from.quote：依據的那段字（${shown}）沒有出現在 <said> 裡。照抄裡面的一段字，或改成 { "source": "settle" }（不寫 quote）`)
+    } else if (!input.scene.lines.some((l) => quoteFound(from.quote, l, k.textFold))) errors.push(`${at}.from.quote：依據的那段字（${shown}）沒有出現在 <settle> 裡。照抄其中一行的一段字，或改成 { "source": "settle" }（不寫 quote）`)
   })
   if (errors.length > 0) return fail(errors)
   const pc = input.state.pc ?? 'pc'

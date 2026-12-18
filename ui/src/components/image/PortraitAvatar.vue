@@ -2,6 +2,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { avatarGlyph } from '../../lib/avatarView'
+import { portraitSrc } from '../../lib/defaultArt'
 import type { AvatarSize } from '../../lib/avatarView'
 
 /**
@@ -14,7 +15,8 @@ const eng = useEngine()
 
 const key = computed(() => eng.images.portraitKey(props.subject))
 const meta = computed(() => eng.images.view(key.value).current)
-const url = computed(() => (meta.value ? eng.images.urlOf(key.value, meta.value.version) : null))
+/** 玩家生的圖優先；沒有才是 NPC 的預設立繪（0kl）；都沒有顯示名字第一個字 */
+const url = computed(() => portraitSrc(props.subject, meta.value ? eng.images.urlOf(key.value, meta.value.version) : null))
 const glyph = computed(() => avatarGlyph(props.name))
 
 onMounted(() => { void eng.images.load(key.value) })
@@ -24,7 +26,7 @@ watch(() => meta.value?.version, (v) => { if (v) void eng.images.ensureUrl(key.v
 
 <template>
 <span class="pav" :class="`pav-${size}`" :data-avatar="subject.id" :data-has-image="url ? '1' : undefined" aria-hidden="true">
-  <img v-if="url" :src="url" alt="" draggable="false">
+  <img v-if="url" :src="url" alt="" loading="lazy" draggable="false">
   <span v-else class="pav-glyph">{{ glyph }}</span>
 </span>
 </template>

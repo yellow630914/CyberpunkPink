@@ -238,7 +238,7 @@ describe('M4-core-passive：passiveProblems', () => {
 
   it('擋得下：兩種以上的鍵並存、沒有任何一種鍵、amount 不對、mod 不在清單、layer 不是 meat 或 net、if 的條件種類沒有人註冊、不認得的欄位', () => {
     expect(problems({ attr: 'body', stat: 'max_hp', amount: 1 }).join('；')).toMatch(/attr、stat 只能寫一個/)
-    expect(problems({ amount: 1 }).join('；')).toMatch(/要寫 attr、stat、check、mod、unit_tag 其中一個/)
+    expect(problems({ amount: 1 }).join('；')).toMatch(/要寫 attr、stat、check、mod、unit_tag、battle_status、affinity 其中一個/)
     expect(problems({ attr: 'body', amount: 0 }).join('；')).toMatch(/amount：要是不為 0/)
     expect(problems({ attr: 'body' }).join('；')).toMatch(/amount/)
     expect(problems({ attr: 'body', amount: Number.NaN }).join('；')).toMatch(/amount/)

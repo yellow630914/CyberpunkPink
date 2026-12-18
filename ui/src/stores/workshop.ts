@@ -18,6 +18,7 @@ import { ST_IMPORT_TIMEOUT_MS, makeStWorker, runStImport } from '../lib/stImport
 import type { StWorkerLike } from '../lib/stImport'
 import { configOf } from '../ai/providers'
 import { samplesOf } from '../data/prompts/samples'
+import { toOutputPreview, toOutputTrial } from '../i18n/outputScript'
 
 /**
  * AI 工坊的 store（M7-ui-workshop-a；PROMPTS 2.2～2.10）。只編排：提示詞組的內容怎麼寫、預覽、比較、檢查、變數字典全是引擎 studio/prompts 的純函式；
@@ -306,8 +307,10 @@ export const useWorkshop = defineStore('workshop', () => {
   const conflictKeys = computed(() => new Set(compare.value.open.filter((r) => r.task).map((r) => r.task!)))
 
   // ---- 預覽 ----
+  // 顯示實際送出的內容（0ks-engine）：AI 的輸出語言是簡體時，每一塊與請求照服務商那一層的轉法（i18n/outputScript.ts）轉成簡體
   const preview = computed<PreviewResult>(() => {
     const key = selected.value
+    const lang = settings.s.language
     const task = taskIdOf(key)
     const inputs = eng.prompts.recent(task)
     if (inputs.length === 0) return { ok: false, why: '最近五樓還沒有這個任務跑過的紀錄，沒有輸入可以排。做一次有這個任務的行動（AI 要開著）之後這裡會出現；樣本情境在試跑那張（第 24 張）補。' }
@@ -318,7 +321,7 @@ export const useWorkshop = defineStore('workshop', () => {
       const at = (pick.value + i) % inputs.length
       const rec = inputs[at]!
       try {
-        const view = eng.prompts.preview(task, rec.input, { promptset: draft.value, ...(adult.value ? { adult: true } : {}) }, { task, chain: rec.chain, step: rec.step })
+        const view = toOutputPreview(eng.prompts.preview(task, rec.input, { promptset: draft.value, ...(adult.value ? { adult: true } : {}) }, { task, chain: rec.chain, step: rec.step }), lang)
         const res: PreviewResult = { ok: true, view, label: `第 ${rec.floor} 樓之後的 ${rec.template}／${rec.step}`, count: inputs.length }
         if (view.target === key) return res
         fallback ??= res
@@ -427,9 +430,11 @@ export const useWorkshop = defineStore('workshop', () => {
     if (trialState.value.running) return null
     trialAbort = new AbortController()
     trialState.value = { running: true, task: source.task, result: null }
+    // 送出時的輸出語言（服務商那一層照它轉）：「這一次送的請求」照同一個寫法顯示（0ks-engine）
+    const lang = settings.s.language
     try {
       const r = await eng.prompts.runTrial(source, { promptset: draft.value, signal: trialAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
-      trialState.value = { running: false, task: source.task, result: r }
+      trialState.value = { running: false, task: source.task, result: toOutputTrial(r, lang) }
       if (r.status !== 'cancelled') addUsage(r.records)
       return r
     } finally {

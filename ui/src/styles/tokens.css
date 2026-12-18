@@ -1,7 +1,7 @@
 /* 設計代幣（docs/art/UI.md 第 2 節、docs/mockups/style-board.html 的 v1 皮）。
    元件只用這裡的變數，不寫色碼。兩套皮：data-skin="real"（現實）與 data-skin="net"（內海）。 */
 :root {
-  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "WenQuanYi Zen Hei", Arial, sans-serif;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "WenQuanYi Zen Hei", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
   --mono: ui-monospace, Menlo, Consolas, monospace;
   --cut-sm: 7px; --cut: 12px; --cut-lg: 14px;
   --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 48px;

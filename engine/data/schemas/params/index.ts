@@ -46,6 +46,7 @@ import effectDebt from './effect/debt.json'
 import effectDeckKit from './effect/deck_kit.json'
 import effectDeckRental from './effect/deck_rental.json'
 import effectDeckScriptUse from './effect/deck_script_use.json'
+import effectDeckUnslot from './effect/deck_unslot.json'
 import effectDeepSediment from './effect/deep_sediment.json'
 import effectDistrictState from './effect/district_state.json'
 import effectDress from './effect/dress.json'
@@ -146,6 +147,7 @@ import battleBuff from './battle/buff.json'
 import battleCallIn from './battle/call_in.json'
 import battleCheck from './battle/check.json'
 import battleCleanse from './battle/cleanse.json'
+import battleCount from './battle/count.json'
 import battleCover from './battle/cover.json'
 import battleDamage from './battle/damage.json'
 import battleDecoy from './battle/decoy.json'
@@ -174,6 +176,7 @@ import battleHeal from './battle/heal.json'
 import battleHullBacklashMult from './battle/hull.backlash_mult.json'
 import battleHullGearMax from './battle/hull.gear_max.json'
 import battleHullTurns from './battle/hull.turns.json'
+import battleLiveHeat from './battle/live.heat.json'
 import battleImplant from './battle/implant.json'
 import battleImplantInstall from './battle/implant_install.json'
 import battleLayersMax from './battle/layers_max.json'
@@ -183,15 +186,19 @@ import battleLoad from './battle/load.json'
 import battleMag from './battle/mag.json'
 import battleMagCap from './battle/mag_cap.json'
 import battleMove from './battle/move.json'
+import battleNegate from './battle/negate.json'
 import battleNetAdminSpend from './battle/net.admin_spend.json'
 import battleNetBreak from './battle/net.break.json'
 import battleNetCrack from './battle/net.crack.json'
 import battleNetCrowd from './battle/net.crowd.json'
+import battleNetCoverReset from './battle/net.cover_reset.json'
 import battleNetCut from './battle/net.cut.json'
+import battleNetDelayReinforce from './battle/net.delay_reinforce.json'
 import battleNetFix from './battle/net.fix.json'
 import battleNetJam from './battle/net.jam.json'
 import battleNetPin from './battle/net.pin.json'
 import battleNetRam from './battle/net.ram.json'
+import battleNetSwap from './battle/net.swap.json'
 import battleNetSync from './battle/net.sync.json'
 import battleNetTether from './battle/net.tether.json'
 import battleNetTrace from './battle/net.trace.json'
@@ -216,6 +223,7 @@ import battleSubdue from './battle/subdue.json'
 import battleSwap from './battle/swap.json'
 import battleTease from './battle/tease.json'
 import battleThrow from './battle/throw.json'
+import battleTreat from './battle/treat.json'
 import battleUnstatus from './battle/unstatus.json'
 import battleVent from './battle/vent.json'
 import battleWard from './battle/ward.json'
@@ -417,6 +425,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectDeckKit as ParamTable,
   effectDeckRental as ParamTable,
   effectDeckScriptUse as ParamTable,
+  effectDeckUnslot as ParamTable,
   effectDeepSediment as ParamTable,
   effectDistrictState as ParamTable,
   effectDress as ParamTable,
@@ -517,6 +526,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleCallIn as ParamTable,
   battleCheck as ParamTable,
   battleCleanse as ParamTable,
+  battleCount as ParamTable,
   battleCover as ParamTable,
   battleDamage as ParamTable,
   battleDecoy as ParamTable,
@@ -545,6 +555,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleHullBacklashMult as ParamTable,
   battleHullGearMax as ParamTable,
   battleHullTurns as ParamTable,
+  battleLiveHeat as ParamTable,
   battleImplant as ParamTable,
   battleImplantInstall as ParamTable,
   battleLayersMax as ParamTable,
@@ -554,15 +565,19 @@ export const PARAM_TABLES: ParamTable[] = [
   battleMag as ParamTable,
   battleMagCap as ParamTable,
   battleMove as ParamTable,
+  battleNegate as ParamTable,
   battleNetAdminSpend as ParamTable,
   battleNetBreak as ParamTable,
   battleNetCrack as ParamTable,
   battleNetCrowd as ParamTable,
+  battleNetCoverReset as ParamTable,
   battleNetCut as ParamTable,
+  battleNetDelayReinforce as ParamTable,
   battleNetFix as ParamTable,
   battleNetJam as ParamTable,
   battleNetPin as ParamTable,
   battleNetRam as ParamTable,
+  battleNetSwap as ParamTable,
   battleNetSync as ParamTable,
   battleNetTether as ParamTable,
   battleNetTrace as ParamTable,
@@ -587,6 +602,7 @@ export const PARAM_TABLES: ParamTable[] = [
   battleSwap as ParamTable,
   battleTease as ParamTable,
   battleThrow as ParamTable,
+  battleTreat as ParamTable,
   battleUnstatus as ParamTable,
   battleVent as ParamTable,
   battleWard as ParamTable,

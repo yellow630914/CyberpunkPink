@@ -193,8 +193,9 @@ describe('0it 正式包：夜后「牆薄一點」', () => {
     expect(e.weight).toBe(3)
     expect(e.repeat_days).toBe(14)
     expect(e.requires).toEqual([{ kind: 'lure_open', ai: 'ai_endless' }, { kind: 'track', track: 'sink', min: 100 }])
-    // 整個正式包只有這一件寫保底
-    expect(FORMAL.content.event!.filter((x) => x.guarantee_once).map((x) => x.id)).toEqual([EV])
+    // 整個正式包寫保底的事件：夜后這一件，加 0ju-A 之後的新年參拜（ev_st_sakura_new_year_prayer：第一次進櫻町神社一定出；EVENTS_CITY）。
+    // 舊測試寫「只有這一件」，0ju-A 加了第二件、沒有跟著改（過時）。再加新的保底事件時要來這裡登記
+    expect(FORMAL.content.event!.filter((x) => x.guarantee_once).map((x) => x.id).sort()).toEqual([EV, 'ev_st_sakura_new_year_prayer'].sort())
   })
 
   it('沉溺 100 以上、夜后的門開著：第一個 daily 一定送出，並記下保底', () => {

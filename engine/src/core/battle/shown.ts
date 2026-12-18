@@ -2,6 +2,7 @@
 //
 // 平常敵方藏三樣：狀態、buff（功能登記的祕密資料，k.battle.secret）、確切的耐久（生命、感載、機體、和人重疊的東西只給量條的比例）；
 // 攤開（battle.field 的 reveal:<方>，效果 reveal 寫；field.ts 的 revealed）之後那一方全部照實。
+// 單一目標看穿（0km-W1 G6-i：探針、掃描器）：帶著標籤 revealed 的戰鬥狀態的那一個人也照實（unitRevealed，Game.battleShown 用 rules.ts 的 statusRevealed）。
 // 只是給畫面的一份複本：不動狀態、不影響規則（命中率、AI、效果照舊讀真的數字）；現實、內海、機甲都走同一個函式。
 // 戰鬥紀錄（擲骰與結果的每一拍）不在這裡過濾（dev/adr/0033 第七節的取捨）。
 
@@ -62,12 +63,13 @@ export function hideOverlay(o: BattleOverlay): ShownOverlay {
 
 /**
  * 畫面看到的戰鬥（見檔頭）：複製一份，viewer 看不到細節的那一方（hiddenFrom）每個單位與和人重疊的東西換成藏過的。
- * hideExt 是 k.battle.hideExt（功能登記的祕密資料；Game.battleShown 帶進來）。純函式：不動傳進來的戰鬥。
+ * hideExt 是 k.battle.hideExt（功能登記的祕密資料；Game.battleShown 帶進來）。unitRevealed 回 true 的單位照實（單一目標看穿；沒給就沒有）。
+ * 純函式：不動傳進來的戰鬥。
  */
-export function shownBattle(b: BattleState, viewer: BattleSide = 'ally', hideExt?: (ext: Record<string, unknown>, u: BattleUnit) => Record<string, unknown>): ShownBattle {
+export function shownBattle(b: BattleState, viewer: BattleSide = 'ally', hideExt?: (ext: Record<string, unknown>, u: BattleUnit) => Record<string, unknown>, unitRevealed?: (u: BattleUnit) => boolean): ShownBattle {
   const c = clone(b)
   const units: Record<string, ShownUnit> = {}
-  for (const [id, u] of Object.entries(c.units)) units[id] = hiddenFrom(b, u.side, viewer) ? hideUnit(u, hideExt) : u
+  for (const [id, u] of Object.entries(c.units)) units[id] = hiddenFrom(b, u.side, viewer) && !unitRevealed?.(b.units[id]!) ? hideUnit(u, hideExt) : u
   const overlays: ShownOverlay[] = c.overlays.map((o) => (hiddenFrom(b, o.side, viewer) ? hideOverlay(o) : o))
   const revealedBy: Record<BattleSide, boolean> = { ally: !hiddenFrom(b, 'ally', viewer), foe: !hiddenFrom(b, 'foe', viewer) }
   return { ...c, units, overlays, viewer, revealed: revealedBy }

@@ -16,7 +16,7 @@
 // 同一份報告 tick（order −10）與這裡（order 0）各出一份草稿、ext.quest 都是整份換：這裡先在「套了 tick 的草稿之後」的狀態上算（afterTick），後面那份才不會蓋掉 tick 的。
 
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
+import { ActionBlocked, MINUTES_PER_DAY, clone, dailyCrossings, effectCtx, endSentence, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
 import { START_ACTION, introOf, nowMinutes, peekStore, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry, waitForOf } from './nodes'
@@ -402,6 +402,17 @@ function firstNodeWith(k: Kernel, after: GameState, entry: QuestEntry, npc: stri
 }
 
 /**
+ * 當面談之前先認識他（0ki）：這個人還不認識（沒有關係條目；例：任務點綁在街上還不是角色的人身上）就先認識，談過了名牌才不會還寫「還不認識」。
+ * 和 actions 的起手、npcs 的互動起手同一個做法：不 import npcs，經登錄表問條件 knows 與效果 meet，兩個都有才做；認識不了（查不到、meet 擋下）就什麼也不加。
+ */
+function meetFirst(k: Kernel, state: GameState, npc: string): Change[] {
+  if (!k.effects.has('meet') || !k.conditions.kinds().includes('knows')) return []
+  if (k.conditions.test({ kind: 'knows', npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })) return []
+  const res = k.effects.resolve([{ kind: 'meet', npc }], effectCtx(k, state, { source: 'builtin' }))
+  return res.errors.length > 0 ? [] : res.changes
+}
+
+/**
  * 談那件事（對話選單的話題 quest.talk）：線開頭（via: 'npc'）；開頭之後第一個開著的任務點在這個人身上時，同一份報告接著開那一點的視窗（launch 活動 quest）。
  * 不成立丟 ActionBlocked（原因是一句完整的話）。
  */
@@ -425,13 +436,15 @@ export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remot
   const why = startBlock(k, state, quest)
   if (why !== null) throw new ActionBlocked(why)
   const plan = startPlan(k, state, quest, 'npc')!
+  // 當面談才先認識（傳訊本來就要認識）
+  const met = o.remote ? [] : meetFirst(k, state, s.npc)
   const after = clone(state)
-  k.changes.applyAll(after, plan.changes)
+  k.changes.applyAll(after, [...met, ...plan.changes])
   const node = firstNodeWith(k, after, entry, s.npc)
   const launch: Launch[] = node ? [{ kind: QUEST_ACTIVITY, setup: { quest, node }, origin: { by: OWNER, ref: quest } }] : []
   // 寫正文的 <story>（0cn）：線的開頭，加上接著開的第一個任務點（視窗和這一段正文同時出現，正文不要和它對不上）
   const story = [...startStory(entry), ...(node ? nodeStoryOf(k, after, quest, node) : [])]
-  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'npc', plan.title)], { ...(launch.length > 0 ? { launch } : {}), ...storyPart(story) })
+  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, [...met, ...plan.changes], [startBeat(state, quest, 'npc', plan.title)], { ...(launch.length > 0 ? { launch } : {}), ...storyPart(story) })
 }
 
 /**
@@ -451,7 +464,7 @@ function talkNode(k: Kernel, state: GameState, entry: QuestEntry, o: { remote?: 
   const text = `你找${who}談「${titleOfEntry(entry)}」的事：${hit.title}。`
   const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: NODE_TALK_TAG, data: { quest: entry.id, node: hit.id, npc: hit.npc } }
   const launch: Launch[] = [{ kind: QUEST_ACTIVITY, setup: { quest: entry.id, node: hit.id }, origin: { by: OWNER, ref: entry.id } }]
-  return draftOf(state, 'event', NODE_TALK_ACTION, 'talk', text, [], [beat], { launch })
+  return draftOf(state, 'event', NODE_TALK_ACTION, 'talk', text, meetFirst(k, state, hit.npc), [beat], { launch })
 }
 
 // ---- 四、board：牆報 ----

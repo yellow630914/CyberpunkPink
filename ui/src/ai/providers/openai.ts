@@ -7,7 +7,7 @@ import type OpenAI from 'openai'
 import { pageProtocolNow } from './connectionHint'
 import { DEFAULT_MAX_TOKENS, capCacheBreakpoints, jsonOnlyHint, optionOf, reasoningOf, showThinkingOf, sourceKey, streamOf, userBlocks, withSchemaFallback } from './common'
 import type { ProviderDeps, ReasoningLevel, UnstructuredSet } from './common'
-import { classifyError } from './errors'
+import { classifyError, loadSdk } from './errors'
 
 type Rec = Record<string, unknown>
 interface Chunk { model?: string; choices?: Array<{ delta?: Rec; finish_reason?: string | null }>; usage?: Rec | null }
@@ -158,7 +158,7 @@ export function makeOpenAi(deps: ProviderDeps, unstructured: UnstructuredSet): P
 
     async function client(): Promise<OpenAI> {
       if (compat && !source.baseUrl) throw new AiError('bad_request', '請填寫網址。')
-      const mod = await import('openai')
+      const mod = await loadSdk(() => import('openai'))
       const Ctor = (mod.default ?? (mod as unknown as { OpenAI: typeof mod.default }).OpenAI) as typeof OpenAI
       return new Ctor({
         // SDK 不收空字串；本機的服務不檢查金鑰，給一個佔位字

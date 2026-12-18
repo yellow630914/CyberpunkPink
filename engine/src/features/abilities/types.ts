@@ -34,10 +34,11 @@ export const TREE_XP: readonly number[] = [0, 40, 120, 240, 400]
  * M7-DD5：cooldown_cut 寫了 use.cooldown 的技能冷卻少幾回合（tags 寫技能的 id）；用的那一刻算，最少 0（0 就是這一次不進冷卻）。
  * M7-skill-mech-a K21：dealt_bonus 這個人造成的傷害（每一筆，受傷之前）加減幾點；問的標籤是 [傷害類型, ...那一下的標籤]（媚態：tags ['pleasure']，
  * 你造成的快感傷害 +1d6）。數字或公式（可以擲骰：每一筆傷害問一次）。
+ * 0km-W15：hull_share 構裝體被打穿時，溢出的感載分給相鄰一名隊友的百分比（共鳴機師：50）；多筆相加、夾在 0～100，只在內海戰鬥生效（hull.ts）。
  */
 export const FEATURE_MOD_KINDS = [
   'instinct_points', 'instinct_cap', 'instinct_free', 'call_uses', 'call_hit', 'aim_all', 'no_wound', 'damage_roll', 'give_ap_cap', 'tease_hit', 'tease_bonus', 'use_extra',
-  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct', 'cooldown_cut', 'dealt_bonus',
+  'remote_uses', 'no_flash', 'ram_free', 'no_pin', 'link_relief', 'turn_extra', 'cash_pct', 'cooldown_cut', 'dealt_bonus', 'hull_share',
 ] as const
 export type FeatureModKind = (typeof FEATURE_MOD_KINDS)[number]
 export type AnyModKind = ModKind | FeatureModKind
@@ -103,6 +104,11 @@ export interface WhenDef {
   node_taken?: true | string
   first_round?: boolean
   in_cover?: boolean
+  /**
+   * true：有人在看（核心的 audienceOf：直播中、成人場景裡有人看……，任何一個級距都算；0km-W9）。只看我方：看單位的角色，沒有角色的我方單位看主角；敵方不看。
+   * 彈幕的「有人在直播時傷害 +2」寫在 mods 的 when 裡
+   */
+  watched?: true
   other_exposed?: boolean
   other_cyber?: boolean
   other_status?: string
@@ -171,6 +177,8 @@ export interface NeedsDef {
   rank?: string[]
   wounded?: boolean
   afterglow?: number
+  /** 目標的餘韻在這麼多層以下（0 以上的整數；0 是身上沒有餘韻；0km-W1 G6-e，共振的怪癖） */
+  afterglow_max?: number
   tag?: string
   /** 目標的快取格裡有帶這個標籤的道具（內容裡道具的 tags；數量至少 1）：引爆爆裂物要目標身上有爆裂物 */
   cache_tag?: string
@@ -476,6 +484,12 @@ export interface MeatDef {
   song?: true
   /** 曲目：開著時，同步中的隊友讓敵人過載，那名隊友做這些效果（每個回合全隊一次；安可退還 1 點行動點）。落在那名隊友身上 */
   on_link_overload?: Array<Record<string, unknown>>
+  /**
+   * 曲目（0km-W15，合唱）：開著時，同步中的隊友每命中一個敵人，偶像對那個敵人做這些效果（做的人是偶像，落在被命中的敵人身上；
+   * 狀態寫 until: source_turn_start 就是到偶像下一回合開始）。第一下命中時狀態還沒上身，所以「第一個人不吃、之後的人吃」。
+   * when 是偶像自己的條件（目前只收 sync_min／sync_max：深檔以上）；不成立就不做
+   */
+  on_link_hit?: { when?: WhenDef; do: Array<Record<string, unknown>> }
   /** 曲目：開著時，替隊友分擔感載改成全額承受（絕唱） */
   link_full?: true
   /** 曲目：開著時，同步中的隊友套用偶像現在的同步檔位（全員同步） */

@@ -9,8 +9,10 @@ import type { Fx } from './close'
 import type { EndReason, PartnerLook } from './model'
 import { ACTIVITY, END_NAME, EXT, USE_COUNTER, GOAL_NAME, beat, ratingOf, recordSceneWith, recordSolo, sceneDefOf, sceneSaid, sexRecordOf, sceneRawOf, soloPosesSeen } from './model'
 import type { Play } from './play'
+import { MOUNT_EXT, carriedMounts, recOf } from './mount'
+import type { MountRec } from './mount'
 import { MARK_EXT } from './skills'
-import { watchedNow } from './watch'
+import { recordingNow, watchedNow } from './watch'
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`)
 
@@ -83,7 +85,7 @@ function openingBeats(state: GameState, p: Play): TimelineBeat[] {
 }
 
 /** 感載與餘韻跟著人走：差多少就加減多少（actor.track）。結束時感載歸零。 */
-function trackChanges(p: Play, over: boolean): Change[] {
+export function trackChanges(p: Play, over: boolean): Change[] {
   const out: Change[] = []
   for (const id of p.everyone) {
     const load = (over ? 0 : p.load[id]!) - p.state.actors[id]!.load
@@ -108,13 +110,31 @@ export function consumeChanges(p: Pick<Play, 'consumed' | 'k' | 'state'>): Chang
   return done + 1 >= uses ? [{ op: 'item', id, qty: -1 }, ...(done > 0 ? [{ op: 'counter', key, delta: -done } as Change] : [])] : [{ op: 'counter', key, delta: 1 }]
 }
 
+/**
+ * 掛載（0kn-S4）的變更：這一步的保養費（現金，最多扣到沒有）；結束時（over）把這一場接過掛載的人身上的紀錄照場景裡的掛載連接重寫
+ * （actor.ext.scene_mounts；接回不了的那幾件原樣留著；沒有了就拿掉鍵）。沒有掛載的場景什麼都不寫。
+ */
+export function mountChanges(p: Play, over: boolean): Change[] {
+  const out: Change[] = []
+  const pay = Math.min(p.upkeep, Math.max(0, p.state.money.cash))
+  if (pay > 0) out.push({ op: 'cash', delta: -pay })
+  if (!over) return out
+  for (const id of p.s.mounted ?? []) {
+    if (!p.state.actors[id]) continue
+    const now: MountRec[] = [...p.s.links.filter((l) => l.mount && l.to === id).map(recOf), ...(p.s.mount_keep ?? []).filter((m) => m.who === id).map(({ who: _w, ...m }) => m)]
+    const same = JSON.stringify(now) === JSON.stringify(carriedMounts(p.state.actors[id]))
+    if (!same) out.push({ op: 'actor.ext', id, key: MOUNT_EXT, value: now.length > 0 ? clone(now) : null })
+  }
+  return out
+}
+
 const stepText = (p: Play): string => p.beats.filter((b) => b.tag !== 'round' && b.tag !== 'scene.dropped').map((b) => b.text).join('') || '場景繼續。'
 
 /** 沒有結束的一步（scene.act、scene.next）：場景狀態整份換掉，加感載與餘韻的差。 */
 export function stepDraft(p: Play, action: 'scene.act' | 'scene.next'): ReportDraft {
   p.s.step += 1
   const changes: Change[] = [{ op: 'ext', key: EXT, value: clone(p.s) }, ...trackChanges(p, false)]
-  changes.push(...consumeChanges(p))
+  changes.push(...consumeChanges(p), ...mountChanges(p, false))
   const d = sceneDraft(p.state, p, action, p.beats, changes, action === 'scene.act' ? 'act' : 'next', stepText(p))
   if (p.said) d.input = p.said
   return d
@@ -127,6 +147,27 @@ function settleEffects(k: Kernel, state: GameState, actor: string, list: Fx[]): 
   if (valid.length === 0) return { changes: [], lines: [], clamps: [] }
   const r = k.effects.resolve(valid, ctx)
   return r.errors.length > 0 ? { changes: [], lines: [], clamps: [] } : { changes: r.changes, lines: r.lines, clamps: r.clamps }
+}
+
+/**
+ * 場景結束時套用的狀態效果（0kn-S5 O；state.after）：還在座位上的每個狀態各套用一次，落在戴的人身上（after_to: 'by' 是放狀態的人）。
+ * 照 settleEffects：沒有人註冊的種類、格式不合的一筆一筆略過；用 builtin 的來源（資料寫的，不夾值）。例：{ kind: 'condition', id: 'cd_tired', hours: 24 }、
+ * { kind: 'addiction', id, amount: 10 }、{ kind: 'bridge', param: 'docility', amount: 10 }、{ kind: 'highlight', amount: 2 }（直播開著才算熱度）。
+ */
+export function afterFx(k: Kernel, p: Pick<Play, 's' | 'state'>): { changes: Change[]; lines: string[]; clamps: ClampNote[] } {
+  const out = { changes: [] as Change[], lines: [] as string[], clamps: [] as ClampNote[] }
+  for (const seat of p.s.seats) {
+    for (const st of seat.states ?? []) {
+      if (!st.after || st.after.length === 0) continue
+      const who = st.after_to === 'by' ? st.by : seat.id
+      if (!p.state.actors[who]) continue
+      const r = settleEffects(k, p.state, who, st.after)
+      out.changes.push(...r.changes)
+      out.lines.push(...r.lines)
+      out.clamps.push(...r.clamps)
+    }
+  }
+  return out
 }
 
 /** 場景的一整場紀錄（結束的報告帶它，AI 寫整場的正文讀它）。主角說話的那一句 data 帶 said（原文；FIX-scene-said），字照舊。 */
@@ -207,7 +248,8 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
   const tend = amnesia ? { changes: [] as Change[], lines: [] as string[], clamps: [] as ClampNote[] } : settleEffects(k, state, s.pc, growth.tendency)
   const brd = settleEffects(k, state, s.pc, growth.bridge)
   const bridgeGain = brd.changes.length > 0 ? growth.bridge_gain : undefined
-  const fx = { changes: [...rel.changes, ...tend.changes, ...brd.changes], lines: [...rel.lines, ...tend.lines, ...brd.lines], clamps: [...rel.clamps, ...tend.clamps, ...brd.clamps] }
+  const aft = afterFx(k, p)
+  const fx = { changes: [...rel.changes, ...tend.changes, ...brd.changes, ...aft.changes], lines: [...rel.lines, ...tend.lines, ...brd.lines, ...aft.lines], clamps: [...rel.clamps, ...tend.clamps, ...brd.clamps, ...aft.clamps] }
 
   // 沉溺（P43）：收尾給的或照退路，加上全檔過載累積的那一份，合計夾在 −4～+4，往下走 sink 效果（下限會擋）；別的座位只有過載累積的那一份
   const sink = planSink(k, p, pairIds, closing, notes)
@@ -281,7 +323,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
   const result = {
     with: partnerId, fit, rating: band.name, goal: s.goal, goal_done: goalDone, reason, ...(s.layer === 'net' ? { layer: s.layer } : {}), max_gear: maxGear, ...(multi ? { pairs: pairResult, circles: circlesResult } : {}),
     sink: sinkSet.actual, sink_kind: sink.kind, touched: touched.filter((t) => contentAllowed(state.rules, t)), tendency: amnesia ? [] : growth.tags, ...(bridgeGain ? { bridge_gain: bridgeGain } : {}), ...(growth.deep && !amnesia ? { deep: growth.deep } : {}),
-    ...(amnesia ? { amnesia: true } : {}),
+    ...(amnesia ? { amnesia: true } : {}), ...(recordingNow(s) ? { recording: true } : {}),
   }
   const end = endActivity(k, { state, kind: ACTIVITY, id: s.id, origin: s.origin, outcome: reason, result })
   if (end.rewind) end.launch = []
@@ -293,6 +335,7 @@ export function endDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBe
     ...glowTimers(p, minutes),
     ...trackChanges(p, true),
     ...consumeChanges(p),
+    ...mountChanges(p, true),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
     ...sinkChanges, ...fx.changes, ...records, ...marks, ...end.changes,
   ]
@@ -364,7 +407,8 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const tend = amnesia ? { changes: [] as Change[], lines: [] as string[], clamps: [] as ClampNote[] } : settleEffects(k, state, s.pc, growth.tendency)
   const brd = settleEffects(k, state, s.pc, growth.bridge)
   const bridgeGain = brd.changes.length > 0 ? growth.bridge_gain : undefined
-  const fx = { changes: [...tend.changes, ...brd.changes], lines: [...tend.lines, ...brd.lines], clamps: [...tend.clamps, ...brd.clamps] }
+  const aft = afterFx(k, p)
+  const fx = { changes: [...tend.changes, ...brd.changes, ...aft.changes], lines: [...tend.lines, ...brd.lines, ...aft.lines], clamps: [...tend.clamps, ...brd.clamps, ...aft.clamps] }
 
   // 性經歷：只加單人的次數、用過的姿勢與碰過的標籤
   const record: Change | null = amnesia ? null : { op: 'actor.ext', id: s.pc, key: 'sex_record', value: recordSolo(rec, { poses: used, tags: touched }) }
@@ -383,7 +427,7 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
   const result = {
     solo: true, pace, rating: band.name, goal: s.goal, goal_done: goalDone, reason, ...(s.layer === 'net' ? { layer: s.layer } : {}), max_gear: maxGear, audience: watchedNow(k, state, s),
     sink: sinkSet.actual, sink_kind: sink.kind, touched: touched.filter((t) => contentAllowed(state.rules, t)), tendency: amnesia ? [] : growth.tags, ...(bridgeGain ? { bridge_gain: bridgeGain } : {}), ...(growth.deep && !amnesia ? { deep: growth.deep } : {}),
-    ...(amnesia ? { amnesia: true } : {}),
+    ...(amnesia ? { amnesia: true } : {}), ...(recordingNow(s) ? { recording: true } : {}),
   }
   const end = endActivity(k, { state, kind: ACTIVITY, id: s.id, origin: s.origin, outcome: reason, result })
   if (end.rewind) end.launch = []
@@ -395,6 +439,7 @@ function soloEndDraft(k: Kernel, p: Play, reason: EndReason, lead: TimelineBeat[
     ...glowTimers(p, minutes),
     ...trackChanges(p, true),
     ...consumeChanges(p),
+    ...mountChanges(p, true),
     ...(insight !== 0 ? [{ op: 'meter', kind: 'insight', key: '_', delta: insight } as Change] : []),
     ...sinkChanges, ...fx.changes, ...(record ? [record] : []), ...end.changes,
   ]

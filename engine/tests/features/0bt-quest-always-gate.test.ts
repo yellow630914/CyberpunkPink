@@ -12,7 +12,7 @@ import { chooseOption, eventView } from '../../src/features/director'
 import { QUEST_ACTIVITY, actNode, placeOfState, questMarkers, windowView } from '../../src/features/quest'
 import { arrive } from '../../src/features/world'
 import { readStore, storeChange } from '../../src/features/quest/model'
-import { sceneRawOf } from '../../src/features/scene'
+import { sceneInterrupt, sceneRawOf } from '../../src/features/scene'
 import { leaveHome } from '../helpers/leaveHome'
 
 type Rec = Record<string, any>
@@ -108,6 +108,11 @@ describe('0bt bq_mugi 第 3 步：三個選項都走得到結局', () => {
       if (seen.has(kind)) continue
       seen.add(kind)
       g.commit(d)
+      // 0ki：結局獎勵等場景結束才結算（場景開著的時候線還在進行中、結局旗標還沒立）
+      expect(sceneRawOf(g.state), `${kind}：場景沒開起來`).not.toBeNull()
+      expect(g.state.flags['story:bq_mugi_end_sky'] ?? g.state.flags.bq_mugi_end_sky, `${kind}：場景還沒結束就立了結局旗標`).toBeFalsy()
+      expect(readStore(g.state).active.bq_mugi, `${kind}：場景還沒結束線就結束了`).toBeDefined()
+      g.commit(sceneInterrupt(g.k, g.state))
       expect(g.state.flags['story:bq_mugi_end_sky'] ?? g.state.flags.bq_mugi_end_sky, `${kind}：沒有立結局旗標`).toBe(true)
       const store = readStore(g.state)
       expect(store.active.bq_mugi, `${kind}：線還在進行中`).toBeUndefined()

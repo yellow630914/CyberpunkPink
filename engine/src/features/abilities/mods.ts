@@ -5,7 +5,7 @@
 // buff 這個效果也由這裡註冊：在對象身上掛一段時間的修正，結束時做 on_end；任何來源都能用。
 
 import type { BattleRun, BattleStatusKind, BattleToken, BattleTokenSource, BattleUnit, BattleView, Kernel, ModQuery, RollPart } from '../../core'
-import { BATTLE_STATUS_KINDS, STATUS_UNTILS, amount, onField, statusRuleOf, unitTag, unitsOf } from '../../core'
+import { AREA_MAIN_TAG, AREA_SPLASH_TAG, BATTLE_STATUS_KINDS, STATUS_UNTILS, amount, onField, statusRuleOf, unitTag, unitsOf } from '../../core'
 import { colIn, gearOf, layerOf } from './column'
 import { whenBlocks } from './conditions'
 import { modsProblems } from './format'
@@ -164,6 +164,22 @@ function endUntil(run: BattleRun, unit: BattleUnit, until: 'next_overload' | 'ne
       for (const x of same) endBuff(run, other, x)
     }
   }
+}
+
+/** 範圍的一擊的目標那一擊記下「下一擊的加成還沒收」的旗標（attacker.uses；0km-FU1）。 */
+const AREA_PENDING = 'area_pending'
+
+/**
+ * 「下一擊」的加成用掉了：超頻（boost_ 開頭、有命中加值的狀態）拿掉，到下一次攻擊（until: next_attack）的 buff 結束。
+ * 一般的一擊在 attack.after 就收；範圍的一擊要等被波及的人也打完（AREA_PENDING），收的時機是下一次攻擊開打前、行動做完、回合結束。
+ */
+function settleOneShots(run: BattleRun, attacker: BattleUnit): void {
+  delete attacker.uses[AREA_PENDING]
+  for (const st of [...attacker.statuses]) {
+    if (st.id.startsWith('boost_') && (statusRuleOf(run.k.content, st.id)?.mods?.hit ?? 0) > 0) run.removeStatus(attacker, st.id)
+  }
+  // 到下一次攻擊（until: next_attack）的 buff：這一次攻擊結算完就結束（AR10，M7-DD3；和核心狀態的 next_attack 一致：命中與否都算）
+  endUntil(run, attacker, 'next_attack')
 }
 
 /** 某個人的回合開始或結束：數所有 buff 的回合，到期的拿掉（到某件事發生的 buff 不在這裡：endUntil）。 */
@@ -331,6 +347,7 @@ export function registerMods(k: Kernel): void {
   // 每場、每回合只有前幾次的修正：行動做完時記一次（和定點射的減免同一個做法）。
   // 這時候次數還沒加，照同樣的條件再問一次，拿到的就是剛才算花費時用的那幾筆
   k.battle.on('action.done', OWNER, ({ run, unit, tags, base, cost }) => {
+    if (unit.uses[AREA_PENDING]) settleOneShots(run, unit)
     for (const [kind, baseValue] of [['action_ap', base.ap], ['action_ram', base.ram ?? 0], ['ram_free', cost.ram ?? 0]] as const) {
       if (!baseValue) continue
       const hits = applied(run, unit, kind, tags, undefined, baseValue)
@@ -349,6 +366,8 @@ export function registerMods(k: Kernel): void {
 
   // 這個功能自己認的幾種修正（核心不問）：每一次射擊都算瞄準過的；打在他身上的重創改成一般的命中；傷害多一個公式（命中確定之後才擲）
   k.battle.on('attack.before', OWNER, ({ run, attacker, target, opts }) => {
+    // 上一次範圍的一擊還沒收的下一擊加成：這一擊不是它被波及的那幾擊就收掉（先收，這一擊才不會多吃一次）
+    if (attacker.uses[AREA_PENDING] && !opts.tags?.includes(AREA_SPLASH_TAG)) settleOneShots(run, attacker)
     if (run.isStandIn(attacker) || opts.aimed) return
     if (featureTotal(run, attacker, 'aim_all', opts.tags ?? [], run.isStandIn(target) ? undefined : target) > 0) opts.aimed = true
   })
@@ -362,6 +381,12 @@ export function registerMods(k: Kernel): void {
   // 「一次攻擊」是一次 run.attack：連射、掃射是一次，反應裡的攻擊也算；沒有命中加值的超頻（皮下裝甲的護甲、其他種類）不受影響，照樣到回合結束
   k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, opts, result }) => {
     if (run.isStandIn(attacker) || result.aborted) return
+    // 範圍的一擊裡被波及的那幾擊（0km-W8a）：一槍只算一次，攻擊的人這一邊（次數、超頻、到下一次攻擊）目標那一擊已經記過了；被打的人那一邊每個人各算一次
+    const splash = !!opts.tags?.includes(AREA_SPLASH_TAG)
+    if (splash) {
+      if (!run.isStandIn(target) && target.side !== attacker.side) endUntil(run, target, 'next_attacked')
+      return
+    }
     // 命中的修正寫了 per_fight、per_turn 的（獵眼：每場第一次瞄準過的攻擊 +1；M7-skill-keys K6）：這一擊算過了，記一次。
     // 次數還沒加，照擲命中時同樣的標籤（瞄準過的多一個 aimed）再問一次，拿到的就是剛才算進命中的那幾筆
     const tags = opts.aimed || weapon.traits.includes('aimed') ? [...(opts.tags ?? []), 'aimed'] : (opts.tags ?? [])
@@ -370,11 +395,10 @@ export function registerMods(k: Kernel): void {
       if (a.entry.per_fight !== undefined) attacker.uses[counterKey(a.src, a.index, false)] = (attacker.uses[counterKey(a.src, a.index, false)] ?? 0) + 1
       if (a.entry.per_turn !== undefined) attacker.uses[counterKey(a.src, a.index, true)] = (attacker.uses[counterKey(a.src, a.index, true)] ?? 0) + 1
     }
-    for (const st of [...attacker.statuses]) {
-      if (st.id.startsWith('boost_') && (statusRuleOf(run.k.content, st.id)?.mods?.hit ?? 0) > 0) run.removeStatus(attacker, st.id)
-    }
-    // 到下一次攻擊（until: next_attack）的 buff：這一次攻擊結算完就結束（AR10，M7-DD3；和核心狀態的 next_attack 一致：命中與否都算）
-    endUntil(run, attacker, 'next_attack')
+    // 範圍的一擊的目標那一擊（0km-FU1，AREA_MAIN_TAG）：後面還有被波及的人，下一擊的加成（超頻、到下一次攻擊的 buff）先不收，撐到被波及的人也算完
+    // （核心沒有「整個範圍打完」的掛點：記一個待收的旗標，這個人下一次不是被波及的攻擊開打前、做完行動或回合結束時收）
+    if (opts.tags?.includes(AREA_MAIN_TAG)) attacker.uses[AREA_PENDING] = 1
+    else settleOneShots(run, attacker)
     // 到下一次被攻擊（until: next_attacked；M7-skill-mech-a K3）：被敵人打的那一個（替身不算）
     if (!run.isStandIn(target) && target.side !== attacker.side) endUntil(run, target, 'next_attacked')
   })
@@ -395,7 +419,10 @@ export function registerMods(k: Kernel): void {
   })
 
   k.battle.on('turn.start', OWNER, ({ run, unit }) => tickBuffs(run, 'turn_start', unit))
-  k.battle.on('turn.end', OWNER, ({ run, unit }) => tickBuffs(run, 'turn_end', unit))
+  k.battle.on('turn.end', OWNER, ({ run, unit }) => {
+    if (unit.uses[AREA_PENDING]) settleOneShots(run, unit)
+    tickBuffs(run, 'turn_end', unit)
+  })
 
   // 給的人退出（倒下、制伏、逃走……）：他再也沒有回合，「到他的回合開始／結束」的 buff 沒有人會數，現在結束（W012：和核心的狀態、守著一樣）。
   // 他自己身上的 buff 不在這裡處理：沒有人會再用到，救回來時清（revive）

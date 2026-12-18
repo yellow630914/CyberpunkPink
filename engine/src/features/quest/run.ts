@@ -306,8 +306,10 @@ export function nextStory(k: Kernel, before: GameState, after: GameState, entry:
  * chosen：玩家這一步在視窗裡按了選項（settleDraft；戰鬥、委託交回的結算不是，那一句照舊「做完了」）。
  * record：這一步做完請 media 記一則素材（0g2；預設跟著 chosen）：玩家在視窗裡做完的、和沒有動作自己結算的故事點才記；戰鬥、輿論戰、委託交回的結算
  * 那一段活動自己記過了，不再記。這一步開出別的活動（成人場景）時也不記（那一段活動自己記）。
+ * 成人場景（0ki）：這一步要開場景時，結果（旗標、文字、獎勵）與結局獎勵都先不算：只開場景、視窗記下「等場景、照哪一支結算」，場景結束（activity.end）才回到這裡結算
+ * （afterScene：這一次是場景結束後的結算，不再開場景）。以前先結算再開場景，結果文字與結局獎勵排在場景前面。
  */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false, record = chosen): { ending: string | null; own: boolean } {
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch, chosen = false, record = chosen, afterScene = false): { ending: string | null; own: boolean } {
   const k = run.k
   const holder = opt ?? l.c
   // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
@@ -321,6 +323,27 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   const source = `${qid}.${l.c.id}`
   const picked = opt?.label ?? null
   const at = { quest: qid, node: l.c.id }
+  // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給。
+  // 只開這一條路徑上的那一個（M7-small-12；dev/adr/0067）：選了的選項帶了就開它的，沒選的選項的場景不看；
+  // 選項沒帶就看任務點的（載入檢查擋「任務點與它的選項都帶」，所以兩者不會同時有）
+  const open = afterScene ? null : openableScene(k, run.work, l, opt)
+  if (open && sceneWhen(open.scene.when, branch)) {
+    // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
+    const cause = causeOfOption(run.work, opt?.label, k)
+    // 場景的對象：$pc 換成主角的 id（和事件一樣）；這一場的臨時對象（cast，0is）先生成；固定的 NPC 還不是角色時先經 director.cast 請他到場，
+    // 變更排在這份報告裡（場景要求對象已經在場）。臨時對象生不出來就不開這一場，結果照給
+    const setup = sceneSetupOf(k, run.work, open.scene, qid, open.cast)
+    if (setup) {
+      run.apply(setup.changes)
+      run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
+      run.store((s) => { s.window = { quest: qid, node: l.c.id, step: 'wait', ...(opt ? { option: opt.label } : {}), launched: 'scene', branch } })
+      run.beats.push({
+        layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: `${l.c.title}：接下來是成人場景。`, tag: ACT_ACTION, data: { quest: qid, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: 'scene' },
+      })
+      return { ending: null, own: false }
+    }
+    run.notes.push('這一場的對象生不出來，成人場景沒有開')
+  }
   // 結果的一句話：text 之後接上 text_if 現在成立的段落（0by）；在結算之前讀狀態，這一步自己立的旗標不會讓它的分支成立
   const outText = out ? named(k, run.work, textWith(k, run.work, out.text, out.text_if)) : undefined
   if (out) run.outcome(out, source, at)
@@ -354,21 +377,6 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Bra
   if (out?.complete) {
     ending = out.complete === true ? defaultEnding(l.entry) : out.complete
     finishEnding(run, l.entry, ending)
-  }
-  // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給。
-  // 只開這一條路徑上的那一個（M7-small-12；dev/adr/0067）：選了的選項帶了就開它的，沒選的選項的場景不看；
-  // 選項沒帶就看任務點的（載入檢查擋「任務點與它的選項都帶」，所以兩者不會同時有）
-  const open = openableScene(k, run.work, l, opt)
-  if (open && sceneWhen(open.scene.when, branch)) {
-    // 起因（0o 後續）：玩家選的那個選項的文字放進場景的 origin.ext.cause，開場的交代照它寫；任務點直接帶的（沒選項）或選項沒字就不帶，開場退回任務名
-    const cause = causeOfOption(run.work, opt?.label, k)
-    // 場景的對象：$pc 換成主角的 id（和事件一樣）；這一場的臨時對象（cast，0is）先生成；固定的 NPC 還不是角色時先經 director.cast 請他到場，
-    // 變更排在這份報告裡（場景要求對象已經在場）。臨時對象生不出來就不開這一場，結果照給
-    const setup = sceneSetupOf(k, run.work, open.scene, qid, open.cast)
-    if (setup) {
-      run.apply(setup.changes)
-      run.launch.push({ kind: 'scene', setup: setup.setup, origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id, ...(cause !== undefined ? { cause } : {}) } } })
-    } else run.notes.push('這一場的對象生不出來，成人場景沒有開')
   }
   // 這一步開出來、還沒發生的下一步（0e1）：寫正文的 <report> 的 next（不寫它發生）
   if (!ending) run.next.push(...nextStory(k, run.start, run.work, l.entry, l.c.id))
@@ -724,7 +732,7 @@ function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
   run.story.push(...nodeStory(k, state, l, opt))
   if (pre.length > 0) run.apply(pre)
   const { ending, own: wrote } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch, true)
-  const text = run.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''
+  const text = run.beats.find((b) => b.tag === NODE_TAG || (b.tag === ACT_ACTION && b.data?.action === 'scene'))?.text ?? ''
   // 失敗的結算（0bs）：摘要帶這一步是什麼與對象，寫正文的請求才知道失敗的是哪一件事、對誰。
   // 成功而結果沒寫字：那一拍已經是「<任務點>：選了「<選項>」。」（0e1），不再重複選項
   const what = branch === 'fail' ? stepLabel(k, state, l, opt) : opt && wrote ? causeOfOption(state, opt.label, k) ?? opt.label : ''
@@ -940,7 +948,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
 
 /**
  * 視窗在等它自己開出去的活動（0eh；dev/adr/0107）：step 是 wait、記了開出去的種類（launched）、而且那一種活動現在在進行中，回傳那一種；否則 null。
- * 視窗開出去的只會是 battle、opinion、commission（ACTIVITY_OF），三種都是封閉的白名單。開出去的那一段結束了（交回、撤退、回到快照），
+ * 視窗開出去的只會是 battle、opinion、commission（ACTIVITY_OF）與成人場景 scene（0ki），都是封閉的白名單。開出去的那一段結束了（交回、撤退、回到快照），
  * 這裡就是 null，視窗照原本的放行清單擋（staleWait 的視窗退回「還沒做」）。
  */
 export function waitingOn(k: Kernel, state: GameState): string | null {
@@ -996,6 +1004,22 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
   const w = windowOf(state)
   if (!w || w.quest !== origin.ext?.quest || w.node !== origin.ext?.node) return
   let what: 'success' | 'fail' | 'clear' | null = null
+  // 成人場景結束（0ki）：視窗記著「等場景、照哪一支結算」（settleNode 開場景時寫的）；不論場景怎麼收（做完、停下、AI 沒讓進），這一點照記下的那一支結算
+  if (kind === 'scene') {
+    if (w.step !== 'wait' || w.launched !== 'scene') return
+    try {
+      const l = load(k, state, w.quest, w.node)
+      const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
+      const run = new Run(k, state, false)
+      settleNode(run, l, opt, w.branch ?? 'success', true, false, true)
+      return {
+        changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
+      }
+    } catch (e) {
+      if (e instanceof ActionBlocked) return
+      throw e
+    }
+  }
   if (kind === 'battle') what = outcome === 'win' ? 'success' : outcome === 'fled' || outcome === 'jack_out' ? 'clear' : null
   else if (kind === 'defeat') what = outcome === 'accept' ? 'fail' : null
   else if (kind === 'opinion') what = outcome === 'major' || outcome === 'minor' ? 'success' : 'fail'

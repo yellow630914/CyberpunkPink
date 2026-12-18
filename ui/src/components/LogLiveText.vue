@@ -51,7 +51,7 @@ function rewrite(): void {
 
 <template>
   <div v-if="live || missing || judgeThink || textThink" class="lt" data-judge-free :data-live-text="reportId" :data-live-status="live?.status ?? (missing ? 'missing' : 'done')">
-    <div v-if="paras.length" class="live" :class="{ writing: live?.status === 'writing' }" data-live-prose>
+    <div v-if="paras.length" data-no-convert class="live" :class="{ writing: live?.status === 'writing' }" data-live-prose>
       <p v-for="(p, i) in paras" :key="i">{{ p }}</p>
     </div>
     <div v-if="live || missing" class="row">

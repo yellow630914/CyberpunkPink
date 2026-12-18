@@ -7,13 +7,13 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import type { Actor, Change, ContentPack, Feature, GameState } from '../../src'
-import { Game, clone, toMinutes } from '../../src'
+import { Game, attachActivityEnd, clone, endActivity, toMinutes } from '../../src'
 import { RULES_PACK } from '../../data'
 import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
-import { QUEST_ACTIVITY, actNode, placeOfState, questFeature, questMarkers, windowView } from '../../src/features/quest'
+import { QUEST_ACTIVITY, actNode, placeOfState, questFeature, questMarkers, windowOf, windowView } from '../../src/features/quest'
 import { arrive } from '../../src/features/world'
 import { readStore, storeChange } from '../../src/features/quest/model'
 import { sceneRawOf } from '../../src/features/scene'
@@ -95,6 +95,14 @@ const minutes = (s: GameState): number => s.time.day * 1440 + s.time.hour * 60 +
 const nodeOf = (g: Game): string | undefined => readStore(g.state).active.fx_t?.nodes.c
 const flag = (g: Game, name: string): boolean => g.state.flags[`story:${name}`] === true
 const sceneLaunches = (d: { launch?: Array<{ kind: string }> }): number => (d.launch ?? []).filter((l) => l.kind === 'scene').length
+/** 玩具場景結束（0ki）：照 endActivity 發 activity.end，任務點這時才結算（和真的場景一樣；起因是視窗記著的那一點） */
+function endScene(g: Game, outcome = 'done'): void {
+  const w = windowOf(g.state)!
+  const origin = { by: 'quest', ref: `${w.quest}.${w.node}`, ext: { quest: w.quest, node: w.node } }
+  const end = endActivity(g.k, { state: g.state, kind: 'scene', id: 's1', origin, outcome, result: {} })
+  const d = { kind: 'event' as const, action: 'scene.end', location: clone(g.state.location), party: [], timeline: [], changes: [{ op: 'ext', key: 'bs_scene', value: null } as unknown as Change, ...end.changes], outcome: { result: outcome, summary: '場景結束。' } }
+  g.commit(attachActivityEnd(d, end))
+}
 
 describe('0bs Q3：always 的選項檢定失敗也開場景（DATA 第 4 節）', () => {
   const OK = { set_flags: ['fx_door'], text: '她抓著主角的衣角' }
@@ -110,12 +118,18 @@ describe('0bs Q3：always 的選項檢定失敗也開場景（DATA 第 4 節）'
     // 失敗的程度記在擲骰那一拍，結算那一拍的 outcome 是 fail
     expect(d.timeline.find((b) => b.tag === 'quest.roll')!.data).toMatchObject({ option: LABEL })
     expect(['failure', 'fumble']).toContain((d.timeline.find((b) => b.tag === 'quest.roll')!.data as Rec).degree)
-    expect(d.timeline.find((b) => b.tag === 'quest.node')!.data).toMatchObject({ node: 'c', outcome: 'fail', branch: LABEL })
+    // 0ki：結果等場景結束才結算：開場景這一份報告沒有結果那一拍、旗標還沒給，視窗記著「場景結束後照 fail 結算」
+    expect(d.timeline.find((b) => b.tag === 'quest.node')).toBeUndefined()
     g.commit(d)
+    expect(nodeOf(g)).toBe('open')
+    expect(flag(g, 'fx_door')).toBe(false)
+    expect(windowOf(g.state)).toMatchObject({ step: 'wait', launched: 'scene', branch: 'fail', option: LABEL })
+    expect((g.state.ext.bs_scene as Rec).circles).toEqual([[g.state.pc, 'npc_x']])
+    endScene(g)
     expect(nodeOf(g)).not.toBe('open')
     expect(flag(g, 'fx_door')).toBe(true)
+    expect(windowOf(g.state)).toBeNull()
     expect(minutes(g.state) - t0).toBeLessThan(60) // 沒有 retry 的 1 小時
-    expect((g.state.ext.bs_scene as Rec).circles).toEqual([[g.state.pc, 'npc_x']])
   })
 
   it('always 擲成功：照常開場景、outcome 是 success（沒有被這次改動影響）', () => {
@@ -149,6 +163,8 @@ describe('0bs Q3：always 的選項檢定失敗也開場景（DATA 第 4 節）'
     const d = actNode(g.k, g.state, LABEL)
     expect(sceneLaunches(d)).toBe(1)
     g.commit(d)
+    expect(flag(g, 'fx_bad')).toBe(false) // 0ki：場景結束才結算
+    endScene(g)
     expect(flag(g, 'fx_bad')).toBe(true)
     expect(flag(g, 'fx_door')).toBe(false)
   })
@@ -164,6 +180,8 @@ describe('0bs Q3：always 的選項檢定失敗也開場景（DATA 第 4 節）'
     const d = actNode(g.k, g.state)
     expect(sceneLaunches(d)).toBe(1)
     g.commit(d)
+    expect(flag(g, 'fx_door')).toBe(false) // 0ki：場景結束才結算
+    endScene(g)
     expect(flag(g, 'fx_door')).toBe(true)
   })
 

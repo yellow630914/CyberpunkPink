@@ -14,7 +14,8 @@
 import type { BattleEffectCtx, BattleRun, BattleUnit, Change, GameState, Kernel, RollPart } from '../../core'
 import { isRecord, modeOf, statusRuleOf, unitTag } from '../../core'
 import type { JamSlot } from './model'
-import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructsOf, ensureNet, gearOf, isJamSlot, isJammed, jamStatus, netOf } from './model'
+import { gearOk, jamParams, refreshConstructs } from './construct'
+import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructsOf, ensureNet, isJamSlot, isJammed, jamStatus, netOf } from './model'
 
 type Eff = Record<string, unknown>
 
@@ -24,6 +25,16 @@ type Eff = Record<string, unknown>
 export function jamSlotOf(tags: readonly string[] | undefined): JamSlot {
   const t = (tags ?? []).find((x) => x.startsWith('jam:'))?.slice(4)
   return isJamSlot(t) ? t : 'weapon'
+}
+
+/** 這一次攻擊的標籤裡寫的停用類別，最多 count 類（jam_count；去重、照標籤的順序）；沒有是武器。 */
+export function jamSlotsOf(tags: readonly string[] | undefined, count: number): JamSlot[] {
+  const out: JamSlot[] = []
+  for (const t of tags ?? []) {
+    const slot = t.startsWith('jam:') ? t.slice(4) : undefined
+    if (isJamSlot(slot) && !out.includes(slot)) out.push(slot)
+  }
+  return out.length ? out.slice(0, Math.max(1, count)) : ['weapon']
 }
 
 /** 讓目標的一類構裝停用 turns 個回合（沒寫照狀態的資料：一回合）。回傳有沒有給上去。 */
@@ -86,6 +97,7 @@ export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: st
     ? `${unitTag(u)} 的${constructLabel(name)}破損了${was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
     : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${was ? '（重創）' : ''}。`
   run.say(text, 'break', { target: u.id, slot: what, heavy: was, ...(by ? { by: by.id } : {}) }, by)
+  refreshConstructs(run.k, run.battle, u)
   return what
 }
 
@@ -111,6 +123,7 @@ export function fixOne(run: BattleRun, u: BattleUnit, id?: string): string | nul
   if (brokenOf(u).length === 0 && !(typeof net.dice_loss === 'number' && net.dice_loss > 0)) delete net.heavy
   const name = what === 'dice' ? '' : (constructEntry(run.k, what)?.name ?? what)
   run.say(what === 'dice' ? `${unitTag(u)} 的破損修好了，傷害骰回來了。` : `${unitTag(u)} 的${constructLabel(name)}修好了。`, 'break', { target: u.id, slot: what, fixed: true }, u)
+  refreshConstructs(run.k, run.battle, u)
   return what
 }
 
@@ -135,10 +148,12 @@ export function clearBroken(state: GameState, ids: readonly string[]): Change[] 
 
 export function installJam(k: Kernel): void {
   // 帶 jam 特性的武器命中：不加感載，目標的一類構裝停用
+  // jam_turns 讓停用不只一回合；jam_count 一次停用好幾類（玩家選的類別在 pick.jam、pick.jam2…，行動把它們放進 tags 的 jam:<類>）
   k.battle.on('attack.hit', OWNER, ({ run, attacker, target: t, weapon, opts, out }) => {
     if (run.mode.layer !== 'net' || !weapon.traits.includes('jam')) return
     out.negate = true
-    jamUnit(run, t, jamSlotOf(opts.tags), attacker)
+    const { turns, count } = jamParams(run.k, run.battle, attacker, weapon.id)
+    for (const slot of jamSlotsOf(opts.tags, count)) jamUnit(run, t, slot, attacker, turns)
   })
 
   // 破損（內海的重創）
@@ -147,18 +162,9 @@ export function installJam(k: Kernel): void {
     breakOne(run, t, attacker)
   })
 
-  // 武器構裝自己的 do（加上深檔的進階、全檔的終極）：命中時對目標做（CYBERSPACE 6.5 節的干擾本身不在這裡，上面已經做了）
-  k.battle.on('attack.after', OWNER, ({ run, attacker, target: t, weapon, result }) => {
-    if (run.mode.layer !== 'net' || !result.hit || result.aborted || t.out) return
-    const entry = constructEntry(run.k, weapon.id)
-    if (!entry || entry.class !== 'weapon' || !constructsOf(run.k, attacker).some((c) => c.id === entry.id)) return
-    const gear = gearOf(attacker)
-    const list = [...(entry.do ?? []), ...(gear === 'deep' || gear === 'full' ? (entry.advanced?.do ?? []) : []), ...(gear === 'full' ? (entry.ultimate?.do ?? []) : [])]
-    if (!list.length) return
-    run.effects(list, { user: attacker, target: { unit: t.id }, source: { kind: 'weapon', id: entry.id, name: entry.name }, last: { hit: true, crit: result.crit } })
-  })
+  // 武器構裝自己的 do、on_attack（加上深檔的進階、全檔的終極）在 construct.ts 的 attack.after
 
-  // 修正：破損與干擾造成的數字（防護停用是防護當 0、破損的防護構裝不算、破損的被動工具不給加成；沒有構裝可以破損的人傷害骰少 1 顆）
+  // 修正：破損與干擾造成的數字（防護停用是防護當 0、破損或檔位不夠的防護構裝不算；破損的構裝不給 mods 是 features/deck 的修正自己看的；沒有構裝可以破損的人傷害骰少 1 顆）
   k.battle.modifier(OWNER, (q): RollPart[] => {
     if (q.view.mode.layer !== 'net') return []
     const u = q.unit
@@ -167,23 +173,17 @@ export function installJam(k: Kernel): void {
     if (q.kind === 'armor') {
       if (isJammed(u, 'defense')) {
         if (u.armor > 0) out.push({ label: '防護被干擾停用', value: -u.armor, source: 'jam' })
-      } else if (broken.length) {
-        // 防護構裝只算最高的一件：破損的那一件拿掉之後，少的就是和剩下最高的差
-        const guards = constructsOf(q.view.k, u).filter((c) => c.class === 'defense').map((c) => ({ id: c.id, g: constructEntry(q.view.k, c.id)?.guard ?? 0 }))
+      } else {
+        // 防護構裝只算最高的一件：破損的、檔位不夠（min_gear）的那一件拿掉之後，少的就是和剩下最高的差
+        const guards = constructsOf(q.view.k, u).filter((c) => c.class === 'defense').map((c) => ({ id: c.id, g: constructEntry(q.view.k, c.id)?.guard ?? 0, off: broken.includes(c.id) || !gearOk(u, constructEntry(q.view.k, c.id)?.min_gear) }))
         const all = Math.max(0, ...guards.map((x) => x.g))
-        const alive = Math.max(0, ...guards.filter((x) => !broken.includes(x.id)).map((x) => x.g))
-        if (all > alive) out.push({ label: '防護構裝破損', value: -Math.min(all - alive, u.armor), source: 'break' })
+        const alive = Math.max(0, ...guards.filter((x) => !x.off).map((x) => x.g))
+        if (all > alive) out.push({ label: guards.some((x) => x.off && x.g === all && broken.includes(x.id)) ? '防護構裝破損' : '防護構裝檔位不夠', value: -Math.min(all - alive, u.armor), source: 'break' })
       }
     }
     if (q.kind === 'dice') {
       const n = isRecord(u.ext.net) ? u.ext.net.dice_loss : undefined
       if (typeof n === 'number' && n > 0) out.push({ label: '破損', value: -n, source: 'break' })
-    }
-    // 破損的被動工具：features/deck 的修正還是會給它的 mods，這裡扣回來
-    for (const id of broken) {
-      const e = constructEntry(q.view.k, id)
-      const v = e?.class === 'tool' && e.passive === true ? e.mods?.[q.kind] : undefined
-      if (e && typeof v === 'number' && v !== 0) out.push({ label: `${e.name}（破損）`, value: -v, source: 'break' })
     }
     return out
   })

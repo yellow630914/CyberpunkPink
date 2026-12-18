@@ -108,3 +108,18 @@ export function classifyError(e: unknown, o: ClassifyOpts): AiError {
   if (t === 'rate_limit_error') return new AiError('rate_limit', `${STATUS_TEXT.rate_limit}。`, [rawMessage(e, o.secret)])
   return new AiError('network', `連線失敗。${connectionHint(o.baseUrl, o.pageProtocol)}`, [rawMessage(e, o.secret)])
 }
+
+/** 載入失敗的說明（0kh）：這是網頁自己的程式檔沒載進來（例如開發中重新打包、網路中斷），請求根本沒送出，不是服務連不上。 */
+export const SDK_LOAD_FAILED = '載入失敗：這個服務商的程式檔沒有載進來，請求還沒有送出（不是服務連不上）。重新整理頁面再試一次。'
+
+/**
+ * 動態載入服務商的 SDK（0kh）：載入失敗（程式檔 404、網路中斷、開發伺服器重新打包後舊頁面的檔案雜湊換了）照實說「載入失敗」，
+ * 不要被當成連不到服務。種類仍歸 network（可以重試；不新增錯誤種類），原話放 details。
+ */
+export async function loadSdk<T>(load: () => Promise<T>, secret?: string): Promise<T> {
+  try {
+    return await load()
+  } catch (e) {
+    throw new AiError('network', SDK_LOAD_FAILED, [rawMessage(e, secret)])
+  }
+}

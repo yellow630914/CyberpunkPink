@@ -10,13 +10,16 @@
 //      接著現在這一塊街區的其他店與設施；不含現在站著的那一間。move 的 at 就是那個標記（進店、站上那一格，和走過去同一個地方）。
 //   4. normalizeMove 多三種「照意思只有一種讀法」的寫法：block 照抄了整行的兩個代號（「b1 F2」）、block 寫的是唯一一間店的名字、at 寫的是那塊街區裡唯一一間店的名字。
 //   5. spotNamesSaid：玩家的話提到、這一區裡有的店與設施的名字（寫正文的 stay 用；判定的 places 不用，見 ADR）。
+// 0ks-engine（dev/adr/0129）：normalizeMove 比名字時，寫法完全相同的優先，沒有才比繁簡不分的比對鍵（k.textFold；AI 的輸出語言是簡體時名字是簡體）；
+//   「只有一塊／一間才換」照舊（比對鍵讓兩個不同的名字撞在一起時不猜）。
 // 純函式，不改狀態。
 
 import type { EffectCtx, GameState, Kernel } from '../../core'
+import { matchByName } from '../../core'
 import type { BlockEntry, FacilityTypeEntry } from './model'
 import { BLOCK_KIND, FACILITY_TYPE_KIND, blockEntry, exitsOf, facilitiesOf, markerOf, sheetOfBlock } from './model'
 
-type Cx = Pick<Kernel, 'content'>
+type Cx = Pick<Kernel, 'content' | 'textFold'>
 
 /** <places> 最多幾筆。 */
 export const MOVE_PLACES_MAX = 20
@@ -25,9 +28,12 @@ export const MOVE_PLACES_SAID = 3
 
 const blocksOf = (k: Cx): BlockEntry[] => (k.content.hasKind(BLOCK_KIND) ? k.content.list<BlockEntry>(BLOCK_KIND) : [])
 
-/** 名字和寫的字完全相同的街區只有一塊時，回它的 id；沒有、或兩塊以上同名，回 undefined。 */
+/**
+ * 名字和寫的字完全相同的街區只有一塊時，回它的 id；沒有、或兩塊以上同名，回 undefined。
+ * 沒有完全相同的才比繁簡不分的比對鍵（k.textFold），一樣要只有一塊。
+ */
 export function blockByName(k: Cx, name: string): string | undefined {
-  const hit = blocksOf(k).filter((b) => b.name === name)
+  const hit = matchByName(blocksOf(k), name, (b) => b.name, k.textFold)
   return hit.length === 1 ? hit[0]!.id : undefined
 }
 
@@ -46,7 +52,7 @@ export function normalizeMove(k: Cx, raw: Record<string, unknown>, _ctx?: Pick<E
   // 0fp：at 寫的不是那塊街區的標記、而是那塊街區裡唯一一間店的名字：換成它的標記
   const b = typeof out.block === 'string' ? blockEntry(k, out.block) : undefined
   if (b && typeof out.at === 'string' && !isMarkerOf(k, b, out.at)) {
-    const hit = Object.entries(facilitiesOf(b)).filter(([, f]) => f?.name === out.at)
+    const hit = matchByName(Object.entries(facilitiesOf(b)), out.at, ([, f]) => f?.name, k.textFold)
     if (hit.length === 1) out = { ...out, at: hit[0]![0] }
   }
   return out
@@ -66,10 +72,11 @@ function spotByPair(k: Cx, text: string): { block: string; at: string } | undefi
   return b && m && m[2]! in facilitiesOf(b) ? { block: b.id, at: m[2]! } : undefined
 }
 
-/** 名字和寫的字完全相同的店或設施，全城只有一間時回它的街區與標記；沒有、或兩間以上同名，回 undefined。 */
+/** 名字和寫的字完全相同的店或設施，全城只有一間時回它的街區與標記；沒有、或兩間以上同名，回 undefined。沒有完全相同的才比比對鍵（k.textFold）。 */
 function spotByName(k: Cx, name: string): { block: string; at: string } | undefined {
-  const hit = blocksOf(k).flatMap((b) => Object.entries(facilitiesOf(b)).filter(([, f]) => f?.name === name).map(([at]) => ({ block: b.id, at })))
-  return hit.length === 1 ? hit[0] : undefined
+  const all = blocksOf(k).flatMap((b) => Object.entries(facilitiesOf(b)).map(([at, f]) => ({ block: b.id, at, name: f?.name })))
+  const hit = matchByName(all, name, (x) => x.name, k.textFold)
+  return hit.length === 1 ? { block: hit[0]!.block, at: hit[0]!.at } : undefined
 }
 
 /**

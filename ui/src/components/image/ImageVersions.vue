@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { parseImageKey } from '@engine/src'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNoService, jobText, runningOf, stepVersion, tweakChoices, versionLabel, versionNumber } from '../../lib/imageView'
+import { SETTINGS_ERROR_KINDS, failedOf, figureCaption, isCustomTweak, isStaleNoService, isStaleNoSource, jobText, runningOf, stepVersion, tweakChoices, versionLabel, versionNumber } from '../../lib/imageView'
 import { imageFileName, saveFile } from '../../lib/fileDownload'
 import ImageReview from './ImageReview.vue'
 import ImageStudio from './ImageStudio.vue'
@@ -29,7 +29,9 @@ const failed = computed(() => {
   const j = failedOf(jobs.value)
   if (!j) return null
   const purpose = kind.value === 'scene' ? 'scene' : 'portrait'
-  return isStaleNoService(j, (adult) => eng.images.route(adult ? 'adult' : 'general', purpose).ok) ? null : j
+  if (isStaleNoService(j, (adult) => eng.images.route(adult ? 'adult' : 'general', purpose).ok)) return null
+  // 文字模型來源設定改好了：舊的「還沒設定好」不再顯示（0kh）
+  return isStaleNoSource(j, (task, adult) => eng.images.textSources(adult).find((x) => x.task === task)?.ok === true) ? null : j
 })
 const ack = (id: string): void => { if (!eng.images.clearJob(id)) ui.toast('現在做不到。', 'warn') }
 const shown = ref<string | null>(null)

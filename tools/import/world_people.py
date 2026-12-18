@@ -128,12 +128,10 @@ def convert_npcs(doc=None, out: str = OUT) -> dict:
                 e['haunts'] = hauntmap[nid]
             if nid in kits:
                 e['kit'] = kits[nid]
-            note = f'匯入骨架（IMP-30）：NPCS 1.5 資料對照表第 {r.line} 行。外觀、性格等文字欄與 bridge、sink、tendencies、affinity_gates、secret.gate 文件沒寫成資料，這一批不寫。'
-            if nid in hauntmap:
-                note += f'haunts：NPCS 14.2 出沒表第 {hauntline[nid]} 行起（IMP-58；來源是「暫定」的列是照職業、勢力、住處給的預設）。'
-            if nid in kits:
-                note += f'kit：NPCS 4「夥伴的起始裝備」表第 {kitline[nid]} 行（0dc）。'
-            e['note'] = note
+            # 0kj：玩家在任務設計師的點名名單看得到 note，所以只放玩家看的白話（職業／身分，文件標題「名字——職業」那一半）；
+            # 匯入出處（NPCS 1.5 第 N 行、haunts 第 N 行、kit 第 N 行）本來就記在 npc.src.json，不再寫進 note。
+            if o:
+                e['note'] = o
             entries.append(e)
             src[nid] = mk_src('NPCS', '1.5 資料對照表（匯入用）' + ('；haunts：' + SEC_HAUNTS if nid in hauntmap else '') + ('；kit：4 夥伴的起始裝備' if nid in kits else ''), r.line)
             if not o:

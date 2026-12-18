@@ -5,10 +5,12 @@ import type { GameState, Kernel } from '../../core'
 import type { SyncGear } from '../../core'
 import { clone } from '../../core'
 import type { ActionId, CircleRec, LinkRec, PositionEntry, SceneKind, SceneLayer, SceneRaw, Who } from './model'
-import { BASIC_CONTACT_IDS, NO_DIE, SYNC_GEARS, ACTION_NAME, isBasicContact, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, parseDice, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
+import { BASIC_CONTACT_IDS, SYNC_GEARS, ACTION_NAME, isBasicContact, GOAL_NAME, NATURE_NAME, ROLE_NAME, TALK_PARTS, dieRange, dieText, knownPositions, knownSkills, partName, isIntimatePart, ratingOf, sceneDefOf, sceneRawOf, tendencyTagIds } from './model'
 import type { Preview, SceneInput } from './play'
 import { Play, candOf, costOf, diceOf } from './play'
-import { watchedNow } from './watch'
+import type { MountInfo } from './mount'
+import { mountInfos } from './mount'
+import { recordingNow, watchedNow } from './watch'
 import type { LoadBand } from './skills'
 import { LOAD_BAND_NAME, REACTION_AT_NAME, loadBand } from './skills'
 import { sceneWindow } from './window'
@@ -24,6 +26,8 @@ export interface PartView {
   reach: boolean
   /** 內容篩選「身體的私密描寫」關掉時名字要收起來（isIntimatePart；規則在引擎，介面只照它） */
   intimate: boolean
+  /** 這個部位上掛著的東西（0kn-S4 掛載）：道具 id、名字、連接 id、鎖著嗎 */
+  mount?: { item: string; name: string; link: number | null; locked: boolean }
 }
 
 export interface PersonView {
@@ -38,6 +42,10 @@ export interface PersonView {
   role: string
   upper: boolean
   parts: PartView[]
+  /** 身上掛著的東西（0kn-S4 掛載；沒有就沒有這個鍵）：每一件的名字、掛在哪個部位、鎖、鑰匙、給的標籤 */
+  mounts?: MountInfo[]
+  /** 身上的狀態（0kn-S2、S5；沒有就沒有這個鍵）：id、名字（哪件道具放的）、camera＝鏡頭開著（算有人在看、也算錄影） */
+  states?: Array<{ id: string; name: string; camera?: true }>
   /** 已知的傾向標籤（主角看得到自己的；對方的畫面寫「？」，這裡是空的） */
   tags: string[]
   /** 這一場到了幾次 */
@@ -94,6 +102,8 @@ export interface LinkView {
   per_round: { target_load: string; my_load: string; fit: number; target_avg: number; my_avg: number }
   /** 這一回合新建的 */
   fresh: boolean
+  /** 掛載（0kn-S4）：掛在戴的人（to_id）身上，不佔放的人（by_id）的部位 */
+  mount?: true
 }
 
 /** 每一回合的那一句；who 是說話的人的角色 id（M4-core-gaps 第 17 項：以前是 'pc'、'partner'） */
@@ -153,6 +163,8 @@ export interface SceneView {
    */
   pace?: number
   audience?: boolean
+  /** 錄影開著（0kn-S5：座位上有「鏡頭開著」的狀態；沒有就沒有這個鍵）。有人在看（含鏡頭）單人看 audience，多人看這裡與每個座位的 states */
+  recording?: boolean
   /** 每一回合的那一句 */
   lines: LineView[]
   /** 精簡版遇到多人的設定：只展開一個對象，其餘的人收在旁邊照規則算；這一句是引擎給畫面的說明（不是這種情形沒有這個欄位） */
@@ -170,8 +182,8 @@ function playOf(k: Kernel, state: GameState, scene: SceneRaw): Play {
 function linkView(p: Play, l: LinkRec): LinkView {
   const t = l.to
   // 骰可以是骰的陣列（M7-small-1 IN2：1d6+1d3）
-  const their = parseDice(l.link.their_load) ?? NO_DIE
-  const mine = parseDice(l.link.my_load) ?? NO_DIE
+  // 有人在看（或錄影開著）時升級的骰（0kn-S5 watched_up）也照現在的樣子
+  const { my: mine, their } = p.linkDice(l)
   const mult = (id: string, part: string): number => (p.rules.load_base + p.sensAt(id, part) / p.rules.load_div) * p.mult(id) * p.boost(l.by) * p.gearMult(id)
   const avg = (d: typeof their, id: string, part: string): number => {
     const a = dieRange(d).avg
@@ -180,7 +192,7 @@ function linkView(p: Play, l: LinkRec): LinkView {
   const text = (d: typeof their): string => dieText(d)
   return {
     id: l.id, by: p.who(l.by), by_id: l.by, to_id: l.to, kind: l.kind, source: l.source, name: l.name, mine: l.mine, mine_name: partName(l.mine), theirs: l.theirs, theirs_name: partName(l.theirs),
-    per_round: { target_load: text(their), my_load: text(mine), fit: l.link.fit, target_avg: avg(their, t, l.theirs), my_avg: avg(mine, l.by, l.mine) }, fresh: l.round === p.s.round,
+    per_round: { target_load: text(their), my_load: text(mine), fit: l.link.fit, target_avg: avg(their, t, l.theirs), my_avg: avg(mine, l.by, l.mine) }, fresh: l.round === p.s.round, ...(l.mount ? { mount: true as const } : {}),
   }
 }
 
@@ -200,10 +212,16 @@ function gearView(p: Play, w: string): GearView {
 function personView(p: Play, w: string): PersonView {
   const a = p.actor(w)
   const linkOf = (part: string): LinkRec | undefined => p.occupiers(w, part)[0]
-  const parts = p.partsOf(w).map((id): PartView => ({ id, name: partName(id), linked: !!linkOf(id), link: linkOf(id)?.id ?? null, reach: p.partReachable(w, id), intimate: isIntimatePart(id) }))
+  const mounts = mountInfos(p.k, p.state, w)
+  const parts = p.partsOf(w).map((id): PartView => {
+    const m = mounts.find((x) => x.part === id)
+    return { id, name: partName(id), linked: !!linkOf(id), link: linkOf(id)?.id ?? null, reach: p.partReachable(w, id), intimate: isIntimatePart(id), ...(m ? { mount: { item: m.item, name: m.name, link: m.link ?? null, locked: m.locked } } : {}) }
+  })
   // 道具自己算一個部位（脈衝環的 toy）：連著的時候列在後面
   for (const l of p.s.links) {
-    const part = l.by === w ? l.mine : l.theirs
+    // 掛載只佔戴的人的那一個部位，放的人的部位不列
+    if (l.mount && l.to !== w) continue
+    const part = l.by === w && !l.mount ? l.mine : l.theirs
     if (l.by !== w && l.to !== w) continue
     if (!parts.some((x) => x.id === part)) parts.push({ id: part, name: partName(part), linked: true, link: l.id, reach: true, intimate: isIntimatePart(part) })
   }
@@ -212,6 +230,8 @@ function personView(p: Play, w: string): PersonView {
     role: p.s.roles[w] ?? '', upper: p.isUpper(w), parts, tags: p.isPc(w) ? tendencyTagIds(a) : [], climax: p.seat(w).climax, out: p.seat(w).out === true, gear: gearView(p, w),
     known: { skills: knownSkills(p.k, p.state, w).filter((x) => !isBasicContact(x)), positions: p.solo ? [] : knownPositions(p.k, p.state, w, p.activeIds().length).map((x) => x.id) },
     ...nightView(p, w),
+    ...(mounts.length > 0 ? { mounts } : {}),
+    ...(p.statesOf(w).length > 0 ? { states: p.statesOf(w).map((st) => ({ id: st.id, name: p.stateName(st), ...(st.camera ? { camera: true as const } : {}) })) } : {}),
   }
 }
 
@@ -240,7 +260,8 @@ export function sceneView(k: Kernel, state: GameState, selected?: SceneInput): S
   const solo = p.solo
   const fit = solo ? s.pace ?? 0 : p.pair.fit
   const band = ratingOf(p.rules, fit)
-  const links = s.links.map((l) => linkView(p, l))
+  // 掛載的連接戴的人不在這一圈時先睡著（0kn-S4）：畫面不列
+  const links = s.links.filter((l) => !l.mount || p.inCircle(l.to)).map((l) => linkView(p, l))
   const effects = links.reduce((a, l) => ({ count: a.count + 1, target_load: round1(a.target_load + l.per_round.target_avg), my_load: round1(a.my_load + l.per_round.my_avg), fit: a.fit + l.per_round.fit }), { count: 0, target_load: 0, my_load: 0, fit: 0 })
   const pcId = s.pc
   const partnerId = p.partnerId
@@ -270,6 +291,7 @@ export function sceneView(k: Kernel, state: GameState, selected?: SceneInput): S
       : knownPositions(k, state, s.pc, p.activeIds().length).map((x) => ({ id: x.id, name: x.name, blocks: p.blocks(pcId, { kind: 'switch', position: x.id }, true) })),
     lines: s.lines.map((l) => ({ round: l.round, who: l.who, text: l.text, ...(l.said !== undefined ? { said: l.said } : {}) })),
     ...(solo ? { pace: s.pace ?? 0, audience: watchedNow(k, state, s) } : {}),
+    ...(recordingNow(s) ? { recording: true } : {}),
   }
   const folded = s.circles.flatMap((c) => c.people)
   if (s.mode === 'simple' && !solo && folded.length > 0) {
@@ -480,6 +502,19 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     const cand = candOf(info.def, info.tag)
     items.push(choice({ kind: 'item', id: stack.id }, stack.id, info.name, info.def.ap, cand?.mine ?? [], cand?.theirs ?? []))
   }
+  // 遙控（0kn-S4）：寫了 remote 的道具可以對別的圈的人用，不必同圈；每個人一個選項
+  if (!solo) {
+    for (const stack of state.inventory) {
+      const info = sceneDefOf(k, 'item', stack.id)
+      if (!info || info.def.remote !== true || info.def.ud) continue
+      for (const c of s.circles) {
+        for (const id of c.people) {
+          const input: SceneInput = { kind: 'item', id: stack.id, target: id }
+          items.push({ id: `${stack.id}@${id}`, name: `「${info.name}」（遙控：${state.actors[id]?.name ?? id}）`, ap: info.def.ap, blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: { ap: info.def.ap, target_load: null, my_load: null, fit: info.def.on_use.fit, init: 0, link: false }, input })
+        }
+      }
+    }
+  }
   const switchOf = (pos: { id: string; name: string }): ChoiceOption => {
     const input: SceneInput = { kind: 'switch', position: pos.id }
     return { id: pos.id, name: pos.name, ap: costOf(p, { kind: 'switch', position: '' }, w), blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input }
@@ -528,6 +563,21 @@ export function sceneOptions(k: Kernel, state: GameState, o: { target?: string }
     oncePicks.push({ id: 'fit_floor', name: `契合拉到 ${floorOnce.value}`, ap: floorOnce.ap, blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
   }
   if (!solo && oncePicks.length > 0) granted.push({ id: 'once', name: ACTION_NAME.once, ap: Math.min(...oncePicks.map((x) => x.ap)), blocks: group(oncePicks, '現在沒有夜課的功夫可以用。'), picks: [], pairs: [], choices: oncePicks, preview: null })
+  // 拿掉狀態（0kn-S2；ITEMS 7.3 節規則 1）：場上有人身上帶著道具的狀態才列；每個人的每個狀態一個選項（自己的與別人的），每個各自帶花費與原因（鎖、行動點）
+  const unstates: ChoiceOption[] = []
+  for (const id of p.activeIds()) {
+    for (const st of p.statesOf(id)) {
+      const input: SceneInput = { kind: 'unstate', state: st.id, target: id }
+      unstates.push({ id: `${st.id}:${id}`, name: `拿掉「${p.stateName(st)}」（${id === w ? '你' : state.actors[id]?.name ?? id}）`, ap: costOf(p, input, w), blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
+    }
+  }
+  // 解開掛著的東西（0kn-S4）：沿用 unstate，帶 link；每一件一個選項，鎖與鑰匙、行動點的原因在 blocks
+  for (const l of s.links) {
+    if (!l.mount || !p.inCircle(l.to)) continue
+    const input: SceneInput = { kind: 'unstate', link: l.id, target: l.to }
+    unstates.push({ id: `link${l.id}`, name: `解開「${l.name}」（${l.to === w ? '你' : state.actors[l.to]?.name ?? l.to}）`, ap: costOf(p, input, w), blocks: p.blocks(w, input, true), picks: [], pairs: [], preview: p.preview(w, input), input })
+  }
+  if (unstates.length > 0) granted.push({ id: 'unstate', name: ACTION_NAME.unstate, ap: Math.min(...unstates.map((x) => x.ap)), blocks: group(unstates, '現在沒有狀態可以拿掉。'), picks: [], pairs: [], choices: unstates, preview: null })
   // 單人：加快、放慢取代主導、迎合，沒有挑逗、沒有圈；切換的是姿勢
   const soloActions: ActionOptionRaw[] = [simple('faster'), simple('slower'), simple('restrain'), skillAction, talkAction, itemAction, switchAction, gearAction, ...granted, simple('stop')]
   const actions: ActionOptionRaw[] = solo ? soloActions : [

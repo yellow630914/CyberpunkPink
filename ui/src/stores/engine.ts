@@ -67,7 +67,7 @@ import { askGuard as exploreAskGuard, contactAct as exploreContactAct, contactVi
 import type { CarryView, ContactView, DoorView, GroupView } from '@engine/src/features/explore'
 import { exploreFeature, loopCamera as exploreLoopCamera, masterOf as exploreMasterOf, unlock as exploreUnlock, unlockBlock as exploreUnlockBlock, cameras as exploreCameras, carryView as exploreCarryView, doorsView as exploreDoorsView } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
-import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
+import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, toyUses, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf, mountInfos, unmountDraft } from '@engine/src/features/scene'
 import type { SceneInput, SceneMode, SceneOptions, SceneView, StartSummary } from '@engine/src/features/scene'
 import { learnBlock as nightLearnBlock, learnDraft as nightLearnDraft, nightList } from '@engine/src/features/nightclass'
 import type { NightListView } from '@engine/src/features/nightclass'
@@ -165,6 +165,7 @@ import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } fr
 import { hoursShown } from '../lib/hoursShown'
 import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
+import { textKey } from '../i18n/script'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
 import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak, ImageBlock, ImageUsage, ImageWriting, SaveImage } from '@engine/src'
@@ -370,7 +371,8 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
   let promptsetNow: unknown
-  const build = (extra: ContentPack[] = [], features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = true): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...features], content: [...(formal ? FORMAL_CONTENT : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
+  // textFold：繁簡不分的比對鍵（0ks-engine；dev/adr/0129）：AI 回傳的名字、照抄的一段字對資料時用，不分 AI 的輸出語言一律給
+  const build = (extra: ContentPack[] = [], features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = [], formal = true): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, ...(promptsetNow !== undefined && promptsetNow !== null ? { promptset: promptsetNow } : {}), imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...features], content: [...(formal ? FORMAL_CONTENT : [CORE_PACK]), ...extra], fakeProvider: provider ?? (formal ? null : new FakeProvider()), providers: PROVIDERS, sources: toEngineSources(aiSources.value), textFold: textKey })))
   // 最後一次交給引擎的 AI 設定（引擎的形狀；setAi 時存）：換世界、開新局重建 Game 時一併補上，任務指到哪個來源、AI 總開關才不會退回預設（待修清單 0a）
   let aiNow: Record<string, unknown> | null = null
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); g.setLogKeep(logKeepNow); if (aiNow !== null) g.setAiSettings(JSON.parse(JSON.stringify(aiNow))); return g }
@@ -1292,6 +1294,10 @@ export const useEngine = defineStore('engine', () => {
   }
   const scene = {
     active: (): boolean => { void state.value; return sceneRawOf(game.state) !== null },
+    /** 0kn-S4：這個人帶出場的掛載（角色卡的成人分頁） */
+    mounts: (id: string) => { void state.value; return mountInfos(game.k, game.state, id) },
+    /** 0kn-S4：場外解開掛著的東西（有鑰匙免檢定；沒鑰匙擲一次檢定） */
+    unmount: (id: string, item: string): string | null => commitMade(() => unmountDraft(game.k, game.state, id, item)),
     /** 畫面要的全部；selected 給一個行動就多一份它的原因與預覽 */
     view: (selected?: SceneInput): SceneView | null => { void state.value; return sceneView(game.k, game.state, selected) },
     /** 行動一次列出來：花費、原因、要選的部位、技能與道具與體位各自的選項、預覽 */
@@ -4041,6 +4047,8 @@ export const useEngine = defineStore('engine', () => {
     enabled: (): boolean => { void aiTick.value; return game.settings.ai },
     /** 各任務現在指到哪個來源（引擎設定的 src；任務 id → 來源名，沒指的不在表裡）：測試與設定頁核對用 */
     taskSources: (): Record<string, string> => { void aiTick.value; return { ...game.settings.src } },
+    /** 這個任務沒指定來源時實際用哪個（引擎的 defaultNameFor：預設的名字不存在就退回判定用的來源或第一個來源；0kh）：設定頁的「預設（…）」照它寫 */
+    defaultSource: (task: string): string => { void aiTick.value; return game.hub.defaultNameFor(game.settings, task) },
     /** 這個判讀現在會不會問 AI（總開關與該判讀的開關都開；引擎的 intentOn） */
     intentOn: (id: string): boolean => { void aiTick.value; return game.settings.ai && intentOn(game.settings, id) },
     /** 這一槽現在會不會問 AI（總開關、該槽的開關與舊的背景開關都開；引擎的 textOn） */

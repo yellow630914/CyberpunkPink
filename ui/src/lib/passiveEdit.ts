@@ -3,13 +3,15 @@ import { ATTR_IDS, MOD_KINDS, PASSIVE_KEYS, PASSIVE_LAYERS, PASSIVE_TRACKS } fro
 
 /**
  * 被動效果（特質、義體、藥……的 effects）的表單整理（M7-perk-stats；dev/adr/0041；core/rules/passive.ts）。
- * 一筆剛好是五種的其中一種（attr、stat、check、mod、unit_tag），數字寫 amount 或 per（依軌道值），可再帶 if 與 label。
+ * 一筆剛好是七種的其中一種（attr、stat、check、mod、unit_tag、battle_status、affinity；後兩種是 0km-W1 G10），數字寫 amount 或 per（依軌道值），可再帶 if 與 label。
  * 這裡只做「換一種」「換寫法」「拆字串」這些表單的整理；格式對不對、種類有沒有、數字能不能是 0 都是引擎的檢查（perkProblems／passiveProblems）。
  */
 export type PassiveKind = (typeof PASSIVE_KEYS)[number]
 export type Row = Record<string, unknown>
 
-export const PASSIVE_KIND_NAME: Record<PassiveKind, string> = { attr: '屬性加減', stat: '衍生數值加減', check: '檢定修正', mod: '戰鬥修正', unit_tag: '戰鬥單位標籤' }
+export const PASSIVE_KIND_NAME: Record<PassiveKind, string> = { attr: '屬性加減', stat: '衍生數值加減', check: '檢定修正', mod: '戰鬥修正', unit_tag: '戰鬥單位標籤', battle_status: '開打時掛的戰鬥狀態', affinity: '親和' }
+/** 親和的四類（引擎的 AFFINITY_KEYS）。 */
+export const AFFINITY_NAME: Record<string, string> = { meat: '現實', net: '內海', social: '社交', media: '媒體' }
 export const LAYER_NAME: Record<string, string> = { meat: '只在現實', net: '只在內海' }
 export const TRACK_NAME: Record<string, string> = { hp: '生命', load: '感載', sink: '沉溺', afterglow: '餘韻' }
 export const ATTRS: readonly string[] = ATTR_IDS
@@ -27,12 +29,14 @@ export function withKind(r: Row, to: PassiveKind): Row {
   const keep: Row = {}
   for (const k of ['if', 'label']) if (r[k] !== undefined) keep[k] = r[k]
   if (to === 'unit_tag') return { unit_tag: '', ...keep }
+  if (to === 'battle_status') return { battle_status: '', ...keep }
   const num: Row = r.per !== undefined ? { per: r.per } : { amount: typeof r.amount === 'number' ? r.amount : 1 }
   switch (to) {
     case 'attr': return { attr: ATTR_IDS[0] ?? '', ...num, ...keep }
     case 'stat': return { stat: '', ...num, ...keep }
     case 'check': return { check: { tags: [] }, ...num, ...keep }
     case 'mod': return { mod: 'hit', ...num, ...keep }
+    case 'affinity': return { affinity: 'social', ...num, ...keep }
   }
 }
 

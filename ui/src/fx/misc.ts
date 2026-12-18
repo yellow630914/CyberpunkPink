@@ -1,6 +1,6 @@
-import type { FxCheckCue, FxGrowCue, FxItemCue, FxMoneyCue } from '@engine/src/shell/fx'
+import type { FxCheckCue, FxGrowCue, FxItemCue, FxMoneyCue } from '@engine/src'
 import type { Box, FxNames, Stage } from './types'
-import { centerOf } from './types'
+import { centerOf, unitSel } from './types'
 
 /** 檢定、錢、拿到東西、基本功提升與特質（樣品「檢定、錢與東西」）：沒有固定的目標元素，落在視窗中上方（錢落在狀態列的錢）。 */
 
@@ -9,23 +9,31 @@ function stageBox(st: Stage): Box {
   return { x: v.x, y: v.y + v.h * 0.18, w: v.w, h: v.h * 0.3 }
 }
 
-export function playCheck(st: Stage, cue: FxCheckCue): void {
-  const at = stageBox(st)
+/**
+ * 檢定：只留大成功、大失敗。誰擲的要看得出來——
+ * - 那個人在戰場上有卡（含敵人）：字與特效落在他的卡上；
+ * - 沒有卡：隊伍裡的人（查得到名字）冒在中上方，字前面寫名字；沒有指定人（主角自己的一擲）照舊冒在中上方；
+ * - 沒有卡又查不到名字（敵人不在畫面上）：不冒。
+ */
+export function playCheck(st: Stage, cue: FxCheckCue, names?: FxNames): void {
+  if (cue.act !== 'critical' && cue.act !== 'fumble') return
+  const card = cue.actor ? st.find(unitSel(cue.actor)) : null
+  const who = cue.actor ? names?.actor?.(cue.actor) : undefined
+  if (cue.actor && !card && !who) return
+  const at = card ?? stageBox(st)
   const [x, y] = centerOf(at)
+  const label = !card && who ? `${who}：` : ''
+  const size = card ? 0.8 : 1
   switch (cue.act) {
     case 'critical':
-      st.veil(st.color('--fx-gold'), 500, 0.3)
-      st.cap('大成功', st.color('--fx-gold'), { at, ms: 900 })
-      st.burst(x, y, 30, { col: [st.color('--fx-gold'), st.color('--fx-phys'), st.color('--a')], shape: 'spark', min: 2, max: 8, life: 1 })
-      return
-    // 一般的成功、失敗不冒字也不畫（使用者 2026-12-17：只留大成功、大失敗；聲音照放、結果照寫在日誌）
-    case 'success':
-    case 'fail':
+      st.veil(st.color('--fx-gold'), 500, 0.3, card ?? undefined)
+      st.cap(`${label}大成功`, st.color('--fx-gold'), { at, ms: 900, size })
+      st.burst(x, y, card ? 18 : 30, { col: [st.color('--fx-gold'), st.color('--fx-phys'), st.color('--a')], shape: 'spark', min: 2, max: 8, life: 1 })
       return
     case 'fumble': {
       const cols = [st.color('--danger'), st.color('--fx-net'), st.color('--fx-phys')]
       const v = st.view()
-      st.cap('大失敗', st.color('--danger'), { at, ms: 900 })
+      st.cap(`${label}大失敗`, st.color('--danger'), { at, ms: 900, size })
       st.draw(0.45, (c, k) => {
         c.globalAlpha = 1 - k
         for (let i = 0; i < 7; i++) { c.fillStyle = cols[i % 3]!; c.fillRect(v.x + Math.random() * v.w, v.y + Math.random() * v.h, 40 + Math.random() * 120, 2 + Math.random() * 6) }
@@ -49,7 +57,7 @@ export function playMoney(st: Stage, cue: FxMoneyCue): void {
     const red = st.color('--danger')
     st.burst(x, y, 10, { col: [red, st.color('--fx-heat-3')], shape: 'coin', angle: 1.57, spread: 0.9, min: 1, max: 3, grav: 0.18, life: 0.9, s0: 5, s1: 7 })
     st.glow(at, red, 700, 0.15)
-    if (text) st.float(at, `−${text}`, red, 18)
+    if (text) st.float(at, `−${text}`, red, 18, 'down')
     st.cap(text ? `−${text}` : '−', st.color('--money-cash'), { at: stageBox(st), ms: 700, size: 0.9 })
   }
 }

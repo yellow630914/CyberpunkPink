@@ -2,7 +2,7 @@
 // 戰鬥的引擎在核心（現實與內海共用）；這個功能註冊內海那一組行動（modes: ['net']）與它們用到的掛點、修正、效果：
 //
 //   行動   net_attack、net_melee（內環）；net_refill、net_swap、net_script（中環）；net_hit_wall、net_watch（外環）；net_shift（換檔）；
-//          net_tool:<構裝 id>（每個裝著、不是被動的工具構裝各一個；內容載入之後註冊）；釘住 net_pin、拔線 net_jack_out、投降 net_surrender（out.ts）。管理行動七種 adm_wall、adm_breach、adm_cut、adm_seize、adm_crack、adm_wipe、adm_mark（admin.ts）。
+//          net_tool:<構裝 id>（每個裝著、不是被動的工具構裝各一個；內容載入之後註冊）；釘住 net_pin、拔線 net_jack_out、投降 net_surrender（out.ts）。管理行動九種 adm_wall、adm_breach、adm_cut、adm_seize、adm_crack、adm_wipe、adm_mark，加上裝著的程式才有的 adm_rewrite、adm_scramble（admin.ts）。
 //   單位   unit.ready：unit.ext.net = { sync, sync_max, broken }（已經有的欄位不蓋）與標籤 sync:<檔>；會換檔的敵人寫 ext.net.shift（N25）
 //   修正   同步檔位（命中與檢定、受到的感載、每回合行動點、管理行動次數）、構裝的進階與終極 mods、破損與干擾造成的數字
 //   效果   net.jam、net.break、net.fix、net.sync、net.ram、net.pin、net.tether、net.trace、net.crack、net.admin_spend
@@ -20,6 +20,7 @@ import { installActions } from './actions'
 import { installAdmin } from './admin'
 import { installAudience } from './audience'
 import { BODY_STATUS, installBody } from './body'
+import { constructWarnings, installConstructs } from './construct'
 import { installCrowd } from './crowd'
 import { installEffects } from './effects'
 import { installJam } from './jam'
@@ -29,7 +30,7 @@ import { installRepair } from './repair'
 import { CONSTRUCT_KIND, JAM_SLOTS, OWNER, RULE_KIND, jamStatus, ruleProblems } from './model'
 import type { ConstructInfo } from './model'
 import { SYNC_ACTIONS, installSync } from './sync'
-import { installTiers, registerToolActions } from './tools'
+import { registerToolActions } from './tools'
 
 export { DEFAULT_NETCOMBAT_RULES, netcombatRules } from './model'
 export { BROKEN_CONDITION, BROKEN_EXT } from './model'
@@ -56,7 +57,7 @@ export { crowdView, crowdOf, isCorporateLace, watchPinBlocks } from './crowdstat
 export type { CrowdState, CrowdView, RallyState, WatchState } from './crowdstate'
 export { endRally, popularityOfUnit, rallyBlocks, startRally, startWatch } from './crowd'
 export type { AdminName, AdminNumbers, AdminRules } from './model'
-export { adminCalc, adminDc, adminLeft, adminLimit, adminUsed, isAdmin, markOf, spendAdmin } from './admin'
+export { BOG_STATUS, adminCalc, adminDc, adminLeft, adminLimit, adminUsed, hasProgram, isAdmin, markOf, spendAdmin } from './admin'
 
 export const netcombatFeature: Feature = {
   id: OWNER,
@@ -66,7 +67,7 @@ export const netcombatFeature: Feature = {
     for (const def of SYNC_ACTIONS) k.battle.action(def)
     installSync(k)
     installJam(k)
-    installTiers(k)
+    installConstructs(k)
     installEffects(k)
     installOut(k)
     installCrowd(k)
@@ -92,6 +93,6 @@ export const netcombatFeature: Feature = {
   },
   // 資料檢查的警告（不擋載入）：敵人的構裝帶了記號、但沒有對應的戰鬥狀態
   warnings(k) {
-    return markWarnings(k)
+    return [...markWarnings(k), ...constructWarnings(k)]
   },
 }

@@ -1,21 +1,35 @@
 // L6 功能 combat：使用道具（只能用快取格裡的）。道具的效果是效果登錄表上的 op（ops.ts）。COMBAT_SYSTEM 1.3 節；ITEMS 5.2 節。
 
-import type { BattleActionDef, BattleInput, BattleKernel, BattlePick, BattleSide, BattleTarget, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, ContentError, distance, isRecord, otherSide, overlayAt, partFxContentProblems, sameTarget, unitsOf } from '../../core'
+import type { BattleActionDef, BattleInput, BattleKernel, BattlePick, BattleSide, BattleTarget, BattleUnit, BattleView, ItemEntry, ItemUseDef, Kernel } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, ContentError, ITEM_USE_TARGETS, distance, isRecord, itemUseFor, otherSide, overlayAt, partFxContentProblems, sameTarget, unitsOf } from '../../core'
 import { ammoProblems, fxProblems } from './fx'
 import { throwBlock } from './throw'
 
 const OWNER = 'combat'
 
-/** 快取格裡「能用的道具」：數量大於 0、內容裡有 use、use.modes 沒寫或包含這個戰場。束帶與鎖橋器沒有 use，不算。 */
-export function usableItems(k: BattleKernel, u: BattleUnit, mode: string): Array<{ slot: { item: string; qty: number }; entry: ItemEntry & { use: NonNullable<ItemEntry['use']> } }> {
+type Use = ItemUseDef
+/** 道具 use 多出來的鍵：tag_required（腳本當成快駭用要有的標籤）、needs（目標要符合的條件；0km-W12）。型別在核心的 ItemUseDef 有寫，這裡讀的時候照樣當成不知道形狀。 */
+interface UseExtra { tag_required?: unknown; needs?: unknown }
+
+/**
+ * 這件道具在這個戰場的用法（0km-W12 G11：用法分層）：核心的 itemUseFor（core/battle/itemUse.ts；0km-FU2 搬進核心，dev/adr/0128）。
+ * use.meat、use.net 那一層寫了就整份蓋過 use 本身；沒有那一層的照 use 本身與 use.modes；只寫分層（{ meat, net }）而這一層沒寫的用不了。
+ * 核心的 item 種類從 0km-FU2 起也收只寫分層的寫法。
+ */
+export function useOf(k: Pick<BattleKernel, 'content'>, entry: ItemEntry, modeId: string): Use | undefined {
+  return itemUseFor(k.content, entry, modeId)
+}
+
+/** 快取格裡「能用的道具」：數量大於 0、內容裡有這個戰場的用法（useOf）。束帶與鎖橋器沒有 use，不算。use 是這個戰場用的那一份。 */
+export function usableItems(k: BattleKernel, u: BattleUnit, mode: string): Array<{ slot: { item: string; qty: number }; entry: ItemEntry; use: Use }> {
   const out = []
   for (const slot of u.quick) {
     if (slot.qty <= 0) continue
     const entry = k.content.get<ItemEntry>('item', slot.item)
-    if (!entry?.use) continue
-    if (entry.use.modes && !entry.use.modes.includes(mode)) continue
-    out.push({ slot, entry: entry as ItemEntry & { use: NonNullable<ItemEntry['use']> } })
+    if (!entry) continue
+    const use = useOf(k, entry, mode)
+    if (!use) continue
+    out.push({ slot, entry, use })
   }
   return out
 }
@@ -33,19 +47,33 @@ const isSlotUse = (t: string): boolean => t === 'slot' || t === 'ally_slot' || t
 /** 這個道具的標籤（內容的 tags：medical、throwable……）；查不到是空的。 */
 export const tagsOf = (k: BattleKernel, id: string | undefined): string[] => (id ? (k.content.get<ItemEntry>('item', id)?.tags ?? []) : [])
 
-type Use = NonNullable<ItemEntry['use']>
 /** 這件道具要用的人帶著哪個標籤（use.tag_required：腳本當成快駭用要有 quickhack）；沒寫是不限。 */
 const tagRequired = (use: Use): string | undefined => {
-  const t = (use as { tag_required?: unknown }).tag_required
+  const t = (use as UseExtra).tag_required
   return typeof t === 'string' && t ? t : undefined
 }
 /** 這個人用不用得了這件道具（標籤）：不行的回傳原因（一句完整的話）；行的是空的。 */
-const tagBlocks = (u: BattleUnit, entry: { name: string; use: Use }): string[] => {
-  const t = tagRequired(entry.use)
+const tagBlocks = (u: BattleUnit, entry: { name: string }, use: Use): string[] => {
+  const t = tagRequired(use)
   return t && !u.tags.includes(t) ? [`${entry.name}要有「${t}」才用得了，這個人沒有。`] : []
 }
 const ops = (use: Use): Array<Record<string, unknown>> => use.effects.filter((e): e is Record<string, unknown> => isRecord(e))
-/** 要玩家多選相鄰的一格（pick.also）：投擲物，與寫了 also 的煙霧彈。 */
+
+/**
+ * 目標要符合的條件（use.needs；0km-W12，諦聽「對失去回合的人用」）：`{ status: [狀態 id…] }`，目標帶著其中一個狀態才用得了。
+ * 只看人（target 是 ally 或 foe 的）。被制伏的人已經退出戰鬥、給不上狀態（核心的 applyStatus 不給退出的人），所以「被制伏」寫不進來。
+ */
+export function needStatuses(use: Use): string[] {
+  const n = (use as UseExtra).needs
+  return isRecord(n) && Array.isArray(n.status) ? n.status.filter((s): s is string => typeof s === 'string' && s !== '') : []
+}
+/** 這個目標不符合 use.needs 的原因（一句）；符合、沒寫條件是 null。*/
+function needBlock(k: Pick<BattleKernel, 'content'>, use: Use, t: BattleUnit): string | null {
+  const want = needStatuses(use)
+  if (!want.length || want.some((id) => t.statuses.some((s) => s.id === id))) return null
+  const names = want.map((id) => (k.content.get<{ id: string; name?: string }>('battle_status', id)?.name ?? id))
+  return `對方要帶著${names.map((n) => `「${n}」`).join('或')}才用得了。`
+}
 const needsAlso = (use: Use): boolean => ops(use).some((e) => e.op === 'throw' || (e.op === 'soft_cover' && e.also === true))
 const isDecoy = (use: Use): boolean => ops(use).some((e) => e.op === 'decoy')
 const cellsOf = (side: BattleSide): BattleTarget[] => Array.from({ length: BATTLE_SLOTS }, (_, i) => ({ side, slot: i + 1 }))
@@ -89,7 +117,7 @@ function cellBlocks(view: BattleView, u: BattleUnit, use: Use, cell: { side: Bat
 /** 相鄰的一格（pick.also）：用得到的道具各自要選哪一方的格；選項只適用於「緊鄰它」的目標那一格（目標在第 1 或第 4 格時只有一個選項）。 */
 function alsoPick(view: BattleView, u: BattleUnit): BattlePick | null {
   const sides = new Set<BattleSide>()
-  for (const x of usableItems(view.k, u, view.battle.mode)) if (needsAlso(x.entry.use)) for (const side of slotSides(u, x.entry.use)) sides.add(side)
+  for (const x of usableItems(view.k, u, view.battle.mode)) if (needsAlso(x.use)) for (const side of slotSides(u, x.use)) sides.add(side)
   if (!sides.size) return null
   const options = [...sides].flatMap((side) => Array.from({ length: BATTLE_SLOTS }, (_, i) => i + 1).map((slot) => ({
     value: slot, label: `第 ${slot} 格`, blocks: [] as string[], at: { side, slot } as BattleTarget,
@@ -97,6 +125,29 @@ function alsoPick(view: BattleView, u: BattleUnit): BattlePick | null {
   })))
   // 不一定要選：目標在邊上時只有一個相鄰的格，就用它；在中間而沒選，行動會擋下
   return { key: 'also', label: '相鄰的一格', kind: sides.has(otherSide(u.side)) ? 'foe_slot' : 'ally_slot', required: false, options }
+}
+
+// ---- 一包可以用幾次（item.uses；0km-W12，醫療包「一包 5 次」） ----
+// 戰鬥中每用一劑，在單位的 uses['dose:<物品>'] 記一次（這一場、我方每個人加起來）；加上背包計數器已經用掉的劑數，整除一包的次數就用完一包（快取格少一包）。
+// 戰後（features/gear 的 onEnd）把這一場用掉的劑數寫回計數器。計數器的鍵：醫療包（標籤 medkit）和 features/medical 的急救共用 kit_use:<物品>，其餘是 use:<物品>（同成人道具）。
+const DOSE = 'dose:'
+
+/** 一包可以用幾次（item.uses，2～99）；沒寫或不是這個範圍是 1（用一次就沒了）。 */
+export const usesOf = (entry: ItemEntry): number => {
+  const n = (entry as ItemEntry & { uses?: unknown }).uses
+  return typeof n === 'number' && Number.isInteger(n) && n >= 2 && n <= 99 ? n : 1
+}
+/** 這一包已經用掉幾劑的計數器的鍵（背包裡的；戰鬥外急救與戰鬥中用的同一個）。 */
+export const doseCounterKey = (entry: Pick<ItemEntry, 'id' | 'tags'>): string => `${entry.tags?.includes('medkit') ? 'kit_use:' : 'use:'}${entry.id}`
+const dosesBase = (view: Pick<BattleView, 'state'>, entry: ItemEntry): number => view.state.counters[doseCounterKey(entry)] ?? 0
+/** 這一場我方（所有的人）已經用掉這件東西幾劑。 */
+const dosesSpent = (view: Pick<BattleView, 'battle'>, side: BattleSide, id: string): number =>
+  Object.values(view.battle.units).reduce((n, x) => (x.side === side ? n + (x.uses[`${DOSE}${id}`] ?? 0) : n), 0)
+/** 現在這一包還剩幾劑（沒寫 uses 的是 null）。 */
+function dosesLeft(view: BattleView, u: BattleUnit, entry: ItemEntry): number | null {
+  const total = usesOf(entry)
+  if (total <= 1) return null
+  return total - ((dosesBase(view, entry) + dosesSpent(view, u.side, entry.id)) % total)
 }
 
 const item: BattleActionDef = {
@@ -110,8 +161,9 @@ const item: BattleActionDef = {
     return [{
       key: 'item', label: '用哪一個道具', kind: 'choice', required: list.length > 1,
       options: list.map((x) => {
-        const t = itemTargets(view, u, x.entry.use)
-        return { value: x.slot.item, label: `${x.entry.name} ×${x.slot.qty}`, blocks: [...t.blocks, ...tagBlocks(u, x.entry)], for: t.for, hint: { ap: x.entry.use.ap, ap_other: x.entry.use.ap_other ?? x.entry.use.ap, qty: x.slot.qty, ...(needsAlso(x.entry.use) ? { also: true } : {}) } }
+        const t = itemTargets(view, u, x.use)
+        const doses = dosesLeft(view, u, x.entry)
+        return { value: x.slot.item, label: `${x.entry.name} ×${x.slot.qty}`, blocks: [...t.blocks, ...tagBlocks(u, x.entry, x.use)], for: t.for, hint: { ap: x.use.ap, ap_other: x.use.ap_other ?? x.use.ap, qty: x.slot.qty, ...(doses !== null ? { left: doses } : {}), ...(needsAlso(x.use) ? { also: true } : {}) } }
       }),
     }, ...(also ? [also] : [])]
   },
@@ -123,7 +175,7 @@ const item: BattleActionDef = {
     // 替相鄰的隊友用才算「替別人用」（ap_other）；對敵人用照 ap
     const mate = t && 'unit' in t ? view.battle.units[t.unit] : undefined
     const other = !!mate && mate.id !== u.id && mate.side === u.side
-    return { ap: other ? (found.entry.use.ap_other ?? found.entry.use.ap) : found.entry.use.ap }
+    return { ap: other ? (found.use.ap_other ?? found.use.ap) : found.use.ap }
   },
   // 用的是哪一類道具：['item', …物品的標籤各加 item: 前綴]，花費的減免才認得出「用醫療道具」（item:medical）
   costTags: (view, u, input) => ['item', ...tagsOf(view.k, chosen(view, u, input)?.entry.id).map((t) => `item:${t}`)],
@@ -131,21 +183,21 @@ const item: BattleActionDef = {
     const list = usableItems(view.k, u, view.battle.mode)
     if (!list.length) return ['快取格裡沒有能用的道具。']
     // 每一件都要有某個標籤而這個人都沒有：整個行動灰掉，寫出原因
-    return list.some((x) => tagBlocks(u, x.entry).length === 0) ? [] : [...new Set(list.flatMap((x) => tagBlocks(u, x.entry)))]
+    return list.some((x) => tagBlocks(u, x.entry, x.use).length === 0) ? [] : [...new Set(list.flatMap((x) => tagBlocks(u, x.entry, x.use)))]
   },
   targets: (view, u) => {
     // 每一種能用的道具各自用得到的目標；一個目標沒有任何一種用得上，就灰掉、寫出原因
-    const reach = usableItems(view.k, u, view.battle.mode).flatMap((x) => itemTargets(view, u, x.entry.use).for)
+    const reach = usableItems(view.k, u, view.battle.mode).flatMap((x) => itemTargets(view, u, x.use).for)
     const usable = (t: BattleTarget) => reach.some((r) => sameTarget(r, t))
     const out: Array<{ target: BattleTarget; blocks: string[] }> = unitsOf(view.battle, u.side).map((t) => {
       const target: BattleTarget = { unit: t.id }
       return { target, blocks: [...(Math.abs(t.slot - u.slot) > 1 ? ['要相鄰才用得到。'] : []), ...(usable(target) ? [] : [t.id === u.id ? '快取格裡沒有可以用在自己身上的道具。' : '快取格裡沒有可以用在別人身上的道具。'])] }
     })
     // 敵人：每一種對一個敵人用的道具各自看這個人行不行（距離）；有一種行就行，都不行就灰掉、寫出原因
-    const foeItems = usableItems(view.k, u, view.battle.mode).filter((x) => x.entry.use.target === 'foe')
+    const foeItems = usableItems(view.k, u, view.battle.mode).filter((x) => x.use.target === 'foe')
     if (foeItems.length) {
       for (const t of unitsOf(view.battle, otherSide(u.side))) {
-        const asks = foeItems.map((x) => rangeBlock(u, x.entry.use, t))
+        const asks = foeItems.map((x) => rangeBlock(u, x.use, t) ?? needBlock(view.k, x.use, t))
         out.push({ target: { unit: t.id }, blocks: asks.some((why) => why === null) ? [] : [...new Set(asks as string[])] })
       }
     }
@@ -154,8 +206,8 @@ const item: BattleActionDef = {
     for (const r of reach) if ('slot' in r && !cells.some((c) => c.side === r.side && c.slot === r.slot)) cells.push(r)
     for (const cell of cells) {
       const asks = usableItems(view.k, u, view.battle.mode)
-        .filter((x) => itemTargets(view, u, x.entry.use).for.some((r) => 'slot' in r && r.side === cell.side && r.slot === cell.slot))
-        .map((x) => cellBlocks(view, u, x.entry.use, cell))
+        .filter((x) => itemTargets(view, u, x.use).for.some((r) => 'slot' in r && r.side === cell.side && r.slot === cell.slot))
+        .map((x) => cellBlocks(view, u, x.use, cell))
       out.push({ target: { side: cell.side, slot: cell.slot }, blocks: asks.some((b) => b.length === 0) ? [] : [...new Set(asks.flat())] })
     }
     return out
@@ -169,8 +221,8 @@ const item: BattleActionDef = {
     }
     const found = list.find((x) => x.slot.item === id)
     if (!found) throw new BattleBlocked(['快取格裡沒有這個道具。'])
-    const use = found.entry.use
-    const noTag = tagBlocks(u, found.entry)
+    const use = found.use
+    const noTag = tagBlocks(u, found.entry, use)
     if (noTag.length) throw new BattleBlocked(noTag)
     if (!target) throw new BattleBlocked(['要選一個目標。'])
     const onUnit = 'unit' in target
@@ -194,9 +246,22 @@ const item: BattleActionDef = {
       const far = rangeBlock(u, use, foeUnit)
       if (far) throw new BattleBlocked([far])
     }
+    // 目標要符合的條件（use.needs；對一個敵人或一個隊友用的）
+    if (onUnit && (use.target === 'foe' || use.target === 'ally')) {
+      const why = needBlock(run.k, use, run.unit(target.unit))
+      if (why) throw new BattleBlocked([why])
+    }
     const unit = onUnit ? run.unit(target.unit) : undefined
     run.say(`${u.name} 使用${found.entry.name}${unit && unit.id !== u.id ? `，用在${unit.name}身上` : ''}。`, 'item', { unit: u.id, item: found.slot.item, target }, u)
     run.effects(use.effects, { user: u, target, source: { kind: 'item', id: found.slot.item, name: found.entry.name }, pick: input.pick ?? {} })
+    // 一包可以用幾次（item.uses；0km-W12）：每用一次記一劑，用滿一包才少一包；沒寫 uses 的用一次就少一件
+    const total = usesOf(found.entry)
+    if (total > 1) {
+      const key = `${DOSE}${found.slot.item}`
+      const spent = dosesSpent(run, u.side, found.slot.item)
+      u.uses[key] = (u.uses[key] ?? 0) + 1
+      if ((dosesBase(run, found.entry) + spent + 1) % total !== 0) return
+    }
     found.slot.qty -= 1
     if (found.slot.qty <= 0) u.quick = u.quick.filter((q) => q.qty > 0)
   },
@@ -210,7 +275,7 @@ export const ITEM_ACTIONS: BattleActionDef[] = [item]
  */
 export function checkItems(k: Kernel): void {
   for (const e of k.content.list<ItemEntry>('item')) {
-    const problems = [...k.battle.effectProblems(e.use?.effects ?? []), ...ammoProblems(k, e), ...useProblems(e)]
+    const problems = [...ammoProblems(k, e), ...useProblems(k, e), ...subdueProblems(k, e), ...usesProblems(e)]
     if (problems.length) throw new Error(`item/${e.id}：${problems.join('；')}`)
   }
   for (const e of k.content.list('enemy')) {
@@ -226,16 +291,76 @@ export function checkItems(k: Kernel): void {
   if (parts.length) throw new ContentError(parts)
 }
 
-/** 投擲物（throw）要丟在敵方的一格、2 點行動點；立牌（decoy）放在我方的一格。 */
-function useProblems(e: ItemEntry): string[] {
-  const use = e.use
-  if (!use || !Array.isArray(use.effects)) return []
-  const out: string[] = []
-  const tag = (use as { tag_required?: unknown }).tag_required
-  if (tag !== undefined && !(typeof tag === 'string' && tag.trim())) out.push('use.tag_required：要是標籤（字串，不能是空的）')
-  const has = (op: string): boolean => use.effects.some((x) => isRecord(x) && x.op === op)
-  if (has('throw') && use.target !== 'foe_slot') out.push(`use.target：投擲物（throw）要寫 foe_slot，不是 ${use.target}`)
-  if (has('throw') && use.ap !== 2) out.push(`use.ap：投擲物（throw）要花 2 點行動點，不是 ${use.ap}`)
-  if (has('decoy') && use.target !== 'ally_slot' && use.target !== 'slot') out.push(`use.target：立牌（decoy）要放在我方的一格，寫 ally_slot，不是 ${use.target}`)
+/** 一件道具的每一份用法（use 本身，與分層的 use.meat、use.net），連同它們在資料裡的位置。 */
+function useLayers(e: ItemEntry): Array<{ at: string; use: Record<string, unknown>; alt: boolean }> {
+  const raw = e.use as unknown
+  if (!isRecord(raw)) return []
+  const out: Array<{ at: string; use: Record<string, unknown>; alt: boolean }> = []
+  if (typeof raw.ap === 'number' || Array.isArray(raw.effects)) out.push({ at: 'use', use: raw, alt: false })
+  for (const layer of LAYERS) if (raw[layer] !== undefined) out.push({ at: `use.${layer}`, use: isRecord(raw[layer]) ? (raw[layer] as Record<string, unknown>) : {}, alt: true })
   return out
+}
+const LAYERS = ['meat', 'net'] as const
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
+
+/**
+ * 投擲物（throw）要丟在敵方的一格、2 點行動點；立牌（decoy）放在我方的一格。
+ * 分層的用法（use.meat、use.net；0km-W12）核心的檢查不會看，這裡補：ap、target、range、effects 的格式與 use 本身一樣的規矩；
+ * tag_required、needs（目標要帶著的狀態）也在這裡查。
+ */
+function useProblems(k: Kernel, e: ItemEntry): string[] {
+  const out: string[] = []
+  for (const { at, use, alt } of useLayers(e)) {
+    if (alt) {
+      if (!isInt(use.ap) || use.ap < 0 || use.ap > 3) out.push(`${at}.ap 要是 0～3 的整數`)
+      if (!(ITEM_USE_TARGETS as readonly unknown[]).includes(use.target)) out.push(`${at}.target 只能是 ${ITEM_USE_TARGETS.join('、')}`)
+      if (use.ap_other !== undefined && !(isInt(use.ap_other) && use.ap_other >= 0 && use.ap_other <= 3)) out.push(`${at}.ap_other 要是 0～3 的整數`)
+      if (use.range !== undefined && !(Array.isArray(use.range) && use.range.length === 2 && use.range.every(isInt) && (use.range[0] as number) >= 1 && (use.range[0] as number) <= (use.range[1] as number))) out.push(`${at}.range 要是 [近, 遠]：兩個整數，近至少 1、不超過遠`)
+      if (use.range !== undefined && use.target !== 'foe') out.push(`${at}.range 只有對一個敵人用的道具（target: foe）才能寫`)
+      if (use.modes !== undefined) out.push(`${at}.modes：分層的用法由層決定哪個戰場用，不用寫 modes`)
+    }
+    if (!Array.isArray(use.effects) || !use.effects.length || !use.effects.every((x) => isRecord(x) && typeof x.op === 'string')) {
+      if (alt) out.push(`${at}.effects 要是 { op, ... } 的陣列（至少一筆）`)
+      continue
+    }
+    out.push(...k.battle.effectProblems(use.effects as Array<Record<string, unknown>>).map((m) => (alt ? `${at}：${m}` : m)))
+    const tag = use.tag_required
+    if (tag !== undefined && !(typeof tag === 'string' && tag.trim())) out.push(`${at}.tag_required：要是標籤（字串，不能是空的）`)
+    if (use.needs !== undefined) {
+      const n = use.needs
+      if (!isRecord(n)) out.push(`${at}.needs 要是 { status: [狀態 id…] }（目標要帶著其中一個）`)
+      else {
+        for (const key of Object.keys(n)) if (key !== 'status') out.push(`${at}.needs.${key}：沒有這個條件（現在只有 status）`)
+        if (!(Array.isArray(n.status) && n.status.length > 0 && n.status.every((x) => typeof x === 'string' && x.trim()))) out.push(`${at}.needs.status 要是狀態 id 的陣列（至少一個）`)
+        if (use.target !== 'foe' && use.target !== 'ally') out.push(`${at}.needs 只有對一個敵人或一個隊友用的道具（target: foe、ally）才能寫`)
+      }
+    }
+    const effects = use.effects as unknown[]
+    const has = (op: string): boolean => effects.some((x) => isRecord(x) && x.op === op)
+    if (has('throw') && use.target !== 'foe_slot') out.push(`${at}.target：投擲物（throw）要寫 foe_slot，不是 ${String(use.target)}`)
+    if (has('throw') && use.ap !== 2) out.push(`${at}.ap：投擲物（throw）要花 2 點行動點，不是 ${String(use.ap)}`)
+    if (has('decoy') && use.target !== 'ally_slot' && use.target !== 'slot') out.push(`${at}.target：立牌（decoy）要放在我方的一格，寫 ally_slot，不是 ${String(use.target)}`)
+  }
+  return out
+}
+
+/**
+ * 限制器的 on_subdue（0km-W12 鎖橋器；寫在帶 restraint 標籤的物品上）：制伏成功、對方退出之前，對被制伏的人做的一串戰鬥效果（例 [{ op: 'status', status: 'bridge_off' }]）。
+ * 只有 restraint 標籤的物品能寫；效果照一般的戰鬥效果查。
+ */
+export const SUBDUE_FX = 'on_subdue'
+function subdueProblems(k: Kernel, e: ItemEntry): string[] {
+  const v = (e as ItemEntry & Record<string, unknown>)[SUBDUE_FX]
+  if (v === undefined) return []
+  if (!Array.isArray(v) || !v.length || !v.every((x) => isRecord(x) && typeof x.op === 'string')) return [`${SUBDUE_FX} 要是 { op, ... } 的陣列（至少一筆）`]
+  return [
+    ...(e.tags?.includes('restraint') ? [] : [`${SUBDUE_FX} 只有束帶、鎖橋器這類（標籤 restraint）的物品能寫`]),
+    ...k.battle.effectProblems(v as Array<Record<string, unknown>>).map((m) => `${SUBDUE_FX}：${m}`),
+  ]
+}
+
+/** 一包可以用幾次（uses）：2～99 的整數。（成人道具的 uses 另外有 features/scene 查；這裡不看 scene。） */
+function usesProblems(e: ItemEntry): string[] {
+  const n = (e as ItemEntry & { uses?: unknown }).uses
+  return n === undefined || (typeof n === 'number' && Number.isInteger(n) && n >= 2 && n <= 99) ? [] : ['uses 要是 2～99 的整數（一包可以用幾次）']
 }

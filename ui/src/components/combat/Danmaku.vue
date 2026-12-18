@@ -15,18 +15,27 @@ const laneFree = Array(LANES).fill(0)
 let seq = 1
 const timers = new Set<ReturnType<typeof setTimeout>>()
 
+/** 同一道上一句走出一段距離才發下一句：道忙著就排隊（延後出發），不是壓上去；所有字同速，後面的追不上前面的 */
+const DUR = 7
+let queued = 0
 function push(text: string, kind?: Fly['kind']) {
-  if (items.value.length >= 12) return
+  if (items.value.length + queued >= 12) return
   const now = Date.now()
-  // 先找已經空出來的道，沒有就找最早空的
+  // 已經空出來的道先用，沒有就排到最早空出來的那一道
   let lane = laneFree.findIndex(t => t <= now)
   if (lane < 0) lane = laneFree.indexOf(Math.min(...laneFree))
-  const dur = 6 + Math.random() * 2.5
-  laneFree[lane] = now + 1600 + text.length * 120
-  const f: Fly = { id: seq++, text, lane, dur, kind }
-  items.value.push(f)
-  const t = setTimeout(() => { items.value = items.value.filter(x => x.id !== f.id); timers.delete(t) }, (dur + 0.5) * 1000)
-  timers.add(t)
+  const start = Math.max(now, laneFree[lane])
+  laneFree[lane] = start + 1600 + text.length * 120
+  const go = () => {
+    const f: Fly = { id: seq++, text, lane, dur: DUR, kind }
+    items.value.push(f)
+    const t = setTimeout(() => { items.value = items.value.filter(x => x.id !== f.id); timers.delete(t) }, (DUR + 0.5) * 1000)
+    timers.add(t)
+  }
+  if (start <= now) { go(); return }
+  queued++
+  const w = setTimeout(() => { timers.delete(w); queued--; go() }, start - now)
+  timers.add(w)
 }
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 defineExpose({ push })

@@ -1,3 +1,4 @@
+import { textHas } from '../i18n/script'
 import { slotName } from './gearView'
 
 /**
@@ -37,7 +38,7 @@ export function matchesQuery(c: Pick<PickCard, 'name' | 'desc' | 'brand' | 'slot
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (!terms.length) return true
   const hay = [c.name, c.desc, c.brand, c.category, ...c.slots.map(slotName)].filter(Boolean).join(' ').toLowerCase()
-  return terms.every((t) => hay.includes(t))
+  return terms.every((t) => textHas(hay, t))
 }
 
 /** 部位的順序：穿著格、飾品格、攜帶格（引擎的格子 id，由呼叫的人傳進來，免得這裡重複一份） */

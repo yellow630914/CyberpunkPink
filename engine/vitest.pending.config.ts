@@ -12,5 +12,7 @@ export default defineConfig({
     tags: KIND_TAGS,
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    // 和主套件一樣凍結共用的純資料（0kt；dev/test-harness.md 第 8.3 節）：搬進主套件之前就知道有沒有改到共用的資料
+    setupFiles: ['tests/helpers/setup-shared.ts'],
   },
 })

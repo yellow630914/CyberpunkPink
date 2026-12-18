@@ -106,7 +106,7 @@ export function createDomStage(doc: Document = document): Stage {
 
 
   /** 字要落在 (cx, cy)：這一帶已經有字就往上排（一個字高），回傳實際的 cy。px 是這個字的字級 */
-  function placeText(cx: number, cy: number, px: number, ms: number): number {
+  function placeText(cx: number, cy: number, px: number, ms: number, down = false): number {
     const now = Date.now()
     texts = texts.filter((t) => t.until > now)
     const h = px * 1.3
@@ -114,7 +114,7 @@ export function createDomStage(doc: Document = document): Stage {
     for (let n = 0; n < 8; n++) {
       const hit = texts.find((t) => Math.abs(t.cx - cx) < 180 && Math.abs(t.cy - y) < (t.h + h) / 2)
       if (!hit) break
-      y = hit.cy - (hit.h + h) / 2
+      y = down ? hit.cy + (hit.h + h) / 2 : hit.cy - (hit.h + h) / 2
     }
     texts.push({ cx, cy: y, h, until: now + ms })
     return y
@@ -161,11 +161,14 @@ export function createDomStage(doc: Document = document): Stage {
       draw(life, (c, k) => { c.globalAlpha = 1 - k; c.strokeStyle = col; c.lineWidth = w * (1 - k) + 1; c.beginPath(); c.arc(x, y, r * k + 6, 0, 7); c.stroke() })
     },
     draw,
-    float(at, text, col, size = 22) {
+    float(at, text, col, size = 22, dir = 'up') {
       const cx = at.x + at.w / 2
-      const top = placeText(cx, at.y + at.h * 0.3, size, 1000)
+      const down = dir === 'down'
+      const top = placeText(cx, down ? at.y + at.h * 0.7 : at.y + at.h * 0.3, size, 1000, down)
+      const end = down ? 'translate(-50%,40px) scale(1)' : 'translate(-50%,-60px) scale(1)'
+      const mid = down ? 'translate(-50%,10px) scale(1.25)' : 'translate(-50%,-10px) scale(1.25)'
       overlay(`left:${cx}px;top:${top}px;font:900 ${size}px var(--font);color:${col};white-space:nowrap;text-shadow:0 2px 0 var(--scrim);transform:translate(-50%,0)`, text,
-        [{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(1.25)', opacity: 1, offset: 0.15 }, { transform: 'translate(-50%,-60px) scale(1)', opacity: 0 }], 1000, { easing: 'ease-out' }).setAttribute('data-fx-text', '')
+        [{ transform: 'translate(-50%,0) scale(.6)', opacity: 0 }, { transform: mid, opacity: 1, offset: 0.15 }, { transform: end, opacity: 0 }], 1000, { easing: 'ease-out' }).setAttribute('data-fx-text', '')
     },
     cap(text, col, o) {
       const at = o?.at ?? view()

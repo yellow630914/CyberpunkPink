@@ -6,16 +6,23 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, ItemEntry } from '../../src'
+import type { ContentPack, Feature, ItemEntry } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { lewdFeature } from '../../src/features/lewd'
 import type { Dice } from '../../src/features/scene'
-import { readSceneDef, sceneAct, sceneDefOf, sceneFeature, sceneOptions, sceneRawOf } from '../../src/features/scene'
+import { itemSceneProblems, sceneAct, sceneDefOf, sceneFeature, sceneOptions, sceneRawOf } from '../../src/features/scene'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
 const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Array<Record<string, unknown>>> }
 const TOYS = (FORMAL.content.item as unknown as Array<ItemEntry & { scene?: Record<string, unknown> }>).filter((i) => i.category === 'toy')
 
+// 0kn-S1：道具的 needs 用到 wearing、cyber 兩種條件（別的功能登記；本檔的最小世界沒有載入它們），用空殼登記，只讓載入通過
+const needsStub: Feature = {
+  id: 'needs_stub',
+  install(k) {
+    for (const kind of ['wearing', 'cyber']) k.conditions.register({ kind, owner: 'needs_stub', validate: () => [], test: () => false })
+  },
+}
 const roles = [{ id: 'a', upper: true }, { id: 'b', upper: false }]
 const PACK: ContentPack = {
   id: 'toy_test',
@@ -26,8 +33,9 @@ const PACK: ContentPack = {
         { from: ['a', 'mouth'], to: ['b', 'mouth'] }, { from: ['a', 'hand_l'], to: ['b', 'chest'] }, { from: ['a', 'hand_r'], to: ['b', 'chest'] },
         { from: ['a', 'front'], to: ['b', 'front'] }, { from: ['a', 'hand_l'], to: ['b', 'back'] },
       ],
-    }],
-    item: TOYS as unknown as ContentPack['content'][string],
+    }, ...['pos_bound', 'pos_kneel', 'pos_from_behind'].map((id) => ({ id, name: id, people: 2, roles, mult: { a: 1, b: 1.5 }, initiative_drift: 3, tags: [], unlocked_by: null, links: [{ from: ['a', 'front'], to: ['b', 'front'] }] }))],
+    // 0kn-D1：掛載的鑰匙（it_key_，category misc）也要載入，scene.mount.key 才查得到
+    item: [...TOYS, ...(FORMAL.content.item as unknown as ItemEntry[]).filter((i) => i.id.startsWith('it_key_'))] as unknown as ContentPack['content'][string],
   },
 }
 const AFFINITY = testMeter({ kind: 'affinity', owner: 'test', name: '親密度', min: -100, max: 100, keyed: 'npc' })
@@ -35,7 +43,7 @@ const AFFINITY = testMeter({ kind: 'affinity', owner: 'test', name: '親密度',
 function game() {
   const ann = makeActor({ id: 'npc_ann', name: '安', role: 'npc', ext: { bridge: { sensitivity: 100, tolerance: 30, craving: 30, docility: 30 } } })
   return makeGame({
-    features: [characterFeature, lewdFeature, meterFeature(AFFINITY), sceneFeature],
+    features: [characterFeature, lewdFeature, meterFeature(AFFINITY), needsStub, sceneFeature],
     content: [PACK, METER_CONTENT],
     pc: { ext: { bridge: { sensitivity: 50, tolerance: 30, craving: 30, docility: 10 }, scene: { skills: [], positions: [] } } },
     actors: [ann],
@@ -51,8 +59,8 @@ describe('0eo：正式包的成人道具都有 scene', () => {
     expect(TOYS.length).toBe(109)
     for (const t of TOYS) {
       expect(t.scene, t.id).toBeTruthy()
-      const r = readSceneDef(t.scene, true)
-      expect('problems' in r ? r.problems : [], t.id).toEqual([])
+      // 0kn-D1：道具的 scene 也可以是不建立連接的用法（use: item），照 itemSceneProblems 查
+      expect(itemSceneProblems(t.scene), t.id).toEqual([])
     }
   })
 

@@ -5,6 +5,8 @@
 //   嘲諷   一個行動的目標裡，敵方有帶嘲諷的人而且這一步打得到他（他那一個選項沒有被擋）：其餘的敵方目標（人與掛著的東西）灰掉。
 //          打不到他（近戰不近身、射程外……）的行動不受影響。選人的 picks（第二個目標）不受影響。
 //   護衛   不在這裡：攻擊擲命中之前改打（run.attack 的 guardSwap）。範圍的一擊不轉：帶 AREA_TAG 的。
+//   看不到給的人（0km-W1 G6-j，迴圈攝影機）：帶著 cannot_target_source 的狀態的人，單點指定不到給他這個狀態的人（BattleStatus.by）；
+//          和潛行一樣只擋單點指定（玩家的目標、picks、AI、監視），範圍與照格子打的照樣打得到。
 //
 // 不受影響的人（單位標籤，敵人特徵的 tags、被動效果的 unit_tag 給）：immune:taunt 不被嘲諷牽著走、immune:stealth 看得穿潛行、immune:guard 他的攻擊不會被護衛改打。
 // 「敵方」照 hostileSide（被遠端操控的回合是自己這一方）。自己這一方的人一律不受影響（隊友照樣能替潛行的人補血）。
@@ -20,6 +22,16 @@ import { IMMUNE_PREFIX, statusRuleOf } from './rules'
 export const AREA_TAG = 'area'
 /** 這一擊是不是範圍的（tags 帶 AREA_TAG）。 */
 export const isAreaStrike = (tags: readonly string[] | undefined): boolean => !!tags?.includes(AREA_TAG)
+/**
+ * 範圍攻擊裡被波及的那幾擊（0km-W1 G3，run.attack 的 opts.area）：除了 AREA_TAG 再帶它。
+ * 一次攻擊只該算一次的事（彈藥、炸膛、「每次攻擊」的計數）在 attack.after 看到它就跳過；目標那一擊不帶。
+ */
+export const AREA_SPLASH_TAG = 'splash'
+/**
+ * 範圍攻擊裡「目標那一擊」（0km-FU1，run.attack 的 opts.area）：後面還有被波及的人時才帶它（不帶 AREA_TAG：目標那一擊是單點的，護衛、改打照舊）。
+ * 功能的「用掉就結束」要等整個範圍的一擊打完才收（超頻的下一擊加成撐到被波及的人），看到它就先不收。
+ */
+export const AREA_MAIN_TAG = 'area_main'
 
 /** 不受嘲諷牽著走的單位標籤（首領；AUDIT-dd2 AR7）。 */
 export const IGNORE_TAUNT = `${IMMUNE_PREFIX}taunt`
@@ -44,11 +56,15 @@ const isPerson = (view: Pick<BattleView, 'battle'>, u: BattleUnit): boolean => v
  * 功能自己挑目標時也可以問它（AI 的 targetWeight 問了：擋下的權重是 0）。
  */
 export function targetBlocks(view: Pick<BattleView, 'k' | 'battle'>, by: BattleUnit, t: BattleUnit): string[] {
-  if (!isHostileTo(by, t) || by.tags.includes(SEE_STEALTH) || !isPerson(view, t)) return []
+  const out: string[] = []
+  // 看不到給的人（cannot_target_source）：不看 immune:stealth
+  const lost = by.statuses.find((s) => s.by === t.id && t.id !== by.id && statusRuleOf(view.k.content, s.id)?.cannotTargetSource)
+  if (lost) out.push(`${by.name}${statusRuleOf(view.k.content, lost.id)?.name ?? lost.id}中，單點指定不到${t.name}（範圍攻擊打得到）。`)
+  if (!isHostileTo(by, t) || by.tags.includes(SEE_STEALTH) || !isPerson(view, t)) return out
   const st = flagStatus(view, t, 'stealth')
-  if (!st) return []
+  if (!st) return out
   const name = statusRuleOf(view.k.content, st.id)?.name ?? st.id
-  return [`${t.name}${name}中，單點指定不到他（範圍攻擊打得到）。`]
+  return [...out, `${t.name}${name}中，單點指定不到他（範圍攻擊打得到）。`]
 }
 
 /** 一個目標選項指到的敵方：人（unit）或掛著的東西（overlay 的那一方）。不是敵方的回傳 null。 */

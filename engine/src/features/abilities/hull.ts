@@ -6,6 +6,9 @@
 //   hull.mount  被動的 hull_load_max（神經硬化的現實欄）：機體掛上時單位的感載上限加上去，記在 unit.ext.abilities.hullLoad；
 //               被動的 hull_hp（神經硬化的內海欄）：機體耐久的現在與上限一起加；hull_turns（人機一體的內海欄）：機體的持續回合加（現實欄的人機一體走 mech 的衍生數值，不重複）
 //   hull.hit    同步衝刺的「回灌加倍」：這一回合（到他的下一個自己的回合開始前）機體每吃一筆傷害，回灌多加一份（回灌的比例在 hull.hit 之後才讀，所以在這裡算）
+//   hull.hit    共鳴機師（0km-W15；被動的 hull_share，內海欄）：構裝體（track load 的機體）被打穿時，溢出的感載（hull.hit 的 overflow：這一筆比剩下的耐久多出來的那一段）
+//               分一半給相鄰的一名隊友：照 hull_share 的百分比、無條件捨去（同應援的分擔），隊友選站位號碼小的那一個（要有橋、還站著）；沒有相鄰的隊友就丟掉。
+//               分過去的是準確的感載（不乘隊友的敏感度、不帶沉溺）；偶像的應援照常對這名隊友算。使用者 2026-12-18 裁決是「分擔」，見 dev/adr/0127
 //   hull.end    機體拿下：感載上限還原；綁在機體上的 buff（buff 的 hull: true；女武神）一起結束，結束的效果（on_end：過載、沉溺）照做，但單位退出與戰鬥結束時不做
 //   turn.start  遠端火力：待命時指定的兩格，到他的下一個回合開始時各受一次攻擊
 // 效果：
@@ -15,9 +18,9 @@
 //   strike_later       到他的下一個回合開始時，對敵方相鄰的兩格各打一次（遠端火力）
 
 import type { BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, Kernel } from '../../core'
-import { SYNC_GEARS, attrMod, otherSide, unitTag, unitsOf } from '../../core'
+import { SYNC_GEARS, attrMod, hullTrack, onField, otherSide, unitTag, unitsOf } from '../../core'
 import { liveCols } from './column'
-import { endBuff } from './mods'
+import { endBuff, featureTotal } from './mods'
 import { OWNER } from './types'
 import { dataOf, isRec, setBuffs, unitBuffs } from './unitdata'
 
@@ -71,7 +74,32 @@ function endHullBuffs(run: BattleRun, unit: BattleUnit, why: string): void {
   }
 }
 
+/** 共鳴機師：構裝體被打穿時溢出的感載，分給相鄰的一名隊友（站位號碼小的優先；要有橋、還站著）。沒有的是 undefined。 */
+export function shareMate(run: BattleRun, u: BattleUnit): BattleUnit | undefined {
+  return unitsOf(run.battle, u.side)
+    .filter((m) => m !== u && onField(m) && !!m.load && !run.isStandIn(m) && Math.abs(m.slot - u.slot) === 1)
+    .sort((a, b) => a.slot - b.slot)[0]
+}
+
 export function registerHull(k: Kernel): void {
+  // 共鳴機師：構裝體被打穿，溢出的感載分一半給相鄰的隊友（排在同步衝刺之後：回灌的事不受影響，這裡只動隊友）
+  k.battle.on('hull.hit', OWNER, ({ run, unit, ...rest }) => {
+    // overflow：核心的 hull.hit 帶（這一筆比機體剩下的耐久多出來的量；沒有溢出不帶）
+    const overflow = rest.overflow
+    if (run.mode.layer !== 'net' || !unit.hull || hullTrack(unit.hull) !== 'load' || !isInt(overflow) || overflow <= 0) return
+    const pct = Math.max(0, Math.min(100, featureTotal(run, unit, 'hull_share')))
+    const share = Math.floor((overflow * pct) / 100)
+    if (share <= 0) return
+    const mate = shareMate(run, unit)
+    if (!mate) {
+      run.say(`${unitTag(unit)} 的${unit.hull.name}被打穿，溢出的 ${overflow} 點感載旁邊沒有隊友可以分，丟掉了。`, 'skill', { unit: unit.id, overflow, share, lost: true }, unit)
+      return
+    }
+    run.say(`${unitTag(unit)} 的${unit.hull.name}被打穿，溢出的 ${overflow} 點感載分了 ${share} 點給 ${unitTag(mate)}。`, 'skill', { unit: unit.id, target: mate.id, overflow, share }, unit)
+    run.addLoad(mate, share, undefined, { exact: true, label: '共鳴機師' })
+  }, 800)
+
+
   // 神經硬化：機體掛上時單位的感載上限加上去（沒有橋的單位沒有感載，不算）
   k.battle.on('hull.mount', OWNER, ({ run, unit }) => {
     let hp = 0

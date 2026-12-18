@@ -5,10 +5,11 @@ import { useUi } from '../../stores/ui'
 import ReasonButton from '../ReasonButton.vue'
 import ImageVersions from './ImageVersions.vue'
 import PortraitSilhouette from './PortraitSilhouette.vue'
+import { portraitSrc } from '../../lib/defaultArt'
 
 /**
  * 立繪框（主角的角色卡、人物的關係詳情與談話框；PROMPTS 10.8、UI 15.4）。
- * 沒有圖：顯示預設立繪（隨遊戲附的剪影，不在遊戲裡生）與「生成」。有圖：版本、重畫、微調（ImageVersions）。
+ * 沒有玩家的圖：顯示預設立繪（0kl：NPC 有隨遊戲附的預設圖就用它，沒有就是向量剪影；都不在遊戲裡生）與「生成」。玩家生過圖一律以玩家的圖為準。有圖：版本、重畫、微調（ImageVersions）。
  * **身體、性別、器官、義體、穿著變了（引擎的 Game.images.stale）：框上寫「身體變了，要重畫嗎？」，只提醒，不自動重畫。**
  * 唯一的例外（R2，引擎做的）：自動畫立繪開著、而登場的人的性別變了時，引擎自己排一張新的（舊的退成舊版）。
  * 能不能畫、走哪條路、人物資料夠不夠都是引擎的答案（工作失敗時原因就在工作上）；這裡不判斷。
@@ -19,6 +20,8 @@ const ui = useUi()
 
 const key = computed(() => eng.images.portraitKey(props.subject))
 const view = computed(() => { void eng.images.tick(); return eng.images.view(key.value) })
+/** 預設立繪（NPC 有才有）：只在沒有玩家的圖時才會畫到，因為有圖時 ImageVersions 不走 empty 插槽 */
+const defaultUrl = computed(() => portraitSrc(props.subject, null))
 const jobs = computed(() => eng.images.jobsFor({ key: key.value }))
 const busy = computed(() => jobs.value.some((j) => j.status !== 'done' && j.status !== 'failed' && j.status !== 'canceled'))
 const general = computed(() => eng.images.route('general'))
@@ -58,12 +61,15 @@ function generate(opts: { current?: boolean } = {}): void {
 
   <ImageVersions :img-key="key" :ratio="'832 / 1216'" compact>
     <template #empty>
-      <div class="pf-empty">
-        <div class="pf-sil"><PortraitSilhouette /></div>
+      <div class="pf-empty" :class="{ 'has-art': defaultUrl }">
+        <img v-if="defaultUrl" class="pf-art" :src="defaultUrl" :alt="name ?? ''" loading="lazy" draggable="false" data-default-art>
+        <div v-else class="pf-sil"><PortraitSilhouette /></div>
+        <div class="pf-ctl">
         <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
         <label class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
         <small v-if="!adultRoute.ok" class="img-note">{{ adultRoute.reason }}</small>
         <small v-if="why && !busy" class="img-note" data-why>{{ why }}</small>
+        </div>
       </div>
     </template>
   </ImageVersions>
@@ -78,6 +84,11 @@ function generate(opts: { current?: boolean } = {}): void {
 .pf-stale { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); justify-items: start; }
 .pf-empty { display: grid; gap: var(--space-3); justify-items: center; align-content: center; width: 100%; height: 100%; padding: var(--space-4); }
 .pf-sil { width: 60%; max-height: 70%; }
+.pf-ctl { display: grid; gap: var(--space-3); justify-items: center; }
+.pf-empty.has-art { position: relative; justify-items: stretch; align-content: end; padding: 0; }
+.pf-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+/* 預設圖上的「生成」放在底部，用底色漸層墊著，字讀得清楚 */
+.pf-empty.has-art .pf-ctl { position: relative; padding: var(--space-6) var(--space-4) var(--space-4); background: linear-gradient(to top, color-mix(in srgb, var(--bg) 92%, transparent), transparent); }
 .pf-adult { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-fine); color: var(--ink-2); }
 .pf-auto { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .pf-link { background: none; border: 0; padding: 0; color: var(--a-hi); font: 800 var(--fs-fine) var(--font); cursor: pointer; text-decoration: underline; }

@@ -10,7 +10,7 @@
 import type { Change, Condition, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { MINUTES_PER_DAY, clone, dcFor, deriveRng, toMinutes, weeklyRule } from '../../core'
 import type { BugRow, OrderRow, ShopEntry, ShopTypeEntry, TradeItem } from './model'
-import { itemOf, shopEntry, tradeChange, tradeOf, tradeRules } from './model'
+import { comesWithOf, itemOf, shopEntry, tradeChange, tradeOf, tradeRules } from './model'
 
 export const RESERVE_ACTION = 'trade.reserve'
 export const DELIVER_ACTION = 'trade.deliver'
@@ -114,6 +114,8 @@ export function deliverDraft(k: Kernel, state: GameState, to: GameTime): ReportD
   if (due.length === 0) return null
   trade.orders = trade.orders.filter((o) => o.due > toM)
   const changes: Change[] = due.map((o) => ({ op: 'item', id: o.item, qty: o.qty }) as Change)
+  // 訂做的東西到了，附送的（comes_with；0kn-D2）一起進背包
+  for (const o of due) for (const w of comesWithOf(k, o.item)) changes.push({ op: 'item', id: w, qty: o.qty })
   changes.push(tradeChange(state, trade, tradeRules(k).decay_recover))
   const beats: TimelineBeat[] = due.map((o) => {
     const shop = shopEntry(k, o.shop)

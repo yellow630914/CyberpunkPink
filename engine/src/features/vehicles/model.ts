@@ -39,6 +39,12 @@ export interface VehicleEntry extends ContentEntry {
   mech_carry?: boolean
   seats?: number
   traits?: Array<Record<string, unknown>>
+  /** 叫進戰鬥時對敵方第 1 格的人做的戰鬥效果（0km-W10，G13；summons 的 vehicle.call 做） */
+  on_call?: Array<Record<string, unknown>>
+  /** 擁有時一直生效的被動效果（0km-W10；來源 gear，名字寫載具；一筆剛好是被動效果七種的其中一種） */
+  effects?: Array<Record<string, unknown>>
+  /** 駭得了嗎（0km-W10）：false 是沒有電子零件、駭不了。現在沒有任何行動能駭載具，引擎只存、不讀 */
+  hackable?: boolean
 }
 
 export interface ModEffect { trip_mult?: number; cargo_add?: number; cover_add?: number }
@@ -102,6 +108,10 @@ export function vehicleProblems(e: Record<string, unknown>): string[] {
   if (e.mech_carry !== undefined && typeof e.mech_carry !== 'boolean') p.push('mech_carry 要是 true 或 false')
   if (e.seats !== undefined && !(isSafeInt(e.seats) && e.seats >= 1)) p.push('seats 要是正整數')
   if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isRecord))) p.push('traits 要是物件的陣列')
+  // 效果的內容（戰鬥效果的種類與被動效果的條件）要等功能都裝好才查得出，在 vehiclesFeature.ready 查；這裡只看是不是物件的陣列
+  if (e.on_call !== undefined && !(Array.isArray(e.on_call) && e.on_call.length > 0 && e.on_call.every(isRecord))) p.push('on_call 要是戰鬥效果（{ op, … }）的陣列，至少一筆')
+  if (e.effects !== undefined && !(Array.isArray(e.effects) && e.effects.every(isRecord))) p.push('effects 要是被動效果的陣列')
+  if (e.hackable !== undefined && typeof e.hackable !== 'boolean') p.push('hackable 要是 true 或 false')
   return p
 }
 

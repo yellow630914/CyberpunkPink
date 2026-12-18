@@ -114,9 +114,11 @@ export const SOLO_ACTIONS = ['faster', 'slower'] as const
 export const CIRCLE_ACTIONS = ['move_circle', 'call'] as const
 /** 共鳴給的兩種行動（M4-night-resonance）：once（每場一次的特殊動作：主動權直接設成 70／30、契合拉到 50）、dress（脫下或換上一件衣服；第一次不花行動點的共鳴）。沒有對應的共鳴就用不出來。 */
 export const RESONANCE_ACTIONS = ['once', 'dress'] as const
-export type ActionId = (typeof ACTIONS)[number] | (typeof CIRCLE_ACTIONS)[number] | (typeof SOLO_ACTIONS)[number] | (typeof RESONANCE_ACTIONS)[number]
+/** 道具的狀態給的行動（0kn-S2；ITEMS 7.3 節規則 1）：拿掉身上（或別人身上）的一個狀態。場上沒有狀態時不列。 */
+export const STATE_ACTIONS = ['unstate'] as const
+export type ActionId = (typeof ACTIONS)[number] | (typeof CIRCLE_ACTIONS)[number] | (typeof SOLO_ACTIONS)[number] | (typeof RESONANCE_ACTIONS)[number] | (typeof STATE_ACTIONS)[number]
 export const ACTION_NAME: Record<ActionId | 'end_turn', string> = {
-  once: '夜課的功夫', dress: '脫換衣服',
+  once: '夜課的功夫', dress: '脫換衣服', unstate: '拿掉狀態',
   dominate: '主導', yield: '迎合', tease: '挑逗', restrain: '克制', skill: '技能', talk: '說話', item: '道具', switch: '切換體位', gear: '換檔', stop: '停下', end_turn: '結束回合',
   move_circle: '換圈', call: '叫人過來', faster: '加快', slower: '放慢',
 }
@@ -619,10 +621,79 @@ export interface SceneDef {
   adds_parts?: string[]
   /** 部位的敏感修正（部位 id → 加減）：加在用出的對象身上（沒有用出的對象、只加部位的道具加在用的人身上），這一場有效 */
   part_sense?: Record<string, number>
+  /** 掛載（0kn-S4；LEWD_SYSTEM「掛載」）：連接多幾個性質（不佔手、換體位不斷、帶出場、上鎖、帶標籤、保養、高潮時拿掉）；要有部位（連接）才能寫 */
+  mount?: MountDef
+  // ---- 0kn-S5（LEWD_SYSTEM 10.8）：成人道具剩下的近似；全是選填 ----
+  /** J：這條連接斷開的那一下（被別的連接換掉、拉出來、切換體位、解開、高潮掉下來），戴的人（連接的 to）多受的感載；要有 link */
+  break_load?: Die
+  /** J：有人在看（或錄影開著）時，這條連接每回合的骰升幾級（1d6→1d8；一級是骰面的下一階）；要有 link。寫 true 是 1 級 */
+  watched_up?: number
+  /** J：短路。用出時擲一顆 sides 面的骰，出 1 就短路：這一下的基本效果與連接都不算、雙方各受 load、這一場不能再用（repair：送修的錢）；first_only：這一場只有第一次用出才擲 */
+  misfire?: { sides: number; load?: Die; first_only?: true; repair?: number }
+  /** S：叫別圈的人過來免說話檢定（搖鈴）：主角背包裡有這件道具、而且它的 needs 對被叫的人成立時，叫人自動免檢定 */
+  call_free?: true
 }
 
-/** 道具的狀態（SceneDef.state）：id、不能建立連接的部位（blocks）、受到的感載 +load_mult（0.1＝規則 1 的 +10%）。 */
-export interface SceneState { id: string; blocks: string[]; load_mult: number }
+/** 骰面的階梯（watched_up 升級用）：沒在階梯上的面數升到比它大的下一階，已經是最高的不升。 */
+export const DIE_LADDER = [2, 3, 4, 6, 8, 10, 12, 20] as const
+/** 把一組骰每一組有骰子的升 steps 級（只改面數：1d6 升一級是 1d8、2d6 是 2d8；固定值不動）。 */
+export function bumpDie(d: Die, steps: number): Die {
+  const up = (g: Die): Die => {
+    if (g.n === 0) return g
+    let sides = g.sides
+    for (let i = 0; i < steps; i++) sides = DIE_LADDER.find((x) => x > sides) ?? sides
+    return sides === g.sides ? g : { ...g, sides }
+  }
+  const first = up({ sign: d.sign, n: d.n, sides: d.sides, flat: d.flat })
+  return d.plus ? { ...first, plus: d.plus.map(up) } : first
+}
+
+/**
+ * 掛載的資料（`scene.mount`，寫 true 是全部預設；0kn-S4）：
+ * - lock_dc：鎖的 DC；放的人與持有鑰匙的人以外要過機械檢定才解得開
+ * - key：鑰匙的物品 id；持有那件物品的人解開時免檢定。只寫 key、沒有 lock_dc 時，沒有鑰匙就解不開
+ * - grants：掛著時給戴的人的標籤（例：beast、collar；wearing、scene_vs_beast 讀得到）
+ * - upkeep_per_use：每次用出扣的錢（活體道具的保養近似）
+ * - drop_on_climax：戴的人高潮時拿掉（預設不拿掉）
+ */
+export interface MountDef { lock_dc?: number; key?: string; grants?: string[]; upkeep_per_use?: number; drop_on_climax?: true }
+export const MOUNT_KEYS = ['lock_dc', 'key', 'grants', 'upkeep_per_use', 'drop_on_climax'] as const
+
+/**
+ * 道具的狀態（SceneDef.state）：id、不能建立連接的部位（blocks）、受到的感載 +load_mult（0.1＝規則 1 的 +10%）。
+ * 0kn-S2 新鍵（都只在有寫時才有）：
+ * - per_round：戴著的人每回合結算一次 { fit?, goal?, load?, if?: 'watched' }（fit 落在他和放狀態的人這一對上、goal 是目的的進度、load 是他自己的感載）；if: watched 只在有人在看時算
+ * - no_receive：這幾個部位別人也不能接上來（資料寫 true 是 blocks 全部）
+ * - no_talk：戴著的人不能說話（說話與說話的技能）
+ * - hold_below：他的感載最多到上限前 N 點（再高的加成都擠不上去），不會高潮；拿掉這個狀態（放行）的那一下立刻高潮
+ * - self_remove：戴著的人自己拿掉的行動點（沒寫是 1）；false 是自己拿不掉
+ * - lock_dc：鎖的 DC；放狀態的人以外的人要拿掉它，要過一次機械的檢定
+ * 0kn-S5：
+ * - camera：「鏡頭開著」——有這個狀態在座位上時，這一場算有人在看（watchedNow、audience 掛點、scene_watched、共鳴的 watched），也算錄影開著（recordingNow、結果與畫面的 recording）
+ * - after：場景結束時套用的效果（k.effects 的格式：condition、addiction、bridge、highlight……），落在戴的人身上；after_to: 'by' 改落在放狀態的人身上
+ * 0km-AP：
+ * - grants：有這個狀態時算帶著這些標籤（掛載的 grants 同一套）：skin（scene_skin）、beast（條件 beast）、tag:<傾向標籤 id>（條件 tendency_tag，例：tag:tg_doll）、style:<風格>（條件 style、skin_style 與風格一致）、
+ *   tag:@pick／style:@pick 換成放的人的物品實例資料裡選的風格（style_pick；換裝包、快速換裝）
+ * - grants_to: 'by'：標籤算在放狀態的人身上（自己戴的面具；沒寫是戴狀態的人）
+ */
+export type AfterFx = Record<string, unknown>
+export interface StatePerRound { fit?: number; goal?: number; load?: number; if?: 'watched' }
+export interface SceneState {
+  id: string; blocks: string[]; load_mult: number
+  per_round?: StatePerRound
+  no_receive?: string[]
+  no_talk?: true
+  hold_below?: number
+  self_remove?: false | number
+  lock_dc?: number
+  camera?: true
+  after?: AfterFx[]
+  after_to?: 'by'
+  grants?: string[]
+  grants_to?: 'by'
+}
+/** 座位上的一個狀態：加上放的人與哪件道具。 */
+export interface SeatState extends SceneState { by: ActorId; source: string }
 /** 同一個人身上最多幾個狀態（ITEMS 7.3 節規則 1） */
 export const STATES_MAX = 3
 
@@ -706,7 +777,13 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
   if (raw.double === true && !hasLink) p.push('scene.double 要有部位才有連接')
   if (raw.solo !== undefined && !(SOLO_VALUES as readonly unknown[]).includes(raw.solo)) p.push(`scene.solo 要是 ${SOLO_VALUES.join('、')} 其中一個`)
   const extra = linkExtras(raw, item, hasLink, p)
-  const toy = item ? toyExtras(raw, p) : {}
+  const toy = item ? { ...toyExtras(raw, p), ...breakExtras(raw, hasLink, raw.link !== undefined, p) } : {}
+  if (!item) for (const key of S5_KEYS) if (raw[key] !== undefined) p.push(`scene.${key}：夜課技能不收這個鍵（成人道具才有）`)
+  if (!item && raw.mount !== undefined) p.push('scene.mount：夜課技能不收這個鍵（掛載是成人道具的）')
+  if (raw.mount !== undefined && raw.mount !== false) {
+    if (!hasLink) p.push('scene.mount 要有部位才有連接（掛載是道具接在對方部位上的連接）')
+    if (raw.targets !== undefined || second) p.push('scene.mount 不和 targets、物件的 double 一起寫（掛載只掛在一個人的一個部位上）')
+  }
   if (p.length > 0) return { problems: p }
   return {
     def: {
@@ -718,6 +795,148 @@ export function readSceneDef(raw: unknown, item: boolean): { def: SceneDef } | {
       ...extra.def, ...(second ? { second } : {}), ...toy,
     },
   }
+}
+
+const STATE_KEYS = ['id', 'blocks', 'load_mult', 'per_round', 'no_receive', 'no_talk', 'hold_below', 'self_remove', 'lock_dc', 'camera', 'after', 'after_to', 'grants', 'grants_to']
+
+/** 狀態的新鍵（0kn-S2）：格式問題推進 p；讀好的併進 out（只有寫了才有）。blocks 是這個狀態已經讀好的 blocks（no_receive: true 要用）。 */
+function stateRules(st: Record<string, unknown>, at: string, blocks: string[], out: SceneState, p: string[]): void {
+  if (st.per_round !== undefined) {
+    const r = st.per_round
+    const keys = ['fit', 'goal', 'load', 'if']
+    if (!isRecord(r) || Object.keys(r).length === 0 || Object.keys(r).some((key) => !keys.includes(key))) p.push(`${at}.per_round 要是 { fit?, goal?, load?, if? }（每回合結算；if 只能是 watched）`)
+    else if (['fit', 'goal', 'load'].some((key) => r[key] !== undefined && !isInt(r[key]))) p.push(`${at}.per_round 的 fit、goal、load 要是整數`)
+    else if (r.if !== undefined && r.if !== 'watched') p.push(`${at}.per_round.if 只能是 watched（有人在看才算）`)
+    else if (r.fit === undefined && r.goal === undefined && r.load === undefined) p.push(`${at}.per_round 要寫 fit、goal 或 load`)
+    else out.per_round = { ...(isInt(r.fit) && r.fit !== 0 ? { fit: r.fit } : {}), ...(isInt(r.goal) && r.goal !== 0 ? { goal: r.goal } : {}), ...(isInt(r.load) && r.load !== 0 ? { load: r.load } : {}), ...(r.if === 'watched' ? { if: 'watched' as const } : {}) }
+  }
+  if (st.no_receive !== undefined) {
+    if (st.no_receive === true) {
+      if (blocks.length === 0) p.push(`${at}.no_receive: true 要有 blocks（那幾個部位也不能被接）`)
+      else out.no_receive = [...blocks]
+    } else if (!textList(st.no_receive) || st.no_receive.length === 0) p.push(`${at}.no_receive 要是 true（blocks 全部）或部位 id 的陣列`)
+    else out.no_receive = [...new Set(st.no_receive)]
+  }
+  if (st.no_talk !== undefined) {
+    if (st.no_talk !== true) p.push(`${at}.no_talk 要是 true`)
+    else out.no_talk = true
+  }
+  if (st.hold_below !== undefined) {
+    if (!(isInt(st.hold_below) && st.hold_below >= 1 && st.hold_below <= 20)) p.push(`${at}.hold_below 要是 1～20 的整數（感載到上限前幾點停住）`)
+    else out.hold_below = st.hold_below
+  }
+  if (st.self_remove !== undefined) {
+    if (st.self_remove !== false && !(isInt(st.self_remove) && st.self_remove >= 0 && st.self_remove <= 5)) p.push(`${at}.self_remove 要是 false（自己拿不掉）或 0～5 的整數（自己拿掉要幾點行動點；沒寫是 1）`)
+    else out.self_remove = st.self_remove as false | number
+  }
+  if (st.lock_dc !== undefined) {
+    if (!(isInt(st.lock_dc) && st.lock_dc >= 1 && st.lock_dc <= 40)) p.push(`${at}.lock_dc 要是 1～40 的整數（機械檢定的 DC）`)
+    else out.lock_dc = st.lock_dc
+  }
+  // 0kn-S5：鏡頭開著、場景結束時套用的效果
+  if (st.camera !== undefined) {
+    if (st.camera !== true) p.push(`${at}.camera 要是 true（鏡頭開著：算有人在看、也算錄影開著）`)
+    else out.camera = true
+  }
+  if (st.after !== undefined) {
+    if (!Array.isArray(st.after) || st.after.length === 0 || !st.after.every((e) => isRecord(e) && isText(e.kind))) p.push(`${at}.after 要是效果的陣列：[{ kind, ... }]（場景結束時套用，例：condition、addiction、bridge、highlight）`)
+    else out.after = st.after.map((e) => clone(e as AfterFx))
+  }
+  if (st.grants !== undefined) {
+    if (!textList(st.grants) || st.grants.length === 0) p.push(`${at}.grants 要是標籤的陣列（有這個狀態時算帶著；例：skin、beast、tag:tg_doll、style:vtuber）`)
+    else out.grants = [...new Set(st.grants)]
+  }
+  if (st.grants_to !== undefined) {
+    if (st.grants_to !== 'by') p.push(`${at}.grants_to 只能是 by（標籤算在放狀態的人身上；沒寫是戴狀態的人）`)
+    else if (st.grants === undefined) p.push(`${at}.grants_to 要和 grants 一起寫`)
+    else out.grants_to = 'by'
+  }
+  if (st.after_to !== undefined) {
+    if (st.after_to !== 'by') p.push(`${at}.after_to 只能是 by（after 的效果改落在放狀態的人身上；沒寫是落在戴的人身上）`)
+    else if (st.after === undefined) p.push(`${at}.after_to 要和 after 一起寫`)
+    else out.after_to = 'by'
+  }
+}
+
+/** scene.mount 的格式（0kn-S4）：true 或 { lock_dc?, key?, grants?, upkeep_per_use?, drop_on_climax? }；格式問題推進 p；回傳讀好的（沒問題才有）。 */
+function mountDef(raw: unknown, p: string[]): MountDef | null {
+  if (raw === false) return null
+  if (raw === true) return {}
+  if (!isRecord(raw)) {
+    p.push('scene.mount 要是 true 或 { lock_dc?, key?, grants?, upkeep_per_use?, drop_on_climax? }（掛載）')
+    return null
+  }
+  const bad = p.length
+  const out: MountDef = {}
+  for (const key of Object.keys(raw)) if (!(MOUNT_KEYS as readonly string[]).includes(key)) p.push(`scene.mount.${key}：只能寫 ${MOUNT_KEYS.join('、')}`)
+  if (raw.lock_dc !== undefined) {
+    if (!(isInt(raw.lock_dc) && raw.lock_dc >= 1 && raw.lock_dc <= 40)) p.push('scene.mount.lock_dc 要是 1～40 的整數（鎖的 DC：機械檢定）')
+    else out.lock_dc = raw.lock_dc
+  }
+  if (raw.key !== undefined) {
+    if (!isText(raw.key)) p.push('scene.mount.key 要是物品的 id（鑰匙；持有的人解開時免檢定）')
+    else out.key = raw.key
+  }
+  if (raw.grants !== undefined) {
+    if (!textList(raw.grants) || raw.grants.length === 0) p.push('scene.mount.grants 要是標籤的陣列（掛著時給戴的人的標籤，例：beast）')
+    else out.grants = [...new Set(raw.grants)]
+  }
+  if (raw.upkeep_per_use !== undefined) {
+    if (!(isInt(raw.upkeep_per_use) && raw.upkeep_per_use >= 1 && raw.upkeep_per_use <= 100000)) p.push('scene.mount.upkeep_per_use 要是 1 以上的整數（每次用出扣的錢）')
+    else out.upkeep_per_use = raw.upkeep_per_use
+  }
+  if (raw.drop_on_climax !== undefined) {
+    if (raw.drop_on_climax !== true) p.push('scene.mount.drop_on_climax 要是 true（戴的人高潮時拿掉；沒寫就不拿掉）')
+    else out.drop_on_climax = true
+  }
+  return p.length > bad ? null : out
+}
+
+/** 0kn-S5 道具 scene 多的四個鍵（LEWD_SYSTEM 10.8）：夜課技能不收 */
+const S5_KEYS = ['break_load', 'watched_up', 'misfire', 'call_free'] as const
+
+/**
+ * 0kn-S5 的道具鍵：break_load（連接斷開那一下，戴的人多受的感載；要有 link）、watched_up（有人在看或錄影時連接的骰升級；要有 link）、
+ * misfire（短路：{ sides, load?, first_only?, repair? }）、call_free（叫人免檢定）。格式問題推進 p；回傳要併進 SceneDef 的（只有寫了才有）。
+ */
+function breakExtras(raw: Record<string, unknown>, hasLink: boolean, hasLinkDice: boolean, p: string[]): Partial<SceneDef> {
+  const out: Partial<SceneDef> = {}
+  if (raw.break_load !== undefined) {
+    const d = parseDice(raw.break_load)
+    if (d === null || isNoDie(d) || !dieHasDice(d)) p.push('scene.break_load 要是骰（例：1d3；連接斷開那一下，戴的人多受的感載）')
+    else if (!hasLink || !hasLinkDice) p.push('scene.break_load 要有連接（寫 my_part 或 as_part，再寫 link）')
+    else out.break_load = d
+  }
+  if (raw.watched_up !== undefined) {
+    const n = raw.watched_up === true ? 1 : raw.watched_up
+    if (!(isInt(n) && n >= 1 && n <= 3)) p.push('scene.watched_up 要是 true（升一級）或 1～3 的整數（有人在看或錄影時，連接每回合的骰升幾級）')
+    else if (!hasLink || !hasLinkDice) p.push('scene.watched_up 要有連接（寫 my_part 或 as_part，再寫 link）')
+    else out.watched_up = n
+  }
+  if (raw.misfire !== undefined) {
+    const m = raw.misfire
+    const at = 'scene.misfire'
+    if (!isRecord(m)) p.push(`${at} 要是 { sides, load?, first_only?, repair? }（用出時擲一顆 sides 面的骰，出 1 就短路）`)
+    else {
+      const bad = p.length
+      for (const key of Object.keys(m)) if (!['sides', 'load', 'first_only', 'repair'].includes(key)) p.push(`${at}.${key}：只能寫 sides、load、first_only、repair`)
+      if (!(isInt(m.sides) && m.sides >= 2 && m.sides <= 100)) p.push(`${at}.sides 要是 2～100 的整數（擲幾面的骰，出 1 就短路）`)
+      let load: Die | undefined
+      if (m.load !== undefined) {
+        const d = parseDice(m.load)
+        if (d === null || isNoDie(d)) p.push(`${at}.load 要是骰（例：2d6；短路時雙方各受的感載）`)
+        else load = d
+      }
+      if (m.first_only !== undefined && m.first_only !== true) p.push(`${at}.first_only 要是 true（這一場只有第一次用出才擲）`)
+      if (m.repair !== undefined && !(isInt(m.repair) && m.repair >= 1 && m.repair <= 100000)) p.push(`${at}.repair 要是 1 以上的整數（送修的錢）`)
+      if (p.length === bad) out.misfire = { sides: m.sides as number, ...(load ? { load } : {}), ...(m.first_only === true ? { first_only: true as const } : {}), ...(m.repair !== undefined ? { repair: m.repair as number } : {}) }
+    }
+  }
+  if (raw.call_free !== undefined) {
+    if (raw.call_free !== true) p.push('scene.call_free 要是 true（叫別圈的人過來免說話檢定）')
+    else out.call_free = true
+  }
+  return out
 }
 
 /**
@@ -732,10 +951,13 @@ function toyExtras(raw: Record<string, unknown>, p: string[]): Partial<SceneDef>
     list.forEach((st, i) => {
       const at = `scene.state${Array.isArray(raw.state) ? `[${i}]` : ''}`
       if (!isRecord(st) || !isText(st.id)) return void p.push(`${at} 要是 { id, blocks?, load_mult? }（狀態：id 是狀態的名字）`)
-      for (const key of Object.keys(st)) if (key !== 'id' && key !== 'blocks' && key !== 'load_mult') p.push(`${at}.${key}：只能寫 id、blocks、load_mult`)
+      for (const key of Object.keys(st)) if (!STATE_KEYS.includes(key)) p.push(`${at}.${key}：只能寫 ${STATE_KEYS.join('、')}`)
       if (st.blocks !== undefined && !textList(st.blocks)) p.push(`${at}.blocks 要是部位 id 的陣列（這個狀態讓這幾個部位不能建立連接）`)
       if (st.load_mult !== undefined && !(typeof st.load_mult === 'number' && Number.isFinite(st.load_mult) && st.load_mult >= 0 && st.load_mult <= 1)) p.push(`${at}.load_mult 要是 0～1 的數字（受到的感載加幾成，0.1＝+10%）`)
-      states.push({ id: st.id as string, blocks: textList(st.blocks) ? [...new Set(st.blocks)] : [], load_mult: typeof st.load_mult === 'number' ? st.load_mult : 0 })
+      const blocks = textList(st.blocks) ? [...new Set(st.blocks)] : []
+      const one: SceneState = { id: st.id as string, blocks, load_mult: typeof st.load_mult === 'number' ? st.load_mult : 0 }
+      stateRules(st, at, blocks, one, p)
+      states.push(one)
     })
     if (states.length > STATES_MAX) p.push(`scene.state 最多 ${STATES_MAX} 個（同一個人身上最多三個狀態）`)
     if (new Set(states.map((x) => x.id)).size !== states.length) p.push('scene.state 的 id 不能重複')
@@ -749,6 +971,10 @@ function toyExtras(raw: Record<string, unknown>, p: string[]): Partial<SceneDef>
   if (raw.adds_parts !== undefined) {
     if (!textList(raw.adds_parts) || raw.adds_parts.length === 0) p.push('scene.adds_parts 要是部位 id 的陣列（用這個道具會多出的部位）')
     else out.adds_parts = [...new Set(raw.adds_parts)]
+  }
+  if (raw.mount !== undefined) {
+    const m = mountDef(raw.mount, p)
+    if (m) out.mount = m
   }
   if (raw.part_sense !== undefined) {
     if (!isRecord(raw.part_sense) || Object.keys(raw.part_sense).length === 0 || Object.values(raw.part_sense).some((n) => !isInt(n) || n === 0)) p.push('scene.part_sense 要是 { 部位 id: 不是 0 的整數 }（這一場那個部位的敏感度加減）')
@@ -801,9 +1027,9 @@ function secondOf(raw: Record<string, unknown>, item: boolean, hasLink: boolean,
 function linkExtras(raw: Record<string, unknown>, item: boolean, hasLink: boolean, p: string[]): { def: Partial<SceneDef>; use: Partial<SceneDef['on_use']> } {
   const def: Partial<SceneDef> = {}
   const use: Partial<SceneDef['on_use']> = {}
+  // 0kn-S2：道具開放 limit、once_per_target、targets、by_target、part_bonus、on_use.fit_if（夜課現成的寫法）；其餘還是夜課技能才有
   if (item) {
-    for (const key of ['limit', 'once_per_target', 'targets', 'their_next_restrain', 'part_bonus', 'mark', 'favorite']) if (raw[key] !== undefined) p.push(`scene.${key}：道具不收這個鍵（夜課技能才有）`)
-    if (raw.their_part === 'by_target') p.push('scene.their_part：道具不收 by_target')
+    for (const key of ['their_next_restrain', 'mark', 'favorite']) if (raw[key] !== undefined) p.push(`scene.${key}：道具不收這個鍵（夜課技能才有）`)
   }
   if (raw.their_part === 'by_target') def.by_target = true
   if (raw.limit !== undefined) {
@@ -842,7 +1068,7 @@ function linkExtras(raw: Record<string, unknown>, item: boolean, hasLink: boolea
   if (isRecord(u)) {
     const allowed = ['my_load', 'their_load', 'fit', 'initiative', 'afterglow', 'service', 'fit_if', 'reveal']
     for (const key of Object.keys(u)) if (!allowed.includes(key)) p.push(`scene.on_use.${key}：只能寫 ${allowed.join('、')}`)
-    if (item) for (const key of ['afterglow', 'service', 'fit_if', 'reveal']) if (u[key] !== undefined) p.push(`scene.on_use.${key}：道具不收這個鍵（夜課技能才有）`)
+    if (item) for (const key of ['afterglow', 'service', 'reveal']) if (u[key] !== undefined) p.push(`scene.on_use.${key}：道具不收這個鍵（夜課技能才有）`)
     if (u.afterglow !== undefined) {
       if (!(isInt(u.afterglow) && u.afterglow !== 0)) p.push('scene.on_use.afterglow 要是不是 0 的整數（對方的餘韻加減幾層）')
       else use.afterglow = u.afterglow
@@ -898,6 +1124,20 @@ export function skillProblems(e: Record<string, unknown>): string[] {
 /** 連接的夜課技能的 scene 收的鍵（use 寫 link 時也收 use）。 */
 export const LINK_SCENE_KEYS: readonly string[] = ['ap', 'my_part', 'their_part', 'as_part', 'on_use', 'link', 'positions', 'match_bonus', 'needs', 'double', 'solo', 'limit', 'once_per_target', 'targets', 'their_next_restrain', 'part_bonus', 'mark', 'favorite']
 
+/**
+ * 一件成人道具的 scene 照用法查格式（0kn-S2）：連接（沒寫 use 或寫 link）走 readSceneDef；不建立連接的 use: item、active 走夜課現成的 readUseDef；其他用法道具沒有。
+ */
+export function itemSceneProblems(scene: unknown): string[] {
+  if (isRecord(scene) && scene.use !== undefined && scene.use !== 'link') {
+    if (scene.use !== 'item' && scene.use !== 'active') return ['scene.use：道具只能寫 link、item、active（被動、反應、說話、姿態是夜課技能的用法）']
+    const r = readUseDef(scene)
+    return 'problems' in r ? r.problems : []
+  }
+  const raw = isRecord(scene) && scene.use === 'link' ? Object.fromEntries(Object.entries(scene).filter(([key]) => key !== 'use')) : scene
+  const r = readSceneDef(raw, true)
+  return 'problems' in r ? r.problems : []
+}
+
 export function nightSceneProblems(scene: unknown): string[] {
   if (isRecord(scene) && scene.use !== undefined && !isUse(scene.use)) return [`scene.use 要是 ${NIGHT_USES.join('、')} 其中一個`]
   const use = useOfScene(scene)
@@ -940,7 +1180,9 @@ export function sceneDefOf(k: Pick<Kernel, 'content'>, kind: 'skill' | 'item', i
   const uses = isInt(e.uses) && e.uses >= 2 && e.uses <= USES_MAX ? e.uses : 1
   const base = { name: typeof e.name === 'string' ? e.name : id, tag, tags: textList(e.tags) ? e.tags : [], consumable: e.consumable === true, uses }
   // 非連接的用法（M7-night-skills）：def 是沒有部位的一份（ap、needs、solo 照 scene），讀好的在 def.ud；被動沒有 ud（效果在 resonanceOf）
-  const use = kind === 'skill' ? useOfScene(e.scene) : 'link'
+  // 0kn-S2：道具的 scene 也可以寫 use: item、active（不建立連接的用法，照夜課現成的寫法）；其他用法道具沒有
+  const use = useOfScene(e.scene)
+  if (kind === 'item' && use !== 'link' && use !== 'item' && use !== 'active') return null
   if (use !== 'link') {
     const scene = sceneFor(e, actor)
     if (nightSceneProblems(scene).length > 0) return null
@@ -985,6 +1227,11 @@ export interface LinkRec {
   second?: true
   /** 部位的加成與說話的連接多的每回合對方感載（骰的陣列；M7-night-skills） */
   bonus?: string[]
+  /**
+   * 掛載（0kn-S4）：道具接在 to 的部位（theirs）上；by 的部位（mine）不被佔住、換體位不斷、不算「碰到彼此」、場景結束時存在 to 身上（actor.ext.scene_mounts）、下一場接回。
+   * by 不在這一圈時（預裝、放的人離開了這一圈）每回合照 to 自己算。
+   */
+  mount?: true
 }
 
 /**
@@ -1056,7 +1303,7 @@ export interface Seat {
   any_part?: true
   /** 道具給的（0ic；ITEMS 7.3 節）：部位的敏感修正（part_sense，只在這一場）、身上的狀態（state；最多 STATES_MAX 個，id 不重複；by 是放的人、source 是哪件道具） */
   part_sense?: Record<string, number>
-  states?: Array<{ id: string; by: ActorId; source: string; blocks: string[]; load_mult: number }>
+  states?: SeatState[]
   /** 下一次主導多幾顆骰（咬牙忍住）、克制那一回合連接完全不生效（記回合）、每回合第一次主導或挑逗用過了（記回合）、對方切換時拿到的免費切換（換我在上面） */
   dom_dice?: number
   restrain_full?: number
@@ -1141,6 +1388,16 @@ export interface SceneRaw {
   focus?: Record<ActorId, Record<ActorId, string>>
   /** 開場的交代（0o；intro.ts 的 introOf 在開場那一刻算好、之後不變）：玩家看到的開場那一段字，和 AI 開著時 scene_turn 的 opening 同一份。單人與舊存檔沒有 */
   intro?: SceneIntro
+  /**
+   * 這一場接回過帶出場的掛載的人（0kn-S4）：開場坐在座位上的人，之後換圈、被叫過來的人（那時才接回）。結束時這些人身上的紀錄（actor.ext.scene_mounts）
+   * 照場景裡的掛載連接重寫；沒有在這份名單上的人（一直在不展開的圈裡）不動。沒有掛載的場景沒有這個鍵
+   */
+  mounted?: ActorId[]
+  /** 開場想接回、但接不回的帶出場掛載（道具資料沒了、部位沒了）：照原樣留著，結束時寫回，不弄丟玩家的紀錄 */
+  mount_keep?: Array<{ who: ActorId; item: string; by: ActorId; mine: string; theirs: string }>
+  /** 0kn-S5：短路的道具（misfire；這一場不能再用）、這一場已經擲過短路的道具（first_only 用）；沒有用到就沒有這兩個鍵 */
+  shorted?: string[]
+  tried?: string[]
 }
 
 export const MAX_LINES = 300
@@ -1275,9 +1532,28 @@ export function mergeBody(answers: ReadonlyArray<BodyAnswer | null | undefined>)
   return out
 }
 
-/** 問一個人的身體（所有回答合起來）。 */
+/** part_sense（與掛點 scene.body 的 sensitivity）裡「部位由對方選」的鍵：{ pick: 20 }（0kn-S3）。 */
+export const PICK_PART = 'pick'
+
+/**
+ * 把 { pick: n } 落在這個人最敏感的部位上（部位由對方選的近似；一樣高取清單裡前面的）：回傳新的一份，pick 那一筆拿掉。沒有 pick 回傳原本那一份。
+ * mod 是各部位已經有的修正（pick 以外的）。
+ */
+export function resolvePick(sense: Record<string, number>, parts: readonly string[], mod: (part: string) => number = (part) => sense[part] ?? 0): Record<string, number> {
+  const n = sense[PICK_PART]
+  if (n === undefined) return sense
+  const { [PICK_PART]: _drop, ...rest } = sense
+  let best: string | null = null
+  for (const part of parts) if (best === null || mod(part) > mod(best)) best = part
+  if (best !== null) rest[best] = (rest[best] ?? 0) + n
+  return rest
+}
+
+/** 問一個人的身體（所有回答合起來；回答的 sensitivity 寫 { pick: n } 的落在他最敏感的部位）。 */
 export function bodyOf(k: Pick<Kernel, 'hooks'>, state: GameState, actor: ActorId, layer: SceneLayer): BodyRec {
-  return mergeBody(k.hooks.run('scene.body', { state, actor, layer }).map((h) => h.result as BodyAnswer))
+  const rec = mergeBody(k.hooks.run('scene.body', { state, actor, layer }).map((h) => h.result as BodyAnswer))
+  if (rec.sensitivity[PICK_PART] !== undefined) rec.sensitivity = resolvePick(rec.sensitivity, [...new Set([...BASE_PARTS, ...knowOf(state.actors[actor]).parts, ...rec.parts])])
+  return rec
 }
 
 /** 內容篩選：這些標籤有沒有被關掉。 */

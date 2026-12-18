@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { SETTINGS_ERROR_KINDS, failLead, isStaleNoService, jobText } from '../../lib/imageView'
+import { SETTINGS_ERROR_KINDS, failLead, isStaleNoService, isStaleNoSource, jobText } from '../../lib/imageView'
 import ImageReview from './ImageReview.vue'
 
 /**
@@ -14,12 +14,14 @@ const props = defineProps<{ reportId: string }>()
 const eng = useEngine()
 const ui = useUi()
 
+/** 預處理與分鏡的文字模型來源現在接得上嗎（引擎的答案；設定改好之後舊的失敗列就不再顯示） */
+const textOk = (task: 'image_prompt' | 'storyboard', adult: boolean): boolean => eng.images.textSources(adult).find((x) => x.task === task)?.ok === true
 const all = computed(() => eng.images.jobsOf(props.reportId))
 const live = computed(() => all.value.filter((j) => !['done', 'failed', 'canceled'].includes(j.status)))
 // 失敗的：整則的分鏡失敗，或展開之後沒畫出來的那一張；已經重試成功（同一張後面有新的工作）的不再顯示
 // 沒設服務的舊失敗：路由現在接得上了就不再顯示（isStaleNoService）
 const failed = computed(() => (live.value.length === 0 ? all.value.filter((j) => j.status === 'failed') : all.value.filter((j) => j.status === 'failed' && j.kind === 'scene'))
-  .filter((j) => !isStaleNoService(j, (adult) => eng.images.route(adult ? 'adult' : 'general', 'scene').ok)))
+  .filter((j) => !isStaleNoService(j, (adult) => eng.images.route(adult ? 'adult' : 'general', 'scene').ok) && !isStaleNoSource(j, textOk)))
 // 做完的整則工作留下來的提示（例如手動分段 AI 漏掉的位置）
 const doneNotes = computed(() => all.value.filter((j) => j.kind === 'scenes' && j.status === 'done' && j.notes.length > 0))
 /** 「知道了」：把這一張已結束的工作的提示收掉（引擎清掉那一筆；沒清成就說一聲） */

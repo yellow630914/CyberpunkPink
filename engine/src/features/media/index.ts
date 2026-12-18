@@ -9,7 +9,7 @@
 //             rec_grade 就是那件義體的等級，好幾件取最高（0ej；dev/adr/0109）。義體設計圖、零件、怪癖的 effects 直接寫 { stat: 'rec_grade', amount } 也照加（測試的世界用這個）
 //   變更  media.rec、media.add、media.stage、media.make、media.use、media.clip、media.recut、media.retitle、media.charge（ops.ts；charge 記擅自發布扣過了）
 //   效果  footage；條件  has_footage、rec_on（effects.ts）
-//   掛鉤  activity.end（battle、scene、event 結束時記一則）、report.before（commission.milestone 那一拍出階段的那一則）、
+//   掛鉤  activity.end（battle、scene、event 結束時記一則；scene 的 result.recording 是 true 時多一台場景裡的鏡頭，不看錄影的開關，0km-FU2）、report.before（commission.milestone 那一拍出階段的那一則）、
 //         rewind.keep（回到快照）、game.new（空的庫、錄影開著）
 //         defeat.options（既有的掛點，留著當保命符：publish.ts 的 keepOptions）
 //   掛點  media.materials、media.spend、media.record（這個功能宣告並回答；格式在 model.ts 的 declare module；素材與片都答）
@@ -66,7 +66,7 @@ export { angleOptions, clipNumbers, cut, cutBlock, cutPreview, editPlace, FORGE_
 export type { AngleOption, CutDetail, CutInput, CutPreview, EditPlace, ForgeInput, ForgeQuote, Numbers, Part, RecutInput } from './cut'
 export { HOUSE_TAG_PREFIX as MEDIA_HOUSE_TAG_PREFIX, UPLOAD_VIA as MEDIA_UPLOAD_VIA, deal, dealBlock, dealTargets, houseOf as materialHouse, keepMaterial, sell, sellBlock, sellPrice, upload, uploadBlock, uploadPreview } from './publish'
 export type { DealOpts, DealSkill, DealTarget, UploadOpts, UploadPreview, UploadVia as MediaUploadVia } from './publish'
-export { battleMarks, hintOf, isRecording, lensStatus, noRecHere, recStatus, recordInits, unconsentedOf } from './record'
+export { SCENE_CAM_GRADE as MEDIA_SCENE_CAM_GRADE, battleMarks, hintOf, isRecording, lensStatus, noRecHere, recStatus, recordInits, sceneCamLens, unconsentedOf } from './record'
 export { consentCheck } from './consent'
 export type { RecLens, RecordInput, RecordOpts } from './record'
 export {

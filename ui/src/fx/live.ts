@@ -1,4 +1,4 @@
-import type { FxLiveCue } from '@engine/src/shell/fx'
+import type { FxLiveCue } from '@engine/src'
 import type { Box, Stage } from './types'
 import { centerOf } from './types'
 

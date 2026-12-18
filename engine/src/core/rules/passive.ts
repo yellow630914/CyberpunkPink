@@ -4,17 +4,25 @@
 // 功能只用 k.passives.register 登記「這個人現在身上屬於我的是哪幾筆」；核心在建 kernel 時替它接到屬性、衍生數值、檢定修正（這一檔），
 // 戰鬥的修正與單位的標籤（core/kernel.ts：戰鬥是 L5）。來源拿掉，每個數字就回到原值：登記表裡沒有人，這幾個 provider 什麼都不回。
 //
-// 一筆被動效果（PassiveEffect）剛好是五種的其中一種：
+// 一筆被動效果（PassiveEffect）剛好是七種的其中一種：
 //   { attr, amount }                                           有效屬性加減
 //   { stat, amount }                                           任何衍生數值的 id 加減
-//   { check: { skills?, tags?, attrs?, vs? }, amount }         檢定修正：基本功對上、情境標籤有一個對上、或檢定用的屬性對上（有一邊對上就算；attrs 讓「體格與反應的檢定」直接用屬性的也算）；
-//                                                              vs 寫了還要「這次檢定的對象（CheckCtx.target）是那個人」（M7-DD7，GNS-1：只對同場那個人的檢定）
+//   { check: { skills?, tags?, attrs?, vs?, at?, style? }, amount }
+//                                                              檢定修正：基本功對上、情境標籤有一個對上、或檢定用的屬性對上（有一邊對上就算；attrs 讓「體格與反應的檢定」直接用屬性的也算）；
+//                                                              vs 寫字串（角色 id）還要「這次檢定的對象（CheckCtx.target）是那個人」（M7-DD7，GNS-1：只對同場那個人的檢定）；
+//                                                              下面三個是 0km-W1 G10 加的「另外還要」（全部成立才算）：
+//                                                              vs 寫陣列：對方的標籤或陣營有一個對上（情境標籤 target:<字>：npcs 發 target:<勢力類別>、target:<勢力 id>，戰鬥裡對手的單位標籤也發成 target:<標籤>）；
+//                                                              at：人在其中一個地區（情境標籤 place:<地區 id>，world 發）；style：身上的打扮有其中一種風格（條件 style，gear 註冊）。
+//                                                              skills、tags、attrs 都沒寫時，只看這幾個「另外還要」：符合就對每一個檢定都算
 //   { mod, amount, tags?, layer? }                             戰鬥的修正（MOD_KINDS 之一）；tags 要全部在問的情境標籤裡；layer 有寫就只在那一層的戰場算
 //   { unit_tag }                                               戰鬥單位多一個標籤（unit.ready）
+//   { battle_status, turns? }                                  開打時掛上這個戰鬥狀態（0km-W1 G10；核心在 battle.start 掛，單位要有角色、在場上；turns 蓋掉資料的回合數）。沒有數字
+//   { affinity, amount }                                       親和（0km-W1 G10；四類 meat、net、social、media）：和零件的親和同一個讀法（core/rules/partStats.ts）——
+//                                                              換成那一類相關基本功的檢定 { check: { skills: AFFINITY_CHECK_SKILLS[類] } }，best 預設 part:affinity:<類>（和零件的親和一類一件）
 // 每一筆可以再帶 if（條件的陣列，全部成立才算）與 label（給玩家看的來源名字；沒寫用登記時給的，再沒給用來源的名字）。
 // best（0em；dev/adr/0114）：「一類一件」的分組鍵。這個人身上同一個 best 的幾筆（不分來源），正的只留數字最大的那一筆（一樣大留先登記的），
 // 負的每一筆都算；沒寫 best 的照舊相加。零件的數值鍵換成的檢定與先攻（core/rules/partStats.ts）帶 part:<鍵>：兩隻義臂的體格類檢定不疊，代價照扣。
-// unit_tag 沒有數字，不能寫 best。
+// unit_tag、battle_status 沒有數字，不能寫 best。
 // attr、stat、check、mod 四種的 amount 可以改寫成 per（依軌道值縮放；M4-core-gaps 第 12 項）：{ per: { track: 'load', every: 10, amount: 1 } } ＝ 每 10 點感載 +1
 // （軌道是 hp、load、sink、afterglow；值是 floor(軌道值 ÷ every) × amount；amount 與 per 剛好寫一個）。k.passives.of 回傳時已經算成 amount（算出來是 0 的那一筆不列）；
 // 戰鬥的修正（modParts）與戰鬥裡的豁免（checkParts 帶 tracks；M7-tuning-core TE-1）用單位在這一場當下的軌道值（生命、感載、餘韻），其餘讀角色的。
@@ -35,6 +43,9 @@ import { isRecord } from '../util/sanitize'
 import type { TrackId } from '../state/coreChanges'
 import { TRACKS } from '../state/coreChanges'
 import type { Condition, ConditionRegistry } from './conditions'
+import type { AffinityKey } from '../content/product'
+import { AFFINITY_KEYS } from '../content/product'
+import { AFFINITY_CHECK_SKILLS, partBestKey } from './partStats'
 import type { CheckCtx, StatRegistry } from './stats'
 
 /** 被動效果的來源（封閉）。source 會原樣寫進 RollPart.source，畫面照它分組。 */
@@ -68,8 +79,11 @@ const REGEN_STATS: Record<string, string> = { ap_regen: '每回合的行動點�
 export const PASSIVE_LAYERS = ['meat', 'net'] as const
 export type PassiveLayer = (typeof PASSIVE_LAYERS)[number]
 
-/** 五種的鍵（每一筆剛好寫其中一個）。 */
-export const PASSIVE_KEYS = ['attr', 'stat', 'check', 'mod', 'unit_tag'] as const
+/** 七種的鍵（每一筆剛好寫其中一個；battle_status、affinity 是 0km-W1 G10 加的）。 */
+export const PASSIVE_KEYS = ['attr', 'stat', 'check', 'mod', 'unit_tag', 'battle_status', 'affinity'] as const
+/** 檢定修正的「另外還要」的情境標籤前綴（0km-W1 G10）：地區（world 發）與對方（npcs、戰鬥裡對手的單位標籤）。 */
+export const PLACE_TAG_PREFIX = 'place:'
+export const VS_TAG_PREFIX = 'target:'
 
 export interface PassiveCommon {
   /** 條件的陣列，全部成立才算（看的是身上有這筆的那個人） */
@@ -98,7 +112,12 @@ export interface PassiveCheck {
   skills?: string[]
   tags?: string[]
   attrs?: AttrId[]
-  vs?: ActorId
+  /** 字串：只對這個角色（CheckCtx.target）的檢定；陣列：對方的標籤或陣營有一個對上（情境標籤 target:<字>；0km-W1 G10） */
+  vs?: ActorId | string[]
+  /** 人在其中一個地區（情境標籤 place:<地區 id>；0km-W1 G10） */
+  at?: string[]
+  /** 身上的打扮有其中一種風格（條件 style 的 tag；0km-W1 G10） */
+  style?: string[]
 }
 /** 數字：amount（固定）或 per（依軌道值）二選一。 */
 export type PassiveAmount = { amount: number; per?: undefined } | { per: PassivePer; amount?: undefined }
@@ -108,12 +127,18 @@ export type PassiveEffect = PassiveCommon & (
   | ({ check: PassiveCheck } & PassiveAmount)
   | ({ mod: string; tags?: string[]; layer?: PassiveLayer } & PassiveAmount)
   | { unit_tag: string }
+  | { battle_status: string; turns?: number }
+  | ({ affinity: AffinityKey } & PassiveAmount)
 )
 
-/** k.passives.of 回傳的一筆：登記時的來源與主人、整理好的名字；amount 一律是算好的數字（per 已經照軌道值算掉了，不帶 per）。 */
+/**
+ * k.passives.of 回傳的一筆：登記時的來源與主人、整理好的名字；amount 一律是算好的數字（per 已經照軌道值算掉了，不帶 per）。
+ * 親和（affinity）已經換成檢定（check），所以這裡沒有 affinity 這一種。
+ */
 export type PassiveEntry = (
   | PassiveCommon & ({ attr: AttrId } | { stat: string } | { check: PassiveCheck } | { mod: string; tags?: string[]; layer?: PassiveLayer }) & { amount: number }
   | PassiveCommon & { unit_tag: string }
+  | PassiveCommon & { battle_status: string; turns?: number }
 ) & { source: PassiveSource; owner: string; label: string }
 
 /** 軌道值的覆蓋：戰鬥的修正用單位當下的值（生命、感載、餘韻），沒給的軌道讀角色的。 */
@@ -141,7 +166,7 @@ export interface PassiveModQuery {
  * 直接讀內容裡的 effects 的功能（戰鬥裡這一場才生效的藥）用它，不要自己讀 .amount。tracks 是單位當下的軌道值（沒給的軌道讀角色的）。
  */
 export function passiveAmount(e: PassiveEffect, state: GameState, actor: ActorId, tracks?: PassiveTracks): number {
-  if ('unit_tag' in e) return 0
+  if ('unit_tag' in e || 'battle_status' in e) return 0
   return e.per !== undefined ? perAmount(e.per, state, actor, tracks) : (e.amount ?? 0)
 }
 
@@ -309,6 +334,13 @@ export class PassiveRegistry {
             void _per
             eff = { ...rest, amount: n } as PassiveEffect
           }
+          // 親和（0km-W1 G10）：換成那一類的檢定（和零件的親和同一個讀法），best 沒寫用零件的那一組
+          if ('affinity' in eff) {
+            const { affinity, ...rest } = eff as PassiveCommon & { affinity: AffinityKey; amount: number }
+            const skills = AFFINITY_CHECK_SKILLS[affinity]
+            if (!skills) continue
+            eff = { ...rest, check: { skills: [...skills] }, best: rest.best ?? partBestKey(`affinity:${affinity}`) } as PassiveEffect
+          }
           out.push({ ...eff, source: reg.source, owner: reg.owner, label: raw.label ?? reg.label } as PassiveEntry)
         }
       }
@@ -341,9 +373,14 @@ export class PassiveRegistry {
     const out: RollPart[] = []
     for (const e of this.of(state, actor, tracks)) {
       if (!('check' in e)) continue
-      if (e.check.vs !== undefined && e.check.vs !== ctx.target) continue
-      // 只寫 vs 的：對那個人的每一個檢定都算
-      if (e.check.vs !== undefined && e.check.skills === undefined && e.check.tags === undefined && e.check.attrs === undefined) { out.push({ label: e.label, value: e.amount, source: e.source }); continue }
+      const c = e.check
+      if (typeof c.vs === 'string' && c.vs !== ctx.target) continue
+      // 另外還要（0km-W1 G10）：對方的標籤或陣營、地區、打扮
+      if (Array.isArray(c.vs) && !c.vs.some((x) => ctx.tags.includes(`${VS_TAG_PREFIX}${x}`))) continue
+      if (c.at && !c.at.some((x) => ctx.tags.includes(`${PLACE_TAG_PREFIX}${x}`))) continue
+      if (c.style && !c.style.some((tag) => this.styleHolds(state, actor, tag))) continue
+      // 只寫「另外還要」的（vs、at、style）：符合就對每一個檢定都算
+      if (c.skills === undefined && c.tags === undefined && c.attrs === undefined) { out.push({ label: e.label, value: e.amount, source: e.source }); continue }
       const bySkill = !!ctx.skill && !!e.check.skills?.includes(ctx.skill)
       const byTag = !!e.check.tags?.some((t) => ctx.tags.includes(t))
       const byAttr = ctx.attr !== undefined && !!e.check.attrs?.includes(ctx.attr)
@@ -370,6 +407,17 @@ export class PassiveRegistry {
   unitTags(state: GameState, actor: ActorId): string[] {
     return this.of(state, actor).flatMap((e) => ('unit_tag' in e ? [e.unit_tag] : []))
   }
+
+  /** 開打時要掛的戰鬥狀態（battle_status；0km-W1 G10）：照登記的順序，turns 有寫才帶。核心在 battle.start 掛（core/kernel.ts）。 */
+  battleStatuses(state: GameState, actor: ActorId): Array<{ id: string; turns?: number; label: string }> {
+    return this.of(state, actor).flatMap((e) => ('battle_status' in e ? [{ id: e.battle_status, ...(e.turns !== undefined ? { turns: e.turns } : {}), label: e.label }] : []))
+  }
+
+  /** 檢定修正的 style（0km-W1 G10）：條件 style（gear 註冊）；沒有人註冊這種條件就不成立。 */
+  private styleHolds(state: GameState, actor: ActorId, tag: string): boolean {
+    if (!this.conditions.kinds().includes('style')) return false
+    return this.conditions.test({ kind: 'style', tag } as Condition, { state, actor, stats: this.stats, timeRules: this.time.timeRules })
+  }
 }
 
 /**
@@ -379,7 +427,7 @@ export class PassiveRegistry {
 export function pickBest<T extends { best?: string; amount?: number }>(list: T[]): T[] {
   let top: Map<string, number> | undefined
   list.forEach((e, i) => {
-    if (e.best === undefined || 'unit_tag' in e) return
+    if (e.best === undefined || 'unit_tag' in e || 'battle_status' in e) return
     top ??= new Map()
     const amount = e.amount ?? 0
     if (amount <= 0) return
@@ -388,7 +436,7 @@ export function pickBest<T extends { best?: string; amount?: number }>(list: T[]
   })
   if (!top) return list
   const keep = top
-  return list.filter((e, i) => e.best === undefined || 'unit_tag' in e || (e.amount ?? 0) <= 0 || keep.get(e.best) === i)
+  return list.filter((e, i) => e.best === undefined || 'unit_tag' in e || 'battle_status' in e || (e.amount ?? 0) <= 0 || keep.get(e.best) === i)
 }
 
 // ---- 格式檢查 ----
@@ -400,13 +448,14 @@ export interface PassiveDeps {
 }
 
 const COMMON_KEYS = ['amount', 'per', 'if', 'label', 'best']
+const CHECK_KEYS = ['skills', 'tags', 'attrs', 'vs', 'at', 'style']
 const MOD_ONLY_KEYS = ['tags', 'layer']
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
 
 /**
  * 一筆或一串被動效果的格式問題（每一條寫出是第幾筆、哪個欄位）；空的就是合格。
- * 擋的是：鍵不是五種之一、兩種以上的鍵並存、amount 不對、mod 不在清單裡、layer 不是 meat 或 net、mod decay 沒寫 layer meat、if 的條件格式不對（含沒有人註冊的條件種類）、
+ * 擋的是：鍵不是七種之一、兩種以上的鍵並存、amount 不對、mod 不在清單裡、layer 不是 meat 或 net、mod decay 沒寫 layer meat、if 的條件格式不對（含沒有人註冊的條件種類）、
  * 不認得的欄位。條件種類要等功能都裝上才知道，所以這個檢查放在 ready 之後（core/kernel.ts 的 readyFeatures）。
  */
 export function passiveProblems(deps: PassiveDeps, raw: unknown, path = 'effects', source?: PassiveSource): string[] {
@@ -421,11 +470,15 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
   if (keys.length === 0) return [`${at}：要寫 ${PASSIVE_KEYS.join('、')} 其中一個`]
   if (keys.length > 1) return [`${at}：${keys.join('、')} 只能寫一個（一筆剛好是一種）`]
   const key = keys[0]!
-  const allowed = new Set<string>([key, ...COMMON_KEYS, ...(key === 'mod' ? MOD_ONLY_KEYS : [])])
-  if (key === 'unit_tag') { allowed.delete('amount'); allowed.delete('per'); allowed.delete('best') }
+  const allowed = new Set<string>([key, ...COMMON_KEYS, ...(key === 'mod' ? MOD_ONLY_KEYS : []), ...(key === 'battle_status' ? ['turns'] : [])])
+  if (key === 'unit_tag' || key === 'battle_status') { allowed.delete('amount'); allowed.delete('per'); allowed.delete('best') }
   for (const f of Object.keys(e)) if (!allowed.has(f)) p.push(`${at}：${key} 這一種沒有 ${f} 這個欄位`)
   if (key === 'unit_tag') {
     if (!isText(e.unit_tag)) p.push(`${at}.unit_tag：要是標籤的名字`)
+  } else if (key === 'battle_status') {
+    // 開打時掛的戰鬥狀態（0km-W1 G10）：狀態查不查得到由核心在開打時看（查不到的不掛）；資料的整體檢查另外查 id
+    if (!isText(e.battle_status)) p.push(`${at}.battle_status：要是戰鬥狀態的 id`)
+    if (e.turns !== undefined && !(typeof e.turns === 'number' && Number.isSafeInteger(e.turns) && e.turns >= 1)) p.push(`${at}.turns：要是 1 以上的整數（蓋掉資料的回合數）`)
   } else if (e.per !== undefined) {
     // 依軌道值縮放（P-core-gaps 12）：per 取代 amount，兩個剛好寫一個
     if (e.amount !== undefined) p.push(`${at}：amount 與 per 只能寫一個（per 就是「每 every 點 track 加 amount」）`)
@@ -441,6 +494,7 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
     p.push(`${at}.amount：要是不為 0 的有限數字（或寫 per）`)
   }
   if (key === 'attr' && !(ATTR_IDS as readonly unknown[]).includes(e.attr)) p.push(`${at}.attr：要是 ${ATTR_IDS.join('、')} 其中一個`)
+  if (key === 'affinity' && !(AFFINITY_KEYS as readonly unknown[]).includes(e.affinity)) p.push(`${at}.affinity：要是 ${AFFINITY_KEYS.join('、')} 其中一個（現實、內海、社交、媒體）`)
   if (key === 'stat' && !isText(e.stat)) p.push(`${at}.stat：要是衍生數值的 id`)
   // 節奏資源（M4-followups-2 第 1 項）：義體、藥、裝備不准寫 stat ap_regen／ram_regen（會繞過全身合計最多 +1 的上限）
   if (key === 'stat' && typeof e.stat === 'string' && e.stat in REGEN_STATS && source !== undefined && (TEMPO_STAT_BLOCKED as readonly string[]).includes(source)) {
@@ -448,16 +502,18 @@ function oneProblems(deps: PassiveDeps, e: unknown, at: string, source?: Passive
   }
   if (key === 'check') {
     const c = e.check
-    if (!isRecord(c)) p.push(`${at}.check：要是 { skills?, tags?, attrs?, vs? }`)
+    if (!isRecord(c)) p.push(`${at}.check：要是 { skills?, tags?, attrs?, vs?, at?, style? }`)
     else {
-      for (const f of Object.keys(c)) if (f !== 'skills' && f !== 'tags' && f !== 'attrs' && f !== 'vs') p.push(`${at}.check：沒有 ${f} 這個欄位（只有 skills、tags、attrs、vs）`)
-      if (c.vs !== undefined && !isText(c.vs)) p.push(`${at}.check.vs：要是角色的 id（只對這個人的檢定）`)
+      for (const f of Object.keys(c)) if (!CHECK_KEYS.includes(f)) p.push(`${at}.check：沒有 ${f} 這個欄位（只有 ${CHECK_KEYS.join('、')}）`)
+      if (c.vs !== undefined && !isText(c.vs) && !(isTextList(c.vs) && c.vs.length > 0)) p.push(`${at}.check.vs：要是角色的 id（只對這個人的檢定），或對方的標籤、陣營的陣列（target:<字>）`)
       for (const f of ['skills', 'tags'] as const) if (c[f] !== undefined && !isTextList(c[f])) p.push(`${at}.check.${f}：要是字串的陣列`)
+      for (const f of ['at', 'style'] as const) if (c[f] !== undefined && !(isTextList(c[f]) && (c[f] as unknown[]).length > 0)) p.push(`${at}.check.${f}：要是字串的陣列，至少一個（${f === 'at' ? '地區的 id' : '風格標籤'}）`)
+      if (Array.isArray(c.style)) c.style.forEach((tag, i) => { if (isText(tag)) p.push(...deps.conditions.validate({ kind: 'style', tag }, `${at}.check.style[${i}]`)) })
       if (c.attrs !== undefined && !(Array.isArray(c.attrs) && c.attrs.every((a) => (ATTR_IDS as readonly unknown[]).includes(a)))) p.push(`${at}.check.attrs：要是 ${ATTR_IDS.join('、')} 裡的屬性陣列`)
       const has = (f: 'skills' | 'tags' | 'attrs') => Array.isArray(c[f]) && (c[f] as unknown[]).length > 0
-      // 只寫 vs（M7-tuning-engine；dev/adr/0059 第三節）：對那個人的每一個檢定都算（忠犬「你對他擲的檢定也 +4」）；寫了空的清單照舊不合格
-      const onlyVs = c.vs !== undefined && c.skills === undefined && c.tags === undefined && c.attrs === undefined
-      if (!onlyVs && !has('skills') && !has('tags') && !has('attrs')) p.push(`${at}.check：skills、tags、attrs 至少要寫一個、不能是空的（或只寫 vs：對那個人的每一個檢定）`)
+      // 只寫 vs、at、style（M7-tuning-engine；dev/adr/0059 第三節；0km-W1 G10）：符合就對每一個檢定都算（忠犬「你對他擲的檢定也 +4」）；寫了空的清單照舊不合格
+      const onlyFilters = (c.vs !== undefined || c.at !== undefined || c.style !== undefined) && c.skills === undefined && c.tags === undefined && c.attrs === undefined
+      if (!onlyFilters && !has('skills') && !has('tags') && !has('attrs')) p.push(`${at}.check：skills、tags、attrs 至少要寫一個、不能是空的（或只寫 vs、at、style：符合就對每一個檢定都算）`)
     }
   }
   if (key === 'mod') {
@@ -492,6 +548,11 @@ export function passiveContentProblems(k: PassiveDeps & { content: ContentRegist
       if (e.effects === undefined) continue
       // 設計圖、零件、怪癖都是身上的東西（義體；裝備與藥的副作用也走這三種）：一律當義體來源查節奏資源
       out.push(...passiveProblems(k, e.effects, 'effects', 'cyber').map((m) => `${kind}/${e.id}：${m}`))
+      // 開打時掛的戰鬥狀態（0km-W1 G10）要查得到
+      const list: unknown[] = Array.isArray(e.effects) ? e.effects : [e.effects]
+      list.forEach((x, i) => {
+        if (isRecord(x) && isText(x.battle_status) && !k.content.get('battle_status', x.battle_status)) out.push(`${kind}/${e.id}：effects[${i}].battle_status：查不到「${x.battle_status}」這個戰鬥狀態`)
+      })
     }
   }
   return out

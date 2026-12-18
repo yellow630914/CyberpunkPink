@@ -82,6 +82,8 @@ export interface Gear {
   stash?: StashEntry[]
   /** 鎖的流水號（只增不減；疊鎖的先後與借來的衣物的 uid 用） */
   dress_seq?: number
+  /** 有期限的飾品（物品的 expires_days）第一次戴上的總分鐘（物品 id → 分鐘；0km-W14，expiry.ts）。到期褪掉時清掉 */
+  since?: Record<string, number>
 }
 
 export function emptyGear(): Gear {
@@ -117,6 +119,11 @@ export function gearFromRaw(raw: unknown): Gear {
   const stash = readStash(raw.stash)
   if (stash.length > 0) g.stash = stash
   if (Number.isSafeInteger(raw.dress_seq) && (raw.dress_seq as number) > 0) g.dress_seq = raw.dress_seq as number
+  if (isRecord(raw.since)) {
+    const since: Record<string, number> = {}
+    for (const [id, at] of Object.entries(raw.since)) if (typeof at === 'number' && Number.isFinite(at)) since[id] = at
+    if (Object.keys(since).length > 0) g.since = since
+  }
   return g
 }
 

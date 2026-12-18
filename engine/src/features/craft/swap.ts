@@ -7,6 +7,9 @@
 // 換下來的零件回背包：內容的零件是 { state: 'used', uid } 的一疊，內嵌的零件整筆放回（M4-plan 規定 10）；生體的零件換下來就報廢（拆了就死）。
 // 骰子一律 deriveRng（用途 craft.swap/<成品的 uid>）；擲過骰的報告多一筆 { op: 'rng', advance: 1 }。
 // 二手零件換上去時，「二手」的狀態寫進成品資料的 part_states（核心 ProductData；M4-core-part-ai）：價錢與預覽照零件實際的狀態算。
+// 工作台以外換零件（0km-W14；ITEMS 6 節機械工具組、攜帶式工作台）：背包的工具給被動數值 bench_anywhere（model.ts 的 BENCH_STAT）。
+//   1（機械工具組）  不在工作台也能自己換：檢定 −2（不在工作台），而且帶標籤 off_bench，工具組自己寫的 +N（{ check: { tags: ['off_bench'] } }）才加得上；
+//   2（攜帶式工作台）  任何地方都能換、不吃 −2（還是帶 off_bench 標籤）。組裝新的照舊要工作台，只有換零件放寬。
 
 import type { ActorId, BlueprintEntry, Change, CheckRoll, GameState, ItemStack, Kernel, PartEntry, PartRef, PartState, ProductData, ProductInfo, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import { ActionBlocked, DEGREE_NAME, checkParts, clone, deriveRng, formatAmount, itemBlock, partOf, partTypeName, productOf, productPrice, rollCheck, setPartState, slotProblems, stackPart, entryWho } from '../../core'
@@ -15,7 +18,7 @@ import { difficultyOf, oddsOf, payPool, refOfStack, skillFor, slotOf, workshopOf
 import type { StockStack } from './stock'
 import { stockStacks, stockTakeChanges } from './stock'
 import type { CraftRules, Pool } from './model'
-import { MAKER_NAME, SWAP_ACTION, craftHere, craftRules, homeInstalled, homeWorkroom, workbenchHere } from './model'
+import { BENCH_STAT, MAKER_NAME, OFF_BENCH_PENALTY, OFF_BENCH_TAG, SWAP_ACTION, craftHere, craftRules, homeInstalled, homeWorkroom, workbenchHere } from './model'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, needsUid, partsByType, productStack, toPartsRecord, usedPartChange, wornUid } from './parts'
 import { quirkPool } from './assemble'
 
@@ -122,6 +125,22 @@ function overspecCount(k: Kernel, bp: BlueprintEntry, by: Record<string, PartRef
   return n
 }
 
+/**
+ * 自己動手換零件時，人不在工作台、但帶著工作台以外也能換的工具（bench_anywhere ≥ 1）：回 { penalty }（沒有攜帶式工作台，要吃 −2）；不適用（在工作台、店家做、沒帶工具）是 null。
+ */
+function offBenchOf(k: Kernel, state: GameState, by: ActorId, maker: SwapMaker): { penalty: boolean } | null {
+  if (maker !== 'self' || !state.actors[by] || workbenchHere(k, state)) return null
+  const level = k.stats.stat(state, by, BENCH_STAT)
+  return level >= 1 ? { penalty: level < 2 } : null
+}
+
+/** 換零件的檢定的情境加減與標籤（工坊加值、不在工作台的 −2 與標籤 off_bench）。 */
+function swapSituation(rules: CraftRules, workshop: boolean, off: { penalty: boolean } | null): { situation: RollPart[]; tags: string[] } {
+  const situation: RollPart[] = workshop ? [{ label: '工坊', value: rules.workshop_bonus, source: 'situation' }] : []
+  if (off?.penalty) situation.push({ label: '不在工作台', value: OFF_BENCH_PENALTY, source: 'situation' })
+  return { situation, tags: off ? [OFF_BENCH_TAG] : [] }
+}
+
 function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
   const rules = craftRules(k)
   const by = byOf(state, o.by)
@@ -156,7 +175,7 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
       const b = byBlock(state, by)
       if (b) problems.push(b)
     }
-    if (!workbenchHere(k, state, rules)) problems.push(homeInstalled(k) ? '換零件要在有工作間的住處（擺了工作台）或有工作台的店面。' : '換零件要在有工作台的住處（二級以上）或有工作台的店面。')
+    if (!workbenchHere(k, state, rules) && !offBenchOf(k, state, by, maker)) problems.push(homeInstalled(k) ? '換零件要在有工作間的住處（擺了工作台）或有工作台的店面。' : '換零件要在有工作台的住處（二級以上）或有工作台的店面。')
   } else if (craftHere(k, state)?.by !== 'shop') problems.push(`這裡沒有${MAKER_NAME.shop}。`)
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
@@ -221,8 +240,8 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
   let check: CheckPreview | null = null
   if (mr.check && state.actors[by]) {
     const skill = skillFor(rules, bp, info.allBio)
-    const situation: RollPart[] = workshop ? [{ label: '工坊', value: rules.workshop_bonus, source: 'situation' }] : []
-    const parts = checkParts(k.stats, state, by, { attr: rules.attr, skill, tags: ['craft', bp.kind] }, situation).filter((p) => p.value !== 0)
+    const { situation, tags } = swapSituation(rules, workshop, offBenchOf(k, state, by, maker))
+    const parts = checkParts(k.stats, state, by, { attr: rules.attr, skill, tags: ['craft', bp.kind, ...tags] }, situation).filter((p) => p.value !== 0)
     const odds = oddsOf(parts, difficulty.total)
     check = { by, attr: rules.attr, skill, skillName: k.stats.skillName(skill), parts, bonus: parts.reduce((s, p) => s + p.value, 0), dc: difficulty.total, workshop, odds, success: odds.critical + odds.success }
   }
@@ -264,9 +283,10 @@ export function swapDraft(k: Kernel, state: GameState, o: SwapOpts): ReportDraft
   let degree: 'critical' | 'success' | 'fail' | 'fumble' = 'success'
   if (mr.check) {
     const c = pv.check!
+    const { situation, tags } = swapSituation(rules, c.workshop, offBenchOf(k, state, by, maker))
     roll = rollCheck(k.stats, state, {
-      actor: by, attr: c.attr, skill: c.skill, dc: c.dc, purpose, tags: ['craft', bp.kind],
-      ...(c.workshop ? { situation: [{ label: '工坊', value: rules.workshop_bonus, source: 'situation' }] } : {}),
+      actor: by, attr: c.attr, skill: c.skill, dc: c.dc, purpose, tags: ['craft', bp.kind, ...tags],
+      ...(situation.length > 0 ? { situation } : {}),
     })
     degree = roll.degree
   }

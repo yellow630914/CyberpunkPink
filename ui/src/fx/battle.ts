@@ -1,4 +1,4 @@
-import type { FxBattleCue, FxHit } from '@engine/src/shell/fx'
+import type { FxBattleCue, FxHit } from '@engine/src'
 import type { Box, Stage } from './types'
 import { cellSel, centerOf, unitSel } from './types'
 
@@ -214,8 +214,10 @@ export function playBattle(st: Stage, cue: FxBattleCue): void {
     const col = st.color('--fx-pleasure')
     for (const t of targets) {
       st.veil(`radial-gradient(ellipse, transparent 40%, ${col})`, 900, 0.9, t.box)
-      st.cap('過載', col, { at: t.box })
-      if (cue.amount) st.float(t.box, `感載 +${cue.amount}`, col, 22)
+      // 大字放卡片上半、小數字放下半（卡上本來就有感載與防火牆的數字，不要被大字蓋住）
+      const half = t.box.h / 2
+      st.cap('過載', col, { at: { x: t.box.x, y: t.box.y, w: t.box.w, h: half } })
+      if (cue.amount) st.float({ x: t.box.x, y: t.box.y + half, w: t.box.w, h: half }, `感載 +${cue.amount}`, col, 22)
     }
     return
   }

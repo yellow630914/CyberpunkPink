@@ -1570,6 +1570,7 @@
           ],
           "wounded": true,
           "afterglow": 1,
+          "afterglow_max": 3,
           "tag": "melee",
           "no_tag": [
             "heavy"
@@ -2092,7 +2093,18 @@
             "who": "self",
             "amount": 1
           }
-        ]
+        ],
+        "on_link_hit": {
+          "when": {
+            "sync_min": "deep"
+          },
+          "do": [
+            {
+              "op": "status",
+              "status": "chorus_focus"
+            }
+          ]
+        }
       },
       "opinion": null
     },
@@ -2968,6 +2980,14 @@
           "minimum": 1,
           "x-cpp": {
             "label": "餘韻層數"
+          }
+        },
+        "afterglow_max": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "餘韻最多幾層",
+            "help": "目標的餘韻在這麼多層以下；0 是身上沒有餘韻。"
           }
         },
         "tag": {
@@ -5436,6 +5456,29 @@
           "x-cpp": {
             "label": "連結過載時",
             "dialect": "battle"
+          }
+        },
+        "on_link_hit": {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "do": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "對被命中的敵人做",
+                "dialect": "battle"
+              }
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "連結的隊友命中時",
+            "help": "曲目：同步中的隊友命中敵人時，偶像對那個敵人做這些效果（合唱：給「合唱的焦點」）。條件 when 看偶像（深檔以上）。"
           }
         },
         "link_full": {

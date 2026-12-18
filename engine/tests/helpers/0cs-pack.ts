@@ -11,6 +11,7 @@ import { allFeatures } from '../../src/features'
 import { buildCreationReport, creationLimits } from '../../src/features/creation'
 import type { CreationDraft } from '../../src/features/creation'
 import { chooseOption, eventView } from '../../src/features/director'
+import { freezeTree } from './freeze'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Rec = Record<string, any>
@@ -18,9 +19,12 @@ export type Rec = Record<string, any>
 export const PACK_PATH = process.env.CPP_0CS_PACK ?? fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url))
 
 let cached: Record<string, Rec[]> | null = null
-/** 正式包的內容（第一次用到才讀；4.7MB）。 */
+/**
+ * 正式包的內容（第一次用到才讀；4.7MB）。主套件不隔離（0kt；dev/test-harness.md 第 8.3 節）：同一個 worker 的各個測試檔共用這一份，所以整棵凍結，
+ * 要改先複製（structuredClone）。
+ */
 export function packContent(): Record<string, Rec[]> {
-  if (!cached) cached = (JSON.parse(readFileSync(PACK_PATH, 'utf8')) as { content: Record<string, Rec[]> }).content
+  if (!cached) cached = freezeTree((JSON.parse(readFileSync(PACK_PATH, 'utf8')) as { content: Record<string, Rec[]> }).content)
   return cached
 }
 export const listOf = (kind: string): Rec[] => packContent()[kind] ?? []

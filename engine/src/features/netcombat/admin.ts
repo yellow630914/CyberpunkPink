@@ -17,7 +17,7 @@
 // 不 import 別的功能；接管用快駭功能註冊的 hack.takeover（k.battle.getEffect 查不到就灰掉）。
 
 import type { BattleActionDef, BattleInput, BattlePick, BattleRun, BattleSide, BattleTarget, BattleTargetOption, BattleTokenSource, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, coverHpFor, isRecord, otherSide, unitTag, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, coverHpFor, isCut, isRecord, otherSide, unitAt, unitTag, unitsOf } from '../../core'
 import type { AdminName, AdminNumbers, ConstructInfo } from './model'
 import { MODES, OWNER, brokenOf, constructEntry, constructsOf, ensureNet, gearOf, netcombatRules } from './model'
 import { addTrace, traceOf } from './out'
@@ -27,7 +27,9 @@ export const ADMIN_USED = 'turn:admin'
 /** 沒有 origin.ext.net.dc 時照場景的等級（N10）。 */
 export const DEFAULT_ADMIN_DC = [10, 13, 16, 19, 22]
 
-const NAME: Record<AdminName, string> = { wall: '造牆', breach: '拆牆', cut: '斷路', seize: '接管', crack: '破解', wipe: '擦痕跡', mark: '標記' }
+const NAME: Record<AdminName, string> = { wall: '造牆', breach: '拆牆', cut: '斷路', seize: '接管', crack: '破解', wipe: '擦痕跡', mark: '標記', rewrite: '改寫地形', scramble: '重排' }
+/** 改寫地形掛的狀態（訊號泥沼：battle_statuses.json 的 signal_bog，三回合、回合開始感載 +4、換位多 1 點行動點）。 */
+export const BOG_STATUS = 'signal_bog'
 const TAKEOVER = 'hack.takeover'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
@@ -93,6 +95,9 @@ function pickNum(v: unknown, grade: number): number | undefined {
   }
   return undefined
 }
+
+/** 裝著而且算數的駭入程式裡有沒有一件的 admin 欄位寫了這個名字（新的管理行動：改寫地形、重排）。 */
+export const hasProgram = (view: BattleView, u: BattleUnit, name: AdminName): boolean => programsOf(view, u).some((p) => Object.prototype.hasOwnProperty.call(p.admin, name))
 
 /** 一個管理行動現在的數字（規則表的預設、裝著的駭入程式改過之後）。 */
 export interface AdminCalc extends Required<AdminNumbers> {
@@ -266,6 +271,8 @@ interface AdminDef {
   run: (run: BattleRun, u: BattleUnit, target: BattleTarget | null, input: BattleInput, n: AdminCalc) => void
   aiScore?: BattleActionDef['aiScore']
   aiTarget?: BattleActionDef['aiTarget']
+  /** 只有裝著、算數的駭入程式的 admin 欄位寫了這個名字才有（改寫地形、重排：新的管理行動來自程式；其餘七個有 admin 標籤就有） */
+  program?: boolean
 }
 
 function adminAction(d: AdminDef): BattleActionDef {
@@ -273,7 +280,7 @@ function adminAction(d: AdminDef): BattleActionDef {
   return {
     id: `adm_${name}`, owner: OWNER, name: NAME[name], desc: d.desc, group: 'skill', icon: 'admin', tags: tagsOf(name), modes: MODES,
     target: d.target, order: 20 + d.order,
-    has: (_v, u) => isAdmin(u),
+    has: (v, u) => isAdmin(u) && (!d.program || hasProgram(v, u, name)),
     cost: (view, u) => {
       const ram = adminCalc(view, u, name).ram
       return { ap: 0, ...(ram > 0 ? { ram } : {}) }
@@ -457,7 +464,91 @@ const markAction = adminAction({
   aiScore: (view, u) => (unitsOf(view.battle, otherSide(u.side)).some((x) => markOf(x)?.side !== u.side) ? 1.5 : null),
 })
 
-export const ADMIN_ACTIONS: BattleActionDef[] = [wall, breach, cut, seize, crack, wipe, markAction]
+/** 站在這一格、能被改寫的人（場上的單位；掛著的守衛程式、替身不算）。 */
+const bogCandidate = (view: Pick<BattleView, 'battle'>, side: BattleSide, slot: number): BattleUnit | undefined => {
+  const t = unitAt(view.battle, side, slot)
+  return t && !t.out ? t : undefined
+}
+
+/** 改寫地形：敵方一格（slots 格）站著的人掛訊號泥沼（三回合；每回合開始感載 +4、換位多 1 點行動點）。不擲檢定；追蹤度照管理行動 +1。 */
+const rewrite = adminAction({
+  name: 'rewrite', order: 7, program: true, target: 'foe_slot',
+  desc: '把敵方一格改寫成訊號泥沼：站在那裡的人掛上訊號泥沼（三回合，每回合開始感載 +4、換位多花 1 點行動點）。不必過檢定，那一格要有人；花 3 RAM，不花行動點；追蹤度 +1。進階的程式一次兩格。',
+  targets: (view, u) => slotsOf().map((slot) => {
+    const t = bogCandidate(view, otherSide(u.side), slot)
+    return { target: cell(otherSide(u.side), slot), blocks: t ? [] : ['那一格沒有人，改寫了也沒有人陷進去。'], hint: { status: BOG_STATUS } }
+  }),
+  picks: (view, u): BattlePick[] => {
+    if (adminCalc(view, u, 'rewrite').slots <= 1) return []
+    const foe = otherSide(u.side)
+    const p = slotPick('另一格（同時改寫）', foe)
+    return [{ ...p, options: p.options.map((o) => ({ ...o, blocks: bogCandidate(view, foe, o.value as number) ? [] : ['那一格沒有人。'] })) }]
+  },
+  run: (run, u, target, input, n) => {
+    const foe = otherSide(u.side)
+    const slot = targetSlot(target, foe)
+    if (slot === undefined) throw new BattleBlocked(['改寫地形要選敵方的一格。'])
+    if (!bogCandidate(run, foe, slot)) throw new BattleBlocked(['那一格沒有人，改寫了也沒有人陷進去。'])
+    charge(run, u, n, true)
+    const has = (s: number): boolean => !!bogCandidate(run, foe, s)
+    const hit = [slot, ...extraSlots(slot, n.slots, [input.pick?.also], has)].filter(has)
+    const names: string[] = []
+    for (const s of hit) {
+      const t = bogCandidate(run, foe, s)
+      if (t && run.applyStatus(t, BOG_STATUS, { by: u })) names.push(t.name)
+    }
+    report(run, u, 'rewrite', true, `${unitTag(u)} 改寫了敵方第 ${hit.join('、')} 格的訊號：${names.length ? names.join('、') : '沒有人'}陷進訊號泥沼。`, { side: foe, slot, slots: hit, status: BOG_STATUS, caught: names.length })
+  },
+  // 還沒陷進泥沼的敵人
+  aiTarget: (_v, _u, t) => (t ? cell(t.side, t.slot) : null),
+  aiScore: (_view, _u, t) => (t && !t.statuses.some((s) => s.id === BOG_STATUS) ? 2 : null),
+})
+
+/** 重排可以換的對象：和目標同一邊、場上的另一個人，兩格都沒被斷路、也沒有人被定住。回傳按格子排好的名單與不能的原因。 */
+function scrambleSwaps(view: Pick<BattleView, 'battle' | 'holdsSlot'>, t: BattleUnit): { swaps: BattleUnit[]; why: string[] } {
+  if (isCut(view.battle, t.side, t.slot)) return { swaps: [], why: [`${t.name}那一格被斷路了，他動不了。`] }
+  if (view.holdsSlot(t)) return { swaps: [], why: [`${t.name}被定住了，動不了。`] }
+  const swaps = unitsOf(view.battle, t.side).filter((x) => x.id !== t.id && !view.holdsSlot(x) && !isCut(view.battle, t.side, x.slot))
+  return { swaps, why: swaps.length ? [] : [`${t.name}那一邊沒有可以和他交換的人（斷路、被定住、只剩他一個）。`] }
+}
+
+/** 重排：把一個敵人和他那一邊隨機的一格交換，他落腳的那一格遮蔽降成暴露（打不破的煙霧、人群不降）。不擲檢定；追蹤度 +1。 */
+const scramble = adminAction({
+  name: 'scramble', order: 8, program: true, target: 'foe',
+  desc: '把一個敵人換到他那一邊隨機的一格（和那一格的人交換），他落腳的那一格遮蔽降成暴露。不必過檢定；花 2 RAM，不花行動點；追蹤度 +1。',
+  targets: (view, u) => unitsOf(view.battle, otherSide(u.side)).map((t) => ({
+    target: { unit: t.id } as BattleTarget,
+    blocks: scrambleSwaps(view, t).why,
+    hint: {},
+  })),
+  run: (run, u, target, _input, n) => {
+    if (!target || !('unit' in target)) throw new BattleBlocked(['重排要選一個敵人。'])
+    const t = run.unit(target.unit)
+    if (t.side === u.side || t.out) throw new BattleBlocked(['重排要選場上的一個敵人。'])
+    const { swaps, why } = scrambleSwaps(run, t)
+    if (why.length) throw new BattleBlocked(why)
+    charge(run, u, n, true)
+    // 隨機：戰鬥的骰子（種子、游標、戰鬥 id、第幾次骰導出，同一串行動骰面一樣）；名單照格子排好，抽一顆 d<人數>
+    const dest = swaps[run.roll(1, swaps.length)[0]! - 1]!
+    const from = t.slot
+    const moved = run.place(t, dest.slot, u)
+    const landed = t.slot
+    let soft = false
+    if (moved) {
+      const c = coverCell(run, t.side, landed)
+      if (c && c.level > 0) {
+        if (c.soft) soft = true
+        else run.lowerCover(t.side, landed, 2, u)
+      }
+    }
+    report(run, u, 'scramble', moved, `${unitTag(u)} 重排了 ${t.name}：他從第 ${from} 格被換到第 ${landed} 格${soft ? '（那一格的遮蔽是打不破的，沒降）' : '，那一格的遮蔽降成暴露'}。`, { target: t.id, side: t.side, from, to: landed, swap: dest.id, ...(soft ? { soft: true } : {}) })
+  },
+  aiTarget: (_v, _u, t) => (t ? { unit: t.id } : null),
+  // 站在遮蔽後面的人：換掉他的位置可能讓他曝光
+  aiScore: (view, _u, t) => (t && view.coverOf(t) > 0 ? 2 : null),
+})
+
+export const ADMIN_ACTIONS: BattleActionDef[] = [wall, breach, cut, seize, crack, wipe, markAction, rewrite, scramble]
 
 // ---- 安裝 ----
 

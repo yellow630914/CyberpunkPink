@@ -2,7 +2,7 @@
 // 只用核心的基本動作與唯讀的 BattleView；不碰 GameState。
 
 import type { BattleActionDef, BattlePick, BattleTarget, BattleUnit, BattleView, BattleWeapon } from '../../core'
-import { AI_SWAP_SCORE, BattleBlocked, aiCoverPlan, aiSwapTo, distance, hostiles, hullWeaponBlock, otherSide, unitsOf, weaponFxOf, wielded } from '../../core'
+import { AI_SWAP_SCORE, BATTLE_SLOTS, BattleBlocked, aiCoverPlan, aiSwapTo, areaPick, areaSlots, distance, hostileSide, hostiles, hullWeaponBlock, otherSide, unitAt, unitsOf, weaponFxOf, wielded } from '../../core'
 import type { AmmoItem } from './fx'
 import { clearJam, isJammed } from './fx'
 
@@ -91,7 +91,22 @@ const shoot: BattleActionDef = {
     }
     // 每一槍都算瞄準過的武器（狙擊槍）：打機甲時可以指定部位
     const part = w?.traits.includes('aimed') ? hullPartPick(view, u) : null
-    return part ? [...out, part] : out
+    if (part) out.push(part)
+    // 打相鄰兩格的武器（重武器原型；0km-W8a）：另外波及哪一格（pick.also）；目標在邊上不用選，在中間要選
+    const also = areaPick(view, u, w, hostileSide(u))
+    if (also) out.push(also)
+    return out
+  },
+  // AI：武器打兩格而目標在中間時自己選 also（不選會被 areaSlots 擋下）——相鄰兩格裡站著敵人的那一格，一樣多選號碼小的；目標在邊上不用給
+  aiPick: (view, u, t) => {
+    const w = wielded(u)
+    if (!t || w?.area?.cells !== 2 || t.slot < 1) return null
+    if (t.slot === 1 || t.slot === BATTLE_SLOTS) return null
+    const crowd = (s: number): number => {
+      const v = unitAt(view.battle, t.side, s)
+      return v && !v.out ? 1 : 0
+    }
+    return { also: crowd(t.slot + 1) > crowd(t.slot - 1) ? t.slot + 1 : t.slot - 1 }
   },
   run: (run, u, target, input) => {
     if (!target) return
@@ -110,21 +125,22 @@ const shoot: BattleActionDef = {
     if (!('unit' in target)) return
     const t = run.unit(target.unit)
     const hullPart = hullPartOf(input.pick)
+    // 打相鄰兩格的武器（0km-W8a）：另外波及的格子（沒有 area 是空的；pick.also 不合格丟 BattleBlocked）
+    const slots = areaSlots(wielded(u), t.slot, input.pick?.also)
+    const area = slots.length ? { area: { slots } } : {}
     if (!sweep) {
-      run.attack(u, t, hullPart ? { hullPart } : {})
+      run.attack(u, t, { ...(hullPart ? { hullPart } : {}), ...area })
       return
     }
     // 壓制的 DC 看開火的那一把（攻擊之前記下：卡彈、炸膛之後 fx 還在，但特殊彈打空會清掉）
     const gun = wielded(u)
     const dc = SWEEP_DC + (gun ? weaponFxOf(run.k.content, gun)?.suppress_dc ?? 0 : 0)
-    const r = run.attack(u, t, { spend: 2, label: '掃射', tags: ['sweep'], ...(hullPart ? { hullPart } : {}) })
+    const r = run.attack(u, t, { spend: 2, label: '掃射', tags: ['sweep'], ...(hullPart ? { hullPart } : {}), ...area })
     // 卡彈或炸膛：這一擊沒有打出去，也就沒有壓制
     if (r.cancelled !== undefined) return
-    // 不管有沒有打中，目標還在場上就要過定力豁免，沒過就被壓制
-    if (!t.out && t.slot >= 1) {
-      const s = run.save(t, 'resolve', 'composure', dc, '定力', [], ['resist:suppressed', 'provoked'])
-      if (!s.ok) run.applyStatus(t, 'suppressed', { by: u })
-    }
+    // 不管有沒有打中，目標還在場上就要過定力豁免，沒過就被壓制（核心的 run.sweepSave；內海的掃射也叫它，0km-W1 G4）；被波及的每一個人各擲一次
+    run.sweepSave(t, dc, u)
+    for (const s of r.splash ?? []) run.sweepSave(run.unit(s.unit), dc, u)
   },
   auto: (run, u, t) => {
     const w = wielded(u)

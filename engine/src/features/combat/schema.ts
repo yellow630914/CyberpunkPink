@@ -2,7 +2,7 @@
 // 檢查函式回傳一句給資料作者看的話（合格是 null）；schema 把一個 op 的欄位表變成 problems。
 
 import type { BattleEffectCtx } from '../../core'
-import { ATTR_IDS, BATTLE_SLOTS, BattleBlocked, DAMAGE_TYPES, STATUS_UNTILS, amount, amountProblems, isRecord } from '../../core'
+import { ATTR_IDS, DAMAGE_TYPES, STATUS_UNTILS, adjacentSlot, amount, amountProblems, isRecord } from '../../core'
 
 type Eff = Record<string, unknown>
 type Ctx = BattleEffectCtx
@@ -79,14 +79,6 @@ export function qty(ctx: Pick<Ctx, 'run' | 'user' | 'n'>, v: unknown, fallback: 
 
 /**
  * 打兩格的東西（投擲物、煙霧彈 III）：玩家選的相鄰那一格（pick.also）。沒選時，目標在第 1 或第 4 格只有一個相鄰的格就用它；
- * 在中間（兩邊都能選）又沒選，或選的不緊鄰目標，都擋下。
+ * 在中間（兩邊都能選）又沒選，或選的不緊鄰目標，都擋下。本體搬到核心（core/battle/area.ts 的 adjacentSlot；0km-W1 G3，範圍攻擊共用）。
  */
-export function adjacentPick(also: unknown, slot: number): number {
-  if (also === undefined) {
-    if (slot === 1) return 2
-    if (slot === BATTLE_SLOTS) return BATTLE_SLOTS - 1
-    throw new BattleBlocked(['要選相鄰的一格。'])
-  }
-  if (typeof also !== 'number' || !Number.isInteger(also) || also < 1 || also > BATTLE_SLOTS || Math.abs(also - slot) !== 1) throw new BattleBlocked(['要選緊鄰目標的一格。'])
-  return also
-}
+export const adjacentPick: (also: unknown, slot: number) => number = adjacentSlot

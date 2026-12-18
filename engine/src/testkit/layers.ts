@@ -243,6 +243,8 @@ export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string;
   { feature: 'craft', key: 'gear', why: '拆、改之前看這一件是不是正穿著：讀 actor.ext.gear 的 worn／acc／carry（和 trade 同一個慣例；craft/parts.ts）' },
   { feature: 'home', key: 'gear', why: '身上穿著、戴著、帶著的不能存進置物箱：讀每個隊員 actor.ext.gear 的 worn／acc／carry（和 trade、craft 同一個慣例，只認格式；home/stash.ts；0hs）' },
   { feature: 'scene', key: 'deck', why: '內海的性別看化身：actor.ext.deck.avatar.gender（M4 定的共用格式，只認格式；scene/model.ts）' },
+  { feature: 'commission', key: 'cyber', why: '有沒有橋與腦部甲板的狀態：讀 actor.ext.cyber.pieces 的共用格式，只認格式、和義體功能的 hasBridge 同一個讀法（commission/assist.ts；0ke-C）' },
+  { feature: 'commission', key: 'deck', why: '進不了內海的原因（租的被收回、背包裡的那一副）：讀 actor.ext.deck 的 rental、uid 共用格式，只認格式（commission/assist.ts；0ke-C）' },
   { feature: 'enemies', key: 'deck', why: '內海的戰場讀化身的性別：actor.ext.deck.avatar.gender（和 scene 同一個慣例；enemies/forms.ts）' },
   { feature: 'nightclass', key: 'deck', why: '條件 avatar 讀化身的部位：actor.ext.deck.avatar（deck 寫，只認格式；M4-night-resonance）' },
   { feature: 'nightclass', key: 'scene', why: '夜課與成人場景的分工（M4 定）：nightclass 把學會的技能與體位記進 actor.ext.scene（skills、positions），scene 讀' },

@@ -108,6 +108,12 @@ export interface BattleWeapon {
   traits: string[]
   /** 這把武器開一槍花的行動點（狙擊槍 3）；沒寫照行動表 */
   ap?: number
+  /**
+   * 範圍（0km-W1 G3，dev/adr/0126）：一擊打到目標那一格以外的幾格。cells 2 是目標與左右其中一格（玩家選 pick.also；在邊上自動挑），
+   * cells 3 是目標與左右兩格。核心的 areaPick、areaSlots 算格子，run.attack 的 opts.area 打：一顆 d20、傷害擲一次，各自比迴避、扣防護。
+   * 武器的類型（weapon_class 的 area）、設計圖、構裝都可以給；行動自己決定要不要用（列 pick、帶 opts.area）
+   */
+  area?: { cells: 2 | 3 }
   /** 裝著的特殊彈種（物品 id）；沒有就是普通彈 */
   ammo?: string
   /** 背包裡對應的物品實例（戰後寫回彈匣、耗損用）；敵人的沒有 */
@@ -140,6 +146,11 @@ export type BattleUntil =
    * 被護衛改打時算原本被瞄準的那一個；沒有被攻擊就留到整場結束
    */
   | { at: 'attacked' }
+  /**
+   * 帶著它的人下一次被攻擊命中之後（until: next_hit；0km-W1 G6-b）：命中就算，傷害被防護擋到 0、被機體吃下也算；被擋下（negate）、沒打中的不算。
+   * 沒有被命中就留到整場結束
+   */
+  | { at: 'hit' }
 
 export interface BattleStatus {
   /** 狀態的 id（內容種類 battle_status） */

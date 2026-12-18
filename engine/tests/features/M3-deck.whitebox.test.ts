@@ -69,7 +69,7 @@ describe('白箱 deck：內容的格式檢查（ITEMS 11.1～11.4 節；DATA 7.3
     ])
     expect(constructProblems(g.k, { ...base, class: 'body', mods: 3 })).toEqual(['mods 要是 { 修正的種類: 數字 }'])
     expect(constructProblems(g.k, { ...base, class: 'body', mods: { nope: 1, hit: 0 } })).toEqual([expect.stringMatching(/^mods\.nope：只能是/), 'mods.hit 要是不為 0 的數字'])
-    expect(constructProblems(g.k, { ...base, class: 'body', advanced: 3, ultimate: { zap: 1, mods: { hit: 1 } } })).toEqual(['advanced 要是 { do?, mods? }（或 null）', 'ultimate.zap 不是可以用的鍵（只有 do、mods）'])
+    expect(constructProblems(g.k, { ...base, class: 'body', advanced: 3, ultimate: { zap: 1, mods: { hit: 1 } } })).toEqual([expect.stringMatching(/^advanced 要是 \{ do、mods.*\}（或 null）$/), expect.stringMatching(/^ultimate\.zap 不是可以用的鍵（可以寫的：do、mods/)])
     expect(constructProblems(g.k, { ...base, class: 'body', advanced: null })).toEqual([])
   })
 

@@ -5,7 +5,7 @@
 import type { Change, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
 import type { CardInfo, Clip, Footage, Placed, RecordEntry, StagePending } from './model'
-import { EXT, MARKS, OWNER, PLACED_KINDS, eventOfSource, isText, isType, mediaValue, minutesNow, readMedia } from './model'
+import { EXT, MARKS, OWNER, PLACED_KINDS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaValue, minutesNow, readMedia } from './model'
 import type { Pov } from './pov'
 import { legacyPov, readPov } from './pov'
 
@@ -37,6 +37,7 @@ const recordProblems = (r: unknown): string[] => {
   if (!Array.isArray(r.marks) || r.marks.some((m) => !(MARKS as readonly unknown[]).includes(m))) p.push(`record.marks 要是 ${MARKS.join('、')} 的陣列`)
   if (r.pov !== undefined && readPov(r.pov) === null) p.push('record.pov 要是 { kind, who? }（kind 是 self_pov、follow、worn、fixed、drone、cctv、other_pov 其中一個）')
   if (r.event !== undefined && !isText(r.event)) p.push('record.event 要是一件事的鍵（字串）')
+  if (r.bonus !== undefined && !(isSafeInt(r.bonus) && r.bonus >= 0 && r.bonus <= RECORD_BONUS_MAX)) p.push(`record.bonus 要是 0～${RECORD_BONUS_MAX} 的整數（或不寫）`)
   p.push(...nameListProblems('record', r))
   return p
 }

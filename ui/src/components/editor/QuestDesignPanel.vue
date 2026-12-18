@@ -2,13 +2,15 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import {
   CONTENT_TAGS, CONTENT_TAG_INFO, DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES,
-  designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerSettingsProblems, editOutline, startDesign, winnerOf,
+  designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems, editOutline, startDesign, winnerOf,
 } from '@engine/src'
 import type { DesignerBeat, DesignerSettings, DesignerStage, QuestDesign } from '@engine/src'
 import ReasonButton from '../ReasonButton.vue'
+import UnsavedConfirm from './UnsavedConfirm.vue'
 import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
 import { useWorkshop } from '../../stores/workshop'
+import { textKey } from '../../i18n/script'
 
 /**
  * 任務設計師的面板（UI 15.2.4；QD-5；dev/adr/0125）：玩家寫需求、選線的種類與區 → 看大綱（可以改）→ 下一步 → 放進編輯器（新增，還沒存）。
@@ -38,14 +40,17 @@ const allNpcs = computed(() => (ed.view.kinds.npc ?? []).map(nameOf))
 /** 點名的人可以挑誰：已選的區裡的人（沒選區就是全部；引擎的 designerPeopleChoices）；已經點名的一定留在最前面（區改了也還看得到、取消得掉）；搜尋框照名字、id、本業篩 */
 const peopleQuery = ref('')
 const peopleChoices = computed(() => designerPeopleChoices(ed.view, form.districts))
-const shownPeople = computed(() => {
-  const q = peopleQuery.value.trim().toLowerCase()
+/** 已點名的人（留在最前面）與其餘的人（照區分組；搜尋也比對區名，引擎的 designerPeopleGroups；繁簡不分，和 ⌘K 同一把比對鍵） */
+const pickedPeople = computed(() => {
   const info = new Map(peopleChoices.value.map(r => [r.id, r]))
   const names = new Map(allNpcs.value.map(n => [n.id, n.name]))
-  const picked = form.people.map(id => ({ id, name: names.get(id) ?? id, note: info.get(id)?.note ?? '' }))
-  const rest = peopleChoices.value.filter(r => !form.people.includes(r.id) && (q === '' || [r.name, r.id, r.note].some(x => x.toLowerCase().includes(q))))
-  return [...picked, ...rest]
+  return form.people.map(id => ({ id, name: names.get(id) ?? id, note: info.get(id)?.note ?? '' }))
 })
+const peopleGroups = computed(() => designerPeopleGroups(ed.view, form.districts, peopleQuery.value, textKey)
+  .map(g => ({ ...g, rows: g.rows.filter(r => !form.people.includes(r.id)) })).filter(g => g.rows.length > 0))
+/** 畫面上列出的人（已點名的在最前面，再來照組） */
+const shownPeople = computed(() => [...pickedPeople.value, ...peopleGroups.value.flatMap(g => g.rows)])
+const hasPeopleShown = computed(() => shownPeople.value.length > 0)
 /** 沒勾成人時 tags 一定是空陣列（請求裡就沒有成人的字） */
 const settings = computed<DesignerSettings>(() => ({
   request: form.request, prefix: form.prefix as DesignerSettings['prefix'], districts: [...form.districts], people: [...form.people],
@@ -120,7 +125,8 @@ function move(i: number, by: -1 | 1): void {
 function openIt(): void {
   const d = design.value
   if (!d?.quest) return
-  if (ed.openDraft('quest', d.quest, d.problems.filter(p => p.stage === null).map(p => p.line))) ed.design = null
+  // 編輯器裡還有沒存的新一筆時，先問（確定才換掉）
+  ed.guard(() => { if (ed.openDraft('quest', d.quest!, d.problems.filter(p => p.stage === null).map(p => p.shown))) ed.design = null })
 }
 
 /** 最後一次跑的結果：只給第一句白話（技術細節收在 more，可展開）。正在跑時不顯示（上一輪的取消、錯誤不留在畫面上）。 */
@@ -139,14 +145,15 @@ const needsFix = computed(() => !!design.value && designerNeedsFix(design.value)
 function issuesOf(s: DesignerStage): string[] {
   const d = design.value
   if (!d || running.value) return []
-  const lines = [...d.errors[s], ...d.problems.filter(p => p.problem.level === 'error' && p.stage === s).map(p => p.line)]
+  const shown = new Map(d.problems.map(p => [p.line, p.shown]))
+  const lines = [...d.errors[s].map(l => shown.get(l) ?? l), ...d.problems.filter(p => p.problem.level === 'error' && p.stage === s).map(p => p.shown)]
   return [...new Set(lines)]
 }
 /** 整條檢查的錯誤裡，程式寫的欄位出的（沒有歸到任何一階段） */
 const wholeIssues = computed<string[]>(() => {
   const d = design.value
   if (!d || running.value) return []
-  return [...new Set(d.problems.filter(p => p.problem.level === 'error' && p.stage === null).map(p => p.line))]
+  return [...new Set(d.problems.filter(p => p.problem.level === 'error' && p.stage === null).map(p => p.shown))]
 })
 </script>
 
@@ -177,11 +184,19 @@ const wholeIssues = computed<string[]>(() => {
 
     <div class="fld"><span class="k">點名的人（0～{{ DESIGNER_PEOPLE_MAX }} 位；已選 {{ form.people.length }} 位）</span>
       <input v-model="peopleQuery" type="search" class="inp" aria-label="搜尋人" placeholder="搜尋名字或本業" data-design-people-search />
-      <span class="chips" data-design-people>
-        <button v-for="n in shownPeople" :key="n.id" type="button" class="chip" :class="{ on: form.people.includes(n.id) }" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
+      <div class="pbox" data-design-people>
+        <span v-if="pickedPeople.length" class="chips" data-design-people-picked>
+          <button v-for="n in pickedPeople" :key="n.id" type="button" class="chip on" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
+        </span>
+        <div v-for="g in peopleGroups" :key="g.district" class="pgrp" data-design-people-group :data-district="g.district">
+          <div class="gh k">{{ g.name }}</div>
+          <span class="chips">
+            <button v-for="n in g.rows" :key="n.id" type="button" class="chip" :data-id="n.id" :title="n.note || undefined" @click="toggle(form.people, n.id, DESIGNER_PEOPLE_MAX)">{{ n.name }}<small v-if="n.note" class="sub">・{{ n.note }}</small></button>
+          </span>
+        </div>
         <span v-if="!allNpcs.length" class="k">世界裡沒有人。</span>
-        <span v-else-if="!shownPeople.length" class="k">沒有符合的人。</span>
-      </span>
+        <span v-else-if="!hasPeopleShown" class="k">沒有符合的人。</span>
+      </div>
     </div>
 
     <div class="fld">
@@ -204,6 +219,7 @@ const wholeIssues = computed<string[]>(() => {
       </details>
     </div>
 
+    <UnsavedConfirm />
     <template v-if="design">
       <div v-if="design.outline" class="outl" data-design-outline-box>
         <p class="h">大綱：{{ design.outline.title }}</p>
@@ -257,6 +273,9 @@ const wholeIssues = computed<string[]>(() => {
 .chips, .segs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip, .segs button { background: var(--bg-2); color: var(--ink); border: 0; padding: var(--space-2) var(--space-3); cursor: pointer; font: 600 var(--fs-sm) var(--font); }
 .chip.on, .segs button.on { box-shadow: inset 0 0 0 2px var(--a); background: var(--bg-3); }
+.pbox { display: grid; gap: var(--space-3); max-height: 16rem; overflow-y: auto; padding: var(--space-2); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
+.pgrp { display: grid; gap: var(--space-1); }
+.pgrp .gh { position: sticky; top: 0; background: var(--bg-term); }
 .chip .sub { color: var(--ink-3); font-weight: 400; }
 .blocking .head { margin: 0; }
 .blocking .more { margin: var(--space-1) 0 0; font-size: var(--fs-fine); color: var(--ink-3); overflow-wrap: anywhere; }

@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import type { Change, ContentPack, ItemEntry, ReportDraft } from '../../src'
+import type { Change, ContentPack, Feature, ItemEntry, ReportDraft } from '../../src'
 import { RULES_PACK } from '../../data'
 import { characterFeature } from '../../src/features/character'
 import { equip, equipBlock, gearFeature, gearOf, styleOf } from '../../src/features/gear'
@@ -26,9 +26,12 @@ const ITEMS = FORMAL.content.item as unknown as Array<ItemEntry & Rec>
 const byId = (id: string) => ITEMS.find((i) => i.id === id)!
 const TOOLS = ITEMS.filter((i) => i.category === 'tool')
 
+/** 正式包的戰鬥動作（飾品與工具的 battle_use，0km-W12／W14）要查得到效果；這裡只要名字，不執行。 */
+const STUB_OPS: Feature = { id: 'stub_ops', install(k) { for (const op of ['status', 'load', 'damage']) k.battle.effect(op, 'stub_ops', () => {}) } }
+
 function rig(inventory: Rec[]) {
   const { game } = makeGame({
-    features: [characterFeature, gearFeature, TEST_COMBAT],
+    features: [characterFeature, gearFeature, TEST_COMBAT, STUB_OPS],
     content: [{ id: 'rules', content: Object.fromEntries(['skill', 'style_tag', 'gear_rule'].map((k) => [k, (RULES_PACK.content as Rec)[k] ?? []])) } as never, { id: 'formal', content: { item: FORMAL.content.item } } as never],
     pc: { attrs: { body: 12 } },
     patch: { inventory, time: { day: 3, hour: 10, minute: 0 } } as never,
@@ -38,13 +41,14 @@ function rig(inventory: Rec[]) {
 const parts = (g: ReturnType<typeof rig>, tags: string[]) => g.k.passives.checkParts(g.state, 'pc', { tags }).filter((p) => p.source === 'gear')
 
 describe('0ic：背包裡的工具給檢定加值', () => {
-  it('正式包的工具：醫療包、破解器、鑑定儀、義體工具組 III、夜視鏡寫了 effects，其餘沒有（缺口記在匯入器的 unresolved）', () => {
+  it('正式包的工具：醫療包、破解器、鑑定儀、義體工具組 III、夜視鏡寫了 effects（0km-W14 另加了開鎖、工作台、攀爬等十四件，細節在 0km-W14-data），其餘沒有（缺口記在匯入器的 unresolved）', () => {
     const withEffects = TOOLS.filter((t) => t.effects).map((t) => t.id).sort()
-    expect(withEffects).toEqual(['tool_appraiser_2', 'tool_appraiser_3', 'tool_cracker_2', 'tool_cracker_3', 'tool_cyber_toolkit_3', 'tool_medkit_1', 'tool_medkit_2', 'tool_medkit_3', 'tool_night_goggles'].sort())
+    const W14 = ['tool_backstage_chest', 'tool_board', 'tool_cyber_toolkit_2', 'tool_grapple_gun', 'tool_lockpick_set_1', 'tool_lockpick_set_2', 'tool_mech_toolkit_1', 'tool_mech_toolkit_2', 'tool_mech_toolkit_3', 'tool_portable_workbench', 'tool_remote_console_2', 'tool_remote_console_3', 'tool_shield_bag', 'tool_voice_bowtie']
+    expect(withEffects).toEqual([...W14, 'tool_appraiser_2', 'tool_appraiser_3', 'tool_cracker_2', 'tool_cracker_3', 'tool_cyber_toolkit_3', 'tool_medkit_1', 'tool_medkit_2', 'tool_medkit_3', 'tool_night_goggles'].sort())
     for (const g of [1, 2, 3]) expect(byId(`tool_medkit_${g}`).effects).toEqual([{ check: { tags: ['first_aid'] }, amount: g, best: 'tool:medkit', label: '醫療包' }])
     expect(byId('tool_cracker_3').effects).toEqual([{ check: { tags: ['crack'] }, amount: 3, best: 'tool:cracker', label: '破解器' }])
     expect(byId('tool_appraiser_2').effects).toEqual([{ check: { tags: ['inspect'] }, amount: 2, best: 'tool:appraiser', label: '鑑定儀' }])
-    expect(byId('tool_cyber_toolkit_3').effects).toEqual([{ check: { skills: ['cyberware'] }, amount: 1, best: 'tool:cyber_toolkit', label: '義體工具組' }])
+    expect(byId('tool_cyber_toolkit_3').effects).toEqual([{ stat: 'cyber_strip_anywhere', amount: 1, best: 'tool:cyber_strip', label: '義體工具組' }, { check: { skills: ['cyberware'] }, amount: 1, best: 'tool:cyber_toolkit', label: '義體工具組' }])   // 0km-W14 多的第一筆：不用工作台拆義體
     expect(byId('tool_night_goggles').effects).toEqual([{ unit_tag: 'night_vision', label: '夜視鏡' }])
   })
 
@@ -126,6 +130,13 @@ describe('0ic：飾品的通用格也算風格', () => {
 })
 
 // ---- 成人道具 ----
+// 0kn-S1：道具的 needs 用到 wearing、cyber 兩種條件（別的功能登記；本檔的最小世界沒有載入它們），用空殼登記，只讓載入通過
+const needsStub: Feature = {
+  id: 'needs_stub',
+  install(k) {
+    for (const kind of ['wearing', 'cyber']) k.conditions.register({ kind, owner: 'needs_stub', validate: () => [], test: () => false })
+  },
+}
 const roles = [{ id: 'a', upper: true }, { id: 'b', upper: false }]
 const PACK: ContentPack = {
   id: 'ic_test',
@@ -136,15 +147,15 @@ const PACK: ContentPack = {
         { from: ['a', 'mouth'], to: ['b', 'mouth'] }, { from: ['a', 'hand_l'], to: ['b', 'chest'] }, { from: ['a', 'hand_r'], to: ['b', 'chest'] },
         { from: ['a', 'front'], to: ['b', 'front'] }, { from: ['a', 'hand_l'], to: ['b', 'back'] },
       ],
-    }],
-    item: ITEMS.filter((i) => i.category === 'toy') as unknown as ContentPack['content'][string],
+    }, ...['pos_bound', 'pos_kneel', 'pos_from_behind'].map((id) => ({ id, name: id, people: 2, roles, mult: { a: 1, b: 1.5 }, initiative_drift: 3, tags: [], unlocked_by: null, links: [{ from: ['a', 'front'], to: ['b', 'front'] }] }))],
+    item: ITEMS.filter((i) => i.category === 'toy' || i.id.startsWith('it_key_')) as unknown as ContentPack['content'][string],
   },
 }
 const AFFINITY = testMeter({ kind: 'affinity', owner: 'test', name: '親密度', min: -100, max: 100, keyed: 'npc' })
 function sceneGame() {
   const ann = makeActor({ id: 'npc_ann', name: '安', role: 'npc', ext: { bridge: { sensitivity: 100, tolerance: 30, craving: 30, docility: 30 } } })
   return makeGame({
-    features: [characterFeature, lewdFeature, meterFeature(AFFINITY), sceneFeature],
+    features: [characterFeature, lewdFeature, meterFeature(AFFINITY), needsStub, sceneFeature],
     content: [PACK, METER_CONTENT],
     pc: { ext: { bridge: { sensitivity: 50, tolerance: 30, craving: 30, docility: 10 }, scene: { skills: [], positions: [] } } },
     actors: [ann],

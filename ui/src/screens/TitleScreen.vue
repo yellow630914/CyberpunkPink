@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Logo from '../components/Logo.vue'
 import Hint from '../components/Hint.vue'
@@ -9,6 +9,7 @@ import { useSaves } from '../stores/saves'
 import { useEditor } from '../stores/editor'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
+import { coverUrl, pickCover } from '../lib/defaultArt'
 
 /**
  * 標題畫面（樣稿 docs/mockups/title.html 的「標題」）：繼續、新遊戲、讀檔、匯入存檔、世界編輯器、設定；右邊是現在這一局。
@@ -24,6 +25,14 @@ const ui = useUi()
 /** 存檔數：手動的格子加快速存檔（玩家自己按下去存的）；自動存檔是自動格與「最近一局」（0fd K25：快速存檔原本算在自動裡） */
 const nSaves = () => sv.slots.filter(Boolean).length + (sv.quick ? 1 : 0)
 const nAuto = () => sv.autos.filter(Boolean).length + (sv.current ? 1 : 0)
+/**
+ * 首頁背景（0kl）：每次打開從預設圖裡隨機挑一張（橫螢幕：街景與三張橫的主視覺；直螢幕〔寬 < 高〕：三張直的海報；都是不帶標誌的版本）。
+ * 亂數只在打開時抽一次；轉動裝置時換成另一組，但抽到的位置不變，畫面不會一直跳。
+ */
+const roll = Math.random()
+const portrait = ref(typeof window !== 'undefined' && window.innerWidth < window.innerHeight)
+const onSize = () => { portrait.value = window.innerWidth < window.innerHeight }
+const cover = computed(() => coverUrl(portrait.value ? pickCover(0, 1, () => roll) : pickCover(1, 0, () => roll)))
 /** 有進行中的局（主角存在）才讀得到 g 與引擎裡這一局的資料 */
 const playing = computed(() => eng.hasCharacter)
 /**
@@ -65,13 +74,13 @@ function onKey(e: KeyboardEvent) {
   if (canContinue.value) goOn()
   else router.push('/newgame')
 }
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onMounted(() => { window.addEventListener('keydown', onKey); window.addEventListener('resize', onSize) })
+onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onSize) })
 </script>
 
 <template>
   <div class="title">
-    <div class="bg" aria-hidden="true" />
+    <div class="bg" aria-hidden="true"><img :src="cover" alt="" draggable="false" data-cover><div class="shade" /></div>
     <main class="tm">
       <section class="hero">
         <div class="brand"><Logo /></div>
@@ -128,6 +137,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <style scoped>
 .title { min-height: 100vh; min-height: 100dvh; position: relative; overflow: hidden; display: grid; }
 .bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 20%, color-mix(in srgb, var(--a) 22%, transparent), transparent 60%), radial-gradient(ellipse at 10% 90%, color-mix(in srgb, var(--b) 25%, transparent), transparent 55%); pointer-events: none; }
+.bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+/* 暗化：左邊（選單）壓重、整體再壓一層；直螢幕選單疊在圖上，整張壓重一點。底色用主題的 --bg，淺色主題也讀得清楚 */
+.bg .shade { position: absolute; inset: 0; background: linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 25%, transparent) 100%), linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent 40%); }
+@media (max-width: 900px), (max-aspect-ratio: 1/1) { .bg .shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 32%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 86%, transparent) 100%); } }
 .tm { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-7); align-items: center; padding: var(--space-8) clamp(16px, 6vw, 96px); max-width: 1280px; margin: 0 auto; width: 100%; }
 .brand { display: flex; gap: var(--space-4); align-items: center; font-weight: 900; letter-spacing: 3px; color: var(--ink-2); }
 h1 { font-size: clamp(36px, 6.5vw, 72px); margin: var(--space-4) 0 0; letter-spacing: 2px; overflow-wrap: anywhere; color: var(--ink); text-shadow: 0 0 24px color-mix(in srgb, var(--a) 60%, transparent); }

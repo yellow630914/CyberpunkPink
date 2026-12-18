@@ -602,7 +602,10 @@
       {
         "class": "smg",
         "name": "崑崙的智慧衝鋒槍",
-        "mag": 3
+        "mag": 3,
+        "traits": [
+          "smart"
+        ]
       }
     ],
     "ai": {
@@ -652,7 +655,10 @@
         "class": "rifle",
         "name": "崑崙的智慧砲",
         "pierce": 2,
-        "mag": 3
+        "mag": 3,
+        "traits": [
+          "smart"
+        ]
       }
     ],
     "ai": {
@@ -698,7 +704,10 @@
       {
         "class": "pistol",
         "name": "崑崙的智慧手槍",
-        "mag": 2
+        "mag": 2,
+        "traits": [
+          "smart"
+        ]
       }
     ],
     "ai": {
@@ -748,7 +757,10 @@
       {
         "class": "melee",
         "name": "崑崙的智慧長劍",
-        "pierce": 2
+        "pierce": 2,
+        "traits": [
+          "smart"
+        ]
       }
     ],
     "ai": {
@@ -799,7 +811,10 @@
         "class": "sniper",
         "name": "崑崙的智慧狙擊槍",
         "pierce": 4,
-        "mag": 1
+        "mag": 1,
+        "traits": [
+          "smart"
+        ]
       }
     ],
     "ai": {

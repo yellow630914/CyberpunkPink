@@ -12,6 +12,7 @@ import { characterFeature } from '../../src/features/character'
 import { concealment, equip, equipBlock, gearFeature, gearOf, styleOf } from '../../src/features/gear'
 import { quickCapacity } from '../../src/features/gear/model'
 import { wornPassives } from '../../src/features/gear/passive'
+import type { Feature } from '../../src'
 import { TEST_COMBAT, makeGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -24,9 +25,12 @@ const ARMOR = [...BPS.values()].filter((b) => b.kind === 'armor')
 // 規格（ITEMS 7.2 節）「風格」欄寫「—」的 9 件：沒有風格標籤，不寫 style
 const NO_STYLE = ['acc_barcode_cover_choker', 'acc_masterless_collar', 'acc_port_cover_choker', 'acc_holster_leg_strap', 'acc_brooch_camera', 'acc_shield_arm_band', 'acc_clockwork_key', 'acc_couple_ring', 'acc_intimate_piercing']
 
+/** 正式包的戰鬥動作（飾品與工具的 battle_use，0km-W12／W14）要查得到效果；這裡只要名字，不執行。 */
+const STUB_OPS: Feature = { id: 'stub_ops', install(k) { for (const op of ['status', 'load', 'damage']) k.battle.effect(op, 'stub_ops', () => {}) } }
+
 function rig(inventory: Rec[]) {
   const { game } = makeGame({
-    features: [characterFeature, gearFeature, TEST_COMBAT],
+    features: [characterFeature, gearFeature, TEST_COMBAT, STUB_OPS],
     // 規則包只取這幾種（其餘的規則表要全部功能才裝得下）；物品、設計圖、零件整份用正式包的
     content: [{ id: 'rules', content: Object.fromEntries(['skill', 'style_tag', 'gear_rule'].map((k) => [k, (RULES_PACK.content as Rec)[k] ?? []])) } as never, { id: 'formal', content: { item: FORMAL.content.item, blueprint: ARMOR.map(({ available: _a, ...b }) => b), part: FORMAL.content.part } } as never],
     pc: { attrs: { body: 12 } },
@@ -42,8 +46,8 @@ const wear = (g: ReturnType<typeof rig>, id: string): void => {
 }
 
 describe('0ep：飾品', () => {
-  it('73 件飾品：規格有風格標籤的 64 件都有 style（{ tag, value }），風格欄寫「—」的 9 件沒有', () => {
-    expect(ACC.length).toBe(73)
+  it('71 件飾品（0km-CV 刪了翻譯耳夾與防錄耳釘）：規格有風格標籤的 62 件都有 style（{ tag, value }），風格欄寫「—」的 9 件沒有', () => {
+    expect(ACC.length).toBe(71)
     for (const a of ACC) {
       if (NO_STYLE.includes(a.id)) expect(a.style, a.id).toBeUndefined()
       else {
@@ -52,7 +56,7 @@ describe('0ep：飾品', () => {
         expect(Number.isFinite(a.style!.value), a.id).toBe(true)
       }
     }
-    expect(ACC.filter((a) => a.style).length).toBe(64)
+    expect(ACC.filter((a) => a.style).length).toBe(62)
   })
 
   it('說明寫「風格 +1」的（沒有條件的）style.value 是 1；公會銅章、換臉戒（有條件）是 0', () => {
@@ -64,9 +68,10 @@ describe('0ep：飾品', () => {
     expect(ACC.find((a) => a.id === 'acc_leather_collar')!.style).toEqual({ tag: 'goth', value: 1 })
   })
 
-  it('effects 只有七件（表上沒有條件、被動效果寫得出來的），照規格的數字', () => {
+  it('effects：0ep 的那七件，照規格的數字；0km-W14 另外加了條件、親和、飾品的條件被動；0km-CV 加了胸針鏡頭與髮飾麥克風的 stat（表上有條件的那幾件，細節在 0km-W14 的測試）', () => {
     const withEffects = ACC.filter((a) => a.effects).map((a) => a.id).sort()
-    expect(withEffects).toEqual(['acc_ankle_bell_chain', 'acc_bell_choker', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar'].sort())
+    const W14 = ['acc_coin_waist_chain', 'acc_collab_thigh_highs', 'acc_couture_garter_belt', 'acc_gold_cufflinks', 'acc_guild_bronze_badge', 'acc_hologram_bowtie', 'acc_hologram_ring', 'acc_idol_hairpin', 'acc_kunlun_yingluo', 'acc_masterless_collar', 'acc_oldport_pearl', 'acc_port_cover_choker', 'acc_shield_arm_band', 'acc_streamer_bracelet', 'acc_tokkou_armband']
+    expect(withEffects).toEqual([...W14, 'acc_ankle_bell_chain', 'acc_bell_choker', 'acc_brooch_camera', 'acc_hair_clip_mic', 'acc_clockwork_key', 'acc_emg_leg_band', 'acc_pheromone_collar', 'acc_posture_collar', 'acc_spiked_collar'].sort())
     const e = (id: string) => ACC.find((a) => a.id === id)!.effects
     expect(e('acc_emg_leg_band')).toEqual([{ mod: 'initiative', amount: 3 }]) // 先攻 +3
     expect(e('acc_pheromone_collar')).toEqual([{ check: { skills: ['seduce'] }, amount: 1 }]) // 誘惑 +1

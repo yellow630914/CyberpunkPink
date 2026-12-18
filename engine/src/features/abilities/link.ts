@@ -15,12 +15,15 @@
 //     M7-skill-mech-a K19：過載時的沉溺也補差（偶像那一檔比較多才補；比較少的扣不回來）、不能自己換檔（修正 sync_shifts −9：每回合換檔 0 次）；
 //     不看隊友自己的同步基本功與敏感度（換檔的門檻只在換檔的行動裡看，這裡直接用偶像那一檔的數字）。
 //   效果 link.each：對每一個被接上的隊友各做一串效果；效果 link.dump：絕唱的灌出去。
+// 合唱（0km-W15；net.on_link_hit）：開著時，同步中的隊友每命中一個敵人（含範圍的一擊被波及的），偶像對那個敵人做曲目寫的效果（合唱：狀態 chorus_focus，受到的傷害 +1，到偶像下一回合開始）。
+//   第一下命中時狀態還沒上身，所以「第一個人不吃、之後的人吃」；when（深檔以上）看偶像現在的檔位，不成立就不做。
 // 另外兩個小東西放在這裡：no_pin（這個人釘不住：為你而唱）、no_flash（過載不閃斷：護盤）。
 // 不 import 別的功能；同步檔位只看單位的 sync:<檔> 標籤與核心的規則表。
 
-import type { BattleActionDef, BattlePick, BattleRun, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
+import type { AttackResult, BattleActionDef, BattlePick, BattleRun, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
 import { BattleBlocked, FLASH, amount, amountProblems, onField, otherSide, syncGearIndex, syncRuleOf, unitTag, unitsOf } from '../../core'
 import { colIn, colOf, gearOf, layerOf } from './column'
+import { whenBlocks } from './conditions'
 import { featureTotal } from './mods'
 import { bumpUses, costOf, usageBlocks } from './use'
 import type { AbilityEntry } from './types'
@@ -199,6 +202,20 @@ export function linkAction(ab: AbilityEntry, order: number): BattleActionDef {
   }
 }
 
+/** 合唱：這一擊（含被波及的）命中的每一個敵人，偶像各做一次曲目的 on_link_hit。 */
+function linkHit(run: BattleRun, attacker: BattleUnit, target: BattleUnit, result: AttackResult): void {
+  if (run.mode.layer !== 'net' || !attacker.tags.includes(LINKED_TAG) || run.battle.units[attacker.id] !== attacker) return
+  const idol = unitsOf(run.battle, attacker.side).find((i) => i !== attacker && !i.out && !!linkOf(i)?.with.includes(attacker.id))
+  const s = idol ? songOf(run, idol) : undefined
+  const h = idol && s ? colOf(s.ab, layerOf(run))?.on_link_hit : undefined
+  if (!idol || !s || !h || whenBlocks(run, idol, h.when).length) return
+  const hits = [[target, result] as const, ...(result.splash ?? []).map((x) => [run.battle.units[x.unit], x.result] as const)]
+  for (const [t, r] of hits) {
+    if (!t || t.side === attacker.side || t.out || run.isStandIn(t) || !r.hit || r.negated || r.aborted) continue
+    run.effects(h.do, { user: idol, target: { unit: t.id }, source: { kind: 'ability', id: s.ab.id, name: s.ab.name }, n: { tier: tierIn(idol, s.ab.path) } })
+  }
+}
+
 // ---- 掛點與效果 ----
 
 export function registerLink(k: Kernel): void {
@@ -251,6 +268,9 @@ export function registerLink(k: Kernel): void {
       return
     }
   }, 11)
+
+  // 合唱：同步中的隊友命中敵人，偶像對他做曲目寫的效果（0km-W15）
+  k.battle.on('attack.after', OWNER, ({ run, attacker, target, result }) => linkHit(run, attacker, target, result), 25)
 
   // 偶像或隊友退出：偶像退出整個斷開（不吃脫鉤衝擊：他是倒下，不是過載）
   k.battle.on('out', OWNER, ({ run, unit }) => {

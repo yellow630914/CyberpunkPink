@@ -733,8 +733,8 @@ describe('程式的界線', () => {
         const code = text.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/*')).join('\n')
         expect(code, `${feature}/${f}`).not.toMatch(/from '\.\.\/(?!\.\.\/core)[a-z]/)
         expect(code, `${feature}/${f}`).not.toMatch(/Math\.random|new Date|Date\.now/)
-        // 戰鬥的行動（battle.ts）要在戰鬥紀錄裡留一拍，所以用 run.say；其餘的檔案不寫
-        if (f !== 'battle.ts') expect(code, `${feature}/${f}`).not.toMatch(/run\.say\(/)
+        // 戰鬥的行動（battle.ts）與戰鬥效果 live.heat（battlefx.ts，0km-W9）要在戰鬥紀錄裡留一拍，所以用 run.say；其餘的檔案不寫
+        if (f !== 'battle.ts' && f !== 'battlefx.ts') expect(code, `${feature}/${f}`).not.toMatch(/run\.say\(/)
         expect(code, `${feature}/${f}`).not.toMatch(/op: 'rep'/)
       }
     }

@@ -39,7 +39,6 @@ def main(argv=None) -> int:
     for e in es:
         if e['id'] in by and not e.get('haunts'):
             e = {**e, 'haunts': by[e['id']]}
-            e['note'] = (e.get('note', '') + f' haunts：NPCS 14.2 出沒表第 {first[e["id"]]} 行起（IMP-58；{TOOL}）。').strip()
             s = dict(src.get(e['id'], {}))
             s['section'] = (s.get('section', '') + '；haunts：' + SEC_HAUNTS).lstrip('；')
             src[e['id']] = s

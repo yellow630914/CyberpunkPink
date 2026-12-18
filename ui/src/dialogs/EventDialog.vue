@@ -28,7 +28,8 @@ watch(() => e.event.name(), (n) => { if (n) lastName.value = n }, { immediate: t
 const title = computed(() => (scan.value ? '掃橋' : (e.event.name() ?? lastName.value ?? '事件')))
 
 /** 等 AI 的時候（0bk）：選了選項或寫了「做別的」之後，玩家沒有下一步，視窗先收起來（不卸載：選完的結果還要寫回 result），主畫面日誌顯示判定卡；停在半路或跑完再回來 */
-const waiting = computed(() => waitingOnAi(e.judging))
+// 0ko：結果的字已經寫在視窗裡（選完的結果卡）之後，後面再跑的判定（下一條鏈）不收起視窗：字留在畫面上，選項照舊灰掉、判定條照畫
+const waiting = computed(() => waitingOnAi(e.judging) && result.value === null)
 watch(() => ui.eventResult, (r) => { if (r && !result.value) result.value = r as EngineLogEntry })
 const open = computed(() => e.eventInline === 0 && (view.value !== null || result.value !== null))
 // 選項開出成人場景時，場景與它的結算頁（等玩家按「繼續」）在最上面：結果小窗等它們關掉再出現（0jn；0jd 只管了開場）

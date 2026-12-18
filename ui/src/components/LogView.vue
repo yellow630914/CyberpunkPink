@@ -249,7 +249,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
         </div>
       </div>
       <div :class="{ bodybox: hasBody(e) }" :data-log-body="hasBody(e) ? '' : undefined">
-        <div v-if="hasBody(e)" class="prose">
+        <div v-if="hasBody(e)" class="prose" data-no-convert>
           <div v-if="liveParas(e)" class="live" :class="{ writing: liveParas(e)!.writing }" data-live-prose>
             <p v-for="(p, i) in liveParas(e)!.paras" :key="'l' + i">{{ p }}</p>
           </div>

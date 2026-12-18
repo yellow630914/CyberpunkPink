@@ -96,9 +96,14 @@ describe.skipIf(!(pack.content.event as Array<{ id: string; requires?: unknown }
     }
   })
 
-  it('home 範圍的所有事件：沒有 at_home 的只剩寫明要在外面也行的（目前沒有）', () => {
+  it('home 範圍的所有事件：沒有 at_home 的只剩寫明要在外面也行的（兩件生活系列的電話與聽說）', () => {
+    // 寫明在外面也行的：生活系列（docs/content/LIFE_SERIES.md）的 ev_lf_help「手頭緊」是一通電話、ev_lx_news「聽來的近況」是別人轉述，
+    // 內容都不要求人在住處（觸發是 npc_life：那個人的近況，不是自己家裡的東西）。0cs-3C 之後才進包，舊測試的「目前沒有」過時。
+    const OUTSIDE_OK = ['ev_lf_help', 'ev_lx_news']
     const events = pack.content.event as Array<{ id: string; scope: string; triggers: string[]; requires?: unknown }>
     const loose = events.filter((e) => e.scope === 'home' && (e.triggers.includes('rest') || e.triggers.includes('npc_life')) && !JSON.stringify(e.requires ?? {}).includes('at_home')).map((e) => e.id)
-    expect(loose).toEqual([])
+    expect(loose.filter((id) => !OUTSIDE_OK.includes(id))).toEqual([])
+    // 清單不能有過時的（改成要在家、或搬走了就從清單拿掉）
+    expect(OUTSIDE_OK.filter((id) => !loose.includes(id))).toEqual([])
   })
 })

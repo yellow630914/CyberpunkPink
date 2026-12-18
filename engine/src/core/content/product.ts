@@ -120,6 +120,11 @@ export interface BlueprintEntry extends ContentEntry {
    * 成品的特性是設計圖的加每個零件的（rules/product.ts 的 productOf().traits）；誰讀哪一個字見那裡（0ej；dev/adr/0109）。
    */
   traits?: string[]
+  /**
+   * 武器的附帶效果（0km-W1 G12；和零件的 fx 同一種，content/fx.ts 的 WeaponFx）：「是設計圖的一部分、換零件也拿不掉」的那幾個（短管的炸膛、最後一發……）。
+   * 成品的 fx 是設計圖的放最前面、再照順序合上零件的（rules/product.ts 的 productOf；backfire 骰數相加、jam 有寫就算）。護甲與義體不讀
+   */
+  fx?: WeaponFx
   /** 武器：weapon_class 的 id */
   class?: string
   /** 武器：帶在哪一格 */
@@ -337,6 +342,8 @@ export function blueprintProblems(e: Record<string, unknown>): string[] {
   if (e.picky !== undefined && !(Array.isArray(e.picky) && e.picky.every(isText))) p.push('picky 要是零件類型的陣列')
   if (e.price_mult !== undefined && !(isNum(e.price_mult) && e.price_mult > 0)) p.push('price_mult（型係數）要是大於 0 的數字')
   if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isText))) p.push('traits 要是字串的陣列')
+  // fx（0km-W1 G12）：on_hit 每一筆效果等戰鬥的效果登錄表（ready 時 rules/product.ts 的 partFxContentProblems 查）；這裡查格式
+  if (e.fx !== undefined) p.push(...weaponFxProblems(e.fx).map((m) => `fx：${m}`))
   if (e.stock !== undefined) {
     if (!isRecord(e.stock)) p.push('stock 要是「零件類型 → 零件 id 或陣列」')
     else {

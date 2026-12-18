@@ -30,7 +30,8 @@ const result = computed(() => eng.quest.result())
 const roll = computed(() => eng.quest.roll())
 const why = computed(() => eng.judgeWhy)
 /** 等 AI 的時候（0bk）：選了之後玩家沒有下一步，視窗先收起來（不卸載），主畫面日誌顯示判定卡；停在半路或跑完再回來 */
-const waiting = computed(() => waitingOnAi(eng.judging))
+// 0ko：結果卡已經出來（字寫在視窗裡）之後，後面再跑的判定不收起視窗，字留在畫面上
+const waiting = computed(() => waitingOnAi(eng.judging) && mode.value !== 'result')
 /** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
 const resultLive = computed(() => (result.value ? eng.liveOf(result.value.report) : null))
 const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
@@ -53,7 +54,8 @@ const mode = computed<'intro' | 'window' | 'result' | null>(() => {
   return null
 })
 /** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
-const badge = computed(() => (win.value?.step === 'wait' ? win.value : null))
+// 0ki：成人場景進行中（和場景結束後的結算頁）不放：任務點等場景結束才結算（視窗是 wait），小卡浮在場景畫面上沒有用，也擋字
+const badge = computed(() => (win.value?.step === 'wait' && !eng.scene.active() && eng.scene.debrief() === null ? win.value : null))
 /**
  * 副本模式的主畫面（0ip-M）：上面的副本抬頭已經寫著這件委託在進行，小卡再浮在畫面下方正中，就蓋住中欄的自由行動框，還一直轉圈像卡在等 AI；那裡不放。
  * 沒有路由（單元測試）當不在主畫面。

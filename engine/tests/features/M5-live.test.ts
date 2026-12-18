@@ -1345,7 +1345,8 @@ describe('一般守則', () => {
     for (const [f, src] of Object.entries(FILES)) {
       const c = code(src)
       for (const m of c.matchAll(/from\s+'([^']+)'/g)) expect(m[1]!.startsWith('./') || m[1] === '../../core', `${f}：${m[1]}`).toBe(true)
-      expect(c, f).not.toMatch(/Math\.random|Date\.now|new Date|\brun\.say\(|state\.ext\.(?!live\b)[a-z]/)
+      // run.say：只有戰鬥效果 live.heat（battlefx.ts；0km-W9）要在戰鬥的紀錄裡留一拍，其餘不碰戰鬥的紀錄
+      expect(c, f).not.toMatch(f === 'battlefx.ts' ? /Math\.random|Date\.now|new Date|state\.ext\.(?!live\b)[a-z]/ : /Math\.random|Date\.now|new Date|\brun\.say\(|state\.ext\.(?!live\b)[a-z]/)
     }
     // 只讀自己的 ext.live（readLive／ext[EXT]）：沒有別的鍵
     expect(Object.values(FILES).join('\n')).not.toMatch(/ext\??\.\[?'(?!live)/)

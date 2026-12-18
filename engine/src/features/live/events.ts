@@ -37,6 +37,7 @@
 import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { isRecord, isSafeInt, nextMeterValue } from '../../core'
 import type { LiveEvent, LiveRules, Session, TemplateEntry } from './model'
+import { heatOfBeat } from './battlefx'
 import { PEAK_EVENTS, PEAK_METER, RESULT_VALUES, isText, liveRules, liveSession, templateById, templateFor } from './model'
 
 /** 一個事件，帶數值或結果的另外帶 value；帶鍵的帶 key；決定性那一步裡的帶 decisive（M7-engine-G）。 */
@@ -238,17 +239,29 @@ export function hostilityExtra(changes: readonly Change[], mult: number): Change
   return out
 }
 
+/** 這一份戰鬥草稿裡 live.heat 效果留的熱度合計（battle.end、battle.abort 是重述，不算；這一份已經收播的也不算）。 */
+export function heatBeatsOf(draft: Pick<ReportDraft, 'action' | 'timeline' | 'changes'>): number {
+  const action = draft.action ?? ''
+  if (!action.startsWith('battle.') || action === 'battle.end' || action === 'battle.abort') return 0
+  if (draft.changes.some((c) => c.op === 'live.close' || c.op === 'live.open')) return 0
+  return draft.timeline.reduce((sum, b) => sum + heatOfBeat(b), 0)
+}
+
 /** 掛鉤 report.before。 */
 export function onReportBefore(k: Kernel, state: GameState, draft: ReportDraft): Change[] | undefined {
   // 回到快照的那一份是補結算的（rewind.ts），不是一場直播裡的事
   if (draft.action === 'rewind') return undefined
   const ses = liveSession(state)
-  // 活動直播照自己的模板；成人時段直播接場景、場景進行中時，場景裡的行動照成人的模板
-  const sceneOn = ses?.mode === 'slot' && ses.scene === 'on'
-  if (!ses || (ses.mode !== 'activity' && !sceneOn)) return undefined
-  const tpl = sceneOn ? templateFor(k, 'adult') : templateById(k, ses.template)
-  if (!tpl) return undefined
+  if (!ses) return undefined
   const out: Change[] = []
+  // 戰鬥效果 live.heat 留的拍子（battlefx.ts）：直播開著就收，不看模板；時段直播也收（夾在這一場的上限）。結束那一份 battle.end 是重述，不算
+  const direct = heatBeatsOf(draft)
+  if (direct !== 0) out.push({ op: 'live.heat', delta: direct })
+  // 活動直播照自己的模板；成人時段直播接場景、場景進行中時，場景裡的行動照成人的模板
+  const sceneOn = ses.mode === 'slot' && ses.scene === 'on'
+  if (ses.mode !== 'activity' && !sceneOn) return out.length > 0 ? out : undefined
+  const tpl = sceneOn ? templateFor(k, 'adult') : templateById(k, ses.template)
+  if (!tpl) return out.length > 0 ? out : undefined
   // 這一份已經把直播收掉了（宿主結束）：事件不再算，不然變更接在收播後面會沒有這一場可以加
   if (!draft.changes.some((c) => c.op === 'live.close' || c.op === 'live.open')) {
     const events = eventHits(k, state, draft, ses.peak)

@@ -33,6 +33,14 @@ const KNOWN: string[] = [
   'fc_chrome_c_photo 第 5 段 E1',
   // map_parking 的 b2：只有電梯 E1 (12,7)，G1 電梯口 (10,6) 就在兩格外；轉換器記 approx「第 3 階段 map_parking 的入口都在守衛的視線裡（換不掉）」。
   'fc_starbelle_c_ledger 第 3 段 E1',
+  // 0km 之後新增的（0kp 補登；入口都在視線裡、換不掉，第 1 條與第 2 條是轉換器的 approx「入口都在守衛的視線裡（換不掉）」，後三條是 COMMISSION_TEMPLATES 手寫的 c_ 委託）：
+  // map_rooftop 的 roof：三個入口 E1 (8,2)、E2 (10,4) 都在停機坪 G1 (7,5) 站崗 3 格內，E3 (3,8) 在巡邏的樓梯間 G2 (2,6) 2 格內，三個都被看到。畫面頁在 LAYOUTS.md（0ez 的範圍）。
+  'end_fest_c_loosen 第 4 段 E1',
+  'c_drone_nest 第 1 段 E1',
+  'c_drone_nest 第 2 段 E2',
+  // map_parking 的 b2：只有電梯 E1，和上面 fc_starbelle_c_ledger 同一張圖（G1 電梯口在兩格外）。
+  'end_gavel_c_buy 第 2 段 E1',
+  'c_escort_engineer 第 2 段 E1',
 ]
 
 /**

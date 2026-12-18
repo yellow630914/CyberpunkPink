@@ -151,6 +151,29 @@
         "help": "一槍花的行動點（狙擊槍 3）；沒寫照行動表",
         "readonly": true
       }
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "integer",
+          "enum": [
+            2,
+            3
+          ],
+          "x-cpp": {
+            "label": "打幾格",
+            "help": "2：目標與相鄰的一格（打的人選一格）；3：目標與兩邊相鄰的格子。"
+          }
+        }
+      },
+      "required": [
+        "cells"
+      ],
+      "x-cpp": {
+        "label": "範圍",
+        "help": "這一類的武器一擊打相鄰多格（0km-W1 G3）：一顆 d20、各自比迴避；傷害擲一次、各自扣防護；被波及的人帶 area 標籤（護衛不轉）。重武器（heavy）是 2 格。"
+      }
     }
   },
   "required": [
@@ -225,6 +248,28 @@
       "attr": "reflex",
       "skill": "firearms",
       "ap": 3
+    },
+    {
+      "id": "heavy",
+      "name": "重武器",
+      "dice": 7,
+      "type": "physical",
+      "range": [
+        3,
+        7
+      ],
+      "mag": 1,
+      "cover_mult": 2,
+      "pierce": 0,
+      "traits": [
+        "blast",
+        "heavy"
+      ],
+      "attr": "body",
+      "skill": "heavy",
+      "area": {
+        "cells": 2
+      }
     }
   ]
 }

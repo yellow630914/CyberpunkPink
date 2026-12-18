@@ -20,7 +20,6 @@ const T = treeOf({
 
 const p = (id: string) => `sk_pilot_${id}`
 const FO = 'sk_pilot_formation'
-const HULL = (text: string): Record<string, unknown> => ({ pending: true, text }) // 只給共鳴駕駛：還沒做
 
 const DRONE_PICK = { key: 'drone', label: '放出哪一個', kind: 'drone', required: true }
 const AT = { key: 'at', label: '打誰', kind: 'foe', required: false }
@@ -93,7 +92,8 @@ T.skill(p('intercept'), '攔截', 4, 'front', 'reaction', 2, 5, p('bastion'),
   { use: { net: { ap: 1, per_fight: 1 } }, net: { trigger: { on: 'attacked', who: 'with_own_overlay' }, react: { redirect: 'overlay', reach: 0 } } })
 
 T.skill(p('resonant_pilot'), '共鳴駕駛', 4, 'front', 'passive', 5, 2.5, p('neural_hardening'),
-  '構裝體受到攻擊時，溢出的感載可以分一半給相鄰的一名隊友。', 'wait', '要構裝體（M6）', { net: HULL('構裝體受到攻擊時，溢出的感載可以分一半給相鄰的一名隊友。') })
+  '構裝體受到攻擊時，溢出的感載可以分一半給相鄰的一名隊友。', 'done',
+  'mods hull_share 50（0km-W15：使用者 2026-12-18 裁決是分擔；構裝體被打穿時溢出的感載，一半無條件捨去，給站位號碼小的相鄰隊友）', { net: { mods: [{ kind: 'hull_share', value: 50 }] } })
 
 T.gap(p('precision'), '精準導引', 4, 'back', 'active', 2, 4, p('remote_fire'), { use: { ap: 1 } })
 T.gap(p('overhaul'), '整備', 4, 'back', 'prep', 2, 2.5, p('intercept'), { use: { slot: 1 } })

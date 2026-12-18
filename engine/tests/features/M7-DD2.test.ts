@@ -97,8 +97,8 @@ describe('2470 用一次就掉的狀態不照層數乘（GDD1-4 (b)）', () => {
   it('「2470」until 是 next_attack、next_hit_taken、next_overload 的，per_stack 沒寫時不乘；寫 per_stack: true 照乘；其餘照 DD1', () => {
     const a = world()
     const rule = (id: string) => statusRuleOf(a.k.content, id)!
-    // M7-skill-mech-a K3：多了 next_attacked（到下一次被攻擊）
-    expect(STATUS_UNTILS_ONCE).toEqual(['next_attack', 'next_hit_taken', 'next_overload', 'next_attacked'])
+    // M7-skill-mech-a K3：多了 next_attacked（到下一次被攻擊）；0km-W1 G6-b：多了 next_hit（被命中一次，擋到 0 也算）
+    expect(STATUS_UNTILS_ONCE).toEqual(['next_attack', 'next_hit_taken', 'next_overload', 'next_attacked', 'next_hit'])
     expect(perStackOf(rule('tst_count'))).toBe(false)
     expect(perStackOf(rule('tst_count_x'))).toBe(true)
     expect(perStackOf(rule('tst_layer'))).toBe(true)

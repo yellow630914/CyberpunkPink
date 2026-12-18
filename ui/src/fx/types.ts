@@ -54,7 +54,8 @@ export interface Stage {
   draw(life: number, fn: (c: CanvasRenderingContext2D, k: number, view: Box) => void): void
 
   // ---- 疊在上面的 DOM（pointer-events: none；都不用 filter） ----
-  float(at: Box, text: string, col: string, size?: number): void
+  /** dir：up（預設，往上飄）、down（往下飄；貼著畫面上緣的東西，例如狀態列的錢，往上會被切掉） */
+  float(at: Box, text: string, col: string, size?: number, dir?: 'up' | 'down'): void
   cap(text: string, col: string, o?: { at?: Box; ms?: number; size?: number }): void
   veil(bg: string, ms: number, opacity: number, at?: Box): void
   /** 目標元素上疊一層白閃 */
@@ -98,6 +99,8 @@ export interface FxNames {
   item(id: string): string | undefined
   skill(id: string): string | undefined
   perk(id: string): string | undefined
+  /** 檢定的人的名字（隊伍裡的人、主角）；敵人與查不到的回 undefined（可省略，測試用） */
+  actor?(id: string): string | undefined
 }
 
 export const centerOf = (b: Box): [number, number] => [b.x + b.w / 2, b.y + b.h / 2]

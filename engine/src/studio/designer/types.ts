@@ -32,6 +32,8 @@ export interface DesignerProblem {
   stage: DesignerStage | null
   /** 白話的一句（一條一句；任務點寫成大綱的 key；「查不到」後面附目錄裡最像的幾個） */
   line: string
+  /** 給玩家看的一句（QD-8）：任務點寫成標題或「第 n 點」、欄位名是中文；不回送給AI（回送用 line） */
+  shown: string
 }
 
 /** 一次設計的全部狀態（純資料，可以 JSON 化；函式都回新的一份，不改傳進來的）。 */

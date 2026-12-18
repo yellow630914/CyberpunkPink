@@ -1,0 +1,72 @@
+{
+  "of": "battle",
+  "kind": "count",
+  "label": "次數",
+  "help": "做的人身上這個名字的次數 +1，剛好到第 at 次時做 do。key 用 turn: 開頭就每回合重算（每回合第幾次），其餘整場算（每場一次寫 at 1）。不收 who。",
+  "description": "出處：0km-W1 G6-h（dev/work/0km-plan.md 第 2 節、dev/adr/0126）；欄位照 engine/src/features/combat/ops.ts 的 countOp。",
+  "type": "object",
+  "properties": {
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round",
+        "fumble"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "key": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "名字",
+        "help": "記次數的名字；turn: 開頭的每回合重算。不同的東西用不同的名字。"
+      }
+    },
+    "at": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "第幾次",
+        "help": "剛好是這一次才做；沒寫是 1（第一次）。"
+      }
+    },
+    "do": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "到了做",
+        "dialect": "battle",
+        "help": "效果的陣列。落點照這一筆的目標；要落在做的人身上的寫 who: self。"
+      }
+    }
+  },
+  "required": [
+    "key",
+    "do"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "count",
+      "key": "turn:first_hit",
+      "at": 1,
+      "do": [
+        {
+          "op": "ap",
+          "amount": 1,
+          "who": "self"
+        }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import type { Kernel } from '../../core/kernel'
 import type { Probe } from '../../core/state/probe'
 import { logArchiveOf } from '../../core/state/archive'
 import type { GameState, ImageSubjectRef, Report, TokenTally } from '../../core/types'
+import { ADULT_SOURCE_KEY } from '../ai/settings'
 import type { AiSettings } from '../ai/settings'
 import type { TaskDef, TaskEnv, TaskOutcome, TaskRegistry } from '../ai/tasks'
 import { runTask, usageOfAttempts } from '../ai/tasks'
@@ -975,13 +976,24 @@ export class GameImages {
 
   /**
    * 預處理或分鏡要用的文字模型來源（照 Elondia 先看來源設定好了沒）：ok 是用得上（有金鑰的真的服務，或示範模式的假的服務商）；
-   * where 是玩家到哪裡換（成人路由是「成人路由」的「成人的圖像」，一般的是 AI 工坊這個任務的那一列；開頭是英文字時前面帶一個空白，接在中文後面）。
+   * where 是玩家到哪裡換（成人路由指定了是「成人路由」的「成人的圖像」；沒指定就是照一般的，寫一般的那一列並說明成人路由沒指定——名字和地方要對得上，0kh；
+   * 一般的是 AI 工坊這個任務的那一列；開頭是英文字時前面帶一個空白，接在中文後面）。
    */
   private textSource(task: string, adult: boolean): TextSource {
     const settings = this.host.aiSettings(), hub = this.host.taskEnv.hub
     const name = hub.sourceNameFor(settings, task, { adult })
-    const where = adult ? '設定「成人路由」裡「成人的圖像」' : ` AI 工坊「模型與路由」裡「${this.task(task)?.name ?? task}」`
+    const general = ` AI 工坊「模型與路由」裡「${this.task(task)?.name ?? task}」`
+    const named = adult && !!settings.adult[ADULT_SOURCE_KEY[task] ?? task]
+    const where = !adult ? general : named ? '設定「成人路由」裡「成人的圖像」' : `${general}（設定「成人路由」裡「成人的圖像」沒有指定，所以照這裡）`
     return { ok: settings.ai && hub.resolve(settings, task, { adult }) !== null, name, where }
+  }
+
+  /** runTask 回 fallback（這次沒有送出或沒有結果）時的原因：現在的來源真的用不上才說「還沒設定好」，否則照實說這次沒成功（0kh）。 */
+  private fellBack(task: string, adult: boolean, label: string, out: TaskOutcome<unknown>, noSource: (src: TextSource) => string): ImageBlock {
+    const src = this.textSource(task, adult)
+    if (!src.ok) return { kind: 'no_source', reason: noSource(src) }
+    const err = out.error
+    return { kind: err?.kind ?? 'service', reason: `${label}這一次沒有成功（${src.name}）：${err?.message ?? '沒有拿到結果'}。可以按「重試」。` }
   }
 
   /**
@@ -993,12 +1005,13 @@ export class GameImages {
     const settings = this.host.aiSettings()
     if (!def) return { ok: true, positive: imagePromptFallback(input).positive }
     const src = this.textSource(IMAGE_PROMPT_TASK, adult)
-    if (!src.ok) return { ok: false, kind: 'no_source', reason: `預處理要用${src.where}的模型來源（${src.name}），還沒設定好。` }
+    const noSource = (x: TextSource): string => `預處理要用${x.where}的模型來源（${x.name}），還沒設定好。`
+    if (!src.ok) return { ok: false, kind: 'no_source', reason: noSource(src) }
     const out = await runTask(this.host.taskEnv, def, input, { settings, ...(adult ? { adult: true } : {}) }, { signal })
     this.spend(IMAGE_PROMPT_TASK, out)
     if (signal.aborted || out.error?.kind === 'cancel') return { ok: false, reason: CANCELED, kind: 'cancel' }
     if (out.status === 'done' && out.value) return { ok: true, positive: out.value.positive }
-    if (out.status === 'fallback') return { ok: false, kind: 'no_source', reason: `預處理要用${src.where}的模型來源（${src.name}），還沒設定好。` }
+    if (out.status === 'fallback') return { ok: false, ...this.fellBack(IMAGE_PROMPT_TASK, adult, '預處理', out, noSource) }
     return { ok: false, ...promptFailure(out, src) }
   }
 
@@ -1077,8 +1090,8 @@ export class GameImages {
     const def = this.task<StoryboardInput, StoryboardPlan>(STORYBOARD_TASK)
     if (!def) return { ok: false, reason: '整理分鏡失敗：沒有「紀錄插圖的分鏡」這個任務。', kind: 'service' }
     const src = this.textSource(STORYBOARD_TASK, adult)
-    const noSource = `整理插圖的分鏡要用${src.where}的模型來源（${src.name}），還沒設定好。`
-    if (!src.ok) return { ok: false, reason: noSource, kind: 'no_source' }
+    const noSource = (x: TextSource): string => `整理插圖的分鏡要用${x.where}的模型來源（${x.name}），還沒設定好。`
+    if (!src.ok) return { ok: false, reason: noSource(src), kind: 'no_source' }
     // 候選人物的描述也照路由篩：成人的事實（性別、私處、器官）只在成人的紀錄而且「身體的私密描寫」開著時進分鏡
     const cast: StoryboardInput['cast'] = reportCast(state, r).flatMap((c: CastEntry) => {
       const a = this.ask(c.subject)
@@ -1094,7 +1107,7 @@ export class GameImages {
     const out = await runTask(this.host.taskEnv, def, input, { settings: this.host.aiSettings(), ...(adult ? { adult: true } : {}) }, { signal })
     this.spend(STORYBOARD_TASK, out, r.id)
     if (signal.aborted || out.error?.kind === 'cancel') return { ok: false, reason: CANCELED, kind: 'cancel' }
-    if (out.status === 'fallback') return { ok: false, reason: noSource, kind: 'no_source' }
+    if (out.status === 'fallback') return { ok: false, ...this.fellBack(STORYBOARD_TASK, adult, '整理分鏡', out, noSource) }
     if (out.status !== 'done' || !out.value) return { ok: false, ...storyboardFailure(out, src) }
     return { ok: true, plan: out.value, notes: out.clamps.map((c) => c.notice) }
   }

@@ -303,7 +303,9 @@ describe('不變式 2326：功能發起檢定時多帶的標籤、行動種類�
     expect(src('features/security/scan.ts')).toMatch(/tags: \[SCAN_TAG\], options/)
     expect(src('features/channel/episode.ts')).toContain("show.venue === 'stage' ? ['stage'] : []")
     expect(src('features/media/publish.ts').match(/tags: \['deal', 'write'\]/g)).toHaveLength(2)
-    expect(src('features/combat/attack.ts')).toContain("['resist:suppressed', 'provoked']")
+    // 掃射的壓制檢定 0km-W1 G4 搬進核心的 run.sweepSave（內海的掃射也叫它），features/combat/attack.ts 只呼叫它；標籤改在核心檢查（舊測試掃 attack.ts，過時）
+    expect(src('core/battle/run.ts')).toContain("['resist:suppressed', 'provoked']")
+    expect(src('features/combat/attack.ts')).toContain('run.sweepSave(')
     expect(src('features/abilities/suppress.ts')).toContain("['resist:suppressed', 'provoked']")
     expect(src('features/trade/bargain.ts')).toContain('tags: [...(k.actions.get(BARGAIN_KIND)?.tags ?? [])]')
   })

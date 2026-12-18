@@ -4,6 +4,7 @@
 
 import type { Kernel } from '../../core'
 import { OWNER, sceneRawOf } from './model'
+import { cameraOn } from './watch'
 
 /** 三人以上的場也算被看著（night.ts 的 condEnv 同一條）。 */
 export const CROWD_MIN = 3
@@ -15,6 +16,6 @@ export function installSceneAudience(k: Kernel): void {
     const here = s.seats.some((x) => x.id === actor && !x.out) || s.circles.some((c) => c.people.includes(actor) && !(c.out ?? []).includes(actor))
     if (!here) return
     const crowd = s.kind !== 'solo' && s.seats.filter((y) => !y.out).length >= CROWD_MIN
-    return s.audience === true || crowd ? { tier: 0, by: OWNER } : undefined
+    return s.audience === true || cameraOn(s) || crowd ? { tier: 0, by: OWNER } : undefined
   })
 }

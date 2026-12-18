@@ -151,6 +151,7 @@
 | `signature[]` | 招牌行動的 id（`abilities.json` 裡標了 `enemy` 的項目） |
 | `ai` | `focus`、`prefer`、`mode`、`flee_below`（選填，沒寫是 0）、`morale`、`never_flee`（第 4 節）；換色的蕾絲另有 `prefer_by_color`（第 9 節） |
 | `traits` | 一定帶著的特徵；另外開戰時照 5 節擲 |
+| `tags` | 單位標籤（0km-W16）：開戰時原樣加到單位的標籤，構裝修正的 `vs` 讀它。黑蕾絲（`en_ng_lace_black`、`en_netvigil_blacklace`、`en_lace_black_veil`、`en_lace_black_vestment`）與遺魂（`en_ghost_wreck`、`en_whisper_remnant`）寫 `pleasure_foe`（快感型）；具名敵人的 `base` 指向它們就沿用。名冊的表沒有這一欄，匯入器讀 `tools/import/dict/enemy_tags.json` 照寫入 |
 | `defeat` | 打贏時主角的下場：戰敗事件或第 6 節的種類 id（可以寫陣列）、`inherit`（照同場的主人）、`none`（不打敗人）、`disconnect`（斷線，不演事件）、兩段（`{ event, then }`）；寫法見 [DATA](DATA.md) 6.2 節。不寫就用勢力的預設 |
 | `loot[]` | 掉落（第 7 節） |
 | `angel` | 天使急救的會員等級（`none`／`silver`／`gold`／`platinum`），倒下時觸發倒數（5 節） |

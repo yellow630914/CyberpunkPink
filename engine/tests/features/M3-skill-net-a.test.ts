@@ -974,14 +974,14 @@ describe('機師：守衛程式', () => {
     expect(plain).toBeGreaterThan(0)
   })
 
-  it('共鳴駕駛的內海欄標了 pending（「溢出的感載分一半給隊友」要通用的做法，ADR 0028 第九節第 3 題）：圓環上沒有、沒有修正；其餘構裝體的七筆由 M7-drone-tree 驗', () => {
+  it('共鳴駕駛的內海欄是被動的修正 hull_share（0km-W15 補上：分擔，ADR 0127；原本是 pending，ADR 0028 第九節第 3 題）：圓環上沒有、命中沒有修正、沒有 wait 的技能；其餘構裝體的七筆由 M7-drone-tree 驗，分擔的規則由 0km-W15 驗', () => {
     const ids = ['sk_pilot_resonant_pilot']
     const a = arena(setup([pilot(ids)], [lace()]))
     turnTo(a, 'a1')
     for (const id of ids) expect(ringIds(a), id).not.toContain(id)
     expect(modsOf(a, 'hit', 'a1')).toBe(0)
     const t = NET_TREES.pilot!
-    expect(t.notes.filter((n) => n.status === 'wait').map((n) => n.id).sort()).toEqual([...ids].sort())
+    expect(t.notes.filter((n) => n.status === 'wait').map((n) => n.id)).toEqual([])
   })
 })
 

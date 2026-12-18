@@ -25,7 +25,8 @@
         "ok",
         "fail",
         "first_round",
-        "not_first_round"
+        "not_first_round",
+        "fumble"
       ],
       "x-cpp": {
         "label": "什麼時候做",
@@ -36,7 +37,7 @@
       "type": "object",
       "x-cpp": {
         "label": "條件（目標）",
-        "help": "bridged、cyber、status、no_rank、rank、wounded、afterglow、tag、no_tag、persona、implant_off、cache_tag、hp_max_pct、hp_min_pct、load_max_pct、load_min_pct、status_kind、overloaded、any。",
+        "help": "bridged、cyber、status、no_rank、rank、wounded、afterglow、afterglow_max、tag、no_tag、persona、implant_off、cache_tag、hp_max_pct、hp_min_pct、load_max_pct、load_min_pct、status_kind、overloaded、any。",
         "requiredWhen": {
           "when": "absent",
           "once": "absent"

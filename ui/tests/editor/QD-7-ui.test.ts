@@ -100,7 +100,7 @@ describe('不變式 3798：失敗與有問題時面板顯示錯誤、有「請 A
     const d = startDesign(ed.view, SETTINGS)
     ed.design = {
       ...d, status: { outline: 'done', nodes: 'done', rewards: 'done' }, outcome: 'done',
-      problems: [{ problem: { level: 'error', msg: 'x', path: 'nodes', kind: 'quest', id: 'q' } as never, stage: null, line: 'WHOLE_LINE nodes：至少要有 1 筆（現在 0 筆）。' }],
+      problems: [{ problem: { level: 'error', msg: 'x', path: 'nodes', kind: 'quest', id: 'q' } as never, stage: null, line: 'WHOLE_LINE nodes：至少要有 1 筆（現在 0 筆）。', shown: 'WHOLE_LINE' }],
     }
     ed.designOpen = true
     const h = await render(pinia, QuestDesignPanel)

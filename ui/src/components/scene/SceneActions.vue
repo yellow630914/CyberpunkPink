@@ -31,10 +31,10 @@ const eng = useEngine()
 const locked = computed(() => props.playing || !!eng.judgeWhy)
 /** 這一下要不要擋：判定中說原因，動畫中靜靜地擋 */
 function guard(): boolean { if (eng.judgeWhy) { ui.toast(eng.judgeWhy, 'warn'); return true } return props.playing }
-const open = ref<'' | 'skill' | 'item' | 'switch' | 'talk' | 'move_circle' | 'call' | 'once'>(props.initial ?? '')
+const open = ref<'' | 'skill' | 'item' | 'switch' | 'talk' | 'move_circle' | 'call' | 'once' | 'unstate'>(props.initial ?? '')
 const talkText = ref('')
 
-const GROUPS = ['skill', 'item', 'switch', 'move_circle', 'call', 'once'] as const
+const GROUPS = ['skill', 'item', 'switch', 'move_circle', 'call', 'once', 'unstate'] as const
 const isGroup = (id: string): id is (typeof GROUPS)[number] => (GROUPS as readonly string[]).includes(id)
 /** 換檔在畫面上方的「同步」按鈕，行動列不重複放 */
 const shown = computed(() => props.opts.actions.filter((a) => a.id !== 'gear'))

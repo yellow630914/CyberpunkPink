@@ -34,6 +34,8 @@ import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logou
 import { outsideOptions, outsideUses, sinkBarsOf } from '../lib/outsideView'
 import { gridTokens, passerLine, personCells } from '../lib/peopleView'
 import { endLineOf, evergleamOptions, evergleamUses, withTollGate } from '../lib/evergleamView'
+import ArtBackdrop from '../components/ArtBackdrop.vue'
+import { bgUrl, netBg } from '../lib/defaultArt'
 import type { Point } from '../data/types'
 
 /**
@@ -52,6 +54,8 @@ const view = computed(() => e.net.view())
 const grid = computed(() => (view.value ? e.net.grid() : null))
 const sheet = computed(() => (view.value ? e.net.sheet() : null))
 const party = computed(() => (view.value ? e.net.party() : []))
+/** 地點背景（0kl）：子網的種類（region.id）查 lib/defaultArt；不在網內的一趟裡不鋪 */
+const artSrc = computed(() => (view.value ? bgUrl(netBg(view.value.region.id)) : null))
 /** 委託的內海面：上方放副本抬頭（0ew-7 第二部分）；自己潛進去的不放 */
 const runHead = computed(() => showRunHeadOnNet(view.value?.kind, e.commission.view()))
 
@@ -198,7 +202,8 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 </script>
 
 <template>
-  <div class="screen">
+  <div class="screen" :class="{ 'art-on': artSrc }">
+    <ArtBackdrop :src="artSrc" />
     <LiveLayer />
     <StatusBar back :title="view ? `${curtain ? `簾後館・${curtain.night.name}` : maze ? `迷宮館・${maze.name}` : `子網：${view.region.name}`}` : ended ? '離開結算' : fall ? '落幕' : '子網'" />
     <div v-if="!view && ended" class="empty panel cut pad" data-settle>

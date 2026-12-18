@@ -1258,6 +1258,20 @@
         "order": 31
       }
     },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "標籤"
+      },
+      "x-cpp": {
+        "label": "單位標籤",
+        "help": "字串的陣列：開戰時加到單位的標籤，構裝修正的 vs 讀它。例：黑蕾絲與遺魂寫 pleasure_foe（快感型）。",
+        "widget": "tags",
+        "order": 31
+      }
+    },
     "cyber": {
       "type": "array",
       "items": {
@@ -2401,6 +2415,9 @@
       "cash": false,
       "traits": [
         "et_veteran"
+      ],
+      "tags": [
+        "pleasure_foe"
       ],
       "cyber": [
         {

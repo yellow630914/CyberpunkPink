@@ -24,7 +24,7 @@ def items():
 class TestTable(unittest.TestCase):
     def test_counts(self):
         use_cons = [k for k, v in E.items() if 'use' in v and not k.startswith(('ammo_', 'tool_'))]
-        self.assertEqual(len(use_cons), 68)   # 72 件戰鬥消耗品，迴圈攝影機 2、誤報 2 寫不出 use
+        self.assertEqual(len(use_cons), 70)   # 72 件戰鬥消耗品，迴圈攝影機 2 寫不出 use（誤報 2 在 0km-FU3 補了 use：net.delay_reinforce）
         self.assertEqual(len([k for k in E if k.startswith('it_script_')]), 30)
         self.assertEqual(len([k for k in E if k.startswith('ammo_')]), 6)
         self.assertEqual([k for k in E if k.startswith('tool_medkit')], ['tool_medkit_1', 'tool_medkit_2', 'tool_medkit_3'])
@@ -35,10 +35,19 @@ class TestTable(unittest.TestCase):
             self.assertTrue(v['basis'].startswith(('5.1', '5.2', '6 節')), k)
 
     def test_unwritable_have_no_use_but_script_tag(self):
-        for k in ('it_script_loop_camera_1', 'it_script_loop_camera_2', 'it_script_false_alarm_1', 'it_script_false_alarm_2'):
+        for k in ('it_script_loop_camera_1', 'it_script_loop_camera_2'):
             self.assertNotIn('use', E[k])
             self.assertEqual(E[k]['tags'], ['script'])
             self.assertTrue(any(g[0] == 'engine-gap' for g in E[k]['gaps']))
+
+    def test_false_alarm_delays_reinforcements(self):
+        # 0km-FU3：誤報 I 晚一回合、II 晚兩回合（效果 net.delay_reinforce）；核心的 callIn 不讀，記 engine-gap
+        for g in (1, 2):
+            e = E[f'it_script_false_alarm_{g}']
+            self.assertEqual(e['use']['effects'], [{'op': 'net.delay_reinforce', 'rounds': g}])
+            self.assertEqual(e['use']['modes'], ['net'])
+            self.assertEqual(e['tags'], ['script'])
+            self.assertTrue(any(x[0] == 'engine-gap' and 'callIn' in x[2] for x in e['gaps']))
 
 
 class TestOutput(unittest.TestCase):

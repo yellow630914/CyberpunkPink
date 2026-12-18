@@ -1,4 +1,4 @@
-import type { FxSceneCue } from '@engine/src/shell/fx'
+import type { FxSceneCue } from '@engine/src'
 import type { Box, Stage } from './types'
 import { centerOf, partSel, personSel } from './types'
 

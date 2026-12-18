@@ -272,6 +272,9 @@
         "none",
         "foe",
         "ally",
+        "ally_self",
+        "ally_pinned",
+        "other",
         "unit",
         "self",
         "foe_slot",
@@ -287,6 +290,9 @@
           "none": "不指定",
           "foe": "一個敵人",
           "ally": "一個隊友",
+          "ally_self": "自己或隊友",
+          "ally_pinned": "被釘住的隊友",
+          "other": "自己以外的任何單位",
           "unit": "任一個單位",
           "self": "自己",
           "foe_slot": "敵人那一格",
@@ -296,6 +302,14 @@
           "mixed": "混合"
         },
         "order": 19
+      }
+    },
+    "adjacent": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "只能選相鄰一格的人",
+        "help": "工具用：目標只列相鄰的一格（同一邊站位差 1，對面距離不超過 2；被釘住的人不看）（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "order": 63
       }
     },
     "do": {
@@ -330,8 +344,9 @@
           "$ref": "cpp:effects",
           "x-cpp": {
             "label": "效果",
-            "help": "{ op, … } 的陣列。",
-            "dialect": "battle"
+            "help": "{ op, … } 的陣列（戰鬥效果）。",
+            "dialect": "battle",
+            "order": 20
           }
         },
         "mods": {
@@ -341,15 +356,259 @@
           },
           "x-cpp": {
             "label": "修正",
-            "help": "{ 修正的種類: 不為 0 的數字 }；種類見 mods。",
-            "widget": "json"
+            "help": "{ 修正的種類: 不為 0 的數字 }：hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
+            "widget": "json",
+            "lenient": "欄位表收任何鍵；validate 才擋不在 MOD_KINDS 裡的種類。",
+            "order": 21
+          }
+        },
+        "mod_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "修正的情境標籤",
+            "help": "mods 與 gear_mods 只在情境帶其中一個標籤時才算（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 40
+          }
+        },
+        "gear_mods": {
+          "type": "object",
+          "properties": {
+            "deep": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "full": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "依檔位的修正",
+            "help": "{ deep?, full? }：看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 41
+          }
+        },
+        "vs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "對手的單位標籤",
+            "help": "對手有其中一個標籤才算（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 43
+          }
+        },
+        "subnet": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "子網",
+            "help": "戰場在這個子網才算（字串或字串陣列）（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 44
+          }
+        },
+        "start_status": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "x-cpp": {
+            "label": "開打時掛的狀態",
+            "help": "狀態 id 或 { status, turns? }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 45
+          }
+        },
+        "on_attack": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "攻擊之後",
+            "help": "效果陣列（可帶 if、vs、subnet、when_tags）（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 46
+          }
+        },
+        "on_turn_start": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "每回合開始",
+            "help": "效果陣列（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 47
+          }
+        },
+        "on_overload": {
+          "type": [
+            "array",
+            "object"
+          ],
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "過載之後",
+            "help": "效果陣列，或 { once?, do }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 48
+          }
+        },
+        "on_activate": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "構裝體啟動時",
+            "help": "效果陣列（只有構裝體）（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 49
+          }
+        },
+        "unit_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "單位標籤",
+            "help": "用得上時單位多帶的標籤（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 50
+          }
+        },
+        "area": {
+          "type": "object",
+          "properties": {
+            "cells": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 3
+            }
+          },
+          "x-cpp": {
+            "label": "範圍",
+            "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 51
+          }
+        },
+        "jam_immune": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "不被停用武器擋住",
+            "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "order": 52
+          }
+        },
+        "watched": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "有人在看才算修正",
+            "help": "mods 與 gear_mods 只在有人在看（直播中、舞台上、人群中）時才算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 60
+          }
+        },
+        "mods_always": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "主動工具的修正也裝著就算",
+            "help": "只有工具能寫：不是被動的工具，這一塊的 mods 也裝著就算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 61
+          }
+        },
+        "trace_half": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "追蹤度上升減半的區",
+            "help": "戰場的區（subnet、wreck、deep……）是其中一個時，追蹤度的上升減半（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 62
+          }
+        },
+        "jam_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "干擾停用幾回合",
+            "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "order": 53
+          }
+        },
+        "jam_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "干擾一次停用幾類",
+            "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "order": 54
+          }
+        },
+        "vs_overlay": {
+          "type": "object",
+          "properties": {
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "wall",
+                  "node"
+                ]
+              }
+            },
+            "cover_mult": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "x-cpp": {
+            "label": "打防火牆的遮蔽倍率",
+            "help": "{ kinds?, cover_mult }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 55
           }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
         "label": "進階（II 級以上）",
-        "help": "{ do?, mods? }（或 null）。",
+        "help": "{ do?, mods?, … }（或 null）：基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
         "widget": "json",
         "order": 22
       }
@@ -364,8 +623,9 @@
           "$ref": "cpp:effects",
           "x-cpp": {
             "label": "效果",
-            "help": "{ op, … } 的陣列。",
-            "dialect": "battle"
+            "help": "{ op, … } 的陣列（戰鬥效果）。",
+            "dialect": "battle",
+            "order": 20
           }
         },
         "mods": {
@@ -375,15 +635,259 @@
           },
           "x-cpp": {
             "label": "修正",
-            "help": "{ 修正的種類: 不為 0 的數字 }；種類見 mods。",
-            "widget": "json"
+            "help": "{ 修正的種類: 不為 0 的數字 }：hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
+            "widget": "json",
+            "lenient": "欄位表收任何鍵；validate 才擋不在 MOD_KINDS 裡的種類。",
+            "order": 21
+          }
+        },
+        "mod_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "修正的情境標籤",
+            "help": "mods 與 gear_mods 只在情境帶其中一個標籤時才算（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 40
+          }
+        },
+        "gear_mods": {
+          "type": "object",
+          "properties": {
+            "deep": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "full": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "依檔位的修正",
+            "help": "{ deep?, full? }：看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 41
+          }
+        },
+        "vs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "對手的單位標籤",
+            "help": "對手有其中一個標籤才算（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 43
+          }
+        },
+        "subnet": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "子網",
+            "help": "戰場在這個子網才算（字串或字串陣列）（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 44
+          }
+        },
+        "start_status": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ]
+          },
+          "x-cpp": {
+            "label": "開打時掛的狀態",
+            "help": "狀態 id 或 { status, turns? }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 45
+          }
+        },
+        "on_attack": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "攻擊之後",
+            "help": "效果陣列（可帶 if、vs、subnet、when_tags）（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 46
+          }
+        },
+        "on_turn_start": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "每回合開始",
+            "help": "效果陣列（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 47
+          }
+        },
+        "on_overload": {
+          "type": [
+            "array",
+            "object"
+          ],
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "過載之後",
+            "help": "效果陣列，或 { once?, do }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 48
+          }
+        },
+        "on_activate": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "構裝體啟動時",
+            "help": "效果陣列（只有構裝體）（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 49
+          }
+        },
+        "unit_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "單位標籤",
+            "help": "用得上時單位多帶的標籤（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 50
+          }
+        },
+        "area": {
+          "type": "object",
+          "properties": {
+            "cells": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 3
+            }
+          },
+          "x-cpp": {
+            "label": "範圍",
+            "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 51
+          }
+        },
+        "jam_immune": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "不被停用武器擋住",
+            "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "order": 52
+          }
+        },
+        "watched": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "有人在看才算修正",
+            "help": "mods 與 gear_mods 只在有人在看（直播中、舞台上、人群中）時才算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 60
+          }
+        },
+        "mods_always": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "主動工具的修正也裝著就算",
+            "help": "只有工具能寫：不是被動的工具，這一塊的 mods 也裝著就算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "order": 61
+          }
+        },
+        "trace_half": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "追蹤度上升減半的區",
+            "help": "戰場的區（subnet、wreck、deep……）是其中一個時，追蹤度的上升減半（0km-FU3；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 62
+          }
+        },
+        "jam_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "干擾停用幾回合",
+            "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "order": 53
+          }
+        },
+        "jam_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "干擾一次停用幾類",
+            "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "order": 54
+          }
+        },
+        "vs_overlay": {
+          "type": "object",
+          "properties": {
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "wall",
+                  "node"
+                ]
+              }
+            },
+            "cover_mult": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "x-cpp": {
+            "label": "打防火牆的遮蔽倍率",
+            "help": "{ kinds?, cover_mult }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 55
           }
         }
       },
       "additionalProperties": false,
       "x-cpp": {
         "label": "終極（IV 級以上）",
-        "help": "{ do?, mods? }（或 null）。",
+        "help": "{ do?, mods?, … }（或 null）：基本之外疊加的差額；可用的鍵見 DATA 7.3「構裝的新鍵」。",
         "widget": "json",
         "order": 23
       }
@@ -510,6 +1014,31 @@
             "label": "特性",
             "help": "字串的陣列。"
           }
+        },
+        "do": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "命中時的效果"
+          }
+        },
+        "area": {
+          "type": "object",
+          "properties": {
+            "cells": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 3
+            }
+          },
+          "x-cpp": {
+            "label": "範圍",
+            "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+            "widget": "json",
+            "order": 51
+          }
         }
       },
       "required": [
@@ -565,10 +1094,20 @@
       },
       "x-cpp": {
         "label": "管理行動的數字",
-        "help": "駭入程式用（ITEMS 11.5 節）：{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，管理行動是 wall、breach、cut、seize、crack、wipe、mark；數字可以寫成陣列（照構裝的等級挑）。netcombat 讀。",
+        "help": "駭入程式用（ITEMS 11.5 節）：{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，管理行動是 wall、breach、cut、seize、crack、wipe、mark，加上 rewrite、scramble（新的管理行動：裝著的程式寫了名字才有，0km-W4）；數字可以寫成陣列（照構裝的等級挑）。netcombat 讀。",
         "widget": "json",
         "lenient": "validate 不查 admin；netcombat 讀的時候把壞的當沒有。",
         "order": 30
+      }
+    },
+    "gate_pass": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "過閘門等級",
+        "help": "戰鬥外用掉一個就過一道這個等級的網的閘門，不必檢定（後門鑰匙；0km-W12）；用掉就從背包拿掉。只有後門鑰匙這一類要寫。",
+        "order": 32
       }
     },
     "desc": {
@@ -578,6 +1117,264 @@
         "help": "這一件做什麼、有什麼效果，短句。背包與構裝槽點開時顯示。",
         "widget": "longtext",
         "order": 31
+      }
+    },
+    "mod_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "修正的情境標籤",
+        "help": "mods 與 gear_mods 只在情境帶其中一個標籤時才算（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 40
+      }
+    },
+    "gear_mods": {
+      "type": "object",
+      "properties": {
+        "deep": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "full": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "依檔位的修正",
+        "help": "{ deep?, full? }：看現在的檔位，deep 在深檔與全檔都算，full 在全檔再加上去（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 41
+      }
+    },
+    "min_gear": {
+      "type": "string",
+      "enum": [
+        "deep",
+        "full"
+      ],
+      "x-cpp": {
+        "label": "最低檔位",
+        "help": "只有基本的一塊；檔位不夠時這件灰掉（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "labels": {
+          "deep": "深檔以上",
+          "full": "全檔"
+        },
+        "order": 42
+      }
+    },
+    "vs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "對手的單位標籤",
+        "help": "對手有其中一個標籤才算（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 43
+      }
+    },
+    "subnet": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "x-cpp": {
+        "label": "子網",
+        "help": "戰場在這個子網才算（字串或字串陣列）（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 44
+      }
+    },
+    "start_status": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "object"
+        ]
+      },
+      "x-cpp": {
+        "label": "開打時掛的狀態",
+        "help": "狀態 id 或 { status, turns? }（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 45
+      }
+    },
+    "on_attack": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "攻擊之後",
+        "help": "效果陣列（可帶 if、vs、subnet、when_tags）（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 46
+      }
+    },
+    "on_turn_start": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "每回合開始",
+        "help": "效果陣列（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 47
+      }
+    },
+    "on_overload": {
+      "type": [
+        "array",
+        "object"
+      ],
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "過載之後",
+        "help": "效果陣列，或 { once?, do }（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 48
+      }
+    },
+    "on_activate": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "構裝體啟動時",
+        "help": "效果陣列（只有構裝體）（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 49
+      }
+    },
+    "unit_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "單位標籤",
+        "help": "用得上時單位多帶的標籤（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 50
+      }
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 3
+        }
+      },
+      "x-cpp": {
+        "label": "範圍",
+        "help": "{ cells: 2 或 3 }（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 51
+      }
+    },
+    "jam_immune": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "不被停用武器擋住",
+        "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "order": 52
+      }
+    },
+    "watched": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "有人在看才算修正",
+        "help": "mods 與 gear_mods 只在有人在看（直播中、舞台上、人群中）時才算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "order": 60
+      }
+    },
+    "mods_always": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "主動工具的修正也裝著就算",
+        "help": "只有工具能寫：不是被動的工具，這一塊的 mods 也裝著就算（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "order": 61
+      }
+    },
+    "trace_half": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "追蹤度上升減半的區",
+        "help": "戰場的區（subnet、wreck、deep……）是其中一個時，追蹤度的上升減半（0km-FU3；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 62
+      }
+    },
+    "jam_turns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "干擾停用幾回合",
+        "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "order": 53
+      }
+    },
+    "jam_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "干擾一次停用幾類",
+        "help": "（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "order": 54
+      }
+    },
+    "vs_overlay": {
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "wall",
+              "node"
+            ]
+          }
+        },
+        "cover_mult": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "x-cpp": {
+        "label": "打防火牆的遮蔽倍率",
+        "help": "{ kinds?, cover_mult }（0km-W5；DATA 7.3「構裝的新鍵」）",
+        "widget": "json",
+        "order": 55
       }
     }
   },
@@ -638,6 +1435,65 @@
         ],
         "mods": {
           "hit": 1
+        },
+        "mod_tags": [
+          "pin"
+        ],
+        "gear_mods": {
+          "deep": {
+            "armor": 1
+          },
+          "full": {
+            "armor": 1
+          }
+        },
+        "vs": [
+          "pleasure_foe"
+        ],
+        "subnet": "nightingale",
+        "start_status": [
+          "marked"
+        ],
+        "on_attack": [
+          {
+            "op": "net.trace",
+            "amount": 1,
+            "who": "self",
+            "if": "hit"
+          }
+        ],
+        "on_turn_start": [
+          {
+            "op": "vent",
+            "amount": 1,
+            "who": "self"
+          }
+        ],
+        "on_overload": {
+          "once": true,
+          "do": [
+            {
+              "op": "net.ram",
+              "amount": "spent",
+              "who": "self"
+            }
+          ]
+        },
+        "unit_tags": [
+          "no_pin"
+        ],
+        "area": {
+          "cells": 2
+        },
+        "jam_immune": true,
+        "jam_turns": 2,
+        "jam_count": 2,
+        "vs_overlay": {
+          "kinds": [
+            "wall",
+            "node"
+          ],
+          "cover_mult": 2
         }
       },
       "ultimate": {
@@ -649,8 +1505,127 @@
         ],
         "mods": {
           "dice": 1
+        },
+        "mod_tags": [
+          "pin"
+        ],
+        "gear_mods": {
+          "deep": {
+            "armor": 1
+          },
+          "full": {
+            "armor": 1
+          }
+        },
+        "vs": [
+          "pleasure_foe"
+        ],
+        "subnet": "nightingale",
+        "start_status": [
+          "marked"
+        ],
+        "on_attack": [
+          {
+            "op": "net.trace",
+            "amount": 1,
+            "who": "self",
+            "if": "hit"
+          }
+        ],
+        "on_turn_start": [
+          {
+            "op": "vent",
+            "amount": 1,
+            "who": "self"
+          }
+        ],
+        "on_overload": {
+          "once": true,
+          "do": [
+            {
+              "op": "net.ram",
+              "amount": "spent",
+              "who": "self"
+            }
+          ]
+        },
+        "unit_tags": [
+          "no_pin"
+        ],
+        "area": {
+          "cells": 2
+        },
+        "jam_immune": true,
+        "jam_turns": 2,
+        "jam_count": 2,
+        "vs_overlay": {
+          "kinds": [
+            "wall",
+            "node"
+          ],
+          "cover_mult": 2
         }
-      }
+      },
+      "mod_tags": [
+        "pin"
+      ],
+      "gear_mods": {
+        "deep": {
+          "armor": 1
+        },
+        "full": {
+          "armor": 1
+        }
+      },
+      "vs": [
+        "pleasure_foe"
+      ],
+      "subnet": "nightingale",
+      "start_status": [
+        "marked"
+      ],
+      "on_attack": [
+        {
+          "op": "net.trace",
+          "amount": 1,
+          "who": "self",
+          "if": "hit"
+        }
+      ],
+      "on_turn_start": [
+        {
+          "op": "vent",
+          "amount": 1,
+          "who": "self"
+        }
+      ],
+      "on_overload": {
+        "once": true,
+        "do": [
+          {
+            "op": "net.ram",
+            "amount": "spent",
+            "who": "self"
+          }
+        ]
+      },
+      "unit_tags": [
+        "no_pin"
+      ],
+      "area": {
+        "cells": 2
+      },
+      "jam_immune": true,
+      "jam_turns": 2,
+      "jam_count": 2,
+      "vs_overlay": {
+        "kinds": [
+          "wall",
+          "node"
+        ],
+        "cover_mult": 2
+      },
+      "min_gear": "deep"
     },
     {
       "id": "cs_probe_1",
@@ -689,7 +1664,16 @@
         "cover_mult": 0,
         "traits": [
           "melee"
-        ]
+        ],
+        "do": [
+          {
+            "op": "net.pin",
+            "auto": true
+          }
+        ],
+        "area": {
+          "cells": 2
+        }
       },
       "needs": [
         "sync>=3"
@@ -699,7 +1683,32 @@
       "guard": 1,
       "traits": [
         "no_move"
-      ]
+      ],
+      "on_activate": [
+        {
+          "op": "live.heat",
+          "amount": 3,
+          "who": "self"
+        }
+      ],
+      "advanced": {
+        "on_activate": [
+          {
+            "op": "live.heat",
+            "amount": 3,
+            "who": "self"
+          }
+        ]
+      },
+      "ultimate": {
+        "on_activate": [
+          {
+            "op": "live.heat",
+            "amount": 3,
+            "who": "self"
+          }
+        ]
+      }
     },
     {
       "id": "cs_mop_9",
@@ -712,6 +1721,72 @@
         "wipe": {
           "amount": 8
         }
+      }
+    },
+    {
+      "id": "cs_backdoor_key_1",
+      "class": "tool",
+      "name": "構裝「後門鑰匙」",
+      "series": "cs_backdoor_key",
+      "grade": 1,
+      "legal": "banned",
+      "ram": 2,
+      "ap": 1,
+      "gate_pass": 1
+    },
+    {
+      "id": "cs_restore_9",
+      "class": "tool",
+      "name": "構裝「還原點」",
+      "series": "cs_restore",
+      "grade": 3,
+      "legal": "banned",
+      "ram": 2,
+      "ap": 1,
+      "target": "ally_self",
+      "adjacent": true,
+      "do": [
+        {
+          "op": "net.cover_reset",
+          "who": "target"
+        }
+      ],
+      "mods": {
+        "save": 2
+      },
+      "mod_tags": [
+        "unplug"
+      ],
+      "mods_always": true,
+      "watched": true,
+      "trace_half": [
+        "wreck"
+      ],
+      "advanced": {
+        "mods": {
+          "save": 1
+        },
+        "mod_tags": [
+          "unplug"
+        ],
+        "mods_always": true,
+        "watched": true,
+        "trace_half": [
+          "deep"
+        ]
+      },
+      "ultimate": {
+        "mods": {
+          "save": 1
+        },
+        "mod_tags": [
+          "unplug"
+        ],
+        "mods_always": true,
+        "watched": true,
+        "trace_half": [
+          "deep"
+        ]
       }
     }
   ]

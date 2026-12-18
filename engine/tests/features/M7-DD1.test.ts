@@ -617,9 +617,9 @@ describe('2468 資料與欄位表', () => {
   const rows = realStatuses as Rec[]
   const read = (path: string): Rec => JSON.parse(readFileSync(fileURLToPath(new URL(`../../data/schemas/${path}`, import.meta.url)), 'utf8'))
 
-  it('「2468」流血、燃燒最多疊 3 層（照層數乘）；其餘的狀態不疊', () => {
-    expect(rows.filter((r) => r.stacks_max !== undefined).map((r) => [r.id, r.stacks_max])).toEqual([['bleeding', 3], ['burning', 3]])
-    for (const r of rows.filter((x) => x.stacks_max !== undefined)) expect(r.desc, r.id).toMatch(/3 層/)
+  it('「2468」流血、燃燒最多疊 3 層（照層數乘）；其餘的狀態不疊（0km-W1 的脫殼 shell_off 最多 4 層，dev/work/0km-plan.md 第 4 節 S29）', () => {
+    expect(rows.filter((r) => r.stacks_max !== undefined).map((r) => [r.id, r.stacks_max])).toEqual([['bleeding', 3], ['burning', 3], ['shell_off', 4]])
+    for (const r of rows.filter((x) => x.stacks_max !== undefined)) expect(r.desc, r.id).toMatch(new RegExp(`${r.stacks_max} 層`))
     const a = arena(duel([me()], [them(), them()]), [TEST_COMBAT], (k) => k.content.load('battle_status', rows))
     const run = a.run(dice(1, 2, 3, 4, 5, 6))
     const f = a.foe(1)

@@ -63,20 +63,35 @@ export const AXIS_NAME: Record<Axis, string> = { relation: '關係', sense: '感
  *   no_intimacy_anchor 成人場景結算的沉溺變化是負的就改成 0（單位標籤，features/scene 讀）
  *   afterglow_none     餘韻的正面效果一律不算（單位標籤；核心的 afterglowPer 讀，優先於 afterglow_double；ADR 0061）
  *   partner_overload   搭檔過載時，自己的感載加上自己感載上限的一半（無條件捨去），不連鎖（戰鬥掛點 overload；要寫 target）
+ * 0km-W11 加兩個（dev/work/0km-plan.md 3.7、3.25 與附錄 C）：
+ *   partner_down       指定的人倒下（out 的 down、burnout）時，自己下一回合少 1 點行動點（給自己戰鬥狀態 ap_minus_1；忠犬原型的反面）
+ *   partner_lost       指定的人離開名冊、原因是忠誠太低（「背叛」的近似）時，沉溺一次大漲 PARTNER_LOST_SINK 點（忠犬的反面；沒有「死亡」這種事，只有這一條路）
  * M7-small-5（dev/adr/0060 第四節）：sink_weekly 改成一筆 { stat: 'sink_weekly_gain', amount: 1 }（每週一沉溺加這個衍生數值的量）；
  *   「沉溺每週 +2」寫 cons { stat: 'sink_weekly_gain', amount: 2 }，「裝著時沉溺的下限 +2」寫 cons { stat: 'sink_floor', amount: 2 }（裝上去時沉溺抬到新的下限）。
  */
-export const FLAGS = ['no_load_decay', 'sink_weekly', 'sink_resist', 'no_full_sync', 'afterglow_double', 'hp_to_load', 'fame_double', 'guard_target', 'no_intimacy_anchor', 'afterglow_none', 'partner_overload'] as const
+export const FLAGS = ['no_load_decay', 'sink_weekly', 'sink_resist', 'no_full_sync', 'afterglow_double', 'hp_to_load', 'fame_double', 'guard_target', 'no_intimacy_anchor', 'afterglow_none', 'partner_overload', 'partner_down', 'partner_lost'] as const
 export type TuningFlag = (typeof FLAGS)[number]
 export const isFlag = (v: unknown): v is TuningFlag => (FLAGS as readonly unknown[]).includes(v)
 /** 反面的開關：requires 不成立（裝不穩）也照算。其餘是正面的開關，裝不穩就不算。 */
-export const NEGATIVE_FLAGS: readonly TuningFlag[] = ['no_load_decay', 'sink_weekly', 'no_full_sync', 'fame_double', 'no_intimacy_anchor', 'afterglow_none', 'partner_overload']
+export const NEGATIVE_FLAGS: readonly TuningFlag[] = ['no_load_decay', 'sink_weekly', 'no_full_sync', 'fame_double', 'no_intimacy_anchor', 'afterglow_none', 'partner_overload', 'partner_down', 'partner_lost']
 /** 要寫 target 才有意義的開關（對那一槽指定的人）。 */
-export const TARGET_FLAGS: readonly TuningFlag[] = ['guard_target', 'partner_overload']
+export const TARGET_FLAGS: readonly TuningFlag[] = ['guard_target', 'partner_overload', 'partner_down', 'partner_lost']
 export const FLAG_NAME: Record<TuningFlag, string> = {
   no_load_decay: '感載不自然消退', sink_weekly: '沉溺每週 +1', sink_resist: '沉溺每次上升 −1', no_full_sync: '開不了全檔', afterglow_double: '餘韻的正面效果加倍', hp_to_load: '受到的生命傷害有兩成改成感載',
   fame_double: '豔名的上升加倍', guard_target: '每一輪替指定的人擋傷害', no_intimacy_anchor: '親密關係不降低沉溺', afterglow_none: '餘韻沒有正面效果', partner_overload: '搭檔過載時自己也受一半',
+  partner_down: '搭檔倒下時自己下一回合少 1 點行動點', partner_lost: '搭檔背叛離開時沉溺大漲',
 }
+/** 搭檔倒下時給自己的戰鬥狀態（data/rules/battle_statuses.json：下一回合少 1 點行動點）。 */
+export const PARTNER_DOWN_STATUS = 'ap_minus_1'
+/** 算「倒下」的退出方式（核心 out 掛點的 how）：生命歸零（down）與昏過去（burnout）；制伏、投降、逃走、被帶走都不算。 */
+export const PARTNER_DOWN_HOWS: readonly string[] = ['down', 'burnout']
+/** partner_lost：沉溺大漲幾點（暫定，平衡時再看）。 */
+export const PARTNER_LOST_SINK = 20
+/** partner_lost 看的離開名冊報告（features/roster 的 roster.leave，outcome.result 是原因）與算「背叛」的原因。 */
+export const ROSTER_LEAVE_ACTION = 'roster.leave'
+export const PARTNER_LOST_REASON = 'loyalty'
+/** partner_lost 的報告 action。 */
+export const LOST_ACTION = 'tuning.lost'
 /** 衍生數值：豔名每一次上升多幾成（百分點；features/lewd 定義與讀）。 */
 export const FAME_GAIN_STAT = 'fame_gain_pct'
 
@@ -374,4 +389,4 @@ export function requiresText(k: Pick<Kernel, 'content'>, entry: TuningEntry): st
 }
 
 /** 正的那一筆嗎（裝不穩時不算的是這些）：amount 為正的，或加標籤的 unit_tag。 */
-export const isPositiveEffect = (e: PassiveEffect): boolean => ('unit_tag' in e ? true : (e as { amount: number }).amount > 0)
+export const isPositiveEffect = (e: PassiveEffect): boolean => ('unit_tag' in e || 'battle_status' in e ? true : (e as { amount: number }).amount > 0)

@@ -17,7 +17,7 @@ import type { ParamField } from '../../lib/routeView'
 const ws = useWorkshop()
 const eng = useEngine()
 const st = useSettings()
-const rows = computed(() => routeRows(ws.ctx, st.s))
+const rows = computed(() => routeRows(ws.ctx, st.s, (id) => eng.ai.defaultSource(id)))
 const names = computed(() => eng.aiSources.map((s) => s.name))
 const choices = (current: string | undefined): string[] => (current && !names.value.includes(current) ? [...names.value, current] : names.value)
 const providerOf = (source: string, fallbackName: string): ProviderId | null => eng.aiSources.find((s) => s.name === (source || fallbackName))?.provider ?? null

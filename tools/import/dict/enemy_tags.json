@@ -1,0 +1,70 @@
+{
+  "_meta": {
+    "name": "enemy_tags",
+    "purpose": "敵人的 tags（單位標籤）：構裝修正的 vs 讀它。ENEMY_ROSTER 的表沒有這一欄，所以用字典對照，轉換時照寫入 enemy.tags（不改其他欄位）。",
+    "origin": "dev/work/0km-plan.md G9（對特定目標）與 3.15（聖歌：對快感型的敵人〔黑蕾絲、遺魂〕傷害骰 +1）；使用者已核准。",
+    "note": "pleasure_foe = 快感型：攻擊是快感傷害的黑蕾絲（含黑色的變種）與遺魂類。具名敵人若 base 指向它們會沿用（mergeBase）。"
+  },
+  "entries": {
+    "en_ng_lace_black": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 黑蕾絲（en_ng_lace_black）"
+    },
+    "en_netvigil_blacklace": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 黑蕾絲（en_netvigil_blacklace）"
+    },
+    "en_lace_black_veil": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 黑蕾絲・面紗（en_lace_black_veil）"
+    },
+    "en_lace_black_vestment": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 黑蕾絲・祭衣（en_lace_black_vestment）"
+    },
+    "en_whisper_remnant": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 聖堂養的遺魂（en_whisper_remnant）"
+    },
+    "en_ghost_wreck": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 遺魂（en_ghost_wreck）"
+    },
+    "en_nc_lace_flux_black": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 流形蕾絲・黑（en_nc_lace_flux_black）；黑色蕾絲／遺魂類，攻擊是快感（總指揮 2026-12-18 補）"
+    },
+    "en_lace_gatekeeper_black": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 閘門守衛・黑（en_lace_gatekeeper_black）；黑色蕾絲／遺魂類，攻擊是快感（總指揮 2026-12-18 補）"
+    },
+    "en_lace_wild_veil": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 舊紗（en_lace_wild_veil）；黑色蕾絲／遺魂類，攻擊是快感（總指揮 2026-12-18 補）"
+    },
+    "en_ghost_imprint": {
+      "tags": [
+        "pleasure_foe"
+      ],
+      "src": "ENEMY_ROSTER.md 印記（en_ghost_imprint）；黑色蕾絲／遺魂類，攻擊是快感（總指揮 2026-12-18 補）"
+    }
+  }
+}

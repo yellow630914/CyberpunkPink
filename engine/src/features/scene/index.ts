@@ -44,20 +44,20 @@
 // 外面來的東西（SceneEnv）：dice、moves（外殼從 scene_turn 拿到的某個人這一步的一串行動）、talk（scene_talk 的結果）、gears（每個人這一步換到哪一檔；partner_gear 是舊的鍵）、
 //   closing（結束時 AI 的收尾結果：sink、tendency、sex_record、relate；程式驗過才用，AI 關著就全照規則；M4-scene-close，結算的細節在 close.ts 與 end.ts）。
 
-import type { ActorId, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear } from '../../core'
-import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, isRecord, syncGearIndex } from '../../core'
+import type { ActorId, Condition, ContentEntry, Feature, GameState, Kernel, Origin, PassiveEffect, ReportDraft, SyncGear, TimelineBeat } from '../../core'
+import { ActionBlocked, ContentError, FOLD_OP, SYNC_DEEP_TAG, clamp, clone, formatCtx, isRecord, syncGearIndex } from '../../core'
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 import type { ActivityDef } from '../../core'
 import type { Closing } from './close'
-import { endDraft, logBeats, sceneDraft, stepDraft } from './end'
+import { endDraft, logBeats, mountChanges, sceneDraft, stepDraft, trackChanges } from './end'
 export { AMNESIA_RESIDUE } from './end'
 import type { CircleRec, Dice, Goal, Nature, PositionEntry, Role, SceneKind, SceneMode, SceneRaw, Who } from './model'
 import {
   ACTIVITY, EXT, USES_MAX, FIT_START_STAT, LEAD_STAT, GENDER_FILTER, GOALS, GOAL_NAME, LAYERS, NATURES, NET_ACTIVITIES, NATURE_FILTER, NATURE_NAME, NTR_FILTER, OWNER, POSITION_KIND, ROLES, ROLE_NAME, RULE_KIND, SKILL_KIND, SOLO_POSE_KIND, beat,
-  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
+  genderIn, hasTendencyTag, isGoal, isMode, isNature, isRole, itemSceneProblems, allPositions, defaultPosition, openingFit, openingInit, openingPace, openingPositionOf, startPositionOf, bodyOf, partsOf, positionProblems, readSceneDef, ruleProblems, sceneModeOf, sceneRawOf, sceneRules, sexRecordOf, skillProblems, soloPoseProblems, soloPoses, startGear, tendencyTagIds,
 } from './model'
 import type { RevealView } from './night'
-import { RESONANCE_KIND, condEnv, resonanceOf, resonanceProblems, revealFor } from './night'
+import { RESONANCE_KIND, condEnv, itemPassiveProblems, resonanceOf, resonanceProblems, revealFor } from './night'
 import { PLACE_KINDS, SCENE_CONDS, inferPlaceKind, SCENE_COND_TEXT, sceneCondHolds, sceneCondProblems, sceneVsDelegate, useOfScene } from './skills'
 import type { SceneInput, TalkEnv } from './play'
 import { MAX_MOVES, Play, diceOf, inputProblem } from './play'
@@ -65,13 +65,17 @@ import { sceneWindow } from './window'
 import { watchedNow } from './watch'
 import { installSceneAudience } from './audience'
 import { goalSourceOf, introOf } from './intro'
+import { grantsOf } from './mount'
 export type { SceneIntro } from './intro'
 export { INTRO_WEAR_MAX, causeText, goalSourceOf, introOf } from './intro'
 
 export * from './model'
+export type { MountInfo, MountRec } from './mount'
+export { MOUNT_EXT, UNMOUNT_MINUTES, carriedMounts, grantsOf, liveMounts, mountInfos, unmountBlock, unmountDraft } from './mount'
 export type { SceneWindow, SceneWindowAnswer } from './window'
 export { sceneWindow } from './window'
-export { watchedNow } from './watch'
+export { cameraOn, recordingNow, watchedNow } from './watch'
+export type { WatchScene } from './watch'
 export type { Closing, SinkKind, SinkPlan, BridgeParam } from './close'
 export { SINK_KINDS, bridgeParamOf } from './close'
 export type { Resonance, RevealView } from './night'
@@ -376,6 +380,9 @@ const needScene = (state: GameState): SceneRaw => {
   return s
 }
 
+/** 開場預裝（掛載接回）留下的拍子：只有它們收進開場的報告。 */
+const preBeats = (p: Play): TimelineBeat[] => p.beats.filter((b) => b.tag === 'mount.pre')
+
 function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin): ReportDraft[] {
   const r = startProblems(k, state, setup)
   if (!r.parsed) throw new ActionBlocked(r.problems.join(''))
@@ -413,18 +420,21 @@ function startScene(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   if (solo) {
     const pose = startPositionOf(p.poses, o.start) ?? p.poses[0]!
     p.enterPose(pose)
+    p.attachCarried(p.ids) // 預裝（0kn-S4）
     const text = `你獨自進入了這一場（${o.place ? `${o.place}，` : ''}${pose.name}）。`
-    return [sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { nature: o.nature, position: pose.id, solo: true, audience: o.audience === true })], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }], 'start', text)]
+    return [sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { nature: o.nature, position: pose.id, solo: true, audience: o.audience === true }), ...preBeats(p)], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }, ...(preBeats(p).length > 0 ? trackChanges(p, false) : []), ...mountChanges(p, false)], 'start', text)]
   }
   // 起始的體位（0bv）：資料寫了（id 或體位名）、人數對得上、內容篩選沒關掉就照它開，不要求學過；沒寫（或不能用）照 defaultPosition 挑：
   // 全圈都會的基本體位優先，其次主角會的，再其次這個人數的任何一個（開場沒有玩家主動選的體位，不能因為沒人會而開不起來；startProblems 已確認至少有一個）
   const start = openingPositionOf(k, state, p.ids.length, o.start) ?? defaultPosition(k, state, p.ids, o.pc)!
   p.enter(start, p.decider())
+  // 預裝（0kn-S4）：帶出場的掛載自動接回（算用出一次、0 行動點）
+  p.attachCarried(p.ids)
   // 開場的交代（0o）：第一句和原本的開場一句逐字相同，後面接地點、起因、體位與穿著、主動權、還沒碰到彼此（程式組字；資料不夠就退回簡短版）
   const intro = introOf(p)!
   p.s.intro = intro
   const text = intro.text
-  const d = sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { with: o.seated[0], nature: o.nature, position: start.id, ...(o.seated.length > 1 ? { people: o.seated } : {}), ...(r.summary?.reveal ? { reveal: r.summary.reveal } : {}) })], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }], 'start', text)
+  const d = sceneDraft(state, p, 'scene.start', [beat(o.pc, text, 'scene.start', { with: o.seated[0], nature: o.nature, position: start.id, ...(o.seated.length > 1 ? { people: o.seated } : {}), ...(r.summary?.reveal ? { reveal: r.summary.reveal } : {}) }), ...preBeats(p)], [{ op: 'uid', advance: 1 }, { op: 'ext', key: EXT, value: clone(p.s) }, ...(preBeats(p).length > 0 ? trackChanges(p, false) : []), ...mountChanges(p, false)], 'start', text)
   return [d]
 }
 
@@ -820,6 +830,9 @@ export const sceneFeature: Feature = {
       return { changes: d.changes.filter((c) => c.op !== FOLD_OP), lines: d.narration?.results ?? [], launch: d.launch ?? [], ...(d.rewind ? { rewind: d.rewind } : {}) }
     })
 
+    // 掛點 scene.grants（0kn-S4）：身上掛著的東西（掛載）給的標籤；gear 的 wearing 與 cyberware 的 beast 問，場景回答
+    k.hooks.on('scene.grants', OWNER, ({ state, actor }) => grantsOf(k, state, actor))
+
     // 回到快照之後性經歷留著（工單；AI_TASKS 第 1 節：場景之後的紀錄不隨回退消失）
     k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => {
       const out = []
@@ -842,13 +855,37 @@ export const sceneFeature: Feature = {
       else for (const pos of r.def.positions ?? []) if (!positions.has(pos)) problems.push(`${kind}/${id}：scene.positions 查不到體位 ${pos}`)
     }
     // 物品的 scene 欄位（核心的 item 種類不認得它，這裡補查）
-    for (const e of k.content.list('item')) if (e.scene !== undefined) check('item', e.id, e.scene, true)
-    // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；只有成人道具（有 scene）能寫
+    for (const e of k.content.list('item')) {
+      if (e.scene === undefined) continue
+      // 不建立連接的用法（use: item、active；0kn-S2）照夜課的 readUseDef 查；連接照舊
+      if (useOfScene(e.scene) !== 'link') problems.push(...itemSceneProblems(e.scene).map((x) => `item/${e.id}：${x}`))
+      else check('item', e.id, e.scene, true)
+    }
+    // 飾品與預裝道具的場景被動 scene_passive 與穿孔的 part_sense（0kn-S3）
+    for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) problems.push(...itemPassiveProblems(e).map((x) => `item/${e.id}：${x}`))
+    // 掛載的鑰匙（0kn-S4）：scene.mount.key 要查得到那一件物品
+    for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {
+      const m = isRecord(e.scene) && isRecord(e.scene.mount) ? e.scene.mount : null
+      if (m && typeof m.key === 'string' && m.key.trim() && !k.content.get('item', m.key)) problems.push(`item/${e.id}：scene.mount.key 查不到物品 ${m.key}`)
+    }
+    // 狀態 after 的效果（0kn-S5 O）：有人註冊的種類照 k.effects.validate 查格式（沒有人註冊的和結算時一樣略過）；每個狀態的 after_to 只有 by（model.ts 查過）
+    const fctx = formatCtx(k)
+    for (const e of k.content.list('item')) {
+      const st = isRecord(e.scene) ? e.scene.state : undefined
+      for (const one of Array.isArray(st) ? st : st !== undefined ? [st] : []) {
+        const after = isRecord(one) ? one.after : undefined
+        if (!Array.isArray(after)) continue
+        after.forEach((fx, i) => {
+          if (isRecord(fx) && typeof fx.kind === 'string' && k.effects.has(fx.kind)) problems.push(...k.effects.validate([fx], fctx, `scene.state.${isRecord(one) ? one.id : ''}.after[${i}]`).map((x) => `item/${e.id}：${x}`))
+        })
+      }
+    }
+    // uses（0ic）：一件消耗品可以用幾次（一瓶三次）：2～USES_MAX 的整數，而且要是消耗品（consumable: true）；沒有 scene 的一般道具不在這裡查（0km-W12）
     for (const e of k.content.list<ContentEntry & Record<string, unknown>>('item')) {
       if (e.uses === undefined) continue
+      if (e.scene === undefined) continue   // 0km-W12：一般道具的 uses（醫療包一包 5 次）由戰鬥道具那邊（combat/items.ts）查；這裡只管成人道具
       if (!(isInt(e.uses) && e.uses >= 2 && e.uses <= USES_MAX)) problems.push(`item/${e.id}：uses 要是 2～${USES_MAX} 的整數（一瓶可以用幾次）`)
       else if (e.consumable !== true) problems.push(`item/${e.id}：寫了 uses 就要寫 consumable: true（用完才從背包拿掉）`)
-      if (e.scene === undefined) problems.push(`item/${e.id}：uses 只有成人道具（有 scene）能寫`)
     }
     // scene.needs 的條件細節（MA16）：物品與夜課技能（含 deep.scene）每一條都查一次
     for (const e of k.content.list('item')) if (isRecord(e.scene)) problems.push(...needsProblems(k, e.scene.needs, 'scene').map((x) => `item/${e.id}：${x}`))

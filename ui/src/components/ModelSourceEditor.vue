@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { DEFAULT_SOURCE_NAME, DEFAULT_TASK_SOURCE, MAX_SOURCES, MAX_TOKENS_RANGE } from '@engine/src'
+import { DEFAULT_SOURCE_NAME, MAX_SOURCES, MAX_TOKENS_RANGE } from '@engine/src'
 import type { ProviderId } from '@engine/src'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
@@ -79,7 +79,7 @@ const MAIN_TASKS = [
 const ADULT_ROUTES = [
   { id: 'narrate_adult', name: '成人的正文' }, { id: 'scene', name: '成人場景' }, { id: 'aftercare', name: '場景的收尾' }, { id: 'npc_news_adult', name: 'NPC 動態（成人）' }, { id: 'image_adult', name: '成人的圖像' },
 ] as const
-const defaultOf = (task: string): string => DEFAULT_TASK_SOURCE[task] ?? DEFAULT_SOURCE_NAME
+const defaultOf = (task: string): string => eng.ai.defaultSource(task)
 /** 下拉的選項：現有的來源；目前的值已經不在清單裡（被刪、被改名）時照樣列出來，免得選單顯示成別的 */
 const choices = (current: string | undefined): string[] => (current && !names.value.includes(current) ? [...names.value, current] : names.value)
 
@@ -227,7 +227,7 @@ function makePair(): void {
       </div>
     </div>
 
-    <p v-if="props.mainRoutes" class="sgrp">主要五個任務<Hint>每個任務用哪個來源；備用的是主要的來源連續失敗之後換用的（被服務商拒絕不換）。沒指定的用預設：判定與寫正文用「{{ DEFAULT_SOURCE_NAME }}」，算回報、算關係、今天的貨用「便宜的小模型」。</Hint></p>
+    <p v-if="props.mainRoutes" class="sgrp">主要五個任務<Hint>每個任務用哪個來源；備用的是主要的來源連續失敗之後換用的（被服務商拒絕不換）。沒指定的用預設：判定與寫正文用「{{ DEFAULT_SOURCE_NAME }}」，算回報、算關係、今天的貨用「便宜的小模型」；預設的名字沒有這個來源時，退回判定用的來源（下拉的「預設（…）」寫的就是實際用的）。</Hint></p>
     <div v-if="props.mainRoutes" class="routes" data-routes>
       <div v-for="t in MAIN_TASKS" :key="t.id" class="route" :data-route="t.id">
         <span class="nm">{{ t.name }}</span>

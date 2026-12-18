@@ -212,7 +212,19 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
     "traits": {
       "type": "array", "items": { "type": "object", "x-cpp": { "label": "一個招牌" } },
       "x-cpp": { "label": "招牌", "help": "物件的陣列；引擎只存、不讀。", "widget": "json", "order": 11 }
-    }
+    },
+    "on_call": {
+      "$ref": "cpp:effects", "minItems": 1,
+      "x-cpp": { "label": "叫進場的效果", "help": "叫進戰鬥（vehicle.call）的那一刻對敵方第 1 格的人做一次，做的人是叫車的機師；那一格沒有人就不做。例：咆哮的撞擊 strike 加 shift。", "dialect": "battle", "order": 12 }
+    },
+    "effects": {
+      "type": "array", "items": { "type": "object", "x-cpp": { "label": "一筆被動效果" } },
+      "x-cpp": {
+        "label": "擁有時的被動效果", "help": "主角擁有的車（打爛的也算）一直生效；一筆剛好是被動效果七種的其中一種（rules/passive.ts），來源算裝備。同款的新車與二手寫同一個 best，不疊。例：夜櫻在櫻町表演與威嚇 +1。",
+        "widget": "json", "lenient": "validate 只查是物件的陣列；每一筆的格式由 vehicles 功能在 ready 階段照 passiveProblems 檢查。", "order": 13
+      }
+    },
+    "hackable": { "type": "boolean", "x-cpp": { "label": "駭得了嗎", "help": "false 是沒有電子零件、駭不了（騾子）。現在沒有任何行動能駭載具，引擎只存、不讀。", "order": 14 } }
   },
   "required": ["id", "name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"],
   "examples": [
@@ -223,7 +235,13 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
     {
       "id": "vh_yozakura_2", "name": "夜櫻", "class": "motorcycle", "brand": "hizakura", "grade": 2, "price": 11250,
       "trip_min": 10, "cargo": 2, "cover_hp": 35, "mech_carry": false, "seats": 2,
-      "traits": [{ "note": "四缸的重機；騎著它進櫻町，表演與威嚇 +1" }]
+      "traits": [{ "note": "四缸的重機；騎著它進櫻町，表演與威嚇 +1" }],
+      "effects": [{ "check": { "skills": ["perform", "intimidate"], "at": ["sakuramachi"] }, "amount": 1, "best": "vehicle:yozakura" }],
+      "hackable": false,
+      "on_call": [
+        { "op": "strike", "dice": 3, "type": "physical", "hit": "mod:reflex+skill:piloting" },
+        { "op": "shift", "dir": "push", "n": 1, "if": "hit" }
+      ]
     }
   ]
 }

@@ -41,7 +41,7 @@ export interface NetcombatRules {
   trace: TraceRules
   /** 倒下（昏過去、被釘住）之後幾分鐘內不能再潛入：角色的狀況 net_burn（CYBERSPACE 6.7 節） */
   burn_minutes: number
-  /** 管理行動七種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts） */
+  /** 管理行動九種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts） */
   admin: AdminRules
   /** 重創的構裝付錢修（CYBERSPACE 6.5 節；repair.ts）：價錢是那件構裝價的 pct %（四捨五入）、最少 min（沒寫價的構裝與傷害骰少一顆都收 min） */
   repair: RepairRules
@@ -69,7 +69,7 @@ export interface RepairRules {
 }
 
 /** 管理行動的名字（行動 id 是 adm_<名字>，標籤是 admin:<名字>）。 */
-export const ADMIN_NAMES = ['wall', 'breach', 'cut', 'seize', 'crack', 'wipe', 'mark'] as const
+export const ADMIN_NAMES = ['wall', 'breach', 'cut', 'seize', 'crack', 'wipe', 'mark', 'rewrite', 'scramble'] as const
 export type AdminName = (typeof ADMIN_NAMES)[number]
 
 /**
@@ -122,6 +122,8 @@ export const DEFAULT_NETCOMBAT_RULES: NetcombatRules = {
     crack: { ram: 2 },
     wipe: { ram: 1, amount: 5 },
     mark: { ram: 1, amount: 2, targets: 1 },
+    rewrite: { ram: 3, slots: 1 },
+    scramble: { ram: 2 },
     trace: 1,
     fail_trace: 5,
   },
@@ -388,12 +390,34 @@ export function netcombatRules(k: Pick<Kernel, 'content'>): NetcombatRules {
 
 // ---- 構裝的內容（只讀；格式由 features/deck 定義，這裡只認用到的欄位） ----
 
+/** 構裝的一塊（基本、進階、終極收一樣的鍵；格式與說明在 features/deck 的 ModEntry，這裡只認用到的欄位）。 */
 export interface ModTier {
   do?: Array<Record<string, unknown>>
   mods?: Partial<Record<string, number>>
+  mod_tags?: string[]
+  start_status?: Array<string | { status: string; turns?: number }>
+  on_attack?: Array<Record<string, unknown>>
+  on_turn_start?: Array<Record<string, unknown>>
+  on_overload?: Array<Record<string, unknown>> | { once?: boolean; do: Array<Record<string, unknown>> }
+  on_activate?: Array<Record<string, unknown>>
+  gear_mods?: { deep?: Partial<Record<string, number>>; full?: Partial<Record<string, number>> }
+  vs?: string[]
+  subnet?: string | string[]
+  vs_overlay?: { kinds?: Array<'wall' | 'node'>; cover_mult: number }
+  area?: { cells: 2 | 3 }
+  jam_immune?: boolean
+  jam_turns?: number
+  jam_count?: number
+  unit_tags?: string[]
+  /** mods 只在有人在看時算（deck/battle.ts 讀；0km-FU3） */
+  watched?: boolean
+  /** 主動工具的 mods 也裝著就算（deck/battle.ts 讀；0km-FU3） */
+  mods_always?: boolean
+  /** 戰場的區是其中一個時，追蹤度的上升減半（construct.ts 的 traceHalfOf；0km-FU3） */
+  trace_half?: string[]
 }
 
-export interface ConstructInfo extends ContentEntry {
+export interface ConstructInfo extends ContentEntry, ModTier {
   class: string
   name: string
   desc?: string
@@ -402,10 +426,15 @@ export interface ConstructInfo extends ContentEntry {
   ap?: number
   passive?: boolean
   target?: string
+  /** 工具的目標只列相鄰一格的人（tools.ts；0km-FU3） */
+  adjacent?: boolean
   guard?: number
   type?: string
-  do?: Array<Record<string, unknown>>
-  mods?: Partial<Record<string, number>>
+  archetype?: string
+  /** 構裝體的武器：武器構裝的 id，或內嵌的一筆 */
+  weapon?: string | Record<string, unknown>
+  /** 檔位限制（只有基本的一塊）：武器與工具要這個檔位以上才能用，防護與被動的修正檔位不夠時不給 */
+  min_gear?: string
   advanced?: ModTier | null
   ultimate?: ModTier | null
   /** 駭入程式（ITEMS 11.5 節）：{ <管理行動的名字>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，admin.ts 讀 */
@@ -447,6 +476,8 @@ export interface NetExt {
   dice_loss?: number
   /** 戰後要帶回角色、直到修好的重創：構裝的 id（沒有構裝可以破損的，傷害骰少 1 顆記成 'dice'）；breakOne 重創時加、fixOne 修好時減，開打時從角色帶進來（B028） */
   carry?: string[]
+  /** 開場的遮蔽級數（每一邊四格，索引 0 是第 1 格）：只有帶 net.cover_reset 的構裝的人才記（effects.ts；0km-FU3） */
+  cover0?: Record<'ally' | 'foe', number[]>
 }
 
 /** 單位的 ext.net（要有合法的檔位才算）；沒有是 undefined。直接是單位身上的那個物件，改它就是改單位。 */

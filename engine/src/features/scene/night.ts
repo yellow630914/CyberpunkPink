@@ -12,6 +12,7 @@ import type { KnowRec, SceneDef, SceneRules } from './model'
 import { NO_DIE, SKILL_KIND, POSITION_KIND, DEFAULT_SCENE_RULES, knowOf, knownSkills, parseDice, parseDie, partName } from './model'
 import type { PartBonus, RevealKind, SceneCondEnv, SceneLike, TriggerEntry } from './skills'
 import { PASSIVE_KEYS, REVEALS, diceList, diceOk, mostSensitive, passiveExtraProblems, readPartBonus, readTriggers, sceneCondHolds, useOfScene, whenOf, whenProblems, withVs } from './skills'
+import { scenePassivesOf } from './passives'
 import { watchedNow } from './watch'
 
 export const BRANCHES = ['common', 'relation', 'sense', 'body', 'costume'] as const
@@ -240,7 +241,7 @@ const tagsOf = (a: Actor | undefined): string[] => Object.keys(a && isRecord(a.e
  * 主動權加在這個人那一邊；契合是這一對的（任何一邊的共鳴都加）。
  * when（M7-night-skills）：場景的條件，scene 是開場前用設定拼出來的一份、vs 是這一對的另一個人；沒給 scene 時寫了 when 的那一筆不算。
  */
-export function openingOf(k: Pick<Kernel, 'content' | 'stats'> & StyleKernel, state: GameState, id: ActorId, o: { adjusted: boolean; layer: 'meat' | 'net'; solo: boolean; scene?: SceneLike; vs?: ActorId }): { init: number; fit: number } {
+export function openingOf(k: Pick<Kernel, 'content' | 'stats'> & Partial<Pick<Kernel, 'hooks'>> & StyleKernel, state: GameState, id: ActorId, o: { adjusted: boolean; layer: 'meat' | 'net'; solo: boolean; scene?: SceneLike; vs?: ActorId }): { init: number; fit: number } {
   let init = 0
   let fit = 0
   for (const e of resonanceOf(k, state, id, o.solo).opening) {
@@ -262,7 +263,7 @@ const RESONANCE_RULES: readonly string[] = [
   ...(['dominate', 'yield', 'tease', 'restrain', 'talk', 'switch', 'move_circle', 'call', 'faster', 'slower'] as const).map((x) => `cost.${x}`),
   ...(['critical', 'success', 'fail', 'fumble'] as const).flatMap((x) => [`talk_fit.${x}`, `talk_goal.${x}`]),
 ]
-const RESONANCE_KEYS = ['rules', 'free_switch', 'first_link_fit', 'end_fit', 'reveal', 'per_round', 'link_bonus', 'keep_extra_links', 'once', 'opening', 'tease_flat', 'restrain_dice', 'load_cap', 'tease_exposure']
+const RESONANCE_KEYS = ['rules', 'free_switch', 'first_link_fit', 'end_fit', 'reveal', 'per_round', 'link_bonus', 'keep_extra_links', 'once', 'opening', 'tease_flat', 'restrain_dice', 'load_cap', 'tease_exposure', 'grants']
 
 // ---- 共鳴多的幾種鍵（M4-night-resonance；NIGHT_LESSONS 二十五個共鳴）----
 /** per_round 的 if：有束縛連接、有契約對象在場、主動權在極端（≥80 或 ≤20）、有人在看、對方的標籤和自己這身服裝的風格一致。 */
@@ -396,9 +397,30 @@ export function resonanceSceneProblems(s: Record<string, unknown>, passive: bool
   if (s.tease_flat !== undefined && !(isInt(s.tease_flat) && s.tease_flat > 0)) p.push('scene.tease_flat 要是 1 以上的整數（挑逗時對方的感載多幾點）')
   if (s.restrain_dice !== undefined && !dieText(s.restrain_dice)) p.push('scene.restrain_dice 要是骰（例：1d3；克制時自己的感載另外少這麼多）')
   if (s.load_cap !== undefined && !(isInt(s.load_cap) && s.load_cap !== 0)) p.push('scene.load_cap 要是整數（成人場景裡感載上限的加減）')
+  if (s.grants !== undefined && !(Array.isArray(s.grants) && s.grants.length > 0 && s.grants.every(isText))) p.push('scene.grants 要是標籤的陣列（0km-AP：穿著時算有這些標籤，例：skin、beast、tag:tg_doll、style:vtuber）')
   if (s.tease_exposure !== undefined) {
     const t = s.tease_exposure
     if (!isRecord(t) || !isInt(t.per) || t.per < 1 || !isInt(t.max) || t.max < 1) p.push('scene.tease_exposure 要是 { per, max }（曝露度每高 1，挑逗時對方的感載多 per；最多 max）')
+  }
+  return p
+}
+
+/**
+ * 物品的 scene_passive 與 part_sense 的格式（0kn-S3；ready 時查飾品與預裝的道具）：scene_passive 照被動技能的 scene 檢查（共鳴的鍵加 on），不收 use；
+ * part_sense 是 { 部位 id: 不是 0 的整數 }，或 { pick: n }（部位由對方選，近似成這個人最敏感的部位，見 model.ts 的 resolvePick）。
+ */
+export function itemPassiveProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  if (e.scene_passive !== undefined) {
+    if (!isRecord(e.scene_passive)) p.push('scene_passive 要是 { opening?, per_round?, link_bonus?, first_link_fit?, on?, … }（寫法同共鳴）')
+    else {
+      if ('use' in e.scene_passive) p.push('scene_passive 不寫 use（它一直生效）')
+      p.push(...resonanceSceneProblems(Object.fromEntries(Object.entries(e.scene_passive).filter(([key]) => key !== 'use')), true).map((m) => `scene_passive.${m}`))
+    }
+  }
+  if (e.part_sense !== undefined) {
+    const ps = e.part_sense
+    if (!isRecord(ps) || Object.keys(ps).length === 0 || Object.values(ps).some((n) => !isInt(n) || n === 0)) p.push('part_sense 要是 { 部位 id: 不是 0 的整數 }（穿著時那個部位的敏感度加減；部位由對方選寫 { pick: 數字 }）')
   }
   return p
 }
@@ -440,11 +462,15 @@ export interface Resonance {
   /** 生效的共鳴的 id；passives 是生效的被動技能的 id */
   ids: string[]
   passives: string[]
+  /** 穿著的飾品（與預裝的道具）的 scene_passive 生效的物品 id（0kn-S3；掛點 scene.passives） */
+  items: string[]
+  /** 算帶著的標籤（0km-AP；scene_passive 的 grants：skin、beast、tag:<傾向標籤>、style:<風格>；條件判斷處讀，見 play.ts 的 grantsOf） */
+  grants: string[]
 }
 
 const blankResonance = (): Resonance => ({
   rules: {}, per_round: [], link_bonus: [], keep_extra_links: false, once: [], opening: [], tease_flat: 0, restrain_dice: [], load_cap: 0, tease_exposure: null,
-  free_switch: 0, first_link_fit: 0, end_fit: 0, reveal: [], on: [], part_bonus: [], talk_link: null, focus: false, ids: [], passives: [],
+  free_switch: 0, first_link_fit: 0, end_fit: 0, reveal: [], on: [], part_bonus: [], talk_link: null, focus: false, ids: [], passives: [], items: [], grants: [],
 })
 /** 單人也生效的 once：高潮不疊餘韻、脫換衣服（單人只有自己）、說話不花行動點（單人對看著的人說）。 */
 const SOLO_ONCE: readonly OnceKind[] = ['no_glow', 'free_dress', 'free_talk']
@@ -460,6 +486,7 @@ function mergeScene(out: Resonance, s: Record<string, unknown>, solo: boolean, s
   if (isInt(s.load_cap)) out.load_cap += s.load_cap
   if (isText(s.restrain_dice)) out.restrain_dice.push(s.restrain_dice)
   if (s.keep_extra_links === true) out.keep_extra_links = true
+  if (Array.isArray(s.grants)) for (const g of s.grants) if (isText(g) && !out.grants.includes(g)) out.grants.push(g)
   if (Array.isArray(s.link_bonus)) for (const b of s.link_bonus) if (isRecord(b) && isInt(b.fit) && (!solo || b.solo === true)) out.link_bonus.push({ ...(isText(b.part) ? { part: b.part } : {}), extra: b.extra_part === true, fit: b.fit, solo: b.solo === true, ...(whenOf(b.when).length > 0 ? { when: whenOf(b.when) } : {}) })
   if (isRecord(s.once) && isOnceKind(s.once.kind) && (!solo || SOLO_ONCE.includes(s.once.kind))) {
     out.once.push({ kind: s.once.kind, values: Array.isArray(s.once.values) ? s.once.values.filter(isInt) : [], value: isInt(s.once.value) ? s.once.value : 0, ap: isInt(s.once.ap) ? s.once.ap : 0 })
@@ -511,7 +538,7 @@ export function sceneFor(e: { tag?: unknown; scene?: unknown; deep?: unknown }, 
  * 這個人這一場生效的共鳴：每個分支開到第幾階（night_tier_*），那一支 tier 不超過它的每一筆；再加上他學會的被動夜課技能（scene.use: passive，學會就生效；M7-night-skills）。
  * 單人的場景只有落在自己身上的生效（free_switch、first_link_fit、end_fit、reveal 都跟對象有關）。
  */
-export function resonanceOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: ActorId, solo: boolean): Resonance {
+export function resonanceOf(k: Pick<Kernel, 'content' | 'stats'> & Partial<Pick<Kernel, 'hooks'>>, state: GameState, id: ActorId, solo: boolean): Resonance {
   const out: Resonance = blankResonance()
   if (k.content.hasKind(RESONANCE_KIND)) {
     const tiers = new Map<Branch, number>()
@@ -534,7 +561,12 @@ export function resonanceOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameSta
       mergeScene(out, s, solo, sid)
     }
   }
-  return out.ids.length > 0 || out.passives.length > 0 ? out : EMPTY_RESONANCE
+  // 第三個來源（0kn-S3）：穿著的飾品與預裝的道具的 scene_passive（掛點 scene.passives；沒穿就沒有人回答）。合併的鍵和共鳴同一套
+  for (const e of scenePassivesOf(k, state, id)) {
+    out.items.push(e.id)
+    mergeScene(out, e.scene, solo, e.id)
+  }
+  return out.ids.length > 0 || out.passives.length > 0 || out.items.length > 0 ? out : EMPTY_RESONANCE
 }
 
 /** 把共鳴加的數字落在規則的一份複製上（只加 RESONANCE_RULES 裡的、已經存在的數字路徑；行動點花費最少 0）。沒有要加的回傳原本那一份。 */
@@ -580,7 +612,7 @@ export interface RevealView {
  * 場景開始時主角看得到的：每個對象最高的那一條軸（reveal: axis）、他有的一個標籤（tag）、最敏感的部位（sensitive；tag_or_sensitive 沒有標籤時）、所有的部位（parts）。
  * 部位問 body（每個人的部位清單與敏感度修正；index.ts 用掛點 scene.body 問）。沒有共鳴或被動給這個、沒有對象時回傳 null。load_band 是每回合的畫面，不在這裡。
  */
-export function revealFor(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, pc: ActorId, others: readonly ActorId[], body?: (id: ActorId) => { parts: string[]; mod: (part: string) => number }): RevealView[] | null {
+export function revealFor(k: Pick<Kernel, 'content' | 'stats'> & Partial<Pick<Kernel, 'hooks'>>, state: GameState, pc: ActorId, others: readonly ActorId[], body?: (id: ActorId) => { parts: string[]; mod: (part: string) => number }): RevealView[] | null {
   const kinds = resonanceOf(k, state, pc, false).reveal.filter((x) => x !== 'load_band')
   if (kinds.length === 0 || others.length === 0) return null
   const out: RevealView[] = []

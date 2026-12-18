@@ -4,7 +4,7 @@
 import type { BattleInput, BattleTarget, BattleUnit } from '../types'
 import { poolShort, wielded } from './field'
 import type { BattleActionDef } from './registry'
-import { actionCost, actionIcon, actionTags, flashBlock, hullBlock } from './registry'
+import { actionCost, actionIcon, actionTags, flashBlock, hullBlock, noTagsBlock } from './registry'
 import { STATUS_BREAK_ATTACK } from './rules'
 import type { BattleRun } from './run'
 
@@ -29,6 +29,9 @@ export function performAction(run: BattleRun, unit: BattleUnit, def: BattleActio
   // 機體的武器不能開火（停機、被打掉）：用武器攻擊一次的行動做不了（M6-core-hull）
   const jam = hullBlock(unit, def)
   if (jam) throw new BattleBlocked([jam])
+  // 狀態不准做的行動（no_tags；0km-W1 G6-c）
+  const banned = noTagsBlock(run, unit, def, input)
+  if (banned) throw new BattleBlocked([banned])
   if (!run.canAfford(unit, cost)) {
     // 哪一池不夠就說哪一池（M7-skill-keys K2：用法各有價錢時，錢不夠也會走到這裡）
     const short = [

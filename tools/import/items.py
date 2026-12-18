@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -628,7 +629,7 @@ def blueprint_tags(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
 # 義體設計圖的 `traits`（0ej；ITEMS 3.1 表下「設計圖的 `traits`」）：「是設計圖的一部分、換零件也拿不掉」的特性，寫在說明欄的尾巴，寫法同 `tags`：`traits`：`["recording"]`。
 # 字和零件的 traits 同一套（ITEMS 2.13 節，lib/part_attrs.py 的 TRAITS）；別的字照收，但記 dict-miss 讓人看到（不改、不丟）。
 # 引擎：成品的特性＝設計圖的加零件的（core productOf().traits）；recording 由 features/cyberware 讀成錄影等級（dev/adr/0109）。
-BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values()))
+BLUEPRINT_TRAITS = tuple(dict.fromkeys(part_attrs.TRAITS.values())) + ('unhackable', 'smart')   # 0km-W8b：武器設計圖的 unhackable（不能被駭；零件沒有這個字）；0km-W19：smart（智慧武器，鎖槍打得到；說明明寫是智慧武器的才標）
 
 
 def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
@@ -644,6 +645,20 @@ def blueprint_traits(c: Ctx, eid: str, row: Row, text: str) -> list[str]:
         if w not in BLUEPRINT_TRAITS:
             c.u('blueprint', eid, 'dict-miss', row.line, w, f'設計圖 traits 的字「{w}」不在 ITEMS 2.13 節零件特性的字（{"、".join(BLUEPRINT_TRAITS)}）裡；照寫進 traits')
     return out
+
+
+# 武器設計圖的 `fx`（0km-W8b；dev/work/0km-plan.md G12、3.21；ITEMS 3.2 節表下）：「是設計圖的一部分、換零件也拿不掉」的附帶效果（短管的炸膛……），
+# 寫在基礎欄的尾巴：`fx`：`{"on_use":{"backfire":{"dice":1}}}`（格式同零件的 fx，core/content/fx.ts 的 WeaponFx）。引擎：productOf 把設計圖的 fx 放最前面合上零件的（0km-W1）。
+def blueprint_fx(c: Ctx, eid: str, row: Row, text: str) -> dict:
+    m = re.search(r'`fx`[`\s]*[：:][`\s]*(\{)', text)
+    if not m:
+        return {}
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[m.start(1):])
+    except ValueError:
+        c.u('blueprint', eid, 'field-mismatch', row.line, text[m.start(1):][:60], '設計圖 fx 的 JSON 讀不了，fx 不寫')
+        return {}
+    return obj if isinstance(obj, dict) else {}
 
 
 DECK_SLOTS = re.compile(r'構裝槽(?:[^；。]*?共)?\s*(\d+)')
@@ -743,6 +758,14 @@ def do_blueprint(c: Ctx, row: Row, wclass=None, wname=None) -> None:
                 e['class'] = wclass
             elif wname:
                 e['_raw']['武器類'] = wname
+            bfx = blueprint_fx(c, eid, row, txt(row.get('基礎')))   # 0km-W8b：基礎欄尾巴的 `fx`
+            if bfx:
+                e['fx'] = bfx
+                c.src['blueprint'].setdefault(eid, {})['fx_basis'] = 'docs/gear/ITEMS.md 3.2 節 基礎欄 `fx`（dev/work/0km-plan.md G12、3.21）'
+            wtr = blueprint_traits(c, eid, row, txt(row.get('基礎')))   # 0km-W8b：基礎欄尾巴的 `traits`：["unhackable"]
+            if wtr:
+                e['traits'] = wtr
+                c.src['blueprint'].setdefault(eid, {})['traits_basis'] = 'docs/gear/ITEMS.md 3.2 節 基礎欄 `traits`（dev/work/0km-plan.md 3.22）'
         elif kind == 'armor':
             sz = num(row.get('大小'))
             if sz is not None:
@@ -1013,6 +1036,8 @@ def do_item(c: Ctx, row: Row) -> None:
             if df['drug']:   # null 的（對別人用、輿論戰的藥）只報 gap，沒有 drug 與 use
                 e['drug'] = json.loads(json.dumps(df['drug']))
                 e['use'] = json.loads(json.dumps(df['use']))   # 讓玩家從背包吃（Q-D3；寫法照 testkit 的 USE）
+            elif df.get('use'):   # 0km-W12：對別人用的藥（諦聽）沒有 drug、只有戰鬥中的 use
+                e['use'] = json.loads(json.dumps(df['use']))
             for g in df['gaps']:
                 c.u('item', ids[i], 'engine-gap', row.line, ids[i], f'drug：{g}')
         cf = consumables.fields_of(ids[i]) if cat in ('consumable', 'ammo', 'tool') else None
@@ -1024,6 +1049,9 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['consumable'] = cf['consumable']
             if cf.get('effects'):   # 0ic：背包裡的工具的被動效果（item.effects；tool 才能寫）
                 e['effects'] = cf['effects']
+            for k in ('battle_use', 'uses', 'on_subdue'):   # 0km-W14：工具的戰鬥動作、一包幾次、限制器制伏時的效果（0km-W12 的欄位）
+                if k in cf:
+                    e[k] = copy.deepcopy(cf[k])
             if cf.get('tags'):
                 e['tags'] = list(dict.fromkeys([*e.get('tags', []), *cf['tags']]))
             if cf.get('trade_category'):   # 0gb：貿易類別（食物、日用、藥）；商店 catalog 的 food／daily／medicine 比對這一欄
@@ -1033,6 +1061,8 @@ def do_item(c: Ctx, row: Row) -> None:
         ts = toys.scene_of(ids[i]) if cat == 'toy' else None
         if ts:   # 0eo：成人道具的 scene（toys.py 的對照表）；寫不下的部分報 unresolved
             e['scene'] = ts['scene']
+            if ts.get('comes_with'):   # 0kn-D2：買這件時一起送的東西（物品的 comes_with；買鎖附鑰匙；trade 功能讀）
+                e['comes_with'] = list(ts['comes_with'])
             if ts.get('uses') is not None:   # 0ic：一瓶幾次。掛 consumable（用完才消耗）；uses>1 才寫 uses（引擎的 end.ts consumeChanges 數用過幾次）
                 e['consumable'] = True
                 if ts['uses'] > 1:
@@ -1057,6 +1087,13 @@ def do_item(c: Ctx, row: Row) -> None:
                 e['effects'] = ac['effects']
             if 'conceal' in ac:
                 e['conceal'] = ac['conceal']
+            for k in ('battle_use', 'acc_exposure', 'expires_days'):   # 0km-W14：飾品的戰鬥動作（0km-W12）、曝露度、期限
+                if k in ac:
+                    e[k] = copy.deepcopy(ac[k])
+            if ac.get('scene_passive') is not None:   # 0kn-D1：飾品的場景被動（0kn-S3；掛點 scene.passives）
+                e['scene_passive'] = copy.deepcopy(ac['scene_passive'])
+            if ac.get('part_sense'):   # 0kn-D1：穿孔的部位敏感（0kn-S3；掛點 scene.body）
+                e['part_sense'] = dict(ac['part_sense'])
             for cls, text, why in ac['gaps']:
                 c.u('item', ids[i], cls, row.line, text, why)
         if cat in ('toy', 'accessory', 'clothing'):
@@ -1171,6 +1208,58 @@ def construct_desc(raw: dict, grade: int) -> str:
     return '。'.join(p.rstrip('。') for p in parts)
 
 
+# 構裝的效果欄（0km-W5；出處 docs/gear/ITEMS.md 11.1「效果碼欄」、dev/work/0km-plan.md 第 3 節與附錄 A；鍵見 DATA 7.3「構裝的新鍵」）
+CONSTRUCT_BLOCK_KEYS = ('do', 'mods', 'mod_tags', 'gear_mods', 'vs', 'subnet', 'start_status', 'on_attack', 'on_turn_start', 'on_overload',
+                        'on_activate', 'unit_tags', 'area', 'jam_immune', 'jam_turns', 'jam_count', 'vs_overlay',
+                        'watched', 'mods_always', 'trace_half')   # 0km-FU3：有人在看、主動工具的 mods、追蹤度上升減半
+CONSTRUCT_BASIC_ONLY = ('target', 'adjacent', 'min_gear')
+
+
+def construct_codes(c: Ctx, row: Row, cid: str, i: int, n: int, grade: int, e: dict, weapon_col: str | None = None) -> None:
+    """效果碼、進階碼、終極碼（武器碼）三欄 → 這一筆的基本塊、`advanced`、`ultimate`。
+    欄值是物件：每一個適用的級都一樣（進階碼 III 起、終極碼 IV）；是陣列：一級一格、照該列「級」欄的順序（null 是那一級沒有）。
+    進階、終極是疊加在基本之上的差額（引擎的檔位是累加的）。壞的 JSON、不認得的鍵、陣列長度不對都不轉，記 field-mismatch。"""
+    def pick(col: str, allowed: tuple):
+        if col not in row.by:
+            return None
+        v, ok = json_cell(row.get(col))
+        if not ok:
+            c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄不是 JSON，這一欄不轉')
+            return None
+        if v is None:
+            return None
+        if isinstance(v, list):
+            if len(v) != n:
+                c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄的陣列長度和級數（{n}）對不上，這一欄不轉')
+                return None
+            v = v[i]
+        elif col == '進階碼' and grade < 3:
+            return None
+        elif col == '終極碼' and grade < 4:
+            return None
+        if v is None:
+            return None
+        if not isinstance(v, dict):
+            c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄要是物件或陣列，這一欄不轉')
+            return None
+        bad = [k for k in v if k not in allowed]
+        if bad:
+            c.u('construct', cid, 'field-mismatch', row.line, txt(row.get(col)), f'{col}欄有不認得的鍵 {bad}，這一欄不轉')
+            return None
+        return v
+    base = pick('效果碼', CONSTRUCT_BLOCK_KEYS + CONSTRUCT_BASIC_ONLY)
+    if base:
+        e.update(copy.deepcopy(base))
+    for col, key in (('進階碼', 'advanced'), ('終極碼', 'ultimate')):
+        b = pick(col, CONSTRUCT_BLOCK_KEYS)
+        if b:
+            e[key] = copy.deepcopy(b)
+    if weapon_col:
+        wb = pick(weapon_col, ('do', 'area', 'mods', 'jam_immune'))
+        if wb and isinstance(e.get('weapon'), dict):
+            e['weapon'].update(copy.deepcopy(wb))
+
+
 def do_construct(c: Ctx, row: Row) -> None:
     sec = sec_no(row.h3)
     sid = id_of(row.get('id'))
@@ -1272,6 +1361,7 @@ def do_construct(c: Ctx, row: Row) -> None:
             if tr:
                 e['traits'] = tr
             e['_raw']['特性'] = txt(row.get('特性'))
+        construct_codes(c, row, ids[i], i, n, gs[i], e, '武器碼' if cls == 'body' else None)
         d = construct_desc(e['_raw'], gs[i])
         if d:
             e['desc'] = d
@@ -1596,6 +1686,30 @@ def do_mech_weapon(c: Ctx, row: Row) -> None:
 
 # ---- 載具 ----
 
+# 載具的效果欄位（0km-W10；ITEMS 14.3 節「載具的效果」）：整句「特性」是文字、引擎不讀，會動的那一部分另外寫成欄位。
+# 鍵是款（`vh_<款>`），同款的各級與二手版（`vh_<款>_2`、`_3`、`_used`）都吃同一組；寫法跟 accessories.py 的條件檢定同一套（被動 check 的 at、skills、best）。
+VEHICLE_FX: dict[str, dict] = {
+    # 咆哮：叫進場那一刻撞敵方第 1 格的人（summons 的 vehicle.call 做）：3d6 物理、用操縱（反應＋駕駛）擲命中，打中推一格
+    'vh_howl': {'on_call': [
+        {'op': 'strike', 'dice': 3, 'type': 'physical', 'hit': 'mod:reflex+skill:piloting'},
+        {'op': 'shift', 'dir': 'push', 'n': 1, 'if': 'hit'},
+    ]},
+    # 夜櫻：擁有時，在櫻町的表演與威嚇 +1（同款的新車與二手同一個 best，不疊）
+    'vh_yozakura': {'effects': [
+        {'check': {'skills': ['perform', 'intimidate'], 'at': ['sakuramachi']}, 'amount': 1, 'best': 'vehicle:yozakura'},
+    ]},
+    # 騾子：沒有電子零件，駭不了（現在沒有任何行動能駭載具，引擎只存、不讀）
+    'vh_mule': {'hackable': False},
+}
+
+
+def vehicle_fx_of(vid: str) -> dict:
+    for fam, fx in VEHICLE_FX.items():
+        if vid == fam or vid.startswith(fam + '_'):
+            return fx
+    return {}
+
+
 def do_vehicle(c: Ctx, row: Row) -> None:
     sid = id_of(row.get('id'))
     gs = grades_of(row.get('級'))
@@ -1645,6 +1759,8 @@ def do_vehicle(c: Ctx, row: Row) -> None:
         note = txt(row.get('特性'))
         if note:
             e['traits'] = [{'note': note}]
+        for k, v in vehicle_fx_of(ids[i]).items():
+            e[k] = json.loads(json.dumps(v))
         c.add('vehicle', e, row)
 
 
@@ -1832,6 +1948,7 @@ def do_construct_v(c: Ctx, row: Row) -> None:
             e['admin'] = admin_for_grade(adm, 0)
     else:
         c.u('construct', sid, 'field-mismatch', row.line, txt(row.get('類')), '類欄不是武器構裝、防護構裝、工具構裝、駭入程式')
+    construct_codes(c, row, sid, 0, 1, e.get('grade', 5), e)   # 0km-W5：V 級每件一筆，物件就是這一筆的
     d = construct_clean(e['_raw']['屬性'])   # 0ir：屬性欄三條就是說明
     if d and d != '—':
         e['desc'] = d
@@ -1909,7 +2026,19 @@ def convert(doc_path: str | None = None) -> Ctx:
     quirks.apply(c, Row)   # 0ib：怪癖的內容（規格只給種類與份量，名字與數字暫定）
     skipped_no_id(c)
     position_rows(c)
+    add_key_items(c)
     return c
+
+
+def add_key_items(c: Ctx) -> None:
+    """0kn-D1：鎖的鑰匙（toys.KEYS；實體物品，使用者 2026-12-18）。表上沒有這幾列，出處寫「使用者的決定」那一節。"""
+    line = c.seen['item'].get('it_toy_hemp_rope', 0)
+    for e in toys.key_items():
+        if e['id'] in c.seen['item'] or toys.KEYS[e['id']]['lock'] not in c.seen['item']:   # 那件鎖不在文件裡（測試的小文件）就不加鑰匙
+            continue
+        c.seen['item'][e['id']] = line
+        c.out['item'].append({**e, '_raw': {}, '_miss': {}})
+        c.src['item'][e['id']] = {'doc': DOC, 'section': '7.3 成人道具 / 鎖的鑰匙（0kn-D1）', 'line': line, 'basis': toys.KEYS_BASIS}
 
 
 def skipped_no_id(c: Ctx) -> None:

@@ -4,15 +4,19 @@
 //                一次跨好幾天（睡覺、旅行）時照時間順序算：週一的消退、戒斷的開始與結束各發生在它們真正的時刻。
 //   rest.done    喘口氣、階段之間的喘口氣（也包括睡一覺）：持續「一場戰鬥」的藥效結束，跑 after。回傳的只有變更，所以在 pending 留一筆 notice，
 //                report.after 補一份 drug.wear_off 說「藥效結束了」。
+//   0km-W13      「一場戰鬥，或一次潛入」型（duration.until）：潛入中時間到了不收（記成被這一趟接住）、潛入結束時（activity.end）收掉；戰鬥結束時的收法在 battle.ts。
+//                藥效收掉時，給了生命值上限的藥（大棉花 +5）把超過新上限的生命值扣掉：時間到的當場算（用拿掉藥之後的樣子），
+//                休息、戰鬥、潛入收掉的是在 report.after（那一刻休息與戰鬥結算的生命值才定下來）。
 // 「這一週用過」看 row.last 在不在那個週一之前的七天裡（used_week 只是寫的時候順手記的）。
 
 import type { ActorId, Change, Effect, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { clone, isRecord, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { AddictionRow, DrugsExt, WithdrawalRow } from './model'
-import { DAY, EXT, WEAR_OFF_ACTION, drugDef, drugRules, nameOfDrug, nowOf, readDrugs, writeDrugs } from './model'
+import type { ActiveDrug } from './model'
+import { DAY, EXT, WEAR_OFF_ACTION, diveActive, drugDef, drugRules, isScoped, nameOfDrug, nowOf, raisesMaxHp, readDrugs, writeDrugs } from './model'
 import { resolveEffects } from './dose'
 
-type Kind = 'worn_off' | 'withdrawal' | 'recovered' | 'decay'
+type Kind = 'worn_off' | 'withdrawal' | 'recovered' | 'decay' | 'caught'
 interface Note {
   kind: Kind
   text: string
@@ -24,7 +28,7 @@ const withDrugs = (state: GameState): ActorId[] => Object.keys(state.actors).fil
 
 /** 一份 drug.wear_off 報告的骨架。 */
 function wearOffDraft(state: GameState, actor: ActorId, notes: Note[], effectLines: string[], changes: Change[]): ReportDraft {
-  const order: Kind[] = ['withdrawal', 'recovered', 'worn_off', 'decay']
+  const order: Kind[] = ['withdrawal', 'recovered', 'worn_off', 'decay', 'caught']
   const result = order.find((kind) => notes.some((n) => n.kind === kind)) ?? 'worn_off'
   const lines = [...notes.map((n) => n.text), ...effectLines]
   const beats: TimelineBeat[] = [
@@ -37,6 +41,35 @@ function wearOffDraft(state: GameState, actor: ActorId, notes: Note[], effectLin
   }
 }
 
+/**
+ * 藥效收掉之後，生命值超過新上限的部分扣掉（大棉花：藥效結束時那 5 點上限收回，多出來的生命值跟著扣掉；0km-W13）。
+ * ext 是拿掉藥之後的藥狀態（還沒寫進 state 的時候用）；沒給就照 state 現在的樣子。上限不到的人沒有變更。
+ */
+export function hpOverflow(k: Kernel, state: GameState, actor: ActorId, ext?: DrugsExt): Change[] {
+  const a = state.actors[actor]
+  if (!a || !k.stats.hasStat('max_hp')) return []
+  const view: GameState = ext ? { ...state, actors: { ...state.actors, [actor]: { ...a, ext: { ...a.ext, [EXT]: writeDrugs(actor, ext).value } } } } : state
+  const max = k.stats.stat(view, actor, 'max_hp')
+  return a.hp > max ? [{ op: 'actor.track', id: actor, track: 'hp', delta: max - a.hp } as Change] : []
+}
+
+/**
+ * 把 ended 這幾筆藥效從 d 收掉（d 直接改）：每一筆留一則 notice（report.after 補一份「藥效結束了」）、有 after 的記後續與 instant。
+ * 回傳 after.instant 的效果（呼叫的人用 resolveEffects 轉成變更）。
+ */
+export function endDrugs(k: Kernel, d: DrugsExt, ended: ActiveDrug[], now: number): Effect[] {
+  d.active = d.active.filter((a) => !ended.includes(a))
+  const instants: Effect[] = []
+  for (const e of ended) {
+    d.pending.push({ at: now, drug: e.id, kind: 'notice' })
+    const def = drugDef(k, e.id)
+    if (!def?.after) continue
+    instants.push(...clone(def.after.instant))
+    if (def.after.effects.length > 0 && def.after.minutes > 0) d.pending.push({ at: now + def.after.minutes, drug: e.id, kind: 'after' })
+  }
+  return instants
+}
+
 /** time.passed：每個人一份。 */
 export function timePassed(k: Kernel, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
   const nowTo = toMinutes(to)
@@ -44,12 +77,21 @@ export function timePassed(k: Kernel, state: GameState, from: GameTime, to: Game
   const rules = drugRules(k)
   const week = weeklyRule(k.timeRules).every
   const out: ReportDraft[] = []
+  const diving = diveActive(k, state)
   for (const actor of withDrugs(state)) {
     const d = readDrugs(state, actor)
     const notes: Note[] = []
     const instants: Effect[] = []
     const name = (id: string): string => nameOfDrug(k, id)
 
+    // 0. 潛入中時間到的「一場戰鬥，或一次潛入」型：不收，記成被這一趟接住（撐到潛入結束；0km-W13）
+    if (diving) {
+      for (const a of d.active) {
+        if (a.battle || a.until > nowTo || !isScoped(drugDef(k, a.id))) continue
+        a.battle = true
+        notes.push({ kind: 'caught', text: `${name(a.id)}的藥效撐到這一趟潛入結束。`, drug: a.id })
+      }
+    }
     // 1. 時間到的藥效（被戰鬥接住的撐到喘口氣）
     const expired = d.active.filter((a) => !a.battle && a.until <= nowTo).sort((x, y) => x.until - y.until)
     if (expired.length > 0) {
@@ -111,7 +153,8 @@ export function timePassed(k: Kernel, state: GameState, from: GameTime, to: Game
     }
     if (notes.length === 0) continue
     const fx = resolveEffects(k, state, actor, instants)
-    out.push(wearOffDraft(state, actor, notes, fx.lines, [writeDrugs(actor, d), ...fx.changes]))
+    const overflow = expired.some((e) => raisesMaxHp(drugDef(k, e.id))) ? hpOverflow(k, state, actor, d) : []
+    out.push(wearOffDraft(state, actor, notes, fx.lines, [writeDrugs(actor, d), ...fx.changes, ...overflow]))
   }
   return out
 }
@@ -126,15 +169,24 @@ export function restDone(k: Kernel, state: GameState): Change[] | undefined {
     const d: DrugsExt = readDrugs(state, actor)
     const ended = d.active.filter((a) => (a.battle === true || a.until > now) && drugDef(k, a.id)?.duration?.battle === true)
     if (ended.length === 0) continue
-    d.active = d.active.filter((a) => !ended.includes(a))
-    const instants: Effect[] = []
-    for (const e of ended) {
-      d.pending.push({ at: now, drug: e.id, kind: 'notice' })
-      const def = drugDef(k, e.id)
-      if (!def?.after) continue
-      instants.push(...clone(def.after.instant))
-      if (def.after.effects.length > 0 && def.after.minutes > 0) d.pending.push({ at: now + def.after.minutes, drug: e.id, kind: 'after' })
-    }
+    const instants = endDrugs(k, d, ended, now)
+    changes.push(writeDrugs(actor, d), ...resolveEffects(k, state, actor, instants).changes)
+  }
+  return changes.length > 0 ? changes : undefined
+}
+
+/**
+ * 潛入結束（activity.end：dive、netrun、face.net）：「一場戰鬥，或一次潛入」型的藥效收掉（0km-W13）。state 是結束之前的狀態。
+ * 沒有任何人帶著這種藥就是 undefined。
+ */
+export function diveEnded(k: Kernel, state: GameState): Change[] | undefined {
+  const now = nowOf(state)
+  const changes: Change[] = []
+  for (const actor of withDrugs(state)) {
+    const d: DrugsExt = readDrugs(state, actor)
+    const ended = d.active.filter((a) => (a.battle === true || a.until > now) && isScoped(drugDef(k, a.id)))
+    if (ended.length === 0) continue
+    const instants = endDrugs(k, d, ended, now)
     changes.push(writeDrugs(actor, d), ...resolveEffects(k, state, actor, instants).changes)
   }
   return changes.length > 0 ? changes : undefined
@@ -149,7 +201,9 @@ export function noticeDrafts(k: Kernel, state: GameState): ReportDraft[] {
     if (notices.length === 0) continue
     d.pending = d.pending.filter((p) => p.kind !== 'notice')
     const notes: Note[] = notices.map((p) => ({ kind: 'worn_off', text: `${nameOfDrug(k, p.drug)}的藥效結束了。`, drug: p.drug }))
-    out.push(wearOffDraft(state, actor, notes, [], [writeDrugs(actor, d)]))
+    // 給了生命值上限的藥（大棉花）：休息與戰鬥結算完了，超過新上限的生命值這時候扣（0km-W13）
+    const overflow = notices.some((p) => raisesMaxHp(drugDef(k, p.drug))) ? hpOverflow(k, state, actor, d) : []
+    out.push(wearOffDraft(state, actor, notes, [], [writeDrugs(actor, d), ...overflow]))
   }
   return out
 }

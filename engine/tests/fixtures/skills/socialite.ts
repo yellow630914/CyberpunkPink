@@ -27,21 +27,22 @@ const PERSONA_NEED = { persona: true as const }
 T.skill(IC, '入戲', 1, 'sig', 'passive', 3, 0, undefined,
   '化身戴著面具時，敵對值與豔名不連到本人。誘惑攻擊照用，距離 3 以內，傷害照網內的規則加上魅力的調整值；有人格的蕾絲（粉色的精英與首領）也打得到。誘惑與表演的檢定 +1。', 'approx',
   '新鍵 net.lure（誘惑攻擊的內海版，被動多一個基本行動）、net.masked（面具；戰鬥結束的報告標 data.masked）、needs.persona；「敵對值與豔名不連到本人」要戰鬥結束時「留下痕跡」的變更，這一批沒有來源，只標旗標',
-  { net: { masked: true, lure: {}, mods: [{ kind: 'save', value: 1, tags: ['tease'] }] } })
+  { net: { masked: true, lure: {}, mods: [{ kind: 'save', value: 1, tags: ['tease'] }], action_tags: ['tease'] } })
 
 T.skill(s('look_here'), '看這邊♡', 1, 'front', 'active', 1, 1, IC,
   '做一次誘惑攻擊，命中 +1；目標這一回合攻擊過你的話，再 +1。', 'approx', '誘惑攻擊命中 +1；「目標這一回合攻擊過你再 +1」要記「這一回合誰攻擊過我」，沒有',
-  { use: TEASE_USE, net: { lure: { hit: 1 } } })
+  { use: TEASE_USE, net: { lure: { hit: 1 }, action_tags: ['tease'] } })
 
 T.skill(s('stand_in'), '替身', 1, 'front', 'reaction', 1, 4, IC,
   '整場任何一回合：你第一次被命中時，這一擊打在誘餌化身上，你不受感載；不能換位。', 'done', '反應 hit／self，react.negate；每場一次；內海欄不寫 then_move（不能換位）',
   { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'hit', who: 'self' }, react: { negate: true } } })
 
-T.gap(s('read_people'), '讀人', 1, 'front', 'prep', 1, 3, IC, { use: { slot: 1 } })
+// 0km-CV：讀人改成被動（現實與輿論的效果在正式資料；內海沒有效果）
+T.gap(s('read_people'), '讀人', 1, 'front', 'passive', 2, 3, IC)
 
 T.skill(s('poke'), '戳戳你', 1, 'back', 'active', 1, 1, s('look_here'),
   '對距離 3 以內一個有橋的化身或蕾絲灌 6 點快感感載，不擲骰。', 'done', 'load 6、type pleasure、exact；每回合 1 次',
-  { use: { net: { ap: 1, per_turn: 1 } }, net: { target: 'enemy', range: [1, 3], needs: { bridged: true }, do: [{ op: 'load', amount: 6, type: 'pleasure', exact: true }] } })
+  { use: { net: { ap: 1, per_turn: 1 } }, net: { target: 'enemy', range: [1, 3], needs: { bridged: true }, do: [{ op: 'load', amount: 6, type: 'pleasure', exact: true }], action_tags: ['pleasure'] } })
 
 T.skill(s('sober'), '我很清醒', 1, 'back', 'passive', 2, 1, s('stand_in'),
   '抵抗粉蕾絲的勸降與釘住的檢定 +1。', 'done', '修正 resist +1（K9：別人對你擲的檢定，DC 加 1；釘住、制伏、效果 check 對人擲都帶 other），標籤 persuade、pin。勸降要寫成粉蕾絲對你擲（效果 check，tags persuade），這個修正才吃得到（MA6）',
@@ -63,12 +64,12 @@ T.skill(s('tell_me'), '說來聽聽', 1, 'back', 'active', 1, 1, s('read_people'
 // ================================ 2 階 ================================
 T.skill(s('stay'), '留下來', 2, 'front', 'active', 1, 2, s('look_here'),
   '做一次誘惑攻擊；命中的話，目標被壓制到他下一回合結束（不能換位，攻擊 −2）。', 'done', 'lure.on_ok 加壓制狀態（suppressed）',
-  { use: TEASE_USE, net: { lure: { on_ok: [{ op: 'status', status: 'suppressed', until: 'own_turn_end' }] } } })
+  { use: TEASE_USE, net: { lure: { on_ok: [{ op: 'status', status: 'suppressed', until: 'own_turn_end' }] }, action_tags: ['tease'] } })
 
 T.skill(s('disguise'), '偽裝', 2, 'front', 'stance', 1, 2, s('stand_in'),
-  '化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。', 'none',
-  '白蕾絲的警報、閘門把你當成誰、被看穿的調查都在 features/netrun（探索），技能沒有可以讀的姿態接口；這一欄先 pending',
-  { use: { net: { ap: 1 } }, net: { pending: true, text: '化身冒充一個身分：白蕾絲不拉警報、閘門把你當成那個身分。（探索中的事，戰鬥裡沒有效果）' } })
+  '化身冒充一個身分（員工、管理員、某一隻蕾絲）：白蕾絲不拉警報，閘門把你當成那個身分。要看穿你得擲調查，對 10＋你的表演＋入戲的階數。你攻擊之後這個身分就被看穿。', 'approx',
+  '0km-AP 近似（使用者 2026-12-18）：不做「偽裝身分」，開打時還開著的話，第一回合的第一次攻擊命中 +2（不看有沒有被識破）；冒充過門禁與看穿的調查在 features/netrun，交給 AI 敘事',
+  { use: { net: { ap: 1 } }, net: { mods: [{ kind: 'hit', value: 2, when: { first_round: true, first_attack: true } }] } })
 
 T.gap(s('false_identity'), '假身分', 2, 'front', 'active', 1, 2, s('read_people'), { use: { ap: 0 } })
 T.gap(s('honey_pot'), '蜜罐', 2, 'back', 'active', 1, 2, s('false_identity'), { use: { ap: 0 } })
@@ -107,7 +108,7 @@ T.skill(s('persuade_lace'), '說服蕾絲', 3, 'front', 'active', 2, 6, s('false
 
 T.skill(s('swoon'), '銷魂', 3, 'back', 'active', 2, 3, s('charm_pose'),
   '做一次誘惑攻擊，傷害多 1d6；這一下讓目標過載的話，他多疊一層餘韻。', 'done', 'lure.bonus 1d6、on_overload 餘韻 +1',
-  { use: TEASE_USE, net: { lure: { bonus: '1d6', on_overload: [{ op: 'afterglow', amount: 1 }] } } })
+  { use: TEASE_USE, net: { lure: { bonus: '1d6', on_overload: [{ op: 'afterglow', amount: 1 }] }, action_tags: ['tease'] } })
 
 T.skill(s('second_face'), '第二張臉', 3, 'back', 'passive', 4, 2, s('new_face'),
   '戴著面具時迴避 +1。', 'done', '修正 evade +1（內海面具整場戴著）',
@@ -116,7 +117,7 @@ T.skill(s('second_face'), '第二張臉', 3, 'back', 'passive', 4, 2, s('new_fac
 // ================================ 4 階 ================================
 T.skill(s('dizzy'), '暈乎乎', 4, 'front', 'active', 2, 4, s('swoon'),
   '做一次誘惑攻擊，傷害多 1d6；命中的目標下一回合行動點 −1。', 'done', 'lure.bonus 1d6、on_ok 狀態 drowsy（測試規則表自帶：下個自己的回合開始行動點 −1，一次）',
-  { use: TEASE_USE, net: { lure: { bonus: '1d6', on_ok: [{ op: 'status', status: 'drowsy' }] } } })
+  { use: TEASE_USE, net: { lure: { bonus: '1d6', on_ok: [{ op: 'status', status: 'drowsy' }] }, action_tags: ['tease'] } })
 
 T.skill(s('deep_in_role'), '入骨', 4, 'front', 'passive', 5, 2.5, s('new_face'),
   '偽裝被看穿的難度 +4；戴著面具時表演、交涉、誘惑的檢定 +2。', 'approx', '做了表演、交涉、誘惑的檢定 +2（save，tags_any）；被看穿的難度寫不出來（同偽裝）',
@@ -138,7 +139,7 @@ T.skill(s('thousand_faces'), '千面', 4, 'back', 'prep', 2, 8, s('deep_in_role'
 T.skill(s('city_fall'), '傾城', 5, 'front', 'active', 3, 10, s('dizzy'),
   '敵方每一個有橋的單位（含蕾絲）受到 2d6＋mod(魅力) 快感傷害，不擲命中。這一場裡被傾城打到過載的敵人，承受層數 −1。', 'done',
   'branch who foes_bridged（needs bridged）：每一個各自 damage（2d6＋mod:charm、pleasure），打到過載的（if overloaded）layers_max −1（M7-engine-followups-3 第 2 項）',
-  { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'none', do: [{ op: 'branch', who: 'foes_bridged', needs: { bridged: true }, do: [{ op: 'damage', amount: '2d6+mod:charm', type: 'pleasure' }, { op: 'layers_max', amount: -1, if: 'overloaded' }] }] } })
+  { use: { net: { ap: 3, per_fight: 1 } }, net: { target: 'none', do: [{ op: 'branch', who: 'foes_bridged', needs: { bridged: true }, do: [{ op: 'damage', amount: '2d6+mod:charm', type: 'pleasure' }, { op: 'layers_max', amount: -1, if: 'overloaded' }] }], action_tags: ['pleasure'] } })
 
 T.skill(s('curtain_call'), '謝幕', 5, 'front', 'active', 3, 10, s('deep_in_role'),
   '全隊換上假身分：追蹤度 −10；到你的下一回合開始前，敵人攻擊你方任何人命中 −3。', 'done', 'net.trace −10；我方每個人掛 buff：hit_against −3，到我方下一回合開始（source_turn_start）',
@@ -148,9 +149,9 @@ T.skill(s('curtain_call'), '謝幕', 5, 'front', 'active', 3, 10, s('deep_in_rol
   })
 
 T.skill(s('everyone'), '眾生相', 5, 'front', 'active', 3, 10, s('stand_in_for'),
-  '不花行動點與編輯點；每場 1。這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。', 'none',
-  '「偽裝被看穿」這件事在戰鬥裡不存在（沒有識破的掛點），寫不出來',
-  { use: { net: { ap: 0, per_fight: 1 } }, net: { pending: true, text: '偽裝被看穿時自動換成下一個身分。（戰鬥裡沒有識破這件事）' } })
+  '不花行動點與編輯點；每場 1。這場戰鬥裡你的偽裝被看穿時，自動換成下一個身分，最多兩次，不花行動點。每換一次，你身上的標記與干擾全部解除；到你的下一回合開始前，敵人不以你為目標，除非你是他打得到的唯一目標。', 'approx',
+  '0km-AP 近似（使用者 2026-12-18）：不做「偽裝被看穿時換身分」，內海照現實欄：第一回合讓一個有橋的敵人失去回合，每場一次',
+  { use: { net: { ap: 0, per_fight: 1, first_round: true } }, net: { target: 'enemy', needs: { bridged: true }, do: [{ op: 'status', status: 'lose_turn' }] } })
 
 T.skill(s('silk'), '繞指柔', 5, 'back', 'stance', 3, 3.5, s('city_fall'),
   '開著時，誘惑攻擊每回合可以用 2 次（多一次攻擊）；第二次的傷害少 1d6。', 'done', '修正 turn_extra（tags 寫組的名字 tease：每回合次數加 1）；第二次少 1d6：修正 dealt_bonus 1d6*-1（少 1d6）（標籤 pleasure），when.turn_use { group tease, min 2 }（K14：use.per_turn 的技能才計數，組名 tease）',

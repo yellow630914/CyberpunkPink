@@ -5,7 +5,7 @@ import { pathText } from '@engine/src'
 import { useEditor } from '../../stores/editor'
 import JsonBox from './JsonBox.vue'
 import {
-  ATTRS, LAYERS, LAYER_NAME, MODS, PASSIVE_KIND_NAME, TRACKS, TRACK_NAME, amountModeOf, blankPassive, joinList, kindOfPassive, patchRow, splitList, withAmountMode, withKind,
+  AFFINITY_NAME, ATTRS, LAYERS, LAYER_NAME, MODS, PASSIVE_KIND_NAME, TRACKS, TRACK_NAME, amountModeOf, blankPassive, joinList, kindOfPassive, patchRow, splitList, withAmountMode, withKind,
   type PassiveKind, type Row,
 } from '../../lib/passiveEdit'
 import { moveAt } from '../../lib/oneOrMany'
@@ -60,6 +60,19 @@ const perOf = (r: Row): Row => (r.per !== null && typeof r.per === 'object' ? (r
         <label v-if="kindOfPassive(r) === 'stat'" class="c"><span>衍生數值的 id</span>
           <input class="inp mono" type="text" :readonly="readonly" :value="typeof r.stat === 'string' ? r.stat : ''" data-passive-stat @change="patch(i, (x) => patchRow(x, 'stat', ($event.target as HTMLInputElement).value))">
         </label>
+        <template v-if="kindOfPassive(r) === 'battle_status'">
+          <label class="c"><span>戰鬥狀態的 id</span>
+            <input class="inp mono" type="text" :readonly="readonly" :value="typeof r.battle_status === 'string' ? r.battle_status : ''" data-passive-battle-status @change="patch(i, (x) => patchRow(x, 'battle_status', ($event.target as HTMLInputElement).value))">
+          </label>
+          <label class="c"><span>回合數（沒寫照狀態的）</span>
+            <input class="inp" type="number" min="1" step="1" :readonly="readonly" :value="typeof r.turns === 'number' ? r.turns : ''" data-passive-battle-turns @change="patch(i, (x) => patchRow(x, 'turns', num(($event.target as HTMLInputElement).value)))">
+          </label>
+        </template>
+        <label v-if="kindOfPassive(r) === 'affinity'" class="c"><span>哪一類</span>
+          <select class="inp" :disabled="readonly" :value="typeof r.affinity === 'string' ? r.affinity : ''" data-passive-affinity @change="patch(i, (x) => patchRow(x, 'affinity', ($event.target as HTMLSelectElement).value))">
+            <option v-for="(name, key) in AFFINITY_NAME" :key="key" :value="key">{{ name }}</option>
+          </select>
+        </label>
         <label v-if="kindOfPassive(r) === 'unit_tag'" class="c"><span>標籤</span>
           <input class="inp mono" type="text" :readonly="readonly" :value="typeof r.unit_tag === 'string' ? r.unit_tag : ''" data-passive-unit-tag @change="patch(i, (x) => patchRow(x, 'unit_tag', ($event.target as HTMLInputElement).value))">
         </label>
@@ -88,7 +101,7 @@ const perOf = (r: Row): Row => (r.per !== null && typeof r.per === 'object' ? (r
             </select>
           </label>
         </template>
-        <template v-if="kindOfPassive(r) && kindOfPassive(r) !== 'unit_tag'">
+        <template v-if="kindOfPassive(r) && kindOfPassive(r) !== 'unit_tag' && kindOfPassive(r) !== 'battle_status'">
           <label class="c"><span>數字的寫法</span>
             <select class="inp" :disabled="readonly" :value="amountModeOf(r)" data-passive-amount-mode @change="patch(i, (x) => withAmountMode(x, ($event.target as HTMLSelectElement).value as 'amount' | 'per'))">
               <option value="amount">固定的數字</option>
