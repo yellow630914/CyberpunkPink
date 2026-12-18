@@ -1,7 +1,7 @@
 {
   "id": "m5-opinion",
   "seed": 9,
-  "note": "基準（不是 bug）：M5 第一波冒煙的輿論戰（簡化）。自己發起一場輿論戰（帶兩件片）→ 打到第三回合 → 存讀 → 打完結算。（M6-smoke 重錄：M6-fix-carry 把 ext.media 的 cams 改名 placed，期望跟著改，其餘不變）",
+  "note": "基準（不是 bug）：M5 第一波冒煙的輿論戰（簡化）。自己發起一場輿論戰（帶兩件片）→ 打到第三回合 → 存讀 → 打完結算。（M6-smoke 重錄：M6-fix-carry 把 ext.media 的 cams 改名 placed，期望跟著改，其餘不變。0kr：輿論戰每回合花時間（0ir-M 7ea5566ee 起，b0717fade 改 120 分鐘），time 由 3 日 18:00 改 4 日 02:00，其餘不變）",
   "setup": {
     "named": "m5_opinion_basic"
   },
@@ -26,8 +26,8 @@
   "expect": {
     "paths": {
       "time": {
-        "day": 3,
-        "hour": 18,
+        "day": 4,
+        "hour": 2,
         "minute": 0
       },
       "money": {
