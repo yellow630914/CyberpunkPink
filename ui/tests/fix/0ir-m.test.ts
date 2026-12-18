@@ -38,7 +38,7 @@ describe('0ir 網內店「賣」分頁的構裝等級（和背包同一個來源
     expect([gradeOfId(l, 'it'), gradeOfId(l, 'pt'), gradeOfId(l, 'bp')]).toEqual([2, 3, 5])
   })
   it('商店畫面：用 withOtherKinds 的查詢；賣分頁的物品格帶等級；沒有一律寫 1', () => {
-    expect(shopSrc).toContain('withOtherKinds(e.gear.look, e.contentName, e.deck.construct)')
+    expect(shopSrc).toContain('withOtherKinds(e.gear.look, e.contentName, e.deck.program)')
     expect(shopSrc).toContain('gradeOfId(look, id)')
     expect(shopSrc).toContain('slotOf(r.item, r.name, undefined, gradeOf(r.item))')
   })

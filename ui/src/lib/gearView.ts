@@ -57,7 +57,7 @@ export function withOtherKinds(look: GearLookup, nameOf: (kind: string, id: stri
         try { name = nameOf(kind, id) } catch { name = undefined }
         if (!name) continue
         // 構裝的等級與合法性是內容上寫的（0ip-B：背包裡不再一律 I 級、自由）；其他種類沒有
-        const c = kind === 'construct' ? constructOf?.(id) : undefined
+        const c = kind === 'construct' || kind === 'quickhack' ? constructOf?.(id) : undefined
         return { kind, name, ...(c?.grade !== undefined ? { grade: clampGrade(c.grade) } : {}), ...(c?.legal !== undefined ? { legal: c.legal } : {}) }
       }
       return undefined

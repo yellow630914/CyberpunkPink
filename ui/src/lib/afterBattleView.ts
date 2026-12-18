@@ -91,17 +91,21 @@ export function consequences(v: DefeatViewInfo, inCommission: { name: string } |
     title: '回退時留下的',
     rows: [
       { k: '紀錄', v: '留著，被收回的標成「已收回」' },
-      ...(inCommission && a.fails_commission ? [{ k: '委託失敗', v: '回到進副本之前' } as Row] : []),
+      ...(inCommission && a.fails_commission ? [{ k: '委託失敗', v: '回到進副本之前' } as Row, { k: '性經歷與記憶', v: '留著' } as Row] : []),
     ],
     lines: [],
   }
   // 預告的幾行是事件開演之前寫的（例如「第 1 段要擲一次檢定」）：事件演起來之後就不是真的了（0ik ⑤，batch8：讓她們走已經做完，右欄還寫第 1 段要擲檢定）。
   // 演的時候與演完之後不再列它，改說一句現在是怎麼回事；現金與裝備那幾列是引擎照現在的狀態算的，照常列
-  const phase = v.skipped ? null : v.step === 'playing' ? PLAYING_NOTE : v.step === 'played' ? PLAYED_NOTE : null
+  const fails = inCommission !== null && a.fails_commission
+  const phase = v.skipped ? null : v.step === 'playing' ? (fails ? PLAYING_FAIL_NOTE : PLAYING_NOTE) : v.step === 'played' ? (fails ? PLAYED_FAIL_NOTE : PLAYED_NOTE) : null
   return { now: { title: '這一次的後果', rows, lines: phase ? [] : a.lines, ...(phase ? { note: phase } : {}) }, kept }
 }
 /** 事件演到一半、演完的時候，後果格那一句 */
 export const PLAYING_NOTE = '戰敗事件正在演：每一步的結果照你的選擇，演完才算數；一開始預告的幾行已經不準了。'
+/** 委託會失敗時（引擎 accept.fails_commission）：接受之後委託失敗、回到進副本之前，只留紀錄、性經歷、記憶（COMBAT_SYSTEM 8.4、DEFEAT_EVENTS「在委託副本裡」；0kx-C） */
+export const PLAYING_FAIL_NOTE = '戰敗事件正在演：演完才算數。接受之後委託失敗、回到進副本之前：錢、時間、地點、旗標、敵對值都收回，只留紀錄、性經歷、記憶。'
+export const PLAYED_FAIL_NOTE = '戰敗事件演完了：接受之後委託失敗、回到進副本之前：錢、時間、地點、旗標、敵對值都收回，只留紀錄、性經歷、記憶。'
 export const PLAYED_NOTE = '戰敗事件演完了：接受之後，照剛才演的結果結算（上面的數字是現在的）。'
 
 /**

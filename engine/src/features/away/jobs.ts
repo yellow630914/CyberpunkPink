@@ -194,7 +194,7 @@ export function personBlocks(k: Kernel, state: GameState, who: string): string[]
   const a = readAway(state)
   const isOutNow = own(a.out, who)
   if (!conditionHolds(k, state, { kind: 'in_roster', who }, who)) out.push(`${name}不在你的名冊上。`)
-  if (state.party.includes(who) || conditionHolds(k, state, { kind: 'in_party', who }, who)) out.push(`${name}在你的隊伍裡，要先讓他離隊才能派出去。`)
+  if (state.party.includes(who) || conditionHolds(k, state, { kind: 'in_party', who }, who)) out.push(`${name}在你的隊伍裡，要先讓對方離隊才能派出去。`)
   if (isOutNow) out.push(`${name}已經派出去了，週一才回來。`)
   for (const [c, text] of BUSY_REASON) {
     if (c === 'busy') {

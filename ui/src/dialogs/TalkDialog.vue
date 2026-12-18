@@ -46,7 +46,7 @@ const mark = computed(() => markTag(e.people.npc(props.npcId)))
 const lookOpen = ref(!(typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches))
 const news = computed(() => newsRows(e.people.news(props.npcId)))
 // 送禮清單的名字照背包的寫法（0gm：成品武器、SKIN 的代號露在清單上）：背包放得下、背包頁會列的才列，名字用背包的名字
-const giftLook = withOtherKinds(e.gear.look, e.contentName, e.deck.construct)
+const giftLook = withOtherKinds(e.gear.look, e.contentName, e.deck.program)
 // 身上穿著、手上帶著的（主角與夥伴）不列；同一個物品只列一行（0i8）
 const stack = computed(() => giftEntries(bagEntries(giftLook, e.gear.inventory()), [e.gear.dress(), ...e.people.roster().members.map((m) => e.gear.dress(m.id))]))
 const stages = stageList()
@@ -66,6 +66,8 @@ const bigGoal = ref('')
 const bigAsked = ref(false)
 const bigAsking = ref(false)
 const big = ref<{ attitude: string; options: BigOption[]; source: 'ai' | 'fallback' } | null>(null)
+/** AI 這次沒給出合格的做法時引擎帶回的原因（FormResult.problems；原樣顯示，0kx-C：之前只寫「預設做法」，玩家分不出是沒問還是問了沒過） */
+const bigProblems = ref<string[]>([])
 const OUTCOME_NAME: Record<string, string> = Object.fromEntries([...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => [o.id, o.name]))
 /**
  * 小忙、中等的忙（0i7，原 0fn C2）：按「做」之前先讓玩家寫要請對方做什麼（寫一句，不寫也行）；字原樣當這一步的行動文字交給引擎（不篩選），
@@ -98,6 +100,7 @@ async function askBig() {
   bigAsked.value = true
   const r = await e.people.askBigOptions(props.npcId, bigGoal.value.trim())
   bigAsking.value = false
+  bigProblems.value = [...(r.problems ?? [])]
   const v = r.value as { attitude: string; options: BigOption[] } | null
   big.value = v ? { attitude: v.attitude, options: v.options, source: r.source } : null
 }
@@ -265,6 +268,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
             <p v-if="bigAsking" class="k" data-big-loading>正在想有哪些做法……</p>
             <template v-else-if="big">
               <p class="says" data-big-attitude>{{ big.attitude }}<small class="tag">{{ big.source === 'ai' ? 'AI 寫的' : '預設做法' }}</small></p>
+              <p v-if="big.source === 'fallback' && bigProblems.length" class="k" data-big-problems>AI 這次寫的做法沒過檢查，改用預設做法：{{ bigProblems[0] }}</p>
               <div v-for="(o, i) in big.options" :key="i" class="irow" :data-big-option="i">
                 <span class="in"><b>{{ o.text }}</b><small>{{ e.contentName('skill', o.skill[0] ?? '') ?? o.skill[0] }}・難度 {{ o.dc }}・成功：{{ OUTCOME_NAME[o.success[0] ?? ''] ?? o.success[0] }}・失敗：{{ OUTCOME_NAME[o.fail[0] ?? ''] ?? o.fail[0] }}</small></span>
                 <ReasonButton sm pri :reason="null" :data-do-big="i" @go="doBig(o)">照這個做</ReasonButton>

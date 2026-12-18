@@ -5720,3 +5720,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4243 | 0kx-A：**冒號（：或 :）收尾的一行是引言，`endSentence`／`joinSentences` 不補句號：「箱子裡的東西是你的：」＋「比賽籌碼（大）」→「箱子裡的東西是你的：比賽籌碼（大）。」；其他沒標點的行照舊補「。」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
 | 4244 | 0kx-A：**委託副本裡，戰敗事件 `fails_commission` 為真：事件演完時錢、時間、旗標是事件之後的樣子，接受之後全部回到進副本之前（`commission.failed` 接在 `rewind` 後面），紀錄留著並標「已收回」；為假：接受之後事件的結果留下，委託還在、回到選分支；`defeatView().accept.fails_commission` 在演完時就是這個答案（畫面的後果欄照它寫）**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a-defeat.test.ts`。 |
 | 4245 | 0kx-A：**戰敗事件選了寫 `time` 的選項就過那麼多小時，沒寫 `time` 的選項時間不動；正式包 `df_arrest_hizakura` 的兩個 `time 6`、`df_arrest_kunlun` 的 8、`df_arrest_orihime` 的 10 在，所有 `time` 都是正整數小時**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a-defeat.test.ts`。 |
+| 4246 | 0kx-C：介面語言簡→繁→簡→繁，每次切回繁體都把轉過的文字與屬性換回原文。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4247 | 0kx-C：事件結果框的段落只在報告有 AI 正文時不轉字；沒有正文（引擎摘要）時簡體介面照轉；開頭正文只有 AI 寫的不轉。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4248 | 0kx-C：名冊招募灰鈕的原因含引擎的 `nearBlock`；在隊上的成員卡不寫出沒表地點。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4249 | 0kx-C：派工、店長、預設做法的固定句不寫「他」，寫「對方」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4250 | 0kx-C：json 欄位的 oneOf 若每項都有 `kind` 的 const，編輯器列出種類選單；設定「遊戲」頁可對進行中的一局換世界包（`Game.setPacks`）。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4251 | 0kx-C：沒有一局時看過的指南記在瀏覽器，之後沒有一局時不再跳。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4252 | 0kx-C：做法面板在 AI 沒過檢查退回預設做法時寫出引擎的原因。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4253 | 0kx-C：快駭程式的背包與商店詳情有說明；等級、價錢、合法性取最低一級，背包與「賣」分頁的等級來源認得快駭。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4254 | 0kx-C：戰敗事件演完或演到一半時，委託會失敗的說明寫明收回與留下的；不失敗照舊；「回退時留下的」含性經歷與記憶。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4255 | 0kx-C：戰敗與戰鬥結算的地點標籤沒有副本時用核心的 `report.where` 答案。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4256 | 0kx-C：感載飄字負數寫「−N」、正數「+N」，不出現「+-N」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |

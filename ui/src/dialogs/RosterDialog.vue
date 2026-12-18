@@ -33,6 +33,8 @@ const view = computed(() => e.people.roster())
 const members = computed(() => memberRows(view.value.members, e.people.npc, e.people.look))
 /** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」，不在寫地點；查不到就不畫 */
 function whereLine(id: string): string | null {
+  // 在隊上的人跟著你走（引擎的隊友永遠在身邊）：不再寫出沒表上的地點，免得同一張卡寫「在隊上」又寫「現在在別的地方」（0kx-C）
+  if (members.value.find((m) => m.id === id)?.inParty) return null
   const w = e.people.whereNow(id)
   if (!w) return null
   return w.here ? `現在在這一塊（${w.text}）` : `現在在${w.text}`
@@ -57,7 +59,7 @@ async function recall(id: string) {
 const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known(), members.value.map((m) => m.id), e.people.isRunner)
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))
   .filter((r) => r.npc)
-  .map((r) => ({ ...r, why: r.info.block ?? recruitFarWhy(r.id, r.npc!.name, e.people.nearby(), e.people.whereNow(r.id)) })))
+  .map((r) => ({ ...r, why: r.info.block ?? recruitFarWhy(r.id, r.npc!.name, e.people.nearby(), e.people.whereNow(r.id)) ?? r.info.far })))
 const free = computed(() => view.value.cap - view.value.size)
 /** 離隊／歸隊（0kv-B）：用引擎的召集（和委託召集頁同一個 muster）：隊伍與同行整份交給引擎，只改這一個人；能不能由引擎的 musterBlocks 說了算，灰鈕寫它的原因 */
 const crewBusy = ref(false)

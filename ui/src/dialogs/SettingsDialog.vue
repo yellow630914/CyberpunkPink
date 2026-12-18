@@ -18,6 +18,7 @@ import { failText } from '../lib/lifeView'
 import { useRouter } from 'vue-router'
 import RuleFields from '../components/RuleFields.vue'
 import SoundTab from '../components/audio/SoundTab.vue'
+import WorldPackSwap from '../components/WorldPackSwap.vue'
 import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
@@ -191,6 +192,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
 
       <template v-else-if="tab === 'game'">
         <RuleFields />
+        <WorldPackSwap v-if="life" />
         <p class="sgrp">NPC 的日子與穿著鎖<Hint>NPC 在你不看的時候也會過日子（搬家、換工作、談戀愛）。這幾個數字存在這一局裡：幾天擲一次（關掉就整個停住、不補擲）、你離開很久時一次最多補擲幾次、專情的門檻（對你的親密度到了這個數字，他的日子就不會再有別的戀情）。</Hint></p>
         <div v-if="!life" class="empty-note" data-life-none>開始一局之後才能調。</div>
         <div v-else class="grid2" data-life>
