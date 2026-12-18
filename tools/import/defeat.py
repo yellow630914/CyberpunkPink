@@ -559,6 +559,10 @@ def _option(it, names, rules, ctx, un, eid, idx):
             fx = _effects(seg, names, rules, ctx, un, eid, it.line)
             for l in lvs:
                 groups[l] = fx
+        # 0kv-D：檢定前面的費用（「`cred −1300`、義體學 DC 19」）不管成敗都付：原本 prefix 只拿來找「需要」，反引號的費用被丟掉
+        if prefix and '`' in prefix and not prefix.startswith('需要'):
+            pfx = _effects(prefix, names, rules, ctx, un, eid, it.line)
+            groups = {k: [dict(x) for x in pfx] + list(lst) for k, lst in groups.items()}   # 各格各自一份（成敗層級可能共用同一個清單）
         opt['outcomes'] = groups
     else:
         body2 = re.sub(r'^[^`]*?[：:]', '', body) if not body.startswith('`') and '：' in body.split('`')[0] else body
@@ -822,6 +826,44 @@ def _put_ask_fail_bill(version: dict, bill: dict, opt_id: str) -> bool:
     return False
 
 
+# 0kv-D（使用者 2026-12-18）：整件都套「共通的結果」的事件（設計書沒有任何選項那一行寫「共通的結果」，改成：除了設計書明寫取消該效果的選項，全部選項都套）。
+# 值是不套的選項 id，出處都在 DEFEAT_EVENTS.md：lab_sanatorium 的 steal（「取消 record_leak」）、lab_field 的 run（「取消 record_leak」）、
+# quarantine_field 的 slip（「沒有療程」）。取消的選項整個不加。
+COMMON_ALL_OPTIONS = {
+    'df_lab_sanatorium': {'steal'},
+    'df_lab_field': {'run'},
+    'df_quarantine_field': {'slip'},
+    'df_polluted_imprint': set(),
+    'df_polluted_deep': set(),
+}
+
+# 有期限的敵對值下限的天數，跟同一組結果裡的這幾種狀態一樣長
+_FLOOR_STATES = {'cd_bridge_locked', 'cd_suppressant'}
+
+
+def _all_option_ids(version: dict) -> list:
+    return [o.get('id') for st in (version.get('stages') or []) if isinstance(st, dict) for o in (st.get('options') or []) if o.get('id')]
+
+
+def _floors_to_effects(node, un, eid, line) -> None:
+    """0kv-D：`flag hostility_floor:<勢力>:+N` → 引擎的 hostility_floor 效果 { key, amount, days }（戰敗事件一定要寫 days）。
+    days 取同一組結果裡 cd_bridge_locked／cd_suppressant 那一筆的天數；找不到就留旗標並回報。"""
+    if isinstance(node, dict):
+        for v in node.values():
+            _floors_to_effects(v, un, eid, line)
+    elif isinstance(node, list):
+        for i, x in enumerate(node):
+            if isinstance(x, dict) and x.get('kind') == 'flag' and str(x.get('key', '')).startswith('hostility_floor:'):
+                m = re.fullmatch(r'hostility_floor:([a-z0-9_]+):\+?(\d+)', x['key'])
+                days = [c['days'] for c in node if isinstance(c, dict) and c.get('kind') == 'condition' and c.get('id') in _FLOOR_STATES and isinstance(c.get('days'), int)]
+                if m and days:
+                    node[i] = {'kind': 'hostility_floor', 'key': m.group(1), 'amount': int(m.group(2)), 'days': days[0]}
+                else:
+                    _p(un, eid, line, 'not-expressible', x['key'], '敵對值下限找不到同一組的鎖橋／抑制劑療程天數，沒換成 hostility_floor 效果', hold=False)
+            else:
+                _floors_to_effects(x, un, eid, line)
+
+
 def convert(root: str = ROOT) -> dict:
     names = Names()
     rules = build_rules(names)
@@ -903,8 +945,11 @@ def convert(root: str = ROOT) -> dict:
                 _p(un, eid, line, 'not-expressible', sk, '共通的結果裡這一項寫不成固定的效果（標籤要抽、或沒寫內容）；沒補', hold=False)
             if effs:
                 ids = _common_option_ids(doc, ev)
+                if not ids and eid in COMMON_ALL_OPTIONS and 'default' in versions:   # 0kv-D：整件都套（取消的選項除外）
+                    ids = [i for i in _all_option_ids(versions['default']) if i not in COMMON_ALL_OPTIONS[eid]]
                 if not ids or 'default' not in versions or not _put_common_effects(versions['default'], effs, set(ids)):
                     _p(un, eid, line, 'field-mismatch', '', '共通的效果沒地方放：沒有選項那一行寫「共通的結果」', hold=False)
+        _floors_to_effects(versions, un, eid, line)
         _check_patch_ids(versions, un, eid, line)
         # 0dx：「來救你的人 `$d`」（DEFEAT_EVENTS 共用的約定，AH11）：選項用到 `$d` 而這一件的登場一行沒有寫 `$d`，cast 多一位 { role: d, known: { stage: familiar } }
         if any(r == 'd' and 'd' not in ev_roles.cast_roles(e, vn) for vn in ev_roles.versions_of(e) for r, _p2, _t in ev_roles.uses(e, vn)):

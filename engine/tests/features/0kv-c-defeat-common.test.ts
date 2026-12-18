@@ -29,13 +29,13 @@ describe('0kv-C：共通的結果的其他效果', () => {
     const pay = opt(ev('df_quarantine_center'), 1, 'pay').outcomes.any
     expect(pay).toContainEqual({ kind: 'condition', id: 'cd_suppressant', days: 7 })
     expect(pay).toContainEqual({ kind: 'sink', amount: -3 })
-    expect(pay).toContainEqual(flag('hostility_floor:suppress:+10'))
+    expect(pay).toContainEqual({ kind: 'hostility_floor', key: 'suppress', amount: 10, days: 7 }) // 0kv-D：旗標換成真效果
     expect(effects(opt(ev('df_quarantine_center'), 1, 'informant')).filter((x) => x.kind === 'sink')).toEqual([])
   })
 
   it('netvigil 兩件：只有選項那一行寫了「共通的結果」的帶鎖橋 7 天與下限旗標；寫了天數的選項不另加', () => {
     const lock = { kind: 'condition', id: 'cd_bridge_locked', days: 7 }
-    const floor = flag('hostility_floor:netvigil:+10')
+    const floor = { kind: 'hostility_floor', key: 'netvigil', amount: 10, days: 7 } // 0kv-D：旗標換成真效果
     const c = ev('df_bridge_lock_censor')
     expect(opt(c, 1, 'watch').outcomes.any).toEqual([lock, floor])
     for (const id of ['plead', 'argue', 'endure', 'rush']) expect(effects(opt(c, 0, id))).not.toContainEqual(floor)
@@ -48,16 +48,7 @@ describe('0kv-C：共通的結果的其他效果', () => {
 
   it('df_polluted_blacklace：「馬上去找改造師清」帶 sink +5；別的選項不帶', () => {
     const e = ev('df_polluted_blacklace')
-    expect(opt(e, 0, 'clinic').outcomes.success).toEqual([{ kind: 'sink', amount: 5 }])
+    expect(opt(e, 0, 'clinic').outcomes.success).toEqual([{ kind: 'cred', amount: -1300 }, { kind: 'sink', amount: 5 }]) // 0kv-D：加上 cred −1300
     for (const id of ['look', 'ignore', 'redive']) expect(effects(opt(e, 0, id)).filter((x) => x.kind === 'sink')).toEqual([])
-  })
-
-  it('選項那一行沒寫「共通的結果」的事件不變：lab、quarantine_field、imprint、deep 沒有補', () => {
-    for (const id of ['df_lab_sanatorium', 'df_lab_field', 'df_quarantine_field', 'df_polluted_imprint', 'df_polluted_deep']) {
-      const e = ev(id)
-      const all = e.versions.default.stages.flatMap((s: Rec) => s.options).flatMap(effects)
-      expect(all).not.toContainEqual(flag('record_leak:nectar'))
-      expect(all).not.toContainEqual({ kind: 'condition', id: 'cd_suppressant', days: 3 })
-    }
   })
 })

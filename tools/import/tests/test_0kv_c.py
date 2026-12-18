@@ -45,7 +45,7 @@ class CommonEffects(unittest.TestCase):
         o = self.opts('df_quarantine_center', 1)['pay']['outcomes']['any']
         self.assertIn({'kind': 'condition', 'id': 'cd_suppressant', 'days': 7}, o)
         self.assertIn({'kind': 'sink', 'amount': -3}, o)
-        self.assertIn({'kind': 'flag', 'key': 'hostility_floor:suppress:+10', 'value': True}, o)
+        self.assertIn({'kind': 'hostility_floor', 'key': 'suppress', 'amount': 10, 'days': 7}, o)   # 0kv-D：旗標換成真效果
         for oid, x in self.opts('df_quarantine_center', 1).items():
             if oid != 'pay':
                 self.assertEqual(kinds(x, 'sink'), [])
@@ -55,14 +55,15 @@ class CommonEffects(unittest.TestCase):
 
     def test_netvigil(self):
         lock = {'kind': 'condition', 'id': 'cd_bridge_locked', 'days': 7}
-        floor = {'kind': 'flag', 'key': 'hostility_floor:netvigil:+10', 'value': True}
+        floor = {'kind': 'hostility_floor', 'key': 'netvigil', 'amount': 10, 'days': 7}   # 0kv-D：旗標換成真效果
         w = self.opts('df_bridge_lock_censor', 1)['watch']['outcomes']['any']
         self.assertEqual([lock, floor], w)
         # 「鎖橋照判：第二段的共通的結果」只是指到後面，第一段的選項不自己套
         for oid in ('plead', 'argue', 'endure', 'rush'):
             self.assertNotIn(floor, all_effects(self.opts('df_bridge_lock_censor', 0)[oid]))
         scan = self.opts('df_bridge_lock_raid', 0)['scan']['outcomes']['any']
-        self.assertEqual([x['key'] for x in scan if x['kind'] == 'flag'], ['record_leak:netvigil', 'hostility_floor:netvigil:+10'])
+        self.assertEqual([x['key'] for x in scan if x['kind'] == 'flag'], ['record_leak:netvigil'])
+        self.assertIn(floor, scan)
         self.assertIn(lock, scan)
         q = self.opts('df_bridge_lock_raid', 1)['quiet']['outcomes']
         self.assertIn(lock, q['success'])
@@ -75,14 +76,10 @@ class CommonEffects(unittest.TestCase):
         for oid in ('look', 'ignore', 'redive'):
             self.assertEqual(kinds(self.opts('df_polluted_blacklace', 0)[oid], 'sink'), [])
 
-    def test_unplaced_events_unchanged(self):
-        for eid in ('df_lab_sanatorium', 'df_lab_field', 'df_quarantine_field', 'df_polluted_imprint', 'df_polluted_deep'):
-            for st in self.by[eid]['versions']['default']['stages']:
-                for o in st['options']:
-                    self.assertNotIn('record_leak:nectar', [x.get('key') for x in all_effects(o)])
+    def test_unplaced_events_now_placed_by_0kv_d(self):
+        # 0kv-D 起這五件整件都套（取消的選項除外），見 test_0kv_d.py；這裡只留「還是沒有 field-mismatch 擋住」
         un = [u for u in self.r['unresolved'] if u['id'] in ('df_lab_field', 'df_quarantine_field') and '共通的效果' in u['reason']]
-        self.assertEqual(len(un), 2)
-        self.assertTrue(all(not u['hold'] for u in un))
+        self.assertEqual(un, [])
 
     def test_no_hold(self):
         for u in self.r['unresolved']:
