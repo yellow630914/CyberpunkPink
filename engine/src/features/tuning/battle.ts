@@ -9,11 +9,13 @@
 //                     到自己第二次回合開始，下一輪開始時重掛，所以整輪都有、每輪兩次）。指定的人身上已經有別人給的護衛不蓋。資料沒有 bodyguard 這個狀態就不做。
 //   partner_overload  掛點 overload：指定的人過載的那一刻，帶著它的人（在場上、有感載）感載加上自己感載上限的一半（無條件捨去；照實數加，不再乘敏感度）。
 //                     這一下讓他過載就照常過載，但不回傳給搭檔（不連鎖：處理這一下的時候發的 overload 不理）。
+//   partner_down      掛點 out（0km-W11）：指定的人倒下（how 是 down 或 burnout）的那一刻，帶著它的人（在場上、還沒退出）身上掛一層 ap_minus_1（下一回合少 1 點行動點）。
+//                     資料沒有 ap_minus_1 這個狀態就不做；指定的人自己不算；制伏、投降、逃走不算倒下。
 //   afterglow_none    單位標籤（開打時由被動效果加上）；餘韻的正面效果由核心的 run.afterglowPer 認得它、一律算 0（M7-tuning-core 搬回核心，這裡不另抵）。
 
 import type { BattleUnit, Kernel } from '../../core'
 import { attrMod, onField, statusRuleOf } from '../../core'
-import { OWNER, FLAG_NAME, tuningRules } from './model'
+import { OWNER, FLAG_NAME, PARTNER_DOWN_HOWS, PARTNER_DOWN_STATUS, tuningRules } from './model'
 import { activeFlags, flagTargets } from './passive'
 
 /** 戰鬥的護衛狀態（data/rules/battle_statuses.json）。 */
@@ -70,6 +72,18 @@ export function installBattle(k: Kernel): void {
       }
     } finally {
       echoing = false
+    }
+  })
+
+  // partner_down：指定的人倒下時，自己下一回合少 1 點行動點
+  k.battle.on('out', OWNER, ({ run, unit, how }) => {
+    if (!unit.actor || !PARTNER_DOWN_HOWS.includes(how) || !statusRuleOf(k.content, PARTNER_DOWN_STATUS)) return
+    const partner = unit.actor
+    for (const u of Object.values(run.battle.units)) {
+      if (u.id === unit.id || !u.actor || u.out || !onField(u) || !run.state.actors[u.actor]) continue
+      if (!flagTargets(k, run.state, u.actor, 'partner_down').includes(partner)) continue
+      // by 是自己：他自己的回合正在進行時，計時從下一回合才開始數（skipsOwnTurnEnd），不會當回合就少掉
+      run.applyStatus(u, PARTNER_DOWN_STATUS, { by: u, force: true })
     }
   })
 }

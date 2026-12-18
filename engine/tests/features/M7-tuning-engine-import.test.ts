@@ -54,7 +54,8 @@ const EXPECTED: Record<string, Rec> = {
     target: 'person',
     effects: [{ stat: 'assist_vs.$target', amount: 2 }, { check: { vs: '$target' }, amount: 4 }],
     cons: [{ stat: 'docility_vs.$target', amount: 30 }],
-    flags: ['guard_target'],
+    // 0km-W11：反面「他死了或背叛時沉溺大漲」近似成 partner_lost（忠誠太低離開名冊時沉溺大漲）
+    flags: ['guard_target', 'partner_lost'],
   },
   // 第 6～8 條：誘惑與勸降（resist_lure）、粉蕾絲（resist_lace）寫成同一筆（一筆只要對上一個標籤就算、只算一次：被粉蕾絲誘惑時 +4，不是 +8）；
   // 沉溺不容易上升（sink_resist，原有）；親密關係不降低沉溺、餘韻沒有正面效果
@@ -91,11 +92,10 @@ describe('M7-tuning-engine（轉換器）：四筆寫不出來的調校寫得出
     }
   })
 
-  it('unresolved：聚光、冰后、共鳴沒有 engine-gap；忠犬只剩事件的那一句（他死了或背叛時沉溺大漲）', () => {
+  it('unresolved：聚光、冰后、共鳴、忠犬沒有 engine-gap（忠犬「他死了或背叛」0km-W11 起寫成近似 partner_lost，記在 approx）', () => {
     const rows = (JSON.parse(readFileSync(UNRESOLVED_PATH, 'utf8')) as { unresolved: Rec[] }).unresolved.filter((r) => r.class === 'engine-gap')
     for (const id of ['tn_spotlight', 'tn_ice_queen', 'tn_resonance']) expect(rows.filter((r) => r.id === id).map((r) => r.reason)).toEqual([])
-    const dog = rows.filter((r) => r.id === 'tn_loyal_dog').map((r) => String(r.reason))
-    expect(dog.every((r) => r.includes('事件') && !r.includes('指定的人'))).toBe(true)
+    expect(rows.filter((r) => r.id === 'tn_loyal_dog').map((r) => String(r.reason))).toEqual([])
   })
 
   it('check-pack（--fill-legacy）0 錯；警告只有暫定世界入口在守衛視線裡那兩句（0ew-4 改資料後是 0）', () => {

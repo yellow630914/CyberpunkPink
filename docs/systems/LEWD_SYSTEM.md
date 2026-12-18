@@ -472,6 +472,10 @@ ElondiaRPG 的成人內容是疊在奇幻冒險上的一層。這裡反過來：
   - 第 7、8 條：開關 `no_intimacy_anchor`、`afterglow_none`。
   - 第 9 條：調校寫 `target: ally`。帶潛 `{ check: { tags: ['carry'] }, amount: 2 }`；機甲 `{ check: { skills: ['piloting', 'sync'] }, amount: 2, if: [{ kind: 'mech_active' }] }`；搭檔 `{ mod: 'hit', amount: 2, if: [{ kind: 'ally_near', who: '$target' }] }`。
   - 第 10 條：開關 `partner_overload`。
+  - 忠犬的反面（0km-W11；[0km-plan](../../dev/work/0km-plan.md) 3.7）：忠犬原型「他倒下時你的下一回合少 1 點行動點」是開關 `partner_down`（指定的人倒下，也就是 down 或 burnout 的那一刻，帶著它的人身上掛 `ap_minus_1`；制伏、投降、逃走不算；要寫 `target`）。牆內版「他死了或背叛時沉溺大漲」沒有「死亡」可以讀，近似成開關 `partner_lost`（要寫 `target`）：指定的人因為忠誠太低離開名冊時沉溺一次加 20 點（暫定）；劇情上的死亡寫在事件的結果裡。
+  - 靜水原型的兩句（0km-W11）：「同步檔位上限 −1 級」寫 `cons: [{ mod: 'sync_cap', amount: -1 }]`（內海戰鬥的檔位上限修正；和 `no_full_sync` 的「最高到深檔」是兩句分開寫的兩件事，兩個都有）。「安靜的地方短休一次排掉一層餘韻」不另外做：喘口氣（短休）本來就把隊上每個人的感載與餘韻全消，比排一層更多，不判斷地方安不安靜。
+  - 冰后原型「制伏溺感者的格鬥 +2」（0km-W11）：寫成 `{ check: { tags: ['subdue'] }, amount: 2 }`；「對象是溺感者」的條件要等 0km 的 G10（check 的 `vs` 單位標籤），現在是對所有制伏都 +2。
+  - 還沒有寫法（等 0km W1 的狀態 S34、S35、S39 與調校的開場狀態）：忠犬原型「和他同一場時每回合第一次換位不花行動點」、渴求原型「每場第一次過載退 2 點行動點」。
   - 反面一律寫在 `cons`：調校裝不穩（`requires` 不成立）時正面不算、反面照算。開關裡只有 `guard_target` 是正面。
   - 原型版的「裝著時沉溺的下限 +2」寫 `cons: [{ stat: 'sink_floor', amount: 2 }]`：裝上去的那一刻沉溺不到新的下限就抬上去（和裝義體一樣，不算「上升」）；拆掉之後下限回來，沉溺不動。渴求・Endless 的「沉溺每週 +2」寫 `cons: [{ stat: 'sink_weekly_gain', amount: 2 }]`：每跨過一個週一 06:00，沉溺加上這個衍生數值的量（開關 `sink_weekly` 等於 +1，兩個都寫就是 +3）。「每場第一次過載退 2 點行動點」還沒有寫法（等 M7-skill-mech-a 的過載掛點；M7-small-5，[ADR 0060](../../dev/adr/0060-場景做完再接續-origin-then-chain到戰敗事件-沉溺下限與每週上升-委託的on_done.md) 第四節）。
   - 拔不掉的調校（渴求・Endless）：結局效果在裝上之後再寫 `tuning_fuse { id: tn_craving_proto, to: tn_craving, dc: 22 }`。焊死的調校卸不下、也不會被擠掉；調校診所可以付錢、花時間，由主角擲義體學把它換成 `to`（價錢 450、120 分鐘，暫定）。劇情要拿掉時，效果 `tuning_remove` 照樣拿得掉。

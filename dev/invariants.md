@@ -5329,3 +5329,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3852 | 0km-W1：**count 的 key 以 turn: 開頭的每回合清，其餘整場**；剛好等於 at 那一次做 do。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
 | 3853 | 0km-W1：**被動效果 battle_status 在開打時掛到有角色、在場上的單位身上**（雙方都算），查不到的狀態不掛；affinity 和零件的親和同一個讀法（同一組 best，不疊）。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
 | 3854 | 0km-W1：**battle_statuses.json 有 0km-plan 第 4 節的 43 個 id**，全部通過核心的內容檢查；重武器原型 `heavy` 帶 `area: { cells: 2 }`。 | 0km-W1 | engine/tests/core/0km-W1.test.ts |
+| 3855 | 0km-W11：**partner_down**：指定的人倒下（out 的 down、burnout）的那一刻，帶著開關的人（在場上、還沒退出）身上掛 `ap_minus_1`，下一回合少 1 點行動點；制伏、投降、逃走不算倒下；指定的人自己、沒指定、沒裝、資料沒有 `ap_minus_1` 都不做；裝不穩照算（反面）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3856 | 0km-W11：**partner_lost**：指定的人因為忠誠太低離開名冊（roster.leave、原因 loyalty，「背叛」的近似）時，帶著開關的人沉溺一次加 20 點（暫定），接一份 `tuning.lost`（句子不帶數字）；玩家自己拿掉（removed）、對方沉溺到頂（sunk、pc_sunk）、不是指定的人離開、沒指定都不加。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3857 | 0km-W11：**靜水原型**：cons `{ mod: 'sync_cap', amount: -1 }`，裝著就有（內海戰鬥的檔位上限修正）；喘口氣（rest 的短休）本來就把隊上的感載與餘韻全消，所以不另外掛「短休排一層餘韻」。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3858 | 0km-W11：**冰后原型**：check 標籤 `subdue` +2，對所有制伏都算；「對象是溺感者」的條件等 0km W1 的 G10（check 的 `vs` 單位標籤）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3859 | 0km-W11：**轉換器**：忠犬帶 partner_lost、忠犬原型帶 partner_down、靜水原型 cons 有 sync_cap −1、冰后原型 effects 有 subdue +2；這幾筆載得進整組功能；tuning.unresolved 的 engine-gap 只剩等 W1 的兩條（忠犬原型每回合第一次換位免費、渴求原型每場第一次過載退 2 行動點）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |

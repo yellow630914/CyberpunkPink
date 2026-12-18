@@ -7,12 +7,12 @@
 //   被動  k.passives.register 來源 tuning：裝著的每一個的 effects；requires 不成立（裝不穩）的：正的那幾筆不算、負的照算；flags 的 no_full_sync 給一筆 sync_cap_max −1（核心的「最高檔」）、sink_resist 與 afterglow_double 各給一個單位標籤
 //   修正  k.battle.modifier：flags 的 no_load_decay 在現實的戰場抵掉自然消退（battle.ts）；掛點 damage.hp：flags 的 hp_to_load 把兩成生命傷害換成感載（規則表 hp_to_load_pct）
 //   掛點  scene.body（features/scene 宣告，用名字掛）：裝著的調校的 scene.sensitivity；time.passed：flags 的 sink_weekly 每週一沉溺 +1；
-//         report.after：看到 cyber.bridge（換橋）的報告，把沒上鎖的調校清掉
+//         report.after：看到 cyber.bridge（換橋）的報告，把沒上鎖的調校清掉；看到 roster.leave（忠誠太低離開，0km-W11）的報告，partner_lost 的人沉溺大漲（lost.ts）
 //   條件  tuning（{ id }：裝著）；用到別人登記的：has_bridge、tendency_axis、tendency_tag、at_facility
 //   效果  tuning（{ id, locked_by?, days?, target? }：強制裝上並可上鎖）、tuning_remove（{ id }：無視鎖與焊死拿掉）、tuning_fuse（焊死）；都 ai: false；用到別人登記的：bridge、sink（查不到略過）
 // 讀的：k.stats（bridge_<參數> 的組成）、k.conditions、k.content、k.activity.blockOf。
 // 狀態  actor.ext.tuning：{ slots: [id | null, …], locked: { id: { by, until? } }, quiet_week?, quiet_n? }（形狀見 model.ts）
-// 報告（kind action）：tuning.install、tuning.remove（也是換橋之後的說明）、tuning.quiet、tuning.week（sink_weekly 的每週一份）。
+// 報告（kind action）：tuning.install、tuning.remove（也是換橋之後的說明）、tuning.quiet、tuning.week（sink_weekly 的每週一份）、tuning.lost（partner_lost）。
 // 對外：tuningOf、tuningList、installProblems／installBlock／installQuote／installDraft、removeProblems／removeBlock／removeQuote／removeDraft、quietProblems／quietBlock／quietQuote／quietDraft、bridgeView。
 //
 // M7-tuning-engine（dev/adr/0059；dev/work/M7-tuning-engine.md）：
@@ -20,7 +20,7 @@
 //         flags 多五個：fame_double、guard_target、no_intimacy_anchor、afterglow_none、partner_overload（model.ts）
 //   狀態  actor.ext.tuning 多 targets（調校 id → 指定的人）、fused（調校 id → { to?, dc? }：焊死）
 //   效果  tuning 多收 target；新的 tuning_fuse（{ id, to?, dc? }：焊死；ai: false）
-//   戰鬥  round.start（guard_target 掛護衛）、overload（partner_overload）、afterglow_none 由核心的 afterglowPer 讀（M7-tuning-core，ADR 0061）；battle.ts
+//   戰鬥  round.start（guard_target 掛護衛）、overload（partner_overload）、out（partner_down，0km-W11）、afterglow_none 由核心的 afterglowPer 讀（M7-tuning-core，ADR 0061）；battle.ts
 //   動作  換成一般版：swapProblems／swapBlock／swapQuote／swapDraft（報告 tuning.swap）；選人清單 targetChoices（畫面用）
 // 沒有做：七種調校的內容；進階效果（特質）；原型版只收資料；
 // no_load_decay 只管戰鬥內的現實戰場（戰鬥外的消退是休息的事）；價錢沒有乘區的倍率。
@@ -30,12 +30,13 @@ import { ContentError, isRecord, passiveProblems } from '../../core'
 import { installBattle } from './battle'
 import { installEffects } from './effects'
 import { hideOf, tuningBody, tuningPassives } from './passive'
+import { lostDrafts } from './lost'
 import { bridgeChanged, weeklyDrafts } from './weekly'
 import { FACILITY_TYPE_KIND, KIND, OWNER, RULE_KIND, entryProblems, readExt, ruleProblems, tuningRules } from './model'
 import type { TuningExt } from './model'
 import type { GameState } from '../../core'
 
-export { INSTALL_ACTION as TUNING_INSTALL_ACTION, QUIET_ACTION as TUNING_QUIET_ACTION, REMOVE_ACTION as TUNING_REMOVE_ACTION, SWAP_ACTION as TUNING_SWAP_ACTION, WEEK_ACTION as TUNING_WEEK_ACTION } from './model'
+export { INSTALL_ACTION as TUNING_INSTALL_ACTION, QUIET_ACTION as TUNING_QUIET_ACTION, REMOVE_ACTION as TUNING_REMOVE_ACTION, SWAP_ACTION as TUNING_SWAP_ACTION, WEEK_ACTION as TUNING_WEEK_ACTION, LOST_ACTION as TUNING_LOST_ACTION, PARTNER_DOWN_STATUS as TUNING_PARTNER_DOWN_STATUS, PARTNER_LOST_SINK as TUNING_PARTNER_LOST_SINK } from './model'
 export {
   NO_TARGET_TEXT as TUNING_NO_TARGET_TEXT, floorLiftAfter as tuningFloorLift, installBlock, installBlockAnyTarget, installDraft, installProblems, installQuote, removeBlock, removeDraft, removeProblems, removeQuote, swapBlock, swapDraft, swapProblems, swapQuote, targetChoices, targetProblem, tuningHere,
 } from './install'
@@ -97,7 +98,7 @@ export const tuningFeature: Feature = {
 
     // 換橋之後沒上鎖的調校清掉
     k.hooks.on('report.after', OWNER, ({ state, report }): ReportDraft[] | void => {
-      const drafts = bridgeChanged(k, state, report)
+      const drafts = [...bridgeChanged(k, state, report), ...lostDrafts(k, state, report)]
       return drafts.length > 0 ? drafts : undefined
     })
   },

@@ -9,14 +9,14 @@
    "still_water": "LEWD_SYSTEM 第 4 節「靜水：每回合自然消退 +2 點（現實與內海都有效）」與其下第一條說明；dev/adr/0019 P65（兩筆：內海 { stat: net_load_decay }、現實 { mod: decay, layer: meat }）；「開不了全同步」＝開關 no_full_sync",
    "craving": "LEWD_SYSTEM 第 4 節「渴求：感載越高，所有檢定越高（每 10 點 +1）；餘韻的正面效果加倍｜感載不會自然消退；沉溺每週 +1」；引擎被動效果 per（core/rules/passive.ts：每 10 點感載 +1）與開關 no_load_decay、sink_weekly、afterglow_double。「所有檢定」讀成六個屬性都算（check.attrs，有一邊對上就算）",
    "ice_queen": "LEWD_SYSTEM 第 4 節「冰后：沉溺不容易上升」；dev/adr/0019 P49「冰后：沉溺每次上升的量 −1（最少 1）」＝開關 sink_resist；第 6～8 條的 resist_lure、resist_lace、no_intimacy_anchor、afterglow_none（dev/adr/0059；IMP-26B）",
-   "still_water_proto": "LEWD_SYSTEM 第 4 節「缺的數字與名單」第 11 條「靜水的原型版」：id tn_still_water_proto，兩筆消退各 +4（寫法同牆內版），其餘照 QUESTS「靜水・原型」；docs/content/QUESTS.md 的「`tuning_proto` 靜水・原型」：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。「開不了全同步」＝開關 no_full_sync（同牆內版）",
+   "still_water_proto": "LEWD_SYSTEM 第 4 節「缺的數字與名單」第 11 條「靜水的原型版」：id tn_still_water_proto，兩筆消退各 +4（寫法同牆內版），其餘照 QUESTS「靜水・原型」；docs/content/QUESTS.md 的「`tuning_proto` 靜水・原型」：每回合感載的自然消退 +4 點（現實與內海都有效；牆內版 +2）；安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻；反面：開不了全同步，同步檔位上限 −1 級，沉溺的下限 +2。「開不了全同步」＝開關 no_full_sync（同牆內版）；0km-W11：同步檔位上限 −1 級＝cons { mod: sync_cap, amount: -1 }；短休排餘韻＝喘口氣本來就排光，不另做",
    "spotlight": "LEWD_SYSTEM 第 4 節第 1～4 條（總指揮暫定）；dev/adr/0059；寫法照 engine/tests/pending/M7-tuning-engine-import.test.ts 的 EXPECTED（IMP-26B）",
-   "loyal_dog": "LEWD_SYSTEM 第 4 節第 5 條；dev/adr/0059（target、$target、assist_vs.、docility_vs.、guard_target）；EXPECTED（IMP-26B）",
+   "loyal_dog": "LEWD_SYSTEM 第 4 節第 5 條；dev/adr/0059（target、$target、assist_vs.、docility_vs.、guard_target）；EXPECTED（IMP-26B）；0km-W11：反面「他死了或背叛」＝開關 partner_lost（features/tuning/lost.ts）",
    "resonance": "LEWD_SYSTEM 第 4 節第 9～10 條；dev/adr/0059（carry、mech_active、ally_near、partner_overload）；EXPECTED（IMP-26B）",
    "spotlight_proto": "docs/content/QUESTS.md〈再一首〉聚光・Encore 定義（第 4228 行）；寫法照牆內版 spotlight（watched、cons 的 not watched 定力、fame_double），數字用原型版（+3、−3）；cons sink_floor 見 dev/adr/0060、M7-small-5；亮點用 audience:1/2 近似（IMP-35 審定）",
-   "loyal_dog_proto": "docs/content/QUESTS.md〈一聲辛苦了〉忠犬・Homemaker 定義（第 4190 行）；寫法照牆內版 loyal_dog（target、assist_vs.$target 2＋check.vs 4＝協力 +4、guard_target），馴化 +40；沉溺每週 +1 寫 sink_weekly_gain 1（不用 sink_weekly 開關）；LEWD_SYSTEM 第 4 節說明協力 +4 與牆內版相同",
-   "ice_queen_proto": "docs/content/QUESTS.md〈一起掉下去〉冰后・Sentinel 定義（第 4505 行）；寫法照牆內版 ice_queen（sink_resist、afterglow_none、no_intimacy_anchor、resist_lure＋resist_lace），數字用原型版（+5）；每週抽 wa_justice_net 已搬到〈一起掉下去〉結局（DOC-NL-2 #3、#7），不寫在調校",
-   "craving_proto": "docs/content/QUESTS.md〈門前〉渴求・Endless 定義（第 4634 行）；寫法照牆內版 craving（no_load_decay、afterglow_double、per load），每 8 點 +1；沉溺每週 +2 寫 cons sink_weekly_gain 2（不用 sink_weekly 開關）；拔不掉是結局 rg_queen_end_open 的 tuning_fuse（DOC-NL-2 #4、#8；M7-tuning-engine DOC2-2），不寫在調校"
+   "loyal_dog_proto": "docs/content/QUESTS.md〈一聲辛苦了〉忠犬・Homemaker 定義（第 4190 行）；寫法照牆內版 loyal_dog（target、assist_vs.$target 2＋check.vs 4＝協力 +4、guard_target），馴化 +40；沉溺每週 +1 寫 sink_weekly_gain 1（不用 sink_weekly 開關）；LEWD_SYSTEM 第 4 節說明協力 +4 與牆內版相同；0km-W11：「他倒下時下一回合 −1 行動點」＝開關 partner_down（battle.ts，給自己 ap_minus_1）；每回合第一次換位免費等 0km W1",
+   "ice_queen_proto": "docs/content/QUESTS.md〈一起掉下去〉冰后・Sentinel 定義（第 4505 行）；寫法照牆內版 ice_queen（sink_resist、afterglow_none、no_intimacy_anchor、resist_lure＋resist_lace），數字用原型版（+5）；每週抽 wa_justice_net 已搬到〈一起掉下去〉結局（DOC-NL-2 #3、#7），不寫在調校；0km-W11：制伏的格鬥 +2＝check 標籤 subdue（對象條件等 0km W1 的 G10）",
+   "craving_proto": "docs/content/QUESTS.md〈門前〉渴求・Endless 定義（第 4634 行）；寫法照牆內版 craving（no_load_decay、afterglow_double、per load），每 8 點 +1；沉溺每週 +2 寫 cons sink_weekly_gain 2（不用 sink_weekly 開關）；拔不掉是結局 rg_queen_end_open 的 tuning_fuse（DOC-NL-2 #4、#8；M7-tuning-engine DOC2-2），不寫在調校；0km-W11：每場第一次過載退 2 行動點等 0km W1（S39＋G10）"
   }
  },
  "entries": {
@@ -81,7 +81,8 @@
   },
   "tn_loyal_dog": {
    "flags": [
-    "guard_target"
+    "guard_target",
+    "partner_lost"
    ],
    "effects": [
     {
@@ -95,9 +96,7 @@
      "amount": 4
     }
    ],
-   "gaps": [
-    "反：他死了或背叛時沉溺大漲：是事件的效果（ADR 0019 P49），引擎不做"
-   ],
+   "gaps": [],
    "basis": "loyal_dog",
    "target": "person",
    "cons": [
@@ -105,6 +104,9 @@
      "stat": "docility_vs.$target",
      "amount": 30
     }
+   ],
+   "approx": [
+    "反：他死了或背叛時沉溺大漲：引擎沒有「死亡」，近似成開關 partner_lost——指定的人因為忠誠太低離開名冊（roster.leave，原因 loyalty，「背叛」的近似）時沉溺一次加 20 點（features/tuning/lost.ts，暫定數字）；死亡之類的劇情寫在事件的結果裡（0km-W11）"
    ]
   },
   "tn_ice_queen": {
@@ -239,13 +241,18 @@
     {
      "stat": "sink_floor",
      "amount": 2
+    },
+    {
+     "mod": "sync_cap",
+     "amount": -1
     }
    ],
-   "gaps": [
-    "正：安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻：引擎沒有「安靜的地方」的短休掛鉤，也沒有短休時排掉餘韻的效果",
-    "反：同步檔位上限 −1 級：flags 的 no_full_sync 是「開不了全檔」，沒有「上限降一級」的開關（QUESTS 把「開不了全同步」與「上限 −1 級」分成兩句寫，照寫兩句，沒有合併）"
-   ],
-   "basis": "still_water_proto"
+   "gaps": [],
+   "basis": "still_water_proto",
+   "approx": [
+    "正：安靜的地方（沒有戰鬥、沒有人說話）短休一次排掉一層餘韻：不判斷地方安不安靜。引擎的「喘口氣」（features/rest 的短休）本來就把隊上每個人的感載歸零、餘韻全消，比「排一層」更多，所以不需要調校另外掛點（0km-W11 核對過）",
+    "反：同步檔位上限 −1 級：寫成 cons { mod: 'sync_cap', amount: -1 }（內海戰鬥的檔位上限修正；戰鬥外的上限由 no_full_sync 管）。flags 的 no_full_sync（最高到深檔）與這一筆是兩句分開寫的兩件事，兩個都有，內海戰鬥裡最高會是標準檔；要合併成一件的話拿掉其中一個（0km-W11）"
+   ]
   },
   "tn_spotlight_proto": {
    "name": "聚光・Encore",
@@ -317,7 +324,8 @@
    "section": "〈一聲辛苦了（rg_headmaid_）〉的調校原型「忠犬・Homemaker」（`tuning_proto`）；LEWD_SYSTEM 第 4 節第 5 條",
    "line": 4190,
    "flags": [
-    "guard_target"
+    "guard_target",
+    "partner_down"
    ],
    "effects": [
     {
@@ -347,8 +355,7 @@
     }
    ],
    "gaps": [
-    "正：和他同一場時每回合第一次換位不花行動點：引擎沒有「換位免行動點」的調校效果或戰鬥修正",
-    "反：他倒下時你的下一回合失去 1 點行動點：引擎沒有「指定的人倒下」的掛鉤與失去行動點的效果（partner_overload 只管過載）"
+    "正：和他同一場時每回合第一次換位不花行動點：要等 0km W1（狀態 S34 free_move_first、S35 loyal_carrier，調校的開場狀態 battle_status／G10）；W1 做完後在 effects 加 { battle_status: 'loyal_carrier' }（0km-W11 不做）"
    ],
    "basis": "loyal_dog_proto"
   },
@@ -372,6 +379,14 @@
       ]
      },
      "amount": 5
+    },
+    {
+     "check": {
+      "tags": [
+       "subdue"
+      ]
+     },
+     "amount": 2
     }
    ],
    "cons": [
@@ -380,10 +395,11 @@
      "amount": 2
     }
    ],
-   "gaps": [
-    "正：制伏溺感者的格鬥檢定 +2：引擎沒有「制伏」這個動作的檢定標籤，也沒有「對象是溺感者」的條件"
-   ],
-   "basis": "ice_queen_proto"
+   "gaps": [],
+   "basis": "ice_queen_proto",
+   "approx": [
+    "正：制伏溺感者的格鬥檢定 +2：檢定標籤 subdue（制伏的檢定本來就帶）已經寫上 +2，但「對象是溺感者」的條件要等 0km W1 的 G10（check 條件 vs 單位標籤），現在是對所有制伏都 +2（比說明寬）；W1 做完後在這一筆加 vs（溺感者的單位標籤，要核對名稱；敵人資料目前有 sink_edge＝沉溺 80 以上）"
+   ]
   },
   "tn_craving_proto": {
    "name": "渴求・Endless",
@@ -425,7 +441,7 @@
     }
    ],
    "gaps": [
-    "正：每場戰鬥第一次過載時退還 2 點行動點：M7-skill-mech-a 之後（ADR 0058）核心有 uses.overloads、overloadedIn、skill 的 needs.overloaded、last.overloaded，但 tuning 只有 partner_overload 一個過載掛點（搭檔過載），沒有「自己過載時給行動點」的效果、掛點或開關，被動效果也沒有觸發欄位（abilities 的 buff 要靠技能使用才掛）；缺一個 tuning 的 self_overload 掛點加「每場一次、退 N 點行動點」的資料寫法"
+    "正：每場戰鬥第一次過載時退還 2 點行動點：M7-skill-mech-a 之後（ADR 0058）核心有 uses.overloads、overloadedIn、skill 的 needs.overloaded、last.overloaded，但 tuning 只有 partner_overload 一個過載掛點（搭檔過載），沒有「自己過載時給行動點」的效果、掛點或開關，被動效果也沒有觸發欄位（abilities 的 buff 要靠技能使用才掛）；缺一個 tuning 的 self_overload 掛點加「每場一次、退 N 點行動點」的資料寫法【0km-W11：等 W1 的狀態 S39 craving_refund 與調校的開場狀態（G10），W1 做完後在 effects 加 { battle_status: 'craving_refund' }；本單不做】"
    ],
    "basis": "craving_proto"
   }

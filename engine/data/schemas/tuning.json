@@ -158,7 +158,9 @@
           "guard_target",
           "no_intimacy_anchor",
           "afterglow_none",
-          "partner_overload"
+          "partner_overload",
+          "partner_down",
+          "partner_lost"
         ],
         "x-cpp": {
           "label": "開關",
@@ -173,7 +175,9 @@
             "guard_target": "每一輪替指定的人擋傷害",
             "no_intimacy_anchor": "親密關係不降低沉溺",
             "afterglow_none": "餘韻沒有正面效果",
-            "partner_overload": "搭檔過載時自己也受一半"
+            "partner_overload": "搭檔過載時自己也受一半",
+            "partner_down": "搭檔倒下時自己下一回合少 1 點行動點",
+            "partner_lost": "搭檔背叛離開時沉溺大漲"
           }
         }
       },
@@ -213,7 +217,7 @@
       ],
       "x-cpp": {
         "label": "指定的人",
-        "help": "裝的時候要指定一個人：person 有名有姓的人（認識的人、夥伴、名冊上的人），ally 隊友（夥伴或名冊上的人）。effects 與 cons 裡寫 $target 指他；開關 guard_target、partner_overload 要寫它。",
+        "help": "裝的時候要指定一個人：person 有名有姓的人（認識的人、夥伴、名冊上的人），ally 隊友（夥伴或名冊上的人）。effects 與 cons 裡寫 $target 指他；開關 guard_target、partner_overload、partner_down、partner_lost 要寫它。",
         "labels": {
           "person": "有名有姓的人",
           "ally": "隊友"
