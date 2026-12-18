@@ -36,6 +36,8 @@ export function pinBlocks(slot: number, t: BattleUnit): string[] {
   if (slot !== 1 || t.slot !== 1) blocks.push('要在近身：雙方都站在第 1 格。')
   // 這一場不會被釘住（效果 net.untether 的 pin；M7-skill-mech-a K6，備份）
   if (isRecord(t.ext?.net) && t.ext.net.no_pin === true) blocks.push('他的意識有備份：這一場釘不住。')
+  // 構裝的 unit_tags: ['no_pin']（貞潔鎖 IV；0km-W2）
+  else if (t.tags?.includes('no_pin')) blocks.push('他身上的構裝讓人釘不住。')
   return blocks
 }
 
@@ -47,15 +49,17 @@ function pinCheckOf(u: BattleUnit): { attr: 'intellect' | 'resolve'; skill: 'int
 }
 
 /**
- * 釘住一次（行動與效果 net.pin 共用；不花費）：條件不成立回傳 false、什麼都不做；檢定沒過回傳 false（檢定自己記一拍）；
+ * 釘住一次（行動與效果 net.pin 共用；不花費）：條件不成立回傳 false、什麼都不做；檢定沒過回傳 false（檢定自己記一拍；auto: true 不擲檢定，其餘的條件照舊，例：餘韻要疊滿）；
  * 成功就讓目標以 pinned 退出（out.before 掛點可以擋下：技能「不讓你帶走」）；「被釘住了」那一拍（標籤 pin，data 帶 target、by、side）核心的 leave 記，這裡不再另記。回傳目標有沒有真的被釘住。
  */
-export function pinUnit(run: BattleRun, user: BattleUnit, t: BattleUnit): boolean {
+export function pinUnit(run: BattleRun, user: BattleUnit, t: BattleUnit, o: { auto?: boolean } = {}): boolean {
   if (t.out || run.isStandIn(t) || run.isStandIn(user) || t.side === user.side || pinBlocks(user.slot, t).length || watchPinBlocks(run, user).length) return false
-  const { attr, skill } = pinCheckOf(user)
-  // 對他擲的（M7-skill-mech-a K9）：帶 other，他身上的抵抗（修正 resist）加在 DC 上、他那一邊的反應（我來擋！：checked、if pin）在 check.before 改 DC
-  const { ok } = run.save(user, attr, skill, pinDc(run, t), '釘住', [], ['pin'], t)
-  if (!ok) return false
+  if (o.auto !== true) {
+    const { attr, skill } = pinCheckOf(user)
+    // 對他擲的（M7-skill-mech-a K9）：帶 other，他身上的抵抗（修正 resist）加在 DC 上、他那一邊的反應（我來擋！：checked、if pin）在 check.before 改 DC
+    const { ok } = run.save(user, attr, skill, pinDc(run, t), '釘住', [], ['pin'], t)
+    if (!ok) return false
+  }
   if (!run.setOut(t, 'pinned', user)) {
     run.say(`${unitTag(user)} 沒能把${unitTag(t)}釘在線上：有東西擋下了。`, undefined, { unit: user.id, target: t.id }, user)
     return false

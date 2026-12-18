@@ -3,10 +3,11 @@
 // 對誰用看構裝的 target，效果是構裝的 do（深檔以上接上 advanced.do、全檔再接上 ultimate.do；do 的 op 都是效果登錄表上的，這個功能不寫任何一件具體構裝的效果）。
 // 被干擾停用（工具）或破損的那一件做不了。行動照內容載入之後有哪些工具構裝註冊（和快駭程式變成行動同一個做法），誰有看 unit.ext.deck.constructs。
 
-import type { BattleActionDef, BattleInput, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel, RollPart } from '../../core'
+import type { BattleActionDef, BattleInput, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, otherSide, unitsOf } from '../../core'
+import { blocksAt, gearOk, gearShort, runBlock, sourceOf, subnetOk, vsOk } from './construct'
 import type { ConstructInfo } from './model'
-import { CONSTRUCT_KIND, MODES, OWNER, brokenOf, constructEntry, constructLabel, constructsOf, gearOf, isJammed } from './model'
+import { CONSTRUCT_KIND, MODES, OWNER, brokenOf, constructLabel, constructsOf, gearOf, isJammed } from './model'
 
 const TARGET_KIND = { none: 'none', self: 'none', foe: 'foe', ally: 'ally', unit: 'unit', foe_slot: 'foe_slot', ally_slot: 'ally_slot', overlay: 'overlay', node: 'node', mixed: 'mixed' } as const
 type ToolTarget = keyof typeof TARGET_KIND
@@ -38,13 +39,18 @@ function toolBlocks(u: BattleUnit, e: ConstructInfo): string[] {
   return [
     ...(isJammed(u, 'tool') ? ['工具被干擾停用了，這個回合用不了工具構裝。'] : []),
     ...(brokenOf(u).includes(e.id) ? [`${constructLabel(e.name)}破損了，戰鬥結束前用不了。`] : []),
+    ...(e.min_gear && !gearOk(u, e.min_gear) ? [`${constructLabel(e.name)}${gearShort(u, e.min_gear)}。`] : []),
   ]
 }
 
-/** 這個構裝在這個人現在的檔位會跑的效果：do，深檔以上接 advanced.do、全檔再接 ultimate.do。 */
-export function toolEffects(e: ConstructInfo, u: BattleUnit): Array<Record<string, unknown>> {
-  const gear = gearOf(u)
-  return [...(e.do ?? []), ...(gear === 'deep' || gear === 'full' ? (e.advanced?.do ?? []) : []), ...(gear === 'full' ? (e.ultimate?.do ?? []) : [])]
+/**
+ * 這個構裝在這個人現在的檔位會跑的效果：do，深檔以上接 advanced.do、全檔再接 ultimate.do。
+ * 一塊自己的 subnet、vs（對目標這個人）不合的整塊不算（效果自己多帶的 vs、subnet 在 runBlock 裡看）。
+ */
+export function toolEffects(e: ConstructInfo, u: BattleUnit, run?: Pick<BattleRun, 'battle'>, target?: BattleUnit): Array<Record<string, unknown>> {
+  return blocksAt(e, gearOf(u))
+    .filter((x) => (!run || subnetOk(run.battle, x.b.subnet)) && vsOk(x.b.vs, target))
+    .flatMap((x) => x.b.do ?? [])
 }
 
 function toolAction(e: ConstructInfo, order: number): BattleActionDef {
@@ -60,7 +66,8 @@ function toolAction(e: ConstructInfo, order: number): BattleActionDef {
       if (why.length) throw new BattleBlocked(why)
       const t = kind === 'self' ? ({ unit: u.id } as BattleTarget) : target
       run.say(`${u.name} 使用${constructLabel(e.name)}。`, 'skill', { unit: u.id, construct: e.id }, u)
-      run.effects(toolEffects(e, u), { user: u, target: t, source: { kind: 'hack', id: e.id, name: e.name }, pick: input.pick ?? {} })
+      const foe = t && 'unit' in t ? run.unit(t.unit) : undefined
+      runBlock(run, toolEffects(e, u, run, foe), { user: u, target: t, source: sourceOf(e), pick: input.pick ?? {} }, foe ? { vs: foe } : {})
     },
   }
   if (kind !== 'none' && kind !== 'self') {
@@ -77,28 +84,4 @@ export function registerToolActions(k: Kernel): void {
     if (e.class !== 'tool' || e.passive === true) continue
     k.battle.action(toolAction(e, i++))
   }
-}
-
-/**
- * 構裝的進階與終極效果（ITEMS 11.1 節）：資料的 advanced 只在深檔以上生效、ultimate 只在全檔；mods 在這裡經修正給（破損的構裝不給），
- * do 接在那個構裝自己的效果後面（工具構裝的行動 toolEffects；武器構裝命中時，在 jam.ts 的 attack.after）。
- */
-export function installTiers(k: Kernel): void {
-  k.battle.modifier(OWNER, (q): RollPart[] => {
-    if (q.view.mode.layer !== 'net') return []
-    const gear = gearOf(q.unit)
-    if (gear !== 'deep' && gear !== 'full') return []
-    const broken = brokenOf(q.unit)
-    const out: RollPart[] = []
-    for (const c of constructsOf(q.view.k, q.unit)) {
-      if (broken.includes(c.id)) continue
-      const e = constructEntry(q.view.k, c.id)
-      if (!e) continue
-      const adv = e.advanced?.mods?.[q.kind]
-      if (typeof adv === 'number' && adv !== 0) out.push({ label: `${e.name}（進階）`, value: adv, source: 'construct' })
-      const ult = gear === 'full' ? e.ultimate?.mods?.[q.kind] : undefined
-      if (typeof ult === 'number' && ult !== 0) out.push({ label: `${e.name}（終極）`, value: ult, source: 'construct' })
-    }
-    return out
-  })
 }

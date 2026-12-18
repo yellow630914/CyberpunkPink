@@ -388,12 +388,28 @@ export function netcombatRules(k: Pick<Kernel, 'content'>): NetcombatRules {
 
 // ---- 構裝的內容（只讀；格式由 features/deck 定義，這裡只認用到的欄位） ----
 
+/** 構裝的一塊（基本、進階、終極收一樣的鍵；格式與說明在 features/deck 的 ModEntry，這裡只認用到的欄位）。 */
 export interface ModTier {
   do?: Array<Record<string, unknown>>
   mods?: Partial<Record<string, number>>
+  mod_tags?: string[]
+  start_status?: Array<string | { status: string; turns?: number }>
+  on_attack?: Array<Record<string, unknown>>
+  on_turn_start?: Array<Record<string, unknown>>
+  on_overload?: Array<Record<string, unknown>> | { once?: boolean; do: Array<Record<string, unknown>> }
+  on_activate?: Array<Record<string, unknown>>
+  gear_mods?: { deep?: Partial<Record<string, number>>; full?: Partial<Record<string, number>> }
+  vs?: string[]
+  subnet?: string | string[]
+  vs_overlay?: { kinds?: Array<'wall' | 'node'>; cover_mult: number }
+  area?: { cells: 2 | 3 }
+  jam_immune?: boolean
+  jam_turns?: number
+  jam_count?: number
+  unit_tags?: string[]
 }
 
-export interface ConstructInfo extends ContentEntry {
+export interface ConstructInfo extends ContentEntry, ModTier {
   class: string
   name: string
   desc?: string
@@ -404,8 +420,11 @@ export interface ConstructInfo extends ContentEntry {
   target?: string
   guard?: number
   type?: string
-  do?: Array<Record<string, unknown>>
-  mods?: Partial<Record<string, number>>
+  archetype?: string
+  /** 構裝體的武器：武器構裝的 id，或內嵌的一筆 */
+  weapon?: string | Record<string, unknown>
+  /** 檔位限制（只有基本的一塊）：武器與工具要這個檔位以上才能用，防護與被動的修正檔位不夠時不給 */
+  min_gear?: string
   advanced?: ModTier | null
   ultimate?: ModTier | null
   /** 駭入程式（ITEMS 11.5 節）：{ <管理行動的名字>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，admin.ts 讀 */

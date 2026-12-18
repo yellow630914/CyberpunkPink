@@ -5363,3 +5363,11 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3886 | 0kn-D1：**「對方沒有痛」的五件道具（戒尺、皮拍、智慧鞭、訓練項圈、蠟燭）寫 `on_use.fit_if`**（`not scene_vs_tag tg_pain`）：對方有痛照原本的契合，沒有改成表上的數字（−6、蠟燭 −2）。 | engine/tests/data/0kn-D1.test.ts | 0kn-D1 | engine/tests/data/0kn-D1.test.ts |
 | 3887 | 0kn-D1：**飾品的場景效果寫 `scene_passive`、穿孔的部位敏感寫 `part_sense`**：正式包 11 件有 `scene_passive`、6 件有 `part_sense`，載入時過格式檢查；戴著才算（拿下來、放在背包不給）。 | engine/tests/data/0kn-D1.test.ts、tools/import/tests/test_0kn_d1.py | 0kn-D1 | engine/tests/data/0kn-D1.test.ts |
 | 3888 | 0kn-D1：**匯入器的 unresolved 不再記已經做到的缺口**；留著的都是引擎還做不到的（0kn-S5：斷開 +1d3、有人看骰子升級、自然 1 短路、狀態帶標籤、場景結束效果、被回報、搖鈴免檢定、說話時）。 | tools/import/tests/test_0kn_d1.py | 0kn-D1 | engine/tests/data/0kn-D1.test.ts |
+| 3889 | 0km-W2：**構裝的 mods 只在用得上時算**：武器構裝要拿在手上、問修正時有帶武器的話要是這一把；防護構裝開著就算；被動工具裝著就算；破損、檔位不夠（`min_gear`）的不算。進階在深檔以上、終極在全檔才算；`gear_mods` 的 `deep` 在深檔與全檔都算、`full` 只在全檔再加上去；`vs` 看對手的單位標籤、`subnet` 看戰場、`mod_tags` 看情境標籤，條件不合的整塊不算。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3890 | 0km-W2：**`min_gear` 的構裝**：武器的攻擊與打牆、工具的 `net_tool` 在檔位不夠時灰掉並寫原因；防護與修正在檔位不夠時不給（防護構裝不給護甲）。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3891 | 0km-W2：**內海開打時戰場記 `field['subnet:<faction>']`**（`origin.ext.subnet` 優先，沒有是 `origin.faction`，現實的戰鬥不記）；一塊與效果的 `subnet` 看它。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3892 | 0km-W2：**`do` 的 `last` 有 `downed` 與 `fumble`**；`on_attack` 每次用這一把攻擊之後做（命中與否），`when_tags` 對這一擊帶的標籤，範圍的一擊只做一次（被波及的不算），`do` 每個命中的人各做一次。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3893 | 0km-W2：**`on_turn_start` 在自己的回合開始做（失去的回合不做）；`on_overload` 在過載之後做**（`amount: 'spent'` 是閃斷之前的 RAM、`once` 每場一次）；`start_status` 開打時掛上（查不到的狀態不掛、載入時警告）；`on_activate` 在構裝體啟動時做。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3894 | 0km-W2：**`unit_tags` 是用得上的構裝給單位的標籤**（拿掉、破損、換檔、換武器之後重算，不拿掉原本就有的標籤）；`area`、`jam_immune`、`vs_overlay` 蓋在武器上（進階、終極照檔位），沒寫這幾個鍵的構裝不碰別的來源給的 `area`。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3895 | 0km-W2：**`jam_turns` 決定干擾停用幾個回合、`jam_count` 一次停用幾類；`jam_immune` 的武器被「停用武器」之後還能攻擊**（破損照舊）。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |
+| 3896 | 0km-W2：**`net.pin` 的 `auto: true` 不擲釘住的檢定**（餘韻要滿、近身等條件照舊）；單位標籤 `no_pin` 釘不住；單位標籤 `no_sink:pleasure` 讓快感不加沉溺（別種傷害照加）。 | 0km-W2 | engine/tests/features/0km-W2.test.ts |

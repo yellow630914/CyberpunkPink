@@ -1,7 +1,7 @@
 // L6 功能 netcombat：同步與 RAM 的效果（資料、技能、招牌行動、構裝的 do 用）。
 //   net.sync { to }      把落在的人的檔位改成某一檔（粉蕾絲的勸降）：不看上限與每回合一次的限制
-//   net.ram { amount }   加減落在的人的 RAM（數字或公式）：加的不超過上限，減的不低於 0
-//   net.pin              做效果的人對落在的人釘住一次（照釘住的規則：餘韻疊滿、近身、檢定；不花費；招牌行動用）
+//   net.ram { amount, pct? }  加減落在的人的 RAM（數字或公式）：加的不超過上限，減的不低於 0；pct 是只算公式結果的幾 %（無條件進位；熔斷保險：amount: 'spent'、pct: 50 是回到閃斷之前的一半）
+//   net.pin { auto? }    做效果的人對落在的人釘住一次（照釘住的規則：餘韻疊滿、近身、檢定；不花費；招牌行動用）；auto: true 不擲檢定（鐵處女），別的條件照舊
 //   net.unpin            落在的人是被釘住的（out 是 pinned）：拆掉釘子、拉回場上（核心 run.rejoin；改造師拉回來的內海欄，M7-skill-keys K11）
 //   net.tether           落在的人這一場倒下之後不能斷線（unit.ext.net.tethered）
 //   net.trace { amount } 追蹤度加減（數字或公式）；沒有追蹤度的場地（battle.field.trace 不是數字）不做
@@ -32,21 +32,22 @@ export function installEffects(k: Kernel): void {
     const t = ctx.unit
     const pool = t?.pools.ram
     if (!t || !pool || ctx.run.isStandIn(t) || t.out) return
-    const delta = Math.round(amount(ctx, e.amount as number | string))
+    const raw = Math.round(amount(ctx, e.amount as number | string))
+    const delta = typeof e.pct === 'number' ? Math.sign(raw) * Math.ceil((Math.abs(raw) * e.pct) / 100) : raw
     const next = delta < 0 ? Math.max(0, pool.now + delta) : Math.max(pool.now, Math.min(pool.max, pool.now + delta))
     if (next === pool.now) return
     const diff = next - pool.now
     pool.now = next
     ctx.run.say(`${unitTag(t)} 的 RAM ${diff > 0 ? '+' : '−'}${Math.abs(diff)}。`, 'support', { unit: t.id, ram: diff }, ctx.user)
   }, {
-    problems: (e) => [...only(e, ['amount']), ...(e.amount === undefined ? ['要寫 amount'] : amountProblems(e.amount))],
+    problems: (e) => [...only(e, ['amount', 'pct']), ...(e.amount === undefined ? ['要寫 amount'] : amountProblems(e.amount)), ...(e.pct !== undefined && !(typeof e.pct === 'number' && Number.isInteger(e.pct) && e.pct >= 1 && e.pct <= 100) ? ['pct 要是 1～100 的整數'] : [])],
   })
 
-  k.battle.effect('net.pin', OWNER, (ctx: BattleEffectCtx) => {
+  k.battle.effect('net.pin', OWNER, (ctx: BattleEffectCtx, e) => {
     const t = ctx.unit
     if (!t) return
-    ctx.last.ok = pinUnit(ctx.run, ctx.user, t)
-  }, { problems: (e) => only(e, []) })
+    ctx.last.ok = pinUnit(ctx.run, ctx.user, t, { auto: e.auto === true })
+  }, { problems: (e) => [...only(e, ['auto']), ...(e.auto !== undefined && typeof e.auto !== 'boolean' ? ['auto 要是布林值'] : [])] })
 
   k.battle.effect('net.unpin', OWNER, (ctx: BattleEffectCtx) => {
     const t = ctx.unit

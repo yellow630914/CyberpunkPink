@@ -20,6 +20,7 @@ import { installActions } from './actions'
 import { installAdmin } from './admin'
 import { installAudience } from './audience'
 import { BODY_STATUS, installBody } from './body'
+import { constructWarnings, installConstructs } from './construct'
 import { installCrowd } from './crowd'
 import { installEffects } from './effects'
 import { installJam } from './jam'
@@ -29,7 +30,7 @@ import { installRepair } from './repair'
 import { CONSTRUCT_KIND, JAM_SLOTS, OWNER, RULE_KIND, jamStatus, ruleProblems } from './model'
 import type { ConstructInfo } from './model'
 import { SYNC_ACTIONS, installSync } from './sync'
-import { installTiers, registerToolActions } from './tools'
+import { registerToolActions } from './tools'
 
 export { DEFAULT_NETCOMBAT_RULES, netcombatRules } from './model'
 export { BROKEN_CONDITION, BROKEN_EXT } from './model'
@@ -66,7 +67,7 @@ export const netcombatFeature: Feature = {
     for (const def of SYNC_ACTIONS) k.battle.action(def)
     installSync(k)
     installJam(k)
-    installTiers(k)
+    installConstructs(k)
     installEffects(k)
     installOut(k)
     installCrowd(k)
@@ -92,6 +93,6 @@ export const netcombatFeature: Feature = {
   },
   // 資料檢查的警告（不擋載入）：敵人的構裝帶了記號、但沒有對應的戰鬥狀態
   warnings(k) {
-    return markWarnings(k)
+    return [...markWarnings(k), ...constructWarnings(k)]
   },
 }

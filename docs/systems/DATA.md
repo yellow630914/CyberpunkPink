@@ -1429,8 +1429,8 @@
 | 防護 | `guard` 防護值；`heavy`：防護 5 以上時 SKIN 風格值 −1、追蹤度多加 |
 | 工具 | `ap`、`ram`、`passive`（被動的寫 true）、`effect` |
 | 構裝體 | `durability` 耐久（一個數，或依甲板等級取的陣列，第 1 項是 I 級）、`guard_bonus`（機體護甲）、`weapon`（一件構裝的 id 或內嵌）、`needs`（`["unique:cockpit"]`）、`repair_fee`、`repair_coef`（沒寫 `repair_fee` 時算修復費用，預設 1）、`traits`（暫定，封閉：`gate_trace_5`、`lasting_plus_1`、`deep_only`、`no_move`、`backlash_plus_10`）。**載入時都不必填**；啟動時缺耐久或武器就擋下。打爛的記號存在甲板的狀態（那一件 `wrecked: true`），不寫在資料檔。設施另有 `construct_shop: true`（構裝店，可以修構裝體）與 `construct_factory`（牌子 id 的陣列，至少一個：這些牌子的構裝體可以在這裡原廠修）；規則表 `netcombat_rule.body`（編隊技能 id 等）、`deck_rule.body_repair`（自己修的比例 `self_pct` 50%、`minutes` 480、原廠修的倍率 `factory_mult` 1～10，預設 1.5）。存檔：角色 `ext.deck.registered`（原廠修過的構裝體 id，暫定只記不讀）。以上暫定；M6-data-rules 沒有補構裝體的資料（現有資料裡沒有任何一件寫 `durability`、`weapon`，⚠ 仍待補） |
-| 駭入程式 | `admin`：`{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }`，管理行動是 `wall`、`breach`、`cut`、`seize`、`crack`、`wipe`、`mark`（ITEMS 11.5 節「管理動作」欄；表上的陣列是一級一格，轉成每一級一筆時取單一值） |
-| 共通 | `quirk`（同人的怪癖）、`advanced`（深檔的進階效果，III 起）、`ultimate`（全檔的終極效果，IV） |
+| 駭入程式 | `admin`：`{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }`，管理行動是 `wall`、`breach`、`cut`、`seize`、`crack`、`wipe`、`mark`，加上 `rewrite`、`scramble`（0km-W2，只認名字）（ITEMS 11.5 節「管理動作」欄；表上的陣列是一級一格，轉成每一級一筆時取單一值） |
+| 共通 | `quirk`（同人的怪癖）、`advanced`（深檔的進階效果，III 起）、`ultimate`（全檔的終極效果，IV；兩者收和基本一樣的鍵，見下面「構裝的新鍵」） |
 
 ```json
 {
@@ -1453,6 +1453,35 @@
   "repair_fee": 21840
 }
 ```
+
+**構裝的新鍵**（0km-W2；dev/work/0km-plan.md 的 G1、G2、G5、G7、G9；dev/adr/0126）：構裝的「一塊」（基本的一塊是構裝本身，`advanced`、`ultimate` 各一塊）收下面這些鍵；進階與終極收和基本一樣的鍵，只有 `target`、`min_gear`、`admin` 只能寫在基本的一塊。進階在深檔以上才算、終極在全檔才算（和以前一樣）。效果（`do`、`on_*`）的 `op` 都是效果登錄表上的；`mods` 的種類是修正的種類（`MOD_KINDS`）。
+
+| 鍵 | 寫法 | 意思 |
+|---|---|---|
+| `do` | 效果陣列 | 武器：這一把命中時對被打中的人做（範圍的一擊每個命中的人各做一次）；工具：用的時候做。`last` 有 `hit`、`crit`、`downed`（這一擊打倒他）、`fumble`（命中骰自然 1）。例：`[{ "op": "net.trace", "amount": -3, "if": "downed" }]` |
+| `mods` | `{ 修正的種類: 數字 }` | 武器構裝的只在**拿在手上、問修正時有帶武器的話就是這一把**才算；防護構裝開著就算；被動工具（`passive`）裝著就算；不是被動的工具不算；破損、檔位不夠（`min_gear`）的不算。例：`{ "hit": -1 }` |
+| `mod_tags` | `[標籤]` | `mods`、`gear_mods` 只在情境的標籤有其中一個時才算。例：貞潔鎖 III `{ "mods": { "resist": 4 }, "mod_tags": ["pin"] }`（釘住的檢定帶 `pin`） |
+| `gear_mods` | `{ deep?: mods, full?: mods }` | 看現在的檔位、不看等級：`deep` 在深檔與全檔都算，`full` 在全檔再加上去（累加）。例：懺悔室 `{ "deep": { "armor": 2 } }` |
+| `min_gear` | `"deep"` 或 `"full"`（只有基本的一塊） | 武器的攻擊與打牆、工具的 `net_tool` 在檔位不夠時灰掉（「要深檔以上才能用（現在是標準檔）」）；防護與被動的修正檔位不夠時不給，防護構裝不給護甲。例：`"deep"` |
+| `vs` | `[單位標籤]` | 對手（被打的人、問修正時的對手）有其中一個單位標籤才算。寫在一塊上是整塊（`mods`、`gear_mods`、`do`、`on_*`）；寫在效果上是那一筆。例：`["pleasure_foe"]` |
+| `subnet` | `"nightingale"` 或 `["nightingale", "kunlun"]` | 戰場在這個子網才算（一塊上或一筆效果上都能寫）。開打時戰場記 `field["subnet:<faction>"]`，faction 讀 `origin.ext.subnet`、沒有就是 `origin.faction`（這一場的對手勢力）。例：`"nightingale"` |
+| `start_status` | `[狀態 id 或 { status, turns? }]` | 開打時掛上的戰鬥狀態（只掛在開打時就在場上、用得上這個構裝的人；查不到的狀態不掛，載入時 `warnings` 提醒）。例：`["chaste"]`、`[{ "status": "guard_up_2", "turns": 1 }]` |
+| `on_attack` | 效果陣列 | 每次用這一把攻擊之後做（命中與否；範圍的一擊只做一次，被波及的不算；`if` 看 `hit`、`miss`、`crit`、`downed`、`fumble`）。效果可以多寫 `when_tags: [標籤]`：這一擊帶其中一個標籤才做（例 `sweep`）。例：`[{ "op": "status", "status": "jammed", "who": "self", "if": "fumble" }]` |
+| `on_turn_start` | 效果陣列 | 用得上的人每回合開始時做（失去的回合不做；武器要拿在手上） |
+| `on_overload` | 效果陣列，或 `{ once?: true, do: 效果陣列 }` | 過載之後做（閃斷已經把 RAM 歸零）；公式的 `spent` 是閃斷之前的 RAM；`once` 每場一次。例：熔斷保險 `{ "once": true, "do": [{ "op": "net.ram", "amount": "spent", "pct": 50, "who": "self" }] }` |
+| `on_activate` | 效果陣列（只有 `class: body`） | 構裝體啟動時做（進階、終極照檔位）。例：巨大少女 `[{ "op": "live.heat", "amount": 3 }]` |
+| `unit_tags` | `[標籤]` | 用得上時，單位多帶的標籤（拿掉、破損、換檔、換武器之後重算）。例：`["breaker_first"]`、貞潔鎖 IV `["no_pin"]`、貞潔鎖 `["no_sink:pleasure"]`（快感不加沉溺） |
+| `area` | `{ cells: 2 或 3 }`（武器、構裝體） | 範圍攻擊；取原型的與資料的大的；進階、終極照檔位（審判 IV `{ "cells": 3 }`）。構裝體的內嵌武器 `weapon` 也可以寫 `area` 與 `do` |
+| `jam_immune` | 布林值（武器） | 這一把武器不被「停用武器」擋住攻擊（破損照舊）。例：入門手槍 `true` |
+| `jam_turns` | 1～6（武器，`type: jam`） | 干擾停用幾個回合（沒寫一回合）。例：靜電 III `2` |
+| `jam_count` | 1～3（武器，`type: jam`） | 干擾一次停用幾類構裝（沒寫一類；攻擊行動的 `pick.jam`、`pick.jam2`、`pick.jam3` 依序選類別，W3 負責列出第二個選項）。例：靜電 IV `2` |
+| `vs_overlay` | `{ kinds?: ["wall", "node"], cover_mult }`（武器） | 打防火牆時遮蔽傷害的倍率：`wall` 是打牆行動（`net_hit_wall`），`node` 是打人時打在目標那一格遮蔽上的（沒寫 `kinds` 兩個都算）。例：夜巡 III `{ "kinds": ["wall", "node"], "cover_mult": 2 }` |
+| `admin` | `{ 管理行動: 數字、數字陣列或欄位表 }` | 管理行動的名字多兩個：`rewrite`、`scramble`（W4 的新行動；現在只認名字） |
+
+- 效果多帶的三個鍵 `vs`（字串陣列）、`subnet`、`when_tags` 不是核心效果的欄位：執行與格式檢查前先拿掉（combat 的 `check` 效果自己的 `vs` 不是字串陣列，不受影響）。
+- 新的效果欄位：`net.pin` 多 `auto`（布林值，不擲釘住的檢定；餘韻要滿、近身等條件照舊）；`net.ram` 多 `pct`（1～100：公式結果的幾 %，無條件進位）。
+- 單位標籤 `no_pin` 釘不住（`pinBlocks`）；`no_sink:pleasure` 讓快感不加沉溺（`sink.before` 擋下）。
+- 「用得上」：沒破損、`min_gear` 夠、武器構裝要拿在手上；干擾（`jam_*` 狀態）只擋行動，不影響被動的事件與標籤。
 
 **甲板的帶潛欄位**（暫定，M7-netrun-ext 第一節）：規則表 `deck_rule` 多 `carry_slots`（整數 1～8，預設 2，一次最多借幾槽）；角色的 `ext.deck` 多 `lend`：`{ "to": "<隊友的角色 id>", "ids": ["<構裝 id>", …] }`（借給誰、借哪幾件；ids 去重、只收字串，空的不寫）。被帶的人的 `deckOf` 回 `source: "borrowed"`（`from` 是帶的人）。
 

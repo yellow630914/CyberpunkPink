@@ -8,6 +8,7 @@
 import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, actionCost, aiCoverPlan, distance, otherSide, unitTag, unitsOf, wielded } from '../../core'
 import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, constructLabel, isJamSlot, isJammed, netcombatRules } from './model'
+import { gearOk, gearShort, traitNum } from './construct'
 import { traceOf } from './out'
 
 /** 換構裝那個行動的名字（武器構裝破損的原因句也要叫得出它） */
@@ -20,7 +21,9 @@ function weaponBlocks(u: BattleUnit): string[] {
   const w = wielded(u)
   if (!w) return ['手上沒有武器構裝。']
   const out: string[] = []
-  if (isJammed(u, 'weapon')) out.push('武器構裝被干擾停用了，這個回合不能攻擊。')
+  if (isJammed(u, 'weapon') && !w.traits.includes('jam_immune')) out.push('武器構裝被干擾停用了，這個回合不能攻擊。')
+  const min = w.traits.find((t) => t.startsWith('min_gear:'))?.slice('min_gear:'.length)
+  if (min && !gearOk(u, min)) out.push(`${constructLabel(w.name)}${gearShort(u, min)}。`)
   if (brokenOf(u).includes(w.id)) {
     // 身上還有沒破損的別把武器構裝：同一句裡告訴玩家可以換（0ho③；圓環灰掉的格子只看得到原因，不知道有路可走）
     const spare = u.weapons.some((o, i) => i !== u.wield && !brokenOf(u).includes(o.id))
@@ -328,7 +331,7 @@ const hitWall: BattleActionDef = {
     if (reach.length) throw new BattleBlocked(reach)
     const rolled = run.d6(w.dice)
     // 槍型：倍率加倍（至少 ×1）；近戰構裝 ×1（照現實的打遮蔽）；干擾的再 ×jam_wall_mult。沒人站的格子由 hurtCover 再加倍
-    const mult = (isMelee(w) ? 1 : Math.max(1, w.coverMult * 2)) * (w.traits.includes('jam') ? netcombatRules(run.k).jam_wall_mult : 1)
+    const mult = (isMelee(w) ? 1 : Math.max(1, w.coverMult * 2)) * (w.traits.includes('jam') ? netcombatRules(run.k).jam_wall_mult : 1) * (traitNum(w.traits, 'wall_mult') ?? 1)
     run.hurtCover(target.side, target.slot, rolled * mult, u)
   },
   // AI（ENEMIES 4.3 節；0dd）：和現實的打遮蔽同一套（核心的 aiCoverPlan）
