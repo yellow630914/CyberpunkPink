@@ -53,7 +53,8 @@ const mode = computed<'intro' | 'window' | 'result' | null>(() => {
   return null
 })
 /** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
-const badge = computed(() => (win.value?.step === 'wait' ? win.value : null))
+// 0ki：成人場景進行中（和場景結束後的結算頁）不放：任務點等場景結束才結算（視窗是 wait），小卡浮在場景畫面上沒有用，也擋字
+const badge = computed(() => (win.value?.step === 'wait' && !eng.scene.active() && eng.scene.debrief() === null ? win.value : null))
 /**
  * 副本模式的主畫面（0ip-M）：上面的副本抬頭已經寫著這件委託在進行，小卡再浮在畫面下方正中，就蓋住中欄的自由行動框，還一直轉圈像卡在等 AI；那裡不放。
  * 沒有路由（單元測試）當不在主畫面。

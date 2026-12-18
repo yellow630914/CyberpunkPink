@@ -250,6 +250,8 @@ export interface QuestWindow {
   option?: string
   /** wait 時開出去的活動種類 */
   launched?: string
+  /** launched 是 scene（成人場景）時：場景結束後這一點照哪一支結算（0ki；結果與結局獎勵等場景結束才給） */
+  branch?: 'success' | 'fail' | 'alt'
 }
 /** 街區開頭的開頭那一幕（M6-quest-start）：等玩家回答「接下來」或「現在不管」；at 是走進來那一刻的總分鐘，queue 是同一次走進來還要問的其他線。 */
 export interface QuestIntro { quest: string; at: number; queue: string[] }
@@ -304,7 +306,7 @@ function readActive(v: unknown): ActiveQuest | null {
 
 function readWindow(v: unknown): QuestWindow | null {
   if (!isRecord(v) || typeof v.quest !== 'string' || typeof v.node !== 'string' || (v.step !== 'open' && v.step !== 'wait')) return null
-  return { quest: v.quest, node: v.node, step: v.step, ...(typeof v.option === 'string' ? { option: v.option } : {}), ...(typeof v.launched === 'string' ? { launched: v.launched } : {}) }
+  return { quest: v.quest, node: v.node, step: v.step, ...(typeof v.option === 'string' ? { option: v.option } : {}), ...(typeof v.launched === 'string' ? { launched: v.launched } : {}), ...(v.branch === 'success' || v.branch === 'fail' || v.branch === 'alt' ? { branch: v.branch } : {}) }
 }
 
 function readIntro(v: unknown): QuestIntro | null {

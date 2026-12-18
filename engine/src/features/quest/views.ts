@@ -10,6 +10,7 @@ import type { DeadlineView } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
 import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
+import { explainOnce } from './convert'
 import { facilityHint, npcHint } from './hint'
 import { availability, compiledNode, nodeList, waitForOf } from './nodes'
 import { startBlock } from './start'
@@ -222,7 +223,7 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
     if (a.nodes[c.id] !== undefined || nodeBlocked(e, c, state, blocked)) continue
     const failing = c.requires.filter((x) => !k.conditions.test(x, ctx))
     if (failing.length === 0 || failing.some((x) => needsFlag(x as { kind?: unknown; of?: unknown }))) continue
-    const why = failing.map((x) => k.conditions.explain(x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+    const why = failing.map((x) => explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
     const where = whereOf(k, n.at) ?? (homeFail ? HOME_WHERE : null)
@@ -246,7 +247,7 @@ function homeFailing(k: Kernel, c: { kind?: unknown; of?: unknown }, ctx: Parame
 function waitingOf(k: Kernel, state: GameState, requires: readonly unknown[]): { why: string | null; home: boolean } {
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   const failing = requires.filter((x) => isRecord(x) && !k.conditions.test(x as never, ctx))
-  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => k.conditions.explain(x as never, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
+  const why = failing.filter((x) => !needsFlag(x as { kind?: unknown; of?: unknown })).map((x) => explainOnce(k, x as never, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
   return { why: why.length > 0 ? why.join('；') : null, home: failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx)) }
 }
 

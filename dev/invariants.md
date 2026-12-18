@@ -5293,3 +5293,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3816 | QD-8：沒存的新一筆要被換掉時先問。 | QD-8 | ui/tests/editor/QD-8-ui.test.ts |
 | 3817 | QD-8：錯誤給玩家看的字不露代號與英文欄位名。 | QD-8 | ui/tests/editor/QD-8-ui.test.ts |
 | 3818 | QD-8：shown 不露代號與英文欄位名；line 照舊給 AI。 | QD-8 | engine/tests/studio/QD-8.test.ts |
+| 3819 | 0ki：任務提示「平常：…」寫出出沒表每一筆，不截斷、不用「…」。 | 0ki | engine/tests/features/0ki.test.ts |
+| 3820 | 0ki：條件說明句不重複，any 各條說明句相同時只留一段。 | 0ki | engine/tests/features/0ki.test.ts |
+| 3821 | 0ki：當面談任務話題前先認識對方，談過就算認識；傳訊不替他認識。 | 0ki | engine/tests/features/0ki.test.ts |
+| 3822 | 0ki：任務點的成人場景等場景結束才照記著的分支結算；開場景的報告沒有結果、旗標與結局獎勵。 | 0ki | engine/tests/features/0ki.test.ts |
+| 3823 | 0ki：鎖住且非 free 的視窗，遮罩上方留出狀態列那一列（手機除外）。 | 0ki | ui/tests/fixui/0ki-ui.test.ts |
+| 3824 | 0ki：成人場景或結算頁開著時，不放「任務進行中」小卡。 | 0ki | ui/tests/fixui/0ki-ui.test.ts |

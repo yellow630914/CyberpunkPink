@@ -1,6 +1,6 @@
 // L6 功能 quest：任務點「在哪、幾點」的提示（0g9；A2、A3）。純函式：只讀內容，不 import 別的 L6（人的出沒表、設施的營業時間都照內容的欄位讀）。
 //
-// - at 跟著人（where: npc）：照那個人的出沒表（內容 npc.haunts）寫「平常：19:00～03:00 在半夢（中城段・北）；…」。
+// - at 跟著人（where: npc）：照那個人的出沒表（內容 npc.haunts）寫「平常：19:00～03:00 在半夢（中城段・北）；……」（每一筆都寫，不截；0ki）。
 //   只讀內容那一筆（存檔裡替他改過出沒表的不算）；沒有出沒表、不是固定的人沒有這一句。
 // - at 是街區裡的一間設施：設施有營業時間（那一間的 open，沒寫看種類的 hours），寫「營業 19:00～07:00」；一直開的沒有。
 // 時段換成鐘點：清晨從 timeRules.dawnHour 起，每 4 小時一段（核心的 SEGMENT_IDS、SEGMENT_HOURS）。
@@ -11,9 +11,6 @@ import { SEGMENT_HOURS, SEGMENT_IDS, isRecord } from '../../core'
 type Raw = Record<string, unknown>
 
 const WEEKDAY_TEXT = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'] as const
-/** 提示最多寫幾筆出沒（再多用「…」帶過） */
-const MAX_HAUNTS = 4
-
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const hh = (h: number): string => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`
 
@@ -75,7 +72,8 @@ export function npcHint(k: Pick<Kernel, 'content' | 'timeRules'>, npc: string): 
     rows.push(`${day ? `${day}的` : ''}${clock ?? '全天'} 在${place}`)
   }
   if (rows.length === 0) return undefined
-  return `平常：${rows.slice(0, MAX_HAUNTS).join('；')}${rows.length > MAX_HAUNTS ? '…' : ''}`
+  // 0ki：全部寫出來（以前最多 4 筆、多的用「…」帶過：出沒六處的人，最要緊的時段被截掉，玩家找不到人；畫面會換行）
+  return `平常：${rows.join('；')}`
 }
 
 /** 街區裡一間設施的營業提示：「營業 19:00～07:00；沒開的時候進不去，這一步要進店才做得了」（後半句只有有小地圖的店）；一直開、查不到是 undefined。 */

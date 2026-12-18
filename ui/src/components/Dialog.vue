@@ -40,7 +40,7 @@ function close(ev?: MouseEvent) {
 </script>
 
 <template>
-  <div class="overlay" :class="{ stacked, free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
+  <div class="overlay" :class="{ stacked, free, locked: locked && !free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <header class="hd" data-judge-free>
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>
@@ -55,10 +55,16 @@ function close(ev?: MouseEvent) {
 </template>
 
 <style scoped>
-.overlay { position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 72%, transparent); display: grid; place-items: center; padding: var(--space-6); }
+.overlay { --status-clear: 60px; position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 72%, transparent); display: grid; place-items: center; padding: var(--space-6); }
 .overlay.free { background: none; pointer-events: none; place-items: end end; padding: var(--space-5); }
 .free .dlg { pointer-events: auto; max-height: 48vh; }
 .overlay.stacked { background: color-mix(in srgb, var(--scrim) 55%, transparent); padding: var(--space-8); }
+/* 鎖住的視窗（事件、任務點）：上面留出狀態列那一列（0ki）。視窗一高（任務點的正文長、選項多）就從最上面蓋下來，視窗不夠寬的畫面（約 1180px 以下）
+   快速存檔、快速讀檔鈕正好被視窗本身蓋住：看不到、點下去點到視窗，lockedClick 根本接不到。留出來，鈕一直看得到、點得到（手機是整頁視窗，不套）。 */
+@media (min-width: 721px) {
+  .overlay.locked { padding-top: var(--status-clear); }
+  .overlay.locked .dlg { max-height: calc(100vh - var(--status-clear) - var(--space-6)); }
+}
 .dlg { width: min(1180px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--bg); background-image: var(--grid); box-shadow: inset 0 0 0 2px var(--a); outline: none; min-width: 0; }
 .dlg.md { width: min(760px, 100%); }
 .dlg.xl { width: min(1320px, 100%); }
