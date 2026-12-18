@@ -20,7 +20,7 @@ import { amount, runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverBaseLevel, coverLevel, coverOf, currentUnit, cutKey, distance, hostileSide, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleEffectNumbers, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, ShiftOwnTurn, StatusSave, StatusTriggerOn, StatusTurnStart, StatusUntil } from './rules'
-import { AREA_SPLASH_TAG, AREA_TAG, IGNORE_GUARD, isAreaStrike, targetBlocks } from './targeting'
+import { AREA_MAIN_TAG, AREA_SPLASH_TAG, AREA_TAG, IGNORE_GUARD, isAreaStrike, targetBlocks } from './targeting'
 import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, OUT_AS_ALLOWED, OVERLOADS, OVERLOAD_ROUND, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, SHIFT_OWN_TURNS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
@@ -134,7 +134,8 @@ export interface AttackOpts {
    * 範圍（0km-W1 G3，dev/adr/0126）：這一擊另外波及目標那一方的這幾格（不含目標那一格；core/battle/area.ts 的 areaSlots 算）。
    * 目標照單點的一擊打（護衛、改打照舊）；那幾格裡的人在打之前就定下來，各打一次：命中骰用同一顆 d20（照各自的迴避比），
    * 傷害骰擲一次、各自扣各自的防護（要的骰比較多的人多擲的接在後面）；被波及的一擊帶 AREA_TAG 與 AREA_SPLASH_TAG（護衛不轉、潛行照打）、
-   * 不扣彈匣，每一擊各發一次 attack.before、attack.after。「到下一次攻擊」的狀態在全部打完才用掉一層。
+   * 不扣彈匣，每一擊各發一次 attack.before、attack.after。「到下一次攻擊」的狀態在全部打完才用掉一層；
+   * 後面還有被波及的人時目標那一擊另帶 AREA_MAIN_TAG（0km-FU1），功能的「用掉就結束」（abilities 的超頻、下一擊的 buff）看到它先不收。
    * 結果是目標那一擊的，splash 列出被波及的每一擊；目標那一擊沒有發生（aborted）就不波及
    */
   area?: { slots: number[] }
@@ -775,6 +776,8 @@ export class BattleRun implements BattleView {
     const share: StrikeShare = { dice: [] }
     const mainOpts: AttackOpts = { ...o }
     delete mainOpts.area
+    // 後面還有被波及的人：目標那一擊帶 AREA_MAIN_TAG，功能的「用掉就結束」（超頻的下一擊）等整個範圍打完才收
+    if (victims.length) mainOpts.tags = [...(o.tags ?? []).filter((t) => t !== AREA_MAIN_TAG), AREA_MAIN_TAG]
     STRIKE_SHARE.set(mainOpts, share)
     const main = this.attack(attacker, aimedAt, mainOpts)
     if (main.aborted) return main

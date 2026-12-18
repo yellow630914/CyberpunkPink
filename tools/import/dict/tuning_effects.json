@@ -337,6 +337,9 @@
       "vs": "$target"
      },
      "amount": 4
+    },
+    {
+     "battle_status": "loyal_carrier"
     }
    ],
    "target": "person",
@@ -354,9 +357,7 @@
      "amount": 2
     }
    ],
-   "gaps": [
-    "正：和他同一場時每回合第一次換位不花行動點：要等 0km W1（狀態 S34 free_move_first、S35 loyal_carrier，調校的開場狀態 battle_status／G10）；W1 做完後在 effects 加 { battle_status: 'loyal_carrier' }（0km-W11 不做）"
-   ],
+   "gaps": [],
    "basis": "loyal_dog_proto"
   },
   "tn_ice_queen_proto": {
@@ -384,6 +385,9 @@
      "check": {
       "tags": [
        "subdue"
+      ],
+      "vs": [
+       "sink_edge"
       ]
      },
      "amount": 2
@@ -396,10 +400,7 @@
     }
    ],
    "gaps": [],
-   "basis": "ice_queen_proto",
-   "approx": [
-    "正：制伏溺感者的格鬥檢定 +2：檢定標籤 subdue（制伏的檢定本來就帶）已經寫上 +2，但「對象是溺感者」的條件要等 0km W1 的 G10（check 條件 vs 單位標籤），現在是對所有制伏都 +2（比說明寬）；W1 做完後在這一筆加 vs（溺感者的單位標籤，要核對名稱；敵人資料目前有 sink_edge＝沉溺 80 以上）"
-   ]
+   "basis": "ice_queen_proto"
   },
   "tn_craving_proto": {
    "name": "渴求・Endless",
@@ -428,6 +429,9 @@
       "every": 8,
       "amount": 1
      }
+    },
+    {
+     "battle_status": "craving_refund"
     }
    ],
    "cons": [
@@ -440,9 +444,7 @@
      "amount": 2
     }
    ],
-   "gaps": [
-    "正：每場戰鬥第一次過載時退還 2 點行動點：M7-skill-mech-a 之後（ADR 0058）核心有 uses.overloads、overloadedIn、skill 的 needs.overloaded、last.overloaded，但 tuning 只有 partner_overload 一個過載掛點（搭檔過載），沒有「自己過載時給行動點」的效果、掛點或開關，被動效果也沒有觸發欄位（abilities 的 buff 要靠技能使用才掛）；缺一個 tuning 的 self_overload 掛點加「每場一次、退 N 點行動點」的資料寫法【0km-W11：等 W1 的狀態 S39 craving_refund 與調校的開場狀態（G10），W1 做完後在 effects 加 { battle_status: 'craving_refund' }；本單不做】"
-   ],
+   "gaps": [],
    "basis": "craving_proto"
   }
  }

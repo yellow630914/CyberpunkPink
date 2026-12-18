@@ -27,6 +27,11 @@ export const isAreaStrike = (tags: readonly string[] | undefined): boolean => !!
  * 一次攻擊只該算一次的事（彈藥、炸膛、「每次攻擊」的計數）在 attack.after 看到它就跳過；目標那一擊不帶。
  */
 export const AREA_SPLASH_TAG = 'splash'
+/**
+ * 範圍攻擊裡「目標那一擊」（0km-FU1，run.attack 的 opts.area）：後面還有被波及的人時才帶它（不帶 AREA_TAG：目標那一擊是單點的，護衛、改打照舊）。
+ * 功能的「用掉就結束」要等整個範圍的一擊打完才收（超頻的下一擊加成撐到被波及的人），看到它就先不收。
+ */
+export const AREA_MAIN_TAG = 'area_main'
 
 /** 不受嘲諷牽著走的單位標籤（首領；AUDIT-dd2 AR7）。 */
 export const IGNORE_TAUNT = `${IMMUNE_PREFIX}taunt`

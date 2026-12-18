@@ -6,8 +6,8 @@
 //   2. partner_lost：指定的人因為忠誠太低離開名冊（roster.leave、原因 loyalty，「背叛」的近似）時，帶著它的人沉溺一次加 PARTNER_LOST_SINK 點，並接一份 tuning.lost；
 //      玩家自己拿掉（removed）、沒有指定、不是那個人離開都不加。
 //   3. 靜水原型：cons { mod: sync_cap, amount: −1 } 裝著就有（裝不穩也算）；喘口氣本來就排光隊上的餘韻（所以不另掛短休的點）。
-//   4. 冰后原型：check 標籤 subdue +2（對所有制伏；「對象是溺感者」的條件要等 0km W1 的 G10）。
-//   5. 轉換器：五筆資料（pack.json）照上面寫，整組功能載得進去；engine-gap 只剩等 W1 的兩條（忠犬每回合第一次換位免費、渴求第一次過載退行動點）。
+//   4. 冰后原型：check 標籤 subdue +2，只對溺感者（check.vs 單位標籤 sink_edge；0km-FU1 把原本的「對所有制伏都算」收窄）。
+//   5. 轉換器：五筆資料（pack.json）照上面寫，整組功能載得進去；engine-gap 沒有了（忠犬的換位免費、渴求的過載退行動點在 0km-FU1 接上開場狀態）。
 // 內容一律用測試自帶的最小假資料（調校 tn_*、兩個戰鬥狀態）；資料那一組讀 engine/packs/base/pack.json。
 
 import { readFileSync } from 'node:fs'
@@ -44,7 +44,7 @@ const TUNINGS: Rec[] = [
   // 靜水原型：同步上限 −1 級（cons）
   { id: 'tn_still_p', name: '靜水原', desc: '同步上限降一級。', effects: [], cons: [{ mod: 'sync_cap', amount: -1 }] },
   // 冰后原型：制伏 +2
-  { id: 'tn_ice_p', name: '冰后原', desc: '制伏的人。', effects: [{ check: { tags: ['subdue'] }, amount: 2 }] },
+  { id: 'tn_ice_p', name: '冰后原', desc: '制伏的人。', effects: [{ check: { tags: ['subdue'], vs: ['sink_edge'] }, amount: 2 }] },
 ]
 
 const TPACK = (patch: (c: Record<string, Rec[]>) => void = () => {}): ContentPack => {
@@ -236,16 +236,19 @@ describe('不變式 3857：靜水原型——同步上限 −1 級、喘口氣�
   })
 })
 
-describe('不變式 3858：冰后原型——制伏的格鬥檢定 +2（3.25；對象條件等 W1 的 G10）', () => {
-  it('帶 subdue 標籤的戰鬥檢定 +2；別的標籤不加；沒裝不加', () => {
+describe('不變式 3858：冰后原型——制伏溺感者的格鬥檢定 +2（3.25；對象條件 0km-FU1 接上 check.vs）', () => {
+  it('對象是溺感者（單位標籤 sink_edge）時帶 subdue 標籤的戰鬥檢定 +2；對象不是、別的標籤、沒裝都不加', () => {
     const g = tg()
     fit(g, 'tn_ice_p')
     const w = fight(g)
+    expect(sumMods(w.run, 'save', w.pc, w.foe, ['subdue'])).toBe(0)
+    w.foe.tags.push('sink_edge')
     expect(sumMods(w.run, 'save', w.pc, w.foe, ['subdue'])).toBe(2)
     expect(sumMods(w.run, 'save', w.pc, w.foe, ['flee'])).toBe(0)
     expect(sumMods(w.run, 'save', w.bud, w.foe, ['subdue'])).toBe(0)
     const h = tg()
     const v = fight(h)
+    v.foe.tags.push('sink_edge')
     expect(sumMods(v.run, 'save', v.pc, v.foe, ['subdue'])).toBe(0)
   })
 })
@@ -254,14 +257,14 @@ describe('不變式 3859：轉換器——五筆資料照寫、載得進引擎',
   const entries = (): Rec[] => (JSON.parse(readFileSync(PACK_PATH, 'utf8')) as { content: { tuning: Rec[] } }).content.tuning
   const by = (id: string): Rec => entries().find((t) => t.id === id)!
 
-  it('忠犬（牆內）帶 partner_lost；忠犬原型帶 partner_down（都要 target）；靜水原型 cons 有 sync_cap −1、仍有 no_full_sync；冰后原型 effects 有 subdue +2', () => {
+  it('忠犬（牆內）帶 partner_lost；忠犬原型帶 partner_down（都要 target）；靜水原型 cons 有 sync_cap −1、仍有 no_full_sync；冰后原型 effects 有 subdue +2（只對 sink_edge）', () => {
     expect([...by('tn_loyal_dog').flags].sort()).toEqual(['guard_target', 'partner_lost'])
     expect([...by('tn_loyal_dog_proto').flags].sort()).toEqual(['guard_target', 'partner_down'])
     expect(by('tn_loyal_dog').target).toBe('person')
     expect(by('tn_loyal_dog_proto').target).toBe('person')
     expect(by('tn_still_water_proto').cons).toContainEqual({ mod: 'sync_cap', amount: -1 })
     expect(by('tn_still_water_proto').flags).toContain('no_full_sync')
-    expect(by('tn_ice_queen_proto').effects).toContainEqual({ check: { tags: ['subdue'] }, amount: 2 })
+    expect(by('tn_ice_queen_proto').effects).toContainEqual({ check: { tags: ['subdue'], vs: ['sink_edge'] }, amount: 2 })
   })
 
   it('這四筆加上渴求原型載進整組功能加 CORE_PACK 沒有問題（ready 查被動效果的格式）', () => {
@@ -270,11 +273,10 @@ describe('不變式 3859：轉換器——五筆資料照寫、載得進引擎',
     expect(() => new GameClass({ features: allFeatures(), content: [CORE_PACK, extra] })).not.toThrow()
   })
 
-  it('unresolved：這幾筆只剩等 W1 的兩條 engine-gap（忠犬原型換位免費、渴求原型過載退行動點）', () => {
+  it('unresolved：這幾筆沒有 engine-gap 了（0km-FU1 補上忠犬與渴求的開場狀態）；approx 少了冰后原型', () => {
     const un = (JSON.parse(readFileSync(new URL('../../../tools/import/out/tuning.unresolved.json', import.meta.url), 'utf8')) as { unresolved: Rec[] }).unresolved
     const gaps = un.filter((u) => u.class === 'engine-gap').map((u) => `${u.id}`).sort()
-    expect(gaps).toEqual(['tn_craving_proto', 'tn_loyal_dog_proto'])
-    expect(un.filter((u) => u.class === 'engine-gap').every((u) => String(u.reason).includes('W1'))).toBe(true)
-    expect(un.filter((u) => u.class === 'approx').map((u) => u.id).sort()).toEqual(['tn_ice_queen_proto', 'tn_loyal_dog', 'tn_spotlight_proto', 'tn_still_water_proto', 'tn_still_water_proto'])
+    expect(gaps).toEqual([])
+    expect(un.filter((u) => u.class === 'approx').map((u) => u.id).sort()).toEqual(['tn_loyal_dog', 'tn_spotlight_proto', 'tn_still_water_proto', 'tn_still_water_proto'])
   })
 })

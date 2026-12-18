@@ -5332,8 +5332,12 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3855 | 0km-W11：**partner_down**：指定的人倒下（out 的 down、burnout）的那一刻，帶著開關的人（在場上、還沒退出）身上掛 `ap_minus_1`，下一回合少 1 點行動點；制伏、投降、逃走不算倒下；指定的人自己、沒指定、沒裝、資料沒有 `ap_minus_1` 都不做；裝不穩照算（反面）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
 | 3856 | 0km-W11：**partner_lost**：指定的人因為忠誠太低離開名冊（roster.leave、原因 loyalty，「背叛」的近似）時，帶著開關的人沉溺一次加 20 點（暫定），接一份 `tuning.lost`（句子不帶數字）；玩家自己拿掉（removed）、對方沉溺到頂（sunk、pc_sunk）、不是指定的人離開、沒指定都不加。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
 | 3857 | 0km-W11：**靜水原型**：cons `{ mod: 'sync_cap', amount: -1 }`，裝著就有（內海戰鬥的檔位上限修正）；喘口氣（rest 的短休）本來就把隊上的感載與餘韻全消，所以不另外掛「短休排一層餘韻」。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
-| 3858 | 0km-W11：**冰后原型**：check 標籤 `subdue` +2，對所有制伏都算；「對象是溺感者」的條件等 0km W1 的 G10（check 的 `vs` 單位標籤）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
-| 3859 | 0km-W11：**轉換器**：忠犬帶 partner_lost、忠犬原型帶 partner_down、靜水原型 cons 有 sync_cap −1、冰后原型 effects 有 subdue +2；這幾筆載得進整組功能；tuning.unresolved 的 engine-gap 只剩等 W1 的兩條（忠犬原型每回合第一次換位免費、渴求原型每場第一次過載退 2 行動點）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3858 | 0km-W11：**冰后原型**：check 標籤 `subdue` +2，只對溺感者算（`check.vs: ['sink_edge']`，0km-FU1 收窄；原本對所有制伏都算）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3859 | 0km-W11：**轉換器**：忠犬帶 partner_lost、忠犬原型帶 partner_down、靜水原型 cons 有 sync_cap −1、冰后原型 effects 有 subdue +2（0km-FU1 起帶 `vs: ['sink_edge']`）；這幾筆載得進整組功能；tuning.unresolved 的 engine-gap 沒有了（0km-FU1 補上忠犬、渴求的開場狀態）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
 | 3860 | 0km-W8a：**射擊接上範圍**：手上的武器有 `area` 時，射擊的 picks 多列 `also`（核心的 `areaPick`），run 用 `areaSlots` 算出波及的格子交給 `run.attack`；彈匣只扣一格；打掛在人身上的東西、監視的自動一擊不波及；沒選 `also` 而目標在中間會被擋下。 | 0km-W8a | engine/tests/features/0km-W8a.test.ts |
 | 3861 | 0km-W8a：**一槍只算一次的處理遇到被波及的那一擊（`splash`）略過**：炸膛與卡彈、特殊彈打空作廢、abilities 的攻擊次數與命中修正的每場／每回合計次、攻擊的人這一邊的反應（`foe_by_self`）、壓制姿態的次數；每個挨打的人各算一次的照舊（`fx.on_hit`、被打的人的反應、攻擊過誰的記號、掃射的壓制豁免）。 | 0km-W8a | engine/tests/features/0km-W8a.test.ts |
 | 3862 | 0km-W8a：**AI 拿打兩格的武器自己給 `also`**：目標在中間時選相鄰兩格裡站著人的那一格，一樣多取號碼小的；目標在邊上、武器打一格或打三格時不給。 | 0km-W8a | engine/tests/features/0km-W8a.test.ts |
+| 3863 | 0km-FU1：**範圍的一擊裡目標那一擊帶 `area_main`（AREA_MAIN_TAG；後面還有被波及的人時才帶，不帶 `area`，護衛、改打照舊）**；abilities 的「下一擊」加成（有命中加值的 `boost_` 超頻、到下一次攻擊 `next_attack` 的 buff）在目標那一擊之後不收，撐到被波及的人也算完；收的時機是這個人下一次不是被波及的攻擊開打前、行動做完、回合結束。沒有被波及的人的範圍一擊、單點的一擊照舊在那一擊之後就收。 | 0km-FU1 | engine/tests/features/0km-FU1.test.ts |
+| 3864 | 0km-FU1：**忠犬原型帶開場狀態 `loyal_carrier`、渴求原型帶 `craving_refund`**（調校字典 `battle_status`）：裝著的人開打時身上就有；tuning 的 engine-gap 清空。 | 0km-FU1 | engine/tests/features/0km-FU1.test.ts |
+| 3865 | 0km-FU1：**冰后原型的制伏 +2 只對溺感者**：`check: { tags: ['subdue'], vs: ['sink_edge'] }`，對象的單位標籤帶 `sink_edge`（資料沉溺 80 以上，溺感邊緣）才算；制伏的檢定本來就把對象交給 run.save，不需要核心改動。 | 0km-FU1 | engine/tests/features/0km-FU1.test.ts |
+
