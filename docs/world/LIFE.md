@@ -532,13 +532,13 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `new_year` | 新年參拜 | 稻荷神社擠滿了人，特攻姬在維持秩序。 | — | 3 | `sakuramachi` | `festival` | `city_festival` | — | — |
 | `scarlet_night` | 緋夜祭 | 舊港貨櫃場開了祭典，全城的社團、獵頭和臥底都在。 | — | 3 | `kabuki42`、`oldport` | `festival` | `city_festival` | `city_event:hiyasai_eve` | — |
-| `council` | 理事會年會 | 冠冕區戒嚴，各企業的髒活集中在會前。（未生效） | — | 2 | `crown` | `checkpoint` | `city_scandal` | `city_event:council` | — |
+| `council` | 理事會年會 | 冠冕區戒嚴。 | — | 2 | `crown` | `checkpoint` | `city_scandal` | `city_event:council` | — |
 | `sakura_fest` | 櫻祭與戰姬大公演 | 櫻町最大的活動，偶像線的高潮。 | — | 4 | `sakuramachi` | `festival` | `city_festival` | — | — |
-| `contract_season` | 契約季 | 企業的合約到期與續約，挖角與逃亡的委託變多。（未生效） | — | 7 | — | — | — | — | — |
+| `contract_season` | 契約季 | 企業的合約到期與續約。 | — | 7 | — | — | — | — | — |
 | `flood` | 淹水 | 地下層淺層淹水，一部分通道封閉。 | — | 2～4 | `oldport`、`hive` | `flood` | `city_blackout` | — | 40 |
 | `summer_fest` | 夏祭 | 祭典組最活躍，隨時可能封街。 | — | 3 | `glass_shore` | `festival` | `city_festival` | — | — |
 | `armistice` | 停戰紀念日 | 緋櫻與星旗各辦各的，彈坑灣有人獻花。 | — | 1 | `hive` | `checkpoint` | `city_quiet` | — | — |
-| `masquerade` | 假面夜 | 全城戴面具，偽裝最容易的一晚。（未生效） | — | 1 | `glass_shore` | `festival` | — | — | — |
+| `masquerade` | 假面夜 | 全城戴面具的一晚。 | — | 1 | `glass_shore` | `festival` | — | — | — |
 | `bead_night` | 串珠夜 | 蜂巢東側封街，皮卡與卡車當花車遊行。 | — | 1 | `hive` | `festival` | — | — | — |
 | `miss_coast` | 海岸小姐 | 遊艇碼頭辦選美與健美比基尼賽，每晚都有遊艇派對。 | — | 2 | `glass_shore` | `festival` | `city_scandal` | — | — |
 | `graduation` | 畢業季 | 偶像的畢業公演，奉公課很忙。 | — | 5 | `sakuramachi` | — | `city_graduation` | — | — |

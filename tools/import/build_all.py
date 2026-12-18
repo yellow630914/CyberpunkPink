@@ -83,6 +83,8 @@ STEPS = [
     ('legacy_copy.py', []),
     ('legacy_copy.py', ['--picks']),   # IMP-42：event、enemy、defeat_event 只補缺的幾筆（要在 events、enemies、defeat 之後）
     ('enemy_lowhp.py', []),   # 0kq-L：敵人的低血大招轉成 enemy: true 的技能，signature 改成引用（要在 enemies、named_enemies、legacy_copy 之後；ability.json 由 legacy_copy 整份重寫，所以在它之後加）
+    ('enemy_signature.py', []),   # 0kq-XC #1：最常見的招牌行動（命中 ±、遮蔽、額外傷害骰）轉成 enemy: true 的技能，signature 改成引用（要在 enemy_lowhp 之後）
+    ('enemy_loot.py', []),   # 0kq-XC #34：掉落的純文字項目，常見的幾種轉成 { item, chance }（要在 enemies、named_enemies、legacy_copy 之後）
     ('bond_life.py', []),   # IMP-48：BOND「解鎖的日子」表 → npc_life 的 nl_bq_* 列（要在 quests、legacy_copy 之後）
     ('lifepath.py', []),   # IMP-60：生命軌跡七張表（docs/content/LIFEPATH.md）→ lifepath_entry；查勢力與特質引用，所以要在 factions、perks、origin 之後
     ('sea_fixed.py', []),   # 0cr：內海的固定地點第一批（網內的區 inner_sea、鯨落、潛入的去處、老攤的水道圖、潛艙店的租用甲板）合併進 district、block、net_site、facility_type，寫 deck。
@@ -124,6 +126,23 @@ def compose(out: str) -> dict:
             continue
         content[k] = es
         counts[k] = len(es)
+    # 0kq-XC：委託詞條的四件事件（cm_party_crowd、cm_crowd_shield、cm_drunk_target_fit、cm_reporter_footage；commission_events.py 轉成 out/event_cm.json）
+    # 原本不進總包（NOT_KINDS），詞條寫的「人群算半掩」「被護送者命中 −2」等效果沒有事件接。併進 event 種類（id 不重複才加）。
+    cm_path = os.path.join(out, 'event_cm.json')
+    if os.path.exists(cm_path) and 'event' in content:
+        with open(cm_path, encoding='utf-8') as fh:
+            cm = json.load(fh)
+        have = {e['id'] for e in content['event']}
+        added = [e for e in cm if isinstance(e, dict) and e.get('id') not in have]
+        content['event'] = content['event'] + added
+        counts['event'] = len(content['event'])
+    # 0kq-XC #3：enemy.ai.note（編輯用的 AI 傾向備註）引擎不讀、玩家與 AI 提示都看不到，進包時去掉（原文還在 ENEMY_ROSTER／具名敵人的設計書）
+    ai_notes = 0
+    for e in content.get('enemy', []):
+        if isinstance(e.get('ai'), dict) and 'note' in e['ai']:
+            del e['ai']['note']
+            ai_notes += 1
+    print(f'enemy.ai.note 去掉 {ai_notes} 筆')
     # 0at：玩家看得到的文字去掉設計書出處與開發註記（被拿掉的字寫進 out/player_text.devnotes.json）
     notes: list = []
     split_records: list = []

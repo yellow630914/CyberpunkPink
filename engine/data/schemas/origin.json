@@ -88,7 +88,6 @@
           }
         }
       },
-      "additionalProperties": false,
       "x-cpp": {
         "label": "固定的傾向",
         "help": "選填；建角時主角帶著的傾向：軸從哪一級開始、哪些標籤是「有」（M4-creation-lifepath；lewd/creation.ts）。歡場與櫻町用它。"
@@ -397,6 +396,8 @@
       },
       "status": "unregistered",
       "class_note": "曾是社員",
+      "tendency": { "axes": { "costume": 1 }, "tags": ["tg_bind"] },
+      "fame": { "kabuki42": 10 },
       "favor": {
         "choose_one": [
           "lonestar",

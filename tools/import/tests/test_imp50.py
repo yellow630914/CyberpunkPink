@@ -195,8 +195,8 @@ class TestNamedEnemies(unittest.TestCase):
         self.assertEqual((e['base'], e['rank']), ('en_hz_hk_seat', 'boss'))
         self.assertEqual(e['defeat'], 'df_duel_hiiragi')
         self.assertNotIn('strength', e)   # 對決照 ENEMIES 13 的對決修正，不乘 ×1.3、也不寫 strength
-        self.assertIn('一發', ' '.join(s['name'] for s in e['signature']))
-        self.assertNotIn('號令', [s['name'] for s in e['signature']])
+        self.assertIn('ab_lowhp_one_shot', e['signature'])   # 一發是低血大招（0kq-L 改成引用能力 id）；一閃、完璧（0kq-XC）也是 id
+        self.assertNotIn('號令', [s['name'] for s in e['signature'] if isinstance(s, dict)])
         e = self.named['en_nm_pth_idol_1']   # 鐵板：屋頂村 I、緋夜祭 II
         self.assertEqual((e['grades'], e['rank'], e['faction']), ([1, 2], 'boss', 'guard'))
 
