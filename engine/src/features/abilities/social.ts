@@ -10,7 +10,7 @@
 // 不 import 別的功能：檢定、傷害、狀態一律經由 run.effects。
 
 import type { BattleEffectCtx, BattleEffectLast, BattleRun, BattleUnit, BattleView, Kernel } from '../../core'
-import { BATTLE_SLOTS, amount, coverAt, coverLevel, distance, isRecord, onField, unitAt, unitTag, unitsOf } from '../../core'
+import { AREA_SPLASH_TAG, BATTLE_SLOTS, amount, coverAt, coverLevel, distance, isRecord, onField, unitAt, unitTag, unitsOf } from '../../core'
 import { colIn, layerOf, liveCols } from './column'
 import { ATTACKS_MADE, attackedKey, hasPersona } from './conditions'
 import { teaseFieldProblems } from './format'
@@ -212,9 +212,10 @@ export function registerSocial(k: Kernel): void {
   })
 
   // 每一次攻擊：記攻擊過幾次、攻擊過誰（面具的例外）；替身的換位
-  k.battle.on('attack.after', OWNER, ({ run, attacker, target, result }) => {
+  k.battle.on('attack.after', OWNER, ({ run, attacker, target, opts, result }) => {
     if (!run.isStandIn(attacker) && !result.aborted) {
-      attacker.uses[ATTACKS_MADE] = (attacker.uses[ATTACKS_MADE] ?? 0) + 1
+      // 範圍的一擊裡被波及的那幾擊（0km-W8a）：攻擊的次數一槍只算一次（目標那一擊記過了）；攻擊過誰每個挨打的人各記一筆
+      if (!opts.tags?.includes(AREA_SPLASH_TAG)) attacker.uses[ATTACKS_MADE] = (attacker.uses[ATTACKS_MADE] ?? 0) + 1
       markAttacked(run, attacker, target)
     }
     moveAside(run, target)

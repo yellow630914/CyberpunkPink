@@ -5,7 +5,7 @@
 // buff 這個效果也由這裡註冊：在對象身上掛一段時間的修正，結束時做 on_end；任何來源都能用。
 
 import type { BattleRun, BattleStatusKind, BattleToken, BattleTokenSource, BattleUnit, BattleView, Kernel, ModQuery, RollPart } from '../../core'
-import { BATTLE_STATUS_KINDS, STATUS_UNTILS, amount, onField, statusRuleOf, unitTag, unitsOf } from '../../core'
+import { AREA_SPLASH_TAG, BATTLE_STATUS_KINDS, STATUS_UNTILS, amount, onField, statusRuleOf, unitTag, unitsOf } from '../../core'
 import { colIn, gearOf, layerOf } from './column'
 import { whenBlocks } from './conditions'
 import { modsProblems } from './format'
@@ -362,6 +362,12 @@ export function registerMods(k: Kernel): void {
   // 「一次攻擊」是一次 run.attack：連射、掃射是一次，反應裡的攻擊也算；沒有命中加值的超頻（皮下裝甲的護甲、其他種類）不受影響，照樣到回合結束
   k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, opts, result }) => {
     if (run.isStandIn(attacker) || result.aborted) return
+    // 範圍的一擊裡被波及的那幾擊（0km-W8a）：一槍只算一次，攻擊的人這一邊（次數、超頻、到下一次攻擊）目標那一擊已經記過了；被打的人那一邊每個人各算一次
+    const splash = !!opts.tags?.includes(AREA_SPLASH_TAG)
+    if (splash) {
+      if (!run.isStandIn(target) && target.side !== attacker.side) endUntil(run, target, 'next_attacked')
+      return
+    }
     // 命中的修正寫了 per_fight、per_turn 的（獵眼：每場第一次瞄準過的攻擊 +1；M7-skill-keys K6）：這一擊算過了，記一次。
     // 次數還沒加，照擲命中時同樣的標籤（瞄準過的多一個 aimed）再問一次，拿到的就是剛才算進命中的那幾筆
     const tags = opts.aimed || weapon.traits.includes('aimed') ? [...(opts.tags ?? []), 'aimed'] : (opts.tags ?? [])

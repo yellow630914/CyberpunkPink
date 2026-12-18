@@ -5334,3 +5334,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3857 | 0km-W11：**靜水原型**：cons `{ mod: 'sync_cap', amount: -1 }`，裝著就有（內海戰鬥的檔位上限修正）；喘口氣（rest 的短休）本來就把隊上的感載與餘韻全消，所以不另外掛「短休排一層餘韻」。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
 | 3858 | 0km-W11：**冰后原型**：check 標籤 `subdue` +2，對所有制伏都算；「對象是溺感者」的條件等 0km W1 的 G10（check 的 `vs` 單位標籤）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
 | 3859 | 0km-W11：**轉換器**：忠犬帶 partner_lost、忠犬原型帶 partner_down、靜水原型 cons 有 sync_cap −1、冰后原型 effects 有 subdue +2；這幾筆載得進整組功能；tuning.unresolved 的 engine-gap 只剩等 W1 的兩條（忠犬原型每回合第一次換位免費、渴求原型每場第一次過載退 2 行動點）。 | 0km-W11 | engine/tests/features/0km-W11.test.ts |
+| 3860 | 0km-W8a：**射擊接上範圍**：手上的武器有 `area` 時，射擊的 picks 多列 `also`（核心的 `areaPick`），run 用 `areaSlots` 算出波及的格子交給 `run.attack`；彈匣只扣一格；打掛在人身上的東西、監視的自動一擊不波及；沒選 `also` 而目標在中間會被擋下。 | 0km-W8a | engine/tests/features/0km-W8a.test.ts |
+| 3861 | 0km-W8a：**一槍只算一次的處理遇到被波及的那一擊（`splash`）略過**：炸膛與卡彈、特殊彈打空作廢、abilities 的攻擊次數與命中修正的每場／每回合計次、攻擊的人這一邊的反應（`foe_by_self`）、壓制姿態的次數；每個挨打的人各算一次的照舊（`fx.on_hit`、被打的人的反應、攻擊過誰的記號、掃射的壓制豁免）。 | 0km-W8a | engine/tests/features/0km-W8a.test.ts |
+| 3862 | 0km-W8a：**AI 拿打兩格的武器自己給 `also`**：目標在中間時選相鄰兩格裡站著人的那一格，一樣多取號碼小的；目標在邊上、武器打一格或打三格時不給。 | 0km-W8a | engine/tests/features/0km-W8a.test.ts |

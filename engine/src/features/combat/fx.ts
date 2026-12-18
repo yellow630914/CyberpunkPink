@@ -11,7 +11,7 @@
 // - 特殊彈打空了，weapon.ammo 清掉（那一件已經在換彈時用掉了）；戰鬥結束時沒打完的作廢（BattleWeapon 不寫回快取格）。
 
 import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, ItemEntry, Kernel, WeaponFx } from '../../core'
-import { mergeWeaponFx, unitTag, weaponFxOf, weaponFxProblems } from '../../core'
+import { AREA_SPLASH_TAG, mergeWeaponFx, unitTag, weaponFxOf, weaponFxProblems } from '../../core'
 import { S, list, shape } from './schema'
 
 const OWNER = 'combat'
@@ -163,9 +163,12 @@ export function registerFx(k: Kernel): void {
   })
   // 被取消的一擊（別的功能設了 opts.cancel）：彈匣因此空了的特殊彈作廢
   k.battle.on('attack.cancel', OWNER, ({ weapon }) => settleAmmo(weapon))
-  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, result }) => {
+  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, opts, result }) => {
     const fx = fxOf(run.k, weapon)
+    // 命中之後的效果每一個打中的人各做一次（範圍的一擊也是）
     if (fx?.on_hit) runOnHit(run, attacker, target, weapon, result, fx.on_hit)
+    // 範圍的一擊裡被波及的那幾擊（0km-W8a）：一槍只算一次，卡彈、炸膛與特殊彈作廢已經在目標那一擊付過了
+    if (opts.tags?.includes(AREA_SPLASH_TAG)) return
     // 命中骰自然 1：卡彈、炸膛（用 fx 讀特殊彈的，所以在彈匣作廢之前）
     misfire(run, attacker, weapon, result)
     // 這一擊把彈匣打空了：特殊彈作廢

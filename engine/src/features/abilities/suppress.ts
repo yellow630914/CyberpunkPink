@@ -4,7 +4,7 @@
 // 姿態的壓制（壓制姿態：attack.suppress { auto, per_turn }）——開著時每回合前幾次射擊命中的目標直接被壓制，不必檢定。
 
 import type { BattleRun, BattleUnit, BattleWeapon, SkillId } from '../../core'
-import { onField, unitsOf, weaponFxOf } from '../../core'
+import { AREA_SPLASH_TAG, onField, unitsOf, weaponFxOf } from '../../core'
 import { colIn } from './column'
 import type { AbilityEntry, SuppressDef } from './types'
 import { OWNER } from './types'
@@ -34,18 +34,29 @@ export function suppressAfter(run: BattleRun, u: BattleUnit, target: BattleUnit,
 }
 
 const autoKey = (ab: AbilityEntry): string => `turn:auto_suppress:${ab.id}`
+/** 這一槍（目標那一擊）有沒有用掉一次壓制姿態的額度（0km-W8a）：範圍的一擊裡被波及的人沿用它，不再另外扣次數。 */
+const shotKey = (ab: AbilityEntry): string => `turn:auto_suppress_shot:${ab.id}`
 
 export function registerSuppress(k: Kernel): void {
   // 壓制姿態：開著時，這個人每回合前幾次射擊命中的目標直接被壓制
-  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, result }) => {
-    if (!result.hit || run.isStandIn(attacker) || run.isStandIn(target) || target.out || !onField(target) || !attacker.stance) return
-    if (weapon.traits.includes('melee')) return
+  k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, opts, result }) => {
+    if (run.isStandIn(attacker) || !attacker.stance) return
     const ab = abilityEntry(run.k, attacker.stance)
+    // 範圍的一擊（0km-W8a）：次數是一槍算一次。目標那一擊先清掉記號、用掉額度才記上；被波及的人命中時看記號，有就跟著被壓制、不再扣次數
+    const splash = !!opts.tags?.includes(AREA_SPLASH_TAG)
+    if (!splash && ab) attacker.uses[shotKey(ab)] = 0
+    if (!result.hit || run.isStandIn(target) || target.out || !onField(target)) return
+    if (weapon.traits.includes('melee')) return
     const sup = (ab ? colIn(run, attacker, ab) : null)?.attack?.suppress
     if (!ab || !sup?.auto) return
-    if (sup.first_round && run.battle.round !== 1) return
-    if (sup.per_turn !== undefined && (attacker.uses[autoKey(ab)] ?? 0) >= sup.per_turn) return
-    attacker.uses[autoKey(ab)] = (attacker.uses[autoKey(ab)] ?? 0) + 1
+    if (splash) {
+      if (!attacker.uses[shotKey(ab)]) return
+    } else {
+      if (sup.first_round && run.battle.round !== 1) return
+      if (sup.per_turn !== undefined && (attacker.uses[autoKey(ab)] ?? 0) >= sup.per_turn) return
+      attacker.uses[autoKey(ab)] = (attacker.uses[autoKey(ab)] ?? 0) + 1
+      attacker.uses[shotKey(ab)] = 1
+    }
     run.say(`${attacker.name}：${ab.name}，${target.name}直接被壓制。`, 'skill', { unit: attacker.id, ability: ab.id, target: target.id }, attacker)
     run.applyStatus(target, 'suppressed', { by: attacker })
   })

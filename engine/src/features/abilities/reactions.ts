@@ -4,7 +4,7 @@
 // 帶 reaction 標籤的攻擊、以及反應自己的效果裡做出來的攻擊，都不再觸發反應。
 
 import type { AttackOpts, AttackResult, BattleRun, BattleUnit, BattleWeapon, Kernel } from '../../core'
-import { amount, FLASH, LOSE_TURN, isWounded, onField, unitsOf } from '../../core'
+import { AREA_SPLASH_TAG, amount, FLASH, LOSE_TURN, isWounded, onField, unitsOf } from '../../core'
 import { colIn, layerOf } from './column'
 import { withStop } from './format'
 import { heldGun, needsBlocks, rangeBlock, whenBlocks } from './conditions'
@@ -197,6 +197,9 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
   if (e.opts?.tags?.includes('reaction')) return
   // 攻擊類的事只對敵人的攻擊（隊友誤傷不算）
   if ((on === 'attacked' || on === 'hit' || on === 'after') && e.by && e.by.side === e.subject.side) return
+  // 範圍的一擊裡被波及的那幾擊（0km-W8a）：「被打的人」的反應（self、adjacent、ally……）每個挨打的人各觸發；
+  // 「攻擊的人」的反應（foe_by_self：命中後、爆擊後替自己做事，有次數與花費）一槍只算一次，被波及的那幾擊略過
+  const splash = (on === 'hit' || on === 'after') && !!e.opts?.tags?.includes(AREA_SPLASH_TAG)
   for (const holder of [...unitsOf(run.battle, 'ally'), ...unitsOf(run.battle, 'foe')]) {
     if (!onField(holder)) continue
     for (const ab of equippedOf(run, holder)) {
@@ -205,6 +208,7 @@ function fire(run: BattleRun, on: TriggerDef['on'], e: Event): void {
       const t = m?.trigger
       if (!m || !isRec(t) || triggerOn(t as TriggerDef) !== on) continue
       const trig = t as TriggerDef
+      if (splash && trig.who === 'foe_by_self') continue
       // hp_below：門檻要是這一次跨過的那一個（hp_half 是 50）
       if (on === 'hp_below' && triggerPct(trig) !== e.pct) continue
       // 掛著的東西被打也會發掛點（target 是替身）：只有 who: own_overlay 的反應管它；管人的（self、adjacent、near、ally、with_own_overlay）不管替身
