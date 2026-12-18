@@ -1,0 +1,12 @@
+# B130：構裝體的武器指到「不是武器」的構裝，條件不擋，按下「啟動構裝體」內海戰鬥中斷
+- 發現者：cpp-tester-whitebox（白箱第 4 批 netcombat：`wb4-netcombat`）
+- 嚴重度：錯誤（卡死：只有資料寫錯才會碰到——玩家匯入的包或世界編輯器做的構裝；正式包沒有這種寫法。發生時玩家按下啟動，`mountBody` 丟一般的 `Error`，那一步整個失敗，不是按鈕灰著寫原因）
+- 規格出處：ITEMS 11.6 節（構裝體的武器寫一件武器構裝的 id 或內嵌）；DATA 7.3 節（construct 的格式）；`engine/src/features/netcombat/body.ts` 開頭「條件（一條一個原因）」與 `bodyBlocks` 的「查不到…的耐久或武器：資料不完整。」——資料不完整要在條件裡擋下、寫成原因。
+- 實際行為（修之前）：
+  - 載入：`features/deck/kinds.ts` 的 `refs` 只查 `weapon` 那個 id 存在，不查 class；`constructProblems` 對字串只查不是空字串。所以 `weapon: 'cs_cockpit'`（class 是 unique）載入不擋。
+  - 條件：`bodyBlocks` 只看 `e.weapon === undefined`，有寫就不擋（寫成數字之類解不出來的也一樣）。
+  - 啟動：`mountBody` 裡 `bodyWeapon` 對 class 不是 weapon 的引用回 `null`，丟 `new Error('<名字> 沒有可以啟動的構裝體')`（不是 `BattleBlocked`）。
+- 預期：條件列出「查不到<名字>的耐久或武器：資料不完整。」，按鈕灰著。
+- 重現：`engine/tests/whitebox/fixtures/B130-body-weapon-not-weapon.json`；測試 `engine/tests/whitebox/wb4-netcombat.whitebox.test.ts`「B130：武器指到不是武器的構裝時，條件寫『資料不完整』」。
+- 修法：`body.ts` 抽出 `weaponRaw(k, e)`（寫 id 的要指到 class 是 weapon 的構裝，內嵌的要是物件），`bodyWeapon` 與 `bodyBlocks` 的「資料不完整」都用它，條件和啟動的判斷是同一套。載入時的引用檢查沒有加（屬於格式檢查的擴充，不急；條件擋住就不會卡）。
+- 狀態：已修（白箱第 4 批；不變式（待編號）W4-38，見 dev/work/whitebox-4.md）。

@@ -5534,3 +5534,43 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4057 | 0kv-C：**`df_quarantine_center` 第二段 `pay` 帶 `cd_suppressant` 7 天、`sink −3`、`flag hostility_floor:suppress:+10`；`informant`、`escape` 與第一段不帶。**（同上） | 0kv-C；dev/work/0kv-C.md | `engine/tests/features/0kv-c-defeat-common.test.ts`、`tools/import/tests/test_0kv_c.py` |
 | 4058 | 0kv-C：**netvigil 兩件：選項那一行寫「共通的結果」的選項（censor 的 `watch`、raid 的 `scan` 與 `quiet`）帶 `cd_bridge_locked` 7 天與 `flag hostility_floor:netvigil:+10`；自己寫了鎖橋天數的選項、指到「第二段的共通的結果」的選項（`plead`、`argue`、`endure`、`rush`、`trick`、`info`）不另加。**（同上） | 0kv-C；dev/work/0kv-C.md | `engine/tests/features/0kv-c-defeat-common.test.ts`、`tools/import/tests/test_0kv_c.py` |
 | 4059 | 0kv-C：**`df_polluted_blacklace` 的 `clinic` 帶 `sink +5`；沒有任何選項寫「共通的結果」的事件（lab 兩件、quarantine_field、imprint、deep）不補。**（同上） | 0kv-C；dev/work/0kv-C.md | `engine/tests/features/0kv-c-defeat-common.test.ts`、`tools/import/tests/test_0kv_c.py` |
+| 4060 | 白箱第4批：**`battle_mode` 的格式錯誤都擋**（COMBAT_SYSTEM 8.5；DATA 第 11 節；M7-DD3） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-battle.whitebox.test.ts` W4-1 |
+| 4061 | 白箱第4批：**`damage_type` 的格式錯誤都擋**（COMBAT_SYSTEM 8.3；DATA 第 11 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-battle.whitebox.test.ts` W4-2 |
+| 4062 | 白箱第4批：**`battle_status` 的格式錯誤都擋**（M7-DD1、DD2、DD7；0km-W1） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-battle.whitebox.test.ts` W4-3 |
+| 4063 | 白箱第4批：**`sitOut` 只能在開場用，不在 battle.start 裡呼叫就丟錯、單位不動**（dev/adr/0028 第一節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-battle.whitebox.test.ts` W4-4 |
+| 4064 | 白箱第4批：**頻道的變更格式錯誤整份報告不套、狀態不動**（GAME_DESIGN 3 第 3、13 條；MEDIA 4.2、4.4、4.6） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-5 |
+| 4065 | 白箱第4批：**效果 `aired`、`channel_fund`、`sponsor` 的格式錯誤都擋、數值夾在範圍內**（EVENTS 2.4；MEDIA 4.2） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-6 |
+| 4066 | 白箱第4批：**頻道的條件：格式錯誤都擋；沒有頻道不算任何一級；`has_sponsor` 的 plug_due 要寫了 plug_every 且集數滿了才成立；編制與路數要位子有人才成立**（EVENTS 3；MEDIA 4.1、4.4） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-7 |
+| 4067 | 白箱第4批：**`channel_rule` 與節目 `show` 的壞寫法都列出**（MEDIA 4.1～4.8；DATA 的 overridable 規則表） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-8 |
+| 4068 | 白箱第4批：**讀存檔時 `state.ext.channel` 壞掉的部分當成空的、不丟錯**（MEDIA 第 4 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-9 |
+| 4069 | 白箱第4批：**每週結算：領到薪水的線人帶回一段素材，沒領到不帶**（MEDIA 4.5、4.8；V15） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-10 |
+| 4070 | 白箱第4批：**設備、贊助、拿錢做不成時擋下、原因寫成一句話**（MEDIA 4.2、4.6） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-11 |
+| 4071 | 白箱第4批：**開一集做不成時丟 `ActionBlocked`、原因一句話、狀態不動**（MEDIA 4.3、4.3a、4.4） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-12 |
+| 4072 | 白箱第4批：**直播收播記進頻道；頻道事件的回答格式不對時略過、不丟錯**（V12；M7-media-gaps） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-channel.whitebox.test.ts` W4-13 |
+| 4073 | 白箱第4批：**戰鬥效果的格式錯誤都擋**（vs、order、count、negate、detonate、implant、cover、aim；COMBAT_SYSTEM 8.5；dev/adr/0015 第一節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-combat.whitebox.test.ts` W4-14 |
+| 4074 | 白箱第4批：**效果 op 做不到時什麼都不做、不丟錯**（回滿要說出來、彈匣與餘韻夾上限、遮蔽落點、對調順序、次數、擋下、代幣、重創、逃走；COMBAT_SYSTEM 8.3、8.4） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-combat.whitebox.test.ts` W4-15 |
+| 4075 | 白箱第4批：**戰敗事件的格式錯誤都擋**（段落的 patch、more，版本的 requires 與 cast；DATA 第 5 節；ADR 0056 1.1、1.2） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-16 |
+| 4076 | 白箱第4批：**段落展開時 inherit、swap、patch、more 的每一條錯誤都丟出來**（ADR 0056 1.2） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-17 |
+| 4077 | 白箱第4批：**「最多會被拿多少」取每段最壞的選項的最壞一格相加；接另一件事、錢不是數字、段落解不開時回 null（看不準）**（0ik⑩、COMBAT_SYSTEM 8.3） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-18 |
+| 4078 | 白箱第4批：**不演版：預覽不擲、寫一句提醒；真的擲每段一次記一拍；need 不成立的選項跳過，整段沒得選就略過；段落解不開回原因、不丟錯**（COMBAT_SYSTEM 8.3 的「不演」；AI_TASKS 3.14） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-19 |
+| 4079 | 白箱第4批：**敵人的戰敗欄：每種寫法都認、壞的忽略；只寫 inherit 的看同場其他人；none 與白蕾絲不算贏的人；全是機器時勢力用機器自己的**（M7-engine-followups-5 U11；ENEMIES 第 6、9 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-20 |
+| 4080 | 白箱第4批：**戰敗入口：沒有主角、setup 壞掉、已有戰敗在等時擋下且不寫任何東西；沒有可用的事件時當場當成接受了結果**（dev/work/M5-defeat-entry.md） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-21 |
+| 4081 | 白箱第4批：**三選一與看不看的錯誤選擇丟錯、狀態不動**（COMBAT_SYSTEM 8.4；UI 4.1） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-22 |
+| 4082 | 白箱第4批：**戰敗流程的掛點：事件做完、chain 的對象、打贏時清掉被取代的戰敗、待處理清單**（COMBAT_SYSTEM 8.4；ADR 0060 第三節；UI 3.3） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-defeat.whitebox.test.ts` W4-23 |
+| 4083 | 白箱第4批：**直播的變更格式錯誤整份報告不套、狀態不動**（GAME_DESIGN 3 第 3、13 條；dev/adr/0020 第三節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-24 |
+| 4084 | 白箱第4批：**直播模板、目標與規則表的壞寫法都列出**（DATA 第 11 節、9.2 節；M7-engine-G BL1） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-25 |
+| 4085 | 白箱第4批：**直播目標的篩選：沒有篩選回 undefined；事件、結果、鍵、決定性、數字範圍有一條不合就不算**（M7-engine-G BL1） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-26 |
+| 4086 | 白箱第4批：**讀存檔時 `state.ext.live` 壞掉的部分當成空的、不丟錯**（dev/adr/0020 第三節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-27 |
+| 4087 | 白箱第4批：**時段直播的收播與開始表演做不成時擋下、原因一句話**（MEDIA 第 6 節；M5-live-slot、V66） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-28 |
+| 4088 | 白箱第4批：**回退時直播的收穫不被抹掉：還在播的當場收掉標 lost，訂閱、打賞與 log 補在回退後的狀態上；回退前沒有新東西就不補**（MEDIA 第 3 節；dev/adr/0020 第三節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-29 |
+| 4089 | 白箱第4批：**車上的「開直播」：能開就沒有擋；已經在直播時擋，原因是開播選項的第一句**（DISTRICTS 1.2.1；M7-engine-followups-feature 第二節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-live.whitebox.test.ts` W4-30 |
+| 4090 | 白箱第4批：**媒體的變更格式錯誤整份報告不套、狀態不動**（GAME_DESIGN 3 第 3、13 條；MEDIA 第 2、3 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-media.whitebox.test.ts` W4-31 |
+| 4091 | 白箱第4批：**素材效果與條件的格式錯誤都擋，AI 給的超過上限就夾掉**（EVENTS 2.4；MEDIA 第 2 節、2.2） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-media.whitebox.test.ts` W4-32 |
+| 4092 | 白箱第4批：**`media_rule` 的壞寫法列出，讀的時候不合格的欄位用預設**（MEDIA 5.1；DATA 第 11 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-media.whitebox.test.ts` W4-33 |
+| 4093 | 白箱第4批：**讀存檔時媒體形狀不對的部分丟掉或夾值，舊的 `cams` 照讀，不丟錯**（DATA 第 5 節；MEDIA 第 2 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-media.whitebox.test.ts` W4-34 |
+| 4094 | 白箱第4批：**重剪、改標題、偽造做不成時擋下、狀態不動**（MEDIA 第 3 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-media.whitebox.test.ts` W4-35 |
+| 4095 | 白箱第4批：**車上的「看帶子」：身上有能用的料就放行；全部用完回「你身上沒有可以看的帶子。」**（DISTRICTS 1.2.1；M7-engine-followups-feature 第二節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-media.whitebox.test.ts` W4-36 |
+| 4096 | 白箱第4批：**啟動構裝體的條件一條一個原因**（沒有構裝體、專屬構裝、打爛、同步、編隊、一場一次、深檔；ITEMS 11.6；CYBERSPACE 第 5 節） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-netcombat.whitebox.test.ts` W4-37 |
+| 4097 | 白箱第4批：**構裝體的耐久或武器解不出來（含武器指到不是武器的構裝）時條件寫「資料不完整」、按鈕灰著，不會按下去才中斷**（B130；ITEMS 11.6；DATA 7.3） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-netcombat.whitebox.test.ts` W4-38 |
+| 4098 | 白箱第4批：**構裝的子網、vs、檔位、traitNum、範圍的小工具：沒寫是成立或預設，不認得的當沒寫，不丟錯**（CYBERSPACE 4.2；M6-construct） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-netcombat.whitebox.test.ts` W4-39 |
+| 4099 | 白箱第4批：**干擾的類別：沒寫或不認得的是武器；去重、照順序、最多 count 類**（CYBERSPACE 6.4） | 白箱第4批；dev/work/whitebox-4.md | `tests/whitebox/wb4-netcombat.whitebox.test.ts` W4-40 |

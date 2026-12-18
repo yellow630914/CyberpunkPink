@@ -154,7 +154,7 @@ export function bodyBlocks(view: BattleView, u: BattleUnit): string[] {
   // 2. 打爛了
   if (pick.wrecked) out.push('構裝體還沒修好。')
   // 資料不完整
-  if (durabilityOf(e, pick.level) === undefined || e.weapon === undefined) out.push(`查不到${e.name}的耐久或武器：資料不完整。`)
+  if (durabilityOf(e, pick.level) === undefined || !weaponRaw(view.k, e)) out.push(`查不到${e.name}的耐久或武器：資料不完整。`)
   // 3. 同步
   const sync = syncLevel(view, u)
   if (sync < needSync) out.push(`同步不夠：要 ${needSync}，你是 ${sync}。`)
@@ -174,10 +174,18 @@ const gearLabel = (view: Pick<BattleView, 'k'>, gear: SyncGear): string => `${sy
 
 const diceOf = (v: unknown): number | undefined => (isInt(v) && v >= 1 ? v : typeof v === 'string' && /^[1-9]\d*d6$/.test(v) ? Number(v.slice(0, -2)) : undefined)
 
+/** 武器的那一筆：寫 id 的要指到 class 是 weapon 的構裝（B130：指到別的 class 是資料不完整，條件要擋），內嵌的就是那一筆；解不出來是 undefined。 */
+function weaponRaw(k: Pick<Kernel, 'content'>, e: BodyInfo): Record<string, unknown> | undefined {
+  if (typeof e.weapon === 'string') {
+    const ref = constructEntry(k, e.weapon) as (BodyInfo & Record<string, unknown>) | undefined
+    return ref && ref.class === 'weapon' ? ref : undefined
+  }
+  return isRecord(e.weapon) ? e.weapon : undefined
+}
+
 /** 構裝體的武器：weapon 寫 id 的是那件武器構裝（class: weapon）的資料，內嵌的就是那一筆；命中與固定傷害的屬性照戰場代替過的（內海：體格由意志代替；傷害一律是魅力）。 */
 function bodyWeapon(run: BattleRun, u: BattleUnit, e: BodyInfo): BattleWeapon | null {
-  const ref = typeof e.weapon === 'string' ? (constructEntry(run.k, e.weapon) as (BodyInfo & Record<string, unknown>) | undefined) : undefined
-  const raw: Record<string, unknown> | undefined = typeof e.weapon === 'string' ? (ref && ref.class === 'weapon' ? ref : undefined) : isRecord(e.weapon) ? e.weapon : undefined
+  const raw = weaponRaw(run.k, e)
   if (!raw) return null
   const dice = diceOf(raw.dice)
   const archetype = isText(raw.archetype) && run.k.content.has('weapon_class', raw.archetype) ? raw.archetype : undefined
