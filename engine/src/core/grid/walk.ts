@@ -287,7 +287,8 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
       const back = (next.links ?? []).find((l) => l.to === pos.sheet)
       const [lx, ly] = link.land ?? back?.at[0] ?? [-1, -1]
       const nextSheet = new Sheet(next, instance.sheets[next.id]?.cells ?? {})
-      if (!nextSheet.walkable(lx, ly)) throw new Error(`地圖 ${map.id}：${pos.sheet} 接到 ${link.to} 的連接格站不上去`)
+      // 落點站不上去（單向的連接格沒寫 land、或那一格這一趟被擋住）：照走不過去拒絕，這一步不算（B121；以前丟一般的錯，整步當機）
+      if (!nextSheet.walkable(lx, ly)) throw new GridBlocked(`到不了${next.name}：那一邊沒有站得上去的地方。`)
       lines.push(`到了${next.name}。`)
       const from = pos.sheet
       sheet = nextSheet

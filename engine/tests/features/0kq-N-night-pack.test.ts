@@ -136,7 +136,7 @@ describe('0kq-N 夜課「深」欄：標籤是「深」時數字變了', () => {
   it('主動（變身）：深 → 自己的感載多減 1d3（用 sceneFor 讀那一份 scene）', () => {
     const load = (state: string): unknown => {
       const g = game(ext({}, tags(state, 'magical_girl')))
-      const e = g.k.content.get<{ tag: string; scene: unknown; deep?: unknown }>('night_skill', 'nt_costume_transform_3')!
+      const e = g.k.content.get<{ id: string; tag: string; scene: unknown; deep?: unknown }>('night_skill', 'nt_costume_transform_3')!
       return (sceneFor(e, g.state.actors[g.state.pc!]) as { effect: { my_load: string[] } }).effect.my_load
     }
     expect(load('has')).toEqual(['-3d6'])
