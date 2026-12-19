@@ -356,10 +356,13 @@ describe('存檔、讀檔、回退（不變式第 4、6 條）', () => {
 
   it('不變式第 4 條：回退之後狀態和當時完全相同（亂數也一樣）', async () => {
     const e = ready(false)
-    const before = json(e.state)
+    // 指南的紀錄（state.guides）回退時照設計保留（core/state/guides 的 guideCarryChanges：收過的指南不因回退而消失）；正式世界（0cy 2A 起的預設）第一次行動就收到 g_check，所以比較時拿掉這一欄、另外確認它被留下（0lf-C 7）
+    const sans = (s: object): string => json({ ...s, guides: undefined })
+    const before = sans(e.state)
     await e.act({ kind: 'free', text: '我看看四周' })
     expect(e.undo()).toBe(true)
-    expect(json(e.state)).toBe(before)
+    expect(sans(e.state)).toBe(before)
+    expect((e.state as { guides?: { got: string[] } }).guides?.got).toContain('g_check')
     expect(e.chainSteps).toEqual([])
   })
 })

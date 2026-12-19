@@ -2,7 +2,7 @@
 // 只用核心的基本動作與唯讀的 BattleView；不碰 GameState。
 
 import type { BattleActionDef, BattlePick, BattleTarget, BattleUnit, BattleView, BattleWeapon } from '../../core'
-import { AI_SWAP_SCORE, BATTLE_SLOTS, BattleBlocked, aiCoverPlan, aiSwapTo, areaPick, areaSlots, distance, hostileSide, hostiles, hullWeaponBlock, otherSide, unitAt, unitsOf, weaponFxOf, wielded } from '../../core'
+import { AI_SWAP_SCORE, BATTLE_SLOTS, BattleBlocked, aiCoverPlan, aiSwapTo, areaPick, areaSlots, distance, hostileSide, hostiles, hullWeaponBlock, otherSide, unitAt, unitTag, unitsOf, weaponFxOf, wielded } from '../../core'
 import type { AmmoItem } from './fx'
 import { clearJam, isJammed } from './fx'
 
@@ -247,7 +247,7 @@ const reload: BattleActionDef = {
       w.mag.now = w.mag.max
       delete w.ammo
       clearJam(w)
-      run.say(`${u.name} 換彈。`, 'reload', { unit: u.id }, u)
+      run.say(`${unitTag(u)} 換彈。`, 'reload', { unit: u.id }, u)
       return
     }
     const found = typeof want === 'string' ? fittingAmmo(run, u, w).find((x) => x.id === want) : undefined
@@ -260,7 +260,7 @@ const reload: BattleActionDef = {
     w.mag.now = w.mag.max
     w.ammo = found.id
     clearJam(w)
-    run.say(`${u.name} 換彈，裝上${found.item.name}。`, 'reload', { unit: u.id, ammo: found.id }, u)
+    run.say(`${unitTag(u)} 換彈，裝上${found.item.name}。`, 'reload', { unit: u.id, ammo: found.id }, u)
   },
   aiScore: (_v, u) => {
     const w = wielded(u)
@@ -293,7 +293,7 @@ const swap: BattleActionDef = {
       to = want
     }
     u.wield = to
-    run.say(`${u.name} 換上${u.weapons[to]!.name}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
+    run.say(`${unitTag(u)} 換上${u.weapons[to]!.name}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
   },
 }
 
@@ -357,7 +357,7 @@ const watch: BattleActionDef = {
   blocks: (_v, u) => (u.watch ? ['已經在監視了。'] : []),
   run: (run, u) => {
     u.watch = { action: isMelee(wielded(u)) ? 'melee' : 'shoot' }
-    run.say(`${u.name} 進入監視：敵人一站上暴露的格子就攻擊。`, 'watch', { unit: u.id }, u)
+    run.say(`${unitTag(u)} 進入監視：敵人一站上暴露的格子就攻擊。`, 'watch', { unit: u.id }, u)
   },
   aiScore: (view, u) => {
     if (!wielded(u)) return null

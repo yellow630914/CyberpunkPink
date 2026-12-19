@@ -4,6 +4,7 @@ import { copyPreset, type DiffTable } from '../lib/difficulty'
 import { THEME_FILTER_DEFAULTS, aiSettingsFromUi, uiFromAiSettings } from '../lib/engineView'
 import { KNOBS } from '../lib/creationKnobs'
 import { LOG_KEEP_DEFAULT, logKeepOf } from '@engine/src'
+import { LOG_TIER_DEFAULT, normalizeLogTier, type LogTier } from '../lib/logTier'
 import { DEFAULT_LOG_ORDER, LOG_PAGE, normalizeOrder, normalizePage, type LogOrder } from '../lib/logWindow'
 import { useEngine } from './engine'
 import { applyUiLanguage, type UiLanguage } from '../i18n/uiScript'
@@ -74,6 +75,8 @@ const defaults = {
   logOrder: DEFAULT_LOG_ORDER as LogOrder,
   /** 日誌每一則先畫一塊「摘要」（引擎報告的簡述）再畫正文（UI-LOG-1）；關掉時有正文的那一則只畫正文，沒有正文的照樣畫摘要（那是它唯一的內容） */
   logSummary: true,
+  /** 日誌最低顯示到第幾層（0ld）：1 全部（預設，和以前一樣）、2 藏流水、3 只看正文類、4 只看正文；系統記帳（走路、記帳等）不管選哪個都藏。顯示時才算層，不進存檔 */
+  logTier: LOG_TIER_DEFAULT as LogTier,
   /** 完整保留最近幾則日誌（M7-log-ui-2；M7-plan 9.32 ES）：存檔時比這更舊的紀錄整理成只有文字的精簡紀錄。範圍 50～5000 是引擎的（logKeepOf），這台機器的偏好、不進存檔 */
   logKeep: LOG_KEEP_DEFAULT as number,
   /** 日誌一次畫幾則、每次「載入更早的紀錄」多載幾則（EZ；範圍 10～200） */
@@ -113,6 +116,7 @@ function load(): Settings {
       v.language = v.language === 'zh-Hans' ? 'zh-Hans' : 'zh-Hant'
       v.logOrder = normalizeOrder(v.logOrder)
       v.logKeep = logKeepOf(v.logKeep)
+      v.logTier = normalizeLogTier(v.logTier)
       v.logPage = normalizePage(v.logPage)
       v.logMore = normalizePage(v.logMore)
       return withAi(v)
@@ -138,6 +142,8 @@ export const useSettings = defineStore('settings', () => {
   watch(() => aiSettingsFromUi(s), () => eng.setAi(s), { immediate: true })
   // 完整保留最近幾則日誌：交給引擎（引擎夾範圍；存檔時照它整理）。每次重建 Game 之後 store 自己再設一次
   watch(() => s.logKeep, (n) => eng.setLogKeep(n), { immediate: true })
+  // 日誌分層（0ld）：最低層加上影響分層的兩個設定（AI 與寫正文、交易寫正文）交給 store 的日誌濾網
+  watch(() => ({ min: normalizeLogTier(s.logTier), narrate: s.useAi && s.narrate, tradeText: s.tradeProse }), (c) => eng.setLogTier(c), { immediate: true })
   // 成人場景的模式：交給引擎（下一場生效）
   watch(() => s.sceneMode, (m) => eng.scene.setMode(m === 'full' ? 'full' : 'simple'), { immediate: true })
   function apply() {

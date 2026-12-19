@@ -136,6 +136,28 @@ export function starOf(k: Kernel, run: Run, o: { taken?: boolean; spot?: string 
   }
 }
 
+/** 代勞（連動 skip_explore）出發站的地方：to 是 guard（站在守衛旁邊，進圖跳「要先動手嗎」）或 goal（這一段沒有守衛，站在 ★ 旁邊）。 */
+export interface SkipStand {
+  sheet: string
+  at: [number, number]
+  to: 'guard' | 'goal'
+}
+
+/**
+ * 代勞（連動 skip_explore；COMMISSIONS 第 4 節「不必探索直接到遭遇」；SITES 12.5 節）出發站的地方：
+ * 這一段有主遭遇（plan.guards.main）就站在崗位上、右、下、左第一個站得上去的格子（0ew）；
+ * 沒有主遭遇（最後一段是動手的檢定、前面的段把崗位都清掉了、版面沒有崗位）就站在 ★ 上、右、下、左第一個站得上去的格子（0lf-A：以前站到空的崗位旁邊，或什麼都沒發生）。
+ * ★ 也算不出來是 undefined（照舊從入口或接著上一段走）。開圖（run.ts 的 planMeat）與選路時的預覽（preview.ts）用同一個。
+ */
+export function skipStand(k: Kernel, run: Run, sheet: Sheet, plan: { guards: Record<string, unknown>; post: MarkerDef | undefined }): SkipStand | undefined {
+  if (plan.guards.main && plan.post) return { sheet: sheet.def.id, at: standNear(sheet, plan.post.at) ?? [plan.post.at[0], plan.post.at[1]], to: 'guard' }
+  const star = starOf(k, run, { taken: false })
+  const face = faceOf(run, run.stage, 'meat')
+  const def = star && face && isText(face.map) ? mapDef(k, face.map).sheets.find((s) => s.id === star.sheet) : undefined
+  if (!star || !def) return undefined
+  return { sheet: def.id, at: standNear(new Sheet(def), star.at) ?? [star.at[0], star.at[1]], to: 'goal' }
+}
+
 /** 地圖開著時的 ★（看地圖實例：拿到了沒有、ext.spot）。這一段不是現實面、或地圖還沒開（選面、選路時）是 null。 */
 export function goalAt(k: Kernel, state: GameState, run: Run): GoalAt | null {
   if (run.face !== 'meat' || !run.map) return null

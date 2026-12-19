@@ -249,6 +249,29 @@ export interface LinkEntry extends ContentEntry {
 
 /** 連動的 from、to 寫一個面或面的陣列：都當陣列看。 */
 export const linkFaces = (v: GenFace | readonly GenFace[]): GenFace[] => (Array.isArray(v) ? [...v] : [v as GenFace])
+
+/**
+ * 連動沒寫效果時，生成照種類與幫到的那一面給的預設效果（0lf-A；dev/adr/0135；COMMISSIONS 第 4 節「代勞」「減壓」那兩列的近似）。
+ * 正式包的 commission_link 都只寫了 id、name、from、to、type，沒有 effect：以前生成的委託拿到代勞、減壓之後什麼都不會發生（右欄照樣寫「用掉了」）。
+ *   代勞（skip）：不必探索——現實面出發就站在這一段的守衛旁邊（沒有守衛時站在 ★ 旁邊），內海面直接到閘門前面（netrun 的 fx.skip）。
+ *   減壓（ease）：遭遇少一個（至少留一個）；現實面另外這一段開始時警戒 −10，內海面追蹤度的上升減半。
+ *   開路（open）的效果是生成時開出來的那條分支（via_<id>），麻煩（trouble）不挑；幫到輿論面的照類型模板的 opinion.from_links。這三種不給預設。
+ * 和委託副本裡事件給的連動（commission 的 EVENT_LINK_EFFECT）是同一個意思；功能之間不 import，這裡另寫一份。
+ */
+export const GEN_LINK_EFFECT: Readonly<Partial<Record<(typeof LINK_TYPES)[number], Partial<Record<GenFace, Readonly<Record<string, unknown>>>>>>> = {
+  skip: { meat: { skip_explore: true }, net: { skip_explore: true } },
+  ease: { meat: { foes_minus: 1, alert_start: -10 }, net: { foes_minus: 1, trace_half: true } },
+}
+
+/**
+ * 生成的委託裡一個連動的效果：寫了效果（stage 以外至少一個鍵）就照寫的；沒寫就照 GEN_LINK_EFFECT 的預設。stage 一律換成接上的那個階段（to）。
+ * 兩樣都沒有（開路、麻煩、幫到輿論面）是 undefined（不寫 effect）。
+ */
+export function linkEffectOf(link: Pick<LinkEntry, 'type' | 'effect'>, toFace: GenFace, to: number): Record<string, unknown> | undefined {
+  const own = isRecord(link.effect) && Object.keys(link.effect).some((key) => key !== 'stage') ? link.effect : undefined
+  const base = own ?? GEN_LINK_EFFECT[link.type]?.[toFace]
+  return base ? { ...clone(base), stage: to } : undefined
+}
 const faceListOk = (v: unknown): boolean => isFace(v) || (Array.isArray(v) && v.length > 0 && v.every(isFace) && new Set(v).size === v.length)
 
 const stageTemplateProblems = (s: unknown, at: string): string[] => {
@@ -1304,10 +1327,10 @@ function build(c: Ctx): Offer | string {
     }
   }
 
-  // 連動的資料
+  // 連動的資料：效果的 stage 一律是接上的那個階段；連動沒寫效果時照種類與幫到的那一面給預設的（linkEffectOf；0lf-A）
   const links: Record<string, unknown> = {}
   for (const ch of chosen) {
-    const effect = ch.link.effect ? { ...clone(ch.link.effect), stage: ch.to } : undefined
+    const effect = linkEffectOf(ch.link, ch.toFace, ch.to)
     links[ch.link.id] = { type: ch.link.type, name: ch.link.name, ...(effect ? { effect } : {}), ...(ch.link.major_only ? { major_only: true } : {}) }
   }
 

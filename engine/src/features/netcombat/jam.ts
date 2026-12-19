@@ -249,7 +249,9 @@ export function installJam(k: Kernel): void {
         // 沒變的（上一場帶來的原樣帶回去）不再寫；角色身上記的和單位的不一樣（包括壞掉的資料、沒記是哪一件的）就照單位的重寫
         if (had !== null && JSON.stringify(state.actors[u.actor]!.ext[BROKEN_EXT]) === JSON.stringify(carry)) continue
         changes.push({ op: 'actor.condition', id: u.actor, condition: BROKEN_CONDITION }, { op: 'actor.ext', id: u.actor, key: BROKEN_EXT, value: carry })
-        lines.push(`重創：${u.name}的構裝破損（要修理）`)
+        // 寫出是哪幾件破損（0lf-B）：只寫「構裝破損」玩家不知道壞的是哪一件；沒記是哪一件的（舊資料）照舊
+        const names = carry.map((id) => constructLabel(constructNameOf(k, u, id))).join('、')
+        lines.push(`重創：${u.name}的${names || '構裝'}破損（要修理）`)
       } else if (had !== null) {
         changes.push({ op: 'actor.condition', id: u.actor, condition: BROKEN_CONDITION, remove: true }, { op: 'actor.ext', id: u.actor, key: BROKEN_EXT, value: null })
         lines.push(`${u.name}的構裝修好了。`)

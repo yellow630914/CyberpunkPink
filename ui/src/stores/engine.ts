@@ -166,6 +166,7 @@ import type { Debrief } from '../lib/scene/sceneView'
 import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } from '../lib/auctionView'
 import { hoursShown } from '../lib/hoursShown'
 import { logHidden, contentOffWith, filterIsOn, type FilterKey, actorNamesFromReports, aiSettingsFromUi, archiveRows, logEntryOf, reportsAfter, type ArchiveRow, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
+import { LOG_TIER_CFG_DEFAULT, archiveShown, logShown, type LogTierCfg } from '../lib/logTier'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import { textKey } from '../i18n/script'
 import type { StoredSource } from '../ai/providers'
@@ -641,10 +642,17 @@ export const useEngine = defineStore('engine', () => {
   const pc = computed<Actor | null>(() => (state.value.pc === null ? null : state.value.actors[state.value.pc] ?? null))
   const money = computed(() => ({ cred: state.value.money.cred, cash: state.value.money.cash }))
   const timeLabel = computed(() => `${String(state.value.time.hour).padStart(2, '0')}:${String(state.value.time.minute).padStart(2, '0')}`)
+  /** 日誌顯示到第幾層（0ld；設定 logTier 與兩個影響分層的設定）：設定 store 改了就推進來 */
+  const logTierCfg = ref<LogTierCfg>({ ...LOG_TIER_CFG_DEFAULT })
+  const setLogTier = (c: LogTierCfg): void => { logTierCfg.value = { ...c } }
   const log = computed<EngineLogEntry[]>(() => {
     const describe = (c: Change[]): string[] => describeChanges(state.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
-    return state.value.reports.filter((r) => !logHidden(r)).map((r) => logEntryOf(r, describe, placeName)).reverse()
+    // 日誌分層（0ld）：最低層是 1（預設）時和以前一模一樣（只問 logHidden）；調高時才一份一份問引擎的正文狀態
+    const cfg = logTierCfg.value
+    const need = cfg.min > 1
+    if (need) void liveTexts.value
+    return state.value.reports.filter((r) => (need ? logShown(r, game.textInfo(r.id), cfg) : !logHidden(r))).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
   /**
    * 封存的紀錄（M7-log-ui-2；引擎的 logArchive，舊到新）：存檔時比「完整保留最近幾則」更舊的紀錄整理成只有文字的精簡紀錄。
@@ -652,7 +660,7 @@ export const useEngine = defineStore('engine', () => {
    */
   const archived = computed<LogArchiveEntry[]>(() => { void state.value; return game.logArchive().entries })
   /** 封存的紀錄畫成的列（新的在前；過濾與 log 一樣） */
-  const archivedRows = computed<ArchiveRow[]>(() => archiveRows(archived.value, placeName, state.value.reports[0]?.location))
+  const archivedRows = computed<ArchiveRow[]>(() => archiveRows(archived.value, placeName, state.value.reports[0]?.location, (e) => archiveShown(e, logTierCfg.value)))
   /** 存檔裡記得到的用量（引擎的 logUsage：完整的報告、封存的、合計；失敗的請求不在裡面，完整的帳在 AI 工坊的用量） */
   const usage = computed<LogUsage>(() => { void state.value; return game.logUsage() })
   /** 現在的「完整保留最近幾則日誌」（引擎夾過的值） */
@@ -4591,5 +4599,5 @@ export const useEngine = defineStore('engine', () => {
   const studio = {
     effectKinds: (): KindInfo[] => ask(() => studioEffectKinds(game.k, EFFECT_PARAMS), []),
   }
-  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { worldKind, setWorldKind, pickWorld, releaseWorld, studio, series, leads, images, audio, fx, guides, pending, state, report, prompts, usePacks, packsInUse, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, newGameSeq, loadSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, statusRule, tokensOf, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, battlePlace, contentName, hasCharacter, contentFilter, pc, money, timeLabel, log, logEntry, describeChanges, archived, archivedRows, usage, logKeepNow: logKeepNow_, setLogKeep, setLogTier, logTierCfg, latestReportId, busy, judging, liveTexts, waitingAction, judgeWhy, liveOf, textMissing, textInfo, uncheckedOf, stopText, rewriteBlock, rewriteText, cancelJudging, stopAllText, textIdle, stepName, chainSteps, placeServices, canUndo, undoWhy, undoLabels, undoTo, clock, newGame, createCharacter, creation, act, moreText, textOf, characterCard, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

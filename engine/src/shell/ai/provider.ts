@@ -185,6 +185,26 @@ const AI_ERROR_TEXT: Record<AiErrorKind, string> = {
   timeout: '逾時', network: '連線錯誤', format: '格式不對', validation: '驗證不過', refusal: '被拒絕', cancel: '取消',
   auth: '金鑰或權限', bad_request: '請求不被接受', rate_limit: '太多請求', overloaded: '服務忙碌',
 }
+/**
+ * 任務失敗時給玩家看的原因（0lf-C）：格式不對、驗證不過的是 AI 寫的東西沒過檢查，原本的每一條照給；
+ * 其他是連線類的失敗，服務商的原訊息（英文的技術訊息、網域）不給玩家，換成一句中文（原訊息還在任務紀錄與探針裡）。
+ */
+export function aiFailReasons(err: { kind: AiErrorKind; message: string; details: string[] }): string[] {
+  switch (err.kind) {
+    case 'format':
+    case 'validation': return err.details.length > 0 ? err.details : [err.message]
+    case 'network': return ['連不上 AI（網路或服務中斷）']
+    case 'timeout': return [/[\u4e00-\u9fff]/.test(err.message) ? err.message : 'AI 太久沒有回應（逾時）'] // 引擎自己寫的逾時訊息是中文（閒置超過 N 秒）
+    case 'rate_limit': return ['AI 服務的請求太多，稍後再試']
+    case 'overloaded': return ['AI 服務現在忙碌，稍後再試']
+    case 'refusal': return ['AI 拒絕了這個請求']
+    case 'cancel': return ['已取消']
+    case 'bad_request': return ['AI 服務不接受這個請求（模型名稱或參數有誤）']
+    case 'auth': return [err.message]
+    default: return [err.message]
+  }
+}
+
 /** 一種錯誤的簡短名稱（任務鏈列；例：rate_limit →「太多請求」）。不認得的分類原樣回傳。 */
 export function aiErrorText(kind: AiErrorKind | string): string {
   return (AI_ERROR_TEXT as Record<string, string>)[kind] ?? String(kind)

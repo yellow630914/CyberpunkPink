@@ -19,7 +19,7 @@ import {
 } from '../../src/features/maze'
 import { closeRun, lendTo } from '../../src/features/maze/ops'
 import { chipKey, downKey, roundKey } from '../../src/features/maze/model'
-import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, observed, playOut } from '../../src/testkit'
+import { TEST_NET_COMBAT, makeActor, makeGame, netWalkRounds, netWeapon, observed, playOut } from '../../src/testkit'
 import { snapshotText, validateState } from '../../src/shell/save'
 
 type Rec = Record<string, any>
@@ -1150,5 +1150,168 @@ describe('接口與整合', () => {
     expect(back.ext.maze).toMatchObject({ bracket: 'rookie', grade: 1, deposit: 50 })
     expect(Object.keys(back.counters).some((k) => k.startsWith('maze:'))).toBe(true)
     expect(validateState(back as never)).toEqual([])
+  })
+})
+
+// ===================================================================================================================
+// 0lf-B：館方的「加碼」（事件 nt_isle_bonus 留的旗標）要有人讀；熔斷場地打輸之後說法一致
+// ===================================================================================================================
+
+describe('0lf-B：館方的「加碼」（nt_isle_bonus 的旗標由迷宮館讀）', () => {
+  const sheetIds = (g: G): string[] => Object.keys(ext(g).graph)
+  /** 站到指定那一層的第一個寶箱上。 */
+  const standOnChest = (g: G, layer: number): void => {
+    const id = sheetIds(g)[layer]!
+    const def = g.state.maps.instances[run(g).map]!.gen!.map.sheets.find((s) => s.id === id)!
+    const c = def.cells!.find((m) => m.mark === 'a')!
+    teleport(g, c.at as [number, number], id)
+  }
+  const flag = (g: G, key: string): ReturnType<G['commit']> => commit(g, [{ op: 'flag', key, value: true }], 'event.choose')
+  const ONE = (chips: number): Rec => ({ maze_table: [{ id: 'chest', kind: 'chest', rows: [{ weight: 1, name: '籌碼', chips }] }, PRIZE] })
+  const boostCounters = (g: G) => [g.state.counters[`maze:${mz(g).id}:boost`] ?? 0, g.state.counters[`maze:${mz(g).id}:boostpct`] ?? 0]
+
+  it('4308 在前庭接受加碼：換成計數器（接到第 1 層、200%）、旗標清掉、發 maze.bonus 寫出管「前庭」與「迴廊」、不提破關獎金', () => {
+    const g = rookie()
+    const rs = flag(g, 'isle:double_reward')
+    const bonus = rs.find((r) => r.action === 'maze.bonus')!
+    expect(bonus).toBeTruthy()
+    expect(bonus.outcome.result).toBe('double')
+    const text = bonus.narration!.results!.join('')
+    expect(text).toContain('「前庭」與「迴廊」')
+    expect(text).toContain('加倍')
+    expect(text).not.toContain('破關獎金')
+    expect(boostCounters(g)).toEqual([1, 200])
+    expect(g.state.flags['isle:double_reward']).toBeUndefined()
+    expect(mazeView(g.k, g.state)!.boost).toEqual({ layer: 1, mult: 2 })
+  })
+
+  it('4309 加碼管接到的那一層與下一層：前庭接受，前庭與迴廊的寶箱籌碼加倍，館主廳照舊；紀錄寫原本幾枚', () => {
+    const g = rookie({ extra: ONE(4) })
+    flag(g, 'isle:double_reward')
+    const got = (layer: number): number => {
+      const before = chipsOf(g)
+      standOnChest(g, layer)
+      const rs = g.commit(open(g.k, g.state))
+      if (layer < 2) expect(rs[0]!.narration!.results!.join('')).toContain('館方的加碼：原本 4 枚')
+      else expect(rs[0]!.narration!.results!.join('')).not.toContain('館方的加碼')
+      return chipsOf(g) - before
+    }
+    expect(got(0)).toBe(8)
+    expect(got(1)).toBe(8)
+    expect(got(2)).toBe(4)
+  })
+
+  it('4310 討價還價成功（isle:half_bonus）加五成：4 枚變 6 枚', () => {
+    const g = rookie({ extra: ONE(4) })
+    const rs = flag(g, 'isle:half_bonus')
+    expect(rs.find((r) => r.action === 'maze.bonus')!.outcome.result).toBe('half')
+    expect(boostCounters(g)).toEqual([1, 150])
+    standOnChest(g, 0)
+    g.commit(open(g.k, g.state))
+    expect(chipsOf(g)).toBe(6)
+  })
+
+  it('4311 在迴廊接受：管迴廊與館主廳，破關獎金乘 2（寫進結算的 boost 與摘要），前庭的寶箱不加倍', () => {
+    const g = rookie({ extra: ONE(4) })
+    // 把人放到第 2 層（迴廊）再接受
+    standOnChest(g, 1)
+    const rs = flag(g, 'isle:double_reward')
+    const text = rs.find((r) => r.action === 'maze.bonus')!.narration!.results!.join('')
+    expect(text).toContain('「迴廊」與「館主廳」')
+    expect(text).toContain('破關獎金與獎品室的籌碼也加倍')
+    expect(boostCounters(g)).toEqual([2, 200])
+    standOnChest(g, 0)
+    g.commit(open(g.k, g.state))
+    expect(chipsOf(g)).toBe(4)
+    // 結算：沒加碼的同一份狀態對照（回合數 0、沒人倒下：S，×1.5）
+    const noBoost = clone(g.state)
+    noBoost.counters[`maze:${mz(g).id}:boost`] = 0
+    noBoost.counters[`maze:${mz(g).id}:boostpct`] = 0
+    const origin = { id: run(g).id, layer: 2, origin: { by: 'maze' } }
+    const plain = closeRun(g.k, noBoost, origin, 'done')!
+    const boosted = closeRun(g.k, g.state, origin, 'done')!
+    const dataOf = (o: NonNullable<typeof plain>): Rec => (o.changes.find((c) => c.op === 'ext' && (c as unknown as { key: string }).key === 'maze') as unknown as { value: { over: Rec } }).value.over
+    expect(dataOf(plain).prize).toBe(450)
+    expect(dataOf(plain).boost).toBeUndefined()
+    expect(dataOf(boosted).prize).toBe(900)
+    expect(dataOf(boosted).boost).toBe(2)
+    expect(boosted.lines.join('')).toContain('館方的加碼算在最後一層：破關獎金加倍')
+    // 結算之後計數器歸零
+    expect(boosted.changes).toContainEqual({ op: 'counter', key: `maze:${mz(g).id}:boost`, delta: -2 })
+    expect(boosted.changes).toContainEqual({ op: 'counter', key: `maze:${mz(g).id}:boostpct`, delta: -200 })
+  })
+
+  it('4312 沒有加碼時結算不變（獎金 450、沒有 boost）；加碼只管前庭與迴廊（在前庭接受）時，破關獎金照舊', () => {
+    const g = rookie()
+    const origin = { id: run(g).id, layer: 2, origin: { by: 'maze' } }
+    const prizeOf = (o: NonNullable<ReturnType<typeof closeRun>>): Rec => (o.changes.find((c) => c.op === 'ext' && (c as unknown as { key: string }).key === 'maze') as unknown as { value: { over: Rec } }).value.over
+    expect(prizeOf(closeRun(g.k, g.state, origin, 'done')!)).toMatchObject({ prize: 450 })
+    flag(g, 'isle:double_reward')
+    const over = prizeOf(closeRun(g.k, g.state, origin, 'done')!)
+    expect(over.prize).toBe(450)
+    expect(over.boost).toBeUndefined()
+  })
+
+  it('4313 同一趟已經接過了：再來的旗標不再記、也清掉，寫「已經算過了」；不在迷宮館時旗標不碰', () => {
+    const g = rookie()
+    flag(g, 'isle:double_reward')
+    const rs = flag(g, 'isle:half_bonus')
+    expect(rs.find((r) => r.action === 'maze.bonus')!.outcome.result).toBe('ignored')
+    expect(boostCounters(g)).toEqual([1, 200])
+    expect(g.state.flags['isle:half_bonus']).toBeUndefined()
+    // 沒報名：旗標留著，沒有 maze.bonus
+    const h = setup()
+    const rs2 = commit(h, [{ op: 'flag', key: 'isle:double_reward', value: true }], 'event.choose')
+    expect(rs2.some((r) => r.action === 'maze.bonus')).toBe(false)
+    expect(h.state.flags['isle:double_reward']).toBe(true)
+  })
+
+  it('4314 寶箱怪打贏之後箱子裡的籌碼也照加碼乘', async () => {
+    const g = rookie({ rule: { mimic: 1 }, extra: ONE(4) })
+    flag(g, 'isle:double_reward')
+    standOnChest(g, 0)
+    g.commit(open(g.k, g.state))
+    expect(g.battle).toBeTruthy()
+    expect(playOut(g).outcome).toBe('win')
+    await g.finishBattle()
+    expect(chipsOf(g)).toBe(8)
+  })
+})
+
+describe('0lf-B：enter_floor 觸發點帶這一層的名字（事件 nt_isle_bonus 的 where.layer 靠它只在前庭與迴廊出現）', () => {
+  it('4318 迷宮館每一層第一步的 enter_floor：where 是 { face: net, region: maze, layer: 前庭／迴廊／館主廳 }', async () => {
+    const g = rookie()
+    const seen: string[] = []
+    const layers = Object.keys(ext(g).graph)
+    for (let i = 0; i < layers.length; i++) {
+      if (i > 0) {
+        const to = g.state.maps.instances[run(g).map]!.gen!.map.sheets.find((s) => s.id === layers[i])!
+        const e = to.cells!.find((m) => m.mark === 'E')!
+        commit(g, [{ op: 'map.at', to: { map: run(g).map, sheet: layers[i]!, x: e.at[0], y: e.at[1] } }, { op: 'ext', key: 'netrun', value: { ...run(g), layer: i } }])
+      }
+      const rs = await netWalkRounds(g, 1)
+      for (const r of rs) for (const t of (r.triggers ?? []) as Array<{ point: string; where?: Rec }>) if (t.point === 'enter_floor') seen.push(`${t.where?.region}/${t.where?.layer}`)
+    }
+    expect(seen).toEqual(['maze/前庭', 'maze/迴廊', 'maze/館主廳'])
+  })
+})
+
+describe('0lf-B：熔斷場地打輸之後的結算句（CYBERSPACE 8.2、6.7）', () => {
+  it('4315 全隊倒下：結算句不再說「沒有真的倒下」；寫沒加沉溺、沒扣線，倒下的人還是要歇、暫時不能再潛入（燒傷與重創的紀錄見 M3-netcombat 的測試）', async () => {
+    const g = setup({ features: WITH_DIVE, bridge: true, slots: ['cs_kit'] })
+    commit(g, [{ op: 'ext', key: 'dive', value: { since: 0, body: { location: clone(g.state.location) }, access: { type: 'fac_pod', safe: 1, name: '潛艙店' }, deck: 'none', paid: { fee: 30, deposit: 80 } } }], 'dive.test')
+    g.commit(enter(g.k, g.state, 'rookie', { seed: 11 }))
+    fightAt(g, marks(g, 'f')[0]!.id)
+    expect(g.battle!.field.safe).toBe(true)
+    g.state.battle!.result = { outcome: 'lose', text: '全隊倒下。' }
+    await g.finishBattle()
+    const all = JSON.stringify(g.state.reports)
+    expect(all).not.toContain('沒有真的倒下')
+    const end = g.state.reports.find((r) => r.action === 'netrun.logout')!
+    expect(end.outcome.summary).toContain('熔斷保護')
+    expect(end.outcome.summary).toContain('沒有加沉溺')
+    expect(end.outcome.summary).toContain('沒有人被扣線')
+    expect(end.outcome.summary).toContain('暫時不能再潛入')
+    expect(g.state.actors.pc!.sink ?? 0).toBe(0)
   })
 })

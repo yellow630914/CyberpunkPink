@@ -324,7 +324,8 @@ describe('道具對一個敵人用（use.target: foe）與紙鶴', () => {
     expect(me.quick).toEqual([])
     expect(a.foe(2).statuses.map((s) => [s.id, s.until])).toEqual([['marked', { at: 'overload' }]])
     expect(a.foe(1).statuses).toEqual([])
-    expect(texts(run)[0]).toBe('你 使用紙鶴，用在保全身上。')
+    // 0le-2：三個同名的保全，0ky-B 的同名編號把他標成「保全 乙」（甲乙丙，core/battle/names.ts）；斷言跟上，原本的「保全身上」是 0ky-B 之前的寫法
+    expect(texts(run)[0]).toBe('你 使用紙鶴，用在敵・保全 乙身上。')
     // 被標記的人：隊友打他命中 +2
     expect(run.mods('hit_against', a.foe(2), a.ally(2)).reduce((s, p) => s + p.value, 0)).toBe(2)
     // 費用：行動列問的就是 1 點（敵人不是「相鄰的隊友」）

@@ -4,7 +4,7 @@
 // 被干擾停用（工具）或破損的那一件做不了。行動照內容載入之後有哪些工具構裝註冊（和快駭程式變成行動同一個做法），誰有看 unit.ext.deck.constructs。
 
 import type { BattleActionDef, BattleInput, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, distance, otherSide, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, distance, otherSide, unitTag, unitsOf } from '../../core'
 import { blocksAt, gearOk, gearShort, runBlock, sourceOf, subnetOk, vsOk } from './construct'
 import type { ConstructInfo } from './model'
 import { CONSTRUCT_KIND, MODES, OWNER, brokenOf, constructLabel, constructsOf, gearOf, isJammed } from './model'
@@ -81,7 +81,7 @@ function toolAction(e: ConstructInfo, order: number): BattleActionDef {
       const why = toolBlocks(u, e)
       if (why.length) throw new BattleBlocked(why)
       const t = kind === 'self' ? ({ unit: u.id } as BattleTarget) : target
-      run.say(`${u.name} 使用${constructLabel(e.name)}。`, 'skill', { unit: u.id, construct: e.id }, u)
+      run.say(`${unitTag(u)} 使用${constructLabel(e.name)}。`, 'skill', { unit: u.id, construct: e.id }, u)
       const foe = t && 'unit' in t ? run.unit(t.unit) : undefined
       runBlock(run, toolEffects(e, u, run, foe), { user: u, target: t, source: sourceOf(e), pick: input.pick ?? {} }, foe ? { vs: foe } : {})
     },

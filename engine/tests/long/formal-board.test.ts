@@ -58,6 +58,8 @@ describe('正式世界開局：七個出身的中間人看板', () => {
       g.newGame({ seed: SEED, setup: (state, k) => buildCreationReport(k, state, draft) })
       clear(g)
       const fx = String((FORMAL.content.origin!.find((x) => x.id === origin) as { fixer: string }).fixer)
+      // 0le-1：中間人的店有營業時間（半夢 19:00～07:00），看板在打烊時段會擋下；開局後的鐘點不一定開著，挑一個開著的鐘點再看（同 formal-full-game 的 acceptMeat）
+      for (let h = 0; h < 24 && !fixerBoard(g.k, g.state, fx).open; h++) g.state.time = { ...g.state.time, hour: h, minute: 0 }
       const view = fixerBoard(g.k, g.state, fx)
       expect(view.open, `${fx}：${view.reason ?? ''}`).toBe(true)
       expect(view.offers.length, `${fx} 的看板是空的（${view.problems.join('；')}）`).toBeGreaterThan(0)

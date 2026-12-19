@@ -24,6 +24,7 @@ import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS, type FilterKey } from '../lib/engineView'
 import { LOG_ORDERS, LOG_PAGE, LOG_PAGE_RANGE, normalizePage } from '../lib/logWindow'
+import { LOG_TIERS } from '../lib/logTier'
 import { LOG_KEEP_DEFAULT, LOG_KEEP_MAX, LOG_KEEP_MIN, logKeepOf } from '@engine/src'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
 
@@ -252,6 +253,11 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="nm2">日誌方向<Hint>新的紀錄放在最上面或最下面，切了馬上生效。判定卡永遠在最新的那一頭；「載入更早的紀錄」在舊的那一頭。</Hint></span>
           <span class="seg"><button v-for="o in LOG_ORDERS" :key="o.id" type="button" :class="{ on: s.logOrder === o.id }" :data-log-order="o.id" @click="s.logOrder = o.id">{{ o.name }}</button></span>
           <span class="df">預設 <b>新的在最上面</b></span>
+        </div>
+        <div class="srow" :class="{ chg: !st.isDefault('logTier') }" data-log-tier-row>
+          <span class="nm2">日誌顯示範圍<Hint>日誌分四層：大量流水（戰鬥每一拍、走進走出、搭車每一站）、不重要的、會寫正文的、已經有正文的。選的層以下的藏起來；走路、記帳、背景補字這類系統記帳不管選哪個都不顯示。帳單到期、契約警告與逾期、外派出事、倒帶、離隊、簽約解約、子網結束、擂台結果永遠算第 4 層。只影響畫面，紀錄和存檔都照舊。</Hint></span>
+          <span class="seg"><button v-for="o in LOG_TIERS" :key="o.id" type="button" :class="{ on: s.logTier === o.id }" :title="o.hint" :data-log-tier="o.id" @click="s.logTier = o.id">{{ o.name }}</button></span>
+          <span class="df">預設 <b>全部</b></span>
         </div>
         <div class="srow" :class="{ chg: !st.isDefault('logKeep') }" data-log-keep-row>
           <span class="nm2">完整保留最近幾則日誌<Hint>存檔時，比這更舊的紀錄整理成只有文字的精簡紀錄（時間、地點、簡述、你寫的那一句、正文、思考）；插圖、續寫、重寫、變更列表不能再用，已經畫過的插圖還看得到。精簡的紀錄在日誌最舊的那一頭「封存的紀錄」。存檔時才整理存檔檔案，讀檔後才看得到封存（存檔後目前這一局的畫面不會變）。範圍 {{ LOG_KEEP_MIN }}～{{ LOG_KEEP_MAX }}，這台機器的偏好，不進存檔。</Hint></span>

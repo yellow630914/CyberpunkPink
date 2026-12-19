@@ -40,6 +40,8 @@ const he = computed(() => heOf(sel.value ? e.people.npc(sel.value.id) : null))
 const npc = computed(() => (sel.value ? e.people.npc(sel.value.id) : null))
 /** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」；查不到就不畫 */
 const whereLine = computed(() => {
+  // 在隊上的人跟著你走（0lf-C：名冊那邊 0kx-C 已改，關係頁照樣）：不寫出沒表上的地點，免得名冊寫「在隊上」關係頁寫「現在在蜂巢・西棟」
+  if (sel.value && e.people.roster().members.some((m) => m.id === sel.value!.id && m.in_party)) return '和你同行（在隊上）'
   const w = sel.value ? e.people.whereNow(sel.value.id) : null
   return w ? (w.here ? `現在在這一塊（${w.text}）` : `現在在${w.text}`) : null
 })

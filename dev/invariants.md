@@ -5777,3 +5777,39 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4300 | 0lc-A：`awayFromEntries`：入口拿掉每個目標都貼著的（2 格以內）、目標拿掉貼著留下來的入口的；兩個入口各貼著一個目標時以第一個入口為準；拿完是空的照舊。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
 | 4301 | 0lc-A：生成的委託，決定性的一步是走到某個地方時，最後一段每一條路的入口離目標超過 2 格（撤離點貼著入口的圖頁不放最後一段，有別的放得下時）；正式包每一位中間人生成的委託沒有一段回到用過的圖頁。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
 | 4302 | 0lc-A：正式包寫好的委託：最後一段走到撤離點的，每一條路的入口離它超過 2 格；例外只有 rg_justice_c_bring、fx_chihaya_c_3、rg_either_c_escort（理由見第二節）。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4303 | 0ld：日誌分層是顯示時才算：`tierOf` 只依 action 與引擎的正文狀態，不寫進報告與存檔。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4304 | 0ld：正文狀態修正：written → 4、writing → 3、missing 與 off（AI 關或寫失敗）→ 4；照設計不寫字（quiet／none）的預設 3 降成 2。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4305 | 0ld：固定第 4 層的 action（bill.due、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4306 | 0ld：出現過的正式 action 都有登記預設層；沒登記的回 2 並標 listed = false。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4307 | 0ld：設定「日誌顯示範圍」預設 1 時，日誌與封存的紀錄顯示與否都等於原本的 `!logHidden`；調高只會變少，LOG_HIDDEN_ACTIONS 永遠藏。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4308 | 0lf-B：0lf-B-1　**在前庭接受加碼**（旗標 `isle:double_reward`）：迷宮館在那份報告之後發 `maze.bonus`、記計數器（接到第 1 層、200%）、清掉旗標；紀錄寫「前庭」與「迴廊」加倍，不提破關獎金。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
+| 4309 | 0lf-B：0lf-B-2　**加碼管接到的那一層與下一層**：前庭接受，前庭與迴廊的寶箱籌碼加倍（紀錄寫原本幾枚），館主廳照舊。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4310 | 0lf-B：0lf-B-3　**討價還價成功（`isle:half_bonus`）加五成**：4 枚變 6 枚。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4311 | 0lf-B：0lf-B-4　**在迴廊接受**：管迴廊與館主廳，破關獎金乘 2（`MazeResult.boost`、結算句、摘要「加碼 ×2」），前庭的寶箱不加倍；結算後 boost 計數器歸零。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4312 | 0lf-B：0lf-B-5　**沒有加碼、或加碼沒管到最後一層**：破關獎金照舊（S 評價 450），沒有 `boost` 欄。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4313 | 0lf-B：0lf-B-6　**同一趟已經接過**：再來的旗標不再記、也清掉（`maze.bonus` 結果 `ignored`）；不在迷宮館時旗標原樣不動、不發報告。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4314 | 0lf-B：0lf-B-7　**寶箱怪打贏之後的籌碼照加碼乘**。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4315 | 0lf-B：0lf-B-8　**熔斷場地全隊倒下的結算句**不說「沒有真的倒下」；寫沒加沉溺、沒人被扣線、倒下的人暫時不能再潛入。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
+| 4316 | 0lf-B：0lf-B-9　**倒下的紀錄寫「一個小時內不能再潛入」**（熔斷場地也一樣；`burn_minutes` 改了照著寫）。 | 0lf-B；dev/work/0lf-b.md | `M3-netcombat-out.test.ts`。 |
+| 4317 | 0lf-B：0lf-B-10　**重創的紀錄寫出是哪一件構裝破損**（單位記了 `carry`）；沒記的照舊寫「構裝破損」。 | 0lf-B；dev/work/0lf-b.md | `M3-netcombat-jam.whitebox.test.ts`。 |
+| 4318 | 0lf-B：0lf-B-11　**迷宮館每一層第一步的 `enter_floor`**：`where` 是 `{ face: net, region: maze, layer: 前庭／迴廊／館主廳 }`。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
+| 4319 | 0lf-B：0lf-B-12　**正式包的 `nt_isle_bonus` 的 `where.layer` 是前庭、迴廊**（迷宮館的層名去掉最後一層）：館主廳對不上；開場「這一層與下一層」的每一層都有下一層。 | 0lf-B；dev/work/0lf-b.md | `engine/tests/features/0lf-b-pack.test.ts`、`tools/import/tests/test_0lf_b.py`。 |
+| 4320 | 0lf-B：0lf-B-13　**`nt_isle_bonus` 接受留 `isle:double_reward`、討價還價成功留 `isle:half_bonus`**，就是迷宮館讀的那兩個旗標（`FLAG_DOUBLE`、`FLAG_HALF`）。 | 0lf-B；dev/work/0lf-b.md | `0lf-b-pack.test.ts`。 |
+| 4321 | 0lf-A：分段委託開圖時，「前面的階段打開的那扇門還開著。」只在人出發的那一層（同一張地圖、同一張圖頁）有寫回的門時寫進日誌摘要與 narration.results；前面的段在別層開過的門照舊寫回實例（回到那一層門是開的），但不寫這一句。 | 0lf-A；dev/work/0lf-a.md | `engine/tests/features/0lf-a.test.ts`。 |
+| 4322 | 0lf-A：`linkEffectOf`：連動資料寫了效果（`stage` 以外至少一個鍵）照寫的；沒寫（或只寫 `stage`、空物件）照種類與幫到的那一面給預設的——代勞是 `skip_explore`，減壓是現實面 `foes_minus: 1, alert_start: -10`、內海面 `foes_minus: 1, trace_half: true`；`stage` 一律是接上的階段；開路、麻煩、幫到輿論面的沒有效果。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4323 | 0lf-A：正式包每一位中間人生成的委託：代勞、減壓的連動（`op_` 開頭的輿論結果連動除外）都有效果，`stage` 在給它的階段之後、那個階段開著連動幫到的那一面。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4324 | 0lf-A：生成委託拿到代勞的那一段（有守衛）：選路的預覽 `skip` 是 `guard`；出發站在崗位旁邊、寫 `ext.direct`、進圖跳「要先動手嗎」；日誌摘要寫「連動生效：<名字>。」與「不必探索，直接到了遭遇的地方。」；右欄那一列對的是接上的階段。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4325 | 0lf-A：生成委託拿到減壓（現實面）的那一段：遭遇少一個、起始警戒的明細多一筆連動 −10（比沒拿到的少 10），日誌摘要寫「連動生效：<名字>。」。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4326 | 0lf-A：代勞的那一段沒有主遭遇時：出發站在 ★ 上下左右相鄰的一格，日誌摘要寫「不必探索，直接到了目標的地方。」，不寫 `ext.direct`、不跳遭遇卡；選路的預覽 `skip` 是 `goal`。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4327 | 0lf-A：走到（reach）與動手的檢定（check）只算站上 ★：站在 ★ 旁邊一格不算做完、動手的檢定還按不了（「要先走到…才能動手。」）；站上去才做完或能動手。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4328 | 0lf-C：簡體時會跟著狀態換字的提示（例：錄影鈕的 title）切回繁體後是目前的繁體原文。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4329 | 0lf-C：介面轉簡體的屬性有「簡體整句 → 原文」對照表；節點的記錄掉了時，切回繁體照表換回去（只收屬性、上限 5000 筆、切回繁體時清掉）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4330 | 0lf-C：誘惑（或交易）成功進成人場景的確認框，除了一行摘要與擲骰，還畫那一次互動的完整正文（存好的與即時的都有，用 LogLiveText）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4331 | 0lf-C：關係頁：在隊上的人寫「和你同行（在隊上）」，不寫位置表上的地點（名冊 0kx-C 已是同一規則）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4332 | 0lf-C：任務失敗的原因給玩家看中文：連線類（network、timeout、rate_limit、overloaded、refusal、cancel、bad_request）換成一句中文，不露英文技術訊息與網域；格式、驗證不過的照原本每一條。問做法的原因行不再寫「沒過檢查」。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4333 | 0lf-C：戰鬥與內海戰鬥的動作句（換武器、換彈、監視、投降、用道具、回填、使用構裝）敵方單位一律帶「敵・」（unitTag）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4334 | 0lf-C：算關係（relate）的提示詞：共同記憶裡主角寫「你」，不寫「主角」或名字，成功、失敗、大失敗都一樣。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4335 | 0lg：`tools/import/commission_link_effects.json` 的每一筆：寫了出處與理由、沒有重複；連動在委託的 `links` 裡、種類是代勞／減壓／開路、正式包的 `effect` 就是表上那份；只用引擎認得的鍵；`stage` 是存在的階段且在給它的階段之後；那一段開著每個鍵作用的面（現實專用鍵要現實面、內海專用鍵要內海面）；少遭遇的鍵那一段至少有一個面遭遇在兩個以上。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |
+| 4336 | 0lg：寫好的委託的每個代勞連動都有 `stage` 以外的效果；每個減壓連動有效果，或是在 `opinion_setup.from_links`（走輿論開場）；開路連動有效果，除了靠 `locked_by` 的與只在 `from_links` 的。輿論結果連動 `op_*` 不算。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |
+| 4337 | 0lg：引擎的 `effectsFor`：拿到那個連動之後，只有 `effect.stage` 那一段的 `fx.from` 有它（其餘各段沒有），效果的數值（skip、minus、half、alertDelta、frozen、traceStart、traceHalf、gateOpen、controls）算進去。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |
+| 4338 | 0lg：實跑（正式包）：`cp_cheng_c_coldstore` 拿到「找到保險庫」第 2 段不必探索（摘要寫連動生效、站守衛旁邊、`ext.direct`），拿到「竄改班表」第 3 段守備只剩 1 個；`fc_nora_c_contract` 拿到「關掉監視器」第 4 段起始警戒少 10、明細多一筆連動 −10；押金 `fx_lian_c_1a` 拿到「門禁密碼」第 2 段主管室那一區接管（`ext.controlled` 有 `office:c`）；`end_gavel_c_loose` 拿到「接管控制節點」第 4 段不必探索並接管控制區。沒拿到連動的同一段都沒有這些。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |

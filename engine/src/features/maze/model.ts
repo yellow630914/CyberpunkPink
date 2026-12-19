@@ -298,8 +298,10 @@ export interface MazeResult {
   standard: number
   downs: number
   chips: number
-  /** 破關獎金（已乘評價） */
+  /** 破關獎金（已乘評價與加碼） */
   prize: number
+  /** 館方的「加碼」讓破關獎金乘了多少（0lf-B；沒有加碼，或加碼沒管到最後一層，沒有這一欄） */
+  boost?: number
   /** 退回來的押金 */
   refund: number
   /** 沒收的押金 */
@@ -350,6 +352,13 @@ export const mazeChange = (m: MazeState | null): Change => ({ op: 'ext', key: EX
 export const roundKey = (id: string, layer: number): string => `maze:${id}:r${layer}`
 export const downKey = (id: string): string => `maze:${id}:down`
 export const chipKey = (id: string): string => `maze:${id}:chip`
+/** 館方的「加碼」（0lf-B；事件 nt_isle_bonus 接受或討價還價成功）：接到的那一層（從 1 起算）與倍率（百分比：200 是加倍、150 是加五成）。沒接是 0。 */
+export const boostKey = (id: string): string => `maze:${id}:boost`
+export const boostPctKey = (id: string): string => `maze:${id}:boostpct`
+/** 事件 nt_isle_bonus 留下的旗標：接受是 isle:double_reward（加倍）、討價還價成功是 isle:half_bonus（加五成）。這一趟的迷宮館讀到就換成計數器、把旗標清掉。 */
+export const FLAG_DOUBLE = 'isle:double_reward'
+export const FLAG_HALF = 'isle:half_bonus'
+export const BOOST_PCT = { double: 200, half: 150 } as const
 
 const count = (state: Pick<GameState, 'counters'>, key: string): number => {
   const v = state.counters[key]
@@ -368,11 +377,25 @@ export function tallyOf(state: Pick<GameState, 'counters'>, m: Pick<MazeState, '
 /** 把這一趟的計數器歸零的變更（每一個加一個負的自己；沒有累積的不寫）。 */
 export function resetTally(state: Pick<GameState, 'counters'>, m: Pick<MazeState, 'id'>, layers: number): Change[] {
   const out: Change[] = []
-  for (const key of [...Array.from({ length: layers }, (_, i) => roundKey(m.id, i)), downKey(m.id), chipKey(m.id)]) {
+  for (const key of [...Array.from({ length: layers }, (_, i) => roundKey(m.id, i)), downKey(m.id), chipKey(m.id), boostKey(m.id), boostPctKey(m.id)]) {
     const v = count(state, key)
     if (v !== 0) out.push({ op: 'counter', key, delta: -v })
   }
   return out
+}
+
+/** 館方的「加碼」：接到的那一層（從 0 起算）與倍率（2、1.5）；沒有加碼是 null。 */
+export function boostOf(state: Pick<GameState, 'counters'>, m: Pick<MazeState, 'id'>): { layer: number; mult: number } | null {
+  const at = count(state, boostKey(m.id))
+  if (at < 1) return null
+  const pct = count(state, boostPctKey(m.id))
+  return { layer: at - 1, mult: pct > 100 ? pct / 100 : 1 }
+}
+
+/** 這一層的獎勵倍率：加碼管接到的那一層與下一層（沒有加碼、或不在那兩層是 1）。 */
+export function boostMult(state: Pick<GameState, 'counters'>, m: Pick<MazeState, 'id'>, layer: number): number {
+  const b = boostOf(state, m)
+  return b && (layer === b.layer || layer === b.layer + 1) ? b.mult : 1
 }
 
 // ---- 評價 ----

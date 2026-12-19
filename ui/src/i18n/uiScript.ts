@@ -51,6 +51,8 @@ const SKIP = 'textarea, pre, script, style, code, [contenteditable], [data-no-co
 let textOriginal = new WeakMap<Text, { orig: string; conv: string }>()
 let attrOriginal = new WeakMap<Element, Record<string, { orig: string; conv: string }>>()
 const tracked = new Set<WeakRef<Node>>()
+/** 屬性轉過的「簡體 → 原文」對照（0lf-C）：節點對原文的記錄掉了時（元素被換掉、記錄被清掉），切回繁體照這張表換回去；只收屬性（提示、aria-label 這類整句），上限 5000 筆 */
+const attrBack = new Map<string, string>()
 
 let observer: MutationObserver | null = null
 let pending = new Set<Node>()
@@ -92,6 +94,7 @@ function convertAttrs(el: Element) {
     if (conv === now) continue
     if (!attrOriginal.has(el)) track(el)
     map[a] = { orig: now, conv }
+    if (attrBack.size < 5000) attrBack.set(conv, now)
     attrOriginal.set(el, map)
     el.setAttribute(a, conv)
   }
@@ -157,7 +160,15 @@ function stop() {
       if (t && n.nodeValue === t.conv) n.nodeValue = t.orig
     } else if (n.nodeType === Node.ELEMENT_NODE) {
       const el = n as Element
-      for (const [a, v] of Object.entries(attrOriginal.get(el) ?? {})) if (el.getAttribute(a) === v.conv) el.setAttribute(a, v.orig)
+      const rec = attrOriginal.get(el) ?? {}
+      for (const [a, v] of Object.entries(rec)) if (el.getAttribute(a) === v.conv) el.setAttribute(a, v.orig)
+      // 記錄掉了的（0lf-C）：屬性的值剛好是轉過的簡體整句，就照對照表換回去
+      for (const a of ATTRS) {
+        if (rec[a]) continue
+        const now = el.getAttribute(a)
+        const back = now ? attrBack.get(now) : undefined
+        if (back !== undefined) el.setAttribute(a, back)
+      }
     }
   }
   for (const ref of tracked) { const n = ref.deref(); if (n) restore(n) }
@@ -168,6 +179,7 @@ function stop() {
   // 記錄也一起清掉（0kx-C）：留著的話，下一次切簡體時這些節點被當成「記過了」不再登記，之後切回繁體就換不回來（要重新整理才恢復）
   textOriginal = new WeakMap()
   attrOriginal = new WeakMap()
+  attrBack.clear()
 }
 
 /** 套用介面語言：設定 html 的 lang（字型依它挑字形），簡體時開始轉換 */

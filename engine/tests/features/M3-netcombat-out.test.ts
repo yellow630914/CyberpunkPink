@@ -9,6 +9,7 @@ import { BattleBlocked, BattleRun, advance, battleAct, battleAuto, battleOptions
 import { combatFeature } from '../../src/features/combat'
 import { deckFeature } from '../../src/features/deck'
 import { DEFAULT_NETCOMBAT_RULES, netBattleView, netcombatFeature, netcombatRules } from '../../src/features/netcombat'
+import { burnSpan } from '../../src/features/netcombat/out'
 import { BATTLE_SETUPS, commitViolations, fixDice, laceUnit, makeActor, makeGame, makeState, netAvatar, netWeapon, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
@@ -485,6 +486,20 @@ describe('扣線、拆釘子、net_burn', () => {
     const e2 = endBattle(s.k, s.state)
     expect(e2.changes.some((c) => c.op === 'actor.condition' && c.condition === 'net_burn')).toBe(true)
     expect(e2.changes.some((c) => c.op === 'actor.track' && c.track === 'sink')).toBe(false)
+  })
+
+  it('4316 倒下的紀錄寫「一個小時內不能再潛入」（不是「一陣子」）；burn_minutes 改了照著寫；熔斷場地（safe）一樣寫', () => {
+    const mk = (extra: Partial<BattleSetup> = {}) => arena(setup([netAvatar(0, 1, { actor: 'pc', weapons: [gun()], ext: { net: NET(), deck: DECK } } as never)], [lace()], extra))
+    const a = mk({ field: { safe: true } })
+    a.run().setOut(a.a(1), 'burnout')
+    a.battle.result = { outcome: 'lose', text: '測試。' }
+    const lines = endBattle(a.k, a.state).narration?.results ?? []
+    expect(lines.some((l) => l.startsWith('一個小時內不能再潛入：'))).toBe(true)
+    expect(lines.join('')).not.toContain('一陣子')
+    expect(burnSpan(60)).toBe('一個小時')
+    expect(burnSpan(120)).toBe('2 個小時')
+    expect(burnSpan(30)).toBe('30 分鐘')
+    expect(burnSpan(90)).toBe('90 分鐘')
   })
 
   it('規則表 burn_minutes 可以改；已經有更久的 net_burn 不縮短', () => {
