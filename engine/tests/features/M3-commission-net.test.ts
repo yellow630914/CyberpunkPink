@@ -49,6 +49,9 @@ const OFFICE = {
   patrols: [{ guard: 'G2', route: ['a', 'b', 'a', 'd'] }],
 }
 const MAP = { id: 'map_office_small', kind: 'office_small', size: [9, 9], sheets: [OFFICE] }
+// 0la-A：同一張地圖的下一段接著上一段結束的位置走（每一段的現實面都走到 T3，接著走就一進來就做完了）；
+// 這個檔測的是內海面，第 2、3 段的現實面各用一張同樣版面、不同 id 的圖，照舊從入口進來（同圖接著走的測試在 tests/features/0la-a.test.ts）
+const MAPS = [MAP, { ...MAP, id: 'map_office_small_2' }, { ...MAP, id: 'map_office_small_3' }]
 
 const SKILLS = [{ id: 'interface', attr: 'intellect' }, { id: 'stealth', attr: 'reflex' }, { id: 'negotiate', attr: 'charm' }].map((s) => ({ ...s, name: s.id, desc: `${s.id}。` }))
 const FACTIONS = ['hizakura', 'nora', 'watch_a', 'watch_b'].map((id) => ({ id, name: id, short: id, class: 'corp' }))
@@ -71,8 +74,8 @@ const DEF: Rec = {
   defeat_event: 'df_custom', modifiers: ['night_shift'],
   stages: [
     { name: '外圍', faces: { meat: meat('badge'), net: net({ gives: 'cred', objective: { kind: 'download', turns: 2 }, lace: 'white', facility: 'lobby' }) } },
-    { name: '員工層', faces: { meat: meat(), net: net({ layer: 'staff', gives: 'tap', controls: ['f1:b'] }) } },
-    { name: '現實的資料埠', faces: { meat: meat('airgap_open') } },
+    { name: '員工層', faces: { meat: meat(undefined, { map: 'map_office_small_2' }), net: net({ layer: 'staff', gives: 'tap', controls: ['f1:b'] }) } },
+    { name: '現實的資料埠', faces: { meat: meat('airgap_open', { map: 'map_office_small_3' }) } },
     { name: '隔離區', faces: { net: net({ layer: 'core', encounter: ['boss', 'minion'], locked_by: 'airgap_open', objective: { kind: 'seize' } }) } },
   ],
   links: {
@@ -98,7 +101,7 @@ const DEF_NET3: Rec = {
 const PACK: ContentPack = {
   id: 'm3_commission_net',
   content: {
-    skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never, DEF_ALL as never, DEF_NET3 as never, DEF_NET_OWN as never, DEF_NET_NONE as never],
+    skill: SKILLS, faction: FACTIONS, special_map: MAPS as never, commission: [DEF as never, DEF_ALL as never, DEF_NET3 as never, DEF_NET_OWN as never, DEF_NET_NONE as never],
     defeat_event: [{ id: 'df_custom', name: '副本自訂的戰敗', kind: 'custom', factions: [], fails_commission: true, versions: { default: { text: '你被帶走了。', effects: [] } } }],
   },
 }

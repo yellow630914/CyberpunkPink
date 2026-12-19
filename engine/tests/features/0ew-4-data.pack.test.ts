@@ -147,15 +147,16 @@ describe('0ew-4：押金（fx_lian_c_1a；設計稿 3.10 節）', () => {
   const stage = (n: number) => c.stages[n - 1].faces as Rec
   const routes = (meat: Rec) => (meat.branches as Rec[]).map((b) => [b.kind, b.entry])
 
-  it('第 1 段（找到人）：強攻正門 E3、潛行後門 E2、交涉正門 E3；兩個守衛有名字與交代；★ 在遭遇點 ①', () => {
+  it('第 1 段（找到人）：0la-C 起在倉庫（不再是小辦公室）；三條路各有入口、兩個守衛有名字與交代；★ 在遭遇點 ①', () => {
     expect(c).toBeDefined()
     const meat = stage(1).meat
-    expect(routes(meat)).toEqual(expect.arrayContaining([['assault', 'E3'], ['stealth', 'E2'], ['talk', 'E3']]))
+    expect(meat.map).toBe('map_warehouse')
+    expect(routes(meat)).toEqual(expect.arrayContaining([['assault', 'E1'], ['stealth', 'E2'], ['talk', 'E3']]))
     expect(meat.encounter).toHaveLength(2)
     expect(meat.encounter_name).toBe('欠租人找來看門的人')
     expect(meat.encounter_why).toContain('欠租的人找了街上的野良看門')
     expect(meat.goal === undefined || meat.goal.kind === 'fight').toBe(true)
-    // 一個站在主管室門口（G1）、一個在接待區巡邏（G2 的巡邏路線在這一頁上）
+    // 一個站在二樓樓梯口（G1）、一個在卸貨區巡邏（G2 的巡邏路線在這一頁上）
     const def = sheetOf(meat)!
     expect(meat.post === undefined || meat.post === 'G1').toBe(true)
     expect((def.patrols ?? []).some((p) => p.guard === 'G2')).toBe(true)

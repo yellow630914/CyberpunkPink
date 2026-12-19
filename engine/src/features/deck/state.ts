@@ -156,8 +156,12 @@ export function describePiece(k: Pick<Kernel, 'content'>, id: string, deckGrade:
   if (kind === 'quickhack') {
     const e = k.content.require<ContentEntry & { name?: unknown; grades?: unknown }>(QUICKHACK_KIND, id)
     const grades = Array.isArray(e.grades) ? e.grades.filter((g): g is number => typeof g === 'number') : []
-    const top = grades.length ? Math.max(...grades) : 1
-    return { id, kind, name: typeof e.name === 'string' ? e.name : id, grade: top, runsAt: Math.min(top, deckGrade), size: 1 }
+    // 快駭程式一個 id 一疊，跑幾級看主控的樹階與甲板：構裝槽、候選上寫的等級是「照這副甲板會跑幾級」（有的最高一級、不超過甲板；甲板比它最低的一級還低就寫最低的一級），
+    // 不是它有的最高一級（以前寫成最高級：買的 I 級、槽裡寫 4 級；0kx-B）
+    const low = grades.length ? Math.min(...grades) : 1
+    const fit = grades.filter((g) => g <= deckGrade)
+    const at = fit.length ? Math.max(...fit) : low
+    return { id, kind, name: typeof e.name === 'string' ? e.name : id, grade: at, runsAt: at, size: 1 }
   }
   return null
 }

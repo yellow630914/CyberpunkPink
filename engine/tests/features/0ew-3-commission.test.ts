@@ -738,7 +738,8 @@ describe('0ew-3 第七節：不變式 3030：委託地圖上的入口，進圖�
 
   it('載入警告：fits 非空的地圖，入口進圖那一格在某個 G 的視線裡（照站崗的距離）——一個入口一句，點名地圖、入口與 G', () => {
     const g = worldWith(() => {})
-    const lines = g.contentWarnings().filter((w) => w.includes('tw_room') && w.includes('視線'))
+    // 假世界的 tw_room 有三層同樣版面的圖頁（0la-A）：每一層各一句，這裡只看第一層
+    const lines = g.contentWarnings().filter((w) => w.includes('tw_room') && w.includes('視線') && w.includes('圖頁 room 的'))
     expect(lines.filter((w) => /\bE1\b/.test(w) && w.includes('G1'))).toHaveLength(1)
     expect(lines.filter((w) => /\bE3\b/.test(w) && w.includes('G1'))).toHaveLength(1)
     expect(lines.filter((w) => /\bE2\b/.test(w))).toEqual([])

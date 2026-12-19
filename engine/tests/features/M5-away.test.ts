@@ -208,7 +208,7 @@ describe('能不能派（FIXER 第 7 節；V65）', () => {
     const g = make()
     expect(assignBlocks(g.k, g.state, 'c_out', 'stakeout')).toEqual(['路人甲不在你的名冊上。'])
     give(g, [{ op: 'party', id: 'r_dee' } as Change])
-    expect(assignBlocks(g.k, g.state, 'r_dee', 'stakeout')).toEqual(['迪在你的隊伍裡，要先讓他離隊才能派出去。'])
+    expect(assignBlocks(g.k, g.state, 'r_dee', 'stakeout')).toEqual(['迪在你的隊伍裡，要先讓對方離隊才能派出去。'])
     expect(assignBlocks(g.k, g.state, pc(g), 'stakeout')).toEqual(['你自己不用派，直接去做就好。'])
     expect(assignBlocks(g.k, g.state, 'nobody', 'stakeout')).toEqual(['找不到這個人。'])
     for (const [c, text] of [['injured', '鮑受傷了，要等傷好才能派。'], ['lying_low', '鮑正在躲風頭，現在不能派。'], ['arrested', '鮑被抓了，要先處理這件事。'], ['recovering', '鮑剛動完手術在休養，不能派工。'], ['busy', '鮑正在忙別的事，現在沒空。']] as const) {

@@ -351,7 +351,7 @@ describe('任務標記', () => {
     const base = { kind: 'site', icon: 'ic-fac_gate', title: '入口' }
     const q = withQuest(base, g, 'visible')
     expect(q.quest).toEqual({ icon: 'report', count: 1, urgent: false })
-    expect(q.title).toBe('回報：回報點\n入口')
+    expect(q.title).toBe('接著：回報點\n入口')
     expect(withQuest(base, g, 'hidden')).toBe(base)
     expect(withQuest(base, undefined, 'visible')).toBe(base)
   })

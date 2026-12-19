@@ -14,6 +14,7 @@ import { BattleRun, initiativeOrder } from './run'
 import { advance, beginTurn, startRound } from './turn'
 import type { UnitRef } from './units'
 import { buildUnit, resolveUnit } from './units'
+import { markSameNames } from './names'
 
 // 「誰上場」怎麼解成單位在 units.ts（戰鬥中叫人也用它）；這裡原樣再匯出，外面一直是從這裡拿
 export type { UnitRef } from './units'
@@ -113,6 +114,8 @@ export function setupBattle(k: BattleKernel, state: GameState, setup: BattleSetu
   for (const s of setup.soft ?? []) run.softCover(s.side, s.slot, s.kind, s.rounds)
   // 每個單位剛組好：功能把自己的資料掛上去（在擲先攻之前，先攻的修正才讀得到）
   for (const u of Object.values(battle.units)) k.battle.emit('unit.ready', { run, unit: u })
+  // 同名的敵人接上編號（0ky-B）：在 unit.ready 之後（功能換過的名字算進去）、開場的每一拍之前
+  markSameNames(battle)
   run.beats.length = 0
   run.acts.length = 0
   if (setup.ambush) {

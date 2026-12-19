@@ -267,7 +267,7 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
         attitude: `${nameOf(k, state, c.npc)}在等你開口。`,
         options: [
           { text: '好好說明來意', skill: [s1], dc: ref, success: ['agree'], fail: ['refuse'] },
-          { text: '答應事後還他一份人情', skill: [s1], dc: ref - 2, success: ['agree_owe'], fail: ['refuse'] },
+          { text: '答應事後還對方一份人情', skill: [s1], dc: ref - 2, success: ['agree_owe'], fail: ['refuse'] },
           { text: '把話說重一點', skill: [s2], dc: ref + 1, success: ['agree'], fail: ['refuse_cold'] },
         ],
       }

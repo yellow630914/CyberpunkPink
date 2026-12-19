@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { Report } from '@engine/src'
 import ScanDialog from '../dialogs/ScanDialog.vue'
 import LogLiveText from './LogLiveText.vue'
+import { useReportText } from '../lib/useReportText'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { EngineLogEntry } from '../lib/engineView'
@@ -28,9 +29,11 @@ const freeText = ref('')
 const openId = computed(() => e.event.openReport())
 const openLive = computed(() => (openId.value ? e.liveOf(openId.value) : null))
 const bodyText = computed(() => (openLive.value && openLive.value.text !== '' ? openLive.value.text : null) ?? e.event.openText() ?? view.value?.text ?? '')
+/** 開頭是 AI 寫的才不經介面轉字；模板的開頭是遊戲內容，簡體介面照轉（0kx-C） */
+const bodyIsAi = computed(() => (openLive.value !== null && openLive.value.text !== '') || e.event.openText() !== null)
 /** 結果卡那一份報告有即時正文且已經有字：用它換掉摘要 */
-const resultLive = computed(() => (result.value ? e.liveOf(result.value.id) : null))
-const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
+// 0kz：結果卡是選完那一刻做的快照（prose 是當時的摘要）；字寫完存進報告後讀存好的那一份，不退回快照的摘要
+const resultHasLive = useReportText(() => result.value?.id).has
 const why = computed(() => e.judgeWhy)
 
 /** 這一步提交的報告裡的事件那一份（擲骰與結果）轉成要顯示的卡 */
@@ -76,7 +79,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
   <div class="ev-body" data-event-body>
     <section v-if="result" class="result" aria-live="polite" data-result>
       <p class="h">{{ view ? '剛才' : '結果' }}</p>
-      <template v-if="!resultHasLive"><p v-for="(p, i) in result.prose" :key="i" class="prose" data-no-convert>{{ p }}</p></template>
+      <template v-if="!resultHasLive"><p v-for="(p, i) in result.prose" :key="i" class="prose" :data-no-convert="result.hasText ? '' : undefined" data-result-prose>{{ p }}</p></template>
       <LogLiveText :report-id="result.id" :thinking="result.thinking" show-text />
       <div v-if="result.roll" class="roll" data-roll>
         <span class="mono">{{ result.roll.skill }} 1d20({{ result.roll.die }}){{ result.roll.mod >= 0 ? '+' : '' }}{{ result.roll.mod }} 對 DC{{ result.roll.dc }} → {{ result.roll.result }}（{{ rollMargin(result.roll) }}）</span>
@@ -91,7 +94,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
       <ScanDialog v-if="scan" :view="scan" :busy="!!why" @choose="choose" @locked="warn" />
       <template v-else>
         <div v-if="view.cast.length" class="cast" role="group" :data-cast="view.cast.length" aria-label="登場的人"><span v-for="c in view.cast" :key="c.role" class="tag" :data-cast-role="c.role">{{ c.name }}</span></div>
-        <p v-for="(p, i) in bodyText.split('\n')" :key="i" class="prose" data-text data-no-convert>{{ p }}</p>
+        <p v-for="(p, i) in bodyText.split('\n')" :key="i" class="prose" data-text :data-no-convert="bodyIsAi ? '' : undefined">{{ p }}</p>
         <LogLiveText v-if="openId" :report-id="openId" />
         <div class="opts" role="group" aria-label="選項">
           <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!(why || o.locked) }" :aria-disabled="why || o.locked ? 'true' : undefined" :title="why ?? o.locked ?? undefined" :data-opt="o.id" @click="why ? warn(why) : o.locked ? warn(o.locked) : choose(o.id)">

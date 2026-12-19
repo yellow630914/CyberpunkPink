@@ -100,7 +100,8 @@ export const CM_NET = {
   stages: [
     { name: '外圍', faces: { meat: meatFace({ gives: 'tw_badge' }), net: netFace({ gives: 'tw_cred' }) } },
     { name: '員工層', faces: { meat: meatFace(), net: netFace({ layer: 'staff' }) } },
-    { name: '現實的資料埠', faces: { meat: meatFace({ goal: { kind: 'take', at: 'T1' }, gives: 'tw_airgap' }) } },
+    // 0la-A：第 2、3 段都是現實面，同一層會接著走、守衛不再出現；這一段開在小房間的第二層（版面一樣），照舊從入口進來、守衛照放
+    { name: '現實的資料埠', faces: { meat: meatFace({ sheet: 'room_2', goal: { kind: 'take', at: 'T1' }, gives: 'tw_airgap' }) } },
     { name: '隔離區', faces: { net: netFace({ layer: 'core', encounter: ['minion'], locked_by: 'tw_airgap', objective: { kind: 'download', turns: 2 } }) } },
   ],
   links: {

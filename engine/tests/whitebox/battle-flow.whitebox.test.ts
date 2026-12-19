@@ -405,7 +405,7 @@ describe('白箱 battleTimeline、endBattle、abortBattle、pendingDefeat（COMB
     b.units.f1!.out = 'subdued'
     b.result = { outcome: 'lose', text: 'x' }
     const d = endBattle(game.k, s)
-    expect(d.narration!.results).toEqual(['被制伏：測試主角', '倒下：零', '制伏：保全'])
+    expect(d.narration!.results).toEqual(['被制伏：測試主角', '倒下：零', '制伏：保全 甲']) // 0ky-B：同名的敵人開打時編號
     expect(d.changes.filter((c) => c.op === 'actor.track')).toEqual([{ op: 'actor.track', id: 'pc', track: 'hp', delta: 10 - 40 }]) // 沒有對應角色的 a2 不寫回
     expect(d.outcome.result).toBe('lose')
     expect(d.outcome.summary).toMatch(/測試用的倉庫：和保全打了 1 回合，戰敗。/)
@@ -538,7 +538,7 @@ describe('白箱 setupBattle：開打的錯誤與組合（COMBAT_SYSTEM 1.2、2.
     expect(a.battle.origin).toMatchObject({ escapable: false, place: '機房', capture: ['f1'], headcount: { ally: 1, foe: 2 } })
     const game = makeGame({ features: [TEST_COMBAT] }).game
     const [r] = game.startBattle({ ...duel([one()], [foe(), foe()]), origin: { capture: ['f1'], place: '機房' } })
-    expect(r!.timeline.map((b) => b.text).join('')).toContain('條件：要活的。保全要制伏，不能打倒。')
+    expect(r!.timeline.map((b) => b.text).join('')).toContain('條件：要活的。保全 甲要制伏，不能打倒。')
     expect(r!.timeline[0]!.text).toContain('（機房）')
   })
 

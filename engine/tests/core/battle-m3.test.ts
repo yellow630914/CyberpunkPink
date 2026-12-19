@@ -823,7 +823,8 @@ describe('BATTLE_SETUPS.net 與 TEST_NET_COMBAT（dev/test-harness.md 第 1 節�
       expect(u.weapons[0]!.mag).toBeUndefined()
       expect(u.weapons[0]!.type).toBe('neural')
     }
-    expect(b.units.f1).toMatchObject({ name: '雜兵蕾絲', rank: 'minion', armor: 1, load: { max: 22 }, evade: 12, pools: { ram: { max: 4, regen: 2 } } })
+    // 四隻同名的雜兵蕾絲：名字帶編號（0ky-B）
+    expect(b.units.f1).toMatchObject({ name: '雜兵蕾絲 甲', nameMark: '甲', rank: 'minion', armor: 1, load: { max: 22 }, evade: 12, pools: { ram: { max: 4, regen: 2 } } })
     expect(b.units.a1).toMatchObject({ rank: 'elite', armor: 2, load: { max: 38 }, pools: { ram: { max: 5, regen: 2 } } })
     expect(b.cover.ally.map((c) => c.level)).toEqual([0, 1, 1, 2])
   })

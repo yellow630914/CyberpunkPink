@@ -54,7 +54,7 @@ import { abandonRepOf, fixersHere, accept as fixerAccept, activeJobs, board as f
 import type { AuxFace, BoardView, FixerEntry, FixerHere, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, callExamples, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, nearBlock as npcNearBlock, messageInput, messageOptions, nearbyPeople, passersHere, callNamesBlock, callNamesDraft, callNamesOf, callExamples, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesWith, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, counterOf, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
 import type { Counter, InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, PasserView, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
@@ -114,6 +114,8 @@ import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
 import type { PendingItem } from '@engine/src'
 import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
+import { reportLabelOf } from '@engine/src'
+import { programItem as tradeProgramItem } from '@engine/src/features/trade'
 import { bargainByFavor, bargainInput, checkout as tradeCheckout, escortBlock as tradeEscortBlock, escortDraft as tradeEscortDraft, launderBlock as tradeLaunderBlock, launderDraft as tradeLaunderDraft, launderRows as tradeLaunderRows, longBlock as tradeLongBlock, negotiateLong as tradeNegotiateLong, planCheckout, reserveDraft as tradeReserveDraft, routesHint, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, LaunderOpts, LaunderRow, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { alarmLeft as sitesAlarmLeft } from '@engine/src/features/sites'
@@ -677,7 +679,10 @@ export const useEngine = defineStore('engine', () => {
   const battlePlace = (): string => {
     void state.value
     const run = ask(() => battlePlaceOf(game.k, game.state), undefined)
-    return run?.place ?? placeName(game.state.location)
+    if (run?.place) return run.place
+    // 網內戰鬥等：所在地的標籤是掛點 report.where 的答案（0kx-C：以前只看 state.location，網內戰敗事件寫成潛入前的地點）
+    const label = ask(() => reportLabelOf(game.k, game.state), null)
+    return label?.length ? label.join(' · ') : placeName(game.state.location)
   }
   const STEP_GONE = '這一步已經不在這條任務鏈上。'
   const chainSteps = computed(() => steps.value)
@@ -1638,9 +1643,15 @@ export const useEngine = defineStore('engine', () => {
         if (it) { const ku = medical.kitUses(game.k, game.state, id) ?? toyUses(game.k, game.state, id); return itemInfoOf({ item: it, ...(ku ? { usesLeft: ku } : {}) }, infoNames) }
         const pt = part ?? c.get<PartEntry>('part', id)
         if (pt) return itemInfoOf({ part: pt }, infoNames)
-        for (const kind of ['deck', 'construct', 'skin'] as const) {
+        for (const kind of ['deck', 'construct', 'skin', 'quickhack'] as const) {
           const o = c.get<{ id: string; name?: string; desc?: string; grade?: number; brand?: string; price?: number; legal?: string }>(kind, id)
-          if (o?.name) return itemInfoOf({ other: { kind, name: o.name, desc: o.desc ?? '', grade: o.grade ?? 1, ...(o.brand ? { brand: o.brand } : {}), ...(o.price !== undefined ? { price: o.price } : {}), ...(o.legal ? { legal: o.legal } : {}) } }, infoNames)
+          if (!o?.name) continue
+          // 快駭程式沒有單值的 grade／price／legal（只有 grades 與逐級陣列）：照商店的 programItem 取最低那一級（0kx-C）
+          const low = kind === 'quickhack' ? tradeProgramItem(game.k, id) : undefined
+          const grade = low ? low.grade : o.grade ?? 1
+          const price = low ? low.price : o.price
+          const legal = low ? low.legal : o.legal
+          return itemInfoOf({ other: { kind, name: o.name, desc: o.desc ?? '', grade, ...(o.brand ? { brand: o.brand } : {}), ...(price !== undefined ? { price } : {}), ...(legal ? { legal } : {}) } }, infoNames)
         }
       } catch {
         return null
@@ -2900,15 +2911,17 @@ export const useEngine = defineStore('engine', () => {
     /** 某人此刻在哪（引擎的 whereNowView；純讀）：名字、這一塊與否、走過去的下一塊街區；不在任何地方是 null */
     whereNow: (id: string): WhereNowView | null => { void state.value; return whereNowView(game.k, game.state, id) },
     /** 招募：現在能不能（引擎的原因）、DC 與每一條來源、成功率 */
-    recruitInfo: (id: string): { block: string | null; dc: number; mods: Array<{ label: string; value: number }>; chance: number | null } => {
+    recruitInfo: (id: string): { block: string | null; /** 招募要站到旁邊（引擎 npcs 的 nearBlock；0kx-C：在這一塊卻不在街區圖上、看不到、不相鄰的人以前按了沒反應） */ far: string | null; dc: number; mods: Array<{ label: string; value: number }>; chance: number | null } => {
       void state.value
       const block = rosterRecruitBlock(game.k, game.state, id)
+      const npc = npcOf(game.k, game.state, id)
+      const far = npc ? npcNearBlock(game.k, game.state, npc) : null
       const d = recruitDc(game.k, game.state, id)
       const def = game.k.actions.get('npc_recruit')
       const input = { kind: 'npc_recruit', target: id }
       let chance: number | null = null
       try { chance = def ? successChance(game.k, game.state, def, input, d.dc) : null } catch { chance = null }
-      return { block, dc: d.dc, mods: d.mods, chance }
+      return { block, far, dc: d.dc, mods: d.mods, chance }
     },
     recruit: (id: string): Promise<ActOutcome> => {
       try {
@@ -2986,6 +2999,13 @@ export const useEngine = defineStore('engine', () => {
     wornSkin: (): string | null => { void state.value; return game.state.pc === null ? null : wornSkin(game.k, game.state, game.state.pc)?.id ?? null },
     /** 構裝的內容（畫面寫它的種類與數字；查不到是 undefined） */
     construct: (id: string): ConstructEntry | undefined => game.k.content.get<ConstructEntry>('construct', id),
+    /** 構裝或快駭程式的等級與合法性（背包、商店「賣」分頁顯示用）；快駭程式照商店的 programItem 取最低一級（0kx-C） */
+    program: (id: string): { grade?: number; legal?: string } | undefined => {
+      const c = game.k.content.get<ConstructEntry>('construct', id)
+      if (c) return c as { grade?: number; legal?: string }
+      const t = tradeProgramItem(game.k, id)
+      return t && t.category === ('quickhack' as never) ? { grade: t.grade, legal: t.legal } : undefined
+    },
     /** 網內的數字（引擎的衍生數值）；沒有主角全是 0 */
     numbers: () => {
       void state.value

@@ -148,6 +148,13 @@ export function opText(e: Record<string, unknown>, names: Pick<InfoNames, 'statu
 const opsText = (ops: readonly Record<string, unknown>[] | undefined, names: Pick<InfoNames, 'status'>): string => (ops ?? []).map((o) => opText(o, names)).join('；')
 
 const effectsOf = (list: unknown, names: EffectNames): string[] => (Array.isArray(list) ? (list as PassiveEffect[]).map((e) => effectText(e, names)).filter((t) => t !== '') : [])
+/** 數值鍵沒有名字（statName 回鍵本身）的效果：物品自己的 desc 已經用白話寫了，列出來只會露出程式代號（0kx-B：footage_cap +1）。 */
+const unnamedStat = (e: PassiveEffect): boolean => 'stat' in e && statName(e.stat) === e.stat
+const itemEffectsOf = (list: unknown, names: EffectNames, hasDesc: boolean): { lines: string[]; hidden: boolean } => {
+  const all = Array.isArray(list) ? (list as PassiveEffect[]) : []
+  const hide = hasDesc ? all.filter(unnamedStat) : []
+  return { lines: effectsOf(all.filter((e) => !hide.includes(e)), names), hidden: hide.length > 0 }
+}
 
 /**
  * 一件成品的一直生效：設計圖自己的效果（base）加零件、特性換來的效果（extra）。引擎是兩邊都算的（cyberPassives），
@@ -347,7 +354,7 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   if (isNum((it as { conceal?: number }).conceal) && (it as { conceal?: number }).conceal! > 0) rows.push(row('conceal', '藏匿量', `+${(it as { conceal?: number }).conceal}`))
   if (it.use) rows.push(row('consumable', '用法', it.consumable === false ? '可重複使用' : '用掉就沒了'))
   else if ((it as { scene?: unknown }).scene !== undefined && !usesLeft && !(it.consumable === true && ((it as { uses?: number }).uses ?? 1) > 1)) rows.push(row('consumable', '用法', it.consumable === true ? '用一次就沒了' : '可重複使用'))
-  const effects = effectsOf(it.effects, names)
+  const { lines: effects, hidden: hiddenEffects } = itemEffectsOf(it.effects, names, typeof it.desc === 'string' && it.desc !== '')
   const uses: string[] = []
   if (it.use) {
     const u = it.use
@@ -370,7 +377,7 @@ function itemInfo(it: ItemEntry, names: InfoNames, usesLeft?: { left: number; to
   const alias = toyAlias(it)
   return {
     kind: 'item', name: it.name, desc: toy ? descWithoutAlias(it) : it.desc ?? '', ...(alias ? { alias } : {}), typeName: CATEGORY_NAMES[it.category] ?? categoryName(it.category), grade: it.grade, rows, tags, effects, actions: [], extras: [], uses, isBridge: false,
-    plain: effects.length === 0 && uses.length === 0 && !toy && !(isNum(styleVal) && styleVal !== 0),
+    plain: effects.length === 0 && !hiddenEffects && uses.length === 0 && !toy && !(isNum(styleVal) && styleVal !== 0),
   }
 }
 

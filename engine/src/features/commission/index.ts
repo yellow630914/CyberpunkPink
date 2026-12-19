@@ -30,6 +30,9 @@
 //   雇主不滿（評價 −1）。記在 run.event_mods、run.client_upset；effectsFor 的 plus、harder、fitStart、goalStart 讀它（不記進 from）。
 // 對外：commissionView、chooseFace、chooseBranch、breathe、retreat、checkGoal、checkBlock、playScene、replay、milestone、finish、targetCast。
 // 跨段記住開過的門（0iw-B；doors.ts；dev/adr/0120）：一段做完時把那張地圖上打開的上鎖的門記進 Run.doors，後面的段再開同一張地圖時寫回去（一開始就是開的）。
+// 同一張地圖接著走（0la-A；resume.ts；dev/adr/0133；DECISIONS 2026-12-19 方案甲，取代 0iw-B「每段重開、守衛重放」）：一段做完時記下打倒的守衛（Run.cleared）
+//   與人站的格子（Run.last_pos）；下一段用同一張地圖時從那一格接著走、打倒過的崗位不放人。進圖那一刻目標就達成的段直接接里程碑。
+//   地圖實例 ext.take：這一段目標是 take 時寫要拿的標記，探索只在那個 T 上列「拿取」。
 // 輔助面每個階段的結算（assist.ts，M2-commission-aux）寫在 commission.face 那一份報告裡（每個擲了的面一拍，標籤 aux）；
 // 做完之後的結算（M2-commission-close）聽 activity.end（result.aux_log 有每一次輔助結算）。
 // 做完與做不完的結算（close.ts，M2-commission-close）：finish 算評價、路線的後果（目標勢力的敵對值）、歷練點，交給 activity.end（outcome done；result 多 rating、xp、hostility）；
@@ -57,7 +60,7 @@ export {
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, encounterPoints, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, scaleEncounter, squadBudget, stageName,
 } from './model'
 export type {
-  AuxOutcome, AuxResult, AuxState, BranchDef, DoorMemo, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
+  AuxOutcome, AuxResult, AuxState, BranchDef, DoorMemo, GuardMemo, LastPos, EventMod, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, QuestPayRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
 export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, ratingPartsLine, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
@@ -69,7 +72,8 @@ export type { AlertPartsView, AuxFaceView, CommissionView, CoverKind, LinkRow, T
 export type { PreviewView } from './preview'
 export { advanceOf, balanceOf, previewPayOf, questBonusOf, questNoteOf, questPayOf, questRepOf } from './pay'
 export type { QuestPay } from './pay'
-export { battlePlaceOf, runPlaceOf, reportWhere as commissionWhere } from './place'
+export { battlePlaceOf, runPlaceOf, runProgressOf, reportWhere as commissionWhere } from './place'
+export type { RunProgress } from './place'
 export type { RunPlace } from './place'
 export { ALERT_WHYS, readAlertLog, readAlertParts } from './model'
 export type { AlertLogEntry, AlertPart } from './model'
@@ -204,7 +208,11 @@ export const commissionFeature: Feature = {
       if (report.action === 'commission.branch' || report.action === 'commission.replay') {
         if (run.step !== 'play' || !run.map || !state.maps.instances[run.map]) return
         const out = k.hooks.run('map.arrive', { state, map: run.map }).map((h) => h.result)
-        return out.length > 0 ? out : undefined
+        if (out.length > 0) return out
+        // 進圖那一刻目標就已經達成（0la-A：接著上一段走，這裡的守衛前面已經打倒了、人就在 ★ 旁邊；或人已經站在要走到的地方）：直接接里程碑，不必再動一步
+        // （進圖那一步有事（被看到）時，那一份報告套用之後下面照舊會問）
+        if (!state.battle && achieved(k, state, run)) return [milestone(k, state)]
+        return undefined
       }
       if (run.step === 'done') return report.action === 'commission.finish' ? undefined : [finish(k, state)]
       if (state.battle || run.step !== 'play') return

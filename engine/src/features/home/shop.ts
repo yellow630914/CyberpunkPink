@@ -140,7 +140,7 @@ function rosterBlock(k: Kernel, state: GameState, b: Base, kind: ShopKindEntry, 
   const inRoster = askCondition(k, state, { kind: 'in_roster', who: npc })
   if (inRoster === undefined) return '還沒有名冊，指定不了名冊上的人當店長。'
   if (inRoster === false) return `${name}不在你的名冊上。`
-  if (state.party.includes(npc)) return `${name}在你的隊伍裡，要先讓他離隊才能當店長。`
+  if (state.party.includes(npc)) return `${name}在你的隊伍裡，要先讓對方離隊才能當店長。`
   const mine = b.store?.manager === npc
   for (const other of shopBases(readHome(state))) {
     if (other.id !== b.id && other.store?.manager === npc) return `${name}已經是${placeOf(k, other)}的店長了。`

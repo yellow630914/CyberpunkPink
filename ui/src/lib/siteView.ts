@@ -132,7 +132,7 @@ export const siteMarkerLayout = markerLayout
 /** 任務圖示蓋過格子原本的圖示（UI 3.1 節的優先度）：被蓋住的名字退到格子說明的後面 */
 export function withQuest(base: CellView, group: MarkerGroup | undefined, fog: FogState): CellView {
   if (!group || fog === 'hidden') return base
-  const lines = group.items.map((m) => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`)
+  const lines = group.items.map((m) => `${m.role === 'start' ? '開頭' : '接著'}：${m.title}`)
   return { ...base, quest: { icon: group.icon, count: group.count, urgent: group.urgent }, title: [...lines, ...(base.title ? [base.title] : [])].join('\n') }
 }
 

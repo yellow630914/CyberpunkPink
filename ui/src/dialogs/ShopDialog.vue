@@ -27,7 +27,7 @@ import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey,
 const props = defineProps<{ entryId: number; stacked?: boolean; shopId: string }>()
 const e = useEngine()
 const ui = useUi()
-const look = withOtherKinds(e.gear.look, e.contentName, e.deck.construct)
+const look = withOtherKinds(e.gear.look, e.contentName, e.deck.program)
 
 const view = computed(() => e.trade.view(props.shopId))
 const lock = computed(() => e.trade.lock())

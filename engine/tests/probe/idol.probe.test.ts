@@ -443,8 +443,8 @@ describe('探針：偶像', () => {
     expect(DOC.lines.length).toBeGreaterThan(50)
   })
 
-  // B072（修好之後把 it.fails 改成 it）：dev/bugs/B072-idol-ask-rumor-rejects-from.md
-  it.fails('B072：打聽（ask）在真的遊戲裡要帶回一則傳聞（rumor:heard +1）；現在問的 rumor 效果多帶了 from 欄位，被驗證擋掉', () => {
+  // B072 已修（0cs-2A fa4636cae：leads 註冊 clue、收 from、沒線索退回 rumor）：dev/bugs/B072-idol-ask-rumor-rejects-from.md
+  it('B072：打聽（ask）在真的遊戲裡要帶回一則傳聞（rumor:heard +1）', () => {
     const { game: g } = MEDIA_SETUPS.idol()
     standAt(g, 'tw_smoke_stage', 'E1')
     setPop(g, IDOL_BUDDY, 45)

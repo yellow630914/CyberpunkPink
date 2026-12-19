@@ -40,7 +40,7 @@ const showSaved = computed(() => props.debrief.text.length > 0 && !(live.value &
         <summary>整場的文字</summary>
         <p v-for="(p, i) in debrief.text" :key="i">{{ p }}</p>
       </details>
-      <LogLiveText :report-id="debrief.report" :thinking="debrief.thinking" show-text data-report-live />
+      <LogLiveText :report-id="debrief.report" :thinking="debrief.thinking" show-text live-only data-report-live />
       <p v-if="debrief.text.length === 0 && !live && !missing" class="t-fine">沒有整場的文字：AI 關著時，只有上面的結算。</p>
       <div class="go"><button type="button" class="btn sm pri" data-leave @click="$emit('leave')">{{ leaveText }}</button></div>
     </div>

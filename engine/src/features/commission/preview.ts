@@ -6,9 +6,10 @@
 import type { GameState, Kernel } from '../../core'
 import { Sheet, mapDef } from '../../core'
 import { starOf } from './goal'
-import { patrolsAt, planGuards } from './guards'
+import { patrolsAt, pickPost, planGuards } from './guards'
 import type { Run } from './model'
-import { faceOf, gradeOf } from './model'
+import { effectsFor, faceOf, gradeOf } from './model'
+import { resumePlace } from './resume'
 import { listed } from './run'
 
 export interface PreviewEntry {
@@ -35,6 +36,11 @@ export interface PreviewView {
   guards: PreviewGuard[]
   /** ★（地圖還沒開也照同一個算法算） */
   goal: { at: [number, number]; marker?: string } | null
+  /**
+   * 接著上一段走時人會站的那一格（0la-A；resume.ts）：上一段也是現實面、用同一張地圖才有。有這一欄時，選哪一條路都從這裡出發（入口照列，畫面可以改畫成起點）。
+   * sheet 可能和上面的 sheet 不同（上一段停在別的樓層）。
+   */
+  from?: { sheet: string; at: [number, number] }
 }
 
 /** 選了現實面之後（選路時、玩的時候都有）；還沒選面、這一段選的不是現實面、或這一段沒有地圖是 null。 */
@@ -60,5 +66,8 @@ export function previewOf(k: Kernel, state: GameState, run: Run): PreviewView | 
     }
   }
   const star = starOf(k, run, { taken: false })
-  return { map: face.map, sheet: def.id, entries, guards, goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null }
+  // 代勞（連動 skip_explore）直接站到遭遇旁邊時不接著走（和 planMeat 一樣）
+  const direct = effectsFor(run, run.stage).skip && pickPost(run, face, sheet).post !== undefined
+  const from = direct ? undefined : resumePlace(k, run, face, map)
+  return { map: face.map, sheet: def.id, entries, guards, goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null, ...(from ? { from } : {}) }
 }

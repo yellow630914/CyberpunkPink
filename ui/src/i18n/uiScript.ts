@@ -48,8 +48,8 @@ const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'] as const
 const SKIP = 'textarea, pre, script, style, code, [contenteditable], [data-no-convert]'
 
 /** 轉過的文字節點與屬性：記下原文與轉換後的文字，切回繁體時換回去 */
-const textOriginal = new WeakMap<Text, { orig: string; conv: string }>()
-const attrOriginal = new WeakMap<Element, Record<string, { orig: string; conv: string }>>()
+let textOriginal = new WeakMap<Text, { orig: string; conv: string }>()
+let attrOriginal = new WeakMap<Element, Record<string, { orig: string; conv: string }>>()
 const tracked = new Set<WeakRef<Node>>()
 
 let observer: MutationObserver | null = null
@@ -163,6 +163,9 @@ function stop() {
     }
   }
   tracked.clear()
+  // 記錄也一起清掉（0kx-C）：留著的話，下一次切簡體時這些節點被當成「記過了」不再登記，之後切回繁體就換不回來（要重新整理才恢復）
+  textOriginal = new WeakMap()
+  attrOriginal = new WeakMap()
 }
 
 /** 套用介面語言：設定 html 的 lang（字型依它挑字形），簡體時開始轉換 */

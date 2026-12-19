@@ -9,4 +9,4 @@
   - M5-idol 的驗收測試用替身的 `clue`（驗證不挑欄位）所以看不出來。
 - 重現：`engine/tests/probe/idol.probe.test.ts` 最後一個測試（`it.fails`，修好之後改成 `it`）；追蹤紀錄 dev/probes/idol-2026-12-05.md 的 S2.1b、S2.1c。情境 `MEDIA_SETUPS.idol()`，站在 tw_smoke_stage，夥伴小星人氣 45，骰面 ≥ 4，打聽一次。
 - 可能的位置（只寫推測，不改）：`features/idol/guard.ts` 的 `planGuard`（約 94～100 行）組效果的那一行：`from` 是給未來的 `clue`（SERIES 線索池）用的欄位，rumor 不收。兩條路：只在效果有宣告 `from` 時才帶（例如先 `validate` 一次不帶 `from` 的、不通過再帶），或請 director 的 rumor 容忍 `from`（它是 `ai: true` 的效果，容忍多餘欄位要看 B050 一類的規則）。先決定是哪一邊改。
-- 狀態：開著。
+- 狀態：已修於 fa4636cae（0cs-2A「線索池的引擎」，2026-12-16）。leads 註冊了 `clue` 效果（收 `from`、`district`、`lead`），沒有可揭的線索時退回 `rumor`（不帶 from），所以打聽在真的遊戲裡會得到 `rumor:heard +1`。探針最後一個測試已由 `it.fails` 改成 `it`（0kr）。

@@ -29,11 +29,21 @@ const ATTR_OF: Record<string, string> = { mechanics: 'tech', athletics: 'body', 
 const usedAt = (state: GameState, at: { map: string; sheet: string }, x: number, y: number): boolean =>
   !!state.maps.instances[at.map]?.sheets[at.sheet]?.cells[pointKey(x, y)]?.used
 
-/** 這個標記現在能做的事（畫面走到上面立刻列出來，按了才做）。 */
+/**
+ * 這一個 T 能不能「拿取」（0la-A；DECISIONS 2026-12-19）：開地圖的人在 ext.take 寫了這一段要拿的東西（標記 id；字串或字串的清單），而且就是這一個。
+ * 沒寫的地圖（委託這一段的目標不是 take：打倒守衛、走到、動手的檢定、場景）T 上不列「拿取」，免得以為每個目標點都能拿；動手的檢定只留目標的按鈕。
+ */
+export function takeable(ext: Ext, markerId: string): boolean {
+  const want = typeof ext.take === 'string' ? [ext.take] : strList(ext.take)
+  return want.includes(markerId)
+}
+
+/** 這個標記現在能做的事（畫面走到上面立刻列出來，按了才做）。T 只在 takeable 時列「拿取」。 */
 export function usesAt(_k: GridKernel, ctx: GridCtx, marker: MarkerDef): GridUse[] {
   if (isNetMapKind(ctx.map.kind) || isHomeMapKind(ctx.map.kind) || isRideMapKind(ctx.map.kind)) return []
   const spec = USES.find((u) => u.mark === marker.mark)
   if (!spec) return []
+  if (marker.mark === 'T' && !takeable(extOf(ctx.state, ctx.at.map), marker.id)) return []
   if (contactOf(extOf(ctx.state, ctx.at.map))) return [{ id: spec.id, name: spec.name, block: CONTACT_PENDING }]
   if (marker.mark === 'X') return [{ id: spec.id, name: spec.name, block: null }]
   return [{ id: spec.id, name: spec.name, block: usedAt(ctx.state, ctx.at, marker.at[0], marker.at[1]) ? `${marker.name}已經做過了。` : null }]
@@ -109,6 +119,8 @@ export function useAt(k: GridKernel, state: GameState, id: string): ReportDraft 
     }
   }
   if (!here || !marker || marker.mark !== spec.mark) throw new Error(`這一格沒有「${spec.name}」可以做。`)
+  // 這一段要拿的不是這一個（或這一段的目標不是拿東西；0la-A）：和 usesAt 一樣不列，硬要做丟同一句
+  if (spec.mark === 'T' && !takeable(extOf(state, here.at.map), marker.id)) throw new Error(`這一格沒有「${spec.name}」可以做。`)
   if (contactOf(extOf(state, here.at.map))) throw new ActionBlocked(CONTACT_PENDING)
   if (usedAt(state, here.at, marker.at[0], marker.at[1])) throw new ActionBlocked(`${marker.name}已經做過了。`)
 

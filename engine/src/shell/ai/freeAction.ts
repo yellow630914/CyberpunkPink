@@ -1202,6 +1202,8 @@ function relateInputOf(ctx: ChainCtx): RelateInput {
     cast: freeCast(ctx),
     report: {
       action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '',
+      // 這一次行動指向的人（0kx-A：小麥在隊上時請潘妮幫大忙，算關係把親密度與記憶算到隊友小麥身上；cast 只有名單，沒有說誰是對象）
+      ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
       degree: DEGREE_NAME[judgment.degree], reason: judgment.reason, ...(judgment.twist ? { twist: judgment.twist } : {}),
       ...(reward?.lines.length ? { results: reward.lines } : {}),
       // 這一次發生的時刻（0hm）：共同記憶裡的天數照它寫，不讓 AI 猜

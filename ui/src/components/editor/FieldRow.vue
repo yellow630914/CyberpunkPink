@@ -12,6 +12,7 @@ import GrantList from './GrantList.vue'
 import { useEditor } from '../../stores/editor'
 import { useEngine } from '../../stores/engine'
 import { isOneOrMany } from '../../lib/oneOrMany'
+import { kindOf, kindVariants, withKind } from '../../lib/kindPick'
 import { isGrantField, isPassiveField } from '../../lib/passiveEdit'
 import { SELECTOR_KEYS } from '../../lib/statusTags'
 import { NOTE_NOT_SENT, OVER_NOTE, descCountOf } from '../../lib/descView'
@@ -59,6 +60,9 @@ const isFeed = computed(() => f.value.key === 'feed' && (f.value.widget === 'lis
 const isLater = computed(() => f.value.key === 'later' && (f.value.widget === 'list' || f.value.widget === 'json'))
 /** 字串或字串陣列（oneOf；例：深海地形的 mirror_foe）：用一個或一串的元件，不用 JSON 格 */
 const isOneMany = computed(() => f.value.widget === 'json' && isOneOrMany(f.value.node))
+/** 種類不同欄位就不同的欄位（任務的開頭 start：八種）：json 格上面加種類選單（0kx-C） */
+const variants = computed(() => (f.value.widget === 'json' && !isOneMany.value ? kindVariants(f.value.node) : []))
+const variantNow = computed(() => variants.value.find((v) => v.kind === kindOf(props.value)))
 /** 被動效果（特質、義體、零件、怪癖、狀態的 effects）與特質的 grant 用專用的列表元件（M7-perk-stats） */
 const isPassive = computed(() => isPassiveField(f.value, props.at.length))
 const isGrant = computed(() => isGrantField(f.value, ed.kind, props.at.length))
@@ -107,6 +111,14 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
       <PassiveList v-else-if="isPassive" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
       <GrantList v-else-if="isGrant" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
       <OneOrMany v-else-if="isOneMany" :id="id" :value="value" :readonly="ro" :ids="[]" @commit="set($event)" />
+      <template v-else-if="variants.length">
+        <select :id="`${id}-kind`" class="inp" :disabled="ro" :value="kindOf(value)" data-kind-pick :aria-label="`${f.label}的種類`" @change="set(withKind(value, variants, ($event.target as HTMLSelectElement).value))">
+          <option v-if="!variantNow" value="">（選一種{{ f.label }}）</option>
+          <option v-for="v in variants" :key="v.kind" :value="v.kind">{{ v.label }}</option>
+        </select>
+        <small v-if="variantNow" class="t-fine" data-kind-fields>這一種的欄位：{{ variantNow.fields.join('、') }}</small>
+        <JsonBox :id="id" :value="value" :readonly="ro" :rows="4" @commit="set($event)" />
+      </template>
       <JsonBox v-else-if="f.widget === 'effects' || f.widget === 'requires' || f.widget === 'json'" :id="id" :value="value" :readonly="ro" :rows="f.widget === 'json' ? 4 : 6" @commit="set($event)" />
       <div v-else-if="f.widget === 'group'" class="group">
         <FieldRow v-for="c in f.fields ?? []" :key="c.key" :field="c" :at="child(c.key)" :value="obj[c.key]" :parent="obj" :readonly="ro" />

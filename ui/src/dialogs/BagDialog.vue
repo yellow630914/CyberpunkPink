@@ -31,7 +31,7 @@ const props = defineProps<{ entryId: number; stacked?: boolean; select?: string 
 useGuides().triggerUi('bag')
 const eng = useEngine()
 const ui = useUi()
-const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.construct)
+const look = withOtherKinds(eng.gear.look, eng.contentName, eng.deck.program)
 
 const filter = ref<BagFilterId>('all')
 const selKey = ref<string | null>(props.select ?? null)

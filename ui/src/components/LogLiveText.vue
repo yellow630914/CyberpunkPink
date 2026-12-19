@@ -3,15 +3,17 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { liveParagraphs } from '../lib/engineView'
+import { useReportText } from '../lib/useReportText'
 
 /**
  * 一則紀錄的正文狀態與思考（M7-live-text；AI_TASKS 2.9 節）：寫作中、寫好了等判定結束、沒寫成、被停掉、本來要寫但沒有正文。
  * 狀態、字、原因全是引擎的（store 的 liveOf、textMissing、rewriteBlock）；停止與重寫呼叫引擎的 stopText、rewriteText。
+ * 寫完之後（0kz）：即時正文被收掉、字存進報告，showText 的畫面改畫存好的那一份（liveOnly 的畫面外面自己畫，不重複）。
  * 寫作中的字：紀錄由 LogView 換掉摘要顯示（最後一段的游標也在 LogView）；戰鬥、成人場景、事件與任務視窗不用 LogView，
  * 給 showText 就由這個元件自己把寫到的字畫出來（同一份引擎的即時正文、最後一段帶游標），那一塊原本的摘要由外面的畫面讓出來。
  * 思考分「判定」「寫正文」兩段，預設收起來。正文與思考是模型的原文，不篩選。
  */
-const props = defineProps<{ reportId: string; thinking?: { judge?: string; text?: string }; showText?: boolean }>()
+const props = defineProps<{ reportId: string; thinking?: { judge?: string; text?: string }; showText?: boolean; /** 寫完之後不再畫存好的正文（外面的畫面自己畫存好的那一份：成人戰報的折疊、戰敗開頭、戰鬥回合的小段） */ liveOnly?: boolean }>()
 const e = useEngine()
 const ui = useUi()
 const live = computed(() => e.liveOf(props.reportId))
@@ -19,7 +21,13 @@ const missing = computed(() => !live.value && e.textMissing(props.reportId))
 const why = computed(() => (live.value ? e.rewriteBlock(live.value.key) : missing.value ? e.rewriteBlock(props.reportId) : null))
 const judgeThink = computed(() => props.thinking?.judge ?? live.value?.thinking.judge ?? '')
 const textThink = computed(() => live.value?.thinking.text ?? props.thinking?.text ?? '')
-const paras = computed(() => (props.showText && live.value ? liveParagraphs(live.value.text) : []))
+// 0kz：寫完之後即時正文被收掉、字存進報告；showText 的畫面照樣畫存好的那一份（liveOnly 的除外），字不會在寫完那一刻消失
+const shown = useReportText(() => props.reportId)
+const paras = computed(() => {
+  if (!props.showText) return []
+  if (props.liveOnly) return live.value && live.value.text !== '' ? liveParagraphs(live.value.text) : []
+  return shown.paras.value
+})
 const canStop = computed(() => live.value?.status === 'writing' && !live.value.slot)
 const canRewrite = computed(() => (live.value ? live.value.status === 'failed' || live.value.status === 'cancelled' : missing.value))
 
@@ -50,8 +58,8 @@ function rewrite(): void {
 </script>
 
 <template>
-  <div v-if="live || missing || judgeThink || textThink" class="lt" data-judge-free :data-live-text="reportId" :data-live-status="live?.status ?? (missing ? 'missing' : 'done')">
-    <div v-if="paras.length" data-no-convert class="live" :class="{ writing: live?.status === 'writing' }" data-live-prose>
+  <div v-if="live || missing || paras.length || judgeThink || textThink" class="lt" data-judge-free :data-live-text="reportId" :data-live-status="live?.status ?? (missing ? 'missing' : 'done')">
+    <div v-if="paras.length" data-no-convert class="live" :class="{ writing: live?.status === 'writing' }" :data-live-kept="live ? undefined : ''" data-live-prose>
       <p v-for="(p, i) in paras" :key="i">{{ p }}</p>
     </div>
     <div v-if="live || missing" class="row">

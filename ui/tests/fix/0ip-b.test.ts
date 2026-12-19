@@ -42,7 +42,7 @@ describe('0ip-B 背包的構裝', () => {
     expect(e.legal).toBe('自由')
   })
   it('四個用背包的畫面都把構裝的內容交進去；詳情欄寫說明與數字', () => {
-    expect(bagSrc).toContain('withOtherKinds(eng.gear.look, eng.contentName, eng.deck.construct)')
+    expect(bagSrc).toContain('withOtherKinds(eng.gear.look, eng.contentName, eng.deck.program)')
     expect(bagSrc).toContain('data-construct-desc')
     expect(bagSrc).toContain('constructLines(construct, archetypeName)')
   })

@@ -11,6 +11,7 @@ import { reportProse } from '../core/action/texts'
 import { isRecord } from '../core/util/sanitize'
 import { joinSentences } from '../core/util/text'
 import { OUTCOME_NAME, endBattle } from '../core/battle/step'
+import { unitBaseName } from '../core/battle/names'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
 import { proseFields, relateCast, relateEnabled } from './ai/freeAction'
@@ -83,7 +84,8 @@ export function battleLineup(state: Pick<GameState, 'battle' | 'party' | 'actors
     return { name: u.name, ...(w?.name ? { hold: w.name } : {}) }
   })
   const counts = new Map<string, number>()
-  for (const u of units) if (u.side !== 'ally' && took(u)) counts.set(u.name, (counts.get(u.name) ?? 0) + 1)
+  // 同名的敵人照編號前的名字數（「保全 ×3」；0ky-B）
+  for (const u of units) if (u.side !== 'ally' && took(u)) counts.set(unitBaseName(u), (counts.get(unitBaseName(u)) ?? 0) + 1)
   const foes = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name))
   const played = new Set(units.filter((u) => u.side === 'ally' && took(u) && u.actor).map((u) => u.actor as string))
   const sitting_out = [...new Set(state!.party)].filter((id) => id !== state!.pc && !played.has(id) && state!.actors[id]).map((id) => state!.actors[id]!.name)

@@ -217,13 +217,13 @@ export function playBattle(st: Stage, cue: FxBattleCue): void {
       // 大字放卡片上半、小數字放下半（卡上本來就有感載與防火牆的數字，不要被大字蓋住）
       const half = t.box.h / 2
       st.cap('過載', col, { at: { x: t.box.x, y: t.box.y, w: t.box.w, h: half } })
-      if (cue.amount) st.float({ x: t.box.x, y: t.box.y + half, w: t.box.w, h: half }, `感載 +${cue.amount}`, col, 22)
+      if (cue.amount) st.float({ x: t.box.x, y: t.box.y + half, w: t.box.w, h: half }, loadText(cue.amount), col, 22)
     }
     return
   }
 
   if (res === 'load') {
-    for (const t of targets) if (cue.amount) st.float(t.box, `感載 +${cue.amount}`, st.color('--load'), 16)
+    for (const t of targets) if (cue.amount) st.float(t.box, loadText(cue.amount), st.color('--load'), 16)
     return
   }
 
@@ -235,3 +235,6 @@ export function playBattle(st: Stage, cue: FxBattleCue): void {
   if (cue.act === 'skill') st.burst(x, y, 8, { col: cols, min: 0.5, max: 2, life: 0.8, grav: -0.03 })
   if (first && first.box !== at) { const [tx, ty] = centerOf(first.box); st.later(200, () => st.ring(tx, ty, 50, main, 0.4, 3)) }
 }
+
+/** 感載飄字：正數寫「+N」、負數寫「−N」（0kx-C：以前負數接在固定的「+」後面成了「+-1」） */
+export const loadText = (n: number): string => `感載 ${n < 0 ? '−' : '+'}${Math.abs(n)}`

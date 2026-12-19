@@ -106,12 +106,12 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 47 | 戰鬥裡的骰子由（種子、游標、這一場的 id、這一場擲到第幾次）導出：同一個狀態、同一串輸入，整場的結果一樣；戰鬥結束時游標往前一格。存讀檔不改變之後的骰 | AI_TASKS 2.4；dev/adr/0011 | `tests/core/battle-flow.test.ts`「同一個種子兩次的結果一樣」「存檔再讀檔之後接著打」 |
 | 48 | 戰鬥中不能做別的事：別的任務鏈（自由行動、事件）、別的報告（`Game.commit` 只收戰鬥的報告，其餘丟 `ActionBlocked`）、走地圖都擋下，原因寫出來；還沒分出結果不能結算；已經有一場在打不能再開一場 | COMBAT_SYSTEM 1.3（只有這張表上的行動） | `tests/core/battle-flow.test.ts`「戰鬥中不能做別的事」；`tests/core/battle-m1-followups.test.ts`「S3」 |
 | 49 | 戰鬥結束：每一步的報告收成一份（`combat`；內海是 `netrun`），三條軌寫回角色；戰鬥中沒有人會死，倒下的人帶著傷回來（生命最少剩 1）；餘韻疊滿再過載而倒下的，餘韻清空、沉溺 +2（`battle.field.safe` 是 `true` 的場地不加這 +2，第 143 條）。結果除了 `win`、`lose`、`fled`、`surrender`，還有戰場的 `leave.outcome`（內海的 `jack_out`，第 141 條）。結束之後 `state.battle` 是 `null` | COMBAT_SYSTEM 8.1、8.2；CORE_RULES 4.2；AI_TASKS 3.9 | `tests/core/battle-flow.test.ts`「結束的結算」「倒下的人帶著傷回來」 |
-| 50 | 命中：1d20 ＋ 加值 對 迴避（10 ＋ mod(反應) ＋ 遮蔽 ＋ 修正）；自然 20 一定命中、自然 1 一定失手；超過迴避 5 以上是要害（多一顆傷害骰）；命中率顯示時夾在 5～95% | COMBAT_SYSTEM 3 | `tests/core/battle.test.ts`「命中」 |
+| 50 | 命中：1d20 ＋ 加值 對 迴避（10 ＋ mod(反應) ＋ 遮蔽 ＋ 修正）；自然 20 一定命中、自然 1 一定失手；超過迴避 5 以上是要害（多一顆傷害骰）；命中率顯示時夾在 5～95%；被擋下（negate）的一擊不算要害（寫「命中。」、不多擲那一顆、`crit` 是 false；不變式 4260） | COMBAT_SYSTEM 3 | `tests/core/battle.test.ts`「命中」 |
 | 51 | 遮蔽：半掩體迴避 +2、掩體 +4；耐久照場景的等級（半掩體 15／15／20／25／30，掩體 30／30／40／50／60）；任何攻擊都傷到目標那一格的遮蔽（傷害骰 × 武器的遮蔽倍率），沒有人站的格子加倍；煙霧與人群打不破 | COMBAT_SYSTEM 2.1、2.5 | `tests/core/battle.test.ts`「站位、距離與遮蔽」 |
 | 52 | 行動點：上限照角色，每回合回 3（第一回合從上限開始；被埋伏的一方從上限 − 2 開始），沒用完的留著、不超過上限；AI 一回合最多做 6 步 | COMBAT_SYSTEM 1.2；ENEMIES 4 | `tests/core/battle.test.ts`「回合與行動點」；`tests/core/battle-flow.test.ts`「AI 的回合」 |
 | 53 | 感載：受到的感載 ＝ 傷害 × 敏感度的倍率 ×（攻擊者每一層餘韻 +10%）；到上限就過載：感載歸零、疊一層餘韻，現實是失去下一個回合、內海是閃斷（RAM 歸零並帶狀態 `flash`，第 139 條）；餘韻已經疊滿再過載就倒下。每回合自然消退 2 ＋ mod(意志)。首領被控制最多 1 回合，之後免疫控制 1 回合 | CORE_RULES 4.2；COMBAT_SYSTEM 7；CYBERSPACE 6.1、6.2；ENEMIES 4.5 | `tests/core/battle.test.ts`「感載、過載與餘韻」「狀態」 |
 | 54 | 戰鬥裡給玩家與紀錄看的事件是封閉清單（`BATTLE_EVENTS`：要害、過載、打倒、制伏……，叫來增援的 `call_in`，功能自己的事件 `angel`、`tease`、`trait`，內海的 `shift`、`jam`、`break`、`pin`、`tether`、`jack_out`、`admin`、`trace`、`located` 也在裡面）；每一拍帶著事件的標籤與數字，直播、紀錄、之後的功能聽這些，不解析文字。核心與功能裡每一個 `run.say(文字, '標籤')` 的標籤都在清單裡；媒體的攝影臂（收合、展開、夾上、收回）發 `media`（M5 收尾修正批），直播的亮點與簾後館的場熱只認自己列舉的標籤，多一拍 `media` 不算亮點、不改場熱；深海的地形（CYBERSPACE 8.6）發 `deep.call`（呼名）、`deep.pollen`（花粉）、`deep.tether`（繫線），也在清單裡，同樣不算亮點、不改場熱（M6 收尾修正批） | PLAN 5.5 第二項；dev/adr/0010；審查 M1b 的 E3；dev/adr/0022 | `tests/core/battle-flow.test.ts`「結束的結算」（每一拍的標籤都在 `BATTLE_EVENTS` 裡）；`tests/core/battle-m1b-review-core.test.ts`「E3」（掃原始碼）；`tests/smoke/M1-smoke-features.test.ts`（整場的標籤）；`tests/core/M5-fix-review-core.test.ts`「第 2 項」（`media` 不產生亮點、不改場熱）；`tests/core/M6-fix-core.test.ts`「第 9 項」（深海三個標籤） |
-| 86 | 叫人（`run.callIn(side, ref)`）：這一方站在場上的加後方等著的（含叫了還沒進場的）已經有四個，回傳 `null`、什麼都不動；有空格就解成單位（來源查不到丟錯）、排進後方最前面、記一拍 `call_in`、`battle.called` 記著他；**下一輪開頭（`round.start` 之前）**才補進最後面的空格：先攻當場擲、行動點從上限開始、照先攻排進順序，那一輪就輪得到他（指標不讓位）。平常的補位不理叫來的人（排在他後面的人照常先補）；到時沒有空格（被別人佔了）就留在後方、不再算叫來的，之後照平常補位。叫來的人在後方被帶走就不再等。`battle.called` 的每一個 id 都要在自己那一方的後方排著（`battleProblems`）；存讀檔之後接著打的結果和沒有中斷的一樣 | dev/adr/0016 第五節；dev/adr/0013 C6 | `tests/core/battle-m2.test.ts`「叫人」「叫了還沒進場的人」 |
+| 86 | 叫人（`run.callIn(side, ref)`）：這一方站在場上的加後方等著的（含叫了還沒進場的）已經有四個，回傳 `null`、什麼都不動；有空格就解成單位（來源查不到丟錯）、排進後方最前面、同名的敵人先接上編號（不變式 4263）、再記一拍 `call_in`、`battle.called` 記著他；**下一輪開頭（`round.start` 之前）**才補進最後面的空格：先攻當場擲、行動點從上限開始、照先攻排進順序，那一輪就輪得到他（指標不讓位）。平常的補位不理叫來的人（排在他後面的人照常先補）；到時沒有空格（被別人佔了）就留在後方、不再算叫來的，之後照平常補位。叫來的人在後方被帶走就不再等。`battle.called` 的每一個 id 都要在自己那一方的後方排著（`battleProblems`）；存讀檔之後接著打的結果和沒有中斷的一樣 | dev/adr/0016 第五節；dev/adr/0013 C6 | `tests/core/battle-m2.test.ts`「叫人」「叫了還沒進場的人」 |
 | 87 | 候補（`k.battle.bench` 登記、`view.bench(side)` 問）：每個來源照登記的順序合起來，同一個 id 只留第一筆，已經在這一場裡的（單位的 `actor` 對得上，含倒下、後方等著、叫了還沒進場的）不列，叫不了的帶原因照樣列；沒有人登記是空的 | dev/adr/0016 第五節 | `tests/core/battle-m2.test.ts`「候補」 |
 | 88 | 開戰設定的 `edge`：那一方開場上場的每個人，先攻連擲兩次取高，紀錄各留一拍帶兩顆骰；沒寫就是每個人擲一次（和以前一樣）；之後補位與叫來的人照一般的擲一次。`battleOptions.distances`：輪到的人到對面每個還在場上的單位、每一台沒被擊落的掛著的東西的距離，每個數字都是核心的 `distance()`，每次都帶（分出結果之後是空的） | dev/adr/0016 G7、第五節；COMBAT_SYSTEM 2.2 | `tests/core/battle-m2.test.ts`「先攻的優勢」「distances」 |
 
@@ -440,7 +440,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 345 | **擂台的勝負：任何一方第一次過載這一場就結束，對方過載是贏、主角過載是輸；輸贏記在 `battle.field.arena`（`won` 或 `lost`，站在主角那一邊說）；輸了不走戰敗的三選一（沒有等著選的戰敗、開打前的快照丟掉），餘韻那一層照規則留著（過載的人身上多一層）**：結果用戰鬥自己的 `win`、`lose`；餘韻疊滿再過載（昏過去）走戰鬥自己分出的結果，輸贏一樣記；`field.safe` 讓 `defeat` 不接手、也不加昏過去的沉溺 +2，`arena` 自己在戰鬥結束時再丟一次快照（`defeat` 沒裝也乾淨） | LEWD_SYSTEM 第 6 節；CORE_RULES 4.2 節；dev/adr/0019 P62 | `tests/features/M4-venues.test.ts`「擂台：勝負與結算」 |
 | 346 | **擂台的結算（`activity.end`，種類 `battle`、`origin.by` 是 `arena`）：贏了拿押的 × 賠率（無條件捨去）的現金，輸了（含投降）押的沒了（現金不夠就扣到 0、不倒欠），沒有打完（脫離之類）押的錢不動；這一區的豔名 +1（有量表才加）；戰績 `state.ext.arena.wins`、`losses` 加 1**：之後發一份 `arena.result`（`report.after`），帶觸發點 `arena_result`、`where: { won: 'true' 或 'false', district }`（事件資料的 `where` 只收字串；沒打完的沒有觸發點）；輸的一方的後續（`scene_gate`）是事件的事 | LEWD_SYSTEM 第 6 節；EVENTS 4.7 節；dev/adr/0019 P62 | `tests/features/M4-venues.test.ts`「擂台：勝負與結算」 |
 | 347 | **雙形象的擲法：有 `forms` 的敵人在 `unit.ready` 擲一次（`deriveRng(state.rng, 'enemy_form/<戰鬥 id>/<單位 id>')`，亂數小於規則表 `net_enemy_rule` 的 `form_b_chance`（沒寫是 0.6）是 b、否則 a），結果記在 `unit.ext.enemies.form`（`a`、`b`、`neutral`），整場固定、存檔讀回來不重擲；「重來這場戰鬥」拿到新的戰鬥 id 所以重擲**：擲之前看內容篩選：形象的 `points_at`（`male`、`female`、`femboy`、`trans_f`、`futa`）對到的標籤（`male_partner`、`female_partner`、`femboy_partner`、`trans_partner`、`futa_partner`）有任何一個被關掉，那個形象不能用（`neutral: true` 的形象不看 `points_at`），擲到的不能用換另一個，兩個都不能用是 `neutral`（資料的 `neutral`，沒寫用資料的 `name` 與 `desc`）；沒有 `forms` 的敵人一個鍵都不多；兩個形象的單位除了 `name` 與 `ext.enemies.form` 以外逐欄相同（數值、狀態、標記、招牌行動的效果不因形象而變） | CYBERSPACE 8.7 節「雙形象」；ENEMIES 第 6 節；dev/adr/0019 第十二節 | `tests/features/M4-enemies-m4.test.ts`「雙形象：開戰時擲一次」「篩選」 |
-| 348 | **雙形象看誰：`formFor(k, state, unit, target?)`：目標（對手那一邊的角色）是 `male` 一律 `a`（`a` 被篩選排除時是 `neutral`）；`female`、`femboy`、`trans_f`、`futa` 用擲到的；沒給目標、目標不是角色（同一邊的單位、沒有 `actor`）、性別不是五個值，一律看主角；現實的戰場讀角色的 `gender`，內海的戰場優先讀 `actor.ext.deck.avatar.gender`（只認五個值的格式，壞掉的照角色的）**：`unit.name` 是「對主角」的那一個（沒鎖定誰時的名牌；`UnitRef.name` 自己給了名字的不改）；`unitFormView` 回 `current`（對這個目標）、`for_male`、`for_other` | CYBERSPACE 8.7 節「看誰」「畫面」；CHARACTER 1.1 節；DATA 第 1 節 | `tests/features/M4-enemies-m4.test.ts`「看誰」 |
+| 348 | **雙形象看誰：`formFor(k, state, unit, target?)`：目標（對手那一邊的角色）是 `male` 一律 `a`（`a` 被篩選排除時是 `neutral`）；`female`、`femboy`、`trans_f`、`futa` 用擲到的；沒給目標、目標不是角色（同一邊的單位、沒有 `actor`）、性別不是五個值，一律看主角；現實的戰場讀角色的 `gender`，內海的戰場優先讀 `actor.ext.deck.avatar.gender`（只認五個值的格式，壞掉的照角色的）**：`unit.name` 是「對主角」的那一個（同名的敵人接上核心給的編號；`formFor` 回的名字也接上，`for_male`、`for_other` 是形象本身、不接）（沒鎖定誰時的名牌；`UnitRef.name` 自己給了名字的不改）；`unitFormView` 回 `current`（對這個目標）、`for_male`、`for_other` | CYBERSPACE 8.7 節「看誰」「畫面」；CHARACTER 1.1 節；DATA 第 1 節 | `tests/features/M4-enemies-m4.test.ts`「看誰」 |
 | 349 | **雙形象的紀錄逐拍換字：敵人出手那一步（`action.done`，從那一步的 `ai.step` 起算）的每一拍，名字（核心的「敵・名字」與招牌行動那一拍開頭的「名字：」）換成目標對到的形象的名字，招牌行動的名字換成那個形象 `moves` 寫的；範圍的技能（效果的 `who` 是 `foes`、`area`、`allies` 等落在好幾個人身上的）固定看主角；單位本身的 `name` 不因這一步被改**：被關掉的類的字眼（兩個形象的名字、招牌行動的名字）不出現在任何一拍；`moves` 的鍵要是這個敵人 `signature` 裡的技能 id（載入後的檢查擋）；形象與 `neutral` 的格式錯誤載入時擋下 | CYBERSPACE 8.7 節；dev/work/M4-enemies-m4.md 第 3 點 | `tests/features/M4-enemies-m4.test.ts`「紀錄逐拍換字」「篩選」 |
 | 350 | **縛 `bind { mode: 'ap' | 'no_move', by?: 'user' }`：給目標狀態 `bind_ap`（資料：`mods.ap_regen: -1`，每回合少回 1 點）或 `bind_move`（資料：`no_move: true`），`by` 是做的人、到戰鬥結束；綁他的人退出（`out` 掛點，任何方式）就把他綁的全部拿掉，別人綁的不動；資料裡沒有那個狀態就不做事（功能的 `warnings` 列出來）；不是釘住：不失去回合、不退出、不影響拔線與結果；格式：`mode` 必寫、`by` 只能是 `user`、多的欄位擋下** | CYBERSPACE 8.7 節「〔縛〕」；dev/adr/0019 P61 | `tests/features/M4-enemies-m4.test.ts`「縛 bind」 |
 | 351 | **解開束縛 `unbind`（`owner: enemies`、`modes: ['meat', 'net']`、花 1 點行動點、目標是同一邊的別人）：只有同一邊有人帶著 `bind_ap` 或 `bind_move` 時才列（`has`）；沒被綁住的目標灰掉並寫原因，硬做丟 `BattleBlocked`；做了把兩種束縛都拿掉；敵人的 AI 不用它（沒有 `aiScore`）** | CYBERSPACE 8.7 節「〔縛〕」；dev/adr/0019 P61 | `tests/features/M4-enemies-m4.test.ts`「縛 bind」；`tests/features/M3-mode-audit.test.ts`「內海戰鬥的行動表」 |
@@ -2654,7 +2654,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1968 | **輿論戰**：出牌與手牌判定中灰掉並寫原因，不判定時照引擎的原因 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 1969 | **判定鎖（`judgeLock`）**：判定連續 250ms 後把普通按鈕標 `aria-disabled`、捕獲階段擋點擊並吐司原因；`data-judge-free` 等免鎖；停止判定後全部還原 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2020 | **判定卡進視野**：`judgingScrollKey` 以 `status|current|failed` 為鍵，變了才捲進視野，思考框跟著捲到底 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
-| 2021 | **`LogLiveText showText`**：自己畫寫到的字（最後一段帶游標），寫作中的思考框跟著捲到底、使用者往上翻不拉回 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2021 | **`LogLiveText showText`**：自己畫寫到的字（最後一段帶游標），寫完改畫存好的完整正文（0kz 不變式 4258），寫作中的思考框跟著捲到底、使用者往上翻不拉回 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2022 | **Gemini 非串流**：`stream:false` 走一次回應（假網路回應），文字、思考、結束原因、拒絕類別都照進事件 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2023 | **原因條 `JudgeNote`**：判定中顯示引擎那一句（`role=status`、免鎖），不判定不畫；`App` 只在主畫面以外或有對話框時放 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2024 | **免鎖是明說的**：`ReasonButton free` 只給不送行動的畫面；對話框標頭、狀態列、工具列、手機分頁列、地圖、判定卡、正文操作、原因條都標 `data-judge-free` | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
@@ -4587,7 +4587,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3112 | 「這一場的沉溺」那一行只在實際變動不是 0 時出現，類別用短名；沉溺被下限擋住時寫出下限與來源。 | 0hr | engine/tests/features/0hr-scene.test.ts |
 | 3113 | 正式包每一件成人道具都有 scene，成人場景的「道具」行動列得出來、用得出來。 | 0eo | engine/tests/features/0eo-toy-scene.test.ts |
 | 3114 | 正式包規格有風格標籤的飾品都有 style（頸、腿飾品帶 acc:neck／acc:leg）；背心的快取格 quick、外套的藏匿量 conceal／conceal_add 與免疫標籤穿上就算數。 | 0ep | engine/tests/features/0ep-gear-data.test.ts |
-| 3115 | 內海戰鬥「換構裝」換得過去的只有一個時不出選項、按下去直接換；兩個以上才問換哪一個。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
+| 3115 | 內海戰鬥「換構裝」沒破損的別的構裝只有一個時不出選項、按下去直接換；兩個以上才問換哪一個，檔位不夠的列出來灰掉寫原因（0kx-A 不變式 4241）。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3116 | 潛入的去處：人已經在那塊網內街區時，「前往」灰掉並寫「你已經在「…」了。」 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3117 | 潛入中「回到街上」「前往」「進去」灰掉並寫引擎的原因（先登出）；窄螢幕（720 以下）主畫面仍看得到回退與重擲。 | 0i9 | engine/tests/features/0i9-net-swap-dive-sites.test.ts |
 | 3118 | 義體的零件數值鍵經核心的 partStatEffects 換成被動效果，只在好了、沒關掉、沒在休養的義體上給；義體畫面每一件列出它給的效果。 | 0em | engine/tests/core/0em-part-stats.test.ts |
@@ -5593,3 +5593,164 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4116 | 白箱第3批：**交易的退路**：洗錢與兌換照營業時間（含跨午夜）、每週上限、帳戶的錢擋下並寫出差多少；戰鬥中不能洗錢、不能談；購物車的格式錯誤都擋 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-trade.whitebox.test.ts` |
 | 4117 | 白箱第3批：**讀檔（或換包）時這一趟的線查不到，這一趟結束、不卡死**（B124）：線拿掉了、或停的站超出這條線，讀進來之後 `trip` 是 null、車廂的實例關掉、活動不擋、人站回上車的街區；線和站都在時讀檔不動這一趟；狀態裡停的站超出這條線時下車丟 `ActionBlocked`、不丟 TypeError | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-transit.whitebox.test.ts` W3-T7 |
 | 4118 | 白箱第3批：**人在家裡面被事件的 `move` 帶到街上，當成出了門**（B125）：同一次提交接一份 `home.left`，家的實例關掉、`inside` 是 null，進門、出門、AI 的前往不再被「在家裡」擋；人在家裡面的提交不接 | 白箱第3批；dev/work/whitebox-3.md | `tests/whitebox/wb3-home.whitebox.test.ts` W3-H8 |
+| 4119 | 白箱第5a批：**`bodywork_rule` 的每一種壞寫法都列出；整備設施與勢力查不到時 ready 擋下**（DATA 第 8 節末；CHARACTER 1.4） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-1 |
+| 4120 | 白箱第5a批：**改身體付錢：沒指定時先帳戶、不夠再現金；指定的那一種不夠時擋下，句子寫要多少、付不起；價錢 0 不出錢的變更**（CHARACTER 1.4「一次付清」；Q31） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-2 |
+| 4121 | 白箱第5a批：**讀存檔時 `ext.bodywork` 壞掉的部分當成沒有、不丟錯**（DATA 第 8 節末） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-3 |
+| 4122 | 白箱第5a批：**勢力查不到時原因句用 id（有 short 用 short、只有 name 用 name）；沒有好感、敵對值的量表時當 0，不丟錯**（CHARACTER 1.4） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-4 |
+| 4123 | 白箱第5a批：**受體檢驗與療程的格子做不成時擋下、原因一句話、狀態不動**（CHARACTER 1.4；Q36） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-5 |
+| 4124 | 白箱第5a批：**沒有療程時停療程擋下；夥伴的停療程用夥伴的句子**（Q33） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-6 |
+| 4125 | 白箱第5a批：**手術的每一條擋法：不在設施、車庫、方案不對、夥伴療程或休養中、自己休養中；休養期滿就不擋**（CHARACTER 1.4；Q34、Q35） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-7 |
+| 4126 | 白箱第5a批：**夥伴已經是選的樣子時，長的那一次寫一句、不帶 body_change；沒有親密度量表時夥伴名單的親密度當 0**（UI 8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-bodywork.whitebox.test.ts` W5a-8 |
+| 4127 | 白箱第5a批：**活動進行中時每一種車的動作都擋，原因是活動的那一句**（M7-vehicles 第 3～11 項；dev/adr/0016 G3） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-9 |
+| 4128 | 白箱第5a批：**查不到的車、型號、改裝各一句；資料裡已經沒有那個型號的車照樣拆得下改裝**（M7-vehicles 第 3～7、12 項） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-10 |
+| 4129 | 白箱第5a批：**後車廂放拿的格式錯誤擋下，數量夾在手上有的與車廂裡有的，帶資料的東西照 uid 分疊**（M7-vehicles 第 11 項） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-11 |
+| 4130 | 白箱第5a批：**讀存檔時 `ext.vehicles` 壞掉的部分當成空的、uid 重複去掉、序號往上補，不丟錯**（M7-vehicles「新的格式與鍵」） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-12 |
+| 4131 | 白箱第5a批：**開車的退路：抵達查不到的街區丟 ActionBlocked；沒有車時報價是 null、分鐘數是 0、原因「你沒有車。」；規則表沒寫的區照 1 倍**（M7-vehicles 第 10 項） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-13 |
+| 4132 | 白箱第5a批：**車的變更、條件、效果的格式錯誤都擋；描述有退路**（M7-vehicles「新的格式與鍵」） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-14 |
+| 4133 | 白箱第5a批：**型號、改裝、車店、規則表的每一種壞寫法都列出；規則表壞的欄位退回預設、折扣倍率夾在 0.1～1**（M7-vehicles「新的格式與鍵」） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-vehicles.whitebox.test.ts` W5a-15 |
+| 4134 | 白箱第5a批：**`reef_rule`、`wreck_rule` 的每一種壞寫法都列出**（DATA 第 10 節；CYBERSPACE 8.4、8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-16 |
+| 4135 | 白箱第5a批：**讀存檔時 `ext.wreck` 壞掉的部分當成沒有、不丟錯；空的寫回是 null**（CYBERSPACE 8.4、8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-17 |
+| 4136 | 白箱第5a批：**水道圖的格式錯誤都擋；買的擋法（不在攤位、錢不夠、手上已有一張有效的）各一句**（CYBERSPACE 8.4；DATA 第 10 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-18 |
+| 4137 | 白箱第5a批：**過礁做不成時擋下、原因一句話**（CYBERSPACE 8.4；dev/adr/0021 W60） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-19 |
+| 4138 | 白箱第5a批：**沉船帶的動作不在沉船帶或正在收尾時擋下；查不到的動作說沒有這件事**（CYBERSPACE 8.5；dev/adr/0021 W61、W62） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-20 |
+| 4139 | 白箱第5a批：**殘骸表照等級縮放；效果結算做不成的略過、不丟錯**（CYBERSPACE 8.5） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-wreck.whitebox.test.ts` W5a-21 |
+| 4140 | 白箱第5a批：**效果 `dress` 的每一種壞寫法都列出（含 until 的各種寫法與查不到的任務節點）**（EVENTS 2.4.2） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-22 |
+| 4141 | 白箱第5a批：**效果 `undress`、條件 `dress_locked` 的每一種壞寫法都列出；`dress_locked` 對查不到的角色不成立**（EVENTS 2.4.2） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-23 |
+| 4142 | 白箱第5a批：**換上與解除的入口做不成時擋下、狀態不動**（EVENTS 2.4.2；dev/adr/0021 W87） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-24 |
+| 4143 | 白箱第5a批：**變更 `gear.wardrobe` 的格式錯誤整份不套、狀態不動**（EVENTS 2.4.2；dev/adr/0022 F1） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-25 |
+| 4144 | 白箱第5a批：**讀存檔時 `ext.gear` 壞掉的部分丟掉、不丟錯，壞掉的 ext 照樣能換裝**（EQUIPMENT 第 2、10 節；dev/adr/0021 W53） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-26 |
+| 4145 | 白箱第5a批：**資料的警告：until 只有 manual 而沒有對應的解除、contract 不是契約發的都列出**（EVENTS 2.4.2；dev/adr/0021 W89） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-27 |
+| 4146 | 白箱第5a批：**飾品與工具的 `battle_use` 格式錯誤都擋；戰鬥中用的時候目標不對、沒選、身上沒有都擋下，原因一句話**（0km-plan 2 G11、3.24） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-gear.whitebox.test.ts` W5a-28 |
+| 4147 | 白箱第5a批：**骨架與機甲武器的每一種壞寫法都列出**（ITEMS 14.4、14.6；DATA mech_frame、mech_weapon） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-29 |
+| 4148 | 白箱第5a批：**單位上的 `mech_ready` 壞掉時不當成機甲**（dev/adr/0021 第二節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-30 |
+| 4149 | 白箱第5a批：**讀存檔時 `ext.mech` 壞掉的一具略過、不丟錯**（ITEMS 14.1；dev/work/M6-mech-own.md） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-31 |
+| 4150 | 白箱第5a批：**機甲換裝的每一條擋法：原因一句話、狀態不動**（CRAFTING 15.4；ITEMS 14.6；dev/adr/0021 W18） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-32 |
+| 4151 | 白箱第5a批：**機甲修理：動手的人要是主角或隊上的人；骨架沒大修、損毀、滿的、被扣押、地方不對都擋**（CRAFTING 15.3、15.5；dev/adr/0021 W19） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-mech.whitebox.test.ts` W5a-33 |
+| 4152 | 白箱第5a批：**裝義體的擋法：找不到角色與沒說誰動刀只回一句；不是成品、不是義體、換橋、手臂不說左右、槽滿了各一句；不用橋的不擋「要接在橋上」**（CYBERWARE 2.1、2.2） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-34 |
+| 4153 | 白箱第5a批：**拆義體的擋法：橋不能這樣拆、有授權鎖要先解鎖**（CYBERWARE 2.1、第 5 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-35 |
+| 4154 | 白箱第5a批：**修理義體的擋法：沒壞、不在那一級的診所、自己修的人不存在或不在隊上、地方不對；擋下時草稿丟第一條、狀態不動**（DOWNTIME 3.1；CYBERWARE 第 5 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-36 |
+| 4155 | 白箱第5a批：**偽造授權的擋法：沒有鎖、沒選夥伴、夥伴不在隊上、中間人的錢不夠；沒選夥伴時報價不算 DC**（CYBERWARE 第 5 節） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-37 |
+| 4156 | 白箱第5a批：**換零件的擋法：沒有這一類的槽、位置超出、背包沒有、不是零件、有授權鎖、設計圖查不到各一句**（CRAFTING 8.1） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-38 |
+| 4157 | 白箱第5a批：**授權鎖紀錄：讀的時候壞欄位丟掉、owed 不是正整數當 0；校驗列出每一種壞寫法；cyber_install 帶壞的 lock 不裝**（CYBERWARE 第 5 節；dev/adr/0019 P11） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-39 |
+| 4158 | 白箱第5a批：**壞掉、鎖住的義體在存讀檔前後擋法一樣**（dev/adr/0019 P45） | 白箱第5a批；dev/work/whitebox-5a.md | `tests/whitebox/wb5a-cyberware.whitebox.test.ts` W5a-40 |
+| 4159 | 白箱第5b批：**建角第 5 步：出身的軸是「至少這一級」、不降；標籤是「有」且不降級；查不到的標籤、內容篩選關掉的不記、寫一句；生命軌跡加到上限為止；自己挑的性癖照 latent 記；出身的豔名區查不到時不算、寫一句**（CHARACTER 5.5 節；LEWD_SYSTEM 1.1 節、第 5 節；M4-creation-lifepath） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-lewd.whitebox.test.ts` W5b-1 |
+| 4160 | 白箱第5b批：**橋參數的微調：不認得的參數、不是整數的值寫進提醒；同一項相加後夾在 0～100；別人的鍵原樣留著；還沒有橋的從 default_bridge 起算；無橋的人略過**（CHARACTER 5.5 節；LEWD_SYSTEM 第 1 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-lewd.whitebox.test.ts` W5b-2 |
+| 4161 | 白箱第5b批：**出身資料的 tendency 與 fame 的壞寫法都列出**（DATA 第 8 節；M4-creation-lifepath） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-lewd.whitebox.test.ts` W5b-3 |
+| 4162 | 白箱第5b批：**持約人寫成 id 時照種類解出來（街頭勢力是 gang、其他勢力是 corp、人物是 person）；查不到的是格式錯誤；bridge_right 同一個持約人、同一級、同一個來源只記一筆**（M7-engine-H BO10；M4-contract） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-4 |
+| 4163 | 白箱第5b批：**`contract_term` 做不成時落空、寫原因、狀態不動；同一條規矩不重複加；格式錯誤都擋**（M7-engine-H BN15；LEWD_SYSTEM 7.5 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-5 |
+| 4164 | 白箱第5b批：**`order_state` 做不成時落空、寫原因；「主角非自願」關著時差事與工作以外的不能強制；now 只拉得回了結不到 24 小時的指令；格式錯誤都擋**（M7-engine-H BN15；M7-engine-I BR3；LEWD_SYSTEM 7.3 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-6 |
+| 4165 | 白箱第5b批：**`contract_relation` 做不成時落空、寫原因；格式錯誤都擋**（M7-engine-H BN15；LEWD_SYSTEM 7.5 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-7 |
+| 4166 | 白箱第5b批：**條件 `contract`：持約人那一面要 npc、type、holder_kind 都對得上才成立；被約的那一面勢力持約人寫了 npc 就不成立；`order_pending` 照種類；格式錯誤都擋**（M4-contract「條件」；M4-contract-holder） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-8 |
+| 4167 | 白箱第5b批：**讀存檔時 `state.ext.curtain` 寫好的整份讀得回來；形狀不對的整筆丟掉、壞掉的小欄位丟掉或用預設，不丟錯**（CYBERSPACE 8.8 節；DATA 第 5 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-curtain.whitebox.test.ts` W5b-9 |
+| 4168 | 白箱第5b批：**落幕之後：沒有落幕時每一條路都說「現在沒有落幕之後等著處理的事。」；補演開演後不能喊停、不能再開；付清、簽檔期、記帳做不成時原因一句話；記帳的上限看會員的席次**（CYBERSPACE 8.8 節；M4-curtain-fall；B042） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-curtain.whitebox.test.ts` W5b-10 |
+| 4169 | 白箱第5b批：**還款與買回母帶做不成時原因一句話；還清之後欠款整筆拿掉；買回之後標成買回**（CYBERSPACE 8.8 節；M4 收尾修正批） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-curtain.whitebox.test.ts` W5b-11 |
+| 4170 | 白箱第5b批：**簾後館的畫面：沒有一趟或已經結算是 null；人不在地圖上時近處能做的、包場、化妝室都沒有；加演的幕從 1 數起**（M4-curtain-run；M5-live-houses） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-curtain.whitebox.test.ts` W5b-12 |
+| 4171 | 白箱第5b批：**表與文化的小工具：表的種類不對時是 null；照等級換數字含巢狀；文化照擲出來的位置分配；加演的等級照 encore.grades、最高 V 級；不是簾後館開的不答**（CYBERSPACE 8.8 節；dev/adr/0019 P58） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-curtain.whitebox.test.ts` W5b-13 |
+| 4172 | 白箱第5b批：**輿論戰效果的一句說明：每一種照欄位組句；沒有東西給玩家看的是 null；戰役外的效果不認得或寫壞時退回通用的一句**（dev/adr/0022；M6 收尾修正批庚 2） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-opinion.whitebox.test.ts` W5b-14 |
+| 4173 | 白箱第5b批：**修正、反應、被動的一句說明；反應要什麼：條件不成立時寫條件的說明，沒有說明或丟錯時寫通用的一句**（dev/adr/0022；M6 收尾修正批庚 2） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-opinion.whitebox.test.ts` W5b-15 |
+| 4174 | 白箱第5b批：**招、被動、反應、開場的壞寫法都列出；只能用在特定觸發點的反應寫在別處也擋**（dev/adr/0022；OPINION 第 4、5 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-opinion.whitebox.test.ts` W5b-16 |
+| 4175 | 白箱第5b批：**夜課技能的效果與有回合數的效果的壞寫法都列出；讀的時候只留認得的、壞的略過；scene.use 沒寫或不認得當 link**（dev/adr/0050；AUDIT-skills AUD-S8） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-skills.whitebox.test.ts` W5b-17 |
+| 4176 | 白箱第5b批：**被動的 on、part_bonus、talk_link、focus 與 when 的壞寫法都列出；讀 on 時不認得的觸發略過、when 壞掉當沒寫**（M7-night-skills NK4、NK5） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-skills.whitebox.test.ts` W5b-18 |
+| 4177 | 白箱第5b批：**反應、說話、主動、姿態、道具的讀法：每一種用法只收自己的鍵、壞的擋、沒寫的用預設**（dev/adr/0050；AUDIT-skills AUD-S3、S7、S9） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-skills.whitebox.test.ts` W5b-19 |
+| 4178 | 白箱第5b批：**場景的條件（`scene_*`）：壞寫法都擋；all／any／not 照樹算；NPC 看的身分與主動權是反過來的；退場與不在場的對象不算；外觀與獸化沒人登記時不成立**（M7-night-skills NK4；M7-skill-mech-a NL1-3） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-skills.whitebox.test.ts` W5b-20 |
+| 4179 | 白箱第5b批：**感載的三段、最敏感的部位、落款：上限 0 當還遠；一樣高取前面的；落款缺 by 或 fit 是 null**（M7-night-skills NK9；AUDIT-skills S7） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-skills.whitebox.test.ts` W5b-21 |
+| 4180 | 白箱第5b批：**成人場景的骰：讀法的範圍（1～20 顆、2～100 面）、壞的是 null；文字、擲、範圍裡負的組扣掉；升級照階梯、已經最高不升、固定值不動**（LEWD_SYSTEM 3.4 節；M7-small-1 IN2；dev/adr/0057 第一節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-model.whitebox.test.ts` W5b-22 |
+| 4181 | 白箱第5b批：**性經歷的紀錄：讀存檔形狀不對當 0 或空、其他鍵留著；一場之後次數、第一次、去重、建角給的人數不被蓋掉；最喜歡的人照次數與 tie；一句話最多留 NOTES_MAX 筆；單人只動單人的欄位**（LEWD_SYSTEM 3.5 節；M4-scene-close；0ku-2） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-scene-model.whitebox.test.ts` W5b-23 |
+| 4182 | 白箱第5b批：**設施的營業時間字照時段與星期合起來寫；「現在沒開」時回營業時間字，開著或沒寫是 null**（0jj） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-npcs.whitebox.test.ts` W5b-24 |
+| 4183 | 白箱第5b批：**關係標籤：確認或不確認已經不在的提議擋下「這筆提議已經不在了。」；AI 提議清除確認後標籤與那筆提議都拿掉；自己改時沒得清、已經是那一個各一句**（NPC_SYSTEM 7.2 節；M6-npc-rel W46） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-npcs.whitebox.test.ts` W5b-25 |
+| 4184 | 白箱第5b批：**讀存檔時 `state.ext.contract` 寫好的整份讀得回來；壞掉的指令、規矩、橋權、通知丟掉，數字超出範圍用預設；宵禁的時間只收 0～23 整點與 HH:MM，其他照 22:00**（LEWD_SYSTEM 第 7 節；DATA 第 5 節） | 白箱第5b批；dev/work/whitebox-5b.md | `tests/whitebox/wb5b-contract.whitebox.test.ts` W5b-26 |
+| 4185 | 白箱第5c批：**`city_event` 的格式錯誤一條一個原因**（0cs-1「二、格式」；DATA 14.5） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-1 |
+| 4186 | 白箱第5c批：**條件與效果 `city_event` 的格式錯誤都擋，描述與說明照狀態寫**（0cs-1「介面」第 1、2 點） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-2 |
+| 4187 | 白箱第5c批：**城市大事的推進：沒在進行就結束什麼都不做、進行中再開不重開、預告 0 天直接開始、補擲最多 3 天**（0cs-1「推進」） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-3 |
+| 4188 | 白箱第5c批：**讀存檔時大事的內容拿掉了：預告中的到了開始那天收掉、進行中的到期收掉，不卡著也不丟錯**（0cs-1「推進」1、2） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-4 |
+| 4189 | 白箱第5c批：**內容寫到查不到的城市大事只是警告，不擋載入**（0cs-1「介面」第 1、2 點） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-cityevent.whitebox.test.ts` W5c-5 |
+| 4190 | 白箱第5c批：**`evergleam_zone` 與 `evergleam_rule` 的格式錯誤一條一個原因**（CYBERSPACE 8.9「園區表」；DATA 第 10 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-6 |
+| 4191 | 白箱第5c批：**永晝園的規則表與園區：壞的鍵退回預設、好的照蓋**（CYBERSPACE 8.9；DATA 第 10 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-7 |
+| 4192 | 白箱第5c批：**讀存檔時 `state.ext.evergleam` 壞掉的部分丟掉、不丟錯**（dev/adr/0021 第十一節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-8 |
+| 4193 | 白箱第5c批：**出口鈴、休息室、帳、格子上的項目做不成時擋下、原因一句話**（CYBERSPACE 8.9） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-9 |
+| 4194 | 白箱第5c批：**永晝園的 netrun 掛點與收尾只管自己開的那一趟；別人的、沒有一趟的什麼都不做**（CYBERSPACE 8.9「打輸會怎樣」；dev/adr/0021 W71～W77） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-10 |
+| 4195 | 白箱第5c批：**永晝園的沉積與敵人寫到查不到的 id 時載入擋下**（CYBERSPACE 8.9） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-evergleam.whitebox.test.ts` W5c-11 |
+| 4196 | 白箱第5c批：**裝調校做不成時擋下、原因一句話、狀態不動**（M4-tuning 第 1 點；LEWD_SYSTEM 第 4 節第 5、9 條；M7-tuning-engine E5） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-12 |
+| 4197 | 白箱第5c批：**拆與換成一般版做不成時擋下；換成一般版帶著指定的人**（M4-tuning 第 2 點；dev/adr/0059 第四節；DOC2-2） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-13 |
+| 4198 | 白箱第5c批：**靜室做不成時擋下、原因一句話**（M4-tuning 第 7 點；LEWD_SYSTEM 第 6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-14 |
+| 4199 | 白箱第5c批：**`tuning` 與 `tuning_rule` 的格式錯誤都擋**（M7-tuning-engine E5） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-15 |
+| 4200 | 白箱第5c批：**讀存檔時 `actor.ext.tuning` 壞掉的部分丟掉、不丟錯；寫回去讀得回來**（M4-tuning；dev/adr/0059 第四節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-16 |
+| 4201 | 白箱第5c批：**換橋時上鎖或焊死的調校留在槽裡並多寫一句、沒裝東西的人不出報告；搭檔離開只對 roster.leave 的報告出報告**（M4-tuning 第 2 點；0km-W11） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-tuning.whitebox.test.ts` W5c-17 |
+| 4202 | 白箱第5c批：**`favor.add`、`favor.spend` 的格式錯誤整份報告不套、描述照數字寫**（FIXER 第 8 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-favors.whitebox.test.ts` W5c-18 |
+| 4203 | 白箱第5c批：**`favor_spend` 效果與 `has_favor` 條件的格式錯誤都擋；手上沒有那一筆時整筆拿掉、不讓結算失敗；讀存檔壞掉的人情當沒有**（EVENTS 2.4；dev/adr/0015 E2） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-favors.whitebox.test.ts` W5c-19 |
+| 4204 | 白箱第5c批：**用掉、被討做不成時擋下或丟錯、原因一句話（沒有主角、沒有那一筆、沒說大小、對象欠的大小頂不了）；規則表壞寫法都列出**（FIXER 第 8 節；TRADE 4.4） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-favors.whitebox.test.ts` W5c-20 |
+| 4205 | 白箱第5c批：**狀態表一列的格式與期限錯誤都擋**（EVENTS 2.4.1；dev/adr/0038） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-21 |
+| 4206 | 白箱第5c批：**效果 `condition` 的格式錯誤一條一個原因**（EVENTS 2.4；M7-DD7） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-22 |
+| 4207 | 白箱第5c批：**AI 給的狀態一件事最多一個、期限夾到 24 小時、強度夾到 ±2；拿掉只有內建能做**（EVENTS 2.4） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-23 |
+| 4208 | 白箱第5c批：**`has_condition` 與查表的小工具對壞資料不丟錯**（EVENTS 2.4.1；dev/adr/0038） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-24 |
+| 4209 | 白箱第5c批：**事件型的狀態在場景結束或休息時到期，接著的狀態照表接上**（EVENTS 2.4.1） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-condition.whitebox.test.ts` W5c-25 |
+| 4210 | 白箱第5c批：**擂台相關內容（規則表、設施欄位、排名賽、敵人、場地）的格式錯誤都擋**（LEWD_SYSTEM 第 6 節；dev/work/0cs-5-arena-fields.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-26 |
+| 4211 | 白箱第5c批：**讀存檔時 `state.ext.arena` 壞掉的部分當成沒有、不丟錯**（LEWD_SYSTEM 第 6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-27 |
+| 4212 | 白箱第5c批：**擂台報名做不成時擋下、原因一句話（篩選、沒有主角、武器類型查不到）；KO 制不要求有橋；網內擂台不在網內的一趟裡時照樣開、不帶 net**（LEWD_SYSTEM 第 6、9 節；dev/adr/0019 P62） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-28 |
+| 4213 | 白箱第5c批：**擂台結算的退路：不是擂台開的不結算；沒打完時錢、勝敗、名次都不動；輸了扣的錢不超過手上的現金**（LEWD_SYSTEM 第 6 節；CORE_RULES 4.2 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-29 |
+| 4214 | 白箱第5c批：**排名賽的獎金每週一只發一次，0 元不寫報告**（0cs-5「排名賽」） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-arena.whitebox.test.ts` W5c-30 |
+| 4215 | 白箱第5c批：**`deep_rule` 的格式錯誤一條一個原因**（DATA 第 10 節；CYBERSPACE 8.6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-31 |
+| 4216 | 白箱第5c批：**`deep_sea` 的格式錯誤一條一個原因；地形是封閉的八個鍵、值是 true**（M6-deep-seas） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-32 |
+| 4217 | 白箱第5c批：**深海的規則表蓋在預設上：壞的鍵退回預設；region、terrain 往下合併一層；bosses 只寫一種時另一種是空的**（dev/adr/0021 第十節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-33 |
+| 4218 | 白箱第5c批：**讀存檔時 `state.ext.deep` 壞的欄位當沒有；寫回什麼都沒有時清掉**（CYBERSPACE 8.6 節；dev/work/M6-deep.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-34 |
+| 4219 | 白箱第5c批：**倒影與敵人等級照深度挑：深度 0 當 1、超過清單用最後一項；清單空的有退路**（M6-deep-seas；CYBERSPACE 8.6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-35 |
+| 4220 | 白箱第5c批：**一軸的流竄 AI 全被篩掉時那一軸的海域不出現；內容裡沒有那一軸的碎片時照樣出現；沒有擲得到的海域回 null**（CYBERSPACE 8.6 節；dev/adr/0021 W64） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-36 |
+| 4221 | 白箱第5c批：**深海的 `ai.net` 與 `report.where` 只在一趟進行中（或開一趟的草稿）回答；海域查不到用 id、層數壞了夾住**（0cv；CYBERSPACE 8.6 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-37 |
+| 4222 | 白箱第5c批：**開一趟深海做不成時擋下、原因一句話、狀態不動**（dev/work/M6-deep.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-deep.whitebox.test.ts` W5c-38 |
+| 4223 | 白箱第5c批：**進要地做不成時擋下、原因一句話、狀態不動；入口條件不成立又沒有說明時退回「條件還沒有成立。」**（SITES 1.3 節；dev/work/M6-sites.md 第 3、6 項） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-39 |
+| 4224 | 白箱第5c批：**進任務區域做不成時擋下、原因一句話**（SITES 第 11 節；dev/work/M6-areas.md） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-40 |
+| 4225 | 白箱第5c批：**任務區域 `gen`、`flood` 的格式錯誤一條一個原因**（M7-world-gaps） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-41 |
+| 4226 | 白箱第5c批：**層的 `hazard` 格式錯誤都擋；讀存檔時 `state.ext.sites` 壞掉的部分丟掉、不丟錯**（M7-world-gaps；dev/adr/0021 W108） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-42 |
+| 4227 | 白箱第5c批：**要地的載入檢查每一條寫出是哪處要地、哪一格；只是警告的不擋**（dev/work/M6-sites.md 第 1 項；SITES 1.3 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-sites.whitebox.test.ts` W5c-43 |
+| 4228 | 白箱第5c批：**地圖實例的守衛組：壞掉的欄位當沒寫，同一個 G 只算前面那一組**（dev/adr/0111 第四節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-44 |
+| 4229 | 白箱第5c批：**遭遇卡、等級、DC 基準壞掉時當沒寫；卡上的敵人名字與等級有退路、同名同級合併**（SITES 12.5 節；0hf） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-45 |
+| 4230 | 白箱第5c批：**警戒明細壞的筆丟掉；跨過 60、100 各一句，同時跨過只寫到頂那一句**（dev/adr/0111 第六節；SITES 12.5 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-46 |
+| 4231 | 白箱第5c批：**會快駭的人是 `master_tier` 最高而且 ≥ 1 的人，同分取隊伍前面；夾在 0～5，不是有限的數當 0**（M7-netrun-ext 第二節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-47 |
+| 4232 | 白箱第5c批：**不在格子地圖上時每一個格子動作都擋下、原因一句話、狀態不動**（SITES 12.5 節） | 白箱第5c批；dev/work/whitebox-5c.md | `tests/whitebox/wb5c-explore.whitebox.test.ts` W5c-48 |
+| 4233 | 0kx-B：**正式包的活尾用在對方身上之後，被掛的人的座位有尾部位、尾的敏感 +10，放的人沒有；資料沒有感載負載（每回合 +0 是設計）**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0kx-b.test.ts`。 |
+| 4234 | 0kx-B：**胸針鏡頭戴著時素材品質的上限 = min（3 ＋ 1，鏡頭等級）：IV 級鏡頭 3 變 4，I 級鏡頭仍是 1**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4235 | 0kx-B：**物品有說明、而效果的數值鍵沒有名字時，詳情不列那一行（不露 `footage_cap`），也不寫「沒有額外的效果」；有名字的照列；沒有說明的物品不吞**。 | 0kx-B；dev/work/0kx-B.md | `ui/tests/fix/0kx-b-effect-names.test.ts`。 |
+| 4236 | 0kx-B：**快駭程式在構裝槽與候選上寫的等級是照這副甲板會跑的那一級（不是它有的最高級）；商品帶程式的說明、標最低級**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4237 | 0kx-B：**正式包玩家看得到的文字沒有「使用者 20xx」「控制版已刪」「工單 0x」「0xx-N 接」這類開發備註**（設計備註欄除外）。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`、`tools/import/tests/test_0kx_b.py`。 |
+| 4238 | 0kx-B：**有期限的義體鎖（臨檢、合約逾期）讓腦裡的甲板失效時，內海面的原因寫「暫時鎖住、約 N 小時後解開」，不寫授權鎖；沒有期限的才是授權鎖**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0ke-c.test.ts`（有期限的鎖寫暫時鎖住；授權鎖照舊）。 |
+| 4239 | 0kx-B：**掃橋的事件留下的素材紀錄標題用掃橋的名字，不露 `scan_<點>`**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4240 | 0kx-A：**自由行動與談判的「算關係」請求，`report.target` 是這一次行動指向的人（id、名字、稱呼）；隊上有別的隊友時 `cast` 照舊列兩個人，但 target 一定是對象，不是隊友；沒有對象的行動沒有這個鍵；AI 關著時親密度只算在對象身上**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a.test.ts`。 |
+| 4241 | 0kx-A：**內海「換構裝」：沒破損的別的構裝有兩個以上就出選項，檔位不夠（`min_gear`）的也列在選項裡、灰掉並寫「要深檔以上才能用（現在是標準檔）」；只有一個別的構裝時仍不出選項、直接換；破損的不算在內；不指定時跳過破損與檔位不夠的；行動說明寫「破損的、檔位不夠的跳過」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。（**改到既有不變式 3115（0i9 ①）**：原寫「換得過去的只有一個時不出選項」，改成「沒破損的別的構裝只有一個時不出選項」；4016（0ku-1，不指定時跳過）不變。） |
+| 4242 | 0kx-A：**世界編輯器複製任務線：它自己 `set_flags` 寫出來的旗標換成新 id 底下的名字，讀這些旗標的 `requires`／`text_if`／`exclusive` 等跟著換；只讀不寫的旗標與傳奇世界旗標（`lg_`、`end_`）原樣；原版不動；複製再複製不疊 `copy_copy`；兩份副本和原版的旗標集合沒有交集；不是任務線的種類不換任何字串**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
+| 4243 | 0kx-A：**冒號（：或 :）收尾的一行是引言，`endSentence`／`joinSentences` 不補句號：「箱子裡的東西是你的：」＋「比賽籌碼（大）」→「箱子裡的東西是你的：比賽籌碼（大）。」；其他沒標點的行照舊補「。」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
+| 4244 | 0kx-A：**委託副本裡，戰敗事件 `fails_commission` 為真：事件演完時錢、時間、旗標是事件之後的樣子，接受之後全部回到進副本之前（`commission.failed` 接在 `rewind` 後面），紀錄留著並標「已收回」；為假：接受之後事件的結果留下，委託還在、回到選分支；`defeatView().accept.fails_commission` 在演完時就是這個答案（畫面的後果欄照它寫）**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a-defeat.test.ts`。 |
+| 4245 | 0kx-A：**戰敗事件選了寫 `time` 的選項就過那麼多小時，沒寫 `time` 的選項時間不動；正式包 `df_arrest_hizakura` 的四個 `time 6`（0ky-A 補了第二段兩個）、`df_arrest_kunlun` 的 8、`df_arrest_orihime` 的 10 在，所有 `time` 都是正整數小時**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a-defeat.test.ts`。 |
+| 4246 | 0kx-C：介面語言簡→繁→簡→繁，每次切回繁體都把轉過的文字與屬性換回原文。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4247 | 0kx-C：事件結果框的段落只在報告有 AI 正文時不轉字；沒有正文（引擎摘要）時簡體介面照轉；開頭正文只有 AI 寫的不轉。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4248 | 0kx-C：名冊招募灰鈕的原因含引擎的 `nearBlock`；在隊上的成員卡不寫出沒表地點。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4249 | 0kx-C：派工、店長、預設做法的固定句不寫「他」，寫「對方」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4250 | 0kx-C：json 欄位的 oneOf 若每項都有 `kind` 的 const，編輯器列出種類選單；設定「遊戲」頁可對進行中的一局換世界包（`Game.setPacks`）。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4251 | 0kx-C：沒有一局時看過的指南記在瀏覽器，之後沒有一局時不再跳。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4252 | 0kx-C：做法面板在 AI 沒過檢查退回預設做法時寫出引擎的原因。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4253 | 0kx-C：快駭程式的背包與商店詳情有說明；等級、價錢、合法性取最低一級，背包與「賣」分頁的等級來源認得快駭。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4254 | 0kx-C：戰敗事件演完或演到一半時，委託會失敗的說明寫明收回與留下的；不失敗照舊；「回退時留下的」含性經歷與記憶。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4255 | 0kx-C：戰敗與戰鬥結算的地點標籤沒有副本時用核心的 `report.where` 答案。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4256 | 0kx-C：感載飄字負數寫「−N」、正數「+N」，不出現「+-N」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4257 | 0ky-A：**正式包戰敗事件 `df_arrest_hizakura` 第二段的收下禮物／簽契約／付罰金、`df_polluted_blacklace` 與 `df_polluted_deep` 第二段的三個選項、`df_lab_sanatorium` 第二段的四個選項、`df_exam_guestroom` 的「起床」，每一格結果都帶 `time 6`；劫囚、各事件第一段與 `df_duel_hiiragi` 不帶**。 | 0ky-A；dev/work/0ky-A.md | `tools/import/tests/test_0ky_a.py`、`engine/tests/features/0ky-a-defeat-time.test.ts`。（改到 4245：`df_arrest_hizakura` 的 time 由兩個 6 變四個 6，`0kx-a-defeat.test.ts` 的斷言同步改成 `[6, 6, 6, 6]`；其他 time 數字不變。） |
+| 4258 | 0kz：串流正文寫完之後，顯示它的視窗仍畫完整正文：即時正文被收掉、字存進報告的 narration 時，LogLiveText（show-text）、任務結果卡、事件結果卡、戰利品、略過場景的結果改畫存好的那一份，不退回結算句或摘要；寫作中、寫完、停掉、重寫、沒寫成、被收回各狀態都有對的畫面。自己另外畫存好正文的畫面（成人戰報、戰敗開頭、戰鬥回合小段）用 live-only，不重複。 | 0kz；dev/work/0kz.md | `ui/tests/fixui/0kz-live-text-stays.test.ts` |
+| 4259 | 0ky-B：**`attack.hit` 的處理函式設 `out.negate` 時可以給 `out.negateLine = { text, tag?, data? }`：核心把它寫在命中那一拍後面，取代通用句「X 擋下了這一擊，沒有受到傷害。」；`tag` 沒寫是 `damage`；`data` 疊在 `target`、`type`、`amount: 0`、`negated: true`（與 `negated_by`）後面；好幾個處理函式都給時最後一個算數；沒給照舊是通用句**。 | 0ky-B；dev/work/0ky-B.md | `engine/tests/core/0ky-b.test.ts`「一」。 |
+| 4260 | 0ky-B：**被擋下的一擊不算要害：超過迴避很多也寫「命中。」、標籤 `hit`、`CheckRoll.degree` 是 `success`、`AttackResult.crit` 是 false、傷害骰不多擲要害那一顆、不重創；自然 20 照寫「自然 20！」；問 `attack.hit` 之前就擋下的（誘餌），掛點拿到的 `roll.crit` 已經是 false**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「一」。 |
+| 4261 | 0ky-B：**干擾武器（`jam` 特性）命中：紀錄是「命中。」接「<目標> 的<類>構裝被干擾，停用一個回合。」（標籤 `jam`，`data` 帶 `slot`、`by`、`negated`；兩類以上寫成一句「武器、防護構裝」、多帶 `slots`；`jam_turns` 大於 1 寫「停用 N 個回合」），不出現「要害！」「擋下了這一擊」；沒打中照舊；效果 `net.jam` 照舊自己記那一句**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「一之二」。 |
+| 4262 | 0ky-B：**紀錄的動詞（`strikeVerb`）：武器有 `melee` 特性或最遠射程 ≤ 2 寫「攻擊」，其餘「射擊」；打人與打無人機都一樣，`opts.label` 優先；規則、AI、特效不看它；正式包裡不帶 `melee` 而寫「攻擊」的只有 `neural_melee`、`whip`**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「二」。 |
+| 4263 | 0ky-B：**同名的敵人由核心編號：`setupBattle`（`unit.ready` 之後、開場的每一拍之前）與 `run.callIn`（`unit.ready` 之後、`call_in` 那一拍之前）各叫一次 `markSameNames`：只看敵方，名字（去掉編號）相同的有兩個以上時，照 id 的自然順序給甲、乙……癸，之後用 11、12；名字是「名字 編號」、編號在 `nameMark`；已有編號的保留、撞號的後面重編、倒下退出的也算、叫幾次都一樣；增援讓原本單獨的同名敵人補上「甲」；我方不編；讀檔不重編（舊存檔沒編號的照舊）**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「三」。 |
+| 4264 | 0ky-B：**功能換顯示名字時接回編號：雙形象 `formFor` 回的名字是「形象名 編號」（`unitFormView.current` 也是）；俘虜的候選 `name` 是戰鬥裡帶編號的名字、`base` 是編號前的名字（只有帶編號的人有），處置事件生成的人（`gen.kind: 'captive'`）用 `base`；把整場對手收成一句的地方（報告摘要 `endBattle`／`abortBattle`、給 AI 的 `battleLineup`、媒體紀錄的標題）用編號前的名字、同名的只寫一次（「和打手、保全」「保全 ×3」）**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「三」「三之二」；`tests/repro/replay.test.ts`（`m5-media.json`）。 |
+| 4265 | 0la-B：0la-B-1 分段委託進行中，寫正文與判定的請求（here 區塊）多一行「委託進度」：共幾段與段名、現在第幾段與這一段的目標和做到沒有、已做完的段名、後面還剩的段名（最後一段寫「後面沒有了，這是最後一段」）；一段做完、下一段還沒開始時寫「第 N 段還沒開始」並列出已做完與後面還剩的；全部做完寫「N 段都做完了」；現實、內海、輿論面都有，沒有進行中的委託沒有這一行；只補事實，提示詞的規則段落沒有新增。 | 0la-B；dev/work/0la-B.md | `engine/tests/shell/0la-b-run-progress.test.ts` |
+| 4266 | 0la-A：下一段和上一段同一張地圖、同一張開圖的圖頁：從上一段做完時站的那一格接著走，不從這一條路的入口開始；選路之前的預覽 `from` 就是那一格；進那一段的日誌寫「接著上一段做完的地方走，不必從入口重新進來。」 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4267 | 0la-A：前面的段打倒的守衛不再出現：一段做完時打倒的 G 記進 `Run.cleared`（地圖 id → 圖頁 → G）；後面的段那幾個 G 不放人，這一段的守備換到同一層下一個沒清過的 G（日誌寫守備在哪）；都清過了就不放（日誌寫「這一段沒有新的守備」），打倒守衛的段走到 ★ 就做完。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4268 | 0la-A：接著走時開過的門照開（`Run.doors` 照舊寫回），沒開過的照舊鎖著。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4269 | 0la-A：換了地圖從入口開始；隔一段再回到前面的地圖也從入口開始，但那張地圖上打倒過的守衛照樣不出現。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4270 | 0la-A：同一張地圖、不同的開圖圖頁算換了地方：從新圖頁的入口開始；再下一段還是同一張圖頁就接著走。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4271 | 0la-A：同一段裡從撤離點離開再進（replay）從這一條路的入口開始；前面的段打倒的守衛照樣不出現。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4272 | 0la-A：存檔來回之後照樣接著走（`Run.cleared`、`Run.last_pos` 跟著存檔走）。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4273 | 0la-A：新的一件委託不繼承：新的 `Run` 沒有 `cleared`、`last_pos`，第 1 段從入口開始、守衛照放在資料寫的崗位。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4274 | 0la-A：接著走時這一段的目標一進來就已經成立：選完路就接里程碑，不必再走一步。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4275 | 0la-A：T 的「拿取」只在這一段的目標是拿東西、而且是要拿的那個 T 上列出來（地圖實例 `ext.take`）；打倒守衛、走到、擲骰的段 T 上沒有「拿取」，`useAt('take')` 丟「這一格沒有「拿取」可以做。」；擲骰的格子只留擲骰（`checkGoal`）。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4276 | 0la-A：正式包押金第 2、3 段都在小辦公室：第 3 段從第 2 段做完的地方接著走；保險櫃上沒有「拿取」，只有擲骰，擲過就做完（不依賴第 1 段在哪張圖）。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4277 | 0la-C：`tools/import/commission_maps.json` 列的每一段，正式包裡的現實面就是表上的圖與圖頁、和上一個現實段不是同一張圖頁；圖頁上有那一段需要的標記（每條分支的入口是 E、有遭遇時有守衛崗位 G、reach 目標標記在這張圖上，最後一段護送的終點是 X）。十件單圖護送（蜜糖會、女僕公會、野薔薇、千早、瑪拉、夢露、沈棠、拖車、第二劑、雅各）的每一個現實段都和前一個現實段不同圖頁。 | 0la-C；dev/work/0la-c.md | `engine/tests/data/0la-c-commission-maps.test.ts`。 |
+| 4278 | 0la-C：沒列在表上的段維持原樣：押金（fx_lian_c_1a）第 1 段在倉庫、第 2、3 段在小辦公室，上門的目標在 T2、收走的檢定在保險櫃 T1，門禁密碼的連動還指小辦公室的主管室。 | 0la-C；dev/work/0la-c.md | 同上。 |
+| 4279 | 0la-D：用類型生成的委託：相鄰兩個現實面的階段不落在同一張地圖的同一張圖頁。先換層（同一張地圖別層放得下的圖頁），沒有別層就換一張 fits 含這個類型的地圖，都換不了退回原來的（不報錯）；換上的圖頁一樣有入口、保全崗、（最後一個階段）決定性的目標標記；沒有撞到的委託和以前一模一樣，同一個種子永遠同一個結果。 | 0la-D；dev/work/0la-d.md | `engine/tests/features/0la-d-gen-place.test.ts`。 |

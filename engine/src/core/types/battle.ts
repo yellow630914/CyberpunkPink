@@ -299,7 +299,13 @@ export interface BattleUnit {
   side: BattleSide
   /** 站在第幾格（1～4）；0 是不在場上（在後方排隊、倒下、退出） */
   slot: number
+  /** 紀錄、敵卡、選項上的名字。同一場裡同名的敵人已經接上編號（「保全 甲」；nameMark） */
   name: string
+  /**
+   * 同名敵人的編號（0ky-B；dev/adr/0132）：同一場裡名字相同的敵人有兩個以上時，開打或增援進來那一刻核心給的（甲、乙、丙……），name 的結尾已經接上「 甲」。
+   * 編了就不再改（讀檔不重編）；沒有同名的人沒有這一欄。功能換掉顯示的名字時用 markedName 接回去，要編號前的名字用 unitBaseName
+   */
+  nameMark?: string
   /** 對到 state.actors 的角色（主角、夥伴、名冊上的人）。戰鬥結束時三條軌寫回他身上 */
   actor?: ActorId
   /** 對到敵人資料的 id（內容種類 enemy） */

@@ -190,6 +190,12 @@ describe('0ke-C 3：內海面的原因照實說', () => {
     expect(netBlock(g)).toMatch(/壞了/)
   })
 
+  it('有期限、還沒到期的鎖（臨檢、合約逾期）不是授權鎖：寫暫時鎖住、約幾小時後解開（0kx-B）', () => {
+    const g = soloPc((c) => { brain(c).off = { why: 'lock', until: 10 ** 9 } })
+    expect(netBlock(g)).toMatch(/暫時鎖住了（約 \d+ 小時後解開）/)
+    expect(netBlock(g)).not.toMatch(/授權/)
+  })
+
   it('有期限的鎖到期了就不算（走休養或可用）', () => {
     const g = soloPc((c) => { brain(c).off = { why: 'lock', until: 1 } })
     expect(netBlock(g)).toBeNull()

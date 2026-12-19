@@ -93,6 +93,17 @@ const ROOM = {
   spots: [{ id: '!1', at: [3, 1], cover: 'dense' }, { id: '!2', at: [3, 3], cover: 'medium' }],
 }
 
+/** 小房間的第 n 層（版面一樣；遭遇點在同一張地圖裡不重號，版面上的數字與 spots 的 id 照層往後編：第 2 層是 !3、!4）。 */
+function roomPage(n: number): Rec {
+  const a = String(n * 2 - 1)
+  const b = String(n * 2)
+  return {
+    ...ROOM, id: `room_${n}`, name: `密談的小房間（第 ${n} 層）`,
+    layout: ROOM.layout.map((row) => row.replace('1', a).replace('2', b)),
+    spots: [{ id: `!${a}`, at: [3, 1], cover: 'dense' }, { id: `!${b}`, at: [3, 3], cover: 'medium' }],
+  }
+}
+
 // ---- 基本資料 ----
 
 const SKILLS = [
@@ -247,7 +258,9 @@ export function testWorld(): ContentPack {
         street('tw_gate', '閘門', []),
         street('tw_yard', '院子', [['F1', '院子站']]),
         { id: 'tw_office', kind: 'office_small', size: [9, 9], sheets: [OFFICE] },
-        { id: 'tw_room', kind: 'room', size: [9, 5], fits: ['t_tw_hit', 't_tw_steal'], sheets: [ROOM] },
+        // 三張同樣版面的圖頁：照類型生成的委託第 n 個現實面的階段用第 n 張（fixer/gen.ts 的 sheetsFor），每一段換一層、從入口開始、守衛照放
+        // （0la-A：同一張圖、同一層的下一段接著上一段走、打倒的守衛不再出現；單層的小房間只有一個崗，後面的段就沒有守衛了）
+        { id: 'tw_room', kind: 'room', size: [9, 5], fits: ['t_tw_hit', 't_tw_steal'], sheets: [ROOM, roomPage(2), roomPage(3)] },
       ] as unknown as Rec[],
       // world
       facility_type: [{ id: 'fac_shop', name: '商店' }, { id: 'fac_dock', name: '碼頭' }, { id: 'fac_station', name: '車站' }, { id: 'fac_home', name: '住處' }],

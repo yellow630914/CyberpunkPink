@@ -150,9 +150,67 @@ export function copyId(table: FieldTable | undefined, id: string, taken: Readonl
   return `${base}_copy`
 }
 
-/** 按「複製一份」：整筆複製（深拷貝），id 換成新的、不和 taken 重複。 */
+/** 傳奇與終章的前綴：這兩種旗標是世界旗標，誰的結局都可以寫、別的線會讀，複製任務線時不換名字（DATA 14.7）。 */
+const WORLD_FLAG_PREFIXES = ['lg_', 'end_'] as const
+
+/** 任務線 id 開頭的前綴（`oth_tower4` 的 `oth_`）；沒有就是空字串。 */
+const idPrefixOf = (id: string): string => /^[a-z0-9]+_/.exec(id)?.[0] ?? ''
+
+/** 一個旗標名換到新的任務線底下：原本是線自己的 id 開頭就換前面那段；否則掛在新 id 後面（去掉同一條線的前綴）。 */
+function questFlagName(flag: string, oldId: string, newId: string): string {
+  if (flag === oldId || flag.startsWith(`${oldId}_`)) return `${newId}${flag.slice(oldId.length)}`
+  const prefix = idPrefixOf(oldId)
+  return `${newId}_${prefix !== '' && flag.startsWith(prefix) ? flag.slice(prefix.length) : flag}`
+}
+
+/** 一棵資料裡所有 `set_flags` 寫出來的旗標名（任務點、選項、extra、結局、期限到了都是同一個鍵）。 */
+function writtenFlags(node: unknown, out: Set<string>): void {
+  if (Array.isArray(node)) return void node.forEach((x) => writtenFlags(x, out))
+  if (!isRecord(node)) return
+  for (const [key, v] of Object.entries(node)) {
+    if (key === 'set_flags' && Array.isArray(v)) {
+      for (const f of v) if (typeof f === 'string') out.add(f)
+    } else writtenFlags(v, out)
+  }
+}
+
+/** 整棵資料裡，字串剛好等於某個舊旗標名的換成新的（其他的字原樣：旗標名是一整個識別字，不會是別的字的一部分）。 */
+function renameStrings(node: unknown, map: ReadonlyMap<string, string>): unknown {
+  if (typeof node === 'string') return map.get(node) ?? node
+  if (Array.isArray(node)) return node.map((x) => renameStrings(x, map))
+  if (!isRecord(node)) return node
+  return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, renameStrings(v, map)]))
+}
+
+/**
+ * 複製一條任務線時，它自己寫出來的旗標（set_flags）換成新線自己的名字，讀這些旗標的地方（requires、wait_for、exclusive……）跟著換。
+ * 不換就會和原版共用同一組旗標：接了原版、走完第 1 點，副本也一起跳到第 2 點（0kx-A；r41）。
+ * 別的線、事件、世界寫的旗標（只讀不寫的）與傳奇世界旗標（lg_、end_）原樣不動。
+ */
+export function renameQuestFlags(entry: ContentEntry, oldId: string, newId: string): ContentEntry {
+  const own = new Set<string>()
+  writtenFlags(entry, own)
+  const map = new Map<string, string>()
+  const used = new Set<string>(own)
+  for (const f of [...own].sort()) {
+    if (WORLD_FLAG_PREFIXES.some((p) => f.startsWith(p))) continue
+    let name = questFlagName(f, oldId, newId)
+    for (let n = 2; used.has(name) && name !== f; n++) name = `${questFlagName(f, oldId, newId)}_${n}`
+    if (name === f) continue
+    used.add(name)
+    map.set(f, name)
+  }
+  return map.size === 0 ? entry : (renameStrings(entry, map) as ContentEntry)
+}
+
+/**
+ * 按「複製一份」：整筆複製（深拷貝），id 換成新的、不和 taken 重複。
+ * 任務線（table.kind 是 quest）另外把自己寫的旗標換成新 id 底下的名字（renameQuestFlags），副本才有自己的旗標。
+ */
 export function copyEntry(table: FieldTable | undefined, entry: ContentEntry, taken: ReadonlySet<string>): ContentEntry {
-  return { ...(clone(entry) as ContentEntry), id: copyId(table, entry.id, taken) }
+  const id = copyId(table, entry.id, taken)
+  const copy = { ...(clone(entry) as ContentEntry), id }
+  return table?.kind === 'quest' ? { ...renameQuestFlags(copy, entry.id, id), id } : copy
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

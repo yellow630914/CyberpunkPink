@@ -155,7 +155,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
         </section>
         <section v-if="questRows.length" class="panel cut pad" data-quests>
           <p class="h">任務</p>
-          <p v-for="(m, i) in questRows" :key="i" class="ln" :data-quest="m.quest"><span class="tag" :class="{ warn: m.status === 'urgent' }">{{ m.role === 'start' ? '開頭' : '回報' }}</span> {{ m.title }}</p>
+          <p v-for="(m, i) in questRows" :key="i" class="ln" :data-quest="m.quest"><span class="tag" :class="{ warn: m.status === 'urgent' }">{{ m.role === 'start' ? '開頭' : '接著' }}</span> {{ m.title }}</p>
         </section>
         <section v-if="entries.length" class="panel cut pad" data-entries>
           <p class="h">這一層的入口</p>

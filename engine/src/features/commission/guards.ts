@@ -5,11 +5,14 @@
 //   ② 還有人、而且版面上另有帶巡邏路線（sheet.def.patrols[].guard）的 G（詞條那一組佔掉的不算），第二個人去那裡；
 //   ③ 其餘的人和崗位上的站在一起（count 加上去）。
 // 開地圖（run.ts 的 planMeat）與選路時的地圖預覽（view.ts 的 preview）用同一份分站，位置與人數不會對不上。
+// 同一張地圖接著走（0la-A；resume.ts）：前面的段打倒過的崗位、和人接著走時腳下那一格的崗位不放人（blockedPosts）；
+// ① 的崗位被佔掉時換到版面上下一個空的 G（pickPost），一個空的都沒有就這一段不放主遭遇；②、詞條那一組也跳過這些崗位。
 
 import type { GameState, Kernel, MarkerDef, UnitRef } from '../../core'
 import type { Sheet } from '../../core'
 import type { CommissionEntry, FaceDef, Rank, Run } from './model'
 import { effectsFor, encounterAfter, encounterPoints, isLast, scaleEncounter } from './model'
+import { resumeCell, resumeOf } from './resume'
 
 type NameKernel = Pick<Kernel, 'content'>
 
@@ -78,6 +81,40 @@ export function standNear(sheet: Sheet, at: readonly [number, number]): [number,
 /** 這一個 G 照路線巡邏嗎（版面的 patrols 有寫它）。 */
 export const patrolsAt = (sheet: Sheet, id: string): boolean => (sheet.def.patrols ?? []).some((p) => p.guard === id)
 
+/**
+ * 這一段在這一張圖頁上不能放人的崗位（0la-A）：前面的段在同一張地圖、同一張圖頁打倒過的 G（Run.cleared），
+ * 加上這一段接著上一段走時人腳下那一格的 G（resume.ts；人換站到旁邊的格子時看換過的那一格）。sheet 是這一段開圖的圖頁。
+ */
+export function blockedPosts(run: Pick<Run, 'cleared' | 'last_pos' | 'stage'>, face: Pick<FaceDef, 'map'>, sheet: Sheet): Set<string> {
+  const out = new Set<string>()
+  if (!isText(face.map)) return out
+  for (const id of run.cleared?.[face.map]?.[sheet.def.id] ?? []) out.add(id)
+  const p = resumeOf(run, face, sheet.def.id)
+  const at = p && p.sheet === sheet.def.id ? resumeCell(sheet, p.at) : null
+  const m = at ? sheet.markerAt(at[0], at[1]) : undefined
+  if (m?.mark === 'G') out.add(m.id)
+  return out
+}
+
+/** 這一段的崗位（pickPost 的結果）：want 是資料寫的（post，沒寫是版面上第一個 G），post 是真的放人的（被佔掉時換的；沒有空的是 undefined）。 */
+export interface PostPick {
+  want: MarkerDef | undefined
+  post: MarkerDef | undefined
+  blocked: Set<string>
+}
+
+/**
+ * 這一段的崗位：資料寫的那一個（post，沒寫是版面上第一個 G）沒被佔掉就是它；被佔掉（blockedPosts）就換版面上下一個空的 G；一個都沒有是 undefined。
+ * 開地圖（planGuards）與 ★（goal.ts 的 postOf）用同一個。
+ */
+export function pickPost(run: Pick<Run, 'cleared' | 'last_pos' | 'stage'>, face: Pick<FaceDef, 'map' | 'post'>, sheet: Sheet): PostPick {
+  const cells = sheet.def.cells ?? []
+  const want = face.post !== undefined ? sheet.marker(face.post) : cells.find((c) => c.mark === 'G')
+  const blocked = blockedPosts(run, face, sheet)
+  if (!want || !blocked.has(want.id)) return { want, post: want, blocked }
+  return { want, post: cells.find((c) => c.mark === 'G' && !blocked.has(c.id)), blocked }
+}
+
 export interface GuardPlan {
   guards: Record<string, GuardGroup>
   /** 這一段的崗位（face.post，沒寫是版面上第一個 G）；版面沒有 G 是 undefined */
@@ -96,6 +133,11 @@ export interface GuardPlan {
   extraCut: number
   /** 最後一段、目標是動手的檢定：主遭遇不放 */
   noMain: boolean
+  /**
+   * 崗位被佔掉的情形（0la-A）：moved 是資料寫的崗位被前面的段打倒過（或人站在上面），這一段的人換到 post；
+   * gone 是沒有空的崗位，這一段的主遭遇（與事件多的人）不放。沒被佔掉沒有這個欄位。
+   */
+  taken?: 'moved' | 'gone'
 }
 
 /**
@@ -107,7 +149,8 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
   const n = run.stage
   const fx = effectsFor(run, n)
   const cells = sheet.def.cells ?? []
-  const post = face.post !== undefined ? sheet.marker(face.post) : cells.find((c) => c.mark === 'G')
+  // 崗位：前面的段打倒過的、人腳下的不放人（0la-A），換下一個空的 G
+  const { want, post, blocked } = pickPost(run, face, sheet)
   const noMain = isDecisiveCheck(run, face)
   const base = noMain ? [] : encounterAfter((face.encounter ?? []) as Rank[], fx)
   // 目標勢力對你的敵對值到了「找麻煩」：有守備的階段多幾個雜兵（遭遇預算 +N 點；沒有守備的階段不加）
@@ -119,12 +162,12 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
   const scaled = scaleEncounter(wanted, noMain ? encounterPoints(fx.plus.map((p) => p.rank)) : encounterPoints((face.encounter ?? []) as Rank[]), squad)
   const refs = scaled.foes.map((f, i) => foeRef(def, n, grade, f.rank, i + 1, i === 0 && !noMain ? face.attached as unknown[] | undefined : undefined, f.faction ?? def.target_faction))
   // 詞條多一場遭遇：放在第二個保全崗（不是放這一段遭遇的那一個）；版面沒有第二個 G 就不放；同樣照人數縮減
-  const second = fx.extra ? cells.find((c) => c.mark === 'G' && c.id !== post?.id) : undefined
+  const second = fx.extra ? cells.find((c) => c.mark === 'G' && c.id !== post?.id && !blocked.has(c.id)) : undefined
   const guards: Record<string, GuardGroup> = {}
   if (post && refs.length > 0) {
     const text = mainGuardText(k, def, face)
     // 第二個人去另一個有巡邏路線的 G（詞條那一組佔掉的不算），其餘站崗位
-    const other = refs.length >= 2 ? cells.find((c) => c.mark === 'G' && c.id !== post.id && c.id !== second?.id && patrolsAt(sheet, c.id)) : undefined
+    const other = refs.length >= 2 ? cells.find((c) => c.mark === 'G' && c.id !== post.id && c.id !== second?.id && !blocked.has(c.id) && patrolsAt(sheet, c.id)) : undefined
     guards.main = {
       foes: refs, faction: def.target_faction, ...text,
       members: other ? [{ post: post.id, count: refs.length - 1 }, { post: other.id, count: 1 }] : [{ post: post.id, count: refs.length }],
@@ -140,5 +183,7 @@ export function planGuards(k: NameKernel, state: GameState, run: Run, face: Face
       members: [{ post: second.id, count: extra.foes.length }],
     }
   }
-  return { guards, post, second, base, ranks, wanted: wanted.length, placed: refs.length, squad, budget: scaled.budget, extraCut, noMain }
+  // 這一段本來要放人（主遭遇或事件多的人）、而資料寫的崗位被佔掉了，才算（沒有人要放的段不提）
+  const taken = want && post !== want && (ranks.length > 0 || fx.plus.length > 0) ? (post ? 'moved' as const : 'gone' as const) : undefined
+  return { guards, post, second, base, ranks, wanted: wanted.length, placed: refs.length, squad, budget: scaled.budget, extraCut, noMain, ...(taken ? { taken } : {}) }
 }

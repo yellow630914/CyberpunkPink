@@ -19,7 +19,7 @@ import { contactAct, contactView, exploreFeature, guardView, unlock, unlockBlock
 import { QUEST_ACTIVITY, acceptIntro, actNode, introView, placeOfState, questMarkers, windowView } from '../../src/features/quest'
 import { arrive } from '../../src/features/world'
 import type { GridKernel } from '../../src/core'
-import { fightOut, walkTo } from '../../src/testkit'
+import { fightOut, markerAt, walkTo } from '../../src/testkit'
 
 type Rec = Record<string, any>
 vi.setConfig({ testTimeout: 180_000 })
@@ -232,13 +232,17 @@ describe('0i8 憑證跨階段', () => {
     enterStage(g)
     clearEvents(g)
     // 第 1 段：走到憑證點 K1 拿憑證（途中碰到守衛就打）
-    for (let i = 0; i < 3; i++) {
-      try { walkTo(g, 'K1'); break } catch { engageCard(g); if (g.battle) await fightOut(g); clearEvents(g) }
+    // 0la-C：第 1 段換成倉庫之後，路上的守衛不再讓 walkTo 丟錯（走到一半跳遭遇卡就停下來）：每趟走完處理卡與戰鬥，到了 K1 才停
+    for (let i = 0; i < 8; i++) {
+      try { walkTo(g, 'K1') } catch { /* 被擋下：下面處理遭遇卡再走 */ }
+      clearEvents(g)
+      engageCard(g)
+      if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')
+      clearEvents(g)
+      const [kx, ky] = markerAt(g, 'K1')
+      const at = g.state.maps.at
+      if (at && at.x === kx && at.y === ky) break
     }
-    clearEvents(g)
-    engageCard(g)
-    if (g.battle) expect((await fightOut(g))?.outcome).toBe('win')
-    clearEvents(g)
     g.commit(exploreFeature.useHere(g.k as unknown as GridKernel, g.state, 'key'))
     const inst = g.state.maps.instances[readRun(g.state)!.map!]!
     expect((inst.ext as Rec).keys).toEqual(['K1'])
