@@ -196,7 +196,7 @@ export interface ArchiveRow {
  * 封存的紀錄（引擎 logArchive().entries，舊到新）→ 畫出來的列（新的在前，和 log 同一個順序）。
  * 過濾與完整的日誌一樣（LOG_HIDDEN_ACTIONS）；地點的名字由 placeName 換（和日誌共用）；字原樣，不改寫、不篩選。
  */
-export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc: LogArchiveEntry['location']) => string, after?: LogArchiveEntry['location']): ArchiveRow[] {
+export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc: LogArchiveEntry['location']) => string, after?: LogArchiveEntry['location'], show: (e: LogArchiveEntry) => boolean = (e) => !logHidden(e)): ArchiveRow[] {
   const out: ArchiveRow[] = []
   // 開場白（0cw／0dl）：有正文的那一則 covers 列的幾則不另畫，它們的摘要接在那一則的摘要後面（照時間順序；沒有正文的那一則 covers 不算）
   const coveredBy = new Map<string, string>()
@@ -209,7 +209,7 @@ export function archiveRows(entries: readonly LogArchiveEntry[], placeName: (loc
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i]!
     if (coveredBy.has(e.id)) continue
-    if (logHidden(e)) continue
+    if (!show(e)) continue
     // 報告的 location 是動身前的位置（DATA 任務點「走進」的定義）；封存的紀錄沒有變更列表，「做完之後在哪」看下一則動身前的位置（最後一則看 after：下一份完整報告的 location，沒給就用自己的）
     const loc = i + 1 < entries.length ? entries[i + 1]!.location : (after ?? e.location)
     const paras = e.text ? e.text.split(/\n+/).filter((x) => x.trim() !== '') : []

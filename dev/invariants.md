@@ -5777,3 +5777,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4300 | 0lc-A：`awayFromEntries`：入口拿掉每個目標都貼著的（2 格以內）、目標拿掉貼著留下來的入口的；兩個入口各貼著一個目標時以第一個入口為準；拿完是空的照舊。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
 | 4301 | 0lc-A：生成的委託，決定性的一步是走到某個地方時，最後一段每一條路的入口離目標超過 2 格（撤離點貼著入口的圖頁不放最後一段，有別的放得下時）；正式包每一位中間人生成的委託沒有一段回到用過的圖頁。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
 | 4302 | 0lc-A：正式包寫好的委託：最後一段走到撤離點的，每一條路的入口離它超過 2 格；例外只有 rg_justice_c_bring、fx_chihaya_c_3、rg_either_c_escort（理由見第二節）。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4303 | 0ld：日誌分層是顯示時才算：`tierOf` 只依 action 與引擎的正文狀態，不寫進報告與存檔。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4304 | 0ld：正文狀態修正：written → 4、writing → 3、missing 與 off（AI 關或寫失敗）→ 4；照設計不寫字（quiet／none）的預設 3 降成 2。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4305 | 0ld：固定第 4 層的 action（bill.due、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4306 | 0ld：出現過的正式 action 都有登記預設層；沒登記的回 2 並標 listed = false。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4307 | 0ld：設定「日誌顯示範圍」預設 1 時，日誌與封存的紀錄顯示與否都等於原本的 `!logHidden`；調高只會變少，LOG_HIDDEN_ACTIONS 永遠藏。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
