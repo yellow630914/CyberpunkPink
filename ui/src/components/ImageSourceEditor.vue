@@ -289,7 +289,7 @@ const customized = (s: ImageSource): boolean => !!s.negative || !!s.sizes || !!s
 
     <p class="sgrp">自動畫圖<Hint>自動畫圖會花你的錢或算力，所以預設全關。讀檔之後上次沒畫完的工作會暫停，不會自己續跑。</Hint></p>
     <div class="grid2">
-      <div class="srow"><span class="nm2">第一次和 NPC 產生關係時，自動畫他的立繪<Hint>認識、雇用、入隊、店主、俘虜：這個人第一次出現在人際關係裡的那一則紀錄。主角不畫、已經有立繪的不畫。自動畫立繪開著而 NPC 的性別變了時，會自己重畫一張新的（舊的退成舊版）。</Hint></span>
+      <div class="srow"><span class="nm2">第一次和 NPC 產生關係時，自動畫對方的立繪<Hint>認識、雇用、入隊、店主、俘虜：這個人第一次出現在人際關係裡的那一則紀錄。主角不畫、已經有立繪的不畫。自動畫立繪開著而 NPC 的性別變了時，會自己重畫一張新的（舊的退成舊版）。</Hint></span>
         <button type="button" class="switch" role="switch" :aria-checked="set.auto.portrait" aria-label="自動畫立繪" :class="{ on: set.auto.portrait }" data-auto-portrait @click="setAuto({ portrait: !set.auto.portrait })" /></div>
       <div class="srow"><span class="nm2">紀錄的插圖<Hint>關／只畫成人場景／每一則：正文第一次寫完才畫（重寫不畫）；已經有圖、正在畫、AI 全關、分鏡的文字來源沒設定好、成人場景沒有成人的生圖服務時，安靜地不畫。續寫之後只補續寫的段落。日誌的「插圖」按鈕照同樣的張數，不另外問。</Hint></span>
         <select class="inp" :value="set.auto.scenes" aria-label="自動插圖" data-auto-scenes @change="setAuto({ scenes: val($event) as AutoScenes })">

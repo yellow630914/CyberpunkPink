@@ -28,7 +28,7 @@ async function doBook() {
       <h3>化妝室</h3>
       <p v-for="(l, i) in lines" :key="i" class="ln" data-room-line>{{ l }}</p>
       <div v-if="book" class="opt" data-book-row>
-        <span class="grow"><b>{{ book.name }}</b><small>贊助人在場：花一個探索回合讓他點一個私人的要求。</small><small v-if="book.block" class="why" data-book-why>{{ book.block }}</small></span>
+        <span class="grow"><b>{{ book.name }}</b><small>贊助人在場：花一個探索回合讓對方點一個私人的要求。</small><small v-if="book.block" class="why" data-book-why>{{ book.block }}</small></span>
         <ReasonButton sm pri :reason="book.block" data-book @go="doBook">{{ book.name }}</ReasonButton>
       </div>
       <div class="go"><button type="button" class="btn sm pri" data-room-close @click="emit('close')">回到舞台</button></div>

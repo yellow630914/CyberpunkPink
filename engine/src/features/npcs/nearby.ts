@@ -44,7 +44,7 @@ export interface NearbyPerson {
   rel?: { id: string; name: string } | null
 }
 
-export const NO_ACTION_WHY = '現在沒有可以和他做的事。'
+export const NO_ACTION_WHY = '現在沒有可以和對方做的事。'
 
 /** 活動小字（有符合的規則才有這個欄位）。 */
 function doingPart(k: Kernel, state: GameState, p: { id: string; role?: string; ref?: string }): { doing?: string } {

@@ -328,10 +328,10 @@ describe('M7-ai-wiring-b 補的邊界（cpp-feature）', () => {
     expect(row).toContain('他叫你「小不點」')
   })
 
-  it('npc_act：不認識的人、查不到的人 input 是 null；認識之後有四段', () => {
+  it('npc_act：查不到的人 input 是 null；不認識但查得到的人也有四段（0lc-B：互動的起手才認識他）；認識之後一樣有四段', () => {
     const { game } = makeCityGame()
     const def = game.k.forms.get('npc_act')!
-    expect(def.input(game.state, { npc: FRIEND })).toBeNull()
+    expect(def.input(game.state, { npc: FRIEND })!.sections.map((s) => s[0])).toEqual(['cast', 'goal', 'outcomes', 'dice'])
     expect(def.input(game.state, { npc: 'nobody' })).toBeNull()
     expect(def.input(game.state, {})).toBeNull()
     game.commit(meetNpc(game.k, game.state, FRIEND))

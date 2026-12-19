@@ -131,7 +131,7 @@ export function hireOptions(k: Kernel, state: GameState, job: Job, face: AuxFace
   const fee = feeOf(k, state, actor)
   out.push({
     way: 'pay', name: HIRE_NAME.pay, price: fee > 0 ? { cash: fee } : {}, chance: 100, roll: null,
-    cost: fee > 0 ? `付他的出場費 ${formatAmount(fee)} 現金。` : `${name}拿分紅，不收出場費；做完之後分一份。`,
+    cost: fee > 0 ? `付對方的出場費 ${formatAmount(fee)} 現金。` : `${name}拿分紅，不收出場費；做完之後分一份。`,
     block: first(fee > state.money.cash ? `出場費要 ${formatAmount(fee)} 現金，你現在只有 ${formatAmount(state.money.cash)}。` : null),
   })
 
@@ -139,14 +139,14 @@ export function hireOptions(k: Kernel, state: GameState, job: Job, face: AuxFace
     const size = Object.hasOwn(state.actors, actor) ? favorHeld(k, state, actor) : null
     out.push({
       way: 'use_favor', name: HIRE_NAME.use_favor, price: size ? { favor: { kind: 'used', who: actor, size } } : {}, chance: 100, roll: null,
-      cost: size ? `用掉${name}欠你的一個${FAVOR_SIZE_NAME[size]}人情；用掉的不會退。` : '用掉一個他欠你的小人情。',
+      cost: size ? `用掉${name}欠你的一個${FAVOR_SIZE_NAME[size]}人情；用掉的不會退。` : '用掉一個對方欠你的小人情。',
       block: first(size ? null : `${name}沒有欠你人情，沒有可以用掉的。`),
     })
   }
   if (k.effects.has('owed')) {
     out.push({
       way: 'owe_favor', name: HIRE_NAME.owe_favor, price: { favor: { kind: 'owed', who: actor, size: 'small' } }, chance: 100, roll: null,
-      cost: `${name}答應，但你欠他一個小人情。`, block: first(null),
+      cost: `${name}答應，但你欠對方一個小人情。`, block: first(null),
     })
   }
 
@@ -157,7 +157,7 @@ export function hireOptions(k: Kernel, state: GameState, job: Job, face: AuxFace
     out.push({
       way: 'bond', name: HIRE_NAME.bond, price: {}, chance: roll ? chanceOf(roll) : 100, roll,
       cost: auto ? `${name}信得過你（忠誠 ${loyalty}），不用擲，也沒有代價。` : `擲交涉（魅力）對 DC ${roll!.dc}；失敗的話${name}這一件不肯，這個辦法不能再用。`,
-      block: first(job.bond_failed.includes(actor) ? `你已經試過靠交情請${name}了，他這一件不肯，只能換別的辦法。` : null),
+      block: first(job.bond_failed.includes(actor) ? `你已經試過靠交情請${name}了，對方這一件不肯，只能換別的辦法。` : null),
     })
   }
   return out
@@ -176,7 +176,7 @@ export function borrowOption(k: Kernel, state: GameState, job: Job, face: AuxFac
   const general = faceBlocks(k, state, job, face)
   return {
     way: 'borrow', name: HIRE_NAME.borrow, price: { cash: price }, chance: 100, roll: null,
-    cost: `向中間人借一位等級 ${gradeOf(job.commission)} 的行者，付 ${formatAmount(price)} 現金（出場費的 ${fixerRules(k).borrow_mult} 倍）；他只有基本功，沒有分量修正，做完就走。`,
+    cost: `向中間人借一位等級 ${gradeOf(job.commission)} 的行者，付 ${formatAmount(price)} 現金（出場費的 ${fixerRules(k).borrow_mult} 倍）；對方只有基本功，沒有分量修正，做完就走。`,
     block: general[0] ?? (price > state.money.cash ? `借人要 ${formatAmount(price)} 現金，你現在只有 ${formatAmount(state.money.cash)}。` : null),
   }
 }
@@ -242,18 +242,18 @@ export function hire(k: Kernel, state: GameState, jobId: string, input: HireInpu
     const fee = opt.price.cash ?? 0
     if (fee > 0) changes.push({ op: 'cash', delta: -fee })
     cost = fee > 0 ? { cash: fee } : {}
-    lines.push(fee > 0 ? `你付了 ${name} 出場費 ${formatAmount(fee)} 現金。` : `${name}答應了：他拿分紅，做完之後分一份。`)
+    lines.push(fee > 0 ? `你付了 ${name} 出場費 ${formatAmount(fee)} 現金。` : `${name}答應了：對方拿分紅，做完之後分一份。`)
   } else if (opt.way === 'use_favor') {
     const f = opt.price.favor!
     changes.push({ op: 'favor.spend', dir: 'owed_to_pc', who: actor, size: f.size })
     cost = { favor: { ...f } }
-    lines.push(`你用掉了${name}欠你的一個${FAVOR_SIZE_NAME[f.size]}人情，他答應了。`)
+    lines.push(`你用掉了${name}欠你的一個${FAVOR_SIZE_NAME[f.size]}人情，對方答應了。`)
   } else if (opt.way === 'owe_favor') {
     const res = k.effects.resolve([{ kind: 'owed', who: actor, size: 'small' }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length > 0) throw new ActionBlocked(`欠人情記不下來：${res.errors.join('；')}`)
     changes.push(...res.changes)
     cost = { favor: { kind: 'owed', who: actor, size: 'small' } }
-    lines.push(`${name}答應了，但你欠他一個小人情。`)
+    lines.push(`${name}答應了，但你欠對方一個小人情。`)
   } else if (opt.roll === null) {
     lines.push(`${name}信得過你，二話不說答應了。`)
   } else {
@@ -264,10 +264,10 @@ export function hire(k: Kernel, state: GameState, jobId: string, input: HireInpu
       text: `靠交情請${name}（${k.stats.skillName(r.skill)}）：${DEGREE_NAME[degree]}（骰 ${r.roll.natural}，合計 ${r.roll.total}，對 DC ${opt.roll.dc}）`,
     })
     if (degree !== 'critical' && degree !== 'success') {
-      return draft(state, 'fixer.hire', 'bond_failed', `靠交情請${name}去${faceName}面：他不肯。`, [
+      return draft(state, 'fixer.hire', 'bond_failed', `靠交情請${name}去${faceName}面：對方不肯。`, [
         { op: 'rng', advance: 1 },
         { op: 'fixer.bond_fail', job: job.id, actor },
-      ], { timeline, narration: { results: [`${name}搖了搖頭：這一件他不肯。靠交情的辦法不能再用在他身上了。`] } })
+      ], { timeline, narration: { results: [`${name}搖了搖頭：這一件對方不肯。靠交情的辦法不能再用在對方身上了。`] } })
     }
     changes.push({ op: 'rng', advance: 1 })
     lines.push(`${name}看在交情的份上答應了。`)

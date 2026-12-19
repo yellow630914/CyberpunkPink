@@ -183,7 +183,7 @@ describe('contract_hold', () => {
     const again = hold(g, { type: 'work' })
     expect(again.errors).toEqual([])
     expect(again.changes).toEqual([])
-    expect(again.clamps[0]!.notice).toMatch(/已經是他的持約人/)
+    expect(again.clamps[0]!.notice).toMatch(/已經是對方的持約人/)
     expect(held(g).type).toBe('debt')
     expect(reports(g, 'contract.hold')).toHaveLength(1)
     // 沒有人註冊 roster_add 也照樣成立

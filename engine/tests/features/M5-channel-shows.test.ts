@@ -1050,8 +1050,8 @@ describe('編制三種位子（MEDIA 4.5；V15）', () => {
     expect(ch(g).staff.source).toMatchObject({ who: 'bud', hired: false, wage: 200 })
     expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'pc' }))).toBe('你自己不用坐編制的位子。')
     expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'maker' }))).toBe('製作人已經坐在「製作」的位子上了。')
-    expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'producer', who: 'ace' }))).toBe('「製作」的位子已經有人（製作人）：先請他離開。')
-    expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'ghost' }))).toBe('查不到 ghost 這個人：要先認識他。')
+    expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'producer', who: 'ace' }))).toBe('「製作」的位子已經有人（製作人）：先請對方離開。')
+    expect(reasonOf(() => seatStaff(g.k, g.state, { role: 'pr', who: 'ghost' }))).toBe('查不到 ghost 這個人：要先認識對方。')
     // 訂閱 1,000 是 2 級（3 格）：第三個位子坐得下
     g.commit(seatStaff(g.k, g.state, { role: 'pr', who: 'spy' }))
     expect(staffSlots(g.k, g.state)).toMatchObject({ seats: 3, used: 3, free: 0 })

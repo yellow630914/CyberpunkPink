@@ -42,7 +42,7 @@ export const heldOf = (state: GameState): Record<string, Held> => extOf(state).h
 export const heldPeople = (state: GameState): Array<{ id: string; home: Home }> =>
   Object.entries(extOf(state).held).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([id, h]) => ({ id, home: h.home }))
 
-const lentText = (state: GameState, npc: string, h: Held): string => `${nameOf(state, npc)}現在被借給${h.lent!.to}了，要等他回來才能再叫他。`
+const lentText = (state: GameState, npc: string, h: Held): string => `${nameOf(state, npc)}現在被借給${h.lent!.to}了，要等對方回來才能再叫對方。`
 
 // ---- 接派工與家園（M5-contract-link；回答別的功能宣告的掛點，只認名字與格式，不 import） ----
 
@@ -115,7 +115,7 @@ export const willRoll = (k: Kernel, state: GameState, npc: string, h: Held, kind
 export function triggerBlock(k: Kernel, state: GameState, o: TriggerOpts): string | null {
   const pc = pcOf(state)
   const h = heldIn(state, o.npc)
-  if (!pc || !h || !state.actors[o.npc]) return '他不是你持有契約的人。'
+  if (!pc || !h || !state.actors[o.npc]) return '對方不是你持有契約的人。'
   if (!isHolderEvent(o.kind)) return '要選一種事。'
   if (DOM_TAGS.has(o.kind) && !dom(state)) return '「契約支配」的題材關著，這一類的事現在不會出現。'
   if (h.lent) return lentText(state, o.npc, h)
@@ -173,7 +173,7 @@ export function triggerDraft(k: Kernel, state: GameState, o: TriggerOpts): Repor
         { op: 'rng', advance: 1 } as const, extChange(ext),
         ...meterDelta(k, AFFINITY, o.npc, rules.refuse_affinity), ...meterDelta(k, LOYALTY, o.npc, rules.refuse_loyalty),
       ]
-      return draftOf(state, 'action', REFUSE_ACTION, changes, [`你想叫${who}去做「${label}」，他不肯：${who}頂住了橋的拉扯，你們之間冷了一點。`], 'refused', { beats: [rollBeat(o.npc, roll, 'contract.roll')] })
+      return draftOf(state, 'action', REFUSE_ACTION, changes, [`你想叫${who}去做「${label}」，對方不肯：${who}頂住了橋的拉扯，你們之間冷了一點。`], 'refused', { beats: [rollBeat(o.npc, roll, 'contract.roll')] })
     }
     return triggered(k, state, o, [{ op: 'rng', advance: 1 }], [rollBeat(o.npc, roll, 'contract.roll')])
   }
@@ -232,10 +232,10 @@ export const ruleProblem = (r: unknown): string | null => {
 /** 現在借出去的限制：戀人不借、「NTR」關掉時親密度夠高的人不借、契約支配關掉時不出借；一次借一個地方。 */
 export function lendBlock(k: Kernel, state: GameState, npc: string): string | null {
   const h = heldIn(state, npc)
-  if (!h) return '他不是你持有契約的人。'
+  if (!h) return '對方不是你持有契約的人。'
   const who = nameOf(state, npc)
   if (h.lent) return `${who}已經借給${h.lent.to}了。`
-  if (h.relation === 'lover') return `${who}是你的戀人：你不會把他借給別人。`
+  if (h.relation === 'lover') return `${who}是你的戀人：你不會把對方借給別人。`
   if (!dom(state)) return '「契約支配」的題材關著，出借這一類的事現在不會出現。'
   if (!contentAllowed(state.rules, 'ntr') && affinityOf(k, state, npc) >= contractRules(k).holder.ntr_affinity) return `「NTR」的題材關著，而${who}和你太親近了，不會借給別人。`
   return null
@@ -244,18 +244,18 @@ export function lendBlock(k: Kernel, state: GameState, npc: string): string | nu
 /** 這一個主僕關係現在能不能選（名實相符永遠可以；其餘要他對主角的親密度到 relation_min）。 */
 export function relationBlock(k: Kernel, state: GameState, npc: string, to: Relation): string | null {
   const h = heldIn(state, npc)
-  if (!h) return '他不是你持有契約的人。'
+  if (!h) return '對方不是你持有契約的人。'
   if (to === h.relation) return `你們已經是「${RELATION_NAME[to]}」了。`
   const min = contractRules(k).holder.relation_min
   if (to !== 'formal' && affinityOf(k, state, npc) < min) return `${nameOf(state, npc)}對你的親密度還不到 ${min}，不能選「${RELATION_NAME[to]}」。`
-  if (to === 'lover' && h.lent) return `${nameOf(state, npc)}還借在${h.lent.to}那裡，先讓他回來。`
+  if (to === 'lover' && h.lent) return `${nameOf(state, npc)}還借在${h.lent.to}那裡，先讓對方回來。`
   return null
 }
 
 /** 他要住在據點：主角要有住處（有人註冊 has_home 才檢查），而且家裡還住得下一個人（有人註冊 home_room 才檢查；沒有人註冊就都可以）。已經住在據點的不重複擋。 */
 export function homeBlock(k: Kernel, state: GameState, npc: string, to: Home): string | null {
   const h = heldIn(state, npc)
-  if (!h) return '他不是你持有契約的人。'
+  if (!h) return '對方不是你持有契約的人。'
   if (to === h.home) return to === 'base' ? `${nameOf(state, npc)}已經住在你的據點了。` : `${nameOf(state, npc)}已經住在自己的地方了。`
   if (to === 'base' && k.conditions.kinds().includes(HAS_HOME) && !k.conditions.test({ kind: HAS_HOME }, { state, actor: pcOf(state) ?? undefined, stats: k.stats, timeRules: k.timeRules })) return '你還沒有住處，沒有地方讓他住進來。'
   if (to === 'base' && k.conditions.kinds().includes(HOME_ROOM) && !k.conditions.test({ kind: HOME_ROOM, for: 'resident' }, { state, actor: pcOf(state) ?? undefined, stats: k.stats, timeRules: k.timeRules })) return '你的據點住不下了：住戶的上限或床位不夠。'
@@ -265,7 +265,7 @@ export function homeBlock(k: Kernel, state: GameState, npc: string, to: Home): s
 /** 現在調整不了的原因（一條）；整份都調得了是 null。每一項各自的規則。 */
 export function adjustBlock(k: Kernel, state: GameState, o: AdjustOpts): string | null {
   const h = heldIn(state, o.npc)
-  if (!pcOf(state) || !h) return '他不是你持有契約的人。'
+  if (!pcOf(state) || !h) return '對方不是你持有契約的人。'
   const p = o.patch as Record<string, unknown> | null
   if (!p || typeof p !== 'object') return '沒有要改的地方。'
   const keys = Object.keys(p)
@@ -294,7 +294,7 @@ export function adjustBlock(k: Kernel, state: GameState, o: AdjustOpts): string 
   }
   if (patch.job !== undefined) {
     if (patch.job === null) {
-      if (h.job === undefined) return '他現在沒有安排工作。'
+      if (h.job === undefined) return '對方現在沒有安排工作。'
     } else if (!isText(patch.job) || patch.job.length > JOB_LEN) return `工作的安排要寫成一句話（最多 ${JOB_LEN} 個字）。`
     else if (patch.job === h.job) return '工作的安排已經是這樣了。'
   }
@@ -317,7 +317,7 @@ export function adjustBlock(k: Kernel, state: GameState, o: AdjustOpts): string 
       const why = lendBlock(k, state, o.npc)
       if (why) return why
       // 同一份調整裡改成戀人又要借出去：互相衝突
-      if (patch.relation === 'lover') return `${nameOf(state, o.npc)}要成為你的戀人：你不會把他借給別人。`
+      if (patch.relation === 'lover') return `${nameOf(state, o.npc)}要成為你的戀人：你不會把對方借給別人。`
     }
   }
   return k.activity.blockOf(state, `commit:${ADJUST_ACTION}`)
@@ -362,12 +362,12 @@ export function adjustDraft(k: Kernel, state: GameState, o: AdjustOpts): ReportD
       h.job = patch.job
       lines.push(`你替${who}安排了工作：${patch.job}。`)
       // 安排成家務而他不住在據點（這一份調整裡一起改的住處算）：提醒，不擋
-      if (jobKindOf(k, patch.job) === 'staff' && h.home !== 'base') lines.push('他不住在你的據點，做不了家務。')
+      if (jobKindOf(k, patch.job) === 'staff' && h.home !== 'base') lines.push('對方不住在你的據點，做不了家務。')
     }
   }
   if (patch.split !== undefined) {
     h.split = patch.split
-    lines.push(`${who}的收入，你讓他拿${Math.round(patch.split * 100)}%。`)
+    lines.push(`${who}的收入，你讓對方拿${Math.round(patch.split * 100)}%。`)
   }
   if (patch.relation) {
     h.relation = patch.relation
@@ -395,7 +395,7 @@ export interface ReleaseOpts {
 }
 
 export function releaseBlock(k: Kernel, state: GameState, o: ReleaseOpts): string | null {
-  if (!pcOf(state) || !heldIn(state, o.npc)) return '他不是你持有契約的人。'
+  if (!pcOf(state) || !heldIn(state, o.npc)) return '對方不是你持有契約的人。'
   return k.activity.blockOf(state, `commit:${RELEASE_ACTION}`)
 }
 

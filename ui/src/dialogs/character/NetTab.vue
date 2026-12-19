@@ -155,7 +155,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       </div>
 
       <template v-if="lendOn">
-        <p class="h mt" data-lend-head>帶潛<Hint>把甲板上裝著的構裝借給沒有甲板的隊友，他就能跟你進內海：用你這副甲板的等級與防火牆，槽數就是借的槽數。借出去的那幾件你自己不能用，快駭程式不能借。收回來再換人。</Hint></p>
+        <p class="h mt" data-lend-head>帶潛<Hint>把甲板上裝著的構裝借給沒有甲板的隊友，對方就能跟你進內海：用你這副甲板的等級與防火牆，槽數就是借的槽數。借出去的那幾件你自己不能用，快駭程式不能借。收回來再換人。</Hint></p>
         <p v-if="lentNow" class="t-fine" data-lent-now>借給{{ lentNow.toName }}：{{ lentNow.names.join('、') }}，{{ lentNow.slots }} 槽。</p>
         <p v-if="!mates.length" class="empty-note" data-lend-nomate>隊伍裡沒有別人。</p>
         <div v-else class="mates" data-lend-mates>

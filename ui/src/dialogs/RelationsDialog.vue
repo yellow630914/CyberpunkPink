@@ -11,7 +11,7 @@ import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { FILTERS, markTag, UNOPENED, affinityBar, descRows, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
+import { FILTERS, markTag, UNOPENED, affinityBar, descRows, factionOf, favorRows, heOf, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows, waitingSummary } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
 import PortraitFrame from '../components/image/PortraitFrame.vue'
 import PortraitAvatar from '../components/image/PortraitAvatar.vue'
@@ -35,6 +35,8 @@ const all = computed(() => personRows(e.people.known(), (id) => ({
 const list = computed(() => filterPersons(all.value, filter.value))
 const selId = ref<string | null>(props.npcId ?? null)
 const sel = computed(() => all.value.find((r) => r.id === selId.value) ?? list.value[0] ?? null)
+/** 他／她／對方：照選中的這個人的性別（heOf） */
+const he = computed(() => heOf(sel.value ? e.people.npc(sel.value.id) : null))
 const npc = computed(() => (sel.value ? e.people.npc(sel.value.id) : null))
 /** 現在在哪（引擎的 whereNowView；0i8）：在這一塊寫「就在這一塊」；查不到就不畫 */
 const whereLine = computed(() => {
@@ -157,11 +159,11 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             <p class="h mt">已知的事</p>
             <div v-for="k in facts" :key="k.key" class="kv"><span>{{ k.label }}</span><b :class="{ unk: k.unknown }">{{ k.value }}</b></div>
             <template v-if="flavor">
-              <p class="h mt">他的模樣</p>
+              <p class="h mt">{{ he }}的模樣</p>
               <div v-for="f in flavor" :key="f.key" class="mem" :data-flavor-key="f.key"><small>{{ f.label }}</small><p>{{ f.text }}</p></div>
             </template>
             <template v-if="newsText">
-              <p class="h mt">他最近</p>
+              <p class="h mt">{{ he }}最近</p>
               <div class="mem" data-news-text><p>{{ newsText }}</p></div>
             </template>
             <template v-if="news.length">

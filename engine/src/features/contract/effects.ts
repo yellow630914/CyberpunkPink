@@ -201,7 +201,7 @@ export function installEffects(k: Kernel): void {
     clamp(e, ctx: EffectStepCtx) {
       if (ctx.actor !== pcOf(ctx.state)) return { effect: null, note: { from: e.type, to: null, notice: '只有你自己能成為持約人，這一筆沒有算。' } }
       if (e.npc === ctx.actor || !ctx.state.actors[e.npc]) return { effect: null, note: { from: e.type, to: null, notice: '找不到這個人，沒有簽成。' } }
-      if (extOf(ctx.state).held[e.npc]) return { effect: null, note: { from: e.type, to: null, notice: '你已經是他的持約人了，這一份沒有再簽。' } }
+      if (extOf(ctx.state).held[e.npc]) return { effect: null, note: { from: e.type, to: null, notice: '你已經是對方的持約人了，這一份沒有再簽。' } }
       return { effect: e }
     },
     toChanges: (e, ctx) => holdPlan(k, ctx.state, ctx.actor, e)?.changes ?? [],
@@ -219,7 +219,7 @@ export function installEffects(k: Kernel): void {
     },
     clamp: (e, ctx) => (ctx.actor === pcOf(ctx.state) && Object.hasOwn(extOf(ctx.state).held, e.npc) ? { effect: e } : { effect: null }),
     toChanges: (e, ctx) => releasePlan(ctx.state, e.npc, { stay: e.stay === true, note: true })?.changes ?? [],
-    describe: (e, ctx) => releasePlan(ctx.state, e.npc, { stay: e.stay === true })?.text ?? '他不是你持有契約的人。',
+    describe: (e, ctx) => releasePlan(ctx.state, e.npc, { stay: e.stay === true })?.text ?? '對方不是你持有契約的人。',
   })
 
   installChangeEffects(k)
@@ -276,7 +276,7 @@ function contractIn(ext: ContractExt, state: GameState, actor: string, npc: stri
 function rulePlan(k: Kernel, state: GameState, actor: string, e: RuleEffect): Plan {
   const ext = extOf(state)
   const c = contractIn(ext, state, actor, e.npc)
-  if (!c) return { why: e.npc === undefined ? '你身上沒有管理級的契約，沒有規矩可以改。' : '他不是你持有契約的人，規矩沒有改。' }
+  if (!c) return { why: e.npc === undefined ? '你身上沒有管理級的契約，沒有規矩可以改。' : '對方不是你持有契約的人，規矩沒有改。' }
   const who = e.npc === undefined ? c.holder.name : null
   if (e.op === 'add') {
     const rule = e.rule ? { kind: e.rule.kind, value: e.rule.value, ...(e.rule.wearing ? { wearing: JSON.parse(JSON.stringify(e.rule.wearing)) as ContractRule['wearing'] } : {}) } : DEFAULT_RULE
@@ -319,7 +319,7 @@ function orderStatePlan(k: Kernel, state: GameState, actor: string, e: OrderStat
   const ext = extOf(state)
   if (e.npc !== undefined) {
     const h = contractIn(ext, state, actor, e.npc)
-    if (!h) return { why: '他不是你持有契約的人。' }
+    if (!h) return { why: '對方不是你持有契約的人。' }
     if ((h as { job?: string }).job === undefined) return { why: `${nameOf(state, e.npc)}現在沒有安排工作，沒有東西可以取消。` }
     delete (ext.held[e.npc] as { job?: string }).job
     return { ext, text: `${nameOf(state, e.npc)}的工作安排取消了。` }
@@ -370,7 +370,7 @@ const UP: Record<Relation, Relation | null> = { formal: 'partner', partner: 'lov
 function relationPlan(k: Kernel, state: GameState, actor: string, e: RelationEffect): Plan {
   const ext = extOf(state)
   const c = contractIn(ext, state, actor, e.npc)
-  if (!c) return { why: e.npc === undefined ? '你身上沒有管理級的契約。' : '他不是你持有契約的人。' }
+  if (!c) return { why: e.npc === undefined ? '你身上沒有管理級的契約。' : '對方不是你持有契約的人。' }
   const to = e.to === 'up' ? UP[c.relation] : e.to
   if (!to) return { why: '你們已經是戀人了，沒有再往上的關係。' }
   if (to === c.relation) return { why: `你們已經是「${RELATION_NAME[to]}」了。` }

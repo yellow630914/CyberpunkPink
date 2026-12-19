@@ -84,7 +84,7 @@ const FAKE = {
   ],
   folded: [
     P({ id: 'npc_b', name: '老何', role: 'npc', npc: true, dist: 4, near: false, why: '在 4 格外', at: [6, 2], approach: { to: [5, 2], steps: 3 } }),
-    P({ id: 'npc_c', name: '小麥', role: 'visitor', dist: 1, why: '現在沒有可以和他做的事。', approach: { to: [1, 1], steps: 0 } }),
+    P({ id: 'npc_c', name: '小麥', role: 'visitor', dist: 1, why: '現在沒有可以和對方做的事。', approach: { to: [1, 1], steps: 0 } }),
   ],
 }
 function fakeNearby(e: Eng, v: { near: NearbyPerson[]; folded: NearbyPerson[] }) { e.people.nearby = () => v }
@@ -139,7 +139,7 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     const dom = clean(await render(pinia, NearbyPeople))
     expect(dom).toMatch(/data-folded-list/)
     expect(text(dom)).toContain('在 4 格外')
-    expect(text(dom)).toContain('現在沒有可以和他做的事。')
+    expect(text(dom)).toContain('現在沒有可以和對方做的事。')
     expect(dom.match(/data-approach/g)).toHaveLength(1)
     expect(approachTarget(FAKE.folded[0]!)).toEqual([5, 2])
     expect(approachTarget(FAKE.folded[1]!)).toBeNull()

@@ -184,7 +184,7 @@ describe('招募能不能做：只有行者；每一個原因一句', () => {
   it('街坊（沒有路數）不能招募；查不到的人、自己、已經在名冊上的人、「再想想」的人也都擋', () => {
     const g = make()
     expect(recruitBlock(g.k, g.state, 'c_bob')).toBe('街坊鮑勃不是行者，沒辦法招募（街坊與職員只能同行）。')
-    expect(recruitBlock(g.k, g.state, 'nobody')).toBe('查不到 nobody 這個人：要先認識他。')
+    expect(recruitBlock(g.k, g.state, 'nobody')).toBe('查不到 nobody 這個人：要先認識對方。')
     expect(recruitBlock(g.k, g.state, 'pc')).toBe('你不用招募自己。')
     expect(recruitBlock(g.k, g.state, undefined)).toBe('要先指定對象。')
     expect(recruitBlock(g.k, g.state, 'r_ann')).toBeNull()
@@ -1182,7 +1182,7 @@ describe('npcs 把人變成角色之後，名冊照樣接得上（兩個功能�
     const g = withNpcs()
     give(g, [{ kind: 'roster_add', who: 'npc_ann', source: 'introduced' }])
     expect(candidatesOf(g.state).map((c) => c.who)).toEqual(['npc_ann'])
-    expect(joinBlock(g.k, g.state, 'npc_ann')).toBe('查不到 npc_ann 這個角色：要先讓他變成角色才能進名冊。')
+    expect(joinBlock(g.k, g.state, 'npc_ann')).toBe('查不到 npc_ann 這個角色：要先讓對方變成角色才能進名冊。')
     give(g, [{ kind: 'meet', npc: 'npc_ann' }])
     g.commit(join(g.k, g.state, 'npc_ann'))
     expect(loyalty(g as never, 'npc_ann')).toBe(40)

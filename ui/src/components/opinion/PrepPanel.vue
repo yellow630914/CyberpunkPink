@@ -107,7 +107,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       </div>
 
       <div v-if="face?.setup" class="panel cut pad" data-prep-outsource>
-        <p class="h">外包<Hint title="外包">把這一場交給名冊上不在隊伍裡的人：不開棋盤，擲一次直接出結果。勝算讀他的基本功與路數的分量。</Hint></p>
+        <p class="h">外包<Hint title="外包">把這一場交給名冊上不在隊伍裡的人：不開棋盤，擲一次直接出結果。勝算讀對方的基本功與路數的分量。</Hint></p>
         <div v-if="!outsourceList.length" class="empty-note">名冊上沒有可以請的人。</div>
         <div class="row-list">
           <button v-for="o in outsourceList" :key="o.actor" type="button" class="lrow" :class="{ on: pick.outsource === o.actor, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-outsource="o.actor" @click="o.block ? undefined : set({ outsource: pick.outsource === o.actor ? null : o.actor })">

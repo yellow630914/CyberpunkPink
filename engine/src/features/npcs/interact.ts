@@ -337,7 +337,7 @@ export function difficulty(k: Cx, state: GameState, kind: InteractKind, n: Npc, 
 // 讀表 npc_act（ai.ts）交回選項，玩家選一列，介面用 dealInput 組成「請他幫一個大忙」的輸入；這裡再驗一次，不信任輸入：不合格就當沒有 deal。
 
 /** 成功的結果（暫定）：答應；答應但記一筆人情（旗標 npc_owe:<人>，還人情之後再接）。 */
-export const DEAL_SUCCESS = [{ id: 'agree', name: '答應' }, { id: 'agree_owe', name: '答應，但要你記他一筆人情' }]
+export const DEAL_SUCCESS = [{ id: 'agree', name: '答應' }, { id: 'agree_owe', name: '答應，但要你記對方一筆人情' }]
 /** 失敗的結果（暫定）：拒絕；拒絕而且對你冷淡下來（親密度 DEAL_COLD）。 */
 export const DEAL_FAIL = [{ id: 'refuse', name: '拒絕' }, { id: 'refuse_cold', name: '拒絕，而且對你冷淡下來' }]
 /** refuse_cold 的親密度變化（暫定）。 */

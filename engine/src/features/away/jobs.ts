@@ -104,7 +104,7 @@ function builtinOptions(k: Kernel, state: GameState, who: string, rules: AwayRul
       if (!k.content.hasKind('job')) continue
       for (const job of k.content.list<JobContent>('job')) {
         const wp = workPayOf(rules, job)
-        const reqWhy = !block && job.requires && !conditionHolds(k, state, job.requires as never, who) ? (conditionWhy(k, state, job.requires as never, who) ?? '這份工作的條件他還不符合') : null
+        const reqWhy = !block && job.requires && !conditionHolds(k, state, job.requires as never, who) ? (conditionWhy(k, state, job.requires as never, who) ?? '這份工作的條件對方還不符合') : null
         const why = block ?? (reqWhy === null ? null : `${reqWhy}${reqWhy.endsWith('。') ? '' : '。'}`)
         const skills = isText(job.check?.skill) && !e.skills.includes(job.check!.skill!) ? [...e.skills, job.check!.skill!] : [...e.skills]
         out.push(base(`${e.id}:${job.id}`, `${e.name}：${job.name ?? job.id}`, {
@@ -291,7 +291,7 @@ export function recall(k: Kernel, state: GameState, who: string): ReportDraft {
   const block = recallBlock(k, state, who)
   if (block) throw new ActionBlocked(block)
   const out = readAway(state).out[who]!
-  const text = `${actorName(state, who)}從「${out.name}」叫回來了，這一週不會再派他，也沒有這一件的收入。`
+  const text = `${actorName(state, who)}從「${out.name}」叫回來了，這一週不會再派對方，也沒有這一件的收入。`
   const beat: TimelineBeat = { layer: 'meat', actor: who, text, tag: RECALL_ACTION, data: { who, job: out.job, owner: out.owner } }
   return draftOf(state, RECALL_ACTION, [{ op: 'away.recall', who, week: currentWeek(k, state) }, { op: 'actor.condition', id: who, condition: 'busy', remove: true }], 'recalled', text, { timeline: [beat], narration: { results: [text] } })
 }

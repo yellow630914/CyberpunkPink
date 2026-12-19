@@ -52,7 +52,7 @@ const gearByCls = computed(() => GEAR_CLASS_ORDER.map((cls) => ({ cls, rows: pro
   </section>
 
   <section class="panel cut pad" data-staff-panel>
-    <p class="h">編制・{{ slotsWord(view.staff.seats, view.staff.used) }}<Hint>三種位子各一人，位子數：1 級 {{ rules.seats }} 格，之後每升一級多一格。薪水每週從預算扣：雇來的每週固定 {{ money(rules.wage.hired) }}，名冊上的人是他出場費的 1／{{ rules.wage.roster_div }}。連續領不到薪水的線人那一週不帶素材。</Hint></p>
+    <p class="h">編制・{{ slotsWord(view.staff.seats, view.staff.used) }}<Hint>三種位子各一人，位子數：1 級 {{ rules.seats }} 格，之後每升一級多一格。薪水每週從預算扣：雇來的每週固定 {{ money(rules.wage.hired) }}，名冊上的人是對方出場費的 1／{{ rules.wage.roster_div }}。連續領不到薪水的線人那一週不帶素材。</Hint></p>
     <div v-for="r in view.staff.rows" :key="r.role" class="srow" :data-role="r.role">
       <div class="kv"><span>{{ ROLE_TEXT[r.role] }}</span><b v-if="r.who" :data-who="r.who">{{ r.name }}・{{ r.hired ? '雇來的' : '名冊上' }}・週薪 {{ money(r.wage) }}<template v-if="r.loyalty !== null"><span data-loyalty>・忠誠 {{ r.loyalty }}</span></template><template v-if="r.unpaid_weeks > 0"><span class="warn-t">・已欠 {{ r.unpaid_weeks }} 週</span></template><template v-if="r.busy"><span class="warn-t">・{{ r.busy }}</span></template></b><b v-else class="k">空</b></div>
       <div v-if="r.who" class="go left"><ReasonButton sm :reason="e.channel.dismissBlock(r.role)" :data-swap="r.role" @go="swap(r.role)">換人</ReasonButton><ReasonButton sm :reason="e.channel.dismissBlock(r.role)" :data-dismiss="r.role" @go="dismiss(r.role)">請走</ReasonButton></div>

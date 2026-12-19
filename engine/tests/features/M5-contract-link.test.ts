@@ -224,7 +224,7 @@ describe('away.terms：主角持約的人照契約派工', () => {
     adjust(g, 'n_amy', { home: 'base' })
     expect(contractPeople(g).map((p) => p.npc)).toEqual(['n_amy'])
     adjust(g, 'n_amy', { lend: { to: '老闆', hours: 30 } })
-    const lentSentence = '艾咪現在被借給老闆了，要等他回來才能再叫他。'
+    const lentSentence = '艾咪現在被借給老闆了，要等對方回來才能再叫對方。'
     expect(awayTermsAnswer(g.state, 'n_amy')).toMatchObject({ block: lentSentence })
     expect(assignBlocks(g.k, g.state, 'n_amy', 'stakeout')).toEqual([lentSentence])
     expect(reasonOf(() => assign(g.k, g.state, { who: 'n_amy', job: 'stakeout' }))).toBe(lentSentence)
@@ -374,7 +374,7 @@ describe('工作的安排：認得 id、家務', () => {
     hold(g, 'n_amy')
     const reports = adjust(g, 'n_amy', { job: 'maid' })
     expect(held(g, 'n_amy').job).toBe('maid')
-    expect(JSON.stringify(reports)).toContain('他不住在你的據點，做不了家務。')
+    expect(JSON.stringify(reports)).toContain('對方不住在你的據點，做不了家務。')
     expect(comfortOf(g.k, g.state, main(g)).people).toBe(0)
     // 搬進據點之後算
     adjust(g, 'n_amy', { home: 'base' })

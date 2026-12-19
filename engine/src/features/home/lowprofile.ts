@@ -47,6 +47,6 @@ export function lieLowDraft(k: Kernel, state: GameState, npc: string): ReportDra
   if (block) throw new ActionBlocked(block)
   const rule = weeklyRule(k.timeRules)
   const until = (Math.floor((toMinutes(state.time) - rule.offset) / rule.every) + 1) * rule.every + rule.offset
-  const text = `${nameOf(state, npc)}躲進你家避風頭，到下週一才露面：這一週他不接別的事，勢力對你的敵對值消退加倍。`
+  const text = `${nameOf(state, npc)}躲進你家避風頭，到下週一才露面：這一週對方不接別的事，勢力對你的敵對值消退加倍。`
   return draftOf(state, LIE_LOW_ACTION, [{ op: 'actor.condition', id: npc, condition: LYING_LOW, until, by: BY, note: NOTE }], 'lying_low', text, { kind: 'social', data: { npc, until } })
 }

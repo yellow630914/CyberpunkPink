@@ -16,12 +16,12 @@ export const TIER_ORDER: ChannelTier[] = ['all', 'edgy', 'adult']
 export const ROLE_TEXT: Record<ChannelRole, string> = { producer: '製作', source: '線人', pr: '公關' }
 export const ROLE_ORDER: ChannelRole[] = ['producer', 'source', 'pr']
 /** 製作帶著開一集的加值句（數字是規則表 producer 的，不寫死） */
-export const producerBonusText = (p: { bonus: number; media_bonus: number }): string => `檢定 ${signed(p.bonus)}（他是主播或偶像的路數 ${signed(p.media_bonus)}）`
+export const producerBonusText = (p: { bonus: number; media_bonus: number }): string => `檢定 ${signed(p.bonus)}（對方是主播或偶像的路數 ${signed(p.media_bonus)}）`
 /** 空的位子怎麼補（UI 6.2：空的寫怎麼補）；數字讀規則表 */
 export const roleHow = (role: ChannelRole, rules: { producer: { bonus: number; media_bonus: number } }): string => ({
-  producer: `請名冊上的人或認識的人坐上來：開一集時帶著他，${producerBonusText(rules.producer)}。`,
+  producer: `請名冊上的人或認識的人坐上來：開一集時帶著對方，${producerBonusText(rules.producer)}。`,
   source: '請一個人當線人：每週帶回一段素材（要領得到薪水）。',
-  pr: '請一個人當公關：危機事件發生時由他出面。',
+  pr: '請一個人當公關：危機事件發生時由對方出面。',
 })[role]
 export const GEAR_CLASS_ORDER = ['lens', 'mic', 'light', 'edit', 'stream'] as const
 export const GEAR_TEXT: Record<(typeof GEAR_CLASS_ORDER)[number], string> = { lens: '鏡頭', mic: '收音', light: '燈光', edit: '剪輯機', stream: '串流' }

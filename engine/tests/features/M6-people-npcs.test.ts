@@ -205,7 +205,7 @@ describe('子 6：附近的人（nearbyPeople）', () => {
     const lena = view.folded.find((p) => p.id === LENA)!
     expect(lena.why).toContain('格外')
     expect(lena.approach!.steps).toBeGreaterThan(0)
-    expect(view.folded.find((p) => p.id === 'test:busker')).toMatchObject({ npc: false, why: '現在沒有可以和他做的事。' })
+    expect(view.folded.find((p) => p.id === 'test:busker')).toMatchObject({ npc: false, why: '現在沒有可以和對方做的事。' })
   })
 
   it('子 6：不在格子圖上時照舊全部在 near（at [-1,-1]、dist 0、approach null、by npcs）', () => {

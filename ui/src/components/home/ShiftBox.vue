@@ -42,7 +42,7 @@ async function shift(hours: number) {
         <option value="">自己一個人</option>
         <option v-for="p in partners" :key="p.id" :value="p.id" :data-partner-gain="p.gain">{{ p.name }}<template v-if="p.gain > 0">・親密度 +{{ p.gain }}</template><template v-if="!p.ok">（{{ p.reason }}）</template></option>
       </select>
-      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：他忙到下班，不領薪。今天還沒陪過你的，這一班會加親密度，加多少標在名字後面；已經陪過的不再加。</Hint>
+      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：對方忙到下班，不領薪。今天還沒陪過你的，這一班會加親密度，加多少標在名字後面；已經陪過的不再加。</Hint>
     </div>
     <p v-if="partnerWhy" class="k" data-partner-why>{{ partnerWhy }}</p>
     <div class="opts">

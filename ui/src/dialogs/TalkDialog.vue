@@ -8,6 +8,7 @@ import PortraitFrame from '../components/image/PortraitFrame.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import TeachPanel from '../components/TeachPanel.vue'
+import { NEUTRAL_PRONOUN } from '@engine/src/features/director'
 import { DEAL_FAIL, DEAL_SUCCESS } from '@engine/src/features/npcs'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -69,6 +70,8 @@ const big = ref<{ attitude: string; options: BigOption[]; source: 'ai' | 'fallba
 /** AI 這次沒給出合格的做法時引擎帶回的原因（FormResult.problems；原樣顯示，0kx-C：之前只寫「預設做法」，玩家分不出是沒問還是問了沒過） */
 const bigProblems = ref<string[]>([])
 const OUTCOME_NAME: Record<string, string> = Object.fromEntries([...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => [o.id, o.name]))
+/** 結果的名字是全部的人共用的字（引擎寫「對方」）；顯示時換成這個人的他／她（he；性別不明仍是「對方」） */
+const outcomeName = (id: string): string => (OUTCOME_NAME[id] ?? id).split(NEUTRAL_PRONOUN).join(he.value)
 /**
  * 小忙、中等的忙（0i7，原 0fn C2）：按「做」之前先讓玩家寫要請對方做什麼（寫一句，不寫也行）；字原樣當這一步的行動文字交給引擎（不篩選），
  * 不寫就用引擎預設的那一句。擲骰、結果都和直接按「做」一樣，是引擎的。
@@ -270,7 +273,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
               <p class="says" data-big-attitude>{{ big.attitude }}<small class="tag">{{ big.source === 'ai' ? 'AI 寫的' : '預設做法' }}</small></p>
               <p v-if="big.source === 'fallback' && bigProblems.length" class="k" data-big-problems>AI 這次寫的做法沒過檢查，改用預設做法：{{ bigProblems[0] }}</p>
               <div v-for="(o, i) in big.options" :key="i" class="irow" :data-big-option="i">
-                <span class="in"><b>{{ o.text }}</b><small>{{ e.contentName('skill', o.skill[0] ?? '') ?? o.skill[0] }}・難度 {{ o.dc }}・成功：{{ OUTCOME_NAME[o.success[0] ?? ''] ?? o.success[0] }}・失敗：{{ OUTCOME_NAME[o.fail[0] ?? ''] ?? o.fail[0] }}</small></span>
+                <span class="in"><b>{{ o.text }}</b><small>{{ e.contentName('skill', o.skill[0] ?? '') ?? o.skill[0] }}・難度 {{ o.dc }}・成功：{{ outcomeName(o.success[0] ?? '') }}・失敗：{{ outcomeName(o.fail[0] ?? '') }}</small></span>
                 <ReasonButton sm pri :reason="null" :data-do-big="i" @go="doBig(o)">照這個做</ReasonButton>
               </div>
             </template>

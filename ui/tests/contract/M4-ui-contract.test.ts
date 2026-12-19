@@ -347,7 +347,7 @@ describe('持約人這一面：事件頁、契約頁', () => {
     expect(e.contract.release(HOLDER_NPC, true)).toBeNull()
     expect(e.contract.held()).toEqual([])
     expect(e.state.flags[`released:${HOLDER_NPC}`]).toBe(true)
-    expect(e.contract.release(HOLDER_NPC)).toBe('他不是你持有契約的人。')
+    expect(e.contract.release(HOLDER_NPC)).toBe('對方不是你持有契約的人。')
     expect(text(await render(pinia, HolderPanel, { npc: HOLDER_NPC }))).toContain('你沒有持有這個人的契約')
   })
 
@@ -609,7 +609,7 @@ describe('請教與上課', () => {
     expect(o.pays.map((p) => p.pay)).toEqual(['affinity', 'favor', 'tuition'])
     const h = clean(await render(pinia, TeachPanel, { npc: TEACHER_NPC }))
     expect(h).toContain('data-lesson="firearms"')
-    expect(h).toMatch(/data-level[^>]*>升到 5 級（他最多教到 6 級）</)
+    expect(h).toMatch(/data-level[^>]*>升到 5 級（對方最多教到 6 級）</)
     expect(h).toMatch(/data-progress[^>]*>0／2 個時段/)
     for (const p of o.pays) if (p.reason) expect(h).toContain(esc(p.reason))
     // 付學費上一個時段（親密度不夠、沒做過事）：進度 +1，時間 +240 分鐘

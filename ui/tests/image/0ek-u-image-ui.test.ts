@@ -331,7 +331,7 @@ describe('0ek-4：立繪框與版本列（重畫、微調、進階、上傳、�
     const h = await render(pinia, PortraitFrame, { subject })
     expect(h).toContain('data-portrait-adult')
     e.setImageSettings({ ...e.imageSettings, auto: { ...e.imageSettings.auto, portrait: true } })
-    expect(text(await render(pinia, PortraitFrame, { subject }))).toContain('第一次和他產生關係時畫')
+    expect(text(await render(pinia, PortraitFrame, { subject }))).toContain('第一次和對方產生關係時畫')
   })
 })
 
