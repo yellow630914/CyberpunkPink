@@ -230,7 +230,7 @@ describe('0kx-A 第 3 項：戰敗事件的 time 效果有套用；沒寫 time �
       walk(events.get(id))
       return out
     }
-    expect(timeOf('df_arrest_hizakura').sort()).toEqual([6, 6])
+    expect(timeOf('df_arrest_hizakura').sort()).toEqual([6, 6, 6, 6])   // 0ky-A：bluff 大成功、gift、contract、fine
     expect(timeOf('df_arrest_kunlun')).toEqual([8])
     expect(timeOf('df_arrest_orihime')).toEqual([10])
     for (const e of pack.content.defeat_event) for (const h of timeOf(e.id as string)) expect(Number.isInteger(h) && h > 0, `${String(e.id)} 的 time ${h}`).toBe(true)

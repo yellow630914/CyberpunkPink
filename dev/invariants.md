@@ -5719,7 +5719,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4242 | 0kx-A：**世界編輯器複製任務線：它自己 `set_flags` 寫出來的旗標換成新 id 底下的名字，讀這些旗標的 `requires`／`text_if`／`exclusive` 等跟著換；只讀不寫的旗標與傳奇世界旗標（`lg_`、`end_`）原樣；原版不動；複製再複製不疊 `copy_copy`；兩份副本和原版的旗標集合沒有交集；不是任務線的種類不換任何字串**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
 | 4243 | 0kx-A：**冒號（：或 :）收尾的一行是引言，`endSentence`／`joinSentences` 不補句號：「箱子裡的東西是你的：」＋「比賽籌碼（大）」→「箱子裡的東西是你的：比賽籌碼（大）。」；其他沒標點的行照舊補「。」**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a.test.ts`。 |
 | 4244 | 0kx-A：**委託副本裡，戰敗事件 `fails_commission` 為真：事件演完時錢、時間、旗標是事件之後的樣子，接受之後全部回到進副本之前（`commission.failed` 接在 `rewind` 後面），紀錄留著並標「已收回」；為假：接受之後事件的結果留下，委託還在、回到選分支；`defeatView().accept.fails_commission` 在演完時就是這個答案（畫面的後果欄照它寫）**。 | 0kx-A；dev/work/0kx-A.md | `engine/tests/features/0kx-a-defeat.test.ts`。 |
-| 4245 | 0kx-A：**戰敗事件選了寫 `time` 的選項就過那麼多小時，沒寫 `time` 的選項時間不動；正式包 `df_arrest_hizakura` 的兩個 `time 6`、`df_arrest_kunlun` 的 8、`df_arrest_orihime` 的 10 在，所有 `time` 都是正整數小時**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a-defeat.test.ts`。 |
+| 4245 | 0kx-A：**戰敗事件選了寫 `time` 的選項就過那麼多小時，沒寫 `time` 的選項時間不動；正式包 `df_arrest_hizakura` 的四個 `time 6`（0ky-A 補了第二段兩個）、`df_arrest_kunlun` 的 8、`df_arrest_orihime` 的 10 在，所有 `time` 都是正整數小時**。 | 0kx-A；dev/work/0kx-A.md | `0kx-a-defeat.test.ts`。 |
 | 4246 | 0kx-C：介面語言簡→繁→簡→繁，每次切回繁體都把轉過的文字與屬性換回原文。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4247 | 0kx-C：事件結果框的段落只在報告有 AI 正文時不轉字；沒有正文（引擎摘要）時簡體介面照轉；開頭正文只有 AI 寫的不轉。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4248 | 0kx-C：名冊招募灰鈕的原因含引擎的 `nearBlock`；在隊上的成員卡不寫出沒表地點。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
@@ -5731,3 +5731,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4254 | 0kx-C：戰敗事件演完或演到一半時，委託會失敗的說明寫明收回與留下的；不失敗照舊；「回退時留下的」含性經歷與記憶。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4255 | 0kx-C：戰敗與戰鬥結算的地點標籤沒有副本時用核心的 `report.where` 答案。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4256 | 0kx-C：感載飄字負數寫「−N」、正數「+N」，不出現「+-N」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
+| 4257 | 0ky-A：**正式包戰敗事件 `df_arrest_hizakura` 第二段的收下禮物／簽契約／付罰金、`df_polluted_blacklace` 與 `df_polluted_deep` 第二段的三個選項、`df_lab_sanatorium` 第二段的四個選項、`df_exam_guestroom` 的「起床」，每一格結果都帶 `time 6`；劫囚、各事件第一段與 `df_duel_hiiragi` 不帶**。 | 0ky-A；dev/work/0ky-A.md | `tools/import/tests/test_0ky_a.py`、`engine/tests/features/0ky-a-defeat-time.test.ts`。（改到 4245：`df_arrest_hizakura` 的 time 由兩個 6 變四個 6，`0kx-a-defeat.test.ts` 的斷言同步改成 `[6, 6, 6, 6]`；其他 time 數字不變。） |

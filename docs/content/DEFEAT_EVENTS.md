@@ -41,6 +41,7 @@
 - **登場**：default、masc：`$a` 巡查（男）、`$b` 鎮壓班隊員（男）；yuri：`$a` 警備局派來的巡查部長（女，生成）。 **版本 cast**（ADR 0056 §1.1）：masc：同 default（不寫 cast）；yuri：覆蓋 `$a`：警備局派來的巡查部長（女，生成）；`$b` 不用。
 - **tags**：`pc_unwilling`、`contract_dom`（處置的刑事契約）、`tendency:服從`、`tendency:束縛`、`male_partner`（default、masc）、`female_partner`（yuri）。`male_partner` 關掉時 default 與 masc 改用 yuri 的巡查部長。
 - **fails_commission**：true。「劫囚」那一項帶 `flags: [no_fail]`（見該項）。
+- **補時間（0ky-A，使用者 2026-12-19）**：比照同類事件 6 小時。第二段「天亮之前」：簽契約、付罰金補 `time 6`（收下禮物本來就有；劫囚是脫身，不補）。
 - **fallback**：`df_arrest_hizakura_plain`：審訊只有問話與掃橋，熬一夜之後一樣面對竊聽花、刑事契約、罰金與劫囚四條路。
 
 ##### default
@@ -60,8 +61,8 @@
 **第二段：處置**。天亮之前，一位穿深藍色西裝的警備局法務把三樣東西擺在桌上：一支裝在禮盒裡的針筒、一份刑事契約、一張罰單。
 
 - 「收下禮物，走人。」`id: gift` `malware { id: mw_bug_flower }`、`hostility hizakura +3`、`time 6`、`move { block: b_sakuramachi_senbon }`。
-- 「簽刑事契約抵罪。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：order 是指令事件，簽約的效果是 contract_sign）、`flag bound_hizakura`、`hostility hizakura −10`。
-- 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1300 }`、`show_locked: true`；`cred −1300`、`hostility hizakura +2`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
+- 「簽刑事契約抵罪。」`id: contract` `need: not flag sold_out_client`、`show_locked: false`、`contract_sign { holder: hizakura, type: work, days: 28 }`（管理級，持約人：警備局，四週）（AUDIT-events E24：order 是指令事件，簽約的效果是 contract_sign）、`flag bound_hizakura`、`hostility hizakura −10`、`time 6`。
+- 「付罰金。」`id: fine` `need: money { wallet: cred, min: 1300 }`、`show_locked: true`；`cred −1300`、`hostility hizakura +2`、`time 6`（原本「帳戶不夠時這一項變成簽契約」刪掉，簽約是上一個選項，AUDIT-events E24）。
 - 「劫囚。」`id: rescue` 需要 `rescue_window`。隱匿 DC 9（原本 DC 13 由來救你的人擲，改成主角擲、DC 降 4，AUDIT-events E30）｜成功：`owed $d small`、`hostility hizakura +5`（回到副本或街上：位置不變，不寫 move，原本的位置沒有街區 id 可指）；失敗：`owed $d mid`、`hostility hizakura +8`，人出得來，但在門口挨了一輪感官彈（`load +10`）。`flags: [no_fail]`（脫身時不算委託失敗：隊伍回到這個階段的開頭，生命與感載照現狀；原本寫在 fails_commission 的「劫囚成功時 false」，暫定整個選項都帶，因為失敗時人也出得來）
 
 ##### masc
@@ -599,6 +600,7 @@
 - **登場**：default：`$a` 主治醫師（扶他）、`$b` 療養院警衛（偽娘）、`$c` 逃出的實驗體（只在「帶走隔壁病房的人」出現，生成）；masc：`$a` 主治醫師、`$b` 採樣員（扶他）；yuri：`$a` 主治醫師、`$b` 夜班的護理師（女，生成）。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$b`：採樣員（扶他）；yuri：覆蓋 `$b`：夜班的護理師（女，生成）。
 - **tags**：`pc_unwilling`、`tendency:藥`、`tendency:支配`、`male_partner`（default 的偽娘警衛）、`female_partner`。※扶他與偽娘在性別的細項裡怎麼算，現在沒有規定；這裡暫定扶他算 `female_partner`、偽娘算 `male_partner`。`male_partner` 關掉時 default 的 $b 換成 yuri 的護理師。
 - **fails_commission**：true。
+- **補時間（0ky-A，使用者 2026-12-19）**：比照同類事件 6 小時。第二段「第三天早上」：四個選項的每一格補 `time 6`。
 - **fallback**：`df_lab_sanatorium_plain`：你在病房裡睡了兩天，醒來時病歷已經入庫，一項橋參數被調過；出院時可以偷回病歷或直接走。
 - **共通的結果**：`flag record_leak:nectar`；第一段結束時一項橋參數 ±5（看選項）。
 
@@ -618,11 +620,11 @@
 
 **第二段：出院**。第三天早上，櫃台把一張出院單和一份帳單放在你面前，說費用由「臨床試驗」支付，你只要簽同意書。同意書的最後一頁寫著，你的病歷將用於研究。
 
-- 「在同意書上簽名。」`id: sign` `flag nectar_trial_signed`（委託裡會被「回診」的事件找上）、`favor nectar +5`、`move { block: b_glass_shore_villas }`。
-- 「不簽，自己付錢。」`id: pay` `bill { amount: 1300, name: '療養院的療程費', weeks: 1, pay: either }`、`move { block: b_glass_shore_villas }`。
-- 「從護理站偷回你的病歷。」`id: steal` 隱匿 DC 16（原本「或介面 DC 16」：選項只有一組檢定，近似成只留隱匿、DC 不變；暫定）｜成功：病歷沒入庫（取消 record_leak），`hostility nectar +3`；失敗：被警衛抓到，帶回病房多住一晚。
+- 「在同意書上簽名。」`id: sign` `flag nectar_trial_signed`（委託裡會被「回診」的事件找上）、`favor nectar +5`、`time 6`、`move { block: b_glass_shore_villas }`。
+- 「不簽，自己付錢。」`id: pay` `bill { amount: 1300, name: '療養院的療程費', weeks: 1, pay: either }`、`time 6`、`move { block: b_glass_shore_villas }`。
+- 「從護理站偷回你的病歷。」`id: steal` 隱匿 DC 16（原本「或介面 DC 16」：選項只有一組檢定，近似成只留隱匿、DC 不變；暫定）｜成功：病歷沒入庫（取消 record_leak），`hostility nectar +3`、`time 6`；失敗：被警衛抓到，帶回病房多住一晚，`time 6`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $b]]
-- 「帶走隔壁病房的人。」`id: take` `need: flag nectar_suppressant_hint`、運動 DC 16（原本還有「或認識那個人」：那個人是生成的，沒有 id，寫不成條件，近似成只看第一段的旗標；暫定）｜成功：`roster_add $c`（一位逃出的實驗體）、`hostility nectar +8`；失敗：你自己出得去，那個人被留下，`memory 沒能帶走隔壁病房的人`。
+- 「帶走隔壁病房的人。」`id: take` `need: flag nectar_suppressant_hint`、運動 DC 16（原本還有「或認識那個人」：那個人是生成的，沒有 id，寫不成條件，近似成只看第一段的旗標；暫定）｜成功：`roster_add $c`（一位逃出的實驗體）、`hostility nectar +8`、`time 6`；失敗：你自己出得去，那個人被留下，`memory 沒能帶走隔壁病房的人`、`time 6`。
 
 ##### masc
 
@@ -1192,6 +1194,7 @@
 - **登場**：default：`$a` 街坊（生成）；masc、yuri：`$a` 蜜糖會的姐妹（女，生成）。第一段沒有登場角色，第二段才用 $a（0cl：default 原本只寫在句子裡，轉換器讀不到，第二段的成人場景找不到對象）：default 是你今晚碰到的一個人（性別照篩選隨機）；masc 是一位懂這種症狀的女性（蜜糖會的姐妹，生成）；yuri 是同一位蜜糖會的姐妹。masc 與 yuri 的 `$a` 的性格都是主導型，有支配傾向，習慣說「今晚由我來」：第二段的成人場景是主角自己選的（`gate: ai`、`nature` mutual），`role` 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：蜜糖會的姐妹（女，生成）；yuri：同 masc。
 - **tags**：`male_partner` 或 `female_partner`（看 $a）。習慣的標籤（tendency:<習慣的標籤>）是那一次抽到的，不是固定的標籤，不寫進 tags（0cl：轉換器把這一行反引號裡的字全部當成標籤，原本連「不用」的非自願標籤 pc_unwilling 也寫了進去，關掉非自願就整件不出現）。這一筆不用非自願的標籤：黑蕾絲不留下來，後面的成人場景都是你自己選的（gate: ai）。習慣抽到的標籤被關掉時重抽；全部關掉時走 fallback。
 - **fails_commission**：false。
+- **補時間（0ky-A，使用者 2026-12-19）**：比照同類事件 6 小時。第二段「當天晚上」：三個選項的每一格補 `time 6`。
 - **說明**：黑蕾絲不收人，隊伍醒在原地，可以在喘一口氣後重潛，或改選這個階段的另一面；沉溺與習慣帶著走。
 - **fallback**：`df_polluted_blacklace_plain`：你斷線醒來，沉溺漲了一截，整個晚上都覺得有一件事想做，忍過一週就好。
 - **共通的結果**：`sink +5`；`condition habit:<標籤>`（7 天），標籤從黑蕾絲的「改寫表」抽：束縛、服從、暴露、藥、窺視、群與融合，優先抽你還沒有的那一個。
@@ -1209,11 +1212,11 @@
 
 **第二段：發作**。當天晚上，那個習慣開始找你：你走進一家你平常不會進的店，或在一條你平常不會走的巷子裡停下來。有一個人注意到你。
 
-- 「順著它，找那個人。」`id: follow` 誘惑 DC 13｜成功：`tendency 束縛`（一點；習慣的標籤抽到哪個就是哪個，這裡暫以「束縛」代表，暫定）、`load −10`；失敗：那個人拒絕了你，`load +6`，習慣延長兩天。
+- 「順著它，找那個人。」`id: follow` 誘惑 DC 13｜成功：`tendency 束縛`（一點；習慣的標籤抽到哪個就是哪個，這裡暫以「束縛」代表，暫定）、`load −10`、`time 6`；失敗：那個人拒絕了你，`load +6`、`time 6`，習慣延長兩天。
   - `adult_scene`：when success、gate ai、nature mutual、role none、goal none、circles [[$pc, $a]]
-- 「忍住。」`id: resist` 定力 DC 16｜成功：你回家睡覺，習慣不長；失敗：你沒回家，同「順著它」，但不擲檢定。
+- 「忍住。」`id: resist` 定力 DC 16｜成功：你回家睡覺，習慣不長，`time 6`；失敗：你沒回家，同「順著它」，但不擲檢定，`time 6`。
   - `adult_scene`：when fail、gate ai、nature mutual、role none、goal none、circles [[$pc, $a]]
-- 「找一個你信任的人，和對方做愛，把習慣用掉。」`id: trusted` `need: roster_has`、`affinity $d +3`（`$d` 是名冊上親密度熟人以上的人，見「來救你的人 `$d`」；原本「親密度 40 以上」近似成熟人以上，暫定）、`load −10`。
+- 「找一個你信任的人，和對方做愛，把習慣用掉。」`id: trusted` `need: roster_has`、`affinity $d +3`（`$d` 是名冊上親密度熟人以上的人，見「來救你的人 `$d`」；原本「親密度 40 以上」近似成熟人以上，暫定）、`load −10`、`time 6`。
   - `adult_scene`：when always、gate ai、nature mutual、role none、goal none、circles [[$pc, $d]]
 
 ##### masc
@@ -1280,6 +1283,7 @@
 - **登場**：default：`$a` 潛網者（生成）；masc、yuri：`$a` 牆語者的引渡人（女，生成）。第一段沒有登場角色，第二段才用 $a（0cl：default 原本只寫在句子裡，轉換器讀不到，第二段「讓他陪你把它用掉」成功時找不到對象）：default 是一個也下過深海的潛網者（生成，性別照篩選），你在暗礁的酒吧碰到他；masc 是牆語者的一位引渡人（女，生成），她的工作是陪潛水回來的人過第一個晚上；yuri 是同一位引渡人。她的工作是陪人過夜，有支配傾向，習慣由她主導怎麼收尾：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。 **版本 cast**（ADR 0056 §1.1）：masc：覆蓋 `$a`：牆語者的引渡人（女，生成）；yuri：同 masc。
 - **tags**：`male_partner` 或 `female_partner`（看 $a）。群落的標籤（tendency:<群落的標籤>）照倒下的海域，不是固定的標籤，不寫進 tags（0cl：轉換器把這一行反引號裡的字全部當成標籤，原本連「不用」的 pc_unwilling 也寫了進去）。不用非自願的標籤；成人分支全部是 gate: ai、nature: mutual。群落的標籤被關掉時改抽同一軸的另一個標籤；那一軸全部關掉時走 fallback。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
+- **補時間（0ky-A，使用者 2026-12-19）**：比照同類事件 6 小時。第二段「當天晚上」「撐到天亮」：三個選項的每一格補 `time 6`。
 - **fallback**：`df_polluted_deep_plain`：你醒來時手指還記得水的溫度。這一週你常常坐在潛入的椅子旁邊，最後沒有接上去。
 - **共通的結果**：`sink +5`（3～6；倒下時另外的沉溺 +2 照 [CYBERSPACE](../systems/CYBERSPACE.md) 8.6 節先算）；`condition habit:<群落的標籤>`（7 天）。習慣的樣子照 CYBERSPACE 8.6 節群落表的最後一欄，標籤照下表：
 
@@ -1308,10 +1312,10 @@
 
 **第二段：浮上來的那一晚**。當天晚上，那段習慣開始找你：你在暗礁的酒吧裡坐到很晚，手一直貼著冰涼的杯子。有一個人在你旁邊坐下來，說他認得那個表情，他也剛從下面上來。
 
-- 「讓他陪你把它用掉。」`id: stay_with` 誘惑 DC 13｜成功：`tendency 束縛`（一點；群落的標籤暫以「束縛」代表，暫定）、`load −10`，習慣縮成三天；失敗：他說今晚還是各自回家比較好，`load +6`，習慣延長兩天。
+- 「讓他陪你把它用掉。」`id: stay_with` 誘惑 DC 13｜成功：`tendency 束縛`（一點；群落的標籤暫以「束縛」代表，暫定）、`load −10`、`time 6`，習慣縮成三天；失敗：他說今晚還是各自回家比較好，`load +6`、`time 6`，習慣延長兩天。
   - `adult_scene`：when success、gate ai、nature mutual、role none、goal none、circles [[$pc, $a]]
-- 「一個人撐到天亮。」`id: alone` 定力 DC 16｜成功：你撐到天亮，習慣縮成三天；失敗：你在天亮之前又接上了線，`sink +1`。
-- 「找一個你信任的人，和對方做愛，把習慣用掉。」`id: trusted` `need: roster_has`、`affinity $d +3`（`$d` 是名冊上熟人以上的人；暫定）、`load −10`，習慣縮成三天。
+- 「一個人撐到天亮。」`id: alone` 定力 DC 16｜成功：你撐到天亮，`time 6`，習慣縮成三天；失敗：你在天亮之前又接上了線，`sink +1`、`time 6`。
+- 「找一個你信任的人，和對方做愛，把習慣用掉。」`id: trusted` `need: roster_has`、`affinity $d +3`（`$d` 是名冊上熟人以上的人；暫定）、`load −10`、`time 6`，習慣縮成三天。
   - `adult_scene`：when always、gate ai、nature mutual、role none、goal none、circles [[$pc, $d]]
 
 ##### masc
@@ -2908,6 +2912,7 @@
 - **factions**：（空；只有椿的 `defeat` 指到它）
 - **tags**：沒有成人場景。
 - **fails_commission**：false（不算失敗）
+- **補時間（0ky-A，使用者 2026-12-19）**：比照同類事件 6 小時。醒在客房、窗簾已拉開：「起床」補 `time 6`。
 - **出處**：QUESTS 的「庭院的過招」第 3 點：「輸了醒在別墅的客房，可以隔天再試，不算失敗」；ENEMY_ROSTER 椿那一列：「考核（醒在客房）」。
 - **暫定**：整段文字。
 
@@ -2916,7 +2921,7 @@
 **開場**：你醒在別墅的客房裡，床邊的窗簾是拉開的。考核沒有過，也不算失敗，隔天可以再試。
 
 - **第一段：起身**。
-  - 「起床。」`id: rise` 效果：沒有。
+  - 「起床。」`id: rise` 效果：`time 6`。
 
 ---
 
