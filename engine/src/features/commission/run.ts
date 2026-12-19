@@ -449,7 +449,15 @@ interface MapPlan {
   goal_text: string
   /** 給玩家看的一句話：連動怎麼幫上忙 */
   notes: string[]
+  /**
+   * 開圖時的現場（notes 的一部分，0lc-A）：接著走、門還開著、守衛換崗或沒有新的守備、連動生效、直接到了遭遇的地方。
+   * 這幾句說明「人站在哪、前面有什麼」，也接進進場那份報告的摘要（日誌只顯示摘要，不顯示 results）。
+   */
+  scene: string[]
 }
+
+/** 進場那一份的 narration.next（0lc-A）：這一段的目標，標明是進場之後才做、還沒發生的事（寫正文的 <report>.next）。 */
+const goalAhead = (goalText: string): string => `這一段的目標（進場之後在地圖上自己去做，還沒發生）：${goalText}`
 
 function sheetIdOf(k: Kernel, face: FaceDef): { map: ReturnType<typeof mapDef>; sheet: string } {
   const map = mapDef(k, String(face.map))
@@ -542,14 +550,17 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   changes.push(...doors.changes)
   if (k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: opened.id, set: start })
   const notes: string[] = []
-  if (cont) notes.push('接著上一段做完的地方走，不必從入口重新進來。')
-  if (doors.count > 0) notes.push(doors.count === 1 ? '前面的階段打開的那扇門還開著。' : `前面的階段打開的 ${doors.count} 扇門還開著。`)
+  // 開圖時的現場（0lc-A）：這幾句也接進摘要，日誌看得到人為什麼站在這裡、前面還有什麼
+  const scene: string[] = []
+  const place = (line: string): void => { notes.push(line); scene.push(line) }
+  if (cont) place('接著上一段做完的地方走，不必從入口重新進來。')
+  if (doors.count > 0) place(doors.count === 1 ? '前面的階段打開的那扇門還開著。' : `前面的階段打開的 ${doors.count} 扇門還開著。`)
   // 前面的段打倒的守衛不再出現（0la-A）：這一段的人換到別的崗位，或沒有空的崗位、這一段不放
   const gone = plan.taken === 'gone'
-  if (plan.taken === 'moved' && post) notes.push(`前面的階段打倒的守衛不會再出現；這一段的守備在${post.name}。`)
-  if (gone) notes.push('這裡的守衛前面的階段已經打倒了，這一段沒有新的守備。')
+  if (plan.taken === 'moved' && post) place(`前面的階段打倒的守衛不會再出現；這一段的守備在${post.name}。`)
+  if (gone) place('這裡的守衛前面的階段已經打倒了，這一段沒有新的守備。')
   const linkFrom = fx.from.filter((id) => !id.startsWith('mod:'))
-  if (linkFrom.length > 0) notes.push(`連動生效：${linkFrom.map((id) => def.links[id]?.name ?? id).join('、')}。`)
+  if (linkFrom.length > 0) place(`連動生效：${linkFrom.map((id) => def.links[id]?.name ?? id).join('、')}。`)
   if (!gone && plan.ranks.length < (plan.noMain ? 0 : (face.encounter?.length ?? 0))) notes.push(`守備只剩 ${plan.ranks.length} 個。`)
   if (!gone && plan.ranks.length > plan.base.length) notes.push('對方認得你，守備多了人。')
   if (fx.extra && second) notes.push(`${second.name ?? second.id}多了一組人。`)
@@ -557,7 +568,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   if (!gone && plan.placed < plan.wanted) notes.push(`隊伍只有 ${plan.squad} 人，守備照人數縮減：${plan.wanted} 個減成 ${plan.placed} 個（預算 ${Math.max(0, plan.budget)} 點）。`)
   if (plan.extraCut > 0) notes.push(`隊伍只有 ${plan.squad} 人，${second?.name ?? second?.id}那一組也照人數縮減了 ${plan.extraCut} 個。`)
   if (controlled.length > 0) notes.push('內海那邊接管了控制節點，那幾區的監視器與門鎖聽你的。')
-  if (direct) notes.push('不必探索，直接到了遭遇的地方。')
+  if (direct) place('不必探索，直接到了遭遇的地方。')
   if (fx.plus.length > 0) notes.push(post ? `之前的事讓守備多了 ${fx.plus.length} 個人。` : gone ? '之前的事該讓守備多幾個人，但這裡的崗位前面的階段都清掉了，沒有算。' : '之前的事該讓守備多幾個人，但這張地圖沒有保全崗，沒有算。')
   if (hard) notes.push('警戒滿了，這一段的敵人高了一級。')
   else if (fx.harder) notes.push('之前的事讓這一段變難了：敵人高了一級。')
@@ -566,7 +577,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   const star = starOf(k, run, { taken: false })
   const goal_text = goalText(k, run, { star, hasGuards: (goal === undefined || goal.kind === 'fight') && Object.keys(guards).length > 0, taken: false })
   const alert_parts = resume !== undefined ? replayParts(run.alert_parts, run.start_alert ?? run.alert, start) : stageParts(k, run, n, extraAlert, start)
-  return { changes, map: opened.id, start_alert: start, alert_parts, frozen: fx.frozen, goal_text, notes }
+  return { changes, map: opened.id, start_alert: start, alert_parts, frozen: fx.frozen, goal_text, notes, scene }
 }
 
 /**
@@ -706,6 +717,8 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
   const how = roll === 'pass' ? '成功了，這一段是悄悄進去的。' : roll === 'fail' ? `沒有成功，警戒 +${rules.stealth_fail_alert}，只好照強攻走。` : ''
   const launch: Launch[] = []
   let goalLine = ''
+  let sceneLine = ''
+  const after: string[] = []
   if (run.face === 'meat') {
     const plan = planMeat(k, state, { ...run, route: next.route }, b, roll === 'fail' ? rules.stealth_fail_alert : 0)
     changes.push(...plan.changes)
@@ -716,16 +729,22 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
     next.frozen = plan.frozen
     if (plan.start_alert >= rules.pressure_at) next.pressured = true
     lines.push(...plan.notes)
-    goalLine = plan.goal_text
+    // 目標標明是「這一段的目標」（0lc-A）：摘要是系統記下的結果，沒有標籤的祈使句會被當成已經做完的事；
+    // 同一句也放 narration.next（這一步之後才會發生、還沒發生的事），進場那份正文只寫到進場為止
+    if (plan.goal_text) {
+      goalLine = `這一段的目標：${plan.goal_text}`
+      after.push(goalAhead(plan.goal_text))
+    }
+    sceneLine = plan.scene.join('')
   } else {
     // 別的面：把它的玩法開起來，等它的 activity.end（M3、M5）
     launch.push(faceLaunch({ ...run, ...(pick ? { pick } : {}) }, b, roll === 'pass', run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor, commissionRules(k).hard_grade_up))
     delete next.map
   }
   changes.push(runChange(next))
-  // 現實面：摘要第一句寫這一段的目標（日誌的第一則和 ★ 對得起來；SITES 12.5 節「每一段的目標」）
-  const out = draft(state, 'commission.branch', roll ?? 'chosen', `${goalLine}第 ${n} 階段・${FACE_NAME[run.face]}面：走「${branchName(b)}」。${how}`, changes, {
-    timeline, narration: { results: lines },
+  // 現實面：摘要第一句寫這一段的目標（日誌的第一則和 ★ 對得起來；SITES 12.5 節「每一段的目標」），最後接開圖時的現場（0lc-A）
+  const out = draft(state, 'commission.branch', roll ?? 'chosen', `${goalLine}第 ${n} 階段・${FACE_NAME[run.face]}面：走「${branchName(b)}」。${how}${sceneLine}`, changes, {
+    timeline, narration: { results: lines, ...(after.length > 0 ? { next: after } : {}) },
     ...(launch.length ? { launch } : {}),
     // 0ip-M：這一段的 stage 觸發點在選好路、這一段開起來之後才放（以前在選面那一份；玩家還在選路，就跳出沒交代地點與人物的事件）
     triggers: [{ point: 'stage', where: stageWhere(run, run.face!) }],
@@ -941,7 +960,9 @@ export function replay(k: Kernel, state: GameState): ReportDraft {
   if (run.map && state.maps.instances[run.map]) throw new ActionBlocked('這一段的地圖還開著，不用再進去。')
   const left = run.map ? meterOf(k, state, 'alert', run.map) : (run.start_alert ?? run.alert)
   const plan = planMeat(k, state, run, b, 0, left)
-  return draft(state, 'commission.replay', 'replay', `你回到這一段的入口，再試一次（警戒 ${left}）。`, [...plan.changes, runChange({ ...run, map: plan.map, start_alert: plan.start_alert, alert_parts: plan.alert_parts, won: false })], { narration: { results: plan.notes } })
+  // 和選路那一份一樣（0lc-A）：開圖時的現場接進摘要，目標放 narration.next（還沒發生）
+  const after = plan.goal_text ? [goalAhead(plan.goal_text)] : []
+  return draft(state, 'commission.replay', 'replay', `你回到這一段的入口，再試一次（警戒 ${left}）。${plan.scene.join('')}`, [...plan.changes, runChange({ ...run, map: plan.map, start_alert: plan.start_alert, alert_parts: plan.alert_parts, won: false })], { narration: { results: plan.notes, ...(after.length > 0 ? { next: after } : {}) } })
 }
 
 // ---- 喘口氣 ----

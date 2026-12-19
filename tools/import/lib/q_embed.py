@@ -307,6 +307,71 @@ def _entry_plan(sheet: dict, entries: list, enc_n: int, kinds: list, named: dict
     return plan, False
 
 
+# 目標離入口幾格以內算「貼著」（曼哈頓距離；0lc-A；和引擎 engine/src/features/fixer/gen.ts 的 GOAL_NEAR_ENTRY 一樣）
+GOAL_NEAR_ENTRY = 2
+
+
+def _dist(a: dict, b: dict) -> int:
+    return abs(a['at'][0] - b['at'][0]) + abs(a['at'][1] - b['at'][1])
+
+
+def _sneak_reaches(sheet: dict, enc_n: int, start: dict, goal: dict) -> bool:
+    """潛行、交涉的人從 start 走得到 goal 嗎（不變式 3046，0ew-4：站崗的守衛那一格當成牆，巡邏的不算；上鎖的門算過得去）。"""
+    guards = sight.guards_of(sheet, enc_n)
+    wall = {guards[0][1]} if guards else set()
+    a, b = tuple(start['at']), tuple(goal['at'])
+    todo, seen = [a], {a}
+    while todo:
+        x, y = todo.pop()
+        if (x, y) == b:
+            return True
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if (nx, ny) in seen or (nx, ny) in wall:
+                continue
+            if sight.walkable(sheet, nx, ny) or sight.locked(sheet, nx, ny) or (nx, ny) == b:
+                seen.add((nx, ny))
+                todo.append((nx, ny))
+    return False
+
+
+def plan_away(sheet: dict, entries: list, enc_n: int, kinds: list, named: dict, goal_id: Optional[str]) -> tuple:
+    """_entry_plan，但目標是走到某個標記時，分支的入口不挑貼著目標的（GOAL_NEAR_ENTRY 格以內；0lc-A）。
+    拿掉之後一個入口都不剩、剩下的都在守衛的視線裡而原本有沒被看到的（不因此讓入口被看到）、
+    或潛行、交涉的入口被站崗的守衛擋住走不到目標（不變式 3046），照原本的挑。入口不夠時分支共用入口（_entry_plan 本來就這樣）。"""
+    plan, seen = _entry_plan(sheet, entries, enc_n, kinds, named)
+    goal = next((c for c in sheet.get('cells') or [] if c.get('id') == goal_id), None) if goal_id else None
+    if goal is None:
+        return plan, seen
+    away = [e for e in entries if _dist(e, goal) > GOAL_NEAR_ENTRY]
+    if not away or len(away) == len(entries):
+        return plan, seen
+    plan2, seen2 = _entry_plan(sheet, away, enc_n, kinds, named)
+    if seen2 and not seen:
+        return plan, seen
+    by_id = {e['id']: e for e in entries}
+    if any(k in ('stealth', 'talk') and not _sneak_reaches(sheet, enc_n, by_id[e], goal) for k, e in plan2.items()):
+        return plan, seen
+    return plan2, seen2
+
+
+def pick_reach(sheet: dict, entries: list, enc_n: int, kinds: list, named: dict, ids: list) -> tuple:
+    """走到某個標記（reach）的目標有好幾個同樣的標記可以挑時，挑哪一個、分支走哪些入口（0lc-A）。
+    以前挑第一個，有的圖第一個撤離點就在入口旁邊，一進來踩一步就做完。每一個標記照 plan_away 挑入口，
+    挑版面上第一個「分支的入口都不貼著它」的（沒貼著的照舊是第一個）；每一個都貼著時挑分支的入口離它最遠的。
+    入口沒被看到的優先（不因此讓入口被看到）。回 (標記 id, {kind: 入口 id}, 全部都被看到)。"""
+    by_id = {c['id']: c for c in sheet.get('cells') or []}
+    best = None
+    for i, gid in enumerate(ids):
+        plan, seen = plan_away(sheet, entries, enc_n, kinds, named, gid)
+        used = [by_id[e] for e in plan.values() if e in by_id]
+        near = min((_dist(e, by_id[gid]) for e in used), default=99)
+        ok = near > GOAL_NEAR_ENTRY
+        key = (not seen, ok, 0 if ok else near, -i)
+        if best is None or key > best[0]:
+            best = (key, gid, plan, seen)
+    return best[1], best[2], best[3]
+
+
 def _hand_basic(text: str) -> Optional[str]:
     """「動手：機械（標準 DC）」→ 基本功 id（0hz：決定性的動手檢定可以不用類型預設的基本功；沒有人可威嚇的段改成對東西動手：機械、介面）。
     名字要在 engine/data/rules/skills.json 裡；寫了但對不上的當沒寫。"""
@@ -715,12 +780,16 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                     notes.append(f'第 {si + 1} 階段地圖 {mid} 沒有保全崗（G）：遭遇留空')
                     enc = []
                 g = None
+                reach_ids: list = []
                 if final and main == 'meat' and dec:
                     g = {k: v for k, v in dec.items() if k in ('kind', 'at', 'basic', 'with', 'goal', 'nature')}
                     if g.get('at'):
                         at_ids = [c['id'] for c in cells if c.get('mark') == g['at']]
                         if at_ids:
+                            # 走到某個地方（例：救援的撤離點 X）：挑哪一個等入口一起挑（下面的 pick_reach；0lc-A）；別種目標照舊第一個
                             g['at'] = at_ids[0]
+                            if g.get('kind') == 'reach':
+                                reach_ids = at_ids
                         else:
                             g = None
                             notes.append(f'決定性的步驟要的標記在地圖 {mid} 上找不到：不寫 goal')
@@ -747,7 +816,12 @@ def build_commission(cid: str, qid: str, lines: list, node: dict, cx, line_distr
                 if (('交涉' in txt) if wrote else True) and len(es) >= 3:
                     kinds.append('talk')
                 entry_cells = [c for c in cells if c.get('mark') == 'E']
-                plan, all_seen = _entry_plan(sh, entry_cells, len(enc), kinds, _doc_entries(txt, entry_cells))
+                # 目標是走到某個地方（reach）時，入口不挑貼著目標的；決定性的一步有好幾個同樣的標記時連同挑哪一個（0lc-A）
+                named = _doc_entries(txt, entry_cells)
+                if g and g.get('kind') == 'reach' and len(reach_ids) > 1:
+                    g['at'], plan, all_seen = pick_reach(sh, entry_cells, len(enc), kinds, named, reach_ids)
+                else:
+                    plan, all_seen = plan_away(sh, entry_cells, len(enc), kinds, named, g.get('at') if g and g.get('kind') == 'reach' else None)
                 if all_seen:
                     notes.append(f'第 {si + 1} 階段 {mid} 的入口都在守衛的視線裡（換不掉）')
                 branches = [{'id': k, 'kind': k, 'entry': plan[k]} for k in kinds]
