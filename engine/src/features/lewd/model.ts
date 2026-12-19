@@ -164,7 +164,7 @@ export function bridgeParamEffect(k: Pick<Kernel, 'content'>, param: BridgeParam
   const gears = syncRuleOf(k.content).gears
   switch (param) {
     case 'sensitivity':
-      return `橋的增益：能開更深的同步（${gears.deep.name}檔要 ${gears.deep.needSensitivity}、${gears.full.name}檔要 ${gears.full.needSensitivity}），感知與素材的感官品質更好；代價是受到的感載乘上（0.75 ＋ 敏感度 ÷ 200）。`
+      return `橋的增益：能開更深的同步（${gears.deep.name}檔要 ${gears.deep.needSensitivity}、${gears.full.name}檔要 ${gears.full.needSensitivity}；沉溺 ${syncRuleOf(k.content).sinkBonusAt} 以上上限再多一檔），感知與素材的感官品質更好；代價是受到的感載乘上（0.75 ＋ 敏感度 ÷ 200）。`
     case 'tolerance':
       return `橋的容量：感載上限加上耐受的一半，每 ${r.tolerance_per_layer} 點承受層數 ＋1；代價幾乎沒有，只是高耐受的人要更強的刺激，娛樂與藥的開銷變高。`
     case 'craving':

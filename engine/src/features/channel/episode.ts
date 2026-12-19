@@ -739,7 +739,7 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   if (exposed) lines.push('藏在裡頭的假料被人拆穿了。')
   lines.push(...plan.lines)
   // 播出去的料裡有沒有經過同意的人被扣了擅自發布（句子不帶數字）
-  if (consent && consent.charged.length > 0) lines.push(`${consent.charged.map((c) => c.name).join('、')}沒有同意被拍，你卻把他播了出去，他對你的印象變差了。`)
+  if (consent && consent.charged.length > 0) lines.push(`${consent.charged.map((c) => c.name).join('、')}沒有同意被拍，你卻把對方播了出去，對方對你的印象變差了。`)
   const scoop = show.scoop === true ? plan.materials[0]?.ref : undefined
   const data: Record<string, unknown> = {
     show: show.id, tier: plan.tier, host, grade, views: res.views, subs: res.subs, cred: credTotal, cred_parts: res.cred_parts, reco: res.reco, fame: res.fame, ad: res.ad, tips: res.tips, tips_pc: res.tips_pc,

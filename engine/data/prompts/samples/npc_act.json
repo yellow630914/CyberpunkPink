@@ -55,7 +55,7 @@
                   },
                   {
                     "id": "agree_owe",
-                    "name": "答應，但要你記他一筆人情"
+                    "name": "答應，但要你記對方一筆人情"
                   }
                 ],
                 "min": 1,
@@ -91,7 +91,7 @@
           ],
           [
             "outcomes",
-            "agree：答應\nagree_owe：答應，但要你記他一筆人情\nrefuse：拒絕\nrefuse_cold：拒絕，而且對你冷淡下來"
+            "agree：答應\nagree_owe：答應，但要你記對方一筆人情\nrefuse：拒絕\nrefuse_cold：拒絕，而且對你冷淡下來"
           ],
           [
             "dice",
@@ -155,7 +155,7 @@
                   },
                   {
                     "id": "agree_owe",
-                    "name": "答應，但要你記他一筆人情"
+                    "name": "答應，但要你記對方一筆人情"
                   }
                 ],
                 "min": 1,
@@ -187,11 +187,11 @@
           ],
           [
             "goal",
-            "（玩家沒有寫，照「請他幫一個大忙」）"
+            "（玩家沒有寫，照「請對方幫一個大忙」）"
           ],
           [
             "outcomes",
-            "agree：答應\nagree_owe：答應，但要你記他一筆人情\nrefuse：拒絕\nrefuse_cold：拒絕，而且對你冷淡下來"
+            "agree：答應\nagree_owe：答應，但要你記對方一筆人情\nrefuse：拒絕\nrefuse_cold：拒絕，而且對你冷淡下來"
           ],
           [
             "dice",

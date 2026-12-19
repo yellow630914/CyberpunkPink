@@ -60,7 +60,7 @@ describe('0hz ② 押金第 3 段的動手檢定不用威嚇', () => {
     expect(last.encounter ?? []).toHaveLength(0)
   })
   it('類型的預設沒動：討債／回收還是 intimidate（生成的委託照舊）', () => {
-    expect(byId('commission_type', 'ct_type_collect').decisive).toMatchObject({ kind: 'check', basic: 'intimidate' })
+    expect(byId('commission_type', 'ct_type_collect').decisive).toMatchObject({ kind: 'check', basic: 'mechanics' }) // 0lc-A 之後使用者 2026-12-19：沒有人在場，改對東西動手
   })
 })
 

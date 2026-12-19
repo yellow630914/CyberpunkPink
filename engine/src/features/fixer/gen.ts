@@ -610,7 +610,7 @@ interface MapEntry extends ContentEntry {
   name?: string
   fits?: string[]
   district_weight?: Record<string, number>
-  sheets: Array<{ id: string; name?: string; cells?: Array<{ id: string; mark: string; name?: string }> }>
+  sheets: Array<{ id: string; name?: string; cells?: Array<{ id: string; mark: string; name?: string; at?: readonly [number, number] }> }>
 }
 
 /** 委託類型 id 的前綴；`special_map.fits` 可以寫去掉它的短碼（steal_data）或全 id（ct_type_steal_data）。 */
@@ -747,6 +747,47 @@ function blockedSheet(map: MapEntry, idx: readonly number[], decisiveMark: strin
   return undefined
 }
 
+/** 目標離入口幾格以內算「貼著」（曼哈頓距離；0lc-A）。 */
+export const GOAL_NEAR_ENTRY = 2
+
+/** 同一張圖頁上兩個標記（id）貼著嗎：曼哈頓距離 GOAL_NEAR_ENTRY 格以內。有一個找不到位置當成不貼著。 */
+function cellsNear(sheet: MapEntry['sheets'][number], a: string, b: string): boolean {
+  const p = sheet.cells?.find((c) => c.id === a)?.at
+  const q = sheet.cells?.find((c) => c.id === b)?.at
+  return !!p && !!q && Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) <= GOAL_NEAR_ENTRY
+}
+
+/**
+ * 決定性的一步是走到某個地方時，入口與目標彼此不貼著（0lc-A）：入口拿掉「每個目標都在它 GOAL_NEAR_ENTRY 格以內」的，
+ * 目標再拿掉「在留下來的任何一個入口 GOAL_NEAR_ENTRY 格以內」的。目標拿光了（例：兩個入口各貼著一個撤離點）就以第一個入口為準：
+ * 目標留不貼著它的，入口再留不貼著這些目標的。哪一步拿完是空的，那一步就不拿（照舊）。入口照傳進來的順序。
+ */
+export function awayFromEntries(sheet: MapEntry['sheets'][number], entries: readonly string[], goals: readonly string[]): { entries: string[]; goals: string[] } {
+  const near = (a: string, b: string): boolean => cellsNear(sheet, a, b)
+  const keepE = entries.filter((e) => goals.some((g) => !near(e, g)))
+  const outE = keepE.length > 0 ? keepE : [...entries]
+  const keepG = goals.filter((g) => outE.every((e) => !near(e, g)))
+  if (keepG.length > 0 || keepE.length === 0) return { entries: outE, goals: keepG.length > 0 ? keepG : [...goals] }
+  // 每個目標都貼著某一個入口：以第一個入口為準
+  const anchorG = goals.filter((g) => !near(outE[0]!, g))
+  return { entries: outE.filter((e) => anchorG.every((g) => !near(e, g))), goals: anchorG }
+}
+
+/**
+ * 這張圖頁放「走到 goalMark」的決定性一步，有沒有入口不貼著目標（0lc-A）：走得通的入口裡沒被守衛看到的（全都被看到就全部，和生成挑入口一樣），
+ * 有一個走得到、離它超過 GOAL_NEAR_ENTRY 格的目標標記。讀不了的圖當成可以（照以前的挑法）。
+ */
+function goalAwayOn(map: MapEntry, s: number, goalMark: string, content: Parameters<typeof sightOfEntries>[1]): boolean {
+  const sheet = map.sheets[s]
+  if (!sheet) return false
+  const plan = reachPlan(map as unknown as ReachMap, sheet.id, goalMark)
+  if (!plan) return true
+  const sighted = sightOfEntries(sheet as unknown as SheetDef, content)
+  const free = plan.entries.filter((e) => !sighted.has(e))
+  const use = free.length > 0 ? free : plan.entries
+  return use.some((e) => plan.goals.some((g) => plan.reach.get(e)?.has(g) === true && !cellsNear(sheet, e, g)))
+}
+
 /** 這一件的某一個現實面階段放在哪：哪張地圖的哪張圖頁（sheets 的第幾張）。 */
 interface Placed { map: MapEntry; sheet: number }
 
@@ -770,10 +811,16 @@ const sealedMap = (map: MapEntry): boolean => map.sheets.some((sh) => marksOf(sh
  *   ② 和上一個階段撞了就先換層：同一張地圖別張放得下的圖頁（用得少的先，一樣多的用 rng 挑）；
  *   ③ 同一張地圖沒有別層可換就換一張地圖：fits 含這個類型、有放得下的圖頁的別張地圖（用得少的先，一樣多的照區的權重抽）；
  *   ④ 都換不了：退回原來的地圖與圖頁（不報錯、不寫日誌；那一型生成的結果就和以前一樣）。
+ * ①～③ 先只挑這一件還沒用過的圖頁（0lc-A）：前面的段打倒的守衛整件委託都記得（0la-A 的 Run.cleared，照地圖與圖頁記），
+ * 回到用過的圖頁（例：兩層的貨櫃場 yard → quay → yard），那一層的崗位可能都清掉了，這一段就沒有守衛。
+ * 沒用過的都排不開，才照上面的 ②、③ 挑用過的（不和上一個階段撞；換圖時挑那張圖用得最少的圖頁），最後才是 ④。
+ * 沒有撞到的委託不會回到用過的圖頁（同一張圖第 i 段用第 min(i, 層數) 張，回頭一定先撞到上一段），所以照舊一模一樣。
+ * lastOk（0lc-A）：最後一個階段的圖頁另外要它說可以（決定性的一步是走到某個地方時：有一個沒被看到的入口，離目標標記超過 GOAL_NEAR_ENTRY 格；
+ * 以前撤離點就在入口旁邊的圖，一進來踩一步就做完）。①～③ 先挑它說可以的，都排不開才不管它（④ 照舊）。最後一段本來就可以的委託照舊一模一樣。
  * 換圖之後那張圖從第一層開始往下走（下一個階段照 ① 用它的第 min(它已經走了幾個階段, 層數) 張）。
  * rng 是另外一顆（'commission_gen/<標籤>/place'）：沒有撞到時一次都不抽，生成的結果和以前一模一樣。
  */
-export function placeMeatStages(first: MapEntry, firstSheets: readonly number[], pool: readonly MapEntry[], weight: (m: MapEntry) => number, decisiveMark: string | undefined, rng: Rng): Placed[] {
+export function placeMeatStages(first: MapEntry, firstSheets: readonly number[], pool: readonly MapEntry[], weight: (m: MapEntry) => number, decisiveMark: string | undefined, rng: Rng, lastOk?: (m: MapEntry, s: number) => boolean): Placed[] {
   const total = firstSheets.length
   const out: Placed[] = []
   const used = new Map<string, number>()
@@ -789,28 +836,31 @@ export function placeMeatStages(first: MapEntry, firstSheets: readonly number[],
     if (j === 0) pick = home
     else {
       const want = Math.min(depth, cur.sheets.length - 1)
-      // ① 照舊的那一張（同一張地圖、第 depth 張）放得下、不和上一個階段撞
-      if (!clash(cur, want) && sheetFits(cur, want, last, decisiveMark)) pick = { map: cur, sheet: want }
-      // ② 換層
-      if (!pick) {
-        const others = cur.sheets.map((_, s) => s).filter((s) => !clash(cur, s) && s !== want && sheetFits(cur, s, last, decisiveMark))
+      const timesOf = (m: MapEntry, s: number): number => usedSheet.get(`${m.id}/${s}`) ?? 0
+      /** fresh：只挑這一件還沒用過的圖頁；away：最後一個階段只挑 lastOk 說可以的（0lc-A）。挑到才抽亂數。 */
+      const tryPlace = (fresh: boolean, away: boolean): Placed | undefined => {
+        const fits = (m: MapEntry, s: number): boolean => !clash(m, s) && (!fresh || timesOf(m, s) === 0) && sheetFits(m, s, last, decisiveMark) && (!away || !last || !lastOk || lastOk(m, s))
+        // ① 照舊的那一張（同一張地圖、第 depth 張）放得下、不和上一個階段撞
+        if (fits(cur, want)) return { map: cur, sheet: want }
+        // ② 換層
+        const others = cur.sheets.map((_, s) => s).filter((s) => s !== want && fits(cur, s))
         if (others.length > 0) {
-          const least = Math.min(...others.map((s) => usedSheet.get(`${cur.id}/${s}`) ?? 0))
-          pick = { map: cur, sheet: rng.pick(others.filter((s) => (usedSheet.get(`${cur.id}/${s}`) ?? 0) === least)) }
+          const least = Math.min(...others.map((s) => timesOf(cur, s)))
+          return { map: cur, sheet: rng.pick(others.filter((s) => timesOf(cur, s) === least)) }
         }
+        // ③ 換圖：這一區抽得到的圖（權重不是 0；寫了權重而沒有這一區的不抽）、沒有封死的圖頁（一張圖有入口走不到崗的圖頁就整張不挑，和第一張圖一樣）
+        const sheetsOk = (m: MapEntry): number[] => m.sheets.map((_, i) => i).filter((i) => fits(m, i))
+        const maps = pool.filter((m) => m.id !== cur.id && weight(m) > 0 && !sealedMap(m) && sheetsOk(m).length > 0)
+        if (maps.length === 0) return undefined
+        const least = Math.min(...maps.map((m) => used.get(m.id) ?? 0))
+        const m = rng.weighted(maps.filter((x) => (used.get(x.id) ?? 0) === least), weight)
+        // 那張圖放得下的圖頁裡用得最少的第一張（沒用過的那一輪就是第一張放得下的，和以前一樣）
+        const ok = sheetsOk(m)
+        const fewest = Math.min(...ok.map((i) => timesOf(m, i)))
+        return { map: m, sheet: ok.find((i) => timesOf(m, i) === fewest)! }
       }
-      // ③ 換圖
-      if (!pick) {
-        // 這一區抽得到的圖（權重不是 0；寫了權重而沒有這一區的不抽）、沒有封死的圖頁（一張圖有入口走不到崗的圖頁就整張不挑，和第一張圖一樣）
-        const maps = pool.filter((m) => m.id !== cur.id && weight(m) > 0 && !sealedMap(m) && m.sheets.some((_, s) => sheetFits(m, s, last, decisiveMark)))
-        if (maps.length > 0) {
-          const least = Math.min(...maps.map((m) => used.get(m.id) ?? 0))
-          const tier = maps.filter((m) => (used.get(m.id) ?? 0) === least)
-          const m = rng.weighted(tier, weight)
-          const s = m.sheets.map((_, i) => i).filter((i) => sheetFits(m, i, last, decisiveMark))[0]!
-          pick = { map: m, sheet: s }
-        }
-      }
+      // 先沒用過又可以的，再用過但可以的，再沒用過的，再用過的（0lc-A）
+      pick = tryPlace(true, true) ?? tryPlace(false, true) ?? tryPlace(true, false) ?? tryPlace(false, false)
       // ④ 退回原來的
       pick ??= home
     }
@@ -1074,7 +1124,9 @@ function build(c: Ctx): Offer | string {
     sheetOf = sheetsFor(map, meatIdx.length, decisiveMark)!
     // 相鄰兩個現實面的階段不同一張圖的同一層（0la-D）；換圖時從 fits 含這個類型的地圖挑（這一區抽得到的，權重是 0 的不抽）
     const alt = k.content.list<MapEntry>('special_map').filter((m) => mapFitsType(m, type.id) && Array.isArray(m.sheets) && m.sheets.length > 0)
-    meatAt = placeMeatStages(map, sheetOf, alt, weighted.length > 0 ? weight : () => 1, decisiveMark, deriveRng(c.state.rng, `commission_gen/${c.label}/place`))
+    // 決定性的一步是走到某個地方（reach；救援、護送的撤離點 X）：最後一段的圖頁要有沒被看到的入口離目標標記超過 GOAL_NEAR_ENTRY 格（0lc-A）
+    const lastOk = type.main === 'meat' && type.decisive?.kind === 'reach' && decisiveMark !== undefined ? (m: MapEntry, s: number): boolean => goalAwayOn(m, s, decisiveMark, k.content) : undefined
+    meatAt = placeMeatStages(map, sheetOf, alt, weighted.length > 0 ? weight : () => 1, decisiveMark, deriveRng(c.state.rng, `commission_gen/${c.label}/place`), lastOk)
   }
 
   // 連動 2～4 個：前面的階段的某一面給、後面的階段的某一面用
@@ -1136,8 +1188,13 @@ function build(c: Ctx): Offer | string {
     const sighted = sheet ? sightOfEntries(sheet as unknown as SheetDef, k.content) : new Map<string, string[]>()
     const unseenFirst = (ids: string[]): string[] => [...ids.filter((id) => !sighted.has(id)), ...ids.filter((id) => sighted.has(id))]
     const unseenOnly = (ids: string[]): string[] => { const free = ids.filter((id) => !sighted.has(id)); return free.length > 0 ? free : ids }
-    const reach: ReachPick | null = plan && plan.entries.length > 0 ? ((r) => ({ ...r, entries: unseenOnly(r.entries) }))(compatible(plan, unseenFirst(shuffle(rng, plan.entries)))) : null
-    const entries0 = reach ? reach.entries : sheet ? unseenOnly(shuffle(rng, marksOf(sheet, 'E'))) : []
+    const reach0: ReachPick | null = plan && plan.entries.length > 0 ? ((r) => ({ ...r, entries: unseenOnly(r.entries) }))(compatible(plan, unseenFirst(shuffle(rng, plan.entries)))) : null
+    const entriesRaw = reach0 ? reach0.entries : sheet ? unseenOnly(shuffle(rng, marksOf(sheet, 'E'))) : []
+    // 決定性的一步是走到某個地方（reach；例：救援的撤離點 X）：目標不貼著這一段的入口（0lc-A；以前一進來踩一步就做完）。
+    // 入口先拿掉「每個目標都貼著它」的，目標再拿掉「貼著留下來的入口」的；拿完是空的就照舊。不多抽亂數（目標照樣 rng.pick 一次）。
+    const far = last && type.main === 'meat' && decisive.kind === 'reach' && sheet ? awayFromEntries(sheet, entriesRaw, reach0 && reach0.goals.length > 0 ? reach0.goals : marksOf(sheet, decisive.at!)) : null
+    const reach: ReachPick | null = reach0 && far ? { ...reach0, goals: far.goals } : reach0
+    const entries0 = far ? far.entries : entriesRaw
     // 圖頁和上一個現實面的階段一樣（單張圖的地圖會這樣）：第一個入口換掉，不讓這一段看起來和上一段一模一樣（0hf）
     const again = sheet && smap ? sameSheet.get(`${smap.id}/${sheet.id}`) : undefined
     const entries = again && entries0.length > 1 && entries0[0] === again.entry ? [...entries0.slice(1), entries0[0]!] : entries0
@@ -1201,7 +1258,7 @@ function build(c: Ctx): Offer | string {
         if (face === 'meat') sameSheet.set(`${smap.id}/${sheet.id}`, { post: f.post as string, entry: (branches[0] as { entry?: string }).entry ?? '' })
         if (last && type.main === 'meat') {
           const goal: Record<string, unknown> = { kind: decisive.kind }
-          if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(reach && reach.goals.length > 0 ? reach.goals : marksOf(sheet, decisive.at!))
+          if (decisive.kind === 'reach' || decisive.kind === 'take' || decisive.kind === 'check') goal.at = rng.pick(far ? far.goals : reach && reach.goals.length > 0 ? reach.goals : marksOf(sheet, decisive.at!))
           if (decisive.kind === 'check') goal.basic = decisive.basic
           if (decisive.kind === 'scene') { goal.with = sceneWith; goal.goal = decisive.goal; if (decisive.nature) goal.nature = decisive.nature }
           f.goal = goal

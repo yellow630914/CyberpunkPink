@@ -377,7 +377,7 @@ export function recruitDc(k: Pick<Kernel, 'content' | 'meters'>, state: GameStat
 export function recruitBlock(k: Pick<Kernel, 'content' | 'stats' | 'meters'>, state: GameState, id: string | undefined): string | null {
   if (id === undefined || id === '') return '要先指定對象。'
   if (id === state.pc) return '你不用招募自己。'
-  if (!own(state.actors, id)) return `查不到 ${id} 這個人：要先認識他。`
+  if (!own(state.actors, id)) return `查不到 ${id} 這個人：要先認識對方。`
   const name = state.actors[id]!.name
   const r = readRoster(state)
   if (own(r.members, id)) return `${name}已經在你的名冊上了。`

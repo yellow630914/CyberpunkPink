@@ -232,7 +232,7 @@ export function setManager(k: Kernel, state: GameState, o: ManagerOpts): ReportD
     changes.push(busyChange(o.npc))
     result = 'roster'
     data.npc = o.npc
-    lines.unshift(`${nameOf(state, o.npc)}當了${placeOf(k, hb)}的${kind.name}店長，這一週起他在店裡幫你（算派出去了，叫不出來）。`)
+    lines.unshift(`${nameOf(state, o.npc)}當了${placeOf(k, hb)}的${kind.name}店長，這一週起對方在店裡幫你（算派出去了，叫不出來）。`)
   } else {
     releasePrev()
     const job = staffJob(k, MANAGER_JOB)

@@ -193,8 +193,8 @@ describe('向人請教：學費與旗標', () => {
     know(g, 'npc_lan', 10)
     const opt = teachOptions(g.k, g.state, { npc: 'npc_lan' })[0]!
     expect(opt).toMatchObject({ level: 5, max: 5, ok: true })
-    expect(opt.pays.find((p) => p.pay === 'affinity')).toMatchObject({ ok: false, reason: '你和蘭的親密度還不到 40（現在 10），他不會不收學費教你。' })
-    expect(reasonOf(() => lessonDraft(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_lan' }, pay: 'affinity' }))).toBe('你和蘭的親密度還不到 40（現在 10），他不會不收學費教你。')
+    expect(opt.pays.find((p) => p.pay === 'affinity')).toMatchObject({ ok: false, reason: '你和蘭的親密度還不到 40（現在 10），對方不會不收學費教你。' })
+    expect(reasonOf(() => lessonDraft(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_lan' }, pay: 'affinity' }))).toBe('你和蘭的親密度還不到 40（現在 10），對方不會不收學費教你。')
     const cred = g.state.money.cred
     g.commit(lessonDraft(g.k, g.state, { skill: 'firearms', from: { npc: 'npc_lan' }, pay: 'tuition' }))
     expect(g.state.money.cred).toBe(cred - 1500)
@@ -234,7 +234,7 @@ describe('向人請教：學費與旗標', () => {
     const g = make()
     know(g, 'npc_sam', 0)
     const opt = teachOptions(g.k, g.state, { npc: 'npc_sam' })[0]!
-    expect(opt.pays.find((p) => p.pay === 'favor')).toMatchObject({ ok: false, reason: '你還沒替山姆做過一件事，他不會白教你。' })
+    expect(opt.pays.find((p) => p.pay === 'favor')).toMatchObject({ ok: false, reason: '你還沒替山姆做過一件事，對方不會白教你。' })
     expect(opt.pays.find((p) => p.pay === 'affinity')!.ok).toBe(false)
     flag(g, taughtFlag('npc_sam', 'firearms'), 3)
     expect(taughtFlag('npc_sam', 'firearms')).toBe('taught:npc_sam:firearms')

@@ -16,7 +16,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { awayStatusText } from '../lib/awayView'
-import { SOURCE_NAME, chancePct, factionOf, identityOf, crewAfter, memberRows, recruitFarWhy, recruitIds } from '../lib/peopleView'
+import { SOURCE_NAME, chancePct, factionOf, heOf, identityOf, crewAfter, memberRows, recruitFarWhy, recruitIds } from '../lib/peopleView'
 
 /**
  * 名冊（UI 第 13 節，規則 FIXER 第 6 節、NPC_SYSTEM 第 10 節）：成員（路數與階數、出場費或分紅、忠誠、現在的狀況）、容量、候選人、招募、把人拿掉。
@@ -134,7 +134,7 @@ async function remove(id: string) {
           <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
         </footer>
         <div v-if="recalling === m.id" class="warnbox" :data-recall-confirm="m.id">
-          <p>叫回{{ m.name }}：這一週不能再派他，也沒有這一件的收入。</p>
+          <p>叫回{{ m.name }}：這一週不能再派{{ heOf(e.people.npc(m.id)) }}，也沒有這一件的收入。</p>
           <div class="acts"><button type="button" class="btn sm" @click="recalling = null">再想想</button><button type="button" class="btn sm pri" :data-recall-yes="m.id" @click="recall(m.id)">叫回來</button></div>
         </div>
         <div v-if="removing === m.id" class="warnbox" :data-remove-confirm="m.id">

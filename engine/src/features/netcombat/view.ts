@@ -6,7 +6,7 @@ import { BattleRun, SYNC_GEARS, clone, currentUnit, modeOf, syncRuleOf } from '.
 import { adminLimit, adminUsed, isAdmin } from './admin'
 import { crowdView } from './crowdstate'
 import type { CrowdView } from './crowdstate'
-import { brokenOf, constructEntry, gearAt, netOf, netcombatRules } from './model'
+import { brokenOf, constructNameOf, gearAt, netOf, netcombatRules } from './model'
 import { traceOf } from './out'
 import { capIndex, gearBlocks, shiftLimit, shiftsUsed } from './sync'
 
@@ -87,7 +87,7 @@ export function netBattleView(k: BattleKernel, state: GameState): NetBattleView 
         const blocks = gearBlocks(run, u, g)
         return { gear: g, name: rule.gears[g].name, check: rule.gears[g].check, loadPct: rule.gears[g].loadPct, ok: blocks.length === 0, blocks, current: g === n.sync }
       }),
-      broken: brokenOf(u).map((id) => ({ id, name: constructEntry(k, id)?.name ?? id })),
+      broken: brokenOf(u).map((id) => ({ id, name: constructNameOf(k, u, id) })),
       heavy: net.heavy === true,
       diceLoss: typeof net.dice_loss === 'number' ? net.dice_loss : 0,
       shifted: used > 0,

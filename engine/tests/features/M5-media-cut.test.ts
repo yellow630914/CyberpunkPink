@@ -885,7 +885,7 @@ describe('拿去談判（V10）', () => {
   it('被擋：對象不在這件料裡、用完了、技能不對', () => {
     const g = make()
     const a = addFootage(g, { involves: { factions: ['f_a'], people: [] } })
-    expect(reasonOf(() => deal(g.k, g.state, { ref: a, target: 'f_b' }))).toBe('這件料裡沒有拍到這個人或勢力，沒有東西可以拿去跟他談。')
+    expect(reasonOf(() => deal(g.k, g.state, { ref: a, target: 'f_b' }))).toBe('這件料裡沒有拍到這個人或勢力，沒有東西可以拿去跟對方談。')
     expect(reasonOf(() => deal(g.k, g.state, { ref: a, target: 'f_a', skill: 'stealth' as never }))).toBe('談判只能擲交涉或威嚇。')
     give(g, [{ op: 'media.use', ref: a, take: 'all' }])
     expect(reasonOf(() => deal(g.k, g.state, { ref: a, target: 'f_a' }))).toContain('已經用完了')

@@ -169,14 +169,15 @@ describe('2456 疊上去', () => {
     run.applyStatus(f, 'suppressed', { by: a.ally(1), data: { hit: -3 }, stacks: 3 })
     run.applyStatus(f, 'suppressed', { by: a.ally(1), data: { hit: -1 } })
     expect(f.statuses).toEqual([{ id: 'suppressed', until: { at: 'turn_end', of: 'f1', turns: 1 }, by: 'a1', data: { hit: -1 } }])
-    expect(last(run)).toMatchObject({ text: '敵・保全：壓制。', tag: 'status', data: { target: 'f1', status: 'suppressed', by: 'a1' } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(last(run)).toMatchObject({ text: '敵・保全 甲：壓制。', tag: 'status', data: { target: 'f1', status: 'suppressed', by: 'a1' } })
     expect(last(run).data).not.toHaveProperty('stacks')
     expect(run.applyStatus(f, 'tst_weak', { by: a.ally(1) })).toBe(true)
     expect(st(f, 'tst_weak')).not.toHaveProperty('stacks')
-    expect(last(run)).toMatchObject({ text: '敵・保全：虛弱（1 層）。', data: { target: 'f1', status: 'tst_weak', by: 'a1', stacks: 1 } })
+    expect(last(run)).toMatchObject({ text: '敵・保全 甲：虛弱（1 層）。', data: { target: 'f1', status: 'tst_weak', by: 'a1', stacks: 1 } })
     run.applyStatus(f, 'tst_weak', { by: a.ally(2) })
     expect(st(f, 'tst_weak')).toMatchObject({ stacks: 2, by: 'a2' })
-    expect(last(run).text).toBe('敵・保全：虛弱（2 層）。')
+    expect(last(run).text).toBe('敵・保全 甲：虛弱（2 層）。')
     run.applyStatus(f, 'tst_weak', { stacks: 5 })
     expect(st(f, 'tst_weak')!.stacks).toBe(3)
     expect(st(f, 'tst_weak')).not.toHaveProperty('by')
@@ -235,14 +236,15 @@ describe('2457 照層數乘', () => {
     expect(f.ap.now).toBe(2)
     expect(f.load!.now).toBe(3)
     const dmg = beatsOf(run, 'damage')
-    expect(dmg[0]).toMatchObject({ text: '敵・保全 割傷（2 層）：生命 -4。', data: { target: 'f1', amount: 4, status: 'tst_cut', left: 96, stacks: 2 } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(dmg[0]).toMatchObject({ text: '敵・保全 甲 割傷（2 層）：生命 -4。', data: { target: 'f1', amount: 4, status: 'tst_cut', left: 96, stacks: 2 } })
     expect(dmg[1]).toMatchObject({ data: { amount: 6, status: 'tst_burn', stacks: 3 } })
     const b = world()
     const r2 = b.run()
     r2.applyStatus(b.foe(1), 'tst_cut')
     beginTurn(r2, b.foe(1))
     const one1 = beatsOf(r2, 'damage')[0]!
-    expect(one1.text).toBe('敵・保全 割傷：生命 -2。')
+    expect(one1.text).toBe('敵・保全 甲 割傷：生命 -2。')
     expect(one1.data).not.toHaveProperty('stacks')
   })
 
@@ -273,7 +275,8 @@ describe('2458 疊滿換成另一種', () => {
     expect(ids(f)).toEqual(['lose_turn'])
     expect(st(f, 'lose_turn')).toMatchObject({ by: 'a1' })
     const full = run.beats.find((b) => (b.data as Rec | undefined)?.full)!
-    expect(full).toMatchObject({ text: '敵・保全 的恍惚疊滿了（3 層）。', tag: 'status', data: { target: 'f1', status: 'tst_daze', stacks: 3, full: true, to: 'lose_turn', by: 'a1' } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(full).toMatchObject({ text: '敵・保全 甲 的恍惚疊滿了（3 層）。', tag: 'status', data: { target: 'f1', status: 'tst_daze', stacks: 3, full: true, to: 'lose_turn', by: 'a1' } })
     expect(ids(a.ally(1))).toEqual([])
   })
 
@@ -299,12 +302,13 @@ describe('2459 只拿掉幾層', () => {
     run.applyStatus(f, 'tst_weak', { stacks: 3 })
     expect(run.removeStatus(f, 'tst_weak', false, 1)).toBe(true)
     expect(st(f, 'tst_weak')!.stacks).toBe(2)
-    expect(last(run)).toMatchObject({ text: '敵・保全 的虛弱少了 1 層（剩 2 層）。', tag: 'status.end', data: { target: 'f1', status: 'tst_weak', left: 2 } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(last(run)).toMatchObject({ text: '敵・保全 甲 的虛弱少了 1 層（剩 2 層）。', tag: 'status.end', data: { target: 'f1', status: 'tst_weak', left: 2 } })
     run.removeStatus(f, 'tst_weak', false, 1)
     expect(st(f, 'tst_weak')).not.toHaveProperty('stacks')
     expect(run.removeStatus(f, 'tst_weak', false, 0)).toBe(false)
     expect(run.removeStatus(f, 'tst_weak', false, 5)).toBe(true)
-    expect(last(run)).toMatchObject({ text: '敵・保全 的虛弱結束了。', tag: 'status.end' })
+    expect(last(run)).toMatchObject({ text: '敵・保全 甲 的虛弱結束了。', tag: 'status.end' })
     run.applyStatus(f, 'tst_weak', { stacks: 3 })
     run.removeStatus(f, 'tst_weak')
     expect(ids(f)).toEqual([])
@@ -447,9 +451,10 @@ describe('2462 免疫', () => {
     const run = a.run()
     const [f, g] = [a.foe(1), a.foe(2)]
     expect(run.applyStatus(f, 'suppressed', { by: a.ally(1) })).toBe(false)
-    expect(last(run)).toMatchObject({ text: '敵・保全 不吃壓制。', tag: 'status', data: { target: 'f1', status: 'suppressed', blocked: true, immune: 'immune:suppressed', by: 'a1' } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(last(run)).toMatchObject({ text: '敵・保全 甲 不吃壓制。', tag: 'status', data: { target: 'f1', status: 'suppressed', blocked: true, immune: 'immune:suppressed', by: 'a1' } })
     expect(run.applyStatus(f, 'tst_daze', { quiet: true })).toBe(false)
-    expect(last(run).text).toBe('敵・保全 不吃恍惚。')
+    expect(last(run).text).toBe('敵・保全 甲 不吃恍惚。')
     expect(run.applyStatus(f, 'tst_weak')).toBe(true)
     expect(run.applyStatus(g, 'frozen')).toBe(false)
     expect(run.applyStatus(g, 'tst_cut')).toBe(false)
@@ -480,10 +485,11 @@ describe('2463 相反的狀態', () => {
     expect(run.applyStatus(f, 'tst_guard')).toBe(false)
     expect(st(f, 'tst_vuln')).not.toHaveProperty('stacks')
     expect(st(f, 'tst_guard')).toBeUndefined()
-    expect(last(run)).toMatchObject({ text: '敵・保全 的易傷被格擋抵掉了 1 層（剩 1 層）。', tag: 'status.end', data: { target: 'f1', status: 'tst_vuln', left: 1, cancel: 'tst_guard', stacks: 1 } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(last(run)).toMatchObject({ text: '敵・保全 甲 的易傷被格擋抵掉了 1 層（剩 1 層）。', tag: 'status.end', data: { target: 'f1', status: 'tst_vuln', left: 1, cancel: 'tst_guard', stacks: 1 } })
     expect(run.applyStatus(f, 'tst_guard', { stacks: 3 })).toBe(true)
     expect(f.statuses).toMatchObject([{ id: 'tst_guard', stacks: 2 }])
-    expect(run.beats.at(-2)).toMatchObject({ text: '敵・保全 的易傷被格擋抵掉了。', data: { left: 0 } })
+    expect(run.beats.at(-2)).toMatchObject({ text: '敵・保全 甲 的易傷被格擋抵掉了。', data: { left: 0 } })
     // 反過來：易傷沒寫 opposite，照樣抵格擋
     expect(run.applyStatus(f, 'tst_vuln')).toBe(false)
     expect(st(f, 'tst_guard')).not.toHaveProperty('stacks')

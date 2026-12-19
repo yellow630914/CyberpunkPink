@@ -219,7 +219,7 @@ const wholeIssues = computed<string[]>(() => {
       </details>
     </div>
 
-    <UnsavedConfirm />
+    <UnsavedConfirm reveal />
     <template v-if="design">
       <div v-if="design.outline" class="outl" data-design-outline-box>
         <p class="h">大綱：{{ design.outline.title }}</p>

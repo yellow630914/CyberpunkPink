@@ -515,7 +515,8 @@ describe('do、choose、picks：效果清單、幾種用法挑一種、目標以
     const a = opt(g, 'sk_two')
     expect(a.picks).toEqual([{
       key: 'also', label: '補一槍打誰', kind: 'foe', required: true,
-      options: ['f1', 'f2', 'f3'].map((id) => ({ value: id, label: '保全', blocks: [], at: { unit: id } })),
+      // 0ky-B：三個同名的保全開打時編號（甲、乙、丙），選項的 label 帶編號
+      options: [['f1', '保全 甲'], ['f2', '保全 乙'], ['f3', '保全 丙']].map(([id, label]) => ({ value: id, label, blocks: [], at: { unit: id } })),
     }])
     const r = mismatches(g, a)
     expect(r.bad).toEqual([])
@@ -558,8 +559,8 @@ describe('do、choose、picks：效果清單、幾種用法挑一種、目標以
       ],
     }])
     expect(mismatches(g, a).bad).toEqual([])
-    // 選了對這個目標不適用的用法：被擋下、寫出原因
-    expect(tryAct(g, { action: 'sk_ch', target: { unit: 'f1' }, pick: { choice: 'daze' } })).toEqual(['只能對精英用（保全是雜兵）。'])
+    // 選了對這個目標不適用的用法：被擋下、寫出原因（0ky-B：兩個同名的保全，f1 是「保全 甲」）
+    expect(tryAct(g, { action: 'sk_ch', target: { unit: 'f1' }, pick: { choice: 'daze' } })).toEqual(['只能對精英用（保全 甲是雜兵）。'])
     expect(tryAct(g, { action: 'sk_ch', target: { unit: 'f1' }, pick: { choice: 'nope' } })).toEqual(['用法：沒有這個選項。'])
     expect(tryAct(g, { action: 'sk_ch', target: { unit: 'f1' } })).toEqual(['要選用法。'])
     expect(g.battleAct({ action: 'sk_ch', target: { unit: 'f2' }, pick: { choice: 'daze' } }).status).toBe('applied')
@@ -572,7 +573,8 @@ describe('do、choose、picks：效果清單、幾種用法挑一種、目標以
   it('choose 的每一種用法對某個目標的條件都不成立：那個目標灰掉、寫出原因', () => {
     const g = play([ab('sk_ch2', 'active', { use: { ap: 1 }, meat: { target: 'enemy', choose: [{ key: 'a', label: 'a', needs: { rank: ['boss'] }, do: [{ op: 'attack' }] }, { key: 'b', label: 'b', needs: { wounded: true }, do: [{ op: 'attack' }] }] } })])
     turnTo(g, 'a1')
-    expect(opt(g, 'sk_ch2').targets[0]!.blocks).toEqual(['只能對首領用（保全是雜兵）。', '保全要是重傷（生命低於一半）才能用。'])
+    // 0ky-B：預設的兩個敵人同名，f1 是「保全 甲」
+    expect(opt(g, 'sk_ch2').targets[0]!.blocks).toEqual(['只能對首領用（保全 甲是雜兵）。', '保全 甲要是重傷（生命低於一半）才能用。'])
     expect(opt(g, 'sk_ch2').ok).toBe(false)
   })
 

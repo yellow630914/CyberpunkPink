@@ -185,7 +185,7 @@ describe('1330：附近的人的 near 都相鄰而且至少有一件做得到的
     }
   })
 
-  it('沒有 NPC 資料的人（別的功能回答的）相鄰但沒有一件做得到的事：折疊，why 是「現在沒有可以和他做的事。」；有一件就展開', () => {
+  it('沒有 NPC 資料的人（別的功能回答的）相鄰但沒有一件做得到的事：折疊，why 是「現在沒有可以和對方做的事。」；有一件就展開', () => {
     const g = lane()
     let uses: Array<{ id: string; name: string; block: string | null }> = []
     g.k.grid.peopleOn('test_rogue', () => [{ id: 'test:r1', name: '路過的人', at: [2, 1], role: 'rogue', uses }] as never)

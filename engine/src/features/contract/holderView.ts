@@ -83,7 +83,7 @@ export function holderContractView(k: Kernel, state: GameState, npc: string): Ho
   const adjust: HolderAdjustItem[] = [
     { key: 'rules', name: '規矩', value: h.rules, blocked: null },
     {
-      key: 'home', name: '住處', value: h.home, blocked: HOMES.every((x) => homeBlock(k, state, npc, x)) ? '他的住處沒有地方可以改。' : null,
+      key: 'home', name: '住處', value: h.home, blocked: HOMES.every((x) => homeBlock(k, state, npc, x)) ? '對方的住處沒有地方可以改。' : null,
       options: HOMES.map((x) => ({ value: x, name: HOME_NAME[x], blocked: homeBlock(k, state, npc, x) })),
     },
     { key: 'job', name: '工作的安排', value: h.job ?? null, blocked: null, job_kind: jobKind },

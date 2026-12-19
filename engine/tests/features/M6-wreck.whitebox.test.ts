@@ -14,7 +14,7 @@ import { exploreFeature } from '../../src/features/explore'
 import { netrunFeature, readRun, useNode } from '../../src/features/netrun'
 import {
   BIG_TAG, backDraft, buyDraft, carriedBig, legDraft, 
-  readWreck, wreckFeature, 
+  readWreck, reefStartBlock, wreckFeature,
 } from '../../src/features/wreck'
 import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut } from '../../src/testkit'
 
@@ -389,5 +389,45 @@ describe('CYBERSPACE 8.5「大件不限制」（使用者 2026-12-04 裁決，�
     // 別人開的 netrun 收掉：沒有船的帳就不理
     const { game: plain } = setup()
     expect(netrunEnd(plain.k, plain.state, 'netrun', { by: 'core' }, 'done')).toBeUndefined()
+  })
+})
+
+describe('0lc-C 3 過礁最後一段的戰鬥中拔線：這一趟中止，不卡死', () => {
+  /** 一段、DC 40（幾乎一定沒過）、事件「遺魂」（只有打一場）：擲一段就開打，passage.fin 掛上。 */
+  const fightLeg = (): G => {
+    const content = [hard('ghost', { reach: { wall: { dc: 40, legs: 1 } } })]
+    const seed = seedWhere((g) => { buy(g); goReef(g); leg(g); return !!g.state.battle && w(g).passage?.fin === true }, { content })
+    const { game: g } = setup({ seed, cash: 1000, content })
+    buy(g)
+    goReef(g)
+    leg(g)
+    return g
+  }
+  it('4289 全隊拔線（outcome jack_out）：過礁收掉（活動 reef 不在了）、人還在潛入裡；能重新開過礁、也登得出；不卡「先把戰鬥打完」', async () => {
+    const g = fightLeg()
+    expect(g.state.battle).toBeTruthy()
+    expect(w(g).passage?.fin).toBe(true)
+    // 全隊拔線：戰場的 leave 把結果定成 jack_out（這裡的測試戰鬥沒有拔線行動，直接把結果定下）
+    g.state.battle!.result = { outcome: 'jack_out', text: '全隊拔線離開了。' }
+    await g.finishBattle()
+    expect(g.state.battle).toBeFalsy()
+    expect(w(g).passage).toBeUndefined()
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).not.toContain('reef')
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toContain('dive')
+    expect(allLines(g)).toContain('拔線退了出來：這一趟過礁中止')
+    expect(w(g).ship).toBeUndefined()
+    // 水道圖還在：可以重新開過礁；不再是「你已經在過礁了」
+    expect(reefStartBlock(g.k, g.state)).toBeNull()
+    goReef(g)
+    expect(w(g).passage).toBeTruthy()
+    expect(() => legDraft(g.k, g.state, { actor: 'pc', attr: 'will' })).not.toThrow()
+  })
+  it('4289 onFightEnd：最後一段的戰鬥 jack_out、fled 都中止；lose 不理；win 照舊收尾（不是最後一段照舊不動：上面「逃走、平手之類」那一則）', () => {
+    const g = fightLeg()
+    const o = { by: 'wreck', ref: 'reef' } as Origin
+    expect(onFightEnd(g.k, g.state, 'battle', o, 'jack_out')?.lines?.join('')).toContain('中止')
+    expect(onFightEnd(g.k, g.state, 'battle', o, 'fled')?.lines?.join('')).toContain('中止')
+    expect(onFightEnd(g.k, g.state, 'battle', o, 'lose')).toBeUndefined()
+    expect(onFightEnd(g.k, g.state, 'battle', o, 'win')?.lines?.join('')).toContain('三段水道走完了')
   })
 })

@@ -71,7 +71,7 @@ export function installShop(k: Kernel, owner: string): void {
       const kind = shopKindOf(k, b.store!.kind)
       return [{
         id: SHOP_MANAGER_JOB, owner, name: `${kind?.name ?? b.store!.kind}的店長`, skills: kind ? skillsOf(kind) : [], grade: 1, pay: 0, free: true,
-        block: '他已經是你的店長，這一週在店裡幫你。',
+        block: '對方已經是你的店長，這一週在店裡幫你。',
       }]
     }
     return undefined

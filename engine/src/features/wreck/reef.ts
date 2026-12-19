@@ -344,7 +344,11 @@ export function onFightEnd(k: Kernel, state: GameState, kind: string, origin: Or
   const p = w.passage
   if (!p) return undefined
   if (kind === 'defeat') return abortPassage(w, p)
-  if (kind !== 'battle' || outcome !== 'win' || !p.fin) return undefined
+  if (kind !== 'battle' || !p.fin) return undefined
+  // 最後一段的事打到一半拔線（全隊 jack_out）或逃走：沒有打贏就不收尾，這一趟中止。以前什麼都不做，passage.fin 一直掛著，
+  // 過礁頁卡死（擲骰鈕寫「先把戰鬥打完」、開始過礁寫「已經在過礁了」，也登不出）；中止之後人還在潛入裡，可以重新開過礁或登出（0lc-C）
+  if (outcome === 'jack_out' || outcome === 'fled') return leavePassage(w, p)
+  if (outcome !== 'win') return undefined
   const step = newStep()
   finish(k, state, w, p, step)
   return { changes: [...step.changes, wreckChange(w)], lines: step.lines, ...(step.launch.length ? { launch: step.launch } : {}) }
@@ -356,4 +360,10 @@ function abortPassage(w: WreckState, p: Passage): ActivityEndReturn {
   w.big = []
   w.haul = []
   return { changes: [wreckChange(w)], lines: [`倒在了水道裡：這一趟${p.back ? '回程' : '過礁'}作廢，被熔斷器送回現實。`] }
+}
+
+/** 戰鬥中拔線（或逃走）離開水道：這一趟過礁中止；人還在潛入裡，水道圖照舊有效，大件與撈到的東西照舊帶著。 */
+function leavePassage(w: WreckState, p: Passage): ActivityEndReturn {
+  delete w.passage
+  return { changes: [wreckChange(w)], lines: [`從水道裡拔線退了出來：這一趟${p.back ? '回程' : '過礁'}中止，人還在潛入裡。`] }
 }

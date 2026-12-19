@@ -230,7 +230,7 @@ const HINT_LINE = '把話停在嘴邊，下次再說。'
 export function hintText(g: Gate, n: Pick<Npc, 'name' | 'gender'>): string {
   if (g.hint) return g.hint
   const he = n.gender === 'male' ? '他' : '她'
-  return g.need === RELATION_EVENT ? `他${HINT_EVENT}` : `${he}${HINT_LINE}`
+  return g.need === RELATION_EVENT ? `${he}${HINT_EVENT}` : `${he}${HINT_LINE}`
 }
 
 // ---- 內容檢查（ready） ----

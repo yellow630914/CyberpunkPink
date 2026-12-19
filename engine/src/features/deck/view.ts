@@ -7,7 +7,7 @@ import type { DeckEntry } from './model'
 import { CONSTRUCT_KIND, DECK_KIND, SCRIPT_TAG, SKIN_KIND, deckRules, extOf } from './model'
 import { equipBlock, installBlock, removeBlock, scriptsBlock, skinBlock } from './ops'
 import type { DeckInfo, Piece } from './state'
-import { deckOf, describePiece, pieceKind } from './state'
+import { deckOf, describePiece, hackLevelOf, pieceKind } from './state'
 
 /** 一個構裝槽（畫面上的一格）。佔兩槽以上的件，第一格寫它，後面的格 continued 是 true。被專屬構裝佔掉的格 reserved 是 true。 */
 export interface DeckCell {
@@ -65,7 +65,7 @@ export function deckView(k: Kernel, state: GameState, actor: string): DeckView {
   for (const s of state.inventory) {
     if (seen.has(s.id) || have.has(s.id) || pieceKind(k, s.id) === null) continue
     seen.add(s.id)
-    const piece = describePiece(k, s.id, deck.grade, rules)
+    const piece = describePiece(k, s.id, deck.grade, rules, hackLevelOf(k, state, actor))
     if (piece) candidates.push({ item: s.id, piece, block: installBlock(k, state, actor, s.id) })
   }
   candidates.sort((a, b) => Number(a.block !== null) - Number(b.block !== null))

@@ -291,11 +291,11 @@ function plan(k: TrainKernel, state: GameState, o: LessonOpts): Plan {
       if (pay === 'affinity') {
         const have = k.meters.has(AFFINITY) ? meterOf(k, state, AFFINITY, npcId) : 0
         const ok = have >= rules.affinity
-        return { pay, price: 0, ok, reason: ok ? null : `你和${base.fromName}的親密度還不到 ${rules.affinity}（現在 ${have}），他不會不收學費教你。` }
+        return { pay, price: 0, ok, reason: ok ? null : `你和${base.fromName}的親密度還不到 ${rules.affinity}（現在 ${have}），對方不會不收學費教你。` }
       }
       if (pay === 'favor') {
         const ok = flagOn(state, taughtFlag(npcId, o.skill))
-        return { pay, price: 0, ok, reason: ok ? null : `你還沒替${base.fromName}做過一件事，他不會白教你。` }
+        return { pay, price: 0, ok, reason: ok ? null : `你還沒替${base.fromName}做過一件事，對方不會白教你。` }
       }
       const ok = price <= 0 || payPool(state.money, price, o.pool) !== null
       return { pay, price, ok, reason: ok ? null : `錢不夠：學費要 C$${formatAmount(price)}，${o.pool ? POOL_NAME[o.pool] : '帳戶與現金'}付不起。` }

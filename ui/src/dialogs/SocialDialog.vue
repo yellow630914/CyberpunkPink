@@ -5,6 +5,7 @@ import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { useEngine } from '../stores/engine'
+import { heOf } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
 import { FEED_EMPTY, FEED_NOTE, FEED_SOURCE_COLOR, FEED_SOURCE_NAME, POSTS_EMPTY, agoText, idx, num, signedPart } from '../lib/socialView'
 import { dayOf, FRESH_NAME, SELF_TEXT } from '../lib/mediaView'
@@ -125,7 +126,7 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
             <p v-else class="t-fine" data-take-none>這一篇不會動任何人的數字。</p>
             <ul v-if="preview.take.consent.forgiven.length || preview.take.consent.done.length" class="parts">
               <li v-for="c in preview.take.consent.forgiven" :key="'f' + c.who" data-consent-forgiven>{{ c.why === 'affinity' ? `${c.name}：沒有同意入鏡，但你們夠熟，不算擅自發布` : `${c.name}：願意上鏡，不算擅自發布` }}</li>
-              <li v-for="c in preview.take.consent.done" :key="'d' + c.who" data-consent-done>{{ c.name }}：這件料已經對他算過擅自發布了</li>
+              <li v-for="c in preview.take.consent.done" :key="'d' + c.who" data-consent-done>{{ c.name }}：這件料已經對{{ heOf(e.people.npc(c.who)) }}算過擅自發布了</li>
             </ul>
             <p v-if="preview.take.buzz" class="t-fine" data-buzz-preview>{{ preview.take.buzz.line }}</p>
           </div>

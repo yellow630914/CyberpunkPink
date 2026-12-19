@@ -226,7 +226,7 @@ export function goBlock(k: Kernel, state: GameState, job: Job): string | null {
     if (!here) return `要先走到委託的地點（${String(k.content.get('block', block)?.name ?? block)}）才能出發。`
   }
   const gone = auxList(job).find((e) => !Object.hasOwn(state.actors, e.actor))
-  if (gone) return `你請的人（${gone.actor}）已經不在了，先把他退掉。`
+  if (gone) return `你請的人（${gone.actor}）已經不在了，先把對方退掉。`
   return null
 }
 

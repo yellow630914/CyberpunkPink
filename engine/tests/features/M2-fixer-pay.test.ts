@@ -203,7 +203,7 @@ describe('hireOptions：四種辦法各自成不成立、代價、成功率', ()
     // 沒有人欠你人情：用人情灰掉並說原因；欠人情、靠交情成立
     expect(opts[1]!.block).toMatch(/沒有欠你人情/)
     expect(opts[2]!.block).toBeNull()
-    expect(opts[2]!.cost).toMatch(/你欠他一個小人情/)
+    expect(opts[2]!.cost).toMatch(/你欠對方一個小人情/)
     expect(opts[3]!.block).toBeNull()
   })
 

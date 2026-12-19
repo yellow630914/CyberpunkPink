@@ -8,7 +8,8 @@
  - 現實面的 map、sheet 換成表上的；
  - 分支的入口照新圖頁的 E 標記重算（沿用原本那一段有的分支種類，潛行要 2 個以上入口、交涉要 3 個以上；入口避開守衛的視線，
    算法和 q_embed._entry_plan 同一個）；
- - 原本的目標是 reach：換成新圖頁第一個 X（出口）標記；原本有別種目標（take、check、scene）時不自動換，要在表上寫 goal_at；
+ - 原本的目標是 reach：換成新圖頁的 X（出口）標記，和分支的入口一起挑，入口不貼著 X（q_embed.pick_reach；0lc-A；以前是第一個 X，有的就在入口旁邊）；
+   原本有別種目標（take、check、scene）時不自動換，要在表上寫 goal_at；表上寫了 goal_at 的 reach 也是入口不挑貼著它的（q_embed.plan_away）；
  - 有遭遇的段，新圖頁要有守衛崗位 G；沒有就報錯（不猜）。
 只動表上的段；重跑結果一樣（不依賴上一次的結果）。轉換器不改寫字詞（最高準則）。
 用法：python3 -I tools/import/commission_maps.py [--out DIR]
@@ -62,27 +63,31 @@ def apply_one(c: dict, o: dict, maps: dict) -> None:
         raise SystemExit(f'commission_maps：{o["map"]}/{o["sheet"]} 沒有守衛崗位（G），{c["id"]} 第 {o["stage"]} 段有遭遇')
     kinds = [b['kind'] for b in face.get('branches') or []] or ['assault']
     kinds = [k for k in kinds if k == 'assault' or (k == 'stealth' and len(entries) >= 2) or (k == 'talk' and len(entries) >= 3)]
-    plan, _seen = q_embed._entry_plan(sh, entries, len(enc), kinds, {})
-    old = {b['kind']: b for b in face.get('branches') or []}
-    face['branches'] = [{**old.get(k, {'id': k, 'kind': k}), 'entry': plan[k]} for k in kinds]
-    face['map'] = o['map']
-    face['sheet'] = o['sheet']
-    face.pop('post', None)
     goal = face.get('goal')
+    xs: list = []
     if o.get('goal_at'):
         if not goal:
             raise SystemExit(f'commission_maps：{c["id"]} 第 {o["stage"]} 段原本沒有目標，不能寫 goal_at')
         goal['at'] = o['goal_at']
     elif goal and goal.get('kind') == 'reach':
-        x = next((m for m in cells if m.get('mark') == 'X'), None)
-        if x is None:
+        xs = [m['id'] for m in cells if m.get('mark') == 'X']
+        if not xs:
             raise SystemExit(f'commission_maps：{o["map"]}/{o["sheet"]} 沒有出口（X），{c["id"]} 第 {o["stage"]} 段的目標是走到出口')
-        goal['at'] = x['id']
+        goal['at'] = xs[0]
     elif goal and goal.get('kind') in ('take', 'check', 'scene'):
         raise SystemExit(f'commission_maps：{c["id"]} 第 {o["stage"]} 段的目標是 {goal["kind"]}，表上要寫 goal_at')
     if goal and goal.get('at'):
         if not any(m.get('id') == goal['at'] for m in cells):
             raise SystemExit(f'commission_maps：{o["map"]}/{o["sheet"]} 找不到標記 {goal["at"]}')
+    if len(xs) > 1:
+        goal['at'], plan, _seen = q_embed.pick_reach(sh, entries, len(enc), kinds, {}, xs)
+    else:
+        plan, _seen = q_embed.plan_away(sh, entries, len(enc), kinds, {}, goal.get('at') if goal and goal.get('kind') == 'reach' else None)
+    old = {b['kind']: b for b in face.get('branches') or []}
+    face['branches'] = [{**old.get(k, {'id': k, 'kind': k}), 'entry': plan[k]} for k in kinds]
+    face['map'] = o['map']
+    face['sheet'] = o['sheet']
+    face.pop('post', None)
 
 
 def run(out: str = OUT, table: str = TABLE) -> int:

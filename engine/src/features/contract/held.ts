@@ -46,7 +46,7 @@ export function holdPlan(k: Kernel, state: GameState, pc: ActorId, e: HoldInput)
   if (e.type === 'debt') held.debt = e.debt ?? 0
   if (e.days !== undefined) held.until = now + e.days * MINUTES_PER_DAY
   ext.held[e.npc] = held
-  const text = `你成了${nameOf(state, e.npc)}的持約人，他的名字進了你的名冊。`
+  const text = `你成了${nameOf(state, e.npc)}的持約人，對方的名字進了你的名冊。`
   ext.notes.push({ kind: 'hold', text, npc: e.npc })
   const changes: Change[] = [extChange(ext), identityChange(state, e.npc, BOUND)]
   // 進入名冊（7.5 節）：有人註冊 roster_add 才放（direct：直接成為成員，契約就是綁著他；名冊滿了退成候選）；已經在名冊上的由那個效果自己落空
@@ -67,7 +67,7 @@ export function releasePlan(state: GameState, npc: ActorId, o: { stay?: boolean;
   if (!held) return null
   delete ext.held[npc]
   const name = nameOf(state, npc)
-  const text = o.how === 'expired' ? `你和${name}的契約期滿，自動解除。` : o.stay ? `你解除了和${name}的契約，他留在你身邊。` : `你解除了和${name}的契約，他不再是你的契約人。`
+  const text = o.how === 'expired' ? `你和${name}的契約期滿，自動解除。` : o.stay ? `你解除了和${name}的契約，對方留在你身邊。` : `你解除了和${name}的契約，對方不再是你的契約人。`
   if (o.note) ext.notes.push({ kind: 'release', text, npc, stay: o.stay === true, relation: held.relation, result: o.how ?? 'released' })
   const changes: Change[] = [extChange(ext), { op: 'flag', key: `released:${npc}`, value: true }]
   if (state.actors[npc] && classOf(state, npc) === BOUND) changes.push(identityChange(state, npc, held.was_class === BOUND ? 'citizen' : held.was_class))

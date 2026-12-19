@@ -29,7 +29,7 @@ const adultRoute = computed(() => eng.images.route('adult'))
 const asAdult = ref(false)
 const why = computed(() => (general.value.ok ? null : general.value.reason))
 const settings = computed(() => eng.imageSettings)
-const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開（第一次和他產生關係時畫；性別變了會自己重畫一張）' : '自動畫立繪：關'))
+const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開（第一次和對方產生關係時畫；性別變了會自己重畫一張）' : '自動畫立繪：關'))
 
 onMounted(() => { void eng.images.load(key.value) })
 watch(key, (k) => { void eng.images.load(k) })

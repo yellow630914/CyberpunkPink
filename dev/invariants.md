@@ -1754,7 +1754,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1327 | **只寫區的出沒同一時刻只在一塊街區，同一時段同一個人的格子不變**：出沒表只寫區的，每個（人、日子、時段）用 `pickBlock(種子, ['npcs/block', id, 日, 時段], 那一區的街區)` 解析成恰好一塊（`resolveHaunt`），再用 `pickCell` 取一個候選格；任何種子、任何時段，站遍那一區每塊街區，同一個人只在其中一塊出現；`whereNow` 與格子上看到他的那一塊一致；不在任何地方是 null | ADR 0023 P1、P2 | `tests/features/M6-npc-people.test.ts`「1330」 |
 | 1328 | **`npc_near` 成立時 `npc_here` 一定成立；隊友兩個都成立**：在格子圖上 `npc_here` 是「這張圖上有他（不論距離）」、`npc_near` 是切比雪夫 ≤ `NEAR_RANGE`；不在格子圖上兩個都照出沒表（`hauntHere`）；隊伍裡的人永遠都成立 | ADR 0023 P7 | `tests/features/M6-npc-people.test.ts`「1331」；`tests/features/M6-people-npcs.test.ts` |
 | 1329 | **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**：`interactBlock` 先問 `nearBlock`（寫出距離、「不在這裡」、「不在你看得到的地方」），斜角相鄰、同一格可以；掛點 `action.target` 的回答（招募、自由行動指定對象……）同一套，行動自己的條件先問；事件視窗、成人場景進行中不問；`far_kinds`（規則表）與 `npcs.msg.` 開頭的行動不問；被擋時狀態不動、`act` 回 `refused` | ADR 0023 P6、P7 | `tests/features/M6-npc-people.test.ts`「1332」 |
-| 1330 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人（無名路人除外，見 2782），同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和他做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
+| 1330 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人（無名路人除外，見 2782），同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和對方做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
 | 1331 | **遠端傳訊（`npcs.msg.chat`／`news`／`meet`）：認識的人不在身邊也能傳訊，當面的互動不因此放行**：只在資料有 `npc_chat` 時存在；不認識的人三種都灰掉（「還不認識」）；傳訊聊天的親密度是聊天的 `msg.chat_pct`%（預設一半）、每天一次並也算當天的聊天；問近況揭開一則「最近去過哪」；約見面成功後他到期（`msg.meet_hours`，預設 6 小時）之前在主角現在（或指定）的街區（npc_state `約見面:<街區>`，`whereIs` 先看它），到期恢復出沒表；失聯的人傳不了；話題只開規則表 `msg.topic_acts` 列的入口（預設 `quest.talk`），交件與回報灰掉並寫「這要當面說。」 | 使用者 2026-12-04（遠端傳訊）；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「1334」 |
 | 1332 | **乘客：回答 `transit.passengers` 只回街上、在那幾區、沒寫設施、不在隊伍的人，同一站兩次一樣、下一站換一批** | ADR 0023 P11 | `tests/features/M6-npc-people.test.ts`「第 8 項」 |
 | 1333 | **請教與上課問相鄰，帶夥伴打工只要同一處**：`can_teach`／`can_tutor` 的上課那一步同一處但不相鄰是「<名字>不在旁邊：要站到他旁邊才能上課。」、不在同一處是舊句子；夥伴打工與其他「身邊」的條件照舊用 `npc_here` | ADR 0023 P7；M6-people 第 9、10 項 | `tests/features/M6-npc-people.test.ts`「第 9、10 項」 |
@@ -5710,7 +5710,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4233 | 0kx-B：**正式包的活尾用在對方身上之後，被掛的人的座位有尾部位、尾的敏感 +10，放的人沒有；資料沒有感載負載（每回合 +0 是設計）**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0kx-b.test.ts`。 |
 | 4234 | 0kx-B：**胸針鏡頭戴著時素材品質的上限 = min（3 ＋ 1，鏡頭等級）：IV 級鏡頭 3 變 4，I 級鏡頭仍是 1**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
 | 4235 | 0kx-B：**物品有說明、而效果的數值鍵沒有名字時，詳情不列那一行（不露 `footage_cap`），也不寫「沒有額外的效果」；有名字的照列；沒有說明的物品不吞**。 | 0kx-B；dev/work/0kx-B.md | `ui/tests/fix/0kx-b-effect-names.test.ts`。 |
-| 4236 | 0kx-B：**快駭程式在構裝槽與候選上寫的等級是照這副甲板會跑的那一級（不是它有的最高級）；商品帶程式的說明、標最低級**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4236 | 0kx-B：**快駭程式在構裝槽與候選上寫的等級是照這副甲板會跑的那一級（不是它有的最高級）；商品帶程式的說明、標最低級**；另看主控的樹階（`master_tier`：1→I、2→II、3→III、4～5→IV，取低；不變式 4287）。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
 | 4237 | 0kx-B：**正式包玩家看得到的文字沒有「使用者 20xx」「控制版已刪」「工單 0x」「0xx-N 接」這類開發備註**（設計備註欄除外）。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`、`tools/import/tests/test_0kx_b.py`。 |
 | 4238 | 0kx-B：**有期限的義體鎖（臨檢、合約逾期）讓腦裡的甲板失效時，內海面的原因寫「暫時鎖住、約 N 小時後解開」，不寫授權鎖；沒有期限的才是授權鎖**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0ke-c.test.ts`（有期限的鎖寫暫時鎖住；授權鎖照舊）。 |
 | 4239 | 0kx-B：**掃橋的事件留下的素材紀錄標題用掃橋的名字，不露 `scan_<點>`**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
@@ -5754,3 +5754,26 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4277 | 0la-C：`tools/import/commission_maps.json` 列的每一段，正式包裡的現實面就是表上的圖與圖頁、和上一個現實段不是同一張圖頁；圖頁上有那一段需要的標記（每條分支的入口是 E、有遭遇時有守衛崗位 G、reach 目標標記在這張圖上，最後一段護送的終點是 X）。十件單圖護送（蜜糖會、女僕公會、野薔薇、千早、瑪拉、夢露、沈棠、拖車、第二劑、雅各）的每一個現實段都和前一個現實段不同圖頁。 | 0la-C；dev/work/0la-c.md | `engine/tests/data/0la-c-commission-maps.test.ts`。 |
 | 4278 | 0la-C：沒列在表上的段維持原樣：押金（fx_lian_c_1a）第 1 段在倉庫、第 2、3 段在小辦公室，上門的目標在 T2、收走的檢定在保險櫃 T1，門禁密碼的連動還指小辦公室的主管室。 | 0la-C；dev/work/0la-c.md | 同上。 |
 | 4279 | 0la-D：用類型生成的委託：相鄰兩個現實面的階段不落在同一張地圖的同一張圖頁。先換層（同一張地圖別層放得下的圖頁），沒有別層就換一張 fits 含這個類型的地圖，都換不了退回原來的（不報錯）；換上的圖頁一樣有入口、保全崗、（最後一個階段）決定性的目標標記；沒有撞到的委託和以前一模一樣，同一個種子永遠同一個結果。 | 0la-D；dev/work/0la-d.md | `engine/tests/features/0la-d-gen-place.test.ts`。 |
+| 4280 | 0lc-D：介面切回繁體時，畫面上轉過的文字與屬性（title、placeholder、aria-label、alt、data-label）全部換回原文：換回時直接走整個畫面、用原文記錄還原，不只靠「轉過的節點清單」（清單超過兩萬筆會清掉暫時不在畫面上的節點）。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4281 | 0lc-D：遭遇框（要先動手嗎）開著時，副本右欄的守衛卡不再放第二顆「先動手」；選項只在遭遇框裡。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4282 | 0lc-D：讀檔（含快速讀檔）時，委託頁留下的結算、分頁、放棄確認，與事件結果框都清掉。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4283 | 0lc-D：看過的指南不分有沒有一局、不分存檔：在哪裡按「知道了」都記在這個瀏覽器（localStorage），之後讀任何存檔、重新整理都不再跳，引擎還亮著紅點的順手標成看過。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4284 | 0lc-D：副本店裡的右欄提示，只在顧店的人在「附近的人」的展開欄（身上有事可做）時才叫玩家點他；沒有功能的人（靜室的醫師、劇場的售票口）只寫他就在旁邊。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4285 | 0lc-D：任務設計師按「放進編輯器」遇到未存的新一筆時，「還沒存，要丟掉嗎」的確認出現就捲到畫面中央。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4286 | 0lc-D：存檔框、設定、標題畫面的副標題／名字讀引擎的主角名，讀檔後跟著換局。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4287 | 0lc-C：構裝槽與候選上的快駭程式等級 = 程式有的最高一級，且不超過主控的樹階對照的等級與甲板的等級；兩者都比它最低的一級低時寫最低的一級（新角色：標記 I、迴圈攝影機 I、白噪 II）。 | 0lc-C；dev/work/0lc-c.md | `engine/tests/features/0lc-c.test.ts`。 |
+| 4288 | 0lc-C：橋的敏感度說明寫出「沉溺 `sink_bonus_at` 以上上限再多一檔」，不只寫深檔要 40、全檔要 70。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |
+| 4289 | 0lc-C：過礁最後一段的戰鬥以 `jack_out` 或 `fled` 結束時，這一趟過礁中止（`passage` 清掉、活動 reef 不在、人還在潛入裡、可重開過礁）；不再卡在 `passage.fin`。 | 0lc-C；dev/work/0lc-c.md | `engine/tests/features/M6-wreck.whitebox.test.ts`。 |
+| 4290 | 0lc-C：敵人構裝（id 只是 c1、c2 的自帶構裝）的破損、修好、帶著重創的紀錄與網內單位面板的破損清單用構裝的名字（沒有名字用武器種類名），不露 id。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |
+| 4291 | 0lc-C：迷宮館報名（這一組不發館方甲板）的甲板句照實寫：全隊用潛入時租的甲板寫「用潛入時租的甲板」，一部分人租的點名，沒有人租才寫「用自己的甲板」。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |
+| 4292 | 0lc-B：**對不認識但就在這裡的人做大請託或自由行動：算關係與寫正文的請求用「套過起手變更（互動讓人認識他）之後」的狀態，`cast` 有他、`report.target` 是他（不是隊友）、寫正文的 `report.target` 也是他；對象已經是角色或沒有對象時請求和以前一樣**。 | 0lc-B；dev/work/0lc-b.md | `engine/tests/features/0lc-b.test.ts`。（補強 4240：原本只在對象已經是角色時成立。） |
+| 4293 | 0lc-B：**`npc_act`（問做法）的 `input` 只有查不到這個人才是 null；不認識但查得到的人也問 AI（`cast` 寫親密度 0）**。 | 0lc-B；dev/work/0lc-b.md | `0lc-b.test.ts`。（**改到既有的 M7-ai-wiring-b 邊界測試**：原寫「不認識的人 input 是 null」，改成不認識也有四段；規格 M7-ai-wiring-b 4.1 第 5 點的「不認識回 null」作廢。） |
+| 4294 | 0lc-B：**玩家看得到的人稱：UI 有人的句子照 `heOf`（他／她／對方）；大請託的結果名字、派工與踩點的指路、「沒有可以和對方做的事」等引擎固定句不出現「他」**。 | 0lc-B；dev/work/0lc-b.md | `engine/tests/features/0lc-b.test.ts`、`ui/tests/fix/0lc-b.test.ts`。 |
+| 4295 | 0lc-A：分段委託進場（選路、再來一次）那一份：現實面的摘要以「這一段的目標：」開頭寫這一段的目標；同一句放進報告的 next（「這一段的目標（進場之後在地圖上自己去做，還沒發生）：…」），寫正文的請求 `<report>.next` 帶著它。 | 0lc-A；dev/work/0lc-a.md | `engine/tests/features/0lc-a.test.ts`。 |
+| 4296 | 0lc-A：開圖時的現場（接著上一段走、門還開著、守備換到哪或沒有新的守備）寫進選路那一份的摘要（日誌看得到），narration.results 照舊也有。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4297 | 0lc-A：代勞（連動 skip_explore）的那一段：摘要寫「連動生效：<連動的名字>。」與「不必探索，直接到了遭遇的地方。」。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4298 | 0lc-A：用類型生成的委託：一件委託的現實面階段先挑還沒用過的圖頁；同類的圖都用過了才回到用過的（不和上一段撞，不報錯）。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4299 | 0lc-A：換了圖頁的段，守衛照放：前面的段打倒的崗位只記在那幾張圖頁，沒用過的圖頁的主遭遇照放。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4300 | 0lc-A：`awayFromEntries`：入口拿掉每個目標都貼著的（2 格以內）、目標拿掉貼著留下來的入口的；兩個入口各貼著一個目標時以第一個入口為準；拿完是空的照舊。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4301 | 0lc-A：生成的委託，決定性的一步是走到某個地方時，最後一段每一條路的入口離目標超過 2 格（撤離點貼著入口的圖頁不放最後一段，有別的放得下時）；正式包每一位中間人生成的委託沒有一段回到用過的圖頁。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
+| 4302 | 0lc-A：正式包寫好的委託：最後一段走到撤離點的，每一條路的入口離它超過 2 格；例外只有 rg_justice_c_bring、fx_chihaya_c_3、rg_either_c_escort（理由見第二節）。 | 0lc-A；dev/work/0lc-a.md | 同上。 |

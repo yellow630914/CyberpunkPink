@@ -21,6 +21,8 @@ export const SKIN_KIND = 'skin'
 export const RULE_KIND = 'deck_rule'
 /** 快駭程式的內容種類由 features/hack 定義；這裡只認 id，沒有人定義這個種類時不收。 */
 export const QUICKHACK_KIND = 'quickhack'
+/** 衍生數值 master_tier（features/abilities 定義：主控的樹階；沒有人定義就不限制）。快駭程式的等級顯示用（state.ts 的 hackLevelOf）。 */
+export const MASTER_TIER_STAT = 'master_tier'
 /** 腳本：帶這個標籤的道具（ITEMS 5.2 節）。 */
 export const SCRIPT_TAG = 'script'
 

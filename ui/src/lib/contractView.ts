@@ -84,13 +84,13 @@ export interface EventRow {
   available: boolean
   reason: string
   crossed: boolean
-  /** 他會先擲抗命時的字樣 */
+  /** 對方會先擲抗命時的字樣 */
   resistText: string
 }
 export function eventRows(list: HolderEvent[]): EventRow[] {
   return list.map((e) => ({
     kind: e.kind, name: e.name, available: e.available, reason: e.reason ?? '', crossed: e.crossed_out,
-    resistText: e.resist ? `他可能抗命：DC ${e.resist.dc}・抗命成功率 ${pct(e.resist.chance)}` : '',
+    resistText: e.resist ? `對方可能抗命：DC ${e.resist.dc}・抗命成功率 ${pct(e.resist.chance)}` : '',
   }))
 }
 

@@ -26,7 +26,7 @@ describe('白箱 M5 頻道編制：坐上位子的條件（MEDIA 4.5）', () => 
     expect(block(g, 'producer', A)).toBeNull()
     expect(block(g, 'boss', A)).toContain('製作、線人或公關')
     expect(block(g, 'producer', '')).toContain('要先指定是誰')
-    expect(block(g, 'producer', 'a_nobody')).toContain('要先認識他')
+    expect(block(g, 'producer', 'a_nobody')).toContain('要先認識對方')
     expect(block(g, 'producer', g.state.pc!)).toContain('你自己不用坐')
     const closed = recorderGame({ noChannel: true }).game
     expect(hireBlock(closed.k, closed.state, { role: 'producer', who: 'pc' })).toBe('還沒有頻道。')

@@ -31,7 +31,7 @@ class DecisiveOpinion(unittest.TestCase):
 
     def test_values_verbatim(self):
         self.assertEqual(self.by['ct_type_seize']['decisive'], {'kind': 'take', 'at': 'T'})
-        self.assertEqual(self.by['ct_type_collect']['decisive'], {'kind': 'check', 'at': 'T', 'basic': 'intimidate'})
+        self.assertEqual(self.by['ct_type_collect']['decisive'], {'kind': 'check', 'at': 'T', 'basic': 'mechanics'})
         self.assertEqual(self.by['ct_type_smear']['opinion']['topic_kind'], 'smear')
         self.assertNotIn('decisive', self.by['ct_type_smear'])
 

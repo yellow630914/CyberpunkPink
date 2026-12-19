@@ -296,7 +296,7 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   // 生成的雇主（0ht W14）：打工視窗上班前只寫職稱，做完收親密度的是生成的那一位——結果裡把他的名字寫出來，玩家與正文看到的是同一個人
   if (boss && job.employer === undefined && !amnesia) {
     const label = employerLabel(k, bossState, job, boss.id)
-    lines.push(boss.spawned ? `你在這裡認識了${label}，往後這份工是他派給你的。` : `這份工的雇主是${label}。`)
+    lines.push(boss.spawned ? `你在這裡認識了${label}，往後這份工是對方派給你的。` : `這份工的雇主是${label}。`)
   }
 
   // 雇主親密度（固定的或生成的那一位；沒有人定義 affinity、或這一筆結算不成立就略過；DOWNTIME 4.2a）：

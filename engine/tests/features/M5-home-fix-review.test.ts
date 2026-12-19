@@ -205,9 +205,9 @@ describe('丙 6：派工的可靠度、帳單的 detail、盯梢的指路', () =
     expect(lines.find((l) => l.id === 'rent')?.detail).toBeUndefined()
   })
 
-  it('fixer 的盯梢指路：裝了 away 才說「到名冊上派他去盯梢」，沒裝就是「還沒有開放。」', () => {
+  it('fixer 的盯梢指路：裝了 away 才說「到名冊上派人去盯梢」，沒裝就是「還沒有開放。」', () => {
     const g = furnished()
-    expect(lockedMethods(g.k).find((m) => m.id === 'dispatch')!.block).toBe('到名冊上派他去盯梢，週一帶回來。')
+    expect(lockedMethods(g.k).find((m) => m.id === 'dispatch')!.block).toBe('到名冊上派人去盯梢，週一帶回來。')
     expect(lockedMethods(g.k).find((m) => m.id === 'dollhouse')!.block).toBe('還沒有開放。')
     const bare = makeBodyGame({ seed: 7, world: mediaWorld() }).game
     void bare

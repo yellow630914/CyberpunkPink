@@ -5,6 +5,7 @@ import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { heOf } from '../lib/peopleView'
 import MoneyTag from './MoneyTag.vue'
 
 /**
@@ -22,6 +23,8 @@ const tutorRows = computed<TutorOption[]>(() => (props.tutor && props.npc !== un
 const tutorPay = reactive<Record<string, 'cred' | 'cash' | undefined>>({})
 const POOL_NAME = { cred: '帳戶', cash: '現金' } as const
 const limits = computed(() => eng.training.limits())
+/** 他／她／對方：照這個老師的性別（heOf）；機構的課沒有人，是「對方」 */
+const heOfNpc = (id: string | undefined): string => heOf(id !== undefined ? eng.people.npc(id) : null)
 /** 工藝課：按選的付法問引擎能不能上（先帳戶再現金是不指定）；付不起的付法灰掉、原因逐字是引擎的 */
 const tutorAsk = (o: TutorOption, pay?: 'cred' | 'cash') => ({ npc: o.npc, skill: o.skill, ...(pay ? { pay } : {}) })
 const tutorWhy = (o: TutorOption, pay?: 'cred' | 'cash'): string | null => eng.training.tutorBlock(tutorAsk(o, pay))
@@ -46,12 +49,12 @@ function go(o: TeachOption) {
 
 <template>
   <div class="teach" data-teach>
-    <p class="h">{{ npc ? '請教' : '機構的課' }}<Hint>基本功到了高階要有人教：向比你高的人請教（他幾級就教到幾級），或去機構上課（只教到 {{ limits.facilityMax }} 級）。每升一級要上幾個時段，一個時段花幾個小時；上到一半換老師進度不留。上完之後到技能樹花歷練點升級。</Hint></p>
+    <p class="h">{{ npc ? '請教' : '機構的課' }}<Hint>基本功到了高階要有人教：向比你高的人請教（對方幾級就教到幾級），或去機構上課（只教到 {{ limits.facilityMax }} 級）。每升一級要上幾個時段，一個時段花幾個小時；上到一半換老師進度不留。上完之後到技能樹花歷練點升級。</Hint></p>
     <div v-for="o in options" :key="keyOf(o)" class="panel pad opt" :data-lesson="o.skill" :data-ok="o.ok">
       <div class="top">
         <b data-skill>{{ o.name }}</b>
         <span class="tag">{{ o.fromName }}</span>
-        <span class="mono lv" data-level>升到 {{ o.level }} 級（他最多教到 {{ o.max }} 級）</span>
+        <span class="mono lv" data-level>升到 {{ o.level }} 級（{{ heOfNpc('npc' in o.from ? o.from.npc : undefined) }}最多教到 {{ o.max }} 級）</span>
       </div>
       <div class="kv"><span>進度</span><b data-progress>{{ o.done }}／{{ o.need }} 個時段・一個時段 {{ Math.round(o.minutes / 60) }} 小時</b></div>
       <div class="kv"><span>上完之後升級</span><b>要 {{ o.xp }} 點歷練點</b></div>
@@ -84,7 +87,7 @@ function go(o: TeachOption) {
         <div class="go left"><ReasonButton sm pri :reason="tutorWhy(o, tutorPay[o.skill])" data-tutor-go @go="goTutor(o)">上一個時段</ReasonButton></div>
       </div>
     </template>
-    <div v-if="!options.length && !tutorRows.length" class="empty-note" data-none>{{ npc ? '他沒有什麼可以教你的。' : '這裡沒有開課。' }}</div>
+    <div v-if="!options.length && !tutorRows.length" class="empty-note" data-none>{{ npc ? `${heOfNpc(npc)}沒有什麼可以教你的。` : '這裡沒有開課。' }}</div>
   </div>
 </template>
 

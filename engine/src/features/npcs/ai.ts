@@ -241,14 +241,15 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
     },
     input: (state, ctx) => {
       const c = actCtx(ctx)
-      if (!c || !npcOf(k, state, c.npc) || !knows(state, c.npc)) return null
+      // 不認識但就在這裡的人也問（0lc-B；互動的起手才認識他，所以做法要在認識之前就列得出來）：只有查不到人才回 null
+      if (!c || !npcOf(k, state, c.npc)) return null
       const ref = dealRefDc(k, state, c.npc)
       const pc = state.pc ? state.actors[state.pc] : undefined
       const skills = Object.entries(pc?.skills ?? {}).map(([id, lv]) => `${id} ${lv}`).join('、')
       return {
         sections: [
           ['cast', personLine(k, state, c.npc)],
-          ['goal', c.goal ?? '（玩家沒有寫，照「請他幫一個大忙」）'],
+          ['goal', c.goal ?? '（玩家沒有寫，照「請對方幫一個大忙」）'],
           ['outcomes', [...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => `${o.id}：${o.name}`).join('\n')],
           ['dice', `參考難度 ${ref}（可以在 ${ref - 3}～${ref + 3}）\n主角的基本功：${skills}`],
         ],

@@ -73,7 +73,7 @@ describe('W5b-5 contract_term 做不成時落空、寫原因（M7-engine-H BN15�
   it('身上沒有契約／不是持有的人：落空並說是哪一種', () => {
     const g = game()
     expect(fx(g, [{ kind: 'contract_term', op: 'add' }]).notes).toEqual(['你身上沒有管理級的契約，沒有規矩可以改。'])
-    expect(fx(g, [{ kind: 'contract_term', op: 'add', npc: HOLDER_NPC }]).notes).toEqual(['他不是你持有契約的人，規矩沒有改。'])
+    expect(fx(g, [{ kind: 'contract_term', op: 'add', npc: HOLDER_NPC }]).notes).toEqual(['對方不是你持有契約的人，規矩沒有改。'])
   })
 
   it('同一條規矩不重複加；拿掉對不上的那一條落空', () => {
@@ -168,7 +168,7 @@ describe('W5b-6 order_state 做不成時落空、寫原因（M7-engine-H BN15；
 
   it('npc 寫了但不是持有的人：落空', () => {
     const g = game()
-    expect(fx(g, [{ kind: 'order_state', to: 'cancel', npc: HOLDER_NPC }]).notes).toEqual(['他不是你持有契約的人。'])
+    expect(fx(g, [{ kind: 'order_state', to: 'cancel', npc: HOLDER_NPC }]).notes).toEqual(['對方不是你持有契約的人。'])
   })
 
   it('格式：to 不認得、hours 超過 30 天或是 0、order 不是字串、order_kind 不認得、npc 不是字串、多一欄', () => {
@@ -188,7 +188,7 @@ describe('W5b-7 contract_relation 做不成時落空（M7-engine-H BN15；LEWD_S
   it('沒有契約、不是持有的人、已經是那一種關係：各一句', () => {
     const g = game()
     expect(fx(g, [{ kind: 'contract_relation', to: 'up' }]).notes).toEqual(['你身上沒有管理級的契約。'])
-    expect(fx(g, [{ kind: 'contract_relation', to: 'up', npc: HOLDER_NPC }]).notes).toEqual(['他不是你持有契約的人。'])
+    expect(fx(g, [{ kind: 'contract_relation', to: 'up', npc: HOLDER_NPC }]).notes).toEqual(['對方不是你持有契約的人。'])
     sign(g, { relation: 'play' })
     expect(fx(g, [{ kind: 'contract_relation', to: 'play' }]).notes).toEqual(['你們已經是「情趣」了。'])
     fx(g, [{ kind: 'contract_relation', to: 'up' }])

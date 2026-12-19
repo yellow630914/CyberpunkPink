@@ -18,11 +18,11 @@ export const backText = (returnsAt: number): string => timeText(fromMinutes(retu
 /** 名冊卡狀況那一格：派出去的人寫「在派工（週一回來）」 */
 export const awayStatusText = (row: Pick<AwayRow, 'out'>): string | null => (row.out ? '在派工（週一回來）' : null)
 
-/** 契約人那一列沒有出場費：寫「照契約分帳（他拿幾成）」；自由的人寫出場費要另外顯示 */
-export function termsText(row: Pick<AwayRow, 'terms'>): string | null {
+/** 契約人那一列沒有出場費：寫「照契約分帳（他拿幾成）」；自由的人寫出場費要另外顯示。he 是這個人的他／她（沒給是「對方」） */
+export function termsText(row: Pick<AwayRow, 'terms'>, he = '對方'): string | null {
   if (!row.terms) return null
   const share = row.terms.fee_share
-  return share === null ? `照契約（${row.terms.label}）` : `照契約分帳（他拿 ${Math.round(share * 100)}%）`
+  return share === null ? `照契約（${row.terms.label}）` : `照契約分帳（${he}拿 ${Math.round(share * 100)}%）`
 }
 
 

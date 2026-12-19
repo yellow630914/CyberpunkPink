@@ -107,7 +107,7 @@ const whereText = computed(() => {
       </div>
 
       <div class="setrow col" data-hosts>
-        <span class="nm">誰上鏡<Hint>寫的是他在這個節目用的主要基本功與檢定加值。打賞進上鏡那個人的口袋，夥伴上鏡時對半分。</Hint></span>
+        <span class="nm">誰上鏡<Hint>寫的是對方在這個節目用的主要基本功與檢定加值。打賞進上鏡那個人的口袋，夥伴上鏡時對半分。</Hint></span>
         <span class="segs"><button v-for="h in hostRows" :key="h.id" type="button" :class="{ on: d.hostId.value === h.id }" :data-host="h.id" @click="d.setHost(h.id)">{{ h.name }}<template v-if="h.skill">・{{ skillName(h.skill) }} {{ signed(h.bonus ?? 0) }}</template></button></span>
       </div>
 

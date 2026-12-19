@@ -252,7 +252,7 @@ describe('丁 9、12：數字與欄位讀引擎', () => {
   })
   it('製作的加值句與空位說明的數字讀規則表（改規則表句子就跟著變）', () => {
     const rules = { producer: { bonus: 5, media_bonus: 9 } }
-    expect(producerBonusText(rules.producer)).toBe('檢定 +5（他是主播或偶像的路數 +9）')
+    expect(producerBonusText(rules.producer)).toBe('檢定 +5（對方是主播或偶像的路數 +9）')
     expect(roleHow('producer', rules)).toContain('+5')
     expect(roleHow('producer', rules)).toContain('+9')
   })

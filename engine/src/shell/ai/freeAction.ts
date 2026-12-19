@@ -900,7 +900,21 @@ export type NewPersonResult = NewPersonAnswer | null
  */
 function freeCast(ctx: ChainCtx): RelateInput['cast'] {
   const pending = ctx.draft.roll as ActionPending
-  return relateCast(ctx.state, [pending.input.target, ...ctx.state.party, ...relateCastAnswers(ctx.k, { state: ctx.state, action: pending.input.kind, input: clone(pending.input) })])
+  const state = peopleState(ctx)
+  return relateCast(state, [pending.input.target, ...state.party, ...relateCastAnswers(ctx.k, { state, action: pending.input.kind, input: clone(pending.input) })])
+}
+
+/**
+ * 算關係與寫正文看「人」用的狀態（0lc-B）：行動的對象還不是角色時（不認識但就在這裡的人，生成的人認識之後才是角色），
+ * 先套上行動的起手變更（ActionKindDef.prelude：互動先認識他）再看，算回報驗證用的也是這一份。
+ * 不然對象不在 state.actors 裡，cast 與 report.target 都沒有他，AI 只看得到隊友，把親密度、記憶與正文都算到隊友身上。
+ * 對象已經是角色（或沒有對象）時原樣用現在的狀態，請求和以前逐位元組相同。
+ */
+function peopleState(ctx: ChainCtx): GameState {
+  const pending = ctx.draft.roll as ActionPending
+  const target = pending.input.target
+  if (typeof target !== 'string' || ctx.state.actors[target]) return ctx.state
+  return actionPrelude(ctx.k, ctx.state, pending.input).after
 }
 
 /**
@@ -1104,18 +1118,20 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const { judgment } = ctx.draft.judge as JudgeOutput
   const reward = finalReward(ctx)
   const def = ctx.k.actions.get(pending.input.kind)!
+  // 對象還不是角色時（0lc-B）：人物的描述、身邊的人都看套上起手變更之後的狀態（peopleState）
+  const who = peopleState(ctx)
   return {
     mode,
     report: {
       kind: def.reportKind, action: def.name, actor: ctx.state.actors[pending.actor]!.name, ...(pending.input.text ? { input: pending.input.text } : {}),
       ...narrateFrame(ctx.state),
       ...avatarPart(ctx.k, ctx.state, pending.actor),
-      ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
+      ...(pending.input.target && who.actors[pending.input.target] ? { target: personFor(who, pending.input.target) } : {}),
       // minutes：這一次總共花的分鐘（0fp：判定的加上結算的 time，和結果的「時間：一共過了」與時鐘一樣）
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: actionMinutes(ctx.k, ctx.state, judgment, reward),
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
       // 隊伍（0hm）：跟著主角的隊友也列進來（場景層才有他們的外觀、穿著與身上的武器；原本只有做的人與對象，隊友在請求裡沒有任何一處）
-      ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...ctx.state.party]),
+      ...peoplePart(ctx.k, who, [pending.actor, ...(pending.input.target ? [pending.input.target] : []), ...ctx.state.party]),
       // 網內的地點與存在（掛點 ai.net；0cv）：沒有人回答就沒有這個鍵
       ...netReportPart(narrateNetOf(ctx.k, ctx.state, { ids: [pending.actor, ...(pending.input.target ? [pending.input.target] : [])] })),
       // 玩家的話提到了某個地方、這一步的位置沒有變（0ds）：沒有到就是沒有到，不寫成走過去
@@ -1123,7 +1139,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
     },
     results: [...reward.lines, ...extraOf(ctx).lines],
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉
-    ...bystandersPart(bystandersFor(ctx.k, ctx.state, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : [])])),
+    ...bystandersPart(bystandersFor(ctx.k, who, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : [])])),
   }
 }
 
@@ -1149,7 +1165,7 @@ export function freeActionChain(): ChainDef {
       // 新的人：判定說會帶出新的人，而且有功能回答掛點 action.new_person（npcs；dev/adr/0027 第五節）。沒有人回答時這一步略過，照常結算
       new_person: (ctx) => !!(ctx.draft.judge as JudgeOutput | undefined)?.judgment.newPerson && ctx.k.hooks.owners('action.new_person').length > 0,
       // 在場有具名的 NPC 才算關係；NPC 與場景在 M2
-      cast_present: (ctx) => ctx.k.features.includes('npcs') && Object.values(ctx.state.actors).some((a) => a.role === 'npc'),
+      cast_present: (ctx) => ctx.k.features.includes('npcs') && Object.values(peopleState(ctx).actors).some((a) => a.role === 'npc'),
     },
     aiEnabled: (step, ctx) => {
       switch (step.task) {
@@ -1198,18 +1214,19 @@ function relateInputOf(ctx: ChainCtx): RelateInput {
   const pending = ctx.draft.roll as ActionPending
   const { judgment } = ctx.draft.judge as JudgeOutput
   const reward = ctx.draft.reward as ResolvedEffects | undefined
+  const state = peopleState(ctx)
   return {
     cast: freeCast(ctx),
     report: {
       action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '',
       // 這一次行動指向的人（0kx-A：小麥在隊上時請潘妮幫大忙，算關係把親密度與記憶算到隊友小麥身上；cast 只有名單，沒有說誰是對象）
-      ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
+      ...(pending.input.target && state.actors[pending.input.target] ? { target: personFor(state, pending.input.target) } : {}),
       degree: DEGREE_NAME[judgment.degree], reason: judgment.reason, ...(judgment.twist ? { twist: judgment.twist } : {}),
       ...(reward?.lines.length ? { results: reward.lines } : {}),
       // 這一次發生的時刻（0hm）：共同記憶裡的天數照它寫，不讓 AI 猜
       ...relateFrame(ctx.state),
     },
-    state: ctx.state,
+    state,
   }
 }
 

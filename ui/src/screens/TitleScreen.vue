@@ -109,7 +109,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
         <template v-if="playing">
           <p class="h">現在這一局<Hint>這是瀏覽器裡現在這一局。讀檔會換成別的存檔。</Hint></p>
           <p class="place">{{ g.districtName }}</p>
-          <h2>{{ g.character.name }}</h2>
+          <h2>{{ eng.pc?.name ?? g.character.name }}</h2>
           <div class="kv"><span>出身</span><b>{{ g.character.origin }}</b></div>
           <div class="kv"><span>時間</span><b>第 {{ g.day }} 天 {{ g.weekday }} {{ g.timeLabel }}</b></div>
           <div class="kv"><span>難度</span><b>{{ st.s.difficulty }}</b></div>

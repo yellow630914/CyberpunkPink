@@ -43,7 +43,7 @@ import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
-import { HERE_USE, favorTotals, passerLine } from '../lib/peopleView'
+import { HERE_USE, favorTotals, heOf, passerLine } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
@@ -131,7 +131,7 @@ function runGo(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
 async function onRunCell(p: Point) {
   const g = runGrid.value
   const post = g ? guardPostAt(e.commission.guards(), g.sheet, p.x, p.y) : null
-  if (post) { const r = await e.commission.askGuard(post); if (r.status === 'refused') { ui.toast(r.reason ?? '現在不能找他。', 'warn'); runGo([p.x, p.y]) } return }
+  if (post) { const r = await e.commission.askGuard(post); if (r.status === 'refused') { ui.toast(r.reason ?? '現在不能找對方。', 'warn'); runGo([p.x, p.y]) } return }
   runGo([p.x, p.y])
 }
 const onRunStep = (d: Point) => runGo(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
@@ -380,7 +380,10 @@ const roomNote = computed<string | null>(() => {
   if (!w.value.room) return null
   const c = e.people.counter()
   if (!c) return null
-  return c.near ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點他。` : `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
+  // 點他有事可做（他在「附近的人」展開的那一欄）才叫玩家去點；靜室的醫師、劇場的售票口身上沒有功能（調校等在角色頁的「橋」），不叫人去點（0lc-D）
+  const hostActs = e.people.nearby().near.some(p => p.id === c.host.id)
+  if (c.near) return hostActs ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點${heOf(e.people.npc(c.host.id))}。` : `${c.host.name}就在旁邊。`
+  return `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
 })
 /**
  * 站在設施上卻沒有項目時寫什麼：引擎給的設施說明（w.facility.desc）優先；只是地標（沒有功能）寫「這裡只是地標：名字」，不寫成壞了；其餘照舊（0io）。

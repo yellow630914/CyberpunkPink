@@ -6,6 +6,7 @@ import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { jobRowTexts, pctOf, termsText } from '../../lib/awayView'
+import { heOf } from '../../lib/peopleView'
 
 /**
  * 名冊卡上的「派工」小選單（UI 第 13 節、FIXER 第 7 節）：這個人可以派去的每一件事（看哪幾項基本功、等級、成功率、預估的錢）；灰掉的帶原因；確認才送。
@@ -18,6 +19,8 @@ const ui = useUi()
 
 const row = computed(() => e.away.view().rows.find((r) => r.who === props.who) ?? null)
 const view = computed(() => e.away.view())
+/** 他／她／對方：照這個人的性別（heOf） */
+const he = computed(() => heOf(e.people.npc(props.who)))
 const pick = ref<{ job: string; grade: number } | null>(null)
 const nm = (id: string): string => e.contentName('skill', id) ?? id
 const picked = computed(() => {
@@ -43,8 +46,8 @@ async function send() {
 
 <template>
   <div v-if="row" class="menu" :data-away-menu="who">
-    <p class="h">派他去<Hint title="派工">派出去的人週一 06:00 結算：擲一次、算錢，可能帶回東西或出事；一個人一週一件，叫回來之後這一週不能再派。成功率、錢、DC 都是系統算的。</Hint></p>
-    <p v-if="termsText(row)" class="note" data-terms>{{ termsText(row) }}</p>
+    <p class="h">派{{ he }}去<Hint title="派工">派出去的人週一 06:00 結算：擲一次、算錢，可能帶回東西或出事；一個人一週一件，叫回來之後這一週不能再派。成功率、錢、DC 都是系統算的。</Hint></p>
+    <p v-if="termsText(row, he)" class="note" data-terms>{{ termsText(row, he) }}</p>
     <p v-else class="note" data-terms>出場費 <MoneyTag kind="cash" :amount="row.fee" :size="12" />（從結果的錢裡扣）</p>
     <div v-if="!row.jobs.length" class="empty-note" data-no-jobs>這個人現在沒有可以派的事。</div>
     <div v-for="j in row.jobs" :key="j.id" class="job" :class="{ off: j.block }" :data-away-job="j.id">

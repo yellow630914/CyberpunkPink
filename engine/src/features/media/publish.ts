@@ -345,7 +345,7 @@ export function dealBlock(k: Kernel, state: GameState, o: DealOpts): string | nu
   if (act) return act
   if (!state.pc || !state.actors[state.pc]) return '還沒有主角，沒有人可以去談。'
   const t = dealTargets(k, state, o.ref).find((x) => x.id === o.target)
-  if (!t) return '這件料裡沒有拍到這個人或勢力，沒有東西可以拿去跟他談。'
+  if (!t) return '這件料裡沒有拍到這個人或勢力，沒有東西可以拿去跟對方談。'
   if (o.skill !== undefined && !(o.skill in DEAL_SKILLS)) return '談判只能擲交涉或威嚇。'
   const take = o.take ?? 'cash'
   if (take !== 'cash' && take !== 'favor') return '成功之後只能拿現金或人情。'

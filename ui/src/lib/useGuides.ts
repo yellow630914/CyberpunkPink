@@ -11,15 +11,21 @@ export const GUIDE_CATEGORY_NAME: Record<string, string> = {
 /** 這個畫面已經提議過（跳出或略過）的指南；開新局或讀檔（runKey）就清掉。只在介面這一側，不寫存檔。primed：這一局已經把開局／讀檔時就有的紅點記成提議過（只做一次，0kd） */
 const offeredBy = new WeakMap<object, { run: string; ids: Set<string>; primed: boolean; burst: number }>()
 /**
- * 還沒有一局（標題畫面）時看過的指南（0kx-C）：那時的紀錄只在墊底的那個引擎裡，重新整理、進開新局再回來、讀檔都會丟掉，
- * 「存檔、回退與內容篩選」在標題按過「知道了」之後換個狀況又跳；所以記在這個瀏覽器（只是這台機器的偏好，不進存檔，存不了就算了），沒有一局時不再跳已經看過的。
+ * 看過的指南（0kx-C 起、0lc-D 改成不分有沒有一局）：記在這個瀏覽器（只是這台機器的偏好，不進存檔，存不了就算了）。
+ * 原本只有標題畫面（沒有一局）才查，讀別的存檔、較早的存檔、重新整理後在標題按掉的指南又跳；
+ * 現在在哪裡按「知道了」都記，之後不論讀哪個存檔、重新整理，看過的都不再跳（讀檔後引擎還亮著紅點的，順手標成看過）。
  */
-const TITLE_SEEN_KEY = 'cpp-guides-title-seen-v1'
-function titleSeen(): Set<string> {
-  try { const v = JSON.parse(localStorage.getItem(TITLE_SEEN_KEY) ?? '[]') as unknown; return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []) } catch { return new Set() }
+const SEEN_KEY = 'cpp-guides-seen-v1'
+const OLD_TITLE_SEEN_KEY = 'cpp-guides-title-seen-v1'
+function seenSet(): Set<string> {
+  const out = new Set<string>()
+  for (const k of [SEEN_KEY, OLD_TITLE_SEEN_KEY]) {
+    try { const v = JSON.parse(localStorage.getItem(k) ?? '[]') as unknown; if (Array.isArray(v)) for (const x of v) if (typeof x === 'string') out.add(x) } catch { /* 沒有或壞了就當沒有 */ }
+  }
+  return out
 }
-function rememberTitleSeen(id: string): void {
-  try { const s = titleSeen(); s.add(id); localStorage.setItem(TITLE_SEEN_KEY, JSON.stringify([...s])) } catch { /* 存不了就算了 */ }
+function rememberSeen(id: string): void {
+  try { const s = seenSet(); s.add(id); localStorage.setItem(SEEN_KEY, JSON.stringify([...s])) } catch { /* 存不了就算了 */ }
 }
 /** 一次最多連跳兩張，其餘只收進備忘錄、亮紅點（UI 3.6） */
 const MAX_POP = 2
@@ -64,7 +70,12 @@ export function useGuides() {
     const offered = offeredNow()
     const o = offeredBy.get(eng)!
     let fresh = eng.guides.log().unseen.filter(id => !offered.has(id) && (!only || only(id)))
-    if (!eng.hasCharacter) { const done = titleSeen(); fresh = fresh.filter(id => !done.has(id)) }
+    const done = seenSet()
+    if (done.size) {
+      const old = fresh.filter(id => done.has(id))
+      fresh = fresh.filter(id => !done.has(id))
+      if (eng.hasCharacter) for (const id of old) { offered.add(id); eng.guides.mark(id, 'seen') }
+    }
     // 戰鬥中只放行「開戰觸發」的指南；成人場景與回顧中照舊全擋
     if (st.s.guidePopups && eng.inBattle && !eng.scene.active() && eng.scene.debrief() === null) fresh = fresh.filter(startsBattle)
     else if (st.s.guidePopups && blockedNow()) return
@@ -97,6 +108,6 @@ export function useGuides() {
     watch([() => eng.guides.log().unseen, () => eng.inBattle, () => eng.scene.active(), () => eng.scene.debrief(), () => guideOpen(), canPop], go)
     go()
   }
-  function markSeen(id: string) { if (!eng.hasCharacter) rememberTitleSeen(id); eng.guides.mark(id, 'seen') }
+  function markSeen(id: string) { rememberSeen(id); eng.guides.mark(id, 'seen') }
   return { unseen, triggerUi, popNew, prime, primeOnce, watchPopups, markSeen }
 }

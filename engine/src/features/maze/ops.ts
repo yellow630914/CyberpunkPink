@@ -218,7 +218,12 @@ export function enter(k: Kernel, state: GameState, bracketId: string, o: EnterOp
     region: mazeRegion(rules), grade: g.grade, faction: rules.faction, layers: rules.layers.map((l) => l.name),
     ...(b.guard ? { encounter: [...b.guard] } : {}), ...(rules.defeat_event ? { defeat_event: rules.defeat_event } : {}), ...(o.seed !== undefined ? { seed: o.seed } : {}),
   }
-  const deckLine = b.deck ? '館方發了比賽甲板，用完要還。' : '用自己的甲板。'
+  // 這一組不發甲板：用的是各人手上的那一副。潛入時租的甲板（租的蓋過自己的）要照實寫，不寫成自己的（0lc-C）
+  const onRental = party.filter((who) => rentalOf(state, who) !== undefined)
+  const deckLine = b.deck ? '館方發了比賽甲板，用完要還。'
+    : onRental.length === 0 ? '用自己的甲板。'
+    : onRental.length === party.length ? '用潛入時租的甲板。'
+    : `${onRental.map((who) => entryWho(state, who)).join('、')}用潛入時租的甲板，其他人用自己的甲板。`
   const kitNames = b.kit.map((cid) => constructLabel(String(k.content.get('construct', cid)?.name ?? cid))).join('、')
   const kitLine = lent.length ? `館方借了比賽版構裝給${lent.map((who) => entryWho(state, who)).join('、')}（${kitNames}），只在館裡能用，打完收回。` : ''
   const lines = [`你在迷宮館報名了${b.name}，走進了前庭。`, deckLine, ...(kitLine ? [kitLine] : [])]

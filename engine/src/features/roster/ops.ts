@@ -34,7 +34,7 @@ export interface JoinOpts {
 /** 現在能不能把他放進名冊：回傳擋住的原因，可以就是 null。（只管容量與是不是角色；要不要是行者由招募自己看。） */
 export function joinBlock(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: string): string | null {
   if (id === state.pc) return '主角不用進自己的名冊。'
-  if (!own(state.actors, id)) return `查不到 ${id} 這個角色：要先讓他變成角色才能進名冊。`
+  if (!own(state.actors, id)) return `查不到 ${id} 這個角色：要先讓對方變成角色才能進名冊。`
   const name = state.actors[id]!.name
   const r = readRoster(state)
   if (own(r.members, id)) return `${name}已經在你的名冊上了。`

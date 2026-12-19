@@ -219,7 +219,7 @@ describe('名冊的派工', () => {
 
   it('篩選多一個「在派工」；契約人那一列沒有出場費，寫照契約分帳（他拿幾成）', async () => {
     expect(rosterSrc).toContain("'在派工'")
-    expect(termsText({ terms: { label: '契約人', fee_share: 0.4 } })).toBe('照契約分帳（他拿 40%）')
+    expect(termsText({ terms: { label: '契約人', fee_share: 0.4 } })).toBe('照契約分帳（對方拿 40%）')
     expect(termsText({ terms: null })).toBeNull()
     const { pinia } = await setup()
     expect(text(await html(pinia, AwayMenu, { who: 'r_ann' }))).toContain('出場費')

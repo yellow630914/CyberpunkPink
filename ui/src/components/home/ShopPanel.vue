@@ -75,7 +75,7 @@ const managerText = computed(() => {
         </div>
       </div>
 
-      <p class="h">店長<Hint title="店長">名冊上的人當店長就算派出去了（他 busy，召集不到）；也可以雇一個（家務的一筆，領週薪）。沒有店長、你這一週也沒待滿一班，店就不營業。</Hint></p>
+      <p class="h">店長<Hint title="店長">名冊上的人當店長就算派出去了（對方 busy，召集不到）；也可以雇一個（家務的一筆，領週薪）。沒有店長、你這一週也沒待滿一班，店就不營業。</Hint></p>
       <div class="kv"><span>現在</span><b data-manager>{{ managerText }}</b></div>
       <p v-if="v.manager.why" class="why">{{ v.manager.why }}</p>
       <div class="go left">

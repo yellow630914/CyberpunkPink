@@ -203,7 +203,8 @@ describe('E3：要多選一樣東西的行動，選項由引擎列出來（picks
     expect(mismatches(g, opt(g, 'drone.deploy')).bad).toEqual([])
     // 指揮：只有攻擊型要選敵人（for 是那一台）；醫療型、護盾型不用選（護盾型指揮 = 守著同一格的人）
     const command = opt(g, 'drone.command')
-    expect(command.picks).toEqual([{ key: 'at', label: '對誰', kind: 'foe', required: true, options: ['f1', 'f2'].map((id) => ({ value: id, label: '小隊長', blocks: [], at: { unit: id }, for: [{ overlay: atk }] })) }])
+    // 0ky-B：兩個同名的小隊長開打時編號（甲、乙），選項的 label 帶編號
+    expect(command.picks).toEqual([{ key: 'at', label: '對誰', kind: 'foe', required: true, options: [['f1', '小隊長 甲'], ['f2', '小隊長 乙']].map(([id, label]) => ({ value: id, label, blocks: [], at: { unit: id }, for: [{ overlay: atk }] })) }])
     expect(command.targets.map((t) => [t.target, t.blocks])).toEqual([[{ overlay: atk }, []], [{ overlay: med }, []], [{ overlay: shd }, []]])
     expect(pickProblems(command.picks, { overlay: med }, undefined)).toEqual([])
     expect(pickProblems(command.picks, { overlay: atk }, undefined)).toEqual(['要選對誰。'])
