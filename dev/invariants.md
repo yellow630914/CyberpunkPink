@@ -5779,7 +5779,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4302 | 0lc-A：正式包寫好的委託：最後一段走到撤離點的，每一條路的入口離它超過 2 格；例外只有 rg_justice_c_bring、fx_chihaya_c_3、rg_either_c_escort（理由見第二節）。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
 | 4303 | 0ld：日誌分層是顯示時才算：`tierOf` 只依 action 與引擎的正文狀態，不寫進報告與存檔。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4304 | 0ld：正文狀態修正：written → 4、writing → 3、missing 與 off（AI 關或寫失敗）→ 4；照設計不寫字（quiet／none）的預設 3 降成 2。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
-| 4305 | 0ld：固定第 4 層的 action（bill.due、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4305 | 0ld：固定第 4 層的 action（bill.due、bill.notice／settle（週帳單提醒與結算，r44）、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4306 | 0ld：出現過的正式 action 都有登記預設層；沒登記的回 2 並標 listed = false。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4307 | 0ld：設定「日誌顯示範圍」預設 1 時，日誌與封存的紀錄顯示與否都等於原本的 `!logHidden`；調高只會變少，LOG_HIDDEN_ACTIONS 永遠藏。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4308 | 0lf-B：0lf-B-1　**在前庭接受加碼**（旗標 `isle:double_reward`）：迷宮館在那份報告之後發 `maze.bonus`、記計數器（接到第 1 層、200%）、清掉旗標；紀錄寫「前庭」與「迴廊」加倍，不提破關獎金。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
