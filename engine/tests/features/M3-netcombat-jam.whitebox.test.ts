@@ -138,6 +138,23 @@ describe('白箱 jam：破損與干擾造成的數字（修正 armor、被動工
     expect(broke[0]!.value).toBeGreaterThanOrEqual(-armor0)
   })
 
+  it('4317 戰後重創的紀錄寫出是哪一件構裝破損（單位身上記了 carry）；沒記是哪一件的照舊寫「構裝破損」', async () => {
+    const mkC = async (carry: string[]) => {
+      const g = game()
+      const pcId = Object.values(g.state.battle!.units).find((u) => u.actor === 'pc')!.id
+      const net = g.state.battle!.units[pcId]!.ext.net as Rec
+      net.heavy = true
+      net.carry = carry
+      g.battleAct({ action: 'net_surrender' } as never)
+      const out = await g.finishBattle()
+      return JSON.stringify(out.reports)
+    }
+    const named = await mkC(['cs_tw_gun'])
+    expect(named).toContain('重創：測試主角的構裝「街頭槍」破損（要修理）')
+    expect(named).not.toContain('測試主角的構裝破損')
+    expect(await mkC([])).toContain('重創：測試主角的構裝破損（要修理）')
+  }, 30_000)
+
   it('戰後重創寫回：單位身上 heavy 為 true 的我方角色得到狀況 net_broken、結果多一句「重創：…的構裝破損（要修理）」；沒有 heavy 的不寫', async () => {
     const mk = async (heavy: boolean) => {
       const g = game()

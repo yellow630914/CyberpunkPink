@@ -19,14 +19,16 @@
 // 直播（M5-live-houses；CYBERSPACE 8.2 節「直播」「時間與評價」）：進場那一份報告（maze.enter）多一拍 tag live.house（館的參數：觀看數照算、打賞照算、進頻道、館方抽兩成），live 開播時讀；
 // 結算（closeRun）問條件 live_on { tier_min }（有人註冊才問；netrun.close 被問的那一刻直播還開著）：觀看數的級距是熱或爆時評價往上修幾級（規則 live，暫定熱 0、爆 1；S 為止）。沒裝 live 的局一個字都不變。
 // 沒有做的（CYBERSPACE 8.2 節）：延長賽（第 4、5 層）、主題（d8）、十二條詞條；主題、館主、獎品的內容是資料。
-// 報告（kind netrun）：maze.enter、maze.use、maze.rest、maze.result。
+// 館方的「加碼」（事件 nt_isle_bonus，0lf-B）：事件只留旗標；這裡在事件那份報告之後把旗標換成計數器（接到哪一層、幾倍）並清掉旗標，發 maze.bonus；
+// 管接到的那一層與下一層：開寶箱的籌碼乘倍率，最後一層在範圍內時破關獎金與獎品室的籌碼也乘（結算讀）。事件只出現在不是最後一層的層（資料 where.layer）。
+// 報告（kind netrun）：maze.enter、maze.use、maze.rest、maze.bonus、maze.result。
 
 import type { ContentEntry, Feature, GameState, Kernel } from '../../core'
 import { ContentError, isRecord } from '../../core'
 import type { MazeTable } from './model'
 import { ACT_NETRUN, OWNER, RULE_KIND, TABLE_KIND, mazeRules, ruleProblems, tableProblems, tableOf } from './model'
 import type { RunLike } from './ops'
-import { closeRun, descendedInMaze, onBattleEnd, onEnterAlarm, onRound, pendingResult, restDraft, resultDraft, usesOfMarker } from './ops'
+import { boostDraft, closeRun, descendedInMaze, onBattleEnd, onEnterAlarm, onRound, pendingResult, restDraft, resultDraft, usesOfMarker } from './ops'
 
 export { brackets, enter, enterBlocks, nearUses, open, openBlock, solve, solveBlock, useMaze } from './ops'
 export type { BracketRow, EnterOpts } from './ops'
@@ -57,6 +59,9 @@ export const mazeFeature: Feature = {
       if (report.rewind || report.action === 'rewind') return undefined
       const over = pendingResult(state)
       if (over) return [resultDraft(state, over)]
+      // 館方的「加碼」（事件 nt_isle_bonus 留的旗標；0lf-B）：換成這一趟的計數器、寫給玩家
+      const bonus = boostDraft(k, state)
+      if (bonus) return [bonus]
       return descendedInMaze(k, state, report.action ?? '') ? [restDraft(k, state)] : undefined
     })
 

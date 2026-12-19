@@ -291,6 +291,8 @@ function roundStart(run: BattleRun, round: number): void {
 const BURN_OUT = ['down', 'burnout', 'pinned']
 
 const nameList = (list: BattleUnit[]): string => list.map((u) => u.name).join('、')
+/** 倒下之後不能再潛入多久（規則表 burn_minutes）寫成給玩家的一段話：60 的倍數寫「N 個小時」（一小時寫「一個小時」），其餘寫分鐘（0lf-B）。 */
+export const burnSpan = (minutes: number): string => (minutes === 60 ? '一個小時' : minutes > 0 && minutes % 60 === 0 ? `${minutes / 60} 個小時` : `${minutes} 分鐘`)
 
 export function installOut(k: Kernel): void {
   for (const def of OUT_ACTIONS) k.battle.action(def)
@@ -341,7 +343,7 @@ export function installOut(k: Kernel): void {
       changes.push({ op: 'actor.condition', id: u.actor, condition: 'net_burn', until: Math.max(until, had?.until ?? 0) })
       burned.push(u)
     }
-    const lines = [...(pinned.length ? [`被釘住：${nameList(pinned)}`] : []), ...(burned.length ? [`一陣子不能再潛入：${nameList(burned)}`] : [])]
+    const lines = [...(pinned.length ? [`被釘住：${nameList(pinned)}`] : []), ...(burned.length ? [`${burnSpan(netcombatRules(kernel).burn_minutes)}內不能再潛入：${nameList(burned)}`] : [])]
     return changes.length || lines.length ? { changes, lines } : undefined
   })
 }

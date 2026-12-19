@@ -5782,3 +5782,16 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4305 | 0ld：固定第 4 層的 action（bill.due、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4306 | 0ld：出現過的正式 action 都有登記預設層；沒登記的回 2 並標 listed = false。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4307 | 0ld：設定「日誌顯示範圍」預設 1 時，日誌與封存的紀錄顯示與否都等於原本的 `!logHidden`；調高只會變少，LOG_HIDDEN_ACTIONS 永遠藏。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4308 | 0lf-B：0lf-B-1　**在前庭接受加碼**（旗標 `isle:double_reward`）：迷宮館在那份報告之後發 `maze.bonus`、記計數器（接到第 1 層、200%）、清掉旗標；紀錄寫「前庭」與「迴廊」加倍，不提破關獎金。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
+| 4309 | 0lf-B：0lf-B-2　**加碼管接到的那一層與下一層**：前庭接受，前庭與迴廊的寶箱籌碼加倍（紀錄寫原本幾枚），館主廳照舊。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4310 | 0lf-B：0lf-B-3　**討價還價成功（`isle:half_bonus`）加五成**：4 枚變 6 枚。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4311 | 0lf-B：0lf-B-4　**在迴廊接受**：管迴廊與館主廳，破關獎金乘 2（`MazeResult.boost`、結算句、摘要「加碼 ×2」），前庭的寶箱不加倍；結算後 boost 計數器歸零。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4312 | 0lf-B：0lf-B-5　**沒有加碼、或加碼沒管到最後一層**：破關獎金照舊（S 評價 450），沒有 `boost` 欄。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4313 | 0lf-B：0lf-B-6　**同一趟已經接過**：再來的旗標不再記、也清掉（`maze.bonus` 結果 `ignored`）；不在迷宮館時旗標原樣不動、不發報告。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4314 | 0lf-B：0lf-B-7　**寶箱怪打贏之後的籌碼照加碼乘**。 | 0lf-B；dev/work/0lf-b.md | 同上。 |
+| 4315 | 0lf-B：0lf-B-8　**熔斷場地全隊倒下的結算句**不說「沒有真的倒下」；寫沒加沉溺、沒人被扣線、倒下的人暫時不能再潛入。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
+| 4316 | 0lf-B：0lf-B-9　**倒下的紀錄寫「一個小時內不能再潛入」**（熔斷場地也一樣；`burn_minutes` 改了照著寫）。 | 0lf-B；dev/work/0lf-b.md | `M3-netcombat-out.test.ts`。 |
+| 4317 | 0lf-B：0lf-B-10　**重創的紀錄寫出是哪一件構裝破損**（單位記了 `carry`）；沒記的照舊寫「構裝破損」。 | 0lf-B；dev/work/0lf-b.md | `M3-netcombat-jam.whitebox.test.ts`。 |
+| 4318 | 0lf-B：0lf-B-11　**迷宮館每一層第一步的 `enter_floor`**：`where` 是 `{ face: net, region: maze, layer: 前庭／迴廊／館主廳 }`。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
+| 4319 | 0lf-B：0lf-B-12　**正式包的 `nt_isle_bonus` 的 `where.layer` 是前庭、迴廊**（迷宮館的層名去掉最後一層）：館主廳對不上；開場「這一層與下一層」的每一層都有下一層。 | 0lf-B；dev/work/0lf-b.md | `engine/tests/features/0lf-b-pack.test.ts`、`tools/import/tests/test_0lf_b.py`。 |
+| 4320 | 0lf-B：0lf-B-13　**`nt_isle_bonus` 接受留 `isle:double_reward`、討價還價成功留 `isle:half_bonus`**，就是迷宮館讀的那兩個旗標（`FLAG_DOUBLE`、`FLAG_HALF`）。 | 0lf-B；dev/work/0lf-b.md | `0lf-b-pack.test.ts`。 |

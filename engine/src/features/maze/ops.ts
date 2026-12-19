@@ -8,7 +8,7 @@ import type { ActorId, AttrId, Change, CheckRoll, Effect, GameState, GridCtx, Gr
 import { ActionBlocked, DEGREE_NAME, attrMod, checkParts, clone, deriveRng, effectCtx, formatAmount, gridHere, isRecord, modeAttr, pointKey, rollCheck, toMinutes, entryWho } from '../../core'
 import type { BracketDef, BracketGrade, MazeResult, MazeRules, MazeState, MazeTable, SolveOption, TableRow } from './model'
 import {
-  ACT_DIVE, ACT_NETRUN, ORIGIN_BY, REGION_ID, chipKey, downKey, isText, liftRating, mazeChange, mazeRegion, mazeRules, rate, readMaze, resetTally, roundKey, tableOf, tallyOf, BRACKET_ORDER,
+  ACT_DIVE, ACT_NETRUN, BOOST_PCT, FLAG_DOUBLE, FLAG_HALF, ORIGIN_BY, REGION_ID, boostKey, boostMult, boostPctKey, boostOf, chipKey, downKey, isText, liftRating, mazeChange, mazeRegion, mazeRules, rate, readMaze, resetTally, roundKey, tableOf, tallyOf, BRACKET_ORDER,
 } from './model'
 
 const BUSY = '正在戰鬥，先把這一場打完。'
@@ -439,6 +439,16 @@ function reward(k: Kernel, state: GameState, here: Pick<Here, 'rules' | 'maze'>,
 
 const chipChange = (maze: Pick<MazeState, 'id'>, n: number): Change[] => (n > 0 ? [{ op: 'counter', key: chipKey(maze.id), delta: n }] : [])
 
+/** 倍率的說法：2 是「加倍」，其餘寫「×1.5」。 */
+const multWord = (mult: number): string => (mult === 2 ? '加倍' : `×${mult}`)
+
+/** 這一層開出來的籌碼照館方的「加碼」乘（只管接到的那一層與下一層；0lf-B）；回傳實際的枚數與要寫給玩家的那一句尾巴。 */
+function boostedChips(state: GameState, m: Pick<MazeState, 'id'>, layer: number, chips: number): { chips: number; note: string } {
+  const mult = boostMult(state, m, layer)
+  if (chips <= 0 || mult === 1) return { chips, note: '' }
+  return { chips: Math.round(chips * mult), note: `（館方的加碼：原本 ${chips} 枚，${multWord(mult)}）` }
+}
+
 /** 開寶箱開出一場戰鬥（寶箱怪、警報節點叫出來的小兵）：Launch；origin.ext 帶 netrun 認得的 net（run、map、sheet、node、region、dc），讓全員拔線、戰敗都由 netrun 收尾。 */
 function fightLaunch(k: Kernel, state: GameState, here: Pick<Here, 'rules' | 'maze' | 'net'>, at: { map: string; sheet: string }, node: string, extra: Record<string, unknown>): Launch {
   const runId = activeRunId(k, state)
@@ -481,9 +491,10 @@ export function open(k: Kernel, state: GameState, markerId?: string): ReportDraf
     return draftOf(state, 'maze.use', 'mimic', lines.join(''), changes, { lines, launch: [launch] })
   }
   const got = reward(k, state, here, 'chest', purpose)
-  changes.push(...got.changes, ...chipChange(here.maze, got.chips), { op: 'map.sheet', map: here.g.at.map, sheet: here.sheetId, cells: { [pointKey(marker.at[0], marker.at[1])]: { used: true } } })
-  const lines = [`打開了「${marker.name}」。`, ...got.lines]
-  return draftOf(state, 'maze.use', 'chest', `${lines.join('')}${got.chips > 0 ? `比賽籌碼 ${got.chips} 枚。` : ''}`, changes, { lines })
+  const chips = boostedChips(state, here.maze, layerIndexOf(state, here.g.at.map, here.sheetId), got.chips)
+  changes.push(...got.changes, ...chipChange(here.maze, chips.chips), { op: 'map.sheet', map: here.g.at.map, sheet: here.sheetId, cells: { [pointKey(marker.at[0], marker.at[1])]: { used: true } } })
+  const lines = [`打開了「${marker.name}」。`, ...got.lines, ...(chips.note ? [chips.note] : [])]
+  return draftOf(state, 'maze.use', 'chest', `${lines.join('')}${chips.chips > 0 ? `比賽籌碼 ${chips.chips} 枚。` : ''}`, changes, { lines })
 }
 
 // ---- 這一格與旁邊能做的事 ----
@@ -548,8 +559,9 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: { round: number
   if (outcome === 'win' && isRecord(mine) && typeof mine.chest === 'string') {
     const rules = mazeRules(k)
     const got = reward(k, state, { rules, maze: m }, 'chest', `maze/${m.id}/mimic/${link.sheet as string}/${mine.chest}`)
-    changes.push({ op: 'rng', advance: 1 }, ...got.changes, ...chipChange(m, got.chips))
-    lines.push('寶箱怪倒下了，箱子裡的東西是你的：', ...got.lines)
+    const chips = boostedChips(state, m, layer, got.chips)
+    changes.push({ op: 'rng', advance: 1 }, ...got.changes, ...chipChange(m, chips.chips))
+    lines.push('寶箱怪倒下了，箱子裡的東西是你的：', ...got.lines, ...(chips.note ? [chips.note] : []))
   }
   return { changes, lines }
 }
@@ -588,6 +600,37 @@ export function descendedInMaze(k: Kernel, state: GameState, action: string): bo
   return action === 'netrun.descend' && !!hereOf(k, state)
 }
 
+// ---- 館方的「加碼」（事件 nt_isle_bonus；0lf-B） ----
+
+/**
+ * 事件 nt_isle_bonus 留下的旗標（接受：isle:double_reward；討價還價成功：isle:half_bonus）在這一趟迷宮館裡被讀到時（掛點 report.after，事件那一份報告之後）：
+ * 記下是在哪一層接的與倍率（計數器 maze:<id>:boost、boostpct）、把旗標清掉，發一份 maze.bonus 把「加碼管哪幾層、多少倍」寫給玩家。
+ * 加碼管接到的那一層與下一層：這兩層開寶箱拿到的籌碼乘倍率；最後一層（館主廳）在範圍內時，破關獎金與獎品室的籌碼也乘（結算 closeRun 讀）。
+ * 同一趟已經記過了不再記（旗標照樣清掉）；沒有在迷宮館的地圖上（讀不到現在在哪一層）先不動，等下一份報告。
+ */
+export function boostDraft(k: Kernel, state: GameState): ReportDraft | undefined {
+  const double = state.flags[FLAG_DOUBLE] === true
+  const half = state.flags[FLAG_HALF] === true
+  if (!double && !half) return undefined
+  const here = hereOf(k, state)
+  if (!here) return undefined
+  const m = here.maze
+  const clear: Change[] = [...(double ? [{ op: 'flag', key: FLAG_DOUBLE, value: null } as Change] : []), ...(half ? [{ op: 'flag', key: FLAG_HALF, value: null } as Change] : [])]
+  if (boostOf(state, m)) return draftOf(state, 'maze.bonus', 'ignored', '館方的加碼已經算過了。', clear, { lines: ['這一趟的加碼已經算過了，館方沒有再加。'] })
+  const at = layerIndexOf(state, here.g.at.map, here.sheetId)
+  const pct = double ? BOOST_PCT.double : BOOST_PCT.half
+  const mult = pct / 100
+  const names = here.rules.layers
+  const last = names.length - 1
+  const covered = [at, at + 1].filter((i) => i <= last)
+  const where = covered.map((i) => `「${names[i]?.name ?? `第 ${i + 1} 層`}」`).join('與')
+  const lines = [
+    `${double ? '館方記下了你的加碼' : '討價還價成功，館方讓了一步'}：${where}的寶箱籌碼${multWord(mult)}${covered.includes(last) ? `，破關獎金與獎品室的籌碼也${multWord(mult)}` : ''}。`,
+  ]
+  const changes: Change[] = [{ op: 'counter', key: boostKey(m.id), delta: at + 1 }, { op: 'counter', key: boostPctKey(m.id), delta: pct }, ...clear]
+  return draftOf(state, 'maze.bonus', double ? 'double' : 'half', lines.join(''), changes, { lines })
+}
+
 // ---- 結算（掛點 netrun.close） ----
 
 /** 直播的觀看數把評價往上修幾級：條件 live_on 有人註冊才問（沒裝 live 就是 0）；爆與熱各自的級數放在規則 live（暫定）。 */
@@ -621,6 +664,7 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   let refund = 0
   let rating: string | undefined
   let mult: number | undefined
+  let boost = 1
   let liveUp: number | undefined
   let liveTier: string | undefined
   if (done) {
@@ -630,17 +674,22 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
     const row = liftRating(rules, base, live.up)
     rating = row.rating
     mult = row.mult
-    prize = Math.round((g?.prize ?? 0) * row.mult)
+    // 館方的「加碼」管到最後一層時，破關獎金與獎品室的籌碼乘它（0lf-B）；沒管到就照舊
+    boost = boostMult(state, m, rules.layers.length - 1)
+    prize = Math.round((g?.prize ?? 0) * row.mult * boost)
     refund = m.deposit
     lines.push(`破關了，評價 ${row.rating}。`)
+    if (boost !== 1) lines.push(`館方的加碼算在最後一層：破關獎金${multWord(boost)}。`)
     if (row.rating !== base.rating) lines.push(`直播的觀看數很高，評價從 ${base.rating} 往上修了一級。`)
     liveUp = rules.rating.indexOf(base) - rules.rating.indexOf(row)
     liveTier = live.tier
     // 館主的獎品表擲一次
     const got = reward(k, state, { rules, maze: m }, 'prize', `maze/${m.id}/prize`)
     changes.push({ op: 'rng', advance: 1 }, ...got.changes)
-    chips += got.chips
+    const prizeChips = boost !== 1 ? Math.round(got.chips * boost) : got.chips
+    chips += prizeChips
     if (got.lines.length) lines.push('獎品室：', ...got.lines)
+    if (boost !== 1 && got.chips > 0) lines.push(`（獎品室的籌碼也${multWord(boost)}：${got.chips} → ${prizeChips} 枚。）`)
   } else {
     lines.push('你被送回了館方的回復室。押金沒收了，籌碼照算到這一刻。')
   }
@@ -660,7 +709,7 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   }
   changes.push(...resetTally(state, m, rules.layers.length))
   const result: MazeResult = {
-    outcome, ...(rating ? { rating, mult } : {}), ...(liveTier ? { live_tier: liveTier, live_up: liveUp ?? 0 } : {}), rounds, standard, downs: tally.downs, chips, prize, refund, forfeited: done ? 0 : m.deposit, chipCash,
+    outcome, ...(rating ? { rating, mult } : {}), ...(boost !== 1 ? { boost } : {}), ...(liveTier ? { live_tier: liveTier, live_up: liveUp ?? 0 } : {}), rounds, standard, downs: tally.downs, chips, prize, refund, forfeited: done ? 0 : m.deposit, chipCash,
     lines: lines.filter((l) => l.length > 0),
   } as MazeResult
   changes.push(mazeChange({ ...m, over: result }))
@@ -673,7 +722,7 @@ export function resultDraft(state: GameState, m: MazeState): ReportDraft {
   const done = r.outcome === 'done'
   const nums = `回合 ${r.rounds}／標準 ${r.standard}，倒下 ${r.downs} 人次，籌碼 ${r.chips} 枚（換 ${formatAmount(r.chipCash)}）`
   const summary = done
-    ? `迷宮館結算：評價 ${r.rating}（×${r.mult}）。${nums}。獎金 ${formatAmount(r.prize)}、押金 ${formatAmount(r.refund)} 退回。`
+    ? `迷宮館結算：評價 ${r.rating}（×${r.mult}${r.boost ? `，加碼 ×${r.boost}` : ''}）。${nums}。獎金 ${formatAmount(r.prize)}、押金 ${formatAmount(r.refund)} 退回。`
     : `迷宮館結算：這一趟沒闖過。${nums}。押金 ${formatAmount(r.forfeited)} 沒收。`
   const lines = done ? [`你闖過了迷宮館，評價 ${r.rating}。`] : ['你沒能闖過迷宮館，在回復室醒了過來。']
   const beat: TimelineBeat = { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: lines[0]!, tag: 'maze.result', data: clone(r) as unknown as Record<string, unknown> }
