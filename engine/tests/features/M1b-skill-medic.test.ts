@@ -574,10 +574,11 @@ describe('拆解：義體學對目標的迴避，命中時目標一件義體失�
     const g = play([D], { foes: [plain(), cyborg()] })
     turnTo(g, 'a1')
     const t = opt(g, D).targets
-    expect(t[0]!.blocks).toEqual(['保全要有義體才能用。'])
+    // 0ky-B：兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(t[0]!.blocks).toEqual(['保全 甲要有義體才能用。'])
     // 第二個敵人有義體，但站第 2 格：不是近身的距離
     expect(t[1]!.blocks).toEqual(['目標要在近身的距離（雙方都站第 1 格），現在距離 2。'])
-    expect(tryAct(g, { action: D, target: { unit: 'f1' } })).toEqual(['保全要有義體才能用。'])
+    expect(tryAct(g, { action: D, target: { unit: 'f1' } })).toEqual(['保全 甲要有義體才能用。'])
   })
 
   it('拆解癖：拆解、找縫、卸下、短路、拆光的命中 +1（帶 dismantle 標籤的攻擊與檢定），制伏的檢定 +1；解鎖匠打契約義體再 +2', () => {
@@ -878,7 +879,8 @@ describe('卸下：到戰鬥結束都失效；被拆下的記在 unit.ext.implan
     expect(unit(g, 'f1').ext.implants_gone).toEqual([0])
     g.state.battle!.result = { outcome: 'win', text: '測試用。' }
     const end = await g.finishBattle()
-    expect(end.reports[0]!.narration!.results!.filter((l) => l.startsWith('卸下'))).toEqual(['卸下：保全的義肢（戰後算戰利品，受損的二手件）'])
+    // 0ky-B：這一行指名哪一個人，用戰鬥裡帶編號的名字（預設兩個同名的保全，f1 是「保全 甲」）
+    expect(end.reports[0]!.narration!.results!.filter((l) => l.startsWith('卸下'))).toEqual(['卸下：保全 甲的義肢（戰後算戰利品，受損的二手件）'])
   })
 })
 

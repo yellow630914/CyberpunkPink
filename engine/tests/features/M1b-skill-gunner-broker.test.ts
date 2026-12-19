@@ -954,7 +954,8 @@ describe('勸降、有話好好說、收買（parley：check 加 status／out；
 
   it('勸降：對沒有重傷也沒有餘韻的敵人灰掉（一句完整的話）；重傷或疊著餘韻的可以；首領選不了', () => {
     const a = mk([foe('minion', quiet as never), wounded('minion'), foe('minion', { ...quiet, layers: 1 } as never), wounded('boss')])
-    expect(blocks(a, 'sk_fixer_talk_down', 'f1')).toEqual(['保全要是重傷（生命低於一半）才能用；或是保全要疊著 1 層以上的餘韻才能用（現在 0 層）。'])
+    // 0ky-B：三個同名的雜兵開打時編號，f1 是「保全 甲」（單獨的首領不編號）
+    expect(blocks(a, 'sk_fixer_talk_down', 'f1')).toEqual(['保全 甲要是重傷（生命低於一半）才能用；或是保全 甲要疊著 1 層以上的餘韻才能用（現在 0 層）。'])
     expect(blocks(a, 'sk_fixer_talk_down', 'f2')).toEqual([])
     expect(blocks(a, 'sk_fixer_talk_down', 'f3')).toEqual([])
     expect(blocks(a, 'sk_fixer_talk_down', 'f4')).toEqual(['不能對首領用（課長是首領）。'])

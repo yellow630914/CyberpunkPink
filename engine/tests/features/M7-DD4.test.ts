@@ -511,7 +511,8 @@ describe('2492 hack.dot 給 load_dot', () => {
     const cast = (target: string, e: Rec) => run.withActing(u, ['hack', 'hack:neural'], () => run.effects([e], { user: u, target: { unit: target }, source: SRC_HACK, n: { tier: 2 } }))
     expect(cast('f1', { op: 'hack.dot', amount: '1d6+1', turns: 0 }).ok).toBe(true)
     expect(st(f, LOAD_DOT)).toMatchObject({ by: 'a1', until: { at: 'turn_start', of: 'f1', turns: 1 }, n: { tier: 2 }, dose: { load: '1d6+1', tags: ['hack', 'hack:neural'], label: '迴圈' } })
-    expect(run.beats.at(-1)).toMatchObject({ tag: 'status', text: '敵・保全：迴圈，之後 1 個回合開始時各受一次感載。', data: { target: 'f1', status: 'load_dot', hack: 'qh_loop', turns: 1, by: 'a1' } })
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(run.beats.at(-1)).toMatchObject({ tag: 'status', text: '敵・保全 甲：迴圈，之後 1 個回合開始時各受一次感載。', data: { target: 'f1', status: 'load_dot', hack: 'qh_loop', turns: 1, by: 'a1' } })
     cast('f1', { op: 'hack.dot', amount: 3, turns: 3 })
     expect(run.beats.at(-1)!.text).toContain('迴圈（感載持續傷害 2 層），之後 3 個回合')
     expect(st(f, LOAD_DOT)).toMatchObject({ stacks: 2, until: { turns: 3 }, dose: { load: 3 } })
@@ -545,7 +546,8 @@ describe('2493 反應裡的攻擊照近戰距離與彈匣檢查（GDD2-2 (b)）'
     const last = react('a2', 'f1')
     expect(last.aborted).toBe(true)
     expect(last.hit).toBeUndefined()
-    expect(beatsSince(run, at)).toEqual([expect.objectContaining({ text: '零 打不到 敵・保全（近戰只能打近身）。', data: { attacker: 'a2', target: 'f1', weapon: 'melee', unreachable: '近戰只能打近身', reaction: true } })])
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(beatsSince(run, at)).toEqual([expect.objectContaining({ text: '零 打不到 敵・保全 甲（近戰只能打近身）。', data: { attacker: 'a2', target: 'f1', weapon: 'melee', unreachable: '近戰只能打近身', reaction: true } })])
     expect(beatsSince(run, at)[0]!.tag).toBeUndefined()
     // 不在反應裡照舊（攻擊照打，由行動自己的條件擋）
     at = run.beats.length
@@ -583,7 +585,8 @@ describe('2493 反應裡的攻擊照近戰距離與彈匣檢查（GDD2-2 (b)）'
     run.applyStatus(f, 'tst_counter')
     const hp2 = a.ally(2).hp!.now
     run.attack(a.ally(2), f)
-    expect(run.beats.some((b) => b.text === '敵・保全 打不到 零（近戰只能打近身）。')).toBe(true)
+    // 0ky-B：場上兩個同名的保全開打時編號，f1 是「保全 甲」
+    expect(run.beats.some((b) => b.text === '敵・保全 甲 打不到 零（近戰只能打近身）。')).toBe(true)
     expect(a.ally(2).hp!.now).toBe(hp2)
     // 近身的人打他：反擊照打
     const at = run.beats.length

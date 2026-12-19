@@ -14,6 +14,7 @@ import { FakeProvider, Game, toMinutes } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { feedView, postPreview, socialView } from '@engine/src/features/social'
+import { DEFAULT_LEAD_RULES } from '@engine/src/features/leads'
 import { useEngine } from '../../src/stores/engine'
 import { keyAction, SHORTCUTS, DIALOG_KEYS } from '../../src/lib/keys'
 import { DRAFT } from '../commission/fixtures'
@@ -205,7 +206,9 @@ describe('3 動態牆', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    e.newGame({ seed: 9 })
+    // 0cs-2A 之後，這一區牆報上的線索各是一則城市傳聞（掛點 social.feed）：新的一局動態牆就不是空的。
+    // 這裡蓋掉規則表 lead_rule，讓線索都不貼牆報（board_pct 0），動態牆才真的沒有東西。
+    e.newGame({ seed: 9, testContent: [{ id: 'ui_social_no_board', content: { lead_rule: [{ ...DEFAULT_LEAD_RULES, id: 'default', board_pct: 0 }] } } as never] })
     e.setAi({ useAi: false })
     expect(e.createCharacter(DRAFT)).toEqual([])
     const h = await render(pinia, SocialDialog, { tab: 'feed' })

@@ -19,10 +19,15 @@ function meatTo(e: Eng, x: number, y: number) {
   const at = e.state.maps.at!
   expect(e.commit({ summary: '傳送', action: 'commission.test', changes: [{ op: 'map.at', to: { map: at.map, sheet: at.sheet, x, y } }] as never })).toBeNull()
 }
-async function stageMeat(e: Eng, at: [number, number] = [4, 2]) {
+/**
+ * 0la-A：同一張圖、同一張圖頁的下一段從上一段做完的地方接著走（不變式 4266）。這幾件假委託每一段都在 ui_room_a、目標都是 T1，
+ * 所以接著走的那一段一進來目標就成立、選完路就接里程碑（不變式 4274），人已經不在格子地圖上（resumed）。
+ */
+async function stageMeat(e: Eng, resumed = false, at: [number, number] = [4, 2]) {
   expect((await e.commission.chooseFace('meat')).status).toBe('applied')
   expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
-  meatTo(e, at[0], at[1])
+  if (resumed) expect(e.state.maps.at).toBeNull()
+  else meatTo(e, at[0], at[1])
 }
 
 describe('副本頁：追蹤度條', () => {
@@ -92,8 +97,8 @@ describe('隔離區', () => {
     const { e, pinia } = start()
     await depart(e, 'of_net4')
     await stageMeat(e)
-    await stageMeat(e)
-    await stageMeat(e)
+    await stageMeat(e, true)
+    await stageMeat(e, true)
     const v = e.commission.view()!
     expect(v.stage).toBe(4)
     const f = v.faces.find((x) => x.face === 'net')!
@@ -105,8 +110,8 @@ describe('隔離區', () => {
     const { e, pinia } = start()
     await depart(e, 'of_net4_gap')
     await stageMeat(e)
-    await stageMeat(e)
-    await stageMeat(e)
+    await stageMeat(e, true)
+    await stageMeat(e, true)
     const v = e.commission.view()!
     expect(v.stage).toBe(4)
     const f = v.faces.find((x) => x.face === 'net')!

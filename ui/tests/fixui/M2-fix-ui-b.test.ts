@@ -236,7 +236,10 @@ describe('委託：副本裡的信譽預告與結算後實際的信譽變化', (
     for (let i = 0; i < 3; i++) {
       expect((await e.commission.chooseFace('meat')).status).toBe('applied')
       expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
-      expect(e.world.walk([4, 2]).ok).toBe(true)
+      // 0la-A：同一張圖、同一張圖頁的下一段從上一段做完的地方接著走（不變式 4266）；這個假副本每一段的目標都是 T1，
+      // 第 2 段起一進來目標就成立、選完路就接里程碑（不變式 4274），人已經不在格子地圖上，不必再走
+      if (i === 0) expect(e.world.walk([4, 2]).ok).toBe(true)
+      else expect(e.state.maps.at).toBeNull()
     }
     expect(e.commission.view()).toBeNull()
     const j = e.fixer.settledJob('cm_ui_a')!
