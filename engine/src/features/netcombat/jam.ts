@@ -15,7 +15,7 @@ import type { BattleEffectCtx, BattleRun, BattleUnit, Change, GameState, Kernel,
 import { isRecord, modeOf, statusRuleOf, unitTag } from '../../core'
 import type { JamSlot } from './model'
 import { gearOk, jamParams, refreshConstructs } from './construct'
-import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructNameOf, constructsOf, ensureNet, isJamSlot, isJammed, jamStatus, netOf } from './model'
+import { BREAK_ORDER, BROKEN_CONDITION, BROKEN_EXT, JAM_NAME, JAM_SLOTS, OWNER, brokenOf, carriedOf, carryOf, constructEntry, constructLabel, constructNameOf, constructsOf, ensureNet, isJamSlot, isJammed, jamStatus, lentKitOf, netOf } from './model'
 
 type Eff = Record<string, unknown>
 
@@ -99,12 +99,14 @@ export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: st
   if (!done) return null
   const { what, name } = done
   const pick = what !== 'dice'
-  if (was) {
+  // 館方借的比賽版（actor.ext.deck.kit）：打完就收回，重創也不帶回現實、不叫玩家修（0lh-C）
+  const lent = pick && lentKitOf(run.state, u.actor).includes(what)
+  if (was && !lent) {
     net.heavy = true
     net.carry = [...carryOf(u), what]
   }
   const text = pick
-    ? `${unitTag(u)} 的${constructLabel(name)}破損了${was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
+    ? `${unitTag(u)} 的${constructLabel(name)}破損了${lent ? (was ? '（館方借的比賽版：打完收回，不用你修）' : '，到戰鬥結束前用不了') : was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
     : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${was ? '（重創）' : ''}。`
   run.say(text, 'break', { target: u.id, slot: what, heavy: was, ...(by ? { by: by.id } : {}) }, by)
   refreshConstructs(run.k, run.battle, u)
@@ -243,15 +245,22 @@ export function installJam(k: Kernel): void {
     for (const u of Object.values(battle.units)) {
       if (u.side !== 'ally' || !u.actor || seen.has(u.actor) || !state.actors[u.actor] || !isRecord(u.ext.net)) continue
       seen.add(u.actor)
-      const carry = carryOf(u)
+      // 館方借的比賽版不帶回去（打完收回，0lh-C）：不在重創的記帳裡
+      const lent = lentKitOf(state, u.actor)
+      const raw = carryOf(u)
+      const carry = raw.filter((id) => !lent.includes(id))
       const had = carriedOf(state, u.actor)
-      if (u.ext.net.heavy === true || carry.length > 0) {
+      // 重創是 heavy 而沒記是哪一件（舊資料）照舊要帶；記了、但記的全是借的，就什麼都不帶
+      if ((u.ext.net.heavy === true && raw.length === 0) || carry.length > 0) {
         // 沒變的（上一場帶來的原樣帶回去）不再寫；角色身上記的和單位的不一樣（包括壞掉的資料、沒記是哪一件的）就照單位的重寫
         if (had !== null && JSON.stringify(state.actors[u.actor]!.ext[BROKEN_EXT]) === JSON.stringify(carry)) continue
         changes.push({ op: 'actor.condition', id: u.actor, condition: BROKEN_CONDITION }, { op: 'actor.ext', id: u.actor, key: BROKEN_EXT, value: carry })
-        // 寫出是哪幾件破損（0lf-B）：只寫「構裝破損」玩家不知道壞的是哪一件；沒記是哪一件的（舊資料）照舊
-        const names = carry.map((id) => constructLabel(constructNameOf(k, u, id))).join('、')
-        lines.push(`重創：${u.name}的${names || '構裝'}破損（要修理）`)
+        // 寫出是哪幾件破損（0lf-B）：只寫「構裝破損」玩家不知道壞的是哪一件；沒記是哪一件的（舊資料）照舊。
+        // 'dice' 不是構裝（沒有構裝可以破損時傷害骰少 1 顆，記成 'dice'）：寫「傷害骰少 N 顆」，不當成構裝去查名字（0lh-C）
+        const names = carry.filter((id) => id !== 'dice').map((id) => constructLabel(constructNameOf(k, u, id))).join('、')
+        const dice = carry.filter((id) => id === 'dice').length
+        const what = [names ? `${names}破損` : '', dice ? `傷害骰少 ${dice} 顆` : ''].filter(Boolean).join('、')
+        lines.push(`重創：${u.name}的${what || '構裝破損'}（要修理）`)
       } else if (had !== null) {
         changes.push({ op: 'actor.condition', id: u.actor, condition: BROKEN_CONDITION, remove: true }, { op: 'actor.ext', id: u.actor, key: BROKEN_EXT, value: null })
         lines.push(`${u.name}的構裝修好了。`)

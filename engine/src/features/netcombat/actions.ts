@@ -278,7 +278,7 @@ const swap: BattleActionDef = {
 // 單位的快取格有兩個來源：甲板帶的腳本（features/deck），與快取格裡這個戰場用得上的消耗品（features/gear，例：雜訊包，沒有甲板也帶得進來；M6-data-seams）
 type Script = { slot: { item: string; qty: number }; entry: ItemEntry; use: ItemUseDef }
 
-function scriptsOf(view: Pick<BattleView, 'k' | 'battle'>, u: BattleUnit): Script[] {
+export function scriptsOf(view: Pick<BattleView, 'k' | 'battle'>, u: BattleUnit): Script[] {
   const out: Script[] = []
   for (const slot of u.quick) {
     if (slot.qty <= 0) continue
@@ -430,7 +430,8 @@ const watch: BattleActionDef = {
   id: 'net_watch', owner: OWNER, name: '監視', desc: '到你的下一回合開始前，第一次有敵人站上暴露的格子（防火牆被打成暴露也算），就自動攻擊他一次，不另花行動點，RAM 照常花。',
   group: 'tactic', icon: 'watch', order: 3, target: 'none', modes: MODES,
   cost: (view) => ({ ap: netcombatRules(view.k).ap.watch }),
-  blocks: (_v, u) => [...(u.watch ? ['已經在監視了。'] : []), ...(wielded(u) ? [] : ['手上沒有武器構裝，沒有東西可以監視。'])],
+  // 監視是替手上那把武器守著：它破損、被干擾停用時監視也沒有東西可以開火，不列為能按（0lh-C；以前只剩「監視」能按，卻什麼也不會發生）
+  blocks: (_v, u) => [...(u.watch ? ['已經在監視了。'] : []), ...(wielded(u) ? weaponBlocks(u) : ['手上沒有武器構裝，沒有東西可以監視。'])],
   run: (run, u) => {
     u.watch = { action: isMelee(wielded(u)) ? melee.id : attack.id }
     run.say(`${unitTag(u)} 進入監視：敵人一站上暴露的格子就攻擊。`, 'watch', { unit: u.id }, u)
