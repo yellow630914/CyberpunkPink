@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { liveParagraphs } from '../lib/engineView'
+import ThinkSections from './ThinkSections.vue'
 import { useReportText } from '../lib/useReportText'
 
 /**
@@ -32,20 +33,25 @@ const canStop = computed(() => live.value?.status === 'writing' && !live.value.s
 const canRewrite = computed(() => (live.value ? live.value.status === 'failed' || live.value.status === 'cancelled' : missing.value))
 
 /** 思考框（寫作中一直長）：使用者沒往上翻就跟著捲到底；展開時也先捲到最新的一行（與判定卡同一套做法） */
-const judgeBox = ref<HTMLElement | null>(null)
+const judgeBox = ref<{ $el?: HTMLElement } | null>(null)
 const textBox = ref<HTMLElement | null>(null)
 const pins = new WeakMap<HTMLElement, boolean>()
 const atBottom = (el: HTMLElement): boolean => el.scrollHeight - el.scrollTop - el.clientHeight < 24
 function follow(el: HTMLElement | null): void {
   if (el && pins.get(el) !== false) el.scrollTop = el.scrollHeight
 }
+/** 判定的思考分段時，跟著長的是最後一段（前面幾段是跑完的，從頭看） */
+function lastBody(root: HTMLElement | undefined): HTMLElement | null {
+  const all = root?.querySelectorAll<HTMLElement>('[data-think-body]')
+  return all && all.length ? all[all.length - 1]! : null
+}
 function onScroll(ev: Event): void {
   const el = ev.target as HTMLElement
   pins.set(el, atBottom(el))
 }
-watch([judgeThink, textThink], () => { void nextTick(() => { follow(judgeBox.value); follow(textBox.value) }) })
+watch([judgeThink, textThink], () => { void nextTick(() => { follow(lastBody(judgeBox.value?.$el)); follow(textBox.value) }) })
 function onToggle(ev: Event): void {
-  if ((ev.target as HTMLDetailsElement).open) void nextTick(() => { follow(judgeBox.value); follow(textBox.value) })
+  if ((ev.target as HTMLDetailsElement).open) void nextTick(() => { follow(lastBody(judgeBox.value?.$el)); follow(textBox.value) })
 }
 
 function stop(): void {
@@ -76,7 +82,7 @@ function rewrite(): void {
       <summary>思考</summary>
       <template v-if="judgeThink">
         <p class="lbl">判定</p>
-        <p ref="judgeBox" class="body" data-live-thinking-judge @scroll="onScroll">{{ judgeThink }}</p>
+        <ThinkSections ref="judgeBox" data-live-thinking-judge :text="judgeThink" />
       </template>
       <template v-if="textThink">
         <p class="lbl">寫正文</p>

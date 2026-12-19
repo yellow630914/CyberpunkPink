@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type { SceneView, StartSummary } from '@engine/src/features/scene'
 import DirectionField from './DirectionField.vue'
 import LiveGo from '../live/LiveGo.vue'
-import LogLiveText from '../LogLiveText.vue'
+import ThinkSections from '../ThinkSections.vue'
 import type { BeforeScene } from '../../lib/scene/sceneBefore'
 
 /**
@@ -25,8 +25,11 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <h3>{{ title }}</h3>
       <div v-if="before" class="before" data-gate-before>
         <p class="b-sum" data-gate-before-summary>{{ before.summary }}</p>
-        <div class="b-text" data-gate-before-text><LogLiveText :report-id="before.reportId" show-text /></div>
         <p class="b-roll mono" data-gate-before-roll>{{ before.roll }}　<b :class="{ fail: before.fail }">{{ before.grade }}</b><small>（{{ before.margin }}）</small><span v-if="before.rerolls" class="rr" data-gate-before-rerolls>　重擲 ×{{ before.rerolls }}</span></p>
+        <details v-if="before.thinking" class="b-think" data-gate-before-thinking>
+          <summary>判定的思考</summary>
+          <ThinkSections :text="before.thinking" />
+        </details>
       </div>
       <p>接下來可能是一場成人場景。你可以自己操作，或略過，讓這一段寫成敘事並自動結算。所有參與者都是成年人。</p>
       <div v-if="summary?.kind === 'solo' || view.kind === 'solo'" class="kv"><span>這一場</span><b data-gate-who>獨自一人<template v-if="summary?.audience !== undefined">（{{ summary.audience ? '有人在看' : '沒有人在看' }}）</template></b></div>
@@ -57,7 +60,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
 h3 { margin: 0; }
 .before { border-left: 3px solid var(--a); padding-left: var(--space-3); display: grid; gap: var(--space-1); }
 .before p { margin: 0; color: var(--ink); }
-.b-text { max-height: 40vh; overflow-y: auto; }
+.b-think summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 800; color: var(--ink-3); }
 .b-roll { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .b-roll .fail { color: var(--danger); }
 .b-roll small { color: var(--ink-3); }

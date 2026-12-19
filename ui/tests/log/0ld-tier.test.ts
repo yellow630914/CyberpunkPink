@@ -14,12 +14,12 @@ const rep = (action: string, o: Partial<Report> = {}): Report => ({ id: 'r', kin
 describe('0ld：tierOf（純函式）', () => {
   it('4303 沒有正文狀態時用 action 的預設層：流水 1、不重要 2、會寫 3、本來就是正文 4', () => {
     expect(tierOf({ action: 'battle.step' }, null)).toBe(1)
-    expect(tierOf({ action: 'bill.notice' }, null)).toBe(2)
+    expect(tierOf({ action: 'bill.set' }, null)).toBe(2)
     expect(tierOf({ action: 'rest.sleep' }, null)).toBe(3)
     expect(tierOf({ action: 'event.open' }, null)).toBe(4)
   })
   it('4304 正文狀態修正：寫完 → 4、正在寫 → 3、寫失敗與 AI 關 → 4', () => {
-    for (const a of ['battle.step', 'rest.sleep', 'bill.notice']) {
+    for (const a of ['battle.step', 'rest.sleep', 'bill.set']) {
       expect(tierOf({ action: a }, st('written'))).toBe(4)
       expect(tierOf({ action: a }, st('missing'))).toBe(4)
       expect(tierOf({ action: a }, st('off'))).toBe(4)
@@ -30,10 +30,10 @@ describe('0ld：tierOf（純函式）', () => {
     expect(tierOf({ action: 'rest.sleep' }, st('quiet'))).toBe(2)
     expect(tierOf({ action: 'rest.sleep' }, st('none'))).toBe(2)
     expect(tierOf({ action: 'battle.step' }, st('none'))).toBe(1)
-    expect(tierOf({ action: 'bill.notice' }, st('quiet'))).toBe(2)
+    expect(tierOf({ action: 'bill.set' }, st('quiet'))).toBe(2)
   })
   it('4306 固定第 4 層：不管預設與正文狀態，永遠是 4', () => {
-    for (const a of ['bill.due', 'contract.warn', 'contract.overdue', 'away.trouble', 'rewind', 'roster.leave', 'contract.sign', 'contract.end', 'netrun.end', 'arena.result', 'save.repair']) {
+    for (const a of ['bill.due', 'bill.notice', 'bill.settle', 'contract.warn', 'contract.overdue', 'away.trouble', 'rewind', 'roster.leave', 'contract.sign', 'contract.end', 'netrun.end', 'arena.result', 'save.repair']) {
       expect(LOG_FIXED_TIER4.has(a)).toBe(true)
       for (const s of [null, st('quiet'), st('none'), st('writing')]) expect(tierOf({ action: a }, s)).toBe(4)
     }

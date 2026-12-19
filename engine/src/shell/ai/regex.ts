@@ -115,6 +115,10 @@ export function cleanOutput(text: string, tags: readonly CleanTag[]): string {
     .replace(/<!DOCTYPE[^>]*>/gi, '')
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<\/?(html|head|body)\b[^>]*>/gi, '')
+    // 0lh-B：模型的內部標籤 <result_check>（整段剝掉；沒閉合的剝到那一段結束），不靠提示詞組的清單
+    .replace(/<result_check\b[^>]*>[\s\S]*?<\/result_check\s*>/gi, '')
+    .replace(/<result_check\b[^>]*>[\s\S]*?(?:\n\s*\n|$)/gi, '')
+    .replace(/<\/result_check\s*>/gi, '')
   for (const t of tags) {
     if (!t.on) continue
     const name = escape(t.tag)

@@ -7,7 +7,9 @@ import { rollMargin } from '../lifeView'
  * 只看最近一份 scene.start 的前一份報告（中間夾著的背景系統報告，例如餘韻退掉，跳過）：它不是場景的報告、而且帶擲骰才算（事件、戰後處置帶出來的場景沒有擲骰，不顯示）。
  * 文字照日誌的寫法（logEntryOf），不另外組句子。
  */
-export interface BeforeScene { /** 那一次互動的報告 id（0lf-C：確認框把它的正文一起畫出來，不只剩一行摘要） */ reportId: string; summary: string; roll: string; grade: string; fail: boolean; margin: string; /** 重擲了幾次（日誌寫「重擲 ×N」，確認框也要寫；0 是沒重擲） */ rerolls: number }
+export interface BeforeScene { /** 那一次互動的報告 id（0lf-C：確認框把它的正文一起畫出來，不只剩一行摘要） */ reportId: string; summary: string; roll: string; grade: string; fail: boolean; margin: string; /** 重擲了幾次（日誌寫「重擲 ×N」，確認框也要寫；0 是沒重擲） */ rerolls: number
+  /** 判定那幾步（判定、進不進場景……）的 AI 思考，原文（報告的 narration.thinking.judge；0lh-D：進場景時不補寫正文，確認框留這一份）；沒有思考沒有這個鍵 */
+  thinking?: string }
 
 export function resultBeforeScene(reports: readonly Report[]): BeforeScene | null {
   let at = -1
@@ -29,5 +31,6 @@ export function resultBeforeScene(reports: readonly Report[]): BeforeScene | nul
     fail: r.result.includes('失敗'),
     margin: rollMargin(r),
     rerolls: r.rerolls ?? 0,
+    ...(entry.thinking?.judge ? { thinking: entry.thinking.judge } : {}),
   }
 }

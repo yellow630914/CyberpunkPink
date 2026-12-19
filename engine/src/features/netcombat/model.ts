@@ -517,6 +517,15 @@ export function carryOf(u: BattleUnit): string[] {
   return isRecord(n) && Array.isArray(n.carry) ? n.carry.filter(isText) : []
 }
 
+/**
+ * 館方借給這個角色的比賽版構裝 id（actor.ext.deck.kit；features/deck 的 deck_kit 寫的，只讀）。借的打完就收回，破損了也不用玩家修、不帶回現實（0lh-C）。
+ * 沒有借、沒有這個角色是空陣列。
+ */
+export function lentKitOf(state: Pick<GameState, 'actors'>, actor: string | undefined): string[] {
+  const d = actor ? state.actors[actor]?.ext.deck : undefined
+  return isRecord(d) && Array.isArray(d.kit) ? d.kit.filter(isText) : []
+}
+
 /** 角色的狀況：重創的構裝還沒修好（直到睡一覺或付錢修；B028）。actor.ext 同名的鍵記是哪幾件。 */
 export const BROKEN_CONDITION = 'net_broken'
 export const BROKEN_EXT = 'net_broken'

@@ -1,6 +1,6 @@
 # CyberpunkPink
 
-> 狀態：**設計階段，引擎尚未動工**。除了文件，只有一份互動介面的參考實作（[`ui/`](ui/README.md)，資料是假的）。所有數值都是初稿。
+> 狀態：**可遊玩的測試版**（v0.1.0）。線上版：<https://yellow630914.github.io/CyberpunkPink/>；所有數值仍在調整。
 
 一款成人向（18+）的賽博龐克跑團風格 RPG 網頁遊戲。架構沿用 [ElondiaRPG](https://github.com/yellow630914/ElondiaRPG)：玩家用 UI 操作，**遊戲引擎**負責所有擲骰與數值，每次行動結束後輸出一份**結構化報告**，再交給 **AI 敘事器**寫成小說式的經過（AI 可以關閉）。
 

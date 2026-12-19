@@ -413,7 +413,7 @@ describe('標記：閃斷、構裝、被釘住', () => {
     const { e, pinia } = start({ allies: [avatar(0, { ext: { net: NET({ broken: ['cs_gun'], admin: 2 }), deck: DECK } }), avatar(1), avatar(2), avatar(3)] })
     toPlayer(e)
     const v = e.netBattle()!
-    expect(v.units.find((u) => u.unit === 'a1')!.broken).toEqual([{ id: 'cs_gun', name: 'cs_gun' }])
+    expect(v.units.find((u) => u.unit === 'a1')!.broken).toEqual([{ id: 'cs_gun', name: '夜巡' }])
     const h = clean(await render(pinia, NetCombatScreen))
     expect(h).toContain('data-mark="broken:cs_gun"')
   })

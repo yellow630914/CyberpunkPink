@@ -36,10 +36,10 @@ export const LOG_TIER_CFG_DEFAULT: LogTierCfg = { min: LOG_TIER_DEFAULT, narrate
 /**
  * 固定第 4 層（永遠顯示）：玩家不看就會錯過後果的、或是一段經歷的里程碑，而且本身不寫正文。
  * 使用者指定：bill.due、contract.warn／overdue、away.trouble、rewind、離隊、contract.sign／end、netrun.end、arena.result。
- * 另外判斷加入：save.repair（讀檔修了東西）、contract.done（契約完成）、home.arrears（欠租）、roster.sunk、event.joe_leaves（也是離隊／身邊的人走了）。
+ * 另外判斷加入：save.repair（讀檔修了東西）、bill.notice／bill.settle（週帳單的提醒與結算：「帳單到期」實際寫出來的是這兩個）、contract.done（契約完成）、home.arrears（欠租）、roster.sunk、event.joe_leaves（也是離隊／身邊的人走了）。
  */
 export const LOG_FIXED_TIER4: ReadonlySet<string> = new Set([
-  'bill.due', 'contract.warn', 'contract.overdue', 'away.trouble', 'rewind', 'roster.leave', 'event.joe_leaves', 'roster.sunk',
+  'bill.due', 'bill.notice', 'bill.settle', 'contract.warn', 'contract.overdue', 'away.trouble', 'rewind', 'roster.leave', 'event.joe_leaves', 'roster.sunk',
   'contract.sign', 'contract.end', 'contract.done', 'netrun.end', 'arena.result', 'save.repair', 'home.arrears',
 ])
 

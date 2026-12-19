@@ -5779,7 +5779,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4302 | 0lc-A：正式包寫好的委託：最後一段走到撤離點的，每一條路的入口離它超過 2 格；例外只有 rg_justice_c_bring、fx_chihaya_c_3、rg_either_c_escort（理由見第二節）。 | 0lc-A；dev/work/0lc-a.md | 同上。 |
 | 4303 | 0ld：日誌分層是顯示時才算：`tierOf` 只依 action 與引擎的正文狀態，不寫進報告與存檔。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4304 | 0ld：正文狀態修正：written → 4、writing → 3、missing 與 off（AI 關或寫失敗）→ 4；照設計不寫字（quiet／none）的預設 3 降成 2。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
-| 4305 | 0ld：固定第 4 層的 action（bill.due、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
+| 4305 | 0ld：固定第 4 層的 action（bill.due、bill.notice／settle（週帳單提醒與結算，r44）、contract.warn／overdue／sign／end／done、away.trouble、rewind、roster.leave、netrun.end、arena.result、save.repair…）不論正文狀態永遠是 4。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4306 | 0ld：出現過的正式 action 都有登記預設層；沒登記的回 2 並標 listed = false。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4307 | 0ld：設定「日誌顯示範圍」預設 1 時，日誌與封存的紀錄顯示與否都等於原本的 `!logHidden`；調高只會變少，LOG_HIDDEN_ACTIONS 永遠藏。 | 0ld；dev/work/0ld-impl.md | `ui/tests/log/0ld-tier.test.ts` |
 | 4308 | 0lf-B：0lf-B-1　**在前庭接受加碼**（旗標 `isle:double_reward`）：迷宮館在那份報告之後發 `maze.bonus`、記計數器（接到第 1 層、200%）、清掉旗標；紀錄寫「前庭」與「迴廊」加倍，不提破關獎金。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
@@ -5804,7 +5804,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4327 | 0lf-A：走到（reach）與動手的檢定（check）只算站上 ★：站在 ★ 旁邊一格不算做完、動手的檢定還按不了（「要先走到…才能動手。」）；站上去才做完或能動手。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
 | 4328 | 0lf-C：簡體時會跟著狀態換字的提示（例：錄影鈕的 title）切回繁體後是目前的繁體原文。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4329 | 0lf-C：介面轉簡體的屬性有「簡體整句 → 原文」對照表；節點的記錄掉了時，切回繁體照表換回去（只收屬性、上限 5000 筆、切回繁體時清掉）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
-| 4330 | 0lf-C：誘惑（或交易）成功進成人場景的確認框，除了一行摘要與擲骰，還畫那一次互動的完整正文（存好的與即時的都有，用 LogLiveText）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4330 | 0lf-C／0lh-D：誘惑（或交易）成功進成人場景的確認框，除了一行摘要與擲骰，帶著那一次互動判定的思考（進場景時不寫正文，所以不畫正文區）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4331 | 0lf-C：關係頁：在隊上的人寫「和你同行（在隊上）」，不寫位置表上的地點（名冊 0kx-C 已是同一規則）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4332 | 0lf-C：任務失敗的原因給玩家看中文：連線類（network、timeout、rate_limit、overloaded、refusal、cancel、bad_request）換成一句中文，不露英文技術訊息與網域；格式、驗證不過的照原本每一條。問做法的原因行不再寫「沒過檢查」。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4333 | 0lf-C：戰鬥與內海戰鬥的動作句（換武器、換彈、監視、投降、用道具、回填、使用構裝）敵方單位一律帶「敵・」（unitTag）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
@@ -5813,3 +5813,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4336 | 0lg：寫好的委託的每個代勞連動都有 `stage` 以外的效果；每個減壓連動有效果，或是在 `opinion_setup.from_links`（走輿論開場）；開路連動有效果，除了靠 `locked_by` 的與只在 `from_links` 的。輿論結果連動 `op_*` 不算。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |
 | 4337 | 0lg：引擎的 `effectsFor`：拿到那個連動之後，只有 `effect.stage` 那一段的 `fx.from` 有它（其餘各段沒有），效果的數值（skip、minus、half、alertDelta、frozen、traceStart、traceHalf、gateOpen、controls）算進去。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |
 | 4338 | 0lg：實跑（正式包）：`cp_cheng_c_coldstore` 拿到「找到保險庫」第 2 段不必探索（摘要寫連動生效、站守衛旁邊、`ext.direct`），拿到「竄改班表」第 3 段守備只剩 1 個；`fc_nora_c_contract` 拿到「關掉監視器」第 4 段起始警戒少 10、明細多一筆連動 −10；押金 `fx_lian_c_1a` 拿到「門禁密碼」第 2 段主管室那一區接管（`ext.controlled` 有 `office:c`）；`end_gavel_c_loose` 拿到「接管控制節點」第 4 段不必探索並接管控制區。沒拿到連動的同一段都沒有這些。 | 0lg；dev/work/0lg.md | `engine/tests/data/0lg-link-effects.test.ts`、`tools/import/tests/test_0lg.py` |
+| 4339 | 0lh-B：寫正文的輸出清理（processProse／cleanOutput）一律剝掉 <result_check>…</result_check>（含未閉合的，剝到該段結束；落單的閉合標籤也拿掉），不看提示詞組的清理清單。 | 0lh-B；r44 錯 8 | `engine/tests/shell/0lh-b-result-check.test.ts` |
+| 4340 | 0lh-A：代勞（連動 skip_explore）有守衛的段，出發站的格子（`skipStand`、`standNear`）不是死角：站守衛的格子當作走不過去、上鎖的門當作打得開，從那一格走得到 ★（★ 在這張圖頁上時）；走不到 ★ 才看走不走得到出入口（E、X、連接格），都不行取走得到的格子最多的一格；同分取上、右、下、左順序在前的。押金第 2 段（`map_office_small`）不再站到 (7,1)（四周是牆、掩體和守衛）。 | 0lh-A（實玩報告 r44 錯誤 1）；dev/work/0lh-a.md | `engine/tests/features/0lh-a.test.ts` |
+| 4341 | 0lh-A：押金第 2 段拿到代勞後潛行或交涉過了，進圖跳的「要先動手嗎」選「繞過去」之後，人走得動：往 ★ 走只被主管室的門鎖擋下（「…鎖著」），不是守衛站的格子；強攻進圖站在守衛旁邊一格。 | 0lh-A（r44 錯誤 1）；dev/work/0lh-a.md | `engine/tests/features/0lh-a.test.ts` |
+| 4342 | 0lh-A：正式包每一張圖頁的每一個 G（有 E、X 或連接格的）：守衛旁邊的代勞站位走得到出入口，除非那個 G 四邊本來就沒有一格走得出去。 | 0lh-A（r44 錯誤 1）；dev/work/0lh-a.md | `engine/tests/features/0lh-a.test.ts` |
+| 4343 | 0lh-C-1：場上我方每一個人的武器構裝都破損、又沒有網內用得上的腳本時（至少一個人是帶著武器、而且每一把都破損），每一輪開頭數一輪；第一輪寫一行提醒（再過 `DISARM_LIMIT - 1` 輪就算投降、也可以自己投降或拔線），連著 `DISARM_LIMIT`（5）輪還是這樣就 `run.finish('surrender')`（和玩家自己投降同一個結果；迷宮館照熔斷結算）。只在內海 | r44「迷宮館的比賽版構裝」；CYBERSPACE 6.7、COMBAT_SYSTEM 8.5 | `engine/tests/features/0lh-c.test.ts` |
+| 4344 | 0lh-C-2：不誤殺：還有一個人有能用的武器、或有網內用得上的腳本、或本來就沒帶武器的隊伍，都不算；修好、換上能用的之後輪數（`field['net:disarmed']`）歸零 | 同上 | 同上 |
+| 4345 | 0lh-C-3：手上的武器破損、被干擾停用時「監視」灰掉（原因同攻擊）；沒壞時照舊能按 | 同上 | 同上 |
+| 4346 | 0lh-C-4：戰後重創紀錄：記 `dice`（沒有構裝可以破損時傷害骰少 1 顆）的寫「傷害骰少 N 顆」，不再當成構裝查名字而寫成「構裝「武器」破損」；構裝與傷害骰一起時合成一句 | r44 錯誤 6 | 同上 |
+| 4347 | 0lh-C-5：館方借的比賽版（`actor.ext.deck.kit`）重創：紀錄寫「打完收回，不用你修」、不記進要帶回現實的重創（不加 `net_broken`、戰後沒有「重創：」那一行）；自己的構裝照舊 | r44「比賽版是打完收回的」 | 同上 |
+| 4348 | 0lh-C-6：迷宮館新手組（正式包）借的構裝全部破損：能按的只剩結束回合、拔線、投降、換檔；第 1＋`DISARM_LIMIT` 輪視同投降，迷宮館照熔斷結算；戰鬥打完時鐘沒動（戰鬥不花遊戲時間，規格） | r44「時鐘停住」 | 同上 |
+| 4349 | 0lh-D：誘惑成功、scene_gate 決定進場景時，確認框的 before 區塊有摺起來的「判定的思考」（`details`，內容是報告 `narration.thinking.judge` 原文：判斷成不成功與要不要進場景兩段各自標名；只有一段不標名）；AI 關著或沒有思考時整塊不出現。日誌展開的思考（LogArchiveRow、LogLiveText）判定那段同樣照【步驟名】分段各自一個框，不會有一段被另一段擠到看不見 | r44 錯 3 | `ui/tests/fixui/0lh-d.test.ts` |

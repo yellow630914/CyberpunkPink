@@ -5,6 +5,7 @@ import { groupAfter } from '../lib/imageView'
 import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import SceneFigure from './image/SceneFigure.vue'
+import ThinkSections from './ThinkSections.vue'
 
 /**
  * 封存的一則紀錄（M7-log-ui-2；ES）：存檔時比「完整保留最近幾則」更舊的紀錄整理成只有文字的精簡紀錄，這裡只把那些字畫出來。
@@ -47,7 +48,7 @@ const usageText = computed(() => {
       <summary>思考</summary>
       <template v-if="row.thinking.judge">
         <p class="lbl">判定</p>
-        <p class="body">{{ row.thinking.judge }}</p>
+        <ThinkSections :text="row.thinking.judge" />
       </template>
       <template v-if="row.thinking.text">
         <p class="lbl">寫正文</p>
