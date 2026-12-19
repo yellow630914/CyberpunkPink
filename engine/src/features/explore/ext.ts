@@ -1,7 +1,8 @@
 // L6 功能：探索的資料慣例（地圖實例的 ext；dev/work/M2-explore.md「新的格式與鍵」）。
 //
 // 開地圖的人填、這個功能讀：guards（一組一組的守衛，形狀見 GuardGroup；舊寫法鍵是 G 的 id）、direct、cover、controlled_by、
-// reinforce、origin、stealth、dc_base、grade、spot、edge、patrol_half（dev/adr/0111 第四節）。
+// reinforce、origin、stealth、dc_base、grade、spot、edge、patrol_half（dev/adr/0111 第四節）、
+// take（這一段要拿的東西的標記 id，字串或字串的清單；只有寫在這裡的 T 列「拿取」，沒寫的地圖 T 不列；0la-A，dev/adr/0133）。
 // 這個功能自己寫：keys（拿到的憑證點 id）、controlled（接管的區，寫成 "<圖的 id>:<區塊>"）、carry（帶著的人，& 的 id）、
 // seen_by（已經看到你的守衛 id，潛行時只算一次）、reinforced（增援已經加過了）、looped（迴圈了的監視器那一區，寫法同 controlled）、
 // contact（待選的遭遇卡）、waved（選了繞過去的守衛）、slipped（潛行繞過成功的組）、alert_log（每一筆警戒的原因）。

@@ -34,7 +34,7 @@ const MAP = { id: 'map_la_b', name: '辦公室', kind: 'test_la', size: [9, 5], 
 const stage = (name: string, at: string) => ({ name, faces: { meat: { map: 'map_la_b', encounter: [], goal: { kind: 'reach', at }, branches: [{ id: 'assault', kind: 'assault', entry: 'E1' }] } } })
 const DEF = {
   id: 'cm_la_b', name: '押金', kind: 'steal_item', main: 'meat', scale: 'small', grade: 1, target_faction: 'hizakura', district: 'glass_shore', links: {},
-  stages: [stage('找到人', 'T2'), stage('上門', 'T2'), stage('收走', 'T2')],
+  stages: [stage('找到人', 'T2'), stage('上門', 'X1'), stage('收走', 'T2')]  // 同一張圖接著走（0la-A）：相鄰兩段的終點不同，下一段才不會一進來就做完（第 2 段走到側門）,
 }
 const SKILLS = ['mechanics', 'athletics', 'interface', 'stealth', 'negotiate', 'firearms'].map((id) => ({ id, attr: id === 'athletics' ? 'body' : id === 'interface' ? 'intellect' : 'tech', name: id, desc: `${id}。` }))
 const PACK: ContentPack = {
@@ -80,7 +80,7 @@ describe('0la-B：委託進度（共幾段、現在第幾段、目標、做完�
     expect(row(game)).toBe('委託進度：「押金」共 3 段（「找到人」、「上門」、「收走」）；第 2 段「上門」還沒開始；已做完：「找到人」；後面還剩：「收走」')
     enter(game)
     const mid = row(game)!
-    expect(mid).toContain('現在第 2 段「上門」，這一段的目標：走到門廳的桌子（還沒達成）')
+    expect(mid).toContain('現在第 2 段「上門」，這一段的目標：走到側門（還沒達成）')
     expect(mid).toContain('已做完：「找到人」')
     expect(mid).toContain('後面還剩：「收走」')
   })
@@ -88,7 +88,7 @@ describe('0la-B：委託進度（共幾段、現在第幾段、目標、做完�
   it('4265 最後一段：後面沒有了；全部做完：寫「3 段都做完了」；沒有進行中的委託沒有這一行', () => {
     const { game } = rig()
     enter(game); game.gridMove([2, 2])
-    enter(game); game.gridMove([2, 2])
+    enter(game); game.gridMove([1, 3])
     enter(game)
     expect(readRun(game.state)).toMatchObject({ stage: 3, step: 'play' })
     const last = row(game)!

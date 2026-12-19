@@ -7,7 +7,7 @@ import type { GameState, Kernel, MarkerDef, SheetDef } from '../../core'
 import { Sheet, gridHere, mapDef, pickSpot, pointKey } from '../../core'
 import type { GoalDef, Run } from './model'
 import { FACE_NAME, faceOf, gradeOf } from './model'
-import { mainGuardText, planGuards, standNear } from './guards'
+import { mainGuardText, pickPost, planGuards, standNear } from './guards'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -45,13 +45,21 @@ export function markerFor(k: Kernel, run: Run, id: string): { sheet: string; mar
   return undefined
 }
 
-/** 遭遇放的保全崗（G 標記）：寫了 post 用寫的，沒寫是版面上第一個 G。 */
+/**
+ * 遭遇放的保全崗（G 標記）：寫了 post 用寫的，沒寫是版面上第一個 G。
+ * 同一張地圖接著走（0la-A）：那個崗位前面的段打倒過（或人站在上面）時，換成 guards.ts 的 pickPost 換到的那一個（和開圖放人的是同一個）；
+ * 一個空的都沒有（這一段不放人）時照資料寫的那一個（★ 還是放在那一區的遭遇點）。
+ */
 export function postOf(k: Kernel, run: Run): { sheet: string; marker: MarkerDef } | undefined {
   const face = faceOf(run, run.stage, 'meat')
   if (!face || !isText(face.map)) return undefined
-  if (face.post !== undefined) return markerFor(k, run, face.post)
   const map = mapDef(k, face.map)
   const sh = map.sheets.find((x) => x.id === (face.sheet ?? map.sheets[0]!.id))
+  if (sh) {
+    const picked = pickPost(run, face, new Sheet(sh))
+    if (picked.post && picked.post !== picked.want) return { sheet: sh.id, marker: picked.post }
+  }
+  if (face.post !== undefined) return markerFor(k, run, face.post)
   const m = sh?.cells?.find((c) => c.mark === 'G')
   return sh && m ? { sheet: sh.id, marker: m } : undefined
 }

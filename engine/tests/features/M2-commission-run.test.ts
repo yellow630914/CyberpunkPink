@@ -53,6 +53,14 @@ const OFFICE = {
   patrols: [{ guard: 'G2', route: ['a', 'b', 'a', 'd'] }],
 }
 const MAP = { id: 'map_office_small', kind: 'office_small', size: [9, 9], sheets: [OFFICE] }
+/**
+ * 第 2、3 段用版面一樣、id 不同的地圖（0la-A，DECISIONS 2026-12-19 方案甲）：同一張地圖的下一段改成接著上一段的位置走、打倒的守衛不再出現，
+ * 這一份測試驗的是每一段各自的事（入口、守備、連動、警戒、喘口氣、戰敗、存檔），所以三段各用一張，照舊從入口開始、守衛照放；
+ * 同一張地圖接著走的行為在 tests/features/0la-a.test.ts。
+ */
+const MAP_2 = { ...MAP, id: 'map_office_small_2' }
+const MAP_3 = { ...MAP, id: 'map_office_small_3' }
+const MAPS = [MAP, MAP_2, MAP_3]
 
 const SKILLS = [
   { id: 'firearms', attr: 'reflex' }, { id: 'brawl', attr: 'body' }, { id: 'composure', attr: 'resolve' }, { id: 'stealth', attr: 'reflex' }, { id: 'negotiate', attr: 'charm' },
@@ -89,7 +97,7 @@ const DEF = {
     {
       faces: {
         meat: {
-          map: 'map_office_small', encounter: ['minion', 'minion', 'elite'], post: 'G1', gives: 'quiet',
+          map: 'map_office_small_2', encounter: ['minion', 'minion', 'elite'], post: 'G1', gives: 'quiet',
           branches: [branch('assault', 'assault', 'E3'), branch('badge_door', 'linked', 'E1', { link: 'badge' })],
         },
       },
@@ -98,7 +106,7 @@ const DEF = {
       name: '決定性的一步',
       faces: {
         meat: {
-          map: 'map_office_small', encounter: ['boss', 'minion', 'minion'], post: 'G1', goal: { kind: 'take', at: 'T3' },
+          map: 'map_office_small_3', encounter: ['boss', 'minion', 'minion'], post: 'G1', goal: { kind: 'take', at: 'T3' },
           branches: [branch('assault', 'assault', 'E2')],
         },
       },
@@ -114,7 +122,7 @@ const DEF = {
 const PACK: ContentPack = {
   id: 'm2_commission_run',
   content: {
-    skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: [MAP as never], enemy: ENEMIES as never,
+    skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: MAPS as never, enemy: ENEMIES as never,
     commission: [DEF as never],
     defeat_event: [
       { id: 'df_generic', name: '醒在巷子裡', kind: 'generic', factions: [], fails_commission: false, default: true, versions: { default: { text: '你醒來的時候人在巷子裡。', effects: [] } } },
@@ -299,7 +307,7 @@ describe('進去（活動 commission 的 start）', () => {
   })
 
   it('遭遇要挑敵人卻沒有 enemy_pick 這種來源（沒裝敵人的功能）：在 start 就擋下', () => {
-    const t = makeGame({ features: [exploreFeature, TEST_COMBAT, commissionFeature], content: [{ id: 'p', content: { skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never] } }], pc: STRONG as never })
+    const t = makeGame({ features: [exploreFeature, TEST_COMBAT, commissionFeature], content: [{ id: 'p', content: { skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: MAPS as never, commission: [DEF as never] } }], pc: STRONG as never })
     expect(() => enter(t.game)).toThrow(/enemy_pick/)
   })
 })
@@ -735,7 +743,7 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
   it('入口那一格沒有被保全看到：探索回答 map.arrive 但沒事，只有進圖那一份報告', () => {
     const plain = JSON.parse(JSON.stringify(DEF)) as Rec
     delete plain.defeat_event
-    const t = makeGame({ features: [exploreFeature, enemiesFeature, TEST_COMBAT, GEAR as never, commissionFeature], content: [{ id: 'p', content: { skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: [MAP as never], enemy: ENEMIES as never, commission: [plain as never] } }], pc: STRONG as never })
+    const t = makeGame({ features: [exploreFeature, enemiesFeature, TEST_COMBAT, GEAR as never, commissionFeature], content: [{ id: 'p', content: { skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: MAPS as never, enemy: ENEMIES as never, commission: [plain as never] } }], pc: STRONG as never })
     enter(t.game)
     face(t.game)
     expect(pick(t.game, 'assault').map((r) => r.action)).toEqual(['commission.branch'])

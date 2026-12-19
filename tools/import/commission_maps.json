@@ -1,0 +1,206 @@
+{
+  "_source": "docs/log/DECISIONS.md 2026-12-19（使用者）「分段委託的地圖（方案甲）」；工單 0la-C。段名與場景對照：docs/content/QUESTS.md（各委託的階段說明，行號寫在每筆的 doc）、docs/content/COMMISSION_TEMPLATES.md（類型的階段表與 c_* 範例）。地圖與標記：tools/import/out/special_map.json（docs/content/COMMISSION_MAPS.md）。",
+  "_rule": "分段委託下一段和上一段同一張圖時，引擎接著上一段結束的位置走（0la-A）。讀起來像換了地方的段，這裡改配另一張圖、從入口開始；入口與目標標記由 commission_maps.py 照新圖的標記算（入口避開守衛視線）。只改下面列出的段；其餘照 QUESTS／COMMISSION_TEMPLATES 的原樣。",
+  "overrides": [
+    {
+      "commission": "fx_lian_c_1a",
+      "stage": 1,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md 行 1399（fx_lian 點 1a 押金）",
+      "reason": "「找到人」原在二樓小辦公室，下一段「上門」又在同一間辦公室，上門像沒離開。人是在別處（他打零工的倉庫）找到的；第 2、3 段（上門、收走）維持小辦公室，因為主管室的門、門禁密碼與保險櫃都在那張圖上，上門→收走接著走。"
+    },
+    {
+      "commission": "fc_hizakura_c_1",
+      "stage": 1,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/QUESTS.md 行 6206（fc_hizakura 點 1 社員的試用）",
+      "reason": "和押金同型：找到人（西棟工坊的師傅）在倉庫（工坊的庫房），上門、收走在小辦公室（工坊）。"
+    },
+    {
+      "commission": "c_gate",
+      "stage": 2,
+      "map": "map_warehouse",
+      "sheet": "warehouse",
+      "doc": "docs/content/COMMISSION_TEMPLATES.md 行 3040 一帶（c_gate；破壞類型的額外階段「弄到工具」）",
+      "reason": "「弄到工具」是去別處拿工具，原本和前後的檢查哨同一張圖；改去倉庫，第 3 段「進去」回到檢查哨從入口開始。"
+    },
+    {
+      "commission": "fc_honey_c_2",
+      "stage": 2,
+      "map": "map_sewer",
+      "sheet": "junction",
+      "doc": "docs/content/QUESTS.md 行 6990（fc_honey 點 2）；階段說明「路上（地下層的月台市、排水大廳）」",
+      "reason": "路上走地下層的排水大廳，原本和出發前的女僕咖啡廳同一張圖。排水道的第一頁沒有守衛崗位，指定 junction。"
+    },
+    {
+      "commission": "fc_honey_c_2",
+      "stage": 3,
+      "map": "map_truck_stop",
+      "sheet": "pumps",
+      "doc": "docs/content/QUESTS.md 行 6990（fc_honey 點 2）；階段說明「抵達（鏽帶薔薇驛的一輛卡車）」",
+      "reason": "抵達的是薔薇驛的卡車，用驛站（加油區）；原本還在女僕咖啡廳。"
+    },
+    {
+      "commission": "fc_maids_c_1",
+      "stage": 2,
+      "map": "map_shop_street",
+      "sheet": "street",
+      "doc": "docs/content/QUESTS.md 行 7656（fc_maids 點 1）；「護送一位玻璃岸的繼承人去鏡廳。路上夜宴社的甜派想吸他」",
+      "reason": "路上是街上的一段；原本三段都在同一座檢查哨。"
+    },
+    {
+      "commission": "fc_maids_c_1",
+      "stage": 3,
+      "map": "map_club",
+      "sheet": "dance",
+      "doc": "docs/content/QUESTS.md 行 7656（fc_maids 點 1）；「去鏡廳」",
+      "reason": "抵達的是鏡廳（派對場），用夜店的舞池頁；原本還在檢查哨。"
+    },
+    {
+      "commission": "fc_rose_c_2",
+      "stage": 2,
+      "map": "map_truck_stop",
+      "sheet": "pumps",
+      "doc": "docs/content/QUESTS.md 行 7543（fc_rose 點 2）；階段「外環公路」",
+      "reason": "外環公路上的一段，用驛站的公路頁；原本四段都在同一座檢查哨。"
+    },
+    {
+      "commission": "fc_rose_c_2",
+      "stage": 3,
+      "map": "map_container_yard",
+      "sheet": "yard",
+      "doc": "docs/content/QUESTS.md 行 7543（fc_rose 點 2）；階段「荒地邊緣，沙暴裡」",
+      "reason": "荒地邊緣的沙暴裡，用貨櫃堆場的空地頁（沒有更貼的荒地圖；area 類的圖不是委託格式）。暫定。"
+    },
+    {
+      "commission": "fc_rose_c_2",
+      "stage": 4,
+      "map": "map_parking",
+      "sheet": "b1",
+      "doc": "docs/content/QUESTS.md 行 7543（fc_rose 點 2）；階段「抵達」（文件沒寫抵達的地點）",
+      "reason": "抵達用停車場（車隊落腳處）；文件沒指定地點，暫定。"
+    },
+    {
+      "commission": "fx_chihaya_c_3",
+      "stage": 2,
+      "map": "map_shop_street",
+      "sheet": "street",
+      "doc": "docs/content/QUESTS.md 行 1600（fx_chihaya 點 3）；「走過整條劇場通」",
+      "reason": "路上走劇場通（商店街一段）；原本三段都在女僕咖啡廳。"
+    },
+    {
+      "commission": "fx_chihaya_c_3",
+      "stage": 3,
+      "map": "map_venue",
+      "sheet": "backstage",
+      "doc": "docs/content/QUESTS.md 行 1600（fx_chihaya 點 3）；「到公會」",
+      "reason": "抵達公會的會堂，用劇場後台頁（有出口 X）；原本還在女僕咖啡廳。"
+    },
+    {
+      "commission": "fx_mara_c_2",
+      "stage": 2,
+      "map": "map_truck_stop",
+      "sheet": "pumps",
+      "doc": "docs/content/QUESTS.md 行 1912（fx_mara 點 2）；「車隊上了公路，主角在公路上替車隊擋一段」",
+      "reason": "路上是公路（驛站的公路頁）；原本三段都在檢查哨。"
+    },
+    {
+      "commission": "fx_mara_c_2",
+      "stage": 3,
+      "map": "map_container_yard",
+      "sheet": "yard",
+      "doc": "docs/content/QUESTS.md 行 1912（fx_mara 點 2）；階段「抵達」（文件沒寫抵達的地點；敵人是骨場出來的拾荒者幫）",
+      "reason": "抵達用貨櫃堆場（骨場一帶）；文件沒指定，暫定。"
+    },
+    {
+      "commission": "fx_monroe_c_move",
+      "stage": 2,
+      "map": "map_shop_street",
+      "sheet": "street",
+      "doc": "docs/content/QUESTS.md 行 1560（fx_monroe 點 4c 遷走）；「一路護送到地下層的月台市」",
+      "reason": "從半夢出來走街上的一段；原本三段都在女僕咖啡廳。"
+    },
+    {
+      "commission": "fx_monroe_c_move",
+      "stage": 3,
+      "map": "map_subway",
+      "sheet": "station",
+      "doc": "docs/content/QUESTS.md 行 1560（fx_monroe 點 4c）；「地下層的月台市」",
+      "reason": "抵達月台市，用地鐵月台頁。"
+    },
+    {
+      "commission": "pth_gunner_c_6",
+      "stage": 2,
+      "map": "map_subway",
+      "sheet": "station",
+      "doc": "docs/content/QUESTS.md 行 608（pth_gunner 點 6 離職）；「路上：崑崙的外門弟子與執劍護法在櫻線的月台攔人」",
+      "reason": "路上在櫻線的月台，用地鐵月台頁；原本三段都在檢查哨。"
+    },
+    {
+      "commission": "pth_gunner_c_6",
+      "stage": 3,
+      "map": "map_shop_street",
+      "sheet": "street",
+      "doc": "docs/content/QUESTS.md 行 608（pth_gunner 點 6 離職）；「抵達：千本通南口，崑崙的師姐等在牌樓下」",
+      "reason": "抵達千本通南口（街口），用商店街頁。"
+    },
+    {
+      "commission": "pth_pilot_c_2",
+      "stage": 2,
+      "map": "map_truck_stop",
+      "sheet": "pumps",
+      "doc": "docs/content/QUESTS.md 行 670（pth_pilot 點 2 拖車）；「路上：南門的過路費，拆體客的看貨人與冰桶司機」",
+      "reason": "路上是公路上收過路費的一段，用驛站的公路頁；原本三段都在檢查哨。"
+    },
+    {
+      "commission": "pth_pilot_c_2",
+      "stage": 3,
+      "map": "map_container_yard",
+      "sheet": "yard",
+      "doc": "docs/content/QUESTS.md 行 670（pth_pilot 點 2）；「抵達：機甲墳場的入口，拆件師傅」",
+      "reason": "抵達機甲墳場的入口，用貨櫃堆場的堆場頁（陸側閘門有出口 X）。"
+    },
+    {
+      "commission": "rg_either_c_escort",
+      "stage": 2,
+      "map": "map_parking",
+      "sheet": "b1",
+      "doc": "docs/content/QUESTS.md 行 5111（rg_either 點 2 第二劑）；「從玻璃岸蜜腺療養院的後門，被送到四十二番街刀巷的黑診所」",
+      "reason": "從玻璃岸到刀巷的路上，用停車場的車道頁；原本三段都在檢查哨。"
+    },
+    {
+      "commission": "rg_either_c_escort",
+      "stage": 3,
+      "map": "map_clinic",
+      "sheet": "clinic",
+      "doc": "docs/content/QUESTS.md 行 5111（rg_either 點 2）；「抵達四十二番街刀巷的黑診所『後巷』」",
+      "reason": "抵達黑診所，用診所頁。"
+    },
+    {
+      "commission": "rg_roam_c_3",
+      "stage": 2,
+      "map": "map_truck_stop",
+      "sheet": "pumps",
+      "doc": "docs/content/QUESTS.md 行 4701（rg_roam 點 3）；「② 路上：精煉廠外的公路」",
+      "reason": "精煉廠外的公路，用驛站的公路頁；原本四段都在檢查哨。"
+    },
+    {
+      "commission": "rg_roam_c_3",
+      "stage": 3,
+      "map": "map_parking",
+      "sheet": "b1",
+      "doc": "docs/content/QUESTS.md 行 4701（rg_roam 點 3）；「③ 回頭彎：具名敵人帶兩個騎手」",
+      "reason": "回頭彎的埋伏，用停車場的車道頁（文件沒指定地點，暫定）。"
+    },
+    {
+      "commission": "rg_roam_c_3",
+      "stage": 4,
+      "map": "map_container_yard",
+      "sheet": "yard",
+      "doc": "docs/content/QUESTS.md 行 4701（rg_roam 點 3）；「④ 抵達：荒地邊緣的野薔薇車隊」",
+      "reason": "抵達荒地邊緣的車隊，用貨櫃堆場頁（沒有更貼的荒地圖），暫定。"
+    }
+  ]
+}

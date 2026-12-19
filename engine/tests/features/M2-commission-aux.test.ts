@@ -49,6 +49,10 @@ const OFFICE = {
   patrols: [{ guard: 'G2', route: ['a', 'b', 'a', 'd'] }],
 }
 const MAP = { id: 'map_office_small', kind: 'office_small', size: [9, 9], sheets: [OFFICE] }
+// 0la-A：同一張圖的下一段接著上一段結束的位置走（每一段的目標都是走到 G1，接著走就一進來就做完了）；
+// 這個檔測的是輔助面，每一段各用一張同樣版面、不同 id 的圖，照舊每一段從入口進來（同圖接著走的測試在 tests/features/0la-a.test.ts）
+const MAPS = [MAP, ...[2, 3, 4, 5].map((n) => ({ ...MAP, id: `map_office_small_${n}` }))]
+const mapOf = (n: number): Rec => ({ map: MAPS[n - 1]!.id })
 
 const SKILLS = ['firearms', 'brawl', 'stealth', 'athletics', 'interface', 'perform', 'negotiate'].map((id) => ({ id, name: `基本功${id}`, attr: 'body', desc: `${id}。` }))
 const FACTIONS = ['hizakura', 'nora'].map((id) => ({ id, name: id, short: id, class: 'corp' }))
@@ -78,10 +82,10 @@ const DEF = {
   id: 'cm_aux', name: '輔助面的假副本', kind: 'steal_item', main: 'meat', scale: 'large', grade: 2, target_faction: 'hizakura', district: 'glass_shore',
   stages: [
     { faces: { meat: meat('m1'), net: net('n1') } },
-    { faces: { meat: meat('m2', { branches: [branch('assault', 'assault', 'E3'), branch('via_net', 'linked', 'E1', { link: 'n2' })] }), net: net('n2'), opinion: opinion('o2') } },
-    { faces: { meat: meat('m3'), net: net('n1') } },
-    { faces: { meat: meat('m4') } },
-    { faces: { meat: meat(undefined) } },
+    { faces: { meat: meat('m2', { ...mapOf(2), branches: [branch('assault', 'assault', 'E3'), branch('via_net', 'linked', 'E1', { link: 'n2' })] }), net: net('n2'), opinion: opinion('o2') } },
+    { faces: { meat: meat('m3', mapOf(3)), net: net('n1') } },
+    { faces: { meat: meat('m4', mapOf(4)) } },
+    { faces: { meat: meat(undefined, mapOf(5)) } },
   ],
   links: {
     m1: { type: 'skip', name: '員工證' }, m2: { type: 'skip', name: '訪客證' }, m3: { type: 'skip', name: '備用鑰匙' }, m4: { type: 'skip', name: '值班表' },
@@ -103,7 +107,7 @@ const FIX = person('f', { perform: 2, negotiate: 1 }, pathsOf(['fixer']))
 
 const PACK: ContentPack = {
   id: 'm2_commission_aux',
-  content: { skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], path: PATHS as never, commission: [DEF as never] },
+  content: { skill: SKILLS, faction: FACTIONS, special_map: MAPS as never, path: PATHS as never, commission: [DEF as never] },
 }
 
 /** 別的面（內海）的玩法的替身：只是登記這種活動，玩家選內海才選得了。 */
@@ -712,7 +716,7 @@ describe('接口：不 import 別的功能、不改核心', () => {
   })
 
   it('內容裡沒有 path 這個種類（沒裝路數的功能）：分量修正是 0，其餘照擲', () => {
-    const t = makeGame({ features: [commissionFeature], content: [{ ...PACK, content: { skill: SKILLS, faction: FACTIONS, special_map: [MAP as never], commission: [DEF as never] } }], pc: {} as never, actors: [A] })
+    const t = makeGame({ features: [commissionFeature], content: [{ ...PACK, content: { skill: SKILLS, faction: FACTIONS, special_map: MAPS as never, commission: [DEF as never] } }], pc: {} as never, actors: [A] })
     t.game.launch('commission', { def: 'cm_aux', aux: { net: ['a'] } }, origin)
     expect(beatOf(chooseFace(t.game.k, t.game.state, 'meat'), 'net')!.data).toMatchObject({ bonus: { skill: 3, path: 0 } })
   })

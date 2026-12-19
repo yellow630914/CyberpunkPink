@@ -5,7 +5,8 @@
 import type { Report, ReportDraft } from '../core/types'
 import { goalAt, readRun, chooseBranch, chooseFace, retreat } from '../features/commission'
 import { acceptDefeat } from '../features/defeat'
-import { askGuard, contactView as exploreContactView, exploreFeature, guardView } from '../features/explore'
+import { askGuard, contactView as exploreContactView, exploreFeature, guardView, unlock, unlockBlock } from '../features/explore'
+import { gridHere } from '../core'
 import { accept, board, go, latestJob, scout } from '../features/fixer'
 import { join, muster } from '../features/roster'
 import { rentDraft } from '../features/home'
@@ -51,9 +52,29 @@ export function starCell(game: Game): Cell | null {
   return star && star.sheet === at.sheet ? [star.at[0], star.at[1]] : null
 }
 
-/** 副本地圖上的一段路（walkThrough、clearStage）：between 是每走一趟、每打完一場之後先做的事（例：把眼前的事件走完；預設不做）。 */
+/**
+ * 副本地圖上的一段路（walkThrough、clearStage）：between 是每走一趟、每打完一場之後先做的事（例：把眼前的事件走完；預設不做）。
+ * doors：路被上鎖的門擋住時對那扇門動手（強攻破門、潛行與交涉撬鎖；一扇門最多六次），開了再接著走；預設不動手（照舊丟錯）。
+ * clearStage 會開：同一張圖的下一段接著上一段結束的位置走（0la-A），目標可能在一扇上鎖的門後面。
+ */
 export interface StageWalkOptions {
   between?: () => void
+  doors?: boolean
+}
+
+/** 站的格子上下左右、這張圖頁實例上還是上鎖的門（kind 是 door_locked）；hint 給了就只看那一格。沒有是 null。 */
+function lockedDoorNextTo(game: Game, hint?: readonly [number, number]): Cell | null {
+  const here = gridHere(game.k, game.state)
+  if (!here) return null
+  const near: Cell[] = hint ? [[hint[0], hint[1]]] : [[here.at.x, here.at.y - 1], [here.at.x + 1, here.at.y], [here.at.x, here.at.y + 1], [here.at.x - 1, here.at.y]]
+  return near.find(([x, y]) => Math.abs(x - here.at.x) + Math.abs(y - here.at.y) === 1 && here.sheet.inBounds(x, y) && here.sheet.kindAt(x, y) === 'door_locked') ?? null
+}
+
+/** 對身邊一扇上鎖的門動手一次（unlock；強攻破門，潛行與交涉的路上撬鎖）。動不了手（有憑證、遭遇卡待選……）回傳 null。 */
+function openDoor(game: Game, at: Cell): Report[] | null {
+  const how = unlockBlock(game.k, game.state, at, 'break') === null ? 'break' : unlockBlock(game.k, game.state, at, 'pick') === null ? 'pick' : null
+  if (!how) return null
+  return game.commit(unlock(game.k, game.state, at, how))
 }
 /** reports 是每一份報告；lost 是打輸的那一場的結果（戰敗等著，由呼叫的人處理），沒有輸是 null。 */
 export interface StageWalkResult {
@@ -86,18 +107,31 @@ export async function walkThrough(game: Game, to: string | Cell, o: StageWalkOpt
   const reports: Report[] = []
   const map = game.state.maps.at?.map
   let lastBlock: string | null = null
+  let tries = 0
+  // 被上鎖的門擋住（o.doors）：動手一次；開了或還沒開都再走一次（同一扇門最多六次，不算進八趟）
+  const door = (at: Cell | null): boolean => {
+    if (!o.doors || !at || tries >= 6) return false
+    const r = openDoor(game, at)
+    if (!r) return false
+    tries++
+    reports.push(...r)
+    o.between?.()
+    return true
+  }
   for (let i = 0; i < 8; i++) {
     // 打完那一場這一段就做完了（地圖收起來或換了一張）：不用再走
     if (i > 0 && game.state.maps.at?.map !== map) break
     const target = typeof to === 'string' ? markerAt(game, to) : to
     const r = game.gridMove(target)
     if (r.status !== 'applied') {
+      if (door(lockedDoorNextTo(game))) { i--; continue }
       if (i === 0 && !o.mayStay) throw new Error(`walkTo：走不過去（${r.reason ?? '沒有原因'}）`)
       break
     }
     reports.push(...r.reports)
     o.between?.()
     const stopped = !!game.battle || !!exploreContactView(game.k, game.state)
+    if (r.blocked && !stopped && door(lockedDoorNextTo(game, r.blocked.at))) continue
     if (r.blocked && !stopped) {
       const key = `${r.blocked.at.join(',')}：${r.blocked.reason}`
       if (key === lastBlock) throw new Error(`walkTo：走到 ${r.blocked.at.join(',')} 前面被擋下（${r.blocked.reason}）`)
@@ -149,9 +183,12 @@ async function hunt(game: Game, o: StageWalkOptions): Promise<StageWalkResult & 
  * 現實面這一段選好分支之後，強攻一路打到底：入口就被看到時先打、走到保全崗（路上的遭遇卡選開戰、打完）；
  * 目標是打倒守衛的段，打完再走到 ★（0ew-3：打贏而且站在 ★ 上或旁邊才算完成），還沒完成而且這張圖頁上還有守衛（巡邏的人沒碰上）就去找他打，再回 ★；
  * 有「拿東西」之類的目標就走到目標（★；scene 沒寫 at 是第一個 T）、拿了、再走到撤離點。
+ * 路被上鎖的門擋住就對門動手（o.doors，預設開；0la-A 之後同一張圖的下一段從上一段結束的位置走，不一定從離目標近的入口進來）。
  * 打輸就停（lost）；走不過去丟錯（walkThrough）。
  */
-export async function clearStage(game: Game, o: StageWalkOptions = {}): Promise<StageWalkResult> {
+export async function clearStage(game: Game, given: StageWalkOptions = {}): Promise<StageWalkResult> {
+  // 同一張圖的下一段接著上一段結束的位置走（0la-A），目標可能在一扇上鎖的門後面：預設對擋路的門動手
+  const o: StageWalkOptions = { doors: true, ...given }
   const reports: Report[] = []
   const playing = (): boolean => readRun(game.state)?.step === 'play'
   const first = await fightAll(game, o)

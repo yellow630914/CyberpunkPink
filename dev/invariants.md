@@ -5740,3 +5740,16 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4263 | 0ky-B：**同名的敵人由核心編號：`setupBattle`（`unit.ready` 之後、開場的每一拍之前）與 `run.callIn`（`unit.ready` 之後、`call_in` 那一拍之前）各叫一次 `markSameNames`：只看敵方，名字（去掉編號）相同的有兩個以上時，照 id 的自然順序給甲、乙……癸，之後用 11、12；名字是「名字 編號」、編號在 `nameMark`；已有編號的保留、撞號的後面重編、倒下退出的也算、叫幾次都一樣；增援讓原本單獨的同名敵人補上「甲」；我方不編；讀檔不重編（舊存檔沒編號的照舊）**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「三」。 |
 | 4264 | 0ky-B：**功能換顯示名字時接回編號：雙形象 `formFor` 回的名字是「形象名 編號」（`unitFormView.current` 也是）；俘虜的候選 `name` 是戰鬥裡帶編號的名字、`base` 是編號前的名字（只有帶編號的人有），處置事件生成的人（`gen.kind: 'captive'`）用 `base`；把整場對手收成一句的地方（報告摘要 `endBattle`／`abortBattle`、給 AI 的 `battleLineup`、媒體紀錄的標題）用編號前的名字、同名的只寫一次（「和打手、保全」「保全 ×3」）**。 | 0ky-B；dev/work/0ky-B.md | `0ky-b.test.ts`「三」「三之二」；`tests/repro/replay.test.ts`（`m5-media.json`）。 |
 | 4265 | 0la-B：0la-B-1 分段委託進行中，寫正文與判定的請求（here 區塊）多一行「委託進度」：共幾段與段名、現在第幾段與這一段的目標和做到沒有、已做完的段名、後面還剩的段名（最後一段寫「後面沒有了，這是最後一段」）；一段做完、下一段還沒開始時寫「第 N 段還沒開始」並列出已做完與後面還剩的；全部做完寫「N 段都做完了」；現實、內海、輿論面都有，沒有進行中的委託沒有這一行；只補事實，提示詞的規則段落沒有新增。 | 0la-B；dev/work/0la-B.md | `engine/tests/shell/0la-b-run-progress.test.ts` |
+| 4266 | 0la-A：下一段和上一段同一張地圖、同一張開圖的圖頁：從上一段做完時站的那一格接著走，不從這一條路的入口開始；選路之前的預覽 `from` 就是那一格；進那一段的日誌寫「接著上一段做完的地方走，不必從入口重新進來。」 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4267 | 0la-A：前面的段打倒的守衛不再出現：一段做完時打倒的 G 記進 `Run.cleared`（地圖 id → 圖頁 → G）；後面的段那幾個 G 不放人，這一段的守備換到同一層下一個沒清過的 G（日誌寫守備在哪）；都清過了就不放（日誌寫「這一段沒有新的守備」），打倒守衛的段走到 ★ 就做完。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4268 | 0la-A：接著走時開過的門照開（`Run.doors` 照舊寫回），沒開過的照舊鎖著。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4269 | 0la-A：換了地圖從入口開始；隔一段再回到前面的地圖也從入口開始，但那張地圖上打倒過的守衛照樣不出現。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4270 | 0la-A：同一張地圖、不同的開圖圖頁算換了地方：從新圖頁的入口開始；再下一段還是同一張圖頁就接著走。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4271 | 0la-A：同一段裡從撤離點離開再進（replay）從這一條路的入口開始；前面的段打倒的守衛照樣不出現。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4272 | 0la-A：存檔來回之後照樣接著走（`Run.cleared`、`Run.last_pos` 跟著存檔走）。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4273 | 0la-A：新的一件委託不繼承：新的 `Run` 沒有 `cleared`、`last_pos`，第 1 段從入口開始、守衛照放在資料寫的崗位。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4274 | 0la-A：接著走時這一段的目標一進來就已經成立：選完路就接里程碑，不必再走一步。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4275 | 0la-A：T 的「拿取」只在這一段的目標是拿東西、而且是要拿的那個 T 上列出來（地圖實例 `ext.take`）；打倒守衛、走到、擲骰的段 T 上沒有「拿取」，`useAt('take')` 丟「這一格沒有「拿取」可以做。」；擲骰的格子只留擲骰（`checkGoal`）。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4276 | 0la-A：正式包押金第 2、3 段都在小辦公室：第 3 段從第 2 段做完的地方接著走；保險櫃上沒有「拿取」，只有擲骰，擲過就做完（不依賴第 1 段在哪張圖）。 | 0la-A；dev/work/0la-a.md | `engine/tests/features/0la-a.test.ts` |
+| 4277 | 0la-C：`tools/import/commission_maps.json` 列的每一段，正式包裡的現實面就是表上的圖與圖頁、和上一個現實段不是同一張圖頁；圖頁上有那一段需要的標記（每條分支的入口是 E、有遭遇時有守衛崗位 G、reach 目標標記在這張圖上，最後一段護送的終點是 X）。十件單圖護送（蜜糖會、女僕公會、野薔薇、千早、瑪拉、夢露、沈棠、拖車、第二劑、雅各）的每一個現實段都和前一個現實段不同圖頁。 | 0la-C；dev/work/0la-c.md | `engine/tests/data/0la-c-commission-maps.test.ts`。 |
+| 4278 | 0la-C：沒列在表上的段維持原樣：押金（fx_lian_c_1a）第 1 段在倉庫、第 2、3 段在小辦公室，上門的目標在 T2、收走的檢定在保險櫃 T1，門禁密碼的連動還指小辦公室的主管室。 | 0la-C；dev/work/0la-c.md | 同上。 |

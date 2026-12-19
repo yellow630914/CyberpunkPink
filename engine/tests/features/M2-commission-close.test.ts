@@ -52,6 +52,9 @@ const OFFICE = {
   patrols: [{ guard: 'G2', route: ['a', 'b', 'a', 'd'] }],
 }
 const MAP = { id: 'map_office_small', kind: 'office_small', size: [9, 9], sheets: [OFFICE] }
+// 0la-A：同一張圖的下一段接著上一段結束的位置走、打倒的守衛不再出現；這個檔測的是收尾，
+// 每一段各用一張同樣版面、不同 id 的圖，照舊每一段從入口進來、守衛照放（同圖接著走的測試在 tests/features/0la-a.test.ts）
+const MAPS = [MAP, { ...MAP, id: 'map_office_small_2' }, { ...MAP, id: 'map_office_small_3' }]
 
 const SKILLS = [
   { id: 'firearms', attr: 'reflex' }, { id: 'brawl', attr: 'body' }, { id: 'composure', attr: 'resolve' }, { id: 'stealth', attr: 'reflex' }, { id: 'negotiate', attr: 'charm' },
@@ -88,7 +91,7 @@ const DEF = {
     {
       faces: {
         meat: {
-          map: 'map_office_small', encounter: ['minion', 'minion', 'elite'], post: 'G1', gives: 'quiet',
+          map: 'map_office_small_2', encounter: ['minion', 'minion', 'elite'], post: 'G1', gives: 'quiet',
           branches: [branch('assault', 'assault', 'E3'), branch('badge_door', 'linked', 'E1', { link: 'badge' })],
         },
       },
@@ -97,7 +100,7 @@ const DEF = {
       name: '決定性的一步',
       faces: {
         meat: {
-          map: 'map_office_small', encounter: ['boss', 'minion', 'minion'], post: 'G1', goal: { kind: 'take', at: 'T3' },
+          map: 'map_office_small_3', encounter: ['boss', 'minion', 'minion'], post: 'G1', goal: { kind: 'take', at: 'T3' },
           branches: [branch('assault', 'assault', 'E2')],
         },
       },
@@ -111,13 +114,13 @@ const DEF = {
 }
 
 /** 三階段都有潛行的路（每個階段都打一場遭遇）：全部潛行成功的路線用它。 */
-const stealthStage = (name: string) => ({
+const stealthStage = (name: string, map = 'map_office_small') => ({
   name,
-  faces: { meat: { map: 'map_office_small', encounter: ['minion'], post: 'G1', branches: [branch('assault', 'assault', 'E3'), branch('duct', 'stealth', 'E1', { basic: 'stealth', level: 2 })] } },
+  faces: { meat: { map, encounter: ['minion'], post: 'G1', branches: [branch('assault', 'assault', 'E3'), branch('duct', 'stealth', 'E1', { basic: 'stealth', level: 2 })] } },
 })
 const DEF2 = {
   id: 'cm_t2', name: '全程潛行的副本', kind: 'steal_item', main: 'meat', scale: 'small', grade: 1, target_faction: 'hizakura', district: 'glass_shore',
-  stages: [stealthStage('外圍'), stealthStage('中段'), stealthStage('決定性的一步')], links: {},
+  stages: [stealthStage('外圍'), stealthStage('中段', 'map_office_small_2'), stealthStage('決定性的一步', 'map_office_small_3')], links: {},
 }
 /** 沒有自訂戰敗事件的（戰敗用通用的那一件，不算失敗）、自訂了而且寫明不算失敗的。 */
 const { defeat_event: _unused, ...DEF_BASE } = DEF
@@ -127,7 +130,7 @@ const DEF_NOFAIL = { ...DEF, id: 'cm_t4', name: '自訂了不算失敗的戰敗�
 const PACK: ContentPack = {
   id: 'm2_commission_run',
   content: {
-    skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: [MAP as never], enemy: ENEMIES as never,
+    skill: SKILLS, weapon_class: WEAPONS, faction: FACTIONS, special_map: MAPS as never, enemy: ENEMIES as never,
     commission: [DEF as never, DEF2 as never, DEF_GENERIC as never, DEF_NOFAIL as never],
     defeat_event: [
       { id: 'df_nofail', name: '副本自訂、不算失敗', kind: 'custom', factions: [], fails_commission: false, versions: { default: { text: '你被丟在巷口。', effects: [] } } },

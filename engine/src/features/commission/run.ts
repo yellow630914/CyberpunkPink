@@ -15,6 +15,7 @@ import type { NetWhy } from './assist'
 import { netTeam, netWhy, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import { rememberDoors, reopenDoors } from './doors'
+import { lastPosOf, rememberCleared, resumePlace } from './resume'
 import type { GoalAt } from './goal'
 import { advanceOf } from './pay'
 import { achieved, goalAt, goalText, goalView, markerFor, standingAt, starOf } from './goal'
@@ -478,6 +479,8 @@ function controlledBy(map: ReturnType<typeof mapDef>, run: Run, n: number): Reco
  * 開這一段的地圖（現實面）：照連動的效果算遭遇與入口、寫好實例的 ext、把警戒放到新的實例上。
  * alertFrom 是這一段開始前的警戒；失敗的潛行再加 stealth_fail_alert。
  * 守衛照 SITES 12.5 節分站（guards.ts）：ext.guards.main（這一段的主遭遇）與 ext.guards.extra（詞條多的那一組），各有名字、交代與每個成員站哪個 G。
+ * 同一張地圖接著走（0la-A；resume.ts）：上一段也是現實面、用同一張地圖時，人站在上一段做完的那一格（不是這條路的入口）；
+ * 前面的段打倒的崗位不放人（guards.ts 的 pickPost）。resume（從撤離點離開再進）時照舊從入口開始。代勞（直接到遭遇的地方）優先。
  */
 function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAlert: number, resume?: number): MapPlan {
   const rules = commissionRules(k)
@@ -518,6 +521,8 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
     ...(scoutedGuards ? {} : { edge: 'foe' }),
     ...(stealth ? { stealth: true, ...(run.route.at(-1)?.kind === 'talk' ? { cover: 'talk' } : {}) } : {}),
     ...(direct && Object.keys(guards).length > 0 ? { direct: true } : {}),
+    // 這一段要拿的東西（0la-A）：探索只在這個標記的 T 上列「拿取」；目標不是 take 的段不寫，T 上不列（不再誤導成每個目標點都能拿）
+    ...(face.goal?.kind === 'take' ? { take: face.goal.at } : {}),
     origin: {
       by: 'commission', commission: def.id, stage: n, face: 'meat',
       // 決定性的一步（最後一個階段）的戰鬥：直播目標的 stage: 'decisive' 與 decisive_clear 看它（M7-engine-G BL1）
@@ -528,25 +533,32 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
       ...(typeof def.employer === 'string' ? { employer: def.employer } : isText((run.setup.terms as { employer?: unknown } | undefined)?.employer) ? { employer: (run.setup.terms as { employer: string }).employer } : {}),
     },
   }
-  const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: sheetId, at: standAt ?? (b.entry as string), ext })
+  // 接著上一段走（0la-A）：同一張地圖、上一段走現實面；從撤離點離開再進（resume）的、代勞直接到遭遇那裡的不接
+  const cont = resume === undefined && !standAt ? resumePlace(k, run, face, map) : undefined
+  const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: cont?.sheet ?? sheetId, at: standAt ?? cont?.at ?? (b.entry as string), ext })
   const changes: Change[] = [...opened.changes]
   // 前面的段在同一張地圖上開過的門（0iw-B；doors.ts）：新的實例一開始就是開的
   const doors = reopenDoors(k, run, String(face.map), opened.id)
   changes.push(...doors.changes)
   if (k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: opened.id, set: start })
   const notes: string[] = []
+  if (cont) notes.push('接著上一段做完的地方走，不必從入口重新進來。')
   if (doors.count > 0) notes.push(doors.count === 1 ? '前面的階段打開的那扇門還開著。' : `前面的階段打開的 ${doors.count} 扇門還開著。`)
+  // 前面的段打倒的守衛不再出現（0la-A）：這一段的人換到別的崗位，或沒有空的崗位、這一段不放
+  const gone = plan.taken === 'gone'
+  if (plan.taken === 'moved' && post) notes.push(`前面的階段打倒的守衛不會再出現；這一段的守備在${post.name}。`)
+  if (gone) notes.push('這裡的守衛前面的階段已經打倒了，這一段沒有新的守備。')
   const linkFrom = fx.from.filter((id) => !id.startsWith('mod:'))
   if (linkFrom.length > 0) notes.push(`連動生效：${linkFrom.map((id) => def.links[id]?.name ?? id).join('、')}。`)
-  if (plan.ranks.length < (plan.noMain ? 0 : (face.encounter?.length ?? 0))) notes.push(`守備只剩 ${plan.ranks.length} 個。`)
-  if (plan.ranks.length > plan.base.length) notes.push('對方認得你，守備多了人。')
+  if (!gone && plan.ranks.length < (plan.noMain ? 0 : (face.encounter?.length ?? 0))) notes.push(`守備只剩 ${plan.ranks.length} 個。`)
+  if (!gone && plan.ranks.length > plan.base.length) notes.push('對方認得你，守備多了人。')
   if (fx.extra && second) notes.push(`${second.name ?? second.id}多了一組人。`)
   // 照人數縮減的要讓玩家看得出來（守備與詞條多的那一組各說一次）
-  if (plan.placed < plan.wanted) notes.push(`隊伍只有 ${plan.squad} 人，守備照人數縮減：${plan.wanted} 個減成 ${plan.placed} 個（預算 ${Math.max(0, plan.budget)} 點）。`)
+  if (!gone && plan.placed < plan.wanted) notes.push(`隊伍只有 ${plan.squad} 人，守備照人數縮減：${plan.wanted} 個減成 ${plan.placed} 個（預算 ${Math.max(0, plan.budget)} 點）。`)
   if (plan.extraCut > 0) notes.push(`隊伍只有 ${plan.squad} 人，${second?.name ?? second?.id}那一組也照人數縮減了 ${plan.extraCut} 個。`)
   if (controlled.length > 0) notes.push('內海那邊接管了控制節點，那幾區的監視器與門鎖聽你的。')
   if (direct) notes.push('不必探索，直接到了遭遇的地方。')
-  if (fx.plus.length > 0) notes.push(post ? `之前的事讓守備多了 ${fx.plus.length} 個人。` : '之前的事該讓守備多幾個人，但這張地圖沒有保全崗，沒有算。')
+  if (fx.plus.length > 0) notes.push(post ? `之前的事讓守備多了 ${fx.plus.length} 個人。` : gone ? '之前的事該讓守備多幾個人，但這裡的崗位前面的階段都清掉了，沒有算。' : '之前的事該讓守備多幾個人，但這張地圖沒有保全崗，沒有算。')
   if (hard) notes.push('警戒滿了，這一段的敵人高了一級。')
   else if (fx.harder) notes.push('之前的事讓這一段變難了：敵人高了一級。')
   // 這一段的目標（進這一段那份報告的摘要第一句；和開圖之後 goalView().text 是同一句）
@@ -750,6 +762,9 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   const keys = [...new Set([...(run.keys ?? []), ...(isRecord(inst?.ext) && Array.isArray(inst.ext.keys) ? inst.ext.keys.filter((x): x is string => typeof x === 'string') : [])])]
   // 這一段在地圖上開過的門記下來（0iw-B；doors.ts）：後面的段再開同一張地圖時還開著；地圖在關掉之前讀
   const doors = rememberDoors(k, state, run)
+  // 這一段打倒的守衛與做完時人站的格子（0la-A；resume.ts）：下一段用同一張地圖時接著走、打倒的不再出現；地圖在關掉之前讀
+  const cleared = rememberCleared(k, state, run)
+  const lastPos = lastPosOf(k, state, run)
   const minorOnly = run.face === 'opinion' && run.def.links[face?.gives ?? '']?.major_only === true && run.opinion?.find((o) => o.stage === n)?.outcome === 'minor'
   if (face?.gives && run.no_gives) lines.push(minorOnly ? `這場輿論戰只是小勝，連動「${run.def.links[face.gives]?.name ?? face.gives}」要大勝才拿得到。` : run.face === 'opinion' ? `這場輿論戰沒有贏，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。` : `內海那一段沒有接管任何控制節點，連動「${run.def.links[face.gives]?.name ?? face.gives}」沒有拿到。`)
   else if (face?.gives && !links.some((l) => l.id === face.gives)) {
@@ -760,8 +775,12 @@ export function milestone(k: Kernel, state: GameState): ReportDraft {
   // 這一段的帳（0hi）：開始時與做完時的警戒、整趟追蹤度
   const opened = run.open ?? { alert: run.start_alert ?? run.alert, trace: run.trace }
   const logged = [...(run.stage_log ?? []), { stage: n, face: run.face!, ...(run.branch ? { branch: run.branch } : {}), alert_from: opened.alert, alert_to: alert, trace_from: opened.trace, trace_to: run.trace }]
-  const next: Run = { ...run, ...(keys.length > 0 ? { keys } : {}), ...(doors ? { doors } : {}), stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged }
-  for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts', 'alert_pre'] as const) delete next[key]
+  const next: Run = {
+    ...run, ...(keys.length > 0 ? { keys } : {}), ...(doors ? { doors } : {}), ...(cleared ? { cleared } : {}),
+    stage: n + 1, step: last ? 'done' : 'face', links, alert, peak: Math.max(run.peak, alert), breathed: false, open: { alert, trace: run.trace }, stage_log: logged,
+  }
+  for (const key of ['face', 'branch', 'map', 'start_alert', 'frozen', 'won', 'checked', 'scene', 'done', 'pressured', 'no_gives', 'pick', 'alert_parts', 'alert_pre', 'last_pos'] as const) delete next[key]
+  if (lastPos) next.last_pos = lastPos
   changes.push(runChange(next))
   // 里程碑那一拍（資料慣例，0020 第十三節）：媒體記這一個階段的那一則、副本直播算亮點；record 是這個階段的資料寫的紀錄類型與涉及的人
   // M7-engine-G BL1（直播目標用；dev/adr/0052 第一節）：last 是不是決定性的一步、gained 這一段拿到的連動、fought 這一段（現實面）有沒有打贏過一場、
@@ -907,7 +926,8 @@ export function sceneBlock(k: Kernel, state: GameState): string | null {
 
 /**
  * 再來一次：這一段的地圖已經離開了（走到撤離點、卻還沒做完目標），或別的面的玩法結束了卻沒有達成。
- * 現實面：回到這一條路的入口重開一份地圖（警戒照離開時的；打過的保全崗不記得）；別的面：把那個玩法再開一次。
+ * 現實面：回到這一條路的入口重開一份地圖（警戒照離開時的；這一段裡打過的保全崗不記得，前面的段打倒的照樣不放人（0la-A），人從入口進、不接著上一段的位置）；
+ * 別的面：把那個玩法再開一次。
  */
 export function replay(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)

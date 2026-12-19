@@ -539,8 +539,9 @@ describe('0ew-2 探索：門（SITES 12.5 節「門鎖」；dev/adr/0111 第五�
 })
 
 describe('0ew-2 探索：按鈕的名字（待修 0ew 第 ⑥ 點）', () => {
-  it('T 格的 use 名字是「拿取」', () => {
-    const g = setup({ sheet: 'office' })
+  // 0la-A（DECISIONS 2026-12-19）：「拿取」只在這一段要拿的那個 T 上（ext.take）；沒寫的 T 不列（見 tests/features/0la-a.test.ts）
+  it('T 格的 use 名字是「拿取」（這一段要拿的是它時）', () => {
+    const g = setup({ sheet: 'office', ext: { take: 'T1' } })
     stand(g, 1, 1)
     const names = g.gridView()!.here.uses.map((u) => u.name)
     expect(names).toContain('拿取')

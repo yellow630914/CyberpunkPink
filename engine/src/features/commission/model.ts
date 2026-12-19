@@ -979,6 +979,22 @@ export interface RunSetup {
 /** 開過的門的記錄（Run.doors；0iw-B）：地圖 id（special_map）→ 圖頁 id → 'x,y' 的清單。 */
 export type DoorMemo = Record<string, Record<string, string[]>>
 
+/** 打倒過的守衛的記錄（Run.cleared；0la-A）：地圖 id（special_map）→ 圖頁 id → G 的 id 清單（照版面上的順序）。 */
+export type GuardMemo = Record<string, Record<string, string[]>>
+
+/**
+ * 一段（現實面）做完時人站的格子（Run.last_pos；0la-A）：stage 是哪一段做完的，map 是地圖 id（special_map），不是實例 id；
+ * page 是那一段開圖的圖頁（現實面寫的 sheet，沒寫是地圖的第一張圖頁），sheet、at 是做完時人站的圖頁與格子（人可能走過連接格，和 page 不一定一樣）。
+ * 下一段的地圖 id 與開圖的圖頁都和 map、page 一樣才接著走（同一張圖不同頁算換了地方，從新頁的入口開始）。
+ */
+export interface LastPos {
+  stage: number
+  map: string
+  page: string
+  sheet: string
+  at: [number, number]
+}
+
 export interface Run {
   def: CommissionEntry
   origin: Origin
@@ -1034,6 +1050,17 @@ export interface Run {
    * 後面的段再開同一張地圖時寫回去（一開始就是開的）。不同地圖各記各的；新的一件委託沒有這一欄。
    */
   doors?: DoorMemo
+  /**
+   * 前面的階段在同一張地圖上打倒的守衛（0la-A；resume.ts；DECISIONS 2026-12-19 方案甲；dev/adr/0133）：地圖 id → 圖頁 id → G 的 id。
+   * 一段做完時記下那張地圖上被打倒（或引開）的崗位；後面的段再開同一張地圖時，那幾個崗位不再放人（這一段自己的守衛換到別的崗位，一個空的都沒有就不放）。
+   * 不同地圖各記各的；新的一件委託沒有這一欄。
+   */
+  cleared?: GuardMemo
+  /**
+   * 上一段（現實面）做完時人站在哪（0la-A；resume.ts）：下一段用同一張地圖、同一張開圖的圖頁時從這一格接著走，不從入口開始。
+   * 一段做完時重寫（走別的面、或做完時人不在那張地圖上就拿掉），只對緊接著的下一段有用。
+   */
+  last_pos?: LastPos
   frozen?: boolean
   /** 目標的進度 */
   won?: boolean

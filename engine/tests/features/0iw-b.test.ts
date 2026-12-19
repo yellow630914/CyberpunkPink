@@ -377,6 +377,12 @@ describe('0iw-B 押金（fx_lian_c_1a）：第 2 段打開的主管室門，第 
     h.launch('commission', { def: 'fx_lian_c_1a' }, { by: 'fixer', ref: 'test' })
     clearEvents(h)
     expect(readRun(h.state)!.doors).toBeUndefined()
+    // 0la-C：第 1 段（找到人）改在倉庫，不再是小辦公室；進到第 2 段（上門）的小辦公室，兩扇門照版面鎖著
+    expect(readRun(h.state)!.stage).toBe(1)
+    enterFormal(h)
+    await reachStar(h)
+    clearEvents(h)
+    expect(readRun(h.state)).toMatchObject({ stage: 2, step: 'face' })
     enterFormal(h)
     expect(kindHere(h, OFFICE_DOOR)).toBe('door_locked')
     expect(kindHere(h, PANTRY_DOOR)).toBe('door_locked')

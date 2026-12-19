@@ -378,7 +378,8 @@ describe('巡邏（SITES 12.5 節）', () => {
 
 describe('標記的用途（SITES 12.1 節；COMMISSION_MAPS 1.5 節）', () => {
   // 六種各做一次。控制面板（C）與保險箱（$）要擲骰：DC 壓低，挑兩個都成功的種子。
-  const ext = { dc_base: 1 }
+  // 0la-A（DECISIONS 2026-12-19）：T 只在開地圖的人寫了 ext.take（這一段要拿的標記）時列「拿取」：這裡寫 (3,1) 的 T2
+  const ext = { dc_base: 1, take: 'T2' }
   const seed = seedWhere({ ext }, (g) => { stand(g, 5, 7); const a = result((x) => useHere(x, 'seize'))(g); stand(g, 3, 5); return a === 'done' && result((x) => useHere(x, 'open'))(g) === 'done' })
   const CASES: Array<{ mark: string; id: string; name: string; where: Pt; key: string }> = [
     { mark: 'T', id: 'take', name: '拿取', where: [3, 1], key: '3,1' },
