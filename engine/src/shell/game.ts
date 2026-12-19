@@ -83,7 +83,7 @@ import { textParagraphs } from './image/report'
 import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
 import { deliverBlock, deliverDraft } from '../features/unreg'
 import type { Provider, ProviderFactory, ProviderId, ProviderSource } from './ai/provider'
-import { Limiter } from './ai/provider'
+import { Limiter, aiFailReasons } from './ai/provider'
 import type { AiSettings } from './ai/settings'
 import { ProviderHub, formOn, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
 import type { TaskEnv, TaskStreamEvent } from './ai/tasks'
@@ -1251,7 +1251,7 @@ export class Game {
     const task = this.tasks.get(INTENT_TASK)!
     const out = await runTask(this.taskEnv, task, { id, describe: def.describe, fields, text, fallback }, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
     if (out.status === 'done' && out.value) return { picks: out.value as Record<string, string[]>, source: 'ai' }
-    const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
+    const problems = out.error ? aiFailReasons(out.error) : []
     return { picks: fallback, source: 'fallback', ...(problems.length > 0 ? { problems } : {}) }
   }
 
@@ -1303,7 +1303,7 @@ export class Game {
     if (!task) throw new Error(`填表 ${id} 沒有註冊成 AI 任務（表要在功能的 install 登記）`)
     const out = await runTask(this.taskEnv, task, input, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
     if (out.status === 'done' && out.value) return { value: out.value as FormOut, source: 'ai' }
-    const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
+    const problems = out.error ? aiFailReasons(out.error) : []
     return { value: fallback, source: 'fallback', ...(problems.length > 0 ? { problems } : {}) }
   }
 
@@ -1373,7 +1373,7 @@ export class Game {
       return r
     }
     if (out.status !== 'done' || !value?.text) {
-      const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
+      const problems = out.error ? aiFailReasons(out.error) : []
       return spent({ status: 'failed', ...(problems.length > 0 ? { problems } : {}) })
     }
     // 回來時：那一份還在、正文沒被換過、現在可以提交

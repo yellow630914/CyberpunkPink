@@ -271,7 +271,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
             <p v-if="bigAsking" class="k" data-big-loading>正在想有哪些做法……</p>
             <template v-else-if="big">
               <p class="says" data-big-attitude>{{ big.attitude }}<small class="tag">{{ big.source === 'ai' ? 'AI 寫的' : '預設做法' }}</small></p>
-              <p v-if="big.source === 'fallback' && bigProblems.length" class="k" data-big-problems>AI 這次寫的做法沒過檢查，改用預設做法：{{ bigProblems[0] }}</p>
+              <p v-if="big.source === 'fallback' && bigProblems.length" class="k" data-big-problems>這次沒用到 AI 寫的做法，改用預設做法：{{ bigProblems[0] }}</p>
               <div v-for="(o, i) in big.options" :key="i" class="irow" :data-big-option="i">
                 <span class="in"><b>{{ o.text }}</b><small>{{ e.contentName('skill', o.skill[0] ?? '') ?? o.skill[0] }}・難度 {{ o.dc }}・成功：{{ outcomeName(o.success[0] ?? '') }}・失敗：{{ outcomeName(o.fail[0] ?? '') }}</small></span>
                 <ReasonButton sm pri :reason="null" :data-do-big="i" @go="doBig(o)">照這個做</ReasonButton>

@@ -116,7 +116,7 @@ const surrender: BattleActionDef = {
   group: 'system', icon: 'surrender', order: 2, target: 'none', hold: true, modes: MODES,
   cost: () => ({ ap: 0 }),
   run: (run, u) => {
-    run.say(`${u.name} 舉起手投降了。`, 'surrender', { unit: u.id }, u)
+    run.say(`${unitTag(u)} 舉起手投降了。`, 'surrender', { unit: u.id }, u)
     run.finish('surrender', '投降：戰鬥結束，算戰敗。')
   },
 }

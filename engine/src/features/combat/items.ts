@@ -1,7 +1,7 @@
 // L6 功能 combat：使用道具（只能用快取格裡的）。道具的效果是效果登錄表上的 op（ops.ts）。COMBAT_SYSTEM 1.3 節；ITEMS 5.2 節。
 
 import type { BattleActionDef, BattleInput, BattleKernel, BattlePick, BattleSide, BattleTarget, BattleUnit, BattleView, ItemEntry, ItemUseDef, Kernel } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, ContentError, ITEM_USE_TARGETS, distance, isRecord, itemUseFor, otherSide, overlayAt, partFxContentProblems, sameTarget, unitsOf } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, ContentError, ITEM_USE_TARGETS, distance, isRecord, itemUseFor, otherSide, overlayAt, partFxContentProblems, sameTarget, unitTag, unitsOf } from '../../core'
 import { ammoProblems, fxProblems } from './fx'
 import { throwBlock } from './throw'
 
@@ -252,7 +252,7 @@ const item: BattleActionDef = {
       if (why) throw new BattleBlocked([why])
     }
     const unit = onUnit ? run.unit(target.unit) : undefined
-    run.say(`${u.name} 使用${found.entry.name}${unit && unit.id !== u.id ? `，用在${unit.name}身上` : ''}。`, 'item', { unit: u.id, item: found.slot.item, target }, u)
+    run.say(`${unitTag(u)} 使用${found.entry.name}${unit && unit.id !== u.id ? `，用在${unitTag(unit)}身上` : ''}。`, 'item', { unit: u.id, item: found.slot.item, target }, u)
     run.effects(use.effects, { user: u, target, source: { kind: 'item', id: found.slot.item, name: found.entry.name }, pick: input.pick ?? {} })
     // 一包可以用幾次（item.uses；0km-W12）：每用一次記一劑，用滿一包才少一包；沒寫 uses 的用一次就少一件
     const total = usesOf(found.entry)

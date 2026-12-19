@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { SceneView, StartSummary } from '@engine/src/features/scene'
 import DirectionField from './DirectionField.vue'
 import LiveGo from '../live/LiveGo.vue'
+import LogLiveText from '../LogLiveText.vue'
 import type { BeforeScene } from '../../lib/scene/sceneBefore'
 
 /**
@@ -24,6 +25,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <h3>{{ title }}</h3>
       <div v-if="before" class="before" data-gate-before>
         <p class="b-sum" data-gate-before-summary>{{ before.summary }}</p>
+        <div class="b-text" data-gate-before-text><LogLiveText :report-id="before.reportId" show-text /></div>
         <p class="b-roll mono" data-gate-before-roll>{{ before.roll }}　<b :class="{ fail: before.fail }">{{ before.grade }}</b><small>（{{ before.margin }}）</small><span v-if="before.rerolls" class="rr" data-gate-before-rerolls>　重擲 ×{{ before.rerolls }}</span></p>
       </div>
       <p>接下來可能是一場成人場景。你可以自己操作，或略過，讓這一段寫成敘事並自動結算。所有參與者都是成年人。</p>
@@ -55,6 +57,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
 h3 { margin: 0; }
 .before { border-left: 3px solid var(--a); padding-left: var(--space-3); display: grid; gap: var(--space-1); }
 .before p { margin: 0; color: var(--ink); }
+.b-text { max-height: 40vh; overflow-y: auto; }
 .b-roll { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .b-roll .fail { color: var(--danger); }
 .b-roll small { color: var(--ink-3); }

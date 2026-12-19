@@ -212,7 +212,7 @@ const RELATE_FIELDS = ['id', 'amount', 'tag', 'memory'] as const
  * 沒給就不寫 tag）。預設資料、提示詞組可以蓋。
  */
 export const RELATE_GENERAL_RULE = [
-  'items 是一串，每一筆一個人：id（<cast> 裡的 id）；amount（好感的變化，整數，沒變就不寫）；tag（提議的關係標籤，只能用 <data> 的 rel_tags 列出的 id，沒有列就不寫）；memory（一句共同記憶，這一次真的發生的事，沒有就不寫）。',
+  'items 是一串，每一筆一個人：id（<cast> 裡的 id）；amount（好感的變化，整數，沒變就不寫）；tag（提議的關係標籤，只能用 <data> 的 rel_tags 列出的 id，沒有列就不寫）；memory（一句共同記憶，這一次真的發生的事；玩家扮演的主角寫「你」，不寫「主角」或他的名字，成功、失敗、大失敗都一樣；沒有就不寫）。',
   '這一次沒有變化的人不寫；誰都沒有變化就交 { "items": [] }。',
 ]
 

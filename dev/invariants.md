@@ -5802,3 +5802,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4325 | 0lf-A：生成委託拿到減壓（現實面）的那一段：遭遇少一個、起始警戒的明細多一筆連動 −10（比沒拿到的少 10），日誌摘要寫「連動生效：<名字>。」。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
 | 4326 | 0lf-A：代勞的那一段沒有主遭遇時：出發站在 ★ 上下左右相鄰的一格，日誌摘要寫「不必探索，直接到了目標的地方。」，不寫 `ext.direct`、不跳遭遇卡；選路的預覽 `skip` 是 `goal`。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
 | 4327 | 0lf-A：走到（reach）與動手的檢定（check）只算站上 ★：站在 ★ 旁邊一格不算做完、動手的檢定還按不了（「要先走到…才能動手。」）；站上去才做完或能動手。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4328 | 0lf-C：簡體時會跟著狀態換字的提示（例：錄影鈕的 title）切回繁體後是目前的繁體原文。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4329 | 0lf-C：介面轉簡體的屬性有「簡體整句 → 原文」對照表；節點的記錄掉了時，切回繁體照表換回去（只收屬性、上限 5000 筆、切回繁體時清掉）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4330 | 0lf-C：誘惑（或交易）成功進成人場景的確認框，除了一行摘要與擲骰，還畫那一次互動的完整正文（存好的與即時的都有，用 LogLiveText）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4331 | 0lf-C：關係頁：在隊上的人寫「和你同行（在隊上）」，不寫位置表上的地點（名冊 0kx-C 已是同一規則）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4332 | 0lf-C：任務失敗的原因給玩家看中文：連線類（network、timeout、rate_limit、overloaded、refusal、cancel、bad_request）換成一句中文，不露英文技術訊息與網域；格式、驗證不過的照原本每一條。問做法的原因行不再寫「沒過檢查」。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4333 | 0lf-C：戰鬥與內海戰鬥的動作句（換武器、換彈、監視、投降、用道具、回填、使用構裝）敵方單位一律帶「敵・」（unitTag）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4334 | 0lf-C：算關係（relate）的提示詞：共同記憶裡主角寫「你」，不寫「主角」或名字，成功、失敗、大失敗都一樣。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |

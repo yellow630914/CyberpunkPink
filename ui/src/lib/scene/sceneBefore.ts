@@ -7,7 +7,7 @@ import { rollMargin } from '../lifeView'
  * 只看最近一份 scene.start 的前一份報告（中間夾著的背景系統報告，例如餘韻退掉，跳過）：它不是場景的報告、而且帶擲骰才算（事件、戰後處置帶出來的場景沒有擲骰，不顯示）。
  * 文字照日誌的寫法（logEntryOf），不另外組句子。
  */
-export interface BeforeScene { summary: string; roll: string; grade: string; fail: boolean; margin: string; /** 重擲了幾次（日誌寫「重擲 ×N」，確認框也要寫；0 是沒重擲） */ rerolls: number }
+export interface BeforeScene { /** 那一次互動的報告 id（0lf-C：確認框把它的正文一起畫出來，不只剩一行摘要） */ reportId: string; summary: string; roll: string; grade: string; fail: boolean; margin: string; /** 重擲了幾次（日誌寫「重擲 ×N」，確認框也要寫；0 是沒重擲） */ rerolls: number }
 
 export function resultBeforeScene(reports: readonly Report[]): BeforeScene | null {
   let at = -1
@@ -22,6 +22,7 @@ export function resultBeforeScene(reports: readonly Report[]): BeforeScene | nul
   if (!r) return null
   const total = r.die + r.mod
   return {
+    reportId: prev.id,
     summary: entry.summary ?? '',
     roll: `${r.skill} 1d20(${r.die}) ${r.mod < 0 ? '−' : '+'} ${Math.abs(r.mod)} = ${total} 對 DC ${r.dc}`,
     grade: r.result,

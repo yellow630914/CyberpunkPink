@@ -213,7 +213,7 @@ const refill: BattleActionDef = {
     const want = Math.max(0, netcombatRules(run.k).refill + run.mods('refill', u).reduce((s, x) => s + x.value, 0))
     const got = Math.min(p.max - p.now, want)
     p.now += got
-    run.say(`${u.name} 回填：RAM +${got}。`, 'support', { unit: u.id, ram: got }, u)
+    run.say(`${unitTag(u)} 回填：RAM +${got}。`, 'support', { unit: u.id, ram: got }, u)
   },
   // RAM 不夠打一下的時候，回填的分數提高（和現實的換彈一樣：空了 3 分）
   aiScore: (view, u) => {
@@ -263,7 +263,7 @@ const swap: BattleActionDef = {
     }
     if (to === undefined) throw new BattleBlocked(['其他的武器構裝都破損了，或檔位不夠。'])
     u.wield = to
-    run.say(`${u.name} 換上${constructLabel(u.weapons[to]!.name)}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
+    run.say(`${unitTag(u)} 換上${constructLabel(u.weapons[to]!.name)}。`, 'swap', { unit: u.id, weapon: u.weapons[to]!.class }, u)
   },
   // 手上的武器構裝破損了、身上還有沒破損的別的構裝：先換（B023；分數比攻擊 2 高，破損的攻擊本來就灰掉，不換就整場不再出手）
   aiScore: (_view, u) => {
@@ -376,7 +376,7 @@ const script: BattleActionDef = {
     if (!aim.applies) throw new BattleBlocked([`${found.entry.name}不是這樣用的。`])
     if (aim.why) throw new BattleBlocked([aim.why])
     const unit = 'unit' in target ? run.unit(target.unit) : undefined
-    run.say(`${u.name} 跑${found.entry.name}${unit && unit.id !== u.id ? `，用在${unitTag(unit)}身上` : ''}。`, 'item', { unit: u.id, item: found.slot.item, target }, u)
+    run.say(`${unitTag(u)} 跑${found.entry.name}${unit && unit.id !== u.id ? `，用在${unitTag(unit)}身上` : ''}。`, 'item', { unit: u.id, item: found.slot.item, target }, u)
     run.effects(found.use.effects, { user: u, target, source: { kind: 'item', id: found.slot.item, name: found.entry.name }, pick: input.pick ?? {} })
     found.slot.qty -= 1
     if (found.slot.qty <= 0) u.quick = u.quick.filter((q) => q.qty > 0)
@@ -433,7 +433,7 @@ const watch: BattleActionDef = {
   blocks: (_v, u) => [...(u.watch ? ['已經在監視了。'] : []), ...(wielded(u) ? [] : ['手上沒有武器構裝，沒有東西可以監視。'])],
   run: (run, u) => {
     u.watch = { action: isMelee(wielded(u)) ? melee.id : attack.id }
-    run.say(`${u.name} 進入監視：敵人一站上暴露的格子就攻擊。`, 'watch', { unit: u.id }, u)
+    run.say(`${unitTag(u)} 進入監視：敵人一站上暴露的格子就攻擊。`, 'watch', { unit: u.id }, u)
   },
   aiScore: (view, u) => {
     if (!wielded(u)) return null
