@@ -37,13 +37,23 @@ export function jamSlotsOf(tags: readonly string[] | undefined, count: number): 
   return out.length ? out.slice(0, Math.max(1, count)) : ['weapon']
 }
 
-/** 讓目標的一類構裝停用 turns 個回合（沒寫照狀態的資料：一回合）。回傳有沒有給上去。 */
-export function jamUnit(run: BattleRun, target: BattleUnit, slot: JamSlot, by?: BattleUnit, turns?: number): boolean {
+/** 停用的那一句：「敵・X 的武器構裝被干擾，停用一個回合。」；好幾類寫在同一句（「武器、防護構裝」）。 */
+export function jamText(target: BattleUnit, slots: readonly JamSlot[], turns?: number): string {
+  return `${unitTag(target)} 的${slots.map((s) => JAM_NAME[s]).join('、')}構裝被干擾，停用${turns && turns > 1 ? ` ${turns} 個` : '一個'}回合。`
+}
+
+/** 讓目標的一類構裝停用 turns 個回合，不寫停用的那一句（給的人自己寫）。回傳有沒有給上去。 */
+function jamQuiet(run: BattleRun, target: BattleUnit, slot: JamSlot, by?: BattleUnit, turns?: number): boolean {
   const id = jamStatus(slot)
   if (!statusRuleOf(run.k.content, id)) throw new Error(`沒有 ${id} 這個狀態：干擾要先在規則表（battle_status）補上 ${JAM_SLOTS.map(jamStatus).join('、')}`)
   if (target.out || run.isStandIn(target)) return false
-  if (!run.applyStatus(target, id, { quiet: true, ...(by ? { by } : {}), ...(turns !== undefined ? { turns } : {}) })) return false
-  run.say(`${unitTag(target)} 的${JAM_NAME[slot]}構裝被干擾，停用${turns && turns > 1 ? ` ${turns} 個` : '一個'}回合。`, 'jam', { target: target.id, slot, ...(by ? { by: by.id } : {}) }, by)
+  return run.applyStatus(target, id, { quiet: true, ...(by ? { by } : {}), ...(turns !== undefined ? { turns } : {}) })
+}
+
+/** 讓目標的一類構裝停用 turns 個回合（沒寫照狀態的資料：一回合）。回傳有沒有給上去。 */
+export function jamUnit(run: BattleRun, target: BattleUnit, slot: JamSlot, by?: BattleUnit, turns?: number): boolean {
+  if (!jamQuiet(run, target, slot, by, turns)) return false
+  run.say(jamText(target, [slot], turns), 'jam', { target: target.id, slot, ...(by ? { by: by.id } : {}) }, by)
   return true
 }
 
@@ -149,11 +159,15 @@ export function clearBroken(state: GameState, ids: readonly string[]): Change[] 
 export function installJam(k: Kernel): void {
   // 帶 jam 特性的武器命中：不加感載，目標的一類構裝停用
   // jam_turns 讓停用不只一回合；jam_count 一次停用好幾類（玩家選的類別在 pick.jam、pick.jam2…，行動把它們放進 tags 的 jam:<類>）
+  // 停用的那一句是擋下這一擊的說法（out.negateLine；0ky-B）：核心把它寫在命中那一拍後面，取代「擋下了這一擊，沒有受到傷害」；好幾類寫成一句
   k.battle.on('attack.hit', OWNER, ({ run, attacker, target: t, weapon, opts, out }) => {
     if (run.mode.layer !== 'net' || !weapon.traits.includes('jam')) return
     out.negate = true
     const { turns, count } = jamParams(run.k, run.battle, attacker, weapon.id)
-    for (const slot of jamSlotsOf(opts.tags, count)) jamUnit(run, t, slot, attacker, turns)
+    const slots = jamSlotsOf(opts.tags, count).filter((slot) => jamQuiet(run, t, slot, attacker, turns))
+    out.negateLine = slots.length
+      ? { text: jamText(t, slots, turns), tag: 'jam', data: { slot: slots[0], ...(slots.length > 1 ? { slots } : {}), by: attacker.id } }
+      : { text: `${unitTag(t)} 的構裝沒有被干擾到。`, data: { jam: false } }
   })
 
   // 破損（內海的重創）

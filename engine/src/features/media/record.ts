@@ -10,7 +10,7 @@
 //   大家都看得到它開著，所以那一則記成大家都同意（資料寫明的 consent 照舊蓋過）。scene 不 import media，這裡只讀 activity.end 的 result。
 
 import type { ActivityEndReturn, BattleState, Change, GameState, Kernel, ReportDraft } from '../../core'
-import { OUTCOME_NAME, isRecord, isSafeInt } from '../../core'
+import { OUTCOME_NAME, isRecord, isSafeInt, unitBaseName } from '../../core'
 import type { RecordInit } from './ops'
 import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from './model'
 import { EXT, MARKS, RECORD_BONUS_MAX, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
@@ -217,7 +217,8 @@ function fromBattle(k: Kernel, p: EndPayload): Found | null {
   const factions = union(isText(b.origin.faction) ? [b.origin.faction] : [], foes.flatMap((u) => (u.enemy && k.content.hasKind('enemy') && isText(k.content.get('enemy', u.enemy)?.faction) ? [k.content.get('enemy', u.enemy)!.faction as string] : [])))
   const people = union(foes.flatMap((u) => (u.actor ? [u.actor] : [])))
   const marks = battleMarks(p.state, b, p.outcome)
-  const names = [...new Set(foes.map((u) => u.name))].join('、')
+  // 同名的敵人只寫一次：用編號前的名字（0ky-B）
+  const names = [...new Set(foes.map(unitBaseName))].join('、')
   const label = `${b.origin.place ? `${b.origin.place}：` : ''}和${names || '對手'}的戰鬥（${OUTCOME_NAME[p.outcome] ?? p.outcome}）`
   const enc = isText(b.origin.encounter) && k.content.hasKind('encounter') ? hintOf(k.content.get('encounter', b.origin.encounter)?.record) : {}
   const hint = mergeHint(enc, hintOf(p.origin.ext?.record))

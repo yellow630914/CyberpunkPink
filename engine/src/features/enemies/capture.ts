@@ -17,7 +17,7 @@
 // 這一張不做：帶走之後的成人場景本身、交給委託人的報酬 +10%、放走之後再遇到他（見 dev/work/M2-enemy-encounter.md 的完成回報）。
 
 import type { ActivityEndReturn, BattleUnit, Change, GameState, HookMap, Kernel, Launch, ReportDraft, UnitRank } from '../../core'
-import { attrMod, clone, compareNatural, deriveRng, losingTurn, modeOf } from '../../core'
+import { attrMod, clone, compareNatural, deriveRng, losingTurn, modeOf, unitBaseName } from '../../core'
 import type { EnemyEntry } from './kinds'
 import { resolveEnemy } from './kinds'
 import { enemyData, isRec, peekEnemy } from './unitdata'
@@ -44,7 +44,10 @@ export interface CaptureCandidate {
   /** 這場戰鬥裡的單位 id（f1……） */
   unit: string
   enemy: string
+  /** 戰鬥裡的名字（同名的敵人帶編號：「保全 甲」；挑人、處置的句子用它） */
   name: string
+  /** 編號前的名字（只有帶編號的人有；生成的俘虜用它，不把「甲」帶進名冊；0ky-B） */
+  base?: string
   rank: UnitRank
   grade: number
   /** 他的勢力；沒有勢力是 none */
@@ -112,7 +115,7 @@ export function rollCaptures(rng: { int(min: number, max: number): number }, lis
     const roll = rng.int(1, 100)
     if (roll > pct) continue
     out.push({
-      unit: u.id, enemy: u.enemy!, name: u.name, rank: u.rank, grade: u.grade, faction: e.faction,
+      unit: u.id, enemy: u.enemy!, name: u.name, ...(u.nameMark ? { base: unitBaseName(u) } : {}), rank: u.rank, grade: u.grade, faction: e.faction,
       adult: e.adult === null ? null : Array.isArray(e.adult) ? [...e.adult] : [], pct, roll,
     })
   }
@@ -192,7 +195,7 @@ export function treatEvent(k: Pick<Kernel, 'effects' | 'activity' | 'stats'>, st
   return {
     id: 'capture_treat', scope: 'capture',
     text: `${c.name}被你制伏了，人還醒著，不能動。你要怎麼處置？`,
-    cast: [{ role: 'a', gen: { kind: 'captive', name: c.name, enemy: c.enemy, faction: c.faction } }],
+    cast: [{ role: 'a', gen: { kind: 'captive', name: c.base ?? c.name, enemy: c.enemy, faction: c.faction } }],
     options,
   }
 }

@@ -15,6 +15,7 @@ import { attachActivityEnd, endActivity } from '../action/activity'
 import { clone } from '../util/clone'
 import { joinSentences } from '../util/text'
 import { currentUnit, distancesFrom, poolShort, sameTarget, unitTag } from './field'
+import { unitBaseName } from './names'
 import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
 import type { BattleActionDef, BattleActionGroup, BattleKernel, BattlePick, BattleTargetKind, BattleTargetOption } from './registry'
@@ -288,7 +289,8 @@ export function endBattle(k: BattleKernel, state: GameState): ReportDraft {
   const after = clone(state)
   k.changes.applyAll(after, changes)
   const mode = modeOf(k.content, b.mode)
-  const foes = Object.values(b.units).filter((u) => u.side === 'foe').map((u) => u.name)
+  // 摘要裡同名的敵人只寫一次：用編號前的名字（「和保全的戰鬥」，不是「保全 甲、保全 乙」；0ky-B）
+  const foes = Object.values(b.units).filter((u) => u.side === 'foe').map(unitBaseName)
   const summary = `${b.origin.place ? `${b.origin.place}：` : ''}和${[...new Set(foes)].join('、')}打了 ${b.round} 回合，${OUTCOME_NAME[outcome] ?? outcome}。${b.result.text}${joinSentences(lines)}`
   return attachActivityEnd({
     kind: mode?.layer === 'net' ? 'netrun' : 'combat', action: 'battle.end', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}),
@@ -310,7 +312,7 @@ export function abortBattle(k: BattleKernel, state: GameState): ReportDraft {
   const b = state.battle
   if (!b) throw new Error('現在沒有在戰鬥。')
   const mode = modeOf(k.content, b.mode)
-  const foes = [...new Set(Object.values(b.units).filter((u) => u.side === 'foe').map((u) => u.name))]
+  const foes = [...new Set(Object.values(b.units).filter((u) => u.side === 'foe').map(unitBaseName))]
   return {
     kind: mode?.layer === 'net' ? 'netrun' : 'combat', action: 'battle.abort', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}),
     party: [], timeline: battleTimeline(state, b),

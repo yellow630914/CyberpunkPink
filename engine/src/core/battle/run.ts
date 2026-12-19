@@ -24,6 +24,7 @@ import { AREA_MAIN_TAG, AREA_SPLASH_TAG, AREA_TAG, IGNORE_GUARD, isAreaStrike, t
 import { ABSENT, AFTERGLOW_DOUBLE, BURST_TAG, OUT_AS_ALLOWED, OVERLOADS, OVERLOAD_ROUND, DISMISSED, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, RESIST_TAGS, SHIFT_OWN_TURNS, STATUS_BREAK_ATTACK, STATUS_EFFECT_DEPTH, coverHpFor, damageTypeOf, modeOf, sinkRise, sinkStepOf, stackMult, stacksOf, statusImmunity, statusMod, statusOpposes, statusRuleOf, statusTriggerList } from './rules'
 import type { UnitRef } from './units'
 import { buildUnit, hullFist, resolveUnit } from './units'
+import { markSameNames } from './names'
 
 const sum = (parts: RollPart[]): number => parts.reduce((s, p) => s + p.value, 0)
 
@@ -157,6 +158,7 @@ export interface AttackResult {
    */
   aborted?: boolean
   hit: boolean
+  /** 要害（超過迴避 margin 以上）。被擋下（negated）的一擊不算要害，是 false（0ky-B） */
   crit: boolean
   natural: number
   total: number
@@ -172,7 +174,7 @@ export interface AttackResult {
   downed: boolean
   /** 這一擊被改打到別的東西上（opts.redirect）：這份結果是那一台的；原本的目標不受影響，不發 attack.after */
   redirected?: boolean
-  /** 命中了，但被 attack.hit 的處理函式擋下（out.negate）：沒有傷害、沒有重創、沒有推拉 */
+  /** 命中了，但被 attack.hit 的處理函式擋下（out.negate）：沒有傷害、沒有重創、沒有推拉，也不算要害 */
   negated?: boolean
   /** 這一擊被 attack.before 的處理函式取消了（opts.cancel），值是那一句話；同時 aborted 也是 true */
   cancelled?: string
@@ -279,6 +281,26 @@ const OVERLAY_STAND_IN_TAGS: readonly string[] = ['machine', 'overlay']
 export function hullBacklashOf(soaked: number, ratio: number): number {
   const pct = Math.round(ratio * 100)
   return Math.floor((soaked * pct + 50) / 100)
+}
+
+/**
+ * attack.hit 的 out（處理函式改它）：negate 設成 true 擋下這一擊；negateLine 是擋下時取代通用句「X 擋下了這一擊，沒有受到傷害。」的那一拍
+ * （功能給的完整一句，例：干擾武器寫「敵・X 的武器構裝被干擾，停用一個回合。」；tag 沒寫是 damage，data 併在核心那一拍的 target、amount 0、negated 後面）。
+ * 好幾個處理函式都給 negateLine 時，最後給的算。wound 設成 false：重創改成一般的命中。0ky-B；dev/adr/0132
+ */
+export interface AttackHitOut {
+  negate?: boolean
+  wound?: boolean
+  negateLine?: { text: string; tag?: string; data?: Record<string, unknown> }
+}
+
+/**
+ * 紀錄裡這一擊的動詞（沒有給 opts.label 時）：近身的武器寫「攻擊」，其餘寫「射擊」（0ky-B）。
+ * 近身＝武器有 melee 特性，或最遠只打得到 2 格（電擊鞭、鞭、費洛蒙霧：range [1, 2]，沒有 melee 特性，AI 的走位與傷害標籤照舊不當近戰）。
+ * 只管紀錄的字；規則（近戰只能打近身、近戰的傷害標籤）照舊只看 melee 特性。
+ */
+export function strikeVerb(w: Pick<BattleWeapon, 'traits' | 'range'>): '攻擊' | '射擊' {
+  return w.traits.includes('melee') || w.range[1] <= 2 ? '攻擊' : '射擊'
 }
 
 /**
@@ -683,17 +705,22 @@ export class BattleRun implements BattleView {
     // 自然 20 一定命中，自然 1 一定失手
     const hit = natural === 20 || (natural !== 1 && total >= ev.total)
     const margin = this.n.critMargin + (opts.critMargin ?? 0) + sum(this.mods('crit_margin', attacker, target, w, tags)) + sum(this.mods('crit_margin_against', target, attacker, w, dmgTags))
-    const crit = hit && (!!opts.autoCrit || total - ev.total >= margin)
+    // 要害：超過迴避 margin 以上。被擋下（negate）的一擊不算要害（0ky-B；dev/adr/0132）：沒有傷害、沒有重創，要害多的那一顆骰沒有地方用，
+    // 紀錄不寫「要害！」、結果的 crit 是 false、傷害骰不多擲那一顆。問 attack.hit 之前就確定擋下的（狀態的 negate：誘餌）在掛點裡就不算
+    let crit = hit && !negatedBy && (!!opts.autoCrit || total - ev.total >= margin)
     // 重創：自然 20，或瞄準過的射擊打出要害
     let wound = hit && !opts.noWound && (natural === 20 || (crit && aimed))
-    // 命中確定、傷害還沒算：處理函式可以擋下這一擊（negate），或把重創改成一般的命中（wound = false）
-    const hitOut: { negate?: boolean; wound?: boolean } = negatedBy ? { negate: true } : {}
+    // 命中確定、傷害還沒算：處理函式可以擋下這一擊（negate，可以帶取代通用句的那一拍 negateLine），或把重創改成一般的命中（wound = false）
+    const hitOut: AttackHitOut = negatedBy ? { negate: true } : {}
     if (hit) {
       this.k.battle.emit('attack.hit', { run: this, attacker, target, weapon: w, opts, roll: { natural, total, evade: ev.total, crit, wound }, out: hitOut })
       if (hitOut.wound === false) wound = false
     }
     const negated = hit && !!hitOut.negate
-    if (negated) wound = false
+    if (negated) {
+      wound = false
+      crit = false
+    }
     const baseDice = w.far && distance(attacker, target) > w.far.beyond ? w.far.dice : w.dice
     // 這一擊的傷害類型自己帶的骰數（電磁與熱能的武器少一顆；COMBAT_SYSTEM 第 4 節）：照實際打出去的類型（特殊彈換了類型就照換過的）
     const typeDice = damageTypeOf(this.k.content, typeId).dice ?? 0
@@ -710,7 +737,7 @@ export class BattleRun implements BattleView {
       // 這一擊用的是哪個屬性與基本功（武器的；無人機的武器是操作者的操縱）
       attr: w.attr, skill: w.skill,
     }
-    const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${unitTag(target)}：`
+    const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? strikeVerb(w)} ${unitTag(target)}：`
     // 被護衛改打時，命中、落空那一拍帶 guard（原本的目標；M7-small-1，UI-BATTLE-TOKEN-2 的 UT2-1 (b)）：介面不必照前後兩拍接起來
     const ids = { attacker: attacker.id, target: target.id, weapon: w.class, ...(guarded ? { guard: guarded.id } : {}) }
     // 命中、落空那一拍帶這一擊的樣子（fx-1）：傷害類型、近戰、範圍。特效照它分屬性與動作，規則不看
@@ -726,7 +753,11 @@ export class BattleRun implements BattleView {
     } else {
       this.say(`${head}${natural === 20 ? '自然 20！' : crit ? '要害！' : '命中。'}`, crit ? 'crit' : 'hit', { ...ids, ...look, natural, ...advData }, attacker, roll)
       if (negated) {
-        this.say(`${unitTag(target)}${negatedBy ? `：${negatedBy}` : ' '}擋下了這一擊，沒有受到傷害。`, 'damage', { target: target.id, type: typeId, amount: 0, negated: true, ...(negatedBy ? { negated_by: negatedBy } : {}) }, attacker)
+        // 擋下的那一句：處理函式給了 negateLine（干擾：停用了哪一類構裝）就照它寫，沒給是通用句（0ky-B）
+        const line = hitOut.negateLine
+        const data = { target: target.id, type: typeId, amount: 0, negated: true, ...(negatedBy ? { negated_by: negatedBy } : {}) }
+        if (line) this.say(line.text, line.tag ?? 'damage', { ...data, ...line.data }, attacker)
+        else this.say(`${unitTag(target)}${negatedBy ? `：${negatedBy}` : ' '}擋下了這一擊，沒有受到傷害。`, 'damage', data, attacker)
         result = { ...result, negated: true, ...(negatedBy ? { negatedBy } : {}) }
       } else {
         const before = !!target.out
@@ -996,7 +1027,7 @@ export class BattleRun implements BattleView {
     const hit = natural === 20 || (natural !== 1 && total >= evade)
     const degree = natural === 1 ? 'fumble' : hit ? 'success' : 'fail'
     const roll: CheckRoll = { dice: '1d20', natural, parts, total, dc: evade, margin: total - evade, degree, verdict: verdictOf(degree, total - evade), attr: w.attr, skill: w.skill }
-    const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? (w.traits.includes('melee') ? '攻擊' : '射擊')} ${o.name}：`
+    const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? strikeVerb(w)} ${o.name}：`
     const ids = { attacker: attacker.id, overlay: o.id, weapon: w.class }
     const look = strikeLook(w, opts.type ?? w.type, tags)
     if (!hit) {
@@ -1849,6 +1880,8 @@ export class BattleRun implements BattleView {
     const mark = this.beats.length
     this.k.battle.emit('unit.ready', { run: this, unit: u })
     this.beats.length = mark
+    // 同名的敵人接上編號（0ky-B）：場上已經有一個同名、還沒編號的，那一個補上「甲」
+    markSameNames(b)
     this.say(opts.text ?? `${unitTag(u)} 被叫來支援，下一輪開頭進場。`, 'call_in', { unit: u.id, side, ...(opts.by ? { by: opts.by.id } : {}) }, opts.by)
     return u
   }

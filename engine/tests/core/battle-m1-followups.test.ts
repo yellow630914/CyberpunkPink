@@ -60,7 +60,8 @@ describe('每個行動都有圖示的鍵；要多選的東西用 picks 宣告（
     // 不用多選的行動是空的陣列；要多選的原樣交給畫面
     expect(opt(g, ATTACK).picks).toEqual([])
     expect(opt(g, 'demo.pick').picks.map((p) => [p.key, p.kind, p.required, p.options.length])).toEqual([['what', 'choice', true, 2], ['at', 'foe', true, 2], ['loud', 'toggle', false, 1]])
-    expect(opt(g, 'demo.pick').picks[1]!.options[0]).toEqual({ value: 'f1', label: '保全', blocks: [], at: { unit: 'f1' }, for: [{ unit: 'a1' }] })
+    // 兩個同名的保全：名字帶編號（0ky-B）
+    expect(opt(g, 'demo.pick').picks[1]!.options[0]).toEqual({ value: 'f1', label: '保全 甲', blocks: [], at: { unit: 'f1' }, for: [{ unit: 'a1' }] })
   })
 
   it('pickApplies、pickProblems：for 決定選項對哪些目標適用；一定要選的沒選、選了不存在的、選了灰掉的，各一句', () => {

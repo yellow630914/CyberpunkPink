@@ -485,7 +485,8 @@ describe('打贏之後誰擲、誰不擲', () => {
     expect(r.end.launch).toEqual([expect.objectContaining({ kind: 'event', origin: { by: 'enemies', ref: 'b1', ext: { step: 'treat' } } })])
     expect(r.actions.slice(0, 2)).toEqual(['battle.end', 'capture.offer'])
     expect(r.actions).toContain('event.open')
-    expect(r.end.narration?.results).toContain('測試en_c_mook被制伏後還醒著，可以處置')
+    // 兩個同名的 en_c_mook：戰鬥裡的名字帶編號，俘虜的句子照戰鬥裡的名字（0ky-B）
+    expect(r.end.narration?.results).toContain('測試en_c_mook 甲被制伏後還醒著，可以處置')
     expect(r.launched?.event.id).toBe('capture_treat')
   })
 
@@ -675,14 +676,15 @@ describe('處置的事件：選項與效果（ENEMIES 6.1 節的表）', () => {
   })
 
   it('照表結算：選了之後敵對值真的變了，做完之後 state.ext.capture 清掉，capture.done 有一句話', async () => {
+    // 兩個同名的 en_c_mook：俘虜的句子照戰鬥裡帶編號的名字（0ky-B）
     const expected: Array<[string, string | undefined, number, string]> = [
-      ['take', undefined, 1, '帶走了測試en_c_mook'],
-      ['ask', 'success', 1, '從測試en_c_mook口中問出了情報'],
-      ['ask', 'critical', 1, '從測試en_c_mook口中問出了情報，還拿到一份憑證'],
-      ['ask', 'fail', 1, '測試en_c_mook什麼都沒說'],
-      ['ask', 'fumble', 1, '測試en_c_mook什麼都沒說'],
-      ['handover', undefined, 2, '把測試en_c_mook交了出去'],
-      ['release', undefined, 0, '放走了測試en_c_mook'],
+      ['take', undefined, 1, '帶走了測試en_c_mook 甲'],
+      ['ask', 'success', 1, '從測試en_c_mook 甲口中問出了情報'],
+      ['ask', 'critical', 1, '從測試en_c_mook 甲口中問出了情報，還拿到一份憑證'],
+      ['ask', 'fail', 1, '測試en_c_mook 甲什麼都沒說'],
+      ['ask', 'fumble', 1, '測試en_c_mook 甲什麼都沒說'],
+      ['handover', undefined, 2, '把測試en_c_mook 甲交了出去'],
+      ['release', undefined, 0, '放走了測試en_c_mook 甲'],
     ]
     for (const [option, degree, hostile, line] of expected) {
       const r = await oneCaptive()

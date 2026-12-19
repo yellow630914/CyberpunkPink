@@ -22,3 +22,5 @@ export * from './itemUse'
 export { HULL_FIST_ID, hullFist } from './units'
 // 開打前，誰上得了這個戰場（內海要橋與甲板；0dk）
 export * from './entry'
+// 同名敵人的編號（0ky-B）
+export * from './names'

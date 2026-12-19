@@ -12,7 +12,7 @@
 // 不 import 別的功能：性別只看 actor.gender 與 actor.ext.deck.avatar.gender 的格式。
 
 import type { BattleRun, BattleTarget, BattleUnit, GameState, Kernel } from '../../core'
-import { deriveRng, isRecord, modeOf, statusRuleOf, tagsAllowed } from '../../core'
+import { deriveRng, isRecord, markedName, modeOf, statusRuleOf, tagsAllowed } from '../../core'
 import { DEFAULT_FORM_B_CHANCE } from './curve'
 import type { EnemyEntry, EnemyForm, EnemyFormMove, EnemyGender, EnemyNeutral } from './kinds'
 import { ENEMY_GENDERS, OWNER, resolveEnemy } from './kinds'
@@ -130,10 +130,15 @@ export function formKeyFor(k: Pick<Kernel, 'content'>, state: GameState, unit: B
   return stored
 }
 
-/** formFor：這個敵人對這個目標現在的名字與外觀。沒有雙形象的敵人回傳 undefined。 */
+/**
+ * formFor：這個敵人對這個目標現在的名字與外觀。沒有雙形象的敵人回傳 undefined。
+ * 名字接上這個單位的同名編號（核心的 markedName；0ky-B）：「A 甲」換形象是「B 甲」，名牌與逐拍換字都分得出是哪一個。
+ */
 export function formFor(k: Pick<Kernel, 'content'>, state: GameState, unit: BattleUnit, target?: BattleUnit | null, o: FormForOpts = {}): FormView | undefined {
   const key = formKeyFor(k, state, unit, target, o)
-  return key && unit.enemy ? formViewOf(resolveEnemy(k.content, unit.enemy), key) : undefined
+  if (!key || !unit.enemy) return undefined
+  const view = formViewOf(resolveEnemy(k.content, unit.enemy), key)
+  return { ...view, name: markedName(unit, view.name) }
 }
 
 /** 給畫面：名牌與立繪現在顯示哪一個（target 是它目前鎖定的目標；沒鎖定照主角），以及兩種可能的樣子。 */

@@ -394,9 +394,11 @@ export interface BattleHookMap {
   'attack.redirected': { run: BattleRun; attacker: BattleUnit; target: BattleUnit; overlay: import('../types').BattleOverlay; weapon: BattleWeapon; opts: import('./run').AttackOpts; result: import('./run').AttackResult }
   /**
    * 命中已經確定、傷害還沒算（只有打人的攻擊；打掛著的東西沒有）。roll 是這一擊的骰面與結果（wound：本來會重創）；
-   * 處理函式改 out：negate 設成 true，這一擊不造成傷害、不重創、不推拉（遮蔽照樣受傷，attack.after 照樣發）；wound 設成 false，重創改成一般的命中
+   * 處理函式改 out：negate 設成 true，這一擊不造成傷害、不重創、不推拉、不算要害（遮蔽照樣受傷，attack.after 照樣發）；
+   * negateLine 是擋下時取代通用句「X 擋下了這一擊，沒有受到傷害。」的那一拍（功能給的完整一句；0ky-B）；wound 設成 false，重創改成一般的命中。
+   * 問之前就確定擋下的（狀態的 negate：誘餌）roll.crit 已經是 false
    */
-  'attack.hit': { run: BattleRun; attacker: BattleUnit; target: BattleUnit; weapon: BattleWeapon; opts: import('./run').AttackOpts; roll: { natural: number; total: number; evade: number; crit: boolean; wound: boolean }; out: { negate?: boolean; wound?: boolean } }
+  'attack.hit': { run: BattleRun; attacker: BattleUnit; target: BattleUnit; weapon: BattleWeapon; opts: import('./run').AttackOpts; roll: { natural: number; total: number; evade: number; crit: boolean; wound: boolean }; out: import('./run').AttackHitOut }
   /**
    * 一筆生命傷害即將扣下去（run.damage：護甲、倍率都算過了，amount 是要扣在本人身上的量；打掛著的東西、感載類的傷害、被機體吃下的傷害不發）。
    * 處理函式把 out.toLoad 設成 N：這 N 點不扣生命，改加成目標的感載（不乘敏感度、標「痛覺轉譯」）；生命至少還要扣 1 點，
