@@ -38,7 +38,7 @@ export function useBlockGrid() {
     const base: CellView = hint !== undefined && fog(x, y) !== 'hidden' ? { ...b0, lead: { hint }, title: [`線索：${hint}`, ...(b0.title ? [b0.title] : [])].join('\n') } : b0
     const q = qLayout.value.cells[`${x},${y}`]
     if (!q || fog(x, y) === 'hidden') return base
-    return { ...base, quest: { icon: q.icon, count: q.count, urgent: q.urgent }, title: [...q.items.map(m => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`), ...(base.title ? [base.title] : [])].join('\n') }
+    return { ...base, quest: { icon: q.icon, count: q.count, urgent: q.urgent }, title: [...q.items.map(m => `${m.role === 'start' ? '開頭' : '接著'}：${m.title}`), ...(base.title ? [base.title] : [])].join('\n') }
   }
   /** 棋子：人（同一格一個、多於一人加角標、相鄰的加細框）先畫，主角最後畫在上面（lib/peopleView 的 gridTokens） */
   const tokens = computed<MapToken[]>(() => (grid.value ? gridTokens(grid.value.people, grid.value.at) : []))

@@ -277,7 +277,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <p class="goal" data-goal>{{ view.goal.text }}</p>
           <div class="goalr"><span class="tag" :class="{ ok: view.goal.done }" data-goal-line>{{ goalLine(view) }}</span><span v-if="view.keys" class="tag">憑證 ×{{ view.keys }}</span></div>
           <div v-if="view.loot.length" class="loot" data-loot><span v-for="(l, i) in view.loot" :key="i" class="tag">{{ l.name }}<template v-if="l.qty > 1"> ×{{ l.qty }}</template></span></div>
-          <p v-for="(m, i) in questList" :key="i" class="note" data-quest-row :data-quest="m.quest"><span class="tag" :class="{ warn: m.status === 'urgent' }">{{ m.role === 'start' ? '開頭' : '回報' }}</span> {{ m.title }}</p>
+          <p v-for="(m, i) in questList" :key="i" class="note" data-quest-row :data-quest="m.quest"><span class="tag" :class="{ warn: m.status === 'urgent' }">{{ m.role === 'start' ? '開頭' : '接著' }}</span> {{ m.title }}</p>
           <p v-if="view.controls.length" class="note">接管了：{{ view.controls.map(c => c.name ?? c.id).join('、') }}</p>
         </section>
         <section class="panel cut pad" data-party>
