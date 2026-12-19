@@ -14,12 +14,12 @@ import { replayParts, startParts, stageParts } from './alert'
 import type { NetWhy } from './assist'
 import { netTeam, netWhy, settleAux } from './assist'
 import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
-import { rememberDoors, reopenDoors } from './doors'
+import { doorsOn, rememberDoors, reopenDoors } from './doors'
 import { lastPosOf, rememberCleared, resumePlace } from './resume'
 import type { GoalAt } from './goal'
 import { advanceOf } from './pay'
-import { achieved, goalAt, goalText, goalView, markerFor, standingAt, starOf } from './goal'
-import { foeRef, planGuards, squadOf, standNear } from './guards'
+import { achieved, goalAt, goalText, goalView, markerFor, skipStand, standingAt, starOf } from './goal'
+import { foeRef, planGuards, squadOf } from './guards'
 import type { AlertPart, BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Run, RunPick, RouteEntry } from './model'
 import {
   ACTIVITY, EXT, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, OPINION_LINKS, branchName, checkDc, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, faceOf, gradeOf,
@@ -488,7 +488,8 @@ function controlledBy(map: ReturnType<typeof mapDef>, run: Run, n: number): Reco
  * alertFrom 是這一段開始前的警戒；失敗的潛行再加 stealth_fail_alert。
  * 守衛照 SITES 12.5 節分站（guards.ts）：ext.guards.main（這一段的主遭遇）與 ext.guards.extra（詞條多的那一組），各有名字、交代與每個成員站哪個 G。
  * 同一張地圖接著走（0la-A；resume.ts）：上一段也是現實面、用同一張地圖時，人站在上一段做完的那一格（不是這條路的入口）；
- * 前面的段打倒的崗位不放人（guards.ts 的 pickPost）。resume（從撤離點離開再進）時照舊從入口開始。代勞（直接到遭遇的地方）優先。
+ * 前面的段打倒的崗位不放人（guards.ts 的 pickPost）。resume（從撤離點離開再進）時照舊從入口開始。代勞（直接到遭遇的地方，沒有守衛時到 ★ 旁邊；goal.ts 的 skipStand）優先。
+ * 「門還開著」只說人出發的那一張圖頁上的門（0lf-A；別層撬開的門照舊寫回實例，只是不寫進日誌）。
  */
 function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAlert: number, resume?: number): MapPlan {
   const rules = commissionRules(k)
@@ -515,9 +516,10 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   // 內海那邊接管了控制節點：連動寫明的控制區（或這張地圖全部的）進 ext.controlled，探索本來就認；是哪個連動接管的另寫 controlled_by
   const controlled = controlledZones(map, fx.controls)
   const by = controlledBy(map, run, n)
-  // 代勞（連動 skip_explore）：出發就站在崗位上、右、下、左第一個站得上去的格子，探索進圖那一步跳「要先動手嗎」；沒有守衛就沒有那一張卡
-  const direct = fx.skip && post !== undefined
-  const standAt = direct ? (standNear(sheet, post.at) ?? [post.at[0], post.at[1]]) : undefined
+  // 代勞（連動 skip_explore）：出發就站在崗位上、右、下、左第一個站得上去的格子，探索進圖那一步跳「要先動手嗎」；
+  // 這一段沒有守衛（最後一段是動手的檢定、崗位前面的段都清掉了）就站在 ★ 旁邊（goal.ts 的 skipStand；0lf-A）
+  const skip = fx.skip ? skipStand(k, run, sheet, plan) : undefined
+  const direct = skip?.to === 'guard'
   const ext: Record<string, unknown> = {
     commission: def.id, stage: n, grade: baseGrade, dc_base: dcBaseOf(rules, baseGrade), guards,
     // 前面的階段拿到的憑證（0i8）：這一段的地圖也認
@@ -541,20 +543,23 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
       ...(typeof def.employer === 'string' ? { employer: def.employer } : isText((run.setup.terms as { employer?: unknown } | undefined)?.employer) ? { employer: (run.setup.terms as { employer: string }).employer } : {}),
     },
   }
-  // 接著上一段走（0la-A）：同一張地圖、上一段走現實面；從撤離點離開再進（resume）的、代勞直接到遭遇那裡的不接
-  const cont = resume === undefined && !standAt ? resumePlace(k, run, face, map) : undefined
-  const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: cont?.sheet ?? sheetId, at: standAt ?? cont?.at ?? (b.entry as string), ext })
+  // 接著上一段走（0la-A）：同一張地圖、上一段走現實面；從撤離點離開再進（resume）的、代勞直接到遭遇（或 ★）那裡的不接
+  const cont = resume === undefined && !skip ? resumePlace(k, run, face, map) : undefined
+  const startSheet = skip?.sheet ?? cont?.sheet ?? sheetId
+  const opened = openMap(k, state, String(face.map), { owner: def.id, sheet: startSheet, at: skip?.at ?? cont?.at ?? (b.entry as string), ext })
   const changes: Change[] = [...opened.changes]
-  // 前面的段在同一張地圖上開過的門（0iw-B；doors.ts）：新的實例一開始就是開的
+  // 前面的段在同一張地圖上開過的門（0iw-B；doors.ts）：新的實例一開始就是開的（整張地圖每一張圖頁都寫回）
   const doors = reopenDoors(k, run, String(face.map), opened.id)
   changes.push(...doors.changes)
+  // 日誌只說人出發的那一張圖頁上的門（0lf-A）：換到同一張地圖的別層（例：貨櫃場 堆場 → 碼頭），上一層撬開的門不在眼前，不寫「門還開著」
+  const doorsHere = doorsOn(doors.changes, startSheet)
   if (k.meters.get('alert')) changes.push({ op: 'meter', kind: 'alert', key: opened.id, set: start })
   const notes: string[] = []
   // 開圖時的現場（0lc-A）：這幾句也接進摘要，日誌看得到人為什麼站在這裡、前面還有什麼
   const scene: string[] = []
   const place = (line: string): void => { notes.push(line); scene.push(line) }
   if (cont) place('接著上一段做完的地方走，不必從入口重新進來。')
-  if (doors.count > 0) place(doors.count === 1 ? '前面的階段打開的那扇門還開著。' : `前面的階段打開的 ${doors.count} 扇門還開著。`)
+  if (doorsHere > 0) place(doorsHere === 1 ? '前面的階段打開的那扇門還開著。' : `前面的階段打開的 ${doorsHere} 扇門還開著。`)
   // 前面的段打倒的守衛不再出現（0la-A）：這一段的人換到別的崗位，或沒有空的崗位、這一段不放
   const gone = plan.taken === 'gone'
   if (plan.taken === 'moved' && post) place(`前面的階段打倒的守衛不會再出現；這一段的守備在${post.name}。`)
@@ -568,7 +573,7 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
   if (!gone && plan.placed < plan.wanted) notes.push(`隊伍只有 ${plan.squad} 人，守備照人數縮減：${plan.wanted} 個減成 ${plan.placed} 個（預算 ${Math.max(0, plan.budget)} 點）。`)
   if (plan.extraCut > 0) notes.push(`隊伍只有 ${plan.squad} 人，${second?.name ?? second?.id}那一組也照人數縮減了 ${plan.extraCut} 個。`)
   if (controlled.length > 0) notes.push('內海那邊接管了控制節點，那幾區的監視器與門鎖聽你的。')
-  if (direct) place('不必探索，直接到了遭遇的地方。')
+  if (skip) place(skip.to === 'guard' ? '不必探索，直接到了遭遇的地方。' : '不必探索，直接到了目標的地方。')
   if (fx.plus.length > 0) notes.push(post ? `之前的事讓守備多了 ${fx.plus.length} 個人。` : gone ? '之前的事該讓守備多幾個人，但這裡的崗位前面的階段都清掉了，沒有算。' : '之前的事該讓守備多幾個人，但這張地圖沒有保全崗，沒有算。')
   if (hard) notes.push('警戒滿了，這一段的敵人高了一級。')
   else if (fx.harder) notes.push('之前的事讓這一段變難了：敵人高了一級。')

@@ -5,8 +5,8 @@
 
 import type { GameState, Kernel } from '../../core'
 import { Sheet, mapDef } from '../../core'
-import { starOf } from './goal'
-import { patrolsAt, pickPost, planGuards } from './guards'
+import { skipStand, starOf } from './goal'
+import { patrolsAt, planGuards } from './guards'
 import type { Run } from './model'
 import { effectsFor, faceOf, gradeOf } from './model'
 import { resumePlace } from './resume'
@@ -41,6 +41,11 @@ export interface PreviewView {
    * sheet 可能和上面的 sheet 不同（上一段停在別的樓層）。
    */
   from?: { sheet: string; at: [number, number] }
+  /**
+   * 代勞（連動 skip_explore）對這一段生效時出發站在哪（0lf-A；goal.ts 的 skipStand）：guard 是守衛旁邊（進圖跳「要先動手嗎」），
+   * goal 是這一段沒有守衛、站在 ★ 旁邊。沒有代勞沒有這一欄（畫面寫代勞的提示時照它寫「直接到守衛那裡」或「直接到目標旁邊」）。
+   */
+  skip?: 'guard' | 'goal'
 }
 
 /** 選了現實面之後（選路時、玩的時候都有）；還沒選面、這一段選的不是現實面、或這一段沒有地圖是 null。 */
@@ -66,8 +71,8 @@ export function previewOf(k: Kernel, state: GameState, run: Run): PreviewView | 
     }
   }
   const star = starOf(k, run, { taken: false })
-  // 代勞（連動 skip_explore）直接站到遭遇旁邊時不接著走（和 planMeat 一樣）
-  const direct = effectsFor(run, run.stage).skip && pickPost(run, face, sheet).post !== undefined
-  const from = direct ? undefined : resumePlace(k, run, face, map)
-  return { map: face.map, sheet: def.id, entries, guards, goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null, ...(from ? { from } : {}) }
+  // 代勞（連動 skip_explore）直接站到遭遇（沒有守衛時 ★）旁邊時不接著走（和 planMeat 一樣；goal.ts 的 skipStand）
+  const skip = effectsFor(run, run.stage).skip ? skipStand(k, run, sheet, planGuards(k, state, run, face, sheet, gradeOf(run.def.grade) ?? 1)) : undefined
+  const from = skip ? undefined : resumePlace(k, run, face, map)
+  return { map: face.map, sheet: def.id, entries, guards, goal: star ? { at: star.at, ...(star.marker ? { marker: star.marker } : {}) } : null, ...(from ? { from } : {}), ...(skip ? { skip: skip.to } : {}) }
 }

@@ -89,3 +89,10 @@ export function reopenDoors(k: Kernel, run: Pick<Run, 'doors'>, mapDefId: string
   }
   return { changes, count }
 }
+
+/** reopenDoors 寫回的門裡，在這一張圖頁上的有幾扇（日誌只說人出發的那一張圖頁上的門；0lf-A）。 */
+export function doorsOn(changes: readonly Change[], sheetId: string): number {
+  let n = 0
+  for (const c of changes) if (c.op === 'map.sheet' && c.sheet === sheetId && isRecord(c.cells)) n += Object.keys(c.cells).length
+  return n
+}

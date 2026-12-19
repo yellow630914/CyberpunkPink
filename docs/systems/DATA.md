@@ -2035,7 +2035,7 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 | `name` | 給玩家看的短名 |
 | `from`、`to` | 哪一面做了這件事、幫到後面哪一面：`meat`、`net`、`opinion` 一個，或不重複的陣列（兩面都給、兩面都受惠的寫陣列）。生成時每一組（做的面、幫的面）各算一個候選；類型的 `gives` 再照面限制給得出哪幾個 |
 | `type` | `skip` 代勞、`ease` 減壓、`open` 開路（目標階段多一條借助它的分支 `via_<id>`）、`trouble` 麻煩（不利的結果連動，只套效果、不開分支；一般的挑選不挑它） |
-| `effect` | 效果，只收 `stage`、`encounter_half`、`foes_minus`、`skip_explore`、`alert_frozen`、`alert_start` |
+| `effect` | 效果，只收 `stage`、`encounter_half`、`foes_minus`、`skip_explore`、`alert_frozen`、`alert_start`。沒寫（或只寫 `stage`）時，生成照種類與幫到的那一面給預設的（代勞、減壓；[COMMISSIONS](COMMISSIONS.md) 第 9 節，0lf-A） |
 | `major_only` | 只能寫 `true`：輿論面給這個連動時，小勝不給（照平手）；階段的訊息說「這場輿論戰只是小勝，連動「…」要大勝才拿得到。」委託類型的 `links`、具體委託的連動也收這一欄 |
 
 - id 是 `op_major`、`op_minor`、`op_lost` 的三筆是**輿論戰結果連動的共用預設**：類型的 `opinion.results` 沒寫那一列時用它（`op_lost` 通常寫 `trouble`）；一般的挑選不挑。

@@ -5795,3 +5795,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4318 | 0lf-B：0lf-B-11　**迷宮館每一層第一步的 `enter_floor`**：`where` 是 `{ face: net, region: maze, layer: 前庭／迴廊／館主廳 }`。 | 0lf-B；dev/work/0lf-b.md | `M3-maze.test.ts`。 |
 | 4319 | 0lf-B：0lf-B-12　**正式包的 `nt_isle_bonus` 的 `where.layer` 是前庭、迴廊**（迷宮館的層名去掉最後一層）：館主廳對不上；開場「這一層與下一層」的每一層都有下一層。 | 0lf-B；dev/work/0lf-b.md | `engine/tests/features/0lf-b-pack.test.ts`、`tools/import/tests/test_0lf_b.py`。 |
 | 4320 | 0lf-B：0lf-B-13　**`nt_isle_bonus` 接受留 `isle:double_reward`、討價還價成功留 `isle:half_bonus`**，就是迷宮館讀的那兩個旗標（`FLAG_DOUBLE`、`FLAG_HALF`）。 | 0lf-B；dev/work/0lf-b.md | `0lf-b-pack.test.ts`。 |
+| 4321 | 0lf-A：分段委託開圖時，「前面的階段打開的那扇門還開著。」只在人出發的那一層（同一張地圖、同一張圖頁）有寫回的門時寫進日誌摘要與 narration.results；前面的段在別層開過的門照舊寫回實例（回到那一層門是開的），但不寫這一句。 | 0lf-A；dev/work/0lf-a.md | `engine/tests/features/0lf-a.test.ts`。 |
+| 4322 | 0lf-A：`linkEffectOf`：連動資料寫了效果（`stage` 以外至少一個鍵）照寫的；沒寫（或只寫 `stage`、空物件）照種類與幫到的那一面給預設的——代勞是 `skip_explore`，減壓是現實面 `foes_minus: 1, alert_start: -10`、內海面 `foes_minus: 1, trace_half: true`；`stage` 一律是接上的階段；開路、麻煩、幫到輿論面的沒有效果。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4323 | 0lf-A：正式包每一位中間人生成的委託：代勞、減壓的連動（`op_` 開頭的輿論結果連動除外）都有效果，`stage` 在給它的階段之後、那個階段開著連動幫到的那一面。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4324 | 0lf-A：生成委託拿到代勞的那一段（有守衛）：選路的預覽 `skip` 是 `guard`；出發站在崗位旁邊、寫 `ext.direct`、進圖跳「要先動手嗎」；日誌摘要寫「連動生效：<名字>。」與「不必探索，直接到了遭遇的地方。」；右欄那一列對的是接上的階段。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4325 | 0lf-A：生成委託拿到減壓（現實面）的那一段：遭遇少一個、起始警戒的明細多一筆連動 −10（比沒拿到的少 10），日誌摘要寫「連動生效：<名字>。」。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4326 | 0lf-A：代勞的那一段沒有主遭遇時：出發站在 ★ 上下左右相鄰的一格，日誌摘要寫「不必探索，直接到了目標的地方。」，不寫 `ext.direct`、不跳遭遇卡；選路的預覽 `skip` 是 `goal`。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
+| 4327 | 0lf-A：走到（reach）與動手的檢定（check）只算站上 ★：站在 ★ 旁邊一格不算做完、動手的檢定還按不了（「要先走到…才能動手。」）；站上去才做完或能動手。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
