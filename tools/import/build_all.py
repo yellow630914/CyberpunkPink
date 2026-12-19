@@ -79,6 +79,7 @@ STEPS = [
     ('quests.py', []),
     ('series.py', []),   # 0cs-3B：系列（委託系列、生活系列的表；docs/content/COMMISSION_TEMPLATES.md「委託系列的範例」、LIFE_SERIES.md）→ series，連同它的委託、事件補進 commission.json、event.json（要在 events、leads、quests 之後、lifepath 之前；欄位表由 0cs-3A 交，沒有時正式包不收；資料列由 0cs-3C 填）
     ('commission_maps.py', []),   # 0la-C：讀起來像換了地方的分段委託改配另一張圖（tools/import/commission_maps.json；要在 quests、series 之後，commission.json 都寫好了才改）
+    ('commission_link_effects.py', []),   # 0lg：寫好的委託的連動逐一填效果（tools/import/commission_link_effects.json；要在 commission_maps 之後，commission.json 都寫好了才補）
     ('leads.py', []),   # 0cs-3C：series.py 之後再跑一次，讓指到系列自己的事件的線索（kind: event）查得到事件、進包（第一次在 events 之後，那時系列的事件還沒補進 event.json；輸出同一份 lead.json，重跑沒有副作用）
     ('world_haunts_late.py', []),   # IMP-58：任務轉換補進 npc.json 的人（小雛）的出沒表（NPCS 14.2；要在 quests.py 之後）
     ('legacy_copy.py', []),

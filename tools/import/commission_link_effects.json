@@ -1,0 +1,1113 @@
+{
+ "_說明": "寫好的委託（QUESTS.md 內嵌、COMMISSION_TEMPLATES 系列範例）的連動逐一填效果（工單 0lg；使用者「請你讀寫好的委託，逐一回去填數字」）。每一筆是一個委託的一個連動：effect 是 DATA 9.1b 收的鍵（stage、encounter_half、foes_minus、skip_explore、alert_frozen、alert_start、trace_start、trace_half、gate_open、controls），stage 是作用的階段（1 起算，在給它的階段之後）。出處是各委託的「連動一覽」散文；散文沒有對應引擎鍵的，用現有最接近的鍵，理由寫在每一筆。由 tools/import/commission_link_effects.py 在 commission_maps 之後套上。",
+ "effects": [
+  {
+   "commission": "cp_cheng_c_coldstore",
+   "link": "vault_located",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2440 行（連動一覽）",
+   "reason": "連動一覽只寫「代勞」，沒寫段；照拿到它的下一段（第 2 段，進去）不必探索"
+  },
+  {
+   "commission": "cp_cheng_c_coldstore",
+   "link": "floor_reached",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2440 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索"
+  },
+  {
+   "commission": "cp_cheng_c_coldstore",
+   "link": "shift_rigged",
+   "effect": {
+    "stage": 3,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 2440 行（連動一覽）",
+   "reason": "連動一覽只寫「減壓」；竄改班表讓守衛少排一個，作用在拿到它之後唯一的現實段（第 3 段，拿東西，兩個守衛少一個）"
+  },
+  {
+   "commission": "cp_mashiro_c_seventh",
+   "link": "route_planned",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2808 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索"
+  },
+  {
+   "commission": "cp_mashiro_c_seventh",
+   "link": "city_watching",
+   "effect": {
+    "stage": 2,
+    "foes_minus": 1,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 2808 行（連動一覽）",
+   "reason": "護送模板（COMMISSION_TEMPLATES 第 431 行）：第 2 階段對方不敢動手；現實少一個敵人、警戒 −10，內海面少一個守衛"
+  },
+  {
+   "commission": "cp_mashiro_c_seventh",
+   "link": "trail_lost",
+   "effect": {
+    "stage": 5,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 2808 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 5 階段少一名巡查"
+  },
+  {
+   "commission": "cp_mashiro_c_seventh",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 2808 行（連動一覽）",
+   "reason": "連動一覽：警戒 60 的增援去了錯的地方，沒寫段；用接上的下一段（第 3 段，只有一個精英，減人沒有用）降低起始警戒"
+  },
+  {
+   "commission": "cp_mashiro_c_seventh",
+   "link": "checkpoint_cleared",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2808 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 5 階段不必探索"
+  },
+  {
+   "commission": "cp_penny_c_story",
+   "link": "located",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2524 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "cp_penny_c_story",
+   "link": "trace_cut",
+   "effect": {
+    "stage": 2,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 2524 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 2 階段一名替身保全晚一回合到（另一句「第 3 階段現實沒有遭遇」一個連動只能寫一段，取第一句）"
+  },
+  {
+   "commission": "end_fest_c_hold",
+   "link": "route_planned",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8605 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "end_fest_c_hold",
+   "link": "route_dark",
+   "effect": {
+    "stage": 2,
+    "foes_minus": 1,
+    "alert_start": -10,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8605 行（連動一覽）",
+   "reason": "連動一覽：第 2 階段遭遇預算 −1.5、警戒的上漲減半；現實少一個敵人並警戒 −10，內海面追蹤度上升減半"
+  },
+  {
+   "commission": "end_fest_c_hold",
+   "link": "city_watching",
+   "effect": {
+    "stage": 2,
+    "alert_start": -10,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8605 行（連動一覽）",
+   "reason": "連動一覽：大勝讓第 2 階段對方不敢動手（沒有對應的鍵）；現實警戒 −10、內海追蹤度起始 −10"
+  },
+  {
+   "commission": "end_fest_c_hold",
+   "link": "trail_lost",
+   "effect": {
+    "stage": 5,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8605 行（連動一覽）",
+   "reason": "連動一覽：決定性階段（第 5 段，只有一個首領）預算 −2；減人會留到至少一個而無效，改降起始警戒"
+  },
+  {
+   "commission": "end_fest_c_hold",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8605 行（連動一覽）",
+   "reason": "連動一覽：警戒 60 的增援去了錯的地方，沒寫段；用接上的下一段降低起始警戒"
+  },
+  {
+   "commission": "end_fest_c_hold",
+   "link": "checkpoint_cleared",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8605 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 5 段）不必探索"
+  },
+  {
+   "commission": "end_fest_c_loosen",
+   "link": "route_planned",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8628 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "end_fest_c_loosen",
+   "link": "route_dark",
+   "effect": {
+    "stage": 2,
+    "foes_minus": 1,
+    "alert_start": -10,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8628 行（連動一覽）",
+   "reason": "連動一覽：第 2 階段遭遇預算 −1.5、警戒的上漲減半；現實少一個敵人並警戒 −10，內海面追蹤度上升減半"
+  },
+  {
+   "commission": "end_fest_c_loosen",
+   "link": "city_watching",
+   "effect": {
+    "stage": 2,
+    "alert_start": -10,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8628 行（連動一覽）",
+   "reason": "連動一覽：大勝讓第 2 階段對方不敢動手（沒有對應的鍵）；現實警戒 −10、內海追蹤度起始 −10"
+  },
+  {
+   "commission": "end_fest_c_loosen",
+   "link": "trail_lost",
+   "effect": {
+    "stage": 5,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8628 行（連動一覽）",
+   "reason": "連動一覽：決定性階段（第 5 段，只有一個首領）預算 −2；減人會留到至少一個而無效，改降起始警戒"
+  },
+  {
+   "commission": "end_fest_c_loosen",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8628 行（連動一覽）",
+   "reason": "連動一覽：警戒 60 的增援去了錯的地方，沒寫段；用接上的下一段降低起始警戒"
+  },
+  {
+   "commission": "end_fest_c_loosen",
+   "link": "checkpoint_cleared",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8628 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 5 段）不必探索"
+  },
+  {
+   "commission": "end_gavel_c_buy",
+   "link": "lots_counted",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8743 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "end_gavel_c_buy",
+   "link": "ledger_sealed",
+   "effect": {
+    "stage": 5,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8743 行（連動一覽）",
+   "reason": "連動一覽：決定性階段赤鳶的第一擊落空一次（沒有對應的鍵，那一段只有一個首領）；改降起始警戒"
+  },
+  {
+   "commission": "end_gavel_c_buy",
+   "link": "trail_lost",
+   "effect": {
+    "stage": 3,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 8743 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 3 階段少一名契約機師"
+  },
+  {
+   "commission": "end_gavel_c_buy",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8743 行（連動一覽）",
+   "reason": "連動一覽：第 3 階段增援去了錯的地方"
+  },
+  {
+   "commission": "end_gavel_c_buy",
+   "link": "gate_cleared",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8743 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 5 段）不必探索"
+  },
+  {
+   "commission": "end_gavel_c_loose",
+   "link": "cell_found",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8720 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 5 段）不必探索"
+  },
+  {
+   "commission": "end_gavel_c_loose",
+   "link": "guard_turned",
+   "effect": {
+    "stage": 5,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 8720 行（連動一覽）",
+   "reason": "連動一覽：看守的遭遇換輕；第 2、4 段兩處給，作用在之後的決定性階段（第 5 段）少一個"
+  },
+  {
+   "commission": "end_gavel_c_loose",
+   "link": "crowd_held",
+   "effect": {
+    "stage": 3,
+    "encounter_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8720 行（連動一覽）",
+   "reason": "連動一覽：全場在台前，後台的人手少一半；接上的下一段（第 3 段）遭遇減半"
+  },
+  {
+   "commission": "end_gavel_c_loose",
+   "link": "floor_reached",
+   "effect": {
+    "stage": 4,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8720 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 4 階段不必探索"
+  },
+  {
+   "commission": "end_gavel_c_loose",
+   "link": "doors_unlocked",
+   "effect": {
+    "stage": 4,
+    "skip_explore": true,
+    "controls": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8720 行（連動一覽）",
+   "reason": "連動一覽：待售室（第 4 段）的門是開的；代勞不必探索，並接管那張圖的控制區（門鎖聽你的）"
+  },
+  {
+   "commission": "end_gavel_c_loose",
+   "link": "shift_rigged",
+   "effect": {
+    "stage": 5,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8720 行（連動一覽）",
+   "reason": "連動一覽：決定性階段的增援晚到；沒有對應的鍵，降起始警戒"
+  },
+  {
+   "commission": "end_tape_c_drown",
+   "link": "source_safe",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8859 行（連動一覽）",
+   "reason": "連動一覽：只寫收尾時來源安全（沒有收尾的鍵）；用接上的下一段（第 3 段，查證）降低現實警戒與內海追蹤度起始"
+  },
+  {
+   "commission": "end_tape_c_seen",
+   "link": "source_safe",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8902 行（連動一覽）",
+   "reason": "連動一覽：只寫收尾時來源安全（沒有收尾的鍵）；用接上的下一段（第 3 段，查證）降低現實警戒與內海追蹤度起始"
+  },
+  {
+   "commission": "end_wall_c_open",
+   "link": "admin_cred",
+   "effect": {
+    "stage": 3,
+    "gate_open": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8489 行（連動一覽）",
+   "reason": "連動一覽：開路，第 3 階段的內海面不必打穿控制層（閘門不用破解）"
+  },
+  {
+   "commission": "end_wall_c_open",
+   "link": "original_found",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8489 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 5 段）不必找，直接到目標前"
+  },
+  {
+   "commission": "end_wall_c_open",
+   "link": "version_believed",
+   "effect": {
+    "stage": 5,
+    "trace_start": -15
+   },
+   "doc": "docs/content/QUESTS.md 第 8489 行（連動一覽）",
+   "reason": "連動一覽：決定性階段追蹤度起始 −15"
+  },
+  {
+   "commission": "end_wall_c_open",
+   "link": "cross_refs",
+   "effect": {
+    "stage": 5,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8489 行（連動一覽）",
+   "reason": "連動一覽：改動的檢定低一檔（沒有檢定的鍵）；決定性階段追蹤度上升減半"
+  },
+  {
+   "commission": "end_wall_c_open",
+   "link": "witness_handled",
+   "effect": {
+    "stage": 5,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8489 行（連動一覽）",
+   "reason": "連動一覽：收尾時不會有人翻案（沒有收尾的鍵）；決定性階段追蹤度起始 −10"
+  },
+  {
+   "commission": "end_wall_c_seal",
+   "link": "admin_cred",
+   "effect": {
+    "stage": 3,
+    "gate_open": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8512 行（連動一覽）",
+   "reason": "連動一覽：開路，第 3 階段的內海面不必打穿控制層（閘門不用破解）"
+  },
+  {
+   "commission": "end_wall_c_seal",
+   "link": "original_found",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8512 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 5 段）不必找，直接到目標前"
+  },
+  {
+   "commission": "end_wall_c_seal",
+   "link": "version_believed",
+   "effect": {
+    "stage": 5,
+    "trace_start": -15
+   },
+   "doc": "docs/content/QUESTS.md 第 8512 行（連動一覽）",
+   "reason": "連動一覽：決定性階段追蹤度起始 −15"
+  },
+  {
+   "commission": "end_wall_c_seal",
+   "link": "cross_refs",
+   "effect": {
+    "stage": 5,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8512 行（連動一覽）",
+   "reason": "連動一覽：改動的檢定低一檔（沒有檢定的鍵）；決定性階段追蹤度上升減半"
+  },
+  {
+   "commission": "end_wall_c_seal",
+   "link": "witness_handled",
+   "effect": {
+    "stage": 5,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8512 行（連動一覽）",
+   "reason": "連動一覽：收尾時不會有人翻案（沒有收尾的鍵）；決定性階段追蹤度起始 −10"
+  },
+  {
+   "commission": "fc_blackspring_c_escort",
+   "link": "route_planned",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6900 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "fc_blackspring_c_escort",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6900 行（連動一覽）",
+   "reason": "連動一覽：第 3 階段騎手晚到、增援走錯地方"
+  },
+  {
+   "commission": "fc_blackspring_c_escort",
+   "link": "trail_lost",
+   "effect": {
+    "stage": 3,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 6900 行（連動一覽）",
+   "reason": "連動一覽：第 3 階段預算 −2（第 3 段只有兩個雜兵，至少留一個，減一個）"
+  },
+  {
+   "commission": "fc_chrome_c_photo",
+   "link": "eye_located",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 7204 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "fc_chrome_c_photo",
+   "link": "photo_whole",
+   "effect": {
+    "stage": 5,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 7204 行（連動一覽）",
+   "reason": "連動一覽：給她看照片的 DC 降一檔（沒有檢定的鍵）；最後一段降起始警戒"
+  },
+  {
+   "commission": "fc_chrome_c_photo",
+   "link": "floor_reached",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 7204 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 5 階段不必探索"
+  },
+  {
+   "commission": "fc_chrome_c_photo",
+   "link": "share_throttled",
+   "effect": {
+    "stage": 5,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 7204 行（連動一覽）",
+   "reason": "連動一覽：她的分享變貴（追的人變少）；最後一段少一個敵人"
+  },
+  {
+   "commission": "fc_eden_c_member",
+   "link": "dressed_up",
+   "effect": {
+    "stage": 4,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 6806 行（連動一覽）",
+   "reason": "連動一覽：契合的起始 +1 檔（引擎沒有契合起始的連動鍵）；取悅那一段（第 4 段）少一個守衛，場面比較好進"
+  },
+  {
+   "commission": "fc_eden_c_member",
+   "link": "ent_hyped",
+   "effect": {
+    "stage": 4,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6806 行（連動一覽）",
+   "reason": "連動一覽：契合的起始 +1 檔（同上）；取悅那一段起始警戒 −10"
+  },
+  {
+   "commission": "fc_eden_c_member",
+   "link": "vouched",
+   "effect": {
+    "stage": 4,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6806 行（連動一覽）",
+   "reason": "連動一覽：有人作保（沒有它契合起始 −1 檔；同上）；取悅那一段起始警戒 −10"
+  },
+  {
+   "commission": "fc_kunlun_c_uplink",
+   "link": "uplink_trail",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6456 行（連動一覽）",
+   "reason": "連動一覽：開路，第 2 階段內海不必探索"
+  },
+  {
+   "commission": "fc_kunlun_c_uplink",
+   "link": "relay_tapped",
+   "effect": {
+    "stage": 4,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6456 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段（第 4 段）直接從終點的入口開始"
+  },
+  {
+   "commission": "fc_kunlun_c_uplink",
+   "link": "spirit_shielded",
+   "effect": {
+    "stage": 4,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6456 行（連動一覽）",
+   "reason": "連動一覽：追蹤度到 90 時青鸞不被重置（沒有對應的鍵）；決定性階段追蹤度起始 −10"
+  },
+  {
+   "commission": "fc_kunlun_c_uplink",
+   "link": "admin_cred",
+   "effect": {
+    "stage": 3,
+    "gate_open": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6456 行（連動一覽）",
+   "reason": "連動一覽：開路，第 3 階段的閘門不用破解"
+  },
+  {
+   "commission": "fc_kunlun_c_uplink",
+   "link": "file_marked",
+   "effect": {
+    "stage": 4,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6456 行（連動一覽）",
+   "reason": "連動一覽：抄一份只要 2 回合（沒有回合數的鍵）；決定性階段追蹤度上升減半"
+  },
+  {
+   "commission": "fc_nectar_c_nightshift",
+   "link": "vault_located",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6522 行（連動一覽）",
+   "reason": "連動一覽：代勞：下一個現實階段不必探索"
+  },
+  {
+   "commission": "fc_nectar_c_nightshift",
+   "link": "floor_reached",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6522 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索"
+  },
+  {
+   "commission": "fc_nectar_c_nightshift",
+   "link": "vault_code",
+   "effect": {
+    "stage": 3,
+    "alert_frozen": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6522 行（連動一覽）",
+   "reason": "連動一覽：開冰桶不擲（沒有「不擲」的鍵）；拿東西那一段（第 3 段）警戒不漲，等於沒有擲砸的後果"
+  },
+  {
+   "commission": "fc_nora_c_contract",
+   "link": "vault_located",
+   "effect": {
+    "stage": 4,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 7382 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 4 階段不必探索"
+  },
+  {
+   "commission": "fc_nora_c_contract",
+   "link": "vault_code",
+   "effect": {
+    "stage": 4,
+    "alert_frozen": true
+   },
+   "doc": "docs/content/QUESTS.md 第 7382 行（連動一覽）",
+   "reason": "連動一覽：開鐵櫃不擲（沒有「不擲」的鍵）；第 4 段警戒不漲"
+  },
+  {
+   "commission": "fc_nora_c_contract",
+   "link": "cams_off",
+   "effect": {
+    "stage": 4,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 7382 行（連動一覽）",
+   "reason": "連動一覽只寫「減壓」；關掉監視器讓最後一段起始警戒 −10"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "keycard",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：開路，第 2 階段刷卡，不必探索"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "staff_cred",
+   "effect": {
+    "stage": 2,
+    "encounter_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：開路，第 2 階段的內海略過遭遇；第 2 段內海守衛四個，遭遇減半（沒有「略過遭遇」的鍵）"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "vault_located",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 5 階段不必探索"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "vault_code",
+   "effect": {
+    "stage": 5,
+    "alert_frozen": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：開路，第 5 階段開保險庫不擲（沒有「不擲」的鍵）；警戒不漲"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "escape_route",
+   "effect": {
+    "stage": 5,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 5 階段預算 −2（第 5 段兩個雜兵，至少留一個，減一個）"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "shift_rigged",
+   "effect": {
+    "stage": 4,
+    "alert_start": -10,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：第 4、5 階段警戒 60 的增援延後；取第 4 段，現實警戒 −10、內海追蹤度起始 −10"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "floor_reached",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 5 階段不必探索"
+  },
+  {
+   "commission": "fc_starbelle_c_ledger",
+   "link": "cams_off",
+   "effect": {
+    "stage": 5,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6364 行（連動一覽）",
+   "reason": "連動一覽：第 5 階段警戒上漲減半、砲塔停用（沒有對應的鍵）；起始警戒 −10"
+  },
+  {
+   "commission": "fc_suppress_c_lily",
+   "link": "located",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8360 行（連動一覽）",
+   "reason": "連動一覽只寫「代勞」，沒寫段；照拿到它的下一段（第 2 段）不必探索"
+  },
+  {
+   "commission": "fc_suppress_c_lily",
+   "link": "suppress_delayed",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 8360 行（連動一覽）",
+   "reason": "連動一覽：後援班不來或晚兩回合（沒有對應的鍵）；下一段（第 3 段）現實警戒 −10、內海追蹤度起始 −10"
+  },
+  {
+   "commission": "fc_suppress_c_lily",
+   "link": "wall_muted",
+   "effect": {
+    "stage": 4,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 8360 行（連動一覽）",
+   "reason": "連動一覽：制伏的 DC 低一檔（沒有 DC 的鍵）；制伏那一段（第 4 段）少一個敵人"
+  },
+  {
+   "commission": "fc_sweetheart_c_line14",
+   "link": "keycard",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8238 行（連動一覽）",
+   "reason": "連動一覽：開路，第 2 階段的連動分支（刷卡進去，不必探索）"
+  },
+  {
+   "commission": "fc_sweetheart_c_line14",
+   "link": "staff_cred",
+   "effect": {
+    "stage": 2,
+    "encounter_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8238 行（連動一覽）",
+   "reason": "連動一覽：開路，第 2 階段的連動分支（內海用員工憑證略過一半遭遇）"
+  },
+  {
+   "commission": "fc_sweetheart_c_line14",
+   "link": "floor_reached",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8238 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索"
+  },
+  {
+   "commission": "fc_sweetheart_c_line14",
+   "link": "doors_unlocked",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true,
+    "controls": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8238 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索；接管控制節點，那張圖的控制區聽你的"
+  },
+  {
+   "commission": "fc_sweetheart_c_line14",
+   "link": "airgap_open",
+   "effect": {
+    "stage": 4,
+    "gate_open": true
+   },
+   "doc": "docs/content/QUESTS.md 第 8238 行（連動一覽）",
+   "reason": "連動一覽：開路，隔離區打開，第 4 階段做得了；內海閘門不用破解"
+  },
+  {
+   "commission": "fx_eliza_c_wall",
+   "link": "old_port",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true,
+    "trace_start": -5
+   },
+   "doc": "docs/content/QUESTS.md 第 2015 行（連動一覽）",
+   "reason": "連動一覽：「第 2 階段不必探索，追蹤度起始 −5，在第 4 階段生效」前後矛盾；取第 2 段並兩件都寫（待回報）"
+  },
+  {
+   "commission": "fx_eliza_c_wall",
+   "link": "wreck_charted",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2015 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "fx_eliza_c_wall",
+   "link": "scavenger_deal",
+   "effect": {
+    "stage": 5,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2015 行（連動一覽）",
+   "reason": "連動一覽：決定性階段預算 −2（最後一段只有一個首領，減人無效）；追蹤度上升減半"
+  },
+  {
+   "commission": "fx_eliza_c_wall",
+   "link": "item_found",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 2015 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段直接從門房面前開始"
+  },
+  {
+   "commission": "fx_eliza_c_wall",
+   "link": "shortcut_taken",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 2015 行（連動一覽）",
+   "reason": "連動一覽：撐的回合數少一回合（沒有回合數的鍵）；決定性階段不必探索並追蹤度起始 −10"
+  },
+  {
+   "commission": "rg_queen_c_comment",
+   "link": "deep_capsule",
+   "effect": {
+    "stage": 5,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6087 行（連動一覽）",
+   "reason": "連動一覽：決定性階段地形感載 +6 改 +4（沒有對應的鍵）；追蹤度起始 −10"
+  },
+  {
+   "commission": "rg_queen_c_comment",
+   "link": "wreck_charted",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6087 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "rg_queen_c_comment",
+   "link": "scavenger_deal",
+   "effect": {
+    "stage": 5,
+    "trace_half": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6087 行（連動一覽）",
+   "reason": "連動一覽：決定性階段預算 −2（最後一段只有一個首領，減人無效）；追蹤度上升減半"
+  },
+  {
+   "commission": "rg_queen_c_comment",
+   "link": "item_found",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 6087 行（連動一覽）",
+   "reason": "連動一覽：代勞，決定性階段直接從守門人面前開始"
+  },
+  {
+   "commission": "rg_queen_c_comment",
+   "link": "shortcut_taken",
+   "effect": {
+    "stage": 5,
+    "skip_explore": true,
+    "trace_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 6087 行（連動一覽）",
+   "reason": "連動一覽：撐的回合數少一回合（沒有回合數的鍵）；決定性階段不必探索並追蹤度起始 −10"
+  },
+  {
+   "commission": "fx_monroe_c_fourth",
+   "link": "doors_braced",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 1512 行（連動一覽）",
+   "reason": "連動一覽：開路，第 2 階段從屋裡打；代勞式的直接到場"
+  },
+  {
+   "commission": "fx_monroe_c_fourth",
+   "link": "cams_watch",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 1512 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2、4 階段不必探索；一個連動只能寫一段，取第 2 段"
+  },
+  {
+   "commission": "fx_monroe_c_fourth",
+   "link": "fire_out",
+   "effect": {
+    "stage": 4,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 1512 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 4 階段沒有火（沒有對應的鍵）；起始警戒 −10"
+  },
+  {
+   "commission": "fx_monroe_c_fourth",
+   "link": "corridor_held",
+   "effect": {
+    "stage": 4,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 1512 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 4 階段少一名回收員"
+  },
+  {
+   "commission": "fx_viv_c_master",
+   "link": "tape_located",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 1847 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段的現實不必探索"
+  },
+  {
+   "commission": "pth_pilot_c_takeoff",
+   "link": "route_planned",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 737 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索"
+  },
+  {
+   "commission": "pth_pilot_c_takeoff",
+   "link": "route_dark",
+   "effect": {
+    "stage": 3,
+    "foes_minus": 1,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 737 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 3 階段少一名看貨人、警戒的上漲減半（降起始警戒 −10）"
+  },
+  {
+   "commission": "pth_pilot_c_takeoff",
+   "link": "city_watching",
+   "effect": {
+    "stage": 2,
+    "foes_minus": 1,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 737 行（連動一覽）",
+   "reason": "護送模板（COMMISSION_TEMPLATES 第 431 行）：第 2 階段對方不敢動手；少一個敵人、警戒 −10"
+  },
+  {
+   "commission": "pth_pilot_c_takeoff",
+   "link": "trail_lost",
+   "effect": {
+    "stage": 5,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 737 行（連動一覽）",
+   "reason": "連動一覽：減壓，第 5 階段預算 −2（第 5 段兩個雜兵，至少留一個，減一個）"
+  },
+  {
+   "commission": "pth_pilot_c_takeoff",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 737 行（連動一覽）",
+   "reason": "連動一覽：警戒 60 的增援去了錯的殘骸，沒寫段；接上的下一段降起始警戒"
+  },
+  {
+   "commission": "pth_pilot_c_takeoff",
+   "link": "crow_weld",
+   "effect": {
+    "stage": 5,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 737 行（連動一覽）",
+   "reason": "連動一覽：開路，老鴉的弱點（借破壞模板的 weak_point，引擎沒有）；起飛那一段（第 5 段）少一個敵人"
+  },
+  {
+   "commission": "rg_justice_c_bring",
+   "link": "located",
+   "effect": {
+    "stage": 2,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 5904 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 2 階段不必探索"
+  },
+  {
+   "commission": "rg_justice_c_bring",
+   "link": "lured_offline",
+   "effect": {
+    "stage": 2,
+    "foes_minus": 1
+   },
+   "doc": "docs/content/QUESTS.md 第 5904 行（連動一覽）",
+   "reason": "連動一覽只寫「減壓」（第 4 階段傳播範圍 −1 格那句對不上這件的段數）；引到離線處讓下一段（第 2 段）守衛少一個"
+  },
+  {
+   "commission": "rg_justice_c_bring",
+   "link": "cornered",
+   "effect": {
+    "stage": 3,
+    "skip_explore": true
+   },
+   "doc": "docs/content/QUESTS.md 第 5904 行（連動一覽）",
+   "reason": "連動一覽：代勞，第 3 階段不必探索"
+  },
+  {
+   "commission": "rg_justice_c_bring",
+   "link": "suppress_delayed",
+   "effect": {
+    "stage": 3,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 5904 行（連動一覽）",
+   "reason": "連動一覽：鎮溺隊不來或晚到（沒有對應的鍵）；下一段（第 3 段）降起始警戒"
+  },
+  {
+   "commission": "rg_paladin_c_bathhouse",
+   "link": "beacon_down",
+   "effect": {
+    "stage": 4,
+    "alert_start": -10
+   },
+   "doc": "docs/content/QUESTS.md 第 5776 行（連動一覽）",
+   "reason": "連動一覽：封鎖晚兩回合（沒有回合的鍵）；守的那一段（第 4 段）降起始警戒"
+  },
+  {
+   "commission": "rg_paladin_c_bathhouse",
+   "link": "decoy_signal",
+   "effect": {
+    "stage": 4,
+    "alert_frozen": true
+   },
+   "doc": "docs/content/QUESTS.md 第 5776 行（連動一覽）",
+   "reason": "連動一覽：第一班補員不來；守的那一段（第 4 段）警戒不漲，就不會再叫來補員"
+  }
+ ]
+}
