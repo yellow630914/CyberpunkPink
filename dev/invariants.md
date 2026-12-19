@@ -5710,7 +5710,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4233 | 0kx-B：**正式包的活尾用在對方身上之後，被掛的人的座位有尾部位、尾的敏感 +10，放的人沒有；資料沒有感載負載（每回合 +0 是設計）**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0kx-b.test.ts`。 |
 | 4234 | 0kx-B：**胸針鏡頭戴著時素材品質的上限 = min（3 ＋ 1，鏡頭等級）：IV 級鏡頭 3 變 4，I 級鏡頭仍是 1**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
 | 4235 | 0kx-B：**物品有說明、而效果的數值鍵沒有名字時，詳情不列那一行（不露 `footage_cap`），也不寫「沒有額外的效果」；有名字的照列；沒有說明的物品不吞**。 | 0kx-B；dev/work/0kx-B.md | `ui/tests/fix/0kx-b-effect-names.test.ts`。 |
-| 4236 | 0kx-B：**快駭程式在構裝槽與候選上寫的等級是照這副甲板會跑的那一級（不是它有的最高級）；商品帶程式的說明、標最低級**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
+| 4236 | 0kx-B：**快駭程式在構裝槽與候選上寫的等級是照這副甲板會跑的那一級（不是它有的最高級）；商品帶程式的說明、標最低級**。；另看主控的樹階（`master_tier`：1→I、2→II、3→III、4～5→IV，取低；不變式 4287） | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
 | 4237 | 0kx-B：**正式包玩家看得到的文字沒有「使用者 20xx」「控制版已刪」「工單 0x」「0xx-N 接」這類開發備註**（設計備註欄除外）。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`、`tools/import/tests/test_0kx_b.py`。 |
 | 4238 | 0kx-B：**有期限的義體鎖（臨檢、合約逾期）讓腦裡的甲板失效時，內海面的原因寫「暫時鎖住、約 N 小時後解開」，不寫授權鎖；沒有期限的才是授權鎖**。 | 0kx-B；dev/work/0kx-B.md | `engine/tests/features/0ke-c.test.ts`（有期限的鎖寫暫時鎖住；授權鎖照舊）。 |
 | 4239 | 0kx-B：**掃橋的事件留下的素材紀錄標題用掃橋的名字，不露 `scan_<點>`**。 | 0kx-B；dev/work/0kx-B.md | `0kx-b.test.ts`。 |
@@ -5761,3 +5761,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4284 | 0lc-D：副本店裡的右欄提示，只在顧店的人在「附近的人」的展開欄（身上有事可做）時才叫玩家點他；沒有功能的人（靜室的醫師、劇場的售票口）只寫他就在旁邊。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
 | 4285 | 0lc-D：任務設計師按「放進編輯器」遇到未存的新一筆時，「還沒存，要丟掉嗎」的確認出現就捲到畫面中央。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
 | 4286 | 0lc-D：存檔框、設定、標題畫面的副標題／名字讀引擎的主角名，讀檔後跟著換局。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4287 | 0lc-C：構裝槽與候選上的快駭程式等級 = 程式有的最高一級，且不超過主控的樹階對照的等級與甲板的等級；兩者都比它最低的一級低時寫最低的一級（新角色：標記 I、迴圈攝影機 I、白噪 II）。 | 0lc-C；dev/work/0lc-c.md | `engine/tests/features/0lc-c.test.ts`。 |
+| 4288 | 0lc-C：橋的敏感度說明寫出「沉溺 `sink_bonus_at` 以上上限再多一檔」，不只寫深檔要 40、全檔要 70。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |
+| 4289 | 0lc-C：過礁最後一段的戰鬥以 `jack_out` 或 `fled` 結束時，這一趟過礁中止（`passage` 清掉、活動 reef 不在、人還在潛入裡、可重開過礁）；不再卡在 `passage.fin`。 | 0lc-C；dev/work/0lc-c.md | `engine/tests/features/M6-wreck.whitebox.test.ts`。 |
+| 4290 | 0lc-C：敵人構裝（id 只是 c1、c2 的自帶構裝）的破損、修好、帶著重創的紀錄與網內單位面板的破損清單用構裝的名字（沒有名字用武器種類名），不露 id。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |
+| 4291 | 0lc-C：迷宮館報名（這一組不發館方甲板）的甲板句照實寫：全隊用潛入時租的甲板寫「用潛入時租的甲板」，一部分人租的點名，沒有人租才寫「用自己的甲板」。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |

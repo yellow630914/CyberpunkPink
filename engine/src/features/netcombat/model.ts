@@ -443,6 +443,20 @@ export interface ConstructInfo extends ContentEntry, ModTier {
 
 export const constructEntry = (k: Pick<Kernel, 'content'>, id: string): ConstructInfo | undefined => (k.content.hasKind(CONSTRUCT_KIND) ? k.content.get<ConstructInfo>(CONSTRUCT_KIND, id) : undefined)
 
+/**
+ * 一件構裝在給玩家看的句子裡叫什麼：內容裡有就用內容的名字；沒有（敵人自帶的構裝：id 只是 c1、c2）用單位手上同 id 的武器構裝的名字
+ * （資料沒寫名字時，建單位那一步已經補成武器種類的名字）；再沒有用它的種類名。不寫 id（0lc-C：紀錄與 AI 正文不露「c1」）。
+ */
+export function constructNameOf(k: Pick<Kernel, 'content'>, u: BattleUnit | undefined, id: string): string {
+  const known = constructEntry(k, id)?.name
+  if (known) return known
+  const weapon = u?.weapons.find((w) => w.id === id)?.name
+  if (weapon) return weapon
+  const cls = u ? constructsOf(k, u).find((c) => c.id === id)?.class : undefined
+  const kind = cls && k.content.hasKind('weapon_class') ? k.content.get<ContentEntry & { name?: unknown }>('weapon_class', cls)?.name : undefined
+  return typeof kind === 'string' && kind ? kind : '武器'
+}
+
 /** 單位身上裝著的構裝（unit.ext.deck.constructs；沒有甲板資料是空的）。class 沒寫的照內容補。 */
 export function constructsOf(k: Pick<Kernel, 'content'>, u: BattleUnit): Array<{ id: string; class: string; grade: number }> {
   const d = u.ext.deck

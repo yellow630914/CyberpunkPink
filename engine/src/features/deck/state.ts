@@ -6,7 +6,7 @@
 import type { ContentEntry, GameState, ItemEntry, Kernel } from '../../core'
 import { countItem, findByUid, isRecord } from '../../core'
 import type { ConstructEntry, DeckEntry, DeckRules, DeckSource, ScriptEntry } from './model'
-import { BODY_SLOTS, CONSTRUCT_KIND, DECK_KIND, SCRIPT_TAG, QUICKHACK_KIND, SKIN_KIND, deckRules, extOf } from './model'
+import { BODY_SLOTS, CONSTRUCT_KIND, DECK_KIND, MASTER_TIER_STAT, SCRIPT_TAG, QUICKHACK_KIND, SKIN_KIND, deckRules, extOf } from './model'
 
 export type PieceKind = 'construct' | 'quickhack'
 
@@ -18,7 +18,7 @@ export interface Piece {
   name: string
   /** 構裝的種類（快駭程式沒有） */
   class?: string
-  /** 資料上的等級（快駭程式是它有的最高一級） */
+  /** 資料上的等級（快駭程式是照這個人的主控與甲板會跑的那一級；見 describePiece） */
   grade: number
   /** 實際照哪一級算（資料不夾等級時就是 grade；快駭程式的實際等級由 features/hack 依甲板與主控決定，這裡寫甲板的等級夾過的數字） */
   runsAt: number
@@ -146,8 +146,21 @@ export function pieceKind(k: Pick<Kernel, 'content'>, id: string): PieceKind | n
 /** 構裝等級實際照幾級算：資料可以要求夾在甲板的等級（規則 cap_construct_grade）。 */
 export const constructRunsAt = (rules: DeckRules, grade: number, deckGrade: number): number => (rules.cap_construct_grade ? Math.min(grade, deckGrade) : grade)
 
-/** 描述一件東西（背包裡有沒有不看）：給 deckView 與生效的清單用。找不到內容回傳 null。 */
-export function describePiece(k: Pick<Kernel, 'content'>, id: string, deckGrade: number, rules: DeckRules): Piece | null {
+/**
+ * 這個人的主控讓他最多跑到快駭程式的幾級（1～4）：樹階 1→I、2→II、3→III、4～5→IV（ITEMS 11.9 節；和 features/hack 的 levelOfTier 同一個對照，功能之間不能互相 import）。
+ * 樹階讀衍生數值 master_tier（技能的功能定義）；沒有人定義、或不是角色，回 undefined：不加這一道限制。主控的樹階 0（還沒裝招牌）當 1 級。
+ */
+export function hackLevelOf(k: Pick<Kernel, 'stats'>, state: GameState, actor: string): number | undefined {
+  if (!state.actors[actor] || !k.stats.hasStat(MASTER_TIER_STAT)) return undefined
+  const tier = k.stats.stat(state, actor, MASTER_TIER_STAT)
+  return Math.min(4, Math.max(1, Number.isFinite(tier) ? Math.floor(tier) : 1))
+}
+
+/**
+ * 描述一件東西（背包裡有沒有不看）：給 deckView 與生效的清單用。找不到內容回傳 null。
+ * hackLevel 是持有人的主控最多跑幾級（hackLevelOf；快駭程式用，沒給就只看甲板）。
+ */
+export function describePiece(k: Pick<Kernel, 'content'>, id: string, deckGrade: number, rules: DeckRules, hackLevel?: number): Piece | null {
   const kind = pieceKind(k, id)
   if (kind === 'construct') {
     const e = k.content.require<ConstructEntry>(CONSTRUCT_KIND, id)
@@ -156,10 +169,12 @@ export function describePiece(k: Pick<Kernel, 'content'>, id: string, deckGrade:
   if (kind === 'quickhack') {
     const e = k.content.require<ContentEntry & { name?: unknown; grades?: unknown }>(QUICKHACK_KIND, id)
     const grades = Array.isArray(e.grades) ? e.grades.filter((g): g is number => typeof g === 'number') : []
-    // 快駭程式一個 id 一疊，跑幾級看主控的樹階與甲板：構裝槽、候選上寫的等級是「照這副甲板會跑幾級」（有的最高一級、不超過甲板；甲板比它最低的一級還低就寫最低的一級），
-    // 不是它有的最高一級（以前寫成最高級：買的 I 級、槽裡寫 4 級；0kx-B）
+    // 快駭程式一個 id 一疊，戰鬥裡跑幾級是「主控的樹階對照的等級」與「甲板的等級」取低的、再取程式有的最高一級（features/hack 的 gradeFor）：
+    // 構裝槽、候選上寫的等級照同一個算法（它有的最高一級、不超過兩者；兩者比它最低的一級還低就寫最低的一級），不是它有的最高一級，也不只看甲板
+    // （以前寫成最高級：買的 I 級、槽裡寫 4 級，0kx-B；之後只看甲板：甲板 IV 、主控才 I 級時仍寫 4 級，0lc-C）
     const low = grades.length ? Math.min(...grades) : 1
-    const fit = grades.filter((g) => g <= deckGrade)
+    const cap = Math.min(deckGrade, hackLevel ?? Number.POSITIVE_INFINITY)
+    const fit = grades.filter((g) => g <= cap)
     const at = fit.length ? Math.max(...fit) : low
     return { id, kind, name: typeof e.name === 'string' ? e.name : id, grade: at, runsAt: at, size: 1 }
   }
@@ -193,15 +208,16 @@ const stat = (k: Pick<Kernel, 'stats'>, state: GameState, actor: string, id: str
  * 槽裡實際生效的東西（照順序累加，放不下就停）。沒有甲板時沒有槽。
  * kit 有寫（館方借的比賽版，0ct）：算的是這幾件、不看背包；沒寫是自己的 slots（要背包裡有）。
  */
-export function activeSlots(k: Pick<Kernel, 'content'>, state: GameState, actor: string, capacity: number, deckGrade: number, skip: ReadonlySet<string> = new Set(), kit?: readonly string[]): { equipped: Piece[]; inactive: string[]; used: number } {
+export function activeSlots(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, actor: string, capacity: number, deckGrade: number, skip: ReadonlySet<string> = new Set(), kit?: readonly string[]): { equipped: Piece[]; inactive: string[]; used: number } {
   const rules = deckRules(k)
+  const hackLevel = hackLevelOf(k, state, actor)
   const equipped: Piece[] = []
   const inactive: string[] = []
   let used = 0
   let full = false
   for (const id of kit ?? extOf(state, actor).slots) {
     if (skip.has(id)) continue
-    const piece = kit || held(state, id) ? describePiece(k, id, deckGrade, rules) : null
+    const piece = kit || held(state, id) ? describePiece(k, id, deckGrade, rules, hackLevel) : null
     if (!piece) {
       inactive.push(id)
       continue

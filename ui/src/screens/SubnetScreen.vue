@@ -281,7 +281,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <p v-if="view.controls.length" class="note">接管了：{{ view.controls.map(c => c.name ?? c.id).join('、') }}</p>
         </section>
         <section class="panel cut pad" data-party>
-          <p class="h">你們的化身<Hint>每個隊員自己的感載與餘韻；同步檔位的上限由同步技能與敏感度決定（內海戰鬥裡換檔）。</Hint></p>
+          <p class="h">你們的化身<Hint>每個隊員自己的感載與餘韻；同步檔位的上限由同步技能與敏感度決定，沉溺高（迷醉）再多一檔（內海戰鬥裡換檔）。</Hint></p>
           <div v-for="m in party" :key="m.id" class="mem" :data-member="m.id">
             <div class="mn"><b>{{ m.name }}</b><span v-if="m.me" class="tag">你</span><span class="tag" title="同步檔位的上限">同步上限：{{ m.syncCap }}</span><span v-if="m.afterglow" class="tag warn">餘韻 {{ m.afterglow }}</span></div>
             <TrackBar label="感載" :value="m.load[0]" :max="m.load[1]" color="var(--load)" striped />
