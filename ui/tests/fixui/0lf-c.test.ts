@@ -37,9 +37,10 @@ describe('0lf-C 1：錄影鈕的提示（會跟著狀態換字的 title）切回
 })
 
 describe('0lf-C 3～5 介面（原始碼）', () => {
-  it('4330 誘惑成功的確認框除了摘要，還畫那一次互動的正文（LogLiveText，存好的與即時的都讀引擎）', () => {
+  it('4330 誘惑成功的確認框除了摘要與擲骰，帶著那一次互動判定的思考（0lh-D：進場景時不寫正文，改留思考；實際流程見 0lh-d.test.ts）', () => {
     expect(sceneBefore).toContain('reportId: prev.id')
-    expect(sceneConfirm).toMatch(/<LogLiveText :report-id="before\.reportId" show-text \/>/)
+    expect(sceneConfirm).toContain('data-gate-before-thinking')
+    expect(sceneConfirm).not.toContain('LogLiveText')
   })
   it('4331 關係頁：在隊上的人寫和你同行，不寫引擎位置表上的地點', () => {
     expect(relations).toMatch(/roster\(\)\.members\.some\(\(m\) => m\.id === sel\.value!\.id && m\.in_party\)\) return '和你同行（在隊上）'/)

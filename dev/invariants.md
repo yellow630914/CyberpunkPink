@@ -5804,7 +5804,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4327 | 0lf-A：走到（reach）與動手的檢定（check）只算站上 ★：站在 ★ 旁邊一格不算做完、動手的檢定還按不了（「要先走到…才能動手。」）；站上去才做完或能動手。 | 0lf-A；dev/work/0lf-a.md | 同上。 |
 | 4328 | 0lf-C：簡體時會跟著狀態換字的提示（例：錄影鈕的 title）切回繁體後是目前的繁體原文。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4329 | 0lf-C：介面轉簡體的屬性有「簡體整句 → 原文」對照表；節點的記錄掉了時，切回繁體照表換回去（只收屬性、上限 5000 筆、切回繁體時清掉）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
-| 4330 | 0lf-C：誘惑（或交易）成功進成人場景的確認框，除了一行摘要與擲骰，還畫那一次互動的完整正文（存好的與即時的都有，用 LogLiveText）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
+| 4330 | 0lf-C／0lh-D：誘惑（或交易）成功進成人場景的確認框，除了一行摘要與擲骰，帶著那一次互動判定的思考（進場景時不寫正文，所以不畫正文區）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4331 | 0lf-C：關係頁：在隊上的人寫「和你同行（在隊上）」，不寫位置表上的地點（名冊 0kx-C 已是同一規則）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4332 | 0lf-C：任務失敗的原因給玩家看中文：連線類（network、timeout、rate_limit、overloaded、refusal、cancel、bad_request）換成一句中文，不露英文技術訊息與網域；格式、驗證不過的照原本每一條。問做法的原因行不再寫「沒過檢查」。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
 | 4333 | 0lf-C：戰鬥與內海戰鬥的動作句（換武器、換彈、監視、投降、用道具、回填、使用構裝）敵方單位一律帶「敵・」（unitTag）。 | 0lf-C；dev/work/0lf-c.md | `engine/tests/features/0lf-c.test.ts`、`ui/tests/fixui/0lf-c.test.ts` |
@@ -5823,3 +5823,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4346 | 0lh-C-4：戰後重創紀錄：記 `dice`（沒有構裝可以破損時傷害骰少 1 顆）的寫「傷害骰少 N 顆」，不再當成構裝查名字而寫成「構裝「武器」破損」；構裝與傷害骰一起時合成一句 | r44 錯誤 6 | 同上 |
 | 4347 | 0lh-C-5：館方借的比賽版（`actor.ext.deck.kit`）重創：紀錄寫「打完收回，不用你修」、不記進要帶回現實的重創（不加 `net_broken`、戰後沒有「重創：」那一行）；自己的構裝照舊 | r44「比賽版是打完收回的」 | 同上 |
 | 4348 | 0lh-C-6：迷宮館新手組（正式包）借的構裝全部破損：能按的只剩結束回合、拔線、投降、換檔；第 1＋`DISARM_LIMIT` 輪視同投降，迷宮館照熔斷結算；戰鬥打完時鐘沒動（戰鬥不花遊戲時間，規格） | r44「時鐘停住」 | 同上 |
+| 4349 | 0lh-D：誘惑成功、scene_gate 決定進場景時，確認框的 before 區塊有摺起來的「判定的思考」（`details`，內容是報告 `narration.thinking.judge` 原文：判斷成不成功與要不要進場景兩段各自標名；只有一段不標名）；AI 關著或沒有思考時整塊不出現。日誌展開的思考（LogArchiveRow、LogLiveText）判定那段同樣照【步驟名】分段各自一個框，不會有一段被另一段擠到看不見 | r44 錯 3 | `ui/tests/fixui/0lh-d.test.ts` |
