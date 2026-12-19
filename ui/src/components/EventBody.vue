@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { Report } from '@engine/src'
 import ScanDialog from '../dialogs/ScanDialog.vue'
 import LogLiveText from './LogLiveText.vue'
+import { useReportText } from '../lib/useReportText'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { EngineLogEntry } from '../lib/engineView'
@@ -31,8 +32,8 @@ const bodyText = computed(() => (openLive.value && openLive.value.text !== '' ? 
 /** 開頭是 AI 寫的才不經介面轉字；模板的開頭是遊戲內容，簡體介面照轉（0kx-C） */
 const bodyIsAi = computed(() => (openLive.value !== null && openLive.value.text !== '') || e.event.openText() !== null)
 /** 結果卡那一份報告有即時正文且已經有字：用它換掉摘要 */
-const resultLive = computed(() => (result.value ? e.liveOf(result.value.id) : null))
-const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
+// 0kz：結果卡是選完那一刻做的快照（prose 是當時的摘要）；字寫完存進報告後讀存好的那一份，不退回快照的摘要
+const resultHasLive = useReportText(() => result.value?.id).has
 const why = computed(() => e.judgeWhy)
 
 /** 這一步提交的報告裡的事件那一份（擲骰與結果）轉成要顯示的卡 */

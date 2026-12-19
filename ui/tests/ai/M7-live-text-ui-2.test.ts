@@ -226,7 +226,9 @@ describe('不變式 1965：事件視窗判定中灰掉並寫原因；事件的�
     hold.release()
     await vi.waitFor(() => expect(e.liveOf(rep.id)).toBeNull())
     const done = await render(pinia, EventBody, { result: logEntryOf(e.state.reports.find((x) => x.id === rep.id)!) })
-    expect(done).not.toContain('data-live-prose')
+    // 0kz：寫完之後正文還在（改由 LogLiveText 讀存好的那一份畫，data-live-kept）；不再有停止鈕，結果卡的摘要快照不再畫
+    expect(done).toContain('data-live-kept')
+    expect(done).not.toContain('data-live-stop')
     expect(done).toContain(PROSE.slice(0, 10))
   })
 })
@@ -280,7 +282,13 @@ describe('不變式 1965（任務視窗）：判定中選項灰掉並寫原因�
     for (const t of res.texts) expect(html).not.toContain(`>${t}<`) // 結算的原句讓位給寫到的字
     e.liveTexts = []
     const plain = await render(pinia, QuestDialog)
-    for (const t of res.texts) expect(plain).toContain(t)
+    // 0kz：寫完之後即時正文被收掉、字存進報告：結果卡讀存好的那一份（以前退回結算句，正文從視窗消失）；報告沒有存好的正文時才是結算句
+    const saved = e.textOf(res.report)
+    if (saved) {
+      expect(plain).toContain(saved.split(/\n+/)[0]!)
+      expect(plain).toContain('data-live-kept')
+      for (const t of res.texts) expect(plain).not.toContain(`>${t}<`)
+    } else for (const t of res.texts) expect(plain).toContain(t)
   })
 })
 
@@ -541,7 +549,12 @@ describe('不變式 2021：正文邊寫邊顯示（LogLiveText 的 showText）�
     expect(await render(pinia, LogLiveText, { reportId: id })).not.toContain('data-live-prose') // 紀錄用 LogView 自己畫，這裡不重複
     hold.release()
     await vi.waitFor(() => expect(e.liveOf(id)).toBeNull())
-    expect(await render(pinia, LogLiveText, { reportId: id, showText: true })).not.toContain('data-live-prose')
+    // 0kz：寫好之後 showText 照樣畫存好的完整正文（不再消失）；liveOnly（外面自己畫存好的）才不畫
+    expect(await render(pinia, LogLiveText, { reportId: id, showText: true, liveOnly: true })).not.toContain('data-live-prose')
+    const kept = await render(pinia, LogLiveText, { reportId: id, showText: true })
+    expect(kept).toContain('data-live-kept')
+    expect(kept).toContain(PROSE)
+    expect(kept).not.toContain('data-live-stop')
     expect(e.textOf(id)).toBe(PROSE)
   })
 

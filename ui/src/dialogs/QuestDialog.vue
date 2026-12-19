@@ -9,6 +9,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import LogLiveText from '../components/LogLiveText.vue'
+import { useReportText } from '../lib/useReportText'
 import { useEngine } from '../stores/engine'
 import { waitingOnAi } from '../lib/aiWait'
 import { useUi } from '../stores/ui'
@@ -33,8 +34,8 @@ const why = computed(() => eng.judgeWhy)
 // 0ko：結果卡已經出來（字寫在視窗裡）之後，後面再跑的判定不收起視窗，字留在畫面上
 const waiting = computed(() => waitingOnAi(eng.judging) && mode.value !== 'result')
 /** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
-const resultLive = computed(() => (result.value ? eng.liveOf(result.value.report) : null))
-const resultHasLive = computed(() => !!resultLive.value && resultLive.value.text !== '')
+// 0kz：寫完之後即時正文被收掉、字存進報告：讀存好的那一份（useReportText），結果卡不會在寫完那一刻退回結算句
+const resultHasLive = useReportText(() => result.value?.report).has
 
 // 結果卡能關：記下關掉的是哪一筆
 const closedResult = ref(0)

@@ -226,7 +226,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
         </section>
         <section class="panel cut bt-logp">
           <p class="h">戰鬥紀錄</p>
-          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose) && !engine.liveOf(l.prose)?.text" class="bt-prose" data-round-prose data-no-convert>{{ proseOf(l.prose) }}</p><LogLiveText v-if="proseOn" :report-id="l.prose" show-text class="bt-prose" data-round-live data-no-convert /></template><p v-else :class="l.c" :data-beat-icon="l.i" :data-beat-kind="l.k" :data-turn-start="l.ts" :data-guard-from="l.gd?.from" :data-guard-to="l.gd?.to"><b v-if="l.k" class="bt-tb" data-beat-label>{{ l.kn }}</b><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
+          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose) && !engine.liveOf(l.prose)?.text" class="bt-prose" data-round-prose data-no-convert>{{ proseOf(l.prose) }}</p><LogLiveText v-if="proseOn" :report-id="l.prose" show-text live-only class="bt-prose" data-round-live data-no-convert /></template><p v-else :class="l.c" :data-beat-icon="l.i" :data-beat-kind="l.k" :data-turn-start="l.ts" :data-guard-from="l.gd?.from" :data-guard-to="l.gd?.to"><b v-if="l.k" class="bt-tb" data-beat-label>{{ l.kn }}</b><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
         </section>
       </div>
       <LiveLayer />

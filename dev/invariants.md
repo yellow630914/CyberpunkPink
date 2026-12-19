@@ -2654,7 +2654,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1968 | **輿論戰**：出牌與手牌判定中灰掉並寫原因，不判定時照引擎的原因 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 1969 | **判定鎖（`judgeLock`）**：判定連續 250ms 後把普通按鈕標 `aria-disabled`、捕獲階段擋點擊並吐司原因；`data-judge-free` 等免鎖；停止判定後全部還原 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2020 | **判定卡進視野**：`judgingScrollKey` 以 `status|current|failed` 為鍵，變了才捲進視野，思考框跟著捲到底 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
-| 2021 | **`LogLiveText showText`**：自己畫寫到的字（最後一段帶游標），寫作中的思考框跟著捲到底、使用者往上翻不拉回 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
+| 2021 | **`LogLiveText showText`**：自己畫寫到的字（最後一段帶游標），寫完改畫存好的完整正文（0kz 不變式 4258），寫作中的思考框跟著捲到底、使用者往上翻不拉回 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2022 | **Gemini 非串流**：`stream:false` 走一次回應（假網路回應），文字、思考、結束原因、拒絕類別都照進事件 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2023 | **原因條 `JudgeNote`**：判定中顯示引擎那一句（`role=status`、免鎖），不判定不畫；`App` 只在主畫面以外或有對話框時放 | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
 | 2024 | **免鎖是明說的**：`ReasonButton free` 只給不送行動的畫面；對話框標頭、狀態列、工具列、手機分頁列、地圖、判定卡、正文操作、原因條都標 `data-judge-free` | dev/work/M7-live-text-ui-2.md | `ui/tests/ai/M7-live-text-ui-2.test.ts` |
@@ -5732,3 +5732,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4255 | 0kx-C：戰敗與戰鬥結算的地點標籤沒有副本時用核心的 `report.where` 答案。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4256 | 0kx-C：感載飄字負數寫「−N」、正數「+N」，不出現「+-N」。 | 0kx-C；dev/work/0kx-C.md | `ui/tests/fixui/0kx-c.test.ts` |
 | 4257 | 0ky-A：**正式包戰敗事件 `df_arrest_hizakura` 第二段的收下禮物／簽契約／付罰金、`df_polluted_blacklace` 與 `df_polluted_deep` 第二段的三個選項、`df_lab_sanatorium` 第二段的四個選項、`df_exam_guestroom` 的「起床」，每一格結果都帶 `time 6`；劫囚、各事件第一段與 `df_duel_hiiragi` 不帶**。 | 0ky-A；dev/work/0ky-A.md | `tools/import/tests/test_0ky_a.py`、`engine/tests/features/0ky-a-defeat-time.test.ts`。（改到 4245：`df_arrest_hizakura` 的 time 由兩個 6 變四個 6，`0kx-a-defeat.test.ts` 的斷言同步改成 `[6, 6, 6, 6]`；其他 time 數字不變。） |
+| 4258 | 0kz：串流正文寫完之後，顯示它的視窗仍畫完整正文：即時正文被收掉、字存進報告的 narration 時，LogLiveText（show-text）、任務結果卡、事件結果卡、戰利品、略過場景的結果改畫存好的那一份，不退回結算句或摘要；寫作中、寫完、停掉、重寫、沒寫成、被收回各狀態都有對的畫面。自己另外畫存好正文的畫面（成人戰報、戰敗開頭、戰鬥回合小段）用 live-only，不重複。 | 0kz；dev/work/0kz.md | `ui/tests/fixui/0kz-live-text-stays.test.ts` |
