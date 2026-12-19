@@ -460,6 +460,9 @@ describe('走路：站上節點算一個探索回合（N5）', () => {
     // 另外開一張現實的地圖站上去走一步
     const opened = openMap(g.k, g.state, 'map_real')
     commit(g, opened.changes)
+    // 0le-3：0la-A（DECISIONS 2026-12-19）起「拿取」只列 ext.take 寫的那一個 T；這裡的假 T1 要先寫進這張圖的 take，才測得到「explore 的 uses 照舊有」
+    const inst = g.state.maps.instances[opened.id]! as { ext?: Record<string, unknown> }
+    inst.ext = { ...(inst.ext ?? {}), take: 'T1' }
     const r = g.gridMove('east')
     expect(r.status).toBe('applied')
     expect(run(g)).toEqual(before)
