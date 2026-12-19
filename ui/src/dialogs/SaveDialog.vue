@@ -113,7 +113,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="讀檔與存檔" :sub="eng.hasCharacter ? `${g.character.name}・第 ${g.day} 天 ${g.timeLabel}` : '還沒有讀進來的局'" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="讀檔與存檔" :sub="eng.hasCharacter ? `${eng.pc?.name ?? g.character.name}・第 ${g.day} 天 ${g.timeLabel}` : '還沒有讀進來的局'" size="lg">
     <template #header><Tabs v-model="tab" :tabs="TABS" /></template>
     <section class="panel cut pad">
       <template v-if="tab === 'slots'">

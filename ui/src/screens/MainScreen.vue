@@ -380,7 +380,10 @@ const roomNote = computed<string | null>(() => {
   if (!w.value.room) return null
   const c = e.people.counter()
   if (!c) return null
-  return c.near ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點他。` : `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
+  // 點他有事可做（他在「附近的人」展開的那一欄）才叫玩家去點；靜室的醫師、劇場的售票口身上沒有功能（調校等在角色頁的「橋」），不叫人去點（0lc-D）
+  const hostActs = e.people.nearby().near.some(p => p.id === c.host.id)
+  if (c.near) return hostActs ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點他。` : `${c.host.name}就在旁邊。`
+  return `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
 })
 /**
  * 站在設施上卻沒有項目時寫什麼：引擎給的設施說明（w.facility.desc）優先；只是地標（沒有功能）寫「這裡只是地標：名字」，不寫成壞了；其餘照舊（0io）。

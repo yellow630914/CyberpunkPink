@@ -37,6 +37,8 @@ const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁
 watch(() => route.path, () => ui.closeAll(true)) // 指南留著，只能按它的按鈕關
 settings.apply()
+// 讀檔（快速讀檔也是）：上一局留下的事件結果框不帶到這一局（0lc-D）
+watch(() => eng.loadSeq, () => { ui.eventResult = null })
 
 // ---- 每週帳單（M2-ui-life）：引擎出了 bill.settle（跨過週一）就把帳單打開，bill.notice（週日晚上的提醒）顯示成通知 ----
 // 看的是「這一步提交新產生的報告」（store 的 feed），不是紀錄的最後幾份：報告 id 每一局從 r1 起算，讀檔也不該把舊的再觸發一次。

@@ -5754,3 +5754,10 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4277 | 0la-C：`tools/import/commission_maps.json` 列的每一段，正式包裡的現實面就是表上的圖與圖頁、和上一個現實段不是同一張圖頁；圖頁上有那一段需要的標記（每條分支的入口是 E、有遭遇時有守衛崗位 G、reach 目標標記在這張圖上，最後一段護送的終點是 X）。十件單圖護送（蜜糖會、女僕公會、野薔薇、千早、瑪拉、夢露、沈棠、拖車、第二劑、雅各）的每一個現實段都和前一個現實段不同圖頁。 | 0la-C；dev/work/0la-c.md | `engine/tests/data/0la-c-commission-maps.test.ts`。 |
 | 4278 | 0la-C：沒列在表上的段維持原樣：押金（fx_lian_c_1a）第 1 段在倉庫、第 2、3 段在小辦公室，上門的目標在 T2、收走的檢定在保險櫃 T1，門禁密碼的連動還指小辦公室的主管室。 | 0la-C；dev/work/0la-c.md | 同上。 |
 | 4279 | 0la-D：用類型生成的委託：相鄰兩個現實面的階段不落在同一張地圖的同一張圖頁。先換層（同一張地圖別層放得下的圖頁），沒有別層就換一張 fits 含這個類型的地圖，都換不了退回原來的（不報錯）；換上的圖頁一樣有入口、保全崗、（最後一個階段）決定性的目標標記；沒有撞到的委託和以前一模一樣，同一個種子永遠同一個結果。 | 0la-D；dev/work/0la-d.md | `engine/tests/features/0la-d-gen-place.test.ts`。 |
+| 4280 | 0lc-D：介面切回繁體時，畫面上轉過的文字與屬性（title、placeholder、aria-label、alt、data-label）全部換回原文：換回時直接走整個畫面、用原文記錄還原，不只靠「轉過的節點清單」（清單超過兩萬筆會清掉暫時不在畫面上的節點）。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4281 | 0lc-D：遭遇框（要先動手嗎）開著時，副本右欄的守衛卡不再放第二顆「先動手」；選項只在遭遇框裡。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4282 | 0lc-D：讀檔（含快速讀檔）時，委託頁留下的結算、分頁、放棄確認，與事件結果框都清掉。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4283 | 0lc-D：看過的指南不分有沒有一局、不分存檔：在哪裡按「知道了」都記在這個瀏覽器（localStorage），之後讀任何存檔、重新整理都不再跳，引擎還亮著紅點的順手標成看過。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4284 | 0lc-D：副本店裡的右欄提示，只在顧店的人在「附近的人」的展開欄（身上有事可做）時才叫玩家點他；沒有功能的人（靜室的醫師、劇場的售票口）只寫他就在旁邊。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4285 | 0lc-D：任務設計師按「放進編輯器」遇到未存的新一筆時，「還沒存，要丟掉嗎」的確認出現就捲到畫面中央。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4286 | 0lc-D：存檔框、設定、標題畫面的副標題／名字讀引擎的主角名，讀檔後跟著換局。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |

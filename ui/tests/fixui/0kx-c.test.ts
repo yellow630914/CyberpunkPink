@@ -74,9 +74,9 @@ describe('0kx-C 第 5 項：任務開頭的種類選單', () => {
 
 describe('0kx-C 第 6 項：標題畫面看過的指南記在瀏覽器', () => {
   it('沒有一局時按「知道了」記下，之後不再跳', () => {
-    expect(guidesSrc).toContain('cpp-guides-title-seen-v1')
-    expect(guidesSrc).toMatch(/if \(!eng\.hasCharacter\) \{ const done = titleSeen\(\)/)
-    expect(guidesSrc).toMatch(/if \(!eng\.hasCharacter\) rememberTitleSeen\(id\)/)
+    expect(guidesSrc).toContain('cpp-guides-title-seen-v1') // 舊的鍵還讀（0lc-D 起新鍵是 cpp-guides-seen-v1）
+    expect(guidesSrc).toMatch(/const done = seenSet\(\)/)
+    expect(guidesSrc).toMatch(/function markSeen\(id: string\) \{ rememberSeen\(id\)/)
   })
 })
 

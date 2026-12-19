@@ -23,6 +23,8 @@ const doors = computed(() => lockedNear(grid.value).map(at => e.commission.door(
 const master = computed(() => e.commission.master())
 const cameras = computed(() => (grid.value ? e.commission.cameras() : []))
 const guards = computed(() => e.commission.guards())
+/** 遭遇框（「要先動手嗎」之類）開著：選項都在框裡，守衛卡不再放第二顆灰掉的「先動手」（0lc-D） */
+const contactOpen = computed(() => !!e.commission.contact())
 // ---- 現在做完的話（RunTab 搬來）：預估評價與每一項加減、歷練點、路線留下的後果、街頭信譽的預告；數字全是引擎的 close、repGainOf ----
 const job = computed(() => (v.value ? e.fixer.jobs().find(j => j.commission.id === v.value!.id) ?? null : null))
 const ratingParts = computed(() => (v.value ? ratingPartRows(v.value.close.parts) : []))
@@ -90,7 +92,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
         <div v-for="m in g.members" :key="m.post" class="mem" data-guard-member :data-post="m.post">
           <span>{{ m.patrol ? '巡邏' : '站崗' }}<template v-if="m.count > 1">×{{ m.count }}</template><template v-if="m.gone">・倒下了</template><template v-else-if="m.patrol && m.nextZone">・往{{ m.nextZone }}走</template></span>
           <span v-if="!m.gone && m.seesYou" class="tag warn-t" data-sees-you>看到你了</span>
-          <ReasonButton v-if="!m.gone" sm :reason="m.ask" data-ask-guard @go="act(() => e.commission.askGuard(m.post))">先動手</ReasonButton>
+          <ReasonButton v-if="!m.gone && !contactOpen" sm :reason="m.ask" data-ask-guard @go="act(() => e.commission.askGuard(m.post))">先動手</ReasonButton>
         </div>
       </div>
     </section>

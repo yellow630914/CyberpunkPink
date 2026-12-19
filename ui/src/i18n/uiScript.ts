@@ -43,7 +43,7 @@ export function toSimplifiedUi(text: string): string {
   return /[\u3400-\u9fff\uf900-\ufaff]/.test(text) ? toHans(fixChainChar(text)) : text
 }
 
-const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'] as const
+const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-label'] as const // data-label：用 CSS attr() 畫在畫面上的文字（用量表窄版，0lc-D）
 /** 不轉的地方：玩家輸入的值、提示詞與原始資料（pre）、AI 寫的正文（data-no-convert）、程式碼 */
 const SKIP = 'textarea, pre, script, style, code, [contenteditable], [data-no-convert]'
 
@@ -61,7 +61,7 @@ let nativeDialogs: { alert: typeof window.alert; confirm: typeof window.confirm;
 /** 記下轉過的節點（切回繁體時用）；不在畫面上的定期清掉 */
 function track(n: Node) {
   tracked.add(new WeakRef(n))
-  if (tracked.size > 20000) for (const r of tracked) if (!r.deref()?.isConnected) tracked.delete(r)
+  if (tracked.size > 20000) for (const r of tracked) if (!r.deref()) tracked.delete(r)
 }
 
 function skipped(el: Element | null): boolean {
@@ -151,17 +151,19 @@ function stop() {
   if (nativeDialogs) Object.assign(window, nativeDialogs)
   nativeDialogs = null
   // 還在畫面上、而且還是轉換後樣子的，換回原文（被程式改過的就是新的原文，不用動）
-  for (const ref of tracked) {
-    const n = ref.deref()
-    if (!n) continue
+  const restore = (n: Node) => {
     if (n.nodeType === Node.TEXT_NODE) {
       const t = textOriginal.get(n as Text)
       if (t && n.nodeValue === t.conv) n.nodeValue = t.orig
-    } else {
+    } else if (n.nodeType === Node.ELEMENT_NODE) {
       const el = n as Element
       for (const [a, v] of Object.entries(attrOriginal.get(el) ?? {})) if (el.getAttribute(a) === v.conv) el.setAttribute(a, v.orig)
     }
   }
+  for (const ref of tracked) { const n = ref.deref(); if (n) restore(n) }
+  // 再走一遍整個畫面（0lc-D）：記下的清單超過兩萬筆會清掉「暫時不在畫面上」的節點，那些節點之後回到畫面就漏了（地圖、錄影鈕的提示切回繁體後仍是簡體）；原文記在 WeakMap 裡，直接走畫面最可靠
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) restore(n)
   tracked.clear()
   // 記錄也一起清掉（0kx-C）：留著的話，下一次切簡體時這些節點被當成「記過了」不再登記，之後切回繁體就換不回來（要重新整理才恢復）
   textOriginal = new WeakMap()
