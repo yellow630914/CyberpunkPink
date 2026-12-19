@@ -68,14 +68,35 @@ export function mainGuardText(k: NameKernel, def: Pick<CommissionEntry, 'target_
   return { name: isText(face?.encounter_name) ? face!.encounter_name! : dflt.name, why: isText(face?.encounter_why) ? face!.encounter_why! : dflt.why }
 }
 
-/** 崗位上下左右相鄰、站得上去的第一格（照上、右、下、左的順序）；一格都沒有是 null。代勞站的地方與沒有遭遇點時的 ★。 */
-export function standNear(sheet: Sheet, at: readonly [number, number]): [number, number] | null {
+/**
+ * 崗位上下左右相鄰、站得上去的格子（照上、右、下、左的順序）；一格都沒有是 null。代勞站的地方與沒有遭遇點時的 ★。
+ * 不給 o 時就是第一個站得上去的。給了 o（0lh-A）就挑「不是死角」的：
+ * 站守衛的格子（o.blocked）當作走不過去、上鎖的門當作打得開，從那一格走得到 o.goals 的格子（★）的優先，其次是走得到出入口（E、X、連接格），
+ * 兩者都沒有時取走得到的格子最多的一格；同分取順序在前的。（以前一律取第一個：押金第 2 段站到 (7,1)，四周是牆、掩體和守衛，選「繞過去」後守衛那一格還擋路，哪裡都去不了。）
+ */
+export function standNear(sheet: Sheet, at: readonly [number, number], o?: { blocked?: ReadonlyArray<readonly [number, number]>; goals?: ReadonlyArray<readonly [number, number]> }): [number, number] | null {
+  const cands: Array<[number, number]> = []
   for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
     const x = at[0] + dx
     const y = at[1] + dy
-    if (sheet.walkable(x, y)) return [x, y]
+    if (sheet.walkable(x, y)) cands.push([x, y])
   }
-  return null
+  if (!o || cands.length <= 1) return cands[0] ?? null
+  const key = (x: number, y: number): string => `${x},${y}`
+  const blocked = new Set((o.blocked ?? []).map(([x, y]) => key(x, y)))
+  const pass = (x: number, y: number): boolean => !blocked.has(key(x, y)) && (sheet.walkable(x, y) || !!sheet.traitsAt(x, y).locked)
+  const exits = [...(sheet.def.cells ?? []).filter((m) => m.mark === 'E' || m.mark === 'X').map((m) => m.at), ...(sheet.def.links ?? []).flatMap((l) => l.at)]
+  let best: [number, number] | null = null
+  let bestScore = -1
+  let bestSize = -1
+  for (const c of cands) {
+    const reach = sheet.reachable({ x: c[0], y: c[1] }, pass)
+    const score = ((o.goals ?? []).some(([x, y]) => reach.has(key(x, y))) ? 2 : 0) + (exits.some(([x, y]) => reach.has(key(x, y))) ? 1 : 0)
+    // 兩個都走不到的：取走得到的格子最多的
+    const size = score === 0 ? reach.size : 0
+    if (score > bestScore || (score === bestScore && size > bestSize)) { best = c; bestScore = score; bestSize = size }
+  }
+  return best
 }
 
 /** 這一個 G 照路線巡邏嗎（版面的 patrols 有寫它）。 */
