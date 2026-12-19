@@ -12,7 +12,7 @@ import type { FactionEntry } from '../../core/content/kinds'
 import { FACTION_DESC_FIELDS } from '../../core/content/desc'
 import { isRecord } from '../../core/util/sanitize'
 import { segmentOf } from '../../core/util/time'
-import { runPlaceOf } from '../../features/commission'
+import { runPlaceOf, runProgressOf } from '../../features/commission'
 import { insideOf } from '../../features/home'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
@@ -79,6 +79,28 @@ export function hereRunRow(k: Kernel, s: GameState): string | undefined {
   }
 }
 
+/**
+ * `here` 的委託進度那一行（0la-B；使用者 2026-12-19：分段委託的第二段正文像收尾了，可是後面還有一段）：
+ * 共幾段、現在第幾段、這一段的目標與做到哪、做完哪幾段、後面還剩哪幾段（段名）。只寫事實；不分現實、內海、輿論面，也含剛做完一段、下一段還沒開始的時候。沒有進行中的委託沒有這一行。
+ */
+export function hereRunProgressRow(k: Kernel, s: GameState): string | undefined {
+  try {
+    const p = runProgressOf(k, s)
+    if (!p) return undefined
+    const names = (xs: string[]): string => xs.map((x) => `「${x}」`).join('、')
+    const head = `委託進度：「${p.commission}」共 ${p.total} 段（${names(p.names)}）`
+    if (p.step === 'done') return `${head}，${p.total} 段都做完了`
+    const parts = [head]
+    if (p.step === 'face') parts.push(`第 ${p.stage} 段「${p.stageName}」還沒開始`)
+    else parts.push(`現在第 ${p.stage} 段「${p.stageName}」${p.goal ? `，這一段的目標：${p.goal.text.replace(/[。.]$/, '')}（${p.goal.done ? '已達成' : '還沒達成'}）` : ''}`)
+    if (p.finished.length > 0) parts.push(`已做完：${names(p.finished)}`)
+    parts.push(p.ahead.length > 0 ? `後面還剩：${names(p.ahead)}` : p.step === 'face' ? '這是最後一段' : '後面沒有了，這是最後一段')
+    return parts.join('；')
+  } catch {
+    return undefined
+  }
+}
+
 /** 一個人的一行：id：名字（關係）。描述（性格、外觀）在場景層，不在這裡（M7-context-core）。 */
 function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
   const a = state.actors[id]
@@ -93,6 +115,7 @@ function personLine(k: Kernel, state: GameState, id: ActorId): string | null {
  *   cast        這一次涉及的人（任務給的 who，不含主角）：一人一行「id：名字（關係）」或「id：名字」
  *   here        所在地：區、街區、設施一行（在網內時先一行「在網內：」網內的地點，外到內；有帶 ref 的網內地點時不寫區與街區；0cv），接著視野內的人（一人一行）；
  *               最前面多兩種事實（0ge）：「時間：第 N 天 HH:MM，時段」（請求原本沒有時刻，08:15 被寫成傍晚的風）、人在自己家裡時「在家裡：…」（區與街區是屋子所在的外頭，正文卻把人寫在街上）
+ *               副本進行中時另有「委託進度：」一行（0la-B）：共幾段與段名、現在第幾段與目標、做完與後面還剩的段名
  *   continuity  上一段正文的結尾（最多 300 字）、之後沒寫成正文的紀錄（一份一行，最近的在前）
  * 已經有人登記同一個種類（功能自己的版本）就不登記內建的。
  */
@@ -133,7 +156,9 @@ export function registerBuiltinData(k: Kernel): void {
       // 隊伍與委託現場（0hm）：誰是隊友、副本裡人在哪一張圖；委託現場只有現實的位置才有（在網內時不列）
       const team = hereTeamRow(s)
       const run = net.places.length > 0 ? undefined : hereRunRow(k, s)
-      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...(run ? [run] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
+      // 委託進度（0la-B）：哪個面都有（在網內也列）
+      const progress = hereRunProgressRow(k, s)
+      return [...(time ? [time] : []), ...(home ? [home] : []), ...(net.places.length > 0 ? [`在網內：${net.places.map((p) => p.name).join(' / ')}`] : []), ...(where ? [`在：${where}`] : []), ...(run ? [run] : []), ...(progress ? [progress] : []), ...(price ? [price] : []), ...(team ? [team] : []), ...near.map((n) => `身邊：${n}`)]
     },
   })
   define({

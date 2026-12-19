@@ -6,6 +6,7 @@
 
 import type { GameState, Kernel, ReportWhereAnswer } from '../../core'
 import { isRecord, mapDef } from '../../core'
+import { goalView } from './goal'
 import { faceOf, readRun, stageName } from './model'
 
 export interface RunPlace {
@@ -71,4 +72,42 @@ export const WHERE_RANK = 10
 export function reportWhere(k: Kernel, state: GameState): ReportWhereAnswer | undefined {
   const at = battlePlaceOf(k, state)
   return at ? { rank: WHERE_RANK, label: [at.place] } : undefined
+}
+
+/**
+ * 一件進行中的委託做到哪（0la-B；使用者 2026-12-19：押金的第二段正文讓玩家和對象見面、像收尾了，可是後面還有一段）：
+ * 給 AI 的請求補事實——共幾段、段名、這一段是第幾段、這一段的目標與做到哪、已經做完哪幾段、後面還剩哪幾段。純讀，不分現實、內海、輿論面。
+ * step：play 是這一段正在做（goal 才有）；face 是上一段剛做完、這一段還沒開始（前一段的結算與事件、選面時寫正文）；done 是全部做完。沒有副本是 undefined。
+ */
+export interface RunProgress {
+  commission: string
+  total: number
+  step: 'face' | 'branch' | 'play' | 'done'
+  /** 現在的階段（1 起算）；全部做完是 total + 1 */
+  stage: number
+  stageName: string
+  /** 每一段的名字（依序） */
+  names: string[]
+  /** 做完的段名 */
+  finished: string[]
+  /** 後面還沒開始的段名（不含現在這一段） */
+  ahead: string[]
+  /** 這一段的目標一句話與做到了沒有（step 是 play 才有） */
+  goal?: { text: string; done: boolean }
+}
+
+export function runProgressOf(k: Kernel, state: GameState): RunProgress | undefined {
+  const run = readRun(state)
+  if (!run) return undefined
+  const total = run.def.stages.length
+  const names = run.def.stages.map((_, i) => stageName(run.def, i + 1))
+  const cur = Math.min(run.stage, total + 1)
+  const finished = names.slice(0, Math.min(cur - 1, total))
+  const ahead = run.step === 'done' ? [] : names.slice(cur)
+  let goal: RunProgress['goal']
+  if (run.step === 'play') {
+    const g = goalView(k, state, run)
+    goal = { text: g.text, done: g.done }
+  }
+  return { commission: run.def.name ?? run.def.id, total, step: run.step, stage: cur, stageName: names[cur - 1] ?? '', names, finished, ahead, ...(goal ? { goal } : {}) }
 }
