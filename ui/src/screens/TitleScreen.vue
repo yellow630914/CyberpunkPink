@@ -141,7 +141,8 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
 /* 暗化：左邊（選單）壓重、整體再壓一層；直螢幕選單疊在圖上，整張壓重一點。底色用主題的 --bg，淺色主題也讀得清楚 */
 .bg .shade { position: absolute; inset: 0; background: linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 25%, transparent) 100%), linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent 40%); }
 @media (max-width: 900px), (max-aspect-ratio: 1/1) { .bg .shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 32%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 86%, transparent) 100%); } }
-.tm { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-7); align-items: center; padding: var(--space-8) clamp(16px, 6vw, 96px); max-width: 1280px; margin: 0 auto; width: 100%; }
+/* 選單貼左（首頁圖把左邊空給選單）、這一局的進度貼右；不限最寬，大螢幕不會把選單推到圖中間 */
+.tm { position: relative; display: grid; grid-template-columns: minmax(0, 560px) 340px; justify-content: space-between; gap: var(--space-7); align-items: center; padding: var(--space-8) clamp(16px, 5vw, 96px); width: 100%; }
 .brand { display: flex; gap: var(--space-4); align-items: center; font-weight: 900; letter-spacing: 3px; color: var(--ink-2); }
 h1 { font-size: clamp(36px, 6.5vw, 72px); margin: var(--space-4) 0 0; letter-spacing: 2px; overflow-wrap: anywhere; color: var(--ink); text-shadow: 0 0 24px color-mix(in srgb, var(--a) 60%, transparent); }
 .sub { font-size: clamp(20px, 3vw, 30px); font-weight: 800; letter-spacing: 8px; color: var(--ink-2); margin: var(--space-3) 0 0; }
