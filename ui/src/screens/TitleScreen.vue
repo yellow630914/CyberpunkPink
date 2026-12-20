@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Logo from '../components/Logo.vue'
 import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { useSaves } from '../stores/saves'
 import { useEditor } from '../stores/editor'
 import { useUi } from '../stores/ui'
-import { coverUrl, pickCover } from '../lib/defaultArt'
+import { coverUrl, pickCover, titleLogoUrl } from '../lib/defaultArt'
 
 /**
  * 標題畫面（樣稿 docs/mockups/title.html 的「標題」）：繼續、新遊戲、讀檔、匯入存檔、世界編輯器、設定。右邊原本的「現在這一局」卡拿掉了（使用者 2026-12-20：有「繼續」就好），首頁圖的右半邊整個留給圖。
@@ -80,10 +79,8 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
     <div class="bg" aria-hidden="true"><img :src="cover" alt="" draggable="false" data-cover><div class="shade" /></div>
     <main class="tm">
       <section class="hero">
-        <div class="brand"><Logo /></div>
-        <h1>CyberpunkPink</h1>
-        <p class="sub">緋　夜　城</p>
-        <p class="yr mono">2069 · 自由市</p>
+        <!-- 標題圖（使用者 2026-12-20）：圖裡已有圖標、Cyberpunk Pink、緋夜城與 2069 · 自由市；字留給螢幕閱讀器 -->
+        <h1 class="logo"><img :src="titleLogoUrl()" alt="" draggable="false" data-title-logo><span class="sr-only">CyberpunkPink 緋夜城 2069 · 自由市</span></h1>
         <nav class="menu" aria-label="標題選單">
           <button type="button" class="mi" :class="{ pri: canContinue }" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
             <b>繼續</b>
@@ -115,11 +112,9 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
 @media (max-width: 900px), (max-aspect-ratio: 1/1) { .bg .shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 32%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 86%, transparent) 100%); } }
 /* 選單貼左（首頁圖把左邊空給選單）；不限最寬，大螢幕不會把選單推到圖中間 */
 .tm { position: relative; display: grid; grid-template-columns: minmax(0, 520px); justify-content: start; gap: var(--space-7); align-items: center; padding: clamp(12px, 3vh, 48px) clamp(16px, 5vw, 96px); width: 100%; }
-.brand { display: flex; gap: var(--space-4); align-items: center; font-weight: 900; letter-spacing: 3px; color: var(--ink-2); }
-/* 標題不拆行（CyberpunkPink 是一個字）：字級跟著欄寬與螢幕高度縮 */
-h1 { font-size: clamp(30px, min(4.6vw, 7vh), 64px); margin: var(--space-3) 0 0; letter-spacing: 2px; white-space: nowrap; color: var(--ink); text-shadow: 0 0 24px color-mix(in srgb, var(--a) 60%, transparent); }
-.sub { font-size: clamp(18px, min(2.4vw, 3.4vh), 28px); font-weight: 800; letter-spacing: 8px; color: var(--ink-2); margin: var(--space-2) 0 0; }
-.yr { color: var(--a-hi); margin: var(--space-1) 0 var(--space-4); letter-spacing: 4px; }
+/* 標題圖：寬跟著欄寬與螢幕高度縮（圖是 2.79:1，56vh 寬約是 20vh 高），下面留一點空給選單 */
+.logo { margin: 0 0 var(--space-4); line-height: 0; }
+.logo img { display: block; width: min(100%, 520px, 56vh); height: auto; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--a) 35%, transparent)); }
 /* 選單收緊一點：1080（含 150% 縮放的 720 高）不用捲動 */
 .menu { display: grid; gap: var(--space-2); max-width: 480px; }
 .mi { display: grid; grid-template-columns: 1fr auto; text-align: left; padding: var(--space-2) var(--space-4); background: var(--bg-1); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
