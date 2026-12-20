@@ -9,7 +9,7 @@ const files = import.meta.glob(
 
 /** 不換的例外：每一筆寫檔案、出現的字，與一句理由 */
 const PX_WHITELIST: Array<{ file: string; text: string; why: string }> = [
-  { file: 'screens/TitleScreen.vue', text: 'clamp(16px, 6vw, 96px)', why: '標題頁左右留白隨視窗寬度連續縮放（clamp 的上下限是版面幾何，不是間距階梯）' },
+  { file: 'screens/TitleScreen.vue', text: 'clamp(12px, 3vh, 48px) clamp(16px, 5vw, 96px)', why: '標題頁上下、左右留白隨視窗高度與寬度連續縮放（clamp 的上下限是版面幾何，不是間距階梯；1080 含縮放的 720 高不用捲動）' },
   { file: 'screens/MainScreen.vue', text: 'var(--stage-bar-h, 44px)', why: '階段框高度變數的後備值（版面幾何：框沒量到高度前的預設，不是間距階梯；0ir-M）' },
 ]
 

@@ -142,21 +142,23 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
 .bg .shade { position: absolute; inset: 0; background: linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 25%, transparent) 100%), linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent 40%); }
 @media (max-width: 900px), (max-aspect-ratio: 1/1) { .bg .shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 32%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 86%, transparent) 100%); } }
 /* 選單貼左（首頁圖把左邊空給選單）、這一局的進度貼右；不限最寬，大螢幕不會把選單推到圖中間 */
-.tm { position: relative; display: grid; grid-template-columns: minmax(0, 560px) 340px; justify-content: space-between; gap: var(--space-7); align-items: center; padding: var(--space-8) clamp(16px, 5vw, 96px); width: 100%; }
+.tm { position: relative; display: grid; grid-template-columns: minmax(0, 520px) 340px; justify-content: space-between; gap: var(--space-7); align-items: center; padding: clamp(12px, 3vh, 48px) clamp(16px, 5vw, 96px); width: 100%; }
 .brand { display: flex; gap: var(--space-4); align-items: center; font-weight: 900; letter-spacing: 3px; color: var(--ink-2); }
-h1 { font-size: clamp(36px, 6.5vw, 72px); margin: var(--space-4) 0 0; letter-spacing: 2px; overflow-wrap: anywhere; color: var(--ink); text-shadow: 0 0 24px color-mix(in srgb, var(--a) 60%, transparent); }
-.sub { font-size: clamp(20px, 3vw, 30px); font-weight: 800; letter-spacing: 8px; color: var(--ink-2); margin: var(--space-3) 0 0; }
-.yr { color: var(--a-hi); margin: var(--space-2) 0 var(--space-6); letter-spacing: 4px; }
-.menu { display: grid; gap: var(--space-3); max-width: 520px; }
-.mi { display: grid; grid-template-columns: 1fr auto; text-align: left; padding: var(--space-4) var(--space-5); background: var(--bg-1); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
-.mi b { font-size: var(--fs-lg); }
+/* 標題不拆行（CyberpunkPink 是一個字）：字級跟著欄寬與螢幕高度縮 */
+h1 { font-size: clamp(30px, min(4.6vw, 7vh), 64px); margin: var(--space-3) 0 0; letter-spacing: 2px; white-space: nowrap; color: var(--ink); text-shadow: 0 0 24px color-mix(in srgb, var(--a) 60%, transparent); }
+.sub { font-size: clamp(18px, min(2.4vw, 3.4vh), 28px); font-weight: 800; letter-spacing: 8px; color: var(--ink-2); margin: var(--space-2) 0 0; }
+.yr { color: var(--a-hi); margin: var(--space-1) 0 var(--space-4); letter-spacing: 4px; }
+/* 選單收緊一點：1080（含 150% 縮放的 720 高）不用捲動 */
+.menu { display: grid; gap: var(--space-2); max-width: 480px; }
+.mi { display: grid; grid-template-columns: 1fr auto; text-align: left; padding: var(--space-2) var(--space-4); background: var(--bg-1); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.mi b { font-size: var(--fs-md); }
 .mi small { grid-column: 1; color: var(--ink-3); font-size: var(--fs-sm); }
 .mi kbd { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 800 var(--fs-tiny) var(--mono); color: var(--ink-3); }
 .mi:hover, .mi:focus-visible { box-shadow: inset 0 0 0 2px var(--a); }
 .mi:disabled { opacity: 0.5; cursor: not-allowed; }
 .mi.pri { background: var(--a); color: #fff; box-shadow: none; }
 .mi.pri small, .mi.pri kbd { color: #ffe3ef; }
-.notice { font-size: var(--fs-sm); color: var(--ink-3); margin-top: var(--space-6); max-width: 520px; }
+.notice { font-size: var(--fs-sm); color: var(--ink-3); margin-top: var(--space-4); max-width: 480px; }
 .notice b { color: var(--ink-2); }
 .ver { font-size: var(--fs-fine); color: var(--ink-3); }
 .last h2 { margin: 0 0 var(--space-3); font-size: var(--fs-page); }
