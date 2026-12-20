@@ -4802,7 +4802,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 3327 | 商店價差一行：差價 > 0 寫最便宜與賣最好；= 0 寫沒有價差；< 0 寫搬去賣是虧的；不把一樣的兩個數字寫成「最便宜」與「賣最好」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
 | 3328 | 成人場景已經碰到彼此、還沒有持續效果（連接）時，說法不再叫玩家「碰到對方」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
 | 3329 | 副本進行中副本抬頭有「委託頁」入口；「任務進行中」小卡不轉圈，副本模式的主畫面不放 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
-| 3330 | 標題畫面有可接的存檔時右邊不寫「還沒有進行中的局」；存檔、設定視窗在沒有讀進來的局時寫「還沒有讀進來的局」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
+| 3330 | 標題畫面不放右邊「現在這一局」的卡、不寫「還沒有進行中的局」（使用者 2026-12-20：有「繼續」就好）；存檔、設定視窗在沒有讀進來的局時寫「還沒有讀進來的局」 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
 | 3331 | 快速開始的說明不說「選了直接填好」卻全灰：寫明預設角色還沒做好 | 0ip-M | ui/tests/fix/0ip-m.test.ts |
 | 3332 | 兌換窗口（`exchange: true`）的原因句寫「換」不寫「洗」；洗錢據點照舊。 | 0ip-B | engine/tests/features/M7-economy-gaps.test.ts「0ip-B：兌換窗口」 |
 | 3333 | 網內五種店型收背包裡備用的構裝：賣得出去、收購價低於賣價；裝在甲板槽上的（actor.ext.deck.slots）賣不了、原因寫「先卸下來」；SKIN 照舊只買不收。**改寫不變式 3194**（原文「構裝與 SKIN 只買不收」；engine/tests/features/0ct-net-shop-goods.test.ts 同名那一條已照新規則改）。 | 0ip-B | engine/tests/features/0ip-b.test.ts |
@@ -5760,7 +5760,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4283 | 0lc-D：看過的指南不分有沒有一局、不分存檔：在哪裡按「知道了」都記在這個瀏覽器（localStorage），之後讀任何存檔、重新整理都不再跳，引擎還亮著紅點的順手標成看過。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
 | 4284 | 0lc-D：副本店裡的右欄提示，只在顧店的人在「附近的人」的展開欄（身上有事可做）時才叫玩家點他；沒有功能的人（靜室的醫師、劇場的售票口）只寫他就在旁邊。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
 | 4285 | 0lc-D：任務設計師按「放進編輯器」遇到未存的新一筆時，「還沒存，要丟掉嗎」的確認出現就捲到畫面中央。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
-| 4286 | 0lc-D：存檔框、設定、標題畫面的副標題／名字讀引擎的主角名，讀檔後跟著換局。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
+| 4286 | 0lc-D：存檔框、設定的副標題／名字（標題畫面的卡已拿掉，使用者 2026-12-20）讀引擎的主角名，讀檔後跟著換局。 | 0lc-D；dev/work/0lc-d.md | `ui/tests/fixui/0lc-d.test.ts` |
 | 4287 | 0lc-C：構裝槽與候選上的快駭程式等級 = 程式有的最高一級，且不超過主控的樹階對照的等級與甲板的等級；兩者都比它最低的一級低時寫最低的一級（新角色：標記 I、迴圈攝影機 I、白噪 II）。 | 0lc-C；dev/work/0lc-c.md | `engine/tests/features/0lc-c.test.ts`。 |
 | 4288 | 0lc-C：橋的敏感度說明寫出「沉溺 `sink_bonus_at` 以上上限再多一檔」，不只寫深檔要 40、全檔要 70。 | 0lc-C；dev/work/0lc-c.md | `0lc-c.test.ts`。 |
 | 4289 | 0lc-C：過礁最後一段的戰鬥以 `jack_out` 或 `fled` 結束時，這一趟過礁中止（`passage` 清掉、活動 reef 不在、人還在潛入裡、可重開過礁）；不再卡在 `passage.fin`。 | 0lc-C；dev/work/0lc-c.md | `engine/tests/features/M6-wreck.whitebox.test.ts`。 |

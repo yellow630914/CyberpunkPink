@@ -49,7 +49,8 @@ describe('0lc-D 其餘項（原始碼）', () => {
     expect(unsaved).toContain('scrollIntoView')
     expect(design).toContain('<UnsavedConfirm reveal />')
   })
-  it('4286 存檔框、設定、標題的角色名讀引擎的主角', () => {
-    for (const src of [saveDialog, settingsDialog, titleScreen]) expect(src).toContain('eng.pc?.name')
+  it('4286 存檔框、設定的角色名讀引擎的主角（標題畫面的那張卡拿掉了，使用者 2026-12-20）', () => {
+    for (const src of [saveDialog, settingsDialog]) expect(src).toContain('eng.pc?.name')
+    expect(titleScreen).not.toContain('g.character.name')
   })
 })

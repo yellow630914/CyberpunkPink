@@ -131,9 +131,10 @@ describe('0ip-M 不變式 E：副本進行中，副本抬頭有「委託頁」�
   })
 })
 
-describe('0ip-M 不變式 F：標題畫面有可接的存檔時，右邊不再寫「還沒有進行中的局」', () => {
-  it('右邊那張卡：進行中的局 > 上次玩的／最新的存檔（有「繼續」鈕）> 才是還沒有進行中的局', () => {
-    expect(titleSrc).toMatch(/<template v-else-if="newest">[\s\S]*data-last-save[\s\S]*data-last-continue[\s\S]*<template v-else>[\s\S]*還沒有進行中的局/)
+describe('0ip-M 不變式 F：標題畫面不寫「還沒有進行中的局」', () => {
+  it('右邊那張卡拿掉了（使用者 2026-12-20：有「繼續」就好）：標題畫面沒有那張卡，也不寫「還沒有進行中的局」', () => {
+    expect(titleSrc).not.toContain('data-last')
+    expect(titleSrc).not.toContain('還沒有進行中的局')
   })
   it('存檔視窗與設定視窗在沒有讀進來的局時寫「還沒有讀進來的局」，不和標題的「繼續」打架', () => {
     expect(saveSrc).toContain("'還沒有讀進來的局'")
