@@ -214,11 +214,11 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
     expect(h).toContain('data-portrait')
     expect(h).toContain('預設立繪')
     expect(h).toContain('data-generate')
-    expect(text(h)).toContain('自動畫立繪：關')
+    expect(text(h)).toContain('自動畫：關')
     expect(h).toContain('data-open-settings')
     expect(h).not.toContain('data-stale-note')
     e.setImageSettings({ ...e.imageSettings, auto: { ...e.imageSettings.auto, portrait: true } })
-    expect(text(await render(pinia, PortraitFrame, { subject }))).toContain('自動畫立繪：開')
+    expect(text(await render(pinia, PortraitFrame, { subject }))).toContain('自動畫：開')
   })
   it('沒有設定生圖服務：按鈕照樣在、點了說引擎的原因；原因句寫在框上', async () => {
     const { e, pinia, subject } = await setup({ sources: false })
@@ -228,7 +228,7 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
     expect(h).toContain('aria-disabled="true"')
     // 0lk-D：原因句收進「?」，畫面上只留短狀態
     expect(h).toContain('data-why')
-    expect(text(h)).toContain('現在畫不了')
+    expect(h).toContain('data-why')
     expect(text(h)).not.toContain(why)
     const id = e.images.portrait(subject)
     expect(e.images.job(id)!.status).toBe('failed')

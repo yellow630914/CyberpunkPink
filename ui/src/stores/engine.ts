@@ -98,7 +98,7 @@ import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
 import { regionView as worldRegion, worldOf as worldStateOf } from '@engine/src/features/world'
 import { networkView as transitNetwork, routeBetween as transitRoute } from '@engine/src/features/transit'
-import { arrive as worldArrive, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
+import { arrive as worldArrive, goExit, enterFacility, leaveFacility, cityGraph, facilityHours, facilityOpen, forceBridge, hoursText, payBridge, worldView } from '@engine/src/features/world'
 import { cityStateView, districtStateView } from '@engine/src'
 import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, FacilityDef, WorldView } from '@engine/src/features/world'
@@ -1926,15 +1926,11 @@ export const useEngine = defineStore('engine', () => {
     /** 站在店裡的門口出店（引擎的 world.leave）；不在店裡回 refused（「你不在店裡。」） */
     leave: (): Promise<ActOutcome> => commitDrafts(() => leaveFacility(game.k, game.state)),
     /**
-     * 站在出口那一格上「前往」（引擎在這一格列的 world.go，GO_USE）：照出口的 to 與 arrive 叫引擎的 arrive。
-     * 不在出口上時引擎沒有列這一項，這裡回傳 refused 與原因，狀態不動。
+     * 站在出口那一格上「前往」（引擎在這一格列的 world.go，GO_USE）：引擎的 goExit（和走上出口那一步一樣花一格時間；0lm-乙）。
+     * 不在出口上、出口封著回 refused 與引擎的原因，狀態不動。
      */
     go(): Promise<ActOutcome> {
-      const view = worldView(game.k, game.state)
-      const at = game.gridView()?.at
-      const exit = at ? view.exits.find(x => x.at !== null && x.at[0] === at[0] && x.at[1] === at[1]) : undefined
-      if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。', reports: [] })
-      return commitDrafts(() => worldArrive(game.k, game.state, exit.to, exit.arrive))
+      return commitDrafts(() => goExit(game.k, game.state))
     },
     /** 一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView）；沒寫區是現在這一區。剩多久的字是引擎寫好的 */
     districtStates: (district?: string): DistrictStateViewData => { void state.value; return districtStateView(game.k, game.state, district) },

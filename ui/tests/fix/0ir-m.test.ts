@@ -92,7 +92,7 @@ describe('0ir 賣價前後一致（引擎同一個算法）', () => {
     expect(sellAmountInCart(rows('a'), { item: 'zz' }, 55, () => ({ sell: [] }))).toBe(55)
   })
   it('商店畫面：賣分頁每一列的價用它；背包「賣給這裡」寫收購遞減', () => {
-    expect(shopSrc).toContain('sellAmountInCart(rows.value, r, r.price')
+    expect(shopSrc).toContain('sellAmountInCart(okRows.value, r, r.price')
     expect(shopSrc).toContain(':amount="sellAmountOf(r)"')
     expect(bagSrc).toContain('data-sell-decay')
     expect(bagSrc).toContain("steps.find((x) => x.id === 'decay')")

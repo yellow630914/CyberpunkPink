@@ -382,7 +382,7 @@ const roomNote = computed<string | null>(() => {
   if (!c) return null
   // 點他有事可做（他在「附近的人」展開的那一欄）才叫玩家去點；靜室的醫師、劇場的售票口身上沒有功能（調校等在角色頁的「橋」），不叫人去點（0lc-D）
   const hostActs = e.people.nearby().near.some(p => p.id === c.host.id)
-  if (c.near) return hostActs ? `${c.host.name}就在旁邊：買賣、進店都在上面「附近的人」點${heOf(e.people.npc(c.host.id))}。` : `${c.host.name}就在旁邊。`
+  if (c.near) return hostActs ? `${c.host.name}就在旁邊：買賣都在上面「附近的人」點${heOf(e.people.npc(c.host.id))}。` : `${c.host.name}就在旁邊。`
   return `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
 })
 /**
@@ -666,7 +666,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   <LiveLayer />
   <StageDialog v-if="runOn" v-model:open="stageOpen" />
   <ContactCard v-if="runOn" />
-  <QuestCellPopover v-if="popCell" :title="`${w.block?.name ?? ''}的這一格`" :covered="popCovered" :items="popGroup?.items ?? []" :can-walk="true" @close="popCell = null" @walk="popWalk" @pick="pickMarker">
+  <QuestCellPopover v-if="popCell" :title="`${w.room?.name ?? w.block?.name ?? ''}的這一格`" :covered="popCovered" :items="popGroup?.items ?? []" :can-walk="true" @close="popCell = null" @walk="popWalk" @pick="pickMarker">
     <template v-if="popPeople.length" #people><p class="h">這一格的人</p><PersonRow v-for="x in popPeople" :key="x.p.id" :p="x.p" :folded="x.folded" /></template>
   </QuestCellPopover>
   </div>
@@ -732,8 +732,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 @media (max-width: 1180px) and (min-width: 721px) {
   .main { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .left { grid-row: 1 / span 2; }
-  .right { grid-column: 2; grid-row: 2; flex-direction: row; max-height: 34vh; }
-  .right > section { flex: 1; overflow: auto; }
+  /* 0lm-a：四個區塊排成兩欄、一欄至少 240px，不再擠成四條窄直欄（文字一個字一行）；高度不夠就在右欄裡捲 */
+  .right { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); align-items: start; max-height: 34vh; overflow: auto; }
+  .right > section { min-width: 0; }
 }
 @media (max-width: 720px) {
   .main { display: block; padding: var(--space-3); overflow: auto; }

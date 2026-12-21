@@ -33,7 +33,7 @@ describe('0ll-a 1：日誌新內容進來、版面變動之後停在最新那一
   })
   it('補償內容變高那一步（restore）不重算 following，避免一次長出一大段時被誤判成「往回翻」', () => {
     expect(logSrc).toContain('takeSnap(false)')
-    expect(logSrc).toMatch(/if \(refollow\) following = isFollowing/)
+    expect(logSrc).toMatch(/if \(refollow && !\(following && snap && tops\(sc\) >= snap\.top\)\) following = isFollowing/)
   })
   it('最新一則換了（睡醒、回家、結帳、事件選完）與剛掛上的下一格畫面，都再確認一次最新那頭看得到', () => {
     expect(logSrc).toContain('watch(() => listed.value[0]?.id')

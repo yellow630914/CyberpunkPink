@@ -18,6 +18,14 @@ const introNote = '（上面的開場小窗還開著：先按它的「接下來�
 const shown = (r: string): string => (eng.quest.intro() ? `${r}${introNote}` : r)
 /** 畫面上只在選單底下寫一行，不在每個灰掉的選項各寫一遍（0ll-D）；提示與點下去的 toast 仍帶整句 */
 const introOnce = computed(() => eng.quest.intro() !== null && props.options.some(o => !!o.reason))
+/** 好幾個選項灰掉的原因是同一句（例：開場正在進行）：選單底下只寫一次，每個選項不再各寫一遍（0lm-a；提示與點下去的 toast 仍帶整句） */
+const sharedWhy = computed<string | null>(() => {
+  const n = new Map<string, number>()
+  for (const o of props.options) if (o.reason) n.set(o.reason, (n.get(o.reason) ?? 0) + 1)
+  let best: string | null = null
+  for (const [r, c] of n) if (c >= 2 && (best === null || c > n.get(best)!)) best = r
+  return best
+})
 const def = computed(() => defaultOption(props.options))
 function click(o: HereOption) {
   const why = whyOf(o)
@@ -44,8 +52,9 @@ function yes() {
       <kbd v-if="def && o.id === def.id" class="ekey" aria-hidden="true">E</kbd>
       <span class="nm">{{ o.name }}</span><small v-if="o.sub" class="sub">{{ o.sub }}</small>
       <!-- 灰掉的原因直接寫出來（手機沒有滑鼠停上去的提示；0go-10）：只寫選項自己的原因，判定中的暫時原因在行動列上 -->
-      <small v-if="o.reason" class="why" data-opt-why>{{ o.reason }}</small>
+      <small v-if="o.reason && o.reason !== sharedWhy" class="why" data-opt-why>{{ o.reason }}</small>
     </button>
+    <small v-if="sharedWhy" class="hopt-intro" data-opt-shared-why>{{ sharedWhy }}</small>
     <small v-if="introOnce" class="hopt-intro" data-opt-intro>{{ introNote }}</small>
     <div v-if="asking" class="ask" role="alertdialog" aria-label="確認" data-here-confirm>
       <p>{{ asking.confirm }}</p>

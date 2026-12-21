@@ -117,6 +117,8 @@ export const useSaves = defineStore('saves', () => {
   }
   /** 存一份進自動存檔格（輪替，留最近兩份）。回傳寫成功了沒 */
   function autosave(): Promise<boolean> {
+    // 0lm-a：沒有主角（標題畫面還沒讀局）沒有東西可以存，不寫出沒有地點的空格子（和 saveCurrent 一樣）
+    if (!e.hasCharacter) return Promise.resolve(false)
     const p = pack('自動')
     return writeAutos(() => [{ slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }, autos.value[0]])
   }
@@ -167,6 +169,8 @@ export const useSaves = defineStore('saves', () => {
       // 0jc：先把這一局開局用的玩家世界包（存檔記的）套回來再讀；讀失敗引擎store 會把包換回原樣
       const err = e.load(r.bundle.engine, id => useEditor().packById(id))
       if (err) { undoWorld?.(); return err }
+      // 0lm-a：讀進來卻沒有主角的格子（舊版在標題畫面存出來的空格）沒有東西可以玩：退回原樣並說原因，不只是關掉視窗
+      if (!e.hasCharacter) { restore(); return '這一格沒有角色（不是進行中的局），讀不進來。' }
       g.hydrate(r.bundle.legacy as unknown as Parameters<typeof g.hydrate>[0])
       remindPacks()
       if (o.restoreImages === true) {

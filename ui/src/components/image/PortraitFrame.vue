@@ -45,7 +45,7 @@ const asAdult = ref(false)
 const why = computed(() => (general.value.ok ? null : general.value.reason))
 const settings = computed(() => eng.imageSettings)
 /** 畫面上只留開／關；條件說明收在旁邊的「?」（0lk-D） */
-const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開' : '自動畫立繪：關'))
+const autoText = computed(() => (settings.value.auto.portrait ? '自動畫：開' : '自動畫：關'))
 const AUTO_HINT = '第一次和對方產生關係時自動畫；開著的時候，對方的性別變了會自己重畫一張（舊的退成舊版）。到設定可以開關。'
 
 onMounted(() => { void eng.images.load(key.value) })
@@ -84,13 +84,6 @@ function generate(opts: { current?: boolean } = {}): void {
       </div>
     </template>
   </ImageVersions>
-        <div v-if="noPlayerArt" class="pf-ctl" data-portrait-ctl>
-        <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
-        <label class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
-        <small v-if="!adultRoute.ok" class="img-note" data-adult-why>成人路由不能用<Hint :text="adultRoute.reason" /></small>
-        <small v-if="why && !busy" class="img-note" data-why>現在畫不了<Hint :text="why" /></small>
-        </div>
-
   <Teleport to="body">
     <div v-if="zoomed && defaultUrl" class="pf-zoom" role="dialog" aria-label="放大看" data-portrait-zoom @click="zoomed = false">
       <img :src="defaultUrl" :alt="name ?? ''" data-portrait-zoom-image>
@@ -98,7 +91,13 @@ function generate(opts: { current?: boolean } = {}): void {
     </div>
   </Teleport>
 
-  <p class="img-note pf-auto" data-auto-note>{{ autoText }}<Hint :text="AUTO_HINT" /><button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button></p>
+  <!-- 立繪的設定收成一行（0lm-a）：生成、成人路由、原因的「?」、自動畫立繪的開關與設定連結；原因句都在「?」裡 -->
+  <div class="pf-ctl" data-portrait-ctl>
+    <ReasonButton v-if="noPlayerArt" free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
+    <label v-if="noPlayerArt" class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>成人路由</label>
+    <span v-if="noPlayerArt && (!adultRoute.ok || (why && !busy))" class="img-note pf-q" data-why><Hint title="現在不能用的原因" :text="[!adultRoute.ok ? `成人路由：${adultRoute.reason}` : '', why && !busy ? `生成：${why}` : ''].filter(Boolean).join('\n')" /></span>
+    <span class="img-note pf-auto" data-auto-note><button type="button" class="pf-link" data-open-settings title="到設定改" @click="ui.open('settings', { tab: 'img' })">{{ autoText }}</button><Hint :text="AUTO_HINT" /></span>
+  </div>
 </div>
 </template>
 
@@ -108,14 +107,15 @@ function generate(opts: { current?: boolean } = {}): void {
 .pf-stale { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); justify-items: start; }
 .pf-empty { display: grid; gap: var(--space-3); justify-items: center; align-content: center; width: 100%; height: 100%; padding: var(--space-4); }
 .pf-sil { width: 60%; max-height: 70%; }
-.pf-ctl { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: center; } /* 生成、成人路由、原因收成一行（0ll-a） */
+.pf-ctl { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-1); align-items: center; justify-content: center; font-size: var(--fs-tiny); white-space: nowrap; }
+.pf-ctl :deep(.btn) { padding-inline: var(--space-3); } /* 立繪設定收成一行（0lm-a） */
+.pf-q, .pf-auto { font-size: var(--fs-tiny); display: inline-flex; align-items: center; gap: var(--space-1); }
 .pf-empty.has-art { position: relative; justify-items: stretch; align-content: end; padding: 0; }
 .pf-art { cursor: zoom-in; }
 .pf-zoom { position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
 .pf-zoom img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
 .pf-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.pf-adult { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-fine); color: var(--ink-2); }
-.pf-auto { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
-.pf-link { background: none; border: 0; padding: 0; color: var(--a-hi); font: 800 var(--fs-fine) var(--font); cursor: pointer; text-decoration: underline; }
+.pf-adult { display: flex; gap: var(--space-1); align-items: center; font-size: var(--fs-tiny); color: var(--ink-2); }
+.pf-link { background: none; border: 0; padding: 0; color: var(--a-hi); font: 800 var(--fs-tiny) var(--font); cursor: pointer; text-decoration: underline; }
 .pf.small :deep(.iv-frame) { max-height: 260px; }
 </style>

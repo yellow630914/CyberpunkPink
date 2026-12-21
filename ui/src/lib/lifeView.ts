@@ -105,6 +105,16 @@ export function toCart(rows: CartRow[], pay: Pool | 'favor', favors?: { small?: 
   return { ...(buy.length ? { buy } : {}), ...(sell.length ? { sell } : {}), pay, ...(pay === 'favor' && favors ? { favors: { ...(favors.small ? { small: favors.small } : {}), ...(favors.mid ? { mid: favors.mid } : {}) } } : {}) }
 }
 
+/**
+ * 車裡每一行各單獨問引擎一次（0lm-a）：這一行現在結不了（例：登記類不收現金晶片、要用帳戶）的，原因是引擎那一行計畫的第一條 problem。
+ * 回傳 rowKey → 原因；能結的行不在裡面。只做分行與轉述，哪些行不成立、為什麼都是引擎答的。
+ */
+export function rowProblems(rows: readonly CartRow[], solo: (row: CartRow) => string | null | undefined): Map<string, string> {
+  const m = new Map<string, string>()
+  for (const r of rows) { const why = solo(r); if (why) m.set(rowKey(r), why) }
+  return m
+}
+
 /** 引擎的結帳預覽裡賣的那一列（價錢與第一個的拆解；planCheckout 的 sell） */
 type PlanSell<Q> = { item: string; uid?: string; prices: readonly number[]; quote?: Q }
 

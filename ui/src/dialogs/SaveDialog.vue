@@ -160,7 +160,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
           </span>
         </div>
         </div>
-        <div class="go"><button type="button" class="btn sm" @click="autosaveNow()">現在自動存一次</button><button type="button" class="btn sm" data-open-packs @click="ui.open('packs')">世界包與載入報告</button></div>
+        <div class="go"><ReasonButton sm :reason="noSaveWhy" data-autosave-now @go="autosaveNow()">現在自動存一次</ReasonButton><button type="button" class="btn sm" data-open-packs @click="ui.open('packs')">世界包與載入報告</button></div>
       </template>
 
       <template v-else-if="tab === 'io'">
