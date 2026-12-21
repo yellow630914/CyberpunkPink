@@ -39,6 +39,12 @@ export interface ReportBeforeAnswer {
   changes: Change[]
   lines?: string[]
   /**
+   * 放在這份報告摘要最前面的交代（給玩家看的完整句子；0ll-F）：玩家要先讀到它、再讀到結果的那種
+   * （例：事件開著時改做自由行動，那一則先寫「你沒有照選項做，直接去做了別的事。」）。
+   * 核心照掛鉤的順序把它們接成一段（joinSentences）放在 outcome.summary 前面；narration.results 不動（那是寫正文要寫進去的結果，不是交代）。
+   */
+  lead?: string[]
+  /**
    * 替這份報告宣告的文字槽代辦（例：開播那份報告上的 stream_chat；M5 收尾修正批）：核心接在這份報告自己的 texts 後面（不去重）。
    * 功能不必改別人的草稿就能宣告；格式（slot、ref 都要是非空字串）不對的，整份報告不收（核心的 agendaProblems）。
    */
@@ -187,7 +193,7 @@ export interface NetAnswer {
 export interface HookMap {
   /**
    * 報告套用之前：可以回傳要加進這份報告的變更（例：契約的收益歸屬）；要在這份報告的結果多說一句話，回傳 { changes, lines }（M4 收尾修正批）：
-   * 核心把 lines 接到 narration.results 與 outcome.summary 後面。處理函式拿到的 draft 是唯讀的：不要直接改它的正文與摘要。
+   * 核心把 lines 接到 narration.results 與 outcome.summary 後面；要玩家先讀到的交代回傳 lead（0ll-F），核心接在 outcome.summary 最前面。處理函式拿到的 draft 是唯讀的：不要直接改它的正文與摘要。
    */
   'report.before': [{ state: GameState; draft: ReportDraft }, Change[] | ReportBeforeAnswer | void]
   /** 報告套用之後：可以回傳接著要提交的報告（例：跨過週一時的帳單）。 */

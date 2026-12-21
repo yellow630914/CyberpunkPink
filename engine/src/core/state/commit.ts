@@ -13,6 +13,7 @@ import type { Change, GameState, Report, ReportDraft } from '../types'
 import { REPORT_SELF } from '../types/report'
 import { clone, nonFiniteAt, readGuard, replaceInPlace } from '../util/clone'
 import { isRecord } from '../util/sanitize'
+import { joinSentences } from '../util/text'
 import { toMinutes } from '../util/time'
 import { ChangeError } from './changes'
 import { underageAt } from './coreChanges'
@@ -161,9 +162,11 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
     // 報告的地名（0im ②；dev/adr/0116）：用這一份開始時的狀態（和草稿的 location 同一刻）問 report.where，寫進 location.label；草稿自己寫的不算。
     // 先於 report.before：它們讀到的草稿已經有地名。沒有人回答時 location 原樣（報告逐位元組不變）
     d.location = labeledLocation(d.location, pickReportLabel(k, work, d))
+    // 掛鉤給的前導句（ReportBeforeAnswer.lead；0ll-F）：照掛鉤的順序收著，全部跑完才接在摘要最前面（後面的掛鉤讀到的摘要還是原本的開頭）
+    const lead: string[] = []
     for (const { owner, result } of k.hooks.run('report.before', { state: work, draft: d })) {
       notFinite(result)
-      // 回傳變更的陣列，或 { changes, lines, texts, triggers }：lines 接在這份報告的結果與摘要後面（掛點不可以自己改草稿的正文）；
+      // 回傳變更的陣列，或 { changes, lines, lead, texts, triggers }：lines 接在這份報告的結果與摘要後面、lead 接在摘要最前面（掛點不可以自己改草稿的正文）；
       // texts、triggers 接在這份報告自己的後面（不去重；格式照 agendaProblems，壞的整份不收，訊息點名是誰回的）
       const answer: ReportBeforeAnswer = Array.isArray(result) ? { changes: result } : result
       d.changes.push(...clone(answer.changes ?? []))
@@ -179,7 +182,10 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
         d.narration = { ...(d.narration ?? {}), results: [...(d.narration?.results ?? []), ...lines] }
         d.outcome = { ...d.outcome, summary: `${d.outcome.summary}${lines.join('')}` }
       }
+      const ahead = (answer as { lead?: unknown }).lead
+      if (Array.isArray(ahead)) lead.push(...ahead.filter((l): l is string => typeof l === 'string' && l.trim().length > 0))
     }
+    if (lead.length > 0) d.outcome = { ...d.outcome, summary: `${joinSentences(lead)}${d.outcome.summary}` }
   })
   // 所有角色都是成年人：報告裡任何深度有低於 18 的年齡，整份不收（和讀檔同一條底線，所以提交得進去的一定讀得回來）
   const young = underageAt(d)

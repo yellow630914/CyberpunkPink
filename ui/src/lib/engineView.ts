@@ -147,8 +147,11 @@ const WALK_HEAD = /^走了 \d+ 格。/
  * 這份報告日誌不畫嗎（0if）：LOG_HIDDEN_ACTIONS 的那幾種不畫，**但走路（grid.move）摘要裡除了「走了 N 格。」之外還有話時要畫**——
  * 走進監視器底下、被守衛看到、警戒到 60 或 100、被門擋住的原因都是寫在走路那一份報告的摘要裡（SITES 12.5「日誌寫原因」），整份藏起來玩家就看不到。
  * 只有「走了 N 格。」的走路照舊不畫。完整的日誌（engine store 的 log）與封存的紀錄（archiveRows）都問這一個函式。
+ * 事件收尾（event.close）摘要是空的也不畫（0ll-F）：事件開著時改做自由行動，「你沒有照選項做」已經寫在自由行動那一則的最前面，
+ * 收尾那一份沒有別的話要說（別的功能收尾時說的話才會寫進摘要，有就照畫）。
  */
 export function logHidden(r: { action?: string; outcome?: { summary?: string }; summary?: string }): boolean {
+  if (r.action === 'event.close') return (r.outcome?.summary ?? r.summary ?? '').trim() === ''
   if (r.action === undefined || !LOG_HIDDEN_ACTIONS.has(r.action)) return false
   if (r.action !== 'grid.move') return true
   const text = (r.outcome?.summary ?? r.summary ?? '').trim()

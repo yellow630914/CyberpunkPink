@@ -887,14 +887,28 @@ function isFreeActionReport(state: GameState, chain: string | undefined): boolea
   return isRecord(slot?.detail) && slot.detail.chain === FREE_CHAIN
 }
 
+/**
+ * 這一份草稿是不是自由行動那條鏈套用的那一份（report.before 用；0ll-F）：鏈的格子這時多半還在草稿自己的 chain 變更裡（新的一條鏈），
+ * 草稿裡沒有就看狀態裡已經有的那一格（isFreeActionReport）。
+ */
+function isFreeActionDraft(state: GameState, draft: ReportDraft): boolean {
+  if (!draft.chain) return false
+  const own = draft.changes.find((c) => c.op === 'chain' && isRecord(c.slot) && c.slot.id === draft.chain)
+  if (own && isRecord(own.slot)) return isRecord(own.slot.detail) && own.slot.detail.chain === FREE_CHAIN
+  return isFreeActionReport(state, draft.chain)
+}
+
+/** 事件開著時改做自由行動的那一句：放在自由行動那一則的摘要最前面（report.before 的 lead；0ll-F），玩家先讀到它再讀到結果。 */
+export const FREE_LEAD = '你沒有照選項做，直接去做了別的事。'
+
 function freeClose(k: Kernel, state: GameState, degree: string | undefined): ReportDraft {
   const l = load(k, state)
   const known: Degree[] = ['critical', 'success', 'fail', 'fumble']
   const d = known.find((x) => x === degree) ?? null
-  const text = '你沒有照選項做，直接去做了別的事。'
+  // 那一句已經在自由行動那一則的最前面（0ll-F）：收尾這一份的摘要只剩別的功能收尾時說的話（activity.end 的 lines），沒有就是空的（介面不畫這一則）
   return closeDraft(k, state, l, {
-    timeline: [{ layer: 'meat', text, tag: 'event.free', data: { event: l.open.event, stage: l.open.stage } }],
-    changes: [], lines: [], summary: text, ...(state.pc ? { actor: state.pc } : {}),
+    timeline: [{ layer: 'meat', text: FREE_LEAD, tag: 'event.free', data: { event: l.open.event, stage: l.open.stage } }],
+    changes: [], lines: [], summary: '', ...(state.pc ? { actor: state.pc } : {}),
   }, { option: FREE_OPTION, degree: d, flags: [] })
 }
 
@@ -919,7 +933,12 @@ export const eventRunFeature: Feature = {
   install(k: Kernel) {
     k.activity.define(eventActivity)
     addEventBodyCheck(k, (kernel, e, phase) => eventBodyProblems(kernel, e as unknown as EventBodyFields, phase))
-    // 事件開著時玩家直接做了自由行動：那一份自由行動套用之後，這件事件以 option free 收尾
+    // 事件開著時玩家直接做了自由行動：那一份自由行動的摘要最前面先交代「你沒有照選項做」（0ll-F；r46 錯 15：以前是收尾那一份才說，排在擲骰結果後面）
+    k.hooks.on('report.before', EVENT_RUN_OWNER, ({ state, draft }) => {
+      if (!openEventOf(state) || !isFreeActionDraft(state, draft)) return
+      return { changes: [], lead: [FREE_LEAD] }
+    })
+    // 那一份自由行動套用之後，這件事件以 option free 收尾
     k.hooks.on('report.after', EVENT_RUN_OWNER, ({ state, report }) => {
       if (!openEventOf(state) || !isFreeActionReport(state, report.chain)) return
       return [freeClose(k, state, report.outcome.result)]

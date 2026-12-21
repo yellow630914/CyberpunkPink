@@ -105,8 +105,10 @@ describe('不變式 2832：走出口換街區，接著的到達照走過去之�
     const g = worldGame(['walk'])
     const r = g.gridMove([13, 2])
     expect(r.status).toBe('applied')
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'event.open', 'world.arrive'])
-    expect(r.reports[2]!.location).toEqual({ district: 'd', block: 'b_a' })
+    // 0ll-F（dev/adr/0137）：走到別的地方的一步，走路與到達都提交了才結算走路那一回合，事件在到了之後開（以前是 走路 → 開事件 → 到達）
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'world.arrive', 'event.open'])
+    expect(r.reports[1]!.location).toEqual({ district: 'd', block: 'b_a' })
+    expect(r.reports[2]!.location).toEqual({ district: 'd', block: 'b_b' })
     expect(eventView(g.k, g.state)?.event).toBe('ev_x')
     consistent(g, 'b_b', '天井市場', 'b_a')
     g.commit(chooseOption(g.k, g.state, 'ok'))

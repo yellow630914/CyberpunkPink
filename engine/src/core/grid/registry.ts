@@ -44,6 +44,12 @@ export interface GridEffect {
    * 草稿要照「走過去之後」的狀態算的（例：出口接著的到達，報告的 location、關掉的小地圖、時間都要是人站到出口之後的）寫成函式（GridFollowUp）。
    */
   followUps?: GridFollowUp[]
+  /**
+   * 這一格的 followUps 把人帶到別的地方（走出口換街區、走進或走出店；0ll-F，dev/adr/0137）：外殼先把走路那一份與接續的報告照順序都提交（人站到了最後的位置），
+   * 再照同一個順序結算每一份的回合（turn.end 與 launch）。路上碰到的觸發點因此在人到了之後才由導演看，開出來的事件記的是到了的地方。
+   * 沒寫（預設）照舊：走路那一份的回合結算完才提交接續。沒有 followUps 時不起作用
+   */
+  relocates?: boolean
   /** 在這一格開打（走到敵人那一格就開打；COMBAT_SYSTEM 第 10 節）。這一段路到這一格為止；外殼提交完這一步之後照這份設定開戰 */
   battle?: BattleSetup
   /**
