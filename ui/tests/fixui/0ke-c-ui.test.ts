@@ -24,7 +24,8 @@ describe('0ke-C 4：結算頁右上角是剛結算的那件', () => {
     for (let i = 0; i < 3; i++) {
       expect((await e.commission.chooseFace('meat')).status).toBe('applied')
       expect((await e.commission.chooseBranch('assault')).status).toBe('applied')
-      expect(e.world.walk([4, 2]).ok).toBe(true)
+      // 0la-C：同一張圖同一層接著走——人已站在 T1 時，下一段「走到 T1」的目標在選完路線當下就達成，不再需要走；只有還在 play 步驟才走
+      if (e.commission.view()?.step === 'play') expect(e.world.walk([4, 2]).ok).toBe(true)
     }
     // 副本結束了；再接另一件（接案頁的 jobs[0] 會是它）
     expect((await e.fixer.accept({ id: 'of_ui_b', fixer: 'fx_ui' }, 'cash')).status).toBe('applied')
