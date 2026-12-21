@@ -53,7 +53,7 @@ const showPublish = computed(() => selected.value !== null && tab.value === 'lib
     <template #header>
       <Tabs v-model="tab" :tabs="tabs" />
       <ReasonButton sm :pri="rec" :reason="recBlock" :aria-pressed="rec" data-rec-toggle @go="toggleRec">錄影 {{ rec ? '開' : '關' }}</ReasonButton>
-      <Hint title="錄影">隊伍裡有人裝著錄影義體，而且它開著時，一件事結束就會自動記下一則紀錄，不必操作。一直錄著有代價：被捕時，紀錄會成為證據；有些場所不准錄。要不要關掉它，由你決定。</Hint>
+      <Hint title="錄影">這是錄影的開關。開著時，一件事結束，隊伍裡有鏡頭（錄影義體、攝影臂、無人機）就自動記下一則紀錄，不必操作；沒有鏡頭、或那裡不准錄，紀錄會寫「沒錄到」。一直錄著有代價：被捕時，紀錄會成為證據。要不要關掉它，由你決定。</Hint>
     </template>
     <p v-if="!rec" class="off" data-rec-off>關著的時候發生的事不會留下素材。</p>
     <div class="wrap" :class="{ two: showPublish }">

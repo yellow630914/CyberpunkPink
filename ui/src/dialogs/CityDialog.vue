@@ -116,7 +116,7 @@ const done = () => ui.close(props.entryId)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
-    <template #header><Hint title="區域地圖與城市地圖">「區域」顯示你所在這一區的街區與橋接區的相對位置：點街區可看那一塊，點箭頭可切到通往的那一區。「城市」上半部是全城圖（你在哪一區、住處、進行中任務與委託的目標、已知線索，點一個區可切到那一區），下半部是整個交通路網：可查路線、每條線的站與車資。從這裡過去有兩種方式：浮空計程車（只收帳戶，不收現金晶片，依距離與目的地的物價計價；只去你搭車上過或下過的車站），或自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
+    <template #header><Hint title="區域地圖與城市地圖">「區域」：你所在這一區的街區與橋接區，點街區看那一塊，點箭頭換到通往的那一區。「城市」：上半部是全城圖（所在的區、住處、進行中任務與委託的目標、已知線索，點一個區切過去），下半部是交通路網，可查路線與各線的站、車資。怎麼過去，看旁邊「怎麼移動」的「?」。快捷鍵 M。</Hint></template>
     <!-- 城市的大事（預告中、進行中；引擎的 cityEventsView） -->
     <CityEventTags class="events" :rows="e.world.cityEvents()" />
     <Tabs v-model="tab" :tabs="tabs" class="tabs" />

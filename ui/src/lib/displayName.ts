@@ -40,7 +40,8 @@ export function plainName(raw: string | null | undefined, table: Readonly<Record
   return looksLikeId(s) ? NEUTRAL_NAME : s
 }
 
-export const brandName = (id: string | null | undefined): string => plainName(id, BRAND_NAMES)
+/** 牌子的名字；沒有自己牌子的勢力，牌子就是勢力的 id（引擎的 windowOptions：brand ?? faction），查勢力的短名（0ll-C：勢力窗口寫「牌子 未命名」） */
+export const brandName = (id: string | null | undefined): string => plainName(id, { ...FACTION_NAMES, ...BRAND_NAMES })
 export const factionName = (id: string | null | undefined): string => plainName(id, FACTION_NAMES)
 export const categoryName = (id: string | null | undefined): string => plainName(id, CATEGORY_LABELS)
 

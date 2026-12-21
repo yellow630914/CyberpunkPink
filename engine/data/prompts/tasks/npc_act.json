@@ -1,18 +1,19 @@
 {
   "task": "npc_act",
-  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework 是暫定：PROMPTS 5.8 節 npc_act 的規則要點，只寫單輪（多輪談判不做）；標籤只寫程式實際送的 <cast>、<goal>、<outcomes>、<dice>；execution、negative 與 recipe 是暫定（PROMPTS 5.8 節的注入配方）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework 是暫定：PROMPTS 5.8 節 npc_act 的規則要點，只寫單輪（多輪談判不做）；標籤只寫程式實際送的 <cast>、<goal>、<outcomes>、<dice>；execution、negative 與 recipe 是暫定（PROMPTS 5.8 節的注入配方）；0ll-C：寫到對方時照 <cast> 的代名詞（r44 錯 7）；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
-    "role": "主角要請 <cast> 的這個人幫一個大忙。你扮演他，寫他此刻的態度一句，與 2 到 5 個主角可以採取的做法。",
+    "role": "主角要請 <cast> 的這個人幫一個大忙。你扮演對方，寫對方此刻的態度一句，與 2 到 5 個主角可以採取的做法。",
     "framework": [
-      "1. 態度一句：他現在怎麼看主角、想要什麼，照 <cast> 的身分與親密度。",
+      "1. 態度一句：對方現在怎麼看主角、想要什麼，照 <cast> 的身分與親密度。",
       "2. 每一個做法：一句話說做什麼、一項基本功、難度（DC）、成功與失敗各是什麼結果。",
       "3. 基本功只能用 <fields> 清單裡的；DC 要在 <dice> 給的範圍內；結果只能從 <outcomes> 挑，不給程式沒有的報酬。",
       "4. 做法要不一樣：至少一個強硬、一個退讓或交換、一個繞路（打聽、第三方、拖延）。",
-      "5. <goal> 是玩家寫的這次想要什麼，照它的意思給做法；沒有寫時就照「請他幫一個大忙」。",
-      "6. 只有這一輪，不留給下一輪。"
+      "5. <goal> 是玩家寫的這次想要什麼，照它的意思給做法；沒有寫時就照「請對方幫一個大忙」。",
+      "6. 只有這一輪，不留給下一輪。",
+      "7. 寫到這個人時照 <cast> 括號裡的代名詞（她或他）；沒有代名詞時稱呼名字，不自己猜。"
     ],
     "execution": [
-      "先想這個人的性格和他跟主角的關係，再決定他吃哪一套、怕哪一套。",
+      "先想這個人的性格和對方跟主角的關係，再決定對方吃哪一套、怕哪一套。",
       "親密度高時選項偏軟、難度偏低；親密度低或有過節時偏硬。",
       "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是，例如「半小時後」「看了看時鐘」「走到一半」。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],

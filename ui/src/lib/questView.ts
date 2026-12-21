@@ -62,6 +62,20 @@ export function markerLayout(markers: QuestMarker[], here: { map: string; sheet:
 
 /** 一個標記的一行字：「開頭：標題」「接著：標題」（任務開頭以外的每一步，0lb） */
 /** 標題的整理（拿掉 id 括號、巢狀引號，0ao）由呼叫的元件傳 displayName 的 tidyTitle 進來：這個 lib 只有型別匯入 */
+/**
+ * 點一個任務標記（不在這一格、也不在對話裡開）時說的那一句（0ll-C；r45：「在小麥。（平常：……）」讀不通）：
+ * 地點是人（where.kind 'npc'）時寫「找<名字>」，不寫「在<名字>」；沒有名字（空地點）就只說提示，沒有提示也沒有名字就說「還沒有固定的地方」。
+ * hint 由呼叫的人轉成顯示用的字（hintShown）。
+ */
+export function markerToast(m: Pick<QuestMarker, 'role' | 'where'>, hint: (h: string) => string = (h) => h): string {
+  const name = (m.where.name ?? '').trim()
+  const tail = m.where.hint ? hint(m.where.hint) : ''
+  const start = m.role === 'start'
+  if (name === '') return tail !== '' ? `${start ? '可以開始：' : ''}${tail}。` : '這一步還沒有固定的地方。'
+  const head = m.where.kind === 'npc' ? (start ? `找${name}可以開始。` : `找${name}。`) : (start ? `在${name}可以開始。` : `在${name}。`)
+  return `${head}${tail !== '' ? `（${tail}）` : ''}`
+}
+
 export const markerText = (m: QuestMarker, tidy: (t: string) => string = (t) => t): string => `${m.role === 'start' ? '開頭' : '接著'}：${tidy(m.title)}`
 
 // ---- 日誌 ----

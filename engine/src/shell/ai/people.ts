@@ -298,7 +298,7 @@ export const PRONOUN_CUSTOM = '自訂'
 
 /**
  * 玩家扮演的主角建角時選的人稱代名詞（actor.ext.profile.pronoun：她、他、祂）；沒選、選「自訂」、不是主角時是 undefined。
- * 判定的 <input> 的 actor 用（判定的理由與轉折提到主角時用它；判定請求沒有外觀，AI 只能猜他或她，0fz 重驗 A1「他拍平夾克」）。字原樣，不改寫。純讀。
+ * 判定的 <input> 的 actor 用（只當事實送；判定的理由與轉折提到主角一律寫「你」，0ll-C；判定請求沒有外觀，AI 只能猜他或她，0fz 重驗 A1「他拍平夾克」）。字原樣，不改寫。純讀。
  */
 export function pronounOf(state: GameState, id: ActorId): string | undefined {
   const a = state.actors[id]

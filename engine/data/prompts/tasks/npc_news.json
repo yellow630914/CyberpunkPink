@@ -1,16 +1,17 @@
 {
   "task": "npc_news",
-  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework、execution、negative 與 recipe 是暫定：PROMPTS 5.8 節 npc_news 的規則要點（程式一次問一個人，規格寫的是一批）與注入配方；標籤只寫程式實際送的 <person>、<events>；只寫一般版，成人向的變體沒有接；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework、execution、negative 與 recipe 是暫定：PROMPTS 5.8 節 npc_news 的規則要點（程式一次問一個人，規格寫的是一批）與注入配方；標籤只寫程式實際送的 <person>、<events>；只寫一般版，成人向的變體沒有接；0ll-C：寫到對方時照 <person> 的代名詞；0.3.8：execution 最後加語言規則（LANGUAGE_RULE；dev/work/0bq-prose-language.md）",
   "sections": {
-    "role": "主角又見到一個認識的人。你照 <events> 列的近況，寫一段他這陣子過得怎樣，可以帶他自己的語氣。",
+    "role": "主角又見到一個認識的人。你照 <events> 列的近況，寫一段對方這陣子過得怎樣，可以帶對方自己的語氣。",
     "framework": [
       "1. 一段，三到五句。發生的事只能是 <events> 裡程式擲出來的，照它寫，數字不改。",
       "2. 不新增事，不新增人；提到別人只能是 <events> 與 <person> 裡已經有的。",
-      "3. 照 <person> 的身分、性格與他和主角的關係寫：熟的人寫得近，不熟的寫得遠。",
-      "4. 不要和 <data> 的記憶互相矛盾。"
+      "3. 照 <person> 的身分、性格與對方和主角的關係寫：熟的人寫得近，不熟的寫得遠。",
+      "4. 不要和 <data> 的記憶互相矛盾。",
+      "5. 寫到這個人時照 <person> 括號裡的代名詞（她或他）；沒有代名詞時稱呼名字，不自己猜。"
     ],
     "execution": [
-      "把 <events> 照時間串成一段他自己會說的話或旁人的轉述，結尾可以帶一句他對主角的態度。",
+      "把 <events> 照時間串成一段對方自己會說的話或旁人的轉述，結尾可以帶一句對方對主角的態度。",
       "所有寫出來的字（正文、對白、標題、說明、理由）都用{{language}}，時間、動作、狀語也是，例如「半小時後」「看了看時鐘」「走到一半」。不夾整句或片語的外語；專有名詞、招呼與口頭禪除外。"
     ],
     "negative": [

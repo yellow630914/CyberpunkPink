@@ -15,6 +15,7 @@ import { waitingOnAi } from '../lib/aiWait'
 import { useUi } from '../stores/ui'
 import type { CheckView } from '@engine/src/features/quest'
 import { payLine } from '../lib/commissionView'
+import { isPlainDone, questStoryLines } from '../lib/questResult'
 
 /**
  * 任務視窗（UI 3.1；dev/adr/0021 第四節）：引擎有開著的任務點就自動打開。標題、地名、正文、選項（灰掉的帶原因）、檢定的結果；
@@ -36,6 +37,12 @@ const waiting = computed(() => waitingOnAi(eng.judging) && mode.value !== 'resul
 /** 結果卡那一份報告的即時正文有字了：用它換掉結算的字 */
 // 0kz：寫完之後即時正文被收掉、字存進報告：讀存好的那一份（useReportText），結果卡不會在寫完那一刻退回結算句
 const resultHasLive = useReportText(() => result.value?.report).has
+
+// 0ll-C：結果小窗也帶劇情與拿到的東西（和事件的結果同一份）：報告的開視窗那一拍（story 一按就結算）排在前面，變更列（現金、好感、道具……）排在後面
+const resultReport = computed(() => (result.value ? eng.state.reports.find((r) => r.id === result.value!.report) : undefined))
+const resultStory = computed(() => questStoryLines(resultReport.value))
+const resultTexts = computed(() => (result.value?.texts ?? []).filter((t) => !(resultStory.value.length > 0 && isPlainDone(t))))
+const resultChanges = computed(() => (resultReport.value ? eng.logEntry(resultReport.value).changes : []))
 
 // 結果卡能關：記下關掉的是哪一筆
 const closedResult = ref(0)
@@ -100,10 +107,12 @@ const leave = () => go(() => eng.quest.leave())
         <!-- 結果 -->
     <div v-else-if="mode === 'result'" class="q" data-quest-result>
       <template v-if="!resultHasLive">
-        <p v-for="(t, i) in result!.texts" :key="i" class="text" data-no-convert>{{ withoutAdultMark(t) }}</p>
-        <p v-if="!result!.texts.length" class="text">這一步做完了。</p>
+        <p v-for="(t, i) in resultStory" :key="`s${i}`" class="text" data-quest-result-story data-no-convert>{{ withoutAdultMark(t) }}</p>
+        <p v-for="(t, i) in resultTexts" :key="i" class="text" data-no-convert>{{ withoutAdultMark(t) }}</p>
+        <p v-if="!resultStory.length && !resultTexts.length" class="text">這一步做完了。</p>
       </template>
       <LogLiveText :report-id="result!.report" show-text />
+      <ul v-if="resultChanges.length" class="chg" data-quest-result-changes><li v-for="(c, i) in resultChanges" :key="i" :class="c.kind">{{ c.text }}</li></ul>
       <p v-if="result!.ended" class="end">這條任務線走完了。</p>
       <div class="acts"><button type="button" class="btn pri" data-quest-ok @click="closedResult = result!.seq">好</button></div>
     </div>
@@ -155,6 +164,8 @@ const leave = () => go(() => eng.quest.leave())
 .note { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
 .hint { margin: 0; padding: var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ep); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .end { margin: 0; color: var(--ok); font-weight: 800; }
+.chg { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-sm); font-weight: 800; }
+.chg .plus { color: var(--ok); } .chg .minus { color: var(--warn); }
 .roll { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); font: 700 var(--fs-sm) var(--mono); color: var(--ink-2); }
 .lock { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-ui); }
 .lock b { flex: none; font-size: var(--fs-tiny); padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--warn); color: var(--on-a); }

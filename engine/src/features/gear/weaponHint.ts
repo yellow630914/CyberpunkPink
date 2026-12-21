@@ -45,10 +45,10 @@ export function weaponShopLine(k: Pick<Kernel, 'content'>): string {
 }
 
 /**
- * 建角第 9 步、身上沒有任何武器時的提醒（不擋，只是提醒）：說清楚開局會空手、沒花的點數去哪、之後到哪買。
+ * 建角時身上沒有任何武器的提醒（不擋，只是提醒；錢與裝備那一步和別的步驟的側欄都會看到，所以只寫步驟的名字、不寫第幾步：0ll-C）：說清楚開局會空手、沒花的點數去哪、之後到哪買。
  * pointPrice 是每一點換多少現金（limits.gearPointPrice）。
  */
 export function noWeaponCreationNote(k: Pick<Kernel, 'content'>, pointPrice: number): string {
   const shops = weaponShopLine(k)
-  return `目前沒有武器：開局會空手，戰鬥裡只能打近身、傷害很低。要挑的話在第 9 步（錢與裝備）選一把；不挑的話沒花完的點數會換成現金（每點 C$${pointPrice}），之後到槍店買也行（買好到角色的「裝備」頁拿到攜帶格）。${shops}`
+  return `目前沒有武器：開局會空手，戰鬥裡只能打近身、傷害很低。要挑的話，到「錢與裝備」選一把；不挑的話沒花完的點數會換成現金（每點 C$${pointPrice}），之後到槍店買也行（買好到角色的「裝備」頁拿到攜帶格）。${shops}`
 }

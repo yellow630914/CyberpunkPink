@@ -12,7 +12,7 @@ defineProps<{ money: { base: number; cyber: number; gear: number; total: number;
 
 <template>
   <div class="startmoney" data-start-money>
-    <p class="h">開局的錢<Hint>進遊戲時的錢＝基本現金＋沒花完的義體點數換成的錢＋沒花完的裝備點數換成的錢；其中一半放現金晶片、一半放帳戶（比例見規則表）。買了東西、點數減少，換成的錢就跟著減少；最後一步與進遊戲後看到的是同一組數字。基本現金可以在第 9 步調整。</Hint></p>
+    <p class="h">開局的錢<Hint>進遊戲時的錢＝基本現金＋沒花完的義體點數換成的錢＋沒花完的裝備點數換成的錢；其中一半放現金晶片、一半放帳戶（比例見規則表）。買了東西、點數減少，換成的錢就跟著減少；最後一步與進遊戲後看到的是同一組數字。基本現金在「錢與裝備」調整。</Hint></p>
     <div class="kv"><span>基本現金</span><b data-sm-base><MoneyTag kind="cash" :amount="money.base" /></b></div>
     <div class="kv"><span>義體點數換的</span><b data-sm-cyber><MoneyTag kind="cash" :amount="money.cyber" /></b></div>
     <div class="kv"><span>裝備點數換的</span><b data-sm-gear><MoneyTag kind="cash" :amount="money.gear" /></b></div>

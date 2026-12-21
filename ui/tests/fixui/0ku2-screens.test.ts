@@ -28,7 +28,7 @@ describe('0ku-2 第 1 項：AI 正文不被介面轉成簡體', () => {
     ['components/EventBody.vue', /<p v-for="\(p, i\) in result\.prose"[^>]*data-no-convert/],
     ['components/EventBody.vue', /<p v-for="\(p, i\) in bodyText\.split[^>]*data-no-convert/],
     ['components/scene/SceneDebrief.vue', /data-report-text data-no-convert/],
-    ['dialogs/QuestDialog.vue', /result!\.texts[^>]*data-no-convert/],
+    ['dialogs/QuestDialog.vue', /(resultTexts|result!\.texts)[^>]*data-no-convert/],
     ['components/combat/DefeatPanel.vue', /data-defeat-story data-no-convert/],
   ])('%s 的 AI 正文帶 data-no-convert', (file, re) => {
     expect(src(file)).toMatch(re)

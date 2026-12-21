@@ -29,6 +29,7 @@ import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
 import { NEXT_STEPS_MAX, nextStepMarkers } from '../lib/questNext'
+import { markerToast } from '../lib/questView'
 import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
@@ -225,7 +226,7 @@ function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p
 function pickMarker(m: QuestMarker) {
   popCell.value = null
   if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
-  ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `在${m.where.name}。`}${m.where.hint ? `（${hintShown(m.where.hint)}）` : ''}`)
+  ui.toast(markerToast(m, hintShown))
 }
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
 /** 右欄「任務」只列畫在地圖格子上的：沒有固定格子的已經列在左欄地圖上方的「這一塊的任務」，不再各列一次（0ih） */

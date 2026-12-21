@@ -46,7 +46,7 @@ void props
     </div>
     </div>
     <div class="setrow bill" :class="{ chg: !st.isDefault('billMult') || !st.isDefault('billRule') }" data-bill-row>
-      <span class="nm">每週帳單<Hint>四個快捷的檔位一次設好倍率與下坡的節奏：關閉不結算；寬鬆金額 ×0.5、付不出來只到鎖義體為止；標準每一步間隔 7 天；嚴苛金額 ×1.5、每一步間隔 4 天。選了以後倍率還可以細調（×0～2）。</Hint></span>
+      <span class="nm">每週帳單<Hint>四個快捷的檔位一次設好帳單的金額倍率，和付不出來之後後果加重的快慢：關閉不結算；寬鬆金額 ×0.5、付不出來最多到鎖義體為止；標準每加重一步隔 7 天；嚴苛金額 ×1.5、每加重一步隔 4 天。選了以後倍率還可以細調（×0～2）。</Hint></span>
       <span class="segs"><button v-for="p in PRESETS" :key="p" type="button" :class="{ on: s.billRule === p }" @click="preset(p)">{{ p }}</button></span>
       <span class="stepper"><button type="button" aria-label="帳單倍率減少" @click="step('billMult', -0.1, 0, 2)">−</button><b>×{{ s.billMult }}</b><button type="button" aria-label="帳單倍率增加" @click="step('billMult', 0.1, 0, 2)">＋</button></span>
     </div>

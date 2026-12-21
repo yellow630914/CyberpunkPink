@@ -128,7 +128,9 @@ describe('0cs-4D 指南讀引擎', () => {
     const h = await render(pinia, GuideDialog, { guideId: 'g_u_bag' })
     const t = text(h)
     expect(t).toContain('g_u_bag 的標題')
-    expect(t).toContain('g_u_bag 的示意圖')
+    // 0ll-C：頁上的 image 是給畫師的描述、不是圖檔位址時不畫空框，也不把描述當字印出來
+    expect(t).not.toContain('g_u_bag 的示意圖')
+    expect(h).not.toContain('data-guide-figure')
     expect(t).toContain('g_u_bag 的第一頁')
     expect(t).toContain('1／2')
     // 看過的記法改在 0kd（框真的開著一小段、或按了知道了才記）；伺服端渲染沒有掛載，不記

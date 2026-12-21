@@ -1342,7 +1342,9 @@ function build(c: Ctx): Offer | string {
   const factionText = factionName(k, faction)
   const fill: Record<string, string> = { faction: factionText, district: String(district?.name ?? fixer.district), place: String(place), fixer: String(fixer.name ?? fixer.id) }
   const brief = c.hint.brief ?? type.brief.replace(/\{([^{}]*)\}/g, (m, key: string) => fill[key] ?? m)
-  const title = c.hint.title ?? `${type.name}・${place}`
+  // 標題的地點跟著簡報寫的那一個（0ll-C；r46：「護送・陸側閘門與堆場」的簡報講「送過櫻町」）：簡報模板用 {place} 的，標題寫副本地圖那一處；簡報只講 {district} 的（護送與輿論類），標題也寫區名
+  const titlePlace = /\{place\}/.test(type.brief) ? place : String(district?.name ?? fixer.district)
+  const title = c.hint.title ?? `${type.name}・${titlePlace}`
   const [lo, hi] = rules.reward_range[grade] ?? DEFAULT_GEN_RULES.reward_range[grade]!
   const [t0, t1] = SCALE_POS[scale]
   const from = lo + (hi - lo) * t0

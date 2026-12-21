@@ -58,11 +58,15 @@ export function meetForms(k: Kernel, state: GameState, id: string, again: boolea
   return out
 }
 
-/** 「<名字>（<職業或身分>）：親密度 <n>」，有關係的描述就接上。 */
+/** 性別 → 寫到這個人時用的代名詞（0ll-C；r44 錯 7：「問做法」的 AI 把小麥寫成「他」；歷來各處都是這一張對照） */
+const PRONOUN: Record<string, string> = { female: '她', male: '他', femboy: '他', trans_f: '她', futa: '她' }
+
+/** 「<名字>（<職業或身分>，代名詞：她）：親密度 <n>」，有關係的描述就接上；沒有性別就沒有代名詞那一段。 */
 function personLine(k: Kernel, state: GameState, id: string): string {
   const n = npcOf(k, state, id)
   const rel = readNpcs(state).rel[id]
-  return `${nameOf(k, state, id)}（${n ? jobOf(n) : '不明'}）：親密度 ${meterOf(k, state, AFFINITY, id)}${rel && rel.relation ? `；${rel.relation}` : ''}`
+  const pro = n?.gender !== undefined ? PRONOUN[n.gender] : undefined
+  return `${nameOf(k, state, id)}（${n ? jobOf(n) : '不明'}${pro !== undefined ? `，代名詞：${pro}` : ''}）：親密度 ${meterOf(k, state, AFFINITY, id)}${rel && rel.relation ? `；${rel.relation}` : ''}`
 }
 
 // ---- 新的人 ----
@@ -136,7 +140,7 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   // ---- 認識的人的近況（填） ----
   k.forms.define({
     id: NEWS_FORM, owner: OWNER, name: '認識的人的近況', group: 'on_demand', size: 'S', submit: 'submit_news',
-    describe: '主角又見到一個認識的人。照 <events> 的近況（程式擲的，已經發生的事）寫一段他這陣子過得怎樣，可以帶他自己的語氣。不加 <events> 以外的大事。',
+    describe: '主角又見到一個認識的人。照 <events> 的近況（程式擲的，已經發生的事）寫一段對方這陣子過得怎樣，可以帶對方自己的語氣。不加 <events> 以外的大事。',
     fields: (): FormFields => ({ text: { type: 'text', name: '近況', max: 200 } }),
     input: (state, ctx) => {
       const id = refOf(ctx)
@@ -230,7 +234,7 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   // ---- 談判的選項（讀；沒有 apply） ----
   k.forms.define({
     id: ACT_FORM, owner: OWNER, name: '談判的選項', group: 'on_demand', size: 'M', submit: 'submit_options',
-    describe: '主角要請這個人幫一個大忙。寫他此刻的態度一句，與 2～5 個主角可以採取的做法：每個做法用哪一項基本功、難度多少、成功與失敗各是什麼結果（從清單挑）。',
+    describe: '主角要請這個人幫一個大忙。寫對方此刻的態度一句，與 2～5 個主角可以採取的做法：每個做法用哪一項基本功、難度多少、成功與失敗各是什麼結果（從清單挑）。',
     fields: (state, ctx): FormFields => {
       const c = actCtx(ctx)
       const ref = c ? dealRefDc(k, state, c.npc) : DC_TIERS.normal
