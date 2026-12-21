@@ -103,7 +103,7 @@ const VISIT_ROWS = computed(() => {
         </div>
       </div>
       <p class="h" style="margin-top: var(--space-4)">家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・週薪合計 <MoneyTag kind="acc" :amount="pv.wage_total" :size="12" />
-        <Hint title="家務">工錢是每週帳單的一項；同一個職位雇兩個，效果只算一個。缺家具的職位沒有效果。</Hint></p>
+        <Hint title="家務">工錢是每週帳單的一項；同一個職位雇兩個人，效果只算一個。缺家具的職位沒有效果。</Hint></p>
       <div v-if="pv.exposed.length" class="exposed" data-exposed>曝光中：{{ pv.exposed.map((f) => e.contentName('faction', f) ?? f).join('、') }}（搬家可以解除）</div>
 
       <p class="h" style="margin-top: var(--space-4)">找人</p>
@@ -134,7 +134,7 @@ const VISIT_ROWS = computed(() => {
             <option value="">職位預設的勢力</option>
             <option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option>
           </select>
-          <Hint title="保護費">看門的每週收的保護費是付給哪個勢力的；他們對你的好感每週會變好一點。</Hint>
+          <Hint title="保護費">看門的人每週收的保護費，是付給某個勢力的；那個勢力對你的好感，每週會變好一點。</Hint>
         </div>
         <div v-if="jobSel" class="line">
           <span>派遣來做</span><small>{{ jobSel.needs ? '要有對應的家具' : '' }}</small>

@@ -18,7 +18,7 @@ const rowCls = (r: BoardRowView): Record<string, boolean> => ({ me: r.mine, top:
 <template>
   <section v-if="b && b.active" class="bd" data-board>
     <div class="panel cut pad" data-board-week>
-      <p class="h">這一週<Hint title="檔期榜">每週一早上結算上一週：自己這一週的總打賞和別隊（館方模擬的，只有代號與數字）排名，前 {{ b.top }} 名各拿一份獎金（等於這個席次的破關獎金）。{{ tierName(b.tier) }}的一份是 <MoneyTag kind="cash" :amount="b.prize" />。這一週一場都沒上就不上榜。</Hint></p>
+      <p class="h">這一週<Hint title="檔期榜">每週一早上結算上一週：把你這一週的總打賞，和別隊（館方模擬的，只有代號與數字）排名；前 {{ b.top }} 名各拿一份獎金（等於這個席次的破關獎金）。{{ tierName(b.tier) }}的一份是 <MoneyTag kind="cash" :amount="b.prize" />。這一週一場都沒上，就不上榜。</Hint></p>
       <div class="kv"><span>到現在的打賞</span><b data-week-tips><MoneyTag kind="cash" :amount="b.thisWeek.tips" /></b></div>
       <div class="kv"><span>上了幾場</span><b data-week-runs>{{ b.thisWeek.runs }} 場</b></div>
       <p v-if="b.thisWeek.runs === 0" class="note" data-week-empty>這一週還沒有上場，沒上場不上榜。</p>
@@ -37,7 +37,7 @@ const rowCls = (r: BoardRowView): Record<string, boolean> => ({ me: r.mine, top:
     </div>
 
     <div class="panel cut pad" data-board-month>
-      <p class="h">月榜<Hint title="月榜">每 {{ b.month.weeks }} 週一段，把這幾週自己的與每一隊的打賞各自加總；一段結束時在前 {{ b.top }} 名，館方把你請到下一個席次（不經面談）；已經是最高席次的改拿一份獎金。</Hint></p>
+      <p class="h">月榜<Hint title="月榜">每 {{ b.month.weeks }} 週為一段，把這幾週你與每一隊的打賞各自加總。一段結束時，如果你在前 {{ b.top }} 名，館方會把你請到下一個席次（不用面談）；已經是最高席次的，改拿一份獎金。</Hint></p>
       <div class="kv"><span>這一段的累計</span><b data-month-mine><MoneyTag kind="cash" :amount="b.month.mine" /></b></div>
       <div class="kv"><span>還有幾週結算</span><b data-month-left>{{ b.month.left }} 週<small v-if="b.month.from !== null">（從第 {{ b.month.from }} 週起算，一段 {{ b.month.weeks }} 週）</small></b></div>
       <div v-if="b.month.rank !== null" class="kv"><span>目前名次</span><b data-month-rank>第 {{ b.month.rank }} 名</b></div>

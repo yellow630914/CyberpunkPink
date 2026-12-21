@@ -39,7 +39,7 @@ function start() {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="暗礁" sub="水道圖與過礁" size="md">
-    <template #header><Hint title="暗礁">去牆外的路從暗礁走：在賣水道圖的攤位買一張水道圖（幾天內有效），站到水道口，過三段水道，盡頭是一條沉船。每一段擲介面、潛行或意志，失敗了水道裡會出事。</Hint></template>
+    <template #header><Hint title="暗礁">去牆外的路要從暗礁走：在賣水道圖的攤位買一張水道圖（幾天內有效），站到水道口，過三段水道，盡頭是一條沉船。每一段要擲介面、潛行或意志，失敗時水道裡會出事。</Hint></template>
     <section class="panel cut pad" data-chart>
       <p class="h">水道圖</p>
       <p class="line" data-chart-line>{{ chartLine(view.chart) }}</p>

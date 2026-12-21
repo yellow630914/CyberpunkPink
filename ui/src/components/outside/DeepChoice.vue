@@ -24,7 +24,7 @@ async function choose(use: string) {
 <template>
   <section v-if="view.active && view.pending" class="panel cut pad choice" data-deep-choice>
     <div class="trh"><b>海流在這裡分岔</b><span class="tag" data-choice-sea>{{ head.sea }}</span><span class="tag">{{ head.depth }}</span>
-      <Hint title="海域的最後">這個海域走完了。上浮把東西帶出去；跟著海流往更深的地方去；有群落的軸可以走去群落（回來還是這個三選一）；也可以回渡口。</Hint></div>
+      <Hint title="海域的最後">這個海域走完了。你可以上浮，把東西帶出去；跟著海流往更深的地方去；如果有群落的軸，可以走去群落（回來後還是這個三選一）；也可以回渡口。</Hint></div>
     <div v-for="o in view.options" :key="o.id" class="row" :data-option="o.id">
       <ReasonButton pri :reason="o.block" :data-choice="o.id" @go="choose(o.use)">{{ o.name }}</ReasonButton>
       <span class="note">{{ CHOICE_HINT[o.id] }}</span>

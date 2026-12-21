@@ -17,7 +17,7 @@ const color = computed(() => (props.view.heat.ratio <= 0 ? 'var(--hp)' : props.v
 <template>
   <div class="heat" data-heat>
     <div class="hh"><b>場熱</b><span class="hv mono" data-heat-value>{{ view.heat.value }}</span><span class="tag hot" data-tips-ratio>打賞 ×{{ view.heat.ratio }}</span>
-      <Hint title="場熱">觀眾的興致，只由戰鬥與場景的結果決定，不能自己加減。到 {{ view.heat.sponsor_at }} 贊助人現身，到 {{ view.heat.encore_at }} 可以加演，掉到 0 觀眾散場。結算時照場熱那一段的比例換成打賞。</Hint></div>
+      <Hint title="場熱">場熱是觀眾的興致，只由戰鬥與場景的結果決定，你不能直接增減。到 {{ view.heat.sponsor_at }} 時贊助人現身，到 {{ view.heat.encore_at }} 時可以加演，掉到 0 時觀眾散場。結算時，會依場熱那一段的比例換成打賞。</Hint></div>
     <TrackBar :value="view.heat.value" :max="100" :color="color" :marks="[view.heat.sponsor_at, view.heat.encore_at]" :height="12" label="" />
     <div class="ticks">
       <span v-for="m in marks" :key="m.at" class="tk" :title="m.text" :style="{ left: m.at + '%' }" :data-mark="m.at"><b class="mono">{{ m.at }}</b>{{ m.name }}</span>

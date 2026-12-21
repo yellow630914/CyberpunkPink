@@ -31,8 +31,8 @@ async function retrieve(id: string): Promise<void> {
 
 <template>
   <section class="panel cut pad stack lens" data-lens-panel>
-    <p class="h">在場的鏡頭<Hint title="鏡頭">一件事結束時，在場的每一個鏡頭各記一則紀錄，同一件事的好幾則可以剪成多機位。錄影義體、攝影臂、無人機能開直播；監視器（含針孔）不能。戰鬥中攝影臂的收合與夾上，在戰鬥的行動圈裡。夾好的鏡頭留在那個地點，要回到那裡才收得回來。</Hint></p>
-    <p v-if="v.lenses.length === 0" class="empty-note" data-no-lens>現在沒有任何鏡頭在場：沒有人裝著錄影的義體，也沒有戴著或夾著攝影臂、帶著錄影無人機。</p>
+    <p class="h">在場的鏡頭<Hint title="鏡頭">一件事結束時，在場的每一個鏡頭各記一則紀錄，同一件事的好幾則紀錄可以剪成多機位。錄影義體、攝影臂、無人機可以開直播；監視器（含針孔）不行。戰鬥中攝影臂的收合與夾上，在戰鬥的行動圈裡操作。夾好的鏡頭會留在那個地點，要回到那裡才收得回來。</Hint></p>
+    <p v-if="v.lenses.length === 0" class="empty-note" data-no-lens>現在沒有任何鏡頭在場。<Hint>沒有人裝著錄影的義體，也沒有戴著或夾著攝影臂、帶著錄影無人機。</Hint></p>
     <ul v-else class="list">
       <li v-for="l in v.lenses" :key="l.id" class="lrow" data-lens :data-lens-id="l.id">
         <span class="grow"><b>{{ l.label }}</b><small><span data-lens-pov>{{ l.pov_text }}</span></small></span>

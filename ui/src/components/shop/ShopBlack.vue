@@ -30,7 +30,7 @@ async function run(p: ReturnType<typeof e.trade.escort>, fallback: string) {
       <div class="row" data-black-access>
         <span class="tag" :class="{ warn: !black.ok }">黑市：{{ black.ok ? '進得去' : '進不去' }}・街頭信譽 {{ black.tier }} 階</span>
         <span v-if="via" class="t-fine" data-black-via>{{ via }}</span>
-        <Hint title="黑市">要街頭信譽夠（或請中間人帶進去一次，當天有效）；信譽越高看得到的貨越多。</Hint>
+        <Hint title="黑市">街頭信譽夠高才能進來（或請中間人帶你進去一次，當天有效）；信譽越高，看得到的貨越多。</Hint>
       </div>
       <p v-if="black.reason && black.reason !== lock" class="blocking" data-black-reason>{{ black.reason }}</p>
       <div v-if="!black.ok" class="row">
@@ -40,7 +40,7 @@ async function run(p: ReturnType<typeof e.trade.escort>, fallback: string) {
     <div v-if="view.keeper" class="row" data-long>
       <span class="tag" data-long-pct>長期折扣 {{ Math.round(view.long.pct * 100) }}%</span>
       <ReasonButton sm :reason="view.long.block" data-long-go @go="run(e.trade.negotiateLong(shopId), '現在談不成。')">談長期折扣</ReasonButton>
-      <Hint title="長期折扣">跟店主談一次（魅力加交涉）：成功之後這間店每樣東西長期再折幾成，取最大的一次；每天一次。</Hint>
+      <Hint title="長期折扣">跟店主談一次（魅力加交涉）：成功之後，這間店每樣東西會長期再折幾成，取最大的一次；每天只能談一次。</Hint>
     </div>
   </div>
 </template>

@@ -13,7 +13,7 @@ const why = (r: string | null | undefined): string | null => (props.busy ? '處�
 
 <template>
   <section class="card panel cut pad" data-lost>
-    <h3>這一場沒有贏下來</h3>
+    <h3>輿論戰失利</h3>
     <p class="t-fine" data-lost-score>{{ v.score.you }} 分對 {{ v.score.foe }} 分。這是決定性的一步：先決定下一步。</p>
     <div class="opts">
       <div class="opt"><ReasonButton :reason="why(v.choice?.retry)" data-lost-retry @go="emit('retry')">重來這一場</ReasonButton><small>回到開戰之前，骰子換一批，再打一次。</small></div>

@@ -22,6 +22,7 @@ import { FEED_SOURCE_NAME } from '../../src/lib/socialView'
 import { DRAFT, PACK } from '../commission/fixtures'
 import SocialDialog from '../../src/dialogs/SocialDialog.vue'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
+import FactionsPanel from '../../src/dialogs/FactionsPanel.vue'
 import { mountHeadless } from '../helpers/headlessMount'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -206,12 +207,12 @@ describe('2 社群對話框：打碼與後果', () => {
 
 // ===================================================================================================================
 describe('3 閒話在畫面上', () => {
-  it('社群對話框的抬頭：「城裡在傳你的事」列傳到這裡、關於你的閒話；沒有就不列', async () => {
+  it('社群對話框的抬頭：「風聲」列傳到這裡、關於你的閒話；沒有就不列', async () => {
     const { e, pinia } = setup()
     expect(await render(pinia, SocialDialog)).not.toContain('data-buzz-pc')
     addBuzz(e, { about: { pc: true, people: [], factions: [] }, text: '有人在傳你的事。' })
     const h = await render(pinia, SocialDialog)
-    expect(text(h)).toContain('城裡在傳你的事')
+    expect(text(h)).toContain('風聲')
     expect(all(h, 'data-buzz-pc')).toEqual(['有人在傳你的事。'])
   })
 
@@ -237,7 +238,7 @@ describe('3 閒話在畫面上', () => {
     expect(text(det)).toContain('雷前幾天被拍到了。')
     expect(e.commit({ summary: '敵對', changes: [{ op: 'meter', kind: 'hostility', key: 'hizakura', set: 10 }] as never })).toBeNull()
     addBuzz(e, { about: { factions: ['hizakura'], people: [] }, text: '緋櫻最近手腳不乾淨。' })
-    const h2 = await render(pinia, RelationsDialog, { npcId: 'npc_ray' })
+    const h2 = await render(pinia, FactionsPanel)
     const from = h2.indexOf('data-hostility-row="hizakura"')
     expect(from).toBeGreaterThan(-1)
     const row = h2.slice(from, h2.indexOf('</section>', from))

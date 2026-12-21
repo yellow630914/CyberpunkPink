@@ -13,7 +13,7 @@ import { fitSpan } from '../lib/mapViewport'
  */
 /** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的標記視圖整理好交進來，地圖只畫 */
 export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: boolean }
-export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; /** 線索標記（0cs-2D）：這一格有已知、還沒做的線索；字是引擎的 hint */ lead?: { hint: string }; used?: boolean; dim?: boolean }
+export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; /** 設施名字的第一個字（0lj-G） */ glyph?: string; quest?: CellQuest; /** 線索標記（0cs-2D）：這一格有已知、還沒做的線索；字是引擎的 hint */ lead?: { hint: string }; used?: boolean; dim?: boolean }
 /**
  * 委託副本地圖的圖層（0ew-5；UI 7.4.5 節）：守衛、視線、巡邏路線與下一步、★、門的鎖、監視器。
  * 每一項都是畫面從引擎的 guardView／doorView／goalAt／cameras 整理好的，地圖不算（lib/runLayers.ts）。
@@ -189,6 +189,7 @@ function over(e: MouseEvent) {
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
+          <span v-if="c.v.glyph && !c.v.quest" class="gl" data-fac-glyph aria-hidden="true">{{ c.v.glyph }}</span>
           <span v-if="c.v.mark && !c.v.quest && !c.l?.lock" class="mk">{{ c.v.mark }}</span>
           <template v-if="c.l">
             <i v-if="c.l.sight" class="ly-sight" :class="c.l.sight" data-layer="sight" aria-hidden="true" />
@@ -248,7 +249,7 @@ function over(e: MouseEvent) {
 .k-void { background: transparent; cursor: default; }
 .k-wall { background: var(--tile-wall); box-shadow: inset 0 0 0 1px #ffffff08; }
 [data-skin="net"] .k-wall { background: transparent; box-shadow: none; }
-.k-door { background: var(--tile-door); }
+.k-door { background: var(--tile-fac); box-shadow: inset 0 0 0 2px var(--b), inset 0 -3px 0 var(--b); } /* 0lj-A：可進入的店＝設施色加門框 */
 .k-entrance { background: var(--tile-door); box-shadow: inset 0 0 0 2px var(--a); }
 .k-street { background: var(--tile-street); }
 .k-building { background: var(--tile-building); cursor: default; }
@@ -277,6 +278,7 @@ function over(e: MouseEvent) {
 .c.path::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--a); opacity: .7; }
 .ci { position: relative; z-index: 1; --o: var(--bg-term); }
 [data-skin="net"] .ci { --o: #1E2346; }
+.gl { position: absolute; right: 0; bottom: 0; z-index: 2; padding: 0 var(--space-1); border-top-left-radius: 3px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--font); line-height: 1.2; pointer-events: none; } /* 0lj-G：設施名字的第一個字，同類圖標分得開 */
 .mk { position: absolute; right: 2px; top: 0; font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); z-index: 1; }
 /* 任務圖示（ART_STYLE 第 5 節；兩個簡單的幾何形狀）：開啟點是朝上的三角、回報點是圓；緊急的換成紅色 */
 .qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }

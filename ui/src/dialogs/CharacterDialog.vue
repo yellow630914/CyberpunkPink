@@ -85,7 +85,7 @@ const sinkNow = computed(() => eng.body.sink())
         <TrackBar label="感載" :value="me?.load[0] ?? 0" :max="me?.load[1] ?? 1" color="var(--load)" striped class="mt" data-card-load />
         <div class="layers" data-card-layers><span class="k">承受層數</span><i v-for="n in (me?.afterglowCap ?? 0)" :key="n" :class="{ on: n <= (me?.afterglow ?? 0) }" /><span class="k" data-card-afterglow>餘韻 {{ me?.afterglow ?? 0 }}</span></div>
         <TrackBar label="沉溺" :value="sinkNow?.value ?? 0" :max="100" color="var(--sink)" :marks="[sinkNow?.floor ?? 0]" class="mt" data-card-sink />
-        <div class="k sinkk" data-card-floor>下限 {{ sinkNow?.floor ?? 0 }}<Hint title="沉溺的下限">裝上的義體每一件都墊高下限（沉溺成本），拆掉拿回來。抑制劑讓下限暫時降低。下限左邊那一段是鎖住的。</Hint></div>
+        <div class="k sinkk" data-card-floor>下限 {{ sinkNow?.floor ?? 0 }}<Hint title="沉溺的下限">裝上的每一件義體都會墊高下限（沉溺成本），拆掉就拿回來。抑制劑會讓下限暫時降低。下限左邊那一段是鎖住的，沉溺降不到那裡。</Hint></div>
         <BodyworkStatus :who="props.who" />
         <p class="h mt">特質</p>
         <div class="chips"><span v-for="t in ch.traits.good" :key="t" class="tag" style="color: var(--ram)">{{ t }}</span><span v-for="t in ch.traits.bad" :key="t" class="tag warn">{{ t }}</span></div>
@@ -93,7 +93,7 @@ const sinkNow = computed(() => eng.body.sink())
 
       <!-- 概要 -->
       <section v-if="tab === 'sum'" class="panel cut pad">
-        <p class="h">六屬性<Hint>大字是有效值，小字是基礎值；有加成的是薄荷色，來源寫在下面。</Hint></p>
+        <p class="h">六屬性<Hint>大字是有效值，小字是基礎值；有加成的數字是薄荷色，加成的來源寫在下面。</Hint></p>
         <div class="attrs">
           <div v-for="a in ch.attrs" :key="a.id" class="at cut-sm">
             <div class="k">{{ a.name }}</div>
@@ -101,7 +101,7 @@ const sinkNow = computed(() => eng.body.sink())
             <div class="src">{{ a.src ?? '—' }}</div>
           </div>
         </div>
-        <p class="h mt">基本功<Hint>十八項，每項 0～6 級。花多少歷練點、能不能直接升、5 級與 6 級要有人教（金色細框）都是系統說的。基本功不佔橋的容量。</Hint></p>
+        <p class="h mt">基本功<Hint>共十八項，每項 0～6 級。升一級要花幾點歷練點、能不能直接升級、5 級與 6 級要有人教（金色細框），都顯示在每一項上。基本功不佔橋的容量。</Hint></p>
         <div class="basics">
           <div v-for="a in ATTRS" :key="a" class="bgrp">
             <div class="k">{{ a }}</div>
@@ -114,9 +114,9 @@ const sinkNow = computed(() => eng.body.sink())
             </div>
           </div>
         </div>
-        <p class="h mt">暫時狀態<Hint>身上現在有的暫時狀態與還剩多久。標「只對某某」的，只對那個人的檢定有效。</Hint></p>
+        <p class="h mt">暫時狀態<Hint>顯示身上現在有的暫時狀態與還剩多久。標著「只對某某」的狀態，只對那個人的檢定有效。</Hint></p>
         <ConditionRows />
-        <p class="h mt" data-sink-band>沉溺 {{ sinkNow?.value ?? 0 }}・{{ sinkNow?.band.name ?? '' }}<Hint title="這一段">這一段與前面每一段的得失在身體分頁的沉溺一欄，數字與名字都是系統的。</Hint></p>
+        <p class="h mt" data-sink-band>沉溺 {{ sinkNow?.value ?? 0 }}・{{ sinkNow?.band.name ?? '' }}<Hint title="這一段">這一段與前面每一段的得失，列在身體分頁的沉溺那一欄。</Hint></p>
       </section>
 
       <!-- 身體：讀引擎（character/BodyTab.vue） -->

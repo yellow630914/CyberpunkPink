@@ -84,7 +84,7 @@ const tabView = computed(() => account.value.tab)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="簾後館" :sub="m?.member ? `${m.member.name}${m.member.suspended ? '・停權' : ''}` : '還沒有會員證'" size="lg">
-    <template #header><Hint title="簾後館">暗礁裡會員制的成人地城。要有邀請函（三天有效）去面談，領會員證；每週繳會費；報名時付保證金，選一個夜（口味單範圍內擲），一趟四幕。全隊倒下是落幕，不是死亡：要付設備費與違約金。所有化身背後的人都是成年人。</Hint></template>
+    <template #header><Hint title="簾後館">暗礁裡會員制的成人地城。要先有邀請函（三天內有效）去面談，領會員證；之後每週繳會費。報名時付保證金、選一個夜（在口味單範圍內擲），一趟共四幕。全隊倒下是落幕，不是死亡：要付設備費與違約金。所有化身背後的人都是成年人。</Hint></template>
 
     <section v-if="fall" class="panel cut pad mt" data-fall-box><FallPanel :fall="fall" /></section>
 
@@ -92,7 +92,7 @@ const tabView = computed(() => account.value.tab)
 
     <template v-if="m && tab === 'member'">
       <section v-if="!active" class="panel cut pad mt" data-interview>
-        <p class="h">面談<Hint title="面談">一次檢定（交涉或表演，DC 照席次），失敗要等幾天才能再談。通過領一張會員證，永久有效，逾期兩週沒繳會費就停權。第一次入會只能從散座起。</Hint></p>
+        <p class="h">面談<Hint title="面談">面談要過一次檢定（交涉或表演，DC 依席次而定），失敗要等幾天才能再談。通過後領一張會員證，永久有效，但逾期兩週沒繳會費就會停權。第一次入會只能從散座開始。</Hint></p>
         <div class="kv"><span>邀請函</span><b data-invite>{{ m.invite ? `還有 ${m.invite.daysLeft} 天` : '沒有有效的邀請函' }}</b></div>
         <div v-if="m.retryDays > 0" class="kv"><span>再談</span><b data-retry>還要等 {{ m.retryDays }} 天</b></div>
         <div v-if="m.member?.suspended" class="blocking" data-suspended>{{ memberLine(m.member) }}</div>
@@ -124,7 +124,7 @@ const tabView = computed(() => account.value.tab)
           <div class="kv"><span>抽得到的夜</span><b data-nights>{{ m.nights }} 個</b></div>
         </section>
         <section class="panel cut pad mt" data-upgrade>
-          <p class="h">升席<Hint title="升席">在目前的席次破關滿次數、街頭信譽夠，再面談一次（不用邀請函）。一席一席升。</Hint></p>
+          <p class="h">升席<Hint title="升席">在目前的席次破關達到指定次數、街頭信譽也夠，就可以再面談一次（不用邀請函）來升席。一次只能升一個席次。</Hint></p>
           <label class="pick">用哪一項檢定
             <select v-model="skill" data-skill><option v-for="s in INTERVIEW_SKILL_LIST" :key="s.id" :value="s.id">{{ s.name }}</option></select>
           </label>
@@ -139,7 +139,7 @@ const tabView = computed(() => account.value.tab)
     </template>
 
     <section v-if="tab === 'taste'" class="panel cut pad mt" data-taste>
-      <p class="h">口味單<Hint title="口味單">面談時勾選想要的題材：它決定這一週抽得到哪些夜、點單與補演的樣子。被你的內容篩選關掉的題材不出現。勾的題材太少，館方安排純舞台的場次。整張單子一次送出。</Hint></p>
+      <p class="h">口味單<Hint title="口味單">面談時勾選想要的題材：它決定這一週抽得到哪些夜，以及點單與補演的樣子。被你的內容篩選關掉的題材不會出現。勾選的題材太少時，館方會安排純舞台的場次。整張單子一次送出。</Hint></p>
       <div v-for="g in groups" :key="g.axis" class="grp" :data-axis="g.axis">
         <b class="gn">{{ g.name }}</b>
         <div class="chips"><button v-for="o in g.items" :key="o.id" type="button" class="btn sm" :class="{ pri: tags.includes(o.id) }" :aria-pressed="tags.includes(o.id)" :data-tag="o.id" @click="tags = toggleTag(tags, o.id)">{{ o.name }}</button></div>
@@ -155,7 +155,7 @@ const tabView = computed(() => account.value.tab)
     </section>
 
     <section v-if="tab === 'enter' && m" class="panel cut pad mt" data-enter>
-      <p class="h">報名<Hint title="報名">一隊 1～4 人（會員本人加同伴），每個人都要有橋與自己的甲板；每晚最多兩場。報名時付保證金與同伴券（同伴沒有打賞）。夜可以自己選，也可以交給館方擲。簾口要站在簾口才能報名。</Hint></p>
+      <p class="h">報名<Hint title="報名">一隊 1～4 人（會員本人加同伴），每個人都要有橋與自己的甲板；每晚最多兩場。報名時要付保證金與同伴券（同伴沒有打賞）。夜可以自己選，也可以交給館方擲。要站在簾口才能報名。</Hint></p>
       <label class="pick">席次
         <select v-model="tierPick" data-tier-pick><option v-for="t in tierIds" :key="t.id" :value="t.id">{{ t.name }}（{{ roman(t.grade) }}）</option></select>
       </label>

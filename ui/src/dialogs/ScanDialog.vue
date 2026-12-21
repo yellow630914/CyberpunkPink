@@ -35,7 +35,7 @@ const person = computed(() => personRows(props.view.person))
     </ol>
 
     <div class="carried">
-      <p class="h">身上會被掃到的東西</p>
+      <p class="h">可被掃描</p>
       <div v-if="!view.carried.length" class="empty-note">這一級掃不到你身上的東西。</div>
       <ul v-else class="tags">
         <li v-for="c in view.carried" :key="c.item" class="ct" :class="{ seized: c.seized }" :data-item="c.item" :title="c.note"><b>{{ c.name }}</b><small>{{ c.note }}</small></li>
@@ -43,15 +43,15 @@ const person = computed(() => personRows(props.view.person))
     </div>
 
     <div v-if="person.length" class="person" data-person>
-      <p class="h">讀到你身上的</p>
+      <p class="h">掃描結果</p>
       <ul class="prows">
         <li v-for="r in person" :key="r.key" class="prow" :class="r.tone" :data-person-row="r.key"><b>{{ r.label }}</b><small>{{ r.value }}</small></li>
       </ul>
       <p v-for="(s, i) in view.person?.sentences ?? []" :key="i" class="psay" data-person-say>{{ s }}</p>
     </div>
 
-    <p class="h">怎麼過</p>
-    <div class="opts" role="group" aria-label="怎麼過">
+    <p class="h">過關方式</p>
+    <div class="opts" role="group" aria-label="過關方式">
       <button v-for="o in view.options" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': !!o.locked }" :aria-disabled="o.locked || busy ? 'true' : undefined" :title="o.locked ?? undefined" :data-opt="o.id" @click="busy ? undefined : o.locked ? emit('locked', o.locked) : emit('choose', o.id)">
         <span class="ot">{{ o.text }}</span>
         <small v-if="o.check">表演檢定 DC {{ o.check.dc }}・成功率 {{ o.check.chance }}%</small>

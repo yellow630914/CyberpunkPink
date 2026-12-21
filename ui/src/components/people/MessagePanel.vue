@@ -33,7 +33,7 @@ async function send(r: MessageRow) {
 
 <template>
   <div class="msg" data-message-panel>
-    <p class="h">傳訊<Hint title="傳訊">認識的人不在身邊也能傳訊，但只開傳訊聊天、問近況、約見面和任務的話題；送禮、主動行動、親密、招募、請教與上課，以及交件與回報，都要當面。每一種每人每天一次。</Hint></p>
+    <p class="h">傳訊<Hint title="傳訊">認識的人不在身邊時也能傳訊，但只能聊傳訊聊天、問近況、約見面和任務的話題；送禮、主動行動、親密、招募、請教與上課，以及交件與回報，都要當面。每一種話題，每人每天一次。</Hint></p>
     <div v-for="r in rows" :key="r.topic ?? r.kind" class="irow" :data-msg-kind="r.kind" :data-msg-topic="r.topic ?? undefined">
       <span class="in"><b>{{ r.name }}</b><small v-if="r.reason" class="why" data-reason>{{ r.reason }}</small><small v-else-if="r.note" data-note>{{ r.note }}</small></span>
       <label v-if="r.needsPlace && r.ok" class="place"><span class="sr-only">約見面的街區</span>

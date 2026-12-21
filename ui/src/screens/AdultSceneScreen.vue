@@ -293,11 +293,11 @@ function onKey(ev: KeyboardEvent): void {
         </div>
         <span class="grow" />
         <div class="seg" aria-label="同步檔位" data-sync>
-          <span class="k">同步<Hint>同步檔位：換檔不花行動點，但每個回合只能換一次。開不了的檔會寫原因。</Hint></span>
+          <span class="k">同步<Hint>同步檔位：換檔不花行動點，但每個回合只能換一次。開不了的檔會寫出原因。</Hint></span>
           <button v-for="g in pc.gear.gears" :key="g.id" type="button" :class="{ on: g.current, 'is-unavailable': !g.current && gearReasons(g.id, g.blocks).length > 0 }" :title="g.current ? '現在的檔位。' : gearReasons(g.id, g.blocks).length ? reasonText(gearReasons(g.id, g.blocks)) : undefined" :data-gear="g.id" @click="shiftGear(g.id, g.current, g.blocks)">{{ g.name }}</button>
         </div>
         <LiveGo />
-        <Hint title="場景裡的直播">開播要在還沒有做任何行動之前（和「略過」同一個時機）；播的是這一場，場景結束就收播。單人場景有觀眾時，說話與要觀眾的技能會變成可以用。偷播（對象沒有同意）被發現的後果很重。</Hint>
+        <Hint title="場景裡的直播">開播要在還沒有做任何行動之前（和「略過」是同一個時機）；播的是這一場，場景結束就收播。單人場景有觀眾時，說話與要觀眾的技能會變成可以用。偷播（對象沒有同意）被發現的後果很重。</Hint>
       </header>
       <LiveBar />
 
@@ -323,7 +323,7 @@ function onKey(ev: KeyboardEvent): void {
             <div class="fit"><b :style="{ width: (solo ? v.pace ?? 0 : v.fit) + '%' }" /><i v-for="m in v.fit_marks" :key="m" :style="{ left: m + '%' }" /></div>
           </div>
           <div v-if="!solo && !group" class="panel cut pad meter">
-            <div class="mt"><span class="k">主動權<Hint>50 以上在你手上：有主動權才能換體位。</Hint></span><b class="mono" data-init>{{ v.init }}</b><span class="rate" data-holder>{{ holderText }}</span></div>
+            <div class="mt"><span class="k">主動權<Hint>50 以上表示主動權在你手上：有主動權才能換體位。</Hint></span><b class="mono" data-init>{{ v.init }}</b><span class="rate" data-holder>{{ holderText }}</span></div>
             <div class="ini"><i :style="{ left: v.init + '%' }" /></div>
           </div>
         </div>
@@ -340,14 +340,14 @@ function onKey(ev: KeyboardEvent): void {
       <section class="panel cut pad links" data-links>
         <template v-if="simple">
           <p v-if="v.simple_note" class="t-fine" data-simple-note>{{ v.simple_note }}</p>
-          <p class="h" data-effects>持續效果：{{ v.effects.count }} 條<Hint>精簡版由系統挑部位、自動接線。持續效果每回合自動生效一次；數字是系統算好的大概值。</Hint></p>
+          <p class="h" data-effects>持續效果：{{ v.effects.count }} 條<Hint>精簡版會自動挑部位並接線。持續效果每回合自動生效一次；顯示的數字是大概值，由遊戲算好。</Hint></p>
           <p v-if="v.effects.count === 0" class="empty-note" data-no-effects>{{ v.contact === false ? '還沒有持續效果：先用撫摸、親吻或技能、道具碰到對方。' : '已經碰到彼此了，不過還沒有持續效果：用撫摸、親吻或技能把兩邊的部位接起來，才會每回合自動生效。' }}</p>
           <p v-else class="t-fine">每回合約：{{ solo ? '自己' : `${theirName}的感載 +${v.effects.target_load}、你` }} +{{ v.effects.my_load }}、{{ solo ? '節奏' : '契合' }} {{ signed(v.effects.fit) }}。</p>
         </template>
         <template v-else>
           <p class="h">
             <button type="button" class="lk-toggle" :aria-expanded="linksOpen" @click="linksOpen = !linksOpen">連著 {{ v.links.length }} 條</button>
-            <span class="lk-long">連接・每條每回合自動生效一次</span><Hint>連接是「我的某個部位」接著「對象的某個部位」，建立之後一直持續。同一個部位換事做，舊的就斷；換體位全部重來。</Hint>
+            <span class="lk-long">連接・每條每回合自動生效一次</span><Hint>連接是「我的某個部位」接著「對象的某個部位」，建立之後會一直持續。同一個部位換去做別的事，舊的連接就會斷開；換體位時，所有連接都要重來。</Hint>
           </p>
           <div v-if="!v.links.length" class="empty-note" data-no-links>{{ v.contact === false ? '還沒有連接：先用撫摸、親吻或技能、道具碰到對方。' : '已經碰到彼此了，不過還沒有連接：用撫摸、親吻或技能把兩邊的部位接起來。' }}</div>
           <div class="lks" :class="{ open: linksOpen }">

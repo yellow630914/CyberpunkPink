@@ -32,7 +32,7 @@ function takeOut(uid: string, name: string): void {
 
 <template>
   <section v-if="pumps.length" class="panel cut pad pumps" data-pump-panel>
-    <p class="h">藥泵<Hint title="藥泵">預裝在藥泵裡的藥，戰鬥中用起來不花行動點。裝藥只能在戰鬥外：從背包拿，換一種藥時原本的退回背包。一座放得下幾劑，由藥泵的型號決定。</Hint></p>
+    <p class="h">藥泵<Hint title="藥泵">預先裝在藥泵裡的藥，戰鬥中使用不花行動點。裝藥只能在戰鬥外做：藥從背包拿，換一種藥時，原本的藥退回背包。一座藥泵放得下幾劑，由藥泵的型號決定。</Hint></p>
     <div v-for="p in pumps" :key="p.uid" class="pump" :data-pump="p.uid">
       <div class="lrow">
         <span class="grow"><b>{{ p.name }}</b><small v-if="p.loaded" data-loaded>{{ p.loaded.name }}　{{ p.loaded.qty }}／{{ p.capacity }} 劑</small><small v-else data-loaded>空的（最多 {{ p.capacity }} 劑）</small></span>

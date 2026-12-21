@@ -313,6 +313,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
     names_d = load_dict('facility_names')
     fixer_places = load_dict('fixer_places')['places']
     # AT6：打工的場所（沒有種類可用的格子）改成 workplace；dict/job_places.json（DOWNTIME 4.1 地點欄）
+    # 0lj-H：landmark 的設施裡「平常就能用」的，個別寫 icon（dict/facility_icons.json 手寫）
+    fac_icons = load_dict('facility_icons')['icons']
     workplaces = {v['facility'] for v in load_dict('job_places')['places'].values() if v.get('retype')}
     allb = blocks + bridges
     in_sites = {b['id'] for b in blocks}
@@ -345,6 +347,8 @@ def convert(root: str = ROOT, out: str = OUT) -> dict:
             item = {'type': ty, 'name': re.sub(r'（[零一二三四五]級據點）\s*$', '', nm)}
             if ty == 'transit_stop' and (bid, fid) in stop_icon:
                 item['icon'] = stop_icon[(bid, fid)]
+            if ty == 'landmark' and f'{bid}/{fid}' in fac_icons:
+                item['icon'] = fac_icons[f'{bid}/{fid}']['icon']
             fp = fixer_places.get(f'{bid}/{fid}')
             if fp:
                 item['npc'] = fp['npc']

@@ -13,7 +13,7 @@ const emit = defineEmits<{ (e: 'unmount', actor: string, item: string): void }>(
 
 <template>
   <div v-if="rows.length" class="panel cut pad" data-mounts>
-    <p class="h">掛在身上的東西</p>
+    <p class="h">掛載</p>
     <div v-for="r in rows" :key="r.actor" class="row" :data-mount-actor="r.actor">
       <b class="who">{{ r.name }}</b>
       <div v-for="m in r.mounts" :key="m.item" class="it" :data-mount-item="m.item">

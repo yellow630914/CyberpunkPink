@@ -51,7 +51,7 @@ const managerText = computed(() => {
 <template>
   <div class="shop" data-side="shop">
     <template v-if="!v">
-      <p class="h">開店<Hint title="開店">三級的住處一樓可以裝潢成店面：付一次裝潢費，每週有營收進帳單。要有店長，或你自己每週在店裡待滿一班，店才營業。裝潢費不退。</Hint></p>
+      <p class="h">開店<Hint title="開店">三級的住處，一樓可以裝潢成店面：付一次裝潢費，之後每週有營收進帳單。要有店長，或你自己每週在店裡待滿一班，店才會營業。裝潢費不退。</Hint></p>
       <div v-for="c in cards" :key="c.id" class="kind" :class="{ off: !c.ok }" :data-kind="c.id">
         <div class="kh"><b>{{ c.name }}</b><span v-if="c.awake" class="tag">只開清醒的場子</span></div>
         <div class="kv"><span>裝潢費</span><b><MoneyTag kind="acc" :amount="c.fitting" :size="12" /></b></div>
@@ -75,7 +75,7 @@ const managerText = computed(() => {
         </div>
       </div>
 
-      <p class="h">店長<Hint title="店長">名冊上的人當店長就算派出去了（對方 busy，召集不到）；也可以雇一個（家務的一筆，領週薪）。沒有店長、你這一週也沒待滿一班，店就不營業。</Hint></p>
+      <p class="h">店長<Hint title="店長">名冊上的人擔任店長，就算被派出去了（對方處於忙碌狀態，無法召集）；也可以雇一個人（算在家務的一筆，領週薪）。沒有店長、你這一週也沒待滿一班，店就不營業。</Hint></p>
       <div class="kv"><span>現在</span><b data-manager>{{ managerText }}</b></div>
       <p v-if="v.manager.why" class="why">{{ v.manager.why }}</p>
       <div class="go left">
@@ -88,7 +88,7 @@ const managerText = computed(() => {
         <div class="pr"><span>雇一個</span><ReasonButton sm :reason="e.shop.managerBlock({ base, hire: true })" data-manager-hire @go="manager({ hire: true })">雇店長</ReasonButton></div>
       </div>
 
-      <p class="h">這一週預估<Hint title="營收的式子">基礎營收 × 區倍率 × 經營結果，再加上你這一週待滿幾班的加成，扣掉營運費。預估照「成功」算；真的結算在每週一，擲一次經營的檢定。</Hint></p>
+      <p class="h">這一週預估<Hint title="營收的式子">基礎營收 × 區倍率 × 經營結果，再加上你這一週待滿幾班的加成，扣掉營運費。預估照「成功」計算；實際結算在每週一，會擲一次經營的檢定。</Hint></p>
       <div class="kv" v-for="f in estimateRows(v)" :key="f.key" :data-est="f.key"><span>{{ f.label }}</span><b class="mono">{{ f.value }}</b></div>
       <div v-if="v.estimate.roll" class="odds" data-shop-odds>
         <span class="k">經營檢定 DC {{ v.estimate.roll.dc }}（加值 {{ v.estimate.roll.bonus >= 0 ? '+' : '' }}{{ v.estimate.roll.bonus }}）</span>

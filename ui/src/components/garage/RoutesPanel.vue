@@ -22,7 +22,7 @@ const haggle = ref(true)
 const ROUTES: Array<{ id: RouteId; name: string; hint: string }> = [
   { id: 'yard', name: '墳場修殘骸', hint: '站在機甲墳場的整備坑才看得到：這一週固定的三具殘骸，買的是沒大修、核心還有殘響的骨架。' },
   { id: 'retire', name: '退役標售', hint: '每季第一個週五：去武裝但大修過、登記在案的骨架；要有人擔保（信譽與中間人的親密度）。' },
-  { id: 'auction', name: '黑市拍賣', hint: '事件給的一筆一週有效的出價：可以交涉壓價；買下會讓原主勢力對你更敵對。' },
+  { id: 'auction', name: '黑市拍賣', hint: '事件提供的一筆出價，一週內有效：可以交涉壓價；買下之後，原本的主人勢力會更敵視你。' },
 ]
 const view = (id: RouteId): RouteOffers['yard'] | null => r.value?.[id] ?? null
 const blockOf = (o: RouteOffer): string | null => {

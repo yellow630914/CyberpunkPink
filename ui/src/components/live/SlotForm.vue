@@ -87,7 +87,7 @@ async function start(): Promise<void> {
 
 <template>
   <div class="sf" data-slot-form>
-    <p class="h">種類<Hint title="時段直播">不掛在任何活動上，佔 1～3 個小時的自由時段，在你現在的地方開播。擲一次表演檢定決定熱度，播完熱度換成訂閱與打賞，並留下一則紀錄。沒有素材的限制。直播中不能做別的事，要先收播。</Hint></p>
+    <p class="h">種類<Hint title="時段直播">不掛在任何活動上，佔 1～3 個小時的自由時段，在你現在的地方開播。要擲一次表演檢定決定熱度；播完後，熱度會換成訂閱與打賞，並留下一則紀錄。沒有素材的限制。直播中不能做別的事，要先收播。</Hint></p>
     <div class="kinds" role="radiogroup" aria-label="直播的種類">
       <button v-for="o in options" :key="o.id" type="button" class="kind" :class="{ on: kind === o.id, 'is-unavailable': !o.can }" role="radio" :aria-checked="kind === o.id" :aria-disabled="!o.can || undefined" :title="o.why || undefined" data-slot-kind :data-kind="o.id" @click="pickKind(o)">
         <b>{{ o.name }}</b>
@@ -102,12 +102,12 @@ async function start(): Promise<void> {
       <button v-for="h in SLOT_HOURS" :key="h" type="button" class="btn sm" :class="{ pri: hours === h }" role="radio" :aria-checked="hours === h" data-slot-hours :data-hours="h" @click="hours = h">{{ h }} 小時</button>
     </div>
 
-    <p class="h">想怎麼播（選填）</p>
+    <p class="h">方式（選填）</p>
     <textarea v-model="text" class="inp" rows="2" aria-label="自訂描述" placeholder="例：在天台彈吉他、順便吐槽樓下的店" data-slot-text />
     <div class="cnt" :class="{ over: chars > pv.text_max }" data-slot-count>{{ chars }}／{{ pv.text_max }} 字<span v-if="chars > pv.text_max">（超過的字系統不收）</span></div>
     <p v-if="judged" class="t-fine" data-slot-judged :data-source="judged.source">{{ judged.source === 'ai' ? '照你的描述判出來的標籤與方向（可以改），確認後才開播。' : '這次沒判出來，先放「不選」，可以自己選，確認後才開播。' }}</p>
-    <p v-else-if="wantRead" class="t-fine" data-slot-ai-note>AI 開著：按「開播」時會先照描述判出標籤與方向，給你確認。</p>
-    <p v-else class="t-fine" data-slot-ai-note>AI 開著時會照描述挑標籤與方向；現在照你選的。</p>
+    <p v-else-if="wantRead" class="t-fine" data-slot-ai-note>AI 會先判標籤與方向<Hint>AI 開著：按「開播」時會先照描述判出標籤與方向，給你確認。</Hint></p>
+    <p v-else class="t-fine" data-slot-ai-note>標籤與方向照你選的<Hint>AI 開著時會照描述挑標籤與方向；現在照你選的。</Hint></p>
     <div v-if="!wantRead || judged" class="plan" data-slot-plan>
       <label>標籤（選填，最多兩個）
         <select v-model="tag1" class="inp" aria-label="標籤一" data-slot-tag1><option value="">不選</option><option v-for="t in SLOT_TAGS" :key="t" :value="t">{{ SLOT_TAG_NAME[t] }}</option></select>
@@ -122,7 +122,7 @@ async function start(): Promise<void> {
     </div>
 
     <template v-if="lenses.length">
-      <p class="h">用哪個鏡頭開播<Hint title="鏡頭">選的鏡頭的視角就是這場直播的視角，也是播完留下的紀錄的視角。只用主角自己的錄影義體開播是第一人稱直播；監視器（含針孔）與別人的義眼不能開直播。</Hint></p>
+      <p class="h">鏡頭<Hint title="鏡頭">你選的鏡頭的視角，就是這場直播的視角，也是播完留下的紀錄的視角。只用主角自己的錄影義體開播，是第一人稱直播；監視器（含針孔）與別人的義眼不能開直播。</Hint></p>
       <label v-for="l in lenses" :key="l.id" class="lens" :class="{ no: !l.live }" data-lens :data-lens-id="l.id">
         <input type="radio" name="slot-lens" :disabled="!l.live" :checked="camera === l.id || (camera === undefined && pv.camera?.id === l.id)" :aria-label="l.label" @change="camera = l.id">
         <span class="tx"><b>{{ l.label }}</b><small>{{ l.pov_text }}</small></span>
@@ -134,7 +134,7 @@ async function start(): Promise<void> {
     <div v-if="pv.first_person" class="fp" data-first-person><span class="tag hot">第一人稱直播</span><small>{{ fpLine }}</small></div>
 
     <section class="pre panel cut pad" aria-label="預覽" data-slot-preview>
-      <p class="h">預覽<Hint title="預覽">檢定是 1d20 ＋ 基本功 ＋ 方向 ＋ 設備，對上依訂閱定的難度；總熱度 ＝ 起始熱度 ＋ 檢定的結果 ＋（時長 − 1），最高 {{ pv.cap }}。機率與熱度都是系統算的。</Hint></p>
+      <p class="h">預覽<Hint title="預覽">檢定是 1d20 ＋ 基本功 ＋ 方向 ＋ 設備，對上依訂閱定出的難度。總熱度 ＝ 起始熱度 ＋ 檢定的結果 ＋（時長 − 1），最高 {{ pv.cap }}。機率與熱度由遊戲計算。</Hint></p>
       <template v-if="pv.roll">
         <div class="kv"><span>檢定</span><b class="mono" data-roll-bonus>1d20 {{ signed(pv.roll.bonus) }}（{{ skillName(pv.roll.skill) }}）對難度 {{ pv.roll.dc }}</b></div>
         <ul class="parts"><li v-for="(p, i) in pv.roll.parts" :key="i" data-roll-part><span>{{ p.label }}</span><b class="mono">{{ signed(p.value) }}</b></li></ul>
@@ -150,7 +150,7 @@ async function start(): Promise<void> {
           <tr v-for="r in SLOT_RESULTS" :key="r" :data-result="r"><td>{{ SLOT_RESULT_NAME[r] }}</td><td class="mono" data-chance>{{ pv.chance![r] }}%</td><td class="mono">+{{ pv.gain[r] }}</td><td class="mono" data-heat>{{ pv.heat![r] }}</td></tr>
         </tbody>
       </table>
-      <p v-if="pv.scene" class="t-fine" data-slot-scene>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景（最多 {{ pv.scene_rounds }} 個回合）；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</p>
+      <p v-if="pv.scene" class="t-fine" data-slot-scene>單人場景（最多 {{ pv.scene_rounds }} 個回合）<Hint>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</Hint></p>
       <p v-if="pv.minutes" class="t-fine" data-slot-minutes>開播花 {{ pv.minutes.start }} 分鐘、收播再花 {{ pv.minutes.end }} 分鐘。</p>
       <p v-if="why" class="warn" data-slot-block>{{ why }}</p>
     </section>

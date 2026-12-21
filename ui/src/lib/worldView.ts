@@ -14,7 +14,7 @@ import type { Counter } from '@engine/src/features/npcs'
 // ---- 街區圖 ----
 
 /** GridMap 的一格長什麼樣子（和 components/GridMap.vue 的 CellView 同一個形狀） */
-export interface CellInfo { kind: string; icon?: string; mark?: string; title?: string; tint?: string; dim?: boolean }
+export interface CellInfo { kind: string; icon?: string; mark?: string; title?: string; tint?: string; dim?: boolean; /** 設施名字的第一個有意義的字（0lj-G）：同類圖標分得開 */ glyph?: string }
 
 /** 引擎的格子種類 → 畫面的格子樣式。沒看過的格子是 null（迷霧由 fogOf 決定）。 */
 const KIND_STYLE: Record<string, string> = { wall: 'building', floor: 'street', ground: 'street', spot: 'street', door: 'door', crowd: 'street' }
@@ -49,6 +49,13 @@ export function rideCellOf(kind: string | null): CellInfo {
   }
 }
 
+/** 設施名字的第一個有意義的字（0lj-G）：用短名，略過開頭的標點、括號、引號，取第一個中文字或英數字；沒有就回空字串。 */
+export function facGlyph(name: string): string {
+  const m = placeShort(name).match(/[\p{Script=Han}\p{L}\p{N}]/u)
+  return m ? m[0].toUpperCase() : ''
+}
+const glyphOf = (name: string): { glyph?: string } => { const g = facGlyph(name); return g ? { glyph: g } : {} }
+
 /** 這一格長什麼樣子：出口畫箭頭與「往某某」、設施畫圖標與名字、站著的那間設施標色。 */
 export function cellInfo(x: number, y: number, grid: GridView, world: WorldView, icons: Record<string, string> = {}): CellInfo {
   const kind = grid.cells[y]?.[x]
@@ -57,8 +64,9 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
   if (kind === 'facility') {
     const f = world.facilities.find(at)
     // 有小地圖的設施畫成門（0r；UI.md 3.16）：關著的灰掉並寫引擎的原因
-    if (f?.room) return f.open ? { kind: 'door', title: f.name } : { kind: 'door', title: `${f.name}（${hoursShown(f.reason ?? '現在沒有開')}）`, dim: true }
-    if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${hoursShown(f.reason ?? '現在沒有開')}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
+    // 0lj-A：門格也帶自己的圖標（和 fac 同一個取法），名字用 placeShort；門框樣式（.k-door）只管「可以走進去」的辨識
+    if (f?.room) return { kind: 'door', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), ...glyphOf(f.name), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${hoursShown(f.reason ?? '現在沒有開')}）`, ...(f.open ? {} : { dim: true }), ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
+    if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), ...glyphOf(f.name), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${hoursShown(f.reason ?? '現在沒有開')}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
   }
   if (kind === 'entry') {
     // 人在店裡：門口是回街上（不拿街區出口的座標比：店裡的門和街區出口可能同一個座標）
@@ -135,6 +143,8 @@ export interface CityDistrictView { id: string; name: string; grade: number; x: 
 export function customsOf(entry: Record<string, unknown> | undefined): string {
   return typeof entry?.customs === 'string' ? playerPart(entry.customs.trim()) : ''
 }
+/** 規矩全文照資料一行一條（資料用換行分條）；空行不留 */
+export const customsLines = (text: string): string[] => text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '')
 /** 開發註記的記號：暫定、工單編號（M7-xxx）、規格章節（EVENTS 2.2、2.4 節）、英文 key（neighborhood、foo_bar） */
 const DEV_NOTE = /暫定|\bM\d+-[A-Za-z]|[A-Z]{3,}\s*\d|\d+(?:\.\d+)?\s*節|\b[a-z]+_[a-z_]+\b|\bneighborhood\b/
 /** 說明裡夾了開發註記時只留玩家看的那一段：每一行從第一個帶開發記號的句子起整段丟掉（資料該把兩者分開，見 0ao 報告）。 */

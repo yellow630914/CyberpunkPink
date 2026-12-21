@@ -280,7 +280,9 @@ describe('4 時段直播', () => {
     expect(text(after(h, 'data-roll-bonus', 160))).toContain(`對難度 ${pv.roll!.dc}`)
     expect(count(h, /data-roll-part/g)).toBe(pv.roll!.parts.length)
     // 描述欄下面那一行小字、選填的兩個下拉
-    expect(text(h)).toContain('AI 開著時會照描述挑標籤與方向；現在照你選的。')
+    // 0lk-E：長句收進「?」，畫面只留短句
+    expect(text(h)).toContain('標籤與方向照你選的')
+    expect(text(h)).not.toContain('AI 開著時會照描述挑標籤與方向')
     expect(h).toContain('data-slot-tag1')
     expect(h).toContain('data-slot-direction')
     expect(text(after(h, 'data-slot-count', 80))).toContain(`0／${pv.text_max} 字`)

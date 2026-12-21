@@ -86,7 +86,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
 <template>
   <div class="bt-wrap" :data-layer="isNet ? 'net' : 'meat'">
     <section v-if="!engine.hasCharacter" class="panel cut bt-end" data-nochar>
-      <h3>先建好角色再來</h3>
+      <h3>還沒有角色</h3>
       <p>戰鬥要有隊伍：先開新局、把主角建好。</p>
       <div class="bt-btns"><button type="button" class="btn pri" @click="router.push('/newgame')">去建角</button></div>
     </section>
@@ -96,7 +96,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
     <SpoilsPanel v-else-if="!engine.inBattle && afterBattle.spoils.value" :spoils="afterBattle.spoils.value" :place="engine.battlePlace()" @leave="leave" />
 
     <section v-else-if="noBattle" class="panel cut bt-end" data-nobattle>
-      <h3>現在沒有進行中的戰鬥</h3>
+      <h3>沒有戰鬥</h3>
       <p>戰鬥由系統開：{{ props.fallback ? '從地點、委託或街上遇到的事走進來。' : '潛入子網遇上敵人，或接了網內的委託，才會開打。' }}</p>
       <div class="bt-btns"><button type="button" class="btn pri" data-back @click="leave">回去</button></div>
     </section>
@@ -114,8 +114,8 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
         </template>
         <LiveGo v-if="!isNet" />
         <button type="button" class="btn sm" :class="{ 'is-unavailable': !!engine.judgeWhy || liveOn }" :aria-disabled="engine.judgeWhy || liveOn ? 'true' : undefined" :title="engine.judgeWhy ?? (liveOn ? '直播中不能重新開始' : undefined)" data-restart @click="!liveOn && retry()">重新開始</button>
-        <Hint v-if="isNet" title="內海戰鬥">和現實同一個版面：卡片上只有感載一條，遮蔽換成防火牆。攻擊花 RAM；同步檔位每回合換一次：越深檢定越高、受到的感載越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎是 0）：只有技能與甲板的散熱、休息點與腳本會把它降下來。追蹤度隨回合往上，過了刻度對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷了，到狀態結束才回復。拔線（長按）讓這個人登出，在沉溺的區域要先過一次意志檢定，沒過就留在戰鬥裡；全隊都拔線就是撤退。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</Hint>
-        <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅的是生命、粉的是感載，圓點是餘韻（疊滿之後再過載就倒下）。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
+        <Hint v-if="isNet" title="內海戰鬥">內海戰鬥的版面和現實戰鬥相同，但卡片上只有感載一條，遮蔽換成防火牆。攻擊要花 RAM；同步檔位每回合換一次，越深檢定越高、受到的感載也越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎值是 0），只有技能、甲板的散熱、休息點與腳本能把它降下來。追蹤度隨回合往上，超過刻度時對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷掉，要到狀態結束才回復。長按拔線會讓這個人登出；人在沉溺的區域時，要先過一次意志檢定，沒過就留在戰鬥裡。全隊都拔線就是撤退。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</Hint>
+        <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅色是生命、粉色是感載，圓點是餘韻（疊滿之後再過載就會倒下）。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
         <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
         <div class="bt-order" aria-label="先攻條" style="flex-basis: 100%">
           <span v-for="o in view.order" :key="o.id" class="bt-chip" :class="{ e: o.side === 'foe', now: o.now, gone: !!o.out, pinned: o.out === 'pinned' }" :title="o.out ? outLabel(o.out) : undefined" :data-out="o.out || undefined" :data-delayed="o.delayed ? '1' : undefined">{{ nameOf(o) }}<small v-if="o.out === 'pinned' || o.out === 'jacked_out'">　{{ outLabel(o.out) }}</small><small v-if="o.delayed" class="dly" title="這一輪他延後行動，排在最後。" data-delayed-mark>　延後中</small></span>

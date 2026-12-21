@@ -1,5 +1,5 @@
 // 驗收測試：dev/work/M7-gaps-ui.md（cpp-ui）。M6 留下的雜項・介面：標記讀引擎視圖、自動格代按、任務標記只問一次、部位說明讀 hint.desc、大修逐件價、
-// 永晝園散場結算頁、車店與我的車走引擎（買賣選修改、後車廂、開車過去）、難度只留畫面。
+// 永晝園散場結算頁、車店與車庫走引擎（買賣選修改、後車廂、開車過去）、難度只留畫面。
 // 引擎用真的（allFeatures、示意世界包或測試自帶的最小假資料）；畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫 store 的動作。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,7 +33,7 @@ import engineSrc from '../../src/stores/engine.ts?raw'
 import gameSrc from '../../src/stores/game.ts?raw'
 import siteScreenSrc from '../../src/screens/SiteScreen.vue?raw'
 import garageSrc from '../../src/dialogs/GarageDialog.vue?raw'
-import citySrc from '../../src/components/BlockPanel.vue?raw'  // 0dt：城市地圖對話框的右欄拆成 BlockPanel（自己開車、我的車都在這裡）
+import citySrc from '../../src/components/BlockPanel.vue?raw'  // 0dt：城市地圖對話框的右欄拆成 BlockPanel（自己開車、車庫與機甲都在這裡）
 import bagSrc from '../../src/dialogs/BagDialog.vue?raw'
 import difficultySrc from '../../src/lib/difficulty.ts?raw'
 import firstTestSrc from './M6-fix-ui-first.test.ts?raw'
@@ -247,7 +247,7 @@ describe('6 散場結算頁', () => {
   })
 })
 
-// ---------------------------------------------------------------- 7 車店與我的車
+// ---------------------------------------------------------------- 7 車店與車庫
 
 const sheet = {
   id: 'street', name: '街', size: [10, 4],
@@ -326,7 +326,7 @@ describe('7 車店', () => {
     expect(acc(e)).toBe(mid + price)
     expect(e.vehicles.view().owned).toHaveLength(0)
   })
-  it('不在車店：車店分頁寫「要在車店。」；我的車分頁照樣能用', async () => {
+  it('不在車店：車店分頁寫「要在車店。」；車庫與機甲分頁照樣能用', async () => {
     const { e, pinia } = vstart({ give: ['vh_t_bike'] })
     await at(e, 'b_a', 'F3')
     expect(e.vehicles.view().shop).toBeNull()
@@ -348,7 +348,7 @@ describe('7 車店', () => {
   })
 })
 
-describe('7 我的車', () => {
+describe('7 車庫與機甲', () => {
   it('選一台開、顯示引擎的一趟分鐘、後車廂 n／上限、掩體耐久、載不載得下機甲', async () => {
     const { e, pinia } = vstart({ give: ['vh_t_bike', 'vh_t_sedan'] })
     const [a, b] = e.vehicles.view().owned
@@ -499,13 +499,13 @@ describe('7 自己開車（CityDialog）', () => {
     expect(why).toMatch(/打爛/)
     expect(text(await render(pinia, CityDialog, { block: 'b_b' }))).toContain(why!)
   })
-  it('原始碼：兩個畫面沒有 NO_CAR、upkeep、license_lock；背包與城市地圖各有「我的車」', () => {
+  it('原始碼：兩個畫面沒有 NO_CAR、upkeep、license_lock；背包與城市地圖各有「車庫與機甲」', () => {
     for (const src of [garageSrc, citySrc]) {
       const c = code(src)
       expect(c).not.toMatch(/NO_CAR|upkeep|license_lock|Math\.random/)
     }
     expect(citySrc).not.toContain('自己的車還沒有接上引擎')
-    expect(citySrc).toContain('我的車')
+    expect(citySrc).toContain('車庫與機甲')
     expect(bagSrc).toContain("tab: 'mine'")
   })
 })

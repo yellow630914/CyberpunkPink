@@ -38,7 +38,7 @@ const FATE: Record<string, string> = { bio: '生體的零件，拆了就死', lo
       <aside class="panel cut pad"><p class="h">成品</p><CrewPicker v-model="byId" /><ProductList v-model="uid" /></aside>
       <section class="panel cut pad" data-salvage-preview>
         <template v-if="preview && preview.blueprint">
-          <p class="h">拆{{ preview.blueprint.name }}<Hint title="拆解">每個零件各擲一次：完好的回背包（二手），沒過的報廢。機率是動手的人那一項基本功決定的。有授權鎖的要先解鎖，穿戴中的要先脫下來。</Hint></p>
+          <p class="h">拆{{ preview.blueprint.name }}<Hint title="拆解">每個零件各擲一次：完好的回背包（二手），沒過的報廢。成功機率取決於動手的人那一項基本功。有授權鎖的要先解鎖，穿戴中的要先脫下來。</Hint></p>
           <div class="kv"><span>{{ preview.skillName }}</span><b class="mono">{{ preview.level }} 級</b></div>
           <div v-for="(l, i) in preview.parts" :key="l.type + i" class="kv" :data-part-line="l.id">
             <span>{{ partTypeName(l.type) }}・{{ l.name }}<template v-if="l.unreg">（未登錄）</template></span>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import ReasonButton from '../ReasonButton.vue'
+import Hint from '../Hint.vue'
 import ImageVersions from './ImageVersions.vue'
 import PortraitSilhouette from './PortraitSilhouette.vue'
 import { portraitSrc } from '../../lib/defaultArt'
@@ -22,6 +23,20 @@ const key = computed(() => eng.images.portraitKey(props.subject))
 const view = computed(() => { void eng.images.tick(); return eng.images.view(key.value) })
 /** 預設立繪（NPC 有才有）：只在沒有玩家的圖時才會畫到，因為有圖時 ImageVersions 不走 empty 插槽 */
 const defaultUrl = computed(() => portraitSrc(props.subject, null))
+/** 沒有玩家的圖（有才走 ImageVersions 的版本與放大）：生成與路由放在圖下面，不蓋住圖 */
+const noPlayerArt = computed(() => view.value.versions.length === 0)
+const zoomed = ref(false)
+function onZoomKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape') return
+  e.preventDefault()
+  e.stopPropagation()
+  zoomed.value = false
+}
+watch(zoomed, (on) => {
+  if (on) window.addEventListener('keydown', onZoomKey, true)
+  else window.removeEventListener('keydown', onZoomKey, true)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onZoomKey, true))
 const jobs = computed(() => eng.images.jobsFor({ key: key.value }))
 const busy = computed(() => jobs.value.some((j) => j.status !== 'done' && j.status !== 'failed' && j.status !== 'canceled'))
 const general = computed(() => eng.images.route('general'))
@@ -29,7 +44,9 @@ const adultRoute = computed(() => eng.images.route('adult'))
 const asAdult = ref(false)
 const why = computed(() => (general.value.ok ? null : general.value.reason))
 const settings = computed(() => eng.imageSettings)
-const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開（第一次和對方產生關係時畫；性別變了會自己重畫一張）' : '自動畫立繪：關'))
+/** 畫面上只留開／關；條件說明收在旁邊的「?」（0lk-D） */
+const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開' : '自動畫立繪：關'))
+const AUTO_HINT = '第一次和對方產生關係時自動畫；開著的時候，對方的性別變了會自己重畫一張（舊的退成舊版）。到設定可以開關。'
 
 onMounted(() => { void eng.images.load(key.value) })
 watch(key, (k) => { void eng.images.load(k) })
@@ -62,19 +79,26 @@ function generate(opts: { current?: boolean } = {}): void {
   <ImageVersions :img-key="key" :ratio="'832 / 1216'" compact>
     <template #empty>
       <div class="pf-empty" :class="{ 'has-art': defaultUrl }">
-        <img v-if="defaultUrl" class="pf-art" :src="defaultUrl" :alt="name ?? ''" loading="lazy" draggable="false" data-default-art>
+        <img v-if="defaultUrl" class="pf-art" :src="defaultUrl" :alt="name ?? ''" loading="lazy" draggable="false" title="點一下放大" data-default-art @click="zoomed = true">
         <div v-else class="pf-sil"><PortraitSilhouette /></div>
-        <div class="pf-ctl">
-        <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
-        <label class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
-        <small v-if="!adultRoute.ok" class="img-note">{{ adultRoute.reason }}</small>
-        <small v-if="why && !busy" class="img-note" data-why>{{ why }}</small>
-        </div>
       </div>
     </template>
   </ImageVersions>
+        <div v-if="noPlayerArt" class="pf-ctl" data-portrait-ctl>
+        <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
+        <label class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
+        <small v-if="!adultRoute.ok" class="img-note" data-adult-why>成人路由不能用<Hint :text="adultRoute.reason" /></small>
+        <small v-if="why && !busy" class="img-note" data-why>現在畫不了<Hint :text="why" /></small>
+        </div>
 
-  <p class="img-note pf-auto" data-auto-note>{{ autoText }}<button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button></p>
+  <Teleport to="body">
+    <div v-if="zoomed && defaultUrl" class="pf-zoom" role="dialog" aria-label="放大看" data-portrait-zoom @click="zoomed = false">
+      <img :src="defaultUrl" :alt="name ?? ''" data-portrait-zoom-image>
+      <button type="button" class="btn sm pri" data-portrait-zoom-close @click.stop="zoomed = false">關閉（Esc）</button>
+    </div>
+  </Teleport>
+
+  <p class="img-note pf-auto" data-auto-note>{{ autoText }}<Hint :text="AUTO_HINT" /><button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button></p>
 </div>
 </template>
 
@@ -86,9 +110,10 @@ function generate(opts: { current?: boolean } = {}): void {
 .pf-sil { width: 60%; max-height: 70%; }
 .pf-ctl { display: grid; gap: var(--space-3); justify-items: center; }
 .pf-empty.has-art { position: relative; justify-items: stretch; align-content: end; padding: 0; }
+.pf-art { cursor: zoom-in; }
+.pf-zoom { position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }
+.pf-zoom img { max-width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; }
 .pf-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-/* 預設圖上的「生成」放在底部，用底色漸層墊著，字讀得清楚 */
-.pf-empty.has-art .pf-ctl { position: relative; padding: var(--space-6) var(--space-4) var(--space-4); background: linear-gradient(to top, color-mix(in srgb, var(--bg) 92%, transparent), transparent); }
 .pf-adult { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-fine); color: var(--ink-2); }
 .pf-auto { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .pf-link { background: none; border: 0; padding: 0; color: var(--a-hi); font: 800 var(--fs-fine) var(--font); cursor: pointer; text-decoration: underline; }

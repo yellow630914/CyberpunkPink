@@ -46,7 +46,7 @@ const refName = (r: WorldRef): string => `${ed.tables[r.kind]?.['x-cpp'].label ?
       <button v-for="(r, i) in ed.usage.scheduledBy" :key="i" type="button" class="row btnish" @click="ed.select(r.kind, r.id)"><span class="tag">{{ ed.tables[r.kind]?.['x-cpp'].label ?? r.kind }}</span><span class="grow mono">{{ r.id }}</span><small class="mono">{{ r.path }}</small></button>
     </template>
     <template v-if="ed.usage.laters.length">
-      <p class="h">它排出去的延遲結果（later）<Hint>不經過 NPC 自己的日子的池子，專情的門檻、幾天擲一次與補擲上限管不到它。</Hint></p>
+      <p class="h">它排出去的延遲結果（later）<Hint>這個池子不經過 NPC 自己的日子，所以專情的門檻、幾天擲一次與補擲上限都管不到它。</Hint></p>
       <div v-for="(l, i) in ed.usage.laters" :key="i" class="kv" data-later>
         <span class="mono nm">{{ l.at ?? (l.afterHours !== undefined ? `${l.afterHours} 小時後` : '之後') }}<template v-if="l.npc">・{{ l.npc }}</template><template v-if="l.event">・事件 {{ l.event }}</template></span>
         <small class="mono">{{ l.path }}<template v-if="l.flags.length">・旗標 {{ l.flags.map(flagName).join('、') }}</template><template v-if="l.feeds">・貼文 {{ l.feeds }}</template><template v-if="l.repeatDays">・每 {{ l.repeatDays }} 天</template></small>

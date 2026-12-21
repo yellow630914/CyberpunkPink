@@ -7,6 +7,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import CityMap from '../../src/components/CityMap.vue'
 import citySrc from '../../src/components/CityMap.vue?raw'
+import moveHintSrc from '../../src/components/MoveHint.vue?raw'
 import dialogSrc from '../../src/components/BlockPanel.vue?raw'  // 0dt：右欄從 CityDialog 拆成 BlockPanel
 import { cityMapView } from '../../src/lib/worldView'
 
@@ -46,7 +47,9 @@ describe('0fe 城市地圖', () => {
 
   it('原始碼：元件沒有寫死的預設位置；城市地圖對話框說明走路要回街區圖走出口（規格沒有從城市地圖走過去）', () => {
     expect(citySrc).not.toMatch(/\b800\b.*\b500\b/)
-    expect(dialogSrc).toContain('data-walk-note')
+    // 0lk-E：走路說明收進共用的「怎麼移動」「?」
+    expect(dialogSrc).toContain('<MoveHint />')
+    expect(moveHintSrc).toContain('data-walk-note')
   })
 
   // 正式包八個區各自有 map_x／map_y 且位置互不相同：資料單（cpp-data）補上之後打開

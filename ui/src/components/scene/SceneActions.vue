@@ -129,12 +129,12 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       <button type="button" class="btn sm" :class="{ 'is-unavailable': endWhy.length > 0 || locked }" :aria-disabled="eng.judgeWhy ? 'true' : undefined" :title="eng.judgeWhy ?? (endWhy.length ? reasonText(endWhy) : undefined)" data-end-turn @click="endTurn">結束回合</button>
     </div>
     <div v-if="opts.targets.length > 1 && shown.some((a) => a.targeted)" class="tg" role="group" aria-label="行動的對象" data-targets>
-      <span class="k">對象<Hint>主導、迎合、挑逗、技能、道具、說話要作用在誰。選「自動」就由系統挑（契合最低的、接得上的那一個）。</Hint></span>
+      <span class="k">對象<Hint>選擇主導、迎合、挑逗、技能、道具、說話要作用在誰身上。選「自動」就由遊戲挑選（契合最低、而且接得上的那一個）。</Hint></span>
       <button type="button" class="btn sm" :class="{ pri: !target }" data-target="auto" @click="emit('target', null)">自動</button>
       <button v-for="x in opts.targets" :key="x.id" type="button" class="btn sm" :class="{ pri: target === x.id }" :data-target="x.id" @click="emit('target', x.id)">{{ x.name }}</button>
     </div>
     <div v-if="opts.basics.length" class="abtns basics" role="group" aria-label="基本接觸" data-basics>
-      <span class="k">基本<Hint>每個人都會的接觸，不用學。還沒有碰到彼此時先用這些碰到對方，主導與迎合才用得出來。</Hint></span>
+      <span class="k">基本<Hint>每個人都會的接觸，不用學。還沒有碰到彼此時，先用這些動作碰到對方，之後才用得出主導與迎合。</Hint></span>
       <button
         v-for="b in opts.basics" :key="b.id" type="button" class="ab"
         :class="{ on: selected === b.id, 'is-unavailable': b.blocks.length > 0 || locked }"
@@ -149,7 +149,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       ><span class="kn mono">{{ i + 1 }}</span>{{ a.name }}<small>{{ a.id === 'stop' ? '' : a.ap > 0 || !isGroup(a.id) ? `${a.ap} 點` : '▾' }}</small></button>
     </div>
 <div v-if="opts.inserted.length" class="ins" data-inserted>
-      <span class="k">這一步多出來的選項<Hint>別的功能（例如妖精的吻）在這個時候插進來的選項。每一項的行動點與做不到的原因是系統的。</Hint></span>
+      <span class="k">這一步多出來的選項<Hint>其他功能（例如妖精的吻）在這個時機插進來的選項。每一項所需的行動點，以及做不到的原因，都會顯示在選項上。</Hint></span>
       <button
         v-for="o in opts.inserted" :key="o.id" type="button" class="opt" :class="{ 'is-unavailable': o.blocks.length > 0 || locked }"
         :title="o.blocks.length ? reasonText(o.blocks) : undefined" :data-inserted-id="o.id" @click="pressInserted(o)"
@@ -162,7 +162,7 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
       ><b>{{ group.id === 'item' ? itemLabel(c) : c.name }}</b><small>{{ c.ap }} 點{{ choiceLines(c) ? `・${choiceLines(c)}` : '' }}<template v-if="group.id === 'item' && usesOf(c)">・{{ usesOf(c) }}</template></small></button>
       <span v-if="!group.choices?.length && !(group.id === 'skill' && reactions.length)" class="t-fine" data-pop-empty>{{ emptyWhy(group) }}</span>
       <template v-if="group.id === 'skill' && reactions.length">
-        <span class="k rk">反應（時機到了自動用上）<Hint>反應的技能不用施展：時機一到就自動用上，會花行動點、有次數的限制。關掉的反應，時機到了也不會自動用。開關不花行動點。</Hint></span>
+        <span class="k rk">反應（時機到了自動用上）<Hint>反應技能不用主動施展：時機一到就會自動使用，會花行動點，也有次數限制。關掉的反應，時機到了也不會自動使用。切換開關不花行動點。</Hint></span>
         <button
           v-for="r in reactions" :key="r.id" type="button" class="opt rx" :class="{ off: !r.on, 'is-unavailable': r.blocks.length > 0 }" role="switch" :aria-checked="r.on"
           :title="r.blocks.length ? reasonText(r.blocks) : undefined" :data-reaction="r.id" @click="flip(r)"

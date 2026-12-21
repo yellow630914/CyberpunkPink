@@ -35,7 +35,7 @@ async function read(id: string) {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="牆報板" :sub="`${total} 則貼文`" size="md">
-    <template #header><Hint title="牆報板">這裡貼著三種東西：任務、委託（中間人放出來的案子）、線索（讀了就記進備忘錄的「線索」頁）。任務線的貼文接了就撤下；委託要到中間人那裡選付法。</Hint></template>
+    <template #header><Hint title="牆報板">這裡貼著三種東西：任務、委託（中間人放出來的案子）、線索（讀了就記進備忘錄的「線索」頁）。任務線的貼文，接了就撤下；委託要到中間人那裡選付法。</Hint></template>
     <p v-if="gone" class="empty-note" data-board-away>你不在牆報板前。</p>
     <div v-else class="board" data-board>
       <!-- 城市公告：預告中、進行中的大事（引擎的 cityEventsView），有就放最上面 -->

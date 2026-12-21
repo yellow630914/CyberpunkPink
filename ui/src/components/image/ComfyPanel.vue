@@ -221,7 +221,7 @@ async function copyRules(): Promise<void> {
         <input :id="uid('vae')" class="inp" type="text" :list="uid('vaes')" :value="prof.vae" autocomplete="off" spellcheck="false" data-comfy-vae @change="patch({ vae: val($event) })">
         <datalist :id="uid('vaes')"><option v-for="n in list('vaes')" :key="n" :value="n" /></datalist>
       </div>
-      <p v-if="prof.mode === 'unet'" class="note wide">需要額外節點的模型（例如 Flux 的引導強度）請用「自訂工作流程」。</p>
+      <p v-if="prof.mode === 'unet'" class="sgrp sub wide">需要額外節點？<Hint>需要額外節點的模型（例如 Flux 的引導強度）請用「自訂工作流程」。</Hint></p>
     </div>
 
     <!-- 自訂工作流程 -->
@@ -291,16 +291,15 @@ async function copyRules(): Promise<void> {
           <div class="f"><label :for="uid('slge')">結束</label><input :id="uid('slge')" class="inp" type="number" min="0" max="1" step="0.05" :value="prof.slg.end" @change="patchSlg({ end: numOf($event, prof.slg.end) })"></div>
         </template>
       </div>
-      <p class="note" data-moss-note>MOSS 的 LoRA 只接模型。提示詞是版面：AI 寫的 JSON（整張圖的描述加幾個框，每個框是佔畫面的百分比）會由遊戲依畫布換算成座標，高解析修復的第二遍用放大後的畫布再算一次；AI 沒寫框時，一張多人的圖每人一個預設框，單人立繪是居中的一個框。尺寸會取 16 的倍數。</p>
+      <p class="sgrp sub" data-moss-note>MOSS 的提示詞與 LoRA<Hint>MOSS 的 LoRA 只接模型。提示詞是版面：AI 寫的 JSON（整張圖的描述加幾個框，每個框是佔畫面的百分比）會由遊戲依畫布換算成座標，高解析修復的第二遍用放大後的畫布再算一次；AI 沒寫框時，一張多人的圖每人一個預設框，單人立繪是居中的一個框。尺寸會取 16 的倍數。</Hint></p>
       <details class="imp" data-moss-rules>
-        <summary>給 AI 的版面寫法（可複製）</summary>
-        <p class="note">預設的預處理只寫一般的描述。想讓 AI 自己排框，把下面這段貼進任務頁「生成立繪、紀錄插圖」（image_prompt）的規則；沒貼也能用，框由遊戲補預設的。</p>
+        <summary>給 AI 的版面寫法（可複製）<Hint>預設的預處理只寫一般的描述。想讓 AI 自己排框，把下面這段貼進任務頁「生成立繪、紀錄插圖」（image_prompt）的規則；沒貼也能用，框由遊戲補預設的。</Hint></summary>
         <textarea class="inp code" rows="8" readonly :value="MOSS_LAYOUT_INSTRUCTIONS" aria-label="MOSS 版面的寫法" />
         <div class="row"><button type="button" class="btn sm" data-moss-copy @click="copyRules()">複製</button></div>
       </details>
     </template>
 
-    <p v-if="prof.mode === 'custom'" class="note" data-comfy-custom-lora>自訂流程沒有 LoRA 與高解析修復這幾塊：要用的 LoRA 直接串在你的工作流程裡，觸發詞寫進上面的「固定前綴」。設定組裡之前填過的 LoRA 與觸發詞會留著，換回內建的模式才會用。</p>
+    <p v-if="prof.mode === 'custom'" class="sgrp sub" data-comfy-custom-lora>LoRA 與高解析修復<Hint>自訂流程沒有 LoRA 與高解析修復這幾塊：要用的 LoRA 直接串在你的工作流程裡，觸發詞寫進上面的「固定前綴」。設定組裡之前填過的 LoRA 與觸發詞會留著，換回內建的模式才會用。</Hint></p>
     <!-- LoRA 與高解析修復：只有內建的三種模式 -->
     <template v-if="prof.mode !== 'custom'">
       <p class="sgrp sub">LoRA<Hint>最多 {{ MAX_COMFY_LORAS }} 條；關掉的不會串進去。觸發詞（選填）會接在固定前綴後面，關掉的 LoRA 不加。</Hint></p>
@@ -348,8 +347,7 @@ async function copyRules(): Promise<void> {
     </div>
 
     <details class="imp" data-comfy-import>
-      <summary>從工作流程匯入</summary>
-      <p class="note">貼上或選一個 API 格式的工作流程（JSON）。可以轉成設定組（讀出模型、LoRA、取樣設定、高解析修復），或原樣存成自訂流程（寫死的值自動換成佔位）。轉不進設定組的節點會列在下面。</p>
+      <summary>從工作流程匯入<Hint>貼上或選一個 API 格式的工作流程（JSON）。可以轉成設定組（讀出模型、LoRA、取樣設定、高解析修復），或原樣存成自訂流程（寫死的值自動換成佔位）。轉不進設定組的節點會列在下面。</Hint></summary>
       <textarea v-model="importText" class="inp code" rows="6" spellcheck="false" aria-label="要匯入的工作流程" data-comfy-import-text />
       <div class="row">
         <input type="file" accept=".json,application/json" aria-label="選工作流程檔" @change="pickFile">

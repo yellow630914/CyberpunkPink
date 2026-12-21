@@ -19,7 +19,7 @@ const xp = computed(() => eng.skills.mine().xp)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="技能樹" :sub="`歷練點 ${xp}`" size="xl">
-    <template #header><Hint title="技能樹">學技能花歷練點，花的點數算進那棵樹的累計，累計夠了會開出更高的階。每開一階多一個不佔容量的共鳴。學會與裝上是兩回事：裝上看橋的容量。灰掉的是現在學不了的（點開看原因）。</Hint></template>
+    <template #header><Hint title="技能樹">學技能要花歷練點，花掉的點數會計入那棵樹的累計，累計夠了，就會開出更高的階。每開一階，多一個不佔容量的共鳴。學會與裝上是兩回事：能不能裝上，要看橋的容量。變灰的是現在學不了的技能（點開可看原因）。</Hint></template>
     <OutOfFight />
     <AbilityTreeView :tree="tree" :skill="skill" />
   </Dialog>

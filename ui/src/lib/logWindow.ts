@@ -16,12 +16,12 @@ export function normalizePage(v: unknown, def = LOG_PAGE): number {
 }
 export type LogOrder = 'newTop' | 'newBottom'
 export const LOG_ORDERS: ReadonlyArray<{ id: LogOrder; name: string }> = [{ id: 'newTop', name: '新的在最上面' }, { id: 'newBottom', name: '新的在最下面' }]
-export const DEFAULT_LOG_ORDER: LogOrder = 'newTop'
+export const DEFAULT_LOG_ORDER: LogOrder = 'newBottom'
 /** 離最新的那一頭多近算「停在最新那邊」（像素）；照 Elondia 的 160 */
 export const FOLLOW_SLACK = 160
 
-/** 存起來的值不認得就用預設（舊的存檔沒有這個欄位） */
-export const normalizeOrder = (v: unknown): LogOrder => (v === 'newBottom' ? 'newBottom' : DEFAULT_LOG_ORDER)
+/** 存起來的值不認得就用預設（舊的存檔沒有這個欄位）；玩家存過的 newTop 照他存的 */
+export const normalizeOrder = (v: unknown): LogOrder => (v === 'newTop' || v === 'newBottom' ? v : DEFAULT_LOG_ORDER)
 
 /**
  * 實際要畫幾則：至少是 shown（沒有那麼多就是全部）；寫作中的那一則（序號是新的在前的 index）更舊時，

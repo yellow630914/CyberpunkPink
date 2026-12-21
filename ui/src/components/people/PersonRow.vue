@@ -12,7 +12,7 @@ import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, pers
  * 附近的人的一列（NearbyPeople 與地圖上「這一格的人」共用；dev/work/M6-people-ui.md 第 2 項）。
  * 能互動的（near）：名字、身分的小字、認識的人的親密度與關係標籤（引擎給的 known、affinity、rel）；具名的人（npc）有「談」「關係」，
  * 其他列出他的 uses（有 block 的灰掉、原因是引擎的），按了走人的格子動作路由表（lib/peopleView 的 PERSON_USE_ROUTES）。
- * 不能互動的（folded）：名字、引擎給的原因 why、approach 有而且 steps > 0 時一個「走過去」（走的目的地是引擎給的 approach.to）。
+ * 不能互動的（folded；0lj-D）：資訊和 near 一樣看得到（頭像、陣營、身分、認識與否／親密度／關係標籤，認識的人能開「關係」），只是沒有要相鄰才能做的「談」與 uses；另有引擎給的原因 why、approach 有而且 steps > 0 時一個「走過去」（走的目的地是引擎給的 approach.to）。
  * 這裡沒有任何規則：誰在旁邊、能不能做、為什麼不能都是引擎的 nearbyPeople。
  */
 const props = defineProps<{ p: NearbyPerson; folded?: boolean }>()
@@ -57,13 +57,20 @@ async function doUse(id: string) {
       </div>
     </div>
   </div>
-  <div v-else class="person fold" :data-folded-person="p.id" data-nearby-folded>
+  <div v-else class="person fold" :class="{ named: p.npc }" :data-folded-person="p.id" data-nearby-folded>
+    <PortraitAvatar v-if="p.npc" :subject="avatarSubject(p.id)" :name="p.name" size="md" />
     <div class="bd">
       <b data-person-name>{{ p.name }}</b>
       <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
+      <span v-if="npc && npc.faction" class="fac-tag" data-person-faction>{{ factionOf(npc, e.people.look) }}</span>
+      <div v-if="npc" class="r" data-person-identity>{{ identityOf(npc) }}</div>
       <div v-if="p.doing" class="doing" data-person-doing>{{ p.doing }}</div>
+      <div v-if="p.npc" class="heart" data-person-heart>{{ p.known ? `♥ ${p.affinity} ${stage}` : '還不認識' }}<span v-if="p.rel" class="tag" data-person-rel>{{ p.rel.name }}</span></div>
       <div v-if="p.why" class="why" data-why>{{ p.why }}</div>
-      <div v-if="target" class="acts"><button type="button" data-approach :class="{ 'is-unavailable': !!e.judgeWhy }" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? undefined" @click="approach">走過去</button></div>
+      <div v-if="target || (p.npc && p.known)" class="acts">
+        <button v-if="p.npc && p.known" type="button" data-relations @click="ui.openRoot('relations', { npcId: p.id })">關係</button>
+        <button v-if="target" type="button" data-approach :class="{ 'is-unavailable': !!e.judgeWhy }" :aria-disabled="e.judgeWhy ? 'true' : undefined" :title="e.judgeWhy ?? undefined" @click="approach">走過去</button>
+      </div>
     </div>
   </div>
 </template>
@@ -71,6 +78,7 @@ async function doUse(id: string) {
 <style scoped>
 .person { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-4); align-items: start; padding: var(--space-3); background: var(--bg-2); border-radius: 12px; margin-bottom: var(--space-3); }
 .person.fold { grid-template-columns: minmax(0, 1fr); background: var(--bg-1); box-shadow: inset 0 0 0 1px var(--line-2); }
+.person.fold.named { grid-template-columns: 40px minmax(0, 1fr); }
 .ava { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
 .ava::before { content: ""; position: absolute; left: 11px; top: 7px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }
 .ava::after { content: ""; position: absolute; left: 4px; top: 26px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }

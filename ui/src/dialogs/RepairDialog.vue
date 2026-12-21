@@ -26,7 +26,7 @@ function fix(id?: string) {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="修理構裝" :sub="here ?? '沒有修理服務'" size="md">
-    <template #header><Hint title="修理構裝">內海戰鬥裡破損又中一次的構裝會壞掉，帶著壞掉的狀態直到修好：睡一覺、戰鬥裡改造師除錯，或在這裡付現金修。</Hint></template>
+    <template #header><Hint title="修理構裝">內海戰鬥裡，已經破損的構裝再被打中一次就會壞掉，並帶著壞掉的狀態，直到修好：睡一覺、戰鬥裡由改造師除錯，或在這裡付現金修理。</Hint></template>
     <section class="panel cut pad" data-repair>
       <p class="h">壞掉的構裝</p>
       <div v-for="r in rows" :key="r.id" class="row" :data-repair-row="r.id">

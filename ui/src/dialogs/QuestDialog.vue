@@ -86,7 +86,7 @@ const leave = () => go(() => eng.quest.leave())
   <aside v-if="badge && !onRunBoard" class="qbadge" data-quest-wait-badge aria-live="polite"><span>任務進行中：{{ tidyTitle(badge.title) }}（等這一步做完，才會接下去）</span></aside>
   <Dialog v-if="mode" v-show="!waiting" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :free="mode === 'intro'" :title="tidyTitle(mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title)" :sub="sub" size="md"
     @close="closedResult = result!.seq">
-    <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
+    <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完，才能做別的事；不想現在做，可以按「先放著」，任務點會一直開著。變灰的選項會寫出為什麼選不了。</Hint></template>
 
     <!-- 街區開頭那一幕 -->
     <div v-if="mode === 'intro'" class="q" data-quest-intro>

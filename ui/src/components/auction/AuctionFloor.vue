@@ -104,7 +104,7 @@ const LINE_TONE: Record<string, string> = { 'auction.hammer': 'hammer', 'auction
     </div>
 
     <section v-if="options" class="panel cut pad" data-controls>
-      <p class="h">你的動作<Hint title="加價、等、退出">加價一次 1～3 階，按鈕上寫加完的價錢與含佣金的總數；你是最高的人時只能等；退出之後這一件你不能再喊（別人繼續）。灰掉的按鈕點了會說原因。</Hint></p>
+      <p class="h">你的動作<Hint title="加價、等、退出">加價一次可加 1～3 階，按鈕上寫著加完的價錢與含佣金的總數。你是目前最高價者時只能等待；退出之後，這一件你不能再喊價（別人繼續）。變灰的按鈕點了會說明原因。</Hint></p>
       <div class="btns">
         <ReasonButton v-for="o in options.raise" :key="o.steps" :pri="o.can" :reason="o.blocks.length ? o.blocks.join('') : null" :data-raise="o.steps" @go="raise(o.steps!)">
           <span class="rl"><b>{{ raiseLabel(o) }}</b><small data-raise-price>→ {{ fmt(o.price ?? 0) }}</small><small data-raise-total>含佣金 {{ fmt(o.total ?? 0) }}</small></span>
@@ -121,7 +121,7 @@ const LINE_TONE: Record<string, string> = { 'auction.hammer': 'hammer', 'auction
           <ReasonButton v-if="!looping" :reason="null" data-auto-resume @go="autoResume">照上限繼續</ReasonButton>
           <button type="button" class="btn" data-auto-off @click="cancelAuto">取消自動跟價</button>
         </template>
-        <Hint title="自動跟價">替你一回合一回合跟到這一件落槌（每一回合都是單獨送出的，隨時可以按「取消自動跟價」）：別人加價，再加一階不超過上限（而且付得起）就跟，超過就退出；落槌或退出就停。上限是不含佣金的價錢，最低是現價再加一階。</Hint>
+        <Hint title="自動跟價">替你一回合一回合跟價，直到這一件落槌。每一回合都是單獨送出的，隨時可以按「取消自動跟價」。別人加價時，如果再加一階沒有超過上限、而且你付得起，就跟價；超過上限就退出。落槌或退出時就停止。上限是不含佣金的價錢，最低是現價再加一階。</Hint>
       </div>
       <div v-if="confirming" class="warnbox" data-leave-confirm>
         <p><b>要離場嗎？</b>剩下的拍品你都不喊了：程式會把它們喊完，你這一場已經得標的照付，同一場不能再進。</p>

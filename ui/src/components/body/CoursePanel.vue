@@ -57,7 +57,7 @@ const setPick = (f: BodyField, v: string) => { if (v) pick[f] = v; else delete p
 <template>
   <div class="course" data-course-panel>
     <section v-if="receptor" class="panel cut pad stack" data-receptor>
-      <p class="h">先驗受體<Hint title="受體檢驗">男性主角第一次做療程之前要先驗受體。結果一律是有反應。驗過之後這一列就不再出現。</Hint></p>
+      <p class="h">先驗受體<Hint title="受體檢驗">男性主角第一次做療程之前，要先驗受體。結果一律是有反應。驗過之後，這一列就不再出現。</Hint></p>
       <div class="kv"><span>費用</span><b><MoneyTag :kind="pay === 'cash' ? 'cash' : 'acc'" :amount="receptor.price" :size="13" /></b></div>
       <div class="kv"><span>時間</span><b>{{ spanText(receptor.minutes) }}</b></div>
       <div class="go left"><ReasonButton sm pri :reason="eng.bodywork.receptorBlock(pay, props.who)" data-act="receptor" @go="checkReceptor">驗受體</ReasonButton></div>
@@ -66,7 +66,7 @@ const setPick = (f: BodyField, v: string) => { if (v) pick[f] = v; else delete p
     <CourseProgress v-if="view?.course" :who="who" />
     <div v-else class="cl">
       <section class="panel cut pad stack" data-fields>
-        <p class="h">選要改的格子<Hint title="身體的十四格">七個部位各兩格。有級數的格子往目標一級一級長，每長一級要一段時間；臉的陽剛↔女性化和形狀類各有自己的價錢。一次最多幾格、哪些值選得了，都是系統的報價說了算。</Hint></p>
+        <p class="h">選要改的格子<Hint title="身體的十四格">七個部位，每個部位各兩格。有級數的格子會朝目標一級一級長，每長一級要一段時間；臉的陽剛↔女性化與形狀類，各有自己的價錢。一次最多選幾格、哪些值選得了，以報價顯示的為準。</Hint></p>
         <div v-for="g in BODY_PARTS" :key="g.part" class="grp">
           <div class="k">{{ g.part }}</div>
           <label v-for="f in g.fields" :key="f" class="row" :class="{ on: !!pick[f] }" :data-field="f" :data-current="eng.bodywork.current(f, props.who) ?? ''">
@@ -81,7 +81,7 @@ const setPick = (f: BodyField, v: string) => { if (v) pick[f] = v; else delete p
       </section>
       <section class="stack">
         <div class="segs" data-pay-pick>
-          <span class="k">付款<Hint title="付款方式">帳戶或現金二選一，一次付清，沒有分期；停了不退錢。</Hint></span>
+          <span class="k">付款<Hint title="付款方式">付款方式在帳戶與現金之間二選一，一次付清，沒有分期；中途停止不退錢。</Hint></span>
           <button type="button" :class="{ on: pay === 'cred' }" data-pay="cred" @click="pay = 'cred'">帳戶</button>
           <button type="button" :class="{ on: pay === 'cash' }" data-pay="cash" @click="pay = 'cash'">現金</button>
         </div>

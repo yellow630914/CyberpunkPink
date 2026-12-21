@@ -31,11 +31,11 @@ const people = computed(() => e.home.people(props.base))
     </div>
     <div v-if="stash" class="stat" data-stash>
       <span class="k">儲物</span><b>{{ stash.kinds }}</b><small>種<template v-if="stash.has_safe">・保險箱 {{ stash.safe }} 種、現金 {{ stash.safe_cash }}</template><template v-if="stash.hidden">・暗格 {{ stash.hidden }}</template></small>
-      <Hint title="儲物">容量以「種」算：不同名稱或狀態各算一種，數量不限。家被闖時，只有保險箱與暗格裡的東西安全。</Hint>
+      <Hint title="儲物">容量以「種」計算：不同名稱或狀態各算一種，數量不限。家被闖入時，只有保險箱與暗格裡的東西是安全的。</Hint>
     </div>
     <div v-if="people" class="stat" data-residents>
       <span class="k">同住的人</span><b>{{ people.residents.used }}</b><small>最多 {{ people.residents.cap }} 位・床 {{ people.beds.total }} 張・睡這裡的 {{ people.beds.sleepers }} 位（含你）</small>
-      <Hint title="同住的人">住進來的人要有床。在這裡睡的人（你加上住戶）比床位多，舒適度會扣；住不下的人沒有效果。</Hint>
+      <Hint title="同住的人">住進來的人要有床位。在這裡睡覺的人（你加上住戶）比床位多時，舒適度會被扣分；住不下的人沒有效果。</Hint>
     </div>
   </section>
 </template>

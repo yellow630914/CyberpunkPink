@@ -39,7 +39,7 @@ const settle = (how: 'pay' | 'tab' | 'gig') => run(() => e.curtain.settle(how), 
 
     <template v-if="fall.step === 'replay'">
       <div class="panel cut pad box" data-replay>
-        <p class="h">補演<Hint title="補演">落幕之後，館方安排一場補演：照你和對象的契合換回打賞的一部分，也有沉溺的變化。你可以喊停：不演、打賞維持減半，直接去處理設備費與違約金。</Hint></p>
+        <p class="h">補演<Hint title="補演">落幕之後，館方會安排一場補演：依你和對象的契合，換回一部分打賞，沉溺也會有變化。你也可以喊停：不演的話，打賞維持減半，直接去處理設備費與違約金。</Hint></p>
         <p v-if="fall.replay.started" class="note" data-replay-started>補演正在進行。</p>
         <p v-else class="note">館方問要不要演補演。要演就上台；喊停不扣別的，直接進到下一步。</p>
         <div class="acts">
@@ -54,7 +54,7 @@ const settle = (how: 'pay' | 'tab' | 'gig') => run(() => e.curtain.settle(how), 
       <p v-if="fall.called_off" class="note" data-called-off>你喊了停，沒有演補演。</p>
       <div v-if="fall.replayed" class="kv" data-replayed><span>補演結果</span><b>契合 {{ fall.replayed.fit }}（{{ BAND_NAME[fall.replayed.band] }}）・打賞 <MoneyTag kind="cash" :amount="fall.replayed.from" /> → <MoneyTag kind="cash" :amount="fall.replayed.to" /><template v-if="fall.replayed.kept !== 0"> ・沉溺 {{ fall.replayed.kept > 0 ? '+' : '' }}{{ fall.replayed.kept }}</template></b></div>
       <div class="panel cut pad box" data-paths>
-        <p class="h">三條路<Hint title="三條路">設備費與違約金要處理：付清（現金）、記帳（欠簾後館，每週利息，有上限）、簽檔期（一段時間內每週至少上一場，用收入分帳抵）。選不了的灰掉，寫原因。</Hint></p>
+        <p class="h">三條路<Hint title="三條路">設備費與違約金要處理，有三條路：付清（現金）；記帳（欠簾後館，每週計息，有上限）；簽檔期（一段時間內每週至少上一場，用收入分帳抵）。選不了的路變灰，並寫出原因。</Hint></p>
         <div class="grid2">
           <div v-for="p in paths" :key="p.id" class="path" :class="{ 'is-unavailable': !p.can }" :data-path="p.id">
             <span class="grow"><b data-path-name>{{ p.name }}</b><small data-path-desc>{{ p.desc }}</small>

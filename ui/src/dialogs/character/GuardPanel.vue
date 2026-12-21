@@ -27,7 +27,7 @@ async function use(what: GuardWhat) {
 
 <template>
   <div v-if="shown && v" class="guard" data-guard>
-    <p class="h">親衛隊・{{ v.tier }} 級<Hint title="親衛隊">人氣越高，替你跑腿的人越多。每一週能動用的次數有限；叫他們做事有機會做過頭，場面會難看、惹出麻煩。人氣 {{ v.far.unseen_pop }} 以上而且這一週沒露面，做過頭的機會更多。</Hint></p>
+    <p class="h">親衛隊・{{ v.tier }} 級<Hint title="親衛隊">人氣越高，替你跑腿的人越多。每一週能動用的次數有限；叫他們做事有機會做過頭，場面會變得難看，並惹出麻煩。人氣達到 {{ v.far.unseen_pop }} 以上，而且這一週沒有露面時，做過頭的機會更高。</Hint></p>
     <p class="look" data-guard-look>{{ v.look }}</p>
     <div class="kv"><span>人氣</span><b class="mono" data-guard-pop>{{ v.popularity }}<template v-if="v.next_at !== null">／下一級 {{ v.next_at }}</template></b></div>
     <div class="kv"><span>這一週還能動用</span><b class="mono" data-guard-left>{{ v.uses.left }}／{{ v.uses.max }}</b></div>

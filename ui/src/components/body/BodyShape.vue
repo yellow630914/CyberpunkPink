@@ -16,8 +16,8 @@ const grown = computed(() => view.value?.course?.grown ?? 0)
 </script>
 
 <template>
-  <section v-if="view" class="panel cut pad shape" data-body-shape>
-    <p class="h">體態<Hint title="體態">身體十四格現在的樣子，沒改過的照預設。做身體療程會一格一格改變，到蜜腺療養院申請。</Hint></p>
+  <details v-if="view" class="panel cut pad shape" :open="cells.size > 0" data-body-shape>
+    <summary class="h">體態<small class="k">　身體十四格</small><Hint title="體態">顯示身體十四格現在的樣子，沒改過的照預設。做身體療程會一格一格改變；要做療程，請到蜜腺療養院申請。</Hint></summary>
     <div class="grid">
       <div v-for="g in BODY_PARTS" :key="g.part" class="grp">
         <b class="k">{{ g.part }}</b>
@@ -27,11 +27,12 @@ const grown = computed(() => view.value?.course?.grown ?? 0)
         </div>
       </div>
     </div>
-  </section>
+  </details>
 </template>
 
 <style scoped>
-.shape { display: grid; gap: var(--space-3); }
+.shape > summary { cursor: pointer; margin: 0; }
+.shape[open] > summary { margin-bottom: var(--space-3); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3) var(--space-5); }
 .grp { display: grid; gap: var(--space-1); align-content: start; }
 .grow { color: var(--a); margin-left: var(--space-2); font-size: var(--fs-fine); }

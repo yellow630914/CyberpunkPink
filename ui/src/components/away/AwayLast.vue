@@ -22,7 +22,7 @@ const heId = (id: string): string => heOf(e.people.npc(id))
     <button type="button" class="head" :aria-expanded="open" data-away-last-toggle @click="open = !open">
       <b>上一週的派工（{{ last.length }} 人）</b><span class="k">{{ open ? '收起' : '展開' }}</span>
     </button>
-    <Hint title="上一週的派工">每週一 06:00 結算：擲一次 d20，加上對方的基本功，對那一件事的 DC。結果的錢已經進了每週帳單的收入。</Hint>
+    <Hint title="上一週的派工">每週一 06:00 結算：擲一次 d20，加上對方的基本功，對上那一件事的 DC。結果的金額已計入每週帳單的收入。</Hint>
     <div v-if="open" class="rows">
       <div v-for="r in last" :key="r.who" class="r" :data-last-row="r.who">
         <span class="grow"><b>{{ lastText(r).head }}</b></span>

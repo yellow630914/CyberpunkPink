@@ -599,11 +599,11 @@ describe('0hs 家園畫面（W10、W20）與睡覺選時數（0ht）', () => {
     expect(e.home.inside()).not.toBeNull()
   })
 
-  it('W20 App 與工具列都會加 homeKick（原始碼）', async () => {
+  it('W20 App 的 H 會加 homeKick；工具列沒有家園鈕（0lj-I：只有人在家裡才能擺設）', async () => {
     const app = (await import('../../src/App.vue?raw')).default as string
     const main = (await import('../../src/screens/MainScreen.vue?raw')).default as string
-    expect(app).toMatch(/case 'home': ui\.homeOpen = true; ui\.homeKick\+\+/)
-    expect(main).toMatch(/ui\.homeOpen = true; ui\.homeKick\+\+/)
+    expect(app).toMatch(/ui\.homeOpen = true; ui\.homeKick\+\+/)
+    expect(main).not.toMatch(/ui\.homeOpen = true; ui\.homeKick\+\+/)
   })
 })
 

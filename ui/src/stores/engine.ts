@@ -12,7 +12,7 @@ import type { StepRecord, JudgingView, LiveText } from '@engine/src'
 import { JUDGING_BLOCK, LOG_KEEP_DEFAULT } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf, stockFacts, pieceArmor } from '@engine/src/features/gear'
+import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, reachBlock as gearReachBlock, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf, stockFacts, pieceArmor } from '@engine/src/features/gear'
 import type { DressView, DyeOpts } from '@engine/src/features/gear'
 import * as craftFx from '@engine/src/features/craft'
 import { dissectDraft, dissectOptions, unitFormView } from '@engine/src/features/enemies'
@@ -1571,6 +1571,8 @@ export const useEngine = defineStore('engine', () => {
     /** 存檔規則「穿著鎖」（state.rules.dressLock；開是事件、任務、打工要求的穿著真的會鎖住）：現在開不開，改它走引擎的 rules 變更 */
     dressLock: (): boolean => { void state.value; return dressRules(game.state).dress_lock },
     setDressLock: (on: boolean): string | null => commitGear(() => gearDraft('gear.dress_lock', on ? '穿著鎖打開了。' : '穿著鎖關掉了。', [dressLockChange(game.state, on)])),
+    /** 替這個人換、脫、染現在不行的原因（引擎的 reachBlock：不在隊上、也不和主角同一處；「她不在你身邊。」）；在場是 null。穿著本身仍可看 */
+    reach: (actor: string): string | null => { void state.value; return game.state.pc === null ? NO_PC : gearReachBlock(game.k, game.state, actor) },
     /** 這一格現在不能脫的原因（引擎的 unequipBlock：鎖住、被收起來、戰鬥中不能換裝備）；能脫是 null。沒給 actor 是主角 */
     unequipBlock: (slot: string, actor?: string): string | null => {
       void state.value

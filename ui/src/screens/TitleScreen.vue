@@ -1,26 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Logo from '../components/Logo.vue'
-import Hint from '../components/Hint.vue'
 import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { useSaves } from '../stores/saves'
 import { useEditor } from '../stores/editor'
-import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
-import { coverUrl, pickCover } from '../lib/defaultArt'
+import { coverUrl, pickCover, titleLogoUrl } from '../lib/defaultArt'
 
 /**
- * 標題畫面（樣稿 docs/mockups/title.html 的「標題」）：繼續、新遊戲、讀檔、匯入存檔、世界編輯器、設定；右邊是現在這一局。
- * 打開遊戲先到這裡（router.ts 的進場守衛）：沒有進行中的局時，「繼續」讀「最近一局」（0f7），沒有它才讀最新的存檔，都沒有就灰掉，右邊寫「還沒有進行中的局」。
+ * 標題畫面（樣稿 docs/mockups/title.html 的「標題」）：繼續、新遊戲、讀檔、匯入存檔、世界編輯器、設定。右邊原本的「現在這一局」卡拿掉了（使用者 2026-12-20：有「繼續」就好），首頁圖的右半邊整個留給圖。
+ * 打開遊戲先到這裡（router.ts 的進場守衛）：沒有進行中的局時，「繼續」讀「最近一局」（0f7），沒有它才讀最新的存檔，都沒有就灰掉。
  * 讀檔與設定是疊在標題上的對話框；新遊戲與世界編輯器換全頁。
  */
 const router = useRouter()
 const g = useGame()
 const eng = useEngine()
 const sv = useSaves()
-const st = useSettings()
 const ui = useUi()
 /** 存檔數：手動的格子加快速存檔（玩家自己按下去存的）；自動存檔是自動格與「最近一局」（0fd K25：快速存檔原本算在自動裡） */
 const nSaves = () => sv.slots.filter(Boolean).length + (sv.quick ? 1 : 0)
@@ -83,10 +79,8 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
     <div class="bg" aria-hidden="true"><img :src="cover" alt="" draggable="false" data-cover><div class="shade" /></div>
     <main class="tm">
       <section class="hero">
-        <div class="brand"><Logo /></div>
-        <h1>CyberpunkPink</h1>
-        <p class="sub">緋　夜　城</p>
-        <p class="yr mono">2069 · 自由市</p>
+        <!-- 標題圖（使用者 2026-12-20）：圖裡已有圖標、Cyberpunk Pink、緋夜城與 2069 · 自由市；字留給螢幕閱讀器 -->
+        <h1 class="logo"><img :src="titleLogoUrl()" alt="" draggable="false" data-title-logo><span class="sr-only">CyberpunkPink 緋夜城 2069 · 自由市</span></h1>
         <nav class="menu" aria-label="標題選單">
           <button type="button" class="mi" :class="{ pri: canContinue }" :aria-disabled="!canContinue ? 'true' : undefined" data-continue @click="canContinue && goOn()">
             <b>繼續</b>
@@ -105,31 +99,6 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
         <p class="notice">本作含成人內容，只供年滿 18 歲的玩家遊玩。<b>遊戲裡所有的角色都是成年人。</b></p>
         <p class="ver mono">v0.1 · 存檔格式 2 · 基本世界 2026-11-20</p>
       </section>
-      <aside class="panel cut pad last" data-last>
-        <template v-if="playing">
-          <p class="h">現在這一局<Hint>這是瀏覽器裡現在這一局。讀檔會換成別的存檔。</Hint></p>
-          <p class="place">{{ g.districtName }}</p>
-          <h2>{{ eng.pc?.name ?? g.character.name }}</h2>
-          <div class="kv"><span>出身</span><b>{{ g.character.origin }}</b></div>
-          <div class="kv"><span>時間</span><b>第 {{ g.day }} 天 {{ g.weekday }} {{ g.timeLabel }}</b></div>
-          <div class="kv"><span>難度</span><b>{{ st.s.difficulty }}</b></div>
-          <div class="go"><button type="button" class="btn pri" @click="goOn">繼續</button></div>
-        </template>
-        <!-- 還沒讀進來，但有存檔可以接（「繼續」會讀它）：不寫「還沒有進行中的局」（0ip-M：左邊寫「繼續：接上次玩的」，右邊卻說沒有） -->
-        <template v-else-if="newest">
-          <p class="h" data-last-save>{{ newest.last ? '上次玩的那一局' : '最新的存檔' }}<Hint>還沒讀進來；按「繼續」會讀這一份，接著玩。</Hint></p>
-          <p class="place">緋夜城</p>
-          <h2>{{ newest.s.label }}</h2>
-          <div v-if="newest.s.savedAt" class="kv"><span>存檔時間</span><b>{{ new Date(newest.s.savedAt).toLocaleString('zh-TW', { hour12: false }) }}</b></div>
-          <div class="go"><button type="button" class="btn pri" data-last-continue @click="goOn">繼續</button></div>
-        </template>
-        <template v-else>
-          <p class="h">還沒有進行中的局<Hint>開新遊戲建一個角色，或從存檔繼續。</Hint></p>
-          <p class="place">緋夜城</p>
-          <h2>從這裡開始</h2>
-          <div class="go"><button data-sfx="confirm" type="button" class="btn pri" @click="router.push('/newgame')">新遊戲</button></div>
-        </template>
-      </aside>
     </main>
   </div>
 </template>
@@ -141,24 +110,23 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); window.rem
 /* 暗化：左邊（選單）壓重、整體再壓一層；直螢幕選單疊在圖上，整張壓重一點。底色用主題的 --bg，淺色主題也讀得清楚 */
 .bg .shade { position: absolute; inset: 0; background: linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 25%, transparent) 100%), linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent 40%); }
 @media (max-width: 900px), (max-aspect-ratio: 1/1) { .bg .shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 32%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 45%, color-mix(in srgb, var(--bg) 86%, transparent) 100%); } }
-.tm { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-7); align-items: center; padding: var(--space-8) clamp(16px, 6vw, 96px); max-width: 1280px; margin: 0 auto; width: 100%; }
-.brand { display: flex; gap: var(--space-4); align-items: center; font-weight: 900; letter-spacing: 3px; color: var(--ink-2); }
-h1 { font-size: clamp(36px, 6.5vw, 72px); margin: var(--space-4) 0 0; letter-spacing: 2px; overflow-wrap: anywhere; color: var(--ink); text-shadow: 0 0 24px color-mix(in srgb, var(--a) 60%, transparent); }
-.sub { font-size: clamp(20px, 3vw, 30px); font-weight: 800; letter-spacing: 8px; color: var(--ink-2); margin: var(--space-3) 0 0; }
-.yr { color: var(--a-hi); margin: var(--space-2) 0 var(--space-6); letter-spacing: 4px; }
-.menu { display: grid; gap: var(--space-3); max-width: 520px; }
-.mi { display: grid; grid-template-columns: 1fr auto; text-align: left; padding: var(--space-4) var(--space-5); background: var(--bg-1); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
-.mi b { font-size: var(--fs-lg); }
+/* 選單貼左（首頁圖把左邊空給選單）；不限最寬，大螢幕不會把選單推到圖中間 */
+.tm { position: relative; display: grid; grid-template-columns: minmax(0, 520px); justify-content: start; gap: var(--space-7); align-items: center; padding: clamp(12px, 3vh, 48px) clamp(16px, 5vw, 96px); width: 100%; }
+/* 標題圖：寬跟著欄寬與螢幕高度縮（圖是 2.79:1，56vh 寬約是 20vh 高），下面留一點空給選單 */
+.logo { margin: 0 0 var(--space-4); line-height: 0; }
+.logo img { display: block; width: min(100%, 520px, 56vh); height: auto; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--a) 35%, transparent)); }
+/* 選單收緊一點：1080（含 150% 縮放的 720 高）不用捲動 */
+.menu { display: grid; gap: var(--space-2); max-width: 480px; }
+.mi { display: grid; grid-template-columns: 1fr auto; text-align: left; padding: var(--space-2) var(--space-4); background: var(--bg-1); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.mi b { font-size: var(--fs-md); }
 .mi small { grid-column: 1; color: var(--ink-3); font-size: var(--fs-sm); }
 .mi kbd { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 800 var(--fs-tiny) var(--mono); color: var(--ink-3); }
 .mi:hover, .mi:focus-visible { box-shadow: inset 0 0 0 2px var(--a); }
 .mi:disabled { opacity: 0.5; cursor: not-allowed; }
 .mi.pri { background: var(--a); color: #fff; box-shadow: none; }
 .mi.pri small, .mi.pri kbd { color: #ffe3ef; }
-.notice { font-size: var(--fs-sm); color: var(--ink-3); margin-top: var(--space-6); max-width: 520px; }
+.notice { font-size: var(--fs-sm); color: var(--ink-3); margin-top: var(--space-4); max-width: 480px; }
 .notice b { color: var(--ink-2); }
 .ver { font-size: var(--fs-fine); color: var(--ink-3); }
-.last h2 { margin: 0 0 var(--space-3); font-size: var(--fs-page); }
-.place { margin: 0; color: var(--a-hi); font-weight: 800; font-size: var(--fs-sm); letter-spacing: 2px; }
 @media (max-width: 900px) { .tm { grid-template-columns: 1fr; padding: var(--space-7) var(--space-5); } }
 </style>

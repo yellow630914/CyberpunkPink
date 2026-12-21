@@ -63,7 +63,7 @@ async function recheck(): Promise<void> { checking.value = true; try { await a.c
 
 <template>
   <div data-snd-assets>
-    <p class="snd-grp">用了多少空間<Hint>換上的檔存在這台機器的瀏覽器裡（不進存檔、不進匯出的世界包），合計有上限。換成網址的不佔空間。內容與網址不檢查，聽不出聲音就是檔壞了或網址讀不到，在下面的「找不到的檔」看得到。</Hint></p>
+    <p class="snd-grp">用了多少空間<Hint>換上的檔案存在這台機器的瀏覽器裡（不進存檔、不進匯出的世界包），總量有上限。換成網址的不佔空間。內容與網址不會被檢查；如果聽不到聲音，就是檔案壞了或網址讀不到，可以在下面的「找不到的檔」查看。</Hint></p>
     <div class="snd-row" data-snd-usage>
       <span class="snd-nm">已用 <span class="snd-val" data-snd-used>{{ sizeText(usedBytes) }}</span> / <span class="snd-val" data-snd-cap>{{ capMb }} MB</span></span>
       <meter class="snd-meter" min="0" max="100" :value="usedPct" aria-label="已用空間" />

@@ -151,7 +151,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 
       <!-- ① 選面 -->
       <template v-if="v.step === 'face'">
-        <p class="h">① 這一段走哪一面<Hint>每一面各有各的玩法：現實在街區地圖上走，內海潛進網內，輿論打一場輿論戰。這一段沒開的面變淡。選了就不能換。</Hint></p>
+        <p class="h">① 選面<Hint>每一面的玩法各不相同：現實在街區地圖上走動，內海潛進網內，輿論打一場輿論戰。這一段沒開放的面會變淡。選了就不能換。</Hint></p>
         <div class="faces3" data-faces>
           <button v-for="f in v.faces" :key="f.face" type="button" class="facec" :class="{ on: f.chosen, off: !f.open || !!f.block, closed: !f.open, locked: !!f.locked }" :aria-disabled="(!!f.block && !f.chosen) || undefined" :data-face="f.face" :data-locked="f.locked ? '1' : undefined" @click="f.block ? ui.toast(f.block, 'warn') : chooseFace(f.face)">
             <span class="fc" :class="FACE_CLASS[f.face]">{{ FACE_ICON[f.face] }}</span>
@@ -175,7 +175,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
         </div>
 
         <!-- ③ 選路（輿論是準備） -->
-        <p class="h">{{ opFace ? '③ 準備' : (hasAux ? '③' : '②') + ' 選路' }}：在{{ FACE_LABEL[chosen ?? 'meat'] }}怎麼走<Hint>強攻一定可以選。潛行與交涉要基本功夠，出發那一下才擲；連動與踩點開出來的路另有標示；條件不夠的路變淡並寫原因。選了就不能換。</Hint></p>
+        <p class="h">{{ opFace ? '③ 準備' : (hasAux ? '③' : '②') + ' 選路' }}：在{{ FACE_LABEL[chosen ?? 'meat'] }}怎麼走<Hint>強攻一定可以選。潛行與交涉要求基本功夠高，出發那一下才擲骰；由連動與踩點開出來的路另有標示；條件不夠的路變淡，並寫出原因。選了就不能換。</Hint></p>
         <div class="row-list" data-branches>
           <button v-for="b in v.branches" :key="b.id" type="button" class="lrow br" :class="{ on: sel === b.id, 'is-unavailable': !!b.block }" :aria-disabled="!!b.block || undefined" :data-branch="b.id" @click="b.block ? ui.toast(b.block, 'warn') : (sel = b.id)" @mouseenter="hover = b.id" @mouseleave="hover = null" @focus="hover = b.id" @blur="hover = null">
             <span class="bt" :class="b.mark">{{ branchChar(b.kind) }}</span>

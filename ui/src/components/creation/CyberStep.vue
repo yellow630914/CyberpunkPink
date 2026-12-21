@@ -146,7 +146,7 @@ const capacity = computed(() => summary.value.capacity)
           <div class="go"><button type="button" class="btn sm" @click="confirming = false">再想想</button><button type="button" class="btn sm pri" data-act="confirm-nobridge" @click="confirmNoBridge">我確定不要橋</button></div>
         </div>
 
-        <p class="setgrp">其他義體<Hint>每一件照常算沉溺的下限：開場改得越多，沉溺的起點越高。手臂與腿要選左右。</Hint></p>
+        <p class="setgrp">其他義體<Hint>每一件義體都照常計入沉溺的下限：開場改造得越多，沉溺的起點越高。手臂與腿要選左右。</Hint></p>
         <div class="grid2">
           <div v-for="c in othersShown" :key="c.id" class="lrow pick" :class="{ on: sides(c).some((s) => cyberOn(c.id, s)), 'is-unavailable': !!c.block }" :data-cyber="c.id">
             <span class="grow"><b>{{ withoutGradeMark(c.name, c.grade) }}</b><small>{{ c.part }}・{{ c.brand }}・{{ ROMAN[c.grade] }}・沉溺成本 {{ c.sink }}</small><small v-if="c.desc">{{ c.desc }}</small><small v-if="licensed(c.id)" class="lic" data-license-note>{{ licenseNote(c.id) }}</small><small v-if="c.block" class="why" data-why>{{ c.block }}</small><ItemInfo :id="c.id" fold /></span>
@@ -156,13 +156,13 @@ const capacity = computed(() => summary.value.capacity)
             <b class="pt mono" data-points>{{ c.points }}</b>
           </div>
         </div>
-        <label v-if="hasBeast" class="fld beastline"><span>獸化的系<Hint>機械派的系看外形與韌體，生體派的系看基因譜（CULTURE 第 2 節）。寫進外觀，也決定耳朵在什麼情緒下怎麼動。</Hint></span><select :value="beastLine" class="inp" @change="emit('update:beastLine', ($event.target as HTMLSelectElement).value)"><option v-for="k in beastLines" :key="k" :value="k">{{ k }}</option></select></label>
+        <label v-if="hasBeast" class="fld beastline"><span>獸化的系<Hint>機械派的系看外形與韌體，生體派的系看基因譜。這個選擇會寫進外觀，也決定耳朵在什麼情緒下怎麼動。</Hint></span><select :value="beastLine" class="inp" @change="emit('update:beastLine', ($event.target as HTMLSelectElement).value)"><option v-for="k in beastLines" :key="k" :value="k">{{ k }}</option></select></label>
         <div v-if="blocks.length" class="blocking" data-cyber-block>{{ blocks[0] }}</div>
       </div>
 
       <aside class="panel cut pad side">
         <div class="kv"><span>義體點數</span><b data-left>剩 {{ summary.cyber.left }}／{{ summary.cyber.total }}</b></div>
-        <div class="kv"><span>沉溺的起點<Hint>選的義體的沉溺成本合計；沉溺的下限也是這個數字。</Hint></span><b data-sink>{{ summary.sink }}</b></div>
+        <div class="kv"><span>沉溺的起點<Hint>你選的義體的沉溺成本合計，沉溺的下限也等於這個數字。</Hint></span><b data-sink>{{ summary.sink }}</b></div>
         <StartMoney :money="summary.money" />
         <p class="h">橋的容量</p>
         <div class="kv" v-for="c in CATS" :key="c"><span :style="{ color: CAT_COLOR[c] }">{{ CATEGORY_NAME[c] }}</span><b class="mono" :data-cap="c">{{ capacity[c] }}</b></div>

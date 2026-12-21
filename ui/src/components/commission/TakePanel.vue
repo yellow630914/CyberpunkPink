@@ -85,7 +85,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
 <template>
   <div class="take cols3" data-take>
     <section class="panel cut pad">
-      <p class="h">{{ board.name }}手上的案子<Hint>信譽不夠的卡變淡並寫門檻。點卡看簡報。中間人每天給的案子不一樣。</Hint></p>
+      <p class="h">{{ board.name }}手上的案子<Hint>信譽不夠的卡片變淡，並寫出門檻。點卡片可看簡報。中間人每天提供的案子不一樣。</Hint></p>
       <div v-if="!board.open" class="empty-note" data-closed>{{ board.reason }}</div>
       <div v-else-if="!board.offers.length" class="empty-note">今天沒有可以接的案子。</div>
       <div class="row-list">
@@ -124,12 +124,12 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
         <ol v-if="gen" class="stage-lines" data-gen-stages>
           <li v-for="(st, i) in gen.stages" :key="i"><b>{{ st.name }}</b>：{{ st.line }}</li>
         </ol>
-        <p class="h">談判<Hint title="談判">接案前可以再談一輪（交涉）：談成了報酬多一點，大失敗她今天不再給你這一件。每件委託一次。</Hint></p>
+        <p class="h">談判<Hint title="談判">接案前可以再談一輪（交涉）：談成了，報酬會多一點；大失敗的話，她今天不會再給你這一件。每件委託只能談一次。</Hint></p>
         <div class="kv"><span>報酬（她抽成 {{ Math.round((entry?.cut ?? 0) * 100) }}%）</span><b><MoneyTag kind="cash" :amount="row.offer.reward" :size="14" /></b></div>
-        <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還給一樣東西；現金已經是系統算過的（報酬欄寫的就是談出來的數字），交涉與三種付法都算在這個數字上。東西在做完、結算的時候給。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
+        <div v-if="row.brief.extra_label" class="kv" data-extra><span>另外多一樣<Hint title="報酬的另一樣東西">這件委託除了現金，還會給一樣東西。現金欄寫的已經是談出來的最終數字，交涉與三種付法都已算在這個數字上。東西會在做完、結算的時候給你。</Hint></span><b>{{ row.brief.extra_label }}</b></div>
         <p v-if="row.haggled" class="t-fine" data-haggled>這件委託已經談過一輪了。</p>
         <p v-if="note.length" class="roll" data-note>{{ note.join(' ') }}</p>
-        <p class="h">怎麼付<Hint>三種付法各自到手多少、代價是什麼，都是系統算的。</Hint></p>
+        <p class="h">付款<Hint>會顯示三種付法各自能到手多少、要付出什麼代價。</Hint></p>
         <div class="grid2" style="--col-min: 190px">
           <button v-for="p in row.pay" :key="p.id" type="button" class="lrow pay" :class="{ on: payNow?.id === p.id, 'is-unavailable': !!p.block }" :aria-disabled="!!p.block || undefined" :data-pay="p.id" @click="p.block ? ui.toast(p.block, 'warn') : (pay = p.id)">
             <span class="grow"><b>{{ p.name }}</b><small>{{ p.cost }}</small><small v-if="p.block" class="warn-t">{{ p.block }}</small></span>
@@ -156,7 +156,7 @@ const haggleReason = computed(() => { void e.state; return row.value?.haggle_blo
         <div class="kv"><span>你手上進行中的</span><b>{{ jobsHere }} 件</b></div>
       </section>
       <section class="panel cut pad" v-if="row">
-        <p class="h">這件事對你的帳</p>
+        <p class="h">帳目</p>
         <div class="kv"><span>會惹到的勢力</span><b>{{ row.brief.target_name ?? '沒有' }}</b></div>
         <div class="kv"><span>選的付法到手</span><b v-if="payNow"><MoneyTag :kind="payNow.wallet === 'cred' ? 'acc' : 'cash'" :amount="payNow.amount" :size="13" /></b><b v-else>—</b></div>
         <p v-if="payNow?.hostility" class="t-fine warn-t">{{ payNow.cost }}</p>

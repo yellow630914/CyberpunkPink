@@ -8,11 +8,9 @@ import CharacterDialog from '../dialogs/CharacterDialog.vue'
 import TalkDialog from '../dialogs/TalkDialog.vue'
 import ShopDialog from '../dialogs/ShopDialog.vue'
 import SettingsDialog from '../dialogs/SettingsDialog.vue'
-import RosterDialog from '../dialogs/RosterDialog.vue'
-import RelationsDialog from '../dialogs/RelationsDialog.vue'
+import PeopleDialog from '../dialogs/PeopleDialog.vue'
 import SkillTreeDialog from '../dialogs/SkillTreeDialog.vue'
 import CraftDialog from '../dialogs/CraftDialog.vue'
-import ChannelDialog from '../dialogs/ChannelDialog.vue'
 import ContractDialog from '../dialogs/ContractDialog.vue'
 import BillsDialog from '../dialogs/BillsDialog.vue'
 import GuideDialog from '../dialogs/GuideDialog.vue'
@@ -23,7 +21,7 @@ import CityDialog from '../dialogs/CityDialog.vue'
 import TransitDialog from '../dialogs/TransitDialog.vue'
 import FixerDialog from '../dialogs/FixerDialog.vue'
 import LiveDialog from '../dialogs/LiveDialog.vue'
-import CutDialog from '../dialogs/CutDialog.vue'
+import MediaDialog from '../dialogs/MediaDialog.vue'
 import MechDialog from '../dialogs/MechDialog.vue'
 import ClinicDialog from '../dialogs/ClinicDialog.vue'
 import GarageDialog from '../dialogs/GarageDialog.vue'
@@ -40,7 +38,6 @@ import PartOrderDialog from '../dialogs/PartOrderDialog.vue'
 import AuctionDialog from '../dialogs/AuctionDialog.vue'
 import RepairDialog from '../dialogs/RepairDialog.vue'
 import BodyRepairDialog from '../dialogs/BodyRepairDialog.vue'
-import SocialDialog from '../dialogs/SocialDialog.vue'
 import EventDialog from '../dialogs/EventDialog.vue'
 import BoardDialog from '../dialogs/BoardDialog.vue'
 import QuestDialog from '../dialogs/QuestDialog.vue'
@@ -55,10 +52,12 @@ import { waitKey } from '../lib/aiWait'
 /** 對話框層：照 ui.stack 的順序畫。Esc 關最上面那一個（App.vue 的全域快捷鍵）。 */
 const REGISTRY: Record<DialogName, Component> = {
   board: BoardDialog, bag: BagDialog, character: CharacterDialog, talk: TalkDialog, shop: ShopDialog, settings: SettingsDialog,
-  roster: RosterDialog, relations: RelationsDialog, skills: SkillTreeDialog, craft: CraftDialog, channel: ChannelDialog, contract: ContractDialog,
+  roster: PeopleDialog, relations: PeopleDialog, skills: SkillTreeDialog, craft: CraftDialog, channel: MediaDialog, contract: ContractDialog,
   bills: BillsDialog, guide: GuideDialog, memo: MemoDialog, pending: PendingDialog, saves: SaveDialog, city: CityDialog, transit: TransitDialog,
-  fixer: FixerDialog, live: LiveDialog, cut: CutDialog, mech: MechDialog, clinic: ClinicDialog, garage: GarageDialog, difficulty: DifficultyDialog, dye: DyeDialog, work: WorkDialog, rest: RestDialog, dive: DiveDialog, lesson: LessonDialog, curtain: CurtainDialog, repair: RepairDialog, bodyrepair: BodyRepairDialog, partorder: PartOrderDialog, auction: AuctionDialog, social: SocialDialog, reef: ReefDialog, packs: PackReportDialog, arena: ArenaDialog, imagequeue: ImageQueueDialog, scenesplit: SceneSplitDialog,
+  fixer: FixerDialog, live: LiveDialog, cut: MediaDialog, mech: MechDialog, clinic: ClinicDialog, garage: GarageDialog, difficulty: DifficultyDialog, dye: DyeDialog, work: WorkDialog, rest: RestDialog, dive: DiveDialog, lesson: LessonDialog, curtain: CurtainDialog, repair: RepairDialog, bodyrepair: BodyRepairDialog, partorder: PartOrderDialog, auction: AuctionDialog, social: MediaDialog, reef: ReefDialog, packs: PackReportDialog, arena: ArenaDialog, imagequeue: ImageQueueDialog, scenesplit: SceneSplitDialog,
 }
+/** 人脈與媒體的外殼視窗：打開時停在哪個分頁（名字就是分頁） */
+const TAB_OF = new Set<DialogName>(['roster', 'relations', 'cut', 'channel', 'social'])
 const ui = useUi()
 const eng = useEngine()
 const route = useRoute()
@@ -85,7 +84,7 @@ watch(() => waitKey(eng.judging), (k) => { if (k) ui.closeOnWait(eng.waitingActi
 </script>
 
 <template>
-  <component :is="REGISTRY[d.name]" v-for="(d, i) in ui.stack" :key="d.id" :entry-id="d.id" :stacked="i > 0" v-bind="d.props" />
+  <component :is="REGISTRY[d.name]" v-for="(d, i) in ui.stack" :key="d.id" :entry-id="d.id" :stacked="i > 0" v-bind="{ ...d.props, ...(TAB_OF.has(d.name) ? { initial: d.name } : {}) }" />
   <!-- 事件視窗不在對話框的堆疊裡：引擎有開著的事件就自動打開、擋住別的操作（沒有關閉鈕、Esc 不關） -->
   <EventDialog />
   <!-- 任務視窗：引擎有開著的任務點（或街區開頭那一幕在等回答、剛結算的結果）就打開；開出去的玩法進行中顯示「等待中」 -->

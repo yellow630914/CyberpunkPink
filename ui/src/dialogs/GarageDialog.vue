@@ -15,15 +15,15 @@ import { cargoText, className, effectText, mechCarryText, ownedState, traitLines
 import type { Grade } from '../data/types'
 
 /**
- * 車店與我的車（對話框，ITEMS 14.3 節、CRAFTING 15.6 節；M7 裁決）：全部走引擎 features/vehicles。只編排：
+ * 車店與車庫（對話框，ITEMS 14.3 節、CRAFTING 15.6 節；M7 裁決）：全部走引擎 features/vehicles。只編排：
  * 買、賣、改裝的價、賣回價、修理費、一趟的分鐘數、後車廂「n／上限 種」、掩體耐久、灰掉的原因都是 vehiclesView 與各動作的 xxxBlock 給的，畫面不算、不擲。
- * 兩個分頁：車店（站在車店才有；二手車行只是另一家店）、我的車（任何地方都能打開：選一台開、看後車廂、放進去與拿出來、修理、改裝）。
+ * 兩個分頁：車店（站在車店才有；二手車行只是另一家店）、車庫與機甲（任何地方都能打開：選一台開、看後車廂、放進去與拿出來、修理、改裝）。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; place?: string; tab?: 'shop' | 'mine' }>()
 const e = useEngine()
 const ui = useUi()
 const cur = ref<'shop' | 'mine'>(props.tab ?? 'shop')
-const tabs = [{ id: 'shop', label: '車店' }, { id: 'mine', label: '我的車' }]
+const tabs = [{ id: 'shop', label: '車店' }, { id: 'mine', label: '車庫與機甲' }]
 const view = computed(() => e.vehicles.view())
 const shop = computed(() => view.value.shop)
 const owned = computed(() => view.value.owned)
@@ -40,7 +40,7 @@ function say(r: { why: string | null; lines: string[] }) {
 const target = ref<Record<string, string>>({})
 const targetOf = (modId: string): string => target.value[modId] ?? view.value.active ?? owned.value[0]?.uid ?? ''
 
-// ---- 我的車 ----
+// ---- 車庫與機甲 ----
 const open = ref<string | null>(null)
 const stash = computed(() => (open.value ? e.vehicles.stash(open.value) ?? [] : []))
 // 背包的清單和背包畫面同一個來源（bagEntries：構裝、設計圖、零件都顯示名字，不露代號；SKIN 不列）；
@@ -57,9 +57,9 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="車店與我的車" :sub="place ?? '買車、改裝、修理與後車廂'" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="車店與車庫" :sub="place ?? '買車、改裝、修理與後車廂'" size="lg">
     <template #header>
-      <Hint title="載具">自己的車：城市地圖的「自己開車」不付錢，時間看車（每台一趟幾分鐘，改裝會變）。後車廂是一個臨時的倉庫，以「種」算。在戰鬥裡是叫來的掩體（編隊），耐久照車；打爛了要先修好才能開、才叫得來。價錢、賣回價、修理費與灰掉的原因都是系統算的。</Hint>
+      <Hint title="載具">自己的車：城市地圖的「自己開車」不用付錢，時間看車（每台一趟幾分鐘，改裝後會變）。後車廂是一個臨時的倉庫，以「種」計算。在戰鬥裡，車是叫來的掩體（編隊），耐久依車而定；打爛了要先修好，才能開、才叫得來。價錢、賣回價、修理費，以及變灰的原因，都由遊戲計算並顯示。</Hint>
       <button type="button" class="btn sm" @click="ui.open('mech')">機甲整備</button>
     </template>
     <Tabs v-model="cur" :tabs="tabs" />
@@ -85,7 +85,7 @@ const openOwned = computed(() => owned.value.find((o) => o.uid === open.value) ?
         </div>
 
         <template v-if="shop.mods.length">
-          <p class="h" style="margin-top: var(--space-5)">改裝<Hint>每台車最多 {{ slots }} 個改裝，不重複。裝上、拆掉都在車店；折扣與價錢是系統算的。</Hint></p>
+          <p class="h" style="margin-top: var(--space-5)">改裝<Hint>每台車最多 {{ slots }} 個改裝，不能重複。裝上與拆掉都要在車店；折扣與價錢由遊戲計算。</Hint></p>
           <div class="grid2">
             <div v-for="m in shop.mods" :key="m.id" class="lrow mod" :data-mod="m.id">
               <span class="grow"><b>{{ m.name }}</b><small>{{ effectText(m.effect) }}<template v-if="m.desc">・{{ m.desc }}</template></small></span>

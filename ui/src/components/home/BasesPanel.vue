@@ -35,7 +35,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
 
 <template>
   <div class="ppl" data-side="place">
-    <p class="h">家與安全屋<Hint title="住處">一個人可以有一個家和最多兩處安全屋。家是同居、訪客、居家事件發生的地方；安全屋只能睡、存東西、躲。每一處都付房租；退租時退押金。搬家家具與箱子裡的東西跟著走，擺不下的放進待擺放。</Hint></p>
+    <p class="h">家與安全屋<Hint title="住處">一個人可以有一個家和最多兩處安全屋。家是同居、訪客、居家事件發生的地方；安全屋只能用來睡覺、存東西、躲藏。每一處都要付房租；退租時退還押金。搬家時，家具與箱子裡的東西會跟著搬走，擺不下的放進待擺放。</Hint></p>
     <div v-for="b in bases" :key="b.id" class="res" :class="{ on: b.home }" :data-base="b.id">
       <div class="rh"><b>{{ b.name }}</b><span class="k">{{ b.home ? '家' : '安全屋' }}・{{ b.districtName }}・{{ b.blockName }}・{{ b.level }}→{{ b.max_level }} 級・隱蔽 {{ b.conceal }}</span></div>
       <small class="t-fine">{{ b.owned ? '管理費' : '週租' }} <MoneyTag :kind="rentKind(b)" :amount="b.charge" :size="11" />（{{ b.pay === 'cash' ? '只收現金' : b.pay === 'favor' ? '人情' : b.pay === 'either' ? '帳戶或現金' : '帳戶' }}）<template v-if="b.deposit">・押金 {{ fmt(b.deposit) }}（{{ POOL_NAME[b.pool] }}）</template><template v-if="!b.has_layout">・這一級還沒有畫地圖</template></small>
@@ -53,7 +53,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
         <ReasonButton sm :reason="e.home.leaveBlock(b.id)" :data-leave="b.id" @go="run(e.home.leave(b.id), '現在退不了租。')">退租</ReasonButton>
       </div>
       <div v-if="b.home && mods.length" class="mods" data-mods>
-        <span class="k">改裝<Hint title="改裝">改裝要工期，蓋好之前不算。同一處同時只有一件在施工。</Hint></span>
+        <span class="k">改裝<Hint title="改裝">改裝需要工期，蓋好之前不算數。同一處同時只能有一件在施工。</Hint></span>
         <div v-for="m in mods" :key="m.id" class="mod" :data-mod="m.id">
           <b>{{ m.name }}</b>
           <small><MoneyTag kind="acc" :amount="m.cost" :size="11" />・{{ m.days }} 天</small>

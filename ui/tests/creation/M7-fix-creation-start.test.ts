@@ -151,19 +151,19 @@ describe('三、啟動：打開遊戲落在標題畫面', () => {
     const html = await render(pinia, TitleScreen)
     expect(html).toMatch(/disabled[^>]*data-continue/)
     const t = text(html)
-    expect(t).toContain('還沒有進行中的局')
+    expect(t).toContain('還沒有存檔，先開新遊戲') // 右邊的卡拿掉了（使用者 2026-12-20），只剩「繼續」的說明
     expect(t).not.toMatch(/夜班之後|藍鯨|階段 ②/)
     expect(t).not.toMatch(/第 14 天/)
   })
 
-  it('標題畫面：開了一局之後「繼續」可按，右邊是這一局真的資料', async () => {
+  it('標題畫面：開了一局之後「繼續」可按，「繼續」寫的是這一局真的資料', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine()
     expect(e.newGame({ seed: 3, draft: DRAFT as never })).toEqual([])
     expect(e.hasCharacter).toBe(true)
     const html = await render(pinia, TitleScreen)
     expect(html).not.toMatch(/disabled[^>]*data-continue/)
-    expect(text(html)).toContain('現在這一局')
+    expect(text(html)).toMatch(/第 \d+ 天/) // 「繼續」的說明寫這一局的時間與地點（右邊的卡拿掉了）
     expect(text(html)).not.toMatch(/藍鯨|夜班之後/)
   })
 

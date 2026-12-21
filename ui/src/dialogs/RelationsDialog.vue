@@ -4,7 +4,6 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
-import PartWindow from '../components/PartWindow.vue'
 import MessagePanel from '../components/people/MessagePanel.vue'
 import DressPanel from './character/DressPanel.vue'
 import PartnerDress from './character/PartnerDress.vue'
@@ -54,10 +53,8 @@ const flavor = computed(() => (sel.value ? e.people.flavor(sel.value.id) : null)
 const newsText = computed(() => (sel.value ? e.people.newsText(sel.value.id) : null))
 const owedToYou = computed(() => favorRows(favors.value, 'owed_to_pc', e.people.favorName))
 const youOwe = computed(() => favorRows(favors.value, 'owed_by_pc', e.people.favorName))
-const hostility = computed(() => e.hostilityRows())
 /** 最近在傳（引擎的閒話：傳到這裡的，最多一則） */
 const buzzOfNpc = computed(() => (sel.value ? e.buzz.view({ npc: sel.value.id, here: true, limit: 1 })[0]?.text ?? null : null))
-const buzzOfFaction = (f: string): string | null => e.buzz.view({ faction: f, here: true, limit: 1 })[0]?.text ?? null
 /** 這個人的人物卡（M6-ui-people）：三段描述、關係標籤、等確認的提議、下一道好感度門檻都是引擎的 npcView */
 const view = computed(() => (sel.value ? e.people.view(sel.value.id) : null))
 const tagOptions = computed(() => e.people.relTags())
@@ -127,12 +124,16 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           <div class="grow">
             <h3>{{ sel.name }} <small>{{ npc.age }} 歲・{{ kindName(npc) }}</small></h3>
             <div class="k">{{ identityOf(npc) }}</div>
-            <div v-if="whereLine" class="k" data-where-now>{{ whereLine }}</div>
+            <div v-if="whereLine" class="where" data-where-now><span class="pin" data-where-icon aria-hidden="true">⌖</span>{{ whereLine }}</div>
             <div class="chips"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
           </div>
           <div class="affbig"><span class="big-num" :style="{ color: sel.affinity >= 0 ? 'var(--a)' : 'var(--danger)' }">{{ sel.affinity }}</span><small>{{ sel.stageName }}</small></div>
         </div>
-        <PortraitFrame :key="sel.id" :subject="{ kind: 'npc', id: sel.id }" :name="sel.name" small class="rel-por" />
+        <div class="dgrid">
+        <div class="dleft">
+          <PortraitFrame :key="sel.id" :subject="{ kind: 'npc', id: sel.id }" :name="sel.name" small class="rel-por" />
+        </div>
+        <div class="dright">
         <div v-if="view?.pending && pendingIndex >= 0" class="pend" data-rel-pending>
           <span class="grow">{{ view.pending.tag === null ? '有人提議清掉你們的關係標籤。' : `有人提議你們的關係是「${pendingName(view.pending.tag)}」。` }}</span>
           <button type="button" class="btn sm pri" data-rel-confirm @click="confirmTag">確認</button>
@@ -146,7 +147,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
               <option v-for="t in tagOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
           </label>
-          <Hint>只有你自己改或確認才算數；AI 與事件提議的會先放在上面等你點頭。</Hint>
+          <Hint>只有你自己修改或確認過的才算數；AI 與事件提議的內容，會先放在上面等你點頭。</Hint>
         </div>
         <p v-if="buzzOfNpc" class="t-fine" data-buzz>最近在傳：{{ buzzOfNpc }}</p>
         <div v-if="view?.gate" class="gate" data-gate>{{ view.gate.note }}</div>
@@ -154,7 +155,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           <div v-for="r in descList" :key="r.key" :data-desc-part="r.key"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
           <div v-if="mark"><span class="tag" :class="{ off: mark.covered }" :data-mark="mark.level" :data-mark-covered="mark.covered ? '' : undefined">{{ mark.label }}</span></div>
         </div>
-        <div class="relline"><span data-relation>{{ rel?.relation || '（還沒有寫）' }}</span><Hint>和你的關係一句：AI 提議；沒有時留空。</Hint></div>
+        <div class="relline"><span data-relation>{{ rel?.relation || '（還沒有寫）' }}</span><Hint>用一句話描述這個人和你的關係，由 AI 提議；沒有時留空。</Hint></div>
         <div class="cols2 mt">
           <div>
             <TrackBar v-if="sel.loyalty !== null" label="忠誠" :value="sel.loyalty" :max="100" color="var(--ram)" />
@@ -174,7 +175,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             </template>
           </div>
           <div>
-            <p class="h">共同記憶<Hint>系統照規則記；你可以改寫內容、釘選（釘選的先被想起來）、刪掉。</Hint></p>
+            <p class="h">共同記憶<Hint>遊戲依規則記錄這些內容；你可以改寫、釘選（釘選的會先被想起來）或刪除。</Hint></p>
             <div v-if="!memories.length" class="empty-note">還沒有共同的記憶。</div>
             <div v-for="m in memories" :key="m.id" class="mem" :data-memory="m.id">
               <small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・已釘選</template><template v-if="m.merged">・合併 {{ m.merged }} 筆</template><template v-if="waitingSummary(m)"><span data-memory-waiting>・等摘要</span></template></small>
@@ -183,6 +184,8 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
               <div v-else class="macts"><input v-model="draft" class="inp" aria-label="改寫這筆記憶" @keydown.enter="saveMemory(m.id)"><button type="button" class="btn sm pri" @click="saveMemory(m.id)">存</button><button type="button" class="btn sm ghost" @click="editing = null">取消</button></div>
             </div>
           </div>
+        </div>
+        </div>
         </div>
         <DressPanel v-if="dressable" :actor="sel.id" readonly class="mt" />
         <PartnerDress v-if="dressable" :actor="sel.id" class="mt" />
@@ -197,7 +200,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
       <section v-else class="panel cut pad det"><div class="empty-note">選一個人看詳情。</div></section>
 
       <section class="panel cut pad fav" data-favors>
-        <p class="h">人情<Hint title="人情">欠你的：可以用掉；你欠的：對方來討時答應（清掉）或回絕（那一筆留著，信譽會受影響）。大小與信譽的變化都是系統的。</Hint></p>
+        <p class="h">人情<Hint title="人情">別人欠你的人情：可以用掉。你欠別人的人情：對方來討時，可以答應（清掉）或回絕（那一筆留著，信譽會受影響）。人情的大小與信譽的變化，由遊戲計算。</Hint></p>
         <div class="fcols">
           <div>
             <p class="h2">欠你的</p>
@@ -212,22 +215,13 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         </div>
       </section>
 
-      <PartWindow />
-
-      <section v-if="hostility.length" class="panel cut pad fav" data-hostility>
-        <p class="h">敵對值<Hint title="敵對值">下限是永久的與有期限的取較高的那個；有期限的下限到期就掉，寫剩幾天。數字都是系統的。</Hint></p>
-        <div v-for="h in hostility" :key="h.faction" class="frow" :data-hostility-row="h.faction">
-          <span class="grow"><b>{{ h.name }}</b><small>{{ h.tier.name }}<template v-if="h.floor > 0">・下限 {{ h.floor }}</template></small>
-            <small v-if="h.floor_days !== null" class="warn-t" data-timed-floor>有期限的下限 {{ h.floor }}，剩 {{ h.floor_days }} 天</small>
-            <small v-if="buzzOfFaction(h.faction)" data-buzz>最近在傳：{{ buzzOfFaction(h.faction) }}</small></span>
-          <b class="mono">{{ h.value }}</b>
-        </div>
-      </section>
     </div>
   </Dialog>
 </template>
 
 <style scoped>
+.where { font-size: var(--fs-fine); color: var(--accent); font-weight: 400; margin-top: var(--space-1); }
+.where .pin { margin-right: var(--space-2); font-weight: 800; }
 .fl { margin: 0; }
 .rel { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .fav { grid-column: 1 / -1; }
@@ -250,7 +244,11 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .meta { display: grid; justify-items: end; gap: var(--space-1); }
 .stage { font-size: var(--fs-sm); color: var(--a); }
 .stage .num { margin-left: var(--space-2); color: var(--ink-3); font-size: var(--fs-fine); }
-.rel-por { width: min(100%, 220px); margin: var(--space-4) 0; }
+.rel-por { width: 100%; margin: 0; }
+.dgrid { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: var(--space-5); align-items: start; margin-top: var(--space-4); }
+.dleft { display: grid; gap: var(--space-3); align-content: start; }
+.dright { min-width: 0; }
+.dright > :first-child { margin-top: 0; }
 .dh { display: flex; gap: var(--space-4); align-items: center; }
 .dh h3 { margin: 0 0 var(--space-1); font-size: var(--fs-section); }
 .dh h3 small { font-size: var(--fs-sm); color: var(--ink-3); font-weight: 600; }
@@ -273,5 +271,5 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .mem p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
 .macts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); justify-content: flex-end; }
-@media (max-width: 900px) { .rel { grid-template-columns: 1fr; } .list { max-height: 300px; } .fcols { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } .dleft { max-width: 240px; } .rel { grid-template-columns: 1fr; } .list { max-height: 300px; } .fcols { grid-template-columns: 1fr; } }
 </style>

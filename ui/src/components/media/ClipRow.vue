@@ -58,7 +58,7 @@ const notices = ref<string[]>([])
     <div class="acts">
       <ReasonButton sm :reason="clip.can_recut ? null : clip.recut_why" data-recut @go="recutting = !recutting">重剪</ReasonButton>
       <button type="button" class="btn sm" data-edit @click="editing = !editing">改標題與簡介</button>
-      <Hint title="重剪">重剪只換角度、重算三個數字，不動來源、不扣次數、不花時間；每支片一次，要有製作。</Hint>
+      <Hint title="重剪">重剪只會更換角度並重算三個數字，不改來源、不扣使用次數、不花時間；每支片只能重剪一次，而且需要有製作。</Hint>
     </div>
     <div v-if="recutting" class="recut" data-recut-box>
       <ReasonButton v-for="a in angles" :key="a.id" sm :reason="e.media.recutBlock({ ref: clip.ref, angle: a.id })" :data-recut-angle="a.id" @go="recut(a.id)">{{ a.name }}</ReasonButton>

@@ -47,7 +47,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
     </section>
     <div class="ct">
       <section class="panel cut pad stack">
-        <p class="h">素材・選一到三段<Hint title="素材">剩 1 次的素材放不進去：剪完就是 0 次，片一出生就用完了。多機位：兩段以上來自同一件事、視角不同，看點多 1。</Hint></p>
+        <p class="h">素材・選一到三段<Hint title="素材">剩 1 次的素材放不進去：剪完就是 0 次，片一做出來就用完了。多機位：兩段以上素材來自同一件事、視角不同，看點多 1。</Hint></p>
         <div class="slots" data-slots>
           <span v-for="(s, i) in slots" :key="i" class="slot" :class="{ filled: !!s }" data-slot :data-slot-ref="s?.ref">
             <template v-if="s"><b>{{ s.title }}</b><small>{{ s.pov_text }}</small></template>
@@ -62,7 +62,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
       </section>
 
       <section class="panel cut pad stack">
-        <p class="h">角度<Hint title="角度">每個角度寫它的傾向（中性、正面、爭議）和進輿論戰是哪一種牌；素材的類型對不上的角度灰掉，原因寫出是哪一段。</Hint></p>
+        <p class="h">角度<Hint title="角度">每個角度都寫著它的傾向（中性、正面、爭議），以及進輿論戰時是哪一種牌。素材類型對不上的角度會變灰，並寫出是哪一段對不上。</Hint></p>
         <div v-for="g in byGroup" :key="g.group" class="grp" :data-group="g.group">
           <span class="k">{{ GROUP_NAME[g.group] }}</span>
           <div class="cards">

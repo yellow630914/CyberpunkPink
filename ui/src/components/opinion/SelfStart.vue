@@ -62,7 +62,7 @@ async function go(): Promise<void> {
 <template>
   <div class="self" data-self>
     <section class="panel cut pad pick" data-self-pick>
-      <p class="h">自己發起一場輿論戰</p>
+      <p class="h">發起輿論戰</p>
       <label class="sel"><span class="k">議題的類型</span>
         <select v-model="kind" data-self-kind><option v-for="k in kinds" :key="k.id" :value="k.id">{{ k.name }}（{{ k.side === 'defend' ? '守' : '攻' }}）</option></select></label>
       <label class="sel"><span class="k">目標勢力</span>

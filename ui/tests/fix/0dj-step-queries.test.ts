@@ -12,6 +12,8 @@ import { PassiveRegistry } from '@engine/src/core/rules/passive'
 import { useEngine } from '../../src/stores/engine'
 import GridMap from '../../src/components/GridMap.vue'
 import gridSrc from '../../src/components/GridMap.vue?raw'
+import { readFileSync } from 'node:fs'
+const tokensCss = readFileSync('src/styles/tokens.css', 'utf8')
 import storeSrc from '../../src/stores/engine.ts?raw'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: { currentRoute: { value: { path: '/' } } } }))
@@ -156,13 +158,16 @@ describe('0dj GridMap：棋子的位置用 transform，動畫交給合成器', (
   })
 
   it('原始碼：棋子用 tokBox；.tok 的 transition 只動 transform（不再 transition left／top）；prefers-reduced-motion 照舊不動畫', () => {
+    // 0lj-A／0lj-G 之後 class="tok" 後面多了 :class 綁定，所以允許中間夾別的屬性
     expect(gridSrc).toMatch(/class="tok"[^>]*:style="tokBox\(t\.x, t\.y\)"/)
     expect(gridSrc).not.toMatch(/class="tok"[^>]*:style="box\(/)
     const tok = gridSrc.match(/\n\.tok \{([^}]*)\}/)?.[1] ?? ''
     expect(tok).toContain('left: 0; top: 0;')
     expect(tok).toContain('transition: transform var(--dur-fast) linear;')
     expect(tok).not.toMatch(/transition:[^;]*\b(left|top)\b/)
-    expect(gridSrc).toContain('@media (prefers-reduced-motion: reduce) { .tok { transition: none; } }')
+    // fx-D 把減少動態收進 motion.css／tokens.css：transition 用 --dur-fast，減少動態時該代幣歸零，元件不再自帶 media 規則
+    expect(gridSrc).not.toContain('@media (prefers-reduced-motion')
+    expect(tokensCss).toMatch(/data-reduce-motion="true"\][^}]*--dur-fast: 0ms/)
     // 別的 .tok 規則不碰 transform（不然會蓋掉位置）
     expect([...gridSrc.matchAll(/\.tok[^{]*\{([^}]*)\}/g)].filter((m) => /transform\s*:/.test(m[1]!))).toEqual([])
   })

@@ -67,13 +67,13 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="潛入與登出" :sub="dive ? `潛入中・${dive.name}` : opts.here?.name ?? '這裡沒有接入點'" size="lg">
-    <template #header><Hint title="潛入">站在潛艙店這類有接入艙的設施上才能潛入。有自己的甲板用自己的；沒有就租這裡的（要押金，登出時退）；都沒有只能以訪客的身分進去。進去之後身體留在接入艙裡，現實的事（休息、搭車、接案）要先登出。被定位或戰敗會被強制斷線，押金沒收。</Hint></template>
+    <template #header><Hint title="潛入">站在潛艙店這類有接入艙的設施上才能潛入。有自己的甲板就用自己的；沒有就租這裡的（要押金，登出時退）；都沒有，只能以訪客身分進去。進去之後，身體留在接入艙裡；現實的事（休息、搭車、接案）要先登出。被定位或戰敗會被強制斷線，押金沒收。</Hint></template>
 
     <section v-if="!view.diving" class="panel cut pad" data-enter>
       <p class="h">接入點</p>
       <template v-if="opts.here">
         <div class="kv"><span>在哪</span><b data-here-name>{{ opts.here.name }}</b></div>
-        <div v-if="opts.here.type === 'home'" class="empty-note" data-home-access>在家裡的接入室（接入艙）潛入：不收錢、不租甲板，身體留在艙裡，有鎖、有維生。登出之後回到你站的這一格。</div>
+        <div v-if="opts.here.type === 'home'" class="empty-note" data-home-access>在家裡的接入室（接入艙）潛入。<Hint>不收錢、不租甲板，身體留在艙裡，有鎖、有維生。登出之後回到你站的這一格。</Hint></div>
         <div class="kv"><span>用的甲板</span><b data-deck>{{ deckLine(opts) }}</b></div>
         <div v-for="p in parts" :key="p.label" class="kv" data-cost-row><span>{{ p.label }}</span><b><MoneyTag kind="cash" :amount="p.amount" /></b></div>
         <div class="kv"><span>一共付</span><b data-total><template v-if="opts.cost > 0 || opts.here.type !== 'home'"><MoneyTag kind="cash" :amount="opts.cost" /></template><template v-else>不用錢</template></b></div>
@@ -92,7 +92,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
       </section>
 
       <section class="panel cut pad mt" data-sites>
-        <p class="h">去處<Hint>自己去挖的子網要有甲板（租的也行）；訪客只能去不需要甲板的地方。去不了的灰掉，點了說原因。</Hint></p>
+        <p class="h">去處<Hint>自己去挖子網要有甲板（租的也行）；訪客只能去不需要甲板的地方。去不了的變灰，點了會說明原因。</Hint></p>
         <div v-if="!sites.length" class="empty-note">現在沒有去處。</div>
         <div class="grid2">
           <div v-for="s in sites" :key="s.id" class="site" :class="{ 'is-unavailable': !!s.block }" :data-site="s.id">
@@ -104,7 +104,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
       </section>
 
       <section class="panel cut pad mt" data-maze>
-        <p class="h">迷宮館<Hint title="迷宮館">合法的地下城：報名付押金，三層、機關與寶箱，照回合數與倒下的人數評價。破關拿獎金並退押金；沒闖過押金沒收。新手組的構裝由館方借比賽版（報名時發、打完收回），不用先裝；公開組以上可以用自己的構裝，要先登出、裝好再報名（構裝是裝在甲板槽裡的武器，潛入中不能換）。</Hint></p>
+        <p class="h">迷宮館<Hint title="迷宮館">合法的地下城：報名付押金，共三層，有機關與寶箱，依回合數與倒下的人數評價。破關拿獎金並退還押金；沒闖過，押金沒收。新手組的構裝由館方借比賽版（報名時發、打完收回），不用先裝；公開組以上可以用自己的構裝，要先登出、裝好再報名（構裝是裝在甲板槽裡的武器，潛入中不能換）。</Hint></p>
         <div class="grid2">
           <div v-for="b in brackets" :key="bracketKey(b)" class="site" :class="{ 'is-unavailable': !!b.block }" :data-bracket="bracketKey(b)">
             <span class="grow"><b>{{ b.name }}（{{ roman(b.grade) }}）</b>
@@ -117,7 +117,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
       </section>
 
       <section class="panel cut pad mt" data-curtain>
-        <p class="h">簾後館<Hint title="簾後館">暗礁裡會員制的成人地城：邀請函、面談、會員證、每週會費，一趟四幕，場熱換打賞。要站在簾口才能報名；簾口每週換位置，持有效的邀請函，領位員會帶你過去。</Hint></p>
+        <p class="h">簾後館<Hint title="簾後館">暗礁裡會員制的成人地城：需要邀請函、面談、會員證與每週會費，一趟共四幕，場熱會換成打賞。要站在簾口才能報名；簾口每週換位置，你持有有效的邀請函時，領位員會帶你過去。</Hint></p>
         <div class="kv"><span>你</span><b data-curtain-line>{{ curtainLine }}</b></div>
         <div v-if="curtainFall" class="blocking" data-curtain-fall>落幕之後還有事要處理：補演與設備費、違約金。</div>
         <div v-if="curtainDoor" class="note" data-curtain-door>{{ curtainDoor }}</div>

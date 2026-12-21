@@ -13,7 +13,7 @@ describe('0jy 直播的「?」', () => {
     expect(h).toBeTruthy()
     expect(h).toContain('電器行')
     expect(h).toContain('攝影臂戴在飾品的通用格')
-    expect(h).toContain('跟拍蜂放背包')
+    expect(h).toContain('跟拍蜂放在背包')
     expect(h).toContain('委託副本')
   })
   it('開播小卡目標的「?」說明「他」與「釘住」', () => {

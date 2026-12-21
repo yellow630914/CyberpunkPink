@@ -43,7 +43,7 @@ function aidRows(q: NonNullable<NonNullable<typeof members.value[number]>['aid']
 
 <template>
   <section class="panel cut pad medical" data-medical-panel>
-    <p class="h">治療與傷勢<Hint title="急救與診所">急救在任何地方都能做（成功率看動手的人，醫療包有加成）。診所治療與重創的手術要站在診所上；重創要動手術才會好。</Hint></p>
+    <p class="h">治療與傷勢<Hint title="急救與診所">急救在任何地方都能做（成功率看動手的人，醫療包有加成）。診所治療與重創的手術，要站在診所上才能做；重創要動手術才會好。</Hint></p>
     <div class="who">
       <span class="k">誰來做急救</span>
       <div class="segs"><button v-for="d in doers" :key="d.id" type="button" :class="{ on: (by ?? view?.members[0]?.aid.by) === d.id }" :data-by="d.id" @click="by = d.id">{{ d.name }}</button></div>

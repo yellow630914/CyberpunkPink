@@ -19,13 +19,13 @@ onBeforeUnmount(() => { if (timer !== null) clearInterval(timer) })
 
 <template>
   <div data-snd-log>
-    <p class="snd-grp">現在在放<Hint>音樂與環境音是系統照現在的地點與狀況挑的槽；音效數是還沒放完的。沒有聲音的槽（沒有素材、也沒換過）不會出聲。</Hint></p>
+    <p class="snd-grp">現在在放<Hint>遊戲依現在的地點與狀況，替音樂與環境音挑選槽；音效數是還沒放完的音效。沒有聲音的槽（沒有素材、也沒換過）不會出聲。</Hint></p>
     <div class="snd-row" data-snd-playing>
       <span class="snd-nm">音樂</span><span class="snd-val" data-snd-playing-bgm>{{ now.bgm ?? '無' }}</span><span />
       <span class="snd-nm">環境音</span><span class="snd-val" data-snd-playing-amb>{{ now.amb ?? '無' }}</span><span />
       <span class="snd-nm">音效</span><span class="snd-val" data-snd-playing-voices>{{ now.voices }}</span><span />
     </div>
-    <p class="snd-grp">最近的提示<Hint>最近 50 個音效提示：對到哪一槽、為什麼。靜音、切到背景或第一次點擊之前，提示照樣記在這裡，只是不出聲。讀檔與回退不放音效，也不記。</Hint></p>
+    <p class="snd-grp">最近的提示<Hint>記錄最近 50 個音效提示：對到哪一槽、為什麼。靜音、切到背景或第一次點擊之前，提示照樣記在這裡，只是不出聲。讀檔與回退不放音效，也不記錄。</Hint></p>
     <div v-if="rows.length === 0" class="snd-note" data-snd-log-none>還沒有提示。去玩一下再回來看。</div>
     <div v-for="(r, i) in rows" :key="i" class="snd-logrow" data-snd-log-row>
       <span class="snd-sub">{{ clockText(r.at) }}</span>

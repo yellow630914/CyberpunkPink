@@ -15,15 +15,15 @@ import { unwrapFrom } from './battleReturn'
 export interface NodeInfo { name: string; icon: string; color: string; hint: string }
 export const NODE_INFO: Record<string, NodeInfo> = {
   entry: { name: '入口', icon: 'ic-fac_gate', color: 'var(--net)', hint: '這一層的進入點。第一層的入口連著企業的前台。' },
-  net_gate: { name: '閘門', icon: 'ic-net_defense', color: 'var(--b)', hint: '通往下一層（最後一層是出口）。守著它的遭遇處理過、或破解、憑證、後門鑰匙，才過得去。' },
-  net_archive: { name: '檔案庫', icon: 'ic-cargo', color: 'var(--ap)', hint: '要拿的東西。打開檔案庫拿裡面的東西；要下載的目標，待在上面一次一次「繼續」，追蹤度每次往上。' },
+  net_gate: { name: '閘門', icon: 'ic-net_defense', color: 'var(--b)', hint: '通往下一層（最後一層是出口）。要先處理掉守著它的遭遇，或使用破解、憑證、後門鑰匙，才過得去。' },
+  net_archive: { name: '檔案庫', icon: 'ic-cargo', color: 'var(--ap)', hint: '放著目標物的節點。打開檔案庫就能拿裡面的東西；要下載的目標，要站在上面一次一次按「繼續」，追蹤度每次都會往上。' },
   net_control: { name: '控制節點', icon: 'ic-fac_electro', color: 'var(--ep)', hint: '連著現實的裝置。接管之後，後面的現實階段可以用它。' },
   net_foe: { name: '遭遇', icon: 'ic-net_body', color: 'var(--a)', hint: '一場戰鬥。站不上去：走到它旁邊，選開戰或潛行繞過。' },
   net_person: { name: '人', icon: 'ic-bs_negotiate', color: 'var(--sink)', hint: '連在這座子網上的人。可以談，也可以快駭。' },
   net_alarm: { name: '警報節點', icon: 'ic-bs_investigate', color: 'var(--warn)', hint: '陷阱：踩到時追蹤度上升。' },
   net_loop: { name: '迴圈碎片', icon: 'ic-dmg_neural', color: 'var(--danger)', hint: '陷阱：踩進去要過介面或意志的檢定，失敗的話感載上升，被送回這一層的入口。' },
   net_puzzle: { name: '機關', icon: 'ic-bs_interface', color: 'var(--ep)', hint: '迷宮館的謎題。' },
-  net_imprint: { name: '印記', icon: 'ic-net_unique', color: 'var(--load)', hint: '會說話的人格殘片，是一件事件。' },
+  net_imprint: { name: '印記', icon: 'ic-net_unique', color: 'var(--load)', hint: '會說話的人格殘片，走上去會觸發一件事件。' },
   net_rest: { name: '休息點', icon: 'ic-bs_resolve', color: 'var(--ok)', hint: '短休一次，感載往下降。每一層一個。' },
   net_safe: { name: '安全點', icon: 'ic-net_tool', color: 'var(--ram)', hint: '預埋的後門：可以短休，也可以從這裡正常登出。' },
 }

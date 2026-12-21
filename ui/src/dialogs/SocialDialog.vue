@@ -71,7 +71,7 @@ function fillFeed(): void { void e.ai.fill(SOCIAL_FEED_SLOT, e.social.feedRefs()
 onMounted(fillFeed)
 watch([wallIds, mtab], fillFeed)
 defineExpose({ blur, take, reading, askTake, preview, doPost })
-const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動態牆' }]
+const tabs = [{ id: 'mine', label: '發文' }, { id: 'feed', label: '動態牆' }]
 </script>
 
 <template>
@@ -80,10 +80,10 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
     <section class="head panel pad" data-social-head>
       <span><small class="k">追蹤</small> <b class="mono" data-followers>{{ num(view.followers) }}</b> <small class="t-fine" data-followers-note>和頻道的訂閱分開記</small></span>
       <span><small class="k">這一週發了</small> <b class="mono" data-week-posts>{{ view.week.posts }}</b> <small class="k">篇</small></span>
-      <Hint title="每週的規則">每週一早上結算：追蹤的 {{ rules.subs_pct }}% 轉成頻道的訂閱（追蹤不減）；這一週一篇都沒發，追蹤流失 {{ rules.churn_pct }}%。發一篇花 {{ rules.minutes }} 分鐘、用掉那件來源 1 次。</Hint>
+      <Hint title="每週的規則">每週一早上結算：追蹤人數的 {{ rules.subs_pct }}% 會轉成頻道的訂閱（追蹤人數不減少）；這一週一篇都沒發的話，追蹤人數流失 {{ rules.churn_pct }}%。發一篇要花 {{ rules.minutes }} 分鐘，並用掉那件素材 1 次。</Hint>
     </section>
     <section v-if="pcBuzz.length" class="panel pad stack buzzpc" data-buzz-pc-block>
-      <h3 class="h">城裡在傳你的事</h3>
+      <h3 class="h">風聲</h3>
       <ul class="parts"><li v-for="b in pcBuzz" :key="b.key" :data-adult="b.adult || undefined" data-buzz-pc>{{ b.text }}</li></ul>
     </section>
     <div class="soc grid2" :data-m="mtab">

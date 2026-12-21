@@ -101,7 +101,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
     <div class="netcol">
     <div class="panel cut pad">
       <p v-if="lock" class="blocking" data-testid="deck-lock">{{ lock }}甲板、構裝與腳本唯讀。<template v-if="diving">SKIN 可以換，顏色也可以染。</template></p>
-      <p class="h">甲板<Hint>有甲板才有 RAM。甲板決定構裝槽幾格與防火牆；構裝體佔兩格。換甲板時裝不下的構裝退回背包。</Hint></p>
+      <p class="h">甲板<Hint>有甲板才有 RAM。甲板決定構裝槽有幾格與防火牆強度；構裝體佔兩格。換甲板時，裝不下的構裝會退回背包。</Hint></p>
       <div v-if="deck?.has" class="dh">
         <ItemSlot :item="deckSlot({ item: deck.deck!, name: deck.name!, grade: deck.grade })" size="md" inert />
         <div>
@@ -114,7 +114,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       </div>
       <div v-else class="nodeck" data-testid="no-deck">沒有甲板：沒有 RAM、不能在網內戰鬥</div>
       <div v-if="view?.decks.some((d) => !d.current)" class="swap">
-        <p class="h">背包裡的甲板<Hint>換上之後，原本那一副留在背包。</Hint></p>
+        <p class="h">背包裡的甲板<Hint>換上新甲板之後，原本那一副會留在背包。</Hint></p>
         <div class="list">
           <div v-for="d in view.decks.filter((x) => !x.current)" :key="d.uid" class="row">
             <span class="ic"><ItemSlot :item="deckSlot(d)" size="sm" inert /></span>
@@ -142,7 +142,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
           <div class="go"><ReasonButton sm :reason="removeWhy(selPiece.removeBlock)" data-remove @go="remove(selPiece.piece.id)">卸下</ReasonButton></div>
         </template>
         <template v-else>
-          <p class="h">背包裡裝得上的<Hint>灰掉的裝不上，點了會說原因。{{ swapNote }}</Hint></p>
+          <p class="h">背包裡裝得上的<Hint>變灰的裝不上，點了會說明原因。{{ swapNote }}</Hint></p>
           <div v-if="!view?.candidates.length" class="empty-note">背包裡沒有構裝或快駭程式。</div>
           <div class="list">
             <div v-for="c in view?.candidates" :key="c.item" class="row" :class="{ 'is-unavailable': !!reasonOf(c.block) }" :data-cand="c.item">
@@ -155,7 +155,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       </div>
 
       <template v-if="lendOn">
-        <p class="h mt" data-lend-head>帶潛<Hint>把甲板上裝著的構裝借給沒有甲板的隊友，對方就能跟你進內海：用你這副甲板的等級與防火牆，槽數就是借的槽數。借出去的那幾件你自己不能用，快駭程式不能借。收回來再換人。</Hint></p>
+        <p class="h mt" data-lend-head>帶潛<Hint>把甲板上裝著的構裝借給沒有甲板的隊友，對方就能跟你進內海。對方會使用你這副甲板的等級與防火牆，槽數就是你借出的槽數。借出去的那幾件你自己不能用；快駭程式不能借。收回來之後，才能再借給別人。</Hint></p>
         <p v-if="lentNow" class="t-fine" data-lent-now>借給{{ lentNow.toName }}：{{ lentNow.names.join('、') }}，{{ lentNow.slots }} 槽。</p>
         <p v-if="!mates.length" class="empty-note" data-lend-nomate>隊伍裡沒有別人。</p>
         <div v-else class="mates" data-lend-mates>
@@ -176,7 +176,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
         </div>
       </template>
 
-      <p class="h mt">腳本・帶 {{ view?.scripts.carried.reduce((n, s) => n + s.qty, 0) ?? 0 }}／{{ view?.scripts.limit ?? 0 }}<Hint>一次性的程式，不佔構裝槽；帶得上幾支有上限（標題寫帶幾支／上限）。打完用掉的從背包扣。沒有甲板不能帶。</Hint></p>
+      <p class="h mt">腳本・帶 {{ view?.scripts.carried.reduce((n, s) => n + s.qty, 0) ?? 0 }}／{{ view?.scripts.limit ?? 0 }}<Hint>快駭程式是一次性的，不佔構裝槽；能帶幾支有上限（標題寫的是已帶幾支／上限）。戰鬥中用掉的，會從背包扣除。沒有甲板就不能帶。</Hint></p>
       <div v-if="!scriptRows.length" class="empty-note">背包裡沒有腳本。</div>
       <div class="list" data-testid="scripts">
         <div v-for="s in scriptRows" :key="s.item" class="row two">
@@ -188,7 +188,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
         </div>
       </div>
 
-      <p class="h mt">SKIN・{{ view?.skins.length ?? 0 }} 套<Hint>化身的穿著，只是外觀；背包裡有才穿得上。戰鬥中不能換。</Hint></p>
+      <p class="h mt">SKIN・{{ view?.skins.length ?? 0 }} 套<Hint>這是化身的穿著，只影響外觀；背包裡有那件衣物才穿得上。戰鬥中不能換。</Hint></p>
       <div v-if="!view?.skins.length" class="empty-note">背包裡沒有 SKIN。</div>
       <div class="cgrid" data-testid="skins">
         <ItemSlot v-for="s in skins" :key="s.item" :item="skinSlot(s)" slot-icon="ic-skin" show-name :selected="s.worn" :label="s.worn ? '穿著' : undefined" :dye="dyeOfColors(eng.dye.colorsOf(s.item))" :unavailable="s.worn ? null : s.block" @select="s.worn ? null : say(eng.deck.skin(s.item), '換好 SKIN 了。')" />
@@ -201,19 +201,19 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
     </div>
 
     <aside class="panel cut pad">
-      <p class="h">網內的數字<Hint>全部讀系統的衍生數值（甲板、技能、義體加進去之後的結果）。外觀不改數值。</Hint></p>
+      <p class="h">網內的數字<Hint>這裡的數值全部是遊戲算出來的衍生數值（甲板、技能、義體加進去之後的結果）。外觀不會改變數值。</Hint></p>
       <div class="kv"><span>RAM 上限</span><b data-stat="ram_max">{{ nums.ramMax }}</b></div>
       <div class="kv"><span>RAM 回復</span><b data-stat="ram_regen">每回合 {{ nums.ramRegen }}</b></div>
-      <div class="kv"><span>防護<Hint>裝著的防護構裝裡最高的那一件。</Hint></span><b data-stat="net_guard">{{ nums.guard }}</b></div>
+      <div class="kv"><span>防護<Hint>裝著的防護構裝中，數值最高的那一件。</Hint></span><b data-stat="net_guard">{{ nums.guard }}</b></div>
       <div class="kv"><span>防火牆</span><b data-stat="deck_firewall">{{ nums.firewall }}</b></div>
       <div class="kv"><span>感載上限</span><b data-stat="load_cap">{{ nums.loadCap }}</b></div>
       <div class="kv"><span>承受層數</span><b data-stat="afterglow_cap">{{ nums.layers }}</b></div>
       <p v-if="!nums.hasDeck" class="empty-note">沒有甲板：沒有 RAM。</p>
-      <p class="h mt">同步檔位<Hint>你開得到的最高一檔，以及更高的幾檔為什麼開不了。</Hint></p>
+      <p class="h mt">同步檔位<Hint>顯示你能開到的最高一檔，以及更高的幾檔為什麼開不了。</Hint></p>
       <div v-if="sync" data-testid="sync">
         <div v-for="x in sync.gears" :key="x.id" class="kv" :class="{ 'is-unavailable': !x.ok }"><span>{{ x.name }}</span><b>{{ x.ok ? (x.id === sync.cap ? '開得到（最高）' : '開得到') : x.why.join('') }}</b></div>
       </div>
-      <p class="h mt">掃橋看得到<Hint>掃橋讀得到甲板裡存了什麼。</Hint></p>
+      <p class="h mt">掃橋看得到<Hint>掃橋時，可以讀到甲板裡存了什麼。</Hint></p>
       <div v-if="!legal.length" class="empty-note">甲板裡都是自由的東西。</div>
       <div v-for="d in legal" :key="d.name" class="kv"><span>{{ d.name }}</span><b class="warn-t">{{ LEGAL_NAME[d.legal] ?? d.legal }}</b></div>
     </aside>

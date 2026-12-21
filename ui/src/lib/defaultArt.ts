@@ -196,6 +196,8 @@ export const COVER_LANDSCAPE: readonly string[] = ['cover_title_main', 'cover_pc
 export const COVER_PORTRAIT: readonly string[] = ['cover_mb_akari.clean', 'cover_mb_jo.clean', 'cover_mb_mashiro.clean']
 
 export const coverUrl = (name: string): string => `${base()}art/cover/${name}.webp`
+/** 首頁的標題圖（霓虹貓臉＋Cyberpunk Pink＋緋夜城＋2069 · 自由市；原檔在 docs/art/title/） */
+export const titleLogoUrl = (): string => `${base()}art/title/logo_horizontal.webp`
 
 /** 首頁挑一張：寬 < 高是直的那一組，否則橫的；rnd 是 [0,1) 的亂數（測試可以傳固定的） */
 export function pickCover(w: number, h: number, rnd: () => number = Math.random): string {

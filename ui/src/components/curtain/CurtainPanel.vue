@@ -44,7 +44,7 @@ const closeRoom = () => { roomClosed.value = props.view.act.number + (props.view
       <div class="trh"><b data-night>簾後館・{{ view.night.name }}</b>
         <span class="tag" data-tier>{{ tierName }}</span>
         <span v-if="view.night.feature" class="tag hot" data-feature>本週主打</span><span v-if="view.pure_stage" class="tag" data-pure>純舞台</span>
-        <Hint title="簾後館">暗礁裡會員制的成人地城：四幕，每一幕有遭遇、點單、賞箱。觀眾的興致叫場熱，照場熱換打賞；全隊倒下是落幕，要付代價，可以喊停。</Hint></div>
+        <Hint title="簾後館">暗礁裡會員制的成人地城，共四幕，每一幕有遭遇、點單、賞箱。觀眾的興致叫場熱，會依場熱換成打賞；全隊倒下就是落幕，要付代價，也可以喊停。</Hint></div>
       <div class="kv"><span>幕</span><b data-act>{{ actLine(view) }}</b></div>
       <div class="kv"><span>這一幕</span><b data-turns>{{ turnsLine(view) }}</b></div>
       <div class="ratio" aria-hidden="true"><i :style="{ width: turnsWidth(view) + '%' }" /></div>
@@ -59,7 +59,7 @@ const closeRoom = () => { roomClosed.value = props.view.act.number + (props.view
     <section class="panel cut pad"><HeatBar :view="view" /></section>
 
     <section class="panel cut pad" data-orders>
-      <p class="h">點單<Hint title="點單">觀眾用打賞點的要求：走到節點才出現，先看內容再決定。接受就照做，完成的話場熱往上、拿票根；拒絕場熱往下。點單全部接受且完成，也能加演。</Hint></p>
+      <p class="h">點單<Hint title="點單">觀眾用打賞點的要求：走到節點才會出現，先看內容再決定。接受就照做，完成的話場熱上升、拿到票根；拒絕則場熱下降。點單全部接受且完成，也能加演。</Hint></p>
       <div v-if="offer" class="offer" data-offer>
         <p class="otext" data-offer-text>{{ offer.text }}</p>
         <label v-if="offer.partners.length" class="pick">合演的對象

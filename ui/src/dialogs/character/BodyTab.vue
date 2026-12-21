@@ -22,7 +22,7 @@ import { figureMarks, groupPassives, partRows, pieceEffectLines, slotItemOf, spa
 import { QUALITY_NAME } from '../../lib/craftView'
 
 /**
- * 角色的「身體」分頁（UI.md 8.2 節）：人形圖上十一個部位，點部位列出它的每一槽；每一件點開看組成、成本、效果、狀態；右邊／下面是沉溺、藥與傷勢。
+ * 角色的「身體」分頁（UI.md 8.2 節）：人形圖上十一個部位，點部位列出它的每一槽；每一件點開看組成、成本、效果、狀態；右邊／下面是沉溺（只展開條與下限）、體態（收起，長合中時展開）、藥與傷勢；沒有義體時不寫被動效果（0lj-C）。
  * 全部讀引擎（stores/engine.ts 的 body）：槽數、成本、休養、鎖、效果都是 cyberView 與被動效果，元件只編排。拆裝要在診所（診所對話框），這裡只開入口。
  */
 const eng = useEngine()
@@ -81,11 +81,11 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
             </div>
             <div v-if="sel.status === 'recovering' && sel.ready_at !== undefined" class="blocking" data-recovering>休養中，還要 {{ spanText(sel.ready_at - now) }}才生效；沉溺成本照算。</div>
             <div v-if="sel.status === 'off'" class="blocking" data-off>{{ statusText(sel) }}。沉溺成本照算。</div>
-            <div class="kv"><span>沉溺成本<Hint>裝上時算定的成本，墊高沉溺的下限；拆掉拿回來。休養中與停用的也照算。</Hint></span><b data-piece-sink>{{ sel.sink }}</b></div>
+            <div class="kv"><span>沉溺成本<Hint>裝上義體時就算定的成本，會墊高沉溺的下限；拆掉義體就拿回來。休養中與停用的義體也照樣計算。</Hint></span><b data-piece-sink>{{ sel.sink }}</b></div>
             <div v-if="compose" class="kv"><span>組成</span><b class="chips"><span v-for="(c, i) in compose.parts" :key="i" class="tag" data-compose>{{ c.typeName }}：{{ c.name }}</span><span v-if="!compose.parts.length" class="k">沒有零件</span></b></div>
             <div v-if="sel.effects.length" class="kv" data-piece-effects><span>效果</span><b class="chips"><span v-for="(t, i) in pieceEffectLines(sel, eng.body.names)" :key="i" class="tag" :class="{ dim: sel.status !== 'ready' }">{{ t }}</span></b></div>
             <div v-if="sel.quirks.length" class="kv"><span>怪癖</span><b class="chips"><span v-for="q in sel.quirks" :key="q.id" class="tag warn">{{ q.name }}</span></b></div>
-            <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付就鎖住，沉溺成本照算；契約的鎖要解開或付清才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder_name">・{{ sel.lock.holder_name }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
+            <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付，義體就會被鎖住，沉溺成本照樣計算。契約的鎖要先解開或付清，才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder_name">・{{ sel.lock.holder_name }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
             <ItemInfo :id="sel.bp" lean no-effects data-piece-info />
             <div class="go"><ReasonButton sm :reason="gate" data-act="remove" @go="toClinic('remove', { uid: sel.uid })">拆下</ReasonButton><ReasonButton sm :reason="gate" data-act="repair" @go="toClinic('repair', { uid: sel.uid })">送修與解鎖</ReasonButton></div>
           </template>
@@ -93,21 +93,18 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
             <div class="k">{{ row.part.name }}・空槽<Hint :text="row.ui.hint" /></div>
             <div class="go"><ReasonButton sm :reason="gate" data-act="install" @go="toClinic('install', { part: row.part.id })">裝一件</ReasonButton></div>
           </template>
-          <p class="h mt">沉溺的下限 {{ view.sink_floor }}</p>
-          <div class="chips"><span v-for="r in rows" :key="r.part.id" v-show="r.sink > 0" class="tag">{{ r.part.name }} {{ r.sink }}</span></div>
         </div>
         <SinkPanel therapy />
       </div>
 
       <BodyShape />
 
-      <section class="panel cut pad" data-passives>
-        <p class="h">身上生效的效果<Hint>系統的被動效果照來源分組：義體與它帶的怪癖。休養中與停用的不在這裡。</Hint></p>
+      <section v-if="groups.length" class="panel cut pad" data-passives>
+        <p class="h">生效中<Hint>照來源分組，列出義體與它帶的怪癖所產生的被動效果。休養中與停用的義體不在這裡。</Hint></p>
         <div v-for="g in groups" :key="g.source" class="pg" :data-source="g.source">
           <b>{{ g.name }}</b>
           <span v-for="r in g.rows" :key="r.label" class="tag"><small>{{ r.label }}</small> {{ r.lines.join('；') }}</span>
         </div>
-        <p v-if="!groups.length" class="empty-note">沒有義體的效果。</p>
       </section>
 
       <PumpPanel />
@@ -146,8 +143,8 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
 .pg { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; margin-bottom: var(--space-3); }
 @media (max-width: 960px) {
   .bodygrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .figure { grid-column: 1 / -1; grid-row: 1; max-height: 340px; }
-  .figure :deep(.fig) { max-height: 320px; }
+  .figure { grid-column: 1 / -1; grid-row: 1; max-height: 220px; padding: var(--space-2); }
+  .figure :deep(.fig) { max-height: 200px; }
   .parts.left { grid-column: 1; grid-row: 2; }
   .parts.right { grid-column: 2; grid-row: 2; }
 }

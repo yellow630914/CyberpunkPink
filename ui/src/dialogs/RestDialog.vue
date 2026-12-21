@@ -61,13 +61,13 @@ async function openHome() {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="休息與住處" :sub="subTitle" size="lg">
-    <template #header><Hint title="休息">睡一覺可以選 4、6、8 小時，感載與餘韻都退，生命回上限的幾成（看睡在哪；睡得短回得少，4 小時只回八小時的一半）；上次睡醒要過 {{ e.rest.gapHours() }} 小時才能再睡。喘口氣花 1 小時，感載與餘韻都退，前幾次還會回一點生命。傷口沒處理過，睡一覺最多只回到一半。</Hint></template>
+    <template #header><Hint title="休息">睡一覺可以選 4、6、8 小時，感載與餘韻都會退，生命回復到上限的幾成（看睡在哪；睡得短回得少，4 小時只回八小時的一半）；上次睡醒要過 {{ e.rest.gapHours() }} 小時才能再睡。喘口氣花 1 小時，感載與餘韻都會退，前幾次還會回一點生命。傷口沒處理過的話，睡一覺最多只回到一半。</Hint></template>
     <section class="panel cut pad" data-home>
       <p class="h">住處</p>
       <template v-if="home">
         <div class="kv"><span>住的地方</span><b>{{ home.name }}</b></div>
         <div class="kv"><span>週租</span><b><MoneyTag :kind="rentKind" :amount="home.rent" /></b></div>
-        <div class="kv"><span>已付押金<Hint title="已付押金">租的時候實際付掉的押金，退租時拿回來。開局給的住處、買斷的住處沒有付過押金，所以是 0；下面租房清單的押金是「現在新租那一間要付的」，是另一個數字。</Hint></span><b data-home-deposit><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
+        <div class="kv"><span>已付押金<Hint title="已付押金">租房時實際付掉的押金，退租時會拿回來。開局給的住處、買斷的住處沒有付過押金，所以是 0；下面租房清單上的押金，是「現在新租那一間要付的」，是另一個數字。</Hint></span><b data-home-deposit><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>
         <div class="go left"><ReasonButton sm :reason="leaveWhy" data-leave @go="leave">退租</ReasonButton><ReasonButton sm :reason="homeWhy" data-open-home @go="openHome">家園的地圖</ReasonButton></div>

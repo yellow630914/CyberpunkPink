@@ -14,10 +14,10 @@ export type DialogName =
 export interface DialogEntry { id: number; name: DialogName; props: Record<string, unknown> }
 
 export const DIALOG_TITLES: Record<DialogName, string> = {
-  board: '牆報板', bag: '背包', character: '角色與義體', talk: '和 NPC 說話', shop: '商店', settings: '設定',
+  board: '牆報板', bag: '背包', character: '角色與義體', talk: '交談', shop: '商店', settings: '設定',
   roster: '名冊', relations: '關係', skills: '技能樹', craft: '組裝', channel: '頻道', contract: '契約', bills: '每週帳單',
   guide: '指南', memo: '備忘錄', pending: '待處理', saves: '讀檔與存檔', city: '城市地圖', transit: '搭車',
-  fixer: '中間人的店', live: '直播', cut: '素材與剪片', mech: '機甲整備', clinic: '診所', garage: '車店與我的車', difficulty: '自訂難度', dye: '染色', work: '打工', rest: '休息與住處', dive: '潛入與登出', lesson: '上課', curtain: '簾後館', repair: '修理構裝', bodyrepair: '修構裝體', partorder: '委託台', auction: '拍賣行', social: '社群', reef: '暗礁', packs: '世界包與載入報告', arena: '感官擂台', imagequeue: '生圖佇列', scenesplit: '手動分段插圖',
+  fixer: '中間人的店', live: '直播', cut: '素材與剪片', mech: '機甲整備', clinic: '診所', garage: '車店與車庫', difficulty: '自訂難度', dye: '染色', work: '打工', rest: '休息與住處', dive: '潛入與登出', lesson: '上課', curtain: '簾後館', repair: '修理構裝', bodyrepair: '修構裝體', partorder: '委託台', auction: '拍賣行', social: '社群', reef: '暗礁', packs: '世界包與載入報告', arena: '感官擂台', imagequeue: '生圖佇列', scenesplit: '手動分段插圖',
 }
 /** 這一頁可以走的格子地圖（GridMap 掛上時登記）：全域的方向鍵、WASD、E 與螢幕上的方向鈕都送到這裡。 */
 export interface Mover { step: (d: Point) => void; interact: () => void }
@@ -37,9 +37,9 @@ export const useUi = defineStore('ui', () => {
     layers.value = [...layers.value, l]
     return () => { layers.value = layers.value.filter((x) => x !== l) }
   }
-  /** 家園（0az）：不在家裡時從工具列「家園」打開擺設的旗標；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
+  /** 家園（0az）：舊的「從工具列打開擺設」旗標（0lj-I 起工具列沒有家園鈕，只有人在家裡才能擺設）；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
   const homeOpen = ref(false)
-  /** 每按一次「家園」（H 或工具列）加一：人在家裡時家園畫面用它切走路／擺設（0hs W20）；不在家裡只開擺設 */
+  /** 每按一次 H 加一（人在家裡才算）：人在家裡時家園畫面用它切走路／擺設（0hs W20）；不在家裡只開擺設 */
   const homeKick = ref(0)
   /** 剛做完的一步的結果（打工）：做完馬上跳出事件時，事件視窗最上面先寫它，結果不被事件蓋住（0ht W13）；事件關掉就清掉 */
   const recap = ref<{ title: string; lines: string[] } | null>(null)

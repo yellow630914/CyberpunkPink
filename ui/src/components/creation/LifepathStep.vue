@@ -69,7 +69,7 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
 <template>
   <div class="lp" data-lifepath>
     <h2>生命軌跡</h2>
-    <p class="setgrp">每一張可以擲、可以選、可以跳過<Hint>結果會變成遊戲裡的東西：一位 NPC、一個勢力的好感或敵對值、一筆錢或債、一個旗標、一個個人目標。性經歷那張表照內容篩選過濾，整張被篩掉的表不出現；潛在性癖在下面一區選；所有相關的人物都是成年人。</Hint></p>
+    <p class="setgrp">每一張可以擲、可以選、可以跳過<Hint>結果會變成遊戲裡的實際內容：一位 NPC、對某個勢力的好感或敵對值、一筆錢或債務、一個旗標，或一個個人目標。性經歷那張表會依內容篩選過濾，整張被篩掉的表不會出現；潛在性癖在下面一區選；所有相關的人物都是成年人。</Hint></p>
     <div class="grid2 cards">
       <div v-for="t in tables" :key="t.table" class="life cut-sm" :data-table="t.table">
         <div class="lh"><h4>{{ t.name }}</h4><button type="button" class="btn sm" :data-roll="t.table" @click="roll(t.table)">擲</button></div>
@@ -84,7 +84,7 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
     </div>
     <section v-if="kinkList.length" class="kinks" data-kinks>
       <div class="lh">
-        <p class="setgrp">潛在性癖（最多 {{ kinkMax }} 個）<Hint>可以自己勾選，也可以按「擲」隨機加一個。「潛在」是建角時只記下來，第一次碰到時才揭開；取消勾選的「潛在」就直接是「有」。題材被內容篩選關掉的不出現。</Hint></p>
+        <p class="setgrp">潛在性癖（最多 {{ kinkMax }} 個）<Hint>可以自己勾選，也可以按「擲」隨機加一個。「潛在」是建立角色時只記下來，第一次碰到時才揭開；取消勾選的「潛在」會直接變成「有」。題材被內容篩選關掉的不會出現。</Hint></p>
         <button type="button" class="btn sm" data-roll="kink" :aria-disabled="kinkFull ? 'true' : undefined" :title="kinkFull ? `潛在性癖最多選 ${kinkMax} 個。` : undefined" @click="rollKink">擲</button>
       </div>
       <small v-if="kinkNote" class="note" data-kink-note>{{ kinkNote }}</small>

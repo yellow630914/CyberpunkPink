@@ -226,7 +226,10 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
     expect(why).toContain('還沒有設定生圖服務。')
     const h = await render(pinia, PortraitFrame, { subject })
     expect(h).toContain('aria-disabled="true"')
-    expect(text(h)).toContain(why)
+    // 0lk-D：原因句收進「?」，畫面上只留短狀態
+    expect(h).toContain('data-why')
+    expect(text(h)).toContain('現在畫不了')
+    expect(text(h)).not.toContain(why)
     const id = e.images.portrait(subject)
     expect(e.images.job(id)!.status).toBe('failed')
     expect(e.images.job(id)!.error).toBe(why)

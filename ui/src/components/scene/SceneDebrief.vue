@@ -24,7 +24,7 @@ const showSaved = computed(() => props.debrief.text.length > 0 && !(live.value &
 <template>
   <div class="gate" role="dialog" aria-modal="true" aria-label="成人場景的戰報" data-report>
     <div class="box panel cut pad">
-      <h3>這一場結束了：{{ debrief.reasonName }}</h3>
+      <h3>收場・{{ debrief.reasonName }}</h3>
       <div v-if="debrief.solo && debrief.pace !== null" class="kv"><span>節奏</span><b data-report-pace>{{ debrief.pace }}・{{ debrief.rating || '—' }}</b></div>
       <div v-else-if="debrief.fit !== null" class="kv"><span>契合</span><b data-report-fit>{{ debrief.fit }}・{{ debrief.rating }}</b></div>
       <ul v-if="debrief.rows.length > 0" class="rows" data-report-rows>

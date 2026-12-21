@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Hint from './Hint.vue'
+import MoveHint from './MoveHint.vue'
 import Icon from './Icon.vue'
 import ReasonButton from './ReasonButton.vue'
 import MoneyTag from './MoneyTag.vue'
@@ -86,7 +87,7 @@ const taxiOpen = ref(false)
     <p v-if="!net" class="empty-note" data-net-missing>路網還沒有接上引擎，這一頁暫時沒有內容。</p>
     <template v-else>
       <section class="panel cut pad route" data-route>
-        <p class="h">查路線<Hint title="查路線">選起點與終點，或直接點下面線別卡上的站（第一下是起點，第二下是終點）。搭哪幾條線、換車、走路、幾分鐘、車資都是引擎算的最快走法；停駛的線不搭。</Hint></p>
+        <p class="h">查路線<Hint title="查路線">選起點與終點，或直接點下面各線卡片上的站（第一下是起點，第二下是終點）。遊戲會算出最快的走法，包括搭哪幾條線、換車、走路、幾分鐘與車資；停駛的線不搭。</Hint></p>
         <div class="pick">
           <label>從<select v-model="from" data-route-from><option value="">選起點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>
           <label>到<select v-model="to" data-route-to><option value="">選終點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>
@@ -128,11 +129,11 @@ const taxiOpen = ref(false)
       </div>
 
       <section class="panel cut pad how" data-how>
-        <p class="h">怎麼去</p>
+        <p class="h">怎麼去<MoveHint /></p>
         <div class="modes">
           <div class="mode" data-mode="taxi">
             <p class="mh"><Icon id="ic-fac_stop" :size="22" fit /><b>浮空計程車</b></p>
-            <p class="t-fine">只去搭車上過或下過的車站，車資只收帳戶（<MoneyTag kind="acc" :amount="e.money.cred" :size="12" />），照距離與目的地物價算，約 {{ taxi.minutes }} 分鐘，出發與抵達各擲一次事件。</p>
+            <p class="t-fine">約 {{ taxi.minutes }} 分鐘・你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" /></p>
             <p v-if="taxi.reason" class="why">{{ taxi.reason }}</p>
             <button type="button" class="btn sm" data-taxi-toggle :aria-expanded="taxiOpen" @click="taxiOpen = !taxiOpen">{{ taxiOpen ? '收起' : `看每一站的車資（${taxi.destinations.length} 站）` }}</button>
             <div v-if="taxiOpen" class="taxis">
@@ -144,15 +145,12 @@ const taxiOpen = ref(false)
           </div>
           <div class="mode" data-mode="drive">
             <p class="mh"><Icon id="ic-fac_garage" :size="22" fit /><b>自己開車</b></p>
-            <p class="t-fine">不付錢，時間看車。到「區域」頁選一塊街區，右欄有「自己開車」。</p>
           </div>
           <div class="mode" data-mode="walk">
             <p class="mh"><i class="wk" /><b>走路</b></p>
-            <p class="t-fine">關掉地圖，在街區圖上走到出口那一格就是隔壁的街區。線別卡上灰色虛線是兩個站之間要走過去的路。</p>
           </div>
           <div class="mode" data-mode="train">
             <p class="mh"><Icon id="ic-fac_metro" :size="22" fit /><b>地鐵、輕軌、巴士、渡輪</b></p>
-            <p class="t-fine">走到街區圖上的車站，按 E 選這條線的一站。</p>
           </div>
         </div>
       </section>

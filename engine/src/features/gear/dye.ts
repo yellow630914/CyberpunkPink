@@ -10,6 +10,7 @@
 import type { ActorId, Change, ContentEntry, GameState, ItemEntry, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, countItem, formatAmount, formatDuration, itemBlock, stackOf } from '../../core'
 import { blueprintOf, gearOf } from './model'
+import { reachBlock } from './reach'
 import { gearRules } from './rules'
 
 export const DYE_ACTION = 'gear.dye'
@@ -118,6 +119,11 @@ function plan(k: Kernel, state: GameState, o: DyeOpts): DyePlan {
   const actor = o.actor ?? state.pc
   if (!actor || !state.actors[actor]) {
     out.problems.push(`沒有 ${String(actor)} 這個角色。`)
+    return out
+  }
+  const away = reachBlock(k, state, actor)
+  if (away) {
+    out.problems.push(away)
     return out
   }
   const skin = skinOf(k, state, o.uid)

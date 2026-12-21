@@ -33,7 +33,7 @@ async function go() {
 
 <template>
   <section v-if="row" class="launder" data-launder>
-    <p class="h" data-launder-title>{{ verb }}：{{ row.name }}<Hint :title="verb">現金晶片換成帳上的錢（或反過來），店家抽{{ Math.round(row.fee * 100) }}%；每週有上限。能不能{{ row.exchange ? '換' : '洗' }}、為什麼不能，是系統說的。</Hint></p>
+    <p class="h" data-launder-title>{{ verb }}：{{ row.name }}<Hint :title="verb">把現金晶片換成帳戶裡的錢（或反過來），店家抽{{ Math.round(row.fee * 100) }}%；每週有上限。能不能{{ row.exchange ? '換' : '洗' }}、為什麼不能，會顯示在這一列。</Hint></p>
     <div class="kv"><span>抽成</span><b data-launder-fee>{{ Math.round(row.fee * 100) }}%</b></div>
     <div class="kv"><span>這一週</span><b class="mono" data-launder-left>已{{ row.exchange ? '換' : '洗' }} <MoneyTag kind="cash" :amount="row.used" :size="12" />，還能{{ row.exchange ? '換' : '洗' }} <MoneyTag kind="cash" :amount="row.left" :size="12" />（上限 {{ fmt(row.cap) }}）</b></div>
     <p v-if="row.block" class="blocking" data-launder-block>{{ row.block }}</p>

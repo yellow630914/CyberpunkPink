@@ -175,7 +175,10 @@ function onKey(e: KeyboardEvent) {
     case 'interact': ui.mover?.interact(); break
     case 'city': ui.openRoot('city'); break
     case 'wait': void eng.commission.wait().then((r) => { if (r.status !== 'applied') ui.toast(r.reason ?? '現在不能等。', 'warn') }); break
-    case 'home': ui.homeOpen = true; ui.homeKick++; if (route.path !== '/') router.push('/'); break
+    case 'home':
+      // 只有人在家裡才能擺設（0lj-I）：不在家時說原因；在家裡 H 走路與擺設來回切（useHomeBoard 看 homeKick）
+      if (eng.home.inside() === null) { ui.toast('回到家裡才能擺設。', 'warn'); break }
+      ui.homeOpen = true; ui.homeKick++; if (route.path !== '/') router.push('/'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': void useSaves().quickSaveResult().then((r) => ui.toast(r.text, r.ok ? 'info' : 'warn')); break
     case 'quicksave_blocked': ui.toast(QUICKSAVE_IN_COMBAT, 'warn'); break // 戰鬥中：攔下 F5（不然變成瀏覽器重新整理）、不存檔（0ig）

@@ -23,6 +23,7 @@ import PartOrderDialog from '../../src/dialogs/PartOrderDialog.vue'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
 import SettingsDialog from '../../src/dialogs/SettingsDialog.vue'
 import PendingParts from '../../src/components/PendingParts.vue'
+import FactionsPanel from '../../src/dialogs/FactionsPanel.vue'
 import PartWindow from '../../src/components/PartWindow.vue'
 import TeachPanel from '../../src/components/TeachPanel.vue'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
@@ -366,8 +367,9 @@ describe('4 勢力的窗口', () => {
     const idx = h.indexOf('data-window="eden"')
     const chunk = h.slice(idx, h.indexOf('data-window=', idx + 10) > 0 ? h.indexOf('data-window=', idx + 10) : undefined)
     for (const b of other.blocks) expect(text(chunk)).toContain(b)
-    // 關係對話框帶著它
-    expect(await render(pinia, RelationsDialog)).toContain('data-windows')
+    // 勢力頁簽帶著它（0lk-A：從關係頁搬走）
+    expect(await render(pinia, FactionsPanel)).toContain('data-windows')
+    expect(await render(pinia, RelationsDialog)).not.toContain('data-windows')
   })
 
   it('換了之後大人情少一個、同一個勢力不能再換；零件進背包', async () => {

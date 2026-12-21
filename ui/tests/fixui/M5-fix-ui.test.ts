@@ -36,13 +36,15 @@ function freshGame(seed = 5) {
 }
 
 describe('丁 1：新局沒有假的頻道事件', () => {
-  it('待處理是空的；主畫面工具列的頻道沒有徽章', async () => {
+  it('待處理是空的；主畫面工具列沒有頻道的徽章（0lj-I：頻道併進「媒體」，媒體鈕只有素材可轉數的角標）', async () => {
     const { pinia } = freshGame()
     expect(useEngine().pending.list()).toEqual([])
     const h = await render(pinia, MainScreen)
     const tool = h.match(/<button[^>]*class="tool[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*?頻道(?:(?!<\/button>)[\s\S])*?<\/button>/)?.[0] ?? ''
-    expect(tool).not.toBe('')
-    expect(tool).not.toContain('data-badge')
+    expect(tool).toBe('')
+    const media = h.match(/<button[^>]*class="tool[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*?媒體(?:(?!<\/button>)[\s\S])*?<\/button>/)?.[0] ?? ''
+    expect(media).not.toBe('')
+    expect(media).not.toContain('data-badge')
   })
   it('讀到舊存檔裡的假待處理：略過，清單照引擎的', () => {
     const { e, pinia } = freshGame()

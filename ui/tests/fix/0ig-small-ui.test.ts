@@ -39,7 +39,7 @@ describe('0ig 二：建角第 9 步的成人道具（待編號）', () => {
   it('GearStep：類別名稱寫「成人道具」；提示不再說不能買成人道具（還是不能買義體與藥）', () => {
     expect(gearSrc).toContain("toy: '成人道具'")
     expect(gearSrc).not.toContain('藥、成人道具')
-    expect(gearSrc).toContain('不能買義體（義體走上一步的點數）、藥')
+    expect(gearSrc).toContain('不能買義體（義體使用上一步的點數）與藥')
   })
 })
 

@@ -72,14 +72,14 @@ async function buy() {
           <small v-if="!u.revealed">{{ u.methods.map(methodName).join('・') }}可以揭開</small>
         </div>
       </div>
-      <p class="h" style="margin-top: var(--space-4)">踩點次數 <span data-scouts>{{ sv.done }}／{{ sv.max }}</span><Hint>最多踩階段數那麼多次。第 {{ sv.hard_from }} 次起難度 +1（橘框）。大失敗（含自然 1）會驚動目標（駭入：內海的追蹤度起始值加；其他：現實的警戒起始值加）。</Hint></p>
+      <p class="h" style="margin-top: var(--space-4)">踩點次數 <span data-scouts>{{ sv.done }}／{{ sv.max }}</span><Hint>最多踩階段數那麼多次。從第 {{ sv.hard_from }} 次起，難度 +1（橘框）。大失敗（含自然 1）會驚動目標：駭入類是內海的追蹤度起始值增加，其他類是現實的警戒起始值增加。</Hint></p>
       <div class="pips"><i v-for="n in sv.max" :key="n" :class="{ used: n <= sv.done, hard: n >= sv.hard_from }" /></div>
       <p v-if="sv.trace_depart > 0" class="t-fine" data-trace-depart>現在出發的話，追蹤度從 {{ sv.trace_depart }} 開始（目標勢力對你的敵對值與踩點驚動，取高的）。</p>
       <p v-if="sv.alert_start > 0 || sv.trace_start > 0" class="t-fine warn-t" data-alarm>驚動了目標：進去的時候{{ sv.alert_start > 0 ? `警戒起始 +${sv.alert_start}` : '' }}{{ sv.trace_start > 0 ? `　追蹤度起始 +${sv.trace_start}` : '' }}。</p>
     </section>
 
     <section class="panel cut pad stack">
-      <p class="h">揭開之後，副本長這樣</p>
+      <p class="h">副本預覽</p>
       <div class="track"><span v-for="s in sv.brief.rows" :key="s.n" class="node" :class="{ key: s.last }">{{ s.last ? '★ ' : '' }}第 {{ s.n }} 階段：<template v-if="s.known && s.faces">{{ s.faces.map(f => FACE_LABEL[f as FaceId] ?? f).join('、') }}</template><template v-else>？</template></span></div>
       <div v-if="sv.last" class="roll mono" data-last>
         上一次：{{ methodName(sv.last.method) }}（{{ skillName(sv.last.skill) }}）　1d20 {{ sv.last.natural }} → 合計 {{ sv.last.total }}，對 {{ sv.last.dc }}：{{ DEGREE[sv.last.degree] ?? sv.last.degree }}。
@@ -93,7 +93,7 @@ async function buy() {
 
     <aside class="stack">
       <section class="panel cut pad">
-        <p class="h">選一種手段・對 {{ sv.next_dc }}</p>
+        <p class="h">手段・對 {{ sv.next_dc }}</p>
         <div class="row-list">
           <button v-for="m in sv.methods" :key="m.id" type="button" class="lrow" :class="{ on: means === m.id, 'is-unavailable': !!m.block }" :aria-disabled="!!m.block || undefined" :data-method="m.id" @click="m.block ? ui.toast(m.block, 'warn') : (means = m.id)">
             <span class="grow"><b>{{ m.name }}</b><small>{{ m.skills.map(skillName).join('或') }}・{{ m.cats.map(c => CAT_NAME[c]).join('、') }}</small><small v-if="m.block" class="warn-t">{{ m.block }}</small></span>
@@ -103,7 +103,7 @@ async function buy() {
         </div>
       </section>
       <section class="panel cut pad">
-        <p class="h">買情報<Hint>指定一項，付錢或用掉一個人情就直接揭開；不擲骰，不花時間，也不算踩點的次數。</Hint></p>
+        <p class="h">買情報<Hint>指定一項，付錢或用掉一個人情就能直接揭開；不用擲骰、不花時間，也不算踩點次數。</Hint></p>
         <label class="buy"><span class="k">買哪一項</span>
           <select v-model="buyTarget" data-buy-target><option v-for="u in hidden" :key="u.id" :value="u.id">{{ u.cat_name }}</option></select></label>
         <div class="row-list">
@@ -114,7 +114,7 @@ async function buy() {
         </div>
         <div class="go"><ReasonButton :reason="buyReason" data-buy @go="buy">買下去</ReasonButton></div>
       </section>
-      <section class="panel cut pad"><p class="h">誰去</p><p class="t-fine">自己去：{{ span }}。派名冊的人去踩點：{{ sv.locked.find(l => l.id === 'dispatch')?.block ?? '到名冊上派人去盯梢，週一帶回來。' }}</p></section>
+      <section class="panel cut pad"><p class="h">人選</p><p class="t-fine">自己去：{{ span }}。派名冊的人去踩點：{{ sv.locked.find(l => l.id === 'dispatch')?.block ?? '到名冊上派人去盯梢，週一帶回來。' }}</p></section>
     </aside>
   </div>
 </template>

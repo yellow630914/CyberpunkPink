@@ -28,7 +28,7 @@ async function go(): Promise<void> {
 
 <template>
   <section class="panel cut pad stack" data-forge>
-    <p class="h">偽造<Hint title="偽造">偽造的素材品質低、可信少 3、風險多 5；只有你自己看得到它是假的。做得好的偽造品質高一點，但不會變真的。</Hint></p>
+    <p class="h">偽造<Hint title="偽造">偽造的素材品質低、可信度少 3、風險多 5；只有你自己看得到它是假的。做得好的偽造品質會高一點，但不會變成真的。</Hint></p>
     <div class="fg">
       <label>類型 <select v-model="type" class="inp" data-forge-type><option v-for="t in FORGE_TYPES" :key="t" :value="t">{{ MEDIA_TYPE_NAME[t] }}</option></select></label>
       <label>栽在 <select v-model="faction" class="inp" data-forge-faction><option value="">選一個勢力</option><option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>

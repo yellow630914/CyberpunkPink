@@ -91,7 +91,7 @@ const chosen = computed(() => props.gear.map((g) => ({ ...g, card: cardById(g.id
     <KnobRow k="startMoney" />
     <p v-if="summary.gear.over > 0" class="blocking" data-gear-over>超出 {{ summary.gear.over }}，要退掉一些。</p>
     <p v-for="(n, i) in summary.notes.gear" :key="i" class="note-line" data-note data-gear-note>{{ n }}</p>
-    <p class="setgrp">只能買 I～II 級<Hint>一件的點數、能買哪些類別、哪些出身才買得到，都由系統算；不能買義體（義體走上一步的點數）、藥。出身另外白給的列在右邊最上面。</Hint></p>
+    <p class="setgrp">只能買 I～II 級<Hint>每一件的點數、能買哪些類別、哪些出身才買得到，由遊戲依規則計算。不能買義體（義體使用上一步的點數）與藥。出身另外免費給的，列在右邊最上面。</Hint></p>
     <div v-if="kit.has" class="go left"><button type="button" class="btn sm pri" data-act="suggest" @click="suggest">出身的建議組合</button><small v-if="trimmedNote" class="why" data-kit-trimmed>{{ trimmedNote }}</small></div>
     <PickBar v-model:sort="sort" v-model:filter="filter" :slot-opts="slotOpts" :exp-opts="expOpts" :category-opts="catOpts" @reset="resetPick" />
     <p v-if="!shown.length" class="empty-note" data-pick-empty>沒有符合的東西。<button type="button" class="btn sm ghost" @click="resetPick">清除篩選</button></p>

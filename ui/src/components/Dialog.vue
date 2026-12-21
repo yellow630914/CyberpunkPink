@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUi } from '../stores/ui'
 import { announceUi } from '../lib/uiSound'
 
@@ -9,10 +9,13 @@ import { announceUi } from '../lib/uiSound'
  */
 const props = withDefaults(defineProps<{ entryId: number; title: string; sub?: string; size?: 'md' | 'lg' | 'xl'; stacked?: boolean; locked?: boolean; free?: boolean; noBackdropClose?: boolean }>(), { size: 'lg' })
 const emit = defineEmits<{ (e: 'close'): void }>()
+/** 嵌在外殼視窗（人脈、媒體）的分頁裡：不畫自己的外框與遮罩，只畫抬頭的附件、正文與底列；開關、Esc、返回都由外殼管 */
+const embedded = inject<boolean>('dialogEmbedded', false)
 const ui = useUi()
 const box = ref<HTMLElement | null>(null)
 let dropLayer: (() => void) | null = null
 onMounted(() => {
+  if (embedded) return
   box.value?.focus(); announceUi('ui_open')
   // 開著蓋全畫面視窗就不留開著的選單（選單在遮罩底下看不見）；不在 stack 裡的視窗（entryId 0：事件、任務結果）掛成一層，Esc 才知道它在最上面（0jz）
   if (!props.free) ui.menuOpen = false
@@ -40,7 +43,13 @@ function close(ev?: MouseEvent) {
 </script>
 
 <template>
-  <div class="overlay" :class="{ stacked, free, locked: locked && !free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
+  <div v-if="embedded" class="embed" :aria-label="title">
+    <p v-if="sub" class="embed-sub">{{ sub }}</p>
+    <div v-if="$slots.header" class="embed-hd"><slot name="header" /></div>
+    <div class="embed-body"><slot /></div>
+    <div v-if="$slots.footer" class="embed-ft"><slot name="footer" /></div>
+  </div>
+  <div v-else class="overlay" :class="{ stacked, free, locked: locked && !free }" :data-dialog-free="free ? '' : undefined" @mousedown.self="!noBackdropClose && close($event)">
     <section ref="box" class="dlg cut" :class="size" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <header class="hd" data-judge-free>
         <button v-if="!locked" type="button" class="back" data-sfx="cancel" aria-label="返回" @click="close()">←<span> 返回</span></button>
@@ -55,6 +64,10 @@ function close(ev?: MouseEvent) {
 </template>
 
 <style scoped>
+.embed { display: grid; gap: var(--space-4); min-width: 0; }
+.embed-sub { margin: 0; color: var(--ink-3); font-size: var(--fs-xs); }
+.embed-hd { display: flex; gap: var(--space-3); flex-wrap: wrap; min-width: 0; }
+.embed-ft { border-top: 2px solid var(--line); padding-top: var(--space-4); display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
 .overlay { --status-clear: 60px; position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 72%, transparent); display: grid; place-items: center; padding: var(--space-6); }
 .overlay.free { background: none; pointer-events: none; place-items: end end; padding: var(--space-5); }
 .free .dlg { pointer-events: auto; max-height: 48vh; }

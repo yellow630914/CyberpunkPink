@@ -24,7 +24,7 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
 
 <template>
   <div data-usage-pane>
-    <h3>用量<Hint title="用量">每一次請求記一筆（自動重試與備用模型各一筆），統計存在這個瀏覽器、不送到任何地方，保留 {{ ws.USAGE_KEEP_DAYS }} 天，更早的自動修掉。「這一局」只看這一局的請求；試跑另外標、次數另計。</Hint></h3>
+    <h3>用量<Hint title="用量">每一次請求記一筆（自動重試與備用模型各一筆），統計存在這個瀏覽器、不送到任何地方，保留 {{ ws.USAGE_KEEP_DAYS }} 天，更早的自動修掉。「這一局」只看這一局的請求；試跑另外標、次數另計。每局、場景、每次的命中率是估計：照每一層的字數比例分輸入的 token，前面的層先命中；沒有分層資料的列顯示「—」。</Hint></h3>
     <p class="note" data-usage-keep>記在這個瀏覽器，和存檔分開；保留 {{ ws.USAGE_KEEP_DAYS }} 天。</p>
     <p v-if="ws.usageNote" class="note" data-usage-note>{{ ws.usageNote }}</p>
     <div class="usage-bar">
@@ -63,7 +63,6 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
           <span data-label="退路／夾值">{{ fmtPct(r.fallbackRate) }}／{{ fmtPct(r.clampRate) }}</span>
         </div>
       </div>
-      <p class="note">每局、場景、每次的命中率是估計：照每一層的字數比例分輸入的 token，前面的層先命中；沒有分層資料的列顯示「—」。</p>
       <p class="note">沒有設價目，所以不估花費。</p>
     </template>
   </div>

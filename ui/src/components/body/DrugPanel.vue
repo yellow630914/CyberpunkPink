@@ -32,16 +32,16 @@ function toggleSupp() {
 
 <template>
   <section v-if="v" class="panel cut pad drugs" data-drug-panel>
-    <p class="h">藥<Hint title="藥與成癮">吃藥只有戰鬥外才在這裡；戰鬥中的藥放在快取格。每吃一劑成癮值上升，到了依賴的門檻，太久沒用就進入戒斷，戒斷有懲罰。</Hint></p>
-    <div class="grp">
+    <p class="h">藥<Hint title="藥與成癮">吃藥只在戰鬥外才在這裡做；戰鬥中的藥放在快取格。每吃一劑，成癮值就上升；到了依賴的門檻之後，太久沒用就進入戒斷，戒斷有懲罰。</Hint></p>
+    <p v-if="!v.usable.length && !v.active.length && !v.after.length && !v.addiction.length" class="empty-note" data-drug-none>目前沒有藥、藥效與成癮。</p>
+    <div v-if="v.usable.length" class="grp">
       <p class="k">背包裡的藥</p>
       <div v-for="u in v.usable" :key="u.item" class="lrow" :data-usable="u.item">
         <span class="grow"><b>{{ u.name }}</b><small>×{{ u.qty }}</small></span>
         <ReasonButton sm pri :reason="u.block" data-act="use" @go="use(u.item, u.name)">使用</ReasonButton>
       </div>
-      <p v-if="!v.usable.length" class="empty-note">背包裡沒有藥。</p>
     </div>
-    <div class="grp">
+    <div v-if="v.active.length || v.after.length" class="grp">
       <p class="k">生效中</p>
       <div v-for="a in v.active" :key="a.id" class="lrow" :data-active="a.id">
         <span class="grow"><b>{{ a.name }}</b><small>{{ a.left === null ? '撐過這一場戰鬥' : `剩 ${spanText(a.left)}` }}</small></span>
@@ -49,9 +49,8 @@ function toggleSupp() {
       <div v-for="a in v.after" :key="'after-' + a.id" class="lrow" :data-after="a.id">
         <span class="grow"><b>{{ a.name }}的後勁</b><small>剩 {{ spanText(a.until - now) }}</small></span>
       </div>
-      <p v-if="!v.active.length && !v.after.length" class="empty-note">身上沒有藥效。</p>
     </div>
-    <div class="grp">
+    <div v-if="v.addiction.length" class="grp">
       <p class="k">成癮</p>
       <div v-for="a in v.addiction" :key="a.id" class="lrow" :data-addiction="a.id" :class="{ warn: a.stage !== 'none' }">
         <span class="grow">
@@ -63,7 +62,6 @@ function toggleSupp() {
           </small>
         </span>
       </div>
-      <p v-if="!v.addiction.length" class="empty-note">沒有成癮。</p>
     </div>
     <div v-if="effects.length" class="grp" data-drug-effects>
       <p class="k">現在的加減（藥與戒斷）</p>
@@ -72,7 +70,7 @@ function toggleSupp() {
       </div>
     </div>
     <div class="grp" data-suppressant>
-      <p class="k">抑制劑<Hint>每週帳單付一份：生效時沉溺的下限降低、別人看到的沉溺也降低。停掉之後有一段反彈，下限反而升高。</Hint></p>
+      <p class="k">抑制劑<Hint>每週帳單會付一份：生效時，沉溺的下限降低，別人看到的沉溺也降低。停掉之後會有一段反彈，下限反而升高。</Hint></p>
       <div class="lrow">
         <span class="grow">
           <b>{{ v.suppressant.weekly ? '每週帳單付抑制劑' : '沒有付抑制劑' }}</b>

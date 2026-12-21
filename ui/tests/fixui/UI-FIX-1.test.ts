@@ -104,7 +104,7 @@ describe('區的規矩（customs）', () => {
     const ds = cityMapView(graph, (_k, id) => (id === 'd1' ? { customs: '夜裡十點後不收現金。' } : undefined))
     expect(ds[0]!.customs).toBe('夜裡十點後不收現金。')
     const out = await html(CityMap, { districts: ds, current: 'd1', currentBlock: 'b1' })
-    expect(out).toContain('data-customs'); expect(out).toContain('規矩：夜裡十點後不收現金。')
+    expect(out).toContain('data-customs'); expect(out).toContain('<details'); expect(out).toContain('夜裡十點後不收現金。')
     const none = await html(CityMap, { districts: [{ ...ds[0]!, customs: '' }], current: 'd1', currentBlock: 'b1' })
     expect(none).not.toContain('data-customs')
   })

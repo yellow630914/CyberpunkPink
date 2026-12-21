@@ -32,7 +32,7 @@ async function end(faction: string): Promise<void> {
 
 <template>
   <section class="panel cut pad" data-budget>
-    <p class="h">預算<Hint>頻道有自己的錢包。開銷先扣公帳，再扣自有資金，所以你自己投的錢留到最後，隨時拿得回來。觀眾的打賞不算預算，直接進上鏡那個人的口袋。公帳每一次撥款進來，可支領額度增加撥款的 {{ rules.quota_pct }}%；超過額度拿出來，每超過 {{ money(rules.overdraw.per) }}，那個勢力的好感 {{ signed(rules.overdraw.favor) }}、敵對值 {{ signed(rules.overdraw.hostility) }}。</Hint></p>
+    <p class="h">預算<Hint>頻道有自己的錢包。開銷先扣公帳，再扣自有資金，所以你自己投入的錢會留到最後，隨時拿得回來。觀眾的打賞不算預算，直接進上鏡那個人的口袋。公帳每次撥款進來，可支領額度就增加撥款的 {{ rules.quota_pct }}%；超過額度拿出來時，每超過 {{ money(rules.overdraw.per) }}，那個勢力對你的好感 {{ signed(rules.overdraw.favor) }}、敵對值 {{ signed(rules.overdraw.hostility) }}。</Hint></p>
     <div class="two" data-budget-total><MoneyTag kind="acc" :amount="view.budget.total.cred" /><MoneyTag kind="cash" :amount="view.budget.total.cash" /></div>
     <p v-if="view.budget.granted_total > 0" class="t-fine" data-granted-total>公帳已撥進來的合計 <MoneyTag kind="acc" :amount="view.budget.granted_total" :size="12" /></p>
     <template v-for="r in view.budget.rows" :key="r.pool">
@@ -55,7 +55,7 @@ async function end(faction: string): Promise<void> {
       <span class="segs"><button type="button" :class="{ on: draft.fundPurse.value === 'cred' }" data-fund-purse="cred" @click="draft.fundPurse.value = 'cred'">帳戶</button><button type="button" :class="{ on: draft.fundPurse.value === 'cash' }" data-fund-purse="cash" @click="draft.fundPurse.value = 'cash'">現金</button></span>
       <ReasonButton sm :reason="draft.fundReason.value" data-fund-go @go="draft.fund()">補貼</ReasonButton>
     </div>
-    <p class="h mt">拿出來<Hint>自有資金拿出來沒有代價；公帳在額度以內沒有代價，超過的部分有。按下去先看代價，確認才會送。</Hint></p>
+    <p class="h mt">拿出來<Hint>自有資金拿出來沒有代價；公帳在額度以內拿出來沒有代價，超過額度的部分有代價。按下去會先顯示代價，確認之後才會送出。</Hint></p>
     <div class="row" data-withdraw>
       <select v-model="draft.pool.value" class="num" aria-label="從哪裡拿" data-withdraw-pool>
         <option v-for="r in view.budget.rows" :key="r.pool" :value="r.pool">{{ r.pool === 'own' ? '自有資金' : `公帳・${r.name}` }}</option>

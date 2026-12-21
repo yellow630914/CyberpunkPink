@@ -291,3 +291,26 @@ export function capCells(max: number, used: number, after: number | null): CapCe
     return { on, preview: pv, over: i >= max && (on || pv) }
   })
 }
+
+// ---- 已學會總表（0lj-B） ----
+
+/** 總表的類型順序（照引擎的 KINDS；名字用 KIND_NAME） */
+export const LEARNED_KIND_ORDER = ['active', 'passive', 'reaction', 'stance', 'prep', 'daily'] as const
+
+export interface LearnedRow { id: string; name: string; path: string; treeName: string; kind: string; kindName: string; cap: number; /** 一行效果：內容的說明文字拿掉粗體記號、只取第一行 */ line: string }
+export interface LearnedGroup { kind: string; kindName: string; rows: LearnedRow[] }
+
+/** 說明文字的第一行，粗體記號拿掉（不自己寫新說明）。 */
+export function effectLine(text: string): string {
+  return richText(text.split('\n')[0] ?? '').map((s) => s.text).join('').trim()
+}
+
+/**
+ * 已學會的技能照類型分組（含開局選的；學會的清單就是引擎的 mine.learned）。沒有技能的類型不列；內容裡沒有的類型接在最後。
+ * 只整理與排序，不判斷規則。
+ */
+export function learnedGroups(paths: readonly PathEntry[], abilities: readonly AbilityEntry[], mine: AbilityState): LearnedGroup[] {
+  const rows = abilities.filter((a) => mine.learned.includes(a.id)).map((a): LearnedRow => ({ id: a.id, name: a.name, path: a.path, treeName: paths.find((p) => p.id === a.path)?.name ?? a.path, kind: a.kind, kindName: KIND_NAME[a.kind] ?? a.kind, cap: a.cap, line: effectLine(a.text) }))
+  const kinds = [...LEARNED_KIND_ORDER.filter((k) => rows.some((r) => r.kind === k)), ...new Set(rows.map((r) => r.kind).filter((k) => !(LEARNED_KIND_ORDER as readonly string[]).includes(k)))]
+  return kinds.map((k) => ({ kind: k, kindName: KIND_NAME[k] ?? k, rows: rows.filter((r) => r.kind === k) }))
+}

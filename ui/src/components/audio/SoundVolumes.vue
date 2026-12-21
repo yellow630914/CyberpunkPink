@@ -12,7 +12,7 @@ import type { AudioSettings } from '../../audio/player'
 const a = useAudio()
 type Vol = keyof AudioSettings['volumes']
 const ROWS: Array<{ k: Vol; name: string; hint: string }> = [
-  { k: 'master', name: '總音量', hint: '四軌都乘上這一格。' },
+  { k: 'master', name: '總音量', hint: '其他四軌的音量都會乘上這一格的比例。' },
   { k: 'bgm', name: CHANNEL_NAME.bgm, hint: '背景音樂。' },
   { k: 'sfx', name: CHANNEL_NAME.sfx, hint: '戰鬥、檢定、拿到東西等等的音效。' },
   { k: 'ui', name: CHANNEL_NAME.ui, hint: '按鈕、打開視窗、跳出提醒。' },
