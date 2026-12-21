@@ -629,7 +629,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後的一小時內，可以拆下倒下對象身上的義體。拆人要付出沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你就會走過去。</Hint></p>
-            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked || !!introWhy }" :aria-disabled="e.judgeWhy || x.blocked || introWhy ? 'true' : undefined" :title="x.blocked ?? introWhy ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd）；開場小窗還開著時所有出口都走不了，寫原因（0ju-B） --><small v-if="x.blocked || introWhy" class="exit-why" data-exit-why>{{ x.blocked ?? introWhy }}</small></template></div>
+            <p v-if="introWhy" class="exit-why exit-intro" data-exits-intro>{{ introWhy }}</p>
+            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked || !!introWhy }" :aria-disabled="e.judgeWhy || x.blocked || introWhy ? 'true' : undefined" :title="x.blocked ?? introWhy ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd）；開場小窗還開著時所有出口都走不了，原因合成上面一行、不在每個出口各寫一遍（0ju-B；0ll-D） --><small v-if="x.blocked" class="exit-why" data-exit-why>{{ x.blocked }}</small></template></div>
           </template>
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
@@ -712,6 +713,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
 .svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
 .svc:hover { background: var(--bg-3); }
+.exit-intro { margin: 0 0 var(--space-3); padding: 0; }
 .exit-why { display: block; margin: calc(var(--space-2) * -1) 0 var(--space-3); padding: 0 var(--space-4); color: var(--warn); font-size: var(--fs-fine); font-weight: 700; line-height: 1.5; }
 .ong { padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-size: var(--fs-ui); }
 .ong small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-1); }

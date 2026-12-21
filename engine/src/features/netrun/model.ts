@@ -304,6 +304,8 @@ export interface Fx {
   lace_down?: boolean
   gate_open?: boolean
   near_core?: boolean
+  /** 這一段生效的連動的名字（委託給的；只用來在進場那一句寫「連動生效：……」，不影響規則；0ll-D） */
+  from?: string[]
 }
 
 export type RunKind = typeof ACT_NET | typeof ACT_FACE
@@ -784,6 +786,8 @@ export function facilityProblems(e: Record<string, unknown>): string[] {
 export interface CloseReturn {
   changes?: Change[]
   lines?: string[]
+  /** 換掉這一趟收尾的那一句開頭（SUMMARY 的字不符合這個區的實際結果時用；迷宮館拔線不是「東西都帶走了」、沒人倒下就不寫「倒下的人要歇」；0ll-D）。好幾個回答時後面的蓋前面的。 */
+  head?: string
 }
 
 export type CloseOutcome = 'done' | 'left' | 'retreat' | 'located' | 'defeat'

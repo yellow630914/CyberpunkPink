@@ -48,7 +48,7 @@ import { AUX_ROLL } from './assist'
 import { installChains } from './chains'
 import { ACTIVITY, FACE_ACTIVITY, KIND, OWNER, RULE_KIND, attackParts, commissionMapProblems, commissionProblems, commissionRules, effectsFor, gradeOf, opinionSetupRequired, readRun, ruleProblems, runChange } from './model'
 import { failedDraft, keepFailed, mineOf, netEnd, onDefeatAccepted, opinionEnd } from './close'
-import { achieved, alertRiseChanges, enterDraft, finish, milestone, preMapAlertChanges, pressureDraft } from './run'
+import { achieved, alertRiseChanges, enterDraft, finish, goalView, milestone, preMapAlertChanges, pressureDraft } from './run'
 import { questBonusOf, questPayOf } from './pay'
 import { registerLinkEffect } from './link'
 import { registerModEffect } from './mod'
@@ -142,8 +142,11 @@ export const commissionFeature: Feature = {
       const run = readRun(state)
       if (!run || run.step !== 'play' || !mineOf(run, origin)) return
       if (kind === 'battle') {
-        if (outcome !== 'win' || run.face !== 'meat' || run.won) return
-        return { changes: [runChange({ ...run, won: true })] }
+        // 這一段打過一場（輸贏都算；餘波「火拼」看它，0ll-D）
+        const last = run.route.at(-1)
+        const marked: Run = run.face === 'meat' && last && last.fought === false ? { ...run, route: [...run.route.slice(0, -1), { ...last, fought: true }] } : run
+        if (outcome !== 'win' || run.face !== 'meat' || run.won) return marked === run ? undefined : { changes: [runChange(marked)] }
+        return { changes: [runChange({ ...marked, won: true })] }
       }
       if (kind === 'scene') {
         const ok = result.goal_done === true
@@ -161,6 +164,15 @@ export const commissionFeature: Feature = {
     k.hooks.on('report.before', OWNER, ({ state, draft }) => alertRiseChanges(state, draft.changes))
     // 這一段的地圖還沒開時事件加減的警戒併進 run.alert 與明細（0h4），開地圖時算進起始警戒
     k.hooks.on('report.before', OWNER, ({ state, draft }) => preMapAlertChanges(k, state, draft))
+    // 現實面的地圖上開了事件、事件做完（event.close）而這一段的目標還沒做：結果後面補一句「這一段的目標還沒做」（0ll-D：
+    // 「雇主中途打來」答應之後，正文把還沒發生的目標寫成已經做完）；人不在這一段的地圖上、目標已經做完的不補
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => {
+      if (draft.action !== 'event.close') return
+      const run = readRun(state)
+      if (!run || run.step !== 'play' || run.face !== 'meat' || !run.map || state.maps.at?.map !== run.map) return
+      const view = goalView(k, state, run)
+      return view.done ? undefined : { changes: [], lines: [`這一段的目標還沒做：${view.text}`] }
+    })
     k.battle.modifier(OWNER, (q) => {
       if (q.kind !== 'hit' || q.view.mode.layer !== 'meat' || q.unit.side !== 'ally' || !q.other) return []
       const ext = q.view.battle.origin.ext as { commission?: unknown; stage?: unknown } | undefined

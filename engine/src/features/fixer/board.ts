@@ -265,13 +265,14 @@ export function fixerGate(k: Kernel, state: GameState, fixer: FixerEntry): strin
 }
 
 /**
- * 中間人本人不在店裡（D17；SITES 17.4）：只在設施的小地圖裡看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡（營業時間：…）。」（店的資料有營業時間才加括號；0ji）。
+ * 中間人本人不在店裡（D17；SITES 17.4）：只在設施的小地圖裡看；npc_here 沒人註冊（fixer 不 import npcs）、沒寫 npc 時不看。在是 null。不在是「<名字>現在不在店裡（營業時間：…）。」（店現在沒開、而且資料有營業時間才寫營業時間；店開著就寫她平常在店的時段，查不到就不加括號；0ji、0ll-D）。
  */
 export function fixerAway(k: Kernel, state: GameState, fixer: FixerEntry): string | null {
   if (!inFacilityRoom(k, state) || fixer.npc === '' || !k.conditions.kinds().includes('npc_here')) return null
   if (k.conditions.test({ kind: 'npc_here', npc: fixer.npc }, { state, stats: k.stats, timeRules: k.timeRules })) return null
-  const hours = shopHoursText(k, fixer)
-  // 店一直開（沒寫營業時間）、只是她本人不在：寫她平常在店的時段，不然地圖寫「全天」、這裡又說不在，玩家不知道什麼時候來（0jn）
+  // 營業時間只在店現在沒開的時候寫（0ll-D：店開著、只是她本人不在，寫營業時間會讓人以為是時間不對）；
+  // 店開著（含一直開）、只是她本人不在：寫她平常在店的時段，不然地圖寫「全天」、這裡又說不在，玩家不知道什麼時候來（0jn）
+  const hours = shopClosedReason(k, state, fixer) ? shopHoursText(k, fixer) : null
   const presence = hours ? null : presenceHoursText(k, fixer)
   return `${fixer.name ?? fixer.id}現在不在店裡${hours ? `（營業時間：${hours}）` : presence ? `（她平常在店裡的時間：${presence}）` : ''}。`
 }

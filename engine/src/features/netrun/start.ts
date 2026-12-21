@@ -76,6 +76,10 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
   if (s.fx !== undefined && !isRecord(s.fx)) p.push('fx 要是一個物件。')
   const fx: Fx = {}
   for (const key of ['half', 'skip', 'trace_half', 'lace_down', 'gate_open', 'near_core'] as const) if (fxRaw[key] === true) fx[key] = true
+  if (Array.isArray(fxRaw.from)) {
+    const names = fxRaw.from.filter((x): x is string => typeof x === 'string' && x !== '')
+    if (names.length > 0) fx.from = names
+  }
   for (const key of ['minus', 'trace_start', 'trace_rise'] as const) {
     if (fxRaw[key] === undefined) continue
     if (isInt(fxRaw[key])) fx[key] = fxRaw[key] as number
@@ -597,6 +601,7 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
     ...moverChanges({ map: opened.id }, built.net, built.net.patrols as Patrol[]), runChange(run), ...(sink?.changes ?? []),
   ]
   const notes: string[] = []
+  if (parsed.fx.from && parsed.fx.from.length > 0) notes.push(`連動生效：${parsed.fx.from.join('、')}。`)
   if (parsed.fx.trace_start && hasTrace) notes.push(`連動讓追蹤度從 ${traceStart} 起算。`)
   if (parsed.fx.skip || parsed.fx.near_core) notes.push('不必從頭探索，直接到了閘門前面。')
   if (parsed.fx.lace_down) notes.push('蕾絲弱了一級。')

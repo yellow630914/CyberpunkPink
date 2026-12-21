@@ -97,6 +97,8 @@ export interface Contact {
   at: [number, number]
   back?: [number, number]
   asked?: true
+  /** 這個守衛在潛行或交涉過了之後已經看到你、只是還沒算：警戒 +5 與那一筆紀錄等你選「繞過去」才寫，選「先動手」就不寫（0ll-D） */
+  seen?: true
 }
 
 const HOWS = ['seen', 'near', 'ask', 'direct'] as const
@@ -110,6 +112,7 @@ export function contactOf(ext: Ext | undefined): Contact | undefined {
     group: c.group, by: c.by, how: c.how as Contact['how'], at: [c.at[0], c.at[1]],
     ...(isPt(c.back) ? { back: [c.back[0], c.back[1]] as [number, number] } : {}),
     ...(c.asked === true ? { asked: true as const } : {}),
+    ...(c.seen === true ? { seen: true as const } : {}),
   }
 }
 

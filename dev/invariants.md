@@ -5837,3 +5837,14 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4360 | 0lj-E：右欄「店與設施」改緊湊列表：一行一間（圖標、名字、種類、營業時間靠右，休息中加「・休息」），標題寫總間數，先列 4 間，其餘收在 `details`（「還有 N 間（全部 M 間）」），資訊不刪，為了 1366x820 的右欄不用一路往下捲 | 使用者反饋：店與設施太長要往下捲 | `ui/tests/world/0lj-e-region.test.ts` |
 | 4361 | 0lj-I：主畫面工具列合併。名冊與關係合成「人脈」（一個鈕、一個視窗，頁簽「名冊」「關係」，欠人情角標掛在人脈鈕），素材、頻道、社群合成「媒體」（頁簽「素材」「頻道」「社群」，可轉數角標掛在媒體鈕）；`roster`／`relations`／`cut`／`channel`／`social` 的 `openRoot`（含 npcId、tab、record、source 參數）與 R、L、V、P 快捷鍵照舊，開到外殼視窗（`PeopleDialog`、`MediaDialog`）的對應頁簽，頁簽內容就是原本的視窗（嵌入，`Dialog` 讀 `dialogEmbedded`）。工具列沒有「家園」鈕：H 只在人在家裡時作用（走路與擺設來回切），不在家時提示「回到家裡才能擺設。」。不新增機制、不改配色 | 使用者核准工具列按鈕合併，家園只能在家裡擺設 | `ui/tests/fixui/0lj-i-toolbar.test.ts` |
 | 4362 | 0lk-A：關係頁詳情改兩欄（左立繪與生成、右關係標籤與記憶等），窄螢幕單欄；人脈視窗加第三個頁簽「勢力」（`FactionsPanel`：敵對值、有期限下限、勢力閒話，沒資料寫空狀態），關係頁不再有敵對值區；「我的車」改名「車庫與機甲」，視窗標題「車店與車庫」 | 使用者反饋：右邊那麼空；勢力獨立頁簽；我的車太白話 | `ui/tests/people/0lk-a.test.ts` |
+| 4363 | 0ll-D-1：阿蓮（`fixerAway`）不在的原因：店現在關著才寫營業時間；店開著、只是本人不在，寫她平常在店裡的時間（`presenceHoursText`），不把營業時間當成不在的原因 | r44 錯 10 | `engine/tests/features/0ll-d.test.ts`、`engine/tests/features/0r-3-host.test.ts` |
+| 4364 | 0ll-D-2：委託的內海面（`netFx`）帶這一段生效的連動名字（`fx.from`），進網時多一句「連動生效：…」（排在 trace_start 之前）；沒有連動不多這一欄 | r44 存疑「連動生效」 | `engine/tests/features/0ll-d-net.test.ts` |
+| 4365 | 0ll-D-3：現實面的事件結束（`event.close`）時人還在這一段的地圖上、目標沒做完：結果與摘要多一句「這一段的目標還沒做：…」（走 `report.before` 的 `lines`，不改核心）；不在委託的地圖上不補 | r44 存疑「雇主中途打來」 | `engine/tests/features/0ll-d.test.ts` |
+| 4366 | 0ll-D-4：迷宮館結算的開頭照實際結果寫：拔線寫「你拔線退出了比賽」；投降而 0 人倒下寫「沒有人倒下」，不寫「倒下的人身體還是要歇」；有人倒下才照舊（`netrun.close` 回傳可帶 `head`） | r44 存疑、r45 錯誤 2 | `engine/tests/features/0ll-d.test.ts`、`engine/tests/features/M3-maze.test.ts` |
+| 4367 | 0ll-D-5：館方借的比賽版武器第一次破損，原因寫「打完收回，不用你修」；自己的武器不寫 | r45 | `engine/tests/features/0ll-d.test.ts` |
+| 4368 | 0ll-D-6：潛行時守衛在旁邊、跳出「要先動手嗎」（`ask`）：那一刻還沒加警戒、沒有「擺擺手」那一筆；選「繞過去」才加警戒（`SPOTTED_ALERT`）並寫那一筆；選「先動手」兩者都不留 | r45 | `engine/tests/features/0ll-d.test.ts` |
+| 4369 | 0ll-D-7：餘波「火拼」要真的動過手：現實面的階段選路時記 `fought: false`，那一段的戰鬥結束（輸贏都算）改 `true`；`fought === false` 的階段不算火拼；沒有這欄的舊資料照舊算 | r45 | `engine/tests/features/0ll-d.test.ts` |
+| 4370 | 0ll-D-8：搭車到了目的地（有目的地、離它 0 站）時主按鈕是「下車」（`ridePrimary`），等車與坐一站不是主按鈕；還沒到時維持原樣 | r46 小建議 2 | `ui/tests/fixui/0ll-d.test.ts` |
+| 4371 | 0ll-D-9：技能樹左欄順序是「已學會」、「夜課」、其他的樹 | r46 小建議 6 | `ui/tests/fixui/0ll-d.test.ts` |
+| 4372 | 0ll-D-10：開場小窗開著時，出口與「這裡」的選項各灰掉的原因只寫自己的；開場那一大段在清單上方或底下合成一行（`data-exits-intro`、`data-opt-intro`），不在每個選項各寫一遍；提示與 toast 仍帶整句 | r46 小建議 7 | `ui/tests/fixui/0ll-d.test.ts`、`ui/tests/fix/0hd-misc-ui.test.ts` |
+| 4373 | 0ll-D-11：日誌「藏流水」（第 2 層起）藏掉進出店、進出門（`world.enter`、`world.leave`、`home.enter`、`home.exit`、`home.left`）與喘口氣（`rest.breath`）；寫了正文的（written）照樣顯示 | r44 存疑「藏流水」 | `ui/tests/fixui/0ll-d.test.ts` |

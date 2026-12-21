@@ -42,7 +42,7 @@ export interface Walk {
   camTrip: { steps: number; n: number } | null
 }
 
-const alertKey = (map: string) => ({ kind: 'alert', key: map })
+export const alertKey = (map: string) => ({ kind: 'alert', key: map })
 
 export function newWalk(k: GridKernel, ctx: GridCtx, prev: Pt | null = null): Walk {
   const movers: Record<string, Mover> = {}
@@ -180,11 +180,11 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
   const cover = w.ext.cover === 'talk' ? 'talk' : 'stealth'
 
   /** 跳遭遇卡：寫 ext.contact、停下，日誌寫標題、怎麼發現的、誰先手。 */
-  const card = (u: Unit, how: Contact['how']): GridEffect => {
+  const card = (u: Unit, how: Contact['how'], seen = false): GridEffect => {
     flushCam()
     const prev = w.prev
     const back = how === 'near' && mode === 'step' && prev && !samePt(prev, me) && manhattan(prev, u.at) > 1 ? prev : null
-    const contact: Contact = { group: u.group.id, by: u.marker.id, how, at: [u.at[0], u.at[1]], ...(back ? { back: [back[0], back[1]] as [number, number] } : {}) }
+    const contact: Contact = { group: u.group.id, by: u.marker.id, how, at: [u.at[0], u.at[1]], ...(back ? { back: [back[0], back[1]] as [number, number] } : {}), ...(seen ? { seen: true as const } : {}) }
     w.ext = { ...w.ext, contact }
     extDirty = true
     lines.push(cardLine(how, false, groupName(u.group, u.marker), zoneName(sheet, sheet.zoneAt(u.at[0], u.at[1]))))
@@ -199,9 +199,15 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
   }
 
   if (stealth) {
+    // 走到旁邊：要先動手嗎（繞過去的守衛不再問）
+    const waved = strList(w.ext.waved)
+    const near = active.find((u) => manhattan(u.at, me) <= 1 && !waved.includes(u.marker.id))
     // 潛行或交涉過了：看到你的守衛每人警戒 +5 一次、不跳卡，日誌一行
+    // 這一步要跳「要先動手嗎」的那一個守衛先不算（0ll-D）：「擺擺手讓你過去」與警戒 +5 等玩家選「繞過去」才寫，選「先動手」就不會有前後矛盾的紀錄
+    let seenByNear = false
     for (const u of active) {
       if (!seesYou(u) || noticed(u)) continue
+      if (u === near) { seenByNear = true; continue }
       markNoticed(u)
       const gain = addAlert(SPOTTED_ALERT)
       const who = groupName(u.group, u.marker)
@@ -209,10 +215,7 @@ export function evaluate(k: GridKernel, ctx: GridCtx, w: Walk, mode: Mode): Grid
       w.ext = withEntry(w.ext, { why: 'seen', n: gain, text })
       lines.push(`${text}。`)
     }
-    // 走到旁邊：要先動手嗎（繞過去的守衛不再問）
-    const waved = strList(w.ext.waved)
-    const near = active.find((u) => manhattan(u.at, me) <= 1 && !waved.includes(u.marker.id))
-    if (near) return card(near, 'ask')
+    if (near) return card(near, 'ask', seenByNear)
     return done()
   }
 

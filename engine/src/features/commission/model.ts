@@ -890,6 +890,8 @@ export interface RouteEntry {
   roll?: 'pass' | 'fail'
   /** 這一段是潛行的 */
   stealth?: boolean
+  /** 現實面這一段有沒有真的打過一場（選路時寫 false，戰鬥結束改 true；0ll-D）：餘波「火拼」要真的動過手才算；舊資料沒有這個欄位當成打過 */
+  fought?: boolean
 }
 
 /** 一個做完的階段的帳（0hi；milestone 記一筆）：這一段開始時與做完時的警戒、整趟追蹤度，畫面的「上一段做完了」寫 a → b。 */
@@ -1318,9 +1320,10 @@ export function encounterAfter(ranks: Rank[], fx: Pick<StageEffects, 'half' | 'm
 // 點數表與縮減的算法在核心（core/rules/encounter.ts），內海面（features/netrun）也用同一份；這裡照舊匯出，副本與既有的呼叫端不用改。
 export { RANK_POINTS, SQUAD_FULL, SQUAD_POINTS_PER_MISSING, encounterPoints, scaleEncounter, squadBudget } from '../../core'
 
-/** 給 face.net 的 setup.fx：這個階段生效的連動效果（只寫有生效的鍵；netrun 讀不到副本的資料，所以副本算好了給）。 */
-export function netFx(fx: StageEffects): Record<string, unknown> {
+/** 給 face.net 的 setup.fx：這個階段生效的連動效果（只寫有生效的鍵；netrun 讀不到副本的資料，所以副本算好了給）。names 是生效的連動的名字，進場那一句寫「連動生效」用（0ll-D）。 */
+export function netFx(fx: StageEffects, names: readonly string[] = []): Record<string, unknown> {
   return {
+    ...(names.length > 0 ? { from: [...names] } : {}),
     ...(fx.half ? { half: true } : {}), ...(fx.minus > 0 ? { minus: fx.minus } : {}), ...(fx.skip ? { skip: true } : {}),
     ...(fx.traceStart !== 0 ? { trace_start: clamp(fx.traceStart, -100, 100) } : {}), ...(fx.traceHalf ? { trace_half: true } : {}),
     ...(fx.laceDown ? { lace_down: true } : {}), ...(fx.gateOpen ? { gate_open: true } : {}), ...(fx.nearCore ? { near_core: true } : {}),

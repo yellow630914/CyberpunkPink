@@ -9,7 +9,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { PERIOD_NAME, rideCellOf, stripClass } from '../lib/worldView'
 import { gridTokens } from '../lib/peopleView'
-import { rideEntry } from '../lib/rideUses'
+import { rideEntry, ridePrimary } from '../lib/rideUses'
 import type { RideUse } from '@engine/src/features/transit'
 import type { Point } from '../data/types'
 
@@ -119,7 +119,7 @@ const destWhy = computed(() => (props.ride.dest === null ? '上車時沒有選�
     <div v-else-if="ride.dest" class="kv"><span>目的地</span><b>{{ ride.dest.name }}</b></div>
     <div v-if="ride.toTerminal !== null" class="kv"><span>到終點</span><b>還有 {{ ride.toTerminal }} 站</b></div>
     <div class="acts">
-      <ReasonButton v-for="u in uses" :key="u.id" :pri="u.id === 'transit.wait' || u.id === 'transit.advance'" :reason="u.block" :data-ride-use="u.id" :title="u.block ?? u.hint ?? undefined" @go="use(u)">{{ u.name }}</ReasonButton>
+      <ReasonButton v-for="u in uses" :key="u.id" :pri="ridePrimary(u.id, ride)" :reason="u.block" :data-ride-use="u.id" :title="u.block ?? u.hint ?? undefined" @go="use(u)">{{ u.name }}</ReasonButton>
       <ReasonButton :reason="destWhy" data-ride-todest @go="toDest">坐到目的地</ReasonButton>
     </div>
     <!-- 換目的地：這條線的每一站；能不能選、不能的原因是引擎的 destBlock，灰掉的點了說原因 -->

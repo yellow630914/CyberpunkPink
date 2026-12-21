@@ -36,12 +36,13 @@ export function traceOf(k: Kernel, state: GameState, run: NetRun): number {
 }
 
 /** 問 netrun.close：之後的區結算自己的東西（迷宮館的評價、押金）。lost 是這一趟丟掉的東西（帶出去才算數；沒有丟的是沒有這個欄位）。 */
-function closeHooks(k: Kernel, state: GameState, run: NetRun, outcome: CloseOutcome, lost?: LootEntry[], hacked = false): { changes: Change[]; lines: string[]; read: Array<{ source: string; name: string; what?: string }> } {
-  const out = { changes: [] as Change[], lines: [] as string[], read: [] as Array<{ source: string; name: string; what?: string }> }
+function closeHooks(k: Kernel, state: GameState, run: NetRun, outcome: CloseOutcome, lost?: LootEntry[], hacked = false): { changes: Change[]; lines: string[]; read: Array<{ source: string; name: string; what?: string }>; head?: string } {
+  const out = { changes: [] as Change[], lines: [] as string[], read: [] as Array<{ source: string; name: string; what?: string }>, head: undefined as string | undefined }
   for (const h of k.hooks.run('netrun.close', { state, run: clone(run), outcome, ...(lost ? { lost: clone(lost) } : {}) })) {
     if (!isRecord(h.result)) continue
     if (Array.isArray(h.result.changes)) out.changes.push(...clone(h.result.changes))
     if (Array.isArray(h.result.lines)) out.lines.push(...(h.result.lines as string[]))
+    if (typeof h.result.head === 'string' && h.result.head.length > 0) out.head = h.result.head
   }
   // 被駭了（被定位，或這一趟的戰鬥打輸被接受；熔斷的場地不算）：問 net.hacked，身上的東西（記憶庫）可能被對方讀走（M4-core-gaps 第 20 項）
   if (hacked) {
@@ -89,7 +90,7 @@ export function closeDraft(k: Kernel, state: GameState, run: NetRun, outcome: En
   const back: Change[] = run.from && state.maps.instances[run.from.map] ? [{ op: 'map.at', to: { ...run.from } }] : []
   const changes: Change[] = [...closed.changes, ...(loss?.changes ?? []), ...(kept?.changes ?? []), ...end.changes, runChange(null), ...(kept ? [] : closeMap(state, run.map)), ...back]
   // 委託的內海段只是整件委託的一段（0i8）：通過寫「這一段」，不寫「這一趟做完了」（還有別的階段，玩家會以為整件做完）
-  const head = outcome === 'done' && run.kind === ACT_FACE ? '穿過了最後的閘門。' : SUMMARY[outcome]
+  const head = closed.head ?? (outcome === 'done' && run.kind === ACT_FACE ? '穿過了最後的閘門。' : SUMMARY[outcome])
   const d = draft(state, run, action, outcome, `${head}${lines.join('')}`, changes, lines.length ? { narration: { results: lines } } : {})
   return attachActivityEnd(d, end)
 }

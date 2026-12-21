@@ -1304,6 +1304,8 @@ describe('0lf-B：熔斷場地打輸之後的結算句（CYBERSPACE 8.2、6.7）
     fightAt(g, marks(g, 'f')[0]!.id)
     expect(g.battle!.field.safe).toBe(true)
     g.state.battle!.result = { outcome: 'lose', text: '全隊倒下。' }
+    // 真的有人倒下（0ll-D：沒有人倒下時結算句不再寫「倒下的人要歇」）
+    for (const u of Object.values(g.state.battle!.units)) if (u.side === 'ally') u.out = 'down'
     await g.finishBattle()
     const all = JSON.stringify(g.state.reports)
     expect(all).not.toContain('沒有真的倒下')

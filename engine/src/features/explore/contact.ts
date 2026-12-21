@@ -12,7 +12,8 @@ import { groupName, unitsOn } from './guards'
 import { rollBeat, rollFor } from './uses'
 import type { ChoiceId } from './words'
 import { cardLine, cardTitle, choiceIds, choiceLabel, firstOf, foundText, zoneName } from './words'
-import { REINFORCE_AT, ctxAt, evaluate, manhattan, newWalk } from './walk'
+import { REINFORCE_AT, SPOTTED_ALERT, alertKey, ctxAt, evaluate, manhattan, newWalk } from './walk'
+import { alertTail, clampGain, crossLine, withEntry } from './alert'
 import type { Walk } from './walk'
 
 export interface ContactFoe { name: string; grade: number | null; count: number }
@@ -229,6 +230,14 @@ export function contactAct(k: GridKernel, state: GameState, choice: string): Rep
     }
     case 'pass': {
       const waved = [...strList(clean.waved).filter((x) => x !== contact.by), contact.by]
+      // 他看到你的那一筆（警戒 +5、紀錄一行）等到這裡確定繞過去才算（0ll-D；walk.ts 的 stealth 段）
+      if (contact.seen === true && !strList(clean.seen_by).includes(contact.by)) {
+        const now = meterOf(k, state, 'alert', map)
+        const gain = clampGain(now, SPOTTED_ALERT)
+        const text = `${name}${clean.cover === 'talk' ? '擺擺手讓你過去' : '看了你一眼，你低頭走過去'}${alertTail(gain)}`
+        const seenExt = withEntry({ ...clean, waved, seen_by: [...strList(clean.seen_by), contact.by] }, { why: 'seen', n: gain, text })
+        return draftOf(state, 'grid.contact', [...(gain ? [{ op: 'meter', ...alertKey(map), delta: gain } as Change] : []), extChange(map, seenExt)], 'passed', `你對${name}擺擺手，繞過去${alertTail(gain)}。${crossLine(now, now + gain)}`)
+      }
       return draftOf(state, 'grid.contact', [extChange(map, { ...clean, waved })], 'passed', `你對${name}擺擺手，繞過去。`)
     }
     case 'cancel':
