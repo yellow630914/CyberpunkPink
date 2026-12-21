@@ -77,7 +77,9 @@ export function roomPeople(ctx: GridSheetCtx): Presence[] {
 
   const out: Presence[] = []
   const post = (ctx.sheet.def.cells ?? []).find((m) => m.mark === 'N' && m.post === 'host')
-  if (post) out.push({ id: host.id, name: host.name, at: [post.at[0], post.at[1]], role: host.role, ref: HOST_REF, uses: facilityUsesHere(k, state) })
+  // 設施本身、無名店員當「顧店的人」，是因為買賣、服務都掛在他身上；這間什麼用途都沒有（地標：水塔、菜園）時不放，免得附近的人冒出一個叫「水塔」的「人」（0ll-B-3）
+  const uses = facilityUsesHere(k, state)
+  if (post && (host.role === 'npc' || uses.length > 0)) out.push({ id: host.id, name: host.name, at: [post.at[0], post.at[1]], role: host.role, ref: HOST_REF, uses })
 
   // 客人
   const stand = standCells(ctx.sheet)

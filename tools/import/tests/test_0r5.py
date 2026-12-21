@@ -27,7 +27,7 @@ TEMPLATES = {
     'map_fac_stall': ([7, 5], False, {t: '攤主' for t in ['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard']}),
     'map_fac_diner': ([9, 6], True, {'diner': '老闆'}),
     'map_fac_bar': ([11, 7], True, {'club_bar': '調酒師'}),
-    'map_fac_clinic': ([9, 7], True, {t: '醫師' for t in ['clinic', 'aid_clinic', 'tuning_clinic', 'sanatorium']}),
+    'map_fac_clinic': ([9, 7], True, {t: '醫師' for t in ['clinic', 'clinic_unlicensed', 'clinic_black', 'aid_clinic', 'tuning_clinic', 'sanatorium']}),
     'map_fac_hotel': ([9, 7], True, {'hotel': '櫃台'}),
     'map_fac_fixer': ([7, 5], True, {'fixer_shop': '看店的'}),
     'map_fac_casino': ([11, 7], True, {'casino': '莊家'}),
@@ -59,9 +59,9 @@ OPEN = [
     ('b_kabuki42_hotel_slope', 'F3', 'pharmacy', {}), ('b_oldport_night_market', 'F6', 'gun_shop', {'time': PL}), ('b_oldport_warehouse', 'F8', 'gun_shop', {'time': PL}),
     ('b_kabuki42_knife_alley', 'F9', 'cyber_shop', {'time': PL}), ('b_kabuki42_knife_alley', 'F10', 'cyber_shop', {'time': PL}),
     ('b_sakuramachi_denki', 'F2', 'electronics_row', {'time': [*M, 'prime', 'late']}),
-    ('b_kabuki42_knife_alley', 'F2', 'clinic', {'time': PL}), ('b_kabuki42_knife_alley', 'F3', 'clinic', {'time': PL}),
-    ('b_kabuki42_knife_alley', 'F4', 'clinic', {'time': PL}), ('b_kabuki42_knife_alley', 'F5', 'clinic', {'time': PL}),
-    ('b_oldport_night_market', 'F2', 'clinic', {}), ('b_hive_atrium', 'F6', 'diner', {}), ('b_kabuki42_lower', 'F5', 'diner', {}),
+    ('b_kabuki42_knife_alley', 'F2', 'clinic_unlicensed', {'time': PL}), ('b_kabuki42_knife_alley', 'F3', 'clinic_unlicensed', {'time': PL}),
+    ('b_kabuki42_knife_alley', 'F4', 'clinic_unlicensed', {'time': PL}), ('b_kabuki42_knife_alley', 'F5', 'clinic_black', {'time': PL}),
+    ('b_oldport_night_market', 'F2', 'clinic_black', {}), ('b_hive_atrium', 'F6', 'diner', {}), ('b_kabuki42_lower', 'F5', 'diner', {}),
     ('br_ring_road', 'F3', 'diner', {}), ('b_kabuki42_mid_south', 'F5', 'casino', {}), ('b_sakuramachi_senbon', 'F2', 'casino', {}),
     ('b_sakuramachi_denki', 'F7', 'fan_stall', {'time': [*M, 'prime']}), ('b_oldport_night_market', 'F7', 'fan_stall', {'time': PL}),
     ('b_under_drain_hall', 'F1', 'black_market', {}), ('b_under_bookstreet', 'F2', 'black_market', {}),
@@ -153,11 +153,11 @@ class Types(unittest.TestCase):
             n += 1
             self.assertIs(self.types[t].get('map'), True, t)
             self.assertEqual(self.types[t].get('staff'), staff, t)
-        self.assertEqual(n, 41)   # 0if：多 adult_shop（成人用品店）
+        self.assertEqual(n, 43)   # 0if：多 adult_shop（成人用品店）；0ll-B：多 clinic_unlicensed、clinic_black
         for t in NO_MAP:
             self.assertNotIn('map', self.types[t], t)
             self.assertNotIn('staff', self.types[t], t)
-        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 41)
+        self.assertEqual(sum(1 for t in self.types.values() if 'map' in t), 43)
 
     def test_hours(self):
         got = {k: t['hours'] for k, t in self.types.items() if 'hours' in t}
@@ -166,6 +166,8 @@ class Types(unittest.TestCase):
             self.assertEqual(got[k], h, k)
         self.assertEqual(got['fan_stall'].get('weekday'), [5])
         self.assertNotIn('clinic', got)   # 正規診所有夜間急診，全天
+        self.assertNotIn('clinic_unlicensed', got)   # 無照、黑診所的夜晚開放寫在個別的店（16.6 的表），種類本身不寫營業時段
+        self.assertNotIn('clinic_black', got)
 
 
 class Blocks(unittest.TestCase):
