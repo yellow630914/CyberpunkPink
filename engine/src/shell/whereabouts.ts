@@ -21,7 +21,7 @@ export interface WhereNowView {
   block: { id: string; name: string }
   /** 設施（出沒表寫了設施才有）：marker 是那一塊街區上那一間的標記 id（查不到對應的一間時沒有），name 是設施的名字 */
   facility?: { marker?: string; name: string }
-  /** 「區・街區」或「設施（區・街區）」，給畫面與提示直接寫 */
+  /** 「區・街區的街上」（沒有設施：在街上走動）或「設施（區・街區）」，給畫面與提示直接寫 */
   text: string
   /** 她在主角現在這塊街區（街上、設施裡都算） */
   here: boolean
@@ -130,7 +130,8 @@ export function whereNowView(k: Kernel, state: GameState, id: string): WhereNowV
   return {
     id, name: npcOf(k, state, id)?.name ?? state.actors[id]?.name ?? id,
     district, block, ...(facility ? { facility } : {}),
-    text: facility ? `${facility.name}（${place}）` : place,
+    // 沒有設施是在那一塊的街上走動（使用者 2026-12-21，r47：玩家要知道去街上找）
+    text: facility ? `${facility.name}（${place}）` : `${place}的街上`,
     here,
     cell: onGrid ? [onGrid.at[0], onGrid.at[1]] : null,
     next: route?.next ?? null,

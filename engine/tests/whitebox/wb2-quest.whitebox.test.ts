@@ -58,9 +58,9 @@ describe('W2-Q2 跟著人的提示（0g9 A2；0ki：每一筆都寫）', () => {
   }
   const k = fakeK(tables)
 
-  it('設施寫標記查街區的設施名、寫種類用種類名；沒設施寫街區名、只寫區寫區名；查不到用 id；星期去重排序、七天不寫', () => {
+  it('設施寫標記查街區的設施名、寫種類用種類名；沒設施寫「街區名的街上」、只寫區寫區名；查不到用 id；星期去重排序、七天不寫', () => {
     expect(npcHint(k, 'n_full')).toBe(
-      '平常：週五、週六的19:00～03:00 在半夢（北段）；11:00～15:00 在酒吧（北段）；全天 在北段；全天 在中城段；全天 在zzz（d_unknown）',
+      '平常：週五、週六的19:00～03:00 在半夢（北段）；11:00～15:00 在酒吧（北段）；全天 在北段的街上；全天 在中城段；全天 在zzz（d_unknown）',
     )
   })
   it('每一筆都沒有地點、沒有出沒表、查不到這個人、內容沒有 npc 這一種 → undefined', () => {
@@ -72,6 +72,24 @@ describe('W2-Q2 跟著人的提示（0g9 A2；0ki：每一筆都寫）', () => {
   it('沒有 block 這一種內容：設施的名字改查種類；街區名用 id', () => {
     const k2 = fakeK({ npc: tables.npc, facility_type: tables.facility_type })
     expect(npcHint(k2, 'n_full')?.startsWith('平常：週五、週六的19:00～03:00 在m1（b1）')).toBe(true)
+  })
+  it('不變式 4394：排在店裡、店那時沒開的時段拆出來寫街上（和 resolveHaunt 一致）；顧店的、店限星期的、店一直開的照舊一列', () => {
+    const k3 = fakeK({
+      npc: {
+        n_split: { haunts: [{ block: 'b1', facility: 'm1', time: ['noon', 'afternoon', 'prime'] }] },
+        n_closed: { haunts: [{ block: 'b1', facility: 'm1', time: ['noon'] }] },
+        n_host: { haunts: [{ block: 'b1', facility: 'm1', time: ['noon'], post: 'host' }] },
+        n_week: { haunts: [{ block: 'b1', facility: 'm2', time: ['noon'] }] },
+        n_type: { haunts: [{ block: 'b1', facility: 'm3', time: ['noon'] }] },
+      },
+      block: { b1: { name: '千本通', facilities: { m1: { name: '居酒屋', open: { time: ['prime', 'late'] } }, m2: { name: '劇場', open: { time: ['prime'], weekday: [6] } }, m3: { name: '酒吧', type: 'bar' } } } },
+      facility_type: { bar: { name: '酒吧', hours: { time: ['prime', 'late'] } } },
+    })
+    expect(npcHint(k3, 'n_split')).toBe('平常：19:00～23:00 在居酒屋（千本通）；11:00～19:00 在千本通的街上')
+    expect(npcHint(k3, 'n_closed')).toBe('平常：11:00～15:00 在千本通的街上')
+    expect(npcHint(k3, 'n_host')).toBe('平常：11:00～15:00 在居酒屋（千本通）')
+    expect(npcHint(k3, 'n_week')).toBe('平常：11:00～15:00 在劇場（千本通）')
+    expect(npcHint(k3, 'n_type')).toBe('平常：11:00～15:00 在千本通的街上')
   })
 })
 

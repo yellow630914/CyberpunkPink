@@ -278,7 +278,7 @@ function over(e: MouseEvent) {
 .c.path::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--a); opacity: .7; }
 .ci { position: relative; z-index: 1; --o: var(--bg-term); }
 [data-skin="net"] .ci { --o: #1E2346; }
-.gl { position: absolute; right: 0; bottom: 0; z-index: 2; padding: 0 var(--space-1); border-top-left-radius: 3px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--font); line-height: 1.2; pointer-events: none; } /* 0lj-G：設施名字的第一個字，同類圖標分得開 */
+.gl { position: absolute; right: 0; bottom: 0; z-index: 7; padding: 0 var(--space-1); border-top-left-radius: 3px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--font); line-height: 1.2; pointer-events: none; } /* 0lj-G：設施名字的第一個字，同類圖標分得開 */
 .mk { position: absolute; right: 2px; top: 0; font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); z-index: 1; }
 /* 任務圖示（ART_STYLE 第 5 節；兩個簡單的幾何形狀）：開啟點是朝上的三角、回報點是圓；緊急的換成紅色 */
 .qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }
@@ -326,7 +326,7 @@ function over(e: MouseEvent) {
 .tok.is-person { pointer-events: none; }
 .t-npc span { background: var(--b); color: var(--on-a); }
 .tok.near span { box-shadow: 0 0 0 2px var(--bg-term), 0 0 0 4px var(--a-hi); }
-.tn { position: absolute; right: 0; top: 0; min-width: 14px; height: 14px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); z-index: 1; }
+.tn { position: absolute; left: 0; top: 0; min-width: 14px; height: 14px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); z-index: 1; }
 .t-me { z-index: 6; }
 .t-me span { background: var(--a); color: #fff; box-shadow: 0 0 0 2px var(--bg-term), 0 0 10px var(--a); }
 .t-ally span { background: var(--ram); }

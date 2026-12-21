@@ -27,6 +27,13 @@ function seenSet(): Set<string> {
 function rememberSeen(id: string): void {
   try { const s = seenSet(); s.add(id); localStorage.setItem(SEEN_KEY, JSON.stringify([...s])) } catch { /* 存不了就算了 */ }
 }
+/**
+ * 指南收到就跳的頁面（App 的 watchPopups 用）：遊戲中的頁面（主畫面、網內、地點、牆外、委託）；標題、編輯器等不跳，回遊戲時補跳。
+ * 委託頁原本不在：接案（g_scout 照 fixer.accept 收）之後馬上換到委託頁，指南跳不跳看換頁與收到誰先，常常要回主畫面才跳（r47）。
+ * 戰鬥、輿論戰、成人場景這幾頁照舊不列。
+ */
+export const GUIDE_PAGES: ReadonlySet<string> = new Set(['/', '/subnet', '/site', '/outside', '/commission'])
+
 /** 一次最多連跳兩張，其餘只收進備忘錄、亮紅點（UI 3.6） */
 const MAX_POP = 2
 

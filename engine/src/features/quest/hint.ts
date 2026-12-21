@@ -1,6 +1,7 @@
 // L6 功能 quest：任務點「在哪、幾點」的提示（0g9；A2、A3）。純函式：只讀內容，不 import 別的 L6（人的出沒表、設施的營業時間都照內容的欄位讀）。
 //
 // - at 跟著人（where: npc）：照那個人的出沒表（內容 npc.haunts）寫「平常：19:00～03:00 在半夢（中城段・北）；……」（每一筆都寫，不截；0ki）。
+//   沒寫設施的寫「千本通的街上」；排在店裡、店那時沒開的時段拆出來寫街上（和 npcs 的 resolveHaunt 一致；使用者 2026-12-21）。
 //   只讀內容那一筆（存檔裡替他改過出沒表的不算）；沒有出沒表、不是固定的人沒有這一句。
 // - at 是街區裡的一間設施：設施有營業時間（那一間的 open，沒寫看種類的 hours），寫「營業 19:00～07:00」；一直開的沒有。
 // 時段換成鐘點：清晨從 timeRules.dawnHour 起，每 4 小時一段（核心的 SEGMENT_IDS、SEGMENT_HOURS）。
@@ -44,19 +45,45 @@ const nameOfContent = (k: Pick<Kernel, 'content'>, kind: string, id: string): st
   return isText(e?.name) ? e.name : id
 }
 
-/** 出沒表一筆的地點：「設施名（街區名）」（設施寫標記 id 就查那一塊街區的設施，寫種類就用種類名）；沒寫設施是街區名；只寫區的是區名。 */
-function hauntPlace(k: Pick<Kernel, 'content'>, h: Raw): string {
+/** 出沒表一筆寫的設施標記在那一塊街區裡的那一間（寫設施種類、查不到是 null）。 */
+function facilityOf(k: Pick<Kernel, 'content'>, block: string | null, facility: string | null): Raw | null {
+  if (!block || !facility || !k.content.hasKind('block')) return null
+  const b = k.content.get('block', block) as { facilities?: unknown } | undefined
+  return b && isRecord(b.facilities) && isRecord(b.facilities[facility]) ? (b.facilities[facility] as Raw) : null
+}
+
+/**
+ * 出沒表一筆的地點：「設施名（街區名）」（設施寫標記 id 就查那一塊街區的設施，寫種類就用種類名）；
+ * 沒寫設施是「街區名的街上」（人在街上走動，要去街上找；使用者 2026-12-21，r47）；只寫區的是區名。street 是當作沒寫設施（那間店那時沒開）。
+ */
+function hauntPlace(k: Pick<Kernel, 'content'>, h: Raw, street = false): string {
   const district = isText(h.district) ? h.district : null
   const block = isText(h.block) ? h.block : null
-  const facility = isText(h.facility) ? h.facility : null
+  const facility = !street && isText(h.facility) ? h.facility : null
   let fac = ''
   if (facility) {
-    const b = block && k.content.hasKind('block') ? (k.content.get('block', block) as { facilities?: unknown } | undefined) : undefined
-    const f = b && isRecord(b.facilities) && isRecord(b.facilities[facility]) ? (b.facilities[facility] as Raw) : null
+    const f = facilityOf(k, block, facility)
     fac = f && isText(f.name) ? f.name : nameOfContent(k, 'facility_type', facility)
   }
-  const where = block ? nameOfContent(k, 'block', block) : district ? nameOfContent(k, 'district', district) : ''
-  return fac ? `${fac}（${where}）` : where
+  if (fac) return `${fac}（${block ? nameOfContent(k, 'block', block) : district ? nameOfContent(k, 'district', district) : ''}）`
+  return block ? `${nameOfContent(k, 'block', block)}的街上` : district ? nameOfContent(k, 'district', district) : ''
+}
+
+/**
+ * 一筆出沒在設施的時段，拆成「店開著」與「店沒開」兩組（和引擎 npcs 的 resolveHaunt 一致：排在沒開的設施的人改站街上；使用者 2026-12-21）：
+ * 只拆寫了設施標記、不是顧店（post: host）、那一間有營業時段（open.time，沒寫看種類的 hours）而且不限星期的；其他回 null（照舊一列）。
+ */
+function splitByHours(k: Pick<Kernel, 'content'>, h: Raw): { open: string[]; closed: string[] } | null {
+  if (h.post === 'host') return null
+  const f = facilityOf(k, isText(h.block) ? h.block : null, isText(h.facility) ? h.facility : null)
+  if (!f) return null
+  const type = isText(f.type) && k.content.hasKind('facility_type') ? (k.content.get('facility_type', f.type) as { hours?: unknown } | undefined) : undefined
+  const hours = isRecord(f.open) ? f.open : isRecord(type?.hours) ? (type!.hours as Raw) : null
+  if (!hours || !Array.isArray(hours.time) || Array.isArray(hours.weekday)) return null
+  const segs: string[] = Array.isArray(h.time) && h.time.length > 0 ? h.time.filter(isText) : [...SEGMENT_IDS]
+  const open = segs.filter((s) => (hours.time as unknown[]).includes(s))
+  const closed = segs.filter((s) => !(hours.time as unknown[]).includes(s))
+  return closed.length === 0 ? null : { open, closed }
 }
 
 /** 跟著這個人走的提示：「平常：19:00～03:00 在半夢（中城段・北）；…」。沒有出沒表是 undefined。 */
@@ -65,11 +92,17 @@ export function npcHint(k: Pick<Kernel, 'content' | 'timeRules'>, npc: string): 
   const haunts = e && Array.isArray(e.haunts) ? e.haunts.filter(isRecord) : []
   const rows: string[] = []
   for (const h of haunts) {
-    const place = hauntPlace(k, h)
-    if (!place) continue
     const day = weekdayText(h.weekday)
-    const clock = clockText(k, Array.isArray(h.time) ? h.time : undefined)
-    rows.push(`${day ? `${day}的` : ''}${clock ?? '全天'} 在${place}`)
+    const row = (segs: readonly unknown[] | undefined, street = false): void => {
+      const place = hauntPlace(k, h, street)
+      if (place) rows.push(`${day ? `${day}的` : ''}${clockText(k, segs) ?? '全天'} 在${place}`)
+    }
+    const split = splitByHours(k, h)
+    if (!split) row(Array.isArray(h.time) ? h.time : undefined)
+    else {
+      if (split.open.length > 0) row(split.open)
+      row(split.closed, true)
+    }
   }
   if (rows.length === 0) return undefined
   // 0ki：全部寫出來（以前最多 4 筆、多的用「…」帶過：出沒六處的人，最要緊的時段被截掉，玩家找不到人；畫面會換行）

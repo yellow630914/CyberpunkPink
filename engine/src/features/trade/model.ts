@@ -778,7 +778,9 @@ export function dealPrice(k: Kernel, state: GameState, shop: string | ShopEntry,
   const row = dealsToday(state, entry.id).find((r) => r.item === item)
   if (!row || !priced(itemOf(k, item)) || !shopTypeOf(k, entry)) return null
   const normal = quote(k, state, entry, item, 'buy', pay ? { pay } : {}).price
-  return Math.max(1, Math.round((normal * (100 - row.off)) / 100))
+  const price = Math.max(1, Math.round((normal * (100 - row.off)) / 100))
+  // 便宜的貨（3 元打 85 折）四捨五入會回到原價：有打折就至少便宜 1 元（r47 困惑：優惠和架上一樣價），但不低於 1
+  return row.off > 0 && normal > 1 ? Math.min(price, normal - 1) : price
 }
 
 // ---- 今天的清單 ----

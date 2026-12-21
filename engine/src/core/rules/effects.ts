@@ -77,6 +77,11 @@ export interface EffectCtx {
    * 效果的 validate 看到它要跳過「要看當下狀態」的檢查（角色在不在、手上有沒有委託……），只回格式的問題。用 formatCtx() 組。
    */
   formatOnly?: boolean
+  /**
+   * 寫好的定額結算（任務點與任務結局的獎勵；使用者 2026-12-21）：內建來源拿到的錢照寫的給，不照區的等級夾（ADR 0007 的錢的例外只管事件）。
+   * 只有 source 是 builtin 時有意義；AI 與玩家要求的照舊夾。
+   */
+  payout?: boolean
 }
 
 /** 效果的每一步收到的：state 是「前面幾筆都套上去之後」的狀態，level 是這一筆夾到哪一級。 */

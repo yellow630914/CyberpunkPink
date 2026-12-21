@@ -75,19 +75,17 @@ function waitFor(g: Game, segment: string): void {
 
 
 describe('0jj 人在打烊的店裡：說話面板寫店沒開，營業時間和門口同一份（不變式（待編號））', () => {
-  it('上午奈奈在舊港碼頭的賭船「福星」（19:00～03:00 才開）：寫「店現在沒開（營業時間：…）」，不叫人走進去；營業時間與門口灰掉的那句同一個說法', () => {
+  it('上午奈奈的出沒排在舊港碼頭的賭船「福星」（19:00～03:00 才開）：改成站在碼頭的街上，不寫在打烊的店裡（使用者 2026-12-21，0lm-B 取代原本的「店現在沒開」說法）；門口灰掉的那句照舊', () => {
     const g = start()
     g.commit(arrive(g.k, g.state, 'b_oldport_pier')); clear(g)
     expect(segmentOf(g.state.time, g.k.timeRules)).toBe('morning')
-    expect(whereNow(g.k, g.state, 'npc_nana')).toMatchObject({ block: 'b_oldport_pier', facility: 'F2' })
+    const w = whereNow(g.k, g.state, 'npc_nana')
+    expect(w).toMatchObject({ block: 'b_oldport_pier' })
+    expect(w!.facility).toBeUndefined()
     const block = g.k.content.get('block', 'b_oldport_pier') as unknown as { facilities: Record<string, { type: string; name: string; open?: Record<string, unknown> }> }
-    const f = block.facilities.F2!
-    const text = hoursText(facilityHours(g.k as never, f as never), g.k.timeRules)
+    const text = hoursText(facilityHours(g.k as never, block.facilities.F2! as never), g.k.timeRules)
     expect(text).toContain('（19:00～03:00）')
-    const why = nearBlock(g.k, g.state, { id: 'npc_nana', name: '奈奈' })
-    expect(why).toBe('奈奈在賭船「福星」裡，店現在沒開（營業時間：' + text + '）。')
-    expect(why).not.toContain('走進去')
-    // 門口灰掉的那句：「現在沒有開。營業時間：<同一段字>。」
+    expect(nearBlock(g.k, g.state, { id: 'npc_nana', name: '奈奈' }) ?? '').not.toContain('店現在沒開')
     expect(closedReason(text)).toContain(text)
   })
 

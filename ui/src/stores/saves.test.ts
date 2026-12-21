@@ -133,6 +133,7 @@ describe('存檔', () => {
   })
 
   it('autosave：最新的在第一格，只留兩份', async () => {
+    startGame() // 0lm-a：沒有主角的局不存、也不讀（標題畫面沒有東西可以存）
     const s = await open()
     const g = useGame()
     await s.autosave()
@@ -140,11 +141,12 @@ describe('存檔', () => {
     await s.autosave()
     g.advance(60)
     await s.autosave()
-    expect(s.autos.map((a) => a?.label.split('・')[0])).toEqual(['第 14 天 19:20', '第 14 天 18:20'])
+    expect(s.autos.map((a) => a?.label.split('・')[0])).toEqual(['第 1 天 10:00', '第 1 天 09:00'])
     expect(ids()).toEqual(['auto-0', 'auto-1'])
   })
 
   it('不變式 3758：autosave 寫不進瀏覽器：不丟例外、回傳 false、自動格維持原樣', async () => {
+    startGame() // 0lm-a：沒有主角的局不存、也不讀（標題畫面沒有東西可以存）
     const s = await open()
     await s.autosave()
     const before = s.autos[0]!.data
@@ -167,6 +169,7 @@ describe('存檔', () => {
   })
 
   it('不變式 3759：自動存檔可以刪除；刪第一份後第二份往前補，下一次自動存檔不會丟掉它', async () => {
+    startGame() // 0lm-a：沒有主角的局不存、也不讀（標題畫面沒有東西可以存）
     const s = await open()
     const g = useGame()
     await s.autosave()
@@ -203,6 +206,7 @@ describe('存檔', () => {
 
 describe('讀檔', () => {
   it('不變式第 6 條：存檔再讀檔，引擎的狀態一模一樣，舊系統的資料也回來', async () => {
+    startGame() // 0lm-a：沒有主角的局不存、也不讀（標題畫面沒有東西可以存）
     const s = await open()
     const g = useGame()
     const e = useEngine()
@@ -261,6 +265,7 @@ describe('讀檔', () => {
   })
 
   it('讀檔之後只有引擎存檔裡的報告：舊系統的錢和引擎一致時，讀檔不多出一份帳', async () => {
+    startGame() // 0lm-a：沒有主角的局不存、也不讀（標題畫面沒有東西可以存）
     const s = await open()
     const e = useEngine()
     const raw = s.pack('手動').raw

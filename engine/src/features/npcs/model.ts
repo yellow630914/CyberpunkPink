@@ -7,6 +7,7 @@
 import type { Actor, AttrId, Change, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
 import { ATTR_IDS, NPC_KIND_IDS, PARTNER_TAG, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, minutesToNextSegment, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 import type { BeastAttitude, BeastSchool, CyberRules, LookRules, NameRules } from './genRules'
+import { closedHoursNow } from './hours'
 import { BEAST_ATTITUDES, BEAST_SCHOOLS, DEFAULT_CYBER_RULES, DEFAULT_LOOK_RULES, DEFAULT_NAME_RULES, cyberRuleProblems, lookRuleProblems, nameRuleProblems } from './genRules'
 
 export const OWNER = 'npcs'
@@ -1205,9 +1206,21 @@ export function hauntBlocks(k: Cx, h: Haunt): string[] {
  * 回傳新的一筆（不改輸入）。
  */
 export function resolveHaunt(k: Pick<Kernel, 'content' | 'timeRules'>, state: Pick<GameState, 'time' | 'rng'>, id: string, h: Haunt): Haunt {
-  if (h.block !== undefined) return h
-  const block = pickBlock(state.rng.seed, ['npcs/block', id, segmentDayOf(state.time, k.timeRules), segmentOf(state.time, k.timeRules)], hauntBlocks(k, h))
-  return block === undefined ? h : { ...h, block }
+  const r = h.block !== undefined ? h : ((block) => (block === undefined ? h : { ...h, block }))(pickBlock(state.rng.seed, ['npcs/block', id, segmentDayOf(state.time, k.timeRules), segmentOf(state.time, k.timeRules)], hauntBlocks(k, h)))
+  return streetIfClosed(k, state, r)
+}
+
+/**
+ * 出沒排在一間現在沒開的設施（例：燈中午在居酒屋，居酒屋 19:00 才開）：玩家進不去、找不到人，改成站在那一塊的街上（使用者 2026-12-21，r47）。
+ * 只看寫了設施標記的那一筆（F1 這種；寫設施種類的照舊）；顧店（post: host）的照舊在店裡。回傳新的一筆（不改輸入）。
+ */
+function streetIfClosed(k: Pick<Kernel, 'content' | 'timeRules'>, state: Pick<GameState, 'time'>, h: Haunt): Haunt {
+  if (h.facility === undefined || h.block === undefined || h.post === 'host' || !k.content.hasKind('block')) return h
+  const b = k.content.get<ContentEntry & { facilities?: unknown }>('block', h.block)
+  const f = b && isRecord(b.facilities) ? b.facilities[h.facility] : undefined
+  if (!isRecord(f) || closedHoursNow(k, state as GameState, f) === null) return h
+  const { facility: _closed, ...street } = h
+  return street
 }
 
 /**

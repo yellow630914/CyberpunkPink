@@ -143,7 +143,8 @@ class Run {
     // 主角代號（$pc.corp 等；roles.ts）：結算前換成 id，換不到的那一筆整筆略過
     list = settlePcTokens(this.k, this.work, list)
     if (list.length === 0) return
-    const res = this.k.effects.resolve(list, effectCtx(this.k, this.work, { source: 'builtin' }))
+    // 任務點與結局寫好的獎勵照寫的給，不照區的等級夾錢（payout；使用者 2026-12-21，r47：蜂巢開場的 168 只拿到 120）
+    const res = this.k.effects.resolve(list, effectCtx(this.k, this.work, { source: 'builtin', payout: true }))
     if (res.errors.length > 0) {
       if (this.strict) throw new ActionBlocked(`這一步現在做不成：${res.errors.join('；')}。`)
       this.notes.push(`有幾項結果沒有套上（${res.errors.join('；')}）`)

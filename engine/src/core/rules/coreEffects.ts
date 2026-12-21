@@ -47,7 +47,7 @@ const moneyEffect = (kind: 'cred' | 'cash', name: string): EffectDef<MoneyEffect
   guide: { name, fields: { amount: '整數，正的是拿到、負的是失去' } },
   validate: (raw) => (isSafeInt(raw.amount) ? [] : ['amount 要是整數（不能是小數、無限、非數，也不能大到失真）']),
   budget: (e, ctx) => {
-    if (ctx.level === 'floor' || (ctx.level === 'builtin' && e.amount <= 0)) return null
+    if (ctx.level === 'floor' || (ctx.level === 'builtin' && (e.amount <= 0 || ctx.payout === true))) return null
     const cap = moneyCap({ content: ctx.content, grade: ctx.level === 'builtin' ? ctx.grade : (ctx.repGrade ?? 1) })
     return {
       // 帳戶與現金各自一組：分開夾
@@ -55,7 +55,10 @@ const moneyEffect = (kind: 'cred' | 'cash', name: string): EffectDef<MoneyEffect
       resize: (amount) => ({ ...e, amount }),
       notice: (to) =>
         e.amount > 0
-          ? (to === 0 ? '你要的比這一區給得起的多，這一筆沒有拿到。' : `你要的比這一區給得起的多，實際拿到 ${formatAmount(to)} 元。`)
+          ? ctx.level === 'builtin'
+            // 內建的事件沒有人「要」：寫成這一區一次給不了這麼多（r47：任務獎勵被夾時讀成「你要的」）
+            ? (to === 0 ? '這一區一次給不了這麼多，這一筆沒有拿到。' : `這一區一次給不了這麼多，實際拿到 ${formatAmount(to)} 元。`)
+            : (to === 0 ? '你要的比這一區給得起的多，這一筆沒有拿到。' : `你要的比這一區給得起的多，實際拿到 ${formatAmount(to)} 元。`)
           : (to === 0 ? '這一區一次拿不走這麼多，這一筆沒有扣。' : `這一區一次拿不走這麼多，實際少了 ${formatAmount(-to)} 元。`),
     }
   },

@@ -69,6 +69,20 @@ describe('0ll-B-3 水塔是地標，不是人', () => {
     expect(g.gridView()!.people.map((p) => p.id).filter((id) => id.startsWith('npcs:fixture:'))).toEqual([])
   })
 
+  it('街區層的任務點開著（屋頂村「電梯的零件」）時進水塔：仍沒有叫「水塔」的人，任務點在門口那一格的「這裡」（r47 錯誤 2）', () => {
+    const g = packGame(14)
+    commitChanges(g, startPlan(g.k, g.state, 'org_hive')!.changes as Change[], 'quest.start')
+    commitChanges(g, [{ op: 'flag', key: 'story:org_hive_lian', value: true } as Change, { op: 'flag', key: 'story:org_hive_xiaomai', value: true } as Change])
+    goBlock(g, 'b_hive_rooftop', 'F3')
+    closeEvents(g)
+    g.commit(enterFacility(g.k, g.state, 'F3'))
+    const all = nearbyPeople(g.k, g.state)
+    expect([...all.near, ...all.folded].map((p) => p.name)).not.toContain('水塔')
+    expect(counterOf(g.k, g.state)).toBeNull()
+    expect(g.gridView()!.people.map((p) => p.id).filter((id) => id.startsWith('npcs:fixture:'))).toEqual([])
+    expect(g.gridView()!.here.uses.map((u) => u.name)).toContain('任務：電梯的零件')
+  })
+
   it('對照：有人顧的設施（桃子屋，顧店的是桃桃七號）進去之後，顧店的人照樣在', () => {
     const g = packGame(18)
     goBlock(g, 'b_hive_atrium', 'F2')

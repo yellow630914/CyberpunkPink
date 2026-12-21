@@ -119,7 +119,8 @@ function takeSnap(refollow = true): void {
   if (sc && !touched.has(sc)) { sc.style.overflowAnchor = 'none'; touched.add(sc) }
   watchScroller(sc)
   const view = viewOf(sc)
-  if (refollow) following = isFollowing(order.value, view, bandOf(r))
+  // 0lm-a：停在最新那頭、捲動位置沒有往回（只是內容先長高、補償還沒做）時不重算，免得一次長出一大段被誤判成「往回翻」；只有往回捲（或被瀏覽器夾短）才重新量
+  if (refollow && !(following && snap && tops(sc) >= snap.top)) following = isFollowing(order.value, view, bandOf(r))
   if (following) { snap = { id: null, off: bandOf(edge.value).top - view.top, top: tops(sc) }; return }
   const first = entryEls().find((el) => el.getBoundingClientRect().bottom > view.top)
   snap = first ? { id: first.dataset.logId ?? null, off: first.getBoundingClientRect().top - view.top, top: tops(sc) } : null
@@ -136,6 +137,8 @@ function restore(): void {
     const d = anchorShift(snap.off, el.getBoundingClientRect().top - view.top)
     if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   }
+  // 0lm-a：停在最新那頭的，補完之後最新那一頭還在畫面外（捲到一半內容又長了）就再帶回來
+  if (following) { const d2 = revealShift(order.value, viewOf(sc), edge.value.getBoundingClientRect().top); if (d2 !== 0) { if (isDoc(sc)) window.scrollBy(0, d2); else sc!.scrollTop += d2 } }
   takeSnap(false)
 }
 /**
@@ -158,7 +161,11 @@ function revealLatest(): void {
   if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   takeSnap()
 }
-const onScroll = (): void => {
+const onScroll = (ev: Event): void => {
+  // 0lm-a：只看日誌自己的捲動容器；思考框、判定卡、清單等別的元素捲動（capture 會收到）不是使用者在翻日誌
+  const sc = root.value ? scrollerOf(root.value) : null
+  const t = ev.target
+  if (!(isDoc(sc) ? t === document || t === document.documentElement || t === document.body : t === sc)) return
   if (raf) return
   raf = requestAnimationFrame(() => { raf = 0; takeSnap() })
 }

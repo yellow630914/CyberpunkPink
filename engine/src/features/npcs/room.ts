@@ -77,9 +77,14 @@ export function roomPeople(ctx: GridSheetCtx): Presence[] {
 
   const out: Presence[] = []
   const post = (ctx.sheet.def.cells ?? []).find((m) => m.mark === 'N' && m.post === 'host')
-  // 設施本身、無名店員當「顧店的人」，是因為買賣、服務都掛在他身上；這間什麼用途都沒有（地標：水塔、菜園）時不放，免得附近的人冒出一個叫「水塔」的「人」（0ll-B-3）
+  // 設施本身當「顧店的人」，是因為買賣、服務都掛在它身上；這間什麼用途都沒有（地標：水塔、菜園）時不放，免得附近的人冒出一個叫「水塔」的「人」（0ll-B-3）。
+  // 設施種類寫了 functions 是空的（地標）就一定不放：街區層的任務點（at.where: block，例：屋頂村的「電梯的零件」）也會列在這一格，
+  // 不能因為它就把水塔當成人（r47 錯誤 2；那些任務點照樣在小地圖標記上的「這裡」）
   const uses = facilityUsesHere(k, state)
-  if (post && (host.role === 'npc' || uses.length > 0)) out.push({ id: host.id, name: host.name, at: [post.at[0], post.at[1]], role: host.role, ref: HOST_REF, uses })
+  const fns = (type as { functions?: unknown } | undefined)?.functions
+  const noFunctions = Array.isArray(fns) && fns.length === 0
+  // 無名店員是人，照舊放（站在櫃台後面；0r-3）；只有「設施本身」才看有沒有用途
+  if (post && (host.role !== 'fixture' || (uses.length > 0 && !noFunctions))) out.push({ id: host.id, name: host.name, at: [post.at[0], post.at[1]], role: host.role, ref: HOST_REF, uses })
 
   // 客人
   const stand = standCells(ctx.sheet)

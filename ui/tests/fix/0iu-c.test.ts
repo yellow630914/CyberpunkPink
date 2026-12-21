@@ -42,7 +42,7 @@ describe('0iu-C 項 4、5：賣分頁的價格拆解與「收購 ×」標籤跟�
     expect(sellLineInCart([], { item: 'b' }, plan)).toBeUndefined()
   })
   it('商店畫面：拆解用 sellQuoteOf、標籤用 sellDecayOf（都是車裡那一列），不再讀空車時的 r.decay', () => {
-    expect(shopSrc).toContain('sellQuoteInCart(rows.value, r, r.quote')
+    expect(shopSrc).toContain('sellQuoteInCart(okRows.value, r, r.quote')
     expect(shopSrc).toContain('quote: sellQuoteOf(row)')
     expect(shopSrc).toContain('sellDecayOf(r) < 1')
     expect(shopSrc).not.toContain('r.decay.toFixed')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
@@ -18,7 +18,7 @@ import { fmt, routesLine } from '../lib/price'
 import { gradeOfId, legalName, withOtherKinds, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
-import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, sellAmountInCart, sellQuoteInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
+import { DEGREE_NAME, POOL_NAME, addRow, failText, moneyKind, removeRow, rowKey, rowProblems, sellAmountInCart, sellQuoteInCart, slotItemOf, stepLine, toCart, type CartRow, type Pool } from '../lib/lifeView'
 
 /**
  * 商店（UI.md 3.8 節、TRADE 第 3 節）：抬頭、買／賣兩個分頁、右邊是購物車（買賣一起結）、價格拆解、付款方式、殺價。
@@ -37,7 +37,7 @@ const dealFold = (off: number): string => String((100 - off) / 10)
 const discountPct = computed(() => Math.round((view.value?.discount.total ?? 0) * 100))
 const tab = ref('buy')
 const rows = ref<CartRow[]>([])
-const focus = ref<{ mode: 'buy' | 'sell'; item: string; uid?: string } | null>(null)
+const focus = ref<{ mode: 'buy' | 'sell'; item: string; uid?: string; deal?: boolean } | null>(null)
 const method = ref('haggle')
 
 /** 付款：預設用收的那一種（先現金再帳戶）；兩種都不收的店（被趕出來）先停在現金 */
@@ -49,8 +49,18 @@ const favorOn = ref(false)
 const favSmall = ref(0)
 const favMid = ref(0)
 const cartPay = computed(() => (favorOn.value && view.value?.platform ? 'favor' as const : pay.value))
-const cartOf = (): ReturnType<typeof toCart> => toCart(rows.value, cartPay.value, { small: favSmall.value, mid: favMid.value })
-const plan = computed(() => (view.value && rows.value.length ? e.trade.plan(props.shopId, cartOf()) : null))
+const cartOfRows = (list: CartRow[]): ReturnType<typeof toCart> => toCart(list, cartPay.value, { small: favSmall.value, mid: favMid.value })
+/**
+ * 車裡每一行各問一次引擎（單獨一行的結帳計畫）：這一行現在買不了（例：登記類不收現金晶片、要用帳戶），原因是引擎的第一條 problem（0lm-a）。
+ * 只擋那一行：其餘的行照常算價、照常結帳；店關了、被鎖、付人情（人情面額要整車一起算）時不分行，照整車算。
+ */
+const rowWhys = computed(() => {
+  const v = view.value
+  if (!v || lock.value || v.closed || cartPay.value === 'favor') return new Map<string, string>()
+  return rowProblems(rows.value, (r) => e.trade.plan(props.shopId, cartOfRows([r])).problems[0])
+})
+const okRows = computed(() => rows.value.filter((r) => !rowWhys.value.has(rowKey(r))))
+const plan = computed(() => (view.value && okRows.value.length ? e.trade.plan(props.shopId, cartOfRows(okRows.value)) : null))
 /** 進店背景填一次今天的優惠（AI 的；不等它，填好之後 view.deals 自己出現） */
 watch(() => props.shopId, (id) => { void e.trade.fillDeals(id) }, { immediate: true })
 const launderSite = computed(() => e.trade.launderSite(props.shopId))
@@ -68,18 +78,27 @@ const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?
  * 賣分頁每一列現在賣得到多少：車裡已經有同一個貿易類別的賣，後面的每一件收購遞減（每件 −3%，引擎的 planCheckout 照車裡的順序算），
  * 所以寫的是「再放進車會拿到的」價錢，不是空車時的價；車裡沒有賣的東西就是引擎給的那一列（0ir：賣分頁 80、實收 78）。
  */
-const sellAmountOf = (r: { item: string; uid?: string; price: number }): number => sellAmountInCart(rows.value, r, r.price, (cart) => e.trade.plan(props.shopId, cart))
+const sellAmountOf = (r: { item: string; uid?: string; price: number }): number => sellAmountInCart(okRows.value, r, r.price, (cart) => e.trade.plan(props.shopId, cart))
 
 /**
  * 賣分頁每一列的收購價拆解與「收購 ×」標籤：和 sellAmountOf 同一列（引擎的 planCheckout 照車裡的順序算），車裡有同類別的賣時多一步「收購遞減」，
  * 所以拆解的合計 ＝ 車上寫的價、標籤的倍率 ＝ 拆解那一步（0iu-C：以前拆解與標籤寫的是空車時的數字，車上 +78、拆解 ＝80，標籤也不更新）。
  */
-const sellQuoteOf = (r: { item: string; uid?: string; quote: Quote }): Quote => sellQuoteInCart(rows.value, r, r.quote, (cart) => e.trade.plan(props.shopId, cart))
+const sellQuoteOf = (r: { item: string; uid?: string; quote: Quote }): Quote => sellQuoteInCart(okRows.value, r, r.quote, (cart) => e.trade.plan(props.shopId, cart))
 const sellDecayOf = (r: { item: string; uid?: string; quote: Quote }): number => sellQuoteOf(r).steps.find((x) => x.id === 'decay')?.mult ?? 1
 
 const focusQuote = computed(() => {
   const f = focus.value
   if (!f || !view.value) return null
+  if (f.mode === 'buy' && f.deal) {
+    // 優惠的價是引擎的 dealPrice（一般買價 ×（100 − off）÷ 100）：拆解接在一般買價的步驟後面，最後一步寫優惠的折扣與優惠價（0lm-a）
+    const d = view.value.deals.find((x) => x.item === f.item)
+    if (d) {
+      const base = view.value.shelf.find((r) => r.item === f.item)?.quote.steps ?? []
+      const step = { id: 'discount', name: `今天的優惠（便宜 ${d.off}%）`, mult: (100 - d.off) / 100, value: d.price } as Quote['steps'][number]
+      return { name: d.name, quote: { ...(view.value.shelf.find((r) => r.item === f.item)?.quote ?? { item: f.item, side: 'buy' as const, discount: view.value.discount }), price: d.price, steps: [...base, step] } as Quote, mode: f.mode }
+    }
+  }
   if (f.mode === 'buy') {
     const row = view.value.shelf.find((r) => r.item === f.item)
     return row ? { name: row.name, quote: row.quote, mode: f.mode } : null
@@ -97,6 +116,7 @@ function slotOf(item: string, name: string, tags?: readonly string[], grade?: nu
   return slotItemOf({ item, name, ...(d ? { grade: d.grade, category: d.category, legal: d.legal } : grade !== undefined ? { grade } : {}), ...(tags ? { tags } : {}) })
 }
 /** 要選風格的東西（引擎的 style_pick）：先開選風格的面板，選好才放進車；不用選的直接放 */
+const cartEl = ref<HTMLElement | null>(null)
 const picking = ref<{ item: string; deal: boolean; count: number; from?: readonly string[] } | null>(null)
 const picked = ref<string[]>([])
 const pickChoices = computed(() => (picking.value ? e.trade.styleChoices(picking.value) : []))
@@ -104,7 +124,7 @@ function ask(item: string, deal: boolean, pick: { count: number; from?: readonly
   if (!pick) return false
   picking.value = { item, deal, count: pick.count, ...(pick.from ? { from: pick.from } : {}) }
   picked.value = []
-  focus.value = { mode: 'buy', item }
+  focus.value = { mode: 'buy', item, ...(deal ? { deal: true } : {}) }
   return true
 }
 function togglePick(id: string) {
@@ -131,7 +151,7 @@ const dealInCart = (item: string): boolean => rows.value.some((r) => r.mode === 
 function addDeal(item: string) {
   if (dealInCart(item)) return
   if (ask(item, true, view.value?.deals.find((d) => d.item === item)?.style_pick)) return
-  rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item }
+  rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item, deal: true }
 }
 function addSell(item: string, uid?: string) { rows.value = addRow(rows.value, 'sell', item, 1, uid); focus.value = { mode: 'sell', item, ...(uid !== undefined ? { uid } : {}) } }
 function remove(r: CartRow) {
@@ -140,12 +160,13 @@ function remove(r: CartRow) {
   const f = focus.value
   if (f && f.mode === r.mode && f.item === r.item && (f.uid ?? '') === (r.uid ?? '')) {
     const last = rows.value[rows.value.length - 1]
-    focus.value = last ? { mode: last.mode, item: last.item, ...(last.uid !== undefined ? { uid: last.uid } : {}) } : null
+    focus.value = last ? { mode: last.mode, item: last.item, ...(last.uid !== undefined ? { uid: last.uid } : {}), ...(last.deal ? { deal: true } : {}) } : null
   }
 }
 /** 車裡的買的那一列引擎沒給價（這一項現在結不了帳，例如登記類不收現金晶片）：退回貨架上寫的價，不顯示「—」；原因在車下面的提示（0ll-a） */
 const shelfFallback = (r: CartRow): number | null => {
-  if (r.mode !== 'buy' || r.deal) return null
+  if (r.mode !== 'buy') return null
+  if (r.deal) { const d = view.value?.deals.find((x) => x.item === r.item); return d ? d.price * r.qty : null }
   const row = view.value?.shelf.find((x) => x.item === r.item)
   if (!row) return null
   return (pay.value === 'cash' && !favorOn.value && row.price_cash !== undefined ? row.price_cash : row.price) * r.qty
@@ -156,14 +177,19 @@ function payClick(p: Pool) {
   else pay.value = p
 }
 
-const checkoutReason = computed(() => lock.value ?? view.value?.closed ?? (!rows.value.length ? '車是空的。' : plan.value?.problems[0] ?? null))
+const checkoutReason = computed(() => lock.value ?? view.value?.closed ?? (!rows.value.length ? '車是空的。' : !okRows.value.length ? [...rowWhys.value.values()][0] ?? null : plan.value?.problems[0] ?? null))
 async function checkout() {
-  const r = await e.trade.checkout(props.shopId, cartOf())
+  const r = await e.trade.checkout(props.shopId, cartOfRows(okRows.value))
   const why = failText(r, '結不了帳。')
   if (why) { ui.toast(why, 'warn'); return }
   ui.toast(lastReport(r)?.outcome.summary ?? '結帳完成。')
-  rows.value = []
-  focus.value = null
+  // 結掉的行離開車子；這一次不結的行（標了原因的）留在車裡
+  const left = rows.value.filter((x) => rowWhys.value.has(rowKey(x)))
+  rows.value = left
+  const f = focus.value
+  if (!f || !left.some((x) => x.mode === f.mode && x.item === f.item)) focus.value = null
+  // 0lm-a：車子縮短之後視窗不要停在下面一段空白，把購物車的頂端帶回畫面
+  void nextTick(() => cartEl.value?.scrollIntoView?.({ block: 'nearest' }))
 }
 
 async function reserve() {
@@ -225,7 +251,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-if="tab === 'buy' && view.deals.length" class="deals" data-deals>
           <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份與買不了的原因，都會顯示在每一件上。</Hint></p>
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
-            <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
+            <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item, deal: true }" />
             <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
             <ReasonButton sm :reason="dealInCart(d.item) ? '這一件已經在車裡了。' : d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">{{ dealInCart(d.item) ? '已放進車' : '放進車' }}</ReasonButton>
@@ -253,7 +279,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           </div>
         </div>
       </section>
-      <aside class="panel cut pad cart">
+      <aside ref="cartEl" class="panel cut pad cart">
         <p class="h">購物車</p>
         <div v-if="!rows.length" class="empty-note">還沒有東西。</div>
         <div v-if="picking" class="pick" data-style-pick>
@@ -269,9 +295,10 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         </div>
         <div v-for="r in rows" :key="rowKey(r)" class="ln" data-cart-line>
           <span class="lm">{{ r.mode === 'buy' ? (r.deal ? '優惠' : '買') : '賣' }}</span>
-          <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.styles?.length">（{{ styleText(r.styles) }}）</template><template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
+          <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}), ...(r.deal ? { deal: true } : {}) }">{{ nameOf(r.item) }}<template v-if="r.styles?.length">（{{ styleText(r.styles) }}）</template><template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
           <b class="mono" :class="{ plus: r.mode === 'sell', 'no-line': !lineOf(r) }" :data-line-fallback="!lineOf(r) && shelfFallback(r) !== null ? '' : undefined">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : shelfFallback(r) !== null ? fmt(shelfFallback(r)!) : '—' }}</b>
           <button type="button" class="rm" :aria-label="`拿掉${nameOf(r.item)}`" @click="remove(r)">✕</button>
+          <small v-if="rowWhys.get(rowKey(r))" class="row-why warn-t" data-row-why>這一行不結：{{ rowWhys.get(rowKey(r)) }}</small>
         </div>
         <template v-if="focus">
           <p class="h mt" data-shop-info-h>{{ nameOf(focus.item) }}・性能與功用</p>
@@ -346,6 +373,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .pr small { font-size: var(--fs-tiny); color: var(--ink-3); }
 .warn-t { color: var(--warn); }
 .ln { display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); }
+.row-why { grid-column: 1 / -1; font-size: var(--fs-fine); line-height: 1.5; }
 .lm { font-size: var(--fs-fine); font-weight: 900; color: var(--ink-3); }
 .lnm { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 800; min-width: 0; }
 .plus { color: var(--ram); }
@@ -363,6 +391,8 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .sum { margin-top: var(--space-3); }
 .total { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4); background: var(--bg-term); margin-top: var(--space-3); font-weight: 900; }
 .note { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); letter-spacing: 0; flex-wrap: wrap; }
+/* 0lm-a：購物車跟著捲動（結帳後車子縮短，視窗停在下面時右欄不會整片空白） */
+@media (min-width: 901px) { .cart { position: sticky; top: 0; max-height: calc(100dvh - 160px); overflow: auto; } }
 @media (max-width: 900px) { .shop { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .gd { grid-template-columns: 40px minmax(0, 1fr) auto; } .gd .btn { grid-column: 2 / -1; justify-self: end; } }
 </style>
