@@ -54,7 +54,7 @@ describe('0lj-C 角色三頁：預設收起與空段不顯示（不變式 4358�
     expect(a).toContain('data-night-entry')
     expect(/data-adult-insight[^>]*>5</.test(a)).toBe(true)
     expect(a).not.toContain('data-param-effect') // 效果句只在橋分頁
-    expect(a).toContain('data-param-value')
+    expect(a).not.toContain('data-param-value') // 0ll-a：橋參數只留橋分頁一份
     expect(a).toContain('data-sex-times')
     expect(a).toContain('data-axis=')
 

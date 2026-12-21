@@ -283,7 +283,7 @@ function over(e: MouseEvent) {
 /* 任務圖示（ART_STYLE 第 5 節；兩個簡單的幾何形狀）：開啟點是朝上的三角、回報點是圓；緊急的換成紅色 */
 .qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }
 .qm.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: 24%; }
-.qm.q-report { border-radius: 50%; background: var(--b); }
+.qm.q-report { border-radius: 50%; background: var(--ram); color: var(--bg-term); } /* 0ll-a：回報點不再和人同色（人是 --b） */
 .qm.urgent { background: var(--danger); color: var(--ink); }
 .qm i { font-style: normal; line-height: 1; }
 .lm { position: absolute; left: -1px; bottom: -1px; z-index: 5; width: 48%; height: 48%; min-width: 14px; min-height: 14px; display: grid; place-items: center; border-radius: 3px; background: var(--bg-term); color: var(--warn); font: 900 clamp(10px, 1.2vw, 13px) var(--font); box-shadow: 0 0 0 2px var(--warn); pointer-events: none; }

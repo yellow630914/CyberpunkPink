@@ -89,7 +89,11 @@ watch(() => eng.state.run, () => loadScenes(true))
 const root = ref<HTMLElement | null>(null)
 const edge = ref<HTMLElement | null>(null)
 let snap: { id: string | null; off: number; top: number } | null = null
+/** 使用者最後一次捲動時是不是停在最新那一頭（0ll-a：內容或捲動容器的大小變了，只有這個為真才把最新那一頭帶回畫面） */
+let following = true
 let ro: ResizeObserver | null = null
+let roScroller: ResizeObserver | null = null
+let observedScroller: HTMLElement | null = null
 let raf = 0
 const touched = new Set<HTMLElement>()
 const isDoc = (el: HTMLElement | null): boolean => !el || el === document.documentElement || el === document.body
@@ -108,13 +112,15 @@ const viewOf = (sc: HTMLElement | null): Band => {
 const bandOf = (el: HTMLElement): Band => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } }
 const tops = (sc: HTMLElement | null): number => (isDoc(sc) ? window.scrollY : sc!.scrollTop)
 const entryEls = (): HTMLElement[] => Array.from(root.value?.querySelectorAll<HTMLElement>('[data-log-id]') ?? [])
-function takeSnap(): void {
+function takeSnap(refollow = true): void {
   const r = root.value
   if (!r || !edge.value) return
   const sc = scrollerOf(r)
   if (sc && !touched.has(sc)) { sc.style.overflowAnchor = 'none'; touched.add(sc) }
+  watchScroller(sc)
   const view = viewOf(sc)
-  if (isFollowing(order.value, view, bandOf(r))) { snap = { id: null, off: bandOf(edge.value).top - view.top, top: tops(sc) }; return }
+  if (refollow) following = isFollowing(order.value, view, bandOf(r))
+  if (following) { snap = { id: null, off: bandOf(edge.value).top - view.top, top: tops(sc) }; return }
   const first = entryEls().find((el) => el.getBoundingClientRect().bottom > view.top)
   snap = first ? { id: first.dataset.logId ?? null, off: first.getBoundingClientRect().top - view.top, top: tops(sc) } : null
 }
@@ -130,7 +136,17 @@ function restore(): void {
     const d = anchorShift(snap.off, el.getBoundingClientRect().top - view.top)
     if (d !== 0) { if (isDoc(sc)) window.scrollBy(0, d); else sc!.scrollTop += d }
   }
-  takeSnap()
+  takeSnap(false)
+}
+/**
+ * 捲動容器自己的大小變了（0ll-a：地圖那一塊變高變矮、桌機視窗縮放，日誌那一塊跟著變矮）：內容沒變，ResizeObserver 看不到；
+ * 原本停在最新那頭的，最新那一頭會掉到可視範圍外，要帶回來；往回翻的不動。
+ */
+function watchScroller(sc: HTMLElement | null): void {
+  if (sc === observedScroller) return
+  roScroller?.disconnect()
+  observedScroller = sc
+  if (sc && typeof ResizeObserver !== 'undefined') { roScroller ??= new ResizeObserver(() => { if (following) revealLatest(); else takeSnap() }); roScroller.observe(sc) }
 }
 /** 把最新那一頭帶進畫面（打開、換方向）；已經看得到就不動 */
 function revealLatest(): void {
@@ -149,15 +165,20 @@ const onScroll = (): void => {
 onMounted(() => {
   loadScenes()
   revealLatest()
+  // 剛掛上時版面還沒排好（切回分頁、從家園擺設回來）：下一格畫面再帶一次
+  requestAnimationFrame(() => { if (following) revealLatest() })
   document.addEventListener('scroll', onScroll, { capture: true, passive: true })
   if (typeof ResizeObserver !== 'undefined' && root.value) { ro = new ResizeObserver(() => restore()); ro.observe(root.value) }
 })
 onBeforeUnmount(() => {
   document.removeEventListener('scroll', onScroll, { capture: true })
   ro?.disconnect()
+  roScroller?.disconnect()
   if (raf) cancelAnimationFrame(raf)
   for (const el of touched) el.style.overflowAnchor = ''
 })
+// 新的一則進來（睡醒、回家、結帳、事件選完）：原本停在最新那頭的，等畫完再確認最新那一頭看得到
+watch(() => listed.value[0]?.id, async () => { await nextTick(); if (following) revealLatest() })
 // 換方向：馬上換擺法，再把最新那一頭帶進畫面
 watch(order, async () => { await nextTick(); revealLatest() })
 // 手機從別的分頁切回「紀錄」（0dy）：主畫面叫它把最新那一頭帶進畫面（離開時頁面捲到哪，切回來就停在列表中間）

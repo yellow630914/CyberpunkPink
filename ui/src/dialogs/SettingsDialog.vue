@@ -300,7 +300,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         <div v-for="(slot, i) in sv.slots" :key="i" class="srow">
           <span class="nm2">第 {{ i + 1 }} 格</span>
           <span class="val">{{ slot ? slot.label : '空' }}</span>
-          <span class="seg"><button type="button" @click="save(i)">存到這裡</button><button type="button" :class="{ 'is-unavailable': !slot }" :aria-disabled="!slot || undefined" :title="slot ? undefined : '這一格是空的。'" @click="slot ? load(i) : ui.toast('這一格是空的。', 'warn')">讀取</button></span>
+          <span class="seg"><button type="button" :class="{ 'is-unavailable': !eng.hasCharacter }" :aria-disabled="!eng.hasCharacter || undefined" :title="eng.hasCharacter ? undefined : '還沒有讀進來的局，沒有東西可以存。'" data-save-slot @click="eng.hasCharacter ? save(i) : ui.toast('還沒有讀進來的局，沒有東西可以存。', 'warn')">存到這裡</button><button type="button" :class="{ 'is-unavailable': !slot }" :aria-disabled="!slot || undefined" :title="slot ? undefined : '這一格是空的。'" @click="slot ? load(i) : ui.toast('這一格是空的。', 'warn')">讀取</button></span>
         </div>
         </div>
         <SaveClashNote v-if="clash" :slot="clash.slot" :saved="clash.saved" :now="clash.now" @yes="save(clash.slot, true)" @no="clash = null" />

@@ -95,7 +95,8 @@ async function drop() {
 /** 接案那一份報告的正文（中間人的開場，AI 寫的；沒有是 null，原樣顯示） */
 const pitch = computed(() => (job.value ? e.fixer.pitch(job.value.id) : null))
 /** 右上角顯示的那件：結算頁有剛結算的就是它（副本結束後 job 退回第一件，名字會錯）；其餘照現在看的那件（0ke-C） */
-const shown = computed(() => (tab.value === 'settle' && settled.value ? settled.value : job.value))
+/** 結算頁沒有中間人的入帳（任務線的委託）時不退回「現在看的那件」：同時有兩件委託時會把另一件的名字寫在別人的結算上（0ll-a，r44 錯 4） */
+const shown = computed(() => (tab.value === 'settle' ? settled.value : job.value))
 const mainFace = computed(() => (typeof shown.value?.commission.main === 'string' ? (shown.value.commission.main as FaceId) : null))
 const typeName = computed(() => (shown.value ? e.contentName('commission_type', String(shown.value.commission.kind ?? '')) ?? '' : ''))
 </script>

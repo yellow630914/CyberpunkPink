@@ -52,7 +52,8 @@ async function useFavor(id: string) {
   if (why) ui.toast(why, 'warn')
 }
 function open(jobId?: string) {
-  ui.closeAll()
+  // 接案那一刻引擎收到的「踩點」指南已經跳出來：只關別的視窗，指南留著，不然一閃就沒、還被算成讀過（0ll-a）
+  ui.closeAll(true)
   router.push({ path: '/commission', query: jobId ? { job: jobId } : {} })
 }
 function accepted(jobId: string) { open(jobId) }

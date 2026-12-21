@@ -161,7 +161,7 @@ npm run preview   # 在本機看建置結果
 - **存檔放 IndexedDB**（0ke-S，原本放 localStorage）：`lib/saveStore.ts`，資料庫 `cpp-saves`、一個 store、一份存檔一筆（key：`slot-0..2` 手動、`auto-0..1` 自動、`quick` 快速、`current` 最近一局），存檔文字原樣放進去、不再包第二層 JSON；寫入一次一個交易（自動存檔輪替兩格同進同退）。沒有 IndexedDB 或測試時退回記憶體（`setSaveStorage` 換掉）。舊版放在 localStorage 的四個鍵（`cpp-engine-saves-v1`、`-autosaves-v1`、`-quicksave-v1`、`-current-v1`）第一次啟動時搬進來（`migrateLegacy`），搬成功才刪舊鍵；壞掉的舊鍵不搬也不刪。`stores/saves.ts` 的寫入全是非同步：寫成功了才改記憶體裡的格子，寫失敗回傳原因（手動、快速、自動、刪除都一樣），格子維持原樣，畫面跳警告；啟動時讀完才 `ready`（`whenReady`），標題與讀檔對話框在這之前顯示「讀取存檔中…」，清圖（`pruneImages`）也等它。自動存檔與快速存檔都有刪除鈕。頁面關掉或轉到背景（`pagehide`、`visibilitychange`）照樣送出「最近一局」的寫入，最壞丟最後幾步。
 - **示意模式**（0cy 已刪）：開新局的示意模式開關、契約開局、簾後館的邀請函、拍賣行常客的交情、開好的家、機甲示範戰鬥等示意捷徑與 store 的 `DemoOpts`／`demoMode`／`startDemo` 都拿掉了，不在正式世界重做（使用者 2026-12-11）。測試要這些情境時用 `ui/tests/helpers` 的自足夾具。
 - **斷線靜修**是進行中的活動：`components/body/RetreatPanel.vue`（待下去、提早離開；主畫面中欄與沉溺面板都有）。
-- **角色的成人分頁與角色卡**：橋參數、傾向、性經歷、豔名、體悟全讀引擎（`adult`、`night`、`bridgeParams`、`partyRows`）；沒有介面自己的公式。
+- **角色的成人分頁與角色卡**：傾向（橋參數只在「橋」分頁一份，0ll-a）、性經歷、豔名、體悟全讀引擎（`adult`、`night`、`bridgeParams`、`partyRows`）；沒有介面自己的公式。
 - **建角**：第 6、9 步買得到什麼、出身的建議組合、外觀裡推出來的三樣都是引擎的 `creationCatalog`、`suggestedKit`、`creationLook`（示意包把 `look`、`style`、`suggested` 寫在設計圖、物品與出身自己的欄位上）。
 - **拍賣**：廳裡有「自動跟到 C$___」（`bidDraft({ auto: { max } })`）；結算頁讀引擎的 `auctionSummary`；進行中其他入口灰掉（引擎的 `blockOf`）。
 - **契約**：了結的逾期那一條的處置讀 `OrderView.outcome`、「走過去」讀 `goto`；契約人面板在手機版指令佇列排第一。

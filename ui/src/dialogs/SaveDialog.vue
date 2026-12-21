@@ -31,6 +31,8 @@ const ui = useUi()
 const router = useRouter()
 useGuides().triggerUi('save')
 const tab = ref(props.tab ?? 'slots')
+/** 還沒有讀進來的局（標題畫面打開讀檔框）：沒有東西可以存，「存到這裡」灰掉並說原因（0ll-a） */
+const noSaveWhy = computed(() => (eng.hasCharacter ? null : '還沒有讀進來的局，沒有東西可以存。'))
 const TABS = [{ id: 'slots', label: '存檔' }, { id: 'io', label: '匯出與匯入' }, { id: 'snap', label: '委託副本的快照' }, { id: 'log', label: '紀錄的回退' }]
 const importError = ref<string | null>(null)
 
@@ -125,7 +127,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
           <span class="nm">第 {{ i + 1 }} 格</span>
           <span class="val">{{ slot ? slot.label : '空' }}<small v-if="slot?.savedAt" class="when">{{ fmtTime(slot.savedAt) }}</small></span>
           <span class="segs">
-            <button type="button" @click="save(i)">存到這裡</button>
+            <ReasonButton sm :reason="noSaveWhy" data-save-slot @go="save(i)">存到這裡</ReasonButton>
             <ReasonButton sm :reason="slot ? null : '這一格是空的。'" @go="load('slots', i)">讀取</ReasonButton>
           </span>
         </div>

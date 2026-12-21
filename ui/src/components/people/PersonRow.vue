@@ -6,7 +6,7 @@ import PortraitAvatar from '../image/PortraitAvatar.vue'
 import { avatarSubject } from '../../lib/avatarView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, personTag, usePerson, walkToApproach } from '../../lib/peopleView'
+import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, personTag, usePerson, useLabel, walkToApproach } from '../../lib/peopleView'
 
 /**
  * 附近的人的一列（NearbyPeople 與地圖上「這一格的人」共用；dev/work/M6-people-ui.md 第 2 項）。
@@ -25,6 +25,7 @@ const role = computed(() => personTag(props.p))
 const hereUse = inject(HERE_USE, null)
 const stage = computed(() => (props.p.known ? e.people.stage(props.p.id).name : ''))
 const target = computed(() => approachTarget(props.p))
+const inRoom = computed(() => !!e.world.view().room)
 
 function approach() {
   if (e.judgeWhy) { ui.toast(e.judgeWhy, 'warn'); return } // 判定中走路也被引擎擋下（M7-live-text-ui-2）
@@ -53,7 +54,7 @@ async function doUse(id: string) {
           <button type="button" class="hot" data-talk @click="ui.openRoot('talk', { npcId: p.id })">談</button>
           <button v-if="p.known" type="button" data-relations @click="ui.openRoot('relations', { npcId: p.id })">關係</button>
         </template>
-        <ReasonButton v-for="u in p.uses" :key="u.id" sm :reason="u.block" :data-person-use="u.id" @go="doUse(u.id)">{{ u.name }}</ReasonButton>
+        <ReasonButton v-for="u in p.uses" :key="u.id" sm :reason="u.block" :data-person-use="u.id" @go="doUse(u.id)">{{ useLabel(u.name, inRoom) }}</ReasonButton>
       </div>
     </div>
   </div>

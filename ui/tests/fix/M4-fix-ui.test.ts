@@ -36,19 +36,20 @@ describe('P1 角色的成人分頁：全讀引擎', () => {
     expect(new Set(after).size).toBe(1)
   })
 
-  it('橋參數：成人分頁的有效值與橋分頁（引擎的 bridgeParams）一致，不套自己的公式', async () => {
+  it('橋參數：只在橋分頁一份（0ll-a），有效值與基本值是引擎的 bridgeParams，不套自己的公式；成人分頁不再有', async () => {
     const s = await setup({ begin: false })
     const params = s.e.body.bridgeParams()
     expect(params).not.toBeNull()
     const a = await html(s.pinia, AdultTab)
     const b = await html(s.pinia, BridgePanel)
+    expect(a).not.toContain('data-param=')
     for (const p of params!) {
-      const seg = a.slice(a.indexOf(`data-param="${p.id}"`))
+      const seg = b.slice(b.indexOf(`data-param="${p.id}"`))
       expect(Number(/data-param-value[^>]*>(\d+)</.exec(seg)?.[1])).toBe(p.value)
       expect(Number(/data-param-base[^>]*>(\d+)</.exec(seg)?.[1])).toBe(p.base)
       expect(b).toContain(p.name)
     }
-    // 沒有橋的效果句子：引擎沒給，畫面不寫（不用介面的公式）
+    // 沒有橋的效果句子：引擎沒給，成人分頁不寫（不用介面的公式）
     expect(strip(a)).not.toMatch(/受到的感載 ×|深同步要|承受層數 \+/)
   })
 

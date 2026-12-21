@@ -362,6 +362,10 @@ export function walkToApproach(p: Pick<NearbyPerson, 'approach'>, walk: (to: [nu
   return to ? walk(to) : { ok: false, reason: '現在走不過去。' }
 }
 
+/** 人已經在店裡（引擎的 worldView.room）時，顧店的人身上的「進店：○○」改寫成「買賣：○○」：不會再叫人進去一次（0ll-a；項目的 id、做法都不變，只換顯示的字） */
+export function useLabel(name: string, inRoom: boolean): string {
+  return inRoom && name.startsWith('進店：') ? `買賣：${name.slice('進店：'.length)}` : name
+}
 /** 人的格子動作還沒有畫面時的一句話 */
 export const NO_PERSON_SCREEN = '這件事還沒有畫面。'
 export type UseOutcome = { status: string; reason?: string | null }

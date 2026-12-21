@@ -163,8 +163,9 @@ function stop() {
       const rec = attrOriginal.get(el) ?? {}
       for (const [a, v] of Object.entries(rec)) if (el.getAttribute(a) === v.conv) el.setAttribute(a, v.orig)
       // 記錄掉了的（0lf-C）：屬性的值剛好是轉過的簡體整句，就照對照表換回去
+      // 0ll-a：有記錄、但畫面上的值不是記錄裡的轉換結果（r44 錯 2：自由行動之後錄影鈕的提示卡在簡體）也一樣照對照表換回去
       for (const a of ATTRS) {
-        if (rec[a]) continue
+        if (rec[a] && el.getAttribute(a) === rec[a].orig) continue
         const now = el.getAttribute(a)
         const back = now ? attrBack.get(now) : undefined
         if (back !== undefined) el.setAttribute(a, back)
