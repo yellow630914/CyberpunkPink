@@ -127,7 +127,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           <div class="grow">
             <h3>{{ sel.name }} <small>{{ npc.age }} 歲・{{ kindName(npc) }}</small></h3>
             <div class="k">{{ identityOf(npc) }}</div>
-            <div v-if="whereLine" class="k" data-where-now>{{ whereLine }}</div>
+            <div v-if="whereLine" class="where" data-where-now><span class="pin" data-where-icon aria-hidden="true">⌖</span>{{ whereLine }}</div>
             <div class="chips"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
           </div>
           <div class="affbig"><span class="big-num" :style="{ color: sel.affinity >= 0 ? 'var(--a)' : 'var(--danger)' }">{{ sel.affinity }}</span><small>{{ sel.stageName }}</small></div>
@@ -228,6 +228,8 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 </template>
 
 <style scoped>
+.where { font-size: var(--fs-fine); color: var(--accent); font-weight: 400; margin-top: var(--space-1); }
+.where .pin { margin-right: var(--space-2); font-weight: 800; }
 .fl { margin: 0; }
 .rel { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .fav { grid-column: 1 / -1; }

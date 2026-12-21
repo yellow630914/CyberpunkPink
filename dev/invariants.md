@@ -5828,3 +5828,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4351 | 0li-A-1：立繪框（`PortraitFrame`）的「生成」與「用成人路由畫」放在圖框（figure）下面、不疊在圖上；點立繪（預設圖或玩家的圖）開大圖，Esc 與點背景關 | 玩家第一波反饋 | `ui/tests/fixui/0li-a-feedback.test.ts` |
 | 4352 | 0li-A-2：替別人（不是主角）換衣、脫衣、染色要「在場」：在隊上（`state.party`），或和主角在同一張格子圖上（同一街區、同一店內）；否則 `equipBlock`、`unequipBlock`、`equip`、`unequip`、染色的 `dyeBlock` 都擋下，原因是引擎的 `reachBlock`（「她不在你身邊。」，性別用她／他，不明用「對方」）；主角自己永遠在場；主角不在格子圖上（過場）查不出位置，不擋；穿著仍可看（唯讀），畫面（`PartnerDress`）按鈕灰掉並寫這個原因，不自己判斷位置 | 玩家第一波反饋 | `ui/tests/fixui/0li-a-feedback.test.ts` |
 | 4353 | 0li-A-3：街區左欄與城市地圖的區規矩（district `customs`）預設摺起來（`details`，只露「這一區的規矩」一行），點開才看全文，照資料的換行一行一條列出 | 玩家第一波反饋 | `ui/tests/fixui/0li-a-feedback.test.ts` |
+| 4354 | 0lj-D：不能互動的人（`PersonRow` folded）也列出頭像、陣營、身分、認識與否／親密度／關係標籤，認識的人能開「關係」，只有要相鄰才能做的「談」與 uses 不顯示（保留「走過去」與 why）；關係頁與名冊的「現在在…」地點行（`data-where-now`）與身分行分開：前面有 `data-where-icon` 圖示、用 `var(--accent)` 色、字重較輕 | 玩家反饋 | `ui/tests/people/0lj-d.test.ts` |
