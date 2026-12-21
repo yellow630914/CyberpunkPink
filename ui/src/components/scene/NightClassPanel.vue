@@ -27,7 +27,7 @@ function learn(s: LearnView): void {
 
 <template>
   <section class="panel cut pad night" data-night>
-    <p class="h">夜課<Hint>五個分支各自看自己的條件開階：共通看性經歷的次數或和幾個人有過，其餘四支看傾向的軸。學一招要花體悟；體悟從成人場景與成人事件來，不能用歷練點換。掛在你沒有的標籤上的技能不顯示；被內容篩選關掉的整個不出現。</Hint></p>
+    <p class="h">夜課<Hint>五個分支各自依自己的條件開階：共通分支看性經歷的次數或有過經歷的人數，其餘四個分支看傾向的軸。學一招要花體悟；體悟來自成人場景與成人事件，不能用歷練點換。掛在你沒有的標籤上的技能不顯示；被內容篩選關掉的整個分支不會出現。</Hint></p>
     <div class="kv"><span>體悟</span><b class="ins" data-insight>{{ list?.insight ?? 0 }}</b></div>
     <p v-if="!list" class="empty-note">還沒有主角。</p>
     <div v-else class="branches">

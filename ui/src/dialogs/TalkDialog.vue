@@ -207,7 +207,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         </details>
         <div class="chips mt"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
         <div v-if="isHeld" class="mt"><button type="button" class="btn sm pri" data-open-contract @click="ui.open('contract', { npcId, side: 'held' })">契約（你是持約人）</button></div>
-        <div class="rel" data-relation>和你的關係：<span>{{ rel?.relation ?? '' }}</span> <Hint>這一句由 AI 提議，沒有時留空；到「關係」可以自己寫。</Hint></div>
+        <div class="rel" data-relation>和你的關係：<span>{{ rel?.relation ?? '' }}</span> <Hint>這一句由 AI 提議；沒有時留空。要自己寫的話，到「關係」。</Hint></div>
         <div v-if="known" class="calls" data-calls>
           <label class="cl"><span>你怎麼叫對方</span><input v-model="callThem" class="inp" type="text" :maxlength="e.people.callMax" autocomplete="off" data-call-them></label>
           <CallExamples :items="exThem" @pick="callThem = $event" />

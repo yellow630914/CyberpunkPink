@@ -81,7 +81,7 @@ async function shift(j: JobV, hours: number) {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="打工" :sub="jobs[0]?.facility ?? own?.place ?? ''" size="lg">
-    <template #header><Hint title="打工">一班 2、4、6 或 8 小時，花的是遊戲裡的時間。有檢定的工作照成功程度領錢：大成功多一半、失敗只有一半、大失敗領不到還會讓雇主不高興。做滿班數、雇主親密度到了就會問你要不要升階。</Hint></template>
+    <template #header><Hint title="打工">一班 2、4、6 或 8 小時，花的是遊戲裡的時間。有檢定的工作，依成功程度領錢：大成功多一半、失敗只有一半、大失敗領不到錢，還會讓雇主不高興。做滿班數、雇主親密度也夠了，就會問你要不要升階。</Hint></template>
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
     <div v-for="w in questWaits" :key="w.key" class="questwait" data-quest-wait>任務「{{ w.quest }}」：{{ w.node }}。這裡的班就是那一步：{{ w.text }}。</div>
     <div v-if="!jobs.length && !own" class="empty-note">這裡沒有可以打的工。</div>
@@ -118,7 +118,7 @@ async function shift(j: JobV, hours: number) {
       </div>
 
       <template v-if="j.partners.length">
-        <p class="h mt">帶誰一起<Hint title="帶夥伴打工">夥伴自己擲一次、錢另外算一份給對方、那一班對方在忙；帶得了帶不了與原因都是系統寫的；今天還沒陪過你的，這一班會加親密度，加多少標在名字後面。</Hint></p>
+        <p class="h mt">帶誰一起<Hint title="帶夥伴打工">夥伴自己擲一次，錢另外算一份給對方，那一班對方都在忙；能不能帶、不能帶的原因，都會顯示出來。今天還沒陪過你的夥伴，這一班會增加親密度，增加多少標在名字後面。</Hint></p>
         <div class="partners" data-partners>
           <button type="button" class="btn sm" :class="{ pri: partnerOf(j.id) === null }" :aria-pressed="partnerOf(j.id) === null" data-partner="none" @click="withOf[j.id] = null">自己一個人</button>
           <ReasonButton v-for="p in j.partners" :key="p.id" sm :pri="partnerOf(j.id) === p.id" :reason="p.ok ? null : p.reason ?? '現在帶不了。'" :data-partner="p.id" :class="{ on: partnerOf(j.id) === p.id }" @go="withOf[j.id] = p.id">{{ p.name }}<small v-if="p.gain > 0" class="gain" :data-partner-gain="p.gain">　親密度 +{{ p.gain }}</small></ReasonButton>

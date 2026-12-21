@@ -71,7 +71,7 @@ async function callTaxi(key: string) {
         </div>
       </div>
       <div v-if="extra && extra.visited && (extra.sites > 0 || extra.areas > 0)" class="kv" data-region-sites>
-        <span>要地入口<Hint>這一塊有通往要地或任務區域的入口。名字要走進去、看過才知道。</Hint></span>
+        <span>要地入口<Hint>這一塊有通往要地或任務區域的入口。要走進去、看過之後，才知道它的名字。</Hint></span>
         <b>{{ extra.sites + extra.areas }} 處</b>
       </div>
       <p v-if="extra && !extra.visited" class="t-fine" data-unvisited>你還沒去過這一塊，不知道裡面有什麼店。</p>
@@ -82,7 +82,7 @@ async function callTaxi(key: string) {
           <b :class="{ shut: !pl.open }">{{ pl.hours }}<template v-if="!pl.open">・現在休息</template></b>
         </div>
       </div>
-      <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去搭車上過或下過的車站（只在站上走過不算）；車資只收帳戶。</Hint></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
+      <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去搭車上過或下過的車站（只在站上走過不算）；車資只能用帳戶付。</Hint></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
       <p v-if="stations.length" class="t-fine mt-s" data-taxi-pay>浮空計程車的車資只收帳戶，不收現金晶片。你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" />，現金晶片 <MoneyTag kind="cash" :amount="e.money.cash" :size="12" />。</p>
       <div v-for="s in stations" :key="s.key" class="taxi">
         <ReasonButton pri :reason="s.reason" @go="callTaxi(s.key)">叫計程車到{{ s.name }}站<template v-if="s.kinds.length">（{{ s.kinds.join('、') }}）</template><MoneyTag kind="acc" :amount="s.fare" :size="13" /></ReasonButton>

@@ -17,7 +17,7 @@ const grown = computed(() => view.value?.course?.grown ?? 0)
 
 <template>
   <section v-if="view" class="panel cut pad shape" data-body-shape>
-    <p class="h">體態<Hint title="體態">身體十四格現在的樣子，沒改過的照預設。做身體療程會一格一格改變，到蜜腺療養院申請。</Hint></p>
+    <p class="h">體態<Hint title="體態">顯示身體十四格現在的樣子，沒改過的照預設。做身體療程會一格一格改變；要做療程，請到蜜腺療養院申請。</Hint></p>
     <div class="grid">
       <div v-for="g in BODY_PARTS" :key="g.part" class="grp">
         <b class="k">{{ g.part }}</b>

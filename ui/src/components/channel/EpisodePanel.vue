@@ -63,7 +63,7 @@ const whereText = computed(() => {
 
 <template>
   <div class="panel cut pad" data-episode>
-    <p class="h">節目<Hint>系統給幾張就幾張。開不出來的灰掉，寫的是還差什麼；點得開，看原因。公演要有偶像的路數、獨家要有主播的路數，沒有的人看不到那一張。直播從戰鬥、副本、場景開，收播時直接記成一集，不從這裡開。</Hint></p>
+    <p class="h">節目<Hint>有幾種可選的節目形式，這裡就列幾張。開不出來的卡片變灰，並寫出還差什麼；也可以點開看原因。公演需要偶像的路數、獨家需要主播的路數，沒有該路數的人看不到那一張。直播要從戰鬥、副本或場景中開啟，收播時會直接記成一集，不能從這裡開。</Hint></p>
     <div class="shows">
       <button v-for="s in d.shows.value" :key="s.id" type="button" class="showc cut-sm" :class="{ on: d.showId.value === s.id, 'is-unavailable': !s.can }" :aria-disabled="!s.can ? 'true' : undefined" :data-show="s.id" :data-can="s.can" @click="d.pickShow(s.id)">
         <b>{{ s.name }}</b>
@@ -77,13 +77,13 @@ const whereText = computed(() => {
     </div>
 
     <div class="opts">
-      <div class="setrow"><span class="nm">成人檔<Hint>擦邊與成人檔的倍率、豔名與公信力的代價是系統的規則表；上鏡的人要同意。選不了的灰掉，寫的是原因。</Hint></span>
+      <div class="setrow"><span class="nm">成人檔<Hint>擦邊與成人檔有收益倍率，也有豔名與公信力的代價；上鏡的人必須同意。選不了的選項變灰，並寫出原因。</Hint></span>
         <span class="segs"><button v-for="t in TIER_ORDER" :key="t" type="button" :class="{ on: d.tier.value === t, 'is-unavailable': t !== 'all' && d.current.value?.tiers.find((x) => x.id === t)?.can === false }" :data-tier="t" :aria-disabled="t !== 'all' && d.current.value?.tiers.find((x) => x.id === t)?.can === false ? 'true' : undefined" :title="d.current.value?.tiers.find((x) => x.id === t)?.can === false ? d.current.value?.tiers.find((x) => x.id === t)?.why ?? undefined : undefined" @click="d.setTier(t)">{{ TIER_TEXT[t] }} ×{{ rules.tiers[t].subs }}</button></span>
       </div>
       <p v-for="t in TIER_ORDER.filter((x) => x !== 'all' && d.current.value?.tiers.find((y) => y.id === x)?.can === false && d.current.value?.tiers.find((y) => y.id === x)?.why)" :key="t" class="why" :data-tier-why="t">{{ TIER_TEXT[t] }}檔：{{ d.current.value?.tiers.find((y) => y.id === t)?.why }}</p>
 
       <div class="setrow col" data-materials>
-        <span class="nm">放料<Hint>從素材庫挑。每一件放進去的料開拍時扣 1 次。放不進的灰掉，寫的是差在類型還是品質。</Hint><small class="k">{{ d.current.value ? `${d.current.value.materials[0]}～${d.current.value.materials[1]} 件` : '' }}</small></span>
+        <span class="nm">放料<Hint>從素材庫挑選。每一件放進去的料，開拍時會扣 1 次使用次數。放不進去的料變灰，並寫出差在類型還是品質。</Hint><small class="k">{{ d.current.value ? `${d.current.value.materials[0]}～${d.current.value.materials[1]} 件` : '' }}</small></span>
         <div v-if="d.library.value === null" class="empty-note" data-no-library>沒有素材庫。</div>
         <div v-else-if="slots === 0" class="empty-note">這個節目不放料。</div>
         <div v-else class="slotrow">
@@ -107,12 +107,12 @@ const whereText = computed(() => {
       </div>
 
       <div class="setrow col" data-hosts>
-        <span class="nm">誰上鏡<Hint>寫的是對方在這個節目用的主要基本功與檢定加值。打賞進上鏡那個人的口袋，夥伴上鏡時對半分。</Hint></span>
+        <span class="nm">誰上鏡<Hint>寫著對方在這個節目中使用的主要基本功與檢定加值。打賞會進上鏡那個人的口袋；夥伴上鏡時，打賞對半分。</Hint></span>
         <span class="segs"><button v-for="h in hostRows" :key="h.id" type="button" :class="{ on: d.hostId.value === h.id }" :data-host="h.id" @click="d.setHost(h.id)">{{ h.name }}<template v-if="h.skill">・{{ skillName(h.skill) }} {{ signed(h.bonus ?? 0) }}</template></button></span>
       </div>
 
       <div class="setrow col" data-staff>
-        <span class="nm">帶哪些編制<Hint>製作帶著開一集，{{ producerBonusText(rules.producer) }}。沒有明說的話，有製作而且有空就預設帶著。</Hint></span>
+        <span class="nm">帶哪些編制<Hint>帶製作一起開拍一集，{{ producerBonusText(rules.producer) }}。如果沒有明確指定，有製作而且有空的人，預設會一起帶上。</Hint></span>
         <span class="segs" v-if="bringable.length"><button v-for="r in bringable" :key="r.role" type="button" :class="{ on: brought.has(r.role) }" :aria-pressed="brought.has(r.role)" :data-bring="r.role" :title="r.busy ?? undefined" @click="d.toggleStaff(r.role)">{{ ROLE_TEXT[r.role] }}・{{ r.name }}</button></span>
         <span v-else class="empty-note">編制裡還沒有人。</span>
       </div>
@@ -129,7 +129,7 @@ const whereText = computed(() => {
       </div>
 
       <div v-if="d.preview.value.options.length" class="setrow col" data-options>
-        <span class="nm">加開的選項<Hint>別的功能給的（例：握手會）。灰掉的寫原因。</Hint></span>
+        <span class="nm">加開的選項<Hint>由其他功能提供的節目形式（例：握手會）。變灰的會寫出原因。</Hint></span>
         <span class="segs"><button v-for="o in d.preview.value.options" :key="o.id" type="button" :class="{ on: o.chosen, 'is-unavailable': !!o.block }" :aria-disabled="o.block ? 'true' : undefined" :data-option="o.id" :title="o.block ?? undefined" @click="d.toggleOption(o.id)">{{ o.name }}</button></span>
         <small v-for="o in d.preview.value.options.filter((x) => x.block)" :key="o.id" class="why">{{ o.name }}：{{ o.block }}</small>
       </div>

@@ -37,7 +37,7 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
 
 <template>
   <section class="panel cut pad" data-repair-panel>
-    <p class="h">修理的估價<Hint>地方不同價錢與時間不同：自己的整備架便宜、要擲檢定；修車廠與整備坑照原價不用擲；原廠只收登記在案的。每 20 點（不滿也算）要一件板材。</Hint></p>
+    <p class="h">修理的估價<Hint>地方不同，價錢與時間也不同：自己的整備架便宜，但要擲檢定；修車廠與整備坑按原價收費，不用擲檢定；原廠只收登記在案的。每 20 點耐久（不滿 20 也算）要一件板材。</Hint></p>
     <p v-if="pageWhy" class="blocking" data-repair-why>{{ pageWhy }}</p>
     <div class="stepper"><button type="button" aria-label="少修 5 點" @click="step(-5)">−</button><b data-repair-points>{{ pts }}</b><button type="button" aria-label="多修 5 點" @click="step(5)">＋</button><span class="t-fine">／缺 {{ missing }} 點</span></div>
     <div v-if="quote" class="grid2" style="--col-min: 140px; margin-top: var(--space-3)">
@@ -58,13 +58,13 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
       <span v-if="quote.self.block">自己修：{{ quote.self.block }}</span><br v-if="quote.self.block && quote.shop.block" /><span v-if="quote.shop.block">送修：{{ quote.shop.block }}</span>
     </p>
 
-    <p class="h" style="margin-top: var(--space-4)">緊急處理<Hint>不在戰鬥中就行，副本裡兩個階段之間也行：一件板材、一小時、機械檢定，成功回一點耐久；每次休息一次，損毀的修不了。</Hint></p>
+    <p class="h" style="margin-top: var(--space-4)">緊急處理<Hint>不在戰鬥中就可以修，副本裡兩個階段之間也行：要一件板材、一小時，並通過機械檢定，成功時回復一點耐久。每次休息只能修一次，損毀的機甲修不了。</Hint></p>
     <ReasonButton sm :reason="patchWhy" data-patch @go="say(e.garage.patch(view.id))">緊急處理</ReasonButton>
     <p v-if="patchWhy" class="t-fine">{{ patchWhy }}</p>
   </section>
 
   <section v-if="oh" class="panel cut pad" data-overhaul>
-    <p class="h">大修<Hint>損毀的機甲與剛買來的骨架要大修一次才能啟動：修滿的修理費 × 2（自己修減半）加上壞掉的武器；致動器、電源、機械神經元各一件，一件機甲殘件抵兩件；修車廠 3 天、自己修 7 天。</Hint></p>
+    <p class="h">大修<Hint>損毀的機甲與剛買來的骨架，要大修一次才能啟動。費用是修滿的修理費 × 2（自己修減半），加上壞掉的武器；零件需要致動器、電源、機械神經元各一件，一件機甲殘件可抵兩件。修車廠需要 3 天，自己修需要 7 天。</Hint></p>
     <div class="kv"><span>狀態</span><b>{{ view.state === 'wrecked' ? '損毀：要大修' : view.overhauled ? '不用大修' : '還沒大修：要大修才能啟動' }}</b></div>
     <div class="grid2" style="--col-min: 140px; margin-top: var(--space-3)">
       <div class="q" data-oh="self">
@@ -80,7 +80,7 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
         <ReasonButton sm pri :reason="oh.shop.block" data-overhaul-go @go="overhaul('shop')">送修大修</ReasonButton>
       </div>
     </div>
-    <p class="h" style="margin-top: var(--space-4)">要換的零件<Hint>致動器、電源、機械神經元各一件，加上修滿要的板材（每 20 點一件）。背包有的先用，沒有的用機甲殘件（一件抵兩件）；缺的要先買或做。清單與費用都是系統的估價（兩欄的零件相同，只有費用與時間不同）。每件旁的價是參考價，不進總價；缺的那件寫內容裡最便宜的一件。</Hint></p>
+    <p class="h" style="margin-top: var(--space-4)">要換的零件<Hint>需要致動器、電源、機械神經元各一件，加上修滿要用的板材（每 20 點一件）。背包裡有的先用，沒有的用機甲殘件（一件抵兩件）；缺的要先買或做。清單與費用是遊戲估算的價格（兩欄的零件相同，只有費用與時間不同）。每件旁的價格只是參考價，不計入總價；缺的那件，寫的是內容裡最便宜的一件。</Hint></p>
     <ul class="parts" data-overhaul-parts>
       <li v-for="r in partRows(oh.shop.parts)" :key="r.key" :class="{ miss: !r.by }" data-part-row>
         <span class="grow">{{ r.label }}<small>（{{ gradeName(r.grade) }} 級以上<template v-if="r.brand">・限{{ brandName(r.brand) }}</template>）</small></span>

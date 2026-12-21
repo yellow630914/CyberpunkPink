@@ -19,7 +19,7 @@ const h = computed(() => evergleamHead(props.view))
     <span v-else class="tag" data-ev-bell-none>這一層沒有出口鈴</span>
     <span v-if="h.boss" class="tag warn" data-ev-boss>層主的傾向：{{ h.boss }}</span>
     <span v-for="(t, i) in h.toll" :key="i" class="tag warn" data-ev-toll>欠一筆帳：{{ t }}</span>
-    <Hint title="永晝園">一切都不收錢，好處都是給的，代價是你自己。每個園區有一組給與取；休息室可以留一會兒，出口鈴免檢定登出，原點打贏接待員就散場。拔線要過檢定。</Hint>
+    <Hint title="永晝園">這裡一切都不收錢，好處都是給的，代價是你自己。每個園區有一組給與取；休息室可以留一會兒，出口鈴可以免檢定登出，在原點打贏接待員就散場。拔線要過檢定。</Hint>
     <p v-if="h.line" class="line" data-ev-line>{{ h.line }}</p>
     <p v-if="h.origin" class="note" data-ev-origin>原點：打贏接待員，這一趟就散場，出口自動打開。</p>
   </div>

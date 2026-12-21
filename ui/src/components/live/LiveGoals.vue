@@ -66,7 +66,7 @@ const style = computed(() => ({
       <button type="button" class="ic" :aria-label="min ? '展開直播目標' : '縮小直播目標'" :aria-expanded="!min" data-min @click="min = !min">{{ min ? '▢' : '—' }}</button>
     </header>
     <div v-if="!min" class="body">
-      <p class="h">開播時就定好<Hint title="直播目標">每達成一條，熱度加上它寫的點數、另拿一筆打賞；沒達成不扣。「最多幾次」的目標要打完才算。小窗可以縮成一條、拖標題列移動、拉右下角改大小。</Hint></p>
+      <p class="h">開播時就定好<Hint title="直播目標">每達成一條，熱度加上它寫的點數，並另外拿一筆打賞；沒達成不扣。「最多幾次」的目標要打完才算。小窗可以縮成一條、拖標題列移動、拉右下角改大小。</Hint></p>
       <p v-if="s.goals.length === 0" class="empty-note" data-no-goals>這一場沒有直播目標。</p>
       <div v-for="(g, i) in s.goals" :key="i" class="goal" :class="{ done: g.met }" data-goal>
         <span class="mk" aria-hidden="true">{{ g.met ? '✓' : '○' }}</span>

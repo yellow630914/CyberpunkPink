@@ -102,7 +102,7 @@ const destWhy = computed(() => (props.ride.dest === null ? '上車時沒有選�
     <div class="maphd">
       <p class="h">{{ ride.line.name }}<small>{{ KIND_NAME[ride.line.kind] }}</small></p>
       <span class="grow" />
-      <Hint title="搭車">大眾運輸不是傳送：等車、上車、一站一站停。「坐到目的地」會一站一站坐，路上觸發了事件就停在那一站，到了目的地也停下來等你按「下車」。付帳戶的會留乘客紀錄，付現金的不留。</Hint>
+      <Hint title="搭車">大眾運輸不是瞬間傳送：要等車、上車、一站一站停。「坐到目的地」會一站一站坐；路上觸發事件時會停在那一站，到了目的地也會停下來，等你按「下車」。用帳戶付費會留下乘客紀錄，付現金不會。</Hint>
     </div>
     <p class="sub">{{ subline }}</p>
     <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="44" :label="`${grid.name}的格子圖`" data-ride-map @cell="onCell" @step="onStep" @enter="onEnter" />

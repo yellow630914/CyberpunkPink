@@ -57,7 +57,7 @@ const pct = (n: number): string => `${Math.round(n * 100)}%`
 <template>
   <div class="lobby">
     <section class="panel cut pad" data-session>
-      <p class="h">這一場<Hint title="一場拍賣">每週一場：目錄在預展開始時公布，預展一天，之後開槌。同一場只能進一次；離場的話剩下的拍品都不喊了。</Hint>
+      <p class="h">這一場<Hint title="一場拍賣">每週一場：目錄在預展開始時公布，預展一天，之後開槌。同一場只能進場一次；離場之後，剩下的拍品你就不能再參與。</Hint>
         <span v-if="stage" class="tag" :class="{ hot: stage.id === 'live' }" data-stage :data-stage-id="stage.id">{{ stage.name }}</span></p>
       <template v-if="session">
         <div class="kv"><span>開槌</span><b data-start>{{ e.auction.at(session.start) }}</b></div>
@@ -69,7 +69,7 @@ const pct = (n: number): string => `${Math.round(n * 100)}%`
     </section>
 
     <section class="panel cut pad" data-member>
-      <p class="h">會員<Hint title="會員">好感夠、或有人寫推薦函，才進得了場。被停權的話要等到恢復的那一天。不是會員也看得到目錄與預展。</Hint></p>
+      <p class="h">會員<Hint title="會員">好感夠高，或有人寫推薦函，才能進場。被停權時，要等到恢復的那一天。不是會員也看得到目錄與預展。</Hint></p>
       <div v-if="member.member" class="kv" data-is-member><span>你是會員</span><b>{{ member.via === 'ref' ? '靠推薦函' : '靠好感' }}</b></div>
       <template v-else>
         <div v-for="(b, i) in member.blocks" :key="i" class="blocking" data-member-block>{{ b }}</div>
@@ -86,7 +86,7 @@ const pct = (n: number): string => `${Math.round(n * 100)}%`
     </section>
 
     <section class="panel cut pad cat" data-catalog>
-      <p class="h">目錄<Hint title="預展與看貨">預展的時段裡，站在拍賣行裡可以看貨：零件與義體擲一次檢定（用你最高的那一項基本功），成功才知道是不是仿品或有瑕疵；失敗只知道看不出什麼。一件一次。藝術品、機密與契約沒有仿品的問題。價錢與成功率都是系統算的。</Hint></p>
+      <p class="h">目錄<Hint title="預展與看貨">預展期間，站在拍賣行裡可以看貨：零件與義體要擲一次檢定（用你最高的那一項基本功），成功才知道是不是仿品或有瑕疵；失敗只知道看不出什麼。每件限看一次。藝術品、機密與契約沒有仿品的問題。價錢與成功率由遊戲計算。</Hint></p>
       <div v-if="catalog && !catalog.open" class="empty-note" data-catalog-closed>目錄還沒有公布：{{ e.auction.at(catalog.at) }}公布。</div>
       <div v-else-if="!catalog" class="empty-note">沒有這一家拍賣行的目錄。</div>
       <template v-else>
@@ -115,7 +115,7 @@ const pct = (n: number): string => `${Math.round(n * 100)}%`
     </section>
 
     <section class="panel cut pad" data-enter>
-      <p class="h">進場<Hint title="進場">整場用現金晶片還是帳戶付款，進場時選好，不能中途換。武器寄存在門口；會場掃了義體，沒有登記。</Hint></p>
+      <p class="h">進場<Hint title="進場">整場要用現金晶片還是帳戶付款，進場時選好，不能中途換。武器要寄存在門口；會場會掃描義體，但不會登記。</Hint></p>
       <div class="chips" role="group" aria-label="付款">
         <button v-for="c in PAY_CHOICES" :key="c.pay" type="button" class="btn sm" :class="{ pri: pay === c.pay }" :aria-pressed="pay === c.pay" :data-pay="c.pay" @click="pay = c.pay">{{ c.name }}</button>
       </div>

@@ -441,7 +441,7 @@ const startRows = computed(() => {
         <!-- 世界 -->
         <template v-if="step === 'world'">
           <h2>世界</h2>
-          <p class="setgrp">世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開；玩家的包照順序疊在上面，後面的蓋前面的。不選包就是原本的流程，什麼都不會變。要做新的包，到世界編輯器。</Hint></p>
+          <p class="setgrp">世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開啟；玩家的包依順序疊在上面，後面的蓋掉前面的。不選包就是原本的流程，什麼都不會改變。要做新的包，請到世界編輯器。</Hint></p>
           <div class="packs" data-packs>
             <div class="prow" :class="{ on: worldKind === 'formal' }" data-pack-row="builtin-formal">
               <span class="pinfo">
@@ -476,7 +476,7 @@ const startRows = computed(() => {
           <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
           <WorldReport v-else-if="preview.report" :report="preview.report" :packs="chosenPacks" />
           <p class="k" data-formal-note>開局照出身來：出身給的衣物與建議的組合就是你一開始會有的。</p>
-          <p class="setgrp">快速開始<Hint>預設角色還沒做好，下面四張現在都是灰的、不能選。做好之後，每個出身會有兩個預設角色（一個偏戰鬥、一個偏非戰鬥），選了直接填好，最後一頁還能回頭改。現在請按「基本資料」自己建一個角色。</Hint></p>
+          <p class="setgrp">快速開始<Hint>預設角色還沒做好，下面四張現在都是灰的、不能選。做好之後，每個出身會有兩個預設角色（一個偏戰鬥、一個偏非戰鬥），選了就會直接填好，最後一頁還能回頭修改。現在請按「基本資料」自己建立一個角色。</Hint></p>
           <p class="k" data-quick-why>{{ QUICK_REASON }}</p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ eOrigins.find(o => o.id === q.origin)?.name ?? q.origin }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>
         </template>
@@ -484,9 +484,9 @@ const startRows = computed(() => {
         <!-- 內容篩選 -->
         <template v-else-if="step === 'filter'">
           <h2>內容篩選</h2>
-          <div class="lockline"><span class="lk">LOCK</span><b>所有角色皆為成年人。</b><Hint>這一條不能關。建角、匯入與世界編輯器都會擋下低於 18 的年齡。</Hint></div>
+          <div class="lockline"><span class="lk">LOCK</span><b>所有角色皆為成年人。</b><Hint>這一條不能關。建立角色、匯入與世界編輯器，都會擋下低於 18 的年齡。</Hint></div>
           <div class="lockline"><span class="lk">RULE</span><b>這是世界的固定規則，寫在 AI 工坊的任務提示詞裡，預設帶著，可以在 AI 工坊改。</b><Hint>只有年齡是底線：所有角色都是成年人。</Hint></div>
-          <p class="setgrp">題材<Hint>內容篩選排在建角之前，關掉的題材不會出現在建角的選項裡（生命軌跡的性經歷與潛在性癖、特質）。篩選跟著存檔走；開新局時預設是上一次的選擇。</Hint></p>
+          <p class="setgrp">題材<Hint>內容篩選排在建立角色之前，關掉的題材不會出現在建立角色的選項裡（生命軌跡的性經歷與潛在性癖、特質）。篩選會跟著存檔走；開新局時，預設是上一次的選擇。</Hint></p>
           <div class="grid2">
           <div v-for="r in FILTER_ROWS" :key="r.k" class="setrow">
             <span class="nm">{{ r.name }}<Hint :text="r.hint" /></span><span />
@@ -503,9 +503,9 @@ const startRows = computed(() => {
               <h4>身分</h4>
               <div class="form">
                 <label class="fld wide"><span>名字</span><span class="row"><input v-model="basic.name" class="inp" placeholder="你取的名字"><button type="button" class="btn sm" @click="randomName">隨機</button></span></label>
-                <label class="fld"><span>年齡<Hint>只收整數，低於 18 時「下一步」不能按。</Hint></span><input v-model="basic.age" class="inp" inputmode="numeric" aria-describedby="agewarn"></label>
+                <label class="fld"><span>年齡<Hint>只收整數；低於 18 時，「下一步」不能按。</Hint></span><input v-model="basic.age" class="inp" inputmode="numeric" aria-describedby="agewarn"></label>
                 <label class="fld">
-                  <span>性別<Hint>決定戰敗事件、成人事件與 NTR 分到哪些版本。現實的身體之後可以靠義體或生技改，內海的化身可以自由變化。</Hint></span>
+                  <span>性別<Hint>性別決定戰敗事件、成人事件與 NTR 會分到哪些版本。現實的身體之後可以靠義體或生技改，內海的化身可以自由變化。</Hint></span>
                   <select v-model="basic.gender" class="inp" data-gender><option v-for="o in GENDER_OPTIONS" :key="o.id" :value="o.id">{{ o.name }}</option></select>
                 </label>
                 <label v-for="[k, n] in ([['pronoun', '稱呼'], ['view', '敘事視角']] as const)" :key="k" class="fld">
@@ -542,7 +542,7 @@ const startRows = computed(() => {
               </div>
             </section>
             <section class="lgrp cut-sm bodyd" data-body>
-              <h4>身體<Hint>每個部位一列：大小或粗細、類型（look.body）、細節（刺青、繭、舊疤這類特徵，選填），「補充」按下去才展開自己寫的一句。下拉只列這個性別允許的（男性的胸只有「平」）；換性別時不在清單裡的選擇會改回預設並提醒。</Hint></h4>
+              <h4>身體<Hint>每個部位一列：大小或粗細、類型（look.body）、細節（刺青、繭、舊疤這類特徵，選填），按「補充」才會展開自己寫的一句。下拉選單只列出這個性別允許的選項（男性的胸只有「平」）；換性別時，不在清單裡的選擇會改回預設，並提醒你。</Hint></h4>
               <div v-for="grp in bodyGroups" :key="grp.part" class="brow" :data-body-part="grp.part">
                 <b class="bp">{{ grp.part }}</b>
                 <label v-for="f in grp.fields" :key="f.field" class="bfld" :for="`body-${f.field}`"><span>{{ f.name }}</span>
@@ -570,7 +570,7 @@ const startRows = computed(() => {
                   </label>
                 </div>
                 <div class="brow" data-private>
-                  <b class="bp">私處<Hint>成人內容。依性別顯示陰莖或陰部（扶他兩組）。所有角色都是成年人。</Hint></b>
+                  <b class="bp">私處<Hint>成人內容。依性別顯示陰莖或陰部（扶他兩組都顯示）。所有角色都是成年人。</Hint></b>
                   <label class="bfld"><span>細節</span>
                     <select :value="privPick.detail ?? ''" class="inp" @change="setPriv('detail', $event)" data-private-detail><option value="">{{ DETAIL_NONE }}</option><option v-for="o in derived.private.detail" :key="o" :value="o">{{ o }}</option></select>
                   </label>
@@ -582,7 +582,7 @@ const startRows = computed(() => {
               </template>
             </section>
             <section class="lgrp cut-sm derived" data-derived>
-              <h4>改造與風格<Hint>這三樣不在這裡選，由你身上真的有的東西推出來：外露的義體看第 6 步裝的義體與牌子，獸化看第 6 步裝的獸耳與尾巴（系也在那裡選），風格看第 9 步的穿著（加上出身白給的那一套日常服裝）。要改，回那兩步改。</Hint></h4>
+              <h4>改造與風格<Hint>這三樣不在這裡選，而是由你身上真的有的東西推出來：外露的義體看第 6 步裝的義體與牌子，獸化看第 6 步裝的獸耳與尾巴（系也在那裡選），風格看第 9 步的穿著（加上出身免費給的那一套日常服裝）。要修改，請回到那兩步。</Hint></h4>
               <div class="dl"><span class="k">外露的義體</span>
                 <p v-for="(t, i) in derived.cyber" :key="i">{{ t }}</p><p v-if="!derived.cyber.length" class="empty-note">看不出來：沒有裝看得見的義體。</p></div>
               <div class="dl"><span class="k">獸化</span>
@@ -595,7 +595,7 @@ const startRows = computed(() => {
           <div class="go left"><button type="button" class="btn sm" @click="randomLooks">外觀全部隨機</button></div>
           <div class="form mt">
             <label class="fld wide"><span>外觀補充（選用）</span><input v-model="basic.looks" class="inp" placeholder="例：左耳的顏色和右耳不一樣"></label>
-            <label class="fld wide"><span>背景（選用）<Hint>寫進給 AI 的角色資料裡。</Hint></span><textarea v-model="basic.background" class="inp" rows="3" /></label>
+            <label class="fld wide"><span>背景（選用）<Hint>這一欄會寫進給 AI 的角色資料裡。</Hint></span><textarea v-model="basic.background" class="inp" rows="3" /></label>
           </div>
           <div v-if="ageBlock(basic.age)" id="agewarn" class="blocking">{{ ageBlock(basic.age) }}</div>
         </template>
@@ -614,7 +614,7 @@ const startRows = computed(() => {
               <div class="kv"><span>開場就在名冊上</span><b>{{ origin.partner }}</b></div>
             </div>
             <div>
-              <label v-if="origin.id === 'corp'" class="fld"><span>原本那家企業<Hint>選的那一家決定好感給誰、買得到哪一家的橋。企業出身不帶債。</Hint></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
+              <label v-if="origin.id === 'corp'" class="fld"><span>原本那家企業<Hint>你選的那一家，決定好感會給誰，也決定你買得到哪一家的橋。企業出身不帶債。</Hint></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
               <label v-else class="fld"><span>好感 25 的勢力<template v-if="ov.favor.length > 1">（選一）</template></span><select v-model="favor" class="inp"><option v-for="f in ov.favor" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
               <div v-if="origin.kitFree.length" class="kv" data-origin-kit-free><span>出身白給</span><b>{{ origin.kitFree.join('、') }}</b></div>
               <div v-if="origin.startFurniture.length" class="kv" data-origin-start-furniture><span>家裡一開始就有</span><b>{{ origin.startFurniture.join('、') }}</b></div>
@@ -626,7 +626,7 @@ const startRows = computed(() => {
         <!-- 3 屬性 -->
         <template v-else-if="step === 3">
           <h2>屬性</h2>
-          <p class="setgrp">把 {{ lim.attrArray.join('、') }} 分到六項，再加 {{ lim.attrFree }} 點<Hint>每項一個下拉，選過的數字從其他下拉消失。分完以後用 ± 調：加一點花一點自由點數（單項最高 {{ lim.attrMax }}）；也可以把任何一項往下壓，最低 {{ lim.attrMin }}（調整值 {{ fmtMod(attrMod(lim.attrMin)) }}），每壓一點多一點自由點數拿去加別的。調整值是（屬性 − 10）÷ 2，無條件捨去。屬性之後不能用歷練點升。</Hint></p>
+          <p class="setgrp">把 {{ lim.attrArray.join('、') }} 分到六項，再加 {{ lim.attrFree }} 點<Hint>每項一個下拉選單，選過的數字會從其他下拉選單消失。分完之後用 ± 調整：加一點要花一點自由點數（單項最高 {{ lim.attrMax }}）；也可以把任何一項往下壓，最低 {{ lim.attrMin }}（調整值 {{ fmtMod(attrMod(lim.attrMin)) }}），每壓一點就多一點自由點數，可以拿去加別的項目。調整值是（屬性 − 10）÷ 2，無條件捨去。屬性之後不能用歷練點升級。</Hint></p>
           <div class="attrs">
             <div v-for="at in eAttrs" :key="at.id" class="at cut-sm" :class="{ neg: attrs[at.id as AttrId] !== undefined && attrMod(totals[at.id as AttrId]) < 0 }">
               <span class="an">{{ at.name }}</span>
@@ -641,7 +641,7 @@ const startRows = computed(() => {
               <span class="tot mono">{{ attrs[at.id as AttrId] !== undefined ? totals[at.id as AttrId] : '—' }}<small v-if="attrs[at.id as AttrId] !== undefined" class="mod" :class="{ neg: attrMod(totals[at.id as AttrId]) < 0 }">{{ fmtMod(attrMod(totals[at.id as AttrId])) }}</small></span>
             </div>
           </div>
-          <div class="kv"><span>自由點數<Hint>基本 {{ lim.attrFree }} 點，加上壓下去的 {{ budget.lowered }} 點。</Hint></span><b>剩 {{ freeLeft }}／{{ budget.total }}</b></div>
+          <div class="kv"><span>自由點數<Hint>基本 {{ lim.attrFree }} 點，加上壓下去換來的 {{ budget.lowered }} 點。</Hint></span><b>剩 {{ freeLeft }}／{{ budget.total }}</b></div>
           <div v-if="block" class="blocking">{{ block }}</div>
         </template>
 
@@ -652,7 +652,7 @@ const startRows = computed(() => {
             <KnobRow k="startSkillPoints" :over="skillsOver" />
             <KnobRow k="startSkillMax" />
           </div>
-          <p class="setgrp">單項最高 {{ lim.skillMax }} 級<Hint>一點一級；出身另外給一項 +1（可以到 {{ lim.skillMax + 1 }}）。這兩個數字就在上面調。</Hint></p>
+          <p class="setgrp">單項最高 {{ lim.skillMax }} 級<Hint>一點一級；出身另外給一項 +1（最高可以到 {{ lim.skillMax + 1 }}）。這兩個數字就在上面調整。</Hint></p>
           <div class="basics">
             <div v-for="b in eSkills" :key="b.id" class="brow">
               <span class="bn">{{ b.name }}<small>{{ attrName(b.attr) }}</small></span>
@@ -689,7 +689,7 @@ const startRows = computed(() => {
         <template v-else>
           <h2>難度與存檔規則</h2>
           <RuleFields compact />
-          <p class="setgrp">起始數字<Hint>這些數字在各自的步驟調（基本功第 4 步、義體第 6 步、特質第 7 步、技能第 8 步、錢第 9 步）；這裡只列系統實際收到的值，改過的標出來。</Hint></p>
+          <p class="setgrp">起始數字<Hint>這些數字要在各自的步驟調整（基本功第 4 步、義體第 6 步、特質第 7 步、技能第 8 步、錢第 9 步）；這裡只列出遊戲實際收到的值，改過的會標出來。</Hint></p>
           <div class="grid2" data-start-summary>
             <div v-for="r in startRows" :key="r.key" class="kv" :class="{ chg: r.changed }" :data-sum-row="r.key"><span>{{ r.name }}</span><b>{{ r.now }}<span v-if="r.changed" class="tag hot" data-sum-changed>改過</span><small class="kdef">　預設 {{ r.def }}</small></b></div>
           </div>
@@ -738,7 +738,7 @@ const startRows = computed(() => {
         <div class="kv"><span>特質點</span><b>剩 {{ tr.left }}</b></div>
         <div class="kv"><span>歷練點</span><b>剩 {{ summary.xp.left }}</b></div>
         <div class="kv"><span>裝備點數</span><b>剩 {{ summary.gear.left }}</b></div>
-        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換的，一半放現金晶片、一半放帳戶；進遊戲時手上就是這兩個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money.cash" /></b></div>
+        <div class="kv" data-sum-money><span>開局的現金<Hint>基本現金，加上沒花完的義體點數與裝備點數換成的錢；其中一半放現金晶片、一半放帳戶。進遊戲時，你手上就是這兩個數字。各項的拆解在第 6、9 步與最後一步。</Hint></span><b><MoneyTag kind="cash" :amount="money.cash" /></b></div>
         <div class="kv" data-sum-cred><span>開局的帳戶</span><b><MoneyTag kind="acc" :amount="money.cred" /></b></div>
       </aside>
     </div>

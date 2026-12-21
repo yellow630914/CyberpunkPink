@@ -111,7 +111,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
           <GradeBadge :grade="gradeOf(b.grade)" />
         </button>
         <template v-if="licences.length">
-          <p class="h mt">背包裡的授權書<Hint title="授權書">用掉一張就學會它教的設計圖，之後這張圖永遠會做。</Hint></p>
+          <p class="h mt">背包裡的授權書<Hint title="授權書">用掉一張，就學會它教的設計圖，之後這張圖永遠會做。</Hint></p>
           <div v-for="l in licences" :key="l.stack.id + (l.stack.data?.uid ?? '')" class="lrow lic" :data-licence="l.stack.id">
             <span class="grow"><b>{{ l.name }}</b><small>教：{{ l.bp }}{{ l.known ? '（已經會了）' : '' }}</small></span>
             <ReasonButton sm :reason="eng.craft.learnBlock({ item: l.stack.id, ...uidArg(l.stack) })" data-learn @go="learn(l)">學會</ReasonButton>
@@ -159,7 +159,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
 
       <!-- 零件 -->
       <aside class="panel cut pad parts" data-parts-col>
-        <p class="h">零件・{{ slot?.name ?? '' }}<Hint title="零件清單">背包裡的每一個零件。放不進這個槽的灰掉，原因是系統寫的（類型、材質、等級、挑剔的設計圖）；比設計圖高一級的可以硬塞（超規），難度會升高。</Hint></p>
+        <p class="h">零件・{{ slot?.name ?? '' }}<Hint title="零件清單">列出背包裡的每一個零件。放不進這個槽的變灰，原因會寫出來（類型、材質、等級、挑剔的設計圖）；比設計圖高一級的可以硬塞（超規），難度會升高。</Hint></p>
         <PartList v-if="slot && bpId" :blueprint="bpId" :type="slot.type" :picked="pickedKeys" :stock="preview?.stock" @pick="put" />
         <div v-else class="empty-note">先選一個槽。</div>
       </aside>
@@ -176,15 +176,15 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
               <span v-for="(v, k) in preview.result.affinity" :key="k" class="tag" :data-affinity="k">{{ AFFINITY_NAME[k] ?? k }}親和 {{ v > 0 ? `+${v}` : v }}</span>
             </div>
             <div class="kv"><span>等級</span><b data-grade>{{ ['', 'I', 'II', 'III', 'IV', 'V'][preview.result.grade] }}</b></div>
-            <div class="kv"><span>合法性<Hint>看設計圖與每個零件裡最嚴的；全生體一律自由。</Hint></span><b data-legal :class="{ 'warn-t': preview.result.legal !== 'free' }">{{ legalName(preview.result.legal) }}</b></div>
-            <div class="kv"><span>價錢<Hint>目錄價：零件合計乘上組裝的加成，原廠照精工算，自己動手要看擲出來的品質。</Hint></span><b data-price><MoneyTag kind="acc" :amount="preview.result.price" /></b></div>
+            <div class="kv"><span>合法性<Hint>取設計圖與每個零件中最嚴格的要求；全生體一律自由。</Hint></span><b data-legal :class="{ 'warn-t': preview.result.legal !== 'free' }">{{ legalName(preview.result.legal) }}</b></div>
+            <div class="kv"><span>價錢<Hint>目錄價：零件合計乘上組裝的加成；原廠照精工計算，自己動手要看擲出來的品質。</Hint></span><b data-price><MoneyTag kind="acc" :amount="preview.result.price" /></b></div>
             <div class="kv"><span>重量</span><b data-weight>{{ weightText(preview.result.weight) }}</b></div>
             <div class="kv"><span>牌子</span><b data-brands>{{ preview.result.brands.length }} 個{{ preview.result.fullSet ? '・原廠全套' : '' }}</b></div>
             <div v-if="preview.result.seams > 0" class="kv"><span>機械接生體的接面</span><b data-seams>{{ preview.result.seams }}</b></div>
             <div v-if="preview.result.overspec > 0" class="kv"><span>超規的零件</span><b class="warn-t" data-overspec>{{ preview.result.overspec }} 件</b></div>
-            <div v-if="preview.result.sink" class="kv"><span>沉溺成本<Hint>設計圖的成本加零件與怪癖給的；裝上身體時才付。</Hint></span><b data-sink>{{ preview.result.sink.total }}（設計圖 {{ preview.result.sink.base }}{{ preview.result.sink.parts ? `，零件 ${preview.result.sink.parts > 0 ? '+' : ''}${preview.result.sink.parts}` : '' }}）</b></div>
+            <div v-if="preview.result.sink" class="kv"><span>沉溺成本<Hint>設計圖的成本，加上零件與怪癖給的成本；裝上身體時才付。</Hint></span><b data-sink>{{ preview.result.sink.total }}（設計圖 {{ preview.result.sink.base }}{{ preview.result.sink.parts ? `，零件 ${preview.result.sink.parts > 0 ? '+' : ''}${preview.result.sink.parts}` : '' }}）</b></div>
             <div class="kv"><span>預期的品質</span><b data-quality>{{ preview.result.quality ? QUALITY_NAME[preview.result.quality] : '看檢定' }}</b></div>
-            <div v-if="preview.result.polishable.length" class="kv"><span>精工加在<Hint title="精工">大成功才會用到：你指定的那一項數值 +1；不選就加成品合計最高的那一項。</Hint></span>
+            <div v-if="preview.result.polishable.length" class="kv"><span>精工加在<Hint title="精工">只有大成功才會用到：你指定的那一項數值 +1；不選的話，就加在成品合計最高的那一項。</Hint></span>
               <b><select v-model="polish" class="sel" aria-label="精工的項目" data-polish><option value="">自動（最高的那一項）</option><option v-for="l in preview.result.polishable" :key="l" :value="l">{{ statName(l) }}</option></select></b></div>
           </template>
           <div v-else class="empty-note" data-no-result>放進零件才看得到成品的數字。</div>
@@ -194,7 +194,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
           <CrewPicker v-model="byId" />
           <MakerPicker v-model="makerId" :options="makers" />
           <template v-if="preview.difficulty">
-            <div class="kv"><span>難度<Hint title="難度的每一項">設計圖等級的標準 DC，加牌子數、機械接生體的接面、超規、橋與難度偏移。數字都是系統算的。</Hint></span><b class="mono" data-dc>DC {{ preview.difficulty.total }}</b></div>
+            <div class="kv"><span>難度<Hint title="難度的每一項">設計圖等級的標準 DC，加上牌子數、機械接生體的接面、超規、橋與難度偏移。數字由遊戲計算。</Hint></span><b class="mono" data-dc>DC {{ preview.difficulty.total }}</b></div>
             <div v-for="l in preview.difficulty.lines" :key="l.id" class="kv sub" :data-diff="l.id"><span>{{ l.label }}</span><b class="mono">{{ l.value > 0 && l.id !== 'grade' ? `+${l.value}` : l.value }}</b></div>
           </template>
           <template v-if="preview.check">

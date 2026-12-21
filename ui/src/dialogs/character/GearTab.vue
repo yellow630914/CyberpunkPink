@@ -122,7 +122,7 @@ function setCoat(coat: 'open' | 'closed') {
         </div>
       </template>
       <DressPanel v-if="dress && (dress.locks.length || dress.stash.length)" class="mt" />
-      <p class="h">快取格 <span data-quick-count>{{ quickUsed }}／{{ cap }}</span><Hint title="快取格">戰鬥中只能用這裡的道具（1 點行動點）。一格放一件小東西；快取格只是記著要帶哪些，東西還在背包裡算。</Hint></p>
+      <p class="h">快取格 <span data-quick-count>{{ quickUsed }}／{{ cap }}</span><Hint title="快取格">戰鬥中只能使用這裡的道具（每次用 1 點行動點）。一格放一件小東西；快取格只是記下要帶哪些，東西本身仍在背包裡。</Hint></p>
       <div class="eqgrid" data-group="quick">
         <ItemSlot v-for="q in quick" :key="q.index" :item="q.item" slot-icon="ic-consumable" label="快取" show-name size="sm" :selected="sel?.kind === 'quick' && sel.index === q.index" :data-quick="q.index" @select="sel = { kind: 'quick', index: q.index }" />
       </div>
@@ -185,7 +185,7 @@ function setCoat(coat: 'open' | 'closed') {
       <div v-else class="empty-note">點一格看裡面的東西，或從背包換上別的。</div>
 
       <hr class="hr">
-      <p class="h">外套<Hint title="外套">扣上時蓋住護甲、上身與內衣，藏匿量也會變。</Hint></p>
+      <p class="h">外套<Hint title="外套">外套扣上時，會蓋住護甲、上身衣物與內衣，藏匿量也會跟著改變。</Hint></p>
       <div class="seg" role="group" aria-label="外套">
         <button type="button" :class="{ on: gear.coat === 'open' }" data-coat="open" @click="setCoat('open')">敞開</button>
         <button type="button" :class="{ on: gear.coat === 'closed' }" data-coat="closed" @click="setCoat('closed')">扣上</button>
@@ -193,14 +193,14 @@ function setCoat(coat: 'open' | 'closed') {
       <div class="kv"><span>護甲</span><b data-armor>{{ armor }}</b></div>
       <div v-if="armorParts.extra > 0" class="kv" data-protect-split><span>其中</span><b>衣物 {{ armorParts.worn }}・義體等 +{{ armorParts.extra }}</b></div>
       <template v-if="look2">
-        <div class="kv"><span>曝露度<Hint title="曝露度">別人看到的露出程度，0～3：看得到的那幾件衣服決定，外套扣上時上身算 0。</Hint></span><b data-exposure>{{ look2.exposure }}／3・{{ EXPOSURE_NAME[look2.exposure] ?? '' }}</b></div>
-        <div class="kv"><span>風格<Hint title="風格">看得到的每一件的風格值合計；看得到的有風格的衣物 {{ look2.unifiedMin }} 件以上都是同一種，風格值再 +{{ look2.unifiedBonus }}。</Hint></span><b data-style><template v-if="look2.main">{{ look2.mainName }}{{ look2.unified ? '・一致' : '・不一致' }}・風格值 {{ look2.styleValue }}</template><template v-else>沒有主要的風格・風格值 {{ look2.styleValue }}</template></b></div>
-        <div class="kv"><span>重量<Hint title="重量">身上穿的、帶的、戴的與快取格的重量合計；超過上限就超重：迴避下降、潛行下降、換位多花行動點。</Hint></span><b data-weight :class="{ 'warn-t': look2.over }">{{ weightText(look2.load) }}／{{ weightText(look2.cap) }}<template v-if="look2.over">・超重</template></b></div>
+        <div class="kv"><span>曝露度<Hint title="曝露度">別人看到你的露出程度，範圍 0～3，由看得到的那幾件衣服決定；外套扣上時，上身算 0。</Hint></span><b data-exposure>{{ look2.exposure }}／3・{{ EXPOSURE_NAME[look2.exposure] ?? '' }}</b></div>
+        <div class="kv"><span>風格<Hint title="風格">看得到的每一件衣物的風格值加總。看得到的有風格的衣物中，有 {{ look2.unifiedMin }} 件以上屬於同一種風格時，風格值再 +{{ look2.unifiedBonus }}。</Hint></span><b data-style><template v-if="look2.main">{{ look2.mainName }}{{ look2.unified ? '・一致' : '・不一致' }}・風格值 {{ look2.styleValue }}</template><template v-else>沒有主要的風格・風格值 {{ look2.styleValue }}</template></b></div>
+        <div class="kv"><span>重量<Hint title="重量">身上穿的、帶的、戴的與快取格的重量加總。超過上限就是超重：迴避下降、潛行下降，換位置要多花行動點。</Hint></span><b data-weight :class="{ 'warn-t': look2.over }">{{ weightText(look2.load) }}／{{ weightText(look2.cap) }}<template v-if="look2.over">・超重</template></b></div>
       </template>
       <div class="kv"><span>藏匿量</span><b data-conceal>{{ conceal.capacity }}</b></div>
       <div class="kv"><span>藏著</span><b data-hidden>{{ conceal.hidden.length ? conceal.hidden.map(nameOfUid).join('、') : '沒有' }}</b></div>
       <div class="kv"><span>露出來</span><b data-shown :class="{ 'warn-t': conceal.shown.length }">{{ conceal.shown.length ? conceal.shown.map(nameOfUid).join('、') : '沒有' }}</b></div>
-      <p class="h mt">被掃到時<Hint title="掃描強度">強度 1 只掃得到大小 2 以上的；2 以上全部掃。生體件與防掃描的零件掃不到。</Hint></p>
+      <p class="h mt">被掃到時<Hint title="掃描強度">掃描強度 1 只掃得到大小 2 以上的物品；強度 2 以上全部掃得到。生體件與防掃描的零件掃不到。</Hint></p>
       <div class="seg" role="group" aria-label="掃描強度">
         <button v-for="n in STRENGTHS" :key="n" type="button" :class="{ on: strength === n }" :data-strength="n" @click="strength = n">強度 {{ n }}</button>
       </div>

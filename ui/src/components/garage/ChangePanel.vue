@@ -34,7 +34,7 @@ const rebootWhy = computed(() => e.garage.rebootBlock(id.value))
 
 <template>
   <section class="panel cut pad stack" data-change-panel>
-    <p class="h">放在哪<Hint>背在身上的機甲摺起來佔機師的主武器格。整備坑的領走、車庫與載具的放進與帶出都在這裡；灰掉的按鈕寫原因。</Hint></p>
+    <p class="h">放在哪<Hint>背在身上的機甲摺起來，會佔機師的主武器格。整備坑的領走，以及車庫與載具的放進與帶出，都在這裡操作；變灰的按鈕會寫出原因。</Hint></p>
     <div class="go left">
       <ReasonButton v-for="m in view.moves" :key="m.to" sm :reason="m.block" :data-move="m.to" @go="say(e.garage.move(id, m.to))">{{ m.name }}</ReasonButton>
       <ReasonButton sm :reason="takeWhy" data-take @go="say(e.garage.take(id))">在整備坑領走</ReasonButton>
@@ -44,12 +44,12 @@ const rebootWhy = computed(() => e.garage.rebootBlock(id.value))
     <p v-if="view.where === 'seized'" class="t-fine warn-t" data-seized>{{ view.seized?.text }}：拿不到，也不收整備費。</p>
 
     <template v-if="view.echo">
-      <p class="h">重啟核心<Hint>殘骸的核心還有回收者的殘響：同步檢定成功才能拿掉，失敗隔天再試。殘響還在時啟動要擲一次。</Hint></p>
+      <p class="h">重啟核心<Hint>殘骸的核心還留著回收者的殘響：同步檢定成功才能拿掉，失敗要隔天再試。殘響還在時啟動，要擲一次。</Hint></p>
       <ReasonButton sm pri :reason="rebootWhy" data-reboot @go="say(e.garage.reboot(id))">重啟核心</ReasonButton>
       <p v-if="rebootWhy" class="t-fine">{{ rebootWhy }}</p>
     </template>
 
-    <p class="h">升級骨架<Hint>同系列往上一級：下一級的骨架價 × 3 加三件零件；升上去之後要有對應的同步才開得動。</Hint></p>
+    <p class="h">升級骨架<Hint>升到同系列的上一級：價格是下一級骨架價 × 3，再加三件零件；升上去之後，要有對應的同步值才開得動。</Hint></p>
     <template v-if="up">
       <p class="t-fine" data-upgrade-to>{{ withoutGradeMark(up.from.name, up.from.grade) }} {{ gradeName(up.from.grade) }} → {{ withoutGradeMark(up.to.name, up.to.grade) }} {{ gradeName(up.to.grade) }}（骨架耐久 {{ up.to.durability }}），要同步 {{ up.sync_need }} 級。</p>
       <div class="grid2" style="--col-min: 140px">
@@ -60,7 +60,7 @@ const rebootWhy = computed(() => e.garage.rebootBlock(id.value))
     </template>
     <p v-else class="t-fine" data-upgrade-none>這個系列沒有更高的一級了。</p>
 
-    <p class="h">換骨架<Hint>核心接到另一副骨架：舊的照骨架價的一半賣回，新的照骨架價買；機師擲同步，失敗那一天不能再試；成功之後新骨架是損毀的要大修。獨特機甲不能換。</Hint></p>
+    <p class="h">換骨架<Hint>把核心接到另一副骨架上：舊的按骨架價的一半賣回，新的按骨架價購買；機師要擲同步，失敗的那一天不能再試；成功之後，新骨架是損毀狀態，需要大修。獨特機甲不能換。</Hint></p>
     <button type="button" class="btn sm ghost" data-reframe-toggle @click="framing = !framing">{{ framing ? '收起' : '看可以換的骨架' }}</button>
     <div v-for="f in frames" :key="f.to.id" class="lrow" :data-reframe="f.to.id">
       <span class="grow"><b>{{ withoutGradeMark(f.to.name, f.to.grade) }} {{ gradeName(f.to.grade) }}</b><small>買 {{ f.buy }}・賣回 {{ f.sell }}・實付 {{ f.net }}・同步 DC {{ f.dc }}{{ f.chance === null ? '' : `・${Math.round(f.chance * 100)}%` }}</small></span>

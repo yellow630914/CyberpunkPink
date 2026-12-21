@@ -60,7 +60,7 @@ function accepted(jobId: string) { open(jobId) }
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="中間人的店" :sub="fixerSub" size="xl">
-    <template #header><Hint title="中間人">中間人賣的是信任：保證雇主付錢、保證做事的人不亂說。每個中間人有自己的地盤、門路、後台與脾氣。信譽越高，肯見你的中間人越多；信譽不夠的委託變淡並寫門檻。</Hint></template>
+    <template #header><Hint title="中間人">中間人賣的是信任：保證雇主付錢，也保證做事的人不亂說。每個中間人有自己的地盤、門路、後台與脾氣。信譽越高，肯見你的中間人越多；信譽不夠的委託會變淡，並寫出門檻。</Hint></template>
     <div class="fx" :class="{ 'under-intro': e.quest.intro() !== null }">
       <TakePanel v-if="fixerId" :fixer-id="fixerId" @accepted="accepted" @leave="ui.closeAll()" />
       <div class="fx2">
@@ -73,7 +73,7 @@ function accepted(jobId: string) { open(jobId) }
           </button>
         </section>
         <section class="panel cut pad" data-favors>
-          <p class="h">人情<Hint>欠你的（金色）與你欠的（橘色）。用掉一個是系統的人情帳（不能用的寫原因）；你欠的在「關係」答應或回絕。</Hint></p>
+          <p class="h">人情<Hint>金色是別人欠你的，橘色是你欠別人的。可以用掉別人欠你的人情（不能用時會寫出原因）；你欠別人的，要到「關係」裡答應或回絕。</Hint></p>
           <div v-if="!owedToYou.length && !youOwe.length" class="empty-note">沒有人情往來。</div>
           <div v-for="o in owedToYou" :key="o.id" class="fav" :data-favor="o.id">
             <span class="grow"><b>{{ o.whoName }}</b><small>欠你・{{ o.size }}<template v-if="o.note">・{{ o.note }}</template></small></span>

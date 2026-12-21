@@ -11,7 +11,7 @@ defineProps<{ circles: CircleRec[]; nameOf: (id: string) => string; ratingOf: (f
 
 <template>
   <section v-if="circles.length > 0" class="panel cut pad circles" data-circles>
-    <p class="h">別的圈<Hint>不展開的圈在旁邊一起算：每回合一個契合與感載，一行字說他們現在怎麼樣。主角可以花行動點換過去，或把那一圈的一個人叫過來。</Hint></p>
+    <p class="h">別的圈<Hint>沒有展開的圈子會一起計算：每回合各算一個契合與感載，並用一行字描述他們現在的狀況。主角可以花行動點換到那一圈，或把那一圈的一個人叫過來。</Hint></p>
     <div v-for="c in circles" :key="c.id" class="ci" :data-circle="c.id">
       <b>{{ c.people.map(nameOf).join('、') }}</b>
       <span class="mono">契合 {{ c.fit }}・{{ ratingOf(c.fit) }}</span>

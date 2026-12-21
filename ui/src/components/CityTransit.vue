@@ -86,7 +86,7 @@ const taxiOpen = ref(false)
     <p v-if="!net" class="empty-note" data-net-missing>路網還沒有接上引擎，這一頁暫時沒有內容。</p>
     <template v-else>
       <section class="panel cut pad route" data-route>
-        <p class="h">查路線<Hint title="查路線">選起點與終點，或直接點下面線別卡上的站（第一下是起點，第二下是終點）。搭哪幾條線、換車、走路、幾分鐘、車資都是引擎算的最快走法；停駛的線不搭。</Hint></p>
+        <p class="h">查路線<Hint title="查路線">選起點與終點，或直接點下面各線卡片上的站（第一下是起點，第二下是終點）。遊戲會算出最快的走法，包括搭哪幾條線、換車、走路、幾分鐘與車資；停駛的線不搭。</Hint></p>
         <div class="pick">
           <label>從<select v-model="from" data-route-from><option value="">選起點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>
           <label>到<select v-model="to" data-route-to><option value="">選終點</option><option v-for="s in net.stations" :key="s.key" :value="s.key">{{ stationLabel(s) }}</option></select></label>

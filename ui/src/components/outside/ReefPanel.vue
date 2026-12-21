@@ -36,7 +36,7 @@ async function choose(choice: 'pay' | 'give_item' | 'fight', item?: string) {
       <span class="tag" data-leg-dc>每一段 DC {{ p.dc }}</span>
       <span class="tag">{{ p.grade }} 級</span>
       <span v-if="p.back && p.big > 0" class="tag warn" data-leg-big>身上有 {{ p.big }} 件大件</span>
-      <Hint title="暗礁的通路">每一段擲一次：介面、潛行或意志，挑隊伍裡的一個人擲，另一個人可以協助（選了協助的人，成功率會變成有人協助時的值）。沒過去的話水道裡會出事，處理完照樣過去。</Hint>
+      <Hint title="暗礁的通路">每一段要擲一次：介面、潛行或意志，從隊伍裡挑一個人擲，另一個人可以協助（選了協助的人，成功率會變成有人協助時的值）。沒過的話，水道裡會出事，處理完照樣能過去。</Hint>
     </div>
     <p v-if="p.back && p.big > 0" class="note" data-back-note>回程帶著大件的東西，水道要多費一點力氣。</p>
 

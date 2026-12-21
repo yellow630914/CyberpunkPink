@@ -79,7 +79,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
       </template>
     </template>
     <template v-if="skipped.length">
-      <p class="h gh" data-journal-skipped>先放著的<Hint>你選過「現在不管」的事。想開的時候按「現在開」，會跳出和當初一樣的開頭。</Hint></p>
+      <p class="h gh" data-journal-skipped>先放著的<Hint>你選過「現在不管」的事會放在這裡。想開始時按「現在開」，就會跳出和當初一樣的開頭。</Hint></p>
       <article v-for="s in skipped" :key="s.quest" class="qcard skipped" data-journal-skip :data-quest="s.quest">
         <header><b>{{ tidyTitle(s.title) }}</b><span v-if="s.block" class="tag warn" data-skip-why>{{ s.block }}</span></header>
         <div><ReasonButton sm :reason="s.block" data-skip-reopen @go="reopen(s.quest)">現在開</ReasonButton></div>

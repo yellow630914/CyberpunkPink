@@ -64,7 +64,7 @@ const probs = (path: string) => ed.problemsAt(path)
 <template>
   <div class="nl" data-npc-life-form>
     <section class="blk" data-nl-who>
-      <h4>誰會擲這一列<Hint>沒寫是所有會過自己日子的人。可以指定 NPC 的 id，也可以寫身分類（跑者、市民、工作人員）；多個是任一個符合就擲。誰實際擲得到看右欄「誰會擲」。</Hint></h4>
+      <h4>誰會擲這一列<Hint>沒填就是所有會過自己日子的人。可以指定 NPC 的 id，也可以寫身分類（跑者、市民、工作人員）；填多個時，符合任一個就擲。實際擲得到的人，請看右欄「誰會擲」。</Hint></h4>
       <datalist id="dl-nl-npc"><option v-for="id in npcIds" :key="id" :value="id" /></datalist>
       <div v-if="!whoRows.length" class="empty-note" data-who-all>沒寫：所有人。</div>
       <div v-for="(w, i) in whoRows" :key="i" class="who" data-who-row>
@@ -81,7 +81,7 @@ const probs = (path: string) => ed.problemsAt(path)
     </section>
 
     <section class="blk" data-nl-p>
-      <h4>機率<Hint>每次擲這一列的機率。固定的是 0～1 的數字；算式是「底，加上某個值每幾點加多少」。數字欄目前唯讀，能不能改以引擎的檢查為準。</Hint></h4>
+      <h4>機率<Hint>每次擲這一列的機率。固定值是 0～1 的數字；算式是「底數，加上某個值每幾點加多少」。數字欄目前唯讀；能不能改，以檢查結果為準。</Hint></h4>
       <div class="prow">
         <select class="inp" :disabled="ro" :value="pIsFormula ? 'formula' : 'fixed'" aria-label="機率的寫法" data-p-mode @change="setPMode(($event.target as HTMLSelectElement).value as 'fixed' | 'formula')">
           <option value="fixed">固定機率</option>

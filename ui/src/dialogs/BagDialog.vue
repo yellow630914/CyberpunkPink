@@ -166,14 +166,14 @@ function doQuick() {
           <ItemSlot v-for="e in mine" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" @select="selKey = e.rowId" />
         </div>
         <template v-if="theirs.length">
-          <p class="by-h" data-partner-items>夥伴身上的<Hint title="夥伴身上的">名冊上的人穿著、帶著的東西也記在你的背包裡。要換掉或拿回來，到名冊請她們脫下；點一件看是誰穿著。</Hint></p>
+          <p class="by-h" data-partner-items>夥伴身上的<Hint title="夥伴身上的">名冊上的人穿著、帶著的東西，也記在你的背包裡。要換掉或拿回來，到名冊請她們脫下；點一件可以看是誰穿著。</Hint></p>
           <div class="items" data-partner-list>
             <ItemSlot v-for="e in theirs" :key="e.rowId" :item="e.slotItem" :qty="e.qty" show-name size="lg" :selected="sel?.rowId === e.rowId" :dye="e.crafted ? dyeOfColors(eng.dye.colorsOf(e.key)) : null" :data-key="e.key" :data-partner-item="(wearers.get(e.what ?? '') ?? []).join('、')" @select="selKey = e.rowId" />
           </div>
         </template>
         <div class="legendg">
           <span v-for="n in [1, 2, 3, 4, 5] as const" :key="n"><i :style="{ borderColor: `var(--g${n})` }" />{{ GRADE_LABEL[n] }}</span>
-          <Hint title="等級色">物品的邊框、名字與等級標用等級的顏色：I {{ GRADE_COLOR_NAME[1] }}、II {{ GRADE_COLOR_NAME[2] }}、III {{ GRADE_COLOR_NAME[3] }}、IV {{ GRADE_COLOR_NAME[4] }}、V {{ GRADE_COLOR_NAME[5] }}。等級色只用在物品上，金色的 IV 級不代表錢。</Hint>
+          <Hint title="等級色">物品的邊框、名字與等級標，會用等級對應的顏色：I {{ GRADE_COLOR_NAME[1] }}、II {{ GRADE_COLOR_NAME[2] }}、III {{ GRADE_COLOR_NAME[3] }}、IV {{ GRADE_COLOR_NAME[4] }}、V {{ GRADE_COLOR_NAME[5] }}。等級色只用在物品上，金色的 IV 級不代表錢。</Hint>
         </div>
         <PendingParts v-if="eng.unreg.pending().length" class="mt" data-bag-pending />
         <DepotPanel v-if="!eng.home.depot().empty" class="mt" data-bag-depot />
@@ -199,7 +199,7 @@ function doQuick() {
           <div class="kv" data-product-bp><span>設計圖</span><b>{{ product.info.bp.name }}・{{ brandName(product.info.bp.brand) }}</b></div>
           <div class="kv"><span>品質</span><b data-quality>{{ QUALITY_NAME[String(sel.stack.data?.quality ?? 'standard')] ?? '標準' }}</b></div>
           <div class="kv"><span>狀態</span><b data-state>{{ STATE_NAME[String(sel.stack.data?.state ?? 'new')] ?? '全新' }}</b></div>
-          <div class="kv"><span>參考價<Hint>系統的目錄價，不是哪一個錢包的錢：買的時候照店家的價與今天的優惠，賣給店家時照店家的收購比例，所以和實付的數字不一定一樣。</Hint></span><b data-price class="mono">{{ fmt(product.price) }}</b></div>
+          <div class="kv"><span>參考價<Hint>這是目錄價，不是哪一個錢包裡的錢：買的時候依店家的價與今天的優惠，賣給店家時依店家的收購比例，所以和實際付的數字不一定一樣。</Hint></span><b data-price class="mono">{{ fmt(product.price) }}</b></div>
           <div class="kv"><span>重量</span><b>{{ weightText(product.info.weight) }}</b></div>
           <div class="kv"><span>合法性</span><b>{{ legalName(product.info.legal) }}</b></div>
           <div v-if="statLines(product.info.stats).length" class="chips mt"><span v-for="l in statLines(product.info.stats)" :key="l.key" class="tag" :data-stat="l.key">{{ l.name }} {{ l.text }}</span></div>
@@ -222,7 +222,7 @@ function doQuick() {
           <div v-for="l in constructLines(construct, archetypeName)" :key="l[0]" class="kv" data-construct-row><span>{{ l[0] }}</span><b>{{ l[1] }}</b></div>
         </template>
         <div v-else-if="licence" class="kv" data-licence><span>授權書</span><b>教：{{ licence.name }}{{ licence.known ? '（已經會了）' : '' }}</b></div>
-        <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（系統算的：設計圖的基礎加纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
+        <div v-if="product && sel.category === 'armor'" class="kv" data-protect><span>護甲<Hint>這一件現在的護甲值（設計圖的基礎值，加上纖維與板材）。</Hint></span><b>{{ Math.floor(eng.gear.armorOfStack(sel.stack)) }}</b></div>
         <ItemInfo class="mt" :id="sel.stack.id" :part="sel.part" lean :no-desc="!!construct" :crafted="sel.crafted" :stack="sel.stack" data-bag-info />
         <template v-if="sellRows.length">
           <p class="h mt">賣給這裡</p>

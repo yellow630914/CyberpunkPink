@@ -122,7 +122,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </div>
 
       <div class="panel cut pad reso">
-        <p class="h">共鳴<Hint title="共鳴">每開一階多一個，不佔橋的容量。開了的亮起。</Hint></p>
+        <p class="h">共鳴<Hint title="共鳴">每開一階就多一個共鳴，共鳴不佔橋的容量。已開啟的會亮起。</Hint></p>
         <ol class="rl">
           <li v-for="r in resonance" :key="r.tier" :class="{ on: r.on }" :data-reso="r.tier" :data-on="r.on ? 'true' : 'false'"><i /><span><b>{{ r.tier }} 階</b>{{ r.text }}</span></li>
         </ol>

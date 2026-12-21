@@ -43,7 +43,7 @@ const gotCount = computed(() => groups.value.reduce((n, g) => n + g.items.length
     <template v-else-if="tab === 'quests'"><QuestJournal ref="journal" /><SeriesJournal /></template>
     <LeadJournal v-else-if="tab === 'leads'" />
     <section v-else class="guides">
-      <p class="h">還沒碰過的系統不列出來<Hint>紅點是收進來但還沒看的。關掉「跳出指南」之後，新的指南直接收到這裡。</Hint></p>
+      <p class="h">還沒碰過的系統不列出來<Hint>紅點表示收進來但還沒看的。關掉「跳出指南」之後，新的指南會直接收到這裡。</Hint></p>
       <template v-for="grp in groups" :key="grp.cat">
         <p class="cat">{{ grp.cat }}</p>
         <div class="grid2"><button v-for="x in grp.items" :key="x.id" type="button" class="lrow gl" @click="ui.open('guide', { guideId: x.id })">

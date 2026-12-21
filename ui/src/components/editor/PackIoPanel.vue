@@ -74,7 +74,7 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
     <p v-if="ed.storageNote" class="blocking" data-storage-note>{{ ed.storageNote }}</p>
 
     <section class="panel cut pad" data-mypacks>
-      <p class="h">我的世界包<Hint>世界包存在這個瀏覽器裡（IndexedDB），不進存檔；換機器或清掉網站資料之前，先在下面「匯出」留一份。編輯器一次編一個包，開新局時可以選要疊哪些。</Hint></p>
+      <p class="h">我的世界包<Hint>世界包存在這個瀏覽器裡（IndexedDB），不會進存檔。換機器或清掉網站資料之前，請先用下面的「匯出」留一份。編輯器一次只能編一個包；開新局時可以選要疊上哪些包。</Hint></p>
       <ul class="plist">
         <li v-for="r in ed.stored" :key="r.id" class="prow" :class="{ on: r.id === ed.packId }" :data-pack-row="r.id">
           <div class="pinfo">
@@ -106,7 +106,7 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
     </section>
 
     <section class="panel cut pad" data-import>
-      <p class="h">匯入<Hint>讀一份世界包的 JSON。只查「包的形狀」：標頭（id、名字、版本、角色）與每一筆有沒有字串 id；每一筆的欄位對不對是編輯器的檢查，有錯也可以存，只是那一筆在遊戲裡不會出現。</Hint></p>
+      <p class="h">匯入<Hint>讀入一份世界包的 JSON。這一步只檢查包的外形：標頭（id、名字、版本、角色），以及每一筆有沒有字串 id。每一筆的欄位對不對，由編輯器另外檢查；有錯誤也可以存，只是那一筆在遊戲裡不會出現。</Hint></p>
       <div class="newrow">
         <label class="btn sm file"><input type="file" accept=".json,application/json" data-import-file @change="onFile">選一個 JSON 檔</label>
         <span class="k">或貼上文字</span>

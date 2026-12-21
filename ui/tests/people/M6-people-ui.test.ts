@@ -307,7 +307,7 @@ describe('家、車廂、網內與主畫面', () => {
 
   it('主畫面：右欄是 NearbyPeople，說明寫了附近的人；沒有「這裡的人」', () => {
     expect(mainSrc).toContain('<NearbyPeople')
-    expect(mainSrc).toContain('站到人旁邊（含斜角）才能說話')
+    expect(mainSrc).toContain('站到人旁邊（含斜角）才能和他說話')
     expect(mainSrc).not.toContain('這裡的人')
     expect(mainSrc).not.toContain('e.people.here()')
   })

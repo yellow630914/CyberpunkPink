@@ -24,7 +24,7 @@ function pick(o: MakerOption) {
     <button v-for="o in shown" :key="o.id" type="button" role="radio" class="mkb" :class="{ on: o.id === modelValue, 'is-unavailable': !!o.block }" :aria-checked="o.id === modelValue" :title="o.block ?? undefined" :data-maker="o.id" @click="pick(o)">
       {{ o.name }}<template v-if="o.brand"> ・{{ brandName(o.brand) }}</template>
     </button>
-    <Hint v-if="shown.some((o) => o.block)" title="誰來做">灰掉的是這裡做不了的：自己動手要在有工作台的住處（二級以上）或有工作台的店面；店家、同人社團、原廠要站在那種設施上。</Hint>
+    <Hint v-if="shown.some((o) => o.block)" title="誰來做">變灰的是這裡做不了的：自己動手要在有工作台的住處（二級以上）或有工作台的店面；店家、同人社團、原廠要站在那種設施上。</Hint>
   </div>
 </template>
 

@@ -133,7 +133,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
       </template>
 
       <template v-else-if="tab === 'ai'">
-        <p class="sgrp">AI 開關<Hint>更細的在 AI 工坊：每一條任務鏈的每一步、每種掛點各自的上限。這一頁改的和那裡是同一份設定。</Hint></p>
+        <p class="sgrp">AI 開關<Hint>更細的設定在 AI 工坊：每一條任務鏈的每一步，以及每種掛點各自的上限。這一頁改的和那裡是同一份設定。</Hint></p>
         <div class="grid2">
         <div v-for="r in AI_ROWS" :key="r.k" class="srow" :class="{ chg: !st.isDefault(r.k), off: r.k !== 'useAi' && !s.useAi }">
           <span class="nm2">{{ r.name }}<Hint :text="r.hint" /></span>
@@ -152,7 +152,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="seg"><button v-for="[v, n] in [['zh-Hant', '繁體'], ['zh-Hans', '简体']] as const" :key="v" type="button" :class="{ on: s.language === v }" :data-output-language="v" @click="s.language = v">{{ n }}</button></span>
           <span class="df">預設 <b>繁體</b></span>
         </div>
-        <div class="srow"><span class="nm2">自動重試<Hint>每個任務出錯時自動重試幾次；這一格一次設全部，AI 工坊裡可以每個任務各自設。</Hint></span><span class="val">{{ s.retries }} 次</span><span class="seg"><button v-for="n in [0, 1, 2, 3]" :key="n" type="button" :class="{ on: s.retries === n }" @click="s.retries = n">{{ n }}</button></span></div>
+        <div class="srow"><span class="nm2">自動重試<Hint>每個任務出錯時會自動重試幾次；這一格一次設定全部任務，在 AI 工坊裡可以每個任務各自設定。</Hint></span><span class="val">{{ s.retries }} 次</span><span class="seg"><button v-for="n in [0, 1, 2, 3]" :key="n" type="button" :class="{ on: s.retries === n }" @click="s.retries = n">{{ n }}</button></span></div>
         <div class="srow" data-log-usage-row>
           <span class="nm2">本局存檔記得到的用量<Hint>寫進紀錄的每一則（連同已經封存的）用掉的 token 合計。失敗的請求、沒有寫回去的背景結果不在存檔裡；完整的帳在 AI 工坊的「用量」。</Hint></span>
           <span class="val" data-log-usage>輸入 {{ eng.usage.total.input }} · 輸出 {{ eng.usage.total.output }} · 快取讀 {{ eng.usage.total.cacheRead }} · 快取寫 {{ eng.usage.total.cacheWrite }}</span>
@@ -167,7 +167,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         </div>
         </div>
         <div class="go"><button type="button" class="btn sm" @click="toWorkshop('chains')">更細的在 AI 工坊</button></div>
-        <div class="srow"><span class="nm2">逾時<Hint>收到文字、思考或工具呼叫就重新計時。這一項不能調。</Hint></span><span class="val">閒置 3 分鐘</span><span class="df">固定</span></div>
+        <div class="srow"><span class="nm2">逾時<Hint>收到文字、思考或工具呼叫時，就重新計時。這一項不能調整。</Hint></span><span class="val">閒置 3 分鐘</span><span class="df">固定</span></div>
       </template>
 
       <template v-else-if="tab === 'prompt'">

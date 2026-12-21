@@ -12,7 +12,7 @@ defineProps<{ bars: SinkBar[] }>()
 
 <template>
   <section class="strip" data-sink-strip aria-label="沉溺">
-    <div class="hd"><b>沉溺</b><Hint title="沉溺">這一區沒有追蹤度，壓力是每個人自己的沉溺：進層、快感、倒下與拔線失敗都會往上。超過 100 還會再往上，拔線的 DC 跟著高。沉得夠深，深海對你比較溫和。</Hint></div>
+    <div class="hd"><b>沉溺</b><Hint title="沉溺">這一區沒有追蹤度，壓力來自每個人自己的沉溺：進層、快感、倒下與拔線失敗都會讓它上升。超過 100 還會再往上，拔線的 DC 也跟著變高。沉得夠深，深海對你比較溫和。</Hint></div>
     <div class="bars">
       <div v-for="s in bars" :key="s.id" class="sk" :data-sink="s.id">
         <div class="mn">

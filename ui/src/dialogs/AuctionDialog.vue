@@ -30,7 +30,7 @@ const sub = computed(() => (view.value ? `第 ${view.value.lot_no}／${view.valu
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="houseName" :sub="sub" size="xl">
-    <template #header><Hint title="拍賣行">會員制的拍賣：每週一場，目錄先公布、預展可以看貨；進場後一件一件喊，一回合加 1～3 階，連續兩個回合沒人加價就落槌，成交價另收佣金。看出來的仿品不要買；沒看過就標了，拿到手的就是二手或帶瑕疵的。</Hint></template>
+    <template #header><Hint title="拍賣行">會員制的拍賣：每週一場，目錄會先公布，預展時可以看貨；進場後一件一件喊價，一回合加 1～3 階，連續兩個回合沒人加價就落槌，成交價另收佣金。看出來是仿品的不要買；沒看過就標下的話，拿到手的就是二手或帶瑕疵的。</Hint></template>
     <AuctionFloor v-if="view" :view="view" />
     <AuctionResult v-else-if="showResult && settlement" :settlement="settlement" @back="dismissed = stamp" />
     <AuctionLobby v-else-if="houseId" :house="houseId" />

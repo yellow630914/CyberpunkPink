@@ -27,7 +27,7 @@ const curve = computed(() => subsCurve([...props.view.recent].reverse(), props.v
       <polyline :points="curvePoints(curve)" fill="none" stroke="var(--a)" stroke-width="2" vector-effect="non-scaling-stroke" />
     </svg>
     <p v-else class="t-fine" data-no-curve>還沒有開過節目，沒有曲線。</p>
-    <p class="h">推薦權重 <span data-reco>{{ view.reco > 0 ? '+' : '' }}{{ view.reco }}</span><Hint>{{ signed(view.reco_range.min) }}～{{ signed(view.reco_range.max) }}。平台改演算法、限流成人內容或推薦你時，權重 ±{{ view.reco_range.step }}，持續一週。權重直接降低開一集的難度。</Hint></p>
+    <p class="h">推薦權重 <span data-reco>{{ view.reco > 0 ? '+' : '' }}{{ view.reco }}</span><Hint>權重的範圍是 {{ signed(view.reco_range.min) }}～{{ signed(view.reco_range.max) }}。平台改演算法、限流成人內容或推薦你時，權重會 ±{{ view.reco_range.step }}，持續一週。權重會直接降低開一集的難度。</Hint></p>
     <div class="wt" :style="{ '--n': cells.length }"><i v-for="n in cells" :key="n" :class="{ on: n === view.reco, neg: n < 0, pos: n > 0 }" :data-reco-cell="n" /></div>
     <div class="kv"><span>等級</span><b data-level>{{ view.level }} 級・編制 {{ view.seats }} 格</b></div>
     <div v-if="week" class="week" data-last-week>

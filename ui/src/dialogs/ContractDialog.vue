@@ -34,7 +34,7 @@ const sub = computed(() => (side.value === 'held' && current.value ? `你是持�
 
     <template v-if="!bound && !held.length">
       <section class="panel cut pad" data-none>
-        <p class="h">你和別人之間沒有管理級的契約<Hint>讀取級與限制級的橋權寫在雇用合約、貸款與保險裡，大家叫那些「合約」。只有交出管理級橋權的才算契約人，才有指令佇列；你把別人的契約買下來才是持約人，才有事件與契約頁。</Hint></p>
+        <p class="h">你和別人之間沒有管理級的契約<Hint>讀取級與限制級的橋權，寫在雇用合約、貸款與保險裡，大家把這些叫「合約」。只有交出管理級橋權的人才算契約人，才有指令佇列；你把別人的契約買下來，才是持約人，才有事件與契約頁。</Hint></p>
         <div class="empty-note">這份存檔裡沒有契約。</div>
       </section>
     </template>

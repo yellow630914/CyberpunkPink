@@ -174,7 +174,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
       <span v-if="view.pay.cred === null" class="tag"><MoneyTag kind="acc" icon-only :size="12" />收</span>
       <span v-if="view.pay.cash === null" class="tag"><MoneyTag kind="cash" icon-only :size="12" />收</span>
       <span v-if="view.scan_registered" class="tag warn">登記類掃橋</span>
-      <Hint title="這間店">每天一張清單，買完了等明天。價錢是一步一步算出來的，選中一件就看得到每一步。用帳戶買違禁品，後台勢力的敵對值會加。登記類的東西一定要用帳戶買（買的時候掃你的橋）。</Hint>
+      <Hint title="這間店">每天一張清單，買完了就等明天。價錢是一步一步算出來的，選中一件就能看到每一步。用帳戶買違禁品，後台勢力的敵對值會增加。登記類的東西一定要用帳戶買（買的時候會掃描你的橋）。</Hint>
     </template>
     <div v-if="!view" class="empty-note">這間店還沒有開放。</div>
     <div v-else-if="launderOnly" class="shop launder-only" data-launder-only>
@@ -197,7 +197,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <small v-if="view.perks.reserve.ask_block" class="warn-t" data-reserve-why>{{ view.perks.reserve.ask_block }}</small>
         </div>
         <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length || view.districtStates.length" class="meta">
-          <span v-if="discountPct > 0" class="tag">折扣 {{ discountPct }}%<Hint>後台勢力的好感與店主的親密度折的（上限在系統）。</Hint></span>
+          <span v-if="discountPct > 0" class="tag">折扣 {{ discountPct }}%<Hint>由後台勢力的好感與店主的親密度折抵，折抵有上限。</Hint></span>
           <span v-if="view.markup !== 1" class="tag warn">敵對值加價 ×{{ view.markup }}</span>
           <span v-for="m in view.market" :key="m.category" class="tag" :class="{ warn: m.mult > 1 }">{{ m.name }}行情 ×{{ m.mult.toFixed(2) }}</span>
           <!-- 店所在那一區的區域狀態（DOWNTIME 6.3 節；引擎的 shopView.districtStates） -->
@@ -205,7 +205,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         </div>
         <Tabs v-model="tab" :tabs="[{ id: 'buy', label: '買' }, { id: 'sell', label: '賣' }]" />
         <div v-if="tab === 'buy' && view.deals.length" class="deals" data-deals>
-          <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份、買不了的原因都是系統的。</Hint></p>
+          <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份與買不了的原因，都會顯示在每一件上。</Hint></p>
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
             <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
             <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
@@ -239,7 +239,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <p class="h">購物車</p>
         <div v-if="!rows.length" class="empty-note">還沒有東西。</div>
         <div v-if="picking" class="pick" data-style-pick>
-          <p class="h">選風格<Hint>選 {{ picking.count }} 個再放進車；可選的風格是系統給的。</Hint></p>
+          <p class="h">選風格<Hint>先選 {{ picking.count }} 個，再放進車；可選的風格由這個清單提供。</Hint></p>
           <div class="opts" :role="picking.count === 1 ? 'radiogroup' : 'group'">
             <button v-for="c in pickChoices" :key="c.id" type="button" class="opt" :class="{ on: picked.includes(c.id) }" :role="picking.count === 1 ? 'radio' : 'checkbox'" :aria-checked="picked.includes(c.id)" :data-style-opt="c.id" @click="togglePick(c.id)">{{ c.name }}</button>
           </div>
@@ -260,7 +260,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <ItemInfo :id="focus.item" :crafted="focus.uid !== undefined" no-price data-shop-info />
         </template>
         <template v-if="focusQuote">
-          <p class="h mt">{{ focusQuote.name }}・{{ focusQuote.mode === 'buy' ? '價格' : '收購價' }}拆解<Hint>每一步照系統算的：名字、乘多少、▲ 變貴 ▼ 變便宜，到這一步為止的數字。</Hint></p>
+          <p class="h mt">{{ focusQuote.name }}・{{ focusQuote.mode === 'buy' ? '價格' : '收購價' }}拆解<Hint>每一步的算法：名字、乘多少、▲ 變貴 ▼ 變便宜，以及到這一步為止的數字。</Hint></p>
           <div class="brk" data-breakdown>
             <div v-for="s in focusQuote.quote.steps" :key="s.id" :class="s.mult > 1 ? 'u' : s.mult < 1 ? 'd' : ''">{{ stepLine(s) }}</div>
             <div>＝ {{ fmt(focusQuote.quote.price) }}</div>
@@ -268,7 +268,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <div v-if="routesText" class="k note" data-routes>{{ routesText }}<Hint>{{ routes!.best!.margin < 0 ? '搬過去賣是虧的。' : routes!.best!.margin === 0 ? '買進與賣出一樣高，沒有價差。' : '搬過去賣有賺。' }}不含店家倍率、折扣與收購遞減。</Hint></div>
         </template>
         <div class="bg">
-          <p class="h mt">殺價<Hint>整車一起，每間店每天一次。DC、成功率與每一種殺法能不能用都是系統算的。</Hint></p>
+          <p class="h mt">殺價<Hint>整車一起處理，每間店每天一次。DC、成功率，以及每一種殺法能不能用，由遊戲計算。</Hint></p>
           <div v-if="view.bargain.today" class="k note" data-bargain-today>今天殺過了：{{ METHOD_TEXT(view.bargain.today.method) }}・{{ DEGREE_NAME[view.bargain.today.degree] }}・×{{ view.bargain.today.mult }}</div>
           <div class="go left">
             <select v-model="method" class="waysel" aria-label="怎麼殺">

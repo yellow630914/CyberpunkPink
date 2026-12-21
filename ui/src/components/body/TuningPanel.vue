@@ -53,7 +53,7 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
 <template>
   <div class="tune" data-tuning>
     <section class="panel cut pad" data-tuning-slots>
-      <p class="h">調校槽<Hint>橋上的調校槽裝韌體設定檔，正反兩面都寫在它的說明裡。調校診所才裝得上、拆得掉；上了鎖的拆不了，要找鑰匙的人。換橋時沒上鎖的調校會被清掉。</Hint></p>
+      <p class="h">調校槽<Hint>橋上的調校槽可以裝韌體設定檔，正反兩面的效果都寫在它的說明裡。只有調校診所才裝得上、拆得掉；上了鎖的拆不了，要找有鑰匙的人。換橋時，沒上鎖的調校會被清掉。</Hint></p>
       <div v-if="view && !view.has_bridge" class="empty-note" data-no-bridge>沒有橋就沒有調校槽。</div>
       <template v-else-if="view">
         <div v-for="s in view.slots" :key="s.index" class="slot" :class="{ empty: s.id === null }" :data-slot="s.index" :data-tuning-id="s.id ?? ''">
@@ -76,7 +76,7 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
     </section>
 
     <section class="panel cut pad" data-tuning-list>
-      <p class="h">能裝的調校<Hint>內容篩選關掉的題材不列。要在調校診所才裝得上；現在{{ here?.install ? `在${here.name}` : '不在調校診所' }}。</Hint></p>
+      <p class="h">能裝的調校<Hint>內容篩選關掉的題材不會列出。要在調校診所才裝得上；現在{{ here?.install ? `在${here.name}` : '不在調校診所' }}。</Hint></p>
       <div v-for="t in list" :key="t.id" class="slot" :class="{ on: t.installed }" :data-tuning-item="t.id">
         <span class="grow"><b>{{ t.name }}</b><small>{{ t.desc }}</small><small v-if="!t.stable" class="warn-t">你現在裝上會裝不穩（{{ t.why }}）。</small></span>
         <span v-if="t.installed" class="tag hot">裝著</span>
@@ -93,7 +93,7 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
     </section>
 
     <section class="panel cut pad" data-tuning-params>
-      <p class="h">橋參數<Hint>有效值＝基本值＋各個來源（義體、藥、調校、沉溺……）。靜室可以付錢把一項的基本值往上或往下調幾點，每週有次數；往上調沉溺會增加。</Hint></p>
+      <p class="h">橋參數<Hint>有效值＝基本值＋各個來源（義體、藥、調校、沉溺……）。在靜室可以付錢把一項的基本值往上或往下調幾點，每週有次數限制；往上調會增加沉溺。</Hint></p>
       <div v-if="view?.params" class="params">
         <div v-for="p in PARAMS" :key="p" class="param" :data-param="p">
           <b>{{ view.params[p].name }}</b>

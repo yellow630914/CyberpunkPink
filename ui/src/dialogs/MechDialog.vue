@@ -41,7 +41,7 @@ const sub = computed(() => (view.value ? `${withoutGradeMark(view.value.frame.na
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="機甲整備" :sub="sub" size="xl">
-    <template #header><Hint title="機甲整備">機體耐久在戰鬥之間不會回復，要修；每週的整備費從帳單扣，欠一週耐久上限就少一截。換一件武器 2 小時、換板材或輔助零件 1 小時。地方不同，能做的事不同：整備架、修車廠、整備坑、原廠。數字全是系統算的。</Hint></template>
+    <template #header><Hint title="機甲整備">機體耐久在戰鬥之間不會回復，必須修理；每週的整備費從帳單扣，欠一週，耐久上限就少一截。換一件武器要 2 小時，換板材或輔助零件要 1 小時。地方不同，能做的事也不同：整備架、修車廠、整備坑、原廠。數字由遊戲計算。</Hint></template>
     <Tabs v-model="tab" :tabs="tabs" />
     <div v-if="tab === 'bay'" class="mech" data-bay>
       <aside class="stack"><MechList :rows="rows" :selected="sel" :brand="frameBrand" @select="sel = $event" /></aside>
@@ -52,7 +52,7 @@ const sub = computed(() => (view.value ? `${withoutGradeMark(view.value.frame.na
         </div>
         <aside class="stack">
           <section class="panel cut pad" data-summary>
-            <p class="h">啟動時<Hint>護甲加值、行動點加值、持續回合（照機師的同步算好），四個檔位的回灌（機體傷害的百分比回到機師身上）。</Hint></p>
+            <p class="h">啟動時<Hint>護甲加值、行動點加值、持續回合（依機師的同步算好），以及四個檔位的回灌（機體傷害的百分比回到機師身上）。</Hint></p>
             <div class="kv"><span>護甲</span><b>+{{ view.summary.armor_bonus }}</b></div>
             <div class="kv"><span>行動點</span><b>+{{ view.summary.ap_bonus }}／回合</b></div>
             <div class="kv"><span>持續</span><b data-duration>{{ view.summary.duration }} 回合</b></div>

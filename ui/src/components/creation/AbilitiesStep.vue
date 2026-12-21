@@ -73,10 +73,10 @@ const fit = computed(() => {
       <button type="button" class="btn sm" data-act="to-cyber" @click="emit('goStep', 6)">回第 6 步選橋</button>
     </div>
     <template v-else>
-      <p class="setgrp">在技能樹上花<Hint>和遊戲裡的技能樹是同一個畫面：學一個技能花它標的歷練點，算進那棵樹的累計；累計夠了開更高的階。建角時學了可以退（選中再按「退掉」）；沒花完的留著。灰掉的是現在學不了的，點開看原因。學的順序就是裝進橋的順序。</Hint></p>
+      <p class="setgrp">在技能樹上花<Hint>這裡和遊戲裡的技能樹是同一個畫面：學一個技能要花它標示的歷練點，並計入那棵樹的累計；累計夠了，才能開更高的階。建立角色時學了的技能可以退掉（選中後按「退掉」）；沒花完的點數會保留。變灰的是現在學不了的，點開可看原因。學的順序就是裝進橋的順序。</Hint></p>
       <AbilityTreeView :source="source" />
       <section class="panel cut pad fit" data-fit>
-        <p class="h">照學的順序裝進橋<Hint>建角一結束，系統照這個順序把技能裝進橋，容量放不下的跳過、後面放得下的繼續裝。這裡的容量是你選的橋的；沒有選橋時是 0。</Hint></p>
+        <p class="h">照學的順序裝進橋<Hint>建立角色一結束，遊戲會依這個順序把技能裝進橋；容量放不下的跳過，後面放得下的繼續裝。這裡的容量是你選的橋的容量；沒有選橋時是 0。</Hint></p>
         <div class="caps"><span v-for="c in CATS" :key="c" class="tag" :style="{ color: CAT_COLOR[c] }">{{ CATEGORY_NAME[c] }} {{ fit.used[c] }}／{{ fit.cap[c] }}</span></div>
         <p v-if="!fit.rows.length" class="empty-note">還沒學任何技能。</p>
         <ol v-else class="rows"><li v-for="r in fit.rows" :key="r.id" :class="{ no: !r.fits }" :data-fit-row="r.id"><b>{{ r.name }}</b><small>{{ CATEGORY_NAME[r.category] }}　容量 {{ r.cap }}</small><em v-if="!r.fits" class="why">學了但還裝不下</em></li></ol>

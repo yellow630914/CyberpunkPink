@@ -32,7 +32,7 @@ async function shift(hours: number) {
 
 <template>
   <div v-if="v" class="shift" data-shop-shift>
-    <p class="h">在自己的店工作<Hint title="在自己的店工作">一班 {{ hoursText(v.hours) }} 小時，花的是遊戲裡的時間，不領時薪：店的收益是每週的營收。每滿一班（累計）這一週的營收加成；經營的檢定照你的基本功擲，結果決定那一班帶回東西的機會。</Hint></p>
+    <p class="h">在自己的店工作<Hint title="在自己的店工作">一班 {{ hoursText(v.hours) }} 小時，花的是遊戲裡的時間，不領時薪：店的收益是每週的營收。每滿一班（累計），這一週的營收就有加成；經營的檢定照你的基本功擲骰，結果決定這一班帶回東西的機會。</Hint></p>
     <div class="kv"><span>這一週待了</span><b class="mono" data-shift-week>{{ weekHoursText(v) }}</b></div>
     <div v-if="v.rewards.length" class="rw" data-shift-rewards><span class="k">這一班可能得到</span><span v-for="r in v.rewards" :key="r.id" class="tag" :data-reward="r.id">{{ r.name }} {{ pctText(r.chance) }}</span></div>
     <div v-else class="k">這一種店沒有額外的收穫，只加營收。</div>
@@ -42,7 +42,7 @@ async function shift(hours: number) {
         <option value="">自己一個人</option>
         <option v-for="p in partners" :key="p.id" :value="p.id" :data-partner-gain="p.gain">{{ p.name }}<template v-if="p.gain > 0">・親密度 +{{ p.gain }}</template><template v-if="!p.ok">（{{ p.reason }}）</template></option>
       </select>
-      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：對方忙到下班，不領薪。今天還沒陪過你的，這一班會加親密度，加多少標在名字後面；已經陪過的不再加。</Hint>
+      <Hint title="帶夥伴顧店">名冊上的夥伴陪你顧這一班：對方忙到下班，不領薪。今天還沒陪過你的夥伴，這一班會增加親密度，增加多少標在名字後面；已經陪過的不再增加。</Hint>
     </div>
     <p v-if="partnerWhy" class="k" data-partner-why>{{ partnerWhy }}</p>
     <div class="opts">

@@ -45,7 +45,7 @@ const labelOf = (id: string): string => (hidden.value && isIntimatePart(id) ? `�
 
 <template>
   <div v-if="av" class="panel cut pad avatar" data-avatar>
-    <p class="h">化身<Hint>內海的場景裡的樣子：性別、三個可以自由開關的部位（只有內海的場景用得到）。外觀不改任何數值。樣子要到 SKIN 店才能改（外觀描述隨時可以）；戰鬥與場景進行中不能改。最多存 {{ e.deck.avatar.savesMax }} 套。</Hint></p>
+    <p class="h">化身<Hint>內海場景中的樣子：性別，以及三個可以自由開關的部位（只有內海場景用得到）。外觀不會改變任何數值。樣子要到 SKIN 店才能改（外觀描述隨時可以改）；戰鬥與場景進行中不能改。最多存 {{ e.deck.avatar.savesMax }} 套。</Hint></p>
     <div class="grp"><span class="k">性別</span>
       <span class="seg"><button type="button" :class="{ on: av.gender === undefined, 'is-unavailable': !!genderWhy(null) && av.gender !== undefined }" :title="av.gender !== undefined ? genderWhy(null) ?? undefined : undefined" data-gender="self" @click="setGender(null)">照角色的</button>
         <button v-for="g in e.deck.avatar.genders" :key="g" type="button" :class="{ on: av.gender === g, 'is-unavailable': av.gender !== g && !!genderWhy(g) }" :title="av.gender !== g ? genderWhy(g) ?? undefined : undefined" :data-gender="g" @click="setGender(g)">{{ GENDER_NAME[g] ?? g }}</button></span>

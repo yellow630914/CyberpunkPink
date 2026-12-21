@@ -56,8 +56,8 @@ function enter(foe: string): void {
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="opt?.name ? undefined : '這裡不是擂台'" size="lg">
     <template #header>
-      <Hint v-if="isKo" :title="title">化身對化身：雙方用自己的裝備，打到一方全員退場就分勝負，不看過載。輸了不會倒下，沒有戰敗的後果。可以押自己那一場：贏了拿押的乘賠率，輸了押的沒了。有排名的擂台，贏的場數越多名次越高，每週一依名次發獎金。</Hint>
-      <Hint v-else :title="title">兩個人接上同一條線，比誰先過載。擂台發一把只有神經傷害的武器，雙方都不帶自己的裝備；先過載的輸，輸了也不會倒下（沒有戰敗的後果，餘韻會留著）。可以押自己那一場：贏了拿押的乘賠率，輸了押的沒了。賠率看雙方的感載上限，對手比你高越多賠越多。</Hint>
+      <Hint v-if="isKo" :title="title">化身對化身：雙方都用自己的裝備，打到一方全員退場就分出勝負，不看過載。輸了不會倒下，沒有戰敗的後果。可以押自己那一場：贏了拿押金乘上賠率，輸了押金就沒了。有排名的擂台，贏的場數越多名次越高，每週一依名次發獎金。</Hint>
+      <Hint v-else :title="title">兩個人接上同一條線，比誰先過載。擂台會發一把只有神經傷害的武器，雙方都不帶自己的裝備；先過載的輸，輸了也不會倒下（沒有戰敗的後果，但餘韻會留著）。可以押自己那一場：贏了拿押金乘上賠率，輸了押金就沒了。賠率看雙方的感載上限，對手比你高越多，賠率越高。</Hint>
     </template>
 
     <div v-if="!opt || opt.name === null" class="empty-note" data-arena-none>這裡不是感官擂台。</div>
@@ -111,7 +111,7 @@ function enter(foe: string): void {
       </section>
 
       <section class="panel cut pad foes" data-arena-foes>
-        <p class="h">對手<Hint title="對手">今天的對手每天換一批（照存檔的種子，讀檔重來也一樣）。賠率與贏了拿多少、能不能報名都是系統算的。</Hint></p>
+        <p class="h">對手<Hint title="對手">今天的對手每天換一批（依存檔的種子決定，讀檔重來也一樣）。賠率、贏了能拿多少，以及能不能報名，都由遊戲計算。</Hint></p>
         <div class="grid2">
           <article v-for="r in rows" :key="r.foe" class="foe cut-sm" :class="{ 'is-unavailable': r.block }" data-foe :data-foe-id="r.foe">
             <header><span class="fn"><b>{{ r.name }}</b><small v-if="r.today?.text" class="k" data-foe-text>{{ r.today.text }}</small></span><span v-if="r.quote" class="tag" data-foe-grade>第 {{ r.quote.grade }} 級</span></header>

@@ -37,7 +37,7 @@ function toggleStance(id: string): void {
 
 <template>
   <section v-if="preps.length || stances.length" class="panel cut pad oof" data-out-panel>
-    <p class="h">戰鬥外的準備<Hint title="預備與姿態">預備：花一點時間先做好，下一場戰鬥（或同一件委託裡的戰鬥）帶進去，用掉就清。姿態：戰鬥外也能開，開著的時候帶那些標籤的檢定有加成，開打時還開著就帶進戰鬥。要先把技能裝進橋（角色的「橋」分頁）。灰掉的按鈕點開看原因。</Hint></p>
+    <p class="h">戰鬥外的準備<Hint title="預備與姿態">預備：花一點時間先做好，下一場戰鬥（或同一件委託裡的戰鬥）會帶進去，用掉就清除。姿態：戰鬥外也能開啟；開著時，帶有對應標籤的檢定有加成，開打時還開著，就會帶進戰鬥。要先把技能裝進橋（角色的「橋」分頁）。變灰的按鈕點開可看原因。</Hint></p>
 
     <div class="cols">
       <div class="col" data-prep-list>

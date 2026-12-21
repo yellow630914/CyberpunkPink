@@ -240,14 +240,14 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
           <span class="t-fine" data-slot>{{ v.slot }}</span>
           <span class="grow" />
           <span v-if="v.mode === 'face'" class="tag hot" data-face-tag>副本{{ v.face?.decisive ? '・決定性的一步' : '' }}</span>
-          <Hint title="輿論戰">一場幾個時段（回合）。每回合抽牌、用編輯點出牌或用技能累積聲量與風向，然後佔領一格：只能佔和自己的格子相鄰的格子，聲量要夠那一格的防守。結算時你的格子的分數加起來對上對手的。鍵盤：1～5 出手牌，Tab 換格子、Enter 確定，空白鍵結束回合。</Hint>
+          <Hint title="輿論戰">一場有幾個時段（回合）。每回合抽牌，用編輯點出牌或用技能來累積聲量與風向，然後佔領一格：只能佔和自己的格子相鄰的格子，聲量要夠那一格的防守。結算時，把你佔的格子的分數加起來，與對手的比較。鍵盤：1～5 出手牌，Tab 換格子、Enter 確定，空白鍵結束回合。</Hint>
         </section>
         <section v-if="v.face && cv" class="panel cut pad stage" data-stage>
           <b data-stage-name>{{ stageText }}</b>
           <span v-for="l in linkNames" :key="l.id" class="tag mint" data-stage-link>{{ l.name }}</span>
           <span v-if="!linkNames.length" class="t-fine">還沒有拿到連動。</span>
         </section>
-        <section v-if="v.city" class="panel cut pad evt" data-event><span class="k">城市事件・{{ v.slot }}</span><b data-event-name>{{ v.city.name }}</b><span class="t-fine" data-event-text>{{ v.city.text }}</span><Hint>每回合開始翻一張，只影響這一回合。</Hint></section>
+        <section v-if="v.city" class="panel cut pad evt" data-event><span class="k">城市事件・{{ v.slot }}</span><b data-event-name>{{ v.city.name }}</b><span class="t-fine" data-event-text>{{ v.city.text }}</span><Hint>每回合開始時翻一張，只影響這一回合。</Hint></section>
 
         <OpBribe v-if="v.pending === 'bribe'" :v="v" :busy="working" @answer="answerBribe" />
         <OpVisit v-if="v.pending === 'visit' || showVisitResult" :v="v" :busy="working" @resolve="resolveVisit" @dismiss="visitSeen = visitKey" />

@@ -57,7 +57,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
     <template v-else-if="prep.topic && prep.foe">
       <div class="two">
         <div class="panel cut pad" data-prep-topic>
-          <p class="h">議題<Hint title="議題">九格的分數是這一場每一格值多少；結算時你的格子的分數加起來對上對手的。類型決定開場站哪、風向從哪裡開始。</Hint></p>
+          <p class="h">議題<Hint title="議題">九格的分數是這一場每一格值多少；結算時，把你佔的格子的分數加起來，與對手的比較。類型決定開場站在哪裡、風向從哪裡開始。</Hint></p>
           <div><b data-topic-name>{{ prep.topic.name }}</b> <span class="tag">{{ prep.topic.kind_name }}</span> <span class="tag">{{ prep.topic.side === 'defend' ? '守' : '攻' }}</span> <span class="tag" data-rounds>{{ prep.rounds }} 回合</span></div>
           <p v-if="prep.topic.preset" class="t-fine" data-preset>這一場的分數開戰時從預設的幾列裡抽一列。</p>
           <div v-else class="mini" data-prep-scores>
@@ -74,7 +74,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       </div>
 
       <div class="panel cut pad" data-prep-desk>
-        <p class="h">誰坐編輯台<Hint title="編輯台">隊伍裡選幾個人坐上去（人數上限在標題旁，規則表決定）。每個人每回合有自己的編輯點（基礎、路數、義體與藥給的加成）；一招、一張牌由一個人付，不能合付。</Hint><span v-if="deskList[0]" class="t-fine">（最多 {{ deskList[0].max }} 個）</span></p>
+        <p class="h">誰坐編輯台<Hint title="編輯台">從隊伍裡選幾個人坐上去（人數上限寫在標題旁，由規則表決定）。每個人每回合有自己的編輯點（基礎值、路數，加上義體與藥給的加成）；一招、一張牌由一個人付，不能合付。</Hint><span v-if="deskList[0]" class="t-fine">（最多 {{ deskList[0].max }} 個）</span></p>
         <div class="row-list">
           <button v-for="d in deskList" :key="d.actor" type="button" class="lrow" :class="{ on: pick.desk.includes(d.actor) }" :data-desk="d.actor" :aria-pressed="pick.desk.includes(d.actor)" @click="toggleDesk(d.actor)">
             <span class="grow"><b>{{ d.name }}</b><small>每回合編輯點 {{ d.ep }}</small></span>
@@ -92,7 +92,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       </div>
 
       <div class="panel cut pad" data-prep-bring>
-        <p class="h">帶哪些料<Hint title="素材進牌庫">素材庫裡的每一件可以變成牌庫裡的一張牌：和議題全額相關是全額、只有類型相同減半、無關的只能當轉移焦點的燃料；假料要有本事才帶得進去。<b>每件帶進去扣 1 次使用次數</b>。</Hint><span class="t-fine" data-bring-count>已選 {{ pick.bring.length }}／{{ maxBring }}</span></p>
+        <p class="h">帶哪些料<Hint title="素材進牌庫">素材庫裡的每一件，都可以變成牌庫裡的一張牌：和議題全額相關的是全額、只有類型相同的減半、無關的只能當轉移焦點的燃料；假料要有本事才帶得進去。<b>每件帶進去，扣 1 次使用次數</b>。</Hint><span class="t-fine" data-bring-count>已選 {{ pick.bring.length }}／{{ maxBring }}</span></p>
         <div v-if="!bringList.length" class="empty-note" data-bring-empty>素材庫裡沒有可以帶的料。</div>
         <div class="row-list">
           <button v-for="o in bringList" :key="o.ref" type="button" class="lrow" :class="{ on: pick.bring.includes(o.ref), 'is-unavailable': !o.can }" :aria-disabled="!o.can || undefined" :data-bring="o.ref" @click="toggleBring(o.ref, o.can, o.why)">
@@ -107,7 +107,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       </div>
 
       <div v-if="face?.setup" class="panel cut pad" data-prep-outsource>
-        <p class="h">外包<Hint title="外包">把這一場交給名冊上不在隊伍裡的人：不開棋盤，擲一次直接出結果。勝算讀對方的基本功與路數的分量。</Hint></p>
+        <p class="h">外包<Hint title="外包">把這一場交給名冊上不在隊伍裡的人：不開棋盤，擲一次直接出結果。勝算取決於對方的基本功與路數的分量。</Hint></p>
         <div v-if="!outsourceList.length" class="empty-note">名冊上沒有可以請的人。</div>
         <div class="row-list">
           <button v-for="o in outsourceList" :key="o.actor" type="button" class="lrow" :class="{ on: pick.outsource === o.actor, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-outsource="o.actor" @click="o.block ? undefined : set({ outsource: pick.outsource === o.actor ? null : o.actor })">

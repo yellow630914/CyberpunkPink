@@ -520,7 +520,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p class="h">{{ runView?.name }}<template v-if="runGrid">・{{ runGrid.name }}</template></p>
             <span class="grow" />
             <button v-if="runView && (runView.step === 'face' || runView.step === 'branch') && !stageOpen" type="button" class="btn sm pri" data-stage-reopen @click="stageOpen = true">打開階段選擇</button>
-            <Hint title="副本地圖">點格子走過去，路上有事（被看到、走到守衛旁邊、碰到鎖著的門）就停下，日誌寫原因。淡紅是守衛看得到的格子（強攻時深一點），虛線是巡邏路線與下一步，★ 是這一段的目標，「鎖」「開」是門，「監」是監視器。點守衛那一格是「要先動手嗎」。鍵盤：方向鍵或 WASD 走一格，E 做腳下的事，空白鍵等一格。</Hint>
+            <Hint title="副本地圖">點格子走過去。路上遇到事（被看到、走到守衛旁邊、碰到鎖著的門）時，你會停下來，日誌會寫出原因。淡紅色是守衛看得到的格子（強攻時顏色較深），虛線是巡邏路線與守衛的下一步，★ 是這一段的目標，「鎖」「開」是門，「監」是監視器。點守衛所在的那一格，會問你要不要先動手。鍵盤：方向鍵或 WASD 走一格，E 做腳下的事，空白鍵原地等一格。</Hint>
           </div>
           <GridMap v-if="runGrid" :w="runGrid.size[0]" :h="runGrid.size[1]" :cell="runCell" :fog="runFog" :tokens="runTokens" :layer="runLayers" :max-cell="MAP_MAX_CELL" :label="`${runGrid.name}的地圖`" data-run-map @cell="onRunCell" @step="onRunStep" @enter="onRunEnter" />
           <div v-else class="empty-note" data-run-nomap><template v-if="runView?.step === 'play'">這一段的地圖已經離開了。<button type="button" class="btn sm" data-replay @click="e.commission.replay()">回到入口再來一次</button></template><template v-else>先在階段對話框選好面與路，出發之後這裡會打開這一段的地圖。</template></div>
@@ -544,10 +544,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <CityEventTags :rows="cityEventRows" />
             <span class="grow" />
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
-            <Hint title="地圖">地圖是固定大小的視窗，街區比視窗大時視窗跟著你捲動，地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。區域地圖（M）看這一區的街區怎麼連、你在哪裡，切到「城市」看交通路網；從那裡過去只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
+            <Hint title="地圖">地圖是固定大小的視窗；街區比視窗大時，視窗會跟著你捲動。地圖上會畫出附近的人，站到人旁邊（含斜角）才能和他說話。右欄「附近的人」只列出現在能互動的人，其他人收在下面。有細框的是現在能說話的人；同一格有好幾個人時，畫成一個加數字的標記，點那一格會列出他們。點設施會走過去，到了之後右欄「這裡」會列出能做的事，不會自動執行；黃框、帶 E 的是預設選項，按 E 就會做。走上地圖邊緣的出口，就會換到隔壁的街區（出口也列在右欄，點了會走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 會開啟選站畫面。區域地圖（M）可以看這一區的街區怎麼連接、你在哪裡；切到「城市」可以看交通路網。離開這一區只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 執行腳下的預設選項；不必先點地圖。</Hint>
           </div>
           <CustomsFold v-if="customs" :text="customs" />
-          <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
+          <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡。有格子的任務畫在地圖上：三角表示可以開始，圓表示要去回報，紅色表示期限快到了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />
           <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <!-- 人在牆外：街區圖是現實的（引擎記的所在是走進網內之前的接入點），不畫；說人在哪、怎麼回去（0il） -->
@@ -562,7 +562,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <PartyRow v-for="m in e.partyRows()" :key="m.id" :m="m" />
         </section>
         <section v-if="!homeBuild && !runOn" class="panel cut pad job">
-          <p class="h">委託<Hint title="委託條">進行中的委託與它的階段。每一格寫階段名與可選的面（灰是現實、薄荷是內海、紫是輿論），現在的那格是粉色。點任一格打開委託頁（接案、踩點、召集、副本）。</Hint></p>
+          <p class="h">委託<Hint title="委託條">顯示進行中的委託與它目前的階段。每一格寫著階段名與可選的面（灰色是現實、薄荷色是內海、紫色是輿論），目前所在的那一格是粉色。點任一格會打開委託頁（接案、踩點、召集、副本）。</Hint></p>
           <template v-if="job"><b>{{ job.title }}</b> <span class="tag">{{ e.fixer.entry(job.fixer)?.name ?? job.fixer }}</span></template><template v-else-if="run"><b data-run-job-title>{{ run.name }}</b> <span v-if="run.place" class="tag">{{ run.place }}</span></template><span v-else class="empty-note">手上沒有進行中的委託。</span>
           <div class="stages">
             <button v-for="(s, i) in stages" :key="i" type="button" class="stage" :class="s.state" @click="openCommission">
@@ -603,17 +603,17 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <template v-else>
         <NearbyPeople v-if="!homeBuild" />
         <section v-if="placedRows.length && !homeOn" class="panel cut pad" data-quest-here>
-          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照系統的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
+          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，依序排列：開頭在前、回報在後，新的在上面。被圖示蓋住的設施與人，在這裡也點得到；點一列會走過去。</Hint></p>
           <QuestMarkerList :items="placedRows" @pick="pickMarker" />
         </section>
         <section v-if="nextRows.length && !homeOn" class="panel cut pad" data-quest-next>
-          <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的不重複）。點一列：在別的街區就走向通往那邊的出口，每過一個出口再點一次接著走；跟著人走的，說她現在在哪並走向她；「回家」走向家。</Hint></p>
+          <p class="h">下一步<Hint title="下一步">進行中任務的下一步（這塊街區的標記已經列在上面的，不重複列出）。點一列：目標在別的街區時，會走向通往那邊的出口，每過一個出口再點一次就接著走；要跟著某人時，會告訴你她現在在哪並走向她；「回家」會走向你家。</Hint></p>
           <QuestMarkerList :items="nextRows" @pick="pickMarker" />
         </section>
         <HomeSidePane v-if="homeOn && !ride" :b="hb" />
         <section v-else class="panel cut pad">
           <template v-if="ride">
-            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）是系統列的，在左邊路線條底下；做不到的灰掉，點了說原因。</Hint></p>
+            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟的畫面：路線條與車廂格子圖（可以用方向鍵走動）。車廂裡的乘客列在「附近的人」。車上能做的事（等車、坐一站、下車、換目的地、打聽、整理背包、看帶子、開直播、看窗外）列在左邊路線條底下；做不到的變灰，點了會說明原因。</Hint></p>
             <div class="empty-note">你在{{ ride.line.name }}上；到站、下車、換目的地與別的事都在左邊路線條底下做。</div>
           </template>
           <template v-else-if="netPlace">
@@ -622,7 +622,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm pri" data-here-to-net @click="toNet">{{ netBackLabel }}</button>
           </template>
           <template v-else>
-            <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>到了就列出能做的事，不會自動做。黃框、帶 E 的是預設：按 E 做它；點任何一個也可以。灰掉的點了會說原因。</Hint></p>
+            <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>走到這裡後，會列出能做的事，不會自動執行。黃框、帶 E 的是預設選項，按 E 就會做；點任何一個選項也可以。變灰的選項點了會說明原因。</Hint></p>
             <!-- 站在出口上（封住的橋：付錢過、硬闖）沒有設施也有項目：有項目就列，沒有才寫這一句 -->
             <div v-if="!w.facility && !hereOpts.length" class="empty-note" data-here-empty>{{ roomNote ?? '在街區圖上點一個設施走過去。' }}</div>
             <template v-else>
@@ -630,8 +630,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
               <div v-if="!hereOpts.length && w.facility" class="empty-note" data-here-empty>{{ roomNote ?? noService ?? '這個設施沒有可以用的服務。' }}</div>
             </template>
             <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
-            <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
-            <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
+            <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後的一小時內，可以拆下倒下對象身上的義體。拆人要付出沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
+            <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你就會走過去。</Hint></p>
             <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked || !!introWhy }" :aria-disabled="e.judgeWhy || x.blocked || introWhy ? 'true' : undefined" :title="x.blocked ?? introWhy ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd）；開場小窗還開著時所有出口都走不了，寫原因（0ju-B） --><small v-if="x.blocked || introWhy" class="exit-why" data-exit-why>{{ x.blocked ?? introWhy }}</small></template></div>
           </template>
         </section>

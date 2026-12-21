@@ -54,14 +54,14 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
     <template #header>
       <span v-if="p.mult !== 1" class="tag" :class="{ warn: p.mult > 1 }">倍率 ×{{ p.mult }}</span>
       <span v-if="p.deferred" class="tag warn">有一週先記著</span>
-      <Hint title="每週帳單">每週一 06:00 結算：收入先入帳，再照順序扣款；哪一種錢不夠就停在那一項，那一種錢後面的都算沒付。人在委託副本裡跨過週一，先記著，出來之後再結。</Hint>
+      <Hint title="每週帳單">每週一 06:00 結算：收入先入帳，再依順序扣款；哪一種錢不夠，就停在那一項，那一種錢後面的項目都算沒付。人在委託副本裡跨過週一時，先記著，出來之後再結算。</Hint>
     </template>
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
     <div v-if="p.mult === 0" class="blocking">帳單倍率是 ×0：這一週不結算，收入照樣入帳。</div>
     <div v-else-if="p.stopsAt" class="blocking" data-stops>會停在「{{ rows.dues.find((r) => r.id === p.stopsAt)?.name ?? p.stopsAt }}」：之後的項目這一週都付不成。</div>
     <div v-for="h in p.hints" :key="h" class="blocking hintline" data-hint>{{ h }}</div>
     <section v-if="lastRows.length" class="panel cut pad last" data-last>
-      <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>系統記下的：每一項付了多少、沒付成的欠了多少。</Hint></p>
+      <p class="h">{{ settled ? '剛結算的一週' : '上一次結算' }}<Hint>記錄每一項付了多少，以及沒付成的欠了多少。</Hint></p>
       <div v-for="r in lastRows" :key="r.id" class="bill sm" :class="{ short: r.unpaid > 0, skipped: r.skipped, inc: r.kind === 'income' }" :data-settled="r.id">
         <span class="grow"><b>{{ r.name }}</b><span v-if="billKindLabel(r.id, r.name)" class="tag" :data-bill-kind="billKindOf(r.id)">{{ billKindLabel(r.id, r.name) }}</span></span>
         <span class="mono">{{ r.skipped ? '停掉' : r.kind === 'income' ? `+${fmt(r.paid)}` : `付 ${fmt(r.paid)}` }}</span>
@@ -107,14 +107,14 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
           <div v-for="(r, i) in chRows" :key="i" class="kv" :data-channel-row="r.tag"><span>{{ r.label }}</span><b>{{ r.text }}</b></div>
         </section>
         <section class="panel cut pad">
-          <p class="h">下坡路<Hint>欠繳一週：訂閱件全部鎖住。兩週：討債人上門。三週：債權賣給債主。四週起：要求簽契約。付清了就回到第一格以前。</Hint></p>
+          <p class="h">下坡路<Hint>欠繳一週：訂閱件全部鎖住。欠兩週：討債人上門。欠三週：債權賣給債主。欠四週起：要求簽契約。付清之後，就回到欠繳一週之前的狀態。</Hint></p>
           <div class="down">
             <div v-for="c in slope" :key="c.id" class="step" :class="{ now: c.now, next: c.next }" :data-slope="c.n"><span class="mono">{{ c.n }}</span>{{ c.text }}<b v-if="c.now" class="tag warn">現在</b><b v-else-if="c.next" class="tag">付不清會到這裡</b></div>
           </div>
           <div class="empty-note">{{ p.slopeIfShort ? `照現在的錢，這週付不清會走到第 ${p.slopeIfShort} 步。` : '照現在的錢，這週付得清。' }}</div>
         </section>
         <section class="panel cut pad">
-          <p class="h">補上差額<Hint title="現金晶片與帳戶">現金晶片換成帳戶（或反過來）要到洗錢的地方，抽成一成到兩成，每個地方每週有上限。你的錢開局都是現金晶片；房租這類收現金的項目可以直接用現金付，只收帳戶的才要先洗錢。</Hint></p>
+          <p class="h">補上差額<Hint title="現金晶片與帳戶">把現金晶片換成帳戶（或反過來），要到洗錢的地方，抽成一成到兩成，每個地方每週有上限。你的錢開局都是現金晶片；房租這類收現金的項目可以直接用現金付，只收帳戶的項目要先洗錢才能付。</Hint></p>
           <div class="go left"><ReasonButton sm :reason="launderReason" data-launder-go @go="goLaunder">去洗錢</ReasonButton><button type="button" class="btn sm" @click="ui.open('bag')">賣東西</button></div>
           <div v-for="r in launders" :key="r.id" class="lsite" :data-launder-site="r.id">
             <b>{{ r.name }}</b><span class="mono"> 抽成 {{ Math.round(r.fee * 100) }}%・每週上限 {{ fmt(r.cap) }}<template v-if="r.hours">・{{ r.hours[0] }}:00～{{ r.hours[1] }}:00</template></span>

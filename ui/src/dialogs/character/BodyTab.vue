@@ -81,11 +81,11 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
             </div>
             <div v-if="sel.status === 'recovering' && sel.ready_at !== undefined" class="blocking" data-recovering>休養中，還要 {{ spanText(sel.ready_at - now) }}才生效；沉溺成本照算。</div>
             <div v-if="sel.status === 'off'" class="blocking" data-off>{{ statusText(sel) }}。沉溺成本照算。</div>
-            <div class="kv"><span>沉溺成本<Hint>裝上時算定的成本，墊高沉溺的下限；拆掉拿回來。休養中與停用的也照算。</Hint></span><b data-piece-sink>{{ sel.sink }}</b></div>
+            <div class="kv"><span>沉溺成本<Hint>裝上義體時就算定的成本，會墊高沉溺的下限；拆掉義體就拿回來。休養中與停用的義體也照樣計算。</Hint></span><b data-piece-sink>{{ sel.sink }}</b></div>
             <div v-if="compose" class="kv"><span>組成</span><b class="chips"><span v-for="(c, i) in compose.parts" :key="i" class="tag" data-compose>{{ c.typeName }}：{{ c.name }}</span><span v-if="!compose.parts.length" class="k">沒有零件</span></b></div>
             <div v-if="sel.effects.length" class="kv" data-piece-effects><span>效果</span><b class="chips"><span v-for="(t, i) in pieceEffectLines(sel, eng.body.names)" :key="i" class="tag" :class="{ dim: sel.status !== 'ready' }">{{ t }}</span></b></div>
             <div v-if="sel.quirks.length" class="kv"><span>怪癖</span><b class="chips"><span v-for="q in sel.quirks" :key="q.id" class="tag warn">{{ q.name }}</span></b></div>
-            <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付就鎖住，沉溺成本照算；契約的鎖要解開或付清才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder_name">・{{ sel.lock.holder_name }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
+            <div v-if="sel.lock" class="kv" data-lock><span>授權鎖<Hint>訂閱沒付，義體就會被鎖住，沉溺成本照樣計算。契約的鎖要先解開或付清，才能拆。</Hint></span><b style="color: var(--g4)">{{ sel.lock.kind === 'subscription' ? '訂閱' : '契約' }}<template v-if="sel.lock.holder_name">・{{ sel.lock.holder_name }}</template><template v-if="sel.lock.owed > 0">・欠 {{ sel.lock.owed }}</template></b></div>
             <ItemInfo :id="sel.bp" lean no-effects data-piece-info />
             <div class="go"><ReasonButton sm :reason="gate" data-act="remove" @go="toClinic('remove', { uid: sel.uid })">拆下</ReasonButton><ReasonButton sm :reason="gate" data-act="repair" @go="toClinic('repair', { uid: sel.uid })">送修與解鎖</ReasonButton></div>
           </template>
@@ -102,7 +102,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
       <BodyShape />
 
       <section class="panel cut pad" data-passives>
-        <p class="h">身上生效的效果<Hint>系統的被動效果照來源分組：義體與它帶的怪癖。休養中與停用的不在這裡。</Hint></p>
+        <p class="h">身上生效的效果<Hint>照來源分組，列出義體與它帶的怪癖所產生的被動效果。休養中與停用的義體不在這裡。</Hint></p>
         <div v-for="g in groups" :key="g.source" class="pg" :data-source="g.source">
           <b>{{ g.name }}</b>
           <span v-for="r in g.rows" :key="r.label" class="tag"><small>{{ r.label }}</small> {{ r.lines.join('；') }}</span>

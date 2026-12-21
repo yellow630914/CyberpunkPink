@@ -47,7 +47,7 @@ function apply(): void {
 
 <template>
   <div class="wps" data-pack-swap>
-    <p class="sgrp">這一局的世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開；勾了的包照順序疊在上面，後面的蓋前面的。換包之後這一局不能回退到換包之前，進行中的任務或事件可能失效；換之前先存一個檔。要做新的包，到世界編輯器。</Hint></p>
+    <p class="sgrp">這一局的世界包<Hint>世界包存在這個瀏覽器裡，不會進存檔。內建的世界一定會開啟；勾選的包依順序疊在上面，後面的蓋掉前面的。換包之後，這一局不能回退到換包之前，進行中的任務或事件可能失效；換之前請先存一個檔。要做新的包，請到世界編輯器。</Hint></p>
     <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-swap-row="p.id">
       <span class="pinfo"><b>{{ p.name }}</b><small>{{ p.id }}・v{{ p.version }}</small></span>
       <span class="rowacts">

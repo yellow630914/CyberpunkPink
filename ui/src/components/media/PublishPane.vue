@@ -72,7 +72,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
     <p class="t-fine" data-publish-uses>還能用 {{ item.uses }} 次</p>
 
     <section class="way" data-way="upload">
-      <b>直接上架<Hint title="直接上架">照看點與可信算一次：訂閱、公信力、被拍到的勢力的聲望與敵對值。d20 擲出風險以下就出事。匿名：訂閱與公信力打折、不加敵對值、風險少一點，但假料照樣被拆穿。</Hint></b>
+      <b>直接上架<Hint title="直接上架">依看點與可信度算一次：訂閱、公信力，以及被拍到的勢力的聲望與敵對值。擲 d20，結果在風險值以下就會出事。匿名上架：訂閱與公信力打折、不增加敵對值、風險少一點，但假料照樣會被拆穿。</Hint></b>
       <label class="fg"><input v-model="anon" type="checkbox" data-anon> 匿名</label>
       <div v-if="house" class="vias" data-via-pick>
         <p class="t-fine" data-via-note><span class="tag hot">館方授權</span> 這段帶子是館方的，先選上架的地方。</p>
@@ -93,13 +93,13 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
     </section>
 
     <section class="way" data-way="sell">
-      <b>賣斷<Hint title="賣斷">一筆錢進帳戶，剩下的次數全部用掉，其他都沒有。</Hint></b>
+      <b>賣斷<Hint title="賣斷">一筆錢進你的帳戶，剩下的使用次數全部用掉，沒有其他收益。</Hint></b>
       <p class="risk" data-sell-price>{{ price === null ? '不收。' : `價錢 ${price} C$` }}</p>
       <ReasonButton :reason="sellReason" data-sell @go="doSell">賣斷（用掉剩下的 {{ left }} 次）</ReasonButton>
     </section>
 
     <section class="way" data-way="deal">
-      <b>拿去談判<Hint title="談判">拿給片裡拍到的勢力或人看，換一筆現金或一個人情。成功率看你的交涉或威嚇；失敗那個勢力敵對值上升。剩下的次數全部用掉。</Hint></b>
+      <b>拿去談判<Hint title="談判">拿給片裡拍到的勢力或人看，換一筆現金或一個人情。成功率看你的交涉或威嚇；失敗時，那個勢力的敵對值會上升。剩下的使用次數全部用掉。</Hint></b>
       <p v-if="targets.length === 0" class="empty-note" data-no-target>這件料裡沒有拍到任何勢力或人，沒有人可以談。</p>
       <template v-else>
         <select v-model="target" class="inp" aria-label="談判的對象" data-deal-target>

@@ -49,7 +49,7 @@ function go(o: TeachOption) {
 
 <template>
   <div class="teach" data-teach>
-    <p class="h">{{ npc ? '請教' : '機構的課' }}<Hint>基本功到了高階要有人教：向比你高的人請教（對方幾級就教到幾級），或去機構上課（只教到 {{ limits.facilityMax }} 級）。每升一級要上幾個時段，一個時段花幾個小時；上到一半換老師進度不留。上完之後到技能樹花歷練點升級。</Hint></p>
+    <p class="h">{{ npc ? '請教' : '機構的課' }}<Hint>基本功到了高階，就需要有人教：向比你等級高的人請教（對方是幾級，就能教你到幾級），或去機構上課（最多教到 {{ limits.facilityMax }} 級）。每升一級要上幾個時段，每個時段花幾個小時；上到一半換老師，進度不會保留。上完之後，到技能樹花歷練點升級。</Hint></p>
     <div v-for="o in options" :key="keyOf(o)" class="panel pad opt" :data-lesson="o.skill" :data-ok="o.ok">
       <div class="top">
         <b data-skill>{{ o.name }}</b>
@@ -67,7 +67,7 @@ function go(o: TeachOption) {
       <div class="go left"><ReasonButton sm pri :reason="o.reason ?? (payRow(o) && !payRow(o)!.ok ? payRow(o)!.reason : null)" data-lesson-go @go="go(o)">上一個時段</ReasonButton></div>
     </div>
     <template v-if="tutorRows.length">
-      <p class="h">工藝課<Hint>機械、義體學、醫療剛起步時，可以付學費跟老師學，最多學到 {{ limits.tutorMax }} 級，不花歷練點。一位老師對一個人只教一項；上到一半換老師進度不留，學費不退。</Hint></p>
+      <p class="h">工藝課<Hint>機械、義體學、醫療剛起步時，可以付學費跟老師學，最多學到 {{ limits.tutorMax }} 級，不花歷練點。一位老師對同一個人只教一項；上到一半換老師，進度不保留，學費也不退。</Hint></p>
       <div v-for="o in tutorRows" :key="`tutor-${o.skill}`" class="panel pad opt" :data-tutor="o.skill" :data-ok="o.ok">
         <div class="top">
           <b data-skill>{{ o.name }}</b>

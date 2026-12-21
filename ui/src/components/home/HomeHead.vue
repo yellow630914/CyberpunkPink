@@ -36,7 +36,7 @@ async function upgrade() {
       <span v-if="size" class="tag" data-size>{{ size }}</span>
       <span class="tag" data-conceal>隱蔽 {{ base.conceal }}</span>
       <span class="tag" data-rent>{{ base.owned ? '管理費' : '週租' }} <MoneyTag :kind="rentKind" :amount="base.charge" :size="11" /></span>
-      <Hint title="等級與地圖大小">升級時地圖往外長，原本的房間與家具不動；工期內等級還是舊的。隱蔽越高，闖空門與上門的人越不容易找到你。</Hint>
+      <Hint title="等級與地圖大小">升級時地圖往外擴大，原本的房間與家具不動；工期內等級還是舊的。隱蔽越高，闖空門與上門的人越不容易找到你。</Hint>
     </div>
     <p v-if="base.construction" class="note" data-construction>施工中：{{ base.construction.label }}，還剩 {{ leftText(base.construction.left_minutes) }}。</p>
     <div class="go left">

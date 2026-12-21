@@ -60,13 +60,13 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
         <TrackBar label="滿意" :value="v.satisfaction" :max="100" color="var(--ap)" class="mt" data-satisfaction />
         <div class="kv"><span>馴化（有效值）</span><b data-docility>{{ v.docility }}</b></div>
         <div class="kv"><span>照做過</span><b data-complied>{{ v.complied }} 次</b></div>
-        <p class="h mt">紙上勾的指令<Hint>契約第四條的格子。紙上劃掉的格子，橋不會替契約人擋下來；契約人能做的是拿著這一頁去談判，或者把它爆出去。</Hint></p>
+        <p class="h mt">紙上勾的指令<Hint>契約第四條的格子。紙上劃掉的格子，橋不會替契約人擋下來；契約人可以拿著這一頁去談判，或者把它爆出去。</Hint></p>
         <div class="chips"><span v-for="o in v.orders" :key="o.kind" class="tag" :class="{ off: !o.ticked }" :data-order-kind="o.kind" :data-ticked="o.ticked">{{ o.ticked ? '☑' : '☐' }} {{ o.name }}</span></div>
         <p class="h mt">規矩</p>
         <div v-for="(r, i) in v.rules" :key="i" class="kv" data-rule><span>{{ ruleText(r).split('：')[0] }}</span><b>{{ ruleText(r).split('：').slice(1).join('：') }}</b></div>
         <div v-if="!v.rules.length" class="empty-note">沒有規矩。</div>
         <p v-if="dressNote" class="t-fine dress" data-arrive-dress role="status">{{ dressNote }}</p>
-        <p class="h mt">光紋<Hint>後頸的記號。契約上寫著不准遮；遮了被看出來不會有好下場，遮不遮由你決定（遮要有遮標頸環、遮瑕貼這類的東西）。</Hint></p>
+        <p class="h mt">光紋<Hint>後頸的記號。契約上寫著不准遮；遮了如果被看出來，不會有好下場。要不要遮由你決定（遮需要遮標頸環、遮瑕貼這類的東西）。</Hint></p>
         <div class="go left">
           <span class="grow" data-mark>{{ v.mark.covered ? '遮著' : '露著' }}</span>
           <ReasonButton sm :reason="eng.contract.coverBlock(!v.mark.covered)" data-cover @go="done(eng.contract.cover(!v.mark.covered))">{{ v.mark.covered ? '露出來' : '遮起來' }}</ReasonButton>
@@ -78,7 +78,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
       </section>
 
       <section class="panel cut pad" data-queue>
-        <p class="h">指令佇列<Hint>抗拒要過定力檢定，DC 與成功率都是系統算的（看馴化、沉溺與主僕關係）。抗拒失敗時，這條指令變成非做不可的事；過了期限還沒做，橋自己動手。</Hint></p>
+        <p class="h">指令佇列<Hint>抗拒要過定力檢定，DC 與成功率取決於馴化、沉溺與主僕關係。抗拒失敗時，這條指令變成非做不可的事；過了期限還沒做，橋會自己動手。</Hint></p>
         <div class="empty-note" data-daily>每天持約人會擲一次要不要下新指令，機率 {{ Math.round(v.daily_chance * 100) }}%（佇列最多 {{ v.queue_max }} 條）。</div>
         <div v-for="o in rows" :key="o.id" class="order" :class="{ over: o.overdue, closed: !o.live }" :data-order="o.id" :data-state="o.stateName" :data-overdue="o.overdue">
           <span class="kc">{{ o.name }}</span>
@@ -102,7 +102,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
         </div>
         <div v-if="!rows.length" class="empty-note" data-empty>佇列是空的。</div>
 
-        <p class="h mt">主動要一條指令<Hint>主動要求的指令直接變成照做中；做完滿意加得比較多。只能要紙上勾了的種類。</Hint></p>
+        <p class="h mt">主動要一條指令<Hint>主動要求的指令會直接變成「照做中」；做完後，滿意度加得比較多。只能要求紙上勾選的種類。</Hint></p>
         <div class="askrow">
           <select v-model="askKind" class="inp" aria-label="指令的種類" data-ask-kind>
             <option value="">選一種……</option>
@@ -111,13 +111,13 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
           <ReasonButton sm :reason="askReason" data-ask @go="ask">要一條</ReasonButton>
         </div>
 
-        <p class="h mt">談判<Hint>向持約人提出談一談契約的事；同一份契約 7 天只能談一次，不花時間。談什麼、成不成由接著發生的事決定。</Hint></p>
+        <p class="h mt">談判<Hint>向持約人提出談一談契約的事。同一份契約 7 天只能談一次，不花時間。談什麼、談不談得成，由接著發生的事決定。</Hint></p>
         <div class="go left">
           <ReasonButton sm :reason="eng.contract.negotiateBlock()" data-negotiate @go="negotiate">談判</ReasonButton>
           <span v-if="eng.contract.negotiateBlock()" class="grow" data-negotiate-why>{{ eng.contract.negotiateBlock() }}</span>
         </div>
 
-        <p class="h mt">脫身<Hint>還沒發現的路不列出來。目前系統只做了還清。</Hint></p>
+        <p class="h mt">脫身<Hint>還沒發現的路不列出來。目前只有「還清」這一條路可以走。</Hint></p>
         <template v-if="quote">
           <div v-for="r in payoffRows(quote, fmt)" :key="r.label" class="kv" :data-payoff-row="r.label"><span>{{ r.label }}</span><b>{{ r.value }}</b></div>
           <div class="go left">

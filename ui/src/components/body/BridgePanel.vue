@@ -39,10 +39,10 @@ const cats = BRIDGE_CATS
           <b class="mono num" data-cap-total>{{ cap.split[c] }}</b>
           <span class="k mono" data-cap-parts>分到 {{ cap.from[c].share }}<template v-if="cap.from[c].floor !== 0">・補到下限 {{ signed(cap.from[c].floor) }}</template><template v-if="cap.from[c].affinity !== 0">・零件親和 {{ signed(cap.from[c].affinity) }}</template></span>
         </div>
-        <span class="k">晶片總量 {{ cap.chip }}<Hint>晶片給總量，軟體決定四類各分幾份；每類至少有下限，不夠的從最多的那一類扣；零件的親和直接加在那一類上。</Hint></span>
+        <span class="k">晶片總量 {{ cap.chip }}<Hint>晶片提供總量，軟體決定四類各分到幾份。每一類至少有下限；不夠的，從份數最多的那一類扣。零件的親和直接加在那一類上。</Hint></span>
       </div>
       <div class="fn" data-bridge-funcs>
-        <span class="k">機能<Hint>橋自己帶的機能；休養中的橋容量照算，機能要等休養完才生效。</Hint></span>
+        <span class="k">機能<Hint>橋自己帶的機能。休養中的橋，容量照樣計算，但機能要等休養完才會生效。</Hint></span>
         <span v-for="(t, i) in pieceEffectLines(bridge, eng.body.names)" :key="i" class="tag" :class="{ dim: bridge.status !== 'ready' }">{{ t }}</span>
         <span v-if="!bridge.effects.length" class="k">沒有機能。</span>
       </div>

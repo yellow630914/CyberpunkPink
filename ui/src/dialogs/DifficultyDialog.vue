@@ -45,7 +45,7 @@ const isDefault = (g: 'boss' | 'low12' | 'low3' | 'low45', k: keyof Coef) => t[g
     <p class="t-fine">每格 {{ COEF_RANGE.lo }}～{{ COEF_RANGE.hi }}，步進 {{ COEF_RANGE.step }}（按鈕一次 0.05）。和「{{ from }}」不同的格子左邊有粉線。</p>
     <div class="grid2">
       <div class="setrow"><span class="nm">輿論戰的對手<Hint>每回合的公關點加減（強度 × 2 ＋ 這一格），最少 1 點。</Hint></span><span class="stepper"><button type="button" aria-label="公關點減少" @click="t.pr = clampInt(t.pr - 1, PR_RANGE)">−</button><b>{{ t.pr >= 0 ? '+' : '' }}{{ t.pr }}</b><button type="button" aria-label="公關點增加" @click="t.pr = clampInt(t.pr + 1, PR_RANGE)">＋</button></span><span class="df">−3～+3</span></div>
-      <div class="setrow"><span class="nm">檢定的 DC 偏移<Hint>先照等級在階梯上取檔，再加偏移；照公式算出來的 DC 不加。</Hint></span><span class="stepper"><button type="button" aria-label="DC 偏移減少" @click="t.dc = clampInt(t.dc - 1, DC_RANGE)">−</button><b data-dc>{{ t.dc >= 0 ? '+' : '' }}{{ t.dc }}</b><button type="button" aria-label="DC 偏移增加" @click="t.dc = clampInt(t.dc + 1, DC_RANGE)">＋</button></span><span class="df">−4～+4</span></div>
+      <div class="setrow"><span class="nm">檢定的 DC 偏移<Hint>先依等級在階梯上取檔，再加偏移；用公式算出來的 DC 不加。</Hint></span><span class="stepper"><button type="button" aria-label="DC 偏移減少" @click="t.dc = clampInt(t.dc - 1, DC_RANGE)">−</button><b data-dc>{{ t.dc >= 0 ? '+' : '' }}{{ t.dc }}</b><button type="button" aria-label="DC 偏移增加" @click="t.dc = clampInt(t.dc + 1, DC_RANGE)">＋</button></span><span class="df">−4～+4</span></div>
     </div>
     <template #footer><button type="button" class="btn pri" @click="st.s.difficulty = '自訂'; ui.toast('難度：自訂。')">用這張表</button></template>
   </Dialog>

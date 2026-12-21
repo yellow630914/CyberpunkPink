@@ -32,7 +32,7 @@ const foldNote = computed(() => {
 
 <template>
   <section class="panel cut pad np" data-nearby-people>
-    <p class="h">附近的人<Hint title="附近的人">地圖上畫出附近的人；站到人旁邊（含斜角）才能說話，這裡只列現在能互動的人，其他人收在下面。</Hint></p>
+    <p class="h">附近的人<Hint title="附近的人">地圖上會畫出附近的人；站到人旁邊（含斜角）才能和他說話。這裡只列出現在能互動的人，其他人收在下面。</Hint></p>
     <div v-if="!list.near.length && !list.folded.length" class="empty-note" data-nearby-empty>附近沒有人。</div>
     <PersonRow v-for="p in list.near" :key="p.id" :p="p" />
     <template v-if="list.folded.length">

@@ -146,7 +146,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
               <option v-for="t in tagOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
           </label>
-          <Hint>只有你自己改或確認才算數；AI 與事件提議的會先放在上面等你點頭。</Hint>
+          <Hint>只有你自己修改或確認過的才算數；AI 與事件提議的內容，會先放在上面等你點頭。</Hint>
         </div>
         <p v-if="buzzOfNpc" class="t-fine" data-buzz>最近在傳：{{ buzzOfNpc }}</p>
         <div v-if="view?.gate" class="gate" data-gate>{{ view.gate.note }}</div>
@@ -154,7 +154,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           <div v-for="r in descList" :key="r.key" :data-desc-part="r.key"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
           <div v-if="mark"><span class="tag" :class="{ off: mark.covered }" :data-mark="mark.level" :data-mark-covered="mark.covered ? '' : undefined">{{ mark.label }}</span></div>
         </div>
-        <div class="relline"><span data-relation>{{ rel?.relation || '（還沒有寫）' }}</span><Hint>和你的關係一句：AI 提議；沒有時留空。</Hint></div>
+        <div class="relline"><span data-relation>{{ rel?.relation || '（還沒有寫）' }}</span><Hint>用一句話描述這個人和你的關係，由 AI 提議；沒有時留空。</Hint></div>
         <div class="cols2 mt">
           <div>
             <TrackBar v-if="sel.loyalty !== null" label="忠誠" :value="sel.loyalty" :max="100" color="var(--ram)" />
@@ -174,7 +174,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             </template>
           </div>
           <div>
-            <p class="h">共同記憶<Hint>系統照規則記；你可以改寫內容、釘選（釘選的先被想起來）、刪掉。</Hint></p>
+            <p class="h">共同記憶<Hint>遊戲依規則記錄這些內容；你可以改寫、釘選（釘選的會先被想起來）或刪除。</Hint></p>
             <div v-if="!memories.length" class="empty-note">還沒有共同的記憶。</div>
             <div v-for="m in memories" :key="m.id" class="mem" :data-memory="m.id">
               <small>{{ m.when }}<template v-if="m.place">・{{ m.place }}</template>・{{ m.weightName }}<template v-if="m.pinned">・已釘選</template><template v-if="m.merged">・合併 {{ m.merged }} 筆</template><template v-if="waitingSummary(m)"><span data-memory-waiting>・等摘要</span></template></small>
@@ -197,7 +197,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
       <section v-else class="panel cut pad det"><div class="empty-note">選一個人看詳情。</div></section>
 
       <section class="panel cut pad fav" data-favors>
-        <p class="h">人情<Hint title="人情">欠你的：可以用掉；你欠的：對方來討時答應（清掉）或回絕（那一筆留著，信譽會受影響）。大小與信譽的變化都是系統的。</Hint></p>
+        <p class="h">人情<Hint title="人情">別人欠你的人情：可以用掉。你欠別人的人情：對方來討時，可以答應（清掉）或回絕（那一筆留著，信譽會受影響）。人情的大小與信譽的變化，由遊戲計算。</Hint></p>
         <div class="fcols">
           <div>
             <p class="h2">欠你的</p>
@@ -215,7 +215,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
       <PartWindow />
 
       <section v-if="hostility.length" class="panel cut pad fav" data-hostility>
-        <p class="h">敵對值<Hint title="敵對值">下限是永久的與有期限的取較高的那個；有期限的下限到期就掉，寫剩幾天。數字都是系統的。</Hint></p>
+        <p class="h">敵對值<Hint title="敵對值">下限取永久的與有期限的當中較高的那個；有期限的下限到期就會掉，並寫出還剩幾天。數字由遊戲計算。</Hint></p>
         <div v-for="h in hostility" :key="h.faction" class="frow" :data-hostility-row="h.faction">
           <span class="grow"><b>{{ h.name }}</b><small>{{ h.tier.name }}<template v-if="h.floor > 0">・下限 {{ h.floor }}</template></small>
             <small v-if="h.floor_days !== null" class="warn-t" data-timed-floor>有期限的下限 {{ h.floor }}，剩 {{ h.floor_days }} 天</small>

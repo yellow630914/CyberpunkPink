@@ -46,7 +46,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
 <template>
   <div v-if="v" class="rhere" data-run-here>
     <section class="panel cut pad">
-      <p class="h">腳下<Hint>走到標記上就列出能做的事，按了才做。★ 是這一段的目標。</Hint></p>
+      <p class="h">腳下<Hint>走到標記上，就會列出能做的事，按了才會做。★ 是這一段的目標。</Hint></p>
       <div v-if="grid?.here.marker" class="t-fine" data-here-marker>{{ grid.here.marker.name }}</div>
       <div class="list">
         <ReasonButton v-for="u in uses" :key="u.id" :reason="u.block" :data-use="u.id" @go="act(() => e.commission.use(u.id))">{{ u.name }}</ReasonButton>
@@ -57,7 +57,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
     </section>
 
     <section v-if="doors.length" class="panel cut pad" data-run-doors>
-      <p class="h">身邊上鎖的門<Hint>撬鎖、破門（只有強攻）、駭開要擲骰，成功率與失敗加的警戒是系統算的；有憑證或接管了那一區，門會直接放行。</Hint></p>
+      <p class="h">身邊上鎖的門<Hint>撬鎖、破門（只有強攻）、駭開，都要擲骰；成功率與失敗時增加的警戒會顯示出來。有憑證或接管了那一區，門會直接放行。</Hint></p>
       <p v-if="master" class="t-fine" data-hacker>快駭由{{ master.name }}出手。</p>
       <div v-for="d in doors" :key="d.at.join(',')" class="door" data-door>
         <b>{{ d.name }}<template v-if="!d.locked">・{{ d.opened ?? '開著' }}</template></b>
@@ -74,7 +74,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
     </section>
 
     <section v-if="cameras.length" class="panel cut pad" data-run-cameras>
-      <p class="h">看得到的監視器<Hint>會快駭的人站在它拍得到的那一區，可以把它駭成迴圈：這一區就不會再拍到你。沒成功會被拍到。</Hint></p>
+      <p class="h">看得到的監視器<Hint>會快駭的人站在它拍得到的那一區，可以把它駭成迴圈，這一區就不會再拍到你。失敗的話你會被拍到。</Hint></p>
       <div v-for="c in cameras" :key="c.id" class="door" data-camera :data-camera-id="c.id">
         <span class="t-fine">{{ c.name }}<template v-if="c.zoneName">・{{ c.zoneName }}</template></span>
         <span v-if="c.looped" class="tag" data-camera-looped>已迴圈</span>

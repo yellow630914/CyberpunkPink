@@ -223,7 +223,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         <LiveBar class="lbar" />
         <div class="mh">
           <Tabs :model-value="String(view.layer.index)" :tabs="layerTabs" @blocked="ui.toast('換層只能從閘門往下一層。', 'warn')" />
-          <Hint title="子網地圖">點看得到或看過的格子，化身照最短的路走過去；沒探索的格子在迷霧裡。站上節點算一個探索回合。節點站上去，右欄「這裡」列出能做的事，不會自動做；黃框那一個按 E。遭遇站不上去，走到它旁邊再選開戰或潛行繞過。</Hint>
+          <Hint title="子網地圖">點看得到或看過的格子，化身會照最短的路走過去；沒探索過的格子在迷霧裡。站上節點算一個探索回合。站上節點後，右欄「這裡」會列出能做的事，不會自動執行；黃框那一個按 E 就會做。遭遇站不上去，走到它旁邊再選要開戰還是潛行繞過。</Hint>
           <LiveGo v-if="netHost" />
           <span class="rnd mono" data-round>探索回合 <b>{{ view.round }}</b></span>
         </div>
@@ -265,7 +265,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         </section>
         <section v-else-if="hasTrace" class="panel cut pad" data-trace-panel>
           <div class="trh"><b>追蹤度</b><span class="tv mono" data-trace-value>{{ view.trace.value ?? '—' }}</span><span v-if="view.trace.stage" class="tag warn" data-trace-stage>{{ STAGE_NAME[view.trace.stage] }}</span>
-            <Hint title="追蹤度">一座子網一條，往下一層不歸零。管理行動與下載會往上加，擦痕跡往下降。<template v-for="s in stages" :key="s.at"><br>{{ s.at }}　{{ s.text }}</template></Hint></div>
+            <Hint title="追蹤度">一座子網一條追蹤度，往下一層時不會歸零。管理行動與下載會讓它上升，擦痕跡會讓它下降。<template v-for="s in stages" :key="s.at"><br>{{ s.at }} {{ s.text }}</template></Hint></div>
           <template v-if="view.trace.value !== null">
             <TrackBar :value="Math.max(0, view.trace.value)" :max="100" :color="traceColor" :marks="view.trace.marks" :height="12" />
             <div class="marks"><span>0</span><span v-for="s in stages" :key="s.at" :title="s.text">{{ s.at }}<small>{{ s.name }}</small></span></div>
@@ -281,7 +281,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <p v-if="view.controls.length" class="note">接管了：{{ view.controls.map(c => c.name ?? c.id).join('、') }}</p>
         </section>
         <section class="panel cut pad" data-party>
-          <p class="h">你們的化身<Hint>每個隊員自己的感載與餘韻；同步檔位的上限由同步技能與敏感度決定，沉溺高（迷醉）再多一檔（內海戰鬥裡換檔）。</Hint></p>
+          <p class="h">你們的化身<Hint>每個隊員各自的感載與餘韻。同步檔位的上限，由同步技能與敏感度決定；沉溺高（迷醉）時再多一檔（在內海戰鬥裡換檔）。</Hint></p>
           <div v-for="m in party" :key="m.id" class="mem" :data-member="m.id">
             <div class="mn"><b>{{ m.name }}</b><span v-if="m.me" class="tag">你</span><span class="tag" title="同步檔位的上限">同步上限：{{ m.syncCap }}</span><span v-if="m.afterglow" class="tag warn">餘韻 {{ m.afterglow }}</span></div>
             <TrackBar label="感載" :value="m.load[0]" :max="m.load[1]" color="var(--load)" striped />
@@ -296,7 +296,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
         </section>
         <NearbyPeople />
         <section v-if="admin.length" class="panel cut pad tool-sec" data-admin>
-          <p class="h">管理行動<Hint>潛網者（主控）才有，哪一格都能做。每做一次追蹤度往上，檢定失敗更多。</Hint></p>
+          <p class="h">管理行動<Hint>只有潛網者（主控）才有，哪一格都能做。每做一次，追蹤度就往上加，檢定失敗時加得更多。</Hint></p>
           <div class="adm"><ReasonButton v-for="a in admin" :key="a.id" sm :reason="a.block" :data-admin="a.id" @go="doUse(a.id)">{{ a.name }}</ReasonButton></div>
         </section>
         <section class="panel cut pad tool-sec">

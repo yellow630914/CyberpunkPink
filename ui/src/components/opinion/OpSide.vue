@@ -32,9 +32,9 @@ const sheet = ref(!mobile)
   <section class="side panel cut pad" data-side>
     <div class="score" data-score><span class="a" data-score-you>{{ v.score.you }}</span><small>你　對</small><span class="b" data-score-foe>{{ v.score.foe }}</span><small>對手</small></div>
     <div class="m"><span>你的聲量</span><div class="pp"><i v-for="n in pips(rules.voice_max)" :key="n" :class="{ f: n < v.voice.you }" /></div><b data-voice-you>{{ v.voice.you }}</b></div>
-    <div class="m"><span>風向<Hint title="風向">雙方共用一條，正的偏你：你的格子難搶、對手的格子好搶；偏你那邊的一半是你的顏色。</Hint></span><div class="wind" data-wind-bar><i :style="{ left: `${windPos(v.wind, rules.wind_max)}%` }" /></div><b data-wind>{{ signed(v.wind) }}</b></div>
+    <div class="m"><span>風向<Hint title="風向">風向雙方共用一條，正值偏向你：你的格子難被搶、對手的格子好搶；偏向你那一邊的一半，是你的顏色。</Hint></span><div class="wind" data-wind-bar><i :style="{ left: `${windPos(v.wind, rules.wind_max)}%` }" /></div><b data-wind>{{ signed(v.wind) }}</b></div>
     <div class="m"><span>對手聲量</span><div class="pp foe"><i v-for="n in pips(rules.voice_max)" :key="n" :class="{ f: n < v.voice.foe }" /></div><b data-voice-foe>{{ v.voice.foe }}</b></div>
-    <div v-for="s in v.seats" :key="s.actor" class="m seat" :data-seat="s.actor"><span>{{ nameOf(s.actor) }}<Hint title="編輯點">這個人這回合還能花的編輯點。義體與藥給的加成也算在裡面。</Hint></span><div class="pp ep"><i v-for="n in pips(s.ep_max)" :key="n" :class="{ f: n < s.ep }" /></div><b data-ep>{{ s.ep }}／{{ s.ep_max }}</b></div>
+    <div v-for="s in v.seats" :key="s.actor" class="m seat" :data-seat="s.actor"><span>{{ nameOf(s.actor) }}<Hint title="編輯點">這個人這回合還能花的編輯點，已包含義體與藥給的加成。</Hint></span><div class="pp ep"><i v-for="n in pips(s.ep_max)" :key="n" :class="{ f: n < s.ep }" /></div><b data-ep>{{ s.ep }}／{{ s.ep_max }}</b></div>
     <p v-if="v.ep_penalty" class="t-fine warn-t">這一回合編輯點 −{{ v.ep_penalty }}（對手的律師函）。</p>
     <p v-if="v.stunned" class="t-fine warn-t" data-stunned>編輯台被牽制：這一回合編輯點 0、不能佔領。</p>
     <p v-if="pending.length" class="pend" data-pending><b>待扣</b>（結算時才扣）：<span v-for="(l, i) in pending" :key="i" class="tag warn" data-pending-line>{{ l }}</span></p>
@@ -43,13 +43,13 @@ const sheet = ref(!mobile)
       <b data-foe-name>{{ v.foe.name }}</b><span class="tag warn" data-foe-strength>強度 {{ v.foe.strength }}</span><span class="tag" data-foe-pr>公關點 {{ v.foe.pr }}</span>
       <span v-if="v.foe.signature" class="tag hot" data-sig>招牌：{{ v.foe.signature.text }}</span>
       <span class="grow" />
-      <Hint title="對手">對手每回合有一些公關點，照它的行動表發稿、否認、追擊、律師函、下架……；落後時會開價收買、找上門。強度越高公關點越多。</Hint>
+      <Hint title="對手">對手每回合有一些公關點，照它的行動表發稿、否認、追擊、寄律師函、下架……；落後時會開價收買、找上門。強度越高，公關點越多。</Hint>
     </div>
     <p v-if="v.foe.line" class="line" data-foe-line>「{{ v.foe.line }}」<small class="t-fine">——{{ v.foe.name }}的公關</small></p>
     <p v-if="v.foe.steps.length" class="t-fine" data-foe-steps>對手會做：<span v-for="(st, i) in v.foe.steps" :key="st.id" :data-foe-step="st.id">{{ i > 0 ? '、' : '' }}{{ st.label }}</span></p>
     <div v-if="v.foe.last.length" class="last" data-foe-last><small>上一步</small><span v-for="(l, i) in v.foe.last" :key="i">{{ l }}</span></div>
 
-    <details class="sheet" :open="sheet" data-moves-sheet @toggle="sheet = ($event.target as HTMLDetailsElement).open"><summary class="h">技能（{{ v.moves.length }}）<Hint title="技能">不在牌庫裡、隨時能用的能力：花編輯點（由一個人付），有每場或每回合的次數。花錢與人情的招在結算才扣。換姿態的招每個人每回合一次、不花點。</Hint></summary>
+    <details class="sheet" :open="sheet" data-moves-sheet @toggle="sheet = ($event.target as HTMLDetailsElement).open"><summary class="h">技能（{{ v.moves.length }}）<Hint title="技能">不在牌庫裡、隨時能用的能力：要花編輯點（由一個人付），有每場或每回合的次數限制。花錢與人情的招，到結算時才扣。換姿態的招，每個人每回合一次、不花點。</Hint></summary>
     <div class="moves" data-moves>
       <div v-if="v.seats.length > 1" class="who" data-who><span class="t-fine">先選誰出</span><button v-for="s in v.seats" :key="s.actor" type="button" class="btn sm" :class="{ pri: actor === s.actor }" :data-who="s.actor" @click="emit('actor', s.actor)">{{ nameOf(s.actor) }}</button></div>
       <div v-if="!seatMoves.length" class="empty-note" data-no-moves>沒有可以用的招。</div>
@@ -69,7 +69,7 @@ const sheet = ref(!mobile)
       <ReasonButton sm :reason="!live ? NOT_NOW : v.concede" data-concede @go="emit('concede')">認輸</ReasonButton>
     </div>
     <div v-if="v.reserve.length" class="reserve" data-reserve>
-      <small>結束回合時留幾點給反應<Hint title="反應">有些被動會在對手出手時自己反應，但要先從你這回合沒用完的編輯點裡預留。勾了就預留，沒用到也不退。</Hint></small>
+      <small>結束回合時留幾點給反應<Hint title="反應">有些被動技能會在對手出手時自動反應，但要先從你這回合沒用完的編輯點裡預留。勾了就預留，沒用到也不會退還。</Hint></small>
       <label v-for="r in v.reserve" :key="r.key" class="rv" :class="{ 'is-unavailable': !r.can }" :data-reserve-key="r.key" :title="r.reason ?? undefined">
         <input type="checkbox" :checked="reserve.includes(r.key)" :disabled="!r.can" @change="emit('toggle-reserve', r.key)">
         {{ r.name }}（{{ r.cost }} 點）<small v-if="r.need" class="t-fine" data-reserve-need>需要：{{ r.need }}</small><small class="t-fine" data-reserve-out>效果：{{ r.out }}</small><small v-if="r.reason" class="warn-t">{{ r.reason }}</small>

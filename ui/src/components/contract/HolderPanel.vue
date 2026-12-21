@@ -85,7 +85,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
     </div>
 
     <section v-if="page === 'events'" class="panel cut pad mt" data-page="events">
-      <p class="h">現在能對{{ v.name }}做的事<Hint>依{{ he }}的狀態、親密度、紙上勾的種類決定。選了就發出觸發點，事件由導演挑；結果與數值的變化由事件決定，不是在這裡直接調。親密度太低或紙上劃掉的種類，{{ he }}可能抗命。一個人一種事一天一次。</Hint></p>
+      <p class="h">現在能對{{ v.name }}做的事<Hint>可選的種類，依{{ he }}的狀態、親密度與紙上勾選的種類決定。選了之後會發出觸發點，由導演挑選事件；結果與數值的變化由事件決定，不是在這裡直接調整。親密度太低，或選了紙上劃掉的種類時，{{ he }}可能抗命。同一個人、同一種事，一天只能做一次。</Hint></p>
       <div class="grid2">
         <div v-for="e in events" :key="e.kind" class="lrow ev" :class="{ 'is-unavailable': !e.available }" :data-event="e.kind" :data-available="e.available">
           <span class="grow">
@@ -118,7 +118,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
         </div>
         <div>
           <TrackBar label="忠誠" :value="v.loyalty" :max="100" color="var(--ram)" />
-          <p class="h mt">橋參數<Hint>有效值（含義體、藥、調校的加減）；馴化是抗命的 DC 與{{ he }}聽不聽話的一部分。</Hint></p>
+          <p class="h mt">橋參數<Hint>有效值（含義體、藥、調校的加減）。馴化是抗命的 DC 的一部分，也影響{{ he }}聽不聽話。</Hint></p>
           <template v-if="v.bridge">
             <TrackBar v-for="p in PARAM_ORDER" :key="p" :label="PARAM_LABEL[p]" :value="v.bridge[p]" :max="100" color="var(--b)" :height="6" class="mt2" />
           </template>
@@ -127,7 +127,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
       </div>
 
       <div data-body>
-        <p class="h mt">{{ v.name }}身上被裝了什麼<Hint>{{ he }}身上現在的義體，每個部位每一槽；過了休養期才生效。來自系統的 cyberView，這裡只看不改（手術在診所）。</Hint></p>
+        <p class="h mt">{{ v.name }}身上被裝了什麼<Hint>{{ he }}身上現在的義體，每個部位每一槽都列出；過了休養期才生效。這裡只能看、不能改（手術要到診所做）。</Hint></p>
         <template v-if="body">
           <div class="kv"><span>沉溺的下限</span><b data-floor>{{ body.sink_floor }}</b></div>
           <div class="kv"><span>沉溺</span><b>{{ body.sink }}</b></div>
@@ -142,7 +142,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
         <div v-else class="empty-note">查不到{{ he }}的身體。</div>
       </div>
 
-      <p class="h mt">能調的項目<Hint>調整只改契約上寫的東西，參數只因為事件而變。每一項各自的擋住原因是系統的；改規矩、住處、工作、分帳{{ he }}都會記得。</Hint></p>
+      <p class="h mt">能調的項目<Hint>調整只能改契約上寫的東西；參數只會因為事件而變。每一項不能改時，旁邊都會寫出原因。改規矩、住處、工作、分帳，{{ he }}都會記得。</Hint></p>
       <div class="adj" data-adjust>
         <div class="arow" data-adjust-item="rules">
           <b>規矩</b>
@@ -211,7 +211,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
       <div class="end" data-release>
         <template v-if="!confirming">
           <button type="button" class="btn sm ghost danger" data-release-open @click="confirming = true">解約</button>
-          <Hint>解約永遠是選項，而且遊戲會記得。解約之後{{ he }}可以留下來當夥伴，也可以走。</Hint>
+          <Hint>解約永遠是選項，而且遊戲會記得。解約之後，{{ he }}可以留下來當夥伴，也可以離開。</Hint>
         </template>
         <div v-else class="confirm" data-release-confirm>
           <p>確定要解除和{{ v.name }}的契約嗎？這件事遊戲會記得。</p>

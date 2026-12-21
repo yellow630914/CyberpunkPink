@@ -32,7 +32,7 @@ function toggleSupp() {
 
 <template>
   <section v-if="v" class="panel cut pad drugs" data-drug-panel>
-    <p class="h">藥<Hint title="藥與成癮">吃藥只有戰鬥外才在這裡；戰鬥中的藥放在快取格。每吃一劑成癮值上升，到了依賴的門檻，太久沒用就進入戒斷，戒斷有懲罰。</Hint></p>
+    <p class="h">藥<Hint title="藥與成癮">吃藥只在戰鬥外才在這裡做；戰鬥中的藥放在快取格。每吃一劑，成癮值就上升；到了依賴的門檻之後，太久沒用就進入戒斷，戒斷有懲罰。</Hint></p>
     <div class="grp">
       <p class="k">背包裡的藥</p>
       <div v-for="u in v.usable" :key="u.item" class="lrow" :data-usable="u.item">
@@ -72,7 +72,7 @@ function toggleSupp() {
       </div>
     </div>
     <div class="grp" data-suppressant>
-      <p class="k">抑制劑<Hint>每週帳單付一份：生效時沉溺的下限降低、別人看到的沉溺也降低。停掉之後有一段反彈，下限反而升高。</Hint></p>
+      <p class="k">抑制劑<Hint>每週帳單會付一份：生效時，沉溺的下限降低，別人看到的沉溺也降低。停掉之後會有一段反彈，下限反而升高。</Hint></p>
       <div class="lrow">
         <span class="grow">
           <b>{{ v.suppressant.weekly ? '每週帳單付抑制劑' : '沒有付抑制劑' }}</b>

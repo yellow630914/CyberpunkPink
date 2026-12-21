@@ -87,7 +87,7 @@ async function start(): Promise<void> {
 
 <template>
   <div class="sf" data-slot-form>
-    <p class="h">種類<Hint title="時段直播">不掛在任何活動上，佔 1～3 個小時的自由時段，在你現在的地方開播。擲一次表演檢定決定熱度，播完熱度換成訂閱與打賞，並留下一則紀錄。沒有素材的限制。直播中不能做別的事，要先收播。</Hint></p>
+    <p class="h">種類<Hint title="時段直播">不掛在任何活動上，佔 1～3 個小時的自由時段，在你現在的地方開播。要擲一次表演檢定決定熱度；播完後，熱度會換成訂閱與打賞，並留下一則紀錄。沒有素材的限制。直播中不能做別的事，要先收播。</Hint></p>
     <div class="kinds" role="radiogroup" aria-label="直播的種類">
       <button v-for="o in options" :key="o.id" type="button" class="kind" :class="{ on: kind === o.id, 'is-unavailable': !o.can }" role="radio" :aria-checked="kind === o.id" :aria-disabled="!o.can || undefined" :title="o.why || undefined" data-slot-kind :data-kind="o.id" @click="pickKind(o)">
         <b>{{ o.name }}</b>
@@ -122,7 +122,7 @@ async function start(): Promise<void> {
     </div>
 
     <template v-if="lenses.length">
-      <p class="h">用哪個鏡頭開播<Hint title="鏡頭">選的鏡頭的視角就是這場直播的視角，也是播完留下的紀錄的視角。只用主角自己的錄影義體開播是第一人稱直播；監視器（含針孔）與別人的義眼不能開直播。</Hint></p>
+      <p class="h">用哪個鏡頭開播<Hint title="鏡頭">你選的鏡頭的視角，就是這場直播的視角，也是播完留下的紀錄的視角。只用主角自己的錄影義體開播，是第一人稱直播；監視器（含針孔）與別人的義眼不能開直播。</Hint></p>
       <label v-for="l in lenses" :key="l.id" class="lens" :class="{ no: !l.live }" data-lens :data-lens-id="l.id">
         <input type="radio" name="slot-lens" :disabled="!l.live" :checked="camera === l.id || (camera === undefined && pv.camera?.id === l.id)" :aria-label="l.label" @change="camera = l.id">
         <span class="tx"><b>{{ l.label }}</b><small>{{ l.pov_text }}</small></span>
@@ -134,7 +134,7 @@ async function start(): Promise<void> {
     <div v-if="pv.first_person" class="fp" data-first-person><span class="tag hot">第一人稱直播</span><small>{{ fpLine }}</small></div>
 
     <section class="pre panel cut pad" aria-label="預覽" data-slot-preview>
-      <p class="h">預覽<Hint title="預覽">檢定是 1d20 ＋ 基本功 ＋ 方向 ＋ 設備，對上依訂閱定的難度；總熱度 ＝ 起始熱度 ＋ 檢定的結果 ＋（時長 − 1），最高 {{ pv.cap }}。機率與熱度都是系統算的。</Hint></p>
+      <p class="h">預覽<Hint title="預覽">檢定是 1d20 ＋ 基本功 ＋ 方向 ＋ 設備，對上依訂閱定出的難度。總熱度 ＝ 起始熱度 ＋ 檢定的結果 ＋（時長 − 1），最高 {{ pv.cap }}。機率與熱度由遊戲計算。</Hint></p>
       <template v-if="pv.roll">
         <div class="kv"><span>檢定</span><b class="mono" data-roll-bonus>1d20 {{ signed(pv.roll.bonus) }}（{{ skillName(pv.roll.skill) }}）對難度 {{ pv.roll.dc }}</b></div>
         <ul class="parts"><li v-for="(p, i) in pv.roll.parts" :key="i" data-roll-part><span>{{ p.label }}</span><b class="mono">{{ signed(p.value) }}</b></li></ul>

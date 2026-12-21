@@ -31,7 +31,7 @@ function treat() {
 
 <template>
   <section v-if="v" class="panel cut pad sink" data-sink-panel>
-    <p class="h">沉溺<Hint title="沉溺">值越高越容易陷進去。下限是身上義體、抑制劑與暫時的加減撐起來的最低處，下限以下降不了。落在哪一段、這一段的得失都是系統的規則。</Hint></p>
+    <p class="h">沉溺<Hint title="沉溺">沉溺是 0～100 的數值，越高代表你陷得越深，越容易被誘惑找上。下限是身上的義體、抑制劑與暫時的加減合起來決定的最低值，沉溺降不到下限以下。目前落在哪一段，就適用那一段的得失，列在下方。</Hint></p>
     <TrackBar :value="v.value" :max="100" color="var(--sink)" :marks="[v.floor]" />
     <div class="kv" data-sink-value><span>現在的值</span><b class="mono">{{ v.value }}</b></div>
     <div class="kv" data-sink-floor><span>下限</span><b class="mono">{{ v.floor }}</b></div>
@@ -44,11 +44,11 @@ function treat() {
     <div v-if="gain.length" class="gains" data-band-effects>
       <span v-for="(g, i) in gain" :key="i" class="tag"><small>{{ g.label }}</small> {{ g.text }}</span>
     </div>
-    <div class="kv" data-shown><span>別人看到的<Hint>藥、調校與面具能讓別人看到的沉溺比真正的低。</Hint></span><b class="mono">{{ v.shown }}<small v-if="v.shown !== v.value" class="k">（{{ v.shownBand.name }}）</small></b></div>
+    <div class="kv" data-shown><span>別人看到的<Hint>藥、調校與面具能讓別人看到的沉溺值，比真實的沉溺值低。</Hint></span><b class="mono">{{ v.shown }}<small v-if="v.shown !== v.value" class="k">（{{ v.shownBand.name }}）</small></b></div>
     <div class="kv" data-week><span>這一週</span><b>睡了 {{ v.sleeps }} 次／要 {{ v.sleepsNeeded }} 次<small class="k">{{ v.decaysNextMonday ? '・下個週一會下降' : '' }}</small></b></div>
     <RetreatPanel v-if="eng.body.retreat()" />
     <template v-else-if="here">
-      <p class="h mt">治療<Hint>在提供治療的設施上才做得了；能降多少、花多少錢與時間都是系統的報價。</Hint></p>
+      <p class="h mt">治療<Hint>只有站在提供治療的設施上才能做。能降多少、要花多少錢與多少時間，會在下面列出報價。</Hint></p>
       <div class="kv"><span>地方</span><b>{{ here.name }}</b></div>
       <template v-if="quote">
         <div class="kv" data-therapy-amount><span>最多降</span><b class="ok-t">{{ quote.amount }}</b></div>

@@ -25,7 +25,7 @@ const neverWent = computed(() => !e.state.reports.some((r) => r.action === 'home
       <Tabs :model-value="b.mode" :tabs="[{ id: 'walk', label: '走路', disabled: !b.inside }, { id: 'build', label: '擺設' }]" @update:model-value="b.switchMode" @blocked="ui.toast('你不在家裡面，先回家才能走動。', 'warn')" />
       <span v-if="b.sizeText" class="k" data-map-size>{{ b.sizeText }}</span>
       <button v-if="!b.inside" type="button" class="btn sm" data-home-close @click="b.closeBrowse">回街上</button>
-      <Hint title="家園地圖">走路：點地板，你會照最短的路走過去；走到大門或家具旁邊，右欄「這裡」列出能做的事（黃框、帶 E 的是預設，按 E 做它，大門是出門）。住戶與訪客自己走動。擺設：點家具選取，可以轉向（R）、移動、收起；從右欄背包裡的家具擺新的，預覽綠色是放得下、紅色是放不下並寫出原因。鍵盤：方向鍵或 WASD 走一格（擺設時移動游標），E 互動或放下；不必先點地圖。擺設不用站在家裡。日誌、行動列與工具列照常在旁邊，在家裡也能開直播、休息、自由行動。</Hint>
+      <Hint title="家園地圖">走路：點地板，你會照最短的路走過去；走到大門或家具旁邊時，右欄「這裡」會列出能做的事（黃框、帶 E 的是預設選項，按 E 就會做，大門是出門）。住戶與訪客會自己走動。擺設：點家具選取，可以轉向（R）、移動、收起；從右欄背包裡的家具擺新的，預覽綠色是放得下、紅色是放不下並寫出原因。鍵盤：方向鍵或 WASD 走一格（擺設時是移動游標），E 互動或放下；不必先點地圖。擺設不用站在家裡。日誌、行動列與工具列照常顯示在旁邊，在家裡也能開直播、休息、自由行動。</Hint>
     </div>
     <template v-if="!b.layout || !b.sheet">
       <div class="empty-note" data-no-layout>{{ b.cur ? `${b.cur.name}的這一級還沒有畫好地圖。` : '你現在沒有住處。' }}</div>

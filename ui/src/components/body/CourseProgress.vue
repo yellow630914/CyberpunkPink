@@ -17,7 +17,7 @@ const steps = computed(() => new Map((eng.bodywork.running(props.who)?.cells ?? 
 
 <template>
   <section v-if="view" class="panel cut pad stack" data-progress>
-    <p class="h">療程進行中<Hint title="身體療程">一次付清，沒有分期。每隔幾天每一格長一級，長完為止；中途可以停，不退錢，已經長的留著。停療程不必回療養院。</Hint></p>
+    <p class="h">療程進行中<Hint title="身體療程">一次付清，沒有分期。每隔幾天，每一格長一級，長完為止；中途可以停止，不退錢，已經長的部分會留著。停止療程不必回療養院。</Hint></p>
     <div v-for="c in view.cells" :key="c.field" class="cell" :data-progress-cell="c.field" :data-now="c.now ?? ''">
       <b>{{ c.label }}</b>
       <span class="path"><span class="tag">{{ c.from ?? '（沒存）' }}</span> → <span class="tag now">{{ c.now ?? '（沒存）' }}</span> → <span class="tag to">{{ c.to }}</span></span>

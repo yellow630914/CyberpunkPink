@@ -29,7 +29,7 @@ function dissect(key: string) {
 <template>
   <div class="dis">
     <section class="panel cut pad" data-dissect>
-      <p class="h">可以解剖的對象<Hint title="解剖">拆人的義體要付代價：做的人的沉溺會上升，那個勢力的敵對值也會上升；機器不用。要有人會解剖，而且一場只能做一次。</Hint></p>
+      <p class="h">可以解剖的對象<Hint title="解剖">拆人的義體要付代價：動手的人沉溺會上升，那個勢力的敵對值也會上升；拆機器不用。要有人會解剖，而且一場只能做一次。</Hint></p>
       <CrewPicker v-model="byId" />
       <div v-if="!options.length" class="empty-note" data-no-dissect>現在沒有可以解剖的對象：要在打贏一場戰鬥之後一小時內，而且倒下的對象身上有義體。</div>
       <div v-for="o in options" :key="o.key" class="lrow opt" :data-dissect-target="o.key">
