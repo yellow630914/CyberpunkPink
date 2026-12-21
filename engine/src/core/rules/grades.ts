@@ -74,6 +74,8 @@ export interface EffectCtxOpts {
   tail?: Change[]
   /** 事件所在的要地的等級；沒給就用主角所在那一區的 */
   grade?: Grade
+  /** 寫好的定額結算（任務點、任務結局）：內建拿到的錢不照區的等級夾（EffectCtx.payout） */
+  payout?: boolean
 }
 
 /** 組出效果的情境：兩個等級由這裡算。 */
@@ -85,6 +87,7 @@ export function effectCtx(k: RulesKernel, state: GameState, o: EffectCtxOpts): E
     // 繁簡不分的比對鍵（外殼注入；dev/adr/0129）：asked 對玩家的話時用
     ...(k.textFold ? { textFold: k.textFold } : {}),
     ...(o.combat ? { combat: true } : {}), ...(o.action ? { action: o.action } : {}), ...(o.tail ? { tail: o.tail } : {}),
+    ...(o.payout ? { payout: true } : {}),
   }
 }
 

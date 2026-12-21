@@ -40,6 +40,19 @@ describe('L4 效果：封閉清單、驗證、夾值', () => {
     }
   })
 
+  it('內建的事件被夾錢時提醒寫「這一區一次給不了這麼多」（沒有人「要」）；payout（任務的定額結算）照寫的給、不夾（0lm-B）', () => {
+    const built = setup({ source: 'builtin', grade: 1 })
+    const r = built.k.effects.resolve([{ kind: 'cash', amount: 168 }], built.ctx)
+    expect(r.clamps[0]!.notice).toBe('這一區一次給不了這麼多，實際拿到 120 元。')
+    const pay = setup({ source: 'builtin', grade: 1, payout: true })
+    const p = pay.k.effects.resolve([{ kind: 'cash', amount: 168 }, { kind: 'cred', amount: 13000 }], pay.ctx)
+    expect(p.clamps).toEqual([])
+    expect(p.changes).toEqual([{ op: 'cash', delta: 168 }, { op: 'cred', delta: 13000 }])
+    // AI 的照舊夾（payout 只對內建有意義）
+    const ai = setup({ source: 'ai', grade: 1, payout: true })
+    expect(ai.k.effects.resolve([{ kind: 'cash', amount: 168 }], ai.ctx).changes).toEqual([{ op: 'cash', delta: 120 }])
+  })
+
   it('被夾值的提醒是白話，不出現欄位名稱', () => {
     const { k, ctx } = setup()
     const note = k.effects.resolve([{ kind: 'cash', amount: 5000 }], ctx).clamps[0]!.notice
