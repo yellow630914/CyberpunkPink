@@ -172,6 +172,14 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
       return true
     },
     adult: (ctx) => !!inputOf(ctx).draft.adult,
+    // 走進新的地方的那一份：寫正文與潤稿讀的所在地（{{district}}、{{block}}、{{facility}}）是去處（0lm-B）
+    promptState: (step, ctx, state) => {
+      if (step.task !== 'narrate' && step.task !== 'polish') return null
+      const draft = inputOf(ctx).draft
+      const to = destination(draft)
+      if (!to || !entersNewPlace(state, draft)) return null
+      return { ...state, location: { ...to } as GameState['location'] }
+    },
     aiInput: (step, ctx) => {
       const { draft, mode, direction } = inputOf(ctx)
       if (step.task === 'scene_gate') return eventGateInput(ctx.k, ctx.state, draft)

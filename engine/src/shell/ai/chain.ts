@@ -121,6 +121,11 @@ export interface ChainDef {
   /** 這一步失敗（含被服務商拒絕）不擋住鏈、直接走退路（RunTaskOpts.softFail；只對自己有退路的任務有效）。沒寫就是一般的處理：被拒絕停下來等玩家 */
   softFail?(step: StepTemplate, ctx: ChainCtx): boolean
   /**
+   * 組這一步的提示詞時，變數（{{block}} 等）與世界書讀的狀態換成這一份（沒寫或回 null 是照舊）。
+   * 草稿鏈用它讓「走進新的地方」那一份的正文讀到去處，不是出發的地方（0lm-B；r47：到了四號塔卻寫天井市場）。
+   */
+  promptState?(step: StepTemplate, ctx: ChainCtx, state: GameState): GameState | null
+  /**
    * 這條鏈的 AI 請求走不走成人路由（請求的 adult 記號；報告帶 adult 的鏈：narrated）。沒寫就是不走。
    * 第二個參數是正在跑的那一步：同一條鏈裡有的步驟走（寫正文）、有的不走（reward、relate 讀的是摘要版；PROMPTS 7.2 節）。
    * 任務自己寫了 adult（TaskDef.adult）的，不論這裡怎麼回答都走成人路由。
@@ -604,6 +609,16 @@ export class ChainRun {
     return { ...this.env.taskEnv, prompts }
   }
 
+  /** 同一份環境，只把組提示詞讀的狀態換掉（promptState）。 */
+  private stateEnv(taskEnv: TaskEnv, state: GameState): TaskEnv {
+    const p = taskEnv.prompts
+    if (!p) return taskEnv
+    const prompts: ComposeEnv = {
+      get k() { return p.k }, state, get defaults() { return p.defaults }, get promptset() { return p.promptset }, ...(p.scene ? { scene: p.scene } : {}),
+    }
+    return { ...taskEnv, prompts }
+  }
+
   /** 寫正文那一段在背景開始（套用之後、或重寫）。 */
   private startText(): void {
     const frozen = this.frozen!
@@ -726,7 +741,8 @@ export class ChainRun {
         else if (ev.type === 'thinking') s.thinking = (s.thinking ?? '') + ev.text
         this.env.stream?.(this, s, ev)
       }
-      const outcome = await runTask(taskEnv, def, input, { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
+      const ps = taskEnv.prompts?.state && this.def.promptState ? this.def.promptState(t, this.ctx, taskEnv.prompts.state) : null
+      const outcome = await runTask(ps ? this.stateEnv(taskEnv, ps) : taskEnv, def, input, { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
         signal, forceFallback: !enabled || !!s.byRules, previousError: this.retryNotes[s.id], softFail: this.def.softFail?.(t, this.ctx) ?? false, onStream,
       })
       // 換了新的一輪（重寫）：這一次的結果不寫進步驟；用掉的 token 交給 stale（被重寫換掉的那一輪才記，dev/adr/0088）
