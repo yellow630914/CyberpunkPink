@@ -6,6 +6,7 @@ import RegionMap from '../components/RegionMap.vue'
 import DistrictStateTags from '../components/DistrictStateTags.vue'
 import CityEventTags from '../components/CityEventTags.vue'
 import CityTransit from '../components/CityTransit.vue'
+import CityOverview from '../components/CityOverview.vue'
 import BlockPanel from '../components/BlockPanel.vue'
 import NetPlaces from '../components/NetPlaces.vue'
 import Hint from '../components/Hint.vue'
@@ -16,6 +17,7 @@ import { cityMapView } from '../lib/worldView'
 import { useMapApi } from '../lib/mapApi'
 import { exitsOfNode } from '../lib/mapView'
 import { diveHere } from '../lib/diveView'
+import { overviewDistricts } from '../lib/cityOverview'
 
 /**
  * 區域地圖與城市地圖（UI.md 3.13 節；0dt）：從主畫面開的對話框（工具列「地圖」或 M）。
@@ -72,6 +74,27 @@ const leadsByBlock = computed(() => {
   for (const r of e.leads.log().known) { const b = e.leads.blockOf(r.id); if (b) (out[b] ??= []).push(r.hint) }
   return out
 })
+/**
+ * 城市頁的全城圖（0li-B）：你在哪一區、住處、進行中任務與委託的目標、已知線索都是引擎現有的資料（世界、住處內容、任務日誌、委託、線索日誌），
+ * lib/cityOverview 只把它們對到區；位置是區內容的 map_x、map_y。
+ */
+const overview = computed(() => {
+  const homeId = e.rest.home()?.id
+  const homeDistrict = homeId ? (e.world.entry<{ district?: string }>('residence', homeId)?.district ?? null) : null
+  const district = (d: string) => districts.value.find(x => x.id === d)
+  return overviewDistricts({
+    graph: e.world.graph(),
+    position: (d) => ({ x: district(d)?.x ?? null, y: district(d)?.y ?? null }),
+    hereDistrict: w.value.district?.id ?? null,
+    homeDistrict,
+    quests: e.quest.log().flatMap(g => g.quests).filter(q => q.status === 'active'),
+    jobs: e.fixer.jobs().filter(j => j.status === 'active'),
+    leads: e.leads.log().known,
+    placeDistrict: (kind, id) => { const x = e.world.entry<{ district?: string; block?: string }>(kind, id); return x?.district ?? e.world.graph().blocks.find(b => b.id === x?.block)?.district ?? null },
+  })
+})
+/** 點全城圖上的一區：切到那一區的「區域」頁 */
+function openDistrict(id: string) { tab.value = 'region'; switchDistrict(id) }
 const tabs = [{ id: 'region', label: '區域' }, { id: 'city', label: '城市' }]
 const title = computed(() => (tab.value === 'city' ? '城市地圖' : '區域地圖'))
 const done = () => ui.close(props.entryId)
@@ -79,7 +102,7 @@ const done = () => ui.close(props.entryId)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
-    <template #header><Hint title="區域地圖與城市地圖">「區域」是你所在這一區的街區與橋接區的相對位置：點街區看那一塊，點箭頭切到通往的那一區。「城市」是整個交通路網：查路線、每條線的站與車資。從這裡過去有兩種：浮空計程車（只收帳戶，不收現金晶片，照距離與目的地的物價算；只去你搭車上過或下過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
+    <template #header><Hint title="區域地圖與城市地圖">「區域」是你所在這一區的街區與橋接區的相對位置：點街區看那一塊，點箭頭切到通往的那一區。「城市」上面是全城圖（你在哪一區、住處、進行中任務與委託的目標、已知線索，點一個區切到那一區），下面是整個交通路網：查路線、每條線的站與車資。從這裡過去有兩種：浮空計程車（只收帳戶，不收現金晶片，照距離與目的地的物價算；只去你搭車上過或下過的車站）、自己的車（不付錢，時間看車）。地鐵、輕軌、巴士、渡輪要走到街區圖上的車站，按 E 上車。快捷鍵 M。</Hint></template>
     <!-- 城市的大事（預告中、進行中；引擎的 cityEventsView） -->
     <CityEventTags class="events" :rows="e.world.cityEvents()" />
     <Tabs v-model="tab" :tabs="tabs" class="tabs" />
@@ -95,7 +118,10 @@ const done = () => ui.close(props.entryId)
       <CityMap v-else :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="target?.district ?? preset?.id ?? null" @go="pick" />
       <BlockPanel :districts="districts" :target="target" :extra="extra" @done="done" @pick="pickFromPanel" />
     </div>
-    <CityTransit v-else data-tab-city @done="done" />
+    <div v-else class="cd city" data-tab-city>
+      <CityOverview :districts="overview" @district="openDistrict" />
+      <CityTransit @done="done" />
+    </div>
   </Dialog>
 </template>
 
@@ -104,6 +130,7 @@ const done = () => ui.close(props.entryId)
 .tabs { margin-bottom: var(--space-4); }
 .rg { display: grid; gap: var(--space-2); min-width: 0; }
 .cd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.cd.city { grid-template-columns: minmax(0, 1fr); }
 .cd.net { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 900px) { .cd { grid-template-columns: minmax(0, 1fr); } }
 </style>
