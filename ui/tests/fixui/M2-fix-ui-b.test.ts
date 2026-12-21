@@ -17,6 +17,7 @@ import { useEngine } from '../../src/stores/engine'
 import { abandonText, repChangeText, repForecastText, repGainText } from '../../src/lib/commissionView'
 import RestDialog from '../../src/dialogs/RestDialog.vue'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
+import FactionsPanel from '../../src/dialogs/FactionsPanel.vue'
 import CommissionScreen from '../../src/screens/CommissionScreen.vue'
 import TakePanel from '../../src/components/commission/TakePanel.vue'
 import { RunPage as RunTab } from '../commission/runPage'
@@ -111,11 +112,15 @@ describe('敵對值：有期限的下限', () => {
     expect(row.floor).toBe(40)
     expect(row.floor_days).toBe(3)
   })
-  it('關係視窗列出敵對值與「有期限的下限 N，剩 X 天」；沒有敵對值時不出現這一塊', async () => {
+  it('勢力頁簽列出敵對值與「有期限的下限 N，剩 X 天」；關係頁不再有這一塊；沒有敵對值時寫空狀態', async () => {
     const { e, pinia } = await setup('F1')
     expect(await html(pinia, RelationsDialog)).not.toContain('data-hostility')
+    const spy = vi.spyOn(e.unreg, 'windowOptions').mockReturnValue([])
+    expect(await html(pinia, FactionsPanel)).toContain('data-factions-empty')
+    spy.mockRestore()
     addFloor(e, 40, 3)
-    const h = await html(pinia, RelationsDialog)
+    expect(await html(pinia, RelationsDialog)).not.toContain('data-hostility')
+    const h = await html(pinia, FactionsPanel)
     expect(h).toContain('data-hostility-row="hizakura"')
     expect(strip(h)).toMatch(/有期限的下限 40，剩 3 天/)
     expect(strip(h)).toContain('下限 40')

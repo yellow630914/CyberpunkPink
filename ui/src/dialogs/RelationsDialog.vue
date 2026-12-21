@@ -4,7 +4,6 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
-import PartWindow from '../components/PartWindow.vue'
 import MessagePanel from '../components/people/MessagePanel.vue'
 import DressPanel from './character/DressPanel.vue'
 import PartnerDress from './character/PartnerDress.vue'
@@ -54,10 +53,8 @@ const flavor = computed(() => (sel.value ? e.people.flavor(sel.value.id) : null)
 const newsText = computed(() => (sel.value ? e.people.newsText(sel.value.id) : null))
 const owedToYou = computed(() => favorRows(favors.value, 'owed_to_pc', e.people.favorName))
 const youOwe = computed(() => favorRows(favors.value, 'owed_by_pc', e.people.favorName))
-const hostility = computed(() => e.hostilityRows())
 /** 最近在傳（引擎的閒話：傳到這裡的，最多一則） */
 const buzzOfNpc = computed(() => (sel.value ? e.buzz.view({ npc: sel.value.id, here: true, limit: 1 })[0]?.text ?? null : null))
-const buzzOfFaction = (f: string): string | null => e.buzz.view({ faction: f, here: true, limit: 1 })[0]?.text ?? null
 /** 這個人的人物卡（M6-ui-people）：三段描述、關係標籤、等確認的提議、下一道好感度門檻都是引擎的 npcView */
 const view = computed(() => (sel.value ? e.people.view(sel.value.id) : null))
 const tagOptions = computed(() => e.people.relTags())
@@ -132,7 +129,11 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           </div>
           <div class="affbig"><span class="big-num" :style="{ color: sel.affinity >= 0 ? 'var(--a)' : 'var(--danger)' }">{{ sel.affinity }}</span><small>{{ sel.stageName }}</small></div>
         </div>
-        <PortraitFrame :key="sel.id" :subject="{ kind: 'npc', id: sel.id }" :name="sel.name" small class="rel-por" />
+        <div class="dgrid">
+        <div class="dleft">
+          <PortraitFrame :key="sel.id" :subject="{ kind: 'npc', id: sel.id }" :name="sel.name" small class="rel-por" />
+        </div>
+        <div class="dright">
         <div v-if="view?.pending && pendingIndex >= 0" class="pend" data-rel-pending>
           <span class="grow">{{ view.pending.tag === null ? '有人提議清掉你們的關係標籤。' : `有人提議你們的關係是「${pendingName(view.pending.tag)}」。` }}</span>
           <button type="button" class="btn sm pri" data-rel-confirm @click="confirmTag">確認</button>
@@ -184,6 +185,8 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             </div>
           </div>
         </div>
+        </div>
+        </div>
         <DressPanel v-if="dressable" :actor="sel.id" readonly class="mt" />
         <PartnerDress v-if="dressable" :actor="sel.id" class="mt" />
         <MessagePanel v-if="msgOpen" :key="sel.id" :npc-id="sel.id" />
@@ -212,17 +215,6 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         </div>
       </section>
 
-      <PartWindow />
-
-      <section v-if="hostility.length" class="panel cut pad fav" data-hostility>
-        <p class="h">敵對值<Hint title="敵對值">下限取永久的與有期限的當中較高的那個；有期限的下限到期就會掉，並寫出還剩幾天。數字由遊戲計算。</Hint></p>
-        <div v-for="h in hostility" :key="h.faction" class="frow" :data-hostility-row="h.faction">
-          <span class="grow"><b>{{ h.name }}</b><small>{{ h.tier.name }}<template v-if="h.floor > 0">・下限 {{ h.floor }}</template></small>
-            <small v-if="h.floor_days !== null" class="warn-t" data-timed-floor>有期限的下限 {{ h.floor }}，剩 {{ h.floor_days }} 天</small>
-            <small v-if="buzzOfFaction(h.faction)" data-buzz>最近在傳：{{ buzzOfFaction(h.faction) }}</small></span>
-          <b class="mono">{{ h.value }}</b>
-        </div>
-      </section>
     </div>
   </Dialog>
 </template>
@@ -252,7 +244,11 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .meta { display: grid; justify-items: end; gap: var(--space-1); }
 .stage { font-size: var(--fs-sm); color: var(--a); }
 .stage .num { margin-left: var(--space-2); color: var(--ink-3); font-size: var(--fs-fine); }
-.rel-por { width: min(100%, 220px); margin: var(--space-4) 0; }
+.rel-por { width: 100%; margin: 0; }
+.dgrid { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: var(--space-5); align-items: start; margin-top: var(--space-4); }
+.dleft { display: grid; gap: var(--space-3); align-content: start; }
+.dright { min-width: 0; }
+.dright > :first-child { margin-top: 0; }
 .dh { display: flex; gap: var(--space-4); align-items: center; }
 .dh h3 { margin: 0 0 var(--space-1); font-size: var(--fs-section); }
 .dh h3 small { font-size: var(--fs-sm); color: var(--ink-3); font-weight: 600; }
@@ -275,5 +271,5 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .mem p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
 .macts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); justify-content: flex-end; }
-@media (max-width: 900px) { .rel { grid-template-columns: 1fr; } .list { max-height: 300px; } .fcols { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } .dleft { max-width: 240px; } .rel { grid-template-columns: 1fr; } .list { max-height: 300px; } .fcols { grid-template-columns: 1fr; } }
 </style>

@@ -49,7 +49,7 @@ async function go() {
 
 <template>
   <section v-if="rows.length" class="panel cut pad win" data-windows>
-    <p class="h">勢力的窗口<Hint title="固定窗口">好感達到門檻，而且手上有一個那個勢力（或它的首領）欠你的大人情，就可以換一件未登錄零件：等級不超過窗口的上限，牌子是那個勢力的。每個勢力只能換一次；換了之後，大人情少一個。</Hint></p>
+    <p class="h">勢力窗口<Hint title="固定窗口">好感達到門檻，而且手上有一個那個勢力（或它的首領）欠你的大人情，就可以換一件未登錄零件：等級不超過窗口的上限，牌子是那個勢力的。每個勢力只能換一次；換了之後，大人情少一個。</Hint></p>
     <div v-for="r in rows" :key="r.faction" class="wrow" :class="{ 'is-unavailable': r.blocks.length > 0 }" :data-window="r.faction">
       <div class="head">
         <span class="grow"><b>{{ r.name }}</b><small data-window-favor>好感 {{ r.favor }}／{{ r.favor_need }}・給的是 {{ r.grade }} 級（牌子 {{ brandName(r.brand) }}）<template v-if="r.used">・已經換過了</template></small></span>

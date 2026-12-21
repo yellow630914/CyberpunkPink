@@ -62,7 +62,7 @@ async function callTaxi(key: string) {
 
 <template>
   <aside class="panel cut pad info">
-    <div class="mine"><p class="h">你在這裡</p><button type="button" class="btn sm" data-my-cars @click="ui.open('garage', { tab: 'mine' })">我的車</button></div>
+    <div class="mine"><p class="h">所在</p><button type="button" class="btn sm" data-my-cars @click="ui.open('garage', { tab: 'mine' })">車庫與機甲</button></div>
     <div class="kv"><span>位置</span><b>{{ w.district?.name }}・{{ w.block?.name }}</b></div>
     <div v-if="hereDistrict?.security" class="kv"><span>治安</span><b>{{ hereDistrict.security }}</b></div>
     <div class="kv"><span>去過的街區</span><b>{{ w.visited.length }} 塊</b></div>

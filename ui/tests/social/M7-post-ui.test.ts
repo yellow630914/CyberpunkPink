@@ -22,6 +22,7 @@ import { FEED_SOURCE_NAME } from '../../src/lib/socialView'
 import { DRAFT, PACK } from '../commission/fixtures'
 import SocialDialog from '../../src/dialogs/SocialDialog.vue'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
+import FactionsPanel from '../../src/dialogs/FactionsPanel.vue'
 import { mountHeadless } from '../helpers/headlessMount'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -237,7 +238,7 @@ describe('3 閒話在畫面上', () => {
     expect(text(det)).toContain('雷前幾天被拍到了。')
     expect(e.commit({ summary: '敵對', changes: [{ op: 'meter', kind: 'hostility', key: 'hizakura', set: 10 }] as never })).toBeNull()
     addBuzz(e, { about: { factions: ['hizakura'], people: [] }, text: '緋櫻最近手腳不乾淨。' })
-    const h2 = await render(pinia, RelationsDialog, { npcId: 'npc_ray' })
+    const h2 = await render(pinia, FactionsPanel)
     const from = h2.indexOf('data-hostility-row="hizakura"')
     expect(from).toBeGreaterThan(-1)
     const row = h2.slice(from, h2.indexOf('</section>', from))
