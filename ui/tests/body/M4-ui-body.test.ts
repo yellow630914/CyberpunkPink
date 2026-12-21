@@ -161,7 +161,7 @@ describe('身體分頁：部位與每一槽', () => {
     expect(e.state.actors[pc]!.sink).toBe(e.body.sink()!.value)
     expect(e.body.sink()!.floor).toBe(v.sink_floor)
     const h = clean(await render(pinia, BodyTab))
-    expect(text(h)).toContain(`沉溺的下限 ${v.sink_floor}`)
+    expect(text(h)).toContain(`下限${v.sink_floor}`)
     expect(h).toMatch(new RegExp(`data-sink-floor[^>]*>.*?<b[^>]*>${v.sink_floor}</b>`))
     expect(h).toMatch(new RegExp(`data-sink-value[^>]*>.*?<b[^>]*>${e.body.sink()!.value}</b>`))
   })

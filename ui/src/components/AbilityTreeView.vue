@@ -6,11 +6,13 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { CAT_COLOR, CATEGORY_NAME, DOMAIN_NAME, KIND_NAME, LAYER_NAME, cardOf, gridOf, lanesOf, learnedGroups, listTrees, richText, useLine } from '../lib/skillView'
 import type { AbilitySource } from '../lib/skillView'
+import NightClassPanel from './scene/NightClassPanel.vue'
+import { NIGHT_TREE } from '../lib/nightView'
 
 /**
  * 技能樹的本體（UI.md 8.4 節）：讀引擎的內容與狀態（stores/engine.ts 的 skills）。
  * 左：樹的清單；中：抬頭（三個戰場的強弱、累計花費的進度條）、樹（招牌在上，每階前層後層，三條線一條一欄）、共鳴；右：詳情與「學」。
- * 只編排：能不能學、原因是哪一句都是引擎的答案。夜課、體悟、預備還沒有（引擎沒做）。
+ * 只編排：能不能學、原因是哪一句都是引擎的答案。左欄最後一項「夜課」（遊戲中）右邊是夜課的內容（NightClassPanel）。
  */
 const props = defineProps<{ tree?: string; skill?: string; source?: AbilitySource }>()
 const eng = useEngine()
@@ -23,6 +25,10 @@ const trees = computed(() => listTrees(src.paths(), src.abilities(), src.mine(),
 const LEARNED = '__learned__'
 const treeId = ref<string | null>(props.tree ?? null)
 const showLearned = computed(() => treeId.value === LEARNED)
+/** 左欄最後的「夜課」（0lj-C）：夜課的內容與學的按鈕照舊是 NightClassPanel（引擎 features/nightclass）；只在遊戲中顯示（建角的草稿沒有夜課） */
+const hasNight = computed(() => !props.source && !!eng.night.list())
+const showNight = computed(() => hasNight.value && treeId.value === NIGHT_TREE)
+const nightInsight = computed(() => eng.night.list()?.insight ?? 0)
 const groups = computed(() => learnedGroups(src.paths(), src.abilities(), src.mine()))
 const learnedCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0))
 const tree = computed(() => trees.value.find((t) => t.id === treeId.value) ?? trees.value.find((t) => t.abilities.some((a) => a.id === props.skill)) ?? trees.value[0] ?? null)
@@ -71,15 +77,18 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
   <div v-else class="stv">
     <nav class="trees" aria-label="樹的清單">
       <button type="button" class="tr cut-sm lr" :class="{ on: showLearned }" data-learned-tab @click="pickLearned"><span class="tn"><b>已學會</b><small>所有學會的技能</small></span><span class="tx mono">{{ learnedCount }}</span></button>
-      <button v-for="t in trees" :key="t.id" type="button" class="tr cut-sm" :class="{ on: !showLearned && tree?.id === t.id, dim: t.dim }" :data-tree="t.id" @click="pickTree(t.id)">
+      <button v-for="t in trees" :key="t.id" type="button" class="tr cut-sm" :class="{ on: !showLearned && !showNight && tree?.id === t.id, dim: t.dim }" :data-tree="t.id" @click="pickTree(t.id)">
         <span class="tn"><b>{{ t.name }}</b><small>{{ t.tree }}</small></span>
         <span class="tc" :style="{ color: catColor(t.category) }">{{ CATEGORY_NAME[t.category] }}</span>
         <span class="tx mono">{{ t.spent }}</span>
         <span class="tp"><i v-for="n in 5" :key="n" :class="{ on: n <= t.tier && !t.dim }" /></span>
       </button>
+      <button v-if="hasNight" type="button" class="tr cut-sm lr" :class="{ on: showNight }" data-night-tab @click="treeId = NIGHT_TREE"><span class="tn"><b>夜課</b><small>成人的技能</small></span><span class="tx mono">體悟 {{ nightInsight }}</span></button>
     </nav>
 
-    <section v-if="showLearned" class="main learned" data-learned>
+    <NightClassPanel v-if="showNight" class="main" />
+
+    <section v-else-if="showLearned" class="main learned" data-learned>
       <p v-if="!groups.length" class="empty-note pad" data-learned-empty>還沒有學會的技能。</p>
       <div v-for="g in groups" :key="g.kind" class="panel cut pad lg" :data-kind-group="g.kind">
         <p class="h"><b>{{ g.kindName }}</b><span class="k">　{{ g.rows.length }} 項</span></p>
@@ -129,7 +138,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </div>
     </section>
 
-    <aside v-if="!showLearned && sel && selCard" class="panel cut pad det" data-detail>
+    <aside v-if="!showLearned && !showNight && sel && selCard" class="panel cut pad det" data-detail>
       <p class="k">{{ tree?.name }}・{{ sel.tier }} 階・{{ LAYER_NAME[sel.layer] }}</p>
       <h3>{{ sel.name }}</h3>
       <p class="chips"><span class="tag">{{ KIND_NAME[sel.kind] }}</span><span class="tag" :style="{ color: catColor(sel.category) }">{{ CATEGORY_NAME[sel.category] }}　容量 {{ sel.cap }}</span><span class="tag" :data-state-tag="selCard.state">{{ stateName[selCard.state] }}</span></p>

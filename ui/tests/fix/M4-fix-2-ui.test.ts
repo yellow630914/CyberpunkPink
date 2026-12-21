@@ -50,14 +50,14 @@ describe('夜課：basis、hidden、deep（UI 8.4）', () => {
 })
 
 describe('橋參數效果句', () => {
-  it('橋分頁與成人分頁都寫引擎的 bridgeParamEffect（同一句）', async () => {
+  it('橋分頁寫引擎的 bridgeParamEffect；成人分頁不重複效果句（0lj-C）', async () => {
     const s = await setup({ begin: false })
     const params = s.e.body.bridgeParams()!
     expect(params.length).toBeGreaterThan(0)
     for (const p of params) expect(p.effect.length).toBeGreaterThan(0)
     const a = text(await html(s.pinia, AdultTab))
     const b = text(await html(s.pinia, BridgePanel))
-    for (const p of params) { expect(a).toContain(p.effect); expect(b).toContain(p.effect) }
+    for (const p of params) { expect(a).not.toContain(p.effect); expect(b).toContain(p.effect) }
     expect(typeof bridgeParamEffect).toBe('function')
   })
 })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { QuietOpts } from '@engine/src/features/tuning'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
+import QuietButtons from './QuietButtons.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { signed } from '../../lib/bodyView'
@@ -13,6 +13,8 @@ import { fmt } from '../../lib/price'
  * 在調校診所才裝得上、拆得掉，在靜室才調得了參數；價錢、時間、擋住的原因（沒有橋、槽滿了、上鎖、錢不夠、不在那種設施）都是引擎的 tuning（stores/engine.ts），這裡不算。
  * 靜水這類「感載消退 +N」寫在被動效果的明細裡（來源是調校）。
  */
+/** compact：放在橋分頁時（橋參數與靜室的鈕在橋面板，這裡不重複；能裝的調校收起，在調校診所時展開）；調校診所裡照舊整份 */
+defineProps<{ compact?: boolean }>()
 const eng = useEngine()
 const ui = useUi()
 const view = computed(() => eng.tuning.view())
@@ -43,11 +45,6 @@ const swapLabel = (id: string): string => {
   return q ? `換成「${q.to_name}」（C$${fmt(q.price)}・${q.minutes} 分鐘・DC ${q.dc}・成功率 ${Math.round(q.chance * 100)}%）` : '換成一般版'
 }
 const remove = (id: string) => done(eng.tuning.remove(id), '拆掉了。')
-const quiet = (param: QuietOpts['param'], dir: 1 | -1) => done(eng.tuning.quiet(param, dir), '調好了。')
-const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
-  const q = eng.tuning.quietQuote(param, dir)
-  return q ? `${dir > 0 ? '往上' : '往下'} ${Math.abs(q.delta)}・C$${fmt(q.price)}${q.sink ? `・沉溺 +${q.sink}` : ''}` : dir > 0 ? '往上' : '往下'
-}
 </script>
 
 <template>
@@ -75,8 +72,8 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
       </template>
     </section>
 
-    <section class="panel cut pad" data-tuning-list>
-      <p class="h">能裝的調校<Hint>內容篩選關掉的題材不會列出。要在調校診所才裝得上；現在{{ here?.install ? `在${here.name}` : '不在調校診所' }}。</Hint></p>
+    <details class="panel cut pad" :open="!compact || !!here?.install" data-tuning-list>
+      <summary class="h">能裝的調校<small v-if="compact" class="k">　{{ list.length }} 種</small><Hint>內容篩選關掉的題材不會列出。要在調校診所才裝得上；現在{{ here?.install ? `在${here.name}` : '不在調校診所' }}。</Hint></summary>
       <div v-for="t in list" :key="t.id" class="slot" :class="{ on: t.installed }" :data-tuning-item="t.id">
         <span class="grow"><b>{{ t.name }}</b><small>{{ t.desc }}</small><small v-if="!t.stable" class="warn-t">你現在裝上會裝不穩（{{ t.why }}）。</small></span>
         <span v-if="t.installed" class="tag hot">裝著</span>
@@ -90,19 +87,16 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
         </div>
       </div>
       <div v-if="!list.length" class="empty-note" data-none>這個世界沒有調校可以裝。</div>
-    </section>
+    </details>
 
-    <section class="panel cut pad" data-tuning-params>
+    <section v-if="!compact" class="panel cut pad" data-tuning-params>
       <p class="h">橋參數<Hint>有效值＝基本值＋各個來源（義體、藥、調校、沉溺……）。在靜室可以付錢把一項的基本值往上或往下調幾點，每週有次數限制；往上調會增加沉溺。</Hint></p>
       <div v-if="view?.params" class="params">
         <div v-for="p in PARAMS" :key="p" class="param" :data-param="p">
           <b>{{ view.params[p].name }}</b>
           <span class="mono val" data-value>{{ view.params[p].value }}</span>
           <small class="k">基本 <span data-base>{{ view.params[p].base }}</span><template v-for="s in view.params[p].sources" :key="s.source">・{{ eng.body.sourceName(s.source) }} {{ signed(s.amount) }}</template></small>
-          <span v-if="here?.quiet_room" class="qr">
-            <ReasonButton sm :reason="eng.tuning.quietBlock(p, -1)" :data-quiet-down="p" @go="quiet(p, -1)">{{ quietLabel(p, -1) }}</ReasonButton>
-            <ReasonButton sm :reason="eng.tuning.quietBlock(p, 1)" :data-quiet-up="p" @go="quiet(p, 1)">{{ quietLabel(p, 1) }}</ReasonButton>
-          </span>
+          <QuietButtons v-if="here?.quiet_room" :param="p" />
         </div>
       </div>
       <div v-else class="empty-note">沒有橋，沒有橋參數。</div>
@@ -124,5 +118,6 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
 .param .val { font-size: var(--fs-num); font-weight: 900; }
 .picker { padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-top: var(--space-1); box-shadow: inset 3px 0 0 var(--a); }
 .picker .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
-.qr { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.tune > details > summary { cursor: pointer; margin: 0; }
+.tune > details[open] > summary { margin-bottom: var(--space-2); }
 </style>

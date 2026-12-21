@@ -14,7 +14,7 @@ import type { BridgeRow } from '../../lib/skillView'
 /**
  * 角色的「橋」分頁（UI 8.3 節）：只裝已經學會的技能。容量條與「套用」的結果都是引擎的答案（stores/engine.ts 的 skills）。
  * 勾選改的是一份暫存的清單，按「套用」才提交；被引擎擋下時，那一句原因寫在最下面一行。
- * 戰鬥中、等著選戰敗時整頁唯讀（store 給原因）。最上面是橋本身（components/body/BridgePanel.vue：型號、四類容量的組成、機能、橋參數，讀引擎）；最下面是調校（TuningPanel：兩個槽、橋參數的來源、靜室）與惡意韌體（MalwarePanel：階段與清除的路），都是引擎的 tuning、malware（M4-ui-contract）。換配置能不能換（地點、委託副本）與要花幾分鐘都是引擎的（loadoutBlock、loadout_minutes），寫在最下面一行；委託副本裡整頁唯讀並寫原因。
+ * 戰鬥中、等著選戰敗時整頁唯讀（store 給原因）。最上面是橋本身（components/body/BridgePanel.vue：型號、橋參數一排小卡、機能、四類容量條（這裡的 slot）與收起的容量組成，讀引擎）；最下面是調校（TuningPanel compact：兩個槽、能裝的調校，在調校診所時展開；橋參數與靜室的鈕在橋面板）與惡意韌體（MalwarePanel：階段與清除的路；沒有就整段不顯示），都是引擎的 tuning、malware（M4-ui-contract）。換配置能不能換（地點、委託副本）與要花幾分鐘都是引擎的（loadoutBlock、loadout_minutes），寫在最下面一行；委託副本裡整頁唯讀並寫原因。
  */
 const eng = useEngine()
 const ui = useUi()
@@ -27,6 +27,8 @@ const draft = ref<string[]>([...mine.value.equipped])
 // 引擎的裝著清單變了（套用、讀檔、回退）就重新對齊
 watch(() => mine.value.equipped.join('\n'), () => { draft.value = [...mine.value.equipped] })
 const cap = computed(() => eng.skills.capacity())
+/** 惡意韌體：身上沒有（看得到的）就整段不顯示 */
+const hasMalware = computed(() => eng.malware.view().some((m) => !m.hidden))
 const used = computed(() => draftUse(rows.value, draft.value))
 const hover = ref<BridgeRow | null>(null)
 const preview = computed(() => previewOf(hover.value, draft.value, used.value))
@@ -60,15 +62,16 @@ const barOf = (c: (typeof CATEGORIES)[number]) => capCells(cap.value[c].max, use
 
 <template>
   <section class="br">
-    <BridgePanel />
-    <div class="panel cut pad caps" data-caps>
-      <div v-for="c in CATEGORIES" :key="c" class="cap" :data-cap="c">
-        <span class="cn" :style="{ color: CAT_COLOR[c] }">{{ CATEGORY_NAME[c] }}</span>
-        <span class="cells"><i v-for="(x, i) in barOf(c)" :key="i" :class="{ on: x.on, pv: x.preview, over: x.over }" :style="{ '--cc': CAT_COLOR[c] }" /></span>
-        <span class="mono num" data-num>{{ used[c] }}/{{ cap[c].max }}<template v-if="preview?.category === c"> → {{ preview.after }}</template></span>
+    <BridgePanel>
+      <div class="caps" data-caps>
+        <div v-for="c in CATEGORIES" :key="c" class="cap" :data-cap="c">
+          <span class="cn" :style="{ color: CAT_COLOR[c] }">{{ CATEGORY_NAME[c] }}</span>
+          <span class="cells"><i v-for="(x, i) in barOf(c)" :key="i" :class="{ on: x.on, pv: x.preview, over: x.over }" :style="{ '--cc': CAT_COLOR[c] }" /></span>
+          <span class="mono num" data-num>{{ used[c] }}/{{ cap[c].max }}<template v-if="preview?.category === c"> → {{ preview.after }}</template></span>
+        </div>
       </div>
-    </div>
-    <div class="filters fl"><button v-for="f in FILTERS" :key="f.id" type="button" :class="{ on: filter === f.id }" :data-filter="f.id" @click="filter = f.id">{{ f.n }}</button></div>
+    </BridgePanel>
+    <div v-if="rows.length" class="filters fl"><button v-for="f in FILTERS" :key="f.id" type="button" :class="{ on: filter === f.id }" :data-filter="f.id" @click="filter = f.id">{{ f.n }}</button></div>
     <div class="panel cut list">
       <div v-for="r in shown" :key="r.id" class="srow2" :class="{ on: draft.includes(r.id) }" :data-row="r.id" @mouseenter="hover = r" @mouseleave="hover = null">
         <button type="button" class="chk" role="checkbox" :aria-checked="draft.includes(r.id)" :aria-label="r.name" @click="toggle(r)" @focus="hover = r" @blur="hover = null">{{ draft.includes(r.id) ? '☑' : '☐' }}</button>
@@ -87,9 +90,11 @@ const barOf = (c: (typeof CATEGORIES)[number]) => capCells(cap.value[c].max, use
       <ReasonButton data-sfx="confirm" pri :reason="lock ?? place ?? (changed ? null : '沒有改動。')" data-act="apply" @go="apply">套用</ReasonButton>
     </footer>
     <h3 class="sec" data-sec="tuning">調校</h3>
-    <TuningPanel />
-    <h3 class="sec" data-sec="malware">惡意韌體</h3>
-    <MalwarePanel />
+    <TuningPanel compact />
+    <template v-if="hasMalware">
+      <h3 class="sec" data-sec="malware">惡意韌體</h3>
+      <MalwarePanel />
+    </template>
   </section>
 </template>
 
@@ -97,7 +102,7 @@ const barOf = (c: (typeof CATEGORIES)[number]) => capCells(cap.value[c].max, use
 .br { display: grid; gap: var(--space-4); }
 .sec { margin: var(--space-4) 0 0; font-size: var(--fs-card); }
 .grow { flex: 1; min-width: 0; }
-.caps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-6); }
+.caps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-3) var(--space-5); }
 .cap { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
 .cn { font-weight: 900; font-size: var(--fs-sm); }
 .cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-1); }
@@ -118,7 +123,6 @@ const barOf = (c: (typeof CATEGORIES)[number]) => capCells(cap.value[c].max, use
 .ft { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .why { color: var(--warn); }
 @media (max-width: 720px) {
-  .caps { grid-template-columns: 1fr; }
   .srow2 { grid-template-columns: 28px minmax(0, 1fr) 28px auto; }
   .srow2 .kd { display: none; }
 }

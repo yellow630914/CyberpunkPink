@@ -539,7 +539,7 @@ describe('調校：靜水、槽、靜室', () => {
     // 橋分頁也有調校與惡意韌體兩塊，橋面板寫裝了幾個
     const bridge = clean(await render(pinia, BridgeTab))
     expect(bridge).toContain('data-tuning')
-    expect(bridge).toContain('data-malware')
+    expect(bridge).not.toContain('data-malware') // 身上沒有惡意韌體時整段不顯示（0lj-C）
     // 不在調校診所時引擎說原因
     const away = await atClinic(false)
     expect(away.e.tuning.here()).toBeNull()

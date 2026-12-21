@@ -4,6 +4,9 @@ import type { BranchView, LearnView } from '@engine/src/features/nightclass'
  * 夜課分支的顯示整理（UI 8.4 節「看得到什麼」）：只決定哪些技能顯示名字、哪些寫「…」；
  * 開階條件、有沒有開、掛在沒有的標籤上的個數、標籤是不是「深」全是引擎 nightList 給的。這裡沒有規則，只有排版。
  */
+/** 技能樹左欄「夜課」的代號（AbilityTreeView 的 treeId；開技能樹時傳 tree 就直接選中） */
+export const NIGHT_TREE = '__night__'
+
 export interface NightRow { kind: 'skill'; skill: LearnView }
 export interface NightMasked { kind: 'masked'; tier: number; count: number }
 export type NightEntry = NightRow | NightMasked
