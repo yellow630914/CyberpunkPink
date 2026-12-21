@@ -18,6 +18,8 @@ import { useMapApi } from '../lib/mapApi'
 import { exitsOfNode } from '../lib/mapView'
 import { diveHere } from '../lib/diveView'
 import { overviewDistricts } from '../lib/cityOverview'
+import { questsByBlock } from '../lib/regionQuests'
+import { tidyTitle } from '../lib/displayName'
 
 /**
  * 區域地圖與城市地圖（UI.md 3.13 節；0dt）：從主畫面開的對話框（工具列「地圖」或 M）。
@@ -75,6 +77,18 @@ const leadsByBlock = computed(() => {
   return out
 })
 /**
+ * 區域頁的任務標籤（0lj-E）：任務與委託的目標對到街區（lib/regionQuests）；資料是引擎的任務標記、任務日誌、委託，沒位置的不標。
+ */
+const blockQuests = computed(() => questsByBlock({
+  markers: e.quest.markerSet().block,
+  hereBlock: w.value.block?.id ?? null,
+  groups: e.quest.log(),
+  jobs: e.fixer.jobs().filter(j => j.status === 'active'),
+  placeBlock: (kind, id) => e.world.entry<{ block?: string }>(kind, id)?.block ?? null,
+  homeBlock: (() => { const h = e.rest.home()?.id; return h ? (e.world.entry<{ block?: string }>('residence', h)?.block ?? null) : null })(),
+  tidy: tidyTitle,
+}))
+/**
  * 城市頁的全城圖（0li-B）：你在哪一區、住處、進行中任務與委託的目標、已知線索都是引擎現有的資料（世界、住處內容、任務日誌、委託、線索日誌），
  * lib/cityOverview 只把它們對到區；位置是區內容的 map_x、map_y。
  */
@@ -113,10 +127,10 @@ const done = () => ui.close(props.entryId)
       <div v-if="region" class="rg">
         <!-- 這一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 cityStateView） -->
         <DistrictStateTags :rows="regionStates" :district="region?.district.id" />
-        <RegionMap :view="region" :leads="leadsByBlock" :event-label="regionEventLabel" :picked-block="target?.block ?? null" @go="pick" @district="switchDistrict" />
+        <RegionMap :view="region" :leads="leadsByBlock" :quests="blockQuests" :event-label="regionEventLabel" :picked-block="target?.block ?? null" @go="pick" @district="switchDistrict" />
       </div>
       <CityMap v-else :districts="districts" :current="w.district?.id ?? null" :current-block="w.block?.id ?? null" :picked-block="target?.block ?? null" :picked-district="target?.district ?? preset?.id ?? null" @go="pick" />
-      <BlockPanel :districts="districts" :target="target" :extra="extra" @done="done" @pick="pickFromPanel" />
+      <BlockPanel :districts="districts" :target="target" :extra="extra" :quests="target ? blockQuests[target.block] ?? null : null" @done="done" @pick="pickFromPanel" />
     </div>
     <div v-else class="cd city" data-tab-city>
       <CityOverview :districts="overview" @district="openDistrict" />

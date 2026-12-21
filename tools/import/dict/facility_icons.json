@@ -1,0 +1,260 @@
+{
+ "_meta": {
+  "name": "facility_icons",
+  "tool": "手寫（0lj-H）",
+  "purpose": "給種類是 landmark 的設施個別寫 icon（block.facilities[標記].icon，介面的 facilityIcon 讓它蓋過種類圖標）。只收「平常就能用」的：residence／shop 的 facility 指到這一格，或名稱本身就是日常服務。任務場景與純景點不寫。",
+  "sources": "engine/packs/base/pack.json 的 shop、residence 引用；街區 LAYOUTS（docs/content/LAYOUTS.md）的 F 標記名稱；清單與判斷見 dev/work/0lj-h.md。圖標限 ui/public/icons-sprite.svg 現有的 ic-fac_*。"
+ },
+ "icons": {
+  "b_hive_tower4/F1": {
+   "icon": "ic-fac_home",
+   "name": "四號塔的單位",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_hive_rooftop/F1": {
+   "icon": "ic-fac_home",
+   "name": "三毛的鐵皮屋",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_kabuki42_lower/F9": {
+   "icon": "ic-fac_home",
+   "name": "下城的臨街公寓",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_kabuki42_hotel_slope/F5": {
+   "icon": "ic-fac_conv",
+   "name": "自動販賣機巷",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_sakuramachi_senbon/F5": {
+   "icon": "ic-fac_food",
+   "name": "只賣熟客的和菓子老店",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_sakuramachi_senbon/F9": {
+   "icon": "ic-fac_home",
+   "name": "千本通的老公寓",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_sakuramachi_dorms/F4": {
+   "icon": "ic-fac_conv",
+   "name": "自動販賣機廣場",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_crown_garden/F6": {
+   "icon": "ic-fac_clinic",
+   "name": "天使急救總站（浮空平台）",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_crown_shore/F5": {
+   "icon": "ic-fac_training",
+   "name": "濱海健身會所",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_oldport_container_city/F1": {
+   "icon": "ic-fac_home",
+   "name": "貨櫃住宅（七八層，鷹架與繩橋）",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_glass_shore_villas/F2": {
+   "icon": "ic-fac_home",
+   "name": "別墅群（每棟有僕人門）",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_glass_shore_villas/F6": {
+   "icon": "ic-fac_clinic",
+   "name": "天使急救白金待命站",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_rustbelt_east_gate/F2": {
+   "icon": "ic-fac_hotel",
+   "name": "卡車休息站",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_rustbelt_rose_station/F8": {
+   "icon": "ic-fac_home",
+   "name": "薔薇驛的車庫",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "b_under_platform_market/F2": {
+   "icon": "ic-fac_home",
+   "name": "不問身分的住處",
+   "basis": "residence 的 facility 指到這格（可租／可住的據點）"
+  },
+  "br_ring_road/F4": {
+   "icon": "ic-fac_bath",
+   "name": "淋浴間",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "br_ring_road/F5": {
+   "icon": "ic-fac_conv",
+   "name": "自動販賣機（一整面）",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "br_ring_road/F6": {
+   "icon": "ic-fac_gas",
+   "name": "充電樁（給玻璃岸的車用）",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_avenue_shops/F3": {
+   "icon": "ic-fac_market",
+   "name": "崑崙的網內商城",
+   "basis": "shop 的 facility 指到這格（崑崙的網內商城、崑崙的網內商城・織女專櫃）"
+  },
+  "b_avenue_shops/F4": {
+   "icon": "ic-fac_conv",
+   "name": "桃子屋的網內店",
+   "basis": "shop 的 facility 指到這格（桃子屋的網內店、桃子屋的網內店（深夜櫃））"
+  },
+  "b_avenue_shops/F7": {
+   "icon": "ic-fac_market",
+   "name": "攤位巷",
+   "basis": "shop 的 facility 指到這格（攤位巷）"
+  },
+  "b_avenue_channel/F3": {
+   "icon": "ic-fac_market",
+   "name": "四十二番街的網內分店",
+   "basis": "shop 的 facility 指到這格（四十二番街的網內分店、四十二番街的網內分店（夜間櫥窗））"
+  },
+  "b_avenue_channel/F4": {
+   "icon": "ic-fac_market",
+   "name": "玻璃岸的網內藝廊",
+   "basis": "shop 的 facility 指到這格（玻璃岸的網內藝廊）"
+  },
+  "b_avenue_channel/F5": {
+   "icon": "ic-fac_maid",
+   "name": "女僕公會的網內接待處",
+   "basis": "shop 的 facility 指到這格（女僕公會的網內接待處）"
+  },
+  "b_avenue_channel/F6": {
+   "icon": "ic-fac_shrine",
+   "name": "黑泉禮拜亭",
+   "basis": "shop 的 facility 指到這格（黑泉禮拜亭的後堂）"
+  },
+  "b_avenue_channel/F7": {
+   "icon": "ic-fac_food",
+   "name": "茶館「靜聽」",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_isle_pier/F8": {
+   "icon": "ic-fac_hotel",
+   "name": "休息區",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_isle_stage/F2": {
+   "icon": "ic-fac_theater",
+   "name": "深夜場的小劇場「零時」",
+   "basis": "shop 的 facility 指到這格（深夜場的小劇場「零時」）"
+  },
+  "b_reef_whalefall/F6": {
+   "icon": "ic-fac_bar",
+   "name": "酒館「斷線」",
+   "basis": "名稱就是日常服務（資料沒有功能欄位，只依名稱判斷）"
+  },
+  "b_reef_doujin/F2": {
+   "icon": "ic-fac_doujin",
+   "name": "午夜印刷的攤位",
+   "basis": "shop 的 facility 指到這格（午夜印刷的攤位）"
+  },
+  "b_reef_doujin/F3": {
+   "icon": "ic-fac_market",
+   "name": "牆語者的攤位",
+   "basis": "shop 的 facility 指到這格（牆語者的攤位）"
+  },
+  "b_reef_doujin/F4": {
+   "icon": "ic-fac_doujin",
+   "name": "同人社團的委託台",
+   "basis": "shop 的 facility 指到這格（同人社團的委託台）"
+  },
+  "b_reef_doujin/F5": {
+   "icon": "ic-fac_construct",
+   "name": "手寫構裝攤",
+   "basis": "shop 的 facility 指到這格（手寫構裝攤）"
+  },
+  "b_reef_doujin/F7": {
+   "icon": "ic-fac_doujin",
+   "name": "特攻姬的聚會場",
+   "basis": "shop 的 facility 指到這格（特攻姬的聚會場）"
+  },
+  "b_atoll_hizakura/F3": {
+   "icon": "ic-fac_market",
+   "name": "冠冕區的網內接待處",
+   "basis": "shop 的 facility 指到這格（冠冕區的網內接待處）"
+  },
+  "b_atoll_hizakura/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（緋櫻的員工福利社）"
+  },
+  "b_atoll_starbelle/F3": {
+   "icon": "ic-fac_market",
+   "name": "星旗的網內補給站",
+   "basis": "shop 的 facility 指到這格（星旗的網內補給站）"
+  },
+  "b_atoll_starbelle/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（星旗的員工福利社）"
+  },
+  "b_atoll_nectar/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（蜜腺的員工福利社）"
+  },
+  "b_atoll_kaleido/F3": {
+   "icon": "ic-fac_market",
+   "name": "鏡廳的商店",
+   "basis": "shop 的 facility 指到這格（鏡廳的商店）"
+  },
+  "b_atoll_kaleido/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（萬華鏡的員工福利社、萬華鏡的員工福利社・自家構裝）"
+  },
+  "b_atoll_nightingale/F3": {
+   "icon": "ic-fac_construct",
+   "name": "夜鶯原廠構裝的櫃台",
+   "basis": "shop 的 facility 指到這格（夜鶯原廠構裝的櫃台）"
+  },
+  "b_atoll_nightingale/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（夜鶯的員工福利社、夜鶯的員工福利社・自家構裝）"
+  },
+  "b_atoll_eden/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（伊甸園的員工福利社）"
+  },
+  "b_atoll_kunlun/F3": {
+   "icon": "ic-fac_market",
+   "name": "偏殿的織女網內窗口",
+   "basis": "shop 的 facility 指到這格（偏殿的織女網內窗口）"
+  },
+  "b_atoll_kunlun/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（崑崙的員工福利社、崑崙的員工福利社・自家構裝）"
+  },
+  "b_atoll_blackspring/F3": {
+   "icon": "ic-fac_market",
+   "name": "白石門的商店",
+   "basis": "shop 的 facility 指到這格（白石門的商店）"
+  },
+  "b_atoll_blackspring/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（黑泉的員工福利社、黑泉的員工福利社・自家構裝）"
+  },
+  "b_atoll_netvigil/F2": {
+   "icon": "ic-fac_board",
+   "name": "許可申請的窗口",
+   "basis": "shop 的 facility 指到這格（貞網局的許可申請窗口）"
+  },
+  "b_atoll_netvigil/F4": {
+   "icon": "ic-fac_conv",
+   "name": "員工福利社",
+   "basis": "shop 的 facility 指到這格（貞網局的員工福利社）"
+  }
+ }
+}

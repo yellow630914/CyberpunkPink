@@ -60,6 +60,12 @@ import net_shops  # noqa: E402
 import world_common  # noqa: E402
 from lib import md, pack, schema  # noqa: E402
 
+
+def _fac_icon(bid: str, f: dict) -> dict:
+    """0lj-H：landmark 的設施裡「平常就能用」的，icon 寫在 dict/facility_icons.json（手寫）；其他不寫。"""
+    e = world_common.load_dict('facility_icons')['icons'].get(f'{bid}/{f["id"]}')
+    return {'icon': e['icon']} if e and f.get('kind') == 'landmark' else {}
+
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(HERE, 'out')
 TOOL = 'tools/import/sea_fixed.py'
@@ -179,7 +185,7 @@ def _net_blocks(res: dict, bad, un: list, L: dict, sdoc, shs) -> None:
             if not f.get('kind'):
                 bad('block', bid, 0, f'{f["id"]} {f["name"]}', 'LAYOUTS 的 F 名字後面沒有「（`種類`）」：網內的街區不查名字字典，種類要寫在版面上')
                 continue
-            fac[f['id']] = {'type': f['kind'], 'name': f['name']}
+            fac[f['id']] = {'type': f['kind'], 'name': f['name'], **_fac_icon(bid, f)}
         if fac:
             b['facilities'] = fac
         b['_exits'] = L['exits'].get(bid, {})
@@ -443,7 +449,7 @@ def convert(root: str = ROOT, layouts: dict | None = None) -> dict:
                     if not f.get('kind'):
                         bad('block', bid, 0, f'{f["id"]} {f["name"]}', 'LAYOUTS 的 F 名字後面沒有「（`種類`）」：網內的街區不查名字字典，種類要寫在版面上')
                         continue
-                    fac[f['id']] = {'type': f['kind'], 'name': f['name']}
+                    fac[f['id']] = {'type': f['kind'], 'name': f['name'], **_fac_icon(bid, f)}
                 if fac:
                     b['facilities'] = fac
                 b['_exits'] = L['exits'].get(bid, {})   # 0ct：出口在網內的街區都讀完之後才查（只能通往網內的街區）

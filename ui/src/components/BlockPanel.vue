@@ -9,6 +9,7 @@ import { useUi } from '../stores/ui'
 import { taxiTargetsIn } from '../lib/worldView'
 import type { CityDistrictView } from '../lib/worldView'
 import { facilityIcon } from '../lib/facilityIcon'
+import type { BlockQuests } from '../lib/regionQuests'
 
 /**
  * 地圖對話框的右欄（0dt 從 CityDialog 拆出來）：你在哪裡、選到的街區（物價、風格、店與設施、車站、怎麼過去）。
@@ -19,6 +20,8 @@ import { facilityIcon } from '../lib/facilityIcon'
 const props = defineProps<{
   districts: CityDistrictView[]
   target: { district: string; block: string } | null
+  /** 選到的街區的任務（0lj-E；區域地圖的任務標籤同一份，手機沒有 hover 時在這裡看） */
+  quests?: BlockQuests | null
   extra?: { exits: Array<{ to: string; toName: string; how: string; district: string | null; closed: string | null }>; sites: number; areas: number; unsure: boolean; visited: boolean } | null
 }>()
 const emit = defineEmits<{ (e: 'done'): void; (e: 'pick', district: string | null, block: string): void }>()
@@ -36,6 +39,11 @@ const active = computed(() => view.value.owned.find((o) => o.uid === view.value.
 /** 這塊街區的店與營業時間（引擎的設施資料；0go-3）；圖示照種類（0du） */
 /** 區域地圖說沒去過的街區，不列裡面的店（去過才知道） */
 const places = computed(() => (props.target && props.extra?.visited !== false ? e.world.blockPlaces(props.target.block) : []))
+/** 右欄最多列幾件任務、店先列幾間（其餘收在 details；0lj-E） */
+const QUEST_MAX = 5
+const PLACES_HEAD = 4
+const placesHead = computed(() => places.value.slice(0, PLACES_HEAD))
+const placesRest = computed(() => places.value.slice(PLACES_HEAD))
 const quote = computed(() => (props.target ? e.vehicles.driveQuote(props.target.block) : null))
 const driveWhy = computed(() => (props.target ? e.vehicles.driveBlock(props.target.block) : null))
 
@@ -63,23 +71,48 @@ async function callTaxi(key: string) {
       <p v-if="extra?.unsure" class="t-fine" data-unsure>這一塊在圖上的位置不確定（出口沒有對上）。</p>
       <div v-if="tDistrict.price !== null" class="kv"><span>物價</span><b>×{{ tDistrict.price }}</b></div>
       <div v-if="tDistrict.style" class="kv"><span>主場風格</span><b>{{ tDistrict.style }}</b></div>
-      <div v-if="extra && extra.exits.length" class="exits" data-region-exits>
-        <p class="t-fine">出口</p>
-        <div v-for="x in extra.exits" :key="x.to + x.how" class="kv">
-          <span>{{ x.how }}</span>
-          <b><button type="button" class="lnk" :class="{ shut: !!x.closed }" :title="x.closed ?? undefined" @click="emit('pick', x.district, x.to)">{{ x.toName }}<template v-if="x.closed">（封住）</template></button></b>
-        </div>
-      </div>
       <div v-if="extra && extra.visited && (extra.sites > 0 || extra.areas > 0)" class="kv" data-region-sites>
         <span>要地入口<Hint>這一塊有通往要地或任務區域的入口。要走進去、看過之後，才知道它的名字。</Hint></span>
         <b>{{ extra.sites + extra.areas }} 處</b>
       </div>
       <p v-if="extra && !extra.visited" class="t-fine" data-unvisited>你還沒去過這一塊，不知道裡面有什麼店。</p>
+      <div v-if="quests" class="bquests" data-block-quests>
+        <p class="t-fine">這一塊的任務</p>
+        <ul>
+          <li v-for="it in quests.items.slice(0, QUEST_MAX)" :key="it.key" :class="{ urgent: it.urgent }" data-block-quest>
+            <span class="qi" :class="['q-' + it.role, { urgent: it.urgent }]" aria-hidden="true">{{ it.role === 'start' ? '!' : '?' }}</span>
+            <span class="qt">{{ it.text }}<small v-if="it.waiting">還缺：{{ it.waiting }}</small></span>
+          </li>
+        </ul>
+        <p v-if="quests.count > QUEST_MAX" class="t-fine">還有 {{ quests.count - QUEST_MAX }} 件</p>
+      </div>
       <div v-if="places.length" class="places" data-block-places>
-        <p class="t-fine">店與設施</p>
-        <div v-for="pl in places" :key="pl.marker" class="kv" data-place>
-          <span class="pn"><Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="18" fit /><span class="nm">{{ pl.name }}</span><small class="t-fine">（{{ pl.typeName }}）</small></span>
-          <b :class="{ shut: !pl.open }">{{ pl.hours }}<template v-if="!pl.open">・現在休息</template></b>
+        <p class="t-fine">店與設施（{{ places.length }} 間）</p>
+        <ul class="plist">
+          <li v-for="pl in placesHead" :key="pl.marker" data-place>
+            <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
+            <span v-else class="noic" />
+            <span class="pn"><span class="nm">{{ pl.name }}</span><small class="t-fine">{{ pl.typeName }}</small></span>
+            <b class="hrs" :class="{ shut: !pl.open, long: pl.hours.length > 8 }">{{ pl.hours }}<template v-if="!pl.open">・休息</template></b>
+          </li>
+        </ul>
+        <details v-if="placesRest.length" class="prest" data-places-more>
+          <summary>還有 {{ placesRest.length }} 間（全部 {{ places.length }} 間）</summary>
+          <ul class="plist">
+            <li v-for="pl in placesRest" :key="pl.marker" data-place>
+              <Icon v-if="facilityIcon(pl.type)" :id="facilityIcon(pl.type)!" :size="16" fit />
+              <span v-else class="noic" />
+              <span class="pn"><span class="nm">{{ pl.name }}</span><small class="t-fine">{{ pl.typeName }}</small></span>
+              <b class="hrs" :class="{ shut: !pl.open, long: pl.hours.length > 8 }">{{ pl.hours }}<template v-if="!pl.open">・休息</template></b>
+            </li>
+          </ul>
+        </details>
+      </div>
+      <div v-if="extra && extra.exits.length" class="exits" data-region-exits>
+        <p class="t-fine">出口</p>
+        <div v-for="x in extra.exits" :key="x.to + x.how" class="kv">
+          <span>{{ x.how }}</span>
+          <b><button type="button" class="lnk" :class="{ shut: !!x.closed }" :title="x.closed ?? undefined" @click="emit('pick', x.district, x.to)">{{ x.toName }}<template v-if="x.closed">（封住）</template></button></b>
         </div>
       </div>
       <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去搭車上過或下過的車站（只在站上走過不算）；車資只能用帳戶付。</Hint></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
@@ -108,9 +141,26 @@ async function callTaxi(key: string) {
 .why { color: var(--warn); font-size: var(--fs-sm); font-weight: 700; margin: var(--space-2) 0 0; }
 .go { margin-top: var(--space-3); }
 .places, .exits { margin-top: var(--space-2); }
-/* 店名一列、營業時間在下面一列：右欄窄的時候名字欄只剩一兩個字寬，名字被擠成一字一行（0ih） */
-.places .kv { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
-.pn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+/* 緊湊列表（0lj-E）：一行一間，圖標、名字與種類、營業時間（靠右）；名字太長才換行 */
+.plist { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; }
+.plist li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border-bottom: 1px solid var(--line); }
+.noic { width: 16px; height: 16px; }
+.pn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.hrs { font-size: var(--fs-fine); font-weight: 700; text-align: right; max-width: 9em; }
+.plist li:has(.hrs.long) { grid-template-columns: 16px minmax(0, 1fr); }
+.hrs.long { grid-column: 2; text-align: left; max-width: none; color: var(--ink-2); }
+.hrs.long.shut { color: var(--warn); }
+.prest { margin-top: var(--space-2); }
+.prest summary { cursor: pointer; color: var(--ink-2); font: 800 var(--fs-fine) var(--font); }
+.bquests { margin-top: var(--space-2); }
+.bquests ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.bquests li { display: flex; gap: var(--space-3); align-items: flex-start; font: 700 var(--fs-fine) var(--font); }
+.qi { flex: none; width: 18px; height: 18px; display: grid; place-items: center; background: var(--ap); color: var(--on-a); font: 900 var(--fs-fine) var(--font); }
+.qi.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: var(--space-2); }
+.qi.q-report { border-radius: 50%; background: var(--b); }
+.qi.urgent { background: var(--danger); color: var(--ink); }
+.qt { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.qt small { color: var(--ink-3); font-weight: 700; }
 .shut { color: var(--warn); }
 /* 出口的名字是按鈕：0jw 拿掉帶路時連 .lnk 的樣式一起刪了，剩瀏覽器預設的白底（0jz） */
 .lnk { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
