@@ -24,7 +24,7 @@
 // 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, MarkerDef, ReportDraft, ReportTrigger } from '../../core'
-import { ContentError, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
+import { ActionBlocked, ContentError, compareText, districtMods, facilityRoomDef, formatAmount, gridHere, inFacilityRoom, isSafeInt } from '../../core'
 import { arrive, blockTrigger, doorRepairs, enterRuleReason, planArrive } from './arrive'
 import { blockFieldProblems, districtFieldProblems, facilityTypeFieldProblems, installDescribers } from './describe'
 import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
@@ -400,6 +400,22 @@ function closedOut(k: Kernel, state: GameState): ReportDraft[] | undefined {
 
 /** 站在出口上「前往」的項目 id。 */
 export const GO_USE = 'world.go'
+
+/**
+ * 站在出口那一格上「前往」（GO_USE）：走到隔壁那一塊（world.arrive），和走上出口那一步一樣花一格的時間、算一步（r47：原本不花時間，站在出口上來回點不用錢也不用時間）。
+ * 不在出口上、出口封著（橋）丟 ActionBlocked 帶原因；其餘照 arrive（進不去的街區一樣丟原因）。
+ */
+export function goExit(k: GridKernel & Kernel, state: GameState): ReportDraft {
+  const h = gridHere(k, state)
+  const block = h ? worldBlockAt(k, state, h.at.map) : undefined
+  const marker = h ? h.sheet.markerAt(h.at.x, h.at.y) : undefined
+  const exit = block && marker ? exitsOf(block)[marker.id] : undefined
+  if (!block || !exit) throw new ActionBlocked('這一格不是出口。')
+  const closed = exitClosed(k, state, exit.to)
+  if (closed) throw new ActionBlocked(closed.reason)
+  const d = arrive(k, state, exit.to, exit.arrive)
+  return { ...d, changes: [{ op: 'time', minutes: walkStepMinutes(k, state, block) }, { op: 'world.steps', n: 1 }, ...d.changes] }
+}
 
 // ---- 效果與條件 ----
 
