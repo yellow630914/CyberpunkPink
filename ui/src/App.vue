@@ -21,7 +21,7 @@ import { installUiSound, announceUi, type UiSound } from './lib/uiSound'
 import { installJudgeLock } from './lib/judgeLock'
 import { inRunMode, lastCommissionAction, routeOnRunEnd, routeOnRunStart } from './lib/runMode'
 import { landingPage } from './lib/landingPage'
-import { useGuides } from './lib/useGuides'
+import { GUIDE_PAGES, useGuides } from './lib/useGuides'
 
 /** 外殼：全頁由路由切換，對話框層蓋在上面。子網與內海戰鬥的全頁換成內海皮。 */
 const route = useRoute()
@@ -150,8 +150,7 @@ sceneRouter.beforeEach((to, from) => {
 // ---- 全域快捷鍵（UI.md 1.1 節、lib/keys.ts）：不必先點地圖；打字時與對話框開著時不走 ----
 const router = useRouter()
 const IN_GAME = new Set(['/', '/subnet', '/site'])
-// 指南收到就跳的頁面：遊戲中的頁面（網內、地點、牆外也算）；標題、編輯器等不跳，回遊戲時補跳
-const GUIDE_PAGES = new Set([...IN_GAME, '/outside'])
+// 指南收到就跳的頁面見 lib/useGuides 的 GUIDE_PAGES（委託頁也跳：接案的「踩點」指南；r47）
 useGuides().watchPopups(() => eng.hasCharacter && GUIDE_PAGES.has(route.path))
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）

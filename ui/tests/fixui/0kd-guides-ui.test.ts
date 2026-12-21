@@ -10,7 +10,7 @@ import type { ContentPack } from '@engine/src'
 import { useEngine } from '../../src/stores/engine'
 import { useUi } from '../../src/stores/ui'
 import { useSettings } from '../../src/stores/settings'
-import { useGuides } from '../../src/lib/useGuides'
+import { GUIDE_PAGES, useGuides } from '../../src/lib/useGuides'
 import { DRAFT } from '../commission/fixtures'
 import GuideDialog from '../../src/dialogs/GuideDialog.vue'
 
@@ -84,6 +84,16 @@ describe('0kd-A 指南跳出', () => {
     expect(ui.stack.map(d => d.props.guideId)).toEqual(['g_u_a'])
   })
 
+  it('不變式 4395：委託頁也是收到就跳的頁面（接案後馬上換到委託頁，「踩點」指南不再等回主畫面才跳；r47）；標題、編輯器照舊不跳', async () => {
+    expect([...GUIDE_PAGES].sort()).toEqual(['/', '/commission', '/outside', '/site', '/subnet'])
+    const { e, ui } = start()
+    const path = ref('/')
+    useGuides().watchPopups(() => GUIDE_PAGES.has(path.value))
+    path.value = '/commission' // 接案：先換頁，指南才收到
+    e.guides.markUi('u_a')
+    await nextTick()
+    expect(ui.stack.map(d => d.props.guideId)).toEqual(['g_u_a'])
+  })
   it('不變式 3742：指南的遮罩點了不關（Dialog 的 noBackdropClose）、只能按指南上的按鈕；按「知道了」或卸載才記成看過', () => {
     const dlg = readFileSync('src/components/Dialog.vue', 'utf8')
     expect(dlg).toContain('@mousedown.self="!noBackdropClose && close($event)"')
