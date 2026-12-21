@@ -4,7 +4,7 @@ import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { CAT_COLOR, CATEGORY_NAME, DOMAIN_NAME, KIND_NAME, LAYER_NAME, cardOf, gridOf, lanesOf, listTrees, richText, useLine } from '../lib/skillView'
+import { CAT_COLOR, CATEGORY_NAME, DOMAIN_NAME, KIND_NAME, LAYER_NAME, cardOf, gridOf, lanesOf, learnedGroups, listTrees, richText, useLine } from '../lib/skillView'
 import type { AbilitySource } from '../lib/skillView'
 
 /**
@@ -19,7 +19,12 @@ const ui = useUi()
 const src: AbilitySource = props.source ?? eng.skills
 
 const trees = computed(() => listTrees(src.paths(), src.abilities(), src.mine(), src.tierOf, src.treeXp))
+/** 左欄最上面的「已學會」總表（0lj-B）：treeId 是 LEARNED 時右邊列所有已學會的技能 */
+const LEARNED = '__learned__'
 const treeId = ref<string | null>(props.tree ?? null)
+const showLearned = computed(() => treeId.value === LEARNED)
+const groups = computed(() => learnedGroups(src.paths(), src.abilities(), src.mine()))
+const learnedCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0))
 const tree = computed(() => trees.value.find((t) => t.id === treeId.value) ?? trees.value.find((t) => t.abilities.some((a) => a.id === props.skill)) ?? trees.value[0] ?? null)
 const selId = ref<string | null>(props.skill ?? null)
 const sel = computed(() => tree.value?.abilities.find((a) => a.id === selId.value) ?? (tree.value ? tree.value.abilities.find((a) => a.id === tree.value!.signature) ?? tree.value.abilities[0] ?? null : null))
@@ -37,6 +42,13 @@ const progress = computed(() => ({ pct: `${Math.min(100, ((tree.value?.spent ?? 
 const resonance = computed(() => (path.value?.resonance ?? []).map((r) => ({ ...r, on: src.resonanceOn(path.value!.id, r.tier) })))
 const catColor = (c: keyof typeof CAT_COLOR) => CAT_COLOR[c]
 
+function pickLearned() {
+  treeId.value = LEARNED
+}
+function jumpTo(path: string, id: string) {
+  treeId.value = path
+  selId.value = id
+}
 function pickTree(id: string) {
   treeId.value = id
   selId.value = null
@@ -58,7 +70,8 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
   <div v-if="!trees.length" class="empty-note pad" data-empty>還沒有技能的資料。</div>
   <div v-else class="stv">
     <nav class="trees" aria-label="樹的清單">
-      <button v-for="t in trees" :key="t.id" type="button" class="tr cut-sm" :class="{ on: tree?.id === t.id, dim: t.dim }" :data-tree="t.id" @click="pickTree(t.id)">
+      <button type="button" class="tr cut-sm lr" :class="{ on: showLearned }" data-learned-tab @click="pickLearned"><span class="tn"><b>已學會</b><small>所有學會的技能</small></span><span class="tx mono">{{ learnedCount }}</span></button>
+      <button v-for="t in trees" :key="t.id" type="button" class="tr cut-sm" :class="{ on: !showLearned && tree?.id === t.id, dim: t.dim }" :data-tree="t.id" @click="pickTree(t.id)">
         <span class="tn"><b>{{ t.name }}</b><small>{{ t.tree }}</small></span>
         <span class="tc" :style="{ color: catColor(t.category) }">{{ CATEGORY_NAME[t.category] }}</span>
         <span class="tx mono">{{ t.spent }}</span>
@@ -66,7 +79,17 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </button>
     </nav>
 
-    <section v-if="tree && grid" class="main">
+    <section v-if="showLearned" class="main learned" data-learned>
+      <p v-if="!groups.length" class="empty-note pad" data-learned-empty>還沒有學會的技能。</p>
+      <div v-for="g in groups" :key="g.kind" class="panel cut pad lg" :data-kind-group="g.kind">
+        <p class="h"><b>{{ g.kindName }}</b><span class="k">　{{ g.rows.length }} 項</span></p>
+        <button v-for="r in g.rows" :key="r.id" type="button" class="lrow" :data-learned-row="r.id" @click="jumpTo(r.path, r.id)">
+          <b>{{ r.name }}</b><span class="k">{{ r.treeName }}・{{ r.kindName }}・容量 {{ r.cap }}</span><span class="ln">{{ r.line }}</span>
+        </button>
+      </div>
+    </section>
+
+    <section v-else-if="tree && grid" class="main">
       <header class="panel cut pad hd">
         <div class="ht">
           <b class="tname">{{ tree.name }}・{{ tree.tree }}</b>
@@ -81,7 +104,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </header>
 
       <div class="panel cut pad treebox">
-        <div class="sigrow"><button v-if="grid.signature" type="button" class="card sig" :class="cardFor(grid.signature).state" :data-skill="grid.signature.id" :data-state="cardFor(grid.signature).state" :aria-pressed="sel?.id === grid.signature.id" @click="selId = grid.signature.id"><span class="ks">{{ cardFor(grid.signature).kindShort }}</span><b>{{ grid.signature.name }}</b><small>招牌・{{ cardFor(grid.signature).kind }}・容量 {{ grid.signature.cap }}</small></button></div>
+        <div class="sigrow"><button v-if="grid.signature" type="button" class="card sig" :class="cardFor(grid.signature).state" :data-skill="grid.signature.id" :data-state="cardFor(grid.signature).state" :aria-pressed="sel?.id === grid.signature.id" @click="selId = grid.signature.id"><span class="ks">{{ cardFor(grid.signature).kindShort }}</span><em v-if="cardFor(grid.signature).state === 'learned'" class="cost mark-ok" data-learned-mark aria-label="已學會">✓</em><b>{{ grid.signature.name }}</b><small>招牌・{{ cardFor(grid.signature).kind }}・容量 {{ grid.signature.cap }}</small></button></div>
         <div v-for="t in grid.tiers" :key="t.tier" class="tier" :class="{ closed: t.tier > open }" :data-tier="t.tier" :data-open="t.tier > open ? 'false' : 'true'">
           <div class="tl"><b>{{ t.tier }} 階</b><small class="mono">{{ src.treeXp[t.tier - 1] }}</small></div>
           <div class="rows">
@@ -90,7 +113,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
                 <button v-for="ab in cell" :key="ab.id" type="button" class="card" :class="cardFor(ab).state" :data-skill="ab.id" :data-state="cardFor(ab).state" :aria-pressed="sel?.id === ab.id" @click="selId = ab.id">
                   <span class="ks">{{ cardFor(ab).kindShort }}</span><b>{{ ab.name }}</b><small>{{ cardFor(ab).kind }}・容量 {{ ab.cap }}</small>
                   <em v-if="cardFor(ab).state === 'can'" class="cost mono">{{ ab.xp }}</em>
-                  <em v-if="cardFor(ab).state === 'learned'" class="cost">✓</em>
+                  <em v-if="cardFor(ab).state === 'learned'" class="cost mark-ok" data-learned-mark aria-label="已學會">✓</em>
                 </button>
               </div>
             </div>
@@ -106,7 +129,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
       </div>
     </section>
 
-    <aside v-if="sel && selCard" class="panel cut pad det" data-detail>
+    <aside v-if="!showLearned && sel && selCard" class="panel cut pad det" data-detail>
       <p class="k">{{ tree?.name }}・{{ sel.tier }} 階・{{ LAYER_NAME[sel.layer] }}</p>
       <h3>{{ sel.name }}</h3>
       <p class="chips"><span class="tag">{{ KIND_NAME[sel.kind] }}</span><span class="tag" :style="{ color: catColor(sel.category) }">{{ CATEGORY_NAME[sel.category] }}　容量 {{ sel.cap }}</span><span class="tag" :data-state-tag="selCard.state">{{ stateName[selCard.state] }}</span></p>
@@ -166,6 +189,12 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
 .card .cost { position: absolute; bottom: var(--space-2); right: var(--space-3); font-style: normal; font-size: var(--fs-fine); color: var(--ap); font-weight: 800; }
 .card.learned { background: color-mix(in srgb, var(--a) 28%, var(--bg-2)); }
 .card.learned .cost { color: var(--a-hi); }
+.card.learned .mark-ok { top: var(--space-2); bottom: auto; right: auto; left: var(--space-3); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--a); color: var(--bg-1); font-size: var(--fs-fine); line-height: 1; }
+.card.learned b { padding-left: 22px; }
+.lg { display: grid; gap: var(--space-2); }
+.lg .h { margin: 0; }
+.lrow { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; }
+.lrow .ln { font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
 .card.can { box-shadow: inset 0 0 0 2px var(--a); }
 .card.blocked { opacity: .65; }
 .card.locked { opacity: .4; }
