@@ -124,7 +124,7 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['Esc'], name: '戰鬥：取消選目標' },
 ]
 /** 對話框 → 顯示用的鍵（工具列的提示）。 */
-export const KEY_OF: Record<string, string> = { ...Object.fromEntries(Object.entries(DIALOG_KEYS).map(([k, d]) => [d, k.toUpperCase()])), home: 'H', city: 'M' }
+export const KEY_OF: Record<string, string> = { ...Object.fromEntries(Object.entries(DIALOG_KEYS).map(([k, d]) => [d, k.toUpperCase()])), home: 'H', city: 'M', people: 'R' }
 
 /**
  * Esc 做什麼（0jz）：只關最上面的一層；沒有任何視窗才開系統選單。

@@ -79,7 +79,7 @@ const slotScene = computed(() => e.live.view().session?.slot?.scene ?? null)
 watch(slotScene, (st, old) => { if (st === 'done' && old !== 'done' && ui.top?.name !== 'live') ui.openRoot('live') }, { immediate: true })
 /**
  * 家園（0az；UI.md 12 節）：人在家的地圖裡（進門、讀檔、回退）時，左欄的地圖區換成家的格子地圖、右欄「地點、出口」換成家的抬頭、數字與分頁；
- * 日誌、行動列、工具列、附近的人照常在。不在家裡時從工具列「家園」（H）也能打開擺設。擺設時收起小隊、委託與進行中，地圖放大（`data-home-build`）。
+ * 日誌、行動列、工具列、附近的人照常在。人在家裡才能擺設（地圖區上面的「走路／擺設」；H 也能來回切）。擺設時收起小隊、委託與進行中，地圖放大（`data-home-build`）。
  */
 const hb = useHomeBoard()
 const homeOn = computed(() => hb.shown)
@@ -459,19 +459,16 @@ const tools = computed(() => [
   { id: 'character', name: '角色', icon: 'ic-bs_resolve' },
   { id: 'bag', name: '背包', icon: 'ic-cargo' },
   { id: 'skills', name: '技能樹', icon: 'ic-sk_gun_passive' },
-  { id: 'roster', name: '名冊', icon: 'ic-bs_negotiate' },
-  { id: 'relations', name: '關係', icon: 'ic-bs_seduce', badge: favorTotal.value.youOwe || undefined },
+  { id: 'people', name: '人脈', icon: 'ic-bs_negotiate', badge: favorTotal.value.youOwe || undefined },
   { id: 'memo', name: '備忘錄', icon: 'ic-bs_investigate', dot: guides.unseen.value.length > 0 || questNew.value },
   { id: 'craft', name: '組裝', icon: 'ic-tool' },
-  { id: 'cut', name: '素材', icon: 'ic-footage', badge: mediaBadge.value || undefined },
-  { id: 'channel', name: '頻道', icon: 'ic-fac_studio' },
-  { id: 'social', name: '社群', icon: 'ic-bs_perform' },
-  { id: 'home', name: '家園', icon: 'ic-fac_home' },
+  { id: 'media', name: '媒體', icon: 'ic-footage', badge: mediaBadge.value || undefined },
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
 ] as Array<{ id: string; name: string; icon: string; badge?: number; dot?: boolean }>)
 function tool(id: string) {
-  if (id === 'home') { ui.homeOpen = true; ui.homeKick++; mobileTab.value = 'map'; guides.triggerUi('home') }
-  else if (id === 'city') ui.openRoot('city')
+  if (id === 'city') ui.openRoot('city')
+  else if (id === 'people') ui.openRoot('roster')
+  else if (id === 'media') ui.openRoot('cut')
   else ui.openRoot(id as DialogName)
 }
 const billDue = computed(() => e.bills.preview())

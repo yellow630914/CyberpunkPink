@@ -37,9 +37,9 @@ export const useUi = defineStore('ui', () => {
     layers.value = [...layers.value, l]
     return () => { layers.value = layers.value.filter((x) => x !== l) }
   }
-  /** 家園（0az）：不在家裡時從工具列「家園」打開擺設的旗標；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
+  /** 家園（0az）：舊的「從工具列打開擺設」旗標（0lj-I 起工具列沒有家園鈕，只有人在家裡才能擺設）；主畫面的地圖區換成家的地圖。出門、回街上時關掉 */
   const homeOpen = ref(false)
-  /** 每按一次「家園」（H 或工具列）加一：人在家裡時家園畫面用它切走路／擺設（0hs W20）；不在家裡只開擺設 */
+  /** 每按一次 H 加一（人在家裡才算）：人在家裡時家園畫面用它切走路／擺設（0hs W20）；不在家裡只開擺設 */
   const homeKick = ref(0)
   /** 剛做完的一步的結果（打工）：做完馬上跳出事件時，事件視窗最上面先寫它，結果不被事件蓋住（0ht W13）；事件關掉就清掉 */
   const recap = ref<{ title: string; lines: string[] } | null>(null)
