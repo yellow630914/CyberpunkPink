@@ -162,6 +162,8 @@ describe('0lh-C：館方借的比賽版破損不叫玩家修（actor.ext.deck.ki
     expect(breakOne(run, me)).toBe('cs_tw_blade')
     const text = run.beats.at(-1)!.text
     expect(text).toContain('館方借的比賽版：打完收回，不用你修')
+    // 第二件以後破損也和第一件同一句（0lm-B：手槍那句多半句「到戰鬥結束前用不了」，其他沒有）
+    expect(text).toContain('，到戰鬥結束前用不了（館方借的比賽版')
     expect(text).not.toContain('登出之後也沒修好')
     expect((me.ext.net as Rec).carry).toBeUndefined()
     expect((me.ext.net as Rec).heavy).toBeUndefined()

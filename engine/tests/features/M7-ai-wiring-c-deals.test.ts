@@ -50,6 +50,18 @@ describe('候選', () => {
   })
 })
 
+describe('0lm-B 優惠一定比架上便宜', () => {
+  it('打 1% 這種四捨五入會吃掉的折扣：優惠價仍比一般買價少至少 1 元（不低於 1）（r47 困惑：優惠和架上一樣價）', async () => {
+    const { game, ids } = dealGame([1])
+    await game.fillForms('flavor_shop', [SHOP])
+    const item = ids[0]!
+    const normal = quote(game.k, game.state, SHOP, item, 'buy').price
+    const dp = dealPrice(game.k, game.state, SHOP, item)!
+    if (normal > 1) expect(dp).toBeLessThan(normal)
+    expect(dp).toBeGreaterThanOrEqual(1)
+  })
+})
+
 describe('買優惠', () => {
   it('同一車可以一列一般、一列優惠（同一樣貨）；優惠不動架上的件數與賣掉幾個', async () => {
     const { game, ids } = dealGame([20])

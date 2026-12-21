@@ -106,7 +106,7 @@ export function breakOne(run: BattleRun, u: BattleUnit, by?: BattleUnit, id?: st
     net.carry = [...carryOf(u), what]
   }
   const text = pick
-    ? `${unitTag(u)} 的${constructLabel(name)}破損了${lent ? (was ? '（館方借的比賽版：打完收回，不用你修）' : '，到戰鬥結束前用不了（館方借的比賽版：打完收回，不用你修）') : was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
+    ? `${unitTag(u)} 的${constructLabel(name)}破損了${lent ? '，到戰鬥結束前用不了（館方借的比賽版：打完收回，不用你修）' : was ? '（重創：登出之後也沒修好）' : '，到戰鬥結束前用不了'}。`
     : `${unitTag(u)} 受了破損，這一場傷害骰少 1 顆${was ? '（重創）' : ''}。`
   run.say(text, 'break', { target: u.id, slot: what, heavy: was, ...(by ? { by: by.id } : {}) }, by)
   refreshConstructs(run.k, run.battle, u)
