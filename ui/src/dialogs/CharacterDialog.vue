@@ -93,7 +93,7 @@ const sinkNow = computed(() => eng.body.sink())
 
       <!-- 概要 -->
       <section v-if="tab === 'sum'" class="panel cut pad">
-        <p class="h">六屬性<Hint>大字是有效值，小字是基礎值；有加成的數字是薄荷色，加成的來源寫在下面。</Hint></p>
+        <p class="h">六屬性<Hint>大字是有效值；有加成時數字是薄荷色，旁邊用「←」寫出基礎值，加成的來源寫在數字下面（沒有加成是「—」）。</Hint></p>
         <div class="attrs">
           <div v-for="a in ch.attrs" :key="a.id" class="at cut-sm">
             <div class="k">{{ a.name }}</div>
@@ -101,7 +101,7 @@ const sinkNow = computed(() => eng.body.sink())
             <div class="src">{{ a.src ?? '—' }}</div>
           </div>
         </div>
-        <p class="h mt">基本功<Hint>共十八項，每項 0～6 級。升一級要花幾點歷練點、能不能直接升級、5 級與 6 級要有人教（金色細框），都顯示在每一項上。基本功不佔橋的容量。</Hint></p>
+        <p class="h mt">基本功<Hint>共十八項，每項 0～6 級。每項右邊的數字是升一級要花的歷練點（滿級是「—」）；「＋」灰掉時，滑過去看原因；5 級與 6 級要有人教（金色細框）。基本功不佔橋的容量。</Hint></p>
         <div class="basics">
           <div v-for="a in ATTRS" :key="a" class="bgrp">
             <div class="k">{{ a }}</div>

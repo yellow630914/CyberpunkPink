@@ -1,5 +1,5 @@
 // 0lh-C：內海戰鬥「構裝全壞」不能卡死（測試 session r44：迷宮館新手組四件比賽版全破損，只剩「監視」能按，打了 108 回合沒有結果）。
-//   ① 全隊的武器構裝都破損、也沒有腳本：先提醒，連著 DISARM_LIMIT 輪還是這樣就視同投降（stalemate.ts）；現實戰鬥有「空手」，沒有這個問題
+//   ① 全隊的武器構裝都破損、也沒有腳本：只提醒一次（可選「投降」或「拔線」），不自動投降（使用者 2026-12-21；stalemate.ts）；現實戰鬥有「空手」，沒有這個問題
 //   ② 手上那把武器用不了時，「監視」也灰掉（以前仍能按、卻什麼也不會發生）
 //   ③ 重創紀錄：傷害骰少了的（沒有構裝可以破損時記成 dice）寫「傷害骰少 N 顆」，不再當成構裝查名字而寫成「構裝「武器」破損」
 //   ④ 館方借的比賽版：重創不帶回現實、紀錄不叫玩家修理
@@ -8,7 +8,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BattleRun, clone, effectCtx, gridHere } from '../../src'
 import type { Game } from '../../src'
-import { DISARM_KEY, DISARM_LIMIT, disarmedAlly } from '../../src/features/netcombat/stalemate'
+import { DISARM_KEY, disarmedAlly } from '../../src/features/netcombat/stalemate'
 import { breakOne } from '../../src/features/netcombat/jam'
 import { brokenOf } from '../../src/features/netcombat/model'
 import { enter } from '../../src/features/maze'
@@ -47,27 +47,32 @@ function idle(g: Game, limit = 200): void {
 const mk = (): G => makeNetBattleGame().game
 
 describe('0lh-C：全隊的武器構裝都破損（stalemate.ts）', () => {
-  it('0lh-C-1（不變式 4343）全隊的武器都破損又沒有腳本：連著 DISARM_LIMIT 輪之後視同投降（outcome surrender）；中間有一行提醒', () => {
+  it('0lh-C-1（不變式 4343）全隊的武器都破損又沒有腳本：只計數、不自動投降（打再多輪也沒有結果），玩家自己選「投降」才結束', () => {
     const g = mk()
     for (const u of allies(g)) u.quick = []
     disarmAllies(g)
     expect(disarmedAlly(new BattleRun(g.k, g.state, clone(g.state.battle!)))).toBe(true)
-    idle(g)
+    idle(g, 80)
+    expect(g.battle!.result).toBeUndefined()
+    expect(g.battle!.round).toBeGreaterThan(8)
+    expect(Number(g.battle!.field[DISARM_KEY])).toBeGreaterThan(5)
+    // 玩家自己選投降：照常結束
+    for (let i = 0; i < 40 && g.battleOptions()!.waiting !== 'player'; i++) g.battleNext({ anyone: true })
+    g.battleAct({ action: 'net_surrender' } as never)
     expect(g.battle!.result?.outcome).toBe('surrender')
-    expect(g.battle!.result?.text).toContain('視同投降')
-    // 開打時是第 1 輪，之後從第 2 輪的開頭數起：第 1+DISARM_LIMIT 輪的開頭收掉
-    expect(g.battle!.round).toBe(1 + DISARM_LIMIT)
   })
 
-  it('0lh-C-1（不變式 4343）提醒那一行只寫一次，並說清楚還有幾輪、可以自己投降或拔線', () => {
+  it('0lh-C-1（不變式 4343）提醒那一行只寫一次，說清楚可以自己選「投降」或「拔線」，沒有「視同投降」的倒數', () => {
     const g = mk()
     for (const u of allies(g)) u.quick = []
     disarmAllies(g)
-    idle(g)
+    idle(g, 80)
     const text = JSON.stringify(g.state.reports.map((r) => r.outcome.summary))
-    const hits = text.split('全隊的武器構裝都破損了，沒有東西可以還手。再過').length - 1
+    const hits = text.split('全隊的武器構裝都破損了，沒有東西可以還手').length - 1
     expect(hits).toBe(1)
-    expect(text).toContain(`再過 ${DISARM_LIMIT - 1} 輪還是這樣，這場就算投降；也可以自己選「投降」或「拔線」`)
+    expect(text).toContain('可以選「投降」或「拔線」結束這一場')
+    expect(text).not.toContain('視同投降')
+    expect(text).not.toContain('再過')
   })
 
   it('0lh-C-2（不變式 4344）不誤殺：還有一個人有能用的武器、或有網內用得上的腳本、或本來就沒帶武器的隊伍，都不算', () => {
@@ -85,18 +90,18 @@ describe('0lh-C：全隊的武器構裝都破損（stalemate.ts）', () => {
     expect(disarmedAlly(new BattleRun(b.k, b.state, clone(b.state.battle!)))).toBe(false)
   })
 
-  it('0lh-C-2（不變式 4344）拿到能用的武器（修好）之後輪數歸零，不會累積到投降', () => {
+  it('0lh-C-2（不變式 4344）拿到能用的武器（修好）之後輪數歸零', () => {
     const g = mk()
     for (const u of allies(g)) u.quick = []
     disarmAllies(g)
-    // 打到只差一輪
-    for (let i = 0; i < 200 && g.battle && !g.battle.result && Number(g.battle.field[DISARM_KEY] ?? 0) < DISARM_LIMIT - 1; i++) {
+    // 打到數了 4 輪
+    for (let i = 0; i < 200 && g.battle && !g.battle.result && Number(g.battle.field[DISARM_KEY] ?? 0) < 4; i++) {
       const o = g.battleOptions()!
       if (o.waiting === 'ai') g.battleNext()
       else g.battleAct({ action: 'end_turn' } as never)
     }
     expect(g.battle!.result).toBeUndefined()
-    expect(g.battle!.field[DISARM_KEY]).toBe(DISARM_LIMIT - 1)
+    expect(g.battle!.field[DISARM_KEY]).toBe(4)
     for (const u of allies(g)) netOfUnit(u).broken = []
     idle(g, 12)
     expect(g.battle!.field[DISARM_KEY]).toBeUndefined()
@@ -183,7 +188,7 @@ describe('0lh-C：館方借的比賽版破損不叫玩家修（actor.ext.deck.ki
 })
 
 describe('0lh-C：迷宮館新手組（正式包）四件比賽版全壞，這場能收掉', () => {
-  it('0lh-C-6（不變式 4348）全部構裝破損：只剩結束回合、拔線、投降、換檔；打到第 1+DISARM_LIMIT 輪視同投降，迷宮館照熔斷結算；時鐘沒動（戰鬥不花遊戲時間）', async () => {
+  it('0lh-C-6（不變式 4348）全部構裝破損：沒有攻擊，只剩結束回合、拔線、投降、換檔（與回填）；不自動投降，玩家選「投降」後迷宮館照熔斷結算；時鐘沒動（戰鬥不花遊戲時間）', async () => {
     const g = packGame(11)
     commitChanges(g, [{ op: 'cash', delta: 2000 } as never])
     const res = g.k.effects.resolve([{ kind: 'deck_rental', deck: 'dk_pod_rental', who: 'pc' } as never], effectCtx(g.k, g.state, { source: 'builtin' }))
@@ -204,15 +209,20 @@ describe('0lh-C：迷宮館新手組（正式包）四件比賽版全壞，這�
     netOfUnit(me).broken = (me.ext.deck as { constructs: Array<{ id: string }> }).constructs.map((c) => c.id)
     const t0 = JSON.stringify(g.state.time)
     const seen = new Set<string>()
-    for (let i = 0; i < 400 && g.battle && !g.battle.result; i++) {
+    for (let i = 0; i < 120 && g.battle && !g.battle.result; i++) {
       const o = g.battleOptions()!
       if (o.waiting === 'ai') { g.battleNext({ anyone: true }); continue }
       for (const a of o.actions) if (a.ok) seen.add(a.id)
       g.battleAct({ action: 'end_turn' } as never)
     }
+    // 不自動投降：打了很多輪還是沒有結果，玩家自己選「投降」
+    expect(g.battle!.result).toBeUndefined()
+    expect(g.battle!.round).toBeGreaterThan(8)
+    for (let i = 0; i < 40 && g.battleOptions()!.waiting !== 'player'; i++) g.battleNext({ anyone: true })
+    g.battleAct({ action: 'net_surrender' } as never)
     expect(g.battle!.result?.outcome).toBe('surrender')
-    expect(g.battle!.round).toBe(1 + DISARM_LIMIT)
-    expect([...seen].sort()).toEqual(['end_turn', 'net_jack_out', 'net_shift', 'net_surrender'])
+    // 打了很多輪之後 RAM 不滿，多出「回填」（補 RAM，傷不到人）；沒有任何攻擊
+    expect([...seen].sort()).toEqual(['end_turn', 'net_jack_out', 'net_refill', 'net_shift', 'net_surrender'])
     expect(JSON.stringify(g.state.time)).toBe(t0)
     await g.finishBattle()
     const logout = g.state.reports.find((r) => r.action === 'netrun.logout')!

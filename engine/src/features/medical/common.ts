@@ -7,6 +7,15 @@ import { CLINIC_GRADES, FACILITY_TYPE_KIND, POOL_NAME } from './model'
 
 type FacilityTypeEntry = { id: string; name?: unknown; clinic?: unknown }
 
+/** 腳下這一間設施自己的名字（街區資料 facilities.<標記>.name：「縫縫診所（地下室）」）；沒有是 undefined，呼叫的人退回種類的名字（「診所」；0ll-B-11）。 */
+function facilityNameHere(k: Kernel, state: GameState): string | undefined {
+  const { block, facility } = state.location
+  if (block === undefined || facility === undefined) return undefined
+  const entry = k.content.get<{ id: string; facilities?: Record<string, { name?: unknown } | undefined> }>('block', block)
+  const name = entry?.facilities?.[facility]?.name
+  return typeof name === 'string' && name.trim() ? name : undefined
+}
+
 /** 現在站的設施是哪一種診所（用條件 at_facility 問；沒有人註冊就沒有診所）。 */
 export function clinicHere(k: Kernel, state: GameState): { type: string; name: string; grade: ClinicGrade } | null {
   if (!k.conditions.kinds().includes('at_facility') || !k.content.hasKind(FACILITY_TYPE_KIND)) return null
@@ -14,7 +23,7 @@ export function clinicHere(k: Kernel, state: GameState): { type: string; name: s
   for (const t of k.content.list<FacilityTypeEntry>(FACILITY_TYPE_KIND)) {
     const grade = (t.clinic as { grade?: unknown } | undefined)?.grade
     if (!(CLINIC_GRADES as readonly unknown[]).includes(grade)) continue
-    if (k.conditions.test({ kind: 'at_facility', types: [t.id] }, ctx)) return { type: t.id, name: typeof t.name === 'string' && t.name ? t.name : t.id, grade: grade as ClinicGrade }
+    if (k.conditions.test({ kind: 'at_facility', types: [t.id] }, ctx)) return { type: t.id, name: facilityNameHere(k, state) ?? (typeof t.name === 'string' && t.name ? t.name : t.id), grade: grade as ClinicGrade }
   }
   return null
 }

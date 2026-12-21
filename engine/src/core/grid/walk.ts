@@ -207,8 +207,9 @@ function unreachableReason(sheet: Sheet, from: { x: number; y: number }, dest: {
  * 路上的掛點先停下的（stop、開打、接著的報告、換圖）照掛點：停在那一格，沒有 blocked。
  * 每走進一格：記下看過的格子 → 進格的掛點（監視器、巡邏）→ 連接格換圖 → 這一格的標記。有東西要停（開打、事件）就停在那一格。
  * 回傳一份報告草稿與接著要提交的報告（由呼叫的人照順序提交；函式形式的在提交時用當下的狀態算，GridFollowUp）。
+ * relocates：有一格的接續把人帶到別的地方（GridEffect.relocates；0ll-F）：呼叫的人先把草稿與接續都提交，再照順序結算各自的回合。
  */
-export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number, number]): { draft: ReportDraft; followUps: GridFollowUp[]; battle?: BattleSetup; blocked?: GridWalkBlocked } {
+export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number, number]): { draft: ReportDraft; followUps: GridFollowUp[]; relocates?: true; battle?: BattleSetup; blocked?: GridWalkBlocked } {
   const start = gridHere(k, state)
   if (!start) throw new GridBlocked('現在不在格子地圖上。')
   if (state.battle) throw new GridBlocked('正在戰鬥，先把這一場打完。')
@@ -257,11 +258,14 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
   const launch: Launch[] = []
   const triggers: ReportTrigger[] = []
   let battle: BattleSetup | undefined
+  // 有一格的接續把人帶到別的地方（GridEffect.relocates；0ll-F）：外殼先提交走路與接續、再結算回合
+  let relocates = false
   const seen = new Map<string, string[]>([[pos.sheet, [...(start.sheetState.seen)]]])
   const apply = (e: GridEffect | void): boolean => {
     if (!e) return false
     changes.push(...(e.changes ?? []))
     followUps.push(...(e.followUps ?? []))
+    if (e.relocates === true && (e.followUps?.length ?? 0) > 0) relocates = true
     launch.push(...(e.launch ?? []))
     triggers.push(...(e.triggers ?? []))
     if (e.line) lines.push(e.line)
@@ -316,6 +320,7 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
       ...(launch.length ? { launch: clone(launch) } : {}), ...(triggers.length ? { triggers: clone(triggers) } : {}),
     },
     followUps,
+    ...(relocates ? { relocates: true as const } : {}),
     ...(battle ? { battle } : {}),
     ...(stuck ? { blocked: { at: [stuck.at[0], stuck.at[1]], reason: stuck.reason } } : {}),
   }

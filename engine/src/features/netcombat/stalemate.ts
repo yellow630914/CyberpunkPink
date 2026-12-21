@@ -1,11 +1,11 @@
 // L6 功能 netcombat：全隊的武器構裝都破損、也沒有別的辦法還手時，戰鬥不能卡死（0lh-C；測試 session r44：迷宮館新手組四件比賽版全破損，
 // 戰鬥中只剩「監視」能按，敵人也打不死人，打了 108 回合沒有結果）。
 // 內海沒有現實那一把「空手」（現實的人手上沒武器時有拳頭，所以不會打不下去）：構裝全壞又沒有腳本，我方就是沒有任何一個行動傷得到對面。
-// 規格是投降由玩家選（CYBERSPACE 6.7 節、COMBAT_SYSTEM 8.5 節），所以先告訴玩家；連著 DISARM_LIMIT 輪（每一輪開頭看一眼）還是這樣，就替他按「投降」：
-// 結果是 surrender（和他自己選的一樣：戰敗、不再受感載、還站著的人不算倒下；迷宮館是熔斷場地，戰敗只是斷線、扣押金）。
+// 規格是投降由玩家選（CYBERSPACE 6.7 節、COMBAT_SYSTEM 8.5 節），所以只告訴玩家一次，可以選「投降」或「拔線」結束這一場；
+// 不替他按投降（使用者 2026-12-21：和「戰鬥不設硬回合上限、只給提示」一致）。
 // 條件很保守，不誤殺：場上至少有一個「帶著武器、而且每一把都破損」的人，而且場上每個人都沒有能用的武器、也沒有網內用得上的腳本；
 // 被干擾停用只有一回合、不算；本來就沒有武器的隊伍（只帶工具、腳本的）不算；修好一把、換上一把能用的、拿到腳本，數的輪數就歸零。
-// 輪數記在這場戰鬥的 field（net:disarmed），戰鬥結束跟著不見。
+// 輪數（只計數、不觸發任何結果）記在這場戰鬥的 field（net:disarmed），戰鬥結束跟著不見。
 
 import type { BattleRun, Kernel } from '../../core'
 import { unitsOf } from '../../core'
@@ -13,8 +13,6 @@ import { scriptsOf } from './actions'
 import { OWNER, brokenOf } from './model'
 
 export const DISARM_KEY = 'net:disarmed'
-/** 連著幾輪（每一輪開頭看一眼）全隊都沒有能用的武器，就視同投降。 */
-export const DISARM_LIMIT = 5
 
 /** 場上的我方：至少有一個人的武器全破損，而且每個人都沒有能用的武器、也沒有腳本。 */
 export function disarmedAlly(run: BattleRun): boolean {
@@ -35,10 +33,8 @@ export function installStalemate(k: Kernel): void {
     }
     const n = (typeof b.field[DISARM_KEY] === 'number' ? (b.field[DISARM_KEY] as number) : 0) + 1
     b.field[DISARM_KEY] = n
-    if (n >= DISARM_LIMIT) {
-      run.finish('surrender', '全隊的武器構裝都破損了，沒有東西可以還手，打不下去：視同投降，算戰敗。')
-    } else if (n === 1) {
-      run.say(`全隊的武器構裝都破損了，沒有東西可以還手。再過 ${DISARM_LIMIT - 1} 輪還是這樣，這場就算投降；也可以自己選「投降」或「拔線」。`, 'disarmed', { rounds: DISARM_LIMIT - 1 })
+    if (n === 1) {
+      run.say('全隊的武器構裝都破損了，沒有東西可以還手。可以選「投降」或「拔線」結束這一場。', 'disarmed')
     }
   })
 }

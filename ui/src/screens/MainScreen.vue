@@ -29,6 +29,7 @@ import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
 import { NEXT_STEPS_MAX, nextStepMarkers } from '../lib/questNext'
+import { markerToast } from '../lib/questView'
 import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
@@ -44,7 +45,7 @@ import NetBanner from '../components/NetBanner.vue'
 import { diveExitLock } from '../lib/diveView'
 import { netPlaceNote } from '../lib/netPlace'
 import { isSiteUse } from '../lib/siteView'
-import { HERE_USE, favorTotals, heOf, passerLine } from '../lib/peopleView'
+import { HERE_USE, favorTotals, heOf, passerLine, useLabel } from '../lib/peopleView'
 import { MAP_MAX_CELL, mapViewport } from '../lib/mapViewport'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
@@ -225,7 +226,7 @@ function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p
 function pickMarker(m: QuestMarker) {
   popCell.value = null
   if (m.where.kind === 'npc' && e.people.nearby().near.some(p => p.id === m.where.id)) { ui.openRoot('talk', { npcId: m.where.id }); return }
-  ui.toast(`${m.role === 'start' ? `在${m.where.name}可以開始。` : `在${m.where.name}。`}${m.where.hint ? `（${hintShown(m.where.hint)}）` : ''}`)
+  ui.toast(markerToast(m, hintShown))
 }
 const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
 /** 右欄「任務」只列畫在地圖格子上的：沒有固定格子的已經列在左欄地圖上方的「這一塊的任務」，不再各列一次（0ih） */
@@ -328,7 +329,7 @@ const hereOpts = computed<HereOption[]>(() => {
   if (netPlace.value) return []
   const items = hereItems(grid.value)
   const arena = items.some(i => i.id === 'arena.enter') ? e.arena.options() : null
-  const mine0: HereOption[] = items.map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
+  const mine0: HereOption[] = items.map(i => ({ id: i.id, name: useLabel(i.name, !!w.value.room), reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id.startsWith('world.pay:') || i.id.startsWith('world.force:') ? { confirm: `「${i.name}」要花錢或冒風險，確定要做嗎？` } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   // 睡一覺依時數展開（0ht；引擎的 sleepLengths：預設的排第一）：直接睡，睡在哪與能不能睡是引擎的
   const mine: HereOption[] = mine0.flatMap(o => o.id === 'rest.sleep'
     ? sleepChoices(o, e.rest.lengths(), (h) => { void runQuickRest('sleep', { sleep: () => e.rest.sleep(undefined, undefined, h), breath: () => e.rest.breath() }, (t, k) => ui.toast(t, k), r => lastReport(r)?.outcome.summary) })
@@ -482,7 +483,8 @@ async function freeAction() {
   freeText.value = ''
   mobileTab.value = 'log'
   const r = await e.act({ kind: 'free', text })
-  if (r.status === 'refused') { ui.toast(r.reason ?? '現在做不了這件事。', 'warn'); freeText.value = text; return }
+  // 沒做成（被擋下，或上一條任務鏈還在跑的 busy）一律把打的字放回去並說原因；只認 refused 時 busy 會吞掉字、也沒有任何提示（0ll-a，r45）
+  if ((r.status as string) === 'refused' || (r.status as string) === 'busy') { ui.toast(r.reason ?? '現在做不了這件事。', 'warn'); if (freeText.value === '') freeText.value = text; return }
 }
 /** 任務鏈列：st.s.chainRow 是顯示偏好（隱藏、一直展開、出錯時展開）。 */
 const showChain = computed(() => e.chainSteps.length > 0 && (st.s.chainRow === '一直展開' || (st.s.chainRow !== '隱藏' && e.chainSteps.some(x => x.status === 'failed'))))
@@ -552,7 +554,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <!-- 沒有街區圖：委託進行中時人在委託的副本地圖上（引擎的 commission.view），不是「不在街區上」；寫清楚在哪、怎麼回去（0gq-5） -->
           <div v-else-if="run" class="empty-note" data-no-grid="commission">委託「{{ run.name }}」進行中（第 {{ Math.min(run.stage, run.stages) }} 階段）：街區圖先收起來，要做事到委託頁。<button type="button" class="btn sm" data-to-commission @click="router.push('/commission')">回到委託</button></div>
           <div v-else class="empty-note" data-no-grid="none">現在沒有街區圖可以看（人不在任何街區上）。</div>
-          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg door" />可進入的店</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span><span v-if="e.leads.markers().length" data-lead-legend><b class="lgd">◆</b>線索（走到那一格就會碰到；停在格子上看內容）</span></div>
+          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg door" />可進入的店</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span data-legend-near><i class="lg npc near" />附近的人（粉紅外圈）</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span><span v-if="e.leads.markers().length" data-lead-legend><b class="lgd">◆</b>線索（走到那一格就會碰到；停在格子上看內容）</span></div>
         </section>
         <section v-if="!homeBuild && !runOn" class="panel cut pad party">
           <p class="h">小隊</p>
@@ -629,7 +631,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button v-if="roomDoor && !hereOpts.some(o => o.id === 'world.leave')" type="button" class="btn sm" data-room-door @click="go(roomDoor)">走到門口，回到街上</button>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後的一小時內，可以拆下倒下對象身上的義體。拆人要付出沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你就會走過去。</Hint></p>
-            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked || !!introWhy }" :aria-disabled="e.judgeWhy || x.blocked || introWhy ? 'true' : undefined" :title="x.blocked ?? introWhy ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd）；開場小窗還開著時所有出口都走不了，寫原因（0ju-B） --><small v-if="x.blocked || introWhy" class="exit-why" data-exit-why>{{ x.blocked ?? introWhy }}</small></template></div>
+            <p v-if="introWhy" class="exit-why exit-intro" data-exits-intro>{{ introWhy }}</p>
+            <div class="exits"><template v-for="x in exits" :key="x.marker"><button type="button" class="svc" :class="{ 'is-unavailable': !!e.judgeWhy || !!x.blocked || !!introWhy }" :aria-disabled="e.judgeWhy || x.blocked || introWhy ? 'true' : undefined" :title="x.blocked ?? introWhy ?? e.judgeWhy ?? undefined" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button><!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0hd）；開場小窗還開著時所有出口都走不了，原因合成上面一行、不在每個出口各寫一遍（0ju-B；0ll-D） --><small v-if="x.blocked" class="exit-why" data-exit-why>{{ x.blocked }}</small></template></div>
           </template>
         </section>
         <section v-if="!homeBuild" class="panel cut pad" data-judge-free>
@@ -683,10 +686,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .legend .lgd { color: var(--warn); margin-right: var(--space-1); }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
-.lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }
+.lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--ram); border-radius: 50%; }
 .qstrip { margin-bottom: var(--space-3); }
 .qstrip .h { margin: 0 0 var(--space-3); }
-.lg.fac { background: var(--tile-fac); } .lg.door { background: var(--tile-fac); box-shadow: inset 0 0 0 2px var(--b); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--b); border-radius: 50%; }
+.lg.fac { background: var(--tile-fac); } .lg.door { background: var(--tile-fac); box-shadow: inset 0 0 0 2px var(--b); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--b); border-radius: 50%; } .lg.npc.near { box-shadow: 0 0 0 2px var(--a-hi); margin-right: var(--space-3); }
 .stages { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
 .stage { flex: 1; padding: var(--space-3) var(--space-3) var(--space-3); background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }
 .stage.done { background: #3A2B47; color: var(--ink-2); }
@@ -712,6 +715,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
 .svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
 .svc:hover { background: var(--bg-3); }
+.exit-intro { margin: 0 0 var(--space-3); padding: 0; }
 .exit-why { display: block; margin: calc(var(--space-2) * -1) 0 var(--space-3); padding: 0 var(--space-4); color: var(--warn); font-size: var(--fs-fine); font-weight: 700; line-height: 1.5; }
 .ong { padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-size: var(--fs-ui); }
 .ong small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-1); }

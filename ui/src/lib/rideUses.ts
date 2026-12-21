@@ -27,3 +27,10 @@ export function rideEntry(u: Pick<RideUse, 'id' | 'how' | 'kind'>): RideEntry | 
   if (u.how === 'action') return u.kind ? { type: 'action', kind: u.kind } : null
   return DRAFTS[u.id] ?? null
 }
+
+/** 車上哪一顆是主按鈕：還沒到目的地時是等車／坐一站；到了目的地（有目的地、離它 0 站）改成「下車」（0ll-D） */
+export function ridePrimary(id: string, ride: { dest: unknown; toDest: unknown }): boolean {
+  const arrived = ride.dest !== null && ride.toDest === null
+  if (arrived) return id === 'transit.alight'
+  return id === 'transit.wait' || id === 'transit.advance'
+}

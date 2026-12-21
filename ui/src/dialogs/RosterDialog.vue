@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { withoutGradeMark } from '../lib/gearView'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -26,6 +26,8 @@ import { SOURCE_NAME, chancePct, factionOf, heOf, identityOf, crewAfter, memberR
 defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
+/** 在人脈視窗裡：「關係」切到關係分頁（PeopleDialog 提供；單獨開名冊時沒有，才另開視窗） */
+const showRelations = inject<((npcId: string) => void) | null>('peopleShowRelations', null)
 const FILTERS = ['全部', '有空', '出場費', '分紅', '在派工'] as const
 const filter = ref<(typeof FILTERS)[number]>('全部')
 
@@ -130,7 +132,7 @@ async function remove(id: string) {
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
           <button type="button" class="btn sm ghost" :aria-expanded="portraitFor === m.id" :data-portrait="m.id" @click="portraitFor = portraitFor === m.id ? null : m.id">立繪</button>
           <button type="button" class="btn sm ghost" :aria-expanded="wornFor === m.id" :data-worn="m.id" @click="wornFor = wornFor === m.id ? null : m.id">裝備</button>
-          <button type="button" class="btn sm ghost" @click="ui.open('relations', { npcId: m.id })">關係</button>
+          <button type="button" class="btn sm ghost" data-roster-relations @click="showRelations ? showRelations(m.id) : ui.open('relations', { npcId: m.id })">關係</button>
           <button type="button" class="btn sm ghost warn-t" :aria-expanded="removing === m.id" :data-remove="m.id" @click="removing = removing === m.id ? null : m.id">拿出名冊</button>
         </footer>
         <div v-if="recalling === m.id" class="warnbox" :data-recall-confirm="m.id">

@@ -231,7 +231,7 @@ describe('開這一段（faceLaunch）', () => {
     expect(effectsFor(runOf(g), 2)).toMatchObject({ traceStart: -15, laceDown: true, traceHalf: true, gateOpen: false, nearCore: false })
     face(g, 'net')
     pick(g)
-    expect(netOpen(g).setup.fx).toEqual({ trace_start: -15, lace_down: true, trace_half: true })
+    expect(netOpen(g).setup.fx).toEqual({ trace_start: -15, lace_down: true, trace_half: true, from: ['員工憑證'] }) // from：生效的連動的名字（0ll-D，進場那一句寫「連動生效」）
     expect(netOpen(g).setup.trace).toBe(20)
     // 同一個階段選現實：地圖的 ext 裡沒有 fx（現實面不看這些鍵）
     const h = setup().game

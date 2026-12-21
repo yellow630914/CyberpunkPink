@@ -132,7 +132,8 @@ export function aftermathEffects(k: Kernel, _state: GameState, info: { district:
   const cls = target !== undefined ? k.content.get<ContentEntry & { class?: string }>('faction', target)?.class : undefined
   for (const rule of commissionRules(k).aftermath) {
     if (!k.content.has(DISTRICT_STATE_KIND, rule.state)) continue
-    if (rule.faces && !info.route.some((r) => rule.faces!.includes(r.face))) continue
+    // 現實面的階段要真的動過手才算（0ll-D：fought 是 false 的不算；舊資料沒有這個欄位照舊算）
+    if (rule.faces && !info.route.some((r) => rule.faces!.includes(r.face) && !(r.face === 'meat' && r.fought === false))) continue
     if (rule.target_class && (cls === undefined || !rule.target_class.includes(cls))) continue
     out.push({ kind: DISTRICT_STATE_EFFECT, state: rule.state, district: info.district, source: 'commission', ...(rule.days !== undefined ? { days: rule.days } : {}) } as Effect)
   }

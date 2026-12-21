@@ -14,7 +14,10 @@ const eng = useEngine()
 /** 這個選項現在不能按的原因：判定中是引擎的那一句，其餘是選項自己的 */
 const whyOf = (o: HereOption): string | null => eng.judgeWhy ?? (o.reason ? shown(o.reason) : null)
 /** 開場小窗（出門彈窗）還沒按「接下來」或「現在不管」時，灰掉的原因多補一句是它擋著（只改字，規則是引擎的） */
-const shown = (r: string): string => (eng.quest.intro() ? `${r}（上面的開場小窗還開著：先按它的「接下來」或「現在不管」。）` : r)
+const introNote = '（上面的開場小窗還開著：先按它的「接下來」或「現在不管」。）'
+const shown = (r: string): string => (eng.quest.intro() ? `${r}${introNote}` : r)
+/** 畫面上只在選單底下寫一行，不在每個灰掉的選項各寫一遍（0ll-D）；提示與點下去的 toast 仍帶整句 */
+const introOnce = computed(() => eng.quest.intro() !== null && props.options.some(o => !!o.reason))
 const def = computed(() => defaultOption(props.options))
 function click(o: HereOption) {
   const why = whyOf(o)
@@ -41,8 +44,9 @@ function yes() {
       <kbd v-if="def && o.id === def.id" class="ekey" aria-hidden="true">E</kbd>
       <span class="nm">{{ o.name }}</span><small v-if="o.sub" class="sub">{{ o.sub }}</small>
       <!-- 灰掉的原因直接寫出來（手機沒有滑鼠停上去的提示；0go-10）：只寫選項自己的原因，判定中的暫時原因在行動列上 -->
-      <small v-if="o.reason" class="why" data-opt-why>{{ shown(o.reason) }}</small>
+      <small v-if="o.reason" class="why" data-opt-why>{{ o.reason }}</small>
     </button>
+    <small v-if="introOnce" class="hopt-intro" data-opt-intro>{{ introNote }}</small>
     <div v-if="asking" class="ask" role="alertdialog" aria-label="確認" data-here-confirm>
       <p>{{ asking.confirm }}</p>
       <div class="go"><button type="button" class="btn sm pri" data-here-yes @click="yes">確定</button><button type="button" class="btn sm ghost" data-here-no @click="askingHere = null">取消</button></div>
@@ -58,6 +62,7 @@ function yes() {
 .hopt.auto { box-shadow: inset 0 0 0 2px var(--ap); background: color-mix(in srgb, var(--ap) 16%, var(--bg-2)); }
 .hopt { flex-wrap: wrap; }
 .hopt .why { flex-basis: 100%; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; line-height: 1.5; }
+.hopt-intro { flex-basis: 100%; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; line-height: 1.5; }
 .hopt .sub { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .ekey { flex: none; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; background: var(--ap); color: #17111F; font: 900 var(--fs-label) var(--mono); box-shadow: 0 2px 0 #9b7a26; }
 .ask { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: color-mix(in srgb, var(--warn) 16%, var(--bg-2)); box-shadow: inset 3px 0 0 var(--warn); max-width: 880px; flex-basis: 100%; }

@@ -29,7 +29,7 @@ defineProps<{ name: string; data: BlockQuests; left: number; top: number; pinned
 .qtip li { display: flex; gap: var(--space-3); align-items: flex-start; font: 700 var(--fs-fine) var(--font); color: var(--ink); }
 .qi { flex: none; width: 18px; height: 18px; display: grid; place-items: center; background: var(--ap); color: var(--on-a); font: 900 var(--fs-fine) var(--font); }
 .qi.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: var(--space-2); }
-.qi.q-report { border-radius: 50%; background: var(--b); }
+.qi.q-report { border-radius: 50%; background: var(--ram); }
 .qi.urgent { background: var(--danger); color: var(--ink); }
 .qt { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .qt small { color: var(--ink-3); font-weight: 700; }

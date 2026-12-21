@@ -491,6 +491,9 @@ export function questUses(k: Kernel, state: GameState, mapKind: string | null, m
       if (!availability(k, state, entry, a, node, blocked).open) continue
       // 等別處立旗標才算做完的點（0jn wait_for）：按它沒有用，不列按鈕（它的進度寫在日誌與左欄）
       if (waitForOf(c.raw)) continue
+      // 掛在人身上、而那個人在隊上：只在他的對話選單（triggers.ts 的 topicRows），不跟著站的那一格（設施、地標）出現（0ll-B-3：水塔旁的小麥）；
+      // 人在店裡顧店（不在隊上）時照舊掛在顧店的人身上（0ju-A）
+      if (isRecord(c.raw.at) && c.raw.at.where === 'npc' && typeof c.raw.at.npc === 'string' && state.party.includes(c.raw.at.npc)) continue
       if (!hereMatches(k, state, c.raw.at, mapKind, marker)) continue
       out.push({ id: useId(qid, c.id), name: `任務：${c.title}`, block: busy ?? actionReason(k, state, { entry, a, c }, blocked) })
     }

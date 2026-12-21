@@ -647,7 +647,7 @@ export function liveLevels(k: Kernel, state: GameState, rules: MazeRules): { up:
  * 獎金乘評價、退押金、獎品表擲一次、籌碼換現金；其餘（打輸、全員拔線、中途登出）押金沒收、籌碼照算到那一刻。收回比賽甲板、計數器歸零。
  * 回傳併進結束那份報告的變更與句子；state.ext.maze 記下結果（over），由 report.after 發 maze.result 再清掉。
  */
-export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: string): { changes: Change[]; lines: string[] } | undefined {
+export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: string): { changes: Change[]; lines: string[]; head?: string } | undefined {
   const m = readMaze(state)
   if (!m || m.over || run.origin.by !== ORIGIN_BY) return undefined
   const rules = mazeRules(k)
@@ -713,7 +713,17 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
     lines: lines.filter((l) => l.length > 0),
   } as MazeResult
   changes.push(mazeChange({ ...m, over: result }))
-  return { changes, lines }
+  return { changes, lines, ...(headOf(outcome, tally.downs) ? { head: headOf(outcome, tally.downs)! } : {}) }
+}
+
+/**
+ * 收尾那一句的開頭照實際結果寫（0ll-D；netrun 的 SUMMARY 是各區共用的字）：拔線不是「東西都帶走了」（押金沒收、被送回回復室）；
+ * 打輸或投降時沒有人倒下（倒下 0 人次）就不寫「倒下的人身體還是要歇」（沒有人倒就沒有燒傷，實際馬上能再報名）。其餘照 netrun 的。
+ */
+function headOf(outcome: string, downs: number): string | undefined {
+  if (outcome === 'left' || outcome === 'retreat') return '你拔線退出了比賽。'
+  if (outcome === 'defeat' && downs <= 0) return '館方的熔斷保護：沒有加沉溺、沒有人被扣線，這一場也沒有人倒下。'
+  return undefined
 }
 
 /** 結算之後（報告套用完、ext.maze 有 over）：發 maze.result 並把狀態清乾淨。 */

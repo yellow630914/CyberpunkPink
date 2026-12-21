@@ -16,12 +16,24 @@ import type { StateKernel } from '../state/kernel'
  */
 export function commitTurnIn(k: StateKernel, tx: CommitTx, draft: ReportDraft): Report[] {
   const reports = tx.commit(draft)
+  reports.push(...turnEndIn(k, tx, reports))
+  return reports
+}
+
+/**
+ * 回合結束的流程（commitTurnIn 的後半；0ll-F）：reports 是這一個回合已經提交的報告（第一份是行動本身，接著是掛鉤接著提交的），
+ * 跑 turn.end、提交它回傳的報告，回傳這幾份。外殼「先把幾份都提交、再照順序結算各自的回合」的路用它
+ * （走到別的地方的一步：走路與到達都提交了才結算走路那一份的回合；GridEffect.relocates、dev/adr/0137）。
+ */
+export function turnEndIn(k: StateKernel, tx: CommitTx, reports: readonly Report[]): Report[] {
+  if (reports.length === 0) return []
   const followUps: ReportDraft[] = []
   guardHooks(k, tx.work, 'turn.end', () => {
     for (const { result } of k.hooks.run('turn.end', { state: tx.work, report: reports[0]!, reports: [...reports] })) followUps.push(...result)
   })
-  for (const f of followUps) reports.push(...tx.commit(f))
-  return reports
+  const out: Report[] = []
+  for (const f of followUps) out.push(...tx.commit(f))
+  return out
 }
 
 /**

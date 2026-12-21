@@ -232,6 +232,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 .aux { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .aux .h, .aux p { margin: 0; }
 .br .bt { width: 26px; height: 26px; display: grid; place-items: center; font-weight: 900; background: var(--bg-3); flex: none; }
+[data-prev-links] .tag { margin-left: var(--space-2); } /* 0ll-a：兩個連動名字不黏在一起（r44） */
 .br .bt.link { background: var(--ram); color: var(--bg); } .br .bt.scouted { background: var(--ap); color: var(--bg); }
 .lrow .grow { display: grid; gap: var(--space-1); }
 .lrow .in { margin-left: var(--space-3); color: var(--ink-3); font-weight: 800; }

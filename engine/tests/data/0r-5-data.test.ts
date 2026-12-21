@@ -30,7 +30,7 @@ const TEMPLATES: Array<[string, [number, number], boolean, Record<string, string
   ['map_fac_stall', [7, 5], false, Object.fromEntries(['market_stall', 'fan_stall', 'black_market', 'cold_storage', 'platform_market', 'bone_yard'].map((t) => [t, '攤主']))],
   ['map_fac_diner', [9, 6], true, { diner: '老闆' }],
   ['map_fac_bar', [11, 7], true, { club_bar: '調酒師' }],
-  ['map_fac_clinic', [9, 7], true, Object.fromEntries(['clinic', 'aid_clinic', 'tuning_clinic', 'sanatorium'].map((t) => [t, '醫師']))],
+  ['map_fac_clinic', [9, 7], true, Object.fromEntries(['clinic', 'clinic_unlicensed', 'clinic_black', 'aid_clinic', 'tuning_clinic', 'sanatorium'].map((t) => [t, '醫師']))],
   ['map_fac_hotel', [9, 7], true, { hotel: '櫃台' }],
   ['map_fac_fixer', [7, 5], true, { fixer_shop: '看店的' }],
   ['map_fac_casino', [11, 7], true, { casino: '莊家' }],
@@ -64,7 +64,7 @@ const HOURS: Record<string, { time: string[]; weekday?: number[] }> = {
 }
 /** 第一張表沒列的種類（不寫 hours，就是全天）；clam_stall 是 0cr 新加的網內攤子，網內的店不打烊（SITES 16.1 節） */
 // 0if：adult_shop（成人用品店）設計書沒寫營業時段，不寫 hours（全天）
-const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall', 'adult_shop', 'skin_shop']
+const NO_HOURS = ['construct_store', 'convenience_store', 'tape_street', 'platform_market', 'gas_garage', 'vehicle_mod_shop', 'tuning_clinic', 'clinic', 'clinic_unlicensed', 'clinic_black', 'mission', 'aid_clinic', 'pod_shop', 'hotel', 'bathhouse', 'fixer_shop', 'notice_board', 'police_station', 'transit_stop', 'shrine', 'landmark', 'workplace', 'clam_stall', 'adult_shop', 'skin_shop']
 
 // ---- SITES 16.6 節：第二張表 ----
 
@@ -76,11 +76,11 @@ const OPEN: Array<[string, string, string, Rec]> = [
   ['b_kabuki42_knife_alley', 'F9', 'cyber_shop', { time: PL }],
   ['b_kabuki42_knife_alley', 'F10', 'cyber_shop', { time: PL }],
   ['b_sakuramachi_denki', 'F2', 'electronics_row', { time: [...M, 'prime', 'late'] }],
-  ['b_kabuki42_knife_alley', 'F2', 'clinic', { time: PL }],
-  ['b_kabuki42_knife_alley', 'F3', 'clinic', { time: PL }],
-  ['b_kabuki42_knife_alley', 'F4', 'clinic', { time: PL }],
-  ['b_kabuki42_knife_alley', 'F5', 'clinic', { time: PL }],
-  ['b_oldport_night_market', 'F2', 'clinic', {}],
+  ['b_kabuki42_knife_alley', 'F2', 'clinic_unlicensed', { time: PL }],
+  ['b_kabuki42_knife_alley', 'F3', 'clinic_unlicensed', { time: PL }],
+  ['b_kabuki42_knife_alley', 'F4', 'clinic_unlicensed', { time: PL }],
+  ['b_kabuki42_knife_alley', 'F5', 'clinic_black', { time: PL }],
+  ['b_oldport_night_market', 'F2', 'clinic_black', {}],
   ['b_hive_atrium', 'F6', 'diner', {}],
   ['b_kabuki42_lower', 'F5', 'diner', {}],
   ['br_ring_road', 'F3', 'diner', {}],
@@ -152,7 +152,7 @@ describe('不變式 2778：範本', () => {
 })
 
 describe('不變式 2778：每一種的 map 與 staff', () => {
-  it('表裡的種類正式包都有（48 種，一種不漏；0ct 多 skin_shop）', () => {
+  it('表裡的種類正式包都有（50 種，一種不漏；0ct 多 skin_shop，0ll-B 多 clinic_unlicensed、clinic_black）', () => {
     const listed = [...TEMPLATES.flatMap(([, , , t]) => Object.keys(t)), ...Object.keys(BUILTIN), ...NO_MAP]
     expect(new Set(listed).size).toBe(listed.length)
     expect([...listed].sort()).toEqual([...types.keys()].sort())

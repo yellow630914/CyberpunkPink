@@ -38,7 +38,8 @@ describe('0hd 灰掉的原因直接寫出來', () => {
   it('街區的出口：被擋下的原因在按鈕下面（data-exit-why），不只在 title', () => {
     expect(mainSrc).toContain('data-exit-why')
     // 0ju-B：開場小窗還開著時所有出口都走不了，原因也寫在按鈕下面（x.blocked ?? introWhy）
-    expect(mainSrc).toMatch(/<small v-if="x\.blocked \|\| introWhy" class="exit-why" data-exit-why>\{\{ x\.blocked \?\? introWhy \}\}<\/small>/)
+    expect(mainSrc).toMatch(/<small v-if="x\.blocked" class="exit-why" data-exit-why>\{\{ x\.blocked \}\}<\/small>/)
+    expect(mainSrc).toMatch(/<p v-if="introWhy" class="exit-why exit-intro" data-exits-intro>/) // 0ll-D：合成一行
   })
   it('召集頁的出發：原因寫在按鈕下面（data-go-why）', () => {
     expect(callSrc).toMatch(/<p v-if="goReason" class="t-fine warn-t" data-go-why>\{\{ goReason \}\}<\/p>/)

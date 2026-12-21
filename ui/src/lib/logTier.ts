@@ -50,6 +50,8 @@ const EXACT: Readonly<Record<string, LogTier>> = {
   'transit.wait': 1, 'transit.stop': 1, 'scene.start': 1, 'scene.act': 1, 'scene.next': 1, 'event.chain_skip': 1, 'work.shift_end': 1,
   'netrun.trace': 1, 'netrun.pressure': 1, 'netrun.tick': 1, 'netrun.trap': 1, 'netrun.located': 1, 'netrun.expire': 1,
   'curtain.stage': 1, 'auction.bid': 1, 'explore.walk': 1,
+  // 走進走出、喘口氣（0ll-D）：進出店與進出門不論按鈕或走路都是流水；喘口氣連按會留一長串一樣的紀錄
+  'world.enter': 1, 'world.leave': 1, 'home.enter': 1, 'home.exit': 1, 'home.left': 1, 'rest.breath': 1,
   // 4 本來就是正文
   'creation.commit': 4, 'event.open': 4, 'defeat.pending': 4, 'ui.legacy': 4,
   'quest.intro': 4, 'quest.open': 4, 'quest.node': 4, 'quest.start': 4, 'quest.talk_node': 4,
@@ -63,13 +65,13 @@ const EXACT: Readonly<Record<string, LogTier>> = {
   'media.rec': 2, 'media.retitle': 2, 'media.recut': 2, 'media.cam': 2,
   'fixer.drop': 2, 'fixer.payout': 2, 'fixer.unhire': 2,
   'event.notice': 2, 'event.flag': 2, 'event.move': 2, 'event.nothing': 2, 'event.end': 2, 'event.pass': 2, 'event.upset': 2, 'event.retreat': 2, 'event.called_away': 2, 'event.start': 2,
-  'rest.breath': 2, 'trade.deliver': 2,
+  'trade.deliver': 2,
   'work.promote': 2, 'work.settle': 2, 'work.uniform_off': 2,
   'scene.unmount': 2, 'defeat.accept': 2, 'defeat.option': 2, 'defeat.retry': 2, 'defeat.skip': 2, 'defeat.stage': 2, 'defeat.view': 2,
   'world.closed_out': 2, 'grid.arrive': 2, 'grid.enter': 2, 'grid.leave': 2,
   'director.queue': 2, 'shop.manager': 2, 'shop.trouble': 2, 'unreg.deliver': 2, 'social.weekly': 2, 'idol.weekly': 2,
   'npc.meet': 3,
-  'home.weekly': 2, 'home.resident': 2, 'home.guest': 2, 'home.built': 2, 'home.left': 2, 'home.lie_low': 2, 'home.enter': 2, 'home.exit': 2,
+  'home.weekly': 2, 'home.resident': 2, 'home.guest': 2, 'home.built': 2, 'home.lie_low': 2,
   'home.mod': 2, 'home.place': 2, 'home.move': 2, 'home.stash': 2, 'home.depot': 2,
   // 3 會自動寫正文
   'scene.end': 3, 'battle.end': 3, 'battle.abort': 3, 'rest.sleep': 3, 'work.shift': 3, 'social.post': 3,

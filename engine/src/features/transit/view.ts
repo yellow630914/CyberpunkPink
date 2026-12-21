@@ -93,6 +93,8 @@ export interface TaxiDestinationView {
   fare: number
   /** 叫不成的原因；叫得成是 null */
   reason: string | null
+  /** 人現在就站在這一站（同名的月台也算）：不叫車、不報價（0ll-C；畫面不列車資與按鈕） */
+  here: boolean
 }
 
 export interface TransitView {
@@ -187,13 +189,14 @@ export function transitView(k: Kernel, state: GameState): TransitView {
     const id = `${st.block}|${st.name}`
     merged.set(id, [...(merged.get(id) ?? []), st])
   }
+  const hereStation = stationHere(k, state)
   const destinations: TaxiDestinationView[] = [...merged.values()].map((group) => {
     const st = group.find((x) => w.visited.includes(x.key)) ?? group[0]!
     const q = taxiQuote(k, state, st.key)!
     const b = blockInfo(k, st.block)
     const d = districtInfo(k, q.districtId)
     const kinds = [...new Set(group.flatMap((x) => kindsOf(k, x)))]
-    return { key: st.key, name: st.name, block: st.block, blockName: b?.name ?? st.block, district: q.districtId ?? null, districtName: d?.name ?? null, visited: group.some((x) => w.visited.includes(x.key)), kinds, km: q.km, fare: q.fare, reason: taxiBlock(k, state, st.key) }
+    return { key: st.key, name: st.name, block: st.block, blockName: b?.name ?? st.block, district: q.districtId ?? null, districtName: d?.name ?? null, visited: group.some((x) => w.visited.includes(x.key)), kinds, km: q.km, fare: q.fare, reason: taxiBlock(k, state, st.key), here: hereStation !== undefined && group.some((x) => x.key === hereStation.key) }
   })
   const reason = ride ? '你在車上，要先下車才能叫計程車。' : !state.rules.fastTravel ? '存檔規則關掉了快速移動，浮空計程車叫不到。' : null
   return { ride, station: here ? stationView(k, state, here) : null, taxi: { reason, minutes: rules.taxi_minutes, destinations }, visited: [...w.visited] }

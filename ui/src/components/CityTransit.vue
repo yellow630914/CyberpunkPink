@@ -36,6 +36,8 @@ const planPay = computed<'acc' | 'cash' | null>(() => {
 })
 const colors = computed(() => lineColors(net.value?.lines ?? []))
 const taxi = computed(() => e.transit.view().taxi)
+/** 人現在站的那一站不報價、不列（0ll-C） */
+const taxiStops = computed(() => taxi.value.destinations.filter((d) => !d.here))
 const from = ref<string>('')
 const to = ref<string>('')
 const answer = computed(() => (from.value && to.value && api.route ? api.route(from.value, to.value) : null))
@@ -135,9 +137,9 @@ const taxiOpen = ref(false)
             <p class="mh"><Icon id="ic-fac_stop" :size="22" fit /><b>浮空計程車</b></p>
             <p class="t-fine">約 {{ taxi.minutes }} 分鐘・你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" /></p>
             <p v-if="taxi.reason" class="why">{{ taxi.reason }}</p>
-            <button type="button" class="btn sm" data-taxi-toggle :aria-expanded="taxiOpen" @click="taxiOpen = !taxiOpen">{{ taxiOpen ? '收起' : `看每一站的車資（${taxi.destinations.length} 站）` }}</button>
+            <button type="button" class="btn sm" data-taxi-toggle :aria-expanded="taxiOpen" @click="taxiOpen = !taxiOpen">{{ taxiOpen ? '收起' : `看每一站的車資（${taxiStops.length} 站）` }}</button>
             <div v-if="taxiOpen" class="taxis">
-              <div v-for="d in taxi.destinations" :key="d.key" class="trow" data-taxi>
+              <div v-for="d in taxiStops" :key="d.key" class="trow" data-taxi>
                 <span class="tn"><b>{{ d.name }}</b><small class="t-fine">{{ d.districtName ?? '' }}{{ d.kinds.length ? `・${d.kinds.join('、')}` : '' }}・{{ d.km }} 公里</small></span>
                 <ReasonButton sm :reason="d.reason" @go="callTaxi(d.key)">叫車 <MoneyTag kind="acc" :amount="d.fare" :size="12" /></ReasonButton>
               </div>

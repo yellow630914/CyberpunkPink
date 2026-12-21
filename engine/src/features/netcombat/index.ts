@@ -8,7 +8,7 @@
 //   效果   net.jam、net.break、net.fix、net.sync、net.ram、net.pin、net.tether、net.trace、net.crack、net.admin_spend
 //   追蹤度 戰鬥裡的追蹤度、增援、定位、扣線與倒下的後果在 out.ts（只認 battle.field.trace 這個數字；規則表的 trace、burn_minutes）
 //   規則   內容種類 netcombat_rule（id: default；refill、各行動的行動點、干擾對防火牆的倍率、換檔的次數與會換檔的敵人的分界；可以被後載入的包取代）
-//   僵局   全隊的武器構裝都破損、又沒有腳本時，先提醒、連著幾輪還是這樣就視同投降（stalemate.ts；0lh-C）
+//   僵局   全隊的武器構裝都破損、又沒有腳本時，只提醒一次、不自動投降（stalemate.ts；0lh-C）
 //   狀態   jam_weapon、jam_defense、jam_tool（規則表 battle_status 要有，各一回合；正式的由 M3-data-rules 寫）
 // 掛點  audience：群眾（圍觀、召集）在場時，場上的人被看著，級距 0（audience.ts；M7-tuning-core）
 // 讀的：unit.ext.deck.constructs（features/deck 放的）、內容種類 construct 與 item；不 import 別的功能。
@@ -69,7 +69,7 @@ export const netcombatFeature: Feature = {
     for (const def of SYNC_ACTIONS) k.battle.action(def)
     installSync(k)
     installJam(k)
-    // 全隊的武器構裝都破損、也沒有別的辦法還手：先提醒，連著幾輪還是這樣就視同投降（0lh-C）
+    // 全隊的武器構裝都破損、也沒有別的辦法還手：只提醒一次、不自動投降（0lh-C）
     installStalemate(k)
     installConstructs(k)
     installEffects(k)

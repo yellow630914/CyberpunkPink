@@ -125,13 +125,31 @@ function addBuy(item: string) {
   if (ask(item, false, view.value?.shelf.find((r) => r.item === item)?.style_pick)) return
   rows.value = addRow(rows.value, 'buy', item); focus.value = { mode: 'buy', item }
 }
+/** 這一件今天的優惠已經在車裡（0ll-a）：同一件放兩次車裡會變成 ×2、合計算不出來，按鈕改成「已放進車」並灰掉 */
+const dealInCart = (item: string): boolean => rows.value.some((r) => r.mode === 'buy' && r.deal === true && r.item === item)
 /** 買今天的優惠：購物車的列寫 deal（只能一個；價錢與能不能買是引擎的） */
 function addDeal(item: string) {
+  if (dealInCart(item)) return
   if (ask(item, true, view.value?.deals.find((d) => d.item === item)?.style_pick)) return
   rows.value = addRow(rows.value, 'buy', item, 1, undefined, true); focus.value = { mode: 'buy', item }
 }
 function addSell(item: string, uid?: string) { rows.value = addRow(rows.value, 'sell', item, 1, uid); focus.value = { mode: 'sell', item, ...(uid !== undefined ? { uid } : {}) } }
-function remove(r: CartRow) { rows.value = removeRow(rows.value, rowKey(r)) }
+function remove(r: CartRow) {
+  rows.value = removeRow(rows.value, rowKey(r))
+  // 拿掉的正是右邊在看的那一樣：詳情換成車裡剩下的最後一樣，車空了就收起來（0ll-a）
+  const f = focus.value
+  if (f && f.mode === r.mode && f.item === r.item && (f.uid ?? '') === (r.uid ?? '')) {
+    const last = rows.value[rows.value.length - 1]
+    focus.value = last ? { mode: last.mode, item: last.item, ...(last.uid !== undefined ? { uid: last.uid } : {}) } : null
+  }
+}
+/** 車裡的買的那一列引擎沒給價（這一項現在結不了帳，例如登記類不收現金晶片）：退回貨架上寫的價，不顯示「—」；原因在車下面的提示（0ll-a） */
+const shelfFallback = (r: CartRow): number | null => {
+  if (r.mode !== 'buy' || r.deal) return null
+  const row = view.value?.shelf.find((x) => x.item === r.item)
+  if (!row) return null
+  return (pay.value === 'cash' && !favorOn.value && row.price_cash !== undefined ? row.price_cash : row.price) * r.qty
+}
 function payClick(p: Pool) {
   const why = view.value?.pay[p]
   if (why) ui.toast(why, 'warn')
@@ -210,7 +228,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
             <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item }" />
             <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
             <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
-            <ReasonButton sm :reason="d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">放進車</ReasonButton>
+            <ReasonButton sm :reason="dealInCart(d.item) ? '這一件已經在車裡了。' : d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">{{ dealInCart(d.item) ? '已放進車' : '放進車' }}</ReasonButton>
           </div>
         </div>
         <div v-if="tab === 'buy'" class="goods" data-shelf>
@@ -252,7 +270,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
         <div v-for="r in rows" :key="rowKey(r)" class="ln" data-cart-line>
           <span class="lm">{{ r.mode === 'buy' ? (r.deal ? '優惠' : '買') : '賣' }}</span>
           <button type="button" class="lnm" :style="{ color: `var(--g${gradeOf(r.item)})` }" @click="focus = { mode: r.mode, item: r.item, ...(r.uid !== undefined ? { uid: r.uid } : {}) }">{{ nameOf(r.item) }}<template v-if="r.styles?.length">（{{ styleText(r.styles) }}）</template><template v-if="r.qty > 1"> ×{{ r.qty }}</template></button>
-          <b class="mono" :class="{ plus: r.mode === 'sell' }">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : '—' }}</b>
+          <b class="mono" :class="{ plus: r.mode === 'sell', 'no-line': !lineOf(r) }" :data-line-fallback="!lineOf(r) && shelfFallback(r) !== null ? '' : undefined">{{ lineOf(r) ? `${r.mode === 'sell' ? '+' : ''}${fmt(lineOf(r)!.total)}` : shelfFallback(r) !== null ? fmt(shelfFallback(r)!) : '—' }}</b>
           <button type="button" class="rm" :aria-label="`拿掉${nameOf(r.item)}`" @click="remove(r)">✕</button>
         </div>
         <template v-if="focus">
@@ -331,6 +349,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .lm { font-size: var(--fs-fine); font-weight: 900; color: var(--ink-3); }
 .lnm { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 800; min-width: 0; }
 .plus { color: var(--ram); }
+.no-line { color: var(--ink-3); }
 .rm { background: none; border: 0; color: var(--ink-3); cursor: pointer; }
 .mt { margin-top: var(--space-4); }
 .brk { padding: var(--space-4); background: var(--bg-term); font: 700 var(--fs-fine) var(--mono); line-height: 1.9; color: var(--ink-2); overflow-wrap: anywhere; }

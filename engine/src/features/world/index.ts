@@ -290,7 +290,8 @@ export function exitLine(block: BlockEntry, to: BlockEntry | undefined, toId: st
 
 function onEnter(ctx: GridCtx): GridEffect | void {
   // 店裡（0r；SITES 17.3）：走路不花時間、不加 world.steps、不發 walk；走上門口 E 就出店（這一段路到 E 為止，接著提交 world.leave）
-  if (inRoomMap(ctx)) return ctx.sheet.markerAt(ctx.at.x, ctx.at.y)?.mark === 'E' ? { stop: true, followUps: [leaveFacility(ctx.k, ctx.state)] } : undefined
+  // 走進、走出店與走出口換街區都把人帶到別的地方（relocates；0ll-F）：路上碰到的事在人到了之後才開，記的是到了的地方
+  if (inRoomMap(ctx)) return ctx.sheet.markerAt(ctx.at.x, ctx.at.y)?.mark === 'E' ? { stop: true, followUps: [leaveFacility(ctx.k, ctx.state)], relocates: true } : undefined
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return
   const k = ctx.k as GridKernel
@@ -321,10 +322,10 @@ function onEnter(ctx: GridCtx): GridEffect | void {
     if (closed) return { changes, triggers, stop: true, line: closed.reason }
     // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）。
     // 照套完走路之後的狀態算（GridFollowUp 的函式形式；U29、dev/adr/0088）：報告的 location 是出口那一格（不是動身前站的設施）、時間與要關的小地圖都是走過去之後的
-    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], stop: true, line: exitLine(block, to, exit.to) }
+    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], relocates: true, stop: true, line: exitLine(block, to, exit.to) }
   }
   if (fac && marker && room) {
-    if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)] }
+    if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)], relocates: true }
     return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}` }
   }
   if (fac && onFacility) {

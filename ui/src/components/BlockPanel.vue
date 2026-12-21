@@ -117,11 +117,15 @@ async function callTaxi(key: string) {
         </div>
       </div>
       <div class="kv"><span>車站<MoveHint /></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
-      <p v-if="stations.length" class="t-fine mt-s" data-taxi-pay>你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" />，現金晶片 <MoneyTag kind="cash" :amount="e.money.cash" :size="12" />。</p>
+      <p v-if="stations.some(s => !s.here)" class="t-fine mt-s" data-taxi-pay>你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" />，現金晶片 <MoneyTag kind="cash" :amount="e.money.cash" :size="12" />。</p>
       <div v-for="s in stations" :key="s.key" class="taxi">
+        <!-- 0ll-C：人就站在這一站時不報價、不放叫車的按鈕，只說原因（引擎的 here 與 reason） -->
+        <p v-if="s.here" class="why" data-taxi-here>{{ s.reason ?? `你已經在${s.name}站了。` }}</p>
+        <template v-else>
         <ReasonButton pri :reason="s.reason" @go="callTaxi(s.key)">叫計程車到{{ s.name }}站<template v-if="s.kinds.length">（{{ s.kinds.join('、') }}）</template><MoneyTag kind="acc" :amount="s.fare" :size="13" /></ReasonButton>
         <p v-if="s.reason" class="why">{{ s.reason }}</p>
         <p class="t-fine">{{ s.km }} 公里・{{ taxi.minutes }} 分鐘・出發與抵達各擲一次事件</p>
+        </template>
       </div>
       <p v-if="!stations.length" class="why">這塊街區沒有車站，浮空計程車只載你去車站。</p>
       <div class="go" data-drive>
@@ -157,7 +161,7 @@ async function callTaxi(key: string) {
 .bquests li { display: flex; gap: var(--space-3); align-items: flex-start; font: 700 var(--fs-fine) var(--font); }
 .qi { flex: none; width: 18px; height: 18px; display: grid; place-items: center; background: var(--ap); color: var(--on-a); font: 900 var(--fs-fine) var(--font); }
 .qi.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: var(--space-2); }
-.qi.q-report { border-radius: 50%; background: var(--b); }
+.qi.q-report { border-radius: 50%; background: var(--ram); }
 .qi.urgent { background: var(--danger); color: var(--ink); }
 .qt { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .qt small { color: var(--ink-3); font-weight: 700; }

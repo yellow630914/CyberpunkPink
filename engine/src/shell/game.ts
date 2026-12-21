@@ -19,7 +19,7 @@ import type { LogUsage } from '../core/state/archive'
 import { ARCHIVE_BATCH, LOG_KEEP_DEFAULT, archiveReports, carryArchive, logArchiveOf, logKeepAnswers, logKeepOf, logUsage } from '../core/state/archive'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
-import { commitTurnIn, turnLaunchedIn } from '../core/action/turn'
+import { commitTurnIn, turnEndIn, turnLaunchedIn } from '../core/action/turn'
 import type { BattleSetup } from '../core/battle/setup'
 import type { GridDir } from '../core/grid/model'
 import type { GridFollowUp } from '../core/grid/registry'
@@ -2328,6 +2328,8 @@ export class Game {
    * 走這一步帶出來的 launch（GridEffect.launch）也是這一步的一部分：走路、接著的報告、它們的 launch、開打是一次提交，
    * 任何一個開不成（被活動擋下、活動自己開不成）整步不成立，回傳 refused 與原因。
    * 點的格子要過一扇不放行的門（dev/adr/0111 第一節）：走到門前一格停下、照常提交，回傳多 blocked（那扇門與原因；摘要已經寫了原因）。
+   * 走到別的地方的一步（走出口換街區、走進或走出店；GridEffect.relocates，0ll-F）：走路與接續都提交了才結算走路那一份的回合（settleRelocated），
+   * 路上碰到的事件記的是到了的地方。
    */
   gridMove(to: GridDir | [number, number]): { status: 'applied' | 'refused'; reason?: string; reports: Report[]; blocked?: GridWalkBlocked } {
     const block = this.blockOf('grid.move')
@@ -2348,9 +2350,13 @@ export class Game {
     let reports: Report[]
     try {
       reports = commitAtomic(this.k, this.state, (tx) => {
-        const out = this.settleIn(tx, walked.draft, true)
-        // 函式形式的接續（GridFollowUp；dev/adr/0088）：用套完走路與前面幾份之後的狀態算草稿（例：出口接著的到達，location 是人站到出口之後的）
-        for (const f of walked.followUps) out.push(...this.settleIn(tx, this.followUpDraft(tx.work, f), true))
+        let out: Report[]
+        if (walked.relocates) out = this.settleRelocated(tx, walked.draft, walked.followUps)
+        else {
+          out = this.settleIn(tx, walked.draft, true)
+          // 函式形式的接續（GridFollowUp；dev/adr/0088）：用套完走路與前面幾份之後的狀態算草稿（例：出口接著的到達，location 是人站到出口之後的）
+          for (const f of walked.followUps) out.push(...this.settleIn(tx, this.followUpDraft(tx.work, f), true))
+        }
         if (walked.battle) {
           const blocked = this.k.activity.blockOf(tx.work, 'battle.start', undefined, { kind: 'battle', setup: walked.battle })
           if (blocked) throw new ActionBlocked(blocked)
@@ -2373,6 +2379,22 @@ export class Game {
     else if (beforeBattle) this.undo.pushSnapshot(beforeBattle, '開戰')
     this.notify(reports)
     return { status: 'applied', reports, ...(walked.blocked ? { blocked: walked.blocked } : {}) }
+  }
+
+  /**
+   * 走到別的地方的一步（gridWalk 的 relocates：走出口換街區、走進或走出店；0ll-F，dev/adr/0137）：走路那一份與接續的報告先照順序提交（人站到了最後的位置；
+   * 函式形式的接續照舊用當下的狀態算），再照同一個順序結算每一份的回合（turn.end 與 launch，和 settleIn 同一套）。
+   * 路上碰到的觸發點因此在人到了之後才由導演看：開出來的事件、放出來的延後事件記的是到了的地方，順序是 走路 → 到達 → 開事件。回傳的報告照提交的順序。
+   */
+  private settleRelocated(tx: CommitTx, draft: ReportDraft, followUps: readonly GridFollowUp[]): Report[] {
+    const groups: Report[][] = [tx.commit(draft)]
+    for (const f of followUps) groups.push(tx.commit(this.followUpDraft(tx.work, f)))
+    const out = groups.flat()
+    for (const g of groups) {
+      const turn = [...g, ...turnEndIn(this.k, tx, g)]
+      out.push(...turn.slice(g.length), ...this.launchTurn(tx, turn[0]!, turn))
+    }
+    return out
   }
 
   /** 走地圖的一份接續算成草稿：函式形式的用 at（交易裡當下的狀態）算，只讀（嚴格模式替它把關）。 */

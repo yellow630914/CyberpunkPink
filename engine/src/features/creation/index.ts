@@ -371,6 +371,8 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   const money = startMoney(k, state, draft)
   if (money.cash > 0) changes.push({ op: 'cash', delta: money.cash })
   if (money.cred > 0) changes.push({ op: 'cred', delta: money.cred })
+  // 出身的好感（origin.favor.value，出身頁「好感 25 的勢力」）：把選定的勢力的好感設成這個數（0ll-B-2；以前只記在 ext.origin，沒有寫進量表，開局全部勢力都是 10）
+  if (k.meters.has('favor') && k.content.has('faction', favor)) changes.push({ op: 'meter', kind: 'favor', key: favor, set: origin.favor.value })
   changes.push(...lp.changes)
   // 生命軌跡的效果清單：用內建的來源落在主角身上，沒有功能認得的一筆整筆拿掉、寫進提醒
   const fx = lifepathEffects(k, state, draft, changes)

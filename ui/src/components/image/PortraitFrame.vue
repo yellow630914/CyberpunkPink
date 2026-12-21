@@ -108,7 +108,7 @@ function generate(opts: { current?: boolean } = {}): void {
 .pf-stale { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); justify-items: start; }
 .pf-empty { display: grid; gap: var(--space-3); justify-items: center; align-content: center; width: 100%; height: 100%; padding: var(--space-4); }
 .pf-sil { width: 60%; max-height: 70%; }
-.pf-ctl { display: grid; gap: var(--space-3); justify-items: center; }
+.pf-ctl { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: center; } /* 生成、成人路由、原因收成一行（0ll-a） */
 .pf-empty.has-art { position: relative; justify-items: stretch; align-content: end; padding: 0; }
 .pf-art { cursor: zoom-in; }
 .pf-zoom { position: fixed; inset: 0; z-index: calc(var(--z-toast) + 10); display: grid; place-items: center; align-content: center; gap: var(--space-4); padding: var(--space-5); background: color-mix(in srgb, var(--scrim) 85%, transparent); cursor: zoom-out; }

@@ -1345,7 +1345,9 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 
 | 設施 | id | 功能 | 出現在哪些區 | 營業時段 | 出處 |
 |---|---|---|---|---|---|
-| **診所** | `clinic` | 治療（`clinic: { grade: 'clinic' }`，診所的等級；資料由 `tools/import/facility.py` 照這一格補，0gb；灰色與黑的診所的等級〔`unlicensed`、`black`〕引擎資料有，正式包還沒分種類，⚠ 暫定全部當 `clinic`）；改造（安裝、拆、換橋、解授權鎖、清除惡意韌體、重創的手術）；休息（病床；`sleep: { rate: 0.6, cost: 50, treated: true }`，DOWNTIME 2.2 節診所的病床；同上補）；賣（黑的收二手義體）；打工（縫縫診所）；學（清和、後巷） | 蜂巢四號塔的縫縫、東側的退伍兵診所；刀巷的清和、灰色診所 ×3、後巷；舊港夜市碼頭的無名、貨櫃城的小診所；櫻町社宅群的社員診所；鏽帶廠前鎮的診所 | 正規的白天；灰色與黑的夜晚；無名白天也開 | [TRADE](../systems/TRADE.md) 3.4 節、[DOWNTIME](../systems/DOWNTIME.md) 第 3 節 |
+| **診所** | `clinic` | 治療（`clinic: { grade: 'clinic' }`，診所的等級；資料由 `tools/import/facility.py` 照這一格補，0gb；灰色與黑的診所各自一種，見下面兩列，0ll-B）；改造（安裝、拆、換橋、解授權鎖、清除惡意韌體、重創的手術）；休息（病床；`sleep: { rate: 0.6, cost: 50, treated: true }`，DOWNTIME 2.2 節診所的病床；同上補）；賣；學（清和） | 東側的退伍兵診所；刀巷的清和；貨櫃城的小診所；櫻町社宅群的社員診所；鏽帶廠前鎮的診所 | 全天（正規的夜間有急診） | [TRADE](../systems/TRADE.md) 3.4 節、[DOWNTIME](../systems/DOWNTIME.md) 第 3 節 |
+| **無照診所**（縫縫診所、灰色診所） | `clinic_unlicensed` | 治療（`clinic: { grade: 'unlicensed' }`，無照改造師開的：手術費三成、有併發症的機率）；改造；休息（病床；`sleep: { rate: 0.6, cost: 50, treated: true }`）；賣；打工（縫縫診所） | 蜂巢四號塔的縫縫診所；刀巷的灰色診所 ×3 | 縫縫全天；灰色的夜晚 | CYBERWARE 2.1 節；0ll-B：以前全部當 `clinic`，「誰來做」只有正規診所 |
+| **黑診所**（後巷、無名） | `clinic_black` | 治療（`clinic: { grade: 'black' }`，不登記、有併發症的機率）；改造；休息（病床；`sleep: { rate: 0.6, cost: 50, treated: true }`）；賣（黑的收二手義體） | 刀巷的後巷；舊港夜市碼頭的無名 | 後巷夜晚；無名白天也開 | 同上 |
 | **調校診所**（靜室） | `tuning_clinic` | 改造（橋參數的量測與調整、調校的裝卸）；換技能配置；洗技能 | 四十二番街中城段・北 | 全天 | [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 4 節、[CORE_RULES](../systems/CORE_RULES.md) 6.4、7.2 節 |
 | **療養院**（蜜腺療養院） | `sanatorium` | 治療（心理治療：沉溺 −5）；學（定力的課程）；身體療程與生殖器手術（⚠ M7 預定，設施種類的 `bodywork` 欄位） | 玻璃岸別墅區 | 白天 | [DOWNTIME](../systems/DOWNTIME.md) 3.3 節、[SITES](SITES.md) 7.1 節、[CHARACTER](../systems/CHARACTER.md) 1.4 節 |
 | **傳教所** | `mission` | 治療（斷線靜修：沉溺 −6，三天）；休息 | 鏽帶廠前鎮 | 全天 | [DOWNTIME](../systems/DOWNTIME.md) 3.3 節 |
@@ -1446,11 +1448,11 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | `b_kabuki42_knife_alley` | F9 | 授權鎖解鎖攤 | `cyber_shop` | time: prime, late | 刀巷黑的那幾間開夜晚（⚠ 暫定是哪幾間） |
 | `b_kabuki42_knife_alley` | F10 | 二手義體寄賣 | `cyber_shop` | time: prime, late | 同上 |
 | `b_sakuramachi_denki` | F2 | 二手甲板行 | `electronics_row` | time: morning, noon, afternoon, prime, late | 二手的開到深夜 |
-| `b_kabuki42_knife_alley` | F2 | 灰色診所（一） | `clinic` | time: prime, late | 灰色的開夜晚 |
-| `b_kabuki42_knife_alley` | F3 | 灰色診所（二） | `clinic` | time: prime, late | 同上 |
-| `b_kabuki42_knife_alley` | F4 | 灰色診所（三） | `clinic` | time: prime, late | 同上 |
-| `b_kabuki42_knife_alley` | F5 | 黑診所「後巷」 | `clinic` | time: prime, late | 黑的開夜晚 |
-| `b_oldport_night_market` | F2 | 黑診所「無名」 | `clinic` | `{}` | 無名白天也開 |
+| `b_kabuki42_knife_alley` | F2 | 灰色診所（一） | `clinic_unlicensed` | time: prime, late | 灰色的開夜晚 |
+| `b_kabuki42_knife_alley` | F3 | 灰色診所（二） | `clinic_unlicensed` | time: prime, late | 同上 |
+| `b_kabuki42_knife_alley` | F4 | 灰色診所（三） | `clinic_unlicensed` | time: prime, late | 同上 |
+| `b_kabuki42_knife_alley` | F5 | 黑診所「後巷」 | `clinic_black` | time: prime, late | 黑的開夜晚 |
+| `b_oldport_night_market` | F2 | 黑診所「無名」 | `clinic_black` | `{}` | 無名白天也開 |
 | `b_hive_atrium` | F1 | 阿蓮雜貨 | `fixer_shop` | time: dawn, morning, noon, prime, late | 營業時間跟著阿蓮的日程走（NPCS 14.2：下午她在四號塔，店不開；使用者 2026-12-11 同意，0ih） |
 | `b_hive_atrium` | F6 | 麵攤 | `diner` | `{}` | 麵攤開到深夜（清晨～深夜就是全天） |
 | `b_kabuki42_lower` | F5 | 立食麵攤 | `diner` | `{}` | 同上 |
@@ -1566,7 +1568,7 @@ arena: { rule: 'ko', mode: 'net', fee: 50, grades: [1, 2, 3, 4, 5], ladder: { ra
 | 攤位 | `map_fac_stall` | 7×5 | `market_stall`、`fan_stall`、`black_market`、`cold_storage`、`platform_market`、`bone_yard` | 攤主 | 否 |
 | 餐館 | `map_fac_diner` | 9×6 | `diner` | 老闆 | 是 |
 | 夜店與酒吧 | `map_fac_bar` | 11×7 | `club_bar` | 調酒師 | 是 |
-| 診所 | `map_fac_clinic` | 9×7 | `clinic`、`aid_clinic`、`tuning_clinic`、`sanatorium` | 醫師 | 是 |
+| 診所 | `map_fac_clinic` | 9×7 | `clinic`、`clinic_unlicensed`、`clinic_black`、`aid_clinic`、`tuning_clinic`、`sanatorium` | 醫師 | 是 |
 | 旅館 | `map_fac_hotel` | 9×7 | `hotel` | 櫃台 | 是 |
 | 中間人的店 | `map_fac_fixer` | 7×5 | `fixer_shop` | 看店的 | 是 |
 | 賭場 | `map_fac_casino` | 11×7 | `casino` | 莊家 | 是 |

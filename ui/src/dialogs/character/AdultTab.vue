@@ -4,7 +4,6 @@ import { organsOf } from '@engine/src'
 import { privateOptions, privateText } from '@engine/src/features/creation'
 import type { LookPrivate } from '@engine/src/features/creation'
 import { useUi } from '../../stores/ui'
-import TrackBar from '../../components/TrackBar.vue'
 import Hint from '../../components/Hint.vue'
 import { useEngine } from '../../stores/engine'
 import { LORE_SLOTS, LORE_SLOT_NAME } from '../../lib/contractView'
@@ -16,7 +15,7 @@ import { sexFavoriteName } from '../../lib/peopleView'
 import { NIGHT_TREE } from '../../lib/nightView'
 
 /**
- * 角色的「成人」分頁（UI 8.2 節，LEWD_SYSTEM 第 1、5 節、3.4 節）：橋參數四項（一排小條，效果句在橋分頁）、夜課的入口（一行：體悟與已學幾項；夜課本身在技能樹的「夜課」，0lj-C）、豔名各區一列標籤、性經歷的紀錄；
+ * 角色的「成人」分頁（UI 8.2 節，LEWD_SYSTEM 第 1、5 節、3.4 節）：橋參數只在「橋」分頁一份（0ll-a）、夜課的入口（一行：體悟與已學幾項；夜課本身在技能樹的「夜課」，0lj-C）、豔名各區一列標籤、性經歷的紀錄；
  * 右欄是傾向：四條軸 0～5 每軸一行，標籤是膠囊，「深」的粉底加一個「深」字。潛在的標籤與被篩選關掉的標籤都不顯示。只看。
  */
 const eng = useEngine()
@@ -75,9 +74,6 @@ async function unmount(actor: string, item: string): Promise<void> {
     if (why) ui.toast(why, 'warn')
   } finally { unmounting.value = false }
 }
-/** 橋參數：和「橋與義體」分頁同一份（引擎的有效值與基本值；義體、藥、調校改的都算進去）。每一項的效果句（引擎給的 effect）只寫在橋分頁，這裡不重複 */
-const params = computed(() => eng.body.bridgeParams())
-const PARAM_COLOR: Record<string, string> = { sensitivity: 'var(--sink)', tolerance: 'var(--ram)', craving: 'var(--a)', docility: 'var(--ep)' }
 /** 傾向、性經歷、豔名、體悟：全部讀引擎（store 的 adult、night），這個分頁只看 */
 const axes = computed(() => eng.adult.tendency())
 const sex = computed(() => eng.adult.sex())
@@ -98,16 +94,6 @@ const nightLearned = computed(() => (eng.night.list()?.branches ?? []).reduce((n
 <template>
   <section class="ad">
     <div class="stack">
-      <div class="panel cut pad">
-        <p class="h">橋參數<Hint>這個數值的範圍是 0～100，在世界裡是改造師量得出來、寫在病歷上的硬體規格。經歷會慢慢推高它；改造師可以直接調整，藥物會暫時改變它，治療可以讓它降回來。每一項的效果在「橋」分頁。</Hint></p>
-        <p v-if="!params" class="empty-note" data-no-bridge>沒有橋，沒有橋參數。</p>
-        <div v-else class="params">
-          <div v-for="p in params" :key="p.id" class="param" :data-param="p.id">
-            <TrackBar :label="p.name" :value="p.value" :max="100" :color="PARAM_COLOR[p.id] ?? 'var(--a)'" />
-            <small>有效值 <b data-param-value>{{ p.value }}</b>・基本 <span data-param-base>{{ p.base }}</span></small>
-          </div>
-        </div>
-      </div>
       <div v-if="st.s.filterIntimateBody" class="panel cut pad" data-privates :data-organs="organs.join('+')">
         <template v-if="!editing">
           <div class="pline">
@@ -171,8 +157,6 @@ const nightLearned = computed(() => (eng.night.list()?.branches ?? []).reduce((n
 
 <style scoped>
 .ad { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
-.params { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
-.param small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-1); }
 .grow { flex: 1; min-width: 0; }
 .pline, .nline { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .pline .h, .nline .h { margin: 0; }

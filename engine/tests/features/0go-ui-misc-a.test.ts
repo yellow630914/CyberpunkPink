@@ -52,11 +52,12 @@ describe('0gq⑦ 技能名自己有標點', () => {
 })
 
 describe('0gq⑧ 空手提示', () => {
-  it('不說「這一步挑」，指明第 9 步', () => {
+  it('不說「這一步挑」，也不寫第幾步（人可能已經在那一步），指明「錢與裝備」（0ll-C）', () => {
     const k = { content: { hasKind: () => false, list: () => [], get: () => undefined } } as never
     const t = noWeaponCreationNote(k, 250)
     expect(t).not.toContain('這一步')
-    expect(t).toContain('第 9 步')
+    expect(t).not.toContain('第 9 步')
+    expect(t).toContain('錢與裝備')
     expect(t).toContain('每點 C$250')
   })
 })

@@ -165,13 +165,14 @@ describe('0gb 4：黑市的貨架對得上消耗品（進得去的人）', () =>
 describe('0gb 5：診所有服務', () => {
   it('蜂巢東側的退伍兵診所、刀巷的診所、夜市碼頭的無名：站進去 clinicHere 認得出是診所', () => {
     const g = start('hive')
-    const clinics = [['b_hive_east', 'F8'], ['b_kabuki42_knife_alley', 'F2'], ['b_oldport_night_market', 'F2']]
-    for (const [block, marker] of clinics) {
+    // 0ll-B：灰色診所是無照（clinic_unlicensed）、無名是黑診所（clinic_black），不再全部當 clinic
+    const clinics = [['b_hive_east', 'F8', 'clinic'], ['b_kabuki42_knife_alley', 'F2', 'clinic_unlicensed'], ['b_oldport_night_market', 'F2', 'clinic_black']]
+    for (const [block, marker, type] of clinics) {
       g.commit(arrive(g.k, g.state, block!, marker))
       expect(g.state.location.facility).toBe(marker)
       const c = clinicHere(g.k, g.state)
       expect(c, `${block} ${marker} 沒有診所服務`).not.toBeNull()
-      expect(c!.type).toBe('clinic')
+      expect(c!.type).toBe(type)
     }
   })
 

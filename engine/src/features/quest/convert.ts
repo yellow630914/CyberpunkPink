@@ -63,6 +63,8 @@ export function explainOnce(k: Kernel, cond: Condition, ctx: Parameters<Kernel['
  * 從任務線的原始資料裡找「結果的 set_flags 寫了這個旗標」的第一個任務點；找不到（旗標是事件、世界包寫的）不補，核心的通用句不露鍵名。
  */
 function flagText(k: Kernel, name: string): string | undefined {
+  // 七個出身的開場線都立 org_done：不指定是哪一個任務點（以前寫第一條線的，櫻町出身讀到「要先完成『回到四號塔』」；0ll-B）
+  if (name in SHARED_FLAG_TEXT) return SHARED_FLAG_TEXT[name]
   const title = allWriters(k).get(name)
   if (title !== undefined) return `要先完成『${title}』`
   // 0ip-B：旗標是事件發的委託做完時才立的（start_commission 的 on_done 寫 flag story:<名字>）：寫「做完『<事件名>』的委託」；不是任務點、也不是委託，才用核心的通用句
@@ -73,6 +75,8 @@ function flagText(k: Kernel, name: string): string | undefined {
 
 /** 世界旗標（不是任務點、也不是委託寫的：引擎立的）的說明句；旗標名不含 story: 前綴。 */
 const WORLD_FLAG_TEXT: Record<string, string> = { wall_crossed: '要先越過牆' }
+/** 好幾條線都會立的旗標：說明句固定，不找「第一個寫的任務點」。 */
+const SHARED_FLAG_TEXT: Record<string, string> = { org_done: '要先走完你出身的開場任務' }
 
 const TRACK_LABEL: Record<string, string> = { hp: '生命', load: '感載', sink: '沉溺', afterglow: '餘韻' }
 

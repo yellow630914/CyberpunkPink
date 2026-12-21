@@ -37,7 +37,8 @@ describe('0ke-C 4：結算頁右上角是剛結算的那件', () => {
 
   it('原始碼：右上角讀 shown（結算頁有 settled 就是它），不直接讀 job', () => {
     const t = src('src/screens/CommissionScreen.vue')
-    expect(t).toContain("tab.value === 'settle' && settled.value ? settled.value : job.value")
+    // 0ll-a：結算頁沒有入帳紀錄（任務線的委託）時不退回「現在看的那件」，免得寫成另一件的名字
+    expect(t).toContain("tab.value === 'settle' ? settled.value : job.value")
     expect(t).toMatch(/data-head-name>\{\{ shown\.title \}\}/)
   })
 })

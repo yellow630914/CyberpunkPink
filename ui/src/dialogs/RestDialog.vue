@@ -71,6 +71,8 @@ async function openHome() {
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>
         <div class="go left"><ReasonButton sm :reason="leaveWhy" data-leave @go="leave">退租</ReasonButton><ReasonButton sm :reason="homeWhy" data-open-home @go="openHome">家園的地圖</ReasonButton></div>
+        <!-- 灰掉的原因直接寫出來，不只在滑鼠提示（0ll-a；原因是引擎的 enterBlock） -->
+        <p v-if="homeWhy" class="t-fine home-why" data-home-why>家園的地圖現在打不開：{{ homeWhy }}</p>
       </template>
       <div v-else class="empty-note">你現在沒有租任何住處。下面挑一處租。</div>
     </section>
@@ -123,6 +125,7 @@ async function openHome() {
 .beat { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
 .beat.warn { color: var(--warn); font-weight: 700; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
+.home-why { margin: var(--space-2) 0 0; color: var(--ink-3); }
 .lens { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
 .opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }

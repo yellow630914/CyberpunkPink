@@ -616,6 +616,19 @@ function opinionOf(run: Run, face: FaceDef): Record<string, unknown> {
   return out
 }
 
+/** 這一段對內海面有效果的連動的名字（事件給的 mod: 不算；只列效果碰到內海的）：內海進場那一句寫「連動生效」用（0ll-D） */
+function linkNames(run: Run): string[] {
+  const n = run.stage
+  const out: string[] = []
+  for (const l of run.links) {
+    const def = run.def.links[l.id]
+    const ef = def?.effect
+    if (!def || !ef || (ef.stage ?? (l.aux ? l.from : l.from + 1)) !== n) continue
+    if (ef.encounter_half || ef.foes_minus || ef.skip_explore || ef.trace_start || ef.trace_half || ef.lace_down || ef.gate_open || ef.near_core) out.push(def.name ?? l.id)
+  }
+  return out
+}
+
 function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], bribeFavor?: number, gradeUp = 0): Launch {
   const face = faceOf(run)!
   // 事件的 commission_mod harder（M7-engine-I GH-11）：別的面的等級也升（最高 V）
@@ -635,7 +648,7 @@ function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], b
       commission: run.def.id, stage: run.stage, face: run.face, branch: b.id, branch_kind: b.kind, stealth, grade, faction: run.def.target_faction,
       links: run.links.map((l) => l.id), alert: run.alert, ...clone(rest),
       ...(net ? {
-        fx: netFx(effectsFor(run, run.stage)), trace: run.trace, decisive: isLast(run), where: stageWhere(run, 'net'),
+        fx: netFx(effectsFor(run, run.stage), linkNames(run)), trace: run.trace, decisive: isLast(run), where: stageWhere(run, 'net'),
         // 預備（net_trace_start）整趟只在第一個內海階段加一次：前面已經走過內海階段的，告訴 netrun 不要再加（M3 審查應修 1）
         ...(run.route.some((r) => r.face === 'net') ? { prep_done: true } : {}),
         // 進網內的人：有橋、有甲板的；沒有的留在現實當輔助（M3 審查應修 5）。沒有甲板功能的世界不給（整隊）
@@ -712,7 +725,7 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
     changes.push({ op: 'cash', delta: -b.need.cash })
     lines.push(`付了 ${formatAmount(b.need.cash)} 現金。`)
   }
-  const entry: RouteEntry = { stage: n, face: run.face, branch: b.id, kind: b.kind, ...(roll ? { roll } : {}), ...(roll === 'pass' ? { stealth: true } : {}) }
+  const entry: RouteEntry = { stage: n, face: run.face, branch: b.id, kind: b.kind, ...(roll ? { roll } : {}), ...(roll === 'pass' ? { stealth: true } : {}), ...(run.face === 'meat' ? { fought: false } : {}) }
   const next: Run = { ...run, step: 'play', branch: b.id, route: [...run.route, entry], won: false, checked: false, done: false }
   delete next.scene
   delete next.no_gives

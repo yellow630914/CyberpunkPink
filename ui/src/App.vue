@@ -136,7 +136,9 @@ watch(() => eng.scene.active(), (on) => {
 }, { immediate: true })
 sceneRouter.beforeEach((to, from) => {
   if (!eng.scene.active() || to.path === '/scene' || to.path === '/title' || to.path === '/newgame') return true
-  return { path: '/scene', query: { from: from.path === '/scene' ? (from.query.from as string | undefined) ?? '/' : from.fullPath } }
+  // 從標題「繼續」讀到場景進行中的局：場景結束後不能「回」標題（r44 E2：按繼續被帶回標題），回主畫面（0ll-a）
+  const back = from.path === '/scene' ? (from.query.from as string | undefined) ?? '/' : from.path === '/title' || from.path === '/newgame' ? '/' : from.fullPath
+  return { path: '/scene', query: { from: back } }
 })
 
 // ---- 從標題讀檔（或「繼續」）回到遊戲：人在網內、牆外或地點裡就直接落在那一頁，不是主畫面（0il ①；規則在 lib/landingPage） ----
