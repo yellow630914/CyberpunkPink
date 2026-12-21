@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import ReasonButton from '../ReasonButton.vue'
+import Hint from '../Hint.vue'
 import ImageVersions from './ImageVersions.vue'
 import PortraitSilhouette from './PortraitSilhouette.vue'
 import { portraitSrc } from '../../lib/defaultArt'
@@ -43,7 +44,9 @@ const adultRoute = computed(() => eng.images.route('adult'))
 const asAdult = ref(false)
 const why = computed(() => (general.value.ok ? null : general.value.reason))
 const settings = computed(() => eng.imageSettings)
-const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開（第一次和對方產生關係時畫；性別變了會自己重畫一張）' : '自動畫立繪：關'))
+/** 畫面上只留開／關；條件說明收在旁邊的「?」（0lk-D） */
+const autoText = computed(() => (settings.value.auto.portrait ? '自動畫立繪：開' : '自動畫立繪：關'))
+const AUTO_HINT = '第一次和對方產生關係時自動畫；開著的時候，對方的性別變了會自己重畫一張（舊的退成舊版）。到設定可以開關。'
 
 onMounted(() => { void eng.images.load(key.value) })
 watch(key, (k) => { void eng.images.load(k) })
@@ -84,8 +87,8 @@ function generate(opts: { current?: boolean } = {}): void {
         <div v-if="noPlayerArt" class="pf-ctl" data-portrait-ctl>
         <ReasonButton free sm pri :reason="busy ? '已經在畫了。' : why" data-generate @go="generate({ current: true })">生成</ReasonButton>
         <label class="pf-adult"><input v-model="asAdult" type="checkbox" :disabled="!adultRoute.ok" data-portrait-adult>用成人路由畫</label>
-        <small v-if="!adultRoute.ok" class="img-note">{{ adultRoute.reason }}</small>
-        <small v-if="why && !busy" class="img-note" data-why>{{ why }}</small>
+        <small v-if="!adultRoute.ok" class="img-note" data-adult-why>成人路由不能用<Hint :text="adultRoute.reason" /></small>
+        <small v-if="why && !busy" class="img-note" data-why>現在畫不了<Hint :text="why" /></small>
         </div>
 
   <Teleport to="body">
@@ -95,7 +98,7 @@ function generate(opts: { current?: boolean } = {}): void {
     </div>
   </Teleport>
 
-  <p class="img-note pf-auto" data-auto-note>{{ autoText }}<button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button></p>
+  <p class="img-note pf-auto" data-auto-note>{{ autoText }}<Hint :text="AUTO_HINT" /><button type="button" class="pf-link" data-open-settings @click="ui.open('settings', { tab: 'img' })">到設定改</button></p>
 </div>
 </template>
 
