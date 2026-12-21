@@ -82,12 +82,13 @@ describe('2026 兩個方向的擺法', () => {
     expect(layoutEntries(e, 99, 'newBottom')).toEqual(['z', 'a', 'b', 'c'])
     expect(e).toEqual(['c', 'b', 'a', 'z']) // 不改傳進來的
   })
-  it('方向的名字與預設：兩種、預設新的在最上面；不認得的值退回預設', () => {
+  it('方向的名字與預設：兩種、預設新的在最下面；存過 newTop 的照存的；不認得的值退回預設', () => {
     expect(LOG_ORDERS.map((o) => o.id)).toEqual(['newTop', 'newBottom'])
     expect(LOG_ORDERS.map((o) => o.name)).toEqual(['新的在最上面', '新的在最下面'])
-    expect(DEFAULT_LOG_ORDER).toBe('newTop')
+    expect(DEFAULT_LOG_ORDER).toBe('newBottom')
     expect(normalizeOrder('newBottom')).toBe('newBottom')
-    for (const bad of [undefined, null, '', 'bottom', 1, {}]) expect(normalizeOrder(bad)).toBe('newTop')
+    expect(normalizeOrder('newTop')).toBe('newTop')
+    for (const bad of [undefined, null, '', 'bottom', 1, {}]) expect(normalizeOrder(bad)).toBe('newBottom')
   })
 })
 
@@ -113,32 +114,32 @@ describe('2027 停在最新那頭才跟著捲', () => {
 })
 
 describe('2028 設定：日誌方向', () => {
-  it('預設新的在最上面；存進這台機器的設定、重開讀回來；舊的存檔沒有這個欄位也讀得進來', async () => {
+  it('預設新的在最下面；存進這台機器的設定、重開讀回來；舊的存檔沒有這個欄位也讀得進來', async () => {
     const mem = store()
     setActivePinia(createPinia())
     const st = useSettings()
-    expect(st.s.logOrder).toBe('newTop')
+    expect(st.s.logOrder).toBe('newBottom')
     expect(st.isDefault('logOrder')).toBe(true)
-    st.s.logOrder = 'newBottom'
+    st.s.logOrder = 'newTop'
     await nextTick()
-    expect(JSON.parse(mem.get('cpp-ui-settings-v1')!).logOrder).toBe('newBottom')
+    expect(JSON.parse(mem.get('cpp-ui-settings-v1')!).logOrder).toBe('newTop')
     expect(st.isDefault('logOrder')).toBe(false)
     setActivePinia(createPinia())
-    expect(useSettings().s.logOrder).toBe('newBottom')
+    expect(useSettings().s.logOrder).toBe('newTop') // 玩家存的 newTop 照存的
     // 舊存檔沒有欄位
     mem.set('cpp-ui-settings-v1', JSON.stringify({ fontSize: 'large' }))
     setActivePinia(createPinia())
-    expect(useSettings().s.logOrder).toBe('newTop')
+    expect(useSettings().s.logOrder).toBe('newBottom')
     // 壞值退回預設
     mem.set('cpp-ui-settings-v1', JSON.stringify({ logOrder: 'sideways' }))
     setActivePinia(createPinia())
-    expect(useSettings().s.logOrder).toBe('newTop')
+    expect(useSettings().s.logOrder).toBe('newBottom')
   })
   it('全部恢復預設會把方向放回去', () => {
     const st = useSettings()
-    st.s.logOrder = 'newBottom'
+    st.s.logOrder = 'newTop'
     st.reset()
-    expect(st.s.logOrder).toBe('newTop')
+    expect(st.s.logOrder).toBe('newBottom')
   })
   it('設定的「顯示」頁有這一列：兩顆按鈕對到兩個方向、改的是 s.logOrder', () => {
     const d = src('dialogs/SettingsDialog.vue')
@@ -151,7 +152,7 @@ describe('2028 設定：日誌方向', () => {
 
 describe('2029 LogView 畫出來的順序、判定卡與按鈕的位置', () => {
   it('newTop：判定卡（latest 插槽）在最前，接著最新到最舊，「載入更早的紀錄」在最後；一次只畫 30 則', async () => {
-    const h = await render(pinia, { entries: entries(45) }, '判定卡')
+    const h = await render(pinia, { entries: entries(45), order: 'newTop' }, '判定卡')
     expect(idsOf(h)).toEqual(Array.from({ length: 30 }, (_, i) => 45 - i))
     expect(h).toContain('data-log-order="newTop"')
     expect(h.indexOf('data-test-card')).toBeLessThan(h.indexOf('data-log-id="r45"'))
@@ -182,11 +183,11 @@ describe('2029 LogView 畫出來的順序、判定卡與按鈕的位置', () => 
   })
   it('方向讀設定、切了馬上跟著變（不傳 order 時）', async () => {
     const st = useSettings()
-    expect(await render(pinia, { entries: entries(3) })).toContain('data-log-order="newTop"')
-    st.s.logOrder = 'newBottom'
+    expect(await render(pinia, { entries: entries(3) })).toContain('data-log-order="newBottom"')
+    st.s.logOrder = 'newTop'
     const h = await render(pinia, { entries: entries(3) })
-    expect(h).toContain('data-log-order="newBottom"')
-    expect(idsOf(h)).toEqual([1, 2, 3])
+    expect(h).toContain('data-log-order="newTop"')
+    expect(idsOf(h)).toEqual([3, 2, 1])
   })
   it('新紀錄進來：最新的照常在畫面裡（視窗是「最新的 30 則」）', async () => {
     const h = await render(pinia, { entries: entries(31), order: 'newBottom' })

@@ -37,6 +37,7 @@ import RerollButton from '../components/live/RerollButton.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
+import CustomsFold from '../components/CustomsFold.vue'
 import { atCounter, customsOf, exitList, hereItems, placeTitle } from '../lib/worldView'
 import { hintShown, hoursShown } from '../lib/hoursShown'
 import NetBanner from '../components/NetBanner.vue'
@@ -170,8 +171,6 @@ watch(mobileTab, async (t) => {
   logView.value?.revealLatest()
   requestAnimationFrame(() => logView.value?.revealLatest())
 })
-/** 手機上這一區的規矩預設收起來（字很長會佔掉大半個畫面；0ap U24）；桌面一直展開 */
-const customsOpen = ref(false)
 /** 手機地圖分頁底下固定的最新一行日誌（0ac） */
 const stripLine = computed(() => latestLogLine(g.log))
 const freeText = ref('')
@@ -547,7 +546,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="區域地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />地圖<kbd>M</kbd></button>
             <Hint title="地圖">地圖是固定大小的視窗，街區比視窗大時視窗跟著你捲動，地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。區域地圖（M）看這一區的街區怎麼連、你在哪裡，切到「城市」看交通路網；從那裡過去只能叫計程車或自己開車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
           </div>
-          <div v-if="customs" class="customs t-fine" :class="{ open: customsOpen }" data-customs><button type="button" class="customs-toggle btn sm" :aria-expanded="customsOpen" data-customs-toggle @click="customsOpen = !customsOpen">這一區的規矩（{{ customsOpen ? '收起' : '展開' }}）</button><p class="customs-body">規矩：{{ customs }}</p></div>
+          <CustomsFold v-if="customs" :text="customs" />
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <NetBanner v-if="diving && !netOn && !netPlace" />
           <GridMap v-if="grid && !netPlace" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="MAP_MAX_CELL" :label="w.room ? `${w.room.name}裡面` : `${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
@@ -684,9 +683,6 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }
 .maphd .hours { font-size: var(--fs-fine); color: var(--ink-3); }
-.customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
-.customs-body { margin: 0; }
-.customs-toggle { display: none; }
 .legend .lgd { color: var(--warn); margin-right: var(--space-1); }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
@@ -754,9 +750,6 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .ls-meta { flex: none; color: var(--ink-3); font-weight: 800; white-space: nowrap; }
   .ls-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .screen { --mtabs-h: 64px; }
-  .customs-toggle { display: inline-flex; }
-  .customs:not(.open) .customs-body { display: none; }
-  .customs.open .customs-body { margin-top: var(--space-2); }
   /* 分頁列一定要點得到（0ap U24）：疊在日誌條與別的浮層之上，每一格至少 44px 高 */
   .mtabs { position: relative; z-index: var(--z-sheet); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
   .mtab { min-height: 44px; display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }

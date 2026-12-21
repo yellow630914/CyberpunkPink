@@ -135,6 +135,8 @@ export interface CityDistrictView { id: string; name: string; grade: number; x: 
 export function customsOf(entry: Record<string, unknown> | undefined): string {
   return typeof entry?.customs === 'string' ? playerPart(entry.customs.trim()) : ''
 }
+/** 規矩全文照資料一行一條（資料用換行分條）；空行不留 */
+export const customsLines = (text: string): string[] => text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '')
 /** 開發註記的記號：暫定、工單編號（M7-xxx）、規格章節（EVENTS 2.2、2.4 節）、英文 key（neighborhood、foo_bar） */
 const DEV_NOTE = /暫定|\bM\d+-[A-Za-z]|[A-Z]{3,}\s*\d|\d+(?:\.\d+)?\s*節|\b[a-z]+_[a-z_]+\b|\bneighborhood\b/
 /** 說明裡夾了開發註記時只留玩家看的那一段：每一行從第一個帶開發記號的句子起整段丟掉（資料該把兩者分開，見 0ao 報告）。 */

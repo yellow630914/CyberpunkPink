@@ -2666,9 +2666,9 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 2025 | **一次畫 30 則**：`LOG_PAGE` = 30、`windowCount` 不到一頁全畫、加一頁（`shownAfterLoad`）不超過全部、剩下的筆數與按鈕字「載入更早的紀錄（還有 N 筆）」；空的日誌不出錯 | UI 3.2；M7-plan 9.32 ES | `ui/tests/log/M7-log-ui.test.ts`「2025」 |
-| 2026 | **兩個方向的擺法**：引擎的紀錄永遠新的在前；newTop 照原樣、newBottom 倒過來（最新在最後），兩邊畫同樣最新的幾則；預設 newTop，不認得的值退回預設 | UI 3.2；M7-plan 9.32 EO | `ui/tests/log/M7-log-ui.test.ts`「2026」 |
+| 2026 | **兩個方向的擺法**：引擎的紀錄永遠新的在前；newTop 照原樣、newBottom 倒過來（最新在最後），兩邊畫同樣最新的幾則；預設 newBottom（0li-A：新的在最下面），玩家存過的 newTop 照存的，不認得的值退回預設 | UI 3.2；M7-plan 9.32 EO | `ui/tests/log/M7-log-ui.test.ts`「2026」 |
 | 2027 | **停在最新那頭才跟著捲**：`isFollowing` 以 160px 為界，newTop 看日誌上緣、newBottom 看下緣；往回翻的回 false（不拉回）；`anchorShift` 補多少算多少 | UI 3.2（Elondia 做法） | `ui/tests/log/M7-log-ui.test.ts`「2027」 |
-| 2028 | **設定「日誌方向」**：預設新的在最上面、存進 `cpp-ui-settings-v1`、舊存檔沒有欄位與壞值都退回預設、全部恢復預設會放回去；設定的「顯示」頁有這一列 | UI 第 15 節 | `ui/tests/log/M7-log-ui.test.ts`「2028」 |
+| 2028 | **設定「日誌方向」**：預設新的在最下面（0li-A）、存過 newTop 的照存的、存進 `cpp-ui-settings-v1`、舊存檔沒有欄位與壞值都退回預設、全部恢復預設會放回去；設定的「顯示」頁有這一列 | UI 第 15 節 | `ui/tests/log/M7-log-ui.test.ts`「2028」 |
 | 2029 | **LogView 的順序與位置**：newTop 判定卡（latest 插槽）在最前、按鈕在最後；newBottom 按鈕在最前、判定卡在最後；一次只畫最新 30 則；不到 30 則沒有按鈕；方向讀設定、切了馬上跟著變；新紀錄進來最新的照常在 | UI 3.2 | `ui/tests/log/M7-log-ui.test.ts`「2029」 |
 | 2040 | **寫作中的那一格永遠在畫面裡**：寫作中的那一則比視窗更舊時 `windowCount` 一路畫到它（兩個方向），不超過全部；沒有寫作中就回 30 則 | UI 3.2；M7-plan 9.32 ES | `ui/tests/log/M7-log-ui.test.ts`「2040」 |
 | 2041 | **判定卡跟著最新的那一頭**：MainScreen 把 `JudgingCard` 放進 LogView 的 latest 插槽（全頁只有一張）；插槽在 newTop 時在紀錄前、newBottom 時在紀錄後；判定卡捲進視野照舊（nearest） | UI 3.2；M7-plan 9.32 EO | `ui/tests/log/M7-log-ui.test.ts`「2041」 |
@@ -5825,3 +5825,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4348 | 0lh-C-6：迷宮館新手組（正式包）借的構裝全部破損：能按的只剩結束回合、拔線、投降、換檔；第 1＋`DISARM_LIMIT` 輪視同投降，迷宮館照熔斷結算；戰鬥打完時鐘沒動（戰鬥不花遊戲時間，規格） | r44「時鐘停住」 | 同上 |
 | 4349 | 0lh-D：誘惑成功、scene_gate 決定進場景時，確認框的 before 區塊有摺起來的「判定的思考」（`details`，內容是報告 `narration.thinking.judge` 原文：判斷成不成功與要不要進場景兩段各自標名；只有一段不標名）；AI 關著或沒有思考時整塊不出現。日誌展開的思考（LogArchiveRow、LogLiveText）判定那段同樣照【步驟名】分段各自一個框，不會有一段被另一段擠到看不見 | r44 錯 3 | `ui/tests/fixui/0lh-d.test.ts` |
 | 4350 | 0li-B：**城市頁是全城圖**：以城市地圖底圖（city-map.svg）為底，每一區一個名牌（位置是區內容的 `map_x`、`map_y`；沒寫位置的區，例如地下層，放在地圖下方的虛線欄，不編位置），標出你現在在哪一區、住處在哪一區（住處內容的 district）、進行中任務（任務日誌開著的任務點的 where：街區、橋、區、回家、地點）與進行中委託（commission 的街區或區）的目標所在區、已知還沒做的線索的 district；標記是形狀加文字（◆ 你在這、⌂ 住處、▲ 任務、● 線索），不只靠顏色；沒寫位置的任務點（跟著人、網內）不標、不推算；點一個區切到那一區的「區域」頁；交通路網（查路線、車資、浮空計程車）留在同一頁全城圖下方；全部只整理引擎既有資料，不開新機制 | 玩家第一波反饋「沒有全景地圖、不知道我在哪、租的房子在哪」 | `ui/tests/world/0li-b-city-overview.test.ts` |
+| 4351 | 0li-A-1：立繪框（`PortraitFrame`）的「生成」與「用成人路由畫」放在圖框（figure）下面、不疊在圖上；點立繪（預設圖或玩家的圖）開大圖，Esc 與點背景關 | 玩家第一波反饋 | `ui/tests/fixui/0li-a-feedback.test.ts` |
+| 4352 | 0li-A-2：替別人（不是主角）換衣、脫衣、染色要「在場」：在隊上（`state.party`），或和主角在同一張格子圖上（同一街區、同一店內）；否則 `equipBlock`、`unequipBlock`、`equip`、`unequip`、染色的 `dyeBlock` 都擋下，原因是引擎的 `reachBlock`（「她不在你身邊。」，性別用她／他，不明用「對方」）；主角自己永遠在場；主角不在格子圖上（過場）查不出位置，不擋；穿著仍可看（唯讀），畫面（`PartnerDress`）按鈕灰掉並寫這個原因，不自己判斷位置 | 玩家第一波反饋 | `ui/tests/fixui/0li-a-feedback.test.ts` |
+| 4353 | 0li-A-3：街區左欄與城市地圖的區規矩（district `customs`）預設摺起來（`details`，只露「這一區的規矩」一行），點開才看全文，照資料的換行一行一條列出 | 玩家第一波反饋 | `ui/tests/fixui/0li-a-feedback.test.ts` |

@@ -66,6 +66,7 @@ export { CAP_STAT, LEVEL_STAT, LOAD_STAT, carryCapBase, carryLoadOf, overweight,
 export { wornPassives } from './passive'
 export { DYE_ACTION, DYE_TAG, dyeBlock, dyeDraft, dyeOf, dyeQuote, dyeProblems, dyeShopHere, isColor } from './dye'
 export type { DyeBy, DyeColors, DyeOpts } from './dye'
+export { reachBlock } from './reach'
 export { TAKE_KIND } from './take'
 export { DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, UNDRESS_ACTION, dressDraft, dressLockChange, dressPick, dressPickOptions, dressRules, dressView, locksOf, stashOf, undressDraft } from './dress'
 export type { DressInput } from './dress'

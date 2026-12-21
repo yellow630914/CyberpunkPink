@@ -5,6 +5,7 @@ import { clone, countItem, itemIsClothing } from '../../core'
 import type { Gear, GearGroup } from './model'
 import { ACCESSORY_SLOTS, CARRY_NAMES, GENERIC_ACCESSORY_SLOTS, blueprintOf, clothingStack, fitQuick, gearOf, quickCapacity, setSlot, stackOf, sumQty, wearsOnAccessorySlot, wornPieces } from './model'
 import { slotsTaken } from './numbers'
+import { reachBlock } from './reach'
 import { lockBlock, stashedBy, topLockOf } from './wardrobe'
 
 interface Plan {
@@ -73,6 +74,8 @@ function heldText(state: GameState, name: string, holders: string[]): string {
 
 function planEquip(k: Kernel, state: GameState, actor: string, what: string, slot?: string): Plan {
   if (!state.actors[actor]) return blocked(`沒有 ${actor} 這個角色。`)
+  const away = reachBlock(k, state, actor)
+  if (away) return blocked(away)
   const gear = gearOf(state, actor)
   // 成品（uid），或寫了 covers 的服裝物品（物品 id；M7-small-16：當成護甲 0 的設計圖穿，格子裡記物品 id）
   const stack = stackOf(state, what) ?? clothingStack(k, state, what)
@@ -168,6 +171,8 @@ export function equip(k: Kernel, state: GameState, actor: string, what: string, 
  */
 export function unequipBlock(k: Kernel, state: GameState, actor: string, slot: string): string | null {
   if (!state.actors[actor]) return `沒有 ${actor} 這個角色。`
+  const away = reachBlock(k, state, actor)
+  if (away) return away
   if (state.battle) return '戰鬥中不能換裝備，只能用快取格裡的東西。'
   const gear = gearOf(state, actor)
   const locked = lockBlock(k, state, actor, gear, [slot])
@@ -180,6 +185,8 @@ export function unequipBlock(k: Kernel, state: GameState, actor: string, slot: s
 /** 脫下。what 不在身上就丟錯。飾品同一種戴了好幾個時，先拿最後戴上的那一格。 */
 export function unequip(k: Kernel, state: GameState, actor: string, what: string): ReportDraft {
   if (!state.actors[actor]) throw new Error(`沒有 ${actor} 這個角色。`)
+  const away = reachBlock(k, state, actor)
+  if (away) throw new Error(away)
   const gear = gearOf(state, actor)
   const changes: Change[] = []
   let summary = ''

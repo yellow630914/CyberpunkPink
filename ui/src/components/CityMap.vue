@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { CityDistrictView } from '../lib/worldView'
 import Hint from './Hint.vue'
+import CustomsFold from './CustomsFold.vue'
 import DistrictStateTags from './DistrictStateTags.vue'
 
 /**
@@ -66,7 +67,7 @@ function spotStyle(d: CityDistrictView) {
         <DistrictStateTags :rows="pickedDistrict.states" />
         <Hint v-if="pickedDistrict.security || pickedDistrict.style" title="治安與風格">{{ pickedDistrict.security }}<template v-if="pickedDistrict.style">。主場風格：{{ pickedDistrict.style }}</template>。</Hint>
       </div>
-      <p v-if="pickedDistrict.customs" class="customs t-fine" data-customs>規矩：{{ pickedDistrict.customs }}</p>
+      <CustomsFold v-if="pickedDistrict.customs" :text="pickedDistrict.customs" title="這一區的規矩" />
       <div class="chips">
         <button v-for="b in pickedDistrict.blocks" :key="b.id" type="button" class="blk" :class="{ here: b.id === currentBlock, sel: b.id === pickedBlock }" :aria-pressed="b.id === pickedBlock" @click="emit('go', pickedDistrict.id, b.id)">{{ b.name }}<template v-if="b.kind === 'bridge'">（橋接區）</template></button>
       </div>
@@ -89,7 +90,6 @@ function spotStyle(d: CityDistrictView) {
 .dbtn.on { background: var(--a); color: var(--on-a); }
 .blocks { margin-top: var(--space-3); }
 .dh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
-.customs { margin: 0 0 var(--space-3); color: var(--ink-2); overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .blk { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
 .blk:hover { background: var(--bg-3); }
