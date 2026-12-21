@@ -248,7 +248,7 @@ function over(e: MouseEvent) {
 .k-void { background: transparent; cursor: default; }
 .k-wall { background: var(--tile-wall); box-shadow: inset 0 0 0 1px #ffffff08; }
 [data-skin="net"] .k-wall { background: transparent; box-shadow: none; }
-.k-door { background: var(--tile-door); }
+.k-door { background: var(--tile-fac); box-shadow: inset 0 0 0 2px var(--b), inset 0 -3px 0 var(--b); } /* 0lj-A：可進入的店＝設施色加門框 */
 .k-entrance { background: var(--tile-door); box-shadow: inset 0 0 0 2px var(--a); }
 .k-street { background: var(--tile-street); }
 .k-building { background: var(--tile-building); cursor: default; }

@@ -57,7 +57,8 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
   if (kind === 'facility') {
     const f = world.facilities.find(at)
     // 有小地圖的設施畫成門（0r；UI.md 3.16）：關著的灰掉並寫引擎的原因
-    if (f?.room) return f.open ? { kind: 'door', title: f.name } : { kind: 'door', title: `${f.name}（${hoursShown(f.reason ?? '現在沒有開')}）`, dim: true }
+    // 0lj-A：門格也帶自己的圖標（和 fac 同一個取法），名字用 placeShort；門框樣式（.k-door）只管「可以走進去」的辨識
+    if (f?.room) return { kind: 'door', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${hoursShown(f.reason ?? '現在沒有開')}）`, ...(f.open ? {} : { dim: true }), ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
     if (f) return { kind: 'fac', ...(icons[f.marker] ? { icon: icons[f.marker] } : {}), title: f.open ? placeShort(f.name) : `${placeShort(f.name)}（${hoursShown(f.reason ?? '現在沒有開')}）`, ...(f.marker === world.facility?.marker ? { tint: 'var(--a)' } : {}) }
   }
   if (kind === 'entry') {

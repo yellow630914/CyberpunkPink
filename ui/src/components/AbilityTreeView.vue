@@ -190,7 +190,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
 .card.learned { background: color-mix(in srgb, var(--a) 28%, var(--bg-2)); }
 .card.learned .cost { color: var(--a-hi); }
 .card.learned .mark-ok { top: var(--space-2); bottom: auto; right: auto; left: var(--space-3); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--a); color: var(--bg-1); font-size: var(--fs-fine); line-height: 1; }
-.card.learned b { padding-left: 22px; }
+.card.learned b { padding-left: var(--space-6); }
 .lg { display: grid; gap: var(--space-2); }
 .lg .h { margin: 0; }
 .lrow { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; }
