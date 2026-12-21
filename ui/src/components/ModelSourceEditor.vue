@@ -112,7 +112,7 @@ function makePair(): void {
   <div class="mse" data-model-sources>
     <p class="sgrp">模型來源・{{ eng.aiSources.length }}／{{ MAX_SOURCES }}<Hint>金鑰只存在這台機器的瀏覽器，不進存檔、不進匯出。連線測試除了送一句話，還測結構化輸出與工具調用；工具調用沒有通過的來源，不能用在要開 Agent 的任務上。全部 30 個任務的模型與參數在 AI 工坊。</Hint></p>
 
-    <p v-if="rows.length === 0" class="empty-note" data-src-empty>還沒有來源。沒有來源（或沒有金鑰）時，AI 的步驟走程式的退路，遊戲照樣玩得下去。</p>
+    <p v-if="rows.length === 0" class="empty-note" data-src-empty>還沒有來源。<Hint>沒有來源（或沒有金鑰）時，AI 的步驟走程式的退路，遊戲照樣玩得下去。</Hint></p>
 
     <article v-for="{ s, c } in rows" :key="s.name" class="card" :data-source="s.name">
       <div class="f">

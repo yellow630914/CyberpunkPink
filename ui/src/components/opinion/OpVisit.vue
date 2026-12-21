@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import type { ActiveView } from '../../lib/opinionView'
@@ -19,9 +20,8 @@ const waiting = computed(() => props.v.pending === 'visit')
 <template>
   <section class="card panel cut pad" data-visit :data-visit-state="waiting ? 'wait' : 'done'">
     <template v-if="waiting">
-      <h3>{{ v.foe.name }}的人找上門了</h3>
+      <h3>{{ v.foe.name }}的人找上門了<Hint>擋得住，這一場照常打；擋不住，編輯台被牽制一回合；對手會抓人的話，你會被帶走。</Hint></h3>
       <p data-stay>留守擋人的：<template v-if="stay.length">{{ stay.join('、') }}</template><template v-else>沒有人（沒坐編輯台的隊友才能留守）</template>。</p>
-      <p class="t-fine">擋得住，這一場照常打；擋不住，編輯台被牽制一回合；對手會抓人的話，你會被帶走。</p>
       <ReasonButton pri :reason="busy ? '處理中。' : v.visit_block" data-visit-resolve @go="emit('resolve')">結算</ReasonButton>
     </template>
     <template v-else-if="v.visit">

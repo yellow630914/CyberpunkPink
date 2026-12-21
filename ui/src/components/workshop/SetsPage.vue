@@ -60,7 +60,7 @@ async function onFile(e: Event): Promise<void> {
     </div>
     <div class="go left"><button type="button" class="btn sm pri" data-new-set @click="create">新增一組（全部照預設）</button></div>
 
-    <p class="setgrp">匯入<Hint title="匯入">匯入的提示詞組照原樣用；只清結構，不換回預設、不擋。匯入之後先跑一次檢查，只提醒。匯出時自動拿掉 API 金鑰與服務商的私人網址。</Hint></p>
+    <p class="setgrp">匯入<Hint title="匯入">匯入的提示詞組照原樣用；只清結構，不換回預設、不擋。匯入之後先跑一次檢查，只提醒。匯出時自動拿掉 API 金鑰與服務商的私人網址。這裡匯入的是本遊戲自己的提示詞組檔；SillyTavern 的預設與世界書在「工坊」的「共用的提示詞」裡的「酒館預設」匯入。</Hint></p>
     <div class="go left">
       <input ref="file" type="file" accept=".json,application/json" class="sr-only" aria-label="選一個提示詞組檔" data-import-file @change="onFile">
       <button type="button" class="btn sm" @click="file?.click()">選一個檔案</button>
@@ -76,6 +76,5 @@ async function onFile(e: Event): Promise<void> {
 
     <p v-if="ws.notes.length" class="setgrp">引擎的提醒</p>
     <div v-for="(n, i) in ws.notes" :key="i" class="iss info" data-engine-note><span>{{ n }}</span></div>
-    <p class="note mt">這裡匯入的是本遊戲自己的提示詞組檔；SillyTavern 的預設與世界書在「工坊」的「共用的提示詞」裡的「酒館預設」匯入。</p>
   </section>
 </template>

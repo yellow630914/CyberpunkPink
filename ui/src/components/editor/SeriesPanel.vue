@@ -34,7 +34,7 @@ function download(): void {
   <div v-if="!info" class="empty-note" data-series-empty>選一個系列。</div>
   <div v-else class="sp" data-series-panel :data-series="info.id">
     <p class="h" data-series-title>{{ info.name }}<small class="mono"> {{ info.id }}・{{ kindName(info.kind) }}</small></p>
-    <p v-if="info.derived" class="note" data-series-derived>這個系列是任務線推出來的，資料裡沒有它的那一筆。要加分段與簡介，另外寫一筆 id 相同的系列。</p>
+    <p v-if="info.derived" class="note" data-series-derived>這個系列是任務線推出來的。<Hint>資料裡沒有它的那一筆。要加分段與簡介，另外寫一筆 id 相同的系列。</Hint></p>
 
     <p class="h">成員（{{ info.members.length }}）</p>
     <template v-for="(sec, i) in info.sections" :key="i">

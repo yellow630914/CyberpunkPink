@@ -114,8 +114,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
     </section>
 
     <section class="way" data-way="keep">
-      <b>留著</b>
-      <p class="t-fine" data-keep>不用掉任何一次，先放在素材庫：之後被勢力抓到的時候，手上有對得上的罪證，可能多一個「拿出來」的選項，當保命符。</p>
+      <b data-keep>留著<Hint>不用掉任何一次，先放在素材庫：之後被勢力抓到的時候，手上有對得上的罪證，可能多一個「拿出來」的選項，當保命符。</Hint></b>
     </section>
 
     <section class="way" data-way="links">

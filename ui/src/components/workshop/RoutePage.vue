@@ -43,8 +43,7 @@ const shared = computed(() => paramFields(null))
 
 <template>
   <div data-route-pane>
-    <h3>模型與路由</h3>
-    <p class="note">服務商、金鑰與連線測試、成人路由在上面；下面每個任務一列，選來源、備用和參數。和設定的「AI 來源」是同一份。</p>
+    <h3>模型與路由<Hint data-route-how>服務商、金鑰與連線測試、成人路由在上面；下面每個任務一列，選來源、備用和參數。和設定的「AI 來源」是同一份。</Hint></h3>
     <ModelSourceEditor :main-routes="false" />
 
     <p class="setgrp">每個任務的來源與參數<Hint title="每個任務">來源沒指定的用預設（判定與寫正文用「主力」，其餘小任務用「便宜的小模型」）。備用的是主要來源連線失敗（逾時、網路、太多請求、服務暫時不行）之後換用的；被拒絕、金鑰錯、請求錯不換，成人路由沒有備用。參數一欄一欄蓋掉「全部任務」那一列；留空就是不送。Anthropic 的來源不顯示溫度（現在的 Claude 模型不收）。</Hint></p>

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { textCount } from '../../lib/mediaView'
+import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 
 /**
@@ -25,7 +26,7 @@ async function open(): Promise<void> {
 <template>
   <section class="panel cut pad open" data-open-form>
     <p class="h">開一個頻道</p>
-    <p class="t-fine">還沒有頻道。開頻道不花錢，開了之後才能開節目與直播；訂閱從 {{ rules.start_subs }} 起算，公信力 50，推薦權重 0。</p>
+    <p class="t-fine">還沒有頻道。<Hint>開頻道不花錢，開了之後才能開節目與直播；訂閱從 {{ rules.start_subs }} 起算，公信力 50，推薦權重 0。</Hint></p>
     <label class="nm">
       <span class="k">頻道的名字</span>
       <input v-model="name" class="inp" type="text" aria-label="頻道的名字" data-name placeholder="例：夜班之後">

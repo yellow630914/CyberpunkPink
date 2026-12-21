@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { WorldProblem } from '@engine/src'
 import { useEditor } from '../../stores/editor'
+import Hint from '../Hint.vue'
 
 /** 右欄的「檢查」：這一件（改到一半是即時檢查，存下來是試載入的結果）與這個世界包的其他地方。只顯示引擎給的句子。 */
 const ed = useEditor()
@@ -15,6 +16,7 @@ const jumpable = (p: WorldProblem): boolean => !!(p.kind && p.id && ed.view.kind
       <span class="mono" :style="{ color: ed.selfCounts.errors ? 'var(--danger)' : undefined }">這一件 {{ ed.selfCounts.errors }} 個錯</span>
       <span class="mono k">{{ ed.selfCounts.warnings }} 個提醒</span>
       <span class="mono k">包裡其他地方 {{ ed.elsewhere.length }}</span>
+      <Hint data-check-scope>只擋格式錯誤與年齡低於 18 的人物；數值多大、物品多強、價格多低都不擋。有錯也可以存，只是那一筆不會在遊戲裡出現。</Hint>
     </div>
     <template v-if="ed.draftNotes.length">
       <p class="h">AI 起草時留下的</p>
@@ -29,7 +31,6 @@ const jumpable = (p: WorldProblem): boolean => !!(p.kind && p.id && ed.view.kind
     <component :is="jumpable(p) ? 'button' : 'div'" v-for="(p, i) in ed.elsewhere" :key="i" class="iss" data-else :class="{ btnish: jumpable(p) }" :style="{ '--c': color(p) }" :type="jumpable(p) ? 'button' : undefined" @click="jumpable(p) && ed.select(p.kind!, p.id!)">
       <span class="code mono">{{ SRC[p.source] }}</span>{{ p.msg }}<small v-if="p.kind" class="mono">{{ p.kind }}/{{ p.id }}</small>
     </component>
-    <div class="note">只擋格式錯誤與年齡低於 18 的人物；數值多大、物品多強、價格多低都不擋。有錯也可以存，只是那一筆不會在遊戲裡出現。</div>
   </div>
 </template>
 

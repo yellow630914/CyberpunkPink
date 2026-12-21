@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Hint from './Hint.vue'
+import MoveHint from './MoveHint.vue'
 import Icon from './Icon.vue'
 import ReasonButton from './ReasonButton.vue'
 import MoneyTag from './MoneyTag.vue'
@@ -115,8 +116,8 @@ async function callTaxi(key: string) {
           <b><button type="button" class="lnk" :class="{ shut: !!x.closed }" :title="x.closed ?? undefined" @click="emit('pick', x.district, x.to)">{{ x.toName }}<template v-if="x.closed">（封住）</template></button></b>
         </div>
       </div>
-      <div class="kv"><span>車站<Hint>大眾運輸要到街區圖上的車站搭：走過去按 E，再選這條線的一站。浮空計程車只載你去搭車上過或下過的車站（只在站上走過不算）；車資只能用帳戶付。</Hint></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
-      <p v-if="stations.length" class="t-fine mt-s" data-taxi-pay>浮空計程車的車資只收帳戶，不收現金晶片。你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" />，現金晶片 <MoneyTag kind="cash" :amount="e.money.cash" :size="12" />。</p>
+      <div class="kv"><span>車站<MoveHint /></span><b>{{ stations.length ? stations.map(s => s.kinds.length ? `${s.name}（${s.kinds.join('、')}）` : s.name).join('、') : '沒有' }}</b></div>
+      <p v-if="stations.length" class="t-fine mt-s" data-taxi-pay>你的帳戶 <MoneyTag kind="acc" :amount="e.money.cred" :size="12" />，現金晶片 <MoneyTag kind="cash" :amount="e.money.cash" :size="12" />。</p>
       <div v-for="s in stations" :key="s.key" class="taxi">
         <ReasonButton pri :reason="s.reason" @go="callTaxi(s.key)">叫計程車到{{ s.name }}站<template v-if="s.kinds.length">（{{ s.kinds.join('、') }}）</template><MoneyTag kind="acc" :amount="s.fare" :size="13" /></ReasonButton>
         <p v-if="s.reason" class="why">{{ s.reason }}</p>
@@ -130,7 +131,6 @@ async function callTaxi(key: string) {
       </div>
     </template>
     <p v-else class="empty-note mt">點地圖上的區（或地圖上面的區按鈕），再點一個街區。</p>
-    <p class="t-fine mt" data-walk-note>想走路過去：關掉地圖，在街區圖上走到出口那一格，就是隔壁的街區；城市地圖沒有「走過去」（城是連續的，沒有選單式的旅行）。</p>
   </aside>
 </template>
 

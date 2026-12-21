@@ -79,7 +79,7 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
 
       <section class="panel cut pad" data-queue>
         <p class="h">指令佇列<Hint>抗拒要過定力檢定，DC 與成功率取決於馴化、沉溺與主僕關係。抗拒失敗時，這條指令變成非做不可的事；過了期限還沒做，橋會自己動手。</Hint></p>
-        <div class="empty-note" data-daily>每天持約人會擲一次要不要下新指令，機率 {{ Math.round(v.daily_chance * 100) }}%（佇列最多 {{ v.queue_max }} 條）。</div>
+        <div class="empty-note" data-daily>新指令機率 {{ Math.round(v.daily_chance * 100) }}%／天・佇列最多 {{ v.queue_max }} 條<Hint>每天持約人會擲一次要不要下新指令，機率 {{ Math.round(v.daily_chance * 100) }}%（佇列最多 {{ v.queue_max }} 條）。</Hint></div>
         <div v-for="o in rows" :key="o.id" class="order" :class="{ over: o.overdue, closed: !o.live }" :data-order="o.id" :data-state="o.stateName" :data-overdue="o.overdue">
           <span class="kc">{{ o.name }}</span>
           <span class="grow">

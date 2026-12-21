@@ -106,8 +106,8 @@ async function start(): Promise<void> {
     <textarea v-model="text" class="inp" rows="2" aria-label="自訂描述" placeholder="例：在天台彈吉他、順便吐槽樓下的店" data-slot-text />
     <div class="cnt" :class="{ over: chars > pv.text_max }" data-slot-count>{{ chars }}／{{ pv.text_max }} 字<span v-if="chars > pv.text_max">（超過的字系統不收）</span></div>
     <p v-if="judged" class="t-fine" data-slot-judged :data-source="judged.source">{{ judged.source === 'ai' ? '照你的描述判出來的標籤與方向（可以改），確認後才開播。' : '這次沒判出來，先放「不選」，可以自己選，確認後才開播。' }}</p>
-    <p v-else-if="wantRead" class="t-fine" data-slot-ai-note>AI 開著：按「開播」時會先照描述判出標籤與方向，給你確認。</p>
-    <p v-else class="t-fine" data-slot-ai-note>AI 開著時會照描述挑標籤與方向；現在照你選的。</p>
+    <p v-else-if="wantRead" class="t-fine" data-slot-ai-note>AI 會先判標籤與方向<Hint>AI 開著：按「開播」時會先照描述判出標籤與方向，給你確認。</Hint></p>
+    <p v-else class="t-fine" data-slot-ai-note>標籤與方向照你選的<Hint>AI 開著時會照描述挑標籤與方向；現在照你選的。</Hint></p>
     <div v-if="!wantRead || judged" class="plan" data-slot-plan>
       <label>標籤（選填，最多兩個）
         <select v-model="tag1" class="inp" aria-label="標籤一" data-slot-tag1><option value="">不選</option><option v-for="t in SLOT_TAGS" :key="t" :value="t">{{ SLOT_TAG_NAME[t] }}</option></select>
@@ -150,7 +150,7 @@ async function start(): Promise<void> {
           <tr v-for="r in SLOT_RESULTS" :key="r" :data-result="r"><td>{{ SLOT_RESULT_NAME[r] }}</td><td class="mono" data-chance>{{ pv.chance![r] }}%</td><td class="mono">+{{ pv.gain[r] }}</td><td class="mono" data-heat>{{ pv.heat![r] }}</td></tr>
         </tbody>
       </table>
-      <p v-if="pv.scene" class="t-fine" data-slot-scene>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景（最多 {{ pv.scene_rounds }} 個回合）；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</p>
+      <p v-if="pv.scene" class="t-fine" data-slot-scene>單人場景（最多 {{ pv.scene_rounds }} 個回合）<Hint>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</Hint></p>
       <p v-if="pv.minutes" class="t-fine" data-slot-minutes>開播花 {{ pv.minutes.start }} 分鐘、收播再花 {{ pv.minutes.end }} 分鐘。</p>
       <p v-if="why" class="warn" data-slot-block>{{ why }}</p>
     </section>

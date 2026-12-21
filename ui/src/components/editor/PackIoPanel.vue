@@ -116,8 +116,7 @@ const importReason = computed(() => (!imp.value?.result.pack ? '這份讀不進�
       <div class="go"><button type="button" class="btn sm" :aria-disabled="!pasted.trim() ? 'true' : undefined" data-import-read @click="pasted.trim() && readPasted()">讀這段文字</button></div>
 
       <div v-if="imp" class="result" data-import-result>
-        <p class="h2">讀「{{ imp.name }}」的結果<span v-if="imp.result.ok" class="tag" data-import-ok>形狀沒問題</span></p>
-        <p v-if="imp.result.pack" class="k" data-import-scope>這一步只查包的形狀（標頭、每一筆有沒有 id）。每一筆的欄位對不對、會不會在遊戲裡出現，要存進瀏覽器之後到編輯器或世界頁的「檢查」才算數；有錯的筆不會擋住存檔。</p>
+        <p class="h2">讀「{{ imp.name }}」的結果<span v-if="imp.result.ok" class="tag" data-import-ok>形狀沒問題</span><Hint v-if="imp.result.pack" data-import-scope>這一步只查包的形狀（標頭、每一筆有沒有 id）。每一筆的欄位對不對、會不會在遊戲裡出現，要存進瀏覽器之後到編輯器或世界頁的「檢查」才算數；有錯的筆不會擋住存檔。</Hint></p>
         <p v-if="imp.result.pack" class="k" data-import-summary>{{ imp.result.pack.name }}（{{ imp.result.pack.id }}・v{{ imp.result.pack.version }}）・{{ Object.values(imp.result.pack.content).reduce((n, l) => n + l.length, 0) }} 筆<template v-if="imp.result.dropped">・因為形狀錯略過 {{ imp.result.dropped }} 筆</template></p>
         <ul v-if="imp.result.problems.length" class="issues">
           <li v-for="(p, i) in imp.result.problems" :key="i" :data-stage="p.stage" data-import-problem><span class="tag bad">{{ STAGE[p.stage] }}</span> <ReasonText :msg="p.msg" keep-head /></li>

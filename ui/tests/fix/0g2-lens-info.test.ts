@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 // 0g2（dev/work/0g2-0g3.md；不變式 3067、3068）：義體的詳細性能與功用不自相矛盾，也寫得出內建錄影。
 //   錄影寫在零件與設計圖的特性（traits: recording；0ej），設計圖自己的 effects 是空的：建角與商店的說明要把原廠組合的錄影寫出來
 //   （引擎的 traitEffects：錄影等級＝這件義體的等級）；角色畫面的已裝義體由宿主列效果（no-effects）時，說明裡不再寫「沒有額外的效果」。
@@ -106,6 +107,10 @@ describe('素材與剪片：沒有紀錄時的說明', () => {
     const { pinia } = await start()
     const h = await render(pinia, RecordsTab)
     expect(h).toContain('data-no-record')
-    for (const w of ['戰鬥', '場景', '事件', '任務點做完', '委託副本', '自由行動']) expect(h, w).toContain(w)
+    // 0lk-E：畫面只留短句，哪些事會記收進「?」（Hint 的內容點開才出現，這裡看原始碼）
+    expect(h).toContain('還沒有任何紀錄')
+    expect(h).not.toContain('自由行動')
+    const raw = readFileSync(new URL('../../src/components/media/RecordsTab.vue', import.meta.url), 'utf8')
+    for (const w of ['戰鬥', '場景', '事件', '任務點做完', '委託副本', '自由行動']) expect(raw.slice(raw.indexOf('data-no-record'), raw.indexOf('</Hint>')), w).toContain(w)
   })
 })

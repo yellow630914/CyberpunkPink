@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import Hint from '../Hint.vue'
 import {
   CONTENT_TAGS, CONTENT_TAG_INFO, DESIGNER_DISTRICTS_MAX, DESIGNER_PEOPLE_MAX, DESIGNER_PREFIXES,
   designerErrorBrief, designerNeedsFix, designerPeopleChoices, designerPeopleGroups, designerSettingsProblems, editOutline, startDesign, winnerOf,
@@ -160,11 +161,10 @@ const wholeIssues = computed<string[]>(() => {
 <template>
   <div class="qd" data-design-panel>
     <div class="edh">
-      <b>請 AI 起草一條任務線</b>
+      <b>請 AI 起草一條任務線</b><Hint data-design-how>寫下想要的任務，AI 先寫大綱，你可以改，再寫任務點與報酬。組好的一筆會放進編輯器，是「新增，還沒存」；按「存下來」才寫進世界包。</Hint>
       <span class="grow" />
       <button type="button" class="btn sm" data-design-close @click="ed.designOpen = false">關起來</button>
     </div>
-    <p class="note">寫下想要的任務，AI 先寫大綱，你可以改，再寫任務點與報酬。組好的一筆會放進編輯器，是「新增，還沒存」；按「存下來」才寫進世界包。</p>
 
     <label class="fld"><span class="k">需求</span>
       <textarea v-model="form.request" class="inp" rows="4" data-design-request placeholder="想要什麼樣的任務？" />

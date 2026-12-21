@@ -175,7 +175,7 @@ const customized = (s: ImageSource): boolean => !!s.negative || !!s.sizes || !!s
   <div class="ise" data-image-sources>
     <p class="sgrp">生圖來源・{{ sources.length }}／{{ MAX_IMAGE_SOURCES }}<Hint>金鑰只存在這台機器的瀏覽器，不進存檔、不進匯出。提示詞照原樣送出，不另外加、不另外刪詞。ComfyUI 是你自己機器上的服務，不用金鑰（前面加了驗證的代理才填）。</Hint></p>
 
-    <p v-if="sources.length === 0" class="empty-note" data-img-empty>還沒有生圖來源。沒有來源時，不會自動畫圖，手動排進佇列的工作會失敗並說明原因；遊戲照樣玩得下去。</p>
+    <p v-if="sources.length === 0" class="empty-note" data-img-empty>還沒有生圖來源。<Hint>沒有來源時，不會自動畫圖，手動排進佇列的工作會失敗並說明原因；遊戲照樣玩得下去。</Hint></p>
 
     <article v-for="s in sources" :key="s.name" class="card" :data-image-source="s.name">
       <div class="f">

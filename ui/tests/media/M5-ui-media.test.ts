@@ -506,7 +506,9 @@ describe('4 發布', () => {
     const { e, pinia } = await setup()
     const f = footage(e)
     const h = await render(pinia, PublishPane, { refId: f })
-    expect(text(after(h, 'data-keep', 400))).toContain('不用掉任何一次')
+    // 0lk-E：「不用掉任何一次…」收進「?」，畫面只留「留著」
+    expect(text(after(h, 'data-keep', 400))).toContain('留著')
+    expect(text(h)).not.toContain('不用掉任何一次')
     expect(e.social.block(f)).toBeNull()
     expect(tagOf(h, 'data-link="post"')).not.toContain('aria-disabled')
     // 帶進輿論戰：引擎的 scoopSetup 說可以（這件料沒用完、沒有輿論戰在打）就能按
