@@ -8,6 +8,8 @@ import { startPlan } from '../../src/features/quest/start'
 import { actNode, openNode } from '../../src/features/quest/run'
 import { arrive } from '../../src/features/world'
 import { placeOf } from '../../src/features/npcs/model'
+import { npcHint } from '../../src/features/quest/hint'
+import { whereNowView } from '../../src/shell/whereabouts'
 import { segmentOf } from '../../src/core'
 import { closeEvents, commitChanges, packGame } from '../helpers/0cs-pack'
 
@@ -34,6 +36,10 @@ describe('0lm-B-2 沒開的設施裡不站人', () => {
     const step = () => { g.commit({ kind: 'system', action: 't', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'time', minutes: 30 } as never], outcome: { result: 'ok', summary: 't' } } as never); closeEvents(g) }
     for (let i = 0; i < 96 && segmentOf(g.state.time, g.k.timeRules) !== 'noon'; i++) step()
     expect(placeOf(g.k, g.state, 'npc_akari')).toEqual({ district: 'sakuramachi', block: 'b_sakuramachi_senbon' })
+    // 不變式 4394：名冊寫「…的街上」，下一步的時段也把中午寫成街上（不再寫在居酒屋）
+    expect(whereNowView(g.k, g.state, 'npc_akari')?.text).toMatch(/千本通的街上$/)
+    expect(npcHint(g.k, 'npc_akari')).toContain('11:00～15:00 在千本通的街上')
+    expect(npcHint(g.k, 'npc_akari')).not.toMatch(/11:00～15:00 在居酒屋/)
     for (let i = 0; i < 96 && segmentOf(g.state.time, g.k.timeRules) !== 'prime'; i++) step()
     expect(placeOf(g.k, g.state, 'npc_akari')).toEqual({ district: 'sakuramachi', block: 'b_sakuramachi_senbon', facility: 'F1' })
   })
