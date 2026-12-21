@@ -179,12 +179,14 @@ function payClick(p: Pool) {
 
 const checkoutReason = computed(() => lock.value ?? view.value?.closed ?? (!rows.value.length ? '車是空的。' : !okRows.value.length ? [...rowWhys.value.values()][0] ?? null : plan.value?.problems[0] ?? null))
 async function checkout() {
+  // 送出去的行在結帳前記下來：結完之後狀態變了（優惠賣掉了），再問 rowWhys 會把剛買到的那一行當成「不結」留在車裡（r48）
+  const sent = new Set(okRows.value.map(rowKey))
   const r = await e.trade.checkout(props.shopId, cartOfRows(okRows.value))
   const why = failText(r, '結不了帳。')
   if (why) { ui.toast(why, 'warn'); return }
   ui.toast(lastReport(r)?.outcome.summary ?? '結帳完成。')
   // 結掉的行離開車子；這一次不結的行（標了原因的）留在車裡
-  const left = rows.value.filter((x) => rowWhys.value.has(rowKey(x)))
+  const left = rows.value.filter((x) => !sent.has(rowKey(x)))
   rows.value = left
   const f = focus.value
   if (!f || !left.some((x) => x.mode === f.mode && x.item === f.item)) focus.value = null

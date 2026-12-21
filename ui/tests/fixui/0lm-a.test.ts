@@ -45,7 +45,10 @@ describe('0lm-a 2：購物車每一行都寫價錢，只擋有問題的那一行
     expect(shopSrc).toContain('e.trade.checkout(props.shopId, cartOfRows(okRows.value))')
     expect(shopSrc).toContain('data-row-why')
     expect(shopSrc).toContain('rowProblems(rows.value')
-    expect(shopSrc).toMatch(/const left = rows\.value\.filter\(\(x\) => rowWhys\.value\.has\(rowKey\(x\)\)\)/)
+    // r48：送出去的行在結帳前記下（結完後優惠賣掉，再問原因會把剛買到的留在車裡）
+    expect(shopSrc).toContain('const sent = new Set(okRows.value.map(rowKey))')
+    expect(shopSrc.indexOf('const sent = new Set')).toBeLessThan(shopSrc.indexOf('await e.trade.checkout('))
+    expect(shopSrc).toMatch(/const left = rows\.value\.filter\(\(x\) => !sent\.has\(rowKey\(x\)\)\)/)
   })
   it('優惠那一行沒有引擎價時退回優惠卡上的價（不寫「—」）', () => {
     expect(shopSrc).toMatch(/if \(r\.deal\) \{ const d = view\.value\?\.deals\.find\(\(x\) => x\.item === r\.item\); return d \? d\.price \* r\.qty : null \}/)
