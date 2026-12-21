@@ -303,6 +303,22 @@ export function strikeVerb(w: Pick<BattleWeapon, 'traits' | 'range'>): '攻擊' 
   return w.traits.includes('melee') || w.range[1] <= 2 ? '攻擊' : '射擊'
 }
 
+/** strikeVerb 會寫的兩個動詞（0ll-E）。 */
+export const STRIKE_VERBS: readonly string[] = ['攻擊', '射擊']
+
+/**
+ * 紀錄裡「用」後面、目標前面那一段：武器名接動詞（opts.label，沒給照 strikeVerb）。打人與打無人機兩個開頭都用它（0ll-E）。
+ * 武器名本身已經寫了動作就不再接，免得寫成「用定點射擊射擊」「用普通攻擊攻擊」：
+ * 要接的是「攻擊」「射擊」（strikeVerb 的字，或 label 正好是其中一個）而武器名以「攻擊」或「射擊」結尾，或武器名正好以要接的字結尾。
+ * 這時寫成「用定點射擊 阿蓮」。其餘照舊（「用手槍射擊」「用電擊爪攻擊」「用定點射擊掃射」「用普通攻擊監視攻擊」）。
+ * 武器名是敵人構裝的名字（「定點射擊」），或技能的 strike 臨時武器（名字是技能名，例如「要害射擊」）。只管紀錄的字，規則不看。
+ */
+export function strikeWords(w: Pick<BattleWeapon, 'name' | 'traits' | 'range'>, label?: string): string {
+  const verb = label ?? strikeVerb(w)
+  const said = w.name.endsWith(verb) || (STRIKE_VERBS.includes(verb) && STRIKE_VERBS.some((v) => w.name.endsWith(v)))
+  return said ? w.name : `${w.name}${verb}`
+}
+
 /**
  * 一擊的樣子（fx-1；dev/adr/0124）：命中、落空那一拍的 data 多帶的三個鍵。type 是實際打出去的傷害類型（特殊彈換過的照換過的），
  * melee 是武器有 melee 特性，area 是範圍的一擊（AREA_TAG）。只給特效與畫面讀，規則不看。
@@ -737,7 +753,7 @@ export class BattleRun implements BattleView {
       // 這一擊用的是哪個屬性與基本功（武器的；無人機的武器是操作者的操縱）
       attr: w.attr, skill: w.skill,
     }
-    const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? strikeVerb(w)} ${unitTag(target)}：`
+    const head = `${unitTag(attacker)} 用${strikeWords(w, opts.label)} ${unitTag(target)}：`
     // 被護衛改打時，命中、落空那一拍帶 guard（原本的目標；M7-small-1，UI-BATTLE-TOKEN-2 的 UT2-1 (b)）：介面不必照前後兩拍接起來
     const ids = { attacker: attacker.id, target: target.id, weapon: w.class, ...(guarded ? { guard: guarded.id } : {}) }
     // 命中、落空那一拍帶這一擊的樣子（fx-1）：傷害類型、近戰、範圍。特效照它分屬性與動作，規則不看
@@ -1027,7 +1043,7 @@ export class BattleRun implements BattleView {
     const hit = natural === 20 || (natural !== 1 && total >= evade)
     const degree = natural === 1 ? 'fumble' : hit ? 'success' : 'fail'
     const roll: CheckRoll = { dice: '1d20', natural, parts, total, dc: evade, margin: total - evade, degree, verdict: verdictOf(degree, total - evade), attr: w.attr, skill: w.skill }
-    const head = `${unitTag(attacker)} 用${w.name}${opts.label ?? strikeVerb(w)} ${o.name}：`
+    const head = `${unitTag(attacker)} 用${strikeWords(w, opts.label)} ${o.name}：`
     const ids = { attacker: attacker.id, overlay: o.id, weapon: w.class }
     const look = strikeLook(w, opts.type ?? w.type, tags)
     if (!hit) {
