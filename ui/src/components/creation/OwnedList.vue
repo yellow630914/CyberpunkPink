@@ -22,7 +22,7 @@ const picked = computed(() => shown.value.filter((o) => o.from === 'pick'))
 
 <template>
   <div class="owned" data-owned>
-    <p class="h">身上已經有的</p>
+    <p class="h">持有</p>
     <p v-if="!shown.length" class="empty-note">還沒有。</p>
     <template v-if="kit.length">
       <p class="sub">出身白給的</p>

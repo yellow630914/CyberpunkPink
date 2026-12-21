@@ -102,7 +102,7 @@ async function start(): Promise<void> {
       <button v-for="h in SLOT_HOURS" :key="h" type="button" class="btn sm" :class="{ pri: hours === h }" role="radio" :aria-checked="hours === h" data-slot-hours :data-hours="h" @click="hours = h">{{ h }} 小時</button>
     </div>
 
-    <p class="h">想怎麼播（選填）</p>
+    <p class="h">方式（選填）</p>
     <textarea v-model="text" class="inp" rows="2" aria-label="自訂描述" placeholder="例：在天台彈吉他、順便吐槽樓下的店" data-slot-text />
     <div class="cnt" :class="{ over: chars > pv.text_max }" data-slot-count>{{ chars }}／{{ pv.text_max }} 字<span v-if="chars > pv.text_max">（超過的字系統不收）</span></div>
     <p v-if="judged" class="t-fine" data-slot-judged :data-source="judged.source">{{ judged.source === 'ai' ? '照你的描述判出來的標籤與方向（可以改），確認後才開播。' : '這次沒判出來，先放「不選」，可以自己選，確認後才開播。' }}</p>
@@ -122,7 +122,7 @@ async function start(): Promise<void> {
     </div>
 
     <template v-if="lenses.length">
-      <p class="h">用哪個鏡頭開播<Hint title="鏡頭">你選的鏡頭的視角，就是這場直播的視角，也是播完留下的紀錄的視角。只用主角自己的錄影義體開播，是第一人稱直播；監視器（含針孔）與別人的義眼不能開直播。</Hint></p>
+      <p class="h">鏡頭<Hint title="鏡頭">你選的鏡頭的視角，就是這場直播的視角，也是播完留下的紀錄的視角。只用主角自己的錄影義體開播，是第一人稱直播；監視器（含針孔）與別人的義眼不能開直播。</Hint></p>
       <label v-for="l in lenses" :key="l.id" class="lens" :class="{ no: !l.live }" data-lens :data-lens-id="l.id">
         <input type="radio" name="slot-lens" :disabled="!l.live" :checked="camera === l.id || (camera === undefined && pv.camera?.id === l.id)" :aria-label="l.label" @change="camera = l.id">
         <span class="tx"><b>{{ l.label }}</b><small>{{ l.pov_text }}</small></span>

@@ -100,7 +100,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
       <BodyShape />
 
       <section v-if="groups.length" class="panel cut pad" data-passives>
-        <p class="h">身上生效的效果<Hint>照來源分組，列出義體與它帶的怪癖所產生的被動效果。休養中與停用的義體不在這裡。</Hint></p>
+        <p class="h">生效中<Hint>照來源分組，列出義體與它帶的怪癖所產生的被動效果。休養中與停用的義體不在這裡。</Hint></p>
         <div v-for="g in groups" :key="g.source" class="pg" :data-source="g.source">
           <b>{{ g.name }}</b>
           <span v-for="r in g.rows" :key="r.label" class="tag"><small>{{ r.label }}</small> {{ r.lines.join('；') }}</span>

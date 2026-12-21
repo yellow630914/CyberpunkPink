@@ -15,66 +15,66 @@
 
 | 位置 | 目前 | 建議 | 理由 | 測試 | UI.md |
 |---|---|---|---|---|---|
-| `components/BlockPanel.vue:65`（街區右欄頂） | 你在這裡 | 所在／街區 | 對話句，而且底下第一列就是「位置」，重複；右欄其他區塊都是名詞 | 2 | 0 |
-| `components/commission/RunHere.vue:106`（副本中，這一段） | 現在做完的話 | 結算預估／預估結算 | 底下內容是預估評價與歷練點，是結算預覽 | 1 | 0 |
-| `dialogs/ScanDialog.vue:38,46,53`（掃橋） | 身上會被掃到的東西／讀到你身上的／怎麼過 | 可被掃描／掃描結果／過關方式 | 三個都是口語長句；掃橋是內海味很重的場面，標題該短 | 2／1／3 | 0／0／1 |
+| `components/BlockPanel.vue:65`（街區右欄頂） | 你在這裡 | 所在／街區  **【跳過：BlockPanel.vue 另一張單在改】**| 對話句，而且底下第一列就是「位置」，重複；右欄其他區塊都是名詞 | 2 | 0 |
+| `components/commission/RunHere.vue:106`（副本中，這一段） | 現在做完的話 | 結算預估／預估結算  **【已改】**| 底下內容是預估評價與歷練點，是結算預覽 | 1 | 0 |
+| `dialogs/ScanDialog.vue:38,46,53`（掃橋） | 身上會被掃到的東西／讀到你身上的／怎麼過 | 可被掃描／掃描結果／過關方式  **【已改：可被掃描／掃描結果／過關方式】**| 三個都是口語長句；掃橋是內海味很重的場面，標題該短 | 2／1／3 | 0／0／1 |
 
 ### 委託、契約
 
 | 位置 | 目前 | 建議 | 理由 | 測試 | UI.md |
 |---|---|---|---|---|---|
-| `components/commission/TakePanel.vue:159` | 這件事對你的帳 | 帳目／損益 | 口語；內容是勢力、報酬、風險的對照 | 1 | 1 |
-| `components/commission/TakePanel.vue:132` | 怎麼付 | 付款 | 問句當標題 | 3 | 3 |
-| `components/commission/ScoutTab.vue:117` | 誰去 | 人選／出動 | 問句 | 2 | 1 |
-| `components/commission/ScoutTab.vue:82` | 揭開之後，副本長這樣 | 副本預覽／揭開預覽 | 整句話 | 1 | 0 |
-| `components/commission/ScoutTab.vue:96` | 選一種手段・對 DC… | 手段・DC… | 指令句；踩點的「手段」已是常用詞 | 1 | 0 |
-| `components/commission/StageDialog.vue:154` | ① 這一段走哪一面 | ① 選面 | 問句，且步驟條已經用「選面」 | 1 | 0 |
-| `dialogs/contract/HolderPanel.vue:88`（路徑 `components/contract/HolderPanel.vue`） | 現在能對〇〇做的事 | 指令／可下的指令 | 最長最口語的一條；同一張卡的另一半叫「指令佇列」，名字對得上 | 1 | 1 |
-| `dialogs/ContractDialog.vue:23,24` 頁簽 | 你身上的契約／你是持約人 | 被約／持約（或「受約」「持約」） | 兩個都是句子；視窗標題已經是「契約」，頁簽只要點出你站哪一邊 | 2／5 | 0 |
+| `components/commission/TakePanel.vue:159` | 這件事對你的帳 | 帳目／損益  **【已改】**| 口語；內容是勢力、報酬、風險的對照 | 1 | 1 |
+| `components/commission/TakePanel.vue:132` | 怎麼付 | 付款  **【已改】**| 問句當標題 | 3 | 3 |
+| `components/commission/ScoutTab.vue:117` | 誰去 | 人選／出動  **【已改】**| 問句 | 2 | 1 |
+| `components/commission/ScoutTab.vue:82` | 揭開之後，副本長這樣 | 副本預覽／揭開預覽  **【已改】**| 整句話 | 1 | 0 |
+| `components/commission/ScoutTab.vue:96` | 選一種手段・對 DC… | 手段・DC…  **【已改】**| 指令句；踩點的「手段」已是常用詞 | 1 | 0 |
+| `components/commission/StageDialog.vue:154` | ① 這一段走哪一面 | ① 選面  **【已改】**| 問句，且步驟條已經用「選面」 | 1 | 0 |
+| `dialogs/contract/HolderPanel.vue:88`（路徑 `components/contract/HolderPanel.vue`） | 現在能對〇〇做的事 | 指令／可下的指令  **【已改】**| 最長最口語的一條；同一張卡的另一半叫「指令佇列」，名字對得上 | 1 | 1 |
+| `dialogs/ContractDialog.vue:23,24` 頁簽 | 你身上的契約／你是持約人 | 被約／持約（或「受約」「持約」）  **【已改：依使用者指定改為「契約」／「持約」】**| 兩個都是句子；視窗標題已經是「契約」，頁簽只要點出你站哪一邊 | 2／5 | 0 |
 
 ### 角色、身體、背包周邊
 
 | 位置 | 目前 | 建議 | 理由 | 測試 | UI.md |
 |---|---|---|---|---|---|
-| `dialogs/character/BodyTab.vue:103` | 身上生效的效果 | 生效中／狀態 | 「身上…的…」；內容是狀態列表 | 1 | 1 |
-| `components/scene/MountList.vue:16` | 掛在身上的東西 | 掛載 | 口語；對應的旁邊標籤已經是「掛著」「鏡頭」 | 3 | 0 |
-| `components/creation/OwnedList.vue:25` | 身上已經有的 | 持有／現有 | 建角第 6、9 步 | 9 | 1 |
-| `components/PendingParts.vue:34` | 等著交貨 | 待交／待交貨 | 口語動詞句；組裝／委託台共用 | 4 | 0 |
+| `dialogs/character/BodyTab.vue:103` | 身上生效的效果 | 生效中／狀態  **【已改】**| 「身上…的…」；內容是狀態列表 | 1 | 1 |
+| `components/scene/MountList.vue:16` | 掛在身上的東西 | 掛載  **【已改】**| 口語；對應的旁邊標籤已經是「掛著」「鏡頭」 | 3 | 0 |
+| `components/creation/OwnedList.vue:25` | 身上已經有的 | 持有／現有  **【已改】**| 建角第 6、9 步 | 9 | 1 |
+| `components/PendingParts.vue:34` | 等著交貨 | 待交／待交貨  **【已改】**| 口語動詞句；組裝／委託台共用 | 4 | 0 |
 
 ### 人脈、社群、媒體
 
 | 位置 | 目前 | 建議 | 理由 | 測試 | UI.md |
 |---|---|---|---|---|---|
-| `dialogs/SocialDialog.vue:86` | 城裡在傳你的事 | 風聲／傳聞 | 一整句；賽博龐克常用「風聲」 | 3 | 1 |
-| `dialogs/SocialDialog.vue:74` 頁簽 | 我的貼文 | 發文／自己的貼文 | 「我的〇」；使用者已點名這種寫法 | 2 | 2 |
-| `components/PartWindow.vue:52` | 勢力的窗口 | 勢力窗口 | 多一個「的」；使用者在別張單說要讓它獨立成頁簽，改頁簽時順便定名 | 2 | 0 |
-| `dialogs/RelationsDialog.vue`／`TalkDialog.vue:204` | 共同記憶 | （保留） | 見第四節 | | |
-| `dialogs/TalkDialog.vue:197,319` 視窗標題 | 和〇〇說話／和 NPC 說話 | 交談・〇〇／交談 | 「說話」像旁白；fallback「NPC」是跳出世界的詞，玩家看不該有 | 9（含內文）／2 | 5／2 |
+| `dialogs/SocialDialog.vue:86` | 城裡在傳你的事 | 風聲／傳聞  **【已改】**| 一整句；賽博龐克常用「風聲」 | 3 | 1 |
+| `dialogs/SocialDialog.vue:74` 頁簽 | 我的貼文 | 發文／自己的貼文  **【已改】**| 「我的〇」；使用者已點名這種寫法 | 2 | 2 |
+| `components/PartWindow.vue:52` | 勢力的窗口 | 勢力窗口  **【跳過：PartWindow.vue 另一張單在改】**| 多一個「的」；使用者在別張單說要讓它獨立成頁簽，改頁簽時順便定名 | 2 | 0 |
+| `dialogs/RelationsDialog.vue`／`TalkDialog.vue:204` | 共同記憶 | （保留）  **（保留，無動作）**| 見第四節 | | |
+| `dialogs/TalkDialog.vue:197,319` 視窗標題 | 和〇〇說話／和 NPC 說話 | 交談・〇〇／交談  **【已改：標題「交談・〇〇」、DIALOG_TITLES「交談」】**| 「說話」像旁白；fallback「NPC」是跳出世界的詞，玩家看不該有 | 9（含內文）／2 | 5／2 |
 
 ### 輿論戰、戰鬥、場景的空狀態與結語
 
 | 位置 | 目前 | 建議 | 理由 | 測試 | UI.md |
 |---|---|---|---|---|---|
-| `components/combat/BattleBoard.vue:89` | 先建好角色再來 | 還沒有角色 | 口語叮嚀；其他空狀態用名詞性陳述 | 1 | 0 |
-| `components/combat/BattleBoard.vue:99` | 現在沒有進行中的戰鬥 | 沒有戰鬥 | 太長 | 1 | 0 |
-| `components/combat/DefeatPanel.vue:81` | 要看戰敗事件嗎？ | 戰敗事件 | 問句，按鈕本身已經說明可看可略過 | 1 | 0 |
-| `components/combat/DefeatPanel.vue:96` | 別的辦法 | 其他出路 | 口語 | 2 | 0 |
-| `components/opinion/OpLost.vue:16` | 這一場沒有贏下來 | 輿論戰失利／落敗 | 口語，且「這一場」 | 1 | 0 |
-| `components/scene/SceneDebrief.vue:27` | 這一場結束了：〇〇 | 收場・〇〇 | 口語＋冒號句 | 4 | 0 |
-| `components/opinion/SelfStart.vue:65` | 自己發起一場輿論戰 | 發起輿論戰 | 太長 | 2 | 0 |
-| `components/opinion/PrepPanel.vue:77,88,95` | 誰坐編輯台／開場會是什麼／帶哪些料 | 編輯台／開場／帶料（或「牌庫」） | 三個都是問句 | 2／1／1 | 1／1／1 |
+| `components/combat/BattleBoard.vue:89` | 先建好角色再來 | 還沒有角色  **【已改】**| 口語叮嚀；其他空狀態用名詞性陳述 | 1 | 0 |
+| `components/combat/BattleBoard.vue:99` | 現在沒有進行中的戰鬥 | 沒有戰鬥  **【已改】**| 太長 | 1 | 0 |
+| `components/combat/DefeatPanel.vue:81` | 要看戰敗事件嗎？ | 戰敗事件  **【已改】**| 問句，按鈕本身已經說明可看可略過 | 1 | 0 |
+| `components/combat/DefeatPanel.vue:96` | 別的辦法 | 其他出路  **【已改】**| 口語 | 2 | 0 |
+| `components/opinion/OpLost.vue:16` | 這一場沒有贏下來 | 輿論戰失利／落敗  **【已改】**| 口語，且「這一場」 | 1 | 0 |
+| `components/scene/SceneDebrief.vue:27` | 這一場結束了：〇〇 | 收場・〇〇  **【已改】**| 口語＋冒號句 | 4 | 0 |
+| `components/opinion/SelfStart.vue:65` | 自己發起一場輿論戰 | 發起輿論戰  **【已改】**| 太長 | 2 | 0 |
+| `components/opinion/PrepPanel.vue:77,88,95` | 誰坐編輯台／開場會是什麼／帶哪些料 | 編輯台／開場／帶料（或「牌庫」）  **【已改：編輯台／開場／帶料（旁邊都有 ?）】**| 三個都是問句 | 2／1／1 | 1／1／1 |
 
 ### 其他
 
 | 位置 | 目前 | 建議 | 理由 | 測試 | UI.md |
 |---|---|---|---|---|---|
-| `components/live/SlotForm.vue:125`、`LiveGo.vue:78` | 用哪個鏡頭開播 | 鏡頭 | 問句；Hint 標題已經叫「鏡頭」 | 2 | 0 |
-| `components/live/SlotForm.vue:105` | 想怎麼播（選填） | 方式（選填）／風格（選填） | 問句 | 1 | 0 |
-| `components/live/LiveGo.vue:63` | 這一場的目標・開播時就定好 | 直播目標 | 整句；Hint 標題已經是「直播目標」 | 見 `LiveGoals` | 0 |
-| `components/live/LiveGoals.vue:69` | 開播時就定好 | 直播目標 | 同上，兩處用同一個名字最清楚 | 同上 | 0 |
-| `components/abilities/OutOfFight.vue:40` | 戰鬥外的準備 | 備戰 | 長；Hint 標題已經是「預備與姿態」 | 1 | 0 |
-| `components/garage/ChangePanel.vue:37` | 放在哪 | 存放 | 問句 | 2 | 2 |
-| `components/BlockPanel.vue:65` 以外的「這裡」類 | （見第三節） | | | | |
+| `components/live/SlotForm.vue:125`、`LiveGo.vue:78` | 用哪個鏡頭開播 | 鏡頭  **【已改】**| 問句；Hint 標題已經叫「鏡頭」 | 2 | 0 |
+| `components/live/SlotForm.vue:105` | 想怎麼播（選填） | 方式（選填）／風格（選填）  **【已改】**| 問句 | 1 | 0 |
+| `components/live/LiveGo.vue:63` | 這一場的目標・開播時就定好 | 直播目標  **【已改】**| 整句；Hint 標題已經是「直播目標」 | 見 `LiveGoals` | 0 |
+| `components/live/LiveGoals.vue:69` | 開播時就定好 | 直播目標  **【已改】**| 同上，兩處用同一個名字最清楚 | 同上 | 0 |
+| `components/abilities/OutOfFight.vue:40` | 戰鬥外的準備 | 備戰  **【已改】**| 長；Hint 標題已經是「預備與姿態」 | 1 | 0 |
+| `components/garage/ChangePanel.vue:37` | 放在哪 | 存放  **【已改】**| 問句 | 2 | 2 |
+| `components/BlockPanel.vue:65` 以外的「這裡」類 | （見第三節） |  **（無動作）**| | | |
 
 ## 三、可改可不改
 

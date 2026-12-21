@@ -85,7 +85,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
     </div>
 
     <section v-if="page === 'events'" class="panel cut pad mt" data-page="events">
-      <p class="h">現在能對{{ v.name }}做的事<Hint>可選的種類，依{{ he }}的狀態、親密度與紙上勾選的種類決定。選了之後會發出觸發點，由導演挑選事件；結果與數值的變化由事件決定，不是在這裡直接調整。親密度太低，或選了紙上劃掉的種類時，{{ he }}可能抗命。同一個人、同一種事，一天只能做一次。</Hint></p>
+      <p class="h">指令<Hint>可選的種類，依{{ he }}的狀態、親密度與紙上勾選的種類決定。選了之後會發出觸發點，由導演挑選事件；結果與數值的變化由事件決定，不是在這裡直接調整。親密度太低，或選了紙上劃掉的種類時，{{ he }}可能抗命。同一個人、同一種事，一天只能做一次。</Hint></p>
       <div class="grid2">
         <div v-for="e in events" :key="e.kind" class="lrow ev" :class="{ 'is-unavailable': !e.available }" :data-event="e.kind" :data-available="e.available">
           <span class="grow">

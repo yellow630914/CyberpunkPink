@@ -79,7 +79,7 @@ async function buy() {
     </section>
 
     <section class="panel cut pad stack">
-      <p class="h">揭開之後，副本長這樣</p>
+      <p class="h">副本預覽</p>
       <div class="track"><span v-for="s in sv.brief.rows" :key="s.n" class="node" :class="{ key: s.last }">{{ s.last ? '★ ' : '' }}第 {{ s.n }} 階段：<template v-if="s.known && s.faces">{{ s.faces.map(f => FACE_LABEL[f as FaceId] ?? f).join('、') }}</template><template v-else>？</template></span></div>
       <div v-if="sv.last" class="roll mono" data-last>
         上一次：{{ methodName(sv.last.method) }}（{{ skillName(sv.last.skill) }}）　1d20 {{ sv.last.natural }} → 合計 {{ sv.last.total }}，對 {{ sv.last.dc }}：{{ DEGREE[sv.last.degree] ?? sv.last.degree }}。
@@ -93,7 +93,7 @@ async function buy() {
 
     <aside class="stack">
       <section class="panel cut pad">
-        <p class="h">選一種手段・對 {{ sv.next_dc }}</p>
+        <p class="h">手段・對 {{ sv.next_dc }}</p>
         <div class="row-list">
           <button v-for="m in sv.methods" :key="m.id" type="button" class="lrow" :class="{ on: means === m.id, 'is-unavailable': !!m.block }" :aria-disabled="!!m.block || undefined" :data-method="m.id" @click="m.block ? ui.toast(m.block, 'warn') : (means = m.id)">
             <span class="grow"><b>{{ m.name }}</b><small>{{ m.skills.map(skillName).join('或') }}・{{ m.cats.map(c => CAT_NAME[c]).join('、') }}</small><small v-if="m.block" class="warn-t">{{ m.block }}</small></span>
@@ -114,7 +114,7 @@ async function buy() {
         </div>
         <div class="go"><ReasonButton :reason="buyReason" data-buy @go="buy">買下去</ReasonButton></div>
       </section>
-      <section class="panel cut pad"><p class="h">誰去</p><p class="t-fine">自己去：{{ span }}。派名冊的人去踩點：{{ sv.locked.find(l => l.id === 'dispatch')?.block ?? '到名冊上派人去盯梢，週一帶回來。' }}</p></section>
+      <section class="panel cut pad"><p class="h">人選</p><p class="t-fine">自己去：{{ span }}。派名冊的人去踩點：{{ sv.locked.find(l => l.id === 'dispatch')?.block ?? '到名冊上派人去盯梢，週一帶回來。' }}</p></section>
     </aside>
   </div>
 </template>

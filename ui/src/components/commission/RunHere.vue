@@ -103,7 +103,7 @@ const pct = (c: number | null): string => (c === null ? '' : `約 ${Math.round(c
     </section>
 
     <section class="panel cut pad" data-close-forecast>
-      <p class="h">現在做完的話</p>
+      <p class="h">結算預估</p>
       <p class="t-fine" data-close-rating>預估評價 {{ v.close.rating }}，歷練點 {{ v.close.xp }}。</p>
       <ul v-if="ratingParts.length" class="t-fine parts" data-rating-parts><li v-for="r in ratingParts" :key="r.key" :data-part="r.key" :class="r.value < 0 ? 'minus' : 'plus'">{{ r.label }} {{ r.text }}</li></ul>
       <p v-if="netFallout" class="t-fine" data-net-fallout>路線的後果：{{ netFallout }}</p>

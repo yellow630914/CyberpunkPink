@@ -151,7 +151,7 @@ const showMap = computed(() => !!sheet.value && v.value?.step === 'branch')
 
       <!-- ① 選面 -->
       <template v-if="v.step === 'face'">
-        <p class="h">① 這一段走哪一面<Hint>每一面的玩法各不相同：現實在街區地圖上走動，內海潛進網內，輿論打一場輿論戰。這一段沒開放的面會變淡。選了就不能換。</Hint></p>
+        <p class="h">① 選面<Hint>每一面的玩法各不相同：現實在街區地圖上走動，內海潛進網內，輿論打一場輿論戰。這一段沒開放的面會變淡。選了就不能換。</Hint></p>
         <div class="faces3" data-faces>
           <button v-for="f in v.faces" :key="f.face" type="button" class="facec" :class="{ on: f.chosen, off: !f.open || !!f.block, closed: !f.open, locked: !!f.locked }" :aria-disabled="(!!f.block && !f.chosen) || undefined" :data-face="f.face" :data-locked="f.locked ? '1' : undefined" @click="f.block ? ui.toast(f.block, 'warn') : chooseFace(f.face)">
             <span class="fc" :class="FACE_CLASS[f.face]">{{ FACE_ICON[f.face] }}</span>

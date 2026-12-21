@@ -78,7 +78,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
         <LogLiveText v-if="storyId && v?.step !== 'playing'" :report-id="storyId" show-text live-only class="story" data-defeat-live />
 
         <section v-if="asking(v)" class="da-ask" data-defeat-ask>
-          <b class="h">要看戰敗事件嗎？</b>
+          <b class="h">戰敗事件</b>
           <div class="bt-btns">
             <ReasonButton v-for="c in groups.ask" :key="c.id" :reason="c.why" :pri="c.id === 'watch'" :data-defeat-choice="c.id" @go="c.id === 'watch' ? watchIt() : skipIt()">{{ c.name }}</ReasonButton>
           </div>
@@ -93,7 +93,7 @@ function acceptIt(): void { if (say(engine.defeatFlow.accept())) emit('leave') }
         <SceneGate />
 
         <section v-if="groups.extra.length" class="da-extra" data-defeat-extra>
-          <b class="h">別的辦法</b>
+          <b class="h">其他出路</b>
           <div class="extras">
             <div v-for="c in groups.extra" :key="c.id" class="extra" :class="{ 'is-unavailable': !c.can }" :data-defeat-option="c.id">
               <b>{{ c.name }}</b>

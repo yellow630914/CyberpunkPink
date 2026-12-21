@@ -194,7 +194,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 </script>
 
 <template>
-  <Dialog v-if="npc" :entry-id="entryId" :stacked="stacked" :title="`和${npc.name}說話`" :sub="e.placeName(e.state.location)" size="xl">
+  <Dialog v-if="npc" :entry-id="entryId" :stacked="stacked" :title="`交談・${npc.name}`" :sub="e.placeName(e.state.location)" size="xl">
     <div class="talk-grid" data-talk>
       <aside class="panel cut pad who">
         <PortraitFrame :subject="{ kind: 'npc', id: npcId }" :name="npc.name" small class="por" />
@@ -232,7 +232,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
       </aside>
 
       <section class="panel cut talkp">
-        <div class="hd"><b>和{{ npc.name }}說話</b></div>
+        <div class="hd"><b>交談・{{ npc.name }}</b></div>
         <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和對方互動過。</div></div>
         <div class="dock">
           <div v-if="pane === 'talk'" class="menu" data-menu>
@@ -316,7 +316,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
       </aside>
     </div>
   </Dialog>
-  <Dialog v-else :entry-id="entryId" :stacked="stacked" title="和 NPC 說話" size="md"><div class="empty-note pad">查不到這個人。</div></Dialog>
+  <Dialog v-else :entry-id="entryId" :stacked="stacked" title="交談" size="md"><div class="empty-note pad">查不到這個人。</div></Dialog>
 </template>
 
 <style scoped>

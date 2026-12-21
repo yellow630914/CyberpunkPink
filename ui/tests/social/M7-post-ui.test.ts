@@ -206,12 +206,12 @@ describe('2 社群對話框：打碼與後果', () => {
 
 // ===================================================================================================================
 describe('3 閒話在畫面上', () => {
-  it('社群對話框的抬頭：「城裡在傳你的事」列傳到這裡、關於你的閒話；沒有就不列', async () => {
+  it('社群對話框的抬頭：「風聲」列傳到這裡、關於你的閒話；沒有就不列', async () => {
     const { e, pinia } = setup()
     expect(await render(pinia, SocialDialog)).not.toContain('data-buzz-pc')
     addBuzz(e, { about: { pc: true, people: [], factions: [] }, text: '有人在傳你的事。' })
     const h = await render(pinia, SocialDialog)
-    expect(text(h)).toContain('城裡在傳你的事')
+    expect(text(h)).toContain('風聲')
     expect(all(h, 'data-buzz-pc')).toEqual(['有人在傳你的事。'])
   })
 

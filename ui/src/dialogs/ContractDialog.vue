@@ -20,8 +20,8 @@ const bound = computed(() => eng.contract.bound())
 const held = computed(() => eng.contract.held())
 const side = ref<'bound' | 'held'>(props.side === 'held' || props.side === 'bound' ? props.side : props.npcId ? 'held' : bound.value ? 'bound' : held.value.length ? 'held' : 'bound')
 const sides = computed(() => [
-  ...(bound.value ? [{ id: 'bound', label: '你身上的契約' }] : []),
-  ...(held.value.length ? [{ id: 'held', label: '你是持約人' }] : []),
+  ...(bound.value ? [{ id: 'bound', label: '契約' }] : []),
+  ...(held.value.length ? [{ id: 'held', label: '持約' }] : []),
 ])
 const npc = ref<string | null>(props.npcId ?? null)
 const current = computed(() => (npc.value && held.value.some((h) => h.id === npc.value) ? npc.value : held.value[0]?.id ?? null))

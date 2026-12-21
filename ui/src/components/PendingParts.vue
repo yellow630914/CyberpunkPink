@@ -31,7 +31,7 @@ async function byRules(id: string) {
 
 <template>
   <section class="pend" data-pending-box>
-    <p class="h">等著交貨<Hint title="等著交貨">拿到的未登錄零件先排在這裡：框架（類型、材質、等級、牌子、屬性、怪癖）已經定了，只差名字、說明與怪癖那一句。用報酬與窗口換來的零件，會在下一步自動交貨；訂做的零件要等天數滿了，並且人在同人社團的委託台，才能取貨。</Hint></p>
+    <p class="h">待交貨<Hint title="等著交貨">拿到的未登錄零件先排在這裡：框架（類型、材質、等級、牌子、屬性、怪癖）已經定了，只差名字、說明與怪癖那一句。用報酬與窗口換來的零件，會在下一步自動交貨；訂做的零件要等天數滿了，並且人在同人社團的委託台，才能取貨。</Hint></p>
     <p v-if="!rows.length" class="empty-note" data-pending-empty>沒有等著交貨的零件。</p>
     <div v-for="r in rows" :key="r.id" class="prow" :data-pending="r.id" :data-source="r.source">
       <span class="grow">

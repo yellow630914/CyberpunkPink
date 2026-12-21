@@ -86,7 +86,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
 <template>
   <div class="bt-wrap" :data-layer="isNet ? 'net' : 'meat'">
     <section v-if="!engine.hasCharacter" class="panel cut bt-end" data-nochar>
-      <h3>先建好角色再來</h3>
+      <h3>還沒有角色</h3>
       <p>戰鬥要有隊伍：先開新局、把主角建好。</p>
       <div class="bt-btns"><button type="button" class="btn pri" @click="router.push('/newgame')">去建角</button></div>
     </section>
@@ -96,7 +96,7 @@ watch(noBattle, (now, before) => { if (now && before === false) leave() })
     <SpoilsPanel v-else-if="!engine.inBattle && afterBattle.spoils.value" :spoils="afterBattle.spoils.value" :place="engine.battlePlace()" @leave="leave" />
 
     <section v-else-if="noBattle" class="panel cut bt-end" data-nobattle>
-      <h3>現在沒有進行中的戰鬥</h3>
+      <h3>沒有戰鬥</h3>
       <p>戰鬥由系統開：{{ props.fallback ? '從地點、委託或街上遇到的事走進來。' : '潛入子網遇上敵人，或接了網內的委託，才會開打。' }}</p>
       <div class="bt-btns"><button type="button" class="btn pri" data-back @click="leave">回去</button></div>
     </section>
