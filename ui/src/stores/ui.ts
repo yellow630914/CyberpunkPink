@@ -66,16 +66,20 @@ export const useUi = defineStore('ui', () => {
     if (id === undefined) stack.value.pop()
     else stack.value = stack.value.filter(d => d.id !== id)
   }
+  /** 還有事沒做完、先不要自動關的對話框（商店車裡還有沒結的；4403）：視窗自己在送出前設，關掉就沒有作用 */
+  const held = new Set<number>()
+  function hold(id: number, on: boolean) { if (on) held.add(id); else held.delete(id) }
   /**
    * 做完寫了日誌就關（0be）：這一步提交的報告（引擎的 feed）日誌看得到、而且最上面那個對話框的規則（lib/closeOnLog.ts）說要關，就關掉，
-   * 往下一層看，直到碰到不關的為止。canClose 回 false 的（這一步提交之前就開著、或剛被這一步自己打開的）不動。失敗沒有報告，視窗留著。
+   * 往下一層看，直到碰到不關的為止；指南（只能按它的按鈕關）留著、不擋底下的（4403）。hold 留住的不關。canClose 回 false 的（這一步提交之前就開著、或剛被這一步自己打開的）不動。失敗沒有報告，視窗留著。
    * 回傳關掉的對話框 id。
    */
   function closeOnLog(reports: ReadonlyArray<{ action?: string }>, canClose: (id: number) => boolean = () => true): number[] {
     const out: number[] = []
     for (let i = stack.value.length - 1; i >= 0; i--) {
       const d = stack.value[i]!
-      if (!canClose(d.id) || !closesOnLog(d.name, reports)) break
+      if (d.name === 'guide') continue
+      if (held.has(d.id) || !canClose(d.id) || !closesOnLog(d.name, reports)) break
       out.push(d.id)
     }
     if (out.length > 0) stack.value = stack.value.filter((d) => !out.includes(d.id))
@@ -89,7 +93,8 @@ export const useUi = defineStore('ui', () => {
     const out: number[] = []
     for (let i = stack.value.length - 1; i >= 0; i--) {
       const d = stack.value[i]!
-      if (!canClose(d.id) || !closesOnWait(d.name, action)) break
+      if (d.name === 'guide') continue
+      if (held.has(d.id) || !canClose(d.id) || !closesOnWait(d.name, action)) break
       out.push(d.id)
     }
     if (out.length > 0) stack.value = stack.value.filter((d) => !out.includes(d.id))
@@ -102,5 +107,5 @@ export const useUi = defineStore('ui', () => {
     toasts.value.push({ id, text, kind })
     setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id) }, 2600)
   }
-  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
+  return { stack, top, toasts, open, openRoot, close, closeAll, closeOnLog, closeOnWait, hold, toast, menuOpen, layers, addLayer, homeOpen, homeKick, recap, mover, setMover, pendingLater, eventResult }
 })

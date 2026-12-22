@@ -366,6 +366,13 @@ export function walkToApproach(p: Pick<NearbyPerson, 'approach'>, walk: (to: [nu
 export function useLabel(name: string, inRoom: boolean): string {
   return inRoom && name.startsWith('進店：') ? `買賣：${name.slice('進店：'.length)}` : name
 }
+/** 卡片上的任務鈕（4407）：引擎給的話題裡是任務線的那些；開頭那一種引擎只寫「談那件事」，補上任務名 */
+export function questTopics(p: { topics?: ReadonlyArray<{ id: string; label: string }> }, titleOf: (quest: string) => string): Array<{ quest: string; name: string }> {
+  return (p.topics ?? []).filter((t) => t.id.startsWith(TOPIC_PREFIX)).map((t) => {
+    const quest = t.id.slice(TOPIC_PREFIX.length)
+    return { quest, name: t.label.startsWith('任務：') ? t.label : `任務：${titleOf(quest)}` }
+  })
+}
 /** 人的格子動作還沒有畫面時的一句話 */
 export const NO_PERSON_SCREEN = '這件事還沒有畫面。'
 export type UseOutcome = { status: string; reason?: string | null }

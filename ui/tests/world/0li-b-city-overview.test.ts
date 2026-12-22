@@ -25,7 +25,7 @@ const graph = {
   ],
 }
 const POS: Record<string, { x: number | null; y: number | null }> = { d_a: { x: 400, y: 300 }, d_b: { x: 900, y: 700 }, d_u: { x: null, y: null } }
-const base = (over: Partial<OverviewInput> = {}): OverviewInput => ({ graph, position: (d) => POS[d]!, hereDistrict: 'd_a', homeDistrict: 'd_b', quests: [], jobs: [], leads: [], ...over })
+const base = (over: Partial<OverviewInput> = {}): OverviewInput => ({ graph, position: (d) => POS[d]!, hereDistrict: 'd_a', homeDistrict: 'd_b', quests: [], leads: [], ...over })
 const kinds = (v: ReturnType<typeof overviewDistricts>, id: string) => v.find(d => d.id === id)!.marks.map(m => m.kind)
 
 describe('0li-B lib/cityOverview：把引擎的資料對到區', () => {
@@ -47,14 +47,12 @@ describe('0li-B lib/cityOverview：把引擎的資料對到區', () => {
     expect(v.find(d => d.id === 'd_u')!.marks.find(m => m.kind === 'quest')!.names).toEqual(['區線', '地點線'])
     expect(v.find(d => d.id === 'd_b')!.marks.find(m => m.kind === 'quest')!.names).toEqual(['回家線'])
   })
-  it('進行中的委託：有寫街區標街區的區，沒寫街區用 district；線索標它的 district，沒寫區的不標', () => {
+  it('委託不標（不變式 4404）；線索標它的 district，沒寫區的不標', () => {
     const v = overviewDistricts(base({
-      jobs: [{ title: '送貨', commission: { block: 'b_b', district: 'd_a' } }, { title: '偷拍', commission: { district: 'd_u' } }, { title: '無處', commission: {} }],
       leads: [{ hint: '有人在找貨', district: 'd_b' }, { hint: '傳聞', district: null }],
     }))
-    expect(v.find(d => d.id === 'd_b')!.marks.map(m => [m.kind, m.names])).toEqual([['home', []], ['quest', ['送貨']], ['lead', ['有人在找貨']]])
-    expect(v.find(d => d.id === 'd_u')!.marks.find(m => m.kind === 'quest')!.names).toEqual(['偷拍'])
-    expect(v.find(d => d.id === 'd_a')!.marks.some(m => m.kind === 'quest')).toBe(false)
+    expect(v.find(d => d.id === 'd_b')!.marks.map(m => [m.kind, m.names])).toEqual([['home', []], ['lead', ['有人在找貨']]])
+    expect(v.some(d => d.marks.some(m => m.kind === 'quest'))).toBe(false)
   })
 })
 

@@ -94,6 +94,18 @@ describe('任務日誌的下一步帶路（0ih 項 1）', () => {
     const n3 = (q.next ?? []).find((n) => n.node === '3')
     expect(n3?.where).toEqual({ kind: 'home', id: 'main', name: '回家' })
   })
+
+  it('不變式 4400：只差星期的任務點也列進「下一步」，說明寫要的那一天（櫻町的開場做完練團室之後）', () => {
+    const g = game()
+    g.newGame({ seed: 7 })
+    const s = readStore(g.state)
+    s.active.org_sakura = { since: 0, via: 'test', nodes: { '1': 'done', '2': 'done' }, picks: {}, clocks: {}, picked: {} }
+    g.state.flags['story:org_sakura_chihaya'] = true
+    g.state.flags['story:org_sakura_akari'] = true
+    g.commit({ kind: 'gig', action: 'quest.act', location: structuredClone(g.state.location), party: [], timeline: [], changes: [storeChange(s)], outcome: { result: 'x', summary: '（測試）' } } as never)
+    const q = questLog(g.k, g.state).flatMap((x) => x.quests).find((x) => x.id === 'org_sakura')!
+    expect(q.next?.[0]).toMatchObject({ node: '3', why: '要在週日' })
+  })
 })
 
 describe('醫療包的剩餘次數（0ih 項 6）', () => {

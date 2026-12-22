@@ -3,7 +3,7 @@
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
 import type { ActorId, BattleEntryOpts, Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { battleEntrants, gridHere, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import { battleEntrants, gridHere, instanceDef, isFacilityMapKind, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome, TextIf } from './convert'
 import { convertExtra, convertOutcome, convertRequires, convertTextIf, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -171,6 +171,20 @@ const npcNear = (k: Kernel, state: GameState, npc: string): boolean => {
   const kinds = k.conditions.kinds()
   const kind = kinds.includes('npc_near') ? 'npc_near' : kinds.includes('npc_here') ? 'npc_here' : null
   return kind !== null && k.conditions.test({ kind, npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
+}
+
+/** 現在開著的格子地圖的種類；沒有開著格子地圖是 null（讀存檔、沒有版面的局）。地圖沒寫 kind 是空字串。 */
+export function currentMapKind(k: Kernel, state: GameState): string | null {
+  const at = state.maps?.at
+  if (!at) return null
+  const inst = state.maps.instances[at.map]
+  if (!inst) return null
+  try { return instanceDef(k, inst).kind ?? '' } catch { return null }
+}
+
+/** 人現在就在這一間店裡面（設施的小地圖；站在門口不算）。 */
+export function insideFacility(k: Kernel, state: GameState, block: string, marker: string): boolean {
+  return state.location.block === block && state.location.facility === marker && isFacilityMapKind(currentMapKind(k, state))
 }
 
 /**

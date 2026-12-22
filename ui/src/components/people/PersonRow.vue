@@ -6,7 +6,8 @@ import PortraitAvatar from '../image/PortraitAvatar.vue'
 import { avatarSubject } from '../../lib/avatarView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, personTag, usePerson, useLabel, walkToApproach } from '../../lib/peopleView'
+import { failText } from '../../lib/lifeView'
+import { HERE_USE, NO_PERSON_SCREEN, approachTarget, factionOf, identityOf, personTag, questTopics, usePerson, useLabel, walkToApproach } from '../../lib/peopleView'
 
 /**
  * 附近的人的一列（NearbyPeople 與地圖上「這一格的人」共用；dev/work/M6-people-ui.md 第 2 項）。
@@ -32,6 +33,12 @@ function approach() {
   const r = walkToApproach(props.p, (to) => e.world.walk(to))
   if (!r.ok) ui.toast(r.reason ?? '現在走不過去。', 'warn')
 }
+/** 掛在這個人身上的任務（引擎的 topics）：和對話選單的「談」同一條路（e.quest.talk）；開頭那一種引擎只寫「談那件事」，這裡補上任務名 */
+const quests = computed(() => questTopics(props.p, e.quest.titleOf))
+async function talkQuest(quest: string) {
+  const why = failText(await e.quest.talk(quest), '現在談不了這件事。')
+  if (why) ui.toast(why, 'warn')
+}
 async function doUse(id: string) {
   const why = await usePerson({ net: e.net, colony: e.colony, here: { use: hereUse ?? (async () => ({ status: 'refused', reason: NO_PERSON_SCREEN })) } }, props.p, id)
   if (why) ui.toast(why, 'warn')
@@ -54,6 +61,7 @@ async function doUse(id: string) {
           <button type="button" class="hot" data-talk @click="ui.openRoot('talk', { npcId: p.id })">談</button>
           <button v-if="p.known" type="button" data-relations @click="ui.openRoot('relations', { npcId: p.id })">關係</button>
         </template>
+        <button v-for="t in quests" :key="`q:${t.quest}`" type="button" :data-person-quest="t.quest" @click="talkQuest(t.quest)">{{ t.name }}</button>
         <ReasonButton v-for="u in p.uses" :key="u.id" sm :reason="u.block" :data-person-use="u.id" @go="doUse(u.id)">{{ useLabel(u.name, inRoom) }}</ReasonButton>
       </div>
     </div>

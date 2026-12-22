@@ -313,6 +313,17 @@ describe('白箱 L4 條件（EVENTS 2.2 節）', () => {
     expect(k.conditions.test({ kind: 'time', min_day: 4 }, ctx)).toBe(false)
   })
 
+  it('不變式 4400：time 的說明句寫出要的星期與時段；整週、整天不寫', () => {
+    const k = createKernel()
+    const ctx = condCtx(k, makeState({ patch: { time: { day: 3, hour: 8, minute: 0 } } }))
+    const why = (c: object) => k.conditions.explain({ kind: 'time', ...c } as never, ctx)
+    expect(why({ weekday: [6] })).toBe('要在週日')
+    expect(why({ segment: ['late', 'prime'] })).toBe('要在黃金時段、深夜')
+    expect(why({ weekday: [6, 5], segment: ['prime'] })).toBe('要在週六、週日的黃金時段')
+    expect(why({ weekday: [0, 1, 2, 3, 4, 5, 6], segment: ['prime'] })).toBe('要在黃金時段')
+    expect(why({ min_day: 9 })).toBe('要等到第 9 天')
+  })
+
   it('attr、skill：看 ctx.actor，沒給看主角；沒有主角或角色不存在時是假', () => {
     const k = createKernel()
     expect(k.conditions.validate({ kind: 'attr', attr: 'luck' })).toHaveLength(1)

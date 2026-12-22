@@ -105,6 +105,8 @@ export interface DealView {
   line: string
   /** 優惠價（一般買價 ×（100 − off）÷ 100 四捨五入，至少 1；買的時候購物車的列寫 deal: true） */
   price: number
+  /** 原價：同一種付法、沒有這個優惠時的一般買價（畫面滑過價錢時給看） */
+  normal: number
   /** 還剩幾個：沒賣是 1，賣掉了是 0 */
   left: number
   /** 買不了的原因（一句話）；能買是 null */
@@ -217,7 +219,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     const it = itemOf(k, row.item)
     const price = dealPrice(k, state, entry, row.item)
     if (!priced(it) || price === null) continue
-    deals.push({ item: row.item, name: it.name, off: row.off, title: row.title, line: row.line, price, left: row.sold ? 0 : 1, block: dealBlock(k, state, entry, row.item, 1), ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}) })
+    deals.push({ item: row.item, name: it.name, off: row.off, title: row.title, line: row.line, price, normal: quote(k, state, entry, row.item, 'buy').price, left: row.sold ? 0 : 1, block: dealBlock(k, state, entry, row.item, 1), ...(it.style_pick ? { style_pick: clone(it.style_pick) } : {}) })
   }
 
   const sell: SellRow[] = []

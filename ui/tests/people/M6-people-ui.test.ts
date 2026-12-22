@@ -120,6 +120,17 @@ describe('附近的人（NearbyPeople；不變式 1348）', () => {
     expect(roleName('rogue')).toBe('流竄 AI')
   })
 
+  it('不變式 4407：掛在人身上、現在談得了的任務直接是卡片上的按鈕；開頭那一種補上任務名', async () => {
+    const { e, pinia } = start()
+    const p = FAKE.near.find(x => x.npc)!
+    fakeNearby(e, { near: [{ ...p, topics: [{ id: 'quest:q_a', label: '任務：小麥的近路', act: 'quest.node' }, { id: 'quest:q_b', label: '談那件事', act: 'quest.talk' }] }], folded: [] })
+    stubStore(null)
+    const dom = clean(await render(pinia, NearbyPeople))
+    expect(dom).toMatch(/data-person-quest="q_a"[^>]*>任務：小麥的近路</)
+    expect(dom).toMatch(/data-person-quest="q_b"[^>]*>任務：q_b</)
+    expect(rowSrc).toContain('await e.quest.talk(quest)')
+  })
+
   it('folded 預設收起：一行「還有 N 位在附近，現在不能互動」；讀不到 localStorage 照預設收起', async () => {
     const { e, pinia } = start()
     fakeNearby(e, FAKE)

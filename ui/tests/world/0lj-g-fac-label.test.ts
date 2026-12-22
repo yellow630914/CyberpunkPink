@@ -46,8 +46,8 @@ describe('0lj-G cellInfo 與 GridMap', () => {
     const w2 = { facilities: [], facility: null, exits: [], room: null } as never
     for (let x = 0; x < 3; x++) expect(cellInfo(x, 0, g2, w2, {})).not.toHaveProperty('glyph')
   })
-  it('GridMap 只在有 glyph、沒有任務標記時畫字，間距用代幣', () => {
-    expect(gridSrc).toMatch(/v-if="c\.v\.glyph && !c\.v\.quest"/)
+  it('GridMap 有 glyph、不在沒走過的霧裡就畫字（有任務記號也畫），間距用代幣', () => {
+    expect(gridSrc).toContain("cells.value.filter(c => c.v.glyph && c.f !== 'hidden')")
     const css = gridSrc.split('\n').find(l => l.startsWith('.gl '))!
     expect(css).toContain('var(--space-1)')
     expect(css).not.toMatch(/(padding|margin|gap)[^;]*\d+px/)

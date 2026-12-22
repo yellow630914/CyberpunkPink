@@ -12,7 +12,7 @@ import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { explainOnce } from './convert'
 import { facilityHint, npcHint } from './hint'
-import { availability, compiledNode, nodeList, waitForOf } from './nodes'
+import { availability, compiledNode, insideFacility, nodeList, waitForOf } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -119,8 +119,8 @@ function netName(k: Kernel, id: string): string {
   return n && typeof n.e.name === 'string' && n.e.name.trim() ? n.e.name : nameOf(k, 'block', id)
 }
 
-/** 照 at（DATA 14.4）解出地名；格式壞的是 null。net 寫內海的地名（固定子網、群落、網內的街區），不給座標；npc 是「跟著 <名字>」。site、area、net 寫了 floor／marker 時多帶層名與標記。 */
-export function whereOf(k: Kernel, at: unknown): QuestWhere | null {
+/** 照 at（DATA 14.4）解出地名；格式壞的是 null。net 寫內海的地名（固定子網、群落、網內的街區），不給座標；npc 是「跟著 <名字>」。site、area、net 寫了 floor／marker 時多帶層名與標記。給 state 時，人已經在那間店裡就不寫「要進店才做得了」（4406）。 */
+export function whereOf(k: Kernel, at: unknown, state?: GameState): QuestWhere | null {
   if (!isRecord(at)) return null
   const w = at.where
   const pick = (key: string): string | null => (typeof at[key] === 'string' && (at[key] as string).length > 0 ? (at[key] as string) : null)
@@ -129,7 +129,7 @@ export function whereOf(k: Kernel, at: unknown): QuestWhere | null {
       const id = pick('block')
       if (!id) return null
       const fac = pick('facility')
-      const hint = fac ? facilityHint(k, id, fac) : undefined
+      const hint = fac ? facilityHint(k, id, fac, state !== undefined && insideFacility(k, state, id, fac)) : undefined
       return { kind: 'block', id, name: nameOf(k, 'block', id), ...(fac ? { facility: fac } : {}), ...(hint ? { hint } : {}) }
     }
     case 'bridge': { const id = pick('bridge'); return id ? { kind: 'bridge', id, name: nameOf(k, 'block', id) } : null }
@@ -226,7 +226,7 @@ function nextNodes(k: Kernel, state: GameState, e: QuestEntry, a: { nodes: Recor
     const why = failing.map((x) => explainOnce(k, x, ctx)).filter((x): x is string => typeof x === 'string' && x !== '')
     if (why.length === 0) continue
     const homeFail = failing.some((x) => homeFailing(k, x as { kind?: unknown; of?: unknown }, ctx))
-    const where = whereOf(k, n.at) ?? (homeFail ? HOME_WHERE : null)
+    const where = whereOf(k, n.at, state) ?? (homeFail ? HOME_WHERE : null)
     out.push({ node: c.id, title: typeof n.title === 'string' ? n.title : c.id, why: why.join('；'), ...(where ? { where } : {}) })
     if (out.length >= 2) break
   }
@@ -309,7 +309,7 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         const dl = c.deadline ? deadlineView(k, state, a, nid, c.deadline) : null
         // 還做不了的點：缺什麼（waiting）；缺的是「在自己的住處」而這一點沒寫在哪的，下一步就是回家（where 是 home，畫面照它帶路；0i2）
         const wait = av.open ? null : waitingOf(k, state, c.requires)
-        const where = whereOf(k, n.at) ?? (wait?.home ? HOME_WHERE : null)
+        const where = whereOf(k, n.at, state) ?? (wait?.home ? HOME_WHERE : null)
         // 等別處立旗標才算做完的點（0jn wait_for）：還缺的就是它寫的那句話
         const waitFor = waitForOf(n)
         const waiting = waitFor ? waitFor.text : wait?.why
@@ -516,7 +516,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     switch (s.kind) {
       case 'npc': {
         const npc = typeof s.npc === 'string' ? s.npc : ''
-        if (s.where !== undefined) { const w = whereOf(k, s.where); if (placeIs(k, place, w, s.where)) where = w }
+        if (s.where !== undefined) { const w = whereOf(k, s.where, state); if (placeIs(k, place, w, s.where)) where = w }
         else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
@@ -526,7 +526,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
       }
       case 'block': {
         const raw = { where: 'block', block: s.block, ...(typeof s.facility === 'string' ? { facility: s.facility } : {}) }
-        const w = whereOf(k, raw)
+        const w = whereOf(k, raw, state)
         if (placeIs(k, place, w, raw)) where = w
         break
       }
@@ -558,7 +558,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
         if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = npcWhere(k, npc)
       } else {
-        const w = whereOf(k, at)
+        const w = whereOf(k, at, state)
         if (w && (w.kind !== 'net' || isNetPlace(k, w.id)) && placeIs(k, place, w, at)) where = w
       }
       if (!where) continue

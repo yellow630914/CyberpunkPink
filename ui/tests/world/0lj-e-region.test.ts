@@ -32,7 +32,7 @@ function start() {
 }
 const gather = (e: ReturnType<typeof useEngine>) => questsByBlock({
   markers: e.quest.markerSet().block, hereBlock: e.world.view().block?.id ?? null, groups: e.quest.log(),
-  jobs: e.fixer.jobs().filter(j => j.status === 'active'), tidy: tidyTitle,
+  tidy: tidyTitle,
 })
 async function render(pinia: ReturnType<typeof createPinia>, comp: object, props: Record<string, unknown>) {
   const app = createSSRApp(comp, props)
@@ -52,13 +52,13 @@ describe('0lj-E lib/regionQuests（純函式）', () => {
         q('q2', '地點線', [{ node: 'a', title: '進去', where: { kind: 'site', id: 's1', name: '要地' } }, { node: 'b', title: '找人', where: { kind: 'npc', id: 'n', name: '人' } }, { node: 'c', title: '整區', where: { kind: 'district', id: 'd', name: '區' } }, { node: 'd', title: '沒寫', where: null }]),
         q('q3', '回家線', [{ node: 'a', title: '回家', where: { kind: 'home', id: 'main', name: '住處' } }]),
       ]),
-      jobs: [], placeBlock: (_k, id) => (id === 's1' ? 'b3' : null), homeBlock: 'b4',
+      placeBlock: (_k, id) => (id === 's1' ? 'b3' : null), homeBlock: 'b4',
     })
     expect(Object.keys(r).sort()).toEqual(['b1', 'b2', 'b3', 'b4'])
     expect(r.b1!.items[0]!.text).toBe('甲線：去甲街')
     expect(r.b3!.items.map(i => i.text)).toEqual(['地點線：進去'])
   })
-  it('委託標在它的街區；期限緊標紅；有可開始的是三角；沒開著的任務點時「下一步」也列、帶還缺什麼；已完成的不列；同一件不重複', () => {
+  it('委託不標（不變式 4404：它記的是中間人在哪，不是目標）；期限緊標紅；有可開始的是三角；沒開著的任務點時「下一步」也列、帶還缺什麼；已完成的不列；同一件不重複', () => {
     const r = questsByBlock({
       markers: [{ quest: 'q1', node: 'a', role: 'report', where: { kind: 'block', id: 'b1', name: '甲街' }, status: 'active', priority: 'quest', title: '甲線：去甲街' }, { quest: 'q9', role: 'start', where: { kind: 'block', id: 'b1', name: '甲街' }, status: 'available', priority: 'quest', title: '新任務' }], hereBlock: 'b1',
       groups: G([
@@ -66,14 +66,12 @@ describe('0lj-E lib/regionQuests（純函式）', () => {
         q('q2', '等待線', [], { next: [{ node: 'n', title: '等夜晚', why: '要等到晚上', where: { kind: 'block', id: 'b2', name: '乙街' } }] }),
         { ...q('q3', '完成線', [{ node: 'a', title: 'x', where: { kind: 'block', id: 'b5', name: '丙' } }]), status: 'done' },
       ]),
-      jobs: [{ id: 'j1', title: '送貨', commission: { block: 'b2' } }, { id: 'j2', title: '只有區', commission: { district: 'd' } }],
     })
     expect(r.b1).toMatchObject({ count: 2, icon: 'start', urgent: false })
     expect(r.b1!.items.map(i => i.role)).toEqual(['start', 'report'])
-    expect(r.b2!.items.map(i => i.text)).toEqual(['等待線：等夜晚', '委託：送貨'])
+    expect(r.b2!.items.map(i => i.text)).toEqual(['等待線：等夜晚'])
     expect(r.b2!.items[0]!.waiting).toBe('要等到晚上')
     expect(r.b5).toBeUndefined()
-    expect(Object.keys(r)).toEqual(expect.not.arrayContaining(['d']))
   })
   it('說明卡最多 TIP_MAX 條，多的寫「還有 N 件」', () => {
     const items = Array.from({ length: TIP_MAX + 3 }, (_, i) => ({ key: `k${i}`, role: 'report' as const, urgent: false, text: `任務${i}` }))

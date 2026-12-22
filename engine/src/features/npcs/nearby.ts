@@ -11,6 +11,8 @@ import type { GridUse, Kernel, GameState, PeopleOpt } from '../../core'
 import { approachOf, gridHere, meterOf, peopleIn } from '../../core'
 import { interactionGate } from './interact'
 import { AFFINITY, OWNER, knows, meetsHere, npcOf, npcsHere } from './model'
+import { topicsOf } from './topics'
+import type { Topic } from './topics'
 import { npcView } from './view'
 import { PASSER_ROLE, doingOf } from './street'
 
@@ -28,6 +30,8 @@ export interface NearbyPerson {
   near: boolean
   /** 當面能做的事（回答的功能給的；不在旁邊的核心已經換成原因）。具名 NPC 的互動選單不在這裡，用 interactions */
   uses: GridUse[]
+  /** 在旁邊的具名 NPC 現在談得了的話題（掛點 npcs.topics；任務掛在這個人身上時的「任務：…」），卡片直接列成按鈕；和 uses 同名的不重複列；沒有就沒有這個鍵 */
+  topics?: Topic[]
   /** 回答的功能自己認得的東西（畫面做 uses 時原樣傳回去） */
   ref?: string
   /** 有 NPC 資料（選單由 npcs 給：interactions） */
@@ -58,6 +62,13 @@ function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'n
   return { npc: true, known: knows(state, id), affinity: k.meters.has(AFFINITY) ? meterOf(k, state, AFFINITY, id) : 0, rel: npcView(k, state, id)?.rel ?? null }
 }
 
+/** 現在談得了的話題（有才有這個欄位）；談不了的留在對話選單裡灰著（卡片不放，也不先透露還沒到的任務）；已經在 uses 裡的同一件任務不再列一次。 */
+function topicPart(k: Kernel, state: GameState, id: string, uses: readonly GridUse[]): { topics?: Topic[] } {
+  if (!npcOf(k, state, id)) return {}
+  const topics = topicsOf(k, state, id).filter((t) => t.block === undefined && !uses.some((u) => u.name === t.label))
+  return topics.length > 0 ? { topics } : {}
+}
+
 /**
  * 附近的人：near（相鄰而且現在至少有一件做得到的事）與 folded（其他看得到的人，why 寫原因）。
  * 做得到的事：具名 NPC 看 interactions 有一項沒有擋；其他看 uses 有一件 block 是 null。
@@ -68,7 +79,7 @@ function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'n
 export function nearbyPeople(k: Kernel, state: GameState, o: PeopleOpt = {}): { near: NearbyPerson[]; folded: NearbyPerson[] } {
   if (gridHere(k, state) === null) {
     return {
-      near: npcsHere(k, state).map((n) => ({ id: n.id, name: n.name, at: [-1, -1], role: 'npc', by: OWNER, dist: 0, near: true, uses: [], approach: null, ...doingPart(k, state, { id: n.id, role: 'npc' }), ...npcPart(k, state, n.id) })),
+      near: npcsHere(k, state).map((n) => ({ id: n.id, name: n.name, at: [-1, -1], role: 'npc', by: OWNER, dist: 0, near: true, uses: [], approach: null, ...doingPart(k, state, { id: n.id, role: 'npc' }), ...npcPart(k, state, n.id), ...topicPart(k, state, n.id, []) })),
       folded: [],
     }
   }
@@ -91,7 +102,7 @@ export function nearbyPeople(k: Kernel, state: GameState, o: PeopleOpt = {}): { 
       // 顧店的具名 NPC：店的用途有一件做得到就展開（今天不想再談也一樣；0r）
       if (!gate.ok && !uses.some((u) => u.block === null)) why = gate.reason ?? NO_ACTION_WHY
     } else if (!uses.some((u) => u.block === null)) why = NO_ACTION_WHY
-    if (why === undefined) near.push(view)
+    if (why === undefined) near.push(base.npc ? { ...view, ...topicPart(k, state, p.id, uses) } : view)
     else folded.push({ ...view, why })
   }
   return { near, folded }

@@ -12,6 +12,9 @@ import stageSrc from '../../src/components/commission/StageDialog.vue?raw'
 import pendingSrc from '../../src/dialogs/PendingDialog.vue?raw'
 import saveDlgSrc from '../../src/dialogs/SaveDialog.vue?raw'
 
+/** 沒有角色的格子讀不進來（0lm-a）：存讀檔的測試用建好的角色開局 */
+const DRAFT = { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] }
+
 describe('0jg', () => {
   beforeEach(() => { setActivePinia(createPinia()) })
 
@@ -64,7 +67,7 @@ describe('0jg', () => {
     sv.reopenPackReport()
     expect(ui.stack.some(d => d.name === 'packs')).toBe(false) // 沒有要提醒的：不開
     e.usePacks([{ format: 'cpp-worldpack', id: 'p1', name: '包一', version: 1, role: 'player', content: {} } as never])
-    e.newGame({ seed: 5 })
+    e.newGame({ seed: 5, draft: DRAFT })
     const raw = sv.pack('手動').raw
     e.usePacks([])
     expect(sv.loadRaw(raw)).toBeNull()

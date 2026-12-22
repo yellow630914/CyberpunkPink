@@ -109,8 +109,8 @@ export function npcHint(k: Pick<Kernel, 'content' | 'timeRules'>, npc: string): 
   return `平常：${rows.join('；')}`
 }
 
-/** 街區裡一間設施的營業提示：「營業 19:00～07:00；沒開的時候進不去，這一步要進店才做得了」（後半句只有有小地圖的店）；一直開、查不到是 undefined。 */
-export function facilityHint(k: Pick<Kernel, 'content' | 'timeRules'>, block: string, marker: string): string | undefined {
+/** 街區裡一間設施的營業提示：「營業 19:00～07:00；沒開的時候進不去，這一步要進店才做得了」（後半句只有有小地圖的店，而且人還不在裡面：alreadyIn）；一直開、查不到是 undefined。 */
+export function facilityHint(k: Pick<Kernel, 'content' | 'timeRules'>, block: string, marker: string, alreadyIn = false): string | undefined {
   const b = k.content.hasKind('block') ? (k.content.get('block', block) as { facilities?: unknown } | undefined) : undefined
   const f = b && isRecord(b.facilities) && isRecord(b.facilities[marker]) ? (b.facilities[marker] as Raw) : null
   if (!f) return undefined
@@ -122,6 +122,6 @@ export function facilityHint(k: Pick<Kernel, 'content' | 'timeRules'>, block: st
   if (clock === null && day === '') return undefined
   // 有小地圖的店（走上門口不算「在店裡」，要開著才進得去；站在店裡才做得了掛在這一間的任務點）：寫明沒開的時候做不了
   const room = f.map !== undefined ? f.map : type?.map
-  const inside = room !== undefined && room !== false && room !== null
-  return `營業 ${day ? `${day}的` : ''}${clock ?? '全天'}${inside ? '；沒開的時候進不去，這一步要進店才做得了' : ''}`
+  const mustEnter = !alreadyIn && room !== undefined && room !== false && room !== null
+  return `營業 ${day ? `${day}的` : ''}${clock ?? '全天'}${mustEnter ? '；沒開的時候進不去，這一步要進店才做得了' : ''}`
 }

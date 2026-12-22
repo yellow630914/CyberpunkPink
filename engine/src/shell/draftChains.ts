@@ -12,7 +12,7 @@
 // AI 全部關著時，套用的草稿和功能交的逐位元組相同（只多任務鏈的紀錄）；寫不寫正文、算不算一樓只看草稿，不看設定（固定種子可重現）。
 
 import type { Kernel } from '../core/kernel'
-import type { GameState, ReportDraft, ReportLocation } from '../core/types'
+import type { GameState, ReportDraft } from '../core/types'
 import { clone } from '../core/util/clone'
 import { joinSentences } from '../core/util/text'
 import { clipBeats } from './battle'
@@ -27,6 +27,7 @@ import { applyGate, castStateOf, eventGateInput, hasAiGate } from './ai/eventGat
 import type { NarratedInput } from './narrated'
 import { narrateInputOf } from './narrated'
 import { relateFrame } from './ai/people'
+import { arrivalState, entersNewPlace } from './arrival'
 
 /** 一條草稿鏈的寫法。 */
 export interface DraftChainSpec {
@@ -84,26 +85,6 @@ export function draftTemplate(spec: DraftChainSpec): ChainTemplate {
   }
   steps.push({ id: 'apply', kind: 'apply' })
   return { chain: spec.chain, name: spec.name, steps }
-}
-
-/** 走到這一條鏈的報告草稿：最後一筆 location 變更的去處（沒有就是 null）。 */
-function destination(draft: ReportDraft): ReportLocation | null {
-  for (let i = draft.changes.length - 1; i >= 0; i--) {
-    const c = draft.changes[i] as { op: string; to?: unknown }
-    if (c.op === 'location' && c.to && typeof c.to === 'object') return c.to as ReportLocation
-  }
-  return null
-}
-
-/**
- * 走進新的地方（AI_TASKS 3.2 節第 3 步「只在走進新的街區或設施時寫」）：草稿把人帶到另一區、另一個街區或另一個設施。
- * 從設施走回同一個街區、在同一個街區裡走動、搭車還沒到站，都不算。
- */
-export function entersNewPlace(state: GameState, draft: ReportDraft): boolean {
-  const to = destination(draft)
-  if (!to) return false
-  const from = state.location
-  return (!!to.facility && to.facility !== from.facility) || (!!to.block && to.block !== from.block) || (!!to.district && to.district !== from.district)
 }
 
 /** 這一次算關係看的人：草稿的 actor 與 party，再接掛點 relate.cast 的回答（relateCast：去重、只留 NPC、最多 8 位）。 */
@@ -175,10 +156,7 @@ export function draftChain(spec: DraftChainSpec): ChainDef {
     // 走進新的地方的那一份：寫正文與潤稿讀的所在地（{{district}}、{{block}}、{{facility}}）是去處（0lm-B）
     promptState: (step, ctx, state) => {
       if (step.task !== 'narrate' && step.task !== 'polish') return null
-      const draft = inputOf(ctx).draft
-      const to = destination(draft)
-      if (!to || !entersNewPlace(state, draft)) return null
-      return { ...state, location: { ...to } as GameState['location'] }
+      return arrivalState(ctx.k, state, inputOf(ctx).draft)
     },
     aiInput: (step, ctx) => {
       const { draft, mode, direction } = inputOf(ctx)

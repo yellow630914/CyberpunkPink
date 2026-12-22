@@ -179,17 +179,21 @@ function payClick(p: Pool) {
 
 const checkoutReason = computed(() => lock.value ?? view.value?.closed ?? (!rows.value.length ? '車是空的。' : !okRows.value.length ? [...rowWhys.value.values()][0] ?? null : plan.value?.problems[0] ?? null))
 async function checkout() {
+  // 送出去的行在結帳前記下來：結完之後狀態變了（優惠賣掉了），再問 rowWhys 會把剛買到的那一行當成「不結」留在車裡（r48）
+  const sent = new Set(okRows.value.map(rowKey))
+  // 車裡還有這一次不結的：商店不自動關，剩下的留著給玩家改（4403）
+  ui.hold(props.entryId, rows.value.some((x) => !sent.has(rowKey(x))))
   const r = await e.trade.checkout(props.shopId, cartOfRows(okRows.value))
   const why = failText(r, '結不了帳。')
   if (why) { ui.toast(why, 'warn'); return }
   ui.toast(lastReport(r)?.outcome.summary ?? '結帳完成。')
   // 結掉的行離開車子；這一次不結的行（標了原因的）留在車裡
-  const left = rows.value.filter((x) => rowWhys.value.has(rowKey(x)))
+  const left = rows.value.filter((x) => !sent.has(rowKey(x)))
   rows.value = left
   const f = focus.value
   if (!f || !left.some((x) => x.mode === f.mode && x.item === f.item)) focus.value = null
-  // 0lm-a：車子縮短之後視窗不要停在下面一段空白，把購物車的頂端帶回畫面
-  void nextTick(() => cartEl.value?.scrollIntoView?.({ block: 'nearest' }))
+  // 按結帳時購物車那一欄已經捲到下面：結完只把這一欄自己捲回頂端，視窗不動（r48）
+  void nextTick(() => { if (cartEl.value) cartEl.value.scrollTop = 0 })
 }
 
 async function reserve() {
@@ -252,8 +256,8 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <p class="h">今天的優惠<Hint title="今天的優惠">店主今天挑出來的幾樣，一個人只能買一個；價錢、剩幾份與買不了的原因，都會顯示在每一件上。</Hint></p>
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
             <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item, deal: true }" />
-            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
-            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
+            <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
+            <div class="pr"><span v-if="d.off > 0" class="tag hot off" data-deal-off>{{ dealFold(d.off) }} 折</span><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" tabindex="0" :title="`原價 ${fmt(d.normal)}`" :aria-label="`優惠價 ${fmt(d.price)}，原價 ${fmt(d.normal)}`" data-deal-normal /><small>剩 {{ d.left }}</small></div>
             <ReasonButton sm :reason="dealInCart(d.item) ? '這一件已經在車裡了。' : d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">{{ dealInCart(d.item) ? '已放進車' : '放進車' }}</ReasonButton>
           </div>
         </div>
@@ -370,6 +374,9 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 .gi b { font-size: var(--fs-ui); color: var(--gc); margin-right: var(--space-3); }
 .gi small { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-1); }
 .pr { text-align: right; display: grid; justify-items: end; }
+.deal .pr { grid-template-columns: auto auto; align-items: center; column-gap: var(--space-3); }
+.deal .pr small { grid-column: 1 / -1; }
+.deal .pr .off { padding: var(--space-1) var(--space-3); }
 .pr small { font-size: var(--fs-tiny); color: var(--ink-3); }
 .warn-t { color: var(--warn); }
 .ln { display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); }

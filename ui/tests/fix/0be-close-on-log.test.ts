@@ -73,6 +73,22 @@ describe('0be ui.closeOnLog', () => {
     expect(ui.closeOnLog(r('work.shift'), () => false)).toEqual([])
     expect(ui.stack).toHaveLength(1)
   })
+  it('不變式 4403：指南蓋在商店上面，結帳完商店照樣關、指南留著', () => {
+    const ui = useUi()
+    ui.open('shop'); ui.open('guide')
+    expect(ui.closeOnLog(r('trade.checkout'))).toHaveLength(1)
+    expect(ui.stack.map((d) => d.name)).toEqual(['guide'])
+  })
+  it('不變式 4403：車裡還有沒結的（hold）商店不關；等 AI 的時候也不關；放開之後照舊關', () => {
+    const ui = useUi()
+    ui.open('shop')
+    const id = ui.stack[0]!.id
+    ui.hold(id, true)
+    expect(ui.closeOnWait('trade.checkout')).toEqual([])
+    expect(ui.closeOnLog(r('trade.checkout'))).toEqual([])
+    ui.hold(id, false)
+    expect(ui.closeOnLog(r('trade.checkout'))).toEqual([id])
+  })
   it('沒有報告（失敗）不關', () => {
     const ui = useUi()
     ui.open('work')

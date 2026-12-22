@@ -77,19 +77,18 @@ const leadsByBlock = computed(() => {
   return out
 })
 /**
- * 區域頁的任務標籤（0lj-E）：任務與委託的目標對到街區（lib/regionQuests）；資料是引擎的任務標記、任務日誌、委託，沒位置的不標。
+ * 區域頁的任務標籤（0lj-E）：任務的目標對到街區（lib/regionQuests）；資料是引擎的任務標記、任務日誌，沒位置的不標。
  */
 const blockQuests = computed(() => questsByBlock({
   markers: e.quest.markerSet().block,
   hereBlock: w.value.block?.id ?? null,
   groups: e.quest.log(),
-  jobs: e.fixer.jobs().filter(j => j.status === 'active'),
   placeBlock: (kind, id) => e.world.entry<{ block?: string }>(kind, id)?.block ?? null,
   homeBlock: (() => { const h = e.rest.home()?.id; return h ? (e.world.entry<{ block?: string }>('residence', h)?.block ?? null) : null })(),
   tidy: tidyTitle,
 }))
 /**
- * 城市頁的全城圖（0li-B）：你在哪一區、住處、進行中任務與委託的目標、已知線索都是引擎現有的資料（世界、住處內容、任務日誌、委託、線索日誌），
+ * 城市頁的全城圖（0li-B）：你在哪一區、住處、進行中任務的目標、已知線索都是引擎現有的資料（世界、住處內容、任務日誌、線索日誌），
  * lib/cityOverview 只把它們對到區；位置是區內容的 map_x、map_y。
  */
 const overview = computed(() => {
@@ -102,7 +101,6 @@ const overview = computed(() => {
     hereDistrict: w.value.district?.id ?? null,
     homeDistrict,
     quests: e.quest.log().flatMap(g => g.quests).filter(q => q.status === 'active'),
-    jobs: e.fixer.jobs().filter(j => j.status === 'active'),
     leads: e.leads.log().known,
     placeDistrict: (kind, id) => { const x = e.world.entry<{ district?: string; block?: string }>(kind, id); return x?.district ?? e.world.graph().blocks.find(b => b.id === x?.block)?.district ?? null },
   })
@@ -116,7 +114,7 @@ const done = () => ui.close(props.entryId)
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" :title="title" :sub="`你在 ${w.district?.name ?? '?'}・${w.block?.name ?? '?'}`" size="lg">
-    <template #header><Hint title="區域地圖與城市地圖">「區域」：你所在這一區的街區與橋接區，點街區看那一塊，點箭頭換到通往的那一區。「城市」：上半部是全城圖（所在的區、住處、進行中任務與委託的目標、已知線索，點一個區切過去），下半部是交通路網，可查路線與各線的站、車資。怎麼過去，看旁邊「怎麼移動」的「?」。快捷鍵 M。</Hint></template>
+    <template #header><Hint title="區域地圖與城市地圖">「區域」：你所在這一區的街區與橋接區，點街區看那一塊，點箭頭換到通往的那一區。「城市」：上半部是全城圖（所在的區、住處、進行中任務的目標、已知線索，點一個區切過去），下半部是交通路網，可查路線與各線的站、車資。怎麼過去，看旁邊「怎麼移動」的「?」。快捷鍵 M。</Hint></template>
     <!-- 城市的大事（預告中、進行中；引擎的 cityEventsView） -->
     <CityEventTags class="events" :rows="e.world.cityEvents()" />
     <Tabs v-model="tab" :tabs="tabs" class="tabs" />

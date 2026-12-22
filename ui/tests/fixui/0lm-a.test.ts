@@ -45,13 +45,22 @@ describe('0lm-a 2：購物車每一行都寫價錢，只擋有問題的那一行
     expect(shopSrc).toContain('e.trade.checkout(props.shopId, cartOfRows(okRows.value))')
     expect(shopSrc).toContain('data-row-why')
     expect(shopSrc).toContain('rowProblems(rows.value')
-    expect(shopSrc).toMatch(/const left = rows\.value\.filter\(\(x\) => rowWhys\.value\.has\(rowKey\(x\)\)\)/)
+    // 不變式 4403：還有不結的行時商店不自動關，送出前就設
+    expect(shopSrc.indexOf('ui.hold(props.entryId,')).toBeGreaterThan(0)
+    expect(shopSrc.indexOf('ui.hold(props.entryId,')).toBeLessThan(shopSrc.indexOf('await e.trade.checkout('))
+    // 優惠的折扣是價錢旁邊的標籤（4402）
+    expect(shopSrc).toMatch(/data-deal-off>\{\{ dealFold\(d\.off\) \}\} 折<\/span><MoneyTag/)
+    // r48：送出去的行在結帳前記下（結完後優惠賣掉，再問原因會把剛買到的留在車裡）
+    expect(shopSrc).toContain('const sent = new Set(okRows.value.map(rowKey))')
+    expect(shopSrc.indexOf('const sent = new Set')).toBeLessThan(shopSrc.indexOf('await e.trade.checkout('))
+    expect(shopSrc).toMatch(/const left = rows\.value\.filter\(\(x\) => !sent\.has\(rowKey\(x\)\)\)/)
   })
   it('優惠那一行沒有引擎價時退回優惠卡上的價（不寫「—」）', () => {
     expect(shopSrc).toMatch(/if \(r\.deal\) \{ const d = view\.value\?\.deals\.find\(\(x\) => x\.item === r\.item\); return d \? d\.price \* r\.qty : null \}/)
   })
   it('結帳後視窗不停在下面一段空白：購物車跟著捲動、結完把車頂帶回畫面', () => {
-    expect(shopSrc).toContain('cartEl.value?.scrollIntoView')
+    expect(shopSrc).toContain('cartEl.value.scrollTop = 0')
+    expect(shopSrc).not.toContain('scrollIntoView')
     expect(shopSrc).toMatch(/\.cart \{ position: sticky; top: 0;/)
   })
   it('優惠那一列的詳情拆解寫優惠的折扣與優惠價，不再是一般買價的「折扣 ×1.00」', () => {
@@ -79,7 +88,8 @@ describe('0lm-a 4：立繪設定一行、格子名字不被蓋住、右欄、說
     expect(portraitSrc).toMatch(/\.pf-ctl \{ display: flex; flex-wrap: wrap; gap: var\(--space-1\) var\(--space-1\)/)
   })
   it('格子名字（glyph）畫在棋子上面；人數徽章移到左上角不蓋名字', () => {
-    expect(gridSrc).toMatch(/\.gl \{ position: absolute; right: 0; bottom: 0; z-index: 7;/)
+    expect(gridSrc).toMatch(/\.glb \{ position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none;/)
+    expect(gridSrc.indexOf('data-fac-glyph')).toBeGreaterThan(gridSrc.indexOf('<div class="ov">'))
     expect(gridSrc).toMatch(/\.tn \{ position: absolute; left: 0; top: 0;/)
   })
   it('右欄好幾個選項灰掉的原因是同一句：選單底下只寫一次，選項不再各寫一遍', () => {

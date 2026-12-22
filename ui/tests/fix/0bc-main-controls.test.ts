@@ -106,6 +106,10 @@ describe('0bc-3 E 不會一鍵花錢', () => {
     expect(ran()).toBe(1)
     expect(defaultOption([opt])).toBe(opt)
   })
+  it('不變式 4405：在店裡、店員旁邊時買賣排在其他服務前面（E 做第一項）；這一格自己的項目（門口的回到街上）仍最前', () => {
+    expect(mainSrc).toContain('return [...mine, ...counterShop(), ...(w.value.room ? atCounter(extra, e.people.counter()) : extra)]')
+    expect(mainSrc).toMatch(/function counterShop\(\)[\s\S]{0,200}if \(!c\?\.near\) return \[\]/)
+  })
   it('點選項也一樣要確認', () => {
     const { opt, ran } = mk('？')
     runHere(opt)

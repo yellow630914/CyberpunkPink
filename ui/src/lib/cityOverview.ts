@@ -2,8 +2,8 @@ import type { CityGraph } from '@engine/src/features/world'
 
 /**
  * 城市頁的全城圖（0li-B）：把引擎已經有的資料標到「區」上，不推算、不判斷。
- * 現在在哪一區（worldView）、住處在哪一區（residence 內容資料的 district）、進行中任務與委託的目標所在區
- * （任務日誌開著的任務點的 where、進行中的委託的 commission.district／block）、已知還沒做的線索所在區（leadLog 的 district）。
+ * 現在在哪一區（worldView）、住處在哪一區（residence 內容資料的 district）、進行中任務的目標所在區
+ * （任務日誌開著的任務點的 where；委託記的是中間人在哪，不標，4404）、已知還沒做的線索所在區（leadLog 的 district）。
  * 這裡只做「街區／設施 → 區」的對照與分組，標記的種類與文字給畫面用。
  */
 export type MarkKind = 'here' | 'home' | 'quest' | 'lead'
@@ -17,7 +17,6 @@ export const MARK_ORDER: MarkKind[] = ['here', 'home', 'quest', 'lead']
 /** 任務日誌裡一個開著的任務點的位置（引擎的 QuestWhere，只取要用的欄位） */
 export interface OverviewWhere { kind: string; id: string }
 export interface OverviewQuest { title: string; open: Array<{ where: OverviewWhere | null }> }
-export interface OverviewJob { title: string; commission: { district?: string; block?: string } }
 export interface OverviewLead { hint: string; district: string | null }
 
 export interface OverviewInput {
@@ -29,7 +28,6 @@ export interface OverviewInput {
   homeDistrict: string | null
   /** 進行中的任務線（status active）；已完成與停住的不給 */
   quests: OverviewQuest[]
-  jobs: OverviewJob[]
   /** 已知、還沒做的線索 */
   leads: OverviewLead[]
   /** 地點（site、area）所在的區：內容資料有寫才有，沒寫是 null */
@@ -57,7 +55,6 @@ export function overviewDistricts(inp: OverviewInput): OverviewDistrict[] {
     }
   }
   for (const q of inp.quests) for (const n of q.open) if (n.where) put(questNames, whereDistrict(n.where), q.title)
-  for (const j of inp.jobs) put(questNames, (j.commission.block ? blockDistrict.get(j.commission.block) : undefined) ?? j.commission.district, j.title)
   for (const l of inp.leads) put(leadNames, l.district, l.hint)
   return inp.graph.districts.map(d => {
     const marks: OverviewMark[] = []

@@ -9,6 +9,9 @@ import { useSaves } from '../../src/stores/saves'
 import { useUi } from '../../src/stores/ui'
 import { memoryStorage } from '../../src/lib/packStore'
 
+/** 沒有角色的格子讀不進來（0lm-a）：存讀檔的測試用建好的角色開局 */
+const DRAFT = { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] }
+
 const mem = new Map<string, string>()
 const fakeStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v) }, removeItem: (k: string) => { mem.delete(k) } }
 
@@ -35,7 +38,7 @@ describe('0jc 讀檔套回世界包', () => {
   it('不變式 3622、3625：用世界包開局、存檔、換成不疊包的 store（模擬重新整理）再讀：內容是世界包的，再存一次包的記錄還在', async () => {
     const mine = pack('mine', '改過的名字')
     const a = await fresh(mine)
-    a.e.newGame({ seed: 5, packs: [mine] })
+    a.e.newGame({ seed: 5, draft: DRAFT, packs: [mine] })
     expect(nameNow(a.e)).toBe('改過的名字')
     const raw = a.sv.pack('手動').raw
     // 重新整理：新的 pinia、新的引擎，沒有疊任何包；瀏覽器裡的包還在
@@ -57,9 +60,9 @@ describe('0jc 讀檔套回世界包', () => {
   it('不變式 3622：存檔沒記包：讀檔會把現有的包清掉（不沿用上一局的包）', async () => {
     const mine = pack('mine', '改過的名字')
     const a = await fresh(mine)
-    a.e.newGame({ seed: 5 })
+    a.e.newGame({ seed: 5, draft: DRAFT })
     const raw = a.sv.pack('手動').raw
-    a.e.newGame({ seed: 6, packs: [mine] })
+    a.e.newGame({ seed: 6, draft: DRAFT, packs: [mine] })
     expect(nameNow(a.e)).toBe('改過的名字')
     expect(a.sv.loadRaw(raw)).toBeNull()
     expect(nameNow(a.e)).toBe(baseNpc.name)
@@ -70,7 +73,7 @@ describe('0jc 讀檔套回世界包', () => {
   it('不變式 3623：包找不到：照樣讀得進來，用原版內容，有一句提示並打開載入報告；版本不同也提示', async () => {
     const mine = pack('mine', '改過的名字')
     const a = await fresh(mine)
-    a.e.newGame({ seed: 5, packs: [mine] })
+    a.e.newGame({ seed: 5, draft: DRAFT, packs: [mine] })
     const raw = a.sv.pack('手動').raw
     const b = await fresh()
     expect(b.sv.loadRaw(raw)).toBeNull()
@@ -90,7 +93,7 @@ describe('0jc 讀檔套回世界包', () => {
     const mine = pack('mine', '改過的名字')
     const other = pack('other', '另一個名字')
     const a = await fresh(mine, other)
-    a.e.newGame({ seed: 6, packs: [other] })
+    a.e.newGame({ seed: 6, draft: DRAFT, packs: [other] })
     expect(nameNow(a.e)).toBe('另一個名字')
     const day = a.e.state.seq.floor
     // 存檔看得懂、但進行中的戰鬥對不上內容：引擎讀檔失敗；包要換回 other

@@ -10,7 +10,7 @@ export const FACILITY_ICON: Readonly<Record<string, string>> = {
   bone_yard: 'ic-fac_scrapyard', cold_storage: 'ic-fac_coldstore', tape_street: 'ic-fac_tapes', gacha_hall: 'ic-fac_gacha', furniture_store: 'ic-fac_furniture',
   platform_market: 'ic-fac_barter', adult_shop: 'ic-fac_doll', skin_shop: 'ic-fac_clothes', pawn_shop: 'ic-fac_pawn',
   gas_garage: 'ic-fac_gas', used_car_lot: 'ic-fac_usedcar', vehicle_mod_shop: 'ic-fac_modshop', construct_store: 'ic-fac_construct', clam_stall: 'ic-fac_clam',
-  clinic: 'ic-fac_clinic', tuning_clinic: 'ic-fac_clinic', sanatorium: 'ic-fac_clinic', aid_clinic: 'ic-fac_clinic', mission: 'ic-fac_shrine',
+  clinic: 'ic-fac_clinic', tuning_clinic: 'ic-fac_clinic', sanatorium: 'ic-fac_clinic', aid_clinic: 'ic-fac_clinic', clinic_unlicensed: 'ic-fac_clinic', clinic_black: 'ic-fac_clinic', mission: 'ic-fac_shrine',
   pod_shop: 'ic-fac_netcafe', hotel: 'ic-fac_hotel', bathhouse: 'ic-fac_bath', diner: 'ic-fac_food', club_bar: 'ic-fac_bar', doll_house: 'ic-fac_doll', maid_cafe: 'ic-fac_maid',
   studio: 'ic-fac_studio', theater: 'ic-fac_theater', casino: 'ic-fac_casino', arena: 'ic-fac_arena',
   fixer_shop: 'ic-fac_fixer', notice_board: 'ic-fac_board', police_station: 'ic-fac_police', training_site: 'ic-fac_training',
