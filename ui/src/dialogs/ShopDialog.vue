@@ -190,8 +190,8 @@ async function checkout() {
   rows.value = left
   const f = focus.value
   if (!f || !left.some((x) => x.mode === f.mode && x.item === f.item)) focus.value = null
-  // 0lm-a：車子縮短之後視窗不要停在下面一段空白，把購物車的頂端帶回畫面
-  void nextTick(() => cartEl.value?.scrollIntoView?.({ block: 'nearest' }))
+  // 按結帳時購物車那一欄已經捲到下面：結完只把這一欄自己捲回頂端，視窗不動（r48）
+  void nextTick(() => { if (cartEl.value) cartEl.value.scrollTop = 0 })
 }
 
 async function reserve() {
@@ -255,7 +255,7 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
           <div v-for="d in view.deals" :key="d.item" class="gd deal" :class="{ 'is-unavailable': !!(d.block ?? lock) }" :style="{ '--gc': `var(--g${gradeOf(d.item)})` }" :data-deal="d.item">
             <ItemSlot :item="slotOf(d.item, d.name, undefined, gradeOf(d.item))" size="sm" @select="focus = { mode: 'buy', item: d.item, deal: true }" />
             <div class="gi"><b>{{ d.title || d.name }}</b><small>{{ d.name }}<template v-if="d.off > 0">・打 {{ dealFold(d.off) }} 折</template><template v-if="d.line">・{{ d.line }}</template></small><small v-if="d.block" class="warn-t" data-deal-block>{{ d.block }}</small></div>
-            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" /><small>剩 {{ d.left }}</small></div>
+            <div class="pr"><MoneyTag :kind="moneyKind(pay)" :amount="d.price" :size="13" tabindex="0" :title="`原價 ${fmt(d.normal)}`" :aria-label="`優惠價 ${fmt(d.price)}，原價 ${fmt(d.normal)}`" data-deal-normal /><small>剩 {{ d.left }}</small></div>
             <ReasonButton sm :reason="dealInCart(d.item) ? '這一件已經在車裡了。' : d.block ?? lock" :data-add-deal="d.item" @go="addDeal(d.item)">{{ dealInCart(d.item) ? '已放進車' : '放進車' }}</ReasonButton>
           </div>
         </div>

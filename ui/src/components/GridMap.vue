@@ -113,6 +113,7 @@ const cells = computed(() => {
   for (let y = s.y0; y < s.y1; y++) for (let x = s.x0; x < s.x1; x++) out.push({ x, y, v: props.cell(x, y), f: props.fog ? props.fog(x, y) : 'visible', l: props.layer ? props.layer(x, y) : undefined })
   return out
 })
+const glyphCells = computed(() => cells.value.filter(c => c.v.glyph && c.f !== 'hidden'))
 const fogAt = (x: number, y: number) => (props.fog ? props.fog(x, y) : 'visible')
 const pathSet = computed(() => new Set(props.path.map(p => `${p.x},${p.y}`)))
 const visObjects = computed(() => props.objects.filter(o => {
@@ -189,7 +190,6 @@ function over(e: MouseEvent) {
       <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used, dim: !!c.v.dim }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
-          <span v-if="c.v.glyph && !c.v.quest" class="gl" data-fac-glyph aria-hidden="true">{{ c.v.glyph }}</span>
           <span v-if="c.v.mark && !c.v.quest && !c.l?.lock" class="mk">{{ c.v.mark }}</span>
           <template v-if="c.l">
             <i v-if="c.l.sight" class="ly-sight" :class="c.l.sight" data-layer="sight" aria-hidden="true" />
@@ -210,6 +210,8 @@ function over(e: MouseEvent) {
       </div>
       </div>
       <div class="ov">
+        <!-- 設施名字的第一個字：畫在棋子那一層的上面，有任務記號、有人站著都看得到（r48） -->
+        <div v-for="c in glyphCells" :key="'gl-' + c.x + ',' + c.y" class="glb" :class="'f-' + c.f" :style="tokBox(c.x, c.y)" aria-hidden="true"><span class="gl" data-fac-glyph :data-gx="c.x" :data-gy="c.y">{{ c.v.glyph }}</span></div>
         <div v-for="a in areas.filter((x) => x.w && x.h)" :key="'box-' + a.id" class="area-box" data-area-box :style="{ ...box(a.x, a.y, a.w, a.h), '--ac': a.color }" />
         <div v-for="a in areas" :key="a.id" class="area" :style="{ left: box(a.x, a.y).left, top: box(a.x, a.y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
         <button v-for="o in visObjects" :key="o.id" type="button" class="obj" :class="[{ sel: o.selected }, o.ghost ? 'ghost-' + o.ghost : '', 'rot' + (o.rot ?? 0)]" :style="{ ...box(o.x, o.y, o.w, o.h), '--tone': o.tone }" :title="o.title ?? o.label" :aria-label="o.label" @click.stop="emit('object', o.id)">
@@ -278,7 +280,9 @@ function over(e: MouseEvent) {
 .c.path::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--a); opacity: .7; }
 .ci { position: relative; z-index: 1; --o: var(--bg-term); }
 [data-skin="net"] .ci { --o: #1E2346; }
-.gl { position: absolute; right: 0; bottom: 0; z-index: 7; padding: 0 var(--space-1); border-top-left-radius: 3px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--font); line-height: 1.2; pointer-events: none; } /* 0lj-G：設施名字的第一個字，同類圖標分得開 */
+.glb { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; transition: transform var(--dur-fast) linear; }
+.glb.f-seen { opacity: .6; filter: none; }
+.gl { position: absolute; right: 0; bottom: 0; padding: 0 var(--space-1); border-top-left-radius: 3px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--font); line-height: 1.2; pointer-events: none; } /* 0lj-G：設施名字的第一個字，同類圖標分得開 */
 .mk { position: absolute; right: 2px; top: 0; font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); z-index: 1; }
 /* 任務圖示（ART_STYLE 第 5 節；兩個簡單的幾何形狀）：開啟點是朝上的三角、回報點是圓；緊急的換成紅色 */
 .qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }

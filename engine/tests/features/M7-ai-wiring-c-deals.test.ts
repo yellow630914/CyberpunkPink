@@ -73,6 +73,8 @@ describe('買優惠', () => {
     const normal = quote(game.k, game.state, SHOP, item, 'buy').price
     const dp = dealPrice(game.k, game.state, SHOP, item)!
     expect(dp).toBe(Math.max(1, Math.round(normal * 0.8)))
+    // 不變式 4402：優惠卡帶原價（同一間店這一刻的一般買價）
+    expect(shopView(game.k, game.state, SHOP).deals[0]).toMatchObject({ price: dp, normal })
     game.state.money.cred = 100000
     const cart = { buy: [{ item, qty: 1, deal: true }, ...(row ? [{ item, qty: 1 }] : [])], pay: 'cred' as const }
     const plan = planCheckout(game.k, game.state, SHOP, cart as never)

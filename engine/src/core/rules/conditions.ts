@@ -127,6 +127,9 @@ export class ConditionRegistry {
 
 const inRange = (v: number, c: { min?: number; max?: number }) => (c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max)
 
+const WEEKDAY_NAME = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'] as const
+const SEGMENT_NAME: Record<SegmentId, string> = { dawn: '清晨', morning: '上午', noon: '中午', afternoon: '下午', prime: '黃金時段', late: '深夜' }
+
 /** 「要在 min 以上」「要在 max 以下」「要在 min 到 max 之間」：條件說明句的尾巴（M4 收尾修正批；ConditionDef.describe）。 */
 export const rangeText = (c: { min?: number; max?: number }): string =>
   c.min !== undefined && c.max !== undefined ? `要在 ${c.min} 到 ${c.max} 之間` : c.min !== undefined ? `要在 ${c.min} 以上` : c.max !== undefined ? `要在 ${c.max} 以下` : '要符合條件'
@@ -173,6 +176,13 @@ export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<Co
     // 星期照時段算：深夜跨過午夜的那一段算前一天（「週四深夜」到週五凌晨 3 點之前都成立；CORE_RULES 7.4 節）
     test: (c, { state, timeRules }) =>
       (!c.segment || c.segment.includes(segmentOf(state.time, timeRules))) && (!c.weekday || c.weekday.includes(segmentWeekdayOf(state.time, timeRules))) && (c.min_day === undefined || state.time.day >= c.min_day),
+    // 說明句（r48：只差星期的任務點沒有說明句，「下一步」整點不列）：把要的星期與時段都寫出來；天數還沒到先寫天數
+    describe: (c, { state }) => {
+      if (c.min_day !== undefined && state.time.day < c.min_day) return `要等到第 ${c.min_day} 天`
+      const days = c.weekday && new Set(c.weekday).size < 7 ? [...new Set(c.weekday)].sort((a, b) => a - b).map((d) => WEEKDAY_NAME[d]).join('、') : ''
+      const has = c.segment && c.segment.length > 0 && !SEGMENT_IDS.every((x) => c.segment!.includes(x)) ? SEGMENT_IDS.filter((x) => c.segment!.includes(x)).map((x) => SEGMENT_NAME[x]).join('、') : ''
+      return days || has ? `要在${days}${days && has ? '的' : ''}${has}` : null
+    },
   })
 
   reg.register<Condition & { attr: AttrId; min?: number; max?: number }>({

@@ -77,6 +77,9 @@ describe('條件的說明句（ConditionDef.describe、ConditionRegistry.explain
     // any 其中一條成立就整個成立
     expect(explain({ kind: 'any', of: [{ kind: 'favor', key: 'f_echo', min: 20 }, ok] })).toBeNull()
     expect(explain({ kind: 'not', of: ok })).toBeNull()
-    expect(explain({ kind: 'time', segment: ['dawn'] }, { time: { day: 2, hour: 12, minute: 0 } })).toBeNull()
+    k.conditions.register({ kind: 'test_mute', owner: 'test', test: () => false } as never)
+    expect(explain({ kind: 'test_mute' } as never)).toBeNull()
+    // time 有說明句（不變式 4400）
+    expect(explain({ kind: 'time', segment: ['dawn'] }, { time: { day: 2, hour: 12, minute: 0 } })).toBe('要在清晨')
   })
 })
