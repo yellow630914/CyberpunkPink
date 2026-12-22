@@ -64,7 +64,7 @@
       "piloting": 1
     },
     "status": "unregistered",
-    "home": "一台能住的車，停在舊港的車廠",
+    "home": "舊港的貨櫃屋",
     "favor": {
       "choose_one": [
         "rose"
@@ -87,7 +87,7 @@
     },
     "status": "citizen",
     "class_note": "扮相 1 級、四十二番街的豔名 +10",
-    "home": "番街的隔間",
+    "home": "番街下城的臨街公寓",
     "favor": {
       "choose_one": [
         "honey"
@@ -114,7 +114,7 @@
       "stealth": 1
     },
     "status": "unregistered",
-    "home": "舊港的倉庫隔間",
+    "home": "舊港的貨櫃屋",
     "favor": {
       "choose_one": [
         "rouge"

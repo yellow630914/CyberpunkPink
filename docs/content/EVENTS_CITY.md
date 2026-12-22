@@ -125,11 +125,11 @@
   - 幫她把面板裝回去（機械 13）：成功，桃桃七號的親密度 +4；失敗，面板裝反了，甜心好感 −1。
   - 不管：沒事。
 
-### 樓上漏的不是水（`ev_st_hive_pink_leak`）
+### 神龕上的粉紅水漬（`ev_st_hive_pink_leak`）
 
 - **在哪、條件**：街頭；四號塔；夜晚；`enter_block`、`walk`、`lead`。
 - **類型**：傳聞；權重 2。
-- **開場**：走廊的天花板滲下淡粉紅色的水，滴在公共神龕的供品上，聞起來是潛艙泡液的甜味。樓上那一戶的門縫透出藍光，敲了沒有人應。
+- **開場**：公共神龕的供品泡在一灘淡粉紅色的水裡，聞起來是潛艙泡液的甜味。水是沿著牆裡的管線流下來的，順著往上看，有一戶的門縫透出藍光，敲了沒有人應。
 - **選項**：
   - 上樓看（調查 13）：大成功，裡面的人泡在自製的潛艙裡三天沒出來，你把他拉起來送去縫縫那裡，鄰里 +3、縫縫的親密度 +2、`item { id: part_standard_battery_100, qty: 1 }`（原寫零件「I 級散熱器一件」他的謝禮；近似成標準電池-100）；成功，同上，沒有謝禮；失敗，晚了一步，天使急救先到，鄰里 +1；大失敗，你吸到泡液的霧，感載 +10、狀態「暈」。
   - 修樓下的管線（機械 13）：成功，鄰里 +1、何伯的親密度 +2；失敗，漏得更大，鄰里 −1。
@@ -1224,7 +1224,7 @@
 ### 進站掃橋（`ev_st_transit_gate_scan`）
 
 - **在哪、條件**：街頭；`transit_stop`；`where: { kind: metro }`（地鐵紅線、櫻線的進站閘門）；白天與夜晚。
-- **類型**：麻煩；權重 3；`weight_mods: [{ if: any [ hostility { key: hizakura, min: 40 }, hostility { key: starbelle, min: 40 }, hostility { key: kunlun, min: 40 }, hostility { key: nectar, min: 40 }, hostility { key: nightingale, min: 40 }, hostility { key: kaleido, min: 40 }, hostility { key: eden, min: 40 }, hostility { key: blackspring, min: 40 }, hostility { key: angel, min: 40 }, hostility { key: orihime, min: 40 }, hostility { key: sweetheart, min: 40 } ], mult: 2 }]`（任一企業的敵對值 40 以上 ×2；企業照 FACTIONS 的企業名單）。
+- **類型**：麻煩；權重 0（不再抽到：進站時閘門自己會掃，途中再來一次是重複；留著給停在這件事件上的舊存檔走完，0lq）；`weight_mods: [{ if: any [ hostility { key: hizakura, min: 40 }, hostility { key: starbelle, min: 40 }, hostility { key: kunlun, min: 40 }, hostility { key: nectar, min: 40 }, hostility { key: nightingale, min: 40 }, hostility { key: kaleido, min: 40 }, hostility { key: eden, min: 40 }, hostility { key: blackspring, min: 40 }, hostility { key: angel, min: 40 }, hostility { key: orihime, min: 40 }, hostility { key: sweetheart, min: 40 } ], mult: 2 }]`（任一企業的敵對值 40 以上 ×2；企業照 FACTIONS 的企業名單）。
 - **開場**：地鐵的閘門響了一聲短音，你前面的人都過了，只有你的閘門擋板沒有打開。站務亭裡的人抬起頭，手伸向電話。
 - **選項**：
   - 照掃：`start { activity: scan, setup: { point: transit_gate, name: 閘門掃描, strength: 2 } }`（照藏匿與掃描結算，EQUIPMENT 第 6 節；強度是暫定值，待平衡；AUDIT-events E32：`event_rule.startable` 要加 `scan`）。
