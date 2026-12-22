@@ -116,6 +116,7 @@ describe('W2-Q3 設施的營業提示（0g9 A3：一直開、查不到不寫；�
 
   it('自己的 open 優先；有小地圖寫「沒開的時候進不去」；種類的 hours 與 map 是退路；設施寫 map:false 就不寫後半句', () => {
     expect(facilityHint(k, 'b1', 'own')).toBe('營業 週日的19:00～03:00；沒開的時候進不去，這一步要進店才做得了')
+    expect(facilityHint(k, 'b1', 'own', true)).toBe('營業 週日的19:00～03:00') // 人已經在店裡（4406）
     expect(facilityHint(k, 'b1', 'typed')).toBe('營業 11:00～19:00；沒開的時候進不去，這一步要進店才做得了')
     expect(facilityHint(k, 'b1', 'typed_nomap')).toBe('營業 11:00～19:00')
   })

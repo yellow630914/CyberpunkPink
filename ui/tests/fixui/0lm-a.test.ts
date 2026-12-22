@@ -45,6 +45,11 @@ describe('0lm-a 2：購物車每一行都寫價錢，只擋有問題的那一行
     expect(shopSrc).toContain('e.trade.checkout(props.shopId, cartOfRows(okRows.value))')
     expect(shopSrc).toContain('data-row-why')
     expect(shopSrc).toContain('rowProblems(rows.value')
+    // 不變式 4403：還有不結的行時商店不自動關，送出前就設
+    expect(shopSrc.indexOf('ui.hold(props.entryId,')).toBeGreaterThan(0)
+    expect(shopSrc.indexOf('ui.hold(props.entryId,')).toBeLessThan(shopSrc.indexOf('await e.trade.checkout('))
+    // 優惠的折扣是價錢旁邊的標籤（4402）
+    expect(shopSrc).toMatch(/data-deal-off>\{\{ dealFold\(d\.off\) \}\} 折<\/span><MoneyTag/)
     // r48：送出去的行在結帳前記下（結完後優惠賣掉，再問原因會把剛買到的留在車裡）
     expect(shopSrc).toContain('const sent = new Set(okRows.value.map(rowKey))')
     expect(shopSrc.indexOf('const sent = new Set')).toBeLessThan(shopSrc.indexOf('await e.trade.checkout('))

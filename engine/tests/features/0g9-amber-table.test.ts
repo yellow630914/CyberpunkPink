@@ -133,6 +133,8 @@ function intoShopAtNight(g: Game): void {
   expect(enter?.block, '19:00 後「進去：半夢」還灰著').toBeNull()
   g.commit(enterFacility(g.k, g.state)); clear(g)
   expect(gridView(g.k, g.state)!.kind).toBe('facility')
+  // 不變式 4406：人已經在店裡，提示不再寫「要進店才做得了」
+  expect(nodeWhere(g, '1')?.hint).toBe('營業 19:00～07:00')
   const u1 = hereUses(g).find((u) => u.id === 'quest.open:org_pleasure:1')
   expect(u1, '店裡門口沒有「任務：半夢的後門」').toBeTruthy()
   expect(u1!.block).toBeNull()
@@ -178,6 +180,8 @@ describe('0g9 琥珀的桌子：玩家照 A 路走得到', () => {
     expect(row, '對話選單沒有「任務：琥珀的桌子」').toBeTruthy()
     expect(row).toMatchObject({ kind: 'npc_topic', name: '任務：琥珀的桌子', ok: true, reason: null, topic: { id: 'quest:org_pleasure', act: NODE_ACT } })
 
+    // 不變式 4407：「附近的人」的卡片也直接帶這件任務（和對話選單同一條路）
+    expect(nearbyPeople(g.k, g.state).near.find((p) => p.id === 'npc_amber')?.topics).toEqual([{ id: 'quest:org_pleasure', label: '任務：琥珀的桌子', act: NODE_ACT }])
     // 介面的 talkAbout：e.quest.talk(線 id) → talkQuest，commit；視窗開在第 2 點
     g.commit(talkQuest(g.k, g.state, 'org_pleasure'))
     expect(windowOf(g.state)).toMatchObject({ quest: 'org_pleasure', node: '2' })

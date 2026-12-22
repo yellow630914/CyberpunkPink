@@ -121,6 +121,7 @@ describe('0l 讀檔之後去哪', () => {
     const sv = useSaves()
     await sv.whenReady
     const ui = useUi()
+    expect(e.newGame({ seed: 7, draft: formalDraft(e), world: 'formal' })).toEqual([]) // 沒有角色的格子讀不進來（0lm-a）
     await sv.saveTo(0)
     const r = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<i/>' } }, { path: '/title', component: { template: '<i/>' } }] })
     await r.push(at)

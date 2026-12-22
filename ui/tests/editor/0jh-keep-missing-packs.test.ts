@@ -10,6 +10,9 @@ import { useSaves } from '../../src/stores/saves'
 import { useUi } from '../../src/stores/ui'
 import { memoryStorage } from '../../src/lib/packStore'
 
+/** 沒有角色的格子讀不進來（0lm-a）：存讀檔的測試用建好的角色開局 */
+const DRAFT = { name: '露', gender: 'female', age: 22, origin: 'hive', originChoice: { favor: 'lonestar' }, attrPick: { reflex: 15, charm: 14, intellect: 13, body: 12, resolve: 10, tech: 8 }, attrBonus: { tech: -4, reflex: 3, resolve: 3 }, skills: { streetwise: 3, negotiate: 3, perform: 2, stealth: 2 }, perks: ['smooth_talker', 'tough'] }
+
 const mem = new Map<string, string>()
 const fakeStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v) }, removeItem: (k: string) => { mem.delete(k) } }
 
@@ -35,7 +38,7 @@ describe('0jh 存檔保留找不到的世界包記錄', () => {
   it('不變式 3642：包刪了 → 讀檔（照提醒）→ 再存 → 包匯回來 → 讀檔：包套得回去、不再提醒', async () => {
     const mine = pack('mine', '改過的名字')
     const a = await fresh(mine)
-    a.e.newGame({ seed: 5, packs: [mine] })
+    a.e.newGame({ seed: 5, draft: DRAFT, packs: [mine] })
     const raw = a.sv.pack('手動').raw
 
     // 玩家刪了這個包：照樣讀得進來、用原版內容、提醒一次
@@ -65,7 +68,7 @@ describe('0jh 存檔保留找不到的世界包記錄', () => {
     const first = pack('first', '第一個')
     const second = pack('second', '第二個')
     const a = await fresh(first, second)
-    a.e.newGame({ seed: 6, packs: [first, second] })
+    a.e.newGame({ seed: 6, draft: DRAFT, packs: [first, second] })
     expect(nameNow(a.e)).toBe('第二個')
     const raw = a.sv.pack('手動').raw
 

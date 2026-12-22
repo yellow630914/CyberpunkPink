@@ -3,7 +3,8 @@ import type { QuestLogGroup, QuestMarker, QuestWhere } from '@engine/src/feature
 /**
  * 區域地圖的任務標籤（0lj-E）：把引擎已經有的任務資料對到「街區」上，不判斷、不推算。
  * 來源：這一塊街區的任務標記（questMarkers，含還沒接的開頭與牆報；只有你站的這一塊）、任務日誌裡開著的任務點與「下一步」
- * （where 寫在街區、橋接區、要地、任務區域、住處的）、進行中的委託（commission.block）。
+ * （where 寫在街區、橋接區、要地、任務區域、住處的）。
+ * 委託不標（4404）：它的 block 是中間人在的街區，不是目標；委託從委託頁進行，不用走過去。
  * 沒寫位置的（找人談、整個區、網內）不標。文字是引擎給的：任務名、任務點名、還缺什麼；這裡只拼起來。
  */
 export interface BlockQuestItem { key: string; role: 'start' | 'report'; urgent: boolean; text: string; /** 這一步在等什麼（引擎的說明句） */ waiting?: string }
@@ -14,7 +15,6 @@ export interface BlockQuestInput {
   markers: QuestMarker[]
   hereBlock: string | null
   groups: readonly QuestLogGroup[]
-  jobs: ReadonlyArray<{ id: string; title: string; commission: { block?: string; district?: string } }>
   /** 要地、任務區域所在的街區（內容資料的 block）；沒寫是 null */
   placeBlock?: (kind: string, id: string) => string | null
   /** 住處所在的街區 */
@@ -56,7 +56,6 @@ export function questsByBlock(inp: BlockQuestInput): Record<string, BlockQuests>
       put(blockOfWhere(n.where, inp), { key: `${q.id}/${n.node}`, role: 'report', urgent: false, text: tidy(`${q.title}：${n.title}`), waiting: n.why })
     }
   }
-  for (const j of inp.jobs) put(j.commission.block ?? null, { key: `job/${j.id}`, role: 'report', urgent: false, text: tidy(`委託：${j.title}`) })
   const out: Record<string, BlockQuests> = {}
   for (const [b, list] of lists) {
     const items = [...list].sort((a, c) => rank(a) - rank(c))

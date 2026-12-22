@@ -322,6 +322,14 @@ function serviceOptions(): HereOption[] {
   const mech: HereOption[] = mechs.length ? [{ id: 'svc:mech', name: '機甲整備', sub: mechs.map(m => m.name).join('、'), run: () => ui.openRoot('mech') }] : []
   return [...fromEngine, ...fixers, ...mech]
 }
+/** 在店裡、站在顧店的人旁邊：買賣排在店裡其他服務（染色、組裝……）前面，按 E 就是買賣（4405；項目與原因是引擎給那個人的 uses） */
+function counterShop(): HereOption[] {
+  const c = w.value.room ? e.people.counter() : null
+  if (!c?.near) return []
+  const n = e.people.nearby()
+  const host = [...n.near, ...n.folded].find(p => p.id === c.host.id)
+  return (host?.uses ?? []).filter(u => u.id.startsWith('trade.shop:')).map(u => ({ id: u.id, name: useLabel(u.name, true), reason: u.block, run: () => { void runUse(u.id) } }))
+}
 const hereOpts = computed<HereOption[]>(() => {
   // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
   // 戰績只有站在擂台上才用得到：別處不問（問一次要把主角與對手的數值算一遍）
@@ -363,7 +371,7 @@ const hereOpts = computed<HereOption[]>(() => {
       extra.push({ id: `contract.arrive:${o.id}`, name: `去做：${o.name}`, sub: `契約・${o.place_name ?? ''}`, run: () => { const why = e.contract.arrive(o.id); if (why) ui.toast(why, 'warn') } })
     }
   }
-  return [...mine, ...(w.value.room ? atCounter(extra, e.people.counter()) : extra)]
+  return [...mine, ...counterShop(), ...(w.value.room ? atCounter(extra, e.people.counter()) : extra)]
 })
 /**
  * 人在店裡、這一格沒有項目時右欄要說什麼（0go-2、0gr）：買賣都在顧店的人身上（右欄「附近的人」），不是這一格；

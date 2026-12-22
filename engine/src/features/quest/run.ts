@@ -16,7 +16,7 @@
 
 import type { ActivityEndReturn, AssistPick, AttrId, BattleEntryBlock, BattleEscort, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
+  ActionBlocked, assistFrom, battleEntrants, DEGREE_NAME, ESCORT_EXT, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, endSentence, entryWho, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold, textWith } from './convert'
 import type { Outcome } from './convert'
@@ -33,11 +33,13 @@ import { forStory, noAdultMark, writeHints } from './prose'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
-  alliesMissing, alliesReason, availability, compiledNode, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry, waitForOf,
+  alliesMissing, alliesReason, availability, compiledNode, currentMapKind, escortEntryOpts, escortOf, fightMode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry, waitForOf,
 } from './nodes'
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
 import { applyPosted, nameOf, whereOf } from './views'
+
+export { currentMapKind } from './nodes'
 
 export const QUEST_ACTIVITY = 'quest'
 export const OPEN_ACTION = 'quest.open'
@@ -67,15 +69,6 @@ export function parseUseId(id: string): { quest: string; node: string } | null {
 }
 
 // ---- 現在站在什麼地圖上 ----
-
-/** 現在開著的格子地圖的種類；沒有開著格子地圖是 null（讀存檔、沒有版面的局）。地圖沒寫 kind 是空字串。 */
-export function currentMapKind(k: Kernel, state: GameState): string | null {
-  const at = state.maps?.at
-  if (!at) return null
-  const inst = state.maps.instances[at.map]
-  if (!inst) return null
-  try { return instanceDef(k, inst).kind ?? '' } catch { return null }
-}
 
 // ---- 視窗 ----
 
@@ -942,7 +935,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const pay = kind === 'commission' ? payPreview(k, state, l.c.raw) : undefined
   const retry = kind === 'check' && !l.c.fail && !failSettles(k, state, l, null) ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
-    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
+    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: titleNamed(k, state, l.c.title), text: nodeText(k, state, l), where: whereOf(k, l.c.raw.at, state), step: waiting ? 'wait' : 'open',
     allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
     action: kind === null ? null : { kind, locked: base ?? playBlock(k, state, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}), ...(pay ? { pay } : {}) },
   }
