@@ -100,6 +100,8 @@ describe('0lm-a 4：立繪設定一行、格子名字不被蓋住、右欄、說
   it('店裡的右欄文字寫「買賣」，不寫「進店」', () => {
     expect(mainSrc).toContain('就在旁邊：買賣都在上面「附近的人」點')
     expect(mainSrc).not.toContain('買賣、進店都在上面')
+    // 沒有貨架的店（酒吧、潛艙店）不提買賣（4412）
+    expect(mainSrc).toContain('hostActs && counterShop().length === 0) return')
   })
   it('視窗寬約 1000 時右欄排成兩欄（一欄至少 240px），不擠成四條窄直欄', () => {
     expect(mainSrc).toMatch(/\.right \{ grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat\(auto-fit, minmax\(240px, 1fr\)\);/)

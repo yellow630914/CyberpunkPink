@@ -34,7 +34,7 @@ import { advance, alight, board as boardRide, wait } from '../../src/features/tr
 import { worldOf } from '../../src/features/world'
 import type { Flow, Repro, WorldGame } from '../../src/testkit'
 import {
-  FIXER, M2_STEPS, RUNNER, STRONG_PC, doStep, engage, flow, makeCityGame, makeCommissionGame, makeRunner, makeWorldGame, observed, passTime, passUntil, playStage, rideTo, stateHash, surrender, untilIdle, walkAcross, walkTo,
+  FIXER, M2_STEPS, RUNNER, STRONG_PC, doStep, engage, flow, makeCityGame, makeCommissionGame, makeRunner, makeWorldGame, observed, passTime, passUntil, playStage, rideTo, stateHash, stroll, surrender, untilIdle, walkAcross, walkTo,
 } from '../../src/testkit'
 import type { Game } from '../../src/shell/game'
 import { arrive } from '../../src/features/world'
@@ -148,7 +148,7 @@ async function eventFlow(f: Flow, g: Game): Promise<void> {
   const { k } = g
   await f.step('走一段路，導演擲到街頭事件，事件視窗開起來', () => {
     setFlag(g, 'tw_street_a')
-    const reports = walkAcross(g)
+    const reports = stroll(g)
     expect(actions(reports)).toContain('event.open')
     const v = eventView(k, g.state)!
     expect(v.event).toBe('ev_tw_street')
@@ -322,7 +322,7 @@ describe('冒煙 M2：事件', () => {
 
   it('沒有旗標就不會被事件打擾（主幹的其他條不受影響）', () => {
     const { game } = makeCityGame()
-    const reports = walkAcross(game)
+    const reports = [...stroll(game), ...walkAcross(game)]
     expect(actions(reports)).not.toContain('event.open')
     expect(eventView(game.k, game.state)).toBeNull()
   })
@@ -523,7 +523,7 @@ describe('冒煙 M2：每一種活動的中途存檔讀檔，狀態一模一樣�
       })
       await f.step('事件視窗開著存檔：選項、骰面都不變，讀完照樣選', () => {
         setFlag(g, 'tw_street_a')
-        walkAcross(g)
+        stroll(g)
         const v = eventView(k, g.state)!
         roundTrip(g, 'event')
         expect(eventView(k, g.state)).toEqual(v)
@@ -676,9 +676,8 @@ async function trunk(g: Game, checkpoint: Checkpoint): Promise<void> {
   await cityFlow(f, g, checkpoint)
   await eventFlow(f, g)
   await sceneFlow(f, g)
-  await f.step('搭地鐵回市場，站到中間人那一塊街區', () => {
-    walkTo(g, 'F1')
-    rideTo(g, 'tw_metro', 's_market')
+  await f.step('場景在市場那一塊做完：走到市場站，在中間人那一塊街區', () => {
+    walkTo(g, 'F3')
     expect(g.state.location.block).toBe('tw_market')
   })
   await commissionFlow(f, g, checkpoint)

@@ -47,6 +47,12 @@ describe('0li-B lib/cityOverview：把引擎的資料對到區', () => {
     expect(v.find(d => d.id === 'd_u')!.marks.find(m => m.kind === 'quest')!.names).toEqual(['區線', '地點線'])
     expect(v.find(d => d.id === 'd_b')!.marks.find(m => m.kind === 'quest')!.names).toEqual(['回家線'])
   })
+  it('不變式 4413：沒有開著的任務點時標「下一步」；有開著的就只標開著的', () => {
+    const next = [{ where: { kind: 'block', id: 'b_u' } }]
+    const v = overviewDistricts(base({ quests: [{ title: '下一步線', open: [], next }, { title: '進行線', open: [{ where: { kind: 'block', id: 'b_a' } }], next }] }))
+    expect(v.find(d => d.id === 'd_u')!.marks).toMatchObject([{ kind: 'quest', names: ['下一步線'] }])
+    expect(v.find(d => d.id === 'd_a')!.marks.find(m => m.kind === 'quest')!.names).toEqual(['進行線'])
+  })
   it('委託不標（不變式 4404）；線索標它的 district，沒寫區的不標', () => {
     const v = overviewDistricts(base({
       leads: [{ hint: '有人在找貨', district: 'd_b' }, { hint: '傳聞', district: null }],

@@ -412,6 +412,7 @@ const LOADTIME = '模組載入時填好（或第一次用到才組），之後�
  * 名字是 *_DEFAULT（第一次用到才組的凍結預設）與 *_BY_ENTRY（照內容那一筆的快取）的照規則放行。
  */
 const GUARDS: Record<string, string> = {
+  'shell/arrival.ts:arrived': '到了之後的狀態的暫存（鍵是草稿，草稿丟掉就沒了；4399）：只有寫正文的外殼讀，被動效果的來源讀不到',
   'core/grid/facility.ts:depth': 'facilityUsesHere 的重入守門：開著的那一段用 k.passives.isolate 隔開（0dj）',
   'features/gear/weight.ts:computing': '超重的守門：只在 gear 的被動效果來源裡開（那時這個人正在算被動效果，深度表和開層時不一樣，不會命中也不會記）',
   'features/tuning/battle.ts:echoing': '共鳴連鎖的守門：只在戰鬥的結算裡開，被動效果的來源讀不到',

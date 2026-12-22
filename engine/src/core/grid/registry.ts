@@ -50,6 +50,8 @@ export interface GridEffect {
    * 沒寫（預設）照舊：走路那一份的回合結算完才提交接續。沒有 followUps 時不起作用
    */
   relocates?: boolean
+  /** 和 relocates 一起用：這一段路上（連同這一格）收到的這些觸發點不發——人已經離開那裡，等到了才開的話，剛離開的地方的事會跳在到了的地方（4408） */
+  leavesBehind?: readonly string[]
   /** 在這一格開打（走到敵人那一格就開打；COMBAT_SYSTEM 第 10 節）。這一段路到這一格為止；外殼提交完這一步之後照這份設定開戰 */
   battle?: BattleSetup
   /**

@@ -217,7 +217,7 @@
 
 ### 喝醉的主管說漏嘴（`ev_ad_venue_ruri_exec`）
 
-- **在哪、條件**：成人事件；琉璃宮、半夢，夜晚；`enter_facility`（主角是客人）；`requires: money { wallet: cash, min: 300 }`（進門消費，現金 C$300 以上；近似成身上有這筆現金）。
+- **在哪、條件**：成人事件；半夢，夜晚；`enter_facility`（主角是客人）；`where: { block: b_kabuki42_mid_north, facility: doll_house }`；`requires: money { wallet: cash, min: 300 }`（進門消費，現金 C$300 以上；近似成身上有這筆現金）。
 - **類型**：機會；權重 3；重複間隔 5 天。
 - **登場**：$a 喝醉的主管（男性，nightingale 或 starbelle）、$b 陪他的人偶（女性）。
 - **開場**：隔壁包廂的紙門沒有關好，裡面的男人一邊脫外套一邊抱怨明天要在冠冕區簽一份移轉合約。陪他的人偶跪坐在旁邊倒酒，她的眼睛是晶片接上時那種沒有焦點的灰色。
@@ -301,7 +301,7 @@
 
 ### 舞池接橋（`ev_ad_venue_overload_floor`）
 
-- **在哪、條件**：成人事件；夜晚；`enter_facility`（過載的舞池，消費）；`requires: has_bridge {}`（有橋）。
+- **在哪、條件**：成人事件；夜晚；`enter_facility`（過載的舞池，消費）；`where: { block: b_kabuki42_mid_north, facility: club_bar }`；`requires: has_bridge {}`（有橋）。
 - **類型**：慾望；權重 3，週五 ×2；重複間隔 5 天。
 - **登場**：$a 生成的舞客（性別照區的比例）。（`$a` 寫 `carry: false`：這一件的人不是 `ev_ad_drug_honey_peak` 的那一位，要重抽，BP3；ADR 0056 第三節。）
 - **開場**：DJ 把音響的接橋開到第二檔，整個舞池的人同時倒抽一口氣，低頻從腳底一路爬上後頸。旁邊一個陌生人隨著節拍貼過來，他的感載顯示燈和你的一樣是粉紅色。
@@ -314,7 +314,7 @@
 
 ### 後台的女 DJ（`ev_ad_venue_overload_dj`）
 
-- **在哪、條件**：成人事件；過載的後台，深夜；`work`；`enter_facility`；`requires: any [ affinity { key: $a, min: 20 }, job_stage { job: jb_overload_bar, min: 1 } ]`（過載的工作人員親密度 20 以上，或在過載打工；工作人員就是這一位 DJ）。
+- **在哪、條件**：成人事件；過載的後台，深夜；`work`；`enter_facility`；`where: { block: b_kabuki42_mid_north, facility: [club_bar, F2] }`（進店時對設施種類，打工時對站的那一格）；`requires: any [ affinity { key: $a, min: 20 }, job_stage { job: jb_overload_bar, min: 1 } ]`（過載的工作人員親密度 20 以上，或在過載打工；工作人員就是這一位 DJ）。
 - **類型**：慾望；權重 2；重複間隔 7 天。
 - **登場**：$a 過載的駐場 DJ（女性，28 歲，耳後有一排接橋的插孔）。
 - **開場**：收工之後的後台只剩下機櫃的風扇聲，DJ 坐在混音台上，把一副還熱著的耳機掛到你的脖子上。她說她錄了一段只給一個人聽的低頻，想知道接在你的橋上會怎樣。
@@ -402,7 +402,7 @@
 
 ### 輸給你的人要再打一場（`ev_ad_venue_well_rematch`）
 
-- **在哪、條件**：成人事件；井，夜晚；`enter_facility`；`requires: flag { key: well_won }`（在井贏過一場）。
+- **在哪、條件**：成人事件；井，夜晚；`enter_facility`；`where: { facility: arena }`；`requires: flag { key: well_won }`（在井贏過一場）。
 - **類型**：麻煩；權重 3；重複間隔 7 天。
 - **登場**：$a 上次輸給你的人（同一位，照旗標）。
 - **開場**：坑邊的欄杆上有人用口紅寫了你的名字，旁邊畫了一個叉。上次輸給你的那個人換了一副新的接線，坐在坑底等你，她說這一次賭注要加倍。

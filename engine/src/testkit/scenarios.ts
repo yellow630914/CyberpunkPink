@@ -286,7 +286,7 @@ export function walkTo(game: Game, to: string | Cell): Report[] {
   return r.reports
 }
 
-/** 穿過這條街：走到離現在最遠的那個出口（E1 或 E2；一整條街 13 格，一定經過一個「每走十格」的觸發點）。 */
+/** 穿過這條街：走到離現在最遠的那個出口（E1 或 E2），到隔壁那一塊；這一段路不發 walk（4408），要 walk 用 stroll。 */
 export function walkAcross(game: Game): Report[] {
   const here = game.gridView()
   if (!here) throw new Error('walkAcross：現在不在街上')
@@ -295,6 +295,19 @@ export function walkAcross(game: Game): Report[] {
     return Math.abs(x - here.at[0]) + Math.abs(y - here.at[1])
   }
   return walkTo(game, dist('E1') >= dist('E2') ? 'E1' : 'E2')
+}
+
+/** 在這條街裡來回走（不走上出口），走到有一段路帶「每走十格」的觸發點為止；走出口的那一段路不發它（4408）。回傳走過的每一份報告。 */
+export function stroll(game: Game): Report[] {
+  const out: Report[] = []
+  for (let leg = 0; leg < 3; leg++) {
+    const here = game.gridView()
+    if (!here) throw new Error('stroll：現在不在街上')
+    const reports = walkTo(game, here.at[0] > 6 ? [1, 3] : [12, 3])
+    out.push(...reports)
+    if (reports.some((r) => r.triggers?.some((t) => t.point === 'walk'))) return out
+  }
+  throw new Error('stroll：來回走了三趟都沒有「每走十格」的觸發點')
 }
 
 /** 讓時間過去（分鐘）：一份只有 time 變更的報告，走一般的提交（時間點的掛鉤照跑：帳單、導演的 daily 與 weekly……）。 */

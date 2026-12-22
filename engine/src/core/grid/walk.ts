@@ -268,6 +268,7 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     if (e.relocates === true && (e.followUps?.length ?? 0) > 0) relocates = true
     launch.push(...(e.launch ?? []))
     triggers.push(...(e.triggers ?? []))
+    if (e.relocates === true && e.leavesBehind) triggers.splice(0, triggers.length, ...triggers.filter((t) => !e.leavesBehind!.includes(t.point)))
     if (e.line) lines.push(e.line)
     if (e.battle && !battle) battle = e.battle
     return !!e.stop || !!e.followUps?.length || !!e.launch?.length || !!e.battle

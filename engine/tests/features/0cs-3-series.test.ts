@@ -28,7 +28,7 @@ import { lewdFeature } from '../../src/features/lewd'
 import { npcsFeature } from '../../src/features/npcs'
 import { rosterFeature } from '../../src/features/roster'
 import { seriesFeature } from '../../src/features/series'
-import { CM_OFFICE, FIXER, STRONG_PC, doStep, engage, makeGame, makeRunner, makeWorldGame, meterFeature, roundTrip, standAt, stateHash, testMeter, walkAcross } from '../../src/testkit'
+import { CM_OFFICE, FIXER, STRONG_PC, doStep, engage, makeGame, makeRunner, makeWorldGame, meterFeature, roundTrip, standAt, stateHash, testMeter, stroll } from '../../src/testkit'
 import { MINI_PACK } from '../helpers/miniContent'
 
 type Rec = Record<string, unknown>
@@ -198,7 +198,7 @@ describe('3. seriesLog', () => {
     await runToEnd(g)
     apply(g, [{ kind: 'clue', lead: 'l_cs_ledger' } as Effect])
     // 走一走讓成員事件開起來（街頭範圍走路必觸發；要 one_done 才開），用第一個選項走完
-    for (let i = 0; i < 4 && !openEventOf(g.state); i++) walkAcross(g)
+    for (let i = 0; i < 4 && !openEventOf(g.state); i++) stroll(g)
     expect(openEventOf(g.state)?.event).toBe('ev_cs_ledger')
     g.commit(chooseOption(g.k, g.state, eventView(g.k, g.state)!.options[0]!.id))
     expect(readSeries(g.state).seen).toContain('ev_cs_ledger')

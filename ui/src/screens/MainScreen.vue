@@ -390,6 +390,8 @@ const roomNote = computed<string | null>(() => {
   if (!c) return null
   // 點他有事可做（他在「附近的人」展開的那一欄）才叫玩家去點；靜室的醫師、劇場的售票口身上沒有功能（調校等在角色頁的「橋」），不叫人去點（0lc-D）
   const hostActs = e.people.nearby().near.some(p => p.id === c.host.id)
+  // 夜店酒吧、潛艙店這種沒有貨架的店不提買賣（卡片上只有任務、買消息、打工……）
+  if (c.near && hostActs && counterShop().length === 0) return `${c.host.name}就在旁邊：能做的事都在上面「附近的人」點${heOf(e.people.npc(c.host.id))}。`
   if (c.near) return hostActs ? `${c.host.name}就在旁邊：買賣都在上面「附近的人」點${heOf(e.people.npc(c.host.id))}。` : `${c.host.name}就在旁邊。`
   return `${c.reason ?? ''}櫃台在地圖上有「${c.host.name}」的那一格；走過去之後，「附近的人」會出現買賣。`
 })

@@ -4,7 +4,7 @@ import type { GameState, ReportDraft, ReportLocation } from '../core/types'
 import { clone } from '../core/util/clone'
 
 /** 草稿最後把人帶到哪（最後一個 location 變更）；沒有動位置是 null。 */
-export function destination(draft: ReportDraft): ReportLocation | null {
+export function destination(draft: Pick<ReportDraft, 'changes'>): ReportLocation | null {
   for (let i = draft.changes.length - 1; i >= 0; i--) {
     const c = draft.changes[i] as { op: string; to?: unknown }
     if (c.op === 'location' && c.to && typeof c.to === 'object') return c.to as ReportLocation
