@@ -101,17 +101,13 @@ describe('不變式 2832：走出口換街區，接著的到達照走過去之�
     expect(g.state.maps.at).toMatchObject({ x: 0, y: 2 })
   })
 
-  it('路上（walk）開了事件：事件開著，人照樣到了隔壁；地點、格子、世界畫面三邊對得上', () => {
+  it('走到出口的那一段路不發 walk（4408）：不開事件，人照樣到了隔壁；地點、格子、世界畫面三邊對得上', () => {
     const g = worldGame(['walk'])
     const r = g.gridMove([13, 2])
     expect(r.status).toBe('applied')
-    // 0ll-F（dev/adr/0137）：走到別的地方的一步，走路與到達都提交了才結算走路那一回合，事件在到了之後開（以前是 走路 → 開事件 → 到達）
-    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'world.arrive', 'event.open'])
+    expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'world.arrive'])
     expect(r.reports[1]!.location).toEqual({ district: 'd', block: 'b_a' })
-    expect(r.reports[2]!.location).toEqual({ district: 'd', block: 'b_b' })
-    expect(eventView(g.k, g.state)?.event).toBe('ev_x')
-    consistent(g, 'b_b', '天井市場', 'b_a')
-    g.commit(chooseOption(g.k, g.state, 'ok'))
+    expect(eventView(g.k, g.state)).toBeNull()
     consistent(g, 'b_b', '天井市場', 'b_a')
   })
 
@@ -120,7 +116,10 @@ describe('不變式 2832：走出口換街區，接著的到達照走過去之�
     const r = g.gridMove([13, 2])
     expect(r.status).toBe('applied')
     expect(r.reports.map((x) => x.action)).toEqual(['grid.move', 'world.arrive', 'event.open'])
+    expect(r.reports[2]!.location).toEqual({ district: 'd', block: 'b_b' })
     expect(eventView(g.k, g.state)?.event).toBe('ev_x')
+    consistent(g, 'b_b', '天井市場', 'b_a')
+    g.commit(chooseOption(g.k, g.state, 'ok'))
     consistent(g, 'b_b', '天井市場', 'b_a')
   })
 

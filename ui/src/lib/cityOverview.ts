@@ -16,7 +16,7 @@ export const MARK_ORDER: MarkKind[] = ['here', 'home', 'quest', 'lead']
 
 /** 任務日誌裡一個開著的任務點的位置（引擎的 QuestWhere，只取要用的欄位） */
 export interface OverviewWhere { kind: string; id: string }
-export interface OverviewQuest { title: string; open: Array<{ where: OverviewWhere | null }> }
+export interface OverviewQuest { title: string; open: Array<{ where: OverviewWhere | null }>; /** 沒有開著的任務點時的「下一步」（引擎給的；和區域圖一致，4413） */ next?: Array<{ where?: OverviewWhere | null }> }
 export interface OverviewLead { hint: string; district: string | null }
 
 export interface OverviewInput {
@@ -54,7 +54,7 @@ export function overviewDistricts(inp: OverviewInput): OverviewDistrict[] {
       default: return null
     }
   }
-  for (const q of inp.quests) for (const n of q.open) if (n.where) put(questNames, whereDistrict(n.where), q.title)
+  for (const q of inp.quests) for (const n of q.open.length > 0 ? q.open : q.next ?? []) if (n.where) put(questNames, whereDistrict(n.where), q.title)
   for (const l of inp.leads) put(leadNames, l.district, l.hint)
   return inp.graph.districts.map(d => {
     const marks: OverviewMark[] = []

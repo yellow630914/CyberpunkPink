@@ -14,6 +14,8 @@ import { deckRules } from '../../src/features/deck/model'
 import { equip } from '../../src/features/gear'
 import { lewdFeature } from '../../src/features/lewd'
 import { qualityParts } from '../../src/features/media/model'
+import { chooseOption, eventView } from '../../src/features/director'
+import { narrateInputOf } from '../../src/shell/narrated'
 import { onActivityEnd } from '../../src/features/media/record'
 import { nightclassFeature } from '../../src/features/nightclass'
 import type { Dice, SceneInput, SceneRaw } from '../../src/features/scene'
@@ -126,5 +128,14 @@ describe('0kx-B 6 掃橋事件留下的紀錄標題', () => {
     const text = JSON.stringify(out)
     expect(text).toContain('警備局臨檢')
     expect(text).not.toMatch(/"label":"scan_/)
+  })
+  it('不變式 4410：選「配合」那一份把接著的臨檢寫進 next（正文不先寫它的結果）；選別的沒有接著的事就沒有 next', () => {
+    const g = makeGame({ features: allFeatures(), content: [{ id: 'rules', content: RULES_PACK.content } as never, { id: 'base', content: packContent() } as unknown as ContentPack] }).game
+    g.launch('event', { event: 'ev_st_sakura_checkpoint' }, { by: 'test' })
+    expect(eventView(g.k, g.state)?.event).toBe('ev_st_sakura_checkpoint')
+    const d = chooseOption(g.k, g.state, 'o1')
+    expect(d.narration?.next).toEqual(['警備局臨檢：才要開始，結果還沒有定'])
+    expect((narrateInputOf(g.k, g.state, d, 'normal').report as Rec).next).toEqual(d.narration!.next)
+    expect(chooseOption(g.k, g.state, 'o3').narration?.next ?? []).toEqual([])
   })
 })

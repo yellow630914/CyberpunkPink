@@ -792,12 +792,15 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
   }
   const end = endActivity(k, { state, kind: EVENT_ACTIVITY, id: l.open.id, origin: l.open.origin, outcome: fin.degree ?? (fin.option === FREE_OPTION ? FREE_OPTION : 'done'), result })
   const lines = [...base.lines, ...end.lines]
+  // 接著開的那件事有名字（臨檢……）就寫進 narration.next：正文只寫到選完為止，不先寫它的結果（4410）。場景、戰鬥、下一件事件各有自己的開場，不寫
+  const upcoming = (end.rewind ? [] : (base.launch ?? [])).filter((x) => !['scene', 'battle', EVENT_ACTIVITY].includes(x.kind) && isRecord(x.setup) && typeof x.setup.name === 'string' && x.setup.name.trim() !== '')
+    .map((x) => `${String((x.setup as Record<string, unknown>).name)}：才要開始，結果還沒有定`)
   const draft: ReportDraft = {
     kind: 'event', action: 'event.close', location: clone(state.location), ...(base.actor ? { actor: base.actor } : {}), party: [],
     timeline: base.timeline,
     changes: [...base.changes, openChange(base.after ?? state, null), ...end.changes],
     outcome: { result: fin.degree ?? fin.option, summary: joinSentences([base.summary, ...end.lines]) },
-    ...(lines.length > 0 ? { narration: { results: lines } } : {}),
+    ...(lines.length > 0 || upcoming.length > 0 ? { narration: { ...(lines.length > 0 ? { results: lines } : {}), ...(upcoming.length > 0 ? { next: upcoming } : {}) } } : {}),
     ...(base.clamps?.length ? { clamps: base.clamps } : {}),
     ...(l.entry.adult === true || (base.launch ?? []).some((x) => x.kind === 'scene') ? { adult: true } : {}),
   }

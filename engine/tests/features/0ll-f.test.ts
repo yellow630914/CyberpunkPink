@@ -154,20 +154,13 @@ const consistent = (g: G, block: string): void => {
 }
 
 describe('0ll-F 15b：走出口換街區的那一步，路上碰到的事件在到了之後才開、記的是到了的街區', () => {
-  it('walk 在舊街區的路上發（第 10 格）、人走到出口換到四號塔：順序 走路 → 到達 → 開事件，開事件那一份的地點是四號塔', () => {
+  it('走到出口的那一段路不發 walk，路上滿 10 格也一樣（4408）：剛離開的街區的事不會跳在到了的地方；到了四號塔的 enter_block 照舊開', () => {
     const g = worldGame(['walk'])
     const r = g.gridMove([13, 2])
     expect(r.status).toBe('applied')
-    expect(actions(r.reports)).toEqual(['grid.move', 'world.arrive', 'event.open'])
-    // 觸發點記的還是它發的地方（導演照它挑事件）；開事件那一份記的是人到了的地方
-    expect(r.reports[0]!.triggers).toEqual([{ point: 'walk', where: { district: 'd', block: 'b_a' } }])
-    expect(r.reports[1]!.location).toEqual({ district: 'd', block: 'b_a' })
-    expect(r.reports[2]!.location).toEqual({ district: 'd', block: 'b_b' })
-    expect(eventView(g.k, g.state)?.event).toBe('ev_balloon')
-    consistent(g, 'b_b')
-    // 選完照舊收尾，地點還是四號塔
-    const [close] = g.commit(chooseOption(g.k, g.state, 'ok'))
-    expect(close!.location.block).toBe('b_b')
+    expect(actions(r.reports)).toEqual(['grid.move', 'world.arrive'])
+    expect((r.reports[0]!.triggers ?? []).filter((t) => t.point === 'walk')).toEqual([])
+    expect(eventView(g.k, g.state)).toBeNull()
     consistent(g, 'b_b')
   })
 
@@ -175,7 +168,11 @@ describe('0ll-F 15b：走出口換街區的那一步，路上碰到的事件在�
     const g = worldGame(['enter_block'])
     const r = g.gridMove([13, 2])
     expect(actions(r.reports)).toEqual(['grid.move', 'world.arrive', 'event.open'])
-    expect(r.reports[2]!.location.block).toBe('b_b')
+    expect(r.reports[2]!.location).toEqual({ district: 'd', block: 'b_b' })
+    // 選完照舊收尾，地點還是四號塔
+    const [close] = g.commit(chooseOption(g.k, g.state, 'ok'))
+    expect(close!.location.block).toBe('b_b')
+    consistent(g, 'b_b')
   })
 
   it('同一塊街區裡走（沒有換地方）：照舊 走路 → 開事件，地點是這一塊', () => {

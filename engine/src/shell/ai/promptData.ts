@@ -5,7 +5,7 @@
 // 描述與數字分開（M7-context-core；dev/adr/0036；PROMPTS 3.1 節「三層與場景層」）：注入的資料只放數字與身分；外觀、性格這類描述在場景層（scene.ts）。
 // 外殼內建的兩個描述（registerBuiltinDescribers）：pc（主角與夥伴的外觀與現在的穿著）與 faction（內容 faction 的描述欄位）。
 
-import type { ActorId, GameState } from '../../core/types'
+import type { ActorId, GameState, ReportLocation } from '../../core/types'
 import type { Kernel } from '../../core/kernel'
 import type { DescribeDef } from '../../core/action/describe'
 import type { FactionEntry } from '../../core/content/kinds'
@@ -14,6 +14,7 @@ import { isRecord } from '../../core/util/sanitize'
 import { segmentOf } from '../../core/util/time'
 import { runPlaceOf, runProgressOf } from '../../features/commission'
 import { insideOf } from '../../features/home'
+import { destination } from '../arrival'
 import { netFrameOf } from './net'
 import { SLOT_NAME } from './vars'
 import { formatAmount } from '../../core/util/money'
@@ -23,6 +24,14 @@ import { PC_HOLD_FIELD, PC_LOOK_FIELD, PC_WEAR_FIELD, PERSON_HOLD_MAX, PERSON_LO
 const loc = (s: GameState): Record<string, unknown> => (isRecord(s.location) ? s.location : {})
 
 /** `here` 的時間那一行（0ge）：「時間：第 1 天 08:30，上午」。沒有時間（預覽的範例狀態）時沒有。 */
+/** 上一段在哪（4411）：和現在不同街區時是那個街區的名字，同一個街區、那一段在別的店裡時是那間店的名字；同一個地方、查不到名字是 undefined */
+function leftPlace(k: Kernel, was: Partial<ReportLocation> | undefined, now: Partial<ReportLocation>): string | undefined {
+  if (!was?.block || !now.block || !k.content.hasKind('block')) return undefined
+  const block = k.content.get<{ id: string; name?: string; facilities?: Record<string, { name?: string }> }>('block', was.block)
+  if (was.block !== now.block) return block?.name
+  return was.facility && was.facility !== now.facility ? block?.facilities?.[was.facility]?.name : undefined
+}
+
 export function hereTimeRow(s: GameState): string | undefined {
   if (!s.time) return undefined
   const t = s.time
@@ -171,9 +180,12 @@ export function registerBuiltinData(k: Kernel): void {
       // 上一段是對另一個人做的（0hm；0he：先對 A 談欠錢，再對 B 聊天，正文把 A 的事接到 B 身上）：標出那一段的對象，這一次的人不是他時 AI 才分得出來
       const prevTarget = at >= 0 ? reports[at]!.args?.target : undefined
       const prevName = typeof prevTarget === 'string' && prevTarget !== s.pc && !q.who.includes(prevTarget) ? s.actors[prevTarget]?.name : undefined
+      // 上一段寫的是別的街區或別的店（4411；r49：到了四號塔，正文照著上一段寫成天井市場）：標出那一段在哪。走進新地方的那一份寫的是到了的地方（destination）
+      const prevPlace = at >= 0 ? leftPlace(k, destination(reports[at]!) ?? reports[at]!.location, s.location) : undefined
+      const notes = [...(prevName ? [`那一段寫的是${prevName}，不是這一次的人`] : []), ...(prevPlace ? [`那一段在${prevPlace}，現在已經離開那裡`] : [])]
       // 沒寫成正文的紀錄：最近的在前（筆數照配方截，留下的是最近的那幾份）
       const after = reports.slice(at + 1).map((r) => r.outcome.summary).filter((x) => x !== '').reverse()
-      return [...(tail ? [prevName ? `上一段的結尾（那一段寫的是${prevName}，不是這一次的人）：${tail}` : `上一段的結尾：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
+      return [...(tail ? [`上一段的結尾${notes.length > 0 ? `（${notes.join('；')}）` : ''}：${tail}`] : []), ...after.map((x) => `之後：${x}`)]
     },
   })
 }

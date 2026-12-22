@@ -288,6 +288,9 @@ export function exitLine(block: BlockEntry, to: BlockEntry | undefined, toId: st
   return `從出口走向${name}。`
 }
 
+/** 走出口、進店的那一段路不發的觸發點：街上閒逛的事，人已經不在那條街上了（4408） */
+const LEFT_BEHIND: readonly string[] = ['walk']
+
 function onEnter(ctx: GridCtx): GridEffect | void {
   // 店裡（0r；SITES 17.3）：走路不花時間、不加 world.steps、不發 walk；走上門口 E 就出店（這一段路到 E 為止，接著提交 world.leave）
   // 走進、走出店與走出口換街區都把人帶到別的地方（relocates；0ll-F）：路上碰到的事在人到了之後才開，記的是到了的地方
@@ -298,8 +301,6 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   const where = { district: block.district, block: block.id }
   const changes: Change[] = [{ op: 'time', minutes: walkStepMinutes(k, ctx.state, block) }, { op: 'world.steps', n: 1 }]
   const triggers: ReportTrigger[] = []
-  // 內海的公開區（net_zone）走動發 enter_floor（在那一區裡閒逛；M7-engine-G BM5），不發街頭的 walk
-  if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push(blockTrigger(block, 'walk'))
 
   const marker = ctx.sheet.markerAt(ctx.at.x, ctx.at.y)
   // 出口只在這一段路的最後一格才算（0in②：入港廣場的接駁船碼頭整排都是出口，從碼頭出發走去商店街，最短路會先踩到隔壁的接駁船出口，
@@ -312,6 +313,8 @@ function onEnter(ctx: GridCtx): GridEffect | void {
   const onFacility = !!(fac && marker && ctx.last && !room)
   const base = { ...ctx.state.location, district: block.district, block: block.id }
   delete (base as { facility?: string }).facility
+  // 內海的公開區（net_zone）走動發 enter_floor（在那一區裡閒逛；M7-engine-G BM5），不發街頭的 walk
+  if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push(blockTrigger(block, 'walk'))
   if (onFacility && marker) changes.push({ op: 'location', to: { ...base, facility: marker.id } })
   else if (ctx.state.location.facility !== undefined) changes.push({ op: 'location', to: base })
 
@@ -322,10 +325,10 @@ function onEnter(ctx: GridCtx): GridEffect | void {
     if (closed) return { changes, triggers, stop: true, line: closed.reason }
     // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）。
     // 照套完走路之後的狀態算（GridFollowUp 的函式形式；U29、dev/adr/0088）：報告的 location 是出口那一格（不是動身前站的設施）、時間與要關的小地圖都是走過去之後的
-    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], relocates: true, stop: true, line: exitLine(block, to, exit.to) }
+    return { changes, triggers, followUps: [(at) => arrive(k, at, exit.to, exit.arrive)], relocates: true, leavesBehind: LEFT_BEHIND, stop: true, line: exitLine(block, to, exit.to) }
   }
   if (fac && marker && room) {
-    if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)], relocates: true }
+    if (facilityOpen(k, ctx.state, fac)) return { changes, triggers, stop: true, followUps: [enterFacility(k, ctx.state, marker.id)], relocates: true, leavesBehind: LEFT_BEHIND }
     return { changes, triggers, stop: true, line: `到了${fac.name}。${closedReason(hoursText(facilityHours(k, fac), k.timeRules))}` }
   }
   if (fac && onFacility) {

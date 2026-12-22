@@ -25,8 +25,8 @@ const PACK: ContentPack = {
       { id: 'b_market', district: 'd_hive', name: '天井市場', kind: 'block', map: 'm_a', exits: { E2: { to: 'b_tower', arrive: 'E1' } }, facilities: {} },
       { id: 'b_tower', district: 'd_hive', name: '四號塔', kind: 'block', map: 'm_b', exits: { E1: { to: 'b_market', arrive: 'E2' } }, facilities: {} },
     ],
-    event_scope: [{ id: 'street', triggers: { walk: 1, enter_block: 0 }, cooldown_hours: 0, repeat_days: 0, lost: 'drop', roller: 'pc', priority: 1 }],
-    event: [{ id: 'ev_balloon', name: '電線上的氣球', scope: 'street', triggers: ['walk'], text: '一顆紅色的氣球卡在兩根電線桿之間。', options: [opt('look', '抬頭看。'), opt('leave', '走開。')] }],
+    event_scope: [{ id: 'street', triggers: { enter_block: 1 }, cooldown_hours: 0, repeat_days: 0, lost: 'drop', roller: 'pc', priority: 1 }],
+    event: [{ id: 'ev_balloon', name: '電線上的氣球', scope: 'street', triggers: ['enter_block'], where: { block: 'b_tower' }, text: '一顆紅色的氣球卡在兩根電線桿之間。', options: [opt('look', '抬頭看。'), opt('leave', '走開。')] }],
   } as unknown as ContentPack['content'],
 }
 const DRAFT = {
@@ -39,7 +39,7 @@ const DRAFT = {
 
 beforeEach(() => setActivePinia(createPinia()))
 
-/** 站在天井市場的西口，往東口走（第 10 格發 walk、第 13 格走出口到四號塔）：事件在到了四號塔之後開 */
+/** 站在天井市場的西口，往東口走（第 13 格走出口到四號塔）：一到就碰到的事件在到了之後開；走出口的那一段路不發 walk（4408） */
 async function walkIntoBalloon() {
   const e = useEngine()
   e.newGame({ seed: 7, testContent: [PACK] })
