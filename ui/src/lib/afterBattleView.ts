@@ -66,7 +66,7 @@ export function choiceGroups(v: DefeatViewInfo): DefeatChoices {
   return {
     ask: v.choices.filter((c) => ASK.has(c.id)),
     extra: v.choices.filter((c) => !ASK.has(c.id) && !FINAL.has(c.id)),
-    final: v.choices.filter((c) => FINAL.has(c.id)),
+    final: v.choices.filter((c) => FINAL.has(c.id) && c.same_as === undefined),
   }
 }
 /** 現在要不要顯示「先問」那一組：引擎說還在 ask 這一步 */

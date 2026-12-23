@@ -407,7 +407,7 @@
 | `walk` | 在街區裡每走 10 格 |
 | `enter_bridge` | 走進一塊橋接區（`where` 是 `{ district, block }`，和 `enter_block` 一樣；在橋接區裡走動照街區每 10 格發 `walk`）。橋接區的事件寫 `enter_bridge`、`walk`，不寫 `enter_block`（M7-engine-G 定案） |
 | `lead` | 走進一條已排進池的線索那一格（0cs-2；線索事件，[SERIES](SERIES.md) 5.4 節）。`where` 是 `{ lead, district, block }`。範圍 `street` 的機率是 0：只有被效果 `event_seed` 排上的事件放行（略過機率、冷卻與每日上限）；事件的 `triggers` 要有 `lead`，`chain_only` 照一般寫 |
-| `enter_facility` | 走上一個設施格（店、診所、夜店、潛艙店……） |
+| `enter_facility` | 走上一個設施格（店、診所、夜店、潛艙店……）；`where` 的 `facility` 是設施的種類，`marker` 是那一間（例：`F5`） |
 | `transit_wait` | 在月台等車 |
 | `transit_stop` | 公共交通每停一站 |
 | `transit_taxi` | 搭浮空計程車出發與抵達時各一次 |

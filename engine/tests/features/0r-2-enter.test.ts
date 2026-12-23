@@ -129,7 +129,7 @@ describe('不變式 2763：走上 F 就進店', () => {
     expect(move.outcome.summary).toMatch(/^走了 2 格。/)
     expect((move.triggers ?? []).some((t) => t.point === 'enter_facility')).toBe(false)
     expect(enter.outcome.summary).toBe('走進阿蓮雜貨。')
-    expect(enter.triggers).toEqual([{ point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_shop' } }])
+    expect(enter.triggers).toEqual([{ point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_shop', marker: 'F1' } }])
     expect(g.state.location).toEqual({ district: 'd_hive', block: 'b_market', facility: 'F1' })
     expect(ROOM_OWNER).toBe('world:room')
     expect(here(g).instance).toMatchObject({ def: 'map_t_shop', owner: 'world:room', ext: { room: { block: 'b_market', facility: 'F1', open: true } } })
@@ -281,6 +281,22 @@ describe('不變式 2765：營業時間', () => {
     expect(here(g).at).toMatchObject({ x: 12, y: 1 })
     expect(uses(g)).toEqual([{ id: 'world.enter', name: '進去：霓虹酒吧', block: '現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。' }])
     expect(() => enterFacility(g.k, g.state)).toThrow('現在沒有開。營業時間：黃金時段～深夜（19:00～03:00）。')
+  })
+})
+
+describe('不變式 4417：走到門口時照走到的時間看開沒開（r50：18:59 出發、走到已經 19:23，還說沒開）', () => {
+  it('出發時還沒開、走到時開了：直接進店；出發時還開著、走到時打烊了：停在門口寫原因', () => {
+    const open = world({ time: { day: 3, hour: 18, minute: 59 } })
+    go(open, 'b_market', 'E2')
+    const rs = open.gridMove([12, 1]).reports
+    expect(byAction(rs, 'world.enter')!.outcome.summary).toBe('走進霓虹酒吧。')
+    expect(byAction(rs, 'world.enter')!.triggers).toEqual([{ point: 'enter_facility', where: { district: 'd_hive', block: 'b_market', facility: 'fac_bar', marker: 'F3' } }])
+    expect(open.state.location.facility).toBe('F3')
+    const shut = world({ time: { day: 3, hour: 18, minute: 59 } })
+    go(shut, 'b_market', 'E1')
+    const rs2 = shut.gridMove([1, 1]).reports
+    expect(byAction(rs2, 'world.enter')).toBeUndefined()
+    expect(byAction(rs2, 'grid.move')!.outcome.summary).toContain('到了阿蓮雜貨。現在沒有開。')
   })
 })
 

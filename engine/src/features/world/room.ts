@@ -58,7 +58,7 @@ export function enterFacility(k: GridKernel, state: GameState, facility?: string
   return {
     kind: 'action', action: ENTER_USE, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes,
     outcome: { result: 'entered', summary: `走進${f.name}。` },
-    triggers: [{ point: 'enter_facility', where: { district: block.district, block: block.id, facility: f.type } }],
+    triggers: [{ point: 'enter_facility', where: { district: block.district, block: block.id, facility: f.type, marker } }],
   }
 }
 

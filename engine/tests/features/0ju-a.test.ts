@@ -117,7 +117,7 @@ describe('0ju-A ②：走過去進神社有觸發 enter_facility', () => {
     const r = g.gridMove(f1.at as [number, number])
     expect(r.status, r.reason).toBe('applied')
     const points = r.reports.flatMap((x) => x.triggers ?? [])
-    expect(points).toContainEqual({ point: 'enter_facility', where: { district: 'sakuramachi', block: 'b_sakuramachi_shrine_hill', facility: 'shrine' } })
+    expect(points).toContainEqual({ point: 'enter_facility', where: { district: 'sakuramachi', block: 'b_sakuramachi_shrine_hill', facility: 'shrine', marker: 'F1' } })
   })
 })
 

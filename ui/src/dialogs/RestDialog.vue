@@ -39,6 +39,8 @@ function done(r: ActOutcome, fallback: string) {
   if (why) { ui.toast(why, 'warn'); return }
   lastBeats.value = restBeats(lastReport(r))
   ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
+  // 睡醒、歇一口氣時跳出事件：這個視窗收掉，回應完直接回到地圖（0ls）
+  if (e.event.view()) ui.close(props.entryId)
 }
 const lengths = computed(() => [...e.rest.lengths()].sort((a, b) => a.hours - b.hours))
 /** 睡幾小時（引擎列的選項；沒選就是引擎的預設時數） */

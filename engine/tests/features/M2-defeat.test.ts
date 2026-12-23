@@ -650,6 +650,7 @@ describe('重來這場戰鬥、回到階段', () => {
 
   it('回到這個階段開始時：副本以外等於重來', async () => {
     const { g } = await play({ faction: 'hizakura', events })
+    expect(defeatView(g.k, g.state)!.choices.find((c) => c.id === 'stage')).toMatchObject({ can: true, same_as: 'retry' }) // 畫面不重複放（4419）
     expect(g.rewindToStage()).toBeNull()
     expect(g.battle).toMatchObject({ round: 1 })
     expect(defeatOf(g.state)).toBeNull()
