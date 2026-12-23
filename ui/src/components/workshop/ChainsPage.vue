@@ -27,18 +27,13 @@ function pick(x: ChainStep): void {
 const KIND = { code: '程式', ai: 'AI', wait: '等玩家', apply: '套用' } as const
 
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
+/** Agent 模式、只開查詢、五種掛點與每天的上限還沒有功能讀：不列出來（使用者 2026-12-23）；設定的值留著 */
 const CHAIN_TOGGLES: Array<{ k: BoolKey; name: string; inSettings: boolean; soon?: boolean }> = [
   { k: 'useAi', name: '使用 AI（總開關）', inSettings: true }, { k: 'judgeFree', name: '判定：自由行動', inSettings: true }, { k: 'judgeShift', name: '判定：打工的一班', inSettings: true, soon: true },
   { k: 'judgeEvent', name: '判定：事件的「我要做別的」', inSettings: true }, { k: 'narrate', name: '敘事', inSettings: true }, { k: 'tradeProse', name: '交易要不要寫正文', inSettings: false },
-  { k: 'polish', name: '潤色（一次開關全部）', inSettings: true }, { k: 'clampRequested', name: '玩家要求的結果也夾值', inSettings: true }, { k: 'agentMode', name: 'Agent 模式', inSettings: true }, { k: 'onlyQuery', name: '只開查詢', inSettings: false },
+  { k: 'polish', name: '潤色（一次開關全部）', inSettings: true }, { k: 'clampRequested', name: '玩家要求的結果也夾值', inSettings: true },
 ]
 const RECORD_NAMES: Record<string, string> = { sexRecord: '記下性經歷', todayGoods: '今天的貨', newPeople: '新的人的細節', npcNews: 'NPC 的近況', streamGoal: '直播目標的說法', danmaku: '彈幕', footageTitle: '素材的標題' }
-const HOOK_NAMES: Record<string, string> = { agent_hook: '寫完正文之後', agent_event: '走進一個街區', agent_night: '長休醒來', agent_commission: '接委託時', agent_flavor: '進店與見到新的人' }
-function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
-  const v = s.hookLimits[k] + d
-  if (v < 0 || v > 20) return
-  s.hookLimits[k] = v
-}
 </script>
 
 <template>
@@ -47,7 +42,7 @@ function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
     <p class="setgrp">引擎登記的鏈（{{ templates.length }} 條）<Hint>這一頁只列引擎已經登記的鏈；其餘還沒做的鏈做好之後自動出現在這裡。</Hint></p>
     <div class="chips"><button v-for="t in templates" :key="t.chain" type="button" class="tag chainbtn" :class="{ hot: current?.chain === t.chain }" :data-chain="t.chain" @click="ws.chainId = t.chain">{{ chainLabel(t) }}</button></div>
     <template v-if="current">
-      <p class="note mt">{{ chainLabel(current) }} <span class="mono">{{ current.chain }}</span>・{{ current.steps.length }} 步{{ current.hooks?.length ? `・Agent 掛點：${current.hooks.join('、')}` : '' }}</p>
+      <p class="note mt">{{ chainLabel(current) }} <span class="mono">{{ current.chain }}</span>・{{ current.steps.length }} 步</p>
       <p class="note" data-uses>
         <template v-if="uses.any">用在哪：{{ current.chain === 'free_action' ? '沒有寫鏈的行動' : '沒有登記路由的報告' }}，沒有指定的都走這一條。</template>
         <template v-else-if="uses.actions.length || uses.kinds.length">
@@ -77,8 +72,5 @@ function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
     </div>
     <p class="setgrp">用 AI 還是照規則</p>
     <div class="grid2" style="--col-min: 300px"><div v-for="(v, k) in s.aiRecord" :key="k" class="setrow"><span class="nm">{{ RECORD_NAMES[k] ?? k }}</span><button type="button" class="switch" role="switch" :aria-label="RECORD_NAMES[k] ?? k" :aria-checked="v" :class="{ on: v }" @click="s.aiRecord[k] = !v" /><span class="df">{{ v ? '用 AI' : '照規則' }}</span></div></div>
-    <p class="setgrp">Agent 掛點<Hint>五種掛點各自的開關與每天的件數上限。設定裡的三格（提出事件、鉤子、其他）是同一組值。</Hint></p>
-    <div v-for="(v, k) in s.hooks" :key="k" class="setrow" :class="{ off: !s.agentMode }"><span class="nm">{{ HOOK_NAMES[k] ?? k }}</span><button type="button" class="switch" role="switch" :aria-label="HOOK_NAMES[k] ?? k" :aria-checked="v" :class="{ on: v }" @click="s.hooks[k] = !v" /><span class="df mono">{{ k }}</span></div>
-    <div v-for="[k, n] in ([['event', '提出事件'], ['hook', '鉤子'], ['other', '其他']] as const)" :key="k" class="setrow"><span class="nm">每天的上限・{{ n }}</span><span class="stepper"><button type="button" :aria-label="`${n}減一`" @click="stepLimit(k, -1)">−</button><b>{{ s.hookLimits[k] }}</b><button type="button" :aria-label="`${n}加一`" @click="stepLimit(k, 1)">＋</button></span></div>
   </div>
 </template>

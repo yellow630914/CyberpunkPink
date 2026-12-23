@@ -152,6 +152,7 @@ describe('1 設定：逐槽開關', () => {
     const st = useSettings()
     st.s.useAi = true
     const h = await render(pinia, SettingsDialog, { tab: 'ai' })
+    expect(h).not.toMatch(/Agent|只開查詢|每天的上限/) // 還沒做的功能不列出來（使用者 2026-12-23）
     expect(count(h, /data-slot-row="/g)).toBe(AI_SWITCH_ROWS.length)
     for (const r of AI_SWITCH_ROWS) expect(h).toContain(`data-slot-row="${r.id}"`)
   })
