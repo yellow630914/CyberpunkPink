@@ -5902,3 +5902,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4425 | 長跑 S2：給玩家看的失敗原因，每一種分類都是一句中文，連線類不露出服務商的原訊息（PROMPTS 2.13）。 | 白箱 S2 | `engine/tests/whitebox/S2-tasks.whitebox.test.ts` |
 | 4426 | 長跑 S2：判定與算回報的任何一欄是任何型別的壞資料，都算格式或驗證錯，不丟例外、不改壞狀態（AI_TASKS 2.5）。 | 白箱 S2 | `engine/tests/whitebox/S2-free.whitebox.test.ts` |
 | 4427 | 長跑 S2：掛點 `relate.cast`、`action.new_person` 回錯形狀時點名丟錯、狀態不變（dev/adr/0027、0029）。 | 白箱 S2 | `engine/tests/whitebox/S2-free.whitebox.test.ts` |
+| 4428 | 長跑 S1：存檔：舊版升得上來；壞掉的檔讀檔失敗時狀態不變、回傳原因；少了世界包只提醒、不擋；回退最多 5 步、回到快照後不能退到之前 | 白箱 S1 | `engine/tests/whitebox/S1-save.whitebox.test.ts` |
+| 4429 | 長跑 S1：背景寫的字：對象不見、換了、已經有字時寫不回去就丟掉，不改狀態、不擋人；判定中先留著，判定結束才寫回 | 白箱 S1 | `engine/tests/whitebox/S1-filler.whitebox.test.ts` |
+| 4430 | 長跑 S1：壞掉的世界包不丟例外，原因寫在載入報告；換包或帶包開局失敗時什麼都不換 | 白箱 S1 | `engine/tests/whitebox/S1-packs.whitebox.test.ts` |
+| 4431 | 長跑 S1：正文的續寫、重寫、停掉：不能做時回原因、狀態不變；寫好時那一則已經變了就丟掉 | 白箱 S1 | `engine/tests/whitebox/S1-game-text.whitebox.test.ts` |
+| 4432 | 長跑 S1：判定到一半做了別的、判讀與填表的退路、戰鬥與成人場景的入口：擋下時狀態不變、回傳原因 | 白箱 S1 | `engine/tests/whitebox/S1-game-flow.whitebox.test.ts` |
