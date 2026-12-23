@@ -10,7 +10,7 @@ import { floorOf, securityFeature } from '../../src/features/security'
 import { makeGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
-const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
+const FORMAL = JSON.parse(readFileSync(process.env.CPP_0MA_PACK ?? fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 const ev = (id: string): Rec => FORMAL.content.defeat_event!.find((e) => e.id === id)!
 const opts = (e: Rec): Rec[] => e.versions.default.stages.flatMap((s: Rec) => s.options)
 const lists = (o: Rec): Rec[][] => Object.values(o.outcomes) as Rec[][]
@@ -39,9 +39,10 @@ describe('0kv-D：共通的結果續補', () => {
     }
   })
 
-  it('imprint 與 deep：沒有自己寫沉溺的選項每格 sink +5', () => {
+  it('imprint 與 deep：第一段沒有自己寫沉溺的選項每格 sink +5，第二段不再加（0ma，C4-065）', () => {
     for (const id of ['df_polluted_imprint', 'df_polluted_deep']) {
-      for (const o of opts(ev(id))) {
+      for (const o of ev(id).versions.default.stages[1].options as Rec[]) expect(lists(o).flat()).not.toContainEqual({ kind: 'sink', amount: 5 })
+      for (const o of ev(id).versions.default.stages[0].options.filter((x: Rec) => x.need?.kind !== 'roster_has') as Rec[]) {
         if (lists(o).flat().some((x) => x.kind === 'sink' && x.amount !== 5)) continue
         for (const l of lists(o)) expect(l).toContainEqual({ kind: 'sink', amount: 5 })
       }
@@ -58,8 +59,9 @@ describe('0kv-D：共通的結果續補', () => {
     expect(all.length).toBeGreaterThan(5)
     for (const l of all) {
       const f = l.find((x) => x.kind === 'hostility_floor')!
-      const c = l.find((x) => x.kind === 'condition' && ['cd_bridge_locked', 'cd_suppressant'].includes(x.id))!
-      expect(f.days).toBe(c.days)
+      const c = l.find((x) => x.kind === 'condition' && ['cd_bridge_locked', 'cd_suppressant'].includes(x.id))
+      // 0ma（C4-063）：隔離所「付錢，走」的療程天數在第一段判，這一格只剩下限（7 天）
+      expect(f.days).toBe(c ? c.days : 7)
     }
   })
 

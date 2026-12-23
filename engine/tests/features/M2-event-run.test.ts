@@ -386,6 +386,21 @@ describe('多段的事件', () => {
   const stage = (n: number, o: Fx = {}): Fx => ({ text: `第 ${n} 段。`, options: [opt('go', `往下走（${n}）。`, { outcomes: { any: [flag(`s${n}`)] }, ...o }), opt('stop', `在這裡停（${n}）。`, { ends: true, outcomes: { any: [flag(`stop${n}`)] } })] })
   const three = ev('ev_three', { text: '一個很長的夜晚。', stages: [stage(1), stage(2), stage(3)] })
 
+  it('不變式 4498：選項寫 ends_on 時，擲到列出的成功程度就在這一段收尾，其他的接下一段', () => {
+    for (const degree of ['critical', 'success', 'fail', 'fumble'] as const) {
+      const g = make({ seed: ROLL.seed, events: [ev('ev_roll', { text: 't', stages: [
+        { options: [opt('o1', '試試看。', { check: ['negotiate', DC_FOR[degree]], ends_on: ['critical', 'success'], outcomes: { any: [flag('tried')] } })] }, stage(2),
+      ] })] })
+      open(g, 'ev_roll')
+      const done = degree === 'critical' || degree === 'success'
+      const rs = pick(g, 'o1')
+      expect(rs[0]!.timeline.find((b) => b.roll)!.roll!.degree).toBe(degree)
+      expect(rs.map((x) => x.action), degree).toEqual([done ? 'event.close' : 'event.choose'])
+      expect(openEventOf(g.state) === null, degree).toBe(done)
+    }
+    expect(() => make({ events: [ev('ev_bad', { text: 't', options: [opt('o1', '試。', { ends_on: ['great'] })] })] })).toThrow(/ends_on/)
+  })
+
   it('三段的事件走完三段才結束：前兩段是 event.choose、事件還開著；最後一段是 event.close', () => {
     const log: Heard[] = []
     const g = make({ events: [three], features: [caller(log)] })

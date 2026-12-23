@@ -5970,3 +5970,8 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4493 | 事件談成的贖身價在還清時照算，契約結束清掉 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
 | 4494 | 看過對手的旗標讓下一場擂台我方先攻取高，用掉即清 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
 | 4495 | 契約規則替指令種類排了地點（`order_places`）時，派下來的指令寫明地點，走到才能做 | 0lz（使用者 2026-12-23） | `engine/tests/features/0lz-engine.test.ts` |
+| 4496 | 戰敗事件同一層有好幾件符合時照戰敗的骰值挑一件（同骰值同一件、每件都抽得到）；指名贏家（`foes`）的優先；標 `net` 的不抽給現實的戰敗 | 0ma（使用者 2026-12-23） | `engine/tests/features/0ma-defeat.test.ts` |
+| 4497 | 戰敗的暫時旗標（劫囚的空檔、供出雇主）在新戰敗開始與結算時清掉，不帶到下一場 | 0ma | `engine/tests/features/0ma-defeat.test.ts` |
+| 4498 | 選項寫 `ends_on` 時只在列出的成功程度結束事件，其他的接下一段；事件視窗與「不看戰敗事件」的結算相同，寫錯在載入時擋下 | 0ma | `engine/tests/features/0ma-defeat.test.ts`、`engine/tests/features/M2-event-run.test.ts` |
+| 4499 | 戰敗事件的污染與共通結果一場只算一次 | 0ma | `tools/import/tests/test_0ma.py` |
+| 4500 | 正式包的每一件戰敗事件都抽得到，每個版本的每個選項都選得到、走得到結束 | 0ma | `engine/tests/features/0ma-defeat.pack.test.ts` |

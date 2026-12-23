@@ -15,7 +15,7 @@ import { makeGame } from '../../src/testkit'
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 })
 
 type Rec = Record<string, any>
-const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
+const FORMAL = JSON.parse(readFileSync(process.env.CPP_0MA_PACK ?? fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 const ev = (id: string): Rec => FORMAL.content.defeat_event!.find((e) => e.id === id)!
 const opt = (e: Rec, stage: number, id: string): Rec => e.versions.default.stages[stage].options.find((o: Rec) => o.id === id)
 const billsIn = (o: Rec): Rec[] => (Object.values(o.outcomes) as Rec[][]).flatMap((l) => l.filter((x) => x.kind === 'bill'))
@@ -39,8 +39,8 @@ describe('0kv-A：資料', () => {
     expect(billsIn(opt(e, 0, 'pay'))).toEqual([{ kind: 'bill', amount: 1600, name: '手術費', weeks: 1, pay: 'either' }])
     expect(billsIn(opt(e, 0, 'split')).map((b) => b.amount)).toEqual([600])
     expect(billsIn(opt(e, 0, 'ask')).map((b) => b.amount)).toEqual([1120, 1600]) // 0kv-C：問她那一項失敗也收共通的 1600
-    expect(billsIn(opt(e, 0, 'complain')).map((b) => b.amount)).toEqual([800, 200])
-    expect(billsIn(opt(e, 1, 'refuse')).map((b) => b.amount)).toEqual([1120])
+    expect(billsIn(opt(e, 0, 'complain')).map((b) => b.amount)).toEqual([800, 1600, 200]) // 0ma：投訴失敗手術費照收（C4-058）
+    expect(billsIn(opt(e, 1, 'refuse'))).toEqual([]) // 0ma：第二段不再另開一次帳（C4-058）
     // 沒有提到共通的結果的選項不帶
     for (const id of ['test', 'skip']) expect(billsIn(opt(e, 1, id))).toEqual([])
   })

@@ -42,8 +42,17 @@ declare module '../../core' {
 /** 三選一要等它做完的內層活動（defeatView 的 inner）。 */
 const INNER_KINDS: readonly string[] = [EVENT_ACTIVITY, 'scene']
 const DROP: Change = { op: 'snapshot.drop', kind: 'battle' }
-/** 戰敗結算時一起做的收尾：清掉等待中的戰敗，戰鬥來的再丟開打前的快照（入口沒有）。 */
-const closing = (pending: PendingDefeat): Change[] => [extChange(null), ...(pending.entry ? [] : [DROP])]
+/**
+ * 只在「這一場戰敗」裡有用的旗標（戰敗事件自己第一段立、第二段讀：劫囚的空檔、供出雇主）。開場與收尾都清掉（0ma，C4-047）：
+ * 以前只立不清，下一場戰敗劫囚直接可用、簽約的選項整場消失。
+ */
+export const TEMP_FLAGS = ['rescue_window', 'sold_out_client'] as const
+export const clearTemp = (state: Pick<GameState, 'flags'>, changes: readonly Change[] = []): Change[] =>
+  // 只清真的立著的（狀態裡有，或這一份報告裡才立的）：沒立過就不多寫變更
+  TEMP_FLAGS.filter((key) => state.flags[key] !== undefined || changes.some((c) => c.op === 'flag' && c.key === key))
+    .map((key) => ({ op: 'flag', key, value: null }) as Change)
+/** 戰敗結算時一起做的收尾：清掉等待中的戰敗與那一場的暫時旗標，戰鬥來的再丟開打前的快照（入口沒有）。 */
+const closing = (state: GameState, pending: PendingDefeat, changes: readonly Change[]): Change[] => [extChange(null), ...clearTemp(state, changes), ...(pending.entry ? [] : [DROP])]
 export const extChange = (value: PendingDefeat | null): Change => ({ op: 'ext', key: EXT, value: value as unknown as Record<string, unknown> | null })
 
 // ---- 存檔規則的改寫 ----
@@ -110,7 +119,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
   if (outcome !== 'lose' && outcome !== 'surrender') {
     // 戰敗的事件裡的 fight（劫囚之類）打贏或脫離了：那一場戰敗已經被取代（新的戰鬥開打時把它開打前的快照丟掉了），等待中的紀錄不留
     const old = defeatOf(state)
-    return old && old.battle !== battle.id ? { changes: [extChange(null)] } : undefined
+    return old && old.battle !== battle.id ? { changes: [extChange(null), ...clearTemp(state)] } : undefined
   }
   // 熔斷的場地（battle.field.safe：迷宮館的比賽、之後的場館）：倒下沒有真的後果，不走戰敗事件、不留等著三選一的戰敗，只把開打前的快照丟掉；
   // 這一趟怎麼收（醒在館方的回復室）是開戰的那個功能的事（使用者 2026-11-24；M3 審查應修 7）
@@ -133,11 +142,11 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
       lines: disconnectLines(w.disconnect), choices: ['accept', 'retry', 'stage'], view, skipped: true, battle: battle.id, stage: 'played', tier: 'enemy',
       origin: originOfBattle(battle.origin.ext), disconnect: clone(w.disconnect), ...(net ? { net: true, tethered, located } : {}),
     }
-    return { changes: [extChange(value)] }
+    return { changes: [...clearTemp(state), extChange(value)] }
   }
   const r = pick(k, state, {
-    roll, ...(faction !== undefined ? { faction } : {}), ...(event !== undefined ? { event } : {}), enemies: w.enemies,
-    ...(located ? { located: true } : {}), ...(locatedEvent !== undefined ? { locatedEvent } : {}),
+    roll, ...(faction !== undefined ? { faction } : {}), ...(event !== undefined ? { event } : {}), enemies: w.enemies, winners: w.foes ?? [],
+    ...(net ? { net: true } : {}), ...(located ? { located: true } : {}), ...(locatedEvent !== undefined ? { locatedEvent } : {}),
   })
   // 沒有任何可用的戰敗事件：沒有後果可以接受，這一場就這樣定案——不留等待中的戰敗，開打前的快照也丟掉
   // （核心在打輸時把它留著等玩家三選一；留著而沒有人接受，之後什麼事都做不了）
@@ -154,7 +163,7 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
     view, skipped, battle: battle.id, stage: skipped ? 'played' : 'ask', tier: r.tier, origin: originOfBattle(battle.origin.ext),
     ...(net ? { net: true, tethered, located } : {}), ...(then !== undefined ? { then } : {}), cash0: state.money.cash,
   }
-  return { changes: [extChange(value)] }
+  return { changes: [...clearTemp(state), extChange(value)] }
 }
 
 /** 斷線的那幾行（接受的話會怎樣）。 */
@@ -350,7 +359,7 @@ export function chooseDefeatOption(k: Kernel, state: GameState, id: string): Rep
     result: { battle: pending.battle, event: pending.event, kind: kindOf(k, pending), version: pending.version, fails_commission: pending.fails_commission, option: option.id, ...netResult(pending), ...entryResult(pending) },
   })
   const lines = [...option.lines, ...end.lines]
-  return attachActivityEnd(draft(state, 'defeat.option', option.summary, option.id, [...option.changes, ...end.changes, ...closing(pending)], { narration: { results: lines } }), end)
+  return attachActivityEnd(draft(state, 'defeat.option', option.summary, option.id, [...option.changes, ...end.changes, ...closing(state, pending, [...option.changes, ...end.changes])], { narration: { results: lines } }), end)
 }
 
 /** 內海的戰敗多交回去的三個欄位（現實的不帶，結果照舊）：發起的人（netrun）照這個收一趟。 */
@@ -404,7 +413,7 @@ export function acceptDefeat(k: Kernel, state: GameState): ReportDraft {
   }] : []
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), party: [], timeline,
-    changes: [...changes, ...end.changes, ...closing(pending)],
+    changes: [...changes, ...end.changes, ...closing(state, pending, [...changes, ...end.changes])],
     outcome: { result: 'accepted', summary: `你接受了這個結果。${commissionNote(pending.origin, fails)}` },
     narration: { results },
     ...(thenLaunch.length ? { launch: thenLaunch } : {}),
@@ -425,7 +434,7 @@ function acceptDisconnect(k: Kernel, state: GameState, pending: PendingDefeat): 
   })
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), party: [], timeline: [],
-    changes: [...changes, ...end.changes, ...closing(pending)],
+    changes: [...changes, ...end.changes, ...closing(state, pending, [...changes, ...end.changes])],
     outcome: { result: 'accepted', summary: '你被斷線了。' },
     narration: { results: [...pending.lines, ...end.lines] },
   }

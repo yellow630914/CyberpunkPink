@@ -142,8 +142,13 @@ interface FlatOption {
   check?: unknown
   outcomes?: Raw
   ends?: boolean
+  /** 只有擲到這幾種結果時才在這一段結束（critical、success、fail、fumble；0ma）；事件視窗認同一個欄位（director/run.ts） */
+  ends_on?: unknown
   flags?: unknown
 }
+/** 這個選項在這一次（擲出的成功程度；沒有檢定是 null）有沒有結束事件。 */
+export const endsAt = (op: { ends?: boolean; ends_on?: unknown }, degree: Degree | null): boolean =>
+  op.ends === true || (degree !== null && Array.isArray(op.ends_on) && op.ends_on.includes(degree))
 interface FlatStage {
   text?: string
   options: FlatOption[]
@@ -163,6 +168,7 @@ function rawStages(entry: DefeatEventEntry): Record<string, Raw[]> {
 }
 
 const MAX_OPTIONS = 4
+const DEGREES: readonly Degree[] = ['critical', 'success', 'fail', 'fumble']
 const ROLE_TOKEN = /[$]([a-z][a-z0-9_]*)/g
 
 /**
@@ -367,7 +373,7 @@ export function playSkipped(k: Kernel, state: GameState, entry: DefeatEventEntry
       if (hasToken(e)) out.notes.push(`第 ${i + 1} 段有一筆要等登場角色才定得下來的結果，沒有算進去。`)
       else out.effects.push(e as Effect)
     }
-    if (chosen.ends === true) break
+    if (endsAt(chosen, degree)) break
   }
   return out
 }
@@ -450,6 +456,9 @@ export function optionProblems(entry: DefeatEventEntry): string[] {
     }
     flat.forEach((s, i) => {
       if (s.options.length > MAX_OPTIONS) out.push(`defeat_event/${entry.id}：versions.${vid}.stages[${i}]：展開之後有 ${s.options.length} 個選項，最多 ${MAX_OPTIONS} 個`)
+      for (const o of s.options) {
+        if (o.ends_on !== undefined && !(Array.isArray(o.ends_on) && o.ends_on.length > 0 && o.ends_on.every((d) => (DEGREES as readonly string[]).includes(d as string)))) out.push(`defeat_event/${entry.id}：versions.${vid}.stages[${i}].${o.id}.ends_on 要是 ${DEGREES.join('、')} 的陣列（至少一個）`)
+      }
     })
   }
   return out

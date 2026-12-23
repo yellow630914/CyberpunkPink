@@ -1066,8 +1066,10 @@
 | `factions` | 哪些勢力用它 |
 | `fails_commission` | 預設值：戰敗算不算委託失敗。委託副本可以蓋掉它 |
 | `versions` | 三個版本：`default` 一般的寫法；`masc` 男性主角的寫法（對象的性別與身體的描寫照男性主角）；`yuri` 女性對象的寫法（女性主角與女性對象）。版本不決定主被動。照主角的**性別**抽（[ENEMIES](ENEMIES.md) 第 6 節）：男只走 `masc`，女七成 `default` 三成 `yuri`，偽娘、TS、扶他三個都會抽到。`default` 有自己的 `text` 與 `stages`；`masc`、`yuri` 沒寫的 `text`、整份段落照 `default`，可以只寫 `cast`（寫法見下面「版本物件怎麼繼承 default」）。設定裡手動指定版本時，照設定 |
-| `stages` | 戰敗事件可以有幾段，每一段的寫法和事件的選項相同 |
+| `stages` | 戰敗事件可以有幾段，每一段的寫法和事件的選項相同；選項可以多寫 `ends_on`（見下面「選哪一件」後面的「選項怎麼收」） |
 | `fallback` | 這個版本用到的標籤被關掉時，改走哪一個不含它的版本 |
+| `foes` | 選填（0ma）：敵人 id 的陣列。靠種類 id 找事件時，打贏的敵人列在這裡的那一件優先；沒有任何一件指名贏家時挑沒寫 `foes` 的。寫空陣列 `[]`：只用事件 id 指名，不進種類的抽籤 |
+| `net` | 選填（0ma）：`true` 表示只在內海打輸時用。靠勢力找事件時，不是內海的戰敗不抽它（除非那個勢力只有內海的事件） |
 
 ```json
 {
@@ -1100,6 +1102,8 @@
 }
 ```
 
+- **選哪一件**（`features/defeat/choose.ts`；0ma 起同一層有好幾件符合時照戰敗的骰值挑一件，以前是資料順序的第一件）：依序看天使急救會員、開戰時指定的事件、敵人 `defeat` 欄、贏家的勢力、通用的保底；內容篩選關掉的不進抽籤。同一個骰值一定挑到同一件，所以讀檔重來不會換一件。
+- **選項怎麼收**（0ma）：`ends: true` 是按下去事件就結束；`ends_on: ["critical", "success"]` 是只有列出的成功程度結束、其他的接下一段。事件視窗與「不看戰敗事件」的結算都認；一般事件的選項也可以寫。
 - **戰敗事件的 `chain`**（M7-small-5；dev/adr/0060 第三節）：可以指到一般事件（`event`），也可以指到**另一件戰敗事件**（`defeat_event`）：同一次戰敗裡接著演那一件（照目前的版本與內容篩選組成內嵌的事件，金額上限照開的那一刻算），演完照常回到接受或重來。被指到的戰敗事件自己不能再寫 `chain`（只能連一層）；指到查不到的 id 載入就擋下。一般事件不能 `chain` 到戰敗事件（沒有等待中的戰敗）。和 `adult_scene` 同寫的規則見第 4 節。
 - `inherit` 表示這一段的選項和另一個版本相同，只換掉寫出來的欄位。上例的 `masc` 只換登場的人；`nature`、`role`、`start_position` 與選項照 `default` 的，主被動不寫在版本裡。
 - **`swap`**（M7-engine-G，和 `inherit` 一起寫；事件的多段也收）：`{ "a": "b" }` 是把繼承來的正文與選項裡的 `$a` 換成 `$b`（整個字串、結尾的 `_$a`、句子裡夾著的、物件的鍵都換；選項的 `id` 不換）；`{ "a": "b", "b": "a" }` 是對調，一次換完。只換繼承來的：這一段自己寫的 `text`、`options` 不換；這一段的 `adult_scene` 在換過之後才蓋上去，所以 `circles` 本來就會跟著換，不必再寫一次。鍵與值都要是 `cast` 的 `role` 或 `pc`，不能換成自己。設計書的「`$a` 換成 `$b`」就寫這個；另外改了文字的（「開場改成…」「某人換成女性的…」）是這一段自己寫 `text` 或 `options`。
@@ -1107,7 +1111,7 @@
   - `default` 一定要有 `text` 與 `stages`（或 `options`）；`masc`、`yuri` **沒寫的都照 default**：沒寫 `text` 用 default 的開頭，沒寫 `stages` 整份段落用 default 的（只換人的版本只寫 `cast`）。
   - 版本可以寫 **`cast`**：照 `role` 蓋事件的 `cast`（同一個 role 整筆換掉、不往下合併欄位；事件沒有的 role 接在後面；合起來最多 4 位）。只差性別的照舊寫 `gen.gender` 物件；換成另一個人才寫版本的 `cast`。
   - 一般事件的版本可以寫 **`requires`**：和事件的 `requires` 一起看，不成立的版本不抽。**戰敗事件的版本不收 `requires`**（GI-7）：戰敗抽版本只看主角的性別與內容篩選，不看條件，所以格式檢查直接擋掉（`versions.<版本>.requires：戰敗事件的版本不收 requires……`）；要看條件的內容請改寫成一般事件。
-  - 一段寫 `{ "inherit": "default.stages.0", "patch": { 選項 id: 改法 }, "more": [新選項] }` 逐個改繼承來的選項：改法的 `text`、`need`、`check`、`flags`、`ends` 整格換，`outcomes` 照成功程度一格一格換，`add` 接在那一格後面（「另加」），`adult_scene` 只換寫出來的鍵，`remove: true` 拿掉；`more` 接在後面。順序：`swap` → `patch` → `more` → 這一段的 `adult_scene`。`patch`、`more` 不和 `options` 一起寫。default 的選項要寫 `id`（`patch` 照 id 指；沒寫 id 是 `o1`、`o2`）。
+  - 一段寫 `{ "inherit": "default.stages.0", "patch": { 選項 id: 改法 }, "more": [新選項] }` 逐個改繼承來的選項：改法的 `text`、`need`、`check`、`flags`、`ends`、`ends_on` 整格換，`outcomes` 照成功程度一格一格換，`add` 接在那一格後面（「另加」），`adult_scene` 只換寫出來的鍵，`remove: true` 拿掉；`more` 接在後面。順序：`swap` → `patch` → `more` → 這一段的 `adult_scene`。`patch`、`more` 不和 `options` 一起寫。default 的選項要寫 `id`（`patch` 照 id 指；沒寫 id 是 `o1`、`o2`）。
   - 設計書的說法怎麼對：「選項同 default 第 N 段」是 `inherit: default.stages.(N−1)`；「第二段、第三段同 default」每一段各寫一個 `inherit`；「「甲」改成「乙」、DC 改成 16」是 `patch` 那個選項的 `text`、`check`；「「甲」另加 `affinity $a +3`」是 `patch` 的 `add`；「`forced` 的場景改成 circles …」是 `patch` 那個選項的 `adult_scene`（每個場景都改就寫在段落的 `adult_scene`）；「`$b` 改成 `$a`」是 `swap`。完整的對照表在 ADR 0056 第一節 1.3。
 - 人情的大小是 `small`、`mid`、`big`（`owed` 的第三格；設計書寫的 `medium` 一律是 `mid`，M7-engine-G 定案，不收別名）。
 - **登場的人照版本換性別**（M7-engine-A）：`cast` 的 `gen.gender` 可以寫成 `{ "default": "male", "masc": "female" }`，戰敗抽到哪一版就照那一格生人（沒寫那一格用 `default`）。上例的 `$d` 是叫來贖你的人：`cast` 多一位 `{ "role": "d", "known": { "stage": "familiar" } }`（熟人以上，[NPC_SYSTEM](NPC_SYSTEM.md) 的分段 `familiar`），登場角色最多 4 位。
@@ -1149,7 +1153,7 @@
 
 | 寫法 | 意思 |
 |---|---|
-| `"df_x"`、`["df_x", "lab"]` | 戰敗事件的 id **或種類 id**（[ENEMIES](ENEMIES.md) 第 6 節的種類）。先當事件 id 找；找不到就找那個種類的事件：勢力對得上的優先，再來沒寫勢力的，再來第一件 |
+| `"df_x"`、`["df_x", "lab"]` | 戰敗事件的 id **或種類 id**（[ENEMIES](ENEMIES.md) 第 6 節的種類）。先當事件 id 找；找不到就找那個種類的事件：勢力對得上的優先，再來沒寫勢力的（同一批有好幾件時照 `foes` 與骰值挑一件），再來第一件 |
 | `"inherit"` | 照同場的主人：自己不提供，同場其他敵人（倒下的也算）寫的算 |
 | `"none"` | 不打敗人：和白蕾絲一樣不算贏的人；只剩牠們站著時照場地的勢力 |
 | `"disconnect"` 或 `{ "disconnect": true, "sink"?: 1～100 或 [最小, 最大], "deposit"?: true }` | 斷線：不演戰敗事件。接受時主角沉溺照 `sink` 加（範圍照骰）；`deposit: true` 的交回去時帶 `deposit: true`（扣押金由開場的人做） |

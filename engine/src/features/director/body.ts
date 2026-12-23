@@ -12,7 +12,7 @@
 //                   例：只換 cast 的男性主角版）；寫了 stages 的，一段可以 inherit default 的那一段再換選項或角色（stages.N 的 inherit、swap）
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
 //   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 4 位（M7-engine-A）；role 是 $a～$d 的 a～d；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）、'employer' 是那份工作的雇主（work 答；BO1）；gen 的格式與依版本的性別在 cast.ts
-//   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
+//   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends?, ends_on? }
 //                   adult_scene 不和 chain 以外的指示同寫；和 chain 同寫是「場景做完再接續」（M7-small-5；dev/adr/0060 第二節）
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
 //   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }（簡寫 { kind: 'fight', faction?, grade?, ranks?, cover? }：
@@ -70,6 +70,8 @@ export interface OptionDef {
   adult_scene?: SceneSpec
   flags?: string[]
   ends?: boolean
+  /** 只有擲到這幾種成功程度時才在這一段結束（沒列到的照常進下一段；0ma，C4-038） */
+  ends_on?: Degree[]
   /** 選了這個選項就排的動態牆貼文與延遲的世界結果（M6-director-seams；結算時換成效果 feed／later，有人註冊才排） */
   feed?: Array<Record<string, unknown>>
   later?: Array<Record<string, unknown>>
@@ -90,7 +92,7 @@ export interface StageDef {
 
 /**
  * 一個繼承來的選項怎麼改（M7-engine-I；dev/adr/0056 第一節「選項同 default 第一段；……改成……」）：
- *   選項的欄位（text、need、show_locked、check、flags、ends、feed、later）寫了就整格換掉；
+ *   選項的欄位（text、need、show_locked、check、flags、ends、ends_on、feed、later）寫了就整格換掉；
  *   outcomes 照成功程度一格一格換（寫了 success 只換 success）；add 照成功程度接在那一格後面（「另加」）；
  *   adult_scene 只換寫出來的鍵（和 stage.adult_scene 一樣）；remove: true 拿掉這個選項。
  */
@@ -104,12 +106,14 @@ export interface OptionPatch {
   adult_scene?: Record<string, unknown>
   flags?: string[]
   ends?: boolean
+  ends_on?: Degree[]
   feed?: Array<Record<string, unknown>>
   later?: Array<Record<string, unknown>>
   remove?: true
 }
 /** OptionPatch 收的鍵 */
-export const PATCH_KEYS = ['text', 'need', 'show_locked', 'check', 'outcomes', 'add', 'adult_scene', 'flags', 'ends', 'feed', 'later', 'remove'] as const
+const ENDS_ON: readonly string[] = ['critical', 'success', 'fail', 'fumble']
+export const PATCH_KEYS = ['text', 'need', 'show_locked', 'check', 'outcomes', 'add', 'adult_scene', 'flags', 'ends', 'ends_on', 'feed', 'later', 'remove'] as const
 
 export interface VersionDef {
   text?: string
@@ -549,6 +553,7 @@ function optionProblems(k: Cx, o: unknown, path: string, phase: BodyPhase, state
   if (o.adult_scene !== undefined) p.push(...sceneProblems(o.adult_scene, `${path}.adult_scene`))
   if (o.flags !== undefined && !isTextList(o.flags)) p.push(`${path}.flags 要是字串的陣列`)
   if (o.ends !== undefined && typeof o.ends !== 'boolean') p.push(`${path}.ends 要是 true 或 false`)
+  if (o.ends_on !== undefined && !(Array.isArray(o.ends_on) && o.ends_on.length > 0 && o.ends_on.every((d) => ENDS_ON.includes(d as string)))) p.push(`${path}.ends_on 要是 ${ENDS_ON.join('、')} 的陣列（至少一個）`)
   return p
 }
 

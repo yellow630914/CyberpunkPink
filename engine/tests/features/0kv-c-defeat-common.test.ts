@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 type Rec = Record<string, any>
-const FORMAL = JSON.parse(readFileSync(fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
+const FORMAL = JSON.parse(readFileSync(process.env.CPP_0MA_PACK ?? fileURLToPath(new URL('../../packs/base/pack.json', import.meta.url)), 'utf8')) as { content: Record<string, Rec[]> }
 const ev = (id: string): Rec => FORMAL.content.defeat_event!.find((e) => e.id === id)!
 const opt = (e: Rec, stage: number, id: string): Rec => e.versions.default.stages[stage].options.find((o: Rec) => o.id === id)
 const effects = (o: Rec): Rec[] => (Object.values(o.outcomes) as Rec[][]).flatMap((l) => l)
@@ -25,30 +25,35 @@ describe('0kv-C：共通的結果的其他效果', () => {
     expect(bills(opt(e, 0, 'split'))).toEqual([600])
   })
 
-  it('df_quarantine_center：付錢，走 帶抑制劑療程 7 天、sink −3、hostility_floor 旗標；cd_suppressant 是資料裡的抑制劑療程', () => {
+  it('df_quarantine_center：付錢，走 帶 sink −3 與 7 天下限；抑制劑療程的天數照第一段判的，付錢不再蓋掉（0ma，C4-063）', () => {
     const pay = opt(ev('df_quarantine_center'), 1, 'pay').outcomes.any
-    expect(pay).toContainEqual({ kind: 'condition', id: 'cd_suppressant', days: 7 })
+    expect(pay.filter((x: Rec) => x.kind === 'condition')).toEqual([])
+    const deny = opt(ev('df_quarantine_center'), 0, 'deny').outcomes
+    expect(deny.success).toContainEqual({ kind: 'condition', id: 'cd_suppressant', days: 3 })
+    expect(deny.fail).toContainEqual({ kind: 'condition', id: 'cd_suppressant', days: 7 })
     expect(pay).toContainEqual({ kind: 'sink', amount: -3 })
     expect(pay).toContainEqual({ kind: 'hostility_floor', key: 'suppress', amount: 10, days: 7 }) // 0kv-D：旗標換成真效果
     expect(effects(opt(ev('df_quarantine_center'), 1, 'informant')).filter((x) => x.kind === 'sink')).toEqual([])
   })
 
-  it('netvigil 兩件：只有選項那一行寫了「共通的結果」的帶鎖橋 7 天與下限旗標；寫了天數的選項不另加', () => {
-    const lock = { kind: 'condition', id: 'cd_bridge_locked', days: 7 }
-    const floor = { kind: 'hostility_floor', key: 'netvigil', amount: 10, days: 7 } // 0kv-D：旗標換成真效果
+  it('netvigil 兩件：鎖橋與下限寫在會上鎖的選項上，第二段看著掛鎖不再蓋掉天數（0ma，C4-056）', () => {
+    const lock = (days: number) => ({ kind: 'condition', id: 'cd_bridge_locked', days })
+    const floor = (days: number) => ({ kind: 'hostility_floor', key: 'netvigil', amount: 10, days }) // 0kv-D：旗標換成真效果
     const c = ev('df_bridge_lock_censor')
-    expect(opt(c, 1, 'watch').outcomes.any).toEqual([lock, floor])
-    for (const id of ['plead', 'argue', 'endure', 'rush']) expect(effects(opt(c, 0, id))).not.toContainEqual(floor)
-    expect(effects(opt(c, 0, 'argue')).filter((x) => x.kind === 'condition').map((x) => x.days)).toEqual([3, 5, 10])
+    expect(effects(opt(c, 1, 'watch'))).toEqual([])
+    for (const id of ['plead', 'endure', 'rush']) expect(effects(opt(c, 0, id)).some((x) => x.kind === 'condition' && x.id === 'cd_bridge_locked')).toBe(true)
+    expect(effects(opt(c, 0, 'argue')).filter((x) => x.kind === 'condition').map((x) => x.days)).toEqual([3, 5, 7, 10])
     const r = ev('df_bridge_lock_raid')
-    expect(opt(r, 0, 'scan').outcomes.any).toEqual([flag('record_leak:netvigil'), lock, floor])
-    expect(opt(r, 1, 'quiet').outcomes.success).toEqual([lock, floor])
-    for (const id of ['trick', 'info']) expect(effects(opt(r, 0, id)).filter((x) => x.kind === 'condition').map((x) => x.days)).toEqual([3])
+    for (const x of [flag('record_leak:netvigil'), lock(7), floor(7)]) expect(opt(r, 0, 'scan').outcomes.any).toContainEqual(x)
+    expect(effects(opt(r, 1, 'quiet'))).toEqual([])
+    expect(opt(r, 0, 'trick').outcomes.success.filter((x: Rec) => x.kind === 'condition').map((x: Rec) => x.days)).toEqual([3])
   })
 
-  it('df_polluted_blacklace：「馬上去找改造師清」帶 sink +5；別的選項不帶', () => {
+  it('df_polluted_blacklace：污染在第一段每個選項算一次，第二段不再加（0ma，C4-064、065）', () => {
     const e = ev('df_polluted_blacklace')
-    expect(opt(e, 0, 'clinic').outcomes.success).toEqual([{ kind: 'cred', amount: -1300 }, { kind: 'sink', amount: 5 }]) // 0kv-D：加上 cred −1300
-    for (const id of ['look', 'ignore', 'redive']) expect(effects(opt(e, 0, id)).filter((x) => x.kind === 'sink')).toEqual([])
+    expect(opt(e, 0, 'clinic').outcomes.success).toContainEqual({ kind: 'sink', amount: 5 })
+    expect(opt(e, 0, 'clinic').outcomes.success).toContainEqual({ kind: 'cred', amount: -1300 })
+    for (const o of e.versions.default.stages[0].options.filter((x: Rec) => x.need?.kind !== 'roster_has')) expect(effects(o)).toContainEqual({ kind: 'sink', amount: 5 })
+    for (const o of e.versions.default.stages[1].options) expect(effects(o)).not.toContainEqual({ kind: 'sink', amount: 5 })
   })
 })

@@ -43,38 +43,52 @@ class CommonEffects(unittest.TestCase):
 
     def test_quarantine_center(self):
         o = self.opts('df_quarantine_center', 1)['pay']['outcomes']['any']
-        self.assertIn({'kind': 'condition', 'id': 'cd_suppressant', 'days': 7}, o)
         self.assertIn({'kind': 'sink', 'amount': -3}, o)
         self.assertIn({'kind': 'hostility_floor', 'key': 'suppress', 'amount': 10, 'days': 7}, o)   # 0kv-D：旗標換成真效果
+        # 0ma（C4-063）：療程改在第一段上，出所付錢不再重上 7 天（會蓋掉 deny 的 3 天）
+        self.assertEqual([x for x in o if x['kind'] == 'condition'], [])
         for oid, x in self.opts('df_quarantine_center', 1).items():
             if oid != 'pay':
                 self.assertEqual(kinds(x, 'sink'), [])
-        # 第一段自己寫了抑制劑療程 3 天的 deny 不動
-        d = self.opts('df_quarantine_center', 0)['deny']
-        self.assertEqual([c['days'] for c in kinds(d, 'condition')], [3])
+        first = self.opts('df_quarantine_center', 0)
+        for oid in ('drain', 'hold', 'ask'):
+            self.assertEqual({c['days'] for c in kinds(first[oid], 'condition')}, {7}, oid)
+        for level, days in (('success', 3), ('fail', 7)):
+            self.assertEqual([c['days'] for c in first['deny']['outcomes'][level] if c['kind'] == 'condition'], [days], level)
 
     def test_netvigil(self):
-        lock = {'kind': 'condition', 'id': 'cd_bridge_locked', 'days': 7}
         floor = {'kind': 'hostility_floor', 'key': 'netvigil', 'amount': 10, 'days': 7}   # 0kv-D：旗標換成真效果
-        w = self.opts('df_bridge_lock_censor', 1)['watch']['outcomes']['any']
-        self.assertEqual([lock, floor], w)
-        # 「鎖橋照判：第二段的共通的結果」只是指到後面，第一段的選項不自己套
-        for oid in ('plead', 'argue', 'endure', 'rush'):
-            self.assertNotIn(floor, all_effects(self.opts('df_bridge_lock_censor', 0)[oid]))
-        scan = self.opts('df_bridge_lock_raid', 0)['scan']['outcomes']['any']
+        lock = {'kind': 'condition', 'id': 'cd_bridge_locked', 'days': 7}
+        # 0ma（C4-056）：鎖橋改在第一段每一個選項上；第二段不重上（重上會蓋掉天數）
+        self.assertEqual(self.opts('df_bridge_lock_censor', 1)['watch']['outcomes']['any'], [])
+        first = self.opts('df_bridge_lock_censor', 0)
+        for oid, o in first.items():
+            for level, lst in o['outcomes'].items():
+                self.assertEqual(len([x for x in lst if x.get('id') == 'cd_bridge_locked']), 1, f'{oid}.{level}')
+        self.assertEqual([x['days'] for x in first['plead']['outcomes']['any'] if x['kind'] == 'condition'], [5])
+        self.assertIn(floor, first['rush']['outcomes']['any'])
+        raid = self.opts('df_bridge_lock_raid', 0)
+        scan = raid['scan']['outcomes']['any']
         self.assertEqual([x['key'] for x in scan if x['kind'] == 'flag'], ['record_leak:netvigil'])
         self.assertIn(floor, scan)
         self.assertIn(lock, scan)
-        q = self.opts('df_bridge_lock_raid', 1)['quiet']['outcomes']
-        self.assertIn(lock, q['success'])
         for oid in ('trick', 'info'):
-            self.assertEqual([c['days'] for c in kinds(self.opts('df_bridge_lock_raid', 0)[oid], 'condition')], [3])
+            self.assertEqual([x['days'] for x in raid[oid]['outcomes']['success'] if x['kind'] == 'condition'], [3], oid)
+            self.assertEqual([x['days'] for x in raid[oid]['outcomes']['fail'] if x['kind'] == 'condition'], [7], oid)
+        # 掙開手銬跳車成功：鎖橋拿掉
+        brk = self.opts('df_bridge_lock_raid', 1)['break']['outcomes']['success']
+        self.assertIn({'kind': 'condition', 'id': 'cd_bridge_locked', 'end': True}, brk)
 
     def test_blacklace_clinic(self):
         c = self.opts('df_polluted_blacklace', 0)['clinic']
         self.assertEqual(kinds(c, 'sink'), [{'kind': 'sink', 'amount': 5}] * 2)
+        # 0ma（C4-064）：第一段每一個選項都漲沉溺、留習慣；第二段不再加
         for oid in ('look', 'ignore', 'redive'):
-            self.assertEqual(kinds(self.opts('df_polluted_blacklace', 0)[oid], 'sink'), [])
+            for level, lst in self.opts('df_polluted_blacklace', 0)[oid]['outcomes'].items():
+                self.assertIn({'kind': 'sink', 'amount': 5}, lst, f'{oid}.{level}')
+                self.assertIn({'kind': 'condition', 'id': 'habit:tg_bind', 'days': 7}, lst, f'{oid}.{level}')
+        for o in self.opts('df_polluted_blacklace', 1).values():
+            self.assertEqual(kinds(o, 'sink'), [])
 
     def test_unplaced_events_now_placed_by_0kv_d(self):
         # 0kv-D 起這五件整件都套（取消的選項除外），見 test_0kv_d.py；這裡只留「還是沒有 field-mismatch 擋住」

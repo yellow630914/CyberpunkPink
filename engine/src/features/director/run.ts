@@ -856,7 +856,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
 /**
  * 選一個選項：回傳報告草稿（純函式）。有檢定的先擲（誰擲、DC 見 planCheck；骰面從存檔的亂數導出，同一個狀態一定一樣），
  * 照成功程度結算那一組效果（內建的事件：照寫的算，錢照區的等級；結算不成立，例如付不出錢，丟 ActionBlocked 並寫出原因）。
- * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、或結果裡有指示，就收尾（event.close）：發 activity.end、清掉 open、
+ * 還有下一段就換段（event.choose）；最後一段、選項寫了 ends、ends_on 列了這次的成功程度、或結果裡有指示，就收尾（event.close）：發 activity.end、清掉 open、
  * 把指示變成報告的 launch（fight 開戰鬥、chain 開另一件、start 開登記過而且在 startable 裡的活動、adult_scene 在成功程度對得上 when 而且有人登記 scene 時開場景）。
  */
 export function chooseOption(k: Kernel, state: GameState, id: string): ReportDraft {
@@ -890,7 +890,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   // 戰鬥指示的 on_win（BO8；win.ts）：裡面的效果也在這一刻換代號，換不到的那一筆略過
   const list = settleTokens(outcomeList(o, degree).map((e) => (e.kind === 'fight' && Array.isArray(e[ON_WIN_KEY]) ? fightWithWin(e, prep, ids) : prep(e))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids, names)
-  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
+  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || (degree !== null && o.ends_on?.includes(degree) === true) || launch.length > 0
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過
   const seams = [...seamEffects(k, o, ids, names, eventTags), ...(closing ? seamEffects(k, l.entry, ids, names, eventTags) : [])]
   const res = k.effects.resolve([...dropIdleSeams(k, list.filter((e) => !isDirective(e))), ...seams], effectCtx(k, state, { source: 'builtin' }))

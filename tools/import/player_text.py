@@ -370,8 +370,8 @@ def _placeholder_ticks_pass(content: dict, notes: list, stat: dict) -> None:
 # 範圍（窄）：事件與戰敗事件的選項 `text`；`cast` 有一個 `gen` 沒寫 `gender` 的角色；選項文字含「問／陪／跟」接單數的他或她；
 #   同一句裡的單數「他／她」都換（同一個人，只換一半會前後不一）。其他寫法（「對他笑」「讓她…」）、開場 `text`、沒有 `cast` 的事件、
 #   `cast` 指定了性別或固定 NPC 的事件、流竄 AI 的事件（`scope: rogue_ai`，她是牠的化身）都不動。
-_RE_PRON_VERB = re.compile(r'[他她](?![們们])')
-_RE_PRON_ONE = re.compile(r'[他她](?![們们])')
+_RE_PRON_VERB = re.compile(r'(?<!其)[他她](?![們们])')   # 「其他」不是人稱（0ma，C4-043）
+_RE_PRON_ONE = re.compile(r'(?<!其)[他她](?![們们])')
 
 
 def _event_pronoun_pass(content: dict, notes: list, stat: dict) -> None:

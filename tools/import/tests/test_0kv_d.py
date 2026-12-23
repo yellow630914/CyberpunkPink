@@ -48,8 +48,12 @@ class D(unittest.TestCase):
                 self.assertIn(FLOOR3, lst, f'{oid}.{k}')
 
     def test_sink(self):
+        # 0ma（使用者 2026-12-23，C4-065）：污染只加一次，只套第一段
         for eid in ('df_polluted_imprint', 'df_polluted_deep'):
-            for oid, o in self.opts(eid).items():
+            for o in self.by[eid]['versions']['default']['stages'][1]['options']:
+                self.assertNotIn({'kind': 'sink', 'amount': 5}, all_effects(o), f"{eid}.{o['id']}")
+            for o in self.by[eid]['versions']['default']['stages'][0]['options']:
+                oid = o['id']
                 if any(x['kind'] == 'sink' and x['amount'] != 5 for x in all_effects(o)):
                     continue   # 自己寫了沉溺的選項不另加
                 for k, lst in o['outcomes'].items():
@@ -61,14 +65,15 @@ class D(unittest.TestCase):
 
     def test_floor_days_match_state(self):
         c = self.opts('df_bridge_lock_censor')
-        self.assertEqual(c['watch']['outcomes']['any'][-1], {'kind': 'hostility_floor', 'key': 'netvigil', 'amount': 10, 'days': 7})
+        self.assertEqual(c['rush']['outcomes']['any'][-1], {'kind': 'hostility_floor', 'key': 'netvigil', 'amount': 10, 'days': 7})
         self.assertEqual(c['argue']['outcomes']['critical'][-1], {'kind': 'hostility_floor', 'key': 'netvigil', 'amount': 5, 'days': 3})
-        self.assertEqual(self.opts('df_quarantine_center')['pay']['outcomes']['any'][-1], {'kind': 'hostility_floor', 'key': 'suppress', 'amount': 10, 'days': 7})
+        self.assertIn({'kind': 'hostility_floor', 'key': 'suppress', 'amount': 10, 'days': 7}, self.opts('df_quarantine_center')['pay']['outcomes']['any'])
 
     def test_clinic_cred(self):
         c = self.opts('df_polluted_blacklace')['clinic']
-        for k in ('success', 'fail'):
-            self.assertEqual(c['outcomes'][k], [{'kind': 'cred', 'amount': -1300}, {'kind': 'sink', 'amount': 5}])
+        self.assertEqual(c['outcomes']['success'], [{'kind': 'cred', 'amount': -1300}, {'kind': 'sink', 'amount': 5}])
+        # 0ma（C4-064）：清掉一半的那一格習慣縮成三天
+        self.assertEqual(c['outcomes']['fail'], [{'kind': 'cred', 'amount': -1300}, {'kind': 'condition', 'id': 'habit:tg_bind', 'days': 3}, {'kind': 'sink', 'amount': 5}])
 
     def test_no_mismatch(self):
         self.assertEqual([u for u in self.r['unresolved'] if '共通的效果' in u['reason']], [])

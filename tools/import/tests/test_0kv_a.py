@@ -31,11 +31,11 @@ class CommonBills(unittest.TestCase):
         self.assertEqual(bills(o['pay']), [{'kind': 'bill', 'amount': 1600, 'name': '手術費', 'weeks': 1, 'pay': 'either'}])
         self.assertEqual([b['amount'] for b in bills(o['split'])], [600])
         self.assertEqual([b['amount'] for b in bills(o['ask'])], [1120, 1600])  # 0kv-C：問她那一項失敗也收 1600
-        self.assertEqual([b['amount'] for b in bills(o['complain'])], [800, 200])
+        self.assertEqual([b['amount'] for b in bills(o['complain'])], [800, 1600, 200])  # 0ma（C4-058）：投訴不成手術費照收
 
     def test_platinum_stage2_untouched(self):
         o = self.opts('df_triage_platinum', 1)
-        self.assertEqual([b['amount'] for b in bills(o['refuse'])], [1120])
+        self.assertEqual(bills(o['refuse']), [])  # 0ma（C4-058）：帳單第一段就開好了，第二段不再開
         self.assertEqual(bills(o['test']), [])
         self.assertEqual(bills(o['skip']), [])
 

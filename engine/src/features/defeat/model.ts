@@ -61,6 +61,10 @@ export interface DefeatEventEntry extends ContentEntry {
   angel?: boolean
   /** 登場角色（同事件的 cast），原樣交給事件視窗 */
   cast?: Raw[]
+  /** 指名哪些敵人贏了才優先選這一件（同種類有好幾件時；空陣列：只用 id 指名的入口才選得到；0ma） */
+  foes?: string[]
+  /** 只在內海的戰鬥裡由勢力層挑到（事件本身寫的是網內的場面；0ma） */
+  net?: boolean
 }
 
 /** 戰敗時多出來的一個選項（別的功能經 defeat.options 掛點給）。選了就套 changes、不進戰敗事件的內容。 */
@@ -230,6 +234,8 @@ export function entryProblems(e: Raw): string[] {
   if (e.adult !== undefined && typeof e.adult !== 'boolean') p.push('adult 要是 true 或 false')
   if (e.angel !== undefined && typeof e.angel !== 'boolean') p.push('angel 要是 true 或 false')
   if (e.cast !== undefined && !(Array.isArray(e.cast) && e.cast.every(isRec))) p.push('cast 要是登場角色（物件）的陣列')
+  if (e.foes !== undefined && !(Array.isArray(e.foes) && e.foes.every(isText))) p.push('foes 要是敵人 id 的陣列（可以是空的）')
+  if (e.net !== undefined && typeof e.net !== 'boolean') p.push('net 要是 true 或 false')
   return p
 }
 
