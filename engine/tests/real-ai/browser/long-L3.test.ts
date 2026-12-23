@@ -53,10 +53,14 @@ describe.skipIf(!HAS_KEY)('長局 L3（常駐瀏覽器，讀 cmd 檔）', () => 
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
     const ctx = await chromium.launchPersistentContext(PROFILE, { viewport: { width: 1400, height: 900 }, deviceScaleFactor: Number(process.env.CC_DSF ?? 1), ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
-    const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
+    const BRIDGE = process.env.CC_BRIDGE ?? ''
+    // 轉接（ai-bridge.mjs）：兩個來源都指到本機的轉接服務，金鑰隨便填；設了 CC_BRIDGE 就每次蓋掉舊的來源
+    const src = (name: string) => BRIDGE
+      ? ({ name, provider: 'openai_compatible', configs: { openai_compatible: { apiKey: 'bridge', model: 'bridge', baseUrl: BRIDGE, stream: true, reasoningFormat: 'none' } } })
+      : ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
     await ctx.addInitScript(([s, a, g]: [string, string, string]) => {
       try {
-        if (!localStorage.getItem('cpp.ai.sources')) localStorage.setItem('cpp.ai.sources', s)
+        if (!localStorage.getItem('cpp.ai.sources') || s.includes('"bridge"')) localStorage.setItem('cpp.ai.sources', s)
         if (!localStorage.getItem('cpp-ui-settings-v1') && g !== '1') localStorage.setItem('cpp-ui-settings-v1', JSON.stringify({ guidePopups: false }))
         if (!localStorage.getItem('cpp-ai-v1')) localStorage.setItem('cpp-ai-v1', a)
       } catch { /* */ }
