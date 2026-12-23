@@ -251,6 +251,6 @@ describe('0dp-4：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(836) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(860) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
   })
 })

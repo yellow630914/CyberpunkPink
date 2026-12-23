@@ -5991,3 +5991,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4514 | 貨物在產地的店進得到貨，搬到別的區至少有一條路線賺錢；在產地那一區轉手沒得賺（會賺的店家不收）；不會被別家隨機抽到 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
 | 4515 | 設計圖授權買得到、用掉就學會、不能轉賣；買不到的設計圖（授權欄有括號、違禁、限定品）沒有授權書 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
 | 4516 | 抑制劑在藥局買得到，吃一劑等於付了這一週，不成癮 | 0mp（使用者 2026-12-23） | `engine/tests/features/0mp-trade-gaps.test.ts` |
+| 4517 | 四條傳奇的八個結局各有三件後果事件，立了那個結局的旗標才抽得到；牆的兩個結局調整盤查與流竄 AI 的機率；結局當下傳奇人物有近況、有人發動態 | 0mq（使用者 2026-12-23） | `engine/tests/features/0mq-legend-aftermath.test.ts` |
+| 4518 | 白槌之夜「擴張」的三位契約人真的生出來、由主角持約、進名冊（滿了退成候選）；`contract_hold` 的 npc 與 gen 只能寫一個 | 0mq（使用者 2026-12-23） | `engine/tests/features/0mq-legend-aftermath.test.ts` |

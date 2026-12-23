@@ -5,8 +5,9 @@
 //   效果 order          { order_kind, place?, hours? }（工單寫 kind：效果自己的 kind 是效果的名字，所以指令的種類寫在 order_kind）：直接塞一條指令（事件用）；契約支配關掉時只收差事、工作、回報，戀人不收出借。沒有契約是落空。
 //   效果 order_done     { order_kind?, order? }：把一條照做中或強制的指令收尾（和 completeDraft 同一套；事件做完之後用）。
 //   效果 bridge_right   { holder, level: read／limit, source }：記一筆讀取或限制級的橋權（只有紀錄，掃橋時顯示）。
-//   效果 contract_hold { npc, type, debt?, days?, orders?, origin? }：主角成為他的持約人（M4-contract-holder）：建 held[npc]、他的身分改成 bound、有人註冊 roster_add 就放進名冊。
+//   效果 contract_hold { npc｜gen, type, debt?, days?, orders?, origin? }：主角成為他的持約人（M4-contract-holder）：建 held[npc]、他的身分改成 bound、有人註冊 roster_add 就放進名冊。
 //                       他不是在場的角色、是主角自己、或已經持有：整筆落空並提醒。債務契約一定要寫 debt。
+//                       寫 gen（同掛點 npc.spawn）是生一位新的人再簽（0mq；傳奇「白槌之夜」擴張的三位）。
 //   效果 contract_release { npc, stay? }：解約：held 拿掉、他的身分改回去、旗標 released:<npc>；沒有 stay 時之後的報告帶觸發點 released。沒有持有就落空。
 //   效果 contract_term  { op: add／remove, rule?, npc? }（M7-engine-H BN15）：加或拿掉一條規矩。npc 寫了是主角持有的他那一份，沒寫是主角身上的。
 //                       add 沒寫 rule 是持約人自己加一條：宵禁 22:00（已經有宵禁就落空）；remove 沒寫 rule 拿掉最後加的那一條，rule 只寫 kind 拿掉那一種的第一條。
@@ -22,10 +23,10 @@
 //   條件 order_pending  { order_kind? }（工單寫 kind?：條件自己的 kind 是條件的名字，所以指令的種類寫在 order_kind）：佇列裡有還沒了結的指令。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, EffectStepCtx, GameState, Kernel } from '../../core'
-import { contentAllowed, isRecord, isSafeInt } from '../../core'
+import { contentAllowed, isRecord, isSafeInt, spawnGenProblems } from '../../core'
 import { ruleDressProblem } from './dress'
 import { completePlan, endPlan, pushOrderPlan, resolveHolder, signPlan } from './plans'
-import { holdPlan, nameOf, releasePlan } from './held'
+import { holdNewPlan, holdPlan, nameOf, releasePlan } from './held'
 import { relationBlock, ruleProblem, sameRule } from './holder'
 import type { Contract, ContractExt, ContractRule, ContractType, Holder, Order, OrderKind, Place, Relation, RightLevel } from './model'
 import {
@@ -51,7 +52,7 @@ interface EndEffect extends Effect { how: string }
 interface OrderEffect extends Effect { order_kind: OrderKind; place?: Place; hours?: number }
 interface DoneEffect extends Effect { order_kind?: OrderKind; order?: string }
 interface RightEffect extends Effect { holder: unknown; level: RightLevel; source: string }
-interface HoldEffect extends Effect { npc: string; type: ContractType; orders?: OrderKind[]; debt?: number; days?: number; origin?: string }
+interface HoldEffect extends Effect { npc?: string; gen?: Record<string, unknown>; type: ContractType; orders?: OrderKind[]; debt?: number; days?: number; origin?: string }
 interface ReleaseEffect extends Effect { npc: string; stay?: boolean }
 interface RuleEffect extends Effect { op: 'add' | 'remove'; rule?: ContractRule; npc?: string }
 interface OrderStateEffect extends Effect { to: (typeof ORDER_STATE_TO)[number]; hours?: number; order?: string; order_kind?: OrderKind; npc?: string }
@@ -176,11 +177,16 @@ export function installEffects(k: Kernel): void {
   })
 
   // ---- contract_hold ----
+  const holdOf = (ctx: Pick<EffectCtx, 'state' | 'actor'>, { gen, npc, ...e }: HoldEffect) =>
+    gen ? holdNewPlan(k, ctx.state, ctx.actor, gen, e) : npc !== undefined ? holdPlan(k, ctx.state, ctx.actor, { ...e, npc }) : null
   k.effects.register<HoldEffect>({
     kind: HOLD_EFFECT, owner: OWNER, ai: false,
     validate(raw) {
       const p: string[] = []
-      if (!isText(raw.npc)) p.push('npc 要是角色的 id')
+      if (raw.gen !== undefined) {
+        if (raw.npc !== undefined) p.push('npc（已經有的人）與 gen（生一位新的）只能寫一個')
+        p.push(...spawnGenProblems(raw.gen, 'gen'))
+      } else if (!isText(raw.npc)) p.push('npc 要是角色的 id（或寫 gen 生一位新的）')
       if (!isContractType(raw.type)) p.push(`type 只能是 ${CONTRACT_TYPES.join('、')}`)
       if (raw.orders !== undefined && !(Array.isArray(raw.orders) && raw.orders.every(isOrderKind))) p.push(`orders 要是指令種類的陣列（${ORDER_KINDS.join('、')}）`)
       if (raw.debt !== undefined && !(isSafeInt(raw.debt) && raw.debt >= 0)) p.push('debt 要是 0 以上的整數')
@@ -188,16 +194,17 @@ export function installEffects(k: Kernel): void {
       if (raw.type !== 'debt' && raw.debt !== undefined) p.push('只有債務契約有 debt')
       if (raw.days !== undefined && !(isSafeInt(raw.days) && raw.days >= 1 && raw.days <= 36500)) p.push('days 要是 1～36500 的整數')
       if (raw.origin !== undefined && !(isText(raw.origin) && raw.origin.length <= ORIGIN_LEN)) p.push(`origin 要是一句話（最多 ${ORIGIN_LEN} 個字）`)
-      return [...p, ...unknownFields(raw, ['npc', 'type', 'orders', 'debt', 'days', 'origin'])]
+      return [...p, ...unknownFields(raw, ['npc', 'gen', 'type', 'orders', 'debt', 'days', 'origin'])]
     },
     clamp(e, ctx: EffectStepCtx) {
       if (ctx.actor !== pcOf(ctx.state)) return { effect: null, note: { from: e.type, to: null, notice: '只有你自己能成為持約人，這一筆沒有算。' } }
-      if (e.npc === ctx.actor || !ctx.state.actors[e.npc]) return { effect: null, note: { from: e.type, to: null, notice: '找不到這個人，沒有簽成。' } }
+      if (e.gen) return holdOf(ctx, e) ? { effect: e } : { effect: null, note: { from: e.type, to: null, notice: '找不到合適的人，沒有簽成。' } }
+      if (e.npc === undefined || e.npc === ctx.actor || !ctx.state.actors[e.npc]) return { effect: null, note: { from: e.type, to: null, notice: '找不到這個人，沒有簽成。' } }
       if (extOf(ctx.state).held[e.npc]) return { effect: null, note: { from: e.type, to: null, notice: '你已經是對方的持約人了，這一份沒有再簽。' } }
       return { effect: e }
     },
-    toChanges: (e, ctx) => holdPlan(k, ctx.state, ctx.actor, e)?.changes ?? [],
-    describe: (e, ctx) => holdPlan(k, ctx.state, ctx.actor, e)?.text ?? '什麼也沒有簽。',
+    toChanges: (e, ctx) => holdOf(ctx, e)?.changes ?? [],
+    describe: (e, ctx) => holdOf(ctx, e)?.text ?? '什麼也沒有簽。',
   })
 
   // ---- contract_release ----

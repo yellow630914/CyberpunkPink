@@ -3,11 +3,11 @@
 // 都是純函式，回傳要套的變更與給玩家看的句子；效果（effects.ts）與主動的入口（holder.ts）、時間的掛點（time.ts）共用。
 
 import type { ActorId, Change, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { MINUTES_PER_DAY, dailyCrossings, meterOf, toMinutes } from '../../core'
+import { MINUTES_PER_DAY, clone, dailyCrossings, meterOf, spawnNpc, toMinutes } from '../../core'
 import { draftOf } from './draft'
 import type { ContractExt, ContractType, Held, OrderKind, Relation } from './model'
 import {
-  AFFINITY, BOUND, ORDER_KINDS, RELEASED_POINT, RELEASE_ACTION, ADJUST_ACTION, RELATION_NAME, classOf, contractRules, extChange, extOf, identityChange, nowOf, pcOf,
+  AFFINITY, BOUND, ORDER_KINDS, OWNER, RELEASED_POINT, RELEASE_ACTION, ADJUST_ACTION, RELATION_NAME, classOf, contractRules, extChange, extOf, identityChange, nowOf, pcOf,
 } from './model'
 import { builtinFx } from './plans'
 
@@ -53,6 +53,22 @@ export function holdPlan(k: Kernel, state: GameState, pc: ActorId, e: HoldInput)
   const roster = builtinFx(k, state, pc, [{ kind: 'roster_add', who: e.npc, direct: true }])
   if (roster.ok) changes.push(...roster.changes)
   return { changes, text, held }
+}
+
+/**
+ * 沒有指定是誰、照 gen 生一位新的契約人再成為他的持約人（0mq；id 是 held_<uid>，變更前面先推進 uid）。
+ * gen 的寫法同掛點 npc.spawn（難度照 gen.district 那一區的等級）。沒有人生得出來是 null。
+ */
+export function holdNewPlan(k: Kernel, state: GameState, pc: ActorId, gen: Record<string, unknown>, e: Omit<HoldInput, 'npc'>): { changes: Change[]; text: string; held: Held } | null {
+  const uid = state.seq.uid + 1
+  const id = `held_${uid}`
+  const born = spawnNpc(k, state, { id, gen, seed: `contract/held/${uid}`, by: OWNER })
+  if (!born) return null
+  const first: Change[] = [{ op: 'uid', advance: 1 }, ...born.changes]
+  const work = clone(state)
+  k.changes.applyAll(work, first)
+  const plan = holdPlan(k, work, pc, { ...e, npc: id })
+  return plan && { ...plan, changes: [...first, ...plan.changes] }
 }
 
 // ---- 解約 ----

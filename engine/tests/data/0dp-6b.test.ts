@@ -207,8 +207,8 @@ describe('0dp6b：終幕（兩版委託副本）', () => {
       expect(e.reward.xp, v.id).toBeUndefined()
     }
     const ends = Q().endings as Rec[]
-    expect(ends.find((e) => e.id === 'buy')!.reward.effects).toEqual([{ kind: 'cash', amount: 5000 }])
-    expect(ends.find((e) => e.id === 'loose')!.reward.effects).toBeUndefined()
+    expect(ends.find((e) => e.id === 'buy')!.reward.effects.filter((x: Rec) => x.kind === 'cash')).toEqual([{ kind: 'cash', amount: 5000 }])
+    expect(ends.find((e) => e.id === 'loose')!.reward.effects.every((x: Rec) => x.kind === 'npc_news')).toBe(true)   // 0mq：結局當下只多近況
   })
 
   it('不變式 3575 巳：近似處理沒有加系統：沒有新 NPC、沒有新敵人、沒有週繳的內容；赤鳶的具名替身與戰敗事件、卡門的公關都是原本就有的', () => {
@@ -268,7 +268,7 @@ describe('0dp6b：筆數', () => {
     expect(FORMAL.content.quest!.length).toBe(202)
     expect(FORMAL.content.commission!.length).toBe(101) // 0cs-3C 系列加 26 件委託
     expect(FORMAL.content.lore_entry!.length).toBe(328)
-    expect(FORMAL.content.event!.length).toBe(836) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
+    expect(FORMAL.content.event!.length).toBe(860) // 0cs-3C 系列加 17 件事件、0js-A 新年參拜 1 件、0kq-XC 詞條的四件事件（cm_*）進包
     expect(FORMAL.content.npc!.length).toBe(146)
     expect(FORMAL.content.counter!.length).toBe(42)
   })
