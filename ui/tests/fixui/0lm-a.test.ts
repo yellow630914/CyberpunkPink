@@ -6,6 +6,7 @@ import { isFollowing } from '../../src/lib/logWindow'
 import logSrc from '../../src/components/LogView.vue?raw'
 import itemInfoSrc from '../../src/lib/itemInfo.ts?raw'
 import shopSrc from '../../src/dialogs/ShopDialog.vue?raw'
+import splitSrc from '../../src/components/SplitView.vue?raw'
 import saveSrc from '../../src/dialogs/SaveDialog.vue?raw'
 import savesStoreSrc from '../../src/stores/saves.ts?raw'
 import portraitSrc from '../../src/components/image/PortraitFrame.vue?raw'
@@ -60,9 +61,11 @@ describe('0lm-a 2：購物車每一行都寫價錢，只擋有問題的那一行
     expect(shopSrc).toMatch(/if \(r\.deal\) \{ const d = view\.value\?\.deals\.find\(\(x\) => x\.item === r\.item\); return d \? d\.price \* r\.qty : null \}/)
   })
   it('結帳後視窗不停在下面一段空白：購物車跟著捲動、結完把車頂帶回畫面', () => {
-    expect(shopSrc).toContain('cartEl.value.scrollTop = 0')
+    expect(shopSrc).toContain('cartEl.value?.toTop()')
     expect(shopSrc).not.toContain('scrollIntoView')
-    expect(shopSrc).toMatch(/\.cart \{ position: sticky; top: 0;/)
+    // 視窗模板第 3 步：黏住與捲動由共用的兩欄版型管，結帳鈕在不捲動的欄底
+    expect(splitSrc).toMatch(/\.side \{ position: sticky; top: 0;/)
+    expect(shopSrc.indexOf('data-checkout')).toBeGreaterThan(shopSrc.indexOf('<template #foot>'))
   })
   it('優惠那一列的詳情拆解寫優惠的折扣與優惠價，不再是一般買價的「折扣 ×1.00」', () => {
     expect(shopSrc).toContain('今天的優惠（便宜 ${d.off}%）')
