@@ -63,7 +63,7 @@ describe.skipIf(!HAS_KEY)('長局 L1（常駐瀏覽器，讀 cmd 檔）', () => 
     mkdirSync(DIR, { recursive: true })
     const { chromium } = require('playwright')
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
-    const ctx = await chromium.launchPersistentContext(PROFILE, { viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) })
+    const ctx = await chromium.launchPersistentContext(PROFILE, { viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2, ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
     const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
     await ctx.addInitScript(([s, a, g]: [string, string, string]) => {
@@ -308,6 +308,8 @@ describe.skipIf(!HAS_KEY)('長局 L1（常駐瀏覽器，讀 cmd 檔）', () => 
         else if (cmd === 'fillfile') { const [css, fp] = arg.split('|'); await p.locator(css).filter({ visible: true }).first().fill(readFileSync(fp, 'utf8')); await p.waitForTimeout(400); O(`[填檔] ${css} ← ${fp}`) }
         else if (cmd === 'settle') O(`[等 AI] ${await settle(p, 2500, 240_000)} ms`)
         else if (cmd === 'shot') await shot(arg || 'x')
+        else if (cmd === 'gshot' || cmd === 'gclip') { const [what, fp] = arg.split('|'); const txt: string = await p.evaluate(() => document.body.innerText + [...document.querySelectorAll('input,textarea')].map((e) => (e as HTMLInputElement).value).join('')); if (leaks(txt)) O('[不截圖：畫面有金鑰]'); else if (cmd === 'gshot') { await p.locator(what).filter({ visible: true }).first().screenshot({ path: fp }).then(() => O(`[指南圖] ${fp}`)).catch((e: Error) => O(`[指南圖失敗] ${e.message.split('\n')[0]}`)) } else { const [x, y, w, h] = what.split(',').map(Number); await p.screenshot({ path: fp, clip: { x, y, width: w, height: h } }); O(`[指南圖] ${fp}`) } }
+        else if (cmd === 'box') O(`[框] ${JSON.stringify(await p.locator(arg).filter({ visible: true }).first().boundingBox().catch(() => null))}`)
         else if (cmd === 'full') { await p.screenshot({ path: `${SHOTS}/${String(++n).padStart(3, '0')}-${arg || 'full'}.png`, fullPage: true }); writeFileSync(`${DIR}/n.txt`, String(n)); O(`[整頁截圖] ${SHOTS}/${String(n).padStart(3, '0')}-${arg || 'full'}.png`) }
         else if (cmd === 'cells') O(`--- 格子 ---\n${(await p.evaluate(() => ([...document.querySelectorAll('.gm .c[data-x], [data-x][data-y]')] as HTMLElement[]).filter((c) => (c.innerText.trim() || c.title)).map((c) => `${c.dataset.x},${c.dataset.y} 「${c.innerText.replace(/\s+/g, ' ').trim()}」 {${(c.title || c.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 90)}} <${typeof c.className === 'string' ? c.className.slice(0, 40) : ''}>`).join('\n'))) as string}`)
         else if (cmd === 'cell') { await p.locator(`[data-x="${arg.split(',')[0]}"][data-y="${arg.split(',')[1]}"]`).first().click({ timeout: 5000 }).catch((e: Error) => O(`[點不到格子] ${arg} ${e.message.split('\n')[0]}`)); await p.waitForTimeout(900); O(`[點格子] ${arg}`) }
