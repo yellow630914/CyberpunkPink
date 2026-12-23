@@ -77,6 +77,19 @@ function effectDef(kind: 'owed_to_pc' | 'owed', dir: FavorDir) {
 export const favorsFeature: Feature = {
   id: OWNER,
   install(k: Kernel) {
+    // 注入配方的資料種類：這一次涉及的人、話裡提到名字的人（或勢力）和主角之間還沒還的人情
+    k.prompts.data.define({
+      id: 'favors', owner: OWNER, name: '人情',
+      rows: (state, q) => {
+        const f = favorsOf(state)
+        return DIRS.flatMap((dir) => f[dir].flatMap((x) => {
+          const name = nameOf(k, state, x.who)
+          if (!q.who.includes(x.who) && !(q.said ?? '').includes(name)) return []
+          const size = SIZE_NAME[x.size]
+          return [`${dir === 'owed_to_pc' ? `${name}欠你一個${size}人情` : `你欠${name}一個${size}人情`}（第 ${x.at.day} 天${x.note ? `：${x.note}` : ''}）`]
+        }))
+      },
+    })
     k.content.defineKind({ kind: FAVOR_RULE_KIND, owner: OWNER, overridable: true, validate: favorRuleProblems })
 
     k.changes.register<AddChange>({

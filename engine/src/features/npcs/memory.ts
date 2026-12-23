@@ -46,6 +46,8 @@ export function memoriesWith(state: Pick<GameState, 'ext'>, id: string): Memory[
 }
 
 const DAY = 1440
+/** 多久以前的事：0 一天內、1 三天內、2 更早 */
+const bandOf = (minutes: number): 0 | 1 | 2 => (minutes <= DAY ? 0 : minutes <= 3 * DAY ? 1 : 2)
 
 export interface RecallOpts {
   /** 這一次談到誰（一個或幾個人的 id）：共同參與人的數量加分 */
@@ -89,10 +91,32 @@ export function mentionedIn(k: Pick<Kernel, 'content'>, state: GameState, text: 
   return out
 }
 
+const CN_DIGIT: Record<string, number> = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
+/** 一到九十九的中文數字或阿拉伯數字；看不懂是 null。 */
+function dayNumber(s: string): number | null {
+  if (/^\d+$/.test(s)) return Number(s)
+  const m = /^([一二三四五六七八九])?(十)?([一二三四五六七八九])?$/.exec(s)
+  if (!m || s === '' || (!m[2] && m[1] && m[3])) return null
+  return m[2] ? (m[1] ? CN_DIGIT[m[1]]! : 1) * 10 + (m[3] ? CN_DIGIT[m[3]]! : 0) : CN_DIGIT[(m[1] ?? m[3])!] ?? null
+}
+
+/** 話裡指明的是哪幾天（第一天、第 12 天、昨天、前天）。只認這幾種寫法，不猜「上次」「那時候」。 */
+export function daysIn(state: Pick<GameState, 'time'>, text: string | undefined): Set<number> {
+  const out = new Set<number>()
+  if (!text) return out
+  for (const m of text.matchAll(/第\s*(\d{1,4}|[一二三四五六七八九十]{1,3})\s*天/g)) {
+    const n = dayNumber(m[1]!)
+    if (n !== null) out.add(n)
+  }
+  if (text.includes('昨')) out.add(state.time.day - 1)
+  if (text.includes('前天')) out.add(state.time.day - 2)
+  return out
+}
+
 /**
  * 給 AI 的共同記憶，最該給的在前（取前幾筆由配方決定，所以任何長度的前段都要平均）：
  * - 正在談的人（不在隊上的在場的人、話裡提到的人；都沒有就是 who 的第一個）和其餘的人（隊友）輪流各一筆：隊友什麼事都在場，不輪流的話會把對象的記憶擠掉。
- * - 每一邊照 8.2 節的分數；拿了一筆三天內的，下一筆先拿更早的，不會全是最近的事。
+ * - 話裡指明哪一天的（daysIn），那一天的先拿。其餘每一邊照 8.2 節的分數；分三段（一天內、三天內、更早），拿了一筆，下一筆先拿更早的那一段，不會全是最近的事。
  * - 同一刻、同一群人的第二筆（一件事記了兩次）排到最後。
  */
 export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { who: readonly string[]; said?: string }): Memory[] {
@@ -104,10 +128,11 @@ export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { w
   const focus = new Set(lead.length > 0 ? lead : ids.slice(0, 1))
   const rest = new Set(ids.filter((id) => !focus.has(id)))
   const where = whereOf(state.location ?? {})
+  const days = daysIn(state, q.said)
   const queue = (who: ReadonlySet<string>, skip: ReadonlySet<string>): Memory[] => {
-    const rows = list.map((m, i) => ({ m, i, score: scoreOf(rules, now, m, who, where), fresh: now - toMinutes(m.at) <= 3 * DAY }))
+    const rows = list.map((m, i) => ({ m, i, score: scoreOf(rules, now, m, who, where), band: bandOf(now - toMinutes(m.at)), asked: days.has(m.at.day) }))
       .filter(({ m }) => m.who.some((id) => who.has(id)) && !m.who.some((id) => skip.has(id)))
-      .sort((a, b) => b.score - a.score || toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
+      .sort((a, b) => Number(b.asked) - Number(a.asked) || b.score - a.score || toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
     const seen = new Set<string>()
     const first: typeof rows = []
     const again: typeof rows = []
@@ -117,12 +142,12 @@ export function recallForAi(k: Pick<Kernel, 'content'>, state: GameState, q: { w
       seen.add(key)
     }
     const out: Memory[] = []
-    let older = false
+    let last = 2
     while (first.length > 0) {
-      const at: number = older ? Math.max(0, first.findIndex((r) => !r.fresh)) : 0
+      const at: number = first[0]!.asked ? 0 : Math.max(0, first.findIndex((r) => r.band > last))
       const r = first.splice(at, 1)[0]!
       out.push(r.m)
-      older = r.fresh
+      last = r.band
     }
     return [...out, ...again.map((r) => r.m)]
   }
@@ -282,7 +307,7 @@ function bigQuest(rules: MemoryRules, state: GameState, draft: ReportDraft): boo
 /**
  * 8.1 節那張表：這份報告記不記、重要程度幾（0 是不記）。
  * gig 接案 1、收尾 2（倒下、背刺 3）；combat 結束 1（戰敗、主角倒下 2，隊友倒下 3）；netrun 1（被扣線、流竄 AI 2）；social 1（招募、離隊、關係階段改變 2）；
- * action 有檢定才記 1（大成功、大失敗 2）；event 的結果 1（任務點做完、招募、關係階段改變 2；任務線的大場面 3）；
+ * action 有檢定才記 1（關係階段改變 2；大成功、大失敗不另外加：問一句話也會擲出來）；event 的結果 1（任務點做完、招募、關係階段改變 2；任務線的大場面 3）；
  * broadcast 直播與節目收尾 1、輿論戰 2，其餘（發影片）有隊外認識的人才記 2；deal 談判才記 1；downtime 夥伴變動、帳單出事 2。
  */
 export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft: ReportDraft, participants: string[]): 0 | 1 | 2 | 3 {
@@ -305,9 +330,8 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
     case 'social':
       return matches(action, rules.social_up) || draft.changes.some((c) => c.op === 'roster.join' || c.op === 'roster.leave') || stageChanged(state, draft) ? 2 : 1
     case 'action': {
-      const rolls = draft.timeline.filter((b) => b.roll)
-      if (rolls.length === 0) return 0
-      return rolls.some((b) => b.roll!.degree === 'critical' || b.roll!.degree === 'fumble') ? 2 : 1
+      if (!draft.timeline.some((b) => b.roll)) return 0
+      return stageChanged(state, draft) ? 2 : 1
     }
     case 'event':
       if (action === 'event.open' || action === 'event.choose') return 0
@@ -327,9 +351,9 @@ export function importanceOf(k: Pick<Kernel, 'content'>, state: GameState, draft
 
 const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
-/** 簡述：報告的摘要（沒有就用第一拍的字、再沒有就是行動的名字）。 */
+/** 簡述：報告的摘要（沒有就用第一拍的字、再沒有就是行動的名字），不帶擲骰的數字「（骰 8，合計 13，對 DC 16）」。 */
 function summaryOf(draft: ReportDraft, max: number): string {
-  const text = (draft.outcome.summary || draft.timeline.find((b) => b.text)?.text || draft.action || '').trim()
+  const text = (draft.outcome.summary || draft.timeline.find((b) => b.text)?.text || draft.action || '').replace(/（骰 [^（）]*）/g, '').trim()
   return clip(text || '（沒有紀錄）', max)
 }
 

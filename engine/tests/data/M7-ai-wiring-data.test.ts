@@ -17,9 +17,9 @@ const rawOf = (task: string): Rec | undefined => RAW.find((t) => t.task === task
 const FORM_TASKS = ['commission_gen', 'npc_act', 'flavor_roster', 'flavor_shop', 'npc_news'] as const
 /** 每個任務的配方一定要有的類別（下限至少 1：必要的不能關）與至少要列的選用類別。 */
 const RECIPES: Record<string, { must: string[]; may: string[] }> = {
-  judge: { must: ['actor'], may: ['cast', 'relations', 'here', 'memories'] },
-  narrate: { must: ['actor'], may: ['cast', 'relations', 'memories', 'here', 'continuity'] },
-  relate: { must: ['cast', 'relations', 'rel_tags'], may: ['memories'] },
+  judge: { must: ['actor'], may: ['cast', 'relations', 'here', 'memories', 'favors'] },
+  narrate: { must: ['actor'], may: ['cast', 'relations', 'memories', 'favors', 'here', 'continuity'] },
+  relate: { must: ['cast', 'relations', 'rel_tags'], may: ['memories', 'favors'] },
   commission_gen: { must: ['cast'], may: [] },
   npc_act: { must: ['cast', 'relations'], may: ['memories'] },
   flavor_roster: { must: [], may: [] },

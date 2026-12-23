@@ -125,7 +125,7 @@ const reasonOf = (fn: () => unknown): string => {
 // ---- 共同記憶：記 ----
 
 describe('共同記憶：照 8.1 節那張表記（不經過 AI、不多出一份報告）', () => {
-  it('一份有檢定的 action 報告記一筆重要程度 1；大成功記 2；大失敗也是 2；簡述用報告的摘要', () => {
+  it('一份有檢定的 action 報告記一筆重要程度 1（大成功、大失敗也是 1，不變式 4523）；簡述用報告的摘要', () => {
     const g = make()
     const before = g.state.reports.length
     g.commit(draft([], 'free', { timeline: checked('success'), outcome: { result: 'success', summary: '你撬開了門。' } }))
@@ -134,7 +134,7 @@ describe('共同記憶：照 8.1 節那張表記（不經過 AI、不多出一�
     g.commit(draft([], 'free', { timeline: checked('critical'), outcome: { result: 'critical', summary: '你一擊就中。' } }))
     g.commit(draft([], 'free', { timeline: checked('fumble'), outcome: { result: 'fumble', summary: '你摔了一跤。' } }))
     g.commit(draft([], 'free', { timeline: checked('fail'), outcome: { result: 'fail', summary: '沒成功。' } }))
-    expect(memories(g).map((m) => m.weight)).toEqual([1, 2, 2, 1])
+    expect(memories(g).map((m) => m.weight)).toEqual([1, 1, 1, 1])
     // 沒有另外多出一份報告：每次提交就是那一份
     expect(g.state.reports.length - before).toBe(4)
     expect(g.state.reports.every((r) => r.action !== 'npc.memory')).toBe(true)
@@ -192,7 +192,7 @@ describe('共同記憶：照 8.1 節那張表記（不經過 AI、不多出一�
     g.commit(draft([], 'free', { timeline: checked('critical'), outcome: { result: 'critical', summary: '你什麼也不記得了。', amnesia: true } as never }))
     expect(memories(g)).toEqual([])
     g.commit(draft([], 'free', { timeline: checked('critical'), outcome: { result: 'critical', summary: '你記得這一次。' } }))
-    expect(memories(g)).toMatchObject([{ weight: 2, text: '你記得這一次。' }])
+    expect(memories(g)).toMatchObject([{ weight: 1, text: '你記得這一次。' }])
     // 參與人也不記：認識一個人的那份報告帶 amnesia 時，沒有這一筆（別的記憶不受影響）
     const n = memories(g).length
     g.commit(draft([], 'free', { timeline: [{ layer: 'meat', actor: 'npc_bob', text: '鮑勃看著你。', roll: ROLL }], outcome: { result: 'success', summary: '忘了。', amnesia: true } as never }))
@@ -1030,7 +1030,7 @@ describe('不變式與外殼', () => {
   it('沒有 npc_life_rule 這筆內容時照內建的數字；內建的數字照規格', () => {
     const g = make({ rule: null })
     expect(lifeRules(g.k)).toEqual(DEFAULT_LIFE_RULES)
-    expect(DEFAULT_LIFE_RULES.memory).toMatchObject({ limit: 200, recent: 50, bucket_days: 10, recall: 6, score: { pinned: 10, shared: 3, place: 1, within3: 1.5, within10: 0.75 } })
+    expect(DEFAULT_LIFE_RULES.memory).toMatchObject({ limit: 200, recent: 50, bucket_days: 10, recall: 6, score: { pinned: 10, shared: 3, place: 0.5, within3: 1.5, within10: 0.75 } })
     expect(DEFAULT_LIFE_RULES.life).toMatchObject({ min_affinity: 30 })
     // 每幾天擲一次、補幾次在存檔規則（npcLifeEvery、npcLifeCatchup），規則表沒有這兩個欄位（M6 收尾甲二）
     expect(DEFAULT_LIFE_RULES.life).not.toHaveProperty('every_days')

@@ -91,7 +91,7 @@ export interface LifeRules {
 export const DEFAULT_LIFE_RULES: LifeRules = {
   memory: {
     limit: 200, recent: 50, bucket_days: 10, recall: 6, text_max: 200,
-    score: { pinned: 10, shared: 3, place: 1, daily: 1, important: 2, lasting: 5, within3: 1.5, within10: 0.75 },
+    score: { pinned: 10, shared: 3, place: 0.5, daily: 1, important: 2, lasting: 5, within3: 1.5, within10: 0.75 },
     gig_actions: ['fixer.accept', 'fixer.payout', 'commission.finish', 'commission.failed', 'commission.retreat'],
     broadcast_shared: ['live.end', 'channel.episode', 'opinion.end'],
     big_nodes: ['pth_idol:1'],

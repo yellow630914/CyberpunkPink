@@ -57,6 +57,7 @@
     { "kind": "cast", "count": [8, 2, 12], "chars": 1600 },
     { "kind": "relations", "count": [6, 0, 10], "chars": 2000 },
     { "kind": "memories", "count": [6, 0, 10], "chars": 1500 },
+    { "kind": "favors", "count": [4, 0, 8], "chars": 400 },
     { "kind": "here", "count": [8, 0, 8], "chars": 800 },
     { "kind": "faction", "count": [3, 0, 5], "chars": 900 },
     { "kind": "continuity", "count": [9, 1, 17], "chars": 2000 }

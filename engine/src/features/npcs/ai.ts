@@ -296,7 +296,14 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
   k.prompts.data.define({
     id: 'memories', owner: OWNER, name: '共同的記憶',
     // 照對象、重要程度與時間挑（recallForAi），最該給的在前。寫上是和誰的事：隊友與對象的記憶混在一起，不寫就分不出誰在場
-    rows: (state, q) => recallForAi(k, state, q).map((m) => `第 ${m.at.day} 天（${m.who.map((id) => nameOf(k, state, id)).join('、')}）：${m.text}`),
+    // 對象不在裡面的多寫一句「他沒參與」：問甲關於乙的事時，帶的是主角和乙的記憶，不寫就會寫成甲也在
+    rows: (state, q) => {
+      const target = q.who.find((id) => id !== state.pc)
+      return recallForAi(k, state, q).map((m) => {
+        const out = target !== undefined && !m.who.includes(target) ? `；${nameOf(k, state, target)}沒參與` : ''
+        return `第 ${m.at.day} 天（${m.who.map((id) => nameOf(k, state, id)).join('、')}${out}）：${m.text}`
+      })
+    },
   })
   k.prompts.data.define({
     id: 'rel_tags', owner: OWNER, name: '關係標籤',

@@ -5996,3 +5996,6 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4519 | 背包與商店用共用的兩欄版型（`components/SplitView.vue`）：詳情欄 340px、內容自己捲、主要按鈕固定在欄底（窄畫面黏在畫面底）；使用、裝備、結帳鈕不用捲就看得到 | 視窗模板第 3 步（2026-12-23） | `ui/tests/fixui/0lm-a.test.ts` |
 | 4520 | 遊戲在用的服務商（`PROVIDERS`，限時與輸出語言都包過）讀得到 source、supports、request、listModels；supports 變了包過的跟著變 | 0mr（重驗 r51 卡住，2026-12-23） | `ui/tests/ai/0mr-provider-wrap.test.ts` |
 | 4521 | 視窗的兩欄與主要按鈕：染色、委託台、診所（安裝、拆下、換零件）、城市地圖、帳單、素材與剪片、角色（裝備、內海、成人）、機甲用 `components/SplitView.vue`；組裝、換零件、拆解、關係的主要按鈕放 `components/ActionBar.vue`，黏在視窗底 | 視窗模板第 3 步（2026-12-23） | `ui/tests/fixui/0ms-windows.test.ts` |
+| 4522 | 給 AI 的共同記憶：玩家的話指明哪一天（第一天、第 12 天、昨天、前天），那一天的先給；沒指明時一天內、三天內、更早的輪流，同一地點不會讓日常贏過重要；判定、算關係、正文的預設筆數一樣 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
+| 4523 | 自由行動的大成功、大失敗記 1，關係階段改變才 2；記憶的字不帶「（骰 …）」 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
+| 4524 | 還沒還的人情給判定、算關係、正文（涉及的人、話裡提到的人）；對象不在裡面的記憶寫「某某沒參與」 | 使用者 2026-12-23（重驗 r51）；dev/adr/0139 | `engine/tests/features/0mt-memory-recall-2.test.ts` |
