@@ -6,7 +6,7 @@
 // 親密度、信譽、忠誠只經由 meterOf；人身上的狀況只看核心共用的 actor.conditions；路數與階數只讀 actor.ext.paths（DATA 第 8 節）。
 
 import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { attrMod, clone, hash32, isRecord, isSafeInt, meterOf, repTierOf, toMinutes } from '../../core'
+import { attrMod, clone, hash32, isRecord, isSafeInt, meterOf, pathTierOf, repTierOf, toMinutes } from '../../core'
 
 export const OWNER = 'roster'
 /** state.ext 的鍵 */
@@ -307,7 +307,7 @@ export function mainTier(state: Pick<GameState, 'actors'>, id: string): number {
 /** 人面階數：這個人的路數裡屬於人面那棵樹的最高階；技能的衍生數值 face_tier 有人註冊就也算（取大的）；讀不到是 0。 */
 export function faceTier(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, id: string): number {
   const rules = rosterRules(k)
-  let tier = 0
+  let tier = pathTierOf(k, state, id, rules.face_path) // 主角學的也算
   for (const r of pathsOf(state, id)) {
     if (r.path === rules.face_path || k.content.get<ContentEntry & { tree?: unknown }>('path', r.path)?.tree === rules.face_tree) tier = Math.max(tier, r.tier)
   }

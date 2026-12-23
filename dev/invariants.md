@@ -5975,3 +5975,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4498 | 選項寫 `ends_on` 時只在列出的成功程度結束事件，其他的接下一段；事件視窗與「不看戰敗事件」的結算相同，寫錯在載入時擋下 | 0ma | `engine/tests/features/0ma-defeat.test.ts`、`engine/tests/features/M2-event-run.test.ts` |
 | 4499 | 戰敗事件的污染與共通結果一場只算一次 | 0ma | `tools/import/tests/test_0ma.py` |
 | 4500 | 正式包的每一件戰敗事件都抽得到，每個版本的每個選項都選得到、走得到結束 | 0ma | `engine/tests/features/0ma-defeat.pack.test.ts` |
+| 4501 | 主角學的路數各系統都認得：頻道（公演、擦邊與成人檔、難度）、偶像、名冊容量、派人外出、輿論戰的編輯點都經 `pathTierOf`（主角照技能紀錄、招牌裝在橋上才算；夥伴照 `ext.paths`），不自己讀 `ext.paths` | 使用者 2026-12-23（長局 L2 錯誤 26） | `engine/tests/features/0mh-pc-path-tier.test.ts` |

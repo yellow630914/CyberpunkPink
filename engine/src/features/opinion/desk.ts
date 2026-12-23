@@ -4,12 +4,12 @@
 // 被動回的 ep 不限（技能、編制、親衛隊）；沒寫 actor 的被動（製作 +1 這類整張編輯台的）加在第一個座位。
 // 讀別的功能的東西只經由 角色的路數欄位 paths（格式）、衍生數值（k.stats）與掛點 opinion.passives。
 
-import type { GameState, Kernel } from '../../core'
-import { ActionBlocked, isRecord, isSafeInt, regenTotal } from '../../core'
+import type { ContentEntry, GameState, Kernel, PathTierSource } from '../../core'
+import { ActionBlocked, isRecord, isSafeInt, pathTierOf, regenTotal } from '../../core'
 import { askPassives } from './hooks'
 import type { OpPassive } from './hooks'
 import type { OpinionRules, Seat } from './model'
-import { opinionRules, pathsOf } from './model'
+import { opinionRules } from './model'
 import { stanceOn } from './mods'
 
 export const EP_BONUS_STAT = 'ep_bonus'
@@ -30,13 +30,13 @@ export interface EpPart {
 }
 
 /** 這個人的路數裡編輯點加得最多的那一條：{ path, tier, bonus }；沒有媒體路數是 null。 */
-export function pathBonus(rules: OpinionRules, state: Pick<GameState, 'actors'>, actor: string): { path: string; tier: number; bonus: number } | null {
+export function pathBonus(k: PathTierSource, rules: OpinionRules, state: GameState, actor: string): { path: string; tier: number; bonus: number } | null {
   let best: { path: string; tier: number; bonus: number } | null = null
-  for (const r of pathsOf(state, actor)) {
-    const how = Object.hasOwn(rules.ep_paths, r.path) ? rules.ep_paths[r.path] : undefined
-    if (how === undefined) continue
-    const bonus = how === 'up' ? Math.ceil(r.tier / 2) : Math.floor(r.tier / 2)
-    if (best === null || bonus > best.bonus) best = { path: r.path, tier: r.tier, bonus }
+  for (const [path, how] of Object.entries(rules.ep_paths)) {
+    const tier = pathTierOf(k, state, actor, path)
+    if (tier < 1) continue
+    const bonus = how === 'up' ? Math.ceil(tier / 2) : Math.floor(tier / 2)
+    if (best === null || bonus > best.bonus) best = { path, tier, bonus }
   }
   return best
 }
@@ -52,8 +52,8 @@ export function epBonusOf(k: Kernel, state: GameState, actor: string): { total: 
 export function epOf(k: Kernel, state: GameState, actor: string, passives: OpPassive[], first: boolean): { ep: number; parts: EpPart[] } {
   const rules = opinionRules(k)
   const parts: EpPart[] = [{ label: '基礎', value: rules.ep_base }]
-  const path = pathBonus(rules, state, actor)
-  if (path && path.bonus > 0) parts.push({ label: `路數（${path.path} ${path.tier} 階）`, value: path.bonus })
+  const path = pathBonus(k, rules, state, actor)
+  if (path && path.bonus > 0) parts.push({ label: `路數（${k.content.get<ContentEntry & { name?: string }>('path', path.path)?.name ?? path.path} ${path.tier} 階）`, value: path.bonus })
   let cap = 0
   for (const p of passives) {
     if (!stanceOn(p)) continue

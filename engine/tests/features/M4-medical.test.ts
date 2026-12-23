@@ -724,7 +724,7 @@ describe('資料與總覽', () => {
     const g = make({ pc: { hp: 30, conditions: [{ id: 'wound_limb' }] }, mate: true })
     stand(g, 'F1')
     const v = medicalView(g.k, g.state)
-    expect(v.clinic).toEqual({ name: '診所', grade: 'clinic' })
+    expect(v.clinic).toEqual({ name: '正規診所', grade: 'clinic' })
     expect(v.members.map((m) => m.id)).toEqual(['pc', 'mate'])
     const [a, b] = v.members
     expect(a).toMatchObject({ hp: 30, max_hp: 40, treated: false, aided: false, recovering_until: null })
