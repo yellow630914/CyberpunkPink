@@ -5911,3 +5911,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4434 | 長跑 S3：提示詞組的任何壞資料都讀得進來，再讀一次結果相同 | 白箱 S3 | `engine/tests/whitebox/S3-prompt.whitebox.test.ts` |
 | 4435 | 長跑 S3：掛點 `ai.net` 回錯形狀時點名是誰、丟錯，狀態不變 | 白箱 S3 | `engine/tests/whitebox/S3-people.whitebox.test.ts` |
 | 4436 | 長跑 S3：成人場景等 AI 時取消、讀檔、換頁，狀態不變，場景接得下去 | 白箱 S3 | `engine/tests/whitebox/S3-scene.whitebox.test.ts` |
+| 4437 | 長跑 S4：生圖服務丟任何東西（不是分類過的錯誤、字串、空的原因）都停在失敗、寫得出原因、還名額，重試是同一張工作（PROMPTS 10.5）。 | 白箱 S4 | `engine/tests/whitebox/S4-images.whitebox.test.ts` |
+| 4438 | 長跑 S4：還原的佇列裡，壞掉的工作整筆丟掉、缺的欄位補預設，不丟例外（PROMPTS 10.5；例外見 S4-15）。 | 白箱 S4 | `engine/tests/whitebox/S4-images.whitebox.test.ts` |
+| 4439 | 長跑 S4：匯入的圖只查形狀、不看內容；壞的略過、已經有的不重複，匯入到一半失敗可以再匯入接著加（PROMPTS 10.9；最高準則）。 | 白箱 S4 | `engine/tests/whitebox/S4-images.whitebox.test.ts` |
+| 4440 | 長跑 S4：外面來的生圖來源：整筆壞的丟掉，只有一欄壞的只丟那一欄；`options` 照 UTF-8 算不超過 256 KB（DATA 16）。 | 白箱 S4 | `engine/tests/whitebox/S4-parts.whitebox.test.ts` |
+| 4441 | 長跑 S4：分鏡回覆的任何一欄是壞資料都不丟例外：讀得出畫面的照收，框夾進 0～100（PROMPTS 10.4）。 | 白箱 S4 | `engine/tests/whitebox/S4-parts.whitebox.test.ts` |
+| 4442 | 長跑 S4：不完整的報告（沒有變更、沒有拍子、數字壞掉）推聲音與特效提示時不丟錯、不出聲（docs/art/AUDIO.md 第 2 節）。 | 白箱 S4 | `engine/tests/whitebox/S4-audio-fx.whitebox.test.ts` |
