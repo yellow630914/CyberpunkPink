@@ -5907,3 +5907,7 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4430 | 長跑 S1：壞掉的世界包不丟例外，原因寫在載入報告；換包或帶包開局失敗時什麼都不換 | 白箱 S1 | `engine/tests/whitebox/S1-packs.whitebox.test.ts` |
 | 4431 | 長跑 S1：正文的續寫、重寫、停掉：不能做時回原因、狀態不變；寫好時那一則已經變了就丟掉 | 白箱 S1 | `engine/tests/whitebox/S1-game-text.whitebox.test.ts` |
 | 4432 | 長跑 S1：判定到一半做了別的、判讀與填表的退路、戰鬥與成人場景的入口：擋下時狀態不變、回傳原因 | 白箱 S1 | `engine/tests/whitebox/S1-game-flow.whitebox.test.ts` |
+| 4433 | 長跑 S3：任務設計師的稿少任何一欄或型別不對，都算驗證不過，不丟例外 | 白箱 S3 | `engine/tests/whitebox/S3-designer.whitebox.test.ts` |
+| 4434 | 長跑 S3：提示詞組的任何壞資料都讀得進來，再讀一次結果相同 | 白箱 S3 | `engine/tests/whitebox/S3-prompt.whitebox.test.ts` |
+| 4435 | 長跑 S3：掛點 `ai.net` 回錯形狀時點名是誰、丟錯，狀態不變 | 白箱 S3 | `engine/tests/whitebox/S3-people.whitebox.test.ts` |
+| 4436 | 長跑 S3：成人場景等 AI 時取消、讀檔、換頁，狀態不變，場景接得下去 | 白箱 S3 | `engine/tests/whitebox/S3-scene.whitebox.test.ts` |
