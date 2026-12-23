@@ -55,6 +55,20 @@
         "readonly": true
       }
     },
+    "part_list": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "每天上架幾種零件",
+        "help": "單顆零件：[最少, 最多]；沒寫照交易規則的 part_list_size",
+        "readonly": true
+      }
+    },
     "cash": {
       "type": [
         "boolean",
@@ -148,6 +162,10 @@
         "misc"
       ],
       "grade_max": 1,
+      "part_list": [
+        10,
+        14
+      ],
       "cash": true,
       "scan_registered": false,
       "scan_permit": true,

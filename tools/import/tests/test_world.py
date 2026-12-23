@@ -25,7 +25,7 @@ import world_trade  # noqa: E402
 OUT = os.path.join(IMPORT, 'out')
 KINDS = ('district', 'block', 'site', 'area', 'job', 'residence', 'shop_type', 'shop', 'fixer', 'npc')
 # 0if：shop_type 25、shop 57（成人用品店 adult_shop 與旅館坡 F4 那一間）
-COUNTS = {'district': 9, 'block': 86, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 32, 'shop': 96, 'fixer': 8, 'npc': 146}  # shop_type 32、shop 96（0ij-B 白石門的商店 1＋0ij：net_shops.py 再補條件店 3、員工福利社 13、貞網局窗口 1 與 net_shop_staff、net_office 兩種；原 30、78）；shop_type 30、shop 78（0ct 後續：net_shops.py 補網內的店 21 間與 5 種網內店的種類；原 25、57）；block 86、shop 56（0ct：sea_fixed.py 補其他 16 塊網內街區與緋櫻銀行網內分行；原 70、55）；shop_type 24（0gb：convenience_store_cash、pharmacy_cash；原 22）；shop 55（0gh：四十二番街下城段的軍火行與倉庫區的熔爐軍火檯，原 53）；shop_type 22、shop 53（0f9：兌換攤種類 cash_exchange 與夜市碼頭的現金晶片兌換；原 21、52）；district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
+COUNTS = {'district': 9, 'block': 86, 'site': 17, 'area': 10, 'job': 19, 'residence': 9, 'shop_type': 33, 'shop': 96, 'fixer': 8, 'npc': 146}  # shop_type 32、shop 96（0ij-B 白石門的商店 1＋0ij：net_shops.py 再補條件店 3、員工福利社 13、貞網局窗口 1 與 net_shop_staff、net_office 兩種；原 30、78）；shop_type 30、shop 78（0ct 後續：net_shops.py 補網內的店 21 間與 5 種網內店的種類；原 25、57）；block 86、shop 56（0ct：sea_fixed.py 補其他 16 塊網內街區與緋櫻銀行網內分行；原 70、55）；shop_type 24（0gb：convenience_store_cash、pharmacy_cash；原 22）；shop 55（0gh：四十二番街下城段的軍火行與倉庫區的熔爐軍火檯，原 53）；shop_type 22、shop 53（0f9：兌換攤種類 cash_exchange 與夜市碼頭的現金晶片兌換；原 21、52）；district 9、block 70（0cr：sea_fixed.py 補網內的區 inner_sea 與鯨落；原 8、69）；shop 52（0r-7：多兩間家具行；原 50）；146（FIX-Q7：原 128，DOC-Q5/Q6 補 18 人）：101 筆 NPCS 對照表＋IMP-42 的殼角色與 npc_crow、npc_shirayuri（44）＋IMP-38 任務補的 npc_xiaochu（quests.py add_extra_npcs）
 
 
 def _j(name):
@@ -427,7 +427,7 @@ class Converters(unittest.TestCase):
     def test_shop_types_from_trade(self):
         doc = world_common.load_doc('TRADE')
         r = world_trade.convert_shop_types(doc)
-        self.assertEqual(len(r['entries']), 25)   # 0f9：多 cash_exchange；0gb：多 convenience_store_cash、pharmacy_cash
+        self.assertEqual(len(r['entries']), 26)   # 0mo：多 part_stall；0f9：多 cash_exchange；0gb：多 convenience_store_cash、pharmacy_cash
         self.assertEqual(r['src']['gun_shop']['doc'], 'docs/systems/TRADE.md')
         self.assertTrue(any(u['class'] == 'skipped' and u['id'] == '診所' for u in r['unresolved']))
 

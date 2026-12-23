@@ -61,6 +61,14 @@
         "order": 4
       }
     },
+    "no_shelf": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "不上架",
+        "help": "寫 true：不進商店的零件貨架（紀念用的東西）。",
+        "order": 37
+      }
+    },
     "grade": {
       "type": "integer",
       "minimum": 1,
@@ -367,6 +375,7 @@
       "type": "chip",
       "material": "mech",
       "brand": "kunlun",
+      "no_shelf": true,
       "grade": 3,
       "price": 4800,
       "legal": "register",

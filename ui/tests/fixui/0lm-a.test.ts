@@ -1,6 +1,6 @@
 // 0lm-a：r47 重驗後仍有問題的介面項。畫面用原始碼掃描（和 0ll-a 同一個做法），能抽成純函式的走純函式。
 import { describe, expect, it } from 'vitest'
-import { rowProblems, rowKey } from '../../src/lib/lifeView'
+import { rowProblems, rowKey, shopSlotOf } from '../../src/lib/lifeView'
 import type { CartRow } from '../../src/lib/lifeView'
 import { isFollowing } from '../../src/lib/logWindow'
 import logSrc from '../../src/components/LogView.vue?raw'
@@ -115,5 +115,13 @@ describe('0lm-a 4：立繪設定一行、格子名字不被蓋住、右欄、說
 describe('0lm-a 總指揮追加', () => {
   it('任務點的格子小窗標題：人在店裡寫那一間的名字（例：地下二階的這一格）', () => {
     expect(mainSrc).toContain('`${w.room?.name ?? w.block?.name ?? \'\'}的這一格`')
+  })
+})
+
+describe('0mo：商店的單顆零件看得出是哪一類', () => {
+  it('那一行寫「零件・槍管」、圖示照零件類型（和組裝同一套）', () => {
+    expect(shopSrc).toContain('`零件・${partTypeName(p.type)}`')
+    const look = { item: () => undefined, other: () => undefined, part: () => ({ type: 'barrel' }) } as never
+    expect(shopSlotOf(look, 'p1', '鋸短', undefined, 1).l2).toBe('ic-part_barrel')
   })
 })

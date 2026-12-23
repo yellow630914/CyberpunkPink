@@ -243,6 +243,9 @@ def apply(c) -> list[str]:
             e.update(_PART_EFFECTS[e['id']])
         elif e['id'] in _MEMENTO_PARTS:
             e['desc'] = '紀念用的東西，裝上沒有數值效果。'
+            e['no_shelf'] = True   # 紀念品不進商店的零件貨架（使用者 2026-12-23：商店賣零件）
+        if 'price' not in e:
+            e['no_shelf'] = True   # 設計書沒定價的獨一無二的零件：載入時會補暫定價，不寫就會被當成普通貨上架
     for k in ('part', 'blueprint'):   # C10-044：零件與設計圖名字的半形間隔號統一成「・」
         for e in c.out.get(k, []):
             if '·' in (e.get('name') or ''):

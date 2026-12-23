@@ -11,6 +11,7 @@ import { ACCESSORY_SLOTS, CARRY_SLOTS, WEAR_SLOTS } from '@engine/src/features/g
 import type { Grade } from '../data/types'
 import { brandName, categoryName, plainName } from './displayName'
 import { nameWithAlias } from './toyView'
+import { partIcon } from './craftView'
 
 /** 物品格要的最小資料（ItemSlot 讀這幾個欄位）。 */
 export interface SlotItem {
@@ -152,7 +153,6 @@ const ITEM_ICON: Readonly<Record<string, string>> = { it_burner_phone: 'ic-tool'
 function iconOf(kind: string, bp?: BlueprintEntry, item?: ItemEntry): string {
   if (bp?.kind === 'weapon') return SLOT_META[bp.carry ?? '']?.icon ?? 'ic-carry_side'
   if (bp?.kind === 'armor') return SLOT_META[bp.covers?.[0] ?? '']?.icon ?? 'ic-slot_armor'
-  if (kind === 'part') return 'ic-part_plate'
   if (kind === 'accessory' || kind === 'clothing') {
     const t = item?.tags?.find((x) => x.startsWith('acc:'))?.slice(4) ?? ''
     // 服裝：依部位（寫了 covers 的取第一格；連身的衣服用上身）。襪沒有 covers，戴在腿的飾品格
@@ -257,7 +257,7 @@ export function bagEntry(look: GearLookup, stack: ItemStack): BagEntry {
     const key = typeof stack.data?.uid === 'string' ? stack.data.uid : stack.id
     return {
       key, what: null, stack, qty: stack.qty, category: 'part', filter: 'part', type: `零件・${part.unreg ? '未登錄・' : ''}${partTypeName(part.type)}`, name: part.name, grade: clampGrade(part.grade), brand: part.brand ? brandName(part.brand) : undefined, legal, size: part.size, crafted: false, part, ...quick(look, stack),
-      slotItem: { id: key, name: part.name, grade: clampGrade(part.grade), icon: iconOf('part'), legality: legal, ...(part.unreg ? { unique: true } : {}) },
+      slotItem: { id: key, name: part.name, grade: clampGrade(part.grade), icon: partIcon(part.type), legality: legal, ...(part.unreg ? { unique: true } : {}) },
     }
   }
   const sheet = look.blueprint(stack.id)

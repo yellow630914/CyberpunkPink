@@ -101,7 +101,7 @@ def convert_shops(doc, out: str = OUT) -> dict:
                 unresolved.append(unres('shop', sid, 'brand-missing', bsrc[b['id']]['line'], f['name'], '原廠直營沒有牌子：商品池不分牌子（dict/shop_places.json 的 brands 補）'))
             # 基本款（0gb；暫定）：每間店固定上架的東西，鍵是設施種類（含收現金的變體）
             sp = p.get('staples', {}).get(ftype)
-            if sp and t != 'cash_exchange':
+            if sp and t != 'cash_exchange' and not (ov and ov.get('only')):
                 fx = [i for i in sp.get('fixed', []) if i in items and items[i].get('price')]
                 fp = [i for i in sp.get('fixed_products', []) if i in bps]
                 for i in sp.get('fixed', []):
@@ -141,7 +141,7 @@ def convert_shops(doc, out: str = OUT) -> dict:
                 s['quickhacks_basis'] = qh['basis']
             if ex:
                 s['extras_basis'] = ex['basis']
-            if sp and t != 'cash_exchange':
+            if sp and t != 'cash_exchange' and not (ov and ov.get('only')):
                 s['staples_basis'] = sp['basis']
             s['place'] = {'doc': bsrc[b['id']]['doc'], 'section': bsrc[b['id']]['section'], 'line': bsrc[b['id']]['line'], 'block': b['id'], 'facility': fid}
             if bk:

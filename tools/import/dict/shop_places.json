@@ -25,7 +25,9 @@
     {"type": "pharmacy", "to": "pharmacy_cash", "districts": ["kabuki42", "oldport"], "basis": "暫定（0gb）：同上，藥局在四十二番街、舊港收現金；登記類的藥仍要用帳戶（引擎的掃橋）"}
   ],
   "type_overrides": {
-    "b_oldport_night_market/F4": {"to": "cash_exchange", "basis": "0f9：設施「洗錢攤」的種類是 black_market（設施種類的對照），但它做的是洗錢、不賣違禁品；黑市要街頭信譽與後台好感才進得去，洗錢攤進不去就洗不了錢。改成兌換攤種類"}
+    "b_oldport_night_market/F4": {"to": "cash_exchange", "basis": "0f9：設施「洗錢攤」的種類是 black_market（設施種類的對照），但它做的是洗錢、不賣違禁品；黑市要街頭信譽與後台好感才進得去，洗錢攤進不去就洗不了錢。改成兌換攤種類"},
+    "b_hive_atrium/F4": {"to": "part_stall", "only": true, "basis": "店名賣零件（C10-060；使用者 2026-12-23：商店賣零件）；only：不放市場攤販的基本款"},
+    "b_oldport_warehouse/F6": {"to": "part_stall", "only": true, "basis": "店名賣零件（C10-060；使用者 2026-12-23：商店賣零件）；only：不放市場攤販的基本款"}
   },
   "launders": {
     "b_oldport_night_market/F4": {"site": "pier_stall", "basis": "0f9：TRADE 7 洗錢據點「夜市碼頭的洗錢攤」（trade_rule.launder.pier_stall；夜晚 20:00～05:00）＝ 設施「洗錢攤」"},

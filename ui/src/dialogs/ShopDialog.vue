@@ -15,6 +15,7 @@ import type { Quote } from '@engine/src/features/trade'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt, routesLine } from '../lib/price'
+import { partTypeName } from '@engine/src'
 import { gradeOfId, legalName, withOtherKinds, withoutGradeMark } from '../lib/gearView'
 import { nameWithAlias } from '../lib/toyView'
 import { itemName } from '../lib/afterBattleView'
@@ -71,7 +72,9 @@ const nameOf = (id: string): string => view.value?.shelf.find((r) => r.item === 
 /** 等級：照內容上寫的（物品、零件、設計圖、構裝；背包那邊用同一個來源 gradeOfId），貨架那一列有就用貨架的（0ir：賣分頁的構裝不再一律 I） */
 const gradeOf = (id: string): number => gradeOfId(look, id) ?? view.value?.shelf.find((r) => r.item === id)?.grade ?? 1
 /** 貨架上那一列的分類：成人道具寫「成人道具」（引擎的貿易分類把它們歸在日用，玩家看不出是什麼；0ik ⑥） */
-const catName = (r: { item: string; tradeCategoryName: string }): string => (look.item(r.item)?.category === 'toy' ? '成人道具' : r.tradeCategoryName)
+const catName = (r: { item: string; tradeCategoryName: string }): string => (look.item(r.item)?.category === 'toy' ? '成人道具' : partName(r.item) ?? r.tradeCategoryName)
+/** 單顆零件寫是哪一類（零件・槍管），不寫貿易分類「機械義體與零件」 */
+const partName = (id: string): string | undefined => { const p = look.part(id); return p && !look.item(id) ? `零件・${partTypeName(p.type)}` : undefined }
 const lineOf = (r: CartRow) => (r.mode === 'buy' ? plan.value?.buy : plan.value?.sell)?.find((l) => l.item === r.item && (l.uid ?? '') === (r.uid ?? '') && (l.deal === true) === (r.deal === true) && (l.styles ?? []).join(',') === (r.styles ?? []).join(','))
 
 /**

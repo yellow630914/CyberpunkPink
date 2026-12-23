@@ -35,7 +35,7 @@
 //   bugs     [{ item, kind: 'backdoor' | 'tracker', shop, day }]：老攤買到的後門與追蹤器（0ij；只記，不發作）
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
-import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
+import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel, PartEntry } from '../../core'
 import { QUALITY_PRICE_MULT, SEGMENT_IDS, USED_PRICE_MULT, blueprintIsClothing, deriveRng, districtPriceMults, findByUid, fittedPrice, incomeMult, isRecord, meterOf, productOf, productPrice, readProduct, segmentOf, segmentWeekdayOf, stackPart } from '../../core'
 
 export const OWNER = 'trade'
@@ -48,6 +48,8 @@ export const CONSTRUCT_KIND = 'construct'
 export const SKIN_KIND = 'skin'
 /** 快駭程式的內容種類（features/hack 定義；0ku-QH：商店賣它，這裡只讀名字、價錢、等級與合法性，不 import hack） */
 export const QUICKHACK_KIND = 'quickhack'
+/** 算電子的零件類型：晶片、軟體、感測器、電源（TRADE 2 節「電器街」） */
+const ELECTRONIC_PARTS: ReadonlySet<string> = new Set(['chip', 'software', 'sensor', 'power'])
 
 export type Pay = 'cred' | 'cash'
 export const PAYS: readonly Pay[] = ['cred', 'cash']
@@ -76,6 +78,8 @@ export interface TradeRules {
   dirty_hostility: number
   /** 每天上架幾種（含 fixed 以外的抽選）：[最少, 最多] */
   list_size: [number, number]
+  /** 賣零件的店每天另外上架幾種單顆零件：[最少, 最多]（不佔 list_size；店的種類寫了 part_list 就用它的） */
+  part_list_size: [number, number]
   /** 每種東西上架幾個（TRADE 2 最後一條）：先看標籤、再看類別、最後是 default */
   stock_by_tag: Record<string, [number, number]>
   stock_by_category: Record<string, [number, number]>
@@ -162,7 +166,7 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   favor_bands: [20, 40, 60, 80], favor_discounts: [0.03, 0.06, 0.1, 0.15],
   keeper_per_point: 0.002, keeper_cap: 0.1,
   hostility_markups: [[20, 1.1], [40, 1.2]], hostility_refuse_at: 60, dirty_hostility: 3,
-  list_size: [6, 10],
+  list_size: [6, 10], part_list_size: [4, 6],
   stock_by_tag: { food: [20, 20] },
   stock_by_category: { weapon: [1, 1], armor: [1, 1], clothing: [1, 1], accessory: [1, 1], blueprint: [1, 1], misc: [20, 20], construct: [20, 20], skin: [20, 20], quickhack: [20, 20] },
   stock_default: [2, 5],
@@ -217,7 +221,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!(Array.isArray(b) && b.every((x, i) => int(x, 0) && (i === 0 || x > (b[i - 1] as number))))) p.push('favor_bands 要是遞增的整數')
     else if (!(Array.isArray(d) && d.length === b.length && d.every((x) => num(x, 0, 1)))) p.push('favor_discounts 要和 favor_bands 一樣長（預設四個），每個是 0～1 的數字')
   }
-  if (e.list_size !== undefined && !range(e.list_size)) p.push('list_size 要是 [最少, 最多]：兩個 1 以上的整數')
+  for (const f of ['list_size', 'part_list_size'] as const) if (e[f] !== undefined && !range(e[f])) p.push(`${f} 要是 [最少, 最多]：兩個 1 以上的整數`)
   if (e.stock_default !== undefined && !range(e.stock_default)) p.push('stock_default 要是 [最少, 最多]')
   for (const f of ['stock_by_tag', 'stock_by_category'] as const) if (e[f] !== undefined && !rangeMap(e[f])) p.push(`${f} 要是 { 名稱: [最少, 最多] }`)
 
@@ -318,6 +322,8 @@ export interface ShopTypeEntry extends ContentEntry {
   catalog: string[]
   buys: string[]
   grade_max: number
+  /** 每天上架幾種單顆零件：[最少, 最多]；沒寫照規則 part_list_size。catalog 收得到零件的店才有用 */
+  part_list?: [number, number]
   cash: boolean | 'only'
   scan_registered?: boolean
   /** 許可類的貨買的時候要出示執照（0ij；SITES 13.1「許可的貨要出示許可」）：沒寫是不查（現實的店照舊）；網內有貞網局的地方才寫 true */
@@ -375,6 +381,7 @@ export function shopTypeProblems(e: Record<string, unknown>): string[] {
   if (!idList(e.catalog)) p.push('catalog 要是物品類別或標籤的陣列')
   if (!idList(e.buys)) p.push('buys 要是物品類別或標籤的陣列（不收東西就寫空陣列）')
   if (!(int(e.grade_max, 1) && (e.grade_max as number) <= 5)) p.push('grade_max 要是 1～5')
+  if (e.part_list !== undefined && !range(e.part_list)) p.push('part_list 要是 [最少, 最多]：兩個 1 以上的整數')
   if (!(typeof e.cash === 'boolean' || e.cash === 'only')) p.push("cash 要是 true、false 或 'only'")
   if (e.scan_registered !== undefined && typeof e.scan_registered !== 'boolean') p.push('scan_registered 要是 true 或 false')
   if (e.scan_permit !== undefined && typeof e.scan_permit !== 'boolean') p.push('scan_permit 要是 true 或 false')
@@ -513,16 +520,19 @@ export const isProductId = (k: Pick<Kernel, 'content'>, id: string): boolean => 
 
 /**
  * 單獨一件零件（背包裡帶實例資料的那一疊；M4-part-unreg）當成一個物品：核心的 stackPart 讀得到的（內容的零件帶 data.state、或內嵌的未登錄零件），類別當 part；
- * 目錄價是那個零件的價錢，狀態不是 new 的 ×0.5（二手價；0019 P11、P68）。內嵌的零件不進任何貨架（貨架只從 item、有 stock 的設計圖與 fixed_products 來）。
- * 沒有實例資料的零件（data 沒給）不當成物品：行為和原本一樣。
+ * 目錄價是那個零件的價錢，狀態不是 new 的 ×0.5（二手價；0019 P11、P68）。內嵌的（未登錄）零件不進任何貨架。
+ * 沒有實例資料的（貨架上的、買來的、任務給的）就是內容裡的那一顆；目錄價照內容（沒寫的載入時補暫定價；不該賣的寫 no_shelf）。
+ * 給 catalog 比對用：標籤多一個 `part:<類型>`（槍店只收 part:barrel 這類）；晶片、軟體、感測器、電源的貿易類別是電子（TRADE 2 節「電器街」）。
  */
 export function partItem(k: Pick<Kernel, 'content'>, id: string, data?: unknown): (TradeItem & { price: number }) | undefined {
-  if (!isRecord(data)) return undefined
-  const part = stackPart(k.content, { id, qty: 1, data })
+  if (data !== undefined && !isRecord(data)) return undefined
+  const part = stackPart(k.content, { id, qty: 1, ...(data !== undefined ? { data } : {}) })
   if (!part) return undefined
   return {
     id, name: part.name, desc: typeof part.desc === 'string' ? part.desc : '', category: 'part', grade: part.grade, size: part.size, weight: part.weight, legal: part.legal as ItemEntry['legal'],
-    price: Math.round(part.price * (part.state === 'new' ? 1 : USED_PRICE_MULT) + 1e-9), tags: ['part'],
+    // 內容裡本來就寫好狀態的（同人件、生體件）目錄價已經是那個價；疊上另外記了狀態的（拆下來的二手件、內嵌的）才折
+    price: Math.round(part.price * (part.state === 'new' || data === undefined ? 1 : USED_PRICE_MULT) + 1e-9), tags: ['part', `part:${part.type}`],
+    ...(ELECTRONIC_PARTS.has(part.type) ? { trade_category: 'electronics' } : {}),
   }
 }
 
@@ -837,6 +847,22 @@ export function candidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, br
   return [...items, ...products].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
+/**
+ * 這種店賣的單顆零件（內容種類 part）：catalog 收得到（`part` 全收、`part:<類型>` 只收那一類、`electronics` 收電子的）、不超過 grade_max、沒寫 no_shelf；
+ * 店有寫 brand 時只收同牌子的。照 id 排好。和 candidatesOf 分開：七百多顆放進同一個池子會把槍與義體擠下架，所以零件有自己的幾格（part_list）。
+ */
+export function partCandidatesOf(k: Pick<Kernel, 'content'>, type: ShopTypeEntry, brand?: string | readonly string[]): Array<TradeItem & { price: number }> {
+  if (!k.content.hasKind('part')) return []
+  const brands = brandList(brand)
+  return k.content.list<PartEntry>('part')
+    .filter((p) => p.grade <= type.grade_max && (p as { no_shelf?: unknown }).no_shelf !== true && !k.content.has('item', p.id) && (brands === undefined || brands.includes(p.brand)))
+    .flatMap((p) => {
+      const it = partItem(k, p.id)
+      return priced(it) && matches(it, type.catalog) ? [it] : []
+    })
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
 /** 換櫥窗（0ij）：今天是第幾期（每 showcase.days 天一期）；沒有 showcase 是 null。 */
 export function windowPeriod(state: Pick<GameState, 'time'>, shop: ShopEntry): number | null {
   return shop.showcase ? Math.floor(state.time.day / shop.showcase.days) : null
@@ -894,7 +920,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
   if (limited && priced(limitedItem)) chosen.set(limited, limitedItem)
   for (const it of picked) if (!chosen.has(it.id)) chosen.set(it.id, it)
   const sold = soldToday(state, entry.id)
-  return [...chosen.values()]
+  const goods = [...chosen.values()]
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((it) => {
       const [lo, hi] = stockRange(rules, it)
@@ -902,6 +928,22 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
       const n = sold[it.id] ?? 0
       return { item: it.id, total, sold: Math.min(n, total), left: Math.max(0, total - n) }
     })
+  // 單顆零件排在後面，自己抽（另一條亂數：加了零件，原本的貨與件數都不變）
+  const parts = partCandidatesOf(k, type, entry.brand).filter((it) => !chosen.has(it.id))
+  if (parts.length === 0) return goods
+  const prng = deriveRng({ seed: state.rng.seed, cursor: 0 }, `trade/parts/${entry.id}`, day)
+  const [least, most] = type.part_list ?? rules.part_list_size
+  const n = Math.min(parts.length, prng.int(least, most))
+  for (let i = 0; i < n; i++) {
+    const j = prng.int(i, parts.length - 1)
+    ;[parts[i], parts[j]] = [parts[j]!, parts[i]!]
+  }
+  const rows = parts.slice(0, n).sort((a, b) => a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((it) => {
+    const total = prng.int(...stockRange(rules, it))
+    const gone = sold[it.id] ?? 0
+    return { item: it.id, total, sold: Math.min(gone, total), left: Math.max(0, total - gone) }
+  })
+  return [...goods, ...rows]
 }
 
 // ---- 價格與拆解（TRADE 3.2、9） ----

@@ -5985,3 +5985,5 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4508 | 家具只進 `catalog` 寫了 `furniture` 的店；收 `misc` 的店抽不到 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
 | 4509 | 設計圖 `no_shelf: true` 的成品不進商品池；`creation: false` 的不在建角目錄、也不能選 | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
 | 4510 | 只寫了年齡的 id 表人物不要求 `kind`，年齡照樣要滿 18；寫了別的欄位就要 `kind` | 0mg（V-C9、V-C10） | `engine/tests/features/0mg-shop-and-creation.test.ts` |
+| 4511 | catalog 收得到零件的店真的賣單顆零件：另外抽幾種（`part_list`／`part_list_size`），不佔也不改動原本的貨；不超過等級、照牌子、`no_shelf` 的不上架 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |
+| 4512 | 買來的單顆零件是能用的零件：扣存貨、進背包、組裝認得、賣得回去而且不賺 | 0mo（使用者 2026-12-23） | `engine/tests/features/0mo-part-shelf.test.ts` |

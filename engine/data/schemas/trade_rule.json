@@ -154,6 +154,20 @@
         "readonly": true
       }
     },
+    "part_list_size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "每天上架幾種零件",
+        "help": "賣零件的店另外上架幾種單顆零件：[最少, 最多]，不佔「每天上架幾種」",
+        "readonly": true
+      }
+    },
     "stock_by_tag": {
       "type": "object",
       "properties": {
@@ -924,6 +938,10 @@
       "list_size": [
         6,
         10
+      ],
+      "part_list_size": [
+        4,
+        6
       ],
       "stock_by_tag": {
         "food": [
