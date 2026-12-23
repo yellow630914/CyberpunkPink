@@ -85,10 +85,16 @@ class TwoStage(unittest.TestCase):
         # wa_justice_net 的 lure_open 寫在 any 裡面
         self.assertIn('stages', ev('wa_justice_net'))
 
-    def test_text_reuse_is_reported(self):
-        un = [u for u in conv()['unresolved'] if u['class'] == 'text-reused']
-        self.assertEqual(len(un), 1)
-        self.assertFalse(un[0]['hold'])
+    def test_first_mode_has_its_own_text(self):
+        # 0md（V-C4-008）：文件每件都在「沒有標籤時」寫了「選項寫「…」」，第一次（軟色情）不再沿用「順著牠」原句，也就沒有 text-reused
+        self.assertEqual([u for u in conv()['unresolved'] if u['class'] == 'text-reused'], [])
+        for e in conv()['entries']:
+            if e['id'].startswith('wa_') and e.get('stages'):
+                s1, s2 = e['stages'][0]['options'], e['stages'][1]['options']
+                follow = next(o for o in s1 if o['text'].startswith('順著牠'))
+                self.assertEqual(s2[0]['need']['mode'], 'first', e['id'])
+                self.assertNotEqual(s2[0]['text'], follow['text'], e['id'])
+                self.assertNotRegex(s2[0]['text'], '做愛|插入|口交', e['id'])
 
 
 class CommissionOnDone(unittest.TestCase):
@@ -107,7 +113,8 @@ class CommissionOnDone(unittest.TestCase):
             r = events.convert()
         e = next(x for x in r['entries'] if x['id'] == 'wa_mm_queen_registry')
         sc = [x for o in e['options'] for g in o['outcomes'].values() for x in g if x['kind'] == 'start_commission']
-        self.assertEqual(sc[0]['on_done'], [{'kind': 'hostility', 'key': 'suppress', 'amount': -10}])
+        # 0md（V-C4-033）：簡報的報酬「一件牆外的零件」原本沒寫進 on_done，文件補上寫死的一件
+        self.assertEqual(sc[0]['on_done'], [{'kind': 'hostility', 'key': 'suppress', 'amount': -10}, {'kind': 'item', 'id': 'part_standard_neuron_200', 'qty': 1}])
 
 
 class OnWin(unittest.TestCase):

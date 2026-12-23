@@ -362,6 +362,9 @@ def _lure_ai(e: dict):
     return walk(e.get('requires'))
 
 
+_LURE_OPTION_TEXT = re.compile(r'選項寫「([^」]+)」')
+
+
 def lure_stages(e: dict, options: list, f: dict, names: Names, rules, ctx: dict, probs: list, stat) -> list | None:
     """蠱惑事件的兩段結構。回 stages 或 None（這件沒有「沒有標籤時／沉溺 65 以上」兩行：不是兩段結構的事件）。
     第一段：原本的選項；順著牠不寫檢定與結果、不結束（進第二段），其餘 `ends: true`。
@@ -392,8 +395,13 @@ def lure_stages(e: dict, options: list, f: dict, names: Names, rules, ctx: dict,
     service = parse_scene(ms.group('s'))
     lure = {'kind': 'lure', 'ai': ai, 'choice': 'follow'}
 
-    def mode_opt(src: dict, mode: str, outcomes: list, scene: dict | None) -> dict:
-        o: dict = {'text': src['text'], 'need': {'kind': 'lure_mode', 'ai': ai, 'mode': mode}, 'show_locked': False}
+    def said(it, default: str) -> str:
+        """那一行寫了「選項寫「…」」的，第二段那個選項用它（第一次是軟色情，不能沿用「順著牠」原句）。"""
+        m = _LURE_OPTION_TEXT.search(it.text)
+        return m.group(1) if m else default
+
+    def mode_opt(src: dict, mode: str, outcomes: list, scene: dict | None, text: str | None = None) -> dict:
+        o: dict = {'text': text or src['text'], 'need': {'kind': 'lure_mode', 'ai': ai, 'mode': mode}, 'show_locked': False}
         if scene:
             o['adult_scene'] = json.loads(json.dumps(scene))
         o['outcomes'] = {'any': json.loads(json.dumps(outcomes)) + [dict(lure)]}
@@ -408,11 +416,11 @@ def lure_stages(e: dict, options: list, f: dict, names: Names, rules, ctx: dict,
         else:
             o['ends'] = True
         s1.append(o)
-    s2 = [mode_opt(options[follows[0]], 'first', sink.effects, None)]
+    s2 = [mode_opt(options[follows[0]], 'first', sink.effects, None, said(first_it, options[follows[0]]['text']))]
     for i in follows:
         o = options[i]
         s2.append(mode_opt(o, 'gated', (o.get('outcomes') or {}).get('any', []), o.get('adult_scene')))
-    s2.append(mode_opt(options[follows[0]], 'service', (options[follows[0]].get('outcomes') or {}).get('any', []), service))
+    s2.append(mode_opt(options[follows[0]], 'service', (options[follows[0]].get('outcomes') or {}).get('any', []), service, said(svc_it, options[follows[0]]['text'])))
     if len(s2) > 4:
         probs.append({'class': 'engine-limit', 'text': f'第二段 {len(s2)} 個選項', 'reason': '第二段的選項最多 4 個', 'hold': True})
     for stage in (s1, s2):
@@ -423,7 +431,8 @@ def lure_stages(e: dict, options: list, f: dict, names: Names, rules, ctx: dict,
             o.clear()
             o.update(o_ordered)
     stat['lure_two_stage'] += 1
-    stat['lure_first_text_reused'] += 1
+    if not _LURE_OPTION_TEXT.search(first_it.text):
+        stat['lure_first_text_reused'] += 1
     return [{'options': s1}, {'options': s2}]
 
 
@@ -1123,9 +1132,9 @@ def convert(root: str = ROOT) -> dict:
         sch = schema.check_entry(schema.load_schema('event'), next(x for x in entries if x['id'] == p))
         for x in sch:
             un.append({'kind': 'event', 'id': p, 'class': 'schema', 'hold': True, 'line': 0, 'text': x['path'], 'reason': '0dx 補 cast 之後：' + x['msg']})
-    if stat['lure_two_stage']:
-        un.append({'kind': 'event', 'id': '*', 'class': 'text-reused', 'hold': False, 'line': 0, 'text': f'{stat["lure_two_stage"]} 件蠱惑的第二段',
-                   'reason': '「沒有標籤時」（first）的軟色情與「沉溺 65 以上」（service）的性侍奉，設計書只給效果與 adult_scene、沒有寫各自的選項文字；轉換器照原本「順著牠，…」那一句寫在三個版本上（不改寫、不補）。first 那一句原文寫到性行為，要等文件單改成曖昧程度的字'})
+    if stat['lure_first_text_reused']:
+        un.append({'kind': 'event', 'id': '*', 'class': 'text-reused', 'hold': False, 'line': 0, 'text': f'{stat["lure_first_text_reused"]} 件蠱惑的第二段',
+                   'reason': '「沒有標籤時」（first）那一行沒寫「選項寫「…」」：轉換器照原本「順著牠，…」那一句寫在第二段的版本上（不改寫、不補）。first 那一句原文寫到性行為，要文件補曖昧程度的字'})
     return {'entries': entries, 'src': src, 'held': held, 'unresolved': un, 'derived': derived, 'stat': dict(stat), 'skipped': skipped, 'legacy': list(legacy.values())}
 
 
