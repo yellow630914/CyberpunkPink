@@ -51,7 +51,7 @@ describe.skipIf(!HAS_KEY)('長局 L2（常駐瀏覽器，讀 cmd 檔）', () => 
     for (const f of ['ready', 'quit', 'cmd.txt']) if (existsSync(`${DIR}/${f}`)) rmSync(`${DIR}/${f}`)
     const { chromium } = require('playwright')
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
-    const ctx = await chromium.launchPersistentContext(PROFILE, { viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) })
+    const ctx = await chromium.launchPersistentContext(PROFILE, { viewport: { width: 1400, height: 900 }, deviceScaleFactor: Number(process.env.CC_DSF ?? 1), ...(proxy ? { proxy: { server: proxy, bypass: 'localhost,127.0.0.1' } } : {}) })
     const key = process.env.CPP_API_KEY ?? ''
     const src = (name: string) => ({ name, provider: 'anthropic', configs: { anthropic: { apiKey: key, model: name === '主力' ? MODEL_MAIN : MODEL_SMALL } } })
     await ctx.addInitScript(([s, a, g]: [string, string, string]) => {
@@ -259,6 +259,9 @@ describe.skipIf(!HAS_KEY)('長局 L2（常駐瀏覽器，讀 cmd 檔）', () => 
         else if (cmd === 'chooser') { const [txt, fp] = arg.split('|'); const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10000 }), p.locator('button,[role=button],a,.mi', { hasText: txt }).filter({ visible: true }).first().click()]); await fc.setFiles(fp); await p.waitForTimeout(4000); O(`[選檔] ${fp}`) }
         else if (cmd === 'dl') { const [txt, fp] = arg.split('|'); const [d] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.locator('button,[role=button],a,.mi', { hasText: txt }).filter({ visible: true }).first().click()]); await d.saveAs(fp); O(`[下載] ${d.suggestedFilename()} → ${fp}`) }
         else if (cmd === 'hold') { const [css, ms] = arg.split('|'); const bb = await p.locator(css).filter({ visible: true }).first().boundingBox(); if (bb) { await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(Number(ms || 2500)); await p.mouse.up(); O(`[按住] ${css}`) } else O(`[找不到] ${css}`); await p.waitForTimeout(1000) }
+        else if (cmd === 'gshot') { const [css, fp] = arg.split('|'); await p.locator(css).filter({ visible: true }).first().screenshot({ path: fp }).then(() => O(`[指南截圖] ${fp}`)).catch((e: Error) => O(`[截不到] ${css} ${e.message.split('\n')[0]}`)) }
+        else if (cmd === 'gclip') { const [xywh, fp] = arg.split('|'); const [x, y, width, height] = xywh.split(',').map(Number); await p.screenshot({ path: fp, clip: { x, y, width, height } }); O(`[指南截圖] ${fp}`) }
+        else if (cmd === 'bbox') O(`[框] ${arg}：${JSON.stringify(await p.locator(arg).filter({ visible: true }).first().boundingBox().catch(() => null))}`)
         else if (cmd === 'wait') await p.waitForTimeout(Number(arg))
         else if (cmd === 'offline') { await ctx.setOffline(arg === '1'); O(`[網路] ${arg === '1' ? '斷線' : '恢復'} @${ts()}`); appendFileSync(RLOG, `${ts()} ===== 網路${arg === '1' ? '斷線' : '恢復'}\n`) }
         else if (cmd === 'mark') { appendFileSync(RLOG, `${ts()} ===== ${arg}\n`); O(`[標記] ${ts()} ${arg}`) }

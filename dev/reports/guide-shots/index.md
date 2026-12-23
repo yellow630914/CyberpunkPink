@@ -1,0 +1,53 @@
+# 指南示意圖
+
+檔名｜對到哪一頁｜出自哪一局
+
+- g_main-1.webp｜g_main-1 主畫面全景｜L2（第 10 天）
+- g_main-2.webp｜g_main-2 地圖＋「這裡」選單（E 鍵帽在「睡 8 小時」）｜L2
+- g_main-4.png｜g_main-4 工具列（快捷鍵字母）｜L2
+- g_time-1.png｜g_time-1 狀態列的時間｜L2
+- g_money-1.png｜g_money-1 狀態列的兩個錢包（帳戶、晶片、人情）｜L2
+- g_tracks-1.webp｜g_tracks-1 小隊列（生命、感載、沉溺鏈）｜L2
+- g_check-1.png｜g_check-1 紀錄裡的擲骰框（大成功）｜L2
+- g_tree-1.webp｜g_tree-1 技能樹畫面（偶像樹）｜L2
+- g_bridge-1.webp｜g_bridge-1 橋分頁抬頭與四條容量條｜L2
+- g_bridge-4.webp｜g_bridge-4 技能勾選列＋「可以換／套用」｜L2
+- g_fixer-1.webp｜g_fixer-1 中間人的店全景｜L2
+- g_fixer-2.webp｜g_fixer-2 簡報（後面階段是「？」）｜L2
+- g_fixer-4.webp｜g_fixer-4 付法三選項｜L2
+- g_scout-1.webp｜g_scout-1 未知清單｜L2
+- g_scout-2.webp｜g_scout-2 踩點手段清單｜L2
+- g_scout-3.webp｜g_scout-3 副本預覽＋「花一個時段、大失敗會驚動目標」（沒有時鐘圖示）｜L2
+- g_scout-4.webp｜g_scout-4 買情報（付現金／用掉人情）｜L2
+- g_call-2.webp｜g_call-2 召集左欄：隊伍、名冊、同行｜L2
+- g_call-3.webp｜g_call-3 分帳預覽｜L2
+- g_link-2.webp｜g_link-2 輔助面的人選（三面各一格＋向中間人借人）｜L2
+- g_link-4.webp｜g_link-4 拿到的連動（減壓：甩掉追兵）｜L2
+- g_run-1.webp｜g_run-1 階段軌（三個節點，最後一個金色星號）｜L2
+- g_run-2.webp｜g_run-2 選面三張卡（輿論是斜紋）｜L2
+- g_run-3.webp｜g_run-3 選路：正面強攻／交涉＋「還有 1 條路沒揭開」｜L2
+- g_run-4.webp｜g_run-4 抬頭的警戒、追蹤度與撤退按鈕｜L2
+- g_alert-2.webp｜g_alert-2 副本地圖：監視器、守衛、鎖著的門｜L2
+- g_alert-3.webp｜g_alert-3 遭遇卡「被發現了」（沒有增援的那一種）｜L2
+- g_combat-1.webp｜g_combat-1 雙方各四格（掩體、半掩體、暴露）｜L2
+- g_combat-2.webp｜g_combat-2 行動圓環與行動點｜L2
+- g_wrap-1.webp｜g_wrap-1 委託結算（評價、實拿、信譽）｜L2
+- g_live-3.webp｜g_live-3 收播結算卡｜L2
+- g_footage-1.webp｜g_footage-1 紀錄裡「錄到」的報告卡＋做成素材｜L2
+- g_footage-2.webp｜g_footage-2 素材庫｜L2
+- g_footage-3.webp｜g_footage-3 剪片畫面（選素材＋七種角度）｜L2
+- g_home-1.webp｜g_home-1 家園地圖｜L2
+- g_opinion-1.webp｜g_opinion-1 3×3 棋盤（萬華鏡在中央）｜L2
+- g_opinion-3.webp｜g_opinion-3 聲量、風向、編輯點｜L2
+- g_opinion-4.webp｜g_opinion-4 手牌（說法、料、手段）｜L2
+- g_wall-2.png｜g_wall-2 蠱惑事件的三個選項（順著牠／拒絕／問牠是誰）｜L2
+- g_scan-3.png｜g_scan-3 「怎麼過」的選項（配合／混過去／拔腿跑掉＋做別的）｜L2
+- g_scan-1.webp｜g_scan-1 掃橋視窗四步（身分、敵對值、假身分、沉溺與契約）｜L2
+- g_scan-2.webp｜g_scan-2 可被掃描的東西與掃描結果（義體沒登記）｜L2
+- g_idol-1｜偶像的人氣條 0 到 100｜L2：沒有這個畫面（人氣在任何頁面都看不到，只有直播預覽寫「人氣級 0」）
+- g_idol-2｜公演的場地與成本｜L2：沒有這個畫面（偶像樹 1 階後頻道仍沒有「公演」節目）
+- g_idol-3｜親衛隊四級（人氣 20、40、60、80）｜L2：沒有這個畫面
+- g_bag-3.webp｜g_bag-3 背包全貌（篩選列、物品格、詳情、等級色圖例；也看得到「登記」角標與問號方塊，可兼 g_bag-2）｜L1（第 4 天 15:33）
+- g_cyber-3.webp｜g_cyber-3 診所的手術報價（這間只有無照診所與自己動刀；左邊只有一件義體時那一格會撐滿，是畫面錯誤）｜L1（第 4 天 16:57 縫縫診所）
+- g_time-2.webp｜g_time-2 休息與住處（睡一覺 4／6／8 小時與回復量、喘口氣 1 小時）｜L1（第 4 天 19:51）
+- g_bill-2.webp｜g_bill-2 每週帳單視窗（支出列表、合計與差額、下坡路、補上差額）｜L1（第 6 天 08:04）
