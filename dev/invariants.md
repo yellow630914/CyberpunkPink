@@ -5896,3 +5896,9 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4419 | 0ls：沒有階段快照的戰敗（副本以外），「回到這個階段開始時」標 `same_as: 'retry'`，畫面只放「重來這場戰鬥」一顆 | r50 | `engine/tests/features/M2-defeat.test.ts`、`ui/tests/fixui/0lq.test.ts` |
 | 4420 | 0ls：在「休息與住處」睡一覺或喘口氣後跳出事件，這個視窗跟著收掉 | r50 | `ui/tests/fixui/0lq.test.ts` |
 | 4421 | 0lt：`here` 的「在：」那一行，代號後面帶街區名與店名（「劇場通・白手套」）；不在店裡只有街區名，在網內沒有這一行 | r51 | `engine/tests/shell/0lt-here-names.test.ts` |
+| 4422 | 長跑 S2：判定、算回報、等限流的時候取消，狀態一點都不變，可以馬上重新行動（AI_TASKS 2.6）。 | 白箱 S2 | `engine/tests/whitebox/S2-chain.whitebox.test.ts` |
+| 4423 | 長跑 S2：程式步驟、組輸入、提交丟例外時鏈停在半路、狀態不變；寫正文那一段丟例外算失敗，不會一直寫作中（AI_TASKS 2.2、2.6；dev/adr/0032）。 | 白箱 S2 | `engine/tests/whitebox/S2-chain.whitebox.test.ts` |
+| 4424 | 長跑 S2：服務商丟任何東西（不是 Error、null、串流中途結束）都算連線錯誤，不往外丟（AI_TASKS 2.6）。 | 白箱 S2 | `engine/tests/whitebox/S2-tasks.whitebox.test.ts` |
+| 4425 | 長跑 S2：給玩家看的失敗原因，每一種分類都是一句中文，連線類不露出服務商的原訊息（PROMPTS 2.13）。 | 白箱 S2 | `engine/tests/whitebox/S2-tasks.whitebox.test.ts` |
+| 4426 | 長跑 S2：判定與算回報的任何一欄是任何型別的壞資料，都算格式或驗證錯，不丟例外、不改壞狀態（AI_TASKS 2.5）。 | 白箱 S2 | `engine/tests/whitebox/S2-free.whitebox.test.ts` |
+| 4427 | 長跑 S2：掛點 `relate.cast`、`action.new_person` 回錯形狀時點名丟錯、狀態不變（dev/adr/0027、0029）。 | 白箱 S2 | `engine/tests/whitebox/S2-free.whitebox.test.ts` |
