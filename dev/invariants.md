@@ -5994,3 +5994,4 @@ M7 好幾張工單同時進行，各自跳號或保留了一段，沒用到的�
 | 4517 | 四條傳奇的八個結局各有三件後果事件，立了那個結局的旗標才抽得到；牆的兩個結局調整盤查與流竄 AI 的機率；結局當下傳奇人物有近況、有人發動態 | 0mq（使用者 2026-12-23） | `engine/tests/features/0mq-legend-aftermath.test.ts` |
 | 4518 | 白槌之夜「擴張」的三位契約人真的生出來、由主角持約、進名冊（滿了退成候選）；`contract_hold` 的 npc 與 gen 只能寫一個 | 0mq（使用者 2026-12-23） | `engine/tests/features/0mq-legend-aftermath.test.ts` |
 | 4519 | 背包與商店用共用的兩欄版型（`components/SplitView.vue`）：詳情欄 340px、內容自己捲、主要按鈕固定在欄底（窄畫面黏在畫面底）；使用、裝備、結帳鈕不用捲就看得到 | 視窗模板第 3 步（2026-12-23） | `ui/tests/fixui/0lm-a.test.ts` |
+| 4520 | 遊戲在用的服務商（`PROVIDERS`，限時與輸出語言都包過）讀得到 source、supports、request、listModels；supports 變了包過的跟著變 | 0mr（重驗 r51 卡住，2026-12-23） | `ui/tests/ai/0mr-provider-wrap.test.ts` |
